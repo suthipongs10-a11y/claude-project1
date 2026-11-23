@@ -466,6 +466,9 @@ html[data-lang='en'] [data-t]:not([lang='en']) { display: none; }
 }
 .copy.copied { background: var(--forest); color: var(--on-forest); }
 .bank-note { margin: 10px 0 0; font-size: 0.86rem; color: var(--body); }
+.bank-sub { display: block; font-size: 0.8rem; font-weight: 400; color: var(--body); }
+.bank-intl { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-s); background: var(--cream-2); font-size: 0.88rem; color: var(--ink); }
+.bank-intl b { color: var(--forest); }
 @media (max-width: 520px) {
   .fs { padding: 18px 14px 20px; }
   .fee { grid-template-columns: minmax(0, 1fr); }
