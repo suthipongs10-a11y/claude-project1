@@ -504,6 +504,20 @@ html[data-lang='en'] [data-t]:not([lang='en']) { display: none; }
 }
 .reg-card-cta:hover { background: var(--gold-light); color: var(--forest-deep); }
 #regForm { scroll-margin-top: 96px; }
+/* the organiser's Ride with GPS route, under the overview map */
+.rwgps {
+  display: flex; align-items: center; gap: 18px; margin: 22px 0 6px; padding: 18px 20px;
+  border: 1px solid var(--line-gold); border-radius: var(--r); background: var(--tile-forest);
+}
+.rwgps > svg { width: 30px; height: 30px; flex: none; color: var(--gold); }
+.rwgps > div { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.rwgps b { color: var(--on-forest); font-weight: 500; font-size: 1.02rem; line-height: 1.4; }
+.rwgps > div > span { color: var(--on-forest-body); font-size: 0.9rem; line-height: 1.55; }
+.rwgps .btn { flex: none; }
+@media (max-width: 640px) {
+  .rwgps { flex-wrap: wrap; }
+  .rwgps .btn { width: 100%; justify-content: center; }
+}
 .reg-intro {
   max-width: 760px; margin: 0 auto 22px; padding: 20px 22px; border-radius: var(--r);
   border: 1px solid var(--line-gold); background: rgba(11, 28, 18, 0.72); color: var(--on-forest-body); font-size: 0.97rem;

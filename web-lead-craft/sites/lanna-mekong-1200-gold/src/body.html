@@ -326,6 +326,17 @@
       <p class="map-note">แผนที่นี้เป็นภาพรวมเส้นทางตามลำดับอำเภอที่ผู้จัดระบุ เส้นที่ลากยังไม่ใช่แนวถนนที่วัดจริง ระยะทางและแนวถนนของแต่ละช่วงจะยืนยันอีกครั้งพร้อมไฟล์ GPX · เส้นขอบจังหวัดจาก thailand.json (MIT)</p>
     </div>
     <!-- route-map:end -->
+      <!-- The organiser's own route, turn by turn. Kept outside the generated
+           map block above so re-running route-map.mjs cannot drop it. A link
+           out, not an embed: an iframe would set Ride with GPS cookies here. -->
+      <div class="rwgps rv">
+        <svg aria-hidden="true"><use href="#i-map"/></svg>
+        <div>
+          <b>{{t|เส้นทางจริงแบบละเอียด บน Ride with GPS|The official route, turn by turn, on Ride with GPS}}</b>
+          <span>{{t|เส้นทางทางการ 1,200 กม. ของผู้จัด ดูได้ทุกโค้ง ทุกทางขึ้นเขา และระยะทางแต่ละช่วง|The organiser's full 1,200km route: every turn, every climb and the distance of each leg}}</span>
+        </div>
+        <a class="btn btn-gold" href="https://ridewithgps.com/routes/57945666" target="_blank" rel="noopener">{{t|เปิดเส้นทาง|Open the route}} <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
       <div class="ends rv">
         <div class="end">
           <svg aria-hidden="true"><use href="#i-flag"/></svg>
@@ -1100,9 +1111,6 @@
     <div class="ftr-bot">
       <p class="wlc">
         <b>{{t|ออกแบบและพัฒนาโดย Web Lead Craft|Designed and built by Web Lead Craft}}</b>
-        <span>{{t|รับทำเว็บไซต์ธุรกิจ เริ่มต้น 990 บาท|Business websites from ฿990}}</span>
-        <span>LINE: kitty4uu</span>
-        <span>{{t|โทร 099-151-4049|Call 099-151-4049}}</span>
       </p>
       <p>{{t|© 2569 ล้านนาตะวันออกสู่ลุ่มน้ำโขง 1200 — สงวนลิขสิทธิ์|© 2026 Lanna East to Mekong 1200 — All rights reserved.}}</p>
     </div>
