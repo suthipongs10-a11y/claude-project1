@@ -61,5 +61,7 @@ npm run build    # build ลง dist/
 
 - เว็บ: https://fateknight.pages.dev (project `fateknight`)
 - คำสั่ง: `CLOUDFLARE_ACCOUNT_ID=<id> CLOUDFLARE_API_TOKEN=<token Pages:Edit> npm run deploy`
-- ใช้ direct-upload API แบบ request เดียว (`scripts/deploy-cf.mjs`) แทน `wrangler pages deploy`
-  เพราะใน cloud session นี้ proxy ใส่ token ให้เองและไปทับ JWT ที่ wrangler ใช้ตอนอัปโหลดไฟล์
+- `scripts/deploy-cf.mjs` ฝังทุกไฟล์ใน dist/ ลงใน `_worker.js` ไฟล์เดียว (Pages advanced mode) แล้วส่งด้วย API token
+  ไม่ใช้ `wrangler pages deploy` เพราะใน cloud session proxy ใส่ token ให้เองและไปทับ JWT ที่ wrangler ใช้ตอนอัปโหลดไฟล์
+  (อัปโหลดแบบนั้นแล้วทุกไฟล์ได้ HTTP 500). ขนาดตอนนี้ ~0.8 MB gzip จากเพดาน 3 MB ของแผนฟรี
+- ถ้า deploy จากเครื่องตัวเอง (ไม่มี proxy) ใช้ `npx wrangler pages deploy dist --project-name fateknight` ได้ตามปกติ

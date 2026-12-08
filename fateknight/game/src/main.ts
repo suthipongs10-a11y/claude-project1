@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import '@fontsource/kanit/400.css';
-import '@fontsource/kanit/600.css';
+import '@fontsource/kanit/thai-400.css';
+import '@fontsource/kanit/latin-400.css';
+import '@fontsource/kanit/thai-600.css';
+import '@fontsource/kanit/latin-600.css';
 import { BootScene } from './scenes/BootScene';
 import { BattleScene } from './scenes/BattleScene';
 
