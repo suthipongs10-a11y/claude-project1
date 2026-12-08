@@ -56,3 +56,10 @@ npm run build    # build ลง dist/
 - Knight cell 96×96 (ตัวสูง ~52px), boss 144×144 (rig scale ×1.5), pivot ที่เท้าคงที่ทุกเฟรม
 - ฝั่งผู้เล่นหันขวา ศัตรูใช้ flip (ยังไม่มีตรา/โล่ที่ต้องห้าม mirror ในชุดนี้)
 - Palette: material ramp 4 โทนต่อวัสดุ + outline #0d0a12 + glow cyan/purple/red/gold ตาม art direction
+
+## Deploy (Cloudflare Pages)
+
+- เว็บ: https://fateknight.pages.dev (project `fateknight`)
+- คำสั่ง: `CLOUDFLARE_ACCOUNT_ID=<id> CLOUDFLARE_API_TOKEN=<token Pages:Edit> npm run deploy`
+- ใช้ direct-upload API แบบ request เดียว (`scripts/deploy-cf.mjs`) แทน `wrangler pages deploy`
+  เพราะใน cloud session นี้ proxy ใส่ token ให้เองและไปทับ JWT ที่ wrangler ใช้ตอนอัปโหลดไฟล์
