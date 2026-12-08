@@ -1,0 +1,67 @@
+/** Knight instances and stat derivation (GDD ch.05). */
+import { CLASSES, type StatKey } from './data';
+import { Rng } from './rng';
+
+export const STAT_KEYS: StatKey[] = ['STR', 'VIT', 'DEF', 'AGI', 'INT', 'WIS', 'DEX', 'LUK'];
+export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Divine', 'Primordial'] as const;
+export const GROWTH = ['D', 'C', 'B', 'A', 'S'] as const;
+export type Growth = (typeof GROWTH)[number];
+const GROWTH_MUL: Record<Growth, number> = { D: 0.85, C: 1.0, B: 1.15, A: 1.3, S: 1.5 };
+
+export type LifeState = 'healthy' | 'injured' | 'severe' | 'fallen';
+
+export interface KnightInstance {
+  uuid: string;
+  classId: string;
+  name: string;
+  rarity: number; // 0..7
+  growth: Growth;
+  rolls: Record<StatKey, number>; // 0.90 .. 1.10
+  level: number;
+  xp: number;
+  life: LifeState;
+}
+
+export interface Derived {
+  stats: Record<StatKey, number>;
+  maxHp: number; patk: number; matk: number; armor: number; resist: number;
+  speed: number; crit: number;
+}
+
+export function rarityBase(r: number): number {
+  return Math.min(1.3, 1 + r * 0.04);
+}
+
+export function statAt(k: KnightInstance, s: StatKey): number {
+  const c = CLASSES[k.classId];
+  const w = c.primary.includes(s) ? 1.2 : c.secondary.includes(s) ? 0.8 : 0.4;
+  return Math.floor(c.base[s] * rarityBase(k.rarity) * k.rolls[s] + w * (k.level - 1) * GROWTH_MUL[k.growth]);
+}
+
+export function derive(k: KnightInstance): Derived {
+  const st = {} as Record<StatKey, number>;
+  for (const s of STAT_KEYS) st[s] = statAt(k, s);
+  const injuryMul = k.life === 'injured' ? 0.9 : k.life === 'severe' ? 0.8 : 1;
+  return {
+    stats: st,
+    maxHp: Math.floor((100 + 12 * st.VIT) * injuryMul),
+    patk: 10 + 2 * st.STR,
+    matk: 10 + 2 * st.INT,
+    armor: st.DEF * 2,
+    resist: st.WIS * 2,
+    speed: 50 + st.AGI,
+    crit: Math.min(0.5, Math.max(0.05, 0.05 + st.DEX * 0.002)),
+  };
+}
+
+const NAMES_A = ['Aldric', 'Brann', 'Cedric', 'Dara', 'Elys', 'Fenn', 'Garran', 'Hale', 'Isolde', 'Joren', 'Kael', 'Lysa',
+  'Maren', 'Nyle', 'Orric', 'Perrin', 'Quill', 'Rowan', 'Sera', 'Tamsin', 'Ulric', 'Vesna', 'Wynn', 'Yara'];
+const NAMES_B = ['of Veyr', 'the Grey', 'Ashborn', 'Oathkept', 'the Quiet', 'Duskwalker', 'of the Vale', 'Ironvow'];
+
+export function rollKnight(rng: Rng, classId: string, uuid: string, rarity = 0, level = 1): KnightInstance {
+  const rolls = {} as Record<StatKey, number>;
+  for (const s of STAT_KEYS) rolls[s] = Math.round((0.9 + rng.next() * 0.2) * 100) / 100;
+  const g = rng.next();
+  const growth: Growth = g < 0.1 ? 'D' : g < 0.4 ? 'C' : g < 0.75 ? 'B' : g < 0.95 ? 'A' : 'S';
+  return { uuid, classId, name: `${rng.pick(NAMES_A)} ${rng.pick(NAMES_B)}`, rarity, growth, rolls, level, xp: 0, life: 'healthy' };
+}

@@ -1,0 +1,45 @@
+import Phaser from 'phaser';
+import manifest from '../../public/assets/sprites.json';
+
+export interface SheetMeta {
+  file: string;
+  cell: number;
+  pivot: [number, number];
+  anims: Record<string, { row: number; frames: number; fps: number }>;
+}
+export const SPRITES = manifest as unknown as Record<string, SheetMeta>;
+
+const LOOP = new Set(['idle', 'walk']);
+
+export class BootScene extends Phaser.Scene {
+  constructor() {
+    super('boot');
+  }
+
+  preload() {
+    const { width, height } = this.scale;
+    const bar = this.add.rectangle(width / 2 - 200, height / 2, 0, 8, 0x7ff3ff).setOrigin(0, 0.5);
+    this.add.rectangle(width / 2, height / 2, 404, 12).setStrokeStyle(2, 0x3a3648);
+    this.load.on('progress', (p: number) => (bar.width = 400 * p));
+    for (const [key, m] of Object.entries(SPRITES)) {
+      this.load.spritesheet(key, `assets/${m.file}`, { frameWidth: m.cell, frameHeight: m.cell });
+    }
+    this.load.image('bg_woods', 'assets/bg/bg_whispering_woods.png');
+  }
+
+  create() {
+    for (const [key, m] of Object.entries(SPRITES)) {
+      const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
+      for (const [name, a] of Object.entries(m.anims)) {
+        const start = a.row * cols;
+        this.anims.create({
+          key: `${key}:${name}`,
+          frames: this.anims.generateFrameNumbers(key, { start, end: start + a.frames - 1 }),
+          frameRate: a.fps,
+          repeat: LOOP.has(name) ? -1 : 0,
+        });
+      }
+    }
+    this.scene.start('battle');
+  }
+}

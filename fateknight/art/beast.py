@@ -1,0 +1,109 @@
+"""Quadruped rig: Thorn Beast (bark-skinned wolf with a thorn crest)."""
+from __future__ import annotations
+
+from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, poly, polar, rot
+
+CELL = 96
+X0, Y0 = 44, 86
+
+
+def draw(p: dict):
+    cv = Canvas(CELL, CELL)
+    bx, by = X0 + p['dx'], Y0 - 22 + p['dy']
+    tilt = p.get('tilt', 0)
+    body = lambda pts: rot([(x - bx, y - by) for x, y in pts], (bx, by), tilt)
+    hip_b, hip_f = body([(bx - 11, by + 2)])[0], body([(bx + 10, by + 3)])[0]
+    paws = p['paws']  # back-far, front-far, back-near, front-near (x offsets, y offsets)
+
+    def leg(hip, paw, darken):
+        foot = (X0 + paw[0], Y0 - 1 + paw[1])
+        knee = ik2(hip, foot, 9, 9, 1 if paw is paws[0] or paw is paws[2] else -1)
+        im, d = cv.new(); limb(d, [hip, knee, foot], 4); cv.add(im, RAMPS['thorn'], darken=darken)
+        im, d = cv.new(); poly(d, [(foot[0] - 2, foot[1] - 1), (foot[0] + 4, foot[1] - 1), (foot[0] + 4, foot[1] + 1), (foot[0] - 2, foot[1] + 1)])
+        cv.add(im, RAMPS['thorn'], darken=darken + 1)
+
+    # tail
+    im, d = cv.new()
+    tb = body([(bx - 15, by - 2)])[0]
+    t = p.get('tail', 0)
+    limb(d, [tb, (tb[0] - 6, tb[1] - 4 - t), (tb[0] - 9, tb[1] - 10 - t)], 3)
+    cv.add(im, RAMPS['moss'], darken=1)
+    leg(hip_b, paws[0], 1)
+    leg(hip_f, paws[1], 1)
+    # body
+    im, d = cv.new()
+    poly(d, body([(bx - 16, by - 4), (bx - 8, by - 9), (bx + 6, by - 10), (bx + 14, by - 7), (bx + 15, by + 2),
+                  (bx + 8, by + 7), (bx - 6, by + 7), (bx - 15, by + 4)]))
+    cv.add(im, RAMPS['thorn'])
+    # moss mane
+    im, d = cv.new()
+    poly(d, body([(bx - 2, by - 10), (bx + 8, by - 11), (bx + 16, by - 7), (bx + 15, by - 1), (bx + 6, by - 5), (bx - 2, by - 6)]))
+    cv.add(im, RAMPS['moss'])
+    # thorn crest
+    im, d = cv.new()
+    for i, (x, h) in enumerate([(-12, 6), (-7, 8), (-2, 10), (3, 9), (8, 8), (12, 6)]):
+        base = body([(bx + x - 2, by - 8), (bx + x + 2, by - 9), (bx + x - 1 - i * 0.3, by - 9 - h)])
+        poly(d, base)
+    cv.add(im, RAMPS['bone'])
+    leg(hip_b, paws[2], 0)
+    leg(hip_f, paws[3], 0)
+    # head
+    hx, hy = body([(bx + 17, by - 6)])[0]
+    ha = p.get('head', 0)
+    jaw = p.get('jaw', 0)
+    hs = lambda pts: rot(pts, (hx, hy), ha)
+    im, d = cv.new()
+    poly(d, hs([(0, 6 + jaw * 2), (8, 4 + jaw * 4), (14, 4 + jaw * 5), (14, 6 + jaw * 5), (3, 9)]))
+    cv.add(im, RAMPS['thorn'], darken=1)
+    im, d = cv.new()
+    poly(d, hs([(-4, -3), (2, -7), (8, -4), (15, -1), (16, 3), (8, 4), (0, 6), (-4, 4)]))
+    cv.add(im, RAMPS['thorn'])
+    im, d = cv.new()
+    poly(d, hs([(1, -6), (3, -12), (5, -6)]))
+    poly(d, hs([(12, 3), (14, 7 + jaw * 2), (15, 3)]))
+    cv.add(im, RAMPS['bone'])
+    im, d = cv.new()
+    d.point(P(*hs([(8, -2)])[0]), fill=1); d.point(P(*hs([(9, -2)])[0]), fill=1)
+    cv.add_overlay(im, GLOW['red'][1])
+    return cv.render()
+
+
+def _p(**kw):
+    p = dict(dx=0, dy=0, tilt=0, head=0, jaw=0, tail=0,
+             paws=[(-12, 0), (8, 0), (-9, 0), (11, 0)])
+    p.update(kw)
+    return p
+
+
+def build_thorn_beast():
+    idle = [_p(dy=b, tail=t, jaw=j) for b, t, j in zip([0, 0, 1, 1, 1, 0], [0, 1, 2, 2, 1, 0], [0, 0, 0.2, 0.3, 0.2, 0])]
+    cyc = [(-12, 8, -9, 11), (-9, 11, -12, 8)]
+    walk = []
+    for i in range(6):
+        ph = i / 6
+        import math
+        s = math.sin(ph * math.tau) * 4
+        lift = lambda v: (0 if v > 0 else -2)
+        walk.append(_p(dy=-abs(s) * 0.3, paws=[(-11 + s, lift(s)), (9 - s, lift(-s)), (-10 - s, lift(-s)), (10 + s, lift(s))], tail=2))
+    attack = [
+        _p(dx=-3, dy=2, tilt=6, head=8, jaw=0.2, paws=[(-14, 0), (6, 0), (-11, 0), (8, 0)]),
+        _p(dx=-5, dy=3, tilt=8, head=10, jaw=0.4, paws=[(-15, 0), (5, 0), (-12, 0), (7, 0)]),
+        _p(dx=10, dy=-4, tilt=-10, head=-12, jaw=1, tail=4, paws=[(-8, -2), (18, -4), (-5, -1), (20, -3)]),
+        _p(dx=12, dy=-1, tilt=-4, head=-4, jaw=1, tail=4, paws=[(-6, 0), (20, 0), (-3, 0), (22, 0)]),
+        _p(dx=5, dy=0, tilt=0, head=0, jaw=0.5, tail=2, paws=[(-9, 0), (13, 0), (-6, 0), (15, 0)]),
+        _p(dx=1, jaw=0.1),
+    ]
+    hit = [_p(dx=-3, tilt=-8, head=-10, jaw=0.6), _p(dx=-4, tilt=-10, head=-14, jaw=0.8),
+           _p(dx=-2, tilt=-4, head=-5, jaw=0.3), _p(dx=-1)]
+    guard = [_p(dy=2, head=10), _p(dy=3, head=12, dx=-1), _p(dy=3, head=12, dx=-1), _p(dy=1, head=4)]
+    death = [
+        _p(dx=-3, tilt=-8, head=-12, jaw=0.8),
+        _p(dx=-3, dy=3, tilt=-4, head=-6, jaw=0.6),
+        _p(dx=-2, dy=7, tilt=4, head=10, jaw=0.4, paws=[(-14, 0), (10, 0), (-11, 0), (13, 0)]),
+        _p(dx=-1, dy=10, tilt=8, head=20, jaw=0.3, paws=[(-16, 0), (12, 0), (-13, 0), (15, 0)]),
+        _p(dx=0, dy=12, tilt=10, head=26, jaw=0.2, paws=[(-17, 0), (13, 0), (-14, 0), (16, 0)]),
+        _p(dx=0, dy=12, tilt=10, head=28, jaw=0.2, paws=[(-17, 0), (13, 0), (-14, 0), (16, 0)]),
+    ]
+    frames = {k: [draw(p) for p in v] for k, v in
+              dict(idle=idle, walk=walk, attack=attack, hit=hit, guard=guard, death=death).items()}
+    return frames, CELL

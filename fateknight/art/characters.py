@@ -1,0 +1,32 @@
+"""Character specs for the P1 prototype roster (GDD appendix C)."""
+from rig import Spec
+
+KNIGHTS = {
+    # id: (spec, display name)
+    'k001': Spec(armor='steel', trim='gold', cloth='blue', helm='great', plume='blue',
+                 weapon='sword', style='melee1h'),
+    'k003': Spec(armor='steel', trim='gold', cloth='blue', helm='great', weapon='shortsword',
+                 offhand='tower', style='shield', build='heavy', tabard=True),
+    'k021': Spec(armor='leather', trim='steel', cloth='forest', helm='hood', weapon='bow',
+                 style='bow', build='light', eyes=None),
+    'k031': Spec(armor='steel_lt', trim='gold_lt', cloth='white', helm='winged', weapon='mace',
+                 style='melee1h', tabard=True, plume=None),
+    'k062': Spec(armor='navy', trim='gold', cloth='purple', helm='mage', weapon='staff',
+                 style='staff', build='light', eyes='cyan', glow='cyan'),
+    'k042': Spec(armor='iron_dark', trim='blood', cloth='red', helm='horned', weapon='greatsword',
+                 style='melee2h', build='heavy', tattered=True, eyes='red'),
+}
+
+ENEMIES = {
+    'e_hollow_squire': Spec(armor='rust', trim='rust', cloth='cloth_dk', helm='sallet', weapon='broken',
+                            style='melee1h', tattered=True, eyes='cyan'),
+    'e_grave_archer': Spec(armor='bone', trim='bone', cloth='cloth_dk', helm='skull', weapon='bow',
+                           style='bow', build='skeleton', cape=False, eyes='cyan'),
+    'e_bone_guard': Spec(armor='rust', trim='bone', cloth='cloth_dk', helm='skull_helm', weapon='shortsword',
+                         offhand='round', style='shield', build='skeleton', cape=False, eyes='cyan'),
+}
+
+BOSSES = {
+    'b_thorn_knight': Spec(armor='bronze_gr', trim='thorn', cloth='blood', helm='thorn', weapon='thornblade',
+                           style='melee2h', build='heavy', tattered=True, eyes='red', spikes=True),
+}

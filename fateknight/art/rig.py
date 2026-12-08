@@ -1,0 +1,428 @@
+"""Modular side-view humanoid rig (facing right).
+
+A character = Spec (materials, helmet, weapons, build) + Pose (joint targets).
+Feet are planted with two-bone IK so crouches / lunges / kneels stay grounded.
+All lengths are in pixels at scale S=1 (96x96 cell, ~52px tall figure).
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, poly, polar, rot
+
+DARK = '#0d0a12'
+
+
+@dataclass
+class Spec:
+    armor: str = 'steel'
+    trim: str = 'gold'
+    cloth: str | None = 'blue'      # cape / tabard
+    under: str = 'leather'           # gloves, belts, grips
+    helm: str = 'great'
+    plume: str | None = None
+    weapon: str = 'sword'            # held in main hand
+    offhand: str | None = None       # shield in front hand
+    build: str = 'normal'            # normal | heavy | light | skeleton
+    cape: bool = True
+    tabard: bool = False
+    tattered: bool = False
+    eyes: str | None = None          # glow key for eyes
+    style: str = 'melee1h'           # animation style
+    glow: str = 'cyan'               # weapon/orb glow
+    spikes: bool = False
+
+
+BUILD = {
+    # torso width factor, leg width, arm width, pauldron radius
+    'normal': (1.0, 5, 4, 4),
+    'heavy': (1.18, 6, 5, 5),
+    'light': (0.88, 4, 4, 3),
+    'skeleton': (0.8, 2, 2, 0),
+}
+
+
+def base_pose(spec: Spec) -> dict:
+    p = dict(dx=0.0, dy=0.0, drop=0.0, lean=4.0, tilt=0.0,
+             ff=(6, 0), bf=(-6, 0), fh=(5, 11), bh=(-2, 11),
+             wa=-50.0, oa=0.0, cape=0.0, draw=0.0, arrow=False,
+             orb=0.0, dropw=False, bend_f=1, bend_b=1)
+    st = spec.style
+    if st == 'shield':
+        p.update(fh=(7, 7), bh=(3, 10), wa=-65)
+    elif st == 'bow':
+        p.update(fh=(8, 7), bh=(-1, 11), wa=-12)
+    elif st == 'staff':
+        p.update(fh=(7, 8), bh=(-1, 11), wa=-96)
+    elif st == 'melee2h':
+        p.update(fh=(7, 7), wa=-48)
+    return p
+
+
+class Rig:
+    def __init__(self, spec: Spec, S: float = 1.0, cell: int = 96,
+                 x0: float | None = None, y0: float | None = None):
+        self.s = spec
+        self.S = S
+        self.cell = cell
+        self.x0 = x0 if x0 is not None else cell * 0.42
+        self.y0 = y0 if y0 is not None else cell - 10 * S
+
+    # local (v front, u up) -> world, relative to origin o with torso axis
+    def _frame(self, o, lean):
+        ax = polar((0, 0), -90 + lean, 1)     # up along torso
+        pr = polar((0, 0), lean, 1)           # forward
+        S = self.S
+
+        def f(v, u):
+            return (o[0] + (pr[0] * v + ax[0] * u) * S,
+                    o[1] + (pr[1] * v + ax[1] * u) * S)
+        return f
+
+    def draw(self, pose: dict) -> 'Image':
+        s, S = self.s, self.S
+        cv = Canvas(self.cell, self.cell)
+        wf, legw, armw, paul = BUILD[s.build]
+        x0, y0 = self.x0, self.y0
+        lean = pose['lean']
+        hip = (x0 + pose['dx'] * S, y0 - 19 * S + (pose['drop'] + pose['dy']) * S)
+        T = self._frame(hip, lean)
+        neck = T(0, 14)
+        shoulder = T(0, 12.5)
+        head = polar(neck, -90 + lean * 0.6 + pose['tilt'], 7.5 * S)
+        sh_f, sh_b = T(1, 12.5), T(-2, 12.5)
+        ramp_a = RAMPS[s.armor]
+
+        # ---------------- cape (behind everything) ----------------
+        if s.cape and s.cloth:
+            sw = pose['cape']
+            im, d = cv.new()
+            bottom = y0 - 4 * S
+            pts = [T(-1, 15), T(-6, 12), T(-8, 4), (hip[0] - (11 + sw) * S, bottom),
+                   (hip[0] - (5 + sw * 0.5) * S, bottom + 1 * S), (hip[0] - 1 * S, hip[1])]
+            poly(d, pts)
+            if s.tattered:   # notch the hem
+                for i in range(3):
+                    t = i / 3
+                    cx = hip[0] - (10 + sw) * S + t * 7 * S
+                    d.polygon([P(cx, bottom + 2), P(cx + 2 * S, bottom - 3 * S), P(cx + 3 * S, bottom + 2)], fill=0)
+            cv.add(im, RAMPS[s.cloth], darken=1)
+
+        # ---------------- back arm (+ back-hand weapon) ----------------
+        hand_b = self._hand(sh_b, pose['bh'], pose, back=True)
+        elb_b = ik2(sh_b, hand_b, 8 * S, 7.5 * S, 1)
+        im, d = cv.new()
+        limb(d, [sh_b, elb_b, hand_b], armw * S if s.build != 'skeleton' else 2 * S)
+        cv.add(im, RAMPS['bone'] if s.build == 'skeleton' else ramp_a, darken=1)
+        if s.style == 'shield':
+            self._weapon(cv, s.weapon, hand_b, pose['wa'], pose, darken=1)
+        if s.style != 'skeleton' and s.build != 'skeleton':
+            im, d = cv.new(); disc(d, hand_b, 2 * S); cv.add(im, RAMPS[s.under], darken=1)
+
+        # ---------------- legs ----------------
+        for which, foot, darken in (('b', pose['bf'], 1), ('f', pose['ff'], 0)):
+            hj = T(1 if which == 'f' else -1, 0)
+            ankle = (x0 + foot[0] * S, y0 + foot[1] * S - 2 * S)
+            knee = ik2(hj, ankle, 10 * S, 9.5 * S, -1)
+            im, d = cv.new()
+            limb(d, [hj, knee, ankle], legw * S)
+            leg_ramp = RAMPS['bone'] if s.build == 'skeleton' else ramp_a
+            cv.add(im, leg_ramp, darken=darken)
+            im, d = cv.new()
+            ax, ay = ankle
+            if s.build == 'skeleton':
+                poly(d, [(ax - 1 * S, ay - 1 * S), (ax + 1 * S, ay - 1 * S), (ax + 4 * S, ay + 2 * S), (ax - 2 * S, ay + 2 * S)])
+                cv.add(im, RAMPS['bone'], darken=darken)
+            else:
+                poly(d, [(ax - 2.5 * S, ay - 2 * S), (ax + 2 * S, ay - 2 * S), (ax + 5.5 * S, ay + 1 * S),
+                         (ax + 5.5 * S, ay + 2 * S), (ax - 3 * S, ay + 2 * S)])
+                cv.add(im, ramp_a, darken=darken + 1)
+                im, d = cv.new(); disc(d, knee, 1.8 * S); cv.add(im, RAMPS[s.trim], darken=darken)
+
+        # ---------------- torso ----------------
+        im, d = cv.new()
+        if s.build == 'skeleton':
+            limb(d, [T(-1, 0), T(-1.5, 7), T(-0.5, 14)], 2 * S)
+            for u in (8, 10.5, 13):
+                d.line([P(*T(-1, u)), P(*T(3.5, u - 1.5)), P(*T(4, u - 3))], fill=1, width=max(1, int(S)))
+            poly(d, [T(-3, 1), T(3, 1), T(4, -2), T(-3, -2)])
+            cv.add(im, RAMPS['bone'])
+            if s.cloth:
+                im, d = cv.new()
+                poly(d, [T(-4, 0), T(4, 0), T(5, -7), T(2, -5), T(0, -8), T(-3, -5), T(-5, -7)])
+                cv.add(im, RAMPS[s.cloth])
+        else:
+            k = wf
+            poly(d, [T(-5 * k, -1), T(4 * k, -1), T(5 * k, 4), T(7 * k, 9), T(6 * k, 13), T(3 * k, 15),
+                     T(-4 * k, 15), T(-6 * k, 12), T(-6 * k, 6), T(-5 * k, 2)])
+            cv.add(im, ramp_a)
+            # faulds / skirt
+            im, d = cv.new()
+            poly(d, [T(-6 * k, 1), T(6 * k, 1), T(7 * k, -5), T(2, -7), T(-6 * k, -6)])
+            cv.add(im, ramp_a, darken=0)
+            if s.tabard and s.cloth:
+                im, d = cv.new()
+                poly(d, [T(1, 8), T(5.5 * k, 8), T(7 * k, -8), T(1.5, -8)])
+                cv.add(im, RAMPS[s.cloth])
+            # belt
+            im, d = cv.new()
+            d.line([P(*T(-5.5 * k, 1)), P(*T(5.5 * k, 1))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS[s.under])
+            im, d = cv.new(); disc(d, T(4.5 * k, 1), 1.2 * S); cv.add(im, RAMPS[s.trim], rim=False)
+
+        # ---------------- head ----------------
+        self._helm(cv, head, lean * 0.6 + pose['tilt'])
+
+        # ---------------- front arm + weapons ----------------
+        hand_f = self._hand(sh_f, pose['fh'], pose)
+        elb_f = ik2(sh_f, hand_f, 8 * S, 7.5 * S, 1)
+        main_in_front = s.style != 'shield'
+        if main_in_front and s.style != 'bow':
+            self._weapon(cv, s.weapon, hand_f, pose['wa'], pose)
+        im, d = cv.new()
+        limb(d, [sh_f, elb_f, hand_f], armw * S if s.build != 'skeleton' else 2 * S)
+        cv.add(im, RAMPS['bone'] if s.build == 'skeleton' else ramp_a)
+        if paul:
+            im, d = cv.new(); disc(d, T(0, 12), paul * S); cv.add(im, ramp_a)
+            im, d = cv.new(); d.line([P(*T(-paul + 1, 12 - paul * 0.4)), P(*T(paul - 1, 12 - paul * 0.4))],
+                                     fill=1, width=max(1, int(S)))
+            cv.add(im, RAMPS[s.trim], rim=False)
+            if s.spikes:
+                im, d = cv.new()
+                for a in (-130, -90, -50):
+                    b = polar(T(0, 12), a + lean, paul * S)
+                    poly(d, [polar(b, a + lean - 90, 1.5 * S), polar(b, a + lean, 4 * S), polar(b, a + lean + 90, 1.5 * S)])
+                cv.add(im, RAMPS['thorn'])
+        if s.style == 'bow':
+            self._weapon(cv, s.weapon, hand_f, pose['wa'], pose, string_to=hand_b)
+        if s.build != 'skeleton':
+            im, d = cv.new(); disc(d, hand_f, 2 * S); cv.add(im, RAMPS[s.under])
+        if s.offhand:
+            self._shield(cv, s.offhand, hand_f, pose['oa'])
+        return cv.render()
+
+    # -----------------------------------------------------------------
+    def _hand(self, shoulder, rel, pose, back=False):
+        S = self.S
+        if self.s.style == 'melee2h' and back:
+            # back hand grips the hilt just behind the front hand
+            sh_f = None
+            fh = pose['fh']
+            return (shoulder[0] + (fh[0] - 1) * S + math.cos(math.radians(pose['wa'])) * -4 * S,
+                    shoulder[1] + fh[1] * S + math.sin(math.radians(pose['wa'])) * -4 * S)
+        return (shoulder[0] + rel[0] * S, shoulder[1] + rel[1] * S)
+
+    def _weapon(self, cv: Canvas, kind, hand, ang, pose, darken=0, string_to=None):
+        S = self.S
+        if pose.get('dropw'):
+            hand = (hand[0] + 6 * S, self.y0 - 1.5 * S)
+            ang = -2 if kind != 'bow' else 92
+        dirv = polar((0, 0), ang, 1)
+        perp = polar((0, 0), ang + 90, 1)
+        at = lambda a, b: (hand[0] + dirv[0] * a * S + perp[0] * b * S, hand[1] + dirv[1] * a * S + perp[1] * b * S)
+
+        def blade(length, hw, ramp, guard=3.5, grip=3, guard_ramp='gold', jag=False):
+            im, d = cv.new()
+            d.line([P(*at(-grip, 0)), P(*at(1, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS[self.s.under], darken=darken)
+            im, d = cv.new(); disc(d, at(-grip - 1, 0), 1.3 * S); cv.add(im, RAMPS[guard_ramp], darken=darken)
+            im, d = cv.new()
+            pts = [at(2.5, -hw), at(2 + length - hw * 2, -hw), at(2 + length, 0), at(2 + length - hw * 2, hw), at(2.5, hw)]
+            if jag:
+                pts = [at(2.5, -hw), at(2 + length * 0.5, -hw - 1), at(2 + length * 0.55, -hw + 0.5),
+                       at(2 + length - hw * 2, -hw), at(2 + length, 0), at(2 + length - hw, hw + 0.5),
+                       at(2 + length * 0.6, hw), at(2 + length * 0.4, hw + 1), at(2.5, hw)]
+            poly(cv_draw := d, pts)
+            cv.add(im, RAMPS[ramp], darken=darken)
+            im, d = cv.new()
+            d.line([P(*at(2, -guard)), P(*at(2, guard))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS[guard_ramp], darken=darken)
+
+        if kind == 'sword':
+            blade(20, 1.5, 'steel_lt')
+        elif kind == 'shortsword':
+            blade(13, 1.5, 'steel_lt', guard=3)
+        elif kind == 'broken':
+            blade(10, 1.5, 'rust', guard=3, guard_ramp='rust', jag=True)
+        elif kind == 'greatsword':
+            blade(27, 2.5, 'iron_dark', guard=5, grip=6, guard_ramp='blood', jag=True)
+            im, d = cv.new()
+            d.line([P(*at(4, 2.2)), P(*at(25, 1))], fill=1, width=1)
+            cv.add_overlay(im, GLOW['red'][0])
+        elif kind == 'thornblade':
+            blade(30, 3, 'bronze_gr', guard=6, grip=7, guard_ramp='thorn', jag=True)
+            im, d = cv.new()
+            for t in (8, 14, 20, 26):
+                poly(d, [at(t, -3), at(t + 1.5, -6), at(t + 2.5, -3)])
+            cv.add(im, RAMPS['thorn'], darken=darken)
+        elif kind == 'mace':
+            im, d = cv.new()
+            d.line([P(*at(-3, 0)), P(*at(11, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS['wood'], darken=darken)
+            im, d = cv.new()
+            c = at(13, 0)
+            disc(d, c, 3.5 * S)
+            for a in range(0, 360, 90):
+                b = polar(c, ang + a + 45, 3 * S)
+                poly(d, [polar(b, ang + a + 45 - 90, 1.2 * S), polar(b, ang + a + 45, 2.5 * S), polar(b, ang + a + 135, 1.2 * S)])
+            cv.add(im, RAMPS['gold_lt'], darken=darken)
+            if pose['orb'] > 0:
+                im, d = cv.new(); disc(d, c, 1.5 * S); cv.add_overlay(im, GLOW['gold'][1])
+        elif kind == 'staff':
+            im, d = cv.new()
+            d.line([P(*at(-13, 0)), P(*at(16, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS['wood'], darken=darken)
+            im, d = cv.new()
+            c = at(19, 0)
+            d.ellipse([c[0] - 3.5 * S, c[1] - 3.5 * S, c[0] + 3.5 * S, c[1] + 3.5 * S], outline=1, width=max(1, int(1.5 * S)))
+            poly(d, [at(15, -2), at(16.5, 0), at(15, 2), at(14, 0)])
+            cv.add(im, RAMPS['gold'], darken=darken)
+            g = GLOW[self.s.glow]
+            im, d = cv.new(); disc(d, c, (1.5 + pose['orb'] * 1.0) * S); cv.add_overlay(im, g[1])
+            im, d = cv.new(); disc(d, c, 0.6 * S); cv.add_overlay(im, g[2])
+            if pose['orb'] >= 1.5:   # sparks
+                im, d = cv.new()
+                for a in range(0, 360, 60):
+                    q = polar(c, a + pose['orb'] * 20, 6 * S)
+                    d.point(P(*q), fill=1)
+                cv.add_overlay(im, g[2])
+        elif kind == 'bow':
+            pts = []
+            for i in range(-6, 7):
+                t = i / 6
+                pts.append(at(-t * t * 4, t * 13))
+            im, d = cv.new()
+            for a, b in zip(pts, pts[1:]):
+                d.line([P(*a), P(*b)], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS['wood'], darken=darken)
+            tip1, tip2 = pts[0], pts[-1]
+            nock = at(-4 - pose['draw'], 0)
+            if pose['draw'] > 0.5 and string_to is not None:
+                nock = string_to
+            im, d = cv.new()
+            d.line([P(*tip1), P(*nock), P(*tip2)], fill=1, width=1)
+            cv.add_overlay(im, '#d9d2bf')
+            if pose['arrow']:
+                im, d = cv.new()
+                d.line([P(*nock), P(*at(4, 0))], fill=1, width=1)
+                cv.add(im, RAMPS['wood'], rim=False)
+                im, d = cv.new()
+                poly(d, [at(3, -1.5), at(6.5, 0), at(3, 1.5)])
+                cv.add(im, RAMPS['steel_lt'])
+
+    def _shield(self, cv: Canvas, kind, hand, ang):
+        S, s = self.S, self.s
+        c = (hand[0] + 2 * S, hand[1] - 1 * S)
+        if kind == 'kite':
+            outer = [(-6, -11), (6, -11), (7, -4), (0, 12), (-7, -4)]
+            inner = [(-4.5, -9.5), (4.5, -9.5), (5.5, -4), (0, 9.5), (-5.5, -4)]
+        elif kind == 'tower':
+            outer = [(-6, -12), (0, -14), (6, -12), (7, 10), (0, 13), (-7, 10)]
+            inner = [(-4.5, -10.5), (0, -12), (4.5, -10.5), (5.5, 9), (0, 11), (-5.5, 9)]
+        else:  # round
+            outer = [polar((0, 0), a, 8) for a in range(0, 360, 15)]
+            inner = [polar((0, 0), a, 6.5) for a in range(0, 360, 15)]
+        sc = lambda pts: rot([(x * S, y * S) for x, y in pts], c, ang)
+        im, d = cv.new(); poly(d, sc(outer))
+        cv.add(im, RAMPS['steel' if kind == 'round' else s.trim])
+        im, d = cv.new(); poly(d, sc(inner))
+        face = 'wood' if kind == 'round' else (s.cloth or s.armor)
+        cv.add(im, RAMPS[face])
+        im, d = cv.new()
+        if kind == 'round':
+            disc(d, sc([(0, 0)])[0], 2.2 * S)
+            cv.add(im, RAMPS['steel_lt'])
+        else:
+            a, b = sc([(0, -8), (0, 7)])
+            e, f = sc([(-4, -3), (4, -3)])
+            d.line([P(*a), P(*b)], fill=1, width=max(1, int(2 * S)))
+            d.line([P(*e), P(*f)], fill=1, width=max(1, int(2 * S)))
+            cv.add(im, RAMPS[s.trim], rim=False)
+
+    def _helm(self, cv: Canvas, c, ang):
+        s, S = self.s, self.S
+        sc = lambda pts: rot([(x * S, y * S) for x, y in pts], c, ang)
+        ra = RAMPS[s.armor]
+        eyes = None
+        if s.helm in ('great', 'horned', 'winged', 'thorn'):
+            if s.plume:
+                im, d = cv.new()
+                poly(d, sc([(-1, -6), (1, -9), (-3, -12), (-9, -12), (-14, -8), (-11, -7), (-8, -4)]))
+                cv.add(im, RAMPS[s.plume])
+            if s.helm == 'winged':
+                im, d = cv.new()
+                poly(d, sc([(-2, -4), (-6, -12), (-13, -14), (-10, -10), (-14, -9), (-10, -6), (-13, -4), (-7, -1)]))
+                cv.add(im, RAMPS['white'])
+            im, d = cv.new()
+            poly(d, sc([(-6, -6), (3, -7), (6, -5), (7, 2), (6, 7), (-5, 7), (-7, 2)]))
+            cv.add(im, ra)
+            im, d = cv.new()
+            d.line([P(*p) for p in sc([(-6, 0.5), (-1, 0.5)])], fill=1, width=max(1, int(S)))
+            cv.add(im, RAMPS[s.trim], rim=False)
+            im, d = cv.new()
+            d.line([P(*p) for p in sc([(1, -1), (6.5, -1)])], fill=1, width=max(1, int(1.4 * S)))
+            for x in (3, 5):
+                d.point(P(*sc([(x, 3)])[0]), fill=1)
+            cv.add(im, None, flat=DARK)
+            eyes = [(4, -1), (6, -1)]
+            if s.helm == 'horned':
+                im, d = cv.new()
+                poly(d, sc([(0, -6), (4, -6), (8, -11), (8, -17), (6, -12)]))
+                poly(d, sc([(-5, -5), (-2, -6), (-6, -11), (-8, -15), (-8, -9)]))
+                cv.add(im, RAMPS['bone'])
+            if s.helm == 'thorn':
+                im, d = cv.new()
+                for (a, b, t) in [((-5, -6), (-2, -7), (-5, -13)), ((-1, -7), (2, -7), (1, -14)),
+                                  ((3, -6), (6, -5), (8, -11)), ((-7, -2), (-7, 3), (-12, -1))]:
+                    poly(d, sc([a, t, b]))
+                cv.add(im, RAMPS['thorn'])
+        elif s.helm in ('hood', 'mage'):
+            if s.helm == 'mage':
+                im, d = cv.new()
+                poly(d, sc([(-3, -7), (-8, -13), (-13, -12), (-7, -6)]))
+                cv.add(im, RAMPS[s.cloth or 'navy'])
+            im, d = cv.new()
+            poly(d, sc([(-7, -4), (-3, -8), (3, -8), (7, -3), (7, 4), (4, 8), (-7, 8), (-10, 3)]))
+            cv.add(im, RAMPS[s.cloth or 'forest'])
+            im, d = cv.new()
+            poly(d, sc([(2, -3), (6, -2), (6, 4), (3, 4)]))
+            cv.add(im, None, flat='#120c18')
+            eyes = [(5, -1)]
+        elif s.helm == 'sallet':
+            im, d = cv.new()
+            poly(d, sc([(-7, -3), (-4, -7), (3, -7), (6, -3), (7, 3), (-2, 3), (-6, 4), (-9, 5), (-8, 1)]))
+            cv.add(im, ra)
+            im, d = cv.new()
+            d.line([P(*p) for p in sc([(1, -1), (7, -1)])], fill=1, width=max(1, int(1.4 * S)))
+            cv.add(im, None, flat=DARK)
+            im, d = cv.new()
+            poly(d, sc([(-1, 3), (6, 3), (5, 7), (0, 7)]))
+            cv.add(im, RAMPS['bone'])
+            eyes = [(4, -1), (6, -1)]
+        elif s.helm == 'skull':
+            im, d = cv.new()
+            disc(d, sc([(0, -1)])[0], 5.5 * S)
+            poly(d, sc([(-1, 2), (5, 2), (5, 6), (0, 6)]))
+            cv.add(im, RAMPS['bone'])
+            im, d = cv.new()
+            poly(d, sc([(2, -3), (5, -3), (5, 0), (2, 0)]))
+            d.point(P(*sc([(5, 2)])[0]), fill=1)
+            cv.add(im, None, flat=DARK)
+            eyes = [(4, -2)]
+        elif s.helm == 'skull_helm':
+            im, d = cv.new()
+            poly(d, sc([(-1, 2), (5, 2), (5, 6), (0, 6)]))
+            cv.add(im, RAMPS['bone'])
+            im, d = cv.new()
+            poly(d, sc([(-7, -2), (-5, -7), (3, -7), (6, -3), (6, 2), (-6, 2)]))
+            cv.add(im, ra)
+            im, d = cv.new()
+            d.line([P(*p) for p in sc([(1, -1), (6.5, -1)])], fill=1, width=max(1, int(1.4 * S)))
+            cv.add(im, None, flat=DARK)
+            eyes = [(4, -1)]
+        if s.eyes and eyes:
+            im, d = cv.new()
+            for e in eyes:
+                d.point(P(*sc([e])[0]), fill=1)
+            cv.add_overlay(im, GLOW[s.eyes][1])

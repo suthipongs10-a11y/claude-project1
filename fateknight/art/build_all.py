@@ -1,0 +1,78 @@
+"""Build every sprite sheet + metadata into game/public/assets.
+
+usage: python3 art/build_all.py [--preview]
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from PIL import Image  # noqa: E402
+
+from anims import ANIMS, FPS  # noqa: E402
+from characters import KNIGHTS, ENEMIES, BOSSES  # noqa: E402
+from pixel import sheet  # noqa: E402
+from rig import Rig  # noqa: E402
+import beast  # noqa: E402
+import background  # noqa: E402
+import fx  # noqa: E402
+
+OUT = os.path.join(HERE, '..', 'game', 'public', 'assets')
+PREV = os.path.join(HERE, 'preview')
+
+
+def build_humanoid(key, spec, S=1.0, cell=96):
+    rig = Rig(spec, S=S, cell=cell)
+    frames = {name: [rig.draw(p) for p in fn(spec)] for name, fn in ANIMS.items()}
+    return frames, cell
+
+
+def save(key, frames, cell, manifest, pivot):
+    img, meta = sheet(frames, cell)
+    os.makedirs(os.path.join(OUT, 'sprites'), exist_ok=True)
+    img.save(os.path.join(OUT, 'sprites', f'{key}.png'))
+    for k in meta:
+        meta[k]['fps'] = FPS.get(k, 8)
+    manifest[key] = {'file': f'sprites/{key}.png', 'cell': cell, 'pivot': pivot, 'anims': meta}
+    return img
+
+
+def main():
+    preview = '--preview' in sys.argv
+    manifest: dict = {}
+    previews = []
+    for key, spec in KNIGHTS.items():
+        f, cell = build_humanoid(key, spec)
+        previews.append(save(f'knight_{key}_base', f, cell, manifest, [round(cell * 0.42), cell - 10]))
+    for key, spec in ENEMIES.items():
+        f, cell = build_humanoid(key, spec)
+        previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10]))
+    f, cell = beast.build_thorn_beast()
+    previews.append(save('e_thorn_beast', f, cell, manifest, [48, 86]))
+    for key, spec in BOSSES.items():
+        f, cell = build_humanoid(key, spec, S=1.5, cell=144)
+        previews.append(save(key, f, cell, manifest, [round(144 * 0.42), 144 - 15]))
+    os.makedirs(os.path.join(OUT, 'bg'), exist_ok=True)
+    bg = background.whispering_woods()
+    bg.save(os.path.join(OUT, 'bg', 'bg_whispering_woods.png'))
+    fximg, fxmeta = fx.build()
+    fximg.save(os.path.join(OUT, 'sprites', 'fx.png'))
+    manifest['fx'] = {'file': 'sprites/fx.png', 'cell': fx.C, 'pivot': [16, 16], 'anims': {k: dict(v, fps=16) for k, v in fxmeta.items()}}
+    with open(os.path.join(OUT, 'sprites.json'), 'w') as fh:
+        json.dump(manifest, fh, indent=1)
+    print('built', len(manifest), 'sheets')
+    if preview:
+        os.makedirs(PREV, exist_ok=True)
+        for k, im in zip(manifest, previews):
+            bgc = Image.new('RGBA', im.size, (60, 56, 72, 255))
+            bgc.alpha_composite(im)
+            bgc.resize((im.width * 3, im.height * 3), Image.NEAREST).save(os.path.join(PREV, f'{k}.png'))
+        bg.resize((1280, 720), Image.NEAREST).save(os.path.join(PREV, 'bg.png'))
+
+
+if __name__ == '__main__':
+    main()

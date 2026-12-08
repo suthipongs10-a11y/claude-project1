@@ -1,0 +1,487 @@
+{
+ "knight_k001_base": {
+  "file": "sprites/knight_k001_base.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "knight_k003_base": {
+  "file": "sprites/knight_k003_base.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "knight_k021_base": {
+  "file": "sprites/knight_k021_base.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "knight_k031_base": {
+  "file": "sprites/knight_k031_base.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "knight_k062_base": {
+  "file": "sprites/knight_k062_base.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "knight_k042_base": {
+  "file": "sprites/knight_k042_base.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "e_hollow_squire": {
+  "file": "sprites/e_hollow_squire.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "e_grave_archer": {
+  "file": "sprites/e_grave_archer.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "e_bone_guard": {
+  "file": "sprites/e_bone_guard.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "e_thorn_beast": {
+  "file": "sprites/e_thorn_beast.png",
+  "cell": 96,
+  "pivot": [
+   48,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "b_thorn_knight": {
+  "file": "sprites/b_thorn_knight.png",
+  "cell": 144,
+  "pivot": [
+   60,
+   129
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 10
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "fx": {
+  "file": "sprites/fx.png",
+  "cell": 32,
+  "pivot": [
+   16,
+   16
+  ],
+  "anims": {
+   "slash": {
+    "row": 0,
+    "frames": 5,
+    "fps": 16
+   },
+   "spark": {
+    "row": 1,
+    "frames": 4,
+    "fps": 16
+   },
+   "arrow": {
+    "row": 2,
+    "frames": 1,
+    "fps": 16
+   },
+   "bolt": {
+    "row": 3,
+    "frames": 4,
+    "fps": 16
+   },
+   "holy": {
+    "row": 4,
+    "frames": 6,
+    "fps": 16
+   },
+   "soul": {
+    "row": 5,
+    "frames": 6,
+    "fps": 16
+   },
+   "ring": {
+    "row": 6,
+    "frames": 4,
+    "fps": 16
+   }
+  }
+ }
+}

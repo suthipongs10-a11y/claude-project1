@@ -1,0 +1,29 @@
+import Phaser from 'phaser';
+import '@fontsource/kanit/400.css';
+import '@fontsource/kanit/600.css';
+import { BootScene } from './scenes/BootScene';
+import { BattleScene } from './scenes/BattleScene';
+
+async function start() {
+  // make sure the Thai/Latin UI font is ready before any Text is rasterised
+  try {
+    await Promise.all([
+      document.fonts.load('400 20px Kanit', 'อัศวิน Knight 0123'),
+      document.fonts.load('600 20px Kanit', 'อัศวิน Knight 0123'),
+    ]);
+  } catch { /* fall back to system font */ }
+
+  new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    width: 1280,
+    height: 720,
+    backgroundColor: '#0b0a10',
+    pixelArt: true,
+    roundPixels: true,
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: [BootScene, BattleScene],
+  });
+}
+
+start();

@@ -6,8 +6,27 @@
 fateknight/
   docs/GDD_v1.0_TH.docx   # GDD ต้นฉบับ (RRStudioGame, 8 ธ.ค. 2026)
   docs/GDD_v1.0_TH.md     # แปลงเป็น markdown ไว้ค้น/อ้างอิง
+  docs/TECH.md            # stack ที่เลือก (TypeScript + Phaser 4 + Electron/Steam) + โครงสร้างโค้ด + คำสั่ง
+  art/                    # pixel-art generator (Python) → game/public/assets
+  game/                   # ตัวเกม (Vite + Phaser 4 + TypeScript)
   README.md               # ไฟล์นี้: สรุปความเข้าใจ + checkpoint
 ```
+
+## Checkpoint 1 — P0/P1 battle prototype (8 ธ.ค. 2026)
+
+เสร็จแล้ว:
+- Stack: TypeScript + Phaser 4 + Vite; แพ็ก Steam ด้วย Electron + steamworks.js ในเฟส P6 (ดู docs/TECH.md)
+- Pixel art generator: อัศวิน 6 คลาส (K001/K003/K021/K031/K062/K042), ศัตรู 4 แบบ, บอส Thorn Knight,
+  ฉาก Whispering Woods, FX 7 ชุด; ทุกตัวมี idle/walk/attack/hit/guard/death
+- BattleEngine deterministic ตาม GDD บท 11-14: initiative, energy/ultimate, cooldown, สูตรความเสียหาย/hit/crit,
+  barrier, guard/intercept, poison/slow/mark/weaken, intent ศัตรู, boss pattern + rage, Death's Door, Fallen
+- Tests ผ่าน: 100 seeded encounters ไม่ crash, replay hash ตรงกัน, resume จาก JSON กลางศึกได้ผลเดิม
+- Mini-run 5 ชั้น: HP ต่อเนื่องระหว่างชั้น, ตายถาวร, สุสานอัศวิน, save/resume ใน localStorage
+- Balance: ค่า GDD ดิบง่ายเกิน (ชนะ 100% ใน 2-5 รอบ) → เพิ่มตัวคูณ TUNE ใน battle.ts
+  ผลปัจจุบัน: Lv.3 ชั้น 1 ≈ 4 รอบ, บอสชั้น 5 ≈ 12 รอบ เสียอัศวินเฉลี่ย ~1 ตัว
+
+ถัดไป (P1 ที่เหลือตามภาคผนวก C): หน้าอัญเชิญ (กาชา + pity + odds), ฐาน Citadel (ฝึก/อุปกรณ์),
+แผนที่หอคอยเลือก node + camp/ถอนตัว, Legacy Soul, recovery cache, manual override/target ในศึก, เสียง
 
 ## สรุปความเข้าใจ GDD (Checkpoint 0)
 
