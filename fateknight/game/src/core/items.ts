@@ -81,6 +81,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K068: { main: 'lance', shield: false }, // void spear
   K069: { main: 'sword', shield: false },
   K070: { main: 'staff', shield: false }, // fate needle + spindles
+  // Elemental family
+  K051: { main: 'sword', shield: false }, // flame sabre
+  K052: { main: 'lance', shield: false }, // frost spear
+  K053: { main: 'lance', shield: true }, // trident + wave shield
+  K054: { main: 'lance', shield: false }, // storm glaive
+  K055: { main: 'mace', shield: false }, // thunder warhammer
+  K056: { main: 'mace', shield: true }, // stone fist + slab shield
+  K057: { main: 'staff', shield: false }, // vine staff
+  K058: { main: 'mace', shield: false }, // magma morningstar
+  K059: { main: 'sword', shield: true }, // crystal shield
+  K060: { main: 'sword', shield: false }, // khopesh
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

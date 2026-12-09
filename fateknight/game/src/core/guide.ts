@@ -48,10 +48,11 @@ const TARGET_TH: Record<TargetShape, string> = {
 const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง', weaken: 'อ่อนแรง',
   curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)', sunder: 'เกราะแตก (เกราะและต้านเวท -25%)',
   silence: 'ถูกผนึกเวท (ใช้สกิลไม่ได้ ท่าที่ง้างอยู่หลุด; บอสแค่ช้าลง 1 วิ)',
-  doom: 'ตราหายนะ (หมดเวลาแล้วระเบิด; ล้างออกได้)' };
+  doom: 'ตราหายนะ (หมดเวลาแล้วระเบิด; ล้างออกได้)',
+  blind: 'ตาพร่า (โจมตีพลาด 1 ใน 3)' };
 const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ',
   reflect: 'สะท้อนดาเมจกลับ (ไม่เกิน 10% HP สูงสุดต่อครั้ง)', shelter: 'ลดดาเมจจากระยะไกล', undying: 'ไม่ล้มเมื่อโดนท่าปิดฉาก (ค้าง HP 1)',
-  vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ',
+  vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ', crystal: 'เปลือกผลึก',
   regen: 'ฟื้น HP ต่อวินาที', riposte: 'สวนกลับศัตรูที่ตีตัวเอง' };
 const STATUS_SEC = 3; // same as battle.ts
 
@@ -85,6 +86,7 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.buff === 'undying') return `${who}${BUFF_TH.undying} ${e.charges ?? 1} ครั้ง ภายใน ${sec}`;
       if (e.buff === 'regen') return `${who}${BUFF_TH.regen} ${(e.pct * 100).toFixed(1)}% ของ HP สูงสุด นาน ${sec}`;
       if (e.buff === 'riposte') return `${who}${BUFF_TH.riposte} แรง ${Math.round(e.pct * 100)}% ATK (วิละครั้ง) นาน ${sec}`;
+      if (e.buff === 'crystal') return `${who}${BUFF_TH.crystal}: โดนคริติคอลแล้วได้โล่ ${Math.round(e.pct * 100)}% HP สูงสุด นาน ${sec}`;
       if (e.buff === 'vigil') return `${who}${BUFF_TH.vigil} แรง ${Math.round(e.pct * 100)}% ATK (วิละครั้ง) นาน ${sec}`;
       if (e.buff === 'reflect' || e.buff === 'shelter') return `${who}${BUFF_TH[e.buff]} ${Math.round(e.pct * 100)}% นาน ${sec}`;
       const fam = e.family ? ` (ตระกูล${e.family === 'dragon' ? 'มังกร' : e.family} +${Math.round((e.famPct ?? e.pct) * 100)}%)` : '';

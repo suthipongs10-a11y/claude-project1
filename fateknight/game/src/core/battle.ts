@@ -552,6 +552,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
       tgt = g;
     }
   }
+  // ทรายบังตา (blind): a third of the blinded unit's blows (spells too) go wide
+  if (has(src, 'blind') && !rng.chance(0.67)) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   if (e.type === 'physical') {
     const chance = Math.min(1, Math.max(0.6, 0.92 + (src.dex - tgt.agi) * 0.005));
     if (!rng.chance(chance * (1 - tgt.mod.evade))) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
@@ -597,6 +599,11 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   const heavy = !!sk.ultimate || e.coef >= 1.5 || crit;
   if (heavy && sk.ultimate && !tgt.boss) tgt.vx += (tgt.x >= src.x ? 1 : -1) * 70;
   ev.push({ t: 'damage', unit: tgt.id, source: src.id, skill: sk.id, amount: dmg, absorbed, crit, hp: Math.max(0, tgt.hp), heavy });
+  // เปลือกผลึก (crystal shell): a critical hit grows a fresh barrier on its wearer
+  if (crit && tgt.hp > 0) {
+    const cr = buffPct(tgt, 'crystal');
+    if (cr) { const amt = Math.floor(tgt.maxHp * cr); tgt.barrier += amt; ev.push({ t: 'barrier', unit: tgt.id, amount: amt, total: tgt.barrier }); }
+  }
   if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4 * (1 + tgt.mod.energy));
   lethal(s, tgt, ev, src);
   // หนามสะท้อน: melee blows (incl. what a barrier soaked) bounce back; never crits, never reflected again

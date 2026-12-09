@@ -103,14 +103,16 @@ export interface KitFx {
   summon?: boolean;
 }
 
-export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence' | 'doom';
+export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence' | 'doom' | 'blind';
 /** timed boons (never cleansed, never shortened by tenacity): damage reduction, attack up, debuff ward */
 export type BuffId = 'guard' | 'atk' | 'ward'
   /** guardian family: bounce part of each hit back (capped per hit), cut ranged damage, survive one lethal blow,
    *  strike back at foes that hit a nearby ally (vigil: pct = counter power as a share of ATK) */
   | 'reflect' | 'shelter' | 'undying' | 'vigil'
   /** holy family: heal a share of max HP each second (regen); strike back at whoever hits the holder (riposte) */
-  | 'regen' | 'riposte';
+  | 'regen' | 'riposte'
+  /** elemental family: a critical hit on the holder grows a barrier of pct max HP (crystal shell) */
+  | 'crystal';
 
 export interface ClassDef {
   /** the knight's own name, from the Aura Knights character sheets */
@@ -263,6 +265,27 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['INT', 'AGI'], secondary: ['STR', 'VIT'], range: 'melee', skills: ['SK_RIFT_01', 'SK_RIFT_U'], sprite: 'knight_k069_base' },
   K070: { id: 'K070', hero: 'Elyth', name: 'Fate Knight', nameTh: 'อัศวินโชคชะตา', role: 'Support', family: 'arcane', base: B('5/11/9/11/12/17/9/8'),
     primary: ['WIS', 'INT'], secondary: ['LUK', 'VIT'], range: 'ranged', skills: ['SK_FATE_01', 'SK_FATE_U'], sprite: 'knight_k070_base', basic: 'BASIC_MAGIC' },
+  // Elemental family (GDD appendix A3 06, K051-K060)
+  K051: { id: 'K051', hero: 'Ignara', name: 'Flame Knight', nameTh: 'อัศวินเพลิง', role: 'DPS', family: 'elemental', base: B('16/12/9/12/7/5/12/7'),
+    primary: ['STR', 'AGI'], secondary: ['DEX', 'VIT'], range: 'melee', skills: ['SK_EMBER_01', 'SK_EMBER_U'], sprite: 'knight_k051_base' },
+  K052: { id: 'K052', hero: 'Isen', name: 'Frost Knight', nameTh: 'อัศวินน้ำแข็ง', role: 'Control', family: 'elemental', base: B('11/13/11/9/13/9/9/6'),
+    primary: ['INT', 'VIT'], secondary: ['STR', 'DEF'], range: 'melee', skills: ['SK_ICEBIND_01', 'SK_ICEBIND_U'], sprite: 'knight_k052_base' },
+  K053: { id: 'K053', hero: 'Neris', name: 'Tide Knight', nameTh: 'อัศวินกระแสน้ำ', role: 'Support', family: 'elemental', base: B('9/14/12/8/9/15/7/7'),
+    primary: ['WIS', 'VIT'], secondary: ['DEF', 'INT'], range: 'melee', skills: ['SK_TIDE_01', 'SK_TIDE_U'], sprite: 'knight_k053_base' },
+  K054: { id: 'K054', hero: 'Aerik', name: 'Storm Knight', nameTh: 'อัศวินพายุ', role: 'DPS', family: 'elemental', base: B('15/11/9/15/6/5/12/8'),
+    primary: ['AGI', 'STR'], secondary: ['DEX', 'LUK'], range: 'melee', skills: ['SK_GALE_01', 'SK_GALE_U'], sprite: 'knight_k054_base' },
+  K055: { id: 'K055', hero: 'Voltrin', name: 'Thunder Knight', nameTh: 'อัศวินอัสนี', role: 'DPS', family: 'elemental', base: B('15/13/11/8/11/5/10/7'),
+    primary: ['STR', 'INT'], secondary: ['VIT', 'DEX'], range: 'melee', skills: ['SK_VOLT_01', 'SK_VOLT_U'], sprite: 'knight_k055_base' },
+  K056: { id: 'K056', hero: 'Dalmar', name: 'Earth Knight', nameTh: 'อัศวินปฐพี', role: 'Tank', family: 'elemental', base: B('11/17/17/5/5/9/9/7'),
+    primary: ['VIT', 'DEF'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_STONE_01', 'SK_STONE_U'], sprite: 'knight_k056_base' },
+  K057: { id: 'K057', hero: 'Thalia', name: 'Nature Knight', nameTh: 'อัศวินพฤกษา', role: 'Support', family: 'elemental', base: B('5/11/9/11/12/17/9/8'),
+    primary: ['WIS', 'INT'], secondary: ['AGI', 'VIT'], range: 'ranged', skills: ['SK_ROOT_01', 'SK_ROOT_U'], sprite: 'knight_k057_base', basic: 'BASIC_MAGIC' },
+  K058: { id: 'K058', hero: 'Cindros', name: 'Magma Knight', nameTh: 'อัศวินลาวา', role: 'DPS', family: 'elemental', base: B('17/14/11/6/8/5/11/7'),
+    primary: ['STR', 'VIT'], secondary: ['INT', 'DEX'], range: 'melee', skills: ['SK_MAGMA_01', 'SK_MAGMA_U'], sprite: 'knight_k058_base' },
+  K059: { id: 'K059', hero: 'Prissa', name: 'Crystal Knight', nameTh: 'อัศวินผลึก', role: 'Tank', family: 'elemental', base: B('10/16/15/8/7/10/8/7'),
+    primary: ['VIT', 'DEF'], secondary: ['WIS', 'STR'], range: 'melee', skills: ['SK_PRISM_01', 'SK_PRISM_U'], sprite: 'knight_k059_base' },
+  K060: { id: 'K060', hero: 'Sahrel', name: 'Sand Knight', nameTh: 'อัศวินทราย', role: 'Control', family: 'elemental', base: B('13/12/10/13/8/7/11/7'),
+    primary: ['AGI', 'STR'], secondary: ['DEX', 'INT'], range: 'melee', skills: ['SK_SAND_01', 'SK_SAND_U'], sprite: 'knight_k060_base' },
   // Dragon family (GDD appendix A5, K081-K090)
   K081: { id: 'K081', hero: 'Draevor', name: 'Dragon Knight', nameTh: 'อัศวินมังกร', role: 'DPS', family: 'dragon', base: B('15/13/10/10/6/6/11/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DRAKE_01', 'SK_DRAKE_U'], sprite: 'knight_k081_base' },
@@ -680,6 +703,71 @@ export const SKILLS: Record<string, SkillDef> = {
   SK_FATE_U: { id: 'SK_FATE_U', name: 'Weave of Fate', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
     kit: { ult: true, hit: 'bless' },
     effects: [{ kind: 'buff', buff: 'undying', pct: 0, turns: 3, charges: 1 }, { kind: 'buff', buff: 'atk', pct: 0.12, turns: 3 }, { kind: 'heal', coef: 0.5 }] },
+  // ---- Elemental family (K051-K060)
+  SK_EMBER_01: { id: 'SK_EMBER_01', name: 'Ember Cut', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.25, type: 'physical' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1 }] },
+  SK_EMBER_U: { id: 'SK_EMBER_U', name: 'Inferno Slash', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'status', status: 'burn', turns: 2, stacks: 2 }] },
+  SK_ICEBIND_01: { id: 'SK_ICEBIND_01', name: 'Frostbind', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'rune',
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'slow', turns: 2 }, { kind: 'stagger', sec: 0.8, brk: 35 }] },
+  SK_ICEBIND_U: { id: 'SK_ICEBIND_U', name: 'Glacial Prison', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'slow', turns: 2 }, { kind: 'status', status: 'stun', turns: 0.5 }] },
+  SK_TIDE_01: { id: 'SK_TIDE_01', name: 'Tide Shift', target: 'enemy_cone', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy',
+    kit: { cast: 'bless', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.5, type: 'magic' }, { kind: 'status', status: 'slow', turns: 1.5 }, { kind: 'heal', coef: 0.75, to: 'ally_all' }] },
+  SK_TIDE_U: { id: 'SK_TIDE_U', name: 'Tidal Wave', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'slow', turns: 1.5 }, { kind: 'heal', coef: 1.0, to: 'ally_all' }] },
+  SK_GALE_01: { id: 'SK_GALE_01', name: 'Gale Chain', target: 'enemy_cone', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.85, type: 'physical' }] },
+  SK_GALE_U: { id: 'SK_GALE_U', name: 'Tempest', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.05, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  SK_VOLT_01: { id: 'SK_VOLT_01', name: 'Thunder Arc', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.55, type: 'magic' }, { kind: 'stagger', sec: 0.5, brk: 40 }] },
+  SK_VOLT_U: { id: 'SK_VOLT_U', name: 'Thunderfall', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'stagger', sec: 0.4, brk: 25 }] },
+  SK_STONE_01: { id: 'SK_STONE_01', name: 'Stone Skin', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'guard', pct: 0.4, turns: 3 }, { kind: 'barrier', pctMaxHp: 0.08, ofCaster: true }, { kind: 'taunt', radius: 140 }] },
+  SK_STONE_U: { id: 'SK_STONE_U', name: 'Earthquake', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.75, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4 },
+      { kind: 'buff', buff: 'guard', pct: 0.4, turns: 3, to: 'self' }, { kind: 'taunt', radius: 180 }] },
+  SK_ROOT_01: { id: 'SK_ROOT_01', name: 'Root Mend', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy',
+    kit: { cast: 'bless', hit: 'bless' },
+    effects: [{ kind: 'buff', buff: 'regen', pct: 0.015, turns: 3 }, { kind: 'heal', coef: 0.5 }] },
+  SK_ROOT_U: { id: 'SK_ROOT_U', name: 'Overgrowth', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'status', status: 'stun', turns: 0.5 }, { kind: 'status', status: 'slow', turns: 2 }, { kind: 'heal', coef: 0.9, to: 'ally_all' },
+      { kind: 'buff', buff: 'regen', pct: 0.015, turns: 3, to: 'ally_all' }] },
+  SK_MAGMA_01: { id: 'SK_MAGMA_01', name: 'Magma Pool', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'physical' }, { kind: 'status', status: 'burn', turns: 2, stacks: 2 }] },
+  SK_MAGMA_U: { id: 'SK_MAGMA_U', name: 'Eruption', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.95, type: 'physical' }, { kind: 'status', status: 'burn', turns: 2, stacks: 2 }] },
+  SK_PRISM_01: { id: 'SK_PRISM_01', name: 'Crystal Shell', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'crystal', pct: 0.06, turns: 3 }, { kind: 'buff', buff: 'guard', pct: 0.3, turns: 3 },
+      { kind: 'barrier', pctMaxHp: 0.08, ofCaster: true }, { kind: 'taunt', radius: 130 }] },
+  SK_PRISM_U: { id: 'SK_PRISM_U', name: 'Prism Fortress', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }, { kind: 'buff', buff: 'crystal', pct: 0.05, turns: 3 },
+      { kind: 'buff', buff: 'reflect', pct: 0.3, turns: 3, to: 'self' }] },
+  SK_SAND_01: { id: 'SK_SAND_01', name: 'Sand Veil', target: 'enemy_cone', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'physical' }, { kind: 'status', status: 'blind', turns: 2 }] },
+  SK_SAND_U: { id: 'SK_SAND_U', name: 'Sandstorm', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'heavy',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'physical' }, { kind: 'status', status: 'blind', turns: 2 }, { kind: 'status', status: 'slow', turns: 1 }] },
   // ---- Dragon family (K081-K090)
   BASIC_BONE: { id: 'BASIC_BONE', name: 'Bone Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
