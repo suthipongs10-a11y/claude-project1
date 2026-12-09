@@ -65,6 +65,8 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.drain) s += ` ดูดเลือด ${Math.round(e.drain * 100)}%`;
       if (e.markCrit) s += ` โอกาสคริติคอล +${Math.round(e.markCrit * 100)}% ใส่เป้าที่ติดหมาย`;
       if (e.killEnergy) s += ` ถ้าเป้าล้ม ได้พลังอัลติ +${e.killEnergy}`;
+      if (e.pack) s += ` แรงขึ้น ${Math.round(e.pack * 100)}% ต่อเพื่อนที่ยืนใกล้เป้า`;
+      if (e.hits && e.hits > 1) s += ` (โจมตี ${e.hits} ครั้ง)`;
       if (e.execute) s += ` แรงขึ้นสูงสุด ${Math.round(e.execute * 100)}% ตาม HP ที่เป้าเสียไป`;
       if (e.rage) s += ` แรงขึ้นสูงสุด ${Math.round(e.rage * 100)}% ตาม HP ที่ตัวเองเสียไป`;
       if (e.undeadBonus) s += ` แรงขึ้น ${Math.round(e.undeadBonus * 100)}% กับอันเดด`;

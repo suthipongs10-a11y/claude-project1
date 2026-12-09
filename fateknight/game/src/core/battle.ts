@@ -580,6 +580,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   if (tgt.boss && src.mod.bossDmg) mods *= 1 + src.mod.bossDmg;
   if (e.undeadBonus && tgt.side === 'e' && ENEMIES[tgt.defId]?.undead) mods *= 1 + e.undeadBonus;
   if (e.execute) mods *= 1 + e.execute * (1 - hpPct(tgt));
+  // ล่าเป็นฝูง (pack hunt): each packmate close to the prey adds to the bite
+  if (e.pack) mods *= 1 + e.pack * s.units.filter(a => a.alive && a !== src && a.side === src.side && !a.minion && dist(a, tgt) <= 130).length;
   if (e.rage) mods *= 1 + e.rage * (1 - hpPct(src));
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
@@ -684,7 +686,7 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
         break;
       }
       case 'damage':
-        for (const t of targets) if (t.alive) hit(s, rng, u, t, sk, e, ev);
+        for (let n = 0; n < (e.hits ?? 1); n++) for (const t of targets) if (t.alive && u.alive) hit(s, rng, u, t, sk, e, ev);
         break;
       case 'status':
         for (const t of targets) {

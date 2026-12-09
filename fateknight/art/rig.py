@@ -145,6 +145,10 @@ class Spec:
     shield_rim: str | None = None    # shield rim ramp (defaults per kind)
     # ---- dark-family parts ----
     halo: str | None = None          # glow key of a thorned halo ring behind the head (fallen knight)
+    # ---- beast-family parts ----
+    beast: str = 'wolf'              # helm='beast' head: lion | wolf | tiger | bear | eagle | cobra
+    legs8: str | None = None         # ramp of spider legs fanning from the back
+    claws: bool = False              # weapon='fist' as a slim gauntlet with three hooked claws (no power ring)
 
 
 BUILD = {
@@ -265,6 +269,24 @@ class Rig:
             for v in (-5, -7, -9):
                 d.line([P(*T(v + 0.5, 7.5)), P(*T(v - 0.5, 10))], fill=1, width=1)
             cv.add(im, RAMPS['white'], rim=False)
+
+        # ---------------- spider legs fanning from the back ----------------
+        if s.legs8:
+            im, d = cv.new()
+            sw = pose['cape'] * 0.8
+            for i, (a, r) in enumerate(((-165, 20), (-140, 22), (-115, 20), (-95, 17))):
+                root = T(-3, 11 - i * 1.5)
+                knee = polar(root, a + sw * 4, r * 0.8 * S)
+                tip = polar(knee, a + 75 + sw * 6, r * 0.9 * S)
+                d.line([P(*root), P(*knee)], fill=1, width=max(2, int(2 * S)))
+                d.line([P(*knee), P(*tip)], fill=1, width=max(1, int(1.3 * S)))
+            cv.add(im, RAMPS[s.legs8], sep=True)
+            im, d = cv.new()
+            for i, (a, r) in enumerate(((-165, 20), (-140, 22), (-115, 20), (-95, 17))):
+                root = T(-3, 11 - i * 1.5)
+                knee = polar(root, a + sw * 4, r * 0.8 * S)
+                d.rectangle([knee[0] - 1, knee[1] - 1, knee[0] + 1, knee[1] + 1], fill=1)
+            cv.add(im, None, flat=RAMPS[s.trim][2])
 
         # ---------------- back arm (+ back-hand weapon) ----------------
         hand_b = self._hand(sh_b, pose['bh'], pose, back=True)
@@ -412,6 +434,15 @@ class Rig:
         s, S = self.s, self.S
         dv = polar((0, 0), ang, 1.25); pv = polar((0, 0), ang + 90, 1.25)
         at = lambda a, b: (hand[0] + dv[0] * a * S + pv[0] * b * S, hand[1] + dv[1] * a * S + pv[1] * b * S)
+        if s.claws:
+            im, d = cv.new()
+            poly(d, [at(-2, -2.4), at(2, -2.8), at(3.2, 0), at(2, 2.8), at(-2, 2.4)])
+            cv.add(im, RAMPS[s.armor], darken=darken, sep=not darken)
+            im, d = cv.new()
+            for b in (-2, 0, 2):
+                d.line([P(*at(2.5, b)), P(*at(6, b * 1.3)), P(*at(8, b * 1.3 + 1.5))], fill=1, width=1)
+            cv.add(im, RAMPS['steel_w'], darken=darken, rim=False)
+            return
         im, d = cv.new()
         poly(d, [at(-2.5, -4), at(2.5, -4.6), at(5.4, -3), at(5.8, 2.6), at(3, 4.6), at(-2.5, 4.2), at(-3.6, 0)])
         cv.add(im, RAMPS[s.armor], darken=darken, sep=not darken)
@@ -585,6 +616,8 @@ class Rig:
         tw = pose.get('tail', 0.0)
         sway = pose['cape'] * 0.5
         base = [(0, 0), (-4, 3), (-8, 4), (-12, 3), (-15, 0), (-16, -3)]
+        if s.tail_tip == 'sting':   # scorpion: arcs up over the back
+            base = [(0, 0), (-5, -1), (-9, -5), (-11, -11), (-9, -17), (-4, -20)]
         pts = []
         for i, (x, y) in enumerate(base):
             f = i / (len(base) - 1)
@@ -596,12 +629,23 @@ class Rig:
         a = math.degrees(math.atan2(tip[1] - prev[1], tip[0] - prev[0]))
         if s.tail_tip == 'spade':
             poly(d, [polar(tip, a - 90, 2.5 * S), polar(tip, a, 4 * S), polar(tip, a + 90, 2.5 * S), polar(tip, a + 180, 1 * S)])
+        elif s.tail_tip == 'sting':
+            poly(d, [polar(tip, a - 90, 1.6 * S), polar(tip, a + 30, 4.5 * S), polar(tip, a + 90, 1.2 * S)])
         elif s.tail_tip == 'curl':
             c = polar(tip, a - 60, 2.5 * S)
             d.ellipse([c[0] - 2.5 * S, c[1] - 2.5 * S, c[0] + 2.5 * S, c[1] + 2.5 * S], outline=1, width=max(1, int(1.5 * S)))
         cv.tex = 'scale' if s.scales else None
         cv.add(im, RAMPS[s.tail], darken=1, sep=True)
         cv.tex = None
+        if s.tail_tip == 'sting':   # segment bands instead of spines
+            im, d = cv.new()
+            for i in range(1, len(pts) - 1):
+                p0, p1 = pts[i - 1], pts[i + 1]
+                aa = math.degrees(math.atan2(p1[1] - p0[1], p1[0] - p0[0]))
+                w = (3.4 - i * 0.4) * S * 0.5
+                d.line([P(*polar(pts[i], aa - 90, w)), P(*polar(pts[i], aa + 90, w))], fill=1, width=1)
+            cv.add(im, None, flat=RAMPS[s.tail][0])
+            return
         # dorsal spines
         im, d = cv.new()
         for i in (1, 2, 3):
@@ -1813,6 +1857,62 @@ class Rig:
                 poly(d, scd(HORNS[s.horn_shape]))
                 cv.add(im, RAMPS[s.horns], sep=True)
             eyes = [(4, -2), (5, -2), (6, -1.5)]
+        elif s.helm == 'beast':
+            # beast-head great helm: a dome with an animal muzzle and the animal's crown (mane, ears, beak, hood)
+            kind = s.beast
+            scd = lambda pts: sc([(x * 0.88, y * 0.88 + 0.5) for x, y in pts])
+            fur = RAMPS[s.crest_ramp or s.trim]
+            if kind == 'lion':
+                im, d = cv.new()
+                poly(d, scd([(-11, -6), (-9, -12), (-4, -15), (1, -15), (5, -12), (7, -9), (3, -6), (1, 2), (-1, 11), (-6, 13), (-11, 11), (-15, 6), (-14, 0)]))
+                cv.add(im, fur, sep=True)
+                im, d = cv.new()
+                for a, b in (((-9, -7), (-12, -3)), ((-6, -10), (-10, -8)), ((-8, 4), (-12, 6))):
+                    d.line([P(*q) for q in scd([a, b])], fill=1, width=1)
+                cv.add(im, None, flat=fur[1])
+            elif kind == 'cobra':
+                im, d = cv.new()
+                poly(d, scd([(-11, -3), (-8, -11), (-2, -13), (1, -9), (-2, 6), (-7, 11), (-12, 6)]))
+                cv.add(im, fur, sep=True)
+                im, d = cv.new()
+                for y in (-7, -3, 1, 5):
+                    d.line([P(*q) for q in scd([(-9, y), (-4, y - 1)])], fill=1, width=1)
+                cv.add(im, None, flat=RAMPS[s.trim][2])
+            snout = {'wolf': 11.5, 'tiger': 10, 'bear': 9.5, 'lion': 10, 'eagle': 8, 'cobra': 9}[kind]
+            im, d = cv.new()
+            poly(d, scd([(-6, -5), (-4, -8), (2, -8), (5, -6), (7, -3), (snout, -0.5), (snout - 0.5, 2), (6, 5), (-5, 7), (-7, 2)]))
+            cv.add(im, ra, sep=True)
+            im, d = cv.new()
+            if kind == 'wolf':
+                poly(d, scd([(-3, -7), (-1.5, -13), (1, -7.5)]))
+                poly(d, scd([(-6, -6), (-6, -11), (-3, -7)]))
+            elif kind == 'tiger':
+                poly(d, scd([(-3, -7.5), (-1.5, -11), (0.5, -7.5)]))
+            elif kind == 'bear':
+                poly(d, scd([(-4, -8), (-4.5, -10), (-3, -11.5), (-1, -11.5), (0.5, -10), (0, -7.5)]))
+            elif kind == 'eagle':
+                poly(d, scd([(-6, -5), (-10, -10), (-7, -6), (-12, -6), (-7, -3), (-11, -1), (-6, 0)]))
+            cv.add(im, fur if kind != 'bear' else ra, sep=True)
+            if kind == 'eagle':
+                im, d = cv.new()
+                poly(d, scd([(6, -3), (11, -2), (12, 1), (10, 3), (9, 0.5), (6, 1)]))
+                cv.add(im, RAMPS['gold'], sep=True)
+            if kind == 'tiger':
+                im, d = cv.new()
+                for a, b in (((-2, -8), (-1, -5)), ((1, -7.5), (2, -4.5)), ((-5, -4), (-3, -2)), ((-5, 1), (-3, 2))):
+                    d.line([P(*q) for q in scd([a, b])], fill=1, width=1)
+                cv.add(im, None, flat=DARK)
+            im, d = cv.new()
+            d.line([P(*p) for p in scd([(-4, -8), (3, -7.5), (6.5, -3.5)])], fill=1, width=1)
+            d.line([P(*p) for p in scd([(-6, 3), (0, 3)])], fill=1, width=1)
+            cv.add(im, RAMPS[s.trim], rim=False)
+            im, d = cv.new()
+            d.line([P(*p) for p in scd([(2, -2.5), (7.5, -1.5)])], fill=1, width=max(1, int(1.4 * S)))
+            if kind in ('wolf', 'tiger', 'lion', 'bear'):
+                for x, y in ((snout - 4, 2.5), (snout - 2, 2)):
+                    d.point(P(*scd([(x, y)])[0]), fill=1)
+            cv.add(im, None, flat=DARK)
+            eyes = [(4, -2), (5, -2)]
         elif s.helm == 'sallet':
             im, d = cv.new()
             poly(d, sc([(-7, -3), (-4, -7), (3, -7), (6, -3), (7, 3), (-2, 3), (-6, 4), (-9, 5), (-8, 1)]))

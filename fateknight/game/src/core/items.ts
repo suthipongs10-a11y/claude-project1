@@ -103,6 +103,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K078: { main: 'greatsword', shield: false }, // scythe (two-handed)
   K079: { main: 'sword', shield: false }, // kunai
   K080: { main: 'lance', shield: false }, // mist spear
+  // Beast family
+  K091: { main: 'sword', shield: false },
+  K092: { main: 'axe', shield: false }, // twin hook axes
+  K093: { main: 'sword', shield: false }, // tiger claws
+  K094: { main: 'mace', shield: true }, // bear claws + paw shield
+  K095: { main: 'bow', shield: false },
+  K096: { main: 'staff', shield: false }, // serpent staff
+  K097: { main: 'lance', shield: false }, // spider lance
+  K098: { main: 'mace', shield: false }, // scorpion claw
+  K099: { main: 'sword', shield: false }, // phoenix blade
+  K100: { main: 'lance', shield: false }, // hydra trident
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

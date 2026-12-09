@@ -44,6 +44,11 @@ export const SYNERGIES: SynergyDef[] = [
     { n: 2, text: 'หลบหลีก +4%', apply: b => { b.evade += 0.04; } },
     { n: 3, text: 'คริติคอล +8%', apply: b => { b.critAdd += 0.08; } },
     { n: 5, text: 'ดาเมจคริ +20%', apply: b => { b.critDmg += 0.20; } }] },
+  // beast: the wild instinct (no GDD number given): sturdier, then fiercer, then sharper
+  { family: 'beast', name: 'สัญชาตญาณป่า', icon: '🐾', tiers: [
+    { n: 2, text: 'HP +6%', apply: b => { b.hpPct += 0.06; } },
+    { n: 3, text: 'ATK +6%', apply: b => { b.atkPct += 0.06; } },
+    { n: 5, text: 'คริติคอล +6%', apply: b => { b.critAdd += 0.06; } }] },
   // GDD ch.12: dragon 3 = damage vs bosses (+12% in the GDD; trimmed to +5%, burn tiers 20/25 -> 10/15, after balance sims)
   { family: 'dragon', name: 'สายเลือดมังกร', icon: '🐉', tiers: [
     { n: 2, text: 'ATK +3% และไฟลุกแรงขึ้น 10%', apply: b => { b.atkPct += 0.03; b.burnDmg += 0.10; } },
