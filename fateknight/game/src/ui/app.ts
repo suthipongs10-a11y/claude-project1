@@ -93,6 +93,10 @@ const banner = (text: string) => h('div.banner', {}, h('span', {}, text));
 /** gold/ore price chip that turns red when short */
 const cost = (k: ResKey, need: number, have: number) => h('span.cost' + (have >= need ? '' : '.short'), { title: `${RES_NAME[k]}: มี ${have}` }, res(k, 20), h('b', {}, need));
 
+/** filter chip */
+const fchip = (on: boolean, label: Child | Child[], onclick: () => void, cls = '') =>
+  h('button.fchip' + (on ? '.on' : '') + cls, { onclick }, ...(Array.isArray(label) ? label : [label]));
+
 const rar = (r: number) => h(`span.rar.r${r}`, {}, RARITY_TH[r]);
 /** role + range badges, e.g. [⚔ โจมตี] [ประชิด] */
 function roleTag(classId: string, withRange = true): HTMLElement {
@@ -308,28 +312,51 @@ export class App {
       return this.knightCard(k, () => this.pickForSlot(i), !canFight(k) ? h('div.red', {}, 'ออกรบไม่ได้ — รักษาที่ค่าย') : null);
     };
     const ready = p.formation.filter(u => u && canFight(knight(p, u)!)).length;
-    return h('div', {},
-      h('div.panel', {},
-        h('h3', {}, 'จัดทัพ (5 ตำแหน่ง)'),
-        h('div.form', {},
-          h('div.lane', {}, h('h4', {}, 'แนวหน้า — รับดาเมจก่อน'), h('div.slots', {}, slot(0), slot(1))),
-          h('div.lane', {}, h('h4', {}, 'แนวหลัง — ปลอดภัยกว่า ยกเว้นโดนนักธนูเล็ง'), h('div.slots', {}, slot(2), slot(3), slot(4))),
+    const hi = p.stats.highestFloor;
+    const bosses = new Set([CAMP_FLOOR, TOP_FLOOR]);
+    // the tower spine: top floor first; cleared floors lit in gold, the next one pulsing, bosses crowned
+    const track = h('div.ftrack', {}, ...Array.from({ length: TOP_FLOOR }, (_, i) => TOP_FLOOR - i).map(f => {
+      const st = f <= hi ? '.clr' : f === hi + 1 ? '.next' : '.lock';
+      const boss = bosses.has(f);
+      return h(`div.fl${st}${boss ? '.boss' : ''}`, { title: FLOOR_NAMES_TH[f] },
+        h('i', {}, boss ? h('img', { src: `${ART}node_boss.webp`, alt: '' }) : f),
+        h('span', {}, boss ? `ชั้น ${f} • บอส` : `ชั้น ${f}`));
+    }));
+    return h('div.page', {},
+      banner('หอคอยวิญญาณ'),
+      h('div.tower-grid', {},
+        h('div.tg-main', {},
+          h('div.hero-tower', {},
+            h('div.ht-win', {},
+              track,
+              h('div.ht-cap', {},
+                h('b', {}, `ป่ากระซิบ ชั้น 1–${TOP_FLOOR}`),
+                h('span', {}, hi ? `ชั้นสูงสุด ${hi}/${TOP_FLOOR}` : 'ยังไม่เคยปีน'),
+                hi >= TOP_FLOOR ? h('span.gold', {}, '♛ พิชิตแล้ว') : null)),
+            h('img.ht-frame', { src: `${ART}frame_panel.webp`, alt: '' })),
+          h('div.panel.gate', {},
+            h('h3', {}, `ประตูหอคอย: ป่ากระซิบ ชั้น 1–${TOP_FLOOR}`),
+            h('div.dim', {}, 'แต่ละชั้นเลือกเส้นทาง • ชั้น 5 Thorn Knight + แคมป์ (กลับฐานฟรี) • ชั้น 10 บอส Briar Warden • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น'),
+            ready < 5 && p.res.shards >= 100 ? h('div.gold.tip', { onclick: () => this.setTab('summon') },
+              `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มีหินวิญญาณ `, res('shards', 16), `${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
+            p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ชั้น ${c.floor}, เหลือ ${c.runsLeft} run)`).join(', ')}`) : null,
+            h('div.gate-go', {},
+              h('button.primary.big.plate', { disabled: !ready, onclick: () => { const e = startRun(p); this.act(e); if (!e) this.showHub(); } }, `ปีนหอคอย (${ready} อัศวิน)`),
+              h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
+          ),
         ),
-        this.synergyRow(),
-      ),
-      h('div.panel', {},
-        h('h3', {}, `ประตูหอคอย: ป่ากระซิบ ชั้น 1–${TOP_FLOOR}`),
-        h('div.dim', {}, 'แต่ละชั้นเลือกเส้นทาง • ชั้น 5 Thorn Knight + แคมป์ (กลับฐานฟรี) • ชั้น 10 บอส Briar Warden • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น'),
-        ready < 5 && p.res.shards >= 100 ? h('div.gold', { style: 'margin-top:6px;cursor:pointer', onclick: () => this.setTab('summon') },
-          `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มีหินวิญญาณ ✦${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
-        p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ชั้น ${c.floor}, เหลือ ${c.runsLeft} run)`).join(', ')}`) : null,
-        h('div.row', { style: 'margin-top:10px' },
-          h('button.primary.big', { disabled: !ready, onclick: () => { const e = startRun(p); this.act(e); if (!e) this.showHub(); } }, `ปีนหอคอย (${ready} อัศวิน)`),
-          h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
+        h('div.panel.formation', {},
+          h('h3', {}, 'จัดทัพ (5 ตำแหน่ง)'),
+          h('div.form', {},
+            h('div.lane', {}, h('h4', {}, 'แนวหน้า — รับดาเมจก่อน'), h('div.slots', {}, slot(0), slot(1))),
+            h('div.lane', {}, h('h4', {}, 'แนวหลัง — ปลอดภัยกว่า ยกเว้นโดนนักธนูเล็ง'), h('div.slots', {}, slot(2), slot(3), slot(4))),
+          ),
+          this.synergyRow(),
+        ),
       ),
       h('div.panel', {},
         h('h3', {}, 'คู่มือย่อ'),
-        h('div.dim', {}, '1) อัญเชิญอัศวินเพิ่มที่ ✦ อัญเชิญ  2) ฝึกเลเวล ใส่อุปกรณ์ และลงแต้ม Fate ที่ ⚔ ค่ายอัศวิน  3) ตีบวกอาวุธที่ ⚒ ช่างตีเหล็ก  4) ผู้ล่วงลับให้ Legacy Soul ใช้วิจัยที่ ✝ สุสาน'),
+        h('div.dim', {}, '1) อัญเชิญอัศวินเพิ่มที่แท็บอัญเชิญ  2) ฝึกเลเวล ใส่อุปกรณ์ และลงแต้ม Fate ที่แท็บค่ายอัศวิน  3) ตีบวกอาวุธที่แท็บช่างตีเหล็ก  4) ผู้ล่วงลับให้ Legacy Soul ใช้วิจัยที่แท็บสุสาน'),
         h('div.row', { style: 'margin-top:8px' }, h('button.danger', { onclick: () => this.confirm('ลบเซฟทั้งหมดและเริ่มใหม่?', () => { wipeSave(); this.p = newProfile(); this.save(); this.showHub(); }) }, 'เริ่มเกมใหม่')),
       ),
     );
@@ -402,7 +429,7 @@ export class App {
       h('button.sm-odds', { onclick: () => this.showOdds(), title: 'อัตราออกและการันตี' }, '📜 อัตราออก • การันตี'),
       h('div.sm-strip', {},
         h('div.sm-line', {},
-          h('b.cyan', {}, `✦ หินวิญญาณ ${p.res.shards}`),
+          h('b.cyan', {}, res('shards', 18), `หินวิญญาณ ${p.res.shards}`),
           h('span.dim', {}, ` • แตะหิน 1 ก้อน = อัญเชิญ 1 ครั้ง (${SUMMON_COST}) • แตะคริสตัลกลาง = อัญเชิญ 10 ครั้ง (${SUMMON_COST * 10})`)),
         h('div.sm-line', {},
           h('span', {}, `ค่ายอัศวิน ${p.roster.length}/${p.rosterCap}`),
@@ -410,8 +437,9 @@ export class App {
           h('span.dim', {}, ` ครั้ง • ตำนานขึ้นไปใน `), h('b.gold', {}, PITY_LEGEND + 1 - p.pity.sinceLegend), h('span.dim', {}, ' ครั้ง')),
         w1 || w10 ? h('div.sm-line.sm-why', {}, w1 ?? w10) : null,
         h('div.sm-line.sm-btns', {},
-          h('button.primary', { disabled: !!w1, title: w1 ?? '', onclick: () => this.doSummon(1, 0) }, `✦ อัญเชิญ x1`),
-          h('button.primary', { disabled: !!w10, title: w10 ?? '', onclick: () => this.doSummon(10, -1) }, `❖ อัญเชิญ x10`)),
+          h('button.primary', { disabled: !!w1, title: w1 ?? '', onclick: () => this.doSummon(1, 0) }, res('shards', 18), `อัญเชิญ x1`),
+          h('button.primary', { disabled: !!w10, title: w10 ?? '', onclick: () => this.doSummon(10, -1) }, res('shards', 18), `อัญเชิญ x10`),
+          p.rosterCap - p.roster.length < 10 ? h('button.steel', { title: 'เพิ่มที่ว่างในค่ายอัศวิน', onclick: () => this.setTab('barracks') }, 'ขยายค่าย') : null),
       ));
   }
 
@@ -588,18 +616,77 @@ export class App {
   }
 
   // ------------------------------------------------------------------ barracks
+  /** barracks filters: role, rarity (-1 = all) and sort order */
+  private bk: { role: Role | 'all'; rar: number; sort: 'level' | 'rarity' | 'role' } = { role: 'all', rar: -1, sort: 'level' };
   viewBarracks(): HTMLElement {
     const p = this.p;
-    const list = p.roster.slice().sort((a, b) => b.level - a.level || b.rarity - a.rarity);
-    return h('div', {},
+    const f = this.bk;
+    const list = p.roster.filter(k => (f.role === 'all' || CLASSES[k.classId].role === f.role) && (f.rar < 0 || k.rarity === f.rar));
+    const byLv = (a: KnightRec, b: KnightRec) => b.level - a.level || b.rarity - a.rarity;
+    list.sort(f.sort === 'rarity' ? (a, b) => b.rarity - a.rarity || b.level - a.level
+      : f.sort === 'role' ? (a, b) => ROLES.indexOf(CLASSES[a.classId].role) - ROLES.indexOf(CLASSES[b.classId].role) || byLv(a, b) : byLv);
+    const chip = (on: boolean, label: Child | Child[], pick: () => void, cls = '') => fchip(on, label, () => { pick(); this.render(); }, cls);
+    const rars = [...new Set(p.roster.map(k => k.rarity))].sort((a, b) => a - b);
+    const cap = p.rosterCap, n = p.roster.length;
+    return h('div.page', {},
+      banner('ค่ายอัศวิน'),
+      h('div.panel.bk-head', {},
+        h('div.bk-cap', {},
+          h('h3', {}, `ค่ายอัศวิน ระดับ ${barracksLevel(p)} • ${n}/${cap} คน`),
+          h('div.bk-beds', { title: `${n}/${cap}` }, ...Array.from({ length: cap }, (_, i) => h('i' + (i < n ? '.on' : '')))),
+          h('div.dim', {}, 'แตะที่อัศวินเพื่อฝึก ใส่อุปกรณ์ ลงแต้ม Fate รักษา หรือปลดประจำการ')),
+        this.expandBox()),
       h('div.panel', {},
-        h('h3', {}, `ค่ายอัศวิน ${p.roster.length}/${p.rosterCap}`),
-        h('div.dim', { style: 'margin-bottom:8px' }, 'แตะที่อัศวินเพื่อฝึก ใส่อุปกรณ์ ลงแต้ม Fate รักษา หรือปลดประจำการ'),
-        h('div.grid', {}, ...list.map(k => this.knightCard(k, () => this.openKnight(k.uuid),
-          h('div', {}, h('div.bar.xp', { style: 'margin-top:4px' }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),
-            fateFree(k) > 0 ? h('span.tag.ok', {}, `Fate ${fateFree(k)} แต้ม`) : null)))),
+        h('div.filters', {},
+          h('div.fgroup', {}, chip(f.role === 'all', 'ทุกบทบาท', () => { f.role = 'all'; }),
+            ...ROLES.map(r => chip(f.role === r, [ico(r, 16), ROLE_INFO[r].th], () => { f.role = r; }))),
+          h('div.fgroup', {}, chip(f.rar < 0, 'ทุกระดับ', () => { f.rar = -1; }),
+            ...rars.map(r => chip(f.rar === r, RARITY_TH[r], () => { f.rar = r; }, `.r${r}`))),
+          h('label.fsort', {}, 'เรียงตาม ',
+            h('select', { onchange: (e: Event) => { f.sort = (e.target as HTMLSelectElement).value as typeof f.sort; this.render(); } },
+              ...([['level', 'เลเวล'], ['rarity', 'ความหายาก'], ['role', 'บทบาท']] as const).map(([v, t]) => h('option', { value: v, selected: f.sort === v }, t))))),
+        list.length ? h('div.pgrid', {}, ...list.map(k => this.portraitCard(k)))
+          : h('div.dim.empty-note', {}, p.roster.length ? 'ไม่มีอัศวินตรงกับตัวกรอง' : 'ยังไม่มีอัศวิน — ไปอัญเชิญที่แท่นอัญเชิญ'),
       ),
     );
+  }
+
+  /** large portrait card for the barracks grid */
+  portraitCard(k: KnightRec): HTMLElement {
+    const c = CLASSES[k.classId];
+    const slot = this.p.formation.indexOf(k.uuid);
+    return h(`div.pcard.pr${k.rarity}`, { style: `--rc: var(--r${k.rarity})`, onclick: () => this.openKnight(k.uuid) },
+      h('div.pc-art', {},
+        art(k.classId, k.rarity, 150),
+        h('span.pc-lv', {}, `Lv.${k.level}`),
+        slot >= 0 ? h('span.pc-slot', { title: 'อยู่ในทัพ' }, `ทัพ ${slot + 1}`) : null,
+        k.locked ? h('span.pc-lock', { title: 'ล็อกอยู่' }, '🔒') : null,
+        k.life !== 'healthy' ? h('span.pc-life', {}, LIFE_TH[k.life]) : null),
+      h('div.pc-plate', {},
+        stars(k.rarity),
+        h('div.nm', {}, k.name),
+        h('div.sub', {}, `${c.nameTh} • Growth ${k.growth}`),
+        h('div.pc-tags', {}, rar(k.rarity), roleTag(k.classId, false)),
+        h('div.bar.xp', { title: `EXP ${k.xp}/${expToNext(k.level)}` }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),
+        fateFree(k) > 0 || upgradeCount(this.p, k) ? h('div.pc-tags', {},
+          fateFree(k) > 0 ? h('span.tag.ok', {}, `Fate ${fateFree(k)} แต้ม`) : null,
+          this.upBadge(k)) : null));
+  }
+
+  /** barracks building level: price, resulting slots and floor requirement shown before pressing */
+  expandBox(): HTMLElement {
+    const p = this.p;
+    const n = barracksNext(p);
+    if (!n) return h('div.bk-exp.max', {}, h('div.bk-t', {}, 'ขยายเต็มที่แล้ว'), h('div.dim', {}, `ค่ายระดับสูงสุด • รับอัศวินได้ ${p.rosterCap} คน`));
+    const nx = n.next;
+    const floorOk = p.stats.highestFloor >= nx.floor;
+    return h('div.bk-exp' + (n.why ? '.no' : '.yes'), {},
+      h('div.bk-t', {}, `ขยายค่าย → ระดับ ${nx.level}`),
+      h('div.bk-row', {}, h('span.dim', {}, 'ราคา'), cost('gold', nx.gold, p.res.gold), cost('ore', nx.ore, p.res.ore)),
+      h('div.bk-row', {}, h('span.dim', {}, 'รับอัศวินได้'), h('span', {}, `${p.rosterCap} → `, h('b.gold', {}, nx.cap), ' คน')),
+      h('div.bk-row' + (floorOk ? '.green' : '.red'), {}, floorOk ? '✓ ' : '🔒 ', `ต้องผ่านหอคอยชั้น ${nx.floor}`),
+      h('button.primary', { disabled: !!n.why, title: n.why ?? '', onclick: () => this.act(expandBarracks(p)) }, 'ขยายค่าย'),
+      n.why ? h('div.why', {}, n.why) : null);
   }
 
   private knightTab: 'gear' | 'fate' | 'history' | 'guide' = 'gear';
@@ -645,8 +732,8 @@ export class App {
           h('div', {}, `Lv.${k.level}${k.level >= LEVEL_CAP ? ' (สูงสุด)' : ''} • EXP ${k.xp}/${expToNext(k.level)}`),
           h('div.bar.xp', { style: 'width:220px;margin:3px 0' }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),
           h('div.row', {},
-            h('button.primary', { disabled: k.level >= LEVEL_CAP, onclick: () => this.act(train(p, uuid)) }, `ฝึก (◆1 + ${gold}🪙)${mentorBonus(p, k) ? ' +20% ครูฝึก' : ''}`),
-            k.life !== 'healthy' ? h('button', { onclick: () => this.act(heal(p, uuid)) }, `รักษา (${healCost(k)}🪙)`) : null,
+            h('button.primary', { disabled: k.level >= LEVEL_CAP, onclick: () => this.act(train(p, uuid)) }, 'ฝึก (', res('expCrystals', 16), '1 + ', res('gold', 16), `${gold})${mentorBonus(p, k) ? ' +20% ครูฝึก' : ''}`),
+            k.life !== 'healthy' ? h('button', { onclick: () => this.act(heal(p, uuid)) }, 'รักษา (', res('gold', 16), `${healCost(k)})`) : null,
             h('button', { onclick: () => { k.locked = !k.locked; this.act(undefined); } }, k.locked ? '🔓 ปลดล็อก' : '🔒 ล็อก'),
             h('button.danger', { onclick: () => this.confirm(`ปลดประจำการ ${k.name}? (ไม่ได้ Legacy Soul)`, () => { this.closeModal(); this.act(retire(p, uuid)); }) }, 'ปลดประจำการ'),
           ),
@@ -714,7 +801,7 @@ export class App {
       const id = k.gear[slot];
       const it = id ? item(p, id) : undefined;
       const locked = slot === 'off' && !w.shield;
-      if (locked) return h('div.item', { style: 'opacity:.4;cursor:default' }, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]), h('div.dim', {}, w.main === 'greatsword' ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่'));
+      if (locked) return h('div.item.eslot', { style: 'opacity:.4;cursor:default' }, h('div.ib', {}, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]), h('div.dim', {}, w.main === 'greatsword' ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่')));
       const better = up[slot]?.length ?? 0;
       if (it) {
         const card = this.itemCard(it, () => this.pickItem(k, slot, backTo), h('div', {},
@@ -723,8 +810,8 @@ export class App {
         if (better) card.classList.add('hasup');
         return card;
       }
-      return h('div.item' + (better ? '.hasup' : ''), { onclick: () => this.pickItem(k, slot, backTo) }, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]),
-        better ? h('div.upnote', {}, `⬆ มี ${better} ชิ้นที่ใส่ได้ — แตะเพื่อเลือก`) : h('div.dim', {}, 'ว่าง'));
+      return h('div.item.eslot' + (better ? '.hasup' : ''), { onclick: () => this.pickItem(k, slot, backTo) }, h('div.ib', {}, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]),
+        better ? h('div.upnote', {}, `⬆ มี ${better} ชิ้นที่ใส่ได้ — แตะเพื่อเลือก`) : h('div.dim', {}, 'ว่าง')));
     })));
   }
 
@@ -769,7 +856,7 @@ export class App {
         h('div.pts', {}, ...Array.from({ length: total }, (_, i) => ico('gem', 22, i < free ? 'on' : 'spent')),
           h('b', {}, `${free}`), h('span.dim', {}, ` / ${total} แต้มเหลือใช้`)),
         h('div.dim', {}, `ได้ +1 แต้มทุก 5 เลเวล • แตะช่องที่มีกรอบเขียวเพื่อเรียน`),
-        h('button', { disabled: !k.fate.length, onclick: () => this.act(respec(p, k.uuid)) }, `↺ คืนแต้มทั้งหมด (${cost ? cost + '🪙' : 'ฟรีครั้งแรก'})`)),
+        h('button', { disabled: !k.fate.length, onclick: () => this.act(respec(p, k.uuid)) }, '↺ คืนแต้มทั้งหมด (', cost ? res('gold', 16) : null, `${cost ? cost : 'ฟรีครั้งแรก'})`)),
       h('div.fate', {}, ...PATHS.map(path => {
         const spent = pathInvested(k.fate, path.id);
         return h('div.col' + (rec.includes(path.id) ? '.rec' : ''), { style: `--pc:${path.color}` },
@@ -806,56 +893,152 @@ export class App {
 
   // ------------------------------------------------------------------ blacksmith
   private smithSel?: string;
+  private sf: { slot: Slot | 'all'; q: number; eq: 'all' | 'on' | 'free'; sort: 'score' | 'quality' | 'plus' } = { slot: 'all', q: -1, eq: 'all', sort: 'score' };
+  /** enhancement animation in progress: the result is already applied; this only replays it (survives re-renders) */
+  private forgeFx?: { id: string; plus: number; before: string[]; t0: number; timer: number };
+  private static FORGE_MS = 2600;
+  private static forgeLoaded = false;
+
   viewSmith(): HTMLElement {
     const p = this.p;
     const sel = this.smithSel ? item(p, this.smithSel) : undefined;
-    const sorted = p.items.slice().sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || b.quality - a.quality || b.plus - a.plus);
-    return h('div', {},
-      sel ? h('div.panel', {},
-        h('h3', {}, 'โรงตีเหล็ก'),
-        this.itemCard(sel),
-        h('div.row', { style: 'margin-top:8px' },
-          sel.plus < PLUS_CAP
-            ? h('button.primary', { onclick: () => this.act(enhance(p, sel.id)) }, `ตีบวก +${sel.plus + 1} (${enhanceCost(sel).gold}🪙 + ${enhanceCost(sel).ore}⛏) — สำเร็จแน่นอน`)
-            : h('span.gold', {}, `ตีบวกสูงสุดของช่วงนี้แล้ว (+${PLUS_CAP})`),
-          h('button.danger', { disabled: !!equippedBy(p, sel.id), onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => { this.smithSel = undefined; this.act(salvage(p, sel.id)); }) }, 'ย่อยสลาย'),
-        ),
-        h('div.dim', { style: 'margin-top:4px' }, 'ตีบวกแต่ละขั้นเพิ่มค่าพื้นฐาน 10% • ไม่มีโอกาสแตก'),
-      ) : null,
-      h('div.panel', {},
-        h('h3', {}, `คลังอุปกรณ์ (${p.items.length})`),
-        p.items.length ? h('div.grid', {}, ...sorted.map(it => {
-          const el = this.itemCard(it, () => { this.smithSel = it.id; this.render(); });
-          if (it.id === this.smithSel) el.classList.add('sel');
-          return el;
-        })) : h('div.dim', {}, 'ยังไม่มีอุปกรณ์'),
-      ),
+    const f = this.sf;
+    const list = p.items.filter(it => (f.slot === 'all' || it.slot === f.slot) && (f.q < 0 || it.quality === f.q)
+      && (f.eq === 'all' || (f.eq === 'on') === !!equippedBy(p, it.id)));
+    const bySlot = (a: Item, b: Item) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot);
+    list.sort(f.sort === 'quality' ? (a, b) => b.quality - a.quality || b.plus - a.plus || bySlot(a, b)
+      : f.sort === 'plus' ? (a, b) => b.plus - a.plus || b.quality - a.quality || bySlot(a, b)
+      : (a, b) => itemScore(b) - itemScore(a) || bySlot(a, b));
+    const chip = (on: boolean, label: Child | Child[], pick: () => void, cls = '') => fchip(on, label, () => { pick(); this.render(); }, cls);
+    const inv = h('div.panel.inv', {},
+      h('h3', {}, `คลังอุปกรณ์ (${p.items.length})`),
+      h('div.filters', {},
+        h('div.fgroup', {}, chip(f.slot === 'all', 'ทุกช่อง', () => { f.slot = 'all'; }),
+          ...SLOTS.map(sl => chip(f.slot === sl, [ico(`slot_${sl}`, 16), SLOT_TH[sl]], () => { f.slot = sl; }))),
+        h('div.fgroup', {}, chip(f.q < 0, 'ทุกคุณภาพ', () => { f.q = -1; }),
+          ...QUALITY_TH.map((t, q) => chip(f.q === q, t, () => { f.q = q; }, `.q${q}`)),
+          chip(f.eq === 'all', 'ทั้งหมด', () => { f.eq = 'all'; }), chip(f.eq === 'on', 'ใส่อยู่', () => { f.eq = 'on'; }), chip(f.eq === 'free', 'ว่าง', () => { f.eq = 'free'; })),
+        h('label.fsort', {}, 'เรียงตาม ',
+          h('select', { onchange: (e: Event) => { f.sort = (e.target as HTMLSelectElement).value as typeof f.sort; this.render(); } },
+            ...([['score', 'พลัง'], ['quality', 'คุณภาพ'], ['plus', 'ระดับตีบวก']] as const).map(([v, t]) => h('option', { value: v, selected: f.sort === v }, t))))),
+      p.items.length ? (list.length ? h('div.igrid', {}, ...list.map(it => this.itemTile(it, it.id === this.smithSel))) : h('div.dim.empty-note', {}, 'ไม่มีอุปกรณ์ตรงกับตัวกรอง'))
+        : h('div.dim.empty-note', {}, 'ยังไม่มีอุปกรณ์'));
+    return h('div.page', {},
+      banner('ช่างตีเหล็ก'),
+      h('div.smith' + (sel ? '.has' : ''), {}, this.anvilPanel(sel), inv));
+  }
+
+  /** inventory tile: icon, quality border, +N, who wears it */
+  itemTile(it: Item, on: boolean): HTMLElement {
+    const who = equippedBy(this.p, it.id);
+    return h(`div.itile.q${it.quality}` + (on ? '.sel' : ''), {
+      title: `${it.name} • ${SLOT_TH[it.slot]} • ${QUALITY_TH[it.quality]}\n${itemLines(it).join(' · ')}`,
+      onclick: () => {
+        this.smithSel = it.id;
+        this.render();
+        // narrow screens: the anvil sits above the list
+        if (window.matchMedia('(max-width: 860px)').matches) this.root.querySelector('.body')?.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+    },
+      h('div.ti', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.plus', {}, `+${it.plus}`) : null, h('span.tier', {}, 'I'.repeat(it.tier))),
+      h('div.nm', {}, it.name),
+      who ? h('div.who', {}, `ใส่โดย ${who.name.split(' ')[0]}`) : h('div.who.free', {}, SLOT_TH[it.slot]));
+  }
+
+  /** the selected item on the anvil: stats, enhance cost, enhance / salvage (+ the hammer animation) */
+  anvilPanel(sel?: Item): HTMLElement {
+    const p = this.p;
+    if (!sel) return h('div.panel.anvil.idle', {},
+      h('h3', {}, 'ทั่งตีเหล็ก'),
+      h('div.forge-stage', {}, h('img.fg-anvil', { src: `${ART}forge_anvil.webp`, alt: '' })),
+      h('div.dim', { style: 'text-align:center' }, 'เลือกอุปกรณ์จากคลังเพื่อตีบวกหรือย่อยสลาย'));
+    if (!App.forgeLoaded) { App.forgeLoaded = true; for (const n of ['forge_hammer', 'fx_forge_sparks', 'fx_forge_success', 'fx_forge_glow']) new Image().src = `${ART}${n}.webp`; }
+    const fx = this.forgeFx && this.forgeFx.id === sel.id && performance.now() - this.forgeFx.t0 < App.FORGE_MS ? this.forgeFx : undefined;
+    const t = fx ? `--t:${-Math.round(performance.now() - fx.t0)}ms` : '';
+    const who = equippedBy(p, sel.id);
+    const lines = itemLines(sel);
+    const num = (l?: string) => Number(/(-?\d+)%?$/.exec(l ?? '')?.[1] ?? NaN);
+    const stats = h('div.fg-stats', {}, ...lines.map((l, i) => {
+      const d = fx ? num(l) - num(fx.before[i]) : 0;
+      const m = /^(.*?)\s*(\+-?\d+%?)$/.exec(l);
+      return h('div', {}, h('span', {}, m ? m[1] : l), h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : null, m ? m[2] : ''));
+    }));
+    const c = enhanceCost(sel);
+    const stage = h('div.forge-stage' + (fx ? '.play' : ''), { style: t, onclick: fx ? () => this.skipForge() : undefined, title: fx ? 'แตะเพื่อข้าม' : '' },
+      fx ? h('img.fx-glow', { src: `${ART}fx_forge_glow.webp`, alt: '' }) : null,
+      h('img.fg-anvil', { src: `${ART}forge_anvil.webp`, alt: '' }),
+      h(`div.fg-item.q${sel.quality}`, {}, h('img', { src: itemImg(sel), alt: '' })),
+      ...(fx ? [0, 1, 2].map(i => h(`img.fx-spark.s${i}`, { src: `${ART}fx_forge_sparks.webp`, alt: '' })) : []),
+      fx ? h('img.fx-burst', { src: `${ART}fx_forge_success.webp`, alt: '' }) : null,
+      fx ? h('div.fx-hammer', {}, h('img', { src: `${ART}forge_hammer.webp`, alt: '' })) : null,
+      fx ? h('div.fx-plus', {}, `+${fx.plus}`) : null);
+    return h('div.panel.anvil', {},
+      h('h3', {}, 'ทั่งตีเหล็ก'),
+      stage,
+      h(`div.fg-name.q${sel.quality}`, {}, `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`),
+      h('div.dim', { style: 'text-align:center' }, `${SLOT_TH[sel.slot]} • Tier ${'I'.repeat(sel.tier)} • ${QUALITY_TH[sel.quality]}`, who ? ` • ใส่โดย ${who.name}` : ''),
+      stats,
+      sel.plus < PLUS_CAP
+        ? h('div.fg-cost', {}, h('span.dim', {}, `ตีบวก +${sel.plus + 1} ใช้`), cost('gold', c.gold, p.res.gold), cost('ore', c.ore, p.res.ore))
+        : h('div.fg-cost.gold', {}, `ตีบวกสูงสุดของช่วงนี้แล้ว (+${PLUS_CAP})`),
+      h('div.fg-btns', {},
+        sel.plus < PLUS_CAP ? h('button.primary.big', { onclick: () => this.doEnhance(sel) }, `ตีบวก +${sel.plus + 1}`) : null,
+        h('button.danger', { disabled: !!equippedBy(p, sel.id), title: equippedBy(p, sel.id) ? 'ถอดออกก่อนจึงย่อยสลายได้' : '',
+          onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => { this.smithSel = undefined; this.act(salvage(p, sel.id)); }) }, 'ย่อยสลาย')),
+      h('div.dim', { style: 'text-align:center;margin-top:6px' }, 'ตีบวกแต่ละขั้นเพิ่มค่าพื้นฐาน 10% • สำเร็จแน่นอน ไม่มีโอกาสแตก'),
     );
+  }
+
+  /** enhance exactly once, then replay the strike on the result */
+  doEnhance(sel: Item) {
+    if (this.forgeFx && performance.now() - this.forgeFx.t0 < 1500) return; // still hammering: ignore double taps
+    const before = itemLines(sel);
+    const r = enhance(this.p, sel.id);
+    if (r.ok) {
+      clearTimeout(this.forgeFx?.timer);
+      this.forgeFx = { id: sel.id, plus: sel.plus, before, t0: performance.now(), timer: window.setTimeout(() => this.skipForge(), App.FORGE_MS) };
+      for (const d of [0.28, 0.62, 0.96]) audio.play('heavy', d, 0.8);
+      audio.play('holy', 1.05);
+    }
+    this.act(r);
+  }
+
+  skipForge() {
+    if (!this.forgeFx) return;
+    clearTimeout(this.forgeFx.timer);
+    this.forgeFx = undefined;
+    if (this.tab === 'smith' && !this.p.run) this.render();
   }
 
   // ------------------------------------------------------------------ hall of the fallen
   viewFallen(): HTMLElement {
     const p = this.p;
-    return h('div', {},
+    return h('div.page', {},
+      banner('สุสานอัศวิน'),
       h('div.panel', {},
-        h('h3', {}, `วิจัยมรดก — Legacy Soul ☽ ${p.res.legacy}`),
-        h('div.dim', { style: 'margin-bottom:6px' }, 'Legacy Soul ได้จากอัศวินที่ล่วงลับเท่านั้น (ครั้งเดียวต่อคน) • โบนัสถาวรขนาดเล็ก ไม่เพิ่มโอกาสกาชา'),
-        h('div.grid', {}, ...RESEARCH.map(r => {
+        h('h3', {}, 'วิจัยมรดก — Legacy Soul ', amt('legacy', p.res.legacy, 20)),
+        h('div.dim', { style: 'margin-bottom:8px;text-align:center' }, 'Legacy Soul ได้จากอัศวินที่ล่วงลับเท่านั้น (ครั้งเดียวต่อคน) • โบนัสถาวรขนาดเล็ก ไม่เพิ่มโอกาสกาชา'),
+        h('div.grid.rsch', {}, ...RESEARCH.map(r => {
           const lvl = p.research[r.id] ?? 0;
-          return h('div.item', {},
-            h('div.t', {}, `${r.name} ${'★'.repeat(lvl)}${'☆'.repeat(r.max - lvl)}`),
-            h('div', {}, r.desc),
-            h('button', { style: 'margin-top:4px', disabled: lvl >= r.max || p.res.legacy < r.cost(lvl), onclick: () => this.act(research(p, r.id)) },
-              lvl >= r.max ? 'สูงสุด' : `วิจัย (☽${r.cost(lvl)})`));
+          return h('div.rcard', {},
+            h('div.t', {}, r.name, ' ', h('span.gold', {}, `${'★'.repeat(lvl)}${'☆'.repeat(r.max - lvl)}`)),
+            h('div.rd', {}, r.desc),
+            h('button', { disabled: lvl >= r.max || p.res.legacy < r.cost(lvl), onclick: () => this.act(research(p, r.id)) },
+              ...(lvl >= r.max ? ['สูงสุด'] : ['วิจัย (', res('legacy', 16), `${r.cost(lvl)})`])));
         })),
       ),
-      h('div.panel', {},
+      h('div.panel.crypt', {},
         h('h3', {}, `สุสานอัศวิน (${p.fallen.length})`),
-        p.fallen.length ? h('div.list', {}, ...p.fallen.slice().reverse().map(f => h('div', {},
-          h('div', {}, '✝ ', h('b', {}, f.name), ` — ${CLASSES[f.classId]?.nameTh} Lv.${f.level} `, rar(f.rarity)),
-          h('div.dim', {}, `ล่วงลับที่ชั้น ${f.floor} โดย ${f.cause} (การปีนครั้งที่ ${f.run}) • ร่วมรบ ${f.career.encounters} • สังหาร ${f.career.kills} • ดาเมจ ${f.career.dmg} • ☽ +${f.legacy}`),
-          f.cacheId ? h('div.cyan', {}, p.caches.some(c => c.id === f.cacheId) ? 'อุปกรณ์รอกู้อยู่ในหอคอย' : 'อุปกรณ์ถูกกู้/หมดอายุแล้ว') : null,
-        ))) : h('div.dim', {}, 'ยังไม่มีผู้ล่วงลับ ขอให้เป็นเช่นนั้นไปนาน ๆ'),
+        p.fallen.length ? h('div.tombs', {}, ...p.fallen.slice().reverse().map(f => h(`div.tomb.tr${f.rarity}`, {},
+          h('div.tomb-x', {}, '✝'),
+          h('div.tomb-nm', {}, f.name),
+          h('div.tomb-cls', {}, `${CLASSES[f.classId]?.nameTh ?? ''} • Lv.${f.level}`),
+          h('div', {}, rar(f.rarity)),
+          h('div.tomb-ep', {}, `ล่วงลับที่ชั้น ${f.floor}`, h('br'), `โดย ${f.cause}`),
+          h('div.tomb-dim', {}, `การปีนครั้งที่ ${f.run} • ร่วมรบ ${f.career.encounters} • สังหาร ${f.career.kills} • ดาเมจ ${f.career.dmg}`),
+          h('div.tomb-leg', {}, amt('legacy', `+${f.legacy}`, 16)),
+          f.cacheId ? h('div.tomb-cache', {}, p.caches.some(c => c.id === f.cacheId) ? 'อุปกรณ์รอกู้อยู่ในหอคอย' : 'อุปกรณ์ถูกกู้/หมดอายุแล้ว') : null,
+        ))) : h('div.dim.empty-note', {}, 'ยังไม่มีผู้ล่วงลับ ขอให้เป็นเช่นนั้นไปนาน ๆ'),
       ),
     );
   }
@@ -866,7 +1049,7 @@ export class App {
     const run = p.run!;
     if (run.done) return h('div.panel', {}, h('h3', {}, 'การปีนจบแล้ว'), h('button.primary', { onclick: () => this.endRun() }, 'กลับฐาน'));
     const floors = h('div.floors', {}, ...Array.from({ length: TOP_FLOOR }, (_, i) =>
-      h('span' + (i + 1 < run.floor ? '.done' : i + 1 === run.floor ? '.cur' : ''), {}, i + 1)));
+      h('span' + (i + 1 < run.floor ? '.done' : i + 1 === run.floor ? '.cur' : '') + (i + 1 === CAMP_FLOOR || i + 1 === TOP_FLOOR ? '.boss' : ''), { title: FLOOR_NAMES_TH[i + 1] }, i + 1)));
     const members = run.members.map(m => {
       const k = knight(p, m.uuid);
       const pct = m.fallen ? 0 : m.hp !== undefined && m.maxHp ? m.hp / m.maxHp : 1;
@@ -879,22 +1062,20 @@ export class App {
     });
     const l = run.loot;
     const nodes = run.map[run.floor - 1] ?? [];
-    return h('div', {},
-      h('div.panel', {},
-        h('div.row', { style: 'justify-content:space-between' },
-          h('div', {}, h('h3', { style: 'margin:0' }, `ชั้น ${run.floor}: ${FLOOR_NAMES_TH[run.floor]}`), floors),
-          h('div', {},
-            h('div.dim', {}, 'ของที่ยังไม่ได้นำกลับฐาน:'),
-            h('div', {}, `🪙${l.gold} ✦${l.shards} ◆${l.expCrystals} ⛏${l.ore} • อุปกรณ์ ${run.items.length} ชิ้น`)),
-        ),
+    return h('div.page.climb', {},
+      h('div.panel.run-head', {},
+        h('div.rh-floor', {}, h('div.rh-t', {}, `ชั้น ${run.floor}`), h('div.rh-n', {}, FLOOR_NAMES_TH[run.floor]), floors),
+        h('div.rh-loot', {},
+          h('div.dim', {}, 'ของที่ยังไม่ได้นำกลับฐาน:'),
+          h('div.loot', {}, amt('gold', l.gold), amt('shards', l.shards), amt('expCrystals', l.expCrystals), amt('ore', l.ore), h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`))),
       ),
       run.floor >= TOP_FLOOR - 1 ? h('div.panel.preview', {},
         h('h3', {}, `♛ บอสข้างหน้า: ${BOSS_PREVIEW.name}`),
         ...BOSS_PREVIEW.moves.map(m => h('div', {}, '• ' + m)),
         h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + BOSS_PREVIEW.counter)) : null,
       h('div.panel', {}, h('h3', {}, 'เลือกเส้นทาง'),
-        h('div.nodes', {}, ...nodes.map((n, i) => h(`div.nodec.${n.kind}`, { onclick: () => this.pickNode(i) },
-          h('div.ic', {}, NODE_TH[n.kind].icon), h('div.nn', {}, NODE_TH[n.kind].name), h('div.dim', {}, NODE_TH[n.kind].desc),
+        h('div.nodes', {}, ...nodes.map((n, i) => h(`button.nodec.${n.kind}`, { onclick: () => this.pickNode(i) },
+          h('img.hex', { src: `${ART}${NODE_IMG[n.kind] ?? 'node_battle'}.webp`, alt: NODE_TH[n.kind].icon }), h('div.nn', {}, NODE_TH[n.kind].name), h('div.nd', {}, NODE_TH[n.kind].desc),
           n.kind === 'recovery' ? h('div.cyan', {}, `ของ ${p.caches.find(c => c.id === n.cacheId)?.owner ?? ''}`) : null)))),
       h('div.panel', {}, h('h3', {}, 'ทีม'),
         h('div.dim', { style: 'margin:-4px 0 6px' }, canChangeGear(run) ? '⚙ แตะอัศวินเพื่อเปลี่ยนอุปกรณ์ (จุดปลอดภัย)' : 'เปลี่ยนอุปกรณ์ได้ที่จุดพัก • พ่อค้าวิญญาณ • แคมป์หลังบอส'),
@@ -940,13 +1121,13 @@ export class App {
       if (!shop) return h('div', {});
       return h('div', {},
         h('h2', {}, 'พ่อค้าวิญญาณ'),
-        h('div.dim', {}, `จ่ายด้วย Gold ในคลัง (มี ${p.res.gold}) • ของที่ซื้อเข้าคลังทันที`),
+        h('div.dim', {}, 'จ่ายด้วย Gold ในคลัง (มี ', res('gold', 14), `${p.res.gold}) • ของที่ซื้อเข้าคลังทันที`),
         h('div.grid', { style: 'margin:8px 0' }, ...shop.stock.map((it, i) => it
           ? this.itemCard(it, undefined, (() => {
             const who = p.run!.members.filter(m => !m.fallen).map(m => knight(p, m.uuid)).filter((k): k is KnightRec => !!k && canEquip(k.classId, it));
             return h('div', {},
               h('div' + (who.length ? '.green' : '.red'), { style: 'font-size:12px' }, who.length ? `ใส่ได้: ${who.map(k => k.name.split(' ')[0]).join(', ')}` : 'ทีมนี้ใส่ไม่ได้'),
-              h('button.primary', { style: 'margin-top:4px', onclick: () => this.act(shopBuy(p, i), `ซื้อ ${it.name} — แตะอัศวินด้านล่างเพื่อใส่`) }, `ซื้อ ${shopPrice(it)}🪙`));
+              h('button.primary', { style: 'margin-top:4px', onclick: () => this.act(shopBuy(p, i), `ซื้อ ${it.name} — แตะอัศวินด้านล่างเพื่อใส่`) }, 'ซื้อ ', res('gold', 16), shopPrice(it)));
           })())
           : h('div.item.dim', {}, 'ขายแล้ว'))),
         h('h3', { style: 'margin:10px 0 4px' }, '⚙ ใส่อุปกรณ์ให้ทีม'),
@@ -962,7 +1143,7 @@ export class App {
             disabled: !!shop.bought, title: shop.bought ? 'ซื้อของแล้ว ต้องเดินทางต่อ' : '',
             onclick: () => { const e = closeShop(p); if (e) return this.toast(e, true); this.closeModal(); this.act(undefined); },
           }, '← กลับไปเลือกทาง'),
-          h('button', { onclick: () => this.act(shopBuy(p, 'seal'), 'ได้ Recall Seal') }, `Recall Seal ${SEAL_PRICE}🪙`),
+          h('button', { onclick: () => this.act(shopBuy(p, 'seal'), 'ได้ Recall Seal') }, res('recallSeals', 18), 'Recall Seal ', res('gold', 16), SEAL_PRICE),
           h('button.primary', { onclick: () => { leaveShop(p); this.closeModal(); this.act(undefined); } }, 'เดินทางต่อ →')),
         shop.bought ? h('div.dim', { style: 'margin-top:4px' }, 'ซื้อของแล้ว — เลือกเส้นทางอื่นบนชั้นนี้ไม่ได้') : h('div.dim', { style: 'margin-top:4px' }, 'ยังไม่ซื้อ: กลับไปเลือกเส้นทางอื่นได้'),
       );
@@ -985,10 +1166,10 @@ export class App {
       h('p', {}, seal ? 'ใช้ Recall Seal 1 ชิ้น: ของทั้งหมดเข้าคลังปลอดภัย' : 'ไม่มี Recall Seal: ของที่ยังไม่ได้นำกลับฐานหาย 30% และอุปกรณ์ที่พบหายราว 1 ใน 3'),
       (() => {
         const run = p.run!, pv = retreatPreview(p), l = run.loot, q = pv.loot;
-        const cell = (ic: string, a: number, b: number) => h('span', {}, `${ic}${a}`, a !== b ? h('span.red', {}, ` → ${b}`) : null);
+        const cell = (ic: Child, a: number, b: number) => h('span.amt', {}, ic, h('b', {}, a), a !== b ? h('span.red', {}, ` → ${b}`) : null);
         return h('div.panel', { style: 'margin:6px 0' },
           h('div.dim', {}, 'ถ้าถอนตอนนี้ จะได้กลับฐาน:'),
-          h('div.row', {}, cell('🪙', l.gold, q.gold), cell('✦', l.shards, q.shards), cell('◆', l.expCrystals, q.expCrystals), cell('⛏', l.ore, q.ore),
+          h('div.row', {}, cell(res('gold'), l.gold, q.gold), cell(res('shards'), l.shards, q.shards), cell(res('expCrystals'), l.expCrystals, q.expCrystals), cell(res('ore'), l.ore, q.ore),
             cell('อุปกรณ์ ', run.items.length, pv.items)),
           h('div.dim', { style: 'margin-top:4px' }, 'ของที่ซื้อจากพ่อค้าอยู่ในคลังแล้ว ไม่หาย • ชนะบอสชั้น 5 แล้วกลับจากแคมป์ได้ฟรี'));
       })(),
@@ -1014,13 +1195,14 @@ export class App {
     this.openModal(() => h('div', {},
       h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` },
         rep.runOver === 'cleared' ? '♛ พิชิต Briar Warden — ผ่านป่ากระซิบ!' : rep.camp ? '♛ ล้ม Thorn Knight! ตั้งแคมป์' : rep.won ? 'ชนะ' : 'ทีมถูกกวาดล้าง'),
-      rep.won ? h('div', {}, `ได้: 🪙${l.gold} ✦${l.shards}${l.expCrystals ? ` ◆${l.expCrystals}` : ''} ⛏${l.ore}${l.crystals ? ` ❖${l.crystals}` : ''}` + (rep.runOver === 'cleared' ? '' : ' (ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
+      rep.won ? h('div.loot', {}, 'ได้: ', amt('gold', l.gold), amt('shards', l.shards), l.expCrystals ? amt('expCrystals', l.expCrystals) : null, amt('ore', l.ore), l.crystals ? amt('crystals', l.crystals) : null,
+        rep.runOver === 'cleared' ? null : h('span.dim', {}, '(ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
       ...rep.items.map(it => this.itemCard(it)),
       rep.recovered ? h('div.cyan', {}, `กู้อุปกรณ์ผู้ล่วงลับคืน ${rep.recovered} ชิ้น เข้าคลังแล้ว`) : null,
       rep.firstClear ? h('div.gold', {}, 'รางวัลพิชิตครั้งแรก: Soul Crystal 1 + Fate Stone 1') : null,
-      ...rep.fallen.map(f => h('div.red', {}, `✝ ${f.name} ล่วงลับ • ☽ Legacy Soul +${f.legacy}${f.cache ? ` • อุปกรณ์ ${f.cache} ชิ้นรอกู้ในหอคอย` : ''}`)),
+      ...rep.fallen.map(f => h('div.red', {}, `✝ ${f.name} ล่วงลับ • `, res('legacy', 16), `Legacy Soul +${f.legacy}${f.cache ? ` • อุปกรณ์ ${f.cache} ชิ้นรอกู้ในหอคอย` : ''}`)),
       rep.camp ? h('div.cyan', {}, '⛺ แคมป์: ฟื้น HP เพิ่ม 25% • จะกลับฐานฟรี (ของเข้าคลังทั้งหมด) หรือปีนต่อสู่ชั้น 6–10 ก็ได้') : null,
       rep.runOver === 'cleared' ? h('div.green', {}, 'ของทั้งหมดถูกนำเข้าคลังแล้ว • ผู้รอดชีวิตที่ HP ต่ำอาจบาดเจ็บ — รักษาได้ที่ค่ายอัศวิน') : null,
       h('div.row', { style: 'margin-top:12px' },
