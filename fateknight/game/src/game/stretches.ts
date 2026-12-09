@@ -21,7 +21,7 @@ export interface StretchDef {
   mini: BossPreview;
   big: BossPreview;
   /** painted arena per kind of fight (presentation only), with an optional tint over the painting */
-  bg: { early: string; late: string; mini: string; big: string; tint?: number };
+  bg: { early: string; late: string; mini: string; big: string; tint?: number; glow?: number };
 }
 
 export const STRETCHES: StretchDef[] = [
@@ -46,6 +46,17 @@ export const STRETCHES: StretchDef[] = [
     mini: { name: 'Ironhide — ราชาหมูป่าเกราะเหล็ก', moves: ['Lane Charge: พุ่งชนแนวหลัง + มึนงง — แทงก์ (โล่/ยั่วยุ) ขวางได้ แล้วมันจะเซเอง', 'Tusk Gore: ขวิดแนวหน้า + เกราะแตก', 'Mud Roll: กลิ้งโคลนทั้งทีม + ช้าลง ตาพร่า', 'HP 50%: Iron Fury เกราะหนา พลังโจมตีขึ้น ท่าถี่ขึ้น'], counter: 'พาแทงก์ไปด้วย = ท่าพุ่งชนกลายเป็นจังหวะเปิด • สกิลควบคุมช่วงง้าง (⚠) ทำให้เซ' },
     big: { name: 'Grayfang — จ่าฝูงเขี้ยวเทา', moves: ['Pounce: กระโจนใส่แนวหลัง + อ่อนแรง', 'Rending Bite: กัดฉีกแนวหน้า 2 ครั้ง + เกราะแตก', 'Pack Howl: หอนเรียกพลัง — ทั้งฝูงโจมตีแรงขึ้นตามจำนวนที่ยังยืนอยู่ (ทบได้)', 'HP 60% / 30%: เรียกลูกหมาป่า 2 ตัว และท่าถี่ขึ้น'], counter: 'ฆ่าลูกฝูงก่อนหอน • ขัดจังหวะท่าหอน (⚠) ด้วยสกิลควบคุม • ท่าโจมตีหมู่ช่วยมาก' },
     bg: { early: 'battle_top', late: 'battle_top', mini: 'battle_deep', big: 'battle_top', tint: 0xc8d0ff },
+  },
+  {
+    id: 'hollows', zone: 'โพรงเพลิงอเวจี',
+    floors: ['โพรงเพลิง I', 'โพรงเพลิง II', 'โพรงเพลิง III', 'โพรงเพลิง IV', 'หอระฆังศิลา V — มินิบอส Gargoyle',
+      'รังเถ้าถ่าน VI', 'รังเถ้าถ่าน VII', 'รังเถ้าถ่าน VIII', 'รังเถ้าถ่าน IX — ลานพักก่อนบอส', 'ครรภ์อเวจี X — บอสใหญ่ Broodmother'],
+    enc: { 1: ['H1_A', 'H1_B'], 2: ['H2_A', 'H2_B'], 3: ['H3_A', 'H3_B'], 4: ['H4_A', 'H4_B'],
+      6: ['H6_A', 'H6_B'], 7: ['H7_A', 'H7_B'], 8: ['H8_A', 'H8_B'], 9: ['H9_A'] },
+    miniBoss: 'H5_BOSS', bigBoss: 'H10_BOSS',
+    mini: { name: 'Gargoyle — การ์กอยล์ศิลา', moves: ['Diving Claw: โฉบลงแนวหลัง + อ่อนแรง', 'Wing Buffet: ปีกตีทั้งทีม + ช้าลง', 'Stone Form: กลายเป็นหิน 6 วิ — ดาเมจที่ได้รับ -70% และฟื้น HP; ตีแรงๆ หรือใช้สกิลควบคุมจนเกจเบรกเต็มเพื่อทุบให้แตก (แตกแล้วเซ โดนแรงขึ้น)', 'HP 50%: Petrifying Shriek ทั้งทีม + หวาดกลัว และท่าถี่ขึ้น'], counter: 'เก็บท่าไม้ตาย/สกิลควบคุมไว้ทุบตอนเป็นหิน • ดาเมจหนักต่อครั้งทำให้หินร้าวเร็ว' },
+    big: { name: 'Imp Broodmother — แม่รังอิมป์', moves: ['Spawn Brood: ฟักลูกอิมป์ 2 ตัว', 'Hellfire Spit: ถ่มไฟนรกใส่แนวหลัง + ไฟลุก 2', 'Detonate: สั่งลูกอิมป์ทุกตัวระเบิด — โดนทุกคนรอบตัวมัน', 'HP 50%: Hatch the Clutch ฟักทีเดียว 3 ตัว และท่าถี่ขึ้น'], counter: 'ฆ่าลูกอิมป์ก่อนคำสั่งระเบิด (⚠) • ท่าโจมตีหมู่/ตัวเร็วช่วยมาก • ขัดจังหวะท่าระเบิดได้' },
+    bg: { early: 'battle_hall', late: 'battle_hall', mini: 'battle_top', big: 'battle_hall', tint: 0xffa080, glow: 0xff7a2a },
   },
 ];
 

@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 from PIL import Image  # noqa: E402
 
 from anims import ANIMS, KNIGHT_ANIMS, FPS, contact_for, air_for  # noqa: E402
-from characters import KNIGHTS, ENEMIES, BOSSES, MINION_SPECS  # noqa: E402
+from characters import KNIGHTS, ENEMIES, BOSSES, MINION_SPECS, BOSS_SIZE  # noqa: E402
 from pixel import sheet  # noqa: E402
 from rig import Rig  # noqa: E402
 import beast  # noqa: E402
@@ -68,6 +68,7 @@ def _beasts():
         ('e_tusk_boar', 'boar', bb.BOAR, 1.05, 96, 44, 86),
         ('b_grayfang', 'wolf', bb.GRAYFANG, 2.2, 224, 90, 212),
         ('b_ironhide', 'boar', bb.IRONHIDE, 2.3, 224, 90, 212),
+        ('e_hellhound', 'wolf', bb.HELLHOUND, 1.0, 96, 44, 86),
     ]
 
 
@@ -88,8 +89,9 @@ def main_only(keys):
             f, cell = build_humanoid(key, spec)
             im = save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec)
         elif key in BOSSES:
-            f, cell = build_humanoid(key, BOSSES[key], S=1.5, cell=144)
-            im = save(key, f, cell, manifest, [round(144 * 0.42), 144 - 15], BOSSES[key])
+            S, c = BOSS_SIZE.get(key, (1.5, 144))
+            f, cell = build_humanoid(key, BOSSES[key], S=S, cell=c)
+            im = save(key, f, cell, manifest, [round(c * 0.42), round(c - 10 * S)], BOSSES[key])
         else:
             row = next(b for b in BEASTS if b[0] == key)
             _, sp, pal, K, cell, x0, y0 = row
@@ -134,8 +136,9 @@ def main():
         f, cell = bb.build(sp, pal, K, cell, x0, y0)
         previews.append(save(key, f, cell, manifest, [x0, y0]))
     for key, spec in BOSSES.items():
-        f, cell = build_humanoid(key, spec, S=1.5, cell=144)
-        previews.append(save(key, f, cell, manifest, [round(144 * 0.42), 144 - 15], spec))
+        S, c = BOSS_SIZE.get(key, (1.5, 144))
+        f, cell = build_humanoid(key, spec, S=S, cell=c)
+        previews.append(save(key, f, cell, manifest, [round(c * 0.42), round(c - 10 * S)], spec))
     os.makedirs(os.path.join(OUT, 'bg'), exist_ok=True)
     bg = background.whispering_woods()
     bg.save(os.path.join(OUT, 'bg', 'bg_whispering_woods.png'))

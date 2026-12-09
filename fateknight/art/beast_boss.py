@@ -25,6 +25,9 @@ BOAR = dict(body=['#1e130c', '#3e2817', '#634026', '#8a5f3a'], dark=['#0e0906', 
 IRONHIDE = dict(body=['#1a100c', '#382216', '#5a3822', '#7e5434'], dark=['#0c0806', '#180f0a', '#281a10', '#3c2a1a'],
                 pale=['#3a2620', '#664436', '#8e6a54', '#b08e74'], horn=['#5a4a30', '#a08a60', '#d8c89a', '#f4ecd0'],
                 metal=RAMPS['gunmetal'], eye=GLOW['orange'][1], armour=True, scars=True)
+# Ember Hollows: a charred hound with ember-lit fur tips and a burning eye
+HELLHOUND = dict(body=['#140806', '#3a120a', '#6a2210', '#a8401a'], dark=['#0a0404', '#1a0806', '#2a0e08', '#40160c'],
+                 pale=['#6a2a10', '#c0581c', '#ff9a30', '#ffd870'], horn=RAMPS['obsidian'], eye=GLOW['orange'][2])
 
 CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4}
 AIR = {'skill': [1, 2, 3]}

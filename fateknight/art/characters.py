@@ -900,6 +900,10 @@ MINION_SPECS = {
     'minion_imp': Spec(armor='crimson', helm_ramp='crimson', trim='obsidian', cloth='blood', helm='horned', horns='obsidian',
                        horn_shape='ram', weapon='fist', claws=True, style='melee1h', build='light', cape=False,
                        dwings='crimson', tail='crimson', tail_tip='spade', tail_len=0.7, eyes='red', glow='red', smear='blood'),
+    # the Broodmother's hatchlings: small ember-skinned imps
+    'minion_brood_imp': Spec(armor='ember', helm_ramp='ember', trim='obsidian', cloth='blood', helm='horned', horns='obsidian',
+                             horn_shape='up', weapon='fist', claws=True, style='melee1h', build='light', cape=False,
+                             dwings='lava', tail='ember', tail_tip='spade', tail_len=0.6, eyes='orange', glow='orange', smear='fire'),
     'minion_legionary': Spec(armor='gold', trim='bronze', cloth='red', helm='kettle', plume='red', plume_shape='up', face='skin',
                              weapon='shortsword', offhand='tower', shield_face='red', shield_rim='gold', style='shield',
                              cape=False, tabard=True, tab_cloth='red', tab_len=12, emblem='sun', glow='gold', smear='gold'),
@@ -928,6 +932,13 @@ ENEMIES = {
                           skirt_cloth='navy_cl', skirt_len=0.7),
     'e_wild_hunter': Spec(armor='leather', trim='wood', cloth='olive', hood='olive', helm='hood', face='skin', weapon='bow',
                           style='bow', build='light', quiver=True, cape_len=2, tattered=True, glow='orange'),
+    # floors 21-30 (Ember Hollows): an ash-robed fire caster and a volcanic-glass shield wall
+    'e_ash_cultist': Spec(armor='obsidian', trim='lava', cloth='cloth_dk', hood='cloth_dk', helm='hood', weapon='staff',
+                          style='staff', build='light', eyes='orange', glow='orange', tattered=True, skirt='tattered',
+                          skirt_cloth='cloth_dk', skirt_len=0.8, smear='fire'),
+    'e_ash_guard': Spec(armor='obsidian', trim='lava', cloth='blood', helm='great', weapon='mace', offhand='tower',
+                        shield_face='obsidian', shield_rim='lava', style='shield', build='heavy', eyes='orange',
+                        spikes=True, spike_ramp='lava', smear='fire', glow='orange'),
 }
 
 BOSSES = {
@@ -935,4 +946,19 @@ BOSSES = {
                            style='melee2h', build='heavy', tattered=True, eyes='red', glow='red', spikes=True, smear='green'),
     'b_briar_warden': Spec(armor='moss', trim='thorn', cloth='forest', helm='horned', weapon='thornblade',
                            style='melee2h', build='heavy', tattered=True, eyes='green', glow='green', spikes=True, smear='green'),
+    # floor 25: a winged stone gargoyle (claws, horns, tail; no cloth)
+    'b_gargoyle': Spec(armor='stone', helm_ramp='stone', trim='obsidian', cloth=None, cape=False, helm='horned', horns='obsidian',
+                       horn_shape='ram', weapon='fist', claws=True, style='melee1h', build='heavy', pauldron='spiked',
+                       dwings='stone', wing_bone='obsidian', wing_size=1.35, tail='stone', tail_tip='spade', tail_len=1.1,
+                       sleek=True, eyes='orange', glow='orange', smear='steel'),
+    # floor 30: the demon mother of imps, bigger than any knight, a glowing brood-belly and crown of horns
+    'b_broodmother': Spec(armor='drake_red', helm_ramp='obsidian', trim='lava', cloth='blood', cape=False, helm='horned',
+                          horns='obsidian', horn_shape='crown', weapon='fist', claws=True, style='melee1h', build='heavy',
+                          pauldron='spiked', spikes=True, spike_ramp='obsidian', dwings='abyss_v', wing_bone='obsidian',
+                          wing_size=1.2, wing_rag=True, tail='crimson', tail_tip='spikes', tail_len=1.2, skirt='jag',
+                          skirt_cloth='obsidian', skirt_len=0.7, ribs='orange', wisps='orange', sleek=True, rim='orange',
+                          eyes='orange', glow='orange', smear='fire'),
 }
+
+# boss size on screen: (rig scale, cell); the rest use (1.5, 144)
+BOSS_SIZE = {'b_broodmother': (1.85, 176), 'b_gargoyle': (1.65, 160)}

@@ -158,3 +158,65 @@ describe('Grayfang: pack howl and the pack', () => {
     expect(ev.some(e => e.t === 'expire')).toBe(true);
   });
 });
+
+describe('Gargoyle: stone form', () => {
+  const fight = (seed: string) => {
+    const s = createBattle(team(['K001', 'K021'], 'stone', 25), enc('H5_BOSS'), 25, seed);
+    return { s, b: bossOf(s) };
+  };
+  const dmgTo = (ev: BattleEvent[], id: string) => ev.reduce((a, e) => a + (e.t === 'damage' && e.unit === id ? e.amount : 0), 0);
+
+  it('the stone soaks most of each blow, regenerates and halts the gargoyle, but the blows crack it', () => {
+    const plain = fight('st');
+    const stone = fight('st');
+    const ev0 = applySkillNow(stone.s, stone.b.id, 'GG_STONE_FORM');
+    expect(ev0.some(e => e.t === 'gimmick' && e.kind === 'stone')).toBe(true);
+    expect(stone.b.buffs?.some(x => x.id === 'stone')).toBe(true);
+    const basic = plain.s.units.find(u => u.id === 'p0')!.basic;
+    const a = dmgTo(applySkillNow(plain.s, 'p0', basic, [plain.b.id]), plain.b.id);
+    const ev = applySkillNow(stone.s, 'p0', basic, [stone.b.id]);
+    const b = dmgTo(ev, stone.b.id);
+    expect(b).toBeLessThan(a * 0.4);
+    expect(stone.b.brk ?? 0).toBeGreaterThan(0); // the blow cracked the stone
+    // while stone it heals and takes no action
+    stone.b.hp = Math.floor(stone.b.maxHp * 0.5);
+    const hp0 = stone.b.hp;
+    const run = until(stone.s, () => false, 4);
+    expect(stone.b.hp).toBeGreaterThan(hp0);
+    expect(run.some(e => e.t === 'strike' && e.unit === stone.b.id)).toBe(false);
+  });
+
+  it('a full break meter shatters the stone and staggers the gargoyle', () => {
+    const { s, b } = fight('shatter');
+    applySkillNow(s, b.id, 'GG_STONE_FORM');
+    b.brk = 99;
+    const ev = applySkillNow(s, 'p0', s.units.find(u => u.id === 'p0')!.basic, [b.id]);
+    expect(ev.some(e => e.t === 'gimmick' && e.kind === 'shatter')).toBe(true);
+    expect(b.buffs?.some(x => x.id === 'stone' || x.id === 'regen') ?? false).toBe(false);
+    expect(b.statuses.some(x => x.id === 'stagger')).toBe(true);
+  });
+});
+
+describe('Imp Broodmother: brood and detonate', () => {
+  it('the detonate order bursts every imp on the knights around it, and only those', () => {
+    const s = createBattle(team(['K001', 'K021', 'K031'], 'brood', 30), enc('H10_BOSS'), 30, 'brood');
+    const b = bossOf(s);
+    applySkillNow(s, b.id, 'BM_CLUTCH');
+    const imps = s.units.filter(u => u.alive && u.minion?.owner === b.id);
+    expect(imps.length).toBe(3);
+    expect(imps.every(u => u.side === 'e' && u.defId === 'M_BROOD_IMP')).toBe(true);
+    // two imps sit on the front knight, one far from everyone
+    const p0 = s.units.find(u => u.id === 'p0')!;
+    for (const u of s.units.filter(x => x.side === 'p')) u.x = 0;
+    p0.x = 300; imps[0].x = 300; imps[1].x = 310; imps[2].x = 1000;
+    const hp = s.units.filter(u => u.side === 'p').map(u => u.hp);
+    const ev = applySkillNow(s, b.id, 'BM_DETONATE');
+    expect(ev.filter(e => e.t === 'gimmick' && e.kind === 'explode').length).toBe(3);
+    expect(ev.filter(e => e.t === 'damage' && e.unit === 'p0').length).toBe(2);
+    expect(p0.hp).toBeLessThan(hp[0]);
+    expect(s.units.filter(u => u.side === 'p' && u.id !== 'p0').every((u, i) => u.hp === hp[i + 1])).toBe(true);
+    expect(s.units.some(u => u.alive && u.minion?.owner === b.id)).toBe(false);
+    // with no brood the order is empty
+    expect(applySkillNow(s, b.id, 'BM_DETONATE').some(e => e.t === 'damage')).toBe(false);
+  });
+});

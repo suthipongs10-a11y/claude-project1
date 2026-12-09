@@ -39,11 +39,11 @@ export const bossPreview = (f: number): BossPreview => (localFloor(f) <= CAMP_FL
 /** floors 1-10 big boss preview (kept for older callers) */
 export const BOSS_PREVIEW = STRETCHES[0].big;
 /** painted arena of a fight on floor f (presentation only) */
-export function arenaFor(f: number, boss: boolean): { bg: string; tint?: number } {
+export function arenaFor(f: number, boss: boolean): { bg: string; tint?: number; glow?: number } {
   const st = stretchOf(f);
   const l = localFloor(f);
   const bg = boss ? (l === TOP_FLOOR ? st.bg.big : st.bg.mini) : l > CAMP_FLOOR ? st.bg.late : st.bg.early;
-  return { bg, tint: st.bg.tint };
+  return { bg, tint: st.bg.tint, glow: st.bg.glow };
 }
 export const NODE_TH: Record<NodeKind, { name: string; icon: string; desc: string }> = {
   battle: { name: 'ต่อสู้', icon: '⚔', desc: 'ศัตรูปกติ • ของดรอป 35%' },

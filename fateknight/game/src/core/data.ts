@@ -1789,6 +1789,37 @@ export const SKILLS: Record<string, SkillDef> = {
     effects: [{ kind: 'rally', per: 0.08, max: 0.4, turns: 4 }] },
   GF_CALL_PACK: { id: 'GF_CALL_PACK', name: 'Call the Pack', target: 'self', cooldown: 0, anim: 'cast', fx: 'rune',
     effects: [{ kind: 'summon', minion: 'M_WOLF_PUP', hpPct: 0.045, atkPct: 0.35, sec: 40 }, { kind: 'summon', minion: 'M_WOLF_PUP', hpPct: 0.045, atkPct: 0.35, sec: 40 }] },
+
+  // floors 21-30: Ember Hollows (imps, hellhounds, ash cultists and their guards)
+  E_EMBER_CLAW: { id: 'E_EMBER_CLAW', name: 'Ember Claw', target: 'enemy_front', cooldown: 2, windup: 0.35, anim: 'attack', fx: 'slash',
+    effects: [{ kind: 'damage', coef: 0.95, type: 'physical' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1 }] },
+  E_FLAME_BITE: { id: 'E_FLAME_BITE', name: 'Flame Bite', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'bite',
+    effects: [{ kind: 'damage', coef: 1.2, type: 'physical' }, { kind: 'status', status: 'burn', turns: 3, stacks: 1 }] },
+  E_HELLFIRE_BOLT: { id: 'E_HELLFIRE_BOLT', name: 'Hellfire Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
+  E_CINDER_RAIN: { id: 'E_CINDER_RAIN', name: 'Cinder Rain', target: 'enemy_all', cooldown: 4, windup: 0.5, anim: 'cast', fx: 'dark', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.3, type: 'magic' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1 }] },
+  E_SLAG_SLAM: { id: 'E_SLAG_SLAM', name: 'Slag Slam', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }, { kind: 'status', status: 'sunder', turns: 2 }] },
+  // the Gargoyle (floor 25): turns to stone to heal; crack it open before it wakes
+  GG_DIVE_CLAW: { id: 'GG_DIVE_CLAW', name: 'Diving Claw', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true,
+    effects: [{ kind: 'damage', coef: 1.5, type: 'physical' }, { kind: 'status', status: 'weaken', turns: 2 }] },
+  GG_WING_BUFFET: { id: 'GG_WING_BUFFET', name: 'Wing Buffet', target: 'enemy_all', cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.55, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  GG_STONE_FORM: { id: 'GG_STONE_FORM', name: 'Stone Form', target: 'self', cooldown: 0, anim: 'guard', fx: 'shield',
+    effects: [{ kind: 'stone', dr: 0.7, sec: 6, regen: 0.025 }] },
+  GG_SHRIEK: { id: 'GG_SHRIEK', name: 'Petrifying Shriek', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.45, type: 'magic' }, { kind: 'status', status: 'fear', turns: 1, chance: 0.6 }] },
+  // the Imp Broodmother (floor 30): hatches imps, then makes them burst
+  BM_SPAWN: { id: 'BM_SPAWN', name: 'Spawn Brood', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark',
+    effects: [{ kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }, { kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }] },
+  BM_HELLFIRE: { id: 'BM_HELLFIRE', name: 'Hellfire Spit', target: 'enemy_back', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true,
+    effects: [{ kind: 'damage', coef: 1.3, type: 'magic' }, { kind: 'status', status: 'burn', turns: 3, stacks: 2 }] },
+  BM_DETONATE: { id: 'BM_DETONATE', name: 'Detonate', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark',
+    effects: [{ kind: 'detonate', coef: 0.9, radius: 70 }] },
+  BM_CLUTCH: { id: 'BM_CLUTCH', name: 'Hatch the Clutch', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark',
+    effects: [{ kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }, { kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 },
+      { kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }] },
 };
 
 export interface EnemyDef {
@@ -1859,6 +1890,24 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_grayfang', boss: true, bodyW: 30,
     pattern: { skill: 'GF_POUNCE', every: 3, first: 3, cycle: ['GF_POUNCE', 'GF_REND', 'GF_HOWL'] },
     phases: [{ at: 0.6, skill: 'GF_CALL_PACK', hasten: 0.9, name: 'เรียกฝูง' }, { at: 0.3, skill: 'GF_CALL_PACK', hasten: 0.85, name: 'จันทร์เลือด' }] },
+
+  // floors 21-30: Ember Hollows
+  E_IMP: { id: 'E_IMP', name: 'Ember Imp', nameTh: 'อิมป์ถ่านเพลิง', hp: 75, atk: 26, armor: 5, speed: 82, dex: 14, agi: 20, resist: 10,
+    range: 'melee', skills: ['E_EMBER_CLAW'], basic: 'BASIC_MELEE', sprite: 'minion_imp' },
+  E_HELLHOUND: { id: 'E_HELLHOUND', name: 'Hellhound', nameTh: 'หมานรก', hp: 100, atk: 29, armor: 8, speed: 80, dex: 14, agi: 16, resist: 12,
+    range: 'melee', skills: ['E_FLAME_BITE'], basic: 'BASIC_MELEE', sprite: 'e_hellhound', bodyW: 15 },
+  E_ASH_CULTIST: { id: 'E_ASH_CULTIST', name: 'Ash Cultist', nameTh: 'สาวกเถ้าถ่าน', hp: 85, atk: 24, armor: 5, speed: 60, dex: 12, agi: 9, resist: 14,
+    range: 'ranged', skills: ['E_CINDER_RAIN'], basic: 'E_HELLFIRE_BOLT', sprite: 'e_ash_cultist' },
+  E_ASH_GUARD: { id: 'E_ASH_GUARD', name: 'Ash Guard', nameTh: 'องครักษ์หินภูเขาไฟ', hp: 200, atk: 22, armor: 28, speed: 50, dex: 9, agi: 6, resist: 16,
+    range: 'melee', skills: ['E_BONEGUARD', 'E_SLAG_SLAM'], basic: 'BASIC_MELEE', sprite: 'e_ash_guard' },
+  B_GARGOYLE: { id: 'B_GARGOYLE', name: 'Gargoyle', nameTh: 'การ์กอยล์ศิลา', hp: 600, atk: 70, armor: 30, speed: 60, dex: 12, agi: 10, resist: 20,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_gargoyle', boss: true,
+    pattern: { skill: 'GG_DIVE_CLAW', every: 3, first: 3, cycle: ['GG_DIVE_CLAW', 'GG_WING_BUFFET', 'GG_STONE_FORM'] },
+    phases: [{ at: 0.5, skill: 'GG_SHRIEK', hasten: 0.85, name: 'เสียงกรีดร้องศิลา' }] },
+  B_BROODMOTHER: { id: 'B_BROODMOTHER', name: 'Imp Broodmother', nameTh: 'แม่รังอิมป์', hp: 660, atk: 66, armor: 22, speed: 56, dex: 12, agi: 8, resist: 24,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_broodmother', boss: true, bodyW: 24,
+    pattern: { skill: 'BM_SPAWN', every: 3, first: 2, cycle: ['BM_SPAWN', 'BM_HELLFIRE', 'BM_DETONATE'] },
+    phases: [{ at: 0.5, skill: 'BM_CLUTCH', hasten: 0.85, name: 'ฟักไข่ทั้งรัง' }] },
 };
 
 /** temporary allies called by a skill (stats come from the summoner, see battle.ts summon) */
@@ -1878,6 +1927,7 @@ export const MINIONS: Record<string, MinionDef> = {
   M_BONE_WYRM: { id: 'M_BONE_WYRM', name: 'Bone Wyrm', nameTh: 'หนอนมังกรกระดูก', sprite: 'minion_bone_wyrm', basic: 'BASIC_WYRM', speed: 62, agi: 12, bodyW: 13, max: 1 },
   // boss broods (enemy side)
   M_WOLF_PUP: { id: 'M_WOLF_PUP', name: 'Wolf Pup', nameTh: 'ลูกหมาป่า', sprite: 'minion_wolf_pup', basic: 'BASIC_WYRM', speed: 84, agi: 16, bodyW: 12, max: 4, teamMax: 4 },
+  M_BROOD_IMP: { id: 'M_BROOD_IMP', name: 'Brood Imp', nameTh: 'ลูกอิมป์', sprite: 'minion_brood_imp', basic: 'BASIC_MELEE', speed: 86, agi: 18, bodyW: 9, max: 5, teamMax: 5 },
 };
 
 export interface EncounterDef {
@@ -1922,4 +1972,22 @@ export const ENCOUNTERS: EncounterDef[] = [
   { id: 'W8_B', slots: ['E_GRAY_WOLF', 'E_TUSK_BOAR', 'E_MOON_HOWLER', null, 'E_MOON_HOWLER'] },
   { id: 'W9_A', slots: ['E_GRAY_WOLF', 'E_TUSK_BOAR', 'E_MOON_HOWLER', 'E_WILD_HUNTER', null] },
   { id: 'W10_BOSS', slots: ['B_GRAYFANG', 'E_GRAY_WOLF', null, 'E_MOON_HOWLER', null] },
+  // floors 21-30: Ember Hollows
+  { id: 'H1_A', slots: ['E_IMP', 'E_IMP', 'E_ASH_CULTIST', null, null] },
+  { id: 'H1_B', slots: ['E_HELLHOUND', 'E_IMP', null, 'E_ASH_CULTIST', null] },
+  { id: 'H2_A', slots: ['E_ASH_GUARD', 'E_IMP', null, 'E_ASH_CULTIST', null] },
+  { id: 'H2_B', slots: ['E_HELLHOUND', 'E_HELLHOUND', 'E_IMP', null, null] },
+  { id: 'H3_A', slots: ['E_ASH_GUARD', 'E_HELLHOUND', 'E_ASH_CULTIST', null, 'E_IMP'] },
+  { id: 'H3_B', slots: ['E_IMP', 'E_IMP', 'E_IMP', null, 'E_ASH_CULTIST'] },
+  { id: 'H4_A', slots: ['E_ASH_GUARD', 'E_ASH_GUARD', 'E_ASH_CULTIST', null, 'E_ASH_CULTIST'] },
+  { id: 'H4_B', slots: ['E_HELLHOUND', 'E_ASH_GUARD', 'E_ASH_CULTIST', 'E_IMP', null] },
+  { id: 'H5_BOSS', slots: ['B_GARGOYLE', null, null, 'E_ASH_CULTIST', null] },
+  { id: 'H6_A', slots: ['E_ASH_GUARD', 'E_HELLHOUND', 'E_ASH_CULTIST', null, 'E_IMP'] },
+  { id: 'H6_B', slots: ['E_HELLHOUND', 'E_HELLHOUND', 'E_ASH_CULTIST', 'E_IMP', null] },
+  { id: 'H7_A', slots: ['E_ASH_GUARD', 'E_IMP', 'E_ASH_CULTIST', 'E_ASH_CULTIST', null] },
+  { id: 'H7_B', slots: ['E_HELLHOUND', 'E_IMP', 'E_IMP', null, 'E_ASH_CULTIST'] },
+  { id: 'H8_A', slots: ['E_ASH_GUARD', 'E_HELLHOUND', 'E_ASH_CULTIST', 'E_IMP', null] },
+  { id: 'H8_B', slots: ['E_ASH_GUARD', 'E_ASH_GUARD', 'E_ASH_CULTIST', null, 'E_ASH_CULTIST'] },
+  { id: 'H9_A', slots: ['E_HELLHOUND', 'E_ASH_GUARD', 'E_ASH_CULTIST', 'E_IMP', null] },
+  { id: 'H10_BOSS', slots: ['B_BROODMOTHER', null, null, 'E_ASH_CULTIST', null] },
 ];

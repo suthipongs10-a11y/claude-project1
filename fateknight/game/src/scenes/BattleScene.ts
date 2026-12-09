@@ -9,6 +9,8 @@ import { QUALITY_COL } from '../core/items';
 export interface BattleInit { state: BattleState; title: string; sub: string; banner?: boolean; bg?: string;
   /** colour laid over the painted arena (a stretch's own light, game/stretches.ts) */
   tint?: number;
+  /** recolours the arena's ambient fires, mist and motes (a stretch's own light) */
+  glow?: number;
   /** training grounds (ลานฝึก): nobody can die here, so a knight at 0 HP is shown as exhausted, not fallen */
   safe?: boolean }
 import { SPRITES } from './BootScene';
@@ -105,7 +107,10 @@ const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEA
   E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a,
   // Grayfang Wilds
   E_GRAY_WOLF: 0xff7a5a, E_TUSK_BOAR: 0xd86a3a, E_MOON_HOWLER: 0xb08cff, E_WILD_HUNTER: 0xe0a050, M_WOLF_PUP: 0xff8a6a,
-  B_IRONHIDE: 0xff6a2a, B_GRAYFANG: 0xa8b8ff };
+  B_IRONHIDE: 0xff6a2a, B_GRAYFANG: 0xa8b8ff,
+  // Ember Hollows
+  E_IMP: 0xff7a2a, E_HELLHOUND: 0xff5a1a, E_ASH_CULTIST: 0xff4a6a, E_ASH_GUARD: 0xd8603a, M_BROOD_IMP: 0xff8a3a,
+  B_GARGOYLE: 0xc8c0b0, B_BROODMOTHER: 0xff4a2a };
 const DMG_CHARS = '0123456789+-!', DMG_ROWS = ['white', 'crit', 'hurt', 'heal'];
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
@@ -170,12 +175,13 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** painted arena + slow ambient life (fire glow, embers, mist, clouds, fireflies); purely decorative */
-  private buildBackdrop(key: string, tint?: number) {
+  private buildBackdrop(key: string, tint?: number, glow?: number) {
     const ADD = Phaser.BlendModes.ADD;
     const put = <T extends Phaser.GameObjects.GameObject>(o: T) => { this.world.add(o); return o; };
     const bgImg = put(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(640, 360).setDepth(-1000));
     if (tint !== undefined) bgImg.setTint(tint);
-    const amb = BACKDROP[key] ?? BACKDROP.battle_hall;
+    const base = BACKDROP[key] ?? BACKDROP.battle_hall;
+    const amb = glow === undefined ? base : { ...base, fireCol: glow, mistCol: glow, moteCol: glow };
     if (amb.clouds) {
       const c = put(this.add.tileSprite(320, amb.clouds.y, 640, 128, 'fx_clouds').setTileScale(0.5).setBlendMode(ADD).setAlpha(amb.clouds.a).setDepth(-990));
       this.tweens.add({ targets: c, tilePositionX: 1024, duration: 240000, repeat: -1 });
@@ -218,7 +224,7 @@ export class BattleScene extends Phaser.Scene {
 
     const bossFloor = this.init0.state.units.some(u => u.boss);
     audio.music(bossFloor ? 'boss' : 'battle');
-    this.buildBackdrop(this.init0.bg ?? (bossFloor ? 'battle_top' : 'battle_hall'), this.init0.tint);
+    this.buildBackdrop(this.init0.bg ?? (bossFloor ? 'battle_top' : 'battle_hall'), this.init0.tint, this.init0.glow);
     this.shadows = this.add.graphics().setDepth(-10);
     this.dim = this.add.rectangle(320, 180, 640, 360, 0x05040a, 0).setDepth(-5);
     this.bars = this.add.graphics().setDepth(5000);
