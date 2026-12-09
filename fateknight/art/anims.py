@@ -13,7 +13,7 @@ shoulder, thrust streak, charge (weapon edge glows), wfront (shield users strike
 """
 from __future__ import annotations
 
-from rig import base_pose, Spec
+from rig import base_pose, Spec, SHIELDS
 
 
 def _f(base: dict, **kw) -> dict:
@@ -64,6 +64,17 @@ def attack(spec: Spec) -> list[dict]:
     """Basic A: big overhead diagonal chop / standard shot / staff thrust."""
     b = base_pose(spec)
     st = spec.style
+    if spec.caster:
+        # rune bolt: mace raised behind the tablet, then levelled over it at the target
+        return [
+            _f(b, dx=-1, lean=-4, fh=(7, 5), bh=(-2, -12), wa=-100, oa=-4, orb=1, drop=1),
+            _f(b, dx=-2, lean=-8, fh=(7, 4), bh=(-3, -13), wa=-112, oa=-6, orb=2, charge=True, drop=2, cape=1),
+            _f(b, dx=2, lean=10, fh=(9, 6), bh=(12, -5), wa=-14, oa=2, orb=3, wfront=True, charge=True, drop=2,
+               ff=(9, 0), cape=3),
+            _f(b, dx=2, lean=10, fh=(9, 6), bh=(12, -4), wa=-10, oa=2, orb=2, wfront=True, drop=2, ff=(9, 0), cape=3),
+            _f(b, dx=1, lean=6, fh=(8, 7), bh=(6, 2), wa=-40, orb=1, wfront=True, drop=1, cape=1),
+            _f(b, lean=5, orb=0.5, drop=1),
+        ]
     if st in MELEE:
         two = st == 'melee2h'
         return [
@@ -113,6 +124,16 @@ def attack2(spec: Spec) -> list[dict]:
     """Basic B (alternates with A): thrust / rising cut / shield bash / snap shot / overhead flick."""
     b = base_pose(spec)
     st = spec.style
+    if spec.caster:
+        # tablet pulse: mace held high, the glowing slab pushed toward the target
+        return [
+            _f(b, lean=-2, fh=(6, 6), bh=(0, -10), wa=-90, oa=-6, orb=1, drop=1),
+            _f(b, lean=-5, fh=(5, 5), bh=(0, -12), wa=-92, oa=-8, orb=2, drop=2, cape=1),
+            _f(b, dx=3, lean=12, fh=(13, 3), bh=(1, -12), wa=-80, oa=6, orb=3, ff=(10, 0), drop=2, charge=True, cape=3),
+            _f(b, dx=3, lean=12, fh=(13, 4), bh=(1, -11), wa=-80, oa=6, orb=2, ff=(10, 0), drop=2, cape=3),
+            _f(b, dx=1, lean=8, fh=(9, 6), bh=(0, -4), wa=-80, orb=1, drop=1, cape=1),
+            _f(b, lean=5, drop=1, orb=0.5),
+        ]
     if st == 'melee1h':
         # coil back, then a straight lunging thrust
         return [
@@ -173,6 +194,8 @@ def skill(spec: Spec) -> list[dict]:
     Bow: kneeling power shot. Staff: two-handed overhead charge into a forward blast."""
     b = base_pose(spec)
     st = spec.style
+    if spec.caster:
+        return cast(spec)
     if st in MELEE:
         two = st == 'melee2h'
         return [
@@ -232,6 +255,20 @@ def cast(spec: Spec) -> list[dict]:
     """Spell / support: raise, hold (charging), RELEASE = contact, follow, settle."""
     b = base_pose(spec)
     st = spec.style
+    if spec.caster:
+        # mace raised to the sky while the tablet's runes fill with light, then levelled to release
+        return [
+            _f(b, fh=(8, 4), bh=(1, -6), wa=-90, oa=-4, lean=2, drop=1, orb=1),
+            _f(b, fh=(9, 1), bh=(0, -14), wa=-88, oa=-8, lean=-6, dy=-1, cape=1, tilt=-4, orb=2),
+            _f(b, fh=(9, 0), bh=(0, -15), wa=-88, oa=-8, lean=-8, dy=-2, cape=2, tilt=-6, charge=True, orb=2.6),
+            _f(b, fh=(9, 0), bh=(0, -15), wa=-88, oa=-8, lean=-8, dy=-2, cape=3, tilt=-6, charge=True, orb=3),
+            # 4 release: mace levelled over the tablet at the target
+            _f(b, dx=2, fh=(10, 5), bh=(13, -6), wa=-12, oa=4, lean=12, drop=2, ff=(10, 0), cape=5, wfront=True,
+               charge=True, orb=3),
+            _f(b, dx=2, fh=(10, 5), bh=(13, -5), wa=-10, oa=4, lean=12, drop=2, ff=(10, 0), cape=4, wfront=True, orb=2),
+            _f(b, dx=1, fh=(8, 6), bh=(6, 0), wa=-50, lean=7, drop=1, cape=2, wfront=True, orb=1),
+            _f(b, lean=5, drop=1, orb=0.5),
+        ]
     if st == 'staff':
         return [
             _f(b, fh=(5, 0), wa=-98, orb=1.2, lean=0, bh=(-2, 6)),
@@ -291,7 +328,7 @@ def guard(spec: Spec) -> list[dict]:
     """Shield users: step in front of an ally and plant the shield (contact = planted).
     Everyone else: a braced weapon block."""
     b = base_pose(spec)
-    if spec.offhand:
+    if spec.offhand in SHIELDS:
         return [
             _f(b, dx=3, lean=10, fh=(11, 2), oa=-8, ff=(11, 0), drop=2, cape=3, bh=(-2, -6), wa=-110),
             # 1 planted: low wide stance, shield driven into the ground in front
@@ -305,6 +342,13 @@ def guard(spec: Spec) -> list[dict]:
                 _f(b, fh=(9, -1), wa=-82, drop=5, lean=-4, dx=-2, bh=(4, -1)),
                 _f(b, fh=(9, -1), wa=-82, drop=5, lean=-4, dx=-2, bh=(4, -1)),
                 _f(b, fh=(9, -1), wa=-82, drop=4, lean=-3, dx=-2, bh=(4, -1)),
+                _f(b, drop=1)]
+    if spec.style == 'staff' and spec.offhand == 'ward':
+        # plant the staff upright and raise the open palm: the dome goes up (contact = planted)
+        return [_f(b, fh=(8, 4), wa=-88, drop=2, lean=2, dx=1, orb=1.5, bh=(4, -2)),
+                _f(b, fh=(9, 8), wa=-90, drop=4, lean=-4, dx=2, orb=3, ff=(10, 0), bf=(-8, 0), bh=(9, -9), cape=3, tilt=-4),
+                _f(b, fh=(9, 8), wa=-90, drop=4, lean=-4, dx=2, orb=2.6, ff=(10, 0), bf=(-8, 0), bh=(9, -10), cape=2, tilt=-4),
+                _f(b, fh=(9, 8), wa=-90, drop=3, lean=-3, dx=2, orb=2.0, ff=(10, 0), bf=(-8, 0), bh=(8, -9), cape=1),
                 _f(b, drop=1)]
     if spec.style == 'staff':
         # staff held crosswise in front, braced
@@ -345,7 +389,7 @@ def death(spec: Spec) -> list[dict]:
         _f(b, dx=1, lean=38, tilt=24, drop=13, ff=(9, 0), bf=(-10, 0), fh=(9, 14), dropw=True, cape=-2),
         _f(b, dx=1, lean=40, tilt=26, drop=13, ff=(9, 0), bf=(-10, 0), fh=(9, 14), dropw=True, cape=-2),
     ]
-    if spec.offhand:   # keep the shield above the floor as the body folds
+    if spec.offhand in SHIELDS:   # keep the shield above the floor as the body folds
         for p in out[2:]:
             p['fh'] = (p['fh'][0] + 2, 6)
             p['oa'] = 70
@@ -368,6 +412,9 @@ def ult(spec: Spec) -> list[dict]:
     elif st == 'shield':
         gather = _f(b, drop=6, lean=12, fh=(8, 6), oa=-6, cape=1, **wide)
         hold = dict(drop=4, lean=-4, tilt=-6, fh=(10, -2), oa=-10, bh=(0, -14), wa=-88, charge=True, **wide)
+        if spec.caster:
+            gather['orb'] = 1.5
+            hold['orb'] = 3
     elif st == 'bow':
         gather = _f(b, drop=6, lean=8, fh=(10, 3), bh=(5, 4), wa=-10, cape=1, **wide)
         hold = dict(drop=3, lean=-10, tilt=-10, fh=(9, -10), bh=(-4, -1), wa=-45, draw=10, arrow=True, charge=True, **wide)
@@ -426,6 +473,6 @@ def contact_for(name: str, spec: Spec) -> int | None:
 
 
 def air_for(name: str, spec: Spec) -> list[int]:
-    if name == 'skill' and spec.style in ('bow', 'staff'):
+    if name == 'skill' and (spec.style in ('bow', 'staff') or spec.caster):
         return []
     return AIR.get(name, [])

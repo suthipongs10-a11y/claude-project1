@@ -42,6 +42,27 @@ RAMPS: dict[str, list[str]] = {
     'bronze_gr': ['#121a14', '#22302a', '#3a4b3c', '#5d7556'],
     'cloth_dk':  ['#100c14', '#1d1724', '#2e2638', '#463b54'],
     'purple':    ['#1a0e2a', '#2f1a4c', '#4c2c77', '#7448a8'],
+    # --- card-matched materials (Aura Knights art) ---
+    'steel_w':   ['#26242b', '#4d4950', '#86808a', '#d2cbcc'],   # warm steel plate
+    'pale':      ['#3e3430', '#7d6a5e', '#bea893', '#efe0c8'],   # cream-white plate (shield knight)
+    'cream':     ['#4a4034', '#8a7c66', '#cbbd9f', '#f2e8d2'],   # robes / sashes
+    'white_w':   ['#5e5246', '#a8977f', '#e2d5bc', '#fff8ea'],   # warm white tabard
+    'olive':     ['#171b10', '#2c3520', '#47562f', '#6c7d45'],   # ranger leathers
+    'rust_cl':   ['#2a1210', '#5a2a1c', '#94452c', '#c66a40'],   # rust-orange hood / mantle
+    'crimson':   ['#1c070d', '#43131e', '#722634', '#a8505a'],   # dark-knight plate
+    'rose':      ['#3a1d16', '#76402f', '#bb765c', '#e8b394'],   # rose-gold plate
+    'feather':   ['#6e5c4e', '#b6a089', '#e8d9c2', '#fffaf0'],
+    'gunmetal':  ['#141420', '#29273a', '#484460', '#7a7292'],   # violet-grey plate
+    'violet':    ['#1c0e22', '#3a1f42', '#633a60', '#936487'],   # arcane robes
+    'violet_br': ['#25102f', '#4c2463', '#7c42a0', '#b07ad8'],   # bright violet scarf
+    'dark_plate': ['#17131a', '#2d2529', '#55434a', '#83706f'],  # death-knight plate
+    'bronze':    ['#2a1a13', '#5c3c2c', '#956849', '#d09c6c'],   # rune-knight plate
+    'stone':     ['#25221f', '#46413d', '#6e6861', '#a29a90'],
+    'ochre':     ['#2b190d', '#5a381b', '#93652f', '#c8964e'],
+    'skin':      ['#4a2c22', '#8a5a44', '#c48e70', '#e6b896'],
+    'navy_cl':   ['#0d1228', '#1a2550', '#2b3c78', '#4560a8'],   # deep blue tabard
+    'rust_dk':   ['#1e0e0b', '#3f1d14', '#6a3020', '#94492c'],   # shadowed ranger hood
+    'teal_dk':   ['#0b1a1c', '#163234', '#244d4e', '#3a6f6c'],   # aegis panel
 }
 
 OUTLINE = hex2rgb('#0d0a12')
@@ -53,6 +74,8 @@ GLOW = {
     'gold': ['#b0802a', '#ffd86a', '#fff6d0'],
     'purple': ['#6a2fb0', '#c38cff', '#f1e0ff'],
     'green': ['#3c8a2a', '#9cf06a', '#eaffd0'],
+    'teal': ['#1f8a78', '#5ff0c8', '#dcfff4'],
+    'orange': ['#a8451a', '#ff9a3a', '#ffe0b0'],
 }
 
 

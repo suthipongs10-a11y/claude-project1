@@ -27,7 +27,8 @@ PREV = os.path.join(HERE, 'preview')
 
 def build_humanoid(key, spec, S=1.0, cell=96):
     rig = Rig(spec, S=S, cell=cell)
-    frames = {name: [rig.draw(p) for p in fn(spec)] for name, fn in ANIMS.items()}
+    # ph = frame index, for parts that drift on their own (ghost wisps)
+    frames = {name: [rig.draw(dict(p, ph=i)) for i, p in enumerate(fn(spec))] for name, fn in ANIMS.items()}
     return frames, cell
 
 
