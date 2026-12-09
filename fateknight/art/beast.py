@@ -118,10 +118,14 @@ def build_thorn_beast(pal=None):
     # pounce: crouch, spring (airborne x3), land jaws-first = contact
     skill = [
         _p(dx=-4, dy=4, tilt=8, head=8, jaw=0.2, tail=1, paws=[(-14, 0), (5, 0), (-11, 0), (7, 0)]),
-        _p(dx=2, dy=-3, tilt=-16, head=-10, jaw=0.5, tail=5, paws=[(-20, 2), (14, -8), (-17, 1), (16, -9)]),
-        _p(dx=6, dy=-5, tilt=-4, head=-4, jaw=0.9, tail=6, paws=[(-16, -6), (22, -9), (-13, -5), (24, -8)]),
-        _p(dx=10, dy=-3, tilt=10, head=10, jaw=1, tail=6, paws=[(-6, -8), (24, -2), (-3, -7), (26, -3)]),
-        _p(dx=12, dy=3, tilt=8, head=10, jaw=1, tail=4, paws=[(-4, 0), (24, 0), (-1, 0), (26, 0)]),
+        # 1 spring: hind legs driving straight back off the ground, forepaws folded up
+        _p(dx=2, dy=-4, tilt=-18, head=-12, jaw=0.5, tail=5, paws=[(-24, 0), (16, -12), (-21, -1), (18, -13)]),
+        # 2 apex: fully stretched, forepaws thrown forward, hind legs trailing, jaws wide
+        _p(dx=6, dy=-8, tilt=-2, head=-6, jaw=1, tail=7, paws=[(-24, -12), (32, -16), (-21, -11), (34, -15)]),
+        # 3 dive: nose and claws down at the target, hind legs tucked
+        _p(dx=10, dy=-5, tilt=12, head=12, jaw=1, tail=7, paws=[(-2, -13), (28, -3), (1, -12), (31, -4)]),
+        # 4 LAND = contact: forepaws planted wide, jaws clamped low
+        _p(dx=13, dy=4, tilt=10, head=16, jaw=1, tail=4, paws=[(-4, 0), (25, 0), (-1, 0), (29, 0)]),
         _p(dx=12, dy=4, tilt=9, head=12, jaw=0.8, tail=4, paws=[(-4, 0), (24, 0), (-1, 0), (26, 0)]),
         _p(dx=6, dy=1, tilt=3, head=4, jaw=0.4, tail=2, paws=[(-8, 0), (15, 0), (-5, 0), (17, 0)]),
         _p(dx=1, jaw=0.1),

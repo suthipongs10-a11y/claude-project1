@@ -99,9 +99,9 @@ def attack(spec: Spec) -> list[dict]:
         ]
     if st == 'staff':
         return [
-            _f(b, fh=(4, 4), wa=-110, orb=1, lean=-2, drop=1),
-            _f(b, fh=(1, -6), wa=-120, orb=1.8, lean=-8, dy=-1, cape=1, bh=(-4, 2)),
-            _f(b, dx=6, fh=(14, -2), wa=-8, orb=2.8, lean=16, ff=(11, 0), cape=4, drop=2, bh=(-6, 4)),
+            _f(b, dx=-1, fh=(0, 5), wa=172, orb=1, lean=-4, drop=2, bh=(-3, 6), bf=(-8, 0)),
+            _f(b, dx=-3, fh=(-4, 4), wa=176, orb=1.8, lean=-8, drop=3, cape=1, bh=(-5, 5), bf=(-9, 0), ff=(8, 0)),
+            _f(b, dx=6, fh=(14, -2), wa=-8, orb=2.8, lean=16, ff=(11, 0), cape=4, drop=2, bh=(-6, 4), thrust=True),
             _f(b, dx=6, fh=(14, -1), wa=-6, orb=2.0, lean=16, ff=(11, 0), cape=4, drop=2, bh=(-6, 4)),
             _f(b, dx=3, fh=(10, 2), wa=-50, orb=1.2, lean=8, ff=(8, 0), cape=2),
             _f(b, dx=1, fh=(8, 6), wa=-85, orb=0.6, lean=5),
@@ -211,7 +211,7 @@ def skill(spec: Spec) -> list[dict]:
     if st == 'bow':
         # drop to one knee, long full draw, heavy release with recoil
         aim = -6
-        kneel = dict(drop=9, ff=(10, 0), bf=(-11, 0), bend_b=1)
+        kneel = dict(drop=12, ff=(9, 0), bf=(-14, 0), bend_b=1)
         return [
             _f(b, fh=(10, 3), bh=(5, 4), wa=aim, lean=8, **kneel, cape=1),
             _f(b, fh=(12, 0), bh=(0, 1), wa=aim, draw=5, arrow=True, lean=4, **kneel, cape=1),
@@ -220,7 +220,7 @@ def skill(spec: Spec) -> list[dict]:
             # 4 release
             _f(b, fh=(12, -3), bh=(-12, -5), wa=aim - 16, draw=0, lean=-8, dx=-4, tilt=-6, **kneel, cape=5),
             _f(b, fh=(11, -1), bh=(-9, 0), wa=aim - 8, lean=-5, dx=-3, **kneel, cape=4),
-            _f(b, fh=(10, 3), bh=(-4, 6), wa=aim, lean=0, dx=-1, drop=4, cape=2),
+            _f(b, fh=(10, 3), bh=(-4, 6), wa=aim, lean=0, dx=-1, drop=6, cape=2),
             _f(b, fh=(8, 7), bh=(-1, 10), wa=b['wa'], lean=2, drop=1),
         ]
     if st == 'staff':
@@ -308,16 +308,16 @@ def guard(spec: Spec) -> list[dict]:
                 _f(b, drop=1)]
     if spec.style == 'staff':
         # staff held crosswise in front, braced
-        return [_f(b, fh=(9, 2), wa=-60, drop=3, lean=-2, dx=-1, orb=1.5),
-                _f(b, fh=(10, 0), wa=-55, drop=5, lean=-4, dx=-2, orb=2.2, ff=(9, 0)),
-                _f(b, fh=(10, 0), wa=-55, drop=5, lean=-4, dx=-2, orb=2.2, ff=(9, 0)),
-                _f(b, fh=(10, 0), wa=-55, drop=4, lean=-3, dx=-2, orb=1.8),
+        return [_f(b, fh=(9, 2), wa=-60, drop=3, lean=-2, dx=-1, orb=1.5, bh=(4, 4)),
+                _f(b, fh=(10, -2), wa=-40, drop=6, lean=-5, dx=-2, orb=2.4, ff=(10, 0), bf=(-9, 0), bh=(6, 2), cape=2),
+                _f(b, fh=(10, -2), wa=-40, drop=6, lean=-5, dx=-2, orb=2.4, ff=(10, 0), bf=(-9, 0), bh=(6, 2), cape=1),
+                _f(b, fh=(10, -1), wa=-45, drop=5, lean=-4, dx=-2, orb=1.8, ff=(9, 0), bh=(5, 3)),
                 _f(b, drop=1)]
     # weapon raised across the body, blade up, braced
-    return [_f(b, fh=(8, 0), wa=-100, drop=3, lean=0, dx=-1, ff=(9, 0)),
-            _f(b, fh=(9, -2), wa=-108, drop=5, lean=-2, dx=-2, ff=(10, 0), bf=(-8, 0)),
-            _f(b, fh=(9, -2), wa=-108, drop=5, lean=-2, dx=-2, ff=(10, 0), bf=(-8, 0)),
-            _f(b, fh=(9, -2), wa=-106, drop=4, lean=-1, dx=-2, ff=(10, 0), bf=(-8, 0)),
+    return [_f(b, fh=(8, 0), wa=-120, drop=3, lean=0, dx=-1, ff=(9, 0), bh=(4, 2)),
+            _f(b, fh=(8, -5), wa=-142, drop=6, lean=-4, dx=-2, ff=(11, 0), bf=(-9, 0), bh=(8, -3), cape=2),
+            _f(b, fh=(8, -5), wa=-142, drop=6, lean=-4, dx=-2, ff=(11, 0), bf=(-9, 0), bh=(8, -3), cape=1),
+            _f(b, fh=(8, -4), wa=-138, drop=5, lean=-3, dx=-2, ff=(10, 0), bf=(-8, 0), bh=(7, -2)),
             _f(b, fh=(6, 6), wa=-70, drop=1, lean=3)]
 
 

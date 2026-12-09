@@ -11,6 +11,7 @@ export const GLOW_KEYS = [
   'flare', 'star', 'ring', 'slash', 'beam', 'runes', 'streak', 'orb', 'flame', 'shard', 'claw',
   'lion_gold', 'dhead_gold', 'dseg_gold', 'dtail_gold', 'dclaw_gold',
   'dhead_fire', 'dseg_fire', 'dtail_fire', 'dclaw_fire', 'sword_dark',
+  'arc', 'thorn', 'feather', 'wing', 'hexcell', 'leaf', 'crack', 'petal',
 ] as const;
 
 /** hand-generated VFX paintings (art/vfx_src -> art/vfx_import.py -> assets/vfx/*.jpg), black bg, drawn ADD */
@@ -179,15 +180,20 @@ export class Vfx {
   }
 
   // ------------------------------------------------------------------ composite effects
-  hit(x: number, y: number, tint: number, heavy = false, crit = false) {
-    this.flare(x, y, tint, heavy ? 0.85 : 0.38, heavy ? 320 : 200);
-    this.burst(x, y, { tex: 'shard', n: heavy ? 14 : 5, tint: [tint, 0xffffff], speed: [60, heavy ? 200 : 130], scale: [heavy ? 0.6 : 0.45, 0], life: [180, 380] });
-    if (heavy) this.shock(x, y, tint, 26, 260);
-    if (crit) this.star(x, y, 0xfff2b0, 1.3);
+  /**
+   * Hit spark at the contact point, sized to the struck unit (`size` 1 = a ~40 px character).
+   * Kept small and short so the attacker's contact pose stays readable through it.
+   */
+  hit(x: number, y: number, tint: number, heavy = false, crit = false, size = 1, dir = 0) {
+    this.flare(x, y, tint, (heavy ? 0.5 : 0.28) * size, heavy ? 220 : 150);
+    const ang: [number, number] = dir > 0 ? [-60, 60] : dir < 0 ? [120, 240] : [0, 360];
+    this.burst(x, y, { tex: 'shard', n: heavy ? 9 : 4, tint: [tint, 0xffffff], speed: [50, heavy ? 150 : 100], angle: ang, scale: [(heavy ? 0.45 : 0.35) * size, 0], life: [120, 280] });
+    if (heavy) this.shock(x, y, tint, 16 * size, 200);
+    if (crit) this.star(x, y, 0xfff2b0, 0.45 * size, 220); // ~30 px: a glint, not a cover
   }
 
   heal(x: number, y: number) {
-    this.pop('flare', x, y - 16, 0.45, COL.heal, 420, { sy: 1.4 });
+    this.pop('flare', x, y - 16, 0.3, COL.heal, 380, { sy: 1.4 }); // soft: the healed body stays readable
     this.burst(x, y - 4, { tex: 'shard', n: 10, tint: [COL.heal, 0xfff2b0], speed: [10, 40], angle: [250, 290], gravity: -120, life: [500, 800], scale: [0.55, 0], spread: 10 });
   }
 

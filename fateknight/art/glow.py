@@ -418,10 +418,106 @@ def sword():
     return spirit(fill, det, 0.36)
 
 
+# ------------------------------------------------------------------ skill VFX shapes (phase 2)
+def arc():
+    """thin swing trail: a quarter-circle band, bright leading edge (angle 0 = +x), fading tail"""
+    S = 192
+    x, y = grid(S, S)
+    r = np.hypot(x, y)
+    a = np.arctan2(y, x)  # -pi..pi
+    # band from -100deg (tail) to 0deg (head)
+    t = np.clip((a + math.radians(100)) / math.radians(100), 0, 1) * (a <= 0.02) * (a >= -math.radians(100))
+    width = 2.0 + 9.0 * t ** 1.4
+    band = np.exp(-((r - 80) / width) ** 2) * (t ** 1.2)
+    edge_ = np.exp(-((r - 80 - width * 0.6) / 1.6) ** 2) * t ** 2
+    return bloom(band * 1.2 + edge_ * 1.4, ((2, 0.6), (6, 0.4)))
+
+
+def thorn():
+    """upright spike, base at the bottom (roots, bone spikes, thorn lances)"""
+    m = Mask(48, 128)
+    m.poly([(24, 4), (33, 120), (24, 126), (15, 120)])
+    m.poly([(27, 52), (40, 40), (29, 62)])
+    m.poly([(21, 78), (8, 66), (19, 88)])
+    core = m.get()
+    return bloom(core * 1.1 + edge(core, 1.0) * 0.6, ((2, 0.5), (5, 0.3)))
+
+
+def feather():
+    m = Mask(32, 72)
+    pts = curve((16, 4), (26, 36), (16, 68))
+    pts2 = curve((16, 68), (5, 36), (16, 4))
+    m.poly(pts + pts2)
+    core = m.get() * 0.8
+    d = Mask(32, 72)
+    d.line(curve((16, 8), (17, 38), (16, 70)), 1.2)
+    for k in range(6):
+        yy = 16 + k * 8
+        d.line([(16, yy), (24, yy - 5)], 0.8)
+        d.line([(16, yy), (8, yy - 5)], 0.8)
+    return bloom(core + d.get() * 0.8, ((2, 0.5), (5, 0.3)))
+
+
+def wing():
+    """one spread wing (left side of the body), feathers fanning out to the left"""
+    m = Mask(160, 128)
+    for k in range(7):
+        a = math.radians(200 + k * 14)
+        L = 70 + 10 * math.sin(k / 6 * math.pi)
+        x0, y0 = 150, 100
+        x1, y1 = x0 + math.cos(a) * L * 1.4, y0 + math.sin(a) * L
+        m.stroke(curve((x0, y0), ((x0 + x1) / 2, (y0 + y1) / 2 - 10), (x1, y1)), 16, 4)
+    core = m.get() * 0.7
+    return bloom(core + edge(core, 1.2) * 0.9, ((2, 0.5), (6, 0.35), (14, 0.2)))
+
+
+def hexcell():
+    """hexagon shield cell outline with a faint fill"""
+    m, f = Mask(96, 96), Mask(96, 96)
+    pts = [(48 + 40 * math.cos(math.pi / 3 * k + math.pi / 6), 48 + 40 * math.sin(math.pi / 3 * k + math.pi / 6)) for k in range(6)]
+    m.line(pts + [pts[0]], 3.0)
+    f.poly(pts)
+    return bloom(m.get() * 1.3 + f.get() * 0.18, ((2, 0.6), (6, 0.4)))
+
+
+def leaf():
+    m = Mask(32, 48)
+    m.poly(curve((16, 2), (30, 22), (16, 46)) + curve((16, 46), (2, 22), (16, 2)))
+    d = Mask(32, 48)
+    d.line([(16, 6), (16, 44)], 1.0)
+    return bloom(m.get() * 0.9 + d.get() * 0.5, ((2, 0.5), (4, 0.3)))
+
+
+def crack():
+    """ground cracks radiating from a point (flattened in engine)"""
+    m = Mask(128, 128)
+    rng = np.random.default_rng(11)
+    for k in range(7):
+        a = k / 7 * 2 * math.pi + rng.uniform(-0.3, 0.3)
+        x, y, w = 64.0, 64.0, 3.2
+        pts = [(x, y)]
+        for _ in range(5):
+            a += rng.uniform(-0.5, 0.5)
+            x += math.cos(a) * rng.uniform(8, 13); y += math.sin(a) * rng.uniform(8, 13)
+            pts.append((x, y))
+        m.stroke(pts, w, 0.6)
+    core = m.get()
+    return bloom(core * 1.4, ((2, 0.6), (5, 0.35)))
+
+
+def petal():
+    m = Mask(40, 64)
+    m.poly(curve((20, 62), (40, 26), (20, 2)) + curve((20, 2), (0, 26), (20, 62)))
+    core = m.get()
+    return bloom(core * 0.8 + edge(core, 1.0) * 0.8, ((2, 0.5), (5, 0.3)))
+
+
 GREY = {
     'flare': (flare, 1.4), 'star': (star, 1.6), 'ring': (ring, 1.6), 'slash': (slash, 1.5), 'beam': (beam, 1.4),
     'runes': (runes, 1.5), 'streak': (streak, 1.6), 'orb': (orb, 1.5), 'flame': (flame, 1.6), 'shard': (shard, 1.7),
     'claw': (claw, 1.5),
+    'arc': (arc, 1.6), 'thorn': (thorn, 1.6), 'feather': (feather, 1.6), 'wing': (wing, 1.5), 'hexcell': (hexcell, 1.6),
+    'leaf': (leaf, 1.6), 'crack': (crack, 1.6), 'petal': (petal, 1.6),
 }
 COLOUR = {
     'lion_gold': (lion, 'gold'),

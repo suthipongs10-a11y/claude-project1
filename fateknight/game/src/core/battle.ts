@@ -43,6 +43,11 @@ export interface Unit {
   boss: boolean;
   melee: boolean;
   reach: number;
+  /** half body width in world px (standing spots and spacing are sized from it) */
+  bw: number;
+  /** melee standing spot around the current target, and where the unit is heading */
+  spot?: { of: string; k: number };
+  goal?: [number, number];
   x: number; y: number; homeX: number; homeY: number; vx: number; face: 1 | -1; holding?: boolean;
   /** guardian-family knights draw enemy attention (front-line tanks) */
   taunt?: boolean;
@@ -112,6 +117,63 @@ export type BattleEvent =
 /** feet positions for player slots 0-4 (front 0-1, back 2-4); enemies mirror on x. */
 export const SLOT_POS: [number, number][] = [[226, 268], [244, 300], [150, 258], [124, 284], [154, 312]];
 const ARENA = { minX: 30, maxX: 610, minY: 238, maxY: 330 };
+/** busy time of a normal skill (wind-up + recovery) */
+const SKILL_TOTAL = 0.65;
+/** spacing between units on screen: a unit hidden less than half by its neighbours stays readable */
+const ROW_GAP = 24;
+
+/**
+ * Melee standing spots around a target: one in front, two staggered above/below (pulled in so
+ * they don't hide behind the front one), two straight above/below, and around a boss two more
+ * flanking it from behind.
+ * dx is measured from the target toward the attacker's own side and sized by both bodies.
+ */
+/** front standing distance: bodies just apart, but always inside the attacker's reach */
+const standDist = (t: Unit, u: Unit) => Math.min(t.bw + u.bw + 2, u.reach + t.bw - 12);
+
+function spotList(t: Unit, u: Unit): [number, number][] {
+  const D = standDist(t, u);
+  const gap = t.boss ? 30 : ROW_GAP;
+  const near: [number, number][] = [[D, 0], [D - 6, -gap], [D - 6, gap], [4, -gap - 6], [4, gap + 6]];
+  // only a boss is big enough to be surrounded; small foes are fought from the front
+  return t.boss ? [...near.slice(0, 3), [-D, -gap * 0.6], [-D, gap * 0.6], ...near.slice(3)] : near;
+}
+
+/**
+ * Pick a free standing spot for melee unit `u` around `t`. Preference rotates with the
+ * attacker's order on that target; a spot is taken if a same-side unit stands or is heading
+ * there, or another foe's body is in the way. The current spot is kept while it stays free.
+ */
+function chooseSpot(s: BattleState, u: Unit, t: Unit, order: number): [number, number] {
+  const list = spotList(t, u);
+  const dir = u.side === 'p' ? -1 : 1;
+  const at = (k: number): [number, number] => [t.x + dir * list[k][0], t.y + list[k][1]];
+  const clash = (k: number) => {
+    const [cx, cy] = at(k);
+    let n = cy < ARENA.minY - 4 || cy > ARENA.maxY + 4 || cx < ARENA.minX || cx > ARENA.maxX ? 2 : 0;
+    for (const a of s.units) {
+      if (!a.alive || a === u || a === t) continue;
+      const same = a.side === u.side;
+      const [ax, ay] = same && a.goal ? a.goal : [a.x, a.y];
+      if (Math.abs(ax - cx) < (a.bw + u.bw) * 0.9 && Math.abs(ay - cy) < (same ? ROW_GAP * 0.9 : 16)) n++;
+    }
+    return n;
+  };
+  let k = u.spot && u.spot.of === t.id ? u.spot.k : -1;
+  if (k < 0 || clash(k) > 0) {
+    let best = -1, bestN = 1e9;
+    for (let i = 0; i < list.length; i++) {
+      const c = (order + i) % list.length;
+      const n = clash(c);
+      if (n < bestN) { best = c; bestN = n; }
+      if (!n) break;
+    }
+    k = best;
+  }
+  u.spot = { of: t.id, k };
+  const [gx, gy] = at(k);
+  return [gx, Math.min(ARENA.maxY, Math.max(ARENA.minY, gy))];
+}
 
 // ------------------------------------------------------------------ setup
 /**
@@ -143,7 +205,7 @@ function baseUnit(partial: Partial<Unit> & Pick<Unit, 'id' | 'side' | 'slot'>): 
   // spawn slightly off-screen so both sides charge in
   const x = partial.side === 'p' ? px - 40 : 640 - px + 40;
   return {
-    defId: '', name: '', sprite: '', boss: false, melee: true, reach: 24,
+    defId: '', name: '', sprite: '', boss: false, melee: true, reach: 24, bw: 10,
     x, y: py, homeX: partial.side === 'p' ? px : 640 - px, homeY: py, vx: 0, face: partial.side === 'p' ? 1 : -1, moving: false,
     maxHp: 1, hp: 1, patk: 1, matk: 1, armor: 0, resist: 0, speed: 50, crit: 0.05, dex: 10, agi: 10, wis: 5,
     mod: { critDmg: 0, evade: 0, armorPen: 0, heal: 0, regen: 0, cdr: 0, energy: 0, lifesteal: 0, lowHpDmg: 0, vengeance: 0 },
@@ -187,7 +249,7 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
     const atk = Math.floor(e.atk * fac * TUNE.enemyAtk * (e.boss ? TUNE.bossAtk : 1));
     units.push(baseUnit({
       id: `e${slot}`, side: 'e', slot, defId: e.id, name: e.name, sprite: e.sprite, boss: !!e.boss,
-      melee: e.range === 'melee', reach: e.range === 'melee' ? (e.boss ? 34 : 24) : 230,
+      melee: e.range === 'melee', reach: e.range === 'melee' ? (e.boss ? 34 : 24) : 230, bw: e.bodyW ?? (e.boss ? 20 : 10),
       maxHp: hp, hp, patk: atk, matk: atk, armor: e.armor, resist: e.resist, speed: e.speed, dex: e.dex, agi: e.agi,
       basic: e.basic, skills: [...e.skills],
       pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2, i: 0 } : undefined,
@@ -214,9 +276,9 @@ function nearest(s: BattleState, u: Unit, pool: Unit[]): Unit | undefined {
 
 // melee reach is mostly horizontal: units stacked a little above/below still connect
 function reachOk(u: Unit, t: Unit): boolean {
-  const r = u.reach + (t.boss ? 10 : 0);
-  if (!u.melee) return dist(u, t) <= r;
-  return Math.abs(t.x - u.x) <= r && Math.abs(t.y - u.y) <= 34;
+  if (!u.melee) return dist(u, t) <= u.reach + (t.boss ? 10 : 0);
+  // melee reach counts from the edge of the target's body (+6 px so a standing spot is comfortably in reach)
+  return Math.abs(t.x - u.x) <= u.reach + t.bw - 4 && Math.abs(t.y - u.y) <= 34;
 }
 
 function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
@@ -413,8 +475,10 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
 function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], ev: BattleEvent[]) {
   const sk = SKILLS[skillId];
   const isPattern = !!u.pattern && s.time >= u.pattern.next && (u.pattern.queue ?? u.pattern.skill) === skillId;
-  const windup = isPattern ? 1.1 : sk.ultimate ? ULT_WINDUP : skillId === u.basic ? 0.17 : 0.25;
-  const total = windup + (sk.ultimate ? 0.55 : skillId === u.basic ? 0.33 : 0.4);
+  // heavy skills wind up longer (sk.windup) and recover faster by the same amount, so the
+  // unit is busy for the same SKILL_TOTAL and the skill's damage rate is unchanged
+  const windup = isPattern ? 1.1 : sk.ultimate ? ULT_WINDUP : skillId === u.basic ? 0.17 : sk.windup ?? 0.25;
+  const total = isPattern || sk.ultimate ? windup + (sk.ultimate ? 0.55 : 0.4) : skillId === u.basic ? windup + 0.33 : Math.max(windup + 0.15, SKILL_TOTAL);
   u.action = { skill: skillId, targets: targets.map(t => t.id), t: 0, windup, total, resolved: false, pattern: isPattern };
   if (sk.ultimate) u.energy = 0;
   else if (isPattern) {
@@ -559,52 +623,86 @@ export function tick(s: BattleState): BattleEvent[] {
     }
     if (acted) continue;
     const primary = engage;
-    // in reach of the foe we're fighting: plant feet and wait for the next swing (no shuffling/shoving)
-    if (primary && primary.side !== u.side && reachOk(u, primary)) { u.holding = true; continue; }
-    // move: melee closes in; ranged walks to its post and holds
+    // move: melee closes in on its own standing spot; ranged walks to its post and holds
     let gx: number, gy: number;
+    let slow = 1;
+    u.goal = undefined;
     if (u.melee && primary && primary.side !== u.side) {
-      // approach from a slot-specific angle so attackers fan out around the target
-      const mates = s.units.filter(a => a.alive && a.side === u.side && a.melee && a.target === primary.id).map(a => a.id).sort();
-      const off = [0, -17, 17, -30, 30][Math.max(0, mates.indexOf(u.id))] ?? 0;
-      gx = primary.x - u.face * (u.reach - 4 - Math.abs(off) * 0.3);
-      gy = primary.y + off;
-      if (gy > ARENA.maxY - 6 || gy < ARENA.minY + 6) gy = primary.y - off;
+      // each attacker on the same target takes its own spot around it: the one it is fighting
+      // back gets the front spot, the rest follow in slot order
+      const mates = s.units.filter(a => a.alive && a.side === u.side && a.melee && a.target === primary.id)
+        .sort((a, b) => +(primary.target !== a.id) - +(primary.target !== b.id) || a.id.localeCompare(b.id)).map(a => a.id);
+      [gx, gy] = chooseSpot(s, u, primary, Math.max(0, mates.indexOf(u.id)));
+      u.goal = [gx, gy];
+      // in a melee duel the enemy side walks straight in and plants its feet once in reach,
+      // letting the player side take its spot, so the pair can't chase each other's spots
+      const anchored = u.side === 'e' && primary.target === u.id && primary.melee;
+      if (anchored) { gx = primary.x + standDist(primary, u); gy = primary.y; u.goal = [gx, gy]; }
+      if (reachOk(u, primary)) {
+        // in reach: plant feet unless standing inside someone's body, then ease onto the spot
+        const crowded = s.units.some(a => a.alive && a !== u
+          && Math.abs(a.x - u.x) < (a.bw + u.bw) * 0.9 && Math.abs(a.y - u.y) < (a.side === u.side ? ROW_GAP * 0.9 : a.boss || u.boss ? 32 : 16));
+        if (anchored || !crowded || Math.hypot(gx - u.x, gy - u.y) < 4) { u.holding = true; continue; }
+        slow = 0.6;
+      } else {
+        // a flanking spot behind the target: go around it, not through it
+        const dir = u.side === 'p' ? -1 : 1;
+        if (Math.sign(gx - primary.x) === -dir && Math.sign(u.x - primary.x) === dir && Math.abs(u.y - primary.y) < primary.bw + 14) {
+          gx = primary.x + dir * 2;
+          gy = primary.y + Math.sign(gy - primary.y || 1) * (primary.boss ? 40 : 30);
+        }
+      }
+    } else if (primary && primary.side !== u.side && reachOk(u, primary)) {
+      u.holding = true; continue;
     } else if (primary && primary.side !== u.side && !reachOk(u, primary)) {
-      // ranged with nothing in reach: step up just far enough to shoot
+      // ranged with nothing in reach: step up just far enough to shoot, but never past our own
+      // melee line (the back line stays visibly behind the front)
       gx = primary.x - u.face * (u.reach - 20);
       gy = u.y + Math.sign(primary.y - u.y) * Math.min(Math.abs(primary.y - u.y), 20);
+      const dir = u.side === 'p' ? 1 : -1;
+      const front = s.units.filter(a => a.alive && a.side === u.side && a.melee).reduce((m, a) => Math.max(m, a.x * dir), -Infinity);
+      if (front > -Infinity) gx = dir * Math.min(gx * dir, front - 26);
     } else {
       gx = u.homeX; gy = u.homeY;
     }
     const dx = gx - u.x, dy = gy - u.y;
     const d = Math.hypot(dx, dy);
     if (d > 2) {
-      const sp = Math.min(d, moveSpeed(u) * DT);
-      u.x += (dx / d) * sp;
-      u.y += (dy / d) * sp * 0.7;
+      const sp = Math.min(d, moveSpeed(u) * slow * DT);
+      let nx = u.x + (dx / d) * sp, ny = u.y + (dy / d) * sp * 0.7;
+      // a foe's body in the way (not the one we're after): back off toward our side and go round
+      const blocker = u.melee && s.units.find(f => f.alive && f.side !== u.side && f !== primary
+        && Math.abs(f.x - nx) < (f.bw + u.bw) * 0.95 && Math.abs(f.y - ny) < 14 && Math.abs(f.y - ny) < Math.abs(f.y - u.y) + 0.01);
+      if (blocker) { nx = u.x + (u.side === 'p' ? -1 : 1) * sp; ny = u.y + (dy / d) * sp * 0.35; }
+      u.x = nx; u.y = ny;
       u.moving = true;
     }
   }
 
-  // soft separation so units don't stack
+  // soft separation so bodies don't stack: two units must be apart by their body widths in x
+  // or by a row in y (same side), a little less for foes trading blows
   const alive = s.units.filter(u => u.alive);
   for (let i = 0; i < alive.length; i++) {
     for (let j = i + 1; j < alive.length; j++) {
       const a = alive[i], b = alive[j];
-      const min = (a.boss || b.boss ? 26 : a.side === b.side ? 22 : 19);
-      const dx = b.x - a.x, dy = (b.y - a.y) * 1.6;
-      const d = Math.hypot(dx, dy);
-      if (d > 0 && d < min) {
-        const push = (min - d) * 0.3;
-        const nx = dx / d, ny = dy / d / 1.6;
-        const hold = (x: Unit) => x.boss || ((!!x.action || !!x.holding) && a.side !== b.side);
-        const wa = hold(a) ? (hold(b) ? 0.15 : 0) : hold(b) ? 1 : 0.5;
-        const wb = hold(b) ? (hold(a) ? 0.15 : 0) : hold(a) ? 1 : 0.5;
-        a.x -= nx * push * wa; b.x += nx * push * wb;
-        a.y -= ny * push * wa; b.y += ny * push * wb;
-      } else if (d === 0) {
-        b.y += 1;
+      const same = a.side === b.side;
+      const rx = (a.bw + b.bw) * (same ? 1 : 0.95);
+      const ry = same ? (a.boss || b.boss ? 30 : ROW_GAP) : 14;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const px = rx - Math.abs(dx), py = ry - Math.abs(dy);
+      if (px <= 0 || py <= 0) continue;
+      const hold = (x: Unit) => x.boss || ((!!x.action || !!x.holding) && (!same || !!x.action));
+      const wa = hold(a) ? (hold(b) ? 0.15 : 0) : hold(b) ? 1 : 0.5;
+      const wb = hold(b) ? (hold(a) ? 0.15 : 0) : hold(a) ? 1 : 0.5;
+      // push along the axis that needs the smaller correction (relative to its size)
+      if (px / rx < py / ry) {
+        const sx = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx);
+        const push = px * 0.3;
+        a.x -= sx * push * wa; b.x += sx * push * wb;
+      } else {
+        const sy = dy === 0 ? 1 : Math.sign(dy);
+        const push = py * 0.3;
+        a.y -= sy * push * wa; b.y += sy * push * wb;
       }
     }
   }
