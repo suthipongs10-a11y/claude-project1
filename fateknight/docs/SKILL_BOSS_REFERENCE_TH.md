@@ -534,3 +534,82 @@
 
 ---
 
+
+---
+
+## G. ระบบพัฒนาอัศวินนอกโหมดต่อสู้หลัก (23 ไอเดีย)
+
+หมายเหตุ: ข้อที่ยืนยันจากแหล่งค้นหาในรอบนี้คือ Awakening ของ Epic Seven (6 ขั้น ใช้ elemental rune จากการสู้), Artifact, Transcendence ของ Seven Knights (ใช้ตัวซ้ำ), Resonance ของ AFK Arena/Journey ส่วนข้ออื่นเป็นความรู้ทั่วไปของแนว summon/gacha ยังไม่ได้ยืนยันรายเกม คอลัมน์ "idle" ให้ 1-3 ดาว (3 = ปล่อยทิ้งได้ดี), "P2W/Grind" คือความเสี่ยง
+
+| # | ระบบ | ผู้เล่นทำอะไร | วงรางวัล | idle | ความเสี่ยง P2W / grind |
+|---|---|---|---|---|---|
+| 1 | Training Ground / Dojo | ส่งอัศวินเข้าฝึกตามเวลา เลือกสายสถานะ | EXP / stat เล็กน้อย | 3 | ต่ำ ถ้าไม่ขายเร่งเวลา |
+| 2 | Expedition / Dispatch | ส่งอัศวินออกภารกิจเวลาจริง 1-8 ชม. ตามเงื่อนไข (ครอบครัว/role) | ทอง, วัสดุ, ชิ้นส่วนความทรงจำ | 3 | เสี่ยงกลายเป็นงานเช็คอิน; ถ้ามี permadeath ต้องระวังไม่ให้ตายเงียบ |
+| 3 | Sparring / Mentor | จับคู่อัศวินอาวุโสสอนรุ่นน้อง ถ่ายทอด passive อ่อน ๆ | EXP คู่ และ Mentor Echo | 2 | ต่ำ |
+| 4 | Bond / Affinity | ให้อัศวินสองคนอยู่ทีมเดียวกันหรือไปภารกิจร่วม สะสมความสนิท | ปลดล็อกท่าคู่/บัฟคู่ | 2 | ต่ำ |
+| 5 | Awakening / Ascension ด้วยตัวซ้ำ | ใช้ duplicate เพิ่มขั้น (Epic Seven 6 ขั้น; Seven Knights Transcendence ใช้ตัวซ้ำ) [ยืนยัน] | stat + ปลดท่า | 2 | P2W สูงเมื่อผูกกับ gacha; ควรมีทางแลกตัวซ้ำเป็นวัสดุ |
+| 6 | Skill Level-up ด้วยหนังสือ/ตัวซ้ำ | ใช้หนังสือสกิลเพิ่มเลเวล Active/Ult | ดาเมจ/CD ดีขึ้น | 2 | grind หนังสือ |
+| 7 | Star Promotion | เลื่อนดาว (3 -> 5) ต้องวัสดุและตัวซ้ำ | เพดาน stat | 2 | P2W |
+| 8 | Equipment Set และ Rune | สวมเซ็ตเพื่อโบนัส (Summoners War มี rune ซับซ้อน [ยืนยัน ภาพรวม]) | โบนัสเซ็ต | 1 | grind สุ่มสเตตย่อยหนัก |
+| 9 | Artifact / Relic | ช่องของที่ปรับ passive ตาม role (Epic Seven Artifact [ยืนยัน]) | passive เพิ่ม | 2 | เสี่ยงสุ่มหนัก |
+| 10 | Talent Tree / Fate Skill Tree | ใช้ pointเลือกกิ่ง (FATEKNIGHT มีอยู่แล้ว) | build ต่างกัน | 1 | ต่ำ |
+| 11 | Class Change / Job Advancement | เมื่อถึงเลเวล/เงื่อนไข เลือกสายอาชีพต่อ | ชุดสกิลใหม่ | 1 | grind ปานกลาง |
+| 12 | Limit Break | ปลดเพดานเลเวลด้วยวัสดุ | เลเวลสูงสุดเพิ่ม | 2 | P2W ถ้าวัสดุขาย |
+| 13 | Squad / Formation Research | วิจัยสูตรจัดทีม (เช่น 2-3 แบบ) ปลดบัฟรูปแบบ | บัฟรูปแบบ | 3 | ต่ำ |
+| 14 | Guild Tech | บริจาคทรัพยากรให้กิลด์ ปลดบัฟ | บัฟถาวรเล็กน้อย | 2 | social pressure |
+| 15 | Daily Dungeon ต่อทรัพยากร | วันละด่านต่อวัสดุ (เช่น วัน EXP, วันทอง, วันสกิล) | วัสดุเฉพาะ | 2 | เป็นภาระรายวัน |
+| 16 | Boss Raid | ตีบอสรวมที่มีเวลาจำกัด | ชิ้นส่วนหายาก | 2 | ต้องระวังเรื่องตัวเลข |
+| 17 | Arena | ต่อสู้กับทีมของผู้เล่นอื่น | แต้ม/ของรางวัล | 2 | P2W; ถ้าเป็น asynchronous ได้ผลดี |
+| 18 | Tower of Trials ต่อครอบครัว | หอเฉพาะครอบครัว (martial/holy/...) | รางวัลและ trait ครอบครัว | 2 | ต่ำ |
+| 19 | Bounty Board | รับเป้าหมายตามเงื่อนไข เช่น "ฆ่าบอสหมาป่า 3 ตัว" | ทอง/วัสดุ | 2 | ต่ำ |
+| 20 | Pet / Mount | เลี้ยงสัตว์/ม้าให้พาชนะ | บัฟเล็ก/ท่าม้า | 3 | P2W ถ้าสุ่ม |
+| 21 | Knight Story / Quest | อ่านเรื่องราวอัศวินและทำเควสเล็กเพื่อปลดผล passive | passive + lore | 2 | content cost สูง แต่ไม่ P2W |
+| 22 | Fusion / Feeding Fodder | ใช้อัศวินส่วนเกินเป็นอาหารเพิ่ม EXP หรือรวมกัน (FATEKNIGHT มี fusion ของอุปกรณ์แล้ว) | EXP/วัตถุดิบ | 2 | ผู้เล่นเสียดายตัวหายาก |
+| 23 | Resonance / Level Sharing | อัศวินทั้งบ้านปรับเลเวลตามค่ากลาง (AFK Arena/Journey: ใช้ 5 ตัวหลักเป็นฐาน เพดานเพิ่มตามจำนวนที่ ascend [ยืนยัน]) | อัศวินใหม่ตามทัน | 3 | ต่ำ ลด grind มาก |
+
+### คำแนะนำ: 6 ระบบที่เหมาะกับ FATEKNIGHT ที่สุด (เรียงลำดับพัฒนา)
+
+บริบท: เกมมี permadeath, Crypt/Legacy, Barracks, Fate tree, gear enhance/fusion อยู่แล้ว ปัญหาหลักของ permadeath คือ "อัศวินใหม่ตามไม่ทันตัวที่ตาย" และ "ผู้เล่นไม่มีอะไรทำนอกหอ"
+
+1. **Resonance / Level Sharing (ข้อ 23)** ทำก่อน เพราะ permadeath ทำให้ต้องเปลี่ยนตัวบ่อย การมีเลเวลร่วมกันลดความเจ็บปวดและช่วยให้ผู้เล่นกล้ากลับเข้าหอ ทำง่ายที่สุด (แค่สูตรเลเวล)
+2. **Expedition / Dispatch (ข้อ 2)** ให้ทำอะไรได้ตอนไม่อยู่หน้าจอ เหมาะกับเว็บเกม idle ควรจำกัดไม่ให้อัศวินตายใน dispatch (มีแค่ "บาดเจ็บ" พักฟื้น)
+3. **Training Ground + Mentor (ข้อ 1 และ 3)** เปลี่ยนตัวซ้ำและอัศวินเก่าให้มีหน้าที่ ผูกกับ Legacy ได้ (ผู้ตายสืบทอดผ่าน Mentor Echo)
+4. **Knight Story / Bond (ข้อ 21 และ 4)** ให้ผู้เล่นผูกพันกับอัศวิน แต่ละเรื่องปลดล็อก passive ที่อธิบายในหมวด D ลดความรู้สึกว่า "เปลี่ยนตัวง่าย ๆ" และให้ความหมายกับ permadeath
+5. **Relic / Artifact (ข้อ 9)** เพิ่มช่องปรับแต่งนอกจากเกียร์ ทำให้ build แตกต่าง แต่ควรจำกัดแหล่งที่มา ไม่สุ่มหนักเพื่อกัน grind
+6. **Tower of Trials ต่อครอบครัว (ข้อ 18)** ให้ 18 ครอบครัวมีเส้นทางพัฒนาเฉพาะ และรองรับบอสหมวด F เช่น บอสหมาป่า/ปีศาจอยู่หอเฉพาะ ทำเมื่อ content บอสพร้อม
+
+---
+
+## H. แหล่งอ้างอิง (URL ที่ใช้จริง)
+
+หมายเหตุ: ทั้งหมดมาจากผลลัพธ์ของ WebSearch (สรุปผลค้นหาและชื่อหน้า) ไม่ได้เปิดอ่านเต็มหน้า เพราะ WebFetch เข้าโดเมน wiki ไม่ได้ในสภาพแวดล้อมนี้
+
+- Summoners War (fan blog, สถานะ/Continuous Damage): https://summoners-war.blogspot.com/p/skills.html
+- Summoners War Sky Arena wiki (patch notes): https://summonerswar.fandom.com/wiki/Summoners_War_patch_3.4.5
+- Epic Seven (GamePress, Combat Readiness): https://gamepress.gg/epicseven/node/6821
+- Epic Seven (game8, Soul Burn/Dual Attack/Awakening): https://game8.co/games/Epic-Seven/archives/274745
+- RAID: Shadow Legends (Revive on Death, Heal Reduction): https://ayumilove.net/raid-shadow-legends-buffs-debuffs-guide/ และ https://hellhades.com/raid-shadow-legends-debuffs-buffs/
+- AFK Journey Resonating Hall: https://www.lootbar.com/blog/en/afk-journey-resonating-hall-guide-optimal-resonance-setup.html
+- AFK Journey (Prydwen beginner): https://www.prydwen.gg/afk-journey/guides/beginner-guide
+- Seven Knights Re:BIRTH (GameWith): https://gamewith.net/sevenknights-rebirth/
+- Honkai: Star Rail Toughness: https://honkai-star-rail.fandom.com/wiki/Toughness และ https://www.prydwen.gg/star-rail/guides/elements
+- Arknights (enemy/elite): https://arknights.wiki.gg/wiki/Enemy/Elite
+- Darkest Dungeon bosses: https://darkestdungeon.wiki.gg/wiki/Boss และ https://www.gamepressure.com/darkestdungeon/bosses/z175ad
+- Slay the Spire bosses: https://slaythespire.wiki.gg/wiki/Bosses และ https://www.highgroundgaming.com/slay-the-spire-bosses-guide/
+- Hades bosses: https://hades.wiki.fextralife.com/bosses และ https://gamerant.com/hades-theseus-asterius-guide/
+- Elden Ring bosses (ภาพรวม): https://www.pcgamer.com/au/elden-ring-bosses-locations/
+- Monster Hunter (Tigrex enrage, Zinogre, Lagombi): https://mhw.poedb.tw/eng/monster/Tigrex และ https://monsterhunterwiki.org/wiki/Zinogre_(MHNow) และ https://www.monsterhunterwiki.org/wiki/Lagombi_(MHGU)
+- FFXIV (common mechanics): https://ffxiv.consolegameswiki.com/wiki/Common_mechanics_and_markers
+- Diablo 4 elite affixes: https://maxroll.gg/d4/resources/elites-affixes และ https://segmentnext.com/diablo-4/mechanics/elite-affixes
+- Octopath Traveler Break/Boost: https://www.nintendolife.com/guides/octopath-traveler-beginners-faq-best-characters-breaks-and-boosts-and-path-actions-explained และ https://twinfinite.net/guides/break-and-boost-system-octopath-traveler-2-explained/
+
+### สิ่งที่ยืนยันไม่ได้ / ข้อจำกัด
+
+- Elden Ring: ไม่ได้ยืนยันกลไกรายบอสเลย (Malenia, Godfrey ฯลฯ ที่เคยนึกถึงไม่ได้ใช้เป็นอ้างอิง)
+- Slay the Spire Time Eater, Darkest Dungeon Hag/Collector: ได้เพียงสรุปกว้าง ๆ ไม่ใช่กลไกละเอียด
+- RAID: Block Debuffs, Ally Protection, Counterattack ตามคำจำกัดความเต็มไม่ได้ยืนยัน
+- Diablo 3 affix: ไม่ได้ยืนยัน (ใช้เฉพาะ Diablo 4)
+- FFXIV enrage timer: ผลค้นไม่ครอบคลุม
+- หมวด G ข้อ 2-4, 6-8, 10-17, 19-22 เป็นความรู้ทั่วไปของแนวเกม ไม่ได้ยืนยันรายเกมในรอบนี้
+- ตัวเลขทุกตัวในเอกสารเป็นค่าเริ่มต้นที่เสนอเอง ต้อง playtest
+- ไม่ได้เทียบชื่อบอสกับเกมอื่นทุกตัว (ชื่อตั้งใหม่หลีกเลี่ยงชื่อเฉพาะที่รู้จัก) แนะนำให้ตรวจก่อนทำ asset
