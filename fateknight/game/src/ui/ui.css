@@ -862,3 +862,59 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .segpick b { min-width: 96px; text-align: center; font: 600 14px var(--serif); color: #f3d27e; }
 .segpick button { width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; }
 .segpick button:disabled { opacity: .35; }
+
+/* ---------------------------------------------------------------- ลานฝึก (training grounds) + awakening */
+#ui[data-scene=train]::before { background-image: url(/ui-art/bg_citadel_hall.webp); }
+.awk { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 8px; background: #2a1d40; color: #e6c8ff; border: 1px solid #b072ff99; margin-left: 4px; vertical-align: 1px; }
+.awk.max { background: linear-gradient(180deg, #4a2a10, #2a1704); color: #ffe08a; border-color: #f0c860; box-shadow: 0 0 6px #f0c86088; }
+.awk.pc-awk { position: absolute; left: 14%; top: 14%; z-index: 1; margin: 0; }
+.awk.dx-awk { position: absolute; right: 3px; top: 3px; margin: 0; }
+.tr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.tr-head .sub-tabs { margin: 0; }
+.tk-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 12px 2px 4px; border-radius: 16px; background: #0b1126e6; border: 1px solid #c79a3e; font-size: 14px; }
+.tk-chip img { width: 28px; height: 28px; }
+.tk-chip b { color: var(--gold); }
+.tr-rules { margin-top: 8px; display: grid; gap: 3px; font-size: 13px; line-height: 1.45; }
+.tr-rules b { color: var(--gold); }
+.tr-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: start; }
+.tr-x { align-self: center; font: 700 26px var(--serif); color: #f3d27e; text-shadow: 0 0 10px #000, 0 0 14px #f0c86088; }
+.tr-team .form { grid-template-columns: 1fr; gap: 6px; }
+.tr-team .form .lane .slots { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.panel.tr-b { border-color: #c0404e; }
+.panel.tr-b h3 { color: #ff9a9a; }
+.tr-go { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+.tr-go .why, .tr-team .why, .aw .why { color: #ff9a9a; font-size: 13px; }
+.tr-fams { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: start; }
+.tr-st { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid #2a3454; font-size: 13px; }
+.tr-st .tr-n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #3a486c; background: #0e1530; font-style: normal; font-weight: 600; color: #8e99b3; }
+.tr-st .tr-n img { width: 26px; height: 26px; }
+.tr-st.clr .tr-n { background: radial-gradient(#fff2b8, #e0a83a 60%, #8a5a14); border-color: #ffe08a; color: #2a1704; }
+.tr-st.next .tr-n { background: #3a2c10; border-color: var(--gold); color: #fff2d0; animation: flpulse 1.4s ease-in-out infinite; }
+.tr-st.lock { opacity: .55; }
+.tr-st.boss .tr-n { border: 2px solid #c0404e; }
+.tr-st .loot { gap: 2px 8px; font-size: 12.5px; }
+.tr-st button { min-height: 34px; padding: 4px 12px; font-size: 13px; white-space: nowrap; }
+.tr-lk { font-size: 12px; white-space: nowrap; }
+.tr-tabs { display: grid; gap: 10px; margin-top: 8px; overflow-x: auto; }
+.tr-tab td:not(:first-child) { text-align: right; }
+.aw-ladder { display: grid; gap: 3px; }
+.aw-st { display: flex; gap: 8px; align-items: baseline; padding: 2px 8px; border-radius: 6px; color: #8e99b3; }
+.aw-st b { min-width: 26px; }
+.aw-st.on { color: #e6c8ff; background: #2a1d4088; }
+.aw-st.on b { color: #d8a8ff; }
+.aw-st.sp span { font-weight: 600; }
+.aw-st.sp.on span { color: var(--gold); }
+.aw-st.next { color: #fff2d0; outline: 1px dashed #f0c860aa; }
+.aw .gbox:nth-child(n+2) { grid-column: auto; }
+.aw-next .stats { grid-template-columns: repeat(2, 1fr); }
+.aw-ask { margin-top: 10px; padding: 8px 10px; border: 1px solid #c0404e; border-radius: 6px; background: #2a101888; }
+.aw-mats { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+@media (max-width: 1000px) {
+  .tr-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .tr-vs { grid-template-columns: minmax(0, 1fr); }
+  .tr-x { justify-self: center; font-size: 20px; margin: -8px 0; }
+  .aw { grid-template-columns: minmax(0, 1fr); }
+}

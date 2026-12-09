@@ -9,6 +9,7 @@ import { battleExp, battleLoot, emptyLoot, grantExp, itemDropChance, legacyFor, 
 import { Rng, seedState } from '../core/rng';
 import { applySynergies } from '../core/synergy';
 import { bonusFor, canFight, commitRng, gearFxFor, knight, nextId, reliefIfNeeded, rng, type Profile } from './profile';
+import { earnToken } from './training';
 
 export const TOP_FLOOR = 10;
 export const CAMP_FLOOR = 5;
@@ -277,6 +278,8 @@ export interface BattleReport {
   runOver?: 'cleared' | 'wiped';
   camp?: boolean;
   firstClear?: boolean;
+  /** a training token (ลานฝึก) was earned by this win */
+  token?: boolean;
 }
 
 /** settle a finished battle into the run + profile (atomic for each Fallen, GDD ch.14) */
@@ -313,6 +316,7 @@ export function finishBattle(p: Profile): BattleReport {
   }
 
   if (won) {
+    rep.token = earnToken(p); // ลานฝึก: every tower win earns a training token (capped)
     const r = rng(p);
     const l = battleLoot(floor, kind);
     l.shards = Math.round(l.shards * (1 + 0.1 * (p.research.soul_echo ?? 0)));
