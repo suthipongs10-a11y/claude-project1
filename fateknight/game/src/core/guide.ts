@@ -45,12 +45,12 @@ const TARGET_TH: Record<TargetShape, string> = {
   ally_lowest: 'เพื่อนที่ HP เหลือน้อยสุด', ally_all: 'เพื่อนทั้งทีม', self: 'ตัวเอง', enemy_back: 'ศัตรูแนวหลัง',
   enemy_cone: 'ศัตรูตรงหน้าและอีก 2 ตัวที่ยืนใกล้กัน (ลมหายใจ)', ally_front: 'เพื่อนแนวหน้า',
 };
-const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง', weaken: 'อ่อนแรง',
+const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง (บอสไม่มึน แต่เกจเบรกเพิ่มมาก)', weaken: 'อ่อนแรง',
   curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)', sunder: 'เกราะแตก (เกราะและต้านเวท -25%)',
-  silence: 'ถูกผนึกเวท (ใช้สกิลไม่ได้ ท่าที่ง้างอยู่หลุด; บอสแค่ช้าลง 1 วิ)',
+  silence: 'ถูกผนึกเวท (ใช้สกิลไม่ได้ ท่าที่ง้างอยู่หลุด; บอส: ท่าถัดไปช้าลง 1 วิ และเติมเกจเบรก)',
   doom: 'ตราหายนะ (หมดเวลาแล้วระเบิด; ล้างออกได้)',
   blind: 'ตาพร่า (โจมตีพลาด 1 ใน 3)',
-  fear: 'หวาดกลัว (ใช้สกิลไม่ได้ ตีเบาลง 25%; บอสแค่ช้าลง 1 วิ)',
+  fear: 'หวาดกลัว (ใช้สกิลไม่ได้ ตีเบาลง 25%; บอส: ท่าถัดไปช้าลง 1 วิ และเติมเกจเบรก)',
   rot: 'เน่าสลาย (รับฮีลลด 50%)' };
 const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ',
   reflect: 'สะท้อนดาเมจกลับ (ไม่เกิน 10% HP สูงสุดต่อครั้ง)', shelter: 'ลดดาเมจจากระยะไกล', undying: 'ไม่ล้มเมื่อโดนท่าปิดฉาก (ค้าง HP 1)',
@@ -89,7 +89,7 @@ function effectText(e: Effect, healer: boolean): string {
       return `${e.chance && e.chance < 1 ? `โอกาส ${Math.round(e.chance * 100)}% ` : ''}ทำให้${STATUS_TH[e.status]} ${(e.turns * STATUS_SEC).toFixed(1)} วิ`;
     case 'barrier': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}โล่พลัง ${Math.round(e.pctMaxHp * 100)}% ของ HP สูงสุด${e.ofCaster ? 'ของผู้ร่าย' : ''}`;
     case 'guard': return 'เข้าไปรับดาเมจแทน';
-    case 'pull': return 'เกี่ยวเป้าหมายมายืนตรงหน้า ท่าที่ง้างอยู่หลุด (บอสไม่ขยับ)';
+    case 'pull': return 'เกี่ยวเป้าหมายมายืนตรงหน้า ท่าที่ง้างอยู่หลุด (บอสไม่ขยับ แต่เกจเบรกเพิ่ม)';
     case 'strip': return 'ทำลายโล่พลังและบัฟลดดาเมจของเป้าหมาย';
     case 'cleanse': return `ล้างสถานะผิดปกติ ${e.count} อย่าง`;
     case 'selfCost': return `แลกด้วย HP ตัวเอง ${Math.round(e.pctMaxHp * 100)}%`;
@@ -108,7 +108,7 @@ function effectText(e: Effect, healer: boolean): string {
       const oath = e.perDebuff ? ` (+${Math.round(e.perDebuff * 100)}% ต่อดีบัฟที่ติดตัวอยู่)` : '';
       return `${who}${BUFF_TH[e.buff]} ${e.buff === 'guard' ? '-' : '+'}${Math.round(e.pct * 100)}%${fam}${oath} นาน ${sec}`;
     }
-    case 'stagger': return `ทำให้เสียหลัก ${e.sec.toFixed(1)} วิ ท่าที่กำลังง้างจะหลุด (บอส: เติมเกจเบรก ${e.brk}%)`;
+    case 'stagger': return `ทำให้เสียหลัก ${e.sec.toFixed(1)} วิ ท่าที่กำลังง้างจะหลุด (บอส: เติมเกจเบรก ${e.brk}% • ตอนบอสง้างท่าใหญ่ได้ x2 • เกจเต็ม = บอสเสียหลัก 2.5 วิ โดนแรงขึ้น 20%)`;
     case 'taunt': return 'ยั่วยุศัตรูประชิดรอบตัวให้หันมาตีตัวเอง';
     case 'energy': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}เติมพลังอัลติ +${e.amount} (ไม่รวมตัวเอง)`;
     case 'haste': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}เร่งคูลดาวน์สกิล ${e.sec.toFixed(1)} วิ`;

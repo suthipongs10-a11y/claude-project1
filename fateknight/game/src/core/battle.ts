@@ -17,7 +17,24 @@ const STATUS_SEC = 3; // per GDD "round" of status duration
 /** Playtest tuning knobs on top of GDD appendix C baselines. */
 /** wind-up of every ultimate (seconds): the scene times summons to land exactly then */
 export const ULT_WINDUP = 0.95;
-export const TUNE = { hpScale: 2.4, enemyHp: 2.3, enemyAtk: 1.8, bossHp: 2.8, bossAtk: 1.25 };
+export const TUNE = { hpScale: 2.4, enemyHp: 2.3, enemyAtk: 1.8, bossHp: 3.3, bossAtk: 1.7 };
+/**
+ * Control against bosses (GDD ch.12-13, reference P05 Break Gauge). Bosses are never stun-locked or
+ * silenced; instead every control effect fills their break meter by a fixed amount, and silence / fear
+ * also hold the next telegraphed move back a little. A full meter breaks the boss: the wind-up is lost,
+ * it reels for `sec`, takes `dmgTaken` more damage meanwhile, and its rhythm slips by the same time.
+ * After a break the meter stays locked for `lock` more seconds, so control can never chain breaks.
+ */
+export const BREAK = {
+  sec: 2.5, lock: 6, dmgTaken: 0.2,
+  /** control landing on a boss while it winds up a telegraphed move counts this much more */
+  castMul: 2,
+  /** a control skill that is ready is saved while the boss's next telegraph is this close */
+  saveFor: 3,
+  /** most seconds silence / fear can hold one telegraphed move back */
+  holdMax: 2, hold: 1,
+  gain: { stun: 45, silence: 35, fear: 35, slow: 10, blind: 12, weaken: 10, sunder: 8, pull: 35 } as Partial<Record<StatusId | 'pull', number>>,
+};
 
 export type Side = 'p' | 'e';
 export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
@@ -77,14 +94,18 @@ export interface Unit {
   basic: string;
   skills: string[];
   ultimate?: string;
-  pattern?: { skill: string; every: number; first: number; next: number; cycle?: string[]; i: number; queue?: string };
+  pattern?: { skill: string; every: number; first: number; next: number; cycle?: string[]; i: number; queue?: string;
+    /** seconds silence / fear have already held the coming move back (capped by BREAK.holdMax) */
+    held?: number };
   phases?: { at: number; skill: string; hasten: number; name: string }[];
   healer?: boolean;
   statuses: Status[];
   /** boons (optional: battles saved before buffs existed have none) */
   buffs?: Buff[];
-  /** boss break meter 0..100 (stagger skills fill it) */
+  /** boss break meter 0..100 (stagger skills and control fill it, see BREAK) */
   brk?: number;
+  /** seconds until a broken boss's meter can fill again */
+  brkLock?: number;
   /** a temporary minion: who called it and how long it stays. Minions are not knights: they never
    *  count for a wipe, carry no knightUuid (no EXP / career / loot) and leave when the time runs out */
   minion?: { owner: string; time: number };
@@ -264,9 +285,11 @@ export interface GearFx {
 
 export interface PartyMember { knight: KnightInstance; slot: number; deathsDoorUsed?: boolean; hp?: number; bonus?: Bonus; gearFx?: GearFx }
 
+/** foe stat growth per floor: 1 + lin x (F-1) + quad x (F-1)^2 (balance harness: scripts/balance.ts) */
+export const FLOOR_SCALE = { lin: 0.045, quad: 0.00056 };
 export function enemyStatFactor(floor: number): number {
   const f = floor - 1;
-  return 1 + 0.045 * f + 0.0007 * f * f;
+  return 1 + FLOOR_SCALE.lin * f + FLOOR_SCALE.quad * f * f;
 }
 
 function baseUnit(partial: Partial<Unit> & Pick<Unit, 'id' | 'side' | 'slot'>): Unit {
@@ -353,6 +376,25 @@ const healMul = (u: Unit) => (has(u, 'curse') ? 0.7 : 1) * (has(u, 'rot') ? 0.5 
 /** awakened knights' ultimates hit, heal and shield harder */
 const ultMul = (u: Unit, sk: SkillDef) => (sk.ultimate && u.mod.ult ? 1 + u.mod.ult : 1);
 
+/** a boss in the wind-up of its telegraphed move */
+const telegraphing = (u: Unit) => !!u.action?.pattern && !u.action.resolved;
+const CONTROL_SKILL = new Map<string, boolean>();
+/** skills that stun, silence, frighten, stagger or hook: against a boss they fill its break meter */
+function isControl(sk: SkillDef): boolean {
+  let v = CONTROL_SKILL.get(sk.id);
+  if (v === undefined) {
+    v = isHostile(sk) && sk.effects.some(e => e.kind === 'stagger' || e.kind === 'pull'
+      || (e.kind === 'status' && (e.status === 'stun' || e.status === 'silence' || e.status === 'fear')));
+    CONTROL_SKILL.set(sk.id, v);
+  }
+  return v;
+}
+/** the foe boss a control skill should be spent on right now (it is telegraphing and can still break) */
+function interruptTarget(s: BattleState, u: Unit, sk: SkillDef): Unit | undefined {
+  if (!isControl(sk) || sk.ultimate) return undefined;
+  return living(s, foe(u.side)).find(b => b.boss && telegraphing(b) && !((b.brkLock ?? 0) > 0));
+}
+
 function nearest(s: BattleState, u: Unit, pool: Unit[]): Unit | undefined {
   return pool.slice().sort((a, b) => dist(u, a) - dist(u, b) || a.id.localeCompare(b.id))[0];
 }
@@ -381,13 +423,16 @@ function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   }
   if (!enemies.length) return [];
   if (sk.target === 'enemy_all') return enemies;
+  // control is spent on a boss that is winding up its big move (BREAK.castMul)
+  const brk = interruptTarget(s, u, sk);
+  if (brk && (sk.target === 'enemy_any_lowest' || sk.target === 'enemy_back' || sk.target === 'enemy_front')) return [brk];
   if (sk.target === 'enemy_any_lowest') return [enemies.slice().sort((a, b) => hpPct(a) - hpPct(b) || a.id.localeCompare(b.id))[0]];
   if (sk.target === 'enemy_back') {
     const back = enemies.filter(e => e.slot >= 2);
     return [nearest(s, u, back.length ? back : enemies)!];
   }
   // melee-style: keep current target if alive, else nearest (front row first)
-  let primary = u.target ? enemies.find(e => e.id === u.target) : undefined;
+  let primary = brk ?? (u.target ? enemies.find(e => e.id === u.target) : undefined);
   if (!primary) {
     // nearest, but spread out: each ally already on a target makes it 30px "further"
     const load = (e: Unit) => s.units.filter(a => a.alive && a.side === u.side && a.melee && a.id !== u.id && a.target === e.id).length;
@@ -418,6 +463,9 @@ function chooseSkill(s: BattleState, u: Unit): string | undefined {
       if (!hurt) continue;
     }
     if (sk.when === 'no_minion' && s.units.some(m => m.alive && m.minion?.owner === u.id)) continue;
+    // save a ready control skill for the boss's coming telegraph (it breaks harder then)
+    if (isControl(sk) && living(s, foe(u.side)).some(b => b.boss && b.pattern && !telegraphing(b) && !((b.brkLock ?? 0) > 0)
+      && b.pattern.next > s.time && b.pattern.next - s.time < BREAK.saveFor)) continue;
     return id;
   }
   return u.atkCd <= 0 ? u.basic : undefined;
@@ -433,6 +481,13 @@ function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: 
     if (!ward.charges) { u.buffs = u.buffs!.filter(b => b !== ward); ev.push({ t: 'buff', unit: u.id, buff: 'ward', on: false, pct: 0 }); }
     return;
   }
+  if (u.boss && id !== 'stagger') {
+    // bosses turn control into break (BREAK): stun never sticks, silence / fear only hold the next move back
+    const g = BREAK.gain[id];
+    if (g) breakBoss(u, g, ev);
+    if (id === 'stun') return;
+    if (id === 'silence' || id === 'fear') { holdBack(u); return; }
+  }
   // every status in the game is a debuff: สติมั่น (tenacity) shortens all of them on its wearer
   const time = turns * STATUS_SEC * (1 - (u.mod.tenacity ?? 0));
   const ex = u.statuses.find(x => x.id === id);
@@ -442,12 +497,38 @@ function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: 
     if (id === 'poison' || id === 'burn') ex.stacks = Math.min(3, ex.stacks + stacks);
     ex.power = Math.max(ex.power, power);
   } else {
-    if (id === 'stun' && u.boss) return; // bosses use a break meter (later); never stun-locked
-    // bosses are never silenced: their next forced move is held back a moment instead
-    if ((id === 'silence' || id === 'fear') && u.boss) { if (u.pattern) u.pattern.next += 1; return; }
     u.statuses.push({ id, time, stacks: Math.max(1, stacks), power, tick: 1 });
   }
   ev.push({ t: 'status', unit: u.id, status: id, on: true, stacks: u.statuses.find(x => x.id === id)!.stacks });
+}
+
+/** a boss's next telegraphed move slips back a moment (silence / fear), at most BREAK.holdMax per move */
+function holdBack(u: Unit) {
+  const pt = u.pattern;
+  if (!pt) return;
+  const add = Math.max(0, Math.min(BREAK.hold, BREAK.holdMax - (pt.held ?? 0)));
+  if (add <= 0) return;
+  pt.next += add;
+  pt.held = (pt.held ?? 0) + add;
+}
+
+/**
+ * Fill a boss's break meter. A full meter breaks it: the wind-up in progress is lost, it reels for
+ * BREAK.sec (taking BREAK.dmgTaken more damage), its rhythm slips by as much, and the meter locks.
+ * Returns true when this call broke the boss.
+ */
+function breakBoss(u: Unit, amount: number, ev: BattleEvent[]): boolean {
+  if (!u.boss || !u.alive || amount <= 0 || (u.brkLock ?? 0) > 0) return false;
+  if (telegraphing(u)) amount *= BREAK.castMul;
+  u.brk = Math.min(100, (u.brk ?? 0) + amount);
+  ev.push({ t: 'break', unit: u.id, pct: Math.round(u.brk) });
+  if (u.brk < 100) return false;
+  u.brk = 0;
+  u.brkLock = BREAK.sec + BREAK.lock;
+  if (u.action && !u.action.resolved) { u.action = undefined; ev.push({ t: 'interrupt', unit: u.id }); }
+  if (u.pattern) u.pattern.next += BREAK.sec;
+  addStatus(u, 'stagger', BREAK.sec / STATUS_SEC, 1, 0, ev);
+  return true;
 }
 
 function addBuff(u: Unit, id: BuffId, pct: number, turns: number, charges: number | undefined, ev: BattleEvent[]) {
@@ -578,6 +659,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (st) mods *= 1 + e.stackBonus.per * st.stacks;
   }
   if (tgt.boss && src.mod.bossDmg) mods *= 1 + src.mod.bossDmg;
+  // a broken boss (BREAK) reels open to every blow
+  if (tgt.boss && has(tgt, 'stagger')) mods *= 1 + BREAK.dmgTaken;
   if (e.undeadBonus && tgt.side === 'e' && ENEMIES[tgt.defId]?.undead) mods *= 1 + e.undeadBonus;
   if (e.execute) mods *= 1 + e.execute * (1 - hpPct(tgt));
   // ล่าเป็นฝูง (pack hunt): each packmate close to the prey adds to the bite
@@ -736,13 +819,8 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
       case 'stagger':
         for (const t of targets) {
           if (!t.alive) continue;
-          if (t.boss) {
-            // bosses are never stun-locked: stagger fills the break meter, a full meter costs one action
-            t.brk = Math.min(100, (t.brk ?? 0) + e.brk);
-            ev.push({ t: 'break', unit: t.id, pct: t.brk });
-            if (t.brk < 100) continue;
-            t.brk = 0;
-          }
+          // bosses are never stun-locked: stagger fills the break meter instead (BREAK)
+          if (t.boss) { breakBoss(t, e.brk, ev); continue; }
           if (t.action && !t.action.resolved) { t.action = undefined; ev.push({ t: 'interrupt', unit: t.id }); }
           addStatus(t, 'stagger', e.sec / STATUS_SEC, 1, 0, ev);
         }
@@ -764,7 +842,9 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
         break;
       case 'pull':
         for (const t of targets) {
-          if (!t.alive || t.boss || !u.alive) continue;
+          if (!t.alive || !u.alive) continue;
+          // a boss does not move: the hook jars it instead (break)
+          if (t.boss) { breakBoss(t, BREAK.gain.pull ?? 0, ev); continue; }
           const toX = Math.min(ARENA.maxX, Math.max(ARENA.minX, u.x + u.face * standDist(t, u)));
           const toY = Math.min(ARENA.maxY, Math.max(ARENA.minY, u.y));
           if (Math.abs(toX - t.x) < 4 && Math.abs(toY - t.y) < 4) continue;
@@ -854,6 +934,7 @@ function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], 
   else if (isPattern) {
     const pt = u.pattern!;
     pt.next = s.time + pt.every;
+    pt.held = 0;
     if (pt.queue) pt.queue = undefined;
     else if (pt.cycle) { pt.i++; pt.skill = pt.cycle[pt.i % pt.cycle.length]; }
   }
@@ -941,6 +1022,7 @@ export function tick(s: BattleState): BattleEvent[] {
     }
     if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
     if (u.vigilCd) u.vigilCd = Math.max(0, u.vigilCd - DT);
+    if (u.brkLock) u.brkLock = Math.max(0, u.brkLock - DT);
     // statuses: DOT once per second, expiry
     for (const st of u.statuses) {
       st.time -= DT;

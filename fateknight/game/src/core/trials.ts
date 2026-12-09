@@ -7,10 +7,10 @@
  *   always the majority). No permadeath and no injuries: HP and Death's Door do not carry out.
  * - Stages reuse the tower's encounters and bosses at a fixed stat tier (the floor fed to
  *   createBattle). Which of a stage's encounters a family meets is fixed per family.
- *   Each stage has a recommended level: tiers were set by sim so that a Rare, growth-B team with no
- *   gear or Fate wins a little over half the time at that level (tier = ~82% of the tier where it
- *   wins half, 90% for the two boss stages). A trial is one fight at full HP, so its tier is much
- *   higher than the tower floor a team of that level climbs through.
+ *   Each stage has a recommended level: tiers are fitted by sim (`npm run balance -- trialfit`) so
+ *   that a Rare, growth-B mono-family team with no gear or Fate wins about 60-70% of the time at that
+ *   level (mean over families). A trial is one fight at full HP, so its tier is much higher than the
+ *   tower floor a team of that level climbs through.
  * - Rewards follow the recommended level, not the tier: a won stage pays TRIAL_EXP_SHARE of a tower
  *   battle's team EXP at that level (the floor such a team is climbing) and TRIAL_GOLD_SHARE of its gold.
  * - First clear (free to attempt): Fate Stones + EXP Crystals; stages 5 and 10 also give the family
@@ -45,16 +45,16 @@ export interface TrialStage {
 }
 
 export const TRIAL_STAGES: TrialStage[] = [
-  { n: 1, name: 'ปฐมบท', level: 3, tier: 20, encs: ['F2_A', 'F2_B'] },
-  { n: 2, name: 'ศรเงา', level: 5, tier: 15, encs: ['F3_A', 'F3_B'] },
-  { n: 3, name: 'กำแพงกระดูก', level: 8, tier: 20, encs: ['F4_B', 'F4_A'] },
-  { n: 4, name: 'เขี้ยวพงลึก', level: 11, tier: 20, encs: ['F6_B', 'F6_A'] },
+  { n: 1, name: 'ปฐมบท', level: 3, tier: 33, encs: ['F2_A', 'F2_B'] },
+  { n: 2, name: 'ศรเงา', level: 5, tier: 26, encs: ['F3_A', 'F3_B'] },
+  { n: 3, name: 'กำแพงกระดูก', level: 8, tier: 30, encs: ['F4_B', 'F4_A'] },
+  { n: 4, name: 'เขี้ยวพงลึก', level: 11, tier: 31, encs: ['F6_B', 'F6_A'] },
   { n: 5, name: 'อัศวินหนาม', level: 14, tier: 23, boss: true, encs: ['F5_BOSS'] },
-  { n: 6, name: 'ม่านพิษ', level: 18, tier: 27, encs: ['F7_A', 'F7_B'] },
-  { n: 7, name: 'ทหารยามหนาม', level: 22, tier: 28, encs: ['F8_B', 'F8_A'] },
-  { n: 8, name: 'ฝูงคลั่ง', level: 27, tier: 34, encs: ['F9_A', 'F7_B'] },
-  { n: 9, name: 'พิธีป่าลึก', level: 33, tier: 37, encs: ['F8_A', 'F8_B'] },
-  { n: 10, name: 'ผู้พิทักษ์พงหนาม', level: 40, tier: 41, boss: true, encs: ['F10_BOSS'] },
+  { n: 6, name: 'ม่านพิษ', level: 18, tier: 43, encs: ['F7_A', 'F7_B'] },
+  { n: 7, name: 'ทหารยามหนาม', level: 22, tier: 46, encs: ['F8_B', 'F8_A'] },
+  { n: 8, name: 'ฝูงคลั่ง', level: 27, tier: 55, encs: ['F9_A', 'F7_B'] },
+  { n: 9, name: 'พิธีป่าลึก', level: 33, tier: 61, encs: ['F8_A', 'F8_B'] },
+  { n: 10, name: 'ผู้พิทักษ์พงหนาม', level: 40, tier: 38, boss: true, encs: ['F10_BOSS'] },
 ];
 
 export interface TrialReward { fateStones: number; expCrystals: number; crest: boolean }

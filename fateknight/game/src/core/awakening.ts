@@ -4,11 +4,14 @@
  * one rarity step and no more. A rarity step is +10% of the class base stats (rarityBase) plus +5%
  * skill power, so awakening is built from the same two parts:
  *
- *   ★1 base stats +3%     ★2 base stats +3%     ★3 the ultimate hits, heals and shields 8% harder
- *   ★4 base stats +2%     ★5 the ultimate starts the battle 10% charged
+ *   ★1 base stats +3%     ★2 base stats +3%     ★3 the ultimate hits, heals and shields 5% harder
+ *   ★4 base stats +2%     ★5 the ultimate starts the battle 5% charged
  *
- * Tuned with mirrored spars (core/spar.ts) of identical teams at Lv.10 / 30 / 60: a ★5 team against
- * the same team one rarity higher wins between 35% and 57% of seeded fights, i.e. about even.
+ * Tuned with mirrored spars (core/spar.ts) of identical teams (rolls 1.00, growth B) at Lv.2 / 5 /
+ * 10 / 30 (`npm run balance -- awaken`): a ★5 team beats the same team without stars ~95-100% of
+ * the time, and against the same team one rarity higher it wins at most about half (Lv.5 r1★5 vs r2
+ * ~53%, less at higher levels). ★3 / ★5 were 8% / 10% before the balance pass: at Lv.2-5 that let a
+ * ★5 team beat the next rarity 60-70% of the time.
  *
  * Base stats here mean what rarity multiplies (class base x the knight's own rolls), so like rarity
  * the gain matters most early and fades against level growth later. Checked against the battle sim
@@ -38,9 +41,9 @@ export interface AwakenStep {
 export const AWAKEN_STEPS: AwakenStep[] = [
   { star: 1, text: 'ค่าพลังพื้นฐานทุกค่า +3%', gold: 200, fateStones: 0, basePct: 0.03 },
   { star: 2, text: 'ค่าพลังพื้นฐานทุกค่า +3%', gold: 400, fateStones: 0, basePct: 0.03 },
-  { star: 3, text: 'ท่าไม้ตายแรงขึ้น 8% (ดาเมจ ฮีล และโล่)', special: true, gold: 600, fateStones: 1, ultPower: 0.08 },
+  { star: 3, text: 'ท่าไม้ตายแรงขึ้น 5% (ดาเมจ ฮีล และโล่)', special: true, gold: 600, fateStones: 1, ultPower: 0.05 },
   { star: 4, text: 'ค่าพลังพื้นฐานทุกค่า +2%', gold: 800, fateStones: 1, basePct: 0.02 },
-  { star: 5, text: 'เริ่มศึกด้วยพลังท่าไม้ตาย 10%', special: true, gold: 1000, fateStones: 2, startEnergy: 0.1 },
+  { star: 5, text: 'เริ่มศึกด้วยพลังท่าไม้ตาย 5%', special: true, gold: 1000, fateStones: 2, startEnergy: 0.05 },
 ];
 
 /** awakening stars of a knight (saves from before awakening existed have none) */

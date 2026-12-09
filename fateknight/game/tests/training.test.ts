@@ -309,8 +309,8 @@ describe('awakening (ตื่นด้วยพลังซ้ำ)', () => {
     // ★3 and ★5 reach the battle: a stronger ultimate and a head start on it
     const s = createBattle([{ knight: main, slot: 0, bonus: bonusFor(p, main) }], { id: 'x', slots: ['E_HOLLOW_SQUIRE', null, null, null, null] }, 1, 's');
     const u = s.units.find(x => x.knightUuid === main.uuid)!;
-    expect(u.mod.ult).toBeCloseTo(0.08);
-    expect(u.energy).toBe(10);
+    expect(u.mod.ult).toBeCloseTo(0.05);
+    expect(u.energy).toBe(5);
   });
 
   test('★5 is worth about one rarity step, not more', () => {

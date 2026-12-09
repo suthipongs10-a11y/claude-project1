@@ -661,6 +661,13 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(0x0d0a12).fillRect(x - 1, y + 4, w + 2, 2);
       g.fillStyle(u.energy >= 100 ? 0xfff2b0 : 0xb08a3e).fillRect(x, y + 4, Math.floor(w * u.energy / 100), 1);
     }
+    if (u.boss) {
+      // break meter (control fills it; locked = dimmed after a break)
+      g.fillStyle(0x0d0a12).fillRect(x - 1, y + 4, w + 2, 3);
+      const locked = (u.brkLock ?? 0) > 0;
+      g.fillStyle(locked ? 0x4a4458 : 0x3a3020).fillRect(x, y + 5, w, 1);
+      if (!locked && u.brk) g.fillStyle(0xffd860).fillRect(x, y + 5, Math.ceil(w * Math.min(100, u.brk) / 100), 1);
+    }
     if (u.deathsDoor) g.fillStyle(0xff3040).fillRect(x - 4, y - 1, 2, 5);
     let sx = x;
     for (const s of u.statuses) {
