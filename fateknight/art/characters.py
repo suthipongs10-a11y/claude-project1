@@ -253,6 +253,47 @@ KNIGHTS = {
                  weapon='axe', blade='steel_lt', haft='wood', style='melee2h', build='heavy', cape_len=3,
                  tabard=True, tab_cloth='cream', tab_len=14, emblem='cross', pauldron='block', paul=6,
                  glow='red', smear='blood'),
+    # ---- Arcane family (K061, K063, K065-K070)
+    # K061 Sorel: steel plate, plumed navy tricorn over a steel face, navy coat with gold fleurs, blue-lit sword.
+    'k061': Spec(armor='steel', trim='gold', cloth='navy', hood='navy', helm='hat', face='steel_lt', weapon='sword',
+                 blade='steel_w', style='melee1h', build='light', cape_len=3, skirt='robe', skirt_cloth='navy',
+                 skirt_len=0.85, tabard=True, tab_cloth='navy_cl', tab_len=14, tab_trim=True, emblem='cross',
+                 pauldron='layered', glow='cyan', smear='ice'),
+    # K063 Ialon: bronze plate, long sallet, teal mantle and tabard over cream rags, lantern crook.
+    'k063': Spec(armor='bronze', trim='gold', cloth='teal_dk', helm='sallet', weapon='crook', style='staff',
+                 build='light', cape=False, mantle='teal_dk', scarf=True, skirt='tattered', skirt_cloth='cream',
+                 skirt_len=0.85, tabard=True, tab_cloth='teal_dk', tab_len=14, tab_trim=True, emblem='cross',
+                 glow='cyan', smear='ice'),
+    # K065 Ulthar: rust-dark plate, olive hood with yellow eyes in the dark, olive rags, an eldritch tome.
+    'k065': Spec(armor='rust_dk', trim='bronze', cloth='moss_cl', hood='moss_cl', helm='hood', eyes='gold',
+                 weapon='tome', style='staff', build='heavy', cape_len=4, tattered=True, skirt='tattered',
+                 skirt_cloth='moss_cl', skirt_len=0.7, tabard=True, tab_cloth='rust_cl', tab_len=14, emblem='rune',
+                 pauldron='layered', glow='gold', smear='gold'),
+    # K066 Temrin: bronze plate, sallet, crimson robes with a gear, clock-faced round shield, hourglass staff.
+    'k066': Spec(armor='bronze', trim='gold', cloth='blood', helm='sallet', weapon='hourglass', offhand='round',
+                 shield_face='gold', shield_rim='bronze', style='shield', cape_len=3, skirt='robe', skirt_cloth='blood',
+                 skirt_len=0.9, tabard=True, tab_cloth='blood', tab_len=14, tab_trim=True, emblem='sun',
+                 pauldron='layered', glow='gold', smear='gold'),
+    # K067 Vesrin: heavy gunmetal plate, crested helm, ochre rags, a gravity orb in the gauntlet.
+    'k067': Spec(armor='gunmetal', trim='gold', cloth='ochre', helm='crest', crest='ridge', crest_ramp='gunmetal',
+                 weapon='gravorb', style='melee1h', build='heavy', cape_len=3, tattered=True, skirt='tattered',
+                 skirt_cloth='ochre', skirt_len=0.6, tabard=True, tab_cloth='ochre', tab_len=13, emblem='sun',
+                 pauldron='block', paul=6, glow='purple', smear='violet'),
+    # K068 Nohema: black plate, crescent-finned helm, violet rags, a void spear.
+    'k068': Spec(armor='dark_plate', helm_ramp='gunmetal', trim='violet_br', cloth='abyss_v', helm='crest', crest='fins',
+                 crest_ramp='gunmetal', weapon='spear', haft='gunmetal', style='melee1h', build='light', cape_len=4,
+                 tattered=True, skirt='tattered', skirt_cloth='abyss_v', skirt_len=0.7, pauldron='spiked',
+                 spike_ramp='gunmetal', glow='purple', smear='violet'),
+    # K069 Rifel: pale plate, round sallet, red mantle, cream tabard; a teal rift sigil in the off hand.
+    'k069': Spec(armor='steel_w', trim='gold', cloth='rust_cl', helm='sallet', weapon='shortsword', offhand='sigil',
+                 style='melee1h', cape_len=2, mantle='rust_cl', tattered=True, skirt='tattered', skirt_cloth='cream',
+                 skirt_len=0.8, tabard=True, tab_cloth='cream', tab_len=15, emblem='cross', pauldron='layered',
+                 glow='teal', smear='teal'),
+    # K070 Elyth: teal robes trimmed gold, closed helm under a gold halo, a thread-trailing fate needle.
+    'k070': Spec(armor='steel', trim='gold', cloth='teal_dk', helm='sallet', halo='gold', weapon='needle',
+                 style='melee1h', build='light', cape=False, skirt='robe', skirt_cloth='teal_dk', skirt_len=1.0,
+                 tabard=True, tab_cloth='teal_dk', tab_len=15, tab_trim=True, emblem='cross', mantle='teal_dk',
+                 glow='gold', smear='gold'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

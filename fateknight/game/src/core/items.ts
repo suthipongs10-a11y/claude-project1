@@ -72,6 +72,15 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K048: { main: 'sword', shield: false }, // torn banner in the off hand
   K049: { main: 'sword', shield: false },
   K050: { main: 'axe', shield: false }, // headsman's axe
+  // Arcane family
+  K061: { main: 'sword', shield: false }, // spell rapier
+  K063: { main: 'staff', shield: false }, // lantern crook + mana vials
+  K065: { main: 'staff', shield: false }, // eldritch tome
+  K066: { main: 'staff', shield: false }, // hourglass staff + clock shield
+  K067: { main: 'mace', shield: false }, // gravity orb in the gauntlet
+  K068: { main: 'lance', shield: false }, // void spear
+  K069: { main: 'sword', shield: false },
+  K070: { main: 'staff', shield: false }, // fate needle + spindles
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

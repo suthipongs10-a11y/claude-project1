@@ -93,6 +93,8 @@ function effectText(e: Effect, healer: boolean): string {
     }
     case 'stagger': return `ทำให้เสียหลัก ${e.sec.toFixed(1)} วิ ท่าที่กำลังง้างจะหลุด (บอส: เติมเกจเบรก ${e.brk}%)`;
     case 'taunt': return 'ยั่วยุศัตรูประชิดรอบตัวให้หันมาตีตัวเอง';
+    case 'energy': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}เติมพลังอัลติ +${e.amount} (ไม่รวมตัวเอง)`;
+    case 'haste': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}เร่งคูลดาวน์สกิล ${e.sec.toFixed(1)} วิ`;
     case 'summon': {
       const m = MINIONS[e.minion];
       return `เรียก${m?.nameTh ?? 'ลูกสมุน'} (HP ${Math.round(e.hpPct * 100)}% ของผู้เรียก, พลังโจมตี ${Math.round(e.atkPct * 100)}%) อยู่ ${e.sec} วิ`;

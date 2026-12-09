@@ -45,7 +45,7 @@ WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornbla
         'longbow': 6, 'rifle': 16, 'cannon': 12, 'ballista': 11, 'javelin': 23, 'chainsickle': 18,
         'banner': 24, 'crystalstaff': 22, 'crossstaff': 17, 'censer': 6}
 # pole weapons that carry a glowing head (orb) instead of a charged edge
-STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff', 'banner', 'crystalstaff')
+STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff', 'banner', 'crystalstaff', 'hourglass')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
 HORNS = {
     'back': [(0, -6), (3, -7), (0, -9), (-4, -11), (-9, -12), (-5, -9.5), (-3, -7.5)],
@@ -730,6 +730,12 @@ class Rig:
             blade(20, 1.5, 'steel_lt')
         elif kind == 'shortsword':
             blade(13, 1.5, 'steel_lt', guard=3)
+        elif kind == 'needle':
+            # fate needle: a long thin gilded rapier with a ring guard and a trailing gold thread
+            blade(21, 0.9, self.s.blade or 'gold_lt', guard=2.5)
+            im, d = cv.new()
+            d.line([P(*at(21, 0)), P(*at(14, 3)), P(*at(6, 2)), P(*at(-2, 5))], fill=1, width=1)
+            cv.add_overlay(im, GLOW[self.s.glow][1 if not darken else 0])
         elif kind == 'broken':
             blade(10, 1.5, 'rust', guard=3, guard_ramp='rust', jag=True)
         elif kind == 'greatsword':
@@ -1058,6 +1064,69 @@ class Rig:
                 r = 5.5 * S
                 d.ellipse([c[0] - r, c[1] - r * 0.45, c[0] + r, c[1] + r * 0.45], outline=1, width=1)
                 cv.add_overlay(im, g[1])
+        elif kind == 'hourglass':
+            # chrono staff: gilded pole crowned by an hourglass in a cage, a gear ring below it
+            g = GLOW[self.s.glow]
+            im, d = cv.new()
+            d.line([P(*at(-13, 0)), P(*at(15, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS[self.s.haft or 'gold'], darken=darken)
+            im, d = cv.new()
+            poly(d, [at(15, -3), at(15, 3), at(18.5, 0.6), at(22, 3), at(22, -3), at(18.5, -0.6)])
+            cv.add(im, None, flat=RAMPS['white'][1] if not darken else RAMPS['steel'][1])
+            im, d = cv.new()
+            poly(d, [at(15.5, -1.8), at(15.5, 1.8), at(17.8, 0.4), at(17.8, -0.4)])
+            poly(d, [at(21.5, -1.2), at(21.5, 1.2), at(20.2, 0)])
+            cv.add_overlay(im, g[1])
+            im, d = cv.new()
+            for a_ in (14.5, 22.5):
+                d.line([P(*at(a_, -3.6)), P(*at(a_, 3.6))], fill=1, width=max(1, int(1.4 * S)))
+            d.line([P(*at(14.5, -3.6)), P(*at(22.5, -3.6))], fill=1, width=1)
+            d.line([P(*at(14.5, 3.6)), P(*at(22.5, 3.6))], fill=1, width=1)
+            c = at(11, 0)
+            d.ellipse([c[0] - 2 * S, c[1] - 2 * S, c[0] + 2 * S, c[1] + 2 * S], outline=1, width=1)
+            cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            if pose['orb'] >= 1.5:
+                im, d = cv.new()
+                for a_ in range(0, 360, 60):
+                    d.point(P(*polar(at(18.5, 0), a_ + pose['orb'] * 20, 6 * S)), fill=1)
+                cv.add_overlay(im, g[2])
+        elif kind == 'tome':
+            # eldritch grimoire held open-handed: a thick bound book, gilded corners, a glowing eye sigil
+            g = GLOW[self.s.glow]
+            c = (hand[0] + 1.5 * S, hand[1] - 3 * S)
+            im, d = cv.new()
+            d.rectangle([c[0] - 3.5 * S, c[1] - 4.5 * S, c[0] + 3.5 * S, c[1] + 4.5 * S], fill=1)
+            cv.add(im, RAMPS['leather'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            d.rectangle([c[0] - 3.5 * S, c[1] - 4.5 * S, c[0] + 3.5 * S, c[1] + 4.5 * S], outline=1, width=1)
+            cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            im, d = cv.new()
+            d.line([P(c[0] + 2.4 * S, c[1] - 3.5 * S), P(c[0] + 2.4 * S, c[1] + 3.5 * S)], fill=1, width=1)
+            cv.add(im, None, flat=RAMPS['white_w'][2] if not darken else RAMPS['white_w'][1])
+            im, d = cv.new()
+            d.point(P(c[0] - 0.5 * S, c[1]), fill=1)
+            d.point(P(c[0] - 1.5 * S, c[1]), fill=1); d.point(P(c[0] + 0.5 * S, c[1]), fill=1)
+            cv.add_overlay(im, g[1] if pose['orb'] < 1.5 else g[2])
+            if pose['orb'] >= 1.5:
+                im, d = cv.new()
+                for k_ in range(3):
+                    d.point(P(c[0] - 2 * S + k_ * 2 * S, c[1] - (6 + k_) * S), fill=1)
+                cv.add_overlay(im, g[1])
+        elif kind == 'gravorb':
+            # gravity orb cupped in the gauntlet: a dark sphere ringed by a tilted orbit and a few floating stones
+            g = GLOW[self.s.glow]
+            c = (hand[0] + dirv[0] * 3 * S, hand[1] + dirv[1] * 3 * S - 1 * S)
+            im, d = cv.new(); disc(d, c, 4.4 * S); cv.add(im, RAMPS['abyss'], darken=darken, sep=not darken)
+            im, d = cv.new(); disc(d, (c[0] - 1.2 * S, c[1] - 1.2 * S), 1.6 * S); cv.add_overlay(im, g[1])
+            im, d = cv.new()
+            r = (6.5 + (pose['orb'] >= 1.5) * 1.5) * S
+            d.ellipse([c[0] - r, c[1] - r * 0.35, c[0] + r, c[1] + r * 0.35], outline=1, width=1)
+            cv.add_overlay(im, g[0] if darken else g[1])
+            im, d = cv.new()
+            for a_ in (40, 160, 260):
+                q = polar(c, a_ + pose['cape'] * 15, 6.5 * S)
+                d.rectangle([q[0] - 0.8 * S, q[1] - 0.8 * S, q[0] + 0.8 * S, q[1] + 0.8 * S], fill=1)
+            cv.add(im, RAMPS['stone'], darken=darken, rim=False)
         elif kind == 'banner':
             # sun banner: tall pole, cross-bar and a long swallow-tailed cloth hanging beside the pole
             im, d = cv.new()

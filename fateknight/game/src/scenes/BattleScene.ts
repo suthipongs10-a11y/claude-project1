@@ -70,7 +70,8 @@ const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004
   K011: 0x7ad060, K012: 0xffb040, K013: 0xe0e8ff, K014: 0x5a7aff, K015: 0xffa040, K016: 0xb070ff, K017: 0x8ce060, K018: 0xc8a8ff, K020: 0xff4a3a,
   K023: 0x6ab8ff, K024: 0xff4a4a, K025: 0xb070ff, K026: 0x5a9aff, K027: 0xffa040, K028: 0xd070ff, K029: 0xff4a3a, K030: 0x40f0c0,
   K032: 0xff8a3a, K033: 0xb070ff, K034: 0xffc060, K035: 0xffe070, K036: 0xffd060, K037: 0xc070ff, K039: 0x8ce060, K040: 0x6ab8ff,
-  K041: 0x9a7cff, K044: 0xff3a4a, K045: 0xffb030, K046: 0xb050ff, K047: 0xff7a30, K048: 0xd0c8b0, K049: 0x7ae070, K050: 0xff5040 };
+  K041: 0x9a7cff, K044: 0xff3a4a, K045: 0xffb030, K046: 0xb050ff, K047: 0xff7a30, K048: 0xd0c8b0, K049: 0x7ae070, K050: 0xff5040,
+  K061: 0x60a8ff, K063: 0x70c8ff, K065: 0xc8e040, K066: 0xffc850, K067: 0xa070ff, K068: 0xc060ff, K069: 0x40e0c0, K070: 0xffd070 };
 /** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
 const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
   E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };
@@ -924,6 +925,12 @@ export class BattleScene extends Phaser.Scene {
         if (e.buff !== 'atk') this.brace(v, 0.3);
         break;
       }
+      case 'boon':
+        if (!v) return;
+        // presentation only: a small rising label on each ally that got mana or time
+        if (e.boon === 'energy') this.float(v, `พลัง +${e.amount}`, '#9fd8ff', 12);
+        else this.float(v, `เร่งเวลา ${e.amount.toFixed(1)} วิ`, '#ffe08a', 12);
+        break;
       case 'ward':
         if (!v) return;
         this.float(v, `กัน${STATUS_TH[e.status] ?? ''}!`, '#bfe8ff', 14);

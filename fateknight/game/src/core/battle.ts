@@ -153,6 +153,8 @@ export type BattleEvent =
   | { t: 'strip'; unit: string; barrier: number }
   /** an undying charge held the unit at 1 HP */
   | { t: 'undying'; unit: string }
+  /** mana surge / time warp landed on a unit */
+  | { t: 'boon'; unit: string; boon: 'energy' | 'haste'; amount: number }
   /** a vigil holder struck back at a foe that hit its ally */
   | { t: 'counter'; unit: string; target: string }
   /** a minion's time ran out (or it made room for a new one) */
@@ -730,6 +732,24 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
           ev.push({ t: 'pull', unit: t.id, by: u.id, fromX: t.x, fromY: t.y, toX, toY });
           t.x = toX; t.y = toY; t.spot = undefined; t.goal = undefined;
           if (t.action && !t.action.resolved) { t.action = undefined; ev.push({ t: 'interrupt', unit: t.id }); }
+        }
+        break;
+      case 'energy':
+        if (hostileOnly && e.to) break;
+        for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
+          if (!t.alive || t === u || t.side !== u.side) continue;
+          const gain = Math.min(100 - t.energy, e.amount * (1 + (u.mod.skill ?? 0)));
+          if (gain <= 0) continue;
+          t.energy += gain;
+          ev.push({ t: 'boon', unit: t.id, boon: 'energy', amount: Math.round(gain) });
+        }
+        break;
+      case 'haste':
+        if (hostileOnly && e.to) break;
+        for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
+          if (!t.alive || t.side !== u.side) continue;
+          for (const k of Object.keys(t.cd)) t.cd[k] = Math.max(0, t.cd[k] - e.sec);
+          ev.push({ t: 'boon', unit: t.id, boon: 'haste', amount: e.sec });
         }
         break;
       case 'strip':

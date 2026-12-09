@@ -41,7 +41,11 @@ export type Effect =
   /** hook: drag each target to stand in front of the caster (bosses do not move) */
   | { kind: 'pull' }
   /** chain swing: knock away the targets' barrier and damage-reduction buffs */
-  | { kind: 'strip' };
+  | { kind: 'strip' }
+  /** mana surge: ultimate energy (0..100) poured into the targets (never into the caster) */
+  | { kind: 'energy'; amount: number; to?: TargetShape }
+  /** time warp: the targets' skill cooldowns run `sec` seconds ahead */
+  | { kind: 'haste'; sec: number; to?: TargetShape };
 
 export type TargetShape =
   | 'enemy_front' | 'enemy_any_lowest' | 'enemy_line2' | 'enemy_all'
@@ -242,6 +246,23 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['STR', 'AGI'], secondary: ['DEX', 'INT'], range: 'melee', skills: ['SK_HEX_01', 'SK_HEX_U'], sprite: 'knight_k049_base' },
   K050: { id: 'K050', hero: 'Garmund', name: 'Executioner Knight', nameTh: 'อัศวินเพชฌฆาต', role: 'DPS', family: 'dark', base: B('17/13/10/8/5/6/12/9'),
     primary: ['STR', 'DEX'], secondary: ['VIT', 'LUK'], range: 'melee', skills: ['SK_EXEC_01', 'SK_EXEC_U'], sprite: 'knight_k050_base' },
+  // Arcane family (GDD appendix A7, K061-K070)
+  K061: { id: 'K061', hero: 'Sorel', name: 'Spell Knight', nameTh: 'อัศวินเวทมนตร์', role: 'DPS', family: 'arcane', base: B('10/11/9/12/15/8/10/7'),
+    primary: ['INT', 'AGI'], secondary: ['STR', 'DEX'], range: 'melee', skills: ['SK_SPELLBLADE_01', 'SK_SPELLBLADE_U'], sprite: 'knight_k061_base' },
+  K063: { id: 'K063', hero: 'Ialon', name: 'Mana Knight', nameTh: 'อัศวินมานา', role: 'Support', family: 'arcane', base: B('5/11/9/10/13/16/9/8'),
+    primary: ['WIS', 'INT'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_MANA_01', 'SK_MANA_U'], sprite: 'knight_k063_base', basic: 'BASIC_MAGIC' },
+  K065: { id: 'K065', hero: 'Ulthar', name: 'Eldritch Knight', nameTh: 'อัศวินพิสดาร', role: 'Control', family: 'arcane', base: B('12/13/11/8/13/9/8/6'),
+    primary: ['INT', 'VIT'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_ELDRITCH_01', 'SK_ELDRITCH_U'], sprite: 'knight_k065_base' },
+  K066: { id: 'K066', hero: 'Temrin', name: 'Chrono Knight', nameTh: 'อัศวินกาลเวลา', role: 'Support', family: 'arcane', base: B('10/13/11/9/10/14/8/7'),
+    primary: ['WIS', 'VIT'], secondary: ['INT', 'DEF'], range: 'melee', skills: ['SK_CHRONO_01', 'SK_CHRONO_U'], sprite: 'knight_k066_base' },
+  K067: { id: 'K067', hero: 'Vesrin', name: 'Gravity Knight', nameTh: 'อัศวินแรงโน้มถ่วง', role: 'Tank', family: 'arcane', base: B('11/17/15/6/7/9/9/7'),
+    primary: ['VIT', 'DEF'], secondary: ['STR', 'INT'], range: 'melee', skills: ['SK_GRAV_01', 'SK_GRAV_U'], sprite: 'knight_k067_base' },
+  K068: { id: 'K068', hero: 'Nohema', name: 'Void Knight', nameTh: 'อัศวินความว่างเปล่า', role: 'DPS', family: 'arcane', base: B('16/11/9/13/7/5/12/7'),
+    primary: ['STR', 'AGI'], secondary: ['DEX', 'INT'], range: 'melee', skills: ['SK_NULL_01', 'SK_NULL_U'], sprite: 'knight_k068_base' },
+  K069: { id: 'K069', hero: 'Rifel', name: 'Dimension Knight', nameTh: 'อัศวินมิติ', role: 'Control', family: 'arcane', base: B('11/12/10/12/12/9/9/7'),
+    primary: ['INT', 'AGI'], secondary: ['STR', 'VIT'], range: 'melee', skills: ['SK_RIFT_01', 'SK_RIFT_U'], sprite: 'knight_k069_base' },
+  K070: { id: 'K070', hero: 'Elyth', name: 'Fate Knight', nameTh: 'อัศวินโชคชะตา', role: 'Support', family: 'arcane', base: B('5/11/9/11/12/17/9/8'),
+    primary: ['WIS', 'INT'], secondary: ['LUK', 'VIT'], range: 'ranged', skills: ['SK_FATE_01', 'SK_FATE_U'], sprite: 'knight_k070_base', basic: 'BASIC_MAGIC' },
   // Dragon family (GDD appendix A5, K081-K090)
   K081: { id: 'K081', hero: 'Draevor', name: 'Dragon Knight', nameTh: 'อัศวินมังกร', role: 'DPS', family: 'dragon', base: B('15/13/10/10/6/6/11/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DRAKE_01', 'SK_DRAKE_U'], sprite: 'knight_k081_base' },
@@ -609,6 +630,56 @@ export const SKILLS: Record<string, SkillDef> = {
   SK_EXEC_U: { id: 'SK_EXEC_U', name: 'Beheading', target: 'enemy_any_lowest', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy', leapTo: true,
     kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 2.0, type: 'physical', execute: 1.5 }] },
+  // ---- Arcane family (K061, K063, K065-K070)
+  SK_SPELLBLADE_01: { id: 'SK_SPELLBLADE_01', name: 'Spellblade', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'rune',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.45, type: 'magic' }, { kind: 'status', status: 'mark', turns: 1 }] },
+  SK_SPELLBLADE_U: { id: 'SK_SPELLBLADE_U', name: 'Arcane Tempest', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'rune',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.5, type: 'magic' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  SK_MANA_01: { id: 'SK_MANA_01', name: 'Mana Surge', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'rune',
+    kit: { cast: 'bless', hit: 'bless' },
+    effects: [{ kind: 'energy', amount: 15 }, { kind: 'heal', coef: 0.4 }] },
+  SK_MANA_U: { id: 'SK_MANA_U', name: 'Mana Overflow', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'energy', amount: 30 }, { kind: 'barrier', pctMaxHp: 0.08 }] },
+  SK_ELDRITCH_01: { id: 'SK_ELDRITCH_01', name: 'Forbidden Page', target: 'enemy_back', cooldown: 3, windup: 0.5, anim: 'cast', fx: 'dark', anyRange: true,
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'strip' }, { kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'curse', turns: 2 }, { kind: 'status', status: 'weaken', turns: 1.5 }] },
+  SK_ELDRITCH_U: { id: 'SK_ELDRITCH_U', name: 'Eyes Beyond', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'dark',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'magic' }, { kind: 'status', status: 'curse', turns: 2 }, { kind: 'status', status: 'stun', turns: 0.4 }] },
+  SK_CHRONO_01: { id: 'SK_CHRONO_01', name: 'Time Warp', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy',
+    kit: { cast: 'bless', hit: 'guard' },
+    effects: [{ kind: 'haste', sec: 2.5 }, { kind: 'buff', buff: 'guard', pct: 0.12, turns: 2 }, { kind: 'heal', coef: 0.4 }] },
+  SK_CHRONO_U: { id: 'SK_CHRONO_U', name: 'Stop Time', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'status', status: 'stun', turns: 0.5 }, { kind: 'status', status: 'slow', turns: 2 }, { kind: 'haste', sec: 4, to: 'ally_all' }] },
+  SK_GRAV_01: { id: 'SK_GRAV_01', name: 'Gravity Well', target: 'enemy_cone', cooldown: 4, windup: 0.45, anim: 'guard', fx: 'rune',
+    kit: { cast: 'guard', hit: 'bind' },
+    effects: [{ kind: 'pull' }, { kind: 'status', status: 'slow', turns: 1.5 }, { kind: 'buff', buff: 'guard', pct: 0.3, turns: 3, to: 'self' }, { kind: 'taunt', radius: 140 }] },
+  SK_GRAV_U: { id: 'SK_GRAV_U', name: 'Singularity', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'rune',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'pull' }, { kind: 'damage', coef: 0.8, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4 },
+      { kind: 'barrier', pctMaxHp: 0.14, ofCaster: true, to: 'self' }, { kind: 'taunt', radius: 180 }] },
+  SK_NULL_01: { id: 'SK_NULL_01', name: 'Null Lance', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'rune',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'strip' }, { kind: 'damage', coef: 1.4, type: 'physical', ignoreArmor: 0.35 }] },
+  SK_NULL_U: { id: 'SK_NULL_U', name: 'Void Pierce', target: 'enemy_line2', cooldown: 0, ultimate: true, anim: 'leap', fx: 'rune',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'strip' }, { kind: 'damage', coef: 2.0, type: 'physical', ignoreArmor: 0.4 }] },
+  SK_RIFT_01: { id: 'SK_RIFT_01', name: 'Rift Pull', target: 'enemy_back', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'rune', anyRange: true,
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'pull' }, { kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  SK_RIFT_U: { id: 'SK_RIFT_U', name: 'Dimension Rend', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
+    kit: { ult: true, hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.95, type: 'magic' }, { kind: 'stagger', sec: 0.6, brk: 30 }] },
+  SK_FATE_01: { id: 'SK_FATE_01', name: 'Thread of Fate', target: 'ally_lowest', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'holy', when: 'ally_hurt',
+    kit: { cast: 'bless', hit: 'bless' },
+    effects: [{ kind: 'buff', buff: 'undying', pct: 0, turns: 2, charges: 1 }, { kind: 'heal', coef: 1.0 }] },
+  SK_FATE_U: { id: 'SK_FATE_U', name: 'Weave of Fate', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'buff', buff: 'undying', pct: 0, turns: 3, charges: 1 }, { kind: 'buff', buff: 'atk', pct: 0.12, turns: 3 }, { kind: 'heal', coef: 0.5 }] },
   // ---- Dragon family (K081-K090)
   BASIC_BONE: { id: 'BASIC_BONE', name: 'Bone Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
