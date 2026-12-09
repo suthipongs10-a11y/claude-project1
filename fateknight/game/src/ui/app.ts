@@ -917,7 +917,8 @@ export class App {
           ...SLOTS.map(sl => chip(f.slot === sl, [ico(`slot_${sl}`, 16), SLOT_TH[sl]], () => { f.slot = sl; }))),
         h('div.fgroup', {}, chip(f.q < 0, 'ทุกคุณภาพ', () => { f.q = -1; }),
           ...QUALITY_TH.map((t, q) => chip(f.q === q, t, () => { f.q = q; }, `.q${q}`)),
-          chip(f.eq === 'all', 'ทั้งหมด', () => { f.eq = 'all'; }), chip(f.eq === 'on', 'ใส่อยู่', () => { f.eq = 'on'; }), chip(f.eq === 'free', 'ว่าง', () => { f.eq = 'free'; })),
+        ),
+        h('div.fgroup', {}, chip(f.eq === 'all', 'ทั้งหมด', () => { f.eq = 'all'; }), chip(f.eq === 'on', 'ใส่อยู่', () => { f.eq = 'on'; }), chip(f.eq === 'free', 'ยังไม่ใส่', () => { f.eq = 'free'; })),
         h('label.fsort', {}, 'เรียงตาม ',
           h('select', { onchange: (e: Event) => { f.sort = (e.target as HTMLSelectElement).value as typeof f.sort; this.render(); } },
             ...([['score', 'พลัง'], ['quality', 'คุณภาพ'], ['plus', 'ระดับตีบวก']] as const).map(([v, t]) => h('option', { value: v, selected: f.sort === v }, t))))),
@@ -961,7 +962,7 @@ export class App {
     const stats = h('div.fg-stats', {}, ...lines.map((l, i) => {
       const d = fx ? num(l) - num(fx.before[i]) : 0;
       const m = /^(.*?)\s*(\+-?\d+%?)$/.exec(l);
-      return h('div', {}, h('span', {}, m ? m[1] : l), h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : null, m ? m[2] : ''));
+      return h('div' + (d > 0 ? '.upd' : ''), { style: t }, h('span', {}, m ? m[1] : l), h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : null, m ? m[2] : ''));
     }));
     const c = enhanceCost(sel);
     const stage = h('div.forge-stage' + (fx ? '.play' : ''), { style: t, onclick: fx ? () => this.skipForge() : undefined, title: fx ? 'แตะเพื่อข้าม' : '' },
@@ -1080,7 +1081,7 @@ export class App {
       h('div.panel', {}, h('h3', {}, 'ทีม'),
         h('div.dim', { style: 'margin:-4px 0 6px' }, canChangeGear(run) ? '⚙ แตะอัศวินเพื่อเปลี่ยนอุปกรณ์ (จุดปลอดภัย)' : 'เปลี่ยนอุปกรณ์ได้ที่จุดพัก • พ่อค้าวิญญาณ • แคมป์หลังบอส'),
         h('div.grid', {}, ...members)),
-      h('div.row', {},
+      h('div.row.retreat-row', {},
         h('button.danger', { onclick: () => this.confirmRetreat() }, 'ถอนตัวกลับฐาน'),
         h('span.dim', {}, run.camp ? '⛺ อยู่ที่แคมป์ — ถอนตัวฟรี' : p.res.recallSeals ? `มี Recall Seal ${p.res.recallSeals} — ถอนได้โดยไม่เสียของ` : 'ไม่มี Recall Seal — ถอนตัวจะเสียของที่ยังไม่ได้นำกลับฐาน 30%')),
     );
