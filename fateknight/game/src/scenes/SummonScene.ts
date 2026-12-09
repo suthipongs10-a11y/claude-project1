@@ -662,8 +662,8 @@ export class SummonScene extends Phaser.Scene {
     this.tweens.add({ targets: sw2, scaleX: 1.8, scaleY: 0.48, alpha: 0, duration: 600, ease: 'Cubic.easeOut' });
     const cr = this.own(this.add.image(AX, AY, 'g_crack').setBlendMode(ADD).setTint(col).setScale(0.9, 0.24).setDepth(D.altarFx + 2));
     this.tweens.add({ targets: cr, alpha: 0.35, duration: 1600, delay: 300 });
-    this.vfx.flare(AX, AY - 10, 0xffffff, 3.5, 600);
-    this.vfx.flare(AX, AY - 10, col, 5, 900);
+    this.vfx.flare(AX, AY - 10, 0xffffff, 2.2, 450);
+    this.vfx.flare(AX, AY - 10, col, 3.4, 800);
     this.burst(AX, AY - 4, col, 40, 260);
     // dust and debris thrown off the altar
     this.vfx.burst(AX, AY, { tex: 'orb', n: 34, tint: [0x8a7f9a, 0x5a5168, 0xb0a6c0], speed: [60, 200], angle: [190, 350], life: [500, 1000], scale: [0.6, 0], gravity: 260, depth: D.light + 3, alpha: 0.7 });

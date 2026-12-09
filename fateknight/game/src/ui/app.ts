@@ -418,9 +418,10 @@ export class App {
   async debugSummon(rarities: number[], classIds?: string[]): Promise<void> {
     const ids = Object.keys(CLASSES);
     const pulls: SummonPull[] = rarities.map((r, i) => {
-      const cls = classIds?.[i] ?? ids[i % ids.length];
+      const want = classIds?.[i];
+      const cls = want && CLASSES[want] ? want : ids[i % ids.length];
       return { uuid: `debug-${i}`, classId: cls, sprite: CLASSES[cls].sprite, name: heroName(cls, 'X the Summoned'), rarity: Math.max(0, Math.min(7, r | 0)),
-        growth: 'SABCD'[i % 5], pity: i === 1 && r === 3 ? 'epic' : undefined, real: false };
+        growth: 'SABCD'[i % 5], pity: i === 0 && r === 4 ? 'legendary' : i === 1 && r === 3 ? 'epic' : undefined, real: false };
     });
     this.closeModal();
     this.closeSummonOverlay();
@@ -529,9 +530,8 @@ export class App {
           stars(g.rarity),
           h('div.nm', {}, g.name.split(' ')[0]),
           h('div.sub', {}, c.nameTh),
-          rar(g.rarity),
-          h('div.sub', {}, `Growth ${g.growth}`),
-          g.pity ? h('span.tag.ok', {}, 'การันตี') : null));
+          h('div.sm-rl', {}, rar(g.rarity), g.pity ? h('span.tag.ok', {}, 'การันตี') : null),
+          h('div.sub', {}, `Growth ${g.growth}`)));
       const el = h(`div.sm-flip.r${g.rarity}` + (g === best ? '.best' : ''), {
         style: `--rc: var(--r${g.rarity})`,
         onclick: () => { if (g.real && knight(this.p, g.uuid)) this.openKnight(g.uuid); },
