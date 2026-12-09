@@ -14,6 +14,18 @@ export const TOP_FLOOR = 10;
 export const CAMP_FLOOR = 5;
 export const FLOOR_NAMES_TH = ['', 'ป่ากระซิบ I', 'ป่ากระซิบ II', 'ป่ากระซิบ III', 'ป่ากระซิบ IV', 'ป่ากระซิบ V — Thorn Knight',
   'พงลึก VI', 'พงลึก VII', 'พงลึก VIII', 'พงลึก IX — ลานพักก่อนบอส', 'ยอดพงหนาม X — Briar Warden'];
+/** the tower never ends: every 10 floors is one stretch with the same shape (mini-boss on 5, big boss on 10) */
+export const SEGMENT = TOP_FLOOR;
+export const localFloor = (f: number) => ((f - 1) % SEGMENT) + 1;
+export const segmentBase = (f: number) => Math.floor((Math.max(1, f) - 1) / SEGMENT) * SEGMENT;
+/** deepest stretch the player may enter: the one right after the last big boss they beat */
+export const maxStartBase = (p: Profile) => Math.floor(p.stats.highestFloor / SEGMENT) * SEGMENT;
+const DEEP_TH: Record<number, string> = { 5: 'มินิบอส + แคมป์', 9: 'ลานพักก่อนบอส', 10: 'บอสใหญ่' };
+export function floorName(f: number): string {
+  if (f <= SEGMENT) return FLOOR_NAMES_TH[f] ?? '';
+  const l = localFloor(f);
+  return `ห้วงลึกระดับ ${segmentBase(f) / SEGMENT + 1}${DEEP_TH[l] ? " — " + DEEP_TH[l] : ""}`;
+}
 export const BOSS_PREVIEW = { name: 'Briar Warden — ผู้พิทักษ์พงหนาม', moves: ['Briar Cleave: พุ่งฟันแนวหน้า + พิษ 2', 'Root Snare: รากรัดทั้งทีม + ช้าลง', 'Thorn Lance: หอกหนามเจาะแนวหลัง', 'HP 60% / 30%: Briar Bloom พิษทั้งทีม และท่าถี่ขึ้น'], counter: 'พาลาดิน/ล้างพิษ ช่วยมาก • แนวหลังควร HP สูง • เก็บท่าไม้ตายไว้ช่วงท้าย' };
 export const NODE_TH: Record<NodeKind, { name: string; icon: string; desc: string }> = {
   battle: { name: 'ต่อสู้', icon: '⚔', desc: 'ศัตรูปกติ • ของดรอป 35%' },
@@ -30,7 +42,9 @@ export interface RunMember { uuid: string; slot: number; hp?: number; maxHp?: nu
 
 export interface RunState {
   seed: string;
-  floor: number; // floor about to be played
+  floor: number; // floor about to be played (absolute: 1, 2, ... without end)
+  /** first floor of this stretch minus 1 (0, 10, 20, ...); map[i] is floor base + i + 1 */
+  base?: number;
   map: MapNode[][];
   members: RunMember[];
   loot: Loot;
@@ -53,7 +67,7 @@ const ENC_BY_FLOOR: Record<number, string[]> = { 1: ['F1_A', 'F1_B'], 2: ['F2_A'
 
 /** GDD ch.15 floor template: 1 normal, 2 branch, 3 normal/elite, 4 shop/rest, 5 mini-boss + camp,
  *  6 elite, 7 event, 8 normal/elite, 9 rest + boss preview, 10 main boss */
-function genMap(r: Rng, p: Profile): MapNode[][] {
+function genMap(r: Rng, p: Profile, base = 0): MapNode[][] {
   const enc = (f: number) => r.pick(ENC_BY_FLOOR[f]);
   const map: MapNode[][] = [
     [{ kind: 'battle', enc: enc(1) }],
@@ -69,15 +83,17 @@ function genMap(r: Rng, p: Profile): MapNode[][] {
   ];
   if (r.chance(0.4)) map[1].push({ kind: 'elite', enc: enc(2) });
   for (const c of p.caches) {
-    let f = Math.min(TOP_FLOOR - 1, c.floor);
+    let f = Math.max(1, Math.min(TOP_FLOOR - 1, c.floor - base));
     if (f === CAMP_FLOOR) f--;
     map[f - 1].push({ kind: 'recovery', enc: enc(Math.max(1, f)), cacheId: c.id });
   }
   return map;
 }
 
-export function startRun(p: Profile): string | undefined {
+export function startRun(p: Profile, base = 0): string | undefined {
   if (p.run) return 'กำลังปีนหอคอยอยู่';
+  if (base < 0 || base % SEGMENT !== 0) return 'ชั้นเริ่มต้นไม่ถูกต้อง';
+  if (base > maxStartBase(p)) return `ต้องชนะบอสชั้น ${base} ก่อน`;
   const members: RunMember[] = [];
   p.formation.forEach((uuid, slot) => {
     const k = uuid ? knight(p, uuid) : undefined;
@@ -86,20 +102,22 @@ export function startRun(p: Profile): string | undefined {
   if (!members.length) return 'จัดทีมอย่างน้อย 1 คนที่พร้อมรบ';
   const r = rng(p);
   const seed = `${p.seed}-run${p.stats.runs}`;
-  const map = genMap(r, p);
+  const map = genMap(r, p, base);
   commitRng(p, r);
   p.stats.runs++;
-  p.run = { seed, floor: 1, map, members, loot: emptyLoot(), items: [], log: [] };
+  p.run = { seed, floor: base + 1, base, map, members, loot: emptyLoot(), items: [], log: [] };
   return undefined;
 }
 
+/** the choices of the floor about to be played */
+export const floorNodes = (run: RunState): MapNode[] => run.map[run.floor - (run.base ?? 0) - 1] ?? [];
 export const livingMembers = (run: RunState) => run.members.filter(m => !m.fallen);
 
 // ------------------------------------------------------------------ nodes
 /** choose a node on the current floor. Battle nodes create run.battle; others resolve or open a dialog. */
 export function chooseNode(p: Profile, idx: number): string | undefined {
   const run = p.run!;
-  const node = run.map[run.floor - 1]?.[idx];
+  const node = floorNodes(run)[idx];
   if (!node) return 'ไม่มีทางนี้';
   if (run.shop && run.shop.floor !== run.floor) run.shop = undefined;
   switch (node.kind) {
@@ -300,8 +318,10 @@ export function finishBattle(p: Profile): BattleReport {
     l.shards = Math.round(l.shards * (1 + 0.1 * (p.research.soul_echo ?? 0)));
     const bossId = s.units.find(u => u.side === 'e' && u.boss)?.defId;
     p.stats.bossFirst ??= {};
-    if (bossKilled && bossId && !p.stats.bossFirst[bossId]) {
-      l.crystals += 1; l.fateStones += 1; p.stats.bossFirst[bossId] = true; rep.firstClear = true;
+    // deeper stretches reuse bosses for now: each depth pays its own first-clear reward
+    const firstKey = bossId && floor > SEGMENT ? `${bossId}@${floor}` : bossId;
+    if (bossKilled && firstKey && !p.stats.bossFirst[firstKey]) {
+      l.crystals += 1; l.fateStones += 1; p.stats.bossFirst[firstKey] = true; rep.firstClear = true;
       if (bossId === 'B_THORN_KNIGHT') p.stats.bossFirstClear = true;
     }
     // every big boss (floor 10, 20, ...) leaves a core for divine fusion; banked like the rest of the run loot
@@ -334,7 +354,7 @@ export function finishBattle(p: Profile): BattleReport {
     run.battle = undefined;
     p.stats.highestFloor = Math.max(p.stats.highestFloor, floor);
     run.camp = false;
-    if (b.node.kind === 'boss' && floor >= run.map.length) { rep.runOver = 'cleared'; endRun(p, 'cleared'); }
+    if (b.node.kind === 'boss' && floor >= (run.base ?? 0) + run.map.length) { rep.runOver = 'cleared'; endRun(p, 'cleared'); }
     else if (b.node.kind === 'boss') {
       // mini-boss camp (GDD ch.15): heal up, retreat is free from here
       for (const m of alive) if (m.hp !== undefined && m.maxHp) m.hp = Math.min(m.maxHp, m.hp + Math.floor(m.maxHp * 0.25));

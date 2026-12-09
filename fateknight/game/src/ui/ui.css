@@ -855,3 +855,9 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .dx-info { display: flex; gap: 16px; align-items: flex-start; }
 .dx-info .dx { width: 150px; flex: none; cursor: default; }
 @media (max-width: 520px) { .dx-grid { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 7px; } }
+
+/* endless tower: pick which 10-floor stretch to climb */
+.segpick { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; pointer-events: auto; }
+.segpick b { min-width: 96px; text-align: center; font: 600 14px var(--serif); color: #f3d27e; }
+.segpick button { width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; }
+.segpick button:disabled { opacity: .35; }

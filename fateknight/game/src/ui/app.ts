@@ -24,7 +24,7 @@ import {
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
 import {
-  chooseNode, closeRun, eventChoose, EVENTS, finishBattle, FLOOR_NAMES_TH, leaveShop, NODE_TH, retreat, canChangeGear, closeShop, closeEvent, retreatPreview, SEAL_PRICE, shopBuy, shopPrice,
+  chooseNode, closeRun, eventChoose, EVENTS, finishBattle, floorName, floorNodes, localFloor, maxStartBase, SEGMENT, leaveShop, NODE_TH, retreat, canChangeGear, closeShop, closeEvent, retreatPreview, SEAL_PRICE, shopBuy, shopPrice,
   startRun, TOP_FLOOR, CAMP_FLOOR, BOSS_PREVIEW, type BattleReport,
 } from '../game/tower';
 import { SPRITES } from '../scenes/BootScene';
@@ -151,6 +151,9 @@ export class App {
   tab: Tab = 'tower';
   modal?: HTMLElement;
   private report?: BattleReport;
+  /** stretch of the tower shown at the gate; follows the player's progress until they browse back */
+  private towerBase?: number;
+  private towerMax = -1;
   private lastSummon: SummonResult[] = [];
   /** summon cinematic overlay (skip / reveal card / ten-pull summary) */
   private smOv?: HTMLElement;
@@ -238,8 +241,8 @@ export class App {
     const init: BattleInit = {
       state: b.state,
       title: `ชั้น ${b.floor}${kind === 'elite' ? ' • ศัตรูชั้นยอด' : kind === 'recovery' ? ' • กู้ของผู้ล่วงลับ' : kind === 'boss' ? ' • บอส' : ''}`,
-      sub: FLOOR_NAMES_TH[b.floor] ?? '',
-      bg: kind === 'boss' ? (b.floor % 10 === 0 ? 'battle_throne' : 'battle_top') : b.floor > CAMP_FLOOR ? 'battle_deep' : 'battle_hall',
+      sub: floorName(b.floor),
+      bg: kind === 'boss' ? (b.floor % 10 === 0 ? 'battle_throne' : 'battle_top') : localFloor(b.floor) > CAMP_FLOOR ? 'battle_deep' : 'battle_hall',
     };
     this.save();
     this.closeModal();
@@ -359,12 +362,22 @@ export class App {
     };
     const ready = p.formation.filter(u => u && canFight(knight(p, u)!)).length;
     const hi = p.stats.highestFloor;
-    const bosses = new Set([CAMP_FLOOR, TOP_FLOOR]);
+    // the tower has no top: it is climbed one 10-floor stretch at a time, each opened by beating the boss below it
+    const maxBase = maxStartBase(p);
+    if (this.towerBase === undefined || maxBase !== this.towerMax) { this.towerBase = maxBase; this.towerMax = maxBase; }
+    const base = this.towerBase;
+    const top = base + SEGMENT;
+    const zone = base ? `ห้วงลึกระดับ ${base / SEGMENT + 1}` : 'ป่ากระซิบ';
+    const range = `${zone} ชั้น ${base + 1}–${top}`;
+    const seg = h('div.segpick', {},
+      h('button', { disabled: base <= 0, onclick: () => { this.towerBase = base - SEGMENT; this.render(); } }, '‹'),
+      h('b', {}, `ชั้น ${base + 1}–${top}`),
+      h('button', { disabled: base >= maxBase, title: base >= maxBase ? `ชนะบอสชั้น ${top} เพื่อเปิดช่วงถัดไป` : '', onclick: () => { this.towerBase = base + SEGMENT; this.render(); } }, '›'));
     // the tower spine: top floor first; cleared floors lit in gold, the next one pulsing, bosses crowned
-    const track = h('div.ftrack', {}, ...Array.from({ length: TOP_FLOOR }, (_, i) => TOP_FLOOR - i).map(f => {
+    const track = h('div.ftrack', {}, ...Array.from({ length: SEGMENT }, (_, i) => top - i).map(f => {
       const st = f <= hi ? '.clr' : f === hi + 1 ? '.next' : '.lock';
-      const boss = bosses.has(f);
-      return h(`div.fl${st}${boss ? '.boss' : ''}`, { title: FLOOR_NAMES_TH[f] },
+      const boss = localFloor(f) === CAMP_FLOOR || localFloor(f) === TOP_FLOOR;
+      return h(`div.fl${st}${boss ? '.boss' : ''}`, { title: floorName(f) },
         h('i', {}, boss ? h('img', { src: `${ART}node_boss.webp`, alt: '' }) : f),
         h('span', {}, boss ? `ชั้น ${f} • บอส` : `ชั้น ${f}`));
     }));
@@ -376,18 +389,19 @@ export class App {
             h('div.ht-win', {},
               track,
               h('div.ht-cap', {},
-                h('b', {}, `ป่ากระซิบ ชั้น 1–${TOP_FLOOR}`),
-                h('span', {}, hi ? `ชั้นสูงสุด ${hi}/${TOP_FLOOR}` : 'ยังไม่เคยปีน'),
-                hi >= TOP_FLOOR ? h('span.gold', {}, '♛ พิชิตแล้ว') : null)),
+                seg,
+                h('b', {}, zone),
+                h('span', {}, hi ? `ชั้นสูงสุดที่เคยไปถึง ${hi}` : 'ยังไม่เคยปีน'),
+                hi >= top ? h('span.gold', {}, '♛ พิชิตช่วงนี้แล้ว') : null)),
             h('img.ht-frame', { src: `${ART}frame_panel.webp`, alt: '' })),
           h('div.panel.gate', {},
-            h('h3', {}, `ประตูหอคอย: ป่ากระซิบ ชั้น 1–${TOP_FLOOR}`),
-            h('div.dim', {}, 'แต่ละชั้นเลือกเส้นทาง • ชั้น 5 Thorn Knight + แคมป์ (กลับฐานฟรี) • ชั้น 10 บอส Briar Warden • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น'),
+            h('h3', {}, `ประตูหอคอย: ${range}`),
+            h('div.dim', {}, `แต่ละชั้นเลือกเส้นทาง • ชั้น ${base + 5} มินิบอส + แคมป์ (กลับฐานฟรี) • ชั้น ${top} บอสใหญ่ — ชนะแล้วเปิดช่วงถัดไป หอคอยไม่มีชั้นสุดท้าย ยิ่งสูงศัตรูยิ่งแกร่งและของยิ่งดี • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น`),
             ready < 5 && p.res.shards >= 100 ? h('div.gold.tip', { onclick: () => this.setTab('summon') },
               `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มีหินวิญญาณ `, res('shards', 16), `${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
             p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ชั้น ${c.floor}, เหลือ ${c.runsLeft} run)`).join(', ')}`) : null,
             h('div.gate-go', {},
-              h('button.primary.big.plate', { disabled: !ready, onclick: () => { const e = startRun(p); this.act(e); if (!e) this.showHub(); } }, `ปีนหอคอย (${ready} อัศวิน)`),
+              h('button.primary.big.plate', { disabled: !ready, onclick: () => { const e = startRun(p, base); this.act(e); if (!e) this.showHub(); } }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
               h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
           ),
         ),
@@ -1415,8 +1429,9 @@ export class App {
     const p = this.p;
     const run = p.run!;
     if (run.done) return h('div.panel', {}, h('h3', {}, 'การปีนจบแล้ว'), h('button.primary', { onclick: () => this.endRun() }, 'กลับฐาน'));
-    const floors = h('div.floors', {}, ...Array.from({ length: TOP_FLOOR }, (_, i) =>
-      h('span' + (i + 1 < run.floor ? '.done' : i + 1 === run.floor ? '.cur' : '') + (i + 1 === CAMP_FLOOR || i + 1 === TOP_FLOOR ? '.boss' : ''), { title: FLOOR_NAMES_TH[i + 1] }, i + 1)));
+    const rb = run.base ?? 0;
+    const floors = h('div.floors', {}, ...Array.from({ length: SEGMENT }, (_, i) => rb + i + 1).map(f =>
+      h('span' + (f < run.floor ? '.done' : f === run.floor ? '.cur' : '') + (localFloor(f) === CAMP_FLOOR || localFloor(f) === TOP_FLOOR ? '.boss' : ''), { title: floorName(f) }, f)));
     const members = run.members.map(m => {
       const k = knight(p, m.uuid);
       const pct = m.fallen ? 0 : m.hp !== undefined && m.maxHp ? m.hp / m.maxHp : 1;
@@ -1428,15 +1443,15 @@ export class App {
           h('div.bar', {}, h('i', { style: `width:${pct * 100}%;background:${pct > 0.5 ? 'var(--green)' : pct > 0.25 ? '#e0c050' : 'var(--red)'}` }))));
     });
     const l = run.loot;
-    const nodes = run.map[run.floor - 1] ?? [];
+    const nodes = floorNodes(run);
     return h('div.page.climb', {},
       h('div.panel.run-head', {},
-        h('div.rh-floor', {}, h('div.rh-t', {}, `ชั้น ${run.floor}`), h('div.rh-n', {}, FLOOR_NAMES_TH[run.floor]), floors),
+        h('div.rh-floor', {}, h('div.rh-t', {}, `ชั้น ${run.floor}`), h('div.rh-n', {}, floorName(run.floor)), floors),
         h('div.rh-loot', {},
           h('div.dim', {}, 'ของที่ยังไม่ได้นำกลับฐาน:'),
           h('div.loot', {}, amt('gold', l.gold), amt('shards', l.shards), amt('expCrystals', l.expCrystals), amt('ore', l.ore), l.bossCore ? amt('bossCore', l.bossCore) : null, h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`))),
       ),
-      run.floor >= TOP_FLOOR - 1 ? h('div.panel.preview', {},
+      localFloor(run.floor) >= TOP_FLOOR - 1 ? h('div.panel.preview', {},
         h('h3', {}, `♛ บอสข้างหน้า: ${BOSS_PREVIEW.name}`),
         ...BOSS_PREVIEW.moves.map(m => h('div', {}, '• ' + m)),
         h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + BOSS_PREVIEW.counter)) : null,
