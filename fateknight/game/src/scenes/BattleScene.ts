@@ -8,6 +8,7 @@ import { CLASSES } from '../core/data';
 export interface BattleInit { state: BattleState; title: string; sub: string; banner?: boolean; bg?: string }
 import { SPRITES } from './BootScene';
 import { COL, Vfx } from './Vfx';
+import { BARKS, pick, SKILL_TH, ULT_SHOUT, type BarkKey } from './barks';
 
 const ZOOM = 2; // world authored at 640x360, rendered at integer scale
 const FONT = 'Kanit, sans-serif';
@@ -19,7 +20,16 @@ interface View {
   lockUntil: number; // sim time until which a one-shot anim (hit) keeps playing
   dustT: number;
   dead: boolean;
+  /** visual-only offset (lunge, recoil, knock-back); the simulation position is untouched */
+  ox: number; oy: number;
+  barkAt: number; saidLow?: boolean;
+  callout?: Phaser.GameObjects.Container;
 }
+
+const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
+  dark: 0xff2a48, poison: 0x7cf04a, bite: 0xff6a5a };
+const V = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
+const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
 interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
 
@@ -48,6 +58,7 @@ export class BattleScene extends Phaser.Scene {
   private speedBtns: Phaser.GameObjects.Text[] = [];
   private panelT = 0;
   private vfx!: Vfx;
+  private lastBark = -9999;
 
   constructor() {
     super('battle');
@@ -94,7 +105,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.init0.banner !== false && this.st.time === 0) {
       this.banner(this.init0.title, this.init0.sub);
       this.fighting = false;
-      this.time.delayedCall(1100, () => (this.fighting = true));
+      this.time.delayedCall(1100, () => { this.fighting = true; this.sayAny('p', 'start', 1); });
     } else this.fighting = true;
   }
 
@@ -116,6 +127,7 @@ export class BattleScene extends Phaser.Scene {
       if ((this.st.phase as string) === 'done') {
         this.fighting = false;
         audio.play(this.st.result === 'win' ? 'win' : 'loss', 0.3);
+        if (this.st.result === 'win') this.time.delayedCall(250, () => this.sayAny('p', 'win', 1));
         this.refreshParty();
         this.time.delayedCall(1300, () => this.game.events.emit('battle-done', this.st));
       }
@@ -124,7 +136,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private reset() {
-    for (const v of this.views.values()) v.spr.destroy();
+    for (const v of this.views.values()) { v.spr.destroy(); v.callout?.destroy(); }
     this.views.clear();
     for (const p of this.projs) p.done();
     this.vfx.clear();
@@ -139,7 +151,7 @@ export class BattleScene extends Phaser.Scene {
       if (!u.alive) continue;
       const spr = this.add.sprite(u.x, u.y, u.sprite, 0);
       this.world.add(spr);
-      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dustT: 0, dead: false };
+      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dustT: 0, dead: false, ox: 0, oy: 0, barkAt: -9999 };
       this.views.set(u.id, v);
       this.play(v, 'walk');
     }
@@ -163,7 +175,7 @@ export class BattleScene extends Phaser.Scene {
       // art faces right; flip when facing left
       const flip = u.face < 0;
       v.spr.setFlipX(flip).setOrigin(flip ? 1 - ox : ox, meta.pivot[1] / meta.cell);
-      v.spr.setPosition(Math.round(u.x), Math.round(u.y)).setDepth(u.y);
+      v.spr.setPosition(Math.round(u.x + v.ox), Math.round(u.y + v.oy)).setDepth(u.y);
       if (v.dead) continue;
       this.shadows.fillStyle(0x000000, 0.35).fillEllipse(u.x, u.y + 1, u.boss ? 34 : 20, 5);
       if (!u.action && this.st.time >= v.lockUntil) {
@@ -227,8 +239,17 @@ export class BattleScene extends Phaser.Scene {
         if (e.ultimate) audio.play('ultimate');
         else if (sk.fx === 'rune') audio.play('magic', 0, 0.6);
         else if (sk.fx === 'holy') audio.play('holy', 0, 0.6);
-        if (e.ultimate) { this.ultimateCutIn(v, sk.name); this.summon(v, e.skill, e.targets, e.windup * 1000); }
-        else if (!e.skill.startsWith('BASIC') && e.skill !== 'E_BACKSHOT') this.float(v, sk.name, '#cfe8ff', 14);
+        if (e.ultimate) { this.ultimateCutIn(v, SKILL_TH[e.skill] ?? sk.name, sk.name); this.summon(v, e.skill, e.targets, e.windup * 1000); }
+        else if (!e.skill.startsWith('BASIC') && e.skill !== 'E_BACKSHOT' && e.skill !== 'E_SPORE_BOLT') this.callout(v, e.skill);
+        const allySkill = sk.target.startsWith('ally');
+        if (e.ultimate) { if (u.side === 'p' && ULT_SHOUT[u.defId]) this.say(v, ULT_SHOUT[u.defId], true); }
+        else if (!e.skill.startsWith('BASIC') && u.side === 'p') {
+          if (allySkill) this.bark(v, sk.fx === 'shield' ? (sk.target === 'ally_all' ? 'buff' : 'guard') : 'heal', 0.6);
+          else this.bark(v, 'attack', 0.3);
+        }
+        // wind-up pose: melee pulls back before the swing, casters rise slightly
+        if (!allySkill && u.melee && !u.pattern) this.nudge(v, -u.face * (e.skill.startsWith('BASIC') ? 2 : 4), 0, Math.max(60, e.windup * 700), 0, false);
+        else if (sk.fx === 'rune' || sk.fx === 'holy') this.nudge(v, 0, -3, 120, 260);
         if (!e.ultimate) {
           if (sk.fx === 'rune') this.vfx.runes(u.x, u.y, COL.arcane, 18, 600, 1.2);
           if (sk.fx === 'holy') this.vfx.burst(u.x, u.y - 10, { n: 8, tint: [COL.gold, 0xffffff], speed: [10, 40], angle: [250, 290], gravity: -100, life: [300, 600], spread: 8 });
@@ -240,7 +261,9 @@ export class BattleScene extends Phaser.Scene {
         const tv = this.views.get(e.target);
         if (!v || !tv) return;
         audio.play('telegraph');
-        this.float(v, `⚠ ${SKILLS[e.skill].name}`, '#ff6a5a', 20);
+        this.float(v, `⚠ ${SKILL_TH[e.skill] ?? SKILLS[e.skill].name}`, '#ff6a5a', 20);
+        if (v.unit.boss) this.bark(v, 'bossTaunt', 0.7);
+        this.time.delayedCall(350, () => this.sayAny('p', 'warn', 0.8));
         const t = this.add.sprite(tv.unit.x, tv.unit.y + 2, 'fxl').setDepth(-4).setOrigin(0.5, 50 / 64);
         this.world.add(t);
         t.play({ key: 'fxl:telegraph', repeat: -1 });
@@ -271,7 +294,22 @@ export class BattleScene extends Phaser.Scene {
         if (!v) return;
         const sk = SKILLS[e.skill];
         if (sk.ultimate) break; // summons handle their own impact
+        if (sk.target.startsWith('ally')) {
+          // support link: light flows from the caster to everyone it helps
+          const c = sk.fx === 'shield' ? COL.holy : COL.heal;
+          for (const id of e.targets) {
+            const tv = this.views.get(id);
+            if (tv && tv !== v) this.link(v.unit.x, v.unit.y - 26, tv.unit.x, tv.unit.y - 22, c);
+          }
+          this.vfx.ring(v.unit.x, v.unit.y, c, 28, 360);
+        }
         if (!v.unit.melee && sk.target.startsWith('enemy')) break; // projectiles handle ranged
+        if (sk.target.startsWith('enemy')) {
+          // lunge into the hit, then settle back
+          const big = sk.fx === 'heavy' || sk.fx === 'dark' || !e.skill.startsWith('BASIC');
+          this.nudge(v, v.unit.face * (big ? 10 : 6), 0, 60, big ? 220 : 150);
+          if (big && !v.unit.pattern) this.afterimage(v, big ? 3 : 0);
+        }
         const enemySide = v.unit.side === 'e';
         audio.play(sk.fx === 'bite' ? 'bite' : sk.fx === 'heavy' || sk.fx === 'dark' ? 'heavy' : sk.fx === 'poison' ? 'poison'
           : sk.fx === 'holy' ? 'holy' : sk.fx === 'shield' ? 'barrier' : 'slash', 0, enemySide ? 0.8 : 1);
@@ -296,6 +334,8 @@ export class BattleScene extends Phaser.Scene {
             this.vfx.ring(tu.x, tu.y, c, 46, 360);
           }
           else this.vfx.slash(tu.x - f * 3, hy, enemySide ? 0xff9a7a : COL.steel, 0.9, f, 0.1 * (tu.y % 3 - 1));
+          if (e.skill === 'SK_DUAL_01') this.time.delayedCall(90, () => { this.vfx.slash(tu.x + f * 2, hy - 2, COL.gold, 1.1, -f, -0.5); audio.play('slash'); });
+          if (sk.fx === 'heavy' && !enemySide) { this.fx('fx', 'dust', tu.x - 8, tu.y - 6, 0xffffff, 1.2); this.fx('fx', 'dust', tu.x + 8, tu.y - 6, 0xffffff, 1.2, -1); }
         }
         break;
       }
@@ -305,6 +345,8 @@ export class BattleScene extends Phaser.Scene {
         const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : sk.fx === 'holy' || e.skill === 'SK_BOW_01' ? 'gold' : 'arrow';
         const from: [number, number] = [v.unit.x + v.unit.face * 12, v.unit.y - 30];
         audio.play(kind === 'rune' ? 'magic' : kind === 'poison' ? 'poison' : 'bow', 0, 0.7);
+        this.nudge(v, -v.unit.face * 3, 0, 50, 180);
+        this.vfx.flare(from[0], from[1], FX_COL[sk.fx] ?? COL.steel, 0.35, 160);
         const pr = this.vfx.projectile(kind, from[0], from[1]);
         this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
         break;
@@ -326,6 +368,14 @@ export class BattleScene extends Phaser.Scene {
         audio.play(sk?.ultimate ? 'boom' : e.crit ? 'crit' : 'hit', 0, sk?.ultimate ? 0.8 : e.heavy ? 1 : 0.7);
         this.float(v, `${e.amount}${e.crit ? '!' : ''}`, e.crit ? '#ffe060' : u.side === 'p' ? '#ff8a8a' : '#ffffff', e.crit ? 28 : e.heavy ? 24 : 19, true);
         if (e.absorbed) this.float(v, `(${e.absorbed})`, '#7ff3ff', 14);
+        if (src && src !== v) {
+          const away = Math.sign(u.x - src.unit.x) || -u.face;
+          if (!u.boss) this.nudge(v, away * (e.heavy || sk?.ultimate ? 6 : 3), 0, 50, 200);
+          if (e.crit && src.unit.side === 'p') this.bark(src, 'crit', 0.25);
+          if (sk?.effects.some(x => x.kind === 'damage' && x.drain)) this.link(u.x, hy, src.unit.x, src.unit.y - 24, COL.blood, 5);
+        }
+        if (u.side === 'p' && !v.saidLow && e.hp > 0 && e.hp < u.maxHp * 0.3) { v.saidLow = true; this.bark(v, 'low', 0.9); }
+        if (u.boss && e.crit) this.bark(v, 'bossHurt', 0.3);
         v.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
         this.time.delayedCall(60, () => !v.dead && v.spr.clearTint());
         if (!u.action) { this.play(v, 'hit', true); v.lockUntil = this.st.time + 0.3; }
@@ -343,6 +393,7 @@ export class BattleScene extends Phaser.Scene {
         if (!v || e.amount <= 0) return;
         this.float(v, `+${e.amount}`, '#7cf08a', 20, true);
         audio.play('heal', 0, 0.6);
+        if (v.unit.side === 'p' && e.amount > v.unit.maxHp * 0.12) this.bark(v, 'thanks', 0.25);
         this.vfx.heal(v.unit.x, v.unit.y);
         break;
       case 'barrier':
@@ -351,13 +402,19 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'guard': {
         const by = this.views.get(e.by);
-        if (v && by) this.float(v, `🛡 ${by.unit.name.split(' ')[0]}`, '#7ff3ff', 13);
+        if (v && by) {
+          this.float(v, `🛡 ${by.unit.name.split(' ')[0]}`, '#7ff3ff', 13);
+          this.link(by.unit.x, by.unit.y - 24, v.unit.x, v.unit.y - 22, COL.holy, 5);
+          this.vfx.shock(v.unit.x, v.unit.y - 20, COL.holy, 22, 320);
+        }
         break;
       }
       case 'intercept': {
         const by = this.views.get(e.by);
         if (by) {
           this.float(by, 'รับแทน!', '#7ff3ff', 17);
+          if (by.unit.side === 'p') this.bark(by, 'guard', 0.6);
+          this.nudge(by, by.unit.face * 4, 0, 50, 200);
           this.vfx.shock(by.unit.x, by.unit.y - 20, COL.holy, 30, 300);
           this.vfx.flare(by.unit.x + by.unit.face * 8, by.unit.y - 22, COL.holy, 0.8, 260);
         }
@@ -379,13 +436,23 @@ export class BattleScene extends Phaser.Scene {
         this.cameras.main.flash(300, 160, 0, 20);
         this.slowUntil = this.time.now + 700;
         this.float(v, 'ประตูมรณะ — HP 1', '#ff3040', 20);
+        this.say(v, pick(BARKS.deathsdoor), true);
         break;
       case 'death':
-        if (v) { this.die(v); audio.play('death'); }
+        if (v) {
+          this.die(v); audio.play('death');
+          const killer = e.killer ? this.views.get(e.killer) : undefined;
+          if (v.unit.side === 'e') {
+            if (killer && killer.unit.side === 'p') this.bark(killer, 'kill', 0.5);
+            // finishing blow on the last enemy: brief slow motion
+            if (!this.st.units.some(x => x.side === 'e' && x.alive && x.id !== v.unit.id)) { this.slowUntil = this.time.now + 700; this.cameras.main.flash(180, 255, 244, 210); }
+          } else this.time.delayedCall(200, () => this.sayAny('p', 'allyDown', 0.85));
+        }
         break;
       case 'phase':
         if (v) {
           audio.play('phase');
+          this.say(v, pick(BARKS.bossPhase), true);
           this.banner(`${v.unit.name}: ${e.name}`, 'บอสเข้าสู่ช่วงใหม่ — ท่าโจมตีถี่ขึ้น');
           this.slowUntil = this.time.now + 700;
           this.cameras.main.flash(200, 120, 255, 120);
@@ -402,7 +469,7 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private ultimateCutIn(v: View, name: string) {
+  private ultimateCutIn(v: View, name: string, en: string) {
     this.slowUntil = this.time.now + 650;
     this.vfx.ring(v.unit.x, v.unit.y, 0xfff2b0, 40, 500);
     this.vfx.flare(v.unit.x, v.unit.y - 24, 0xfff2b0, 0.8, 400);
@@ -417,7 +484,7 @@ export class BattleScene extends Phaser.Scene {
     const left = v.unit.side === 'p';
     const strip = this.add.rectangle(W / 2, 250, W, 70, left ? 0x2f1a4c : 0x55142a, 0.85);
     const t1 = this.add.text(left ? -400 : W + 400, 236, name, { fontFamily: FONT, fontSize: '38px', fontStyle: '600', color: '#fff2b0', stroke: '#0d0a12', strokeThickness: 6 }).setOrigin(0.5);
-    const t2 = this.add.text(left ? -400 : W + 400, 272, v.unit.name, { fontFamily: FONT, fontSize: '16px', color: '#cfc8dc' }).setOrigin(0.5);
+    const t2 = this.add.text(left ? -400 : W + 400, 272, `${en.toUpperCase()}  •  ${v.unit.name}`, { fontFamily: FONT, fontSize: '16px', color: '#cfc8dc' }).setOrigin(0.5);
     this.ui.add([strip, t1, t2]);
     this.tweens.add({ targets: [t1, t2], x: W / 2, duration: 220, ease: 'Back.easeOut' });
     [strip, t1, t2].forEach(o => this.tweens.add({ targets: o, alpha: 0, delay: 650, duration: 250, onComplete: () => o.destroy() }));
@@ -552,6 +619,96 @@ export class BattleScene extends Phaser.Scene {
     this.ui.add(t);
     if (bounce) { t.setScale(1.5); this.tweens.add({ targets: t, scale: 1, duration: 140, ease: 'Back.easeOut' }); }
     this.tweens.add({ targets: t, y: t.y - 36, alpha: 0, delay: 420, duration: 600, onComplete: () => t.destroy() });
+  }
+
+  /** stylised skill-name plate that slides in beside the caster */
+  private callout(v: View, skillId: string) {
+    const u = v.unit, sk = SKILLS[skillId];
+    const enemy = u.side === 'e';
+    const ally = sk.target.startsWith('ally');
+    const col = enemy ? 0xff5a4a : FX_COL[sk.fx] ?? 0xcfe0ff;
+    const icon = sk.fx === 'shield' ? '🛡' : ally ? '✚' : ['rune', 'holy', 'poison', 'dark'].includes(sk.fx) ? '✦' : sk.fx === 'arrow' ? '➶' : '⚔';
+    v.callout?.destroy();
+    const t = this.add.text(0, -2, `${icon} ${SKILL_TH[skillId] ?? sk.name}`, { fontFamily: FONT, fontSize: '21px', fontStyle: '700', color: '#ffffff', stroke: '#0d0a12', strokeThickness: 5 }).setOrigin(0.5);
+    const sub = this.add.text(0, 15, sk.name.toUpperCase(), { fontFamily: FONT, fontSize: '10px', color: hex(col) }).setOrigin(0.5).setLetterSpacing(2);
+    const w = Math.max(t.width, sub.width) + 34, hh = 21, sl = 10;
+    const g = this.add.graphics();
+    g.fillStyle(enemy ? 0x2a0c12 : 0x0d0a12, 0.88).fillPoints([V(-w / 2 + sl, -hh), V(w / 2 + sl, -hh), V(w / 2 - sl, hh + 4), V(-w / 2 - sl, hh + 4)], true);
+    g.fillStyle(col, 1).fillPoints([V(-w / 2 + sl, -hh), V(-w / 2 + sl + 5, -hh), V(-w / 2 - sl + 5, hh + 4), V(-w / 2 - sl, hh + 4)], true);
+    g.lineStyle(2, col, 0.9).lineBetween(-w / 2 - sl + 6, hh + 4, w / 2 - sl, hh + 4);
+    const x = Phaser.Math.Clamp((u.x - u.face * 26) * ZOOM, w / 2 + 14, this.scale.width - w / 2 - 14), y0 = (u.y - (u.boss ? 124 : 100)) * ZOOM;
+    // stack upward if another plate already sits here
+    let y = y0;
+    const busy = [...this.views.values()].map(o => o.callout).filter((o): o is Phaser.GameObjects.Container => !!o && o.active);
+    for (let i = 0; i < 4 && busy.some(o => Math.abs(o.x - x) < w * 0.9 && Math.abs(o.y - y) < 50); i++) y -= 52;
+    y = Math.max(70, y);
+    const c = this.add.container(x - u.face * 60, y, [g, t, sub]).setAlpha(0).setScale(0.7, 1);
+    this.ui.add(c);
+    v.callout = c;
+    this.tweens.add({ targets: c, x, alpha: 1, scaleX: 1, duration: 150, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: c, alpha: 0, y: y - 14, delay: 850, duration: 260, onComplete: () => { if (v.callout === c) v.callout = undefined; c.destroy(); } });
+    this.vfx.ring(u.x, u.y, col, 22, 300);
+  }
+
+  /** speech bubble above a unit */
+  private say(v: View, text: string, force = false) {
+    const now = this.time.now;
+    if (v.dead && !force) return;
+    if (!force && (now - this.lastBark < 900 || now - v.barkAt < 4000)) return;
+    this.lastBark = now; v.barkAt = now;
+    const u = v.unit, enemy = u.side === 'e';
+    const t = this.add.text(0, 0, text, { fontFamily: FONT, fontSize: '15px', fontStyle: '600', color: enemy ? '#ffb0a8' : '#1a1420' }).setOrigin(0.5);
+    const w = t.width + 18, hh = 13;
+    const g = this.add.graphics();
+    g.fillStyle(enemy ? 0x2a0c12 : 0xf4efe2, 0.96).fillRoundedRect(-w / 2, -hh, w, hh * 2, 8);
+    g.lineStyle(2, enemy ? 0xff5a4a : 0x0d0a12, 1).strokeRoundedRect(-w / 2, -hh, w, hh * 2, 8);
+    g.fillStyle(enemy ? 0x2a0c12 : 0xf4efe2, 1).fillTriangle(-5, hh - 1, 5, hh - 1, u.face * 4, hh + 9);
+    const x = Phaser.Math.Clamp((u.x - u.face * 30) * ZOOM, w / 2 + 6, this.scale.width - w / 2 - 6);
+    const y = (u.y - (u.boss ? 136 : 108)) * ZOOM;
+    const c = this.add.container(x, y, [g, t]).setScale(0.3).setAlpha(0);
+    this.ui.add(c);
+    this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: c, alpha: 0, y: y - 10, delay: 1300, duration: 250, onComplete: () => c.destroy() });
+  }
+
+  private bark(v: View, key: BarkKey, chance = 1) {
+    if (Math.random() < chance) this.say(v, pick(BARKS[key]));
+  }
+
+  /** let a random living unit of a side speak */
+  private sayAny(side: 'p' | 'e', key: BarkKey, chance = 1) {
+    const vs = [...this.views.values()].filter(v => !v.dead && v.unit.side === side && v.unit.alive);
+    if (vs.length) this.bark(pick(vs), key, chance);
+  }
+
+  /** visual-only body motion: move to an offset, then (optionally) spring back */
+  private nudge(v: View, dx: number, dy: number, out: number, back: number, ret = true) {
+    this.tweens.killTweensOf(v);
+    this.tweens.add({ targets: v, ox: dx, oy: dy, duration: out, ease: 'Quad.easeOut',
+      onComplete: () => { if (ret) this.tweens.add({ targets: v, ox: 0, oy: 0, duration: back, ease: 'Quad.easeInOut' }); } });
+  }
+
+  /** fading silhouettes trailing a fast move */
+  private afterimage(v: View, n: number) {
+    const u = v.unit;
+    for (let i = 1; i <= n; i++) {
+      const gs = this.add.sprite(u.x - u.face * i * 5, u.y, u.sprite, v.spr.frame.name).setAlpha(0.4 - i * 0.09)
+        .setFlipX(v.spr.flipX).setOrigin(v.spr.originX, v.spr.originY).setTint(u.side === 'e' ? 0xff6a5a : 0x9fd8ff).setDepth(u.y - 1);
+      this.world.add(gs);
+      this.tweens.add({ targets: gs, alpha: 0, duration: 260, onComplete: () => gs.destroy() });
+    }
+  }
+
+  /** motes of light travelling from one point to another (heal, guard, drain) */
+  private link(x0: number, y0: number, x1: number, y1: number, tint: number, n = 6) {
+    for (let i = 0; i < n; i++) {
+      const o = this.vfx.img('orb', x0, y0, { scale: 0.45, tint });
+      const mx = (x0 + x1) / 2 + (Math.random() - 0.5) * 30, my = Math.min(y0, y1) - 14 - Math.random() * 18;
+      const k = { t: 0 };
+      this.tweens.add({ targets: k, t: 1, delay: i * 45, duration: 320, ease: 'Sine.easeInOut',
+        onUpdate: () => { const a = 1 - k.t; o.setPosition(a * a * x0 + 2 * a * k.t * mx + k.t * k.t * x1, a * a * y0 + 2 * a * k.t * my + k.t * k.t * y1); },
+        onComplete: () => { o.destroy(); if (i === n - 1) this.vfx.flare(x1, y1, tint, 0.45, 220); } });
+    }
   }
 
   private banner(title: string, sub: string) {
