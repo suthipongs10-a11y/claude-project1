@@ -238,7 +238,7 @@ export function mentorBonus(p: Profile, k: KnightRec): boolean {
 export function train(p: Profile, uuid: string): Result {
   const k = knight(p, uuid);
   if (!k) return fail('ไม่พบอัศวิน');
-  if (k.level >= LEVEL_CAP) return fail(`เลเวลสูงสุดของช่วงนี้ (Lv.${LEVEL_CAP})`);
+  if (k.level >= LEVEL_CAP) return fail(`เลเวลสูงสุดแล้ว (Lv.${LEVEL_CAP})`);
   const gold = trainGold(k.level);
   if (p.res.expCrystals < 1) return fail('ไม่มี EXP Crystal');
   if (p.res.gold < gold) return fail(`Gold ไม่พอ (ต้องใช้ ${gold})`);

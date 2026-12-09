@@ -30,7 +30,7 @@ export interface Derived {
 }
 
 export function rarityBase(r: number): number {
-  return Math.min(1.3, 1 + r * 0.04);
+  return 1 + r * 0.1; // +10% base stats per rarity step (Legendary +40%, Primordial +70%)
 }
 
 export function statAt(k: KnightInstance, s: StatKey, extra = 0): number {
@@ -72,7 +72,8 @@ export function rollKnight(rng: Rng, classId: string, uuid: string, rarity = 0, 
   // rolls / growth / name use their own draws so a knight is reproducible from its seed
   const rolls = {} as Record<StatKey, number>;
   for (const s of STAT_KEYS) rolls[s] = Math.round((0.9 + rng.next() * 0.2) * 100) / 100;
-  const g = rng.next();
+  // higher rarity nudges the growth roll up a little (D 10% -> ~4%, S 5% -> ~7% at the top); any rarity can still roll any grade
+  const g = Math.pow(rng.next(), 1 / (1 + 0.06 * rarity));
   const growth: Growth = g < 0.1 ? 'D' : g < 0.4 ? 'C' : g < 0.75 ? 'B' : g < 0.95 ? 'A' : 'S';
   // every class is one named hero; the epithet tells individuals of the same class apart
   const first = rng.pick(NAMES_A), epithet = rng.pick(NAMES_B);

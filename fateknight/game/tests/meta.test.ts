@@ -5,7 +5,7 @@ import { enhanceCost } from '../src/core/items';
 import { expToNext, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, summonOne, type Pity } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
 import { retireMany, barracksNext, bonusFor, expandBarracks, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
-import { canChangeGear, chooseNode, closeEvent, closeRun, closeShop, eventChoose, EVENTS, finishBattle, leaveShop, retreat, retreatPreview, shopBuy, startRun } from '../src/game/tower';
+import { canChangeGear, chooseNode, closeEvent, closeRun, closeShop, eventChoose, EVENTS, finishBattle, floorName, floorNodes, leaveShop, maxStartBase, retreat, retreatPreview, shopBuy, startRun } from '../src/game/tower';
 
 /** auto-pilot a whole climb: first option on every floor, resolve dialogs */
 function climb(p: Profile) {
@@ -189,7 +189,7 @@ describe('P2 segment (floors 6-10)', () => {
     const { ENCOUNTERS } = await import('../src/core/data');
     const { rollKnight } = await import('../src/core/knight');
     const r = new Rng(seedState('bw'));
-    const party = ['K003', 'K001', 'K031', 'K021', 'K062'].map((c, slot) => ({ knight: rollKnight(r, c, 'u' + slot, 2, 12), slot, bonus: emptyBonus() }));
+    const party = ['K003', 'K001', 'K031', 'K021', 'K062'].map((c, slot) => ({ knight: rollKnight(r, c, 'u' + slot, 0, 12), slot, bonus: emptyBonus() }));
     const s = createBattle(party, ENCOUNTERS.find(e => e.id === 'F10_BOSS')!, 10, 'bw-test');
     const ev = simulate(s);
     const tele = new Set(ev.filter(e => e.t === 'telegraph').map(e => (e as { skill: string }).skill));
@@ -284,5 +284,31 @@ describe('gear upgrade hints', () => {
     expect(autoEquip(p, k.uuid).ok).toBe(true);
     expect(k.gear.ring).toBe('tst1');
     expect(upgradeCount(p, k)).toBe(0);
+  });
+
+  test('endless tower: a deeper stretch opens after its boss and plays on absolute floors', () => {
+    const p = newProfile('deep');
+    summon(p, 1);
+    p.formation[0] = p.roster[0].uuid;
+    expect(startRun(p, 10)).toBeTruthy(); // floor 10 boss not beaten yet
+    expect(startRun(p, 7)).toBeTruthy();
+    expect(p.run).toBeUndefined();
+    p.stats.highestFloor = 10;
+    expect(maxStartBase(p)).toBe(10);
+    expect(startRun(p, 20)).toBeTruthy();
+    expect(startRun(p, 10)).toBeUndefined();
+    const run = p.run!;
+    expect(run.floor).toBe(11);
+    expect(floorNodes(run).length).toBeGreaterThan(0);
+    expect(chooseNode(p, 0)).toBeUndefined();
+    expect(run.battle!.floor).toBe(11);
+    // same encounter, deeper stat tier than floor 1
+    const hp11 = run.battle!.state.units.filter(u => u.side === 'e').reduce((a, u) => a + u.maxHp, 0);
+    const q = newProfile('deep'); summon(q, 1); q.formation[0] = q.roster[0].uuid; startRun(q); chooseNode(q, 0);
+    const hp1 = q.run!.battle!.state.units.filter(u => u.side === 'e').reduce((a, u) => a + u.maxHp, 0);
+    expect(hp11).toBeGreaterThan(hp1 * 1.5);
+    run.floor = 20;
+    expect(floorNodes(run)[0].kind).toBe('boss');
+    expect(floorName(15)).toContain('มินิบอส');
   });
 });

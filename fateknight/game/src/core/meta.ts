@@ -41,7 +41,7 @@ export function summonOne(rng: Rng, pity: Pity, uuid: string): SummonResult {
 }
 
 // ------------------------------------------------------------------ EXP / levels
-export const LEVEL_CAP = 30; // P1 content cap
+export const LEVEL_CAP = 100; // the tower has no top floor; past the cap, gear and Fate carry the climb
 export const expToNext = (L: number) => Math.round(35 + 12 * L + 2 * L * L);
 /** team EXP of a battle on floor F (split between surviving participants) */
 export const battleExp = (F: number, kind: NodeKind) => Math.round((35 + 12 * F + 2 * F * F) * (kind === 'boss' ? 2.5 : kind === 'elite' ? 1.5 : 1) * EXP_TUNE);
