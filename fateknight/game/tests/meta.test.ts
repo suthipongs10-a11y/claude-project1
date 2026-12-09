@@ -143,3 +143,43 @@ describe('tower runs (GDD ch.14-16)', () => {
     expect(p.res.gold).toBe(g + Math.floor(unbanked * 0.7));
   });
 });
+
+describe('P2 segment (floors 6-10)', () => {
+  test('Briar Warden rotates telegraphed moves and enters phases at 60% / 30%', async () => {
+    const { createBattle, simulate, emptyBonus } = await import('../src/core/battle');
+    const { ENCOUNTERS } = await import('../src/core/data');
+    const { rollKnight } = await import('../src/core/knight');
+    const r = new Rng(seedState('bw'));
+    const party = ['K003', 'K001', 'K031', 'K021', 'K062'].map((c, slot) => ({ knight: rollKnight(r, c, 'u' + slot, 2, 12), slot, bonus: emptyBonus() }));
+    const s = createBattle(party, ENCOUNTERS.find(e => e.id === 'F10_BOSS')!, 10, 'bw-test');
+    const ev = simulate(s);
+    const tele = new Set(ev.filter(e => e.t === 'telegraph').map(e => (e as { skill: string }).skill));
+    expect(tele.has('BW_BRIAR_CLEAVE') && tele.has('BW_ROOT_SNARE')).toBe(true);
+    expect(ev.filter(e => e.t === 'phase').length).toBe(2);
+  });
+  test('the floor-5 mini-boss opens a camp with free retreat that banks everything', () => {
+    const p = newProfile('camp-test');
+    summon(p, 1); summon(p, 1);
+    for (const k of p.roster.slice()) for (let i = 0; i < 3; i++) train(p, k.uuid);
+    startRun(p);
+    let guard = 0;
+    while (p.run && !p.run.done && !p.run.camp && guard++ < 20) {
+      const run = p.run;
+      const opts = run.map[run.floor - 1];
+      chooseNode(p, Math.max(0, opts.findIndex(n => n.kind === 'battle' || n.kind === 'boss' || n.kind === 'rest')));
+      if (run.battle) { simulate(run.battle.state); finishBattle(p); }
+    }
+    expect(p.run?.camp).toBe(true);
+    expect(p.run?.floor).toBe(6);
+    const gold = p.res.gold, loot = p.run!.loot.gold;
+    retreat(p, false);
+    expect(p.res.gold).toBe(gold + loot);
+    expect(p.run?.done).toBe('retreated');
+  });
+  test('synergy: two of a family switch the tier-2 bonus on', async () => {
+    const { activeSynergies } = await import('../src/core/synergy');
+    const a = activeSynergies(['K001', 'K001', 'K003']);
+    expect(a.find(x => x.def.family === 'martial')!.tiers.length).toBe(1);
+    expect(a.find(x => x.def.family === 'guardian')!.tiers.length).toBe(0);
+  });
+});

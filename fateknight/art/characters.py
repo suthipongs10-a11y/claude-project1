@@ -24,9 +24,18 @@ ENEMIES = {
                            style='bow', build='skeleton', cape=False, eyes='cyan'),
     'e_bone_guard': Spec(armor='rust', trim='bone', cloth='cloth_dk', helm='skull_helm', weapon='shortsword',
                          offhand='round', style='shield', build='skeleton', cape=False, eyes='cyan'),
+    # floors 6-10 (Whispering Woods deep): poison casters, a healer and a root-bound tank
+    'e_spore_shaman': Spec(armor='moss', trim='wood', cloth='forest', helm='hood', weapon='staff',
+                           style='staff', build='light', eyes='green', glow='green', tattered=True),
+    'e_moss_druid': Spec(armor='leather', trim='moss', cloth='forest', helm='mage', weapon='staff',
+                         style='staff', eyes='green', glow='green'),
+    'e_thorn_sentinel': Spec(armor='bronze_gr', trim='thorn', cloth='cloth_dk', helm='thorn', weapon='mace',
+                             offhand='tower', style='shield', build='heavy', eyes='green', spikes=True),
 }
 
 BOSSES = {
     'b_thorn_knight': Spec(armor='bronze_gr', trim='thorn', cloth='blood', helm='thorn', weapon='thornblade',
                            style='melee2h', build='heavy', tattered=True, eyes='red', spikes=True),
+    'b_briar_warden': Spec(armor='moss', trim='thorn', cloth='forest', helm='horned', weapon='thornblade',
+                           style='melee2h', build='heavy', tattered=True, eyes='green', glow='green', spikes=True),
 }

@@ -29,6 +29,7 @@ export interface Action {
   windup: number;
   total: number;
   resolved: boolean;
+  pattern?: boolean;
 }
 
 export interface Unit {
@@ -55,7 +56,9 @@ export interface Unit {
   basic: string;
   skills: string[];
   ultimate?: string;
-  pattern?: { skill: string; every: number; first: number; next: number };
+  pattern?: { skill: string; every: number; first: number; next: number; cycle?: string[]; i: number; queue?: string };
+  phases?: { at: number; skill: string; hasten: number; name: string }[];
+  healer?: boolean;
   statuses: Status[];
   barrier: number;
   guardedBy?: string;
@@ -100,6 +103,7 @@ export type BattleEvent =
   | { t: 'deathsdoor'; unit: string }
   | { t: 'death'; unit: string; killer?: string }
   | { t: 'rage'; pct: number }
+  | { t: 'phase'; unit: string; name: string }
   | { t: 'end'; result: 'win' | 'loss' };
 
 // ------------------------------------------------------------------ layout
@@ -183,7 +187,8 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
       melee: e.range === 'melee', reach: e.range === 'melee' ? (e.boss ? 34 : 24) : 230,
       maxHp: hp, hp, patk: atk, matk: atk, armor: e.armor, resist: e.resist, speed: e.speed, dex: e.dex, agi: e.agi,
       basic: e.basic, skills: [...e.skills],
-      pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2 } : undefined,
+      pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2, i: 0 } : undefined,
+      phases: e.phases?.map(x => ({ ...x })), healer: !!e.healer,
     }));
   });
   return { version: 2, rng: seedState(seed), floor, time: 0, units, projectiles: [], nextPid: 1, rage: 0, phase: 'fight' };
@@ -247,7 +252,7 @@ function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
 }
 
 function chooseSkill(s: BattleState, u: Unit): string | undefined {
-  if (u.pattern && s.time >= u.pattern.next) return u.pattern.skill;
+  if (u.pattern && s.time >= u.pattern.next) return u.pattern.queue ?? u.pattern.skill;
   if (u.ultimate && u.energy >= 100) return u.ultimate;
   for (const id of u.skills) {
     if ((u.cd[id] ?? 0) > 0) continue;
@@ -366,7 +371,7 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
       case 'heal':
         for (const t of targets) {
           if (!t.alive) continue;
-          const real = Math.min(Math.floor((10 + 2 * u.wis) * e.coef * (1 + u.mod.heal)), t.maxHp - t.hp);
+          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal)), t.maxHp - t.hp);
           t.hp += real;
           u.tally.heal += real;
           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });
@@ -403,12 +408,17 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
 
 function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], ev: BattleEvent[]) {
   const sk = SKILLS[skillId];
-  const isPattern = u.pattern?.skill === skillId;
+  const isPattern = !!u.pattern && s.time >= u.pattern.next && (u.pattern.queue ?? u.pattern.skill) === skillId;
   const windup = isPattern ? 1.1 : sk.ultimate ? ULT_WINDUP : skillId === u.basic ? 0.17 : 0.25;
   const total = windup + (sk.ultimate ? 0.55 : skillId === u.basic ? 0.33 : 0.4);
-  u.action = { skill: skillId, targets: targets.map(t => t.id), t: 0, windup, total, resolved: false };
+  u.action = { skill: skillId, targets: targets.map(t => t.id), t: 0, windup, total, resolved: false, pattern: isPattern };
   if (sk.ultimate) u.energy = 0;
-  else if (isPattern) u.pattern!.next = s.time + u.pattern!.every;
+  else if (isPattern) {
+    const pt = u.pattern!;
+    pt.next = s.time + pt.every;
+    if (pt.queue) pt.queue = undefined;
+    else if (pt.cycle) { pt.i++; pt.skill = pt.cycle[pt.i % pt.cycle.length]; }
+  }
   else if (skillId === u.basic) u.atkCd = atkInterval(u);
   else if (sk.cooldown > 0) u.cd[skillId] = sk.cooldown * COOLDOWN_SEC * (1 - u.mod.cdr);
   if (isPattern) ev.push({ t: 'telegraph', unit: u.id, skill: skillId, target: targets[0].id, dur: windup });
@@ -424,7 +434,7 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
     if (!targets.length) return;
   }
   ev.push({ t: 'strike', unit: u.id, skill: a.skill, targets: targets.map(t => t.id) });
-  if (u.pattern?.skill === a.skill && targets[0]) {
+  if (a.pattern && sk.dash && targets[0]) {
     // boss charge: dash through to the target
     const t = targets[0];
     const toX = t.x - u.face * u.reach;
@@ -512,6 +522,14 @@ export function tick(s: BattleState): BattleEvent[] {
     // decide
     const enemies = living(s, foe(u.side));
     if (!enemies.length) continue;
+    // boss phases (GDD ch.13): crossing an HP threshold queues a one-off move and hastens the rhythm
+    if (u.phases?.length && u.pattern && hpPct(u) <= u.phases[0].at) {
+      const ph = u.phases.shift()!;
+      u.pattern.queue = ph.skill;
+      u.pattern.every *= ph.hasten;
+      u.pattern.next = Math.min(u.pattern.next, s.time + 0.3);
+      ev.push({ t: 'phase', unit: u.id, name: ph.name });
+    }
     const skillId = chooseSkill(s, u);
     // the unit's engagement target (sticky); skills may aim elsewhere but never change who we walk to
     const engage = pickTargets(s, u, SKILLS[u.basic])[0];
@@ -519,13 +537,13 @@ export function tick(s: BattleState): BattleEvent[] {
       u.target = engage.id;
       u.face = engage.x >= u.x ? 1 : -1;
     }
-    const canHit = (t: Unit | undefined) => !!t && (t.side === u.side || reachOk(u, t));
+    const canHit = (t: Unit | undefined, sk?: SkillDef) => !!t && (t.side === u.side || !!sk?.anyRange || reachOk(u, t));
     let acted = false;
     for (const id of skillId ? (skillId === u.basic ? [skillId] : [skillId, u.basic]) : []) {
       if (id === u.basic && u.atkCd > 0) continue;
       const sk = SKILLS[id];
       let tg = pickTargets(s, u, sk);
-      if (isHostile(sk) && !canHit(tg[0])) {
+      if (isHostile(sk) && !canHit(tg[0], sk)) {
         // aimed target is out of reach: melee units hit whoever they are already fighting instead
         if (sk.target === 'enemy_all') tg = canHit(engage) ? tg : [];
         else tg = canHit(engage) ? [engage] : [];

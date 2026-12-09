@@ -196,11 +196,12 @@ def soul_rune(d: ImageDraw.ImageDraw, x, y, rnd):
         d.ellipse([x - 3, y - 3, x + 3, y + 3], outline=c); d.point((x, y), fill='#bdf8ff')
 
 
-def tower_hall(seed=11) -> Image.Image:
+def tower_hall(seed=11, deep=False) -> Image.Image:
+    """deep=True: floors 6-9, the forest has swallowed the hall (more roots, moss, poison-green light)"""
     rnd = random.Random(seed)
     im = Image.new('RGB', (W, H), '#0e0d15')
     d = ImageDraw.Draw(im)
-    wall_cols = ['#232131', '#262435', '#211f2e', '#29273a', '#1f1d2b']
+    wall_cols = ['#1f2427', '#222a2a', '#1c2123', '#25302d', '#1a1f20'] if deep else ['#232131', '#262435', '#211f2e', '#29273a', '#1f1d2b']
     bricks(d, 0, 0, W, FLOOR_Y, rnd, wall_cols)
     # vertical darkening toward the ceiling (vaulted gloom)
     arr = np.array(im).astype(np.float32)
@@ -260,15 +261,27 @@ def tower_hall(seed=11) -> Image.Image:
             continue
         soul_rune(d, x + rnd.randint(-3, 3), 176 + rnd.randint(-2, 2), rnd)
     # roots spilling down from the ceiling and up from the floor seam
-    for x in rnd.sample(range(20, W - 20, 12), 9):
-        roots(d, rnd, x, 0, rnd.randint(5, 14), True)
-    for x in rnd.sample(range(20, W - 20, 16), 6):
-        roots(d, rnd, x, FLOOR_Y, rnd.randint(3, 6), False)
+    for x in rnd.sample(range(20, W - 20, 12 if not deep else 6), 9 if not deep else 26):
+        roots(d, rnd, x, 0, rnd.randint(5, 14) + (8 if deep else 0), True)
+    for x in rnd.sample(range(20, W - 20, 16 if not deep else 8), 6 if not deep else 18):
+        roots(d, rnd, x, FLOOR_Y, rnd.randint(3, 6) + (4 if deep else 0), False)
+    if deep:
+        # moss carpets on sills and the skirting, glowing spore pods
+        for _ in range(140):
+            x, y = rnd.randrange(W), rnd.choice([FLOOR_Y - 7, FLOOR_Y - 6, 184, 185, rnd.randint(0, FLOOR_Y)])
+            d.point((x, y), fill=rnd.choice(['#2b3d2a', '#3f5a33', '#24361f']))
+        for _ in range(10):
+            x, y = rnd.randrange(30, W - 30), rnd.randint(20, 200)
+            d.ellipse([x - 2, y - 2, x + 2, y + 2], fill='#6aa83a'); d.point((x, y), fill='#d0ff90')
     # skirting ledge where wall meets floor
     d.rectangle([0, FLOOR_Y - 6, W, FLOOR_Y], fill='#2e2b3a')
     d.line([(0, FLOOR_Y - 6), (W, FLOOR_Y - 6)], fill='#4a4658')
-    stone_floor(im, rnd)
+    stone_floor(im, rnd, cols=('#1d2224', '#20272a', '#1a1f21', '#242c2c') if deep else ('#201e2a', '#24222f', '#1d1b27', '#282634'))
     d = ImageDraw.Draw(im)
+    if deep:
+        for _ in range(60):  # moss creeping over the flagstones
+            x, y = rnd.randrange(W), rnd.randint(FLOOR_Y + 2, H - 2)
+            d.line([(x, y), (x + rnd.randint(1, 5), y)], fill=rnd.choice(['#22351c', '#2b3d2a', '#1d2a1c']))
     # moonlight shafts from the windows onto the floor (dithered)
     arr = np.array(im).astype(np.float32)
     for wx in (180, 460):
@@ -284,6 +297,9 @@ def tower_hall(seed=11) -> Image.Image:
     glow(arr, 40, FLOOR_Y + 20, 110, '#ff8a3a', 0.35, sy=0.35)
     glow(arr, 600, FLOOR_Y + 20, 110, '#ff8a3a', 0.35, sy=0.35)
     glow(arr, 320, 66, 40, '#4fd6e0', 0.35)
+    if deep:
+        for gx, gy in ((120, 250), (520, 270), (320, 300)):
+            glow(arr, gx, gy, 120, '#6aa83a', 0.22, sy=0.4)
     # vignette at the bottom corners
     vig = np.clip((np.abs(xs - 320) / 320) ** 2 * 0.6 + np.clip((ys - 300) / 60, 0, 1) * 0.3, 0, 0.7)
     vm = vig > BAYER[ys % 4, xs % 4] * 1.2
@@ -380,4 +396,5 @@ if __name__ == '__main__':
     os.makedirs(out, exist_ok=True)
     tower_hall().save(os.path.join(out, 'bg_tower_hall.png'))
     tower_top().save(os.path.join(out, 'bg_tower_top.png'))
+    tower_hall(seed=29, deep=True).save(os.path.join(out, 'bg_tower_deep.png'))
     print('tower backdrops ok')

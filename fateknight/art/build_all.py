@@ -53,6 +53,8 @@ def main():
         previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10]))
     f, cell = beast.build_thorn_beast()
     previews.append(save('e_thorn_beast', f, cell, manifest, [48, 86]))
+    f, cell = beast.build_thorn_beast(beast.WOLF)
+    previews.append(save('e_briar_wolf', f, cell, manifest, [48, 86]))
     for key, spec in BOSSES.items():
         f, cell = build_humanoid(key, spec, S=1.5, cell=144)
         previews.append(save(key, f, cell, manifest, [round(144 * 0.42), 144 - 15]))
@@ -62,6 +64,7 @@ def main():
     import tower_bg
     tower_bg.tower_hall().save(os.path.join(OUT, 'bg', 'bg_tower_hall.png'))
     tower_bg.tower_top().save(os.path.join(OUT, 'bg', 'bg_tower_top.png'))
+    tower_bg.tower_hall(seed=29, deep=True).save(os.path.join(OUT, 'bg', 'bg_tower_deep.png'))
     fximg, fxmeta = fx.build()
     fximg.save(os.path.join(OUT, 'sprites', 'fx.png'))
     manifest['fx'] = {'file': 'sprites/fx.png', 'cell': fx.C, 'pivot': [16, 16], 'anims': {k: dict(v, fps=16) for k, v in fxmeta.items()}}

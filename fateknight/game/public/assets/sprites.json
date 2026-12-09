@@ -359,6 +359,126 @@
    }
   }
  },
+ "e_spore_shaman": {
+  "file": "sprites/e_spore_shaman.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "e_moss_druid": {
+  "file": "sprites/e_moss_druid.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "e_thorn_sentinel": {
+  "file": "sprites/e_thorn_sentinel.png",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
  "e_thorn_beast": {
   "file": "sprites/e_thorn_beast.png",
   "cell": 96,
@@ -399,8 +519,88 @@
    }
   }
  },
+ "e_briar_wolf": {
+  "file": "sprites/e_briar_wolf.png",
+  "cell": 96,
+  "pivot": [
+   48,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
  "b_thorn_knight": {
   "file": "sprites/b_thorn_knight.png",
+  "cell": 144,
+  "pivot": [
+   60,
+   129
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   }
+  }
+ },
+ "b_briar_warden": {
+  "file": "sprites/b_briar_warden.png",
   "cell": 144,
   "pivot": [
    60,

@@ -4,6 +4,11 @@ from __future__ import annotations
 from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, poly, polar, rot
 
 CELL = 96
+THORN = dict(body=RAMPS['thorn'], mane=RAMPS['moss'], horn=RAMPS['bone'], eye=GLOW['red'][1])
+# Briar Wolf: ash-grey pelt, poison-green mane and eyes
+WOLF = dict(body=['#121215', '#26262c', '#3e3f48', '#62646f'], mane=['#0f1e0c', '#1f3d16', '#3a6e22', '#6aa83a'],
+            horn=['#2a2016', '#4a3a26', '#7a6448', '#b09a74'], eye=GLOW['green'][1])
+PAL = THORN
 X0, Y0 = 44, 86
 
 
@@ -18,33 +23,33 @@ def draw(p: dict):
     def leg(hip, paw, darken):
         foot = (X0 + paw[0], Y0 - 1 + paw[1])
         knee = ik2(hip, foot, 9, 9, 1 if paw is paws[0] or paw is paws[2] else -1)
-        im, d = cv.new(); limb(d, [hip, knee, foot], 4); cv.add(im, RAMPS['thorn'], darken=darken)
+        im, d = cv.new(); limb(d, [hip, knee, foot], 4); cv.add(im, PAL['body'], darken=darken)
         im, d = cv.new(); poly(d, [(foot[0] - 2, foot[1] - 1), (foot[0] + 4, foot[1] - 1), (foot[0] + 4, foot[1] + 1), (foot[0] - 2, foot[1] + 1)])
-        cv.add(im, RAMPS['thorn'], darken=darken + 1)
+        cv.add(im, PAL['body'], darken=darken + 1)
 
     # tail
     im, d = cv.new()
     tb = body([(bx - 15, by - 2)])[0]
     t = p.get('tail', 0)
     limb(d, [tb, (tb[0] - 6, tb[1] - 4 - t), (tb[0] - 9, tb[1] - 10 - t)], 3)
-    cv.add(im, RAMPS['moss'], darken=1)
+    cv.add(im, PAL['mane'], darken=1)
     leg(hip_b, paws[0], 1)
     leg(hip_f, paws[1], 1)
     # body
     im, d = cv.new()
     poly(d, body([(bx - 16, by - 4), (bx - 8, by - 9), (bx + 6, by - 10), (bx + 14, by - 7), (bx + 15, by + 2),
                   (bx + 8, by + 7), (bx - 6, by + 7), (bx - 15, by + 4)]))
-    cv.add(im, RAMPS['thorn'])
+    cv.add(im, PAL['body'])
     # moss mane
     im, d = cv.new()
     poly(d, body([(bx - 2, by - 10), (bx + 8, by - 11), (bx + 16, by - 7), (bx + 15, by - 1), (bx + 6, by - 5), (bx - 2, by - 6)]))
-    cv.add(im, RAMPS['moss'])
+    cv.add(im, PAL['mane'])
     # thorn crest
     im, d = cv.new()
     for i, (x, h) in enumerate([(-12, 6), (-7, 8), (-2, 10), (3, 9), (8, 8), (12, 6)]):
         base = body([(bx + x - 2, by - 8), (bx + x + 2, by - 9), (bx + x - 1 - i * 0.3, by - 9 - h)])
         poly(d, base)
-    cv.add(im, RAMPS['bone'])
+    cv.add(im, PAL['horn'])
     leg(hip_b, paws[2], 0)
     leg(hip_f, paws[3], 0)
     # head
@@ -54,17 +59,17 @@ def draw(p: dict):
     hs = lambda pts: rot(pts, (hx, hy), ha)
     im, d = cv.new()
     poly(d, hs([(0, 6 + jaw * 2), (8, 4 + jaw * 4), (14, 4 + jaw * 5), (14, 6 + jaw * 5), (3, 9)]))
-    cv.add(im, RAMPS['thorn'], darken=1)
+    cv.add(im, PAL['body'], darken=1)
     im, d = cv.new()
     poly(d, hs([(-4, -3), (2, -7), (8, -4), (15, -1), (16, 3), (8, 4), (0, 6), (-4, 4)]))
-    cv.add(im, RAMPS['thorn'])
+    cv.add(im, PAL['body'])
     im, d = cv.new()
     poly(d, hs([(1, -6), (3, -12), (5, -6)]))
     poly(d, hs([(12, 3), (14, 7 + jaw * 2), (15, 3)]))
-    cv.add(im, RAMPS['bone'])
+    cv.add(im, PAL['horn'])
     im, d = cv.new()
     d.point(P(*hs([(8, -2)])[0]), fill=1); d.point(P(*hs([(9, -2)])[0]), fill=1)
-    cv.add_overlay(im, GLOW['red'][1])
+    cv.add_overlay(im, PAL['eye'])
     return cv.render()
 
 
@@ -75,7 +80,9 @@ def _p(**kw):
     return p
 
 
-def build_thorn_beast():
+def build_thorn_beast(pal=None):
+    global PAL
+    PAL = pal or THORN
     idle = [_p(dy=b, tail=t, jaw=j) for b, t, j in zip([0, 0, 1, 1, 1, 0], [0, 1, 2, 2, 1, 0], [0, 0, 0.2, 0.3, 0.2, 0])]
     cyc = [(-12, 8, -9, 11), (-9, 11, -12, 8)]
     walk = []

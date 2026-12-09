@@ -29,7 +29,11 @@ export interface SkillDef {
   /** for AI utility: only use when condition holds */
   when?: 'ally_hurt' | 'always';
   anim: 'attack' | 'guard';
-  fx: 'slash' | 'heavy' | 'arrow' | 'holy' | 'rune' | 'dark' | 'bite' | 'shield';
+  fx: 'slash' | 'heavy' | 'arrow' | 'holy' | 'rune' | 'dark' | 'bite' | 'shield' | 'poison';
+  /** boss charge: dash through to the target before the hit */
+  dash?: boolean;
+  /** lands wherever the target stands (telegraphed boss spells): no reach check */
+  anyRange?: boolean;
 }
 
 export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken';
@@ -109,7 +113,28 @@ export const SKILLS: Record<string, SkillDef> = {
   E_BONEGUARD: { id: 'E_BONEGUARD', name: 'Bone Wall', target: 'ally_lowest', cooldown: 3, anim: 'guard', fx: 'shield', when: 'ally_hurt',
     effects: [{ kind: 'guard' }, { kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }] },
   E_THORN_CHARGE: { id: 'E_THORN_CHARGE', name: 'Thorn Charge', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'heavy',
-    effects: [{ kind: 'damage', coef: 1.9, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
+    effects: [{ kind: 'damage', coef: 1.9, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }], dash: true },
+
+  // floors 6-10: Whispering Woods deep (poison / beast)
+  E_REND: { id: 'E_REND', name: 'Rending Lunge', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'bite',
+    effects: [{ kind: 'damage', coef: 1.35, type: 'physical' }, { kind: 'status', status: 'poison', turns: 2, stacks: 1 }] },
+  E_SPORE_BOLT: { id: 'E_SPORE_BOLT', name: 'Spore Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'poison',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
+  E_SPORE_CLOUD: { id: 'E_SPORE_CLOUD', name: 'Spore Cloud', target: 'enemy_all', cooldown: 4, anim: 'attack', fx: 'poison', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.35, type: 'magic' }, { kind: 'status', status: 'poison', turns: 3, stacks: 1 }] },
+  E_MOSS_MEND: { id: 'E_MOSS_MEND', name: 'Moss Mend', target: 'ally_lowest', cooldown: 3, anim: 'attack', fx: 'holy', when: 'ally_hurt',
+    effects: [{ kind: 'heal', coef: 1.1 }, { kind: 'cleanse', count: 1 }] },
+  E_ROOT_SLAM: { id: 'E_ROOT_SLAM', name: 'Root Slam', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'heavy',
+    effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }, { kind: 'status', status: 'slow', turns: 2 }] },
+  // Briar Warden (floor 10): rotating telegraphed moves + phases
+  BW_BRIAR_CLEAVE: { id: 'BW_BRIAR_CLEAVE', name: 'Briar Cleave', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'heavy', dash: true,
+    effects: [{ kind: 'damage', coef: 1.8, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
+  BW_ROOT_SNARE: { id: 'BW_ROOT_SNARE', name: 'Root Snare', target: 'enemy_all', cooldown: 0, anim: 'attack', fx: 'poison', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.55, type: 'magic' }, { kind: 'status', status: 'slow', turns: 2 }] },
+  BW_THORN_LANCE: { id: 'BW_THORN_LANCE', name: 'Thorn Lance', target: 'enemy_back', cooldown: 0, anim: 'attack', fx: 'poison', anyRange: true,
+    effects: [{ kind: 'damage', coef: 1.5, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 1 }] },
+  BW_BRIAR_BLOOM: { id: 'BW_BRIAR_BLOOM', name: 'Briar Bloom', target: 'enemy_all', cooldown: 0, anim: 'attack', fx: 'poison', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
 };
 
 export interface EnemyDef {
@@ -124,7 +149,12 @@ export interface EnemyDef {
   sprite: string;
   boss?: boolean;
   /** skill forced on a fixed rhythm and telegraphed as intent (bosses) */
-  pattern?: { skill: string; every: number; first: number };
+  /** skill forced on a fixed rhythm and telegraphed as intent (bosses); cycle rotates through several moves */
+  pattern?: { skill: string; every: number; first: number; cycle?: string[] };
+  /** HP thresholds (fraction) that trigger a phase: one-off skill + faster pattern (GDD ch.13: phases at 60/30%) */
+  phases?: { at: number; skill: string; hasten: number; name: string }[];
+  /** enemy heals scale off attack instead of WIS */
+  healer?: boolean;
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
@@ -139,6 +169,18 @@ export const ENEMIES: Record<string, EnemyDef> = {
   B_THORN_KNIGHT: { id: 'B_THORN_KNIGHT', name: 'Thorn Knight', nameTh: 'อัศวินหนาม', hp: 450, atk: 38, armor: 24, speed: 62, dex: 12, agi: 8, resist: 18,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_thorn_knight', boss: true,
     pattern: { skill: 'E_THORN_CHARGE', every: 3, first: 3 } },
+  E_BRIAR_WOLF: { id: 'E_BRIAR_WOLF', name: 'Briar Wolf', nameTh: 'หมาป่าหนามพิษ', hp: 95, atk: 30, armor: 7, speed: 78, dex: 14, agi: 18, resist: 6,
+    range: 'melee', skills: ['E_REND'], basic: 'BASIC_MELEE', sprite: 'e_briar_wolf' },
+  E_SPORE_SHAMAN: { id: 'E_SPORE_SHAMAN', name: 'Spore Shaman', nameTh: 'หมอผีสปอร์', hp: 85, atk: 24, armor: 5, speed: 60, dex: 12, agi: 9, resist: 14,
+    range: 'ranged', skills: ['E_SPORE_CLOUD'], basic: 'E_SPORE_BOLT', sprite: 'e_spore_shaman' },
+  E_MOSS_DRUID: { id: 'E_MOSS_DRUID', name: 'Moss Druid', nameTh: 'ดรูอิดตะไคร่', hp: 95, atk: 20, armor: 6, speed: 58, dex: 10, agi: 8, resist: 14,
+    range: 'ranged', skills: ['E_MOSS_MEND'], basic: 'E_SPORE_BOLT', sprite: 'e_moss_druid', healer: true },
+  E_THORN_SENTINEL: { id: 'E_THORN_SENTINEL', name: 'Thorn Sentinel', nameTh: 'ทหารยามหนาม', hp: 200, atk: 22, armor: 28, speed: 50, dex: 9, agi: 6, resist: 14,
+    range: 'melee', skills: ['E_BONEGUARD', 'E_ROOT_SLAM'], basic: 'BASIC_MELEE', sprite: 'e_thorn_sentinel' },
+  B_BRIAR_WARDEN: { id: 'B_BRIAR_WARDEN', name: 'Briar Warden', nameTh: 'ผู้พิทักษ์พงหนาม', hp: 560, atk: 40, armor: 26, speed: 62, dex: 13, agi: 9, resist: 22,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_briar_warden', boss: true,
+    pattern: { skill: 'BW_BRIAR_CLEAVE', every: 3, first: 3, cycle: ['BW_BRIAR_CLEAVE', 'BW_ROOT_SNARE', 'BW_THORN_LANCE'] },
+    phases: [{ at: 0.6, skill: 'BW_BRIAR_BLOOM', hasten: 0.85, name: 'พงหนามบานสะพรั่ง' }, { at: 0.3, skill: 'BW_BRIAR_BLOOM', hasten: 0.8, name: 'ป่าคลั่ง' }] },
 };
 
 export interface EncounterDef {
@@ -157,4 +199,12 @@ export const ENCOUNTERS: EncounterDef[] = [
   { id: 'F3_B', slots: ['E_HOLLOW_SQUIRE', 'E_THORN_BEAST', 'E_THORN_BEAST', null, 'E_GRAVE_ARCHER'] },
   { id: 'F4_B', slots: ['E_BONE_GUARD', 'E_BONE_GUARD', 'E_GRAVE_ARCHER', null, 'E_GRAVE_ARCHER'] },
   { id: 'F5_BOSS', slots: ['B_THORN_KNIGHT', null, null, 'E_GRAVE_ARCHER', null] },
+  { id: 'F6_A', slots: ['E_THORN_SENTINEL', 'E_BRIAR_WOLF', 'E_SPORE_SHAMAN', null, 'E_GRAVE_ARCHER'] },
+  { id: 'F6_B', slots: ['E_BRIAR_WOLF', 'E_BRIAR_WOLF', 'E_MOSS_DRUID', 'E_THORN_BEAST', null] },
+  { id: 'F7_A', slots: ['E_THORN_SENTINEL', 'E_HOLLOW_SQUIRE', 'E_SPORE_SHAMAN', 'E_MOSS_DRUID', null] },
+  { id: 'F7_B', slots: ['E_BRIAR_WOLF', 'E_THORN_BEAST', 'E_SPORE_SHAMAN', null, 'E_SPORE_SHAMAN'] },
+  { id: 'F8_A', slots: ['E_THORN_SENTINEL', 'E_BRIAR_WOLF', 'E_MOSS_DRUID', 'E_SPORE_SHAMAN', null] },
+  { id: 'F8_B', slots: ['E_THORN_SENTINEL', 'E_THORN_SENTINEL', 'E_SPORE_SHAMAN', 'E_MOSS_DRUID', null] },
+  { id: 'F9_A', slots: ['E_BRIAR_WOLF', 'E_THORN_SENTINEL', 'E_SPORE_SHAMAN', 'E_MOSS_DRUID', null] },
+  { id: 'F10_BOSS', slots: ['B_BRIAR_WARDEN', null, null, 'E_SPORE_SHAMAN', null] },
 ];

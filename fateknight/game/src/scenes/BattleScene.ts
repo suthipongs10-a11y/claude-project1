@@ -4,7 +4,7 @@ import { SKILLS } from '../core/data';
 import { CLASSES } from '../core/data';
 
 /** what the battle scene needs: a live engine state (mutated in place; the caller saves it) */
-export interface BattleInit { state: BattleState; title: string; sub: string; banner?: boolean }
+export interface BattleInit { state: BattleState; title: string; sub: string; banner?: boolean; bg?: string }
 import { SPRITES } from './BootScene';
 import { COL, Vfx } from './Vfx';
 
@@ -70,7 +70,7 @@ export class BattleScene extends Phaser.Scene {
     uiCam.ignore(this.world);
 
     const bossFloor = this.init0.state.units.some(u => u.boss);
-    this.world.add(this.add.image(0, 0, bossFloor ? 'bg_tower_top' : 'bg_tower_hall').setOrigin(0).setDepth(-1000));
+    this.world.add(this.add.image(0, 0, this.init0.bg ?? (bossFloor ? 'bg_tower_top' : 'bg_tower_hall')).setOrigin(0).setDepth(-1000));
     this.shadows = this.add.graphics().setDepth(-10);
     this.dim = this.add.rectangle(320, 180, 640, 360, 0x05040a, 0).setDepth(-5);
     this.bars = this.add.graphics().setDepth(5000);
@@ -272,6 +272,11 @@ export class BattleScene extends Phaser.Scene {
           const f = v.unit.face;
           if (sk.fx === 'holy') { this.vfx.beam(tu.x, tu.y, COL.holy, 130, 1, 650); this.vfx.runes(tu.x, tu.y, COL.gold, 20, 650, 1); }
           else if (sk.fx === 'shield') { this.vfx.shock(tu.x, tu.y - 20, COL.holy, 26, 320); this.vfx.flare(tu.x, tu.y - 20, COL.holy, 0.7, 300); }
+          else if (sk.fx === 'poison') {
+            this.vfx.ring(tu.x, tu.y, COL.poison, 34, 420);
+            this.vfx.burst(tu.x, hy + 6, { tex: 'flame', n: 10, tint: [COL.poison, 0x2a6a1a, 0xd0ff90], speed: [15, 60], angle: [230, 310], gravity: -60, life: [400, 800], spread: 12, scale: [0.5, 0] });
+            this.vfx.flare(tu.x, hy, COL.poison, 0.6, 300);
+          }
           else if (sk.fx === 'bite') { this.vfx.claw(tu.x, hy, COL.blood, 1, f); this.fx('fx', 'claw', tu.x, hy, 0xffffff, 1.1); }
           else if (sk.fx === 'dark') { this.vfx.slash(tu.x, hy, COL.blood, 1.3, f, 0.3); this.vfx.burst(tu.x, hy, { n: 10, tint: [COL.blood, COL.dark], speed: [40, 140] }); }
           else if (sk.fx === 'heavy') {
@@ -286,7 +291,7 @@ export class BattleScene extends Phaser.Scene {
       case 'proj': {
         if (!v) return;
         const sk = SKILLS[e.skill];
-        const kind = sk.fx === 'rune' ? 'rune' : e.skill === 'SK_BOW_01' ? 'gold' : 'arrow';
+        const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : e.skill === 'SK_BOW_01' ? 'gold' : 'arrow';
         const from: [number, number] = [v.unit.x + v.unit.face * 12, v.unit.y - 30];
         const pr = this.vfx.projectile(kind, from[0], from[1]);
         this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
@@ -304,7 +309,7 @@ export class BattleScene extends Phaser.Scene {
         const src = this.views.get(e.source);
         const sk = e.skill ? SKILLS[e.skill] : undefined;
         const tint = !sk ? COL.white : sk.fx === 'rune' ? COL.arcane : sk.fx === 'dark' ? COL.blood : sk.fx === 'heavy' || sk.ultimate ? COL.gold
-          : sk.fx === 'bite' ? COL.red : src?.unit.side === 'e' ? 0xffa080 : COL.steel;
+          : sk.fx === 'bite' ? COL.red : sk.fx === 'poison' ? COL.poison : src?.unit.side === 'e' ? 0xffa080 : COL.steel;
         this.vfx.hit(u.x, hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit);
         this.float(v, `${e.amount}${e.crit ? '!' : ''}`, e.crit ? '#ffe060' : u.side === 'p' ? '#ff8a8a' : '#ffffff', e.crit ? 28 : e.heavy ? 24 : 19, true);
         if (e.absorbed) this.float(v, `(${e.absorbed})`, '#7ff3ff', 14);
@@ -361,6 +366,17 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'death':
         if (v) this.die(v);
+        break;
+      case 'phase':
+        if (v) {
+          this.banner(`${v.unit.name}: ${e.name}`, 'บอสเข้าสู่ช่วงใหม่ — ท่าโจมตีถี่ขึ้น');
+          this.slowUntil = this.time.now + 700;
+          this.cameras.main.flash(200, 120, 255, 120);
+          this.cameras.main.shake(300, 0.01);
+          this.vfx.runes(v.unit.x, v.unit.y, COL.poison, 46, 1400, 2);
+          this.vfx.ring(v.unit.x, v.unit.y, COL.poison, 90, 600);
+          this.vfx.burst(v.unit.x, v.unit.y - 30, { tex: 'flame', n: 26, tint: [COL.poison, 0x2a6a1a, 0xd0ff90], speed: [30, 120], gravity: -80, life: [500, 1000], spread: 20, scale: [0.6, 0] });
+        }
         break;
       case 'rage':
         this.banner('ศัตรูคลั่ง!', `ความเสียหายศัตรู +${e.pct}%`);

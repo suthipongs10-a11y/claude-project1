@@ -30,6 +30,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('bg_woods', 'assets/bg/bg_whispering_woods.png');
     this.load.image('bg_tower_hall', 'assets/bg/bg_tower_hall.png');
     this.load.image('bg_tower_top', 'assets/bg/bg_tower_top.png');
+    this.load.image('bg_tower_deep', 'assets/bg/bg_tower_deep.png');
   }
 
   create() {

@@ -204,8 +204,13 @@ export class Vfx {
   }
 
   /** projectile glow: returns the object the scene moves, plus a cleanup */
-  projectile(kind: 'arrow' | 'rune' | 'gold', x: number, y: number) {
-    const tint = kind === 'rune' ? COL.arcane : kind === 'gold' ? COL.gold : COL.steel;
+  projectile(kind: 'arrow' | 'rune' | 'gold' | 'poison', x: number, y: number) {
+    const tint = kind === 'rune' ? COL.arcane : kind === 'gold' ? COL.gold : kind === 'poison' ? COL.poison : COL.steel;
+    if (kind === 'poison') {
+      const orb = this.img('orb', x, y, { scale: 0.6, tint });
+      const tr = this.trail(orb, 'flame', [tint, 0x2a6a1a], 0.35, 24, 320);
+      return { obj: orb, done: () => { tr.stop(); orb.destroy(); } };
+    }
     const head = kind === 'rune' ? this.img('orb', x, y, { scale: 0.75, tint }) : this.img('streak', x, y, { sx: 0.32, sy: 0.5, tint, ox: 0.8 });
     const tr = this.trail(head, kind === 'rune' ? 'orb' : 'shard', [tint, 0xffffff], kind === 'rune' ? 0.45 : 0.3, kind === 'rune' ? 18 : 30, kind === 'rune' ? 300 : 200);
     return { obj: head, done: () => { tr.stop(); head.destroy(); } };

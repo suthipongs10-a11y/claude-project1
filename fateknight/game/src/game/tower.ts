@@ -1,20 +1,24 @@
 /**
  * A climb of the tower (GDD ch.03, 14-16, 18): node map per floor, unbanked loot, camp/retreat,
- * permadeath with recovery caches, Legacy Soul on death. One segment = floors 1-5 for P1.
+ * permadeath with recovery caches, Legacy Soul on death. Segment 1 = floors 1-10 (P2): mini-boss + camp on 5, Briar Warden on 10.
  */
 import { createBattle, type BattleState } from '../core/battle';
 import { ENCOUNTERS, ENEMIES } from '../core/data';
 import { itemValue, rollItem, type Item } from '../core/items';
 import { battleExp, battleLoot, emptyLoot, grantExp, itemDropChance, legacyFor, type Loot, type NodeKind } from '../core/meta';
 import { Rng, seedState } from '../core/rng';
+import { applySynergies } from '../core/synergy';
 import { bonusFor, canFight, commitRng, knight, nextId, reliefIfNeeded, rng, type Profile } from './profile';
 
-export const TOP_FLOOR = 5;
-export const FLOOR_NAMES_TH = ['', 'ป่ากระซิบ I', 'ป่ากระซิบ II', 'ป่ากระซิบ III', 'ป่ากระซิบ IV', 'ป่ากระซิบ V — Thorn Knight'];
+export const TOP_FLOOR = 10;
+export const CAMP_FLOOR = 5;
+export const FLOOR_NAMES_TH = ['', 'ป่ากระซิบ I', 'ป่ากระซิบ II', 'ป่ากระซิบ III', 'ป่ากระซิบ IV', 'ป่ากระซิบ V — Thorn Knight',
+  'พงลึก VI', 'พงลึก VII', 'พงลึก VIII', 'พงลึก IX — ลานพักก่อนบอส', 'ยอดพงหนาม X — Briar Warden'];
+export const BOSS_PREVIEW = { name: 'Briar Warden — ผู้พิทักษ์พงหนาม', moves: ['Briar Cleave: พุ่งฟันแนวหน้า + พิษ 2', 'Root Snare: รากรัดทั้งทีม + ช้าลง', 'Thorn Lance: หอกหนามเจาะแนวหลัง', 'HP 60% / 30%: Briar Bloom พิษทั้งทีม และท่าถี่ขึ้น'], counter: 'พาลาดิน/ล้างพิษ ช่วยมาก • แนวหลังควร HP สูง • เก็บท่าไม้ตายไว้ช่วงท้าย' };
 export const NODE_TH: Record<NodeKind, { name: string; icon: string; desc: string }> = {
   battle: { name: 'ต่อสู้', icon: '⚔', desc: 'ศัตรูปกติ • ของดรอป 35%' },
   elite: { name: 'ศัตรูชั้นยอด', icon: '☠', desc: 'แข็งแกร่งขึ้นมาก • รางวัล ×1.5 • ของดรอป 70% • EXP Crystal' },
-  boss: { name: 'บอส', icon: '♛', desc: 'Thorn Knight • รางวัล ×3 • ของหายากแน่นอน' },
+  boss: { name: 'บอส', icon: '♛', desc: 'รางวัล ×3 • ของหายากแน่นอน' },
   rest: { name: 'จุดพัก', icon: '⛺', desc: 'ฟื้น HP ทีม 40%' },
   event: { name: 'เหตุการณ์', icon: '?', desc: 'ทางเลือกเสี่ยง/ได้ของ (เห็นผลก่อนเลือก)' },
   shop: { name: 'พ่อค้าวิญญาณ', icon: '⚖', desc: 'ซื้ออุปกรณ์ / Recall Seal ด้วย Gold ในคลัง' },
@@ -36,12 +40,16 @@ export interface RunState {
   event?: { id: string; floor: number };
   shop?: { floor: number; stock: Item[] };
   done?: 'cleared' | 'retreated' | 'wiped';
+  /** standing at a camp (after a mini-boss): retreat is free */
+  camp?: boolean;
 }
 
 // ------------------------------------------------------------------ map
-const ENC_BY_FLOOR: Record<number, string[]> = { 1: ['F1_A', 'F1_B'], 2: ['F2_A', 'F2_B'], 3: ['F3_A', 'F3_B'], 4: ['F4_A', 'F4_B'], 5: ['F5_BOSS'] };
+const ENC_BY_FLOOR: Record<number, string[]> = { 1: ['F1_A', 'F1_B'], 2: ['F2_A', 'F2_B'], 3: ['F3_A', 'F3_B'], 4: ['F4_A', 'F4_B'], 5: ['F5_BOSS'],
+  6: ['F6_A', 'F6_B'], 7: ['F7_A', 'F7_B'], 8: ['F8_A', 'F8_B'], 9: ['F9_A'], 10: ['F10_BOSS'] };
 
-/** GDD ch.15 floor template: 1 normal, 2 branch, 3 normal/elite, 4 shop/rest, 5 mini-boss + camp */
+/** GDD ch.15 floor template: 1 normal, 2 branch, 3 normal/elite, 4 shop/rest, 5 mini-boss + camp,
+ *  6 elite, 7 event, 8 normal/elite, 9 rest + boss preview, 10 main boss */
 function genMap(r: Rng, p: Profile): MapNode[][] {
   const enc = (f: number) => r.pick(ENC_BY_FLOOR[f]);
   const map: MapNode[][] = [
@@ -50,10 +58,16 @@ function genMap(r: Rng, p: Profile): MapNode[][] {
     [{ kind: 'battle', enc: enc(3) }, { kind: 'elite', enc: enc(3) }],
     [{ kind: 'rest' }, { kind: 'shop' }, { kind: 'event', event: r.pick(EVENT_IDS) }],
     [{ kind: 'boss', enc: 'F5_BOSS' }],
+    [{ kind: 'elite', enc: enc(6) }, { kind: 'battle', enc: enc(6) }],
+    [{ kind: 'event', event: r.pick(EVENT_IDS) }, { kind: 'battle', enc: enc(7) }],
+    [{ kind: 'battle', enc: enc(8) }, { kind: 'elite', enc: enc(8) }],
+    [{ kind: 'rest' }, { kind: 'shop' }],
+    [{ kind: 'boss', enc: 'F10_BOSS' }],
   ];
   if (r.chance(0.4)) map[1].push({ kind: 'elite', enc: enc(2) });
   for (const c of p.caches) {
-    const f = Math.min(TOP_FLOOR - 1, c.floor);
+    let f = Math.min(TOP_FLOOR - 1, c.floor);
+    if (f === CAMP_FLOOR) f--;
     map[f - 1].push({ kind: 'recovery', enc: enc(Math.max(1, f)), cacheId: c.id });
   }
   return map;
@@ -84,6 +98,7 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
   const run = p.run!;
   const node = run.map[run.floor - 1]?.[idx];
   if (!node) return 'ไม่มีทางนี้';
+  run.camp = false;
   switch (node.kind) {
     case 'battle': case 'elite': case 'boss': case 'recovery': {
       const enc = ENCOUNTERS.find(e => e.id === node.enc)!;
@@ -91,6 +106,8 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
         const k = knight(p, m.uuid)!;
         return { knight: k, slot: m.slot, hp: m.hp, deathsDoorUsed: m.ddUsed, bonus: bonusFor(p, k) };
       });
+      const fams = party.map(x => x.knight.classId);
+      for (const x of party) applySynergies(x.bonus, fams);
       // elites/recovery guards fight at a deeper stat tier (+4 floors ~ +20% stats)
       const tier = node.kind === 'elite' || node.kind === 'recovery' ? run.floor + 4 : run.floor;
       const state = createBattle(party, enc, tier, `${run.seed}-f${run.floor}-${node.kind}`);
@@ -203,6 +220,7 @@ export interface BattleReport {
   fallen: { name: string; legacy: number; cache?: number }[];
   recovered?: number;
   runOver?: 'cleared' | 'wiped';
+  camp?: boolean;
   firstClear?: boolean;
 }
 
@@ -243,7 +261,12 @@ export function finishBattle(p: Profile): BattleReport {
     const r = rng(p);
     const l = battleLoot(floor, kind);
     l.shards = Math.round(l.shards * (1 + 0.1 * (p.research.soul_echo ?? 0)));
-    if (bossKilled && !p.stats.bossFirstClear) { l.crystals += 1; l.fateStones += 1; p.stats.bossFirstClear = true; rep.firstClear = true; }
+    const bossId = s.units.find(u => u.side === 'e' && u.boss)?.defId;
+    p.stats.bossFirst ??= {};
+    if (bossKilled && bossId && !p.stats.bossFirst[bossId]) {
+      l.crystals += 1; l.fateStones += 1; p.stats.bossFirst[bossId] = true; rep.firstClear = true;
+      if (bossId === 'B_THORN_KNIGHT') p.stats.bossFirstClear = true;
+    }
     rep.loot = l;
     for (const key of Object.keys(l) as (keyof Loot)[]) run.loot[key] += l[key];
     if (r.chance(itemDropChance(kind))) {
@@ -271,8 +294,16 @@ export function finishBattle(p: Profile): BattleReport {
     run.log.push(`ชั้น ${floor}: ชนะ (${Math.round(s.time)} วิ)`);
     run.battle = undefined;
     p.stats.highestFloor = Math.max(p.stats.highestFloor, floor);
-    if (b.node.kind === 'boss') { rep.runOver = 'cleared'; endRun(p, 'cleared'); }
-    else run.floor++;
+    run.camp = false;
+    if (b.node.kind === 'boss' && floor >= run.map.length) { rep.runOver = 'cleared'; endRun(p, 'cleared'); }
+    else if (b.node.kind === 'boss') {
+      // mini-boss camp (GDD ch.15): heal up, retreat is free from here
+      for (const m of alive) if (m.hp !== undefined && m.maxHp) m.hp = Math.min(m.maxHp, m.hp + Math.floor(m.maxHp * 0.25));
+      run.camp = true;
+      rep.camp = true;
+      run.log.push(`ชั้น ${floor}: ตั้งแคมป์ — ฟื้น HP และถอนตัวได้ฟรี`);
+      run.floor++;
+    } else run.floor++;
   } else {
     run.battle = undefined;
     rep.runOver = 'wiped';
@@ -309,13 +340,15 @@ function fall(p: Profile, k: ReturnType<typeof knight> & object, floor: number, 
 
 // ------------------------------------------------------------------ leaving the tower
 /** retreat between floors: free after the camp (boss cleared), else a Recall Seal or lose 30% unbanked loot */
-export function retreatPenalty(p: Profile): { seal: boolean; lose: number } {
+export function retreatPenalty(p: Profile): { seal: boolean; lose: number; free?: boolean } {
+  if (p.run?.camp) return { seal: false, lose: 0, free: true };
   return p.res.recallSeals > 0 ? { seal: true, lose: 0 } : { seal: false, lose: 0.3 };
 }
 
 export function retreat(p: Profile, useSeal: boolean): string {
   const run = p.run!;
   let lose = 0;
+  if (run.camp) { endRun(p, 'retreated'); return 'กลับจากแคมป์ — ของทั้งหมดเข้าคลัง'; }
   if (useSeal && p.res.recallSeals > 0) p.res.recallSeals--;
   else lose = 0.3;
   if (lose) {

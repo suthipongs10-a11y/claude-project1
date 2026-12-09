@@ -3,6 +3,7 @@
  * recovery caches and research. Every operation validates, mutates and returns a result message;
  * the UI saves after each call. No real-time timers anywhere (GDD ch.18).
  */
+import { applySynergies } from '../core/synergy';
 import { emptyBonus, type Bonus, type PartyMember } from '../core/battle';
 import { CLASSES } from '../core/data';
 import { canLearn, FATE_BY_ID, fateSpent, respecCost } from '../core/fate';
@@ -47,7 +48,7 @@ export interface Profile {
   research: Record<string, number>;
   fallen: FallenRec[];
   caches: Cache[];
-  stats: { runs: number; clears: number; highestFloor: number; summons: number; bossFirstClear: boolean; wipes: number };
+  stats: { runs: number; clears: number; highestFloor: number; summons: number; bossFirstClear: boolean; wipes: number; bossFirst?: Record<string, boolean> };
   run?: RunState;
 }
 
@@ -115,6 +116,8 @@ export function partyFromFormation(p: Profile): PartyMember[] {
     const k = uuid ? knight(p, uuid) : undefined;
     if (k && canFight(k)) out.push({ knight: k, slot, bonus: bonusFor(p, k) });
   });
+  const ids = out.map(x => x.knight.classId);
+  for (const x of out) applySynergies(x.bonus!, ids);
   return out;
 }
 

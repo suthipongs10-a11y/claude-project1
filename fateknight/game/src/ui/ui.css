@@ -104,3 +104,10 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a2438; }
   .fk button { padding: 5px 10px; }
   .card { min-height: 52px; }
 }
+
+.fk .syn { margin-top: 10px; }
+.fk .syn h4 { margin: 0 0 6px; color: var(--dim, #9a93ad); font-weight: 500; font-size: 13px; }
+.fk .synchip { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 10px; border: 1px solid #3a3550; background: #1a1726; font-size: 12px; opacity: .65; }
+.fk .synchip.on { opacity: 1; border-color: #c9a04a; background: #2a2236; box-shadow: 0 0 10px #c9a04a33; }
+.fk .synchip b { font-size: 13px; color: #f4dc8e; }
+.fk .panel.preview { border-color: #6aa83a; background: linear-gradient(#1a2418, #15131f); }

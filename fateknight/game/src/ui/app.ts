@@ -2,6 +2,7 @@
  * Citadel + tower UI (HTML overlay above the Phaser canvas). Owns the Profile, saves after every
  * action, and switches the Phaser side between the hub backdrop and live battles.
  */
+import { activeSynergies } from '../core/synergy';
 import Phaser from 'phaser';
 import './ui.css';
 import type { BattleState } from '../core/battle';
@@ -17,7 +18,7 @@ import {
 } from '../game/profile';
 import {
   chooseNode, closeRun, eventChoose, EVENTS, finishBattle, FLOOR_NAMES_TH, leaveShop, NODE_TH, retreat, SEAL_PRICE, shopBuy, shopPrice,
-  startRun, TOP_FLOOR, type BattleReport,
+  startRun, TOP_FLOOR, CAMP_FLOOR, BOSS_PREVIEW, type BattleReport,
 } from '../game/tower';
 import { SPRITES } from '../scenes/BootScene';
 import type { BattleInit } from '../scenes/BattleScene';
@@ -129,6 +130,7 @@ export class App {
       state: b.state,
       title: `ชั้น ${b.floor}${kind === 'elite' ? ' • ศัตรูชั้นยอด' : kind === 'recovery' ? ' • กู้ของผู้ล่วงลับ' : kind === 'boss' ? ' • บอส' : ''}`,
       sub: FLOOR_NAMES_TH[b.floor] ?? '',
+      bg: kind === 'boss' ? 'bg_tower_top' : b.floor > CAMP_FLOOR ? 'bg_tower_deep' : 'bg_tower_hall',
     };
     this.save();
     this.closeModal();
@@ -215,10 +217,11 @@ export class App {
           h('div.lane', {}, h('h4', {}, 'แนวหน้า — รับดาเมจก่อน'), h('div.slots', {}, slot(0), slot(1))),
           h('div.lane', {}, h('h4', {}, 'แนวหลัง — ปลอดภัยกว่า ยกเว้นโดนนักธนูเล็ง'), h('div.slots', {}, slot(2), slot(3), slot(4))),
         ),
+        this.synergyRow(),
       ),
       h('div.panel', {},
         h('h3', {}, `ประตูหอคอย: ป่ากระซิบ ชั้น 1–${TOP_FLOOR}`),
-        h('div.dim', {}, 'แต่ละชั้นเลือกเส้นทาง • ชั้น 5 บอส Thorn Knight • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น'),
+        h('div.dim', {}, 'แต่ละชั้นเลือกเส้นทาง • ชั้น 5 Thorn Knight + แคมป์ (กลับฐานฟรี) • ชั้น 10 บอส Briar Warden • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น'),
         ready < 5 && p.res.shards >= 100 ? h('div.gold', { style: 'margin-top:6px;cursor:pointer', onclick: () => { this.tab = 'summon'; this.render(); } },
           `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มี ✦${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
         p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ชั้น ${c.floor}, เหลือ ${c.runsLeft} run)`).join(', ')}`) : null,
@@ -232,6 +235,18 @@ export class App {
         h('div.row', { style: 'margin-top:8px' }, h('button.danger', { onclick: () => this.confirm('ลบเซฟทั้งหมดและเริ่มใหม่?', () => { wipeSave(); this.p = newProfile(); this.save(); this.showHub(); }) }, 'เริ่มเกมใหม่')),
       ),
     );
+  }
+
+  synergyRow(): HTMLElement {
+    const p = this.p;
+    const ids = p.formation.map(u => (u ? knight(p, u) : undefined)).filter((k): k is NonNullable<typeof k> => !!k && canFight(k)).map(k => k.classId);
+    const act = activeSynergies(ids);
+    return h('div.syn', {},
+      h('h4', {}, 'Synergy ตระกูล (2 / 3 / 5 ตัว)'),
+      act.length ? h('div.row', { style: 'flex-wrap:wrap;gap:6px' }, ...act.map(a => h('div.synchip' + (a.tiers.length ? '.on' : ''), { title: a.def.tiers.map(t => `${t.n}: ${t.text}`).join('\n') },
+        h('b', {}, `${a.def.icon} ${a.def.name} ${a.count}`),
+        h('span', {}, a.tiers.length ? a.tiers.map(t => t.text).join(' • ') : `ต้องมี ${a.next!.n} ตัว: ${a.next!.text}`))))
+        : h('div.dim', {}, 'จัดอัศวินตระกูลเดียวกัน 2 ตัวขึ้นไปเพื่อเปิดโบนัส')); 
   }
 
   pickForSlot(i: number) {
@@ -491,6 +506,10 @@ export class App {
             h('div', {}, `🪙${l.gold} ✦${l.shards} ◆${l.expCrystals} ⛏${l.ore} • อุปกรณ์ ${run.items.length} ชิ้น`)),
         ),
       ),
+      run.floor >= TOP_FLOOR - 1 ? h('div.panel.preview', {},
+        h('h3', {}, `♛ บอสข้างหน้า: ${BOSS_PREVIEW.name}`),
+        ...BOSS_PREVIEW.moves.map(m => h('div', {}, '• ' + m)),
+        h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + BOSS_PREVIEW.counter)) : null,
       h('div.panel', {}, h('h3', {}, 'เลือกเส้นทาง'),
         h('div.nodes', {}, ...nodes.map((n, i) => h(`div.nodec.${n.kind}`, { onclick: () => this.pickNode(i) },
           h('div.ic', {}, NODE_TH[n.kind].icon), h('div.nn', {}, NODE_TH[n.kind].name), h('div.dim', {}, NODE_TH[n.kind].desc),
@@ -498,7 +517,7 @@ export class App {
       h('div.panel', {}, h('h3', {}, 'ทีม'), h('div.grid', {}, ...members)),
       h('div.row', {},
         h('button.danger', { onclick: () => this.confirmRetreat() }, 'ถอนตัวกลับฐาน'),
-        h('span.dim', {}, p.res.recallSeals ? `มี Recall Seal ${p.res.recallSeals} — ถอนได้โดยไม่เสียของ` : 'ไม่มี Recall Seal — ถอนตัวจะเสียของที่ยังไม่ bank 30%')),
+        h('span.dim', {}, run.camp ? '⛺ อยู่ที่แคมป์ — ถอนตัวฟรี' : p.res.recallSeals ? `มี Recall Seal ${p.res.recallSeals} — ถอนได้โดยไม่เสียของ` : 'ไม่มี Recall Seal — ถอนตัวจะเสียของที่ยังไม่ bank 30%')),
     );
   }
 
@@ -549,6 +568,14 @@ export class App {
   confirmRetreat() {
     const p = this.p;
     const seal = p.res.recallSeals > 0;
+    if (p.run?.camp) {
+      return this.openModal(() => h('div', {},
+        h('h2', {}, 'กลับฐานจากแคมป์?'),
+        h('p', {}, 'อยู่ที่แคมป์หลังบอส: ถอนตัวฟรี ของทั้งหมดเข้าคลัง'),
+        h('div.row', {},
+          h('button.primary', { onclick: () => { const m = retreat(p, false); this.closeModal(); this.toast(m); this.endRun(); } }, 'กลับฐาน (ฟรี)'),
+          h('button', { onclick: () => this.closeModal() }, 'ปีนต่อ'))));
+    }
     this.openModal(() => h('div', {},
       h('h2', {}, 'ถอนตัวกลับฐาน?'),
       h('p', {}, seal ? 'ใช้ Recall Seal 1 ชิ้น: ของทั้งหมดเข้าคลังปลอดภัย' : 'ไม่มี Recall Seal: เสียของที่ยังไม่ bank 30% และอุปกรณ์ที่พบบางส่วน'),
@@ -573,7 +600,7 @@ export class App {
     const l = rep.loot;
     this.openModal(() => h('div', {},
       h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` },
-        rep.runOver === 'cleared' ? '♛ พิชิต Thorn Knight!' : rep.won ? 'ชนะ' : 'ทีมถูกกวาดล้าง'),
+        rep.runOver === 'cleared' ? '♛ พิชิต Briar Warden — ผ่านป่ากระซิบ!' : rep.camp ? '♛ ล้ม Thorn Knight! ตั้งแคมป์' : rep.won ? 'ชนะ' : 'ทีมถูกกวาดล้าง'),
       rep.won ? h('div', {}, `ได้: 🪙${l.gold} ✦${l.shards}${l.expCrystals ? ` ◆${l.expCrystals}` : ''} ⛏${l.ore}${l.crystals ? ` ❖${l.crystals}` : ''}` + (rep.runOver === 'cleared' ? '' : ' (ยังไม่ bank)')) : h('div.red', {}, 'ของที่ยังไม่ bank สูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
@@ -581,10 +608,12 @@ export class App {
       rep.recovered ? h('div.cyan', {}, `กู้อุปกรณ์ผู้ล่วงลับคืน ${rep.recovered} ชิ้น เข้าคลังแล้ว`) : null,
       rep.firstClear ? h('div.gold', {}, 'รางวัลพิชิตครั้งแรก: Soul Crystal 1 + Fate Stone 1') : null,
       ...rep.fallen.map(f => h('div.red', {}, `✝ ${f.name} ล่วงลับ • ☽ Legacy Soul +${f.legacy}${f.cache ? ` • อุปกรณ์ ${f.cache} ชิ้นรอกู้ในหอคอย` : ''}`)),
+      rep.camp ? h('div.cyan', {}, '⛺ แคมป์: ฟื้น HP เพิ่ม 25% • จะกลับฐานฟรี (ของเข้าคลังทั้งหมด) หรือปีนต่อสู่ชั้น 6–10 ก็ได้') : null,
       rep.runOver === 'cleared' ? h('div.green', {}, 'ของทั้งหมดถูกนำเข้าคลังแล้ว • ผู้รอดชีวิตที่ HP ต่ำอาจบาดเจ็บ — รักษาได้ที่ค่ายอัศวิน') : null,
       h('div.row', { style: 'margin-top:12px' },
         rep.runOver ? h('button.primary.big', { onclick: () => { this.report = undefined; this.closeModal(); this.endRun(); } }, 'กลับฐาน')
-          : h('button.primary.big', { onclick: () => { this.report = undefined; this.closeModal(); this.render(); } }, `ไปต่อ → ชั้น ${p.run?.floor}`)),
+          : h('button.primary.big', { onclick: () => { this.report = undefined; this.closeModal(); this.render(); } }, `ไปต่อ → ชั้น ${p.run?.floor}`),
+        rep.camp ? h('button.big', { onclick: () => { this.report = undefined; this.closeModal(); const m = retreat(p, false); this.toast(m); this.endRun(); } }, 'กลับฐาน (ฟรี)') : null),
     ), false);
   }
 
