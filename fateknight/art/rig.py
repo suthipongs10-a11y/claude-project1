@@ -157,7 +157,7 @@ class Spec:
     circuit: str | None = None       # glow key of circuit traces on the chest plate
     gear: str | None = None          # ramp of a turning cog standing behind the back shoulder
     stacks: str | None = None        # ramp of twin smokestacks on the back (with steam puffs)
-    wisp_shape: str = 'ghost'        # ghost | pixel (square data motes instead of ghost wisps)
+    wisp_shape: str = 'ghost'        # ghost | pixel (square data motes) | shard (floating crystal shards)
     # ---- cosmic-family parts ----
     starry: bool = False             # star-flecked cape / skirt / tabard cloth
     halo_shape: str = 'thorn'        # thorn | sun (rayed disc) | moon (crescent) for `halo`
@@ -1058,6 +1058,17 @@ class Rig:
                 (d1 if sz == 2 else d0).rectangle([x, y, x + sz, y + sz], fill=1)
                 d2.point([(x, y)], fill=1)
             cv.add_overlay(im0, g[0]); cv.add_overlay(im1, g[1]); cv.add_overlay(im2, g[2])
+            return
+        if self.s.wisp_shape == 'shard':
+            # jagged crystal shards drifting around the body (chaos / godslayer)
+            for k, (bx, by) in enumerate(((-16, -24), (13, -34), (-12, -6), (15, -12), (-7, -40))):
+                wob = math.sin(ph * 0.9 + k * 1.9)
+                x = hip[0] + (bx + wob * 0.8) * S; y = hip[1] + (by - wob * 1.5) * S
+                tilt = 0.5 if k % 2 else -0.5
+                pts = [(x + tilt * 3 * S, y - 3 * S), (x + 1.3 * S, y), (x - tilt * 3 * S, y + 3 * S), (x - 1.3 * S, y)]
+                d1.polygon([P(*q) for q in pts], fill=1)
+                d2.line([P(*pts[0]), P(*pts[2])], fill=1, width=1)
+            cv.add_overlay(im1, g[1]); cv.add_overlay(im2, g[2])
             return
         for k, (bx, by) in enumerate(((-15, -26), (12, -33), (-11, -5))):
             wob = math.sin(ph * 1.1 + k * 2.1)

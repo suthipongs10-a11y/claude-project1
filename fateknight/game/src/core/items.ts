@@ -191,6 +191,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K168: { main: 'staff', shield: false }, // lute
   K169: { main: 'mace', shield: false }, // chain flail
   K170: { main: 'sword', shield: true }, // sword + oath shield
+  // Mythical family
+  K171: { main: 'lance', shield: false }, // chaos crystal spear
+  K172: { main: 'staff', shield: false }, // staff of judgement
+  K173: { main: 'staff', shield: false }, // seed-of-life staff
+  K174: { main: 'staff', shield: false }, // doom bell
+  K175: { main: 'axe', shield: false }, // primordial axe
+  K176: { main: 'sword', shield: false }, // fate rapier
+  K177: { main: 'greatsword', shield: false }, // god-slaying blade
+  K178: { main: 'mace', shield: false }, // world-breaker hammer
+  K179: { main: 'staff', shield: false }, // infinity staff
+  K180: { main: 'sword', shield: true }, // sovereign sword + shield
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

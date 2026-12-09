@@ -773,6 +773,59 @@ KNIGHTS = {
                  blade='steel_w', offhand='kite', shield_face='steel_lt', shield_rim='gold', emblem='cross',
                  style='shield', cape_len=4, tattered=True, tabard=True, tab_cloth='cream', tab_len=15,
                  tab_trim=True, pauldron='layered', glow='green', smear='green'),
+    # ---- Mythical family (K171-K180)
+    # K171 Khazred: jagged black-violet chaos plate, horned helm, a crystal spear, magenta shards.
+    'k171': Spec(armor='abyss', helm_ramp='abyss', trim='abyss_v', cloth='abyss_v', helm='horned', horns='abyss_v',
+                 weapon='spear', blade='violet_br', style='melee2h', sleek=True, rim='magenta', tattered=True,
+                 cape_len=4, skirt='tattered', skirt_cloth='abyss_v', skirt_len=0.6, pauldron='spiked',
+                 spike_ramp='abyss_v', wisps='magenta', wisp_shape='shard', eyes='red', glow='magenta',
+                 smear='violet'),
+    # K172 Ordriel: pale-gold plate, haloed great helm, a cross-staff of judgement, teal order tabard.
+    'k172': Spec(armor='pale', helm_ramp='pale', trim='gold', cloth='cream', helm='great', halo='gold',
+                 halo_shape='sun', weapon='crossstaff', haft='gold', style='staff', build='heavy', cape_len=4,
+                 tabard=True, tab_cloth='teal_dk', tab_len=15, tab_trim=True, emblem='sun', pauldron='layered',
+                 paul=5.5, glow='gold', smear='gold'),
+    # K173 Genevra: laurel-crowned genesis maiden, cream and green robes, a seed-of-life orb staff.
+    'k173': Spec(armor='white_w', trim='gold', cloth='forest', hood='white_w', helm='hood', face='skin', crown=True,
+                 weapon='orbstaff', style='staff', build='light', cape_len=4, tattered=True, skirt='robe',
+                 skirt_cloth='cream', skirt_len=1.0, tabard=True, tab_cloth='forest', tab_len=15, tab_trim=True,
+                 emblem='sun', wisps='green', glow='green', smear='green'),
+    # K174 Vorlach: rust-red doom plate, crowned great helm, a tolling apocalypse censer, ragged red cloak.
+    'k174': Spec(armor='rust', helm_ramp='rust', trim='bronze', cloth='blood', helm='great', crown=True,
+                 weapon='censer', style='staff', cape_len=5, tattered=True, skirt='tattered', skirt_cloth='blood',
+                 skirt_len=0.7, pauldron='spiked', spike_ramp='rust', eyes='red', glow='red', smear='blood'),
+    # K175 Primara: primordial brute in a shaggy fur cloak, flame-plumed bucket helm, a stone axe.
+    'k175': Spec(armor='ancient', helm_ramp='iron_dark', trim='bone', cloth='ochre', helm='bucket', plume='red',
+                 plume_shape='up', weapon='greataxe', blade='stone', style='melee2h', build='heavy', cape_len=3,
+                 tattered=True, mantle='ochre', skirt='tattered', skirt_cloth='ochre', skirt_len=0.6,
+                 pauldron='spiked', spike_ramp='bone', glow='orange', smear='fire'),
+    # K176 Destara: silver duelist of fate, blue-plumed sallet, star-flecked navy cloak, a golden rapier.
+    'k176': Spec(armor='steel_w', helm_ramp='steel_w', trim='gold', cloth='cosmos', helm='sallet', plume='sky',
+                 plume_shape='back', weapon='sword', blade='gold_lt', style='melee1h', build='light', starry=True,
+                 cape_len=5, tattered=True, skirt='robe', skirt_cloth='cosmos', skirt_len=0.9, scarf=True,
+                 mantle='gold', glow='gold', smear='gold'),
+    # K177 Rhegon: god-slayer in scarred iron, red scarf, a cracked violet-lit greatsword, crystal shards.
+    'k177': Spec(armor='iron_dark', helm_ramp='iron_dark', trim='bronze', cloth='red', helm='great', grill=True,
+                 weapon='greatsword', blade='stone', style='melee2h', build='heavy', cape_len=3, tattered=True,
+                 tabard=True, tab_cloth='red', tab_len=15, emblem='cross', mantle='red', scarf=True,
+                 pauldron='layered', paul=6, wisps='purple', wisp_shape='shard', glow='purple', smear='violet'),
+    # K178 Braxor: world-breaker in spiked rust-red plate, horned block helm, a giant stone hammer, lava cracks.
+    'k178': Spec(armor='drake_red', helm_ramp='drake_red', trim='lava', cloth='blood', helm='horned', horns='iron_dark',
+                 weapon='greathammer', haft='iron_dark', style='melee2h', build='heavy', cape=False, tabard=True,
+                 tab_cloth='blood', tab_len=15, emblem='cross', pauldron='spiked', spike_ramp='iron_dark', paul=7,
+                 rim='orange', eyes='orange', glow='orange', smear='fire'),
+    # K179 Infinel: pearl-lilac plate, an infinity-ring staff, flowing lilac ribbons, violet motes.
+    'k179': Spec(armor='lilac', helm_ramp='white_w', trim='violet_br', cloth='lilac', helm='winged', weapon='keystaff',
+                 haft='white_w', style='staff', build='light', cape_len=5, tattered=True, skirt='robe',
+                 skirt_cloth='lilac', skirt_len=1.0, tabard=True, tab_cloth='violet', tab_len=15, scarf=True,
+                 mantle='lilac', wisps='abyss', glow='abyss', smear='violet'),
+    # K180 Sovarel: the sovereign: gold plate, crowned great helm, a sun halo, fur-trimmed royal blue cape,
+    # a sword and a fleur kite shield.
+    'k180': Spec(armor='gold', helm_ramp='gold', trim='gold_lt', cloth='navy_cl', cape_cloth='navy_cl', helm='great',
+                 crown=True, halo='gold', halo_shape='sun', weapon='sword', blade='steel_w', offhand='kite',
+                 shield_face='navy_cl', shield_rim='gold_lt', emblem='sun', style='shield', build='heavy',
+                 cape_len=5, mantle='fur', tabard=True, tab_cloth='navy_cl', tab_len=15, tab_trim=True,
+                 pauldron='layered', paul=5.5, glow='gold', smear='gold'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

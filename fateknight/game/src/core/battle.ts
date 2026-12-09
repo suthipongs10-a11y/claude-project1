@@ -595,6 +595,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   if (e.gravity) mods *= 1 + e.gravity * hpPct(tgt);
   // จุดอ่อน (exploit): each different ailment on the target is a weakness the tactician presses
   if (e.exploit) mods *= 1 + e.exploit * Math.min(3, new Set(tgt.statuses.map(x => x.id)).size);
+  // พลังตำนาน (mythic surge): the fuller the caster's ultimate gauge, the harder the blow
+  if (e.surge) mods *= 1 + e.surge * Math.min(1, src.energy / 100);
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
