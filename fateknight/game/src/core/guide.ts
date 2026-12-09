@@ -1,0 +1,112 @@
+/**
+ * Knight guide (GDD ch.05 / appendix A): plain-language role, strengths and upgrade advice,
+ * derived from the same class data the simulation uses so the advice cannot drift from the rules.
+ */
+import { CLASSES, SKILLS, type Effect, type Role, type SkillDef, type StatKey, type StatusId, type TargetShape } from './data';
+import { PATHS, type FatePath } from './fate';
+import { SYNERGIES } from './synergy';
+
+export const ROLE_INFO: Record<Role, { th: string; desc: string }> = {
+  DPS: { th: 'โจมตี', desc: 'ทำดาเมจเป็นหลัก ฆ่าศัตรูให้เร็วที่สุด' },
+  Tank: { th: 'ป้องกัน', desc: 'ยืนแนวหน้า ดึงความสนใจและรับดาเมจแทนเพื่อน' },
+  Support: { th: 'สนับสนุน', desc: 'ฮีล ให้โล่พลัง และช่วยให้ทีมยืนได้นาน' },
+  Control: { th: 'ควบคุม', desc: 'ทำให้ศัตรูช้า มึน หรืออ่อนแรง เปิดช่องให้เพื่อน' },
+};
+
+export const STAT_INFO: Record<StatKey, { th: string; desc: string }> = {
+  STR: { th: 'พละกำลัง', desc: 'พลังโจมตีกายภาพ +2 ต่อแต้ม' },
+  VIT: { th: 'พลังชีวิต', desc: 'HP สูงสุด +12 ต่อแต้ม' },
+  DEF: { th: 'ป้องกัน', desc: 'เกราะ +2 ต่อแต้ม ลดดาเมจกายภาพ' },
+  AGI: { th: 'ว่องไว', desc: 'ความเร็ว +1 ต่อแต้ม ออกท่าถี่ขึ้น' },
+  INT: { th: 'ปัญญา', desc: 'พลังเวท +2 ต่อแต้ม' },
+  WIS: { th: 'จิตวิญญาณ', desc: 'ต้านเวท +2 ต่อแต้ม และเพิ่มพลังรักษา' },
+  DEX: { th: 'แม่นยำ', desc: 'โอกาสคริติคอล +0.2% ต่อแต้ม' },
+  LUK: { th: 'โชค', desc: 'มีผลเล็กน้อยกับเหตุการณ์และของดรอป' },
+};
+
+/** growth weight per level: primary 1.2, secondary 0.8, other 0.4 (see knight.ts statAt) */
+export function statWeight(classId: string, s: StatKey): number {
+  const c = CLASSES[classId];
+  return c.primary.includes(s) ? 1.2 : c.secondary.includes(s) ? 0.8 : 0.4;
+}
+
+const PATH_STATS: Record<FatePath, StatKey[]> = {
+  war: ['STR', 'DEX'], guardian: ['VIT', 'DEF'], shadow: ['AGI', 'DEX'], divinity: ['WIS', 'VIT'], arcane: ['INT', 'WIS'], doom: ['STR', 'VIT'],
+};
+const PATH_WHY: Record<FatePath, string> = {
+  war: 'เพิ่มพลังโจมตีและเจาะเกราะ', guardian: 'เพิ่ม HP เกราะ และโล่พลังตอนเริ่มศึก', shadow: 'เพิ่มคริติคอลและการหลบหลีก',
+  divinity: 'เพิ่มพลังรักษาและการฟื้น HP', arcane: 'ลดคูลดาวน์และชาร์จท่าไม้ตายเร็วขึ้น', doom: 'ดูดเลือดและแรงขึ้นเมื่อ HP ต่ำ',
+};
+
+const TARGET_TH: Record<TargetShape, string> = {
+  enemy_front: 'ศัตรูที่อยู่ใกล้สุด', enemy_any_lowest: 'ศัตรูที่ HP เหลือน้อยสุด', enemy_line2: 'ศัตรู 2 ตัวหน้าสุด', enemy_all: 'ศัตรูทุกตัว',
+  ally_lowest: 'เพื่อนที่ HP เหลือน้อยสุด', ally_all: 'เพื่อนทั้งทีม', self: 'ตัวเอง', enemy_back: 'ศัตรูแนวหลัง',
+};
+const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง', weaken: 'อ่อนแรง' };
+const STATUS_SEC = 3; // same as battle.ts
+
+function effectText(e: Effect, healer: boolean): string {
+  switch (e.kind) {
+    case 'damage': {
+      let s = `ดาเมจ${e.type === 'magic' ? 'เวท' : 'กายภาพ'} ${Math.round(e.coef * 100)}% ของพลัง${e.type === 'magic' ? 'เวท' : 'โจมตี'}`;
+      if (e.ignoreArmor) s += ` เจาะเกราะ ${Math.round(e.ignoreArmor * 100)}%`;
+      if (e.markBonus) s += ` แรงขึ้น ${Math.round(e.markBonus * 100)}% กับเป้าที่ติดหมาย`;
+      if (e.drain) s += ` ดูดเลือด ${Math.round(e.drain * 100)}%`;
+      return s;
+    }
+    case 'heal': return `ฟื้น HP (แรงตาม${healer ? 'พลังเวท' : ' WIS'})`;
+    case 'status': return `${e.chance && e.chance < 1 ? `โอกาส ${Math.round(e.chance * 100)}% ` : ''}ทำให้${STATUS_TH[e.status]} ${(e.turns * STATUS_SEC).toFixed(1)} วิ`;
+    case 'barrier': return `โล่พลัง ${Math.round(e.pctMaxHp * 100)}% ของ HP สูงสุด${e.ofCaster ? 'ของผู้ร่าย' : ''}`;
+    case 'guard': return 'เข้าไปรับดาเมจแทน';
+    case 'cleanse': return `ล้างสถานะผิดปกติ ${e.count} อย่าง`;
+    case 'selfCost': return `แลกด้วย HP ตัวเอง ${Math.round(e.pctMaxHp * 100)}%`;
+  }
+}
+
+export interface SkillGuide { def: SkillDef; target: string; lines: string[]; scales: StatKey[] }
+export function skillGuide(id: string, healer = false): SkillGuide {
+  const def = SKILLS[id];
+  const scales = new Set<StatKey>();
+  for (const e of def.effects) {
+    if (e.kind === 'damage') scales.add(e.type === 'magic' ? 'INT' : 'STR');
+    if (e.kind === 'heal') scales.add(healer ? 'INT' : 'WIS');
+    if (e.kind === 'barrier') scales.add('VIT');
+  }
+  return { def, target: TARGET_TH[def.target], lines: def.effects.map(e => effectText(e, healer)), scales: [...scales] };
+}
+
+export interface ClassGuide {
+  role: Role; roleTh: string; roleDesc: string;
+  range: 'melee' | 'ranged'; position: string;
+  primary: StatKey[]; secondary: StatKey[];
+  gear: string[];
+  fate: { path: FatePath; name: string; color: string; why: string }[];
+  skills: SkillGuide[];
+  synergy?: { name: string; icon: string; tiers: { n: number; text: string }[] };
+}
+
+const GEAR_BY_ROLE: Record<Role, string> = {
+  DPS: 'ลงทุนกับอาวุธก่อน แล้วหาค่าเสริม พลังโจมตี คริติคอล และเจาะเกราะ',
+  Tank: 'ลงทุนกับเกราะและโล่ก่อน แล้วหาค่าเสริม HP เกราะ และต้านเวท',
+  Support: 'ต้องรอดให้นานที่สุด หาค่าเสริม HP ลดคูลดาวน์ และพลังรักษา',
+  Control: 'ยิ่งใช้สกิลบ่อยยิ่งดี หาค่าเสริม ลดคูลดาวน์ และชาร์จพลัง',
+};
+
+export function classGuide(classId: string): ClassGuide {
+  const c = CLASSES[classId];
+  const healer = false; // knights heal from WIS; only enemy healers scale from magic attack
+  const score = (p: FatePath) => PATH_STATS[p].reduce((s, k) => s + (c.primary.includes(k) ? 2 : c.secondary.includes(k) ? 1 : 0), 0)
+    + (c.family === 'dark' && p === 'doom' ? 1.5 : 0) + (c.role === 'Tank' && p === 'guardian' ? 1 : 0)
+    + (c.role === 'Support' && p === 'divinity' ? 1 : 0) + (c.role === 'Control' && p === 'arcane' ? 1 : 0);
+  const fate = PATHS.slice().sort((a, b) => score(b.id) - score(a.id)).slice(0, 2).map(p => ({ path: p.id, name: p.name, color: p.color, why: PATH_WHY[p.id] }));
+  const syn = SYNERGIES.find(s => s.family === c.family);
+  return {
+    role: c.role, roleTh: ROLE_INFO[c.role].th, roleDesc: ROLE_INFO[c.role].desc,
+    range: c.range, position: c.role === 'Tank' || c.range === 'melee' ? 'แนวหน้า' : 'แนวหลัง',
+    primary: c.primary, secondary: c.secondary,
+    gear: [`เลือกของที่ให้ ${c.primary.join(' และ ')} ก่อน รองลงมาคือ ${c.secondary.join(' และ ')}`, GEAR_BY_ROLE[c.role]],
+    fate,
+    skills: c.skills.map(s => skillGuide(s, healer)),
+    synergy: syn && { name: syn.name, icon: syn.icon, tiers: syn.tiers.map(t => ({ n: t.n, text: t.text })) },
+  };
+}

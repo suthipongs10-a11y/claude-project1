@@ -206,10 +206,10 @@ export function gearUpgrades(p: Profile, k: KnightRec): Partial<Record<Slot, Ite
   for (const it of freeItems(p)) {
     if (!canEquip(k.classId, it)) continue;
     const cur = k.gear[it.slot] ? item(p, k.gear[it.slot]!) : undefined;
-    if (cur && itemScore(it) <= itemScore(cur)) continue;
+    if (cur && itemScore(it, k.classId) <= itemScore(cur, k.classId)) continue;
     (out[it.slot] ??= []).push(it);
   }
-  for (const l of Object.values(out)) l.sort((a, b) => itemScore(b) - itemScore(a));
+  for (const l of Object.values(out)) l.sort((a, b) => itemScore(b, k.classId) - itemScore(a, k.classId));
   return out;
 }
 export const upgradeCount = (p: Profile, k: KnightRec) => Object.keys(gearUpgrades(p, k)).length;

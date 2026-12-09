@@ -2,7 +2,7 @@
  * Equipment (GDD ch.09). P1 uses 6 of the 12 slots: main hand, off-hand, head, armor, boots, ring.
  * Items are plain JSON with a stable id; enhancement never fails (cost grows instead).
  */
-import type { StatKey } from './data';
+import { CLASSES, type StatKey } from './data';
 import type { Bonus } from './battle';
 import { Rng } from './rng';
 
@@ -117,10 +117,13 @@ export function addItemBonus(b: Bonus, it: Item) {
 }
 
 /** rough power of an item, for "is this an upgrade?" hints and auto-equip */
-export function itemScore(it: Item): number {
+export function itemScore(it: Item, classId?: string): number {
   const m = plusMul(it);
+  const c = classId ? CLASSES[classId] : undefined;
+  // with a class, stats count by how much that class uses them: main x1.5, secondary x1, other x0.4
+  const w = (k: string) => !c ? 1 : c.primary.includes(k as StatKey) ? 1.5 : c.secondary.includes(k as StatKey) ? 1 : 0.4;
   let v = 0;
-  for (const x of Object.values(it.base)) v += x! * m;
+  for (const [k, x] of Object.entries(it.base)) v += x! * m * w(k);
   for (const a of it.affixes) v += a.value;
   return v + it.tier * 0.01;
 }

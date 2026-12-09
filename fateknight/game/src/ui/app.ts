@@ -10,6 +10,9 @@ import type { BattleState } from '../core/battle';
 import { CLASSES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, PATHS, respecCost } from '../core/fate';
 import { canEquip, CLASS_WEAPON, enhanceCost, itemLines, itemScore, PLUS_CAP, QUALITY_TH, SLOT_TH, SLOTS, type Item, type Slot } from '../core/items';
+import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
+import { SKILL_TH } from '../scenes/barks';
+import { ico } from './icons';
 import { derive, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight';
 import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SUMMON_COST, trainGold, type SummonResult } from '../core/meta';
 import {
@@ -61,6 +64,13 @@ function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
 }
 
 const rar = (r: number) => h(`span.rar.r${r}`, {}, RARITY_TH[r]);
+/** role + range badges, e.g. [⚔ โจมตี] [ประชิด] */
+function roleTag(classId: string, withRange = true): HTMLElement {
+  const c = CLASSES[classId];
+  return h('span.roles', {},
+    h(`span.role.role-${c.role}`, { title: ROLE_INFO[c.role].desc }, ico(c.role, 14), ROLE_INFO[c.role].th),
+    withRange ? h('span.role.role-range', {}, ico(c.range, 14), c.range === 'melee' ? 'ประชิด' : 'ยิงไกล') : null);
+}
 /** rarity as stars: Common ★ … Primordial ★×8 */
 const stars = (r: number) => h(`span.stars.r${r}`, { title: RARITY_TH[r] }, '★'.repeat(r + 1));
 /** the class hero's card art inside a frame and aura that follow the knight's rarity */
@@ -213,7 +223,7 @@ export class App {
       h('div', {},
         h('div.nm', {}, k.name),
         h('div.sub', {}, `${c.nameTh} • Lv.${k.level} • ${k.growth} `, rar(k.rarity)),
-        stars(k.rarity),
+        h('div', {}, stars(k.rarity), ' ', roleTag(k.classId, false)),
         k.life !== 'healthy' ? h('span.tag', {}, LIFE_TH[k.life]) : null,
         k.locked ? h('span.tag.ok', {}, '🔒') : null,
         this.upBadge(k),
@@ -360,7 +370,7 @@ export class App {
     );
   }
 
-  private knightTab: 'gear' | 'fate' | 'history' = 'gear';
+  private knightTab: 'gear' | 'fate' | 'history' | 'guide' = 'gear';
 
   openKnight(uuid: string) {
     this.knightTab = 'gear';
@@ -375,8 +385,9 @@ export class App {
     const b = bonusFor(p, k);
     const base = derive(k);
     const full = derive(k, b.stats);
-    const stat = (label: string, v: number, plus = 0, suffix = '') =>
-      h('div', {}, h('span.dim', {}, label), h('span', {}, `${v}${suffix}`, plus ? h('span.plus', {}, `+${plus}`) : null));
+    const stat = (label: string, v: number, plus = 0, suffix = '', icon?: string) =>
+      h('div' + (icon && icon === icon.toUpperCase() && statWeight(k.classId, icon as StatKey) > 1 ? '.main' : ''), { title: icon && STAT_INFO[icon as StatKey]?.desc },
+        h('span.dim', {}, icon ? ico(icon, 16) : null, label), h('span', {}, `${v}${suffix}`, plus ? h('span.plus', {}, `+${plus}`) : null));
     const hpFull = Math.floor(full.maxHp * (1 + b.hpPct));
     const gold = trainGold(k.level);
     const tabBtn = (id: typeof this.knightTab, label: string) => h('button' + (this.knightTab === id ? '.on' : ''), { onclick: () => { this.knightTab = id; this.refreshModal!(); } }, label);
@@ -385,7 +396,8 @@ export class App {
         art(k.classId, k.rarity, 132),
         h('div', {},
           h('h2', {}, k.name, ' ', stars(k.rarity)),
-          h('div', {}, `${c.nameTh} (${c.role}) • `, rar(k.rarity), ` • Growth ${k.growth} • `, h('span' + (k.life === 'healthy' ? '.green' : '.red'), {}, LIFE_TH[k.life])),
+          h('div', {}, `${c.nameTh} `, roleTag(k.classId)),
+          h('div', {}, rar(k.rarity), ` • Growth ${k.growth} • `, h('span' + (k.life === 'healthy' ? '.green' : '.red'), {}, LIFE_TH[k.life])),
           h('div', {}, `Lv.${k.level}${k.level >= LEVEL_CAP ? ' (สูงสุด)' : ''} • EXP ${k.xp}/${expToNext(k.level)}`),
           h('div.bar.xp', { style: 'width:220px;margin:3px 0' }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),
           h('div.row', {},
@@ -397,18 +409,51 @@ export class App {
         ),
       ),
       h('div.stats', { style: 'margin-top:10px' },
-        stat('HP', hpFull, hpFull - base.maxHp),
-        stat('โจมตี', Math.floor(full.patk * (1 + b.atkPct)), Math.floor(full.patk * (1 + b.atkPct)) - base.patk),
-        stat('เวท', Math.floor(full.matk * (1 + b.atkPct)), Math.floor(full.matk * (1 + b.atkPct)) - base.matk),
-        stat('เกราะ', Math.floor(full.armor * (1 + b.armorPct)), Math.floor(full.armor * (1 + b.armorPct)) - base.armor),
-        stat('ต้านเวท', Math.floor(full.resist * (1 + b.resistPct)), Math.floor(full.resist * (1 + b.resistPct)) - base.resist),
-        stat('ความเร็ว', full.speed, full.speed - base.speed),
-        stat('คริติคอล', Math.round(Math.min(0.5, full.crit + b.critAdd) * 100), Math.round((Math.min(0.5, full.crit + b.critAdd) - base.crit) * 100), '%'),
+        stat('HP', hpFull, hpFull - base.maxHp, '', 'hp'),
+        stat('โจมตี', Math.floor(full.patk * (1 + b.atkPct)), Math.floor(full.patk * (1 + b.atkPct)) - base.patk, '', 'atk'),
+        stat('เวท', Math.floor(full.matk * (1 + b.atkPct)), Math.floor(full.matk * (1 + b.atkPct)) - base.matk, '', 'matk'),
+        stat('เกราะ', Math.floor(full.armor * (1 + b.armorPct)), Math.floor(full.armor * (1 + b.armorPct)) - base.armor, '', 'armor'),
+        stat('ต้านเวท', Math.floor(full.resist * (1 + b.resistPct)), Math.floor(full.resist * (1 + b.resistPct)) - base.resist, '', 'resist'),
+        stat('ความเร็ว', full.speed, full.speed - base.speed, '', 'speed'),
+        stat('คริติคอล', Math.round(Math.min(0.5, full.crit + b.critAdd) * 100), Math.round((Math.min(0.5, full.crit + b.critAdd) - base.crit) * 100), '%', 'crit'),
         b.evade ? stat('หลบหลีก', Math.round(b.evade * 100), 0, '%') : stat('ระยะ', c.range === 'melee' ? 0 : 1, 0, c.range === 'melee' ? ' ประชิด' : ' ไกล'),
-        ...STAT_KEYS.map(s => stat(STAT_TH[s], full.stats[s], full.stats[s] - base.stats[s])),
+        ...STAT_KEYS.map(s => stat(STAT_TH[s], full.stats[s], full.stats[s] - base.stats[s], '', s)),
       ),
-      h('div.sub-tabs', {}, tabBtn('gear', upgradeCount(p, k) ? `อุปกรณ์ ⬆${upgradeCount(p, k)}` : 'อุปกรณ์'), tabBtn('fate', `Fate Tree (${fateFree(k)} แต้ม)`), tabBtn('history', 'ประวัติ')),
-      this.knightTab === 'gear' ? this.gearView(k) : this.knightTab === 'fate' ? this.fateView(k) : this.historyView(k),
+      h('div.sub-tabs', {}, tabBtn('guide', '📖 แนวทางการเล่น'), tabBtn('gear', upgradeCount(p, k) ? `อุปกรณ์ ⬆${upgradeCount(p, k)}` : 'อุปกรณ์'), tabBtn('fate', `Fate Tree (${fateFree(k)} แต้ม)`), tabBtn('history', 'ประวัติ')),
+      this.knightTab === 'guide' ? this.guideView(k) : this.knightTab === 'gear' ? this.gearView(k) : this.knightTab === 'fate' ? this.fateView(k) : this.historyView(k),
+    );
+  }
+
+  /** "What is this knight good at and what should I upgrade?" — all derived from class data. */
+  guideView(k: KnightRec): HTMLElement {
+    const g = classGuide(k.classId);
+    const statRow = (s: StatKey, tag: string) => h('div.grow', {}, ico(s, 22), h('div', {},
+      h('div', {}, h('b', {}, `${s} ${STAT_INFO[s].th}`), ' ', h('span.tag.ok', {}, tag)), h('div.dim', {}, STAT_INFO[s].desc)));
+    return h('div.guide', {},
+      h('div.gbox', {},
+        h('h4', {}, ico(g.role, 20), `บทบาท: ${g.roleTh}`, ' ', h('span.role.role-range', {}, ico(g.range, 14), g.range === 'melee' ? 'ประชิด' : 'ยิงไกล'), ' ', h('span.dim', {}, `ยืน${g.position}`)),
+        h('div', {}, g.roleDesc)),
+      h('div.gbox', {},
+        h('h4', {}, 'จุดเด่น (ค่าที่โตเร็วเมื่อเลเวลขึ้น)'),
+        ...g.primary.map(s => statRow(s, 'ค่าหลัก โตเร็วสุด')),
+        ...g.secondary.map(s => statRow(s, 'ค่ารอง'))),
+      h('div.gbox', {},
+        h('h4', {}, 'ควรอัพอะไร'),
+        h('div.grow', {}, h('span.gi', {}, '⚒'), h('div', {}, h('b', {}, 'อุปกรณ์'), ...g.gear.map(t => h('div', {}, t)),
+          h('div.dim', {}, 'ปุ่ม "ใส่ของที่ดีที่สุด" เลือกตามค่าหลักของอัศวินตัวนี้ให้แล้ว'))),
+        h('div.grow', {}, h('span.gi', {}, '✧'), h('div', {}, h('b', {}, 'Fate Tree ที่แนะนำ'),
+          ...g.fate.map((f, i) => h('div', {}, `${i + 1}. `, h('b', { style: `color:${f.color}` }, f.name), ` — ${f.why}`))))),
+      h('div.gbox', {},
+        h('h4', {}, 'สกิล'),
+        ...g.skills.map(s => h('div.grow', {}, ico(k.classId, 30, s.def.ultimate ? 'ult' : 'sk'), h('div', {},
+          h('div', {}, h('b', {}, SKILL_TH[s.def.id] ?? s.def.name), ' ', h('span.dim', {}, s.def.name), ' ',
+            h('span.tag' + (s.def.ultimate ? '' : '.ok'), {}, s.def.ultimate ? 'ท่าไม้ตาย • ใช้เมื่อพลังเต็ม' : `คูลดาวน์ ${s.def.cooldown} รอบ`)),
+          h('div', {}, `เป้าหมาย: ${s.target}`),
+          ...s.lines.map(l => h('div.dim', {}, `• ${l}`)),
+          s.scales.length ? h('div.scl', {}, 'แรงขึ้นตาม ', ...s.scales.map(x => h('span', {}, ico(x, 14), x))) : null)))),
+      g.synergy ? h('div.gbox', {},
+        h('h4', {}, `${g.synergy.icon} เข้าทีมกับตระกูลเดียวกัน: ${g.synergy.name}`),
+        ...g.synergy.tiers.map(t => h('div', {}, h('b', {}, `${t.n} ตัว`), ` — ${t.text}`))) : null,
     );
   }
 
@@ -457,10 +502,10 @@ export class App {
   pickItem(k: KnightRec, slot: Slot, backTo?: () => void) {
     const p = this.p;
     const cur = k.gear[slot] ? item(p, k.gear[slot]!) : undefined;
-    const curScore = cur ? itemScore(cur) : -1;
+    const curScore = cur ? itemScore(cur, k.classId) : -1;
     const list = p.items.filter(i => i.slot === slot && canEquip(k.classId, i) && k.gear[slot] !== i.id)
-      .sort((a, b) => (equippedBy(p, a.id) ? 1 : 0) - (equippedBy(p, b.id) ? 1 : 0) || itemScore(b) - itemScore(a));
-    const cmp = (it: Item) => itemScore(it) > curScore ? h('div.upnote', {}, cur ? '⬆ ดีกว่าที่ใส่อยู่' : '⬆ ใส่ได้เลย') : h('div.dim', {}, '▼ ด้อยกว่าที่ใส่อยู่');
+      .sort((a, b) => (equippedBy(p, a.id) ? 1 : 0) - (equippedBy(p, b.id) ? 1 : 0) || itemScore(b, k.classId) - itemScore(a, k.classId));
+    const cmp = (it: Item) => itemScore(it, k.classId) > curScore ? h('div.upnote', {}, cur ? '⬆ ดีกว่าที่ใส่อยู่' : '⬆ ใส่ได้เลย') : h('div.dim', {}, '▼ ด้อยกว่าที่ใส่อยู่');
     const back = backTo ?? (() => this.openModal(() => this.knightView(k.uuid)));
     this.openModal(() => h('div', {},
       h('h2', {}, `${SLOT_TH[slot]} สำหรับ ${k.name}`),

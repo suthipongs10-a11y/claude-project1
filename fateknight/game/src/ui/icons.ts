@@ -1,0 +1,56 @@
+/**
+ * UI icon set: hand-drawn 24x24 line glyphs (inline SVG, no image files). `ico(name, tone)` returns a
+ * badge; the tone class picks the gradient. Every stat, role, range and class skill has its own glyph.
+ */
+const S = (d: string, extra = '') => `<path d="${d}"/>${extra}`;
+const C = (cx: number, cy: number, r: number, fill = false) => `<circle cx="${cx}" cy="${cy}" r="${r}"${fill ? ' fill="currentColor" stroke="none"' : ''}/>`;
+
+const GLYPH: Record<string, string> = {
+  sword: S('M19 4.5v3.3l-9 9-3.3-3.3 9-9zM5.5 12.500l6 6M8 16l-3.5 3.5'),
+  swords: S('M4 4l11 11M20 4L9 15M13 17.500l4.5-4.500M6.5 13l4.5 4.500M16.5 16.500L20 20M7.5 16.500L4 20'),
+  shield: S('M12 3l7 2.800v5.200c0 4.5-3 8-7 10-4-2-7-5.5-7-10V5.800z'),
+  heart: S('M12 20s-7.5-4.6-7.5-10.200a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.600C19.5 15.4 12 20 12 20z'),
+  str: S('M3 9.500v5M6 7v10M18 7v10M21 9.500v5M6 12h12'),
+  speed: S('M5 6l6 6-6 6M12.5 6l6 6-6 6'),
+  spark: S('M12 3l2.2 6.300L20.5 12l-6.3 2.200L12 21l-2.2-6.800L3.5 12l6.3-2.700z'),
+  eye: S('M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z', C(12, 12, 2.8)),
+  target: S('M12 2.500v4M12 17.500v4M2.5 12h4M17.5 12h4', C(12, 12, 7) + C(12, 12, 2, true)),
+  clover: C(8.7, 8.7, 3.2) + C(15.3, 8.7, 3.2) + C(8.7, 15.3, 3.2) + C(15.3, 15.3, 3.2) + S('M12 12l5.5 8.5'),
+  plus: '<path d="M12 4.500v15M4.5 12h15" stroke-width="4"/>',
+  frost: S('M12 3v18M4.2 7.500l15.6 9M19.8 7.500l-15.6 9M9.5 4.500L12 7l2.5-2.500M9.5 19.500L12 17l2.5 2.5'),
+  bow: S('M7 3c8.5 2.5 8.5 15.5 0 18M7 3v18M3 12h17M16.5 8.500L20 12l-3.5 3.5'),
+  dual: S('M4 13.500L13.5 4h3v3L7 16.500zM10.5 20l9.5-9.500M4.5 17.500l2 2M9 19l2.5 2.5'),
+  dome: S('M3 19.500a9 9 0 0 1 18 0zM12 10.500v9M7.5 12l-1.5 7.500M16.5 12l1.5 7.500M5 15.500h14'),
+  crossbow: S('M3.5 9c5.5-4.5 11.5-4.5 17 0M3.5 9l8.5 2 8.5-2M12 4v16M9 20h6'),
+  hammer: S('M6 4h12v6.500H6zM12 10.500V21M9.5 21h5'),
+  wing: S('M4 19c0-9.5 6-15 16.5-15-1 3.8-3.2 6-6.2 7 1.7.200 3 0 4.2-.5-1.2 3-3.5 4.7-6.5 5.2.900.3 1.8.300 2.7 0C12.5 18.7 8.5 19.8 4 19z'),
+  sigil: S('M12 3l7 9-7 9-7-9zM12 8.500v7M9 12h6'),
+  skull: S('M5 11a7 7 0 0 1 14 0c0 2.5-1 4.2-2.5 5.200V19.500h-9v-3.300C6 15.2 5 13.5 5 11zM12 14.500v2', C(9.4, 11.3, 1.6, true) + C(14.6, 11.3, 1.6, true)),
+  rune: S('M8 3v18M8 4l8 4.5-8 5 8 7.5'),
+  moon: S('M17.5 15A7.5 7.5 0 1 1 9.5 4.500a6 6 0 0 0 8 10.500zM18 3v4M16 5h4'),
+  book: S('M4 5.500c3-1 6-.5 8 1.5 2-2 5-2.5 8-1.500v13c-3-1-6-.5-8 1.5-2-2-5-2.5-8-1.500zM12 7v13'),
+  info: S('M12 11v6', C(12, 12, 9) + C(12, 7.6, 1.2, true)),
+};
+
+/** stat / derived stat / role / range -> glyph + tone */
+export const ICON: Record<string, [glyph: string, tone: string]> = {
+  STR: ['str', 'red'], VIT: ['heart', 'rose'], DEF: ['shield', 'blue'], AGI: ['speed', 'green'],
+  INT: ['spark', 'violet'], WIS: ['eye', 'gold'], DEX: ['target', 'orange'], LUK: ['clover', 'teal'],
+  hp: ['heart', 'rose'], atk: ['sword', 'red'], matk: ['spark', 'violet'], armor: ['shield', 'blue'], resist: ['eye', 'gold'],
+  speed: ['speed', 'green'], crit: ['target', 'orange'], evade: ['speed', 'teal'],
+  DPS: ['swords', 'red'], Tank: ['shield', 'blue'], Support: ['plus', 'green'], Control: ['frost', 'violet'],
+  melee: ['sword', 'steel'], ranged: ['bow', 'steel'],
+  K001: ['sword', 'red'], K003: ['shield', 'blue'], K004: ['dual', 'violet'], K019: ['dome', 'teal'], K021: ['bow', 'green'],
+  K022: ['crossbow', 'orange'], K031: ['hammer', 'gold'], K038: ['wing', 'gold'], K042: ['sigil', 'rose'], K043: ['skull', 'teal'],
+  K062: ['rune', 'gold'], K064: ['moon', 'violet'],
+  guide: ['book', 'gold'], info: ['info', 'steel'],
+};
+
+export function ico(key: string, size = 18, extraClass = ''): HTMLElement {
+  const [g, tone] = ICON[key] ?? [key, 'steel'];
+  const el = document.createElement('span');
+  el.className = `ico t-${tone}${extraClass ? ' ' + extraClass : ''}`;
+  el.style.width = el.style.height = `${size}px`;
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPH[g] ?? ''}</svg>`;
+  return el;
+}
