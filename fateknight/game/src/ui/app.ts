@@ -3,6 +3,7 @@
  * action, and switches the Phaser side between the hub backdrop and live battles.
  */
 import { activeSynergies } from '../core/synergy';
+import { audio } from '../audio/sfx';
 import Phaser from 'phaser';
 import './ui.css';
 import type { BattleState } from '../core/battle';
@@ -81,6 +82,9 @@ export class App {
     });
     game.events.on('battle-done', (_s: BattleState) => this.onBattleDone());
     (window as unknown as { __app: App }).__app = this;
+    // UI click sound for every button
+    this.root.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button')) audio.play('click'); }, true);
+    document.addEventListener('click', e => { if (!this.root.contains(e.target as Node) && (e.target as HTMLElement).closest('.modal button')) audio.play('click'); }, true);
   }
 
   start() {
@@ -118,6 +122,7 @@ export class App {
     const party = this.p.formation.map((u, slot) => ({ u, slot })).filter(x => x.u && knight(this.p, x.u))
       .map(x => ({ slot: x.slot, sprite: CLASSES[knight(this.p, x.u!)!.classId].sprite }));
     this.switchScene('hub', { party });
+    audio.music('hub');
     this.root.classList.remove('hidden');
     this.render();
   }
@@ -161,6 +166,7 @@ export class App {
         h('span.chip', { title: 'Legacy Soul (มรดกผู้ล่วงลับ)' }, '☽ ', h('b', {}, r.legacy)),
         r.crystals ? h('span.chip', { title: 'Soul Crystal' }, '❖ ', h('b', {}, r.crystals)) : null,
       ),
+      this.audioCtl(),
     );
     let body: HTMLElement;
     let tabs: HTMLElement | null = null;
@@ -175,6 +181,19 @@ export class App {
     this.root.replaceChildren(top, ...(tabs ? [tabs] : []), h('div.body', {}, body));
     this.root.querySelector('.body')!.scrollTop = scroll;
     if (this.modal) this.refreshModal?.();
+  }
+
+  /** sound toggle + volume sliders in the top bar */
+  private audioCtl(): HTMLElement {
+    const pr = audio.prefs;
+    const slider = (label: string, key: 'sfx' | 'music') => h('label.vol', { title: label }, label,
+      h('input', { type: 'range', min: '0', max: '100', value: String(Math.round(pr[key] * 100)),
+        oninput: (e: Event) => audio.setPrefs({ [key]: +(e.target as HTMLInputElement).value / 100 }),
+        onchange: () => key === 'sfx' && audio.play('hit') }));
+    return h('div.audio', {},
+      h('button.mute', { title: 'เปิด/ปิดเสียง (M ระหว่างต่อสู้)', onclick: () => { audio.setPrefs({ muted: !pr.muted }); this.render(); } }, pr.muted ? '🔇' : '🔊'),
+      pr.muted ? null : slider('เอฟเฟกต์', 'sfx'),
+      pr.muted ? null : slider('เพลง', 'music'));
   }
 
   // ------------------------------------------------------------------ cards
@@ -270,6 +289,8 @@ export class App {
       const { res, got } = summon(p, n);
       if (!res.ok) return this.act(res);
       this.lastSummon = got;
+      const best = Math.max(...got.map(g => g.knight.rarity));
+      audio.play(best >= 3 ? 'legend' : 'summon');
       this.act(res);
       this.showHub();
     };

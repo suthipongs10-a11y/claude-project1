@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../audio/sfx';
 import { advance, type BattleEvent, type BattleState, type Unit } from '../core/battle';
 import { SKILLS } from '../core/data';
 import { CLASSES } from '../core/data';
@@ -70,12 +71,14 @@ export class BattleScene extends Phaser.Scene {
     uiCam.ignore(this.world);
 
     const bossFloor = this.init0.state.units.some(u => u.boss);
+    audio.music(bossFloor ? 'boss' : 'battle');
     this.world.add(this.add.image(0, 0, this.init0.bg ?? (bossFloor ? 'bg_tower_top' : 'bg_tower_hall')).setOrigin(0).setDepth(-1000));
     this.shadows = this.add.graphics().setDepth(-10);
     this.dim = this.add.rectangle(320, 180, 640, 360, 0x05040a, 0).setDepth(-5);
     this.bars = this.add.graphics().setDepth(5000);
     this.world.add([this.shadows, this.dim, this.bars]);
     this.buildHud();
+    this.input.keyboard?.on('keydown-M', () => audio.setPrefs({ muted: !audio.prefs.muted }));
     this.input.keyboard?.on('keydown-SPACE', () => this.togglePause());
     this.input.keyboard?.on('keydown-ONE', () => this.setSpeed(1));
     this.input.keyboard?.on('keydown-TWO', () => this.setSpeed(2));
@@ -112,6 +115,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.panelT <= 0) { this.panelT = 400; this.refreshParty(); this.game.events.emit('battle-persist'); }
       if ((this.st.phase as string) === 'done') {
         this.fighting = false;
+        audio.play(this.st.result === 'win' ? 'win' : 'loss', 0.3);
         this.refreshParty();
         this.time.delayedCall(1300, () => this.game.events.emit('battle-done', this.st));
       }
@@ -220,6 +224,9 @@ export class BattleScene extends Phaser.Scene {
         const u = v.unit;
         this.play(v, sk.anim === 'guard' ? 'guard' : 'attack', true);
         v.lockUntil = this.st.time + (e.ultimate ? e.windup + 0.2 : 0.4);
+        if (e.ultimate) audio.play('ultimate');
+        else if (sk.fx === 'rune') audio.play('magic', 0, 0.6);
+        else if (sk.fx === 'holy') audio.play('holy', 0, 0.6);
         if (e.ultimate) { this.ultimateCutIn(v, sk.name); this.summon(v, e.skill, e.targets, e.windup * 1000); }
         else if (!e.skill.startsWith('BASIC') && e.skill !== 'E_BACKSHOT') this.float(v, sk.name, '#cfe8ff', 14);
         if (!e.ultimate) {
@@ -232,6 +239,7 @@ export class BattleScene extends Phaser.Scene {
       case 'telegraph': {
         const tv = this.views.get(e.target);
         if (!v || !tv) return;
+        audio.play('telegraph');
         this.float(v, `⚠ ${SKILLS[e.skill].name}`, '#ff6a5a', 20);
         const t = this.add.sprite(tv.unit.x, tv.unit.y + 2, 'fxl').setDepth(-4).setOrigin(0.5, 50 / 64);
         this.world.add(t);
@@ -245,6 +253,7 @@ export class BattleScene extends Phaser.Scene {
       }
       case 'dash':
         if (!v) return;
+        audio.play('dash');
         for (let i = 0; i < 5; i++) {
           const x = e.fromX + (e.toX - e.fromX) * (i / 5);
           const ghost = this.add.sprite(x, v.unit.y, v.unit.sprite, v.spr.frame.name).setAlpha(0.45 - i * 0.07)
@@ -264,6 +273,8 @@ export class BattleScene extends Phaser.Scene {
         if (sk.ultimate) break; // summons handle their own impact
         if (!v.unit.melee && sk.target.startsWith('enemy')) break; // projectiles handle ranged
         const enemySide = v.unit.side === 'e';
+        audio.play(sk.fx === 'bite' ? 'bite' : sk.fx === 'heavy' || sk.fx === 'dark' ? 'heavy' : sk.fx === 'poison' ? 'poison'
+          : sk.fx === 'holy' ? 'holy' : sk.fx === 'shield' ? 'barrier' : 'slash', 0, enemySide ? 0.8 : 1);
         for (const id of e.targets) {
           const tv = this.views.get(id);
           if (!tv) continue;
@@ -293,6 +304,7 @@ export class BattleScene extends Phaser.Scene {
         const sk = SKILLS[e.skill];
         const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : sk.fx === 'holy' || e.skill === 'SK_BOW_01' ? 'gold' : 'arrow';
         const from: [number, number] = [v.unit.x + v.unit.face * 12, v.unit.y - 30];
+        audio.play(kind === 'rune' ? 'magic' : kind === 'poison' ? 'poison' : 'bow', 0, 0.7);
         const pr = this.vfx.projectile(kind, from[0], from[1]);
         this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
         break;
@@ -311,6 +323,7 @@ export class BattleScene extends Phaser.Scene {
         const tint = !sk ? COL.white : sk.fx === 'rune' ? COL.arcane : sk.fx === 'dark' ? COL.blood : sk.fx === 'heavy' || sk.ultimate ? COL.gold
           : sk.fx === 'bite' ? COL.red : sk.fx === 'poison' ? COL.poison : src?.unit.side === 'e' ? 0xffa080 : COL.steel;
         this.vfx.hit(u.x, hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit);
+        audio.play(sk?.ultimate ? 'boom' : e.crit ? 'crit' : 'hit', 0, sk?.ultimate ? 0.8 : e.heavy ? 1 : 0.7);
         this.float(v, `${e.amount}${e.crit ? '!' : ''}`, e.crit ? '#ffe060' : u.side === 'p' ? '#ff8a8a' : '#ffffff', e.crit ? 28 : e.heavy ? 24 : 19, true);
         if (e.absorbed) this.float(v, `(${e.absorbed})`, '#7ff3ff', 14);
         v.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
@@ -323,14 +336,17 @@ export class BattleScene extends Phaser.Scene {
         break;
       }
       case 'miss':
+        audio.play('miss');
         if (v) { this.float(v, 'หลบ', '#a8b8d0', 16); this.vfx.burst(v.unit.x, v.unit.y - 20, { tex: 'streak', n: 3, tint: COL.steel, speed: [60, 90], angle: [160, 200], life: [150, 250], scale: [0.3, 0] }); }
         break;
       case 'heal':
         if (!v || e.amount <= 0) return;
         this.float(v, `+${e.amount}`, '#7cf08a', 20, true);
+        audio.play('heal', 0, 0.6);
         this.vfx.heal(v.unit.x, v.unit.y);
         break;
       case 'barrier':
+        audio.play('barrier', 0, 0.7);
         if (v) { this.vfx.shock(v.unit.x, v.unit.y - 20, COL.holy, 24, 360); this.vfx.burst(v.unit.x, v.unit.y - 20, { n: 6, tint: [COL.holy, 0xffffff], speed: [20, 60], spread: 10 }); }
         break;
       case 'guard': {
@@ -365,10 +381,11 @@ export class BattleScene extends Phaser.Scene {
         this.float(v, 'ประตูมรณะ — HP 1', '#ff3040', 20);
         break;
       case 'death':
-        if (v) this.die(v);
+        if (v) { this.die(v); audio.play('death'); }
         break;
       case 'phase':
         if (v) {
+          audio.play('phase');
           this.banner(`${v.unit.name}: ${e.name}`, 'บอสเข้าสู่ช่วงใหม่ — ท่าโจมตีถี่ขึ้น');
           this.slowUntil = this.time.now + 700;
           this.cameras.main.flash(200, 120, 255, 120);
@@ -379,6 +396,7 @@ export class BattleScene extends Phaser.Scene {
         }
         break;
       case 'rage':
+        audio.play('telegraph');
         this.banner('ศัตรูคลั่ง!', `ความเสียหายศัตรู +${e.pct}%`);
         break;
     }
