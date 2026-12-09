@@ -42,6 +42,8 @@ export interface Unit {
   knightUuid?: string;
   /** summon rarity 0..7 of a player knight; presentation only, never read by the simulation */
   rarity?: number;
+  /** gear aura of a player knight; presentation only, never read by the simulation */
+  gearFx?: GearFx;
   boss: boolean;
   melee: boolean;
   reach: number;
@@ -58,7 +60,9 @@ export interface Unit {
   patk: number; matk: number; armor: number; resist: number;
   speed: number; crit: number; dex: number; agi: number; wis: number;
   /** combat modifiers from gear / fate / legacy (players only; enemies keep defaults) */
-  mod: { critDmg: number; evade: number; armorPen: number; heal: number; regen: number; cdr: number; energy: number; lifesteal: number; lowHpDmg: number; vengeance: number };
+  mod: { critDmg: number; evade: number; armorPen: number; heal: number; regen: number; cdr: number; energy: number; lifesteal: number; lowHpDmg: number; vengeance: number;
+    /** item powers (optional: battles saved before they existed have none) */
+    trueDmg?: number; tenacity?: number; thorns?: number; killHeal?: number };
   energy: number;
   cd: Record<string, number>;
   atkCd: number;
@@ -101,7 +105,7 @@ export type BattleEvent =
   | { t: 'strike'; unit: string; skill: string; targets: string[] }
   | { t: 'proj'; id: number; unit: string; target: string; skill: string; dur: number }
   | { t: 'dash'; unit: string; fromX: number; toX: number }
-  | { t: 'damage'; unit: string; source: string; skill?: string; amount: number; absorbed: number; crit: boolean; hp: number; dot?: StatusId; heavy?: boolean }
+  | { t: 'damage'; unit: string; source: string; skill?: string; amount: number; absorbed: number; crit: boolean; hp: number; dot?: StatusId; heavy?: boolean; reflect?: boolean }
   | { t: 'miss'; unit: string; source: string }
   | { t: 'heal'; unit: string; amount: number; hp: number }
   | { t: 'barrier'; unit: string; amount: number; total: number }
@@ -188,14 +192,27 @@ export interface Bonus {
   critAdd: number; critDmg: number; evade: number; armorPen: number;
   healPct: number; regen: number; cdr: number; energyGain: number;
   lifesteal: number; lowHpDmg: number; vengeance: number; startBarrier: number;
+  /** item powers: extra true damage share of each hit, status-duration cut, melee reflect share,
+   *  ultimate energy at battle start (0..1), heal share of max HP per kill */
+  trueDmg: number; tenacity: number; thorns: number; startEnergy: number; killHeal: number;
 }
 
 export const emptyBonus = (): Bonus => ({
   stats: {}, atkPct: 0, hpPct: 0, armorPct: 0, resistPct: 0, critAdd: 0, critDmg: 0, evade: 0, armorPen: 0,
   healPct: 0, regen: 0, cdr: 0, energyGain: 0, lifesteal: 0, lowHpDmg: 0, vengeance: 0, startBarrier: 0,
+  trueDmg: 0, tenacity: 0, thorns: 0, startEnergy: 0, killHeal: 0,
 });
 
-export interface PartyMember { knight: KnightInstance; slot: number; deathsDoorUsed?: boolean; hp?: number; bonus?: Bonus }
+/** what a knight's gear looks like in battle (presentation only, like `rarity`) */
+export interface GearFx {
+  /** main weapon enhancement and quality (-1 = no weapon) */
+  wPlus: number; wQuality: number;
+  /** lowest enhancement over all usable slots (-1 unless every usable slot is filled) */
+  setMin: number;
+  setFull: boolean;
+}
+
+export interface PartyMember { knight: KnightInstance; slot: number; deathsDoorUsed?: boolean; hp?: number; bonus?: Bonus; gearFx?: GearFx }
 
 export function enemyStatFactor(floor: number): number {
   const f = floor - 1;
@@ -228,14 +245,18 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
     const maxHp = Math.floor(d.maxHp * TUNE.hpScale * (1 + b.hpPct));
     units.push(baseUnit({
       id: `p${m.slot}`, side: 'p', slot: m.slot, defId: c.id, name: k.name, sprite: c.sprite, knightUuid: k.uuid, rarity: k.rarity,
+      ...(m.gearFx ? { gearFx: { ...m.gearFx } } : {}),
       melee, reach: melee ? 24 : 240,
       maxHp, hp: Math.max(1, Math.min(maxHp, m.hp ?? maxHp)),
       patk: Math.floor(d.patk * (1 + b.atkPct)), matk: Math.floor(d.matk * (1 + b.atkPct)),
       armor: Math.floor(d.armor * (1 + b.armorPct)), resist: Math.floor(d.resist * (1 + b.resistPct)),
       speed: d.speed, crit: Math.min(0.5, d.crit + b.critAdd), dex: d.stats.DEX, agi: d.stats.AGI, wis: d.stats.WIS,
       mod: { critDmg: b.critDmg, evade: b.evade, armorPen: b.armorPen, heal: b.healPct, regen: b.regen, cdr: b.cdr, energy: b.energyGain,
-        lifesteal: b.lifesteal, lowHpDmg: b.lowHpDmg, vengeance: b.vengeance },
+        lifesteal: b.lifesteal, lowHpDmg: b.lowHpDmg, vengeance: b.vengeance,
+        ...(b.trueDmg ? { trueDmg: b.trueDmg } : {}), ...(b.tenacity ? { tenacity: b.tenacity } : {}),
+        ...(b.thorns ? { thorns: b.thorns } : {}), ...(b.killHeal ? { killHeal: b.killHeal } : {}) },
       barrier: Math.floor(maxHp * b.startBarrier),
+      energy: b.startEnergy ? Math.floor(100 * Math.min(1, b.startEnergy)) : 0,
       taunt: c.family === 'guardian',
       basic: c.basic ?? (melee ? 'BASIC_MELEE' : c.id === 'K062' ? 'BASIC_MAGIC' : 'BASIC_RANGED'),
       skills: [c.skills[0]], ultimate: c.skills[1],
@@ -336,7 +357,8 @@ function chooseSkill(s: BattleState, u: Unit): string | undefined {
 
 // ------------------------------------------------------------------ resolution
 function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[]) {
-  const time = turns * STATUS_SEC;
+  // every status in the game is a debuff: สติมั่น (tenacity) shortens all of them on its wearer
+  const time = turns * STATUS_SEC * (1 - (u.mod.tenacity ?? 0));
   const ex = u.statuses.find(x => x.id === id);
   if (ex) {
     ex.time = Math.max(ex.time, time);
@@ -373,6 +395,11 @@ function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
   }
   if (killer) killer.tally.kills++;
   ev.push({ t: 'death', unit: tgt.id, killer: killer?.id });
+  // โชคชะตา: a kill restores a share of the killer's max HP
+  if (killer?.mod.killHeal && killer.alive && killer.side !== tgt.side) {
+    const real = Math.min(Math.floor(killer.maxHp * killer.mod.killHeal), killer.maxHp - killer.hp);
+    if (real > 0) { killer.hp += real; killer.tally.heal += real; ev.push({ t: 'heal', unit: killer.id, amount: real, hp: killer.hp }); }
+  }
 }
 
 function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: Extract<Effect, { kind: 'damage' }>, ev: BattleEvent[]) {
@@ -397,7 +424,9 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   if (has(tgt, 'mark')) mods *= 1.15 + (e.markBonus ?? 0);
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
   if (src.mod.vengeance && s.units.some(a => a.side === src.side && !a.alive)) mods *= 1 + src.mod.vengeance;
-  const raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 + src.mod.critDmg : 1) * mods));
+  let raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 + src.mod.critDmg : 1) * mods));
+  // เพลิงพิพากษา: a share of the hit again as true damage (after armour, so armour never reduces it)
+  if (src.mod.trueDmg) raw += Math.floor(raw * src.mod.trueDmg);
   const absorbed = Math.min(tgt.barrier, raw);
   tgt.barrier -= absorbed;
   const dmg = raw - absorbed;
@@ -413,6 +442,18 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   ev.push({ t: 'damage', unit: tgt.id, source: src.id, skill: sk.id, amount: dmg, absorbed, crit, hp: Math.max(0, tgt.hp), heavy });
   if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4 * (1 + tgt.mod.energy));
   lethal(s, tgt, ev, src);
+  // หนามสะท้อน: melee blows (incl. what a barrier soaked) bounce back; never crits, never reflected again
+  if (tgt.mod.thorns && src.melee && src.alive && src.side !== tgt.side && raw > 0) {
+    const back = Math.floor(raw * tgt.mod.thorns);
+    if (back > 0) {
+      const soak = Math.min(src.barrier, back);
+      src.barrier -= soak;
+      src.hp -= back - soak;
+      tgt.tally.dmg += back - soak;
+      ev.push({ t: 'damage', unit: src.id, source: tgt.id, amount: back - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp), reflect: true });
+      lethal(s, src, ev, tgt);
+    }
+  }
 }
 
 /** Apply a skill's effects to the given targets (at impact / projectile arrival). */

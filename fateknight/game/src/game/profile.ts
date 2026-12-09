@@ -4,10 +4,13 @@
  * the UI saves after each call. No real-time timers anywhere (GDD ch.18).
  */
 import { applySynergies } from '../core/synergy';
-import { emptyBonus, type Bonus, type PartyMember } from '../core/battle';
+import { emptyBonus, type Bonus, type GearFx, type PartyMember } from '../core/battle';
 import { CLASSES } from '../core/data';
 import { canLearn, FATE_BY_ID, fateSpent, respecCost } from '../core/fate';
-import { addItemBonus, canEquip, enhanceCost, itemScore, itemValue, PLUS_CAP, rollItem, type Item, type Slot } from '../core/items';
+import {
+  addItemBonus, AFFIX_COUNT, canEquip, CLASS_WEAPON, enhanceCost, fillAffixes, FUSE_GOLD, FUSE_ORE, itemScore, itemValue, PLUS_CAP, QUALITY_MAX, QUALITY_TH,
+  rollItem, rollPower, SLOTS, type Item, type Quality, type Slot,
+} from '../core/items';
 import { heroName, rollKnight, type KnightInstance } from '../core/knight';
 import {
   CRYSTAL_EXP, emptyCareer, grantExp, LEVEL_CAP, MENTOR_GAP, RESEARCH, SUMMON_COST, summonOne, trainGold,
@@ -32,7 +35,9 @@ export interface FallenRec {
 
 export interface Cache { id: string; floor: number; owner: string; items: Item[]; runsLeft: number }
 
-export interface Resources { gold: number; shards: number; crystals: number; expCrystals: number; ore: number; legacy: number; recallSeals: number; fateStones: number }
+export interface Resources { gold: number; shards: number; crystals: number; expCrystals: number; ore: number; legacy: number; recallSeals: number; fateStones: number;
+  /** แก่นจ้าวหนาม: one per big-boss victory (floor % 10 === 0); spent on divine fusion */
+  bossCore: number }
 
 export interface Profile {
   v: 1;
@@ -72,7 +77,7 @@ export function toRec(p: Profile, k: KnightInstance): KnightRec {
 export function newProfile(seed = 'fk-' + Date.now().toString(36)): Profile {
   const p: Profile = {
     v: 1, seed, rng: seedState(seed), uid: 1,
-    res: { gold: 400, shards: 200, crystals: 0, expCrystals: 3, ore: 8, legacy: 0, recallSeals: 1, fateStones: 0 },
+    res: { gold: 400, shards: 200, crystals: 0, expCrystals: 3, ore: 8, legacy: 0, recallSeals: 1, fateStones: 0, bossCore: 0 },
     roster: [], rosterCap: 12, items: [], formation: [null, null, null, null, null],
     pity: { sinceEpic: 0, sinceLegend: 0 }, research: {}, fallen: [], caches: [],
     stats: { runs: 0, clears: 0, highestFloor: 0, summons: 0, bossFirstClear: false, wipes: 0 },
@@ -110,11 +115,20 @@ export function bonusFor(p: Profile, k: KnightRec): Bonus {
   return b;
 }
 
+/** gear aura shown on the knight in battle (presentation only); classes without an off-hand have 5 usable slots */
+export function gearFxFor(p: Profile, k: KnightRec): GearFx {
+  const usable = SLOTS.filter(s => s !== 'off' || CLASS_WEAPON[k.classId]?.shield);
+  const worn = usable.map(s => (k.gear[s] ? item(p, k.gear[s]!) : undefined));
+  const w = k.gear.main ? item(p, k.gear.main) : undefined;
+  const full = worn.every(Boolean);
+  return { wPlus: w ? w.plus : -1, wQuality: w ? w.quality : -1, setFull: full, setMin: full ? Math.min(...worn.map(it => it!.plus)) : -1 };
+}
+
 export function partyFromFormation(p: Profile): PartyMember[] {
   const out: PartyMember[] = [];
   p.formation.forEach((uuid, slot) => {
     const k = uuid ? knight(p, uuid) : undefined;
-    if (k && canFight(k)) out.push({ knight: k, slot, bonus: bonusFor(p, k) });
+    if (k && canFight(k)) out.push({ knight: k, slot, bonus: bonusFor(p, k), gearFx: gearFxFor(p, k) });
   });
   const ids = out.map(x => x.knight.classId);
   for (const x of out) applySynergies(x.bonus!, ids);
@@ -274,9 +288,82 @@ export function salvage(p: Profile, itemId: string): Result {
   if (!it) return fail('ไม่พบไอเทม');
   if (equippedBy(p, itemId)) return fail('ถอดออกก่อน');
   p.items = p.items.filter(i => i.id !== itemId);
-  const gold = Math.round(itemValue(it) * 0.5), ore = 1 + it.quality + Math.floor(it.plus / 2);
+  const { gold, ore } = salvageValue(it);
   p.res.gold += gold; p.res.ore += ore;
   return ok(`ได้ ${gold} Gold, ${ore} แร่`);
+}
+/** salvage several items in one go: all or nothing (any missing/equipped id fails the whole call) */
+export function salvageMany(p: Profile, ids: string[]): Result {
+  const uniq = [...new Set(ids)];
+  if (!uniq.length) return fail('ยังไม่ได้เลือกไอเทม');
+  for (const id of uniq) {
+    const it = item(p, id);
+    if (!it) return fail('ไม่พบไอเทมบางชิ้น');
+    if (equippedBy(p, id)) return fail(`${it.name} ถูกสวมอยู่ — ถอดออกก่อน`);
+  }
+  let gold = 0, ore = 0;
+  for (const id of uniq) {
+    const v = salvageValue(item(p, id)!);
+    const r = salvage(p, id);
+    if (!r.ok) return r; // unreachable: validated above
+    gold += v.gold; ore += v.ore;
+  }
+  return ok(`ย่อยสลาย ${uniq.length} ชิ้น ได้ ${gold} Gold, ${ore} แร่`);
+}
+export const salvageValue = (it: Item) => ({ gold: Math.round(itemValue(it) * 0.5), ore: 1 + it.quality + Math.floor(it.plus / 2) });
+
+// ------------------------------------------------------------------ fusion (หลอมรวม)
+/** price to raise `it` one quality (undefined at the top quality): gold/ore x tier, divine also takes a boss core */
+export function fusionCost(it: Item): { gold: number; ore: number; bossCore: number } | undefined {
+  if (it.quality >= QUALITY_MAX) return undefined;
+  return { gold: FUSE_GOLD[it.quality] * it.tier, ore: FUSE_ORE[it.quality] * it.tier, bossCore: it.quality === 4 ? 1 : 0 };
+}
+/** free (unequipped) items that can be fed to `mainId`: same quality, slot and tier */
+export function fusionCandidates(p: Profile, mainId: string): Item[] {
+  const m = item(p, mainId);
+  if (!m || m.quality >= QUALITY_MAX) return [];
+  return freeItems(p).filter(i => i.id !== m.id && i.quality === m.quality && i.slot === m.slot && i.tier === m.tier);
+}
+/** why this fusion cannot happen (undefined = it can); materials may be partly chosen for the UI's hint */
+export function fusionBlock(p: Profile, mainId: string, mats: string[]): string | undefined {
+  const m = item(p, mainId);
+  if (!m) return 'ไม่พบไอเทมหลัก';
+  const c = fusionCost(m);
+  if (!c) return `${QUALITY_TH[m.quality]} คือคุณภาพสูงสุดแล้ว`;
+  if (mats.length < 2) return `เลือกวัตถุดิบ${QUALITY_TH[m.quality]}ช่องเดียวกันอีก ${2 - mats.length} ชิ้น`;
+  if (mats.length > 2 || mats[0] === mats[1]) return 'ต้องใช้วัตถุดิบ 2 ชิ้นที่ต่างกัน';
+  for (const id of mats) {
+    const x = item(p, id);
+    if (!x || id === m.id) return 'ไม่พบวัตถุดิบ';
+    if (equippedBy(p, id)) return `${x.name} ถูกสวมอยู่ — ถอดออกก่อน`;
+    if (x.quality !== m.quality) return `วัตถุดิบต้องเป็นคุณภาพ${QUALITY_TH[m.quality]}เหมือนกัน`;
+    if (x.slot !== m.slot) return 'วัตถุดิบต้องเป็นช่องเดียวกัน';
+    if (x.tier !== m.tier) return 'วัตถุดิบต้องเป็น Tier เดียวกัน';
+  }
+  if (p.res.gold < c.gold) return `Gold ไม่พอ (มี ${p.res.gold} ต้องใช้ ${c.gold})`;
+  if (p.res.ore < c.ore) return `แร่ไม่พอ (มี ${p.res.ore} ต้องใช้ ${c.ore})`;
+  if ((p.res.bossCore ?? 0) < c.bossCore) return 'ต้องใช้แก่นจ้าวหนาม 1 (ชนะบอสใหญ่ชั้น 10)';
+  return undefined;
+}
+/**
+ * Fuse two materials into the main piece (always succeeds). The main keeps id, name, base, tier,
+ * plus and affixes; it gains a quality, random new affixes up to the new count, a power at legendary
+ * and power level 2 at divine. Materials are destroyed.
+ */
+export function fuse(p: Profile, mainId: string, matA: string, matB: string): Result {
+  const why = fusionBlock(p, mainId, [matA, matB]);
+  if (why) return fail(why);
+  const m = item(p, mainId)!;
+  const c = fusionCost(m)!;
+  p.res.gold -= c.gold; p.res.ore -= c.ore; p.res.bossCore -= c.bossCore;
+  p.items = p.items.filter(i => i.id !== matA && i.id !== matB);
+  const r = rng(p);
+  const q = (m.quality + 1) as Quality;
+  m.quality = q;
+  fillAffixes(r, m.affixes, m.tier, AFFIX_COUNT[q]);
+  if (q >= 4) m.power = m.power ? { ...m.power, lvl: q >= 5 ? 2 : m.power.lvl } : rollPower(r, m.slot, q >= 5 ? 2 : 1);
+  commitRng(p, r);
+  return ok(`หลอมรวมสำเร็จ — ${m.name} กลายเป็น${QUALITY_TH[q]}`);
 }
 
 // ------------------------------------------------------------------ fate tree
@@ -350,6 +437,11 @@ const KEY = 'fateknight_profile_v1';
 export function saveProfile(p: Profile) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage full / unavailable */ }
 }
+/** fill fields added after a save was written (boss cores) */
+export function migrateProfile(p: Profile) {
+  p.res.bossCore ??= 0;
+  if (p.run) p.run.loot.bossCore ??= 0;
+}
 export function loadProfile(): Profile | undefined {
   try {
     const raw = localStorage.getItem(KEY);
@@ -358,6 +450,7 @@ export function loadProfile(): Profile | undefined {
     if (p.v !== 1) return undefined;
     // older saves rolled a random first name; every class now carries its hero's name
     for (const k of p.roster) k.name = heroName(k.classId, k.name);
+    migrateProfile(p);
     return p;
   } catch { return undefined; }
 }

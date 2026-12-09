@@ -70,8 +70,8 @@ export const MENTOR_GAP = 15;
 // ------------------------------------------------------------------ rewards
 export type NodeKind = 'battle' | 'elite' | 'boss' | 'rest' | 'event' | 'shop' | 'recovery';
 
-export interface Loot { gold: number; shards: number; crystals: number; expCrystals: number; ore: number; fateStones: number }
-export const emptyLoot = (): Loot => ({ gold: 0, shards: 0, crystals: 0, expCrystals: 0, ore: 0, fateStones: 0 });
+export interface Loot { gold: number; shards: number; crystals: number; expCrystals: number; ore: number; fateStones: number; bossCore: number }
+export const emptyLoot = (): Loot => ({ gold: 0, shards: 0, crystals: 0, expCrystals: 0, ore: 0, fateStones: 0, bossCore: 0 });
 
 export function battleLoot(F: number, kind: NodeKind): Loot {
   const mul = kind === 'boss' ? 3 : kind === 'elite' ? 1.5 : 1;
@@ -82,6 +82,7 @@ export function battleLoot(F: number, kind: NodeKind): Loot {
     expCrystals: kind === 'boss' ? 2 : kind === 'elite' ? 1 : 0,
     ore: kind === 'boss' ? 6 : kind === 'elite' ? 3 : 1,
     fateStones: 0,
+    bossCore: 0, // big bosses only (tower.ts finishBattle)
   };
 }
 /** P1: 5-floor runs give too few shards for the GDD target of 1-3 summons per run */
