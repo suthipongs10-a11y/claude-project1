@@ -4,7 +4,7 @@ import { canLearn, fatePoints } from '../src/core/fate';
 import { enhanceCost } from '../src/core/items';
 import { expToNext, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, summonOne, type Pity } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
-import { barracksNext, bonusFor, expandBarracks, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
+import { retireMany, barracksNext, bonusFor, expandBarracks, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
 import { canChangeGear, chooseNode, closeEvent, closeRun, closeShop, eventChoose, EVENTS, finishBattle, leaveShop, retreat, retreatPreview, shopBuy, startRun } from '../src/game/tower';
 
 /** auto-pilot a whole climb: first option on every floor, resolve dialogs */
@@ -69,6 +69,23 @@ describe('barracks expansion (GDD ch.21)', () => {
     const q = newProfile('poor'); q.stats.highestFloor = 5; q.res.gold = 999; q.res.ore = 100;
     expect(expandBarracks(q).ok).toBe(false);
     expect(q.rosterCap).toBe(12);
+  });
+});
+
+describe('retire many', () => {
+  test('all or nothing, sums rewards, clears formation', () => {
+    const p = newProfile('rm');
+    p.res.shards = 5000; summon(p, 10);
+    const [a, b, c] = p.roster;
+    p.formation[0] = a.uuid; c.locked = true;
+    const n = p.roster.length, g = p.res.gold, s = p.res.shards;
+    expect(retireMany(p, [a.uuid, c.uuid]).ok).toBe(false);
+    expect(p.roster.length).toBe(n);
+    expect(retireMany(p, [a.uuid, b.uuid]).ok).toBe(true);
+    expect(p.roster.length).toBe(n - 2);
+    expect(p.formation[0]).toBeNull();
+    expect(p.res.gold - g).toBe(60 + 25 * (a.rarity + b.rarity));
+    expect(p.res.shards - s).toBe(20 + 10 * (a.rarity + b.rarity));
   });
 });
 

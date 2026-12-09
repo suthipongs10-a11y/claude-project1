@@ -184,12 +184,25 @@ export function retire(p: Profile, uuid: string): Result {
   k.gear = {};
   p.roster = p.roster.filter(x => x.uuid !== uuid);
   p.formation = p.formation.map(f => (f === uuid ? null : f));
-  const gold = 30 + 25 * k.rarity, shards = 10 + 10 * k.rarity;
+  const { gold, shards } = retireReward(k);
   p.res.gold += gold; p.res.shards += shards;
   return ok(`ได้ ${gold} Gold, หินวิญญาณ ${shards}`);
 }
 
 // ------------------------------------------------------------------ training ground / infirmary
+export const retireReward = (k: KnightRec) => ({ gold: 30 + 25 * k.rarity, shards: 10 + 10 * k.rarity });
+/** retire several at once: all or nothing */
+export function retireMany(p: Profile, uuids: string[]): Result {
+  if (!uuids.length) return fail('ยังไม่ได้เลือกอัศวิน');
+  if (p.run) return fail('ปลดประจำการระหว่างปีนหอคอยไม่ได้');
+  const ks = uuids.map(u => knight(p, u));
+  if (ks.some(k => !k)) return fail('ไม่พบอัศวิน');
+  if (ks.some(k => k!.locked)) return fail('มีอัศวินที่ถูกล็อกอยู่ในรายการ');
+  let gold = 0, shards = 0;
+  for (const k of ks) { const r = retireReward(k!); gold += r.gold; shards += r.shards; retire(p, k!.uuid); }
+  return ok(`ปลดประจำการ ${ks.length} คน — ได้ ${gold} Gold, หินวิญญาณ ${shards}`);
+}
+
 export function mentorBonus(p: Profile, k: KnightRec): boolean {
   return p.roster.some(o => o.uuid !== k.uuid && o.level >= k.level + MENTOR_GAP);
 }

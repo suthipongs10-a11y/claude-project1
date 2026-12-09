@@ -688,3 +688,14 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
   .smith .anvil { order: 2; padding: 14px 12px; }
   .anvil .fg-btns .plate, .anvil .fg-btns button.big { font-size: 16px; padding: 8px 16px; }
 }
+
+/* multi-select (barracks retire) */
+.sel-open { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
+.selbar { position: sticky; top: 4px; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin: 4px 0 12px; padding: 10px 12px; background: linear-gradient(180deg, #2a1420f2, #160a12f2); border: 1px solid #c79a3e; border-radius: 4px; box-shadow: 0 6px 18px #000a; }
+.selbar .sel-info img { vertical-align: -3px; }
+.selbar .sel-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.selbar button { min-height: 40px; }
+.pcard.sel { outline: 3px solid #ff5a5a; outline-offset: 2px; filter: brightness(1.08); }
+.pcard.nosel { opacity: .45; }
+.pc-check { position: absolute; left: 8px; top: 8px; z-index: 4; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #e8d7a8; background: #0a0f22cc; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 16px; }
+.pc-check.on { background: #d43c3c; border-color: #ffd0d0; }

@@ -18,7 +18,7 @@ import { derive, heroName, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight
 import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SUMMON_COST, trainGold, type SummonResult } from '../core/meta';
 import {
   autoEquip, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
-  newProfile, research, respec, retire, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
+  newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
 import {
@@ -631,6 +631,29 @@ export class App {
   // ------------------------------------------------------------------ barracks
   /** barracks filters: role, rarity (-1 = all) and sort order */
   private bk: { role: Role | 'all'; rar: number; sort: 'level' | 'rarity' | 'role' } = { role: 'all', rar: -1, sort: 'level' };
+  /** barracks multi-select (undefined = normal mode) */
+  private bkSel?: Set<string>;
+
+  private retireBar(list: KnightRec[]): HTMLElement {
+    const p = this.p, sel = this.bkSel!;
+    for (const u of [...sel]) if (!knight(p, u)) sel.delete(u);
+    const ks = [...sel].map(u => knight(p, u)!);
+    const gold = ks.reduce((a, k) => a + retireReward(k).gold, 0), shards = ks.reduce((a, k) => a + retireReward(k).shards, 0);
+    const pickable = list.filter(k => !k.locked && !p.formation.includes(k.uuid));
+    const high = ks.filter(k => k.rarity >= 3).length, inArmy = ks.filter(k => p.formation.includes(k.uuid)).length;
+    const go = () => this.confirm(
+      `ปลดประจำการอัศวิน ${ks.length} คน? (ได้ ${gold} Gold, หินวิญญาณ ${shards}) อุปกรณ์ที่ใส่อยู่จะกลับเข้าคลัง`
+      + (high ? ` ⚠ มีระดับ${RARITY_TH[3]}ขึ้นไป ${high} คน` : '') + (inArmy ? ` ⚠ อยู่ในทัพ ${inArmy} คน` : '') + ' — ย้อนกลับไม่ได้',
+      () => { const r = retireMany(p, [...sel]); if (r.ok) this.bkSel = undefined; this.act(r); });
+    return h('div.selbar', {},
+      h('div.sel-info', {}, h('b', {}, `เลือกแล้ว ${ks.length} คน`), ks.length ? h('span', {}, ' • จะได้ ', res('gold', 16), ` ${gold} `, res('shards', 16), ` ${shards}`) : h('span.dim', {}, ' • แตะการ์ดเพื่อเลือก (ตัวที่ล็อกไว้เลือกไม่ได้)')),
+      h('div.sel-btns', {},
+        h('button', { onclick: () => { for (const k of pickable) sel.add(k.uuid); this.render(); }, title: 'ทุกตัวที่ตรงกับตัวกรอง ยกเว้นตัวที่ล็อกหรืออยู่ในทัพ' }, `เลือกทั้งหมด (${pickable.length})`),
+        h('button', { disabled: !ks.length, onclick: () => { sel.clear(); this.render(); } }, 'ล้าง'),
+        h('button.danger', { disabled: !ks.length || !!p.run, title: p.run ? 'ปลดประจำการระหว่างปีนหอคอยไม่ได้' : '', onclick: go }, `ปลดประจำการ ${ks.length} คน`),
+        h('button', { onclick: () => { this.bkSel = undefined; this.render(); } }, 'ยกเลิก')));
+  }
+
   viewBarracks(): HTMLElement {
     const p = this.p;
     const f = this.bk;
@@ -658,6 +681,8 @@ export class App {
           h('label.fsort', {}, 'เรียงตาม ',
             h('select', { onchange: (e: Event) => { f.sort = (e.target as HTMLSelectElement).value as typeof f.sort; this.render(); } },
               ...([['level', 'เลเวล'], ['rarity', 'ความหายาก'], ['role', 'บทบาท']] as const).map(([v, t]) => h('option', { value: v, selected: f.sort === v }, t))))),
+        this.bkSel ? this.retireBar(list)
+          : h('div.sel-open', {}, h('button', { disabled: !p.roster.length, onclick: () => { this.bkSel = new Set(); this.render(); } }, '☑ เลือกหลายตัวเพื่อปลดประจำการ')),
         list.length ? h('div.pgrid', {}, ...list.map(k => this.portraitCard(k)))
           : h('div.dim.empty-note', {}, p.roster.length ? 'ไม่มีอัศวินตรงกับตัวกรอง' : 'ยังไม่มีอัศวิน — ไปอัญเชิญที่แท่นอัญเชิญ'),
       ),
@@ -668,8 +693,12 @@ export class App {
   portraitCard(k: KnightRec): HTMLElement {
     const c = CLASSES[k.classId];
     const slot = this.p.formation.indexOf(k.uuid);
-    return h(`div.pcard.pr${k.rarity}`, { style: `--rc: var(--r${k.rarity})`, onclick: () => this.openKnight(k.uuid) },
+    const sel = this.bkSel, on = !!sel?.has(k.uuid);
+    const tap = !sel ? () => this.openKnight(k.uuid)
+      : () => { if (k.locked) return this.toast('อัศวินถูกล็อกไว้ — ปลดล็อกก่อน', true); if (on) sel.delete(k.uuid); else sel.add(k.uuid); this.render(); };
+    return h(`div.pcard.pr${k.rarity}` + (on ? '.sel' : '') + (sel && k.locked ? '.nosel' : ''), { style: `--rc: var(--r${k.rarity})`, onclick: tap },
       h('div.pc-art', {},
+        sel ? h('span.pc-check' + (on ? '.on' : ''), {}, on ? '✓' : '') : null,
         art(k.classId, k.rarity, 150),
         h('span.pc-lv', {}, `Lv.${k.level}`),
         slot >= 0 ? h('span.pc-slot', { title: 'อยู่ในทัพ' }, `ทัพ ${slot + 1}`) : null,
