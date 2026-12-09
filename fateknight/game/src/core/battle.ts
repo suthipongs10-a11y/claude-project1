@@ -42,7 +42,7 @@ export interface Unit {
   boss: boolean;
   melee: boolean;
   reach: number;
-  x: number; y: number; homeX: number; homeY: number; vx: number; face: 1 | -1;
+  x: number; y: number; homeX: number; homeY: number; vx: number; face: 1 | -1; holding?: boolean;
   moving: boolean;
   maxHp: number; hp: number;
   patk: number; matk: number; armor: number; resist: number;
@@ -336,7 +336,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (real > 0) { src.hp += real; src.tally.heal += real; ev.push({ t: 'heal', unit: src.id, amount: real, hp: src.hp }); }
   }
   const heavy = !!sk.ultimate || e.coef >= 1.5 || crit;
-  if (heavy && !tgt.boss) tgt.vx += (tgt.x >= src.x ? 1 : -1) * (sk.ultimate ? 160 : 110);
+  if (heavy && sk.ultimate && !tgt.boss) tgt.vx += (tgt.x >= src.x ? 1 : -1) * 70;
   ev.push({ t: 'damage', unit: tgt.id, source: src.id, skill: sk.id, amount: dmg, absorbed, crit, hp: Math.max(0, tgt.hp), heavy });
   if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4 * (1 + tgt.mod.energy));
   lethal(s, tgt, ev, src);
@@ -497,6 +497,7 @@ export function tick(s: BattleState): BattleEvent[] {
       if (Math.abs(u.vx) < 4) u.vx = 0;
     }
     u.moving = false;
+    u.holding = false;
     if (has(u, 'stun')) { u.action = undefined; continue; }
 
     // ongoing action
@@ -536,6 +537,8 @@ export function tick(s: BattleState): BattleEvent[] {
     }
     if (acted) continue;
     const primary = engage;
+    // in reach of the foe we're fighting: plant feet and wait for the next swing (no shuffling/shoving)
+    if (primary && primary.side !== u.side && reachOk(u, primary)) { u.holding = true; continue; }
     // move: melee closes in; ranged walks to its post and holds
     let gx: number, gy: number;
     if (u.melee && primary && primary.side !== u.side) {
@@ -573,7 +576,7 @@ export function tick(s: BattleState): BattleEvent[] {
       if (d > 0 && d < min) {
         const push = (min - d) * 0.3;
         const nx = dx / d, ny = dy / d / 1.6;
-        const hold = (x: Unit) => x.boss || (!!x.action && a.side !== b.side);
+        const hold = (x: Unit) => x.boss || ((!!x.action || !!x.holding) && a.side !== b.side);
         const wa = hold(a) ? (hold(b) ? 0.15 : 0) : hold(b) ? 1 : 0.5;
         const wb = hold(b) ? (hold(a) ? 0.15 : 0) : hold(a) ? 1 : 0.5;
         a.x -= nx * push * wa; b.x += nx * push * wb;

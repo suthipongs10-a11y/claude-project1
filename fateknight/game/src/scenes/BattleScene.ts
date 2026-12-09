@@ -369,8 +369,8 @@ export class BattleScene extends Phaser.Scene {
 
   private ultimateCutIn(v: View, name: string) {
     this.slowUntil = this.time.now + 650;
-    this.vfx.ring(v.unit.x, v.unit.y, 0xfff2b0, 60, 500);
-    this.vfx.flare(v.unit.x, v.unit.y - 24, 0xfff2b0, 1.1, 400);
+    this.vfx.ring(v.unit.x, v.unit.y, 0xfff2b0, 40, 500);
+    this.vfx.flare(v.unit.x, v.unit.y - 24, 0xfff2b0, 0.8, 400);
     this.dim.setFillStyle(0x05040a, 0.55);
     this.tweens.add({ targets: this.dim, fillAlpha: 0, delay: 350, duration: 400 });
     const cam = this.cameras.main;
@@ -406,8 +406,7 @@ export class BattleScene extends Phaser.Scene {
       }
       case 'SK_HOLY_U': {
         const allies = this.st.units.filter(a => a.alive && a.side === u.side);
-        const cx = allies.reduce((s, a) => s + a.x, 0) / allies.length, cy = allies.reduce((s, a) => s + a.y, 0) / allies.length - 20;
-        this.vfx.picAura('fx_gold_aura', cx, cy + 30, 150, land);
+        this.vfx.picAura('fx_gold_aura', u.x, u.y, 70, land);
         this.vfx.after(land, () => allies.forEach(a => { this.vfx.beam(a.x, a.y, COL.gold, 170, 1.2, 800); this.vfx.runes(a.x, a.y, COL.gold, 22, 800, 1.5); }));
         break;
       }
