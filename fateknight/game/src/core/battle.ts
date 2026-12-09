@@ -37,10 +37,12 @@ export const BREAK = {
 };
 /** stone form (Effect 'stone'): blows on the stone fill the break meter by their damage before the stone's
  *  reduction: `crack` of max HP fills it whole (control still adds its usual BREAK.gain) */
-export const STONE = { crack: 0.1 };
+export const STONE = { crack: 0.13 };
 /** twin link (EnemyDef.twin): the surviving twin's attack up, its duration, the share of max HP it heals,
- *  and how much faster its telegraphed rhythm runs */
-export const TWIN = { atk: 0.5, sec: 9, heal: 0.2, hasten: 0.8 };
+ *  and how much faster its telegraphed rhythm runs. Left alone it grieves: every telegraphed move it makes
+ *  afterwards adds `ramp` more attack (up to `max`) and renews the rage, so a twin left standing long
+ *  snowballs while a pair brought down together barely feels the link */
+export const TWIN = { atk: 0.5, sec: 9, heal: 0.2, hasten: 0.5, ramp: 0.45, max: 2 };
 
 export type Side = 'p' | 'e';
 export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
@@ -114,6 +116,8 @@ export interface Unit {
   brkLock?: number;
   /** twin link (EnemyDef.twin) */
   twin?: boolean;
+  /** a twin whose other half has fallen: each of its telegraphed moves feeds its rage (TWIN.ramp) */
+  grief?: boolean;
   /** an open blood contract (Effect 'pledge'): seconds left, the move it forces, the heal it pays out */
   pledge?: { time: number; penalty: string; heal: number };
   /** a temporary minion: who called it and how long it stays. Minions are not knights: they never
@@ -646,6 +650,7 @@ function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
   if (tgt.twin) for (const o of s.units) {
     if (!o.alive || !o.twin || o.side !== tgt.side) continue;
     addBuff(o, 'atk', TWIN.atk, TWIN.sec / STATUS_SEC, undefined, ev);
+    if (TWIN.ramp > 0) o.grief = true;
     const real = Math.min(Math.floor(o.maxHp * TWIN.heal * healMul(o)), o.maxHp - o.hp);
     if (real > 0) { o.hp += real; ev.push({ t: 'heal', unit: o.id, amount: real, hp: o.hp }); }
     if (o.pattern) o.pattern.every *= TWIN.hasten;
@@ -1022,6 +1027,12 @@ function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], 
     pt.held = 0;
     if (pt.queue) pt.queue = undefined;
     else if (pt.cycle) { pt.i++; pt.skill = pt.cycle[pt.i % pt.cycle.length]; }
+    // a grieving twin's rage grows with every move it makes alone (TWIN.ramp)
+    if (u.grief) {
+      const cur = buffPct(u, 'atk');
+      u.buffs = (u.buffs ?? []).filter(b => b.id !== 'atk');
+      addBuff(u, 'atk', Math.min(TWIN.max, Math.max(TWIN.atk, cur) + TWIN.ramp), TWIN.sec / STATUS_SEC, undefined, ev);
+    }
   }
   else if (skillId === u.basic) u.atkCd = atkInterval(u);
   else if (sk.cooldown > 0) u.cd[skillId] = sk.cooldown * COOLDOWN_SEC * (1 - u.mod.cdr);

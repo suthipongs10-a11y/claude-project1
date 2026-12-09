@@ -16,6 +16,10 @@
  *   awaken    ★5-awakened low-rarity teams vs one rarity higher at low levels (camp spar)
  *   bosses    every implemented boss at its intended level (natural mix)
  *   floors    every regular encounter of every stretch on its own floor (natural mix, level = floor)
+ *   tower     every mini-boss and big boss from floor 5 (or --from F) to 100 at level = floor (natural mix + ref party)
+ *   gimmick   the stretch minis and the Contract Fiend at level = floor, natural mix split by whether the
+ *             boss's counter happened (shield-bearer on the team / stone shattered / twins felled together /
+ *             contract torn)
  *   all       everything above
  *
  * "natural mix": each knight's rarity is drawn from the summon odds (RARITY_ODDS) and its growth and
@@ -25,7 +29,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { cpus } from 'node:os';
 import { writeFileSync } from 'node:fs';
-import { BREAK, createBattle, emptyBonus, FLOOR_SCALE, simulate, TUNE, type PartyMember } from '../src/core/battle';
+import { BREAK, createBattle, emptyBonus, FLOOR_SCALE, simulate, STONE, TUNE, TWIN, type PartyMember } from '../src/core/battle';
 import { CLASSES, ENCOUNTERS, ENEMIES, SKILLS } from '../src/core/data';
 import { rollKnight } from '../src/core/knight';
 import { RARITY_ODDS, SUMMON_POOL } from '../src/core/meta';
@@ -50,7 +54,13 @@ interface TeamSpec {
   flat?: boolean;
 }
 interface Job { team: TeamSpec; enc: string; floor: number; seed: string; vs?: TeamSpec }
-interface Res { win: boolean; time: number; bossLeft: number; breaks?: number; held?: number }
+interface Res { win: boolean; time: number; bossLeft: number; breaks?: number; held?: number;
+  /** gimmick events by kind (block, stone, shatter, twin, pledge, torn, forfeit, ...) */
+  gim?: Record<string, number>;
+  /** the party fielded a shield-bearer (taunt knight) */
+  taunt?: boolean;
+  /** twin fights: the surviving twin's HP share when the first one fell (1 = the first never fell) */
+  twinLeft?: number }
 
 const REF = ['K003', 'K001', 'K031', 'K021', 'K062'];
 
@@ -118,7 +128,21 @@ function run(j: Job): Res {
   const breaks = ev.filter(e => e.t === 'break' && e.pct >= 100 && bossIds.has(e.unit)).length;
   const boss = s.units.filter(u => u.side === 'e' && u.boss);
   const left = boss.length ? boss.reduce((a, u) => a + Math.max(0, u.hp), 0) / boss.reduce((a, u) => a + u.maxHp, 0) : 0;
-  return { win: s.result === 'win', time: s.time, bossLeft: left, breaks };
+  const gim: Record<string, number> = {};
+  let twinLeft: number | undefined;
+  const lastHp = new Map<string, number>();
+  const twins = new Set(boss.filter(u => u.twin).map(u => u.id));
+  for (const e of ev) {
+    if (e.t === 'gimmick') gim[e.kind] = (gim[e.kind] ?? 0) + 1;
+    if (e.t === 'damage' || e.t === 'heal') lastHp.set(e.unit, e.hp);
+    if (e.t === 'death' && twins.has(e.unit) && twinLeft === undefined) {
+      const o = boss.find(u => u.twin && u.id !== e.unit)!;
+      twinLeft = (lastHp.get(o.id) ?? o.maxHp) / o.maxHp;
+    }
+  }
+  if (boss.some(u => u.twin) && twinLeft === undefined) twinLeft = 1;
+  const taunt = s.units.some(u => u.side === 'p' && u.taunt);
+  return { win: s.result === 'win', time: s.time, bossLeft: left, breaks, gim, taunt, ...(twinLeft !== undefined ? { twinLeft } : {}) };
 }
 
 // ------------------------------------------------------------------ worker pool
@@ -146,8 +170,8 @@ function applySets(sets: string[]) {
   for (const kv of sets) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
-    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, ENEMY: ENEMIES, SKILL: SKILLS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
-    for (const k of parts.slice(1, -1)) o = o[k] as Record<string, unknown>;
+    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, ENEMY: ENEMIES, SKILL: SKILLS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
+    for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
   }
 }
@@ -179,13 +203,18 @@ const OUT: Record<string, unknown> = {};
 
 function seeds(tag: string, n = N) { return Array.from({ length: n }, (_, i) => `${tag}-${i}`); }
 
-async function batch(specs: { key: string; job: Omit<Job, 'seed'> }[], n = N): Promise<Map<string, Agg>> {
+async function batchRaw(specs: { key: string; job: Omit<Job, 'seed'> }[], n = N): Promise<Map<string, Res[]>> {
   const jobs: Job[] = [];
   const keys: string[] = [];
   for (const s of specs) for (const seed of seeds(s.key, n)) { jobs.push({ ...s.job, seed }); keys.push(s.key); }
   const res = await runAll(jobs);
   const by = new Map<string, Res[]>();
   res.forEach((r, i) => { const k = keys[i]; if (!by.has(k)) by.set(k, []); by.get(k)!.push(r); });
+  return by;
+}
+
+async function batch(specs: { key: string; job: Omit<Job, 'seed'> }[], n = N): Promise<Map<string, Agg>> {
+  const by = await batchRaw(specs, n);
   const m = new Map<string, Agg>();
   for (const [k, v] of by) m.set(k, agg(v));
   return m;
@@ -392,6 +421,77 @@ async function reportFloors() {
   OUT.floors = Object.fromEntries(m);
 }
 
+const bossName = (enc: string) => ENCOUNTERS.find(e => e.id === enc)!.slots.filter(x => x && ENEMIES[x].boss).map(x => ENEMIES[x!].name).join(' + ');
+
+/** every boss floor up to 100 at level = floor (the level cap): minis and big bosses, first pass and repeats */
+async function reportTower(from = 5, top = 100) {
+  const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
+  const pts: { f: number; enc: string }[] = [];
+  for (let f = Math.ceil(from / 5) * 5; f <= top; f += 5) {
+    const st = stretchOf(f);
+    const enc = f % 10 === 5 ? st.miniBoss : st.bigBoss;
+    pts.push({ f, enc });
+    specs.push({ key: `nat F${f}`, job: { team: { classes: 'nat', level: f, rarity: 'nat' }, enc, floor: f } });
+    specs.push({ key: `ref F${f}`, job: { team: { classes: REF, level: f, rarity: 'nat' }, enc, floor: f } });
+  }
+  const m = await batch(specs);
+  console.log(`\n## Tower bosses at level = floor (no gear, n=${N})\n\n| floor | kind | boss | natural mix | ref party |\n|---|---|---|---|---|`);
+  for (const p of pts) {
+    const a = m.get(`nat F${p.f}`)!, b = m.get(`ref F${p.f}`)!;
+    console.log(`| ${p.f} | ${p.f % 10 === 5 ? 'mini' : 'big'} | ${bossName(p.enc)} | ${pct(a.win)} (${sec(a.ttk)}) | ${pct(b.win)} (${sec(b.ttk)}) |`);
+  }
+  OUT.tower = Object.fromEntries(m);
+}
+
+/** win rate of the fights where `has` holds vs the rest */
+function split(rs: Res[], has: (r: Res) => boolean): string {
+  const a = rs.filter(has), b = rs.filter(r => !has(r));
+  const w = (l: Res[]) => (l.length ? `${pct(l.filter(r => r.win).length / l.length)} (n=${l.length})` : '—');
+  return `${w(a)} | ${w(b)}`;
+}
+
+const TWIN_NOTES: string[] = [];
+/** the minis' counters and the Contract Fiend: does doing the counter decide the fight? */
+async function reportGimmick() {
+  const pts: { key: string; enc: string; f: number; level: number }[] = [];
+  for (const [enc, f] of [['W5_BOSS', 15], ['H5_BOSS', 25], ['C5_BOSS', 35], ['C10_BOSS', 40]] as [string, number][]) {
+    for (const level of [f, f + 1]) pts.push({ key: `${enc}@${f} L${level}`, enc, f, level });
+  }
+  const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
+  for (const p of pts) {
+    specs.push({ key: p.key + ' nat', job: { team: { classes: 'nat', level: p.level, rarity: 'nat' }, enc: p.enc, floor: p.f } });
+    specs.push({ key: p.key + ' ref', job: { team: { classes: REF, level: p.level, rarity: 'nat' }, enc: p.enc, floor: p.f } });
+  }
+  const m = await batchRaw(specs);
+  console.log(`\n## Boss gimmicks (natural mix unless noted, no gear, n=${N} per row)\n\n| boss | level | win | ref party | counter | win with counter | win without | gimmick events / fight |\n|---|---|---|---|---|---|---|---|`);
+  for (const p of pts) {
+    const rs = m.get(p.key + ' nat')!, ref = m.get(p.key + ' ref')!;
+    const a = agg(rs), b = agg(ref);
+    const per: Record<string, number> = {};
+    for (const r of rs) for (const [k, v] of Object.entries(r.gim ?? {})) per[k] = (per[k] ?? 0) + v / rs.length;
+    const ev = Object.entries(per).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ');
+    let counter = '', sp = '';
+    if (p.enc === 'W5_BOSS') { counter = 'shield-bearer on team'; sp = split(rs, r => !!r.taunt); }
+    if (p.enc === 'H5_BOSS') { counter = 'every stone shattered'; sp = split(rs, r => (r.gim?.stone ?? 0) > 0 && (r.gim?.shatter ?? 0) >= (r.gim?.stone ?? 0)); }
+    if (p.enc === 'C5_BOSS') {
+      // only fights where a twin fell (the rest never reached the link)
+      const fell = rs.filter(r => (r.twinLeft ?? 1) < 1);
+      counter = `twins felled together (other <35%; ${rs.length - fell.length} fights with no twin down)`;
+      sp = split(fell, r => (r.twinLeft ?? 1) < 0.35);
+      const bins = [0, 0.2, 0.4, 0.6, 0.8, 1.01].slice(1).map((hi, i, a) => {
+        const lo = i ? a[i - 1] : 0;
+        const l = fell.filter(r => r.twinLeft! >= lo && r.twinLeft! < hi);
+        return `${Math.round(lo * 100)}-${Math.round(Math.min(1, hi) * 100)}%: ${l.length ? pct(l.filter(r => r.win).length / l.length) : '—'} (n=${l.length})`;
+      });
+      TWIN_NOTES.push(`${p.key}: survivor HP when the first twin fell → win ${bins.join(', ')}`);
+    }
+    if (p.enc === 'C10_BOSS') { counter = 'no forfeit paid'; sp = split(rs, r => !(r.gim?.forfeit ?? 0)); }
+    console.log(`| ${bossName(p.enc)} @${p.f} | ${p.level} | ${pct(a.win)} (${sec(a.ttk)}) | ${pct(b.win)} | ${counter} | ${sp} | ${ev} |`);
+  }
+  if (TWIN_NOTES.length) console.log('\n' + TWIN_NOTES.join('\n'));
+  OUT.gimmick = Object.fromEntries([...m].map(([k, v]) => [k, agg(v)]));
+}
+
 async function reportTrials() {
   const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
   const fams = trialFamilies();
@@ -475,7 +575,7 @@ async function main() {
   args.forEach((a, i) => { if (a === '--set') SETS.push(args[i + 1]); });
   const li = args.indexOf('--level'); if (li >= 0) LEVEL = Number(args[li + 1]);
   const ri = args.indexOf('--rarity'); if (ri >= 0) RARITY = args[ri + 1] === 'nat' ? 'nat' : Number(args[ri + 1]);
-  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity'].includes(args[i - 1])));
+  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from'].includes(args[i - 1])));
   const what = args.find(a => !a.startsWith('--') && !setVals.has(a) && !(ni >= 0 && a === args[ni + 1]) && !(ji >= 0 && a === args[ji + 1])) ?? 'ref';
   if (SETS.length) console.log('overrides:', SETS.join(' '));
   const t0 = Date.now();
@@ -489,6 +589,8 @@ async function main() {
   if (all || what === 'families') await reportFamilies();
   if (all || what === 'control') await reportControl();
   if (all || what === 'deep') await reportDeep();
+  if (all || what === 'tower') { const fi = args.indexOf('--from'); await reportTower(fi >= 0 ? Number(args[fi + 1]) : 5); }
+  if (all || what === 'gimmick') await reportGimmick();
   if (all || what === 'awaken') await reportAwaken();
   if (all || what === 'trials') await reportTrials();
   if (ji >= 0) writeFileSync(args[ji + 1], JSON.stringify(OUT, null, 1));

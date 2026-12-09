@@ -251,8 +251,10 @@ describe('Contract Fiend: blood contract', () => {
   it('signing grants a barrier and opens a countdown', () => {
     const { b, ev } = sign('sign');
     expect(ev.some(e => e.t === 'gimmick' && e.kind === 'pledge')).toBe(true);
-    expect(b.barrier).toBe(Math.floor(b.maxHp * 0.12));
-    expect(b.pledge?.time).toBe(8);
+    const pl = SKILLS.CF_CONTRACT.effects.find(e => e.kind === 'pledge')!;
+    if (pl.kind !== 'pledge') throw new Error('no pledge');
+    expect(b.barrier).toBe(Math.floor(b.maxHp * pl.pctMaxHp));
+    expect(b.pledge?.time).toBe(pl.sec);
   });
 
   it('tearing the barrier in time makes the fiend reel and delays its next move', () => {

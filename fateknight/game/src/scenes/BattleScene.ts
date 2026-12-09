@@ -1189,7 +1189,7 @@ export class BattleScene extends Phaser.Scene {
         audio.play('boom', 0, 0.8);
         break;
       case 'twin':
-        this.banner(`${u.name}: แค้นคู่แฝด`, 'อีกร่างล้ม — พลังโจมตี +50% ฟื้น HP และท่าถี่ขึ้น');
+        this.banner(`${u.name}: แค้นคู่แฝด`, 'อีกร่างล้ม — คลั่งแค้น แรงขึ้นทุกท่าที่ใช้ ฟื้น HP และท่าถี่ขึ้น');
         this.cameras.main.flash(220, 200, 210, 255);
         this.vfx.runes(u.x, u.y, FOE_COL[u.defId] ?? COL.red, 46, 1400, 2);
         this.say(v, pick(BARKS.bossPhase), true);
