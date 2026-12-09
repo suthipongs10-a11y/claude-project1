@@ -13,6 +13,8 @@ export const SPRITES = manifest as unknown as Record<string, SheetMeta>;
 
 const LOOP = new Set(['idle', 'walk', 'victory', 'fall']);
 
+const BATTLE_BG = ['battle_hall', 'battle_deep', 'battle_top', 'battle_throne', 'fx_clouds', 'fx_mist'];
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
@@ -31,9 +33,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('dmgfont', 'assets/ui/dmgfont.png', { frameWidth: 12, frameHeight: 13 });
     for (const k of PIC_KEYS) this.load.image(`g_${k}`, `assets/vfx/${k}.webp`);
     this.load.image('bg_woods', 'assets/bg/bg_whispering_woods.png');
-    this.load.image('bg_tower_hall', 'assets/bg/bg_tower_hall.png');
-    this.load.image('bg_tower_top', 'assets/bg/bg_tower_top.png');
-    this.load.image('bg_tower_deep', 'assets/bg/bg_tower_deep.png');
+    for (const k of BATTLE_BG) this.load.image(k, `assets/bg/${k}.webp`);
     // the summoning temple is the owner's illustration under /ui-art (absolute: served from its own host)
     this.load.image('bg_summon', '/ui-art/bg_summon_temple.webp');
   }
@@ -41,6 +41,7 @@ export class BootScene extends Phaser.Scene {
   create() {
     Vfx.prepareTextures(this);
     for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    for (const k of BATTLE_BG) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR);
     if (this.textures.exists('bg_summon')) this.textures.get('bg_summon').setFilter(Phaser.Textures.FilterMode.LINEAR);
     for (const [key, m] of Object.entries(SPRITES)) {
       const cols = Math.max(...Object.values(m.anims).map(a => a.frames));

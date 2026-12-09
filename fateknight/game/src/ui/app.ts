@@ -195,7 +195,7 @@ export class App {
       state: b.state,
       title: `ชั้น ${b.floor}${kind === 'elite' ? ' • ศัตรูชั้นยอด' : kind === 'recovery' ? ' • กู้ของผู้ล่วงลับ' : kind === 'boss' ? ' • บอส' : ''}`,
       sub: FLOOR_NAMES_TH[b.floor] ?? '',
-      bg: kind === 'boss' ? 'bg_tower_top' : b.floor > CAMP_FLOOR ? 'bg_tower_deep' : 'bg_tower_hall',
+      bg: kind === 'boss' ? (b.floor % 10 === 0 ? 'battle_throne' : 'battle_top') : b.floor > CAMP_FLOOR ? 'battle_deep' : 'battle_hall',
     };
     this.save();
     this.closeModal();

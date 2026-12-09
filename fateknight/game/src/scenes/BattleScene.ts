@@ -68,6 +68,15 @@ interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void
 const STATUS_TH: Record<string, string> = { poison: 'พิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ถูกหมาย', stun: 'มึนงง', weaken: 'อ่อนแรง' };
 const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, slow: 0x6a8cff, mark: 0xff4a8a, stun: 0xffe060, weaken: 0xa070d0 };
 
+interface Backdrop { fires: [number, number][]; fireCol: number; mist: number; mistCol: number; clouds?: { y: number; a: number }; motes: number; moteY: [number, number]; moteCol: number; drift: boolean }
+/** where the painted fires are (world px, 640x360) and what drifts in each arena */
+const BACKDROP: Record<string, Backdrop> = {
+  battle_hall: { fires: [[30, 80], [602, 80]], fireCol: 0xff9a3a, mist: 0.5, mistCol: 0x9ab0e0, motes: 10, moteY: [150, 330], moteCol: 0xffd9a0, drift: true },
+  battle_deep: { fires: [[22, 132], [618, 132]], fireCol: 0x4dff9a, mist: 1.2, mistCol: 0x7dffb0, motes: 14, moteY: [120, 330], moteCol: 0x7dffb0, drift: true },
+  battle_top: { fires: [[31, 26], [609, 26]], fireCol: 0xff8a2a, mist: 0.6, mistCol: 0xa0a8ff, clouds: { y: 120, a: 0.55 }, motes: 16, moteY: [8, 110], moteCol: 0xffffff, drift: false },
+  battle_throne: { fires: [[28, 150], [612, 150]], fireCol: 0x5dff8a, mist: 1, mistCol: 0x9dffc0, clouds: { y: 50, a: 0.4 }, motes: 12, moteY: [200, 340], moteCol: 0xb0ffb0, drift: true },
+};
+
 export class BattleScene extends Phaser.Scene {
   private init0!: BattleInit;
   private static speedPref = 1;
@@ -105,6 +114,36 @@ export class BattleScene extends Phaser.Scene {
     this.speedBtns = [];
   }
 
+  /** painted arena + slow ambient life (fire glow, embers, mist, clouds, fireflies); purely decorative */
+  private buildBackdrop(key: string) {
+    const ADD = Phaser.BlendModes.ADD;
+    const put = <T extends Phaser.GameObjects.GameObject>(o: T) => { this.world.add(o); return o; };
+    put(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(640, 360).setDepth(-1000));
+    const amb = BACKDROP[key] ?? BACKDROP.battle_hall;
+    if (amb.clouds) {
+      const c = put(this.add.tileSprite(320, amb.clouds.y, 640, 128, 'fx_clouds').setTileScale(0.5).setBlendMode(ADD).setAlpha(amb.clouds.a).setDepth(-990));
+      this.tweens.add({ targets: c, tilePositionX: 1024, duration: 240000, repeat: -1 });
+    }
+    for (const [i, a] of [0.2, 0.13].entries()) {
+      const m = put(this.add.tileSprite(320, 232 + i * 60, 640, 128, 'fx_mist').setTileScale(0.5 + i * 0.25).setBlendMode(ADD).setAlpha(a * amb.mist).setTint(amb.mistCol).setDepth(-980 + i));
+      this.tweens.add({ targets: m, tilePositionX: i ? -1024 : 1024, duration: 150000 + i * 60000, repeat: -1 });
+    }
+    for (const [x, y] of amb.fires) {
+      const g = put(this.add.image(x, y, 'g_flare').setBlendMode(ADD).setTint(amb.fireCol).setScale(1.5).setAlpha(0.3).setDepth(-970));
+      this.tweens.add({ targets: g, alpha: 0.18, scale: 1.35, duration: 420 + (x % 7) * 40, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const ember = () => {
+        const e = put(this.add.image(x + Phaser.Math.Between(-6, 6), y, 'g_orb').setBlendMode(ADD).setTint(amb.fireCol).setScale(0.05).setAlpha(0.9).setDepth(-960));
+        this.tweens.add({ targets: e, y: y - Phaser.Math.Between(26, 54), x: e.x + Phaser.Math.Between(-12, 12), alpha: 0, duration: Phaser.Math.Between(1800, 3200), onComplete: () => e.destroy() });
+      };
+      this.time.addEvent({ delay: 700 + (x % 5) * 90, loop: true, callback: ember });
+    }
+    for (let i = 0; i < amb.motes; i++) {
+      const o = put(this.add.image(Phaser.Math.Between(20, 620), Phaser.Math.Between(amb.moteY[0], amb.moteY[1]), 'g_orb').setBlendMode(ADD).setTint(amb.moteCol).setScale(Phaser.Math.FloatBetween(0.03, 0.06)).setAlpha(0).setDepth(-950));
+      this.tweens.add({ targets: o, alpha: { from: 0, to: Phaser.Math.FloatBetween(0.35, 0.8) }, duration: Phaser.Math.Between(1600, 3600), yoyo: true, repeat: -1, delay: i * 370, ease: 'Sine.easeInOut' });
+      if (amb.drift) this.tweens.add({ targets: o, x: o.x + Phaser.Math.Between(-30, 30), y: o.y + Phaser.Math.Between(-14, 14), duration: Phaser.Math.Between(7000, 12000), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
   create() {
     this.world = this.add.layer();
     this.vfx = new Vfx(this, this.world);
@@ -121,7 +160,7 @@ export class BattleScene extends Phaser.Scene {
 
     const bossFloor = this.init0.state.units.some(u => u.boss);
     audio.music(bossFloor ? 'boss' : 'battle');
-    this.world.add(this.add.image(0, 0, this.init0.bg ?? (bossFloor ? 'bg_tower_top' : 'bg_tower_hall')).setOrigin(0).setDepth(-1000));
+    this.buildBackdrop(this.init0.bg ?? (bossFloor ? 'battle_top' : 'battle_hall'));
     this.shadows = this.add.graphics().setDepth(-10);
     this.dim = this.add.rectangle(320, 180, 640, 360, 0x05040a, 0).setDepth(-5);
     this.bars = this.add.graphics().setDepth(5000);
