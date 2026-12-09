@@ -349,7 +349,7 @@ const isHostile = (sk: SkillDef) => sk.target.startsWith('enemy');
 const knights = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side === side && !u.minion);
 const buffPct = (u: Unit, id: BuffId) => u.buffs?.find(b => b.id === id)?.pct ?? 0;
 /** ต้องสาป (curse): healing received -30% (GDD ch.12) */
-const healMul = (u: Unit) => (has(u, 'curse') ? 0.7 : 1);
+const healMul = (u: Unit) => (has(u, 'curse') ? 0.7 : 1) * (has(u, 'rot') ? 0.5 : 1);
 /** awakened knights' ultimates hit, heal and shield harder */
 const ultMul = (u: Unit, sk: SkillDef) => (sk.ultimate && u.mod.ult ? 1 + u.mod.ult : 1);
 
@@ -407,7 +407,7 @@ function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
 
 function chooseSkill(s: BattleState, u: Unit): string | undefined {
   if (u.pattern && s.time >= u.pattern.next) return u.pattern.queue ?? u.pattern.skill;
-  if (has(u, 'silence')) return u.atkCd <= 0 ? u.basic : undefined;
+  if (has(u, 'silence') || has(u, 'fear')) return u.atkCd <= 0 ? u.basic : undefined;
   if (u.ultimate && u.energy >= 100) return u.ultimate;
   for (const id of u.skills) {
     if ((u.cd[id] ?? 0) > 0) continue;
@@ -444,7 +444,7 @@ function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: 
   } else {
     if (id === 'stun' && u.boss) return; // bosses use a break meter (later); never stun-locked
     // bosses are never silenced: their next forced move is held back a moment instead
-    if (id === 'silence' && u.boss) { if (u.pattern) u.pattern.next += 1; return; }
+    if ((id === 'silence' || id === 'fear') && u.boss) { if (u.pattern) u.pattern.next += 1; return; }
     u.statuses.push({ id, time, stacks: Math.max(1, stacks), power, tick: 1 });
   }
   ev.push({ t: 'status', unit: u.id, status: id, on: true, stacks: u.statuses.find(x => x.id === id)!.stacks });
@@ -566,7 +566,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     const chance = Math.min(1, Math.max(0.6, 0.92 + (src.dex - tgt.agi) * 0.005));
     if (!rng.chance(chance * (1 - tgt.mod.evade))) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   }
-  const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1) * (1 + buffPct(src, 'atk'));
+  const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1) * (has(src, 'fear') ? 0.75 : 1) * (1 + buffPct(src, 'atk'));
   // แยกเกราะ (sunder): armour and resist -25% while it lasts
   const def = (e.type === 'physical' ? tgt.armor * (1 - Math.min(0.8, (e.ignoreArmor ?? 0) + src.mod.armorPen)) : tgt.resist) * (has(tgt, 'sunder') ? 0.75 : 1);
   const crit = rng.chance(src.crit + (e.markCrit && has(tgt, 'mark') ? e.markCrit : 0));
@@ -583,6 +583,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // ล่าเป็นฝูง (pack hunt): each packmate close to the prey adds to the bite
   if (e.pack) mods *= 1 + e.pack * s.units.filter(a => a.alive && a !== src && a.side === src.side && !a.minion && dist(a, tgt) <= 130).length;
   if (e.rage) mods *= 1 + e.rage * (1 - hpPct(src));
+  // แค้นจากหลุม (vengeance): every fallen comrade sharpens the blow
+  if (e.avenge) mods *= 1 + e.avenge * s.units.filter(a => !a.alive && a.side === src.side && !a.minion).length;
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
@@ -615,6 +617,12 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (cr) { const amt = Math.floor(tgt.maxHp * cr); tgt.barrier += amt; ev.push({ t: 'barrier', unit: tgt.id, amount: amt, total: tgt.barrier }); }
   }
   if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4 * (1 + tgt.mod.energy));
+  // ดูดวิญญาณ (spirit drain): tear ultimate energy out of the target into the caster
+  if (e.sap && tgt.hp > 0 && !tgt.boss) {
+    const took = Math.min(tgt.energy, e.sap);
+    tgt.energy -= took;
+    if (!sk.ultimate && src.alive) src.energy = Math.min(100, src.energy + took);
+  }
   lethal(s, tgt, ev, src);
   // เก็บเกี่ยว (harvest): felling the target refills the reaper's ultimate
   if (e.killEnergy && !tgt.alive && src.alive && !sk.ultimate) src.energy = Math.min(100, src.energy + e.killEnergy);

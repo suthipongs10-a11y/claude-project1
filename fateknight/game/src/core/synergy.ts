@@ -49,6 +49,11 @@ export const SYNERGIES: SynergyDef[] = [
     { n: 2, text: 'HP +6%', apply: b => { b.hpPct += 0.06; } },
     { n: 3, text: 'ATK +6%', apply: b => { b.atkPct += 0.06; } },
     { n: 5, text: 'คริติคอล +6%', apply: b => { b.critAdd += 0.06; } }] },
+  // spirit: the restless dead (no GDD number given): harder to put down, then hungrier for the ultimate
+  { family: 'spirit', name: 'วิญญาณไม่สงบ', icon: '👻', tiers: [
+    { n: 2, text: 'เกราะและต้านเวท +6%', apply: b => { b.armorPct += 0.06; b.resistPct += 0.06; } },
+    { n: 3, text: 'ชาร์จท่าไม้ตายเร็วขึ้น 10%', apply: b => { b.energyGain += 0.10; } },
+    { n: 5, text: 'HP +8%', apply: b => { b.hpPct += 0.08; } }] },
   // GDD ch.12: dragon 3 = damage vs bosses (+12% in the GDD; trimmed to +5%, burn tiers 20/25 -> 10/15, after balance sims)
   { family: 'dragon', name: 'สายเลือดมังกร', icon: '🐉', tiers: [
     { n: 2, text: 'ATK +3% และไฟลุกแรงขึ้น 10%', apply: b => { b.atkPct += 0.03; b.burnDmg += 0.10; } },

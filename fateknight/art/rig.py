@@ -1934,6 +1934,18 @@ class Rig:
             d.point(P(*sc([(5, 2)])[0]), fill=1)
             cv.add(im, None, flat=DARK)
             eyes = [(4, -2)]
+        elif s.helm == 'headless':
+            # dullahan: an empty gorget with a ghost flame licking up where the head should be
+            g = GLOW[s.eyes or s.glow or 'red']
+            im, d = cv.new()
+            poly(d, sc([(-5, 6), (-4, 3), (4, 3), (5, 6)]))
+            cv.add(im, ra, sep=True)
+            im, d = cv.new()
+            poly(d, sc([(-3, 3.5), (-4, -1), (-2, 0.5), (-1, -4), (1, -0.5), (3, -2.5), (3, 3.5)]))
+            cv.add(im, None, flat=g[0])
+            im, d = cv.new()
+            poly(d, sc([(-1.5, 3.5), (-1, 0.5), (0.5, 1.5), (1.5, 3.5)]))
+            cv.add_overlay(im, g[1])
         elif s.helm == 'skull_helm':
             im, d = cv.new()
             poly(d, sc([(-1, 2), (5, 2), (5, 6), (0, 6)]))

@@ -77,7 +77,9 @@ const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004
   K071: 0x6070ff, K072: 0xffa040, K073: 0xc0a0ff, K074: 0x60e0d0, K075: 0x8090ff, K076: 0x9cf06a, K077: 0x9080c0,
   K078: 0xff4070, K079: 0x60c8ff, K080: 0xd8e0f0,
   K091: 0xffc040, K092: 0x8cc8ff, K093: 0xff9030, K094: 0xd09060, K095: 0xf0e0a0, K096: 0x60e090, K097: 0xc080ff,
-  K098: 0xffc860, K099: 0xff7030, K100: 0x50e0a0 };
+  K098: 0xffc860, K099: 0xff7030, K100: 0x50e0a0,
+  K101: 0x90d0ff, K102: 0xc070ff, K103: 0xe0d8b0, K104: 0xff5040, K105: 0x60f0d0, K106: 0x80ff80, K107: 0xff4060,
+  K108: 0x70f0e0, K109: 0xc8c8d0, K110: 0x90e050, M_BONE_SERVANT: 0xe0d8b0 };
 /** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
 const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
   E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };
@@ -87,11 +89,11 @@ const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
 
 const STATUS_TH: Record<string, string> = { poison: 'พิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ถูกหมาย', stun: 'มึนงง', weaken: 'อ่อนแรง',
-  curse: 'คำสาป', stagger: 'เซ', sunder: 'เกราะแตก', silence: 'ผนึกเวท', doom: 'ตราหายนะ', blind: 'ตาพร่า' };
+  curse: 'คำสาป', stagger: 'เซ', sunder: 'เกราะแตก', silence: 'ผนึกเวท', doom: 'ตราหายนะ', blind: 'ตาพร่า', fear: 'หวาดกลัว', rot: 'เน่าสลาย' };
 const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, slow: 0x6a8cff, mark: 0xff4a8a, stun: 0xffe060, weaken: 0xa070d0,
-  curse: 0x9a3ae0, stagger: 0xfff0a0, sunder: 0xd8a070, silence: 0xc8a0ff, doom: 0xffb030, blind: 0xe0c080 };
+  curse: 0x9a3ae0, stagger: 0xfff0a0, sunder: 0xd8a070, silence: 0xc8a0ff, doom: 0xffb030, blind: 0xe0c080, fear: 0x9080c0, rot: 0x80c050 };
 /** statuses drawn as a lasting kit bind seal under the target while they last */
-const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence', 'doom', 'blind']);
+const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence', 'doom', 'blind', 'fear', 'rot']);
 const BUFF_TH: Record<string, string> = { guard: 'เกราะป้องกัน', atk: 'พลังโจมตี ↑', ward: 'ม่านพร', reflect: 'กระจกสะท้อน', shelter: 'โล่กันระยะไกล', undying: 'ไม่มีวันล้ม', vigil: 'เฝ้าระวัง', regen: 'ฟื้นฟู', riposte: 'ปฏิญาณสวนกลับ', crystal: 'เปลือกผลึก', phase: 'ร่างเงา' };
 
 interface Backdrop { fires: [number, number][]; fireCol: number; mist: number; mistCol: number; clouds?: { y: number; a: number }; motes: number; moteY: [number, number]; moteCol: number; drift: boolean }

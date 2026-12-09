@@ -25,7 +25,11 @@ export type Effect =
       /** pack hunt: extra damage per other living ally standing within 130 px of the target */
       pack?: number;
       /** many fangs: the blow lands this many times (each hit rolls on its own) */
-      hits?: number }
+      hits?: number;
+      /** spirit drain: ultimate energy torn from the target and taken by the caster (not on ultimates) */
+      sap?: number;
+      /** vengeance: extra damage per fallen ally of the caster */
+      avenge?: number }
   /** `to`: who it lands on when the skill aims elsewhere (a strike that also patches up the team) */
   | { kind: 'heal'; coef: number; to?: TargetShape }
   /** `coef` (doom): share of the caster's ATK dealt, after armour, when the mark runs out (cleansing defuses it) */
@@ -111,7 +115,9 @@ export interface KitFx {
   summon?: boolean;
 }
 
-export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence' | 'doom' | 'blind';
+export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence' | 'doom' | 'blind'
+  /** spirit family: fear (no skills, blows -25%; bosses only lose a beat) and grave rot (healing received -50%) */
+  | 'fear' | 'rot';
 /** timed boons (never cleansed, never shortened by tenacity): damage reduction, attack up, debuff ward */
 export type BuffId = 'guard' | 'atk' | 'ward'
   /** guardian family: bounce part of each hit back (capped per hit), cut ranged damage, survive one lethal blow,
@@ -338,6 +344,27 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['WIS', 'INT'], secondary: ['VIT', 'AGI'], range: 'melee', skills: ['SK_ASH_01', 'SK_ASH_U'], sprite: 'knight_k099_base' },
   K100: { id: 'K100', hero: 'Hydren', name: 'Hydra Knight', nameTh: 'อัศวินไฮดรา', role: 'DPS', family: 'beast', base: B('15/12/10/11/7/5/12/8'),
     primary: ['STR', 'DEX'], secondary: ['VIT', 'AGI'], range: 'melee', skills: ['SK_HYDRA_01', 'SK_HYDRA_U'], sprite: 'knight_k100_base' },
+  // Spirit family (GDD appendix A6, K101-K110)
+  K101: { id: 'K101', hero: 'Veyrn', name: 'Ghost Knight', nameTh: 'อัศวินวิญญาณ', role: 'Tank', family: 'spirit', base: B('11/18/14/7/6/9/9/6'),
+    primary: ['VIT', 'DEF'], secondary: ['AGI', 'WIS'], range: 'melee', skills: ['SK_PHANTOM_01', 'SK_PHANTOM_U'], sprite: 'knight_k101_base' },
+  K102: { id: 'K102', hero: 'Draisa', name: 'Wraith Knight', nameTh: 'อัศวินเรธ', role: 'DPS', family: 'spirit', base: B('6/10/8/13/17/9/11/6'),
+    primary: ['INT', 'AGI'], secondary: ['DEX', 'WIS'], range: 'ranged', skills: ['SK_WRAITH_01', 'SK_WRAITH_U'], sprite: 'knight_k102_base', basic: 'BASIC_MAGIC' },
+  K103: { id: 'K103', hero: 'Ossek', name: 'Skeleton Knight', nameTh: 'อัศวินโครงกระดูก', role: 'Tank', family: 'spirit', base: B('12/16/16/7/5/8/10/6'),
+    primary: ['DEF', 'VIT'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_BONE_01', 'SK_BONE_U'], sprite: 'knight_k103_base' },
+  K104: { id: 'K104', hero: 'Vengar', name: 'Revenant Knight', nameTh: 'อัศวินคืนชีพ', role: 'DPS', family: 'spirit', base: B('16/13/10/9/5/5/12/9'),
+    primary: ['STR', 'VIT'], secondary: ['DEX', 'LUK'], range: 'melee', skills: ['SK_REVEN_01', 'SK_REVEN_U'], sprite: 'knight_k104_base' },
+  K105: { id: 'K105', hero: 'Phelris', name: 'Spectral Knight', nameTh: 'อัศวินเงาภูต', role: 'DPS', family: 'spirit', base: B('12/11/9/12/15/6/10/6'),
+    primary: ['INT', 'STR'], secondary: ['AGI', 'DEX'], range: 'melee', skills: ['SK_SPECTRE_01', 'SK_SPECTRE_U'], sprite: 'knight_k105_base' },
+  K106: { id: 'K106', hero: 'Talmor', name: 'Lich Knight', nameTh: 'อัศวินลิช', role: 'Summon', family: 'spirit', base: B('6/12/9/9/17/12/9/6'),
+    primary: ['INT', 'WIS'], secondary: ['VIT', 'DEF'], range: 'ranged', skills: ['SK_TOMB_01', 'SK_TOMB_U'], sprite: 'knight_k106_base', basic: 'BASIC_BONE' },
+  K107: { id: 'K107', hero: 'Dulvan', name: 'Dullahan Knight', nameTh: 'อัศวินไร้เศียร', role: 'Control', family: 'spirit', base: B('14/13/11/11/7/7/11/6'),
+    primary: ['STR', 'AGI'], secondary: ['VIT', 'DEX'], range: 'melee', skills: ['SK_HEADLESS_01', 'SK_HEADLESS_U'], sprite: 'knight_k107_base' },
+  K108: { id: 'K108', hero: 'Anwen', name: 'Soul Knight', nameTh: 'อัศวินดวงวิญญาณ', role: 'Support', family: 'spirit', base: B('6/12/8/10/11/17/8/8'),
+    primary: ['WIS', 'INT'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_SOUL_01', 'SK_SOUL_U'], sprite: 'knight_k108_base', basic: 'BASIC_MAGIC' },
+  K109: { id: 'K109', hero: 'Cavren', name: 'Hollow Knight', nameTh: 'อัศวินเปลือกกลวง', role: 'Tank', family: 'spirit', base: B('12/17/15/7/6/9/9/6'),
+    primary: ['VIT', 'DEF'], secondary: ['WIS', 'STR'], range: 'melee', skills: ['SK_HOLLOW_01', 'SK_HOLLOW_U'], sprite: 'knight_k109_base' },
+  K110: { id: 'K110', hero: 'Morholt', name: 'Grave Knight', nameTh: 'อัศวินสุสาน', role: 'Control', family: 'spirit', base: B('13/14/12/8/8/9/10/6'),
+    primary: ['STR', 'VIT'], secondary: ['WIS', 'DEX'], range: 'melee', skills: ['SK_GRAVE_01', 'SK_GRAVE_U'], sprite: 'knight_k110_base' },
   // Dragon family (GDD appendix A5, K081-K090)
   K081: { id: 'K081', hero: 'Draevor', name: 'Dragon Knight', nameTh: 'อัศวินมังกร', role: 'DPS', family: 'dragon', base: B('15/13/10/10/6/6/11/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DRAKE_01', 'SK_DRAKE_U'], sprite: 'knight_k081_base' },
@@ -949,6 +976,72 @@ export const SKILLS: Record<string, SkillDef> = {
   SK_HYDRA_U: { id: 'SK_HYDRA_U', name: 'Hydra Frenzy', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'bite',
     kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 0.5, type: 'physical', hits: 3 }, { kind: 'status', status: 'poison', turns: 2, stacks: 1 }] },
+  // ---- Spirit family (K101-K110)
+  SK_PHANTOM_01: { id: 'SK_PHANTOM_01', name: 'Phase Veil', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'phase', pct: 0, turns: 3, charges: 2 }, { kind: 'buff', buff: 'guard', pct: 0.25, turns: 3 }, { kind: 'taunt', radius: 140 }] },
+  SK_PHANTOM_U: { id: 'SK_PHANTOM_U', name: 'Haunting', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }, { kind: 'status', status: 'fear', turns: 0.7 },
+      { kind: 'buff', buff: 'phase', pct: 0, turns: 3, charges: 3, to: 'self' }, { kind: 'taunt', radius: 180 }] },
+  SK_WRAITH_01: { id: 'SK_WRAITH_01', name: 'Spirit Drain', target: 'enemy_any_lowest', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'dark', anyRange: true,
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.35, type: 'magic', sap: 25, drain: 0.15 }] },
+  SK_WRAITH_U: { id: 'SK_WRAITH_U', name: 'Soul Harvest', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'dark',
+    kit: { ult: true, hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.05, type: 'magic', sap: 20, drain: 0.1 }, { kind: 'status', status: 'weaken', turns: 1 }] },
+  SK_BONE_01: { id: 'SK_BONE_01', name: 'Bone Armor', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.16, ofCaster: true }, { kind: 'buff', buff: 'guard', pct: 0.3, turns: 3 }, { kind: 'taunt', radius: 140 }] },
+  SK_BONE_U: { id: 'SK_BONE_U', name: 'Ossuary Wall', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }, { kind: 'buff', buff: 'undying', pct: 0, turns: 2, charges: 1, to: 'self' },
+      { kind: 'taunt', radius: 180 }] },
+  SK_REVEN_01: { id: 'SK_REVEN_01', name: 'Vengeance', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.45, type: 'physical', avenge: 0.2, rage: 0.3 }] },
+  SK_REVEN_U: { id: 'SK_REVEN_U', name: 'Unfinished Oath', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.6, type: 'physical', avenge: 0.25, rage: 0.4 }, { kind: 'status', status: 'stun', turns: 0.3 }] },
+  SK_SPECTRE_01: { id: 'SK_SPECTRE_01', name: 'Spirit Blade', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'attack', fx: 'dark',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.4, type: 'magic', ghost: 0.5 }] },
+  SK_SPECTRE_U: { id: 'SK_SPECTRE_U', name: 'Veil Rend', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.55, type: 'magic', ghost: 0.6 }, { kind: 'status', status: 'mark', turns: 2 }] },
+  SK_TOMB_01: { id: 'SK_TOMB_01', name: 'Bone Servant', target: 'self', cooldown: 4, windup: 0.5, anim: 'cast', fx: 'dark', when: 'no_minion',
+    kit: { cast: 'bind', summon: true },
+    effects: [{ kind: 'summon', minion: 'M_BONE_SERVANT', hpPct: 0.45, atkPct: 0.7, sec: 12 }] },
+  SK_TOMB_U: { id: 'SK_TOMB_U', name: 'Phylactery', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'dark',
+    kit: { ult: true, summon: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'curse', turns: 2 },
+      { kind: 'summon', minion: 'M_BONE_SERVANT', hpPct: 0.6, atkPct: 0.85, sec: 15 }] },
+  SK_HEADLESS_01: { id: 'SK_HEADLESS_01', name: 'Headless Charge', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.9, type: 'physical' }, { kind: 'status', status: 'fear', turns: 0.7 }] },
+  SK_HEADLESS_U: { id: 'SK_HEADLESS_U', name: 'Death Coach', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'physical' }, { kind: 'status', status: 'fear', turns: 1 }, { kind: 'stagger', sec: 0.5, brk: 35 }] },
+  SK_SOUL_01: { id: 'SK_SOUL_01', name: 'Soul Link', target: 'ally_lowest', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'holy', when: 'ally_hurt',
+    kit: { cast: 'bless', hit: 'bless' },
+    effects: [{ kind: 'heal', coef: 1.0 }, { kind: 'heal', coef: 0.3, to: 'ally_all' }] },
+  SK_SOUL_U: { id: 'SK_SOUL_U', name: 'Communion', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'heal', coef: 0.95 }, { kind: 'cleanse', count: 1 }, { kind: 'energy', amount: 15 }] },
+  SK_HOLLOW_01: { id: 'SK_HOLLOW_01', name: 'Empty Shell', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'ward', pct: 0, turns: 3 }, { kind: 'cleanse', count: 1 }, { kind: 'buff', buff: 'guard', pct: 0.35, turns: 3 },
+      { kind: 'taunt', radius: 140 }] },
+  SK_HOLLOW_U: { id: 'SK_HOLLOW_U', name: 'Nothing Within', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'ward', pct: 0, turns: 2 }, { kind: 'cleanse', count: 2 }, { kind: 'barrier', pctMaxHp: 0.2, ofCaster: true, to: 'self' },
+      { kind: 'taunt', radius: 180 }] },
+  SK_GRAVE_01: { id: 'SK_GRAVE_01', name: 'Grave Seal', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'attack', fx: 'poison',
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 1.15, type: 'physical' }, { kind: 'status', status: 'rot', turns: 2 }, { kind: 'status', status: 'slow', turns: 1 }] },
+  SK_GRAVE_U: { id: 'SK_GRAVE_U', name: 'Buried Alive', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'poison',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.75, type: 'physical' }, { kind: 'status', status: 'rot', turns: 2 }, { kind: 'status', status: 'stun', turns: 0.4 }] },
   // ---- Dragon family (K081-K090)
   BASIC_BONE: { id: 'BASIC_BONE', name: 'Bone Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
@@ -1103,6 +1196,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
 /** temporary allies called by a skill (stats come from the summoner, see battle.ts summon) */
 export interface MinionDef { id: string; name: string; nameTh: string; sprite: string; basic: string; speed: number; agi: number; bodyW: number; max: number }
 export const MINIONS: Record<string, MinionDef> = {
+  M_BONE_SERVANT: { id: 'M_BONE_SERVANT', name: 'Bone Servant', nameTh: 'ทาสกระดูก', sprite: 'e_bone_guard', basic: 'BASIC_MELEE', speed: 60, agi: 10, bodyW: 12, max: 1 },
   M_BONE_WYRM: { id: 'M_BONE_WYRM', name: 'Bone Wyrm', nameTh: 'หนอนมังกรกระดูก', sprite: 'minion_bone_wyrm', basic: 'BASIC_WYRM', speed: 62, agi: 12, bodyW: 13, max: 1 },
 };
 

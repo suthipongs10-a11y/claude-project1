@@ -438,6 +438,54 @@ KNIGHTS = {
     'k100': Spec(armor='moss', helm_ramp='bronze_gr', trim='gold', cloth='teal_dk', helm='beast', beast='cobra', crest_ramp='bronze_gr',
                  weapon='trident', style='melee1h', scales=True, cape_len=3, tattered=True, mantle='teal_dk',
                  tabard=True, tab_cloth='teal_dk', tab_len=14, emblem='sun', pauldron='layered', glow='teal', smear='teal'),
+    # ---- Spirit family (K101-K110)
+    # K101 Veyrn: pale ghost-blue plate, hooded armet, tattered frost cloak, ghost wisps, a longsword.
+    'k101': Spec(armor='ice', helm_ramp='frost_cl', trim='steel_w', cloth='frost_cl', hood='frost_cl', helm='hood', face='navy',
+                 weapon='sword', blade='ice', style='melee1h', cape_len=4, tattered=True, skirt='tattered',
+                 skirt_cloth='frost_cl', skirt_len=0.8, tabard=True, tab_cloth='navy_cl', tab_len=14, emblem='cross',
+                 pauldron='layered', wisps='ice', eyes='ice', glow='ice', smear='ice'),
+    # K102 Draisa: dark plate under a hooded violet wraith shroud, a void orb in the hand.
+    'k102': Spec(armor='abyss', trim='abyss_v', cloth='violet', hood='violet', helm='hood', face='abyss',
+                 weapon='orbstaff', style='staff', build='light', cape_len=4, tattered=True, skirt='tattered',
+                 skirt_cloth='violet', skirt_len=1.0, mantle='violet', wisps='purple', eyes='purple',
+                 glow='purple', smear='violet'),
+    # K103 Ossek: a skeleton in a rusted kettle helm and rags, bone sword and a skull round shield.
+    'k103': Spec(armor='rust', helm_ramp='iron_dark', trim='bone', cloth='cloth_dk', helm='skull_helm', weapon='shortsword',
+                 blade='bone_w', offhand='round', shield_face='rust_dk', shield_rim='bone', style='shield',
+                 build='skeleton', cape=False, skirt='tattered', skirt_cloth='cloth_dk', skirt_len=0.6,
+                 eyes='green', glow='green', smear='green'),
+    # K104 Vengar: rust-red plate, crimson scarf and cape, bucket helm, a great stone maul.
+    'k104': Spec(armor='rust_dk', trim='bronze', cloth='blood', helm='bucket', weapon='greathammer', style='melee1h',
+                 build='heavy', cape_len=4, tattered=True, scarf=True, tabard=True, tab_cloth='blood', tab_len=14,
+                 emblem='cross', pauldron='layered', paul=5.5, eyes='red', glow='red', smear='blood'),
+    # K105 Phelris: dark teal spectral plate, spiked crest helm, tattered teal rags, a glowing scythe-blade.
+    'k105': Spec(armor='teal_dk', helm_ramp='iron_dark', trim='steel_lt', cloth='teal_dk', helm='crest', crest='fins',
+                 crest_ramp='iron_dark', weapon='scythe', blade='ice', haft='iron_dark', style='melee1h', cape=False,
+                 skirt='tattered', skirt_cloth='teal_dk', skirt_len=0.8, tabard=True, tab_cloth='navy_cl', tab_len=14,
+                 emblem='cross', pauldron='spiked', spike_ramp='iron_dark', eyes='teal', glow='teal', smear='teal'),
+    # K106 Talmor: crowned skull, grey-violet robes trimmed gold, a gold lantern staff, green lich-fire.
+    'k106': Spec(armor='stone', trim='gold', cloth='lilac', helm='skull', crown=True, weapon='censer', style='staff',
+                 build='light', cape_len=4, tattered=True, skirt='robe', skirt_cloth='lilac', skirt_len=1.0,
+                 tabard=True, tab_cloth='cloth_dk', tab_len=15, tab_trim=True, emblem='cross', mantle='lilac',
+                 wisps='lich', eyes='lich', glow='lich', smear='green'),
+    # K107 Dulvan: dark bronze plate, no head (a red ghost flame), crimson rags, a long spear.
+    'k107': Spec(armor='iron_dark', trim='bronze', cloth='blood', helm='headless', weapon='spear', haft='iron_dark',
+                 style='melee1h', cape_len=4, tattered=True, tabard=True, tab_cloth='abyss_v', tab_len=14, tab_trim=True,
+                 emblem='cross', pauldron='layered', eyes='red', glow='red', smear='blood'),
+    # K108 Anwen: cream hooded robes, teal sash, a soul lantern, teal soul lights.
+    'k108': Spec(armor='bone', trim='bronze', cloth='cream', hood='cream', helm='hood', face='skin',
+                 weapon='orbstaff', style='staff', build='light', cape_len=3, tattered=True, skirt='robe',
+                 skirt_cloth='cream', skirt_len=0.95, tabard=True, tab_cloth='teal_dk', tab_len=15, tab_trim=True,
+                 emblem='cross', mantle='cream', wisps='teal', glow='teal', smear='teal'),
+    # K109 Cavren: cracked grey stone-plate shell, great helm, a long spear.
+    'k109': Spec(armor='stone', helm_ramp='stone', trim='steel', cloth='cloth_dk', helm='great', weapon='spear',
+                 haft='iron_dark', style='melee1h', build='heavy', cape=False, tabard=True, tab_cloth='cloth_dk',
+                 tab_len=14, emblem='crack', pauldron='layered', paul=5.5, eyes='purple', glow='purple', smear='violet'),
+    # K110 Morholt: dark plate under a moss hooded cloak, a grave spade and a headstone tablet.
+    'k110': Spec(armor='iron_dark', trim='bronze', cloth='moss_cl', hood='moss_cl', helm='hood', face='gunmetal',
+                 weapon='spear', haft='wood', offhand='tablet', shield_face='stone', style='shield', cape_len=4,
+                 tattered=True, skirt='tattered', skirt_cloth='moss_cl', skirt_len=0.7, mantle='moss_cl',
+                 eyes='green', glow='green', smear='green'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

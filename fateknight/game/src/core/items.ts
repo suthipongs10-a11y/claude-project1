@@ -114,6 +114,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K098: { main: 'mace', shield: false }, // scorpion claw
   K099: { main: 'sword', shield: false }, // phoenix blade
   K100: { main: 'lance', shield: false }, // hydra trident
+  // Spirit family
+  K101: { main: 'sword', shield: false }, // ghost blade
+  K102: { main: 'staff', shield: false }, // wraith hand (focus)
+  K103: { main: 'sword', shield: true }, // bone shield
+  K104: { main: 'mace', shield: false }, // revenant maul
+  K105: { main: 'greatsword', shield: false }, // spectral blade
+  K106: { main: 'staff', shield: false }, // lantern staff
+  K107: { main: 'lance', shield: false },
+  K108: { main: 'staff', shield: false }, // soul lights
+  K109: { main: 'lance', shield: false },
+  K110: { main: 'lance', shield: true }, // grave spade + headstone
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive
