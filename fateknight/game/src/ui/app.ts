@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import './ui.css';
 import type { BattleState } from '../core/battle';
 import { CLASSES, type StatKey } from '../core/data';
-import { canLearn, FATE_NODES, PATHS, respecCost } from '../core/fate';
+import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
 import { canEquip, CLASS_WEAPON, enhanceCost, itemLines, itemScore, PLUS_CAP, QUALITY_TH, SLOT_TH, SLOTS, type Item, type Slot } from '../core/items';
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
@@ -245,7 +245,7 @@ export class App {
   itemCard(it: Item, onclick?: () => void, extra?: Child): HTMLElement {
     const who = equippedBy(this.p, it.id);
     return h(`div.item.q${it.quality}`, { onclick },
-      h('div.t', {}, `${it.name}${it.plus ? ` +${it.plus}` : ''}`),
+      h('div.t', {}, ico(`slot_${it.slot}`, 20), `${it.name}${it.plus ? ` +${it.plus}` : ''}`),
       h('div.dim', {}, `${SLOT_TH[it.slot]} • Tier ${'I'.repeat(it.tier)} • ${QUALITY_TH[it.quality]}`),
       h('div', {}, itemLines(it).join(' · ')),
       who ? h('div.dim', {}, `ใส่อยู่: ${who.name}`) : null,
@@ -372,6 +372,10 @@ export class App {
 
   private knightTab: 'gear' | 'fate' | 'history' | 'guide' = 'gear';
 
+  /** last shown stat values of the open knight, to flash an arrow on whatever an upgrade changed */
+  private statSnap: Record<string, number> = {};
+  private statSnapFor = '';
+
   openKnight(uuid: string) {
     this.knightTab = 'gear';
     this.openModal(() => this.knightView(uuid));
@@ -385,9 +389,17 @@ export class App {
     const b = bonusFor(p, k);
     const base = derive(k);
     const full = derive(k, b.stats);
+    if (this.statSnapFor !== uuid) { this.statSnapFor = uuid; this.statSnap = {}; }
+    const snap = this.statSnap, next: Record<string, number> = {};
+    this.statSnap = next;
+    const delta = (label: string, v: number) => {
+      next[label] = v;
+      const d = snap[label] === undefined ? 0 : v - snap[label];
+      return d ? h('span.chg' + (d > 0 ? '.upv' : '.dnv'), {}, h('i', {}, d > 0 ? '▲' : '▼'), `${d > 0 ? '+' : ''}${d}`) : null;
+    };
     const stat = (label: string, v: number, plus = 0, suffix = '', icon?: string) =>
-      h('div' + (icon && icon === icon.toUpperCase() && statWeight(k.classId, icon as StatKey) > 1 ? '.main' : ''), { title: icon && STAT_INFO[icon as StatKey]?.desc },
-        h('span.dim', {}, icon ? ico(icon, 16) : null, label), h('span', {}, `${v}${suffix}`, plus ? h('span.plus', {}, `+${plus}`) : null));
+      h('div' + (snap[label] !== undefined && snap[label] !== v ? (v > snap[label] ? '.flash-up' : '.flash-dn') : '') + (icon && icon === icon.toUpperCase() && statWeight(k.classId, icon as StatKey) > 1 ? '.main' : ''), { title: icon && STAT_INFO[icon as StatKey]?.desc },
+        h('span.dim', {}, icon ? ico(icon, 16) : null, label), h('span', {}, delta(label, v), `${v}${suffix}`, plus ? h('span.plus', {}, `+${plus}`) : null));
     const hpFull = Math.floor(full.maxHp * (1 + b.hpPct));
     const gold = trainGold(k.level);
     const tabBtn = (id: typeof this.knightTab, label: string) => h('button' + (this.knightTab === id ? '.on' : ''), { onclick: () => { this.knightTab = id; this.refreshModal!(); } }, label);
@@ -464,13 +476,13 @@ export class App {
     const nUp = Object.keys(up).length;
     return h('div', {},
       nUp ? h('div.upbar', {},
-        h('span', {}, `⬆ มีอุปกรณ์ในคลังที่ดีกว่า ${nUp} ช่อง`),
+        h('span', {}, `⬆ มีอุปกรณ์ว่างในคลัง (ยังไม่มีใครใส่) ที่ดีกว่า ${nUp} ช่อง`),
         h('button.primary', { onclick: () => this.act(autoEquip(p, k.uuid)) }, '⚡ ใส่ของที่ดีที่สุด')) : null,
       h('div.slots6', {}, ...SLOTS.map(slot => {
       const id = k.gear[slot];
       const it = id ? item(p, id) : undefined;
       const locked = slot === 'off' && !w.shield;
-      if (locked) return h('div.item', { style: 'opacity:.4;cursor:default' }, h('div.t', {}, SLOT_TH[slot]), h('div.dim', {}, w.main === 'greatsword' ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่'));
+      if (locked) return h('div.item', { style: 'opacity:.4;cursor:default' }, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]), h('div.dim', {}, w.main === 'greatsword' ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่'));
       const better = up[slot]?.length ?? 0;
       if (it) {
         const card = this.itemCard(it, () => this.pickItem(k, slot, backTo), h('div', {},
@@ -479,7 +491,7 @@ export class App {
         if (better) card.classList.add('hasup');
         return card;
       }
-      return h('div.item' + (better ? '.hasup' : ''), { onclick: () => this.pickItem(k, slot, backTo) }, h('div.t', {}, SLOT_TH[slot]),
+      return h('div.item' + (better ? '.hasup' : ''), { onclick: () => this.pickItem(k, slot, backTo) }, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]),
         better ? h('div.upnote', {}, `⬆ มี ${better} ชิ้นที่ใส่ได้ — แตะเพื่อเลือก`) : h('div.dim', {}, 'ว่าง'));
     })));
   }
@@ -518,19 +530,35 @@ export class App {
   fateView(k: KnightRec): HTMLElement {
     const p = this.p;
     const cost = respecCost(k.fate, k.respecs);
+    const free = fateFree(k), total = fatePoints(k.level);
+    const rec = classGuide(k.classId).fate.map(f => f.path);
     return h('div', {},
-      h('div.dim', { style: 'margin-bottom:6px' }, `ได้ 1 แต้มที่ Lv.1 และ +1 ทุก 5 เลเวล • ขั้น 1/2/3 ใช้ 1/2/3 แต้ม • ขั้น 2 ต้องลงสายนั้นแล้ว 2 แต้ม, ขั้น 3 ต้อง 4 แต้ม`),
-      h('div.fate', {}, ...PATHS.map(path => h('div.col', {},
-        h('h5', { style: `color:${path.color}` }, path.name),
-        ...FATE_NODES.filter(n => n.path === path.id).map(n => {
-          const have = k.fate.includes(n.id);
-          const can = canLearn(k.level, k.fate, n.id);
-          return h(`div.node.${have ? 'have' : can.ok ? 'can' : 'no'}`, {
-            title: can.why ?? '',
-            onclick: () => { if (!have) this.act(learn(p, k.uuid, n.id)); },
-          }, h('div.n', {}, `${'I'.repeat(n.tier)} ${n.name}`), h('div', {}, n.desc), h('div.dim', {}, have ? '✓ เรียนแล้ว' : `${n.cost} แต้ม${can.ok ? '' : ` • ${can.why}`}`));
-        })))),
-      h('div.row', { style: 'margin-top:8px' }, h('button', { disabled: !k.fate.length, onclick: () => this.act(respec(p, k.uuid)) }, `คืนแต้มทั้งหมด (${cost ? cost + '🪙' : 'ฟรีครั้งแรก'})`)),
+      h('div.fate-head', {},
+        h('div.pts', {}, ...Array.from({ length: total }, (_, i) => ico('gem', 22, i < free ? 'on' : 'spent')),
+          h('b', {}, `${free}`), h('span.dim', {}, ` / ${total} แต้มเหลือใช้`)),
+        h('div.dim', {}, `ได้ +1 แต้มทุก 5 เลเวล • แตะช่องที่มีกรอบเขียวเพื่อเรียน`),
+        h('button', { disabled: !k.fate.length, onclick: () => this.act(respec(p, k.uuid)) }, `↺ คืนแต้มทั้งหมด (${cost ? cost + '🪙' : 'ฟรีครั้งแรก'})`)),
+      h('div.fate', {}, ...PATHS.map(path => {
+        const spent = pathInvested(k.fate, path.id);
+        return h('div.col' + (rec.includes(path.id) ? '.rec' : ''), { style: `--pc:${path.color}` },
+          h('div.phead', {}, ico(path.id, 30), h('div', {}, h('b', {}, path.name), h('div.dim', {}, `ลงแล้ว ${spent} แต้ม`)),
+            rec.includes(path.id) ? h('span.recm', { title: 'เหมาะกับคลาสนี้' }, '★ แนะนำ') : null),
+          ...FATE_NODES.filter(n => n.path === path.id).map(n => {
+            const have = k.fate.includes(n.id);
+            const can = canLearn(k.level, k.fate, n.id);
+            const st = have ? 'have' : can.ok ? 'can' : 'no';
+            return h(`div.node.${st}.t${n.tier}`, {
+              title: can.why ?? '',
+              onclick: () => { if (!have && can.ok) { audio.play('heal', 0, 0.6); this.act(learn(p, k.uuid, n.id)); } else if (!have) this.toast(can.why ?? 'ยังเรียนไม่ได้', true); },
+            },
+              h('div.nrow', {}, ico(n.id, 28), h('div', {}, h('div.n', {}, n.name), h('div.eff', {}, n.desc))),
+              h('div.foot', {},
+                h('span.tier', {}, '◆'.repeat(n.tier), h('i', {}, '◆'.repeat(3 - n.tier))),
+                have ? h('span.st', {}, ico('check', 14), 'เรียนแล้ว')
+                  : can.ok ? h('span.st', {}, `เรียน • ${n.cost} แต้ม`)
+                  : h('span.st', {}, ico('lock', 14), n.need > spent ? `ลงสายนี้อีก ${n.need - spent}` : `ต้องมี ${n.cost} แต้ม`)));
+          }));
+      })),
     );
   }
 

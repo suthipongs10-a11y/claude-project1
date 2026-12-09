@@ -29,6 +29,17 @@ const GLYPH: Record<string, string> = {
   rune: S('M8 3v18M8 4l8 4.5-8 5 8 7.5'),
   moon: S('M17.5 15A7.5 7.5 0 1 1 9.5 4.500a6 6 0 0 0 8 10.500zM18 3v4M16 5h4'),
   book: S('M4 5.500c3-1 6-.5 8 1.5 2-2 5-2.5 8-1.500v13c-3-1-6-.5-8 1.5-2-2-5-2.5-8-1.500zM12 7v13'),
+  helm: S('M5 13a7 7 0 0 1 14 0v6h-4.5v-5h-5v5H5zM12 4V2.5M9.500 14h5'),
+  chest: S('M8 3.500L4 6l1.500 4.500L7 10v10.500h10V10l1.500.500L20 6l-4-2.500c-.500 2-2 3-4 3s-3.500-1-4-3zM12 11v6'),
+  boot: S('M8 3.500h6V13l5 2.500c1 .500 1.500 1.500 1.500 2.500v2.500H8zM8 16.500h13M8 8h4'),
+  ring: S('M9 6.500L12 3l3 3.500-3 2.500z', C(12, 15, 6)),
+  lock: S('M7.500 11V8a4.500 4.500 0 0 1 9 0v3M6 11h12v9.500H6zM12 14.500v2.500'),
+  check: '<path d="M5 12.500l4.500 4.500L19.500 7" stroke-width="3"/>',
+  gem: S('M7 4h10l4 5.500L12 21 3 9.500zM3 9.500h18M9 9.500L12 21l3-11.500M7 4l2 5.500L12 4l3 5.500L17 4'),
+  drop: S('M12 3.500c3.500 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-11z'),
+  pierce: S('M4 20L20 4M20 4h-6M20 4v6M5.500 12.500a8 8 0 0 0 6 6'),
+  clock: S('M12 7v5.500l3.500 2', C(12, 12, 8.5)),
+  bolt: S('M13.500 2.500L5 13.500h6L10 21.500l9-11.500h-6.500z'),
   info: S('M12 11v6', C(12, 12, 9) + C(12, 7.6, 1.2, true)),
 };
 
@@ -43,6 +54,16 @@ export const ICON: Record<string, [glyph: string, tone: string]> = {
   K001: ['sword', 'red'], K003: ['shield', 'blue'], K004: ['dual', 'violet'], K019: ['dome', 'teal'], K021: ['bow', 'green'],
   K022: ['crossbow', 'orange'], K031: ['hammer', 'gold'], K038: ['wing', 'gold'], K042: ['sigil', 'rose'], K043: ['skull', 'teal'],
   K062: ['rune', 'gold'], K064: ['moon', 'violet'],
+  slot_main: ['sword', 'red'], slot_off: ['shield', 'blue'], slot_head: ['helm', 'steel'], slot_armor: ['chest', 'orange'], slot_boots: ['boot', 'green'], slot_ring: ['ring', 'violet'],
+  // fate paths and nodes
+  war: ['swords', 'red'], guardian: ['shield', 'blue'], shadow: ['dual', 'violet'], divinity: ['plus', 'gold'], arcane: ['spark', 'teal'], doom: ['skull', 'rose'],
+  war1: ['str', 'red'], war2: ['target', 'red'], war3: ['sword', 'red'], war4: ['pierce', 'red'],
+  gua1: ['heart', 'blue'], gua2: ['shield', 'blue'], gua3: ['chest', 'blue'], gua4: ['dome', 'blue'],
+  sha1: ['speed', 'violet'], sha2: ['target', 'violet'], sha3: ['wing', 'violet'], sha4: ['dual', 'violet'],
+  div1: ['eye', 'gold'], div2: ['dome', 'gold'], div3: ['plus', 'gold'], div4: ['heart', 'gold'],
+  arc1: ['spark', 'teal'], arc2: ['eye', 'teal'], arc3: ['clock', 'teal'], arc4: ['bolt', 'teal'],
+  doo1: ['str', 'rose'], doo2: ['skull', 'rose'], doo3: ['drop', 'rose'], doo4: ['sigil', 'rose'],
+  lock: ['lock', 'steel'], check: ['check', 'gold'], gem: ['gem', 'gold'],
   guide: ['book', 'gold'], info: ['info', 'steel'],
 };
 
