@@ -6,9 +6,9 @@
 export type Sfx =
   | 'slash' | 'heavy' | 'bite' | 'hit' | 'crit' | 'miss' | 'bow' | 'magic' | 'holy' | 'poison' | 'heal' | 'barrier'
   | 'dash' | 'death' | 'ultimate' | 'boom' | 'telegraph' | 'phase' | 'click' | 'summon' | 'legend' | 'win' | 'loss' | 'step'
-  // summoning altar cinematic (SummonScene); `p` = tier 0..2, rune index or rarity where noted
+  // summoning altar cinematic (SummonScene); `p` = tier 0..2, rune index, rarity or length in seconds where noted
   | 'sm_gather' | 'sm_absorb' | 'sm_charge' | 'sm_rune' | 'sm_pillar' | 'sm_wind' | 'sm_thunder' | 'sm_spot' | 'sm_fall'
-  | 'sm_land' | 'sm_appear' | 'sm_rise' | 'sm_glint' | 'sm_reveal' | 'sm_flip';
+  | 'sm_land' | 'sm_appear' | 'sm_rise' | 'sm_glint' | 'sm_reveal' | 'sm_flip' | 'sm_spirit';
 
 export type MusicMode = 'hub' | 'battle' | 'boss' | 'off';
 
@@ -252,17 +252,19 @@ class AudioEngine {
         this.tone('sine', 65, 55, t, 1.6, 0.3 * v, { a: 0.1 });
         break;
       // ---------------------------------------------------------------- summoning altar
-      case 'sm_gather':   // stones lift and streak in: rising whoosh + a glissando of chimes
-        this.noise(t, 0.5, 0.3 * v, 'bandpass', 500, 4200, { q: 1.4, a: 0.3, verb: 0.4 });
-        [784, 988, 1175, 1397, 1568, 1976].forEach((f, i) => this.tone('triangle', f, f, t + i * 0.05, 0.4, 0.045 * v, { verb: 1 }));
+      case 'sm_gather': { // stones lift and glide in (p = glide length in s): rising whoosh + a glissando of chimes
+        const len = Math.max(0.5, p);
+        this.swell('noise', 400, 4200, t, len + 0.2, 0.26 * v, { q: 1.4, peak: 0.8, verb: 0.5 });
+        [784, 988, 1175, 1397, 1568, 1976].forEach((f, i) => this.tone('triangle', f, f, t + i * len / 7, 0.5, 0.045 * v, { verb: 1 }));
         break;
+      }
       case 'sm_absorb':   // the stones sink into the altar
         this.tone('sine', 200, 55, t, 0.35, 0.55 * v);
         this.noise(t, 0.25, 0.2 * v, 'lowpass', 2500, 200);
         this.tone('sine', 1568, 1568, t + 0.02, 0.9, 0.05 * v, { verb: 1.2 });
         break;
       case 'sm_charge': { // power builds: a rising drone, longer and darker per tier
-        const len = [1.1, 1.8, 3.2][p] ?? 1.1;
+        const len = [1.3, 2.2, 3.4][p] ?? 1.3;
         const base = [110, 82, 55][p] ?? 110;
         this.swell('sawtooth', base, base * 2, t, len, 0.07 * v, { verb: 0.6, detune: 7 });
         this.swell('sawtooth', base * 1.5, base * 3, t, len, 0.05 * v, { verb: 0.6, detune: -7 });
@@ -314,6 +316,17 @@ class AudioEngine {
         [523, 659, 784, 1047, 1319, 1568].slice(0, n).forEach((f, i) => this.tone('sine', f, f, t + i * 0.04, 0.9, 0.07 * v, { verb: 1.2 }));
         this.noise(t, 0.4, 0.12 * v, 'highpass', 4000, 9000, { a: 0.01 });
         this.tone('sine', 130, 65, t, 0.4, 0.3 * v);
+        break;
+      }
+      case 'sm_spirit': { // the God-Knight's spirit (p = length in s): a low drone under a slow choir that brightens
+        const len = Math.max(2, p);
+        this.swell('sine', 55, 55, t, len, 0.3 * v, { peak: 0.55 });
+        this.swell('sawtooth', 110, 110, t, len, 0.03 * v, { peak: 0.6, verb: 1, detune: 5 });
+        for (const [f, d, k] of [[220, 7, 0.5], [262, -6, 0.6], [330, 5, 0.7], [392, -4, 0.8], [523, 3, 0.85]]) {
+          this.swell('triangle', f, f * 1.003, t + len * 0.08 * (k - 0.5), len, 0.045 * v, { peak: k, verb: 1.6, detune: d });
+          this.swell('sine', f * 2, f * 2.004, t, len, 0.018 * v, { peak: k, verb: 1.6 });
+        }
+        this.swell('noise', 2500, 8000, t + len * 0.3, len * 0.7, 0.05 * v, { q: 4, peak: 0.7 });
         break;
       }
       case 'sm_rise':     // rising to stand: a swelling shimmer

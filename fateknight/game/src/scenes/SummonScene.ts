@@ -1,24 +1,28 @@
 import Phaser from 'phaser';
-import meta from '../../public/assets/summon/summon.json';
 import { audio } from '../audio/sfx';
 import { SPRITES } from './BootScene';
 import { Vfx } from './Vfx';
 
 /**
- * Summoning altar (art/summon_art.py). The idle screen is an open-roofed temple at night: soul stones
- * orbit a rune altar between two winged god-knight statues, the central crystal floats above it.
- * Tapping a stone summons once, the crystal ten times; the App runs `summon()` first (the results
- * are fixed before anything plays) and then hands the pulls to `play()`.
+ * Summoning altar. The backdrop is the owner's temple painting (/ui-art/bg_summon_temple.webp, 1600x900
+ * drawn at 0.4 to fill the 640x360 world): two haloed god-knight statues flank a round rune dais under an
+ * opening of starry sky. The scene only adds light on top of it: twinkling stars, blue spirit wisps,
+ * brazier flicker, a slow pulse in the dais runes. Soul stones orbit the dais (tap one = x1), the crystal
+ * above it is the x10. The App runs `summon()` first (the results are fixed before anything plays) and
+ * then hands the pulls to `play()`.
  *
- * The cinematic has three tiers chosen by the best rarity in the batch:
- *   A (Common, Uncommon ~3 s)      stones gather -> altar glows -> flash, the knight stands on the altar
- *   B (Rare, Epic, Legendary ~5 s)  runes light one by one -> pillar of light in the rarity colour ->
- *                                   the knight kneels, head bowed -> slowly rises
- *   C (Mythic, Divine, Primordial ~9 s) the scene darkens, storm clouds roll in, lightning strikes the
- *                                   statues -> a spotlight from the sky -> the knight plunges, slams onto
- *                                   the altar (hit-stop, shockwave) -> kneels -> rises
- * The scene only stages results; it never decides them. Timeline time runs on the scene clock so a tap
- * speeds everything up (time, tweens, anims and particles share one rate) and skip jumps to the end.
+ * One ceremony, escalating with the best rarity in the batch (x10 = the same ceremony driven by its best
+ * pull, the stones and the crystal all glide in together):
+ *   all       the stones lift and glide into the dais on light trails -> the dais charges, its crosses
+ *             light one by one -> the knight forms as a silhouette of light, then its colours burn in
+ *   r2+       both statues awaken (halo, eyes, sword ignite) and send beams into the dais; the knight
+ *             kneels and slowly rises; r3+ god rays from the sky
+ *   r4+       the God-Knight spirit (art/spirit_art.py) materialises in the sky opening, raises its power
+ *             and drives it down into the dais (shockwave, runes blaze), then ascends as the knight appears
+ *   r5+       a storm darkens the temple first and lightning strikes the statues awake; bigger, longer spirit
+ * Durations (tap -> reveal at 1x): ~4.5 / 5 / 6 / 7 / 8.5 / 9.5 / 10.5 / 12 s for rarities 0..7.
+ * Timeline time runs on the scene clock so a tap speeds everything up (time, tweens, anims and particles
+ * share one rate) and skip jumps to the end.
  */
 
 export interface SummonPull {
@@ -36,55 +40,109 @@ export const tierOf = (r: number): 'A' | 'B' | 'C' => (r >= 5 ? 'C' : r >= 2 ? '
 
 const ADD = Phaser.BlendModes.ADD;
 const W = 640, H = 360;
-const AX = meta.altar.x, AY = meta.altar.y;          // knight's feet on the altar top
-const ORBIT = { x: AX, y: 244, rx: 128, ry: 28 };
-const CRYSTAL_Y = 168;
-const SX = meta.statues.x as number[];
-const SY = meta.statues.y;
-const ST_SIZE = meta.statues.size as number[];
-const ST_ORG = meta.statues.origin as number[];
-/** helm (eyes) height above the statue's feet, for lightning strikes */
-const ST_HEAD = Math.round(ST_SIZE[1] * ST_ORG[1] * 0.86);
+/** the painting is 1600x900; everything below is in world units (painting px x 0.4) */
+const BG = 0.4;
+/** top face of the painted dais */
+const DAIS = { x: 320, y: 230.5, rx: 80, ry: 8 };
+/** the knight's feet on the dais top */
+const AX = 320, AY = 234;
+const ORBIT = { x: 320, y: 238, rx: 124, ry: 22 };
+const CRYSTAL_Y = 146;
+/** knight sprite scale (96px cells, ~58px tall bodies): integer so the pixels stay crisp */
+const KS = 2;
+/** statues: halo centre, face, sword guard and tip (left, right) */
+const HALO = [[127, 40], [515, 40]];
+const HALO_R = 16.5;
+const FACE = [[135, 45], [508, 45]];
+const GUARD = [[151, 110], [493, 110]];
+const TIP = [[149, 186], [495, 186]];
+/** painted fires: x, y, size (wall torches, pillar torches, the two big braziers) */
+const FIRES: [number, number, number][] = [[14, 112, 0.6], [78, 193, 0.55], [36, 252, 1], [628, 112, 0.6], [564, 193, 0.55], [604, 252, 1]];
+/** painted blue spirit flames among the ruins */
+const WISPS: [number, number][] = [[205, 148], [169, 151], [430, 163], [471, 176], [440, 192], [199, 195], [390, 191], [235, 208], [417, 211]];
+/** bright stars in the sky opening */
+const STARS: [number, number][] = [[274.8, 25.6], [289.2, 6], [257.6, 32], [326, 7.6], [295.2, 12.8], [266, 11.6], [350, 44], [314, 16.8], [340.8, 29.6],
+  [359.2, 46.8], [354, 10.8], [416.4, 22.4], [399.6, 38.4], [326.8, 40], [383.2, 44.8], [253.2, 10], [390, 46.4], [410.4, 25.6]];
+/** the gold crosses around the dais side: they are the runes that light up */
+const CROSSES: [number, number][] = [632, 665, 705, 752, 801, 850, 897, 937, 967].map(x => {
+  const d = (x - 800) / 170;
+  return [x * BG, 250.5 - 2.5 * d * d] as [number, number];
+});
+/** spirit texture landmarks (fractions of spirit.webp) */
+const SP = { hand: [0.735, 0.44], halo: [0.51, 0.18], tip: [0.72, 0.86] };
+
+// ------------------------------------------------------------------ pacing per rarity (ms at 1x)
+const GLIDE = [950, 1000, 1050, 1100, 1150, 1200, 1250, 1300];
+const CHARGE = [800, 850, 950, 1050, 1100, 1150, 1200, 1300];
+const AWAKEN = [0, 0, 650, 850, 950, 1350, 1500, 1750];
+const PILLAR = [480, 560, 600, 750];
+const SPIRIT = [0, 0, 0, 0, 1900, 2350, 2750, 3250];
+const SPIRIT_H = [0, 0, 0, 0, 205, 228, 250, 272];
+const SIL = [750, 800, 800, 850, 900, 950, 1000, 1100];
+const BURN = [800, 850, 900, 950, 1000, 1000, 1050, 1150];
+const STEP = [0, 0, 110, 125, 140, 150, 160, 175];
+const HOLD = [450, 550, 450, 450, 500, 600, 700, 900];
 
 const D = {
-  sky: 0, cloudBack: 10, temple: 20, statue: 30, statueFx: 31, dais: 36, stoneBack: 44, altar: 50, altarFx: 52,
-  knight: 56, crystal: 58, stoneFront: 62, dim: 80, lit: 90, light: 100, top: 300, vig: 350,
+  bg: 0, dim: 4, cloud: 6, rays: 12, spirit: 16, statueFx: 30, wisp: 32, dais: 36, stoneBack: 44, altarFx: 52,
+  shadow: 54, knight: 56, crystal: 58, stoneFront: 62, light: 100, top: 300, vig: 350,
 };
 
 type Timer = Phaser.Time.TimerEvent;
+type Img = Phaser.GameObjects.Image;
+
+/** mix a colour towards white */
+const pale = (c: number, k: number) => {
+  const m = (v: number) => Math.round(v + (255 - v) * k);
+  return (m((c >> 16) & 255) << 16) | (m((c >> 8) & 255) << 8) | m(c & 255);
+};
 
 export class SummonScene extends Phaser.Scene {
   private layer!: Phaser.GameObjects.Layer;
   private vfx!: Vfx;
-  private stones: { spr: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; a: number }[] = [];
-  private crystal!: Phaser.GameObjects.Image;
-  private crystalGlow!: Phaser.GameObjects.Image;
-  private crystalRing!: Phaser.GameObjects.Image;
-  private statues: Phaser.GameObjects.Image[] = [];
-  private statueGlow: Phaser.GameObjects.Image[] = [];
-  private statueLit: Phaser.GameObjects.Image[] = [];
-  private altar!: Phaser.GameObjects.Image;
-  private runes: Phaser.GameObjects.Image[] = [];
-  private runeGlow: Phaser.GameObjects.Image[] = [];
+  private stones: { spr: Img; glow: Img; a: number }[] = [];
+  private crystal!: Img;
+  private crystalGlow!: Img;
+  private crystalRing!: Img;
+  /** per statue: halo flare, halo ring, halo spikes, eye glint, sword glow */
+  private statue: { flare: Img; ring: Img; spikes: Img; eye: Img; sword: Img }[] = [];
+  private crosses: Img[] = [];
+  private daisRunes!: Img;
+  private daisGlow!: Img;
   private altarCircle!: Phaser.GameObjects.Container;
+  private fires: { img: Img; base: number }[] = [];
+  private wisps: Img[] = [];
+  private stars: Img[] = [];
+  private skyGlow!: Img;
   private dim!: Phaser.GameObjects.Rectangle;
-  private vig!: Phaser.GameObjects.Image;
-  private clouds: Phaser.GameObjects.Image[] = [];
-  private flames: Phaser.GameObjects.Image[] = [];
+  private vig!: Img;
+  private clouds: Img[] = [];
+  /** light levels the ceremony tweens; update() turns them into alphas on top of the idle breathing */
+  private lv = { dais: 0, runes: 0, fire: 1, sky: 0 };
+  private st = [{ halo: 0, eye: 0, sword: 0 }, { halo: 0, eye: 0, sword: 0 }];
+  private cross: { v: number }[] = [];
   private emitters = new Set<Phaser.GameObjects.Particles.ParticleEmitter>();
   /** objects that belong to the current cinematic; destroyed when returning to idle */
   private seq: Phaser.GameObjects.GameObject[] = [];
   private timers: Timer[] = [];
   private knight?: Phaser.GameObjects.Sprite;
   private aura?: Phaser.GameObjects.Container;
+  private kShadow?: Img;
+  private kGlow?: Img;
+  /** the light column the knight forms in (faded out as it arrives) */
+  private column: Img[] = [];
+  private spiritImgs: Img[] = [];
   private idle: SummonIdleState = { stones: 0, oneOk: false, tenOk: false };
   private orbitT = 0;
+  private ambT = 0;
   private rate = 1;
   private stopUntil = 0;
+  private camF = { x: W / 2, y: H / 2, z: 2 };
   phase: 'idle' | 'anim' | 'reveal' = 'idle';
   private pulls: SummonPull[] = [];
   private revealed = false;
   private tier: 'A' | 'B' | 'C' = 'A';
+  private best = 0;
   /** test hook: slows the whole sequence for frame captures (1 = normal) */
   debugRate = 1;
 
@@ -97,98 +155,132 @@ export class SummonScene extends Phaser.Scene {
   }
 
   preload() {
-    const img = ['sky', 'temple', 'altar', 'statue', 'statue_glow', 'stone', 'crystal', 'cloud0', 'cloud1',
-      'bolt0', 'bolt1', 'bolt2', 'cone', 'shock', 'rays', 'vignette'];
+    const img = ['stone', 'crystal', 'cloud0', 'cloud1', 'bolt0', 'bolt1', 'bolt2', 'shock', 'rays', 'vignette'];
     for (const k of img) if (!this.textures.exists(`sm_${k}`)) this.load.image(`sm_${k}`, `assets/summon/${k}.png`);
-    if (!this.textures.exists('sm_runes')) this.load.spritesheet('sm_runes', 'assets/summon/runes.png', { frameWidth: meta.altar.rune[0], frameHeight: meta.altar.rune[1] });
+    if (!this.textures.exists('sm_spirit')) this.load.image('sm_spirit', 'assets/summon/spirit.webp');
   }
 
   create() {
-    for (const k of ['bolt0', 'bolt1', 'bolt2', 'cone', 'shock', 'rays', 'vignette']) this.textures.get(`sm_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    for (const k of ['bolt0', 'bolt1', 'bolt2', 'shock', 'rays', 'vignette', 'spirit']) this.textures.get(`sm_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.makeShadowTexture();
     this.layer = this.add.layer();
     this.vfx = new Vfx(this, this.layer);
-    this.stones = []; this.statues = []; this.statueGlow = []; this.statueLit = []; this.runes = []; this.runeGlow = [];
-    this.clouds = []; this.flames = []; this.seq = []; this.timers = []; this.emitters.clear();
-    this.knight = undefined; this.aura = undefined; this.phase = 'idle'; this.revealed = false;
+    this.stones = []; this.statue = []; this.crosses = []; this.cross = []; this.fires = []; this.wisps = []; this.stars = [];
+    this.clouds = []; this.seq = []; this.timers = []; this.column = []; this.spiritImgs = []; this.emitters.clear();
+    this.lv = { dais: 0, runes: 0, fire: 1, sky: 0 };
+    this.st = [{ halo: 0, eye: 0, sword: 0 }, { halo: 0, eye: 0, sword: 0 }];
+    this.knight = undefined; this.aura = undefined; this.kShadow = undefined; this.kGlow = undefined;
+    this.phase = 'idle'; this.revealed = false;
     this.setRate(1);
-    const cam = this.cameras.main;
-    cam.setBounds(0, 0, W, H);
+    this.cameras.main.setBounds(0, 0, W, H);
     this.view(2, W / 2, H / 2);
     audio.music('hub');
 
-    const L = (o: Phaser.GameObjects.GameObject) => { this.layer.add(o); return o; };
-    L(this.add.image(0, 0, 'sm_sky').setOrigin(0).setDepth(D.sky));
-    // storm clouds wait off-screen above the temple (tier C rolls them in)
+    const L = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.layer.add(o); return o; };
+    const glow = (key: string, x: number, y: number, tint: number, sx: number, sy = sx, depth: number = D.light) =>
+      L(this.add.image(x, y, `g_${key}`).setBlendMode(ADD).setTint(tint).setScale(sx, sy).setAlpha(0).setDepth(depth));
+
+    L(this.add.image(0, 0, 'bg_summon').setOrigin(0).setDisplaySize(W, H).setDepth(D.bg));
+    // darkness for the storm sits right on the painting, so every light drawn above it stays bright
+    this.dim = L(this.add.rectangle(W / 2, H / 2, W + 40, H + 40, 0x04030a, 0).setDepth(D.dim));
+    // storm clouds wait off-screen above the sky opening (r5+ rolls them in)
     for (let i = 0; i < 6; i++) {
-      const c = this.add.image(i % 2 ? W + 420 : -420, 18 + (i >> 1) * 26, `sm_cloud${i % 2}`).setScale(2).setDepth(D.cloudBack + i)
-        .setTint(0x4a4468).setAlpha(0.98).setFlipX(i % 3 === 0).setVisible(false);
-      L(c); this.clouds.push(c);
+      const c = L(this.add.image(i % 2 ? W + 300 : -300, 8 + (i >> 1) * 16, `sm_cloud${i % 2}`).setScale(1 - (i >> 1) * 0.1).setDepth(D.cloud + i)
+        .setTint(0x2c2a46).setAlpha(0.96).setFlipX(i % 3 === 0).setVisible(false));
+      this.clouds.push(c);
     }
-    L(this.add.image(0, 0, 'sm_temple').setOrigin(0).setDepth(D.temple));
-    // statues: left faces the altar (right), right one is mirrored
-    SX.forEach((x, i) => {
-      const flip = i === 1;
-      const ox = flip ? 1 - ST_ORG[0] : ST_ORG[0];
-      const s = this.add.image(x, SY, 'sm_statue').setOrigin(ox, ST_ORG[1]).setFlipX(flip).setDepth(D.statue);
-      const lit = this.add.image(x, SY, 'sm_statue').setOrigin(ox, ST_ORG[1]).setFlipX(flip).setDepth(D.statueFx)
-        .setTint(0xffffff).setTintMode(Phaser.TintModes.ADD).setAlpha(0);
-      const g = this.add.image(x, SY, 'sm_statue_glow').setOrigin(ox, ST_ORG[1]).setFlipX(flip).setDepth(D.statueFx + 1)
-        .setBlendMode(ADD).setTint(0x7ff3ff).setAlpha(0.35);
-      L(s); L(lit); L(g);
-      this.statues.push(s); this.statueLit.push(lit); this.statueGlow.push(g);
-      // a faint breathing glow in the statues' eyes
-      this.tweens.add({ targets: g, alpha: 0.6, duration: 2200 + i * 300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    });
-    // braziers
-    for (const x of [40, 600]) {
-      const f = this.add.image(x, 262, 'g_flame').setOrigin(0.5, 0.9).setBlendMode(ADD).setTint(0xff8a3a).setScale(0.42, 0.5).setDepth(D.light);
-      const f2 = this.add.image(x, 262, 'g_flame').setOrigin(0.5, 0.9).setBlendMode(ADD).setTint(0xffe0a0).setScale(0.2, 0.26).setDepth(D.light);
-      const p = this.add.image(x, 262, 'g_flare').setBlendMode(ADD).setTint(0xff7a2a).setScale(0.9).setAlpha(0.35).setDepth(D.light);
-      L(f); L(f2); L(p);
-      this.flames.push(f, f2);
-      this.tweens.add({ targets: [f, f2], scaleY: '*=1.18', duration: 140 + x / 20, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: p, alpha: 0.22, duration: 260, yoyo: true, repeat: -1 });
+    // the sky opening: a faint breathing glow and twinkling stars
+    this.skyGlow = glow('flare', 322, 24, 0x5a7cff, 2.6, 1.1, D.rays);
+    for (const [x, y] of STARS) {
+      const s = glow('star', x, y, 0xdfe8ff, 0.05 + Math.random() * 0.05, undefined, D.rays);
+      this.stars.push(s);
+      this.tweens.add({ targets: s, alpha: { from: 0, to: 0.5 + Math.random() * 0.5 }, duration: 900 + Math.random() * 1600, delay: Math.random() * 3000,
+        yoyo: true, repeat: -1, repeatDelay: Math.random() * 2500, ease: 'Sine.easeInOut' });
     }
-    // dais glow on the floor around the altar: a slowly turning flattened rune circle
-    const dais = this.add.container(AX, 286).setDepth(D.dais).setScale(1, 0.26);
-    const dc = this.add.image(0, 0, 'g_runes').setBlendMode(ADD).setTint(0x4fd6e0).setAlpha(0.2).setScale(1.5);
-    dais.add(dc); L(dais);
-    this.tweens.add({ targets: dc, rotation: Math.PI * 2, duration: 60000, repeat: -1 });
-    // altar + its lightable runes
-    this.altar = this.add.image(AX, AY, 'sm_altar').setOrigin(meta.altar.origin[0], meta.altar.origin[1]).setDepth(D.altar);
-    L(this.altar);
-    meta.altar.runes.forEach(([rx, ry], i) => {
-      const gl = this.add.image(AX + rx, AY + ry, 'g_orb').setBlendMode(ADD).setAlpha(0).setScale(0.55).setDepth(D.altarFx);
-      const r = this.add.image(Math.round(AX + rx), Math.round(AY + ry), 'sm_runes', i).setBlendMode(ADD).setAlpha(0).setDepth(D.altarFx + 1);
-      L(gl); L(r); this.runeGlow.push(gl); this.runes.push(r);
-    });
-    // magic circle on the altar top (flattened, turning)
-    this.altarCircle = this.add.container(AX, AY).setDepth(D.altarFx).setScale(1, 0.25);
-    const ac = this.add.image(0, 0, 'g_mc_knight').setBlendMode(ADD).setTint(0x7ff3ff).setScale(0.68).setAlpha(0.25);
+    // statues: halo, eyes and sword can ignite
+    for (let i = 0; i < 2; i++) {
+      const [hx, hy] = HALO[i], [fx, fy] = FACE[i], [gx, gy] = GUARD[i], [tx, ty] = TIP[i];
+      const flare = glow('flare', hx, hy, 0xffd890, 0.7, 0.7, D.statueFx);
+      const ring = glow('ring', hx, hy, 0xffd890, HALO_R / 112, HALO_R / 112, D.statueFx + 1);
+      const spikes = glow('star', hx, hy, 0xffe8b0, 0.42, 0.42, D.statueFx + 1);
+      const eye = glow('star', fx, fy, 0xffffff, 0.12, 0.12, D.statueFx + 2);
+      const len = Math.hypot(tx - gx, ty - gy);
+      const sword = glow('beam', gx, gy, 0xbfe8ff, 0.16, len / 384, D.statueFx).setOrigin(0.5, 0).setRotation(Math.atan2(-(tx - gx), ty - gy));
+      this.statue.push({ flare, ring, spikes, eye, sword });
+    }
+    // fires flicker (update), blue wisps breathe
+    for (const [x, y, k] of FIRES) {
+      this.fires.push({ img: glow('flare', x, y, 0xff8a3a, 0.9 * k, 0.9 * k, D.wisp), base: 0.32 });
+      this.fires.push({ img: glow('flare', x, y + 2, 0xffd890, 0.32 * k, 0.32 * k, D.wisp), base: 0.5 });
+    }
+    for (const [x, y] of WISPS) this.wisps.push(glow('flare', x, y, 0x4a8cff, 0.2, 0.26, D.wisp));
+    // spirit wisps drift up from the blue flames, embers from the braziers
+    this.track(this.add.particles(0, 0, 'g_orb', {
+      emitZone: { type: 'random', source: this.pointsZone(WISPS, 4, 3) } as Phaser.Types.GameObjects.Particles.EmitZoneData,
+      lifespan: { min: 2200, max: 3600 }, speedY: { min: -14, max: -5 }, speedX: { min: -4, max: 4 },
+      scale: { start: 0.22, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: [0x5aa0ff, 0x8fd0ff, 0x3a6cff], frequency: 260, blendMode: ADD,
+    }).setDepth(D.wisp + 1));
+    this.track(this.add.particles(0, 0, 'g_orb', {
+      emitZone: { type: 'random', source: this.pointsZone([[36, 246], [604, 246]], 10, 3) } as Phaser.Types.GameObjects.Particles.EmitZoneData,
+      lifespan: { min: 900, max: 1600 }, speedY: { min: -40, max: -18 }, speedX: { min: -8, max: 8 },
+      scale: { start: 0.12, end: 0 }, alpha: { start: 1, end: 0 }, tint: [0xffb040, 0xffe0a0, 0xff7a2a], frequency: 200, blendMode: ADD,
+    }).setDepth(D.wisp + 1));
+    // the dais: a glow on its top face, the inlaid rune circle, the gold crosses round its side
+    this.daisGlow = glow('flare', DAIS.x, DAIS.y, 0x7ff3ff, 1.5, 0.22, D.dais);
+    const dr = this.add.container(DAIS.x, DAIS.y + 0.5).setDepth(D.dais).setScale(1, 0.17);
+    this.daisRunes = this.add.image(0, 0, 'g_runes').setBlendMode(ADD).setTint(0x6fdcff).setScale(0.55).setAlpha(0);
+    dr.add(this.daisRunes); L(dr);
+    this.tweens.add({ targets: this.daisRunes, rotation: Math.PI * 2, duration: 80000, repeat: -1 });
+    for (const [x, y] of CROSSES) {
+      this.crosses.push(glow('flare', x, y, 0xffc860, 0.2, 0.26, D.dais + 1));
+      this.cross.push({ v: 0 });
+    }
+    this.altarCircle = this.add.container(AX, DAIS.y).setDepth(D.altarFx).setScale(1, 0.2);
+    const ac = this.add.image(0, 0, 'g_mc_knight').setBlendMode(ADD).setTint(0x7ff3ff).setScale(0.62).setAlpha(0);
     this.altarCircle.add(ac); L(this.altarCircle);
     this.tweens.add({ targets: ac, rotation: -Math.PI * 2, duration: 30000, repeat: -1 });
     // central crystal (x10)
-    this.crystalGlow = this.add.image(AX, CRYSTAL_Y, 'g_flare').setBlendMode(ADD).setTint(0x6ab8ff).setScale(0.9).setAlpha(0.55).setDepth(D.crystal - 1);
-    this.crystalRing = this.add.image(AX, CRYSTAL_Y + 30, 'g_ring').setBlendMode(ADD).setTint(0x7ff3ff).setScale(0.2, 0.05).setAlpha(0.5).setDepth(D.crystal - 1);
-    this.crystal = this.add.image(AX, CRYSTAL_Y, 'sm_crystal').setDepth(D.crystal);
-    L(this.crystalGlow); L(this.crystalRing); L(this.crystal);
+    this.crystalGlow = L(this.add.image(AX, CRYSTAL_Y, 'g_flare').setBlendMode(ADD).setTint(0x6ab8ff).setScale(1.2).setAlpha(0.55).setDepth(D.crystal - 1));
+    this.crystalRing = L(this.add.image(AX, CRYSTAL_Y + 44, 'g_ring').setBlendMode(ADD).setTint(0x7ff3ff).setScale(0.28, 0.06).setAlpha(0.5).setDepth(D.crystal - 1));
+    this.crystal = L(this.add.image(AX, CRYSTAL_Y, 'sm_crystal').setScale(1.5).setDepth(D.crystal));
     this.crystal.setInteractive(new Phaser.Geom.Rectangle(-10, -10, this.crystal.width + 20, this.crystal.height + 20), Phaser.Geom.Rectangle.Contains);
     this.crystal.on('pointerdown', () => this.tap(10, -1));
-    this.crystal.on('pointerover', () => { if (this.phase === 'idle') this.crystalGlow.setScale(1.15); });
-    this.crystal.on('pointerout', () => this.crystalGlow.setScale(0.9));
-    // dust motes drifting up through the moonlight
+    this.crystal.on('pointerover', () => { if (this.phase === 'idle') this.crystalGlow.setScale(1.5); });
+    this.crystal.on('pointerout', () => this.crystalGlow.setScale(1.2));
+    // a few dust motes in the moonlight
     this.track(this.add.particles(0, 0, 'g_orb', {
-      x: { min: 60, max: 580 }, y: { min: 140, max: 330 }, lifespan: 5000, speedY: { min: -10, max: -3 }, speedX: { min: -4, max: 4 },
-      scale: { start: 0.18, end: 0 }, alpha: { start: 0.6, end: 0 }, tint: [0x7ff3ff, 0xfff2b0, 0x9fb4ff], frequency: 180, blendMode: ADD,
+      x: { min: 120, max: 520 }, y: { min: 120, max: 290 }, lifespan: 5000, speedY: { min: -9, max: -3 }, speedX: { min: -4, max: 4 },
+      scale: { start: 0.14, end: 0 }, alpha: { start: 0.5, end: 0 }, tint: [0x7ff3ff, 0xfff2b0, 0x9fb4ff], frequency: 320, blendMode: ADD,
     }).setDepth(D.light));
-    // darkness + vignette for the storm
-    this.dim = this.add.rectangle(W / 2, H / 2, W + 40, H + 40, 0x04030a, 0).setDepth(D.dim);
-    this.vig = this.add.image(W / 2, H / 2, 'sm_vignette').setDisplaySize(W, H).setDepth(D.vig).setAlpha(0.55);
-    L(this.dim); L(this.vig);
+    this.vig = L(this.add.image(W / 2, H / 2, 'sm_vignette').setDisplaySize(W, H).setDepth(D.vig).setAlpha(0.3));
 
     this.buildStones();
     this.events.once('shutdown', () => this.cleanup());
     this.game.events.emit('summon-ready');
+  }
+
+  /** soft round shadow (the glow textures are additive-only) */
+  private makeShadowTexture() {
+    if (this.textures.exists('sm_shadow')) return;
+    const c = this.textures.createCanvas('sm_shadow', 64, 64);
+    if (!c) return;
+    const ctx = c.getContext();
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(0.55, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+    c.refresh();
+    c.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+
+  /** particle emit zone picking a random point around one of `pts` */
+  private pointsZone(pts: [number, number][], jx: number, jy: number) {
+    return {
+      getRandomPoint: (p: Phaser.Types.Math.Vector2Like) => {
+        const [x, y] = pts[Math.floor(Math.random() * pts.length)];
+        p.x = x + (Math.random() * 2 - 1) * jx; p.y = y + (Math.random() * 2 - 1) * jy;
+        return p;
+      },
+    } as unknown as Phaser.Types.GameObjects.Particles.RandomZoneSource;
   }
 
   // ------------------------------------------------------------------ idle state
@@ -197,19 +289,24 @@ export class SummonScene extends Phaser.Scene {
     if (this.phase === 'idle' && this.sys.isActive()) this.buildStones();
   }
 
+  private makeStone() {
+    const glow = this.add.image(0, 0, 'g_orb').setBlendMode(ADD).setTint(0x5fe6ff).setScale(1.2).setAlpha(0.7).setDepth(D.stoneFront);
+    const spr = this.add.image(0, 0, 'sm_stone').setScale(1.5).setDepth(D.stoneFront);
+    this.layer.add(glow); this.layer.add(spr);
+    return { spr, glow };
+  }
+
   private buildStones() {
     for (const s of this.stones) { s.spr.destroy(); s.glow.destroy(); }
     this.stones = [];
     const n = Math.max(0, Math.min(10, this.idle.stones));
     for (let i = 0; i < n; i++) {
-      const glow = this.add.image(0, 0, 'g_orb').setBlendMode(ADD).setTint(0x5fe6ff).setScale(0.9).setAlpha(0.7).setDepth(D.stoneFront);
-      const spr = this.add.image(0, 0, 'sm_stone').setDepth(D.stoneFront);
+      const { spr, glow } = this.makeStone();
       spr.setInteractive(new Phaser.Geom.Rectangle(-8, -8, spr.width + 16, spr.height + 16), Phaser.Geom.Rectangle.Contains);
       const idx = i;
       spr.on('pointerdown', () => this.tap(1, idx));
-      spr.on('pointerover', () => { if (this.phase === 'idle' && this.idle.oneOk) glow.setScale(1.4).setAlpha(1); });
-      spr.on('pointerout', () => glow.setScale(0.9).setAlpha(0.7));
-      this.layer.add(glow); this.layer.add(spr);
+      spr.on('pointerover', () => { if (this.phase === 'idle' && this.idle.oneOk) glow.setScale(1.7).setAlpha(1); });
+      spr.on('pointerout', () => glow.setScale(1.2).setAlpha(0.7));
       this.stones.push({ spr, glow, a: (i / n) * Math.PI * 2 });
     }
     const off = !this.idle.oneOk;
@@ -239,6 +336,8 @@ export class SummonScene extends Phaser.Scene {
 
   update(_t: number, dt: number) {
     const k = dt / 1000;
+    this.ambT += k;
+    const T = this.ambT;
     if (this.phase === 'idle') {
       this.orbitT += k;
       this.placeStones();
@@ -246,9 +345,27 @@ export class SummonScene extends Phaser.Scene {
       if (this.crystal.visible) {
         this.crystal.y = CRYSTAL_Y + bob;
         this.crystalGlow.y = CRYSTAL_Y + bob;
-        this.crystalRing.setScale(0.2 + Math.sin(this.orbitT * 2) * 0.02, 0.05);
+        this.crystalRing.setScale(0.28 + Math.sin(this.orbitT * 2) * 0.02, 0.06);
       }
     }
+    // the still painting breathes: fires flicker, wisps pulse, the dais runes and the halos glow slowly
+    this.fires.forEach((f, i) => f.img.setAlpha(f.base * this.lv.fire * (0.78 + 0.14 * Math.sin(T * 9.1 + i * 2.3) + 0.08 * Math.sin(T * 23 + i))));
+    this.wisps.forEach((w, i) => w.setAlpha(0.32 + 0.12 * Math.sin(T * 3.1 + i * 1.7)));
+    this.skyGlow.setAlpha(0.1 + 0.04 * Math.sin(T * 0.6) + this.lv.sky);
+    this.daisRunes.setAlpha(0.1 + 0.07 * Math.sin(T * 0.8) + this.lv.runes * 0.75);
+    this.daisGlow.setAlpha(0.08 + 0.04 * Math.sin(T * 0.8) + this.lv.dais);
+    this.crosses.forEach((c, i) => c.setAlpha(0.06 + 0.06 * Math.max(0, Math.sin(T * 0.9 - i * 0.55)) + this.cross[i].v));
+    this.statue.forEach((s, i) => {
+      const br = 0.5 + 0.5 * Math.sin(T * 0.7 + i * 1.4);
+      const l = this.st[i];
+      s.flare.setAlpha(0.1 + 0.06 * br + l.halo * 0.7);
+      s.ring.setAlpha(0.12 + 0.1 * br + l.halo * 0.9);
+      s.spikes.setAlpha(0.05 + 0.05 * br + l.halo * 0.8);
+      s.eye.setAlpha(l.eye);
+      s.sword.setAlpha(0.04 + 0.04 * br + l.sword * 0.8);
+    });
+    // camera focus (tweened on the scene clock)
+    this.applyCam();
     // hit-stop / speed-up rate
     const r = (performance.now() < this.stopUntil ? 0.03 : this.rate) * this.debugRate;
     if (this.time.timeScale !== r) this.applyRate(r);
@@ -288,20 +405,26 @@ export class SummonScene extends Phaser.Scene {
     if (lifeMs) this.at(lifeMs, () => { e.stop(); });
     return e;
   }
-
-  /** camera cut at an integer zoom, clamped so the view stays inside the 640x360 world */
-  private view(z: number, x: number, y: number) {
-    const cam = this.cameras.main;
-    cam.setZoom(z);
-    const hw = 640 / z, hh = 360 / z;
-    cam.centerOn(Math.round(Phaser.Math.Clamp(x, hw, W - hw)), Math.round(Phaser.Math.Clamp(y, hh, H - hh)));
+  private img(key: string, x: number, y: number, tint: number, sx: number, sy = sx, depth: number = D.light, alpha = 1) {
+    return this.own(this.add.image(x, y, key.startsWith('sm_') ? key : `g_${key}`).setBlendMode(ADD).setTint(tint).setScale(sx, sy).setAlpha(alpha).setDepth(depth));
   }
-  /** slow pan at the current zoom */
-  private pan(x: number, y: number, ms: number) {
-    const cam = this.cameras.main;
-    const hw = 640 / cam.zoom, hh = 360 / cam.zoom;
-    const tx = Phaser.Math.Clamp(x, hw, W - hw) - cam.width / 2, ty = Phaser.Math.Clamp(y, hh, H - hh) - cam.height / 2;
-    this.tweens.add({ targets: cam, scrollX: tx, scrollY: ty, duration: ms, ease: 'Sine.easeInOut' });
+
+  /** camera cut */
+  private view(z: number, x: number, y: number) {
+    this.tweens.killTweensOf(this.camF);
+    this.camF.x = x; this.camF.y = y; this.camF.z = z;
+    this.applyCam();
+  }
+  /** slow camera move (scene clock, so a tap speeds it up too) */
+  private push(z: number, x: number, y: number, ms: number, ease = 'Sine.easeInOut') {
+    this.tweens.killTweensOf(this.camF);
+    this.tweens.add({ targets: this.camF, x, y, z, duration: ms, ease });
+  }
+  private applyCam() {
+    const cam = this.cameras.main, { x, y, z } = this.camF;
+    const hw = 640 / z, hh = 360 / z;
+    if (cam.zoom !== z) cam.setZoom(z);
+    cam.centerOn(Phaser.Math.Clamp(x, hw, W - hw), Phaser.Math.Clamp(y, hh, H - hh));
   }
   private shake(ms: number, k: number) { this.cameras.main.shake(ms / this.rate, k); }
   private flash(ms: number, col = 0xffffff) {
@@ -319,86 +442,429 @@ export class SummonScene extends Phaser.Scene {
     this.setRate(1);
     audio.music('off');
     const best = pulls.reduce((a, b) => (b.rarity > a.rarity ? b : a), pulls[0]);
-    this.tier = tierOf(best.rarity);
-    const col = RARITY_COL[best.rarity];
+    const R = this.best = Math.max(0, Math.min(7, best.rarity));
+    this.tier = tierOf(R);
+    const col = RARITY_COL[R];
     const ten = pulls.length > 1;
-    // beat 1: the stones streak into the altar with light trails
-    this.gather(ten ? this.stones.map((_, i) => i) : [stoneIdx >= 0 ? stoneIdx : 0], ten);
-    const t0 = ten ? 700 : 480;
-    if (this.tier === 'A') this.tierA(best, col, t0);
-    else if (this.tier === 'B') this.tierB(best, col, t0);
-    else this.tierC(best, col, t0);
+    // the stones (and for x10 the crystal) glide into the dais
+    let t = this.gather(ten ? this.stones.map((_, i) => i) : [stoneIdx >= 0 ? stoneIdx : 0], ten, R);
+    if (R >= 5) this.storm(t - 300);
+    t = this.charge(R, col, t);
+    if (R >= 2) t = this.awaken(R, col, t);
+    t = R >= 4 ? this.spiritCall(R, col, t) : this.pillar(R, col, t);
+    t = this.arrive(best, R, col, t);
+    this.at(t, () => this.finish());
   }
 
-  private gather(idx: number[], ten: boolean) {
-    const tx = AX, ty = AY - 8;
-    const flying = idx.map(i => this.stones[i]).filter(Boolean);
-    // a ten-pull draws the crystal in as well
-    if (ten) {
-      this.tweens.add({ targets: [this.crystal, this.crystalGlow], y: ty - 4, scale: 0.4, duration: 560, delay: 120, ease: 'Cubic.easeIn' });
-      this.tweens.add({ targets: [this.crystal, this.crystalGlow, this.crystalRing], alpha: 0, duration: 120, delay: 580 });
-    } else {
-      this.tweens.add({ targets: [this.crystal, this.crystalGlow, this.crystalRing], alpha: 0, y: '-=20', duration: 400 });
+  /** the stones lift, then glide along an arc into the dais on light trails; returns the arrival time */
+  private gather(idx: number[], ten: boolean, R: number): number {
+    const tx = AX, ty = DAIS.y - 6;
+    const lift = 320, glide = GLIDE[R], stag = ten ? 55 : 0;
+    let flying = idx.map(i => this.stones[i]).filter(Boolean);
+    for (const s of this.stones) s.spr.disableInteractive();
+    if (!flying.length) {
+      // nothing on screen to fly (debug or a stale idle state): a stone rises from the front of the orbit
+      const s = this.makeStone();
+      this.seq.push(s.spr, s.glow);
+      s.spr.setPosition(ORBIT.x, ORBIT.y + ORBIT.ry); s.glow.setPosition(ORBIT.x, ORBIT.y + ORBIT.ry);
+      flying = [{ ...s, a: 0 }];
     }
-    audio.play('sm_gather', 0, ten ? 1 : 0.8);
+    const arrive = lift + glide + (flying.length - 1) * stag;
+    // a ten-pull draws the crystal down as well; a single pull sends it up out of the way
+    if (ten) {
+      this.tweens.add({ targets: this.crystalGlow, scale: 2, alpha: 1, duration: lift });
+      this.tweens.add({ targets: [this.crystal, this.crystalGlow], y: ty - 4, duration: arrive - 200, delay: 200, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: this.crystal, scale: 0.6, duration: arrive - 200, delay: 200, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: [this.crystal, this.crystalGlow, this.crystalRing], alpha: 0, duration: 200, delay: arrive - 150 });
+    } else {
+      this.tweens.add({ targets: [this.crystal, this.crystalGlow, this.crystalRing], alpha: 0, y: '-=24', duration: 700, ease: 'Sine.easeIn' });
+    }
+    audio.play('sm_gather', 0, ten ? 1 : 0.8, (lift + glide) / 1000);
     // the stones that stay behind sink into the dark so nothing floats in front of the knight
     for (const s of this.stones) {
       if (flying.includes(s)) continue;
-      s.spr.disableInteractive();
-      this.tweens.add({ targets: [s.spr, s.glow], alpha: 0, y: '+=6', duration: 520, delay: 200, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: [s.spr, s.glow], alpha: 0, y: '+=6', duration: 600, delay: 200, ease: 'Sine.easeIn' });
     }
     flying.forEach((s, k) => {
-      const x0 = s.spr.x, y0 = s.spr.y;
-      const mx = (x0 + tx) / 2 + (x0 < tx ? -20 : 20), my = Math.min(y0, ty) - 40 - Math.random() * 20;
-      s.spr.setDepth(D.light + 1); s.glow.setDepth(D.light).setScale(1.1).setAlpha(1);
-      s.spr.disableInteractive();
-      const trail = this.vfx.trail(s.spr, 'orb', [0x7ff3ff, 0xffffff, 0x5fa8ff], 0.42, 14, 420);
-      this.seq.push(trail.em);
-      const st = this.own(this.add.image(x0, y0, 'g_streak').setBlendMode(ADD).setTint(0x9ff6ff).setScale(0.6, 0.5).setOrigin(0.85, 0.5).setDepth(D.light));
-      const p = { t: 0 };
-      let px = x0, py = y0;
-      this.tweens.add({
-        targets: p, t: 1, duration: 420, delay: k * 28, ease: 'Cubic.easeIn',
-        onUpdate: () => {
-          const a = 1 - p.t;
-          const x = a * a * x0 + 2 * a * p.t * mx + p.t * p.t * tx, y = a * a * y0 + 2 * a * p.t * my + p.t * p.t * ty;
-          s.spr.setPosition(Math.round(x), Math.round(y)); s.glow.setPosition(x, y);
-          st.setPosition(x, y).setRotation(Math.atan2(y - py, x - px)).setScale(0.4 + p.t * 0.9, 0.5);
-          px = x; py = y;
-        },
-        onComplete: () => {
-          trail.stop(); st.destroy();
-          s.spr.setVisible(false); s.glow.setVisible(false);
-          this.vfx.flare(tx, ty, 0x9ff6ff, ten ? 0.7 : 1.1, 260);
-          if (k === flying.length - 1) { audio.play('sm_absorb'); this.shake(120, 0.003); }
-        },
+      const d0 = k * stag;
+      s.spr.setDepth(D.light + 1); s.glow.setDepth(D.light);
+      this.tweens.add({ targets: [s.spr, s.glow], y: '-=12', duration: lift, delay: d0, ease: 'Sine.easeOut' });
+      this.tweens.add({ targets: s.glow, scale: 1.9, alpha: 1, duration: lift, delay: d0 });
+      this.at(d0 + lift, () => {
+        const x0 = s.spr.x, y0 = s.spr.y;
+        const mx = (x0 + tx) / 2 + (x0 < tx ? -28 : 28), my = Math.min(y0, ty) - 64 - Math.random() * 24;
+        const trail = this.vfx.trail(s.spr, 'orb', [0x7ff3ff, 0xffffff, 0x5fa8ff], 0.5, ten ? 26 : 14, 750);
+        this.seq.push(trail.em);
+        const st = this.img('streak', x0, y0, 0x9ff6ff, 0.3, 0.5, D.light).setOrigin(0.85, 0.5);
+        const p = { t: 0 };
+        let px = x0, py = y0;
+        this.tweens.add({
+          targets: p, t: 1, duration: glide, ease: 'Sine.easeInOut',
+          onUpdate: () => {
+            const a = 1 - p.t;
+            const x = a * a * x0 + 2 * a * p.t * mx + p.t * p.t * tx, y = a * a * y0 + 2 * a * p.t * my + p.t * p.t * ty;
+            const sp = Math.hypot(x - px, y - py);
+            s.spr.setPosition(Math.round(x), Math.round(y)); s.glow.setPosition(x, y);
+            if (sp > 0.01) st.setPosition(x, y).setRotation(Math.atan2(y - py, x - px));
+            st.setScale(0.25 + Math.min(1.2, sp * 0.18), 0.5);
+            px = x; py = y;
+          },
+          onComplete: () => {
+            trail.stop(); st.destroy();
+            s.spr.setVisible(false); s.glow.setVisible(false);
+            this.vfx.flare(tx, ty, 0x9ff6ff, ten ? 0.7 : 1.2, 320);
+            if (k === flying.length - 1) {
+              audio.play('sm_absorb');
+              this.shake(160, 0.003);
+              this.vfx.ring(AX, DAIS.y, 0x9ff6ff, 70, 600, 0.12);
+            }
+          },
+        });
       });
+    });
+    return arrive + (ten ? 120 : 0);
+  }
+
+  /** the dais charges: a glow builds on its top, the crosses light one by one, motes rise */
+  private charge(R: number, col: number, t: number): number {
+    const ms = CHARGE[R];
+    const tint = R === 0 ? 0xd8e4ff : col;
+    this.at(t, () => {
+      audio.play('sm_charge', 0, 0.5 + R * 0.07, R < 2 ? 0 : R < 5 ? 1 : 2);
+      this.daisGlow.setTint(tint); this.daisRunes.setTint(tint);
+      this.tweens.add({ targets: this.lv, dais: 0.45 + R * 0.08, runes: 0.35 + R * 0.08, duration: ms, ease: 'Sine.easeIn' });
+      const c = this.altarCircle.list[0] as Img;
+      c.setTint(tint);
+      this.tweens.add({ targets: c, alpha: 0.35 + R * 0.06, duration: ms });
+      this.motesUp(tint, ms + 600, Math.max(30, 90 - R * 8), 56);
+      this.shake(ms, 0.0008 + R * 0.0004);
+      if (R >= 2 && R < 5) this.push(2.5, AX, AY - 62, ms + AWAKEN[R] * 0.5);
+      // a growing flare in the middle of the dais
+      const g = this.img('flare', AX, DAIS.y - 3, tint, 0.3, 0.12, D.altarFx + 1, 0);
+      this.tweens.add({ targets: g, alpha: 0.9, scaleX: 1.2 + R * 0.12, scaleY: 0.3 + R * 0.03, duration: ms, ease: 'Sine.easeIn' });
+    });
+    // the crosses round the side light from both ends towards the front
+    const n = CROSSES.length;
+    const order = [...Array(n).keys()].sort((a, b) => Math.abs(b - (n - 1) / 2) - Math.abs(a - (n - 1) / 2));
+    order.forEach((i, k) => this.at(t + 80 + (k / n) * ms * 0.85, () => {
+      this.crosses[i].setTint(R === 0 ? 0xffd890 : col);
+      this.tweens.add({ targets: this.cross[i], v: 0.55 + R * 0.06, duration: 220 });
+      this.vfx.flare(CROSSES[i][0], CROSSES[i][1], col, 0.35 + R * 0.03, 260);
+      if (R >= 2) audio.play('sm_rune', 0, 0.7, k);
+    }));
+    return t + ms;
+  }
+
+  /** the statues awaken: halos flare, eyes and swords ignite, beams of light run into the dais */
+  private awaken(R: number, col: number, t: number): number {
+    const ms = AWAKEN[R];
+    if (R >= 5) {
+      // lightning strikes the statues awake, again and again
+      const strikes: [number, number][] = R === 5 ? [[0, 0], [0.4, 1]] : R === 6 ? [[0, 0], [0.32, 1], [0.66, 2]] : [[0, 0], [0.25, 1], [0.5, 0], [0.72, 2]];
+      for (const [f, who] of strikes) this.at(t + f * ms, () => {
+        if (who === 2) { this.strike(0, col); this.strike(1, col); } else this.strike(who, col);
+      });
+    } else {
+      this.at(t, () => this.ignite(0, col, R));
+      this.at(t + ms * 0.22, () => this.ignite(1, col, R));
+    }
+    this.at(t + ms * 0.5, () => { this.statueBeam(0, col, R); this.statueBeam(1, col, R); });
+    if (R >= 3) this.at(t + ms * 0.55, () => this.godRays(col, R, ms));
+    return t + ms;
+  }
+
+  private ignite(i: number, col: number, R: number) {
+    const s = this.statue[i];
+    for (const o of [s.flare, s.ring, s.spikes, s.sword]) o.setTint(col);
+    s.eye.setTint(pale(col, 0.6));
+    const big = 0.7 + R * 0.08;
+    this.tweens.add({ targets: this.st[i], halo: big, eye: 1, sword: big, duration: 380, ease: 'Cubic.easeOut' });
+    s.spikes.setScale(0.3);
+    this.tweens.add({ targets: s.spikes, scale: 0.42 + R * 0.025, duration: 600, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: s.spikes, rotation: s.spikes.rotation + 0.6, duration: 2400 });
+    const [hx, hy] = HALO[i];
+    this.vfx.flare(hx, hy, col, 1.2 + R * 0.1, 500);
+    this.vfx.star(FACE[i][0], FACE[i][1], pale(col, 0.5), 0.5, 500);
+    audio.play('sm_glint', 0, 0.8);
+    audio.play('sm_rune', 0, 0.6, 5 + i * 2);
+  }
+
+  /** a beam from the statue's sword hands to the dais, with a bead of light running down it */
+  private statueBeam(i: number, col: number, R: number) {
+    const [sx, sy] = GUARD[i], tx = AX + (i ? 12 : -12), ty = DAIS.y - 4;
+    const len = Math.hypot(tx - sx, ty - sy), rot = Math.atan2(-(tx - sx), ty - sy);
+    const w = 0.1 + R * 0.02;
+    const b = this.img('beam', sx, sy, col, w, 0, D.light - 2, 0.75).setOrigin(0.5, 0).setRotation(rot);
+    const c = this.img('beam', sx, sy, 0xffffff, w * 0.35, 0, D.light - 1, 0.8).setOrigin(0.5, 0).setRotation(rot);
+    this.tweens.add({ targets: [b, c], scaleY: len / 384 * 1.05, duration: 420, ease: 'Cubic.easeIn' });
+    const bead = this.img('flare', sx, sy, col, 0.3, 0.3, D.light);
+    this.tweens.add({ targets: bead, x: tx, y: ty, duration: 420, ease: 'Cubic.easeIn', onComplete: () => {
+      bead.destroy();
+      this.vfx.flare(tx, ty, col, 1 + R * 0.08, 400);
+      if (i === 1) { this.shake(260, 0.003 + R * 0.0005); audio.play('sm_absorb', 0, 0.7); }
+    } });
+    this.tweens.add({ targets: [b, c], alpha: '*=0.55', duration: 120, yoyo: true, repeat: -1, delay: 420 });
+    this.column.push(b, c);
+  }
+
+  /** screen-wide rays from the sky opening */
+  private godRays(col: number, R: number, ms: number) {
+    const rays = this.img('sm_rays', 322, -14, col, 2.2 + (R - 3) * 0.3, 0, D.rays + 1, 0).setOrigin(0.5, 0);
+    this.tweens.add({ targets: rays, scaleY: 1.6, alpha: 0.32 + (R - 3) * 0.05, duration: Math.max(600, ms), ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: rays, rotation: { from: -0.04, to: 0.04 }, duration: 3000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: this.lv, sky: 0.25, duration: 800 });
+    this.skyGlow.setTint(col);
+  }
+
+  /** r5+: darkness falls, the fires shrink, storm clouds roll over the sky opening */
+  private storm(t: number) {
+    this.at(t, () => {
+      audio.play('sm_wind', 0, 1);
+      this.tweens.add({ targets: this.dim, fillAlpha: 0.5, duration: 1600 });
+      this.tweens.add({ targets: this.vig, alpha: 0.95, duration: 1600 });
+      this.tweens.add({ targets: this.lv, fire: 0.35, duration: 1400 });
+      for (const s of this.stars) this.tweens.add({ targets: s, scale: 0, duration: 1200 });
+      this.clouds.forEach((c, i) => {
+        c.setVisible(true);
+        const tx = [196, 444, 250, 390, 320, 170][i];
+        this.tweens.add({ targets: c, x: tx, duration: 1800 + i * 150, ease: 'Cubic.easeOut' });
+      });
+      this.shake(1800, 0.0012);
     });
   }
 
-  /** a soft glow that grows on the altar top while power builds */
-  private altarGlow(col: number, ms: number, scale = 1.6) {
-    const g = this.own(this.add.image(AX, AY - 2, 'g_flare').setBlendMode(ADD).setTint(col).setScale(0.3, 0.15).setAlpha(0).setDepth(D.light));
-    this.tweens.add({ targets: g, alpha: 0.9, scaleX: scale, scaleY: scale * 0.45, duration: ms, ease: 'Sine.easeIn' });
-    const c = this.altarCircle.list[0] as Phaser.GameObjects.Image;
-    this.tweens.add({ targets: c, alpha: 0.9, duration: ms });
-    c.setTint(col);
-    return g;
+  /** the light column the knight forms in, for rarities below the spirit */
+  private pillar(R: number, col: number, t: number): number {
+    const ms = PILLAR[R];
+    const tint = R === 0 ? 0xd8e4ff : col;
+    this.at(t, () => {
+      const k = [0.45, 0.6, 0.85, 1][R];
+      const y = DAIS.y + 2;
+      const beam = this.img('beam', AX, y, tint, 0.2 * k, 0, D.light + 3, 0.85).setOrigin(0.5, 1);
+      const core = this.img('beam', AX, y, 0xffffff, 0.08 * k, 0, D.light + 4, 0.9).setOrigin(0.5, 1);
+      const wide = this.img('beam', AX, y, tint, 0.6 * k, 0, D.light + 2, 0.4).setOrigin(0.5, 1);
+      const h = (y + 10) / 384;
+      this.tweens.add({ targets: beam, scaleY: h, scaleX: 0.95 * k, duration: 420, ease: 'Cubic.easeOut' });
+      this.tweens.add({ targets: core, scaleY: h, scaleX: 0.3 * k, duration: 360, ease: 'Cubic.easeOut' });
+      this.tweens.add({ targets: wide, scaleY: h, scaleX: 2.2 * k, duration: 600, ease: 'Cubic.easeOut' });
+      this.tweens.add({ targets: [beam, core], scaleX: '*=1.1', duration: 110, yoyo: true, repeat: -1, delay: 420 });
+      this.column.push(beam, core, wide);
+      this.vfx.flare(AX, DAIS.y, tint, 1.6 + R * 0.5, 700);
+      this.vfx.ring(AX, DAIS.y + 2, tint, 70 + R * 20, 800, 0.14);
+      this.burst(AX, DAIS.y - 10, tint, 12 + R * 6, 120 + R * 40);
+      this.seqEmitter(this.add.particles(AX, DAIS.y, 'g_orb', {
+        x: { min: -14, max: 14 }, lifespan: 1000, speedY: { min: -260, max: -120 }, scale: { start: 0.45, end: 0 },
+        alpha: { start: 1, end: 0 }, tint: [tint, 0xffffff], frequency: 40 - R * 6, blendMode: ADD,
+      }).setDepth(D.light + 5), ms + 800);
+      this.shake(500 + R * 150, 0.002 + R * 0.0015);
+      audio.play('sm_pillar', 0, 0.45 + R * 0.18, 1);
+      if (R >= 2) this.view(2, W / 2, H / 2 - 10);
+    });
+    return t + ms;
+  }
+
+  /** r4+: the God-Knight's spirit forms in the sky, raises its power and drives it into the dais */
+  private spiritCall(R: number, col: number, t: number): number {
+    const ms = SPIRIT[R], h = SPIRIT_H[R];
+    const src = this.textures.get('sm_spirit').getSourceImage() as HTMLImageElement;
+    const tw = src.width, th = src.height, s = h / th;
+    const top = R >= 6 ? 2 : 8, x = AX;
+    const appear = ms * 0.45, raise = ms * 0.3, descend = ms - appear - raise;
+    const hand = () => [x + (SP.hand[0] - 0.5) * tw * s + (core.x - x), core.y + SP.hand[1] * th * s] as const;
+    let core!: Img;
+    this.at(t, () => {
+      audio.play('sm_spirit', 0, 0.6 + (R - 4) * 0.12, (ms + 1800) / 1000);
+      this.push(2, W / 2, H / 2, 700);
+      // the clouds part for it
+      if (R >= 5) this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: c.x + (c.x < AX ? -90 : 90), duration: 1400, ease: 'Sine.easeInOut', delay: i * 40 }));
+      this.tweens.add({ targets: this.lv, sky: 0.4 + (R - 4) * 0.08, duration: appear });
+      this.skyGlow.setTint(col);
+      const back = this.img('flare', x, top + h * 0.32, col, 0.5, 0.8, D.spirit - 1, 0);
+      this.tweens.add({ targets: back, scaleX: 3.4 + (R - 4) * 0.4, scaleY: 4.2, alpha: 0.4, duration: appear, ease: 'Sine.easeOut' });
+      // three layers of the same ghost: a wide soft aura, a drifting echo, the bright core
+      const y0 = top + 18;
+      const aura = this.img('sm_spirit', x, y0, col, s * 1.07, s * 1.04, D.spirit, 0).setOrigin(0.5, 0);
+      const echo = this.img('sm_spirit', x, y0, pale(col, 0.25), s * 1.015, s * 1.015, D.spirit + 1, 0).setOrigin(0.5, 0);
+      core = this.img('sm_spirit', x, y0, pale(col, 0.5), s, s, D.spirit + 2, 0).setOrigin(0.5, 0);
+      this.spiritImgs = [back, aura, echo, core];
+      const layers = [aura, echo, core];
+      // it pours down from the halo: a crop that opens top to bottom
+      const v = { k: 0 };
+      for (const o of layers) o.setCrop(0, 0, tw, 0);
+      this.tweens.add({ targets: v, k: 1, duration: appear, ease: 'Sine.easeInOut', onUpdate: () => { for (const o of layers) o.setCrop(0, 0, tw, th * v.k); } });
+      this.tweens.add({ targets: aura, alpha: 0.42, duration: appear });
+      this.tweens.add({ targets: echo, alpha: 0.28, duration: appear });
+      this.tweens.add({ targets: core, alpha: 0.88, duration: appear });
+      this.tweens.add({ targets: layers, y: top, duration: appear + raise, ease: 'Sine.easeOut' });
+      this.tweens.add({ targets: aura, scaleX: s * 1.12, scaleY: s * 1.08, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: echo, x: x + 3, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: core, alpha: 0.72, duration: 700, yoyo: true, repeat: -1, delay: appear, ease: 'Sine.easeInOut' });
+      // motes drift up around it, mist curls at its feet
+      this.seqEmitter(this.add.particles(x, top + h * 0.45, 'g_orb', {
+        x: { min: -tw * s * 0.45, max: tw * s * 0.45 }, y: { min: -h * 0.4, max: h * 0.4 }, lifespan: { min: 1200, max: 2200 },
+        speedY: { min: -26, max: -8 }, speedX: { min: -6, max: 6 }, scale: { start: 0.28, end: 0 }, alpha: { start: 0.9, end: 0 },
+        tint: [col, 0xffffff, pale(col, 0.5)], frequency: Math.max(35, 80 - (R - 4) * 14), blendMode: ADD,
+      }).setDepth(D.spirit + 3), ms + 900);
+      this.seqEmitter(this.add.particles(x, top + h * 0.86, 'g_flare', {
+        x: { min: -tw * s * 0.3, max: tw * s * 0.3 }, lifespan: 1800, speedX: { min: -14, max: 14 }, speedY: { min: -6, max: 2 },
+        scale: { start: 0.25, end: 0.6 }, alpha: { start: 0.35, end: 0 }, tint: col, frequency: 150, blendMode: ADD,
+      }).setDepth(D.spirit + 3), ms + 600);
+      this.shake(appear, 0.0015 + (R - 4) * 0.0005);
+    });
+    // it raises its power: the blade ignites, a star of light gathers in its hands and lifts overhead
+    let orb!: Img, star!: Img;
+    this.at(t + appear, () => {
+      const [hx, hy] = hand();
+      this.tweens.add({ targets: this.spiritImgs.slice(1), y: '-=8', duration: raise, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: core, alpha: 1, duration: 300 });
+      const tipY = core.y + SP.tip[1] * th * s;
+      const blade = this.img('beam', hx, hy, pale(col, 0.4), 0.14, 0, D.spirit + 4, 0.9).setOrigin(0.5, 0).setRotation(0.02);
+      this.tweens.add({ targets: blade, scaleY: (tipY - hy) / 384, duration: 320, ease: 'Cubic.easeOut' });
+      this.tweens.add({ targets: blade, y: '-=8', duration: raise, ease: 'Sine.easeInOut' });
+      this.spiritImgs.push(blade);
+      const [hlx, hly] = [x + (SP.halo[0] - 0.5) * tw * s, core.y + SP.halo[1] * th * s];
+      this.vfx.flare(hlx, hly, col, 2.2, 700);
+      orb = this.img('flare', hx, hy, col, 0.1, 0.1, D.light + 6);
+      star = this.img('star', hx, hy, 0xffffff, 0.05, 0.05, D.light + 7);
+      this.tweens.add({ targets: orb, scale: 0.9 + (R - 4) * 0.15, duration: raise, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: star, scale: 0.35 + (R - 4) * 0.05, rotation: 2, duration: raise, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: [orb, star], y: hly - 4, x: hlx, duration: raise, ease: 'Sine.easeInOut' });
+      this.seqEmitter(this.add.particles(0, 0, 'g_orb', {
+        follow: orb, emitZone: { type: 'edge', source: new Phaser.Geom.Circle(0, 0, 26), quantity: 24 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
+        lifespan: 380, speed: 0, scale: { start: 0.3, end: 0 }, alpha: { start: 1, end: 0 }, tint: [col, 0xffffff], frequency: 30, blendMode: ADD,
+      }).setDepth(D.light + 5), raise);
+      audio.play('sm_rise', 0, 0.8);
+      this.shake(raise, 0.002 + (R - 4) * 0.0008);
+    });
+    // and drives it down into the dais
+    this.at(t + appear + raise, () => {
+      const y0 = orb.y;
+      const col2 = this.img('beam', AX, DAIS.y, col, 0.5, 0, D.light + 3, 0.7).setOrigin(0.5, 1);
+      const core2 = this.img('beam', AX, DAIS.y, 0xffffff, 0.16, 0, D.light + 4, 0.8).setOrigin(0.5, 1);
+      this.column.push(col2, core2);
+      const tr = this.vfx.trail(orb, 'orb', [col, 0xffffff], 0.7, 12, 500);
+      this.seq.push(tr.em);
+      this.tweens.add({ targets: [orb, star], x: AX, y: DAIS.y - 6, duration: descend, ease: 'Cubic.easeIn',
+        onUpdate: () => { const hh = (orb.y - y0) / 384; col2.setScale(0.5, Math.max(0, (DAIS.y - y0) / 384 - hh)); col2.setY(DAIS.y); core2.setScale(0.16, col2.scaleY); },
+        onComplete: () => { tr.stop(); orb.destroy(); star.destroy(); this.impact(R, col); },
+      });
+      // a pillar opens from the sky to the dais as it falls
+      this.tweens.add({ targets: [col2, core2], alpha: 1, duration: descend });
+      this.at(descend * 0.4, () => this.tweens.add({ targets: [col2], scaleX: 1.1 + (R - 4) * 0.15, duration: descend * 0.6 }));
+      audio.play('sm_fall', 0, 0.8);
+    });
+    // the spirit ascends and fades while the knight forms
+    this.at(t + ms + 250, () => {
+      const imgs = this.spiritImgs;
+      for (const o of imgs) this.tweens.killTweensOf(o);
+      this.tweens.add({ targets: imgs, alpha: 0, y: '-=26', duration: 1500 + (R - 4) * 200, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: this.lv, sky: 0.12, duration: 1500 });
+    });
+    return t + ms;
+  }
+
+  /** the power lands: flash, shockwave, the runes blaze */
+  private impact(R: number, col: number) {
+    this.flash(180 + R * 20, pale(col, 0.6));
+    this.shake(600 + R * 80, 0.006 + (R - 4) * 0.003);
+    if (R >= 6) this.hitStop(120 + (R - 6) * 60);
+    audio.play('sm_land', 0, 0.5 + (R - 4) * 0.15);
+    for (const [k, c, d] of [[3.2 + R * 0.2, col, 900], [1.8, 0xffffff, 600]] as const) {
+      const sw = this.img('sm_shock', AX, DAIS.y + 1, c, 0.05, 0.01, D.light + 6);
+      this.tweens.add({ targets: sw, scaleX: k, scaleY: k * 0.18, alpha: 0, duration: d, ease: 'Cubic.easeOut' });
+    }
+    this.vfx.flare(AX, DAIS.y - 8, 0xffffff, 2.4, 450);
+    this.vfx.flare(AX, DAIS.y - 8, col, 3.4 + (R - 4) * 0.4, 900);
+    this.burst(AX, DAIS.y - 4, col, 30 + (R - 4) * 8, 260);
+    this.vfx.burst(AX, DAIS.y, { tex: 'orb', n: 26, tint: [0x8a7f9a, 0x5a5168, 0xb0a6c0], speed: [60, 200], angle: [190, 350], life: [500, 1000], scale: [0.6, 0], gravity: 260, depth: D.light + 3, alpha: 0.6 });
+    this.crosses.forEach((c, i) => { c.setTint(0xffffff); this.cross[i].v = 1.4; this.at(300, () => c.setTint(col)); });
+    this.daisGlow.setTint(col); this.daisRunes.setTint(col);
+    this.lv.dais = 1.4; this.lv.runes = 1.3;
+    this.tweens.add({ targets: this.lv, dais: 0.8, runes: 0.9, duration: 1200, delay: 200 });
+    this.tweens.add({ targets: this.cross, v: 0.9, duration: 1200, delay: 300 });
+    for (const st of this.st) { st.halo = 1.6; this.tweens.add({ targets: st, halo: 1, duration: 900 }); }
+  }
+
+  /** the knight forms on the dais: a silhouette of light that builds from the feet up, then its colours burn in */
+  private arrive(p: SummonPull, R: number, col: number, t: number): number {
+    const Si = SIL[R], Bu = BURN[R], kneel = R >= 2;
+    const tint = R === 0 ? 0xd8e4ff : col;
+    const m = SPRITES[p.sprite];
+    const cell = m.cell;
+    let sil!: Phaser.GameObjects.Sprite, rim!: Phaser.GameObjects.Sprite;
+    this.at(t, () => {
+      const k = this.spawnKnight(p, kneel ? 'kneel' : 'idle', 2).setAlpha(0);
+      k.anims.pause();
+      const frame = k.frame.name;
+      const mk = (sc: number) => this.own(this.add.sprite(AX, AY, p.sprite, frame).setOrigin(k.originX, k.originY).setScale(sc));
+      rim = mk(KS * 1.05).setTint(tint).setTintMode(Phaser.TintModes.FILL).setBlendMode(ADD).setAlpha(0.8).setDepth(D.knight - 1);
+      sil = mk(KS).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setDepth(D.knight + 1);
+      const edge = this.img('streak', AX, AY, pale(tint, 0.5), 0.55, 0.6, D.knight + 2, 0.9);
+      const v = { k: 0 };
+      const show = () => {
+        const y0 = Math.round(cell * (1 - v.k));
+        sil.setCrop(0, y0, cell, cell - y0); rim.setCrop(0, y0, cell, cell - y0);
+        edge.setY(AY - (m.pivot[1] - y0) * KS);
+      };
+      show();
+      this.tweens.add({ targets: v, k: 1, duration: Si * 0.85, ease: 'Sine.easeInOut', onUpdate: show, onComplete: () => edge.destroy() });
+      this.kShadow = this.own(this.add.image(AX, AY + 1, 'sm_shadow').setScale(0.3, 0.06).setAlpha(0).setDepth(D.shadow));
+      this.kGlow = this.img('flare', AX, AY, tint, 0.3, 0.08, D.shadow + 0.5, 0);
+      this.tweens.add({ targets: this.kShadow, alpha: 0.75, scaleX: 1.15, scaleY: 0.2, duration: Si });
+      this.tweens.add({ targets: this.kGlow, alpha: 0.8, scaleX: 1.1, scaleY: 0.2, duration: Si });
+      this.seqEmitter(this.add.particles(AX, AY, 'g_orb', {
+        emitZone: { type: 'edge', source: new Phaser.Geom.Ellipse(0, 0, 70, 12), quantity: 30 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
+        lifespan: 900, speedY: { min: -60, max: -20 }, scale: { start: 0.3, end: 0 }, alpha: { start: 1, end: 0 },
+        tint: [tint, 0xffffff], frequency: 45, blendMode: ADD,
+      }).setDepth(D.light + 2), Si + Bu * 0.6);
+      audio.play('sm_rise', 0, 0.5);
+      this.push(2.5, AX, AY - 50, Si + Bu + 400);
+    });
+    // the colours burn in
+    this.at(t + Si, () => {
+      const k = this.knight!;
+      k.setAlpha(1);
+      if (!kneel) k.play(`${p.sprite}:idle`);
+      this.burnIn(k, tint, Bu);
+      this.tweens.add({ targets: sil, alpha: 0, duration: Bu * 0.7, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: rim, alpha: 0, duration: Bu, ease: 'Sine.easeIn' });
+      for (const c of this.column) { this.tweens.killTweensOf(c); this.tweens.add({ targets: c, alpha: 0, scaleX: c.scaleX * 0.2, duration: Bu * 0.8, ease: 'Cubic.easeIn' }); }
+      this.tweens.add({ targets: this.kGlow!, alpha: 0.45, duration: Bu });
+      this.flash(160 + R * 20, R >= 4 ? pale(col, 0.7) : 0xffffff);
+      this.vfx.flare(AX, AY - 30, tint, 1.6 + R * 0.25, 600);
+      this.vfx.ring(AX, AY, tint, 60 + R * 10, 700, 0.2);
+      this.burst(AX, AY - 30, tint, 14 + R * 3, 100 + R * 15);
+      this.auraOn(tint, R >= 4);
+      audio.play('sm_appear', 0, 0.7 + R * 0.04, R < 2 ? 0 : R < 5 ? 1 : 2);
+      this.shake(200 + R * 40, 0.002 + R * 0.0005);
+    });
+    if (!kneel) return t + Si + Bu + HOLD[R];
+    this.at(t + Si + 140, () => this.knightFrame(this.knight!, p, 'kneel', 3));
+    const step = STEP[R];
+    const end = this.rise(p, tint, t + Si + Bu * 0.5, step);
+    if (R >= 5) this.at(t + Si + Bu * 0.5 + 4.3 * step, () => this.push(2.5, AX, AY - 66, 900));
+    if (R === 7) this.at(end + 200, () => {
+      // final forks of lightning frame the newcomer
+      this.bolt(AX - 96, DAIS.y + 20, col, 0.85);
+      this.bolt(AX + 100, DAIS.y + 18, col, 0.8);
+      this.flash(140, col);
+      audio.play('sm_thunder', 0, 0.7);
+    });
+    return end + HOLD[R];
   }
 
   private motesUp(col: number, ms: number, freq = 50, spread = 50) {
-    this.seqEmitter(this.add.particles(AX, AY - 4, 'g_orb', {
-      x: { min: -spread, max: spread }, y: { min: -4, max: 4 }, lifespan: { min: 700, max: 1300 },
-      speedY: { min: -90, max: -30 }, speedX: { min: -10, max: 10 }, scale: { start: 0.35, end: 0 },
+    this.seqEmitter(this.add.particles(AX, DAIS.y - 2, 'g_orb', {
+      x: { min: -spread, max: spread }, y: { min: -3, max: 3 }, lifespan: { min: 800, max: 1500 },
+      speedY: { min: -80, max: -26 }, speedX: { min: -8, max: 8 }, scale: { start: 0.35, end: 0 },
       alpha: { start: 1, end: 0 }, tint: [col, 0xffffff], frequency: freq, blendMode: ADD,
     }).setDepth(D.light + 2), ms);
   }
 
-  private spawnKnight(p: SummonPull, anim: 'idle' | 'kneel' | 'fall', frame = 0) {
+  private spawnKnight(p: SummonPull, anim: 'idle' | 'kneel', frame = 0) {
     const m = SPRITES[p.sprite];
-    const k = this.own(this.add.sprite(AX, AY, p.sprite, 0).setOrigin(m.pivot[0] / m.cell, m.pivot[1] / m.cell).setDepth(D.knight));
+    const k = this.own(this.add.sprite(AX, AY, p.sprite, 0).setOrigin(m.pivot[0] / m.cell, m.pivot[1] / m.cell).setScale(KS).setDepth(D.knight));
     if (anim === 'idle') k.play(`${p.sprite}:idle`);
-    else if (anim === 'fall') k.play(`${p.sprite}:fall`);
     else this.knightFrame(k, p, 'kneel', frame);
     this.knight = k;
     return k;
@@ -427,10 +893,10 @@ export class SummonScene extends Phaser.Scene {
       if (i === 1) audio.play('sm_rise');
       if (i === 5) {
         // proud stance: a glint on the raised weapon, a ring of light at the feet
-        this.vfx.star(AX + 3, AY - 46, col, 1.1, 700);
-        this.vfx.star(AX + 3, AY - 46, 0xffffff, 0.6, 500);
-        this.vfx.ring(AX, AY, col, 60, 600);
-        this.burst(AX, AY - 18, col, 26, 120);
+        this.vfx.star(AX + 3 * KS, AY - 46 * KS, col, 1.3, 700);
+        this.vfx.star(AX + 3 * KS, AY - 46 * KS, 0xffffff, 0.7, 500);
+        this.vfx.ring(AX, AY, col, 80, 700, 0.2);
+        this.burst(AX, AY - 36, col, 26, 140);
         audio.play('sm_glint');
       }
     }));
@@ -440,21 +906,18 @@ export class SummonScene extends Phaser.Scene {
     return this.vfx.burst(x, y, { tex, n, tint: [col, 0xffffff], speed: [speed * 0.3, speed], life: [400, 900], scale: [0.45, 0], depth: D.light + 4 });
   }
   private auraOn(col: number, big: boolean) {
-    const c = this.own(this.add.container(AX, AY).setDepth(D.altarFx + 1).setScale(1, 0.26));
+    const c = this.own(this.add.container(AX, AY).setDepth(D.altarFx + 1).setScale(1, 0.2));
     const a = this.add.image(0, 0, 'g_mc_knight').setBlendMode(ADD).setTint(col).setScale(0.05).setAlpha(0.95);
     c.add(a);
-    this.tweens.add({ targets: a, scale: 0.62, duration: 500, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: a, scale: 0.62, duration: 600, ease: 'Back.easeOut' });
     this.tweens.add({ targets: a, rotation: Math.PI * 2, duration: 9000, repeat: -1 });
     if (big) {
       const b = this.add.image(0, 0, 'g_mc_crown').setBlendMode(ADD).setTint(col).setScale(0.05).setAlpha(0.8);
       c.add(b);
-      this.tweens.add({ targets: b, scale: 0.85, duration: 700, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: b, scale: 0.85, duration: 800, ease: 'Back.easeOut' });
       this.tweens.add({ targets: b, rotation: -Math.PI * 2, duration: 14000, repeat: -1 });
     }
     this.aura = c;
-  }
-  private done(ms: number) {
-    this.at(ms, () => this.finish());
   }
   private finish() {
     if (this.revealed) return;
@@ -462,229 +925,6 @@ export class SummonScene extends Phaser.Scene {
     this.phase = 'reveal';
     this.setRate(1);
     this.game.events.emit('summon-reveal', this.pulls, this.tier);
-  }
-
-  // ---------------------------------------------------------- tier A: a simple, bright arrival (~3 s)
-  private tierA(p: SummonPull, col: number, t0: number) {
-    const tint = p.rarity === 0 ? 0xd8e4ff : col;
-    this.at(t0, () => {
-      this.altarGlow(tint, 1000, 1.3);
-      this.motesUp(tint, 1000, 70, 40);
-      audio.play('sm_charge', 0, 0.5, 0);
-      this.shake(900, 0.0015);
-    });
-    this.at(t0 + 700, () => this.shake(300, 0.003));
-    this.at(t0 + 1050, () => {
-      this.flash(260);
-      const k = this.spawnKnight(p, 'idle');
-      this.burnIn(k, tint, 500);
-      this.vfx.flare(AX, AY - 20, tint, 1.6, 500);
-      this.vfx.ring(AX, AY, tint, 50, 500);
-      this.burst(AX, AY - 18, tint, 16, 100);
-      this.auraOn(tint, false);
-      audio.play('sm_appear', 0, 0.7, 0);
-      this.view(3, AX, AY - 24);
-    });
-    this.done(t0 + 2050);
-  }
-
-  // ---------------------------------------------------------- tier B: runes, a pillar of light, the kneel (~5 s)
-  private tierB(p: SummonPull, col: number, t0: number) {
-    let glow: Phaser.GameObjects.Image;
-    this.at(t0, () => {
-      this.view(3, AX - 50, AY - 30);
-      this.pan(AX + 50, AY - 30, 1350);
-      glow = this.altarGlow(col, 1500, 1.4);
-      audio.play('sm_charge', 0, 0.8, 1);
-    });
-    // runes light one by one, the shaking grows
-    for (let i = 0; i < 8; i++) {
-      this.at(t0 + 120 + i * 160, () => {
-        this.runes[i].setTint(col).setAlpha(1);
-        this.runeGlow[i].setTint(col).setAlpha(0.9);
-        this.vfx.flare(this.runes[i].x, this.runes[i].y, col, 0.35, 220);
-        audio.play('sm_rune', 0, 0.8, i);
-        this.shake(170, 0.001 + i * 0.0006);
-      });
-    }
-    const tp = t0 + 1550;
-    // the pillar of light erupts in the rarity colour
-    this.at(tp, () => {
-      this.view(2, W / 2, H / 2);
-      const beam = this.own(this.add.image(AX, AY + 6, 'g_beam').setOrigin(0.5, 1).setBlendMode(ADD).setTint(col).setScale(0.2, 0).setDepth(D.light + 3));
-      const core = this.own(this.add.image(AX, AY + 6, 'g_beam').setOrigin(0.5, 1).setBlendMode(ADD).setTint(0xffffff).setScale(0.08, 0).setDepth(D.light + 4));
-      const wide = this.own(this.add.image(AX, AY + 6, 'g_beam').setOrigin(0.5, 1).setBlendMode(ADD).setTint(col).setScale(0.6, 0).setAlpha(0.45).setDepth(D.light + 2));
-      this.tweens.add({ targets: beam, scaleY: 1.05, scaleX: 0.95, duration: 260, ease: 'Cubic.easeOut' });
-      this.tweens.add({ targets: core, scaleY: 1.05, scaleX: 0.3, duration: 220, ease: 'Cubic.easeOut' });
-      this.tweens.add({ targets: wide, scaleY: 1.05, scaleX: 2.2, duration: 420, ease: 'Cubic.easeOut' });
-      this.tweens.add({ targets: [beam, core], scaleX: '*=1.12', duration: 90, yoyo: true, repeat: 8, delay: 260 });
-      this.vfx.flare(AX, AY, col, 3, 700);
-      this.vfx.ring(AX, AY + 4, col, 110, 700);
-      this.burst(AX, AY - 10, col, 30, 220);
-      for (const r of this.runes) this.tweens.add({ targets: r, alpha: 0.5, duration: 80, yoyo: true, repeat: 5 });
-      this.seqEmitter(this.add.particles(AX, AY, 'g_orb', {
-        x: { min: -14, max: 14 }, lifespan: 900, speedY: { min: -320, max: -160 }, scale: { start: 0.5, end: 0 },
-        alpha: { start: 1, end: 0 }, tint: [col, 0xffffff], frequency: 18, blendMode: ADD,
-      }).setDepth(D.light + 5), 1000);
-      this.shake(900, 0.007);
-      audio.play('sm_pillar', 0, 1, 1);
-      // fade the pillar into the arrival
-      this.at(950, () => {
-        this.tweens.add({ targets: [beam, core, wide], scaleX: 0.02, alpha: 0, duration: 380, ease: 'Cubic.easeIn' });
-        if (glow) this.tweens.add({ targets: glow, alpha: 0.4, duration: 400 });
-      });
-    });
-    const ta = tp + 1080;
-    // the knight kneels on the altar, head bowed, then slowly rises
-    this.at(ta, () => {
-      this.flash(220);
-      const k = this.spawnKnight(p, 'kneel', 2);
-      this.burnIn(k, col, 900);
-      this.vfx.flare(AX, AY - 14, col, 1.8, 500);
-      this.vfx.ring(AX, AY, col, 70, 600);
-      this.auraOn(col, p.rarity >= 4);
-      this.motesUp(col, 2200, 90, 30);
-      audio.play('sm_appear', 0, 0.9, 1);
-      this.view(3, AX, AY - 26);
-    });
-    this.at(ta + 120, () => this.knightFrame(this.knight!, p, 'kneel', 3));
-    const end = this.rise(p, col, ta + 650, 150);
-    this.done(end + 500);
-  }
-
-  // ---------------------------------------------------------- tier C: the storm and the fall from the sky (~9 s)
-  private tierC(p: SummonPull, col: number, t0: number) {
-    const glow = { g: undefined as Phaser.GameObjects.Image | undefined };
-    this.at(t0, () => {
-      glow.g = this.altarGlow(0xdfe8ff, 2600, 1.2);
-      audio.play('sm_charge', 0, 1, 2);
-      audio.play('sm_wind', 0, 1);
-      // darkness falls, the storm rolls in from both sides
-      this.tweens.add({ targets: this.dim, fillAlpha: 0.5, duration: 1600 });
-      this.tweens.add({ targets: this.vig, alpha: 1, duration: 1600 });
-      this.clouds.forEach((c, i) => {
-        c.setVisible(true);
-        const tx = [70, 560, 210, 420, 330, 120][i];
-        this.tweens.add({ targets: c, x: tx, duration: 1700 + i * 140, ease: 'Cubic.easeOut' });
-      });
-      this.tweens.add({ targets: this.flames, alpha: 0.35, duration: 1200 });
-      this.shake(1800, 0.0012);
-    });
-    // lightning strikes the god-knight statues, again and again
-    const strikes: [number, number, number?][] = [[1000, 0], [1500, 1], [2050, 0, 3], [2550, 1, 3], [3050, 2]];
-    for (const [dt, who, zoom] of strikes) {
-      this.at(t0 + dt, () => {
-        if (zoom) this.view(zoom, SX[who], SY - ST_HEAD + 30);
-        else this.view(2, W / 2, H / 2);
-        if (who === 2) { this.strike(0, col); this.strike(1, col); } else this.strike(who, col);
-      });
-    }
-    // the runes blaze in the rarity colour: the first real hint
-    this.at(t0 + 3050, () => {
-      this.runes.forEach((r, i) => { r.setTint(col).setAlpha(1); this.runeGlow[i].setTint(col).setAlpha(1); });
-      glow.g?.setTint(col);
-      (this.altarCircle.list[0] as Phaser.GameObjects.Image).setTint(col);
-    });
-    // the clouds part and a spotlight comes down from the sky
-    const ts = t0 + 3600;
-    let cone: Phaser.GameObjects.Image;
-    let cone2: Phaser.GameObjects.Image;
-    this.at(ts, () => {
-      this.view(2, W / 2, H / 2);
-      this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: c.x + (c.x < AX ? -60 : 60), duration: 900, ease: 'Sine.easeOut', delay: i * 30 }));
-      cone = this.own(this.add.image(AX, -12, 'sm_cone').setOrigin(0.5, 0).setBlendMode(ADD).setTint(col).setScale(0.9, 0).setAlpha(0.9).setDepth(D.light));
-      cone2 = this.own(this.add.image(AX, -12, 'sm_cone').setOrigin(0.5, 0).setBlendMode(ADD).setTint(0xffffff).setScale(0.35, 0).setAlpha(0.6).setDepth(D.light + 1));
-      const rays = this.own(this.add.image(AX, -10, 'sm_rays').setOrigin(0.5, 0).setBlendMode(ADD).setTint(col).setScale(1.6, 0).setAlpha(0.55).setDepth(D.light - 1));
-      cone.setAlpha(0); cone2.setAlpha(0);
-      this.tweens.add({ targets: [cone, cone2], scaleY: (AY + 18) / 360, duration: 620, ease: 'Cubic.easeIn' });
-      this.tweens.add({ targets: cone, alpha: 0.9, duration: 520 });
-      this.tweens.add({ targets: cone2, alpha: 0.6, duration: 520 });
-      this.tweens.add({ targets: rays, scaleY: 1.2, duration: 900, ease: 'Sine.easeOut' });
-      this.tweens.add({ targets: rays, alpha: 0.3, duration: 1200, yoyo: true, repeat: -1, delay: 900 });
-      const pool = this.own(this.add.image(AX, AY + 2, 'g_flare').setBlendMode(ADD).setTint(col).setScale(0.2, 0.06).setAlpha(0).setDepth(D.light));
-      this.tweens.add({ targets: pool, alpha: 1, scaleX: 2.4, scaleY: 0.55, duration: 700, delay: 500 });
-      this.tweens.add({ targets: this.dim, fillAlpha: 0.62, duration: 600 });
-      audio.play('sm_spot', 0, 1, 2);
-    });
-    // a star at the top of the light: it is the knight, falling
-    const tf = ts + 1050;
-    this.at(tf - 250, () => { this.vfx.star(AX, 14, col, 1.2, 600); audio.play('sm_fall'); });
-    const fallMs = 760;
-    this.at(tf, () => {
-      const k = this.spawnKnight(p, 'fall');
-      // drawn above the spotlight so the silhouette reads against the light
-      k.setY(-26).setDepth(D.light + 5);
-      this.burnIn(k, col, fallMs * 0.8);
-      const tr = this.vfx.trail(k, 'orb', [col, 0xffffff], 0.6, 10, 360);
-      this.seq.push(tr.em);
-      const streak = this.own(this.add.image(AX, -30, 'g_beam').setOrigin(0.5, 1).setBlendMode(ADD).setTint(col).setScale(0.18, 0.2).setDepth(D.lit + 1));
-      this.tweens.add({
-        targets: k, y: AY, duration: fallMs, ease: 'Quad.easeIn',
-        onUpdate: () => { streak.setPosition(AX, k.y - 20).setScale(0.18, Math.min(0.9, (k.y + 40) / 300)); },
-        onComplete: () => { tr.stop(); streak.destroy(); this.land(p, col, cone, cone2, glow.g); },
-      });
-      for (let i = 1; i < 6; i++) this.at(i * (fallMs / 6), () => this.afterimage(k, col));
-    });
-    const tl = tf + fallMs;
-    // rise in close-up, then pull back
-    this.at(tl + 950, () => this.view(4, AX, AY - 22));
-    const end = this.rise(p, col, tl + 1500, 170);
-    this.at(tl + 1500 + 4.3 * 170, () => this.view(3, AX, AY - 34));
-    this.at(end + 150, () => {
-      this.view(3, AX, AY - 40);
-      // final forks of lightning frame the newcomer
-      this.bolt(AX - 78, AY + 16, col, 0.85);
-      this.bolt(AX + 84, AY + 14, col, 0.8);
-      this.flash(120, col);
-      audio.play('sm_thunder', 0, 0.7);
-    });
-    this.done(end + 900);
-  }
-
-  private afterimage(k: Phaser.GameObjects.Sprite, col: number) {
-    const g = this.own(this.add.sprite(k.x, k.y, k.texture.key, k.frame.name).setOrigin(k.originX, k.originY)
-      .setTint(col).setTintMode(Phaser.TintModes.ADD).setAlpha(0.5).setDepth(D.lit));
-    this.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
-  }
-
-  /** the slam: hit-stop, flash, shockwave, dust, cracked altar, then the knight kneels */
-  private land(p: SummonPull, col: number, cone?: Phaser.GameObjects.Image, cone2?: Phaser.GameObjects.Image, glow?: Phaser.GameObjects.Image) {
-    const k = this.knight!;
-    this.knightFrame(k, p, 'kneel', 0);
-    k.setDepth(D.light + 5);
-    this.hitStop(190);
-    this.flash(200);
-    this.shake(700, 0.014);
-    audio.play('sm_land');
-    const sw = this.own(this.add.image(AX, AY + 2, 'sm_shock').setBlendMode(ADD).setTint(col).setScale(0.05, 0.015).setDepth(D.light + 6));
-    this.tweens.add({ targets: sw, scaleX: 3.2, scaleY: 0.85, alpha: 0, duration: 900, ease: 'Cubic.easeOut' });
-    const sw2 = this.own(this.add.image(AX, AY + 2, 'sm_shock').setBlendMode(ADD).setTint(0xffffff).setScale(0.05, 0.015).setDepth(D.light + 6));
-    this.tweens.add({ targets: sw2, scaleX: 1.8, scaleY: 0.48, alpha: 0, duration: 600, ease: 'Cubic.easeOut' });
-    const cr = this.own(this.add.image(AX, AY, 'g_crack').setBlendMode(ADD).setTint(col).setScale(0.9, 0.24).setDepth(D.altarFx + 2));
-    this.tweens.add({ targets: cr, alpha: 0.35, duration: 1600, delay: 300 });
-    this.vfx.flare(AX, AY - 10, 0xffffff, 2.2, 450);
-    this.vfx.flare(AX, AY - 10, col, 3.4, 800);
-    this.burst(AX, AY - 4, col, 40, 260);
-    // dust and debris thrown off the altar
-    this.vfx.burst(AX, AY, { tex: 'orb', n: 34, tint: [0x8a7f9a, 0x5a5168, 0xb0a6c0], speed: [60, 200], angle: [190, 350], life: [500, 1000], scale: [0.6, 0], gravity: 260, depth: D.light + 3, alpha: 0.7 });
-    this.vfx.burst(AX, AY, { tex: 'shard', n: 18, tint: [0xc8c0d8, 0x6a6278], speed: [80, 260], angle: [200, 340], life: [500, 900], scale: [0.35, 0], gravity: 520, depth: D.light + 3 });
-    this.statueLit.forEach(s => { s.setTint(col).setAlpha(0.6); this.tweens.add({ targets: s, alpha: 0, duration: 500 }); });
-    for (const r of this.runes) { r.setTint(0xffffff); this.at(300, () => r.setTint(col)); }
-    // the spotlight narrows and softens so the kneeling knight is not washed out
-    if (cone) this.tweens.add({ targets: cone, scaleX: '*=0.6', alpha: 0.32, duration: 1000, delay: 200 });
-    if (cone2) this.tweens.add({ targets: cone2, scaleX: '*=0.4', alpha: 0.12, duration: 1000, delay: 200 });
-    if (glow) this.tweens.add({ targets: glow, alpha: 0.5, duration: 600 });
-    this.auraOn(col, true);
-    this.at(160, () => this.knightFrame(k, p, 'kneel', 1));
-    this.at(330, () => this.knightFrame(k, p, 'kneel', 2));
-    this.at(900, () => this.knightFrame(k, p, 'kneel', 3));
-    this.motesUp(col, 4200, 60, 26);
-    // a swirl of motes around the kneeling knight
-    this.seqEmitter(this.add.particles(AX, AY - 18, 'g_orb', {
-      emitZone: { type: 'edge', source: new Phaser.Geom.Ellipse(0, 0, 70, 22), quantity: 40 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
-      lifespan: 900, speedY: { min: -40, max: -12 }, scale: { start: 0.3, end: 0 }, alpha: { start: 1, end: 0 },
-      tint: [col, 0xffffff], frequency: 30, blendMode: ADD,
-    }).setDepth(D.light + 2), 3600);
   }
 
   /** lightning bolt from the sky to (x, y) */
@@ -700,47 +940,69 @@ export class SummonScene extends Phaser.Scene {
     this.burst(x, y, col, 14, 160);
   }
 
+  /** lightning strikes a statue's halo: it ignites in the rarity colour */
   private strike(i: number, col: number) {
-    const x = SX[i] + (i === 0 ? 6 : -6), y = SY - ST_HEAD;
-    this.bolt(x, y, col, 1);
+    const [x, y] = HALO[i];
+    this.bolt(x, y, col, 0.8);
     this.flash(140, 0xd8e0ff);
     this.shake(260, 0.006);
     audio.play('sm_thunder', 0, 1);
-    // the statue is lit by the strike; its eyes and blade keep burning in the rarity colour
-    this.statueLit[i].setTint(0xffffff).setAlpha(0.9);
-    this.tweens.add({ targets: this.statueLit[i], alpha: 0, duration: 420 });
-    this.tweens.killTweensOf(this.statueGlow[i]);
-    this.statueGlow[i].setTint(col).setAlpha(1);
-    // clouds flicker
+    this.ignite(i, col, this.best);
     for (const c of this.clouds) {
-      c.setTint(0xc4c0f0);
-      this.at(70, () => c.setTint(0x4a4468));
+      c.setTint(0xa8a4e0);
+      this.at(70, () => c.setTint(0x2c2a46));
     }
   }
 
   // ------------------------------------------------------------------ skip / back to idle
-  /** jump to the end state: the knight standing proud on the altar, reveal immediately */
+  private clearSeq(keep: Phaser.GameObjects.GameObject[] = []) {
+    for (const o of this.seq) {
+      if (keep.includes(o)) continue;
+      this.tweens.killTweensOf(o);
+      if (o instanceof Phaser.GameObjects.Particles.ParticleEmitter) this.emitters.delete(o);
+      o.destroy();
+    }
+    this.seq = this.seq.filter(o => keep.includes(o));
+    this.column = []; this.spiritImgs = [];
+  }
+
+  /** jump to the end state: the knight standing proud on the dais, reveal immediately */
   skip() {
     if (this.phase !== 'anim') return;
     const p = this.pulls.reduce((a, b) => (b.rarity > a.rarity ? b : a), this.pulls[0]);
-    const col = RARITY_COL[p.rarity];
+    const R = this.best, col = RARITY_COL[R], tint = R === 0 ? 0xd8e4ff : col;
     for (const t of this.timers) t.remove(false);
     this.timers = [];
     this.stopUntil = 0;
-    for (const o of this.seq) if (o !== this.knight && o !== this.aura) o.destroy();
-    this.seq = this.seq.filter(o => o === this.knight || o === this.aura);
+    this.clearSeq([this.knight, this.aura, this.kShadow, this.kGlow].filter(Boolean) as Phaser.GameObjects.GameObject[]);
     if (!this.knight) this.spawnKnight(p, 'kneel', 3);
-    this.tweens.killTweensOf(this.knight!);
-    this.knight!.setPosition(AX, AY).setAlpha(1).clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
-    if (this.tier === 'A') this.knight!.play(`${p.sprite}:idle`); else this.knightFrame(this.knight!, p, 'rise', 7);
-    if (!this.aura) this.auraOn(col, p.rarity >= 4);
+    const k = this.knight!;
+    this.tweens.killTweensOf(k);
+    k.setPosition(AX, AY).setAlpha(1).clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+    if (R < 2) k.play(`${p.sprite}:idle`); else this.knightFrame(k, p, 'rise', 7);
+    if (!this.aura) this.auraOn(tint, R >= 4);
+    if (!this.kShadow) this.kShadow = this.own(this.add.image(AX, AY + 1, 'sm_shadow').setDepth(D.shadow));
+    if (!this.kGlow) this.kGlow = this.img('flare', AX, AY, tint, 1, 1, D.shadow + 0.5);
+    this.tweens.killTweensOf([this.kShadow, this.kGlow]);
+    this.kShadow.setScale(1.15, 0.2).setAlpha(0.75);
+    this.kGlow.setScale(1.1, 0.2).setAlpha(0.45);
+    // settle every light at its end-of-ceremony level
+    this.tweens.killTweensOf([this.lv, ...this.st, ...this.cross, this.dim, this.vig, ...this.clouds, this.crystal, this.crystalGlow, this.crystalRing]);
+    this.daisGlow.setTint(tint); this.daisRunes.setTint(tint);
+    this.lv.dais = 0.45 + R * 0.08; this.lv.runes = 0.35 + R * 0.08;
+    this.crosses.forEach((c, i) => { c.setTint(R === 0 ? 0xffd890 : col); this.cross[i].v = 0.55 + R * 0.06; });
+    (this.altarCircle.list[0] as Img).setTint(tint).setAlpha(0.35 + R * 0.06);
+    if (R >= 2) this.statue.forEach((s, i) => {
+      for (const o of [s.flare, s.ring, s.spikes, s.sword]) o.setTint(col);
+      s.eye.setTint(pale(col, 0.6));
+      Object.assign(this.st[i], { halo: 0.7 + R * 0.08, eye: 1, sword: 0.7 + R * 0.08 });
+    });
     this.view(2, W / 2, H / 2);
-    for (const s of this.stones) { s.spr.setVisible(false); s.glow.setVisible(false); }
+    for (const s of this.stones) { this.tweens.killTweensOf([s.spr, s.glow]); s.spr.setVisible(false); s.glow.setVisible(false); }
     this.crystal.setAlpha(0); this.crystalGlow.setAlpha(0); this.crystalRing.setAlpha(0);
-    if (this.tier === 'C') {
-      this.dim.fillAlpha = 0.5; this.vig.setAlpha(1);
-      this.clouds.forEach((c, i) => { this.tweens.killTweensOf(c); c.setVisible(true).setX([0, 630, 180, 460, 330, 60][i]).setTint(0x4a4468); });
-      this.runes.forEach((r, i) => { r.setTint(col).setAlpha(1); this.runeGlow[i].setTint(col).setAlpha(1); });
+    if (R >= 5) {
+      this.dim.fillAlpha = 0.5; this.vig.setAlpha(0.95); this.lv.fire = 0.35;
+      this.clouds.forEach((c, i) => c.setVisible(true).setX([110, 530, 160, 480, 320, 90][i]).setTint(0x2c2a46));
     }
     this.finish();
   }
@@ -752,25 +1014,32 @@ export class SummonScene extends Phaser.Scene {
     this.timers = [];
     const k = this.knight;
     if (k) {
-      const col = RARITY_COL[this.pulls[0] ? Math.max(...this.pulls.map(x => x.rarity)) : 0];
-      this.vfx.flare(k.x, k.y - 18, col, 1.4, 400);
-      this.burst(k.x, k.y - 18, col, 18, 90, 'orb');
+      const col = RARITY_COL[this.best];
+      this.vfx.flare(k.x, k.y - 36, col, 1.6, 400);
+      this.burst(k.x, k.y - 36, col, 18, 90, 'orb');
     }
-    for (const o of this.seq) o.destroy();
-    this.seq = [];
-    this.knight = undefined; this.aura = undefined;
+    this.clearSeq();
+    this.knight = undefined; this.aura = undefined; this.kShadow = undefined; this.kGlow = undefined;
     this.setRate(1);
     this.view(2, W / 2, H / 2);
+    this.tweens.killTweensOf([this.lv, ...this.st, ...this.cross, this.dim, this.vig, ...this.clouds]);
     this.tweens.add({ targets: this.dim, fillAlpha: 0, duration: 900 });
-    this.tweens.add({ targets: this.vig, alpha: 0.55, duration: 900 });
-    this.tweens.add({ targets: this.flames, alpha: 1, duration: 900 });
-    this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: i % 2 ? W + 420 : -420, duration: 1400, ease: 'Cubic.easeIn', onComplete: () => c.setVisible(false) }));
-    this.runes.forEach((r, i) => { this.tweens.add({ targets: [r, this.runeGlow[i]], alpha: 0, duration: 700 }); });
-    this.statueGlow.forEach((g, i) => { g.setTint(0x7ff3ff); this.tweens.add({ targets: g, alpha: 0.35, duration: 800, onComplete: () => this.tweens.add({ targets: g, alpha: 0.6, duration: 2200 + i * 300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) }); });
-    const c = this.altarCircle.list[0] as Phaser.GameObjects.Image;
-    c.setTint(0x7ff3ff); this.tweens.add({ targets: c, alpha: 0.25, duration: 800 });
-    this.crystal.setPosition(AX, CRYSTAL_Y).setScale(1).setAlpha(0);
-    this.crystalGlow.setPosition(AX, CRYSTAL_Y).setScale(0.9);
+    this.tweens.add({ targets: this.vig, alpha: 0.3, duration: 900 });
+    this.tweens.add({ targets: this.lv, dais: 0, runes: 0, fire: 1, sky: 0, duration: 900 });
+    this.tweens.add({ targets: this.st, halo: 0, eye: 0, sword: 0, duration: 900 });
+    this.tweens.add({ targets: this.cross, v: 0, duration: 900 });
+    for (const st of this.stars) this.tweens.add({ targets: st, scale: 0.05 + Math.random() * 0.05, duration: 900 });
+    this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: i % 2 ? W + 300 : -300, duration: 1400, ease: 'Cubic.easeIn', onComplete: () => c.setVisible(false) }));
+    this.time.delayedCall(950, () => {
+      if (this.phase !== 'idle') return;
+      this.skyGlow.setTint(0x5a7cff); this.daisGlow.setTint(0x7ff3ff); this.daisRunes.setTint(0x6fdcff);
+      for (const c of this.crosses) c.setTint(0xffc860);
+      for (const st of this.statue) { for (const o of [st.flare, st.ring]) o.setTint(0xffd890); st.spikes.setTint(0xffe8b0); st.sword.setTint(0xbfe8ff); }
+    });
+    const c = this.altarCircle.list[0] as Img;
+    this.tweens.add({ targets: c, alpha: 0, duration: 800 });
+    this.crystal.setPosition(AX, CRYSTAL_Y).setScale(1.5).setAlpha(0);
+    this.crystalGlow.setPosition(AX, CRYSTAL_Y).setScale(1.2);
     this.crystalRing.setAlpha(0);
     this.tweens.add({ targets: [this.crystal, this.crystalRing], alpha: 1, duration: 700 });
     this.tweens.add({ targets: this.crystalGlow, alpha: s.tenOk ? 0.55 : 0.12, duration: 700 });

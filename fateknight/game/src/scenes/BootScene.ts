@@ -34,11 +34,14 @@ export class BootScene extends Phaser.Scene {
     this.load.image('bg_tower_hall', 'assets/bg/bg_tower_hall.png');
     this.load.image('bg_tower_top', 'assets/bg/bg_tower_top.png');
     this.load.image('bg_tower_deep', 'assets/bg/bg_tower_deep.png');
+    // the summoning temple is the owner's illustration under /ui-art (absolute: served from its own host)
+    this.load.image('bg_summon', '/ui-art/bg_summon_temple.webp');
   }
 
   create() {
     Vfx.prepareTextures(this);
     for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    if (this.textures.exists('bg_summon')) this.textures.get('bg_summon').setFilter(Phaser.Textures.FilterMode.LINEAR);
     for (const [key, m] of Object.entries(SPRITES)) {
       const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
       for (const [name, a] of Object.entries(m.anims)) {
