@@ -722,7 +722,7 @@ export class BattleScene extends Phaser.Scene {
     this.dim.setFillStyle(0x05040a, 0.55);
     this.tweens.add({ targets: this.dim, fillAlpha: 0, delay: 350, duration: 400 });
     // punch the camera in on the caster while they hold the ultimate stance
-    this.camFocus = { x: v.unit.x, y: v.unit.y - 40, zoom: ZOOM_FOCUS / ZOOM, until: this.time.now + 600 };
+    // the camera stays fixed on the whole arena: cutting to the caster on every ultimate was disorienting
     // cut-in strip
     const W = this.scale.width;
     const left = v.unit.side === 'p';
