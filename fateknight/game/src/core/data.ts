@@ -1820,6 +1820,32 @@ export const SKILLS: Record<string, SkillDef> = {
   BM_CLUTCH: { id: 'BM_CLUTCH', name: 'Hatch the Clutch', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark',
     effects: [{ kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }, { kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 },
       { kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }] },
+
+  // floors 31-40: Moonlit Crypt (ghouls, shade wolves, crypt archers, moon acolytes)
+  E_ROT_CLAW: { id: 'E_ROT_CLAW', name: 'Rot Claw', target: 'enemy_front', cooldown: 3, windup: 0.4, anim: 'attack', fx: 'poison',
+    effects: [{ kind: 'damage', coef: 1.15, type: 'physical' }, { kind: 'status', status: 'rot', turns: 3 }] },
+  E_SHADE_BITE: { id: 'E_SHADE_BITE', name: 'Shade Bite', target: 'enemy_back', cooldown: 4, windup: 0.4, anim: 'leap', fx: 'bite', leapTo: true,
+    effects: [{ kind: 'damage', coef: 1.2, type: 'physical' }, { kind: 'status', status: 'blind', turns: 1 }] },
+  E_MOON_MEND: { id: 'E_MOON_MEND', name: 'Moon Mend', target: 'ally_lowest', cooldown: 4, windup: 0.5, anim: 'cast', fx: 'holy', when: 'ally_hurt',
+    effects: [{ kind: 'heal', coef: 1.0 }] },
+  // the Moonshadow Twins (floor 35): two wolves bound by one moon; felling one enrages and heals the other
+  MT_MOON_FANG: { id: 'MT_MOON_FANG', name: 'Moon Fang', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'bite',
+    effects: [{ kind: 'damage', coef: 1.35, type: 'physical' }, { kind: 'status', status: 'weaken', turns: 2 }] },
+  MT_SHADOW_LUNGE: { id: 'MT_SHADOW_LUNGE', name: 'Shadow Lunge', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true,
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'status', status: 'mark', turns: 2 }] },
+  MT_TWIN_HOWL: { id: 'MT_TWIN_HOWL', name: 'Twin Howl', target: 'ally_all', cooldown: 0, anim: 'cast', fx: 'rune',
+    effects: [{ kind: 'heal', coef: 0.7 }, { kind: 'buff', buff: 'atk', pct: 0.15, turns: 3 }] },
+  // the Contract Fiend (floor 40): signs a blood contract — break its barrier in time or pay the forfeit
+  CF_CONTRACT: { id: 'CF_CONTRACT', name: 'Sign Contract', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark',
+    effects: [{ kind: 'pledge', pctMaxHp: 0.12, sec: 8, penalty: 'CF_FORFEIT', heal: 0.1 }] },
+  CF_FORFEIT: { id: 'CF_FORFEIT', name: 'Forfeit', target: 'enemy_all', cooldown: 0, anim: 'power', fx: 'dark', anyRange: true,
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic' }, { kind: 'status', status: 'curse', turns: 3 }] },
+  CF_HELLBRAND: { id: 'CF_HELLBRAND', name: 'Hellbrand', target: 'enemy_any_lowest', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'doom', turns: 4, coef: 1.1 }] },
+  CF_SOUL_LASH: { id: 'CF_SOUL_LASH', name: 'Soul Lash', target: 'enemy_line2', cooldown: 0, anim: 'attack', fx: 'dark',
+    effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'status', status: 'silence', turns: 1 }] },
+  CF_FINAL_CLAUSE: { id: 'CF_FINAL_CLAUSE', name: 'Final Clause', target: 'self', cooldown: 0, anim: 'power', fx: 'dark',
+    effects: [{ kind: 'pledge', pctMaxHp: 0.16, sec: 8, penalty: 'CF_FORFEIT', heal: 0.15 }] },
 };
 
 export interface EnemyDef {
@@ -1908,6 +1934,28 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_broodmother', boss: true, bodyW: 24,
     pattern: { skill: 'BM_SPAWN', every: 3, first: 2, cycle: ['BM_SPAWN', 'BM_HELLFIRE', 'BM_DETONATE'] },
     phases: [{ at: 0.5, skill: 'BM_CLUTCH', hasten: 0.85, name: 'ฟักไข่ทั้งรัง' }] },
+
+  // floors 31-40: Moonlit Crypt
+  E_GHOUL: { id: 'E_GHOUL', name: 'Ghoul', nameTh: 'กูลสุสาน', hp: 125, atk: 27, armor: 10, speed: 66, dex: 11, agi: 12, resist: 10,
+    range: 'melee', skills: ['E_ROT_CLAW'], basic: 'BASIC_MELEE', sprite: 'e_ghoul', undead: true },
+  E_SHADE_WOLF: { id: 'E_SHADE_WOLF', name: 'Shade Wolf', nameTh: 'หมาป่าเงา', hp: 95, atk: 29, armor: 6, speed: 84, dex: 14, agi: 22, resist: 14,
+    range: 'melee', skills: ['E_SHADE_BITE'], basic: 'BASIC_MELEE', sprite: 'e_shade_wolf', bodyW: 15 },
+  E_CRYPT_ARCHER: { id: 'E_CRYPT_ARCHER', name: 'Crypt Archer', nameTh: 'นักธนูสุสานจันทร์', hp: 90, atk: 28, armor: 7, speed: 64, dex: 15, agi: 10, resist: 8,
+    range: 'ranged', skills: [], basic: 'E_BACKSHOT', sprite: 'e_crypt_archer', undead: true },
+  E_MOON_ACOLYTE: { id: 'E_MOON_ACOLYTE', name: 'Moon Acolyte', nameTh: 'สาวกจันทร์เงา', hp: 90, atk: 22, armor: 5, speed: 60, dex: 12, agi: 9, resist: 16,
+    range: 'ranged', skills: ['E_MOON_MEND'], basic: 'E_MOON_BOLT', sprite: 'e_moon_acolyte', healer: true },
+  B_LUNAR_FANG: { id: 'B_LUNAR_FANG', name: 'Lunar Fang', nameTh: 'เขี้ยวจันทรา', hp: 360, atk: 48, armor: 18, speed: 76, dex: 14, agi: 16, resist: 18,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_lunar_fang', boss: true, twin: true, bodyW: 26,
+    pattern: { skill: 'MT_MOON_FANG', every: 3.4, first: 2, cycle: ['MT_MOON_FANG', 'MT_SHADOW_LUNGE', 'MT_TWIN_HOWL'] },
+    phases: [{ at: 0.5, skill: 'MT_TWIN_HOWL', hasten: 0.9, name: 'จันทร์คู่' }] },
+  B_UMBRAL_FANG: { id: 'B_UMBRAL_FANG', name: 'Umbral Fang', nameTh: 'เขี้ยวเงาจันทร์', hp: 360, atk: 48, armor: 18, speed: 76, dex: 14, agi: 16, resist: 18,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_umbral_fang', boss: true, twin: true, bodyW: 26,
+    pattern: { skill: 'MT_SHADOW_LUNGE', every: 3.4, first: 3.7, cycle: ['MT_SHADOW_LUNGE', 'MT_MOON_FANG', 'MT_TWIN_HOWL'] },
+    phases: [{ at: 0.5, skill: 'MT_TWIN_HOWL', hasten: 0.9, name: 'เงาคู่' }] },
+  B_CONTRACT_FIEND: { id: 'B_CONTRACT_FIEND', name: 'Contract Fiend', nameTh: 'ปีศาจพันธสัญญา', hp: 780, atk: 73, armor: 22, speed: 58, dex: 13, agi: 9, resist: 26,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_contract_fiend', boss: true, bodyW: 24,
+    pattern: { skill: 'CF_SOUL_LASH', every: 3, first: 2, cycle: ['CF_SOUL_LASH', 'CF_CONTRACT', 'CF_HELLBRAND'] },
+    phases: [{ at: 0.4, skill: 'CF_FINAL_CLAUSE', hasten: 0.85, name: 'ข้อสัญญาสุดท้าย' }] },
 };
 
 /** temporary allies called by a skill (stats come from the summoner, see battle.ts summon) */
@@ -1990,4 +2038,22 @@ export const ENCOUNTERS: EncounterDef[] = [
   { id: 'H8_B', slots: ['E_ASH_GUARD', 'E_ASH_GUARD', 'E_ASH_CULTIST', null, 'E_ASH_CULTIST'] },
   { id: 'H9_A', slots: ['E_HELLHOUND', 'E_ASH_GUARD', 'E_ASH_CULTIST', 'E_IMP', null] },
   { id: 'H10_BOSS', slots: ['B_BROODMOTHER', null, null, 'E_ASH_CULTIST', null] },
+  // floors 31-40: Moonlit Crypt
+  { id: 'C1_A', slots: ['E_GHOUL', 'E_GHOUL', 'E_CRYPT_ARCHER', null, null] },
+  { id: 'C1_B', slots: ['E_SHADE_WOLF', 'E_GHOUL', null, 'E_CRYPT_ARCHER', null] },
+  { id: 'C2_A', slots: ['E_GHOUL', 'E_SHADE_WOLF', 'E_MOON_ACOLYTE', null, null] },
+  { id: 'C2_B', slots: ['E_SHADE_WOLF', 'E_SHADE_WOLF', null, 'E_CRYPT_ARCHER', null] },
+  { id: 'C3_A', slots: ['E_GHOUL', 'E_GHOUL', 'E_CRYPT_ARCHER', null, 'E_MOON_ACOLYTE'] },
+  { id: 'C3_B', slots: ['E_SHADE_WOLF', 'E_GHOUL', 'E_CRYPT_ARCHER', 'E_CRYPT_ARCHER', null] },
+  { id: 'C4_A', slots: ['E_GHOUL', 'E_SHADE_WOLF', 'E_MOON_ACOLYTE', null, 'E_CRYPT_ARCHER'] },
+  { id: 'C4_B', slots: ['E_SHADE_WOLF', 'E_SHADE_WOLF', 'E_SHADE_WOLF', null, 'E_MOON_ACOLYTE'] },
+  { id: 'C5_BOSS', slots: ['B_LUNAR_FANG', 'B_UMBRAL_FANG', null, null, null] },
+  { id: 'C6_A', slots: ['E_GHOUL', 'E_GHOUL', 'E_MOON_ACOLYTE', null, 'E_CRYPT_ARCHER'] },
+  { id: 'C6_B', slots: ['E_SHADE_WOLF', 'E_GHOUL', 'E_CRYPT_ARCHER', 'E_CRYPT_ARCHER', null] },
+  { id: 'C7_A', slots: ['E_GHOUL', 'E_SHADE_WOLF', 'E_MOON_ACOLYTE', 'E_CRYPT_ARCHER', null] },
+  { id: 'C7_B', slots: ['E_SHADE_WOLF', 'E_SHADE_WOLF', 'E_CRYPT_ARCHER', null, 'E_MOON_ACOLYTE'] },
+  { id: 'C8_A', slots: ['E_GHOUL', 'E_GHOUL', 'E_MOON_ACOLYTE', 'E_CRYPT_ARCHER', null] },
+  { id: 'C8_B', slots: ['E_GHOUL', 'E_SHADE_WOLF', 'E_CRYPT_ARCHER', 'E_MOON_ACOLYTE', null] },
+  { id: 'C9_A', slots: ['E_GHOUL', 'E_SHADE_WOLF', 'E_CRYPT_ARCHER', 'E_MOON_ACOLYTE', null] },
+  { id: 'C10_BOSS', slots: ['B_CONTRACT_FIEND', null, null, 'E_MOON_ACOLYTE', null] },
 ];

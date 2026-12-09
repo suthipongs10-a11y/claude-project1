@@ -58,6 +58,17 @@ export const STRETCHES: StretchDef[] = [
     big: { name: 'Imp Broodmother — แม่รังอิมป์', moves: ['Spawn Brood: ฟักลูกอิมป์ 2 ตัว', 'Hellfire Spit: ถ่มไฟนรกใส่แนวหลัง + ไฟลุก 2', 'Detonate: สั่งลูกอิมป์ทุกตัวระเบิด — โดนทุกคนรอบตัวมัน', 'HP 50%: Hatch the Clutch ฟักทีเดียว 3 ตัว และท่าถี่ขึ้น'], counter: 'ฆ่าลูกอิมป์ก่อนคำสั่งระเบิด (⚠) • ท่าโจมตีหมู่/ตัวเร็วช่วยมาก • ขัดจังหวะท่าระเบิดได้' },
     bg: { early: 'battle_hall', late: 'battle_hall', mini: 'battle_top', big: 'battle_hall', tint: 0xffa080, glow: 0xff7a2a },
   },
+  {
+    id: 'crypt', zone: 'สุสานจันทร์เงา',
+    floors: ['สุสานจันทร์เงา I', 'สุสานจันทร์เงา II', 'สุสานจันทร์เงา III', 'สุสานจันทร์เงา IV', 'ลานจันทร์คู่ V — มินิบอส Moonshadow Twins',
+      'ห้องเก็บศพ VI', 'ห้องเก็บศพ VII', 'ห้องเก็บศพ VIII', 'ห้องเก็บศพ IX — ลานพักก่อนบอส', 'บัลลังก์พันธสัญญา X — บอสใหญ่ Contract Fiend'],
+    enc: { 1: ['C1_A', 'C1_B'], 2: ['C2_A', 'C2_B'], 3: ['C3_A', 'C3_B'], 4: ['C4_A', 'C4_B'],
+      6: ['C6_A', 'C6_B'], 7: ['C7_A', 'C7_B'], 8: ['C8_A', 'C8_B'], 9: ['C9_A'] },
+    miniBoss: 'C5_BOSS', bigBoss: 'C10_BOSS',
+    mini: { name: 'Moonshadow Twins — เขี้ยวจันทรา & เขี้ยวเงาจันทร์', moves: ['Moon Fang: กัดแนวหน้า + อ่อนแรง', 'Shadow Lunge: กระโจนใส่แนวหลัง + ติดเป้า', 'Twin Howl: หอนคู่ ฟื้น HP และเพิ่มพลังโจมตีให้กัน', 'สายใยแฝด: ล้มตัวหนึ่ง อีกตัวคลั่ง (ATK +50%, ฟื้น 20%, ท่าถี่ขึ้น)', 'HP 50%: หอนคู่ทันที และท่าถี่ขึ้น'], counter: 'ไล่ดาเมจทั้งสองตัวให้ใกล้ตายพร้อมกัน แล้วปิดทีเดียว • ท่าโจมตีหมู่คุ้มมาก' },
+    big: { name: 'Contract Fiend — ปีศาจพันธสัญญา', moves: ['Soul Lash: ฟาดแนวหลัง + ใบ้', 'Sign Contract: เซ็นสัญญาเลือด ได้เกราะ 12% — ทุบเกราะให้แตกใน 8 วิ แล้วมันจะเซ; ทำไม่ทันมันฟื้น HP และใช้ Forfeit ทั้งทีม + คำสาป', 'Hellbrand: ตราประทับนรก (ระเบิดภายหลัง ล้างได้)', 'HP 40%: Final Clause สัญญาเกราะหนากว่าเดิมทันที และท่าถี่ขึ้น'], counter: 'เก็บดาเมจระเบิดไว้ทุบเกราะสัญญา • มีผู้ล้างสถานะช่วยกับ Hellbrand และคำสาป' },
+    bg: { early: 'battle_deep', late: 'battle_deep', mini: 'battle_top', big: 'battle_throne', tint: 0xb0b8ff, glow: 0x8ab0ff },
+  },
 ];
 
 export const stretchIndex = (f: number) => Math.floor((Math.max(1, f) - 1) / 10);

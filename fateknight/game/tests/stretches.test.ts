@@ -220,3 +220,64 @@ describe('Imp Broodmother: brood and detonate', () => {
     expect(applySkillNow(s, b.id, 'BM_DETONATE').some(e => e.t === 'damage')).toBe(false);
   });
 });
+
+describe('Moonshadow Twins: twin link', () => {
+  it('felling one twin enrages, heals and hastens the other', () => {
+    const s = createBattle(team(['K001', 'K021'], 'twins', 35), enc('C5_BOSS'), 35, 'twins');
+    const [a, b] = s.units.filter(u => u.boss);
+    expect(a.twin && b.twin).toBe(true);
+    // the two open on different beats
+    expect(a.pattern!.next).not.toBe(b.pattern!.next);
+    b.hp = Math.floor(b.maxHp * 0.5);
+    const every = b.pattern!.every;
+    a.hp = 1;
+    const ev = until(s, e => e.t === 'death' && e.unit === a.id, 30);
+    expect(a.alive).toBe(false);
+    expect(ev.some(e => e.t === 'gimmick' && e.kind === 'twin' && e.unit === b.id)).toBe(true);
+    expect(b.buffs?.find(x => x.id === 'atk')?.pct ?? 0).toBeGreaterThanOrEqual(0.5);
+    expect(b.hp).toBeGreaterThan(b.maxHp * 0.5);
+    expect(b.pattern!.every).toBeLessThan(every);
+  });
+});
+
+describe('Contract Fiend: blood contract', () => {
+  const sign = (seed: string) => {
+    const s = createBattle(team(['K001', 'K021', 'K031'], 'pledge', 40), enc('C10_BOSS'), 40, seed);
+    const b = bossOf(s);
+    const ev = applySkillNow(s, b.id, 'CF_CONTRACT');
+    return { s, b, ev };
+  };
+
+  it('signing grants a barrier and opens a countdown', () => {
+    const { b, ev } = sign('sign');
+    expect(ev.some(e => e.t === 'gimmick' && e.kind === 'pledge')).toBe(true);
+    expect(b.barrier).toBe(Math.floor(b.maxHp * 0.12));
+    expect(b.pledge?.time).toBe(8);
+  });
+
+  it('tearing the barrier in time makes the fiend reel and delays its next move', () => {
+    const { s, b } = sign('torn');
+    const next = b.pattern!.next;
+    b.barrier = 0;
+    const ev = tick(s);
+    expect(ev.some(e => e.t === 'gimmick' && e.kind === 'torn')).toBe(true);
+    expect(b.pledge).toBeUndefined();
+    expect(b.statuses.some(x => x.id === 'stagger')).toBe(true);
+    expect(b.pattern!.next).toBeGreaterThan(next);
+  });
+
+  it('a kept contract heals the fiend and forces the forfeit on the whole team', () => {
+    const { s, b } = sign('kept');
+    b.hp = Math.floor(b.maxHp * 0.5);
+    b.barrier = 1e9; // the knights keep fighting, but the contract stays whole for the whole countdown
+    const hp0 = b.hp;
+    const ev = until(s, e => e.t === 'gimmick' && e.kind === 'forfeit', 10);
+    expect(ev.some(e => e.t === 'gimmick' && e.kind === 'forfeit')).toBe(true);
+    expect(b.barrier).toBe(0);
+    expect(ev.some(e => e.t === 'heal' && e.unit === b.id && e.amount >= Math.floor(b.maxHp * 0.1) - 1)).toBe(true);
+    expect(b.hp).toBeGreaterThan(hp0 - b.maxHp * 0.1);
+    const after = until(s, e => e.t === 'strike' && e.unit === b.id, 5);
+    const st = after.find(e => e.t === 'strike' && e.unit === b.id);
+    expect(st && st.t === 'strike' && st.skill).toBe('CF_FORFEIT');
+  });
+});

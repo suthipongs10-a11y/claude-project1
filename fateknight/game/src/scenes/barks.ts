@@ -190,6 +190,9 @@ export const SKILL_TH: Record<string, string> = {
   E_EMBER_CLAW: 'กรงเล็บถ่าน', E_FLAME_BITE: 'เขี้ยวเพลิง', E_HELLFIRE_BOLT: 'ลูกไฟนรก', E_CINDER_RAIN: 'ฝนเถ้าถ่าน', E_SLAG_SLAM: 'ทุบลาวา',
   GG_DIVE_CLAW: 'โฉบกรงเล็บ', GG_WING_BUFFET: 'ปีกศิลาตี', GG_STONE_FORM: 'ร่างศิลา', GG_SHRIEK: 'เสียงกรีดร้องศิลา',
   BM_SPAWN: 'ฟักลูกอิมป์', BM_HELLFIRE: 'ถ่มไฟนรก', BM_DETONATE: 'สั่งระเบิด', BM_CLUTCH: 'ฟักทั้งรัง',
+  E_ROT_CLAW: 'กรงเล็บเน่า', E_SHADE_BITE: 'เขี้ยวเงา', E_MOON_MEND: 'แสงจันทร์สมาน',
+  MT_MOON_FANG: 'เขี้ยวจันทร์', MT_SHADOW_LUNGE: 'กระโจนเงา', MT_TWIN_HOWL: 'หอนคู่',
+  CF_CONTRACT: 'เซ็นสัญญาเลือด', CF_FORFEIT: 'ริบสัญญา', CF_HELLBRAND: 'ตราประทับนรก', CF_SOUL_LASH: 'แส้วิญญาณ', CF_FINAL_CLAUSE: 'ข้อสัญญาสุดท้าย',
 };
 
 export type BarkKey = 'start' | 'attack' | 'guard' | 'heal' | 'thanks' | 'low' | 'kill' | 'allyDown' | 'warn' | 'crit'

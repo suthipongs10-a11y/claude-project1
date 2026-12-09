@@ -936,6 +936,15 @@ ENEMIES = {
     'e_ash_cultist': Spec(armor='obsidian', trim='lava', cloth='cloth_dk', hood='cloth_dk', helm='hood', weapon='staff',
                           style='staff', build='light', eyes='orange', glow='orange', tattered=True, skirt='tattered',
                           skirt_cloth='cloth_dk', skirt_len=0.8, smear='fire'),
+    # floors 31-40 (Moonlit Crypt): a hunched rag-wrapped ghoul, a moon-silvered skeleton archer, a moon acolyte
+    'e_ghoul': Spec(armor='pale', helm_ramp='pale', trim='bone', cloth='moss_cl', helm='skull', weapon='fist', claws=True,
+                    style='melee1h', build='light', cape=False, tattered=True, skirt='tattered', skirt_cloth='moss_cl',
+                    skirt_len=0.5, eyes='green', glow='green', smear='green'),
+    'e_crypt_archer': Spec(armor='bone_w', trim='steel_w', cloth='navy_cl', helm='skull', weapon='longbow',
+                           style='bow', build='skeleton', cape=True, cape_cloth='navy_cl', tattered=True, eyes='ice', glow='ice'),
+    'e_moon_acolyte': Spec(armor='steel_w', trim='steel_w', cloth='navy_cl', hood='navy_cl', helm='hood', face='ghost',
+                           weapon='crescent', style='staff', build='light', skirt='robe', skirt_cloth='navy_cl', skirt_len=0.9,
+                           halo='moon', halo_shape='moon', eyes='ice', glow='moon', smear='ice'),
     'e_ash_guard': Spec(armor='obsidian', trim='lava', cloth='blood', helm='great', weapon='mace', offhand='tower',
                         shield_face='obsidian', shield_rim='lava', style='shield', build='heavy', eyes='orange',
                         spikes=True, spike_ramp='lava', smear='fire', glow='orange'),
@@ -958,7 +967,14 @@ BOSSES = {
                           wing_size=1.2, wing_rag=True, tail='crimson', tail_tip='spikes', tail_len=1.2, skirt='jag',
                           skirt_cloth='obsidian', skirt_len=0.7, ribs='orange', wisps='orange', sleek=True, rim='orange',
                           eyes='orange', glow='orange', smear='fire'),
+    # floor 40: a horned contract devil with an open ledger, violet wings and a burning halo
+    'b_contract_fiend': Spec(armor='sun_red', helm_ramp='obsidian', trim='gold', cloth='abyss_v', cape_cloth='abyss_v', cape_len=6,
+                             helm='horned', horns='gold', horn_shape='back', weapon='tome', style='staff', build='heavy',
+                             pauldron='spiked', spikes=True, spike_ramp='gold', tabard=True, tab_cloth='cloth_dk', tab_len=16,
+                             emblem='rune', dwings='abyss_v', wing_bone='obsidian', wing_size=1.25, tail='imperial',
+                             tail_tip='spade', halo='magenta', sleek=True, rim='magenta', eyes='magenta', glow='magenta',
+                             smear='blood'),
 }
 
 # boss size on screen: (rig scale, cell); the rest use (1.5, 144)
-BOSS_SIZE = {'b_broodmother': (1.85, 176), 'b_gargoyle': (1.65, 160)}
+BOSS_SIZE = {'b_broodmother': (1.85, 176), 'b_gargoyle': (1.65, 160), 'b_contract_fiend': (1.85, 176)}

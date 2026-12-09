@@ -69,6 +69,9 @@ def _beasts():
         ('b_grayfang', 'wolf', bb.GRAYFANG, 2.2, 224, 90, 212),
         ('b_ironhide', 'boar', bb.IRONHIDE, 2.3, 224, 90, 212),
         ('e_hellhound', 'wolf', bb.HELLHOUND, 1.0, 96, 44, 86),
+        ('e_shade_wolf', 'wolf', bb.SHADE, 1.0, 96, 44, 86),
+        ('b_lunar_fang', 'wolf', bb.LUNAR, 1.75, 192, 78, 180),
+        ('b_umbral_fang', 'wolf', bb.UMBRAL, 1.75, 192, 78, 180),
     ]
 
 

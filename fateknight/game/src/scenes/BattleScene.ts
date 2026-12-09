@@ -110,7 +110,10 @@ const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEA
   B_IRONHIDE: 0xff6a2a, B_GRAYFANG: 0xa8b8ff,
   // Ember Hollows
   E_IMP: 0xff7a2a, E_HELLHOUND: 0xff5a1a, E_ASH_CULTIST: 0xff4a6a, E_ASH_GUARD: 0xd8603a, M_BROOD_IMP: 0xff8a3a,
-  B_GARGOYLE: 0xc8c0b0, B_BROODMOTHER: 0xff4a2a };
+  B_GARGOYLE: 0xc8c0b0, B_BROODMOTHER: 0xff4a2a,
+  // Moonlit Crypt
+  E_GHOUL: 0x9ac87a, E_SHADE_WOLF: 0x8a7aff, E_CRYPT_ARCHER: 0xc8d0ff, E_MOON_ACOLYTE: 0xa8c8ff,
+  B_LUNAR_FANG: 0xd8e4ff, B_UMBRAL_FANG: 0x9a6aff, B_CONTRACT_FIEND: 0xff3a6a };
 const DMG_CHARS = '0123456789+-!', DMG_ROWS = ['white', 'crit', 'hurt', 'heal'];
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 

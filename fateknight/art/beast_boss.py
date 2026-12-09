@@ -28,6 +28,14 @@ IRONHIDE = dict(body=['#1a100c', '#382216', '#5a3822', '#7e5434'], dark=['#0c080
 # Ember Hollows: a charred hound with ember-lit fur tips and a burning eye
 HELLHOUND = dict(body=['#140806', '#3a120a', '#6a2210', '#a8401a'], dark=['#0a0404', '#1a0806', '#2a0e08', '#40160c'],
                  pale=['#6a2a10', '#c0581c', '#ff9a30', '#ffd870'], horn=RAMPS['obsidian'], eye=GLOW['orange'][2])
+# Moonlit Crypt: a violet shade wolf, and the Moonshadow Twins (silver moon / umbral shadow)
+SHADE = dict(body=['#100c1e', '#241c44', '#3e3270', '#6458a8'], dark=['#08060e', '#120e22', '#1e1838', '#2e2650'],
+             pale=['#4a3e80', '#7a6cc0', '#a89ae4', '#d8d0ff'], horn=RAMPS['bone'], eye=GLOW['magenta'][1])
+LUNAR = dict(body=['#3a4050', '#7a8498', '#b4bccc', '#e4e8f2'], dark=['#1c2030', '#343a4c', '#525a70', '#767e94'],
+             pale=['#8a92a8', '#c4cad8', '#e8ecf4', '#ffffff'], horn=RAMPS['bone'], eye=GLOW['ice'][1], ruff=1.2)
+UMBRAL = dict(body=['#0c0a14', '#1e1a2e', '#342c4c', '#54487a'], dark=['#060408', '#0e0c16', '#18142a', '#28223e'],
+              pale=['#3a2a5a', '#6a4a9a', '#9a72d0', '#c8a8f4'], horn=RAMPS['bone'], eye=GLOW['magenta'][1],
+              scars=True, ruff=1.2)
 
 CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4}
 AIR = {'skill': [1, 2, 3]}
