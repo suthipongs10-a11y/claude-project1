@@ -69,7 +69,19 @@ export type Effect =
   /** mana surge: ultimate energy (0..100) poured into the targets (never into the caster) */
   | { kind: 'energy'; amount: number; to?: TargetShape }
   /** time warp: the targets' skill cooldowns run `sec` seconds ahead */
-  | { kind: 'haste'; sec: number; to?: TargetShape };
+  | { kind: 'haste'; sec: number; to?: TargetShape }
+  // ---- boss gimmicks (floors 11-40, game/stretches.ts) ----
+  /** pack howl: every living unit on the caster's side gains attack +`per` for each other unit standing with it;
+   *  howls stack on the running buff up to `max` */
+  | { kind: 'rally'; per: number; max: number; turns: number }
+  /** stone form: the caster turns to stone for `sec` (no actions, damage taken -`dr`, regen `regen` max HP / s);
+   *  blows crack its break meter (STONE in battle.ts) and a full break shatters the stone */
+  | { kind: 'stone'; dr: number; sec: number; regen: number }
+  /** detonate: every minion the caster owns bursts, hitting each foe within `radius` px for `coef` x the caster's ATK */
+  | { kind: 'detonate'; coef: number; radius: number }
+  /** blood contract: a barrier of `pctMaxHp`; break it within `sec` and the caster reels, else it heals `heal` of
+   *  max HP and its telegraphed `penalty` move follows */
+  | { kind: 'pledge'; pctMaxHp: number; sec: number; penalty: string; heal: number };
 
 export type TargetShape =
   | 'enemy_front' | 'enemy_any_lowest' | 'enemy_line2' | 'enemy_all'
@@ -107,6 +119,9 @@ export interface SkillDef {
   dash?: boolean;
   /** lands wherever the target stands (telegraphed boss spells): no reach check */
   anyRange?: boolean;
+  /** lane charge: a living shield-bearer (taunt knight) steps into the path and takes the blow instead, at
+   *  `blocked` x damage and none of the statuses, and the charger reels for `reel` seconds */
+  lane?: { blocked: number; reel: number };
 }
 
 export type SkillMotion = 'attack' | 'leap' | 'power' | 'cast' | 'guard' | 'combo';
@@ -140,7 +155,9 @@ export type BuffId = 'guard' | 'atk' | 'ward'
   /** elemental family: a critical hit on the holder grows a barrier of pct max HP (crystal shell) */
   | 'crystal'
   /** assassin family: each charge slips one incoming blow entirely (phase dodge / mist veil) */
-  | 'phase';
+  | 'phase'
+  /** boss gimmick: turned to stone (pct = damage reduction, no actions; Effect 'stone') */
+  | 'stone';
 
 export interface ClassDef {
   /** the knight's own name, from the Aura Knights character sheets */
@@ -1741,6 +1758,37 @@ export const SKILLS: Record<string, SkillDef> = {
     effects: [{ kind: 'damage', coef: 1.5, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 1 }] },
   BW_BRIAR_BLOOM: { id: 'BW_BRIAR_BLOOM', name: 'Briar Bloom', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true,
     effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
+
+  // floors 11-20: Grayfang Wilds (beasts that hunt in packs)
+  E_PACK_BITE: { id: 'E_PACK_BITE', name: 'Pack Bite', target: 'enemy_front', cooldown: 2, windup: 0.45, anim: 'leap', fx: 'bite',
+    effects: [{ kind: 'damage', coef: 0.95, type: 'physical', pack: 0.15 }] },
+  E_TUSK_RUSH: { id: 'E_TUSK_RUSH', name: 'Tusk Rush', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy', dash: true,
+    effects: [{ kind: 'damage', coef: 1.45, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  E_MOON_BOLT: { id: 'E_MOON_BOLT', name: 'Moon Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'rune',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
+  E_WAR_HOWL: { id: 'E_WAR_HOWL', name: 'War Howl', target: 'ally_all', cooldown: 4, windup: 0.5, anim: 'cast', fx: 'rune',
+    effects: [{ kind: 'buff', buff: 'atk', pct: 0.15, turns: 2 }] },
+  E_SNARE_SHOT: { id: 'E_SNARE_SHOT', name: 'Snare Shot', target: 'enemy_back', cooldown: 3, windup: 0.4, anim: 'attack', fx: 'arrow',
+    effects: [{ kind: 'damage', coef: 1.15, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  // Ironhide, the boar king (floor 15): lane charge at the back line that a shield-bearer can stop
+  IB_LANE_CHARGE: { id: 'IB_LANE_CHARGE', name: 'Lane Charge', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true,
+    lane: { blocked: 0.45, reel: 2.5 },
+    effects: [{ kind: 'damage', coef: 2.1, type: 'physical' }, { kind: 'status', status: 'stun', turns: 1 }] },
+  IB_TUSK_GORE: { id: 'IB_TUSK_GORE', name: 'Tusk Gore', target: 'enemy_front', cooldown: 0, anim: 'leap', fx: 'heavy', dash: true,
+    effects: [{ kind: 'damage', coef: 1.7, type: 'physical' }, { kind: 'status', status: 'sunder', turns: 2 }] },
+  IB_MUD_ROLL: { id: 'IB_MUD_ROLL', name: 'Mud Roll', target: 'enemy_all', cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'status', status: 'slow', turns: 2 }, { kind: 'status', status: 'blind', turns: 1, chance: 0.5 }] },
+  IB_IRON_FURY: { id: 'IB_IRON_FURY', name: 'Iron Fury', target: 'self', cooldown: 0, anim: 'power', fx: 'shield',
+    effects: [{ kind: 'buff', buff: 'guard', pct: 0.25, turns: 3 }, { kind: 'buff', buff: 'atk', pct: 0.2, turns: 3 }] },
+  // Grayfang, the pack lord (floor 20): a howl that grows with every packmate left standing
+  GF_POUNCE: { id: 'GF_POUNCE', name: 'Pounce', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'bite', leapTo: true,
+    effects: [{ kind: 'damage', coef: 1.6, type: 'physical' }, { kind: 'status', status: 'weaken', turns: 2 }] },
+  GF_REND: { id: 'GF_REND', name: 'Rending Bite', target: 'enemy_front', cooldown: 0, anim: 'leap', fx: 'bite', dash: true,
+    effects: [{ kind: 'damage', coef: 0.9, type: 'physical', hits: 2 }, { kind: 'status', status: 'sunder', turns: 2 }] },
+  GF_HOWL: { id: 'GF_HOWL', name: 'Pack Howl', target: 'self', cooldown: 0, anim: 'cast', fx: 'rune',
+    effects: [{ kind: 'rally', per: 0.08, max: 0.4, turns: 4 }] },
+  GF_CALL_PACK: { id: 'GF_CALL_PACK', name: 'Call the Pack', target: 'self', cooldown: 0, anim: 'cast', fx: 'rune',
+    effects: [{ kind: 'summon', minion: 'M_WOLF_PUP', hpPct: 0.045, atkPct: 0.35, sec: 40 }, { kind: 'summon', minion: 'M_WOLF_PUP', hpPct: 0.045, atkPct: 0.35, sec: 40 }] },
 };
 
 export interface EnemyDef {
@@ -1765,6 +1813,8 @@ export interface EnemyDef {
   bodyW?: number;
   /** risen dead: holy strikes land harder */
   undead?: boolean;
+  /** twin link: when one twin falls, every other living twin is enraged and healed (TWIN in battle.ts) */
+  twin?: boolean;
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
@@ -1791,10 +1841,30 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_briar_warden', boss: true,
     pattern: { skill: 'BW_BRIAR_CLEAVE', every: 3, first: 3, cycle: ['BW_BRIAR_CLEAVE', 'BW_ROOT_SNARE', 'BW_THORN_LANCE'] },
     phases: [{ at: 0.6, skill: 'BW_BRIAR_BLOOM', hasten: 0.85, name: 'พงหนามบานสะพรั่ง' }, { at: 0.3, skill: 'BW_BRIAR_BLOOM', hasten: 0.8, name: 'ป่าคลั่ง' }] },
+
+  // floors 11-20: Grayfang Wilds
+  E_GRAY_WOLF: { id: 'E_GRAY_WOLF', name: 'Gray Wolf', nameTh: 'หมาป่าเขี้ยวเทา', hp: 95, atk: 28, armor: 7, speed: 80, dex: 14, agi: 18, resist: 6,
+    range: 'melee', skills: ['E_PACK_BITE'], basic: 'BASIC_MELEE', sprite: 'e_gray_wolf', bodyW: 15 },
+  E_TUSK_BOAR: { id: 'E_TUSK_BOAR', name: 'Tusk Boar', nameTh: 'หมูป่างาเหล็ก', hp: 190, atk: 26, armor: 22, speed: 56, dex: 10, agi: 6, resist: 10,
+    range: 'melee', skills: ['E_TUSK_RUSH'], basic: 'BASIC_MELEE', sprite: 'e_tusk_boar', bodyW: 16 },
+  E_MOON_HOWLER: { id: 'E_MOON_HOWLER', name: 'Moon Howler', nameTh: 'หมอผีหอนจันทร์', hp: 85, atk: 23, armor: 5, speed: 60, dex: 12, agi: 9, resist: 14,
+    range: 'ranged', skills: ['E_WAR_HOWL'], basic: 'E_MOON_BOLT', sprite: 'e_moon_howler' },
+  E_WILD_HUNTER: { id: 'E_WILD_HUNTER', name: 'Wild Hunter', nameTh: 'พรานป่าเถื่อน', hp: 90, atk: 26, armor: 7, speed: 64, dex: 15, agi: 11, resist: 6,
+    range: 'ranged', skills: ['E_SNARE_SHOT'], basic: 'E_BACKSHOT', sprite: 'e_wild_hunter' },
+  B_IRONHIDE: { id: 'B_IRONHIDE', name: 'Ironhide', nameTh: 'ราชาหมูป่าเกราะเหล็ก', hp: 600, atk: 60, armor: 30, speed: 58, dex: 11, agi: 6, resist: 16,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_ironhide', boss: true, bodyW: 30,
+    pattern: { skill: 'IB_LANE_CHARGE', every: 3, first: 3, cycle: ['IB_LANE_CHARGE', 'IB_TUSK_GORE', 'IB_MUD_ROLL'] },
+    phases: [{ at: 0.5, skill: 'IB_IRON_FURY', hasten: 0.8, name: 'เกราะเหล็กคลั่ง' }] },
+  B_GRAYFANG: { id: 'B_GRAYFANG', name: 'Grayfang', nameTh: 'จ่าฝูงเขี้ยวเทา', hp: 640, atk: 60, armor: 22, speed: 70, dex: 15, agi: 14, resist: 18,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_grayfang', boss: true, bodyW: 30,
+    pattern: { skill: 'GF_POUNCE', every: 3, first: 3, cycle: ['GF_POUNCE', 'GF_REND', 'GF_HOWL'] },
+    phases: [{ at: 0.6, skill: 'GF_CALL_PACK', hasten: 0.9, name: 'เรียกฝูง' }, { at: 0.3, skill: 'GF_CALL_PACK', hasten: 0.85, name: 'จันทร์เลือด' }] },
 };
 
 /** temporary allies called by a skill (stats come from the summoner, see battle.ts summon) */
-export interface MinionDef { id: string; name: string; nameTh: string; sprite: string; basic: string; speed: number; agi: number; bodyW: number; max: number }
+export interface MinionDef { id: string; name: string; nameTh: string; sprite: string; basic: string; speed: number; agi: number; bodyW: number; max: number;
+  /** most minions of the team at once while this one is called (default 2, GDD ch.11): boss broods go higher */
+  teamMax?: number }
 export const MINIONS: Record<string, MinionDef> = {
   M_BONE_SERVANT: { id: 'M_BONE_SERVANT', name: 'Bone Servant', nameTh: 'ทาสกระดูก', sprite: 'e_bone_guard', basic: 'BASIC_MELEE', speed: 60, agi: 10, bodyW: 12, max: 1 },
   M_SPIRIT: { id: 'M_SPIRIT', name: 'Bound Spirit', nameTh: 'วิญญาณพันธะ', sprite: 'minion_spirit', basic: 'BASIC_MELEE', speed: 66, agi: 12, bodyW: 11, max: 1 },
@@ -1806,6 +1876,8 @@ export const MINIONS: Record<string, MinionDef> = {
   M_LEGIONARY: { id: 'M_LEGIONARY', name: 'Legionary', nameTh: 'พลทหารกองพัน', sprite: 'minion_legionary', basic: 'BASIC_MELEE', speed: 58, agi: 10, bodyW: 12, max: 2 },
   M_ANCESTOR: { id: 'M_ANCESTOR', name: 'Ancestor', nameTh: 'ดวงวิญญาณบรรพชน', sprite: 'minion_ancestor', basic: 'BASIC_MELEE', speed: 55, agi: 8, bodyW: 13, max: 1 },
   M_BONE_WYRM: { id: 'M_BONE_WYRM', name: 'Bone Wyrm', nameTh: 'หนอนมังกรกระดูก', sprite: 'minion_bone_wyrm', basic: 'BASIC_WYRM', speed: 62, agi: 12, bodyW: 13, max: 1 },
+  // boss broods (enemy side)
+  M_WOLF_PUP: { id: 'M_WOLF_PUP', name: 'Wolf Pup', nameTh: 'ลูกหมาป่า', sprite: 'minion_wolf_pup', basic: 'BASIC_WYRM', speed: 84, agi: 16, bodyW: 12, max: 4, teamMax: 4 },
 };
 
 export interface EncounterDef {
@@ -1832,4 +1904,22 @@ export const ENCOUNTERS: EncounterDef[] = [
   { id: 'F8_B', slots: ['E_THORN_SENTINEL', 'E_THORN_SENTINEL', 'E_SPORE_SHAMAN', 'E_MOSS_DRUID', null] },
   { id: 'F9_A', slots: ['E_BRIAR_WOLF', 'E_THORN_SENTINEL', 'E_SPORE_SHAMAN', 'E_MOSS_DRUID', null] },
   { id: 'F10_BOSS', slots: ['B_BRIAR_WARDEN', null, null, 'E_SPORE_SHAMAN', null] },
+  // floors 11-20: Grayfang Wilds (game/stretches.ts)
+  { id: 'W1_A', slots: ['E_GRAY_WOLF', 'E_GRAY_WOLF', 'E_WILD_HUNTER', null, null] },
+  { id: 'W1_B', slots: ['E_TUSK_BOAR', 'E_GRAY_WOLF', null, 'E_MOON_HOWLER', null] },
+  { id: 'W2_A', slots: ['E_TUSK_BOAR', 'E_GRAY_WOLF', null, 'E_WILD_HUNTER', null] },
+  { id: 'W2_B', slots: ['E_GRAY_WOLF', 'E_BRIAR_WOLF', 'E_MOON_HOWLER', null, null] },
+  { id: 'W3_A', slots: ['E_TUSK_BOAR', 'E_GRAY_WOLF', 'E_WILD_HUNTER', null, 'E_MOON_HOWLER'] },
+  { id: 'W3_B', slots: ['E_GRAY_WOLF', 'E_GRAY_WOLF', 'E_GRAY_WOLF', null, 'E_WILD_HUNTER'] },
+  { id: 'W4_A', slots: ['E_TUSK_BOAR', 'E_TUSK_BOAR', 'E_WILD_HUNTER', null, 'E_MOON_HOWLER'] },
+  { id: 'W4_B', slots: ['E_GRAY_WOLF', 'E_TUSK_BOAR', 'E_MOON_HOWLER', 'E_WILD_HUNTER', null] },
+  { id: 'W5_BOSS', slots: ['B_IRONHIDE', null, null, 'E_WILD_HUNTER', null] },
+  { id: 'W6_A', slots: ['E_TUSK_BOAR', 'E_GRAY_WOLF', 'E_MOON_HOWLER', null, 'E_WILD_HUNTER'] },
+  { id: 'W6_B', slots: ['E_GRAY_WOLF', 'E_GRAY_WOLF', 'E_MOON_HOWLER', 'E_GRAY_WOLF', null] },
+  { id: 'W7_A', slots: ['E_TUSK_BOAR', 'E_GRAY_WOLF', 'E_WILD_HUNTER', 'E_MOON_HOWLER', null] },
+  { id: 'W7_B', slots: ['E_GRAY_WOLF', 'E_GRAY_WOLF', 'E_WILD_HUNTER', null, 'E_WILD_HUNTER'] },
+  { id: 'W8_A', slots: ['E_TUSK_BOAR', 'E_TUSK_BOAR', 'E_MOON_HOWLER', 'E_WILD_HUNTER', null] },
+  { id: 'W8_B', slots: ['E_GRAY_WOLF', 'E_TUSK_BOAR', 'E_MOON_HOWLER', null, 'E_MOON_HOWLER'] },
+  { id: 'W9_A', slots: ['E_GRAY_WOLF', 'E_TUSK_BOAR', 'E_MOON_HOWLER', 'E_WILD_HUNTER', null] },
+  { id: 'W10_BOSS', slots: ['B_GRAYFANG', 'E_GRAY_WOLF', null, 'E_MOON_HOWLER', null] },
 ];

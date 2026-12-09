@@ -922,6 +922,12 @@ ENEMIES = {
                          style='staff', eyes='green', glow='green'),
     'e_thorn_sentinel': Spec(armor='bronze_gr', trim='thorn', cloth='cloth_dk', helm='thorn', weapon='mace',
                              offhand='tower', style='shield', build='heavy', eyes='green', spikes=True, smear='green'),
+    # floors 11-20 (Grayfang Wilds): a wolf-pelt moon shaman and a fur-hooded hunter
+    'e_moon_howler': Spec(armor='smoke', helm_ramp='smoke', trim='bone', cloth='navy_cl', helm='beast', beast='wolf', weapon='staff',
+                          style='staff', build='light', eyes='ice', glow='moon', tattered=True, skirt='tattered',
+                          skirt_cloth='navy_cl', skirt_len=0.7),
+    'e_wild_hunter': Spec(armor='leather', trim='wood', cloth='olive', hood='olive', helm='hood', face='skin', weapon='bow',
+                          style='bow', build='light', quiver=True, cape_len=2, tattered=True, glow='orange'),
 }
 
 BOSSES = {

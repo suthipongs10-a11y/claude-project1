@@ -60,7 +60,56 @@ def save(key, frames, cell, manifest, pivot, spec=None):
     return img
 
 
+def _beasts():
+    import beast_boss as bb
+    return [
+        ('e_gray_wolf', 'wolf', bb.GRAY, 1.0, 96, 44, 86),
+        ('minion_wolf_pup', 'wolf', bb.PUP, 0.72, 96, 44, 86),
+        ('e_tusk_boar', 'boar', bb.BOAR, 1.05, 96, 44, 86),
+        ('b_grayfang', 'wolf', bb.GRAYFANG, 2.2, 224, 90, 212),
+        ('b_ironhide', 'boar', bb.IRONHIDE, 2.3, 224, 90, 212),
+    ]
+
+
+BEASTS = _beasts()
+
+
+def main_only(keys):
+    """rebuild just these sheets (enemies, minions, beasts, bosses) into the existing manifest:
+    python3 art/build_all.py --only e_gray_wolf,b_grayfang [--preview]"""
+    path = os.path.join(OUT, 'sprites.json')
+    with open(path) as fh:
+        manifest = json.load(fh)
+    import beast_boss as bb
+    done = []
+    for key in keys:
+        if key in ENEMIES or key in MINION_SPECS:
+            spec = ENEMIES.get(key) or MINION_SPECS[key]
+            f, cell = build_humanoid(key, spec)
+            im = save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec)
+        elif key in BOSSES:
+            f, cell = build_humanoid(key, BOSSES[key], S=1.5, cell=144)
+            im = save(key, f, cell, manifest, [round(144 * 0.42), 144 - 15], BOSSES[key])
+        else:
+            row = next(b for b in BEASTS if b[0] == key)
+            _, sp, pal, K, cell, x0, y0 = row
+            f, cell = bb.build(sp, pal, K, cell, x0, y0)
+            im = save(key, f, cell, manifest, [x0, y0])
+        done.append((key, im))
+    with open(path, 'w') as fh:
+        json.dump(manifest, fh, indent=1)
+    if '--preview' in sys.argv:
+        os.makedirs(PREV, exist_ok=True)
+        for k, im in done:
+            bgc = Image.new('RGBA', im.size, (60, 56, 72, 255))
+            bgc.alpha_composite(im)
+            bgc.resize((im.width * 3, im.height * 3), Image.NEAREST).save(os.path.join(PREV, f'{k}.png'))
+    print('rebuilt', len(done), 'sheets')
+
+
 def main():
+    if '--only' in sys.argv:
+        return main_only(sys.argv[sys.argv.index('--only') + 1].split(','))
     preview = '--preview' in sys.argv
     manifest: dict = {}
     previews = []
@@ -79,6 +128,11 @@ def main():
     previews.append(save('e_briar_wolf', f, cell, manifest, [48, 86]))
     f, cell = beast.build_thorn_beast(beast.WYRM)
     previews.append(save('minion_bone_wyrm', f, cell, manifest, [48, 86]))
+    # tower beasts (scalable quadruped rig): regular foes at K=1, the pup smaller, the beast bosses big
+    import beast_boss as bb
+    for key, sp, pal, K, cell, x0, y0 in BEASTS:
+        f, cell = bb.build(sp, pal, K, cell, x0, y0)
+        previews.append(save(key, f, cell, manifest, [x0, y0]))
     for key, spec in BOSSES.items():
         f, cell = build_humanoid(key, spec, S=1.5, cell=144)
         previews.append(save(key, f, cell, manifest, [round(144 * 0.42), 144 - 15], spec))

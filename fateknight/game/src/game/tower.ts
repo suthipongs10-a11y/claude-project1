@@ -10,24 +10,41 @@ import { Rng, seedState } from '../core/rng';
 import { applySynergies } from '../core/synergy';
 import { bonusFor, canFight, commitRng, gearFxFor, knight, nextId, reliefIfNeeded, rng, type Profile } from './profile';
 import { earnToken } from './training';
+import { STRETCHES, stretchCycle, stretchOf, type BossPreview } from './stretches';
 
 export const TOP_FLOOR = 10;
 export const CAMP_FLOOR = 5;
-export const FLOOR_NAMES_TH = ['', 'ป่ากระซิบ I', 'ป่ากระซิบ II', 'ป่ากระซิบ III', 'ป่ากระซิบ IV', 'ป่ากระซิบ V — Thorn Knight',
-  'พงลึก VI', 'พงลึก VII', 'พงลึก VIII', 'พงลึก IX — ลานพักก่อนบอส', 'ยอดพงหนาม X — Briar Warden'];
-/** the tower never ends: every 10 floors is one stretch with the same shape (mini-boss on 5, big boss on 10) */
+export const FLOOR_NAMES_TH = ['', ...STRETCHES[0].floors];
+/** the tower never ends: every 10 floors is one stretch with the same shape (mini-boss on 5, big boss on 10);
+ *  each stretch has its own zone, foes and bosses (stretches.ts), cycling once they run out */
 export const SEGMENT = TOP_FLOOR;
 export const localFloor = (f: number) => ((f - 1) % SEGMENT) + 1;
 export const segmentBase = (f: number) => Math.floor((Math.max(1, f) - 1) / SEGMENT) * SEGMENT;
 /** deepest stretch the player may enter: the one right after the last big boss they beat */
 export const maxStartBase = (p: Profile) => Math.floor(p.stats.highestFloor / SEGMENT) * SEGMENT;
 const DEEP_TH: Record<number, string> = { 5: 'มินิบอส + แคมป์', 9: 'ลานพักก่อนบอส', 10: 'บอสใหญ่' };
+/** the depth tag once the stretches have cycled ("วงลึก 2" = second time round) */
+const cycleTag = (f: number) => (stretchCycle(f) ? ` · วงลึก ${stretchCycle(f) + 1}` : '');
 export function floorName(f: number): string {
   if (f <= SEGMENT) return FLOOR_NAMES_TH[f] ?? '';
   const l = localFloor(f);
-  return `ห้วงลึกระดับ ${segmentBase(f) / SEGMENT + 1}${DEEP_TH[l] ? " — " + DEEP_TH[l] : ""}`;
+  const name = stretchOf(f).floors[l - 1] ?? '';
+  // a wrapped-round woods floor names its boss but not the mini-boss / camp: say so the same way as the rest
+  return `${name}${cycleTag(f)}${DEEP_TH[l] && !name.includes('บอส') && !name.includes('ลานพัก') ? ' — ' + DEEP_TH[l] : ''}`;
 }
-export const BOSS_PREVIEW = { name: 'Briar Warden — ผู้พิทักษ์พงหนาม', moves: ['Briar Cleave: พุ่งฟันแนวหน้า + พิษ 2', 'Root Snare: รากรัดทั้งทีม + ช้าลง', 'Thorn Lance: หอกหนามเจาะแนวหลัง', 'HP 60% / 30%: Briar Bloom พิษทั้งทีม และท่าถี่ขึ้น'], counter: 'พาลาดิน/ล้างพิษ ช่วยมาก • แนวหลังควร HP สูง • เก็บท่าไม้ตายไว้ช่วงท้าย' };
+/** zone of the stretch holding floor f (tower gate) */
+export const zoneName = (f: number) => `${stretchOf(f).zone}${cycleTag(f)}`;
+/** the boss ahead from floor f: the stretch's mini-boss up to the camp floor, its big boss after */
+export const bossPreview = (f: number): BossPreview => (localFloor(f) <= CAMP_FLOOR ? stretchOf(f).mini : stretchOf(f).big);
+/** floors 1-10 big boss preview (kept for older callers) */
+export const BOSS_PREVIEW = STRETCHES[0].big;
+/** painted arena of a fight on floor f (presentation only) */
+export function arenaFor(f: number, boss: boolean): { bg: string; tint?: number } {
+  const st = stretchOf(f);
+  const l = localFloor(f);
+  const bg = boss ? (l === TOP_FLOOR ? st.bg.big : st.bg.mini) : l > CAMP_FLOOR ? st.bg.late : st.bg.early;
+  return { bg, tint: st.bg.tint };
+}
 export const NODE_TH: Record<NodeKind, { name: string; icon: string; desc: string }> = {
   battle: { name: 'ต่อสู้', icon: '⚔', desc: 'ศัตรูปกติ • ของดรอป 35%' },
   elite: { name: 'ศัตรูชั้นยอด', icon: '☠', desc: 'แข็งแกร่งขึ้นมาก • รางวัล ×1.5 • ของดรอป 70% • EXP Crystal' },
@@ -63,24 +80,23 @@ export interface RunState {
 }
 
 // ------------------------------------------------------------------ map
-const ENC_BY_FLOOR: Record<number, string[]> = { 1: ['F1_A', 'F1_B'], 2: ['F2_A', 'F2_B'], 3: ['F3_A', 'F3_B'], 4: ['F4_A', 'F4_B'], 5: ['F5_BOSS'],
-  6: ['F6_A', 'F6_B'], 7: ['F7_A', 'F7_B'], 8: ['F8_A', 'F8_B'], 9: ['F9_A'], 10: ['F10_BOSS'] };
-
 /** GDD ch.15 floor template: 1 normal, 2 branch, 3 normal/elite, 4 shop/rest, 5 mini-boss + camp,
- *  6 elite, 7 event, 8 normal/elite, 9 rest + boss preview, 10 main boss */
-function genMap(r: Rng, p: Profile, base = 0): MapNode[][] {
-  const enc = (f: number) => r.pick(ENC_BY_FLOOR[f]);
+ *  6 elite, 7 event, 8 normal/elite, 9 rest + boss preview, 10 main boss. Foes and bosses come from the
+ *  stretch the floors belong to (stretches.ts). */
+export function genMap(r: Rng, p: Profile, base = 0): MapNode[][] {
+  const st = stretchOf(base + 1);
+  const enc = (f: number) => r.pick(st.enc[f]);
   const map: MapNode[][] = [
     [{ kind: 'battle', enc: enc(1) }],
     [{ kind: 'battle', enc: enc(2) }, { kind: 'event', event: r.pick(EVENT_IDS) }],
     [{ kind: 'battle', enc: enc(3) }, { kind: 'elite', enc: enc(3) }],
     [{ kind: 'rest' }, { kind: 'shop' }, { kind: 'event', event: r.pick(EVENT_IDS) }],
-    [{ kind: 'boss', enc: 'F5_BOSS' }],
+    [{ kind: 'boss', enc: st.miniBoss }],
     [{ kind: 'elite', enc: enc(6) }, { kind: 'battle', enc: enc(6) }],
     [{ kind: 'event', event: r.pick(EVENT_IDS) }, { kind: 'battle', enc: enc(7) }],
     [{ kind: 'battle', enc: enc(8) }, { kind: 'elite', enc: enc(8) }],
     [{ kind: 'rest' }, { kind: 'shop' }],
-    [{ kind: 'boss', enc: 'F10_BOSS' }],
+    [{ kind: 'boss', enc: st.bigBoss }],
   ];
   if (r.chance(0.4)) map[1].push({ kind: 'elite', enc: enc(2) });
   for (const c of p.caches) {

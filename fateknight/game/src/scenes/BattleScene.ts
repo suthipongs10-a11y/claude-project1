@@ -7,6 +7,8 @@ import { QUALITY_COL } from '../core/items';
 
 /** what the battle scene needs: a live engine state (mutated in place; the caller saves it) */
 export interface BattleInit { state: BattleState; title: string; sub: string; banner?: boolean; bg?: string;
+  /** colour laid over the painted arena (a stretch's own light, game/stretches.ts) */
+  tint?: number;
   /** training grounds (ลานฝึก): nobody can die here, so a knight at 0 HP is shown as exhausted, not fallen */
   safe?: boolean }
 import { SPRITES } from './BootScene';
@@ -47,6 +49,8 @@ interface View {
   won?: boolean;
   /** tint kept under hit flashes (boss telegraph glow) */
   baseTint?: number;
+  /** turned to stone (boss gimmick): the pose freezes grey until the stone ends or shatters */
+  stone?: boolean;
 }
 
 const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
@@ -98,7 +102,10 @@ const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004
   K178: 0xff7030, K179: 0xd0a0ff, K180: 0xffe080 };
 /** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
 const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
-  E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };
+  E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a,
+  // Grayfang Wilds
+  E_GRAY_WOLF: 0xff7a5a, E_TUSK_BOAR: 0xd86a3a, E_MOON_HOWLER: 0xb08cff, E_WILD_HUNTER: 0xe0a050, M_WOLF_PUP: 0xff8a6a,
+  B_IRONHIDE: 0xff6a2a, B_GRAYFANG: 0xa8b8ff };
 const DMG_CHARS = '0123456789+-!', DMG_ROWS = ['white', 'crit', 'hurt', 'heal'];
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
@@ -163,10 +170,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** painted arena + slow ambient life (fire glow, embers, mist, clouds, fireflies); purely decorative */
-  private buildBackdrop(key: string) {
+  private buildBackdrop(key: string, tint?: number) {
     const ADD = Phaser.BlendModes.ADD;
     const put = <T extends Phaser.GameObjects.GameObject>(o: T) => { this.world.add(o); return o; };
-    put(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(640, 360).setDepth(-1000));
+    const bgImg = put(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(640, 360).setDepth(-1000));
+    if (tint !== undefined) bgImg.setTint(tint);
     const amb = BACKDROP[key] ?? BACKDROP.battle_hall;
     if (amb.clouds) {
       const c = put(this.add.tileSprite(320, amb.clouds.y, 640, 128, 'fx_clouds').setTileScale(0.5).setBlendMode(ADD).setAlpha(amb.clouds.a).setDepth(-990));
@@ -210,7 +218,7 @@ export class BattleScene extends Phaser.Scene {
 
     const bossFloor = this.init0.state.units.some(u => u.boss);
     audio.music(bossFloor ? 'boss' : 'battle');
-    this.buildBackdrop(this.init0.bg ?? (bossFloor ? 'battle_top' : 'battle_hall'));
+    this.buildBackdrop(this.init0.bg ?? (bossFloor ? 'battle_top' : 'battle_hall'), this.init0.tint);
     this.shadows = this.add.graphics().setDepth(-10);
     this.dim = this.add.rectangle(320, 180, 640, 360, 0x05040a, 0).setDepth(-5);
     this.bars = this.add.graphics().setDepth(5000);
@@ -598,8 +606,16 @@ export class BattleScene extends Phaser.Scene {
       if (v.dead) continue;
       // ground shadow (shrinks while airborne)
       const gx = u.x + v.ox + v.sx, gy = u.y + v.sy, air = Phaser.Math.Clamp(1 + v.oy / 50, 0.45, 1);
-      const w = u.boss ? 34 : 20;
+      const w = u.boss ? Math.max(34, u.bw * 1.7) : 20;
       this.shadows.fillStyle(0x000000, 0.35 * air).fillEllipse(gx, gy + 1, w * air, 5 * air);
+      // stone form: the body freezes grey in whatever pose it was in
+      const stone = !!u.buffs?.some(b => b.id === 'stone');
+      if (stone !== !!v.stone) {
+        v.stone = stone;
+        if (stone) { v.spr.anims.pause(); v.baseTint = 0x9a98a8; v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(v.baseTint); }
+        else { v.spr.anims.resume(); v.baseTint = undefined; v.spr.clearTint(); }
+      }
+      if (stone) { this.drawBars(u, v.sx, v.sy); continue; }
       if (!u.action && this.st.time >= v.lockUntil) {
         if (v.act) { // the action was cancelled (stun, target gone): settle back
           v.act = undefined; v.leapArc = undefined;
@@ -667,6 +683,11 @@ export class BattleScene extends Phaser.Scene {
       const locked = (u.brkLock ?? 0) > 0;
       g.fillStyle(locked ? 0x4a4458 : 0x3a3020).fillRect(x, y + 5, w, 1);
       if (!locked && u.brk) g.fillStyle(0xffd860).fillRect(x, y + 5, Math.ceil(w * Math.min(100, u.brk) / 100), 1);
+    }
+    if (u.pledge) {
+      // blood contract countdown: the crimson strip runs out as the contract comes due
+      g.fillStyle(0x0d0a12).fillRect(x - 1, y - 5, w + 2, 3);
+      g.fillStyle(0xff2a48).fillRect(x, y - 4, Math.ceil(w * Math.min(1, u.pledge.time / 8)), 1);
     }
     if (u.deathsDoor) g.fillStyle(0xff3040).fillRect(x - 4, y - 1, 2, 5);
     let sx = x;
@@ -1045,7 +1066,8 @@ export class BattleScene extends Phaser.Scene {
         const owner = this.st.units.find(x => x.id === e.owner);
         const fam = owner ? asFamily(CLASSES[owner.defId]?.family) : 'dark';
         // materialise inside a bind circle: fade in from a bright silhouette
-        nv.spr.setAlpha(0).setTint(0x5ff0c8).setTintMode(Phaser.TintModes.ADD);
+        // a boss's brood answers its call in a hostile red light
+        nv.spr.setAlpha(0).setTint(u.side === 'e' ? 0xff5a4a : 0x5ff0c8).setTintMode(Phaser.TintModes.ADD);
         this.tweens.add({ targets: nv.spr, alpha: 1, duration: 420, onComplete: () => { if (!nv.dead) nv.spr.clearTint(); } });
         this.kit.bind(fam, u.id, { x: u.x, y: u.y, face: u.face }, 900, 'summon');
         this.vfx.burst(u.x, u.y - 14, { tex: 'flame', n: 10, tint: [0x5ff0c8, 0xe0fff4], speed: [10, 50], angle: [240, 300], gravity: -90, life: [300, 700], spread: 12, scale: [0.5, 0] });
@@ -1086,17 +1108,101 @@ export class BattleScene extends Phaser.Scene {
           this.say(v, pick(BARKS.bossPhase), true);
           this.banner(`${v.unit.name}: ${e.name}`, 'บอสเข้าสู่ช่วงใหม่ — ท่าโจมตีถี่ขึ้น');
           this.slowUntil = this.time.now + 700;
-          this.cameras.main.flash(200, 120, 255, 120);
+          // the boss's own colour (the woods bosses keep their poison green)
+          const pc = FOE_COL[v.unit.defId] ?? COL.poison;
+          const woods = v.unit.defId === 'B_BRIAR_WARDEN' || v.unit.defId === 'B_THORN_KNIGHT';
+          const c = woods ? COL.poison : pc;
+          this.cameras.main.flash(200, (c >> 16) & 255, (c >> 8) & 255, c & 255);
           this.cameras.main.shake(300, 0.01);
-          this.vfx.runes(v.unit.x, v.unit.y, COL.poison, 46, 1400, 2);
-          this.vfx.ring(v.unit.x, v.unit.y, COL.poison, 90, 600);
-          this.vfx.burst(v.unit.x, v.unit.y - 30, { tex: 'flame', n: 26, tint: [COL.poison, 0x2a6a1a, 0xd0ff90], speed: [30, 120], gravity: -80, life: [500, 1000], spread: 20, scale: [0.6, 0] });
+          this.vfx.runes(v.unit.x, v.unit.y, c, 46, 1400, 2);
+          this.vfx.ring(v.unit.x, v.unit.y, c, 90, 600);
+          this.vfx.burst(v.unit.x, v.unit.y - 30, { tex: 'flame', n: 26, tint: woods ? [COL.poison, 0x2a6a1a, 0xd0ff90] : [c, 0xffffff], speed: [30, 120], gravity: -80, life: [500, 1000], spread: 20, scale: [0.6, 0] });
         }
+        break;
+      case 'gimmick':
+        this.gimmick(e);
         break;
       case 'rage':
         audio.play('telegraph');
         if (this.st.mirror) { this.banner('ศึกเดือด!', `ความเสียหายทั้งสองทีม +${e.pct}%`); break; }
         this.banner('ศัตรูคลั่ง!', `ความเสียหายศัตรู +${e.pct}%`);
+        break;
+    }
+  }
+
+  /** a boss gimmick (presentation only): a label and a burst that name what just happened */
+  private gimmick(e: Extract<BattleEvent, { t: 'gimmick' }>) {
+    const v = this.views.get(e.unit);
+    if (!v) return;
+    const u = v.unit;
+    const top = u.y - (u.boss ? 40 : 22);
+    switch (e.kind) {
+      case 'block': {
+        const by = e.by ? this.views.get(e.by) : undefined;
+        if (by) {
+          this.float(by, 'ขวางไว้!', '#7ff3ff', 20, true);
+          this.brace(by, 0.5);
+          this.vfx.shock(by.unit.x + by.unit.face * 8, by.unit.y - 22, COL.holy, 40, 360);
+          this.vfx.flare(by.unit.x + by.unit.face * 10, by.unit.y - 22, COL.holy, 1, 300);
+          if (by.unit.side === 'p') this.bark(by, 'guard', 0.9);
+        }
+        this.float(v, 'ชนโล่!', '#fff0a0', 18);
+        this.cameras.main.shake(200, 0.009);
+        audio.play('heavy');
+        break;
+      }
+      case 'howl':
+        this.float(v, `หอนฝูง! พลังโจมตี +${e.amount ?? 0}%`, '#ff8a7a', 18, true);
+        this.vfx.ring(u.x, u.y, 0xff6a5a, 110, 700);
+        this.vfx.shock(u.x, top, 0xffb0a0, 60, 500);
+        for (const o of this.views.values()) if (!o.dead && o.unit.side === u.side && o !== v) this.link(u.x, top, o.unit.x, o.unit.y - 22, 0xff6a5a, 3);
+        audio.play('phase', 0, 0.6);
+        break;
+      case 'stone':
+        this.float(v, 'ร่างศิลา! ทุบให้แตก', '#c8c8d8', 18, true);
+        this.vfx.burst(u.x, top, { tex: 'orb', n: 16, tint: [0x9a98a8, 0xd8d8e0], speed: [20, 70], gravity: 60, life: [400, 800], spread: 18, scale: [0.5, 0] });
+        this.vfx.ring(u.x, u.y, 0xc8c8d8, 70, 500);
+        audio.play('barrier');
+        break;
+      case 'shatter':
+        this.float(v, 'หินแตก!', '#fff0a0', 26, true);
+        this.vfx.impact(u.x, u.y, 0xd8d8e0, 1.4);
+        this.vfx.burst(u.x, top, { tex: 'orb', n: 26, tint: [0x9a98a8, 0xd8d8e0, 0x5a5868], speed: [60, 160], gravity: 160, life: [400, 900], spread: 14, scale: [0.6, 0] });
+        this.cameras.main.shake(260, 0.012);
+        audio.play('boom');
+        break;
+      case 'explode':
+        this.float(v, 'ระเบิด!', '#ffb050', 18);
+        this.vfx.impact(u.x, u.y, COL.fire, 1.1);
+        this.vfx.burst(u.x, u.y - 14, { tex: 'flame', n: 22, tint: [COL.fire, 0xffd060, 0xff3a2a], speed: [40, 140], gravity: -40, life: [300, 700], spread: 10, scale: [0.7, 0] });
+        this.vfx.ring(u.x, u.y, COL.fire, 70, 400);
+        this.cameras.main.shake(180, 0.008);
+        audio.play('boom', 0, 0.8);
+        break;
+      case 'twin':
+        this.banner(`${u.name}: แค้นคู่แฝด`, 'อีกร่างล้ม — พลังโจมตี +50% ฟื้น HP และท่าถี่ขึ้น');
+        this.cameras.main.flash(220, 200, 210, 255);
+        this.vfx.runes(u.x, u.y, FOE_COL[u.defId] ?? COL.red, 46, 1400, 2);
+        this.say(v, pick(BARKS.bossPhase), true);
+        audio.play('phase');
+        break;
+      case 'pledge':
+        this.float(v, 'สัญญาเลือด! ทำลายโล่ให้ทัน', '#ff5a6a', 18, true);
+        this.vfx.runes(u.x, u.y, 0xff2a48, 40, 1600, 2);
+        this.vfx.ring(u.x, u.y, 0xff2a48, 80, 600);
+        audio.play('magic');
+        break;
+      case 'torn':
+        this.float(v, 'สัญญาขาด!', '#fff0a0', 26, true);
+        this.vfx.impact(u.x, u.y, 0xff2a48, 1.3);
+        this.cameras.main.shake(220, 0.01);
+        audio.play('boom', 0, 0.8);
+        break;
+      case 'forfeit':
+        this.banner(`${u.name}: ลงทัณฑ์`, 'สัญญาครบกำหนด — บอสฟื้น HP และกำลังใช้ท่าลงทัณฑ์');
+        this.cameras.main.flash(240, 255, 40, 70);
+        this.vfx.ring(u.x, u.y, 0xff2a48, 120, 700);
+        audio.play('telegraph');
         break;
     }
   }
@@ -1344,7 +1450,7 @@ export class BattleScene extends Phaser.Scene {
     this.time.delayedCall(34 * this.speed, () => {
       if (v.dead) return;
       v.spr.clearTint();
-      if (v.baseTint !== undefined) v.spr.setTint(v.baseTint);
+      if (v.baseTint !== undefined) v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(v.baseTint);
     });
   }
 

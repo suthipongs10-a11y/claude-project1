@@ -184,6 +184,9 @@ export const SKILL_TH: Record<string, string> = {
   E_BITE: 'เขี้ยวหนาม', E_BONEGUARD: 'กำแพงกระดูก', E_THORN_CHARGE: 'พุ่งชนหนาม', E_REND: 'กระโจนฉีก',
   E_SPORE_CLOUD: 'หมอกสปอร์', E_MOSS_MEND: 'ตะไคร่สมาน', E_ROOT_SLAM: 'รากฟาด', E_SPORE_BOLT: 'ลูกสปอร์',
   BW_BRIAR_CLEAVE: 'ฟันพงหนาม', BW_ROOT_SNARE: 'รากรัด', BW_THORN_LANCE: 'หอกหนาม', BW_BRIAR_BLOOM: 'พงหนามบาน',
+  E_PACK_BITE: 'เขี้ยวฝูง', E_TUSK_RUSH: 'งาพุ่งชน', E_MOON_BOLT: 'ลูกแสงจันทร์', E_WAR_HOWL: 'เสียงหอนศึก', E_SNARE_SHOT: 'ธนูบ่วงแร้ว',
+  IB_LANE_CHARGE: 'พุ่งชนทะลวงแถว', IB_TUSK_GORE: 'งาขวิด', IB_MUD_ROLL: 'กลิ้งโคลน', IB_IRON_FURY: 'เกราะเหล็กคลั่ง',
+  GF_POUNCE: 'กระโจนล่า', GF_REND: 'กัดฉีก', GF_HOWL: 'หอนเรียกฝูง', GF_CALL_PACK: 'เรียกฝูง',
 };
 
 export type BarkKey = 'start' | 'attack' | 'guard' | 'heal' | 'thanks' | 'low' | 'kill' | 'allyDown' | 'warn' | 'crit'

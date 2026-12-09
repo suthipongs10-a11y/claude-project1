@@ -25,7 +25,7 @@ import {
 } from '../game/profile';
 import {
   chooseNode, closeRun, eventChoose, EVENTS, finishBattle, floorName, floorNodes, localFloor, maxStartBase, SEGMENT, leaveShop, NODE_TH, retreat, canChangeGear, closeShop, closeEvent, retreatPreview, SEAL_PRICE, shopBuy, shopPrice,
-  startRun, TOP_FLOOR, CAMP_FLOOR, BOSS_PREVIEW, type BattleReport,
+  startRun, TOP_FLOOR, CAMP_FLOOR, bossPreview, zoneName, arenaFor, type BattleReport,
 } from '../game/tower';
 import { SPRITES } from '../scenes/BootScene';
 import type { BattleInit } from '../scenes/BattleScene';
@@ -250,7 +250,7 @@ export class App {
       state: b.state,
       title: `ชั้น ${b.floor}${kind === 'elite' ? ' • ศัตรูชั้นยอด' : kind === 'recovery' ? ' • กู้ของผู้ล่วงลับ' : kind === 'boss' ? ' • บอส' : ''}`,
       sub: floorName(b.floor),
-      bg: kind === 'boss' ? (b.floor % 10 === 0 ? 'battle_throne' : 'battle_top') : localFloor(b.floor) > CAMP_FLOOR ? 'battle_deep' : 'battle_hall',
+      ...arenaFor(b.floor, kind === 'boss'),
     };
     this.save();
     this.closeModal();
@@ -400,7 +400,7 @@ export class App {
     if (this.towerBase === undefined || maxBase !== this.towerMax) { this.towerBase = maxBase; this.towerMax = maxBase; }
     const base = this.towerBase;
     const top = base + SEGMENT;
-    const zone = base ? `ห้วงลึกระดับ ${base / SEGMENT + 1}` : 'ป่ากระซิบ';
+    const zone = zoneName(base + 1);
     const range = `${zone} ชั้น ${base + 1}–${top}`;
     const seg = h('div.segpick', {},
       h('button', { disabled: base <= 0, onclick: () => { this.towerBase = base - SEGMENT; this.render(); } }, '‹'),
@@ -1486,10 +1486,10 @@ export class App {
           h('div.dim', {}, 'ของที่ยังไม่ได้นำกลับฐาน:'),
           h('div.loot', {}, amt('gold', l.gold), amt('shards', l.shards), amt('expCrystals', l.expCrystals), amt('ore', l.ore), l.bossCore ? amt('bossCore', l.bossCore) : null, h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`))),
       ),
-      localFloor(run.floor) >= TOP_FLOOR - 1 ? h('div.panel.preview', {},
-        h('h3', {}, `♛ บอสข้างหน้า: ${BOSS_PREVIEW.name}`),
-        ...BOSS_PREVIEW.moves.map(m => h('div', {}, '• ' + m)),
-        h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + BOSS_PREVIEW.counter)) : null,
+      ((l0: number) => l0 === CAMP_FLOOR - 1 || l0 === CAMP_FLOOR || l0 >= TOP_FLOOR - 1)(localFloor(run.floor)) ? ((bp) => h('div.panel.preview', {},
+        h('h3', {}, `♛ บอสข้างหน้า: ${bp.name}`),
+        ...bp.moves.map(m => h('div', {}, '• ' + m)),
+        h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + bp.counter)))(bossPreview(run.floor)) : null,
       h('div.panel', {}, h('h3', {}, 'เลือกเส้นทาง'),
         h('div.nodes', {}, ...nodes.map((n, i) => h(`button.nodec.${n.kind}`, { onclick: () => this.pickNode(i) },
           h('img.hex', { src: `${ART}${NODE_IMG[n.kind] ?? 'node_battle'}.webp`, alt: NODE_TH[n.kind].icon }), h('div.nn', {}, NODE_TH[n.kind].name), h('div.nd', {}, NODE_TH[n.kind].desc),

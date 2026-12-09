@@ -35,6 +35,12 @@ export const BREAK = {
   holdMax: 2, hold: 1,
   gain: { stun: 45, silence: 35, fear: 35, slow: 10, blind: 12, weaken: 10, sunder: 8, pull: 35 } as Partial<Record<StatusId | 'pull', number>>,
 };
+/** stone form (Effect 'stone'): blows on the stone fill the break meter by their damage before the stone's
+ *  reduction: `crack` of max HP fills it whole (control still adds its usual BREAK.gain) */
+export const STONE = { crack: 0.1 };
+/** twin link (EnemyDef.twin): the surviving twin's attack up, its duration, the share of max HP it heals,
+ *  and how much faster its telegraphed rhythm runs */
+export const TWIN = { atk: 0.5, sec: 9, heal: 0.2, hasten: 0.8 };
 
 export type Side = 'p' | 'e';
 export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
@@ -106,6 +112,10 @@ export interface Unit {
   brk?: number;
   /** seconds until a broken boss's meter can fill again */
   brkLock?: number;
+  /** twin link (EnemyDef.twin) */
+  twin?: boolean;
+  /** an open blood contract (Effect 'pledge'): seconds left, the move it forces, the heal it pays out */
+  pledge?: { time: number; penalty: string; heal: number };
   /** a temporary minion: who called it and how long it stays. Minions are not knights: they never
    *  count for a wipe, carry no knightUuid (no EXP / career / loot) and leave when the time runs out */
   minion?: { owner: string; time: number };
@@ -180,7 +190,12 @@ export type BattleEvent =
   | { t: 'counter'; unit: string; target: string }
   /** a minion's time ran out (or it made room for a new one) */
   | { t: 'expire'; unit: string }
+  /** a boss gimmick fired (presentation labels it): `by` = the knight that blocked a lane charge,
+   *  `amount` = attack share of a howl in % */
+  | { t: 'gimmick'; unit: string; kind: GimmickKind; by?: string; amount?: number }
   | { t: 'end'; result: 'win' | 'loss' };
+
+export type GimmickKind = 'block' | 'howl' | 'stone' | 'shatter' | 'explode' | 'twin' | 'pledge' | 'torn' | 'forfeit';
 
 // ------------------------------------------------------------------ layout
 /** feet positions for player slots 0-4 (front 0-1, back 2-4); enemies mirror on x. */
@@ -353,6 +368,7 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
       basic: e.basic, skills: [...e.skills],
       pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2, i: 0 } : undefined,
       phases: e.phases?.map(x => ({ ...x })), healer: !!e.healer,
+      ...(e.twin ? { twin: true } : {}),
     }));
   });
   return { version: 2, rng: seedState(seed), floor, time: 0, units, projectiles: [], nextPid: 1, rage: 0, phase: 'fight' };
@@ -525,10 +541,22 @@ function breakBoss(u: Unit, amount: number, ev: BattleEvent[]): boolean {
   if (u.brk < 100) return false;
   u.brk = 0;
   u.brkLock = BREAK.sec + BREAK.lock;
+  // a break shatters stone form (and the regeneration that came with it)
+  if (u.buffs?.some(b => b.id === 'stone')) {
+    u.buffs = u.buffs.filter(b => b.id !== 'stone' && b.id !== 'regen');
+    ev.push({ t: 'buff', unit: u.id, buff: 'stone', on: false, pct: 0 });
+    ev.push({ t: 'gimmick', unit: u.id, kind: 'shatter' });
+  }
   if (u.action && !u.action.resolved) { u.action = undefined; ev.push({ t: 'interrupt', unit: u.id }); }
   if (u.pattern) u.pattern.next += BREAK.sec;
   addStatus(u, 'stagger', BREAK.sec / STATUS_SEC, 1, 0, ev);
   return true;
+}
+
+/** a boss gimmick backfires: the boss loses its wind-up and reels for `sec` (open to BREAK.dmgTaken) */
+function reel(u: Unit, sec: number, ev: BattleEvent[]) {
+  if (u.action && !u.action.resolved) { u.action = undefined; ev.push({ t: 'interrupt', unit: u.id }); }
+  addStatus(u, 'stagger', sec / STATUS_SEC, 1, 0, ev);
 }
 
 function addBuff(u: Unit, id: BuffId, pct: number, turns: number, charges: number | undefined, ev: BattleEvent[]) {
@@ -566,7 +594,7 @@ function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>,
   const mine = s.units.filter(m => m.alive && m.minion?.owner === u.id);
   const team = s.units.filter(m => m.alive && m.side === u.side && m.minion);
   if (mine.length >= def.max) dismiss(s, mine[0], ev);
-  else if (team.length >= 2) dismiss(s, team[0], ev);
+  else if (team.length >= (def.teamMax ?? 2)) dismiss(s, team[0], ev);
   const hp = Math.max(1, Math.floor(u.maxHp * e.hpPct));
   const atk = Math.max(1, Math.floor(Math.max(u.patk, u.matk) * e.atkPct));
   const x = Math.min(ARENA.maxX, Math.max(ARENA.minX, u.x + u.face * 22)), y = u.y;
@@ -614,6 +642,15 @@ function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
   }
   if (killer) killer.tally.kills++;
   ev.push({ t: 'death', unit: tgt.id, killer: killer?.id });
+  // twin link: the surviving twin is enraged and healed
+  if (tgt.twin) for (const o of s.units) {
+    if (!o.alive || !o.twin || o.side !== tgt.side) continue;
+    addBuff(o, 'atk', TWIN.atk, TWIN.sec / STATUS_SEC, undefined, ev);
+    const real = Math.min(Math.floor(o.maxHp * TWIN.heal * healMul(o)), o.maxHp - o.hp);
+    if (real > 0) { o.hp += real; ev.push({ t: 'heal', unit: o.id, amount: real, hp: o.hp }); }
+    if (o.pattern) o.pattern.every *= TWIN.hasten;
+    ev.push({ t: 'gimmick', unit: o.id, kind: 'twin' });
+  }
   // โชคชะตา: a kill restores a share of the killer's max HP
   if (killer?.mod.killHeal && killer.alive && killer.side !== tgt.side) {
     const real = Math.min(Math.floor(killer.maxHp * killer.mod.killHeal * healMul(killer)), killer.maxHp - killer.hp);
@@ -690,6 +727,13 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // เกล็ดโบราณ / ปราการขุนเขา: damage reduction (capped at 75%, GDD ch.11)
   // โล่หอคอย (shelter): shots and spells from range land softer
   if (!src.melee) { const sh = buffPct(tgt, 'shelter'); if (sh) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.6, sh)))); }
+  // stone form: the blow cracks the stone (break meter, by damage before the stone soaks it), then is soaked
+  const stone = buffPct(tgt, 'stone');
+  if (stone && src.side !== tgt.side) {
+    const crack = raw / (tgt.maxHp * STONE.crack) * 100;
+    raw = Math.max(1, Math.floor(raw * (1 - stone)));
+    breakBoss(tgt, crack, ev);
+  }
   // ghost shot: its share of the hit passes through guard buffs and barriers
   const dr = buffPct(tgt, 'guard') * (1 - ghost);
   if (dr) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.75, dr))));
@@ -909,6 +953,47 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
           ev.push({ t: 'guard', unit: t.id, by: u.id });
         }
         break;
+      case 'rally': {
+        // pack howl: stacks on the running attack buff, more for every unit standing with the caster
+        if (hostileOnly || !u.alive) break;
+        const pack = s.units.filter(a => a.alive && a.side === u.side);
+        const add = e.per * (pack.length - 1);
+        if (add <= 0) break;
+        for (const a of pack) {
+          const cur = a.buffs?.find(b => b.id === 'atk')?.pct ?? 0;
+          if (a.buffs) a.buffs = a.buffs.filter(b => b.id !== 'atk');
+          addBuff(a, 'atk', Math.min(e.max, cur + add), e.turns, undefined, ev);
+        }
+        ev.push({ t: 'gimmick', unit: u.id, kind: 'howl', amount: Math.round(buffPct(u, 'atk') * 100) });
+        break;
+      }
+      case 'stone':
+        if (hostileOnly || !u.alive) break;
+        // the stone starts a fresh meter: break locks do not protect it
+        u.brk = 0; u.brkLock = 0;
+        addBuff(u, 'stone', e.dr, e.sec / STATUS_SEC, undefined, ev);
+        addBuff(u, 'regen', e.regen, e.sec / STATUS_SEC, undefined, ev);
+        ev.push({ t: 'gimmick', unit: u.id, kind: 'stone' });
+        break;
+      case 'detonate': {
+        if (hostileOnly || !u.alive) break;
+        const blast: Extract<Effect, { kind: 'damage' }> = { kind: 'damage', coef: e.coef, type: 'magic' };
+        for (const m of s.units.filter(x => x.alive && x.minion?.owner === u.id)) {
+          ev.push({ t: 'gimmick', unit: m.id, kind: 'explode' });
+          for (const t of living(s, foe(u.side))) if (dist(m, t) <= e.radius && u.alive) hit(s, rng, u, t, sk, blast, ev);
+          dismiss(s, m, ev);
+        }
+        break;
+      }
+      case 'pledge': {
+        if (hostileOnly || !u.alive) break;
+        const amt = Math.floor(u.maxHp * e.pctMaxHp);
+        u.barrier += amt;
+        u.pledge = { time: e.sec, penalty: e.penalty, heal: e.heal };
+        ev.push({ t: 'barrier', unit: u.id, amount: amt, total: u.barrier });
+        ev.push({ t: 'gimmick', unit: u.id, kind: 'pledge' });
+        break;
+      }
       case 'cleanse':
         for (const t of targets) {
           let n = e.count;
@@ -952,6 +1037,16 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
     targets = pickTargets(s, u, sk); // original target died during wind-up
     if (!targets.length) return;
   }
+  // lane charge: the nearest shield-bearer still on its feet throws itself into the path
+  let blocked: Unit | undefined;
+  if (sk.lane && isHostile(sk)) {
+    blocked = knights(s, foe(u.side)).filter(k => k.taunt && !has(k, 'stun') && !has(k, 'stagger'))
+      .sort((x, y) => dist(u, x) - dist(u, y) || x.id.localeCompare(y.id))[0];
+    if (blocked) {
+      targets = [blocked];
+      ev.push({ t: 'gimmick', unit: u.id, kind: 'block', by: blocked.id });
+    }
+  }
   if (sk.leapTo && targets[0] && isHostile(sk)) {
     // wyvern dive: land beside the target wherever it stands (the back line included) and fight on from there
     const t = targets[0];
@@ -969,7 +1064,12 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
     u.x = toX;
   }
   // ultimates are delivered by their summon (lion, dragon, sword...) at the end of the wind-up, no projectile
-  if (u.melee || !isHostile(sk) || sk.ultimate) {
+  if (blocked && sk.lane) {
+    // a blocked charge lands soft on the shield and the charger reels from the impact
+    const soft = { ...sk, effects: sk.effects.filter(e => e.kind !== 'status').map(e => (e.kind === 'damage' ? { ...e, coef: e.coef * sk.lane!.blocked } : e)) };
+    applyEffects(s, rng, u, soft, targets, ev);
+    if (u.alive) reel(u, sk.lane.reel, ev);
+  } else if (u.melee || !isHostile(sk) || sk.ultimate) {
     applyEffects(s, rng, u, sk, targets, ev);
   } else {
     // ranged: what belongs to the caster happens on release, the rest rides the projectile
@@ -1023,6 +1123,23 @@ export function tick(s: BattleState): BattleEvent[] {
     if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
     if (u.vigilCd) u.vigilCd = Math.max(0, u.vigilCd - DT);
     if (u.brkLock) u.brkLock = Math.max(0, u.brkLock - DT);
+    // blood contract: torn (barrier broken) -> the boss reels; kept to the end -> it heals and the penalty follows
+    if (u.pledge) {
+      if (u.barrier <= 0) {
+        u.pledge = undefined;
+        ev.push({ t: 'gimmick', unit: u.id, kind: 'torn' });
+        reel(u, BREAK.sec + 0.5, ev);
+        if (u.pattern) u.pattern.next += BREAK.sec + 0.5;
+      } else if ((u.pledge.time -= DT) <= 0) {
+        const pl = u.pledge;
+        u.pledge = undefined;
+        u.barrier = 0;
+        const real = Math.min(Math.floor(u.maxHp * pl.heal * healMul(u)), u.maxHp - u.hp);
+        if (real > 0) { u.hp += real; ev.push({ t: 'heal', unit: u.id, amount: real, hp: u.hp }); }
+        if (u.pattern) { u.pattern.queue = pl.penalty; u.pattern.next = Math.min(u.pattern.next, s.time + 0.3); }
+        ev.push({ t: 'gimmick', unit: u.id, kind: 'forfeit' });
+      }
+    }
     // statuses: DOT once per second, expiry
     for (const st of u.statuses) {
       st.time -= DT;
@@ -1062,7 +1179,7 @@ export function tick(s: BattleState): BattleEvent[] {
     }
     u.moving = false;
     u.holding = false;
-    if (has(u, 'stun') || has(u, 'stagger')) { u.action = undefined; continue; }
+    if (has(u, 'stun') || has(u, 'stagger') || buffPct(u, 'stone')) { u.action = undefined; continue; }
 
     // ongoing action
     if (u.action) {
@@ -1209,8 +1326,11 @@ export function tick(s: BattleState): BattleEvent[] {
     return false;
   });
 
-  // end check
-  if (!living(s, 'e').length) s.result = 'win';
+  // end check: the foe's own fighters must all fall (a boss's brood does not keep the fight going)
+  if (!knights(s, 'e').length) {
+    s.result = 'win';
+    for (const m of living(s, 'e')) dismiss(s, m, ev);
+  }
   // a wipe is every knight down: minions still standing do not keep the fight going
   else if (!knights(s, 'p').length || (s.time >= FIGHT_LIMIT && prevTime < FIGHT_LIMIT)) s.result = 'loss';
   if (s.result) { s.phase = 'done'; ev.push({ t: 'end', result: s.result }); }

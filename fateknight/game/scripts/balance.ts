@@ -15,6 +15,7 @@
  *   deep      natural-mix teams with level = floor at every stretch boss, plus rarity 1 / 4 teams
  *   awaken    ★5-awakened low-rarity teams vs one rarity higher at low levels (camp spar)
  *   bosses    every implemented boss at its intended level (natural mix)
+ *   floors    every regular encounter of every stretch on its own floor (natural mix, level = floor)
  *   all       everything above
  *
  * "natural mix": each knight's rarity is drawn from the summon odds (RARITY_ODDS) and its growth and
@@ -374,6 +375,23 @@ async function reportBosses() {
   OUT.bosses = Object.fromEntries(m);
 }
 
+async function reportFloors() {
+  const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
+  const rows: { key: string; f: number; enc: string }[] = [];
+  for (let base = 0; base < 40; base += 10) {
+    const st = stretchOf(base + 1);
+    for (const [l, ids] of Object.entries(st.enc)) for (const enc of ids) {
+      const f = base + Number(l);
+      rows.push({ key: `${enc}@${f}`, f, enc });
+      specs.push({ key: `${enc}@${f}`, job: { team: { classes: 'nat', level: f, rarity: 'nat' }, enc, floor: f } });
+    }
+  }
+  const m = await batch(specs);
+  console.log('\n## Regular floors (natural mix, level = floor, full HP, no gear)\n\n| floor | encounter | win | ttk |\n|---|---|---|---|');
+  for (const r of rows) { const a = m.get(r.key)!; console.log(`| ${r.f} | ${r.enc} | ${pct(a.win)} | ${sec(a.ttk)} |`); }
+  OUT.floors = Object.fromEntries(m);
+}
+
 async function reportTrials() {
   const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
   const fams = trialFamilies();
@@ -466,6 +484,7 @@ async function main() {
   if (what === 'trace') { await trace(args.slice(args.indexOf('trace') + 1)); return; }
   if (all || what === 'ref') await reportRef();
   if (all || what === 'bosses') await reportBosses();
+  if (all || what === 'floors') await reportFloors();
   if (all || what === 'knights') await reportKnights();
   if (all || what === 'families') await reportFamilies();
   if (all || what === 'control') await reportControl();

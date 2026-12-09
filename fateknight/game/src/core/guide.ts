@@ -55,7 +55,7 @@ const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn
 const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ',
   reflect: 'สะท้อนดาเมจกลับ (ไม่เกิน 10% HP สูงสุดต่อครั้ง)', shelter: 'ลดดาเมจจากระยะไกล', undying: 'ไม่ล้มเมื่อโดนท่าปิดฉาก (ค้าง HP 1)',
   vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ', crystal: 'เปลือกผลึก', phase: 'ร่างเงา: หลบการโจมตีได้ทั้งหมด',
-  regen: 'ฟื้น HP ต่อวินาที', riposte: 'สวนกลับศัตรูที่ตีตัวเอง' };
+  regen: 'ฟื้น HP ต่อวินาที', riposte: 'สวนกลับศัตรูที่ตีตัวเอง', stone: 'ร่างศิลา' };
 const STATUS_SEC = 3; // same as battle.ts
 
 function effectText(e: Effect, healer: boolean): string {
@@ -116,6 +116,10 @@ function effectText(e: Effect, healer: boolean): string {
       const m = MINIONS[e.minion];
       return `เรียก${m?.nameTh ?? 'ลูกสมุน'} (HP ${Math.round(e.hpPct * 100)}% ของผู้เรียก, พลังโจมตี ${Math.round(e.atkPct * 100)}%) อยู่ ${e.sec} วิ`;
     }
+    case 'rally': return `หอนเรียกพลัง: ทั้งฝ่ายพลังโจมตี +${Math.round(e.per * 100)}% ต่อพวกที่ยังยืนอยู่ (ทบได้ สูงสุด ${Math.round(e.max * 100)}%)`;
+    case 'stone': return `กลายเป็นหิน ${e.sec} วิ: ไม่ขยับ ดาเมจที่ได้รับ -${Math.round(e.dr * 100)}% ฟื้น HP — ตีแรงๆ หรือควบคุมจนเกจเบรกเต็มเพื่อทุบให้แตก`;
+    case 'detonate': return `สั่งลูกสมุนทุกตัวระเบิด (${Math.round(e.coef * 100)}% ของพลังโจมตี ใส่ทุกคนรอบตัวมัน)`;
+    case 'pledge': return `ทำสัญญาเลือด: โล่ ${Math.round(e.pctMaxHp * 100)}% HP — ทำลายโล่ใน ${e.sec} วิ บอสจะเซ ไม่ทันบอสฟื้น HP และใช้ท่าลงทัณฑ์`;
   }
 }
 
