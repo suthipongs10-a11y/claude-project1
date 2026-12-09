@@ -30,10 +30,13 @@ import {
 import { SPRITES } from '../scenes/BootScene';
 import type { BattleInit } from '../scenes/BattleScene';
 import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from '../scenes/SummonScene';
+import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraining } from './trainingUi';
+import { finishTraining } from '../game/training';
 
-type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex';
+type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
   ['smith', 'ช่างตีเหล็ก', 'tab_forge'], ['fallen', 'สุสาน', 'tab_crypt'], ['dex', 'สมุดอัศวิน', 'crest_fateknight']];
+TABS.splice(1, 0, ['train', 'ลานฝึก', 'node_battle']);
 /** illustrated UI art lives under /ui-art (served from its own host in production; never import it through Vite) */
 const ART = '/ui-art/';
 type ResKey = keyof Resources;
@@ -128,6 +131,8 @@ function art(classId: string, rarity: number, w = 56): HTMLElement {
     h('img', { src: `assets/cards/${classId}.webp`, alt: '', loading: 'lazy', draggable: 'false' }));
 }
 
+initTrainingUi({ h, res, amt, banner, cost, fchip, art });
+
 /** the battle gear aura, echoed as a CSS glow around the knight's portrait (knight modal) */
 function gearAura(el: HTMLElement, g: { wPlus: number; wQuality: number; setMin: number; setFull: boolean }): HTMLElement {
   const wrap = h('div.gaura', { style: `--wc:${QCSS[Math.max(0, g.wQuality)]}` }, el);
@@ -193,6 +198,7 @@ export class App {
   }
 
   start() {
+    if (this.p.train.battle) return this.p.train.battle.state.phase === 'done' ? this.onTrainingDone() : this.launchTraining();
     const run = this.p.run;
     if (run?.battle) {
       if (run.battle.state.phase === 'done') this.onBattleDone();
@@ -253,11 +259,35 @@ export class App {
   }
 
   private onBattleDone() {
+    if (this.p.train.battle) return this.onTrainingDone();
     if (!this.p.run?.battle) return;
     this.report = finishBattle(this.p);
     this.save();
     this.showHub();
     this.showReport();
+  }
+
+  /** ลานฝึก: a spar or trial in the normal battle scene (safe: nobody dies) */
+  launchTraining() {
+    const b = this.p.train.battle!;
+    const init: BattleInit = {
+      state: b.state, safe: true, bg: b.kind === 'spar' ? 'battle_hall' : 'battle_deep',
+      title: b.kind === 'spar' ? `ประลองในค่าย${b.practice ? ' (ซ้อมเปล่า)' : ''}` : `ทดสอบประจำตระกูล • ด่าน ${b.stage}`,
+      sub: b.kind === 'spar' ? 'ทีมทอง (ซ้าย) ปะทะ ทีมแดง (ขวา)' : 'ลานฝึก • ไม่มีใครตาย',
+    };
+    this.tab = 'train';
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('battle', init);
+  }
+
+  private onTrainingDone() {
+    const rep = finishTraining(this.p);
+    this.save();
+    this.tab = 'train';
+    this.showHub();
+    if (rep) showTrainingReport(this, rep);
   }
 
   // ------------------------------------------------------------------ render root
@@ -290,7 +320,7 @@ export class App {
         h('button.tab' + (this.tab === id ? '.on' : ''), { onclick: () => this.setTab(id) },
           h('img', { src: `${ART}${icon}.webp`, alt: '' }), h('span', {}, label),
           id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null)));
-      body = this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
+      body = this.tab === 'train' ? viewTraining(this) : this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
         : this.tab === 'smith' ? this.viewSmith() : this.tab === 'dex' ? this.viewDex() : this.viewFallen();
     }
     this.root.dataset.scene = inRun ? 'run' : this.tab;
@@ -325,6 +355,7 @@ export class App {
         h('div', {}, stars(k.rarity), ' ', roleTag(k.classId, false)),
         k.life !== 'healthy' ? h('span.tag', {}, LIFE_TH[k.life]) : null,
         k.locked ? h('span.tag.ok', {}, '🔒') : null,
+        awakenBadge(k),
         this.upBadge(k),
         extra,
       ));
@@ -784,6 +815,7 @@ export class App {
         h('span.pc-lv', {}, `Lv.${k.level}`),
         slot >= 0 ? h('span.pc-slot', { title: 'อยู่ในทัพ' }, `ทัพ ${slot + 1}`) : null,
         k.locked ? h('span.pc-lock', { title: 'ล็อกอยู่' }, '🔒') : null,
+        awakenBadge(k, '.pc-awk'),
         k.life !== 'healthy' ? h('span.pc-life', {}, LIFE_TH[k.life]) : null),
       h('div.pc-plate', {},
         stars(k.rarity),
@@ -812,7 +844,7 @@ export class App {
       n.why ? h('div.why', {}, n.why) : null);
   }
 
-  private knightTab: 'gear' | 'fate' | 'history' | 'guide' = 'gear';
+  private knightTab: 'gear' | 'fate' | 'history' | 'guide' | 'awaken' = 'gear';
 
   /** last shown stat values of the open knight, to flash an arrow on whatever an upgrade changed */
   private statSnap: Record<string, number> = {};
@@ -849,7 +881,7 @@ export class App {
       h('div.row', {},
         gearAura(art(k.classId, k.rarity, 132), gearFxFor(p, k)),
         h('div', {},
-          h('h2', {}, k.name, ' ', stars(k.rarity)),
+          h('h2', {}, k.name, ' ', stars(k.rarity), ' ', awakenBadge(k)),
           h('div', {}, `${c.nameTh} `, roleTag(k.classId)),
           h('div', {}, rar(k.rarity), ` • Growth ${k.growth} • `, h('span' + (k.life === 'healthy' ? '.green' : '.red'), {}, LIFE_TH[k.life])),
           h('div', {}, `Lv.${k.level}${k.level >= LEVEL_CAP ? ' (สูงสุด)' : ''} • EXP ${k.xp}/${expToNext(k.level)}`),
@@ -873,8 +905,8 @@ export class App {
         b.evade ? stat('หลบหลีก', Math.round(b.evade * 100), 0, '%') : stat('ระยะ', c.range === 'melee' ? 0 : 1, 0, c.range === 'melee' ? ' ประชิด' : ' ไกล'),
         ...STAT_KEYS.map(s => stat(STAT_TH[s], full.stats[s], full.stats[s] - base.stats[s], '', s)),
       ),
-      h('div.sub-tabs', {}, tabBtn('guide', '📖 แนวทางการเล่น'), tabBtn('gear', upgradeCount(p, k) ? `อุปกรณ์ ⬆${upgradeCount(p, k)}` : 'อุปกรณ์'), tabBtn('fate', `Fate Tree (${fateFree(k)} แต้ม)`), tabBtn('history', 'ประวัติ')),
-      this.knightTab === 'guide' ? this.guideView(k) : this.knightTab === 'gear' ? this.gearView(k) : this.knightTab === 'fate' ? this.fateView(k) : this.historyView(k),
+      h('div.sub-tabs', {}, tabBtn('guide', '📖 แนวทางการเล่น'), tabBtn('gear', upgradeCount(p, k) ? `อุปกรณ์ ⬆${upgradeCount(p, k)}` : 'อุปกรณ์'), tabBtn('fate', `Fate Tree (${fateFree(k)} แต้ม)`), tabBtn('history', 'ประวัติ'), tabBtn('awaken', `✦ ตื่นพลัง ${k.awaken ?? 0}/5`)),
+      this.knightTab === 'awaken' ? awakenView(this, k) : this.knightTab === 'guide' ? this.guideView(k) : this.knightTab === 'gear' ? this.gearView(k) : this.knightTab === 'fate' ? this.fateView(k) : this.historyView(k),
     );
   }
 
@@ -1349,6 +1381,7 @@ export class App {
       const r = own[d.id], has = r !== undefined, on = live(d.id);
       return h('div.dx' + (has ? `.has.dr${r}` : on ? '.miss' : '.soon'), { style: has ? `--rc: var(--r${r})` : '', onclick: () => this.dexInfo(d) },
         h('div.dx-art', {}, h('img', { src: `assets/dex/${d.id}.webp`, alt: '', loading: 'lazy', draggable: 'false' }),
+          has ? awakenBadge({ awaken: Math.max(0, ...this.p.roster.filter(k => k.classId === d.id).map(k => k.awaken ?? 0)) }, '.dx-awk') : null,
           !on ? h('span.dx-soon', {}, 'เร็วๆ นี้') : null),
         h('div.dx-no', {}, d.id.replace('K', 'No.')),
         h('div.dx-nm', {}, has || on ? d.hero : '???'),
@@ -1583,6 +1616,7 @@ export class App {
         l.bossCore ? h('span.amt.bcore-gain', { title: 'แก่นจ้าวหนาม — ใช้หลอมรวมอุปกรณ์ระดับเทพ' }, res('bossCore', 18), h('b', {}, `แก่นจ้าวหนาม +${l.bossCore}`)) : null,
         rep.runOver === 'cleared' ? null : h('span.dim', {}, '(ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
+      rep.token ? h('div.cyan', {}, `⚔ ได้ตราประลอง +1 (${p.train.tokens}/5) — ใช้ที่ลานฝึก`) : null,
       ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
       ...rep.items.map(it => this.itemCard(it)),
       rep.recovered ? h('div.cyan', {}, `กู้อุปกรณ์ผู้ล่วงลับคืน ${rep.recovered} ชิ้น เข้าคลังแล้ว`) : null,

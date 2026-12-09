@@ -6,7 +6,9 @@ import { CLASSES } from '../core/data';
 import { QUALITY_COL } from '../core/items';
 
 /** what the battle scene needs: a live engine state (mutated in place; the caller saves it) */
-export interface BattleInit { state: BattleState; title: string; sub: string; banner?: boolean; bg?: string }
+export interface BattleInit { state: BattleState; title: string; sub: string; banner?: boolean; bg?: string;
+  /** training grounds (ลานฝึก): nobody can die here, so a knight at 0 HP is shown as exhausted, not fallen */
+  safe?: boolean }
 import { SPRITES } from './BootScene';
 import { COL, Vfx } from './Vfx';
 import { SkillFx, type FxUnit } from './SkillFx';
@@ -459,7 +461,7 @@ export class BattleScene extends Phaser.Scene {
    * body aura with light streaks rising from the ground; a divine (red) weapon always sheds embers.
    */
   private spawnGear(v: View) {
-    const g = v.unit.side === 'p' ? v.unit.gearFx : undefined;
+    const g = v.unit.side === 'p' || this.st.mirror ? v.unit.gearFx : undefined;
     if (!g) return;
     const ADD = Phaser.BlendModes.ADD;
     const col = g.wQuality <= 0 ? 0xe6ecff : QUALITY_COL[g.wQuality] ?? 0xe6ecff;
@@ -627,7 +629,7 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(0x3a2030).fillRect(x, y, w, 3);
     g.fillStyle(col).fillRect(x, y, Math.ceil(w * pct), 3);
     if (u.barrier > 0) g.fillStyle(0x7ff3ff).fillRect(x, y, Math.min(w, Math.ceil(w * u.barrier / u.maxHp)), 1);
-    if (u.side === 'p') {
+    if (u.side === 'p' || this.st.mirror) {
       g.fillStyle(0x0d0a12).fillRect(x - 1, y + 4, w + 2, 2);
       g.fillStyle(u.energy >= 100 ? 0xfff2b0 : 0xb08a3e).fillRect(x, y + 4, Math.floor(w * u.energy / 100), 1);
     }
@@ -1045,6 +1047,7 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'rage':
         audio.play('telegraph');
+        if (this.st.mirror) { this.banner('ศึกเดือด!', `ความเสียหายทั้งสองทีม +${e.pct}%`); break; }
         this.banner('ศัตรูคลั่ง!', `ความเสียหายศัตรู +${e.pct}%`);
         break;
     }
@@ -1098,6 +1101,7 @@ export class BattleScene extends Phaser.Scene {
       this.vfx.soul(u.x, u.y - 20);
       this.tweens.add({ targets: v.spr, alpha: 0, duration: 600, delay: 200 });
     });
+    if (this.init0.safe && u.knightUuid) { this.float(v, `${u.name} หมดแรง`, '#9fc2c4', 16); return; }
     if (u.side === 'p' && !u.minion) this.float(v, `${u.name} ล่วงลับ`, '#9fc2c4', 16);
     else if (u.boss) { this.slowUntil = this.time.now + 900; this.cameras.main.flash(250, 255, 240, 200); this.vfx.impact(u.x, u.y, COL.gold, 1.6); }
   }
@@ -1129,6 +1133,7 @@ export class BattleScene extends Phaser.Scene {
       const ult = u.alive && u.energy >= 100 ? '  ★' : '';
       return `${u.slot < 2 ? 'หน้า' : 'หลัง'}  ${u.name.padEnd(18)} ${CLASSES[u.defId]?.nameTh ?? ''}   HP ${state}${ult}`;
     });
+    if (this.init0.safe) rows.forEach((r, i) => (rows[i] = r.replace('✝ ล่วงลับ', '✖ หมดแรง').replace('  ☠ ประตูมรณะ', '')));
     this.partyPanel.setText(rows.join('\n'));
     this.header.setText(`${this.init0.title}  •  ${this.init0.sub}  •  ${Math.floor(this.st.time)} วิ`);
   }

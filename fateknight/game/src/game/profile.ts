@@ -4,7 +4,9 @@
  * the UI saves after each call. No real-time timers anywhere (GDD ch.18).
  */
 import { applySynergies } from '../core/synergy';
-import { emptyBonus, type Bonus, type GearFx, type PartyMember } from '../core/battle';
+import { emptyBonus, type Bonus, type BattleState, type GearFx, type PartyMember } from '../core/battle';
+import { applyAwakening } from '../core/awakening';
+import { applyCrest, crestLevel, familyOf } from '../core/trials';
 import { CLASSES } from '../core/data';
 import { canLearn, FATE_BY_ID, fateSpent, respecCost } from '../core/fate';
 import {
@@ -26,6 +28,8 @@ export interface KnightRec extends KnightInstance {
   career: Career;
   summonedAt: number; // summon number (no real-time dependency)
   locked: boolean;
+  /** awakening stars 0..5 from absorbed duplicates (core/awakening.ts) */
+  awaken: number;
 }
 
 export interface FallenRec {
@@ -57,7 +61,45 @@ export interface Profile {
   caches: Cache[];
   stats: { runs: number; clears: number; highestFloor: number; summons: number; bossFirstClear: boolean; wipes: number; bossFirst?: Record<string, boolean> };
   run?: RunState;
+  /** ลานฝึก: camp sparring + family trials (game/training.ts) */
+  train: TrainingState;
 }
+
+/** the training grounds part of the save (game/training.ts owns the rules) */
+export interface TrainingState {
+  /** ตราประลอง: +1 per tower battle won, capped; a spar or a trial replay costs one */
+  tokens: number;
+  /** spar team sheets: 5 slots each (0-1 front, 2-4 back); a knight is on one side at most */
+  sparA: (string | null)[];
+  sparB: (string | null)[];
+  /** the trial team sheet and the family it was last set up for */
+  trialTeam: (string | null)[];
+  trialFamily?: string;
+  /** family id -> highest stage cleared (0 = none) */
+  trials: Record<string, number>;
+  /** training battles started (seeds each one) */
+  fights: number;
+  /** a spar / trial in progress (survives a reload, like the tower's battle) */
+  battle?: TrainingBattle;
+}
+
+export interface TrainingBattle {
+  kind: 'spar' | 'trial';
+  state: BattleState;
+  /** uuids by side: a = left (player side), b = right (spar only) */
+  a: string[];
+  b: string[];
+  /** free practice spar: no token, no EXP */
+  practice?: boolean;
+  family?: string;
+  stage?: number;
+}
+
+export const SPAR_TOKEN_START = 3;
+export const newTraining = (): TrainingState => ({
+  tokens: SPAR_TOKEN_START, sparA: [null, null, null, null, null], sparB: [null, null, null, null, null],
+  trialTeam: [null, null, null, null, null], trials: {}, fights: 0,
+});
 
 export type Result = { ok: true; msg?: string } | { ok: false; msg: string };
 const fail = (msg: string): Result => ({ ok: false, msg });
@@ -72,7 +114,7 @@ export function commitRng(p: Profile, r: Rng) { p.rng = r.state; }
 export const nextId = (p: Profile, prefix: string) => `${prefix}${(p.uid++).toString(36)}`;
 
 export function toRec(p: Profile, k: KnightInstance): KnightRec {
-  return { ...k, gear: {}, fate: [], respecs: 0, career: emptyCareer(), summonedAt: p.stats.summons, locked: false };
+  return { ...k, gear: {}, fate: [], respecs: 0, career: emptyCareer(), summonedAt: p.stats.summons, locked: false, awaken: 0 };
 }
 
 /** GDD onboarding: three tutorial knights (Sword, Shield, Bow) + resources for two free summons */
@@ -83,6 +125,7 @@ export function newProfile(seed = 'fk-' + Date.now().toString(36)): Profile {
     roster: [], rosterCap: 12, items: [], formation: [null, null, null, null, null],
     pity: { sinceEpic: 0, sinceLegend: 0 }, research: {}, fallen: [], caches: [],
     stats: { runs: 0, clears: 0, highestFloor: 0, summons: 0, bossFirstClear: false, wipes: 0 },
+    train: newTraining(),
   };
   const r = rng(p);
   const starters: [string, number][] = [['K003', 0], ['K001', 1], ['K021', 3]];
@@ -114,6 +157,8 @@ export function bonusFor(p: Profile, k: KnightRec): Bonus {
   for (const id of k.fate) FATE_BY_ID[id]?.apply(b);
   b.atkPct += 0.02 * (p.research.sword_memory ?? 0);
   b.hpPct += 0.03 * (p.research.guardian_vow ?? 0);
+  applyAwakening(b, k);
+  applyCrest(b, crestLevel(p.train?.trials[familyOf(k.classId) ?? ''] ?? 0));
   return b;
 }
 
@@ -468,6 +513,12 @@ export function saveProfile(p: Profile) {
 export function migrateProfile(p: Profile) {
   p.res.bossCore ??= 0;
   if (p.run) p.run.loot.bossCore ??= 0;
+  // training grounds + awakening (saves from before they existed)
+  p.train ??= newTraining();
+  const t = newTraining();
+  p.train.tokens ??= t.tokens; p.train.sparA ??= t.sparA; p.train.sparB ??= t.sparB;
+  p.train.trialTeam ??= t.trialTeam; p.train.trials ??= t.trials; p.train.fights ??= 0;
+  for (const k of p.roster) k.awaken ??= 0;
 }
 export function loadProfile(): Profile | undefined {
   try {
