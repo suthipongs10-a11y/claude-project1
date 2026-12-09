@@ -158,6 +158,10 @@ class Spec:
     gear: str | None = None          # ramp of a turning cog standing behind the back shoulder
     stacks: str | None = None        # ramp of twin smokestacks on the back (with steam puffs)
     wisp_shape: str = 'ghost'        # ghost | pixel (square data motes instead of ghost wisps)
+    # ---- cosmic-family parts ----
+    starry: bool = False             # star-flecked cape / skirt / tabard cloth
+    halo_shape: str = 'thorn'        # thorn | sun (rayed disc) | moon (crescent) for `halo`
+    orbit: str | None = None         # glow key of a tilted orbit ring around the body with a circling mote
     # ---- mounted-family parts ----
     mount: str | None = None         # horse | pegasus | unicorn | nightmare | chariot | griffin | raptor | mammoth | serpent
     mount_ramp: str = 'leather'      # coat / hide
@@ -278,7 +282,9 @@ class Rig:
                     t = i / 3
                     cx = hip[0] - (10 + sw + ext) * S + t * (7 + ext * 0.5) * S
                     d.polygon([P(cx, bottom + 2), P(cx + 2 * S, bottom - 3 * S), P(cx + 3 * S, bottom + 2)], fill=0)
+            cv.tex = 'stars' if s.starry else None
             cv.add(im, RAMPS[s.cape_cloth or s.cloth], darken=1)
+            cv.tex = None
         if s.scarf and s.mantle:
             # scarf tail streaming back from the neck; length follows the cape swing
             sw = pose['cape']
@@ -477,10 +483,12 @@ class Rig:
             im, d = cv.new()
             poly(d, [T(-6 * k, 1), T(6 * k, 1), T(7 * k, -5), T(2, -7), T(-6 * k, -6)])
             cv.add(im, ramp_a, darken=0)
+            cv.tex = 'stars' if s.starry else None
             if s.skirt:
                 self._skirt(cv, T, k, ankles)
             if s.tabard and s.cloth:
                 self._tabard(cv, T, k)
+            cv.tex = None
             # belt
             im, d = cv.new()
             d.line([P(*T(-5.5 * k, 1)), P(*T(5.5 * k, 1))], fill=1, width=max(2, int(2 * S)))
@@ -524,7 +532,36 @@ class Rig:
             self._sigil(cv, hand_b, pose)
         if s.wisps:
             self._wisps(cv, hip, pose)
+        if s.orbit:
+            self._orbit(cv, T(0, 8), pose)
         return cv.render()
+
+    def _orbit(self, cv: Canvas, c, pose):
+        """Tilted orbit ring around the knight with a bright mote running along it (cosmic family)."""
+        S = self.S
+        g = GLOW[self.s.orbit]
+        ph = pose.get('ph', 0)
+        rx, ry, tilt = 15 * S, 4.5 * S, math.radians(-14)
+
+        def at(a):
+            x, y = rx * math.cos(a), ry * math.sin(a)
+            return (c[0] + x * math.cos(tilt) - y * math.sin(tilt), c[1] + x * math.sin(tilt) + y * math.cos(tilt))
+        im, d = cv.new()
+        pts = [at(i * math.pi / 24) for i in range(49)]
+        for k, (a_, b_) in enumerate(zip(pts, pts[1:])):
+            if k % 6 != 5:          # dashed: gaps keep the body readable through the ring
+                d.line([P(*a_), P(*b_)], fill=1, width=1)
+        cv.add_overlay(im, g[0])
+        im, d = cv.new()
+        for j in range(2):
+            q = at(ph * 0.9 + j * math.pi)
+            x, y = P(*q)
+            d.rectangle([x - 1, y - 1, x + 1, y + 1], fill=1)
+        cv.add_overlay(im, g[1])
+        im, d = cv.new()
+        q = at(ph * 0.9)
+        d.point([P(*q)], fill=1)
+        cv.add_overlay(im, g[2])
 
     # ----------------------------------------------------------------- parts
     def _fist(self, cv: Canvas, hand, ang, pose, darken=0):
@@ -1984,7 +2021,34 @@ class Rig:
         sc = lambda pts: rot([(x * S, y * S) for x, y in pts], c, ang)
         ra = RAMPS[s.helm_ramp or s.armor]
         eyes = None
-        if s.halo:
+        if s.halo and s.halo_shape == 'sun':
+            # rayed sun disc standing behind the head (solar knight)
+            g = GLOW[s.halo]
+            im, d = cv.new()
+            for i in range(12):
+                a = i * math.pi / 6
+                q0 = (-4 + 6 * math.cos(a), -2 + 6 * math.sin(a))
+                q1 = (-4 + (12 if i % 2 else 9.5) * math.cos(a), -2 + (12 if i % 2 else 9.5) * math.sin(a))
+                d.line([P(*q) for q in sc([q0, q1])], fill=1, width=1)
+            cv.add_overlay(im, g[0])
+            im, d = cv.new()
+            ring = [(-4 + 7 * math.cos(a), -2 + 7 * math.sin(a)) for a in [i * math.pi / 12 for i in range(25)]]
+            for a_, b_ in zip(ring, ring[1:]):
+                d.line([P(*q) for q in sc([a_, b_])], fill=1, width=1)
+            cv.add_overlay(im, g[1])
+        elif s.halo and s.halo_shape == 'moon':
+            # pale crescent moon hanging behind the head (lunar knight)
+            g = GLOW[s.halo]
+            im, d = cv.new()
+            outer = [(-5 + 9 * math.cos(a), -3 + 9 * math.sin(a)) for a in [math.pi * (0.55 + i * 0.05) for i in range(19)]]
+            inner = [(-3.5 + 7 * math.cos(a), -5 + 7 * math.sin(a)) for a in [math.pi * (1.45 - i * 0.05) for i in range(19)]]
+            d.polygon([P(*q) for q in sc(outer + inner)], fill=1)
+            cv.add(im, None, flat=g[1])
+            im, d = cv.new()
+            for a_, b_ in zip(outer, outer[1:]):
+                d.line([P(*q) for q in sc([a_, b_])], fill=1, width=1)
+            cv.add_overlay(im, g[2])
+        elif s.halo:
             # tilted thorned ring standing behind the head
             g = GLOW[s.halo]
             im, d = cv.new()

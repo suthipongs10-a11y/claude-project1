@@ -12439,6 +12439,886 @@
    }
   }
  },
+ "knight_k151_base": {
+  "file": "sprites/knight_k151_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k152_base": {
+  "file": "sprites/knight_k152_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k153_base": {
+  "file": "sprites/knight_k153_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k154_base": {
+  "file": "sprites/knight_k154_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k155_base": {
+  "file": "sprites/knight_k155_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k156_base": {
+  "file": "sprites/knight_k156_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k157_base": {
+  "file": "sprites/knight_k157_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k158_base": {
+  "file": "sprites/knight_k158_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k159_base": {
+  "file": "sprites/knight_k159_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k160_base": {
+  "file": "sprites/knight_k160_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
  "knight_k081_base": {
   "file": "sprites/knight_k081_base.webp",
   "cell": 96,

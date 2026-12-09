@@ -90,6 +90,10 @@ RAMPS: dict[str, list[str]] = {
     'brass':     ['#2e2010', '#5e4420', '#9a7434', '#dcb664'],   # clockwork brass
     'chrome':    ['#2a2c38', '#55596c', '#9198ac', '#e6ebf6'],   # bright machined steel
     'smoke':     ['#3a3840', '#66646e', '#9a98a2', '#cfcdd6'],   # steam puffs
+    # --- Cosmic family (K151-K160) ---
+    'nebula':    ['#140a26', '#2c1650', '#4a2a82', '#7a52b8'],   # star-flecked night-violet cloth
+    'cosmos':    ['#0a0c1e', '#161a3c', '#262e64', '#3e4c96'],   # deep night-blue cloth
+    'sun_red':   ['#2a0a08', '#5c1a12', '#94321e', '#d06a3a'],   # solar crimson-copper plate
 }
 
 OUTLINE = hex2rgb('#0d0a12')
@@ -108,6 +112,7 @@ GLOW = {
     'abyss': ['#6a2ab0', '#c070ff', '#f0dcff'],
     'lich': ['#1a9a7c', '#5ff0c8', '#e0fff4'],
     'magenta': ['#a01a80', '#ff5ad8', '#ffe0f8'],   # plasma (mechanical family)
+    'moon': ['#5a6a9a', '#c8d4ff', '#ffffff'],      # pale moonlight (cosmic family)
 }
 
 
@@ -120,7 +125,7 @@ class Part:
     rim: bool = True          # apply highlight / shadow edges
     sep: bool = False         # draw a dark separation line where it overlaps earlier parts
     band: bool = False        # 3-tone form shading: a 2 px shadow band on the lower / back side
-    tex: str | None = None    # surface texture: 'scale' = staggered dragon scales
+    tex: str | None = None    # surface texture: 'scale' = staggered dragon scales, 'stars' = star-flecked cloth
 
 
 class Canvas:
@@ -259,6 +264,15 @@ def shade(p: Part) -> np.ndarray:
         inner = m & shifted(m, -1, 0) & shifted(m, 1, 0) & shifted(m, 0, -1) & shifted(m, 0, 1)
         pat = ((yy % 3) == 0) & (((xx + (yy // 3) * 2) % 4) == 0) | ((yy % 3) == 1) & (((xx + (yy // 3) * 2) % 4) == 1)
         out[inner & pat & ~hi] = tone(1)
+    if p.tex == 'stars':
+        # night-sky cloth: scattered single-pixel stars (and a few 4-point twinkles) in the light tone
+        yy, xx = np.mgrid[0:h, 0:w]
+        inner = m & shifted(m, -1, 0) & shifted(m, 1, 0) & shifted(m, 0, -1) & shifted(m, 0, 1)
+        dots = ((xx * 7 + yy * 13) % 29) == 0
+        out[inner & dots] = tone(3)
+        big = ((xx * 5 + yy * 11) % 61) == 0
+        twk = big | shifted(big, 1, 0) | shifted(big, -1, 0) | shifted(big, 0, 1) | shifted(big, 0, -1)
+        out[inner & twk & shifted(inner, 1, 0) & shifted(inner, -1, 0)] = tone(3)
     out[sh] = tone(1)
     out[(down & right) & m] = tone(0)
     out[down2 & ~down & m & ~hi] = tone(1)

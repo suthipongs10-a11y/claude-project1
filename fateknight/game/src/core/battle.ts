@@ -591,6 +591,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   if (e.lone) mods *= 1 + e.lone * Math.max(0, 4 - s.units.filter(a => a.alive && a !== src && a.side === src.side && !a.minion).length);
   // เครื่องจักรอุ่นเครื่อง (warm-up): every 10 seconds of battle adds a step, three steps at most
   if (e.ramp) mods *= 1 + e.ramp * Math.min(3, Math.floor(s.time / 10));
+  // แรงโน้มถ่วง (gravity): the fuller the target, the harder the star falls on it
+  if (e.gravity) mods *= 1 + e.gravity * hpPct(tgt);
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;

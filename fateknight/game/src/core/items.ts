@@ -169,6 +169,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K148: { main: 'staff', shield: false }, // nano-crystal staff
   K149: { main: 'lance', shield: false }, // phase spear
   K150: { main: 'mace', shield: false }, // reactor mace
+  // Cosmic family
+  K151: { main: 'sword', shield: true }, // sword + sun shield
+  K152: { main: 'staff', shield: false }, // crescent staff
+  K153: { main: 'sword', shield: false }, // star blade
+  K154: { main: 'sword', shield: true }, // sword + eclipse kite
+  K155: { main: 'staff', shield: false }, // armillary orb staff
+  K156: { main: 'staff', shield: false }, // nebula censer
+  K157: { main: 'lance', shield: false }, // comet spear
+  K158: { main: 'sword', shield: true }, // sword + galaxy shield
+  K159: { main: 'mace', shield: false }, // gravity flail
+  K160: { main: 'staff', shield: false }, // hourglass staff
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive
