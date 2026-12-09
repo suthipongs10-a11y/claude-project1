@@ -72,6 +72,7 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.sap) s += ` ดูดพลังท่าไม้ตายเป้า ${e.sap} มาเป็นของตัวเอง`;
       if (e.avenge) s += ` แรงขึ้น ${Math.round(e.avenge * 100)}% ต่อเพื่อนที่ล้มไป`;
       if (e.charge) s += ` (8 วิแรกของการต่อสู้ แรงขึ้น ${Math.round(e.charge * 100)}%)`;
+      if (e.lone) s += ` แรงขึ้น ${Math.round(e.lone * 100)}% ต่อที่ว่างในทีม (เพื่อนล้มหรือไม่ได้มา)`;
       if (e.execute) s += ` แรงขึ้นสูงสุด ${Math.round(e.execute * 100)}% ตาม HP ที่เป้าเสียไป`;
       if (e.rage) s += ` แรงขึ้นสูงสุด ${Math.round(e.rage * 100)}% ตาม HP ที่ตัวเองเสียไป`;
       if (e.undeadBonus) s += ` แรงขึ้น ${Math.round(e.undeadBonus * 100)}% กับอันเดด`;

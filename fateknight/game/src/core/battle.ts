@@ -587,6 +587,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   if (e.avenge) mods *= 1 + e.avenge * s.units.filter(a => !a.alive && a.side === src.side && !a.minion).length;
   // บุกทะลวง (cavalry charge): the first clash of the battle hits hardest
   if (e.charge && s.time < 8) mods *= 1 + e.charge;
+  // ดาบผู้โดดเดี่ยว (lone blade): every empty place beside the ronin sharpens the cut
+  if (e.lone) mods *= 1 + e.lone * Math.max(0, 4 - s.units.filter(a => a.alive && a !== src && a.side === src.side && !a.minion).length);
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;

@@ -149,6 +149,9 @@ class Spec:
     beast: str = 'wolf'              # helm='beast' head: lion | wolf | tiger | bear | eagle | cobra
     legs8: str | None = None         # ramp of spider legs fanning from the back
     claws: bool = False              # weapon='fist' as a slim gauntlet with three hooked claws (no power ring)
+    # ---- eastern-family parts ----
+    maedate: str | None = None       # kabuto crest: crescent | antler | horns (oni)
+    mask: str | None = None          # menpo face-mask ramp under a kabuto (None = open face)
     # ---- mounted-family parts ----
     mount: str | None = None         # horse | pegasus | unicorn | nightmare | chariot | griffin | raptor | mammoth | serpent
     mount_ramp: str = 'leather'      # coat / hide
@@ -1970,6 +1973,75 @@ class Rig:
                                   ((3, -6), (6, -5), (8, -11)), ((-7, -2), (-7, 3), (-12, -1))]:
                     poly(d, sc([a, t, b]))
                 cv.add(im, RAMPS['thorn'])
+        elif s.helm == 'kabuto':
+            # samurai helm: lacquered bowl, flared neck guard (shikoro), side flaps, a crest and a face mask
+            fr = RAMPS[s.mask] if s.mask else RAMPS[s.face or 'skin']
+            im, d = cv.new()
+            poly(d, sc([(-6, -4), (0, -5), (5, -3), (6, 2), (5, 7), (-5, 7), (-7, 2)]))
+            cv.add(im, RAMPS[s.cloth or 'cloth_dk'], darken=1)
+            im, d = cv.new()
+            poly(d, sc([(1, -2), (6, -2), (7, 2), (5, 6), (1, 6)]))
+            cv.add(im, fr, sep=True)
+            # shikoro: stepped lames flaring back and down
+            im, d = cv.new()
+            poly(d, sc([(-4, -5), (-9, -1), (-12, 3), (-10, 5), (-6, 3), (-3, 1)]))
+            cv.add(im, ra, sep=True)
+            im, d = cv.new()
+            for a, b in (((-6, -2), (-10, 1.5)), ((-5, 0), (-9, 3.5))):
+                d.line([P(*q) for q in sc([a, b])], fill=1, width=1)
+            cv.add(im, RAMPS[s.trim], rim=False)
+            # bowl + brim + fukigaeshi
+            im, d = cv.new()
+            poly(d, sc([(-6, -3), (-5, -8), (-1, -10.5), (3, -9.5), (6, -6), (6.5, -3)]))
+            d.line([P(*q) for q in sc([(-7, -2.5), (8, -2.5)])], fill=1, width=max(2, int(2 * S)))
+            poly(d, sc([(2, -3), (5, -3), (4.5, 1), (2.5, 0)]))
+            cv.add(im, ra, sep=True)
+            im, d = cv.new()
+            d.line([P(*q) for q in sc([(-1, -10.5), (-1, -3)])], fill=1, width=1)
+            cv.add(im, RAMPS[s.trim], rim=False)
+            if s.maedate:
+                im, d = cv.new()
+                if s.maedate == 'crescent':
+                    arc = [(3 + 6 * math.cos(math.radians(a)), -12 + 5 * math.sin(math.radians(a))) for a in range(110, 290, 20)]
+                    for a_, b_ in zip(arc, arc[1:]):
+                        d.line([P(*q) for q in sc([a_, b_])], fill=1, width=max(1, int(1.6 * S)))
+                    d.line([P(*q) for q in sc([(3, -9), (3, -12)])], fill=1, width=1)
+                elif s.maedate == 'antler':
+                    for k in (-1, 1):
+                        pts = [(1 + k, -9), (0 + k * 4, -14), (-1 + k * 6, -18)]
+                        d.line([P(*q) for q in sc(pts)], fill=1, width=max(1, int(1.4 * S)))
+                        d.line([P(*q) for q in sc([(k * 4, -14), (3 + k * 3, -16)])], fill=1, width=1)
+                elif s.maedate == 'horns':
+                    poly(d, sc([(-2, -9), (-5, -14), (-4, -17), (-1, -12), (1, -9)]))
+                    poly(d, sc([(3, -9), (5, -14), (8, -16), (6, -12), (5, -8)]))
+                cv.add(im, RAMPS['gold_lt' if s.maedate != 'horns' else (s.horns or 'bone')], sep=True)
+            im, d = cv.new()
+            if s.mask:
+                # menpo: snarling mouth and moustache
+                d.line([P(*q) for q in sc([(3, 3.5), (7, 3.5)])], fill=1, width=1)
+                d.line([P(*q) for q in sc([(3, 1.5), (5, 2.5), (7, 1.5)])], fill=1, width=1)
+            d.point([P(*q) for q in sc([(4, 0), (5.5, 0)])], fill=1)
+            cv.add(im, None, flat=DARK)
+            eyes = [(4, 0), (5.5, 0)] if s.mask else None
+        elif s.helm == 'kasa':
+            # wanderer's conical straw hat over a shadowed face
+            im, d = cv.new()
+            poly(d, sc([(-6, -4), (0, -5), (5, -3), (6, 2), (5, 7), (-5, 7), (-7, 2)]))
+            cv.add(im, RAMPS[s.hood or s.cloth or 'cloth_dk'], sep=True)
+            im, d = cv.new()
+            poly(d, sc([(1, -2), (6, -2), (7, 2), (5, 6), (1, 6)]))
+            cv.add(im, RAMPS[s.face or 'skin'], darken=1)
+            im, d = cv.new()
+            poly(d, sc([(-12, -1), (-1, -10), (1, -10), (12, -1), (0, -2.5)]))
+            cv.add(im, RAMPS['ochre'], sep=True)
+            im, d = cv.new()
+            for x in (-6, 0, 6):
+                d.line([P(*q) for q in sc([(0, -9.5), (x, -2)])], fill=1, width=1)
+            cv.add(im, RAMPS['ochre'], darken=1, rim=False)
+            im, d = cv.new()
+            d.point([P(*q) for q in sc([(4, 1), (5.5, 1)])], fill=1)
+            cv.add(im, None, flat=DARK)
+            eyes = None
         elif s.helm == 'kettle':
             # open kettle hat over a mail coif: the face shows
             im, d = cv.new()

@@ -64,6 +64,11 @@ export const SYNERGIES: SynergyDef[] = [
     { n: 2, text: 'ATK +4%', apply: b => { b.atkPct += 0.04; } },
     { n: 3, text: 'HP +6%', apply: b => { b.hpPct += 0.06; } },
     { n: 5, text: 'ดาเมจคริ +15%', apply: b => { b.critDmg += 0.15; } }] },
+  // eastern: the way of the blade (no GDD number given): keener edges, faster forms, then stronger arms
+  { family: 'eastern', name: 'วิถีตะวันออก', icon: '⛩', tiers: [
+    { n: 2, text: 'คริติคอล +4%', apply: b => { b.critAdd += 0.04; } },
+    { n: 3, text: 'คูลดาวน์ -6%', apply: b => { b.cdr += 0.06; } },
+    { n: 5, text: 'ATK +8%', apply: b => { b.atkPct += 0.08; } }] },
   // GDD ch.12: dragon 3 = damage vs bosses (+12% in the GDD; trimmed to +5%, burn tiers 20/25 -> 10/15, after balance sims)
   { family: 'dragon', name: 'สายเลือดมังกร', icon: '🐉', tiers: [
     { n: 2, text: 'ATK +3% และไฟลุกแรงขึ้น 10%', apply: b => { b.atkPct += 0.03; b.burnDmg += 0.10; } },

@@ -147,6 +147,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K128: { main: 'lance', shield: false }, // spear
   K129: { main: 'staff', shield: false }, // lantern staff
   K130: { main: 'lance', shield: false }, // trident
+  // Eastern family
+  K131: { main: 'sword', shield: false }, // katana
+  K132: { main: 'sword', shield: false }, // katana
+  K133: { main: 'mace', shield: false }, // kanabo
+  K134: { main: 'staff', shield: false }, // war fan + banner
+  K135: { main: 'sword', shield: true }, // jian + jade shield
+  K136: { main: 'lance', shield: false }, // guandao
+  K137: { main: 'mace', shield: false }, // qi fists
+  K138: { main: 'staff', shield: false }, // flying sword
+  K139: { main: 'staff', shield: false }, // lotus staff
+  K140: { main: 'mace', shield: true }, // war discs
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

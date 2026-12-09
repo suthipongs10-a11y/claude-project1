@@ -577,6 +577,53 @@ KNIGHTS = {
     'k130': Spec(armor='teal_dk', helm_ramp='bronze_gr', trim='gold', cloth='teal_dk', helm='crest', crest='fins',
                  crest_ramp='bronze_gr', weapon='trident', style='melee1h', scales=True, cape_len=3, tattered=True,
                  mount='serpent', mount_ramp='teal_dk', mount_mane='bronze_gr', glow='teal', smear='teal'),
+    # ---- Eastern family (K131-K140)
+    # K131 Takemori: indigo lacquered o-yoroi, crescent kabuto, a katana.
+    'k131': Spec(armor='navy', helm_ramp='navy', trim='gold', cloth='navy_cl', helm='kabuto', maedate='crescent',
+                 mask='iron_dark', weapon='sabre', blade='steel_w', style='melee1h', cape=False, skirt='tattered',
+                 skirt_cloth='navy_cl', skirt_len=0.6, pauldron='layered', paul=5.5, eyes='ice', glow='ice', smear='ice'),
+    # K132 Renzo: ragged rust cloak, straw kasa hat, a katana.
+    'k132': Spec(armor='iron_dark', trim='bronze', cloth='rust_cl', hood='cloth_dk', helm='kasa', face='skin',
+                 weapon='sabre', blade='steel_lt', style='melee1h', build='light', cape_len=4, tattered=True, scarf=True,
+                 skirt='tattered', skirt_cloth='leather', skirt_len=0.7, glow='orange', smear='fire'),
+    # K133 Kagoru: crimson oni armour, horned kabuto with a red demon mask, a spiked kanabo club.
+    'k133': Spec(armor='crimson', helm_ramp='crimson', trim='gold', cloth='blood', helm='kabuto', maedate='horns',
+                 horns='bone', mask='red', weapon='morningstar', haft='wood', style='melee1h', build='heavy', cape=False,
+                 skirt='tattered', skirt_cloth='blood', skirt_len=0.6, pauldron='layered', paul=6, eyes='orange',
+                 glow='orange', smear='fire'),
+    # K134 Matsura: black-gold o-yoroi, antlered kabuto, a war fan and a clan banner.
+    'k134': Spec(armor='obsidian', helm_ramp='obsidian', trim='gold', cloth='blood', helm='kabuto', maedate='antler',
+                 mask='iron_dark', weapon='sceptre', offweapon='banner', pennant='red', haft='wood', style='melee1h',
+                 cape=False, skirt='tattered', skirt_cloth='ochre', skirt_len=0.6, pauldron='layered', paul=5.5,
+                 glow='gold', smear='gold'),
+    # K135 Yu Lan: jade-green scale plate, finned helm, a straight jian and a round jade shield.
+    'k135': Spec(armor='moss', helm_ramp='moss', trim='gold', cloth='forest', helm='kettle', face='skin', plume='white_w', plume_shape='back',
+                 weapon='sword', blade='steel_w', offhand='round', shield_face='moss', shield_rim='gold', style='shield',
+                 scales=True, cape_len=3, tattered=True, tabard=True, tab_cloth='forest', tab_len=14, emblem='sun',
+                 glow='green', smear='green'),
+    # K136 Zhen Wei: imperial red lamellar, tall plumed helm, a guandao halberd.
+    'k136': Spec(armor='crimson', helm_ramp='gold', trim='gold', cloth='red', helm='kettle', plume='red', plume_shape='up',
+                 face='skin', weapon='halberd', haft='gold', style='melee1h', build='heavy', cape_len=4, tabard=True,
+                 tab_cloth='red', tab_len=15, tab_trim=True, emblem='sun', pauldron='layered', paul=5.5,
+                 glow='gold', smear='gold'),
+    # K137 Shen Rui: monk's cream and blue robes, topknot, bare fists wreathed in golden qi.
+    'k137': Spec(armor='cream', trim='gold', cloth='navy_cl', helm='hood', hood='navy_cl', face='skin', weapon='fist', style='melee1h', build='light', cape=False, scarf=True,
+                 skirt='robe', skirt_cloth='cream', skirt_len=0.8, wisps='gold', glow='gold', smear='gold'),
+    # K138 Ling Xia: silver-lilac plate, winged crest helm, a floating spirit sword.
+    'k138': Spec(armor='steel_w', helm_ramp='steel_w', trim='violet_br', cloth='lilac', helm='winged', weapon='runeblade',
+                 blade='violet_br', style='melee1h', build='light', cape_len=4, tattered=True, skirt='robe',
+                 skirt_cloth='lilac', skirt_len=0.9, tabard=True, tab_cloth='violet', tab_len=15, emblem='cross',
+                 wisps='purple', glow='purple', smear='violet'),
+    # K139 Mei Xue: pink lotus robes, a lotus-headed staff, falling petals.
+    'k139': Spec(armor='white_w', trim='gold', cloth='lilac', hood='lilac', helm='mage', face='skin', weapon='crook', haft='gold',
+                 style='staff', build='light', cape_len=4, tattered=True, skirt='robe', skirt_cloth='lilac',
+                 skirt_len=1.0, tabard=True, tab_cloth='teal_dk', tab_len=15, tab_trim=True, emblem='sun',
+                 wisps='red', glow='red', smear='blood'),
+    # K140 Varaksha: bronze demon plate, a crowned asura mask, twin war discs.
+    'k140': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='blood', helm='kabuto', maedate='horns',
+                 horns='gold', mask='red', crown=True, weapon='fist', offhand='round', shield_face='bronze',
+                 shield_rim='gold', style='shield', build='heavy', cape=False, skirt='tattered', skirt_cloth='blood',
+                 skirt_len=0.6, pauldron='spiked', spike_ramp='bronze', paul=6, eyes='orange', glow='orange', smear='fire'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

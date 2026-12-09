@@ -85,7 +85,9 @@ const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004
   M_SPIRIT: 0x80d0ff, M_FOX: 0xffa040, M_PUPPET: 0xffc080, M_GOLEM: 0xffa030, M_IMP: 0xff4040, M_ECHO: 0xb080ff,
   M_LEGIONARY: 0xffd060, M_ANCESTOR: 0x60f0c0,
   K121: 0x90e060, K122: 0xffc040, K123: 0xa0c8ff, K124: 0xffd070, K125: 0xff3050, K126: 0xb0d8ff, K127: 0xff9030,
-  K128: 0xffd060, K129: 0xe0a0ff, K130: 0x40e0c0 };
+  K128: 0xffd060, K129: 0xe0a0ff, K130: 0x40e0c0,
+  K131: 0x80a8ff, K132: 0xff9040, K133: 0xff5030, K134: 0xffd050, K135: 0x60e890, K136: 0xff6040, K137: 0xffe070,
+  K138: 0xc090ff, K139: 0xff90c0, K140: 0xffa030 };
 /** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
 const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
   E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };
