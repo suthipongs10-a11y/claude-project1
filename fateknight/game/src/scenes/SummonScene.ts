@@ -759,8 +759,8 @@ export class SummonScene extends Phaser.Scene {
     // only the core is cropped (the soft aura just fades in); a line of light runs down the crop edge so it never reads as a hard cut
     const v = { k: 0 };
     core.setCrop(0, 0, tw, 0);
-    const edge = this.img('streak', x, y0, pale(col, 0.4), tw * s * 0.9 / 128, 0.5, depth + 2, 0);
-    this.tweens.add({ targets: edge, alpha: { from: 0, to: Math.min(0.8, alpha * 1.4) }, duration: o.ms * 0.15 });
+    const edge = this.img('streak', x, y0, pale(col, 0.4), tw * s * 0.9 / 128, 0.8, depth + 2, 0);
+    this.tweens.add({ targets: edge, alpha: { from: 0, to: Math.min(0.55, alpha * 1.2) }, duration: o.ms * 0.15 });
     this.tweens.add({ targets: v, k: 1, duration: o.ms, ease: 'Sine.easeInOut',
       onUpdate: () => { core.setCrop(0, 0, tw, th * v.k); edge.setY(core.y + th * s * v.k); },
       onComplete: () => this.tweens.add({ targets: edge, alpha: 0, duration: 250, onComplete: () => edge.destroy() }) });
