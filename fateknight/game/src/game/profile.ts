@@ -47,6 +47,8 @@ export interface Profile {
   res: Resources;
   roster: KnightRec[];
   rosterCap: number;
+  /** collection book: best rarity ever obtained per class id */
+  dex?: Record<string, number>;
   items: Item[];
   formation: (string | null)[]; // 5 slots: 0-1 front, 2-4 back
   pity: Pity;
@@ -150,6 +152,7 @@ export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[
     const res = summonOne(r, p.pity, nextId(p, 'k'));
     p.stats.summons++;
     p.roster.push(toRec(p, res.knight));
+    dexMark(p, res.knight.classId, res.knight.rarity);
     got.push(res);
   }
   commitRng(p, r);
@@ -159,6 +162,17 @@ export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[
     if (free >= 0) p.formation[free] = g.knight.uuid;
   }
   return { res: ok(), got };
+}
+
+export function dexMark(p: Profile, classId: string, rarity: number) {
+  const d = (p.dex ??= {});
+  if (d[classId] === undefined || d[classId] < rarity) d[classId] = rarity;
+}
+/** the collection book, topped up from everyone currently or formerly in the roster (covers old saves and starters) */
+export function dexOf(p: Profile): Record<string, number> {
+  for (const k of p.roster) dexMark(p, k.classId, k.rarity);
+  for (const f of p.fallen) dexMark(p, f.classId, f.rarity);
+  return p.dex!;
 }
 
 /** Knight Barracks building (GDD ch.21): each level adds roster slots; gold 250xN^2 + ore 20xN, gated by tower progress */

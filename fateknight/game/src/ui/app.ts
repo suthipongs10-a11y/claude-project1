@@ -16,8 +16,9 @@ import { SKILL_TH } from '../scenes/barks';
 import { ico } from './icons';
 import { derive, heroName, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight';
 import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SUMMON_COST, trainGold, type SummonResult } from '../core/meta';
+import { DEX, DEX_FAMILIES, type DexEntry } from '../core/dex';
 import {
-  autoEquip, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
+  autoEquip, dexOf, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
   fuse, fusionBlock, fusionCandidates, fusionCost, gearFxFor, salvageMany, salvageValue,
   newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
   type KnightRec, type Profile, type Resources, type Result,
@@ -30,9 +31,9 @@ import { SPRITES } from '../scenes/BootScene';
 import type { BattleInit } from '../scenes/BattleScene';
 import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from '../scenes/SummonScene';
 
-type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen';
+type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
-  ['smith', 'ช่างตีเหล็ก', 'tab_forge'], ['fallen', 'สุสาน', 'tab_crypt']];
+  ['smith', 'ช่างตีเหล็ก', 'tab_forge'], ['fallen', 'สุสาน', 'tab_crypt'], ['dex', 'สมุดอัศวิน', 'crest_fateknight']];
 /** illustrated UI art lives under /ui-art (served from its own host in production; never import it through Vite) */
 const ART = '/ui-art/';
 type ResKey = keyof Resources;
@@ -285,7 +286,7 @@ export class App {
           h('img', { src: `${ART}${icon}.webp`, alt: '' }), h('span', {}, label),
           id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null)));
       body = this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
-        : this.tab === 'smith' ? this.viewSmith() : this.viewFallen();
+        : this.tab === 'smith' ? this.viewSmith() : this.tab === 'dex' ? this.viewDex() : this.viewFallen();
     }
     this.root.dataset.scene = inRun ? 'run' : this.tab;
     this.root.classList.toggle('sm-mode', this.tab === 'summon' && !p.run);
@@ -1318,6 +1319,65 @@ export class App {
   }
 
   // ------------------------------------------------------------------ hall of the fallen
+  // ------------------------------------------------------------------ collection book
+  private dexFam = 'all';
+  private dexShow: 'all' | 'owned' | 'missing' = 'all';
+
+  viewDex(): HTMLElement {
+    const own = dexOf(this.p);
+    const live = (id: string) => !!CLASSES[id];
+    const got = DEX.filter(d => own[d.id] !== undefined).length, inGame = DEX.filter(d => live(d.id)).length;
+    const chip = (on: boolean, label: Child | Child[], pick: () => void) => fchip(on, label, () => { pick(); this.render(); });
+    const fams = DEX_FAMILIES.filter(([f]) => this.dexFam === 'all' || this.dexFam === f);
+    const tile = (d: DexEntry) => {
+      const r = own[d.id], has = r !== undefined, on = live(d.id);
+      return h('div.dx' + (has ? `.has.dr${r}` : on ? '.miss' : '.soon'), { style: has ? `--rc: var(--r${r})` : '', onclick: () => this.dexInfo(d) },
+        h('div.dx-art', {}, h('img', { src: `assets/dex/${d.id}.webp`, alt: '', loading: 'lazy', draggable: 'false' }),
+          !on ? h('span.dx-soon', {}, 'เร็วๆ นี้') : null),
+        h('div.dx-no', {}, d.id.replace('K', 'No.')),
+        h('div.dx-nm', {}, has || on ? d.hero : '???'),
+        h('div.dx-cl', {}, has ? stars(r) : d.name));
+    };
+    return h('div.page', {},
+      banner('สมุดอัศวิน'),
+      h('div.panel', {},
+        h('div.dx-head', {},
+          h('h3', {}, `สะสมแล้ว ${got} / ${DEX.length} อัศวิน`),
+          h('div.bar.dx-bar', {}, h('i', { style: `width:${(got / DEX.length) * 100}%` })),
+          h('div.dim', {}, `ตอนนี้อัญเชิญได้ ${inGame} อัศวิน (ได้แล้ว ${DEX.filter(d => live(d.id) && own[d.id] !== undefined).length}/${inGame}) • อีก ${DEX.length - inGame} อัศวินจะทยอยเปิดให้อัญเชิญ • ดาวคือระดับสูงสุดที่เคยได้`)),
+        h('div.filters', {},
+          h('div.fgroup', {}, chip(this.dexShow === 'all', 'ทั้งหมด', () => { this.dexShow = 'all'; }), chip(this.dexShow === 'owned', 'ได้แล้ว', () => { this.dexShow = 'owned'; }),
+            chip(this.dexShow === 'missing', 'ยังไม่ได้', () => { this.dexShow = 'missing'; })),
+          h('div.fgroup', {}, chip(this.dexFam === 'all', 'ทุกตระกูล', () => { this.dexFam = 'all'; }),
+            ...DEX_FAMILIES.map(([f, th]) => chip(this.dexFam === f, th, () => { this.dexFam = f; })))),
+        ...fams.map(([f, th]) => {
+          const all = DEX.filter(d => d.family === f);
+          const list = all.filter(d => this.dexShow === 'all' || (own[d.id] !== undefined) === (this.dexShow === 'owned'));
+          if (!list.length) return null;
+          return h('div.dx-fam', {},
+            h('div.dx-ft', {}, h('b', {}, `ตระกูล${th}`), h('span.dim', {}, ` ${all.filter(d => own[d.id] !== undefined).length}/${all.length}`)),
+            h('div.dx-grid', {}, ...list.map(tile)));
+        })));
+  }
+
+  private dexInfo(d: DexEntry) {
+    const r = dexOf(this.p)[d.id], c = CLASSES[d.id];
+    const fam = DEX_FAMILIES.find(([f]) => f === d.family)![1];
+    this.openModal(() => h('div', {},
+      h('div.dx-info', {},
+        h('div.dx' + (r !== undefined ? `.has.dr${r}` : c ? '.miss' : '.soon'), { style: r !== undefined ? `--rc: var(--r${r})` : '' }, h('div.dx-art', {}, h('img', { src: `assets/dex/${d.id}.webp`, alt: '' }))),
+        h('div', {},
+          h('div.dim', {}, d.id.replace('K', 'No.')),
+          h('h2', {}, c || r !== undefined ? d.hero : '???'),
+          h('div', {}, c ? `${c.nameTh} • ` : '', d.name),
+          h('div.dim', {}, `ตระกูล${fam}`),
+          c ? h('div', { style: 'margin-top:6px' }, roleTag(d.id)) : null,
+          h('div', { style: 'margin-top:10px' },
+            r !== undefined ? h('span', {}, 'ระดับสูงสุดที่เคยได้: ', rar(r), ' ', stars(r))
+              : c ? h('span.dim', {}, 'ยังไม่เคยได้ — อัญเชิญได้ที่แท่นอัญเชิญ') : h('span.dim', {}, 'ยังไม่เปิดให้อัญเชิญ — จะมาในอัปเดตถัดไป')))),
+      h('div.row', { style: 'margin-top:12px' }, h('button', { onclick: () => this.closeModal() }, 'ปิด'))));
+  }
+
   viewFallen(): HTMLElement {
     const p = this.p;
     return h('div.page', {},

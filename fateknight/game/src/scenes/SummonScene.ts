@@ -630,25 +630,38 @@ export class SummonScene extends Phaser.Scene {
     this.tweens.add({ targets: this.st[i], sword: 1.3, duration: 700 });
   }
 
+  /** a wing of light: a fan of feathers rooted at (x, y), opening outwards on `side`; `len` = longest feather in px */
+  private featherWing(x: number, y: number, side: number, len: number, col: number, alpha: number, depth: number, ms: number) {
+    const n = 6, out: Img[] = [];
+    for (let j = 0; j < n; j++) {
+      const f = j / (n - 1);
+      const sy = len * (1 - 0.45 * f) / 72, sx = Math.max(0.35, sy * 0.55);
+      const rot = side * (0.35 + f * 1.15);
+      const w = this.img('feather', x, y, j ? col : pale(col, 0.3), sx, sy * 0.25, depth, 0).setOrigin(0.5, 1).setRotation(side * 0.15);
+      this.tweens.add({ targets: w, rotation: rot, scaleY: sy, alpha: alpha * (1 - 0.35 * f), duration: ms, delay: j * 40, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: w, rotation: rot - side * (0.05 + f * 0.06), duration: 1300, yoyo: true, repeat: -1, delay: ms + j * 40, ease: 'Sine.easeInOut' });
+      out.push(w);
+    }
+    return out;
+  }
+
   /** a pair of wings of light opens behind a statue */
   private statueWings(i: number, col: number, R: number) {
     const [cx, cy] = CHEST[i];
-    const k = 0.5 + (R - 4) * 0.06;
-    for (const side of [-1, 1]) {
-      const w = this.img('wing', cx + side * 6, cy, col, k * 0.2, k * 0.3, D.statueFx - 1, 0).setOrigin(side < 0 ? 0.94 : 0.06, 0.78).setFlipX(side > 0);
-      this.tweens.add({ targets: w, scaleX: k, scaleY: k, alpha: 0.42 + (R - 4) * 0.05, duration: 900, ease: 'Back.easeOut' });
-      this.tweens.add({ targets: w, scaleY: k * 0.9, rotation: side * -0.06, duration: 1400, yoyo: true, repeat: -1, delay: 900, ease: 'Sine.easeInOut' });
-      this.column.push(w);
-    }
+    const len = 78 + (R - 4) * 8;
+    for (const side of [-1, 1]) this.column.push(...this.featherWing(cx + side * 8, cy + 4, side, len, col, 0.8 + (R - 4) * 0.05, D.statueFx - 1, 900));
     audio.play('sm_rise', 0, 0.4);
   }
 
   /** a pillar of light rises from a statue's pedestal into the sky */
   private pedestalPillar(i: number, col: number, R: number) {
     const [x, y] = PEDESTAL[i];
-    const p = this.img('beam', x, y, col, 0.35 + (R - 4) * 0.05, 0, D.statueFx - 2, 0.32).setOrigin(0.5, 1);
-    this.tweens.add({ targets: p, scaleY: (y + 10) / 384, duration: 700, ease: 'Cubic.easeOut' });
-    this.tweens.add({ targets: p, alpha: 0.18, duration: 600, yoyo: true, repeat: -1, delay: 700, ease: 'Sine.easeInOut' });
+    // a narrow bright shaft with a white core, so it reads as a pillar over the statue rather than a tint
+    const p = this.img('beam', x, y, col, 0.34 + (R - 4) * 0.04, 0, D.statueFx - 2, 1).setOrigin(0.5, 1);
+    const c = this.img('beam', x, y, pale(col, 0.5), 0.1, 0, D.statueFx - 2, 0.9).setOrigin(0.5, 1);
+    this.tweens.add({ targets: [p, c], scaleY: (y + 10) / 384, duration: 700, ease: 'Cubic.easeOut' });
+    this.tweens.add({ targets: [p, c], alpha: '*=0.6', duration: 600, yoyo: true, repeat: -1, delay: 700, ease: 'Sine.easeInOut' });
+    this.column.push(c);
     this.vfx.flare(x, y, col, 1.1, 500);
     this.column.push(p);
   }
@@ -672,7 +685,7 @@ export class SummonScene extends Phaser.Scene {
       const bead = this.img('flare', sx, sy, col, k ? 0.22 : 0.3, k ? 0.22 : 0.3, D.light);
       this.tweens.add({ targets: bead, x: tx, y: ty, duration: 420, ease: 'Cubic.easeIn', onComplete: () => {
         bead.destroy();
-        this.vfx.flare(tx, ty, col, (k ? 0.6 : 1) + R * 0.06, 360);
+        this.vfx.flare(tx, ty, col, k ? 0.4 + Math.min(R, 5) * 0.03 : 0.8 + R * 0.04, 360);
         if (k === 0 && tx > AX) { this.shake(260, 0.003 + R * 0.0005); audio.play('sm_absorb', 0, 0.7); }
         else if (k && tx > AX) audio.play('sm_rune', 0, 0.35, k % 8);
       } });
@@ -743,9 +756,14 @@ export class SummonScene extends Phaser.Scene {
     const aura = this.img('sm_spirit', x, y0, col, s * 1.07, s * 1.04, depth, 0).setOrigin(0.5, 0).setFlipX(!!o.flip);
     const core = this.img('sm_spirit', x, y0, pale(col, 0.2), s, s, depth + 1, 0).setOrigin(0.5, 0).setFlipX(!!o.flip);
     const layers = [aura, core];
+    // only the core is cropped (the soft aura just fades in); a line of light runs down the crop edge so it never reads as a hard cut
     const v = { k: 0 };
-    for (const l of layers) l.setCrop(0, 0, tw, 0);
-    this.tweens.add({ targets: v, k: 1, duration: o.ms, ease: 'Sine.easeInOut', onUpdate: () => { for (const l of layers) l.setCrop(0, 0, tw, th * v.k); } });
+    core.setCrop(0, 0, tw, 0);
+    const edge = this.img('streak', x, y0, pale(col, 0.4), tw * s * 0.9 / 128, 0.5, depth + 2, 0);
+    this.tweens.add({ targets: edge, alpha: { from: 0, to: Math.min(0.8, alpha * 1.4) }, duration: o.ms * 0.15 });
+    this.tweens.add({ targets: v, k: 1, duration: o.ms, ease: 'Sine.easeInOut',
+      onUpdate: () => { core.setCrop(0, 0, tw, th * v.k); edge.setY(core.y + th * s * v.k); },
+      onComplete: () => this.tweens.add({ targets: edge, alpha: 0, duration: 250, onComplete: () => edge.destroy() }) });
     this.tweens.add({ targets: aura, alpha: o.aura ?? alpha * 0.4, duration: o.ms });
     this.tweens.add({ targets: core, alpha, duration: o.ms });
     this.tweens.add({ targets: layers, y: top, duration: o.ms * 1.6, ease: 'Sine.easeOut' });
@@ -822,13 +840,7 @@ export class SummonScene extends Phaser.Scene {
       const layers = this.spiritImgs.filter(o => o.texture.key === 'sm_spirit' && o.depth >= D.spirit + 1);
       this.tweens.add({ targets: layers, y: '+=12', duration: gaze, ease: 'Sine.easeInOut' });
       const [wx, wy] = main.at(0.5, 0.33);
-      const k = main.s * 1.9;
-      wings = [-1, 1].map(side => {
-        const w = this.img('wing', wx + side * 8, wy + 12, col, k * 0.2, k * 0.3, D.spirit, 0).setOrigin(side < 0 ? 0.94 : 0.06, 0.78).setFlipX(side > 0);
-        this.tweens.add({ targets: w, scaleX: k, scaleY: k, alpha: 0.4, duration: gaze, ease: 'Back.easeOut' });
-        this.tweens.add({ targets: w, rotation: side * -0.08, scaleY: k * 0.92, duration: 1300, yoyo: true, repeat: -1, delay: gaze, ease: 'Sine.easeInOut' });
-        return w;
-      });
+      wings = [-1, 1].flatMap(side => this.featherWing(wx + side * 10, wy + 14, side, main.th * main.s * 0.5, col, 0.65, D.spirit, gaze));
       this.spiritImgs.push(...wings);
       // its gaze lands on the dais: the crosses answer
       for (const c of this.cross) this.tweens.add({ targets: c, v: 1.1, duration: 300, yoyo: true });
@@ -845,8 +857,8 @@ export class SummonScene extends Phaser.Scene {
         this.vfx.ring(AX, DAIS.y, col, 60 + k * 20, 700, 0.14);
         audio.play('sm_rune', 0, 0.45, 5 + k);
       });
-      this.vfx.flare(hlx, hly, col, 1.0, 700);
-      this.tweens.add({ targets: wings, alpha: 0.65, duration: hold * 0.4, yoyo: true, ease: 'Sine.easeInOut' });
+      this.vfx.flare(hlx, hly, col, 0.55, 700);
+      this.tweens.add({ targets: wings, alpha: '*=1.5', duration: hold * 0.4, yoyo: true, ease: 'Sine.easeInOut' });
       this.tweens.add({ targets: main.core, alpha: coreA + 0.12, duration: hold * 0.5, yoyo: true });
       audio.play('sm_glint', 0, 0.8);
       // r6+: the flanking spirits cross their beams over the dais
@@ -885,8 +897,8 @@ export class SummonScene extends Phaser.Scene {
     // and drives it down into the dais
     this.at(t + appear + gaze + hold + raise, () => {
       const y0 = orb.y;
-      const col2 = this.img('beam', AX, DAIS.y, col, 0.5, 0, D.light + 3, 0.6).setOrigin(0.5, 1);
-      const core2 = this.img('beam', AX, DAIS.y, 0xffffff, 0.16, 0, D.light + 4, 0.7).setOrigin(0.5, 1);
+      const col2 = this.img('beam', AX, DAIS.y, col, 0.5, 0, D.light + 3, 0.5).setOrigin(0.5, 1);
+      const core2 = this.img('beam', AX, DAIS.y, 0xffffff, 0.16, 0, D.light + 4, 0.5).setOrigin(0.5, 1);
       this.column.push(col2, core2);
       const tr = this.vfx.trail(orb, 'orb', [col, 0xffffff], 0.6, 12, 500);
       this.seq.push(tr.em);
@@ -894,8 +906,8 @@ export class SummonScene extends Phaser.Scene {
         onUpdate: () => { const hh = (orb.y - y0) / 384; col2.setScale(col2.scaleX, Math.max(0, (DAIS.y - y0) / 384 - hh)); col2.setY(DAIS.y); core2.setScale(0.16, col2.scaleY); },
         onComplete: () => { tr.stop(); orb.destroy(); star.destroy(); this.impact(R, col); },
       });
-      this.tweens.add({ targets: [col2, core2], alpha: 0.9, duration: descend });
-      this.at(descend * 0.4, () => this.tweens.add({ targets: [col2], scaleX: 1.1 + (R - 4) * 0.15, duration: descend * 0.6 }));
+      this.tweens.add({ targets: [col2, core2], alpha: 0.7, duration: descend });
+      this.at(descend * 0.4, () => this.tweens.add({ targets: [col2], scaleX: 1.0 + (R - 4) * 0.08, duration: descend * 0.6 }));
       // the spirit bows with the strike
       const layers = this.spiritImgs.filter(o => o.texture.key === 'sm_spirit' && o.depth >= D.spirit + 1);
       this.tweens.add({ targets: [...layers, ...wings], y: '+=16', duration: descend, ease: 'Cubic.easeIn' });
@@ -913,7 +925,7 @@ export class SummonScene extends Phaser.Scene {
 
   /** the power lands: flash, shockwave, the runes blaze */
   private impact(R: number, col: number) {
-    this.flash(180 + R * 20, pale(col, 0.6), 0.5);
+    this.flash(180 + R * 20, pale(col, 0.6), 0.4);
     this.shake(600 + R * 80, 0.006 + (R - 4) * 0.003);
     if (R >= 6) this.hitStop(120 + (R - 6) * 60);
     audio.play('sm_land', 0, 0.5 + (R - 4) * 0.15);
