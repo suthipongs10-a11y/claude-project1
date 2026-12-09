@@ -130,6 +130,7 @@ export class App {
     this.root = document.getElementById('ui')!;
     this.root.classList.add('fk');
     this.p = loadProfile() ?? newProfile();
+    this.testerGift();
     game.events.on('battle-persist', () => {
       const now = performance.now();
       if (now - this.saveT > 900) { this.saveT = now; saveProfile(this.p); }
@@ -141,6 +142,18 @@ export class App {
     // UI click sound for every button
     this.root.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button')) audio.play('click'); }, true);
     document.addEventListener('click', e => { if (!this.root.contains(e.target as Node) && (e.target as HTMLElement).closest('.modal button')) audio.play('click'); }, true);
+  }
+
+  /** pre-release tester links: ?gift=soul10000 (+10,000 soul stones), ?gift=camp40 (barracks to 40 slots). Remove before public launch. */
+  private testerGift() {
+    const u = new URL(location.href), g = u.searchParams.get('gift');
+    if (!g) return;
+    let msg = '';
+    if (g === 'soul10000') { this.p.res.shards += 10000; msg = 'ได้รับหินวิญญาณ 10,000 (ลิงก์ทดสอบ)'; }
+    else if (g === 'camp40') { this.p.rosterCap = Math.max(this.p.rosterCap, 40); msg = 'ขยายค่ายอัศวินเป็น 40 ช่อง (ลิงก์ทดสอบ)'; }
+    u.searchParams.delete('gift');
+    history.replaceState(null, '', u.pathname + u.search + u.hash); // so a refresh does not grant it again
+    if (msg) { saveProfile(this.p); setTimeout(() => this.toast(msg), 1200); }
   }
 
   start() {
