@@ -74,11 +74,11 @@ const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
 
 const STATUS_TH: Record<string, string> = { poison: 'พิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ถูกหมาย', stun: 'มึนงง', weaken: 'อ่อนแรง',
-  curse: 'คำสาป', stagger: 'เซ' };
+  curse: 'คำสาป', stagger: 'เซ', sunder: 'เกราะแตก' };
 const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, slow: 0x6a8cff, mark: 0xff4a8a, stun: 0xffe060, weaken: 0xa070d0,
-  curse: 0x9a3ae0, stagger: 0xfff0a0 };
+  curse: 0x9a3ae0, stagger: 0xfff0a0, sunder: 0xd8a070 };
 /** statuses drawn as a lasting kit bind seal under the target while they last */
-const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark']);
+const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder']);
 const BUFF_TH: Record<string, string> = { guard: 'เกราะมังกร', atk: 'พลังโจมตี ↑', ward: 'ม่านพร' };
 
 interface Backdrop { fires: [number, number][]; fireCol: number; mist: number; mistCol: number; clouds?: { y: number; a: number }; motes: number; moteY: [number, number]; moteCol: number; drift: boolean }
@@ -946,6 +946,22 @@ export class BattleScene extends Phaser.Scene {
         v.ox -= e.toX - e.fromX;
         this.tweens.killTweensOf(v);
         this.tweens.add({ targets: v, ox: 0, oy: 0, duration: 90, ease: 'Quad.easeIn' });
+        break;
+      case 'pull':
+        if (!v) return;
+        // hooked: the engine moved the body; the sprite is yanked across from where it stood
+        v.leapArc = undefined;
+        v.ox -= e.toX - e.fromX; v.oy = (v.oy ?? 0) - (e.toY - e.fromY);
+        this.tweens.killTweensOf(v);
+        this.tweens.add({ targets: v, ox: 0, oy: 0, duration: 160, ease: 'Back.easeOut' });
+        this.float(v, 'ถูกเกี่ยว!', '#ffd27a', 16);
+        audio.play('heavy', 0, 0.6);
+        break;
+      case 'strip':
+        if (!v) return;
+        this.kit.endGuard(v.unit.id);
+        this.vfx.shock(v.unit.x, v.unit.y - (v.unit.boss ? 34 : 22), 0xd8e2f4, 26, 260);
+        this.float(v, 'โล่แตก!', '#d8e2f4', 16);
         break;
       case 'summon': {
         const u = this.st.units.find(x => x.id === e.unit);

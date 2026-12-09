@@ -1,6 +1,6 @@
 {
  "knight_k001_base": {
-  "file": "sprites/knight_k001_base.png",
+  "file": "sprites/knight_k001_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -90,7 +90,7 @@
   }
  },
  "knight_k003_base": {
-  "file": "sprites/knight_k003_base.png",
+  "file": "sprites/knight_k003_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -180,7 +180,7 @@
   }
  },
  "knight_k021_base": {
-  "file": "sprites/knight_k021_base.png",
+  "file": "sprites/knight_k021_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -265,7 +265,7 @@
   }
  },
  "knight_k031_base": {
-  "file": "sprites/knight_k031_base.png",
+  "file": "sprites/knight_k031_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -355,7 +355,7 @@
   }
  },
  "knight_k062_base": {
-  "file": "sprites/knight_k062_base.png",
+  "file": "sprites/knight_k062_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -440,7 +440,7 @@
   }
  },
  "knight_k042_base": {
-  "file": "sprites/knight_k042_base.png",
+  "file": "sprites/knight_k042_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -530,7 +530,7 @@
   }
  },
  "knight_k004_base": {
-  "file": "sprites/knight_k004_base.png",
+  "file": "sprites/knight_k004_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -620,7 +620,7 @@
   }
  },
  "knight_k019_base": {
-  "file": "sprites/knight_k019_base.png",
+  "file": "sprites/knight_k019_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -705,7 +705,7 @@
   }
  },
  "knight_k022_base": {
-  "file": "sprites/knight_k022_base.png",
+  "file": "sprites/knight_k022_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -790,7 +790,7 @@
   }
  },
  "knight_k038_base": {
-  "file": "sprites/knight_k038_base.png",
+  "file": "sprites/knight_k038_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -875,7 +875,7 @@
   }
  },
  "knight_k064_base": {
-  "file": "sprites/knight_k064_base.png",
+  "file": "sprites/knight_k064_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -960,7 +960,637 @@
   }
  },
  "knight_k043_base": {
-  "file": "sprites/knight_k043_base.png",
+  "file": "sprites/knight_k043_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k002_base": {
+  "file": "sprites/knight_k002_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k005_base": {
+  "file": "sprites/knight_k005_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k006_base": {
+  "file": "sprites/knight_k006_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k007_base": {
+  "file": "sprites/knight_k007_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k008_base": {
+  "file": "sprites/knight_k008_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k009_base": {
+  "file": "sprites/knight_k009_base.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "kneel": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   },
+   "rise": {
+    "row": 12,
+    "frames": 8,
+    "fps": 8
+   },
+   "fall": {
+    "row": 13,
+    "frames": 3,
+    "fps": 10
+   }
+  }
+ },
+ "knight_k010_base": {
+  "file": "sprites/knight_k010_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1050,7 +1680,7 @@
   }
  },
  "knight_k081_base": {
-  "file": "sprites/knight_k081_base.png",
+  "file": "sprites/knight_k081_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1140,7 +1770,7 @@
   }
  },
  "knight_k082_base": {
-  "file": "sprites/knight_k082_base.png",
+  "file": "sprites/knight_k082_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1230,7 +1860,7 @@
   }
  },
  "knight_k083_base": {
-  "file": "sprites/knight_k083_base.png",
+  "file": "sprites/knight_k083_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1315,7 +1945,7 @@
   }
  },
  "knight_k084_base": {
-  "file": "sprites/knight_k084_base.png",
+  "file": "sprites/knight_k084_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1405,7 +2035,7 @@
   }
  },
  "knight_k085_base": {
-  "file": "sprites/knight_k085_base.png",
+  "file": "sprites/knight_k085_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1495,7 +2125,7 @@
   }
  },
  "knight_k086_base": {
-  "file": "sprites/knight_k086_base.png",
+  "file": "sprites/knight_k086_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1585,7 +2215,7 @@
   }
  },
  "knight_k087_base": {
-  "file": "sprites/knight_k087_base.png",
+  "file": "sprites/knight_k087_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1675,7 +2305,7 @@
   }
  },
  "knight_k088_base": {
-  "file": "sprites/knight_k088_base.png",
+  "file": "sprites/knight_k088_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1765,7 +2395,7 @@
   }
  },
  "knight_k089_base": {
-  "file": "sprites/knight_k089_base.png",
+  "file": "sprites/knight_k089_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1850,7 +2480,7 @@
   }
  },
  "knight_k090_base": {
-  "file": "sprites/knight_k090_base.png",
+  "file": "sprites/knight_k090_base.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -1940,7 +2570,7 @@
   }
  },
  "e_hollow_squire": {
-  "file": "sprites/e_hollow_squire.png",
+  "file": "sprites/e_hollow_squire.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -2015,7 +2645,7 @@
   }
  },
  "e_grave_archer": {
-  "file": "sprites/e_grave_archer.png",
+  "file": "sprites/e_grave_archer.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -2085,7 +2715,7 @@
   }
  },
  "e_bone_guard": {
-  "file": "sprites/e_bone_guard.png",
+  "file": "sprites/e_bone_guard.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -2160,7 +2790,7 @@
   }
  },
  "e_spore_shaman": {
-  "file": "sprites/e_spore_shaman.png",
+  "file": "sprites/e_spore_shaman.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -2230,7 +2860,7 @@
   }
  },
  "e_moss_druid": {
-  "file": "sprites/e_moss_druid.png",
+  "file": "sprites/e_moss_druid.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -2300,7 +2930,7 @@
   }
  },
  "e_thorn_sentinel": {
-  "file": "sprites/e_thorn_sentinel.png",
+  "file": "sprites/e_thorn_sentinel.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -2375,7 +3005,7 @@
   }
  },
  "e_thorn_beast": {
-  "file": "sprites/e_thorn_beast.png",
+  "file": "sprites/e_thorn_beast.webp",
   "cell": 96,
   "pivot": [
    48,
@@ -2438,7 +3068,7 @@
   }
  },
  "e_briar_wolf": {
-  "file": "sprites/e_briar_wolf.png",
+  "file": "sprites/e_briar_wolf.webp",
   "cell": 96,
   "pivot": [
    48,
@@ -2501,7 +3131,7 @@
   }
  },
  "minion_bone_wyrm": {
-  "file": "sprites/minion_bone_wyrm.png",
+  "file": "sprites/minion_bone_wyrm.webp",
   "cell": 96,
   "pivot": [
    48,
@@ -2564,7 +3194,7 @@
   }
  },
  "b_thorn_knight": {
-  "file": "sprites/b_thorn_knight.png",
+  "file": "sprites/b_thorn_knight.webp",
   "cell": 144,
   "pivot": [
    60,
@@ -2639,7 +3269,7 @@
   }
  },
  "b_briar_warden": {
-  "file": "sprites/b_briar_warden.png",
+  "file": "sprites/b_briar_warden.webp",
   "cell": 144,
   "pivot": [
    60,
@@ -2714,7 +3344,7 @@
   }
  },
  "fx": {
-  "file": "sprites/fx.png",
+  "file": "sprites/fx.webp",
   "cell": 32,
   "pivot": [
    16,
@@ -2779,7 +3409,7 @@
   }
  },
  "fxl": {
-  "file": "sprites/fxl.png",
+  "file": "sprites/fxl.webp",
   "cell": 64,
   "pivot": [
    32,

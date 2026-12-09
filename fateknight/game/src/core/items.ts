@@ -27,6 +27,14 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K038: { main: 'staff', shield: false },
   K064: { main: 'staff', shield: false },
   K043: { main: 'greatsword', shield: false },
+  // Martial family
+  K002: { main: 'greatsword', shield: false },
+  K005: { main: 'lance', shield: false },
+  K006: { main: 'lance', shield: false }, // halberd
+  K007: { main: 'axe', shield: false },
+  K008: { main: 'axe', shield: false }, // two-handed war hammer
+  K009: { main: 'mace', shield: true }, // flail + round shield
+  K010: { main: 'mace', shield: false }, // gauntlets (blunt)
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

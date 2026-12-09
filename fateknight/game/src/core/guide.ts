@@ -46,7 +46,7 @@ const TARGET_TH: Record<TargetShape, string> = {
   enemy_cone: 'ศัตรูตรงหน้าและอีก 2 ตัวที่ยืนใกล้กัน (ลมหายใจ)',
 };
 const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง', weaken: 'อ่อนแรง',
-  curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)' };
+  curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)', sunder: 'เกราะแตก (เกราะและต้านเวท -25%)' };
 const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ' };
 const STATUS_SEC = 3; // same as battle.ts
 
@@ -59,10 +59,12 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.drain) s += ` ดูดเลือด ${Math.round(e.drain * 100)}%`;
       return s;
     }
-    case 'heal': return `ฟื้น HP (แรงตาม${healer ? 'พลังเวท' : ' WIS'})`;
+    case 'heal': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}ฟื้น HP (แรงตาม${healer ? 'พลังเวท' : ' WIS'})`;
     case 'status': return `${e.chance && e.chance < 1 ? `โอกาส ${Math.round(e.chance * 100)}% ` : ''}ทำให้${STATUS_TH[e.status]} ${(e.turns * STATUS_SEC).toFixed(1)} วิ`;
-    case 'barrier': return `โล่พลัง ${Math.round(e.pctMaxHp * 100)}% ของ HP สูงสุด${e.ofCaster ? 'ของผู้ร่าย' : ''}`;
+    case 'barrier': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}โล่พลัง ${Math.round(e.pctMaxHp * 100)}% ของ HP สูงสุด${e.ofCaster ? 'ของผู้ร่าย' : ''}`;
     case 'guard': return 'เข้าไปรับดาเมจแทน';
+    case 'pull': return 'เกี่ยวเป้าหมายมายืนตรงหน้า ท่าที่ง้างอยู่หลุด (บอสไม่ขยับ)';
+    case 'strip': return 'ทำลายโล่พลังและบัฟลดดาเมจของเป้าหมาย';
     case 'cleanse': return `ล้างสถานะผิดปกติ ${e.count} อย่าง`;
     case 'selfCost': return `แลกด้วย HP ตัวเอง ${Math.round(e.pctMaxHp * 100)}%`;
     case 'buff': {

@@ -10,9 +10,10 @@ export type Effect =
   | { kind: 'damage'; coef: number; type: DamageType; ignoreArmor?: number; markBonus?: number; drain?: number;
       /** extra damage per stack of this status already on the target (e.g. burn) */
       stackBonus?: { status: StatusId; per: number } }
-  | { kind: 'heal'; coef: number }
+  /** `to`: who it lands on when the skill aims elsewhere (a strike that also patches up the team) */
+  | { kind: 'heal'; coef: number; to?: TargetShape }
   | { kind: 'status'; status: StatusId; turns: number; chance?: number; stacks?: number }
-  | { kind: 'barrier'; pctMaxHp: number; ofCaster?: boolean }
+  | { kind: 'barrier'; pctMaxHp: number; ofCaster?: boolean; to?: TargetShape }
   | { kind: 'guard' }
   | { kind: 'cleanse'; count: number }
   | { kind: 'selfCost'; pctMaxHp: number }
@@ -25,7 +26,11 @@ export type Effect =
   /** draw nearby melee foes onto the caster */
   | { kind: 'taunt'; radius: number }
   /** call a temporary minion (GDD: max 2 per team, no roster slot, no loot / EXP) */
-  | { kind: 'summon'; minion: string; hpPct: number; atkPct: number; sec: number };
+  | { kind: 'summon'; minion: string; hpPct: number; atkPct: number; sec: number }
+  /** hook: drag each target to stand in front of the caster (bosses do not move) */
+  | { kind: 'pull' }
+  /** chain swing: knock away the targets' barrier and damage-reduction buffs */
+  | { kind: 'strip' };
 
 export type TargetShape =
   | 'enemy_front' | 'enemy_any_lowest' | 'enemy_line2' | 'enemy_all'
@@ -81,7 +86,7 @@ export interface KitFx {
   summon?: boolean;
 }
 
-export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger';
+export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder';
 /** timed boons (never cleansed, never shortened by tenacity): damage reduction, attack up, debuff ward */
 export type BuffId = 'guard' | 'atk' | 'ward';
 
@@ -134,6 +139,21 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['INT', 'DEX'], secondary: ['WIS', 'LUK'], range: 'ranged', skills: ['SK_ARC_01', 'SK_ARC_U'], sprite: 'knight_k064_base', basic: 'BASIC_MAGIC' },
   K043: { id: 'K043', hero: 'Vorren', name: 'Death Knight', nameTh: 'อัศวินมรณะ', role: 'DPS', family: 'dark', base: B('15/14/11/8/11/6/8/7'),
     primary: ['STR', 'VIT'], secondary: ['INT', 'DEF'], range: 'melee', skills: ['SK_DEATH_01', 'SK_DEATH_U'], sprite: 'knight_k043_base' },
+  // Martial family (GDD appendix A1, K001-K010; K003 Shield Knight plays in the guardian family)
+  K002: { id: 'K002', hero: 'Brannoc', name: 'Greatsword Knight', nameTh: 'อัศวินดาบใหญ่', role: 'DPS', family: 'martial', base: B('17/13/10/9/4/6/11/8'),
+    primary: ['STR', 'VIT'], secondary: ['DEX', 'DEF'], range: 'melee', skills: ['SK_GSWORD_01', 'SK_GSWORD_U'], sprite: 'knight_k002_base' },
+  K005: { id: 'K005', hero: 'Rowan', name: 'Lance Knight', nameTh: 'อัศวินทวน', role: 'Support', family: 'martial', base: B('12/12/10/12/6/12/10/8'),
+    primary: ['STR', 'WIS'], secondary: ['AGI', 'VIT'], range: 'melee', skills: ['SK_LANCE_01', 'SK_LANCE_U'], sprite: 'knight_k005_base' },
+  K006: { id: 'K006', hero: 'Garran', name: 'Halberd Knight', nameTh: 'อัศวินง้าว', role: 'Control', family: 'martial', base: B('13/13/11/9/6/8/12/8'),
+    primary: ['STR', 'DEX'], secondary: ['VIT', 'WIS'], range: 'melee', skills: ['SK_HALB_01', 'SK_HALB_U'], sprite: 'knight_k006_base' },
+  K007: { id: 'K007', hero: 'Hilda', name: 'Axe Knight', nameTh: 'อัศวินขวาน', role: 'DPS', family: 'martial', base: B('16/13/10/10/5/6/12/8'),
+    primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_AXE_01', 'SK_AXE_U'], sprite: 'knight_k007_base' },
+  K008: { id: 'K008', hero: 'Torren', name: 'Hammer Knight', nameTh: 'อัศวินค้อน', role: 'Tank', family: 'martial', base: B('10/18/16/6/4/9/8/8'),
+    primary: ['VIT', 'STR'], secondary: ['DEF', 'WIS'], range: 'melee', skills: ['SK_HAMMER_01', 'SK_HAMMER_U'], sprite: 'knight_k008_base' },
+  K009: { id: 'K009', hero: 'Sable', name: 'Flail Knight', nameTh: 'อัศวินตะบองโซ่', role: 'DPS', family: 'martial', base: B('15/14/11/9/5/6/11/8'),
+    primary: ['STR', 'VIT'], secondary: ['DEF', 'DEX'], range: 'melee', skills: ['SK_FLAIL_01', 'SK_FLAIL_U'], sprite: 'knight_k009_base' },
+  K010: { id: 'K010', hero: 'Kael', name: 'Gauntlet Knight', nameTh: 'อัศวินหมัดเหล็ก', role: 'DPS', family: 'martial', base: B('15/12/9/14/4/6/12/8'),
+    primary: ['STR', 'AGI'], secondary: ['DEX', 'VIT'], range: 'melee', skills: ['SK_FIST_01', 'SK_FIST_U'], sprite: 'knight_k010_base' },
   // Dragon family (GDD appendix A5, K081-K090)
   K081: { id: 'K081', hero: 'Draevor', name: 'Dragon Knight', nameTh: 'อัศวินมังกร', role: 'DPS', family: 'dragon', base: B('15/13/10/10/6/6/11/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DRAKE_01', 'SK_DRAKE_U'], sprite: 'knight_k081_base' },
@@ -241,6 +261,52 @@ export const SKILLS: Record<string, SkillDef> = {
     kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 2.2, type: 'physical', drain: 0.6 }, { kind: 'status', status: 'weaken', turns: 2 }] },
 
+  // ---- Martial family (K002, K005-K010)
+  SK_GSWORD_01: { id: 'SK_GSWORD_01', name: 'Heavy Sweep', target: 'enemy_cone', cooldown: 3, windup: 0.6, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.85, type: 'physical' }, { kind: 'stagger', sec: 0.5, brk: 25 }] },
+  SK_GSWORD_U: { id: 'SK_GSWORD_U', name: 'Titan Cleave', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.15, type: 'physical' }, { kind: 'stagger', sec: 0.8, brk: 40 }] },
+  SK_LANCE_01: { id: 'SK_LANCE_01', name: 'Rallying Pierce', target: 'enemy_line2', cooldown: 3, windup: 0.45, anim: 'attack', fx: 'heavy',
+    kit: { cast: 'bless', travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.85, type: 'physical', ignoreArmor: 0.3 }, { kind: 'buff', buff: 'atk', pct: 0.06, turns: 2, to: 'ally_all' },
+      { kind: 'barrier', pctMaxHp: 0.06, ofCaster: true, to: 'ally_all' }] },
+  SK_LANCE_U: { id: 'SK_LANCE_U', name: 'Banner of Valor', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'heal', coef: 0.7 }, { kind: 'cleanse', count: 1 }, { kind: 'buff', buff: 'atk', pct: 0.15, turns: 3 }, { kind: 'barrier', pctMaxHp: 0.08, ofCaster: true }] },
+  SK_HALB_01: { id: 'SK_HALB_01', name: 'Hook', target: 'enemy_back', cooldown: 3, windup: 0.5, anim: 'attack', fx: 'heavy', anyRange: true,
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'physical' }, { kind: 'pull' }, { kind: 'status', status: 'slow', turns: 2 }] },
+  SK_HALB_U: { id: 'SK_HALB_U', name: 'Reaping Arc', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 1.3, type: 'physical' }, { kind: 'stagger', sec: 1.0, brk: 50 }, { kind: 'status', status: 'slow', turns: 2 }] },
+  SK_AXE_01: { id: 'SK_AXE_01', name: 'Sunder', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.2, type: 'physical' }, { kind: 'status', status: 'sunder', turns: 3 }] },
+  SK_AXE_U: { id: 'SK_AXE_U', name: 'Stormbreaker', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'status', status: 'sunder', turns: 3 }, { kind: 'damage', coef: 2.2, type: 'physical' }, { kind: 'stagger', sec: 0.6, brk: 30 }] },
+  SK_HAMMER_01: { id: 'SK_HAMMER_01', name: 'Crush', target: 'enemy_front', cooldown: 3, windup: 0.55, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'physical' }, { kind: 'stagger', sec: 1.0, brk: 50 }, { kind: 'buff', buff: 'guard', pct: 0.3, turns: 2, to: 'self' }] },
+  SK_HAMMER_U: { id: 'SK_HAMMER_U', name: 'Earthshaker', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'guard', pct: 0.2, turns: 3 }, { kind: 'barrier', pctMaxHp: 0.08, ofCaster: true }, { kind: 'taunt', radius: 120 }] },
+  SK_FLAIL_01: { id: 'SK_FLAIL_01', name: 'Chain Swing', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'attack', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'strip' }, { kind: 'damage', coef: 0.8, type: 'physical' }] },
+  SK_FLAIL_U: { id: 'SK_FLAIL_U', name: 'Meteor Flail', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'strip' }, { kind: 'damage', coef: 2.2, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4, chance: 0.6 }] },
+  SK_FIST_01: { id: 'SK_FIST_01', name: 'Combo Fist', target: 'enemy_front', cooldown: 2, anim: 'combo', fx: 'slash',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' },
+      { kind: 'buff', buff: 'atk', pct: 0.08, turns: 2, to: 'self' }] },
+  SK_FIST_U: { id: 'SK_FIST_U', name: 'Thousand Fists', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'combo', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' },
+      { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'stagger', sec: 0.6, brk: 30 }] },
   // ---- Dragon family (K081-K090)
   BASIC_BONE: { id: 'BASIC_BONE', name: 'Bone Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },

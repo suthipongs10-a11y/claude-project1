@@ -141,6 +141,10 @@ export type BattleEvent =
   /** leap from (fromX, fromY) to beside the target (wyvern dive) */
   | { t: 'dive'; unit: string; target: string; fromX: number; fromY: number; toX: number; toY: number }
   | { t: 'summon'; unit: string; owner: string; minion: string }
+  /** hooked from (fromX, fromY) to in front of the caster */
+  | { t: 'pull'; unit: string; by: string; fromX: number; fromY: number; toX: number; toY: number }
+  /** a barrier / guard buff was knocked away */
+  | { t: 'strip'; unit: string; barrier: number }
   /** a minion's time ran out (or it made room for a new one) */
   | { t: 'expire'; unit: string }
   | { t: 'end'; result: 'win' | 'loss' };
@@ -521,7 +525,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (!rng.chance(chance * (1 - tgt.mod.evade))) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   }
   const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1) * (1 + buffPct(src, 'atk'));
-  const def = e.type === 'physical' ? tgt.armor * (1 - Math.min(0.8, (e.ignoreArmor ?? 0) + src.mod.armorPen)) : tgt.resist;
+  // แยกเกราะ (sunder): armour and resist -25% while it lasts
+  const def = (e.type === 'physical' ? tgt.armor * (1 - Math.min(0.8, (e.ignoreArmor ?? 0) + src.mod.armorPen)) : tgt.resist) * (has(tgt, 'sunder') ? 0.75 : 1);
   const crit = rng.chance(src.crit);
   let mods = rageMul(s, src) * (0.95 + rng.next() * 0.1);
   if (has(tgt, 'mark')) mods *= 1.15 + (e.markBonus ?? 0);
@@ -630,8 +635,31 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
         if (hostileOnly || !u.alive) break;
         summon(s, u, e, ev);
         break;
-      case 'heal':
+      case 'pull':
         for (const t of targets) {
+          if (!t.alive || t.boss || !u.alive) continue;
+          const toX = Math.min(ARENA.maxX, Math.max(ARENA.minX, u.x + u.face * standDist(t, u)));
+          const toY = Math.min(ARENA.maxY, Math.max(ARENA.minY, u.y));
+          if (Math.abs(toX - t.x) < 4 && Math.abs(toY - t.y) < 4) continue;
+          ev.push({ t: 'pull', unit: t.id, by: u.id, fromX: t.x, fromY: t.y, toX, toY });
+          t.x = toX; t.y = toY; t.spot = undefined; t.goal = undefined;
+          if (t.action && !t.action.resolved) { t.action = undefined; ev.push({ t: 'interrupt', unit: t.id }); }
+        }
+        break;
+      case 'strip':
+        for (const t of targets) {
+          if (!t.alive) continue;
+          const had = t.barrier;
+          const guard = t.buffs?.some(b => b.id === 'guard');
+          if (!had && !guard) continue;
+          t.barrier = 0;
+          if (guard) { t.buffs = t.buffs!.filter(b => b.id !== 'guard'); ev.push({ t: 'buff', unit: t.id, buff: 'guard', on: false, pct: 0 }); }
+          ev.push({ t: 'strip', unit: t.id, barrier: had });
+        }
+        break;
+      case 'heal':
+        if (hostileOnly && e.to) break;
+        for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive) continue;
           const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(t) * (1 + (u.mod.skill ?? 0))), t.maxHp - t.hp);
           t.hp += real;
@@ -640,7 +668,8 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
         }
         break;
       case 'barrier':
-        for (const t of targets) {
+        if (hostileOnly && e.to) break;
+        for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive) continue;
           const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)));
           t.barrier += amt;
@@ -718,7 +747,7 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
     applyEffects(s, rng, u, sk, targets, ev);
   } else {
     // ranged: what belongs to the caster happens on release, the rest rides the projectile
-    applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(e => e.kind === 'selfCost' || e.kind === 'summon' || e.kind === 'taunt' || (e.kind === 'buff' && !!e.to)) }, [], ev);
+    applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(e => e.kind === 'selfCost' || e.kind === 'summon' || e.kind === 'taunt' || ((e.kind === 'buff' || e.kind === 'heal' || e.kind === 'barrier') && !!e.to)) }, [], ev);
     for (const t of targets) {
       const d = Math.abs(t.x - u.x) + Math.abs(t.y - u.y);
       const speed = sk.fx === 'arrow' ? 420 : 300;

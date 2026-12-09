@@ -50,6 +50,9 @@ const GLYPH: Record<string, string> = {
   frostdrake: S('M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9', C(12, 12, 3)),
   scale: S('M12 3c4 2 7 2 8 2 0 9-3 13-8 16C7 18 4 14 4 5c1 0 4 0 8-2zM8 10c1.500 1 2.500 1 4 0 1.500 1 2.500 1 4 0M8 14c1.500 1 2.500 1 4 0 1.500 1 2.500 1 4 0'),
   crown: S('M3 18h18M4 18L3 7l5 4 4-6 4 6 5-4-1 11'),
+  // flail: handle, chain and a spiked ball; fist: a clenched gauntlet
+  flail: S('M4 20l5-5M9 15l2-2M12 12l2-1M15 11l1 1M17 9v-2M21 13h-2', C(17, 13, 2.600)),
+  fist: S('M6 11V7.500a1.500 1.500 0 013 0V10M9 9.500V6.500a1.500 1.500 0 013 0V10M12 9.500V7a1.500 1.500 0 013 0v3M15 10V8.500a1.500 1.500 0 013 0V14c0 4-2.500 6-6 6H11c-3 0-5-2-5-5v-4l-1.500-1.500'),
 };
 
 /** stat / derived stat / role / range -> glyph + tone */
@@ -64,6 +67,8 @@ export const ICON: Record<string, [glyph: string, tone: string]> = {
   K001: ['sword', 'red'], K003: ['shield', 'blue'], K004: ['dual', 'violet'], K019: ['dome', 'teal'], K021: ['bow', 'green'],
   K022: ['crossbow', 'orange'], K031: ['hammer', 'gold'], K038: ['wing', 'gold'], K042: ['sigil', 'rose'], K043: ['skull', 'teal'],
   K062: ['rune', 'gold'], K064: ['moon', 'violet'],
+  K002: ['sword', 'orange'], K005: ['lance', 'green'], K006: ['lance', 'red'], K007: ['axe', 'gold'], K008: ['hammer', 'teal'],
+  K009: ['flail', 'violet'], K010: ['fist', 'orange'],
   K081: ['dragon', 'red'], K082: ['lance', 'green'], K083: ['skull', 'teal'], K084: ['axe', 'orange'], K085: ['frostdrake', 'blue'],
   K086: ['bolt', 'violet'], K087: ['dragon', 'violet'], K088: ['scale', 'gold'], K089: ['wing', 'gold'], K090: ['crown', 'red'],
   slot_main: ['sword', 'red'], slot_off: ['shield', 'blue'], slot_head: ['helm', 'steel'], slot_armor: ['chest', 'orange'], slot_boots: ['boot', 'green'], slot_ring: ['ring', 'violet'],

@@ -40,7 +40,8 @@ WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornbla
         'warhammer': 21, 'runemace': 17, 'sabre': 19, 'darkblade': 16, 'crook': 20, 'keystaff': 20,
         'crescent': 21, 'crossbow': 9,
         'runeblade': 23, 'scythe': 27, 'trident': 22, 'greataxe': 22, 'halberd': 28, 'spear': 30,
-        'maul': 21, 'orbstaff': 21, 'sceptre': 17}
+        'maul': 21, 'orbstaff': 21, 'sceptre': 17,
+        'lance': 31, 'greathammer': 22, 'flail': 17, 'fist': 6, 'axe': 25}
 # pole weapons that carry a glowing head (orb) instead of a charged edge
 STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
@@ -132,6 +133,9 @@ class Spec:
     tail_tip: str = 'spade'          # spade | curl | spikes
     crown: bool = False              # gold crown above the helm (emperor)
     ribs: str | None = None          # glowing ribcage on the chest (dracolich): glow key
+    # ---- martial-family parts ----
+    haft: str | None = None          # pole / axe haft ramp override
+    pennant: str | None = None       # lance banner cloth ramp
 
 
 BUILD = {
@@ -268,6 +272,8 @@ class Rig:
             self._weapon(cv, s.offweapon, hand_b, pose.get('wb', 112 + lean), pose, darken=1)
         if s.style != 'skeleton' and s.build != 'skeleton':
             im, d = cv.new(); disc(d, hand_b, 2 * S); cv.add(im, RAMPS[s.under], darken=1)
+        if s.offweapon == 'fist':
+            self._fist(cv, hand_b, pose.get('wb', 112 + lean), pose, darken=1)
 
         # ---------------- legs ----------------
         ankles = {}
@@ -371,6 +377,8 @@ class Rig:
             self._weapon(cv, s.weapon, hand_f, pose['wa'], pose, string_to=hand_b)
         if s.build != 'skeleton':
             im, d = cv.new(); disc(d, hand_f, 2 * S); cv.add(im, RAMPS[s.under])
+        if s.weapon == 'fist':
+            self._fist(cv, hand_f, pose['wa'], pose)
         if shield:
             self._shield(cv, s.offhand, hand_f, pose['oa'], pose)
         if s.style == 'shield' and pose.get('wfront'):
@@ -385,6 +393,28 @@ class Rig:
         return cv.render()
 
     # ----------------------------------------------------------------- parts
+    def _fist(self, cv: Canvas, hand, ang, pose, darken=0):
+        """oversized plated gauntlet with knuckle studs and a glowing power ring around the wrist"""
+        s, S = self.s, self.S
+        dv = polar((0, 0), ang, 1.25); pv = polar((0, 0), ang + 90, 1.25)
+        at = lambda a, b: (hand[0] + dv[0] * a * S + pv[0] * b * S, hand[1] + dv[1] * a * S + pv[1] * b * S)
+        im, d = cv.new()
+        poly(d, [at(-2.5, -4), at(2.5, -4.6), at(5.4, -3), at(5.8, 2.6), at(3, 4.6), at(-2.5, 4.2), at(-3.6, 0)])
+        cv.add(im, RAMPS[s.armor], darken=darken, sep=not darken)
+        im, d = cv.new()
+        d.line([P(*at(4.4, -3.2)), P(*at(4.8, 3))], fill=1, width=max(1, int(1.4 * S)))
+        d.line([P(*at(-2, -4)), P(*at(-2, 4))], fill=1, width=max(1, int(1.2 * S)))
+        cv.add(im, RAMPS[s.trim], darken=darken, rim=False)
+        g = GLOW[s.glow]
+        im, d = cv.new()
+        r = (5.6 + (1.2 if pose.get('charge') else 0)) * S
+        c = at(0.5, 0)
+        d.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], outline=1, width=1)
+        if darken:
+            cv.add_overlay(im, g[0])
+        else:
+            cv.add_overlay(im, g[1])
+
     def _pauldron(self, cv: Canvas, T, paul, lean):
         s, S = self.s, self.S
         ramp_a = RAMPS[s.armor]
@@ -798,12 +828,21 @@ class Rig:
             im, d = cv.new()
             poly(d, [at(2, -4), at(5, -5), at(3, -2.5)]); poly(d, [at(2, 4), at(5, 5), at(3, 2.5)])
             cv.add(im, RAMPS[self.s.trim], darken=darken)
-        elif kind in ('scythe', 'halberd', 'spear', 'trident'):
+        elif kind in ('scythe', 'halberd', 'spear', 'trident', 'lance'):
             # pole arms: long haft, a head per kind
             hr = self.s.blade or 'steel_lt'
             im, d = cv.new()
             d.line([P(*at(-12, 0)), P(*at(22, 0))], fill=1, width=max(2, int(2 * S)))
-            cv.add(im, RAMPS['wood' if kind != 'trident' else 'bone_w'], darken=darken)
+            cv.add(im, RAMPS[self.s.haft or ('wood' if kind != 'trident' else 'bone_w')], darken=darken)
+            if kind == 'lance' and self.s.pennant:
+                # swallow-tailed banner hanging from below the head, fluttering with the cape swing
+                sw = pose['cape'] * 0.6
+                im, d = cv.new()
+                poly(d, [at(19, -1), at(19, -8 - sw), at(12 - sw, -9 - sw), at(14.5, -5.5), at(11 - sw, -3), at(13, -1)])
+                cv.add(im, RAMPS[self.s.pennant], darken=darken)
+                im, d = cv.new()
+                d.line([P(*at(16.5, -2.5)), P(*at(16.5, -6.5))], fill=1, width=1)
+                cv.add(im, None, flat=RAMPS[self.s.trim][2])
             im, d = cv.new()
             for t in (-12, 4, 20):
                 disc(d, at(t, 0), 1.1 * S)
@@ -817,6 +856,10 @@ class Rig:
                 # axe blade + top spike; icicles on the edge
                 poly(d, [at(18, -1), at(26, -1), at(29, 0), at(26, 1), at(23, 1), at(24, 6), at(20, 7), at(17, 5)])
                 poly(d, [at(19, -1), at(21, -4), at(22, -1)])
+            elif kind == 'lance':
+                # long tapering lance head with a cross-bar
+                poly(d, [at(21, -1.8), at(25, -2.2), at(33, 0), at(25, 2.2), at(21, 1.8)])
+                d.line([P(*at(20.5, -3)), P(*at(20.5, 3))], fill=1, width=max(2, int(2 * S)))
             elif kind == 'spear':
                 # long leaf head with a cross-guard
                 poly(d, [at(22, -1.6), at(26, -2.4), at(31, 0), at(26, 2.4), at(22, 1.6)])
@@ -831,18 +874,80 @@ class Rig:
         elif kind == 'greataxe':
             im, d = cv.new()
             d.line([P(*at(-7, 0)), P(*at(18, 0))], fill=1, width=max(2, int(2.4 * S)))
-            cv.add(im, RAMPS['obsidian'], darken=darken)
+            cv.add(im, RAMPS[self.s.haft or 'obsidian'], darken=darken)
             im, d = cv.new()
             # huge crescent bit on the leading side, back spike behind
             poly(d, [at(12, -1), at(13, -6), at(17, -10), at(22, -9), at(23, -3), at(23, 4), at(21, 9), at(17, 10),
                      at(13, 6), at(12, 1)])
             cv.add(im, RAMPS[self.s.blade or 'lava'], darken=darken, sep=not darken)
+            if self.s.haft:
+                # forged bit: a dark cheek near the haft so the edge reads as a blade, not a block
+                im, d = cv.new()
+                poly(d, [at(12, -1), at(13.5, -5), at(16.5, -6), at(17, 5), at(13.5, 5), at(12, 1)])
+                cv.add(im, None, flat=RAMPS['steel'][1] if not darken else RAMPS['steel'][0])
             im, d = cv.new()
             poly(d, [at(14, 0), at(14, 1), at(10, 8), at(12, 2)])
-            cv.add(im, RAMPS['obsidian'], darken=darken)
+            cv.add(im, RAMPS[self.s.haft or 'obsidian'], darken=darken)
             im, d = cv.new()
             d.line([P(*at(22, -7)), P(*at(23, 0)), P(*at(21, 7))], fill=1, width=1)
             cv.add_overlay(im, GLOW[self.s.glow][1 if not darken else 0])
+        elif kind == 'axe':
+            # long-hafted bearded axe: one broad bit flaring off the leading side, spike on top
+            im, d = cv.new()
+            d.line([P(*at(-7, 0)), P(*at(20, 0))], fill=1, width=max(2, int(2.4 * S)))
+            cv.add(im, RAMPS[self.s.haft or 'wood'], darken=darken)
+            im, d = cv.new()
+            poly(d, [at(13, -1.5), at(19, -1.5), at(21, -4), at(25, -6), at(26, 0), at(25, 7), at(21, 9), at(17, 4), at(13, 1.5)])
+            cv.add(im, RAMPS[self.s.blade or 'steel_lt'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            d.line([P(*at(25, -5)), P(*at(25.8, 0)), P(*at(24.8, 6.5))], fill=1, width=1)
+            cv.add(im, None, flat='#ffffff' if not darken else RAMPS['steel'][2])
+            im, d = cv.new()
+            poly(d, [at(13, -1.5), at(17, -1.5), at(17, 1.5), at(13, 1.5)])
+            cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            if pose.get('charge'):
+                im, d = cv.new()
+                d.line([P(*at(21, -3)), P(*at(24, -1)), P(*at(22, 2)), P(*at(25, 5))], fill=1, width=1)
+                cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'greathammer':
+            # two-handed war hammer: long haft, a big squared steel head banded in trim, back spike
+            im, d = cv.new()
+            d.line([P(*at(-7, 0)), P(*at(16, 0))], fill=1, width=max(2, int(2.4 * S)))
+            cv.add(im, RAMPS[self.s.haft or 'wood'], darken=darken)
+            im, d = cv.new()
+            poly(d, [at(14, -7), at(22, -7), at(23, -5.5), at(23, 6.5), at(22, 8), at(14, 8), at(13, 6.5), at(13, -5.5)])
+            cv.add(im, RAMPS[self.s.blade or 'steel'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            d.line([P(*at(15.5, -6.5)), P(*at(15.5, 7.5))], fill=1, width=max(1, int(1.5 * S)))
+            d.line([P(*at(20.5, -6.5)), P(*at(20.5, 7.5))], fill=1, width=max(1, int(1.5 * S)))
+            poly(d, [at(17, 8), at(19, 8), at(18, 12)])
+            cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            if pose.get('charge') or pose['orb'] > 0.5:
+                im, d = cv.new(); disc(d, at(18, 0.5), 1.6 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'flail':
+            # short haft, a sagging chain and a spiked iron ball
+            im, d = cv.new()
+            d.line([P(*at(-3, 0)), P(*at(7, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS['wood'], darken=darken)
+            im, d = cv.new(); disc(d, at(7.5, 0), 1.3 * S); cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            sag = 3 + pose['cape'] * 0.5
+            ball = at(16, sag)
+            im, d = cv.new()
+            for i in range(1, 6):
+                t = i / 6
+                q = at(7.5 + t * 8.5, sag * t * t)
+                d.ellipse([q[0] - 0.8 * S, q[1] - 0.8 * S, q[0] + 0.8 * S, q[1] + 0.8 * S], outline=1)
+            cv.add(im, None, flat=RAMPS['steel_lt'][2] if not darken else RAMPS['steel'][2])
+            im, d = cv.new()
+            disc(d, ball, 3.6 * S)
+            for a in range(0, 360, 60):
+                b = polar(ball, a + 15, 3.2 * S)
+                poly(d, [polar(b, a + 15 - 90, 1.2 * S), polar(b, a + 15, 2.5 * S), polar(b, a + 105, 1.2 * S)])
+            cv.add(im, RAMPS['steel_lt'], darken=darken, sep=not darken)
+            if pose.get('charge'):
+                im, d = cv.new(); disc(d, ball, 1.2 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'fist':
+            return  # the gauntlet itself is drawn over the hand (_fist)
         elif kind == 'maul':
             im, d = cv.new()
             d.line([P(*at(-6, 0)), P(*at(15, 0))], fill=1, width=max(2, int(2.4 * S)))

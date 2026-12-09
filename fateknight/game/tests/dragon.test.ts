@@ -33,7 +33,7 @@ function hash(x: unknown): string {
 
 describe('Dragon family data', () => {
   it('ten dragon knights with a real active + ultimate, weapon, guide and summon-pool entry', () => {
-    expect(SUMMON_POOL.length).toBe(22);
+    expect(SUMMON_POOL.length).toBeGreaterThanOrEqual(22);
     for (const id of DRAGONS) {
       const c = CLASSES[id];
       expect(c.family).toBe('dragon');

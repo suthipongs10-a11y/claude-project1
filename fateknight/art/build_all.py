@@ -15,7 +15,7 @@ from PIL import Image  # noqa: E402
 
 from anims import ANIMS, KNIGHT_ANIMS, FPS, contact_for, air_for  # noqa: E402
 from characters import KNIGHTS, ENEMIES, BOSSES  # noqa: E402
-from pixel import save_png, sheet  # noqa: E402
+from pixel import sheet  # noqa: E402
 from rig import Rig  # noqa: E402
 import beast  # noqa: E402
 import background  # noqa: E402
@@ -23,6 +23,14 @@ import fx  # noqa: E402
 
 OUT = os.path.join(HERE, '..', 'game', 'public', 'assets')
 PREV = os.path.join(HERE, 'preview')
+
+
+def save_sheet(im, stem):
+    """Lossless WebP (pixel-exact, ~25% smaller than the indexed PNG; the deploy bundle has a hard size
+    budget and every knight adds a sheet). Any stale PNG of the same sheet is removed."""
+    im.convert('RGBA').save(stem + '.webp', lossless=True, quality=100, method=6)
+    if os.path.exists(stem + '.png'):
+        os.remove(stem + '.png')
 
 
 def build_humanoid(key, spec, S=1.0, cell=96, extra=None):
@@ -38,7 +46,7 @@ def build_humanoid(key, spec, S=1.0, cell=96, extra=None):
 def save(key, frames, cell, manifest, pivot, spec=None):
     img, meta = sheet(frames, cell)
     os.makedirs(os.path.join(OUT, 'sprites'), exist_ok=True)
-    save_png(img, os.path.join(OUT, 'sprites', f'{key}.png'))
+    save_sheet(img, os.path.join(OUT, 'sprites', key))
     for k in meta:
         meta[k]['fps'] = FPS.get(k, 8)
         # contact = frame the action lands on; air = airborne frames (scene lifts the sprite)
@@ -48,7 +56,7 @@ def save(key, frames, cell, manifest, pivot, spec=None):
             meta[k]['contact'] = c
         if air:
             meta[k]['air'] = air
-    manifest[key] = {'file': f'sprites/{key}.png', 'cell': cell, 'pivot': pivot, 'anims': meta}
+    manifest[key] = {'file': f'sprites/{key}.webp', 'cell': cell, 'pivot': pivot, 'anims': meta}
     return img
 
 
@@ -79,11 +87,11 @@ def main():
     tower_bg.tower_top().save(os.path.join(OUT, 'bg', 'bg_tower_top.png'))
     tower_bg.tower_hall(seed=29, deep=True).save(os.path.join(OUT, 'bg', 'bg_tower_deep.png'))
     fximg, fxmeta = fx.build()
-    save_png(fximg, os.path.join(OUT, 'sprites', 'fx.png'))
-    manifest['fx'] = {'file': 'sprites/fx.png', 'cell': fx.C, 'pivot': [16, 16], 'anims': {k: dict(v, fps=16) for k, v in fxmeta.items()}}
+    save_sheet(fximg, os.path.join(OUT, 'sprites', 'fx'))
+    manifest['fx'] = {'file': 'sprites/fx.webp', 'cell': fx.C, 'pivot': [16, 16], 'anims': {k: dict(v, fps=16) for k, v in fxmeta.items()}}
     lim, lmeta = fx.build_large()
-    save_png(lim, os.path.join(OUT, 'sprites', 'fxl.png'))
-    manifest['fxl'] = {'file': 'sprites/fxl.png', 'cell': fx.L, 'pivot': [32, 50], 'anims': {k: dict(v, fps=14) for k, v in lmeta.items()}}
+    save_sheet(lim, os.path.join(OUT, 'sprites', 'fxl'))
+    manifest['fxl'] = {'file': 'sprites/fxl.webp', 'cell': fx.L, 'pivot': [32, 50], 'anims': {k: dict(v, fps=14) for k, v in lmeta.items()}}
     with open(os.path.join(OUT, 'sprites.json'), 'w') as fh:
         json.dump(manifest, fh, indent=1)
     print('built', len(manifest), 'sheets')

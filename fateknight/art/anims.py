@@ -144,7 +144,7 @@ def attack2(spec: Spec) -> list[dict]:
             _f(b, dx=5, lean=12, fh=(9, 5), wa=-25, ff=(10, 0), drop=2, cape=3),
             _f(b, dx=1, lean=6, fh=(6, 9), wa=-40, drop=1, cape=1),
         ]
-    if st == 'melee2h' and spec.weapon in ('scythe', 'halberd', 'spear', 'trident'):
+    if st == 'melee2h' and spec.weapon in ('scythe', 'halberd', 'spear', 'trident', 'lance'):
         # pole arm: haft drawn back along the hip, then a long two-handed lunging thrust
         return [
             _f(b, dx=-3, lean=-2, fh=(-4, 6), wa=-6, drop=2, bf=(-9, 0), cape=1, tail=0.5),
@@ -392,7 +392,7 @@ def guard(spec: Spec) -> list[dict]:
                 _f(b, fh=(12, -3), wa=-55, drop=8, lean=6, dx=1, orb=2.6, bh=(6, 4), cape=2, tilt=6, **wide),
                 _f(b, fh=(11, -2), wa=-58, drop=6, lean=4, dx=0, orb=1.8, bh=(6, 4), cape=1, **wide),
                 _f(b, drop=1)]
-    if spec.style == 'melee2h' and spec.weapon in ('scythe', 'halberd', 'spear', 'trident'):
+    if spec.style == 'melee2h' and spec.weapon in ('scythe', 'halberd', 'spear', 'trident', 'lance'):
         # pole arm: haft braced diagonally across the body like a bar, both hands wide
         return [_f(b, fh=(8, 0), wa=-110, drop=3, lean=0, dx=-1, ff=(9, 0)),
                 _f(b, fh=(12, -2), wa=-122, drop=8, lean=8, dx=1, cape=3, tilt=6, charge=True, **wide),

@@ -63,6 +63,35 @@ KNIGHTS = {
                  build='heavy', cape=False, skirt='tattered', skirt_cloth='cloth_dk', skirt_len=0.7,
                  tabard=True, tab_len=12, tab_trim=True, emblem='cross', pauldron='spiked',
                  spike_ramp='dark_plate', paul=5.5, wisps='teal', glow='teal', smear='teal'),
+    # ---- Martial family (K002, K005-K010): plate knights, one signature weapon each.
+    # K002 Brannoc: dark iron plate with gold edges, bucket helm, tattered amber cape, cross tabard, greatsword.
+    'k002': Spec(armor='gunmetal', trim='gold', cloth='ochre', helm='bucket', weapon='greatsword', blade='steel_lt',
+                 style='melee2h', build='heavy', tattered=True, cape_len=3, tabard=True, tab_cloth='cloth_dk',
+                 tab_len=12, tab_trim=True, emblem='cross', pauldron='layered', paul=5.5, glow='gold', smear='gold'),
+    # K005 Rowan: bright steel, armet with a white plume, green cloak and tabard, lance with a green banner.
+    'k005': Spec(armor='steel_w', trim='gold', cloth='forest', helm='armet', grill=True, plume='feather', plume_shape='curl',
+                 weapon='lance', pennant='forest', blade='steel_lt', style='melee2h', tattered=True, cape_len=2,
+                 tabard=True, tab_len=12, tab_trim=True, emblem='cross', pauldron='layered', glow='green', smear='green'),
+    # K006 Garran: kettle helm over a shadowed face, dark bronze plate, crimson tabard with a gold cross, halberd.
+    'k006': Spec(armor='bronze', trim='gold', cloth='blood', helm='kettle', face='skin_sh', weapon='halberd',
+                 blade='steel_lt', style='melee2h', build='heavy', tattered=True, cape_len=1, tabard=True, tab_cloth='crimson',
+                 tab_len=13, tab_trim=True, emblem='cross', pauldron='layered', glow='orange', smear='orange'),
+    # K007 Hilda: copper plate, fur collar, olive cloak and tabard, two-handed great axe (lightning-charged).
+    'k007': Spec(armor='rust', helm_ramp='rust', trim='gold', cloth='olive', helm='bucket', weapon='axe', blade='steel_lt',
+                 haft='wood', style='melee2h', mantle='fur', tattered=True, cape_len=1, tabard=True, tab_cloth='moss_cl',
+                 tab_len=12, tab_trim=True, emblem='sun', pauldron='layered', glow='gold', smear='gold'),
+    # K008 Torren: massive dark steel with gold rims, bucket helm, teal tabard and cape, two-handed war hammer.
+    'k008': Spec(armor='steel', trim='gold', cloth='teal_dk', helm='bucket', weapon='greathammer', blade='steel_lt',
+                 style='melee2h', build='heavy', tabard=True, tab_len=13, tab_trim=True, emblem='cross', cape_len=1,
+                 pauldron='layered', paul=6, glow='cyan', smear='teal'),
+    # K009 Sable: black iron armet, navy hooded cape, round studded shield, spiked flail on a chain.
+    'k009': Spec(armor='iron_dark', helm_ramp='gunmetal', trim='gold', cloth='navy_cl', helm='armet', weapon='flail',
+                 offhand='round', style='shield', tattered=True, cape_len=2, tabard=True, tab_cloth='navy', tab_len=12,
+                 tab_trim=True, mantle='navy_cl', pauldron='round', glow='purple', smear='violet'),
+    # K010 Kael: bronze-gold armet, orange scarf and tabard, huge plated gauntlets ringed with fire.
+    'k010': Spec(armor='bronze', helm_ramp='steel', trim='gold_lt', cloth='rust_cl', helm='armet', grill=True, weapon='fist',
+                 offweapon='fist', style='melee1h', build='heavy', cape=False, mantle='rust_cl', scarf=True, tabard=True,
+                 tab_len=12, tab_trim=True, pauldron='layered', paul=5, glow='orange', smear='orange'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.
