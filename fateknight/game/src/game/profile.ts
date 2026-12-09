@@ -8,7 +8,7 @@ import { emptyBonus, type Bonus, type PartyMember } from '../core/battle';
 import { CLASSES } from '../core/data';
 import { canLearn, FATE_BY_ID, fateSpent, respecCost } from '../core/fate';
 import { addItemBonus, canEquip, enhanceCost, itemScore, itemValue, PLUS_CAP, rollItem, type Item, type Slot } from '../core/items';
-import { rollKnight, type KnightInstance } from '../core/knight';
+import { heroName, rollKnight, type KnightInstance } from '../core/knight';
 import {
   CRYSTAL_EXP, emptyCareer, grantExp, LEVEL_CAP, MENTOR_GAP, RESEARCH, SUMMON_COST, summonOne, trainGold,
   type Career, type Pity, type SummonResult,
@@ -327,7 +327,10 @@ export function loadProfile(): Profile | undefined {
     const raw = localStorage.getItem(KEY);
     if (!raw) return undefined;
     const p = JSON.parse(raw) as Profile;
-    return p.v === 1 ? p : undefined;
+    if (p.v !== 1) return undefined;
+    // older saves rolled a random first name; every class now carries its hero's name
+    for (const k of p.roster) k.name = heroName(k.classId, k.name);
+    return p;
   } catch { return undefined; }
 }
 export function wipeSave() {

@@ -50,6 +50,8 @@ export type SkillMotion = 'attack' | 'leap' | 'power' | 'cast' | 'guard' | 'comb
 export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken';
 
 export interface ClassDef {
+  /** the knight's own name, from the Aura Knights character sheets */
+  hero: string;
   id: string;
   name: string;
   nameTh: string;
@@ -71,30 +73,30 @@ const B = (s: string) => {
 };
 
 export const CLASSES: Record<string, ClassDef> = {
-  K001: { id: 'K001', name: 'Sword Knight', nameTh: 'อัศวินดาบ', role: 'DPS', family: 'martial', base: B('14/12/10/12/5/7/12/8'),
+  K001: { id: 'K001', hero: 'Aldric', name: 'Sword Knight', nameTh: 'อัศวินดาบ', role: 'DPS', family: 'martial', base: B('14/12/10/12/5/7/12/8'),
     primary: ['STR', 'DEX'], secondary: ['VIT', 'AGI'], range: 'melee', skills: ['SK_SWORD_01', 'SK_SWORD_U'], sprite: 'knight_k001_base' },
-  K003: { id: 'K003', name: 'Shield Knight', nameTh: 'อัศวินโล่', role: 'Tank', family: 'guardian', base: B('9/18/17/7/4/9/8/8'),
+  K003: { id: 'K003', hero: 'Mirelle', name: 'Shield Knight', nameTh: 'อัศวินโล่', role: 'Tank', family: 'guardian', base: B('9/18/17/7/4/9/8/8'),
     primary: ['VIT', 'DEF'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_SHIELD_01', 'SK_SHIELD_U'], sprite: 'knight_k003_base' },
-  K021: { id: 'K021', name: 'Bow Knight', nameTh: 'อัศวินธนู', role: 'DPS', family: 'ranged', base: B('12/9/7/15/5/6/17/8'),
+  K021: { id: 'K021', hero: 'Talren', name: 'Bow Knight', nameTh: 'อัศวินธนู', role: 'DPS', family: 'ranged', base: B('12/9/7/15/5/6/17/8'),
     primary: ['DEX', 'AGI'], secondary: ['STR', 'VIT'], range: 'ranged', skills: ['SK_BOW_01', 'SK_BOW_U'], sprite: 'knight_k021_base' },
-  K031: { id: 'K031', name: 'Paladin', nameTh: 'พาลาดิน', role: 'Support', family: 'holy', base: B('8/13/12/9/8/17/8/8'),
+  K031: { id: 'K031', hero: 'Aurel', name: 'Paladin', nameTh: 'พาลาดิน', role: 'Support', family: 'holy', base: B('8/13/12/9/8/17/8/8'),
     primary: ['WIS', 'VIT'], secondary: ['DEF', 'STR'], range: 'melee', skills: ['SK_HOLY_01', 'SK_HOLY_U'], sprite: 'knight_k031_base' },
-  K062: { id: 'K062', name: 'Rune Knight', nameTh: 'อัศวินรูน', role: 'Control', family: 'arcane', base: B('6/10/8/12/18/10/11/8'),
+  K062: { id: 'K062', hero: 'Sigrune', name: 'Rune Knight', nameTh: 'อัศวินรูน', role: 'Control', family: 'arcane', base: B('6/10/8/12/18/10/11/8'),
     primary: ['INT', 'DEX'], secondary: ['WIS', 'AGI'], range: 'ranged', skills: ['SK_RUNE_01', 'SK_RUNE_U'], sprite: 'knight_k062_base' },
-  K042: { id: 'K042', name: 'Dark Knight', nameTh: 'อัศวินทมิฬ', role: 'DPS', family: 'dark', base: B('17/11/9/11/10/5/10/8'),
+  K042: { id: 'K042', hero: 'Noxen', name: 'Dark Knight', nameTh: 'อัศวินทมิฬ', role: 'DPS', family: 'dark', base: B('17/11/9/11/10/5/10/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DARK_01', 'SK_DARK_U'], sprite: 'knight_k042_base' },
   // P2 (GDD appendix A): one more archetype per family so every family synergy can reach 2+
-  K004: { id: 'K004', name: 'Dualblade Knight', nameTh: 'อัศวินดาบคู่', role: 'DPS', family: 'martial', base: B('16/12/10/13/5/6/13/8'),
+  K004: { id: 'K004', hero: 'Vesper', name: 'Dualblade Knight', nameTh: 'อัศวินดาบคู่', role: 'DPS', family: 'martial', base: B('16/12/10/13/5/6/13/8'),
     primary: ['STR', 'AGI'], secondary: ['DEX', 'LUK'], range: 'melee', skills: ['SK_DUAL_01', 'SK_DUAL_U'], sprite: 'knight_k004_base' },
-  K019: { id: 'K019', name: 'Aegis Knight', nameTh: 'อัศวินอีจิส', role: 'Support', family: 'guardian', base: B('7/16/15/7/6/14/7/8'),
+  K019: { id: 'K019', hero: 'Elara', name: 'Aegis Knight', nameTh: 'อัศวินอีจิส', role: 'Support', family: 'guardian', base: B('7/16/15/7/6/14/7/8'),
     primary: ['VIT', 'WIS'], secondary: ['DEF', 'INT'], range: 'melee', skills: ['SK_AEGIS_01', 'SK_AEGIS_U'], sprite: 'knight_k019_base' },
-  K022: { id: 'K022', name: 'Crossbow Knight', nameTh: 'อัศวินหน้าไม้', role: 'DPS', family: 'ranged', base: B('14/10/9/10/5/6/16/8'),
+  K022: { id: 'K022', hero: 'Dagmar', name: 'Crossbow Knight', nameTh: 'อัศวินหน้าไม้', role: 'DPS', family: 'ranged', base: B('14/10/9/10/5/6/16/8'),
     primary: ['DEX', 'STR'], secondary: ['VIT', 'LUK'], range: 'ranged', skills: ['SK_XBOW_01', 'SK_XBOW_U'], sprite: 'knight_k022_base' },
-  K038: { id: 'K038', name: 'Seraph Knight', nameTh: 'อัศวินเซราฟ', role: 'Support', family: 'holy', base: B('5/11/9/11/10/18/8/9'),
+  K038: { id: 'K038', hero: 'Neriel', name: 'Seraph Knight', nameTh: 'อัศวินเซราฟ', role: 'Support', family: 'holy', base: B('5/11/9/11/10/18/8/9'),
     primary: ['WIS', 'INT'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_SERAPH_01', 'SK_SERAPH_U'], sprite: 'knight_k038_base', basic: 'BASIC_HOLY' },
-  K064: { id: 'K064', name: 'Arcane Knight', nameTh: 'อัศวินอาคม', role: 'DPS', family: 'arcane', base: B('5/9/7/11/19/9/12/8'),
+  K064: { id: 'K064', hero: 'Arveia', name: 'Arcane Knight', nameTh: 'อัศวินอาคม', role: 'DPS', family: 'arcane', base: B('5/9/7/11/19/9/12/8'),
     primary: ['INT', 'DEX'], secondary: ['WIS', 'LUK'], range: 'ranged', skills: ['SK_ARC_01', 'SK_ARC_U'], sprite: 'knight_k064_base', basic: 'BASIC_MAGIC' },
-  K043: { id: 'K043', name: 'Death Knight', nameTh: 'อัศวินมรณะ', role: 'DPS', family: 'dark', base: B('15/14/11/8/11/6/8/7'),
+  K043: { id: 'K043', hero: 'Vorren', name: 'Death Knight', nameTh: 'อัศวินมรณะ', role: 'DPS', family: 'dark', base: B('15/14/11/8/11/6/8/7'),
     primary: ['STR', 'VIT'], secondary: ['INT', 'DEF'], range: 'melee', skills: ['SK_DEATH_01', 'SK_DEATH_U'], sprite: 'knight_k043_base' },
 };
 

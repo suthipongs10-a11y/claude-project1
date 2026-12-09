@@ -29,6 +29,8 @@ interface View {
   sx: number; sy: number;
   barkAt: number; saidLow?: boolean;
   callout?: Phaser.GameObjects.Container;
+  /** rarity aura under a player knight (ground glow + ring), brighter with each tier */
+  aura?: Phaser.GameObjects.Image[]; auraT: number;
   /** basics alternate between the two attack animations */
   alt: boolean;
   /** the action being performed: its release animation plays from the contact frame on `strike` */
@@ -43,6 +45,8 @@ interface View {
 const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
   dark: 0xff2a48, poison: 0x7cf04a, bite: 0xff6a5a };
 const V = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
+/** aura colour per summon rarity 0..7 (matches the --r0..--r7 UI colours) */
+const RARITY_COL = [0xb9b4c4, 0x7cd98a, 0x6aa8ff, 0xc07cff, 0xffb040, 0xff5a8a, 0xfff2a0, 0x7ff3ff];
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
 interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
@@ -158,7 +162,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private reset() {
-    for (const v of this.views.values()) { v.spr.destroy(); v.callout?.destroy(); }
+    for (const v of this.views.values()) { v.spr.destroy(); v.callout?.destroy(); v.aura?.forEach(a => a.destroy()); }
     this.views.clear();
     for (const p of this.projs) p.done();
     this.vfx.clear();
@@ -173,7 +177,15 @@ export class BattleScene extends Phaser.Scene {
       if (!u.alive) continue;
       const spr = this.add.sprite(u.x, u.y, u.sprite, 0);
       this.world.add(spr);
-      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dustT: 0, dead: false, ox: 0, oy: 0, sx: 0, sy: 0, barkAt: -9999, alt: false };
+      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dustT: 0, dead: false, ox: 0, oy: 0, sx: 0, sy: 0, barkAt: -9999, alt: false, auraT: 0 };
+      const r = u.side === 'p' ? u.rarity ?? 0 : 0;
+      if (r >= 1) {
+        const col = RARITY_COL[r];
+        const glow = this.add.image(u.x, u.y, 'g_flare').setBlendMode(Phaser.BlendModes.ADD).setTint(col).setDepth(-9);
+        const ring = this.add.image(u.x, u.y, 'g_ring').setBlendMode(Phaser.BlendModes.ADD).setTint(col).setDepth(-8);
+        this.world.add([glow, ring]);
+        v.aura = [glow, ring];
+      }
       this.views.set(u.id, v);
       this.play(v, 'walk');
     }
@@ -268,6 +280,24 @@ export class BattleScene extends Phaser.Scene {
     return a;
   }
 
+  /** Rarity aura: a pulsing ground glow and ring in the tier colour; Legendary and above shed rising motes. */
+  private drawAura(v: View) {
+    const u = v.unit, r = u.rarity ?? 0, [glow, ring] = v.aura!;
+    if (v.dead) { glow.setVisible(false); ring.setVisible(false); return; }
+    const t = this.time.now / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 2.4 + u.slot);
+    const x = Math.round(u.x + v.sx), y = Math.round(u.y + v.sy);
+    const gw = 26 + r * 4;
+    glow.setPosition(x, y - 2).setDisplaySize(gw * 1.5, 9 + r * 1.5).setAlpha(Math.min(0.85, 0.16 + r * 0.07 + pulse * 0.1));
+    ring.setPosition(x, y + 1).setDisplaySize(gw + pulse * 3, (gw + pulse * 3) * 0.3).setAlpha(r >= 2 ? Math.min(0.9, 0.2 + r * 0.08) : 0);
+    if (r >= 4 && t >= v.auraT) {
+      v.auraT = t + Math.max(0.12, 0.55 - r * 0.06);
+      const m = this.add.image(x + Phaser.Math.Between(-9, 9), y - 2, 'g_flare').setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(RARITY_COL[r]).setDisplaySize(4, 4).setAlpha(0.9).setDepth(u.y + v.sy - 1);
+      this.world.add(m);
+      this.tweens.add({ targets: m, y: y - 30 - r * 3, alpha: 0, duration: 900, onComplete: () => m.destroy() });
+    }
+  }
+
   private fxu(id: string): FxUnit | undefined {
     const u = this.st.units.find(x => x.id === id);
     const v = this.views.get(id);
@@ -325,6 +355,7 @@ export class BattleScene extends Phaser.Scene {
       }
       // depth follows the feet (not the jump); the unit mid-action draws over a foe on the same line
       v.spr.setPosition(Math.round(u.x + v.ox + v.sx), Math.round(u.y + v.oy + v.sy)).setDepth(u.y + v.sy + (v.oy < -4 ? 16 : u.action ? 0.5 : 0)); // airborne: over neighbours
+      if (v.aura) this.drawAura(v);
       if (v.dead) continue;
       // ground shadow (shrinks while airborne) + side ring: cyan = ours, red = foe
       const gx = u.x + v.ox + v.sx, gy = u.y + v.sy, air = Phaser.Math.Clamp(1 + v.oy / 50, 0.45, 1);

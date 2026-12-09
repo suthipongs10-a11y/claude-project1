@@ -128,3 +128,18 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a2438; }
 .upbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #4fd06a88; border-radius: 8px; background: #14301a88; color: #9dff9a; }
 .upnote { color: #9dff9a; font-size: 12px; }
 .item.hasup { border-color: #4fd06a; box-shadow: 0 0 8px #4fd06a55 inset; }
+
+/* hero card art: frame + aura follow rarity */
+.art { flex: none; position: relative; border-radius: 6px; border: 1px solid var(--rc, #4a4458); background: #14111c; overflow: visible; }
+.art img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; display: block; }
+.au-r0 { --rc: var(--r0); } .au-r1 { --rc: var(--r1); } .au-r2 { --rc: var(--r2); } .au-r3 { --rc: var(--r3); }
+.au-r4 { --rc: var(--r4); } .au-r5 { --rc: var(--r5); } .au-r6 { --rc: var(--r6); } .au-r7 { --rc: var(--r7); }
+.au-r0 { border-color: #4a4458; }
+.au-r2 { box-shadow: 0 0 6px -1px var(--rc); }
+.au-r3 { box-shadow: 0 0 10px var(--rc); }
+.au-r4, .au-r5, .au-r6, .au-r7 { border-width: 2px; animation: aura 2.2s ease-in-out infinite; }
+.au-r5 { --au: 20px; } .au-r6 { --au: 26px; } .au-r7 { --au: 32px; }
+.au-r6::after, .au-r7::after { content: ''; position: absolute; inset: -4px; border-radius: 9px; border: 1px solid var(--rc); opacity: .55; animation: aura 2.2s ease-in-out infinite reverse; pointer-events: none; }
+@keyframes aura { 0%, 100% { box-shadow: 0 0 calc(var(--au, 14px) * .55) var(--rc); } 50% { box-shadow: 0 0 var(--au, 14px) 2px var(--rc), 0 0 calc(var(--au, 14px) * 2) var(--rc); } }
+.stars { font-size: 11px; letter-spacing: -1px; text-shadow: 0 0 6px currentColor; white-space: nowrap; }
+.reveal .card .stars { font-size: 14px; }

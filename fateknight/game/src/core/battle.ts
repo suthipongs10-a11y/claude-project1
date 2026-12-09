@@ -40,6 +40,8 @@ export interface Unit {
   name: string;
   sprite: string;
   knightUuid?: string;
+  /** summon rarity 0..7 of a player knight; presentation only, never read by the simulation */
+  rarity?: number;
   boss: boolean;
   melee: boolean;
   reach: number;
@@ -225,7 +227,7 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
     const melee = c.range === 'melee';
     const maxHp = Math.floor(d.maxHp * TUNE.hpScale * (1 + b.hpPct));
     units.push(baseUnit({
-      id: `p${m.slot}`, side: 'p', slot: m.slot, defId: c.id, name: k.name, sprite: c.sprite, knightUuid: k.uuid,
+      id: `p${m.slot}`, side: 'p', slot: m.slot, defId: c.id, name: k.name, sprite: c.sprite, knightUuid: k.uuid, rarity: k.rarity,
       melee, reach: melee ? 24 : 240,
       maxHp, hp: Math.max(1, Math.min(maxHp, m.hp ?? maxHp)),
       patk: Math.floor(d.patk * (1 + b.atkPct)), matk: Math.floor(d.matk * (1 + b.atkPct)),

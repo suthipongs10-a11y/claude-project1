@@ -61,6 +61,13 @@ function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
 }
 
 const rar = (r: number) => h(`span.rar.r${r}`, {}, RARITY_TH[r]);
+/** rarity as stars: Common ★ … Primordial ★×8 */
+const stars = (r: number) => h(`span.stars.r${r}`, { title: RARITY_TH[r] }, '★'.repeat(r + 1));
+/** the class hero's card art inside a frame and aura that follow the knight's rarity */
+function art(classId: string, rarity: number, w = 56): HTMLElement {
+  return h(`div.art.au-r${rarity}`, { style: `width:${w}px;height:${Math.round(w * 1.18)}px` },
+    h('img', { src: `assets/cards/${classId}.webp`, alt: '', loading: 'lazy', draggable: 'false' }));
+}
 
 // ------------------------------------------------------------------ app
 export class App {
@@ -202,10 +209,11 @@ export class App {
   knightCard(k: KnightRec, onclick?: () => void, extra?: Child): HTMLElement {
     const c = CLASSES[k.classId];
     return h(`div.card.bd-r${k.rarity}`, { onclick },
-      portrait(c.sprite),
+      art(k.classId, k.rarity, 52),
       h('div', {},
         h('div.nm', {}, k.name),
         h('div.sub', {}, `${c.nameTh} • Lv.${k.level} • ${k.growth} `, rar(k.rarity)),
+        stars(k.rarity),
         k.life !== 'healthy' ? h('span.tag', {}, LIFE_TH[k.life]) : null,
         k.locked ? h('span.tag.ok', {}, '🔒') : null,
         this.upBadge(k),
@@ -325,13 +333,13 @@ export class App {
           const k = knight(p, g.knight.uuid) ?? g.knight;
           const c = CLASSES[k.classId];
           const el = h(`div.card.bd-r${k.rarity}`, { style: `animation-delay:${i * 0.08}s`, onclick: () => knight(p, k.uuid) && this.openKnight(k.uuid) },
-            portrait(c.sprite, 1, 72), h('div.nm', {}, k.name), h('div.sub', {}, c.nameTh), rar(k.rarity),
+            art(k.classId, k.rarity, 108), stars(k.rarity), h('div.nm', {}, k.name), h('div.sub', {}, c.nameTh), rar(k.rarity),
             h('div.sub', {}, `Growth ${k.growth}`), g.pity ? h('span.tag.ok', {}, 'การันตี') : null);
           return el;
         }))) : null,
       h('div.panel', {},
         h('h3', {}, 'อัตราออก (ประกาศก่อนกด)'),
-        h('table.odds', {}, ...RARITIES.map((_, i) => h('tr', {}, h('td', {}, rar(i)), h('td', {}, `${RARITY_ODDS[i]}%`)))),
+        h('table.odds', {}, ...RARITIES.map((_, i) => h('tr', {}, h('td', {}, rar(i)), h('td', {}, stars(i)), h('td', {}, `${RARITY_ODDS[i]}%`)))),
         h('div.dim', { style: 'margin-top:6px' }, `คลาสที่อัญเชิญได้: ${Object.values(CLASSES).map(c => c.nameTh).join(', ')} • Growth แยกสุ่ม: D 10% C 30% B 35% A 20% S 5%`),
       ),
     );
@@ -374,9 +382,9 @@ export class App {
     const tabBtn = (id: typeof this.knightTab, label: string) => h('button' + (this.knightTab === id ? '.on' : ''), { onclick: () => { this.knightTab = id; this.refreshModal!(); } }, label);
     return h('div', {},
       h('div.row', {},
-        portrait(c.sprite, 1, 96),
+        art(k.classId, k.rarity, 132),
         h('div', {},
-          h('h2', {}, k.name),
+          h('h2', {}, k.name, ' ', stars(k.rarity)),
           h('div', {}, `${c.nameTh} (${c.role}) • `, rar(k.rarity), ` • Growth ${k.growth} • `, h('span' + (k.life === 'healthy' ? '.green' : '.red'), {}, LIFE_TH[k.life])),
           h('div', {}, `Lv.${k.level}${k.level >= LEVEL_CAP ? ' (สูงสุด)' : ''} • EXP ${k.xp}/${expToNext(k.level)}`),
           h('div.bar.xp', { style: 'width:220px;margin:3px 0' }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),

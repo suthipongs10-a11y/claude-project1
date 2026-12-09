@@ -60,11 +60,21 @@ const NAMES_A = ['Aldric', 'Brann', 'Cedric', 'Dara', 'Elys', 'Fenn', 'Garran', 
   'Maren', 'Nyle', 'Orric', 'Perrin', 'Quill', 'Rowan', 'Sera', 'Tamsin', 'Ulric', 'Vesna', 'Wynn', 'Yara'];
 const NAMES_B = ['of Veyr', 'the Grey', 'Ashborn', 'Oathkept', 'the Quiet', 'Duskwalker', 'of the Vale', 'Ironvow'];
 
+/** Replace the first word of a rolled name with the class hero's name ("Aldric the Grey"). */
+export function heroName(classId: string, name: string): string {
+  const hero = CLASSES[classId]?.hero;
+  if (!hero) return name;
+  const i = name.indexOf(' ');
+  return i < 0 ? hero : hero + name.slice(i);
+}
+
 export function rollKnight(rng: Rng, classId: string, uuid: string, rarity = 0, level = 1): KnightInstance {
   // rolls / growth / name use their own draws so a knight is reproducible from its seed
   const rolls = {} as Record<StatKey, number>;
   for (const s of STAT_KEYS) rolls[s] = Math.round((0.9 + rng.next() * 0.2) * 100) / 100;
   const g = rng.next();
   const growth: Growth = g < 0.1 ? 'D' : g < 0.4 ? 'C' : g < 0.75 ? 'B' : g < 0.95 ? 'A' : 'S';
-  return { uuid, classId, name: `${rng.pick(NAMES_A)} ${rng.pick(NAMES_B)}`, rarity, growth, rolls, level, xp: 0, life: 'healthy' };
+  // every class is one named hero; the epithet tells individuals of the same class apart
+  const first = rng.pick(NAMES_A), epithet = rng.pick(NAMES_B);
+  return { uuid, classId, name: heroName(classId, `${first} ${epithet}`), rarity, growth, rolls, level, xp: 0, life: 'healthy' };
 }
