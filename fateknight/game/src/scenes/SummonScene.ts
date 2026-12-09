@@ -796,7 +796,7 @@ export class SummonScene extends Phaser.Scene {
       this.spiritImgs = [back];
       // r7: a crowned giant, faint, filling the sky behind everything
       if (R === 7) {
-        const g = this.ghost(x, -46, 390, col, 0.16, D.spirit - 2, { ms: appear * 1.2, aura: 0.1 });
+        const g = this.ghost(x, -46, 390, col, 0.22, D.spirit - 2, { ms: appear * 1.2, aura: 0.12 });
         const [cx, cy] = g.at(SP.halo[0], SP.halo[1]);
         const crown = this.img('mc_crown', cx, cy + 46 - 18, pale(col, 0.3), 0.2, 0.2, D.spirit - 1, 0);
         this.tweens.add({ targets: crown, scale: 0.75, alpha: 0.45, duration: appear * 1.2, ease: 'Sine.easeOut' });
@@ -897,17 +897,17 @@ export class SummonScene extends Phaser.Scene {
     // and drives it down into the dais
     this.at(t + appear + gaze + hold + raise, () => {
       const y0 = orb.y;
-      const col2 = this.img('beam', AX, DAIS.y, col, 0.5, 0, D.light + 3, 0.5).setOrigin(0.5, 1);
-      const core2 = this.img('beam', AX, DAIS.y, 0xffffff, 0.16, 0, D.light + 4, 0.5).setOrigin(0.5, 1);
+      const col2 = this.img('beam', AX, DAIS.y, col, 0.36, 0, D.light + 3, 0.45).setOrigin(0.5, 1);
+      const core2 = this.img('beam', AX, DAIS.y, 0xffffff, 0.1, 0, D.light + 4, 0.45).setOrigin(0.5, 1);
       this.column.push(col2, core2);
       const tr = this.vfx.trail(orb, 'orb', [col, 0xffffff], 0.6, 12, 500);
       this.seq.push(tr.em);
       this.tweens.add({ targets: [orb, star], x: AX, y: DAIS.y - 6, duration: descend, ease: 'Cubic.easeIn',
-        onUpdate: () => { const hh = (orb.y - y0) / 384; col2.setScale(col2.scaleX, Math.max(0, (DAIS.y - y0) / 384 - hh)); col2.setY(DAIS.y); core2.setScale(0.16, col2.scaleY); },
+        onUpdate: () => { const hh = (orb.y - y0) / 384; col2.setScale(col2.scaleX, Math.max(0, (DAIS.y - y0) / 384 - hh)); col2.setY(DAIS.y); core2.setScale(0.1, col2.scaleY); },
         onComplete: () => { tr.stop(); orb.destroy(); star.destroy(); this.impact(R, col); },
       });
-      this.tweens.add({ targets: [col2, core2], alpha: 0.7, duration: descend });
-      this.at(descend * 0.4, () => this.tweens.add({ targets: [col2], scaleX: 1.0 + (R - 4) * 0.08, duration: descend * 0.6 }));
+      this.tweens.add({ targets: [col2, core2], alpha: 0.6, duration: descend });
+      this.at(descend * 0.4, () => this.tweens.add({ targets: [col2], scaleX: 0.75 + (R - 4) * 0.06, duration: descend * 0.6 }));
       // the spirit bows with the strike
       const layers = this.spiritImgs.filter(o => o.texture.key === 'sm_spirit' && o.depth >= D.spirit + 1);
       this.tweens.add({ targets: [...layers, ...wings], y: '+=16', duration: descend, ease: 'Cubic.easeIn' });
@@ -933,8 +933,11 @@ export class SummonScene extends Phaser.Scene {
       const sw = this.img('sm_shock', AX, DAIS.y + 1, c, 0.05, 0.01, D.light + 6);
       this.tweens.add({ targets: sw, scaleX: k, scaleY: k * 0.18, alpha: 0, duration: d, ease: 'Cubic.easeOut' });
     }
-    this.vfx.flare(AX, DAIS.y - 8, 0xffffff, 2.4, 450);
-    this.vfx.flare(AX, DAIS.y - 8, col, 3.4 + (R - 4) * 0.4, 900);
+    // kept below blow-out: more rarity adds reach (shockwaves, rays), not more white
+    for (const [c, k, a, d] of [[col, 1.5 + (R - 4) * 0.12, 0.6, 900], [0xffffff, 0.55, 0.55, 420]] as const) {
+      const g = this.img('flare', AX, DAIS.y - 8, c, k * 0.6, k * 0.6, D.light + 5, a);
+      this.tweens.add({ targets: g, scale: k, alpha: 0, duration: d, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
+    }
     this.burst(AX, DAIS.y - 4, col, 30 + (R - 4) * 8, 260);
     this.vfx.burst(AX, DAIS.y, { tex: 'orb', n: 26, tint: [0x8a7f9a, 0x5a5168, 0xb0a6c0], speed: [60, 200], angle: [190, 350], life: [500, 1000], scale: [0.6, 0], gravity: 260, depth: D.light + 3, alpha: 0.6 });
     this.crosses.forEach((c, i) => { c.setTint(0xffffff); this.cross[i].v = 1.4; this.at(300, () => c.setTint(col)); });
@@ -991,8 +994,8 @@ export class SummonScene extends Phaser.Scene {
       this.tweens.add({ targets: rim, alpha: 0, duration: Bu, ease: 'Sine.easeIn' });
       for (const c of this.column) { this.tweens.killTweensOf(c); this.tweens.add({ targets: c, alpha: 0, scaleX: c.scaleX * 0.2, duration: Bu * 0.8, ease: 'Cubic.easeIn' }); }
       this.tweens.add({ targets: this.kGlow!, alpha: 0.45, duration: Bu });
-      this.flash(160 + R * 20, R >= 4 ? pale(col, 0.7) : 0xffffff, 0.35 + R * 0.05);
-      this.vfx.flare(AX, AY - 30, tint, 1.6 + R * 0.25, 600);
+      this.flash(160 + R * 20, R >= 4 ? pale(col, 0.7) : 0xffffff, Math.min(0.5, 0.35 + R * 0.05));
+      this.vfx.flare(AX, AY - 30, tint, 1.6 + Math.min(R, 4) * 0.25, 600);
       this.vfx.ring(AX, AY, tint, 60 + R * 10, 700, 0.2);
       this.burst(AX, AY - 30, tint, 14 + R * 3, 100 + R * 15);
       this.auraOn(tint, R >= 4);
@@ -1105,7 +1108,7 @@ export class SummonScene extends Phaser.Scene {
   private strike(i: number, col: number, lvl = 1) {
     const [x, y] = HALO[i];
     this.bolt(x, y, col, 0.8);
-    this.flash(160, 0xd8e0ff, 0.4);
+    this.flash(160, 0xd8e0ff, 0.28);
     this.shake(260, 0.006);
     audio.play('sm_thunder', 0, 1);
     this.ignite(i, col, this.best, lvl);
