@@ -41,6 +41,15 @@ const GLYPH: Record<string, string> = {
   clock: S('M12 7v5.500l3.500 2', C(12, 12, 8.5)),
   bolt: S('M13.500 2.500L5 13.500h6L10 21.500l9-11.500h-6.500z'),
   info: S('M12 11v6', C(12, 12, 9) + C(12, 7.6, 1.2, true)),
+  // summon: a figure rising out of a floor circle; hybrid: a blade crossed with a plus
+  summon: S('M3.5 18.500c0-2 3.800-3.500 8.500-3.500s8.500 1.500 8.500 3.500-3.800 3.500-8.500 3.500-8.500-1.500-8.500-3.500zM12 15V8.500M9 11l3-2.500 3 2.500', C(12, 5.500, 2.200)),
+  hybrid: S('M4 20L15 9M15 9l1-4 4-1-1 4zM6.500 14.500l3 3M17 13.500v7M13.500 17h7'),
+  dragon: S('M3 14c2-5 6-8 11-8l3-3 1 4 3 1-3 2c0 5-4 9-9 9-3 0-5-1-6-3l4-1-4-1zM14 9.500h.010'),
+  lance: S('M3 21L17 7M17 7l1.500-4.500L21 6l-4 1zM7 13l4 4M5 19l-2 2'),
+  axe: S('M5 21L16 10M12 6c3-3 7-3 9 0-1 4-4 6-7 6zM9.500 13.500l1 1'),
+  frostdrake: S('M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9', C(12, 12, 3)),
+  scale: S('M12 3c4 2 7 2 8 2 0 9-3 13-8 16C7 18 4 14 4 5c1 0 4 0 8-2zM8 10c1.500 1 2.500 1 4 0 1.500 1 2.500 1 4 0M8 14c1.500 1 2.500 1 4 0 1.500 1 2.500 1 4 0'),
+  crown: S('M3 18h18M4 18L3 7l5 4 4-6 4 6 5-4-1 11'),
 };
 
 /** stat / derived stat / role / range -> glyph + tone */
@@ -50,10 +59,13 @@ export const ICON: Record<string, [glyph: string, tone: string]> = {
   hp: ['heart', 'rose'], atk: ['sword', 'red'], matk: ['spark', 'violet'], armor: ['shield', 'blue'], resist: ['eye', 'gold'],
   speed: ['speed', 'green'], crit: ['target', 'orange'], evade: ['speed', 'teal'],
   DPS: ['swords', 'red'], Tank: ['shield', 'blue'], Support: ['plus', 'green'], Control: ['frost', 'violet'],
+  Summon: ['summon', 'teal'], Hybrid: ['hybrid', 'orange'],
   melee: ['sword', 'steel'], ranged: ['bow', 'steel'],
   K001: ['sword', 'red'], K003: ['shield', 'blue'], K004: ['dual', 'violet'], K019: ['dome', 'teal'], K021: ['bow', 'green'],
   K022: ['crossbow', 'orange'], K031: ['hammer', 'gold'], K038: ['wing', 'gold'], K042: ['sigil', 'rose'], K043: ['skull', 'teal'],
   K062: ['rune', 'gold'], K064: ['moon', 'violet'],
+  K081: ['dragon', 'red'], K082: ['lance', 'green'], K083: ['skull', 'teal'], K084: ['axe', 'orange'], K085: ['frostdrake', 'blue'],
+  K086: ['bolt', 'violet'], K087: ['dragon', 'violet'], K088: ['scale', 'gold'], K089: ['wing', 'gold'], K090: ['crown', 'red'],
   slot_main: ['sword', 'red'], slot_off: ['shield', 'blue'], slot_head: ['helm', 'steel'], slot_armor: ['chest', 'orange'], slot_boots: ['boot', 'green'], slot_ring: ['ring', 'violet'],
   // fate paths and nodes
   war: ['swords', 'red'], guardian: ['shield', 'blue'], shadow: ['dual', 'violet'], divinity: ['plus', 'gold'], arcane: ['spark', 'teal'], doom: ['skull', 'rose'],

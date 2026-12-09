@@ -30,6 +30,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     meta = {}
     for f in sorted(glob.glob(os.path.join(SRC, '*', '*.png'))):
+        if os.path.basename(os.path.dirname(f)) == 'kits':
+            continue  # family FX kits have their own importer (vfx_kit.py)
         name = os.path.splitext(os.path.basename(f))[0]
         im = process(f)
         im.save(os.path.join(OUT, name + '.webp'), quality=86, method=6)

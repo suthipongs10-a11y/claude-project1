@@ -109,8 +109,9 @@ describe('progression', () => {
   test('equip + enhance changes the bonus', () => {
     const p = newProfile('gear');
     const sword = p.roster.find(k => k.classId === 'K001')!;
+    // the starter item depends on the item base pool; make it a plain STR sword so the test pins the rule, not the roll
     const it = freeItems(p)[0];
-    it.kind = 'sword';
+    it.slot = 'main'; it.kind = 'sword'; it.base = { STR: 5 };
     expect(equip(p, sword.uuid, it.id).ok).toBe(true);
     const before = bonusFor(p, sword).stats.STR ?? 0;
     p.res.gold = 9999; p.res.ore = 99;

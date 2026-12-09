@@ -11,6 +11,8 @@ THORN = dict(body=RAMPS['thorn'], mane=RAMPS['moss'], horn=RAMPS['bone'], eye=GL
 # Briar Wolf: ash-grey pelt, poison-green mane and eyes
 WOLF = dict(body=['#121215', '#26262c', '#3e3f48', '#62646f'], mane=['#0f1e0c', '#1f3d16', '#3a6e22', '#6aa83a'],
             horn=['#2a2016', '#4a3a26', '#7a6448', '#b09a74'], eye=GLOW['green'][1])
+# Bone Wyrm (K083's summoned minion): bone-white skeleton drake, spectral green flame between the ribs
+WYRM = dict(body=RAMPS['bone_w'], mane=RAMPS['ghost'], horn=RAMPS['bone'], eye=GLOW['lich'][1], wyrm=True)
 PAL = THORN
 X0, Y0 = 44, 86
 
@@ -34,8 +36,23 @@ def draw(p: dict):
     im, d = cv.new()
     tb = body([(bx - 15, by - 2)])[0]
     t = p.get('tail', 0)
-    limb(d, [tb, (tb[0] - 6, tb[1] - 4 - t), (tb[0] - 9, tb[1] - 10 - t)], 3)
-    cv.add(im, PAL['mane'], darken=1)
+    wyrm = PAL.get('wyrm')
+    if wyrm:
+        # long vertebral tail curling up, a ragged bone wing behind the shoulders
+        limb(d, [tb, (tb[0] - 7, tb[1] + 3 - t * 0.5), (tb[0] - 14, tb[1] + 2 - t), (tb[0] - 19, tb[1] - 4 - t * 1.5)], 3)
+        cv.add(im, PAL['body'], darken=1)
+        wr = body([(bx + 4, by - 8)])[0]
+        fl = -p.get('jaw', 0) * 10 - t * 2
+        im, d = cv.new()
+        poly(d, rot([(0, 0), (-6, -10), (-14, -14), (-12, -8), (-18, -6), (-12, -3), (-14, 1), (-6, 0)], wr, fl))
+        cv.add(im, PAL['mane'], darken=1)
+        im, d = cv.new()
+        q = rot([(0, 0), (-6, -10), (-14, -14)], wr, fl)
+        d.line([P(*q[0]), P(*q[1]), P(*q[2])], fill=1, width=2)
+        cv.add(im, PAL['body'], darken=1, rim=False)
+    else:
+        limb(d, [tb, (tb[0] - 6, tb[1] - 4 - t), (tb[0] - 9, tb[1] - 10 - t)], 3)
+        cv.add(im, PAL['mane'], darken=1)
     leg(hip_b, paws[0], 1)
     leg(hip_f, paws[1], 1)
     # body
@@ -43,6 +60,16 @@ def draw(p: dict):
     poly(d, body([(bx - 16, by - 4), (bx - 8, by - 9), (bx + 6, by - 10), (bx + 14, by - 7), (bx + 15, by + 2),
                   (bx + 8, by + 7), (bx - 6, by + 7), (bx - 15, by + 4)]))
     cv.add(im, PAL['body'])
+    if wyrm:
+        # ribcage: dark gaps between the ribs, ghost-flame glowing inside
+        im, d = cv.new()
+        for x in (-10, -6, -2, 2, 6):
+            d.line([P(*q) for q in body([(bx + x, by - 7), (bx + x + 1, by + 5)])], fill=1, width=1)
+        cv.add(im, None, flat='#0d1a16')
+        im, d = cv.new()
+        for x in (-8, -4, 0, 4):
+            d.point(P(*body([(bx + x, by + 1)])[0]), fill=1)
+        cv.add_overlay(im, GLOW['lich'][1])
     # moss mane
     im, d = cv.new()
     poly(d, body([(bx - 2, by - 10), (bx + 8, by - 11), (bx + 16, by - 7), (bx + 15, by - 1), (bx + 6, by - 5), (bx - 2, by - 6)]))

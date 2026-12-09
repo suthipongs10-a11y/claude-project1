@@ -66,6 +66,8 @@ def main():
     previews.append(save('e_thorn_beast', f, cell, manifest, [48, 86]))
     f, cell = beast.build_thorn_beast(beast.WOLF)
     previews.append(save('e_briar_wolf', f, cell, manifest, [48, 86]))
+    f, cell = beast.build_thorn_beast(beast.WYRM)
+    previews.append(save('minion_bone_wyrm', f, cell, manifest, [48, 86]))
     for key, spec in BOSSES.items():
         f, cell = build_humanoid(key, spec, S=1.5, cell=144)
         previews.append(save(key, f, cell, manifest, [round(144 * 0.42), 144 - 15], spec))

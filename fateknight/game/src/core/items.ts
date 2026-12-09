@@ -10,7 +10,10 @@ export type Slot = 'main' | 'off' | 'head' | 'armor' | 'boots' | 'ring';
 export const SLOTS: Slot[] = ['main', 'off', 'head', 'armor', 'boots', 'ring'];
 export const SLOT_TH: Record<Slot, string> = { main: 'อาวุธหลัก', off: 'มือรอง', head: 'หมวก', armor: 'เกราะ', boots: 'รองเท้า', ring: 'แหวน' };
 
-export type WeaponKind = 'sword' | 'greatsword' | 'bow' | 'mace' | 'staff';
+/** lance = every polearm (lance, glaive, halberd); axe = two-handed great axes and mauls */
+export type WeaponKind = 'sword' | 'greatsword' | 'bow' | 'mace' | 'staff' | 'lance' | 'axe';
+/** two-handed mains lock the off-hand slot */
+export const TWO_HANDED: WeaponKind[] = ['greatsword', 'lance', 'axe'];
 export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }> = {
   K001: { main: 'sword', shield: false },
   K003: { main: 'sword', shield: true },
@@ -24,6 +27,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K038: { main: 'staff', shield: false },
   K064: { main: 'staff', shield: false },
   K043: { main: 'greatsword', shield: false },
+  // Dragon family
+  K081: { main: 'sword', shield: false },
+  K082: { main: 'lance', shield: false }, // wyvern glaive
+  K083: { main: 'staff', shield: false }, // bone trident (INT focus)
+  K084: { main: 'axe', shield: false }, // inferno great axe
+  K085: { main: 'lance', shield: false }, // frost halberd
+  K086: { main: 'lance', shield: false }, // thunder lance
+  K087: { main: 'sword', shield: false },
+  K088: { main: 'axe', shield: false }, // ancient stone maul
+  K089: { main: 'staff', shield: false },
+  K090: { main: 'mace', shield: false }, // dragon sceptre
 };
 
 export type AffixKey = StatKey | 'critAdd' | 'hpPct' | 'atkPct' | 'evade' | 'healPct' | 'cdr';
@@ -95,6 +109,8 @@ const BASES: BaseDef[] = [
   { slot: 'main', kind: 'bow', names: ['ธนูไม้ยู', 'ธนูนักล่าป่า'], base: { DEX: 5, AGI: 2 } },
   { slot: 'main', kind: 'mace', names: ['คทาเหล็กศักดิ์สิทธิ์', 'กระบองผู้แสวงบุญ'], base: { WIS: 5, STR: 2 } },
   { slot: 'main', kind: 'staff', names: ['ไม้เท้ารูน', 'คทาแก่นโอ๊ก'], base: { INT: 6, WIS: 1 } },
+  { slot: 'main', kind: 'lance', names: ['หอกเกล็ดมังกร', 'ง้าวเหล็กกล้า'], base: { STR: 6, AGI: 2, DEX: 1 } },
+  { slot: 'main', kind: 'axe', names: ['ขวานศึกนรกเพลิง', 'ค้อนหินโบราณ'], base: { STR: 7, VIT: 3 } },
   { slot: 'off', kind: 'shield', names: ['โล่ไม้โอ๊ก', 'โล่หัวหมุดเหล็ก'], base: { DEF: 5, VIT: 2 } },
   { slot: 'head', names: ['หมวกหนัง', 'หมวกเหล็กครอบ', 'ฮู้ดผู้เฝ้าป่า'], base: { WIS: 3, VIT: 2 } },
   { slot: 'armor', names: ['เสื้อเกราะโซ่', 'เกราะหนังเสริม', 'เสื้อคลุมบุนวม'], base: { VIT: 4, DEF: 3 } },

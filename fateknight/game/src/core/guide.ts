@@ -2,7 +2,7 @@
  * Knight guide (GDD ch.05 / appendix A): plain-language role, strengths and upgrade advice,
  * derived from the same class data the simulation uses so the advice cannot drift from the rules.
  */
-import { CLASSES, SKILLS, type Effect, type Role, type SkillDef, type StatKey, type StatusId, type TargetShape } from './data';
+import { CLASSES, MINIONS, SKILLS, type BuffId, type Effect, type Role, type SkillDef, type StatKey, type StatusId, type TargetShape } from './data';
 import { PATHS, type FatePath } from './fate';
 import { SYNERGIES } from './synergy';
 
@@ -11,6 +11,8 @@ export const ROLE_INFO: Record<Role, { th: string; desc: string }> = {
   Tank: { th: 'ป้องกัน', desc: 'ยืนแนวหน้า ดึงความสนใจและรับดาเมจแทนเพื่อน' },
   Support: { th: 'สนับสนุน', desc: 'ฮีล ให้โล่พลัง และช่วยให้ทีมยืนได้นาน' },
   Control: { th: 'ควบคุม', desc: 'ทำให้ศัตรูช้า มึน หรืออ่อนแรง เปิดช่องให้เพื่อน' },
+  Summon: { th: 'อัญเชิญ', desc: 'เรียกลูกสมุนชั่วคราวมาช่วยรบ ลูกสมุนรับดาเมจแทนและโจมตีเอง (ไม่นับเป็นอัศวิน ไม่ได้ EXP หรือของ)' },
+  Hybrid: { th: 'ไฮบริด', desc: 'ทำได้สองบทบาท: ลงดาเมจเองและเสริมพลังทั้งทีมในท่าเดียว' },
 };
 
 export const STAT_INFO: Record<StatKey, { th: string; desc: string }> = {
@@ -41,8 +43,11 @@ const PATH_WHY: Record<FatePath, string> = {
 const TARGET_TH: Record<TargetShape, string> = {
   enemy_front: 'ศัตรูที่อยู่ใกล้สุด', enemy_any_lowest: 'ศัตรูที่ HP เหลือน้อยสุด', enemy_line2: 'ศัตรู 2 ตัวหน้าสุด', enemy_all: 'ศัตรูทุกตัว',
   ally_lowest: 'เพื่อนที่ HP เหลือน้อยสุด', ally_all: 'เพื่อนทั้งทีม', self: 'ตัวเอง', enemy_back: 'ศัตรูแนวหลัง',
+  enemy_cone: 'ศัตรูตรงหน้าและอีก 2 ตัวที่ยืนใกล้กัน (ลมหายใจ)',
 };
-const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง', weaken: 'อ่อนแรง' };
+const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง', weaken: 'อ่อนแรง',
+  curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)' };
+const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ' };
 const STATUS_SEC = 3; // same as battle.ts
 
 function effectText(e: Effect, healer: boolean): string {
@@ -60,6 +65,19 @@ function effectText(e: Effect, healer: boolean): string {
     case 'guard': return 'เข้าไปรับดาเมจแทน';
     case 'cleanse': return `ล้างสถานะผิดปกติ ${e.count} อย่าง`;
     case 'selfCost': return `แลกด้วย HP ตัวเอง ${Math.round(e.pctMaxHp * 100)}%`;
+    case 'buff': {
+      const who = e.to ? `${TARGET_TH[e.to]}: ` : '';
+      const sec = `${(e.turns * STATUS_SEC).toFixed(0)} วิ`;
+      if (e.buff === 'ward') return `${who}${BUFF_TH.ward} กันได้ ${e.charges ?? 1} ครั้ง นาน ${sec}`;
+      const fam = e.family ? ` (ตระกูล${e.family === 'dragon' ? 'มังกร' : e.family} +${Math.round((e.famPct ?? e.pct) * 100)}%)` : '';
+      return `${who}${BUFF_TH[e.buff]} ${e.buff === 'guard' ? '-' : '+'}${Math.round(e.pct * 100)}%${fam} นาน ${sec}`;
+    }
+    case 'stagger': return `ทำให้เสียหลัก ${e.sec.toFixed(1)} วิ ท่าที่กำลังง้างจะหลุด (บอส: เติมเกจเบรก ${e.brk}%)`;
+    case 'taunt': return 'ยั่วยุศัตรูประชิดรอบตัวให้หันมาตีตัวเอง';
+    case 'summon': {
+      const m = MINIONS[e.minion];
+      return `เรียก${m?.nameTh ?? 'ลูกสมุน'} (HP ${Math.round(e.hpPct * 100)}% ของผู้เรียก, พลังโจมตี ${Math.round(e.atkPct * 100)}%) อยู่ ${e.sec} วิ`;
+    }
   }
 }
 
@@ -71,6 +89,7 @@ export function skillGuide(id: string, healer = false): SkillGuide {
     if (e.kind === 'damage') scales.add(e.type === 'magic' ? 'INT' : 'STR');
     if (e.kind === 'heal') scales.add(healer ? 'INT' : 'WIS');
     if (e.kind === 'barrier') scales.add('VIT');
+    if (e.kind === 'summon') { scales.add('INT'); scales.add('VIT'); }
   }
   return { def, target: TARGET_TH[def.target], lines: def.effects.map(e => effectText(e, healer)), scales: [...scales] };
 }
@@ -90,6 +109,8 @@ const GEAR_BY_ROLE: Record<Role, string> = {
   Tank: 'ลงทุนกับเกราะและโล่ก่อน แล้วหาค่าเสริม HP เกราะ และต้านเวท',
   Support: 'ต้องรอดให้นานที่สุด หาค่าเสริม HP ลดคูลดาวน์ และพลังรักษา',
   Control: 'ยิ่งใช้สกิลบ่อยยิ่งดี หาค่าเสริม ลดคูลดาวน์ และชาร์จพลัง',
+  Summon: 'ลูกสมุนเก่งตาม HP และพลังโจมตีของผู้เรียก หาค่าเสริม INT VIT และลดคูลดาวน์',
+  Hybrid: 'ต้องตีให้แรงและยืนให้นาน หาค่าเสริม พลังโจมตี HP และลดคูลดาวน์',
 };
 
 export function classGuide(classId: string): ClassGuide {
@@ -97,7 +118,8 @@ export function classGuide(classId: string): ClassGuide {
   const healer = false; // knights heal from WIS; only enemy healers scale from magic attack
   const score = (p: FatePath) => PATH_STATS[p].reduce((s, k) => s + (c.primary.includes(k) ? 2 : c.secondary.includes(k) ? 1 : 0), 0)
     + (c.family === 'dark' && p === 'doom' ? 1.5 : 0) + (c.role === 'Tank' && p === 'guardian' ? 1 : 0)
-    + (c.role === 'Support' && p === 'divinity' ? 1 : 0) + (c.role === 'Control' && p === 'arcane' ? 1 : 0);
+    + (c.role === 'Support' && p === 'divinity' ? 1 : 0) + (c.role === 'Control' && p === 'arcane' ? 1 : 0)
+    + (c.role === 'Summon' && p === 'arcane' ? 1 : 0) + (c.role === 'Hybrid' && p === 'war' ? 1 : 0);
   const fate = PATHS.slice().sort((a, b) => score(b.id) - score(a.id)).slice(0, 2).map(p => ({ path: p.id, name: p.name, color: p.color, why: PATH_WHY[p.id] }));
   const syn = SYNERGIES.find(s => s.family === c.family);
   return {

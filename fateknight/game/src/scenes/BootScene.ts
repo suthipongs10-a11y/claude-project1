@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import manifest from '../../public/assets/sprites.json';
-import { GLOW_KEYS, PIC_KEYS, Vfx } from './Vfx';
+import { GLOW_KEYS, Vfx } from './Vfx';
+import { KIT_FILES } from './FxKit';
 
 export interface SheetMeta {
   file: string;
@@ -31,7 +32,9 @@ export class BootScene extends Phaser.Scene {
     for (const k of GLOW_KEYS) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
     for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
     this.load.spritesheet('dmgfont', 'assets/ui/dmgfont.png', { frameWidth: 12, frameHeight: 13 });
-    for (const k of PIC_KEYS) this.load.image(`g_${k}`, `assets/vfx/${k}.webp`);
+    // painted family FX kits: whatever assets/vfx/kits/kits.json lists (art/vfx_kit.py); missing parts are procedural.
+    // (The earlier one-off painted ultimates in assets/vfx are no longer referenced, so they are not loaded.)
+    for (const [key, url] of KIT_FILES) this.load.image(key, url);
     this.load.image('bg_woods', 'assets/bg/bg_whispering_woods.png');
     for (const k of BATTLE_BG) this.load.image(k, `assets/bg/${k}.webp`);
     // the summoning temple is the owner's illustration under /ui-art (absolute: served from its own host)
@@ -40,6 +43,7 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     Vfx.prepareTextures(this);
+    for (const [key] of KIT_FILES) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
     for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
     for (const k of BATTLE_BG) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR);
     if (this.textures.exists('bg_summon')) this.textures.get('bg_summon').setFilter(Phaser.Textures.FilterMode.LINEAR);

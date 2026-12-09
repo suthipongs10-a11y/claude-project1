@@ -5,7 +5,7 @@
  * state. The presentation feeds elapsed time (it may slow time for hit-stop / ultimates) and
  * consumes events; it never mutates battle state. Same seed + same ticks => same fight.
  */
-import { ENEMIES, SKILLS, CLASSES, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey } from './data';
+import { ENEMIES, SKILLS, CLASSES, MINIONS, type BuffId, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey } from './data';
 import { derive, type KnightInstance } from './knight';
 import { Rng, seedState, type RngState } from './rng';
 
@@ -21,6 +21,8 @@ export const TUNE = { hpScale: 2.4, enemyHp: 2.3, enemyAtk: 1.8, bossHp: 2.6, bo
 
 export type Side = 'p' | 'e';
 export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
+/** a timed boon: guard = damage reduction share, atk = attack up share, ward = blocks the next `charges` debuffs */
+export interface Buff { id: BuffId; time: number; pct: number; charges?: number }
 
 export interface Action {
   skill: string;
@@ -62,7 +64,9 @@ export interface Unit {
   /** combat modifiers from gear / fate / legacy (players only; enemies keep defaults) */
   mod: { critDmg: number; evade: number; armorPen: number; heal: number; regen: number; cdr: number; energy: number; lifesteal: number; lowHpDmg: number; vengeance: number;
     /** item powers (optional: battles saved before they existed have none) */
-    trueDmg?: number; tenacity?: number; thorns?: number; killHeal?: number };
+    trueDmg?: number; tenacity?: number; thorns?: number; killHeal?: number;
+    /** dragon synergy: damage share vs bosses, burn damage share */
+    bossDmg?: number; burnDmg?: number };
   energy: number;
   cd: Record<string, number>;
   atkCd: number;
@@ -73,6 +77,13 @@ export interface Unit {
   phases?: { at: number; skill: string; hasten: number; name: string }[];
   healer?: boolean;
   statuses: Status[];
+  /** boons (optional: battles saved before buffs existed have none) */
+  buffs?: Buff[];
+  /** boss break meter 0..100 (stagger skills fill it) */
+  brk?: number;
+  /** a temporary minion: who called it and how long it stays. Minions are not knights: they never
+   *  count for a wipe, carry no knightUuid (no EXP / career / loot) and leave when the time runs out */
+  minion?: { owner: string; time: number };
   barrier: number;
   guardedBy?: string;
   guardTime: number;
@@ -117,6 +128,19 @@ export type BattleEvent =
   | { t: 'death'; unit: string; killer?: string }
   | { t: 'rage'; pct: number }
   | { t: 'phase'; unit: string; name: string }
+  | { t: 'buff'; unit: string; buff: BuffId; on: boolean; pct: number }
+  /** a ward on `unit` blocked a debuff */
+  | { t: 'ward'; unit: string; status: StatusId }
+  /** boss break meter filled to `pct` (100 = staggered) */
+  | { t: 'break'; unit: string; pct: number }
+  /** a wind-up in progress was lost */
+  | { t: 'interrupt'; unit: string }
+  | { t: 'taunt'; unit: string; targets: string[] }
+  /** leap from (fromX, fromY) to beside the target (wyvern dive) */
+  | { t: 'dive'; unit: string; target: string; fromX: number; fromY: number; toX: number; toY: number }
+  | { t: 'summon'; unit: string; owner: string; minion: string }
+  /** a minion's time ran out (or it made room for a new one) */
+  | { t: 'expire'; unit: string }
   | { t: 'end'; result: 'win' | 'loss' };
 
 // ------------------------------------------------------------------ layout
@@ -195,12 +219,14 @@ export interface Bonus {
   /** item powers: extra true damage share of each hit, status-duration cut, melee reflect share,
    *  ultimate energy at battle start (0..1), heal share of max HP per kill */
   trueDmg: number; tenacity: number; thorns: number; startEnergy: number; killHeal: number;
+  /** dragon synergy: damage share vs bosses, burn damage share */
+  bossDmg: number; burnDmg: number;
 }
 
 export const emptyBonus = (): Bonus => ({
   stats: {}, atkPct: 0, hpPct: 0, armorPct: 0, resistPct: 0, critAdd: 0, critDmg: 0, evade: 0, armorPen: 0,
   healPct: 0, regen: 0, cdr: 0, energyGain: 0, lifesteal: 0, lowHpDmg: 0, vengeance: 0, startBarrier: 0,
-  trueDmg: 0, tenacity: 0, thorns: 0, startEnergy: 0, killHeal: 0,
+  trueDmg: 0, tenacity: 0, thorns: 0, startEnergy: 0, killHeal: 0, bossDmg: 0, burnDmg: 0,
 });
 
 /** what a knight's gear looks like in battle (presentation only, like `rarity`) */
@@ -254,10 +280,11 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
       mod: { critDmg: b.critDmg, evade: b.evade, armorPen: b.armorPen, heal: b.healPct, regen: b.regen, cdr: b.cdr, energy: b.energyGain,
         lifesteal: b.lifesteal, lowHpDmg: b.lowHpDmg, vengeance: b.vengeance,
         ...(b.trueDmg ? { trueDmg: b.trueDmg } : {}), ...(b.tenacity ? { tenacity: b.tenacity } : {}),
-        ...(b.thorns ? { thorns: b.thorns } : {}), ...(b.killHeal ? { killHeal: b.killHeal } : {}) },
+        ...(b.thorns ? { thorns: b.thorns } : {}), ...(b.killHeal ? { killHeal: b.killHeal } : {}),
+        ...(b.bossDmg ? { bossDmg: b.bossDmg } : {}), ...(b.burnDmg ? { burnDmg: b.burnDmg } : {}) },
       barrier: Math.floor(maxHp * b.startBarrier),
       energy: b.startEnergy ? Math.floor(100 * Math.min(1, b.startEnergy)) : 0,
-      taunt: c.family === 'guardian',
+      taunt: c.family === 'guardian' || c.role === 'Tank',
       basic: c.basic ?? (melee ? 'BASIC_MELEE' : c.id === 'K062' ? 'BASIC_MAGIC' : 'BASIC_RANGED'),
       skills: [c.skills[0]], ultimate: c.skills[1],
       deathsDoor: !!m.deathsDoorUsed, ddCharges: m.deathsDoorUsed ? 0 : 1,
@@ -292,6 +319,11 @@ const dist = (a: Unit, b: Unit) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.6);
 const moveSpeed = (u: Unit) => (u.boss ? 70 : 80 + u.agi * 1.5) * (has(u, 'slow') ? 0.6 : 1);
 const atkInterval = (u: Unit) => Math.min(2.2, Math.max(0.7, 1.5 * 70 / (u.speed * (has(u, 'slow') ? 0.8 : 1))));
 const isHostile = (sk: SkillDef) => sk.target.startsWith('enemy');
+/** knights (and foes): everyone but temporary minions */
+const knights = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side === side && !u.minion);
+const buffPct = (u: Unit, id: BuffId) => u.buffs?.find(b => b.id === id)?.pct ?? 0;
+/** ต้องสาป (curse): healing received -30% (GDD ch.12) */
+const healMul = (u: Unit) => (has(u, 'curse') ? 0.7 : 1);
 
 function nearest(s: BattleState, u: Unit, pool: Unit[]): Unit | undefined {
   return pool.slice().sort((a, b) => dist(u, a) - dist(u, b) || a.id.localeCompare(b.id))[0];
@@ -306,7 +338,8 @@ function reachOk(u: Unit, t: Unit): boolean {
 
 function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   const enemies = living(s, foe(u.side));
-  const allies = living(s, u.side);
+  // allied skills (heals, shields, guards, buffs) go to knights, not to temporary minions
+  const allies = knights(s, u.side);
   switch (sk.target) {
     case 'self': return [u];
     case 'ally_all': return allies;
@@ -336,6 +369,10 @@ function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
     const behind = enemies.filter(e => e.id !== primary!.id).sort((a, b) => Math.abs(a.y - primary!.y) - Math.abs(b.y - primary!.y) || a.id.localeCompare(b.id))[0];
     return behind ? [primary, behind] : [primary];
   }
+  if (sk.target === 'enemy_cone') {
+    const near = enemies.filter(e => e.id !== primary!.id).sort((a, b) => dist(primary!, a) - dist(primary!, b) || a.id.localeCompare(b.id)).slice(0, 2);
+    return [primary, ...near];
+  }
   return [primary];
 }
 
@@ -347,9 +384,10 @@ function chooseSkill(s: BattleState, u: Unit): string | undefined {
     const sk = SKILLS[id];
     if (sk.when === 'ally_hurt') {
       const guard = sk.effects.some(e => e.kind === 'guard');
-      const hurt = living(s, u.side).some(a => (!guard || a.id !== u.id) && hpPct(a) < 0.7 && !(guard && a.guardedBy));
+      const hurt = knights(s, u.side).some(a => (!guard || a.id !== u.id) && hpPct(a) < 0.7 && !(guard && a.guardedBy));
       if (!hurt) continue;
     }
+    if (sk.when === 'no_minion' && s.units.some(m => m.alive && m.minion?.owner === u.id)) continue;
     return id;
   }
   return u.atkCd <= 0 ? u.basic : undefined;
@@ -357,6 +395,14 @@ function chooseSkill(s: BattleState, u: Unit): string | undefined {
 
 // ------------------------------------------------------------------ resolution
 function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[]) {
+  // a ward (Sky Blessing) eats the next debuff whole
+  const ward = u.buffs?.find(b => b.id === 'ward' && (b.charges ?? 0) > 0);
+  if (ward) {
+    ward.charges = (ward.charges ?? 1) - 1;
+    ev.push({ t: 'ward', unit: u.id, status: id });
+    if (!ward.charges) { u.buffs = u.buffs!.filter(b => b !== ward); ev.push({ t: 'buff', unit: u.id, buff: 'ward', on: false, pct: 0 }); }
+    return;
+  }
   // every status in the game is a debuff: สติมั่น (tenacity) shortens all of them on its wearer
   const time = turns * STATUS_SEC * (1 - (u.mod.tenacity ?? 0));
   const ex = u.statuses.find(x => x.id === id);
@@ -369,6 +415,56 @@ function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: 
     u.statuses.push({ id, time, stacks: Math.max(1, stacks), power, tick: 1 });
   }
   ev.push({ t: 'status', unit: u.id, status: id, on: true, stacks: u.statuses.find(x => x.id === id)!.stacks });
+}
+
+function addBuff(u: Unit, id: BuffId, pct: number, turns: number, charges: number | undefined, ev: BattleEvent[]) {
+  u.buffs ??= [];
+  const time = turns * STATUS_SEC;
+  const ex = u.buffs.find(b => b.id === id);
+  if (ex) {
+    ex.time = Math.max(ex.time, time);
+    ex.pct = Math.max(ex.pct, pct);
+    if (charges) ex.charges = Math.max(ex.charges ?? 0, charges);
+  } else u.buffs.push({ id, time, pct, ...(charges ? { charges } : {}) });
+  ev.push({ t: 'buff', unit: u.id, buff: id, on: true, pct: u.buffs.find(b => b.id === id)!.pct });
+}
+
+/** take a unit off the field without a death (a minion's time ran out) */
+function dismiss(s: BattleState, u: Unit, ev: BattleEvent[]) {
+  u.alive = false;
+  u.hp = 0;
+  u.statuses = [];
+  u.barrier = 0;
+  u.action = undefined;
+  for (const o of s.units) {
+    if (o.guardedBy === u.id) o.guardedBy = undefined;
+    if (o.target === u.id) o.target = undefined;
+  }
+  ev.push({ t: 'expire', unit: u.id });
+}
+
+/**
+ * Call a minion beside its summoner. HP / attack are shares of the summoner's max HP / best attack;
+ * one per summoner (MinionDef.max) and two per team (GDD ch.11): the oldest makes room.
+ */
+function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>, ev: BattleEvent[]) {
+  const def = MINIONS[e.minion];
+  const mine = s.units.filter(m => m.alive && m.minion?.owner === u.id);
+  const team = s.units.filter(m => m.alive && m.side === u.side && m.minion);
+  if (mine.length >= def.max) dismiss(s, mine[0], ev);
+  else if (team.length >= 2) dismiss(s, team[0], ev);
+  const hp = Math.max(1, Math.floor(u.maxHp * e.hpPct));
+  const atk = Math.max(1, Math.floor(Math.max(u.patk, u.matk) * e.atkPct));
+  const x = Math.min(ARENA.maxX, Math.max(ARENA.minX, u.x + u.face * 22)), y = u.y;
+  const m = baseUnit({
+    id: `m${s.nextPid++}`, side: u.side, slot: 0, defId: def.id, name: def.name, sprite: def.sprite,
+    melee: true, reach: 24, bw: def.bodyW, x, y, homeX: x, homeY: y, face: u.face,
+    maxHp: hp, hp, patk: atk, matk: atk, armor: Math.floor(u.armor * 0.7), resist: Math.floor(u.resist * 0.7),
+    speed: def.speed, dex: 10, agi: def.agi, wis: 0, crit: 0.05, atkCd: 0.5,
+    basic: def.basic, skills: [], ddCharges: 0, minion: { owner: u.id, time: e.sec },
+  });
+  s.units.push(m);
+  ev.push({ t: 'summon', unit: m.id, owner: u.id, minion: def.id });
 }
 
 function rageMul(s: BattleState, u: Unit) {
@@ -397,7 +493,7 @@ function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
   ev.push({ t: 'death', unit: tgt.id, killer: killer?.id });
   // โชคชะตา: a kill restores a share of the killer's max HP
   if (killer?.mod.killHeal && killer.alive && killer.side !== tgt.side) {
-    const real = Math.min(Math.floor(killer.maxHp * killer.mod.killHeal), killer.maxHp - killer.hp);
+    const real = Math.min(Math.floor(killer.maxHp * killer.mod.killHeal * healMul(killer)), killer.maxHp - killer.hp);
     if (real > 0) { killer.hp += real; killer.tally.heal += real; ev.push({ t: 'heal', unit: killer.id, amount: real, hp: killer.hp }); }
   }
 }
@@ -417,16 +513,25 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     const chance = Math.min(1, Math.max(0.6, 0.92 + (src.dex - tgt.agi) * 0.005));
     if (!rng.chance(chance * (1 - tgt.mod.evade))) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   }
-  const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1);
+  const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1) * (1 + buffPct(src, 'atk'));
   const def = e.type === 'physical' ? tgt.armor * (1 - Math.min(0.8, (e.ignoreArmor ?? 0) + src.mod.armorPen)) : tgt.resist;
   const crit = rng.chance(src.crit);
   let mods = rageMul(s, src) * (0.95 + rng.next() * 0.1);
   if (has(tgt, 'mark')) mods *= 1.15 + (e.markBonus ?? 0);
+  if (has(tgt, 'curse')) mods *= 1.1;
+  if (e.stackBonus) {
+    const st = tgt.statuses.find(x => x.id === e.stackBonus!.status);
+    if (st) mods *= 1 + e.stackBonus.per * st.stacks;
+  }
+  if (tgt.boss && src.mod.bossDmg) mods *= 1 + src.mod.bossDmg;
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
-  if (src.mod.vengeance && s.units.some(a => a.side === src.side && !a.alive)) mods *= 1 + src.mod.vengeance;
+  if (src.mod.vengeance && s.units.some(a => a.side === src.side && !a.alive && !a.minion)) mods *= 1 + src.mod.vengeance;
   let raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 + src.mod.critDmg : 1) * mods));
   // เพลิงพิพากษา: a share of the hit again as true damage (after armour, so armour never reduces it)
   if (src.mod.trueDmg) raw += Math.floor(raw * src.mod.trueDmg);
+  // เกล็ดโบราณ / ปราการขุนเขา: damage reduction (capped at 75%, GDD ch.11)
+  const dr = buffPct(tgt, 'guard');
+  if (dr) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.75, dr))));
   const absorbed = Math.min(tgt.barrier, raw);
   tgt.barrier -= absorbed;
   const dmg = raw - absorbed;
@@ -434,7 +539,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   src.tally.dmg += dmg;
   const steal = src.mod.lifesteal + (e.drain ?? 0);
   if (steal && src.alive && dmg > 0) {
-    const real = Math.min(Math.floor(dmg * steal), src.maxHp - src.hp);
+    const real = Math.min(Math.floor(dmg * steal * healMul(src)), src.maxHp - src.hp);
     if (real > 0) { src.hp += real; src.tally.heal += real; ev.push({ t: 'heal', unit: src.id, amount: real, hp: src.hp }); }
   }
   const heavy = !!sk.ultimate || e.coef >= 1.5 || crit;
@@ -474,13 +579,53 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
       case 'status':
         for (const t of targets) {
           if (!t.alive || (e.chance !== undefined && !rng.chance(e.chance))) continue;
-          addStatus(t, e.status, e.turns, e.stacks ?? 1, Math.floor(u.patk * 0.25), ev);
+          const pow = Math.floor(u.patk * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1));
+          addStatus(t, e.status, e.turns, e.stacks ?? 1, pow, ev);
         }
+        break;
+      case 'buff': {
+        if (hostileOnly && e.to) break;
+        const tg = e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets;
+        for (const t of tg) {
+          if (!t.alive) continue;
+          const fam = e.family && CLASSES[t.defId]?.family === e.family;
+          addBuff(t, e.buff, fam ? e.famPct ?? e.pct : e.pct, e.turns, e.charges, ev);
+        }
+        break;
+      }
+      case 'stagger':
+        for (const t of targets) {
+          if (!t.alive) continue;
+          if (t.boss) {
+            // bosses are never stun-locked: stagger fills the break meter, a full meter costs one action
+            t.brk = Math.min(100, (t.brk ?? 0) + e.brk);
+            ev.push({ t: 'break', unit: t.id, pct: t.brk });
+            if (t.brk < 100) continue;
+            t.brk = 0;
+          }
+          if (t.action && !t.action.resolved) { t.action = undefined; ev.push({ t: 'interrupt', unit: t.id }); }
+          addStatus(t, 'stagger', e.sec / STATUS_SEC, 1, 0, ev);
+        }
+        break;
+      case 'taunt': {
+        if (hostileOnly) break;
+        const pulled: string[] = [];
+        for (const f of living(s, foe(u.side))) {
+          if (!f.melee || dist(u, f) > e.radius) continue;
+          f.target = u.id; f.spot = undefined;
+          pulled.push(f.id);
+        }
+        ev.push({ t: 'taunt', unit: u.id, targets: pulled });
+        break;
+      }
+      case 'summon':
+        if (hostileOnly || !u.alive) break;
+        summon(s, u, e, ev);
         break;
       case 'heal':
         for (const t of targets) {
           if (!t.alive) continue;
-          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal)), t.maxHp - t.hp);
+          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(t)), t.maxHp - t.hp);
           t.hp += real;
           u.tally.heal += real;
           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });
@@ -544,6 +689,14 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
     targets = pickTargets(s, u, sk); // original target died during wind-up
     if (!targets.length) return;
   }
+  if (sk.leapTo && targets[0] && isHostile(sk)) {
+    // wyvern dive: land beside the target wherever it stands (the back line included) and fight on from there
+    const t = targets[0];
+    u.face = t.x >= u.x ? 1 : -1;
+    const toX = Math.min(ARENA.maxX, Math.max(ARENA.minX, t.x - u.face * standDist(t, u)));
+    ev.push({ t: 'dive', unit: u.id, target: t.id, fromX: u.x, fromY: u.y, toX, toY: t.y });
+    u.x = toX; u.y = t.y; u.target = t.id; u.spot = undefined; u.goal = undefined;
+  }
   ev.push({ t: 'strike', unit: u.id, skill: a.skill, targets: targets.map(t => t.id) });
   if (a.pattern && sk.dash && targets[0]) {
     // boss charge: dash through to the target
@@ -556,7 +709,8 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
   if (u.melee || !isHostile(sk) || sk.ultimate) {
     applyEffects(s, rng, u, sk, targets, ev);
   } else {
-    applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(e => e.kind === 'selfCost') }, [], ev);
+    // ranged: what belongs to the caster happens on release, the rest rides the projectile
+    applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(e => e.kind === 'selfCost' || e.kind === 'summon' || e.kind === 'taunt' || (e.kind === 'buff' && !!e.to)) }, [], ev);
     for (const t of targets) {
       const d = Math.abs(t.x - u.x) + Math.abs(t.y - u.y);
       const speed = sk.fx === 'arrow' ? 420 : 300;
@@ -582,12 +736,24 @@ export function tick(s: BattleState): BattleEvent[] {
 
   for (const u of s.units) {
     if (!u.alive) continue;
+    if (u.minion) {
+      u.minion.time -= DT;
+      if (u.minion.time <= 0) { dismiss(s, u, ev); continue; }
+    }
     // timers
     u.atkCd = Math.max(0, u.atkCd - DT);
+    if (u.buffs?.length) {
+      for (const b of u.buffs) b.time -= DT;
+      u.buffs = u.buffs.filter(b => {
+        if (b.time > 0) return true;
+        ev.push({ t: 'buff', unit: u.id, buff: b.id, on: false, pct: 0 });
+        return false;
+      });
+    }
     for (const k of Object.keys(u.cd)) u.cd[k] = Math.max(0, u.cd[k] - DT);
     u.energy = Math.min(100, u.energy + 3 * DT * (1 + u.mod.energy));
     if (u.mod.regen && u.hp < u.maxHp && Math.floor(s.time) !== Math.floor(prevTime)) {
-      const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * u.mod.regen)));
+      const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * u.mod.regen * healMul(u))));
       u.hp += real; u.tally.heal += real;
     }
     if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
@@ -619,7 +785,7 @@ export function tick(s: BattleState): BattleEvent[] {
     }
     u.moving = false;
     u.holding = false;
-    if (has(u, 'stun')) { u.action = undefined; continue; }
+    if (has(u, 'stun') || has(u, 'stagger')) { u.action = undefined; continue; }
 
     // ongoing action
     if (u.action) {
@@ -648,7 +814,7 @@ export function tick(s: BattleState): BattleEvent[] {
       u.target = engage.id;
       u.face = engage.x >= u.x ? 1 : -1;
     }
-    const canHit = (t: Unit | undefined, sk?: SkillDef) => !!t && (t.side === u.side || !!sk?.anyRange || reachOk(u, t));
+    const canHit = (t: Unit | undefined, sk?: SkillDef) => !!t && (t.side === u.side || !!sk?.anyRange || !!sk?.leapTo || reachOk(u, t));
     let acted = false;
     for (const id of skillId ? (skillId === u.basic ? [skillId] : [skillId, u.basic]) : []) {
       if (id === u.basic && u.atkCd > 0) continue;
@@ -768,7 +934,8 @@ export function tick(s: BattleState): BattleEvent[] {
 
   // end check
   if (!living(s, 'e').length) s.result = 'win';
-  else if (!living(s, 'p').length || (s.time >= FIGHT_LIMIT && prevTime < FIGHT_LIMIT)) s.result = 'loss';
+  // a wipe is every knight down: minions still standing do not keep the fight going
+  else if (!knights(s, 'p').length || (s.time >= FIGHT_LIMIT && prevTime < FIGHT_LIMIT)) s.result = 'loss';
   if (s.result) { s.phase = 'done'; ev.push({ t: 'end', result: s.result }); }
   s.rng = rng.state;
   return ev;
@@ -783,6 +950,21 @@ export function advance(s: BattleState, seconds: number, carry = { acc: 0 }): Ba
     out.push(...tick(s));
   }
   return out;
+}
+
+/**
+ * Resolve one skill's effects right now, skipping wind-up, reach and projectiles (tests and tools only;
+ * the fight itself never calls this). Uses and advances the battle's own rng, so it stays deterministic.
+ */
+export function applySkillNow(s: BattleState, unitId: string, skillId: string, targetIds?: string[]): BattleEvent[] {
+  const ev: BattleEvent[] = [];
+  const rng = new Rng(s.rng);
+  const u = byId(s, unitId);
+  const sk = SKILLS[skillId];
+  const targets = targetIds ? targetIds.map(id => byId(s, id)) : pickTargets(s, u, sk);
+  applyEffects(s, rng, u, sk, targets, ev);
+  s.rng = rng.state;
+  return ev;
 }
 
 /** Run to completion (tests, balance sims). */

@@ -228,6 +228,7 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .role .ico { margin-right: 3px; vertical-align: 0; border-radius: 50%; }
 .role-DPS { border-color: #a2281e; color: #ffb4a4; } .role-Tank { border-color: #23509e; color: #a8d0ff; }
 .role-Support { border-color: #1e7a3c; color: #a8f0b8; } .role-Control { border-color: #5a2aa8; color: #d8b8ff; }
+.role-Summon { border-color: #17786e; color: #a8f4ea; } .role-Hybrid { border-color: #b0501a; color: #ffd0a0; }
 .stats div.main { background: linear-gradient(90deg, #f0c86018, transparent); }
 .stats div.main > span:last-child { color: var(--gold); font-weight: 600; }
 .stats .dim { display: inline-flex; align-items: center; }

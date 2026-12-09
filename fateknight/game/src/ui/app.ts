@@ -9,7 +9,7 @@ import './ui.css';
 import type { BattleState } from '../core/battle';
 import { CLASSES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
-import { AFFIX_COUNT, canEquip, CLASS_WEAPON, enhanceCost, itemLines, itemScore, PLUS_CAP, POWERS, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, type Item, type ItemPower, type Slot } from '../core/items';
+import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, enhanceCost, itemLines, itemScore, PLUS_CAP, POWERS, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, type Item, type ItemPower, type Slot } from '../core/items';
 import type { Role } from '../core/data';
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
@@ -51,7 +51,7 @@ function powerLine(pw: ItemPower | undefined, q: number, guide = false): HTMLEle
   return h(`div.ipow.q${q}`, { title: t.guide }, h('b', {}, `✦ ${t.name}`), ` — ${t.desc}`, guide ? h('div.ipg', {}, `💡 ${t.guide}`) : null);
 }
 const NODE_IMG: Record<string, string> = { battle: 'node_battle', elite: 'node_elite', boss: 'node_boss', rest: 'node_rest', event: 'node_event', shop: 'node_shop', recovery: 'node_treasure' };
-const ROLES: Role[] = ['Tank', 'DPS', 'Support', 'Control'];
+const ROLES: Role[] = ['Tank', 'DPS', 'Support', 'Control', 'Summon', 'Hybrid'];
 const STAT_TH: Record<StatKey, string> = { STR: 'STR', VIT: 'VIT', DEF: 'DEF', AGI: 'AGI', INT: 'INT', WIS: 'WIS', DEX: 'DEX', LUK: 'LUK' };
 const LIFE_TH: Record<string, string> = { healthy: 'พร้อมรบ', injured: 'บาดเจ็บ', severe: 'บาดเจ็บสาหัส', fallen: 'ล่วงลับ' };
 
@@ -94,7 +94,9 @@ function res(k: ResKey, size = 18): HTMLElement {
 const amt = (k: ResKey, n: Child, size = 18) => h('span.amt', {}, res(k, size), h('b', {}, n));
 /** the illustrated icon for an item, from its slot and weapon kind */
 function itemImg(it: Item): string {
-  const n = it.slot === 'main' ? (it.kind === 'greatsword' || it.kind === 'bow' || it.kind === 'mace' || it.kind === 'staff' ? `item_${it.kind}` : 'item_sword')
+  // polearms and great axes have no painted icon yet: the closest silhouette stands in (long haft / heavy two-hander)
+  const n = it.slot === 'main' ? (it.kind === 'greatsword' || it.kind === 'bow' || it.kind === 'mace' || it.kind === 'staff' ? `item_${it.kind}`
+    : it.kind === 'lance' ? 'item_staff' : it.kind === 'axe' ? 'item_greatsword' : 'item_sword')
     : it.slot === 'off' ? 'item_shield'
     : it.slot === 'head' ? (it.name.includes('ฮู้ด') ? 'item_hood' : 'item_helm')
     : it.slot === 'armor' ? (it.name.includes('เสื้อคลุม') ? 'item_robe' : 'item_armor')
@@ -908,7 +910,7 @@ export class App {
       const id = k.gear[slot];
       const it = id ? item(p, id) : undefined;
       const locked = slot === 'off' && !w.shield;
-      if (locked) return h('div.item.eslot', { style: 'opacity:.4;cursor:default' }, h('div.ib', {}, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]), h('div.dim', {}, w.main === 'greatsword' ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่')));
+      if (locked) return h('div.item.eslot', { style: 'opacity:.4;cursor:default' }, h('div.ib', {}, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]), h('div.dim', {}, TWO_HANDED.includes(w.main) ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่')));
       const better = up[slot]?.length ?? 0;
       if (it) {
         const card = this.itemCard(it, () => this.pickItem(k, slot, backTo), h('div', {},

@@ -40,7 +40,7 @@ export class Vfx {
   constructor(private scene: Phaser.Scene, private layer: Phaser.GameObjects.Layer) {}
 
   static prepareTextures(scene: Phaser.Scene) {
-    for (const k of [...GLOW_KEYS, ...PIC_KEYS]) scene.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    for (const k of GLOW_KEYS) scene.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 
   update(scale: number) {

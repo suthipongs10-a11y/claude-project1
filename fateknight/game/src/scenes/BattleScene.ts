@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
 import { advance, type BattleEvent, type BattleState, type Unit } from '../core/battle';
-import { SKILLS, type SkillMotion } from '../core/data';
+import { SKILLS, type KitFx, type SkillDef, type SkillMotion } from '../core/data';
 import { CLASSES } from '../core/data';
 import { QUALITY_COL } from '../core/items';
 
@@ -10,6 +10,7 @@ export interface BattleInit { state: BattleState; title: string; sub: string; ba
 import { SPRITES } from './BootScene';
 import { COL, Vfx } from './Vfx';
 import { SkillFx, type FxUnit } from './SkillFx';
+import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
 import { BARKS, pick, SKILL_TH, ULT_SHOUT, type BarkKey } from './barks';
 
 const ZOOM = 2; // world authored at 640x360, rendered at integer scale
@@ -61,7 +62,9 @@ const RARITY_COL = [0xb9b4c4, 0x7cd98a, 0x6aa8ff, 0xc07cff, 0xffb040, 0xff5a8a, 
 const SET_COL = 0xffe6a0;
 /** magic-circle colour per class: the aura colour on its card */
 const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004: 0xb070ff, K019: 0x40e0c0, K021: 0xffc850, K022: 0xff8a3a,
-  K031: 0xffd870, K038: 0xffc890, K042: 0xff3a5a, K043: 0x40e8c8, K062: 0xffc040, K064: 0xc070ff };
+  K031: 0xffd870, K038: 0xffc890, K042: 0xff3a5a, K043: 0x40e8c8, K062: 0xffc040, K064: 0xc070ff,
+  K081: 0xff6a2a, K082: 0xd0d050, K083: 0x5ff0c8, K084: 0xff5a1a, K085: 0x9fe4ff, K086: 0xffe060, K087: 0xc070ff,
+  K088: 0xd0b070, K089: 0xfff2c0, K090: 0xff9a40, M_BONE_WYRM: 0x5ff0c8 };
 /** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
 const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
   E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };
@@ -70,8 +73,13 @@ const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
 interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
 
-const STATUS_TH: Record<string, string> = { poison: 'พิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ถูกหมาย', stun: 'มึนงง', weaken: 'อ่อนแรง' };
-const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, slow: 0x6a8cff, mark: 0xff4a8a, stun: 0xffe060, weaken: 0xa070d0 };
+const STATUS_TH: Record<string, string> = { poison: 'พิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ถูกหมาย', stun: 'มึนงง', weaken: 'อ่อนแรง',
+  curse: 'คำสาป', stagger: 'เซ' };
+const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, slow: 0x6a8cff, mark: 0xff4a8a, stun: 0xffe060, weaken: 0xa070d0,
+  curse: 0x9a3ae0, stagger: 0xfff0a0 };
+/** statuses drawn as a lasting kit bind seal under the target while they last */
+const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark']);
+const BUFF_TH: Record<string, string> = { guard: 'เกราะมังกร', atk: 'พลังโจมตี ↑', ward: 'ม่านพร' };
 
 interface Backdrop { fires: [number, number][]; fireCol: number; mist: number; mistCol: number; clouds?: { y: number; a: number }; motes: number; moteY: [number, number]; moteCol: number; drift: boolean }
 /** where the painted fires are (world px, 640x360) and what drifts in each arena */
@@ -105,6 +113,10 @@ export class BattleScene extends Phaser.Scene {
   private panelT = 0;
   private vfx!: Vfx;
   private skillFx!: SkillFx;
+  /** family FX kits (painted or procedural) for every knight skill */
+  private kit!: FxKit;
+  /** family of the last knight kit skill that hit / buffed a unit (colours the status seal / guard it leaves) */
+  private kitMark = new Map<string, KitFamily>();
   private lastBark = -9999;
   /** camera framing: follows the fight, with a short punch-in for ultimates */
   private camX = 320; private camY = 180;
@@ -153,6 +165,8 @@ export class BattleScene extends Phaser.Scene {
     this.world = this.add.layer();
     this.vfx = new Vfx(this, this.world);
     this.skillFx = new SkillFx(this, this.vfx);
+    this.kit = new FxKit(this, this.world);
+    this.kitMark.clear();
     this.ui = this.add.layer();
     const cam = this.cameras.main;
     cam.setZoom(ZOOM);
@@ -224,6 +238,7 @@ export class BattleScene extends Phaser.Scene {
     this.views.clear();
     for (const p of this.projs) p.done();
     this.vfx.clear();
+    this.kit?.clear();
     this.projs = [];
     this.bars.clear();
     this.shadows.clear();
@@ -231,8 +246,12 @@ export class BattleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ views
   private spawnViews() {
-    for (const u of this.st.units) {
-      if (!u.alive) continue;
+    for (const u of this.st.units) if (u.alive) this.spawnView(u);
+    this.refreshParty();
+  }
+
+  private spawnView(u: Unit): View {
+    {
       const spr = this.add.sprite(u.x, u.y, u.sprite, 0);
       this.world.add(spr);
       const v: View = { unit: u, spr, anim: '', lockUntil: 0, dustT: 0, dead: false, ox: 0, oy: 0, sx: 0, sy: 0, barkAt: -9999, alt: false, auraT: 0 };
@@ -249,8 +268,66 @@ export class BattleScene extends Phaser.Scene {
       this.spawnGear(v);
       this.views.set(u.id, v);
       this.play(v, 'walk');
+      return v;
     }
-    this.refreshParty();
+  }
+
+  // ------------------------------------------------------------------ family FX kits
+  /** the kit a skill is drawn with: knights' skills only (enemies / basics keep SkillFx) */
+  private kitOf(u: Unit, skillId?: string): { fam: KitFamily; k: KitFx; sk: SkillDef } | undefined {
+    if (!skillId || u.side !== 'p' || u.minion) return undefined;
+    const sk = SKILLS[skillId];
+    if (!sk?.kit) return undefined;
+    return { fam: asFamily(CLASSES[u.defId]?.family), k: sk.kit, sk };
+  }
+
+  private kpos(id: string): KitPos | undefined {
+    const u = this.st.units.find(x => x.id === id);
+    const v = this.views.get(id);
+    if (!u || !u.alive || !v || v.dead) return undefined;
+    return { x: u.x + v.ox + v.sx, y: u.y + v.sy, face: u.face, boss: u.boss };
+  }
+
+  /** guard pose (presentation only): blocks, heavy hits survived, guard skills, defensive buffs */
+  private brace(v: View, hold = 0.35) {
+    if (v.dead || v.unit.action || v.won || !this.hasAnim(v, 'guard')) return false;
+    const m = this.meta(v, 'guard');
+    this.play(v, 'guard', true, { startFrame: Math.min(m.frames - 1, m.contact ?? 1) });
+    v.lockUntil = this.st.time + hold;
+    return true;
+  }
+
+  /** a knight kit skill resolving: travel parts fly, ally parts land on the allies */
+  private kitStrike(v: View, kk: { fam: KitFamily; k: KitFx; sk: SkillDef }, targets: string[]) {
+    const { fam, k, sk } = kk, u = v.unit;
+    if (sk.target.startsWith('ally') || sk.target === 'self') {
+      const buff = sk.effects.find(x => x.kind === 'buff');
+      const hold = buff && buff.kind === 'buff' ? buff.turns * 3000 : 1200;
+      for (const id of targets) {
+        const p = this.kpos(id);
+        if (!p) continue;
+        this.kitMark.set(id, fam);
+        if (k.hit === 'guard' || (k.cast === 'guard' && id === u.id)) this.kit.guard(fam, id, p, hold);
+        if (k.hit === 'bless' || (k.cast === 'bless' && id !== u.id && !k.hit)) this.kit.bless(fam, p);
+      }
+      if (k.cast === 'guard') {
+        // taunt pulse: a ring rolling out from the guardian
+        this.vfx.ring(u.x, u.y, KIT_PAL[fam].a, 60, 420);
+        this.vfx.shock(u.x, u.y - 22, KIT_PAL[fam].b, 34, 300);
+      }
+      return;
+    }
+    // ally rally riding on an attack (Dragon Command): the allies it buffs are blessed by the buff events
+    if (!k.travel || !u.melee) return; // ranged travel = the projectile
+    const tg = targets.map(id => this.kpos(id)).filter((x): x is KitPos => !!x);
+    if (!tg.length) return;
+    const mouth: [number, number] = [u.x + u.face * 14 + v.ox, u.y - 30];
+    if (k.breath) {
+      const cx = tg.reduce((a, t) => a + t.x, 0) / tg.length, cy = tg.reduce((a, t) => a + t.y, 0) / tg.length - 22;
+      this.kit.strike(fam, mouth, [cx, cy], 150, sk.ultimate ? 1.5 : 1.1, true, sk.ultimate ? 520 : 340);
+    } else {
+      for (const t of tg.slice(0, 4)) this.kit.strike(fam, [u.x + v.ox, u.y - 24], [t.x - u.face * 6, t.y - (t.boss ? 34 : 22)], 130, t.boss ? 1.3 : 1);
+    }
   }
 
   private play(v: View, anim: string, force = false, cfg?: { frameRate?: number; startFrame?: number }) {
@@ -309,7 +386,12 @@ export class BattleScene extends Phaser.Scene {
       const t0 = e.windup * air[0] / contact;
       const dur = Math.max(0.05, e.windup - t0);
       // high enough to read as a jump at x1 and still visible at x2/x3
-      const H = u.boss ? 34 : 30, F = u.face * 3; // already at striking distance: jump up, not into the foe
+      let H = u.boss ? 34 : 30, F = u.face * 3; // already at striking distance: jump up, not into the foe
+      if (sk.leapTo) {
+        // dive: the arc carries the body to beside its target (the engine moves it there on resolve)
+        const tu = this.st.units.find(x => x.id === e.targets[0]);
+        if (tu) { F = tu.x - u.face * 18 - u.x; H = 44 + Math.min(30, Math.abs(F) * 0.15); }
+      }
       this.tweens.killTweensOf(v);
       v.ox = 0; v.oy = 0;
       v.leapArc = { t0: this.st.time + t0, dur, H, F };
@@ -500,6 +582,7 @@ export class BattleScene extends Phaser.Scene {
       }
       this.drawBars(u, v.sx, v.sy);
     }
+    this.kit.follow(id => this.kpos(id));
     // projectiles follow sim time
     this.projs = this.projs.filter(p => {
       const alive = this.st.projectiles.some(q => q.id === p.id);
@@ -568,7 +651,15 @@ export class BattleScene extends Phaser.Scene {
         if (e.ultimate) audio.play('ultimate');
         else if (sk.fx === 'rune') audio.play('magic', 0, 0.6);
         else if (sk.fx === 'holy') audio.play('holy', 0, 0.6);
-        if (e.ultimate) { this.ultimateCutIn(v, SKILL_TH[e.skill] ?? sk.name, sk.name); this.summon(v, e.skill, e.targets, e.windup * 1000); }
+        const kk = this.kitOf(u, e.skill);
+        if (e.ultimate) {
+          this.ultimateCutIn(v, SKILL_TH[e.skill] ?? sk.name, sk.name);
+          if (kk?.k.ult) {
+            const ts = e.targets.map(id => this.st.units.find(x => x.id === id)).filter((x): x is Unit => !!x);
+            const c: [number, number] | undefined = ts.length ? [ts.reduce((a, t) => a + t.x, 0) / ts.length, ts.reduce((a, t) => a + t.y, 0) / ts.length] : undefined;
+            this.kit.ult(kk.fam, { x: u.x, y: u.y, face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined);
+          } else this.summon(v, e.skill, e.targets, e.windup * 1000);
+        }
         else if (!e.skill.startsWith('BASIC') && e.skill !== 'E_BACKSHOT' && e.skill !== 'E_SPORE_BOLT') this.callout(v, e.skill);
         const allySkill = sk.target.startsWith('ally');
         if (e.ultimate) { if (u.side === 'p' && ULT_SHOUT[u.defId]) this.say(v, ULT_SHOUT[u.defId], true); }
@@ -584,7 +675,16 @@ export class BattleScene extends Phaser.Scene {
           if (tv && tv !== v) this.nudge(v, Phaser.Math.Clamp(tv.unit.x - u.x, -14, 14), Phaser.Math.Clamp(tv.unit.y - u.y, -8, 8), Math.max(80, e.windup * 900), 320);
         }
         else if (sk.fx === 'rune' || sk.fx === 'holy') this.nudge(v, 0, -3, 120, 260);
-        if (!e.ultimate) {
+        if (kk?.k.cast && !e.ultimate) {
+          // cast part on the caster during the wind-up
+          const p = this.kpos(u.id)!;
+          if (kk.k.cast === 'bless') this.kit.bless(kk.fam, p, Math.max(300, e.windup * 1000 + 200));
+          else if (kk.k.cast === 'guard') { this.kit.guard(kk.fam, u.id, p, e.windup * 1000 + 300); }
+          else this.kit.bind(kk.fam, u.id, p, e.windup * 1000 + 250, 'cast');
+        }
+        if (kk && !e.ultimate) {
+          if (kk.sk.fx === 'rune' || kk.sk.fx === 'dark') this.vfx.runes(u.x, u.y, KIT_PAL[kk.fam].a, 14, 500, 1.2);
+        } else if (!e.ultimate) {
           const tg = e.targets.map(id => this.fxu(id)).filter((x): x is FxUnit => !!x);
           const own = !e.skill.startsWith('BASIC') && this.skillFx.windup(e.skill, this.fxu(u.id)!, tg, e.windup * 1000);
           if (!own && sk.fx === 'rune') this.vfx.runes(u.x, u.y, COL.arcane, 14, 500, 1.2);
@@ -629,6 +729,16 @@ export class BattleScene extends Phaser.Scene {
         if (!v) return;
         const sk = SKILLS[e.skill];
         const done = this.release(v);
+        const kk = this.kitOf(v.unit, e.skill);
+        if (kk) {
+          this.kitStrike(v, kk, e.targets);
+          if (sk.target.startsWith('enemy') && v.unit.melee) {
+            if (!done?.leap) this.nudge(v, v.unit.face * 8, 0, 60, 220);
+            this.afterimage(v, 2);
+            audio.play(sk.fx === 'rune' || sk.fx === 'dark' ? 'magic' : 'heavy', 0, 0.9);
+          }
+          break;
+        }
         if (sk.ultimate) break; // summons handle their own impact
         const basic = e.skill.startsWith('BASIC') || e.skill === 'E_BACKSHOT' || e.skill === 'E_SPORE_BOLT';
         const tg = e.targets.map(id => this.fxu(id)).filter((x): x is FxUnit => !!x);
@@ -679,7 +789,9 @@ export class BattleScene extends Phaser.Scene {
         audio.play(kind === 'rune' || runeBasic ? 'magic' : kind === 'poison' ? 'poison' : 'bow', 0, 0.7);
         this.nudge(v, -v.unit.face * 3, 0, 50, 180);
         this.vfx.flare(from[0], from[1], runeBasic ? 0xffc850 : skillCol(e.skill) ?? COL.steel, e.skill.startsWith('BASIC') ? 0.22 : 0.35, 140);
-        const pr = this.skillFx.projectile(e.skill, from[0], from[1]) ?? this.vfx.projectile(kind, from[0], from[1]);
+        const kp = this.kitOf(v.unit, e.skill);
+        const pr = kp?.k.travel ? this.kit.projectile(kp.fam, from[0], from[1], kp.sk.ultimate ? 1.3 : 1)
+          : this.skillFx.projectile(e.skill, from[0], from[1]) ?? this.vfx.projectile(kind, from[0], from[1]);
         this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
         break;
       }
@@ -699,8 +811,17 @@ export class BattleScene extends Phaser.Scene {
         // spark at the contact point (side of the body facing the source), sized to the struck unit
         const dir = src ? Math.sign(u.x - src.unit.x) || 1 : 0;
         const ranged = !!src && !src.unit.melee && !!sk && !sk.ultimate;
-        if (!(ranged && this.skillFx.arrive(e.skill!, this.fxu(u.id)!, this.fxu(src!.unit.id)!)))
+        const kd = src ? this.kitOf(src.unit, e.skill) : undefined;
+        if (kd) {
+          // the kit's hit part lands on each target (bigger on bosses and for ultimates)
+          this.kitMark.set(u.id, kd.fam);
+          const cx = u.x - dir * (u.boss ? 12 : 6), size = (u.boss ? 1.5 : 1) * (sk?.ultimate ? 1.25 : 1);
+          if (kd.k.hit === 'bind') { this.kit.bind(kd.fam, u.id, this.kpos(u.id) ?? { x: u.x, y: u.y, face: u.face }, 700, 'hit'); this.kit.burst(kd.fam, cx, hy, size * 0.55, 240); }
+          else this.kit.burst(kd.fam, cx, hy, size, 320);
+          if (e.crit) this.vfx.star(cx, hy, 0xfff2b0, 0.45, 220);
+        } else if (!(ranged && this.skillFx.arrive(e.skill!, this.fxu(u.id)!, this.fxu(src!.unit.id)!)))
           this.vfx.hit(u.x - dir * (u.boss ? 12 : 6), hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit, u.boss ? 1.3 : 1, dir);
+        if (e.absorbed) this.kit.pulse(u.id);
         audio.play(sk?.ultimate ? 'boom' : e.crit ? 'crit' : 'hit', 0, sk?.ultimate ? 0.8 : e.heavy ? 1 : 0.7);
         this.number(v, e.amount, e.crit ? 'crit' : u.side === 'p' ? 'hurt' : 'white', { big: !!e.heavy || !!sk?.ultimate, dir: dir || (Math.random() < 0.5 ? -1 : 1) });
         if (e.absorbed) this.number(v, e.absorbed, 'white', { tint: 0x7ff3ff, small: true, dir: 0 });
@@ -713,7 +834,8 @@ export class BattleScene extends Phaser.Scene {
         if (u.side === 'p' && !v.saidLow && e.hp > 0 && e.hp < u.maxHp * 0.3) { v.saidLow = true; this.bark(v, 'low', 0.9); }
         if (u.boss && e.crit) this.bark(v, 'bossHurt', 0.3);
         this.flash(v, !!e.heavy || !!e.crit);
-        if (!u.action) { this.play(v, 'hit', true); v.lockUntil = this.st.time + 0.3; }
+        // a heavy blow the unit survives is braced (guard row); lighter ones flinch
+        if (!u.action && !((e.heavy || e.amount > u.maxHp * 0.18) && e.hp > 0 && this.brace(v, 0.32))) { this.play(v, 'hit', true); v.lockUntil = this.st.time + 0.3; }
         if (e.heavy || sk?.ultimate) {
           this.hitstopUntil = this.time.now + (e.crit ? 90 : 60);
           this.cameras.main.shake(110, e.crit || sk?.ultimate ? 0.007 : 0.004);
@@ -748,6 +870,8 @@ export class BattleScene extends Phaser.Scene {
         const by = this.views.get(e.by);
         if (by) {
           this.float(by, 'รับแทน!', '#7ff3ff', 17);
+          this.brace(by, 0.4);
+          this.kit.pulse(by.unit.id);
           if (by.unit.side === 'p') this.bark(by, 'guard', 0.6);
           this.nudge(by, by.unit.face * 4, 0, 50, 200);
           this.vfx.shock(by.unit.x, by.unit.y - 20, COL.holy, 30, 300);
@@ -755,13 +879,94 @@ export class BattleScene extends Phaser.Scene {
         }
         break;
       }
-      case 'status':
-        if (!v || !e.on) return;
-        this.float(v, STATUS_TH[e.status] ?? e.status, '#d0a0ff', 13);
+      case 'status': {
+        if (!v) return;
+        if (!e.on) { this.kit.release(v.unit.id, `st_${e.status}`); return; }
+        const fam = this.kitMark.get(v.unit.id);
+        if (fam && BIND_STATUS.has(e.status)) {
+          // lasting seal under the target for as long as the status holds (released on `status off`)
+          const st = v.unit.statuses.find(x => x.id === e.status);
+          const p = this.kpos(v.unit.id);
+          if (p && st) this.kit.bind(fam, v.unit.id, p, st.time * 1000, `st_${e.status}`);
+        }
+        this.float(v, STATUS_TH[e.status] ?? e.status, hex(STATUS_COL[e.status] ?? 0xd0a0ff), 13);
         if (e.status === 'poison') this.vfx.burst(v.unit.x, v.unit.y - 24, { tex: 'orb', n: 8, tint: COL.poison, speed: [10, 40], gravity: -40, life: [400, 700], spread: 8, scale: [0.5, 0] });
         if (e.status === 'slow') this.vfx.runes(v.unit.x, v.unit.y, 0x6a8cff, 16, 900, -1);
         if (e.status === 'mark') this.vfx.runes(v.unit.x, v.unit.y, COL.arcane, 18, 1200, 2);
         if (e.status === 'weaken') this.vfx.burst(v.unit.x, v.unit.y - 24, { tex: 'flame', n: 6, tint: COL.dark, speed: [5, 20], gravity: -40, life: [400, 700], spread: 8, scale: [0.4, 0] });
+        if (e.status === 'burn' && e.stacks > 1) this.vfx.burst(v.unit.x, v.unit.y - 24, { tex: 'flame', n: 4 + e.stacks * 2, tint: [COL.fire, 0xffc850], speed: [10, 40], angle: [240, 300], gravity: -90, life: [300, 600], spread: 8, scale: [0.5, 0] });
+        break;
+      }
+      case 'buff': {
+        if (!v) return;
+        const fam = this.kitMark.get(v.unit.id) ?? asFamily(CLASSES[v.unit.defId]?.family);
+        const p = this.kpos(v.unit.id);
+        if (!e.on) { if (e.buff !== 'atk') this.kit.endGuard(v.unit.id); return; }
+        if (e.buff !== 'atk' || v.unit.id === [...this.views.values()].find(o => o.unit.side === v.unit.side && !o.dead)?.unit.id)
+          this.float(v, `${BUFF_TH[e.buff] ?? e.buff}${e.pct ? ` +${Math.round(e.pct * 100)}%` : ''}`, hex(KIT_PAL[fam].b), 12);
+        const b = v.unit.buffs?.find(x => x.id === e.buff);
+        if (p && e.buff !== 'atk') this.kit.guard(fam, v.unit.id, p, (b?.time ?? 3) * 1000);
+        if (p && e.buff === 'atk') this.kit.bless(fam, p);
+        // the first moment of a defensive buff reads as a brace
+        if (e.buff !== 'atk') this.brace(v, 0.3);
+        break;
+      }
+      case 'ward':
+        if (!v) return;
+        this.float(v, `กัน${STATUS_TH[e.status] ?? ''}!`, '#bfe8ff', 14);
+        if (!this.kit.pulse(v.unit.id)) this.vfx.shock(v.unit.x, v.unit.y - 22, COL.holy, 20, 260);
+        this.brace(v, 0.3);
+        break;
+      case 'break':
+        if (!v) return;
+        if (e.pct >= 100) {
+          this.float(v, 'BREAK!', '#fff0a0', 24, true);
+          this.cameras.main.shake(180, 0.006);
+          this.vfx.impact(v.unit.x, v.unit.y, 0xfff0a0, 1.2);
+        } else this.float(v, `เกราะร้าว ${e.pct}%`, '#fff0a0', 12);
+        break;
+      case 'interrupt':
+        if (!v) return;
+        this.float(v, 'ขัดจังหวะ!', '#fff0a0', 16, true);
+        v.act = undefined; v.leapArc = undefined;
+        this.nudge(v, 0, 0, 120, 0, false);
+        break;
+      case 'taunt':
+        if (!v) return;
+        this.float(v, 'ยั่วยุ!', '#ffd060', 15);
+        for (const id of e.targets) {
+          const tv = this.views.get(id);
+          if (tv) this.link(tv.unit.x, tv.unit.y - 26, v.unit.x, v.unit.y - 26, 0xffd060, 3);
+        }
+        break;
+      case 'dive':
+        if (!v) return;
+        // the engine just moved the body beside its target: keep the sprite where the arc put it and settle
+        v.leapArc = undefined;
+        v.ox -= e.toX - e.fromX;
+        this.tweens.killTweensOf(v);
+        this.tweens.add({ targets: v, ox: 0, oy: 0, duration: 90, ease: 'Quad.easeIn' });
+        break;
+      case 'summon': {
+        const u = this.st.units.find(x => x.id === e.unit);
+        if (!u || this.views.has(u.id)) return;
+        const nv = this.spawnView(u);
+        const owner = this.st.units.find(x => x.id === e.owner);
+        const fam = owner ? asFamily(CLASSES[owner.defId]?.family) : 'dark';
+        // materialise inside a bind circle: fade in from a bright silhouette
+        nv.spr.setAlpha(0).setTint(0x5ff0c8).setTintMode(Phaser.TintModes.ADD);
+        this.tweens.add({ targets: nv.spr, alpha: 1, duration: 420, onComplete: () => { if (!nv.dead) nv.spr.clearTint(); } });
+        this.kit.bind(fam, u.id, { x: u.x, y: u.y, face: u.face }, 900, 'summon');
+        this.vfx.burst(u.x, u.y - 14, { tex: 'flame', n: 10, tint: [0x5ff0c8, 0xe0fff4], speed: [10, 50], angle: [240, 300], gravity: -90, life: [300, 700], spread: 12, scale: [0.5, 0] });
+        audio.play('magic', 0, 0.7);
+        break;
+      }
+      case 'expire':
+        if (!v || v.dead) return;
+        v.dead = true; v.act = undefined; v.leapArc = undefined;
+        this.kit.release(v.unit.id, 'summon');
+        this.vfx.burst(v.unit.x, v.unit.y - 16, { tex: 'orb', n: 8, tint: [0x5ff0c8, 0xe0fff4], speed: [10, 40], gravity: -60, life: [300, 600], spread: 10, scale: [0.4, 0] });
+        this.tweens.add({ targets: v.spr, alpha: 0, duration: 450 });
         break;
       case 'selfcost':
         if (v) { this.float(v, `-${e.amount}`, '#ff5a6a', 15); this.vfx.burst(v.unit.x, v.unit.y - 22, { n: 8, tint: COL.blood, speed: [20, 70] }); this.vfx.flare(v.unit.x, v.unit.y - 22, COL.blood, 0.6); }
@@ -781,7 +986,7 @@ export class BattleScene extends Phaser.Scene {
             if (killer && killer.unit.side === 'p') this.bark(killer, 'kill', 0.5);
             // finishing blow on the last enemy: brief slow motion
             if (!this.st.units.some(x => x.side === 'e' && x.alive && x.id !== v.unit.id)) { this.slowUntil = this.time.now + 700; this.cameras.main.flash(180, 255, 244, 210); }
-          } else this.time.delayedCall(200, () => this.sayAny('p', 'allyDown', 0.85));
+          } else if (!v.unit.minion) this.time.delayedCall(200, () => this.sayAny('p', 'allyDown', 0.85));
         }
         break;
       case 'phase':
@@ -897,7 +1102,7 @@ export class BattleScene extends Phaser.Scene {
       this.vfx.soul(u.x, u.y - 20);
       this.tweens.add({ targets: v.spr, alpha: 0, duration: 600, delay: 200 });
     });
-    if (u.side === 'p') this.float(v, `${u.name} ล่วงลับ`, '#9fc2c4', 16);
+    if (u.side === 'p' && !u.minion) this.float(v, `${u.name} ล่วงลับ`, '#9fc2c4', 16);
     else if (u.boss) { this.slowUntil = this.time.now + 900; this.cameras.main.flash(250, 255, 240, 200); this.vfx.impact(u.x, u.y, COL.gold, 1.6); }
   }
 
@@ -922,7 +1127,7 @@ export class BattleScene extends Phaser.Scene {
 
   private refreshParty() {
     if (!this.st) return;
-    const rows = this.st.units.filter(u => u.side === 'p').sort((a, b) => a.slot - b.slot).map(u => {
+    const rows = this.st.units.filter(u => u.side === 'p' && !u.minion).sort((a, b) => a.slot - b.slot).map(u => {
 
       const state = !u.alive ? '✝ ล่วงลับ' : u.deathsDoor ? `${u.hp}/${u.maxHp}  ☠ ประตูมรณะ` : `${u.hp}/${u.maxHp}`;
       const ult = u.alive && u.energy >= 100 ? '  ★' : '';

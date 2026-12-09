@@ -64,6 +64,26 @@ RAMPS: dict[str, list[str]] = {
     'skin_sh':   ['#2e1a16', '#5a3a2e', '#8c6450', '#b08a70'],   # face in hood shadow
     'rust_dk':   ['#1e0e0b', '#3f1d14', '#6a3020', '#94492c'],   # shadowed ranger hood
     'teal_dk':   ['#0b1a1c', '#163234', '#244d4e', '#3a6f6c'],   # aegis panel
+    # --- Dragon family (K081-K090) ---
+    'drake_red': ['#2a0a0c', '#5e1616', '#9a2a1e', '#d8603a'],   # fire dragon scale plate
+    'ember':     ['#5a1c0a', '#b8461a', '#ff9a3a', '#ffe2a0'],   # molten blade / flame
+    'wyvern':    ['#14190c', '#2c3818', '#53652a', '#8fa046'],   # wyvern olive-green plate
+    'wyvern_mem': ['#2a2014', '#5a4628', '#8c7040', '#c4a868'],  # wing membrane (tan)
+    'bone_w':    ['#4a4740', '#8e897a', '#cfc8b2', '#f4efdc'],   # dracolich bone-white
+    'ghost':     ['#08221e', '#124a40', '#1f7a68', '#36b096'],   # spectral green-teal cloth
+    'obsidian':  ['#0c0a0e', '#1c171e', '#2f2730', '#4c3f46'],   # inferno black plate
+    'lava':      ['#6a1a06', '#d0400c', '#ff8a1e', '#ffd070'],
+    'ice':       ['#1c3048', '#3e6a90', '#86b8de', '#e4f6ff'],   # frost plate
+    'frost_cl':  ['#2c3a52', '#5a7494', '#a2bcd8', '#eef6ff'],   # frost cape
+    'storm':     ['#1a1030', '#34205c', '#5a3a96', '#8e6ad0'],   # thunder violet plate
+    'abyss':     ['#0a0c14', '#1a1a30', '#2e2a4e', '#4c4478'],   # abyss dark plate
+    'abyss_v':   ['#1c0a2a', '#3e1458', '#6a2a92', '#a058d0'],   # abyss violet cloth / tail
+    'ancient':   ['#1e1810', '#3e3220', '#6a5a38', '#a08a5a'],   # stone-bronze plate
+    'moss_cl':   ['#141a0a', '#2a3614', '#4a5e22', '#7a8e3a'],   # mossy mantle
+    'celest':    ['#5a5464', '#9c98ac', '#dedae8', '#ffffff'],   # celestial white plate
+    'sky':       ['#14284a', '#24467e', '#3e6cb4', '#78a8e8'],   # sky-blue tabard
+    'imperial':  ['#24060a', '#4e0e16', '#821c24', '#b83a3a'],   # emperor crimson
+    'fur':       ['#2a0c0c', '#561818', '#8a2a24', '#c0503a'],   # crimson fur cape
 }
 
 OUTLINE = hex2rgb('#0d0a12')
@@ -77,6 +97,10 @@ GLOW = {
     'green': ['#3c8a2a', '#9cf06a', '#eaffd0'],
     'teal': ['#1f8a78', '#5ff0c8', '#dcfff4'],
     'orange': ['#a8451a', '#ff9a3a', '#ffe0b0'],
+    'ice': ['#3a8ad0', '#9fe4ff', '#f0fcff'],
+    'storm': ['#8a6a10', '#ffe060', '#fffbe0'],
+    'abyss': ['#6a2ab0', '#c070ff', '#f0dcff'],
+    'lich': ['#1a9a7c', '#5ff0c8', '#e0fff4'],
 }
 
 
@@ -88,15 +112,20 @@ class Part:
     darken: int = 0           # shift ramp toward shadow (back limbs)
     rim: bool = True          # apply highlight / shadow edges
     sep: bool = False         # draw a dark separation line where it overlaps earlier parts
+    band: bool = False        # 3-tone form shading: a 2 px shadow band on the lower / back side
+    tex: str | None = None    # surface texture: 'scale' = staggered dragon scales
 
 
 class Canvas:
     """Collects parts in draw order and renders them to an RGBA image."""
 
-    def __init__(self, w: int, h: int):
+    def __init__(self, w: int, h: int, band: bool = False, rimc: str | None = None):
         self.w, self.h = w, h
         self.parts: list[Part] = []
         self.overlay: list[tuple[np.ndarray, tuple[int, int, int]]] = []
+        self.band = band          # sleek rigs: every shaded part gets 3-tone form shading
+        self.rimc = rimc          # coloured back-light along the trailing edge of the silhouette
+        self.tex: str | None = None  # texture applied to parts added while set
 
     # ---- mask helpers -------------------------------------------------
     def new(self) -> tuple[Image.Image, ImageDraw.ImageDraw]:
@@ -106,7 +135,7 @@ class Canvas:
     def add(self, im: Image.Image, ramp=None, flat=None, darken=0, rim=True, sep=False):
         m = np.array(im, dtype=bool)
         if m.any():
-            self.parts.append(Part(m, ramp, flat, darken, rim, sep))
+            self.parts.append(Part(m, ramp, flat, darken, rim, sep, self.band and ramp is not None and rim, self.tex if ramp is not None else None))
 
     def add_mask(self, m: np.ndarray, ramp=None, flat=None, darken=0, rim=True, sep=False):
         if m.any():
@@ -140,6 +169,16 @@ class Canvas:
             side = alpha & ~shifted(alpha, 0, -1) & ~top
             col = rgb[side].astype(np.float32)
             rgb[side] = (col + (255 - col) * 0.18).astype(np.uint8)
+        if self.rimc:
+            # coloured rim light opposite the key light (key is upper-left): the right edge and
+            # the underside catch the character's own aura colour, lifting it off the arena
+            back = alpha & ~shifted(alpha, 0, 1) & shifted(alpha, 0, -1)
+            rc = np.array(hex2rgb(self.rimc), np.float32)
+            col = rgb[back].astype(np.float32)
+            rgb[back] = (col * 0.35 + rc * 0.65).astype(np.uint8)
+            und = alpha & ~shifted(alpha, 1, 0) & ~back
+            col = rgb[und].astype(np.float32)
+            rgb[und] = (col * 0.7 + rc * 0.3).astype(np.uint8)
         if outline:
             # 8-connected dilation: a solid outline with no diagonal gaps (reads better at 2x)
             dil = dilate8(alpha)
@@ -203,6 +242,16 @@ def shade(p: Part) -> np.ndarray:
     down2 = ~shifted(m, 2, 0)
     hi = (up | left) & m
     sh = (down | right) & m
+    if p.band:
+        # 3-tone form: a 2 px shadow band on the lower / back-right side rounds the volume
+        band = (~shifted(m, 2, 0) | ~shifted(m, 0, 2) | ~shifted(m, 2, 2)) & m
+        out[band & ~hi] = tone(1)
+    if p.tex == 'scale':
+        # staggered scale rows: a dark arc every 4 px, offset by 2 on alternate rows
+        yy, xx = np.mgrid[0:h, 0:w]
+        inner = m & shifted(m, -1, 0) & shifted(m, 1, 0) & shifted(m, 0, -1) & shifted(m, 0, 1)
+        pat = ((yy % 3) == 0) & (((xx + (yy // 3) * 2) % 4) == 0) | ((yy % 3) == 1) & (((xx + (yy // 3) * 2) % 4) == 1)
+        out[inner & pat & ~hi] = tone(1)
     out[sh] = tone(1)
     out[(down & right) & m] = tone(0)
     out[down2 & ~down & m & ~hi] = tone(1)
@@ -237,6 +286,23 @@ def limb(dr: ImageDraw.ImageDraw, pts, width):
     r = width / 2 - 0.5
     for p in pts:
         x, y = p
+        dr.ellipse([x - r, y - r, x + r, y + r], fill=1)
+
+
+def taper(dr, pts, w0, w1):
+    """Limb whose width runs from w0 at the first joint to w1 at the last (thigh -> ankle):
+    tapered segments read as shaped armour instead of tubes."""
+    n = len(pts) - 1
+    ws = [w0 + (w1 - w0) * i / max(1, n) for i in range(n + 1)]
+    for i in range(n):
+        (ax, ay), (bx, by) = pts[i], pts[i + 1]
+        dx, dy = bx - ax, by - ay
+        L = math.hypot(dx, dy) or 1
+        px, py = -dy / L, dx / L
+        a, b = ws[i] / 2, ws[i + 1] / 2
+        dr.polygon([P(ax + px * a, ay + py * a), P(bx + px * b, by + py * b), P(bx - px * b, by - py * b), P(ax - px * a, ay - py * a)], fill=1)
+    for (x, y), w in zip(pts, ws):
+        r = w / 2 - 0.5
         dr.ellipse([x - r, y - r, x + r, y + r], fill=1)
 
 

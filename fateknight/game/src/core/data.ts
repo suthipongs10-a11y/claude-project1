@@ -3,21 +3,35 @@
  * locale keys later. All numbers are baseline hypotheses for playtesting.
  */
 export type StatKey = 'STR' | 'VIT' | 'DEF' | 'AGI' | 'INT' | 'WIS' | 'DEX' | 'LUK';
-export type Role = 'DPS' | 'Tank' | 'Support' | 'Control';
+export type Role = 'DPS' | 'Tank' | 'Support' | 'Control' | 'Summon' | 'Hybrid';
 export type DamageType = 'physical' | 'magic';
 
 export type Effect =
-  | { kind: 'damage'; coef: number; type: DamageType; ignoreArmor?: number; markBonus?: number; drain?: number }
+  | { kind: 'damage'; coef: number; type: DamageType; ignoreArmor?: number; markBonus?: number; drain?: number;
+      /** extra damage per stack of this status already on the target (e.g. burn) */
+      stackBonus?: { status: StatusId; per: number } }
   | { kind: 'heal'; coef: number }
   | { kind: 'status'; status: StatusId; turns: number; chance?: number; stacks?: number }
   | { kind: 'barrier'; pctMaxHp: number; ofCaster?: boolean }
   | { kind: 'guard' }
   | { kind: 'cleanse'; count: number }
-  | { kind: 'selfCost'; pctMaxHp: number };
+  | { kind: 'selfCost'; pctMaxHp: number }
+  /** timed buff on the targets (or on `to`, e.g. a strike that also rallies the team). `family`: allies of
+   *  that family get `famPct` instead of `pct` (Dragon Command) */
+  | { kind: 'buff'; buff: BuffId; pct: number; turns: number; charges?: number; to?: TargetShape; family?: string; famPct?: number }
+  /** interrupt: a wind-up in progress is lost and the target reels for `sec`; bosses fill a break meter by
+   *  `brk` (GDD ch.12: 100 = one stagger, never stun-locked) */
+  | { kind: 'stagger'; sec: number; brk: number }
+  /** draw nearby melee foes onto the caster */
+  | { kind: 'taunt'; radius: number }
+  /** call a temporary minion (GDD: max 2 per team, no roster slot, no loot / EXP) */
+  | { kind: 'summon'; minion: string; hpPct: number; atkPct: number; sec: number };
 
 export type TargetShape =
   | 'enemy_front' | 'enemy_any_lowest' | 'enemy_line2' | 'enemy_all'
-  | 'ally_lowest' | 'ally_all' | 'self' | 'enemy_back';
+  | 'ally_lowest' | 'ally_all' | 'self' | 'enemy_back'
+  /** breath: the engaged foe and the two foes standing closest to it */
+  | 'enemy_cone';
 
 export interface SkillDef {
   id: string;
@@ -26,8 +40,12 @@ export interface SkillDef {
   cooldown: number;
   ultimate?: boolean;
   effects: Effect[];
-  /** for AI utility: only use when condition holds */
-  when?: 'ally_hurt' | 'always';
+  /** for AI utility: only use when condition holds (no_minion: the caster has no minion out) */
+  when?: 'ally_hurt' | 'always' | 'no_minion';
+  /** leap onto the target wherever it stands (wyvern dive): no reach check, the caster lands beside it */
+  leapTo?: boolean;
+  /** presentation only: how the skill is drawn from the caster family's FX kit (scenes/FxKit.ts) */
+  kit?: KitFx;
   /**
    * Presentation only (never read by the engine): how the caster's body performs the skill.
    * attack = alternating basic swing / shot, leap = jump slash (melee) or pounce (beasts),
@@ -47,7 +65,25 @@ export interface SkillDef {
 
 export type SkillMotion = 'attack' | 'leap' | 'power' | 'cast' | 'guard' | 'combo';
 
-export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken';
+/**
+ * Presentation only (never read by the engine): which painted kit parts a skill is built from.
+ * cast = on the caster / its allies during the wind-up and release, travel = flies caster -> target,
+ * hit = on each target, ult = the family's signature image enters first. `breath` holds the strike as a cone.
+ */
+export type KitPart = 'strike' | 'burst' | 'guard' | 'bless' | 'bind' | 'ult';
+export interface KitFx {
+  cast?: 'bless' | 'guard' | 'bind';
+  travel?: 'strike';
+  hit?: 'burst' | 'bind' | 'guard' | 'bless';
+  ult?: boolean;
+  breath?: boolean;
+  /** summoner: a bind circle on the floor and the minion materialising in it */
+  summon?: boolean;
+}
+
+export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger';
+/** timed boons (never cleansed, never shortened by tenacity): damage reduction, attack up, debuff ward */
+export type BuffId = 'guard' | 'atk' | 'ward';
 
 export interface ClassDef {
   /** the knight's own name, from the Aura Knights character sheets */
@@ -98,6 +134,27 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['INT', 'DEX'], secondary: ['WIS', 'LUK'], range: 'ranged', skills: ['SK_ARC_01', 'SK_ARC_U'], sprite: 'knight_k064_base', basic: 'BASIC_MAGIC' },
   K043: { id: 'K043', hero: 'Vorren', name: 'Death Knight', nameTh: 'อัศวินมรณะ', role: 'DPS', family: 'dark', base: B('15/14/11/8/11/6/8/7'),
     primary: ['STR', 'VIT'], secondary: ['INT', 'DEF'], range: 'melee', skills: ['SK_DEATH_01', 'SK_DEATH_U'], sprite: 'knight_k043_base' },
+  // Dragon family (GDD appendix A5, K081-K090)
+  K081: { id: 'K081', hero: 'Draevor', name: 'Dragon Knight', nameTh: 'อัศวินมังกร', role: 'DPS', family: 'dragon', base: B('16/13/10/10/6/6/11/8'),
+    primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DRAKE_01', 'SK_DRAKE_U'], sprite: 'knight_k081_base' },
+  K082: { id: 'K082', hero: 'Vyra', name: 'Wyvern Knight', nameTh: 'อัศวินไวเวิร์น', role: 'DPS', family: 'dragon', base: B('14/10/8/16/5/6/13/8'),
+    primary: ['AGI', 'STR'], secondary: ['DEX', 'VIT'], range: 'melee', skills: ['SK_WYVERN_01', 'SK_WYVERN_U'], sprite: 'knight_k082_base' },
+  K083: { id: 'K083', hero: 'Ostrax', name: 'Dracolich Knight', nameTh: 'อัศวินมังกรศพ', role: 'Summon', family: 'dragon', base: B('6/13/9/8/17/11/9/7'),
+    primary: ['INT', 'VIT'], secondary: ['WIS', 'DEF'], range: 'ranged', skills: ['SK_LICH_01', 'SK_LICH_U'], sprite: 'knight_k083_base', basic: 'BASIC_BONE' },
+  K084: { id: 'K084', hero: 'Ignavar', name: 'Inferno Dragon Knight', nameTh: 'อัศวินมังกรนรกเพลิง', role: 'DPS', family: 'dragon', base: B('17/12/9/10/7/5/12/8'),
+    primary: ['STR', 'DEX'], secondary: ['VIT', 'AGI'], range: 'melee', skills: ['SK_INFERNO_01', 'SK_INFERNO_U'], sprite: 'knight_k084_base' },
+  K085: { id: 'K085', hero: 'Kryssia', name: 'Frost Dragon Knight', nameTh: 'อัศวินมังกรน้ำแข็ง', role: 'Control', family: 'dragon', base: B('8/14/12/7/15/10/7/7'),
+    primary: ['INT', 'VIT'], secondary: ['WIS', 'DEF'], range: 'melee', skills: ['SK_FROST_01', 'SK_FROST_U'], sprite: 'knight_k085_base' },
+  K086: { id: 'K086', hero: 'Volkar', name: 'Thunder Dragon Knight', nameTh: 'อัศวินมังกรอัสนี', role: 'DPS', family: 'dragon', base: B('15/10/8/15/6/5/13/8'),
+    primary: ['STR', 'AGI'], secondary: ['DEX', 'VIT'], range: 'melee', skills: ['SK_THUNDER_01', 'SK_THUNDER_U'], sprite: 'knight_k086_base' },
+  K087: { id: 'K087', hero: 'Abraxen', name: 'Abyss Dragon Knight', nameTh: 'อัศวินมังกรห้วงลึก', role: 'DPS', family: 'dragon', base: B('12/11/8/11/15/6/10/7'),
+    primary: ['INT', 'STR'], secondary: ['DEX', 'VIT'], range: 'melee', skills: ['SK_ABYSS_01', 'SK_ABYSS_U'], sprite: 'knight_k087_base' },
+  K088: { id: 'K088', hero: 'Orund', name: 'Ancient Dragon Knight', nameTh: 'อัศวินมังกรโบราณ', role: 'Tank', family: 'dragon', base: B('10/19/18/6/4/9/7/8'),
+    primary: ['VIT', 'DEF'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_ANCIENT_01', 'SK_ANCIENT_U'], sprite: 'knight_k088_base' },
+  K089: { id: 'K089', hero: 'Aurelys', name: 'Celestial Dragon Knight', nameTh: 'อัศวินมังกรสวรรค์', role: 'Support', family: 'dragon', base: B('5/11/9/10/11/18/8/9'),
+    primary: ['WIS', 'INT'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_CELEST_01', 'SK_CELEST_U'], sprite: 'knight_k089_base', basic: 'BASIC_HOLY' },
+  K090: { id: 'K090', hero: 'Kaidrax', name: 'Dragon Emperor', nameTh: 'จักรพรรดิมังกร', role: 'Hybrid', family: 'dragon', base: B('14/12/10/9/7/13/9/7'),
+    primary: ['STR', 'WIS'], secondary: ['VIT', 'DEX'], range: 'melee', skills: ['SK_EMPEROR_01', 'SK_EMPEROR_U'], sprite: 'knight_k090_base' },
 };
 
 export const SKILLS: Record<string, SkillDef> = {
@@ -109,56 +166,149 @@ export const SKILLS: Record<string, SkillDef> = {
     effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }] },
 
   SK_SWORD_01: { id: 'SK_SWORD_01', name: 'Cleave', target: 'enemy_front', cooldown: 2, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 1.35, type: 'physical', markBonus: 0.15 }] },
   SK_SWORD_U: { id: 'SK_SWORD_U', name: 'Oath Blade', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 2.4, type: 'physical', markBonus: 0.15 }, { kind: 'status', status: 'mark', turns: 2 }] },
   SK_SHIELD_01: { id: 'SK_SHIELD_01', name: 'Intercept', target: 'ally_lowest', cooldown: 3, anim: 'guard', fx: 'shield', when: 'ally_hurt',
+    kit: { cast: 'guard', hit: 'guard' },
     effects: [{ kind: 'guard' }, { kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }] },
   SK_SHIELD_U: { id: 'SK_SHIELD_U', name: 'Bulwark', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
     effects: [{ kind: 'barrier', pctMaxHp: 0.12, ofCaster: true }] },
   SK_BOW_01: { id: 'SK_BOW_01', name: 'Piercing Bolt', target: 'enemy_line2', cooldown: 2, windup: 0.45, anim: 'power', fx: 'arrow',
+    kit: { travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 1.1, type: 'physical', ignoreArmor: 0.15 }] },
   SK_BOW_U: { id: 'SK_BOW_U', name: 'Volley', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'power', fx: 'arrow',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 0.9, type: 'physical' }] },
   SK_HOLY_01: { id: 'SK_HOLY_01', name: 'Sacred Mend', target: 'ally_lowest', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'holy', when: 'ally_hurt',
+    kit: { cast: 'bless', hit: 'bless' },
     effects: [{ kind: 'heal', coef: 1.2 }, { kind: 'cleanse', count: 1 }] },
   SK_HOLY_U: { id: 'SK_HOLY_U', name: 'Sanctuary', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
     effects: [{ kind: 'heal', coef: 0.8 }, { kind: 'cleanse', count: 1 }] },
   SK_RUNE_01: { id: 'SK_RUNE_01', name: 'Sigil Bind', target: 'enemy_any_lowest', cooldown: 2, windup: 0.45, anim: 'cast', fx: 'rune',
+    kit: { travel: 'strike', hit: 'bind' },
     effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'slow', turns: 2 }] },
   SK_RUNE_U: { id: 'SK_RUNE_U', name: 'Rune Cascade', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
+    kit: { ult: true, hit: 'bind' },
     effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'status', status: 'slow', turns: 1 }] },
   SK_DARK_01: { id: 'SK_DARK_01', name: 'Blood Bargain', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'dark',
+    kit: { travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'selfCost', pctMaxHp: 0.05 }, { kind: 'damage', coef: 1.7, type: 'physical' }] },
   SK_DARK_U: { id: 'SK_DARK_U', name: 'Doomfall', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'selfCost', pctMaxHp: 0.08 }, { kind: 'damage', coef: 2.6, type: 'physical' }, { kind: 'status', status: 'weaken', turns: 2 }] },
 
   BASIC_HOLY: { id: 'BASIC_HOLY', name: 'Halo Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'holy',
     effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }] },
   SK_DUAL_01: { id: 'SK_DUAL_01', name: 'Twin Cut', target: 'enemy_front', cooldown: 2, anim: 'combo', fx: 'slash',
+    kit: { travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 0.95, type: 'physical' }, { kind: 'damage', coef: 0.95, type: 'physical' }] },
   SK_DUAL_U: { id: 'SK_DUAL_U', name: 'Blade Tempest', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 0.75, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'status', status: 'mark', turns: 2 }] },
   SK_AEGIS_01: { id: 'SK_AEGIS_01', name: 'Aegis Dome', target: 'ally_all', cooldown: 4, anim: 'guard', fx: 'shield', when: 'ally_hurt',
+    kit: { cast: 'guard', hit: 'guard' },
     effects: [{ kind: 'barrier', pctMaxHp: 0.06, ofCaster: true }] },
   SK_AEGIS_U: { id: 'SK_AEGIS_U', name: 'Aegis Sanctum', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
     effects: [{ kind: 'barrier', pctMaxHp: 0.14, ofCaster: true }, { kind: 'cleanse', count: 1 }] },
   SK_XBOW_01: { id: 'SK_XBOW_01', name: 'Heavy Bolt', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'power', fx: 'arrow',
+    kit: { travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 1.5, type: 'physical', ignoreArmor: 0.4 }] },
   SK_XBOW_U: { id: 'SK_XBOW_U', name: 'Siege Barrage', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'power', fx: 'arrow',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 1.0, type: 'physical', ignoreArmor: 0.3 }] },
   SK_SERAPH_01: { id: 'SK_SERAPH_01', name: 'Seraph Wings', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy', when: 'ally_hurt',
+    kit: { cast: 'bless', hit: 'bless' },
     effects: [{ kind: 'heal', coef: 0.55 }] },
   SK_SERAPH_U: { id: 'SK_SERAPH_U', name: 'Choir of Wings', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
     effects: [{ kind: 'heal', coef: 0.9 }, { kind: 'barrier', pctMaxHp: 0.06 }] },
   SK_ARC_01: { id: 'SK_ARC_01', name: 'Arcane Burst', target: 'enemy_all', cooldown: 3, windup: 0.5, anim: 'cast', fx: 'rune',
+    kit: { travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 0.55, type: 'magic' }] },
   SK_ARC_U: { id: 'SK_ARC_U', name: 'Starfall', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
+    kit: { ult: true, hit: 'burst' },
     effects: [{ kind: 'damage', coef: 1.3, type: 'magic' }, { kind: 'status', status: 'burn', turns: 2 }] },
   SK_DEATH_01: { id: 'SK_DEATH_01', name: 'Soul Drain', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'dark',
+    kit: { travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 1.2, type: 'physical', drain: 0.5 }] },
   SK_DEATH_U: { id: 'SK_DEATH_U', name: 'Requiem', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 2.2, type: 'physical', drain: 0.6 }, { kind: 'status', status: 'weaken', turns: 2 }] },
+
+  // ---- Dragon family (K081-K090)
+  BASIC_BONE: { id: 'BASIC_BONE', name: 'Bone Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
+  BASIC_WYRM: { id: 'BASIC_WYRM', name: 'Wyrm Bite', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'bite',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'physical' }] },
+  SK_DRAKE_01: { id: 'SK_DRAKE_01', name: 'Dragonfall', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'physical' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1 }] },
+  SK_DRAKE_U: { id: 'SK_DRAKE_U', name: 'Wyrmfire Breath', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', breath: true, hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.9, type: 'physical' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1 }] },
+  SK_WYVERN_01: { id: 'SK_WYVERN_01', name: 'Wyvern Dive', target: 'enemy_back', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy', leapTo: true,
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical', ignoreArmor: 0.2 }] },
+  SK_WYVERN_U: { id: 'SK_WYVERN_U', name: 'Skyrend', target: 'enemy_any_lowest', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy', leapTo: true,
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 2.5, type: 'physical', ignoreArmor: 0.25 }, { kind: 'status', status: 'mark', turns: 2 }] },
+  SK_LICH_01: { id: 'SK_LICH_01', name: 'Bone Wyrm', target: 'self', cooldown: 4, windup: 0.5, anim: 'cast', fx: 'dark', when: 'no_minion',
+    kit: { cast: 'bind', summon: true },
+    effects: [{ kind: 'summon', minion: 'M_BONE_WYRM', hpPct: 0.4, atkPct: 0.75, sec: 12 }] },
+  SK_LICH_U: { id: 'SK_LICH_U', name: 'Dracolich Rite', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'dark',
+    kit: { ult: true, summon: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'magic' }, { kind: 'status', status: 'weaken', turns: 2 },
+      { kind: 'summon', minion: 'M_BONE_WYRM', hpPct: 0.6, atkPct: 0.95, sec: 15 }] },
+  SK_INFERNO_01: { id: 'SK_INFERNO_01', name: 'Inferno', target: 'enemy_front', cooldown: 2, windup: 0.45, anim: 'attack', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.0, type: 'physical' }, { kind: 'status', status: 'burn', turns: 2, stacks: 2 }] },
+  SK_INFERNO_U: { id: 'SK_INFERNO_U', name: 'Cinder Cataclysm', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.7, type: 'physical', stackBonus: { status: 'burn', per: 0.25 } }, { kind: 'status', status: 'burn', turns: 3, stacks: 3 }] },
+  SK_FROST_01: { id: 'SK_FROST_01', name: 'Frost Breath', target: 'enemy_cone', cooldown: 2, windup: 0.5, anim: 'cast', fx: 'rune',
+    kit: { travel: 'strike', breath: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'slow', turns: 2 }] },
+  SK_FROST_U: { id: 'SK_FROST_U', name: 'Glacial Prison', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.95, type: 'magic' }, { kind: 'status', status: 'slow', turns: 2 }, { kind: 'status', status: 'stun', turns: 0.5, chance: 0.6 }] },
+  SK_THUNDER_01: { id: 'SK_THUNDER_01', name: 'Thunder Dive', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.3, type: 'physical' }, { kind: 'stagger', sec: 0.8, brk: 40 }] },
+  SK_THUNDER_U: { id: 'SK_THUNDER_U', name: 'Stormlance', target: 'enemy_line2', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 2.0, type: 'physical' }, { kind: 'stagger', sec: 1.2, brk: 60 }] },
+  SK_ABYSS_01: { id: 'SK_ABYSS_01', name: 'Abyss Breath', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'cast', fx: 'dark',
+    kit: { travel: 'strike', breath: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'curse', turns: 2 }] },
+  SK_ABYSS_U: { id: 'SK_ABYSS_U', name: 'Abyssal Maw', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'dark',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 1.15, type: 'magic' }, { kind: 'status', status: 'curse', turns: 3 }] },
+  SK_ANCIENT_01: { id: 'SK_ANCIENT_01', name: 'Ancient Scales', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard' },
+    effects: [{ kind: 'buff', buff: 'guard', pct: 0.15, turns: 2 }, { kind: 'taunt', radius: 90 }] },
+  SK_ANCIENT_U: { id: 'SK_ANCIENT_U', name: 'Mountain Bastion', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'guard', pct: 0.1, turns: 2 }, { kind: 'barrier', pctMaxHp: 0.06, ofCaster: true }] },
+  SK_CELEST_01: { id: 'SK_CELEST_01', name: 'Sky Blessing', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy',
+    kit: { cast: 'bless', hit: 'guard' },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.05, ofCaster: true }, { kind: 'buff', buff: 'ward', pct: 0, turns: 3, charges: 1 }] },
+  SK_CELEST_U: { id: 'SK_CELEST_U', name: 'Heaven Ward', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'heal', coef: 0.7 }, { kind: 'cleanse', count: 1 }, { kind: 'buff', buff: 'ward', pct: 0, turns: 3, charges: 2 }] },
+  SK_EMPEROR_01: { id: 'SK_EMPEROR_01', name: 'Dragon Command', target: 'enemy_front', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'heavy',
+    kit: { cast: 'bless', travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.0, type: 'physical' },
+      { kind: 'buff', buff: 'atk', pct: 0.1, turns: 2, to: 'ally_all', family: 'dragon', famPct: 0.18 }] },
+  SK_EMPEROR_U: { id: 'SK_EMPEROR_U', name: "Emperor's Decree", target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'power', fx: 'heavy',
+    kit: { ult: true, cast: 'bless', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.9, type: 'physical' },
+      { kind: 'buff', buff: 'atk', pct: 0.15, turns: 3, to: 'ally_all', family: 'dragon', famPct: 0.25 }] },
 
   // enemies
   E_BITE: { id: 'E_BITE', name: 'Thorn Bite', target: 'enemy_front', cooldown: 2, windup: 0.45, anim: 'leap', fx: 'bite',
@@ -238,6 +388,12 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_briar_warden', boss: true,
     pattern: { skill: 'BW_BRIAR_CLEAVE', every: 3, first: 3, cycle: ['BW_BRIAR_CLEAVE', 'BW_ROOT_SNARE', 'BW_THORN_LANCE'] },
     phases: [{ at: 0.6, skill: 'BW_BRIAR_BLOOM', hasten: 0.85, name: 'พงหนามบานสะพรั่ง' }, { at: 0.3, skill: 'BW_BRIAR_BLOOM', hasten: 0.8, name: 'ป่าคลั่ง' }] },
+};
+
+/** temporary allies called by a skill (stats come from the summoner, see battle.ts summon) */
+export interface MinionDef { id: string; name: string; nameTh: string; sprite: string; basic: string; speed: number; agi: number; bodyW: number; max: number }
+export const MINIONS: Record<string, MinionDef> = {
+  M_BONE_WYRM: { id: 'M_BONE_WYRM', name: 'Bone Wyrm', nameTh: 'หนอนมังกรกระดูก', sprite: 'minion_bone_wyrm', basic: 'BASIC_WYRM', speed: 62, agi: 12, bodyW: 13, max: 1 },
 };
 
 export interface EncounterDef {
