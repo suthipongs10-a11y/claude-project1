@@ -726,6 +726,53 @@ KNIGHTS = {
     'k160': Spec(armor='steel_w', trim='gold', cloth='moss_cl', hood='moss_cl', helm='hood', face='skin_sh',
                  weapon='hourglass', haft='gold', style='staff', cape_len=4, tattered=True, tabard=True,
                  tab_cloth='forest', tab_len=15, emblem='sun', wisps='green', glow='green', smear='green'),
+    # ---- Strategic family (K161-K170)
+    # K161 Lucan: steel commander, red-plumed great helm, navy fleur cape with a red sash, a sword.
+    'k161': Spec(armor='steel_lt', trim='gold', cloth='navy_cl', helm='great', plume='red', plume_shape='curl',
+                 weapon='sword', blade='steel_w', style='melee1h', cape_len=4, tabard=True, tab_cloth='navy_cl',
+                 tab_len=14, tab_trim=True, emblem='sun', mantle='red', pauldron='layered', glow='gold', smear='gold'),
+    # K162 Brial: banner bearer in steel, cream cross tabard, red cape, a sword and a griffin standard.
+    'k162': Spec(armor='steel_lt', trim='gold', cloth='red', helm='great', plume='red', plume_shape='up',
+                 weapon='sword', blade='steel_w', offweapon='banner', pennant='red', haft='wood', style='melee1h',
+                 build='heavy', cape_len=3, tabard=True, tab_cloth='white_w', tab_len=15, tab_trim=True,
+                 emblem='cross', pauldron='layered', paul=5.5, glow='gold', smear='gold'),
+    # K163 Torval: dark iron warlord, horned helm, a golden fur mantle, a huge battle axe.
+    'k163': Spec(armor='iron_dark', helm_ramp='iron_dark', trim='bronze', cloth='ochre', helm='horned',
+                 horns='bone', weapon='greataxe', blade='steel_lt', style='melee2h', build='heavy', cape=False,
+                 mantle='ochre', tabard=True, tab_cloth='ochre', tab_len=14, emblem='cross', pauldron='spiked',
+                 spike_ramp='iron_dark', paul=6.5, glow='orange', smear='fire'),
+    # K164 Sivran: bare-headed tactician in a teal campaign cloak, a pointer baton and a war-table slab.
+    'k164': Spec(armor='steel_w', trim='gold', cloth='teal_dk', hood='cloth_dk', helm='hood', face='skin',
+                 weapon='sceptre', offhand='tablet', style='shield', build='light', cape_len=4, tattered=True,
+                 tabard=True, tab_cloth='cream', tab_len=14, emblem='rune', glow='green', smear='green'),
+    # K165 Oswin: hooded alchemist in violet over mail, potion belt, a glowing green flask.
+    'k165': Spec(armor='steel', trim='bronze', cloth='violet', hood='violet', helm='hood', face='skin_sh',
+                 weapon='flask', style='staff', build='light', cape_len=3, tattered=True, tabard=True,
+                 tab_cloth='violet', tab_len=14, emblem='rune', wisps='green', glow='green', smear='green'),
+    # K166 Mireya: field medic in a pale blue hood and cream robes, a bandage-bound tome of remedies.
+    'k166': Spec(armor='steel_w', trim='gold', cloth='frost_cl', hood='frost_cl', helm='hood', face='skin',
+                 weapon='tome', style='staff', build='light', cape_len=4, tattered=True, skirt='robe',
+                 skirt_cloth='cream', skirt_len=0.9, tabard=True, tab_cloth='white_w', tab_len=14, emblem='cross',
+                 glow='ice', smear='ice'),
+    # K167 Bront: soot-bronze smith, bucket helm, leather apron, a heavy forge hammer.
+    'k167': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='leather', helm='bucket', grill=True,
+                 weapon='warhammer', haft='wood', style='melee1h', build='heavy', cape=False, tabard=True,
+                 tab_cloth='leather', tab_len=15, emblem='cross', pauldron='round', paul=6.5, eyes='orange',
+                 glow='orange', smear='fire'),
+    # K168 Lysandre: bard in red and cream checks, a wide feathered hat, a lute.
+    'k168': Spec(armor='steel_w', trim='gold', cloth='imperial', hood='imperial', helm='hat', face='skin',
+                 weapon='lute', style='melee1h', build='light', cape_len=4, tattered=True, skirt='tattered',
+                 skirt_cloth='imperial', skirt_len=0.5, mantle='cream', glow='red', smear='blood'),
+    # K169 Varken: rust-bronze jailer, grilled great helm, heavy chains and a swinging ball.
+    'k169': Spec(armor='rust', helm_ramp='rust', trim='bronze', cloth='cloth_dk', helm='great', grill=True,
+                 weapon='flail', style='melee1h', build='heavy', cape=False, tabard=True, tab_cloth='cloth_dk',
+                 tab_len=15, emblem='rune', pauldron='layered', paul=6, wisps='purple', glow='purple',
+                 smear='violet'),
+    # K170 Edenor: oath-sworn steel knight, winged helm, green laurel cape, a sword and a cross kite shield.
+    'k170': Spec(armor='steel_lt', helm_ramp='steel_lt', trim='gold', cloth='forest', helm='winged', weapon='sword',
+                 blade='steel_w', offhand='kite', shield_face='steel_lt', shield_rim='gold', emblem='cross',
+                 style='shield', cape_len=4, tattered=True, tabard=True, tab_cloth='cream', tab_len=15,
+                 tab_trim=True, pauldron='layered', glow='green', smear='green'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

@@ -180,6 +180,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K158: { main: 'sword', shield: true }, // sword + galaxy shield
   K159: { main: 'mace', shield: false }, // gravity flail
   K160: { main: 'staff', shield: false }, // hourglass staff
+  // Strategic family
+  K161: { main: 'sword', shield: false }, // commander's sword
+  K162: { main: 'sword', shield: false }, // sword + standard
+  K163: { main: 'axe', shield: false }, // warlord axe
+  K164: { main: 'staff', shield: false }, // baton + war table
+  K165: { main: 'staff', shield: false }, // alchemist flask
+  K166: { main: 'staff', shield: false }, // remedy tome
+  K167: { main: 'mace', shield: false }, // forge hammer
+  K168: { main: 'staff', shield: false }, // lute
+  K169: { main: 'mace', shield: false }, // chain flail
+  K170: { main: 'sword', shield: true }, // sword + oath shield
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

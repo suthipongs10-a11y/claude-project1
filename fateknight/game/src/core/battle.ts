@@ -593,6 +593,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   if (e.ramp) mods *= 1 + e.ramp * Math.min(3, Math.floor(s.time / 10));
   // แรงโน้มถ่วง (gravity): the fuller the target, the harder the star falls on it
   if (e.gravity) mods *= 1 + e.gravity * hpPct(tgt);
+  // จุดอ่อน (exploit): each different ailment on the target is a weakness the tactician presses
+  if (e.exploit) mods *= 1 + e.exploit * Math.min(3, new Set(tgt.statuses.map(x => x.id)).size);
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;

@@ -75,6 +75,7 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.lone) s += ` แรงขึ้น ${Math.round(e.lone * 100)}% ต่อที่ว่างในทีม (เพื่อนล้มหรือไม่ได้มา)`;
       if (e.ramp) s += ` แรงขึ้น ${Math.round(e.ramp * 100)}% ทุก 10 วิของการต่อสู้ (สูงสุด 3 ขั้น)`;
       if (e.gravity) s += ` แรงขึ้นสูงสุด ${Math.round(e.gravity * 100)}% ตาม HP ที่เป้ายังเหลือ`;
+      if (e.exploit) s += ` แรงขึ้น ${Math.round(e.exploit * 100)}% ต่อสถานะผิดปกติแต่ละแบบบนเป้า (สูงสุด 3)`;
       if (e.execute) s += ` แรงขึ้นสูงสุด ${Math.round(e.execute * 100)}% ตาม HP ที่เป้าเสียไป`;
       if (e.rage) s += ` แรงขึ้นสูงสุด ${Math.round(e.rage * 100)}% ตาม HP ที่ตัวเองเสียไป`;
       if (e.undeadBonus) s += ` แรงขึ้น ${Math.round(e.undeadBonus * 100)}% กับอันเดด`;

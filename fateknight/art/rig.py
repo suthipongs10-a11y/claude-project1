@@ -1364,6 +1364,32 @@ class Rig:
                 im, d = cv.new()
                 d.line([P(*at(7, 5)), P(*at(19, 6.4))], fill=1, width=1)
                 cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'flask':
+            # alchemist's flask held out: a round glass belly on a short neck, a glowing brew inside
+            g = GLOW[self.s.glow]
+            im, d = cv.new()
+            d.line([P(*at(0, 0)), P(*at(4.5, 0))], fill=1, width=max(2, int(1.8 * S)))
+            disc(d, at(7, 0), 3.4 * S)
+            cv.add(im, RAMPS['white'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            d.line([P(*at(-0.5, -1.4)), P(*at(-0.5, 1.4))], fill=1, width=max(1, int(1.4 * S)))
+            cv.add(im, RAMPS['wood'], darken=darken, rim=False)
+            im, d = cv.new(); disc(d, at(7.6, 0), 2.3 * S); cv.add_overlay(im, g[1])
+            im, d = cv.new(); d.point([P(*at(6, -1.5)), P(*at(8.5, 1))], fill=1); cv.add_overlay(im, g[2])
+        elif kind == 'lute':
+            # bard's lute swung by the neck: a pear-shaped wooden body, a sound hole, strings and a bent peg head
+            im, d = cv.new()
+            d.line([P(*at(-3, 0)), P(*at(7, 0))], fill=1, width=max(2, int(1.8 * S)))
+            d.line([P(*at(-3, 0)), P(*at(-5, -1.5))], fill=1, width=max(2, int(1.6 * S)))
+            cv.add(im, RAMPS['wood'], darken=darken + 1, sep=not darken)
+            im, d = cv.new()
+            poly(d, [at(5, 0), at(7.5, -4.5), at(11.5, -6.5), at(16, -6), at(19, -3), at(19.5, 0), at(19, 3),
+                     at(16, 6), at(11.5, 6.5), at(7.5, 4.5)])
+            cv.add(im, RAMPS['ochre'], darken=darken, sep=not darken)
+            im, d = cv.new(); disc(d, at(13.5, 0), 1.8 * S); cv.add(im, None, flat=DARK)
+            im, d = cv.new()
+            d.line([P(*at(-3, 0)), P(*at(18, 0))], fill=1, width=1)
+            cv.add(im, None, flat=RAMPS['white'][2])
         elif kind == 'horn':
             # dread war horn: a curved banded horn swung like a club, bell forward
             im, d = cv.new()
