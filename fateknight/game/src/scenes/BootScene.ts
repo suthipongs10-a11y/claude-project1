@@ -27,6 +27,8 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(key, `assets/${m.file}`, { frameWidth: m.cell, frameHeight: m.cell });
     }
     for (const k of GLOW_KEYS) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
+    for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
+    this.load.spritesheet('dmgfont', 'assets/ui/dmgfont.png', { frameWidth: 12, frameHeight: 13 });
     for (const k of PIC_KEYS) this.load.image(`g_${k}`, `assets/vfx/${k}.webp`);
     this.load.image('bg_woods', 'assets/bg/bg_whispering_woods.png');
     this.load.image('bg_tower_hall', 'assets/bg/bg_tower_hall.png');
@@ -36,6 +38,7 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     Vfx.prepareTextures(this);
+    for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
     for (const [key, m] of Object.entries(SPRITES)) {
       const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
       for (const [name, a] of Object.entries(m.anims)) {

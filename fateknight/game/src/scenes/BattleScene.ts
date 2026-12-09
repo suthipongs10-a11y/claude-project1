@@ -29,8 +29,9 @@ interface View {
   sx: number; sy: number;
   barkAt: number; saidLow?: boolean;
   callout?: Phaser.GameObjects.Container;
-  /** rarity aura under a player knight (ground glow + ring), brighter with each tier */
-  aura?: Phaser.GameObjects.Image[]; auraT: number;
+  /** magic circle under the feet: a flattened container whose layers spin inside it */
+  circle?: { box: Phaser.GameObjects.Container; glow: Phaser.GameObjects.Image; seal: Phaser.GameObjects.Image; crown?: Phaser.GameObjects.Image; size: number; col: number };
+  auraT: number;
   /** basics alternate between the two attack animations */
   alt: boolean;
   /** the action being performed: its release animation plays from the contact frame on `strike` */
@@ -53,6 +54,13 @@ const RUNE_BASIC = new Set(['knight_k062_base']);
 const V = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
 /** aura colour per summon rarity 0..7 (matches the --r0..--r7 UI colours) */
 const RARITY_COL = [0xb9b4c4, 0x7cd98a, 0x6aa8ff, 0xc07cff, 0xffb040, 0xff5a8a, 0xfff2a0, 0x7ff3ff];
+/** magic-circle colour per class: the aura colour on its card */
+const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004: 0xb070ff, K019: 0x40e0c0, K021: 0xffc850, K022: 0xff8a3a,
+  K031: 0xffd870, K038: 0xffc890, K042: 0xff3a5a, K043: 0x40e8c8, K062: 0xffc040, K064: 0xc070ff };
+/** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
+const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
+  E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };
+const DMG_CHARS = '0123456789+-!', DMG_ROWS = ['white', 'crit', 'hurt', 'heal'];
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
 interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
@@ -168,7 +176,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private reset() {
-    for (const v of this.views.values()) { v.spr.destroy(); v.callout?.destroy(); v.aura?.forEach(a => a.destroy()); }
+    for (const v of this.views.values()) { v.spr.destroy(); v.callout?.destroy(); v.circle?.box.destroy(); }
     this.views.clear();
     for (const p of this.projs) p.done();
     this.vfx.clear();
@@ -185,13 +193,15 @@ export class BattleScene extends Phaser.Scene {
       this.world.add(spr);
       const v: View = { unit: u, spr, anim: '', lockUntil: 0, dustT: 0, dead: false, ox: 0, oy: 0, sx: 0, sy: 0, barkAt: -9999, alt: false, auraT: 0 };
       const r = u.side === 'p' ? u.rarity ?? 0 : 0;
-      if (r >= 1) {
-        const col = RARITY_COL[r];
-        const glow = this.add.image(u.x, u.y, 'g_flare').setBlendMode(Phaser.BlendModes.ADD).setTint(col).setDepth(-9);
-        const ring = this.add.image(u.x, u.y, 'g_ring').setBlendMode(Phaser.BlendModes.ADD).setTint(col).setDepth(-8);
-        this.world.add([glow, ring]);
-        v.aura = [glow, ring];
-      }
+      const col = u.side === 'p' ? CLASS_COL[u.defId] ?? 0x7ff3ff : FOE_COL[u.defId] ?? 0xff5a4a;
+      const size = u.boss ? 104 : u.side === 'p' ? 46 + r * 2 : 42;
+      const ADD = Phaser.BlendModes.ADD;
+      const glow = this.add.image(0, 0, 'g_flare').setBlendMode(ADD).setTint(col);
+      const seal = this.add.image(0, 0, u.boss ? 'g_mc_boss' : u.side === 'p' ? 'g_mc_knight' : 'g_mc_foe').setBlendMode(ADD).setTint(col);
+      const crown = r >= 3 ? this.add.image(0, 0, 'g_mc_crown').setBlendMode(ADD).setTint(RARITY_COL[r]) : undefined;
+      const box = this.add.container(u.x, u.y, crown ? [glow, seal, crown] : [glow, seal]).setDepth(-9).setScale(1, 0.36);
+      this.world.add(box);
+      v.circle = { box, glow, seal, crown, size, col };
       this.views.set(u.id, v);
       this.play(v, 'walk');
     }
@@ -286,18 +296,29 @@ export class BattleScene extends Phaser.Scene {
     return a;
   }
 
-  /** Rarity aura: a pulsing ground glow and ring in the tier colour; Legendary and above shed rising motes. */
-  private drawAura(v: View) {
-    const u = v.unit, r = u.rarity ?? 0, [glow, ring] = v.aura!;
-    if (v.dead) { glow.setVisible(false); ring.setVisible(false); return; }
-    const t = this.time.now / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 2.4 + u.slot);
-    const x = Math.round(u.x + v.sx), y = Math.round(u.y + v.sy);
-    const gw = 26 + r * 4;
-    glow.setPosition(x, y - 2).setDisplaySize(gw * 1.5, 9 + r * 1.5).setAlpha(Math.min(0.85, 0.16 + r * 0.07 + pulse * 0.1));
-    ring.setPosition(x, y + 1).setDisplaySize(gw + pulse * 3, (gw + pulse * 3) * 0.3).setAlpha(r >= 2 ? Math.min(0.9, 0.2 + r * 0.08) : 0);
+  /**
+   * Magic circle under every unit. Knights: an ordered rune seal in the class's aura colour (from its
+   * card); foes: a thorned, broken seal; bosses: a wide hexagram. Rarity makes a knight's circle larger
+   * and brighter, Epic and above add a counter-rotating crown in the rarity colour, Legendary and above
+   * shed rising motes. The circle flares while its owner acts.
+   */
+  private drawCircle(v: View) {
+    const c = v.circle;
+    if (!c) return;
+    const u = v.unit, r = u.side === 'p' ? u.rarity ?? 0 : 0;
+    if (v.dead) { c.box.setVisible(false); return; }
+    const t = this.time.now / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + u.slot * 1.7);
+    const act = u.action ? 1 : 0;
+    c.box.setPosition(Math.round(u.x + v.sx), Math.round(u.y + v.sy) + 1);
+    const dir = u.side === 'p' ? 1 : -1, spin = t * (u.boss ? 0.25 : 0.5) * dir;
+    const base = u.side === 'p' ? 0.5 + r * 0.05 : u.boss ? 0.75 : 0.5;
+    c.seal.setRotation(spin).setDisplaySize(c.size, c.size).setAlpha(Math.min(1, base + pulse * 0.12 + act * 0.3));
+    c.glow.setDisplaySize(c.size * 1.15, c.size * 1.15).setAlpha(Math.min(0.8, 0.14 + r * 0.035 + pulse * 0.06 + act * 0.2));
+    c.crown?.setRotation(-spin * 1.6).setDisplaySize(c.size * 1.22, c.size * 1.22).setAlpha(Math.min(1, 0.55 + (r - 3) * 0.1 + pulse * 0.15));
     if (r >= 4 && t >= v.auraT) {
       v.auraT = t + Math.max(0.12, 0.55 - r * 0.06);
-      const m = this.add.image(x + Phaser.Math.Between(-9, 9), y - 2, 'g_flare').setBlendMode(Phaser.BlendModes.ADD)
+      const x = c.box.x, y = c.box.y;
+      const m = this.add.image(x + Phaser.Math.Between(-10, 10), y - 2, 'g_flare').setBlendMode(Phaser.BlendModes.ADD)
         .setTint(RARITY_COL[r]).setDisplaySize(4, 4).setAlpha(0.9).setDepth(u.y + v.sy - 1);
       this.world.add(m);
       this.tweens.add({ targets: m, y: y - 30 - r * 3, alpha: 0, duration: 900, onComplete: () => m.destroy() });
@@ -361,13 +382,12 @@ export class BattleScene extends Phaser.Scene {
       }
       // depth follows the feet (not the jump); the unit mid-action draws over a foe on the same line
       v.spr.setPosition(Math.round(u.x + v.ox + v.sx), Math.round(u.y + v.oy + v.sy)).setDepth(u.y + v.sy + (v.oy < -4 ? 16 : u.action ? 0.5 : 0)); // airborne: over neighbours
-      if (v.aura) this.drawAura(v);
+      this.drawCircle(v);
       if (v.dead) continue;
-      // ground shadow (shrinks while airborne) + side ring: cyan = ours, red = foe
+      // ground shadow (shrinks while airborne)
       const gx = u.x + v.ox + v.sx, gy = u.y + v.sy, air = Phaser.Math.Clamp(1 + v.oy / 50, 0.45, 1);
       const w = u.boss ? 34 : 20;
       this.shadows.fillStyle(0x000000, 0.35 * air).fillEllipse(gx, gy + 1, w * air, 5 * air);
-      this.shadows.lineStyle(1, u.side === 'p' ? 0x7ff3ff : 0xff5a4a, 0.55).strokeEllipse(u.x + v.sx, gy + 1, w + 6, 7);
       if (!u.action && this.st.time >= v.lockUntil) {
         if (v.act) { // the action was cancelled (stun, target gone): settle back
           v.act = undefined; v.leapArc = undefined;
@@ -569,7 +589,7 @@ export class BattleScene extends Phaser.Scene {
         const u = v.unit;
         const hy = u.y - (u.boss ? 34 : 22);
         if (e.dot) {
-          this.float(v, `${e.amount}`, e.dot === 'poison' ? '#9cf06a' : '#ff9a50', 14);
+          this.number(v, e.amount, 'white', { tint: e.dot === 'poison' ? 0x9cf06a : 0xff9a50, small: true, dir: 0 });
           this.vfx.burst(u.x, hy, { tex: 'orb', n: 5, tint: e.dot === 'poison' ? COL.poison : COL.fire, speed: [10, 30], angle: [250, 290], gravity: -60, life: [300, 600], spread: 8, scale: [0.5, 0] });
           return;
         }
@@ -583,8 +603,8 @@ export class BattleScene extends Phaser.Scene {
         if (!(ranged && this.skillFx.arrive(e.skill!, this.fxu(u.id)!, this.fxu(src!.unit.id)!)))
           this.vfx.hit(u.x - dir * (u.boss ? 12 : 6), hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit, u.boss ? 1.3 : 1, dir);
         audio.play(sk?.ultimate ? 'boom' : e.crit ? 'crit' : 'hit', 0, sk?.ultimate ? 0.8 : e.heavy ? 1 : 0.7);
-        this.float(v, `${e.amount}${e.crit ? '!' : ''}`, e.crit ? '#ffe060' : u.side === 'p' ? '#ff8a8a' : '#ffffff', e.crit ? 28 : e.heavy ? 24 : 19, true);
-        if (e.absorbed) this.float(v, `(${e.absorbed})`, '#7ff3ff', 14);
+        this.number(v, e.amount, e.crit ? 'crit' : u.side === 'p' ? 'hurt' : 'white', { big: !!e.heavy || !!sk?.ultimate, dir: dir || (Math.random() < 0.5 ? -1 : 1) });
+        if (e.absorbed) this.number(v, e.absorbed, 'white', { tint: 0x7ff3ff, small: true, dir: 0 });
         if (src && src !== v) {
           const away = Math.sign(u.x - src.unit.x) || -u.face;
           if (!u.boss) this.nudge(v, away * (e.heavy || sk?.ultimate ? 6 : 3), 0, 50, 200);
@@ -607,7 +627,7 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'heal':
         if (!v || e.amount <= 0) return;
-        this.float(v, `+${e.amount}`, '#7cf08a', 20, true);
+        this.number(v, e.amount, 'heal', { prefix: '+', dir: 0 });
         audio.play('heal', 0, 0.6);
         if (v.unit.side === 'p' && e.amount > v.unit.maxHp * 0.12) this.bark(v, 'thanks', 0.25);
         this.vfx.heal(v.unit.x, v.unit.y);
@@ -835,6 +855,45 @@ export class BattleScene extends Phaser.Scene {
     this.world.add(s);
     s.play(`${sheet}:${anim}`);
     s.once('animationcomplete', () => s.destroy());
+  }
+
+  /**
+   * Damage / heal number in the pixel font (assets/ui/dmgfont.png). Normal hits pop and arc away from the
+   * attacker; crits are larger, in gold, burst a star behind them and carry a "CRITICAL" tag.
+   */
+  private number(v: View, amount: number, row: 'white' | 'crit' | 'hurt' | 'heal', o: { big?: boolean; small?: boolean; tint?: number; prefix?: string; dir?: number } = {}) {
+    const u = v.unit, crit = row === 'crit';
+    const text = `${o.prefix ?? ''}${amount}${crit ? '!' : ''}`;
+    const [sx, sy] = this.scr(u.x, u.y - (u.boss ? 92 : 58));
+    const ri = DMG_ROWS.indexOf(row), step = 9;
+    const box = this.add.container(sx + (Math.random() - 0.5) * 18, sy + (Math.random() - 0.5) * 8);
+    const w = (text.length - 1) * step;
+    [...text].forEach((ch, i) => {
+      const g = this.add.image(i * step - w / 2, 0, 'dmgfont', ri * DMG_CHARS.length + DMG_CHARS.indexOf(ch));
+      if (o.tint) g.setTint(o.tint);
+      box.add(g);
+    });
+    const s = crit ? (o.big ? 4 : 3.4) : o.small ? 1.8 : o.big ? 3.2 : 2.6;
+    this.ui.add(box);
+    if (crit) {
+      const star = this.add.image(0, 0, 'g_star').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb030).setScale(0.1).setAlpha(0.95);
+      const tag = this.add.text(0, -8.5, 'CRITICAL', { fontFamily: FONT, fontSize: '11px', fontStyle: '700', color: '#fff2b0', stroke: '#601008', strokeThickness: 3 })
+        .setOrigin(0.5, 1).setScale(1 / s).setLetterSpacing(2);
+      box.addAt(star, 0); box.add(tag);
+      this.tweens.add({ targets: star, scale: 0.34, alpha: 0, angle: 40, duration: 420, ease: 'Cubic.easeOut' });
+      box.setScale(s * 2).setAngle(-8);
+      this.tweens.add({ targets: box, scale: s, angle: 0, duration: 190, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: box, y: box.y - 26, delay: 190, duration: 950, ease: 'Sine.easeOut' });
+      this.tweens.add({ targets: box, alpha: 0, delay: 780, duration: 360, onComplete: () => box.destroy() });
+      return;
+    }
+    const dx = (o.dir ?? 0) * (18 + Math.random() * 14);
+    box.setScale(s * 1.5);
+    this.tweens.add({ targets: box, scale: s, duration: 110, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: box, x: box.x + dx, duration: 700, ease: 'Sine.easeOut' });
+    // up fast, then settle back a little: a short hop
+    this.tweens.add({ targets: box, y: box.y - (o.small ? 18 : 30), duration: 300, ease: 'Quad.easeOut', yoyo: !!o.dir, hold: 60 });
+    this.tweens.add({ targets: box, alpha: 0, delay: 480, duration: 260, onComplete: () => box.destroy() });
   }
 
   private float(v: View, text: string, color: string, size = 16, bounce = false) {
