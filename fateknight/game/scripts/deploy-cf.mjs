@@ -3,7 +3,7 @@
 // no separate asset-upload JWT, so it works behind proxies that inject Authorization headers.
 //
 // Env: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN (Pages:Edit), optional CF_PAGES_PROJECT.
-// Usage: node scripts/deploy-cf.mjs [dist] [--dry] [--skip-art]
+// Usage: node scripts/deploy-cf.mjs [dist] [--dry] [--split] [--skip-art]
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -21,9 +21,12 @@ const MIME = {
 const TEXT = new Set(['.html', '.js', '.css', '.json']);
 
 const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-// /ui-art/* (the big UI illustrations) does not fit in the 3 MB worker next to the game, so it is deployed
-// to a second project, <project>-ui, and the main worker redirects to it.
+// With --split (free plan, 3 MB worker limit) /ui-art/* is deployed
+// to a second project, <project>-ui, and the main worker redirects to it. Default: one worker.
 const artProject = project + '-ui';
+const LIMIT = Number(process.env.CF_WORKER_LIMIT_MB || 10) * 1e6;
+const branch = process.env.CF_PAGES_BRANCH || 'main';
+const single = !process.argv.includes('--split'); // default: everything in one worker (10 MB on Workers Paid); --split for the free plan
 const isArt = f => ('/' + relative(dir, f).split('\\').join('/')).startsWith('/ui-art/');
 const all = walk(dir);
 const entryOf = f => {
@@ -73,7 +76,7 @@ async function deploy(name, files, art) {
   const worker = mkWorker(entries, art);
   const gz = gzipSync(worker).length;
   console.log(`${name}: ${(worker.length / 1e6).toFixed(2)} MB raw, ${(gz / 1e6).toFixed(2)} MB gzip, ${entries.length} files`);
-  if (gz > 3e6) throw new Error(name + ': worker exceeds the 3 MB (gzip) free-plan limit');
+  if (gz > LIMIT) throw new Error(`${name}: worker exceeds the ${LIMIT / 1e6} MB (gzip) limit (CF_WORKER_LIMIT_MB; 3 on the free plan, 10 on Workers Paid)`);
   if (dry) { writeFileSync(`_worker.${name}.preview.js`, worker); return; }
   if (!acc) throw new Error('CLOUDFLARE_ACCOUNT_ID is required');
   const api = `https://api.cloudflare.com/client/v4/accounts/${acc}/pages/projects`;
@@ -84,7 +87,7 @@ async function deploy(name, files, art) {
   }
   const form = new FormData();
   form.append('manifest', '{}');
-  form.append('branch', 'main');
+  form.append('branch', branch);
   form.append('_worker.js', new Blob([worker], { type: 'application/javascript+module' }), '_worker.js');
   const r = await fetch(`${api}/${name}/deployments`, { method: 'POST', headers, body: form });
   const j = await r.json();
@@ -92,6 +95,6 @@ async function deploy(name, files, art) {
   if (!j.success) process.exit(1);
 }
 
-const art = all.filter(isArt);
+const art = single ? [] : all.filter(isArt);
 if (art.length && !process.argv.includes('--skip-art')) await deploy(artProject, art, '');
-await deploy(project, all.filter(f => !isArt(f)), art.length ? `https://${artProject}.pages.dev` : '');
+await deploy(project, single ? all : all.filter(f => !isArt(f)), art.length ? `https://${artProject}.pages.dev` : '');
