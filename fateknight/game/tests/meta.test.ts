@@ -231,3 +231,19 @@ describe('shop / event step-back and gear at safe spots', () => {
     expect(pv.loot.gold).toBe(p.res.recallSeals ? 100 : 70);
   });
 });
+
+describe('gear upgrade hints', () => {
+  test('upgradeCount sees better free items and autoEquip clears it', async () => {
+    const { gearUpgrades, upgradeCount, autoEquip, knight } = await import('../src/game/profile');
+    const p = newProfile();
+    const k = knight(p, p.formation.find(Boolean)!)!;
+    const before = upgradeCount(p, k);
+    p.items.push({ id: 'tst1', slot: 'ring', name: 'แหวนทดสอบ', tier: 1, quality: 0, base: { LUK: 9 }, affixes: [], plus: 0 });
+    p.items.push({ id: 'tst2', slot: 'ring', name: 'แหวนทดสอบ 2', tier: 1, quality: 0, base: { LUK: 3 }, affixes: [], plus: 0 });
+    expect(upgradeCount(p, k)).toBe(before + 1);
+    expect(gearUpgrades(p, k).ring![0].id).toBe('tst1');
+    expect(autoEquip(p, k.uuid).ok).toBe(true);
+    expect(k.gear.ring).toBe('tst1');
+    expect(upgradeCount(p, k)).toBe(0);
+  });
+});

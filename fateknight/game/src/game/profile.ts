@@ -7,7 +7,7 @@ import { applySynergies } from '../core/synergy';
 import { emptyBonus, type Bonus, type PartyMember } from '../core/battle';
 import { CLASSES } from '../core/data';
 import { canLearn, FATE_BY_ID, fateSpent, respecCost } from '../core/fate';
-import { addItemBonus, canEquip, enhanceCost, itemValue, PLUS_CAP, rollItem, type Item, type Slot } from '../core/items';
+import { addItemBonus, canEquip, enhanceCost, itemScore, itemValue, PLUS_CAP, rollItem, type Item, type Slot } from '../core/items';
 import { rollKnight, type KnightInstance } from '../core/knight';
 import {
   CRYSTAL_EXP, emptyCareer, grantExp, LEVEL_CAP, MENTOR_GAP, RESEARCH, SUMMON_COST, summonOne, trainGold,
@@ -200,6 +200,31 @@ export function equip(p: Profile, uuid: string, itemId: string): Result {
   k.gear[it.slot] = itemId;
   return ok();
 }
+/** per slot: unequipped items this knight can wear that beat what is worn (best first) */
+export function gearUpgrades(p: Profile, k: KnightRec): Partial<Record<Slot, Item[]>> {
+  const out: Partial<Record<Slot, Item[]>> = {};
+  for (const it of freeItems(p)) {
+    if (!canEquip(k.classId, it)) continue;
+    const cur = k.gear[it.slot] ? item(p, k.gear[it.slot]!) : undefined;
+    if (cur && itemScore(it) <= itemScore(cur)) continue;
+    (out[it.slot] ??= []).push(it);
+  }
+  for (const l of Object.values(out)) l.sort((a, b) => itemScore(b) - itemScore(a));
+  return out;
+}
+export const upgradeCount = (p: Profile, k: KnightRec) => Object.keys(gearUpgrades(p, k)).length;
+
+/** put the best free item in every slot that has an upgrade */
+export function autoEquip(p: Profile, uuid: string): Result {
+  const k = knight(p, uuid);
+  if (!k) return fail('ไม่พบ');
+  const up = gearUpgrades(p, k);
+  const n = Object.keys(up).length;
+  if (!n) return fail('ไม่มีอุปกรณ์ที่ดีกว่าในคลัง');
+  for (const l of Object.values(up)) k.gear[l[0].slot] = l[0].id;
+  return ok(`ใส่อุปกรณ์ที่ดีที่สุดแล้ว ${n} ช่อง`);
+}
+
 export function unequip(p: Profile, uuid: string, slot: Slot): Result {
   const k = knight(p, uuid);
   if (!k) return fail('ไม่พบ');

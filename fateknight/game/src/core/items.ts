@@ -116,6 +116,15 @@ export function addItemBonus(b: Bonus, it: Item) {
   }
 }
 
+/** rough power of an item, for "is this an upgrade?" hints and auto-equip */
+export function itemScore(it: Item): number {
+  const m = plusMul(it);
+  let v = 0;
+  for (const x of Object.values(it.base)) v += x! * m;
+  for (const a of it.affixes) v += a.value;
+  return v + it.tier * 0.01;
+}
+
 /** short Thai description lines for UI */
 export function itemLines(it: Item): string[] {
   const m = plusMul(it);

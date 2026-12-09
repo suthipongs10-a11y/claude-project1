@@ -120,3 +120,11 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a2438; }
 @media (max-width: 700px) { .audio .vol { display: none; } }
 .card.gearable { cursor: pointer; outline: 1px dashed #e8c25a66; }
 .card.gearable:hover { outline-color: #e8c25a; }
+
+/* gear upgrade hints */
+.tag.up { background: #1d3a1f; color: #9dff9a; border: 1px solid #4fd06a88; cursor: pointer; animation: uppulse 1.6s ease-in-out infinite; display: inline-block; margin-top: 2px; }
+@keyframes uppulse { 50% { box-shadow: 0 0 8px #4fd06a; } }
+.tabs .dot { margin-left: 6px; background: #3fbf5a; color: #06140a; border-radius: 9px; padding: 0 6px; font-size: 11px; font-weight: 700; }
+.upbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #4fd06a88; border-radius: 8px; background: #14301a88; color: #9dff9a; }
+.upnote { color: #9dff9a; font-size: 12px; }
+.item.hasup { border-color: #4fd06a; box-shadow: 0 0 8px #4fd06a55 inset; }

@@ -9,11 +9,11 @@ import './ui.css';
 import type { BattleState } from '../core/battle';
 import { CLASSES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, PATHS, respecCost } from '../core/fate';
-import { canEquip, CLASS_WEAPON, enhanceCost, itemLines, PLUS_CAP, QUALITY_TH, SLOT_TH, SLOTS, type Item, type Slot } from '../core/items';
+import { canEquip, CLASS_WEAPON, enhanceCost, itemLines, itemScore, PLUS_CAP, QUALITY_TH, SLOT_TH, SLOTS, type Item, type Slot } from '../core/items';
 import { derive, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight';
 import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SUMMON_COST, trainGold, type SummonResult } from '../core/meta';
 import {
-  bonusFor, canFight, enhance, equip, equippedBy, fateFree, freeItems, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
+  autoEquip, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
   newProfile, research, respec, retire, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
   type KnightRec, type Profile, type Result,
 } from '../game/profile';
@@ -172,8 +172,10 @@ export class App {
     let tabs: HTMLElement | null = null;
     if (p.run && !p.run.battle) body = this.viewRun();
     else {
+      const upKnights = p.roster.filter(k => upgradeCount(p, k) > 0).length;
       tabs = h('div.tabs', {}, ...TABS.map(([id, label]) =>
-        h('button' + (this.tab === id ? '.on' : ''), { onclick: () => { this.tab = id; this.render(); } }, label)));
+        h('button' + (this.tab === id ? '.on' : ''), { onclick: () => { this.tab = id; this.render(); } }, label,
+          id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null)));
       body = this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
         : this.tab === 'smith' ? this.viewSmith() : this.viewFallen();
     }
@@ -206,8 +208,20 @@ export class App {
         h('div.sub', {}, `${c.nameTh} • Lv.${k.level} • ${k.growth} `, rar(k.rarity)),
         k.life !== 'healthy' ? h('span.tag', {}, LIFE_TH[k.life]) : null,
         k.locked ? h('span.tag.ok', {}, '🔒') : null,
+        this.upBadge(k),
         extra,
       ));
+  }
+
+  /** "better gear available" badge; tapping it jumps straight to the knight's equipment (at base) */
+  upBadge(k: KnightRec): HTMLElement | null {
+    const n = upgradeCount(this.p, k);
+    if (!n) return null;
+    const atBase = !this.p.run;
+    return h('span.tag.up', {
+      title: 'มีอุปกรณ์ในคลังที่ดีกว่าที่ใส่อยู่',
+      onclick: atBase ? (e: Event) => { e.stopPropagation(); this.openKnight(k.uuid); } : undefined,
+    }, `⬆ อุปกรณ์ใหม่ ${n} ช่อง`);
   }
 
   itemCard(it: Item, onclick?: () => void, extra?: Child): HTMLElement {
@@ -385,7 +399,7 @@ export class App {
         b.evade ? stat('หลบหลีก', Math.round(b.evade * 100), 0, '%') : stat('ระยะ', c.range === 'melee' ? 0 : 1, 0, c.range === 'melee' ? ' ประชิด' : ' ไกล'),
         ...STAT_KEYS.map(s => stat(STAT_TH[s], full.stats[s], full.stats[s] - base.stats[s])),
       ),
-      h('div.sub-tabs', {}, tabBtn('gear', 'อุปกรณ์'), tabBtn('fate', `Fate Tree (${fateFree(k)} แต้ม)`), tabBtn('history', 'ประวัติ')),
+      h('div.sub-tabs', {}, tabBtn('gear', upgradeCount(p, k) ? `อุปกรณ์ ⬆${upgradeCount(p, k)}` : 'อุปกรณ์'), tabBtn('fate', `Fate Tree (${fateFree(k)} แต้ม)`), tabBtn('history', 'ประวัติ')),
       this.knightTab === 'gear' ? this.gearView(k) : this.knightTab === 'fate' ? this.fateView(k) : this.historyView(k),
     );
   }
@@ -393,15 +407,28 @@ export class App {
   gearView(k: KnightRec, backTo?: () => void): HTMLElement {
     const p = this.p;
     const w = CLASS_WEAPON[k.classId];
-    return h('div.slots6', {}, ...SLOTS.map(slot => {
+    const up = gearUpgrades(p, k);
+    const nUp = Object.keys(up).length;
+    return h('div', {},
+      nUp ? h('div.upbar', {},
+        h('span', {}, `⬆ มีอุปกรณ์ในคลังที่ดีกว่า ${nUp} ช่อง`),
+        h('button.primary', { onclick: () => this.act(autoEquip(p, k.uuid)) }, '⚡ ใส่ของที่ดีที่สุด')) : null,
+      h('div.slots6', {}, ...SLOTS.map(slot => {
       const id = k.gear[slot];
       const it = id ? item(p, id) : undefined;
       const locked = slot === 'off' && !w.shield;
       if (locked) return h('div.item', { style: 'opacity:.4;cursor:default' }, h('div.t', {}, SLOT_TH[slot]), h('div.dim', {}, w.main === 'greatsword' ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่'));
-      if (it) return this.itemCard(it, () => this.pickItem(k, slot, backTo), h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด'));
-      const n = freeItems(p).filter(i => i.slot === slot && canEquip(k.classId, i)).length;
-      return h('div.item', { onclick: () => this.pickItem(k, slot, backTo) }, h('div.t', {}, SLOT_TH[slot]), h('div.dim', {}, n ? `มี ${n} ชิ้นที่ใส่ได้ — แตะเพื่อเลือก` : 'ว่าง'));
-    }));
+      const better = up[slot]?.length ?? 0;
+      if (it) {
+        const card = this.itemCard(it, () => this.pickItem(k, slot, backTo), h('div', {},
+          better ? h('div.upnote', {}, `⬆ มีของดีกว่า ${better} ชิ้น — แตะเพื่อเปลี่ยน`) : null,
+          h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด')));
+        if (better) card.classList.add('hasup');
+        return card;
+      }
+      return h('div.item' + (better ? '.hasup' : ''), { onclick: () => this.pickItem(k, slot, backTo) }, h('div.t', {}, SLOT_TH[slot]),
+        better ? h('div.upnote', {}, `⬆ มี ${better} ชิ้นที่ใส่ได้ — แตะเพื่อเลือก`) : h('div.dim', {}, 'ว่าง'));
+    })));
   }
 
   /** equipment-only view used during a climb (safe spots); `done` returns to where it was opened from */
@@ -421,11 +448,16 @@ export class App {
 
   pickItem(k: KnightRec, slot: Slot, backTo?: () => void) {
     const p = this.p;
-    const list = p.items.filter(i => i.slot === slot && canEquip(k.classId, i) && k.gear[slot] !== i.id);
+    const cur = k.gear[slot] ? item(p, k.gear[slot]!) : undefined;
+    const curScore = cur ? itemScore(cur) : -1;
+    const list = p.items.filter(i => i.slot === slot && canEquip(k.classId, i) && k.gear[slot] !== i.id)
+      .sort((a, b) => (equippedBy(p, a.id) ? 1 : 0) - (equippedBy(p, b.id) ? 1 : 0) || itemScore(b) - itemScore(a));
+    const cmp = (it: Item) => itemScore(it) > curScore ? h('div.upnote', {}, cur ? '⬆ ดีกว่าที่ใส่อยู่' : '⬆ ใส่ได้เลย') : h('div.dim', {}, '▼ ด้อยกว่าที่ใส่อยู่');
     const back = backTo ?? (() => this.openModal(() => this.knightView(k.uuid)));
     this.openModal(() => h('div', {},
       h('h2', {}, `${SLOT_TH[slot]} สำหรับ ${k.name}`),
-      list.length ? h('div.grid', {}, ...list.map(it => this.itemCard(it, () => { this.act(equip(p, k.uuid, it.id)); back(); }))) : h('div.dim', {}, 'ยังไม่มีไอเทมที่ใส่ได้ — หาได้จากหอคอยหรือพ่อค้าวิญญาณ'),
+      cur ? h('div', { style: 'margin-bottom:8px' }, h('div.dim', {}, 'ใส่อยู่ตอนนี้:'), this.itemCard(cur)) : null,
+      list.length ? h('div.grid', {}, ...list.map(it => this.itemCard(it, () => { this.act(equip(p, k.uuid, it.id)); back(); }, cmp(it)))) : h('div.dim', {}, 'ยังไม่มีไอเทมที่ใส่ได้ — หาได้จากหอคอยหรือพ่อค้าวิญญาณ'),
       h('div.row', { style: 'margin-top:10px' }, h('button', { onclick: back }, '← กลับ')),
     ));
   }
