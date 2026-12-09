@@ -4,6 +4,9 @@ from __future__ import annotations
 from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, poly, polar, rot
 
 CELL = 96
+# frame on which each action lands, and airborne frames (see anims.py)
+CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4}
+AIR = {'skill': [1, 2, 3]}
 THORN = dict(body=RAMPS['thorn'], mane=RAMPS['moss'], horn=RAMPS['bone'], eye=GLOW['red'][1])
 # Briar Wolf: ash-grey pelt, poison-green mane and eyes
 WOLF = dict(body=['#121215', '#26262c', '#3e3f48', '#62646f'], mane=['#0f1e0c', '#1f3d16', '#3a6e22', '#6aa83a'],
@@ -100,8 +103,31 @@ def build_thorn_beast(pal=None):
         _p(dx=5, dy=0, tilt=0, head=0, jaw=0.5, tail=2, paws=[(-9, 0), (13, 0), (-6, 0), (15, 0)]),
         _p(dx=1, jaw=0.1),
     ]
-    hit = [_p(dx=-3, tilt=-8, head=-10, jaw=0.6), _p(dx=-4, tilt=-10, head=-14, jaw=0.8),
-           _p(dx=-2, tilt=-4, head=-5, jaw=0.3), _p(dx=-1)]
+    hit = [_p(dx=-5, dy=-1, tilt=-12, head=-18, jaw=0.8, tail=-2, paws=[(-15, 0), (5, -2), (-12, 0), (8, -3)]),
+           _p(dx=-6, dy=0, tilt=-14, head=-20, jaw=0.9, tail=-3, paws=[(-16, 0), (5, -1), (-13, 0), (7, -2)]),
+           _p(dx=-3, tilt=-5, head=-6, jaw=0.3), _p(dx=-1)]
+    # rear up and rake down with the forepaws
+    attack2 = [
+        _p(dx=-2, dy=-1, tilt=-14, head=-12, jaw=0.4, tail=2, paws=[(-14, 0), (10, -8), (-11, 0), (12, -10)]),
+        _p(dx=-2, dy=-3, tilt=-22, head=-18, jaw=0.7, tail=3, paws=[(-14, 0), (12, -13), (-11, 0), (14, -15)]),
+        _p(dx=8, dy=1, tilt=8, head=12, jaw=1, tail=4, paws=[(-6, 0), (20, 0), (-3, 0), (23, -1)]),
+        _p(dx=9, dy=2, tilt=10, head=14, jaw=0.8, tail=4, paws=[(-5, 0), (21, 0), (-2, 0), (24, 0)]),
+        _p(dx=4, tilt=3, head=4, jaw=0.3, tail=2, paws=[(-9, 0), (13, 0), (-6, 0), (15, 0)]),
+        _p(dx=1, jaw=0.1),
+    ]
+    # pounce: crouch, spring (airborne x3), land jaws-first = contact
+    skill = [
+        _p(dx=-4, dy=4, tilt=8, head=8, jaw=0.2, tail=1, paws=[(-14, 0), (5, 0), (-11, 0), (7, 0)]),
+        _p(dx=2, dy=-3, tilt=-16, head=-10, jaw=0.5, tail=5, paws=[(-20, 2), (14, -8), (-17, 1), (16, -9)]),
+        _p(dx=6, dy=-5, tilt=-4, head=-4, jaw=0.9, tail=6, paws=[(-16, -6), (22, -9), (-13, -5), (24, -8)]),
+        _p(dx=10, dy=-3, tilt=10, head=10, jaw=1, tail=6, paws=[(-6, -8), (24, -2), (-3, -7), (26, -3)]),
+        _p(dx=12, dy=3, tilt=8, head=10, jaw=1, tail=4, paws=[(-4, 0), (24, 0), (-1, 0), (26, 0)]),
+        _p(dx=12, dy=4, tilt=9, head=12, jaw=0.8, tail=4, paws=[(-4, 0), (24, 0), (-1, 0), (26, 0)]),
+        _p(dx=6, dy=1, tilt=3, head=4, jaw=0.4, tail=2, paws=[(-8, 0), (15, 0), (-5, 0), (17, 0)]),
+        _p(dx=1, jaw=0.1),
+    ]
+    # howl
+    victory = [_p(dy=-1, tilt=-12, head=-50 - k * 2, jaw=1.0, tail=3 + k % 2, paws=[(-13, 0), (8, 0), (-10, 0), (11, 0)]) for k in (0, 2, 3, 1)]
     guard = [_p(dy=2, head=10), _p(dy=3, head=12, dx=-1), _p(dy=3, head=12, dx=-1), _p(dy=1, head=4)]
     death = [
         _p(dx=-3, tilt=-8, head=-12, jaw=0.8),
@@ -112,5 +138,6 @@ def build_thorn_beast(pal=None):
         _p(dx=0, dy=12, tilt=10, head=28, jaw=0.2, paws=[(-17, 0), (13, 0), (-14, 0), (16, 0)]),
     ]
     frames = {k: [draw(p) for p in v] for k, v in
-              dict(idle=idle, walk=walk, attack=attack, hit=hit, guard=guard, death=death).items()}
+              dict(idle=idle, walk=walk, attack=attack, hit=hit, guard=guard, death=death,
+                   attack2=attack2, skill=skill, victory=victory).items()}
     return frames, CELL

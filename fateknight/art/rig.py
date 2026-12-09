@@ -9,9 +9,24 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, poly, polar, rot
+import numpy as np
+
+from pixel import RAMPS, GLOW, Canvas, P, dilate4, disc, ik2, limb, poly, polar, rot
 
 DARK = '#0d0a12'
+
+# motion-smear ramps (drawn behind the body on contact frames)
+SMEAR = {
+    'steel': ['#6f7896', '#a9b3cf', '#dfe5f5', '#ffffff'],
+    'blood': ['#5a0e1c', '#a3222e', '#ff6a5a', '#ffd0c0'],
+    'gold':  ['#8f6c2c', '#dcbc68', '#fff0b0', '#ffffff'],
+    'purple': ['#4c2c77', '#9a6ad8', '#dcc4ff', '#ffffff'],
+    'green': ['#26371a', '#5f9a3a', '#b8f08a', '#f0ffd8'],
+    'rust':  ['#4a2618', '#a7643a', '#e8b080', '#fff0d8'],
+}
+# reach of each weapon from the hand (for smears)
+WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornblade': 32,
+        'mace': 16, 'staff': 19, 'bow': 6}
 
 
 @dataclass
@@ -32,6 +47,7 @@ class Spec:
     style: str = 'melee1h'           # animation style
     glow: str = 'cyan'               # weapon/orb glow
     spikes: bool = False
+    smear: str = 'steel'             # colour of slash smears
 
 
 BUILD = {
@@ -47,7 +63,8 @@ def base_pose(spec: Spec) -> dict:
     p = dict(dx=0.0, dy=0.0, drop=0.0, lean=4.0, tilt=0.0,
              ff=(6, 0), bf=(-6, 0), fh=(5, 11), bh=(-2, 11),
              wa=-50.0, oa=0.0, cape=0.0, draw=0.0, arrow=False,
-             orb=0.0, dropw=False, bend_f=1, bend_b=1)
+             orb=0.0, dropw=False, bend_f=1, bend_b=1,
+             smear=None, thrust=False, charge=False, wfront=False)
     st = spec.style
     if st == 'shield':
         p.update(fh=(7, 7), bh=(3, 10), wa=-65)
@@ -94,6 +111,11 @@ class Rig:
         sh_f, sh_b = T(1, 12.5), T(-2, 12.5)
         ramp_a = RAMPS[s.armor]
 
+        # ---------------- slash smear (behind everything) ----------------
+        if pose.get('smear'):
+            back = s.style == 'shield'
+            self._smear(cv, sh_b if back else sh_f, pose['bh'] if back else pose['fh'], pose['smear'])
+
         # ---------------- cape (behind everything) ----------------
         if s.cape and s.cloth:
             sw = pose['cape']
@@ -115,7 +137,7 @@ class Rig:
         im, d = cv.new()
         limb(d, [sh_b, elb_b, hand_b], armw * S if s.build != 'skeleton' else 2 * S)
         cv.add(im, RAMPS['bone'] if s.build == 'skeleton' else ramp_a, darken=1)
-        if s.style == 'shield':
+        if s.style == 'shield' and not pose.get('wfront'):
             self._weapon(cv, s.weapon, hand_b, pose['wa'], pose, darken=1)
         if s.style != 'skeleton' and s.build != 'skeleton':
             im, d = cv.new(); disc(d, hand_b, 2 * S); cv.add(im, RAMPS[s.under], darken=1)
@@ -128,7 +150,7 @@ class Rig:
             im, d = cv.new()
             limb(d, [hj, knee, ankle], legw * S)
             leg_ramp = RAMPS['bone'] if s.build == 'skeleton' else ramp_a
-            cv.add(im, leg_ramp, darken=darken)
+            cv.add(im, leg_ramp, darken=darken, sep=which == 'f')
             im, d = cv.new()
             ax, ay = ankle
             if s.build == 'skeleton':
@@ -156,7 +178,7 @@ class Rig:
             k = wf
             poly(d, [T(-5 * k, -1), T(4 * k, -1), T(5 * k, 4), T(7 * k, 9), T(6 * k, 13), T(3 * k, 15),
                      T(-4 * k, 15), T(-6 * k, 12), T(-6 * k, 6), T(-5 * k, 2)])
-            cv.add(im, ramp_a)
+            cv.add(im, ramp_a, sep=True)
             # faulds / skirt
             im, d = cv.new()
             poly(d, [T(-6 * k, 1), T(6 * k, 1), T(7 * k, -5), T(2, -7), T(-6 * k, -6)])
@@ -182,9 +204,9 @@ class Rig:
             self._weapon(cv, s.weapon, hand_f, pose['wa'], pose)
         im, d = cv.new()
         limb(d, [sh_f, elb_f, hand_f], armw * S if s.build != 'skeleton' else 2 * S)
-        cv.add(im, RAMPS['bone'] if s.build == 'skeleton' else ramp_a)
+        cv.add(im, RAMPS['bone'] if s.build == 'skeleton' else ramp_a, sep=True)
         if paul:
-            im, d = cv.new(); disc(d, T(0, 12), paul * S); cv.add(im, ramp_a)
+            im, d = cv.new(); disc(d, T(0, 12), paul * S); cv.add(im, ramp_a, sep=True)
             im, d = cv.new(); d.line([P(*T(-paul + 1, 12 - paul * 0.4)), P(*T(paul - 1, 12 - paul * 0.4))],
                                      fill=1, width=max(1, int(S)))
             cv.add(im, RAMPS[s.trim], rim=False)
@@ -200,6 +222,11 @@ class Rig:
             im, d = cv.new(); disc(d, hand_f, 2 * S); cv.add(im, RAMPS[s.under])
         if s.offhand:
             self._shield(cv, s.offhand, hand_f, pose['oa'])
+        if s.style == 'shield' and pose.get('wfront'):
+            # shield users bring the weapon round over the shield to strike
+            self._weapon(cv, s.weapon, hand_b, pose['wa'], pose)
+            if s.build != 'skeleton':
+                im, d = cv.new(); disc(d, hand_b, 2 * S); cv.add(im, RAMPS[s.under], sep=True)
         return cv.render()
 
     # -----------------------------------------------------------------
@@ -214,10 +241,50 @@ class Rig:
         return (shoulder[0] + rel[0] * S, shoulder[1] + rel[1] * S)
 
     def _weapon(self, cv: Canvas, kind, hand, ang, pose, darken=0, string_to=None):
+        n0 = len(cv.parts)
+        if pose.get('thrust') and not darken:
+            # speed streak trailing the blade on a thrust contact frame
+            S = self.S
+            dv = polar((0, 0), ang, 1); pv = polar((0, 0), ang + 90, 1)
+            at = lambda a, b: (hand[0] + dv[0] * a * S + pv[0] * b * S, hand[1] + dv[1] * a * S + pv[1] * b * S)
+            L = WLEN.get(kind, 15)
+            im, d = cv.new()
+            poly(d, [at(-14, 0), at(L * 0.6, -3.5), at(L + 4, 0), at(L * 0.6, 3.5)])
+            cv.add(im, SMEAR[self.s.smear], rim=True)
+        self._weapon_body(cv, kind, hand, ang, pose, darken, string_to)
+        if pose.get('charge') and kind != 'staff' and len(cv.parts) > n0:
+            m = np.zeros_like(cv.parts[n0].mask)
+            for p in cv.parts[n0:]:
+                m |= p.mask
+            edge = dilate4(m) & ~m
+            cv.overlay.append((edge, tuple(int(GLOW[self.s.glow][1][i:i + 2], 16) for i in (1, 3, 5))))
+
+    def _smear(self, cv: Canvas, shoulder, rel, sm):
+        """Crescent motion smear swept by the weapon tip around the shoulder, a0 -> a1 (deg)."""
+        S = self.S
+        a0, a1 = sm[0], sm[1]
+        L = WLEN.get(self.s.weapon, 15)
+        hand = (shoulder[0] + rel[0] * S, shoulder[1] + rel[1] * S)
+        R = math.hypot(hand[0] - shoulder[0], hand[1] - shoulder[1]) + L * 0.85 * S
+        R = sm[2] * S if len(sm) > 2 else R
+        w = (L * 0.5 + 1.5) * S
+        n = 14
+        outer, inner = [], []
+        for i in range(n + 1):
+            t = i / n
+            a = a0 + (a1 - a0) * t
+            outer.append(polar(shoulder, a, R))
+            inner.append(polar(shoulder, a, R - 1 * S - w * (t ** 1.6)))
+        im, d = cv.new()
+        poly(d, outer + inner[::-1])
+        cv.add(im, SMEAR[self.s.smear])
+
+    def _weapon_body(self, cv: Canvas, kind, hand, ang, pose, darken=0, string_to=None):
         S = self.S
         if pose.get('dropw'):
-            hand = (hand[0] + 6 * S, self.y0 - 1.5 * S)
-            ang = -2 if kind != 'bow' else 92
+            # dropped weapon lies on the floor beside the body, pointing back (stays inside the cell)
+            hand = (hand[0] + 10 * S, self.y0 - 1.5 * S)
+            ang = 182 if kind != 'bow' else 92
         dirv = polar((0, 0), ang, 1)
         perp = polar((0, 0), ang + 90, 1)
         at = lambda a, b: (hand[0] + dirv[0] * a * S + perp[0] * b * S, hand[1] + dirv[1] * a * S + perp[1] * b * S)
@@ -234,7 +301,7 @@ class Rig:
                        at(2 + length - hw * 2, -hw), at(2 + length, 0), at(2 + length - hw, hw + 0.5),
                        at(2 + length * 0.6, hw), at(2 + length * 0.4, hw + 1), at(2.5, hw)]
             poly(cv_draw := d, pts)
-            cv.add(im, RAMPS[ramp], darken=darken)
+            cv.add(im, RAMPS[ramp], darken=darken, sep=not darken)
             im, d = cv.new()
             d.line([P(*at(2, -guard)), P(*at(2, guard))], fill=1, width=max(2, int(2 * S)))
             cv.add(im, RAMPS[guard_ramp], darken=darken)
@@ -305,10 +372,10 @@ class Rig:
             cv.add_overlay(im, '#d9d2bf')
             if pose['arrow']:
                 im, d = cv.new()
-                d.line([P(*nock), P(*at(4, 0))], fill=1, width=1)
+                d.line([P(*nock), P(*at(6, 0))], fill=1, width=1)
                 cv.add(im, RAMPS['wood'], rim=False)
                 im, d = cv.new()
-                poly(d, [at(3, -1.5), at(6.5, 0), at(3, 1.5)])
+                poly(d, [at(5, -2), at(9.5, 0), at(5, 2)])
                 cv.add(im, RAMPS['steel_lt'])
 
     def _shield(self, cv: Canvas, kind, hand, ang):
@@ -325,7 +392,7 @@ class Rig:
             inner = [polar((0, 0), a, 6.5) for a in range(0, 360, 15)]
         sc = lambda pts: rot([(x * S, y * S) for x, y in pts], c, ang)
         im, d = cv.new(); poly(d, sc(outer))
-        cv.add(im, RAMPS['steel' if kind == 'round' else s.trim])
+        cv.add(im, RAMPS['steel' if kind == 'round' else s.trim], sep=True)
         im, d = cv.new(); poly(d, sc(inner))
         face = 'wood' if kind == 'round' else (s.cloth or s.armor)
         cv.add(im, RAMPS[face])
@@ -356,7 +423,7 @@ class Rig:
                 cv.add(im, RAMPS['white'])
             im, d = cv.new()
             poly(d, sc([(-6, -6), (3, -7), (6, -5), (7, 2), (6, 7), (-5, 7), (-7, 2)]))
-            cv.add(im, ra)
+            cv.add(im, ra, sep=True)
             im, d = cv.new()
             d.line([P(*p) for p in sc([(-6, 0.5), (-1, 0.5)])], fill=1, width=max(1, int(S)))
             cv.add(im, RAMPS[s.trim], rim=False)

@@ -28,13 +28,22 @@ export interface SkillDef {
   effects: Effect[];
   /** for AI utility: only use when condition holds */
   when?: 'ally_hurt' | 'always';
-  anim: 'attack' | 'guard';
+  /**
+   * Presentation only (never read by the engine): how the caster's body performs the skill.
+   * attack = alternating basic swing / shot, leap = jump slash (melee) or pounce (beasts),
+   * power = planted heavy shot, cast = raise-hold-release spell, guard = step in and plant the
+   * shield, combo = two quick cuts. Ultimates and boss telegraphs hold a power stance during the
+   * wind-up and release with this motion's contact frames.
+   */
+  anim: SkillMotion;
   fx: 'slash' | 'heavy' | 'arrow' | 'holy' | 'rune' | 'dark' | 'bite' | 'shield' | 'poison';
   /** boss charge: dash through to the target before the hit */
   dash?: boolean;
   /** lands wherever the target stands (telegraphed boss spells): no reach check */
   anyRange?: boolean;
 }
+
+export type SkillMotion = 'attack' | 'leap' | 'power' | 'cast' | 'guard' | 'combo';
 
 export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken';
 
@@ -95,87 +104,87 @@ export const SKILLS: Record<string, SkillDef> = {
   BASIC_MAGIC: { id: 'BASIC_MAGIC', name: 'Rune Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'rune',
     effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }] },
 
-  SK_SWORD_01: { id: 'SK_SWORD_01', name: 'Cleave', target: 'enemy_front', cooldown: 2, anim: 'attack', fx: 'heavy',
+  SK_SWORD_01: { id: 'SK_SWORD_01', name: 'Cleave', target: 'enemy_front', cooldown: 2, anim: 'leap', fx: 'heavy',
     effects: [{ kind: 'damage', coef: 1.35, type: 'physical', markBonus: 0.15 }] },
-  SK_SWORD_U: { id: 'SK_SWORD_U', name: 'Oath Blade', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'attack', fx: 'heavy',
+  SK_SWORD_U: { id: 'SK_SWORD_U', name: 'Oath Blade', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
     effects: [{ kind: 'damage', coef: 2.4, type: 'physical', markBonus: 0.15 }, { kind: 'status', status: 'mark', turns: 2 }] },
   SK_SHIELD_01: { id: 'SK_SHIELD_01', name: 'Intercept', target: 'ally_lowest', cooldown: 3, anim: 'guard', fx: 'shield', when: 'ally_hurt',
     effects: [{ kind: 'guard' }, { kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }] },
   SK_SHIELD_U: { id: 'SK_SHIELD_U', name: 'Bulwark', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
     effects: [{ kind: 'barrier', pctMaxHp: 0.12, ofCaster: true }] },
-  SK_BOW_01: { id: 'SK_BOW_01', name: 'Piercing Bolt', target: 'enemy_line2', cooldown: 2, anim: 'attack', fx: 'arrow',
+  SK_BOW_01: { id: 'SK_BOW_01', name: 'Piercing Bolt', target: 'enemy_line2', cooldown: 2, anim: 'power', fx: 'arrow',
     effects: [{ kind: 'damage', coef: 1.1, type: 'physical', ignoreArmor: 0.15 }] },
-  SK_BOW_U: { id: 'SK_BOW_U', name: 'Volley', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'arrow',
+  SK_BOW_U: { id: 'SK_BOW_U', name: 'Volley', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'power', fx: 'arrow',
     effects: [{ kind: 'damage', coef: 0.9, type: 'physical' }] },
-  SK_HOLY_01: { id: 'SK_HOLY_01', name: 'Sacred Mend', target: 'ally_lowest', cooldown: 3, anim: 'attack', fx: 'holy', when: 'ally_hurt',
+  SK_HOLY_01: { id: 'SK_HOLY_01', name: 'Sacred Mend', target: 'ally_lowest', cooldown: 3, anim: 'cast', fx: 'holy', when: 'ally_hurt',
     effects: [{ kind: 'heal', coef: 1.2 }, { kind: 'cleanse', count: 1 }] },
-  SK_HOLY_U: { id: 'SK_HOLY_U', name: 'Sanctuary', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'holy',
+  SK_HOLY_U: { id: 'SK_HOLY_U', name: 'Sanctuary', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
     effects: [{ kind: 'heal', coef: 0.8 }, { kind: 'cleanse', count: 1 }] },
-  SK_RUNE_01: { id: 'SK_RUNE_01', name: 'Sigil Bind', target: 'enemy_any_lowest', cooldown: 2, anim: 'attack', fx: 'rune',
+  SK_RUNE_01: { id: 'SK_RUNE_01', name: 'Sigil Bind', target: 'enemy_any_lowest', cooldown: 2, anim: 'cast', fx: 'rune',
     effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'slow', turns: 2 }] },
-  SK_RUNE_U: { id: 'SK_RUNE_U', name: 'Rune Cascade', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'rune',
+  SK_RUNE_U: { id: 'SK_RUNE_U', name: 'Rune Cascade', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
     effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'status', status: 'slow', turns: 1 }] },
-  SK_DARK_01: { id: 'SK_DARK_01', name: 'Blood Bargain', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'dark',
+  SK_DARK_01: { id: 'SK_DARK_01', name: 'Blood Bargain', target: 'enemy_front', cooldown: 3, anim: 'leap', fx: 'dark',
     effects: [{ kind: 'selfCost', pctMaxHp: 0.05 }, { kind: 'damage', coef: 1.7, type: 'physical' }] },
-  SK_DARK_U: { id: 'SK_DARK_U', name: 'Doomfall', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'attack', fx: 'dark',
+  SK_DARK_U: { id: 'SK_DARK_U', name: 'Doomfall', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
     effects: [{ kind: 'selfCost', pctMaxHp: 0.08 }, { kind: 'damage', coef: 2.6, type: 'physical' }, { kind: 'status', status: 'weaken', turns: 2 }] },
 
   BASIC_HOLY: { id: 'BASIC_HOLY', name: 'Halo Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'holy',
     effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }] },
-  SK_DUAL_01: { id: 'SK_DUAL_01', name: 'Twin Cut', target: 'enemy_front', cooldown: 2, anim: 'attack', fx: 'slash',
+  SK_DUAL_01: { id: 'SK_DUAL_01', name: 'Twin Cut', target: 'enemy_front', cooldown: 2, anim: 'combo', fx: 'slash',
     effects: [{ kind: 'damage', coef: 0.95, type: 'physical' }, { kind: 'damage', coef: 0.95, type: 'physical' }] },
-  SK_DUAL_U: { id: 'SK_DUAL_U', name: 'Blade Tempest', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'heavy',
+  SK_DUAL_U: { id: 'SK_DUAL_U', name: 'Blade Tempest', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
     effects: [{ kind: 'damage', coef: 0.75, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'status', status: 'mark', turns: 2 }] },
   SK_AEGIS_01: { id: 'SK_AEGIS_01', name: 'Aegis Dome', target: 'ally_all', cooldown: 4, anim: 'guard', fx: 'shield', when: 'ally_hurt',
     effects: [{ kind: 'barrier', pctMaxHp: 0.06, ofCaster: true }] },
   SK_AEGIS_U: { id: 'SK_AEGIS_U', name: 'Aegis Sanctum', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
     effects: [{ kind: 'barrier', pctMaxHp: 0.14, ofCaster: true }, { kind: 'cleanse', count: 1 }] },
-  SK_XBOW_01: { id: 'SK_XBOW_01', name: 'Heavy Bolt', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'arrow',
+  SK_XBOW_01: { id: 'SK_XBOW_01', name: 'Heavy Bolt', target: 'enemy_front', cooldown: 3, anim: 'power', fx: 'arrow',
     effects: [{ kind: 'damage', coef: 1.5, type: 'physical', ignoreArmor: 0.4 }] },
-  SK_XBOW_U: { id: 'SK_XBOW_U', name: 'Siege Barrage', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'arrow',
+  SK_XBOW_U: { id: 'SK_XBOW_U', name: 'Siege Barrage', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'power', fx: 'arrow',
     effects: [{ kind: 'damage', coef: 1.0, type: 'physical', ignoreArmor: 0.3 }] },
-  SK_SERAPH_01: { id: 'SK_SERAPH_01', name: 'Seraph Wings', target: 'ally_all', cooldown: 4, anim: 'attack', fx: 'holy', when: 'ally_hurt',
+  SK_SERAPH_01: { id: 'SK_SERAPH_01', name: 'Seraph Wings', target: 'ally_all', cooldown: 4, anim: 'cast', fx: 'holy', when: 'ally_hurt',
     effects: [{ kind: 'heal', coef: 0.55 }] },
-  SK_SERAPH_U: { id: 'SK_SERAPH_U', name: 'Choir of Wings', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'holy',
+  SK_SERAPH_U: { id: 'SK_SERAPH_U', name: 'Choir of Wings', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
     effects: [{ kind: 'heal', coef: 0.9 }, { kind: 'barrier', pctMaxHp: 0.06 }] },
-  SK_ARC_01: { id: 'SK_ARC_01', name: 'Arcane Burst', target: 'enemy_all', cooldown: 3, anim: 'attack', fx: 'rune',
+  SK_ARC_01: { id: 'SK_ARC_01', name: 'Arcane Burst', target: 'enemy_all', cooldown: 3, anim: 'cast', fx: 'rune',
     effects: [{ kind: 'damage', coef: 0.55, type: 'magic' }] },
-  SK_ARC_U: { id: 'SK_ARC_U', name: 'Starfall', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'rune',
+  SK_ARC_U: { id: 'SK_ARC_U', name: 'Starfall', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
     effects: [{ kind: 'damage', coef: 1.3, type: 'magic' }, { kind: 'status', status: 'burn', turns: 2 }] },
-  SK_DEATH_01: { id: 'SK_DEATH_01', name: 'Soul Drain', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'dark',
+  SK_DEATH_01: { id: 'SK_DEATH_01', name: 'Soul Drain', target: 'enemy_front', cooldown: 3, anim: 'cast', fx: 'dark',
     effects: [{ kind: 'damage', coef: 1.2, type: 'physical', drain: 0.5 }] },
-  SK_DEATH_U: { id: 'SK_DEATH_U', name: 'Requiem', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'attack', fx: 'dark',
+  SK_DEATH_U: { id: 'SK_DEATH_U', name: 'Requiem', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
     effects: [{ kind: 'damage', coef: 2.2, type: 'physical', drain: 0.6 }, { kind: 'status', status: 'weaken', turns: 2 }] },
 
   // enemies
-  E_BITE: { id: 'E_BITE', name: 'Thorn Bite', target: 'enemy_front', cooldown: 2, anim: 'attack', fx: 'bite',
+  E_BITE: { id: 'E_BITE', name: 'Thorn Bite', target: 'enemy_front', cooldown: 2, anim: 'leap', fx: 'bite',
     effects: [{ kind: 'damage', coef: 1.0, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 1 }] },
   E_BACKSHOT: { id: 'E_BACKSHOT', name: 'Grave Arrow', target: 'enemy_back', cooldown: 0, anim: 'attack', fx: 'arrow',
     effects: [{ kind: 'damage', coef: 1.0, type: 'physical' }] },
   E_BONEGUARD: { id: 'E_BONEGUARD', name: 'Bone Wall', target: 'ally_lowest', cooldown: 3, anim: 'guard', fx: 'shield', when: 'ally_hurt',
     effects: [{ kind: 'guard' }, { kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }] },
-  E_THORN_CHARGE: { id: 'E_THORN_CHARGE', name: 'Thorn Charge', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'heavy',
+  E_THORN_CHARGE: { id: 'E_THORN_CHARGE', name: 'Thorn Charge', target: 'enemy_front', cooldown: 3, anim: 'leap', fx: 'heavy',
     effects: [{ kind: 'damage', coef: 1.9, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }], dash: true },
 
   // floors 6-10: Whispering Woods deep (poison / beast)
-  E_REND: { id: 'E_REND', name: 'Rending Lunge', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'bite',
+  E_REND: { id: 'E_REND', name: 'Rending Lunge', target: 'enemy_front', cooldown: 3, anim: 'leap', fx: 'bite',
     effects: [{ kind: 'damage', coef: 1.35, type: 'physical' }, { kind: 'status', status: 'poison', turns: 2, stacks: 1 }] },
   E_SPORE_BOLT: { id: 'E_SPORE_BOLT', name: 'Spore Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'poison',
     effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
-  E_SPORE_CLOUD: { id: 'E_SPORE_CLOUD', name: 'Spore Cloud', target: 'enemy_all', cooldown: 4, anim: 'attack', fx: 'poison', anyRange: true,
+  E_SPORE_CLOUD: { id: 'E_SPORE_CLOUD', name: 'Spore Cloud', target: 'enemy_all', cooldown: 4, anim: 'cast', fx: 'poison', anyRange: true,
     effects: [{ kind: 'damage', coef: 0.35, type: 'magic' }, { kind: 'status', status: 'poison', turns: 3, stacks: 1 }] },
-  E_MOSS_MEND: { id: 'E_MOSS_MEND', name: 'Moss Mend', target: 'ally_lowest', cooldown: 3, anim: 'attack', fx: 'holy', when: 'ally_hurt',
+  E_MOSS_MEND: { id: 'E_MOSS_MEND', name: 'Moss Mend', target: 'ally_lowest', cooldown: 3, anim: 'cast', fx: 'holy', when: 'ally_hurt',
     effects: [{ kind: 'heal', coef: 1.1 }, { kind: 'cleanse', count: 1 }] },
-  E_ROOT_SLAM: { id: 'E_ROOT_SLAM', name: 'Root Slam', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'heavy',
+  E_ROOT_SLAM: { id: 'E_ROOT_SLAM', name: 'Root Slam', target: 'enemy_front', cooldown: 3, anim: 'leap', fx: 'heavy',
     effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }, { kind: 'status', status: 'slow', turns: 2 }] },
   // Briar Warden (floor 10): rotating telegraphed moves + phases
-  BW_BRIAR_CLEAVE: { id: 'BW_BRIAR_CLEAVE', name: 'Briar Cleave', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'heavy', dash: true,
+  BW_BRIAR_CLEAVE: { id: 'BW_BRIAR_CLEAVE', name: 'Briar Cleave', target: 'enemy_front', cooldown: 0, anim: 'leap', fx: 'heavy', dash: true,
     effects: [{ kind: 'damage', coef: 1.8, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
-  BW_ROOT_SNARE: { id: 'BW_ROOT_SNARE', name: 'Root Snare', target: 'enemy_all', cooldown: 0, anim: 'attack', fx: 'poison', anyRange: true,
+  BW_ROOT_SNARE: { id: 'BW_ROOT_SNARE', name: 'Root Snare', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true,
     effects: [{ kind: 'damage', coef: 0.55, type: 'magic' }, { kind: 'status', status: 'slow', turns: 2 }] },
-  BW_THORN_LANCE: { id: 'BW_THORN_LANCE', name: 'Thorn Lance', target: 'enemy_back', cooldown: 0, anim: 'attack', fx: 'poison', anyRange: true,
+  BW_THORN_LANCE: { id: 'BW_THORN_LANCE', name: 'Thorn Lance', target: 'enemy_back', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true,
     effects: [{ kind: 'damage', coef: 1.5, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 1 }] },
-  BW_BRIAR_BLOOM: { id: 'BW_BRIAR_BLOOM', name: 'Briar Bloom', target: 'enemy_all', cooldown: 0, anim: 'attack', fx: 'poison', anyRange: true,
+  BW_BRIAR_BLOOM: { id: 'BW_BRIAR_BLOOM', name: 'Briar Bloom', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true,
     effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
 };
 

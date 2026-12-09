@@ -20,7 +20,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -29,13 +30,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -60,7 +95,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -69,13 +105,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -100,7 +170,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -109,13 +180,42 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -140,7 +240,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -149,13 +250,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -180,7 +315,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -189,13 +325,42 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -220,7 +385,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -229,13 +395,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -260,7 +460,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -269,13 +470,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -300,7 +535,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -309,13 +545,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -340,7 +610,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -349,13 +620,42 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -380,7 +680,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -389,13 +690,42 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -420,7 +750,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -429,13 +760,42 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -460,7 +820,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -469,13 +830,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -500,7 +895,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -509,13 +905,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -540,7 +970,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -549,13 +980,42 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -580,7 +1040,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -589,13 +1050,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -620,7 +1115,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -629,13 +1125,42 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -660,7 +1185,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -669,13 +1195,42 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -700,7 +1255,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -709,13 +1265,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -740,7 +1330,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -756,6 +1347,28 @@
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "victory": {
+    "row": 8,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -780,7 +1393,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -796,6 +1410,28 @@
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "victory": {
+    "row": 8,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -820,7 +1456,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -829,13 +1466,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },
@@ -860,7 +1531,8 @@
    "attack": {
     "row": 2,
     "frames": 6,
-    "fps": 12
+    "fps": 12,
+    "contact": 2
    },
    "hit": {
     "row": 3,
@@ -869,13 +1541,47 @@
    },
    "guard": {
     "row": 4,
-    "frames": 4,
-    "fps": 10
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
    },
    "death": {
     "row": 5,
     "frames": 6,
     "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
    }
   }
  },

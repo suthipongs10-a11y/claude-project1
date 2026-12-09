@@ -6,11 +6,12 @@ export interface SheetMeta {
   file: string;
   cell: number;
   pivot: [number, number];
-  anims: Record<string, { row: number; frames: number; fps: number }>;
+  /** contact: frame the action lands on (the scene aligns it with the engine's strike); air: airborne frames */
+  anims: Record<string, { row: number; frames: number; fps: number; contact?: number; air?: number[] }>;
 }
 export const SPRITES = manifest as unknown as Record<string, SheetMeta>;
 
-const LOOP = new Set(['idle', 'walk']);
+const LOOP = new Set(['idle', 'walk', 'victory']);
 
 export class BootScene extends Phaser.Scene {
   constructor() {

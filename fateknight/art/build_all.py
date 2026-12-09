@@ -13,9 +13,9 @@ sys.path.insert(0, HERE)
 
 from PIL import Image  # noqa: E402
 
-from anims import ANIMS, FPS  # noqa: E402
+from anims import ANIMS, FPS, contact_for, air_for  # noqa: E402
 from characters import KNIGHTS, ENEMIES, BOSSES  # noqa: E402
-from pixel import sheet  # noqa: E402
+from pixel import save_png, sheet  # noqa: E402
 from rig import Rig  # noqa: E402
 import beast  # noqa: E402
 import background  # noqa: E402
@@ -31,12 +31,19 @@ def build_humanoid(key, spec, S=1.0, cell=96):
     return frames, cell
 
 
-def save(key, frames, cell, manifest, pivot):
+def save(key, frames, cell, manifest, pivot, spec=None):
     img, meta = sheet(frames, cell)
     os.makedirs(os.path.join(OUT, 'sprites'), exist_ok=True)
-    img.save(os.path.join(OUT, 'sprites', f'{key}.png'))
+    save_png(img, os.path.join(OUT, 'sprites', f'{key}.png'))
     for k in meta:
         meta[k]['fps'] = FPS.get(k, 8)
+        # contact = frame the action lands on; air = airborne frames (scene lifts the sprite)
+        c = contact_for(k, spec) if spec is not None else beast.CONTACT.get(k)
+        air = air_for(k, spec) if spec is not None else beast.AIR.get(k, [])
+        if c is not None:
+            meta[k]['contact'] = c
+        if air:
+            meta[k]['air'] = air
     manifest[key] = {'file': f'sprites/{key}.png', 'cell': cell, 'pivot': pivot, 'anims': meta}
     return img
 
@@ -47,17 +54,17 @@ def main():
     previews = []
     for key, spec in KNIGHTS.items():
         f, cell = build_humanoid(key, spec)
-        previews.append(save(f'knight_{key}_base', f, cell, manifest, [round(cell * 0.42), cell - 10]))
+        previews.append(save(f'knight_{key}_base', f, cell, manifest, [round(cell * 0.42), cell - 10], spec))
     for key, spec in ENEMIES.items():
         f, cell = build_humanoid(key, spec)
-        previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10]))
+        previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec))
     f, cell = beast.build_thorn_beast()
     previews.append(save('e_thorn_beast', f, cell, manifest, [48, 86]))
     f, cell = beast.build_thorn_beast(beast.WOLF)
     previews.append(save('e_briar_wolf', f, cell, manifest, [48, 86]))
     for key, spec in BOSSES.items():
         f, cell = build_humanoid(key, spec, S=1.5, cell=144)
-        previews.append(save(key, f, cell, manifest, [round(144 * 0.42), 144 - 15]))
+        previews.append(save(key, f, cell, manifest, [round(144 * 0.42), 144 - 15], spec))
     os.makedirs(os.path.join(OUT, 'bg'), exist_ok=True)
     bg = background.whispering_woods()
     bg.save(os.path.join(OUT, 'bg', 'bg_whispering_woods.png'))
@@ -66,10 +73,10 @@ def main():
     tower_bg.tower_top().save(os.path.join(OUT, 'bg', 'bg_tower_top.png'))
     tower_bg.tower_hall(seed=29, deep=True).save(os.path.join(OUT, 'bg', 'bg_tower_deep.png'))
     fximg, fxmeta = fx.build()
-    fximg.save(os.path.join(OUT, 'sprites', 'fx.png'))
+    save_png(fximg, os.path.join(OUT, 'sprites', 'fx.png'))
     manifest['fx'] = {'file': 'sprites/fx.png', 'cell': fx.C, 'pivot': [16, 16], 'anims': {k: dict(v, fps=16) for k, v in fxmeta.items()}}
     lim, lmeta = fx.build_large()
-    lim.save(os.path.join(OUT, 'sprites', 'fxl.png'))
+    save_png(lim, os.path.join(OUT, 'sprites', 'fxl.png'))
     manifest['fxl'] = {'file': 'sprites/fxl.png', 'cell': fx.L, 'pivot': [32, 50], 'anims': {k: dict(v, fps=14) for k, v in lmeta.items()}}
     with open(os.path.join(OUT, 'sprites.json'), 'w') as fh:
         json.dump(manifest, fh, indent=1)

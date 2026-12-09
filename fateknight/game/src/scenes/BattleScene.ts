@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
 import { advance, type BattleEvent, type BattleState, type Unit } from '../core/battle';
-import { SKILLS } from '../core/data';
+import { SKILLS, type SkillMotion } from '../core/data';
 import { CLASSES } from '../core/data';
 
 /** what the battle scene needs: a live engine state (mutated in place; the caller saves it) */
@@ -24,6 +24,14 @@ interface View {
   ox: number; oy: number;
   barkAt: number; saidLow?: boolean;
   callout?: Phaser.GameObjects.Container;
+  /** basics alternate between the two attack animations */
+  alt: boolean;
+  /** the action being performed: its release animation plays from the contact frame on `strike` */
+  act?: { anim: string; leap: boolean; skill: string };
+  leapTw?: Phaser.Tweens.Tween;
+  /** visual-only spread so bodies piled on one spot stay readable */
+  sepX: number;
+  won?: boolean;
 }
 
 const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
@@ -59,6 +67,9 @@ export class BattleScene extends Phaser.Scene {
   private panelT = 0;
   private vfx!: Vfx;
   private lastBark = -9999;
+  /** camera framing: follows the fight, with a short punch-in for ultimates */
+  private camX = 320; private camY = 180;
+  private camFocus?: { x: number; y: number; zoom: number; until: number };
 
   constructor() {
     super('battle');
@@ -77,6 +88,7 @@ export class BattleScene extends Phaser.Scene {
     cam.setZoom(ZOOM);
     cam.setBounds(0, 0, 640, 360);
     cam.centerOn(320, 180);
+    this.camX = 320; this.camY = 180; this.camFocus = undefined;
     cam.ignore(this.ui);
     const uiCam = this.cameras.add(0, 0, this.scale.width, this.scale.height);
     uiCam.ignore(this.world);
@@ -128,11 +140,13 @@ export class BattleScene extends Phaser.Scene {
         this.fighting = false;
         audio.play(this.st.result === 'win' ? 'win' : 'loss', 0.3);
         if (this.st.result === 'win') this.time.delayedCall(250, () => this.sayAny('p', 'win', 1));
+        this.time.delayedCall(380, () => this.celebrate(this.st.result === 'win' ? 'p' : 'e'));
         this.refreshParty();
         this.time.delayedCall(1300, () => this.game.events.emit('battle-done', this.st));
       }
     }
     this.sync();
+    this.frameCamera(deltaMs);
   }
 
   private reset() {
@@ -151,23 +165,114 @@ export class BattleScene extends Phaser.Scene {
       if (!u.alive) continue;
       const spr = this.add.sprite(u.x, u.y, u.sprite, 0);
       this.world.add(spr);
-      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dustT: 0, dead: false, ox: 0, oy: 0, barkAt: -9999 };
+      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dustT: 0, dead: false, ox: 0, oy: 0, barkAt: -9999, alt: false, sepX: 0 };
       this.views.set(u.id, v);
       this.play(v, 'walk');
     }
     this.refreshParty();
   }
 
-  private play(v: View, anim: string, force = false) {
+  private play(v: View, anim: string, force = false, cfg?: { frameRate?: number; startFrame?: number }) {
     if (!force && v.anim === anim) return;
     v.anim = anim;
-    v.spr.play(`${v.unit.sprite}:${anim}`);
+    const key = `${v.unit.sprite}:${anim}`;
+    if (cfg) v.spr.play({ key, ...cfg });
+    else v.spr.play(key);
+  }
+
+  private meta(v: View, anim: string) {
+    return SPRITES[v.unit.sprite].anims[anim];
+  }
+
+  private hasAnim(v: View, anim: string) {
+    return !!SPRITES[v.unit.sprite].anims[anim];
+  }
+
+  /** which animation performs a skill motion on this sprite (falls back to the basic attack) */
+  private releaseAnim(v: View, motion: SkillMotion): string {
+    switch (motion) {
+      case 'leap': case 'power': return this.hasAnim(v, 'skill') ? 'skill' : 'attack';
+      case 'cast': return this.hasAnim(v, 'cast') ? 'cast' : 'attack';
+      case 'guard': return 'guard';
+      case 'combo': return 'attack';
+      default:
+        if (!this.hasAnim(v, 'attack2')) return 'attack';
+        v.alt = !v.alt;
+        return v.alt ? 'attack' : 'attack2';
+    }
+  }
+
+  /**
+   * Wind-up body language, timed off the engine's wind-up so the contact frame lands on `strike`:
+   * the frames before contact are stretched over the wind-up; ultimates and boss telegraphs hold
+   * the power stance instead. Leaps lift the sprite (visual offset only) during airborne frames.
+   */
+  private windUp(v: View, e: Extract<BattleEvent, { t: 'cast' }>) {
+    const sk = SKILLS[e.skill];
+    const u = v.unit;
+    const rel = this.releaseAnim(v, sk.anim);
+    const telegraphed = !e.ultimate && !!u.pattern && e.windup >= 1;
+    const hold = (e.ultimate || (telegraphed && sk.anim !== 'cast')) && this.hasAnim(v, 'ult') ? 'ult' : undefined;
+    const m = this.meta(v, rel);
+    const contact = m.contact ?? 0;
+    v.act = { anim: rel, leap: false, skill: e.skill };
+    v.leapTw?.remove(); v.leapTw = undefined;
+    if (hold) this.play(v, hold, true, { frameRate: this.meta(v, hold).frames / Math.max(0.2, e.windup) });
+    else if (contact > 0) this.play(v, rel, true, { frameRate: contact / Math.max(0.05, e.windup) });
+    else this.play(v, rel, true);
+    v.lockUntil = this.st.time + e.windup + 0.1;
+    const air = m.air ?? [];
+    if (!hold && sk.anim === 'leap' && air.length && contact > 0) {
+      v.act.leap = true;
+      // crouch on frame 0, airborne from the take-off frame until the landing (= contact) frame
+      const t0 = e.windup * air[0] / contact;
+      const dur = Math.max(0.05, e.windup - t0);
+      const H = u.boss ? 22 : 16, F = u.face * 8;
+      this.tweens.killTweensOf(v);
+      v.ox = 0; v.oy = 0;
+      const k = { t: 0 };
+      v.leapTw = this.tweens.add({ targets: k, t: 1, delay: t0 * 1000, duration: dur * 1000, ease: 'Linear',
+        onUpdate: () => { v.ox = F * k.t; v.oy = -H * 4 * k.t * (1 - k.t); } });
+    }
+  }
+
+  /** `strike`: play the action from its contact frame at native speed */
+  private release(v: View): { leap: boolean } | undefined {
+    const a = v.act;
+    if (!a) return undefined;
+    v.act = undefined;
+    const m = this.meta(v, a.anim);
+    const c = m.contact ?? 0;
+    this.play(v, a.anim, true, { startFrame: c });
+    v.lockUntil = this.st.time + (m.frames - c) / m.fps;
+    if (a.leap) {
+      v.leapTw?.remove(); v.leapTw = undefined;
+      v.oy = 0;
+      const u = v.unit;
+      this.fx('fx', 'dust', u.x + v.ox - 7, u.y - 6, 0xffffff, 1.1, -1);
+      this.fx('fx', 'dust', u.x + v.ox + 7, u.y - 6, 0xffffff, 1.1);
+      this.cameras.main.shake(70, 0.0025);
+      this.tweens.killTweensOf(v);
+      this.tweens.add({ targets: v, ox: 0, delay: 140, duration: 220, ease: 'Quad.easeInOut' });
+    }
+    if (a.skill === 'SK_DUAL_01' && this.hasAnim(v, 'attack2')) {
+      this.time.delayedCall(90, () => { if (!v.dead) this.play(v, 'attack2', true, { startFrame: this.meta(v, 'attack2').contact ?? 0 }); });
+    }
+    return a;
+  }
+
+  /** world -> UI-camera coordinates (the world camera pans and zooms to frame the fight) */
+  private scr(x: number, y: number): [number, number] {
+    const cam = this.cameras.main, wv = cam.worldView;
+    if (!wv.width) return [x * ZOOM, y * ZOOM];
+    return [(x - wv.x) * cam.zoom, (y - wv.y) * cam.zoom];
   }
 
   /** Per-frame: sprites follow simulation positions; pick idle / run / action anims. */
   private sync() {
     this.bars.clear();
     this.shadows.clear();
+    this.spread();
     for (const v of this.views.values()) {
       const u = v.unit = this.st.units.find(x => x.id === v.unit.id)!;
       const meta = SPRITES[u.sprite];
@@ -175,10 +280,19 @@ export class BattleScene extends Phaser.Scene {
       // art faces right; flip when facing left
       const flip = u.face < 0;
       v.spr.setFlipX(flip).setOrigin(flip ? 1 - ox : ox, meta.pivot[1] / meta.cell);
-      v.spr.setPosition(Math.round(u.x + v.ox), Math.round(u.y + v.oy)).setDepth(u.y);
+      // depth follows the feet (not the jump); the unit mid-action draws over a foe on the same line
+      v.spr.setPosition(Math.round(u.x + v.ox + v.sepX), Math.round(u.y + v.oy)).setDepth(u.y + (u.action ? 0.5 : 0));
       if (v.dead) continue;
-      this.shadows.fillStyle(0x000000, 0.35).fillEllipse(u.x, u.y + 1, u.boss ? 34 : 20, 5);
+      // ground shadow (shrinks while airborne) + side ring: cyan = ours, red = foe
+      const gx = u.x + v.ox + v.sepX, air = Phaser.Math.Clamp(1 + v.oy / 40, 0.5, 1);
+      const w = u.boss ? 34 : 20;
+      this.shadows.fillStyle(0x000000, 0.35 * air).fillEllipse(gx, u.y + 1, w * air, 5 * air);
+      this.shadows.lineStyle(1, u.side === 'p' ? 0x7ff3ff : 0xff5a4a, 0.55).strokeEllipse(u.x + v.sepX, u.y + 1, w + 6, 7);
       if (!u.action && this.st.time >= v.lockUntil) {
+        if (v.act) { // the action was cancelled (stun, target gone): settle back
+          v.act = undefined; v.leapTw?.remove(); v.leapTw = undefined;
+          this.nudge(v, 0, 0, 120, 0, false);
+        }
         if (u.moving) {
           this.play(v, 'walk');
           v.dustT -= 1 / 60;
@@ -200,6 +314,60 @@ export class BattleScene extends Phaser.Scene {
       if (!alive) { p.done(); return false; }
       return true;
     });
+  }
+
+  /**
+   * Visual-only spread. The engine fans melee attackers out around a target, so both front lines
+   * interleave into one scrum. Draw every engaged melee unit pulled back toward its own side (the
+   * strike lunge closes the gap), and ease allies on nearly the same row apart.
+   */
+  private spread() {
+    const live = [...this.views.values()].filter(v => !v.dead);
+    const want = new Map<View, number>(live.map(v => [v, 0]));
+    for (const v of live) {
+      const u = v.unit;
+      if (!u.melee || !u.target) continue;
+      const t = this.st.units.find(x => x.id === u.target);
+      if (t && t.alive && t.side !== u.side && Math.abs(t.x - u.x) < 50 && Math.abs(t.y - u.y) < 40) {
+        // units fanned out behind the target's row step back further: the scrum staggers diagonally
+        want.set(v, -u.face * Math.min(14, 7 + Math.max(0, t.y - u.y) * 0.3));
+      }
+    }
+    for (let i = 0; i < live.length; i++) {
+      for (let j = i + 1; j < live.length; j++) {
+        const a = live[i].unit, b = live[j].unit;
+        if (a.side !== b.side) continue;
+        const dx = b.x - a.x, dy = Math.abs(b.y - a.y);
+        if (Math.abs(dx) >= 24 || dy > 14) continue;
+        const dir = dx !== 0 ? Math.sign(dx) : a.side === 'p' ? 1 : -1;
+        const p = (24 - Math.abs(dx)) * 0.35 * (1 - dy / 20);
+        want.set(live[i], want.get(live[i])! - dir * p);
+        want.set(live[j], want.get(live[j])! + dir * p);
+      }
+    }
+    for (const v of live) v.sepX += (Phaser.Math.Clamp(want.get(v)!, -14, 14) - v.sepX) * 0.1;
+  }
+
+  /** frame the living units (gentle zoom toward the action), punch in on ultimates */
+  private frameCamera(deltaMs: number) {
+    const cam = this.cameras?.main;
+    if (!cam || !this.sys.isActive()) return; // scene shutting down
+    const live = this.st.units.filter(u => u.alive);
+    let tz = ZOOM, cx = 320, cy = 180;
+    if (live.length) {
+      const minX = Math.min(...live.map(u => u.x)) - 56, maxX = Math.max(...live.map(u => u.x)) + 56;
+      const minY = Math.min(...live.map(u => u.y - (u.boss ? 110 : 78))), maxY = Math.max(...live.map(u => u.y)) + 18;
+      tz = ZOOM * Phaser.Math.Clamp(Math.min(640 / (maxX - minX), 360 / (maxY - minY)), 1, 1.16);
+      cx = (minX + maxX) / 2; cy = (minY + maxY) / 2;
+    }
+    if (this.camFocus && this.time.now < this.camFocus.until) { tz = ZOOM * this.camFocus.zoom; cx = this.camFocus.x; cy = this.camFocus.y; }
+    const k = 1 - Math.exp(-deltaMs / (this.camFocus && this.time.now < this.camFocus.until ? 120 : 420));
+    cam.setZoom(cam.zoom + (tz - cam.zoom) * k);
+    // keep the view inside the arena
+    const hw = 320 * ZOOM / cam.zoom, hh = 180 * ZOOM / cam.zoom;
+    this.camX = Phaser.Math.Clamp(this.camX + (cx - this.camX) * k, hw, 640 - hw);
+    this.camY = Phaser.Math.Clamp(this.camY + (cy - this.camY) * k, hh, 360 - hh);
+    cam.centerOn(this.camX, this.camY);
   }
 
   private drawBars(u: Unit) {
@@ -234,8 +402,7 @@ export class BattleScene extends Phaser.Scene {
         if (!v) return;
         const sk = SKILLS[e.skill];
         const u = v.unit;
-        this.play(v, sk.anim === 'guard' ? 'guard' : 'attack', true);
-        v.lockUntil = this.st.time + (e.ultimate ? e.windup + 0.2 : 0.4);
+        this.windUp(v, e);
         if (e.ultimate) audio.play('ultimate');
         else if (sk.fx === 'rune') audio.play('magic', 0, 0.6);
         else if (sk.fx === 'holy') audio.play('holy', 0, 0.6);
@@ -248,7 +415,12 @@ export class BattleScene extends Phaser.Scene {
           else this.bark(v, 'attack', 0.3);
         }
         // wind-up pose: melee pulls back before the swing, casters rise slightly
-        if (!allySkill && u.melee && !u.pattern) this.nudge(v, -u.face * (e.skill.startsWith('BASIC') ? 2 : 4), 0, Math.max(60, e.windup * 700), 0, false);
+        if (!allySkill && u.melee && !u.pattern && (sk.anim === 'attack' || sk.anim === 'combo')) this.nudge(v, -u.face * (e.skill.startsWith('BASIC') ? 2 : 4), 0, Math.max(60, e.windup * 700), 0, false);
+        else if (sk.anim === 'guard' && !e.ultimate) {
+          // the guardian steps toward the ally it is covering (and back), shield first
+          const tv = this.views.get(e.targets[0]);
+          if (tv && tv !== v) this.nudge(v, Phaser.Math.Clamp(tv.unit.x - u.x, -14, 14), Phaser.Math.Clamp(tv.unit.y - u.y, -8, 8), Math.max(80, e.windup * 900), 320);
+        }
         else if (sk.fx === 'rune' || sk.fx === 'holy') this.nudge(v, 0, -3, 120, 260);
         if (!e.ultimate) {
           if (sk.fx === 'rune') this.vfx.runes(u.x, u.y, COL.arcane, 18, 600, 1.2);
@@ -293,6 +465,7 @@ export class BattleScene extends Phaser.Scene {
       case 'strike': {
         if (!v) return;
         const sk = SKILLS[e.skill];
+        const done = this.release(v);
         if (sk.ultimate) break; // summons handle their own impact
         if (sk.target.startsWith('ally')) {
           // support link: light flows from the caster to everyone it helps
@@ -307,7 +480,7 @@ export class BattleScene extends Phaser.Scene {
         if (sk.target.startsWith('enemy')) {
           // lunge into the hit, then settle back
           const big = sk.fx === 'heavy' || sk.fx === 'dark' || !e.skill.startsWith('BASIC');
-          this.nudge(v, v.unit.face * (big ? 10 : 6), 0, 60, big ? 220 : 150);
+          if (!done?.leap) this.nudge(v, v.unit.face * (big ? 10 : 6), 0, 60, big ? 220 : 150);
           if (big && !v.unit.pattern) this.afterimage(v, big ? 3 : 0);
         }
         const enemySide = v.unit.side === 'e';
@@ -469,16 +642,24 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** the winning side strikes its victory pose (looping) */
+  private celebrate(side: 'p' | 'e') {
+    for (const v of this.views.values()) {
+      if (v.dead || !v.unit.alive || v.unit.side !== side || !this.hasAnim(v, 'victory')) continue;
+      v.won = true; v.act = undefined; v.lockUntil = Infinity;
+      v.leapTw?.remove(); this.nudge(v, 0, 0, 150, 0, false);
+      this.play(v, 'victory', true, { startFrame: v.unit.slot % 2 });
+    }
+  }
+
   private ultimateCutIn(v: View, name: string, en: string) {
     this.slowUntil = this.time.now + 650;
     this.vfx.ring(v.unit.x, v.unit.y, 0xfff2b0, 40, 500);
     this.vfx.flare(v.unit.x, v.unit.y - 24, 0xfff2b0, 0.8, 400);
     this.dim.setFillStyle(0x05040a, 0.55);
     this.tweens.add({ targets: this.dim, fillAlpha: 0, delay: 350, duration: 400 });
-    const cam = this.cameras.main;
-    cam.setZoom(ZOOM * 1.08);
-    cam.centerOn(Phaser.Math.Clamp(v.unit.x, 320 - 24, 320 + 24), 180);
-    this.tweens.add({ targets: cam, zoom: ZOOM, duration: 500, delay: 250, ease: 'Quad.easeOut', onComplete: () => cam.centerOn(320, 180) });
+    // punch the camera in on the caster while they hold the ultimate stance
+    this.camFocus = { x: v.unit.x, y: v.unit.y - 34, zoom: 1.26, until: this.time.now + 650 };
     // cut-in strip
     const W = this.scale.width;
     const left = v.unit.side === 'p';
@@ -545,6 +726,9 @@ export class BattleScene extends Phaser.Scene {
 
   private die(v: View) {
     v.dead = true;
+    v.act = undefined; v.leapTw?.remove(); v.leapTw = undefined;
+    this.tweens.killTweensOf(v);
+    this.tweens.add({ targets: v, oy: 0, ox: 0, duration: 160 });
     this.play(v, 'death', true);
     const u = v.unit;
     this.time.delayedCall(450 / this.speed, () => {
@@ -613,7 +797,8 @@ export class BattleScene extends Phaser.Scene {
   private float(v: View, text: string, color: string, size = 16, bounce = false) {
     const u = v.unit;
     const jitter = (Math.random() - 0.5) * 22;
-    const t = this.add.text(u.x * ZOOM + jitter, (u.y - (u.boss ? 96 : 64)) * ZOOM, text, {
+    const [sx, sy] = this.scr(u.x, u.y - (u.boss ? 96 : 64));
+    const t = this.add.text(sx + jitter, sy, text, {
       fontFamily: FONT, fontSize: `${size}px`, color, stroke: '#0d0a12', strokeThickness: 5, fontStyle: '600',
     }).setOrigin(0.5, 1);
     this.ui.add(t);
@@ -636,7 +821,8 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(enemy ? 0x2a0c12 : 0x0d0a12, 0.88).fillPoints([V(-w / 2 + sl, -hh), V(w / 2 + sl, -hh), V(w / 2 - sl, hh + 4), V(-w / 2 - sl, hh + 4)], true);
     g.fillStyle(col, 1).fillPoints([V(-w / 2 + sl, -hh), V(-w / 2 + sl + 5, -hh), V(-w / 2 - sl + 5, hh + 4), V(-w / 2 - sl, hh + 4)], true);
     g.lineStyle(2, col, 0.9).lineBetween(-w / 2 - sl + 6, hh + 4, w / 2 - sl, hh + 4);
-    const x = Phaser.Math.Clamp((u.x - u.face * 26) * ZOOM, w / 2 + 14, this.scale.width - w / 2 - 14), y0 = (u.y - (u.boss ? 124 : 100)) * ZOOM;
+    const [px, py] = this.scr(u.x - u.face * 26, u.y - (u.boss ? 124 : 100));
+    const x = Phaser.Math.Clamp(px, w / 2 + 14, this.scale.width - w / 2 - 14), y0 = py;
     // stack upward if another plate already sits here
     let y = y0;
     const busy = [...this.views.values()].map(o => o.callout).filter((o): o is Phaser.GameObjects.Container => !!o && o.active);
@@ -663,8 +849,9 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(enemy ? 0x2a0c12 : 0xf4efe2, 0.96).fillRoundedRect(-w / 2, -hh, w, hh * 2, 8);
     g.lineStyle(2, enemy ? 0xff5a4a : 0x0d0a12, 1).strokeRoundedRect(-w / 2, -hh, w, hh * 2, 8);
     g.fillStyle(enemy ? 0x2a0c12 : 0xf4efe2, 1).fillTriangle(-5, hh - 1, 5, hh - 1, u.face * 4, hh + 9);
-    const x = Phaser.Math.Clamp((u.x - u.face * 30) * ZOOM, w / 2 + 6, this.scale.width - w / 2 - 6);
-    const y = (u.y - (u.boss ? 136 : 108)) * ZOOM;
+    const [px, py] = this.scr(u.x - u.face * 30, u.y - (u.boss ? 136 : 108));
+    const x = Phaser.Math.Clamp(px, w / 2 + 6, this.scale.width - w / 2 - 6);
+    const y = Math.max(30, py);
     const c = this.add.container(x, y, [g, t]).setScale(0.3).setAlpha(0);
     this.ui.add(c);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });

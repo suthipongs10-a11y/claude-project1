@@ -45,6 +45,7 @@ RAMPS: dict[str, list[str]] = {
 }
 
 OUTLINE = hex2rgb('#0d0a12')
+SEP = hex2rgb('#1a1424')       # inner separation line (slightly lifted from the outline)
 
 GLOW = {
     'cyan': ['#2aa7b8', '#7ff3ff', '#e6ffff'],
@@ -62,6 +63,7 @@ class Part:
     flat: str | None = None   # flat colour (glows, details)
     darken: int = 0           # shift ramp toward shadow (back limbs)
     rim: bool = True          # apply highlight / shadow edges
+    sep: bool = False         # draw a dark separation line where it overlaps earlier parts
 
 
 class Canvas:
@@ -77,10 +79,14 @@ class Canvas:
         im = Image.new('1', (self.w, self.h), 0)
         return im, ImageDraw.Draw(im)
 
-    def add(self, im: Image.Image, ramp=None, flat=None, darken=0, rim=True):
+    def add(self, im: Image.Image, ramp=None, flat=None, darken=0, rim=True, sep=False):
         m = np.array(im, dtype=bool)
         if m.any():
-            self.parts.append(Part(m, ramp, flat, darken, rim))
+            self.parts.append(Part(m, ramp, flat, darken, rim, sep))
+
+    def add_mask(self, m: np.ndarray, ramp=None, flat=None, darken=0, rim=True, sep=False):
+        if m.any():
+            self.parts.append(Part(m, ramp, flat, darken, rim, sep))
 
     def add_overlay(self, im: Image.Image, color: str):
         """Pixels drawn after the outline pass (glows, eye lights)."""
@@ -89,15 +95,30 @@ class Canvas:
             self.overlay.append((m, hex2rgb(color)))
 
     # ---- render ---------------------------------------------------------
-    def render(self, outline=True) -> Image.Image:
+    def render(self, outline=True, rim_light=True) -> Image.Image:
         rgb = np.zeros((self.h, self.w, 3), np.uint8)
         alpha = np.zeros((self.h, self.w), bool)
         for p in self.parts:
             col = shade(p)
+            if p.sep:
+                # inner contour: where this part sits on top of something already drawn,
+                # darken the pixels just outside it so overlapping limbs / weapons read apart
+                ring = dilate4(p.mask) & ~p.mask & alpha
+                rgb[ring] = SEP
             rgb[p.mask] = col[p.mask]
             alpha |= p.mask
+        if rim_light:
+            # key-light rim along the top / front-top edge of the whole silhouette: lifts dark
+            # armour off the dark outline so every character reads against the arena
+            top = alpha & ~shifted(alpha, -1, 0)
+            col = rgb[top].astype(np.float32)
+            rgb[top] = (col + (255 - col) * 0.36).astype(np.uint8)
+            side = alpha & ~shifted(alpha, 0, -1) & ~top
+            col = rgb[side].astype(np.float32)
+            rgb[side] = (col + (255 - col) * 0.18).astype(np.uint8)
         if outline:
-            dil = dilate4(alpha)
+            # 8-connected dilation: a solid outline with no diagonal gaps (reads better at 2x)
+            dil = dilate8(alpha)
             edge = dil & ~alpha
             rgb[edge] = OUTLINE
             alpha |= edge
@@ -106,6 +127,15 @@ class Canvas:
             alpha |= m
         out = np.dstack([rgb, alpha.astype(np.uint8) * 255])
         return Image.fromarray(out, 'RGBA')
+
+
+def dilate8(m: np.ndarray) -> np.ndarray:
+    d = dilate4(m)
+    d[1:, 1:] |= m[:-1, :-1]
+    d[1:, :-1] |= m[:-1, 1:]
+    d[:-1, 1:] |= m[1:, :-1]
+    d[:-1, :-1] |= m[1:, 1:]
+    return d
 
 
 def dilate4(m: np.ndarray) -> np.ndarray:
@@ -211,3 +241,22 @@ def sheet(frames_by_anim: dict[str, list[Image.Image]], cell: int):
             out.paste(f, (c * cell, r * cell))
         meta[name] = {'row': r, 'frames': len(frames)}
     return out, meta
+
+
+def save_png(im: Image.Image, path: str):
+    """Save losslessly as an indexed PNG when the sheet allows it (<=255 colours, binary alpha):
+    roughly 2.5x smaller than RGBA for these sprite sheets. Falls back to optimised RGBA."""
+    a = np.array(im.convert('RGBA'))
+    op = a[:, :, 3] > 0
+    cols = np.unique(a[op][:, :3], axis=0) if op.any() else np.zeros((0, 3), np.uint8)
+    if not set(np.unique(a[:, :, 3]).tolist()) <= {0, 255} or len(cols) > 255:
+        im.save(path, optimize=True)
+        return
+    key = lambda x: (x[..., 0].astype(np.int64) << 16) | (x[..., 1].astype(np.int64) << 8) | x[..., 2].astype(np.int64)
+    ck = key(cols)
+    order = np.argsort(ck)
+    ind = np.searchsorted(ck[order], key(a[:, :, :3])) + 1
+    ind[~op] = 0
+    p = Image.fromarray(ind.astype(np.uint8), 'P')
+    p.putpalette([0, 0, 0] + [int(v) for c in cols[order] for v in c])
+    p.save(path, 'PNG', optimize=True, transparency=0)
