@@ -4,7 +4,7 @@ import { canLearn, fatePoints } from '../src/core/fate';
 import { enhanceCost } from '../src/core/items';
 import { expToNext, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, summonOne, type Pity } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
-import { bonusFor, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
+import { barracksNext, bonusFor, expandBarracks, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
 import { canChangeGear, chooseNode, closeEvent, closeRun, closeShop, eventChoose, EVENTS, finishBattle, leaveShop, retreat, retreatPreview, shopBuy, startRun } from '../src/game/tower';
 
 /** auto-pilot a whole climb: first option on every floor, resolve dialogs */
@@ -48,6 +48,27 @@ describe('summoning (GDD ch.04)', () => {
     expect(summon(p, 10).res.ok).toBe(false); // 3 + 10 > 12
     expect(summon(p, 1).res.ok).toBe(true);
     expect(p.res.shards).toBe(4900);
+  });
+});
+
+describe('barracks expansion (GDD ch.21)', () => {
+  test('levels cost gold + ore, are gated by highest floor and stop at 40 slots', () => {
+    const p = newProfile('barracks');
+    p.res.gold = 100000; p.res.ore = 1000;
+    expect(expandBarracks(p).ok).toBe(false); // floor 5 not cleared
+    expect(p.rosterCap).toBe(12);
+    p.stats.highestFloor = 5;
+    expect(expandBarracks(p).ok).toBe(true);
+    expect([p.rosterCap, p.res.gold, p.res.ore]).toEqual([18, 99000, 960]);
+    expect(expandBarracks(p).ok).toBe(false); // needs floor 10
+    p.stats.highestFloor = 40;
+    const caps = [];
+    while (expandBarracks(p).ok) caps.push(p.rosterCap);
+    expect(caps).toEqual([24, 32, 40]);
+    expect(barracksNext(p)).toBeUndefined();
+    const q = newProfile('poor'); q.stats.highestFloor = 5; q.res.gold = 999; q.res.ore = 100;
+    expect(expandBarracks(q).ok).toBe(false);
+    expect(q.rosterCap).toBe(12);
   });
 });
 

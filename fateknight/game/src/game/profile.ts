@@ -147,6 +147,34 @@ export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[
   return { res: ok(), got };
 }
 
+/** Knight Barracks building (GDD ch.21): each level adds roster slots; gold 250xN^2 + ore 20xN, gated by tower progress */
+export interface BarracksLevel { level: number; cap: number; gold: number; ore: number; floor: number }
+export const BARRACKS: BarracksLevel[] = [
+  { level: 1, cap: 12, gold: 0, ore: 0, floor: 0 },
+  { level: 2, cap: 18, gold: 1000, ore: 40, floor: 5 },
+  { level: 3, cap: 24, gold: 2250, ore: 60, floor: 10 },
+  { level: 4, cap: 32, gold: 4000, ore: 80, floor: 20 },
+  { level: 5, cap: 40, gold: 6250, ore: 100, floor: 40 },
+];
+export const barracksLevel = (p: Profile) => BARRACKS.filter(b => b.cap <= p.rosterCap).length || 1;
+/** the next level and why it cannot be bought yet (`why` undefined = can buy); undefined = already max */
+export function barracksNext(p: Profile): { next: BarracksLevel; why?: string } | undefined {
+  const next = BARRACKS[barracksLevel(p)];
+  if (!next) return undefined;
+  const why = p.stats.highestFloor < next.floor ? `ต้องผ่านหอคอยชั้น ${next.floor} ก่อน (สูงสุดตอนนี้ชั้น ${p.stats.highestFloor})`
+    : p.res.gold < next.gold ? `Gold ไม่พอ (มี ${p.res.gold} ต้องใช้ ${next.gold})`
+    : p.res.ore < next.ore ? `แร่ไม่พอ (มี ${p.res.ore} ต้องใช้ ${next.ore})` : undefined;
+  return { next, why };
+}
+export function expandBarracks(p: Profile): Result {
+  const n = barracksNext(p);
+  if (!n) return fail('ค่ายอัศวินขยายเต็มที่แล้ว');
+  if (n.why) return fail(n.why);
+  p.res.gold -= n.next.gold; p.res.ore -= n.next.ore;
+  p.rosterCap = n.next.cap;
+  return ok(`ขยายค่ายเป็นระดับ ${n.next.level} — รับอัศวินได้ ${n.next.cap} คน`);
+}
+
 /** retire: small reward, separate from the Fallen (never gives legacy) */
 export function retire(p: Profile, uuid: string): Result {
   const k = knight(p, uuid);
