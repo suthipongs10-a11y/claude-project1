@@ -3,6 +3,7 @@ import { advance, createBattle, type BattleEvent, type BattleState, type Unit } 
 import { SKILLS } from '../core/data';
 import { encounterFor, FLOOR_NAMES_TH, newRun, partyFor, settle, className, type RunState } from '../game/run';
 import { SPRITES } from './BootScene';
+import { COL, Vfx } from './Vfx';
 
 const ZOOM = 2; // world authored at 640x360, rendered at integer scale
 const FONT = 'Kanit, sans-serif';
@@ -17,7 +18,7 @@ interface View {
   dead: boolean;
 }
 
-interface ProjView { id: number; spr: Phaser.GameObjects.Sprite; from: [number, number]; to: string; start: number; dur: number }
+interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
 
 const STATUS_TH: Record<string, string> = { poison: 'พิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ถูกหมาย', stun: 'มึนงง', weaken: 'อ่อนแรง' };
 const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, slow: 0x6a8cff, mark: 0xff4a8a, stun: 0xffe060, weaken: 0xa070d0 };
@@ -42,6 +43,7 @@ export class BattleScene extends Phaser.Scene {
   private partyPanel!: Phaser.GameObjects.Text;
   private speedBtns: Phaser.GameObjects.Text[] = [];
   private panelT = 0;
+  private vfx!: Vfx;
 
   constructor() {
     super('battle');
@@ -49,6 +51,7 @@ export class BattleScene extends Phaser.Scene {
 
   create() {
     this.world = this.add.layer();
+    this.vfx = new Vfx(this, this.world);
     this.ui = this.add.layer();
     const cam = this.cameras.main;
     cam.setZoom(ZOOM);
@@ -97,7 +100,8 @@ export class BattleScene extends Phaser.Scene {
     const factor = now < this.hitstopUntil ? 0.04 : now < this.slowUntil ? 0.3 : 1;
     const scale = this.speed * factor;
     this.anims.globalTimeScale = scale;
-    this.tweens.timeScale = this.speed * (factor < 1 ? Math.max(0.3, factor) : 1);
+    this.tweens.timeScale = scale;
+    this.vfx.update(this.paused ? 0 : scale);
     if (this.fighting && !this.paused && this.st.phase !== 'done') {
       const dt = Math.min(0.1, deltaMs / 1000) * scale;
       const ev = advance(this.st, dt, this.carry);
@@ -127,7 +131,7 @@ export class BattleScene extends Phaser.Scene {
     const buttons: [string, () => void][] = [];
     if (won && !lastFloor) {
       title = 'ชนะ';
-      lines.push(`อัศวินรอด ${survivors}/5 • ฟื้นฟู HP 20% ระหว่างชั้น`);
+      lines.push(`อัศวินรอด ${survivors}/5 • ฟื้นฟู HP 35% ระหว่างชั้น`);
       buttons.push([`ขึ้นชั้น ${this.run.floor + 1}`, () => { this.run.floor++; this.reset(); this.startFloor(); }]);
       buttons.push(['ถอนตัวกลับฐาน (เริ่มใหม่)', () => this.newRunInPlace()]);
     } else if (won) {
@@ -156,7 +160,8 @@ export class BattleScene extends Phaser.Scene {
   private reset() {
     for (const v of this.views.values()) v.spr.destroy();
     this.views.clear();
-    for (const p of this.projs) p.spr.destroy();
+    for (const p of this.projs) p.done();
+    this.vfx.clear();
     this.projs = [];
     this.bars.clear();
     this.shadows.clear();
@@ -212,9 +217,9 @@ export class BattleScene extends Phaser.Scene {
       const tx = tgt.x, ty = tgt.y - (tgt.boss ? 34 : 22);
       const x = p.from[0] + (tx - p.from[0]) * k;
       const y = p.from[1] + (ty - p.from[1]) * k - Math.sin(k * Math.PI) * 10;
-      p.spr.setRotation(Math.atan2(ty - p.spr.y, tx - p.spr.x));
-      p.spr.setPosition(x, y);
-      if (!alive) { p.spr.destroy(); return false; }
+      p.obj.setRotation(Math.atan2(y - p.obj.y, x - p.obj.x) || p.obj.rotation);
+      p.obj.setPosition(x, y);
+      if (!alive) { p.done(); return false; }
       return true;
     });
   }
@@ -250,12 +255,16 @@ export class BattleScene extends Phaser.Scene {
       case 'cast': {
         if (!v) return;
         const sk = SKILLS[e.skill];
+        const u = v.unit;
         this.play(v, sk.anim === 'guard' ? 'guard' : 'attack', true);
-        v.lockUntil = this.st.time + 0.4;
-        if (e.ultimate) this.ultimateCutIn(v, sk.name);
+        v.lockUntil = this.st.time + (e.ultimate ? e.windup + 0.2 : 0.4);
+        if (e.ultimate) { this.ultimateCutIn(v, sk.name); this.summon(v, e.skill, e.targets, e.windup * 1000); }
         else if (!e.skill.startsWith('BASIC') && e.skill !== 'E_BACKSHOT') this.float(v, sk.name, '#cfe8ff', 14);
-        if (sk.fx === 'rune') this.fx('fxl', 'runecircle', v.unit.x, v.unit.y + 2, 0xffffff, 1);
-        if (sk.fx === 'holy') this.fx('fx', 'buff', v.unit.x, v.unit.y - 30, 0xffffff, 1);
+        if (!e.ultimate) {
+          if (sk.fx === 'rune') this.vfx.runes(u.x, u.y, COL.arcane, 18, 600, 1.2);
+          if (sk.fx === 'holy') this.vfx.burst(u.x, u.y - 10, { n: 8, tint: [COL.gold, 0xffffff], speed: [10, 40], angle: [250, 290], gravity: -100, life: [300, 600], spread: 8 });
+          if (sk.fx === 'heavy' && !u.pattern) this.vfx.flare(u.x + u.face * 8, u.y - 26, COL.gold, 0.5, 260);
+        }
         break;
       }
       case 'telegraph': {
@@ -266,6 +275,8 @@ export class BattleScene extends Phaser.Scene {
         this.world.add(t);
         t.play({ key: 'fxl:telegraph', repeat: -1 });
         this.time.delayedCall(e.dur * 1000 / this.speed, () => t.destroy());
+        this.vfx.runes(tv.unit.x, tv.unit.y, COL.red, 30, e.dur * 1000, -1);
+        this.vfx.burst(v.unit.x, v.unit.y - 30, { tex: 'flame', n: 14, tint: [COL.red, 0x60ff40], speed: [10, 50], angle: [240, 300], gravity: -80, life: [400, 800], spread: 18 });
         v.spr.setTint(0xff6a6a);
         this.time.delayedCall(e.dur * 1000 / this.speed, () => v.spr.clearTint());
         break;
@@ -279,39 +290,44 @@ export class BattleScene extends Phaser.Scene {
           this.world.add(ghost);
           this.tweens.add({ targets: ghost, alpha: 0, duration: 300, onComplete: () => ghost.destroy() });
           this.fx('fx', 'dust', x, v.unit.y - 6, 0xffffff, 1.3);
+          this.vfx.burst(x, v.unit.y - 30, { tex: 'flame', n: 4, tint: [COL.red, 0x80ff40], speed: [10, 40], life: [200, 450] });
         }
-        this.fx('fxl', 'shock', e.toX, v.unit.y + 2, 0xff9a9a, 1.4);
+        this.vfx.ring(e.toX, v.unit.y, COL.red, 60, 400);
+        this.vfx.shock(e.toX, v.unit.y - 30, COL.red, 40, 300);
         this.cameras.main.shake(160, 0.008);
         break;
       case 'strike': {
         if (!v) return;
         const sk = SKILLS[e.skill];
+        if (sk.ultimate) break; // summons handle their own impact
         if (!v.unit.melee && sk.target.startsWith('enemy')) break; // projectiles handle ranged
+        const enemySide = v.unit.side === 'e';
         for (const id of e.targets) {
           const tv = this.views.get(id);
           if (!tv) continue;
           const tu = tv.unit;
           const hy = tu.y - (tu.boss ? 34 : 22);
-          if (sk.fx === 'holy') this.fx('fxl', 'pillar', tu.x, tu.y + 2, 0xffffff, 1);
-          else if (sk.fx === 'shield') this.fx('fx', 'ring', tu.x, tu.y - 6, 0xffffff, 2);
-          else if (sk.fx === 'bite') this.fx('fx', 'claw', tu.x, hy, 0xffffff, 1.3);
-          else if (sk.fx === 'dark') this.fx('fxl', 'darkslash', tu.x, hy, 0xffffff, 1, v.unit.face);
-          else if (sk.fx === 'heavy') { this.fx('fxl', 'impact', tu.x, hy, 0xffffff, 0.9); this.fx('fxl', 'shock', tu.x, tu.y + 2, 0xffffff, 1); }
-          else this.fx('fx', 'slash', tu.x - v.unit.face * 2, hy, 0xffffff, 1.4, v.unit.face);
+          const f = v.unit.face;
+          if (sk.fx === 'holy') { this.vfx.beam(tu.x, tu.y, COL.holy, 130, 1, 650); this.vfx.runes(tu.x, tu.y, COL.gold, 20, 650, 1); }
+          else if (sk.fx === 'shield') { this.vfx.shock(tu.x, tu.y - 20, COL.holy, 26, 320); this.vfx.flare(tu.x, tu.y - 20, COL.holy, 0.7, 300); }
+          else if (sk.fx === 'bite') { this.vfx.claw(tu.x, hy, COL.blood, 1, f); this.fx('fx', 'claw', tu.x, hy, 0xffffff, 1.1); }
+          else if (sk.fx === 'dark') { this.vfx.slash(tu.x, hy, COL.blood, 1.3, f, 0.3); this.vfx.burst(tu.x, hy, { n: 10, tint: [COL.blood, COL.dark], speed: [40, 140] }); }
+          else if (sk.fx === 'heavy') {
+            const c = enemySide ? COL.red : COL.gold;
+            this.vfx.slash(tu.x - f * 4, hy, c, 1.5, f, -0.2, 260);
+            this.vfx.ring(tu.x, tu.y, c, 46, 360);
+          }
+          else this.vfx.slash(tu.x - f * 3, hy, enemySide ? 0xff9a7a : COL.steel, 0.9, f, 0.1 * (tu.y % 3 - 1));
         }
-        if (sk.ultimate && sk.target === 'ally_all') for (const tv of this.views.values()) if (tv.unit.side === v.unit.side && !tv.dead) this.fx('fx', 'buff', tv.unit.x, tv.unit.y - 30, 0xffffff, 1.2);
         break;
       }
       case 'proj': {
         if (!v) return;
         const sk = SKILLS[e.skill];
-        const kind = sk.fx === 'arrow' ? 'arrow' : 'bolt';
+        const kind = sk.fx === 'rune' ? 'rune' : e.skill === 'SK_BOW_01' ? 'gold' : 'arrow';
         const from: [number, number] = [v.unit.x + v.unit.face * 12, v.unit.y - 30];
-        const spr = this.add.sprite(from[0], from[1], 'fx').setDepth(4000).setTint(sk.fx === 'rune' ? 0xd8b0ff : 0xffffff);
-        if (sk.ultimate) spr.setScale(1.4);
-        this.world.add(spr);
-        spr.play(`fx:${kind}`);
-        this.projs.push({ id: e.id, spr, from, to: e.target, start: this.st.time, dur: e.dur });
+        const pr = this.vfx.projectile(kind, from[0], from[1]);
+        this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
         break;
       }
       case 'damage': {
@@ -320,37 +336,35 @@ export class BattleScene extends Phaser.Scene {
         const hy = u.y - (u.boss ? 34 : 22);
         if (e.dot) {
           this.float(v, `${e.amount}`, e.dot === 'poison' ? '#9cf06a' : '#ff9a50', 14);
-          this.fx('fx', 'poison', u.x, hy, 0xffffff, 1);
+          this.vfx.burst(u.x, hy, { tex: 'orb', n: 5, tint: e.dot === 'poison' ? COL.poison : COL.fire, speed: [10, 30], angle: [250, 290], gravity: -60, life: [300, 600], spread: 8, scale: [0.5, 0] });
           return;
         }
         const src = this.views.get(e.source);
         const sk = e.skill ? SKILLS[e.skill] : undefined;
-        if (sk && src && !src.unit.melee && sk.target.startsWith('enemy')) {
-          this.fx('fx', 'spark', u.x, hy, sk.fx === 'rune' ? 0xd8b0ff : 0xffffff, sk.ultimate ? 2 : 1.2);
-          if (sk.fx === 'rune' && sk.ultimate) this.fx('fxl', 'impact', u.x, hy, 0xd8b0ff, 0.8);
-        }
+        const tint = !sk ? COL.white : sk.fx === 'rune' ? COL.arcane : sk.fx === 'dark' ? COL.blood : sk.fx === 'heavy' || sk.ultimate ? COL.gold
+          : sk.fx === 'bite' ? COL.red : src?.unit.side === 'e' ? 0xffa080 : COL.steel;
+        this.vfx.hit(u.x, hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit);
         this.float(v, `${e.amount}${e.crit ? '!' : ''}`, e.crit ? '#ffe060' : u.side === 'p' ? '#ff8a8a' : '#ffffff', e.crit ? 28 : e.heavy ? 24 : 19, true);
         if (e.absorbed) this.float(v, `(${e.absorbed})`, '#7ff3ff', 14);
         v.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
         this.time.delayedCall(60, () => !v.dead && v.spr.clearTint());
         if (!u.action) { this.play(v, 'hit', true); v.lockUntil = this.st.time + 0.3; }
-        if (e.heavy) {
+        if (e.heavy || sk?.ultimate) {
           this.hitstopUntil = this.time.now + (e.crit ? 90 : 60);
-          this.cameras.main.shake(110, e.crit ? 0.007 : 0.004);
-          this.fx('fx', 'spark', u.x, hy, 0xffffff, 1.6);
+          this.cameras.main.shake(110, e.crit || sk?.ultimate ? 0.007 : 0.004);
         }
         break;
       }
       case 'miss':
-        if (v) this.float(v, 'หลบ', '#a8b8d0', 16);
+        if (v) { this.float(v, 'หลบ', '#a8b8d0', 16); this.vfx.burst(v.unit.x, v.unit.y - 20, { tex: 'streak', n: 3, tint: COL.steel, speed: [60, 90], angle: [160, 200], life: [150, 250], scale: [0.3, 0] }); }
         break;
       case 'heal':
         if (!v || e.amount <= 0) return;
         this.float(v, `+${e.amount}`, '#7cf08a', 20, true);
-        this.fx('fx', 'holy', v.unit.x, v.unit.y - 18, 0xffffff, 1.4);
+        this.vfx.heal(v.unit.x, v.unit.y);
         break;
       case 'barrier':
-        if (v) this.fx('fx', 'ring', v.unit.x, v.unit.y - 6, 0xffffff, 1.8);
+        if (v) { this.vfx.shock(v.unit.x, v.unit.y - 20, COL.holy, 24, 360); this.vfx.burst(v.unit.x, v.unit.y - 20, { n: 6, tint: [COL.holy, 0xffffff], speed: [20, 60], spread: 10 }); }
         break;
       case 'guard': {
         const by = this.views.get(e.by);
@@ -359,18 +373,23 @@ export class BattleScene extends Phaser.Scene {
       }
       case 'intercept': {
         const by = this.views.get(e.by);
-        if (by) { this.float(by, 'รับแทน!', '#7ff3ff', 17); this.fx('fx', 'ring', by.unit.x, by.unit.y - 6, 0xffffff, 2.2); }
+        if (by) {
+          this.float(by, 'รับแทน!', '#7ff3ff', 17);
+          this.vfx.shock(by.unit.x, by.unit.y - 20, COL.holy, 30, 300);
+          this.vfx.flare(by.unit.x + by.unit.face * 8, by.unit.y - 22, COL.holy, 0.8, 260);
+        }
         break;
       }
       case 'status':
         if (!v || !e.on) return;
         this.float(v, STATUS_TH[e.status] ?? e.status, '#d0a0ff', 13);
-        if (e.status === 'poison') this.fx('fx', 'poison', v.unit.x, v.unit.y - 24, 0xffffff, 1.2);
-        if (e.status === 'slow') this.fx('fx', 'ring', v.unit.x, v.unit.y - 2, 0x8aa0ff, 1.5);
-        if (e.status === 'mark') this.fx('fx', 'claw', v.unit.x, v.unit.y - 30, 0xff8ab0, 0.8);
+        if (e.status === 'poison') this.vfx.burst(v.unit.x, v.unit.y - 24, { tex: 'orb', n: 8, tint: COL.poison, speed: [10, 40], gravity: -40, life: [400, 700], spread: 8, scale: [0.5, 0] });
+        if (e.status === 'slow') this.vfx.runes(v.unit.x, v.unit.y, 0x6a8cff, 16, 900, -1);
+        if (e.status === 'mark') this.vfx.runes(v.unit.x, v.unit.y, COL.arcane, 18, 1200, 2);
+        if (e.status === 'weaken') this.vfx.burst(v.unit.x, v.unit.y - 24, { tex: 'flame', n: 6, tint: COL.dark, speed: [5, 20], gravity: -40, life: [400, 700], spread: 8, scale: [0.4, 0] });
         break;
       case 'selfcost':
-        if (v) { this.float(v, `-${e.amount}`, '#ff5a6a', 15); this.fx('fx', 'spark', v.unit.x, v.unit.y - 22, 0xff4a5a, 1); }
+        if (v) { this.float(v, `-${e.amount}`, '#ff5a6a', 15); this.vfx.burst(v.unit.x, v.unit.y - 22, { n: 8, tint: COL.blood, speed: [20, 70] }); this.vfx.flare(v.unit.x, v.unit.y - 22, COL.blood, 0.6); }
         break;
       case 'deathsdoor':
         if (!v) return;
@@ -389,8 +408,8 @@ export class BattleScene extends Phaser.Scene {
 
   private ultimateCutIn(v: View, name: string) {
     this.slowUntil = this.time.now + 650;
-    this.fx('fxl', 'ultaura', v.unit.x, v.unit.y + 4, 0xffffff, 1.2);
-    this.fx('fxl', 'shock', v.unit.x, v.unit.y + 2, 0xfff2b0, 1.2);
+    this.vfx.ring(v.unit.x, v.unit.y, 0xfff2b0, 60, 500);
+    this.vfx.flare(v.unit.x, v.unit.y - 24, 0xfff2b0, 1.1, 400);
     this.dim.setFillStyle(0x05040a, 0.55);
     this.tweens.add({ targets: this.dim, fillAlpha: 0, delay: 350, duration: 400 });
     const cam = this.cameras.main;
@@ -408,19 +427,63 @@ export class BattleScene extends Phaser.Scene {
     [strip, t1, t2].forEach(o => this.tweens.add({ targets: o, alpha: 0, delay: 650, duration: 250, onComplete: () => o.destroy() }));
   }
 
+  /** each class ultimate calls its own creature/spectacle, landing exactly at the engine's resolve time */
+  private summon(v: View, skill: string, targetIds: string[], land: number) {
+    const u = v.unit;
+    const tgts = targetIds.map(id => this.st.units.find(x => x.id === id)!).filter(Boolean);
+    const t0 = tgts[0];
+    switch (skill) {
+      case 'SK_SWORD_U':
+        if (t0) this.vfx.lion(u.x, u.y, t0.x, t0.y, land);
+        break;
+      case 'SK_RUNE_U': {
+        this.vfx.aura(u.x, u.y, COL.fire, land);
+        const es = tgts.slice().sort((a, b) => a.x - b.x);
+        const pass: [number, number][] = es.map((e, i) => [e.x, e.y - 26 + (i % 2 ? 8 : -8)]);
+        const last = pass[pass.length - 1] ?? [u.x + 200, u.y - 40];
+        const pts: [number, number][] = [[u.x, u.y + 10], [u.x + 10, u.y - 60], [u.x + 70, 110], [(u.x + (pass[0]?.[0] ?? 400)) / 2, 150], ...pass, [last[0] + 70, last[1] - 40], [last[0] + 160, 60]];
+        this.vfx.dragon('fire', pts, land, 700, 1.1, (x, y) => {
+          this.vfx.flare(x, y, COL.fire, 1, 350);
+          this.vfx.burst(x, y + 10, { tex: 'flame', n: 12, tint: [0xffd060, COL.fire, 0xff2010], speed: [20, 80], angle: [200, 340], gravity: -90, life: [400, 800], spread: 10, scale: [0.6, 0] });
+        }, pass, last);
+        this.vfx.after(land, () => es.forEach(e => this.vfx.ring(e.x, e.y, COL.fire, 50, 420)));
+        break;
+      }
+      case 'SK_HOLY_U': {
+        const allies = this.st.units.filter(a => a.alive && a.side === u.side);
+        const cx = allies.reduce((s, a) => s + a.x, 0) / allies.length, cy = allies.reduce((s, a) => s + a.y, 0) / allies.length - 20;
+        const pts: [number, number][] = [[u.x, u.y + 10], [u.x, u.y - 70]];
+        for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i / 10 * Math.PI * 2.1; pts.push([cx + Math.cos(a) * 110, cy + Math.sin(a) * 46]); }
+        pts.push([cx + 60, 40], [cx + 40, -80]);
+        this.vfx.dragon('gold', pts, land, 800, 1.0, undefined, [], pts[9]);
+        this.vfx.after(land, () => allies.forEach(a => { this.vfx.beam(a.x, a.y, COL.gold, 170, 1.2, 800); this.vfx.runes(a.x, a.y, COL.gold, 22, 800, 1.5); }));
+        break;
+      }
+      case 'SK_DARK_U':
+        if (t0) this.vfx.sword(t0.x, t0.y, land);
+        break;
+      case 'SK_BOW_U':
+        this.vfx.volley(u.x, u.y, tgts.map(t => [t.x, t.y]), land);
+        break;
+      case 'SK_SHIELD_U':
+        this.vfx.bulwark(this.st.units.filter(a => a.alive && a.side === u.side).map(a => [a.x, a.y]), land);
+        break;
+      default:
+        this.vfx.aura(u.x, u.y, u.side === 'e' ? COL.red : COL.gold, land);
+        if (t0) this.vfx.after(land, () => this.vfx.impact(t0.x, t0.y, u.side === 'e' ? COL.red : COL.gold, 1));
+    }
+  }
+
   private die(v: View) {
     v.dead = true;
     this.play(v, 'death', true);
     const u = v.unit;
     this.time.delayedCall(450 / this.speed, () => {
-      const s = this.add.sprite(u.x, u.y - 20, 'fx').setDepth(4500);
-      this.world.add(s);
-      s.play('fx:soul');
-      this.tweens.add({ targets: s, y: s.y - 40, alpha: 0, duration: 900, onComplete: () => s.destroy() });
+      this.vfx.soul(u.x, u.y - 20);
       this.tweens.add({ targets: v.spr, alpha: 0, duration: 600, delay: 200 });
     });
     if (u.side === 'p') this.float(v, `${u.name} ล่วงลับ`, '#9fc2c4', 16);
-    else if (u.boss) { this.slowUntil = this.time.now + 900; this.cameras.main.flash(250, 255, 240, 200); this.fx('fxl', 'impact', u.x, u.y - 40, 0xffffff, 1.5); }
+    else if (u.boss) { this.slowUntil = this.time.now + 900; this.cameras.main.flash(250, 255, 240, 200); this.vfx.impact(u.x, u.y, COL.gold, 1.6); }
   }
 
   // ------------------------------------------------------------------ hud

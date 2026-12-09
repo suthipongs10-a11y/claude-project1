@@ -53,8 +53,8 @@ export function settle(run: RunState, b: BattleState): string[] {
         cause: boss ? ENEMIES[boss.defId].name : 'Whispering Woods' });
       fell.push(m.knight.name);
     } else {
-      // short breather between floors: recover 20% max HP
-      m.hp = Math.min(u.maxHp, u.hp + Math.floor(u.maxHp * 0.2));
+      // short breather between floors: recover 35% max HP
+      m.hp = Math.min(u.maxHp, u.hp + Math.floor(u.maxHp * 0.35));
     }
   }
   run.battles++;

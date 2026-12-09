@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import manifest from '../../public/assets/sprites.json';
+import { GLOW_KEYS, Vfx } from './Vfx';
 
 export interface SheetMeta {
   file: string;
@@ -24,10 +25,12 @@ export class BootScene extends Phaser.Scene {
     for (const [key, m] of Object.entries(SPRITES)) {
       this.load.spritesheet(key, `assets/${m.file}`, { frameWidth: m.cell, frameHeight: m.cell });
     }
+    for (const k of GLOW_KEYS) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
     this.load.image('bg_woods', 'assets/bg/bg_whispering_woods.png');
   }
 
   create() {
+    Vfx.prepareTextures(this);
     for (const [key, m] of Object.entries(SPRITES)) {
       const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
       for (const [name, a] of Object.entries(m.anims)) {

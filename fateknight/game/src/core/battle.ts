@@ -15,7 +15,9 @@ const RAGE_START = 45;
 const COOLDOWN_SEC = 3.2; // per GDD "round" of cooldown
 const STATUS_SEC = 3; // per GDD "round" of status duration
 /** Playtest tuning knobs on top of GDD appendix C baselines. */
-export const TUNE = { hpScale: 2.4, enemyHp: 2.0, enemyAtk: 1.9, bossHp: 2.0, bossAtk: 0.75 };
+/** wind-up of every ultimate (seconds): the scene times summons to land exactly then */
+export const ULT_WINDUP = 0.95;
+export const TUNE = { hpScale: 2.4, enemyHp: 2.3, enemyAtk: 1.8, bossHp: 2.6, bossAtk: 1.25 };
 
 export type Side = 'p' | 'e';
 export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
@@ -172,6 +174,13 @@ const isHostile = (sk: SkillDef) => sk.target.startsWith('enemy');
 
 function nearest(s: BattleState, u: Unit, pool: Unit[]): Unit | undefined {
   return pool.slice().sort((a, b) => dist(u, a) - dist(u, b) || a.id.localeCompare(b.id))[0];
+}
+
+// melee reach is mostly horizontal: units stacked a little above/below still connect
+function reachOk(u: Unit, t: Unit): boolean {
+  const r = u.reach + (t.boss ? 10 : 0);
+  if (!u.melee) return dist(u, t) <= r;
+  return Math.abs(t.x - u.x) <= r && Math.abs(t.y - u.y) <= 34;
 }
 
 function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
@@ -361,8 +370,8 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
 function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], ev: BattleEvent[]) {
   const sk = SKILLS[skillId];
   const isPattern = u.pattern?.skill === skillId;
-  const windup = isPattern ? 1.1 : sk.ultimate ? 0.45 : skillId === u.basic ? 0.17 : 0.25;
-  const total = windup + (sk.ultimate ? 0.5 : skillId === u.basic ? 0.33 : 0.4);
+  const windup = isPattern ? 1.1 : sk.ultimate ? ULT_WINDUP : skillId === u.basic ? 0.17 : 0.25;
+  const total = windup + (sk.ultimate ? 0.55 : skillId === u.basic ? 0.33 : 0.4);
   u.action = { skill: skillId, targets: targets.map(t => t.id), t: 0, windup, total, resolved: false };
   if (sk.ultimate) u.energy = 0;
   else if (isPattern) u.pattern!.next = s.time + u.pattern!.every;
@@ -388,7 +397,8 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
     ev.push({ t: 'dash', unit: u.id, fromX: u.x, toX });
     u.x = toX;
   }
-  if (u.melee || !isHostile(sk)) {
+  // ultimates are delivered by their summon (lion, dragon, sword...) at the end of the wind-up, no projectile
+  if (u.melee || !isHostile(sk) || sk.ultimate) {
     applyEffects(s, rng, u, sk, targets, ev);
   } else {
     applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(e => e.kind === 'selfCost') }, [], ev);
@@ -464,18 +474,30 @@ export function tick(s: BattleState): BattleEvent[] {
     const enemies = living(s, foe(u.side));
     if (!enemies.length) continue;
     const skillId = chooseSkill(s, u);
-    const engageSk = SKILLS[skillId ?? u.basic];
-    const targets = pickTargets(s, u, isHostile(engageSk) ? engageSk : SKILLS[u.basic]);
-    const primary = targets[0];
-    if (primary && primary.side !== u.side) {
-      u.target = primary.id;
-      u.face = primary.x >= u.x ? 1 : -1;
+    // the unit's engagement target (sticky); skills may aim elsewhere but never change who we walk to
+    const engage = pickTargets(s, u, SKILLS[u.basic])[0];
+    if (engage) {
+      u.target = engage.id;
+      u.face = engage.x >= u.x ? 1 : -1;
     }
-    const inRange = !primary || primary.side === u.side || dist(u, primary) <= u.reach + (primary.boss ? 10 : 0);
-    if (skillId && (inRange || !isHostile(SKILLS[skillId]))) {
-      const tg = isHostile(SKILLS[skillId]) ? targets : pickTargets(s, u, SKILLS[skillId]);
-      if (tg.length) { startAction(s, u, skillId, tg, ev); continue; }
+    const canHit = (t: Unit | undefined) => !!t && (t.side === u.side || reachOk(u, t));
+    let acted = false;
+    for (const id of skillId ? (skillId === u.basic ? [skillId] : [skillId, u.basic]) : []) {
+      if (id === u.basic && u.atkCd > 0) continue;
+      const sk = SKILLS[id];
+      let tg = pickTargets(s, u, sk);
+      if (isHostile(sk) && !canHit(tg[0])) {
+        // aimed target is out of reach: melee units hit whoever they are already fighting instead
+        if (sk.target === 'enemy_all') tg = canHit(engage) ? tg : [];
+        else tg = canHit(engage) ? [engage] : [];
+      }
+      if (tg.length) {
+        if (tg[0].side !== u.side) u.face = tg[0].x >= u.x ? 1 : -1;
+        startAction(s, u, id, tg, ev); acted = true; break;
+      }
     }
+    if (acted) continue;
+    const primary = engage;
     // move: melee closes in; ranged walks to its post and holds
     let gx: number, gy: number;
     if (u.melee && primary && primary.side !== u.side) {
@@ -485,6 +507,10 @@ export function tick(s: BattleState): BattleEvent[] {
       gx = primary.x - u.face * (u.reach - 4 - Math.abs(off) * 0.3);
       gy = primary.y + off;
       if (gy > ARENA.maxY - 6 || gy < ARENA.minY + 6) gy = primary.y - off;
+    } else if (primary && primary.side !== u.side && !reachOk(u, primary)) {
+      // ranged with nothing in reach: step up just far enough to shoot
+      gx = primary.x - u.face * (u.reach - 20);
+      gy = u.y + Math.sign(primary.y - u.y) * Math.min(Math.abs(primary.y - u.y), 20);
     } else {
       gx = u.homeX; gy = u.homeY;
     }
