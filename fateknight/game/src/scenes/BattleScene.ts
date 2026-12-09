@@ -291,7 +291,7 @@ export class BattleScene extends Phaser.Scene {
       case 'proj': {
         if (!v) return;
         const sk = SKILLS[e.skill];
-        const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : e.skill === 'SK_BOW_01' ? 'gold' : 'arrow';
+        const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : sk.fx === 'holy' || e.skill === 'SK_BOW_01' ? 'gold' : 'arrow';
         const from: [number, number] = [v.unit.x + v.unit.face * 12, v.unit.y - 30];
         const pr = this.vfx.projectile(kind, from[0], from[1]);
         this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
@@ -430,6 +430,22 @@ export class BattleScene extends Phaser.Scene {
       case 'SK_DARK_U':
         if (t0) this.vfx.hellSword(t0.x, t0.y, land);
         break;
+      case 'SK_DUAL_U':
+        this.vfx.tempest(u.x, u.y, tgts.map(t => [t.x, t.y]), land);
+        break;
+      case 'SK_ARC_U':
+        this.vfx.starfall(u.x, u.y, tgts.map(t => [t.x, t.y]), land);
+        break;
+      case 'SK_DEATH_U':
+        if (t0) this.vfx.requiem(u.x, u.y, t0.x, t0.y, land);
+        break;
+      case 'SK_SERAPH_U':
+        this.vfx.choir(u.x, u.y, this.st.units.filter(a => a.alive && a.side === u.side).map(a => [a.x, a.y]), land);
+        break;
+      case 'SK_AEGIS_U':
+        this.vfx.aegis(u.x, u.y, this.st.units.filter(a => a.alive && a.side === u.side).map(a => [a.x, a.y]), land);
+        break;
+      case 'SK_XBOW_U':
       case 'SK_BOW_U':
         this.vfx.volley(u.x, u.y, tgts.map(t => [t.x, t.y]), land);
         break;

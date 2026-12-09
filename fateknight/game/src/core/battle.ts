@@ -44,6 +44,8 @@ export interface Unit {
   melee: boolean;
   reach: number;
   x: number; y: number; homeX: number; homeY: number; vx: number; face: 1 | -1; holding?: boolean;
+  /** guardian-family knights draw enemy attention (front-line tanks) */
+  taunt?: boolean;
   moving: boolean;
   maxHp: number; hp: number;
   patk: number; matk: number; armor: number; resist: number;
@@ -170,7 +172,8 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
       mod: { critDmg: b.critDmg, evade: b.evade, armorPen: b.armorPen, heal: b.healPct, regen: b.regen, cdr: b.cdr, energy: b.energyGain,
         lifesteal: b.lifesteal, lowHpDmg: b.lowHpDmg, vengeance: b.vengeance },
       barrier: Math.floor(maxHp * b.startBarrier),
-      basic: melee ? 'BASIC_MELEE' : c.id === 'K062' ? 'BASIC_MAGIC' : 'BASIC_RANGED',
+      taunt: c.family === 'guardian',
+      basic: c.basic ?? (melee ? 'BASIC_MELEE' : c.id === 'K062' ? 'BASIC_MAGIC' : 'BASIC_RANGED'),
       skills: [c.skills[0]], ultimate: c.skills[1],
       deathsDoor: !!m.deathsDoorUsed, ddCharges: m.deathsDoorUsed ? 0 : 1,
     }));
@@ -241,7 +244,7 @@ function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   if (!primary) {
     // nearest, but spread out: each ally already on a target makes it 30px "further"
     const load = (e: Unit) => s.units.filter(a => a.alive && a.side === u.side && a.melee && a.id !== u.id && a.target === e.id).length;
-    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0);
+    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0) - (e.taunt ? 60 : 0);
     primary = enemies.slice().sort((a, b) => score(a) - score(b) || a.id.localeCompare(b.id))[0];
   }
   if (sk.target === 'enemy_line2') {
@@ -336,8 +339,9 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   const dmg = raw - absorbed;
   tgt.hp -= dmg;
   src.tally.dmg += dmg;
-  if (src.mod.lifesteal && src.alive && dmg > 0) {
-    const real = Math.min(Math.floor(dmg * src.mod.lifesteal), src.maxHp - src.hp);
+  const steal = src.mod.lifesteal + (e.drain ?? 0);
+  if (steal && src.alive && dmg > 0) {
+    const real = Math.min(Math.floor(dmg * steal), src.maxHp - src.hp);
     if (real > 0) { src.hp += real; src.tally.heal += real; ev.push({ t: 'heal', unit: src.id, amount: real, hp: src.hp }); }
   }
   const heavy = !!sk.ultimate || e.coef >= 1.5 || crit;

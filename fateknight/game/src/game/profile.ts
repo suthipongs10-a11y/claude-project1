@@ -125,7 +125,10 @@ export function partyFromFormation(p: Profile): PartyMember[] {
 export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[] } {
   const cost = SUMMON_COST * n;
   if (p.res.shards < cost) return { res: fail(`Soul Shard ไม่พอ (ต้องใช้ ${cost})`), got: [] };
-  if (p.roster.length + n > p.rosterCap) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  if (p.roster.length + n > p.rosterCap) {
+    const free = p.rosterCap - p.roster.length;
+    return { res: fail(free > 0 ? `อัญเชิญ x${n} ต้องมีที่ว่าง ${n} ช่อง (ว่าง ${free}/${p.rosterCap}) — อัญเชิญทีละ 1 หรือปลดประจำการก่อน` : `ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  }
   p.res.shards -= cost; // one transaction for x10
   const r = rng(p);
   const got: SummonResult[] = [];

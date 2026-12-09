@@ -366,6 +366,79 @@ export class Vfx {
       } });
   }
 
+  // ------------------------------------------------------------------ P2 class ultimates
+  /** K004: blades whirl around every target, three cuts each */
+  tempest(cx: number, cy: number, targets: [number, number][], land: number) {
+    this.aura(cx, cy, COL.red, land * 0.7);
+    targets.forEach(([x, y], i) => {
+      for (let k = 0; k < 3; k++) {
+        this.after(land - 220 + k * 90 + i * 20, () => this.slash(x, y - 22, k % 2 ? COL.steel : COL.red, 1.2, k % 2 ? -1 : 1, -0.6 + k * 0.6, 220));
+      }
+      this.after(land, () => { this.ring(x, y, COL.red, 30, 380); this.burst(x, y - 22, { tex: 'shard', n: 10, tint: [COL.red, 0xffffff], speed: [60, 160], life: [200, 400] }); });
+    });
+  }
+
+  /** K064: arcane meteors fall onto every target */
+  starfall(cx: number, cy: number, targets: [number, number][], land: number) {
+    this.runes(cx, cy, COL.arcane, 26, land, 2);
+    this.beam(cx, cy, COL.arcane, 120, 0.7, land * 0.6);
+    targets.forEach(([x, y], i) => {
+      const fall = 380, t0 = land - fall - (targets.length - 1 - i) * 40;
+      this.after(Math.max(0, t0 - 250), () => this.ring(x, y, COL.arcane, 22, 300));
+      const m = this.img('orb', x - 90, y - 230, { scale: 0.9, tint: COL.arcane, alpha: 0 });
+      const core = this.img('orb', x - 90, y - 230, { scale: 0.4, tint: 0xffffff, alpha: 0 });
+      const tr = this.trail(m, 'flame', [COL.arcane, 0x6a3ad0, 0xffffff], 0.5, 12, 360);
+      this.scene.tweens.add({ targets: [m, core], alpha: 1, x: x, y: y - 14, delay: Math.max(0, t0), duration: fall, ease: 'Quad.easeIn',
+        onComplete: () => {
+          tr.stop(); m.destroy(); core.destroy();
+          this.flare(x, y - 16, COL.arcane, 1.1, 360);
+          this.shock(x, y - 16, COL.arcane, 26, 300);
+          this.ring(x, y, COL.arcane, 40, 420);
+          this.burst(x, y - 10, { tex: 'shard', n: 12, tint: [COL.arcane, 0xffffff], speed: [60, 180], angle: [190, 350], life: [250, 500] });
+        } });
+    });
+    this.after(land, () => this.shake(220, 0.01));
+  }
+
+  /** K043: a soul-scythe cut, then the victim's soul streams back into the knight */
+  requiem(cx: number, cy: number, tx: number, ty: number, land: number) {
+    this.runes(tx, ty, COL.dark, 32, land + 600, -2);
+    this.after(land - 160, () => this.slash(tx, ty - 26, COL.dark, 2.0, cx < tx ? 1 : -1, -0.9, 300));
+    this.after(land - 40, () => this.slash(tx, ty - 20, COL.blood, 1.6, cx < tx ? -1 : 1, 0.7, 260));
+    this.after(land, () => {
+      this.flare(tx, ty - 22, COL.dark, 1.1, 380);
+      this.shake(200, 0.01);
+      for (let i = 0; i < 6; i++) {
+        const o = this.img('orb', tx, ty - 22, { scale: 0.35, tint: i % 2 ? COL.dark : COL.blood });
+        this.scene.tweens.add({ targets: o, x: cx, y: cy - 24, delay: 120 + i * 70, duration: 420, ease: 'Sine.easeIn',
+          onUpdate: (tw) => { o.y -= Math.sin(tw.progress * Math.PI) * 1.6; },
+          onComplete: () => { o.destroy(); this.flare(cx, cy - 24, COL.blood, 0.4, 200); } });
+      }
+    });
+  }
+
+  /** K038: golden feathers drift over the team, then pillars of light */
+  choir(cx: number, cy: number, allies: [number, number][], land: number) {
+    this.picAura('fx_gold_aura', cx, cy, 70, land);
+    for (const [x, y] of allies) {
+      this.burst(x, y - 90, { tex: 'shard', n: 8, tint: [0xffffff, COL.gold], speed: [5, 25], angle: [80, 100], gravity: 30, life: [700, 1100], spread: 26, scale: [0.6, 0.2] });
+      this.after(land, () => { this.beam(x, y, COL.gold, 140, 0.9, 700); this.ring(x, y, COL.holy, 26, 420); });
+    }
+  }
+
+  /** K019: a golden shield dome over every ally */
+  aegis(cx: number, cy: number, allies: [number, number][], land: number) {
+    this.picAura('fx_gold_aura', cx, cy, 64, land);
+    for (const [x, y] of allies) {
+      const dome = this.img('ring', x, y - 18, { sx: 0.05, sy: 0.05, tint: COL.gold, alpha: 0 });
+      this.scene.tweens.add({ targets: dome, alpha: 0.9, scaleX: 0.3, scaleY: 0.36, delay: land * 0.7, duration: land * 0.3, ease: 'Back.easeOut',
+        onComplete: () => {
+          this.shock(x, y - 18, COL.gold, 24, 300);
+          this.scene.tweens.add({ targets: dome, alpha: 0, delay: 500, duration: 400, onComplete: () => dome.destroy() });
+        } });
+    }
+  }
+
   /** big landing explosion used by most ultimates */
   impact(x: number, groundY: number, tint: number, size = 1) {
     const hy = groundY - 22;

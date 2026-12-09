@@ -18,6 +18,12 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K031: { main: 'mace', shield: true },
   K062: { main: 'staff', shield: false },
   K042: { main: 'greatsword', shield: false }, // two-handed: off-hand locked
+  K004: { main: 'sword', shield: false },
+  K019: { main: 'sword', shield: true },
+  K022: { main: 'bow', shield: false },
+  K038: { main: 'staff', shield: false },
+  K064: { main: 'staff', shield: false },
+  K043: { main: 'greatsword', shield: false },
 };
 
 export type AffixKey = StatKey | 'critAdd' | 'hpPct' | 'atkPct' | 'evade' | 'healPct' | 'cdr';

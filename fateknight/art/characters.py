@@ -15,6 +15,19 @@ KNIGHTS = {
                  style='staff', build='light', eyes='cyan', glow='cyan'),
     'k042': Spec(armor='iron_dark', trim='blood', cloth='red', helm='horned', weapon='greatsword',
                  style='melee2h', build='heavy', tattered=True, eyes='red'),
+    # P2 additions
+    'k004': Spec(armor='leather', trim='steel', cloth='red', helm='sallet', weapon='shortsword',
+                 style='melee1h', build='light', plume='red'),
+    'k019': Spec(armor='gold', trim='white', cloth='white', helm='winged', weapon='shortsword',
+                 offhand='kite', style='shield', build='heavy', tabard=True),
+    'k022': Spec(armor='leather', trim='gold', cloth='blood', helm='sallet', weapon='bow',
+                 style='bow', build='normal'),
+    'k038': Spec(armor='steel_lt', trim='gold_lt', cloth='white', helm='winged', weapon='staff',
+                 style='staff', build='light', glow='gold', eyes='gold'),
+    'k064': Spec(armor='navy', trim='gold_lt', cloth='blood', helm='mage', weapon='staff',
+                 style='staff', build='light', glow='purple', eyes='purple'),
+    'k043': Spec(armor='iron_dark', trim='bone', cloth='purple', helm='skull_helm', weapon='greatsword',
+                 style='melee2h', build='heavy', tattered=True, eyes='purple'),
 }
 
 ENEMIES = {

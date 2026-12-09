@@ -7,7 +7,7 @@ export type Role = 'DPS' | 'Tank' | 'Support' | 'Control';
 export type DamageType = 'physical' | 'magic';
 
 export type Effect =
-  | { kind: 'damage'; coef: number; type: DamageType; ignoreArmor?: number; markBonus?: number }
+  | { kind: 'damage'; coef: number; type: DamageType; ignoreArmor?: number; markBonus?: number; drain?: number }
   | { kind: 'heal'; coef: number }
   | { kind: 'status'; status: StatusId; turns: number; chance?: number; stacks?: number }
   | { kind: 'barrier'; pctMaxHp: number; ofCaster?: boolean }
@@ -50,6 +50,8 @@ export interface ClassDef {
   range: 'melee' | 'ranged';
   skills: string[]; // [active, ultimate]
   sprite: string;
+  /** basic attack override (default: melee swing / arrow) */
+  basic?: string;
 }
 
 const B = (s: string) => {
@@ -70,6 +72,19 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['INT', 'DEX'], secondary: ['WIS', 'AGI'], range: 'ranged', skills: ['SK_RUNE_01', 'SK_RUNE_U'], sprite: 'knight_k062_base' },
   K042: { id: 'K042', name: 'Dark Knight', nameTh: 'อัศวินทมิฬ', role: 'DPS', family: 'dark', base: B('17/11/9/11/10/5/10/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DARK_01', 'SK_DARK_U'], sprite: 'knight_k042_base' },
+  // P2 (GDD appendix A): one more archetype per family so every family synergy can reach 2+
+  K004: { id: 'K004', name: 'Dualblade Knight', nameTh: 'อัศวินดาบคู่', role: 'DPS', family: 'martial', base: B('16/12/10/13/5/6/13/8'),
+    primary: ['STR', 'AGI'], secondary: ['DEX', 'LUK'], range: 'melee', skills: ['SK_DUAL_01', 'SK_DUAL_U'], sprite: 'knight_k004_base' },
+  K019: { id: 'K019', name: 'Aegis Knight', nameTh: 'อัศวินอีจิส', role: 'Support', family: 'guardian', base: B('7/16/15/7/6/14/7/8'),
+    primary: ['VIT', 'WIS'], secondary: ['DEF', 'INT'], range: 'melee', skills: ['SK_AEGIS_01', 'SK_AEGIS_U'], sprite: 'knight_k019_base' },
+  K022: { id: 'K022', name: 'Crossbow Knight', nameTh: 'อัศวินหน้าไม้', role: 'DPS', family: 'ranged', base: B('14/10/9/10/5/6/16/8'),
+    primary: ['DEX', 'STR'], secondary: ['VIT', 'LUK'], range: 'ranged', skills: ['SK_XBOW_01', 'SK_XBOW_U'], sprite: 'knight_k022_base' },
+  K038: { id: 'K038', name: 'Seraph Knight', nameTh: 'อัศวินเซราฟ', role: 'Support', family: 'holy', base: B('5/11/9/11/10/18/8/9'),
+    primary: ['WIS', 'INT'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_SERAPH_01', 'SK_SERAPH_U'], sprite: 'knight_k038_base', basic: 'BASIC_HOLY' },
+  K064: { id: 'K064', name: 'Arcane Knight', nameTh: 'อัศวินอาคม', role: 'DPS', family: 'arcane', base: B('5/9/7/11/19/9/12/8'),
+    primary: ['INT', 'DEX'], secondary: ['WIS', 'LUK'], range: 'ranged', skills: ['SK_ARC_01', 'SK_ARC_U'], sprite: 'knight_k064_base', basic: 'BASIC_MAGIC' },
+  K043: { id: 'K043', name: 'Death Knight', nameTh: 'อัศวินมรณะ', role: 'DPS', family: 'dark', base: B('15/14/11/8/11/6/8/7'),
+    primary: ['STR', 'VIT'], secondary: ['INT', 'DEF'], range: 'melee', skills: ['SK_DEATH_01', 'SK_DEATH_U'], sprite: 'knight_k043_base' },
 };
 
 export const SKILLS: Record<string, SkillDef> = {
@@ -104,6 +119,33 @@ export const SKILLS: Record<string, SkillDef> = {
     effects: [{ kind: 'selfCost', pctMaxHp: 0.05 }, { kind: 'damage', coef: 1.7, type: 'physical' }] },
   SK_DARK_U: { id: 'SK_DARK_U', name: 'Doomfall', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'selfCost', pctMaxHp: 0.08 }, { kind: 'damage', coef: 2.6, type: 'physical' }, { kind: 'status', status: 'weaken', turns: 2 }] },
+
+  BASIC_HOLY: { id: 'BASIC_HOLY', name: 'Halo Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'holy',
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }] },
+  SK_DUAL_01: { id: 'SK_DUAL_01', name: 'Twin Cut', target: 'enemy_front', cooldown: 2, anim: 'attack', fx: 'slash',
+    effects: [{ kind: 'damage', coef: 0.95, type: 'physical' }, { kind: 'damage', coef: 0.95, type: 'physical' }] },
+  SK_DUAL_U: { id: 'SK_DUAL_U', name: 'Blade Tempest', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'heavy',
+    effects: [{ kind: 'damage', coef: 0.75, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'status', status: 'mark', turns: 2 }] },
+  SK_AEGIS_01: { id: 'SK_AEGIS_01', name: 'Aegis Dome', target: 'ally_all', cooldown: 4, anim: 'guard', fx: 'shield', when: 'ally_hurt',
+    effects: [{ kind: 'barrier', pctMaxHp: 0.06, ofCaster: true }] },
+  SK_AEGIS_U: { id: 'SK_AEGIS_U', name: 'Aegis Sanctum', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    effects: [{ kind: 'barrier', pctMaxHp: 0.14, ofCaster: true }, { kind: 'cleanse', count: 1 }] },
+  SK_XBOW_01: { id: 'SK_XBOW_01', name: 'Heavy Bolt', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'arrow',
+    effects: [{ kind: 'damage', coef: 1.5, type: 'physical', ignoreArmor: 0.4 }] },
+  SK_XBOW_U: { id: 'SK_XBOW_U', name: 'Siege Barrage', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'arrow',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'physical', ignoreArmor: 0.3 }] },
+  SK_SERAPH_01: { id: 'SK_SERAPH_01', name: 'Seraph Wings', target: 'ally_all', cooldown: 4, anim: 'attack', fx: 'holy', when: 'ally_hurt',
+    effects: [{ kind: 'heal', coef: 0.55 }] },
+  SK_SERAPH_U: { id: 'SK_SERAPH_U', name: 'Choir of Wings', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'holy',
+    effects: [{ kind: 'heal', coef: 0.9 }, { kind: 'barrier', pctMaxHp: 0.06 }] },
+  SK_ARC_01: { id: 'SK_ARC_01', name: 'Arcane Burst', target: 'enemy_all', cooldown: 3, anim: 'attack', fx: 'rune',
+    effects: [{ kind: 'damage', coef: 0.55, type: 'magic' }] },
+  SK_ARC_U: { id: 'SK_ARC_U', name: 'Starfall', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'attack', fx: 'rune',
+    effects: [{ kind: 'damage', coef: 1.3, type: 'magic' }, { kind: 'status', status: 'burn', turns: 2 }] },
+  SK_DEATH_01: { id: 'SK_DEATH_01', name: 'Soul Drain', target: 'enemy_front', cooldown: 3, anim: 'attack', fx: 'dark',
+    effects: [{ kind: 'damage', coef: 1.2, type: 'physical', drain: 0.5 }] },
+  SK_DEATH_U: { id: 'SK_DEATH_U', name: 'Requiem', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'attack', fx: 'dark',
+    effects: [{ kind: 'damage', coef: 2.2, type: 'physical', drain: 0.6 }, { kind: 'status', status: 'weaken', turns: 2 }] },
 
   // enemies
   E_BITE: { id: 'E_BITE', name: 'Thorn Bite', target: 'enemy_front', cooldown: 2, anim: 'attack', fx: 'bite',
