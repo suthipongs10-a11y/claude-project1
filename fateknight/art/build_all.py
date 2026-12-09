@@ -59,6 +59,9 @@ def main():
     os.makedirs(os.path.join(OUT, 'bg'), exist_ok=True)
     bg = background.whispering_woods()
     bg.save(os.path.join(OUT, 'bg', 'bg_whispering_woods.png'))
+    import tower_bg
+    tower_bg.tower_hall().save(os.path.join(OUT, 'bg', 'bg_tower_hall.png'))
+    tower_bg.tower_top().save(os.path.join(OUT, 'bg', 'bg_tower_top.png'))
     fximg, fxmeta = fx.build()
     fximg.save(os.path.join(OUT, 'sprites', 'fx.png'))
     manifest['fx'] = {'file': 'sprites/fx.png', 'cell': fx.C, 'pivot': [16, 16], 'anims': {k: dict(v, fps=16) for k, v in fxmeta.items()}}

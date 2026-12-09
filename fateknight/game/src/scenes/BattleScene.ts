@@ -69,7 +69,8 @@ export class BattleScene extends Phaser.Scene {
     const uiCam = this.cameras.add(0, 0, this.scale.width, this.scale.height);
     uiCam.ignore(this.world);
 
-    this.world.add(this.add.image(0, 0, 'bg_woods').setOrigin(0).setDepth(-1000));
+    const bossFloor = this.init0.state.units.some(u => u.boss);
+    this.world.add(this.add.image(0, 0, bossFloor ? 'bg_tower_top' : 'bg_tower_hall').setOrigin(0).setDepth(-1000));
     this.shadows = this.add.graphics().setDepth(-10);
     this.dim = this.add.rectangle(320, 180, 640, 360, 0x05040a, 0).setDepth(-5);
     this.bars = this.add.graphics().setDepth(5000);
