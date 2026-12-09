@@ -1217,7 +1217,8 @@ export class App {
   openModal(build: () => HTMLElement, closable = true) {
     this.closeModal();
     const box = h('div.modal');
-    const bg = h('div.modal-bg.fk', { onclick: (e: Event) => { if (closable && e.target === bg) this.closeModal(); } }, box);
+    const bg = h('div.modal-bg.fk', { onclick: (e: Event) => { if (closable && e.target === bg) this.closeModal(); } },
+      h('div.mframe', {}, h('img.mcrest', { src: `${ART}crest_top.webp`, alt: '' }), box));
     this.refreshModal = () => {
       const st = box.scrollTop;
       box.replaceChildren(...(closable ? [h('button.x', { onclick: () => this.closeModal() }, '✕')] : []), build());
