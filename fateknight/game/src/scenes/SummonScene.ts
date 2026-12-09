@@ -733,11 +733,12 @@ export class SummonScene extends Phaser.Scene {
       this.spiritImgs.push(blade);
       const [hlx, hly] = [x + (SP.halo[0] - 0.5) * tw * s, core.y + SP.halo[1] * th * s];
       this.vfx.flare(hlx, hly, col, 1.3, 700);
-      orb = this.img('flare', hx, hy, col, 0.1, 0.1, D.light + 6);
-      star = this.img('star', hx, hy, 0xffffff, 0.05, 0.05, D.light + 7);
+      orb = this.img('flare', hx, hy, col, 0.1, 0.1, D.light + 6, 0.65);
+      star = this.img('star', hx, hy, 0xffffff, 0.05, 0.05, D.light + 7, 0.85);
       this.tweens.add({ targets: orb, scale: 0.5 + (R - 4) * 0.08, duration: raise, ease: 'Sine.easeIn' });
       this.tweens.add({ targets: star, scale: 0.26 + (R - 4) * 0.04, rotation: 2, duration: raise, ease: 'Sine.easeIn' });
-      this.tweens.add({ targets: [orb, star], y: hly - 4, x: hlx, duration: raise, ease: 'Sine.easeInOut' });
+      // lifted high over its head, into the open sky
+      this.tweens.add({ targets: [orb, star], y: Math.max(14, hly - 34), x: hlx, duration: raise, ease: 'Sine.easeInOut' });
       this.seqEmitter(this.add.particles(0, 0, 'g_orb', {
         follow: orb, emitZone: { type: 'edge', source: new Phaser.Geom.Circle(0, 0, 26), quantity: 24 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
         lifespan: 380, speed: 0, scale: { start: 0.3, end: 0 }, alpha: { start: 1, end: 0 }, tint: [col, 0xffffff], frequency: 30, blendMode: ADD,
