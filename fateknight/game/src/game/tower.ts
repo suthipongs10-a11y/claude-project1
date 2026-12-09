@@ -38,7 +38,10 @@ export interface RunState {
   log: string[];
   battle?: { state: BattleState; node: MapNode; floor: number };
   event?: { id: string; floor: number };
-  shop?: { floor: number; stock: Item[] };
+  /** shop of the current floor; `closed` = the player stepped back to the map without buying */
+  shop?: { floor: number; stock: Item[]; closed?: boolean; bought?: boolean };
+  /** at a safe spot (rest/shop) on this floor: equipment may be changed */
+  gearOk?: boolean;
   done?: 'cleared' | 'retreated' | 'wiped';
   /** standing at a camp (after a mini-boss): retreat is free */
   camp?: boolean;
@@ -98,9 +101,10 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
   const run = p.run!;
   const node = run.map[run.floor - 1]?.[idx];
   if (!node) return 'ไม่มีทางนี้';
-  run.camp = false;
+  if (run.shop && run.shop.floor !== run.floor) run.shop = undefined;
   switch (node.kind) {
     case 'battle': case 'elite': case 'boss': case 'recovery': {
+      run.camp = false; run.gearOk = false;
       const enc = ENCOUNTERS.find(e => e.id === node.enc)!;
       const party = run.members.filter(m => !m.fallen).map(m => {
         const k = knight(p, m.uuid)!;
@@ -115,14 +119,17 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
       return undefined;
     }
     case 'rest':
+      run.camp = false;
       for (const m of livingMembers(run)) if (m.hp !== undefined && m.maxHp) m.hp = Math.min(m.maxHp, m.hp + Math.floor(m.maxHp * 0.4));
       run.log.push(`ชั้น ${run.floor}: พักที่แคมป์ ฟื้น HP 40%`);
       run.floor++;
+      run.gearOk = true;
       return undefined;
     case 'event':
       run.event = { id: node.event!, floor: run.floor };
       return undefined;
     case 'shop': {
+      if (run.shop) { run.shop.closed = false; return undefined; } // same floor: same stock, sold items stay sold
       const r = new Rng(seedState(`${run.seed}-shop${run.floor}`));
       run.shop = { floor: run.floor, stock: [0, 1, 2].map(() => rollItem(r, nextId(p, 'i'), run.floor, 'shop')) };
       return undefined;
@@ -139,6 +146,7 @@ export function shopBuy(p: Profile, which: number | 'seal'): string | undefined 
   if (which === 'seal') {
     if (p.res.gold < SEAL_PRICE) return `Gold ในคลังไม่พอ (${SEAL_PRICE})`;
     p.res.gold -= SEAL_PRICE; p.res.recallSeals++;
+    run.shop.bought = true;
     return undefined;
   }
   const it = run.shop.stock[which];
@@ -147,13 +155,41 @@ export function shopBuy(p: Profile, which: number | 'seal'): string | undefined 
   if (p.res.gold < c) return `Gold ในคลังไม่พอ (${c})`;
   p.res.gold -= c;
   p.items.push(it); // bought with banked gold -> goes straight to the stash
+  run.shop.bought = true;
   run.shop.stock = run.shop.stock.map((x, i) => (i === which ? (undefined as unknown as Item) : x));
   return undefined;
+}
+
+/** equipment can be changed at the camp, right after a rest, or while the shop is open */
+export const canChangeGear = (run: RunState) => !!(run.camp || run.gearOk || (run.shop && !run.shop.closed && run.shop.floor === run.floor));
+
+/** step back to the node choice without committing (only before buying anything) */
+export function closeShop(p: Profile): string | undefined {
+  const run = p.run!;
+  if (!run.shop) return undefined;
+  if (run.shop.bought) return 'ซื้อของแล้ว — ต้องเดินทางต่อ';
+  run.shop.closed = true;
+  return undefined;
+}
+
+/** step back from an event before picking a choice */
+export function closeEvent(p: Profile) {
+  p.run!.event = undefined;
+}
+
+/** what a retreat right now would leave you with */
+export function retreatPreview(p: Profile): { loot: Loot; items: number } {
+  const run = p.run!;
+  const { lose } = retreatPenalty(p);
+  const loot = { ...run.loot };
+  if (lose) for (const key of Object.keys(loot) as (keyof Loot)[]) loot[key] = Math.floor(loot[key] * (1 - lose));
+  return { loot, items: lose ? run.items.filter((_, i) => i % 3 !== 2).length : run.items.length };
 }
 
 export function leaveShop(p: Profile) {
   const run = p.run!;
   run.shop = undefined;
+  run.camp = false; run.gearOk = false;
   run.log.push(`ชั้น ${run.floor}: แวะพ่อค้าวิญญาณ`);
   run.floor++;
 }
@@ -206,6 +242,7 @@ export function eventChoose(p: Profile, idx: number): string {
   const msg = c.apply(p, r);
   run.log.push(`ชั้น ${run.floor}: ${ev.title} — ${msg}`);
   run.event = undefined;
+  run.camp = false; run.gearOk = false;
   run.floor++;
   return msg;
 }
@@ -356,7 +393,7 @@ export function retreat(p: Profile, useSeal: boolean): string {
     run.items = run.items.filter((_, i) => i % 3 !== 2); // lose roughly a third of found items
   }
   endRun(p, 'retreated');
-  return lose ? 'ถอนตัวโดยไม่มีตรา: เสียของที่ยังไม่ bank 30%' : 'ใช้ Recall Seal ถอนตัวอย่างปลอดภัย';
+  return lose ? 'ถอนตัวโดยไม่มี Recall Seal: ของที่ยังไม่ได้นำกลับฐานหายไป 30%' : 'ใช้ Recall Seal ถอนตัวอย่างปลอดภัย';
 }
 
 /** bank or lose loot, set injuries, age recovery caches, relief kit after a total loss */

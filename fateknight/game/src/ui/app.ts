@@ -18,7 +18,7 @@ import {
   type KnightRec, type Profile, type Result,
 } from '../game/profile';
 import {
-  chooseNode, closeRun, eventChoose, EVENTS, finishBattle, FLOOR_NAMES_TH, leaveShop, NODE_TH, retreat, SEAL_PRICE, shopBuy, shopPrice,
+  chooseNode, closeRun, eventChoose, EVENTS, finishBattle, FLOOR_NAMES_TH, leaveShop, NODE_TH, retreat, canChangeGear, closeShop, closeEvent, retreatPreview, SEAL_PRICE, shopBuy, shopPrice,
   startRun, TOP_FLOOR, CAMP_FLOOR, BOSS_PREVIEW, type BattleReport,
 } from '../game/tower';
 import { SPRITES } from '../scenes/BootScene';
@@ -390,7 +390,7 @@ export class App {
     );
   }
 
-  gearView(k: KnightRec): HTMLElement {
+  gearView(k: KnightRec, backTo?: () => void): HTMLElement {
     const p = this.p;
     const w = CLASS_WEAPON[k.classId];
     return h('div.slots6', {}, ...SLOTS.map(slot => {
@@ -398,16 +398,31 @@ export class App {
       const it = id ? item(p, id) : undefined;
       const locked = slot === 'off' && !w.shield;
       if (locked) return h('div.item', { style: 'opacity:.4;cursor:default' }, h('div.t', {}, SLOT_TH[slot]), h('div.dim', {}, w.main === 'greatsword' ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่'));
-      if (it) return this.itemCard(it, () => this.pickItem(k, slot), h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด'));
+      if (it) return this.itemCard(it, () => this.pickItem(k, slot, backTo), h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด'));
       const n = freeItems(p).filter(i => i.slot === slot && canEquip(k.classId, i)).length;
-      return h('div.item', { onclick: () => this.pickItem(k, slot) }, h('div.t', {}, SLOT_TH[slot]), h('div.dim', {}, n ? `มี ${n} ชิ้นที่ใส่ได้ — แตะเพื่อเลือก` : 'ว่าง'));
+      return h('div.item', { onclick: () => this.pickItem(k, slot, backTo) }, h('div.t', {}, SLOT_TH[slot]), h('div.dim', {}, n ? `มี ${n} ชิ้นที่ใส่ได้ — แตะเพื่อเลือก` : 'ว่าง'));
     }));
   }
 
-  pickItem(k: KnightRec, slot: Slot) {
+  /** equipment-only view used during a climb (safe spots); `done` returns to where it was opened from */
+  runGear(uuid: string, done: () => void) {
+    const p = this.p;
+    const again = () => this.runGear(uuid, done);
+    this.openModal(() => {
+      const k = knight(p, uuid);
+      if (!k) return h('div', {}, 'ไม่พบ');
+      const c = CLASSES[k.classId];
+      return h('div', {},
+        h('div.row', {}, portrait(c.sprite, 1, 64), h('div', {}, h('h2', {}, k.name), h('div.dim', {}, `${c.nameTh} • Lv.${k.level} • อุปกรณ์มีผลตั้งแต่การต่อสู้ครั้งถัดไป`))),
+        this.gearView(k, again),
+        h('div.row', { style: 'margin-top:10px' }, h('button.primary', { onclick: done }, '← เสร็จ')));
+    }, false);
+  }
+
+  pickItem(k: KnightRec, slot: Slot, backTo?: () => void) {
     const p = this.p;
     const list = p.items.filter(i => i.slot === slot && canEquip(k.classId, i) && k.gear[slot] !== i.id);
-    const back = () => this.openModal(() => this.knightView(k.uuid));
+    const back = backTo ?? (() => this.openModal(() => this.knightView(k.uuid)));
     this.openModal(() => h('div', {},
       h('h2', {}, `${SLOT_TH[slot]} สำหรับ ${k.name}`),
       list.length ? h('div.grid', {}, ...list.map(it => this.itemCard(it, () => { this.act(equip(p, k.uuid, it.id)); back(); }))) : h('div.dim', {}, 'ยังไม่มีไอเทมที่ใส่ได้ — หาได้จากหอคอยหรือพ่อค้าวิญญาณ'),
@@ -510,7 +525,8 @@ export class App {
     const members = run.members.map(m => {
       const k = knight(p, m.uuid);
       const pct = m.fallen ? 0 : m.hp !== undefined && m.maxHp ? m.hp / m.maxHp : 1;
-      return h('div.card', { style: 'min-height:0' },
+      const gearOk = canChangeGear(run) && k && !m.fallen;
+      return h('div.card' + (gearOk ? '.gearable' : ''), { style: 'min-height:0', onclick: gearOk ? () => this.runGear(k.uuid, () => { this.closeModal(); this.render(); }) : undefined },
         k ? portrait(CLASSES[k.classId].sprite, 1, 40) : h('div', { style: 'width:40px;text-align:center' }, '✝'),
         h('div', { style: 'flex:1' },
           h('div.nm', {}, k?.name ?? 'ล่วงลับ', m.ddUsed ? h('span.tag', {}, '☠ ประตูมรณะใช้แล้ว') : null),
@@ -523,7 +539,7 @@ export class App {
         h('div.row', { style: 'justify-content:space-between' },
           h('div', {}, h('h3', { style: 'margin:0' }, `ชั้น ${run.floor}: ${FLOOR_NAMES_TH[run.floor]}`), floors),
           h('div', {},
-            h('div.dim', {}, 'ของที่ยังไม่ bank:'),
+            h('div.dim', {}, 'ของที่ยังไม่ได้นำกลับฐาน:'),
             h('div', {}, `🪙${l.gold} ✦${l.shards} ◆${l.expCrystals} ⛏${l.ore} • อุปกรณ์ ${run.items.length} ชิ้น`)),
         ),
       ),
@@ -535,10 +551,12 @@ export class App {
         h('div.nodes', {}, ...nodes.map((n, i) => h(`div.nodec.${n.kind}`, { onclick: () => this.pickNode(i) },
           h('div.ic', {}, NODE_TH[n.kind].icon), h('div.nn', {}, NODE_TH[n.kind].name), h('div.dim', {}, NODE_TH[n.kind].desc),
           n.kind === 'recovery' ? h('div.cyan', {}, `ของ ${p.caches.find(c => c.id === n.cacheId)?.owner ?? ''}`) : null)))),
-      h('div.panel', {}, h('h3', {}, 'ทีม'), h('div.grid', {}, ...members)),
+      h('div.panel', {}, h('h3', {}, 'ทีม'),
+        h('div.dim', { style: 'margin:-4px 0 6px' }, canChangeGear(run) ? '⚙ แตะอัศวินเพื่อเปลี่ยนอุปกรณ์ (จุดปลอดภัย)' : 'เปลี่ยนอุปกรณ์ได้ที่จุดพัก • พ่อค้าวิญญาณ • แคมป์หลังบอส'),
+        h('div.grid', {}, ...members)),
       h('div.row', {},
         h('button.danger', { onclick: () => this.confirmRetreat() }, 'ถอนตัวกลับฐาน'),
-        h('span.dim', {}, run.camp ? '⛺ อยู่ที่แคมป์ — ถอนตัวฟรี' : p.res.recallSeals ? `มี Recall Seal ${p.res.recallSeals} — ถอนได้โดยไม่เสียของ` : 'ไม่มี Recall Seal — ถอนตัวจะเสียของที่ยังไม่ bank 30%')),
+        h('span.dim', {}, run.camp ? '⛺ อยู่ที่แคมป์ — ถอนตัวฟรี' : p.res.recallSeals ? `มี Recall Seal ${p.res.recallSeals} — ถอนได้โดยไม่เสียของ` : 'ไม่มี Recall Seal — ถอนตัวจะเสียของที่ยังไม่ได้นำกลับฐาน 30%')),
     );
   }
 
@@ -550,7 +568,7 @@ export class App {
     if (run.battle) return this.launchBattle();
     this.save();
     if (run.event) return this.showEvent();
-    if (run.shop) return this.showShop();
+    if (run.shop && !run.shop.closed) return this.showShop();
     this.toast('ฟื้นฟู HP ทีม 40% ที่จุดพัก');
     this.render();
   }
@@ -565,6 +583,8 @@ export class App {
         disabled: c.can ? !c.can(p) : false, style: 'text-align:left',
         onclick: () => { const msg = eventChoose(p, i); this.closeModal(); this.act(undefined, msg); },
       }, h('b', {}, c.label), h('div.dim', {}, c.preview)))),
+      h('div.row', { style: 'margin-top:10px' },
+        h('button', { onclick: () => { closeEvent(p); this.closeModal(); this.act(undefined); } }, '← กลับไปเลือกทาง')),
     ), false);
   }
 
@@ -577,11 +597,29 @@ export class App {
         h('h2', {}, 'พ่อค้าวิญญาณ'),
         h('div.dim', {}, `จ่ายด้วย Gold ในคลัง (มี ${p.res.gold}) • ของที่ซื้อเข้าคลังทันที`),
         h('div.grid', { style: 'margin:8px 0' }, ...shop.stock.map((it, i) => it
-          ? this.itemCard(it, undefined, h('button.primary', { style: 'margin-top:4px', onclick: () => this.act(shopBuy(p, i), `ซื้อ ${it.name}`) }, `ซื้อ ${shopPrice(it)}🪙`))
+          ? this.itemCard(it, undefined, (() => {
+            const who = p.run!.members.filter(m => !m.fallen).map(m => knight(p, m.uuid)).filter((k): k is KnightRec => !!k && canEquip(k.classId, it));
+            return h('div', {},
+              h('div' + (who.length ? '.green' : '.red'), { style: 'font-size:12px' }, who.length ? `ใส่ได้: ${who.map(k => k.name.split(' ')[0]).join(', ')}` : 'ทีมนี้ใส่ไม่ได้'),
+              h('button.primary', { style: 'margin-top:4px', onclick: () => this.act(shopBuy(p, i), `ซื้อ ${it.name} — แตะอัศวินด้านล่างเพื่อใส่`) }, `ซื้อ ${shopPrice(it)}🪙`));
+          })())
           : h('div.item.dim', {}, 'ขายแล้ว'))),
-        h('div.row', {},
+        h('h3', { style: 'margin:10px 0 4px' }, '⚙ ใส่อุปกรณ์ให้ทีม'),
+        h('div.grid', {}, ...p.run!.members.filter(m => !m.fallen && knight(p, m.uuid)).map(m => {
+          const k = knight(p, m.uuid)!;
+          const n = Object.values(k.gear).filter(Boolean).length;
+          return h('div.card.gearable', { style: 'min-height:0', onclick: () => this.runGear(k.uuid, () => this.showShop()) },
+            portrait(CLASSES[k.classId].sprite, 1, 40),
+            h('div', {}, h('div.nm', {}, k.name), h('div.dim', {}, `อุปกรณ์ ${n}/6 • แตะเพื่อเปลี่ยน`)));
+        })),
+        h('div.row', { style: 'margin-top:10px' },
+          h('button', {
+            disabled: !!shop.bought, title: shop.bought ? 'ซื้อของแล้ว ต้องเดินทางต่อ' : '',
+            onclick: () => { const e = closeShop(p); if (e) return this.toast(e, true); this.closeModal(); this.act(undefined); },
+          }, '← กลับไปเลือกทาง'),
           h('button', { onclick: () => this.act(shopBuy(p, 'seal'), 'ได้ Recall Seal') }, `Recall Seal ${SEAL_PRICE}🪙`),
           h('button.primary', { onclick: () => { leaveShop(p); this.closeModal(); this.act(undefined); } }, 'เดินทางต่อ →')),
+        shop.bought ? h('div.dim', { style: 'margin-top:4px' }, 'ซื้อของแล้ว — เลือกเส้นทางอื่นบนชั้นนี้ไม่ได้') : h('div.dim', { style: 'margin-top:4px' }, 'ยังไม่ซื้อ: กลับไปเลือกเส้นทางอื่นได้'),
       );
     }, false);
   }
@@ -599,7 +637,16 @@ export class App {
     }
     this.openModal(() => h('div', {},
       h('h2', {}, 'ถอนตัวกลับฐาน?'),
-      h('p', {}, seal ? 'ใช้ Recall Seal 1 ชิ้น: ของทั้งหมดเข้าคลังปลอดภัย' : 'ไม่มี Recall Seal: เสียของที่ยังไม่ bank 30% และอุปกรณ์ที่พบบางส่วน'),
+      h('p', {}, seal ? 'ใช้ Recall Seal 1 ชิ้น: ของทั้งหมดเข้าคลังปลอดภัย' : 'ไม่มี Recall Seal: ของที่ยังไม่ได้นำกลับฐานหาย 30% และอุปกรณ์ที่พบหายราว 1 ใน 3'),
+      (() => {
+        const run = p.run!, pv = retreatPreview(p), l = run.loot, q = pv.loot;
+        const cell = (ic: string, a: number, b: number) => h('span', {}, `${ic}${a}`, a !== b ? h('span.red', {}, ` → ${b}`) : null);
+        return h('div.panel', { style: 'margin:6px 0' },
+          h('div.dim', {}, 'ถ้าถอนตอนนี้ จะได้กลับฐาน:'),
+          h('div.row', {}, cell('🪙', l.gold, q.gold), cell('✦', l.shards, q.shards), cell('◆', l.expCrystals, q.expCrystals), cell('⛏', l.ore, q.ore),
+            cell('อุปกรณ์ ', run.items.length, pv.items)),
+          h('div.dim', { style: 'margin-top:4px' }, 'ของที่ซื้อจากพ่อค้าอยู่ในคลังแล้ว ไม่หาย • ชนะบอสชั้น 5 แล้วกลับจากแคมป์ได้ฟรี'));
+      })(),
       h('div.row', {},
         h('button.danger', { onclick: () => { const m = retreat(p, seal); this.closeModal(); this.toast(m); this.endRun(); } }, seal ? 'ใช้ Recall Seal ถอนตัว' : 'ถอนตัว (เสีย 30%)'),
         h('button', { onclick: () => this.closeModal() }, 'ปีนต่อ')),
@@ -622,7 +669,7 @@ export class App {
     this.openModal(() => h('div', {},
       h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` },
         rep.runOver === 'cleared' ? '♛ พิชิต Briar Warden — ผ่านป่ากระซิบ!' : rep.camp ? '♛ ล้ม Thorn Knight! ตั้งแคมป์' : rep.won ? 'ชนะ' : 'ทีมถูกกวาดล้าง'),
-      rep.won ? h('div', {}, `ได้: 🪙${l.gold} ✦${l.shards}${l.expCrystals ? ` ◆${l.expCrystals}` : ''} ⛏${l.ore}${l.crystals ? ` ❖${l.crystals}` : ''}` + (rep.runOver === 'cleared' ? '' : ' (ยังไม่ bank)')) : h('div.red', {}, 'ของที่ยังไม่ bank สูญหายทั้งหมด • ของในคลังปลอดภัย'),
+      rep.won ? h('div', {}, `ได้: 🪙${l.gold} ✦${l.shards}${l.expCrystals ? ` ◆${l.expCrystals}` : ''} ⛏${l.ore}${l.crystals ? ` ❖${l.crystals}` : ''}` + (rep.runOver === 'cleared' ? '' : ' (ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
       ...rep.items.map(it => this.itemCard(it)),

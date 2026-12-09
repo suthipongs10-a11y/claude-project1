@@ -5,7 +5,7 @@ import { enhanceCost } from '../src/core/items';
 import { expToNext, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, summonOne, type Pity } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
 import { bonusFor, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
-import { chooseNode, closeRun, eventChoose, finishBattle, leaveShop, retreat, startRun } from '../src/game/tower';
+import { canChangeGear, chooseNode, closeEvent, closeRun, closeShop, eventChoose, EVENTS, finishBattle, leaveShop, retreat, retreatPreview, shopBuy, startRun } from '../src/game/tower';
 
 /** auto-pilot a whole climb: first option on every floor, resolve dialogs */
 function climb(p: Profile) {
@@ -181,5 +181,53 @@ describe('P2 segment (floors 6-10)', () => {
     const a = activeSynergies(['K001', 'K001', 'K003']);
     expect(a.find(x => x.def.family === 'martial')!.tiers.length).toBe(1);
     expect(a.find(x => x.def.family === 'guardian')!.tiers.length).toBe(0);
+  });
+});
+
+describe('shop / event step-back and gear at safe spots', () => {
+  const setup = () => {
+    const p = newProfile();
+    p.res.gold = 5000;
+    startRun(p);
+    const run = p.run!;
+    run.floor = 4;
+    run.map[3] = [{ kind: 'shop' }, { kind: 'event', event: EVENTS[0].id }];
+    return { p, run };
+  };
+  test('closing the shop before buying keeps the floor and allows another node', () => {
+    const { p, run } = setup();
+    chooseNode(p, 0);
+    expect(canChangeGear(run)).toBe(true);
+    const stock = run.shop!.stock.map(i => i.id);
+    expect(closeShop(p)).toBeUndefined();
+    expect(run.floor).toBe(4);
+    expect(canChangeGear(run)).toBe(false);
+    chooseNode(p, 0); // reopen: same stock
+    expect(run.shop!.stock.map(i => i.id)).toEqual(stock);
+    closeShop(p);
+    chooseNode(p, 1);
+    expect(run.event).toBeDefined();
+    closeEvent(p);
+    expect(run.event).toBeUndefined();
+    expect(run.floor).toBe(4);
+  });
+  test('after buying, the shop cannot be stepped back from', () => {
+    const { p, run } = setup();
+    chooseNode(p, 0);
+    expect(shopBuy(p, 0)).toBeUndefined();
+    expect(closeShop(p)).toBeTruthy();
+    chooseNode(p, 0);
+    expect(run.shop!.stock[0]).toBeUndefined(); // sold stays sold
+    leaveShop(p);
+    expect(run.floor).toBe(5);
+  });
+  test('rest allows gear changes until the next node; retreat preview matches', () => {
+    const { p, run } = setup();
+    run.map[3] = [{ kind: 'rest' }];
+    chooseNode(p, 0);
+    expect(canChangeGear(run)).toBe(true);
+    run.loot.gold = 100;
+    const pv = retreatPreview(p);
+    expect(pv.loot.gold).toBe(p.res.recallSeals ? 100 : 70);
   });
 });

@@ -118,3 +118,5 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a2438; }
 .audio .vol { display: flex; align-items: center; gap: 4px; }
 .audio input[type=range] { width: 70px; accent-color: #e8c25a; }
 @media (max-width: 700px) { .audio .vol { display: none; } }
+.card.gearable { cursor: pointer; outline: 1px dashed #e8c25a66; }
+.card.gearable:hover { outline-color: #e8c25a; }
