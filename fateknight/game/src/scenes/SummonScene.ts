@@ -104,7 +104,7 @@ export class SummonScene extends Phaser.Scene {
   private crystal!: Img;
   private crystalGlow!: Img;
   private crystalRing!: Img;
-  /** per statue: halo flare, halo ring, halo spikes, eye glint, sword glow */
+  /** per statue: halo flare, halo ring, outer halo ring (spikes), eye glint, sword glow */
   private statue: { flare: Img; ring: Img; spikes: Img; eye: Img; sword: Img }[] = [];
   private crosses: Img[] = [];
   private daisRunes!: Img;
@@ -205,9 +205,9 @@ export class SummonScene extends Phaser.Scene {
     // statues: halo, eyes and sword can ignite
     for (let i = 0; i < 2; i++) {
       const [hx, hy] = HALO[i], [fx, fy] = FACE[i], [gx, gy] = GUARD[i], [tx, ty] = TIP[i];
-      const flare = glow('flare', hx, hy, 0xffd890, 0.5, 0.5, D.statueFx);
+      const flare = glow('flare', hx, hy, 0xffd890, 0.38, 0.38, D.statueFx);
       const ring = glow('ring', hx, hy, 0xffd890, HALO_R / 112, HALO_R / 112, D.statueFx + 1);
-      const spikes = glow('star', hx, hy, 0xffe8b0, 0.42, 0.42, D.statueFx + 1);
+      const spikes = glow('ring', hx, hy, 0xffe8b0, HALO_R * 1.5 / 112, HALO_R * 1.5 / 112, D.statueFx + 1);
       const eye = glow('star', fx, fy, 0xffffff, 0.12, 0.12, D.statueFx + 2);
       const len = Math.hypot(tx - gx, ty - gy);
       const sword = glow('beam', gx, gy, 0xbfe8ff, 0.16, len / 384, D.statueFx).setOrigin(0.5, 0).setRotation(Math.atan2(-(tx - gx), ty - gy));
@@ -365,8 +365,8 @@ export class SummonScene extends Phaser.Scene {
       const br = 0.5 + 0.5 * Math.sin(T * 0.7 + i * 1.4);
       const l = this.st[i];
       s.flare.setAlpha(0.1 + 0.06 * br + l.halo * 0.45);
-      s.ring.setAlpha(0.12 + 0.1 * br + l.halo * 0.9);
-      s.spikes.setAlpha(0.05 + 0.05 * br + l.halo * 0.8);
+      s.ring.setAlpha(0.12 + 0.1 * br + l.halo * 0.75);
+      s.spikes.setAlpha(0.03 * br + l.halo * 0.5);
       s.eye.setAlpha(l.eye);
       s.sword.setAlpha(0.04 + 0.04 * br + l.sword * 0.8);
     });
@@ -588,9 +588,8 @@ export class SummonScene extends Phaser.Scene {
     s.eye.setTint(pale(col, 0.6));
     const big = 0.7 + R * 0.08;
     this.tweens.add({ targets: this.st[i], halo: big, eye: 1, sword: big, duration: 380, ease: 'Cubic.easeOut' });
-    s.spikes.setScale(0.3);
-    this.tweens.add({ targets: s.spikes, scale: 0.42 + R * 0.025, duration: 600, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: s.spikes, rotation: s.spikes.rotation + 0.6, duration: 2400 });
+    s.spikes.setScale(HALO_R * 0.9 / 112);
+    this.tweens.add({ targets: s.spikes, scale: HALO_R * (1.35 + R * 0.05) / 112, duration: 700, ease: 'Back.easeOut' });
     const [hx, hy] = HALO[i];
     this.vfx.flare(hx, hy, col, 0.8 + R * 0.05, 500);
     this.vfx.star(FACE[i][0], FACE[i][1], pale(col, 0.5), 0.5, 500);
@@ -775,7 +774,7 @@ export class SummonScene extends Phaser.Scene {
 
   /** the power lands: flash, shockwave, the runes blaze */
   private impact(R: number, col: number) {
-    this.flash(180 + R * 20, pale(col, 0.6));
+    this.flash(180 + R * 20, pale(col, 0.6), 0.5);
     this.shake(600 + R * 80, 0.006 + (R - 4) * 0.003);
     if (R >= 6) this.hitStop(120 + (R - 6) * 60);
     audio.play('sm_land', 0, 0.5 + (R - 4) * 0.15);
@@ -955,13 +954,13 @@ export class SummonScene extends Phaser.Scene {
   private strike(i: number, col: number) {
     const [x, y] = HALO[i];
     this.bolt(x, y, col, 0.8);
-    this.flash(160, 0xd8e0ff, 0.7);
+    this.flash(160, 0xd8e0ff, 0.4);
     this.shake(260, 0.006);
     audio.play('sm_thunder', 0, 1);
     this.ignite(i, col, this.best);
     // the sky lights up behind the storm
     const s0 = this.lv.sky;
-    this.lv.sky = 0.8;
+    this.lv.sky = 0.55;
     this.tweens.add({ targets: this.lv, sky: s0, duration: 360, ease: 'Quad.easeOut' });
   }
 
