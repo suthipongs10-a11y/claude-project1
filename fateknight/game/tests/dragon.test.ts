@@ -208,7 +208,7 @@ describe('Summon role: Bone Wyrm minion', () => {
     expect(w.side).toBe('p');
     expect(w.knightUuid).toBeUndefined();
     expect(w.maxHp).toBe(Math.floor(lich.maxHp * 0.4));
-    expect(w.patk).toBe(Math.floor(Math.max(lich.patk, lich.matk) * 0.75));
+    expect(w.patk).toBe(Math.floor(Math.max(lich.patk, lich.matk) * 0.65));
     expect(w.sprite).toBe(MINIONS.M_BONE_WYRM.sprite);
     // the skill is not used again while the wyrm is out; a second summon replaces it
     applySkillNow(s, 'p0', 'SK_LICH_U');
@@ -258,20 +258,19 @@ describe('Summon role: Bone Wyrm minion', () => {
 });
 
 describe('Dragon synergy and determinism', () => {
-  it('dragon 2/3/5: ATK + burn, boss damage +12%, HP + more burn', () => {
+  it('dragon 2/3/5: ATK + burn, boss damage +5%, more burn', () => {
     const a = activeSynergies(['K081', 'K082', 'K084']);
     const d = a.find(x => x.def.family === 'dragon')!;
     expect(d.count).toBe(3);
     expect(d.tiers.length).toBe(2);
     const b = emptyBonus();
     applySynergies(b, ['K081', 'K082', 'K084', 'K085', 'K088']);
-    expect(b.atkPct).toBeCloseTo(0.05);
-    expect(b.bossDmg).toBeCloseTo(0.12);
-    expect(b.hpPct).toBeCloseTo(0.08);
-    expect(b.burnDmg).toBeCloseTo(0.5);
+    expect(b.atkPct).toBeCloseTo(0.03);
+    expect(b.bossDmg).toBeCloseTo(0.05);
+    expect(b.burnDmg).toBeCloseTo(0.25);
     // boss damage applies only to bosses
     const s = createBattle(team(['K081', 'K082', 'K084'], 'syn', 8, true), enc('F5_BOSS'), 5, 'syn');
-    expect(unit(s, 'p0').mod.bossDmg).toBeCloseTo(0.12);
+    expect(unit(s, 'p0').mod.bossDmg).toBeCloseTo(0.05);
   });
 
   it('a full dragon party (dive, summon, stagger, wards, buffs) is deterministic and resumable', () => {

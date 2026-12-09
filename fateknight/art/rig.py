@@ -45,8 +45,8 @@ WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornbla
 STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
 HORNS = {
-    'back': [(0, -6), (3, -7), (1, -10), (-4, -13), (-11, -14), (-6, -11), (-3, -8)],
-    'up':   [(-1, -6), (2, -7), (1, -12), (-1, -17), (-3, -12), (-4, -8)],
+    'back': [(0, -6), (3, -7), (0, -9), (-4, -11), (-9, -12), (-5, -9.5), (-3, -7.5)],
+    'up':   [(-1, -6), (2, -7), (0, -10), (-3, -14), (-3.5, -10), (-4, -7)],
     'ram':  [(-4, -6), (1, -8), (2, -12), (-1, -15), (-6, -15), (-9, -11), (-8, -6), (-5, -4), (-4, -9), (-6, -11),
              (-3, -12), (-1, -10)],
     'crown': [(-2, -6), (1, -7), (3, -12), (1, -9), (-1, -15), (-3, -9), (-5, -13), (-5, -7)],
@@ -258,7 +258,7 @@ class Rig:
         elb_b = ik2(sh_b, hand_b, 8 * S, 7.5 * S, 1)
         im, d = cv.new()
         if s.sleek:
-            taper(d, [sh_b, elb_b, hand_b], (armw + 1) * S, (armw - 1) * S)
+            taper(d, [sh_b, elb_b, hand_b], (armw + 0.5) * S, (armw - 0.5) * S)
         else:
             limb(d, [sh_b, elb_b, hand_b], armw * S if s.build != 'skeleton' else 2 * S)
         cv.add(im, RAMPS['bone'] if s.build == 'skeleton' else ramp_a, darken=1)
@@ -278,7 +278,7 @@ class Rig:
             knee = ik2(hj, ankle, 10 * S, 9.5 * S, -1)
             im, d = cv.new()
             if s.sleek:
-                taper(d, [hj, knee, ankle], (legw + 1.5) * S, (legw - 1.5) * S)
+                taper(d, [hj, knee, ankle], (legw + 1) * S, (legw - 0.5) * S)
                 if s.scales:
                     cv.tex = 'scale'
             else:
@@ -318,8 +318,8 @@ class Rig:
             k = wf
             if s.sleek:
                 # V torso: broad chest and shoulders over a pinched waist
-                poly(d, [T(-3.8 * k, -1), T(3.4 * k, -1), T(4.2 * k, 4), T(7.2 * k, 9.5), T(6.8 * k, 13.5),
-                         T(3 * k, 16), T(-4.6 * k, 16), T(-7 * k, 12.5), T(-6 * k, 6), T(-4 * k, 2)])
+                poly(d, [T(-5 * k, -1), T(4 * k, -1), T(5 * k, 4), T(7.2 * k, 9), T(6.4 * k, 13.5),
+                         T(3 * k, 15.5), T(-4.4 * k, 15.5), T(-6.6 * k, 12.5), T(-6.2 * k, 6), T(-5 * k, 2)])
                 cv.tex = 'scale' if s.scales else None
             else:
                 poly(d, [T(-5 * k, -1), T(4 * k, -1), T(5 * k, 4), T(7 * k, 9), T(6 * k, 13), T(3 * k, 15),
@@ -391,6 +391,14 @@ class Rig:
         kind = s.pauldron
         c = T(0, 12)
         im, d = cv.new()
+        if kind == 'shell':
+            disc(d, c, (paul + 1) * S)
+            cv.add(im, RAMPS[s.trim], sep=True)
+            im, d = cv.new()
+            pts = [polar(c, -90 + t * 50, (paul + 0.5) * S * (1 - t / 9)) for t in range(9)]
+            d.line([P(*q) for q in pts], fill=1, width=1)
+            cv.add(im, None, flat=RAMPS[s.trim][0])
+            return
         if kind == 'block':
             poly(d, [T(-paul, 12 + paul * 0.7), T(paul + 0.5, 12 + paul * 0.7), T(paul + 1, 12 - paul * 0.9),
                      T(-paul - 0.5, 12 - paul * 0.9)])
@@ -532,14 +540,14 @@ class Rig:
         L = s.tail_len
         tw = pose.get('tail', 0.0)
         sway = pose['cape'] * 0.5
-        base = [(0, 0), (-5, 5), (-10, 9), (-16, 11), (-21, 10), (-25, 7)]
+        base = [(0, 0), (-4, 3), (-8, 4), (-12, 3), (-15, 0), (-16, -3)]
         pts = []
         for i, (x, y) in enumerate(base):
             f = i / (len(base) - 1)
             pts.append((root[0] + (x * L - sway * f * 2 + tw * f * 6) * S,
                         root[1] + (y * (1 - 0.6 * max(0, tw)) - tw * f * f * 12 + sway * f) * S))
         im, d = cv.new()
-        taper(d, pts, 5 * S, 1.5 * S)
+        taper(d, pts, 3.5 * S, 1 * S)
         tip, prev = pts[-1], pts[-2]
         a = math.degrees(math.atan2(tip[1] - prev[1], tip[0] - prev[0]))
         if s.tail_tip == 'spade':
@@ -1191,35 +1199,36 @@ class Rig:
                 cv.add(im, None, flat='#120c18')
                 eyes = [(5, -1)]
         elif s.helm == 'drake':
-            # dragon-head helm: domed skull, frilled back, a long snout with a fanged jaw
+            # dragon knight's great helm: a rounded armet whose visor is shaped like a short dragon
+            # muzzle, a brow ridge, swept cheek fins and horns; the eye slit glows (it is a knight, not a lizard)
+            scd = lambda pts: sc([(x * 0.88, y * 0.88 + 0.5) for x, y in pts])
             if s.horns:
                 im, d = cv.new()
                 far = [(x - 2.5, y + 0.5) for x, y in HORNS[s.horn_shape]]
-                poly(d, sc(far))
+                poly(d, scd(far))
                 cv.add(im, RAMPS[s.horns], darken=1)
             im, d = cv.new()
-            for a, b, t in [((-6, -3), (-6, 1), (-12, -3)), ((-6, 1), (-5, 5), (-11, 4)), ((-5, -6), (-2, -7), (-9, -10))]:
-                poly(d, sc([a, t, b]))
+            for a, b, t in [((-6, -2), (-6, 2), (-11, -1)), ((-6, 2), (-5, 5), (-10, 5))]:
+                poly(d, scd([a, t, b]))
             cv.add(im, RAMPS[s.crest_ramp or s.trim], darken=1)
             im, d = cv.new()
-            poly(d, sc([(-6, -4), (-4, -8), (1, -8), (5, -6), (8, -4), (12, -2.5), (12.5, 0), (9, 1), (10, 2.5),
-                        (7, 4), (4, 7), (-5, 7), (-7, 2)]))
+            poly(d, scd([(-6, -5), (-4, -8), (2, -8), (5, -6), (7, -3), (9.5, 0), (8, 2), (6, 5), (-5, 7), (-7, 2)]))
             cv.add(im, ra, sep=True)
             im, d = cv.new()
-            d.line([P(*p) for p in sc([(-3, -8), (4, -6), (11, -2.5)])], fill=1, width=1)
+            # brow ridge + gilded crest line over the dome, a gorget band
+            d.line([P(*p) for p in scd([(-4, -8), (3, -7.5), (6.5, -3.5)])], fill=1, width=1)
+            d.line([P(*p) for p in scd([(-6, 3), (0, 3)])], fill=1, width=1)
             cv.add(im, RAMPS[s.trim], rim=False)
             im, d = cv.new()
-            d.line([P(*p) for p in sc([(2, -3), (6, -3)])], fill=1, width=max(1, int(1.4 * S)))
-            d.line([P(*p) for p in sc([(9, 1), (6, 2)])], fill=1, width=1)
+            d.line([P(*p) for p in scd([(2, -2.5), (8, -1)])], fill=1, width=max(1, int(1.4 * S)))
+            for x, y in ((5, 2), (7, 1.5)):
+                d.point(P(*scd([(x, y)])[0]), fill=1)
             cv.add(im, None, flat=DARK)
-            im, d = cv.new()
-            d.point([P(*p) for p in sc([(10, 2), (8, 2.5)])], fill=1)
-            cv.add(im, None, flat='#f4efdc')
             if s.horns:
                 im, d = cv.new()
-                poly(d, sc(HORNS[s.horn_shape]))
+                poly(d, scd(HORNS[s.horn_shape]))
                 cv.add(im, RAMPS[s.horns], sep=True)
-            eyes = [(4, -3), (5, -3)]
+            eyes = [(4, -2), (5, -2), (6, -1.5)]
         elif s.helm == 'sallet':
             im, d = cv.new()
             poly(d, sc([(-7, -3), (-4, -7), (3, -7), (6, -3), (7, 3), (-2, 3), (-6, 4), (-9, 5), (-8, 1)]))

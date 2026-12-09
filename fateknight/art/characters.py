@@ -63,63 +63,66 @@ KNIGHTS = {
                  build='heavy', cape=False, skirt='tattered', skirt_cloth='cloth_dk', skirt_len=0.7,
                  tabard=True, tab_len=12, tab_trim=True, emblem='cross', pauldron='spiked',
                  spike_ramp='dark_plate', paul=5.5, wisps='teal', glow='teal', smear='teal'),
-    # ---- Dragon family (K081-K090): drake helms, horns, membrane wings, tails, sleek tapered plate ----
-    # K081 Draevor: red-gold scale plate, dragon-head helm, swept horns, tattered red cape, flame blade.
-    'k081': Spec(armor='drake_red', trim='gold', cloth='red', helm='drake', horns='bone', horn_shape='back',
-                 crest_ramp='gold', weapon='runeblade', blade='ember', style='melee1h', sleek=True, scales=True,
-                 rim='orange', tail='drake_red', tattered=True, cape_len=3, pauldron='spiked', spike_ramp='gold',
-                 eyes='orange', glow='orange', smear='fire'),
-    # K082 Vyra: olive-gold wyvern lancer, big bat wings, hooked scythe-glaive, light and fast.
-    'k082': Spec(armor='wyvern', trim='gold', cloth=None, cape=False, helm='drake', horns='gold', horn_shape='up',
-                 crest_ramp='gold', weapon='scythe', blade='steel_lt', style='melee2h', build='light', sleek=True,
-                 rim='gold', dwings='wyvern_mem', wing_bone='wyvern', wing_size=1.15, tail='wyvern',
-                 pauldron='spiked', spike_ramp='gold', eyes='gold', glow='gold', smear='wyvern'),
-    # K083 Ostrax: bone-white dracolich, glowing ribcage, ragged green cloak and ghost wings, trident staff.
-    'k083': Spec(armor='bone_w', trim='bone', cloth='ghost', helm='drake', horns='bone_w', horn_shape='back',
-                 crest_ramp='bone', weapon='orbstaff', style='staff', build='light', sleek=True, rim='lich',
-                 ribs='lich', tattered=True, tabard=True, tab_cloth='ghost', tab_len=14, tab_trim=True,
-                 dwings='ghost', wing_bone='bone_w', wing_rag=True, wing_size=0.85, eyes='lich', glow='lich',
-                 smear='lich', paul=3.5, pauldron='spiked', spike_ramp='bone_w'),
-    # K084 Ignavar: black-and-lava scale plate, heavy, molten greataxe, ember cape, horns.
-    'k084': Spec(armor='obsidian', trim='lava', cloth='drake_red', helm='drake', horns='obsidian', horn_shape='back',
-                 crest_ramp='lava', weapon='greataxe', blade='lava', style='melee2h', build='heavy', sleek=True,
-                 scales=True, rim='orange', tail='obsidian', tattered=True, cape_len=2, pauldron='spiked',
-                 spike_ramp='lava', paul=5, eyes='orange', glow='orange', smear='fire', spikes=True),
-    # K085 Kryssia: ice-blue plate, frost cape, upright ice horns, icy halberd.
-    'k085': Spec(armor='steel_w', helm_ramp='ice', trim='ice', cloth='frost_cl', helm='drake', horns='ice', horn_shape='up',
-                 crest_ramp='ice', weapon='halberd', blade='ice', style='melee2h', sleek=True, rim='ice',
-                 tattered=True, cape_len=4, tabard=True, tab_cloth='sky', tab_len=12, tab_trim=True, emblem='sun',
-                 pauldron='layered', eyes='ice', glow='ice', smear='ice'),
-    # K086 Volkar: violet plate with gold, storm wings, long thunder lance.
-    'k086': Spec(armor='storm', trim='gold_lt', cloth='storm', helm='drake', horns='gold', horn_shape='up',
-                 crest_ramp='gold_lt', weapon='spear', blade='gold_lt', style='melee2h', sleek=True, rim='storm',
-                 dwings='storm', wing_bone='gold', wing_size=0.9, tattered=True, cape=False, skirt='tattered',
-                 skirt_cloth='storm', skirt_len=0.55, pauldron='spiked', spike_ramp='gold_lt', eyes='storm',
-                 glow='storm', smear='storm'),
-    # K087 Abraxen: dark abyss plate with violet scales, curled tail, curved abyss blade, sigil hand.
-    'k087': Spec(armor='abyss', trim='abyss_v', cloth='abyss_v', helm='drake', horns='abyss_v', horn_shape='ram',
-                 crest_ramp='abyss_v', weapon='sabre', blade='abyss_v', offhand='sigil', style='melee1h', sleek=True,
-                 scales=True, rim='abyss', tail='abyss_v', tail_tip='curl', tail_len=1.15, cape=False,
-                 skirt='tattered', skirt_cloth='abyss_v', skirt_len=0.6, mantle='abyss', scarf=True,
+    # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
+    # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
+    # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.
+    # K081 Draevor: red-brown scale plate, gold trim, dark-red tattered cape, flame greatsword.
+    'k081': Spec(armor='drake_red', helm_ramp='drake_red', trim='gold', cloth='blood', under='obsidian', helm='drake', horns='bone',
+                 horn_shape='back', crest_ramp='gold', weapon='greatsword', blade='ember', style='melee2h',
+                 sleek=True, scales=True, rim='orange', tattered=True, cape_len=3, tabard=True, tab_cloth='obsidian',
+                 tab_len=11, tab_trim=True, pauldron='layered', paul=5, eyes='orange', glow='orange', smear='fire'),
+    # K082 Vyra: olive-gold wyvern plate, bat wings, scythe-halberd, tattered olive cloth.
+    'k082': Spec(armor='wyvern', helm_ramp='wyvern', trim='gold', cloth='wyvern_mem', helm='drake', horns='gold',
+                 horn_shape='back', crest_ramp='gold', weapon='scythe', blade='steel_lt', style='melee2h', build='light',
+                 sleek=True, rim='gold', dwings='wyvern_mem', wing_bone='gold', wing_size=1.0, cape=False,
+                 skirt='tattered', skirt_cloth='wyvern_mem', skirt_len=0.55, pauldron='spiked', spike_ramp='gold',
+                 eyes='gold', glow='gold', smear='wyvern'),
+    # K083 Ostrax: bone-white plate over glowing green ribs, ragged green cloak and tabard, trident staff.
+    'k083': Spec(armor='bone_w', helm_ramp='bone_w', trim='bronze', cloth='ghost', helm='drake', horns='bone_w',
+                 horn_shape='back', crest_ramp='bone', weapon='trident', blade='bone_w', style='staff', sleek=True,
+                 rim='lich', ribs='lich', tattered=True, cape_len=3, tabard=True, tab_cloth='ghost', tab_len=14,
+                 tab_trim=True, emblem='rune', pauldron='spiked', spike_ramp='bone_w', paul=4.5, eyes='lich',
+                 glow='lich', smear='lich'),
+    # K084 Ignavar: red scale plate with obsidian, molten cracks, crimson cape, big flaming axe.
+    'k084': Spec(armor='drake_red', helm_ramp='obsidian', trim='lava', cloth='obsidian', helm='drake',
+                 horns='obsidian', horn_shape='back', crest_ramp='lava', weapon='greataxe', blade='ember',
+                 style='melee2h', build='heavy', sleek=True, scales=True, rim='orange', tattered=True, cape_len=2,
+                 cape_cloth='blood', tabard=True, tab_cloth='obsidian', tab_len=12, tab_trim=True,
+                 pauldron='spiked', spike_ramp='lava', paul=5.5, eyes='orange', glow='orange', smear='fire'),
+    # K085 Kryssia: silver-white plate with ice-blue helm and trim, pale frost cape, icy halberd.
+    'k085': Spec(armor='steel_w', helm_ramp='steel_w', trim='ice', cloth='frost_cl', helm='drake', horns='ice',
+                 horn_shape='up', crest_ramp='ice', weapon='halberd', blade='ice', style='melee2h', sleek=True,
+                 rim='ice', tattered=True, cape_len=4, tabard=True, tab_cloth='sky', tab_len=12, tab_trim=True,
+                 emblem='sun', pauldron='layered', eyes='ice', glow='ice', smear='ice'),
+    # K086 Volkar: dark violet plate with gold, tattered storm cloak, long lightning lance.
+    'k086': Spec(armor='abyss', helm_ramp='abyss', trim='gold_lt', cloth='storm', helm='drake', horns='gold',
+                 horn_shape='up', crest_ramp='gold_lt', weapon='spear', blade='gold_lt', style='melee2h', sleek=True,
+                 rim='storm', tattered=True, cape_len=2, tabard=True, tab_cloth='storm', tab_len=12, tab_trim=True,
+                 emblem='sun', pauldron='spiked', spike_ramp='gold_lt', eyes='storm', glow='storm', smear='storm'),
+    # K087 Abraxen: dark abyss plate with violet scales, violet tatters, curved purple blade, whip tail.
+    'k087': Spec(armor='gunmetal', helm_ramp='gunmetal', trim='abyss_v', cloth='abyss_v', helm='drake', horns='abyss_v',
+                 horn_shape='ram', crest_ramp='abyss_v', weapon='sabre', blade='abyss_v', offhand='sigil',
+                 style='melee1h', sleek=True, scales=True, rim='abyss', tail='abyss_v', tail_tip='curl',
+                 tail_len=0.8, tattered=True, cape_len=2, skirt='tattered', skirt_cloth='abyss_v', skirt_len=0.6,
                  pauldron='spiked', spike_ramp='abyss_v', eyes='abyss', glow='abyss', smear='abyss'),
-    # K088 Orund: ancient stone-bronze heavy, ram horns, mossy mantle, stone maul, folded stone wings.
-    'k088': Spec(armor='ancient', trim='bronze', cloth='moss_cl', helm='drake', horns='bone', horn_shape='ram',
-                 crest_ramp='moss_cl', weapon='maul', style='melee2h', build='heavy', sleek=True, scales=True,
-                 rim='gold', tail='ancient', tail_tip='spikes', mantle='moss_cl', tattered=True, cape_len=1,
-                 tabard=True, tab_cloth='moss_cl', tab_len=13, tab_trim=True, dwings='ancient', wing_bone='bronze',
-                 wing_size=0.75, pauldron='layered', paul=6, eyes='gold', glow='gold', smear='stone'),
-    # K089 Aurelys: celestial white-gold, feathered wings, sky tabard, orb staff with a ring.
-    'k089': Spec(armor='celest', trim='gold_lt', cloth='celest', helm='drake', horns='gold_lt', horn_shape='up',
-                 crest_ramp='gold_lt', weapon='orbstaff', style='staff', build='light', sleek=True, rim='gold',
-                 wings='celest', cape=False, skirt='tattered', skirt_cloth='celest', skirt_len=0.85, tabard=True,
-                 tab_cloth='sky', tab_len=14, tab_trim=True, emblem='sun', paul=3, eyes='cyan', glow='cyan',
-                 smear='gold'),
-    # K090 Kaidrax: crimson-gold emperor, crown over horns, crimson fur cape, dragon sceptre, tail.
-    'k090': Spec(armor='gold', trim='gold_lt', cloth='fur', helm='drake', horns='gold_lt', horn_shape='crown',
-                 crest_ramp='gold_lt', crown=True, weapon='sceptre', style='melee1h', build='heavy', sleek=True,
-                 scales=True, rim='orange', tail='imperial', cape_len=5, mantle='fur', tabard=True,
-                 tab_cloth='imperial', tab_len=14, tab_trim=True, emblem='sun', pauldron='layered', paul=5.5,
-                 eyes='red', glow='orange', smear='gold'),
+    # K088 Orund: massive stone-bronze brute, mossy mantle and tabard, spiral shell pauldron, stone maul.
+    'k088': Spec(armor='ancient', helm_ramp='ancient', trim='bronze', cloth='moss_cl', helm='drake', horns='bone',
+                 horn_shape='ram', crest_ramp='moss_cl', weapon='maul', style='melee2h', build='heavy', sleek=True,
+                 scales=True, rim='gold', mantle='moss_cl', tattered=True, cape_len=1, tabard=True,
+                 tab_cloth='moss_cl', tab_len=13, tab_trim=True, pauldron='shell', paul=6, eyes='gold', glow='gold',
+                 smear='stone'),
+    # K089 Aurelys: celestial white-silver plate, feathered wings, sky-blue tabard, orb staff.
+    'k089': Spec(armor='celest', helm_ramp='celest', trim='gold_lt', cloth='celest', helm='drake', horns='gold_lt',
+                 horn_shape='up', crest_ramp='gold_lt', weapon='orbstaff', style='staff', build='light', sleek=True,
+                 rim='gold', wings='celest', cape=False, skirt='tattered', skirt_cloth='celest', skirt_len=0.85,
+                 tabard=True, tab_cloth='sky', tab_len=14, tab_trim=True, emblem='sun', paul=3, eyes='cyan',
+                 glow='cyan', smear='gold'),
+    # K090 Kaidrax: crimson-gold emperor, crown over the horns, fur collar, crimson robe and cape, sceptre.
+    'k090': Spec(armor='gold', helm_ramp='gold', trim='gold_lt', cloth='imperial', cape_cloth='fur', helm='drake',
+                 horns='gold_lt', horn_shape='crown', crest_ramp='gold_lt', crown=True, weapon='sceptre',
+                 style='melee1h', build='heavy', sleek=True, scales=True, rim='orange', cape_len=5, mantle='fur',
+                 skirt='robe', skirt_cloth='imperial', skirt_len=0.95, tabard=True, tab_cloth='imperial', tab_len=14,
+                 tab_trim=True, emblem='sun', pauldron='layered', paul=5.5, eyes='red', glow='orange', smear='gold'),
 }
 
 ENEMIES = {

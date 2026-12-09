@@ -70,13 +70,15 @@ def draw(p: dict):
         for x in (-8, -4, 0, 4):
             d.point(P(*body([(bx + x, by + 1)])[0]), fill=1)
         cv.add_overlay(im, GLOW['lich'][1])
-    # moss mane
+    if not wyrm:
+        # moss mane
+        im, d = cv.new()
+        poly(d, body([(bx - 2, by - 10), (bx + 8, by - 11), (bx + 16, by - 7), (bx + 15, by - 1), (bx + 6, by - 5), (bx - 2, by - 6)]))
+        cv.add(im, PAL['mane'])
+    # thorn crest (wyrm: small vertebral spines)
     im, d = cv.new()
-    poly(d, body([(bx - 2, by - 10), (bx + 8, by - 11), (bx + 16, by - 7), (bx + 15, by - 1), (bx + 6, by - 5), (bx - 2, by - 6)]))
-    cv.add(im, PAL['mane'])
-    # thorn crest
-    im, d = cv.new()
-    for i, (x, h) in enumerate([(-12, 6), (-7, 8), (-2, 10), (3, 9), (8, 8), (12, 6)]):
+    for i, (x, h) in enumerate([(-12, 6), (-7, 8), (-2, 10), (3, 9), (8, 8), (12, 6)] if not wyrm else
+                               [(-12, 3), (-7, 4), (-2, 4), (3, 4), (8, 3)]):
         base = body([(bx + x - 2, by - 8), (bx + x + 2, by - 9), (bx + x - 1 - i * 0.3, by - 9 - h)])
         poly(d, base)
     cv.add(im, PAL['horn'])
@@ -86,6 +88,31 @@ def draw(p: dict):
     hx, hy = body([(bx + 17, by - 6)])[0]
     ha = p.get('head', 0)
     jaw = p.get('jaw', 0)
+    if wyrm:
+        # long serpentine neck of vertebrae rising from the shoulders to a small horned skull
+        sh = body([(bx + 10, by - 6)])[0]
+        hx, hy = hx + 6 + ha * 0.1, hy - 13 + ha * 0.25
+        mid = ((sh[0] + hx) / 2 + 3, (sh[1] + hy) / 2 + 2)
+        im, d = cv.new(); limb(d, [sh, mid, (hx - 2, hy + 1)], 4); cv.add(im, PAL['body'], darken=1)
+        im, d = cv.new()
+        for t in (0.25, 0.5, 0.75):
+            q = (sh[0] + (hx - sh[0]) * t + 1, sh[1] + (hy - sh[1]) * t + 1)
+            d.point(P(*q), fill=1)
+        cv.add(im, None, flat='#0d1a16')
+        hs = lambda pts: rot([(x * 0.85, y * 0.8) for x, y in pts], (hx, hy), ha)
+        im, d = cv.new()
+        poly(d, hs([(0, 3 + jaw * 2), (8, 3 + jaw * 4), (13, 3 + jaw * 5), (13, 5 + jaw * 5), (2, 6)]))
+        cv.add(im, PAL['body'], darken=1)
+        im, d = cv.new()
+        poly(d, hs([(-4, -2), (2, -5), (9, -3), (15, -1), (15, 2), (8, 3), (0, 4), (-4, 3)]))
+        cv.add(im, PAL['body'])
+        im, d = cv.new()
+        poly(d, hs([(-3, -2), (-9, -8), (-1, -4)]))
+        cv.add(im, PAL['horn'])
+        im, d = cv.new()
+        d.point(P(*hs([(5, -1)])[0]), fill=1); d.point(P(*hs([(6, -1)])[0]), fill=1)
+        cv.add_overlay(im, PAL['eye'])
+        return cv.render()
     hs = lambda pts: rot(pts, (hx, hy), ha)
     im, d = cv.new()
     poly(d, hs([(0, 6 + jaw * 2), (8, 4 + jaw * 4), (14, 4 + jaw * 5), (14, 6 + jaw * 5), (3, 9)]))
