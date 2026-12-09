@@ -114,6 +114,15 @@ function art(classId: string, rarity: number, w = 56): HTMLElement {
 }
 
 // ------------------------------------------------------------------ app
+/** rarity aura behind a revealed card: a burst on reveal and a pulsing halo (rare+), rays (5+), sparkles (6+) */
+function auraFx(r: number): HTMLElement | null {
+  if (r < 2) return null;
+  return h(`div.sm-aura.a${r}`, {},
+    r >= 5 ? h('div.sm-rays') : null,
+    r >= 6 ? h('div.sm-spk', {}, ...Array.from({ length: r === 7 ? 10 : 6 }, (_, i) =>
+      h('i', { style: `left:${(i * 41 + 7) % 100}%;top:${(i * 59 + 13) % 100}%;animation-delay:${(i * 0.37) % 1.8}s` }))) : null);
+}
+
 export class App {
   p: Profile;
   root: HTMLElement;
@@ -563,6 +572,7 @@ export class App {
       return el;
     })) : null;
     const card = h(`div.sm-card.au-r${best.rarity}`, {},
+      auraFx(best.rarity),
       h('img', { src: `assets/cards/${best.classId}.webp`, alt: '', draggable: 'false' }),
       h('div.sm-shine'),
       h('div.sm-corner.tl'), h('div.sm-corner.tr'), h('div.sm-corner.bl'), h('div.sm-corner.br'));
@@ -595,10 +605,20 @@ export class App {
     w?.();
   }
 
-  /** ten-pull: every card face down, turning over in quick succession; stays until dismissed */
+  /**
+   * ten-pull: every card face down; they turn over one after another (~1 s each: a 0.55 s flip, then a
+   * beat), rare+ cards burst and keep a pulsing halo in their rarity colour. Tapping the overlay or
+   * "เปิดทั้งหมด" turns the rest over at once. Stays until dismissed.
+   */
   showSummary(pulls: SummonPull[], flip: boolean) {
     const best = pulls.reduce((a, b) => (b.rarity > a.rarity ? b : a), pulls[0]);
-    const cards = pulls.map((g, i) => {
+    const timers: number[] = [];
+    const turn = (el: HTMLElement, g: SummonPull, sound: boolean) => {
+      if (el.classList.contains('on')) return;
+      el.classList.add('on');
+      if (sound) audio.play('sm_flip', 0, 1, g.rarity);
+    };
+    const cards = pulls.map(g => {
       const c = CLASSES[g.classId];
       const inner = h('div.sm-fin', {},
         h('div.sm-back', {}, h('span', {}, '✦')),
@@ -611,20 +631,41 @@ export class App {
           h('div.sub', {}, `Growth ${g.growth}`)));
       const el = h(`div.sm-flip.r${g.rarity}` + (g === best ? '.best' : ''), {
         style: `--rc: var(--r${g.rarity})`,
-        onclick: () => { if (g.real && knight(this.p, g.uuid)) this.openKnight(g.uuid); },
-      }, inner);
-      if (!flip || g === best) el.classList.add('on');
-      else setTimeout(() => { el.classList.add('on'); audio.play('sm_flip', 0, 1, g.rarity); }, 250 + i * 140);
-      return el;
+        onclick: () => { if (el.classList.contains('on') && g.real && knight(this.p, g.uuid)) this.openKnight(g.uuid); },
+      }, auraFx(g.rarity), inner);
+      return { el, g };
     });
+    const allBtn = h('button', {}, 'เปิดทั้งหมด');
+    const revealAll = () => {
+      for (const t of timers) clearTimeout(t);
+      timers.length = 0;
+      let loud = -1;
+      for (const { el, g } of cards) if (!el.classList.contains('on')) { el.classList.add('on', 'quick'); loud = Math.max(loud, g.rarity); }
+      if (loud >= 0) audio.play('sm_flip', 0, 1, loud);
+      allBtn.remove();
+    };
+    allBtn.onclick = (e: Event) => { e.stopPropagation(); revealAll(); };
+    // the best card was already shown by the reveal: it stays face up; the rest turn in grid order
+    const order = cards.filter(x => !flip || x.g !== best);
+    if (!flip) for (const { el } of cards) el.classList.add('on', 'quick');
+    else {
+      cards.find(x => x.g === best)?.el.classList.add('on', 'quick');
+      order.forEach(({ el, g }, k) => timers.push(window.setTimeout(() => {
+        turn(el, g, true);
+        if (k === order.length - 1) allBtn.remove();
+      }, 450 + k * 1000)));
+    }
     const box = h('div.sm-summary', {},
       h('h2', {}, `ผลการอัญเชิญ x${pulls.length}`),
-      h('div.sm-grid', {}, ...cards),
-      h('div.sm-actions', {}, h('span.dim', {}, pulls.some(g => g.real) ? 'แตะการ์ดเพื่อดูอัศวิน' : ''), h('button.primary.big', { onclick: () => this.backToAltar() }, 'กลับแท่นอัญเชิญ')));
+      h('div.sm-grid', {}, ...cards.map(x => x.el)),
+      h('div.sm-actions', {}, h('span.dim', {}, pulls.some(g => g.real) ? 'แตะการ์ดเพื่อดูอัศวิน' : ''),
+        flip && order.length ? allBtn : null,
+        h('button.primary.big', { onclick: () => { revealAll(); this.backToAltar(); } }, 'กลับแท่นอัญเชิญ')));
     this.root.classList.add('hidden');
     if (!this.smOv) { this.smOv = h('div.sm-ov.fk'); document.body.append(this.smOv); }
     this.smOv.className = 'sm-ov fk summary';
-    this.smOv.onpointerdown = null;
+    // tapping anywhere outside a card or button turns the rest over at once
+    this.smOv.onpointerdown = (e: Event) => { if (!(e.target as HTMLElement).closest('button, .sm-flip.on')) revealAll(); };
     this.smOv.replaceChildren(box);
   }
 

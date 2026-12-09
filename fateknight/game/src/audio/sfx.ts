@@ -359,6 +359,12 @@ class AudioEngine {
         this.noise(t, 0.05, 0.25 * v, 'bandpass', 3200, 1600, { q: 2 });
         this.tone('triangle', 1200, 800, t, 0.05, 0.05 * v);
         if (p >= 2) this.tone('sine', [0, 0, 1047, 1319, 1568, 1976, 2349, 2637][p] ?? 1568, [0, 0, 1047, 1319, 1568, 1976, 2349, 2637][p] ?? 1568, t + 0.03, 0.5, 0.05 * v, { verb: 1 });
+        if (p >= 3) {     // rare+ ring out: a rising arpeggio that grows with rarity, a shimmer, and a low thump from 4
+          const base = [0, 0, 0, 659, 784, 880, 988, 1047][p] ?? 784;
+          [1, 1.26, 1.5, 2].slice(0, p - 1).forEach((k, i) => this.tone('triangle', base * k, base * k, t + 0.06 + i * 0.07, 0.8, 0.05 * v, { verb: 1.3 }));
+          this.swell('noise', 3000, 9000, t, 0.5 + p * 0.08, 0.05 * v, { q: 3, peak: 0.3 });
+          if (p >= 4) this.tone('sine', 110, 55, t, 0.5, 0.25 * v);
+        }
         break;
     }
   }

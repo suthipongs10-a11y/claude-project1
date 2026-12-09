@@ -73,15 +73,20 @@ const SP = { hand: [0.735, 0.44], halo: [0.51, 0.18], tip: [0.72, 0.86] };
 
 // ------------------------------------------------------------------ pacing per rarity (ms at 1x)
 const GLIDE = [950, 1000, 1050, 1100, 1150, 1200, 1250, 1300];
-const CHARGE = [800, 850, 950, 1050, 1100, 1150, 1200, 1300];
-const AWAKEN = [0, 0, 650, 850, 950, 1350, 1500, 1750];
+const CHARGE = [800, 850, 950, 1050, 1100, 1150, 1200, 1600];
+const AWAKEN = [0, 0, 650, 850, 2000, 2500, 2800, 3200];
 const PILLAR = [480, 560, 600, 750];
-const SPIRIT = [0, 0, 0, 0, 1900, 2350, 2750, 3250];
+/** spirit: appear, lower its gaze, held blessing, raise, strike (fractions in spiritCall); it lingers LINGER after the strike */
+const SPIRIT = [0, 0, 0, 0, 3500, 4300, 5300, 6200];
+const LINGER = [0, 0, 0, 0, 1000, 1100, 1200, 1300];
 const SPIRIT_H = [0, 0, 0, 0, 205, 228, 250, 272];
 const SIL = [750, 800, 800, 850, 900, 950, 1000, 1100];
 const BURN = [800, 850, 900, 950, 1000, 1000, 1050, 1150];
-const STEP = [0, 0, 110, 125, 140, 150, 160, 175];
-const HOLD = [450, 550, 450, 450, 500, 600, 700, 900];
+const STEP = [0, 0, 110, 125, 140, 170, 185, 200];
+const HOLD = [450, 550, 450, 450, 500, 750, 1000, 1300];
+/** statues: top of each pedestal (light pillars rise from here) and the chest (wings of light open behind it) */
+const PEDESTAL = [[132, 176], [508, 176]];
+const CHEST = [[132, 72], [508, 72]];
 
 const D = {
   bg: 0, dim: 4, cloud: 6, rays: 12, spirit: 16, statueFx: 30, wisp: 32, dais: 36, stoneBack: 44, altarFx: 52,
@@ -567,52 +572,111 @@ export class SummonScene extends Phaser.Scene {
   /** the statues awaken: halos flare, eyes and swords ignite, beams of light run into the dais */
   private awaken(R: number, col: number, t: number): number {
     const ms = AWAKEN[R];
-    if (R >= 5) {
-      // lightning strikes the statues awake, again and again
-      const strikes: [number, number][] = R === 5 ? [[0, 0], [0.4, 1]] : R === 6 ? [[0, 0], [0.32, 1], [0.66, 2]] : [[0, 0], [0.25, 1], [0.5, 0], [0.72, 2]];
-      for (const [f, who] of strikes) this.at(t + f * ms, () => {
-        if (who === 2) { this.strike(0, col); this.strike(1, col); } else this.strike(who, col);
-      });
-    } else {
+    if (R < 4) {
       this.at(t, () => { this.push(2, W / 2, H / 2, 600); this.ignite(0, col, R); });
       this.at(t + ms * 0.22, () => this.ignite(1, col, R));
+      this.at(t + ms * 0.5, () => { this.statueBeam(0, col, R); this.statueBeam(1, col, R); });
+      if (R >= 3) this.at(t + ms * 0.55, () => this.godRays(col, R, ms));
+      return t + ms;
     }
-    this.at(t + ms * 0.5, () => { this.statueBeam(0, col, R); this.statueBeam(1, col, R); });
-    if (R >= 3) this.at(t + ms * 0.55, () => this.godRays(col, R, ms));
+    // r4+: a staged awakening. The halos flare in three steps (r5+: lightning strikes them), light climbs
+    // the swords, wings of light open behind the statues, pillars rise from the pedestals, then the beams
+    // pulse into the dais.
+    this.at(t, () => this.push(2, W / 2, H / 2, 600));
+    const steps: [number, number, number][] = R === 4 ? [[0, 0, 0.4], [0.08, 1, 0.4], [0.16, 0, 0.7], [0.22, 1, 0.7], [0.3, 0, 1], [0.34, 1, 1]]
+      : R === 5 ? [[0, 0, 0.5], [0.12, 1, 0.5], [0.24, 2, 1]]
+      : R === 6 ? [[0, 0, 0.5], [0.1, 1, 0.5], [0.2, 2, 0.8], [0.3, 2, 1]]
+      : [[0, 0, 0.4], [0.08, 1, 0.4], [0.16, 0, 0.7], [0.22, 1, 0.7], [0.3, 2, 1]];
+    for (const [f, who, lvl] of steps) this.at(t + f * ms, () => {
+      for (const i of who === 2 ? [0, 1] : [who]) R >= 5 ? this.strike(i, col, lvl) : this.ignite(i, col, R, lvl);
+    });
+    this.at(t + ms * 0.4, () => { this.swordClimb(0, col); this.swordClimb(1, col); });
+    this.at(t + ms * 0.5, () => { this.statueWings(0, col, R); this.statueWings(1, col, R); });
+    this.at(t + ms * 0.58, () => { this.pedestalPillar(0, col, R); this.pedestalPillar(1, col, R); });
+    this.at(t + ms * 0.66, () => {
+      for (const i of [0, 1]) this.beamTo(GUARD[i][0], GUARD[i][1], AX + (i ? 12 : -12), DAIS.y - 4, col, R, 6 + R);
+    });
+    this.at(t + ms * 0.7, () => this.godRays(col, R, ms * 0.5));
     return t + ms;
   }
 
-  private ignite(i: number, col: number, R: number) {
+  /** a halo flares up to `lvl` of its full strength */
+  private ignite(i: number, col: number, R: number, lvl = 1) {
     const s = this.statue[i];
     for (const o of [s.flare, s.ring, s.spikes, s.sword]) o.setTint(col);
     s.eye.setTint(pale(col, 0.6));
-    const big = 0.7 + R * 0.08;
-    this.tweens.add({ targets: this.st[i], halo: big, eye: 1, sword: big, duration: 380, ease: 'Cubic.easeOut' });
-    s.spikes.setScale(HALO_R * 0.9 / 112);
-    this.tweens.add({ targets: s.spikes, scale: HALO_R * (1.35 + R * 0.05) / 112, duration: 700, ease: 'Back.easeOut' });
+    const big = (0.7 + R * 0.08) * lvl;
+    this.tweens.add({ targets: this.st[i], halo: big, eye: lvl, sword: lvl >= 1 ? big : this.st[i].sword, duration: 380, ease: 'Cubic.easeOut' });
+    s.spikes.setScale(HALO_R * (0.9 + lvl * 0.2) / 112);
+    this.tweens.add({ targets: s.spikes, scale: HALO_R * (1.1 + lvl * (0.25 + R * 0.05)) / 112, duration: 700, ease: 'Back.easeOut' });
     const [hx, hy] = HALO[i];
-    this.vfx.flare(hx, hy, col, 0.8 + R * 0.05, 500);
-    this.vfx.star(FACE[i][0], FACE[i][1], pale(col, 0.5), 0.5, 500);
-    audio.play('sm_glint', 0, 0.8);
-    audio.play('sm_rune', 0, 0.6, 5 + i * 2);
+    this.vfx.flare(hx, hy, col, (0.5 + R * 0.05) * (0.5 + lvl * 0.5), 500);
+    if (lvl >= 1) this.vfx.ring(hx, hy, col, HALO_R * 3, 600, 1);
+    this.vfx.star(FACE[i][0], FACE[i][1], pale(col, 0.5), 0.3 + lvl * 0.2, 500);
+    audio.play('sm_glint', 0, 0.5 + lvl * 0.3);
+    audio.play('sm_rune', 0, 0.6, Math.round(2 + lvl * 4) + i);
   }
 
-  /** a beam from the statue's sword hands to the dais, with a bead of light running down it */
-  private statueBeam(i: number, col: number, R: number) {
-    const [sx, sy] = GUARD[i], tx = AX + (i ? 12 : -12), ty = DAIS.y - 4;
-    const len = Math.hypot(tx - sx, ty - sy), rot = Math.atan2(-(tx - sx), ty - sy);
-    const w = 0.1 + R * 0.02;
-    const b = this.img('beam', sx, sy, col, w, 0, D.light - 2, 0.75).setOrigin(0.5, 0).setRotation(rot);
-    const c = this.img('beam', sx, sy, 0xffffff, w * 0.35, 0, D.light - 1, 0.8).setOrigin(0.5, 0).setRotation(rot);
-    this.tweens.add({ targets: [b, c], scaleY: len / 384 * 1.05, duration: 420, ease: 'Cubic.easeIn' });
-    const bead = this.img('flare', sx, sy, col, 0.3, 0.3, D.light);
-    this.tweens.add({ targets: bead, x: tx, y: ty, duration: 420, ease: 'Cubic.easeIn', onComplete: () => {
-      bead.destroy();
-      this.vfx.flare(tx, ty, col, 1 + R * 0.08, 400);
-      if (i === 1) { this.shake(260, 0.003 + R * 0.0005); audio.play('sm_absorb', 0, 0.7); }
+  /** light climbs a statue's blade from the tip to the hilt */
+  private swordClimb(i: number, col: number) {
+    const [gx, gy] = GUARD[i], [tx, ty] = TIP[i];
+    const bead = this.img('flare', tx, ty, col, 0.32, 0.32, D.statueFx + 3, 0.9);
+    const tr = this.vfx.trail(bead, 'orb', [col, 0xffffff], 0.3, 20, 500);
+    this.seq.push(tr.em);
+    this.tweens.add({ targets: bead, x: gx, y: gy, duration: 700, ease: 'Sine.easeInOut', onComplete: () => {
+      tr.stop(); bead.destroy();
+      this.vfx.star(gx, gy, pale(col, 0.4), 0.6, 500);
     } });
-    this.tweens.add({ targets: [b, c], alpha: '*=0.55', duration: 120, yoyo: true, repeat: -1, delay: 420 });
+    this.tweens.add({ targets: this.st[i], sword: 1.3, duration: 700 });
+  }
+
+  /** a pair of wings of light opens behind a statue */
+  private statueWings(i: number, col: number, R: number) {
+    const [cx, cy] = CHEST[i];
+    const k = 0.5 + (R - 4) * 0.06;
+    for (const side of [-1, 1]) {
+      const w = this.img('wing', cx + side * 6, cy, col, k * 0.2, k * 0.3, D.statueFx - 1, 0).setOrigin(side < 0 ? 0.94 : 0.06, 0.78).setFlipX(side > 0);
+      this.tweens.add({ targets: w, scaleX: k, scaleY: k, alpha: 0.42 + (R - 4) * 0.05, duration: 900, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: w, scaleY: k * 0.9, rotation: side * -0.06, duration: 1400, yoyo: true, repeat: -1, delay: 900, ease: 'Sine.easeInOut' });
+      this.column.push(w);
+    }
+    audio.play('sm_rise', 0, 0.4);
+  }
+
+  /** a pillar of light rises from a statue's pedestal into the sky */
+  private pedestalPillar(i: number, col: number, R: number) {
+    const [x, y] = PEDESTAL[i];
+    const p = this.img('beam', x, y, col, 0.35 + (R - 4) * 0.05, 0, D.statueFx - 2, 0.32).setOrigin(0.5, 1);
+    this.tweens.add({ targets: p, scaleY: (y + 10) / 384, duration: 700, ease: 'Cubic.easeOut' });
+    this.tweens.add({ targets: p, alpha: 0.18, duration: 600, yoyo: true, repeat: -1, delay: 700, ease: 'Sine.easeInOut' });
+    this.vfx.flare(x, y, col, 1.1, 500);
+    this.column.push(p);
+  }
+
+  /** a statue's beam (r2/r3: a single shot) */
+  private statueBeam(i: number, col: number, R: number) {
+    this.beamTo(GUARD[i][0], GUARD[i][1], AX + (i ? 12 : -12), DAIS.y - 4, col, R, 1);
+  }
+
+  /** a beam of light from (sx, sy) to (tx, ty) with `pulses` beads of light running down it */
+  private beamTo(sx: number, sy: number, tx: number, ty: number, col: number, R: number, pulses: number, gap = 380) {
+    const len = Math.hypot(tx - sx, ty - sy), rot = Math.atan2(-(tx - sx), ty - sy);
+    const w = 0.1 + Math.min(R, 6) * 0.02;
+    const b = this.img('beam', sx, sy, col, w, 0, D.light - 2, 0.7).setOrigin(0.5, 0).setRotation(rot);
+    const c = this.img('beam', sx, sy, 0xffffff, w * 0.35, 0, D.light - 1, 0.7).setOrigin(0.5, 0).setRotation(rot);
+    this.tweens.add({ targets: [b, c], scaleY: len / 384 * 1.05, duration: 420, ease: 'Cubic.easeIn' });
+    this.tweens.add({ targets: [b, c], alpha: '*=0.5', duration: gap / 2, yoyo: true, repeat: -1, delay: 420 });
     this.column.push(b, c);
+    for (let k = 0; k < pulses; k++) this.at(k * gap, () => {
+      if (!b.active) return;
+      const bead = this.img('flare', sx, sy, col, k ? 0.22 : 0.3, k ? 0.22 : 0.3, D.light);
+      this.tweens.add({ targets: bead, x: tx, y: ty, duration: 420, ease: 'Cubic.easeIn', onComplete: () => {
+        bead.destroy();
+        this.vfx.flare(tx, ty, col, (k ? 0.6 : 1) + R * 0.06, 360);
+        if (k === 0 && tx > AX) { this.shake(260, 0.003 + R * 0.0005); audio.play('sm_absorb', 0, 0.7); }
+        else if (k && tx > AX) audio.play('sm_rune', 0, 0.35, k % 8);
+      } });
+    });
   }
 
   /** screen-wide rays from the sky opening */
@@ -671,103 +735,177 @@ export class SummonScene extends Phaser.Scene {
     return t + ms;
   }
 
-  /** r4+: the God-Knight's spirit forms in the sky, raises its power and drives it into the dais */
-  private spiritCall(R: number, col: number, t: number): number {
-    const ms = SPIRIT[R], h = SPIRIT_H[R];
+  /** one ghost of the God-Knight: a soft aura layer and a core, revealed by a crop (pouring down from the halo) */
+  private ghost(x: number, top: number, h: number, col: number, alpha: number, depth: number, o: { flip?: boolean; rise?: number; ms: number; aura?: number }) {
     const src = this.textures.get('sm_spirit').getSourceImage() as HTMLImageElement;
     const tw = src.width, th = src.height, s = h / th;
+    const y0 = top + (o.rise ?? 18);
+    const aura = this.img('sm_spirit', x, y0, col, s * 1.07, s * 1.04, depth, 0).setOrigin(0.5, 0).setFlipX(!!o.flip);
+    const core = this.img('sm_spirit', x, y0, pale(col, 0.2), s, s, depth + 1, 0).setOrigin(0.5, 0).setFlipX(!!o.flip);
+    const layers = [aura, core];
+    const v = { k: 0 };
+    for (const l of layers) l.setCrop(0, 0, tw, 0);
+    this.tweens.add({ targets: v, k: 1, duration: o.ms, ease: 'Sine.easeInOut', onUpdate: () => { for (const l of layers) l.setCrop(0, 0, tw, th * v.k); } });
+    this.tweens.add({ targets: aura, alpha: o.aura ?? alpha * 0.4, duration: o.ms });
+    this.tweens.add({ targets: core, alpha, duration: o.ms });
+    this.tweens.add({ targets: layers, y: top, duration: o.ms * 1.6, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: aura, scaleX: s * 1.12, scaleY: s * 1.08, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.spiritImgs.push(...layers);
+    /** a point on the ghost, from texture fractions (mirrored with the ghost) */
+    const at = (fx: number, fy: number) => [x + ((o.flip ? 1 - fx : fx) - 0.5) * tw * s, core.y + fy * th * s] as const;
+    return { aura, core, s, tw, th, at };
+  }
+
+  /** r4+: the God-Knight's spirit forms in the sky, lowers its gaze to the dais, holds its blessing, then
+   *  raises its power and drives it down; r5+ more spirits join, r7 a crowned giant watches from above */
+  private spiritCall(R: number, col: number, t: number): number {
+    const ms = SPIRIT[R], h = SPIRIT_H[R];
     const top = R >= 6 ? 2 : 8, x = AX;
-    const appear = ms * 0.45, raise = ms * 0.3, descend = ms - appear - raise;
-    const hand = () => [x + (SP.hand[0] - 0.5) * tw * s + (core.x - x), core.y + SP.hand[1] * th * s] as const;
-    let core!: Img;
+    const appear = ms * 0.3, gaze = ms * 0.17, hold = ms * 0.18, raise = ms * 0.17, descend = ms - appear - gaze - hold - raise;
+    const coreA = R >= 6 ? 0.52 : 0.6;
+    let main!: ReturnType<SummonScene['ghost']>;
+    let wings: Img[] = [];
+    const flank: ReturnType<SummonScene['ghost']>[] = [];
     this.at(t, () => {
-      audio.play('sm_spirit', 0, 0.6 + (R - 4) * 0.12, (ms + 1800) / 1000);
+      audio.play('sm_spirit', 0, 0.6 + (R - 4) * 0.12, (ms + LINGER[R] + 1200) / 1000);
       this.push(2, W / 2, H / 2, 700);
       // the clouds part for it
       if (R >= 5) this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: c.x + (c.x < AX ? -90 : 90), duration: 1400, ease: 'Sine.easeInOut', delay: i * 40 }));
-      this.tweens.add({ targets: this.lv, sky: 0.4 + (R - 4) * 0.08, duration: appear });
+      this.tweens.add({ targets: this.lv, sky: (R === 7 ? 0.6 : 0.4 + (R - 4) * 0.06), duration: appear });
       this.skyGlow.setTint(col);
-      const back = this.img('flare', x, top + h * 0.32, col, 0.5, 0.8, D.spirit - 1, 0);
-      this.tweens.add({ targets: back, scaleX: 2.4 + (R - 4) * 0.3, scaleY: 3.4, alpha: 0.22, duration: appear, ease: 'Sine.easeOut' });
-      // three layers of the same ghost: a wide soft aura, a drifting echo, the bright core
-      const y0 = top + 18;
-      const aura = this.img('sm_spirit', x, y0, col, s * 1.07, s * 1.04, D.spirit, 0).setOrigin(0.5, 0);
-      const echo = this.img('sm_spirit', x, y0, col, s * 1.015, s * 1.015, D.spirit + 1, 0).setOrigin(0.5, 0);
-      core = this.img('sm_spirit', x, y0, pale(col, 0.2), s, s, D.spirit + 2, 0).setOrigin(0.5, 0);
-      this.spiritImgs = [back, aura, echo, core];
-      const layers = [aura, echo, core];
-      // it pours down from the halo: a crop that opens top to bottom
-      const v = { k: 0 };
-      for (const o of layers) o.setCrop(0, 0, tw, 0);
-      this.tweens.add({ targets: v, k: 1, duration: appear, ease: 'Sine.easeInOut', onUpdate: () => { for (const o of layers) o.setCrop(0, 0, tw, th * v.k); } });
-      this.tweens.add({ targets: aura, alpha: 0.24, duration: appear });
-      this.tweens.add({ targets: echo, alpha: 0.16, duration: appear });
-      this.tweens.add({ targets: core, alpha: 0.6, duration: appear });
-      this.tweens.add({ targets: layers, y: top, duration: appear + raise, ease: 'Sine.easeOut' });
-      this.tweens.add({ targets: aura, scaleX: s * 1.12, scaleY: s * 1.08, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const back = this.img('flare', x, top + h * 0.32, col, 0.5, 0.8, D.spirit - 3, 0);
+      this.tweens.add({ targets: back, scaleX: 2.4 + (R - 4) * 0.3, scaleY: 3.4, alpha: 0.2, duration: appear, ease: 'Sine.easeOut' });
+      this.spiritImgs = [back];
+      // r7: a crowned giant, faint, filling the sky behind everything
+      if (R === 7) {
+        const g = this.ghost(x, -46, 390, col, 0.16, D.spirit - 2, { ms: appear * 1.2, aura: 0.1 });
+        const [cx, cy] = g.at(SP.halo[0], SP.halo[1]);
+        const crown = this.img('mc_crown', cx, cy + 46 - 18, pale(col, 0.3), 0.2, 0.2, D.spirit - 1, 0);
+        this.tweens.add({ targets: crown, scale: 0.75, alpha: 0.45, duration: appear * 1.2, ease: 'Sine.easeOut' });
+        this.tweens.add({ targets: crown, rotation: Math.PI * 2, duration: 20000, repeat: -1 });
+        this.spiritImgs.push(crown);
+        // a second, counter-turning fan of rays: the sky opening blazes
+        const rays = this.img('sm_rays', 322, -14, pale(col, 0.3), 3.2, 0, D.rays + 2, 0).setOrigin(0.5, 0);
+        this.tweens.add({ targets: rays, scaleY: 1.8, alpha: 0.3, duration: appear, ease: 'Sine.easeOut' });
+        this.tweens.add({ targets: rays, rotation: { from: 0.05, to: -0.05 }, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.spiritImgs.push(rays);
+        for (const [dt, bx] of [[0.2, 236], [0.5, 410], [0.8, 300]]) this.at(appear * dt, () => { this.bolt(bx, 70, col, 0.6); this.flash(120, 0xd8e0ff, 0.25); audio.play('sm_thunder', 0, 0.6); });
+      }
+      main = this.ghost(x, top, h, col, coreA, D.spirit + 2, { ms: appear });
+      const echo = this.img('sm_spirit', x, top + 18, col, main.s * 1.015, main.s * 1.015, D.spirit + 1, 0).setOrigin(0.5, 0);
+      echo.setCrop(0, 0, main.tw, main.th);
+      this.tweens.add({ targets: echo, alpha: 0.14, y: top, duration: appear * 1.6, ease: 'Sine.easeOut' });
       this.tweens.add({ targets: echo, x: x + 3, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: core, alpha: 0.45, duration: 700, yoyo: true, repeat: -1, delay: appear, ease: 'Sine.easeInOut' });
+      this.spiritImgs.push(echo);
+      // r5: the statues' own spirits rise behind them as dimmer echoes
+      if (R === 5) for (const i of [0, 1]) {
+        this.at(appear * 0.3, () => flank.push(this.ghost(PEDESTAL[i][0], 18, 158, col, 0.3, D.spirit - 1, { flip: i === 1, rise: 60, ms: appear })));
+      }
+      // r6+: two more spirits flank it, between it and the statues
+      if (R >= 6) for (const i of [0, 1]) {
+        this.at(appear * 0.25, () => flank.push(this.ghost(i ? 448 : 192, 16, 212, col, 0.4, D.spirit - 1, { flip: i === 1, rise: 40, ms: appear })));
+      }
       // motes drift up around it, mist curls at its feet
       this.seqEmitter(this.add.particles(x, top + h * 0.45, 'g_orb', {
-        x: { min: -tw * s * 0.45, max: tw * s * 0.45 }, y: { min: -h * 0.4, max: h * 0.4 }, lifespan: { min: 1200, max: 2200 },
+        x: { min: -main.tw * main.s * 0.45, max: main.tw * main.s * 0.45 }, y: { min: -h * 0.4, max: h * 0.4 }, lifespan: { min: 1200, max: 2200 },
         speedY: { min: -26, max: -8 }, speedX: { min: -6, max: 6 }, scale: { start: 0.28, end: 0 }, alpha: { start: 0.9, end: 0 },
         tint: [col, 0xffffff, pale(col, 0.5)], frequency: Math.max(35, 80 - (R - 4) * 14), blendMode: ADD,
-      }).setDepth(D.spirit + 3), ms + 900);
+      }).setDepth(D.spirit + 4), ms + LINGER[R]);
       this.seqEmitter(this.add.particles(x, top + h * 0.86, 'g_flare', {
-        x: { min: -tw * s * 0.3, max: tw * s * 0.3 }, lifespan: 1800, speedX: { min: -14, max: 14 }, speedY: { min: -6, max: 2 },
-        scale: { start: 0.25, end: 0.6 }, alpha: { start: 0.35, end: 0 }, tint: col, frequency: 150, blendMode: ADD,
-      }).setDepth(D.spirit + 3), ms + 600);
+        x: { min: -main.tw * main.s * 0.3, max: main.tw * main.s * 0.3 }, lifespan: 1800, speedX: { min: -14, max: 14 }, speedY: { min: -6, max: 2 },
+        scale: { start: 0.25, end: 0.6 }, alpha: { start: 0.3, end: 0 }, tint: col, frequency: 150, blendMode: ADD,
+      }).setDepth(D.spirit + 4), ms + LINGER[R]);
       this.shake(appear, 0.0015 + (R - 4) * 0.0005);
+    });
+    // it lowers its gaze to the dais: the figure leans down towards it and wings of light unfold
+    this.at(t + appear, () => {
+      const layers = this.spiritImgs.filter(o => o.texture.key === 'sm_spirit' && o.depth >= D.spirit + 1);
+      this.tweens.add({ targets: layers, y: '+=12', duration: gaze, ease: 'Sine.easeInOut' });
+      const [wx, wy] = main.at(0.5, 0.33);
+      const k = main.s * 1.9;
+      wings = [-1, 1].map(side => {
+        const w = this.img('wing', wx + side * 8, wy + 12, col, k * 0.2, k * 0.3, D.spirit, 0).setOrigin(side < 0 ? 0.94 : 0.06, 0.78).setFlipX(side > 0);
+        this.tweens.add({ targets: w, scaleX: k, scaleY: k, alpha: 0.4, duration: gaze, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: w, rotation: side * -0.08, scaleY: k * 0.92, duration: 1300, yoyo: true, repeat: -1, delay: gaze, ease: 'Sine.easeInOut' });
+        return w;
+      });
+      this.spiritImgs.push(...wings);
+      // its gaze lands on the dais: the crosses answer
+      for (const c of this.cross) this.tweens.add({ targets: c, v: 1.1, duration: 300, yoyo: true });
+      this.vfx.ring(AX, DAIS.y, col, 110, 900, 0.14);
+      audio.play('sm_rune', 0, 0.7, 4);
+    });
+    // the held blessing: rings of light radiate from its heart, its halo and wings flare
+    this.at(t + appear + gaze, () => {
+      const [hx, hy] = main.at(0.5, 0.34);
+      const [hlx, hly] = main.at(SP.halo[0], SP.halo[1]);
+      const n = 3 + (R >= 6 ? 1 : 0);
+      for (let k = 0; k < n; k++) this.at(k * hold / n, () => {
+        this.vfx.shock(hx, hy, col, 70 + k * 25 + (R - 4) * 10, 900);
+        this.vfx.ring(AX, DAIS.y, col, 60 + k * 20, 700, 0.14);
+        audio.play('sm_rune', 0, 0.45, 5 + k);
+      });
+      this.vfx.flare(hlx, hly, col, 1.0, 700);
+      this.tweens.add({ targets: wings, alpha: 0.65, duration: hold * 0.4, yoyo: true, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: main.core, alpha: coreA + 0.12, duration: hold * 0.5, yoyo: true });
+      audio.play('sm_glint', 0, 0.8);
+      // r6+: the flanking spirits cross their beams over the dais
+      if (R >= 6) flank.forEach((f, i) => {
+        const [sx, sy] = f.at(SP.hand[0], SP.hand[1]);
+        this.beamTo(sx, sy, AX + (i ? -36 : 36), DAIS.y - 2, col, R, 4 + R - 6, 320);
+      });
     });
     // it raises its power: the blade ignites, a star of light gathers in its hands and lifts overhead
     let orb!: Img, star!: Img;
-    this.at(t + appear, () => {
-      const [hx, hy] = hand();
-      this.tweens.add({ targets: this.spiritImgs.slice(1), y: '-=8', duration: raise, ease: 'Sine.easeInOut' });
-      this.tweens.killTweensOf(core);
-      this.tweens.add({ targets: core, alpha: 0.68, duration: 300 });
-      const tipY = core.y + SP.tip[1] * th * s;
-      const blade = this.img('beam', hx, hy, pale(col, 0.4), 0.14, 0, D.spirit + 4, 0.9).setOrigin(0.5, 0).setRotation(0.02);
+    this.at(t + appear + gaze + hold, () => {
+      const [hx, hy] = main.at(SP.hand[0], SP.hand[1]);
+      const layers = this.spiritImgs.filter(o => o.texture.key === 'sm_spirit' && o.depth >= D.spirit + 1);
+      this.tweens.add({ targets: [...layers, ...wings], y: '-=20', duration: raise, ease: 'Sine.easeInOut' });
+      const tipY = main.core.y + SP.tip[1] * main.th * main.s;
+      const blade = this.img('beam', hx, hy, pale(col, 0.4), 0.14, 0, D.spirit + 4, 0.8).setOrigin(0.5, 0).setRotation(0.02);
       this.tweens.add({ targets: blade, scaleY: (tipY - hy) / 384, duration: 320, ease: 'Cubic.easeOut' });
-      this.tweens.add({ targets: blade, y: '-=8', duration: raise, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: blade, y: '-=20', duration: raise, ease: 'Sine.easeInOut' });
       this.spiritImgs.push(blade);
-      const [hlx, hly] = [x + (SP.halo[0] - 0.5) * tw * s, core.y + SP.halo[1] * th * s];
-      this.vfx.flare(hlx, hly, col, 1.3, 700);
-      orb = this.img('flare', hx, hy, col, 0.1, 0.1, D.light + 6, 0.65);
-      star = this.img('star', hx, hy, 0xffffff, 0.05, 0.05, D.light + 7, 0.85);
-      this.tweens.add({ targets: orb, scale: 0.5 + (R - 4) * 0.08, duration: raise, ease: 'Sine.easeIn' });
-      this.tweens.add({ targets: star, scale: 0.26 + (R - 4) * 0.04, rotation: 2, duration: raise, ease: 'Sine.easeIn' });
-      // lifted high over its head, into the open sky
-      this.tweens.add({ targets: [orb, star], y: Math.max(14, hly - 34), x: hlx, duration: raise, ease: 'Sine.easeInOut' });
+      const [hlx, hly] = main.at(SP.halo[0], SP.halo[1]);
+      // kept small and below full strength so it reads as a star, not a white blot
+      orb = this.img('flare', hx, hy, col, 0.1, 0.1, D.light + 6, 0.45);
+      star = this.img('star', hx, hy, pale(col, 0.5), 0.05, 0.05, D.light + 7, 0.6);
+      this.tweens.add({ targets: orb, scale: 0.42 + (R - 4) * 0.05, duration: raise, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: star, scale: 0.22 + (R - 4) * 0.03, rotation: 2, duration: raise, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: [orb, star], y: Math.max(16, hly - 50), x: hlx, duration: raise, ease: 'Sine.easeInOut' });
       this.seqEmitter(this.add.particles(0, 0, 'g_orb', {
         follow: orb, emitZone: { type: 'edge', source: new Phaser.Geom.Circle(0, 0, 26), quantity: 24 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
-        lifespan: 380, speed: 0, scale: { start: 0.3, end: 0 }, alpha: { start: 1, end: 0 }, tint: [col, 0xffffff], frequency: 30, blendMode: ADD,
+        lifespan: 380, speed: 0, scale: { start: 0.26, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [col, 0xffffff], frequency: 30, blendMode: ADD,
       }).setDepth(D.light + 5), raise);
+      // r5: the statues' spirits send their light to the star
+      if (R === 5) flank.forEach(f => { const [sx, sy] = f.at(SP.hand[0], SP.hand[1]); this.beamTo(sx, sy, hlx, Math.max(16, hly - 50), col, R, 3, 300); });
       audio.play('sm_rise', 0, 0.8);
       this.shake(raise, 0.002 + (R - 4) * 0.0008);
     });
     // and drives it down into the dais
-    this.at(t + appear + raise, () => {
+    this.at(t + appear + gaze + hold + raise, () => {
       const y0 = orb.y;
-      const col2 = this.img('beam', AX, DAIS.y, col, 0.5, 0, D.light + 3, 0.7).setOrigin(0.5, 1);
-      const core2 = this.img('beam', AX, DAIS.y, 0xffffff, 0.16, 0, D.light + 4, 0.8).setOrigin(0.5, 1);
+      const col2 = this.img('beam', AX, DAIS.y, col, 0.5, 0, D.light + 3, 0.6).setOrigin(0.5, 1);
+      const core2 = this.img('beam', AX, DAIS.y, 0xffffff, 0.16, 0, D.light + 4, 0.7).setOrigin(0.5, 1);
       this.column.push(col2, core2);
-      const tr = this.vfx.trail(orb, 'orb', [col, 0xffffff], 0.7, 12, 500);
+      const tr = this.vfx.trail(orb, 'orb', [col, 0xffffff], 0.6, 12, 500);
       this.seq.push(tr.em);
       this.tweens.add({ targets: [orb, star], x: AX, y: DAIS.y - 6, duration: descend, ease: 'Cubic.easeIn',
-        onUpdate: () => { const hh = (orb.y - y0) / 384; col2.setScale(0.5, Math.max(0, (DAIS.y - y0) / 384 - hh)); col2.setY(DAIS.y); core2.setScale(0.16, col2.scaleY); },
+        onUpdate: () => { const hh = (orb.y - y0) / 384; col2.setScale(col2.scaleX, Math.max(0, (DAIS.y - y0) / 384 - hh)); col2.setY(DAIS.y); core2.setScale(0.16, col2.scaleY); },
         onComplete: () => { tr.stop(); orb.destroy(); star.destroy(); this.impact(R, col); },
       });
-      // a pillar opens from the sky to the dais as it falls
-      this.tweens.add({ targets: [col2, core2], alpha: 1, duration: descend });
+      this.tweens.add({ targets: [col2, core2], alpha: 0.9, duration: descend });
       this.at(descend * 0.4, () => this.tweens.add({ targets: [col2], scaleX: 1.1 + (R - 4) * 0.15, duration: descend * 0.6 }));
+      // the spirit bows with the strike
+      const layers = this.spiritImgs.filter(o => o.texture.key === 'sm_spirit' && o.depth >= D.spirit + 1);
+      this.tweens.add({ targets: [...layers, ...wings], y: '+=16', duration: descend, ease: 'Cubic.easeIn' });
       audio.play('sm_fall', 0, 0.8);
     });
-    // the spirit ascends and fades while the knight forms
-    this.at(t + ms + 250, () => {
+    // it lingers over the newcomer, then ascends and fades while the knight forms
+    this.at(t + ms + LINGER[R], () => {
       const imgs = this.spiritImgs;
       for (const o of imgs) this.tweens.killTweensOf(o);
-      this.tweens.add({ targets: imgs, alpha: 0, y: '-=26', duration: 1500 + (R - 4) * 200, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: imgs, alpha: 0, y: '-=30', duration: 1500 + (R - 4) * 200, ease: 'Sine.easeIn' });
       this.tweens.add({ targets: this.lv, sky: 0.12, duration: 1500 });
     });
     return t + ms;
@@ -952,13 +1090,13 @@ export class SummonScene extends Phaser.Scene {
   }
 
   /** lightning strikes a statue's halo: it ignites in the rarity colour */
-  private strike(i: number, col: number) {
+  private strike(i: number, col: number, lvl = 1) {
     const [x, y] = HALO[i];
     this.bolt(x, y, col, 0.8);
     this.flash(160, 0xd8e0ff, 0.4);
     this.shake(260, 0.006);
     audio.play('sm_thunder', 0, 1);
-    this.ignite(i, col, this.best);
+    this.ignite(i, col, this.best, lvl);
     // the sky lights up behind the storm
     const s0 = this.lv.sky;
     this.lv.sky = 0.55;

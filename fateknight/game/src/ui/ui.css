@@ -375,6 +375,35 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .sm-flip.on.r3 .sm-front, .sm-flip.on.r4 .sm-front, .sm-flip.on.r5 .sm-front, .sm-flip.on.r6 .sm-front, .sm-flip.on.r7 .sm-front { box-shadow: 0 0 16px var(--rc); border-color: var(--rc); }
 .sm-flip.best .sm-front { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sm-summary .sm-actions { justify-content: center; margin-top: 14px; }
+.sm-flip { isolation: isolate; }
+.sm-fin { transition-duration: .55s; }
+.sm-flip.quick .sm-fin { transition-duration: .3s; }
+/* flip: the card lifts and catches the light as it turns */
+.sm-flip.on:not(.quick) { animation: smlift .55s ease-out; }
+@keyframes smlift { 40% { transform: translateY(-6px) scale(1.05); } }
+.sm-flip.on.r2 .sm-front { box-shadow: 0 0 10px var(--rc); border-color: var(--rc); }
+
+/* rarity aura behind a revealed card (rare+): burst on reveal, then a pulsing halo; stronger per rarity */
+.sm-aura { --ak: .5; position: absolute; inset: -16%; z-index: -1; pointer-events: none; opacity: 0; }
+.sm-aura.a2 { --ak: .45; } .sm-aura.a3 { --ak: .6; } .sm-aura.a4 { --ak: .78; inset: -22%; } .sm-aura.a5 { --ak: .9; inset: -26%; }
+.sm-aura.a6 { --ak: 1; inset: -30%; } .sm-aura.a7 { --ak: 1.12; inset: -34%; }
+.sm-aura::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 85%, #fff) 0%, color-mix(in srgb, var(--rc) 55%, transparent) 38%, transparent 100%);
+  opacity: calc(var(--ak) * .75); animation: smhalo 2s ease-in-out infinite; }
+.sm-aura::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--rc) 40%, transparent 72%); opacity: 0; }
+@keyframes smhalo { 0%, 100% { transform: scale(.9); } 50% { transform: scale(1.06); opacity: var(--ak); } }
+.sm-flip.on .sm-aura, .sm-card .sm-aura { opacity: 1; transition: opacity .4s .25s; }
+.sm-flip.on:not(.quick) .sm-aura::after, .sm-card .sm-aura::after { animation: smpop .9s .22s ease-out both; }
+@keyframes smpop { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: var(--ak); } 100% { opacity: 0; transform: scale(calc(2.6 + var(--ak) * 2.4)); } }
+.sm-rays { position: absolute; inset: -10%; border-radius: 50%; opacity: calc(var(--ak) * .55); mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rc) 70%, #fff) 0deg 4deg, transparent 4deg 22deg);
+  -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 100%); mask: radial-gradient(closest-side, #000 20%, transparent 100%);
+  animation: smrays 14s linear infinite; }
+.sm-aura.a7 .sm-rays { animation-duration: 9s; }
+@keyframes smrays { to { transform: rotate(360deg); } }
+.sm-spk i { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px var(--rc); opacity: 0; animation: smspk 1.8s ease-in-out infinite; }
+@keyframes smspk { 0%, 100% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1.2); } }
 
 @media (max-width: 760px) {
   .sm-stage { flex-direction: column; gap: 18px; text-align: center; }
