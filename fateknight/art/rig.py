@@ -149,6 +149,11 @@ class Spec:
     beast: str = 'wolf'              # helm='beast' head: lion | wolf | tiger | bear | eagle | cobra
     legs8: str | None = None         # ramp of spider legs fanning from the back
     claws: bool = False              # weapon='fist' as a slim gauntlet with three hooked claws (no power ring)
+    # ---- mounted-family parts ----
+    mount: str | None = None         # horse | pegasus | unicorn | nightmare | chariot | griffin | raptor | mammoth | serpent
+    mount_ramp: str = 'leather'      # coat / hide
+    mount_mane: str | None = None     # mane, tail, feathers (defaults to the coat)
+    mount_cloth: str | None = None    # barding cloth draped over the flank
 
 
 BUILD = {
@@ -184,6 +189,12 @@ def base_pose(spec: Spec) -> dict:
     return p
 
 
+# rider hip height above the ground per mount
+MOUNT_SCALE = 1.2
+MOUNT_SEAT = {k: v * MOUNT_SCALE for k, v in {'horse': 25, 'pegasus': 25, 'unicorn': 25, 'nightmare': 25, 'griffin': 25,
+                                              'chariot': 23, 'raptor': 24, 'mammoth': 31, 'serpent': 18}.items()}
+
+
 class Rig:
     def __init__(self, spec: Spec, S: float = 1.0, cell: int = 96,
                  x0: float | None = None, y0: float | None = None):
@@ -213,6 +224,10 @@ class Rig:
         x0, y0 = self.x0, self.y0
         lean = pose['lean']
         hip = (x0 + pose['dx'] * S, y0 - 19 * S + (pose['drop'] + pose['dy']) * S)
+        if s.mount:
+            seat = MOUNT_SEAT[s.mount]
+            lean *= 0.6
+            hip = (x0 + pose['dx'] * S, y0 - seat * S + (pose['drop'] * 0.25 + pose['dy']) * S)
         T = self._frame(hip, lean)
         neck = T(0, 14)
         shoulder = T(0, 12.5)
@@ -225,6 +240,10 @@ class Rig:
         if pose.get('smear'):
             back = s.style == 'shield'
             self._smear(cv, sh_b if back else sh_f, pose['bh'] if back else pose['fh'], pose['smear'])
+
+        # ---------------- mount (under the rider) ----------------
+        if s.mount:
+            self._mount(cv, (hip[0] + 1 * S, y0 + pose['dy'] * S), pose)
 
         # ---------------- wings (behind everything but the smear) ----------------
         if s.wings:
@@ -239,6 +258,8 @@ class Rig:
             sw = pose['cape']
             im, d = cv.new()
             bottom = y0 - 4 * S + s.cape_len * 0.4 * S
+            if s.mount:   # a rider's cape falls to the saddle, not the ground
+                bottom = hip[1] + (2 + s.cape_len * 0.6) * S
             ext = s.cape_len
             pts = [T(-1, 15), T(-6, 12), T(-8, 4), (hip[0] - (11 + sw + ext) * S, bottom),
                    (hip[0] - (5 + sw * 0.5) * S, bottom + 1 * S), (hip[0] - 1 * S, hip[1])]
@@ -313,7 +334,23 @@ class Rig:
 
         # ---------------- legs ----------------
         ankles = {}
-        for which, foot, darken in (('b', pose['bf'], 1), ('f', pose['ff'], 0)):
+        legs = (('b', pose['bf'], 1), ('f', pose['ff'], 0))
+        if s.mount:
+            # seated: only the near leg shows, thigh along the flank and the boot in the stirrup
+            hj = T(1, 0)
+            knee = T(6, -3)
+            ankle = T(3.5, -10)
+            ankles = {'f': ankle, 'b': (ankle[0] - 4 * S, ankle[1])}
+            im, d = cv.new(); limb(d, [hj, knee, ankle], legw * S)
+            cv.add(im, ramp_a, sep=True)
+            im, d = cv.new()
+            ax, ay = ankle
+            poly(d, [(ax - 2.5 * S, ay - 2 * S), (ax + 2 * S, ay - 2 * S), (ax + 5.5 * S, ay + 1 * S),
+                     (ax + 5.5 * S, ay + 2 * S), (ax - 3 * S, ay + 2 * S)])
+            cv.add(im, ramp_a, darken=1)
+            im, d = cv.new(); disc(d, knee, 1.8 * S); cv.add(im, RAMPS[s.trim])
+            legs = ()
+        for which, foot, darken in legs:
             hj = T(1 if which == 'f' else -1, 0)
             ankle = (x0 + foot[0] * S, y0 + foot[1] * S - 2 * S)
             ankles[which] = ankle
@@ -343,6 +380,9 @@ class Rig:
                          (ax + 5.5 * S, ay + 2 * S), (ax - 3 * S, ay + 2 * S)])
                 cv.add(im, ramp_a, darken=darken + 1)
                 im, d = cv.new(); disc(d, knee, 1.8 * S); cv.add(im, RAMPS[s.trim], darken=darken)
+
+        if s.mount == 'chariot':
+            self._chariot_front(cv)
 
         # ---------------- torso ----------------
         im, d = cv.new()
@@ -558,22 +598,260 @@ class Rig:
             d.line([P(*lerp(tf, bf, 0.85)), P(*bf)], fill=1, width=1)
             cv.add(im, RAMPS[s.trim], rim=False)
 
-    def _wings(self, cv: Canvas, root, pose):
+    def _mount(self, cv: Canvas, o, pose):
+        """The rider's beast, facing +x, standing on the ground line under the rider (o = ground point)."""
+        s, S = self.s, self.S * MOUNT_SCALE
+        kind = s.mount
+        coat = RAMPS[s.mount_ramp]
+        mane = RAMPS[s.mount_mane or s.mount_ramp]
+        sw = pose['cape']
+        ph = pose.get('ph', 0)
+        gait = max(-0.7, min(0.7, math.sin(ph * 1.3) * 0.4 + sw * 0.3))
+        ox = o[0] + (13 * S if kind == 'chariot' else 0)
+        vy = 0.85 if kind == 'mammoth' else 1.0
+        M = lambda x, y: (ox + x * S, o[1] + y * vy * S)
+        Ms = lambda pts: [M(x, y) for x, y in pts]
+
+        def leg(x, top, phase, dk, w=2.4, talon=False, hoof=True, ramp=None):
+            a = gait * phase
+            hipp = M(x, top)
+            knee = M(x + a * 2, top * 0.45)
+            foot = M(x + a * 3.5 - 0.5, -1)
+            im, d = cv.new(); limb(d, [hipp, knee, foot], w * S)
+            cv.add(im, ramp or coat, darken=dk, sep=not dk)
+            im, d = cv.new()
+            fx, fy = foot
+            if talon:
+                for k in (-1, 0, 1):
+                    d.line([P(fx, fy), P(fx + (2.5 + k) * S, fy + (1 + k * 0.3) * S)], fill=1, width=1)
+                cv.add(im, RAMPS['gold'], darken=dk)
+            elif hoof:
+                poly(d, [(fx - 1.6 * S, fy - 0.5 * S), (fx + 1.8 * S, fy - 0.5 * S), (fx + 2 * S, fy + 1.2 * S), (fx - 1.8 * S, fy + 1.2 * S)])
+                cv.add(im, None, flat=DARK if dk else RAMPS['iron_dark'][1])
+
+        if kind in ('horse', 'pegasus', 'unicorn', 'nightmare', 'chariot', 'griffin'):
+            griffin = kind == 'griffin'
+            if kind == 'pegasus' or griffin:
+                self._wings(cv, M(-1, -24), pose, ramp=s.mount_mane or s.mount_ramp, scale=0.9)
+            # far legs
+            leg(8, -15, 1, 1, talon=griffin, ramp=RAMPS['gold'] if griffin else None)
+            leg(-10, -15, -1, 1, hoof=not griffin)
+            # tail
+            im, d = cv.new()
+            if griffin:
+                taper(d, Ms([(-15, -20), (-20, -17), (-23, -11)]), 1.4 * S, 1.2 * S)
+                disc(d, M(-23, -10), 1.8 * S)
+            else:
+                tw = sw * 1.5
+                taper(d, Ms([(-15, -21), (-19 - tw, -18), (-21 - tw, -12), (-20 - tw, -7)]), 3 * S, 1 * S)
+            cv.add(im, mane, sep=True)
+            # body
+            im, d = cv.new()
+            poly(d, Ms([(-16, -21), (-12, -25), (4, -25), (12, -24), (15, -20), (13, -14), (4, -13), (-10, -13), (-16, -16)]))
+            cv.add(im, coat, sep=True)
+            # neck + head
+            im, d = cv.new()
+            if griffin:
+                poly(d, Ms([(9, -24), (12, -31), (16, -35), (20, -34), (21, -30), (18, -27), (15, -20)]))
+            else:
+                poly(d, Ms([(9, -24), (13, -33), (17, -37), (20, -36), (25, -30), (24, -28), (19, -30), (16, -27), (15, -20)]))
+                poly(d, Ms([(15.5, -36), (15, -40), (17.5, -37)]))
+            cv.add(im, coat if not griffin else mane, sep=True)
+            if griffin:
+                # hooked gold beak and a feather ruff
+                im, d = cv.new()
+                poly(d, Ms([(20, -34), (24, -33), (25, -30), (23, -29), (22.5, -31), (20, -31)]))
+                cv.add(im, RAMPS['gold'], sep=True)
+                im, d = cv.new()
+                for a, b in (((11, -30), (7, -32)), ((10, -27), (6, -28)), ((13, -33), (10, -36))):
+                    d.line([P(*M(*a)), P(*M(*b))], fill=1, width=max(1, int(1.4 * S)))
+                cv.add(im, mane, darken=1)
+            else:
+                # mane down the crest of the neck
+                im, d = cv.new()
+                taper(d, Ms([(16, -37), (13, -33), (10, -27), (8, -24)]), 2.2 * S, 1.2 * S)
+                cv.add(im, mane, sep=True)
+                # bridle
+                im, d = cv.new()
+                d.line([P(*M(18, -34)), P(*M(22, -29)), P(*M(14, -24))], fill=1, width=1)
+                cv.add(im, RAMPS['leather'], darken=1, rim=False)
+            im, d = cv.new(); d.point(P(*M(20 if griffin else 19.5, -33 if griffin else -34)), fill=1)
+            if kind == 'nightmare':
+                cv.add_overlay(im, GLOW['red'][1])
+            else:
+                cv.add(im, None, flat=DARK)
+            if kind == 'unicorn':
+                im, d = cv.new()
+                d.line([P(*M(19, -37)), P(*M(25, -44))], fill=1, width=max(1, int(1.4 * S)))
+                cv.add(im, RAMPS['gold_lt'], rim=False)
+            if kind == 'nightmare':
+                im, d = cv.new()
+                for a, b in (((14, -36), (11, -41)), ((11, -31), (7, -35)), ((-19, -16), (-23, -19))):
+                    d.line([P(*M(*a)), P(*M(*b))], fill=1, width=max(1, int(1.4 * S)))
+                cv.add_overlay(im, GLOW['red'][0])
+            # barding / caparison over the flank
+            if s.mount_cloth:
+                im, d = cv.new()
+                poly(d, Ms([(-12, -24), (9, -24), (11, -13), (6, -10), (1, -13), (-4, -10), (-9, -13), (-13, -12)]))
+                cv.add(im, RAMPS[s.mount_cloth], sep=True)
+                im, d = cv.new()
+                d.line([P(*M(-12, -23)), P(*M(9, -23))], fill=1, width=1)
+                d.line([P(*M(-13, -12)), P(*M(-9, -13)), P(*M(-4, -10)), P(*M(1, -13)), P(*M(6, -10)), P(*M(11, -13))], fill=1, width=1)
+                cv.add(im, RAMPS[s.trim], rim=False)
+                if s.emblem and kind != 'chariot':
+                    self._emblem(cv, M(-1, -18), s.emblem, 0.8)
+            # saddle
+            im, d = cv.new()
+            poly(d, Ms([(-5, -27), (4, -27), (5, -24), (-6, -24)]))
+            cv.add(im, RAMPS['leather'], sep=True)
+            # near legs
+            leg(11, -15, -1, 0, talon=griffin, ramp=RAMPS['gold'] if griffin else None)
+            leg(-13, -15, 1, 0, hoof=not griffin)
+            if kind == 'chariot':
+                # the rider's car: a gilded box on a big spoked wheel, hitched to the horse
+                C = lambda x, y: (o[0] + x * S, o[1] + y * S)
+                im, d = cv.new()
+                d.line([P(*C(4, -14)), P(*M(-12, -18))], fill=1, width=max(1, int(1.5 * S)))
+                cv.add(im, RAMPS['wood'], darken=1)
+                self._chariot = C
+        elif kind == 'raptor':
+            # bipedal hunting lizard: long counterweight tail, forward-thrust neck and toothy jaw
+            leg(-3, -17, 1, 1, w=3, talon=True, ramp=coat)
+            im, d = cv.new()
+            taper(d, Ms([(-10, -20), (-18, -22), (-26, -23), (-32, -21)]), 4 * S, 1.2 * S)
+            cv.add(im, coat, sep=True)
+            im, d = cv.new()
+            poly(d, Ms([(-12, -18), (-8, -24), (4, -25), (10, -22), (9, -16), (0, -13), (-9, -14)]))
+            cv.add(im, coat, sep=True)
+            im, d = cv.new()
+            poly(d, Ms([(6, -23), (11, -30), (14, -33), (22, -33), (24, -31), (19, -29), (22, -28), (18, -27), (14, -26), (10, -19)]))
+            cv.add(im, coat, sep=True)
+            im, d = cv.new()
+            for a, b in (((12, -33), (9, -37)), ((10, -31), (6, -34)), ((9, -28), (5, -30))):
+                d.line([P(*M(*a)), P(*M(*b))], fill=1, width=max(1, int(1.5 * S)))
+            cv.add(im, mane, sep=True)
+            im, d = cv.new(); d.point(P(*M(17, -32)), fill=1); cv.add(im, None, flat=DARK)
+            im, d = cv.new(); d.line([P(*M(18, -29)), P(*M(22, -29))], fill=1, width=1); cv.add(im, RAMPS['bone_w'], rim=False)
+            if s.mount_cloth:
+                im, d = cv.new()
+                poly(d, Ms([(-7, -24), (5, -24), (6, -16), (1, -14), (-4, -16), (-8, -15)]))
+                cv.add(im, RAMPS[s.mount_cloth], sep=True)
+            im, d = cv.new()
+            poly(d, Ms([(-5, -26), (4, -26), (5, -23), (-6, -23)]))
+            cv.add(im, RAMPS['leather'], sep=True)
+            # near leg: a big digitigrade hind leg with a sickle claw
+            a = gait
+            hipp, knee, hock, foot = M(0, -18), M(4 + a, -11), M(1 + a * 2, -4), M(4 + a * 3, -1)
+            im, d = cv.new(); taper(d, [hipp, knee, hock, foot], 4 * S, 1.6 * S)
+            cv.add(im, coat, sep=True)
+            im, d = cv.new()
+            fx, fy = foot
+            for k in (-1, 0, 1):
+                d.line([P(fx, fy), P(fx + (2.5 + k) * S, fy + (0.8 + k * 0.3) * S)], fill=1, width=1)
+            cv.add(im, RAMPS['bone_w'])
+        elif kind == 'mammoth':
+            leg(9, -16, 0.5, 1, w=5)
+            leg(-11, -16, -0.5, 1, w=5)
+            im, d = cv.new()
+            poly(d, Ms([(-19, -24), (-15, -33), (-4, -37), (8, -36), (16, -32), (19, -24), (17, -14), (6, -12), (-10, -12), (-18, -15)]))
+            cv.add(im, coat, sep=True)
+            im, d = cv.new()
+            for x in range(-15, 16, 4):
+                d.line([P(*M(x, -15)), P(*M(x - 1, -10))], fill=1, width=max(1, int(1.4 * S)))
+            cv.add(im, coat, darken=1)
+            # head, ear, trunk
+            im, d = cv.new()
+            poly(d, Ms([(13, -32), (20, -36), (25, -32), (26, -24), (23, -18), (17, -18), (14, -24)]))
+            cv.add(im, coat, sep=True)
+            im, d = cv.new()
+            taper(d, Ms([(24, -22), (26, -14), (26, -7), (28, -4)]), 3.2 * S, 1.4 * S)
+            cv.add(im, coat, sep=True)
+            im, d = cv.new()
+            poly(d, Ms([(14, -31), (10, -27), (11, -20), (15, -22)]))
+            cv.add(im, coat, darken=1)
+            im, d = cv.new()
+            taper(d, Ms([(22, -19), (27, -15), (31, -16), (33, -21)]), 2.2 * S, 1.2 * S)
+            cv.add(im, RAMPS['bone_w'], sep=True)
+            im, d = cv.new(); d.point(P(*M(22, -28)), fill=1); cv.add(im, None, flat=DARK)
+            if s.mount_cloth:
+                im, d = cv.new()
+                poly(d, Ms([(-10, -35), (8, -35), (10, -20), (5, -17), (0, -20), (-5, -17), (-11, -20)]))
+                cv.add(im, RAMPS[s.mount_cloth], sep=True)
+                if s.emblem:
+                    self._emblem(cv, M(-1, -27), s.emblem, 0.8)
+            im, d = cv.new()
+            poly(d, Ms([(-5, -37), (4, -37), (5, -33), (-6, -33)]))
+            cv.add(im, RAMPS['leather'], sep=True)
+            leg(12, -16, -0.5, 0, w=5.2)
+            leg(-14, -16, 0.5, 0, w=5.2)
+        elif kind == 'serpent':
+            # sea serpent: a coil on the ground, a hump under the saddle, the neck rearing forward
+            im, d = cv.new()
+            taper(d, Ms([(-28, -3), (-18, -2), (-8, -3), (4, -3), (14, -4)]), 4 * S, 6 * S)
+            cv.add(im, coat, darken=1)
+            im, d = cv.new()
+            taper(d, Ms([(-24, -4), (-14, -8), (-6, -15), (2, -16), (9, -12), (16, -16), (21, -26), (23, -32)]), 5 * S, 6.5 * S)
+            cv.tex = 'scale'
+            cv.add(im, coat, sep=True)
+            cv.tex = None
+            im, d = cv.new()
+            for x, y in ((-14, -9), (-6, -16), (3, -17), (17, -18), (21, -28)):
+                poly(d, Ms([(x - 2, y - 2), (x, y - 6), (x + 2, y - 2)]))
+            cv.add(im, mane, sep=True)
+            im, d = cv.new()
+            poly(d, Ms([(20, -34), (24, -38), (30, -36), (35, -33), (33, -30), (28, -31), (31, -28), (25, -28), (20, -29)]))
+            cv.add(im, coat, sep=True)
+            im, d = cv.new()
+            poly(d, Ms([(21, -36), (18, -42), (23, -37)]))
+            poly(d, Ms([(23, -38), (22, -43), (26, -38)]))
+            cv.add(im, mane, sep=True)
+            im, d = cv.new(); d.point(P(*M(27, -34)), fill=1); cv.add_overlay(im, GLOW[s.glow or 'teal'][1])
+            im, d = cv.new()
+            poly(d, Ms([(-5, -19), (4, -19), (5, -15), (-6, -15)]))
+            cv.add(im, RAMPS['leather'], sep=True)
+
+    def _chariot_front(self, cv: Canvas):
+        """Gilded car box and wheel drawn over the rider's legs."""
+        C = getattr(self, '_chariot', None)
+        if not C:
+            return
+        s, S = self.s, self.S * MOUNT_SCALE
+        im, d = cv.new()
+        poly(d, [C(-11, -27), C(5, -27), C(7, -14), C(-11, -12)])
+        cv.add(im, RAMPS[s.mount_cloth or 'blood'], sep=True)
+        im, d = cv.new()
+        d.line([P(*C(-11, -27)), P(*C(5, -27))], fill=1, width=max(1, int(1.4 * S)))
+        d.line([P(*C(-11, -12)), P(*C(7, -14))], fill=1, width=1)
+        cv.add(im, RAMPS['gold'], rim=False)
+        if s.emblem:
+            self._emblem(cv, C(-3, -20), 'sun', 0.8)
+        c = C(-3, -8)
+        r = 7.5 * S
+        im, d = cv.new()
+        d.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], outline=1, width=max(2, int(1.8 * S)))
+        for k in range(4):
+            a = k * 45 + 10
+            d.line([P(*polar(c, a, r)), P(*polar(c, a + 180, r))], fill=1, width=1)
+        cv.add(im, RAMPS['gold'], sep=True)
+        im, d = cv.new(); disc(d, c, 1.6 * S); cv.add(im, RAMPS['bronze'])
+        self._chariot = None
+
+    def _wings(self, cv: Canvas, root, pose, ramp=None, scale=1.0):
         """Feathered wings swept up behind the shoulders; the cape swing drives the flap."""
-        S = self.S
+        S = self.S * scale
         wing = [(0, 0), (-2, -7), (-6, -13), (-11, -17), (-16, -18), (-14, -14), (-18, -12), (-15, -9), (-19, -6),
                 (-15, -4), (-18, 0), (-13, 0), (-15, 4), (-9, 2), (-9, 6), (-5, 3)]
         flap = -pose['cape'] * 3.5 + pose['lean'] * 0.4
         for off, dk in ((-14, 1), (0, 0)):
             pts = rot([(x * S, y * S) for x, y in wing], root, flap + off)
             im, d = cv.new(); poly(d, pts)
-            cv.add(im, RAMPS[self.s.wings], darken=dk + 0, sep=dk == 0)
+            cv.add(im, RAMPS[ramp or self.s.wings], darken=dk + 0, sep=dk == 0)
             # feather rows: two shaded grooves
             im, d = cv.new()
             for a, b in (((-4, -5), (-15, -9)), ((-5, -1), (-15, -3))):
                 q = rot([(a[0] * S, a[1] * S), (b[0] * S, b[1] * S)], root, flap + off)
                 d.line([P(*q[0]), P(*q[1])], fill=1, width=1)
-            cv.add(im, None, flat=RAMPS[self.s.wings][0 if dk else 1])
+            cv.add(im, None, flat=RAMPS[ramp or self.s.wings][0 if dk else 1])
 
     def _dwings(self, cv: Canvas, root, pose):
         """Membrane (bat) wings: arm bone, three fingers, scalloped membrane.

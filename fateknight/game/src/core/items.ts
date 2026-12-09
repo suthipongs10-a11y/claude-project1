@@ -136,6 +136,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K118: { main: 'sword', shield: false },
   K119: { main: 'sword', shield: false }, // legion gladius
   K120: { main: 'staff', shield: false }, // ancestor sun staff
+  // Mounted family
+  K121: { main: 'lance', shield: false },
+  K122: { main: 'mace', shield: false }, // morningstar
+  K123: { main: 'lance', shield: false }, // spear
+  K124: { main: 'axe', shield: false }, // halberd
+  K125: { main: 'sword', shield: false }, // sabre
+  K126: { main: 'lance', shield: false }, // spear
+  K127: { main: 'sword', shield: false }, // sabre
+  K128: { main: 'lance', shield: false }, // spear
+  K129: { main: 'staff', shield: false }, // lantern staff
+  K130: { main: 'lance', shield: false }, // trident
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

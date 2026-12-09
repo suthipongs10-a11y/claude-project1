@@ -533,6 +533,50 @@ KNIGHTS = {
                  haft='gold', style='staff', build='light', cape_len=4, skirt='robe', skirt_cloth='teal_dk',
                  skirt_len=1.0, tabard=True, tab_cloth='cream', tab_len=15, tab_trim=True, emblem='sun',
                  mantle='teal_dk', wisps='teal', glow='teal', smear='teal'),
+    # ---- Mounted family (K121-K130)
+    # K121 Alben: steel plate, kettle helm, green cloak, a pennoned lance on a bay horse in green caparison.
+    'k121': Spec(armor='steel', trim='gold', cloth='moss_cl', helm='kettle', face='skin', weapon='lance', style='melee1h',
+                 cape_len=3, tattered=True, tabard=True, tab_cloth='moss_cl', tab_len=10, emblem='cross',
+                 pauldron='layered', mount='horse', mount_ramp='leather', mount_mane='rust_dk', mount_cloth='moss_cl',
+                 glow='green', smear='green'),
+    # K122 Hrosta: black-gold heavy plate, tower helm, a morningstar, on an armoured black destrier.
+    'k122': Spec(armor='iron_dark', trim='gold', cloth='cloth_dk', helm='bucket', weapon='morningstar', haft='bronze',
+                 style='melee1h', build='heavy', cape_len=3, tabard=True, tab_cloth='cloth_dk', tab_len=10, tab_trim=True,
+                 emblem='sun', pauldron='layered', paul=5.5, mount='horse', mount_ramp='iron_dark', mount_mane='obsidian',
+                 mount_cloth='cloth_dk', glow='gold', smear='gold'),
+    # K123 Serelle: silver plate, winged helm, navy tabard, a spear, on a white pegasus.
+    'k123': Spec(armor='steel_w', trim='gold', cloth='navy_cl', helm='winged', weapon='spear', haft='bronze',
+                 style='melee1h', build='light', cape_len=3, tabard=True, tab_cloth='navy_cl', tab_len=10, emblem='cross',
+                 mount='pegasus', mount_ramp='white_w', mount_mane='white', mount_cloth='navy_cl', glow='ice', smear='ice'),
+    # K124 Graven: bronze plate, eagle helm, red cape, a halberd, on a golden griffin.
+    'k124': Spec(armor='bronze', helm_ramp='white_w', trim='gold', cloth='rust_cl', helm='beast', beast='eagle',
+                 crest_ramp='white_w', weapon='halberd', style='melee1h', cape_len=3, tattered=True,
+                 mount='griffin', mount_ramp='ochre', mount_mane='cream', glow='gold', smear='gold'),
+    # K125 Nocara: black spiked plate, finned crest helm, crimson rags, a sabre, on a burning nightmare.
+    'k125': Spec(armor='obsidian', trim='crimson', cloth='blood', helm='crest', crest='fins', crest_ramp='obsidian',
+                 weapon='sabre', blade='steel_lt', style='melee1h', cape_len=4, tattered=True, pauldron='spiked',
+                 spike_ramp='obsidian', emblem='crack', mount='nightmare', mount_ramp='obsidian', mount_mane='blood',
+                 mount_cloth='blood', eyes='red', glow='red', smear='blood'),
+    # K126 Bjorik: horned helm, fur mantle, a long spear, on a woolly mammoth with a blue blanket.
+    'k126': Spec(armor='steel', trim='bronze', cloth='navy_cl', helm='horned', horns='bone', weapon='spear', haft='wood',
+                 style='melee1h', build='heavy', cape_len=3, tattered=True, mantle='fur', mount='mammoth',
+                 mount_ramp='leather', mount_mane='rust_dk', mount_cloth='navy_cl', emblem='sun', glow='ice', smear='ice'),
+    # K127 Vaska: olive leathers, plumed kettle helm, a curved sabre, on a feathered raptor.
+    'k127': Spec(armor='olive', trim='bronze', cloth='moss_cl', helm='kettle', plume='ember', plume_shape='up', face='skin',
+                 weapon='sabre', blade='steel_lt', style='melee1h', build='light', cape_len=3, tattered=True, scarf=True,
+                 mount='raptor', mount_ramp='ochre', mount_mane='ember', mount_cloth='moss_cl', glow='orange', smear='fire'),
+    # K128 Charonel: gold legion plate, red-crested helm, red cape, a spear, in a gilded war chariot.
+    'k128': Spec(armor='gold', trim='bronze', cloth='red', helm='kettle', plume='red', plume_shape='up', face='skin',
+                 weapon='spear', haft='bronze', style='melee1h', cape_len=4, pauldron='layered', emblem='sun',
+                 mount='chariot', mount_ramp='rust', mount_mane='rust_dk', mount_cloth='blood', glow='gold', smear='gold'),
+    # K129 Alynne: silver plate, armet, lilac robes, a lantern staff, on a white unicorn.
+    'k129': Spec(armor='steel_w', trim='gold', cloth='lilac', helm='armet', weapon='censer', style='staff', build='light',
+                 cape_len=4, tabard=True, tab_cloth='lilac', tab_len=10, tab_trim=True, emblem='sun', mount='unicorn',
+                 mount_ramp='white_w', mount_mane='lilac', mount_cloth='lilac', wisps='purple', glow='purple', smear='violet'),
+    # K130 Narvos: teal scale plate, finned crest helm, a trident, riding a sea serpent.
+    'k130': Spec(armor='teal_dk', helm_ramp='bronze_gr', trim='gold', cloth='teal_dk', helm='crest', crest='fins',
+                 crest_ramp='bronze_gr', weapon='trident', style='melee1h', scales=True, cape_len=3, tattered=True,
+                 mount='serpent', mount_ramp='teal_dk', mount_mane='bronze_gr', glow='teal', smear='teal'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

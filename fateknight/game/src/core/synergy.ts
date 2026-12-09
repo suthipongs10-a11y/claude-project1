@@ -59,6 +59,11 @@ export const SYNERGIES: SynergyDef[] = [
     { n: 2, text: 'HP +5%', apply: b => { b.hpPct += 0.05; } },
     { n: 3, text: 'คูลดาวน์ -8%', apply: b => { b.cdr += 0.08; } },
     { n: 5, text: 'ATK +8%', apply: b => { b.atkPct += 0.08; } }] },
+  // mounted: the cavalry line (no GDD number given): harder hitters, then sturdier, then crushing crits
+  { family: 'mounted', name: 'ทัพม้าศึก', icon: '🐎', tiers: [
+    { n: 2, text: 'ATK +4%', apply: b => { b.atkPct += 0.04; } },
+    { n: 3, text: 'HP +6%', apply: b => { b.hpPct += 0.06; } },
+    { n: 5, text: 'ดาเมจคริ +15%', apply: b => { b.critDmg += 0.15; } }] },
   // GDD ch.12: dragon 3 = damage vs bosses (+12% in the GDD; trimmed to +5%, burn tiers 20/25 -> 10/15, after balance sims)
   { family: 'dragon', name: 'สายเลือดมังกร', icon: '🐉', tiers: [
     { n: 2, text: 'ATK +3% และไฟลุกแรงขึ้น 10%', apply: b => { b.atkPct += 0.03; b.burnDmg += 0.10; } },

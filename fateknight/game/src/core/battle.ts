@@ -585,6 +585,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   if (e.rage) mods *= 1 + e.rage * (1 - hpPct(src));
   // แค้นจากหลุม (vengeance): every fallen comrade sharpens the blow
   if (e.avenge) mods *= 1 + e.avenge * s.units.filter(a => !a.alive && a.side === src.side && !a.minion).length;
+  // บุกทะลวง (cavalry charge): the first clash of the battle hits hardest
+  if (e.charge && s.time < 8) mods *= 1 + e.charge;
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
