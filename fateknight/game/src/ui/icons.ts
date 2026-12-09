@@ -72,6 +72,9 @@ const GLYPH: Record<string, string> = {
   wave: S('M3 14c3-4 6-4 9 0s6 4 9 0M3 19c3-4 6-4 9 0s6 4 9 0M8 9c0-3 4-5 7-3'),
   leaf: S('M5 19C5 9 11 5 19 5c0 8-4 14-14 14zM5 19l8-8'),
   sand: S('M4 8h12a3 3 0 1 0-3-3M3 13h16a3 3 0 1 1-3 3M5 18h6'),
+  dagger: S('M14 4l6-1-1 6-9 9-3-3zM7 14l3 3M4 20l3-3'),
+  raven: S('M3 12c4-1 6-4 10-4 3 0 5 2 8 1-2 2-3 3-6 3l-2 5-3-4-7-1z'),
+  scythe: S('M6 21L15 4M15 4c-4-1-9 1-11 5 4-2 8-2 11-1'),
   grave: S('M12 2.500v13M8.500 6.500h7M10 15.500h4l1 5H9zM4 20.500h16'),
 };
 
@@ -101,6 +104,8 @@ export const ICON: Record<string, [glyph: string, tone: string]> = {
   K068: ['lance', 'violet'], K069: ['portal', 'teal'], K070: ['thread', 'gold'],
   K051: ['flame', 'red'], K052: ['frost', 'blue'], K053: ['wave', 'teal'], K054: ['speed', 'violet'], K055: ['bolt', 'gold'],
   K056: ['castle', 'orange'], K057: ['leaf', 'green'], K058: ['flame', 'orange'], K059: ['gem', 'violet'], K060: ['sand', 'gold'],
+  K071: ['dagger', 'blue'], K072: ['target', 'orange'], K073: ['speed', 'violet'], K074: ['lock', 'teal'], K075: ['moon', 'blue'],
+  K076: ['drop', 'green'], K077: ['raven', 'violet'], K078: ['scythe', 'red'], K079: ['bolt', 'blue'], K080: ['frost', 'steel'],
   K081: ['dragon', 'red'], K082: ['lance', 'green'], K083: ['skull', 'teal'], K084: ['axe', 'orange'], K085: ['frostdrake', 'blue'],
   K086: ['bolt', 'violet'], K087: ['dragon', 'violet'], K088: ['scale', 'gold'], K089: ['wing', 'gold'], K090: ['crown', 'red'],
   slot_main: ['sword', 'red'], slot_off: ['shield', 'blue'], slot_head: ['helm', 'steel'], slot_armor: ['chest', 'orange'], slot_boots: ['boot', 'green'], slot_ring: ['ring', 'violet'],

@@ -92,6 +92,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K058: { main: 'mace', shield: false }, // magma morningstar
   K059: { main: 'sword', shield: true }, // crystal shield
   K060: { main: 'sword', shield: false }, // khopesh
+  // Assassin family
+  K071: { main: 'sword', shield: false }, // dagger
+  K072: { main: 'sword', shield: false }, // twin daggers
+  K073: { main: 'sword', shield: false },
+  K074: { main: 'sword', shield: false },
+  K075: { main: 'sword', shield: false }, // twin crescent blades
+  K076: { main: 'sword', shield: false }, // venom dagger
+  K077: { main: 'bow', shield: false }, // raven + sickle
+  K078: { main: 'greatsword', shield: false }, // scythe (two-handed)
+  K079: { main: 'sword', shield: false }, // kunai
+  K080: { main: 'lance', shield: false }, // mist spear
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

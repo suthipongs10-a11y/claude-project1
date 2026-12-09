@@ -17,7 +17,11 @@ export type Effect =
       /** finisher: up to this much extra damage as the target's HP runs out (scales with its missing HP) */
       execute?: number;
       /** blood edge: up to this much extra damage as the caster's own HP runs out */
-      rage?: number }
+      rage?: number;
+      /** weak point: extra crit chance against a marked target */
+      markCrit?: number;
+      /** harvest: ultimate energy the caster gains when this blow fells its target */
+      killEnergy?: number }
   /** `to`: who it lands on when the skill aims elsewhere (a strike that also patches up the team) */
   | { kind: 'heal'; coef: number; to?: TargetShape }
   /** `coef` (doom): share of the caster's ATK dealt, after armour, when the mark runs out (cleansing defuses it) */
@@ -112,7 +116,9 @@ export type BuffId = 'guard' | 'atk' | 'ward'
   /** holy family: heal a share of max HP each second (regen); strike back at whoever hits the holder (riposte) */
   | 'regen' | 'riposte'
   /** elemental family: a critical hit on the holder grows a barrier of pct max HP (crystal shell) */
-  | 'crystal';
+  | 'crystal'
+  /** assassin family: each charge slips one incoming blow entirely (phase dodge / mist veil) */
+  | 'phase';
 
 export interface ClassDef {
   /** the knight's own name, from the Aura Knights character sheets */
@@ -286,6 +292,27 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['VIT', 'DEF'], secondary: ['WIS', 'STR'], range: 'melee', skills: ['SK_PRISM_01', 'SK_PRISM_U'], sprite: 'knight_k059_base' },
   K060: { id: 'K060', hero: 'Sahrel', name: 'Sand Knight', nameTh: 'อัศวินทราย', role: 'Control', family: 'elemental', base: B('13/12/10/13/8/7/11/7'),
     primary: ['AGI', 'STR'], secondary: ['DEX', 'INT'], range: 'melee', skills: ['SK_SAND_01', 'SK_SAND_U'], sprite: 'knight_k060_base' },
+  // Assassin family (GDD appendix A4 08, K071-K080)
+  K071: { id: 'K071', hero: 'Darion', name: 'Shadow Knight', nameTh: 'อัศวินเงา', role: 'DPS', family: 'assassin', base: B('15/10/8/16/5/5/13/8'),
+    primary: ['AGI', 'STR'], secondary: ['DEX', 'LUK'], range: 'melee', skills: ['SK_SHADOWSTEP_01', 'SK_SHADOWSTEP_U'], sprite: 'knight_k071_base' },
+  K072: { id: 'K072', hero: 'Lyra', name: 'Assassin Knight', nameTh: 'อัศวินนักฆ่า', role: 'DPS', family: 'assassin', base: B('14/10/8/15/5/5/15/8'),
+    primary: ['DEX', 'AGI'], secondary: ['STR', 'LUK'], range: 'melee', skills: ['SK_WEAKPT_01', 'SK_WEAKPT_U'], sprite: 'knight_k072_base' },
+  K073: { id: 'K073', hero: 'Reven', name: 'Phantom Knight', nameTh: 'อัศวินภูตพราย', role: 'Tank', family: 'assassin', base: B('12/14/11/15/6/6/10/7'),
+    primary: ['AGI', 'VIT'], secondary: ['DEF', 'STR'], range: 'melee', skills: ['SK_PHASE_01', 'SK_PHASE_U'], sprite: 'knight_k073_base' },
+  K074: { id: 'K074', hero: 'Tazin', name: 'Silent Knight', nameTh: 'อัศวินเงียบงัน', role: 'Control', family: 'assassin', base: B('13/12/10/13/7/7/11/7'),
+    primary: ['AGI', 'STR'], secondary: ['DEX', 'WIS'], range: 'melee', skills: ['SK_HUSH_01', 'SK_HUSH_U'], sprite: 'knight_k074_base' },
+  K075: { id: 'K075', hero: 'Noctel', name: 'Night Knight', nameTh: 'อัศวินรัตติกาล', role: 'DPS', family: 'assassin', base: B('15/10/8/14/7/5/13/8'),
+    primary: ['STR', 'AGI'], secondary: ['DEX', 'INT'], range: 'melee', skills: ['SK_NIGHT_01', 'SK_NIGHT_U'], sprite: 'knight_k075_base' },
+  K076: { id: 'K076', hero: 'Syra', name: 'Venom Knight', nameTh: 'อัศวินพิษ', role: 'DPS', family: 'assassin', base: B('13/10/8/15/6/5/15/8'),
+    primary: ['DEX', 'AGI'], secondary: ['STR', 'LUK'], range: 'melee', skills: ['SK_VENOM_01', 'SK_VENOM_U'], sprite: 'knight_k076_base' },
+  K077: { id: 'K077', hero: 'Corra', name: 'Raven Knight', nameTh: 'อัศวินอีกา', role: 'Support', family: 'assassin', base: B('6/10/8/13/10/15/12/7'),
+    primary: ['WIS', 'DEX'], secondary: ['AGI', 'INT'], range: 'ranged', skills: ['SK_SCOUT_01', 'SK_SCOUT_U'], sprite: 'knight_k077_base', basic: 'BASIC_RAVEN' },
+  K078: { id: 'K078', hero: 'Malwyn', name: 'Reaper Knight', nameTh: 'อัศวินยมทูต', role: 'DPS', family: 'assassin', base: B('16/11/9/12/6/5/13/8'),
+    primary: ['STR', 'DEX'], secondary: ['AGI', 'VIT'], range: 'melee', skills: ['SK_HARVEST_01', 'SK_HARVEST_U'], sprite: 'knight_k078_base' },
+  K079: { id: 'K079', hero: 'Nemor', name: 'Blink Knight', nameTh: 'อัศวินพริบตา', role: 'DPS', family: 'assassin', base: B('14/10/8/17/5/5/13/8'),
+    primary: ['AGI', 'DEX'], secondary: ['STR', 'LUK'], range: 'melee', skills: ['SK_BLINK_01', 'SK_BLINK_U'], sprite: 'knight_k079_base' },
+  K080: { id: 'K080', hero: 'Avriel', name: 'Mist Knight', nameTh: 'อัศวินหมอก', role: 'Control', family: 'assassin', base: B('9/11/9/14/10/11/10/7'),
+    primary: ['AGI', 'WIS'], secondary: ['INT', 'DEX'], range: 'melee', skills: ['SK_MIST_01', 'SK_MIST_U'], sprite: 'knight_k080_base' },
   // Dragon family (GDD appendix A5, K081-K090)
   K081: { id: 'K081', hero: 'Draevor', name: 'Dragon Knight', nameTh: 'อัศวินมังกร', role: 'DPS', family: 'dragon', base: B('15/13/10/10/6/6/11/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DRAKE_01', 'SK_DRAKE_U'], sprite: 'knight_k081_base' },
@@ -768,6 +795,72 @@ export const SKILLS: Record<string, SkillDef> = {
   SK_SAND_U: { id: 'SK_SAND_U', name: 'Sandstorm', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'heavy',
     kit: { ult: true, hit: 'bind' },
     effects: [{ kind: 'damage', coef: 0.7, type: 'physical' }, { kind: 'status', status: 'blind', turns: 2 }, { kind: 'status', status: 'slow', turns: 1 }] },
+  // ---- Assassin family (K071-K080)
+  BASIC_RAVEN: { id: 'BASIC_RAVEN', name: 'Raven Dive', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'arrow',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'physical' }] },
+  SK_SHADOWSTEP_01: { id: 'SK_SHADOWSTEP_01', name: 'Shadowstep', target: 'enemy_back', cooldown: 3, windup: 0.4, anim: 'leap', fx: 'dark', leapTo: true,
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.45, type: 'physical', ignoreArmor: 0.2 }] },
+  SK_SHADOWSTEP_U: { id: 'SK_SHADOWSTEP_U', name: 'Umbral Execution', target: 'enemy_any_lowest', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark', leapTo: true,
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 2.3, type: 'physical', ignoreArmor: 0.25 }, { kind: 'status', status: 'mark', turns: 2 }] },
+  SK_WEAKPT_01: { id: 'SK_WEAKPT_01', name: 'Weak Point', target: 'enemy_front', cooldown: 3, windup: 0.4, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'status', status: 'mark', turns: 2 }, { kind: 'damage', coef: 1.2, type: 'physical', markCrit: 0.5 }] },
+  SK_WEAKPT_U: { id: 'SK_WEAKPT_U', name: 'Killing Thread', target: 'enemy_any_lowest', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy', leapTo: true,
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'status', status: 'mark', turns: 2 }, { kind: 'damage', coef: 2.0, type: 'physical', markCrit: 1 }] },
+  SK_PHASE_01: { id: 'SK_PHASE_01', name: 'Phase Dodge', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'phase', pct: 0, turns: 3, charges: 2 }, { kind: 'buff', buff: 'guard', pct: 0.2, turns: 3 }, { kind: 'taunt', radius: 130 }] },
+  SK_PHASE_U: { id: 'SK_PHASE_U', name: 'Phantom Rush', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.3, type: 'physical', ghost: 0.5 }, { kind: 'buff', buff: 'phase', pct: 0, turns: 3, charges: 3, to: 'self' },
+      { kind: 'taunt', radius: 160 }] },
+  SK_HUSH_01: { id: 'SK_HUSH_01', name: 'Silent Cut', target: 'enemy_back', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'dark', anyRange: true,
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.9, type: 'physical' }, { kind: 'status', status: 'silence', turns: 2 }] },
+  SK_HUSH_U: { id: 'SK_HUSH_U', name: 'Dead Quiet', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'physical' }, { kind: 'status', status: 'silence', turns: 1.5 }, { kind: 'status', status: 'slow', turns: 1 }] },
+  SK_NIGHT_01: { id: 'SK_NIGHT_01', name: 'Nightfall', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'dark',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'status', status: 'blind', turns: 1.5 }, { kind: 'damage', coef: 1.25, type: 'physical', stackBonus: { status: 'blind', per: 0.4 } }] },
+  SK_NIGHT_U: { id: 'SK_NIGHT_U', name: 'Moonless Night', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'status', status: 'blind', turns: 2 }, { kind: 'damage', coef: 1.3, type: 'physical', stackBonus: { status: 'blind', per: 0.4 } }] },
+  SK_VENOM_01: { id: 'SK_VENOM_01', name: 'Venom Blade', target: 'enemy_front', cooldown: 3, windup: 0.4, anim: 'leap', fx: 'poison',
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 1.0, type: 'physical', stackBonus: { status: 'poison', per: 0.15 } }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
+  SK_VENOM_U: { id: 'SK_VENOM_U', name: 'Toxic Bloom', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'poison',
+    kit: { ult: true, travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 1.0, type: 'physical', stackBonus: { status: 'poison', per: 0.15 } }, { kind: 'status', status: 'poison', turns: 3, stacks: 3 },
+      { kind: 'status', status: 'weaken', turns: 1.5 }] },
+  SK_SCOUT_01: { id: 'SK_SCOUT_01', name: 'Scout', target: 'enemy_back', cooldown: 3, windup: 0.4, anim: 'cast', fx: 'arrow', anyRange: true,
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'status', status: 'mark', turns: 2 }, { kind: 'damage', coef: 0.6, type: 'physical' }, { kind: 'buff', buff: 'atk', pct: 0.12, turns: 2, to: 'ally_all' }] },
+  SK_SCOUT_U: { id: 'SK_SCOUT_U', name: 'Murder of Crows', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'arrow',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'status', status: 'mark', turns: 2 }, { kind: 'damage', coef: 0.7, type: 'physical' }, { kind: 'buff', buff: 'atk', pct: 0.15, turns: 3, to: 'ally_all' }] },
+  SK_HARVEST_01: { id: 'SK_HARVEST_01', name: 'Harvest', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'dark',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.95, type: 'physical', execute: 0.4, killEnergy: 30 }] },
+  SK_HARVEST_U: { id: 'SK_HARVEST_U', name: 'Grim Reaping', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.05, type: 'physical', execute: 0.5, drain: 0.2 }] },
+  SK_BLINK_01: { id: 'SK_BLINK_01', name: 'Blink Strike', target: 'enemy_any_lowest', cooldown: 3, windup: 0.35, anim: 'leap', fx: 'heavy', leapTo: true,
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.35, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  SK_BLINK_U: { id: 'SK_BLINK_U', name: 'Flash Step', target: 'enemy_line2', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy', leapTo: true,
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.9, type: 'physical', ignoreArmor: 0.2 }] },
+  SK_MIST_01: { id: 'SK_MIST_01', name: 'Mist Veil', target: 'enemy_cone', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy',
+    kit: { cast: 'bless', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.6, type: 'physical' }, { kind: 'status', status: 'blind', turns: 2 },
+      { kind: 'buff', buff: 'phase', pct: 0, turns: 2, charges: 1, to: 'ally_front' }] },
+  SK_MIST_U: { id: 'SK_MIST_U', name: 'Shroud of Mist', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'status', status: 'blind', turns: 2 }, { kind: 'buff', buff: 'phase', pct: 0, turns: 3, charges: 1, to: 'ally_all' }] },
   // ---- Dragon family (K081-K090)
   BASIC_BONE: { id: 'BASIC_BONE', name: 'Bone Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },

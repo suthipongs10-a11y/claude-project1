@@ -552,6 +552,14 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
       tgt = g;
     }
   }
+  // ร่างเงา (phase): a charge slips the whole blow, before any roll
+  const ph = tgt.buffs?.find(b => b.id === 'phase' && (b.charges ?? 0) > 0);
+  if (ph && src.side !== tgt.side) {
+    ph.charges = (ph.charges ?? 1) - 1;
+    if (!ph.charges) { tgt.buffs = tgt.buffs!.filter(b => b !== ph); ev.push({ t: 'buff', unit: tgt.id, buff: 'phase', on: false, pct: 0 }); }
+    ev.push({ t: 'miss', unit: tgt.id, source: src.id });
+    return;
+  }
   // ทรายบังตา (blind): a third of the blinded unit's blows (spells too) go wide
   if (has(src, 'blind') && !rng.chance(0.67)) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   if (e.type === 'physical') {
@@ -561,7 +569,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1) * (1 + buffPct(src, 'atk'));
   // แยกเกราะ (sunder): armour and resist -25% while it lasts
   const def = (e.type === 'physical' ? tgt.armor * (1 - Math.min(0.8, (e.ignoreArmor ?? 0) + src.mod.armorPen)) : tgt.resist) * (has(tgt, 'sunder') ? 0.75 : 1);
-  const crit = rng.chance(src.crit);
+  const crit = rng.chance(src.crit + (e.markCrit && has(tgt, 'mark') ? e.markCrit : 0));
   let mods = rageMul(s, src) * (0.95 + rng.next() * 0.1);
   if (has(tgt, 'mark')) mods *= 1.15 + (e.markBonus ?? 0);
   if (has(tgt, 'curse')) mods *= 1.1;
@@ -606,6 +614,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   }
   if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4 * (1 + tgt.mod.energy));
   lethal(s, tgt, ev, src);
+  // เก็บเกี่ยว (harvest): felling the target refills the reaper's ultimate
+  if (e.killEnergy && !tgt.alive && src.alive && !sk.ultimate) src.energy = Math.min(100, src.energy + e.killEnergy);
   // หนามสะท้อน: melee blows (incl. what a barrier soaked) bounce back; never crits, never reflected again
   if (tgt.mod.thorns && src.melee && src.alive && src.side !== tgt.side && raw > 0) {
     const back = Math.floor(raw * tgt.mod.thorns);

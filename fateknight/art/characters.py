@@ -341,6 +341,55 @@ KNIGHTS = {
                  weapon='sabre', blade='steel_lt', style='melee1h', build='light', cape=False, mantle='white_w',
                  scarf=True, skirt='tattered', skirt_cloth='white_w', skirt_len=0.75, tabard=True, tab_cloth='teal_dk',
                  tab_len=14, tab_trim=True, emblem='sun', glow='gold', smear='gold'),
+    # ---- Assassin family (K071-K080)
+    # K071 Darion: dark steel, closed sallet under a navy hood-cape, a long dagger.
+    'k071': Spec(armor='gunmetal', trim='steel_lt', cloth='navy_cl', helm='sallet', weapon='dagger', style='melee1h',
+                 build='light', cape_len=4, tattered=True, mantle='navy_cl', skirt='tattered', skirt_cloth='navy_cl',
+                 skirt_len=0.6, pauldron='layered', glow='storm', smear='ice'),
+    # K072 Lyra: bronze and leather, open kettle helm with a dark ponytail, crimson tabard, twin daggers.
+    'k072': Spec(armor='bronze', trim='gold', cloth='blood', helm='kettle', face='skin', plume='leather', plume_shape='back',
+                 weapon='dagger', offweapon='dagger', style='melee1h', build='light', cape=False, skirt='tattered',
+                 skirt_cloth='blood', skirt_len=0.6, tabard=True, tab_cloth='blood', tab_len=13, tab_trim=True,
+                 emblem='cross', glow='orange', smear='fire'),
+    # K073 Reven: a phantom: pale lavender plate, finned crest, violet wisps, a short blade.
+    'k073': Spec(armor='lilac', trim='steel_lt', cloth='violet', helm='crest', crest='fins', crest_ramp='lilac',
+                 weapon='shortsword', blade='steel_w', style='melee1h', cape_len=3, tattered=True, skirt='tattered',
+                 skirt_cloth='lilac', skirt_len=0.7, pauldron='spiked', spike_ramp='lilac', wisps='purple',
+                 rim='purple', glow='purple', smear='violet'),
+    # K074 Tazin: grey hood and face mask over bronze plate, ragged grey coat, a straight sword.
+    'k074': Spec(armor='bronze', trim='gold', cloth='stone', hood='cloth_dk', helm='hood', face='gunmetal',
+                 weapon='sword', blade='steel_lt', style='melee1h', cape_len=2, tattered=True, skirt='tattered',
+                 skirt_cloth='stone', skirt_len=0.8, tabard=True, tab_cloth='cloth_dk', tab_len=14, emblem='cross',
+                 pauldron='layered', glow='teal', smear='teal'),
+    # K075 Noctel: black plate, finned helm, a navy moon-cape, twin crescent blades.
+    'k075': Spec(armor='dark_plate', helm_ramp='gunmetal', trim='gold', cloth='navy_cl', helm='crest', crest='fins',
+                 crest_ramp='gunmetal', weapon='sabre', offweapon='sabre', blade='steel_lt', style='melee1h', cape_len=4,
+                 tattered=True, tabard=True, tab_cloth='navy', tab_len=14, tab_trim=True, emblem='sun',
+                 pauldron='spiked', spike_ramp='gunmetal', glow='storm', smear='ice'),
+    # K076 Syra: green scale armour, serpent helm, a dripping venom dagger.
+    'k076': Spec(armor='moss', helm_ramp='moss', trim='gold', cloth='forest', helm='drake', crest_ramp='gold',
+                 weapon='dagger', blade='steel_lt', style='melee1h', build='light', sleek=True, scales=True, cape=False,
+                 skirt='tattered', skirt_cloth='moss', skirt_len=0.85, pauldron='layered', eyes='green',
+                 glow='green', smear='green'),
+    # K077 Corra: raven-feather cloak and wings, beaked helm, a hooked sickle.
+    'k077': Spec(armor='gunmetal', helm_ramp='gunmetal', trim='bronze', cloth='cloth_dk', helm='drake', crest_ramp='bronze',
+                 weapon='sabre', blade='steel', style='melee1h', wings='cloth_dk', cape_len=4, tattered=True,
+                 mantle='cloth_dk', skirt='tattered', skirt_cloth='cloth_dk', skirt_len=0.8, tabard=True,
+                 tab_cloth='rust_cl', tab_len=13, emblem='cross', glow='storm', smear='violet'),
+    # K078 Malwyn: skull helm with antlers, crimson rags over dark plate, a great scythe.
+    'k078': Spec(armor='dark_plate', trim='bronze', cloth='blood', helm='skull_helm', weapon='scythe', style='melee2h',
+                 cape_len=4, tattered=True, mantle='blood', skirt='tattered', skirt_cloth='blood', skirt_len=0.8,
+                 tabard=True, tab_cloth='blood', tab_len=14, emblem='cross', pauldron='spiked', spike_ramp='dark_plate',
+                 eyes='red', glow='purple', smear='blood'),
+    # K079 Nemor: violet-steel plate, finned helm, a streaming orange scarf, kunai in both hands.
+    'k079': Spec(armor='abyss_v', helm_ramp='gunmetal', trim='steel_lt', cloth='ochre', helm='crest', crest='fins',
+                 crest_ramp='gunmetal', weapon='dagger', offweapon='dagger', style='melee1h', build='light', cape=False,
+                 mantle='ochre', scarf=True, skirt='tattered', skirt_cloth='abyss_v', skirt_len=0.5, pauldron='spiked',
+                 spike_ramp='gunmetal', glow='cyan', smear='ice'),
+    # K080 Avriel: pale silver plate in mist, crescent crest, white rags, a long spear.
+    'k080': Spec(armor='steel_w', trim='steel_lt', cloth='white_w', helm='crest', crest='fins', crest_ramp='steel_w',
+                 weapon='spear', haft='bronze', style='melee1h', cape_len=4, tattered=True, mantle='white_w', scarf=True,
+                 skirt='tattered', skirt_cloth='white_w', skirt_len=0.85, wisps='ice', glow='ice', smear='ice'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

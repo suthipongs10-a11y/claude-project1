@@ -18,8 +18,16 @@ import type { KitPart } from '../core/data';
  * and slow-motion, so effects stay in step with the fight at any speed.
  */
 
-export const KIT_FAMILIES = ['dragon', 'martial', 'guardian', 'ranged', 'holy', 'dark', 'arcane'] as const;
+export const KIT_FAMILIES = ['dragon', 'martial', 'guardian', 'ranged', 'holy', 'dark', 'arcane',
+  'elemental', 'assassin', 'beast', 'spirit', 'summoner', 'mounted', 'eastern', 'mechanical', 'cosmic', 'strategic', 'mythical'] as const;
 export type KitFamily = (typeof KIT_FAMILIES)[number];
+/** the seven families painted first; every other family borrows one of these until its own six images exist */
+const BASE_KITS: readonly KitFamily[] = ['dragon', 'martial', 'guardian', 'ranged', 'holy', 'dark', 'arcane'];
+/** which painted kit a family borrows until its own set is imported (closest look) */
+const KIT_BORROW: Partial<Record<KitFamily, KitFamily>> = {
+  elemental: 'arcane', assassin: 'dark', beast: 'ranged', spirit: 'holy', summoner: 'arcane', mounted: 'martial',
+  eastern: 'martial', mechanical: 'guardian', cosmic: 'arcane', strategic: 'guardian', mythical: 'dragon',
+};
 export const KIT_PARTS: KitPart[] = ['strike', 'burst', 'guard', 'bless', 'bind', 'ult'];
 
 /** a = main colour, b = accent (also used for motes / flashes) */
@@ -31,6 +39,17 @@ export const KIT_PAL: Record<KitFamily, { a: number; b: number }> = {
   holy: { a: 0xfff2c0, b: 0x7fc8ff },       // white-gold + sky blue
   dark: { a: 0x9a3ae0, b: 0xff2040 },       // violet-black + blood red
   arcane: { a: 0x4aa8ff, b: 0xb47cff },     // electric blue + violet
+  elemental: { a: 0xff8a30, b: 0x6ad8ff },  // fire orange + frost cyan
+  assassin: { a: 0x5a4aff, b: 0xd0e0ff },   // indigo shadow + pale moonlight
+  beast: { a: 0xc88a40, b: 0x90e060 },      // amber fur + wild green
+  spirit: { a: 0x6af0d8, b: 0xd8c8ff },     // spectral teal + pale lilac
+  summoner: { a: 0xb060ff, b: 0x60f0c0 },   // violet sigil + jade
+  mounted: { a: 0xe8c070, b: 0xff6040 },    // banner gold + charge red
+  eastern: { a: 0xff4050, b: 0xf0e0b0 },    // lacquer red + rice-paper cream
+  mechanical: { a: 0xffa030, b: 0x60d0ff },  // brass + electric blue
+  cosmic: { a: 0x6a60ff, b: 0xfff0ff },     // nebula violet + starlight
+  strategic: { a: 0x60a0ff, b: 0xffd870 },  // command blue + gold
+  mythical: { a: 0xff60c0, b: 0xffe080 },   // prismatic rose + gold
 };
 
 /** painted parts listed by kits.json: { family: { part: [w, h] } } */
@@ -40,7 +59,14 @@ export const kitKey = (fam: KitFamily, part: KitPart) => `kit_${fam}_${part}`;
 export const KIT_FILES: [string, string][] = Object.entries(PAINTED).flatMap(([fam, parts]) =>
   Object.keys(parts ?? {}).map(p => [kitKey(fam as KitFamily, p as KitPart), `assets/vfx/kits/fx_${fam}_${p}.webp`] as [string, string]));
 
-export const asFamily = (f: string | undefined): KitFamily => (KIT_FAMILIES as readonly string[]).includes(f ?? '') ? f as KitFamily : 'arcane';
+const fullyPainted = (f: KitFamily) => KIT_PARTS.every(p => PAINTED[f]?.[p]);
+/** the kit a knight family draws with: its own once all six of its images are imported (kits.json),
+ *  otherwise the painted kit it borrows (base families keep their own kit, painted or procedural) */
+export const asFamily = (f: string | undefined): KitFamily => {
+  if (!(KIT_FAMILIES as readonly string[]).includes(f ?? '')) return 'arcane';
+  const fam = f as KitFamily;
+  return BASE_KITS.includes(fam) || fullyPainted(fam) ? fam : KIT_BORROW[fam] ?? 'arcane';
+};
 
 /** signature glow texture per family for procedural strike heads and ultimates */
 const MOTIF: Record<KitFamily, { head: string; ult: string; mote: string }> = {
@@ -51,6 +77,17 @@ const MOTIF: Record<KitFamily, { head: string; ult: string; mote: string }> = {
   holy: { head: 'feather', ult: 'wing', mote: 'feather' },
   dark: { head: 'claw', ult: 'sword_dark', mote: 'flame' },
   arcane: { head: 'shard', ult: 'runes', mote: 'orb' },
+  elemental: { head: 'flame', ult: 'runes', mote: 'flame' },
+  assassin: { head: 'claw', ult: 'sword_dark', mote: 'shard' },
+  beast: { head: 'claw', ult: 'lion_gold', mote: 'leaf' },
+  spirit: { head: 'feather', ult: 'wing', mote: 'orb' },
+  summoner: { head: 'shard', ult: 'runes', mote: 'orb' },
+  mounted: { head: 'slash', ult: 'lion_gold', mote: 'shard' },
+  eastern: { head: 'slash', ult: 'dhead_fire', mote: 'leaf' },
+  mechanical: { head: 'shard', ult: 'hexcell', mote: 'shard' },
+  cosmic: { head: 'orb', ult: 'runes', mote: 'orb' },
+  strategic: { head: 'shard', ult: 'hexcell', mote: 'feather' },
+  mythical: { head: 'flame', ult: 'wing', mote: 'feather' },
 };
 
 const ADD = Phaser.BlendModes.ADD;

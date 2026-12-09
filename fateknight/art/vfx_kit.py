@@ -3,7 +3,8 @@
 The owner paints one image per (family, part) on pure black (drawn with additive blend in-game):
 
     art/vfx_src/kits/fx_<family>_<part>.png
-        family: dragon | martial | guardian | ranged | holy | dark | arcane
+        family: dragon | martial | guardian | ranged | holy | dark | arcane | elemental | assassin | beast |
+                spirit | summoner | mounted | eastern | mechanical | cosmic | strategic | mythical
         part:   strike | burst | guard | bless | bind | ult
 
     python3 art/vfx_kit.py
@@ -32,7 +33,10 @@ from vfx_import import process  # noqa: E402  (crop to content, crush the black 
 
 SRC = os.path.join(HERE, 'vfx_src', 'kits')
 OUT = os.path.join(HERE, '..', 'game', 'public', 'assets', 'vfx', 'kits')
-FAMILIES = ('dragon', 'martial', 'guardian', 'ranged', 'holy', 'dark', 'arcane')
+FAMILIES = ('dragon', 'martial', 'guardian', 'ranged', 'holy', 'dark', 'arcane', 'elemental', 'assassin', 'beast',
+            'spirit', 'summoner', 'mounted', 'eastern', 'mechanical', 'cosmic', 'strategic', 'mythical')
+# a family added after the first seven switches to its own kit in-game only once all six of its parts
+# are imported (until then it borrows a painted kit: KIT_BORROW in game/src/scenes/FxKit.ts)
 PARTS = ('strike', 'burst', 'guard', 'bless', 'bind', 'ult')
 MAX = {'ult': 512}   # longest side; everything else 384
 NAME = re.compile(r'^fx_([a-z]+)_([a-z]+)$')
@@ -61,7 +65,11 @@ def main():
     with open(os.path.join(OUT, 'kits.json'), 'w') as fp:
         json.dump(meta, fp, indent=1, sort_keys=True)
     have = sum(len(v) for v in meta.values())
-    print(f'{have}/{len(FAMILIES) * len(PARTS)} kit images; the rest use procedural placeholders')
+    print(f'{have}/{len(FAMILIES) * len(PARTS)} kit images; the rest use procedural placeholders or a borrowed kit')
+    for fam in FAMILIES[7:]:
+        got = len(meta.get(fam, {}))
+        if got:
+            print(f'  {fam}: {got}/6' + ('  (own kit active)' if got == 6 else '  (still borrowing until all 6 exist)'))
     if skipped:
         print('ignored (expected fx_<family>_<part>.png):', ', '.join(skipped))
 

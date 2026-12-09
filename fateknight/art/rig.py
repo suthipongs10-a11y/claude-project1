@@ -730,6 +730,11 @@ class Rig:
             blade(20, 1.5, 'steel_lt')
         elif kind == 'shortsword':
             blade(13, 1.5, 'steel_lt', guard=3)
+        elif kind == 'dagger':
+            # assassin's dagger: short leaf blade, small guard, a glint on the edge
+            blade(9, 1.4, self.s.blade or 'steel_lt', guard=2.5, grip=2.5)
+            if pose.get('charge') or pose['orb'] > 1:
+                im, d = cv.new(); d.line([P(*at(3, 0)), P(*at(9, 0))], fill=1, width=1); cv.add_overlay(im, GLOW[self.s.glow][1])
         elif kind == 'needle':
             # fate needle: a long thin gilded rapier with a ring guard and a trailing gold thread
             blade(21, 0.9, self.s.blade or 'gold_lt', guard=2.5)

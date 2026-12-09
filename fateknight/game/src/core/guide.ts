@@ -52,7 +52,7 @@ const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn
   blind: 'ตาพร่า (โจมตีพลาด 1 ใน 3)' };
 const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ',
   reflect: 'สะท้อนดาเมจกลับ (ไม่เกิน 10% HP สูงสุดต่อครั้ง)', shelter: 'ลดดาเมจจากระยะไกล', undying: 'ไม่ล้มเมื่อโดนท่าปิดฉาก (ค้าง HP 1)',
-  vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ', crystal: 'เปลือกผลึก',
+  vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ', crystal: 'เปลือกผลึก', phase: 'ร่างเงา: หลบการโจมตีได้ทั้งหมด',
   regen: 'ฟื้น HP ต่อวินาที', riposte: 'สวนกลับศัตรูที่ตีตัวเอง' };
 const STATUS_SEC = 3; // same as battle.ts
 
@@ -63,6 +63,8 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.ignoreArmor) s += ` เจาะเกราะ ${Math.round(e.ignoreArmor * 100)}%`;
       if (e.markBonus) s += ` แรงขึ้น ${Math.round(e.markBonus * 100)}% กับเป้าที่ติดหมาย`;
       if (e.drain) s += ` ดูดเลือด ${Math.round(e.drain * 100)}%`;
+      if (e.markCrit) s += ` โอกาสคริติคอล +${Math.round(e.markCrit * 100)}% ใส่เป้าที่ติดหมาย`;
+      if (e.killEnergy) s += ` ถ้าเป้าล้ม ได้พลังอัลติ +${e.killEnergy}`;
       if (e.execute) s += ` แรงขึ้นสูงสุด ${Math.round(e.execute * 100)}% ตาม HP ที่เป้าเสียไป`;
       if (e.rage) s += ` แรงขึ้นสูงสุด ${Math.round(e.rage * 100)}% ตาม HP ที่ตัวเองเสียไป`;
       if (e.undeadBonus) s += ` แรงขึ้น ${Math.round(e.undeadBonus * 100)}% กับอันเดด`;
@@ -83,6 +85,7 @@ function effectText(e: Effect, healer: boolean): string {
       const who = e.to ? `${TARGET_TH[e.to]}: ` : '';
       const sec = `${(e.turns * STATUS_SEC).toFixed(0)} วิ`;
       if (e.buff === 'ward') return `${who}${BUFF_TH.ward} กันได้ ${e.charges ?? 1} ครั้ง นาน ${sec}`;
+      if (e.buff === 'phase') return `${who}${BUFF_TH.phase} ${e.charges ?? 1} ครั้ง ภายใน ${sec}`;
       if (e.buff === 'undying') return `${who}${BUFF_TH.undying} ${e.charges ?? 1} ครั้ง ภายใน ${sec}`;
       if (e.buff === 'regen') return `${who}${BUFF_TH.regen} ${(e.pct * 100).toFixed(1)}% ของ HP สูงสุด นาน ${sec}`;
       if (e.buff === 'riposte') return `${who}${BUFF_TH.riposte} แรง ${Math.round(e.pct * 100)}% ATK (วิละครั้ง) นาน ${sec}`;
