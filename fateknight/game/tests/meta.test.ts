@@ -188,7 +188,7 @@ describe('P2 segment (floors 6-10)', () => {
     const { ENCOUNTERS } = await import('../src/core/data');
     const { rollKnight } = await import('../src/core/knight');
     const r = new Rng(seedState('bw'));
-    const party = ['K003', 'K001', 'K031', 'K021', 'K062'].map((c, slot) => ({ knight: rollKnight(r, c, 'u' + slot, 2, 12), slot, bonus: emptyBonus() }));
+    const party = ['K003', 'K001', 'K031', 'K021', 'K062'].map((c, slot) => ({ knight: rollKnight(r, c, 'u' + slot, 0, 12), slot, bonus: emptyBonus() }));
     const s = createBattle(party, ENCOUNTERS.find(e => e.id === 'F10_BOSS')!, 10, 'bw-test');
     const ev = simulate(s);
     const tele = new Set(ev.filter(e => e.t === 'telegraph').map(e => (e as { skill: string }).skill));

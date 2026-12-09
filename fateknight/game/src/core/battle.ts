@@ -17,7 +17,7 @@ const STATUS_SEC = 3; // per GDD "round" of status duration
 /** Playtest tuning knobs on top of GDD appendix C baselines. */
 /** wind-up of every ultimate (seconds): the scene times summons to land exactly then */
 export const ULT_WINDUP = 0.95;
-export const TUNE = { hpScale: 2.4, enemyHp: 2.3, enemyAtk: 1.8, bossHp: 2.6, bossAtk: 1.25 };
+export const TUNE = { hpScale: 2.4, enemyHp: 2.3, enemyAtk: 1.8, bossHp: 2.8, bossAtk: 1.25 };
 
 export type Side = 'p' | 'e';
 export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
@@ -62,7 +62,9 @@ export interface Unit {
   /** combat modifiers from gear / fate / legacy (players only; enemies keep defaults) */
   mod: { critDmg: number; evade: number; armorPen: number; heal: number; regen: number; cdr: number; energy: number; lifesteal: number; lowHpDmg: number; vengeance: number;
     /** item powers (optional: battles saved before they existed have none) */
-    trueDmg?: number; tenacity?: number; thorns?: number; killHeal?: number };
+    trueDmg?: number; tenacity?: number; thorns?: number; killHeal?: number;
+    /** rarity: skills and ultimates (not basic attacks) hit, heal and shield this much harder */
+    skill?: number };
   energy: number;
   cd: Record<string, number>;
   atkCd: number;
@@ -197,6 +199,10 @@ export interface Bonus {
   trueDmg: number; tenacity: number; thorns: number; startEnergy: number; killHeal: number;
 }
 
+/** rarity makes skills stronger: +5% per step; Legendary and above also charge the ultimate faster */
+export const RARITY_SKILL = 0.05;
+export const rarityEnergy = (r: number) => (r >= 4 ? 0.15 + 0.05 * (r - 4) : 0);
+
 export const emptyBonus = (): Bonus => ({
   stats: {}, atkPct: 0, hpPct: 0, armorPct: 0, resistPct: 0, critAdd: 0, critDmg: 0, evade: 0, armorPen: 0,
   healPct: 0, regen: 0, cdr: 0, energyGain: 0, lifesteal: 0, lowHpDmg: 0, vengeance: 0, startBarrier: 0,
@@ -251,10 +257,11 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
       patk: Math.floor(d.patk * (1 + b.atkPct)), matk: Math.floor(d.matk * (1 + b.atkPct)),
       armor: Math.floor(d.armor * (1 + b.armorPct)), resist: Math.floor(d.resist * (1 + b.resistPct)),
       speed: d.speed, crit: Math.min(0.5, d.crit + b.critAdd), dex: d.stats.DEX, agi: d.stats.AGI, wis: d.stats.WIS,
-      mod: { critDmg: b.critDmg, evade: b.evade, armorPen: b.armorPen, heal: b.healPct, regen: b.regen, cdr: b.cdr, energy: b.energyGain,
+      mod: { critDmg: b.critDmg, evade: b.evade, armorPen: b.armorPen, heal: b.healPct, regen: b.regen, cdr: b.cdr, energy: b.energyGain + rarityEnergy(k.rarity),
         lifesteal: b.lifesteal, lowHpDmg: b.lowHpDmg, vengeance: b.vengeance,
         ...(b.trueDmg ? { trueDmg: b.trueDmg } : {}), ...(b.tenacity ? { tenacity: b.tenacity } : {}),
-        ...(b.thorns ? { thorns: b.thorns } : {}), ...(b.killHeal ? { killHeal: b.killHeal } : {}) },
+        ...(b.thorns ? { thorns: b.thorns } : {}), ...(b.killHeal ? { killHeal: b.killHeal } : {}),
+        ...(k.rarity ? { skill: RARITY_SKILL * k.rarity } : {}) },
       barrier: Math.floor(maxHp * b.startBarrier),
       energy: b.startEnergy ? Math.floor(100 * Math.min(1, b.startEnergy)) : 0,
       taunt: c.family === 'guardian',
@@ -422,6 +429,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   const crit = rng.chance(src.crit);
   let mods = rageMul(s, src) * (0.95 + rng.next() * 0.1);
   if (has(tgt, 'mark')) mods *= 1.15 + (e.markBonus ?? 0);
+  if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
   if (src.mod.vengeance && s.units.some(a => a.side === src.side && !a.alive)) mods *= 1 + src.mod.vengeance;
   let raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 + src.mod.critDmg : 1) * mods));
@@ -480,7 +488,7 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
       case 'heal':
         for (const t of targets) {
           if (!t.alive) continue;
-          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal)), t.maxHp - t.hp);
+          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * (1 + (u.mod.skill ?? 0))), t.maxHp - t.hp);
           t.hp += real;
           u.tally.heal += real;
           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });
@@ -489,7 +497,7 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
       case 'barrier':
         for (const t of targets) {
           if (!t.alive) continue;
-          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp);
+          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)));
           t.barrier += amt;
           ev.push({ t: 'barrier', unit: t.id, amount: amt, total: t.barrier });
         }
