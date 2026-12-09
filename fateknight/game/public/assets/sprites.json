@@ -564,12 +564,7 @@
     "row": 7,
     "frames": 8,
     "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
+    "contact": 4
    },
    "cast": {
     "row": 8,

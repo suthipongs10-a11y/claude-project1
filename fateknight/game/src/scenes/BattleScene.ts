@@ -44,6 +44,12 @@ interface View {
 
 const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
   dark: 0xff2a48, poison: 0x7cf04a, bite: 0xff6a5a };
+/** per-skill overrides of FX_COL where the knight's card aura differs from its fx family */
+const SKILL_COL: Record<string, number> = { SK_RUNE_01: 0xffc850, SK_RUNE_U: 0xffc850, SK_DEATH_01: 0x5ff0c8, SK_DEATH_U: 0x5ff0c8,
+  SK_DUAL_01: 0xc38cff, SK_DUAL_U: 0xc38cff, SK_AEGIS_01: 0x5ff0c8, SK_AEGIS_U: 0x5ff0c8 };
+const skillCol = (id: string): number | undefined => SKILL_COL[id] ?? FX_COL[SKILLS[id]?.fx];
+/** sprites whose plain ranged basic is a spell, not an arrow (presentation only): the rune knight's gold rune bolt */
+const RUNE_BASIC = new Set(['knight_k062_base']);
 const V = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
 /** aura colour per summon rarity 0..7 (matches the --r0..--r7 UI colours) */
 const RARITY_COL = [0xb9b4c4, 0x7cd98a, 0x6aa8ff, 0xc07cff, 0xffb040, 0xff5a8a, 0xfff2a0, 0x7ff3ff];
@@ -548,11 +554,12 @@ export class BattleScene extends Phaser.Scene {
       case 'proj': {
         if (!v) return;
         const sk = SKILLS[e.skill];
-        const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : sk.fx === 'holy' || e.skill === 'SK_BOW_01' ? 'gold' : 'arrow';
+        const runeBasic = e.skill === 'BASIC_RANGED' && RUNE_BASIC.has(v.unit.sprite);
+        const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : sk.fx === 'holy' || e.skill === 'SK_BOW_01' || runeBasic ? 'gold' : 'arrow';
         const from: [number, number] = [v.unit.x + v.unit.face * 12, v.unit.y - 30];
-        audio.play(kind === 'rune' ? 'magic' : kind === 'poison' ? 'poison' : 'bow', 0, 0.7);
+        audio.play(kind === 'rune' || runeBasic ? 'magic' : kind === 'poison' ? 'poison' : 'bow', 0, 0.7);
         this.nudge(v, -v.unit.face * 3, 0, 50, 180);
-        this.vfx.flare(from[0], from[1], FX_COL[sk.fx] ?? COL.steel, e.skill.startsWith('BASIC') ? 0.22 : 0.35, 140);
+        this.vfx.flare(from[0], from[1], runeBasic ? 0xffc850 : skillCol(e.skill) ?? COL.steel, e.skill.startsWith('BASIC') ? 0.22 : 0.35, 140);
         const pr = this.skillFx.projectile(e.skill, from[0], from[1]) ?? this.vfx.projectile(kind, from[0], from[1]);
         this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
         break;
@@ -568,7 +575,7 @@ export class BattleScene extends Phaser.Scene {
         }
         const src = this.views.get(e.source);
         const sk = e.skill ? SKILLS[e.skill] : undefined;
-        const tint = !sk ? COL.white : sk.fx === 'rune' ? COL.arcane : sk.fx === 'dark' ? COL.blood : sk.fx === 'heavy' || sk.ultimate ? COL.gold
+        const tint = !sk ? COL.white : SKILL_COL[sk.id] && !sk.ultimate ? SKILL_COL[sk.id] : sk.fx === 'rune' ? COL.arcane : sk.fx === 'dark' ? COL.blood : sk.fx === 'heavy' || sk.ultimate ? COL.gold
           : sk.fx === 'bite' ? COL.red : sk.fx === 'poison' ? COL.poison : src?.unit.side === 'e' ? 0xffa080 : COL.steel;
         // spark at the contact point (side of the body facing the source), sized to the struck unit
         const dir = src ? Math.sign(u.x - src.unit.x) || 1 : 0;
@@ -847,7 +854,7 @@ export class BattleScene extends Phaser.Scene {
     const u = v.unit, sk = SKILLS[skillId];
     const enemy = u.side === 'e';
     const ally = sk.target.startsWith('ally');
-    const col = enemy ? 0xff5a4a : FX_COL[sk.fx] ?? 0xcfe0ff;
+    const col = enemy ? 0xff5a4a : skillCol(skillId) ?? 0xcfe0ff;
     const icon = sk.fx === 'shield' ? '🛡' : ally ? '✚' : ['rune', 'holy', 'poison', 'dark'].includes(sk.fx) ? '✦' : sk.fx === 'arrow' ? '➶' : '⚔';
     v.callout?.destroy();
     const t = this.add.text(0, -2, `${icon} ${SKILL_TH[skillId] ?? sk.name}`, { fontFamily: FONT, fontSize: '21px', fontStyle: '700', color: '#ffffff', stroke: '#0d0a12', strokeThickness: 5 }).setOrigin(0.5);

@@ -61,6 +61,7 @@ RAMPS: dict[str, list[str]] = {
     'ochre':     ['#2b190d', '#5a381b', '#93652f', '#c8964e'],
     'skin':      ['#4a2c22', '#8a5a44', '#c48e70', '#e6b896'],
     'navy_cl':   ['#0d1228', '#1a2550', '#2b3c78', '#4560a8'],   # deep blue tabard
+    'skin_sh':   ['#2e1a16', '#5a3a2e', '#8c6450', '#b08a70'],   # face in hood shadow
     'rust_dk':   ['#1e0e0b', '#3f1d14', '#6a3020', '#94492c'],   # shadowed ranger hood
     'teal_dk':   ['#0b1a1c', '#163234', '#244d4e', '#3a6f6c'],   # aegis panel
 }

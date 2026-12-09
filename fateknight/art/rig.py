@@ -129,6 +129,9 @@ def base_pose(spec: Spec) -> dict:
         p.update(fh=(7, 8), bh=(-1, 11), wa=-96)
     elif st == 'melee2h':
         p.update(fh=(7, 7), wa=-48)
+    if spec.caster:
+        # rune caster: mace held up behind the shoulder so its head shows above the tablet
+        p.update(bh=(-9, 1), wa=-112)
     return p
 
 
@@ -939,7 +942,10 @@ class Rig:
                 poly(d, sc([(-3, -7), (-8, -13), (-13, -12), (-7, -6)]))
                 cv.add(im, RAMPS[s.cloth or 'navy'])
             im, d = cv.new()
-            poly(d, sc([(-7, -4), (-3, -8), (3, -8), (7, -3), (7, 4), (4, 8), (-7, 8), (-10, 3)]))
+            hood = [(-7, -4), (-3, -8), (3, -8), (7, -3), (7, 4), (4, 8), (-7, 8), (-10, 3)]
+            if s.face:   # peaked hood so a visible face does not read as hair
+                hood = [(-7, -4), (-5, -8), (-7, -10), (-2, -9), (3, -8), (7, -3), (7, 4), (4, 8), (-7, 8), (-10, 3)]
+            poly(d, sc(hood))
             cv.add(im, RAMPS[s.hood or s.cloth or 'forest'])
             im, d = cv.new()
             poly(d, sc([(2, -3), (6, -2), (6, 4), (3, 4)]))

@@ -13,6 +13,8 @@ export interface FxUnit { x: number; y: number; face: 1 | -1; boss: boolean; sid
 
 const BROWN = [0x8a6a4a, 0x5a4030, 0xc0a080];
 const THORN = 0x6adf4a, BLOOD = 0xff3048, BONE = 0xeee6cf, LEAF = 0x8cf070;
+/** card aura colours where a class's aura differs from its fx family (see the knight cards) */
+const RUNE_GOLD = 0xffc850, SOUL_TEAL = 0x5ff0c8, AEGIS_TEAL = 0x5ff0c8, DUAL_VIOLET = 0xc38cff;
 
 /** body centre height and the point on the body facing an attacker */
 const midY = (u: FxUnit) => u.y - (u.boss ? 34 : 22);
@@ -220,8 +222,8 @@ export class SkillFx {
         this.tw.add({ targets: h, alpha: 0, delay: ms, duration: 200, onComplete: () => h.destroy() });
         break;
       }
-      case 'SK_RUNE_01': // the sigil's power gathers at the hand
-        this.gather(hand.x + u.face * 4, hand.y - 4, COL.arcane, ms * 0.9, 14);
+      case 'SK_RUNE_01': // the tablet's runes gather gold light at the raised mace
+        this.gather(hand.x + u.face * 4, hand.y - 4, RUNE_GOLD, ms * 0.9, 14);
         break;
       case 'SK_ARC_01':
         this.gather(u.x + u.face * 6, u.y - 50, COL.arcane, ms * 0.95, 22);
@@ -230,10 +232,10 @@ export class SkillFx {
         this.wings(u, 0xfff2d0, ms + 200);
         break;
       case 'SK_DEATH_01':
-        if (targets[0]) this.vfx.runes(targets[0].x, targets[0].y, COL.dark, 20, ms + 500, -1.5);
+        if (targets[0]) this.vfx.runes(targets[0].x, targets[0].y, SOUL_TEAL, 20, ms + 500, -1.5);
         break;
       case 'SK_AEGIS_01': case 'SK_SHIELD_01': case 'E_BONEGUARD':
-        this.vfx.flare(u.x + u.face * 8, u.y - 26, skill === 'E_BONEGUARD' ? BONE : COL.holy, 0.35, ms);
+        this.vfx.flare(u.x + u.face * 8, u.y - 26, skill === 'E_BONEGUARD' ? BONE : skill === 'SK_AEGIS_01' ? AEGIS_TEAL : COL.holy, 0.35, ms);
         break;
       case 'E_SPORE_CLOUD': // the shaman inhales spores into its staff
         this.gather(hand.x, hand.y - 10, COL.poison, ms * 0.9, 16);
@@ -290,12 +292,12 @@ export class SkillFx {
         return true;
       }
       case 'SK_DUAL_01': { // two quick cuts, opposite directions
-        this.sweep(u, COL.steel, 24, -1.9, 0.6, 80, 0.8);
-        this.vfx.after(90, () => { this.sweep(u, COL.gold, 24, 0.8, -1.6, 80, 0.8); audio.play('slash'); });
+        this.sweep(u, DUAL_VIOLET, 24, -1.9, 0.6, 80, 0.8);
+        this.vfx.after(90, () => { this.sweep(u, COL.steel, 24, 0.8, -1.6, 80, 0.8); audio.play('slash'); });
         if (t0) {
           const x = contactX(t0, u), y = midY(t0);
-          this.spark(x, y + 2, COL.steel, f, 0.8);
-          this.vfx.after(90, () => this.spark(x, y - 4, COL.gold, f, 0.8));
+          this.spark(x, y + 2, DUAL_VIOLET, f, 0.8);
+          this.vfx.after(90, () => this.spark(x, y - 4, COL.steel, f, 0.8));
         }
         audio.play('slash');
         return true;
@@ -311,7 +313,7 @@ export class SkillFx {
         return true;
       }
       case 'SK_AEGIS_01': // a dome over every ally
-        targets.forEach((t, i) => this.dome(t.x, t.y, COL.holy, t.boss ? 30 : 20, i * 50));
+        targets.forEach((t, i) => this.dome(t.x, t.y, AEGIS_TEAL, t.boss ? 30 : 20, i * 50));
         audio.play('barrier');
         return true;
       case 'SK_HOLY_01': // warm light rising, a cross glint
@@ -327,10 +329,10 @@ export class SkillFx {
         return true;
       case 'SK_DEATH_01': { // a dark cut, then the soul is pulled out toward the knight
         if (!t0) return false;
-        this.sweep(u, COL.dark, 26, -1.6, 0.6, 110, 0.9);
+        this.sweep(u, SOUL_TEAL, 26, -1.6, 0.6, 110, 0.9);
         const x = contactX(t0, u), y = midY(t0);
-        this.vfx.slash(x, y, COL.dark, 0.8, f, 0.2, 220);
-        this.stream(t0.x, y, u.x, u.y - 26, [COL.dark, BLOOD, 0xffffff], 8, 420, 80);
+        this.vfx.slash(x, y, SOUL_TEAL, 0.8, f, 0.2, 220);
+        this.stream(t0.x, y, u.x, u.y - 26, [SOUL_TEAL, 0x2a8a78, 0xffffff], 8, 420, 80);
         audio.play('heavy');
         return true;
       }
@@ -438,7 +440,7 @@ export class SkillFx {
         this.vfx.burst(t.x, y, { tex: 'shard', n: 6, tint: [0xffffff, COL.steel], speed: [100, 180], angle: dir > 0 ? [-20, 20] : [160, 200], life: [120, 240], scale: [0.4, 0] });
         audio.play('heavy', 0, 0.7);
         break;
-      case 'SK_RUNE_01': this.bind(t.x, t.y, COL.arcane); this.vfx.runes(t.x, t.y, COL.arcane, 18, 800, 2); break;
+      case 'SK_RUNE_01': this.bind(t.x, t.y, RUNE_GOLD); this.vfx.runes(t.x, t.y, RUNE_GOLD, 18, 800, 2); break;
       case 'SK_ARC_01': this.vfx.shock(t.x, y, COL.arcane, 14, 240); this.vfx.star(t.x, y, COL.arcane, 0.5, 220); break;
       case 'E_SPORE_CLOUD': this.cloud(t.x, t.y, COL.poison); break;
       default: return false;

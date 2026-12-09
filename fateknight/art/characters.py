@@ -13,7 +13,7 @@ KNIGHTS = {
                  offhand='tower', style='shield', build='heavy', tabard=True, tab_len=12, tab_trim=True,
                  emblem='sun', cape=False, pauldron='layered', glow='gold'),
     # K021 Talren: rust hood over a face, olive leathers, tattered rust cloak, quiver, recurve bow.
-    'k021': Spec(armor='olive', trim='gold', cloth='rust_cl', hood='rust_dk', helm='hood', face='skin',
+    'k021': Spec(armor='olive', trim='gold', cloth='rust_cl', hood='rust_dk', helm='hood', face='skin_sh',
                  weapon='bow', style='bow', build='light', tattered=True, tabard=True, tab_cloth='olive',
                  tab_len=9, tab_trim=True, emblem='cross', quiver=True, glow='gold'),
     # K031 Aurel: rounded great helm, heavy layered pauldrons, white-gold sun tabard, blue cape, warhammer.
@@ -32,7 +32,7 @@ KNIGHTS = {
                  pauldron='spiked', spike_ramp='crimson', glow='red', smear='blood'),
     # P2 additions
     # K004 Vesper: dark violet-steel armet, purple scarf, tattered hip cloth, two curved sabres.
-    'k004': Spec(armor='gunmetal', trim='steel', cloth='violet_br', helm='armet', plume='cloth_dk',
+    'k004': Spec(armor='gunmetal', trim='steel', cloth='violet_br', helm='armet',
                  weapon='sabre', offweapon='sabre', style='melee1h', build='light', cape=False,
                  mantle='violet_br', scarf=True, skirt='tattered', skirt_cloth='violet', skirt_len=0.45,
                  smear='violet', glow='purple'),
