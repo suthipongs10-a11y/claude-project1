@@ -26,7 +26,7 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(key, `assets/${m.file}`, { frameWidth: m.cell, frameHeight: m.cell });
     }
     for (const k of GLOW_KEYS) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
-    for (const k of PIC_KEYS) this.load.image(`g_${k}`, `assets/vfx/${k}.jpg`);
+    for (const k of PIC_KEYS) this.load.image(`g_${k}`, `assets/vfx/${k}.webp`);
     this.load.image('bg_woods', 'assets/bg/bg_whispering_woods.png');
     this.load.image('bg_tower_hall', 'assets/bg/bg_tower_hall.png');
     this.load.image('bg_tower_top', 'assets/bg/bg_tower_top.png');

@@ -1,15 +1,15 @@
 """Import hand-generated VFX (black background, drawn with additive blend in-game).
 
-art/vfx_src/<set>/<name>.png  ->  game/public/assets/vfx/<name>.jpg
+art/vfx_src/<set>/<name>.png  ->  game/public/assets/vfx/<name>.webp
 Crop to content, crush the near-black floor to pure black (so ADD leaves no haze/box),
-downscale so the longest side is MAX px, save as JPEG (black bg compresses well)."""
+downscale so the longest side is MAX px, save as WebP (black bg compresses well)."""
 import glob, json, os
 from PIL import Image, ImageChops
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'vfx_src')
 OUT = os.path.join(ROOT, '..', 'game', 'public', 'assets', 'vfx')
-MAX = 768
+MAX = 512  # painted VFX display at <= ~320 screen px (world x2)
 FLOOR = 14  # 0..255: anything darker becomes black
 
 def process(path):
@@ -32,7 +32,7 @@ def main():
     for f in sorted(glob.glob(os.path.join(SRC, '*', '*.png'))):
         name = os.path.splitext(os.path.basename(f))[0]
         im = process(f)
-        im.save(os.path.join(OUT, name + '.jpg'), quality=88, optimize=True, progressive=False)
+        im.save(os.path.join(OUT, name + '.webp'), quality=86, method=6)
         meta[name] = im.size
         print(f'vfx {name}: {im.size}')
     with open(os.path.join(OUT, 'vfx.json'), 'w') as fp: json.dump(meta, fp, indent=1)
