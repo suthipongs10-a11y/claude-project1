@@ -8,7 +8,7 @@ import { itemValue, rollItem, type Item } from '../core/items';
 import { battleExp, battleLoot, emptyLoot, grantExp, itemDropChance, legacyFor, type Loot, type NodeKind } from '../core/meta';
 import { Rng, seedState } from '../core/rng';
 import { applySynergies } from '../core/synergy';
-import { bonusFor, canFight, commitRng, knight, nextId, reliefIfNeeded, rng, type Profile } from './profile';
+import { bonusFor, canFight, commitRng, gearFxFor, knight, nextId, reliefIfNeeded, rng, type Profile } from './profile';
 
 export const TOP_FLOOR = 10;
 export const CAMP_FLOOR = 5;
@@ -108,7 +108,7 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
       const enc = ENCOUNTERS.find(e => e.id === node.enc)!;
       const party = run.members.filter(m => !m.fallen).map(m => {
         const k = knight(p, m.uuid)!;
-        return { knight: k, slot: m.slot, hp: m.hp, deathsDoorUsed: m.ddUsed, bonus: bonusFor(p, k) };
+        return { knight: k, slot: m.slot, hp: m.hp, deathsDoorUsed: m.ddUsed, bonus: bonusFor(p, k), gearFx: gearFxFor(p, k) };
       });
       const fams = party.map(x => x.knight.classId);
       for (const x of party) applySynergies(x.bonus, fams);
@@ -210,7 +210,7 @@ export const EVENTS: EventDef[] = [
   { id: 'chest', title: 'หีบต้องสาป', text: 'หีบเหล็กดำพันด้วยโซ่หนาม กลิ่นเลือดจาง ๆ ลอยออกมา',
     choices: [
       { label: 'ง้างเปิด', preview: 'ได้อุปกรณ์ระดับหายาก • ทุกคนเสีย HP 15%', apply: (p, r) => {
-        const it = rollItem(r, nextId(p, 'i'), p.run!.floor, 'boss'); it.quality = 2;
+        const it = rollItem(r, nextId(p, 'i'), p.run!.floor, 'boss', undefined, 2);
         p.run!.items.push(it); hurtAll(p.run!, 0.15); return `ได้ ${it.name} แต่หนามบาดทุกคน`; } },
       { label: 'ไม่แตะต้อง', preview: 'ปลอดภัย', apply: () => 'บางสิ่งควรถูกปิดไว้' },
     ] },
@@ -304,8 +304,10 @@ export function finishBattle(p: Profile): BattleReport {
       l.crystals += 1; l.fateStones += 1; p.stats.bossFirst[bossId] = true; rep.firstClear = true;
       if (bossId === 'B_THORN_KNIGHT') p.stats.bossFirstClear = true;
     }
+    // every big boss (floor 10, 20, ...) leaves a core for divine fusion; banked like the rest of the run loot
+    if (bossKilled && floor % 10 === 0) l.bossCore += 1;
     rep.loot = l;
-    for (const key of Object.keys(l) as (keyof Loot)[]) run.loot[key] += l[key];
+    for (const key of Object.keys(l) as (keyof Loot)[]) run.loot[key] = (run.loot[key] ?? 0) + l[key];
     if (r.chance(itemDropChance(kind))) {
       const it = rollItem(r, nextId(p, 'i'), floor, kind === 'boss' ? 'boss' : kind === 'elite' ? 'elite' : 'normal');
       run.items.push(it);
@@ -402,8 +404,8 @@ function endRun(p: Profile, how: 'cleared' | 'retreated' | 'wiped') {
   run.done = how;
   if (how !== 'wiped') {
     for (const key of Object.keys(run.loot) as (keyof Loot)[]) {
-      const map: Record<keyof Loot, keyof Profile['res']> = { gold: 'gold', shards: 'shards', crystals: 'crystals', expCrystals: 'expCrystals', ore: 'ore', fateStones: 'fateStones' };
-      p.res[map[key]] += run.loot[key];
+      const map: Record<keyof Loot, keyof Profile['res']> = { gold: 'gold', shards: 'shards', crystals: 'crystals', expCrystals: 'expCrystals', ore: 'ore', fateStones: 'fateStones', bossCore: 'bossCore' };
+      p.res[map[key]] = (p.res[map[key]] ?? 0) + (run.loot[key] ?? 0);
     }
     p.items.push(...run.items);
     if (how === 'cleared') p.stats.clears++;

@@ -29,20 +29,64 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
 export type AffixKey = StatKey | 'critAdd' | 'hpPct' | 'atkPct' | 'evade' | 'healPct' | 'cdr';
 export interface Affix { key: AffixKey; value: number }
 
+/** 0 normal, 1 magic, 2 rare, 3 epic, 4 legendary, 5 divine (fusion only) */
+export type Quality = 0 | 1 | 2 | 3 | 4 | 5;
+export const QUALITY_MAX: Quality = 5;
+/** random affixes per quality */
+export const AFFIX_COUNT = [0, 1, 2, 3, 3, 4] as const;
+
+/**
+ * Special powers (legendary = level 1, divine = level 2). One per item, chosen by slot.
+ * The engine reads them through Bonus (see addItemBonus); values are [level 1, level 2].
+ */
+export type PowerId = 'judgement' | 'soulDrain' | 'bulwark' | 'steadfast' | 'thorns' | 'firstStep' | 'fortune';
+export interface PowerDef { id: PowerId; slot: Slot; name: string; values: [number, number]; desc: (v: number) => string; guide: string }
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+export const POWERS: Record<PowerId, PowerDef> = {
+  judgement: { id: 'judgement', slot: 'main', name: 'เพลิงพิพากษา', values: [0.06, 0.09],
+    desc: v => `โจมตีปกติและสกิลสร้างดาเมจจริงเพิ่ม ${pct(v)} ของแต่ละครั้ง (ไม่สนเกราะ)`, guide: 'เหมาะกับสายโจมตีที่ตีถี่ ยิ่งตีแรงยิ่งได้มาก' },
+  soulDrain: { id: 'soulDrain', slot: 'main', name: 'ดูดวิญญาณ', values: [0.04, 0.06],
+    desc: v => `ฟื้น HP ตัวเอง ${pct(v)} ของดาเมจที่ทำได้`, guide: 'ช่วยนักรบแนวหน้ายืนได้นานขึ้นโดยไม่ต้องพึ่งฮีลเลอร์' },
+  bulwark: { id: 'bulwark', slot: 'off', name: 'ปราการ', values: [0.02, 0.04],
+    desc: v => `เริ่มการต่อสู้ทุกครั้งพร้อมโล่ ${pct(v)} ของ HP สูงสุด`, guide: 'โล่ตั้งต้นรับคอมโบเปิดของบอสได้ดี เหมาะกับแทงก์' },
+  steadfast: { id: 'steadfast', slot: 'head', name: 'สติมั่น', values: [0.15, 0.25],
+    desc: v => `สถานะผิดปกติบนตัวผู้สวมหมดเร็วขึ้น ${pct(v)}`, guide: 'สู้บอสที่ใส่พิษหรือรากรัดทั้งทีม จะหลุดจากสถานะได้เร็วขึ้น' },
+  thorns: { id: 'thorns', slot: 'armor', name: 'หนามสะท้อน', values: [0.06, 0.09],
+    desc: v => `สะท้อนดาเมจระยะประชิดที่ได้รับ ${pct(v)} กลับไปยังผู้โจมตี (ไม่คริ ไม่สะท้อนซ้ำ)`, guide: 'ใส่ให้แทงก์แนวหน้าที่โดนรุมตีบ่อยที่สุด' },
+  firstStep: { id: 'firstStep', slot: 'boots', name: 'ก้าวแรก', values: [0.03, 0.06],
+    desc: v => `เริ่มการต่อสู้พร้อมพลังท่าไม้ตาย ${pct(v)}`, guide: 'ปล่อยท่าไม้ตายได้เร็วตั้งแต่ต้นศึก เหมาะกับท่าไม้ตายที่พลิกเกม' },
+  fortune: { id: 'fortune', slot: 'ring', name: 'โชคชะตา', values: [0.06, 0.09],
+    desc: v => `สังหารศัตรูแล้วฟื้น HP ตัวเอง ${pct(v)} ของ HP สูงสุด`, guide: 'อัศวินที่เก็บคิลบ่อยจะฟื้นตัวได้ระหว่างไล่ล่า' },
+};
+export const SLOT_POWERS: Record<Slot, PowerId[]> = {
+  main: ['judgement', 'soulDrain'], off: ['bulwark'], head: ['steadfast'], armor: ['thorns'], boots: ['firstStep'], ring: ['fortune'],
+};
+export interface ItemPower { id: PowerId; lvl: 1 | 2 }
+export const powerValue = (pw: ItemPower) => POWERS[pw.id].values[pw.lvl - 1];
+/** name (II at level 2) + description + guide line of an item's power, for the UI */
+export function powerText(pw: ItemPower): { name: string; desc: string; guide: string } {
+  const d = POWERS[pw.id];
+  return { name: `${d.name}${pw.lvl === 2 ? ' II' : ''}`, desc: d.desc(powerValue(pw)), guide: d.guide };
+}
+
 export interface Item {
   id: string;
   slot: Slot;
   kind?: WeaponKind | 'shield';
   name: string;
   tier: number; // I..VIII by tower depth
-  quality: 0 | 1 | 2; // affix count: normal / magic / rare
+  quality: Quality; // affix count (AFFIX_COUNT): normal / magic / rare / epic / legendary / divine
   base: Partial<Record<StatKey, number>>;
   affixes: Affix[];
   plus: number; // enhancement 0..PLUS_CAP
+  /** legendary (level 1) and divine (level 2) items carry one special power */
+  power?: ItemPower;
 }
 
 export const PLUS_CAP = 5; // P1 cap (GDD goes to +15 with later Blacksmith levels)
-export const QUALITY_TH = ['ธรรมดา', 'เวทมนตร์', 'หายาก'];
+export const QUALITY_TH = ['ธรรมดา', 'เวทมนตร์', 'หายาก', 'มหากาพย์', 'ตำนาน', 'เทพ'];
+/** colour per quality: grey, blue, yellow, purple, orange, red (the UI uses the same hues in ui.css) */
+export const QUALITY_COL = [0x8e99b3, 0x6aa8ff, 0xf0c860, 0xb072ff, 0xff9a3a, 0xff4a4a];
 
 interface BaseDef { slot: Slot; kind?: WeaponKind | 'shield'; names: string[]; base: Partial<Record<StatKey, number>> }
 const BASES: BaseDef[] = [
@@ -68,24 +112,54 @@ const AFFIX_POOL: { key: AffixKey; min: number; max: number; th: string; pct?: b
 ];
 export const AFFIX_TH = Object.fromEntries(AFFIX_POOL.map(a => [a.key, a])) as Record<AffixKey, (typeof AFFIX_POOL)[number]>;
 
-/** loot: tier from floor (I = floors 1-10), quality weighted by source */
-export function rollItem(rng: Rng, id: string, floor: number, source: 'normal' | 'elite' | 'boss' | 'shop', forSlot?: Slot): Item {
-  const pool = forSlot ? BASES.filter(b => b.slot === forSlot) : BASES;
-  const b = rng.pick(pool);
-  const tier = Math.min(8, 1 + Math.floor((floor - 1) / 10));
-  const q = rng.next();
-  const quality: 0 | 1 | 2 = source === 'boss' ? (q < 0.5 ? 2 : 1) : source === 'elite' ? (q < 0.25 ? 2 : q < 0.75 ? 1 : 0) : (q < 0.06 ? 2 : q < 0.36 ? 1 : 0);
-  const affixes: Affix[] = [];
-  const keys = new Set<AffixKey>();
-  while (affixes.length < quality) {
+/** add random affixes (no duplicate keys, values scaled by tier) until there are `count` */
+export function fillAffixes(rng: Rng, affixes: Affix[], tier: number, count: number) {
+  const keys = new Set<AffixKey>(affixes.map(a => a.key));
+  while (affixes.length < count) {
     const a = rng.pick(AFFIX_POOL);
     if (keys.has(a.key)) continue;
     keys.add(a.key);
     affixes.push({ key: a.key, value: rng.int(a.min, a.max) * tier });
   }
+}
+
+/** exactly one rng draw: the slot's power (the main hand picks one of two) */
+export function rollPower(rng: Rng, slot: Slot, lvl: 1 | 2 = 1): ItemPower {
+  const list = SLOT_POWERS[slot];
+  return { id: list[Math.min(list.length - 1, Math.floor(rng.next() * list.length))], lvl };
+}
+
+export type LootSource = 'normal' | 'elite' | 'boss' | 'shop';
+/**
+ * Quality from the single quality roll q in [0,1). Normal/shop: rare 6%, magic 30%, rest normal.
+ * Elite: epic 3%, rare 22%, magic 50%, normal 25%. Boss: epic 15%, rare 40%, rest magic; on the big
+ * bosses (floor % 10 === 0) the first 3 points of that epic share are legendary instead.
+ * Divine (5) never drops: fusion only.
+ */
+export function qualityFromRoll(q: number, source: LootSource, floor: number): Quality {
+  if (source === 'boss') return floor % 10 === 0 && q < 0.03 ? 4 : q < 0.15 ? 3 : q < 0.55 ? 2 : 1;
+  if (source === 'elite') return q < 0.03 ? 3 : q < 0.25 ? 2 : q < 0.75 ? 1 : 0;
+  return q < 0.06 ? 2 : q < 0.36 ? 1 : 0;
+}
+
+/**
+ * Loot: tier from floor (I = floors 1-10), quality weighted by source. `forceQ` replaces the rolled
+ * quality (the roll is still drawn so the stream stays the same). Legendary+ items draw one more
+ * number for their power; nothing else changes the draws of a q<=2 item.
+ */
+export function rollItem(rng: Rng, id: string, floor: number, source: LootSource, forSlot?: Slot, forceQ?: Quality): Item {
+  const pool = forSlot ? BASES.filter(b => b.slot === forSlot) : BASES;
+  const b = rng.pick(pool);
+  const tier = Math.min(8, 1 + Math.floor((floor - 1) / 10));
+  const rolled = qualityFromRoll(rng.next(), source, floor);
+  const quality = forceQ ?? rolled;
+  const affixes: Affix[] = [];
+  fillAffixes(rng, affixes, tier, AFFIX_COUNT[quality]);
   const base: Partial<Record<StatKey, number>> = {};
   for (const [k, v] of Object.entries(b.base)) base[k as StatKey] = v! * tier;
-  return { id, slot: b.slot, kind: b.kind, name: rng.pick(b.names), tier, quality, base, affixes, plus: 0 };
+  const it: Item = { id, slot: b.slot, kind: b.kind, name: rng.pick(b.names), tier, quality, base, affixes, plus: 0 };
+  if (quality >= 4) it.power = rollPower(rng, b.slot, quality >= 5 ? 2 : 1);
+  return it;
 }
 
 /** enhancement: +10% base per level (GDD hypothesis is +5%; doubled for P1 because tier-I bases are small) */
@@ -96,9 +170,17 @@ export function enhanceCost(it: Item): { gold: number; ore: number } {
   return { gold: Math.round(80 * Math.pow(1.45, n) * it.tier), ore: n * 2 * it.tier };
 }
 
+/** base value per quality (salvage pays half); fused qualities stay far below their fusion cost, so no profit loop */
+const QUALITY_VALUE = [30, 70, 110, 160, 220, 300];
 export function itemValue(it: Item): number {
-  return Math.round((30 + it.quality * 40) * it.tier * (1 + it.plus * 0.5));
+  return Math.round(QUALITY_VALUE[it.quality] * it.tier * (1 + it.plus * 0.5));
 }
+
+/** fusion price per tier to raise quality q to q+1 (index q); 4 -> 5 also takes one boss core */
+export const FUSE_GOLD = [150, 400, 1000, 2500, 6000];
+export const FUSE_ORE = [5, 10, 20, 40, 80];
+/** flat "is this better?" weight of a power per tier (index = power level), so auto-equip prefers it */
+export const POWER_SCORE = [0, 10, 16];
 
 export function canEquip(classId: string, it: Item): boolean {
   const w = CLASS_WEAPON[classId];
@@ -114,6 +196,18 @@ export function addItemBonus(b: Bonus, it: Item) {
     if (a.key.length === 3 && a.key === a.key.toUpperCase()) b.stats[a.key as StatKey] = (b.stats[a.key as StatKey] ?? 0) + a.value;
     else (b as unknown as Record<string, number>)[a.key] += a.value / 100;
   }
+  if (it.power) {
+    const v = powerValue(it.power);
+    switch (it.power.id) {
+      case 'judgement': b.trueDmg += v; break;
+      case 'soulDrain': b.lifesteal += v; break; // the engine's existing life-steal
+      case 'bulwark': b.startBarrier += v; break; // the engine's existing barrier (shield)
+      case 'steadfast': b.tenacity = Math.min(0.8, b.tenacity + v); break;
+      case 'thorns': b.thorns += v; break;
+      case 'firstStep': b.startEnergy = Math.min(1, b.startEnergy + v); break;
+      case 'fortune': b.killHeal += v; break;
+    }
+  }
 }
 
 /** rough power of an item, for "is this an upgrade?" hints and auto-equip */
@@ -125,6 +219,7 @@ export function itemScore(it: Item, classId?: string): number {
   let v = 0;
   for (const [k, x] of Object.entries(it.base)) v += x! * m * w(k);
   for (const a of it.affixes) v += a.value;
+  if (it.power) v += POWER_SCORE[it.power.lvl] * it.tier;
   return v + it.tier * 0.01;
 }
 

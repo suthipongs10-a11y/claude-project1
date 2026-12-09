@@ -3,6 +3,7 @@ import { audio } from '../audio/sfx';
 import { advance, type BattleEvent, type BattleState, type Unit } from '../core/battle';
 import { SKILLS, type SkillMotion } from '../core/data';
 import { CLASSES } from '../core/data';
+import { QUALITY_COL } from '../core/items';
 
 /** what the battle scene needs: a live engine state (mutated in place; the caller saves it) */
 export interface BattleInit { state: BattleState; title: string; sub: string; banner?: boolean; bg?: string }
@@ -32,6 +33,8 @@ interface View {
   /** magic circle under the feet: a flattened container whose layers spin inside it */
   circle?: { box: Phaser.GameObjects.Container; glow: Phaser.GameObjects.Image; seal: Phaser.GameObjects.Image; crown?: Phaser.GameObjects.Image; size: number; col: number };
   auraT: number;
+  /** gear aura (presentation only): weapon glow, set aura ring, and spawn timers for sparkles / streaks / embers */
+  gear?: { glow?: Phaser.GameObjects.Image; hand?: Phaser.GameObjects.Image; ring?: Phaser.GameObjects.Image; body?: Phaser.GameObjects.Image; col: number; sparkT: number; streakT: number; emberT: number };
   /** basics alternate between the two attack animations */
   alt: boolean;
   /** the action being performed: its release animation plays from the contact frame on `strike` */
@@ -54,6 +57,8 @@ const RUNE_BASIC = new Set(['knight_k062_base']);
 const V = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
 /** aura colour per summon rarity 0..7 (matches the --r0..--r7 UI colours) */
 const RARITY_COL = [0xb9b4c4, 0x7cd98a, 0x6aa8ff, 0xc07cff, 0xffb040, 0xff5a8a, 0xfff2a0, 0x7ff3ff];
+/** gear set aura colour (full set +3 / +5) */
+const SET_COL = 0xffe6a0;
 /** magic-circle colour per class: the aura colour on its card */
 const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004: 0xb070ff, K019: 0x40e0c0, K021: 0xffc850, K022: 0xff8a3a,
   K031: 0xffd870, K038: 0xffc890, K042: 0xff3a5a, K043: 0x40e8c8, K062: 0xffc040, K064: 0xc070ff };
@@ -215,7 +220,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private reset() {
-    for (const v of this.views.values()) { v.spr.destroy(); v.callout?.destroy(); v.circle?.box.destroy(); }
+    for (const v of this.views.values()) { v.spr.destroy(); v.callout?.destroy(); v.circle?.box.destroy(); v.gear?.glow?.destroy(); v.gear?.hand?.destroy(); v.gear?.ring?.destroy(); v.gear?.body?.destroy(); }
     this.views.clear();
     for (const p of this.projs) p.done();
     this.vfx.clear();
@@ -241,6 +246,7 @@ export class BattleScene extends Phaser.Scene {
       const box = this.add.container(u.x, u.y, crown ? [glow, seal, crown] : [glow, seal]).setDepth(-9).setScale(1, 0.36);
       this.world.add(box);
       v.circle = { box, glow, seal, crown, size, col };
+      this.spawnGear(v);
       this.views.set(u.id, v);
       this.play(v, 'walk');
     }
@@ -364,6 +370,59 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Gear aura (presentation only, from Unit.gearFx): a weapon +3 glows faintly in the weapon's quality
+   * colour, +5 glows clearly and sheds sparkles; a full set at +3 draws a thin ring aura, at +5 a full
+   * body aura with light streaks rising from the ground; a divine (red) weapon always sheds embers.
+   */
+  private spawnGear(v: View) {
+    const g = v.unit.side === 'p' ? v.unit.gearFx : undefined;
+    if (!g) return;
+    const ADD = Phaser.BlendModes.ADD;
+    const col = g.wQuality <= 0 ? 0xe6ecff : QUALITY_COL[g.wQuality] ?? 0xe6ecff;
+    const set = g.setFull ? g.setMin : -1;
+    const img = (key: string, tint: number) => { const o = this.add.image(0, 0, key).setBlendMode(ADD).setTint(tint); this.world.add(o); return o; };
+    v.gear = {
+      col, sparkT: 0, streakT: 0, emberT: 0,
+      glow: g.wPlus >= 3 ? img('g_flare', col) : undefined,
+      hand: g.wPlus >= 3 ? img('g_flare', col) : undefined, // a small additive bloom over the weapon hand
+      body: set >= 5 ? img('g_flare', SET_COL) : undefined,
+      ring: set >= 3 ? img('g_ring', SET_COL) : undefined,
+    };
+  }
+
+  private drawGear(v: View) {
+    const gr = v.gear, g = v.unit.gearFx;
+    if (!gr || !g) return;
+    const parts = [gr.glow, gr.hand, gr.ring, gr.body];
+    if (v.dead || !v.spr.visible) { for (const o of parts) o?.setVisible(false); return; }
+    const u = v.unit, t = this.time.now / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + u.slot);
+    const x = v.spr.x, feet = v.spr.y, cy = feet - 17, d = v.spr.depth;
+    const w2 = g.wPlus >= 5;
+    gr.glow?.setPosition(x + u.face * 5, cy + 2).setDisplaySize(w2 ? 62 : 48, w2 ? 66 : 50).setAlpha((w2 ? 0.75 : 0.55) + pulse * (w2 ? 0.2 : 0.15)).setDepth(d - 0.03);
+    gr.hand?.setPosition(x + u.face * 9, cy + 4).setDisplaySize(w2 ? 26 : 18, w2 ? 26 : 18).setAlpha((w2 ? 0.7 : 0.55) + pulse * 0.2).setDepth(d + 0.03);
+    gr.body?.setPosition(x, cy - 2).setDisplaySize(58, 80).setAlpha(0.45 + pulse * 0.15).setDepth(d - 0.04);
+    gr.ring?.setPosition(x, cy - 1).setDisplaySize(g.setMin >= 5 ? 38 : 32, g.setMin >= 5 ? 54 : 46).setAlpha((g.setMin >= 5 ? 0.5 : 0.3) + pulse * 0.12).setDepth(d - 0.02);
+    const spawn = (key: string, px: number, py: number, tint: number, w: number, h: number, a: number, dy: number, dx: number, ms: number, depth: number) => {
+      const m = this.add.image(px, py, key).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDisplaySize(w, h).setAlpha(a).setDepth(depth);
+      this.world.add(m);
+      this.tweens.add({ targets: m, y: py - dy, x: px + dx, alpha: 0, duration: ms, onComplete: () => m.destroy() });
+    };
+    // a few particles at a time: one spawn per effect per interval, short lives
+    if (w2 && t >= gr.sparkT) {
+      gr.sparkT = t + 0.45;
+      spawn('g_star', x + u.face * 4 + Phaser.Math.Between(-9, 9), cy + Phaser.Math.Between(-10, 8), gr.col, 7, 7, 0.95, 14, Phaser.Math.Between(-4, 4), 800, d - 0.01);
+    }
+    if (g.setFull && g.setMin >= 5 && t >= gr.streakT) {
+      gr.streakT = t + 0.32;
+      spawn('g_streak', x + Phaser.Math.Between(-12, 12), feet - 4, SET_COL, 18, 3, 0.8, 30, 0, 900, d - 0.05);
+    }
+    if (g.wQuality >= 5 && t >= gr.emberT) {
+      gr.emberT = t + 0.15;
+      spawn('g_flare', x + u.face * 7 + Phaser.Math.Between(-4, 4), cy + Phaser.Math.Between(-2, 8), Phaser.Math.RND.pick([0xff3a1a, 0xff6a20, 0xff2040]), 11, 11, 1, Phaser.Math.Between(18, 28), Phaser.Math.Between(-6, 6), 950, d + 0.02);
+    }
+  }
+
   private fxu(id: string): FxUnit | undefined {
     const u = this.st.units.find(x => x.id === id);
     const v = this.views.get(id);
@@ -422,6 +481,7 @@ export class BattleScene extends Phaser.Scene {
       // depth follows the feet (not the jump); the unit mid-action draws over a foe on the same line
       v.spr.setPosition(Math.round(u.x + v.ox + v.sx), Math.round(u.y + v.oy + v.sy)).setDepth(u.y + v.sy + (v.oy < -4 ? 16 : u.action ? 0.5 : 0)); // airborne: over neighbours
       this.drawCircle(v);
+      this.drawGear(v);
       if (v.dead) continue;
       // ground shadow (shrinks while airborne)
       const gx = u.x + v.ox + v.sx, gy = u.y + v.sy, air = Phaser.Math.Clamp(1 + v.oy / 50, 0.45, 1);

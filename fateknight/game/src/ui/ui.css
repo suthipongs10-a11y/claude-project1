@@ -535,6 +535,8 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .smith { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
 .smith .inv { order: 1; }
 .smith .anvil { order: 2; position: sticky; top: 0; }
+/* the fusion panel is taller than a laptop screen: it scrolls inside itself while sticky */
+@media (min-width: 861px) and (min-height: 501px) { .smith .anvil.fuse { max-height: calc(100dvh - 150px); overflow-y: auto; scrollbar-width: thin; } }
 .anvil { background: linear-gradient(180deg, #1a1410f2, #0b1024f5 55%); }
 .forge-stage { position: relative; height: 236px; max-width: 320px; margin: 6px auto 4px; }
 .forge-stage::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -6px; height: 60%; border-radius: 50%; pointer-events: none;
@@ -728,3 +730,94 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .pcard.nosel { opacity: .45; }
 .pc-check { position: absolute; left: 8px; top: 8px; z-index: 4; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #e8d7a8; background: #0a0f22cc; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 16px; }
 .pc-check.on { background: #d43c3c; border-color: #ffd0d0; }
+/* ---------------------------------------------------------------- six item qualities, powers, fusion, multi-salvage */
+.item.q3, .itile.q3, .fg-item.q3, .fu-mat.q3 { --qc: #b072ff; }
+.item.q4, .itile.q4, .fg-item.q4, .fu-mat.q4 { --qc: #ff9a3a; }
+.item.q5, .itile.q5, .fg-item.q5, .fu-mat.q5 { --qc: #ff4a4a; }
+.fu-mat.q0 { --qc: #8e99b3; } .fu-mat.q1 { --qc: #6aa8ff; } .fu-mat.q2 { --qc: #f0c860; }
+.item.q3 .t, .itile.q3 .nm, .fg-name.q3, .qn.q3, .fk button.fchip.q3, .qtag.q3 { color: #c99cff; }
+.item.q4 .t, .itile.q4 .nm, .fg-name.q4, .qn.q4, .fk button.fchip.q4, .qtag.q4 { color: #ffb066; }
+.item.q5 .t, .itile.q5 .nm, .fg-name.q5, .qn.q5, .fk button.fchip.q5, .qtag.q5 { color: #ff7070; }
+.qn.q0, .qtag.q0 { color: #c3c9d8; } .qn.q1, .qtag.q1 { color: #8ab8ff; } .qn.q2, .qtag.q2 { color: #ffd060; }
+.qn { font-weight: 600; }
+/* divine: a slow red pulse around the frame */
+.item.q5, .itile.q5 { animation: q5glow 2.4s ease-in-out infinite; }
+.itile.q5.sel { animation: none; }
+@keyframes q5glow { 0%, 100% { box-shadow: 0 0 4px #ff4a4a66, inset 0 0 12px #ff4a4a33; } 50% { box-shadow: 0 0 12px 2px #ff4a4acc, inset 0 0 18px #ff4a4a55; } }
+.itile.q4 { box-shadow: inset 0 0 18px #ff9a3a40, 0 0 6px #ff9a3a55, 0 3px 6px #000a; }
+/* power text: orange at legendary, red at divine */
+.ipow { margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: #ffb066; }
+.ipow b { color: #ffc27a; }
+.ipow.q5 { color: #ff8a80; } .ipow.q5 b { color: #ff6a6a; text-shadow: 0 0 6px #ff3a3a88; }
+.ipow .ipg { color: var(--dim); font-size: 12px; }
+.anvil .ipow { max-width: 300px; margin: 4px auto 6px; padding: 5px 9px; border: 1px solid #ff9a3a55; border-radius: 4px; background: #2a160866; }
+.anvil .ipow.q5 { border-color: #ff4a4a66; background: #2a080866; }
+.ti .pw { position: absolute; left: -10px; bottom: -2px; font-size: 13px; color: #ffb066; text-shadow: 0 0 4px #ff9a3a, 0 1px 1px #000; }
+.itile.q5 .ti .pw { color: #ff7070; text-shadow: 0 0 5px #ff3030, 0 1px 1px #000; }
+.ti .ck { position: absolute; right: -10px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; font: 700 14px/20px Kanit, sans-serif;
+  color: #0a2410; background: linear-gradient(#a8ffbc, #3fbf5a); border: 1px solid #0f3a1a; box-shadow: 0 0 8px #4fd06a; }
+.itile.tick { border-color: #6aff8a; box-shadow: 0 0 0 1px #000, 0 0 12px #4fd06a99, inset 0 0 16px #4fd06a33; }
+.itile.locked { opacity: .38; cursor: not-allowed; }
+/* boss core placeholder icon: the crystal re-hued red (switches off by itself once res_boss_core art is wired in) */
+.resi.bcore { filter: hue-rotate(-150deg) saturate(1.8) brightness(.95) drop-shadow(0 0 3px #ff3a3a) drop-shadow(0 1px 1px #000c); }
+.bcore-gain b { color: #ff8a80; }
+
+/* mode switch + multi-select bar */
+.smode { display: flex; justify-content: center; margin: -2px auto 12px; width: max-content; border: 1px solid #6a5426; border-radius: 22px; overflow: hidden; box-shadow: 0 2px 8px #000a; }
+.fk .smode button { border: 0; border-radius: 0; min-height: 40px; padding: 6px 22px; font-size: 15px; background: #0b1128; color: #b9c0d4; box-shadow: none; }
+.fk .smode button.on { color: #fff0c8; background: linear-gradient(#5a4214, #2c200a); text-shadow: 0 1px 0 #000; }
+.mbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.mbar.on { padding: 6px 8px; border: 1px dashed #c79a3e88; border-radius: 6px; background: #1a140a88; }
+.mbar .mgain { white-space: nowrap; }
+.mq { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0; }
+.qtag { font-weight: 600; border: 1px solid currentColor; border-radius: 10px; padding: 0 8px; }
+.fu-pickhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: -2px 0 10px; }
+.fu-hint { margin: 0 0 8px; }
+.fu-rules { max-width: 290px; margin: 10px auto 0; display: grid; gap: 3px; font-size: 13px; }
+.fu-arrow { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 17px; margin: 6px 0 2px; }
+.fu-arrow i { font-style: normal; color: var(--gold); }
+.fu-gain { max-width: 300px; margin: 2px auto 6px; text-align: center; display: grid; gap: 2px; }
+.fu-gain .ipow { text-align: center; }
+.fu-pd { font-size: 12px; }
+.fu-mats { max-width: 300px; margin: 4px auto; text-align: center; font-size: 13px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+.fu-why { text-align: center; color: var(--red); margin: -2px 0 8px; font-size: 13.5px; }
+.fu-done { text-align: center; font: 600 16px var(--serif); color: var(--gold); margin: 8px 0; animation: fudone 600ms calc(var(--t, 0ms) + 1300ms) ease-out both; }
+@keyframes fudone { from { opacity: 0; transform: translateY(6px); } }
+/* the stage: two materials flank the main piece and fly into it */
+.fu-mat { --qc: #8e99b3; position: absolute; bottom: 120px; width: 58px; height: 58px; z-index: 2; display: grid; place-items: center; border-radius: 8px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--qc) 30%, transparent), transparent 70%); }
+.fu-mat img { width: 100%; height: 100%; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--qc) 70%, transparent)) drop-shadow(0 2px 2px #000); }
+.fu-mat.m0 { left: 4%; } .fu-mat.m1 { right: 4%; }
+.fu-mat.ghost { border: 2px dashed #5a6890; color: #5a6890; font: 600 24px var(--serif); background: #0b112866; }
+.fu-stage .fg-item { bottom: 140px; }
+.fu-stage.play .fu-mat.m0 { animation: fuin0 820ms calc(var(--t, 0ms) + 0ms) cubic-bezier(.5, 0, .9, .4) both; }
+.fu-stage.play .fu-mat.m1 { animation: fuin1 820ms calc(var(--t, 0ms) + 0ms) cubic-bezier(.5, 0, .9, .4) both; }
+@keyframes fuin0 { 0% { transform: none; opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(min(120px, 34vw), -26px) scale(.4) rotate(200deg); opacity: 0; } }
+@keyframes fuin1 { 0% { transform: none; opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(max(-120px, -34vw), -26px) scale(.4) rotate(-200deg); opacity: 0; } }
+.fu-stage.play .fg-item { animation: fupulse 900ms calc(var(--t, 0ms) + 760ms) ease-out both; }
+@keyframes fupulse { 0% { transform: translateX(-50%) scale(1); filter: none; } 20% { transform: translateX(-50%) scale(1.28); filter: brightness(2.4) drop-shadow(0 0 16px var(--qc)); } 100% { transform: translateX(-50%) scale(1); filter: none; } }
+/* screen-blended fx tinted to the new quality: grey the art, multiply by the colour inside an isolated group */
+.fu-tint { position: absolute; left: 50%; pointer-events: none; mix-blend-mode: screen; isolation: isolate; }
+.fu-tint img { width: 100%; height: 100%; display: block; filter: grayscale(1) brightness(1.45) contrast(1.1); }
+.fu-tint::after { content: ''; position: absolute; inset: 0; background: var(--qc); mix-blend-mode: multiply; }
+.fu-stage .fx-glow { animation-delay: calc(var(--t, 0ms) + 720ms); animation-duration: 1500ms; }
+.fu-stage .fx-burst { animation-delay: calc(var(--t, 0ms) + 780ms); animation-duration: 1000ms; }
+.fx-plus.fu-q { font-size: 46px; top: 10px; animation-delay: calc(var(--t, 0ms) + 900ms); animation-duration: 1600ms;
+  background: none; color: var(--qc); -webkit-background-clip: initial; background-clip: initial; filter: drop-shadow(0 0 10px var(--qc)) drop-shadow(0 3px 0 #000); }
+.fg-stats > div.fu-new { animation: funew 1600ms calc(var(--t, 0ms) + 1250ms) ease-out both; }
+.fg-stats > div.fu-new b, .fg-stats > div.fu-new span { color: #fff0c8; }
+.ipow.fu-new { animation: funew 1600ms calc(var(--t, 0ms) + 1450ms) ease-out both; }
+@keyframes funew { 0% { opacity: 0; transform: translateX(-12px); background: transparent; } 20% { opacity: 1; transform: none; background: color-mix(in srgb, var(--qc, #f0c860) 45%, transparent); }
+  100% { background: transparent; } }
+.anvil.fuse { --qc: #f0c860; }
+@media (max-width: 420px) { .fu-mat { width: 46px; height: 46px; bottom: 130px; } .fu-mat.m0 { left: 0; } .fu-mat.m1 { right: 0; } }
+
+/* knight modal portrait: the battle gear aura as a CSS glow */
+.gaura { position: relative; flex: none; border-radius: 8px; }
+.gaura.gw1 > .art { box-shadow: 0 0 10px color-mix(in srgb, var(--wc) 55%, transparent); }
+.gaura.gw2 > .art { box-shadow: 0 0 16px 2px color-mix(in srgb, var(--wc) 80%, transparent); }
+.gaura.gs1::after, .gaura.gs2::after { content: ''; position: absolute; inset: -5px; border-radius: 10px; pointer-events: none; border: 1px solid #ffe8a088; box-shadow: 0 0 10px #ffe8a055; }
+.gaura.gs2::after { border-width: 2px; border-color: #fff0b8; box-shadow: 0 0 18px 3px #ffe08aaa; animation: gsaura 2.2s ease-in-out infinite; }
+@keyframes gsaura { 50% { box-shadow: 0 0 26px 6px #ffe08add; } }
+.gaura.gred > .art { animation: gred 1.8s ease-in-out infinite; }
+@keyframes gred { 0%, 100% { box-shadow: 0 0 10px #ff3a2a99; } 50% { box-shadow: 0 0 20px 4px #ff3a2add; } }

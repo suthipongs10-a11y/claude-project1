@@ -9,7 +9,7 @@ import './ui.css';
 import type { BattleState } from '../core/battle';
 import { CLASSES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
-import { canEquip, CLASS_WEAPON, enhanceCost, itemLines, itemScore, PLUS_CAP, QUALITY_TH, SLOT_TH, SLOTS, type Item, type Slot } from '../core/items';
+import { AFFIX_COUNT, canEquip, CLASS_WEAPON, enhanceCost, itemLines, itemScore, PLUS_CAP, POWERS, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, type Item, type ItemPower, type Slot } from '../core/items';
 import type { Role } from '../core/data';
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
@@ -18,6 +18,7 @@ import { derive, heroName, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight
 import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SUMMON_COST, trainGold, type SummonResult } from '../core/meta';
 import {
   autoEquip, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
+  fuse, fusionBlock, fusionCandidates, fusionCost, gearFxFor, salvageMany, salvageValue,
   newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
@@ -35,8 +36,19 @@ const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower']
 /** illustrated UI art lives under /ui-art (served from its own host in production; never import it through Vite) */
 const ART = '/ui-art/';
 type ResKey = keyof Resources;
-const RES_IMG: Record<ResKey, string> = { gold: 'res_gold', shards: 'res_soulstone', expCrystals: 'res_crystal', crystals: 'res_crystal', ore: 'res_ore', legacy: 'res_legacy', recallSeals: 'res_seal', fateStones: 'res_fate' };
-const RES_NAME: Record<ResKey, string> = { gold: 'Gold', shards: 'หินวิญญาณ', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', ore: 'แร่', legacy: 'Legacy Soul', recallSeals: 'Recall Seal', fateStones: 'Fate Stone' };
+/** boss core icon: placeholder = the crystal with a red hue filter (.bcore). When the owner's art lands, change this one
+ *  line to 'res_boss_core' and the filter switches itself off */
+const BOSS_CORE_IMG = 'res_crystal';
+const RES_IMG: Record<ResKey, string> = { gold: 'res_gold', shards: 'res_soulstone', expCrystals: 'res_crystal', crystals: 'res_crystal', ore: 'res_ore', legacy: 'res_legacy', recallSeals: 'res_seal', fateStones: 'res_fate', bossCore: BOSS_CORE_IMG };
+const RES_NAME: Record<ResKey, string> = { gold: 'Gold', shards: 'หินวิญญาณ', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', ore: 'แร่', legacy: 'Legacy Soul', recallSeals: 'Recall Seal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม' };
+/** quality colours (match ui.css --q0..--q5) */
+const QCSS = ['#8e99b3', '#6aa8ff', '#f0c860', '#b072ff', '#ff9a3a', '#ff4a4a'];
+/** the special power line of an item (orange at legendary, red at divine) */
+function powerLine(pw: ItemPower | undefined, q: number, guide = false): HTMLElement | null {
+  if (!pw) return null;
+  const t = powerText(pw);
+  return h(`div.ipow.q${q}`, { title: t.guide }, h('b', {}, `✦ ${t.name}`), ` — ${t.desc}`, guide ? h('div.ipg', {}, `💡 ${t.guide}`) : null);
+}
 const NODE_IMG: Record<string, string> = { battle: 'node_battle', elite: 'node_elite', boss: 'node_boss', rest: 'node_rest', event: 'node_event', shop: 'node_shop', recovery: 'node_treasure' };
 const ROLES: Role[] = ['Tank', 'DPS', 'Support', 'Control'];
 const STAT_TH: Record<StatKey, string> = { STR: 'STR', VIT: 'VIT', DEF: 'DEF', AGI: 'AGI', INT: 'INT', WIS: 'WIS', DEX: 'DEX', LUK: 'LUK' };
@@ -75,7 +87,7 @@ function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
 
 /** small resource icon (replaces the old emoji labels) */
 function res(k: ResKey, size = 18): HTMLElement {
-  return h('img.resi' + (k === 'crystals' ? '.soulc' : ''), { src: `${ART}${RES_IMG[k]}.webp`, alt: RES_NAME[k], title: RES_NAME[k], style: `width:${size}px;height:${size}px` });
+  return h('img.resi' + (k === 'crystals' ? '.soulc' : k === 'bossCore' && RES_IMG.bossCore === 'res_crystal' ? '.bcore' : ''), { src: `${ART}${RES_IMG[k]}.webp`, alt: RES_NAME[k], title: RES_NAME[k], style: `width:${size}px;height:${size}px` });
 }
 /** icon + amount */
 const amt = (k: ResKey, n: Child, size = 18) => h('span.amt', {}, res(k, size), h('b', {}, n));
@@ -111,6 +123,15 @@ const stars = (r: number) => h(`span.stars.r${r}`, { title: RARITY_TH[r] }, '★
 function art(classId: string, rarity: number, w = 56): HTMLElement {
   return h(`div.art.au-r${rarity}`, { style: `width:${w}px;height:${Math.round(w * 1.18)}px` },
     h('img', { src: `assets/cards/${classId}.webp`, alt: '', loading: 'lazy', draggable: 'false' }));
+}
+
+/** the battle gear aura, echoed as a CSS glow around the knight's portrait (knight modal) */
+function gearAura(el: HTMLElement, g: { wPlus: number; wQuality: number; setMin: number; setFull: boolean }): HTMLElement {
+  const wrap = h('div.gaura', { style: `--wc:${QCSS[Math.max(0, g.wQuality)]}` }, el);
+  if (g.wPlus >= 5) wrap.classList.add('gw2'); else if (g.wPlus >= 3) wrap.classList.add('gw1');
+  if (g.setFull && g.setMin >= 5) wrap.classList.add('gs2'); else if (g.setFull && g.setMin >= 3) wrap.classList.add('gs1');
+  if (g.wQuality >= 5) wrap.classList.add('gred');
+  return wrap;
 }
 
 // ------------------------------------------------------------------ app
@@ -249,6 +270,7 @@ export class App {
         chip('legacy', 'Legacy Soul (มรดกผู้ล่วงลับ)'),
         r.crystals ? chip('crystals', 'Soul Crystal') : null,
         r.fateStones ? chip('fateStones', 'Fate Stone') : null,
+        r.bossCore ? chip('bossCore', 'แก่นจ้าวหนาม (หลอมรวมระดับเทพ) • ได้จากบอสใหญ่ชั้น 10') : null,
       ),
       this.audioCtl(),
     );
@@ -321,6 +343,7 @@ export class App {
         h('div.t', {}, `${it.name}${it.plus ? ` +${it.plus}` : ''}`),
         h('div.dim', {}, `${SLOT_TH[it.slot]} • Tier ${'I'.repeat(it.tier)} • ${QUALITY_TH[it.quality]}`),
         h('div.il', {}, itemLines(it).join(' · ')),
+        powerLine(it.power, it.quality),
         who ? h('div.dim', {}, `ใส่อยู่: ${who.name}`) : null,
         extra));
   }
@@ -807,7 +830,7 @@ export class App {
     const tabBtn = (id: typeof this.knightTab, label: string) => h('button' + (this.knightTab === id ? '.on' : ''), { onclick: () => { this.knightTab = id; this.refreshModal!(); } }, label);
     return h('div', {},
       h('div.row', {},
-        art(k.classId, k.rarity, 132),
+        gearAura(art(k.classId, k.rarity, 132), gearFxFor(p, k)),
         h('div', {},
           h('h2', {}, k.name, ' ', stars(k.rarity)),
           h('div', {}, `${c.nameTh} `, roleTag(k.classId)),
@@ -981,50 +1004,145 @@ export class App {
   private forgeFx?: { id: string; plus: number; before: string[]; t0: number; timer: number };
   private static FORGE_MS = 2600;
   private static forgeLoaded = false;
+  /** smith mode: enhance (ตีบวก) or fusion (หลอมรวม) */
+  private smithMode: 'enhance' | 'fuse' = 'enhance';
+  /** fusion: the two ticked material ids */
+  private fuseMats: string[] = [];
+  /** fusion animation (already applied): the materials are gone, so their icons are kept here */
+  private fuseFx?: { id: string; q: number; affBefore: number; powerBefore?: ItemPower; mats: { img: string; q: number }[]; t0: number; timer: number };
+  private static FUSE_MS = 3200;
+  /** multi-select salvage (enhance mode) */
+  private multi = false;
+  private multiSel = new Set<string>();
 
-  viewSmith(): HTMLElement {
-    const p = this.p;
-    const sel = this.smithSel ? item(p, this.smithSel) : undefined;
-    const f = this.sf;
+  /** items matching the inventory filters, sorted */
+  private smithList(): Item[] {
+    const p = this.p, f = this.sf;
     const list = p.items.filter(it => (f.slot === 'all' || it.slot === f.slot) && (f.q < 0 || it.quality === f.q)
       && (f.eq === 'all' || (f.eq === 'on') === !!equippedBy(p, it.id)));
     const bySlot = (a: Item, b: Item) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot);
-    list.sort(f.sort === 'quality' ? (a, b) => b.quality - a.quality || b.plus - a.plus || bySlot(a, b)
+    return list.sort(f.sort === 'quality' ? (a, b) => b.quality - a.quality || b.plus - a.plus || bySlot(a, b)
       : f.sort === 'plus' ? (a, b) => b.plus - a.plus || b.quality - a.quality || bySlot(a, b)
       : (a, b) => itemScore(b) - itemScore(a) || bySlot(a, b));
-    const chip = (on: boolean, label: Child | Child[], pick: () => void, cls = '') => fchip(on, label, () => { pick(); this.render(); }, cls);
-    const inv = h('div.panel.inv', {},
-      h('h3', {}, `คลังอุปกรณ์ (${p.items.length})`),
-      h('div.filters', {},
-        h('div.fgroup', {}, chip(f.slot === 'all', 'ทุกช่อง', () => { f.slot = 'all'; }),
-          ...SLOTS.map(sl => chip(f.slot === sl, [ico(`slot_${sl}`, 16), SLOT_TH[sl]], () => { f.slot = sl; }))),
-        h('div.fgroup', {}, chip(f.q < 0, 'ทุกคุณภาพ', () => { f.q = -1; }),
-          ...QUALITY_TH.map((t, q) => chip(f.q === q, t, () => { f.q = q; }, `.q${q}`)),
-        ),
-        h('div.fgroup', {}, chip(f.eq === 'all', 'ทั้งหมด', () => { f.eq = 'all'; }), chip(f.eq === 'on', 'ใส่อยู่', () => { f.eq = 'on'; }), chip(f.eq === 'free', 'ยังไม่ใส่', () => { f.eq = 'free'; })),
-        h('label.fsort', {}, 'เรียงตาม ',
-          h('select', { onchange: (e: Event) => { f.sort = (e.target as HTMLSelectElement).value as typeof f.sort; this.render(); } },
-            ...([['score', 'พลัง'], ['quality', 'คุณภาพ'], ['plus', 'ระดับตีบวก']] as const).map(([v, t]) => h('option', { value: v, selected: f.sort === v }, t))))),
-      p.items.length ? (list.length ? h('div.igrid', {}, ...list.map(it => this.itemTile(it, it.id === this.smithSel))) : h('div.dim.empty-note', {}, 'ไม่มีอุปกรณ์ตรงกับตัวกรอง'))
-        : h('div.dim.empty-note', {}, 'ยังไม่มีอุปกรณ์'));
-    return h('div.page', {},
-      banner('ช่างตีเหล็ก'),
-      h('div.smith' + (sel ? '.has' : ''), {}, this.anvilPanel(sel), inv));
   }
 
-  /** inventory tile: icon, quality border, +N, who wears it */
-  itemTile(it: Item, on: boolean): HTMLElement {
-    const who = equippedBy(this.p, it.id);
-    return h(`div.itile.q${it.quality}` + (on ? '.sel' : ''), {
-      title: `${it.name} • ${SLOT_TH[it.slot]} • ${QUALITY_TH[it.quality]}\n${itemLines(it).join(' · ')}`,
-      onclick: () => {
+  viewSmith(): HTMLElement {
+    const p = this.p;
+    let sel = this.smithSel ? item(p, this.smithSel) : undefined;
+    if (!sel) this.smithSel = undefined;
+    const f = this.sf;
+    const fuseMode = this.smithMode === 'fuse';
+    // materials that vanished (salvaged, equipped elsewhere) drop out of the selection
+    const cands = fuseMode && sel && sel.quality < QUALITY_MAX ? fusionCandidates(p, sel.id) : [];
+    this.fuseMats = this.fuseMats.filter(id => cands.some(c => c.id === id));
+    for (const id of [...this.multiSel]) if (!item(p, id) || equippedBy(p, id)) this.multiSel.delete(id);
+    const picking = fuseMode && sel && sel.quality < QUALITY_MAX; // grid = materials for the chosen main piece
+    const list = picking ? cands : this.smithList();
+    const chip = (on: boolean, label: Child | Child[], pick: () => void, cls = '') => fchip(on, label, () => { pick(); this.render(); }, cls);
+    const mode = h('div.smode', {},
+      h('button' + (!fuseMode ? '.on' : ''), { onclick: () => { this.smithMode = 'enhance'; this.fuseMats = []; this.render(); } }, '⚒ ตีบวก'),
+      h('button' + (fuseMode ? '.on' : ''), { onclick: () => { this.smithMode = 'fuse'; this.multi = false; this.multiSel.clear(); this.fuseMats = []; this.render(); } }, '✦ หลอมรวม'));
+    const filters = h('div.filters', {},
+      h('div.fgroup', {}, chip(f.slot === 'all', 'ทุกช่อง', () => { f.slot = 'all'; }),
+        ...SLOTS.map(sl => chip(f.slot === sl, [ico(`slot_${sl}`, 16), SLOT_TH[sl]], () => { f.slot = sl; }))),
+      h('div.fgroup', {}, chip(f.q < 0, 'ทุกคุณภาพ', () => { f.q = -1; }),
+        ...QUALITY_TH.map((t, q) => chip(f.q === q, t, () => { f.q = q; }, `.q${q}`)),
+      ),
+      h('div.fgroup', {}, chip(f.eq === 'all', 'ทั้งหมด', () => { f.eq = 'all'; }), chip(f.eq === 'on', 'ใส่อยู่', () => { f.eq = 'on'; }), chip(f.eq === 'free', 'ยังไม่ใส่', () => { f.eq = 'free'; })),
+      h('label.fsort', {}, 'เรียงตาม ',
+        h('select', { onchange: (e: Event) => { f.sort = (e.target as HTMLSelectElement).value as typeof f.sort; this.render(); } },
+          ...([['score', 'พลัง'], ['quality', 'คุณภาพ'], ['plus', 'ระดับตีบวก']] as const).map(([v, t]) => h('option', { value: v, selected: f.sort === v }, t)))));
+    let head: HTMLElement, tools: HTMLElement | null = null;
+    if (picking) {
+      head = h('h3', {}, `เลือกวัตถุดิบ ${this.fuseMats.length}/2 ชิ้น`);
+      tools = h('div.fu-pickhead', {},
+        h('span.dim', {}, `วัตถุดิบต้องเป็น${QUALITY_TH[sel!.quality]} ช่อง${SLOT_TH[sel!.slot]} Tier ${'I'.repeat(sel!.tier)} ที่ไม่มีใครสวม • จะถูกทำลายเมื่อหลอม`),
+        h('button', { onclick: () => { this.smithSel = undefined; this.fuseMats = []; this.render(); } }, '← เปลี่ยนชิ้นหลัก'));
+    } else if (fuseMode) {
+      head = h('h3', {}, 'เลือกชิ้นหลักที่จะหลอมรวม');
+      tools = h('div', {}, filters, h('div.dim.fu-hint', {}, 'ชิ้นหลักจะเลื่อนคุณภาพขึ้น 1 ขั้น (สวมอยู่ก็ได้) โดยใช้วัตถุดิบคุณภาพและช่องเดียวกันอีก 2 ชิ้น'));
+    } else {
+      head = h('h3', {}, `คลังอุปกรณ์ (${p.items.length})`);
+      tools = h('div', {}, filters, this.multiBar(list));
+    }
+    const tile = (it: Item) => {
+      if (picking) {
+        const on = this.fuseMats.includes(it.id);
+        return this.itemTile(it, on, () => {
+          if (on) this.fuseMats = this.fuseMats.filter(x => x !== it.id);
+          else if (this.fuseMats.length < 2) this.fuseMats.push(it.id);
+          else this.fuseMats = [this.fuseMats[1], it.id];
+          this.render();
+        }, on ? '.tick' : '');
+      }
+      if (this.multi) {
+        const eq = !!equippedBy(p, it.id), on = this.multiSel.has(it.id);
+        return this.itemTile(it, on, () => {
+          if (eq) return this.toast('ไอเทมที่สวมอยู่เลือกย่อยสลายไม่ได้', true);
+          if (on) this.multiSel.delete(it.id); else this.multiSel.add(it.id);
+          this.render();
+        }, eq ? '.locked' : on ? '.tick' : '');
+      }
+      return this.itemTile(it, it.id === this.smithSel, () => {
+        if (this.smithSel !== it.id) this.fuseMats = [];
         this.smithSel = it.id;
         this.render();
         // narrow screens: the anvil sits above the list
         if (window.matchMedia('(max-width: 860px)').matches) this.root.querySelector('.body')?.scrollTo({ top: 0, behavior: 'smooth' });
-      },
+      });
+    };
+    const empty = picking ? `ยังไม่มีวัตถุดิบ${QUALITY_TH[sel!.quality]}ช่อง${SLOT_TH[sel!.slot]}ที่ว่างอยู่ — หาเพิ่มจากหอคอย หรือถอดชิ้นที่สวมอยู่ออกก่อน`
+      : p.items.length ? 'ไม่มีอุปกรณ์ตรงกับตัวกรอง' : 'ยังไม่มีอุปกรณ์';
+    const inv = h('div.panel.inv', {}, head, tools,
+      list.length ? h('div.igrid', {}, ...list.map(tile)) : h('div.dim.empty-note', {}, empty));
+    sel = this.smithSel ? item(p, this.smithSel) : undefined;
+    return h('div.page', {},
+      banner('ช่างตีเหล็ก'),
+      mode,
+      h('div.smith' + (sel ? '.has' : ''), {}, fuseMode ? this.fusePanel(sel) : this.anvilPanel(sel), inv));
+  }
+
+  /** multi-select salvage toolbar (enhance mode) */
+  private multiBar(list: Item[]): HTMLElement {
+    const p = this.p;
+    if (!this.multi) return h('div.mbar', {}, h('button', { onclick: () => { this.multi = true; this.multiSel.clear(); this.render(); } }, '☑ เลือกหลายชิ้น'));
+    const its = [...this.multiSel].map(id => item(p, id)).filter((x): x is Item => !!x);
+    const gold = its.reduce((s, it) => s + salvageValue(it).gold, 0);
+    const ore = its.reduce((s, it) => s + salvageValue(it).ore, 0);
+    return h('div.mbar.on', {},
+      h('span.dim', {}, `เลือกแล้ว ${its.length} ชิ้น`),
+      h('button', { onclick: () => { for (const it of list) if (!equippedBy(p, it.id)) this.multiSel.add(it.id); this.render(); } }, 'เลือกทั้งหมด'),
+      h('button', { onclick: () => { this.multiSel.clear(); this.render(); } }, 'ล้าง'),
+      h('button', { onclick: () => { this.multi = false; this.multiSel.clear(); this.render(); } }, 'ยกเลิก'),
+      h('button.danger', { disabled: !its.length, onclick: () => this.confirmSalvageMany(its) },
+        `ย่อยสลาย ${its.length} ชิ้น `, h('span.mgain', {}, '+', res('gold', 16), gold, ' +', res('ore', 16), ore)));
+  }
+
+  private confirmSalvageMany(its: Item[]) {
+    const byQ = QUALITY_TH.map((t, q) => ({ t, q, n: its.filter(i => i.quality === q).length })).filter(x => x.n);
+    const precious = its.filter(i => i.quality >= 2 || i.plus > 0);
+    const gold = its.reduce((s, it) => s + salvageValue(it).gold, 0);
+    const ore = its.reduce((s, it) => s + salvageValue(it).ore, 0);
+    this.openModal(() => h('div', {},
+      h('h2', {}, `ย่อยสลาย ${its.length} ชิ้น?`),
+      h('div.mq', {}, ...byQ.map(x => h(`span.qtag.q${x.q}`, {}, `${x.t} ${x.n}`))),
+      precious.length ? h('div.red', { style: 'margin:6px 0' }, `⚠ มีของระดับหายากขึ้นไปหรือของที่ตีบวกแล้ว ${precious.length} ชิ้น: `,
+        precious.slice(0, 6).map(i => `${i.name}${i.plus ? ` +${i.plus}` : ''}`).join(', '), precious.length > 6 ? ' …' : '') : null,
+      h('div', { style: 'margin:6px 0' }, 'จะได้รับ ', amt('gold', gold), ' ', amt('ore', ore), h('span.dim', {}, ' • ย้อนกลับไม่ได้')),
+      h('div.row', {},
+        h('button.danger', { onclick: () => { this.closeModal(); const r = salvageMany(this.p, its.map(i => i.id)); if (r.ok) { this.multiSel.clear(); this.multi = false; if (this.smithSel && !item(this.p, this.smithSel)) this.smithSel = undefined; } this.act(r); } }, 'ยืนยันย่อยสลาย'),
+        h('button', { onclick: () => this.closeModal() }, 'ยกเลิก'))));
+  }
+
+  /** inventory tile: icon, quality border, +N, who wears it */
+  itemTile(it: Item, on: boolean, onclick: () => void, cls = ''): HTMLElement {
+    const who = equippedBy(this.p, it.id);
+    return h(`div.itile.q${it.quality}` + (on ? '.sel' : '') + cls, {
+      title: `${it.name} • ${SLOT_TH[it.slot]} • ${QUALITY_TH[it.quality]}\n${itemLines(it).join(' · ')}${it.power ? `\n✦ ${powerText(it.power).name}: ${powerText(it.power).desc}` : ''}`,
+      onclick,
     },
-      h('div.ti', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.plus', {}, `+${it.plus}`) : null, h('span.tier', {}, 'I'.repeat(it.tier))),
+      h('div.ti', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.plus', {}, `+${it.plus}`) : null, h('span.tier', {}, 'I'.repeat(it.tier)),
+        it.power ? h('span.pw', { title: powerText(it.power).name }, '✦') : null, cls === '.tick' ? h('span.ck', {}, '✓') : null),
       h('div.nm', {}, it.name),
       who ? h('div.who', {}, `ใส่โดย ${who.name.split(' ')[0]}`) : h('div.who.free', {}, SLOT_TH[it.slot]));
   }
@@ -1062,6 +1180,7 @@ export class App {
       h(`div.fg-name.q${sel.quality}`, {}, `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`),
       h('div.dim', { style: 'text-align:center' }, `${SLOT_TH[sel.slot]} • Tier ${'I'.repeat(sel.tier)} • ${QUALITY_TH[sel.quality]}`, who ? ` • ใส่โดย ${who.name}` : ''),
       stats,
+      powerLine(sel.power, sel.quality, true),
       sel.plus < PLUS_CAP
         ? h('div.fg-cost', {}, h('span.dim', {}, `ตีบวก +${sel.plus + 1} ใช้`), cost('gold', c.gold, p.res.gold), cost('ore', c.ore, p.res.ore))
         : h('div.fg-cost.gold', {}, `ตีบวกสูงสุดของช่วงนี้แล้ว (+${PLUS_CAP})`),
@@ -1091,6 +1210,110 @@ export class App {
     if (!this.forgeFx) return;
     clearTimeout(this.forgeFx.timer);
     this.forgeFx = undefined;
+    if (this.tab === 'smith' && !this.p.run) this.render();
+  }
+
+  /** fusion furnace: main piece + 2 materials -> preview, cost, reasons, and the convergence animation */
+  fusePanel(sel?: Item): HTMLElement {
+    const p = this.p;
+    if (!sel) return h('div.panel.anvil.fuse.idle', {},
+      h('h3', {}, 'เตาหลอมรวม'),
+      h('div.forge-stage', {}, h('img.fg-anvil', { src: `${ART}forge_anvil.webp`, alt: '' })),
+      h('div.dim', { style: 'text-align:center' }, 'เลือกชิ้นหลักจากคลัง แล้วเลือกวัตถุดิบคุณภาพและช่องเดียวกันอีก 2 ชิ้น'),
+      h('div.fu-rules', {}, ...[0, 1, 2, 3, 4].map(q => h('div', {}, h(`span.qn.q${q}`, {}, QUALITY_TH[q]), ' ×3 ➜ ', h(`span.qn.q${q + 1}`, {}, QUALITY_TH[q + 1]),
+        q === 3 ? ' + พลังพิเศษ' : q === 4 ? ' • พลังขั้น 2 (ใช้แก่นจ้าวหนาม)' : ''))));
+    if (!App.forgeLoaded) { App.forgeLoaded = true; for (const n of ['forge_hammer', 'fx_forge_sparks', 'fx_forge_success', 'fx_forge_glow']) new Image().src = `${ART}${n}.webp`; }
+    const fx = this.fuseFx && this.fuseFx.id === sel.id && performance.now() - this.fuseFx.t0 < App.FUSE_MS ? this.fuseFx : undefined;
+    const t = fx ? `--t:${-Math.round(performance.now() - fx.t0)}ms` : '';
+    const who = equippedBy(p, sel.id);
+    const mats = this.fuseMats.map(id => item(p, id)).filter((x): x is Item => !!x);
+    const nq = Math.min(QUALITY_MAX, sel.quality + 1);
+    const qc = `--qc:${QCSS[fx ? sel.quality : nq]}`;
+    const matIcons = fx ? fx.mats : mats.map(m => ({ img: itemImg(m), q: m.quality }));
+    const stage = h('div.forge-stage.fu-stage' + (fx ? '.play' : ''), { style: `${t};${qc}`, onclick: fx ? () => this.skipFuse() : undefined, title: fx ? 'แตะเพื่อข้าม' : '' },
+      fx ? h('div.fu-tint.fx-glow', {}, h('img', { src: `${ART}fx_forge_glow.webp`, alt: '' })) : null,
+      h('img.fg-anvil', { src: `${ART}forge_anvil.webp`, alt: '' }),
+      ...[0, 1].map(i => matIcons[i] ? h(`div.fu-mat.m${i}.q${matIcons[i].q}`, {}, h('img', { src: matIcons[i].img, alt: '' })) : h(`div.fu-mat.m${i}.ghost`, {}, '?')),
+      h(`div.fg-item.q${sel.quality}`, {}, h('img', { src: itemImg(sel), alt: '' })),
+      fx ? h('div.fu-tint.fx-burst', {}, h('img', { src: `${ART}fx_forge_success.webp`, alt: '' })) : null,
+      fx ? h(`div.fx-plus.fu-q.q${sel.quality}`, {}, QUALITY_TH[sel.quality]) : null);
+    // stat lines; after a fusion the new affixes (and power) light up
+    const lines = itemLines(sel);
+    const nBase = Object.keys(sel.base).length;
+    const stats = h('div.fg-stats', {}, ...lines.map((l, i) => {
+      const fresh = fx && i >= nBase + fx.affBefore;
+      const m = /^(.*?)\s*(\+-?\d+%?)$/.exec(l);
+      return h('div' + (fresh ? '.upd.fu-new' : ''), { style: t }, h('span', {}, fresh ? '✦ ' : '', m ? m[1] : l), h('b', {}, m ? m[2] : ''));
+    }));
+    const powerNew = fx && sel.power && (!fx.powerBefore || fx.powerBefore.lvl !== sel.power.lvl);
+    const pl = powerLine(sel.power, sel.quality, true);
+    if (pl && powerNew) { pl.classList.add('fu-new'); pl.setAttribute('style', t); }
+    const head = [
+      h('h3', {}, 'เตาหลอมรวม'),
+      stage,
+      h(`div.fg-name.q${sel.quality}`, {}, `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`),
+      h('div.dim', { style: 'text-align:center' }, `${SLOT_TH[sel.slot]} • Tier ${'I'.repeat(sel.tier)} • ${QUALITY_TH[sel.quality]}`, who ? ` • ใส่โดย ${who.name}` : ''),
+      stats, pl,
+    ];
+    if (fx) return h('div.panel.anvil.fuse', {}, ...head, h('div.fu-done', { style: t }, `หลอมรวมสำเร็จ — กลายเป็น${QUALITY_TH[sel.quality]}`));
+    if (sel.quality >= QUALITY_MAX) return h('div.panel.anvil.fuse', {}, ...head,
+      h('div.fg-cost.gold', {}, `${QUALITY_TH[QUALITY_MAX]} คือคุณภาพสูงสุดแล้ว`),
+      h('div.fg-btns', {}, h('button', { onclick: () => { this.smithSel = undefined; this.render(); } }, '← เลือกชิ้นอื่น')));
+    const c = fusionCost(sel)!;
+    const addAff = AFFIX_COUNT[nq] - AFFIX_COUNT[sel.quality];
+    const gain: HTMLElement[] = [];
+    if (addAff > 0) gain.push(h('div', {}, `+${addAff} ออปชันสุ่ม`));
+    if (nq === 4) {
+      const ids = SLOT_POWERS[sel.slot];
+      gain.push(h('div.ipow.q4', {}, h('b', {}, `✦ พลังพิเศษ${ids.length > 1 ? ' (สุ่ม 1 ใน 2)' : ''}: `), ids.map(id => POWERS[id].name).join(' / ')),
+        ...ids.map(id => h('div.dim.fu-pd', {}, `${POWERS[id].name} — ${powerText({ id, lvl: 1 }).desc}`)));
+    }
+    if (nq === 5 && sel.power) gain.push(h('div.ipow.q5', {}, h('b', {}, `✦ ${powerText({ ...sel.power, lvl: 2 }).name}: `), powerText({ ...sel.power, lvl: 2 }).desc));
+    const why = fusionBlock(p, sel.id, this.fuseMats);
+    return h('div.panel.anvil.fuse', {}, ...head,
+      h('div.fu-arrow', {}, h(`span.qn.q${sel.quality}`, {}, QUALITY_TH[sel.quality]), h('i', {}, '➜'), h(`span.qn.q${nq}`, {}, QUALITY_TH[nq])),
+      h('div.fu-gain', {}, ...gain),
+      mats.length ? h('div.fu-mats', {}, h('span.dim', {}, 'วัตถุดิบที่จะถูกทำลาย: '), ...mats.map(m => h(`span.qn.q${m.quality}`, {}, `${m.name}${m.plus ? ` +${m.plus}` : ''}`))) : null,
+      h('div.fg-cost', {}, h('span.dim', {}, 'ค่าหลอม'), cost('gold', c.gold, p.res.gold), cost('ore', c.ore, p.res.ore), c.bossCore ? cost('bossCore', c.bossCore, p.res.bossCore ?? 0) : null),
+      why ? h('div.fu-why', {}, why) : null,
+      h('div.fg-btns', {},
+        h('button.primary.big', { disabled: !!why, title: why ?? '', onclick: () => this.confirmFuse(sel) }, '✦ หลอมรวม')),
+      h('div.dim', { style: 'text-align:center;margin-top:6px' }, 'หลอมรวมสำเร็จแน่นอน • ชิ้นหลักคงชื่อ ค่าพื้นฐาน ระดับตีบวก และออปชันเดิมไว้'));
+  }
+
+  confirmFuse(sel: Item) {
+    const p = this.p;
+    const mats = this.fuseMats.map(id => item(p, id)).filter((x): x is Item => !!x);
+    const why = fusionBlock(p, sel.id, this.fuseMats);
+    if (why) return this.toast(why, true);
+    const nq = sel.quality + 1;
+    this.confirm(`หลอม ${sel.name} เป็น${QUALITY_TH[nq]}? ${mats.map(m => `${m.name}${m.plus ? ` +${m.plus}` : ''}`).join(' และ ')} จะถูกทำลาย`, () => this.doFuse(sel.id));
+  }
+
+  /** fuse exactly once, then replay the convergence on the result */
+  doFuse(mainId: string) {
+    if (this.fuseFx && performance.now() - this.fuseFx.t0 < 1500) return; // still playing: ignore double taps
+    const p = this.p;
+    const sel = item(p, mainId);
+    if (!sel || this.fuseMats.length !== 2) return;
+    const [a, b] = this.fuseMats;
+    const mats = [a, b].map(id => item(p, id)).filter((x): x is Item => !!x).map(m => ({ img: itemImg(m), q: m.quality }));
+    const affBefore = sel.affixes.length, powerBefore = sel.power ? { ...sel.power } : undefined;
+    const r = fuse(p, mainId, a, b);
+    if (r.ok) {
+      this.fuseMats = [];
+      clearTimeout(this.fuseFx?.timer);
+      this.fuseFx = { id: mainId, q: sel.quality, affBefore, powerBefore, mats, t0: performance.now(), timer: window.setTimeout(() => this.skipFuse(), App.FUSE_MS) };
+      audio.play('heavy', 0.7, 0.9);
+      audio.play('holy', 0.85);
+    }
+    this.act(r);
+  }
+
+  skipFuse() {
+    if (!this.fuseFx) return;
+    clearTimeout(this.fuseFx.timer);
+    this.fuseFx = undefined;
     if (this.tab === 'smith' && !this.p.run) this.render();
   }
 
@@ -1151,7 +1374,7 @@ export class App {
         h('div.rh-floor', {}, h('div.rh-t', {}, `ชั้น ${run.floor}`), h('div.rh-n', {}, FLOOR_NAMES_TH[run.floor]), floors),
         h('div.rh-loot', {},
           h('div.dim', {}, 'ของที่ยังไม่ได้นำกลับฐาน:'),
-          h('div.loot', {}, amt('gold', l.gold), amt('shards', l.shards), amt('expCrystals', l.expCrystals), amt('ore', l.ore), h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`))),
+          h('div.loot', {}, amt('gold', l.gold), amt('shards', l.shards), amt('expCrystals', l.expCrystals), amt('ore', l.ore), l.bossCore ? amt('bossCore', l.bossCore) : null, h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`))),
       ),
       run.floor >= TOP_FLOOR - 1 ? h('div.panel.preview', {},
         h('h3', {}, `♛ บอสข้างหน้า: ${BOSS_PREVIEW.name}`),
@@ -1280,6 +1503,7 @@ export class App {
       h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` },
         rep.runOver === 'cleared' ? '♛ พิชิต Briar Warden — ผ่านป่ากระซิบ!' : rep.camp ? '♛ ล้ม Thorn Knight! ตั้งแคมป์' : rep.won ? 'ชนะ' : 'ทีมถูกกวาดล้าง'),
       rep.won ? h('div.loot', {}, 'ได้: ', amt('gold', l.gold), amt('shards', l.shards), l.expCrystals ? amt('expCrystals', l.expCrystals) : null, amt('ore', l.ore), l.crystals ? amt('crystals', l.crystals) : null,
+        l.bossCore ? h('span.amt.bcore-gain', { title: 'แก่นจ้าวหนาม — ใช้หลอมรวมอุปกรณ์ระดับเทพ' }, res('bossCore', 18), h('b', {}, `แก่นจ้าวหนาม +${l.bossCore}`)) : null,
         rep.runOver === 'cleared' ? null : h('span.dim', {}, '(ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
