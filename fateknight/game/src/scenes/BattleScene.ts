@@ -67,7 +67,8 @@ const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004
   K031: 0xffd870, K038: 0xffc890, K042: 0xff3a5a, K043: 0x40e8c8, K062: 0xffc040, K064: 0xc070ff,
   K081: 0xff6a2a, K082: 0xd0d050, K083: 0x5ff0c8, K084: 0xff5a1a, K085: 0x9fe4ff, K086: 0xffe060, K087: 0xc070ff,
   K088: 0xd0b070, K089: 0xfff2c0, K090: 0xff9a40, M_BONE_WYRM: 0x5ff0c8,
-  K011: 0x7ad060, K012: 0xffb040, K013: 0xe0e8ff, K014: 0x5a7aff, K015: 0xffa040, K016: 0xb070ff, K017: 0x8ce060, K018: 0xc8a8ff, K020: 0xff4a3a };
+  K011: 0x7ad060, K012: 0xffb040, K013: 0xe0e8ff, K014: 0x5a7aff, K015: 0xffa040, K016: 0xb070ff, K017: 0x8ce060, K018: 0xc8a8ff, K020: 0xff4a3a,
+  K023: 0x6ab8ff, K024: 0xff4a4a, K025: 0xb070ff, K026: 0x5a9aff, K027: 0xffa040, K028: 0xd070ff, K029: 0xff4a3a, K030: 0x40f0c0 };
 /** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
 const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
   E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };
@@ -1166,10 +1167,21 @@ export class BattleScene extends Phaser.Scene {
    * Damage / heal number in the pixel font (assets/ui/dmgfont.png). Normal hits pop and arc away from the
    * attacker; crits are larger, in gold, burst a star behind them and carry a "CRITICAL" tag.
    */
+  /** popups that land on one unit together stack upward instead of overlapping (presentation only) */
+  private popLanes = new Map<string, number[]>();
+  private lane(key: string, windowMs: number): number {
+    const now = this.time.now;
+    const live = (this.popLanes.get(key) ?? []).filter(t => now - t < windowMs);
+    live.push(now);
+    this.popLanes.set(key, live);
+    return live.length - 1;
+  }
+
   private number(v: View, amount: number, row: 'white' | 'crit' | 'hurt' | 'heal', o: { big?: boolean; small?: boolean; tint?: number; prefix?: string; dir?: number } = {}) {
     const u = v.unit, crit = row === 'crit';
     const text = `${o.prefix ?? ''}${amount}${crit ? '!' : ''}`;
-    const [sx, sy] = this.scr(u.x, u.y - (u.boss ? 92 : 58));
+    const n = this.lane('n:' + u.id, 260) % 4;
+    const [sx, sy] = this.scr(u.x + (n % 2 ? 10 : -4) * Math.sign(n), u.y - (u.boss ? 92 : 58) - n * 16);
     const ri = DMG_ROWS.indexOf(row), step = 9;
     const box = this.add.container(sx + (Math.random() - 0.5) * 18, sy + (Math.random() - 0.5) * 8);
     const w = (text.length - 1) * step;
@@ -1203,8 +1215,9 @@ export class BattleScene extends Phaser.Scene {
 
   private float(v: View, text: string, color: string, size = 16, bounce = false) {
     const u = v.unit;
-    const jitter = (Math.random() - 0.5) * 22;
-    const [sx, sy] = this.scr(u.x, u.y - (u.boss ? 96 : 64));
+    const n = this.lane('f:' + u.id, 420) % 4;
+    const jitter = n ? 0 : (Math.random() - 0.5) * 22;
+    const [sx, sy] = this.scr(u.x, u.y - (u.boss ? 96 : 64) - n * (size + 4));
     const t = this.add.text(sx + jitter, sy, text, {
       fontFamily: FONT, fontSize: `${size}px`, color, stroke: '#0d0a12', strokeThickness: 5, fontStyle: '600',
     }).setOrigin(0.5, 1);

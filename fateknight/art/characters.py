@@ -136,6 +136,45 @@ KNIGHTS = {
                  weapon='greatsword', blade='ember', style='melee2h', build='heavy', tattered=True, cape_len=4,
                  mantle='crimson', tabard=True, tab_cloth='blood', tab_len=12, emblem='cross', pauldron='layered',
                  paul=5.5, glow='red', smear='blood'),
+    # ---- Ranged family (K023-K030): bows, thrown spears, siege bows and black-powder arms.
+    # K023 Sylva: bright steel, armet with a golden ponytail, long navy skirt and cross tabard, tall longbow.
+    'k023': Spec(armor='steel_w', trim='gold', cloth='navy', helm='armet', plume='gold_lt', plume_shape='back',
+                 weapon='longbow', style='bow', build='light', cape=False, skirt='robe', skirt_cloth='navy',
+                 skirt_len=0.9, tabard=True, tab_cloth='navy_cl', tab_len=14, tab_trim=True, emblem='cross',
+                 pauldron='layered', glow='ice', smear='ice'),
+    # K024 Kestrel: bronze cuirass, crested open helm, crimson tunic and torn kilt, javelins on the back.
+    'k024': Spec(armor='bronze', trim='gold', cloth='crimson', helm='kettle', face='skin', plume='blood', plume_shape='curl',
+                 weapon='javelin', style='melee1h', cape=False, quiver=True, skirt='tattered', skirt_cloth='crimson',
+                 skirt_len=0.5, tabard=True, tab_len=10, tab_trim=True, emblem='cross', pauldron='round',
+                 glow='red', smear='blood'),
+    # K025 Osric: heavy bronze plate, armet, purple cloth and fur mantle, siege ballista braced on the shoulder.
+    'k025': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='purple', helm='armet', grill=True,
+                 weapon='ballista', style='bow', build='heavy', mantle='fur', tabard=True, tab_len=13, tab_trim=True,
+                 emblem='cross', tattered=True, cape_len=1, pauldron='layered', paul=5.5, glow='purple', smear='violet'),
+    # K026 Calder: wide-brimmed hat over a shadowed face, long dark coat with a navy cross panel, rune rifle.
+    'k026': Spec(armor='gunmetal', trim='gold', cloth='cloth_dk', hood='cloth_dk', helm='hat', face='skin',
+                 weapon='rifle', style='bow', tattered=True, cape_len=3, skirt='tattered', skirt_cloth='cloth_dk',
+                 skirt_len=0.8, tabard=True, tab_cloth='navy', tab_len=14, tab_trim=True, emblem='cross',
+                 pauldron='round', glow='ice', smear='ice'),
+    # K027 Brumhild: bearded, bandana and brass goggles, ochre fur mantle over riveted plate, bronze hand-cannon.
+    'k027': Spec(armor='rust', trim='gold', cloth='ochre', hood='rust_cl', helm='bandana', face='skin', plume='rust',
+                 weapon='cannon', haft='bronze', style='bow', build='heavy', cape=False, mantle='ochre', scarf=True,
+                 tabard=True, tab_cloth='ochre', tab_len=12, tab_trim=True, emblem='cross', pauldron='layered',
+                 glow='orange', smear='fire'),
+    # K028 Lysara: rose-silver plate, armet with a pink ponytail, flowing violet cape, ornate glowing bow.
+    'k028': Spec(armor='steel_w', trim='gold_lt', cloth='violet', helm='armet', plume='rose', plume_shape='back',
+                 weapon='bow', haft='violet', style='bow', build='light', cape_len=4, skirt='tattered',
+                 skirt_cloth='violet', skirt_len=0.6, tabard=True, tab_cloth='purple', tab_len=12, tab_trim=True,
+                 pauldron='layered', glow='purple', smear='violet'),
+    # K029 Valek: dark iron plate, armet, blood-red scarf and torn skirt, chain sickle and a studded buckler.
+    'k029': Spec(armor='iron_dark', helm_ramp='gunmetal', trim='bronze', cloth='blood', helm='armet', grill=True,
+                 weapon='chainsickle', offhand='round', shield_face='bronze', shield_rim='iron_dark', style='shield',
+                 cape=False, mantle='blood', scarf=True, skirt='tattered', skirt_cloth='crimson', skirt_len=0.6,
+                 tabard=True, tab_len=12, tab_trim=True, pauldron='layered', paul=5, glow='red', smear='blood'),
+    # K030 Eirwyn: pale spectral plate, ghost-green hood and rags, spirit wisps, a glowing ghost bow.
+    'k030': Spec(armor='white', trim='steel_lt', cloth='white', hood='white', helm='hood', face='bone_w',
+                 weapon='bow', haft='frost_cl', style='bow', build='light', tattered=True, cape_len=4, skirt='tattered',
+                 skirt_cloth='white', skirt_len=0.7, wisps='lich', quiver=True, pauldron='round', glow='lich', smear='lich'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

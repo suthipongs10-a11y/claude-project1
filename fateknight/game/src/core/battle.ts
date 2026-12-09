@@ -536,7 +536,8 @@ function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
 
 function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: Extract<Effect, { kind: 'damage' }>, ev: BattleEvent[]) {
   let tgt = tgt0;
-  if (tgt.guardedBy) {
+  const ghost = Math.min(1, e.ghost ?? 0);
+  if (tgt.guardedBy && ghost < 1) {
     const g = byId(s, tgt.guardedBy);
     tgt.guardedBy = undefined;
     if (g.alive && g.id !== src.id) {
@@ -571,9 +572,10 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // เกล็ดโบราณ / ปราการขุนเขา: damage reduction (capped at 75%, GDD ch.11)
   // โล่หอคอย (shelter): shots and spells from range land softer
   if (!src.melee) { const sh = buffPct(tgt, 'shelter'); if (sh) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.6, sh)))); }
-  const dr = buffPct(tgt, 'guard');
+  // ghost shot: its share of the hit passes through guard buffs and barriers
+  const dr = buffPct(tgt, 'guard') * (1 - ghost);
   if (dr) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.75, dr))));
-  const absorbed = Math.min(tgt.barrier, raw);
+  const absorbed = Math.min(tgt.barrier, Math.floor(raw * (1 - ghost)));
   tgt.barrier -= absorbed;
   const dmg = raw - absorbed;
   tgt.hp -= dmg;

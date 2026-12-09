@@ -45,6 +45,15 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K017: { main: 'lance', shield: true }, // one-handed spear + door shield
   K018: { main: 'sword', shield: true },
   K020: { main: 'greatsword', shield: false },
+  // Ranged family
+  K023: { main: 'bow', shield: false },
+  K024: { main: 'lance', shield: false }, // javelins
+  K025: { main: 'bow', shield: false }, // ballista
+  K026: { main: 'bow', shield: false }, // rune rifle
+  K027: { main: 'bow', shield: false }, // hand cannon
+  K028: { main: 'bow', shield: false },
+  K029: { main: 'mace', shield: true }, // chain sickle + buckler
+  K030: { main: 'bow', shield: false },
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

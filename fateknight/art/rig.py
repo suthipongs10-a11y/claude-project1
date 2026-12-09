@@ -41,7 +41,8 @@ WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornbla
         'crescent': 21, 'crossbow': 9,
         'runeblade': 23, 'scythe': 27, 'trident': 22, 'greataxe': 22, 'halberd': 28, 'spear': 30,
         'maul': 21, 'orbstaff': 21, 'sceptre': 17,
-        'lance': 31, 'greathammer': 22, 'flail': 17, 'fist': 6, 'axe': 25, 'morningstar': 18}
+        'lance': 31, 'greathammer': 22, 'flail': 17, 'fist': 6, 'axe': 25, 'morningstar': 18,
+        'longbow': 6, 'rifle': 16, 'cannon': 12, 'ballista': 11, 'javelin': 23, 'chainsickle': 18}
 # pole weapons that carry a glowing head (orb) instead of a charged edge
 STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
@@ -53,6 +54,8 @@ HORNS = {
     'crown': [(-2, -6), (1, -7), (3, -12), (1, -9), (-1, -15), (-3, -9), (-5, -13), (-5, -7)],
 }
 SHIELDS = ('kite', 'tower', 'round', 'tablet', 'castle', 'door', 'mirror')
+# shoulder-braced ranged weapons (aimed like the crossbow, not drawn like a bow)
+GUNS = ('crossbow', 'rifle', 'cannon', 'ballista')
 # helm crests: lists of (base_a, base_b, tip) triangles in head space (x forward, y down)
 CRESTS = {
     'fins':  [((-4, -6), (2, -7), (-7, -16)), ((-6, -4), (-5, 0), (-13, -8)), ((1, -7), (5, -6), (3, -12)),
@@ -1074,6 +1077,108 @@ class Rig:
                     q = polar(c, a + pose['orb'] * 20, 6 * S)
                     d.point(P(*q), fill=1)
                 cv.add_overlay(im, g[2])
+        elif kind == 'rifle':
+            # long rune rifle: wooden stock, steel barrel with glowing rune bands
+            im, d = cv.new()
+            poly(d, [at(-8, -1), at(2, -1.4), at(2, 1.4), at(-6, 3.2), at(-9, 2.6)])
+            cv.add(im, RAMPS['wood'], darken=darken)
+            im, d = cv.new()
+            d.line([P(*at(1, -0.4)), P(*at(17, -0.4))], fill=1, width=max(3, int(2.6 * S)))
+            cv.add(im, RAMPS['steel'], darken=darken)
+            im, d = cv.new()
+            for t in (5, 9, 13):
+                d.line([P(*at(t, -1.4)), P(*at(t, 0.8))], fill=1, width=1)
+            if pose.get('charge') or pose['draw'] > 0 or pose['orb'] > 0:
+                cv.add_overlay(im, GLOW[self.s.glow][1])
+            else:
+                cv.add(im, None, flat=RAMPS[self.s.trim][2])
+            im, d = cv.new(); disc(d, at(17.5, -0.4), 1.0 * S); cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+        elif kind == 'cannon':
+            # shoulder hand-cannon: thick bronze tube, flared muzzle, iron bands
+            im, d = cv.new()
+            poly(d, [at(-7, -3.2), at(10, -3.6), at(10, 3.6), at(-7, 3.2)])
+            cv.add(im, RAMPS[self.s.haft or 'bronze'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            poly(d, [at(10, -4.8), at(13, -5), at(13, 5), at(10, 4.8)])
+            cv.add(im, RAMPS[self.s.trim], darken=darken)
+            im, d = cv.new()
+            for t in (-4, 3):
+                d.line([P(*at(t, -3.4)), P(*at(t, 3.4))], fill=1, width=max(1, int(1.3 * S)))
+            d.line([P(*at(5, -1.5)), P(*at(5, 1.5))], fill=1, width=1)
+            d.line([P(*at(4, 0)), P(*at(6, 0))], fill=1, width=1)
+            cv.add(im, RAMPS['iron_dark'], darken=darken, rim=False)
+            if pose.get('charge') or pose['draw'] > 0 or pose['arrow']:
+                im, d = cv.new(); disc(d, at(13.5, 0), 2.6 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'ballista':
+            # heavy siege crossbow: long stock, iron-capped prod, winch and a big bolt
+            im, d = cv.new()
+            d.line([P(*at(-9, 0)), P(*at(9, 0))], fill=1, width=max(3, int(3 * S)))
+            cv.add(im, RAMPS['wood'], darken=darken)
+            pts = []
+            for i in range(-5, 6):
+                t = i / 5
+                pts.append(at(9 - t * t * 4, t * 10))
+            im, d = cv.new()
+            for a, b in zip(pts, pts[1:]):
+                d.line([P(*a), P(*b)], fill=1, width=max(2, int(2.4 * S)))
+            cv.add(im, RAMPS['wood'], darken=darken)
+            im, d = cv.new()
+            for q in (pts[0], pts[-1], at(9, 0)):
+                disc(d, q, 1.3 * S)
+            disc(d, at(-6, 0), 2 * S)
+            cv.add(im, RAMPS['iron_dark'], darken=darken, rim=False)
+            im, d = cv.new()
+            nock = at(0 if pose['arrow'] or pose['draw'] > 0 else 4, 0)
+            d.line([P(*pts[0]), P(*nock), P(*pts[-1])], fill=1, width=1)
+            cv.add_overlay(im, '#d9d2bf')
+            if pose['arrow']:
+                im, d = cv.new()
+                d.line([P(*nock), P(*at(13, 0))], fill=1, width=max(1, int(1.5 * S)))
+                cv.add(im, RAMPS['wood'], rim=False)
+                im, d = cv.new()
+                poly(d, [at(12, -2), at(16, 0), at(12, 2)])
+                cv.add(im, RAMPS['steel_lt'])
+            if pose.get('charge') or pose['orb'] > 0:
+                im, d = cv.new(); disc(d, at(9, 0), 1.6 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'javelin':
+            # light throwing spear: thin shaft, leaf head, binding near the grip
+            im, d = cv.new()
+            d.line([P(*at(-9, 0)), P(*at(18, 0))], fill=1, width=max(1, int(1.6 * S)))
+            cv.add(im, RAMPS[self.s.haft or 'wood'], darken=darken)
+            im, d = cv.new()
+            poly(d, [at(17, -1.4), at(20, -2), at(24, 0), at(20, 2), at(17, 1.4)])
+            cv.add(im, RAMPS[self.s.blade or 'steel_lt'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            d.line([P(*at(1, -1.2)), P(*at(1, 1.2))], fill=1, width=1)
+            d.line([P(*at(3, -1.2)), P(*at(3, 1.2))], fill=1, width=1)
+            cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            if pose.get('charge') or pose['orb'] > 1:
+                im, d = cv.new(); disc(d, at(21, 0), 1.3 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'chainsickle':
+            # short grip, a sagging chain and a hooked sickle blade
+            im, d = cv.new()
+            d.line([P(*at(-3, 0)), P(*at(6, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS[self.s.haft or 'wood'], darken=darken)
+            sag = 3 + pose['cape'] * 0.5
+            tip = at(16, sag)
+            im, d = cv.new()
+            for i in range(1, 7):
+                t = i / 7
+                q = at(6.5 + t * 9.5, sag * t * t)
+                d.ellipse([q[0] - 0.8 * S, q[1] - 0.8 * S, q[0] + 0.8 * S, q[1] + 0.8 * S], outline=1)
+            if darken:
+                cv.add(im, None, flat=RAMPS['steel'][2])
+            elif pose.get('charge'):
+                cv.add_overlay(im, GLOW[self.s.glow][1])
+            else:
+                cv.add(im, None, flat=RAMPS['steel_lt'][2])
+            im, d = cv.new()
+            # crescent hook curling back over the chain
+            poly(d, [polar(tip, ang - 90, 1.0 * S), polar(tip, ang + 10, 4.5 * S), polar(tip, ang + 60, 6.5 * S),
+                     polar(tip, ang + 100, 5.5 * S), polar(tip, ang + 55, 4 * S), polar(tip, ang + 15, 2 * S)])
+            cv.add(im, RAMPS[self.s.blade or 'steel_lt'], darken=darken, sep=not darken)
+            if pose.get('charge'):
+                im, d = cv.new(); disc(d, tip, 1.2 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
         elif kind == 'crossbow':
             # stock along the aim, steel prod across the front, bolt in the groove
             im, d = cv.new()
@@ -1100,15 +1205,25 @@ class Rig:
                 im, d = cv.new()
                 poly(d, [at(9.5, -1.5), at(12.5, 0), at(9.5, 1.5)])
                 cv.add(im, RAMPS['steel_lt'])
-        elif kind == 'bow':
+        elif kind in ('bow', 'longbow'):
+            half, bend = (17, 5) if kind == 'longbow' else (13, 4)
             pts = []
             for i in range(-6, 7):
                 t = i / 6
-                pts.append(at(-t * t * 4, t * 13))
+                pts.append(at(-t * t * bend, t * half))
             im, d = cv.new()
             for a, b in zip(pts, pts[1:]):
                 d.line([P(*a), P(*b)], fill=1, width=max(2, int(2 * S)))
-            cv.add(im, RAMPS['wood'], darken=darken)
+            cv.add(im, RAMPS[self.s.haft or 'wood'], darken=darken)
+            if self.s.haft and self.s.haft != 'wood':
+                # ornate limbs: a grip wrap and glowing tips
+                im, d = cv.new()
+                d.line([P(*at(-0.5, -2)), P(*at(-0.5, 2))], fill=1, width=max(2, int(2.4 * S)))
+                cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+                im, d = cv.new()
+                for q in (pts[0], pts[-1]):
+                    disc(d, q, 1.1 * S)
+                cv.add_overlay(im, GLOW[self.s.glow][1])
             tip1, tip2 = pts[0], pts[-1]
             nock = at(-4 - pose['draw'], 0)
             if pose['draw'] > 0.5 and string_to is not None:
@@ -1397,6 +1512,44 @@ class Rig:
             else:
                 cv.add(im, None, flat='#120c18')
                 eyes = [(5, -1)]
+        elif s.helm in ('hat', 'bandana'):
+            fr = RAMPS[s.face or 'skin']
+            im, d = cv.new()
+            poly(d, sc([(-6, -4), (5, -4), (6.5, 2), (4, 6.5), (-3, 7), (-7, 2)]))
+            cv.add(im, fr)
+            if s.helm == 'hat':
+                # hair under a wide-brimmed hat; the brim shades the eyes
+                im, d = cv.new()
+                poly(d, sc([(-7, -3), (-2, -3), (-3, 5), (-7.5, 6), (-8.5, 1)]))
+                cv.add(im, RAMPS[s.plume or 'cloth_dk'], rim=False)
+                im, d = cv.new()
+                poly(d, sc([(-5, -5), (-4, -11), (0, -12.5), (4, -11), (5, -5)]))
+                cv.add(im, RAMPS[s.hood or s.cloth or 'cloth_dk'])
+                im, d = cv.new()
+                poly(d, sc([(-11, -5.5), (11, -5.5), (12, -4), (-11, -3.8)]))
+                cv.add(im, RAMPS[s.hood or s.cloth or 'cloth_dk'], sep=True)
+                im, d = cv.new()
+                d.line([P(*p) for p in sc([(-4.8, -6.5), (4.8, -6.5)])], fill=1, width=max(1, int(1.2 * S)))
+                cv.add(im, None, flat=RAMPS[s.trim][2])
+                im, d = cv.new(); d.point(P(*sc([(4, -1.5)])[0]), fill=1); cv.add(im, None, flat=DARK)
+            else:
+                # beard, a knotted bandana and brass goggles pushed up on the brow
+                im, d = cv.new()
+                poly(d, sc([(-1, 1.5), (6.5, 1.5), (6, 6), (2, 9), (-3, 8), (-4, 3)]))
+                cv.add(im, RAMPS[s.plume or 'rust'])
+                im, d = cv.new()
+                poly(d, sc([(-7, -2.5), (-6, -8), (0, -9.5), (5, -8), (6.5, -3.5)]))
+                poly(d, sc([(-6, -4), (-11, -2), (-10, 1), (-7, -1)]))
+                cv.add(im, RAMPS[s.hood or s.cloth or 'rust_cl'])
+                im, d = cv.new()
+                for g in ((1, -5), (4.2, -5)):
+                    disc(d, sc([g])[0], 1.5 * S)
+                cv.add(im, RAMPS['bronze'], rim=False)
+                im, d = cv.new()
+                for g in ((1, -5), (4.2, -5)):
+                    d.point(P(*sc([g])[0]), fill=1)
+                cv.add_overlay(im, GLOW['cyan'][2])
+                im, d = cv.new(); d.point(P(*sc([(4, -1)])[0]), fill=1); cv.add(im, None, flat=DARK)
         elif s.helm == 'drake':
             # dragon knight's great helm: a rounded armet whose visor is shaped like a short dragon
             # muzzle, a brow ridge, swept cheek fins and horns; the eye slit glows (it is a knight, not a lizard)

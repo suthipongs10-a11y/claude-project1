@@ -59,6 +59,7 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.ignoreArmor) s += ` เจาะเกราะ ${Math.round(e.ignoreArmor * 100)}%`;
       if (e.markBonus) s += ` แรงขึ้น ${Math.round(e.markBonus * 100)}% กับเป้าที่ติดหมาย`;
       if (e.drain) s += ` ดูดเลือด ${Math.round(e.drain * 100)}%`;
+      if (e.ghost) s += e.ghost >= 1 ? ' ทะลุโล่พลัง บัฟลดดาเมจ และผู้รับแทน' : ` ${Math.round(e.ghost * 100)}% ของดาเมจทะลุโล่พลังและบัฟลดดาเมจ`;
       return s;
     }
     case 'heal': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}ฟื้น HP (แรงตาม${healer ? 'พลังเวท' : ' WIS'})`;

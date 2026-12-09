@@ -13,7 +13,7 @@ shoulder, thrust streak, charge (weapon edge glows), wfront (shield users strike
 """
 from __future__ import annotations
 
-from rig import base_pose, Spec, SHIELDS
+from rig import base_pose, Spec, SHIELDS, GUNS
 
 
 def _f(base: dict, **kw) -> dict:
@@ -538,7 +538,7 @@ def _kneel_hold(spec: Spec, drop=11.0, lean=10.0, tilt=16.0, cape=1.0, impact=Fa
         if spec.offhand == 'sigil':
             p.update(bh=(-7, 4))
     elif st == 'bow':
-        if spec.weapon == 'crossbow':
+        if spec.weapon in GUNS:
             # crossbow resting across the raised knee, bolt pointed at the sky
             p.update(fh=(9, 7), wa=-58, bh=(3, 9))
         else:
@@ -566,7 +566,7 @@ def _proud(spec: Spec, cape=3.0) -> dict:
     elif st == 'shield':
         p.update(fh=(9, 5), oa=-4, bh=(0, -14), wa=-86, charge=True)
     elif st == 'bow':
-        if spec.weapon == 'crossbow':
+        if spec.weapon in GUNS:
             p.update(fh=(9, -3), wa=-42, bh=(-2, 4), arrow=True)
         else:
             p.update(fh=(4, -14), wa=-12, bh=(-2, 6))
@@ -617,7 +617,7 @@ def fall(spec: Spec) -> list[dict]:
         elif st == 'shield':
             p.update(fh=(10, 7), oa=8, bh=(-1, -13), wa=-120)
         elif st == 'bow':
-            p.update(fh=(8, 2), wa=-30 if spec.weapon == 'crossbow' else -20, bh=(-3, 6))
+            p.update(fh=(8, 2), wa=-30 if spec.weapon in GUNS else -20, bh=(-3, 6))
         else:
             p.update(fh=(2, -12), wa=-90, orb=2, bh=(-6, -6))
         p['ff'] = (6, -7 + (i == 1))
