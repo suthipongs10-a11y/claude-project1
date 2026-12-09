@@ -1,13 +1,15 @@
 import Phaser from 'phaser';
-import { advance, createBattle, type BattleEvent, type BattleState, type Unit } from '../core/battle';
+import { advance, type BattleEvent, type BattleState, type Unit } from '../core/battle';
 import { SKILLS } from '../core/data';
-import { encounterFor, FLOOR_NAMES_TH, newRun, partyFor, settle, className, type RunState } from '../game/run';
+import { CLASSES } from '../core/data';
+
+/** what the battle scene needs: a live engine state (mutated in place; the caller saves it) */
+export interface BattleInit { state: BattleState; title: string; sub: string; banner?: boolean }
 import { SPRITES } from './BootScene';
 import { COL, Vfx } from './Vfx';
 
 const ZOOM = 2; // world authored at 640x360, rendered at integer scale
 const FONT = 'Kanit, sans-serif';
-const SAVE_KEY = 'fateknight_rt_save';
 
 interface View {
   unit: Unit;
@@ -24,7 +26,8 @@ const STATUS_TH: Record<string, string> = { poison: 'พิษ', burn: 'ไฟ�
 const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, slow: 0x6a8cff, mark: 0xff4a8a, stun: 0xffe060, weaken: 0xa070d0 };
 
 export class BattleScene extends Phaser.Scene {
-  private run!: RunState;
+  private init0!: BattleInit;
+  private static speedPref = 1;
   private st!: BattleState;
   private world!: Phaser.GameObjects.Layer;
   private ui!: Phaser.GameObjects.Layer;
@@ -47,6 +50,11 @@ export class BattleScene extends Phaser.Scene {
 
   constructor() {
     super('battle');
+  }
+
+  init(data: BattleInit) {
+    this.init0 = data;
+    this.speedBtns = [];
   }
 
   create() {
@@ -72,28 +80,21 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-TWO', () => this.setSpeed(2));
     this.input.keyboard?.on('keydown-THREE', () => this.setSpeed(3));
 
-    const saved = this.loadSave();
-    if (saved) {
-      this.run = saved.run;
-      this.st = saved.battle;
-      this.spawnViews();
-      this.fighting = true;
-    } else {
-      this.run = newRun();
-      this.startFloor();
-    }
+    this.events.once('shutdown', () => this.reset());
+    this.st = this.init0.state;
+    this.carry = { acc: 0 };
+    this.views.clear(); this.projs = [];
+    this.spawnViews();
+    this.setSpeed(BattleScene.speedPref);
+    this.paused = false;
+    if (this.init0.banner !== false && this.st.time === 0) {
+      this.banner(this.init0.title, this.init0.sub);
+      this.fighting = false;
+      this.time.delayedCall(1100, () => (this.fighting = true));
+    } else this.fighting = true;
   }
 
   // ------------------------------------------------------------------ flow
-  private startFloor() {
-    this.st = createBattle(partyFor(this.run), encounterFor(this.run.floor), this.run.floor, `${this.run.seed}-f${this.run.floor}-${this.run.battles}`);
-    this.carry = { acc: 0 };
-    this.spawnViews();
-    this.banner(`ชั้น ${this.run.floor}`, FLOOR_NAMES_TH[this.run.floor] ?? '');
-    this.fighting = false;
-    this.time.delayedCall(1100, () => (this.fighting = true));
-  }
-
   update(_t: number, deltaMs: number) {
     if (!this.st) return;
     const now = this.time.now;
@@ -107,54 +108,14 @@ export class BattleScene extends Phaser.Scene {
       const ev = advance(this.st, dt, this.carry);
       for (const e of ev) this.handle(e);
       this.panelT -= deltaMs;
-      if (this.panelT <= 0) { this.panelT = 400; this.refreshParty(); this.persist(); }
+      if (this.panelT <= 0) { this.panelT = 400; this.refreshParty(); this.game.events.emit('battle-persist'); }
       if ((this.st.phase as string) === 'done') {
         this.fighting = false;
         this.refreshParty();
-        this.time.delayedCall(1300, () => this.finish());
+        this.time.delayedCall(1300, () => this.game.events.emit('battle-done', this.st));
       }
     }
     this.sync();
-  }
-
-  private finish() {
-    this.clearSave();
-    const won = this.st.result === 'win';
-    const fell = settle(this.run, this.st);
-    const lastFloor = this.run.floor >= 5;
-    const lines: string[] = [];
-    if (fell.length) lines.push(`ผู้ล่วงลับ: ${fell.join(', ')}`);
-    const survivors = this.run.members.filter(m => !m.fallen).length;
-    const mvp = this.st.units.filter(u => u.side === 'p').sort((a, b) => b.tally.dmg - a.tally.dmg)[0];
-    if (mvp) lines.push(`MVP: ${mvp.name} — ดาเมจ ${mvp.tally.dmg} • เวลา ${this.st.time.toFixed(0)} วินาที`);
-    let title: string;
-    const buttons: [string, () => void][] = [];
-    if (won && !lastFloor) {
-      title = 'ชนะ';
-      lines.push(`อัศวินรอด ${survivors}/5 • ฟื้นฟู HP 35% ระหว่างชั้น`);
-      buttons.push([`ขึ้นชั้น ${this.run.floor + 1}`, () => { this.run.floor++; this.reset(); this.startFloor(); }]);
-      buttons.push(['ถอนตัวกลับฐาน (เริ่มใหม่)', () => this.newRunInPlace()]);
-    } else if (won) {
-      title = 'พิชิต Thorn Knight!';
-      lines.push(`ผ่านป่ากระซิบ 5 ชั้น • อัศวินรอด ${survivors}/5`);
-      buttons.push(['เริ่ม run ใหม่', () => this.newRunInPlace()]);
-    } else {
-      title = 'ทีมถูกกวาดล้าง';
-      lines.push('ของที่ยังไม่ bank สูญหาย • ทีมใหม่จะถูกอัญเชิญ');
-      buttons.push(['เริ่ม run ใหม่', () => this.newRunInPlace()]);
-    }
-    if (this.run.fallen.length) {
-      lines.push('', 'สุสานอัศวิน:');
-      for (const f of this.run.fallen.slice(-6)) lines.push(`✝ ${f.name} — ${className(f.classId)} Lv.${f.level} • ชั้น ${f.floor}`);
-    }
-    this.panel(title, lines, buttons, won);
-  }
-
-  private newRunInPlace() {
-    this.clearSave();
-    this.reset();
-    this.run = newRun();
-    this.startFloor();
   }
 
   private reset() {
@@ -508,17 +469,18 @@ export class BattleScene extends Phaser.Scene {
   private refreshParty() {
     if (!this.st) return;
     const rows = this.st.units.filter(u => u.side === 'p').sort((a, b) => a.slot - b.slot).map(u => {
-      const m = this.run.members.find(x => x.knight.uuid === u.knightUuid)!;
+
       const state = !u.alive ? '✝ ล่วงลับ' : u.deathsDoor ? `${u.hp}/${u.maxHp}  ☠ ประตูมรณะ` : `${u.hp}/${u.maxHp}`;
       const ult = u.alive && u.energy >= 100 ? '  ★' : '';
-      return `${u.slot < 2 ? 'หน้า' : 'หลัง'}  ${m.knight.name.padEnd(18)} ${className(u.defId)}  Lv.${m.knight.level} ${m.knight.growth}   HP ${state}${ult}`;
+      return `${u.slot < 2 ? 'หน้า' : 'หลัง'}  ${u.name.padEnd(18)} ${CLASSES[u.defId]?.nameTh ?? ''}   HP ${state}${ult}`;
     });
     this.partyPanel.setText(rows.join('\n'));
-    this.header.setText(`FATEKNIGHT  •  ชั้น ${this.run.floor} ${FLOOR_NAMES_TH[this.run.floor] ?? ''}  •  ${Math.floor(this.st.time)} วิ`);
+    this.header.setText(`${this.init0.title}  •  ${this.init0.sub}  •  ${Math.floor(this.st.time)} วิ`);
   }
 
   private setSpeed(n: number) {
     this.speed = n;
+    BattleScene.speedPref = n;
     this.time.timeScale = n;
     this.speedBtns.forEach((b, i) => i > 0 && b.setBackgroundColor(i === n ? '#4c2c77' : '#24212e'));
   }
@@ -560,44 +522,4 @@ export class BattleScene extends Phaser.Scene {
     [bg, t1, t2].forEach(o => this.tweens.add({ targets: o, alpha: 0, delay: 900, duration: 400, onComplete: () => o.destroy() }));
   }
 
-  private panel(title: string, lines: string[], buttons: [string, () => void][], good: boolean) {
-    const W = this.scale.width, H = this.scale.height;
-    const objs: Phaser.GameObjects.GameObject[] = [];
-    const h = 160 + lines.length * 24 + buttons.length * 56;
-    objs.push(this.add.rectangle(W / 2, H / 2, 660, h, 0x0d0a12, 0.92).setStrokeStyle(2, good ? 0xb08a3e : 0x86213a));
-    let y = H / 2 - h / 2 + 46;
-    objs.push(this.add.text(W / 2, y, title, { fontFamily: FONT, fontSize: '36px', fontStyle: '600', color: good ? '#f4dc8e' : '#ff7a6a' }).setOrigin(0.5));
-    y += 48;
-    for (const l of lines) {
-      objs.push(this.add.text(W / 2, y, l, { fontFamily: FONT, fontSize: '17px', color: '#cfc8dc' }).setOrigin(0.5));
-      y += 24;
-    }
-    y += 26;
-    for (const [label, fn] of buttons) {
-      const b = this.add.text(W / 2, y, label, { fontFamily: FONT, fontSize: '20px', color: '#e8dcc0', backgroundColor: '#2f1a4c', padding: { x: 18, y: 8 } })
-        .setOrigin(0.5).setInteractive({ useHandCursor: true });
-      b.on('pointerover', () => b.setBackgroundColor('#4c2c77'));
-      b.on('pointerout', () => b.setBackgroundColor('#2f1a4c'));
-      b.on('pointerdown', () => { objs.forEach(o => o.destroy()); fn(); });
-      objs.push(b);
-      y += 56;
-    }
-    this.ui.add(objs);
-  }
-
-  // ------------------------------------------------------------------ save
-  private persist() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 2, run: this.run, battle: this.st })); } catch { /* storage unavailable */ }
-  }
-  private loadSave(): { run: RunState; battle: BattleState } | null {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return null;
-      const d = JSON.parse(raw);
-      return d.v === 2 && d.battle?.phase !== 'done' ? d : null;
-    } catch { return null; }
-  }
-  private clearSave() {
-    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
-  }
 }

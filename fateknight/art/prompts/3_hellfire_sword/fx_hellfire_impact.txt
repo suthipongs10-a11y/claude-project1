@@ -1,0 +1,7 @@
+# fx_hellfire_impact.png — ระเบิดเพลิงตอนปักพื้น (สัดส่วนภาพ 16:9)
+
+[ChatGPT / Leonardo / ทั่วไป]
+A hellfire ground impact explosion seen from the side, dark crimson and black flames erupting upward and outward, molten cracks, shockwave, flying burning debris, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette
+
+[Midjourney]
+A hellfire ground impact explosion seen from the side, dark crimson and black flames erupting upward and outward, molten cracks, shockwave, flying burning debris, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette --ar 16:9 --style raw --no text, ground, shadow, frame

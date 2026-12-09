@@ -43,6 +43,6 @@ export class BootScene extends Phaser.Scene {
         });
       }
     }
-    this.scene.start('battle');
+    this.game.events.emit('assets-ready');
   }
 }

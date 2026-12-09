@@ -1,0 +1,7 @@
+# fx_fire_dash.png — หางไฟตอนพุ่ง (สัดส่วนภาพ 16:9)
+
+[ChatGPT / Leonardo / ทั่วไป]
+A horizontal streak of red and orange fire trail, motion blur speed effect, flames and embers stretching from left to right, tapering tail on the left, intense on the right, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette
+
+[Midjourney]
+A horizontal streak of red and orange fire trail, motion blur speed effect, flames and embers stretching from left to right, tapering tail on the left, intense on the right, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette --ar 16:9 --style raw --no text, ground, shadow, frame

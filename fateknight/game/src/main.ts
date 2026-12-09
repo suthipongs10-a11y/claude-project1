@@ -5,6 +5,8 @@ import '@fontsource/kanit/thai-600.css';
 import '@fontsource/kanit/latin-600.css';
 import { BootScene } from './scenes/BootScene';
 import { BattleScene } from './scenes/BattleScene';
+import { HubScene } from './scenes/HubScene';
+import { App } from './ui/app';
 
 async function start() {
   // make sure the Thai/Latin UI font is ready before any Text is rasterised
@@ -15,7 +17,7 @@ async function start() {
     ]);
   } catch { /* fall back to system font */ }
 
-  (window as unknown as { __fk: Phaser.Game }).__fk = new Phaser.Game({
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     width: 1280,
@@ -24,8 +26,10 @@ async function start() {
     pixelArt: true,
     roundPixels: true,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [BootScene, BattleScene],
+    scene: [BootScene, HubScene, BattleScene],
   });
+  (window as unknown as { __fk: Phaser.Game }).__fk = game;
+  game.events.once('assets-ready', () => new App(game).start());
 }
 
 start();

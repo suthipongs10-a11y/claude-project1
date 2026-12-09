@@ -1,0 +1,304 @@
+/**
+ * The player's persistent save (GDD ch.17-19, 22): Citadel resources, roster, stash, graveyard,
+ * recovery caches and research. Every operation validates, mutates and returns a result message;
+ * the UI saves after each call. No real-time timers anywhere (GDD ch.18).
+ */
+import { emptyBonus, type Bonus, type PartyMember } from '../core/battle';
+import { CLASSES } from '../core/data';
+import { canLearn, FATE_BY_ID, fateSpent, respecCost } from '../core/fate';
+import { addItemBonus, canEquip, enhanceCost, itemValue, PLUS_CAP, rollItem, type Item, type Slot } from '../core/items';
+import { rollKnight, type KnightInstance } from '../core/knight';
+import {
+  CRYSTAL_EXP, emptyCareer, grantExp, LEVEL_CAP, MENTOR_GAP, RESEARCH, SUMMON_COST, summonOne, trainGold,
+  type Career, type Pity, type SummonResult,
+} from '../core/meta';
+import { Rng, seedState, type RngState } from '../core/rng';
+import type { RunState } from './tower';
+
+export interface KnightRec extends KnightInstance {
+  gear: Partial<Record<Slot, string>>;
+  fate: string[];
+  respecs: number;
+  career: Career;
+  summonedAt: number; // summon number (no real-time dependency)
+  locked: boolean;
+}
+
+export interface FallenRec {
+  uuid: string; name: string; classId: string; rarity: number; growth: string; level: number;
+  floor: number; cause: string; run: number; career: Career; legacy: number; cacheId?: string;
+}
+
+export interface Cache { id: string; floor: number; owner: string; items: Item[]; runsLeft: number }
+
+export interface Resources { gold: number; shards: number; crystals: number; expCrystals: number; ore: number; legacy: number; recallSeals: number; fateStones: number }
+
+export interface Profile {
+  v: 1;
+  seed: string;
+  rng: RngState;
+  uid: number;
+  res: Resources;
+  roster: KnightRec[];
+  rosterCap: number;
+  items: Item[];
+  formation: (string | null)[]; // 5 slots: 0-1 front, 2-4 back
+  pity: Pity;
+  research: Record<string, number>;
+  fallen: FallenRec[];
+  caches: Cache[];
+  stats: { runs: number; clears: number; highestFloor: number; summons: number; bossFirstClear: boolean; wipes: number };
+  run?: RunState;
+}
+
+export type Result = { ok: true; msg?: string } | { ok: false; msg: string };
+const fail = (msg: string): Result => ({ ok: false, msg });
+const ok = (msg?: string): Result => ({ ok: true, msg });
+
+// ------------------------------------------------------------------ creation
+export function rng(p: Profile): Rng {
+  const r = new Rng(p.rng);
+  return r;
+}
+export function commitRng(p: Profile, r: Rng) { p.rng = r.state; }
+export const nextId = (p: Profile, prefix: string) => `${prefix}${(p.uid++).toString(36)}`;
+
+export function toRec(p: Profile, k: KnightInstance): KnightRec {
+  return { ...k, gear: {}, fate: [], respecs: 0, career: emptyCareer(), summonedAt: p.stats.summons, locked: false };
+}
+
+/** GDD onboarding: three tutorial knights (Sword, Shield, Bow) + resources for two free summons */
+export function newProfile(seed = 'fk-' + Date.now().toString(36)): Profile {
+  const p: Profile = {
+    v: 1, seed, rng: seedState(seed), uid: 1,
+    res: { gold: 400, shards: 200, crystals: 0, expCrystals: 3, ore: 8, legacy: 0, recallSeals: 1, fateStones: 0 },
+    roster: [], rosterCap: 12, items: [], formation: [null, null, null, null, null],
+    pity: { sinceEpic: 0, sinceLegend: 0 }, research: {}, fallen: [], caches: [],
+    stats: { runs: 0, clears: 0, highestFloor: 0, summons: 0, bossFirstClear: false, wipes: 0 },
+  };
+  const r = rng(p);
+  const starters: [string, number][] = [['K003', 0], ['K001', 1], ['K021', 3]];
+  for (const [cls, slot] of starters) {
+    const k = toRec(p, rollKnight(r, cls, nextId(p, 'k'), 0, 2));
+    p.roster.push(k);
+    p.formation[slot] = k.uuid;
+  }
+  // a starter weapon so the first "equip 1 item" step is obvious
+  p.items.push(rollItem(r, nextId(p, 'i'), 1, 'normal', 'main'));
+  commitRng(p, r);
+  return p;
+}
+
+// ------------------------------------------------------------------ lookups
+export const knight = (p: Profile, uuid: string) => p.roster.find(k => k.uuid === uuid);
+export const item = (p: Profile, id: string) => p.items.find(i => i.id === id);
+export const equippedBy = (p: Profile, id: string) => p.roster.find(k => Object.values(k.gear).includes(id));
+export const freeItems = (p: Profile) => p.items.filter(i => !equippedBy(p, i.id));
+export const canFight = (k: KnightRec) => k.life === 'healthy' || k.life === 'injured';
+
+/** gear + fate + legacy research merged into one engine Bonus */
+export function bonusFor(p: Profile, k: KnightRec): Bonus {
+  const b = emptyBonus();
+  for (const id of Object.values(k.gear)) {
+    const it = id ? item(p, id) : undefined;
+    if (it) addItemBonus(b, it);
+  }
+  for (const id of k.fate) FATE_BY_ID[id]?.apply(b);
+  b.atkPct += 0.02 * (p.research.sword_memory ?? 0);
+  b.hpPct += 0.03 * (p.research.guardian_vow ?? 0);
+  return b;
+}
+
+export function partyFromFormation(p: Profile): PartyMember[] {
+  const out: PartyMember[] = [];
+  p.formation.forEach((uuid, slot) => {
+    const k = uuid ? knight(p, uuid) : undefined;
+    if (k && canFight(k)) out.push({ knight: k, slot, bonus: bonusFor(p, k) });
+  });
+  return out;
+}
+
+// ------------------------------------------------------------------ summoning hall
+export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[] } {
+  const cost = SUMMON_COST * n;
+  if (p.res.shards < cost) return { res: fail(`Soul Shard ไม่พอ (ต้องใช้ ${cost})`), got: [] };
+  if (p.roster.length + n > p.rosterCap) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  p.res.shards -= cost; // one transaction for x10
+  const r = rng(p);
+  const got: SummonResult[] = [];
+  for (let i = 0; i < n; i++) {
+    const res = summonOne(r, p.pity, nextId(p, 'k'));
+    p.stats.summons++;
+    p.roster.push(toRec(p, res.knight));
+    got.push(res);
+  }
+  commitRng(p, r);
+  // auto-fill empty formation slots so new players aren't stuck
+  for (const g of got) {
+    const free = p.formation.indexOf(null);
+    if (free >= 0) p.formation[free] = g.knight.uuid;
+  }
+  return { res: ok(), got };
+}
+
+/** retire: small reward, separate from the Fallen (never gives legacy) */
+export function retire(p: Profile, uuid: string): Result {
+  const k = knight(p, uuid);
+  if (!k) return fail('ไม่พบอัศวิน');
+  if (k.locked) return fail('อัศวินถูกล็อกไว้');
+  if (p.run) return fail('ปลดประจำการระหว่างปีนหอคอยไม่ได้');
+  k.gear = {};
+  p.roster = p.roster.filter(x => x.uuid !== uuid);
+  p.formation = p.formation.map(f => (f === uuid ? null : f));
+  const gold = 30 + 25 * k.rarity, shards = 10 + 10 * k.rarity;
+  p.res.gold += gold; p.res.shards += shards;
+  return ok(`ได้ ${gold} Gold, ${shards} Soul Shard`);
+}
+
+// ------------------------------------------------------------------ training ground / infirmary
+export function mentorBonus(p: Profile, k: KnightRec): boolean {
+  return p.roster.some(o => o.uuid !== k.uuid && o.level >= k.level + MENTOR_GAP);
+}
+
+export function train(p: Profile, uuid: string): Result {
+  const k = knight(p, uuid);
+  if (!k) return fail('ไม่พบอัศวิน');
+  if (k.level >= LEVEL_CAP) return fail(`เลเวลสูงสุดของช่วงนี้ (Lv.${LEVEL_CAP})`);
+  const gold = trainGold(k.level);
+  if (p.res.expCrystals < 1) return fail('ไม่มี EXP Crystal');
+  if (p.res.gold < gold) return fail(`Gold ไม่พอ (ต้องใช้ ${gold})`);
+  p.res.expCrystals--; p.res.gold -= gold;
+  const xp = Math.round(CRYSTAL_EXP * (mentorBonus(p, k) ? 1.2 : 1));
+  const up = grantExp(k, xp);
+  return ok(up ? `เลเวลอัป! Lv.${k.level}` : `+${xp} EXP`);
+}
+
+export const healCost = (k: KnightRec) => (k.life === 'severe' ? 60 + 20 * k.level : k.life === 'injured' ? 30 + 10 * k.level : 0);
+export function heal(p: Profile, uuid: string): Result {
+  const k = knight(p, uuid);
+  if (!k || (k.life !== 'injured' && k.life !== 'severe')) return fail('ไม่ได้บาดเจ็บ');
+  const c = healCost(k);
+  if (p.res.gold < c) return fail(`Gold ไม่พอ (ต้องใช้ ${c})`);
+  p.res.gold -= c;
+  k.life = 'healthy';
+  return ok('รักษาหายแล้ว');
+}
+
+// ------------------------------------------------------------------ gear / blacksmith
+export function equip(p: Profile, uuid: string, itemId: string): Result {
+  const k = knight(p, uuid), it = item(p, itemId);
+  if (!k || !it) return fail('ไม่พบ');
+  if (!canEquip(k.classId, it)) return fail(`${CLASSES[k.classId].nameTh} ใช้ไอเทมนี้ไม่ได้`);
+  const other = equippedBy(p, itemId);
+  if (other) delete other.gear[it.slot];
+  k.gear[it.slot] = itemId;
+  return ok();
+}
+export function unequip(p: Profile, uuid: string, slot: Slot): Result {
+  const k = knight(p, uuid);
+  if (!k) return fail('ไม่พบ');
+  delete k.gear[slot];
+  return ok();
+}
+export function enhance(p: Profile, itemId: string): Result {
+  const it = item(p, itemId);
+  if (!it) return fail('ไม่พบไอเทม');
+  if (it.plus >= PLUS_CAP) return fail(`ตีบวกสูงสุด +${PLUS_CAP} ในช่วงนี้`);
+  const c = enhanceCost(it);
+  if (p.res.gold < c.gold || p.res.ore < c.ore) return fail(`ต้องใช้ ${c.gold} Gold + ${c.ore} แร่`);
+  p.res.gold -= c.gold; p.res.ore -= c.ore;
+  it.plus++;
+  return ok(`ตีบวกสำเร็จ +${it.plus}`);
+}
+export function salvage(p: Profile, itemId: string): Result {
+  const it = item(p, itemId);
+  if (!it) return fail('ไม่พบไอเทม');
+  if (equippedBy(p, itemId)) return fail('ถอดออกก่อน');
+  p.items = p.items.filter(i => i.id !== itemId);
+  const gold = Math.round(itemValue(it) * 0.5), ore = 1 + it.quality + Math.floor(it.plus / 2);
+  p.res.gold += gold; p.res.ore += ore;
+  return ok(`ได้ ${gold} Gold, ${ore} แร่`);
+}
+
+// ------------------------------------------------------------------ fate tree
+export function learn(p: Profile, uuid: string, node: string): Result {
+  const k = knight(p, uuid);
+  if (!k) return fail('ไม่พบ');
+  const c = canLearn(k.level, k.fate, node);
+  if (!c.ok) return fail(c.why!);
+  k.fate.push(node);
+  return ok(`เรียน ${FATE_BY_ID[node].name}`);
+}
+export function respec(p: Profile, uuid: string): Result {
+  const k = knight(p, uuid);
+  if (!k || !k.fate.length) return fail('ยังไม่ได้ลงแต้ม');
+  const c = respecCost(k.fate, k.respecs);
+  if (p.res.gold < c) return fail(`Gold ไม่พอ (ต้องใช้ ${c})`);
+  p.res.gold -= c;
+  k.fate = [];
+  k.respecs++;
+  return ok(`คืนแต้มแล้ว${c ? ` (−${c} Gold)` : ' (ครั้งแรกฟรี)'}`);
+}
+export const fateFree = (k: KnightRec) => 1 + Math.floor(k.level / 5) - fateSpent(k.fate);
+
+// ------------------------------------------------------------------ formation
+export function setFormation(p: Profile, slot: number, uuid: string | null): Result {
+  if (p.run) return fail('จัดทีมระหว่างปีนหอคอยไม่ได้');
+  if (uuid) {
+    const k = knight(p, uuid);
+    if (!k) return fail('ไม่พบ');
+    const prev = p.formation.indexOf(uuid);
+    if (prev >= 0) p.formation[prev] = p.formation[slot];
+  }
+  p.formation[slot] = uuid;
+  return ok();
+}
+
+// ------------------------------------------------------------------ hall of the fallen
+export function research(p: Profile, id: string): Result {
+  const r = RESEARCH.find(x => x.id === id);
+  if (!r) return fail('ไม่พบ');
+  const lvl = p.research[id] ?? 0;
+  if (lvl >= r.max) return fail('สูงสุดแล้ว');
+  const c = r.cost(lvl);
+  if (p.res.legacy < c) return fail(`Legacy Soul ไม่พอ (ต้องใช้ ${c})`);
+  p.res.legacy -= c;
+  p.research[id] = lvl + 1;
+  return ok(`${r.name} ขั้น ${lvl + 1}`);
+}
+
+/**
+ * GDD ch.14 relief: if nobody can fight any more, grant an "army relief kit":
+ * 3 Common knights + gold to train them.
+ */
+export function reliefIfNeeded(p: Profile): string | undefined {
+  if (p.roster.some(canFight)) return undefined;
+  const r = rng(p);
+  const cls = ['K003', 'K001', 'K031'];
+  cls.forEach((c, i) => {
+    const k = toRec(p, rollKnight(r, c, nextId(p, 'k'), 0, 2));
+    p.roster.push(k);
+    if (p.formation[i] === null || !knight(p, p.formation[i]!)) p.formation[i] = k.uuid;
+  });
+  p.res.gold += 200;
+  p.res.expCrystals += 2;
+  commitRng(p, r);
+  return 'ชุดกู้ชีพกองทัพ: อัศวินใหม่ 3 คน + 200 Gold + EXP Crystal 2';
+}
+
+// ------------------------------------------------------------------ persistence
+const KEY = 'fateknight_profile_v1';
+export function saveProfile(p: Profile) {
+  try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage full / unavailable */ }
+}
+export function loadProfile(): Profile | undefined {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return undefined;
+    const p = JSON.parse(raw) as Profile;
+    return p.v === 1 ? p : undefined;
+  } catch { return undefined; }
+}
+export function wipeSave() {
+  try { localStorage.removeItem(KEY); localStorage.removeItem('fateknight_rt_save'); } catch { /* ignore */ }
+}

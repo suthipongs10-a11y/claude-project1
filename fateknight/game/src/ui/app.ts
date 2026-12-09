@@ -1,0 +1,615 @@
+/**
+ * Citadel + tower UI (HTML overlay above the Phaser canvas). Owns the Profile, saves after every
+ * action, and switches the Phaser side between the hub backdrop and live battles.
+ */
+import Phaser from 'phaser';
+import './ui.css';
+import type { BattleState } from '../core/battle';
+import { CLASSES, type StatKey } from '../core/data';
+import { canLearn, FATE_NODES, PATHS, respecCost } from '../core/fate';
+import { canEquip, CLASS_WEAPON, enhanceCost, itemLines, PLUS_CAP, QUALITY_TH, SLOT_TH, SLOTS, type Item, type Slot } from '../core/items';
+import { derive, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight';
+import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SUMMON_COST, trainGold, type SummonResult } from '../core/meta';
+import {
+  bonusFor, canFight, enhance, equip, equippedBy, fateFree, freeItems, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
+  newProfile, research, respec, retire, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
+  type KnightRec, type Profile, type Result,
+} from '../game/profile';
+import {
+  chooseNode, closeRun, eventChoose, EVENTS, finishBattle, FLOOR_NAMES_TH, leaveShop, NODE_TH, retreat, SEAL_PRICE, shopBuy, shopPrice,
+  startRun, TOP_FLOOR, type BattleReport,
+} from '../game/tower';
+import { SPRITES } from '../scenes/BootScene';
+import type { BattleInit } from '../scenes/BattleScene';
+
+type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen';
+const TABS: [Tab, string][] = [['tower', '🗼 หอคอย'], ['summon', '✦ อัญเชิญ'], ['barracks', '⚔ ค่ายอัศวิน'], ['smith', '⚒ ช่างตีเหล็ก'], ['fallen', '✝ สุสาน']];
+const STAT_TH: Record<StatKey, string> = { STR: 'STR', VIT: 'VIT', DEF: 'DEF', AGI: 'AGI', INT: 'INT', WIS: 'WIS', DEX: 'DEX', LUK: 'LUK' };
+const LIFE_TH: Record<string, string> = { healthy: 'พร้อมรบ', injured: 'บาดเจ็บ', severe: 'บาดเจ็บสาหัส', fallen: 'ล่วงลับ' };
+
+// ------------------------------------------------------------------ tiny DOM helper
+type Child = Node | string | number | false | null | undefined;
+function h(tag: string, attrs: Record<string, unknown> = {}, ...kids: Child[]): HTMLElement {
+  const [t, ...cls] = tag.split('.');
+  const el = document.createElement(t || 'div');
+  if (cls.length) el.className = cls.join(' ');
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === false || v === null) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v as EventListener);
+    else if (k === 'style') el.setAttribute('style', String(v));
+    else if (k === 'class') el.className += ' ' + v;
+    else (el as unknown as Record<string, unknown>)[k] = v;
+  }
+  for (const c of kids) if (c !== false && c !== null && c !== undefined) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+
+function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
+  const m = SPRITES[sprite];
+  const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
+  const row = m.anims.idle.row;
+  const s = (size / m.cell) * scale;
+  // crop around the body: the sprite cell has empty margins, so zoom in a little
+  const zoom = 1.6;
+  const px = m.cell * s * zoom;
+  return h('div.portrait', {
+    style: `width:${size}px;height:${size}px;background-image:url(assets/${m.file});background-size:${cols * px}px auto;` +
+      `background-position:${-(m.pivot[0] * s * zoom - size / 2)}px ${-(row * px + (m.pivot[1] - 34) * s * zoom - size / 2)}px`,
+  });
+}
+
+const rar = (r: number) => h(`span.rar.r${r}`, {}, RARITY_TH[r]);
+
+// ------------------------------------------------------------------ app
+export class App {
+  p: Profile;
+  root: HTMLElement;
+  tab: Tab = 'tower';
+  modal?: HTMLElement;
+  private report?: BattleReport;
+  private lastSummon: SummonResult[] = [];
+  private saveT = 0;
+
+  constructor(private game: Phaser.Game) {
+    this.root = document.getElementById('ui')!;
+    this.root.classList.add('fk');
+    this.p = loadProfile() ?? newProfile();
+    game.events.on('battle-persist', () => {
+      const now = performance.now();
+      if (now - this.saveT > 900) { this.saveT = now; saveProfile(this.p); }
+    });
+    game.events.on('battle-done', (_s: BattleState) => this.onBattleDone());
+    (window as unknown as { __app: App }).__app = this;
+  }
+
+  start() {
+    const run = this.p.run;
+    if (run?.battle) {
+      if (run.battle.state.phase === 'done') this.onBattleDone();
+      else this.launchBattle();
+    } else this.showHub();
+  }
+
+  save() { saveProfile(this.p); }
+
+  toast(msg: string, bad = false) {
+    const t = h('div.toast.fk' + (bad ? '.bad' : ''), {}, msg);
+    document.body.append(t);
+    setTimeout(() => t.remove(), 2200);
+  }
+
+  /** run an action, toast its message, save, re-render */
+  act(r: Result | string | undefined, okMsg?: string) {
+    if (typeof r === 'string') this.toast(r, true);
+    else if (r && !r.ok) this.toast(r.msg, true);
+    else if (r?.msg || okMsg) this.toast(r?.msg ?? okMsg!);
+    this.save();
+    this.render();
+  }
+
+  // ------------------------------------------------------------------ phaser bridge
+  private switchScene(key: 'hub' | 'battle', data: object) {
+    for (const k of ['hub', 'battle']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
+    this.game.scene.start(key, data);
+  }
+
+  showHub() {
+    const party = this.p.formation.map((u, slot) => ({ u, slot })).filter(x => x.u && knight(this.p, x.u))
+      .map(x => ({ slot: x.slot, sprite: CLASSES[knight(this.p, x.u!)!.classId].sprite }));
+    this.switchScene('hub', { party });
+    this.root.classList.remove('hidden');
+    this.render();
+  }
+
+  launchBattle() {
+    const run = this.p.run!;
+    const b = run.battle!;
+    const kind = b.node.kind;
+    const init: BattleInit = {
+      state: b.state,
+      title: `ชั้น ${b.floor}${kind === 'elite' ? ' • ศัตรูชั้นยอด' : kind === 'recovery' ? ' • กู้ของผู้ล่วงลับ' : kind === 'boss' ? ' • บอส' : ''}`,
+      sub: FLOOR_NAMES_TH[b.floor] ?? '',
+    };
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('battle', init);
+  }
+
+  private onBattleDone() {
+    if (!this.p.run?.battle) return;
+    this.report = finishBattle(this.p);
+    this.save();
+    this.showHub();
+    this.showReport();
+  }
+
+  // ------------------------------------------------------------------ render root
+  render() {
+    const p = this.p;
+    const r = p.res;
+    const top = h('div.top', {},
+      h('span.logo', {}, 'FATEKNIGHT'),
+      h('div.res', {},
+        h('span.chip', { title: 'Gold' }, '🪙 ', h('b', {}, r.gold)),
+        h('span.chip', { title: 'Soul Shard (อัญเชิญ)' }, '✦ ', h('b', {}, r.shards)),
+        h('span.chip', { title: 'EXP Crystal (ฝึก)' }, '◆ ', h('b', {}, r.expCrystals)),
+        h('span.chip', { title: 'แร่ (ตีบวก)' }, '⛏ ', h('b', {}, r.ore)),
+        h('span.chip', { title: 'Recall Seal (ถอนตัวปลอดภัย)' }, '📜 ', h('b', {}, r.recallSeals)),
+        h('span.chip', { title: 'Legacy Soul (มรดกผู้ล่วงลับ)' }, '☽ ', h('b', {}, r.legacy)),
+        r.crystals ? h('span.chip', { title: 'Soul Crystal' }, '❖ ', h('b', {}, r.crystals)) : null,
+      ),
+    );
+    let body: HTMLElement;
+    let tabs: HTMLElement | null = null;
+    if (p.run && !p.run.battle) body = this.viewRun();
+    else {
+      tabs = h('div.tabs', {}, ...TABS.map(([id, label]) =>
+        h('button' + (this.tab === id ? '.on' : ''), { onclick: () => { this.tab = id; this.render(); } }, label)));
+      body = this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
+        : this.tab === 'smith' ? this.viewSmith() : this.viewFallen();
+    }
+    const scroll = this.root.querySelector('.body')?.scrollTop ?? 0;
+    this.root.replaceChildren(top, ...(tabs ? [tabs] : []), h('div.body', {}, body));
+    this.root.querySelector('.body')!.scrollTop = scroll;
+    if (this.modal) this.refreshModal?.();
+  }
+
+  // ------------------------------------------------------------------ cards
+  knightCard(k: KnightRec, onclick?: () => void, extra?: Child): HTMLElement {
+    const c = CLASSES[k.classId];
+    return h(`div.card.bd-r${k.rarity}`, { onclick },
+      portrait(c.sprite),
+      h('div', {},
+        h('div.nm', {}, k.name),
+        h('div.sub', {}, `${c.nameTh} • Lv.${k.level} • ${k.growth} `, rar(k.rarity)),
+        k.life !== 'healthy' ? h('span.tag', {}, LIFE_TH[k.life]) : null,
+        k.locked ? h('span.tag.ok', {}, '🔒') : null,
+        extra,
+      ));
+  }
+
+  itemCard(it: Item, onclick?: () => void, extra?: Child): HTMLElement {
+    const who = equippedBy(this.p, it.id);
+    return h(`div.item.q${it.quality}`, { onclick },
+      h('div.t', {}, `${it.name}${it.plus ? ` +${it.plus}` : ''}`),
+      h('div.dim', {}, `${SLOT_TH[it.slot]} • Tier ${'I'.repeat(it.tier)} • ${QUALITY_TH[it.quality]}`),
+      h('div', {}, itemLines(it).join(' · ')),
+      who ? h('div.dim', {}, `ใส่อยู่: ${who.name}`) : null,
+      extra);
+  }
+
+  // ------------------------------------------------------------------ tower gate + formation
+  viewTower(): HTMLElement {
+    const p = this.p;
+    const slot = (i: number) => {
+      const k = p.formation[i] ? knight(p, p.formation[i]!) : undefined;
+      if (!k) return h('div.card.empty', { onclick: () => this.pickForSlot(i) }, '+ เลือกอัศวิน');
+      return this.knightCard(k, () => this.pickForSlot(i), !canFight(k) ? h('div.red', {}, 'ออกรบไม่ได้ — รักษาที่ค่าย') : null);
+    };
+    const ready = p.formation.filter(u => u && canFight(knight(p, u)!)).length;
+    return h('div', {},
+      h('div.panel', {},
+        h('h3', {}, 'จัดทัพ (5 ตำแหน่ง)'),
+        h('div.form', {},
+          h('div.lane', {}, h('h4', {}, 'แนวหน้า — รับดาเมจก่อน'), h('div.slots', {}, slot(0), slot(1))),
+          h('div.lane', {}, h('h4', {}, 'แนวหลัง — ปลอดภัยกว่า ยกเว้นโดนนักธนูเล็ง'), h('div.slots', {}, slot(2), slot(3), slot(4))),
+        ),
+      ),
+      h('div.panel', {},
+        h('h3', {}, `ประตูหอคอย: ป่ากระซิบ ชั้น 1–${TOP_FLOOR}`),
+        h('div.dim', {}, 'แต่ละชั้นเลือกเส้นทาง • ชั้น 5 บอส Thorn Knight • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น'),
+        ready < 5 && p.res.shards >= 100 ? h('div.gold', { style: 'margin-top:6px;cursor:pointer', onclick: () => { this.tab = 'summon'; this.render(); } },
+          `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มี ✦${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
+        p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ชั้น ${c.floor}, เหลือ ${c.runsLeft} run)`).join(', ')}`) : null,
+        h('div.row', { style: 'margin-top:10px' },
+          h('button.primary.big', { disabled: !ready, onclick: () => { const e = startRun(p); this.act(e); if (!e) this.showHub(); } }, `ปีนหอคอย (${ready} อัศวิน)`),
+          h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
+      ),
+      h('div.panel', {},
+        h('h3', {}, 'คู่มือย่อ'),
+        h('div.dim', {}, '1) อัญเชิญอัศวินเพิ่มที่ ✦ อัญเชิญ  2) ฝึกเลเวล ใส่อุปกรณ์ และลงแต้ม Fate ที่ ⚔ ค่ายอัศวิน  3) ตีบวกอาวุธที่ ⚒ ช่างตีเหล็ก  4) ผู้ล่วงลับให้ Legacy Soul ใช้วิจัยที่ ✝ สุสาน'),
+        h('div.row', { style: 'margin-top:8px' }, h('button.danger', { onclick: () => this.confirm('ลบเซฟทั้งหมดและเริ่มใหม่?', () => { wipeSave(); this.p = newProfile(); this.save(); this.showHub(); }) }, 'เริ่มเกมใหม่')),
+      ),
+    );
+  }
+
+  pickForSlot(i: number) {
+    const p = this.p;
+    const list = p.roster.slice().sort((a, b) => b.level - a.level || b.rarity - a.rarity);
+    this.openModal(() => h('div', {},
+      h('h2', {}, `เลือกอัศวินตำแหน่ง ${i < 2 ? 'แนวหน้า' : 'แนวหลัง'}`),
+      h('div.grid', {},
+        h('div.card.empty', { onclick: () => { this.closeModal(); this.act(setFormation(p, i, null)); this.showHub(); } }, '— ว่าง —'),
+        ...list.map(k => this.knightCard(k, () => {
+          if (!canFight(k)) return this.toast('อัศวินบาดเจ็บสาหัส ต้องรักษาก่อน', true);
+          this.closeModal(); this.act(setFormation(p, i, k.uuid)); this.showHub();
+        }, p.formation.includes(k.uuid) ? h('span.tag.ok', {}, `ตำแหน่ง ${p.formation.indexOf(k.uuid) + 1}`) : null)),
+      )));
+  }
+
+  // ------------------------------------------------------------------ summoning hall
+  viewSummon(): HTMLElement {
+    const p = this.p;
+    const doSummon = (n: 1 | 10) => {
+      const { res, got } = summon(p, n);
+      if (!res.ok) return this.act(res);
+      this.lastSummon = got;
+      this.act(res);
+      this.showHub();
+    };
+    return h('div', {},
+      h('div.panel', {},
+        h('h3', {}, 'แท่นอัญเชิญวิญญาณ (ปกติ)'),
+        h('div.dim', {}, `${SUMMON_COST} Soul Shard ต่อครั้ง • x10 จ่ายครั้งเดียว • ได้จากการต่อสู้เท่านั้น ไม่มีการซื้อด้วยเงินจริง`),
+        h('div.row', { style: 'margin:10px 0' },
+          h('button.primary.big', { disabled: p.res.shards < SUMMON_COST, onclick: () => doSummon(1) }, `อัญเชิญ x1 (${SUMMON_COST})`),
+          h('button.primary.big', { disabled: p.res.shards < SUMMON_COST * 10, onclick: () => doSummon(10) }, `อัญเชิญ x10 (${SUMMON_COST * 10})`),
+          h('span', {}, `ค่ายอัศวิน ${p.roster.length}/${p.rosterCap}`)),
+        h('div', {}, `การันตี: มหากาพย์ขึ้นไปภายใน `, h('b.gold', {}, PITY_EPIC + 1 - p.pity.sinceEpic), ' ครั้ง • ตำนานขึ้นไปภายใน ',
+          h('b.gold', {}, PITY_LEGEND + 1 - p.pity.sinceLegend), ' ครั้ง'),
+      ),
+      this.lastSummon.length ? h('div.panel', {},
+        h('h3', {}, 'ผลการอัญเชิญ'),
+        h('div.reveal', {}, ...this.lastSummon.map((g, i) => {
+          const k = knight(p, g.knight.uuid) ?? g.knight;
+          const c = CLASSES[k.classId];
+          const el = h(`div.card.bd-r${k.rarity}`, { style: `animation-delay:${i * 0.08}s`, onclick: () => knight(p, k.uuid) && this.openKnight(k.uuid) },
+            portrait(c.sprite, 1, 72), h('div.nm', {}, k.name), h('div.sub', {}, c.nameTh), rar(k.rarity),
+            h('div.sub', {}, `Growth ${k.growth}`), g.pity ? h('span.tag.ok', {}, 'การันตี') : null);
+          return el;
+        }))) : null,
+      h('div.panel', {},
+        h('h3', {}, 'อัตราออก (ประกาศก่อนกด)'),
+        h('table.odds', {}, ...RARITIES.map((_, i) => h('tr', {}, h('td', {}, rar(i)), h('td', {}, `${RARITY_ODDS[i]}%`)))),
+        h('div.dim', { style: 'margin-top:6px' }, `คลาสที่อัญเชิญได้: ${Object.values(CLASSES).map(c => c.nameTh).join(', ')} • Growth แยกสุ่ม: D 10% C 30% B 35% A 20% S 5%`),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ barracks
+  viewBarracks(): HTMLElement {
+    const p = this.p;
+    const list = p.roster.slice().sort((a, b) => b.level - a.level || b.rarity - a.rarity);
+    return h('div', {},
+      h('div.panel', {},
+        h('h3', {}, `ค่ายอัศวิน ${p.roster.length}/${p.rosterCap}`),
+        h('div.dim', { style: 'margin-bottom:8px' }, 'แตะที่อัศวินเพื่อฝึก ใส่อุปกรณ์ ลงแต้ม Fate รักษา หรือปลดประจำการ'),
+        h('div.grid', {}, ...list.map(k => this.knightCard(k, () => this.openKnight(k.uuid),
+          h('div', {}, h('div.bar.xp', { style: 'margin-top:4px' }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),
+            fateFree(k) > 0 ? h('span.tag.ok', {}, `Fate ${fateFree(k)} แต้ม`) : null)))),
+      ),
+    );
+  }
+
+  private knightTab: 'gear' | 'fate' | 'history' = 'gear';
+
+  openKnight(uuid: string) {
+    this.knightTab = 'gear';
+    this.openModal(() => this.knightView(uuid));
+  }
+
+  knightView(uuid: string): HTMLElement {
+    const p = this.p;
+    const k = knight(p, uuid);
+    if (!k) { setTimeout(() => this.closeModal()); return h('div', {}, 'ไม่พบ'); }
+    const c = CLASSES[k.classId];
+    const b = bonusFor(p, k);
+    const base = derive(k);
+    const full = derive(k, b.stats);
+    const stat = (label: string, v: number, plus = 0, suffix = '') =>
+      h('div', {}, h('span.dim', {}, label), h('span', {}, `${v}${suffix}`, plus ? h('span.plus', {}, `+${plus}`) : null));
+    const hpFull = Math.floor(full.maxHp * (1 + b.hpPct));
+    const gold = trainGold(k.level);
+    const tabBtn = (id: typeof this.knightTab, label: string) => h('button' + (this.knightTab === id ? '.on' : ''), { onclick: () => { this.knightTab = id; this.refreshModal!(); } }, label);
+    return h('div', {},
+      h('div.row', {},
+        portrait(c.sprite, 1, 96),
+        h('div', {},
+          h('h2', {}, k.name),
+          h('div', {}, `${c.nameTh} (${c.role}) • `, rar(k.rarity), ` • Growth ${k.growth} • `, h('span' + (k.life === 'healthy' ? '.green' : '.red'), {}, LIFE_TH[k.life])),
+          h('div', {}, `Lv.${k.level}${k.level >= LEVEL_CAP ? ' (สูงสุด)' : ''} • EXP ${k.xp}/${expToNext(k.level)}`),
+          h('div.bar.xp', { style: 'width:220px;margin:3px 0' }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),
+          h('div.row', {},
+            h('button.primary', { disabled: k.level >= LEVEL_CAP, onclick: () => this.act(train(p, uuid)) }, `ฝึก (◆1 + ${gold}🪙)${mentorBonus(p, k) ? ' +20% ครูฝึก' : ''}`),
+            k.life !== 'healthy' ? h('button', { onclick: () => this.act(heal(p, uuid)) }, `รักษา (${healCost(k)}🪙)`) : null,
+            h('button', { onclick: () => { k.locked = !k.locked; this.act(undefined); } }, k.locked ? '🔓 ปลดล็อก' : '🔒 ล็อก'),
+            h('button.danger', { onclick: () => this.confirm(`ปลดประจำการ ${k.name}? (ไม่ได้ Legacy Soul)`, () => { this.closeModal(); this.act(retire(p, uuid)); }) }, 'ปลดประจำการ'),
+          ),
+        ),
+      ),
+      h('div.stats', { style: 'margin-top:10px' },
+        stat('HP', hpFull, hpFull - base.maxHp),
+        stat('โจมตี', Math.floor(full.patk * (1 + b.atkPct)), Math.floor(full.patk * (1 + b.atkPct)) - base.patk),
+        stat('เวท', Math.floor(full.matk * (1 + b.atkPct)), Math.floor(full.matk * (1 + b.atkPct)) - base.matk),
+        stat('เกราะ', Math.floor(full.armor * (1 + b.armorPct)), Math.floor(full.armor * (1 + b.armorPct)) - base.armor),
+        stat('ต้านเวท', Math.floor(full.resist * (1 + b.resistPct)), Math.floor(full.resist * (1 + b.resistPct)) - base.resist),
+        stat('ความเร็ว', full.speed, full.speed - base.speed),
+        stat('คริติคอล', Math.round(Math.min(0.5, full.crit + b.critAdd) * 100), Math.round((Math.min(0.5, full.crit + b.critAdd) - base.crit) * 100), '%'),
+        b.evade ? stat('หลบหลีก', Math.round(b.evade * 100), 0, '%') : stat('ระยะ', c.range === 'melee' ? 0 : 1, 0, c.range === 'melee' ? ' ประชิด' : ' ไกล'),
+        ...STAT_KEYS.map(s => stat(STAT_TH[s], full.stats[s], full.stats[s] - base.stats[s])),
+      ),
+      h('div.sub-tabs', {}, tabBtn('gear', 'อุปกรณ์'), tabBtn('fate', `Fate Tree (${fateFree(k)} แต้ม)`), tabBtn('history', 'ประวัติ')),
+      this.knightTab === 'gear' ? this.gearView(k) : this.knightTab === 'fate' ? this.fateView(k) : this.historyView(k),
+    );
+  }
+
+  gearView(k: KnightRec): HTMLElement {
+    const p = this.p;
+    const w = CLASS_WEAPON[k.classId];
+    return h('div.slots6', {}, ...SLOTS.map(slot => {
+      const id = k.gear[slot];
+      const it = id ? item(p, id) : undefined;
+      const locked = slot === 'off' && !w.shield;
+      if (locked) return h('div.item', { style: 'opacity:.4;cursor:default' }, h('div.t', {}, SLOT_TH[slot]), h('div.dim', {}, w.main === 'greatsword' ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่'));
+      if (it) return this.itemCard(it, () => this.pickItem(k, slot), h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด'));
+      const n = freeItems(p).filter(i => i.slot === slot && canEquip(k.classId, i)).length;
+      return h('div.item', { onclick: () => this.pickItem(k, slot) }, h('div.t', {}, SLOT_TH[slot]), h('div.dim', {}, n ? `มี ${n} ชิ้นที่ใส่ได้ — แตะเพื่อเลือก` : 'ว่าง'));
+    }));
+  }
+
+  pickItem(k: KnightRec, slot: Slot) {
+    const p = this.p;
+    const list = p.items.filter(i => i.slot === slot && canEquip(k.classId, i) && k.gear[slot] !== i.id);
+    const back = () => this.openModal(() => this.knightView(k.uuid));
+    this.openModal(() => h('div', {},
+      h('h2', {}, `${SLOT_TH[slot]} สำหรับ ${k.name}`),
+      list.length ? h('div.grid', {}, ...list.map(it => this.itemCard(it, () => { this.act(equip(p, k.uuid, it.id)); back(); }))) : h('div.dim', {}, 'ยังไม่มีไอเทมที่ใส่ได้ — หาได้จากหอคอยหรือพ่อค้าวิญญาณ'),
+      h('div.row', { style: 'margin-top:10px' }, h('button', { onclick: back }, '← กลับ')),
+    ));
+  }
+
+  fateView(k: KnightRec): HTMLElement {
+    const p = this.p;
+    const cost = respecCost(k.fate, k.respecs);
+    return h('div', {},
+      h('div.dim', { style: 'margin-bottom:6px' }, `ได้ 1 แต้มที่ Lv.1 และ +1 ทุก 5 เลเวล • ขั้น 1/2/3 ใช้ 1/2/3 แต้ม • ขั้น 2 ต้องลงสายนั้นแล้ว 2 แต้ม, ขั้น 3 ต้อง 4 แต้ม`),
+      h('div.fate', {}, ...PATHS.map(path => h('div.col', {},
+        h('h5', { style: `color:${path.color}` }, path.name),
+        ...FATE_NODES.filter(n => n.path === path.id).map(n => {
+          const have = k.fate.includes(n.id);
+          const can = canLearn(k.level, k.fate, n.id);
+          return h(`div.node.${have ? 'have' : can.ok ? 'can' : 'no'}`, {
+            title: can.why ?? '',
+            onclick: () => { if (!have) this.act(learn(p, k.uuid, n.id)); },
+          }, h('div.n', {}, `${'I'.repeat(n.tier)} ${n.name}`), h('div', {}, n.desc), h('div.dim', {}, have ? '✓ เรียนแล้ว' : `${n.cost} แต้ม${can.ok ? '' : ` • ${can.why}`}`));
+        })))),
+      h('div.row', { style: 'margin-top:8px' }, h('button', { disabled: !k.fate.length, onclick: () => this.act(respec(p, k.uuid)) }, `คืนแต้มทั้งหมด (${cost ? cost + '🪙' : 'ฟรีครั้งแรก'})`)),
+    );
+  }
+
+  historyView(k: KnightRec): HTMLElement {
+    const c = k.career;
+    return h('div.list', {},
+      h('div', {}, `อัญเชิญเป็นลำดับที่ ${k.summonedAt + 1} • ชั้นสูงสุด ${c.highestFloor || '-'}`),
+      h('div', {}, `ร่วมรบ ${c.encounters} ครั้ง • สังหาร ${c.kills} • ล้มบอส ${c.bossKills}`),
+      h('div', {}, `ดาเมจรวม ${c.dmg} • รักษารวม ${c.heal} • รับแทนเพื่อน ${c.guarded} ครั้ง`),
+      h('div.dim', {}, 'หากล่วงลับ ประวัตินี้จะถูกจารึกในสุสาน และแปลงเป็น Legacy Soul ครั้งเดียว'),
+    );
+  }
+
+  // ------------------------------------------------------------------ blacksmith
+  private smithSel?: string;
+  viewSmith(): HTMLElement {
+    const p = this.p;
+    const sel = this.smithSel ? item(p, this.smithSel) : undefined;
+    const sorted = p.items.slice().sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || b.quality - a.quality || b.plus - a.plus);
+    return h('div', {},
+      sel ? h('div.panel', {},
+        h('h3', {}, 'โรงตีเหล็ก'),
+        this.itemCard(sel),
+        h('div.row', { style: 'margin-top:8px' },
+          sel.plus < PLUS_CAP
+            ? h('button.primary', { onclick: () => this.act(enhance(p, sel.id)) }, `ตีบวก +${sel.plus + 1} (${enhanceCost(sel).gold}🪙 + ${enhanceCost(sel).ore}⛏) — สำเร็จแน่นอน`)
+            : h('span.gold', {}, `ตีบวกสูงสุดของช่วงนี้แล้ว (+${PLUS_CAP})`),
+          h('button.danger', { disabled: !!equippedBy(p, sel.id), onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => { this.smithSel = undefined; this.act(salvage(p, sel.id)); }) }, 'ย่อยสลาย'),
+        ),
+        h('div.dim', { style: 'margin-top:4px' }, 'ตีบวกแต่ละขั้นเพิ่มค่าพื้นฐาน 10% • ไม่มีโอกาสแตก'),
+      ) : null,
+      h('div.panel', {},
+        h('h3', {}, `คลังอุปกรณ์ (${p.items.length})`),
+        p.items.length ? h('div.grid', {}, ...sorted.map(it => {
+          const el = this.itemCard(it, () => { this.smithSel = it.id; this.render(); });
+          if (it.id === this.smithSel) el.classList.add('sel');
+          return el;
+        })) : h('div.dim', {}, 'ยังไม่มีอุปกรณ์'),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ hall of the fallen
+  viewFallen(): HTMLElement {
+    const p = this.p;
+    return h('div', {},
+      h('div.panel', {},
+        h('h3', {}, `วิจัยมรดก — Legacy Soul ☽ ${p.res.legacy}`),
+        h('div.dim', { style: 'margin-bottom:6px' }, 'Legacy Soul ได้จากอัศวินที่ล่วงลับเท่านั้น (ครั้งเดียวต่อคน) • โบนัสถาวรขนาดเล็ก ไม่เพิ่มโอกาสกาชา'),
+        h('div.grid', {}, ...RESEARCH.map(r => {
+          const lvl = p.research[r.id] ?? 0;
+          return h('div.item', {},
+            h('div.t', {}, `${r.name} ${'★'.repeat(lvl)}${'☆'.repeat(r.max - lvl)}`),
+            h('div', {}, r.desc),
+            h('button', { style: 'margin-top:4px', disabled: lvl >= r.max || p.res.legacy < r.cost(lvl), onclick: () => this.act(research(p, r.id)) },
+              lvl >= r.max ? 'สูงสุด' : `วิจัย (☽${r.cost(lvl)})`));
+        })),
+      ),
+      h('div.panel', {},
+        h('h3', {}, `สุสานอัศวิน (${p.fallen.length})`),
+        p.fallen.length ? h('div.list', {}, ...p.fallen.slice().reverse().map(f => h('div', {},
+          h('div', {}, '✝ ', h('b', {}, f.name), ` — ${CLASSES[f.classId]?.nameTh} Lv.${f.level} `, rar(f.rarity)),
+          h('div.dim', {}, `ล่วงลับที่ชั้น ${f.floor} โดย ${f.cause} (การปีนครั้งที่ ${f.run}) • ร่วมรบ ${f.career.encounters} • สังหาร ${f.career.kills} • ดาเมจ ${f.career.dmg} • ☽ +${f.legacy}`),
+          f.cacheId ? h('div.cyan', {}, p.caches.some(c => c.id === f.cacheId) ? 'อุปกรณ์รอกู้อยู่ในหอคอย' : 'อุปกรณ์ถูกกู้/หมดอายุแล้ว') : null,
+        ))) : h('div.dim', {}, 'ยังไม่มีผู้ล่วงลับ ขอให้เป็นเช่นนั้นไปนาน ๆ'),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ the climb
+  viewRun(): HTMLElement {
+    const p = this.p;
+    const run = p.run!;
+    if (run.done) return h('div.panel', {}, h('h3', {}, 'การปีนจบแล้ว'), h('button.primary', { onclick: () => this.endRun() }, 'กลับฐาน'));
+    const floors = h('div.floors', {}, ...Array.from({ length: TOP_FLOOR }, (_, i) =>
+      h('span' + (i + 1 < run.floor ? '.done' : i + 1 === run.floor ? '.cur' : ''), {}, i + 1)));
+    const members = run.members.map(m => {
+      const k = knight(p, m.uuid);
+      const pct = m.fallen ? 0 : m.hp !== undefined && m.maxHp ? m.hp / m.maxHp : 1;
+      return h('div.card', { style: 'min-height:0' },
+        k ? portrait(CLASSES[k.classId].sprite, 1, 40) : h('div', { style: 'width:40px;text-align:center' }, '✝'),
+        h('div', { style: 'flex:1' },
+          h('div.nm', {}, k?.name ?? 'ล่วงลับ', m.ddUsed ? h('span.tag', {}, '☠ ประตูมรณะใช้แล้ว') : null),
+          h('div.bar', {}, h('i', { style: `width:${pct * 100}%;background:${pct > 0.5 ? 'var(--green)' : pct > 0.25 ? '#e0c050' : 'var(--red)'}` }))));
+    });
+    const l = run.loot;
+    const nodes = run.map[run.floor - 1] ?? [];
+    return h('div', {},
+      h('div.panel', {},
+        h('div.row', { style: 'justify-content:space-between' },
+          h('div', {}, h('h3', { style: 'margin:0' }, `ชั้น ${run.floor}: ${FLOOR_NAMES_TH[run.floor]}`), floors),
+          h('div', {},
+            h('div.dim', {}, 'ของที่ยังไม่ bank:'),
+            h('div', {}, `🪙${l.gold} ✦${l.shards} ◆${l.expCrystals} ⛏${l.ore} • อุปกรณ์ ${run.items.length} ชิ้น`)),
+        ),
+      ),
+      h('div.panel', {}, h('h3', {}, 'เลือกเส้นทาง'),
+        h('div.nodes', {}, ...nodes.map((n, i) => h(`div.nodec.${n.kind}`, { onclick: () => this.pickNode(i) },
+          h('div.ic', {}, NODE_TH[n.kind].icon), h('div.nn', {}, NODE_TH[n.kind].name), h('div.dim', {}, NODE_TH[n.kind].desc),
+          n.kind === 'recovery' ? h('div.cyan', {}, `ของ ${p.caches.find(c => c.id === n.cacheId)?.owner ?? ''}`) : null)))),
+      h('div.panel', {}, h('h3', {}, 'ทีม'), h('div.grid', {}, ...members)),
+      h('div.row', {},
+        h('button.danger', { onclick: () => this.confirmRetreat() }, 'ถอนตัวกลับฐาน'),
+        h('span.dim', {}, p.res.recallSeals ? `มี Recall Seal ${p.res.recallSeals} — ถอนได้โดยไม่เสียของ` : 'ไม่มี Recall Seal — ถอนตัวจะเสียของที่ยังไม่ bank 30%')),
+    );
+  }
+
+  pickNode(i: number) {
+    const p = this.p;
+    const err = chooseNode(p, i);
+    if (err) return this.act(err);
+    const run = p.run!;
+    if (run.battle) return this.launchBattle();
+    this.save();
+    if (run.event) return this.showEvent();
+    if (run.shop) return this.showShop();
+    this.toast('ฟื้นฟู HP ทีม 40% ที่จุดพัก');
+    this.render();
+  }
+
+  showEvent() {
+    const p = this.p;
+    const ev = EVENTS.find(e => e.id === p.run!.event!.id)!;
+    this.openModal(() => h('div', {},
+      h('h2', {}, ev.title),
+      h('p', {}, ev.text),
+      h('div', { style: 'display:grid;gap:8px' }, ...ev.choices.map((c, i) => h('button', {
+        disabled: c.can ? !c.can(p) : false, style: 'text-align:left',
+        onclick: () => { const msg = eventChoose(p, i); this.closeModal(); this.act(undefined, msg); },
+      }, h('b', {}, c.label), h('div.dim', {}, c.preview)))),
+    ), false);
+  }
+
+  showShop() {
+    const p = this.p;
+    this.openModal(() => {
+      const shop = p.run!.shop;
+      if (!shop) return h('div', {});
+      return h('div', {},
+        h('h2', {}, 'พ่อค้าวิญญาณ'),
+        h('div.dim', {}, `จ่ายด้วย Gold ในคลัง (มี ${p.res.gold}) • ของที่ซื้อเข้าคลังทันที`),
+        h('div.grid', { style: 'margin:8px 0' }, ...shop.stock.map((it, i) => it
+          ? this.itemCard(it, undefined, h('button.primary', { style: 'margin-top:4px', onclick: () => this.act(shopBuy(p, i), `ซื้อ ${it.name}`) }, `ซื้อ ${shopPrice(it)}🪙`))
+          : h('div.item.dim', {}, 'ขายแล้ว'))),
+        h('div.row', {},
+          h('button', { onclick: () => this.act(shopBuy(p, 'seal'), 'ได้ Recall Seal') }, `Recall Seal ${SEAL_PRICE}🪙`),
+          h('button.primary', { onclick: () => { leaveShop(p); this.closeModal(); this.act(undefined); } }, 'เดินทางต่อ →')),
+      );
+    }, false);
+  }
+
+  confirmRetreat() {
+    const p = this.p;
+    const seal = p.res.recallSeals > 0;
+    this.openModal(() => h('div', {},
+      h('h2', {}, 'ถอนตัวกลับฐาน?'),
+      h('p', {}, seal ? 'ใช้ Recall Seal 1 ชิ้น: ของทั้งหมดเข้าคลังปลอดภัย' : 'ไม่มี Recall Seal: เสียของที่ยังไม่ bank 30% และอุปกรณ์ที่พบบางส่วน'),
+      h('div.row', {},
+        h('button.danger', { onclick: () => { const m = retreat(p, seal); this.closeModal(); this.toast(m); this.endRun(); } }, seal ? 'ใช้ Recall Seal ถอนตัว' : 'ถอนตัว (เสีย 30%)'),
+        h('button', { onclick: () => this.closeModal() }, 'ปีนต่อ')),
+    ));
+  }
+
+  endRun() {
+    const relief = closeRun(this.p);
+    this.save();
+    this.tab = 'tower';
+    this.showHub();
+    if (relief) this.toast(relief);
+  }
+
+  showReport() {
+    const rep = this.report;
+    if (!rep) return;
+    const p = this.p;
+    const l = rep.loot;
+    this.openModal(() => h('div', {},
+      h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` },
+        rep.runOver === 'cleared' ? '♛ พิชิต Thorn Knight!' : rep.won ? 'ชนะ' : 'ทีมถูกกวาดล้าง'),
+      rep.won ? h('div', {}, `ได้: 🪙${l.gold} ✦${l.shards}${l.expCrystals ? ` ◆${l.expCrystals}` : ''} ⛏${l.ore}${l.crystals ? ` ❖${l.crystals}` : ''}` + (rep.runOver === 'cleared' ? '' : ' (ยังไม่ bank)')) : h('div.red', {}, 'ของที่ยังไม่ bank สูญหายทั้งหมด • ของในคลังปลอดภัย'),
+      rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
+      ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
+      ...rep.items.map(it => this.itemCard(it)),
+      rep.recovered ? h('div.cyan', {}, `กู้อุปกรณ์ผู้ล่วงลับคืน ${rep.recovered} ชิ้น เข้าคลังแล้ว`) : null,
+      rep.firstClear ? h('div.gold', {}, 'รางวัลพิชิตครั้งแรก: Soul Crystal 1 + Fate Stone 1') : null,
+      ...rep.fallen.map(f => h('div.red', {}, `✝ ${f.name} ล่วงลับ • ☽ Legacy Soul +${f.legacy}${f.cache ? ` • อุปกรณ์ ${f.cache} ชิ้นรอกู้ในหอคอย` : ''}`)),
+      rep.runOver === 'cleared' ? h('div.green', {}, 'ของทั้งหมดถูกนำเข้าคลังแล้ว • ผู้รอดชีวิตที่ HP ต่ำอาจบาดเจ็บ — รักษาได้ที่ค่ายอัศวิน') : null,
+      h('div.row', { style: 'margin-top:12px' },
+        rep.runOver ? h('button.primary.big', { onclick: () => { this.report = undefined; this.closeModal(); this.endRun(); } }, 'กลับฐาน')
+          : h('button.primary.big', { onclick: () => { this.report = undefined; this.closeModal(); this.render(); } }, `ไปต่อ → ชั้น ${p.run?.floor}`)),
+    ), false);
+  }
+
+  // ------------------------------------------------------------------ modal plumbing
+  private refreshModal?: () => void;
+  openModal(build: () => HTMLElement, closable = true) {
+    this.closeModal();
+    const box = h('div.modal');
+    const bg = h('div.modal-bg.fk', { onclick: (e: Event) => { if (closable && e.target === bg) this.closeModal(); } }, box);
+    this.refreshModal = () => {
+      const st = box.scrollTop;
+      box.replaceChildren(...(closable ? [h('button.x', { onclick: () => this.closeModal() }, '✕')] : []), build());
+      box.scrollTop = st;
+    };
+    this.refreshModal();
+    this.modal = bg;
+    document.body.append(bg);
+  }
+  closeModal() {
+    this.modal?.remove();
+    this.modal = undefined;
+    this.refreshModal = undefined;
+  }
+  confirm(text: string, yes: () => void) {
+    this.openModal(() => h('div', {}, h('h2', {}, 'ยืนยัน'), h('p', {}, text),
+      h('div.row', {}, h('button.danger', { onclick: () => { this.closeModal(); yes(); } }, 'ยืนยัน'), h('button', { onclick: () => this.closeModal() }, 'ยกเลิก'))));
+  }
+}

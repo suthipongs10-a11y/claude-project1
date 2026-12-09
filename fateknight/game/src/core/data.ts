@@ -152,5 +152,9 @@ export const ENCOUNTERS: EncounterDef[] = [
   { id: 'F2_A', slots: ['E_THORN_BEAST', 'E_HOLLOW_SQUIRE', 'E_GRAVE_ARCHER', null, null] },
   { id: 'F3_A', slots: ['E_BONE_GUARD', 'E_THORN_BEAST', 'E_GRAVE_ARCHER', null, 'E_GRAVE_ARCHER'] },
   { id: 'F4_A', slots: ['E_BONE_GUARD', 'E_HOLLOW_SQUIRE', 'E_GRAVE_ARCHER', 'E_THORN_BEAST', null] },
+  { id: 'F1_B', slots: ['E_THORN_BEAST', 'E_HOLLOW_SQUIRE', null, null, null] },
+  { id: 'F2_B', slots: ['E_BONE_GUARD', 'E_HOLLOW_SQUIRE', null, 'E_GRAVE_ARCHER', null] },
+  { id: 'F3_B', slots: ['E_HOLLOW_SQUIRE', 'E_THORN_BEAST', 'E_THORN_BEAST', null, 'E_GRAVE_ARCHER'] },
+  { id: 'F4_B', slots: ['E_BONE_GUARD', 'E_BONE_GUARD', 'E_GRAVE_ARCHER', null, 'E_GRAVE_ARCHER'] },
   { id: 'F5_BOSS', slots: ['B_THORN_KNIGHT', null, null, 'E_GRAVE_ARCHER', null] },
 ];

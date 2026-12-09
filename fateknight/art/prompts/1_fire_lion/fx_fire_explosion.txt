@@ -1,0 +1,7 @@
+# fx_fire_explosion.png — ระเบิดไฟตอนกระแทก (สัดส่วนภาพ 1:1)
+
+[ChatGPT / Leonardo / ทั่วไป]
+A violent fire explosion burst seen from the side, red orange and yellow flames erupting outward in a circle, shockwave ring, flying embers and sparks, bright hot center, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette
+
+[Midjourney]
+A violent fire explosion burst seen from the side, red orange and yellow flames erupting outward in a circle, shockwave ring, flying embers and sparks, bright hot center, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette --ar 1:1 --style raw --no text, ground, shadow, frame

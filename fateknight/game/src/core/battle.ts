@@ -5,7 +5,7 @@
  * state. The presentation feeds elapsed time (it may slow time for hit-stop / ultimates) and
  * consumes events; it never mutates battle state. Same seed + same ticks => same fight.
  */
-import { ENEMIES, SKILLS, CLASSES, type EncounterDef, type SkillDef, type StatusId, type Effect } from './data';
+import { ENEMIES, SKILLS, CLASSES, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey } from './data';
 import { derive, type KnightInstance } from './knight';
 import { Rng, seedState, type RngState } from './rng';
 
@@ -47,6 +47,8 @@ export interface Unit {
   maxHp: number; hp: number;
   patk: number; matk: number; armor: number; resist: number;
   speed: number; crit: number; dex: number; agi: number; wis: number;
+  /** combat modifiers from gear / fate / legacy (players only; enemies keep defaults) */
+  mod: { critDmg: number; evade: number; armorPen: number; heal: number; regen: number; cdr: number; energy: number; lifesteal: number; lowHpDmg: number; vengeance: number };
   energy: number;
   cd: Record<string, number>;
   atkCd: number;
@@ -106,7 +108,24 @@ export const SLOT_POS: [number, number][] = [[226, 268], [244, 300], [150, 258],
 const ARENA = { minX: 30, maxX: 610, minY: 238, maxY: 330 };
 
 // ------------------------------------------------------------------ setup
-export interface PartyMember { knight: KnightInstance; slot: number; deathsDoorUsed?: boolean; hp?: number }
+/**
+ * Everything outside the knight's own level/rolls that changes combat: gear, Fate Tree nodes,
+ * legacy research. Built by the meta layer (core/bonus.ts); the engine only reads it.
+ */
+export interface Bonus {
+  stats: Partial<Record<StatKey, number>>;
+  atkPct: number; hpPct: number; armorPct: number; resistPct: number;
+  critAdd: number; critDmg: number; evade: number; armorPen: number;
+  healPct: number; regen: number; cdr: number; energyGain: number;
+  lifesteal: number; lowHpDmg: number; vengeance: number; startBarrier: number;
+}
+
+export const emptyBonus = (): Bonus => ({
+  stats: {}, atkPct: 0, hpPct: 0, armorPct: 0, resistPct: 0, critAdd: 0, critDmg: 0, evade: 0, armorPen: 0,
+  healPct: 0, regen: 0, cdr: 0, energyGain: 0, lifesteal: 0, lowHpDmg: 0, vengeance: 0, startBarrier: 0,
+});
+
+export interface PartyMember { knight: KnightInstance; slot: number; deathsDoorUsed?: boolean; hp?: number; bonus?: Bonus }
 
 export function enemyStatFactor(floor: number): number {
   const f = floor - 1;
@@ -121,6 +140,7 @@ function baseUnit(partial: Partial<Unit> & Pick<Unit, 'id' | 'side' | 'slot'>): 
     defId: '', name: '', sprite: '', boss: false, melee: true, reach: 24,
     x, y: py, homeX: partial.side === 'p' ? px : 640 - px, homeY: py, vx: 0, face: partial.side === 'p' ? 1 : -1, moving: false,
     maxHp: 1, hp: 1, patk: 1, matk: 1, armor: 0, resist: 0, speed: 50, crit: 0.05, dex: 10, agi: 10, wis: 5,
+    mod: { critDmg: 0, evade: 0, armorPen: 0, heal: 0, regen: 0, cdr: 0, energy: 0, lifesteal: 0, lowHpDmg: 0, vengeance: 0 },
     energy: 0, cd: {}, atkCd: 0.4 + partial.slot * 0.15, basic: 'BASIC_MELEE', skills: [], statuses: [], barrier: 0, guardTime: 0,
     alive: true, deathsDoor: false, ddCharges: 0, tally: { dmg: 0, heal: 0, kills: 0, guarded: 0 },
     ...partial,
@@ -132,19 +152,27 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
   for (const m of party) {
     const k = m.knight;
     const c = CLASSES[k.classId];
-    const d = derive(k);
+    const b = m.bonus ?? emptyBonus();
+    const d = derive(k, b.stats);
     const melee = c.range === 'melee';
+    const maxHp = Math.floor(d.maxHp * TUNE.hpScale * (1 + b.hpPct));
     units.push(baseUnit({
       id: `p${m.slot}`, side: 'p', slot: m.slot, defId: c.id, name: k.name, sprite: c.sprite, knightUuid: k.uuid,
       melee, reach: melee ? 24 : 240,
-      maxHp: Math.floor(d.maxHp * TUNE.hpScale), hp: Math.max(1, Math.min(Math.floor(d.maxHp * TUNE.hpScale), m.hp ?? Math.floor(d.maxHp * TUNE.hpScale))), patk: d.patk, matk: d.matk, armor: d.armor, resist: d.resist,
-      speed: d.speed, crit: d.crit, dex: d.stats.DEX, agi: d.stats.AGI, wis: d.stats.WIS,
+      maxHp, hp: Math.max(1, Math.min(maxHp, m.hp ?? maxHp)),
+      patk: Math.floor(d.patk * (1 + b.atkPct)), matk: Math.floor(d.matk * (1 + b.atkPct)),
+      armor: Math.floor(d.armor * (1 + b.armorPct)), resist: Math.floor(d.resist * (1 + b.resistPct)),
+      speed: d.speed, crit: Math.min(0.5, d.crit + b.critAdd), dex: d.stats.DEX, agi: d.stats.AGI, wis: d.stats.WIS,
+      mod: { critDmg: b.critDmg, evade: b.evade, armorPen: b.armorPen, heal: b.healPct, regen: b.regen, cdr: b.cdr, energy: b.energyGain,
+        lifesteal: b.lifesteal, lowHpDmg: b.lowHpDmg, vengeance: b.vengeance },
+      barrier: Math.floor(maxHp * b.startBarrier),
       basic: melee ? 'BASIC_MELEE' : c.id === 'K062' ? 'BASIC_MAGIC' : 'BASIC_RANGED',
       skills: [c.skills[0]], ultimate: c.skills[1],
       deathsDoor: !!m.deathsDoorUsed, ddCharges: m.deathsDoorUsed ? 0 : 1,
     }));
   }
-  const fac = enemyStatFactor(floor);
+  // onboarding curve: the first floors forgive a fresh 3-knight roster
+  const fac = enemyStatFactor(floor) * (floor <= 1 ? 0.72 : floor === 2 ? 0.82 : floor === 3 ? 0.92 : 1);
   enc.slots.forEach((eid, slot) => {
     if (!eid) return;
     const e = ENEMIES[eid];
@@ -288,23 +316,29 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   }
   if (e.type === 'physical') {
     const chance = Math.min(1, Math.max(0.6, 0.92 + (src.dex - tgt.agi) * 0.005));
-    if (!rng.chance(chance)) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
+    if (!rng.chance(chance * (1 - tgt.mod.evade))) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   }
   const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1);
-  const def = e.type === 'physical' ? tgt.armor * (1 - (e.ignoreArmor ?? 0)) : tgt.resist;
+  const def = e.type === 'physical' ? tgt.armor * (1 - Math.min(0.8, (e.ignoreArmor ?? 0) + src.mod.armorPen)) : tgt.resist;
   const crit = rng.chance(src.crit);
   let mods = rageMul(s, src) * (0.95 + rng.next() * 0.1);
   if (has(tgt, 'mark')) mods *= 1.15 + (e.markBonus ?? 0);
-  const raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 : 1) * mods));
+  if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
+  if (src.mod.vengeance && s.units.some(a => a.side === src.side && !a.alive)) mods *= 1 + src.mod.vengeance;
+  const raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 + src.mod.critDmg : 1) * mods));
   const absorbed = Math.min(tgt.barrier, raw);
   tgt.barrier -= absorbed;
   const dmg = raw - absorbed;
   tgt.hp -= dmg;
   src.tally.dmg += dmg;
+  if (src.mod.lifesteal && src.alive && dmg > 0) {
+    const real = Math.min(Math.floor(dmg * src.mod.lifesteal), src.maxHp - src.hp);
+    if (real > 0) { src.hp += real; src.tally.heal += real; ev.push({ t: 'heal', unit: src.id, amount: real, hp: src.hp }); }
+  }
   const heavy = !!sk.ultimate || e.coef >= 1.5 || crit;
   if (heavy && !tgt.boss) tgt.vx += (tgt.x >= src.x ? 1 : -1) * (sk.ultimate ? 160 : 110);
   ev.push({ t: 'damage', unit: tgt.id, source: src.id, skill: sk.id, amount: dmg, absorbed, crit, hp: Math.max(0, tgt.hp), heavy });
-  if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4);
+  if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4 * (1 + tgt.mod.energy));
   lethal(s, tgt, ev, src);
 }
 
@@ -332,7 +366,7 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
       case 'heal':
         for (const t of targets) {
           if (!t.alive) continue;
-          const real = Math.min(Math.floor((10 + 2 * u.wis) * e.coef), t.maxHp - t.hp);
+          const real = Math.min(Math.floor((10 + 2 * u.wis) * e.coef * (1 + u.mod.heal)), t.maxHp - t.hp);
           t.hp += real;
           u.tally.heal += real;
           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });
@@ -376,7 +410,7 @@ function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], 
   if (sk.ultimate) u.energy = 0;
   else if (isPattern) u.pattern!.next = s.time + u.pattern!.every;
   else if (skillId === u.basic) u.atkCd = atkInterval(u);
-  else if (sk.cooldown > 0) u.cd[skillId] = sk.cooldown * COOLDOWN_SEC;
+  else if (sk.cooldown > 0) u.cd[skillId] = sk.cooldown * COOLDOWN_SEC * (1 - u.mod.cdr);
   if (isPattern) ev.push({ t: 'telegraph', unit: u.id, skill: skillId, target: targets[0].id, dur: windup });
   ev.push({ t: 'cast', unit: u.id, skill: skillId, targets: u.action.targets, ultimate: !!sk.ultimate, windup });
 }
@@ -410,7 +444,7 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
       ev.push({ t: 'proj', id: p.id, unit: u.id, target: t.id, skill: a.skill, dur: p.dur });
     }
   }
-  if (a.skill === u.basic && u.alive) u.energy = Math.min(100, u.energy + 10);
+  if (a.skill === u.basic && u.alive) u.energy = Math.min(100, u.energy + 10 * (1 + u.mod.energy));
 }
 
 // ------------------------------------------------------------------ tick
@@ -430,7 +464,11 @@ export function tick(s: BattleState): BattleEvent[] {
     // timers
     u.atkCd = Math.max(0, u.atkCd - DT);
     for (const k of Object.keys(u.cd)) u.cd[k] = Math.max(0, u.cd[k] - DT);
-    u.energy = Math.min(100, u.energy + 3 * DT);
+    u.energy = Math.min(100, u.energy + 3 * DT * (1 + u.mod.energy));
+    if (u.mod.regen && u.hp < u.maxHp && Math.floor(s.time) !== Math.floor(prevTime)) {
+      const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * u.mod.regen)));
+      u.hp += real; u.tally.heal += real;
+    }
     if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
     // statuses: DOT once per second, expiry
     for (const st of u.statuses) {

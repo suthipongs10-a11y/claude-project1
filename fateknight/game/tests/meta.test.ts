@@ -1,0 +1,145 @@
+import { describe, expect, test } from 'vitest';
+import { simulate } from '../src/core/battle';
+import { canLearn, fatePoints } from '../src/core/fate';
+import { enhanceCost } from '../src/core/items';
+import { expToNext, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, summonOne, type Pity } from '../src/core/meta';
+import { Rng, seedState } from '../src/core/rng';
+import { bonusFor, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
+import { chooseNode, closeRun, eventChoose, finishBattle, leaveShop, retreat, startRun } from '../src/game/tower';
+
+/** auto-pilot a whole climb: first option on every floor, resolve dialogs */
+function climb(p: Profile) {
+  const err = startRun(p);
+  if (err) throw new Error(err);
+  let guard = 0;
+  while (p.run && !p.run.done && guard++ < 50) {
+    const run = p.run;
+    const opts = run.map[run.floor - 1];
+    const pick = Math.max(0, opts.findIndex(n => n.kind !== 'shop'));
+    chooseNode(p, pick);
+    if (run.battle) { simulate(run.battle.state); finishBattle(p); }
+    else if (run.event) eventChoose(p, run.event ? 0 : 0);
+    else if (run.shop) leaveShop(p);
+  }
+  return p.run?.done;
+}
+
+describe('summoning (GDD ch.04)', () => {
+  test('odds sum to 100%', () => {
+    expect(RARITY_ODDS.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6);
+  });
+  test('pity guarantees Epic+ on the 21st and Legendary+ on the 61st', () => {
+    const r = new Rng(seedState('pity'));
+    const pity: Pity = { sinceEpic: 0, sinceLegend: 0 };
+    let maxEpicGap = 0, maxLegGap = 0, e = 0, l = 0;
+    for (let i = 0; i < 5000; i++) {
+      const res = summonOne(r, pity, 'k' + i);
+      e = res.knight.rarity >= 3 ? 0 : e + 1;
+      l = res.knight.rarity >= 4 ? 0 : l + 1;
+      maxEpicGap = Math.max(maxEpicGap, e);
+      maxLegGap = Math.max(maxLegGap, l);
+    }
+    expect(maxEpicGap).toBeLessThanOrEqual(PITY_EPIC);
+    expect(maxLegGap).toBeLessThanOrEqual(PITY_LEGEND);
+  });
+  test('x10 is one transaction and respects roster cap', () => {
+    const p = newProfile('cap');
+    p.res.shards = 5000;
+    expect(summon(p, 10).res.ok).toBe(false); // 3 + 10 > 12
+    expect(summon(p, 1).res.ok).toBe(true);
+    expect(p.res.shards).toBe(4900);
+  });
+});
+
+describe('progression', () => {
+  test('EXP curve and training', () => {
+    expect(expToNext(1)).toBe(49);
+    const p = newProfile('train');
+    const k = p.roster[0];
+    const lv = k.level;
+    expect(train(p, k.uuid).ok).toBe(true);
+    expect(k.level).toBeGreaterThan(lv);
+  });
+  test('fate tree gating and bonus', () => {
+    expect(fatePoints(1)).toBe(1);
+    expect(canLearn(1, [], 'war3').ok).toBe(false); // tier 2 needs 2 invested
+    const p = newProfile('fate');
+    const k = p.roster[1];
+    expect(learn(p, k.uuid, 'war1').ok).toBe(true);
+    expect(bonusFor(p, k).stats.STR).toBe(4);
+  });
+  test('equip + enhance changes the bonus', () => {
+    const p = newProfile('gear');
+    const sword = p.roster.find(k => k.classId === 'K001')!;
+    const it = freeItems(p)[0];
+    it.kind = 'sword';
+    expect(equip(p, sword.uuid, it.id).ok).toBe(true);
+    const before = bonusFor(p, sword).stats.STR ?? 0;
+    p.res.gold = 9999; p.res.ore = 99;
+    const c = enhanceCost(it);
+    expect(enhance(p, it.id).ok).toBe(true);
+    expect(p.res.gold).toBe(9999 - c.gold);
+    expect(bonusFor(p, sword).stats.STR ?? 0).toBeGreaterThan(before);
+  });
+});
+
+describe('tower runs (GDD ch.14-16)', () => {
+  test('a run ends cleared or wiped, banks loot only when not wiped, and is reproducible', () => {
+    const outcomes = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const p = newProfile('run' + i);
+      summon(p, 1); summon(p, 1);
+      const gold0 = p.res.gold;
+      const how = climb(p)!;
+      outcomes.add(how);
+      if (how === 'cleared') expect(p.res.gold).toBeGreaterThan(gold0);
+      if (how === 'wiped') expect(p.fallen.length).toBeGreaterThan(0);
+      closeRun(p);
+      expect(p.run).toBeUndefined();
+      // same seed -> same result
+      const q = newProfile('run' + i);
+      summon(q, 1); summon(q, 1);
+      expect(climb(q)).toBe(how);
+    }
+    expect(outcomes.size).toBeGreaterThan(0);
+  }, 60000);
+
+  test('the fallen leave the roster, give legacy once, and their gear waits in a recovery cache', () => {
+    const p = newProfile('death');
+    const k = p.roster[0];
+    equip(p, k.uuid, freeItems(p)[0].id) ;
+    k.gear.main = p.items[0].id;
+    k.career.encounters = 5;
+    startRun(p);
+    chooseNode(p, 0);
+    const s = p.run!.battle!.state;
+    const u = s.units.find(x => x.knightUuid === k.uuid)!;
+    // force this knight dead, everyone else wins
+    u.alive = false; u.hp = 0;
+    simulate(s);
+    finishBattle(p);
+    expect(p.roster.find(x => x.uuid === k.uuid)).toBeUndefined();
+    expect(p.fallen.find(f => f.uuid === k.uuid)).toBeTruthy();
+    expect(p.caches.length).toBe(1);
+    expect(p.items.find(i => i.id === p.caches[0].items[0].id)).toBeUndefined();
+    retreat(p, true);
+    closeRun(p);
+    // next run offers a recovery node
+    startRun(p);
+    const hasRecovery = p.run!.map.flat().some(n => n.kind === 'recovery');
+    expect(hasRecovery).toBe(true);
+  });
+
+  test('retreat without a seal loses 30% of unbanked gold', () => {
+    const p = newProfile('retreat');
+    p.res.recallSeals = 0;
+    startRun(p);
+    chooseNode(p, 0);
+    simulate(p.run!.battle!.state);
+    const rep = finishBattle(p);
+    if (!rep.won) return;
+    const g = p.res.gold, unbanked = p.run!.loot.gold;
+    retreat(p, false);
+    expect(p.res.gold).toBe(g + Math.floor(unbanked * 0.7));
+  });
+});

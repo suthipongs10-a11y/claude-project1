@@ -5,6 +5,7 @@ import { Rng } from './rng';
 export const STAT_KEYS: StatKey[] = ['STR', 'VIT', 'DEF', 'AGI', 'INT', 'WIS', 'DEX', 'LUK'];
 export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Divine', 'Primordial'] as const;
 export const GROWTH = ['D', 'C', 'B', 'A', 'S'] as const;
+export const RARITY_TH = ['ธรรมดา', 'ไม่ธรรมดา', 'หายาก', 'มหากาพย์', 'ตำนาน', 'เทพนิยาย', 'เทพ', 'ปฐมกาล'] as const;
 export type Growth = (typeof GROWTH)[number];
 const GROWTH_MUL: Record<Growth, number> = { D: 0.85, C: 1.0, B: 1.15, A: 1.3, S: 1.5 };
 
@@ -32,15 +33,16 @@ export function rarityBase(r: number): number {
   return Math.min(1.3, 1 + r * 0.04);
 }
 
-export function statAt(k: KnightInstance, s: StatKey): number {
+export function statAt(k: KnightInstance, s: StatKey, extra = 0): number {
   const c = CLASSES[k.classId];
   const w = c.primary.includes(s) ? 1.2 : c.secondary.includes(s) ? 0.8 : 0.4;
-  return Math.floor(c.base[s] * rarityBase(k.rarity) * k.rolls[s] + w * (k.level - 1) * GROWTH_MUL[k.growth]);
+  return Math.floor(c.base[s] * rarityBase(k.rarity) * k.rolls[s] + w * (k.level - 1) * GROWTH_MUL[k.growth] + extra);
 }
 
-export function derive(k: KnightInstance): Derived {
+/** stat(L) = floor(base x rarityBase x roll + growth x (L-1) x potential + gear + mastery + fate) — GDD ch.05 */
+export function derive(k: KnightInstance, extra: Partial<Record<StatKey, number>> = {}): Derived {
   const st = {} as Record<StatKey, number>;
-  for (const s of STAT_KEYS) st[s] = statAt(k, s);
+  for (const s of STAT_KEYS) st[s] = statAt(k, s, extra[s] ?? 0);
   const injuryMul = k.life === 'injured' ? 0.9 : k.life === 'severe' ? 0.8 : 1;
   return {
     stats: st,
@@ -59,6 +61,7 @@ const NAMES_A = ['Aldric', 'Brann', 'Cedric', 'Dara', 'Elys', 'Fenn', 'Garran', 
 const NAMES_B = ['of Veyr', 'the Grey', 'Ashborn', 'Oathkept', 'the Quiet', 'Duskwalker', 'of the Vale', 'Ironvow'];
 
 export function rollKnight(rng: Rng, classId: string, uuid: string, rarity = 0, level = 1): KnightInstance {
+  // rolls / growth / name use their own draws so a knight is reproducible from its seed
   const rolls = {} as Record<StatKey, number>;
   for (const s of STAT_KEYS) rolls[s] = Math.round((0.9 + rng.next() * 0.2) * 100) / 100;
   const g = rng.next();

@@ -1,0 +1,111 @@
+/**
+ * Meta-progression formulas: summoning odds + pity (ch.04), EXP curve (ch.06), rewards (ch.18),
+ * Legacy Soul (ch.19). Pure functions over plain data so they are unit-testable.
+ */
+import { CLASSES } from './data';
+import { rollKnight, type KnightInstance } from './knight';
+import { Rng } from './rng';
+
+// ------------------------------------------------------------------ summoning
+/** rarity odds in percent, index = rarity 0 (Common) .. 7 (Primordial) */
+export const RARITY_ODDS = [40, 25, 18, 10, 5, 1.5, 0.45, 0.05];
+export const SUMMON_COST = 100; // Soul Shards per normal summon
+export const PITY_EPIC = 20; // 20 misses -> 21st is at least Epic
+export const PITY_LEGEND = 60; // 60 misses -> 61st is at least Legendary
+export const SUMMON_POOL = Object.keys(CLASSES);
+
+export interface Pity { sinceEpic: number; sinceLegend: number }
+
+export interface SummonResult { knight: KnightInstance; pity?: 'epic' | 'legendary'; rolled: number }
+
+export function rollRarity(rng: Rng): number {
+  let r = rng.next() * 100;
+  for (let i = 0; i < RARITY_ODDS.length; i++) {
+    r -= RARITY_ODDS[i];
+    if (r < 0) return i;
+  }
+  return 0;
+}
+
+/** one summon; mutates pity. Higher pity wins first (GDD). */
+export function summonOne(rng: Rng, pity: Pity, uuid: string): SummonResult {
+  const rolled = rollRarity(rng);
+  let rarity = rolled;
+  let by: SummonResult['pity'];
+  if (pity.sinceLegend + 1 > PITY_LEGEND && rarity < 4) { rarity = 4; by = 'legendary'; }
+  else if (pity.sinceEpic + 1 > PITY_EPIC && rarity < 3) { rarity = 3; by = 'epic'; }
+  pity.sinceEpic = rarity >= 3 ? 0 : pity.sinceEpic + 1;
+  pity.sinceLegend = rarity >= 4 ? 0 : pity.sinceLegend + 1;
+  const cls = rng.pick(SUMMON_POOL);
+  return { knight: rollKnight(rng, cls, uuid, rarity, 1), pity: by, rolled };
+}
+
+// ------------------------------------------------------------------ EXP / levels
+export const LEVEL_CAP = 30; // P1 content cap
+export const expToNext = (L: number) => Math.round(35 + 12 * L + 2 * L * L);
+/** team EXP of a battle on floor F (split between surviving participants) */
+export const battleExp = (F: number, kind: NodeKind) => Math.round((35 + 12 * F + 2 * F * F) * (kind === 'boss' ? 2.5 : kind === 'elite' ? 1.5 : 1) * EXP_TUNE);
+/** P1: runs are only 5 floors, so battle EXP is scaled up to keep leveling moving between Training sessions */
+export const EXP_TUNE = 2.5;
+
+/** adds EXP, levels up; returns levels gained */
+export function grantExp(k: KnightInstance, xp: number): number {
+  let gained = 0;
+  k.xp += xp;
+  while (k.level < LEVEL_CAP && k.xp >= expToNext(k.level)) {
+    k.xp -= expToNext(k.level);
+    k.level++;
+    gained++;
+  }
+  if (k.level >= LEVEL_CAP) k.xp = 0;
+  return gained;
+}
+
+/** Training Ground: 1 EXP Crystal (500 EXP) + gold */
+export const CRYSTAL_EXP = 500;
+export const trainGold = (L: number) => 20 + 10 * L;
+/** mentor bonus: a knight 15+ levels above in the roster gives +20% */
+export const MENTOR_GAP = 15;
+
+// ------------------------------------------------------------------ rewards
+export type NodeKind = 'battle' | 'elite' | 'boss' | 'rest' | 'event' | 'shop' | 'recovery';
+
+export interface Loot { gold: number; shards: number; crystals: number; expCrystals: number; ore: number; fateStones: number }
+export const emptyLoot = (): Loot => ({ gold: 0, shards: 0, crystals: 0, expCrystals: 0, ore: 0, fateStones: 0 });
+
+export function battleLoot(F: number, kind: NodeKind): Loot {
+  const mul = kind === 'boss' ? 3 : kind === 'elite' ? 1.5 : 1;
+  return {
+    gold: Math.round((25 + 8 * F) * mul),
+    shards: Math.round((8 + Math.floor(F / 5)) * mul * SHARD_TUNE),
+    crystals: 0,
+    expCrystals: kind === 'boss' ? 2 : kind === 'elite' ? 1 : 0,
+    ore: kind === 'boss' ? 6 : kind === 'elite' ? 3 : 1,
+    fateStones: 0,
+  };
+}
+/** P1: 5-floor runs give too few shards for the GDD target of 1-3 summons per run */
+export const SHARD_TUNE = 2;
+export const itemDropChance = (kind: NodeKind) => (kind === 'boss' ? 1 : kind === 'elite' ? 0.7 : 0.35);
+
+// ------------------------------------------------------------------ legacy
+export interface Career { encounters: number; kills: number; bossKills: number; highestFloor: number; dmg: number; heal: number; guarded: number }
+export const emptyCareer = (): Career => ({ encounters: 0, kills: 0, bossKills: 0, highestFloor: 0, dmg: 0, heal: 0, guarded: 0 });
+
+/**
+ * GDD: floor(level/10) + uniqueBossKills x 2 + floor(highestFloor/10) + honor, max 30, needs >= 5 encounters.
+ * P1 only has 5 floors and Lv.30, so level and floor terms use /5 and the encounter gate is 3.
+ */
+export function legacyFor(level: number, c: Career): number {
+  if (c.encounters < 3) return 0;
+  const honor = (c.kills >= 10 ? 1 : 0) + (c.dmg >= 5000 ? 1 : 0) + (c.heal >= 2000 ? 1 : 0) + (c.guarded >= 10 ? 1 : 0);
+  return Math.min(30, Math.floor(level / 5) + Math.min(1, c.bossKills) * 2 + Math.floor(c.highestFloor / 5) + honor + 1);
+}
+
+export interface Research { id: string; name: string; desc: string; max: number; cost: (lvl: number) => number }
+export const RESEARCH: Research[] = [
+  { id: 'sword_memory', name: 'ความทรงจำแห่งดาบ', desc: 'พลังโจมตีทุกอัศวิน +2% ต่อขั้น', max: 3, cost: l => 4 + 4 * l },
+  { id: 'guardian_vow', name: 'ปณิธานผู้พิทักษ์', desc: 'HP ทุกอัศวิน +3% ต่อขั้น', max: 3, cost: l => 4 + 4 * l },
+  { id: 'fallen_lessons', name: 'บทเรียนผู้ล่วงลับ', desc: 'EXP จากการต่อสู้ +10% ต่อขั้น', max: 3, cost: l => 3 + 3 * l },
+  { id: 'soul_echo', name: 'เสียงสะท้อนวิญญาณ', desc: 'Soul Shard จากการต่อสู้ +10% ต่อขั้น', max: 3, cost: l => 5 + 5 * l },
+];

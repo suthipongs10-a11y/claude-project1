@@ -34,9 +34,14 @@ fateknight/
       rng.ts               # sfc32 seeded, state serializable
       data.ts              # คลาส / สกิล / ศัตรู / encounter (ภาคผนวก C)
       knight.ts            # สูตร stat, growth, rarity (บท 05)
-      battle.ts            # BattleEngine real-time: fixed tick 60 Hz, advance(s, sec), event stream
-    src/game/run.ts        # run หอคอย: HP ต่อเนื่อง, permadeath, สุสาน
-    src/scenes/            # Phaser: Boot (โหลด asset/anim), Battle (เล่น event), Vfx.ts (เอฟเฟกต์เรืองแสง + summon)
+      battle.ts            # BattleEngine real-time: fixed tick 60 Hz, advance(s, sec), event stream, Bonus (gear/fate/research)
+      items.ts             # อุปกรณ์ 6 ช่อง, affix, ตีบวก +1..+5 (ไม่มีแตก)
+      fate.ts              # Fate Tree 6 สาย × 4 node
+      meta.ts              # อัญเชิญ+pity, EXP curve, loot, Legacy Soul, research
+    src/game/profile.ts    # เซฟผู้เล่น (localStorage fateknight_profile_v1) + action ทั้งหมดของฐาน
+    src/game/tower.ts      # run หอคอย: แผนที่ node ต่อชั้น, event/shop/rest, ถอนตัว, permadeath + cache กู้ของ
+    src/scenes/            # Phaser: Boot, Hub (ฉากฐาน), Battle (เล่น event ตาม BattleInit), Vfx.ts
+    src/ui/                # UI ฐาน/แผนที่เป็น HTML DOM ทับ canvas (app.ts, ui.css) — ข้อความไทยคมชัด, รองรับมือถือ
     tests/                 # vitest
 ```
 

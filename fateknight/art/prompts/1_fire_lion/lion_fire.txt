@@ -1,0 +1,7 @@
+# lion_fire.png — ตัวหลัก สิงโตเพลิงแดงกำลังกระโจน (สัดส่วนภาพ 16:9)
+
+[ChatGPT / Leonardo / ทั่วไป]
+A majestic lion spirit made of roaring red and crimson fire, leaping forward mid-air with front paws reaching out, mouth open in a fierce roar, mane of blazing flames trailing backward, glowing orange-white eyes, embers and sparks flying off its body, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette
+
+[Midjourney]
+A majestic lion spirit made of roaring red and crimson fire, leaping forward mid-air with front paws reaching out, mouth open in a fierce roar, mane of blazing flames trailing backward, glowing orange-white eyes, embers and sparks flying off its body, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette --ar 16:9 --style raw --no text, ground, shadow, frame

@@ -1,0 +1,7 @@
+# dragon_gold_rise.png — มังกรทองท่าลอยขึ้นฟ้า (สัดส่วนภาพ 1:1)
+
+[ChatGPT / Leonardo / ทั่วไป]
+A golden eastern Chinese dragon spirit soaring upward in an S-shaped coil, long serpentine body with golden scales, flowing whiskers and mane, four clawed legs, made of shimmering golden light and holy energy, sparkles trailing, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette
+
+[Midjourney]
+A golden eastern Chinese dragon spirit soaring upward in an S-shaped coil, long serpentine body with golden scales, flowing whiskers and mane, four clawed legs, made of shimmering golden light and holy energy, sparkles trailing, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette --ar 1:1 --style raw --no text, ground, shadow, frame

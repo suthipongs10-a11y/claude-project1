@@ -1,0 +1,7 @@
+# fx_gold_aura.png — ออร่าทอง วงเวทหมุน (สัดส่วนภาพ 1:1)
+
+[ChatGPT / Leonardo / ทั่วไป]
+A circular golden magic aura with spinning rune circle and rising golden light particles, divine summoning energy, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette
+
+[Midjourney]
+A circular golden magic aura with spinning rune circle and rising golden light particles, divine summoning energy, isolated on pure solid black background (#000000), no ground, no shadow, no text, no watermark, full subject visible with margin, side view facing right, epic fantasy game VFX art, glowing energy, high detail, rich saturated colors, bright core fading to dark edges, not overexposed, clear readable silhouette --ar 1:1 --style raw --no text, ground, shadow, frame

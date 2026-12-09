@@ -37,13 +37,13 @@ describe('BattleEngine', () => {
   });
 
   it('is deterministic: same seed -> identical event stream', () => {
-    const a = createBattle(party(7), ENCOUNTERS[4], 5, 'det');
-    const b = createBattle(party(7), ENCOUNTERS[4], 5, 'det');
+    const a = createBattle(party(7), ENCOUNTERS.find(e => e.id === 'F5_BOSS')!, 5, 'det');
+    const b = createBattle(party(7), ENCOUNTERS.find(e => e.id === 'F5_BOSS')!, 5, 'det');
     expect(hash(simulate(a))).toBe(hash(simulate(b)));
   });
 
   it('resumes from a JSON save mid-battle with no reroll', () => {
-    const a = createBattle(party(3), ENCOUNTERS[3], 4, 'resume');
+    const a = createBattle(party(3), ENCOUNTERS.find(e => e.id === 'F4_A')!, 4, 'resume');
     for (let i = 0; i < 900; i++) tick(a);
     const saved = JSON.stringify(a);
     const restA = simulate(a);
@@ -56,7 +56,7 @@ describe('BattleEngine', () => {
     let seen = false;
     for (let i = 0; i < 60 && !seen; i++) {
       const p = party(i, 1).slice(0, 2);
-      const s = createBattle(p, ENCOUNTERS[4], 9, 'dd' + i);
+      const s = createBattle(p, ENCOUNTERS.find(e => e.id === 'F5_BOSS')!, 9, 'dd' + i);
       const ev = simulate(s);
       const ddIdx = ev.findIndex(e => e.t === 'deathsdoor');
       if (ddIdx >= 0) {
