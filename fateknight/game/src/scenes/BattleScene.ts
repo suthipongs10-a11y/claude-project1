@@ -79,7 +79,11 @@ const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004
   K091: 0xffc040, K092: 0x8cc8ff, K093: 0xff9030, K094: 0xd09060, K095: 0xf0e0a0, K096: 0x60e090, K097: 0xc080ff,
   K098: 0xffc860, K099: 0xff7030, K100: 0x50e0a0,
   K101: 0x90d0ff, K102: 0xc070ff, K103: 0xe0d8b0, K104: 0xff5040, K105: 0x60f0d0, K106: 0x80ff80, K107: 0xff4060,
-  K108: 0x70f0e0, K109: 0xc8c8d0, K110: 0x90e050, M_BONE_SERVANT: 0xe0d8b0 };
+  K108: 0x70f0e0, K109: 0xc8c8d0, K110: 0x90e050, M_BONE_SERVANT: 0xe0d8b0,
+  K111: 0x70d0ff, K112: 0xe080ff, K113: 0xffa040, K114: 0x80f080, K115: 0xff7090, K116: 0xffa030, K117: 0xff4040,
+  K118: 0xb080ff, K119: 0xffd060, K120: 0x60f0c0,
+  M_SPIRIT: 0x80d0ff, M_FOX: 0xffa040, M_PUPPET: 0xffc080, M_GOLEM: 0xffa030, M_IMP: 0xff4040, M_ECHO: 0xb080ff,
+  M_LEGIONARY: 0xffd060, M_ANCESTOR: 0x60f0c0 };
 /** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
 const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
   E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };

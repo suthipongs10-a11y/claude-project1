@@ -54,6 +54,11 @@ export const SYNERGIES: SynergyDef[] = [
     { n: 2, text: 'เกราะและต้านเวท +6%', apply: b => { b.armorPct += 0.06; b.resistPct += 0.06; } },
     { n: 3, text: 'ชาร์จท่าไม้ตายเร็วขึ้น 10%', apply: b => { b.energyGain += 0.10; } },
     { n: 5, text: 'HP +8%', apply: b => { b.hpPct += 0.08; } }] },
+  // summoner: the bound host (no GDD number given): a steadier caller, then faster calls, then a stronger pact
+  { family: 'summoner', name: 'พันธะผู้อัญเชิญ', icon: '🔮', tiers: [
+    { n: 2, text: 'HP +5%', apply: b => { b.hpPct += 0.05; } },
+    { n: 3, text: 'คูลดาวน์ -8%', apply: b => { b.cdr += 0.08; } },
+    { n: 5, text: 'ATK +8%', apply: b => { b.atkPct += 0.08; } }] },
   // GDD ch.12: dragon 3 = damage vs bosses (+12% in the GDD; trimmed to +5%, burn tiers 20/25 -> 10/15, after balance sims)
   { family: 'dragon', name: 'สายเลือดมังกร', icon: '🐉', tiers: [
     { n: 2, text: 'ATK +3% และไฟลุกแรงขึ้น 10%', apply: b => { b.atkPct += 0.03; b.burnDmg += 0.10; } },

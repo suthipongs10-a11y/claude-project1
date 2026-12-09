@@ -486,6 +486,53 @@ KNIGHTS = {
                  weapon='spear', haft='wood', offhand='tablet', shield_face='stone', style='shield', cape_len=4,
                  tattered=True, skirt='tattered', skirt_cloth='moss_cl', skirt_len=0.7, mantle='moss_cl',
                  eyes='green', glow='green', smear='green'),
+    # ---- Summoner family (K111-K120)
+    # K111 Ilvara: bronze plate, teal robes, winged helm, a crescent-moon staff.
+    'k111': Spec(armor='bronze', trim='gold', cloth='teal_dk', helm='winged', weapon='crescent', haft='bronze',
+                 style='staff', build='light', cape_len=4, tattered=True, skirt='robe', skirt_cloth='teal_dk',
+                 skirt_len=0.95, tabard=True, tab_cloth='navy_cl', tab_len=15, tab_trim=True, emblem='sun',
+                 mantle='teal_dk', wisps='cyan', glow='cyan', smear='teal'),
+    # K112 Choris: steel plate, crowned armet, cream and violet robes, a bell staff, singing spirits.
+    'k112': Spec(armor='steel', trim='gold', cloth='violet', helm='armet', crown=True, weapon='keystaff', haft='gold',
+                 style='staff', build='light', cape_len=3, tattered=True, skirt='robe', skirt_cloth='cream',
+                 skirt_len=0.95, tabard=True, tab_cloth='violet', tab_len=15, tab_trim=True, emblem='cross',
+                 mantle='cream', wisps='purple', glow='purple', smear='violet'),
+    # K113 Ferran: steel kettle helm, fur mantle, green hunting cloak, a hunting blade.
+    'k113': Spec(armor='steel', trim='bronze', cloth='moss_cl', helm='kettle', face='skin', weapon='shortsword',
+                 style='melee1h', cape_len=4, tattered=True, mantle='fur', skirt='tattered', skirt_cloth='moss_cl',
+                 skirt_len=0.6, tabard=True, tab_cloth='forest', tab_len=13, emblem='sun', quiver=True,
+                 glow='orange', smear='gold'),
+    # K114 Osmera: dark plate under a hooded bone-cream shroud, an antler staff, green grave light.
+    'k114': Spec(armor='iron_dark', trim='bronze', cloth='cream', hood='cream', helm='hood', face='abyss',
+                 weapon='staff', haft='bone_w', style='staff', build='light', cape_len=4, tattered=True,
+                 skirt='tattered', skirt_cloth='cream', skirt_len=0.9, mantle='cream', wisps='lich', eyes='lich',
+                 glow='lich', smear='green'),
+    # K115 Marion: red-bronze clockwork plate, tall bucket helm, puppet strings from a short sceptre.
+    'k115': Spec(armor='rust_dk', helm_ramp='rust_dk', trim='gold', cloth='blood', helm='bucket', weapon='sceptre',
+                 style='melee1h', cape=False, tabard=True, tab_cloth='blood', tab_len=14, tab_trim=True, emblem='cross',
+                 pauldron='layered', paul=5.5, glow='red', smear='blood'),
+    # K116 Tormund: heavy stone plate, block helm, orange ember seams, stone fists.
+    'k116': Spec(armor='stone', helm_ramp='stone', trim='ember', cloth='rust_cl', helm='block', weapon='fist',
+                 style='melee1h', build='heavy', cape=False, skirt='tattered', skirt_cloth='rust_cl', skirt_len=0.6,
+                 pauldron='layered', paul=6, eyes='orange', glow='orange', smear='fire'),
+    # K117 Azriel: bronze plate, ram-horned helm, crimson tattered cloak, a pact blade and a burning sigil.
+    'k117': Spec(armor='bronze', helm_ramp='rust_dk', trim='gold', cloth='crimson', helm='horned', horns='bone',
+                 horn_shape='ram', weapon='darkblade', offhand='sigil', style='melee1h', cape_len=4, tattered=True,
+                 skirt='tattered', skirt_cloth='crimson', skirt_len=0.6, pauldron='spiked', spike_ramp='crimson',
+                 eyes='red', glow='red', smear='blood'),
+    # K118 Nimara: silver plate, winged helm with a white plume, navy tabard, a longsword.
+    'k118': Spec(armor='steel_w', trim='gold', cloth='navy_cl', helm='winged', plume='white_w', plume_shape='back',
+                 weapon='sword', blade='steel_w', style='melee1h', cape_len=3, tabard=True, tab_cloth='navy_cl',
+                 tab_len=14, tab_trim=True, emblem='cross', pauldron='layered', wisps='purple', glow='purple', smear='violet'),
+    # K119 Decimus: gold legion plate, red-crested helm, red cape, a short gladius.
+    'k119': Spec(armor='gold', trim='bronze', cloth='red', helm='kettle', plume='red', plume_shape='up', face='skin',
+                 weapon='shortsword', style='melee1h', cape_len=4, tabard=True, tab_cloth='red', tab_len=13,
+                 emblem='sun', pauldron='layered', glow='gold', smear='gold'),
+    # K120 Iyara: teal and gold robes, gold sun headdress, a sun-wheel staff, ancestral light.
+    'k120': Spec(armor='bronze', trim='gold', cloth='teal_dk', helm='mage', face='skin', crown=True, weapon='crossstaff',
+                 haft='gold', style='staff', build='light', cape_len=4, skirt='robe', skirt_cloth='teal_dk',
+                 skirt_len=1.0, tabard=True, tab_cloth='cream', tab_len=15, tab_trim=True, emblem='sun',
+                 mantle='teal_dk', wisps='teal', glow='teal', smear='teal'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.
@@ -546,6 +593,26 @@ KNIGHTS = {
                  style='melee1h', build='heavy', sleek=True, scales=True, rim='orange', cape_len=5, mantle='fur',
                  skirt='robe', skirt_cloth='imperial', skirt_len=0.95, tabard=True, tab_cloth='imperial', tab_len=14,
                  tab_trim=True, emblem='sun', pauldron='layered', paul=5.5, eyes='red', glow='orange', smear='gold'),
+}
+
+# temporary allies called by summoner skills (sprite keys = MINIONS[...].sprite)
+MINION_SPECS = {
+    'minion_spirit': Spec(armor='ice', helm_ramp='frost_cl', trim='steel_w', cloth='frost_cl', hood='frost_cl', helm='hood',
+                          face='navy', weapon='shortsword', blade='ice', style='melee1h', build='light', cape_len=3,
+                          tattered=True, wisps='cyan', eyes='cyan', glow='cyan', smear='ice'),
+    'minion_puppet': Spec(armor='wood', helm_ramp='wood', trim='gold', cloth='blood', helm='bucket', weapon='shortsword',
+                          style='melee1h', build='light', cape=False, eyes='red', glow='red', smear='blood'),
+    'minion_golem': Spec(armor='stone', helm_ramp='stone', trim='ember', cloth='stone', helm='block', weapon='fist',
+                         style='melee1h', build='heavy', cape=False, paul=6, eyes='orange', glow='orange', smear='fire'),
+    'minion_imp': Spec(armor='crimson', helm_ramp='crimson', trim='obsidian', cloth='blood', helm='horned', horns='obsidian',
+                       horn_shape='ram', weapon='fist', claws=True, style='melee1h', build='light', cape=False,
+                       dwings='crimson', tail='crimson', tail_tip='spade', tail_len=0.7, eyes='red', glow='red', smear='blood'),
+    'minion_legionary': Spec(armor='gold', trim='bronze', cloth='red', helm='kettle', plume='red', plume_shape='up', face='skin',
+                             weapon='shortsword', offhand='tower', shield_face='red', shield_rim='gold', style='shield',
+                             cape=False, tabard=True, tab_cloth='red', tab_len=12, emblem='sun', glow='gold', smear='gold'),
+    'minion_ancestor': Spec(armor='ghost', helm_ramp='ghost', trim='gold', cloth='teal_dk', hood='teal_dk', helm='hood', face='ghost',
+                            crown=True, weapon='staff', haft='gold', style='staff', cape_len=4, tattered=True, skirt='robe',
+                            skirt_cloth='teal_dk', skirt_len=1.0, wisps='teal', eyes='teal', glow='teal', smear='teal'),
 }
 
 ENEMIES = {

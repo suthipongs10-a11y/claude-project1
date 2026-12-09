@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 from PIL import Image  # noqa: E402
 
 from anims import ANIMS, KNIGHT_ANIMS, FPS, contact_for, air_for  # noqa: E402
-from characters import KNIGHTS, ENEMIES, BOSSES  # noqa: E402
+from characters import KNIGHTS, ENEMIES, BOSSES, MINION_SPECS  # noqa: E402
 from pixel import sheet  # noqa: E402
 from rig import Rig  # noqa: E402
 import beast  # noqa: E402
@@ -68,6 +68,9 @@ def main():
         f, cell = build_humanoid(key, spec, extra=KNIGHT_ANIMS)
         previews.append(save(f'knight_{key}_base', f, cell, manifest, [round(cell * 0.42), cell - 10], spec))
     for key, spec in ENEMIES.items():
+        f, cell = build_humanoid(key, spec)
+        previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec))
+    for key, spec in MINION_SPECS.items():
         f, cell = build_humanoid(key, spec)
         previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec))
     f, cell = beast.build_thorn_beast()

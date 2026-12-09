@@ -125,6 +125,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K108: { main: 'staff', shield: false }, // soul lights
   K109: { main: 'lance', shield: false },
   K110: { main: 'lance', shield: true }, // grave spade + headstone
+  // Summoner family
+  K111: { main: 'staff', shield: false }, // crescent staff
+  K112: { main: 'staff', shield: false }, // bell staff
+  K113: { main: 'sword', shield: false }, // hunting blade
+  K114: { main: 'staff', shield: false }, // antler staff
+  K115: { main: 'sword', shield: false }, // puppet strings
+  K116: { main: 'mace', shield: false }, // stone fists
+  K117: { main: 'sword', shield: false }, // pact blade
+  K118: { main: 'sword', shield: false },
+  K119: { main: 'sword', shield: false }, // legion gladius
+  K120: { main: 'staff', shield: false }, // ancestor sun staff
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive
