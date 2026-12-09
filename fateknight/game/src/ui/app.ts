@@ -39,7 +39,7 @@ const ART = '/ui-art/';
 type ResKey = keyof Resources;
 /** boss core icon: placeholder = the crystal with a red hue filter (.bcore). When the owner's art lands, change this one
  *  line to 'res_boss_core' and the filter switches itself off */
-const BOSS_CORE_IMG = 'res_crystal';
+const BOSS_CORE_IMG = 'res_boss_core';
 const RES_IMG: Record<ResKey, string> = { gold: 'res_gold', shards: 'res_soulstone', expCrystals: 'res_crystal', crystals: 'res_crystal', ore: 'res_ore', legacy: 'res_legacy', recallSeals: 'res_seal', fateStones: 'res_fate', bossCore: BOSS_CORE_IMG };
 const RES_NAME: Record<ResKey, string> = { gold: 'Gold', shards: 'หินวิญญาณ', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', ore: 'แร่', legacy: 'Legacy Soul', recallSeals: 'Recall Seal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม' };
 /** quality colours (match ui.css --q0..--q5) */
