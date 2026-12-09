@@ -10,15 +10,16 @@ import type { BattleState } from '../core/battle';
 import { CLASSES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
 import { canEquip, CLASS_WEAPON, enhanceCost, itemLines, itemScore, PLUS_CAP, QUALITY_TH, SLOT_TH, SLOTS, type Item, type Slot } from '../core/items';
+import type { Role } from '../core/data';
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
 import { ico } from './icons';
 import { derive, heroName, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight';
 import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SUMMON_COST, trainGold, type SummonResult } from '../core/meta';
 import {
-  autoEquip, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
+  autoEquip, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
   newProfile, research, respec, retire, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
-  type KnightRec, type Profile, type Result,
+  type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
 import {
   chooseNode, closeRun, eventChoose, EVENTS, finishBattle, FLOOR_NAMES_TH, leaveShop, NODE_TH, retreat, canChangeGear, closeShop, closeEvent, retreatPreview, SEAL_PRICE, shopBuy, shopPrice,
@@ -29,7 +30,15 @@ import type { BattleInit } from '../scenes/BattleScene';
 import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from '../scenes/SummonScene';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen';
-const TABS: [Tab, string][] = [['tower', '🗼 หอคอย'], ['summon', '✦ อัญเชิญ'], ['barracks', '⚔ ค่ายอัศวิน'], ['smith', '⚒ ช่างตีเหล็ก'], ['fallen', '✝ สุสาน']];
+const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
+  ['smith', 'ช่างตีเหล็ก', 'tab_forge'], ['fallen', 'สุสาน', 'tab_crypt']];
+/** illustrated UI art lives under /ui-art (served from its own host in production; never import it through Vite) */
+const ART = '/ui-art/';
+type ResKey = keyof Resources;
+const RES_IMG: Record<ResKey, string> = { gold: 'res_gold', shards: 'res_soulstone', expCrystals: 'res_crystal', crystals: 'res_crystal', ore: 'res_ore', legacy: 'res_legacy', recallSeals: 'res_seal', fateStones: 'res_fate' };
+const RES_NAME: Record<ResKey, string> = { gold: 'Gold', shards: 'หินวิญญาณ', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', ore: 'แร่', legacy: 'Legacy Soul', recallSeals: 'Recall Seal', fateStones: 'Fate Stone' };
+const NODE_IMG: Record<string, string> = { battle: 'node_battle', elite: 'node_elite', boss: 'node_boss', rest: 'node_rest', event: 'node_event', shop: 'node_shop', recovery: 'node_treasure' };
+const ROLES: Role[] = ['Tank', 'DPS', 'Support', 'Control'];
 const STAT_TH: Record<StatKey, string> = { STR: 'STR', VIT: 'VIT', DEF: 'DEF', AGI: 'AGI', INT: 'INT', WIS: 'WIS', DEX: 'DEX', LUK: 'LUK' };
 const LIFE_TH: Record<string, string> = { healthy: 'พร้อมรบ', injured: 'บาดเจ็บ', severe: 'บาดเจ็บสาหัส', fallen: 'ล่วงลับ' };
 
@@ -63,6 +72,26 @@ function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
       `background-position:${-(m.pivot[0] * s * zoom - size / 2)}px ${-(row * px + (m.pivot[1] - 34) * s * zoom - size / 2)}px`,
   });
 }
+
+/** small resource icon (replaces the old emoji labels) */
+function res(k: ResKey, size = 18): HTMLElement {
+  return h('img.resi' + (k === 'crystals' ? '.soulc' : ''), { src: `${ART}${RES_IMG[k]}.webp`, alt: RES_NAME[k], title: RES_NAME[k], style: `width:${size}px;height:${size}px` });
+}
+/** icon + amount */
+const amt = (k: ResKey, n: Child, size = 18) => h('span.amt', {}, res(k, size), h('b', {}, n));
+/** the illustrated icon for an item, from its slot and weapon kind */
+function itemImg(it: Item): string {
+  const n = it.slot === 'main' ? (it.kind === 'greatsword' || it.kind === 'bow' || it.kind === 'mace' || it.kind === 'staff' ? `item_${it.kind}` : 'item_sword')
+    : it.slot === 'off' ? 'item_shield'
+    : it.slot === 'head' ? (it.name.includes('ฮู้ด') ? 'item_hood' : 'item_helm')
+    : it.slot === 'armor' ? (it.name.includes('เสื้อคลุม') ? 'item_robe' : 'item_armor')
+    : it.slot === 'boots' ? 'item_boots' : 'item_ring';
+  return `${ART}${n}.webp`;
+}
+/** page title on the red ribbon */
+const banner = (text: string) => h('div.banner', {}, h('span', {}, text));
+/** gold/ore price chip that turns red when short */
+const cost = (k: ResKey, need: number, have: number) => h('span.cost' + (have >= need ? '' : '.short'), { title: `${RES_NAME[k]}: มี ${have}` }, res(k, 20), h('b', {}, need));
 
 const rar = (r: number) => h(`span.rar.r${r}`, {}, RARITY_TH[r]);
 /** role + range badges, e.g. [⚔ โจมตี] [ประชิด] */
@@ -182,30 +211,35 @@ export class App {
   render() {
     const p = this.p;
     const r = p.res;
+    const chip = (k: ResKey, title: string) => h('span.chip', { title }, res(k, 20), h('b', {}, r[k]));
     const top = h('div.top', {},
-      h('span.logo', {}, 'FATEKNIGHT'),
+      h('span.logo', {}, h('img', { src: `${ART}crest_fateknight.webp`, alt: '' }), h('span', {}, 'FATEKNIGHT')),
       h('div.res', {},
-        h('span.chip', { title: 'Gold' }, '🪙 ', h('b', {}, r.gold)),
-        h('span.chip', { title: 'หินวิญญาณ (อัญเชิญ)' }, '✦ ', h('b', {}, r.shards)),
-        h('span.chip', { title: 'EXP Crystal (ฝึก)' }, '◆ ', h('b', {}, r.expCrystals)),
-        h('span.chip', { title: 'แร่ (ตีบวก)' }, '⛏ ', h('b', {}, r.ore)),
-        h('span.chip', { title: 'Recall Seal (ถอนตัวปลอดภัย)' }, '📜 ', h('b', {}, r.recallSeals)),
-        h('span.chip', { title: 'Legacy Soul (มรดกผู้ล่วงลับ)' }, '☽ ', h('b', {}, r.legacy)),
-        r.crystals ? h('span.chip', { title: 'Soul Crystal' }, '❖ ', h('b', {}, r.crystals)) : null,
+        chip('gold', 'Gold'),
+        chip('shards', 'หินวิญญาณ (อัญเชิญ)'),
+        chip('expCrystals', 'EXP Crystal (ฝึก)'),
+        chip('ore', 'แร่ (ตีบวก)'),
+        chip('recallSeals', 'Recall Seal (ถอนตัวปลอดภัย)'),
+        chip('legacy', 'Legacy Soul (มรดกผู้ล่วงลับ)'),
+        r.crystals ? chip('crystals', 'Soul Crystal') : null,
+        r.fateStones ? chip('fateStones', 'Fate Stone') : null,
       ),
       this.audioCtl(),
     );
     let body: HTMLElement;
     let tabs: HTMLElement | null = null;
-    if (p.run && !p.run.battle) body = this.viewRun();
+    const inRun = !!(p.run && !p.run.battle);
+    if (inRun) body = this.viewRun();
     else {
       const upKnights = p.roster.filter(k => upgradeCount(p, k) > 0).length;
-      tabs = h('div.tabs', {}, ...TABS.map(([id, label]) =>
-        h('button' + (this.tab === id ? '.on' : ''), { onclick: () => this.setTab(id) }, label,
+      tabs = h('nav.tabs', {}, ...TABS.map(([id, label, icon]) =>
+        h('button.tab' + (this.tab === id ? '.on' : ''), { onclick: () => this.setTab(id) },
+          h('img', { src: `${ART}${icon}.webp`, alt: '' }), h('span', {}, label),
           id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null)));
       body = this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
         : this.tab === 'smith' ? this.viewSmith() : this.viewFallen();
     }
+    this.root.dataset.scene = inRun ? 'run' : this.tab;
     this.root.classList.toggle('sm-mode', this.tab === 'summon' && !p.run);
     const scroll = this.root.querySelector('.body')?.scrollTop ?? 0;
     this.root.replaceChildren(top, ...(tabs ? [tabs] : []), h('div.body', {}, body));
@@ -256,11 +290,13 @@ export class App {
   itemCard(it: Item, onclick?: () => void, extra?: Child): HTMLElement {
     const who = equippedBy(this.p, it.id);
     return h(`div.item.q${it.quality}`, { onclick },
-      h('div.t', {}, ico(`slot_${it.slot}`, 20), `${it.name}${it.plus ? ` +${it.plus}` : ''}`),
-      h('div.dim', {}, `${SLOT_TH[it.slot]} • Tier ${'I'.repeat(it.tier)} • ${QUALITY_TH[it.quality]}`),
-      h('div', {}, itemLines(it).join(' · ')),
-      who ? h('div.dim', {}, `ใส่อยู่: ${who.name}`) : null,
-      extra);
+      h('div.ii', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.ip', {}, `+${it.plus}`) : null),
+      h('div.ib', {},
+        h('div.t', {}, `${it.name}${it.plus ? ` +${it.plus}` : ''}`),
+        h('div.dim', {}, `${SLOT_TH[it.slot]} • Tier ${'I'.repeat(it.tier)} • ${QUALITY_TH[it.quality]}`),
+        h('div.il', {}, itemLines(it).join(' · ')),
+        who ? h('div.dim', {}, `ใส่อยู่: ${who.name}`) : null,
+        extra));
   }
 
   // ------------------------------------------------------------------ tower gate + formation
