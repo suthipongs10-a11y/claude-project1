@@ -1,0 +1,46 @@
+{
+ "fx_fire_aura": [
+  567,
+  768
+ ],
+ "fx_fire_dash": [
+  768,
+  234
+ ],
+ "fx_fire_explosion": [
+  768,
+  660
+ ],
+ "lion_fire": [
+  768,
+  388
+ ],
+ "dragon_gold_dive": [
+  768,
+  619
+ ],
+ "dragon_gold_rise": [
+  549,
+  768
+ ],
+ "fx_gold_aura": [
+  765,
+  768
+ ],
+ "fx_gold_explosion": [
+  768,
+  614
+ ],
+ "fx_hellfire_crack": [
+  768,
+  236
+ ],
+ "fx_hellfire_impact": [
+  768,
+  366
+ ],
+ "sword_hellfire": [
+  270,
+  768
+ ]
+}

@@ -13,6 +13,13 @@ export const GLOW_KEYS = [
   'dhead_fire', 'dseg_fire', 'dtail_fire', 'dclaw_fire', 'sword_dark',
 ] as const;
 
+/** hand-generated VFX paintings (art/vfx_src -> art/vfx_import.py -> assets/vfx/*.jpg), black bg, drawn ADD */
+export const PIC_KEYS = [
+  'lion_fire', 'fx_fire_aura', 'fx_fire_dash', 'fx_fire_explosion',
+  'dragon_gold_rise', 'dragon_gold_dive', 'fx_gold_aura', 'fx_gold_explosion',
+  'sword_hellfire', 'fx_hellfire_crack', 'fx_hellfire_impact',
+] as const;
+
 export const COL = {
   white: 0xffffff, gold: 0xffc850, fire: 0xff6a20, holy: 0x9fe8ff, arcane: 0xb47cff,
   dark: 0xc040ff, blood: 0xff2a48, poison: 0x7cf04a, heal: 0x8affa8, steel: 0xcfe0ff, red: 0xff4030,
@@ -32,7 +39,7 @@ export class Vfx {
   constructor(private scene: Phaser.Scene, private layer: Phaser.GameObjects.Layer) {}
 
   static prepareTextures(scene: Phaser.Scene) {
-    for (const k of GLOW_KEYS) scene.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    for (const k of [...GLOW_KEYS, ...PIC_KEYS]) scene.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 
   update(scale: number) {
@@ -230,6 +237,127 @@ export class Vfx {
         this.scene.tweens.add({ targets: L, x: L.x + dir * 40, alpha: 0, scale: sc * 1.4, duration: 320, ease: 'Quad.easeOut', onComplete: () => { tr.stop(); tr2.stop(); L.destroy(); } });
       },
     });
+  }
+
+  // ------------------------------------------------------------------ painted summons (PIC_KEYS)
+  /** world-space scale so a painting's longest side is `size` px */
+  private fit(key: string, size: number) {
+    const f = this.scene.textures.get(`g_${key}`).getSourceImage() as { width: number; height: number };
+    return size / Math.max(f.width, f.height);
+  }
+
+  /** painted aura: fades in under a unit, breathes, fades out */
+  picAura(key: 'fx_fire_aura' | 'fx_gold_aura', x: number, groundY: number, size: number, dur: number) {
+    const sc = this.fit(key, size);
+    const a = this.img(key, x, groundY + size * 0.08, { scale: sc * 0.6, alpha: 0, oy: 1, depth: TOP - 1 });
+    this.scene.tweens.add({ targets: a, alpha: 0.95, scale: sc, duration: Math.min(260, dur * 0.3), ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: a, scaleY: sc * 1.08, scaleX: sc * 0.96, yoyo: true, repeat: -1, duration: 170, ease: 'Sine.easeInOut' });
+    this.scene.tweens.add({ targets: a, alpha: 0, delay: dur, duration: 300, onComplete: () => { this.scene.tweens.killTweensOf(a); a.destroy(); } });
+    return a;
+  }
+
+  /** painted explosion: punch in, overshoot, fade */
+  picBoom(key: string, x: number, y: number, size: number, o: { ox?: number; oy?: number; flip?: boolean; dur?: number; rot?: number } = {}) {
+    const sc = this.fit(key, size), dur = o.dur ?? 650;
+    const b = this.img(key, x, y, { scale: sc * 0.35, ox: o.ox, oy: o.oy, flip: o.flip, rot: o.rot });
+    this.scene.tweens.add({ targets: b, scale: sc, duration: dur * 0.22, ease: 'Expo.easeOut' });
+    this.scene.tweens.add({ targets: b, scale: sc * 1.15, alpha: 0, delay: dur * 0.35, duration: dur * 0.65, ease: 'Quad.easeIn', onComplete: () => b.destroy() });
+    return b;
+  }
+
+  private shake(ms: number, k: number) { this.scene.cameras.main.shake(ms / Math.max(0.2, this.timeScale), k); }
+
+  /** K001: blazing lion gathers behind the knight, then charges in a fire streak and detonates */
+  fireLion(cx: number, cy: number, tx: number, ty: number, land: number) {
+    const dir = tx >= cx ? 1 : -1, flip = dir < 0;
+    this.picAura('fx_fire_aura', cx, cy, 96, land * 0.8);
+    const sc = this.fit('lion_fire', 150);
+    // appears high behind the knight so it has a runway even when the target is in melee range
+    const x0 = cx - dir * 70, y0 = cy - 92, x1 = tx - dir * 34, y1 = ty - 34;
+    const L = this.img('lion_fire', x0, y0 + 30, { scale: sc * 0.5, alpha: 0, flip });
+    const gather = land * 0.45;
+    this.scene.tweens.add({ targets: L, alpha: 1, scale: sc, y: y0, duration: gather, ease: 'Back.easeOut' });
+    this.after(gather * 0.6, () => this.shock(x0 + dir * 50, y0, COL.fire, 34, 260));
+    // fire streak painting stretching from the start point to the lion
+    const dsc = this.fit('fx_fire_dash', 1);
+    const dash = this.img('fx_fire_dash', x0, y0, { sx: 0.01, sy: dsc * 170, alpha: 0, ox: flip ? 0.05 : 0.95, flip });
+    const p = { k: 0 };
+    this.scene.tweens.add({
+      targets: p, k: 1, delay: gather, duration: land - gather, ease: 'Cubic.easeIn',
+      onStart: () => { dash.setAlpha(1); },
+      onUpdate: () => {
+        L.x = x0 + (x1 - x0) * p.k; L.y = y0 + (y1 - y0) * p.k - Math.sin(p.k * Math.PI) * 18;
+        L.setRotation(dir * p.k * 0.35);
+        dash.x = L.x - dir * 10; dash.y = L.y + 6; dash.setRotation(L.rotation);
+        dash.scaleX = dsc * Math.max(8, Math.hypot(L.x - x0, L.y - y0) + 40);
+      },
+      onComplete: () => {
+        this.picBoom('fx_fire_explosion', tx - dir * 30, ty - 30, 170, { ox: flip ? 0.75 : 0.25, flip, dur: 700 });
+        this.flare(tx, ty - 26, COL.fire, 1.3, 380);
+        this.ring(tx, ty, COL.fire, 64, 460);
+        this.burst(tx, ty - 20, { tex: 'flame', n: 22, tint: [0xffd060, COL.fire, 0xff2010], speed: [60, 220], life: [300, 700], scale: [0.7, 0], gravity: -60 });
+        this.shake(260, 0.012);
+        this.scene.tweens.add({ targets: L, x: L.x + dir * 50, alpha: 0, scale: sc * 1.3, duration: 300, ease: 'Quad.easeOut', onComplete: () => L.destroy() });
+        this.scene.tweens.add({ targets: dash, alpha: 0, duration: 320, onComplete: () => dash.destroy() });
+      },
+    });
+  }
+
+  /** K062: golden dragon soars up out of the sigil, vanishes into the sky, then dives head-first into the enemy line */
+  goldDragon(cx: number, cy: number, tx: number, ty: number, land: number, hits: [number, number][]) {
+    const dir = tx >= cx ? 1 : -1, flip = dir < 0;
+    this.picAura('fx_gold_aura', cx, cy, 110, land * 0.55);
+    const rsc = this.fit('dragon_gold_rise', 170);
+    const R = this.img('dragon_gold_rise', cx, cy - 20, { scale: rsc * 0.4, alpha: 0, oy: 0.85, flip });
+    const tr = this.trail(R, 'shard', [COL.gold, 0xfff2b0], 0.45, 18, 420);
+    const rise = land * 0.5;
+    this.scene.tweens.add({ targets: R, alpha: 1, scale: rsc, duration: rise * 0.35, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: R, y: -60, delay: rise * 0.3, duration: rise * 0.7, ease: 'Cubic.easeIn',
+      onComplete: () => { tr.stop(); R.destroy(); } });
+    this.after(rise * 0.35, () => this.shock(cx, cy - 60, COL.gold, 40, 320));
+    // dive: head is the lower-right of the painting; put the origin on the head so it strikes the target
+    const dsc = this.fit('dragon_gold_dive', 230);
+    const sx = tx - dir * 260, sy = -150;
+    const D = this.img('dragon_gold_dive', sx, sy, { scale: dsc, alpha: 0, ox: flip ? 0.13 : 0.87, oy: 0.9, flip });
+    const tr2 = this.trail(D, 'flare', COL.gold, 0.6, 14, 320);
+    const dive = land * 0.22;
+    // warning glint where it will land
+    this.after(land - dive - 120, () => this.ring(tx, ty, COL.gold, 46, 300));
+    this.scene.tweens.add({ targets: D, alpha: 1, x: tx, y: ty - 18, delay: land - dive, duration: dive, ease: 'Quad.easeIn',
+      onComplete: () => {
+        tr2.stop();
+        this.picBoom('fx_gold_explosion', tx, ty - 30, 230, { dur: 760, flip });
+        this.impact(tx, ty, COL.gold, 1.5);
+        hits.forEach(([x, y]) => this.ring(x, y, COL.gold, 40, 420));
+        this.shake(380, 0.02);
+        this.scene.cameras.main.flash(160, 255, 230, 150);
+        this.scene.tweens.add({ targets: D, alpha: 0, scale: dsc * 1.1, duration: 260, onComplete: () => D.destroy() });
+      } });
+  }
+
+  /** K042: hellfire greatsword descends from the sky, hangs, then impales the ground */
+  hellSword(x: number, groundY: number, land: number) {
+    const sc = this.fit('sword_hellfire', 200);
+    // warning crack glow on the ground
+    const warn = this.img('fx_hellfire_crack', x, groundY, { scale: this.fit('fx_hellfire_crack', 120), alpha: 0, depth: TOP - 2 });
+    this.scene.tweens.add({ targets: warn, alpha: 0.5, duration: land * 0.6, yoyo: false });
+    const sw = this.img('sword_hellfire', x, groundY - 330, { scale: sc, alpha: 0, oy: 0.97 });
+    const tr = this.trail(sw, 'flame', [0xffa040, COL.fire, 0xc01010], 0.45, 22, 380);
+    this.scene.tweens.add({ targets: sw, alpha: 1, y: groundY - 200, duration: land * 0.55, ease: 'Sine.easeOut' });
+    this.scene.tweens.add({ targets: sw, angle: { from: -3, to: 3 }, yoyo: true, repeat: 2, duration: land * 0.08 });
+    this.scene.tweens.add({ targets: sw, y: groundY + 14, delay: land * 0.78, duration: land * 0.22, ease: 'Cubic.easeIn',
+      onComplete: () => {
+        tr.stop(); warn.destroy();
+        const crack = this.img('fx_hellfire_crack', x, groundY + 2, { scale: this.fit('fx_hellfire_crack', 80), depth: TOP - 2 });
+        this.scene.tweens.add({ targets: crack, scale: this.fit('fx_hellfire_crack', 250), duration: 180, ease: 'Expo.easeOut' });
+        this.scene.tweens.add({ targets: crack, alpha: 0, delay: 900, duration: 700, onComplete: () => crack.destroy() });
+        this.picBoom('fx_hellfire_impact', x, groundY + 6, 260, { oy: 0.85, dur: 800 });
+        this.flare(x, groundY - 20, COL.fire, 1.4, 400);
+        this.burst(x, groundY - 6, { tex: 'flame', n: 20, tint: [0xffa040, COL.fire, 0xc01010], speed: [30, 120], angle: [200, 340], gravity: -80, life: [400, 900], scale: [0.7, 0], spread: 30 });
+        this.burst(x, groundY - 10, { tex: 'shard', n: 18, tint: [0xff6020, 0x401010], speed: [100, 260], angle: [200, 340], gravity: 400, life: [400, 800], scale: [0.5, 0.1] });
+        this.shake(420, 0.022);
+        this.scene.tweens.add({ targets: sw, alpha: 0, delay: 350, duration: 450, onComplete: () => sw.destroy() });
+      } });
   }
 
   /** big landing explosion used by most ultimates */

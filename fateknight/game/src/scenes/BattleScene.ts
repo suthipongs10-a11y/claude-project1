@@ -395,33 +395,24 @@ export class BattleScene extends Phaser.Scene {
     const t0 = tgts[0];
     switch (skill) {
       case 'SK_SWORD_U':
-        if (t0) this.vfx.lion(u.x, u.y, t0.x, t0.y, land);
+        if (t0) this.vfx.fireLion(u.x, u.y, t0.x, t0.y, land);
         break;
       case 'SK_RUNE_U': {
-        this.vfx.aura(u.x, u.y, COL.fire, land);
-        const es = tgts.slice().sort((a, b) => a.x - b.x);
-        const pass: [number, number][] = es.map((e, i) => [e.x, e.y - 26 + (i % 2 ? 8 : -8)]);
-        const last = pass[pass.length - 1] ?? [u.x + 200, u.y - 40];
-        const pts: [number, number][] = [[u.x, u.y + 10], [u.x + 10, u.y - 60], [u.x + 70, 110], [(u.x + (pass[0]?.[0] ?? 400)) / 2, 150], ...pass, [last[0] + 70, last[1] - 40], [last[0] + 160, 60]];
-        this.vfx.dragon('fire', pts, land, 700, 1.1, (x, y) => {
-          this.vfx.flare(x, y, COL.fire, 1, 350);
-          this.vfx.burst(x, y + 10, { tex: 'flame', n: 12, tint: [0xffd060, COL.fire, 0xff2010], speed: [20, 80], angle: [200, 340], gravity: -90, life: [400, 800], spread: 10, scale: [0.6, 0] });
-        }, pass, last);
-        this.vfx.after(land, () => es.forEach(e => this.vfx.ring(e.x, e.y, COL.fire, 50, 420)));
+        const es = tgts.length ? tgts : this.st.units.filter(e => e.alive && e.side !== u.side);
+        const tx = es.length ? es.reduce((a, e) => a + e.x, 0) / es.length : u.x + 200;
+        const ty = es.length ? es.reduce((a, e) => a + e.y, 0) / es.length : u.y;
+        this.vfx.goldDragon(u.x, u.y, tx, ty, land, es.map(e => [e.x, e.y]));
         break;
       }
       case 'SK_HOLY_U': {
         const allies = this.st.units.filter(a => a.alive && a.side === u.side);
         const cx = allies.reduce((s, a) => s + a.x, 0) / allies.length, cy = allies.reduce((s, a) => s + a.y, 0) / allies.length - 20;
-        const pts: [number, number][] = [[u.x, u.y + 10], [u.x, u.y - 70]];
-        for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i / 10 * Math.PI * 2.1; pts.push([cx + Math.cos(a) * 110, cy + Math.sin(a) * 46]); }
-        pts.push([cx + 60, 40], [cx + 40, -80]);
-        this.vfx.dragon('gold', pts, land, 800, 1.0, undefined, [], pts[9]);
+        this.vfx.picAura('fx_gold_aura', cx, cy + 30, 150, land);
         this.vfx.after(land, () => allies.forEach(a => { this.vfx.beam(a.x, a.y, COL.gold, 170, 1.2, 800); this.vfx.runes(a.x, a.y, COL.gold, 22, 800, 1.5); }));
         break;
       }
       case 'SK_DARK_U':
-        if (t0) this.vfx.sword(t0.x, t0.y, land);
+        if (t0) this.vfx.hellSword(t0.x, t0.y, land);
         break;
       case 'SK_BOW_U':
         this.vfx.volley(u.x, u.y, tgts.map(t => [t.x, t.y]), land);
