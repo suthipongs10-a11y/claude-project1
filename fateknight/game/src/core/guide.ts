@@ -46,10 +46,12 @@ const TARGET_TH: Record<TargetShape, string> = {
   enemy_cone: 'ศัตรูตรงหน้าและอีก 2 ตัวที่ยืนใกล้กัน (ลมหายใจ)', ally_front: 'เพื่อนแนวหน้า',
 };
 const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง', weaken: 'อ่อนแรง',
-  curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)', sunder: 'เกราะแตก (เกราะและต้านเวท -25%)' };
+  curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)', sunder: 'เกราะแตก (เกราะและต้านเวท -25%)',
+  silence: 'ถูกผนึกเวท (ใช้สกิลไม่ได้ ท่าที่ง้างอยู่หลุด; บอสแค่ช้าลง 1 วิ)' };
 const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ',
   reflect: 'สะท้อนดาเมจกลับ (ไม่เกิน 10% HP สูงสุดต่อครั้ง)', shelter: 'ลดดาเมจจากระยะไกล', undying: 'ไม่ล้มเมื่อโดนท่าปิดฉาก (ค้าง HP 1)',
-  vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ' };
+  vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ',
+  regen: 'ฟื้น HP ต่อวินาที', riposte: 'สวนกลับศัตรูที่ตีตัวเอง' };
 const STATUS_SEC = 3; // same as battle.ts
 
 function effectText(e: Effect, healer: boolean): string {
@@ -59,6 +61,7 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.ignoreArmor) s += ` เจาะเกราะ ${Math.round(e.ignoreArmor * 100)}%`;
       if (e.markBonus) s += ` แรงขึ้น ${Math.round(e.markBonus * 100)}% กับเป้าที่ติดหมาย`;
       if (e.drain) s += ` ดูดเลือด ${Math.round(e.drain * 100)}%`;
+      if (e.undeadBonus) s += ` แรงขึ้น ${Math.round(e.undeadBonus * 100)}% กับอันเดด`;
       if (e.ghost) s += e.ghost >= 1 ? ' ทะลุโล่พลัง บัฟลดดาเมจ และผู้รับแทน' : ` ${Math.round(e.ghost * 100)}% ของดาเมจทะลุโล่พลังและบัฟลดดาเมจ`;
       return s;
     }
@@ -75,6 +78,8 @@ function effectText(e: Effect, healer: boolean): string {
       const sec = `${(e.turns * STATUS_SEC).toFixed(0)} วิ`;
       if (e.buff === 'ward') return `${who}${BUFF_TH.ward} กันได้ ${e.charges ?? 1} ครั้ง นาน ${sec}`;
       if (e.buff === 'undying') return `${who}${BUFF_TH.undying} ${e.charges ?? 1} ครั้ง ภายใน ${sec}`;
+      if (e.buff === 'regen') return `${who}${BUFF_TH.regen} ${(e.pct * 100).toFixed(1)}% ของ HP สูงสุด นาน ${sec}`;
+      if (e.buff === 'riposte') return `${who}${BUFF_TH.riposte} แรง ${Math.round(e.pct * 100)}% ATK (วิละครั้ง) นาน ${sec}`;
       if (e.buff === 'vigil') return `${who}${BUFF_TH.vigil} แรง ${Math.round(e.pct * 100)}% ATK (วิละครั้ง) นาน ${sec}`;
       if (e.buff === 'reflect' || e.buff === 'shelter') return `${who}${BUFF_TH[e.buff]} ${Math.round(e.pct * 100)}% นาน ${sec}`;
       const fam = e.family ? ` (ตระกูล${e.family === 'dragon' ? 'มังกร' : e.family} +${Math.round((e.famPct ?? e.pct) * 100)}%)` : '';

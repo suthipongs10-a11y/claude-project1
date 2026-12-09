@@ -405,6 +405,7 @@ function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
 
 function chooseSkill(s: BattleState, u: Unit): string | undefined {
   if (u.pattern && s.time >= u.pattern.next) return u.pattern.queue ?? u.pattern.skill;
+  if (has(u, 'silence')) return u.atkCd <= 0 ? u.basic : undefined;
   if (u.ultimate && u.energy >= 100) return u.ultimate;
   for (const id of u.skills) {
     if ((u.cd[id] ?? 0) > 0) continue;
@@ -439,6 +440,8 @@ function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: 
     ex.power = Math.max(ex.power, power);
   } else {
     if (id === 'stun' && u.boss) return; // bosses use a break meter (later); never stun-locked
+    // bosses are never silenced: their next forced move is held back a moment instead
+    if (id === 'silence' && u.boss) { if (u.pattern) u.pattern.next += 1; return; }
     u.statuses.push({ id, time, stacks: Math.max(1, stacks), power, tick: 1 });
   }
   ev.push({ t: 'status', unit: u.id, status: id, on: true, stacks: u.statuses.find(x => x.id === id)!.stacks });
@@ -562,6 +565,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (st) mods *= 1 + e.stackBonus.per * st.stacks;
   }
   if (tgt.boss && src.mod.bossDmg) mods *= 1 + src.mod.bossDmg;
+  if (e.undeadBonus && tgt.side === 'e' && ENEMIES[tgt.defId]?.undead) mods *= 1 + e.undeadBonus;
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
@@ -622,20 +626,27 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
  *  No rng (never misses or crits), once per second per holder, never triggers itself. */
 function vigil(s: BattleState, src: Unit, tgt: Unit, ev: BattleEvent[]) {
   if (!src.alive || src.side === tgt.side) return;
+  // ปฏิญาณสวนกลับ (riposte): the holder itself answers the blow
+  const rp = buffPct(tgt, 'riposte');
+  if (rp && tgt.alive && !(tgt.vigilCd ?? 0) && dist(tgt, src) <= 170) counter(s, tgt, src, rp, ev);
   for (const w of knights(s, tgt.side)) {
     if (w.id === tgt.id || (w.vigilCd ?? 0) > 0 || !src.alive) continue;
     const pct = buffPct(w, 'vigil');
     if (!pct || dist(w, src) > 170) continue;
-    w.vigilCd = 1;
-    const dmg0 = Math.max(1, Math.floor(w.patk * pct * 100 / (100 + src.armor * (has(src, 'sunder') ? 0.75 : 1))));
-    const soak = Math.min(src.barrier, dmg0);
-    src.barrier -= soak;
-    src.hp -= dmg0 - soak;
-    w.tally.dmg += dmg0 - soak;
-    ev.push({ t: 'counter', unit: w.id, target: src.id });
-    ev.push({ t: 'damage', unit: src.id, source: w.id, amount: dmg0 - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp) });
-    lethal(s, src, ev, w);
+    counter(s, w, src, pct, ev);
   }
+}
+
+function counter(s: BattleState, w: Unit, src: Unit, pct: number, ev: BattleEvent[]) {
+  w.vigilCd = 1;
+  const dmg0 = Math.max(1, Math.floor(w.patk * pct * 100 / (100 + src.armor * (has(src, 'sunder') ? 0.75 : 1))));
+  const soak = Math.min(src.barrier, dmg0);
+  src.barrier -= soak;
+  src.hp -= dmg0 - soak;
+  w.tally.dmg += dmg0 - soak;
+  ev.push({ t: 'counter', unit: w.id, target: src.id });
+  ev.push({ t: 'damage', unit: src.id, source: w.id, amount: dmg0 - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp) });
+  lethal(s, src, ev, w);
 }
 
 /** Apply a skill's effects to the given targets (at impact / projectile arrival). */
@@ -658,6 +669,10 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
           if (!t.alive || (e.chance !== undefined && !rng.chance(e.chance))) continue;
           const pow = Math.floor(u.patk * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1));
           addStatus(t, e.status, e.turns, e.stacks ?? 1, pow, ev);
+          // ผนึกเวท (silence): a skill being wound up is lost
+          if (e.status === 'silence' && has(t, 'silence') && t.action && !t.action.resolved && t.action.skill !== t.basic && !t.action.pattern) {
+            t.action = undefined; ev.push({ t: 'interrupt', unit: t.id });
+          }
         }
         break;
       case 'buff': {
@@ -853,8 +868,9 @@ export function tick(s: BattleState): BattleEvent[] {
     }
     for (const k of Object.keys(u.cd)) u.cd[k] = Math.max(0, u.cd[k] - DT);
     u.energy = Math.min(100, u.energy + 3 * DT * (1 + u.mod.energy));
-    if (u.mod.regen && u.hp < u.maxHp && Math.floor(s.time) !== Math.floor(prevTime)) {
-      const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * u.mod.regen * healMul(u))));
+    const regen = u.mod.regen + buffPct(u, 'regen');
+    if (regen && u.hp < u.maxHp && Math.floor(s.time) !== Math.floor(prevTime)) {
+      const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * regen * healMul(u))));
       u.hp += real; u.tally.heal += real;
     }
     if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }

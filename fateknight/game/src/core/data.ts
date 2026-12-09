@@ -11,7 +11,9 @@ export type Effect =
       /** extra damage per stack of this status already on the target (e.g. burn) */
       stackBonus?: { status: StatusId; per: number };
       /** ghost shot: this share of the hit slips past barriers, guard buffs and interceptors */
-      ghost?: number }
+      ghost?: number;
+      /** extra damage against undead foes (holy strikes) */
+      undeadBonus?: number }
   /** `to`: who it lands on when the skill aims elsewhere (a strike that also patches up the team) */
   | { kind: 'heal'; coef: number; to?: TargetShape }
   | { kind: 'status'; status: StatusId; turns: number; chance?: number; stacks?: number }
@@ -90,12 +92,14 @@ export interface KitFx {
   summon?: boolean;
 }
 
-export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder';
+export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence';
 /** timed boons (never cleansed, never shortened by tenacity): damage reduction, attack up, debuff ward */
 export type BuffId = 'guard' | 'atk' | 'ward'
   /** guardian family: bounce part of each hit back (capped per hit), cut ranged damage, survive one lethal blow,
    *  strike back at foes that hit a nearby ally (vigil: pct = counter power as a share of ATK) */
-  | 'reflect' | 'shelter' | 'undying' | 'vigil';
+  | 'reflect' | 'shelter' | 'undying' | 'vigil'
+  /** holy family: heal a share of max HP each second (regen); strike back at whoever hits the holder (riposte) */
+  | 'regen' | 'riposte';
 
 export interface ClassDef {
   /** the knight's own name, from the Aura Knights character sheets */
@@ -197,6 +201,23 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['DEX', 'STR'], secondary: ['AGI', 'VIT'], range: 'melee', skills: ['SK_CHAIN_01', 'SK_CHAIN_U'], sprite: 'knight_k029_base' },
   K030: { id: 'K030', hero: 'Eirwyn', name: 'Phantom Archer', nameTh: 'นักธนูวิญญาณ', role: 'DPS', family: 'ranged', base: B('11/8/6/15/8/7/17/8'),
     primary: ['DEX', 'AGI'], secondary: ['INT', 'LUK'], range: 'ranged', skills: ['SK_GHOST_01', 'SK_GHOST_U'], sprite: 'knight_k030_base' },
+  // Holy family (GDD appendix A4, K031-K040)
+  K032: { id: 'K032', hero: 'Hadrian', name: 'Crusader', nameTh: 'นักรบครูเสด', role: 'DPS', family: 'holy', base: B('16/13/10/9/6/7/11/8'),
+    primary: ['STR', 'VIT'], secondary: ['WIS', 'DEX'], range: 'melee', skills: ['SK_CRUSADE_01', 'SK_CRUSADE_U'], sprite: 'knight_k032_base' },
+  K033: { id: 'K033', hero: 'Petra', name: 'Templar', nameTh: 'เทมพลาร์', role: 'Control', family: 'holy', base: B('11/14/12/9/8/11/9/8'),
+    primary: ['VIT', 'WIS'], secondary: ['STR', 'INT'], range: 'melee', skills: ['SK_SEAL_01', 'SK_SEAL_U'], sprite: 'knight_k033_base' },
+  K034: { id: 'K034', hero: 'Solen', name: 'Dawn Knight', nameTh: 'อัศวินรุ่งอรุณ', role: 'Support', family: 'holy', base: B('9/14/12/8/7/15/7/8'),
+    primary: ['WIS', 'VIT'], secondary: ['DEF', 'STR'], range: 'melee', skills: ['SK_DAWN_01', 'SK_DAWN_U'], sprite: 'knight_k034_base' },
+  K035: { id: 'K035', hero: 'Lumira', name: 'Radiant Knight', nameTh: 'อัศวินรัศมี', role: 'DPS', family: 'holy', base: B('5/9/7/11/18/10/12/8'),
+    primary: ['INT', 'DEX'], secondary: ['WIS', 'AGI'], range: 'ranged', skills: ['SK_RAY_01', 'SK_RAY_U'], sprite: 'knight_k035_base', basic: 'BASIC_HOLY' },
+  K036: { id: 'K036', hero: 'Caelon', name: 'Judgment Knight', nameTh: 'อัศวินพิพากษา', role: 'DPS', family: 'holy', base: B('16/13/11/8/6/8/11/7'),
+    primary: ['STR', 'VIT'], secondary: ['WIS', 'DEF'], range: 'melee', skills: ['SK_VERDICT_01', 'SK_VERDICT_U'], sprite: 'knight_k036_base' },
+  K037: { id: 'K037', hero: 'Vesta', name: 'Oracle Knight', nameTh: 'อัศวินพยากรณ์', role: 'Support', family: 'holy', base: B('5/11/9/10/12/17/8/8'),
+    primary: ['WIS', 'INT'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_FORESEE_01', 'SK_FORESEE_U'], sprite: 'knight_k037_base', basic: 'BASIC_HOLY' },
+  K039: { id: 'K039', hero: 'Mirabel', name: 'Saint Knight', nameTh: 'อัศวินนักบุญ', role: 'Support', family: 'holy', base: B('5/11/9/9/10/18/9/9'),
+    primary: ['WIS', 'INT'], secondary: ['VIT', 'LUK'], range: 'ranged', skills: ['SK_PURIFY_01', 'SK_PURIFY_U'], sprite: 'knight_k039_base', basic: 'BASIC_HOLY' },
+  K040: { id: 'K040', hero: 'Justar', name: 'Divine Knight', nameTh: 'อัศวินเทพ', role: 'Hybrid', family: 'holy', base: B('13/15/13/8/6/10/9/8'),
+    primary: ['VIT', 'STR'], secondary: ['WIS', 'DEF'], range: 'melee', skills: ['SK_DOATH_01', 'SK_DOATH_U'], sprite: 'knight_k040_base' },
   // Dragon family (GDD appendix A5, K081-K090)
   K081: { id: 'K081', hero: 'Draevor', name: 'Dragon Knight', nameTh: 'อัศวินมังกร', role: 'DPS', family: 'dragon', base: B('15/13/10/10/6/6/11/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DRAKE_01', 'SK_DRAKE_U'], sprite: 'knight_k081_base' },
@@ -459,6 +480,56 @@ export const SKILLS: Record<string, SkillDef> = {
   SK_GHOST_U: { id: 'SK_GHOST_U', name: 'Spectral Volley', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'power', fx: 'arrow',
     kit: { ult: true, travel: 'strike', hit: 'bind' },
     effects: [{ kind: 'damage', coef: 1.0, type: 'physical', ghost: 1 }, { kind: 'status', status: 'slow', turns: 1 }] },
+  // ---- Holy family (K032-K037, K039, K040)
+  SK_CRUSADE_01: { id: 'SK_CRUSADE_01', name: 'Holy Strike', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical', undeadBonus: 0.5 }] },
+  SK_CRUSADE_U: { id: 'SK_CRUSADE_U', name: 'Crusade', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.8, type: 'physical', undeadBonus: 0.5 }, { kind: 'status', status: 'burn', turns: 2 }] },
+  SK_SEAL_01: { id: 'SK_SEAL_01', name: 'Spell Seal', target: 'enemy_back', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'holy', anyRange: true,
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'silence', turns: 2 }, { kind: 'status', status: 'weaken', turns: 2 }] },
+  SK_SEAL_U: { id: 'SK_SEAL_U', name: 'Sanctum Seal', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'magic' }, { kind: 'status', status: 'silence', turns: 1.5 }] },
+  SK_DAWN_01: { id: 'SK_DAWN_01', name: 'Dawn Aura', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy',
+    kit: { cast: 'bless', hit: 'bless' },
+    effects: [{ kind: 'buff', buff: 'regen', pct: 0.015, turns: 3 }, { kind: 'heal', coef: 0.5 }] },
+  SK_DAWN_U: { id: 'SK_DAWN_U', name: 'Sunrise', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'heal', coef: 0.9 }, { kind: 'cleanse', count: 1 }, { kind: 'buff', buff: 'regen', pct: 0.02, turns: 3 }] },
+  SK_RAY_01: { id: 'SK_RAY_01', name: 'Light Ray', target: 'enemy_line2', cooldown: 3, windup: 0.5, anim: 'cast', fx: 'holy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.3, type: 'magic', undeadBonus: 0.3 }] },
+  SK_RAY_U: { id: 'SK_RAY_U', name: 'Radiance', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.25, type: 'magic', undeadBonus: 0.3 }, { kind: 'status', status: 'weaken', turns: 1 }] },
+  SK_VERDICT_01: { id: 'SK_VERDICT_01', name: 'Verdict', target: 'enemy_front', cooldown: 3, windup: 0.55, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'status', status: 'curse', turns: 2 }, { kind: 'damage', coef: 1.2, type: 'physical', stackBonus: { status: 'curse', per: 0.3 } }] },
+  SK_VERDICT_U: { id: 'SK_VERDICT_U', name: 'Final Judgment', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'status', status: 'curse', turns: 2 }, { kind: 'damage', coef: 1.0, type: 'physical', stackBonus: { status: 'curse', per: 0.3 } }] },
+  SK_FORESEE_01: { id: 'SK_FORESEE_01', name: 'Foresee', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy',
+    kit: { cast: 'bless', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'ward', pct: 0, turns: 3, charges: 1 }, { kind: 'buff', buff: 'guard', pct: 0.15, turns: 2 }] },
+  SK_FORESEE_U: { id: 'SK_FORESEE_U', name: 'Prophecy', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'buff', buff: 'ward', pct: 0, turns: 4, charges: 2 }, { kind: 'heal', coef: 0.9 }, { kind: 'buff', buff: 'atk', pct: 0.1, turns: 3 }] },
+  SK_PURIFY_01: { id: 'SK_PURIFY_01', name: 'Purify', target: 'ally_lowest', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'holy', when: 'ally_hurt',
+    kit: { cast: 'bless', hit: 'bless' },
+    effects: [{ kind: 'cleanse', count: 2 }, { kind: 'heal', coef: 1.4 }] },
+  SK_PURIFY_U: { id: 'SK_PURIFY_U', name: "Saint's Grace", target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'cleanse', count: 2 }, { kind: 'heal', coef: 1.0 }, { kind: 'buff', buff: 'regen', pct: 0.01, turns: 3 }] },
+  SK_DOATH_01: { id: 'SK_DOATH_01', name: 'Divine Oath', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.12 }, { kind: 'buff', buff: 'riposte', pct: 0.8, turns: 3 }, { kind: 'taunt', radius: 100 }] },
+  SK_DOATH_U: { id: 'SK_DOATH_U', name: 'Divine Retribution', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.6, type: 'physical' }, { kind: 'barrier', pctMaxHp: 0.1, ofCaster: true, to: 'ally_front' },
+      { kind: 'buff', buff: 'riposte', pct: 1.0, turns: 3, to: 'self' }] },
   // ---- Dragon family (K081-K090)
   BASIC_BONE: { id: 'BASIC_BONE', name: 'Bone Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
@@ -580,17 +651,19 @@ export interface EnemyDef {
   healer?: boolean;
   /** half body width in world px (default 10, bosses 20): sizes standing spots and spacing */
   bodyW?: number;
+  /** risen dead: holy strikes land harder */
+  undead?: boolean;
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
   E_HOLLOW_SQUIRE: { id: 'E_HOLLOW_SQUIRE', name: 'Hollow Squire', nameTh: 'อัศวินฝึกหัดกลวง', hp: 130, atk: 24, armor: 12, speed: 58, dex: 10, agi: 8, resist: 8,
-    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'e_hollow_squire' },
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'e_hollow_squire', undead: true },
   E_THORN_BEAST: { id: 'E_THORN_BEAST', name: 'Thorn Beast', nameTh: 'อสูรหนาม', hp: 100, atk: 30, armor: 8, speed: 70, dex: 12, agi: 14, resist: 6,
     range: 'melee', skills: ['E_BITE'], basic: 'BASIC_MELEE', sprite: 'e_thorn_beast', bodyW: 15 },
   E_GRAVE_ARCHER: { id: 'E_GRAVE_ARCHER', name: 'Grave Archer', nameTh: 'นักธนูหลุมศพ', hp: 90, atk: 26, armor: 7, speed: 64, dex: 14, agi: 10, resist: 6,
-    range: 'ranged', skills: [], basic: 'E_BACKSHOT', sprite: 'e_grave_archer' },
+    range: 'ranged', skills: [], basic: 'E_BACKSHOT', sprite: 'e_grave_archer', undead: true },
   E_BONE_GUARD: { id: 'E_BONE_GUARD', name: 'Bone Guard', nameTh: 'องครักษ์กระดูก', hp: 180, atk: 18, armor: 25, speed: 52, dex: 8, agi: 6, resist: 12,
-    range: 'melee', skills: ['E_BONEGUARD'], basic: 'BASIC_MELEE', sprite: 'e_bone_guard' },
+    range: 'melee', skills: ['E_BONEGUARD'], basic: 'BASIC_MELEE', sprite: 'e_bone_guard', undead: true },
   B_THORN_KNIGHT: { id: 'B_THORN_KNIGHT', name: 'Thorn Knight', nameTh: 'อัศวินหนาม', hp: 450, atk: 38, armor: 24, speed: 62, dex: 12, agi: 8, resist: 18,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_thorn_knight', boss: true,
     pattern: { skill: 'E_THORN_CHARGE', every: 3, first: 3 } },

@@ -172,9 +172,47 @@ KNIGHTS = {
                  cape=False, mantle='blood', scarf=True, skirt='tattered', skirt_cloth='crimson', skirt_len=0.6,
                  tabard=True, tab_len=12, tab_trim=True, pauldron='layered', paul=5, glow='red', smear='blood'),
     # K030 Eirwyn: pale spectral plate, ghost-green hood and rags, spirit wisps, a glowing ghost bow.
-    'k030': Spec(armor='white', trim='steel_lt', cloth='white', hood='white', helm='hood', face='bone_w',
+    'k030': Spec(armor='steel', trim='steel_lt', cloth='white', hood='white', helm='hood', face='bone_w',
                  weapon='bow', haft='frost_cl', style='bow', build='light', tattered=True, cape_len=4, skirt='tattered',
                  skirt_cloth='white', skirt_len=0.7, wisps='lich', quiver=True, pauldron='round', glow='lich', smear='lich'),
+    # ---- Holy family (K032-K037, K039, K040)
+    # K032 Hadrian: bronze plate, bucket helm, crimson mantle and gold-cross tabard, blazing greatsword.
+    'k032': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='blood', helm='bucket', weapon='greatsword',
+                 blade='steel_w', style='melee2h', build='heavy', mantle='blood', cape_len=2, tabard=True, tab_len=14,
+                 tab_trim=True, emblem='cross', pauldron='layered', paul=5.5, glow='orange', smear='fire'),
+    # K033 Petra: violet-steel armet with a purple plume, navy tabard, cross sceptre, kite shield with a gold padlock.
+    'k033': Spec(armor='gunmetal', trim='gold', cloth='navy', helm='armet', plume='purple', plume_shape='curl',
+                 weapon='crossstaff', offhand='kite', shield_face='navy', shield_rim='gold', emblem='lock', style='shield',
+                 cape_len=2, tabard=True, tab_len=13, tab_trim=True, pauldron='layered', glow='purple', smear='violet'),
+    # K034 Solen: rose-gold plate, armet with a golden ponytail, cream robes, tall sun banner.
+    'k034': Spec(armor='rose', trim='gold', cloth='cream', helm='armet', plume='gold_lt', plume_shape='back',
+                 weapon='banner', pennant='ochre', style='staff', cape=False, skirt='tattered', skirt_cloth='cream',
+                 skirt_len=0.85, tabard=True, tab_cloth='cream', tab_len=13, tab_trim=True, emblem='sun',
+                 pauldron='layered', glow='gold', smear='gold'),
+    # K035 Lumira: silver plate under a cream hood, yellow sash and tabard, crystal staff of light.
+    'k035': Spec(armor='steel_w', trim='gold', cloth='gold_lt', hood='cream', helm='hood', face='skin',
+                 weapon='crystalstaff', style='staff', build='light', mantle='gold_lt', scarf=True, skirt='tattered',
+                 skirt_cloth='cream', skirt_len=0.75, tabard=True, tab_cloth='gold_lt', tab_len=13, emblem='cross',
+                 glow='gold', smear='gold'),
+    # K036 Caelon: black plate with heavy gold pauldrons, great helm, navy cape, judgement greatsword.
+    'k036': Spec(armor='dark_plate', helm_ramp='gunmetal', trim='gold', cloth='navy_cl', helm='great', weapon='greatsword',
+                 blade='steel_w', style='melee2h', build='heavy', cape_len=4, tabard=True, tab_len=14, tab_trim=True,
+                 emblem='cross', pauldron='layered', paul=6, glow='gold', smear='gold'),
+    # K037 Vesta: hooded seer in purple and cream robes over bronze, an eye-orb staff.
+    'k037': Spec(armor='bronze', trim='gold', cloth='purple', hood='purple', helm='hood', face='skin',
+                 weapon='orbstaff', style='staff', build='light', cape_len=3, skirt='robe', skirt_cloth='purple',
+                 skirt_len=1.0, tabard=True, tab_cloth='cream', tab_len=14, tab_trim=True, emblem='cross',
+                 mantle='cream', glow='purple', smear='violet'),
+    # K039 Mirabel: cream hood and robes, teal tabard, swinging gold censer trailing green incense.
+    'k039': Spec(armor='steel_w', trim='gold', cloth='cream', hood='cream', helm='hood', face='skin',
+                 weapon='censer', style='melee1h', build='light', cape=False, skirt='robe', skirt_cloth='cream',
+                 skirt_len=0.9, tabard=True, tab_cloth='teal_dk', tab_len=14, tab_trim=True, emblem='cross',
+                 mantle='cream', glow='green', smear='green'),
+    # K040 Justar: violet-dark plate, finned helm, cream sash, longsword, hexagonal glass shield.
+    'k040': Spec(armor='gunmetal', trim='steel_lt', cloth='cream', helm='crest', crest='fins', crest_ramp='gunmetal',
+                 weapon='sword', blade='steel_w', offhand='kite', shield_face='sky', shield_rim='steel_lt', emblem='cross',
+                 style='shield', cape=False, mantle='cream', scarf=True, tabard=True, tab_len=12, tab_trim=True,
+                 pauldron='layered', glow='cyan', smear='ice'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

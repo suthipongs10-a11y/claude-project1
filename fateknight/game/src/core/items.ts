@@ -54,6 +54,15 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K028: { main: 'bow', shield: false },
   K029: { main: 'mace', shield: true }, // chain sickle + buckler
   K030: { main: 'bow', shield: false },
+  // Holy family
+  K032: { main: 'greatsword', shield: false },
+  K033: { main: 'mace', shield: true }, // cross sceptre + padlock shield
+  K034: { main: 'lance', shield: false }, // sun banner pole
+  K035: { main: 'staff', shield: false },
+  K036: { main: 'greatsword', shield: false },
+  K037: { main: 'staff', shield: false },
+  K039: { main: 'mace', shield: false }, // censer
+  K040: { main: 'sword', shield: true },
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

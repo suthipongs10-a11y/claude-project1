@@ -42,9 +42,10 @@ WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornbla
         'runeblade': 23, 'scythe': 27, 'trident': 22, 'greataxe': 22, 'halberd': 28, 'spear': 30,
         'maul': 21, 'orbstaff': 21, 'sceptre': 17,
         'lance': 31, 'greathammer': 22, 'flail': 17, 'fist': 6, 'axe': 25, 'morningstar': 18,
-        'longbow': 6, 'rifle': 16, 'cannon': 12, 'ballista': 11, 'javelin': 23, 'chainsickle': 18}
+        'longbow': 6, 'rifle': 16, 'cannon': 12, 'ballista': 11, 'javelin': 23, 'chainsickle': 18,
+        'banner': 24, 'crystalstaff': 22, 'crossstaff': 17, 'censer': 6}
 # pole weapons that carry a glowing head (orb) instead of a charged edge
-STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff')
+STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff', 'banner', 'crystalstaff')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
 HORNS = {
     'back': [(0, -6), (3, -7), (0, -9), (-4, -11), (-9, -12), (-5, -9.5), (-3, -7.5)],
@@ -1005,6 +1006,80 @@ class Rig:
                 r = 5.5 * S
                 d.ellipse([c[0] - r, c[1] - r * 0.45, c[0] + r, c[1] + r * 0.45], outline=1, width=1)
                 cv.add_overlay(im, g[1])
+        elif kind == 'banner':
+            # sun banner: tall pole, cross-bar and a long swallow-tailed cloth hanging beside the pole
+            im, d = cv.new()
+            d.line([P(*at(-13, 0)), P(*at(24, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS[self.s.haft or 'gold'], darken=darken)
+            sw = pose['cape'] * 0.5
+            cloth = self.s.pennant or self.s.cloth or 'cream'
+            im, d = cv.new()
+            poly(d, [at(21.5, 0.5), at(21.5, 9), at(8 - sw, 9 + sw * 0.5), at(10.5 - sw, 5.5), at(7 - sw, 2), at(9, 0.5)])
+            cv.add(im, RAMPS[cloth], darken=darken)
+            im, d = cv.new()
+            o = at(16, 4.8)
+            disc(d, o, 1.6 * S)
+            for a_, b_ in ((19.5, 4.8), (12.5, 4.8), (16, 8), (16, 1.6)):
+                d.line([P(*o), P(*at(a_, b_))], fill=1, width=1)
+            cv.add(im, None, flat=RAMPS[self.s.trim][2])
+            im, d = cv.new()
+            d.line([P(*at(22, -2)), P(*at(22, 10))], fill=1, width=max(1, int(1.5 * S)))
+            disc(d, at(25, 0), 1.3 * S)
+            cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            if pose['orb'] > 0.5 or pose.get('charge'):
+                im, d = cv.new(); disc(d, o, (1.2 + pose['orb'] * 0.4) * S); cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'crystalstaff':
+            # slender staff crowned with a long glowing crystal
+            g = GLOW[self.s.glow]
+            im, d = cv.new()
+            d.line([P(*at(-13, 0)), P(*at(16, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS[self.s.haft or 'gold'], darken=darken)
+            im, d = cv.new()
+            poly(d, [at(15, 0), at(18, -2.4), at(24, 0), at(18, 2.4)])
+            cv.add(im, None, flat=g[0])
+            im, d = cv.new()
+            poly(d, [at(16, 0), at(18, -1.4), at(22.5, 0), at(18, 1.4)])
+            cv.add_overlay(im, g[1] if pose['orb'] < 1.5 else g[2])
+            if pose['orb'] >= 1.5:
+                im, d = cv.new()
+                for a_ in range(0, 360, 45):
+                    q = polar(at(19, 0), a_, 4.5 * S)
+                    d.point(P(*q), fill=1)
+                cv.add_overlay(im, g[2])
+        elif kind == 'crossstaff':
+            # short gilded rod topped by a ring and a cross
+            im, d = cv.new()
+            d.line([P(*at(-5, 0)), P(*at(12, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS['gold'], darken=darken)
+            im, d = cv.new()
+            c = at(14.5, 0)
+            d.ellipse([c[0] - 2.6 * S, c[1] - 2.6 * S, c[0] + 2.6 * S, c[1] + 2.6 * S], outline=1, width=max(1, int(1.2 * S)))
+            d.line([P(*at(12, 0)), P(*at(19, 0))], fill=1, width=max(1, int(1.4 * S)))
+            d.line([P(*at(14.5, -3.5)), P(*at(14.5, 3.5))], fill=1, width=max(1, int(1.4 * S)))
+            cv.add(im, RAMPS['gold_lt'], darken=darken, rim=False)
+            if pose['orb'] > 0 or pose.get('charge'):
+                im, d = cv.new(); disc(d, c, 1.3 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'censer':
+            # thurible: a chain hanging straight down from the hand, a pierced gold censer, incense smoke
+            sw = pose['cape'] * 0.6
+            top = (hand[0], hand[1] + 1 * S)
+            bot = (hand[0] + sw * S, hand[1] + 11 * S)
+            im, d = cv.new()
+            for i in range(1, 6):
+                t = i / 6
+                q = (top[0] + (bot[0] - top[0]) * t, top[1] + (bot[1] - top[1]) * t)
+                d.point(P(*q), fill=1)
+            cv.add(im, None, flat=RAMPS['gold_lt'][2] if not darken else RAMPS['gold'][1])
+            c = (bot[0], bot[1] + 3.2 * S)
+            im, d = cv.new()
+            poly(d, [(c[0] - 3.4 * S, c[1] - 1.6 * S), (c[0], c[1] - 4.2 * S), (c[0] + 3.4 * S, c[1] - 1.6 * S),
+                     (c[0] + 2.8 * S, c[1] + 2.6 * S), (c[0] - 2.8 * S, c[1] + 2.6 * S)])
+            cv.add(im, RAMPS['gold'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            d.point(P(c[0] - 0.8 * S, c[1]), fill=1); d.point(P(c[0] + 0.8 * S, c[1]), fill=1)
+            for k_ in range(3):
+                d.point(P(c[0] + (k_ - 1) * 1.5 * S, c[1] - (4 + k_ * 2) * S), fill=1)
+            cv.add_overlay(im, GLOW[self.s.glow][1])
         elif kind == 'sceptre':
             # gilded dragon sceptre: haft, a dragon head with a red gem in its jaws
             im, d = cv.new()
@@ -1306,6 +1381,15 @@ class Rig:
             for p in sc([(-4.5, -10), (4.5, -10), (-5, 8.5), (5, 8.5)]):
                 d.point(P(*p), fill=1)
             cv.add(im, None, flat=RAMPS[s.trim][3])
+        elif s.emblem == 'lock':
+            # gold padlock: shackle arc over a square body with a keyhole
+            for p0, p1 in (((-2.2, -2), (-2.2, -5)), ((2.2, -2), (2.2, -5)), ((-2.2, -5), (0, -7)), ((0, -7), (2.2, -5))):
+                d.line([P(*q) for q in sc([p0, p1])], fill=1, width=max(1, int(1.3 * S)))
+            poly(d, sc([(-3.5, -2), (3.5, -2), (3.5, 4), (-3.5, 4)]))
+            cv.add(im, RAMPS[s.trim], rim=False)
+            im, d = cv.new()
+            d.point(P(*sc([(0, 0.5)])[0]), fill=1); d.point(P(*sc([(0, 1.8)])[0]), fill=1)
+            cv.add(im, None, flat=DARK)
         else:
             a, b = sc([(0, -8), (0, 7)])
             e, f = sc([(-4, -3), (4, -3)])
