@@ -158,6 +158,17 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K138: { main: 'staff', shield: false }, // flying sword
   K139: { main: 'staff', shield: false }, // lotus staff
   K140: { main: 'mace', shield: true }, // war discs
+  // Mechanical family
+  K141: { main: 'greatsword', shield: false }, // slab greatsword
+  K142: { main: 'mace', shield: false }, // piston hammer
+  K143: { main: 'staff', shield: false }, // winding-key staff
+  K144: { main: 'sword', shield: false }, // data claws
+  K145: { main: 'sword', shield: false }, // plasma blade
+  K146: { main: 'mace', shield: false }, // titan gauntlets
+  K147: { main: 'sword', shield: true }, // sword + brass target
+  K148: { main: 'staff', shield: false }, // nano-crystal staff
+  K149: { main: 'lance', shield: false }, // phase spear
+  K150: { main: 'mace', shield: false }, // reactor mace
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

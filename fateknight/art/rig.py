@@ -152,6 +152,12 @@ class Spec:
     # ---- eastern-family parts ----
     maedate: str | None = None       # kabuto crest: crescent | antler | horns (oni)
     mask: str | None = None          # menpo face-mask ramp under a kabuto (None = open face)
+    # ---- mechanical-family parts ----
+    core: str | None = None          # glow key of a reactor disc set in the chest
+    circuit: str | None = None       # glow key of circuit traces on the chest plate
+    gear: str | None = None          # ramp of a turning cog standing behind the back shoulder
+    stacks: str | None = None        # ramp of twin smokestacks on the back (with steam puffs)
+    wisp_shape: str = 'ghost'        # ghost | pixel (square data motes instead of ghost wisps)
     # ---- mounted-family parts ----
     mount: str | None = None         # horse | pegasus | unicorn | nightmare | chariot | griffin | raptor | mammoth | serpent
     mount_ramp: str = 'leather'      # coat / hide
@@ -294,6 +300,38 @@ class Rig:
                 d.line([P(*T(v + 0.5, 7.5)), P(*T(v - 0.5, 10))], fill=1, width=1)
             cv.add(im, RAMPS['white'], rim=False)
 
+        # ---------------- clockwork cog / smokestacks on the back (mechanical) ----------------
+        if s.gear:
+            ph = pose.get('ph', 0)
+            c0 = T(-9, 9)
+            im, d = cv.new()
+            disc(d, c0, 5 * S)
+            for i in range(8):
+                a = math.degrees(ph * 0.6) + i * 45
+                q = polar(c0, a, 6 * S)
+                d.rectangle([q[0] - 1, q[1] - 1, q[0] + 1, q[1] + 1], fill=1)
+            r0 = 1.4 * S
+            d.ellipse([c0[0] - r0, c0[1] - r0, c0[0] + r0, c0[1] + r0], fill=0)
+            cv.add(im, RAMPS[s.gear], sep=True)
+        if s.stacks:
+            ph = pose.get('ph', 0)
+            tops = []
+            im, d = cv.new()
+            for v, h in ((-5.5, 9), (-8.5, 6)):
+                poly(d, [T(v + 1.3, 9), T(v - 1.3, 9), T(v - 1.3, 14 + h), T(v + 1.3, 14 + h)])
+                tops.append(T(v, 14 + h))
+            cv.add(im, RAMPS[s.stacks], darken=1, sep=True)
+            im, d = cv.new()
+            for (tx, ty) in tops:
+                d.rectangle([tx - 2 * S, ty - 1 * S, tx + 2 * S, ty], fill=1)
+            cv.add(im, RAMPS[s.trim], rim=False)
+            im, d = cv.new()
+            for i, (tx, ty) in enumerate(tops):
+                for j in range(2):
+                    t = (ph / (2 * math.pi) + i * 0.35 + j * 0.5) % 1
+                    disc(d, (tx - (1 + 5 * t) * S, ty - (2 + 7 * t) * S), (1.2 + 1.6 * t) * S)
+            cv.add(im, RAMPS['smoke'], rim=False)
+
         # ---------------- spider legs fanning from the back ----------------
         if s.legs8:
             im, d = cv.new()
@@ -418,6 +456,23 @@ class Rig:
                     d.line([P(*T(-1, u)), P(*T(4.5 * k, u - 1)), P(*T(5.5 * k, u - 2.5))], fill=1, width=1)
                 d.line([P(*T(-0.5, 5)), P(*T(-0.5, 13))], fill=1, width=1)
                 cv.add_overlay(im, GLOW[s.ribs][1])
+            if s.circuit:
+                # glowing circuit traces etched into the chest plate (cyber / nano / quantum)
+                im, d = cv.new()
+                for path in (((-3, 3), (-3, 8), (0, 10), (0, 13)), ((2, 2), (2, 6), (4.5 * k, 8)),
+                             ((-1, 5), (1, 5))):
+                    d.line([P(*T(*q)) for q in path], fill=1, width=1)
+                cv.add_overlay(im, GLOW[s.circuit][1])
+                im, d = cv.new()
+                for q in ((0, 13), (4.5 * k, 8), (-3, 3)):
+                    x, y = P(*T(*q)); d.point([(x, y)], fill=1)
+                cv.add_overlay(im, GLOW[s.circuit][2])
+            if s.core:
+                # reactor disc in the chest (steam gauge / titan heart / omega core)
+                c1 = T(1.5 * k, 10)
+                im, d = cv.new(); disc(d, c1, 2.6 * S); cv.add(im, RAMPS[s.trim], sep=True)
+                im, d = cv.new(); disc(d, c1, 1.6 * S); cv.add_overlay(im, GLOW[s.core][1])
+                im, d = cv.new(); disc(d, c1, 0.7 * S); cv.add_overlay(im, GLOW[s.core][2])
             # faulds / skirt
             im, d = cv.new()
             poly(d, [T(-6 * k, 1), T(6 * k, 1), T(7 * k, -5), T(2, -7), T(-6 * k, -6)])
@@ -957,6 +1012,16 @@ class Rig:
         g = GLOW[self.s.wisps]
         ph = pose.get('ph', 0)
         im0, d0 = cv.new(); im1, d1 = cv.new(); im2, d2 = cv.new()
+        if self.s.wisp_shape == 'pixel':
+            # square data motes blinking around the body (nano swarm / quantum cubes)
+            for k, (bx, by) in enumerate(((-15, -26), (12, -33), (-11, -5), (14, -14), (-6, -38))):
+                wob = math.sin(ph * 1.3 + k * 1.7)
+                x = int(round(hip[0] + (bx + wob) * S)); y = int(round(hip[1] + (by - wob * 2) * S))
+                sz = 2 if (k + int(ph * 2)) % 3 else 1
+                (d1 if sz == 2 else d0).rectangle([x, y, x + sz, y + sz], fill=1)
+                d2.point([(x, y)], fill=1)
+            cv.add_overlay(im0, g[0]); cv.add_overlay(im1, g[1]); cv.add_overlay(im2, g[2])
+            return
         for k, (bx, by) in enumerate(((-15, -26), (12, -33), (-11, -5))):
             wob = math.sin(ph * 1.1 + k * 2.1)
             x, y = hip[0] + bx * S, hip[1] + (by + wob * 2) * S

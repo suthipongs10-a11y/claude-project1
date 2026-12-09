@@ -85,6 +85,11 @@ RAMPS: dict[str, list[str]] = {
     'sky':       ['#14284a', '#24467e', '#3e6cb4', '#78a8e8'],   # sky-blue tabard
     'imperial':  ['#24060a', '#4e0e16', '#821c24', '#b83a3a'],   # emperor crimson
     'fur':       ['#2a0c0c', '#561818', '#8a2a24', '#c0503a'],   # crimson fur cape
+    # --- Mechanical family (K141-K150) ---
+    'copper':    ['#2a120a', '#5a2c18', '#9a5430', '#d88a58'],   # steam-boiler copper
+    'brass':     ['#2e2010', '#5e4420', '#9a7434', '#dcb664'],   # clockwork brass
+    'chrome':    ['#2a2c38', '#55596c', '#9198ac', '#e6ebf6'],   # bright machined steel
+    'smoke':     ['#3a3840', '#66646e', '#9a98a2', '#cfcdd6'],   # steam puffs
 }
 
 OUTLINE = hex2rgb('#0d0a12')
@@ -102,6 +107,7 @@ GLOW = {
     'storm': ['#8a6a10', '#ffe060', '#fffbe0'],
     'abyss': ['#6a2ab0', '#c070ff', '#f0dcff'],
     'lich': ['#1a9a7c', '#5ff0c8', '#e0fff4'],
+    'magenta': ['#a01a80', '#ff5ad8', '#ffe0f8'],   # plasma (mechanical family)
 }
 
 

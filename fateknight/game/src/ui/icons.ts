@@ -121,6 +121,8 @@ export const ICON: Record<string, [glyph: string, tone: string]> = {
   K126: ['horns', 'steel'], K127: ['dagger', 'orange'], K128: ['banner', 'red'], K129: ['spark', 'violet'], K130: ['wave', 'teal'],
   K131: ['moon', 'blue'], K132: ['sword', 'orange'], K133: ['horns', 'red'], K134: ['banner', 'gold'], K135: ['gem', 'green'],
   K136: ['castle', 'red'], K137: ['fist', 'gold'], K138: ['swords', 'violet'], K139: ['leaf', 'rose'], K140: ['orbit', 'orange'],
+  K141: ['shield', 'steel'], K142: ['hammer', 'orange'], K143: ['clock', 'gold'], K144: ['spark', 'teal'], K145: ['bolt', 'violet'],
+  K146: ['castle', 'gold'], K147: ['target', 'gold'], K148: ['plus', 'teal'], K149: ['portal', 'blue'], K150: ['vortex', 'red'],
   K081: ['dragon', 'red'], K082: ['lance', 'green'], K083: ['skull', 'teal'], K084: ['axe', 'orange'], K085: ['frostdrake', 'blue'],
   K086: ['bolt', 'violet'], K087: ['dragon', 'violet'], K088: ['scale', 'gold'], K089: ['wing', 'gold'], K090: ['crown', 'red'],
   slot_main: ['sword', 'red'], slot_off: ['shield', 'blue'], slot_head: ['helm', 'steel'], slot_armor: ['chest', 'orange'], slot_boots: ['boot', 'green'], slot_ring: ['ring', 'violet'],
