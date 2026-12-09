@@ -107,4 +107,4 @@ def death(spec: Spec) -> list[dict]:
 
 
 ANIMS = {'idle': idle, 'walk': walk, 'attack': attack, 'hit': hit, 'guard': guard, 'death': death}
-FPS = {'idle': 6, 'walk': 10, 'attack': 12, 'hit': 12, 'guard': 10, 'death': 8}
+FPS = {'idle': 6, 'walk': 14, 'attack': 12, 'hit': 12, 'guard': 10, 'death': 8}

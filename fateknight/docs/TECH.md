@@ -26,14 +26,14 @@ fateknight/
     characters.py          # สเปกคลาส/ศัตรู (เพิ่มคลาสใหม่ = เพิ่มข้อมูล ไม่ต้องวาดใหม่)
     beast.py               # rig สัตว์สี่ขา (Thorn Beast)
     background.py          # ฉาก 640×360 แบบ layer + dithering
-    fx.py                  # FX: slash, spark, arrow, bolt, holy, soul, ring
+    fx.py                  # FX 32px (slash, spark, arrow, bolt, holy, soul, ring, dust, poison, buff, claw) + 64px (fxl)
     build_all.py           # สร้างทุกอย่างลง game/public/assets
   game/
     src/core/              # simulation ล้วน ไม่มี Phaser (test ได้)
       rng.ts               # sfc32 seeded, state serializable
       data.ts              # คลาส / สกิล / ศัตรู / encounter (ภาคผนวก C)
       knight.ts            # สูตร stat, growth, rarity (บท 05)
-      battle.ts            # BattleEngine (บท 11-14)
+      battle.ts            # BattleEngine real-time: fixed tick 60 Hz, advance(s, sec), event stream
     src/game/run.ts        # run หอคอย: HP ต่อเนื่อง, permadeath, สุสาน
     src/scenes/            # Phaser: Boot (โหลด asset/anim), Battle (เล่น event)
     tests/                 # vitest

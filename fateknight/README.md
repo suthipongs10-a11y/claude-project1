@@ -12,6 +12,18 @@ fateknight/
   README.md               # ไฟล์นี้: สรุปความเข้าใจ + checkpoint
 ```
 
+## Checkpoint 2 — ต่อสู้แบบ real-time (9 ธ.ค. 2026)
+
+ตามคำขอเจ้าของเกม: เปลี่ยนจากเทิร์นเบส (GDD บท 11) เป็น auto-battle แบบ real-time
+- Engine ใหม่ใน `game/src/core/battle.ts`: tick คงที่ 60 Hz, deterministic (seed เดิม = ผลเดิม), save/resume จาก JSON ได้
+- ยูนิตวิ่งเข้าหาเป้า, ล้อมเป้าแบบกระจายตำแหน่ง, ธนู/เวทยิงกระสุนจริงจากระยะไกล, โดนตีกระเด็น
+- ใช้สกิลเองเมื่อ cooldown พร้อม, ultimate เมื่อพลังเต็ม (มี cut-in สโลว์โมชัน + ชื่อสกิล)
+- บอส Thorn Knight: เตือนพื้นแดงก่อนพุ่งชาร์จ, rage หลัง 45 วิ
+- FX ใหม่: ฝุ่นวิ่ง, พิษ, บัฟ, กรงเล็บ, shockwave, impact, เสาแสง, วงเวท, dark slash, ไฟ, aura ultimate;
+  hit-stop + กล้องสั่นเมื่อตีหนัก, ตัวเลขดาเมจเด้ง, afterimage ตอนพุ่ง
+- ปุ่มความเร็ว x1/x2/x3 + หยุด (คีย์ 1/2/3/Space)
+- Deploy: https://fateknight.pages.dev
+
 ## Checkpoint 1 — P0/P1 battle prototype (8 ธ.ค. 2026)
 
 เสร็จแล้ว:

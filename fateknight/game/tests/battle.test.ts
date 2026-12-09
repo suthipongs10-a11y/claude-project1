@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBattle, simulate, step, type PartyMember } from '../src/core/battle';
+import { createBattle, simulate, tick, type PartyMember } from '../src/core/battle';
 import { ENCOUNTERS } from '../src/core/data';
 import { rollKnight } from '../src/core/knight';
 import { Rng, seedState } from '../src/core/rng';
@@ -18,7 +18,7 @@ function hash(x: unknown): string {
 }
 
 describe('BattleEngine', () => {
-  it('runs 100 seeded encounters without crashing and always terminates', () => {
+  it('runs 100 seeded real-time fights without crashing and always terminates', { timeout: 60000 }, () => {
     const results = { win: 0, loss: 0 };
     for (let i = 0; i < 100; i++) {
       const enc = ENCOUNTERS[i % ENCOUNTERS.length];
@@ -44,7 +44,7 @@ describe('BattleEngine', () => {
 
   it('resumes from a JSON save mid-battle with no reroll', () => {
     const a = createBattle(party(3), ENCOUNTERS[3], 4, 'resume');
-    for (let i = 0; i < 17; i++) step(a);
+    for (let i = 0; i < 900; i++) tick(a);
     const saved = JSON.stringify(a);
     const restA = simulate(a);
     const b = JSON.parse(saved);

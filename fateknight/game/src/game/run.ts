@@ -1,10 +1,11 @@
 /** A tower run (GDD ch.03/14): party HP and Death's Door persist between floors; the fallen stay fallen. */
 import { CLASSES, ENCOUNTERS, ENEMIES } from '../core/data';
-import { derive, rollKnight, type KnightInstance } from '../core/knight';
+import { rollKnight, type KnightInstance } from '../core/knight';
 import { Rng, seedState } from '../core/rng';
 import type { BattleState, PartyMember } from '../core/battle';
 
-export interface RunMember { knight: KnightInstance; slot: number; hp: number; ddUsed: boolean; fallen: boolean }
+/** hp undefined = full health (battle max HP is derived + tuned inside the engine) */
+export interface RunMember { knight: KnightInstance; slot: number; hp?: number; ddUsed: boolean; fallen: boolean }
 
 export interface FallenRecord { name: string; classId: string; floor: number; cause: string; level: number }
 
@@ -23,7 +24,7 @@ export function newRun(seed = 'run-' + Date.now()): RunState {
   const lineup: [string, number][] = [['K003', 0], ['K042', 1], ['K031', 2], ['K021', 3], ['K062', 4]];
   const members = lineup.map(([cls, slot], i) => {
     const k = rollKnight(rng, cls, `${seed}-k${i}`, i === 1 ? 2 : 0, 3);
-    return { knight: k, slot, hp: derive(k).maxHp, ddUsed: false, fallen: false };
+    return { knight: k, slot, hp: undefined, ddUsed: false, fallen: false };
   });
   return { seed, floor: 1, members, fallen: [], battles: 0 };
 }
@@ -53,8 +54,7 @@ export function settle(run: RunState, b: BattleState): string[] {
       fell.push(m.knight.name);
     } else {
       // short breather between floors: recover 20% max HP
-      const max = derive(m.knight).maxHp;
-      m.hp = Math.min(max, m.hp + Math.floor(max * 0.2));
+      m.hp = Math.min(u.maxHp, u.hp + Math.floor(u.maxHp * 0.2));
     }
   }
   run.battles++;

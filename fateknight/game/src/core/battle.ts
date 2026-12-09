@@ -1,68 +1,91 @@
 /**
- * Deterministic turn-based BattleEngine (GDD ch.11-14).
+ * Real-time auto battle engine (replaces the GDD ch.11 turn-based baseline at the owner's request).
  *
- * The state is plain JSON (save/resume friendly). `step()` advances one beat
- * (round start, one actor's action, or round end) and returns events that the
- * presentation layer animates. Presentation never mutates battle state.
+ * Deterministic: a fixed 60 Hz tick + seeded RNG, iteration in stable unit order, and a plain-JSON
+ * state. The presentation feeds elapsed time (it may slow time for hit-stop / ultimates) and
+ * consumes events; it never mutates battle state. Same seed + same ticks => same fight.
  */
 import { ENEMIES, SKILLS, CLASSES, type EncounterDef, type SkillDef, type StatusId, type Effect } from './data';
 import { derive, type KnightInstance } from './knight';
 import { Rng, seedState, type RngState } from './rng';
 
-export type Side = 'p' | 'e';
+export const DT = 1 / 60;
+const FIGHT_LIMIT = 150; // seconds
+const RAGE_START = 45;
+const COOLDOWN_SEC = 3.2; // per GDD "round" of cooldown
+const STATUS_SEC = 3; // per GDD "round" of status duration
+/** Playtest tuning knobs on top of GDD appendix C baselines. */
+export const TUNE = { hpScale: 2.4, enemyHp: 2.0, enemyAtk: 1.9, bossHp: 2.0, bossAtk: 0.75 };
 
-export interface Status { id: StatusId; turns: number; stacks: number; power: number }
+export type Side = 'p' | 'e';
+export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
+
+export interface Action {
+  skill: string;
+  targets: string[];
+  t: number;
+  windup: number;
+  total: number;
+  resolved: boolean;
+}
 
 export interface Unit {
   id: string;
   side: Side;
-  slot: number; // 0-1 front, 2-4 back
+  slot: number;
   defId: string;
   name: string;
   sprite: string;
   knightUuid?: string;
+  boss: boolean;
+  melee: boolean;
+  reach: number;
+  x: number; y: number; homeX: number; homeY: number; vx: number; face: 1 | -1;
+  moving: boolean;
   maxHp: number; hp: number;
   patk: number; matk: number; armor: number; resist: number;
   speed: number; crit: number; dex: number; agi: number; wis: number;
   energy: number;
   cd: Record<string, number>;
+  atkCd: number;
   basic: string;
   skills: string[];
   ultimate?: string;
-  autoUlt: boolean;
+  pattern?: { skill: string; every: number; first: number; next: number };
   statuses: Status[];
   barrier: number;
   guardedBy?: string;
+  guardTime: number;
+  target?: string;
+  action?: Action;
   alive: boolean;
   deathsDoor: boolean;
   ddCharges: number;
-  boss: boolean;
-  breakMeter: number;
   tally: { dmg: number; heal: number; kills: number; guarded: number };
 }
 
-export interface Intent { skill: string; target: string }
+export interface Projectile { id: number; src: string; tgt: string; skill: string; t: number; dur: number }
 
 export interface BattleState {
-  version: 1;
+  version: 2;
   rng: RngState;
   floor: number;
-  round: number;
-  phase: 'round_start' | 'acting' | 'round_end' | 'done';
-  queue: string[];
+  time: number;
   units: Unit[];
-  intents: Record<string, Intent>;
-  result?: 'win' | 'loss' | 'retreat';
-  log: number; // events emitted so far (for replay hashes)
+  projectiles: Projectile[];
+  nextPid: number;
+  rage: number;
+  phase: 'fight' | 'done';
+  result?: 'win' | 'loss';
 }
 
 export type BattleEvent =
-  | { t: 'round'; n: number }
-  | { t: 'intent'; unit: string; skill: string; target: string }
-  | { t: 'turn'; unit: string }
-  | { t: 'skip'; unit: string; reason: 'stun' }
-  | { t: 'act'; unit: string; skill: string; targets: string[]; ultimate: boolean }
-  | { t: 'damage'; unit: string; source: string; amount: number; absorbed: number; crit: boolean; hp: number; dot?: StatusId }
+  | { t: 'cast'; unit: string; skill: string; targets: string[]; ultimate: boolean; windup: number }
+  | { t: 'telegraph'; unit: string; skill: string; target: string; dur: number }
+  | { t: 'strike'; unit: string; skill: string; targets: string[] }
+  | { t: 'proj'; id: number; unit: string; target: string; skill: string; dur: number }
+  | { t: 'dash'; unit: string; fromX: number; toX: number }
+  | { t: 'damage'; unit: string; source: string; skill?: string; amount: number; absorbed: number; crit: boolean; hp: number; dot?: StatusId; heavy?: boolean }
   | { t: 'miss'; unit: string; source: string }
   | { t: 'heal'; unit: string; amount: number; hp: number }
   | { t: 'barrier'; unit: string; amount: number; total: number }
@@ -72,14 +95,13 @@ export type BattleEvent =
   | { t: 'selfcost'; unit: string; amount: number; hp: number }
   | { t: 'deathsdoor'; unit: string }
   | { t: 'death'; unit: string; killer?: string }
-  | { t: 'energy'; unit: string; value: number }
   | { t: 'rage'; pct: number }
   | { t: 'end'; result: 'win' | 'loss' };
 
-const ROUND_LIMIT = 30;
-/** Playtest tuning knobs on top of GDD appendix C baselines (raw values made P1 fights trivial). */
-export const TUNE = { enemyHp: 2.0, enemyAtk: 1.9, bossHp: 2.6 };
-const RAGE_START = 12;
+// ------------------------------------------------------------------ layout
+/** feet positions for player slots 0-4 (front 0-1, back 2-4); enemies mirror on x. */
+export const SLOT_POS: [number, number][] = [[226, 268], [244, 300], [150, 258], [124, 284], [154, 312]];
+const ARENA = { minX: 30, maxX: 610, minY: 238, maxY: 330 };
 
 // ------------------------------------------------------------------ setup
 export interface PartyMember { knight: KnightInstance; slot: number; deathsDoorUsed?: boolean; hp?: number }
@@ -89,150 +111,162 @@ export function enemyStatFactor(floor: number): number {
   return 1 + 0.045 * f + 0.0007 * f * f;
 }
 
+function baseUnit(partial: Partial<Unit> & Pick<Unit, 'id' | 'side' | 'slot'>): Unit {
+  const [px, py] = SLOT_POS[partial.slot];
+  // spawn slightly off-screen so both sides charge in
+  const x = partial.side === 'p' ? px - 40 : 640 - px + 40;
+  return {
+    defId: '', name: '', sprite: '', boss: false, melee: true, reach: 24,
+    x, y: py, homeX: partial.side === 'p' ? px : 640 - px, homeY: py, vx: 0, face: partial.side === 'p' ? 1 : -1, moving: false,
+    maxHp: 1, hp: 1, patk: 1, matk: 1, armor: 0, resist: 0, speed: 50, crit: 0.05, dex: 10, agi: 10, wis: 5,
+    energy: 0, cd: {}, atkCd: 0.4 + partial.slot * 0.15, basic: 'BASIC_MELEE', skills: [], statuses: [], barrier: 0, guardTime: 0,
+    alive: true, deathsDoor: false, ddCharges: 0, tally: { dmg: 0, heal: 0, kills: 0, guarded: 0 },
+    ...partial,
+  } as Unit;
+}
+
 export function createBattle(party: PartyMember[], enc: EncounterDef, floor: number, seed: number | string): BattleState {
   const units: Unit[] = [];
   for (const m of party) {
     const k = m.knight;
     const c = CLASSES[k.classId];
     const d = derive(k);
-    units.push({
+    const melee = c.range === 'melee';
+    units.push(baseUnit({
       id: `p${m.slot}`, side: 'p', slot: m.slot, defId: c.id, name: k.name, sprite: c.sprite, knightUuid: k.uuid,
-      maxHp: d.maxHp, hp: Math.max(1, Math.min(d.maxHp, m.hp ?? d.maxHp)), patk: d.patk, matk: d.matk, armor: d.armor, resist: d.resist,
+      melee, reach: melee ? 24 : 240,
+      maxHp: Math.floor(d.maxHp * TUNE.hpScale), hp: Math.max(1, Math.min(Math.floor(d.maxHp * TUNE.hpScale), m.hp ?? Math.floor(d.maxHp * TUNE.hpScale))), patk: d.patk, matk: d.matk, armor: d.armor, resist: d.resist,
       speed: d.speed, crit: d.crit, dex: d.stats.DEX, agi: d.stats.AGI, wis: d.stats.WIS,
-      energy: 0, cd: {}, basic: c.range === 'melee' ? 'BASIC_MELEE' : c.id === 'K062' ? 'BASIC_MAGIC' : 'BASIC_RANGED',
-      skills: [c.skills[0]], ultimate: c.skills[1], autoUlt: true, statuses: [], barrier: 0,
-      alive: true, deathsDoor: !!m.deathsDoorUsed, ddCharges: m.deathsDoorUsed ? 0 : 1, boss: false, breakMeter: 0,
-      tally: { dmg: 0, heal: 0, kills: 0, guarded: 0 },
-    });
+      basic: melee ? 'BASIC_MELEE' : c.id === 'K062' ? 'BASIC_MAGIC' : 'BASIC_RANGED',
+      skills: [c.skills[0]], ultimate: c.skills[1],
+      deathsDoor: !!m.deathsDoorUsed, ddCharges: m.deathsDoorUsed ? 0 : 1,
+    }));
   }
   const fac = enemyStatFactor(floor);
   enc.slots.forEach((eid, slot) => {
     if (!eid) return;
     const e = ENEMIES[eid];
-    const hp = Math.floor(e.hp * fac * (e.boss ? TUNE.bossHp : TUNE.enemyHp));
-    units.push({
-      id: `e${slot}`, side: 'e', slot, defId: e.id, name: e.name, sprite: e.sprite,
-      maxHp: hp, hp, patk: Math.floor(e.atk * fac * TUNE.enemyAtk), matk: Math.floor(e.atk * fac * TUNE.enemyAtk), armor: e.armor, resist: e.resist,
-      speed: e.speed, crit: 0.05, dex: e.dex, agi: e.agi, wis: 5,
-      energy: 0, cd: {}, basic: e.basic, skills: [...e.skills], autoUlt: false, statuses: [], barrier: 0,
-      alive: true, deathsDoor: false, ddCharges: 0, boss: !!e.boss, breakMeter: 0,
-      tally: { dmg: 0, heal: 0, kills: 0, guarded: 0 },
-    });
+    const hp = Math.floor(e.hp * fac * TUNE.hpScale * (e.boss ? TUNE.bossHp : TUNE.enemyHp));
+    const atk = Math.floor(e.atk * fac * TUNE.enemyAtk * (e.boss ? TUNE.bossAtk : 1));
+    units.push(baseUnit({
+      id: `e${slot}`, side: 'e', slot, defId: e.id, name: e.name, sprite: e.sprite, boss: !!e.boss,
+      melee: e.range === 'melee', reach: e.range === 'melee' ? (e.boss ? 34 : 24) : 230,
+      maxHp: hp, hp, patk: atk, matk: atk, armor: e.armor, resist: e.resist, speed: e.speed, dex: e.dex, agi: e.agi,
+      basic: e.basic, skills: [...e.skills],
+      pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2 } : undefined,
+    }));
   });
-  return { version: 1, rng: seedState(seed), floor, round: 0, phase: 'round_start', queue: [], units, intents: {}, log: 0 };
+  return { version: 2, rng: seedState(seed), floor, time: 0, units, projectiles: [], nextPid: 1, rage: 0, phase: 'fight' };
 }
 
 // ------------------------------------------------------------------ helpers
 const byId = (s: BattleState, id: string) => s.units.find(u => u.id === id)!;
-const alive = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side === side);
+const living = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side === side);
 const foe = (side: Side): Side => (side === 'p' ? 'e' : 'p');
-const hasStatus = (u: Unit, id: StatusId) => u.statuses.some(x => x.id === id);
+const has = (u: Unit, id: StatusId) => u.statuses.some(x => x.id === id);
 const hpPct = (u: Unit) => u.hp / u.maxHp;
-const effSpeed = (u: Unit) => Math.floor(u.speed * (hasStatus(u, 'slow') ? 0.8 : 1));
+const dist = (a: Unit, b: Unit) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.6);
+const moveSpeed = (u: Unit) => (u.boss ? 70 : 80 + u.agi * 1.5) * (has(u, 'slow') ? 0.6 : 1);
+const atkInterval = (u: Unit) => Math.min(2.2, Math.max(0.7, 1.5 * 70 / (u.speed * (has(u, 'slow') ? 0.8 : 1))));
+const isHostile = (sk: SkillDef) => sk.target.startsWith('enemy');
 
-export function peekActor(s: BattleState): Unit | undefined {
-  if (s.phase !== 'acting') return undefined;
-  for (const id of s.queue) {
-    const u = byId(s, id);
-    if (u.alive) return u;
-  }
-  return undefined;
+function nearest(s: BattleState, u: Unit, pool: Unit[]): Unit | undefined {
+  return pool.slice().sort((a, b) => dist(u, a) - dist(u, b) || a.id.localeCompare(b.id))[0];
 }
 
-// ------------------------------------------------------------------ targeting
-function pickTargets(s: BattleState, rng: Rng, actor: Unit, sk: SkillDef, forced?: string): Unit[] {
-  const enemies = alive(s, foe(actor.side));
-  const allies = alive(s, actor.side);
-  if (sk.target === 'self') return [actor];
-  if (sk.target === 'ally_all') return allies;
-  if (sk.target === 'ally_lowest') {
-    const pool = sk.effects.some(e => e.kind === 'guard') ? allies.filter(a => a.id !== actor.id) : allies;
-    const list = (pool.length ? pool : allies).slice().sort((a, b) => hpPct(a) - hpPct(b) || a.id.localeCompare(b.id));
-    return [list[0]];
+function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
+  const enemies = living(s, foe(u.side));
+  const allies = living(s, u.side);
+  switch (sk.target) {
+    case 'self': return [u];
+    case 'ally_all': return allies;
+    case 'ally_lowest': {
+      const guard = sk.effects.some(e => e.kind === 'guard');
+      const pool = guard ? allies.filter(a => a.id !== u.id) : allies;
+      const list = (pool.length ? pool : allies).slice().sort((a, b) => hpPct(a) - hpPct(b) || a.id.localeCompare(b.id));
+      return list.length ? [list[0]] : [];
+    }
   }
   if (!enemies.length) return [];
-  if (forced) {
-    const f = enemies.find(e => e.id === forced);
-    if (f) return [f];
-  }
   if (sk.target === 'enemy_all') return enemies;
-  const front = enemies.filter(e => e.slot < 2);
-  const back = enemies.filter(e => e.slot >= 2);
-  if (sk.target === 'enemy_any_lowest') {
-    return [enemies.slice().sort((a, b) => hpPct(a) - hpPct(b) || a.id.localeCompare(b.id))[0]];
+  if (sk.target === 'enemy_any_lowest') return [enemies.slice().sort((a, b) => hpPct(a) - hpPct(b) || a.id.localeCompare(b.id))[0]];
+  if (sk.target === 'enemy_back') {
+    const back = enemies.filter(e => e.slot >= 2);
+    return [nearest(s, u, back.length ? back : enemies)!];
   }
-  if (sk.target === 'enemy_back') return [rng.pick(back.length ? back : front)];
-  const primary = rng.pick(front.length ? front : back);
+  // melee-style: keep current target if alive, else nearest (front row first)
+  let primary = u.target ? enemies.find(e => e.id === u.target) : undefined;
+  if (!primary) {
+    // nearest, but spread out: each ally already on a target makes it 30px "further"
+    const load = (e: Unit) => s.units.filter(a => a.alive && a.side === u.side && a.melee && a.id !== u.id && a.target === e.id).length;
+    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0);
+    primary = enemies.slice().sort((a, b) => score(a) - score(b) || a.id.localeCompare(b.id))[0];
+  }
   if (sk.target === 'enemy_line2') {
-    const lane = primary.slot === 0 ? [2, 3] : primary.slot === 1 ? [3, 4] : [];
-    const second = back.find(b => lane.includes(b.slot) && b.id !== primary.id);
-    return second ? [primary, second] : [primary];
+    const behind = enemies.filter(e => e.id !== primary!.id).sort((a, b) => Math.abs(a.y - primary!.y) - Math.abs(b.y - primary!.y) || a.id.localeCompare(b.id))[0];
+    return behind ? [primary, behind] : [primary];
   }
   return [primary];
 }
 
-function chooseSkill(s: BattleState, u: Unit): string {
-  if (u.ultimate && u.autoUlt && u.energy >= 100) return u.ultimate;
-  const def = u.side === 'e' ? ENEMIES[u.defId] : undefined;
-  if (def?.pattern) {
-    const p = def.pattern;
-    if (s.round >= p.first && (s.round - p.first) % p.every === 0) return p.skill;
-  }
+function chooseSkill(s: BattleState, u: Unit): string | undefined {
+  if (u.pattern && s.time >= u.pattern.next) return u.pattern.skill;
+  if (u.ultimate && u.energy >= 100) return u.ultimate;
   for (const id of u.skills) {
     if ((u.cd[id] ?? 0) > 0) continue;
     const sk = SKILLS[id];
     if (sk.when === 'ally_hurt') {
       const guard = sk.effects.some(e => e.kind === 'guard');
-      const hurt = alive(s, u.side).some(a => (!guard || a.id !== u.id) && hpPct(a) < 0.7 && !(guard && a.guardedBy));
+      const hurt = living(s, u.side).some(a => (!guard || a.id !== u.id) && hpPct(a) < 0.7 && !(guard && a.guardedBy));
       if (!hurt) continue;
     }
     return id;
   }
-  return u.basic;
+  return u.atkCd <= 0 ? u.basic : undefined;
 }
 
-// ------------------------------------------------------------------ core resolution
+// ------------------------------------------------------------------ resolution
 function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[]) {
-  if (id === 'stun' && u.boss) {
-    u.breakMeter += 30;
-    if (u.breakMeter < 100) return;
-    u.breakMeter = 0;
-  }
+  const time = turns * STATUS_SEC;
   const ex = u.statuses.find(x => x.id === id);
   if (ex) {
-    ex.turns = Math.max(ex.turns, turns);
+    ex.time = Math.max(ex.time, time);
     if (id === 'poison' || id === 'burn') ex.stacks = Math.min(3, ex.stacks + stacks);
     ex.power = Math.max(ex.power, power);
   } else {
-    u.statuses.push({ id, turns, stacks: Math.max(1, stacks), power });
+    if (id === 'stun' && u.boss) return; // bosses use a break meter (later); never stun-locked
+    u.statuses.push({ id, time, stacks: Math.max(1, stacks), power, tick: 1 });
   }
   ev.push({ t: 'status', unit: u.id, status: id, on: true, stacks: u.statuses.find(x => x.id === id)!.stacks });
 }
 
-function rageMul(s: BattleState, u: Unit): number {
-  if (u.side !== 'e' || s.round <= RAGE_START) return 1;
-  return 1 + Math.min(0.5, Math.floor((s.round - RAGE_START) / 3 + 1) * 0.1);
+function rageMul(s: BattleState, u: Unit) {
+  return u.side === 'e' ? 1 + s.rage : 1;
 }
 
-function applyLethal(s: BattleState, target: Unit, ev: BattleEvent[], killer?: Unit) {
-  if (target.hp > 0) return;
-  if (target.side === 'p' && target.ddCharges > 0) {
-    target.ddCharges--;
-    target.deathsDoor = true;
-    target.hp = 1;
-    ev.push({ t: 'deathsdoor', unit: target.id });
+function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
+  if (tgt.hp > 0) return;
+  if (tgt.side === 'p' && tgt.ddCharges > 0) {
+    tgt.ddCharges--;
+    tgt.deathsDoor = true;
+    tgt.hp = 1;
+    ev.push({ t: 'deathsdoor', unit: tgt.id });
     return;
   }
-  target.hp = 0;
-  target.alive = false;
-  target.statuses = [];
-  target.barrier = 0;
-  for (const u of s.units) if (u.guardedBy === target.id) u.guardedBy = undefined;
+  tgt.hp = 0;
+  tgt.alive = false;
+  tgt.statuses = [];
+  tgt.barrier = 0;
+  tgt.action = undefined;
+  for (const u of s.units) {
+    if (u.guardedBy === tgt.id) u.guardedBy = undefined;
+    if (u.target === tgt.id) u.target = undefined;
+  }
   if (killer) killer.tally.kills++;
-  ev.push({ t: 'death', unit: target.id, killer: killer?.id });
+  ev.push({ t: 'death', unit: tgt.id, killer: killer?.id });
 }
 
-function dealDamage(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, e: Extract<Effect, { kind: 'damage' }>, ev: BattleEvent[], hitOnce: Set<string>) {
+function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: Extract<Effect, { kind: 'damage' }>, ev: BattleEvent[]) {
   let tgt = tgt0;
   if (tgt.guardedBy) {
     const g = byId(s, tgt.guardedBy);
@@ -244,75 +278,61 @@ function dealDamage(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, e: Extract<
     }
   }
   if (e.type === 'physical') {
-    const hit = Math.min(1, Math.max(0.6, 0.9 + (src.dex - tgt.agi) * 0.005));
-    if (!rng.chance(hit)) {
-      ev.push({ t: 'miss', unit: tgt.id, source: src.id });
-      return;
-    }
+    const chance = Math.min(1, Math.max(0.6, 0.92 + (src.dex - tgt.agi) * 0.005));
+    if (!rng.chance(chance)) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   }
-  const atk = (e.type === 'physical' ? src.patk : src.matk) * (hasStatus(src, 'weaken') ? 0.8 : 1);
+  const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1);
   const def = e.type === 'physical' ? tgt.armor * (1 - (e.ignoreArmor ?? 0)) : tgt.resist;
   const crit = rng.chance(src.crit);
   let mods = rageMul(s, src) * (0.95 + rng.next() * 0.1);
-  if (hasStatus(tgt, 'mark')) mods *= 1.15 + (e.markBonus ?? 0);
+  if (has(tgt, 'mark')) mods *= 1.15 + (e.markBonus ?? 0);
   const raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 : 1) * mods));
   const absorbed = Math.min(tgt.barrier, raw);
   tgt.barrier -= absorbed;
   const dmg = raw - absorbed;
   tgt.hp -= dmg;
   src.tally.dmg += dmg;
-  ev.push({ t: 'damage', unit: tgt.id, source: src.id, amount: dmg, absorbed, crit, hp: Math.max(0, tgt.hp) });
-  if (tgt.hp > 0 && !hitOnce.has(tgt.id)) {
-    hitOnce.add(tgt.id);
-    tgt.energy = Math.min(100, tgt.energy + 5);
-  }
-  applyLethal(s, tgt, ev, src);
+  const heavy = !!sk.ultimate || e.coef >= 1.5 || crit;
+  if (heavy && !tgt.boss) tgt.vx += (tgt.x >= src.x ? 1 : -1) * (sk.ultimate ? 160 : 110);
+  ev.push({ t: 'damage', unit: tgt.id, source: src.id, skill: sk.id, amount: dmg, absorbed, crit, hp: Math.max(0, tgt.hp), heavy });
+  if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4);
+  lethal(s, tgt, ev, src);
 }
 
-function act(s: BattleState, rng: Rng, u: Unit, skillId: string, forcedTarget: string | undefined, ev: BattleEvent[]) {
-  const sk = SKILLS[skillId];
-  const targets = pickTargets(s, rng, u, sk, forcedTarget);
-  if (!targets.length) return;
-  ev.push({ t: 'act', unit: u.id, skill: sk.id, targets: targets.map(t => t.id), ultimate: !!sk.ultimate });
-  if (sk.ultimate) u.energy = 0;
-  else if (sk.cooldown > 0) u.cd[sk.id] = sk.cooldown;
-  const hitOnce = new Set<string>();
+/** Apply a skill's effects to the given targets (at impact / projectile arrival). */
+function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: Unit[], ev: BattleEvent[], hostileOnly = false) {
   for (const e of sk.effects) {
-    if (!u.alive) break;
+    if (!u.alive && e.kind !== 'damage' && e.kind !== 'status') break;
     switch (e.kind) {
       case 'selfCost': {
-        const amt = Math.max(1, Math.floor(u.maxHp * e.pctMaxHp));
-        // self-cost never kills (GDD: explicit sacrifice is separate)
-        const take = Math.min(amt, u.hp - 1);
+        if (hostileOnly) break;
+        const take = Math.min(Math.max(1, Math.floor(u.maxHp * e.pctMaxHp)), u.hp - 1);
         u.hp -= take;
         ev.push({ t: 'selfcost', unit: u.id, amount: take, hp: u.hp });
         break;
       }
       case 'damage':
-        for (const t of targets) if (t.alive) dealDamage(s, rng, u, t, e, ev, hitOnce);
+        for (const t of targets) if (t.alive) hit(s, rng, u, t, sk, e, ev);
+        break;
+      case 'status':
+        for (const t of targets) {
+          if (!t.alive || (e.chance !== undefined && !rng.chance(e.chance))) continue;
+          addStatus(t, e.status, e.turns, e.stacks ?? 1, Math.floor(u.patk * 0.25), ev);
+        }
         break;
       case 'heal':
         for (const t of targets) {
           if (!t.alive) continue;
-          const amt = Math.floor((10 + 2 * u.wis) * e.coef);
-          const real = Math.min(amt, t.maxHp - t.hp);
+          const real = Math.min(Math.floor((10 + 2 * u.wis) * e.coef), t.maxHp - t.hp);
           t.hp += real;
           u.tally.heal += real;
           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });
         }
         break;
-      case 'status':
-        for (const t of targets) {
-          if (!t.alive) continue;
-          if (e.chance !== undefined && !rng.chance(e.chance)) continue;
-          addStatus(t, e.status, e.turns, e.stacks ?? 1, Math.floor(u.patk * 0.25), ev);
-        }
-        break;
       case 'barrier':
         for (const t of targets) {
           if (!t.alive) continue;
-          const base = e.ofCaster ? u.maxHp : t.maxHp;
-          const amt = Math.floor(base * e.pctMaxHp);
+          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp);
           t.barrier += amt;
           ev.push({ t: 'barrier', unit: t.id, amount: amt, total: t.barrier });
         }
@@ -321,6 +341,7 @@ function act(s: BattleState, rng: Rng, u: Unit, skillId: string, forcedTarget: s
         for (const t of targets) {
           if (!t.alive || t.id === u.id) continue;
           t.guardedBy = u.id;
+          t.guardTime = 5;
           ev.push({ t: 'guard', unit: t.id, by: u.id });
         }
         break;
@@ -328,130 +349,215 @@ function act(s: BattleState, rng: Rng, u: Unit, skillId: string, forcedTarget: s
         for (const t of targets) {
           let n = e.count;
           t.statuses = t.statuses.filter(st => {
-            if (n > 0 && ['poison', 'burn', 'slow', 'mark', 'weaken', 'stun'].includes(st.id)) {
-              n--;
-              ev.push({ t: 'status', unit: t.id, status: st.id, on: false, stacks: 0 });
-              return false;
-            }
+            if (n > 0) { n--; ev.push({ t: 'status', unit: t.id, status: st.id, on: false, stacks: 0 }); return false; }
             return true;
           });
         }
         break;
     }
   }
-  if (skillId === u.basic && u.alive) u.energy = Math.min(100, u.energy + 10);
-  if (u.alive) ev.push({ t: 'energy', unit: u.id, value: u.energy });
 }
 
-function checkEnd(s: BattleState, ev: BattleEvent[]): boolean {
-  if (!alive(s, 'e').length) { s.result = 'win'; }
-  else if (!alive(s, 'p').length || s.round >= ROUND_LIMIT) { s.result = 'loss'; }
-  if (s.result) {
-    s.phase = 'done';
-    ev.push({ t: 'end', result: s.result as 'win' | 'loss' });
-    return true;
+function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], ev: BattleEvent[]) {
+  const sk = SKILLS[skillId];
+  const isPattern = u.pattern?.skill === skillId;
+  const windup = isPattern ? 1.1 : sk.ultimate ? 0.45 : skillId === u.basic ? 0.17 : 0.25;
+  const total = windup + (sk.ultimate ? 0.5 : skillId === u.basic ? 0.33 : 0.4);
+  u.action = { skill: skillId, targets: targets.map(t => t.id), t: 0, windup, total, resolved: false };
+  if (sk.ultimate) u.energy = 0;
+  else if (isPattern) u.pattern!.next = s.time + u.pattern!.every;
+  else if (skillId === u.basic) u.atkCd = atkInterval(u);
+  else if (sk.cooldown > 0) u.cd[skillId] = sk.cooldown * COOLDOWN_SEC;
+  if (isPattern) ev.push({ t: 'telegraph', unit: u.id, skill: skillId, target: targets[0].id, dur: windup });
+  ev.push({ t: 'cast', unit: u.id, skill: skillId, targets: u.action.targets, ultimate: !!sk.ultimate, windup });
+}
+
+function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
+  const a = u.action!;
+  const sk = SKILLS[a.skill];
+  let targets = a.targets.map(id => byId(s, id)).filter(t => t.alive);
+  if (!targets.length && isHostile(sk)) {
+    targets = pickTargets(s, u, sk); // original target died during wind-up
+    if (!targets.length) return;
   }
-  return false;
+  ev.push({ t: 'strike', unit: u.id, skill: a.skill, targets: targets.map(t => t.id) });
+  if (u.pattern?.skill === a.skill && targets[0]) {
+    // boss charge: dash through to the target
+    const t = targets[0];
+    const toX = t.x - u.face * u.reach;
+    ev.push({ t: 'dash', unit: u.id, fromX: u.x, toX });
+    u.x = toX;
+  }
+  if (u.melee || !isHostile(sk)) {
+    applyEffects(s, rng, u, sk, targets, ev);
+  } else {
+    applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(e => e.kind === 'selfCost') }, [], ev);
+    for (const t of targets) {
+      const d = Math.abs(t.x - u.x) + Math.abs(t.y - u.y);
+      const speed = sk.fx === 'arrow' ? 420 : 300;
+      const p: Projectile = { id: s.nextPid++, src: u.id, tgt: t.id, skill: a.skill, t: 0, dur: Math.max(0.08, d / speed) };
+      s.projectiles.push(p);
+      ev.push({ t: 'proj', id: p.id, unit: u.id, target: t.id, skill: a.skill, dur: p.dur });
+    }
+  }
+  if (a.skill === u.basic && u.alive) u.energy = Math.min(100, u.energy + 10);
 }
 
-// ------------------------------------------------------------------ public step
-export interface Command { skill?: string; target?: string }
-
-export function step(s: BattleState, cmd?: Command): BattleEvent[] {
+// ------------------------------------------------------------------ tick
+export function tick(s: BattleState): BattleEvent[] {
   const ev: BattleEvent[] = [];
   if (s.phase === 'done') return ev;
   const rng = new Rng(s.rng);
+  const prevTime = s.time;
+  s.time += DT;
 
-  if (s.phase === 'round_start') {
-    s.round++;
-    ev.push({ t: 'round', n: s.round });
-    if (s.round > RAGE_START && (s.round - RAGE_START - 1) % 3 === 0) ev.push({ t: 'rage', pct: Math.round((rageMul(s, { side: 'e' } as Unit) - 1) * 100) });
-    for (const u of s.units) {
-      if (!u.alive) continue;
-      for (const k of Object.keys(u.cd)) u.cd[k] = Math.max(0, u.cd[k] - 1);
-      u.energy = Math.min(100, u.energy + 10);
-    }
-    s.intents = {};
-    for (const u of alive(s, 'e')) {
-      const sk = chooseSkill(s, u);
-      const tg = pickTargets(s, rng, u, SKILLS[sk]);
-      if (tg.length) {
-        s.intents[u.id] = { skill: sk, target: tg[0].id };
-        ev.push({ t: 'intent', unit: u.id, skill: sk, target: tg[0].id });
-      }
-    }
-    s.queue = s.units.filter(u => u.alive)
-      .sort((a, b) => effSpeed(b) - effSpeed(a) || a.id.localeCompare(b.id))
-      .map(u => u.id);
-    s.phase = 'acting';
-  } else if (s.phase === 'acting') {
-    let u: Unit | undefined;
-    while (s.queue.length) {
-      const c = byId(s, s.queue.shift()!);
-      if (c.alive) { u = c; break; }
-    }
-    if (!u) {
-      s.phase = 'round_end';
-    } else {
-      ev.push({ t: 'turn', unit: u.id });
-      if (hasStatus(u, 'stun')) {
-        u.statuses = u.statuses.filter(x => x.id !== 'stun');
-        ev.push({ t: 'skip', unit: u.id, reason: 'stun' });
-        ev.push({ t: 'status', unit: u.id, status: 'stun', on: false, stacks: 0 });
-      } else {
-        let skill: string;
-        let target: string | undefined;
-        if (u.side === 'p' && cmd?.skill && canUse(u, cmd.skill)) {
-          skill = cmd.skill;
-          target = cmd.target;
-        } else if (u.side === 'e' && s.intents[u.id]) {
-          skill = s.intents[u.id].skill;
-          target = s.intents[u.id].target;
-        } else {
-          skill = chooseSkill(s, u);
-        }
-        act(s, rng, u, skill, target, ev);
-      }
-      if (!s.queue.some(id => byId(s, id).alive)) s.phase = 'round_end';
-      checkEnd(s, ev);
-    }
-  } else if (s.phase === 'round_end') {
-    for (const u of s.units) {
-      if (!u.alive) continue;
-      for (const st of u.statuses) {
-        if ((st.id === 'poison' || st.id === 'burn') && u.alive) {
-          const dmg = Math.max(1, st.power * st.stacks);
+  // rage after RAGE_START: +10% every 10 s, max +50%
+  const rage = s.time > RAGE_START ? Math.min(0.5, Math.floor((s.time - RAGE_START) / 10 + 1) * 0.1) : 0;
+  if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
+
+  for (const u of s.units) {
+    if (!u.alive) continue;
+    // timers
+    u.atkCd = Math.max(0, u.atkCd - DT);
+    for (const k of Object.keys(u.cd)) u.cd[k] = Math.max(0, u.cd[k] - DT);
+    u.energy = Math.min(100, u.energy + 3 * DT);
+    if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
+    // statuses: DOT once per second, expiry
+    for (const st of u.statuses) {
+      st.time -= DT;
+      if (st.id === 'poison' || st.id === 'burn') {
+        st.tick -= DT;
+        if (st.tick <= 0 && u.alive) {
+          st.tick += 1;
+          const dmg = Math.max(1, Math.floor((st.power * st.stacks) / 2));
           u.hp -= dmg;
           ev.push({ t: 'damage', unit: u.id, source: u.id, amount: dmg, absorbed: 0, crit: false, hp: Math.max(0, u.hp), dot: st.id });
-          applyLethal(s, u, ev);
+          lethal(s, u, ev);
         }
       }
-      if (!u.alive) continue;
-      u.statuses = u.statuses.filter(st => {
-        st.turns--;
-        if (st.turns <= 0) {
-          ev.push({ t: 'status', unit: u.id, status: st.id, on: false, stacks: 0 });
-          return false;
-        }
-        return true;
-      });
     }
-    if (!checkEnd(s, ev)) s.phase = 'round_start';
+    if (!u.alive) continue;
+    u.statuses = u.statuses.filter(st => {
+      if (st.time > 0) return true;
+      ev.push({ t: 'status', unit: u.id, status: st.id, on: false, stacks: 0 });
+      return false;
+    });
+    // knockback slide
+    if (u.vx) {
+      u.x += u.vx * DT;
+      u.vx *= 0.86;
+      if (Math.abs(u.vx) < 4) u.vx = 0;
+    }
+    u.moving = false;
+    if (has(u, 'stun')) { u.action = undefined; continue; }
+
+    // ongoing action
+    if (u.action) {
+      const a = u.action;
+      a.t += DT;
+      if (!a.resolved && a.t >= a.windup) { a.resolved = true; resolveAction(s, rng, u, ev); }
+      if (a.t >= a.total) u.action = undefined;
+      continue;
+    }
+
+    // decide
+    const enemies = living(s, foe(u.side));
+    if (!enemies.length) continue;
+    const skillId = chooseSkill(s, u);
+    const engageSk = SKILLS[skillId ?? u.basic];
+    const targets = pickTargets(s, u, isHostile(engageSk) ? engageSk : SKILLS[u.basic]);
+    const primary = targets[0];
+    if (primary && primary.side !== u.side) {
+      u.target = primary.id;
+      u.face = primary.x >= u.x ? 1 : -1;
+    }
+    const inRange = !primary || primary.side === u.side || dist(u, primary) <= u.reach + (primary.boss ? 10 : 0);
+    if (skillId && (inRange || !isHostile(SKILLS[skillId]))) {
+      const tg = isHostile(SKILLS[skillId]) ? targets : pickTargets(s, u, SKILLS[skillId]);
+      if (tg.length) { startAction(s, u, skillId, tg, ev); continue; }
+    }
+    // move: melee closes in; ranged walks to its post and holds
+    let gx: number, gy: number;
+    if (u.melee && primary && primary.side !== u.side) {
+      // approach from a slot-specific angle so attackers fan out around the target
+      const mates = s.units.filter(a => a.alive && a.side === u.side && a.melee && a.target === primary.id).map(a => a.id).sort();
+      const off = [0, -17, 17, -30, 30][Math.max(0, mates.indexOf(u.id))] ?? 0;
+      gx = primary.x - u.face * (u.reach - 4 - Math.abs(off) * 0.3);
+      gy = primary.y + off;
+      if (gy > ARENA.maxY - 6 || gy < ARENA.minY + 6) gy = primary.y - off;
+    } else {
+      gx = u.homeX; gy = u.homeY;
+    }
+    const dx = gx - u.x, dy = gy - u.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 2) {
+      const sp = Math.min(d, moveSpeed(u) * DT);
+      u.x += (dx / d) * sp;
+      u.y += (dy / d) * sp * 0.7;
+      u.moving = true;
+    }
   }
+
+  // soft separation so units don't stack
+  const alive = s.units.filter(u => u.alive);
+  for (let i = 0; i < alive.length; i++) {
+    for (let j = i + 1; j < alive.length; j++) {
+      const a = alive[i], b = alive[j];
+      const min = (a.boss || b.boss ? 26 : a.side === b.side ? 22 : 19);
+      const dx = b.x - a.x, dy = (b.y - a.y) * 1.6;
+      const d = Math.hypot(dx, dy);
+      if (d > 0 && d < min) {
+        const push = (min - d) * 0.3;
+        const nx = dx / d, ny = dy / d / 1.6;
+        const hold = (x: Unit) => x.boss || (!!x.action && a.side !== b.side);
+        const wa = hold(a) ? (hold(b) ? 0.15 : 0) : hold(b) ? 1 : 0.5;
+        const wb = hold(b) ? (hold(a) ? 0.15 : 0) : hold(a) ? 1 : 0.5;
+        a.x -= nx * push * wa; b.x += nx * push * wb;
+        a.y -= ny * push * wa; b.y += ny * push * wb;
+      } else if (d === 0) {
+        b.y += 1;
+      }
+    }
+  }
+  for (const u of alive) {
+    u.x = Math.min(ARENA.maxX, Math.max(ARENA.minX, u.x));
+    u.y = Math.min(ARENA.maxY, Math.max(ARENA.minY, u.y));
+  }
+
+  // projectiles
+  s.projectiles = s.projectiles.filter(p => {
+    p.t += DT;
+    if (p.t < p.dur) return true;
+    const src = byId(s, p.src);
+    const tgt = byId(s, p.tgt);
+    const sk = SKILLS[p.skill];
+    if (tgt.alive) applyEffects(s, rng, src, { ...sk, effects: sk.effects.filter(e => e.kind !== 'selfCost') }, [tgt], ev, true);
+    if (p.skill === src.basic && src.alive) { /* energy already granted on release */ }
+    return false;
+  });
+
+  // end check
+  if (!living(s, 'e').length) s.result = 'win';
+  else if (!living(s, 'p').length || (s.time >= FIGHT_LIMIT && prevTime < FIGHT_LIMIT)) s.result = 'loss';
+  if (s.result) { s.phase = 'done'; ev.push({ t: 'end', result: s.result }); }
   s.rng = rng.state;
-  s.log += ev.length;
   return ev;
 }
 
-export function canUse(u: Unit, skill: string): boolean {
-  if (skill === u.basic) return true;
-  if (skill === u.ultimate) return u.energy >= 100;
-  return u.skills.includes(skill) && (u.cd[skill] ?? 0) === 0;
+/** Advance by `seconds` of game time (fixed ticks). */
+export function advance(s: BattleState, seconds: number, carry = { acc: 0 }): BattleEvent[] {
+  carry.acc += seconds;
+  const out: BattleEvent[] = [];
+  while (carry.acc >= DT && s.phase !== 'done') {
+    carry.acc -= DT;
+    out.push(...tick(s));
+  }
+  return out;
 }
 
 /** Run to completion (tests, balance sims). */
-export function simulate(s: BattleState, maxSteps = 5000): BattleEvent[] {
+export function simulate(s: BattleState, maxSeconds = FIGHT_LIMIT + 5): BattleEvent[] {
   const all: BattleEvent[] = [];
-  for (let i = 0; i < maxSteps && s.phase !== 'done'; i++) all.push(...step(s));
+  for (let i = 0; i < maxSeconds / DT && s.phase !== 'done'; i++) all.push(...tick(s));
   return all;
 }

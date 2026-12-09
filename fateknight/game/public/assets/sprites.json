@@ -15,7 +15,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -55,7 +55,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -95,7 +95,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -135,7 +135,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -175,7 +175,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -215,7 +215,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -255,7 +255,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -295,7 +295,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -335,7 +335,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -375,7 +375,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -415,7 +415,7 @@
    "walk": {
     "row": 1,
     "frames": 6,
-    "fps": 10
+    "fps": 14
    },
    "attack": {
     "row": 2,
@@ -481,6 +481,76 @@
     "row": 6,
     "frames": 4,
     "fps": 16
+   },
+   "dust": {
+    "row": 7,
+    "frames": 5,
+    "fps": 16
+   },
+   "poison": {
+    "row": 8,
+    "frames": 4,
+    "fps": 16
+   },
+   "buff": {
+    "row": 9,
+    "frames": 3,
+    "fps": 16
+   },
+   "claw": {
+    "row": 10,
+    "frames": 4,
+    "fps": 16
+   }
+  }
+ },
+ "fxl": {
+  "file": "sprites/fxl.png",
+  "cell": 64,
+  "pivot": [
+   32,
+   50
+  ],
+  "anims": {
+   "shock": {
+    "row": 0,
+    "frames": 6,
+    "fps": 14
+   },
+   "impact": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "pillar": {
+    "row": 2,
+    "frames": 6,
+    "fps": 14
+   },
+   "runecircle": {
+    "row": 3,
+    "frames": 6,
+    "fps": 14
+   },
+   "darkslash": {
+    "row": 4,
+    "frames": 5,
+    "fps": 14
+   },
+   "fire": {
+    "row": 5,
+    "frames": 6,
+    "fps": 14
+   },
+   "telegraph": {
+    "row": 6,
+    "frames": 4,
+    "fps": 14
+   },
+   "ultaura": {
+    "row": 7,
+    "frames": 6,
+    "fps": 14
    }
   }
  }

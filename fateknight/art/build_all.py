@@ -62,6 +62,9 @@ def main():
     fximg, fxmeta = fx.build()
     fximg.save(os.path.join(OUT, 'sprites', 'fx.png'))
     manifest['fx'] = {'file': 'sprites/fx.png', 'cell': fx.C, 'pivot': [16, 16], 'anims': {k: dict(v, fps=16) for k, v in fxmeta.items()}}
+    lim, lmeta = fx.build_large()
+    lim.save(os.path.join(OUT, 'sprites', 'fxl.png'))
+    manifest['fxl'] = {'file': 'sprites/fxl.png', 'cell': fx.L, 'pivot': [32, 50], 'anims': {k: dict(v, fps=14) for k, v in lmeta.items()}}
     with open(os.path.join(OUT, 'sprites.json'), 'w') as fh:
         json.dump(manifest, fh, indent=1)
     print('built', len(manifest), 'sheets')
