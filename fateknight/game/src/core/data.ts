@@ -35,6 +35,8 @@ export type Effect =
 export type TargetShape =
   | 'enemy_front' | 'enemy_any_lowest' | 'enemy_line2' | 'enemy_all'
   | 'ally_lowest' | 'ally_all' | 'self' | 'enemy_back'
+  /** the knights standing in the front row (slots 0-1; everyone if the front row has fallen) */
+  | 'ally_front'
   /** breath: the engaged foe and the two foes standing closest to it */
   | 'enemy_cone';
 
@@ -88,7 +90,10 @@ export interface KitFx {
 
 export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder';
 /** timed boons (never cleansed, never shortened by tenacity): damage reduction, attack up, debuff ward */
-export type BuffId = 'guard' | 'atk' | 'ward';
+export type BuffId = 'guard' | 'atk' | 'ward'
+  /** guardian family: bounce part of each hit back (capped per hit), cut ranged damage, survive one lethal blow,
+   *  strike back at foes that hit a nearby ally (vigil: pct = counter power as a share of ATK) */
+  | 'reflect' | 'shelter' | 'undying' | 'vigil';
 
 export interface ClassDef {
   /** the knight's own name, from the Aura Knights character sheets */
@@ -154,6 +159,25 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['STR', 'VIT'], secondary: ['DEF', 'DEX'], range: 'melee', skills: ['SK_FLAIL_01', 'SK_FLAIL_U'], sprite: 'knight_k009_base' },
   K010: { id: 'K010', hero: 'Kael', name: 'Gauntlet Knight', nameTh: 'อัศวินหมัดเหล็ก', role: 'DPS', family: 'martial', base: B('15/12/9/14/4/6/12/8'),
     primary: ['STR', 'AGI'], secondary: ['DEX', 'VIT'], range: 'melee', skills: ['SK_FIST_01', 'SK_FIST_U'], sprite: 'knight_k010_base' },
+  // Guardian family (GDD appendix A2, K011-K020; K003 Shield Knight and K019 Aegis Knight above)
+  K011: { id: 'K011', hero: 'Edric', name: 'Guardian Knight', nameTh: 'อัศวินผู้พิทักษ์', role: 'Tank', family: 'guardian', base: B('10/18/16/7/4/10/8/8'),
+    primary: ['VIT', 'DEF'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_OATH_01', 'SK_OATH_U'], sprite: 'knight_k011_base' },
+  K012: { id: 'K012', hero: 'Dunhald', name: 'Fortress Knight', nameTh: 'อัศวินป้อมปราการ', role: 'Tank', family: 'guardian', base: B('9/19/19/4/4/9/7/8'),
+    primary: ['DEF', 'VIT'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_FORT_01', 'SK_FORT_U'], sprite: 'knight_k012_base' },
+  K013: { id: 'K013', hero: 'Maera', name: 'Iron Knight', nameTh: 'อัศวินเหล็กกล้า', role: 'DPS', family: 'guardian', base: B('15/14/12/10/4/6/11/8'),
+    primary: ['STR', 'DEF'], secondary: ['VIT', 'DEX'], range: 'melee', skills: ['SK_IRON_01', 'SK_IRON_U'], sprite: 'knight_k013_base' },
+  K014: { id: 'K014', hero: 'Corvin', name: 'Sentinel Knight', nameTh: 'อัศวินยามเฝ้า', role: 'Control', family: 'guardian', base: B('12/15/13/9/5/8/12/8'),
+    primary: ['STR', 'DEX'], secondary: ['VIT', 'DEF'], range: 'melee', skills: ['SK_WATCH_01', 'SK_WATCH_U'], sprite: 'knight_k014_base' },
+  K015: { id: 'K015', hero: 'Brigit', name: 'Bastion Knight', nameTh: 'อัศวินกำแพงเมือง', role: 'Support', family: 'guardian', base: B('9/15/14/7/6/13/8/8'),
+    primary: ['VIT', 'WIS'], secondary: ['DEF', 'STR'], range: 'melee', skills: ['SK_WALL_01', 'SK_WALL_U'], sprite: 'knight_k015_base' },
+  K016: { id: 'K016', hero: 'Isolde', name: 'Royal Guard', nameTh: 'ราชองครักษ์', role: 'Support', family: 'guardian', base: B('11/14/12/10/6/12/9/8'),
+    primary: ['WIS', 'VIT'], secondary: ['STR', 'AGI'], range: 'melee', skills: ['SK_ROYAL_01', 'SK_ROYAL_U'], sprite: 'knight_k016_base' },
+  K017: { id: 'K017', hero: 'Roderic', name: 'Tower Knight', nameTh: 'อัศวินหอคอย', role: 'Tank', family: 'guardian', base: B('9/17/17/6/4/10/8/8'),
+    primary: ['VIT', 'DEF'], secondary: ['WIS', 'STR'], range: 'melee', skills: ['SK_TOWER_01', 'SK_TOWER_U'], sprite: 'knight_k017_base' },
+  K018: { id: 'K018', hero: 'Seren', name: 'Mirror Knight', nameTh: 'อัศวินกระจก', role: 'Control', family: 'guardian', base: B('10/15/14/9/8/10/9/8'),
+    primary: ['VIT', 'INT'], secondary: ['DEF', 'STR'], range: 'melee', skills: ['SK_MIRROR_01', 'SK_MIRROR_U'], sprite: 'knight_k018_base' },
+  K020: { id: 'K020', hero: 'Vardek', name: 'Immortal Knight', nameTh: 'อัศวินอมตะ', role: 'Tank', family: 'guardian', base: B('12/19/14/6/4/8/8/8'),
+    primary: ['VIT', 'STR'], secondary: ['DEF', 'WIS'], range: 'melee', skills: ['SK_LAST_01', 'SK_LAST_U'], sprite: 'knight_k020_base' },
   // Dragon family (GDD appendix A5, K081-K090)
   K081: { id: 'K081', hero: 'Draevor', name: 'Dragon Knight', nameTh: 'อัศวินมังกร', role: 'DPS', family: 'dragon', base: B('15/13/10/10/6/6/11/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DRAKE_01', 'SK_DRAKE_U'], sprite: 'knight_k081_base' },
@@ -307,6 +331,62 @@ export const SKILLS: Record<string, SkillDef> = {
     kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' },
       { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'stagger', sec: 0.6, brk: 30 }] },
+  // ---- Guardian family (K011-K018, K020)
+  SK_OATH_01: { id: 'SK_OATH_01', name: 'Guardian Oath', target: 'ally_lowest', cooldown: 3, anim: 'guard', fx: 'shield', when: 'ally_hurt',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'guard' }, { kind: 'buff', buff: 'guard', pct: 0.3, turns: 2, to: 'self' }] },
+  SK_OATH_U: { id: 'SK_OATH_U', name: 'Sworn Bulwark', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }, { kind: 'buff', buff: 'guard', pct: 0.5, turns: 3, to: 'self' }, { kind: 'taunt', radius: 140 }] },
+  SK_FORT_01: { id: 'SK_FORT_01', name: 'Fortify', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'guard', pct: 0.45, turns: 3 }, { kind: 'taunt', radius: 120 }] },
+  SK_FORT_U: { id: 'SK_FORT_U', name: 'Citadel', target: 'ally_front', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'guard', pct: 0.3, turns: 3 }, { kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }, { kind: 'taunt', radius: 160 }] },
+  SK_IRON_01: { id: 'SK_IRON_01', name: 'Iron Cleave', target: 'enemy_front', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.3, type: 'physical' }, { kind: 'buff', buff: 'guard', pct: 0.35, turns: 3, to: 'self' }] },
+  SK_IRON_U: { id: 'SK_IRON_U', name: 'Iron Tempest', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.5, type: 'physical' }, { kind: 'buff', buff: 'guard', pct: 0.35, turns: 3, to: 'self' }] },
+  SK_WATCH_01: { id: 'SK_WATCH_01', name: 'Watch', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'attack', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.9, type: 'physical' }, { kind: 'status', status: 'slow', turns: 2 }, { kind: 'buff', buff: 'vigil', pct: 0.8, turns: 3, to: 'self' }] },
+  SK_WATCH_U: { id: 'SK_WATCH_U', name: 'Halt!', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.5, chance: 0.7 },
+      { kind: 'buff', buff: 'vigil', pct: 1.1, turns: 3, to: 'self' }] },
+  SK_WALL_01: { id: 'SK_WALL_01', name: 'Raise Wall', target: 'ally_front', cooldown: 3, anim: 'cast', fx: 'shield', when: 'ally_hurt',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }] },
+  SK_WALL_U: { id: 'SK_WALL_U', name: 'Great Wall', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.12, ofCaster: true }, { kind: 'buff', buff: 'guard', pct: 0.15, turns: 3 }, { kind: 'cleanse', count: 1 }] },
+  SK_ROYAL_01: { id: 'SK_ROYAL_01', name: 'Royal Escort', target: 'ally_lowest', cooldown: 3, anim: 'guard', fx: 'shield', when: 'ally_hurt',
+    kit: { cast: 'guard', hit: 'bless' },
+    effects: [{ kind: 'guard' }, { kind: 'heal', coef: 1.3 }, { kind: 'buff', buff: 'atk', pct: 0.12, turns: 2 }] },
+  SK_ROYAL_U: { id: 'SK_ROYAL_U', name: 'Royal Decree', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'heal', coef: 1.0 }, { kind: 'cleanse', count: 1 }, { kind: 'buff', buff: 'atk', pct: 0.15, turns: 3 }, { kind: 'barrier', pctMaxHp: 0.06, ofCaster: true }] },
+  SK_TOWER_01: { id: 'SK_TOWER_01', name: 'Tower Shield', target: 'ally_all', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'shelter', pct: 0.35, turns: 2 }] },
+  SK_TOWER_U: { id: 'SK_TOWER_U', name: 'Siege Wall', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'shelter', pct: 0.5, turns: 3 }, { kind: 'barrier', pctMaxHp: 0.08, ofCaster: true }, { kind: 'taunt', radius: 140 }] },
+  SK_MIRROR_01: { id: 'SK_MIRROR_01', name: 'Mirror Guard', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'reflect', pct: 0.5, turns: 3 }, { kind: 'taunt', radius: 120 }] },
+  SK_MIRROR_U: { id: 'SK_MIRROR_U', name: 'Hall of Mirrors', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'shield',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'reflect', pct: 0.3, turns: 3 }, { kind: 'buff', buff: 'ward', pct: 0, turns: 3, charges: 1 }] },
+  SK_LAST_01: { id: 'SK_LAST_01', name: 'Last Stand', target: 'self', cooldown: 6, anim: 'guard', fx: 'dark',
+    kit: { cast: 'guard', hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'undying', pct: 0, turns: 3, charges: 1 }, { kind: 'buff', buff: 'guard', pct: 0.25, turns: 2 }, { kind: 'taunt', radius: 120 }] },
+  SK_LAST_U: { id: 'SK_LAST_U', name: 'Deathless Vow', target: 'ally_front', cooldown: 0, ultimate: true, anim: 'guard', fx: 'dark',
+    kit: { ult: true, hit: 'guard' },
+    effects: [{ kind: 'buff', buff: 'undying', pct: 0, turns: 3, charges: 1 }, { kind: 'barrier', pctMaxHp: 0.06, ofCaster: true }, { kind: 'taunt', radius: 140 }] },
   // ---- Dragon family (K081-K090)
   BASIC_BONE: { id: 'BASIC_BONE', name: 'Bone Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },

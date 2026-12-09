@@ -43,11 +43,13 @@ const PATH_WHY: Record<FatePath, string> = {
 const TARGET_TH: Record<TargetShape, string> = {
   enemy_front: 'ศัตรูที่อยู่ใกล้สุด', enemy_any_lowest: 'ศัตรูที่ HP เหลือน้อยสุด', enemy_line2: 'ศัตรู 2 ตัวหน้าสุด', enemy_all: 'ศัตรูทุกตัว',
   ally_lowest: 'เพื่อนที่ HP เหลือน้อยสุด', ally_all: 'เพื่อนทั้งทีม', self: 'ตัวเอง', enemy_back: 'ศัตรูแนวหลัง',
-  enemy_cone: 'ศัตรูตรงหน้าและอีก 2 ตัวที่ยืนใกล้กัน (ลมหายใจ)',
+  enemy_cone: 'ศัตรูตรงหน้าและอีก 2 ตัวที่ยืนใกล้กัน (ลมหายใจ)', ally_front: 'เพื่อนแนวหน้า',
 };
 const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง', weaken: 'อ่อนแรง',
   curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)', sunder: 'เกราะแตก (เกราะและต้านเวท -25%)' };
-const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ' };
+const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ',
+  reflect: 'สะท้อนดาเมจกลับ (ไม่เกิน 10% HP สูงสุดต่อครั้ง)', shelter: 'ลดดาเมจจากระยะไกล', undying: 'ไม่ล้มเมื่อโดนท่าปิดฉาก (ค้าง HP 1)',
+  vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ' };
 const STATUS_SEC = 3; // same as battle.ts
 
 function effectText(e: Effect, healer: boolean): string {
@@ -71,6 +73,9 @@ function effectText(e: Effect, healer: boolean): string {
       const who = e.to ? `${TARGET_TH[e.to]}: ` : '';
       const sec = `${(e.turns * STATUS_SEC).toFixed(0)} วิ`;
       if (e.buff === 'ward') return `${who}${BUFF_TH.ward} กันได้ ${e.charges ?? 1} ครั้ง นาน ${sec}`;
+      if (e.buff === 'undying') return `${who}${BUFF_TH.undying} ${e.charges ?? 1} ครั้ง ภายใน ${sec}`;
+      if (e.buff === 'vigil') return `${who}${BUFF_TH.vigil} แรง ${Math.round(e.pct * 100)}% ATK (วิละครั้ง) นาน ${sec}`;
+      if (e.buff === 'reflect' || e.buff === 'shelter') return `${who}${BUFF_TH[e.buff]} ${Math.round(e.pct * 100)}% นาน ${sec}`;
       const fam = e.family ? ` (ตระกูล${e.family === 'dragon' ? 'มังกร' : e.family} +${Math.round((e.famPct ?? e.pct) * 100)}%)` : '';
       return `${who}${BUFF_TH[e.buff]} ${e.buff === 'guard' ? '-' : '+'}${Math.round(e.pct * 100)}%${fam} นาน ${sec}`;
     }

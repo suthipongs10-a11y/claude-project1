@@ -41,7 +41,7 @@ WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornbla
         'crescent': 21, 'crossbow': 9,
         'runeblade': 23, 'scythe': 27, 'trident': 22, 'greataxe': 22, 'halberd': 28, 'spear': 30,
         'maul': 21, 'orbstaff': 21, 'sceptre': 17,
-        'lance': 31, 'greathammer': 22, 'flail': 17, 'fist': 6, 'axe': 25}
+        'lance': 31, 'greathammer': 22, 'flail': 17, 'fist': 6, 'axe': 25, 'morningstar': 18}
 # pole weapons that carry a glowing head (orb) instead of a charged edge
 STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
@@ -52,7 +52,7 @@ HORNS = {
              (-3, -12), (-1, -10)],
     'crown': [(-2, -6), (1, -7), (3, -12), (1, -9), (-1, -15), (-3, -9), (-5, -13), (-5, -7)],
 }
-SHIELDS = ('kite', 'tower', 'round', 'tablet')
+SHIELDS = ('kite', 'tower', 'round', 'tablet', 'castle', 'door', 'mirror')
 # helm crests: lists of (base_a, base_b, tip) triangles in head space (x forward, y down)
 CRESTS = {
     'fins':  [((-4, -6), (2, -7), (-7, -16)), ((-6, -4), (-5, 0), (-13, -8)), ((1, -7), (5, -6), (3, -12)),
@@ -136,6 +136,9 @@ class Spec:
     # ---- martial-family parts ----
     haft: str | None = None          # pole / axe haft ramp override
     pennant: str | None = None       # lance banner cloth ramp
+    # ---- guardian-family parts ----
+    shield_face: str | None = None   # shield face ramp (defaults per kind)
+    shield_rim: str | None = None    # shield rim ramp (defaults per kind)
 
 
 BUILD = {
@@ -743,6 +746,25 @@ class Rig:
             cv.add(im, RAMPS['gold_lt'], darken=darken)
             if pose['orb'] > 0:
                 im, d = cv.new(); disc(d, c, 1.5 * S); cv.add_overlay(im, GLOW['gold'][1])
+        elif kind == 'morningstar':
+            # iron-banded haft and a big spiked iron ball
+            im, d = cv.new()
+            d.line([P(*at(-3, 0)), P(*at(13, 0))], fill=1, width=max(2, int(2.2 * S)))
+            cv.add(im, RAMPS[self.s.haft or 'wood'], darken=darken)
+            c = at(16, 0)
+            im, d = cv.new()
+            for a in range(0, 360, 45):
+                b = polar(c, ang + a, 3.6 * S)
+                poly(d, [polar(b, ang + a - 90, 1.1 * S), polar(b, ang + a, 2.4 * S), polar(b, ang + a + 90, 1.1 * S)])
+            cv.add(im, RAMPS['steel_lt'], darken=darken, rim=False)
+            im, d = cv.new()
+            disc(d, c, 3.9 * S)
+            cv.add(im, RAMPS[self.s.blade or 'iron_dark'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            d.line([P(*at(10.5, -1.4)), P(*at(10.5, 1.4))], fill=1, width=max(1, int(1.4 * S)))
+            cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            if pose['orb'] > 0 or pose.get('charge'):
+                im, d = cv.new(); disc(d, c, 1.6 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
         elif kind == 'staff':
             im, d = cv.new()
             d.line([P(*at(-13, 0)), P(*at(16, 0))], fill=1, width=max(2, int(2 * S)))
@@ -834,7 +856,7 @@ class Rig:
             im, d = cv.new()
             d.line([P(*at(-12, 0)), P(*at(22, 0))], fill=1, width=max(2, int(2 * S)))
             cv.add(im, RAMPS[self.s.haft or ('wood' if kind != 'trident' else 'bone_w')], darken=darken)
-            if kind == 'lance' and self.s.pennant:
+            if kind in ('lance', 'spear') and self.s.pennant:
                 # swallow-tailed banner hanging from below the head, fluttering with the cape swing
                 sw = pose['cape'] * 0.6
                 im, d = cv.new()
@@ -1127,6 +1149,9 @@ class Rig:
             else:
                 cv.add(im, None, flat=RAMPS['gold'][3])
             return
+        if kind in ('castle', 'door', 'mirror'):
+            self._big_shield(cv, kind, sc, pose)
+            return
         if kind == 'kite':
             outer = [(-6, -11), (6, -11), (7, -4), (0, 12), (-7, -4)]
             inner = [(-4.5, -9.5), (4.5, -9.5), (5.5, -4), (0, 9.5), (-5.5, -4)]
@@ -1137,12 +1162,20 @@ class Rig:
             outer = [polar((0, 0), a, 8) for a in range(0, 360, 15)]
             inner = [polar((0, 0), a, 6.5) for a in range(0, 360, 15)]
         im, d = cv.new(); poly(d, sc(outer))
-        cv.add(im, RAMPS['steel' if kind == 'round' else s.trim], sep=True)
+        cv.add(im, RAMPS[s.shield_rim or ('steel' if kind == 'round' else s.trim)], sep=True)
         im, d = cv.new(); poly(d, sc(inner))
-        face = 'wood' if kind == 'round' else (s.cloth or s.armor)
+        face = s.shield_face or ('wood' if kind == 'round' else (s.cloth or s.armor))
         cv.add(im, RAMPS[face])
         im, d = cv.new()
-        if kind == 'round':
+        if kind == 'round' and s.emblem == 'fleur':
+            # gold fleur-de-lis: centre petal, two curled side petals and a band
+            poly(d, sc([(0, -5.5), (1.3, -2.5), (0.8, 1), (-0.8, 1), (-1.3, -2.5)]))
+            poly(d, sc([(-1, -0.5), (-4, -3), (-4.8, -0.5), (-3, 2), (-1, 1.5)]))
+            poly(d, sc([(1, -0.5), (4, -3), (4.8, -0.5), (3, 2), (1, 1.5)]))
+            d.line([P(*p) for p in sc([(-2.5, 2.2), (2.5, 2.2)])], fill=1, width=max(1, int(1.4 * S)))
+            poly(d, sc([(-0.8, 2.5), (0.8, 2.5), (0, 5)]))
+            cv.add(im, RAMPS[s.trim], rim=False)
+        elif kind == 'round':
             disc(d, sc([(0, 0)])[0], 2.2 * S)
             cv.add(im, RAMPS['steel_lt'])
         elif kind == 'tower' and s.emblem == 'sun':
@@ -1164,6 +1197,67 @@ class Rig:
             d.line([P(*a), P(*b)], fill=1, width=max(1, int(2 * S)))
             d.line([P(*e), P(*f)], fill=1, width=max(1, int(2 * S)))
             cv.add(im, RAMPS[s.trim], rim=False)
+
+    def _big_shield(self, cv: Canvas, kind, sc, pose):
+        """Guardian shields that cover most of the body: castle wall, plank door, octagonal mirror."""
+        s, S = self.s, self.S
+        line = lambda pts, w=1: d.line([P(*p) for p in sc(pts)], fill=1, width=w)
+        if kind == 'castle':
+            # crenellated wall slab: battlements on top, a gate arch and rivets
+            outer = [(-8, -12), (-8, -16), (-5, -16), (-5, -13.5), (-1.5, -13.5), (-1.5, -16), (1.5, -16),
+                     (1.5, -13.5), (5, -13.5), (5, -16), (8, -16), (8, -12), (8.5, 13), (-8.5, 13)]
+            inner = [(-6.5, -11.5), (6.5, -11.5), (7, 11.5), (-7, 11.5)]
+            im, d = cv.new(); poly(d, sc(outer)); cv.add(im, RAMPS[s.shield_rim or 'iron_dark'], sep=True)
+            im, d = cv.new(); poly(d, sc(inner)); cv.add(im, RAMPS[s.shield_face or 'rust_dk'])
+            im, d = cv.new()
+            line([(-6.5, -4), (6.5, -4)]); line([(-7, 4), (7, 4)])
+            line([(0, -11.5), (0, -4)]); line([(-3.5, -4), (-3.5, 4)]); line([(3.5, -4), (3.5, 4)])
+            line([(-4, 9), (-1, 6), (3, 7.5)])   # crack
+            cv.add(im, None, flat=RAMPS[s.shield_face or 'rust_dk'][0])
+            im, d = cv.new()
+            for p in sc([(-6.5, -14.5), (0, -14.5), (6.5, -14.5), (-7, 11.5), (7, 11.5), (-7, -11.5), (7, -11.5), (0, 11.5)]):
+                disc(d, p, 0.9 * S)
+            cv.add(im, RAMPS[s.trim], rim=False)
+            return
+        if kind == 'door':
+            # tall arched plank door bound with iron straps
+            arch = [polar((0, -9), a, 7) for a in range(180, 361, 20)]
+            outer = [(-7.5, 14), (-7.5, -9)] + arch[1:-1] + [(7.5, -9), (7.5, 14)]
+            inner = [(-6, 12.5), (-6, -9)] + [polar((0, -9), a, 5.6) for a in range(200, 341, 20)] + [(6, -9), (6, 12.5)]
+            im, d = cv.new(); poly(d, sc(outer)); cv.add(im, RAMPS[s.shield_rim or 'iron_dark'], sep=True)
+            im, d = cv.new(); poly(d, sc(inner)); cv.add(im, RAMPS[s.shield_face or 'wood'])
+            im, d = cv.new()
+            for x in (-3, 0, 3):
+                line([(x, -13 if x == 0 else -12), (x, 12.5)])
+            cv.add(im, None, flat=RAMPS[s.shield_face or 'wood'][0])
+            im, d = cv.new()
+            for y in (-6, 2.5, 10):
+                line([(-6.5, y), (6.5, y)], max(1, int(1.6 * S)))
+            line([(-2.5, -11), (0, -13), (2.5, -11)])   # gothic tracery at the top
+            cv.add(im, RAMPS[s.shield_rim or 'iron_dark'], rim=False)
+            im, d = cv.new()
+            for y in (-6, 2.5, 10):
+                for x in (-5, 5):
+                    d.point(P(*sc([(x, y)])[0]), fill=1)
+            cv.add(im, None, flat=RAMPS[s.trim][2])
+            return
+        # mirror: octagonal steel frame round a bright glass face with glare streaks
+        R0, R1 = 9.5, 7.8
+        outer = [polar((0, 0), a, R0) for a in range(22, 382, 45)]
+        inner = [polar((0, 0), a, R1) for a in range(22, 382, 45)]
+        im, d = cv.new(); poly(d, sc(outer)); cv.add(im, RAMPS[s.shield_rim or 'steel_w'], sep=True)
+        im, d = cv.new(); poly(d, sc(inner)); cv.add(im, RAMPS[s.shield_face or 'ice'])
+        im, d = cv.new()
+        line([(-4.5, 1), (1, -4.5)], max(1, int(1.5 * S))); line([(-2, 4.5), (4.5, -2)]); line([(-5.5, -1.5), (-1.5, -5.5)])
+        lit = pose is not None and (pose['orb'] >= 0.8 or pose.get('charge'))
+        if lit:
+            cv.add_overlay(im, GLOW[s.glow][2])
+        else:
+            cv.add(im, None, flat=RAMPS['white'][3] if 'white' in RAMPS else '#ffffff')
+        im, d = cv.new()
+        for p in sc([polar((0, 0), a, (R0 + R1) / 2) for a in range(22, 382, 45)]):
+            d.point(P(*p), fill=1)
+        cv.add(im, None, flat=RAMPS[s.trim][3])
 
     def _helm(self, cv: Canvas, c, ang):
         s, S = self.s, self.S

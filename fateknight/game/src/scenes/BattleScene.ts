@@ -64,7 +64,8 @@ const SET_COL = 0xffe6a0;
 const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004: 0xb070ff, K019: 0x40e0c0, K021: 0xffc850, K022: 0xff8a3a,
   K031: 0xffd870, K038: 0xffc890, K042: 0xff3a5a, K043: 0x40e8c8, K062: 0xffc040, K064: 0xc070ff,
   K081: 0xff6a2a, K082: 0xd0d050, K083: 0x5ff0c8, K084: 0xff5a1a, K085: 0x9fe4ff, K086: 0xffe060, K087: 0xc070ff,
-  K088: 0xd0b070, K089: 0xfff2c0, K090: 0xff9a40, M_BONE_WYRM: 0x5ff0c8 };
+  K088: 0xd0b070, K089: 0xfff2c0, K090: 0xff9a40, M_BONE_WYRM: 0x5ff0c8,
+  K011: 0x7ad060, K012: 0xffb040, K013: 0xe0e8ff, K014: 0x5a7aff, K015: 0xffa040, K016: 0xb070ff, K017: 0x8ce060, K018: 0xc8a8ff, K020: 0xff4a3a };
 /** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
 const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
   E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };
@@ -79,7 +80,7 @@ const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, s
   curse: 0x9a3ae0, stagger: 0xfff0a0, sunder: 0xd8a070 };
 /** statuses drawn as a lasting kit bind seal under the target while they last */
 const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder']);
-const BUFF_TH: Record<string, string> = { guard: 'เกราะมังกร', atk: 'พลังโจมตี ↑', ward: 'ม่านพร' };
+const BUFF_TH: Record<string, string> = { guard: 'เกราะป้องกัน', atk: 'พลังโจมตี ↑', ward: 'ม่านพร', reflect: 'กระจกสะท้อน', shelter: 'โล่กันระยะไกล', undying: 'ไม่มีวันล้ม', vigil: 'เฝ้าระวัง' };
 
 interface Backdrop { fires: [number, number][]; fireCol: number; mist: number; mistCol: number; clouds?: { y: number; a: number }; motes: number; moteY: [number, number]; moteCol: number; drift: boolean }
 /** where the painted fires are (world px, 640x360) and what drifts in each arena */
@@ -903,7 +904,7 @@ export class BattleScene extends Phaser.Scene {
         const p = this.kpos(v.unit.id);
         if (!e.on) { if (e.buff !== 'atk') this.kit.endGuard(v.unit.id); return; }
         if (e.buff !== 'atk' || v.unit.id === [...this.views.values()].find(o => o.unit.side === v.unit.side && !o.dead)?.unit.id)
-          this.float(v, `${BUFF_TH[e.buff] ?? e.buff}${e.pct ? ` +${Math.round(e.pct * 100)}%` : ''}`, hex(KIT_PAL[fam].b), 12);
+          this.float(v, `${e.buff === 'guard' && fam === 'dragon' ? 'เกราะมังกร' : BUFF_TH[e.buff] ?? e.buff}${e.pct ? ` +${Math.round(e.pct * 100)}%` : ''}`, hex(KIT_PAL[fam].b), 12);
         const b = v.unit.buffs?.find(x => x.id === e.buff);
         if (p && e.buff !== 'atk') this.kit.guard(fam, v.unit.id, p, (b?.time ?? 3) * 1000);
         if (p && e.buff === 'atk') this.kit.bless(fam, p);
@@ -957,6 +958,30 @@ export class BattleScene extends Phaser.Scene {
         this.float(v, 'ถูกเกี่ยว!', '#ffd27a', 16);
         audio.play('heavy', 0, 0.6);
         break;
+      case 'undying':
+        if (!v) return;
+        this.float(v, 'ไม่ล้ม!', '#ff8a7a', 18);
+        this.kit.pulse(v.unit.id);
+        this.vfx.shock(v.unit.x, v.unit.y - 22, 0xff5a4a, 30, 320);
+        this.brace(v, 0.4);
+        audio.play('heavy', 0, 0.7);
+        break;
+      case 'counter': {
+        if (!v) return;
+        // vigil: a quick jab from the watcher at whoever hit its ally
+        const t = this.kpos(e.target);
+        if (!t) return;
+        const fam = asFamily(CLASSES[v.unit.defId]?.family);
+        this.kit.strike(fam, [v.unit.x + v.ox, v.unit.y - 24], [t.x, t.y - (t.boss ? 34 : 22)], 130, 0.8);
+        if (!v.unit.action && !v.won && this.hasAnim(v, 'attack')) {
+          const m = this.meta(v, 'attack');
+          this.play(v, 'attack', true, { startFrame: Math.min(m.frames - 1, m.contact ?? 1) });
+          v.lockUntil = this.st.time + 0.25;
+        }
+        this.float(v, 'สวนกลับ!', hex(KIT_PAL[fam].b), 13);
+        audio.play('heavy', 0, 0.5);
+        break;
+      }
       case 'strip':
         if (!v) return;
         this.kit.endGuard(v.unit.id);
@@ -1054,57 +1079,12 @@ export class BattleScene extends Phaser.Scene {
     [strip, t1, t2].forEach(o => this.tweens.add({ targets: o, alpha: 0, delay: 650, duration: 250, onComplete: () => o.destroy() }));
   }
 
-  /** each class ultimate calls its own creature/spectacle, landing exactly at the engine's resolve time */
-  private summon(v: View, skill: string, targetIds: string[], land: number) {
+  /** an ultimate with no family kit (none today: every knight ultimate has one, tests/dragon.test.ts): a plain aura + impact */
+  private summon(v: View, _skill: string, targetIds: string[], land: number) {
     const u = v.unit;
-    const tgts = targetIds.map(id => this.st.units.find(x => x.id === id)!).filter(Boolean);
-    const t0 = tgts[0];
-    switch (skill) {
-      case 'SK_SWORD_U':
-        if (t0) this.vfx.fireLion(u.x, u.y, t0.x, t0.y, land);
-        break;
-      case 'SK_RUNE_U': {
-        const es = tgts.length ? tgts : this.st.units.filter(e => e.alive && e.side !== u.side);
-        const tx = es.length ? es.reduce((a, e) => a + e.x, 0) / es.length : u.x + 200;
-        const ty = es.length ? es.reduce((a, e) => a + e.y, 0) / es.length : u.y;
-        this.vfx.goldDragon(u.x, u.y, tx, ty, land, es.map(e => [e.x, e.y]));
-        break;
-      }
-      case 'SK_HOLY_U': {
-        const allies = this.st.units.filter(a => a.alive && a.side === u.side);
-        this.vfx.picAura('fx_gold_aura', u.x, u.y, 70, land);
-        this.vfx.after(land, () => allies.forEach(a => { this.vfx.beam(a.x, a.y, COL.gold, 170, 1.2, 800); this.vfx.runes(a.x, a.y, COL.gold, 22, 800, 1.5); }));
-        break;
-      }
-      case 'SK_DARK_U':
-        if (t0) this.vfx.hellSword(t0.x, t0.y, land);
-        break;
-      case 'SK_DUAL_U':
-        this.vfx.tempest(u.x, u.y, tgts.map(t => [t.x, t.y]), land);
-        break;
-      case 'SK_ARC_U':
-        this.vfx.starfall(u.x, u.y, tgts.map(t => [t.x, t.y]), land);
-        break;
-      case 'SK_DEATH_U':
-        if (t0) this.vfx.requiem(u.x, u.y, t0.x, t0.y, land);
-        break;
-      case 'SK_SERAPH_U':
-        this.vfx.choir(u.x, u.y, this.st.units.filter(a => a.alive && a.side === u.side).map(a => [a.x, a.y]), land);
-        break;
-      case 'SK_AEGIS_U':
-        this.vfx.aegis(u.x, u.y, this.st.units.filter(a => a.alive && a.side === u.side).map(a => [a.x, a.y]), land);
-        break;
-      case 'SK_XBOW_U':
-      case 'SK_BOW_U':
-        this.vfx.volley(u.x, u.y, tgts.map(t => [t.x, t.y]), land);
-        break;
-      case 'SK_SHIELD_U':
-        this.vfx.bulwark(this.st.units.filter(a => a.alive && a.side === u.side).map(a => [a.x, a.y]), land);
-        break;
-      default:
-        this.vfx.aura(u.x, u.y, u.side === 'e' ? COL.red : COL.gold, land);
-        if (t0) this.vfx.after(land, () => this.vfx.impact(t0.x, t0.y, u.side === 'e' ? COL.red : COL.gold, 1));
-    }
+    const t0 = targetIds.map(id => this.st.units.find(x => x.id === id)).find(Boolean);
+    this.vfx.aura(u.x, u.y, u.side === 'e' ? COL.red : COL.gold, land);
+    if (t0) this.vfx.after(land, () => this.vfx.impact(t0.x, t0.y, u.side === 'e' ? COL.red : COL.gold, 1));
   }
 
   private die(v: View) {

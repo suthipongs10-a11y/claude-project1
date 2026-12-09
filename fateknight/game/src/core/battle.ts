@@ -89,6 +89,8 @@ export interface Unit {
   barrier: number;
   guardedBy?: string;
   guardTime: number;
+  /** vigil (Sentinel): seconds until this unit can counter again */
+  vigilCd?: number;
   target?: string;
   action?: Action;
   alive: boolean;
@@ -145,6 +147,10 @@ export type BattleEvent =
   | { t: 'pull'; unit: string; by: string; fromX: number; fromY: number; toX: number; toY: number }
   /** a barrier / guard buff was knocked away */
   | { t: 'strip'; unit: string; barrier: number }
+  /** an undying charge held the unit at 1 HP */
+  | { t: 'undying'; unit: string }
+  /** a vigil holder struck back at a foe that hit its ally */
+  | { t: 'counter'; unit: string; target: string }
   /** a minion's time ran out (or it made room for a new one) */
   | { t: 'expire'; unit: string }
   | { t: 'end'; result: 'win' | 'loss' };
@@ -354,6 +360,7 @@ function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   switch (sk.target) {
     case 'self': return [u];
     case 'ally_all': return allies;
+    case 'ally_front': { const f = allies.filter(a => a.slot <= 1); return f.length ? f : allies; }
     case 'ally_lowest': {
       const guard = sk.effects.some(e => e.kind === 'guard');
       const pool = guard ? allies.filter(a => a.id !== u.id) : allies;
@@ -484,6 +491,15 @@ function rageMul(s: BattleState, u: Unit) {
 
 function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
   if (tgt.hp > 0) return;
+  // ไม่มีวันล้ม (undying): a charge holds the unit at 1 HP instead of falling (no revive)
+  const ud = tgt.buffs?.find(b => b.id === 'undying' && (b.charges ?? 0) > 0);
+  if (ud) {
+    ud.charges = (ud.charges ?? 1) - 1;
+    tgt.hp = 1;
+    ev.push({ t: 'undying', unit: tgt.id });
+    if (!ud.charges) { tgt.buffs = tgt.buffs!.filter(b => b !== ud); ev.push({ t: 'buff', unit: tgt.id, buff: 'undying', on: false, pct: 0 }); }
+    return;
+  }
   if (tgt.side === 'p' && tgt.ddCharges > 0) {
     tgt.ddCharges--;
     tgt.deathsDoor = true;
@@ -543,6 +559,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // เพลิงพิพากษา: a share of the hit again as true damage (after armour, so armour never reduces it)
   if (src.mod.trueDmg) raw += Math.floor(raw * src.mod.trueDmg);
   // เกล็ดโบราณ / ปราการขุนเขา: damage reduction (capped at 75%, GDD ch.11)
+  // โล่หอคอย (shelter): shots and spells from range land softer
+  if (!src.melee) { const sh = buffPct(tgt, 'shelter'); if (sh) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.6, sh)))); }
   const dr = buffPct(tgt, 'guard');
   if (dr) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.75, dr))));
   const absorbed = Math.min(tgt.barrier, raw);
@@ -571,6 +589,40 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
       ev.push({ t: 'damage', unit: src.id, source: tgt.id, amount: back - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp), reflect: true });
       lethal(s, src, ev, tgt);
     }
+  }
+  // กระจกสะท้อน (reflect buff): any hit bounces back, capped at 10% of the holder's max HP per hit
+  const rf = buffPct(tgt, 'reflect');
+  if (rf && src.alive && src.side !== tgt.side && raw > 0) {
+    const back = Math.min(Math.floor(raw * rf), Math.floor(tgt.maxHp * 0.1));
+    if (back > 0) {
+      const soak = Math.min(src.barrier, back);
+      src.barrier -= soak;
+      src.hp -= back - soak;
+      tgt.tally.dmg += back - soak;
+      ev.push({ t: 'damage', unit: src.id, source: tgt.id, amount: back - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp), reflect: true });
+      lethal(s, src, ev, tgt);
+    }
+  }
+  vigil(s, src, tgt, ev);
+}
+
+/** เฝ้าระวัง (vigil): an ally holding vigil strikes back at a foe that just hit a teammate nearby.
+ *  No rng (never misses or crits), once per second per holder, never triggers itself. */
+function vigil(s: BattleState, src: Unit, tgt: Unit, ev: BattleEvent[]) {
+  if (!src.alive || src.side === tgt.side) return;
+  for (const w of knights(s, tgt.side)) {
+    if (w.id === tgt.id || (w.vigilCd ?? 0) > 0 || !src.alive) continue;
+    const pct = buffPct(w, 'vigil');
+    if (!pct || dist(w, src) > 170) continue;
+    w.vigilCd = 1;
+    const dmg0 = Math.max(1, Math.floor(w.patk * pct * 100 / (100 + src.armor * (has(src, 'sunder') ? 0.75 : 1))));
+    const soak = Math.min(src.barrier, dmg0);
+    src.barrier -= soak;
+    src.hp -= dmg0 - soak;
+    w.tally.dmg += dmg0 - soak;
+    ev.push({ t: 'counter', unit: w.id, target: src.id });
+    ev.push({ t: 'damage', unit: src.id, source: w.id, amount: dmg0 - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp) });
+    lethal(s, src, ev, w);
   }
 }
 
@@ -794,6 +846,7 @@ export function tick(s: BattleState): BattleEvent[] {
       u.hp += real; u.tally.heal += real;
     }
     if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
+    if (u.vigilCd) u.vigilCd = Math.max(0, u.vigilCd - DT);
     // statuses: DOT once per second, expiry
     for (const st of u.statuses) {
       st.time -= DT;
