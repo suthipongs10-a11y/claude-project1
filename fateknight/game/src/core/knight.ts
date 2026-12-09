@@ -5,7 +5,7 @@ import { Rng } from './rng';
 export const STAT_KEYS: StatKey[] = ['STR', 'VIT', 'DEF', 'AGI', 'INT', 'WIS', 'DEX', 'LUK'];
 export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Divine', 'Primordial'] as const;
 export const GROWTH = ['D', 'C', 'B', 'A', 'S'] as const;
-export const RARITY_TH = ['ธรรมดา', 'ชั้นดี', 'หายาก', 'มหากาพย์', 'ตำนาน', 'เทพนิยาย', 'เทพ', 'ปฐมกาล'] as const;
+export const RARITY_TH = ['ธรรมดา', 'ชำนาญ', 'หายาก', 'มหากาพย์', 'ตำนาน', 'เทพนิยาย', 'เทพ', 'ปฐมกาล'] as const;
 export type Growth = (typeof GROWTH)[number];
 const GROWTH_MUL: Record<Growth, number> = { D: 0.85, C: 1.0, B: 1.15, A: 1.3, S: 1.5 };
 
