@@ -1219,7 +1219,7 @@ export class App {
     this.closeModal();
     const box = h('div.modal');
     const bg = h('div.modal-bg.fk', { onclick: (e: Event) => { if (closable && e.target === bg) this.closeModal(); } },
-      h('div.mframe', {}, h('img.mcrest', { src: `${ART}crest_top.webp`, alt: '' }), box));
+      h('div.mframe', {}, h('img.mcrest', { src: `${ART}crest_fateknight.webp`, alt: '' }), box));
     this.refreshModal = () => {
       const st = box.scrollTop;
       box.replaceChildren(...(closable ? [h('button.x', { onclick: () => this.closeModal() }, '✕')] : []), build());
