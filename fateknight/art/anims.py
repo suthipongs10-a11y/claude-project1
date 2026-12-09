@@ -454,10 +454,133 @@ def victory(spec: Spec) -> list[dict]:
     return out
 
 
+# ----------------------------------------------------------------- summoning (knights only)
+# The summon altar stages a knight kneeling (head bowed, weapon planted or signature item held),
+# rising into a proud stance, and plunging from the sky. Weapons are planted by solving for the hand
+# height that puts the weapon's tip on the floor, so every weapon length lands on the ground.
+def _plant_y(spec: Spec, reach: float, wa: float, drop: float, lean: float, sink: float = 1.0) -> float:
+    """hand height (relative to the shoulder) that puts a tip `reach` px along angle `wa` on the floor"""
+    import math
+    tip = reach * math.sin(math.radians(wa))
+    shoulder = -19 + drop - 12.5 * math.cos(math.radians(lean))     # shoulder y relative to the ground line
+    return round(sink - tip - shoulder, 1)
+
+
+def _kneel_hold(spec: Spec, drop=11.0, lean=10.0, tilt=16.0, cape=1.0, impact=False) -> dict:
+    """one-knee kneel: back knee on the floor, front shin upright, weapon / item per style"""
+    from rig import WLEN
+    b = base_pose(spec)
+    st = spec.style
+    p = _f(b, drop=drop, lean=lean, tilt=tilt, ff=(9, 0), bf=(-14, 0), cape=cape)
+    L = WLEN.get(spec.weapon, 15)
+    if spec.caster:
+        # tablet held upright before the chest, rune mace planted head-down at the side
+        p.update(fh=(10, 4 + (2 if impact else 0)), oa=0, bh=(6, _plant_y(spec, 17, 90, drop, lean)), wa=90, wfront=False)
+    elif st == 'shield':
+        # tower shield planted in front, sword planted point-down behind it
+        p.update(fh=(11, _plant_y(spec, 15, 90, drop, lean, 0)), oa=0, bh=(5, _plant_y(spec, L, 90, drop, lean)), wa=90)
+    elif st in MELEE:
+        wa = 90 if st == 'melee1h' else 84
+        y = _plant_y(spec, L, wa, drop, lean, 2 if impact else 1)
+        p.update(fh=(8, y), bh=(6, y - 1), wa=wa)
+        if spec.offweapon:   # dual blades: both points driven into the floor, crossed
+            p.update(bh=(4, y + 1), wb=98)
+        if spec.offhand == 'sigil':
+            p.update(bh=(-7, 4))
+    elif st == 'bow':
+        if spec.weapon == 'crossbow':
+            # crossbow resting across the raised knee, bolt pointed at the sky
+            p.update(fh=(9, 7), wa=-58, bh=(3, 9))
+        else:
+            # longbow stood upright on its lower tip, the free hand on the raised knee
+            p.update(fh=(9, _plant_y(spec, 13, 90, drop, lean)), wa=0, bh=(4, 9))
+    else:  # staff: planted upright, head above the bowed helm
+        p.update(fh=(8, _plant_y(spec, 13, 90, drop, lean)), wa=-90, bh=(4, 7), orb=0.4)
+    return p
+
+
+def _proud(spec: Spec, cape=3.0) -> dict:
+    """standing tall: weapon raised to the sky (shield / tablet before the body), chin up"""
+    b = base_pose(spec)
+    st = spec.style
+    p = _f(b, lean=-4, tilt=-8, cape=cape, ff=(7, 0), bf=(-7, 0))
+    if spec.caster:
+        p.update(fh=(9, 2), oa=-4, bh=(0, -15), wa=-88, orb=2.6, charge=True)
+    elif st == 'melee1h':
+        p.update(fh=(3, -14), wa=-84, bh=(-2, 4) if not spec.offweapon else (-6, -10), wb=-120, charge=True)
+        if spec.offhand == 'sigil':
+            p.update(bh=(-9, 1), orb=2)
+    elif st == 'melee2h':
+        # greatsword raised point-up in both hands before the face
+        p.update(fh=(6, -6), wa=-86, charge=True)
+    elif st == 'shield':
+        p.update(fh=(9, 5), oa=-4, bh=(0, -14), wa=-86, charge=True)
+    elif st == 'bow':
+        if spec.weapon == 'crossbow':
+            p.update(fh=(9, -3), wa=-42, bh=(-2, 4), arrow=True)
+        else:
+            p.update(fh=(4, -14), wa=-12, bh=(-2, 6))
+    else:
+        p.update(fh=(3, -12), wa=-90, orb=3, bh=(-5, -8), charge=True)
+    return p
+
+
+def kneel(spec: Spec) -> list[dict]:
+    """0 impact (landing from the sky: deep, weapon driven down) -> 1 settle -> 2/3 kneeling hold"""
+    return [
+        _kneel_hold(spec, drop=13, lean=22, tilt=22, cape=5, impact=True),
+        _kneel_hold(spec, drop=12, lean=15, tilt=19, cape=3),
+        _kneel_hold(spec, drop=11, lean=10, tilt=16, cape=1),
+        _kneel_hold(spec, drop=11.5, lean=10, tilt=17, cape=1.6),
+    ]
+
+
+def rise(spec: Spec) -> list[dict]:
+    """kneel -> head lifts -> push up off the front leg -> stand -> proud stance (weapon to the sky)"""
+    k = _kneel_hold(spec, drop=11, lean=10, tilt=16, cape=1)
+    lift = _kneel_hold(spec, drop=10.5, lean=4, tilt=-4, cape=1.5)
+    push = _f(_kneel_hold(spec, drop=8, lean=14, tilt=-2, cape=2.5), bf=(-10, 0), ff=(9, 0))
+    up = _f(_kneel_hold(spec, drop=4, lean=6, tilt=-4, cape=3), bf=(-7, 0), ff=(8, 0))
+    stand = _f(base_pose(spec), drop=1, lean=2, tilt=-4, cape=3.5, ff=(7, 0), bf=(-7, 0))
+    proud = _proud(spec, cape=4.5)
+    proud2 = _f(proud, cape=3, dy=-0.0)
+    proud3 = _f(proud, cape=2, charge=False)
+    # carry the planted weapon up with the body on the way to standing
+    for p in (up, stand):
+        p['fh'] = (p['fh'][0], p['fh'][1] - 3)
+    return [k, lift, push, up, stand, proud, proud2, proud3]
+
+
+def fall(spec: Spec) -> list[dict]:
+    """plunging from the sky: legs tucked, cape streaming, weapon cocked overhead (loops)"""
+    b = base_pose(spec)
+    st = spec.style
+    out = []
+    for i, cape in enumerate((5, 7, 6)):
+        p = _f(b, lean=6, tilt=6, ff=(6, -7), bf=(-5, -4), cape=cape, dy=0)
+        if spec.caster:
+            p.update(fh=(10, 6), oa=6, bh=(-2, -14), wa=-100, orb=1.5)
+        elif st in MELEE:
+            p.update(fh=(-2, -12), wa=-150 if st == 'melee1h' else -140)
+            if spec.offweapon:
+                p.update(bh=(-6, -10), wb=-160)
+        elif st == 'shield':
+            p.update(fh=(10, 7), oa=8, bh=(-1, -13), wa=-120)
+        elif st == 'bow':
+            p.update(fh=(8, 2), wa=-30 if spec.weapon == 'crossbow' else -20, bh=(-3, 6))
+        else:
+            p.update(fh=(2, -12), wa=-90, orb=2, bh=(-6, -6))
+        p['ff'] = (6, -7 + (i == 1))
+        out.append(p)
+    return out
+
+
 ANIMS = {'idle': idle, 'walk': walk, 'attack': attack, 'hit': hit, 'guard': guard, 'death': death,
          'attack2': attack2, 'skill': skill, 'cast': cast, 'ult': ult, 'victory': victory}
+# extra rows appended to knight sheets only (enemy / boss sheets keep their layout byte-for-byte)
+KNIGHT_ANIMS = {'kneel': kneel, 'rise': rise, 'fall': fall}
 FPS = {'idle': 6, 'walk': 14, 'attack': 12, 'hit': 12, 'guard': 10, 'death': 8,
-       'attack2': 12, 'skill': 12, 'cast': 12, 'ult': 8, 'victory': 6}
+       'attack2': 12, 'skill': 12, 'cast': 12, 'ult': 8, 'victory': 6, 'kneel': 10, 'rise': 8, 'fall': 10}
 # frame on which the action lands (see module doc)
 CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4, 'cast': 4, 'guard': 1}
 # airborne frames (the scene lifts the sprite while these play)

@@ -5,7 +5,10 @@
  */
 export type Sfx =
   | 'slash' | 'heavy' | 'bite' | 'hit' | 'crit' | 'miss' | 'bow' | 'magic' | 'holy' | 'poison' | 'heal' | 'barrier'
-  | 'dash' | 'death' | 'ultimate' | 'boom' | 'telegraph' | 'phase' | 'click' | 'summon' | 'legend' | 'win' | 'loss' | 'step';
+  | 'dash' | 'death' | 'ultimate' | 'boom' | 'telegraph' | 'phase' | 'click' | 'summon' | 'legend' | 'win' | 'loss' | 'step'
+  // summoning altar cinematic (SummonScene); `p` = tier 0..2, rune index or rarity where noted
+  | 'sm_gather' | 'sm_absorb' | 'sm_charge' | 'sm_rune' | 'sm_pillar' | 'sm_wind' | 'sm_thunder' | 'sm_spot' | 'sm_fall'
+  | 'sm_land' | 'sm_appear' | 'sm_rise' | 'sm_glint' | 'sm_reveal' | 'sm_flip';
 
 export type MusicMode = 'hub' | 'battle' | 'boss' | 'off';
 
@@ -101,6 +104,7 @@ class AudioEngine {
     const ctx = this.ctx!;
     const src = ctx.createBufferSource(); src.buffer = this.noiseBuf!;
     src.playbackRate.value = 0.8 + Math.random() * 0.4;
+    src.loop = dur > 1; // the noise buffer is 1 s long: long rumbles loop it instead of cutting off
     const f = ctx.createBiquadFilter(); f.type = filt; f.Q.value = o.q ?? 1;
     f.frequency.setValueAtTime(f0, t);
     if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
@@ -111,9 +115,34 @@ class AudioEngine {
     src.start(t, Math.random() * 0.5); src.stop(t + (o.a ?? 0.003) + dur + 0.05);
   }
 
+  /** a sound that grows to `vol` over most of `len`, then falls away (charges, choirs, wind) */
+  private swell(type: OscillatorType | 'noise', f0: number, f1: number, t: number, len: number, vol: number, o: { peak?: number; verb?: number; detune?: number; filt?: BiquadFilterType; q?: number } = {}) {
+    const ctx = this.ctx!;
+    const g = ctx.createGain();
+    const pk = t + len * (o.peak ?? 0.85);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, pk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    g.connect(this.sfxBus!);
+    if (o.verb) { const s = ctx.createGain(); s.gain.value = o.verb; g.connect(s).connect(this.verb!); }
+    let src: AudioScheduledSourceNode;
+    if (type === 'noise') {
+      const b = ctx.createBufferSource(); b.buffer = this.noiseBuf!; b.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = o.filt ?? 'bandpass'; f.Q.value = o.q ?? 1.2;
+      f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), pk);
+      b.connect(f).connect(g); src = b;
+    } else {
+      const osc = ctx.createOscillator(); osc.type = type;
+      osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), pk);
+      if (o.detune) osc.detune.value = o.detune;
+      osc.connect(g); src = osc;
+    }
+    src.start(t); src.stop(t + len + 0.05);
+  }
+
   // ------------------------------------------------------------------ sfx
   /** play a sound; `delay` in seconds. Each id is rate-limited so big fights don't turn into noise. */
-  play(id: Sfx, delay = 0, vol = 1) {
+  play(id: Sfx, delay = 0, vol = 1, p = 0) {
     const ctx = this.ctx;
     if (!ctx || this.prefs.muted || ctx.state !== 'running') return;
     const gap = GAP[id] ?? 0.04;
@@ -222,6 +251,102 @@ class AudioEngine {
         [[392, 0], [311, 0.3], [262, 0.6]].forEach(([f, d]) => this.tone('sawtooth', f, f * 0.98, t + d, 0.6, 0.06 * v, { a: 0.03, verb: 0.9 }));
         this.tone('sine', 65, 55, t, 1.6, 0.3 * v, { a: 0.1 });
         break;
+      // ---------------------------------------------------------------- summoning altar
+      case 'sm_gather':   // stones lift and streak in: rising whoosh + a glissando of chimes
+        this.noise(t, 0.5, 0.3 * v, 'bandpass', 500, 4200, { q: 1.4, a: 0.3, verb: 0.4 });
+        [784, 988, 1175, 1397, 1568, 1976].forEach((f, i) => this.tone('triangle', f, f, t + i * 0.05, 0.4, 0.045 * v, { verb: 1 }));
+        break;
+      case 'sm_absorb':   // the stones sink into the altar
+        this.tone('sine', 200, 55, t, 0.35, 0.55 * v);
+        this.noise(t, 0.25, 0.2 * v, 'lowpass', 2500, 200);
+        this.tone('sine', 1568, 1568, t + 0.02, 0.9, 0.05 * v, { verb: 1.2 });
+        break;
+      case 'sm_charge': { // power builds: a rising drone, longer and darker per tier
+        const len = [1.1, 1.8, 3.2][p] ?? 1.1;
+        const base = [110, 82, 55][p] ?? 110;
+        this.swell('sawtooth', base, base * 2, t, len, 0.07 * v, { verb: 0.6, detune: 7 });
+        this.swell('sawtooth', base * 1.5, base * 3, t, len, 0.05 * v, { verb: 0.6, detune: -7 });
+        this.swell('noise', 300, 3500, t, len, 0.14 * v, { q: 1.5 });
+        if (p >= 2) this.swell('sine', 40, 32, t, len, 0.35 * v, { peak: 0.5 });
+        break;
+      }
+      case 'sm_rune': {   // each rune lights with a rising bell
+        const f = [523, 587, 659, 784, 880, 1047, 1175, 1319][p % 8];
+        this.tone('sine', f, f, t, 0.7, 0.11 * v, { verb: 1 });
+        this.tone('triangle', f * 2.01, f * 2.01, t, 0.25, 0.04 * v);
+        this.tone('sine', 90, 60, t, 0.12, 0.2 * v);
+        break;
+      }
+      case 'sm_pillar':   // the pillar of light: a roar of air and a bright chord
+        this.noise(t, 1.4, 0.5 * v, 'lowpass', 300, 5000, { a: 0.08, verb: 0.8 });
+        this.tone('sine', 110, 40, t, 1.2, 0.7 * v);
+        [262, 330, 392, 523, 659].forEach(f => this.tone('triangle', f, f, t + 0.05, 1.5, 0.05 * v, { a: 0.1, verb: 1.2 }));
+        break;
+      case 'sm_wind':     // the storm rolls in
+        this.swell('noise', 250, 900, t, 2.6, 0.32 * v, { q: 0.8, peak: 0.6 });
+        this.swell('noise', 1200, 400, t + 0.4, 2.2, 0.12 * v, { q: 3, peak: 0.5 });
+        break;
+      case 'sm_thunder':  // crack + long rumble
+        this.noise(t, 0.09, 0.7 * v, 'highpass', 1800, 4000);
+        this.noise(t + 0.02, r(1.4, 2.0), 0.75 * v, 'lowpass', 1600, 70, { verb: 0.9 });
+        this.tone('sine', r(65, 80), 28, t, 1.3, 0.6 * v);
+        break;
+      case 'sm_spot':     // the heavens open: a soft choir with shimmer
+        for (const [f, d] of [[220, 6], [277, -6], [330, 5], [440, -5], [554, 4]]) {
+          this.swell('triangle', f, f * 1.003, t, 2.4, 0.05 * v, { peak: 0.4, verb: 1.4, detune: d });
+          this.swell('sine', f * 2, f * 2, t, 2.4, 0.025 * v, { peak: 0.5, verb: 1.4 });
+        }
+        this.swell('noise', 3000, 9000, t, 2.0, 0.06 * v, { q: 4, peak: 0.5 });
+        break;
+      case 'sm_fall':     // plunging from the sky
+        this.tone('sine', 2600, 260, t, 0.8, 0.12 * v, { a: 0.02 });
+        this.swell('noise', 4000, 500, t, 0.8, 0.25 * v, { q: 2, peak: 0.9 });
+        break;
+      case 'sm_land':     // the slam onto the altar
+        this.tone('sine', 95, 24, t, 1.6, 1.0 * v);
+        this.tone('square', 60, 30, t, 0.35, 0.18 * v);
+        this.noise(t, 1.3, 0.85 * v, 'lowpass', 5000, 70, { verb: 1 });
+        this.noise(t, 0.14, 0.5 * v, 'highpass', 2500, 6000);
+        this.noise(t + 0.15, 1.2, 0.15 * v, 'bandpass', 900, 300, { q: 2 });   // debris
+        break;
+      case 'sm_appear': { // the knight arrives
+        const n = [3, 4, 6][p] ?? 3;
+        [523, 659, 784, 1047, 1319, 1568].slice(0, n).forEach((f, i) => this.tone('sine', f, f, t + i * 0.04, 0.9, 0.07 * v, { verb: 1.2 }));
+        this.noise(t, 0.4, 0.12 * v, 'highpass', 4000, 9000, { a: 0.01 });
+        this.tone('sine', 130, 65, t, 0.4, 0.3 * v);
+        break;
+      }
+      case 'sm_rise':     // rising to stand: a swelling shimmer
+        this.swell('noise', 800, 7000, t, 1.3, 0.12 * v, { q: 2.5 });
+        this.swell('triangle', 330, 660, t, 1.3, 0.05 * v, { verb: 1 });
+        this.swell('triangle', 495, 990, t, 1.3, 0.035 * v, { verb: 1 });
+        break;
+      case 'sm_glint':
+        this.tone('sine', 2637, 2637, t, 0.5, 0.06 * v, { verb: 1.2 });
+        this.tone('sine', 3520, 3520, t + 0.04, 0.4, 0.04 * v, { verb: 1.2 });
+        break;
+      case 'sm_reveal':   // card sting, scaled by tier
+        if (p <= 0) {
+          [659, 988].forEach((f, i) => this.tone('triangle', f, f, t + i * 0.08, 0.6, 0.08 * v, { verb: 0.8 }));
+          this.tone('sine', 196, 98, t, 0.3, 0.3 * v);
+        } else if (p === 1) {
+          this.tone('sine', 110, 40, t, 0.6, 0.7 * v);
+          this.noise(t, 0.4, 0.3 * v, 'lowpass', 3000, 200);
+          for (const f of [262, 330, 392, 523]) { this.tone('sawtooth', f, f, t, 0.9, 0.035 * v, { a: 0.02, verb: 1 }); this.tone('triangle', f * 2, f * 2, t, 1.0, 0.04 * v, { verb: 1 }); }
+          [1047, 1319, 1568].forEach((f, i) => this.tone('sine', f, f, t + 0.12 + i * 0.06, 0.9, 0.05 * v, { verb: 1.2 }));
+        } else {
+          this.tone('sine', 80, 24, t, 1.6, 0.9 * v);
+          this.noise(t, 1.2, 0.45 * v, 'lowpass', 6000, 80, { verb: 1 });
+          for (const f of [220, 277, 330, 440, 554, 659]) { this.tone('sawtooth', f, f, t, 1.8, 0.03 * v, { a: 0.03, verb: 1.3, detune: 6 }); this.tone('triangle', f, f, t, 2.0, 0.04 * v, { verb: 1.3 }); }
+          [880, 1109, 1319, 1760, 2217, 2637].forEach((f, i) => this.tone('sine', f, f, t + 0.1 + i * 0.07, 1.4, 0.045 * v, { verb: 1.4 }));
+          this.swell('noise', 5000, 10000, t, 1.8, 0.1 * v, { q: 3, peak: 0.2 });
+        }
+        break;
+      case 'sm_flip':     // ten-pull card turning over; rarer cards ring
+        this.noise(t, 0.05, 0.25 * v, 'bandpass', 3200, 1600, { q: 2 });
+        this.tone('triangle', 1200, 800, t, 0.05, 0.05 * v);
+        if (p >= 2) this.tone('sine', [0, 0, 1047, 1319, 1568, 1976, 2349, 2637][p] ?? 1568, [0, 0, 1047, 1319, 1568, 1976, 2349, 2637][p] ?? 1568, t + 0.03, 0.5, 0.05 * v, { verb: 1 });
+        break;
     }
   }
 
@@ -284,6 +409,7 @@ class AudioEngine {
 
 const GAP: Partial<Record<Sfx, number>> = {
   slash: 0.05, hit: 0.045, bite: 0.05, bow: 0.06, magic: 0.08, holy: 0.15, poison: 0.12, heal: 0.12, barrier: 0.15,
+  sm_rune: 0.05, sm_flip: 0.025, sm_thunder: 0.08, sm_glint: 0.1,
   miss: 0.08, death: 0.1, boom: 0.12, ultimate: 0.3, telegraph: 0.3, phase: 1, click: 0.03, step: 0.05, crit: 0.06, heavy: 0.07,
 };
 

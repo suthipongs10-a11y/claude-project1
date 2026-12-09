@@ -13,7 +13,7 @@ sys.path.insert(0, HERE)
 
 from PIL import Image  # noqa: E402
 
-from anims import ANIMS, FPS, contact_for, air_for  # noqa: E402
+from anims import ANIMS, KNIGHT_ANIMS, FPS, contact_for, air_for  # noqa: E402
 from characters import KNIGHTS, ENEMIES, BOSSES  # noqa: E402
 from pixel import save_png, sheet  # noqa: E402
 from rig import Rig  # noqa: E402
@@ -25,10 +25,13 @@ OUT = os.path.join(HERE, '..', 'game', 'public', 'assets')
 PREV = os.path.join(HERE, 'preview')
 
 
-def build_humanoid(key, spec, S=1.0, cell=96):
+def build_humanoid(key, spec, S=1.0, cell=96, extra=None):
     rig = Rig(spec, S=S, cell=cell)
     # ph = frame index, for parts that drift on their own (ghost wisps)
-    frames = {name: [rig.draw(dict(p, ph=i)) for i, p in enumerate(fn(spec))] for name, fn in ANIMS.items()}
+    # `extra` rows (knights: summon kneel / rise / fall) go after the shared rows, so row indices of
+    # existing animations never move and enemy sheets are unchanged
+    anims = {**ANIMS, **(extra or {})}
+    frames = {name: [rig.draw(dict(p, ph=i)) for i, p in enumerate(fn(spec))] for name, fn in anims.items()}
     return frames, cell
 
 
@@ -54,7 +57,7 @@ def main():
     manifest: dict = {}
     previews = []
     for key, spec in KNIGHTS.items():
-        f, cell = build_humanoid(key, spec)
+        f, cell = build_humanoid(key, spec, extra=KNIGHT_ANIMS)
         previews.append(save(f'knight_{key}_base', f, cell, manifest, [round(cell * 0.42), cell - 10], spec))
     for key, spec in ENEMIES.items():
         f, cell = build_humanoid(key, spec)

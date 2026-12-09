@@ -124,7 +124,7 @@ export function partyFromFormation(p: Profile): PartyMember[] {
 // ------------------------------------------------------------------ summoning hall
 export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[] } {
   const cost = SUMMON_COST * n;
-  if (p.res.shards < cost) return { res: fail(`Soul Shard ไม่พอ (ต้องใช้ ${cost})`), got: [] };
+  if (p.res.shards < cost) return { res: fail(`หินวิญญาณไม่พอ (ต้องใช้ ${cost})`), got: [] };
   if (p.roster.length + n > p.rosterCap) {
     const free = p.rosterCap - p.roster.length;
     return { res: fail(free > 0 ? `อัญเชิญ x${n} ต้องมีที่ว่าง ${n} ช่อง (ว่าง ${free}/${p.rosterCap}) — อัญเชิญทีละ 1 หรือปลดประจำการก่อน` : `ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
@@ -158,7 +158,7 @@ export function retire(p: Profile, uuid: string): Result {
   p.formation = p.formation.map(f => (f === uuid ? null : f));
   const gold = 30 + 25 * k.rarity, shards = 10 + 10 * k.rarity;
   p.res.gold += gold; p.res.shards += shards;
-  return ok(`ได้ ${gold} Gold, ${shards} Soul Shard`);
+  return ok(`ได้ ${gold} Gold, หินวิญญาณ ${shards}`);
 }
 
 // ------------------------------------------------------------------ training ground / infirmary

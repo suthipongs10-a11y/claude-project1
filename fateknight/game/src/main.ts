@@ -6,6 +6,7 @@ import '@fontsource/kanit/latin-600.css';
 import { BootScene } from './scenes/BootScene';
 import { BattleScene } from './scenes/BattleScene';
 import { HubScene } from './scenes/HubScene';
+import { SummonScene } from './scenes/SummonScene';
 import { App } from './ui/app';
 
 async function start() {
@@ -26,7 +27,7 @@ async function start() {
     pixelArt: true,
     roundPixels: true,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [BootScene, HubScene, BattleScene],
+    scene: [BootScene, HubScene, BattleScene, SummonScene],
   });
   (window as unknown as { __fk: Phaser.Game }).__fk = game;
   game.events.once('assets-ready', () => new App(game).start());

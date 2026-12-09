@@ -107,5 +107,5 @@ export const RESEARCH: Research[] = [
   { id: 'sword_memory', name: 'ความทรงจำแห่งดาบ', desc: 'พลังโจมตีทุกอัศวิน +2% ต่อขั้น', max: 3, cost: l => 4 + 4 * l },
   { id: 'guardian_vow', name: 'ปณิธานผู้พิทักษ์', desc: 'HP ทุกอัศวิน +3% ต่อขั้น', max: 3, cost: l => 4 + 4 * l },
   { id: 'fallen_lessons', name: 'บทเรียนผู้ล่วงลับ', desc: 'EXP จากการต่อสู้ +10% ต่อขั้น', max: 3, cost: l => 3 + 3 * l },
-  { id: 'soul_echo', name: 'เสียงสะท้อนวิญญาณ', desc: 'Soul Shard จากการต่อสู้ +10% ต่อขั้น', max: 3, cost: l => 5 + 5 * l },
+  { id: 'soul_echo', name: 'เสียงสะท้อนวิญญาณ', desc: 'หินวิญญาณจากการต่อสู้ +10% ต่อขั้น', max: 3, cost: l => 5 + 5 * l },
 ];

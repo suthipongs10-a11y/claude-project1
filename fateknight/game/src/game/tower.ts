@@ -223,7 +223,7 @@ export const EVENTS: EventDef[] = [
     choices: [
       { label: 'ขวดยา', preview: 'ทีมฟื้น HP 30%', apply: p => { healAll(p.run!, 0.3); return 'ทุกคนได้พักดื่มยา'; } },
       { label: 'แร่เหล็ก', preview: 'แร่ +6', apply: p => { p.run!.loot.ore += 6; return 'ได้แร่ 6 ก้อน'; } },
-      { label: 'Soul Shard', preview: 'Soul Shard +40', apply: p => { p.run!.loot.shards += 40; return 'ได้ Soul Shard 40'; } },
+      { label: 'หินวิญญาณ', preview: 'หินวิญญาณ +40', apply: p => { p.run!.loot.shards += 40; return 'ได้หินวิญญาณ 40'; } },
     ] },
   { id: 'wounded', title: 'อัศวินบาดเจ็บ', text: 'อัศวินจากกองอื่นนอนพิงต้นไม้ เขาขอความช่วยเหลือและเสนอตราเรียกกลับเป็นค่าตอบแทน',
     choices: [

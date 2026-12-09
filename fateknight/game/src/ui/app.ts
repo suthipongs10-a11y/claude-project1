@@ -2,7 +2,7 @@
  * Citadel + tower UI (HTML overlay above the Phaser canvas). Owns the Profile, saves after every
  * action, and switches the Phaser side between the hub backdrop and live battles.
  */
-import { activeSynergies } from '../core/synergy';
+import { activeSynergies, SYNERGIES } from '../core/synergy';
 import { audio } from '../audio/sfx';
 import Phaser from 'phaser';
 import './ui.css';
@@ -13,7 +13,7 @@ import { canEquip, CLASS_WEAPON, enhanceCost, itemLines, itemScore, PLUS_CAP, QU
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
 import { ico } from './icons';
-import { derive, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight';
+import { derive, heroName, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight';
 import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SUMMON_COST, trainGold, type SummonResult } from '../core/meta';
 import {
   autoEquip, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
@@ -26,6 +26,7 @@ import {
 } from '../game/tower';
 import { SPRITES } from '../scenes/BootScene';
 import type { BattleInit } from '../scenes/BattleScene';
+import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from '../scenes/SummonScene';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen';
 const TABS: [Tab, string][] = [['tower', '🗼 หอคอย'], ['summon', '✦ อัญเชิญ'], ['barracks', '⚔ ค่ายอัศวิน'], ['smith', '⚒ ช่างตีเหล็ก'], ['fallen', '✝ สุสาน']];
@@ -87,6 +88,9 @@ export class App {
   modal?: HTMLElement;
   private report?: BattleReport;
   private lastSummon: SummonResult[] = [];
+  /** summon cinematic overlay (skip / reveal card / ten-pull summary) */
+  private smOv?: HTMLElement;
+  private smWait?: () => void;
   private saveT = 0;
 
   constructor(private game: Phaser.Game) {
@@ -98,6 +102,8 @@ export class App {
       if (now - this.saveT > 900) { this.saveT = now; saveProfile(this.p); }
     });
     game.events.on('battle-done', (_s: BattleState) => this.onBattleDone());
+    game.events.on('summon-tap', (n: 1 | 10, idx: number) => this.doSummon(n, idx));
+    game.events.on('summon-reveal', (pulls: SummonPull[]) => this.showReveal(pulls));
     (window as unknown as { __app: App }).__app = this;
     // UI click sound for every button
     this.root.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button')) audio.play('click'); }, true);
@@ -130,15 +136,19 @@ export class App {
   }
 
   // ------------------------------------------------------------------ phaser bridge
-  private switchScene(key: 'hub' | 'battle', data: object) {
-    for (const k of ['hub', 'battle']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
+  private switchScene(key: 'hub' | 'battle' | 'summon', data: object) {
+    for (const k of ['hub', 'battle', 'summon']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
     this.game.scene.start(key, data);
   }
 
   showHub() {
-    const party = this.p.formation.map((u, slot) => ({ u, slot })).filter(x => x.u && knight(this.p, x.u))
-      .map(x => ({ slot: x.slot, sprite: CLASSES[knight(this.p, x.u!)!.classId].sprite }));
-    this.switchScene('hub', { party });
+    this.closeSummonOverlay();
+    if (this.tab === 'summon' && !this.p.run) this.switchScene('summon', { idle: this.summonIdle() });
+    else {
+      const party = this.p.formation.map((u, slot) => ({ u, slot })).filter(x => x.u && knight(this.p, x.u))
+        .map(x => ({ slot: x.slot, sprite: CLASSES[knight(this.p, x.u!)!.classId].sprite }));
+      this.switchScene('hub', { party });
+    }
     audio.music('hub');
     this.root.classList.remove('hidden');
     this.render();
@@ -176,7 +186,7 @@ export class App {
       h('span.logo', {}, 'FATEKNIGHT'),
       h('div.res', {},
         h('span.chip', { title: 'Gold' }, '🪙 ', h('b', {}, r.gold)),
-        h('span.chip', { title: 'Soul Shard (อัญเชิญ)' }, '✦ ', h('b', {}, r.shards)),
+        h('span.chip', { title: 'หินวิญญาณ (อัญเชิญ)' }, '✦ ', h('b', {}, r.shards)),
         h('span.chip', { title: 'EXP Crystal (ฝึก)' }, '◆ ', h('b', {}, r.expCrystals)),
         h('span.chip', { title: 'แร่ (ตีบวก)' }, '⛏ ', h('b', {}, r.ore)),
         h('span.chip', { title: 'Recall Seal (ถอนตัวปลอดภัย)' }, '📜 ', h('b', {}, r.recallSeals)),
@@ -191,11 +201,12 @@ export class App {
     else {
       const upKnights = p.roster.filter(k => upgradeCount(p, k) > 0).length;
       tabs = h('div.tabs', {}, ...TABS.map(([id, label]) =>
-        h('button' + (this.tab === id ? '.on' : ''), { onclick: () => { this.tab = id; this.render(); } }, label,
+        h('button' + (this.tab === id ? '.on' : ''), { onclick: () => this.setTab(id) }, label,
           id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null)));
       body = this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
         : this.tab === 'smith' ? this.viewSmith() : this.viewFallen();
     }
+    this.root.classList.toggle('sm-mode', this.tab === 'summon' && !p.run);
     const scroll = this.root.querySelector('.body')?.scrollTop ?? 0;
     this.root.replaceChildren(top, ...(tabs ? [tabs] : []), h('div.body', {}, body));
     this.root.querySelector('.body')!.scrollTop = scroll;
@@ -273,8 +284,8 @@ export class App {
       h('div.panel', {},
         h('h3', {}, `ประตูหอคอย: ป่ากระซิบ ชั้น 1–${TOP_FLOOR}`),
         h('div.dim', {}, 'แต่ละชั้นเลือกเส้นทาง • ชั้น 5 Thorn Knight + แคมป์ (กลับฐานฟรี) • ชั้น 10 บอส Briar Warden • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น'),
-        ready < 5 && p.res.shards >= 100 ? h('div.gold', { style: 'margin-top:6px;cursor:pointer', onclick: () => { this.tab = 'summon'; this.render(); } },
-          `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มี ✦${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
+        ready < 5 && p.res.shards >= 100 ? h('div.gold', { style: 'margin-top:6px;cursor:pointer', onclick: () => this.setTab('summon') },
+          `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มีหินวิญญาณ ✦${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
         p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ชั้น ${c.floor}, เหลือ ${c.runsLeft} run)`).join(', ')}`) : null,
         h('div.row', { style: 'margin-top:10px' },
           h('button.primary.big', { disabled: !ready, onclick: () => { const e = startRun(p); this.act(e); if (!e) this.showHub(); } }, `ปีนหอคอย (${ready} อัศวิน)`),
@@ -314,45 +325,230 @@ export class App {
       )));
   }
 
-  // ------------------------------------------------------------------ summoning hall
+  // ------------------------------------------------------------------ summoning altar (SummonScene + overlays)
+  setTab(id: Tab) {
+    const was = this.tab;
+    this.tab = id;
+    if ((was === 'summon') !== (id === 'summon') && !this.p.run) this.showHub();
+    else this.render();
+  }
+
+  private summonScene(): SummonScene | undefined {
+    const s = this.game.scene.getScene('summon') as SummonScene | null;
+    return s && this.game.scene.isActive('summon') ? s : undefined;
+  }
+
+  /** what the altar can offer right now: stones on screen and whether x1 / x10 are possible */
+  summonIdle(): SummonIdleState {
+    const p = this.p;
+    const free = p.rosterCap - p.roster.length;
+    return {
+      stones: Math.min(10, Math.floor(p.res.shards / SUMMON_COST)),
+      oneOk: p.res.shards >= SUMMON_COST && free >= 1,
+      tenOk: p.res.shards >= SUMMON_COST * 10 && free >= 10,
+    };
+  }
+
+  /** why a summon button is greyed out (undefined = available) */
+  private summonWhy(n: 1 | 10): string | undefined {
+    const p = this.p;
+    const cost = SUMMON_COST * n, free = p.rosterCap - p.roster.length;
+    if (p.res.shards < cost) return n === 1 ? `หินวิญญาณไม่พอ (มี ${p.res.shards} ต้องใช้ ${cost}) — ได้จากการต่อสู้ในหอคอย` : `x10 ต้องใช้หินวิญญาณ ${cost} (มี ${p.res.shards})`;
+    if (free < n) return free <= 0 ? `ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) — ปลดประจำการก่อน` : `x10 ต้องมีที่ว่างในค่าย 10 ช่อง (ว่าง ${free})`;
+    return undefined;
+  }
+
+  /** the summon tab: the altar is the Phaser scene; this is only a thin strip of info over it */
   viewSummon(): HTMLElement {
     const p = this.p;
-    const doSummon = (n: 1 | 10) => {
-      const { res, got } = summon(p, n);
-      if (!res.ok) return this.act(res);
-      this.lastSummon = got;
-      const best = Math.max(...got.map(g => g.knight.rarity));
-      audio.play(best >= 3 ? 'legend' : 'summon');
-      this.act(res);
+    const w1 = this.summonWhy(1), w10 = this.summonWhy(10);
+    return h('div.sm-hud', {},
+      h('button.sm-odds', { onclick: () => this.showOdds(), title: 'อัตราออกและการันตี' }, '📜 อัตราออก • การันตี'),
+      h('div.sm-strip', {},
+        h('div.sm-line', {},
+          h('b.cyan', {}, `✦ หินวิญญาณ ${p.res.shards}`),
+          h('span.dim', {}, ` • แตะหิน 1 ก้อน = อัญเชิญ 1 ครั้ง (${SUMMON_COST}) • แตะคริสตัลกลาง = อัญเชิญ 10 ครั้ง (${SUMMON_COST * 10})`)),
+        h('div.sm-line', {},
+          h('span', {}, `ค่ายอัศวิน ${p.roster.length}/${p.rosterCap}`),
+          h('span.dim', {}, ` • การันตีมหากาพย์ขึ้นไปใน `), h('b.gold', {}, PITY_EPIC + 1 - p.pity.sinceEpic),
+          h('span.dim', {}, ` ครั้ง • ตำนานขึ้นไปใน `), h('b.gold', {}, PITY_LEGEND + 1 - p.pity.sinceLegend), h('span.dim', {}, ' ครั้ง')),
+        w1 || w10 ? h('div.sm-line.sm-why', {}, w1 ?? w10) : null,
+        h('div.sm-line.sm-btns', {},
+          h('button.primary', { disabled: !!w1, title: w1 ?? '', onclick: () => this.doSummon(1, 0) }, `✦ อัญเชิญ x1`),
+          h('button.primary', { disabled: !!w10, title: w10 ?? '', onclick: () => this.doSummon(10, -1) }, `❖ อัญเชิญ x10`)),
+      ));
+  }
+
+  /** odds table + pity, as required before pressing */
+  showOdds() {
+    const p = this.p;
+    this.openModal(() => h('div', {},
+      h('h2', {}, 'อัตราออก (ประกาศก่อนกด)'),
+      h('table.odds', {}, ...RARITIES.map((_, i) => h('tr', {}, h('td', {}, rar(i)), h('td', {}, stars(i)), h('td', {}, `${RARITY_ODDS[i]}%`)))),
+      h('div', { style: 'margin-top:8px' }, `การันตี: มหากาพย์ขึ้นไปภายใน `, h('b.gold', {}, PITY_EPIC + 1 - p.pity.sinceEpic), ' ครั้ง • ตำนานขึ้นไปภายใน ',
+        h('b.gold', {}, PITY_LEGEND + 1 - p.pity.sinceLegend), ' ครั้ง'),
+      h('div.dim', { style: 'margin-top:6px' }, `${SUMMON_COST} หินวิญญาณต่อครั้ง • x10 จ่ายครั้งเดียว • ได้จากการต่อสู้เท่านั้น ไม่มีการซื้อด้วยเงินจริง`),
+      h('div.dim', { style: 'margin-top:4px' }, `คลาสที่อัญเชิญได้: ${Object.values(CLASSES).map(c => c.nameTh).join(', ')} • Growth แยกสุ่ม: D 10% C 30% B 35% A 20% S 5%`),
+      this.lastSummon.length ? h('div', { style: 'margin-top:10px' }, h('button', { onclick: () => { this.closeModal(); this.showSummary(this.pullsOf(this.lastSummon), false); } }, 'ดูผลการอัญเชิญล่าสุด')) : null,
+    ));
+  }
+
+  private pullsOf(got: SummonResult[]): SummonPull[] {
+    return got.map(g => {
+      const k = knight(this.p, g.knight.uuid) ?? g.knight;
+      return { uuid: k.uuid, classId: k.classId, sprite: CLASSES[k.classId].sprite, name: k.name, rarity: k.rarity, growth: k.growth, pity: g.pity, real: !!knight(this.p, k.uuid) };
+    });
+  }
+
+  /** stone (x1) or crystal (x10) tapped: the results are decided and saved before anything plays */
+  doSummon(n: 1 | 10, idx: number) {
+    if (this.smOv) return;
+    const { res, got } = summon(this.p, n);
+    if (!res.ok) return this.toast(res.msg, true);
+    this.lastSummon = got;
+    this.save();
+    this.playSummon(this.pullsOf(got), idx);
+  }
+
+  /**
+   * Test hook (not reachable from the UI): play the cinematic with made-up results, e.g.
+   * `__app.debugSummon([7])` or `__app.debugSummon([0,1,2,3,4,5,6,7,1,0], ['K001', ...])`.
+   * Never touches the profile or its RNG. Resolves once the reveal card is on screen.
+   */
+  async debugSummon(rarities: number[], classIds?: string[]): Promise<void> {
+    const ids = Object.keys(CLASSES);
+    const pulls: SummonPull[] = rarities.map((r, i) => {
+      const cls = classIds?.[i] ?? ids[i % ids.length];
+      return { uuid: `debug-${i}`, classId: cls, sprite: CLASSES[cls].sprite, name: heroName(cls, 'X the Summoned'), rarity: Math.max(0, Math.min(7, r | 0)),
+        growth: 'SABCD'[i % 5], pity: i === 1 && r === 3 ? 'epic' : undefined, real: false };
+    });
+    this.closeModal();
+    this.closeSummonOverlay();
+    if (!this.summonScene()) {
+      const ready = new Promise<void>(res => this.game.events.once('summon-ready', () => res()));
+      this.tab = 'summon';
       this.showHub();
-    };
-    return h('div', {},
-      h('div.panel', {},
-        h('h3', {}, 'แท่นอัญเชิญวิญญาณ (ปกติ)'),
-        h('div.dim', {}, `${SUMMON_COST} Soul Shard ต่อครั้ง • x10 จ่ายครั้งเดียว • ได้จากการต่อสู้เท่านั้น ไม่มีการซื้อด้วยเงินจริง`),
-        h('div.row', { style: 'margin:10px 0' },
-          h('button.primary.big', { disabled: p.res.shards < SUMMON_COST, onclick: () => doSummon(1) }, `อัญเชิญ x1 (${SUMMON_COST})`),
-          h('button.primary.big', { disabled: p.res.shards < SUMMON_COST * 10, onclick: () => doSummon(10) }, `อัญเชิญ x10 (${SUMMON_COST * 10})`),
-          h('span', {}, `ค่ายอัศวิน ${p.roster.length}/${p.rosterCap}`)),
-        h('div', {}, `การันตี: มหากาพย์ขึ้นไปภายใน `, h('b.gold', {}, PITY_EPIC + 1 - p.pity.sinceEpic), ' ครั้ง • ตำนานขึ้นไปภายใน ',
-          h('b.gold', {}, PITY_LEGEND + 1 - p.pity.sinceLegend), ' ครั้ง'),
-      ),
-      this.lastSummon.length ? h('div.panel', {},
-        h('h3', {}, 'ผลการอัญเชิญ'),
-        h('div.reveal', {}, ...this.lastSummon.map((g, i) => {
-          const k = knight(p, g.knight.uuid) ?? g.knight;
-          const c = CLASSES[k.classId];
-          const el = h(`div.card.bd-r${k.rarity}`, { style: `animation-delay:${i * 0.08}s`, onclick: () => knight(p, k.uuid) && this.openKnight(k.uuid) },
-            art(k.classId, k.rarity, 108), stars(k.rarity), h('div.nm', {}, k.name), h('div.sub', {}, c.nameTh), rar(k.rarity),
-            h('div.sub', {}, `Growth ${k.growth}`), g.pity ? h('span.tag.ok', {}, 'การันตี') : null);
-          return el;
-        }))) : null,
-      h('div.panel', {},
-        h('h3', {}, 'อัตราออก (ประกาศก่อนกด)'),
-        h('table.odds', {}, ...RARITIES.map((_, i) => h('tr', {}, h('td', {}, rar(i)), h('td', {}, stars(i)), h('td', {}, `${RARITY_ODDS[i]}%`)))),
-        h('div.dim', { style: 'margin-top:6px' }, `คลาสที่อัญเชิญได้: ${Object.values(CLASSES).map(c => c.nameTh).join(', ')} • Growth แยกสุ่ม: D 10% C 30% B 35% A 20% S 5%`),
-      ),
-    );
+      await ready;
+    }
+    const shown = new Promise<void>(res => { this.smWait = res; });
+    this.playSummon(pulls, pulls.length > 1 ? -1 : 0);
+    return shown;
+  }
+
+  private playSummon(pulls: SummonPull[], idx: number) {
+    const sc = this.summonScene();
+    if (!sc) { this.showReveal(pulls); return; }
+    this.closeModal();
+    this.root.classList.add('hidden');
+    const skip = h('button.sm-skip', { onclick: (e: Event) => { e.stopPropagation(); this.summonScene()?.skip(); } }, 'ข้าม ⏭');
+    const hint = h('div.sm-hint', {}, 'แตะหน้าจอเพื่อเร่ง');
+    this.smOv = h('div.sm-ov.fk.anim', {
+      onpointerdown: (e: Event) => {
+        if ((e.target as HTMLElement).closest('button')) return;
+        this.summonScene()?.speedUp();
+        hint.textContent = '▶▶ x3';
+      },
+    }, skip, hint);
+    document.body.append(this.smOv);
+    sc.play(pulls, idx);
+  }
+
+  private closeSummonOverlay() {
+    this.smOv?.remove();
+    this.smOv = undefined;
+  }
+
+  /** back from a reveal / summary to the altar with the stones updated */
+  backToAltar() {
+    this.closeSummonOverlay();
+    this.closeModal();
+    this.root.classList.remove('hidden');
+    this.render();
+    const sc = this.summonScene();
+    if (sc) sc.toIdle(this.summonIdle());
+    else this.showHub();
+  }
+
+  /** the card slams in: big art, hero name, stars and rarity in its colour, role, family, growth, pity */
+  showReveal(pulls: SummonPull[]) {
+    if (!pulls.length) return;
+    const best = pulls.reduce((a, b) => (b.rarity > a.rarity ? b : a), pulls[0]);
+    const tier = tierOf(best.rarity);
+    const ten = pulls.length > 1;
+    const c = CLASSES[best.classId];
+    const fam = SYNERGIES.find(s => s.family === c.family);
+    const motes = tier === 'C' ? h('div.sm-motes', {}, ...Array.from({ length: 22 }, (_, i) =>
+      h('i', { style: `left:${(i * 37) % 100}%;animation-delay:${(i * 0.23) % 2.6}s;animation-duration:${2.2 + (i % 5) * 0.4}s` }))) : null;
+    const bolts = tier === 'C' ? h('div.sm-bolts', {}, ...[0, 1, 2, 3].map(i => {
+      const el = h('i', { className: `b${i}` });
+      el.innerHTML = '<svg viewBox="0 0 40 160" preserveAspectRatio="none"><path d="M22 0 L12 52 L24 58 L8 110 L20 114 L6 160" /></svg>';
+      return el;
+    })) : null;
+    const card = h(`div.sm-card.au-r${best.rarity}`, {},
+      h('img', { src: `assets/cards/${best.classId}.webp`, alt: '', draggable: 'false' }),
+      h('div.sm-shine'),
+      h('div.sm-corner.tl'), h('div.sm-corner.tr'), h('div.sm-corner.bl'), h('div.sm-corner.br'));
+    const btns = h('div.sm-actions', {},
+      best.real ? h('button', { onclick: () => this.openKnight(best.uuid) }, 'ดูรายละเอียด') : null,
+      ten ? h('button.primary.big', { onclick: () => this.showSummary(pulls, true) }, 'ดูผลทั้ง 10 ➜')
+        : h('button.primary.big', { onclick: () => this.backToAltar() }, 'กลับแท่นอัญเชิญ'));
+    const box = h(`div.sm-reveal.t${tier}.r${best.rarity}`, { style: `--rc: var(--r${best.rarity})` },
+      h('div.sm-burst'), bolts, motes,
+      h('div.sm-stage', {},
+        card,
+        h('div.sm-info', {},
+          h('div.sm-rar', {}, stars(best.rarity), h('span', {}, RARITY_TH[best.rarity])),
+          h('div.sm-name', {}, best.name),
+          h('div.sm-cls', {}, `${c.nameTh} • ${c.name}`),
+          h('div.sm-tags', {},
+            roleTag(best.classId),
+            fam ? h('span.sm-fam', { title: fam.tiers.map(t => `${t.n}: ${t.text}`).join('\n') }, `${fam.icon} ตระกูล ${fam.name}`) : null,
+            h(`span.sm-growth.g${best.growth}`, {}, 'Growth ', h('b', {}, best.growth)),
+            best.pity ? h('span.sm-pity', {}, 'การันตี') : null),
+          btns)));
+    this.root.classList.add('hidden');
+    if (!this.smOv) { this.smOv = h('div.sm-ov.fk'); document.body.append(this.smOv); }
+    this.smOv.className = 'sm-ov fk reveal';
+    this.smOv.onpointerdown = null;
+    this.smOv.replaceChildren(box);
+    audio.play('sm_reveal', 0, 1, tier === 'A' ? 0 : tier === 'B' ? 1 : 2);
+    const w = this.smWait;
+    this.smWait = undefined;
+    w?.();
+  }
+
+  /** ten-pull: every card face down, turning over in quick succession; stays until dismissed */
+  showSummary(pulls: SummonPull[], flip: boolean) {
+    const best = pulls.reduce((a, b) => (b.rarity > a.rarity ? b : a), pulls[0]);
+    const cards = pulls.map((g, i) => {
+      const c = CLASSES[g.classId];
+      const inner = h('div.sm-fin', {},
+        h('div.sm-back', {}, h('span', {}, '✦')),
+        h(`div.sm-front.bd-r${g.rarity}`, {},
+          art(g.classId, g.rarity, 96),
+          stars(g.rarity),
+          h('div.nm', {}, g.name.split(' ')[0]),
+          h('div.sub', {}, c.nameTh),
+          rar(g.rarity),
+          h('div.sub', {}, `Growth ${g.growth}`),
+          g.pity ? h('span.tag.ok', {}, 'การันตี') : null));
+      const el = h(`div.sm-flip.r${g.rarity}` + (g === best ? '.best' : ''), {
+        style: `--rc: var(--r${g.rarity})`,
+        onclick: () => { if (g.real && knight(this.p, g.uuid)) this.openKnight(g.uuid); },
+      }, inner);
+      if (!flip || g === best) el.classList.add('on');
+      else setTimeout(() => { el.classList.add('on'); audio.play('sm_flip', 0, 1, g.rarity); }, 250 + i * 140);
+      return el;
+    });
+    const box = h('div.sm-summary', {},
+      h('h2', {}, `ผลการอัญเชิญ x${pulls.length}`),
+      h('div.sm-grid', {}, ...cards),
+      h('div.sm-actions', {}, h('span.dim', {}, pulls.some(g => g.real) ? 'แตะการ์ดเพื่อดูอัศวิน' : ''), h('button.primary.big', { onclick: () => this.backToAltar() }, 'กลับแท่นอัญเชิญ')));
+    this.root.classList.add('hidden');
+    if (!this.smOv) { this.smOv = h('div.sm-ov.fk'); document.body.append(this.smOv); }
+    this.smOv.className = 'sm-ov fk summary';
+    this.smOv.onpointerdown = null;
+    this.smOv.replaceChildren(box);
   }
 
   // ------------------------------------------------------------------ barracks

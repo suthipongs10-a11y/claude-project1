@@ -11,7 +11,7 @@ export interface SheetMeta {
 }
 export const SPRITES = manifest as unknown as Record<string, SheetMeta>;
 
-const LOOP = new Set(['idle', 'walk', 'victory']);
+const LOOP = new Set(['idle', 'walk', 'victory', 'fall']);
 
 export class BootScene extends Phaser.Scene {
   constructor() {
