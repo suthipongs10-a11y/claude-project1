@@ -157,7 +157,7 @@ export class SummonScene extends Phaser.Scene {
   }
 
   preload() {
-    const img = ['stone', 'crystal', 'cloud0', 'cloud1', 'bolt0', 'bolt1', 'bolt2', 'shock', 'rays', 'vignette'];
+    const img = ['stone', 'crystal', 'bolt0', 'bolt1', 'bolt2', 'shock', 'rays', 'vignette'];
     for (const k of img) if (!this.textures.exists(`sm_${k}`)) this.load.image(`sm_${k}`, `assets/summon/${k}.png`);
     if (!this.textures.exists('sm_spirit')) this.load.image('sm_spirit', 'assets/summon/spirit.webp');
   }
@@ -187,10 +187,11 @@ export class SummonScene extends Phaser.Scene {
     L(this.add.image(0, 0, 'bg_summon').setOrigin(0).setDisplaySize(W, H).setDepth(D.bg));
     // darkness for the storm sits right on the painting, so every light drawn above it stays bright
     this.dim = L(this.add.rectangle(W / 2, H / 2, W + 40, H + 40, 0x04030a, 0).setDepth(D.dim));
-    // storm clouds wait off-screen above the sky opening (r5+ rolls them in)
+    // storm darkness waits off-screen beside the sky opening (r5+ rolls it in): soft black masses, so the
+    // painted clouds stay the only cloud art and simply sink into the dark
     for (let i = 0; i < 6; i++) {
-      const c = L(this.add.image(i % 2 ? W + 300 : -300, 8 + (i >> 1) * 16, `sm_cloud${i % 2}`).setScale(1 - (i >> 1) * 0.1).setDepth(D.cloud + i)
-        .setTint(0x2c2a46).setAlpha(0.96).setFlipX(i % 3 === 0).setVisible(false));
+      const c = L(this.add.image(i % 2 ? W + 260 : -260, 4 + (i >> 1) * 22, 'sm_shadow').setScale(4.6 - (i >> 1) * 0.6, 1.7 - (i >> 1) * 0.2)
+        .setDepth(D.cloud + i).setAlpha(0.8).setVisible(false));
       this.clouds.push(c);
     }
     // the sky opening: a faint breathing glow and twinkling stars
@@ -634,7 +635,7 @@ export class SummonScene extends Phaser.Scene {
       for (const s of this.stars) this.tweens.add({ targets: s, scale: 0, duration: 1200 });
       this.clouds.forEach((c, i) => {
         c.setVisible(true);
-        const tx = [196, 444, 250, 390, 320, 170][i];
+        const tx = [210, 430, 250, 390, 290, 350][i];
         this.tweens.add({ targets: c, x: tx, duration: 1800 + i * 150, ease: 'Cubic.easeOut' });
       });
       this.shake(1800, 0.0012);
@@ -725,18 +726,18 @@ export class SummonScene extends Phaser.Scene {
       const [hx, hy] = hand();
       this.tweens.add({ targets: this.spiritImgs.slice(1), y: '-=8', duration: raise, ease: 'Sine.easeInOut' });
       this.tweens.killTweensOf(core);
-      this.tweens.add({ targets: core, alpha: 0.75, duration: 300 });
+      this.tweens.add({ targets: core, alpha: 0.68, duration: 300 });
       const tipY = core.y + SP.tip[1] * th * s;
       const blade = this.img('beam', hx, hy, pale(col, 0.4), 0.14, 0, D.spirit + 4, 0.9).setOrigin(0.5, 0).setRotation(0.02);
       this.tweens.add({ targets: blade, scaleY: (tipY - hy) / 384, duration: 320, ease: 'Cubic.easeOut' });
       this.tweens.add({ targets: blade, y: '-=8', duration: raise, ease: 'Sine.easeInOut' });
       this.spiritImgs.push(blade);
       const [hlx, hly] = [x + (SP.halo[0] - 0.5) * tw * s, core.y + SP.halo[1] * th * s];
-      this.vfx.flare(hlx, hly, col, 2.2, 700);
+      this.vfx.flare(hlx, hly, col, 1.3, 700);
       orb = this.img('flare', hx, hy, col, 0.1, 0.1, D.light + 6);
       star = this.img('star', hx, hy, 0xffffff, 0.05, 0.05, D.light + 7);
-      this.tweens.add({ targets: orb, scale: 0.9 + (R - 4) * 0.15, duration: raise, ease: 'Sine.easeIn' });
-      this.tweens.add({ targets: star, scale: 0.35 + (R - 4) * 0.05, rotation: 2, duration: raise, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: orb, scale: 0.5 + (R - 4) * 0.08, duration: raise, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: star, scale: 0.26 + (R - 4) * 0.04, rotation: 2, duration: raise, ease: 'Sine.easeIn' });
       this.tweens.add({ targets: [orb, star], y: hly - 4, x: hlx, duration: raise, ease: 'Sine.easeInOut' });
       this.seqEmitter(this.add.particles(0, 0, 'g_orb', {
         follow: orb, emitZone: { type: 'edge', source: new Phaser.Geom.Circle(0, 0, 26), quantity: 24 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
@@ -958,10 +959,10 @@ export class SummonScene extends Phaser.Scene {
     this.shake(260, 0.006);
     audio.play('sm_thunder', 0, 1);
     this.ignite(i, col, this.best);
-    for (const c of this.clouds) {
-      c.setTint(0xa8a4e0);
-      this.at(70, () => c.setTint(0x2c2a46));
-    }
+    // the sky lights up behind the storm
+    const s0 = this.lv.sky;
+    this.lv.sky = 0.8;
+    this.tweens.add({ targets: this.lv, sky: s0, duration: 360, ease: 'Quad.easeOut' });
   }
 
   // ------------------------------------------------------------------ skip / back to idle
@@ -1013,7 +1014,7 @@ export class SummonScene extends Phaser.Scene {
     this.crystal.setAlpha(0); this.crystalGlow.setAlpha(0); this.crystalRing.setAlpha(0);
     if (R >= 5) {
       this.dim.fillAlpha = 0.5; this.vig.setAlpha(0.95); this.lv.fire = 0.35;
-      this.clouds.forEach((c, i) => c.setVisible(true).setX([110, 530, 160, 480, 320, 90][i]).setTint(0x2c2a46));
+      this.clouds.forEach((c, i) => c.setVisible(true).setX([110, 530, 160, 480, 220, 420][i]));
     }
     this.finish();
   }
@@ -1041,7 +1042,7 @@ export class SummonScene extends Phaser.Scene {
     this.tweens.add({ targets: this.st, halo: 0, eye: 0, sword: 0, duration: 900 });
     this.tweens.add({ targets: this.cross, v: 0, duration: 900 });
     for (const st of this.stars) this.tweens.add({ targets: st, scale: 0.05 + Math.random() * 0.05, duration: 900 });
-    this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: i % 2 ? W + 300 : -300, duration: 1400, ease: 'Cubic.easeIn', onComplete: () => c.setVisible(false) }));
+    this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: i % 2 ? W + 260 : -260, duration: 1400, ease: 'Cubic.easeIn', onComplete: () => c.setVisible(false) }));
     this.time.delayedCall(950, () => {
       if (this.phase !== 'idle') return;
       this.skyGlow.setTint(0x5a7cff); this.daisGlow.setTint(0x7ff3ff); this.daisRunes.setTint(0x6fdcff);
