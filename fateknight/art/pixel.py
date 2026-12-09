@@ -55,6 +55,7 @@ RAMPS: dict[str, list[str]] = {
     'gunmetal':  ['#141420', '#29273a', '#484460', '#7a7292'],   # violet-grey plate
     'violet':    ['#1c0e22', '#3a1f42', '#633a60', '#936487'],   # arcane robes
     'violet_br': ['#25102f', '#4c2463', '#7c42a0', '#b07ad8'],   # bright violet scarf
+    'lilac': ['#2a2233', '#54475f', '#8c7d94', '#c9bacb'],   # faded lavender plate (cursed knight)
     'dark_plate': ['#17131a', '#2d2529', '#55434a', '#83706f'],  # death-knight plate
     'bronze':    ['#2a1a13', '#5c3c2c', '#956849', '#d09c6c'],   # rune-knight plate
     'stone':     ['#25221f', '#46413d', '#6e6861', '#a29a90'],

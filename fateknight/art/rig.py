@@ -143,6 +143,8 @@ class Spec:
     # ---- guardian-family parts ----
     shield_face: str | None = None   # shield face ramp (defaults per kind)
     shield_rim: str | None = None    # shield rim ramp (defaults per kind)
+    # ---- dark-family parts ----
+    halo: str | None = None          # glow key of a thorned halo ring behind the head (fallen knight)
 
 
 BUILD = {
@@ -276,7 +278,12 @@ class Rig:
         if s.style == 'shield' and not pose.get('wfront'):
             self._weapon(cv, s.weapon, hand_b, pose['wa'], pose, darken=1)
         if s.offweapon:
-            self._weapon(cv, s.offweapon, hand_b, pose.get('wb', 112 + lean), pose, darken=1)
+            # a pole carried in the back hand (banner) stands upright instead of trailing like a blade
+            # (gripped low on the pole so the cloth flies clear above the shoulders)
+            if s.offweapon in STAFFS:
+                self._weapon(cv, s.offweapon, (hand_b[0] - 1 * S, hand_b[1] - 11 * S), -94 + lean * 0.5, pose, darken=1)
+            else:
+                self._weapon(cv, s.offweapon, hand_b, pose.get('wb', 112 + lean), pose, darken=1)
         if s.style != 'skeleton' and s.build != 'skeleton':
             im, d = cv.new(); disc(d, hand_b, 2 * S); cv.add(im, RAMPS[s.under], darken=1)
         if s.offweapon == 'fist':
@@ -897,6 +904,51 @@ class Rig:
             cv.add(im, RAMPS[hr], darken=darken, sep=not darken)
             if pose.get('charge') or pose['orb'] > 1:
                 im, d = cv.new(); disc(d, at(24, 0), 1.2 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'cleaver':
+            # black cleaver: short grip, broad single-edged slab of a blade, squared notched tip
+            im, d = cv.new()
+            d.line([P(*at(-4, 0)), P(*at(3, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS[self.s.haft or 'leather'], darken=darken)
+            im, d = cv.new()
+            poly(d, [at(3, -2), at(18, -2.6), at(21, -1.5), at(21.5, 2.5), at(19, 6.5), at(6, 5), at(3, 2.5)])
+            cv.add(im, RAMPS[self.s.blade or 'iron_dark'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            d.line([P(*at(6, 4.6)), P(*at(18.5, 6.1))], fill=1, width=1)
+            cv.add(im, None, flat=RAMPS['steel_lt'][2] if not darken else RAMPS['steel'][1])
+            im, d = cv.new()
+            for q in (at(10, 5.4), at(14.5, 5.9), at(8, 0.5), at(16, 1)):
+                d.point(P(*q), fill=1)
+            cv.add(im, None, flat=DARK)
+            im, d = cv.new()
+            poly(d, [at(2, -3), at(4, -3), at(4, 3.5), at(2, 3.5)])
+            cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            if pose.get('charge') or pose['orb'] > 1:
+                im, d = cv.new()
+                d.line([P(*at(7, 5)), P(*at(19, 6.4))], fill=1, width=1)
+                cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'horn':
+            # dread war horn: a curved banded horn swung like a club, bell forward
+            im, d = cv.new()
+            pts = []
+            for i in range(9):
+                t = i / 8
+                pts.append((-2 + 15 * t, -3.5 * t * t, 0.7 + 3.2 * t ** 1.6))
+            top = [at(a_, b_ - w_) for a_, b_, w_ in pts]
+            bot = [at(a_, b_ + w_) for a_, b_, w_ in reversed(pts)]
+            poly(d, top + bot)
+            cv.add(im, RAMPS['bone'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            for i in (3, 6):
+                a_, b_, w_ = pts[i]
+                d.line([P(*at(a_, b_ - w_)), P(*at(a_, b_ + w_))], fill=1, width=max(1, int(1.3 * S)))
+            a_, b_, w_ = pts[8]
+            d.line([P(*at(a_, b_ - w_)), P(*at(a_, b_ + w_))], fill=1, width=max(1, int(1.6 * S)))
+            cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            im, d = cv.new()
+            d.line([P(*at(a_ + 0.3, b_ - w_ + 1)), P(*at(a_ + 0.3, b_ + w_ - 1))], fill=1, width=1)
+            cv.add(im, None, flat=DARK)
+            if pose.get('charge') or pose['orb'] > 1:
+                im, d = cv.new(); disc(d, at(a_ + 1.5, b_), 1.5 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
         elif kind == 'greataxe':
             im, d = cv.new()
             d.line([P(*at(-7, 0)), P(*at(18, 0))], fill=1, width=max(2, int(2.4 * S)))
@@ -1381,6 +1433,11 @@ class Rig:
             for p in sc([(-4.5, -10), (4.5, -10), (-5, 8.5), (5, 8.5)]):
                 d.point(P(*p), fill=1)
             cv.add(im, None, flat=RAMPS[s.trim][3])
+        elif s.emblem == 'crack':
+            # glowing gold cracks splitting the face
+            for seg in (((-1, -9), (1, -4), (-1, 0), (2, 4), (0, 9)), ((1, -4), (4, -2)), ((-1, 0), (-4, 2), (-4, 5))):
+                d.line([P(*q) for q in sc(list(seg))], fill=1, width=1)
+            cv.add(im, None, flat=GLOW[s.glow][0])
         elif s.emblem == 'lock':
             # gold padlock: shackle arc over a square body with a keyhole
             for p0, p1 in (((-2.2, -2), (-2.2, -5)), ((2.2, -2), (2.2, -5)), ((-2.2, -5), (0, -7)), ((0, -7), (2.2, -5))):
@@ -1463,6 +1520,23 @@ class Rig:
         sc = lambda pts: rot([(x * S, y * S) for x, y in pts], c, ang)
         ra = RAMPS[s.helm_ramp or s.armor]
         eyes = None
+        if s.halo:
+            # tilted thorned ring standing behind the head
+            g = GLOW[s.halo]
+            im, d = cv.new()
+            ring = [(-5 + 11 * math.cos(a) * 0.5, -3 + 11 * math.sin(a)) for a in [i * math.pi / 10 for i in range(21)]]
+            for a_, b_ in zip(ring, ring[1:]):
+                d.line([P(*q) for q in sc([a_, b_])], fill=1, width=max(1, int(1.4 * S)))
+            for i in range(0, 20, 3):
+                a = i * math.pi / 10
+                q0 = (-5 + 11 * math.cos(a) * 0.5, -3 + 11 * math.sin(a))
+                q1 = (-3 + 12.5 * math.cos(a) * 0.5, -1 + 12.5 * math.sin(a))
+                d.line([P(*q) for q in sc([q0, q1])], fill=1, width=1)
+            cv.add(im, None, flat=g[0])
+            im, d = cv.new()
+            for a_, b_ in zip(ring[::2], ring[1::2]):
+                d.point(P(*sc([a_])[0]), fill=1)
+            cv.add_overlay(im, g[1])
         if s.plume and s.helm in ('great', 'horned', 'winged', 'thorn', 'kettle', 'bucket', 'armet', 'crest', 'block'):
             im, d = cv.new()
             poly(d, sc(PLUMES[s.plume_shape]))

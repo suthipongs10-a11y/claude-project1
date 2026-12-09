@@ -63,6 +63,15 @@ export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }>
   K037: { main: 'staff', shield: false },
   K039: { main: 'mace', shield: false }, // censer
   K040: { main: 'sword', shield: true },
+  // Dark family
+  K041: { main: 'axe', shield: false }, // black cleaver
+  K044: { main: 'sword', shield: false }, // twin sabres
+  K045: { main: 'lance', shield: false }, // doom spear
+  K046: { main: 'staff', shield: false },
+  K047: { main: 'mace', shield: true }, // dread horn + cracked kite
+  K048: { main: 'sword', shield: false }, // torn banner in the off hand
+  K049: { main: 'sword', shield: false },
+  K050: { main: 'axe', shield: false }, // headsman's axe
   // Dragon family
   K081: { main: 'sword', shield: false },
   K082: { main: 'lance', shield: false }, // wyvern glaive

@@ -69,7 +69,8 @@ const CLASS_COL: Record<string, number> = { K001: 0xffb840, K003: 0x4a9cff, K004
   K088: 0xd0b070, K089: 0xfff2c0, K090: 0xff9a40, M_BONE_WYRM: 0x5ff0c8,
   K011: 0x7ad060, K012: 0xffb040, K013: 0xe0e8ff, K014: 0x5a7aff, K015: 0xffa040, K016: 0xb070ff, K017: 0x8ce060, K018: 0xc8a8ff, K020: 0xff4a3a,
   K023: 0x6ab8ff, K024: 0xff4a4a, K025: 0xb070ff, K026: 0x5a9aff, K027: 0xffa040, K028: 0xd070ff, K029: 0xff4a3a, K030: 0x40f0c0,
-  K032: 0xff8a3a, K033: 0xb070ff, K034: 0xffc060, K035: 0xffe070, K036: 0xffd060, K037: 0xc070ff, K039: 0x8ce060, K040: 0x6ab8ff };
+  K032: 0xff8a3a, K033: 0xb070ff, K034: 0xffc060, K035: 0xffe070, K036: 0xffd060, K037: 0xc070ff, K039: 0x8ce060, K040: 0x6ab8ff,
+  K041: 0x9a7cff, K044: 0xff3a4a, K045: 0xffb030, K046: 0xb050ff, K047: 0xff7a30, K048: 0xd0c8b0, K049: 0x7ae070, K050: 0xff5040 };
 /** foes keep to hostile hues (reds, sickly greens, grave violet) so the side still reads at a glance */
 const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEAST: 0xff7a3a, E_GRAVE_ARCHER: 0xc060ff, E_BONE_GUARD: 0xff4a7a,
   E_BRIAR_WOLF: 0xff8a3a, E_MOSS_DRUID: 0x8cd050, E_SPORE_SHAMAN: 0xa8e040, E_THORN_SENTINEL: 0xff6a4a, B_THORN_KNIGHT: 0xff3040, B_BRIAR_WARDEN: 0x8cff5a };
@@ -79,11 +80,11 @@ const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
 
 const STATUS_TH: Record<string, string> = { poison: 'พิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ถูกหมาย', stun: 'มึนงง', weaken: 'อ่อนแรง',
-  curse: 'คำสาป', stagger: 'เซ', sunder: 'เกราะแตก', silence: 'ผนึกเวท' };
+  curse: 'คำสาป', stagger: 'เซ', sunder: 'เกราะแตก', silence: 'ผนึกเวท', doom: 'ตราหายนะ' };
 const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, slow: 0x6a8cff, mark: 0xff4a8a, stun: 0xffe060, weaken: 0xa070d0,
-  curse: 0x9a3ae0, stagger: 0xfff0a0, sunder: 0xd8a070, silence: 0xc8a0ff };
+  curse: 0x9a3ae0, stagger: 0xfff0a0, sunder: 0xd8a070, silence: 0xc8a0ff, doom: 0xffb030 };
 /** statuses drawn as a lasting kit bind seal under the target while they last */
-const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence']);
+const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence', 'doom']);
 const BUFF_TH: Record<string, string> = { guard: 'เกราะป้องกัน', atk: 'พลังโจมตี ↑', ward: 'ม่านพร', reflect: 'กระจกสะท้อน', shelter: 'โล่กันระยะไกล', undying: 'ไม่มีวันล้ม', vigil: 'เฝ้าระวัง', regen: 'ฟื้นฟู', riposte: 'ปฏิญาณสวนกลับ' };
 
 interface Backdrop { fires: [number, number][]; fireCol: number; mist: number; mistCol: number; clouds?: { y: number; a: number }; motes: number; moteY: [number, number]; moteCol: number; drift: boolean }
@@ -804,6 +805,13 @@ export class BattleScene extends Phaser.Scene {
         if (!v) return;
         const u = v.unit;
         const hy = u.y - (u.boss ? 34 : 22);
+        if (e.dot === 'doom') {
+          // the doom mark runs out: one big amber blow out of nowhere
+          this.number(v, e.amount, 'white', { tint: STATUS_COL.doom, dir: 0 });
+          this.vfx.hit(u.x, hy, STATUS_COL.doom, true, false, u.boss ? 1.3 : 1, 0);
+          this.vfx.star(u.x, hy, STATUS_COL.doom, 0.7, 260);
+          return;
+        }
         if (e.dot) {
           this.number(v, e.amount, 'white', { tint: e.dot === 'poison' ? 0x9cf06a : 0xff9a50, small: true, dir: 0 });
           this.vfx.burst(u.x, hy, { tex: 'orb', n: 5, tint: e.dot === 'poison' ? COL.poison : COL.fire, speed: [10, 30], angle: [250, 290], gravity: -60, life: [300, 600], spread: 8, scale: [0.5, 0] });

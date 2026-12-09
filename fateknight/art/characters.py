@@ -213,6 +213,46 @@ KNIGHTS = {
                  weapon='sword', blade='steel_w', offhand='kite', shield_face='sky', shield_rim='steel_lt', emblem='cross',
                  style='shield', cape=False, mantle='cream', scarf=True, tabard=True, tab_len=12, tab_trim=True,
                  pauldron='layered', glow='cyan', smear='ice'),
+    # ---- Dark family (K041, K044-K050)
+    # K041 Morcant: dark iron plate, grilled bucket helm, ragged grey cape, black notched cleaver.
+    'k041': Spec(armor='iron_dark', helm_ramp='iron_dark', trim='steel', cloth='stone', helm='bucket', grill=True,
+                 weapon='cleaver', blade='iron_dark', style='melee1h', build='heavy', cape_len=4, tattered=True,
+                 skirt='tattered', skirt_cloth='cloth_dk', skirt_len=0.6, pauldron='layered', paul=5,
+                 glow='abyss', smear='violet'),
+    # K044 Ravena: crimson plate, crested helm with a long red ponytail, twin curved gold-hilted sabres.
+    'k044': Spec(armor='crimson', trim='gold', cloth='blood', helm='armet', plume='red', plume_shape='back', weapon='sabre', offweapon='sabre', blade='crimson', style='melee1h',
+                 build='light', cape=False, skirt='jag', skirt_cloth='crimson', skirt_len=0.5, pauldron='layered',
+                 glow='red', smear='blood'),
+    # K045 Omeris: plague-beak hood, black long coat trimmed gold, doom spear and a burning sigil.
+    'k045': Spec(armor='iron_dark', trim='gold', cloth='cloth_dk', hood='cloth_dk', helm='hood', face='gunmetal',
+                 weapon='spear', haft='bronze', offhand='sigil', style='melee1h', cape_len=3, skirt='robe',
+                 skirt_cloth='cloth_dk', skirt_len=0.95, tabard=True, tab_cloth='cloth_dk', tab_len=15, tab_trim=True,
+                 emblem='cross', mantle='cloth_dk', glow='orange', smear='fire'),
+    # K046 Nyxara: violet hooded robe trimmed gold, a void orb cradled at the chest.
+    'k046': Spec(armor='abyss_v', trim='gold', cloth='violet', hood='violet', helm='hood', weapon='orbstaff',
+                 style='staff', build='light', cape_len=4, tattered=True, skirt='robe', skirt_cloth='violet',
+                 skirt_len=1.0, tabard=True, tab_cloth='abyss_v', tab_len=15, tab_trim=True, emblem='cross',
+                 mantle='violet', glow='abyss', smear='violet'),
+    # K047 Malrec: bronze-dark plate, horned great helm, olive rags, war horn and a cracked kite shield.
+    'k047': Spec(armor='rust_dk', helm_ramp='rust_dk', trim='bronze', cloth='moss_cl', helm='horned', weapon='horn',
+                 offhand='kite', shield_face='rust_dk', shield_rim='bronze', emblem='crack', style='shield',
+                 build='heavy', cape_len=3, tattered=True, skirt='tattered', skirt_cloth='moss_cl', skirt_len=0.6,
+                 pauldron='layered', paul=5.5, glow='gold', smear='gold'),
+    # K048 Tavrin: steel plate, bucket helm under a thorned gold halo, sword and a torn cream banner.
+    'k048': Spec(armor='steel', trim='gold', cloth='rust_cl', helm='bucket', halo='gold', weapon='sword',
+                 blade='steel_w', offweapon='banner', pennant='cream', haft='bronze', style='melee1h', cape_len=2,
+                 tattered=True, tabard=True, tab_cloth='cream', tab_len=15, emblem='cross', pauldron='layered',
+                 glow='gold', smear='gold'),
+    # K049 Vesna: lavender tattered plate, finned crest, cream scarf, hooked cursed sabre with green hexes.
+    'k049': Spec(armor='lilac', trim='steel_lt', cloth='violet', helm='crest', crest='fins', crest_ramp='lilac',
+                 eyes='green', weapon='sabre', blade='steel_lt', style='melee1h', build='light', cape=False,
+                 mantle='cream', scarf=True, skirt='tattered', skirt_cloth='violet', skirt_len=0.75,
+                 pauldron='spiked', spike_ramp='lilac', glow='green', smear='green'),
+    # K050 Garmund: hooded executioner over heavy riveted pauldrons, cream tabard, great headsman's axe.
+    'k050': Spec(armor='rust_dk', trim='bronze', cloth='cloth_dk', hood='cloth_dk', helm='hood', face='iron_dark',
+                 weapon='axe', blade='steel_lt', haft='wood', style='melee2h', build='heavy', cape_len=3,
+                 tabard=True, tab_cloth='cream', tab_len=14, emblem='cross', pauldron='block', paul=6,
+                 glow='red', smear='blood'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale
     # as the knights above): horned dragon-muzzle great helms with a glowing visor, layered scale
     # pauldrons, capes / tabards with metal trim. Only K082 (membrane) and K089 (feathers) have wings.

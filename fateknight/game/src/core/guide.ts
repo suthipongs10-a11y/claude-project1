@@ -47,7 +47,8 @@ const TARGET_TH: Record<TargetShape, string> = {
 };
 const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง', weaken: 'อ่อนแรง',
   curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)', sunder: 'เกราะแตก (เกราะและต้านเวท -25%)',
-  silence: 'ถูกผนึกเวท (ใช้สกิลไม่ได้ ท่าที่ง้างอยู่หลุด; บอสแค่ช้าลง 1 วิ)' };
+  silence: 'ถูกผนึกเวท (ใช้สกิลไม่ได้ ท่าที่ง้างอยู่หลุด; บอสแค่ช้าลง 1 วิ)',
+  doom: 'ตราหายนะ (หมดเวลาแล้วระเบิด; ล้างออกได้)' };
 const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ',
   reflect: 'สะท้อนดาเมจกลับ (ไม่เกิน 10% HP สูงสุดต่อครั้ง)', shelter: 'ลดดาเมจจากระยะไกล', undying: 'ไม่ล้มเมื่อโดนท่าปิดฉาก (ค้าง HP 1)',
   vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ',
@@ -61,12 +62,16 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.ignoreArmor) s += ` เจาะเกราะ ${Math.round(e.ignoreArmor * 100)}%`;
       if (e.markBonus) s += ` แรงขึ้น ${Math.round(e.markBonus * 100)}% กับเป้าที่ติดหมาย`;
       if (e.drain) s += ` ดูดเลือด ${Math.round(e.drain * 100)}%`;
+      if (e.execute) s += ` แรงขึ้นสูงสุด ${Math.round(e.execute * 100)}% ตาม HP ที่เป้าเสียไป`;
+      if (e.rage) s += ` แรงขึ้นสูงสุด ${Math.round(e.rage * 100)}% ตาม HP ที่ตัวเองเสียไป`;
       if (e.undeadBonus) s += ` แรงขึ้น ${Math.round(e.undeadBonus * 100)}% กับอันเดด`;
       if (e.ghost) s += e.ghost >= 1 ? ' ทะลุโล่พลัง บัฟลดดาเมจ และผู้รับแทน' : ` ${Math.round(e.ghost * 100)}% ของดาเมจทะลุโล่พลังและบัฟลดดาเมจ`;
       return s;
     }
     case 'heal': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}ฟื้น HP (แรงตาม${healer ? 'พลังเวท' : ' WIS'})`;
-    case 'status': return `${e.chance && e.chance < 1 ? `โอกาส ${Math.round(e.chance * 100)}% ` : ''}ทำให้${STATUS_TH[e.status]} ${(e.turns * STATUS_SEC).toFixed(1)} วิ`;
+    case 'status':
+      if (e.status === 'doom') return `ฝังตราหายนะ: อีก ${(e.turns * STATUS_SEC).toFixed(1)} วิ ระเบิด ${Math.round((e.coef ?? 1) * 100)}% ของพลังโจมตี (ล้างออกได้)`;
+      return `${e.chance && e.chance < 1 ? `โอกาส ${Math.round(e.chance * 100)}% ` : ''}ทำให้${STATUS_TH[e.status]} ${(e.turns * STATUS_SEC).toFixed(1)} วิ`;
     case 'barrier': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}โล่พลัง ${Math.round(e.pctMaxHp * 100)}% ของ HP สูงสุด${e.ofCaster ? 'ของผู้ร่าย' : ''}`;
     case 'guard': return 'เข้าไปรับดาเมจแทน';
     case 'pull': return 'เกี่ยวเป้าหมายมายืนตรงหน้า ท่าที่ง้างอยู่หลุด (บอสไม่ขยับ)';
@@ -83,7 +88,8 @@ function effectText(e: Effect, healer: boolean): string {
       if (e.buff === 'vigil') return `${who}${BUFF_TH.vigil} แรง ${Math.round(e.pct * 100)}% ATK (วิละครั้ง) นาน ${sec}`;
       if (e.buff === 'reflect' || e.buff === 'shelter') return `${who}${BUFF_TH[e.buff]} ${Math.round(e.pct * 100)}% นาน ${sec}`;
       const fam = e.family ? ` (ตระกูล${e.family === 'dragon' ? 'มังกร' : e.family} +${Math.round((e.famPct ?? e.pct) * 100)}%)` : '';
-      return `${who}${BUFF_TH[e.buff]} ${e.buff === 'guard' ? '-' : '+'}${Math.round(e.pct * 100)}%${fam} นาน ${sec}`;
+      const oath = e.perDebuff ? ` (+${Math.round(e.perDebuff * 100)}% ต่อดีบัฟที่ติดตัวอยู่)` : '';
+      return `${who}${BUFF_TH[e.buff]} ${e.buff === 'guard' ? '-' : '+'}${Math.round(e.pct * 100)}%${fam}${oath} นาน ${sec}`;
     }
     case 'stagger': return `ทำให้เสียหลัก ${e.sec.toFixed(1)} วิ ท่าที่กำลังง้างจะหลุด (บอส: เติมเกจเบรก ${e.brk}%)`;
     case 'taunt': return 'ยั่วยุศัตรูประชิดรอบตัวให้หันมาตีตัวเอง';

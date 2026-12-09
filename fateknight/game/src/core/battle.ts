@@ -435,7 +435,8 @@ function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: 
   const time = turns * STATUS_SEC * (1 - (u.mod.tenacity ?? 0));
   const ex = u.statuses.find(x => x.id === id);
   if (ex) {
-    ex.time = Math.max(ex.time, time);
+    // a doom mark keeps its own countdown: laying it again only makes the blow heavier, never later
+    if (id !== 'doom') ex.time = Math.max(ex.time, time);
     if (id === 'poison' || id === 'burn') ex.stacks = Math.min(3, ex.stacks + stacks);
     ex.power = Math.max(ex.power, power);
   } else {
@@ -566,6 +567,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   }
   if (tgt.boss && src.mod.bossDmg) mods *= 1 + src.mod.bossDmg;
   if (e.undeadBonus && tgt.side === 'e' && ENEMIES[tgt.defId]?.undead) mods *= 1 + e.undeadBonus;
+  if (e.execute) mods *= 1 + e.execute * (1 - hpPct(tgt));
+  if (e.rage) mods *= 1 + e.rage * (1 - hpPct(src));
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
@@ -667,7 +670,10 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
       case 'status':
         for (const t of targets) {
           if (!t.alive || (e.chance !== undefined && !rng.chance(e.chance))) continue;
-          const pow = Math.floor(u.patk * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1));
+          // หายนะ (doom): the delayed blow is sized (after armour) when it is laid
+          const pow = e.status === 'doom'
+            ? Math.floor(u.patk * (e.coef ?? 1) * 100 / (100 + t.armor))
+            : Math.floor(u.patk * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1));
           addStatus(t, e.status, e.turns, e.stacks ?? 1, pow, ev);
           // ผนึกเวท (silence): a skill being wound up is lost
           if (e.status === 'silence' && has(t, 'silence') && t.action && !t.action.resolved && t.action.skill !== t.basic && !t.action.pattern) {
@@ -681,7 +687,8 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
         for (const t of tg) {
           if (!t.alive) continue;
           const fam = e.family && CLASSES[t.defId]?.family === e.family;
-          addBuff(t, e.buff, fam ? e.famPct ?? e.pct : e.pct, e.turns, e.charges, ev);
+          const oath = e.perDebuff ? e.perDebuff * t.statuses.length : 0;
+          addBuff(t, e.buff, (fam ? e.famPct ?? e.pct : e.pct) + oath, e.turns, e.charges, ev);
         }
         break;
       }
@@ -890,11 +897,22 @@ export function tick(s: BattleState): BattleEvent[] {
       }
     }
     if (!u.alive) continue;
+    let doom = 0;
     u.statuses = u.statuses.filter(st => {
       if (st.time > 0) return true;
+      if (st.id === 'doom') doom += st.power;
       ev.push({ t: 'status', unit: u.id, status: st.id, on: false, stacks: 0 });
       return false;
     });
+    if (doom > 0) {
+      // the doom mark runs out: its stored blow lands at once (a barrier still soaks it)
+      const soak = Math.min(u.barrier, doom);
+      u.barrier -= soak;
+      u.hp -= doom - soak;
+      ev.push({ t: 'damage', unit: u.id, source: u.id, amount: doom - soak, absorbed: soak, crit: false, hp: Math.max(0, u.hp), dot: 'doom', heavy: true });
+      lethal(s, u, ev);
+      if (!u.alive) continue;
+    }
     // knockback slide
     if (u.vx) {
       u.x += u.vx * DT;

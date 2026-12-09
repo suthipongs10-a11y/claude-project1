@@ -13,17 +13,24 @@ export type Effect =
       /** ghost shot: this share of the hit slips past barriers, guard buffs and interceptors */
       ghost?: number;
       /** extra damage against undead foes (holy strikes) */
-      undeadBonus?: number }
+      undeadBonus?: number;
+      /** finisher: up to this much extra damage as the target's HP runs out (scales with its missing HP) */
+      execute?: number;
+      /** blood edge: up to this much extra damage as the caster's own HP runs out */
+      rage?: number }
   /** `to`: who it lands on when the skill aims elsewhere (a strike that also patches up the team) */
   | { kind: 'heal'; coef: number; to?: TargetShape }
-  | { kind: 'status'; status: StatusId; turns: number; chance?: number; stacks?: number }
+  /** `coef` (doom): share of the caster's ATK dealt, after armour, when the mark runs out (cleansing defuses it) */
+  | { kind: 'status'; status: StatusId; turns: number; chance?: number; stacks?: number; coef?: number }
   | { kind: 'barrier'; pctMaxHp: number; ofCaster?: boolean; to?: TargetShape }
   | { kind: 'guard' }
   | { kind: 'cleanse'; count: number }
   | { kind: 'selfCost'; pctMaxHp: number }
   /** timed buff on the targets (or on `to`, e.g. a strike that also rallies the team). `family`: allies of
    *  that family get `famPct` instead of `pct` (Dragon Command) */
-  | { kind: 'buff'; buff: BuffId; pct: number; turns: number; charges?: number; to?: TargetShape; family?: string; famPct?: number }
+  | { kind: 'buff'; buff: BuffId; pct: number; turns: number; charges?: number; to?: TargetShape; family?: string; famPct?: number;
+      /** broken oath: +this much per debuff the receiver carries when the buff lands */
+      perDebuff?: number }
   /** interrupt: a wind-up in progress is lost and the target reels for `sec`; bosses fill a break meter by
    *  `brk` (GDD ch.12: 100 = one stagger, never stun-locked) */
   | { kind: 'stagger'; sec: number; brk: number }
@@ -92,7 +99,7 @@ export interface KitFx {
   summon?: boolean;
 }
 
-export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence';
+export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence' | 'doom';
 /** timed boons (never cleansed, never shortened by tenacity): damage reduction, attack up, debuff ward */
 export type BuffId = 'guard' | 'atk' | 'ward'
   /** guardian family: bounce part of each hit back (capped per hit), cut ranged damage, survive one lethal blow,
@@ -218,6 +225,23 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['WIS', 'INT'], secondary: ['VIT', 'LUK'], range: 'ranged', skills: ['SK_PURIFY_01', 'SK_PURIFY_U'], sprite: 'knight_k039_base', basic: 'BASIC_HOLY' },
   K040: { id: 'K040', hero: 'Justar', name: 'Divine Knight', nameTh: 'อัศวินเทพ', role: 'Hybrid', family: 'holy', base: B('13/15/13/8/6/10/9/8'),
     primary: ['VIT', 'STR'], secondary: ['WIS', 'DEF'], range: 'melee', skills: ['SK_DOATH_01', 'SK_DOATH_U'], sprite: 'knight_k040_base' },
+  // Dark family (GDD appendix A5, K041-K050)
+  K041: { id: 'K041', hero: 'Morcant', name: 'Black Knight', nameTh: 'อัศวินดำ', role: 'DPS', family: 'dark', base: B('16/12/10/10/6/6/12/8'),
+    primary: ['STR', 'DEX'], secondary: ['VIT', 'AGI'], range: 'melee', skills: ['SK_BCLEAVE_01', 'SK_BCLEAVE_U'], sprite: 'knight_k041_base' },
+  K044: { id: 'K044', hero: 'Ravena', name: 'Blood Knight', nameTh: 'อัศวินโลหิต', role: 'DPS', family: 'dark', base: B('15/13/9/14/5/5/11/8'),
+    primary: ['STR', 'AGI'], secondary: ['VIT', 'DEX'], range: 'melee', skills: ['SK_BLOOD_01', 'SK_BLOOD_U'], sprite: 'knight_k044_base' },
+  K045: { id: 'K045', hero: 'Omeris', name: 'Doom Knight', nameTh: 'อัศวินหายนะ', role: 'Control', family: 'dark', base: B('14/12/10/9/10/8/10/7'),
+    primary: ['STR', 'INT'], secondary: ['VIT', 'DEX'], range: 'melee', skills: ['SK_DOOM_01', 'SK_DOOM_U'], sprite: 'knight_k045_base' },
+  K046: { id: 'K046', hero: 'Nyxara', name: 'Abyss Knight', nameTh: 'อัศวินห้วงลึก', role: 'DPS', family: 'dark', base: B('5/9/7/11/19/10/11/8'),
+    primary: ['INT', 'DEX'], secondary: ['WIS', 'AGI'], range: 'ranged', skills: ['SK_VOID_01', 'SK_VOID_U'], sprite: 'knight_k046_base', basic: 'BASIC_VOID' },
+  K047: { id: 'K047', hero: 'Malrec', name: 'Dread Knight', nameTh: 'อัศวินสยอง', role: 'Tank', family: 'dark', base: B('10/17/15/7/5/9/9/8'),
+    primary: ['VIT', 'DEF'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_DREAD_01', 'SK_DREAD_U'], sprite: 'knight_k047_base' },
+  K048: { id: 'K048', hero: 'Tavrin', name: 'Fallen Knight', nameTh: 'อัศวินผู้ร่วงหล่น', role: 'Support', family: 'dark', base: B('12/14/12/9/6/12/8/7'),
+    primary: ['VIT', 'WIS'], secondary: ['STR', 'DEF'], range: 'melee', skills: ['SK_BROKEN_01', 'SK_BROKEN_U'], sprite: 'knight_k048_base' },
+  K049: { id: 'K049', hero: 'Vesna', name: 'Cursed Knight', nameTh: 'อัศวินต้องสาป', role: 'DPS', family: 'dark', base: B('15/11/9/13/7/5/12/8'),
+    primary: ['STR', 'AGI'], secondary: ['DEX', 'INT'], range: 'melee', skills: ['SK_HEX_01', 'SK_HEX_U'], sprite: 'knight_k049_base' },
+  K050: { id: 'K050', hero: 'Garmund', name: 'Executioner Knight', nameTh: 'อัศวินเพชฌฆาต', role: 'DPS', family: 'dark', base: B('17/13/10/8/5/6/12/9'),
+    primary: ['STR', 'DEX'], secondary: ['VIT', 'LUK'], range: 'melee', skills: ['SK_EXEC_01', 'SK_EXEC_U'], sprite: 'knight_k050_base' },
   // Dragon family (GDD appendix A5, K081-K090)
   K081: { id: 'K081', hero: 'Draevor', name: 'Dragon Knight', nameTh: 'อัศวินมังกร', role: 'DPS', family: 'dragon', base: B('15/13/10/10/6/6/11/8'),
     primary: ['STR', 'VIT'], secondary: ['DEX', 'AGI'], range: 'melee', skills: ['SK_DRAKE_01', 'SK_DRAKE_U'], sprite: 'knight_k081_base' },
@@ -530,6 +554,61 @@ export const SKILLS: Record<string, SkillDef> = {
     kit: { ult: true, travel: 'strike', hit: 'burst' },
     effects: [{ kind: 'damage', coef: 1.6, type: 'physical' }, { kind: 'barrier', pctMaxHp: 0.1, ofCaster: true, to: 'ally_front' },
       { kind: 'buff', buff: 'riposte', pct: 1.0, turns: 3, to: 'self' }] },
+  // ---- Dark family (K041, K044-K050)
+  BASIC_VOID: { id: 'BASIC_VOID', name: 'Void Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }] },
+  SK_BCLEAVE_01: { id: 'SK_BCLEAVE_01', name: 'Black Cleave', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'leap', fx: 'dark',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.85, type: 'physical', execute: 0.5 }] },
+  SK_BCLEAVE_U: { id: 'SK_BCLEAVE_U', name: 'Nightfall Reaver', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.5, type: 'physical', execute: 0.8 }, { kind: 'status', status: 'weaken', turns: 2 }] },
+  SK_BLOOD_01: { id: 'SK_BLOOD_01', name: 'Blood Edge', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'dark',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'selfCost', pctMaxHp: 0.04 }, { kind: 'damage', coef: 1.35, type: 'physical', rage: 0.8, drain: 0.3 }] },
+  SK_BLOOD_U: { id: 'SK_BLOOD_U', name: 'Crimson Frenzy', target: 'enemy_front', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'selfCost', pctMaxHp: 0.06 }, { kind: 'damage', coef: 2.2, type: 'physical', rage: 1.0, drain: 0.5 }] },
+  SK_DOOM_01: { id: 'SK_DOOM_01', name: 'Doom Mark', target: 'enemy_back', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'dark', anyRange: true,
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'status', status: 'doom', turns: 1, coef: 1.6 }, { kind: 'status', status: 'slow', turns: 1 }] },
+  SK_DOOM_U: { id: 'SK_DOOM_U', name: 'Day of Doom', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'dark',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'status', status: 'doom', turns: 1, coef: 1.2 }, { kind: 'status', status: 'weaken', turns: 1.5 }] },
+  SK_VOID_01: { id: 'SK_VOID_01', name: 'Abyss Gate', target: 'enemy_all', cooldown: 4, windup: 0.55, anim: 'cast', fx: 'dark',
+    kit: { hit: 'bind' },
+    effects: [{ kind: 'damage', coef: 0.75, type: 'magic' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  SK_VOID_U: { id: 'SK_VOID_U', name: 'Abyssal Collapse', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'dark',
+    kit: { ult: true, hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.3, type: 'magic' }, { kind: 'status', status: 'weaken', turns: 1.5 }] },
+  SK_DREAD_01: { id: 'SK_DREAD_01', name: 'Dread Aura', target: 'enemy_cone', cooldown: 4, windup: 0.4, anim: 'guard', fx: 'dark',
+    kit: { cast: 'guard', hit: 'bind' },
+    effects: [{ kind: 'status', status: 'weaken', turns: 2 }, { kind: 'status', status: 'slow', turns: 1 },
+      { kind: 'buff', buff: 'guard', pct: 0.3, turns: 3, to: 'self' }, { kind: 'taunt', radius: 130 }] },
+  SK_DREAD_U: { id: 'SK_DREAD_U', name: 'Horn of Dread', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'guard', fx: 'dark',
+    kit: { ult: true, hit: 'bind' },
+    effects: [{ kind: 'status', status: 'weaken', turns: 2 }, { kind: 'status', status: 'stun', turns: 0.3 },
+      { kind: 'barrier', pctMaxHp: 0.15, ofCaster: true, to: 'self' }, { kind: 'taunt', radius: 180 }] },
+  SK_BROKEN_01: { id: 'SK_BROKEN_01', name: 'Broken Oath', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'dark',
+    kit: { cast: 'bless', hit: 'bless' },
+    effects: [{ kind: 'buff', buff: 'atk', pct: 0.1, perDebuff: 0.08, turns: 3 }, { kind: 'cleanse', count: 1 }] },
+  SK_BROKEN_U: { id: 'SK_BROKEN_U', name: 'Oath of Ruin', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'dark',
+    kit: { ult: true, hit: 'bless' },
+    effects: [{ kind: 'buff', buff: 'atk', pct: 0.15, perDebuff: 0.1, turns: 3 }, { kind: 'cleanse', count: 2 }, { kind: 'heal', coef: 0.7 }] },
+  SK_HEX_01: { id: 'SK_HEX_01', name: 'Curseblade', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'dark',
+    kit: { travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'selfCost', pctMaxHp: 0.03 }, { kind: 'status', status: 'curse', turns: 2 },
+      { kind: 'damage', coef: 1.3, type: 'physical', stackBonus: { status: 'curse', per: 0.3 } }] },
+  SK_HEX_U: { id: 'SK_HEX_U', name: 'Hexstorm', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
+    kit: { ult: true, travel: 'strike', hit: 'bind' },
+    effects: [{ kind: 'status', status: 'curse', turns: 2 }, { kind: 'damage', coef: 1.4, type: 'physical', stackBonus: { status: 'curse', per: 0.3 } },
+      { kind: 'status', status: 'weaken', turns: 1 }] },
+  SK_EXEC_01: { id: 'SK_EXEC_01', name: 'Finisher', target: 'enemy_front', cooldown: 3, windup: 0.6, anim: 'leap', fx: 'heavy',
+    kit: { travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.3, type: 'physical', execute: 1.0 }] },
+  SK_EXEC_U: { id: 'SK_EXEC_U', name: 'Beheading', target: 'enemy_any_lowest', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy', leapTo: true,
+    kit: { ult: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 2.0, type: 'physical', execute: 1.5 }] },
   // ---- Dragon family (K081-K090)
   BASIC_BONE: { id: 'BASIC_BONE', name: 'Bone Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
