@@ -15,7 +15,7 @@ export const SPRITES = manifest as unknown as Record<string, SheetMeta>;
 
 const LOOP = new Set(['idle', 'walk', 'victory', 'fall']);
 
-const BATTLE_BG = ['battle_hall', 'battle_deep', 'battle_top', 'battle_throne', 'fx_clouds', 'fx_mist'];
+const BATTLE_BG = ['battle_hall', 'battle_deep', 'battle_top', 'battle_throne', 'battle_arena', 'fx_clouds', 'fx_mist'];
 
 export class BootScene extends Phaser.Scene {
   constructor() {

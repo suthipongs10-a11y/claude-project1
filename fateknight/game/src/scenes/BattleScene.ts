@@ -144,6 +144,8 @@ interface Backdrop { fires: [number, number][]; fireCol: number; mist: number; m
 /** where the painted fires are (world px, 640x360) and what drifts in each arena */
 const BACKDROP: Record<string, Backdrop> = {
   battle_hall: { fires: [[30, 80], [602, 80]], fireCol: 0xff9a3a, mist: 0.5, mistCol: 0x9ab0e0, motes: 10, moteY: [150, 330], moteCol: 0xffd9a0, drift: true },
+  // the arena: two braziers on the side plinths, warm dust in the evening light
+  battle_arena: { fires: [[27, 150], [612, 150]], fireCol: 0xff8a2a, mist: 0.25, mistCol: 0xe0b890, motes: 14, moteY: [170, 330], moteCol: 0xffe0a8, drift: true },
   battle_deep: { fires: [[22, 132], [618, 132]], fireCol: 0x4dff9a, mist: 1.2, mistCol: 0x7dffb0, motes: 14, moteY: [120, 330], moteCol: 0x7dffb0, drift: true },
   battle_top: { fires: [[31, 26], [609, 26]], fireCol: 0xff8a2a, mist: 0.6, mistCol: 0xa0a8ff, clouds: { y: 120, a: 0.55 }, motes: 16, moteY: [8, 110], moteCol: 0xffffff, drift: false },
   battle_throne: { fires: [[28, 150], [612, 150]], fireCol: 0x5dff8a, mist: 1, mistCol: 0x9dffc0, clouds: { y: 50, a: 0.4 }, motes: 12, moteY: [200, 340], moteCol: 0xb0ffb0, drift: true },

@@ -189,6 +189,38 @@ def pack_quest() -> tuple[int, int]:
     return n, total
 
 
+# pictures for the result card, the guide, chat and the leaderboard: art/hub_src/<name>.png -> ui-art/<name>.webp
+HUB_SRC = os.path.join(HERE, 'hub_src')
+HUB_BOX = {'result_mvp': (128, 128), 'result_first_clear': (128, 128), 'result_banner_victory': (768, 256),
+           'result_banner_defeat': (768, 256), 'guide_npc': (384, 384), 'icon_guide': (96, 96), 'icon_chat': (96, 96),
+           'board_podium': (1024, 512), 'board_trophy_1': (128, 128), 'board_trophy_2': (128, 128), 'board_trophy_3': (128, 128)}
+# full-frame pictures keep their composition (the podium's steps are placed by percentage); the rest are cut to the art
+HUB_FULL = {'result_banner_victory', 'result_banner_defeat', 'board_podium'}
+
+
+def pack_hub() -> tuple[int, int]:
+    n = total = 0
+    for f in sorted(glob.glob(os.path.join(HUB_SRC, '*.png'))):
+        name = os.path.splitext(os.path.basename(f))[0]
+        if name not in HUB_BOX:
+            print('skip (not a hub picture):', f)
+            continue
+        W, H = HUB_BOX[name]
+        im = key_magenta(Image.open(f))
+        if name in HUB_FULL:
+            c = premul_resize(im, (W, H))
+        else:
+            box = im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox()
+            cut = im.crop(box)
+            k = min((W - 4) / cut.width, (H - 4) / cut.height)
+            small = premul_resize(cut, (max(1, round(cut.width * k)), max(1, round(cut.height * k))))
+            c = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+            c.paste(small, ((W - small.width) // 2, (H - small.height) // 2), small)
+        total += save(c, name, 86)
+        n += 1
+    return n, total
+
+
 # the living camp's props: box (w, h) in packed pixels = 2x the camp's 640x160 world
 CAMP_PROPS = {'camp_dummy': (64, 96), 'camp_target': (64, 96), 'camp_runestone': (48, 72), 'camp_anvil': (48, 36),
               'camp_tent': (120, 96), 'camp_board': (64, 72)}
@@ -340,6 +372,10 @@ def main(argv: list[str]):
         n += qn
         total += qb
         print(f'quest pictures: {qn}, {qb / 1024:.1f} KB')
+        hn, hb = pack_hub()
+        n += hn
+        total += hb
+        print(f'hub pictures: {hn}, {hb / 1024:.1f} KB')
         cn, cb = pack_camp()
         n += cn
         total += cb

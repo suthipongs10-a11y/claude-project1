@@ -371,7 +371,7 @@ export class App {
     const state = createPvp(m.att, m.def, m.seed);
     this.arenaFight = { m, replay, state };
     const init: BattleInit = {
-      state, safe: true, bg: 'battle_hall',
+      state, safe: true, bg: 'battle_arena',
       title: `${m.a.name} ปะทะ ${m.d.name}`,
       sub: replay ? 'อารีน่า • ภาพย้อนหลัง' : `อารีน่า • ${ARENA.fight.limit} วินาที`,
     };
