@@ -118,7 +118,7 @@ async function deploy(name, files, art, shardMap, origins) {
 // so adding knights only ever changes the last shard(s).
 if (process.argv.includes('--shards')) {
   const rel = f => '/' + relative(dir, f).split('\\').join('/');
-  const SHARDED = ['/assets/sprites/', '/assets/cards/', '/assets/dex/'];
+  const SHARDED = ['/assets/sprites/', '/assets/cards/', '/assets/dex/', '/assets/summon/deity/'];
   const CAP = Number(process.env.CF_SHARD_MB || 6.5) * 1e6; // raw bytes per shard; base64 + gzip lands near the same size
   const artFiles = all.filter(f => SHARDED.some(pre => rel(f).startsWith(pre))).sort();
   const shards = [[]];
