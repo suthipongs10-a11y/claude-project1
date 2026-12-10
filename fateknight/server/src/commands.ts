@@ -1,0 +1,182 @@
+/**
+ * The command table: every way an online client may change its profile. Each command calls the game's
+ * own function (fateknight/game/src) on the server copy of the profile; nothing about the outcome comes
+ * from the client. The return value is exactly what the offline game function returns, so the client UI
+ * handles a server answer the same way it handles a local call.
+ *
+ * `guard` adds the checks the offline UI does before calling (e.g. no gear swap in the middle of a climb,
+ * nothing else while a battle is pending). A guard tripping means the request did not come from the
+ * normal UI: it is rejected and logged as an abuse signal ('impossible_sequence').
+ */
+import { AW, B, ITEMS, P, Q, ST, T, TR } from './shared.js';
+import type { BattleState, Profile, Result } from './shared.js';
+import { arr, bool, either, id, int, none, nullable, obj, oneOf, type Check } from './schema.js';
+import type { BattleKind, Claim } from './verify.js';
+import { num } from './schema.js';
+
+export interface CmdCtx {
+  now: number;
+  /** battle-finish commands: the server's own end state of the pending battle (verify.ts) */
+  final?: BattleState;
+}
+export interface Outcome { ok: boolean; ret: unknown }
+export interface CmdDef {
+  args: Check;
+  /** a game-rule precondition the offline UI enforces before calling (undefined = fine) */
+  guard?: (p: Profile, a: never) => string | undefined;
+  /** this command settles the pending battle of that kind (needs verification first) */
+  finish?: BattleKind;
+  run: (p: Profile, a: never, x: CmdCtx) => Outcome;
+}
+
+// ------------------------------------------------------------------ helpers
+const res = (r: Result): Outcome => ({ ok: r.ok, ret: r });
+const err = (e: string | undefined): Outcome => ({ ok: !e, ret: e });
+const pulls = (r: { res: Result }): Outcome => ({ ok: r.res.ok, ret: r });
+
+/** the battle a finish command settles */
+export function pendingBattle(p: Profile, kind: BattleKind): BattleState | undefined {
+  if (kind === 'tower') return p.run?.battle?.state;
+  if (kind === 'quest') return p.quests?.battle?.state;
+  return p.train?.battle?.state;
+}
+function setBattle(p: Profile, kind: BattleKind, s: BattleState) {
+  if (kind === 'tower') p.run!.battle!.state = s;
+  else if (kind === 'quest') p.quests!.battle!.state = s as never;
+  else p.train.battle!.state = s;
+}
+export const anyBattle = (p: Profile): BattleKind | undefined =>
+  p.run?.battle ? 'tower' : p.quests?.battle ? 'quest' : p.train?.battle ? 'training' : undefined;
+
+const needRun = (p: Profile) => (!p.run ? 'ไม่ได้อยู่ในหอคอย' : p.run.done ? 'การปีนจบแล้ว' : undefined);
+/** between floors: no fight, no event or shop dialog decides anything right now */
+const atMap = (p: Profile) => needRun(p) ?? (p.run!.event ? 'มีเหตุการณ์ค้างอยู่' : undefined);
+const gearOk = (p: Profile) => (p.run && !T.canChangeGear(p.run) ? 'เปลี่ยนอุปกรณ์ได้เฉพาะที่แคมป์ จุดพัก หรือร้านค้า' : undefined);
+
+const uuid = id;
+const sheet5 = arr(nullable(id), 5, 5);
+const claim: Check = obj({
+  result: oneOf('win', 'loss'),
+  time: num(0, 100_000),
+  units: arr(obj({ id, hp: num(-1e9, 1e12), alive: bool }), 20),
+}, ['time', 'units']);
+
+/** settle a pending battle with the server's own end state */
+function finishWith(kind: BattleKind, settle: (p: Profile) => unknown) {
+  return (p: Profile, _a: { claim: Claim }, x: CmdCtx): Outcome => {
+    if (!pendingBattle(p, kind) || !x.final) return { ok: false, ret: undefined };
+    setBattle(p, kind, x.final);
+    const ret = settle(p);
+    return { ok: ret !== undefined, ret };
+  };
+}
+
+// ------------------------------------------------------------------ the table
+export const COMMANDS: Record<string, CmdDef> = {
+  // summoning hall
+  summon: { args: obj({ n: oneOf(1, 10) }), run: (p, a: { n: 1 | 10 }) => pulls(P.summon(p, a.n)) },
+  summonStone: { args: obj({ family: id }), run: (p, a: { family: string }) => pulls(P.summonStone(p, a.family)) },
+  summonRarityStone: { args: obj({ rarity: int(0, 7) }), run: (p, a: { rarity: number }) => pulls(P.summonRarityStone(p, a.rarity)) },
+  exchangeStones: { args: obj({ give: arr(id, 3, 3), target: id }), run: (p, a: { give: string[]; target: string }) => res(ST.exchangeStones(p, a.give, a.target)) },
+  // barracks / infirmary / training ground
+  expandBarracks: { args: none, run: p => res(P.expandBarracks(p)) },
+  retire: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.retire(p, a.uuid)) },
+  retireMany: { args: obj({ uuids: arr(uuid, 40, 1) }), run: (p, a: { uuids: string[] }) => res(P.retireMany(p, a.uuids)) },
+  train: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.train(p, a.uuid)) },
+  heal: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.heal(p, a.uuid)) },
+  setFormation: { args: obj({ slot: int(0, 4), uuid: nullable(uuid) }), run: (p, a: { slot: number; uuid: string | null }) => res(P.setFormation(p, a.slot, a.uuid)) },
+  awaken: { args: obj({ uuid, mat: uuid }), run: (p, a: { uuid: string; mat: string }) => res(AW.awaken(p, a.uuid, a.mat)) },
+  // gear
+  equip: { args: obj({ uuid, itemId: id }), guard: gearOk, run: (p, a: { uuid: string; itemId: string }) => res(P.equip(p, a.uuid, a.itemId)) },
+  unequip: { args: obj({ uuid, slot: oneOf(...ITEMS.SLOTS) }), guard: gearOk, run: (p, a: { uuid: string; slot: never }) => res(P.unequip(p, a.uuid, a.slot)) },
+  autoEquip: { args: obj({ uuid }), guard: gearOk, run: (p, a: { uuid: string }) => res(P.autoEquip(p, a.uuid)) },
+  // forge
+  enhance: { args: obj({ itemId: id }), run: (p, a: { itemId: string }) => res(P.enhance(p, a.itemId)) },
+  salvage: { args: obj({ itemId: id }), run: (p, a: { itemId: string }) => res(P.salvage(p, a.itemId)) },
+  salvageMany: { args: obj({ ids: arr(id, 500, 1) }), run: (p, a: { ids: string[] }) => res(P.salvageMany(p, a.ids)) },
+  fuse: { args: obj({ mainId: id, a: id, b: id }), run: (p, a: { mainId: string; a: string; b: string }) => res(P.fuse(p, a.mainId, a.a, a.b)) },
+  // fate / skills / research
+  learn: { args: obj({ uuid, node: id }), run: (p, a: { uuid: string; node: string }) => res(P.learn(p, a.uuid, a.node)) },
+  respec: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.respec(p, a.uuid)) },
+  skillUpgrade: { args: obj({ uuid, track: oneOf('s', 'u') }), run: (p, a: { uuid: string; track: 's' | 'u' }) => res(P.skillUpgrade(p, a.uuid, a.track)) },
+  skillPick: {
+    args: obj({ uuid, track: oneOf('s', 'u'), node: oneOf(3, 5), branch: oneOf('A', 'B') }),
+    run: (p, a: { uuid: string; track: 's' | 'u'; node: 3 | 5; branch: 'A' | 'B' }) => res(P.skillPick(p, a.uuid, a.track, a.node, a.branch)),
+  },
+  skillReset: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.skillReset(p, a.uuid)) },
+  research: { args: obj({ id }), run: (p, a: { id: string }) => res(P.research(p, a.id)) },
+
+  // tower
+  startRun: { args: obj({ base: int(0, 1_000_000) }), run: (p, a: { base: number }) => err(T.startRun(p, a.base)) },
+  chooseNode: {
+    args: obj({ idx: int(0, 9) }), guard: p => atMap(p) ?? (p.run!.shop && !p.run!.shop.closed && p.run!.shop.floor === p.run!.floor ? 'ร้านค้ายังเปิดอยู่' : undefined),
+    run: (p, a: { idx: number }) => err(T.chooseNode(p, a.idx)),
+  },
+  shopBuy: {
+    args: obj({ which: either(int(0, 2), oneOf('seal')) }), guard: p => atMap(p) ?? (!p.run!.shop || p.run!.shop.floor !== p.run!.floor ? 'ไม่ได้อยู่ที่ร้านค้า' : undefined),
+    run: (p, a: { which: number | 'seal' }) => err(T.shopBuy(p, a.which)),
+  },
+  closeShop: { args: none, guard: atMap, run: p => err(T.closeShop(p)) },
+  leaveShop: {
+    args: none, guard: p => atMap(p) ?? (!p.run!.shop || p.run!.shop.floor !== p.run!.floor ? 'ไม่ได้อยู่ที่ร้านค้า' : undefined),
+    run: p => { T.leaveShop(p); return { ok: true, ret: undefined }; },
+  },
+  eventChoose: {
+    args: obj({ idx: int(0, 9) }), guard: p => needRun(p) ?? (!p.run!.event ? 'ไม่มีเหตุการณ์' : undefined),
+    run: (p, a: { idx: number }) => { const msg = T.eventChoose(p, a.idx); return { ok: !p.run?.event, ret: msg }; },
+  },
+  closeEvent: { args: none, guard: p => needRun(p) ?? (!p.run!.event ? 'ไม่มีเหตุการณ์' : undefined), run: p => { T.closeEvent(p); return { ok: true, ret: undefined }; } },
+  retreat: { args: obj({ useSeal: bool }), guard: atMap, run: (p, a: { useSeal: boolean }) => ({ ok: true, ret: T.retreat(p, a.useSeal) }) },
+  battleFinish: { args: obj({ claim }), finish: 'tower', run: finishWith('tower', p => T.finishBattle(p)) },
+  closeRun: { args: none, guard: p => (!p.run ? 'ไม่ได้อยู่ในหอคอย' : !p.run.done ? 'การปีนยังไม่จบ' : undefined), run: p => ({ ok: true, ret: T.closeRun(p) }) },
+
+  // quests
+  questAccept: { args: obj({ id }), run: (p, a: { id: string }, x) => res(Q.acceptWrit(p, a.id, x.now)) },
+  questAbandon: { args: obj({ id }), run: (p, a: { id: string }) => res(Q.abandonWrit(p, a.id)) },
+  questTask: { args: obj({ id }), run: (p, a: { id: string }) => res(Q.claimTask(p, a.id)) },
+  questChest: { args: obj({ i: int(0, 9) }), run: (p, a: { i: number }) => res(Q.claimChest(p, a.i)) },
+  questClaim: { args: obj({ id }), run: (p, a: { id: string }) => res(Q.claimWrit(p, a.id)) },
+  questStart: {
+    args: obj({ writId: id, sheet: sheet5 }),
+    run: (p, a: { writId: string; sheet: (string | null)[] }, x) => {
+      const r = Q.startQuest(p, p, a.writId, x.now, a.sheet);
+      if (r.ok) Q.questSave(p).team = [...a.sheet];
+      return res(r);
+    },
+  },
+  questFinish: { args: obj({ claim }), finish: 'quest', run: finishWith('quest', p => Q.finishQuest(p)) },
+  // offline this abandons a battle the client cannot show (a lost attempt, no injuries); online it is settled
+  // exactly like questFinish, so dropping a fight you know you will lose saves nothing
+  questDrop: {
+    args: none, finish: 'quest',
+    run: finishWith('quest', p => Q.finishQuest(p) ?? (Q.dropQuestBattle(p), { dropped: true })),
+  },
+
+  // training grounds
+  trainSheet: {
+    args: obj({ sheet: oneOf('sparA', 'sparB', 'trialTeam'), slots: sheet5 }),
+    run: (p, a: { sheet: 'sparA' | 'sparB' | 'trialTeam'; slots: (string | null)[] }) => {
+      p.train[a.sheet] = [null, null, null, null, null];
+      for (let i = 0; i < 5; i++) if (a.slots[i]) { const r = TR.setSheet(p, a.sheet, i, a.slots[i]); if (!r.ok) return res(r); }
+      return { ok: true, ret: { ok: true } };
+    },
+  },
+  sparStart: { args: obj({ practice: bool }), run: (p, a: { practice: boolean }) => res(TR.startSpar(p, a.practice)) },
+  trialStart: { args: obj({ family: id, n: int(1, 100) }), run: (p, a: { family: string; n: number }) => res(TR.startTrial(p, a.family, a.n)) },
+  trainingFinish: { args: obj({ claim }), finish: 'training', run: finishWith('training', p => TR.finishTraining(p)) },
+  trainingDrop: { args: none, guard: p => (!p.train.battle ? 'ไม่มีการต่อสู้ในลานฝึก' : undefined), run: p => { TR.dropTraining(p); return { ok: true, ret: undefined }; } },
+};
+
+/** during a climb the UI shows only the run screen: these are the only commands it can send */
+export const DURING_RUN = new Set(['chooseNode', 'shopBuy', 'closeShop', 'leaveShop', 'eventChoose', 'closeEvent', 'retreat', 'battleFinish', 'closeRun',
+  'equip', 'unequip', 'autoEquip', 'learn', 'skillUpgrade', 'skillPick', 'skillReset']);
+
+/** commands allowed while a battle of that kind is pending (everything else waits for the result) */
+export const DURING_BATTLE: Record<BattleKind, string[]> = {
+  tower: ['battleFinish'],
+  quest: ['questFinish', 'questDrop'],
+  training: ['trainingFinish', 'trainingDrop'],
+};
+
+/** sanity: a tick constant the server and the client must agree on (part of /api/v1/state) */
+export const SIM = { dt: B.DT, fightLimit: B.FIGHT_LIMIT };

@@ -9,8 +9,15 @@ import { registerAuth } from './auth.js';
 import { registerSave } from './save.js';
 import { registerStatic } from './static.js';
 import { clientIp } from './net.js';
+import { registerState } from './state.js';
+import { Pool } from './pool.js';
+import { runToEnd } from './verify.js';
+import { hashIp } from './tokens.js';
+import { signal } from './ledger.js';
+import type { Engine } from './engine.js';
+import type { BattleState } from './shared.js';
 
-export interface Built { app: FastifyInstance; db: DB }
+export interface Built { app: FastifyInstance; db: DB; pool?: Pool }
 
 export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ? ':memory:' : cfg.dataDir)): Promise<Built> {
   const app = Fastify({
@@ -29,6 +36,8 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
     requestTimeout: 30_000,
   });
 
+  const ipHashOf = (req: Parameters<typeof clientIp>[0]) => hashIp(cfg.secret, clientIp(req, cfg));
+  const limited = new Map<string, number>();
   await app.register(cookie);
   await app.register(helmet, {
     contentSecurityPolicy: {
@@ -57,7 +66,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   await app.register(cors, {
     origin: (origin, cb) => cb(null, !origin || cfg.allowedOrigins.includes(origin) ? (origin ?? false) : false),
     methods: ['GET', 'PUT', 'POST'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
     credentials: false,
     maxAge: 600,
   });
@@ -68,7 +77,19 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
     keyGenerator: req => clientIp(req, cfg),
     // static files are cheap and a first load pulls hundreds of them
     allowList: req => !req.url.startsWith('/api/'),
-    errorResponseBuilder: (_req, ctx) => ({ statusCode: 429, error: 'rate_limited', message: `too many requests, retry in ${Math.ceil(ctx.ttl / 1000)}s` }),
+    errorResponseBuilder: (req, ctx) => {
+      // abuse signal: one row per IP and minute at most
+      const ip = ipHashOf(req);
+      const now = Date.now();
+      if ((limited.get(ip) ?? 0) < now - 60_000) { limited.set(ip, now); signal(db, 'rate_limited', { ipHash: ip, detail: { url: req.url.slice(0, 80) } }); }
+      return { statusCode: 429, error: 'rate_limited', message: `too many requests, retry in ${Math.ceil(ctx.ttl / 1000)}s` };
+    },
+  });
+  // IP bans (secondary to account bans): the hash of the IP, never the IP itself
+  const qIpBan = db.prepare('SELECT 1 FROM ip_bans WHERE ip_hash = ?');
+  app.addHook('onRequest', async (req, reply) => {
+    if (!req.url.startsWith('/api/') || req.url.startsWith('/api/v1/health')) return;
+    if (qIpBan.get(ipHashOf(req))) return reply.code(403).send({ error: 'forbidden', message: 'access disabled' });
   });
 
   app.setErrorHandler((err: { statusCode?: number; code?: string; message: string; validation?: unknown }, req, reply) => {
@@ -80,11 +101,16 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   app.setNotFoundHandler((req, reply) => reply.code(404).send(req.url.startsWith('/api/') ? { error: 'not_found', message: 'no such endpoint' } : 'Not found'));
 
   const started = Date.now();
+  // battle verification: worker threads in production (dist/verifyWorker.js), inline in tests
+  const pool = cfg.verifyWorkers > 0 ? new Pool(new URL('./verifyWorker.js', import.meta.url), cfg.verifyWorkers, { maxQueue: 200, timeoutMs: 5000 }) : undefined;
+  if (pool) app.addHook('onClose', async () => pool.close());
+  const engine: Engine = { db, verify: pool ? (s: BattleState) => pool.run<BattleState>(s) : async (s: BattleState) => runToEnd(s) };
   app.get('/api/v1/health', async (_req, reply) => {
     let dbOk = false;
     try { dbOk = (db.prepare('SELECT 1 AS ok').get() as { ok: number }).ok === 1; } catch { /* reported below */ }
     reply.header('cache-control', 'no-store');
-    return reply.code(dbOk ? 200 : 503).send({ ok: dbOk, version: cfg.version, uptimeS: Math.round((Date.now() - started) / 1000) });
+    const verify = pool ? { workers: pool.size, queued: pool.queued, ...pool.stats } : { workers: 0 };
+    return reply.code(dbOk ? 200 : 503).send({ ok: dbOk, version: cfg.version, uptimeS: Math.round((Date.now() - started) / 1000), verify });
   });
   /** server clock, so time-based features (tower sky schedule, events) cannot be changed with the device clock */
   app.get('/api/v1/time', async (_req, reply) => {
@@ -95,6 +121,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
 
   registerAuth(app, db, cfg);
   registerSave(app, db, cfg);
+  registerState(app, db, cfg, engine, ipHashOf as never);
   await registerStatic(app, cfg.publicDir);
 
   // housekeeping: drop expired sessions / transfer codes once an hour
@@ -102,10 +129,11 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
     const now = Date.now();
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now);
     db.prepare('DELETE FROM transfer_codes WHERE expires_at < ?').run(now - 7 * 86_400_000);
+    db.prepare('DELETE FROM idempotency WHERE created_at < ?').run(now - 2 * 86_400_000);
   };
   const timer = setInterval(sweep, 3_600_000);
   timer.unref();
   app.addHook('onClose', async () => { clearInterval(timer); });
 
-  return { app, db };
+  return { app, db, pool };
 }

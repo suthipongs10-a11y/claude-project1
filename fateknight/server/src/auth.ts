@@ -13,7 +13,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from './config.js';
 import type { DB } from './db.js';
-import { hashToken, hashTransferCode, newAccountId, newToken, newTransferCode, normaliseTransferCode } from './tokens.js';
+import { hashIp, hashToken, hashTransferCode, newAccountId, newToken, newTransferCode, normaliseTransferCode } from './tokens.js';
+import { signal } from './ledger.js';
 import { clientIp } from './net.js';
 
 export const COOKIE = 'fk_sid';
@@ -33,9 +34,9 @@ export interface LoginProvider {
 }
 export const PROVIDERS: Record<string, LoginProvider> = {};
 
-export function createAccount(db: DB, now = Date.now()): string {
+export function createAccount(db: DB, now = Date.now(), ipHash?: string): string {
   const id = newAccountId();
-  db.prepare('INSERT INTO accounts (id, kind, created_at, last_seen) VALUES (?, ?, ?, ?)').run(id, 'guest', now, now);
+  db.prepare('INSERT INTO accounts (id, kind, created_at, last_seen, ip_hash) VALUES (?, ?, ?, ?, ?)').run(id, 'guest', now, now, ipHash ?? null);
   return id;
 }
 
@@ -110,8 +111,13 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
 
   app.post('/api/v1/auth/guest', {
     config: { rateLimit: { max: cfg.rate.guestPerHour, timeWindow: '1 hour', keyGenerator: ipKey } },
-  }, async (_req, reply) => {
-    const id = createAccount(db);
+  }, async (req, reply) => {
+    const ipHash = hashIp(cfg.secret, clientIp(req, cfg));
+    const now = Date.now();
+    const id = createAccount(db, now, ipHash);
+    // abuse signal: many fresh accounts from one address (log only; schools and mobile carriers share IPs)
+    const n = (db.prepare('SELECT COUNT(*) AS n FROM accounts WHERE ip_hash = ? AND created_at > ?').get(ipHash, now - 86_400_000) as { n: number }).n;
+    if (n > cfg.accountsPerIpDay) signal(db, 'accounts_per_ip', { account: id, ipHash, detail: { last24h: n } });
     const s = issueSession(db, cfg, id);
     sendSession(reply, cfg, s);
     return reply.code(201).send({ accountId: id, token: s.token, expiresAt: s.expiresAt });
@@ -121,7 +127,9 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     const a = req.account!;
     const save = db.prepare('SELECT rev, updated_at FROM saves WHERE account_id = ?').get(a.id) as { rev: number; updated_at: number } | undefined;
     const ids = db.prepare('SELECT provider FROM identities WHERE account_id = ?').all(a.id) as { provider: string }[];
-    return { accountId: a.id, kind: a.kind, createdAt: a.created_at, providers: ids.map(i => i.provider), save: save ? { rev: save.rev, updatedAt: save.updated_at } : null };
+    const online = db.prepare('SELECT rev, origin FROM profiles WHERE account_id = ?').get(a.id) as { rev: number; origin: string } | undefined;
+    return { accountId: a.id, kind: a.kind, createdAt: a.created_at, providers: ids.map(i => i.provider), save: save ? { rev: save.rev, updatedAt: save.updated_at } : null,
+      online: online ? { rev: online.rev, origin: online.origin } : null };
   });
 
   app.post('/api/v1/auth/logout', { preHandler: requireAccount }, async (req, reply) => {
