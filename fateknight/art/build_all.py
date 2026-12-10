@@ -165,6 +165,8 @@ def main():
     with open(os.path.join(OUT, 'sprites.json'), 'w') as fh:
         json.dump(manifest, fh, indent=1)
     print('built', len(manifest), 'sheets')
+    import portrait_atlas  # the DOM portraits read one small atlas, not the full sheets
+    portrait_atlas.build()
     if preview:
         os.makedirs(PREV, exist_ok=True)
         for k, im in zip(manifest, previews):

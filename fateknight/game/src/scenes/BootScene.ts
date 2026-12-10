@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import manifest from '../../public/assets/sprites.json';
 import { GLOW_KEYS, Vfx } from './Vfx';
 import { KIT_FILES } from './FxKit';
+import { isCoreSheet, registerAnims } from './sheets';
 
 export interface SheetMeta {
   file: string;
@@ -12,8 +13,6 @@ export interface SheetMeta {
   anims: Record<string, { row: number; frames: number; fps: number; contact?: number; air?: number[]; stride?: number; plant?: number[]; hz?: [number, number] }>;
 }
 export const SPRITES = manifest as unknown as Record<string, SheetMeta>;
-
-const LOOP = new Set(['idle', 'walk', 'victory', 'fall']);
 
 const BATTLE_BG = ['battle_hall', 'battle_deep', 'battle_top', 'battle_throne', 'battle_arena', 'fx_clouds', 'fx_mist'];
 
@@ -27,8 +26,9 @@ export class BootScene extends Phaser.Scene {
     const bar = this.add.rectangle(width / 2 - 200, height / 2, 0, 8, 0x7ff3ff).setOrigin(0, 0.5);
     this.add.rectangle(width / 2, height / 2, 404, 12).setStrokeStyle(2, 0x3a3648);
     this.load.on('progress', (p: number) => (bar.width = 400 * p));
+    // only the always-needed sheets; unit sheets load per scene (scenes/sheets.ts)
     for (const [key, m] of Object.entries(SPRITES)) {
-      this.load.spritesheet(key, `assets/${m.file}`, { frameWidth: m.cell, frameHeight: m.cell });
+      if (isCoreSheet(key)) this.load.spritesheet(key, `assets/${m.file}`, { frameWidth: m.cell, frameHeight: m.cell });
     }
     for (const k of GLOW_KEYS) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
     for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
@@ -48,18 +48,7 @@ export class BootScene extends Phaser.Scene {
     for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
     for (const k of BATTLE_BG) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR);
     if (this.textures.exists('bg_summon')) this.textures.get('bg_summon').setFilter(Phaser.Textures.FilterMode.LINEAR);
-    for (const [key, m] of Object.entries(SPRITES)) {
-      const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
-      for (const [name, a] of Object.entries(m.anims)) {
-        const start = a.row * cols;
-        this.anims.create({
-          key: `${key}:${name}`,
-          frames: this.anims.generateFrameNumbers(key, { start, end: start + a.frames - 1 }),
-          frameRate: a.fps,
-          repeat: LOOP.has(name) ? -1 : 0,
-        });
-      }
-    }
+    for (const key of Object.keys(SPRITES)) if (this.textures.exists(key)) registerAnims(this.game, key);
     this.game.events.emit('assets-ready');
   }
 }

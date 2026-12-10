@@ -52,6 +52,8 @@ import { hasArt, itemImg } from './forgeArt';
 import { charmUseful, failText, glowTier, plusMulOf, REFINE, refineCost, safeCap, type RefineOre } from '../core/refine';
 import { itemDescEl, powerEl, QCSS } from './itemUi';
 import { whoCanUseEl } from './whoCanUse';
+import portraitAtlas from './portraits.json';
+import { ensureSheets, releaseSheets } from '../scenes/sheets';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
@@ -127,17 +129,23 @@ function h(tag: string, attrs: Record<string, unknown> = {}, ...kids: Child[]): 
   return el;
 }
 
+const PORTRAITS = portraitAtlas as { cell: number; cols: number; index: Record<string, number> };
+
 function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
   const m = SPRITES[sprite];
-  const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
-  const row = m.anims.idle.row;
   const s = (size / m.cell) * scale;
   // crop around the body: the sprite cell has empty margins, so zoom in a little
   const zoom = 1.6;
   const px = m.cell * s * zoom;
+  // one small atlas holds every 96 px unit's idle frame (art/portrait_atlas.py): a list of 180 knights
+  // must not make the browser decode 180 full sheets
+  const at = PORTRAITS.index[sprite];
+  const [file, cols, col, row] = at !== undefined && m.cell === PORTRAITS.cell
+    ? ['portraits.webp', PORTRAITS.cols, at % PORTRAITS.cols, Math.floor(at / PORTRAITS.cols)]
+    : [m.file, Math.max(...Object.values(m.anims).map(a => a.frames)), 0, m.anims.idle.row];
   return h('div.portrait', {
-    style: `width:${size}px;height:${size}px;background-image:url(assets/${m.file});background-size:${cols * px}px auto;` +
-      `background-position:${-(m.pivot[0] * s * zoom - size / 2)}px ${-(row * px + (m.pivot[1] - 34) * s * zoom - size / 2)}px`,
+    style: `width:${size}px;height:${size}px;background-image:url(assets/${file});background-size:${cols * px}px auto;` +
+      `background-position:${-(col * px + m.pivot[0] * s * zoom - size / 2)}px ${-(row * px + (m.pivot[1] - 34) * s * zoom - size / 2)}px`,
   });
 }
 
@@ -344,9 +352,19 @@ export class App {
   }
 
   // ------------------------------------------------------------------ phaser bridge
+  private sceneSeq = 0;
+  /** stops the running scene, loads the sprite sheets the next one draws (scenes/sheets.ts), then starts it */
   private switchScene(key: 'hub' | 'battle' | 'summon', data: object) {
     for (const k of ['hub', 'battle', 'summon']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
-    this.game.scene.start(key, data);
+    const d = data as { party?: { sprite: string }[]; state?: { units: { sprite: string }[] } };
+    const need = [...(d.party ?? []), ...(d.state?.units ?? [])].map(u => u.sprite);
+    const seq = ++this.sceneSeq;
+    releaseSheets(this.game, need);
+    void ensureSheets(this.game, need).then(() => {
+      if (seq !== this.sceneSeq) return; // a newer switch took over while these were loading
+      for (const k of ['hub', 'battle', 'summon']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
+      this.game.scene.start(key, data);
+    });
   }
 
   showHub() {
@@ -872,7 +890,11 @@ export class App {
       },
     }, skip, hint);
     document.body.append(this.smOv);
-    sc.play(pulls, idx);
+    // the summoned knights' sheets are not in memory until now (scenes/sheets.ts)
+    void ensureSheets(this.game, pulls.map(x => x.sprite)).then(() => {
+      const now = this.summonScene();
+      if (now) now.play(pulls, idx); else { this.closeSummonOverlay(); this.showReveal(pulls); }
+    });
   }
 
   /** the name of the knight-deity giving its blessing (and of those standing with it) over the cinematic */
