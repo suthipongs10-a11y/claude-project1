@@ -14,3 +14,6 @@ _backups/
 # ไฟล์ชั่วคราว
 *.zip
 __pycache__/
+
+# FATEKNIGHT release tarballs built locally (fateknight/deploy/shared-host/pack.sh)
+release-out/

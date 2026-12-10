@@ -1,0 +1,106 @@
+# FATEKNIGHT - nginx server block for the shared (EggPact) machine. FOR REVIEW: install-shared.sh prints it with
+# the domain and port filled in and never installs it. Needs nginx-fateknight-zones.conf.example in http{} first.
+# Place as /etc/nginx/sites-available/fateknight + a symlink in sites-enabled/ (or the machine's own convention),
+# then `nginx -t` and `systemctl reload nginx` (a reload, not a restart: EggPact keeps its connections).
+#
+# Copy the `listen` lines from EggPact's own 443 server block so the options match (e.g. on Ubuntu 24.04's
+# nginx 1.24 they may read `listen 443 ssl http2;`); never add default_server / reuseport here.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name fateknight.example.com;
+    # Cloudflare "Always Use HTTPS" normally answers before a request gets here
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;                      # nginx >= 1.25.1; on 1.24 drop this line and use "listen 443 ssl http2;"
+    server_name fateknight.example.com;
+
+    # ---- TLS between Cloudflare and this machine (Cloudflare SSL mode "Full (strict)")
+    # Either a Cloudflare Origin CA certificate made for this host name (Cloudflare dashboard > SSL/TLS >
+    # Origin Server > Create certificate; the key is shown once), saved by the admin as below, or - if EggPact
+    # already has an origin certificate that covers this name (e.g. *.its-domain) - the same paths EggPact uses.
+    ssl_certificate     /etc/ssl/fateknight/origin.pem;
+    ssl_certificate_key /etc/ssl/fateknight/origin.key;   # root:root 0600
+    # optional, if EggPact uses Authenticated Origin Pulls: accept only Cloudflare's client certificate
+    # ssl_client_certificate /etc/ssl/cloudflare/authenticated_origin_pull_ca.pem;
+    # ssl_verify_client on;
+
+    access_log /var/log/nginx/fateknight.access.log;
+    error_log  /var/log/nginx/fateknight.error.log warn;
+
+    # ---- the player's real IP
+    # The game server uses the client IP for its rate limits, the new-accounts-per-IP abuse signal and IP bans
+    # (stored as an HMAC, never the IP itself). It believes X-Real-IP ONLY when the TCP peer is 127.0.0.1
+    # (server/src/net.ts, TRUST_LOCAL_PROXY=true), and nginx below always overwrites that header.
+    #
+    # Recommended: nginx's realip module takes CF-Connecting-IP only from Cloudflare's own addresses, so even
+    # if the firewall ever let other traffic through, a client could not choose its IP. Keep the list current:
+    # https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6 (these are the ranges of Dec 2026;
+    # if EggPact already has the same set_real_ip_from lines at http{} level, these can be left out).
+    set_real_ip_from 173.245.48.0/20;
+    set_real_ip_from 103.21.244.0/22;
+    set_real_ip_from 103.22.200.0/22;
+    set_real_ip_from 103.31.4.0/22;
+    set_real_ip_from 141.101.64.0/18;
+    set_real_ip_from 108.162.192.0/18;
+    set_real_ip_from 190.93.240.0/20;
+    set_real_ip_from 188.114.96.0/20;
+    set_real_ip_from 197.234.240.0/22;
+    set_real_ip_from 198.41.128.0/17;
+    set_real_ip_from 162.158.0.0/15;
+    set_real_ip_from 104.16.0.0/13;
+    set_real_ip_from 104.24.0.0/14;
+    set_real_ip_from 172.64.0.0/13;
+    set_real_ip_from 131.0.72.0/22;
+    set_real_ip_from 2400:cb00::/32;
+    set_real_ip_from 2606:4700::/32;
+    set_real_ip_from 2803:f800::/32;
+    set_real_ip_from 2405:b500::/32;
+    set_real_ip_from 2405:8100::/32;
+    set_real_ip_from 2a06:98c0::/29;
+    set_real_ip_from 2c0f:f248::/32;
+    real_ip_header CF-Connecting-IP;
+    # Simpler alternative, safe ONLY while the machine accepts 80/443 from Cloudflare alone: drop the lines
+    # above and use `proxy_set_header X-Real-IP $http_cf_connecting_ip;` instead of $remote_addr below
+    # (Cloudflare overwrites a CF-Connecting-IP header sent by the client).
+
+    # ---- limits and timeouts (the API takes small JSON; the largest request is a one-time save import < 1 MB)
+    client_max_body_size 1m;
+    client_body_timeout 15s;
+    client_header_timeout 15s;
+    send_timeout 30s;
+
+    # ---- compression: the server already sends precompressed .br/.gz game files (with Vary: Accept-Encoding)
+    # and Cloudflare compresses API answers at the edge, so nginx does not compress again. No brotli module needed.
+    gzip off;
+
+    # ---- caching: the server sets Cache-Control itself - hashed /assets/* immutable for a year, index.html
+    # no-cache, other art 1 hour, API no-store. Do not add `expires` or another Cache-Control here (double
+    # headers), and do not put a Cloudflare "Cache Everything" rule on this host: index.html must stay uncached
+    # so a deploy is picked up (old hashed files keep being served by the server for a page still open).
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;            # the player (after realip above)
+    proxy_set_header X-Forwarded-For $remote_addr;      # informational; the server does not read it
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_connect_timeout 5s;
+    proxy_send_timeout 35s;
+    proxy_read_timeout 35s;                             # the server ends any request after 30 s
+
+    location /api/ {
+        limit_req zone=fk_api burst=40 nodelay;
+        limit_req_status 429;
+        proxy_pass http://fateknight_app;
+    }
+
+    location / {
+        proxy_pass http://fateknight_app;
+    }
+}

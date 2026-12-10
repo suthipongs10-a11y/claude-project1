@@ -267,6 +267,7 @@ class Player {
   }
 
   async quest() {
+    if (this.view.run) return; // a climb left mid-fight: the client shows only the run screen
     const writs: Obj[] = this.view.quests?.board?.writs ?? [];
     for (const w of writs.slice(0, 3)) {
       await think();

@@ -1,0 +1,82 @@
+# FATEKNIGHT release tarball for the shared (EggPact) machine — build only, never deploys.
+#
+# Started by hand only: Actions > "FATEKNIGHT release tarball" > Run workflow (pick the branch).
+# Builds the game client and the server on ubuntu-24.04 / Node 22, runs the tests, installs the server's
+# production node_modules here (better-sqlite3's prebuilt linux-x64 binary included), and uploads
+#   fateknight-<sha12>.tar.gz + fateknight-<sha12>.tar.gz.sha256 (+ the shared-host scripts)
+# as a workflow artifact. The machine's admin downloads it and runs deploy-shared.sh there
+# (fateknight/deploy/shared-host/README_TH.md). Nothing here can reach the server: no secrets, no SSH.
+name: FATEKNIGHT release tarball
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fateknight-release-tarball-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            fateknight/game/package-lock.json
+            fateknight/server/package-lock.json
+
+      - name: Build, test and pack
+        env:
+          RUN_TESTS: '1'
+        run: bash fateknight/deploy/shared-host/pack.sh "$RUNNER_TEMP/release"
+
+      - name: Smoke test the tarball with nothing but node
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release"
+          sha256sum -c ./*.tar.gz.sha256
+          mkdir -p smoke/bin smoke/data
+          tar -xzf ./*.tar.gz -C smoke
+          ln -s "$(command -v node)" smoke/bin/node
+          dir=$(echo smoke/fateknight-*)
+          id=$(sed -n 's/.*"id": "\([^"]*\)".*/\1/p' "$dir/release.json")
+          secret=$(openssl rand -hex 32)
+          cd "$dir/server"
+          env -i PATH="$RUNNER_TEMP/release/smoke/bin" NODE_ENV=production HOST=127.0.0.1 PORT=18999 \
+            DATA_DIR="$RUNNER_TEMP/release/smoke/data" PUBLIC_DIR="$PWD/../public" SERVER_SECRET="$secret" \
+            COOKIE_SECURE=false node dist/index.js > "$RUNNER_TEMP/server.log" 2>&1 &
+          pid=$!
+          cd "$RUNNER_TEMP/release"
+          h=""
+          for _ in $(seq 1 30); do
+            if h=$(curl -fsS http://127.0.0.1:18999/api/v1/health); then echo "$h"; break; fi
+            sleep 1
+          done
+          echo "$h" | grep -q '"ok":true'
+          echo "$h" | grep -q "\"version\":\"$id\""
+          curl -fsS http://127.0.0.1:18999/ | grep -q 'name="fk-build"'
+          kill "$pid"
+          wait "$pid" || true
+          rm -rf smoke
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fateknight-release-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/release/*.tar.gz
+            ${{ runner.temp }}/release/*.tar.gz.sha256
+            fateknight/deploy/shared-host/install-shared.sh
+            fateknight/deploy/shared-host/deploy-shared.sh
+            fateknight/deploy/shared-host/README_TH.md
+            fateknight/deploy/shared-host/nginx-fateknight.conf.example
+            fateknight/deploy/shared-host/nginx-fateknight-zones.conf.example
+          if-no-files-found: error
+          retention-days: 30
