@@ -11,6 +11,8 @@
  *   ref       reference party (K003 K001 K031 K021 K062) and natural-mix parties at the floor-10 boss
  *   knights   every knight swapped into the reference party: boss win rate + time to kill, per family
  *   families  mono-family parties (several seeded line-ups per family)
+ *             both take --floor F (the big boss of floor F's stretch, with --level) and --fam a,b (only those
+ *             families; families also prints one row per line-up)
  *   control   melee control knights vs bosses (break / delay) next to a plain damage dealer (--cands K033,K065 to pick)
  *   deep      natural-mix teams with level = floor at every stretch boss, plus rarity 1 / 4 teams
  *   awaken    ★5-awakened low-rarity teams vs one rarity higher at low levels (camp spar)
@@ -182,13 +184,13 @@ async function runAll(jobs: Job[]): Promise<Res[]> {
   return out;
 }
 
-/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600 REPEAT.B_GRAYFANG.atk=1.1: try numbers without editing the source */
+/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600 REPEAT.B_GRAYFANG.atk=1.1 CLASS.K141.base.STR=9: try numbers without editing the source */
 let SETS: string[] = [];
 function applySets(sets: string[]) {
   for (const kv of sets) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
-    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
+    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS, CLASS: CLASSES } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
     for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
   }
@@ -273,7 +275,9 @@ function swapFor(id: string): string {
 async function reportKnights(level = LEVEL, rarity: number | 'nat' = RARITY, enc = BOSS10, floor = 10) {
   const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
   specs.push({ key: 'BASE', job: { team: { classes: REF, level, rarity }, enc, floor } });
-  for (const id of SUMMON_POOL) {
+  // --fam: only the knights of these families (plus the base party)
+  const pool = SUMMON_POOL.filter(id => !FAMS || FAMS.includes(CLASSES[id].family));
+  for (const id of pool) {
     if (REF.includes(id)) continue;
     const ids = REF.map(x => (x === swapFor(id) ? id : x));
     specs.push({ key: id, job: { team: { classes: arrange(ids), level, rarity }, enc, floor } });
@@ -283,7 +287,7 @@ async function reportKnights(level = LEVEL, rarity: number | 'nat' = RARITY, enc
   console.log(`\n## Knights swapped into the reference party (same role; L${level}, rarity ${rarity}, ${enc} @ floor ${floor})\n\nbase: win ${pct(base.win)}, ttk ${sec(base.ttk)}\n`);
   const fam = new Map<string, Agg[]>();
   const rows: string[] = [];
-  for (const id of SUMMON_POOL) {
+  for (const id of pool) {
     const a = REF.includes(id) ? base : m.get(id)!;
     const f = CLASSES[id].family;
     fam.set(f, [...(fam.get(f) ?? []), a]);
@@ -299,7 +303,7 @@ async function reportKnights(level = LEVEL, rarity: number | 'nat' = RARITY, enc
     console.log(`| ${f} | ${list.length} | ${pct(win)} | ${sec(ttk)} | ${((ttk / base.ttk - 1) * 100).toFixed(0)}% |`);
   }
   const byRole = new Map<string, number[]>();
-  for (const id of SUMMON_POOL) { const a = REF.includes(id) ? base : m.get(id)!; if (Number.isFinite(a.ttk)) byRole.set(CLASSES[id].role, [...(byRole.get(CLASSES[id].role) ?? []), a.ttk]); }
+  for (const id of pool) { const a = REF.includes(id) ? base : m.get(id)!; if (Number.isFinite(a.ttk)) byRole.set(CLASSES[id].role, [...(byRole.get(CLASSES[id].role) ?? []), a.ttk]); }
   console.log('\n| role | knights | mean ttk |\n|---|---|---|');
   for (const [r, l] of byRole) console.log(`| ${r} | ${l.length} | ${sec(l.reduce((x, y) => x + y, 0) / l.length)} |`);
   console.log('\n<details><summary>per knight</summary>\n\n| id | name | family | role | range | win | ttk | vs base |\n|---|---|---|---|---|---|---|---|');
@@ -329,7 +333,7 @@ async function reportFamilies(level = LEVEL, rarity: number | 'nat' = RARITY, en
   const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
   const LINEUPS = 4;
   for (const [f, ids] of families()) {
-    if (ids.length < 5) continue;
+    if (ids.length < 5 || (FAMS && !FAMS.includes(f))) continue;
     for (let i = 0; i < LINEUPS; i++) {
       const r = new Rng(seedState(`lineup-${f}-${i}`));
       const pool = ids.slice();
@@ -360,12 +364,19 @@ async function reportFamilies(level = LEVEL, rarity: number | 'nat' = RARITY, en
     rows[f] = { win: win / n, ttk: na ? tt / na : NaN, owin: owin / n, ottk: no ? ot / no : NaN, ratio: nt ? ratio / nt : NaN };
     const r = rows[f];
     console.log(`| ${f} | ${pct(r.win)} | ${sec(r.ttk)} | ${pct(r.owin)} | ${sec(r.ottk)} | ${((r.ratio - 1) * 100).toFixed(0)}% |`);
+    // --fam: one row per line-up as well
+    if (FAMS) for (const [k, a] of mono) {
+      const o = m.get(k.replace('#', '@'))!, sp = specs.find(x => x.key === k)!, so = specs.find(x => x.key === k.replace('#', '@'))!;
+      console.log(`|  ${k} ${(sp.job.team.classes as string[]).join(' ')} vs ${(so.job.team.classes as string[]).join(' ')} | ${pct(a.win)} | ${sec(a.ttk)} | ${pct(o.win)} | ${sec(o.ttk)} | ${((a.ttk / o.ttk - 1) * 100).toFixed(0)}% |`);
+    }
   }
   const ref = m.get('REF')!;
   console.log(`| (reference party) | ${pct(ref.win)} | ${sec(ref.ttk)} | | | |`);
   OUT.families = rows;
 }
 
+/** --fam mechanical,holy: the families report for these families only (with one row per line-up) */
+let FAMS: string[] | undefined;
 /** --cands K033,K065: the control report for these knights only */
 let CANDS: string[] | undefined;
 async function reportControl(level = LEVEL, rarity: number | 'nat' = RARITY) {
@@ -711,7 +722,7 @@ async function main() {
   args.forEach((a, i) => { if (a === '--set') SETS.push(args[i + 1]); });
   const li = args.indexOf('--level'); if (li >= 0) LEVEL = Number(args[li + 1]);
   const ri = args.indexOf('--rarity'); if (ri >= 0) RARITY = args[ri + 1] === 'nat' ? 'nat' : Number(args[ri + 1]);
-  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from', '--cands', '--only', '--l10', '--l40', '--codes', '--fk'].includes(args[i - 1])));
+  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--floor', '--fam', '--from', '--cands', '--only', '--l10', '--l40', '--codes', '--fk'].includes(args[i - 1])));
   const what = args.find(a => !a.startsWith('--') && !setVals.has(a) && !(ni >= 0 && a === args[ni + 1]) && !(ji >= 0 && a === args[ji + 1])) ?? 'ref';
   if (SETS.length) console.log('overrides:', SETS.join(' '));
   const t0 = Date.now();
@@ -721,8 +732,11 @@ async function main() {
   if (all || what === 'ref') await reportRef();
   if (all || what === 'bosses') await reportBosses();
   if (all || what === 'floors') await reportFloors();
-  if (all || what === 'knights') await reportKnights();
-  if (all || what === 'families') await reportFamilies();
+  // --floor F: the knights / families reports at the big boss of floor F's stretch instead of the floor-10 boss
+  const fl = args.indexOf('--floor'), FL = fl >= 0 ? Number(args[fl + 1]) : 10;
+  const fa = args.indexOf('--fam'); if (fa >= 0) FAMS = args[fa + 1].split(',');
+  if (all || what === 'knights') await reportKnights(LEVEL, RARITY, stretchOf(FL).bigBoss, FL);
+  if (all || what === 'families') await reportFamilies(LEVEL, RARITY, stretchOf(FL).bigBoss, FL);
   if (all || what === 'control') { const ci = args.indexOf('--cands'); if (ci >= 0) CANDS = args[ci + 1].split(','); await reportControl(); }
   if (all || what === 'deep') await reportDeep();
   if (all || what === 'tower') { const fi = args.indexOf('--from'); await reportTower(fi >= 0 ? Number(args[fi + 1]) : 5); }
