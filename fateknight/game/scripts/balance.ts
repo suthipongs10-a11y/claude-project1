@@ -588,10 +588,12 @@ const TREE_PARTY = ['K003', 'K001', 'K005', 'K021', 'K006'];
 let ONLY: string[] = [];
 /** --l10 12: fight the floor-10 boss at this level instead of 10 (off the win-rate cliff of a weak swap party) */
 let L10 = 10;
+/** --l40 44: the same for the floor-40 boss */
+let L40 = 40;
 
 async function reportSkills() {
   const tree = SUMMON_POOL.filter(hasTree).filter(id => !ONLY.length || ONLY.includes(id));
-  const fights: [string, string, number, number][] = [['F10', BOSS10, 10, L10], ['F40', stretchOf(40).bigBoss, 40, 40]];
+  const fights: [string, string, number, number][] = [['F10', BOSS10, 10, L10], ['F40', stretchOf(40).bigBoss, 40, L40]];
   const codes = ['L1', 'L5', 'AAAA', 'BAAA', 'ABAA', 'AABA', 'AAAB', 'BBBB'];
   const specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[] = [];
   for (const id of tree) for (const [fk, enc, floor, level] of fights) {
@@ -615,7 +617,7 @@ async function reportSkills() {
     return both.length ? both.reduce((s0, [x, y]) => s0 + y.time / x.time, 0) / both.length : NaN;
   };
   const d = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}` : '—');
-  console.log(`\n## Skill levels and branches (rarity ${RARITY}, n=${N} paired seeds per cell; F10 = ${BOSS10} at L${L10}, F40 = ${stretchOf(40).bigBoss} at L40)`);
+  console.log(`\n## Skill levels and branches (rarity ${RARITY}, n=${N} paired seeds per cell; F10 = ${BOSS10} at L${L10}, F40 = ${stretchOf(40).bigBoss} at L${L40})`);
   console.log('\nBranch nodes: win-rate difference B − A in points / TTK ratio B ÷ A − 1 in % / boss HP left B − A in points (other nodes held at A; skill Lv5)\n');
   console.log('| knight | role | fight | L1 win | Lv5 AAAA win | s3 | s5 | u3 | u5 | worst |Δwin| | L5 vs L1 team TTK | L5 vs L1 own output | best-build win |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   const worst: number[] = [], gains: { id: string; fk: string; ttk: number; own: number }[] = [];
@@ -653,7 +655,7 @@ async function reportSkills() {
 let CODES: string[] = [];
 let FK: string[] = [];
 async function reportSkCodes() {
-  const fights = ([['F10', BOSS10, 10, L10], ['F40', stretchOf(40).bigBoss, 40, 40]] as [string, string, number, number][]).filter(f => !FK.length || FK.includes(f[0]));
+  const fights = ([['F10', BOSS10, 10, L10], ['F40', stretchOf(40).bigBoss, 40, L40]] as [string, string, number, number][]).filter(f => !FK.length || FK.includes(f[0]));
   const codes = ['L1', ...(CODES.length ? CODES : ['L5', 'AAAA', 'BBBB']).filter(c => c !== 'L1')];
   const specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[] = [];
   for (const id of ONLY) for (const [fk, enc, floor, level] of fights) {
@@ -709,7 +711,7 @@ async function main() {
   args.forEach((a, i) => { if (a === '--set') SETS.push(args[i + 1]); });
   const li = args.indexOf('--level'); if (li >= 0) LEVEL = Number(args[li + 1]);
   const ri = args.indexOf('--rarity'); if (ri >= 0) RARITY = args[ri + 1] === 'nat' ? 'nat' : Number(args[ri + 1]);
-  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from', '--cands', '--only', '--l10', '--codes', '--fk'].includes(args[i - 1])));
+  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from', '--cands', '--only', '--l10', '--l40', '--codes', '--fk'].includes(args[i - 1])));
   const what = args.find(a => !a.startsWith('--') && !setVals.has(a) && !(ni >= 0 && a === args[ni + 1]) && !(ji >= 0 && a === args[ji + 1])) ?? 'ref';
   if (SETS.length) console.log('overrides:', SETS.join(' '));
   const t0 = Date.now();
@@ -728,10 +730,10 @@ async function main() {
   if (all || what === 'awaken') await reportAwaken();
   if (what === 'skcodes') {
     const g = (f: string) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1].split(',') : []; };
-    ONLY = g('--only'); CODES = g('--codes'); FK = g('--fk'); if (g('--l10').length) L10 = Number(g('--l10')[0]);
+    ONLY = g('--only'); CODES = g('--codes'); FK = g('--fk'); if (g('--l10').length) L10 = Number(g('--l10')[0]); if (g('--l40').length) L40 = Number(g('--l40')[0]);
     await reportSkCodes();
   }
-  if (all || what === 'skills') { const oi = args.indexOf('--only'); if (oi >= 0) ONLY = args[oi + 1].split(','); const l = args.indexOf('--l10'); if (l >= 0) L10 = Number(args[l + 1]); await reportSkills(); }
+  if (all || what === 'skills') { const oi = args.indexOf('--only'); if (oi >= 0) ONLY = args[oi + 1].split(','); const l = args.indexOf('--l10'); if (l >= 0) L10 = Number(args[l + 1]); const l4 = args.indexOf('--l40'); if (l4 >= 0) L40 = Number(args[l4 + 1]); await reportSkills(); }
   if (all || what === 'trials') await reportTrials();
   if (ji >= 0) writeFileSync(args[ji + 1], JSON.stringify(OUT, null, 1));
   console.log(`\n(${((Date.now() - t0) / 1000).toFixed(0)} s, n=${N} per point)`);

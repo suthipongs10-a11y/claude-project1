@@ -936,7 +936,7 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
         for (const t of targets) {
           if (!t.alive || !u.alive) continue;
           // a boss does not move: the hook jars it instead (break)
-          if (t.boss) { breakBoss(t, BREAK.gain.pull ?? 0, ev); continue; }
+          if (t.boss) { breakBoss(t, e.brk ?? BREAK.gain.pull ?? 0, ev); continue; }
           const toX = Math.min(ARENA.maxX, Math.max(ARENA.minX, u.x + u.face * standDist(t, u)));
           const toY = Math.min(ARENA.maxY, Math.max(ARENA.minY, u.y));
           if (Math.abs(toX - t.x) < 4 && Math.abs(toY - t.y) < 4) continue;

@@ -8,8 +8,8 @@
  * it leaves behind, what it gives the team) and how it looks (FX kit part, tint, size), not just a number.
  *
  * Branches are authored once per role archetype (BRANCHES, drawn from docs/SKILL_BOSS_REFERENCE_TH.md B) as
- * transforms of the knight's own SkillDef, and mapped to knights by role (ROLE_TREE) with Thai names per
- * knight (TREE_NAMES). The two branches of one node are tuned to the same power budget with the balance
+ * transforms of the knight's own SkillDef, and mapped to knights by role (ROLE_TREE, with per-knight exceptions
+ * in TREE_ROLE / TREE_NODES) with Thai names per knight (TREE_NAMES). The two branches of one node are tuned to the same power budget with the balance
  * harness (`npm run balance -- skills`).
  *
  * Price (SKILL_COST, per track): Lv2 120 gold, Lv3 300, Lv4 700 + 1 Fate Stone, Lv5 1200 + 1 boss core. A pick
@@ -30,8 +30,8 @@ export type TrackKey = 's' | 'u';
 export type Node = 3 | 5;
 
 export const SKILL_LV_MAX = 5;
-/** effect size added per skill level (level 5 = +16%) */
-export const LV_STEP = 0.04;
+/** effect size added per skill level (level 5 = +10%) */
+export const LV_STEP = 0.025;
 export const BRANCH_LEVELS: Node[] = [3, 5];
 /** the families whose knights have skill levels so far: the first three of the collection book's family order */
 export const TREE_FAMILIES: string[] = DEX_FAMILIES.slice(0, 3).map(([f]) => f);
@@ -71,6 +71,7 @@ function widen(d: SkillDef, single: number, line: number, cone: number): number 
   if (d.target === 'enemy_cone') { d.target = 'enemy_all'; return cone; }
   return 1;
 }
+const undyingOf = (d: SkillDef) => d.effects.find((e): e is Extract<Effect, { kind: 'buff' }> => e.kind === 'buff' && e.buff === 'undying');
 const fx = (d: SkillDef, k: Partial<KitFx>) => { d.kit = { ...(d.kit ?? {}), ...k }; };
 /** a self / team boon riding on any skill (`to` makes it land on the caster / allies whatever the skill aims at) */
 function boon(d: SkillDef, buff: Extract<Effect, { kind: 'buff' }>['buff'], pct: number, turns: number, to: TargetShape, charges?: number) {
@@ -100,7 +101,7 @@ export const BRANCHES: Record<string, BranchDef> = {
   /** single-target skills open a burning wound instead of widening (a second target is worth far more than a
    *  share of damage against bosses with an escort, so widening a single-target skill would outweigh any pair) */
   spread: { ref: 'D05/D07', desc: b => (SINGLE.includes(b.target) ? 'เปิดแผล: ทิ้งไฟลุกเผาเป้าต่อเนื่อง (ทับได้ 3 ชั้น) แรงตีตรงลดลง' : 'แผ่ไปโดนศัตรูมากขึ้น แรงต่อเป้าลดลง'),
-    apply: d => { if (SINGLE.includes(d.target)) { addStatus(d, 'burn', 1); scaleDmg(d, 0.75); fx(d, { hit: 'bind', tint: 0xff7a30 }); } else { scaleDmg(d, widen(d, 0.45, 0.68, 0.55)); fx(d, { size: 0.8, tint: 0xcfe8ff }); } } },
+    apply: d => { if (SINGLE.includes(d.target)) { addStatus(d, 'burn', 1); scaleDmg(d, 0.75); fx(d, { hit: 'bind', tint: 0xff7a30 }); } else { scaleDmg(d, widen(d, 0.45, 0.6, 0.55)); fx(d, { size: 0.8, tint: 0xcfe8ff }); } } },
   blood: { ref: 'D06', desc: 'แลกเลือดตัวเองก่อนฟัน ยิ่ง HP ตัวเองเหลือน้อยยิ่งแรง',
     apply: d => { d.effects.unshift({ kind: 'selfCost', pctMaxHp: 0.04 }); for (const e of dmgs(d)) e.rage = r3((e.rage ?? 0) + 0.35); fx(d, { cast: 'bind', tint: 0xff2a48 }); } },
   exploit: { ref: 'D10', desc: 'ยิ่งเป้ามีสถานะผิดปกติหลายแบบยิ่งแรง (นับสูงสุด 3 แบบ)',
@@ -108,36 +109,38 @@ export const BRANCHES: Record<string, BranchDef> = {
   execute: { ref: 'D01', desc: 'ท่าปิดฉาก: ยิ่งเป้า HP เหลือน้อยยิ่งแรง',
     apply: d => { for (const e of dmgs(d)) e.execute = r3((e.execute ?? 0) + 0.25); fx(d, { size: 1.3, tint: 0xff4a30 }); } },
   breaker: { ref: 'D02', desc: 'ทิ้งเกราะแตกไว้ ให้ทั้งทีมตีเป้านั้นแรงขึ้น',
-    apply: d => { addStatus(d, 'sunder', 1.5); scaleDmg(d, 0.85); fx(d, { hit: 'bind', tint: 0xffa040 }); } },
+    apply: d => { addStatus(d, 'sunder', 1); scaleDmg(d, 0.8); fx(d, { hit: 'bind', tint: 0xffa040 }); } },
   echo: { ref: 'D11', desc: 'ฟาดซ้ำสองจังหวะ แต่ละจังหวะเบาลง (ทอนโล่ได้ดีและติดคริได้สองครั้ง)',
     apply: d => { for (const e of dmgs(d)) { e.hits = (e.hits ?? 1) * 2; e.coef = r3(e.coef * 0.48); } fx(d, { size: 0.9, tint: 0xfff0a0 }); } },
   shock: { ref: 'D09', desc: b => (SINGLE.includes(b.target) || b.target === 'enemy_all' ? 'ทิ้งไฟลุกเผาเป้าต่อเนื่อง แรงตีตรงลดลง' : 'ระเบิดออกกว้างขึ้น โดนศัตรูมากขึ้น แรงต่อเป้าลดลง'),
     apply: d => { const k = SINGLE.includes(d.target) ? 1 : widen(d, 0.45, 0.62, 0.55); if (k === 1) { addStatus(d, 'burn', 2); scaleDmg(d, 0.72); } else scaleDmg(d, k); fx(d, { size: 1.25, tint: 0xffe080 }); } },
   // ---------------- Tank (T05 / T03 / T08 / T04 / S02)
   bulwark: { ref: 'T05', desc: b => (b.effects.some(e => e.kind === 'barrier') ? 'โล่พลังของท่านี้หนาขึ้นมาก' : 'ได้โล่พลังให้ตัวเองทุกครั้งที่ใช้'),
-    apply: d => { const b = d.effects.find((e): e is Extract<Effect, { kind: 'barrier' }> => e.kind === 'barrier'); if (b) b.pctMaxHp = r3(b.pctMaxHp * 1.2); else d.effects.push({ kind: 'barrier', pctMaxHp: 0.05, ofCaster: true, to: 'self' }); fx(d, { size: 1.4 }); } },
+    apply: d => { const b = d.effects.find((e): e is Extract<Effect, { kind: 'barrier' }> => e.kind === 'barrier'); if (b) b.pctMaxHp = r3(b.pctMaxHp * 1.2); else d.effects.push({ kind: 'barrier', pctMaxHp: 0.04, ofCaster: true, to: 'self' }); fx(d, { size: 1.4 }); } },
   mirror: { ref: 'T08', desc: 'ตัวเองสะท้อนดาเมจที่โดนกลับไปหาผู้ตี (ไม่เกิน 10% HP ต่อครั้ง)',
     apply: d => { boon(d, 'reflect', 0.2, 2, 'self'); fx(d, { tint: 0xc8ecff }); } },
   riposte: { ref: 'T03', desc: 'เข้าท่าตั้งรับ: ใครตีตัวเอง โดนฟันสวนกลับทันที (วิละครั้ง)',
     apply: d => { boon(d, 'riposte', 0.3, 3, 'self'); fx(d, { tint: 0xffb040 }); } },
   regen: { ref: 'H08', desc: 'ฟื้น HP ตัวเองทุกวินาทีระยะหนึ่ง',
-    apply: d => { boon(d, 'regen', 0.008, 3, 'self'); fx(d, { cast: 'bless', tint: 0x80ff90 }); } },
+    apply: d => { boon(d, 'regen', 0.0065, 3, 'self'); fx(d, { cast: 'bless', tint: 0x80ff90 }); } },
   fortress: { ref: 'T12', desc: b => (b.effects.some(e => e.kind === 'barrier') ? 'โล่พลังของท่าไม้ตายหนาขึ้นมาก' : 'ทั้งทีมได้โล่พลังจาก HP ของผู้ร่าย'),
     apply: d => { const b = d.effects.find((e): e is Extract<Effect, { kind: 'barrier' }> => e.kind === 'barrier'); if (b) b.pctMaxHp = r3(b.pctMaxHp * 1.3); else d.effects.push({ kind: 'barrier', pctMaxHp: 0.06, ofCaster: true, to: 'ally_all' }); fx(d, { size: 1.35 }); } },
   wardall: { ref: 'S02', desc: b => (b.effects.some(e => e.kind === 'buff' && e.buff === 'ward') ? 'ทั้งทีมได้รับดาเมจลดลงระยะหนึ่ง' : 'เพื่อนที่ท่านี้คุ้มครองได้ม่านกันสถานะผิดปกติ 1 ครั้ง'),
-    apply: d => { if (d.effects.some(e => e.kind === 'buff' && e.buff === 'ward')) boon(d, 'guard', 0.12, 3, 'ally_all'); else boon(d, 'ward', 0, 3, d.target.startsWith('ally') ? d.target : 'ally_all', 1); fx(d, { tint: 0xc0a0ff }); } },
-  undying: { ref: 'T04', desc: 'ตัวเองไม่ล้มเมื่อโดนท่าปิดฉาก 1 ครั้ง (ค้าง HP 1)',
-    apply: d => { boon(d, 'undying', 0, 3, 'self', 1); d.effects.push({ kind: 'barrier', pctMaxHp: 0.03, ofCaster: true, to: 'self' }); fx(d, { tint: 0xff3a50 }); } },
-  thorns: { ref: 'T08', desc: 'ทั้งทีมสะท้อนดาเมจที่โดนกลับไปหาผู้ตี',
-    apply: d => { boon(d, 'reflect', 0.1, 3, 'ally_all'); fx(d, { tint: 0xc8ecff }); } },
+    apply: d => { if (d.effects.some(e => e.kind === 'buff' && e.buff === 'ward')) boon(d, 'guard', 0.15, 3, 'ally_all'); else boon(d, 'ward', 0, 2, d.target.startsWith('ally') ? d.target : 'ally_all', 1); fx(d, { tint: 0xc0a0ff }); } },
+  /** a skill that already lays undying (Immortal Knight's vow) gets a second charge on it instead of a
+   *  self-only copy, which would add nothing to the caster who already holds one */
+  undying: { ref: 'T04', desc: b => (undyingOf(b) ? 'ม่านไม่ล้มของท่านี้กันท่าปิดฉากได้ 2 ครั้ง' : 'ตัวเองไม่ล้มเมื่อโดนท่าปิดฉาก 1 ครั้ง (ค้าง HP 1)'),
+    apply: d => { const ud = undyingOf(d); if (ud) ud.charges = (ud.charges ?? 1) + 1; else boon(d, 'undying', 0, 3, 'self', 1); d.effects.push({ kind: 'barrier', pctMaxHp: 0.03, ofCaster: true, to: 'self' }); fx(d, { tint: 0xff3a50 }); } },
+  thorns: { ref: 'T08', desc: 'ทั้งทีมสะท้อนดาเมจที่โดนกลับไปหาผู้ตี และตัวเองได้โล่พลังเล็กน้อย',
+    apply: d => { boon(d, 'reflect', 0.06, 3, 'ally_all'); d.effects.push({ kind: 'barrier', pctMaxHp: 0.05, ofCaster: true, to: 'self' }); fx(d, { tint: 0xc8ecff }); } },
   // ---------------- Support (S01 / S02 / S12 / S04 / S05 / S06)
   overflow: { ref: 'S01', desc: b => (b.effects.some(e => e.kind === 'heal' || e.kind === 'barrier') ? 'ฮีลและโล่พลังของท่านี้แรงขึ้น' : 'ฮีลเพื่อนที่ HP น้อยสุดด้วยทุกครั้งที่ใช้'),
     apply: d => { let any = false; for (const e of d.effects) { if (e.kind === 'heal') { e.coef = r3(e.coef * 1.12); any = true; } if (e.kind === 'barrier') { e.pctMaxHp = r3(e.pctMaxHp * 1.12); any = true; } }
       if (!any) d.effects.push({ kind: 'heal', coef: 0.8, to: 'ally_lowest' }); fx(d, { size: 1.35 }); } },
   purify: { ref: 'S02', desc: 'ล้างสถานะผิดปกติให้ทั้งทีม และให้ม่านกันสถานะผิดปกติแก่เพื่อนที่ HP น้อยสุด',
-    apply: d => { d.effects.push({ kind: 'cleanse', count: 1, to: 'ally_all' }); boon(d, 'ward', 0, 2, 'ally_lowest', 1); fx(d, { tint: 0xa0f0ff }); } },
+    apply: d => { d.effects.push({ kind: 'cleanse', count: 1, to: 'ally_all' }); boon(d, 'ward', 0, 1, 'ally_lowest', 1); fx(d, { tint: 0xa0f0ff }); } },
   tempo: { ref: 'S12', desc: 'เร่งคูลดาวน์สกิลของทั้งทีม',
-    apply: d => { d.effects.push({ kind: 'haste', sec: 0.5, to: 'ally_all' }); fx(d, { tint: 0x80d0ff }); } },
+    apply: d => { d.effects.push({ kind: 'haste', sec: 0.4, to: 'ally_all' }); fx(d, { tint: 0x80d0ff }); } },
   battery: { ref: 'S04', desc: 'ส่งพลังท่าไม้ตายให้เพื่อนทั้งทีม',
     apply: d => { d.effects.push({ kind: 'energy', amount: 4, to: 'ally_all' }); fx(d, { tint: 0xffe060 }); } },
   regenfield: { ref: 'S05', desc: 'ทั้งทีมฟื้น HP ทุกวินาทีระยะหนึ่ง',
@@ -153,23 +156,27 @@ export const BRANCHES: Record<string, BranchDef> = {
     apply: d => { const st = d.effects.filter((e): e is Extract<Effect, { kind: 'status' }> => e.kind === 'status' && ['slow', 'weaken', 'stun'].includes(e.status));
       if (st.length) for (const e of st) e.turns = r3(e.turns + 0.5); else addStatus(d, 'slow', 1.5);
       const sg = d.effects.find((e): e is Extract<Effect, { kind: 'stagger' }> => e.kind === 'stagger');
-      if (sg) sg.brk += 5; else d.effects.push({ kind: 'stagger', sec: 0.3, brk: 10 }); fx(d, { hit: 'bind', size: 1.3 }); } },
+      if (sg) sg.brk += 5; else d.effects.push({ kind: 'stagger', sec: 0.3, brk: 6 }); fx(d, { hit: 'bind', size: 1.3 }); } },
   seal: { ref: 'C04', desc: 'ผนึกเวท: เป้าใช้สกิลไม่ได้ ท่าที่ง้างอยู่หลุด (บอส: ท่าถัดไปช้าลงและเกจเบรกเพิ่ม)',
     apply: d => { addStatus(d, 'silence', 1); scaleDmg(d, 1.1); fx(d, { hit: 'bind', tint: 0xc080ff }); } },
   gather: { ref: 'C05', desc: b => (b.effects.some(e => e.kind === 'pull') ? 'กวาดรวบ: เกี่ยวลากศัตรูมาได้อีก 1 ตัว พร้อมสถานะทั้งหมด แรงต่อเป้าลดลง' : 'กวาดรวบ: โดนเป้าหลักและศัตรูใกล้ๆ เพิ่ม พร้อมสถานะทั้งหมด แรงต่อเป้าลดลง'),
     apply: d => {
-      // a hook drags only one more foe (pulling a whole cone into the front line outweighs any pair)
-      if (d.effects.some(e => e.kind === 'pull') && !d.target.startsWith('enemy_all')) { d.target = 'enemy_line2'; d.anyRange = undefined; scaleDmg(d, 0.5); }
-      else scaleDmg(d, widen(d, 0.5, 0.6, 0.55));
+      // a hook drags only one more foe (pulling a whole cone into the front line outweighs any pair), and a boss
+      // caught in the sweep jars less than one hooked on purpose (catching the boss every cast outweighed any pair)
+      if (d.effects.some(e => e.kind === 'pull') && !d.target.startsWith('enemy_all')) {
+        d.target = 'enemy_line2'; d.anyRange = undefined; scaleDmg(d, 0.5);
+        for (const e of d.effects) if (e.kind === 'pull') e.brk = 12;
+      }
+      else scaleDmg(d, widen(d, 0.6, 0.6, 0.55));
       fx(d, { size: 1.2 });
     } },
   blind: { ref: 'C2-27', desc: 'สาดฝุ่น: เป้าตาพร่า โจมตีพลาด 1 ใน 3',
-    // shorter on a front-line skill, where it lands on the boss
-    apply: d => { addStatus(d, 'blind', d.target === 'enemy_back' ? 2.5 : 1.5); scaleDmg(d, 1.15); fx(d, { tint: 0xe0d080 }); } },
+    // short on a front-line skill, where it lands on the boss; long on a back-line hook, where it lands on an escort
+    apply: d => { addStatus(d, 'blind', d.target === 'enemy_back' ? 3 : 0.6); scaleDmg(d, 1.15); fx(d, { tint: 0xe0d080 }); } },
   crush: { ref: 'P05', desc: 'กระแทกหนัก: ทำให้เสียหลักนานขึ้น (บอส: เกจเบรกเพิ่มมาก)',
     apply: d => { const sg = d.effects.find((e): e is Extract<Effect, { kind: 'stagger' }> => e.kind === 'stagger'); if (sg) { sg.brk += 10; sg.sec = r3(sg.sec + 0.1); } else d.effects.push({ kind: 'stagger', sec: 0.4, brk: 18 }); fx(d, { size: 1.3 }); } },
   curse: { ref: 'C2-28', desc: 'คำสาป: เป้ารับฮีลลดลงและโดนแรงขึ้น',
-    apply: d => { addStatus(d, 'curse', 1.5); fx(d, { hit: 'bind', tint: 0x9050d0 }); } },
+    apply: d => { addStatus(d, 'curse', 0.5); fx(d, { hit: 'bind', tint: 0x9050d0 }); } },
   doom: { ref: 'C2-33', desc: 'ฝังตราหายนะ: อีกครู่หนึ่งระเบิดดาเมจก้อนใหญ่ใส่เป้า',
     apply: d => { d.effects.push({ kind: 'status', status: 'doom', turns: 2, coef: 0.35 }); fx(d, { tint: 0xffb030 }); } },
   terror: { ref: 'C07', desc: 'หวาดกลัว: เป้าใช้สกิลไม่ได้และตีเบาลง (บอส: ท่าถัดไปช้าลงและเกจเบรกเพิ่ม)',
@@ -199,6 +206,10 @@ export const ROLE_TREE: Record<Role, TreeNodes> = {
 };
 /** knights whose kit plays another archetype than their role tag (Mirror Knight: a Control tag on a pure self-guard kit) */
 const TREE_ROLE: Record<string, Role> = { K018: 'Tank' };
+/** per-knight node pairs where the archetype's pair does not fit the kit. Tower Knight's skill guards the team
+ *  from range only and nothing guards the knight itself, so a self-barrier (bulwark) outweighs a self-reflect
+ *  (mirror) by far: its Lv3 node offers the two self-sustain branches and Lv5 the two strike-back ones */
+const TREE_NODES: Record<string, Partial<TreeNodes>> = { K017: { s3: ['bulwark', 'regen'], s5: ['riposte', 'mirror'] } };
 
 /** Thai branch names per knight: s3 A|B, s5 A|B, u3 A|B, u5 A|B */
 export const TREE_NAMES: Record<string, string> = {
@@ -220,7 +231,7 @@ export const TREE_NAMES: Record<string, string> = {
   K014: 'ยามตรึงทาง|ยามสั่งเงียบ|ยามล้อมจับ|ยามส่องไฟ|หยุด! แล้วล้ม|หยุด! ด้วยคำสาป|หยุด! ตราประหาร|หยุด! ด้วยความกลัว',
   K015: 'กำแพงหนาสองชั้น|กำแพงชำระ|กำแพงเร่งทัพ|กำแพงส่งพลัง|มหากำแพงเยียวยา|มหากำแพงโล่ซ้อน|มหากำแพงปลุกใจ|มหากำแพงคุ้มภัย',
   K016: 'อารักขาเต็มกำลัง|อารักขาชำระมลทิน|อารักขาเร่งทัพ|อารักขาส่งพลัง|โองการฟื้นฟู|โองการโล่หลวง|โองการออกศึก|โองการคุ้มภัย',
-  K017: 'หอคอยหนาขึ้น|หอคอยกระจก|หอคอยยิงสวน|หอคอยซ่อมแซม|กำแพงเมืองเหล็ก|กำแพงเมืองผนึกภัย|หอคอยไม่ล่ม|หอคอยหนาม',
+  K017: 'หอคอยหนาขึ้น|หอคอยซ่อมแซม|หอคอยยิงสวน|หอคอยกระจก|กำแพงเมืองเหล็ก|กำแพงเมืองผนึกภัย|หอคอยไม่ล่ม|หอคอยหนาม',
   K018: 'กระจกหนาสองชั้น|กระจกคมเงา|กระจกตอบโต้|กระจกประสาน|ห้องกระจกปราการ|ห้องกระจกผนึกภัย|เงาไม่แตกสลาย|ห้องกระจกหนาม',
   K019: 'โดมหนาสองชั้น|โดมชำระ|โดมเร่งจังหวะ|โดมส่งพลัง|วิหารเยียวยา|วิหารโล่ซ้อน|วิหารปลุกใจ|วิหารคุ้มภัย',
   K020: 'ยืนหยัดหนาแน่น|ยืนหยัดสะท้อน|ยืนหยัดสวนกลับ|ยืนหยัดฟื้นกาย|ปฏิญาณปราการ|ปฏิญาณผนึกภัย|อมตะสองชีวิต|ปฏิญาณหนาม',
@@ -243,7 +254,8 @@ export function branchesAt(classId: string, t: TrackKey, node: Node): [BranchCho
   if (!hasTree(classId)) return undefined;
   const c = CLASSES[classId];
   const nodes = ROLE_TREE[TREE_ROLE[classId] ?? c.role];
-  const pair = nodes[`${t}${node}` as keyof TreeNodes];
+  const key = `${t}${node}` as keyof TreeNodes;
+  const pair = TREE_NODES[classId]?.[key] ?? nodes[key];
   const names = (TREE_NAMES[classId] ?? '').split('|');
   const at = (t === 's' ? 0 : 4) + (node === 3 ? 0 : 2);
   const base = SKILLS[c.skills[t === 's' ? 0 : 1]];
