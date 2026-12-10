@@ -16,6 +16,7 @@ import {
 import { stoneName } from '../game/stones';
 import { rarityStoneArt, rarityStoneName, RSTONE_COL } from '../game/rarityStones';
 import { rarityStoneImg, stoneImg } from './forgeArt';
+import { questPower } from './powerUi';
 
 type Child = Node | string | number | false | null | undefined;
 type ResKey = keyof Resources;
@@ -194,6 +195,7 @@ function showParty(host: QuestHost, writId: string) {
     K.h('div.form', {},
       K.h('div.lane', {}, K.h('h4', {}, 'แนวหน้า'), K.h('div.slots', {}, slot(0), slot(1))),
       K.h('div.lane', {}, K.h('h4', {}, 'แนวหลัง'), K.h('div.slots', {}, slot(2), slot(3), slot(4)))),
+    questPower(host, w.id, q.team), // แถบพลัง: information only (quests injure, never kill)
     K.h('div.dim', {}, `อัศวินที่ล้มในภารกิจไม่ตาย — กลับมาในสภาพบาดเจ็บ (รักษาที่ค่ายได้) • ชนะ: ทีมได้ EXP ${questExp(w)} • แพ้: เสียโอกาส 1 ครั้ง (เหลือ ${w.attemptsLeft})`),
     K.h('div.row', { style: 'margin-top:10px;flex-wrap:wrap;gap:6px' },
       K.h('button', { onclick: () => { autoQuestTeam(p, w); showParty(host, writId); } }, 'จัดทีมอัตโนมัติ'),

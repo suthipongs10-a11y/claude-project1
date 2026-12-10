@@ -36,6 +36,8 @@
 | `ip_bans`, `accounts.banned/ban_reason/ip_hash` | การแบน |
 | `imports` | ลายนิ้วมือของเซฟที่เคยย้ายขึ้นแล้ว (กันย้ายเซฟเดียวเข้าหลายบัญชี) |
 | `arena_players`, `arena_snaps`, `arena_matches`, `arena_bot_adj`, `arena_season` | **migration v4** อารีน่า: คะแนน/ตัวนับต่อผู้เล่น, snapshot ทีมตาม hash, ทุกนัดพร้อม seed และ snapshot ทั้งสองฝั่ง, คะแนนผู้เล่นจำลอง, ฤดูกาลปัจจุบัน (ดู `docs/ARENA_DESIGN_TH.md` ข้อ 8) |
+| `tower_board` | **migration v5** กระดานอันดับหอคอย: ชั้นสูงสุดที่ **ชนะบนเซิร์ฟเวอร์** (`battleFinish`, `sweepRun`), เวลาที่ถึง, อัศวินที่แข็งที่สุดตอนนั้น (โพเดียม) — เซฟที่ย้ายขึ้นเริ่มที่ 0 |
+| `chat_messages`, `chat_reports`, `chat_mutes` | **migration v5** แชทโลก: ข้อความที่ทำความสะอาดแล้ว (+ `cid` กันส่งซ้ำ, `deleted_at` ที่แอดมินลบ, ip hash), รายงานพร้อมสำเนาข้อความ, การปิดแชทชั่วคราว (ดู `docs/HUB_FEATURES_TH.md`) |
 
 ความลับ: โปรไฟล์บนเซิร์ฟเวอร์มี `seed` ลับ (`srv-…`) และ `rng` — ไคลเอนต์เห็น `rng` เป็นศูนย์ และเห็น seed เป็นชื่อแฝง `pub-…`
 (ทุกที่ที่ seed ฝังอยู่ เช่น id ใบภารกิจ) ก่อนทุกคำสั่ง RNG ถูกตั้งใหม่จาก CSPRNG ของ OS จึงทำนายผลล่วงหน้าไม่ได้แม้รู้สถานะเก่า
@@ -56,7 +58,8 @@
 - `pre(ctx)` — งานหนักก่อน transaction (อารีน่า: จำลองนัดซ้ำบน worker pool) ผลส่งต่อให้ `run` ผ่าน `ctx.pre`
 - `run` ถูกห่อด้วย savepoint: คำสั่งที่ถูกปฏิเสธ (`ok:false`) ย้อนการเขียนตารางอื่นนอกโปรไฟล์ (ตารางอารีน่า) ทั้งหมด
 - `mayNoop` — คำสั่งอ่านอย่างเดียว (`arenaHome`, `arenaBoard`, `arenaLog`, `arenaReplay`, …) ที่ไม่ได้เปลี่ยนโปรไฟล์จะไม่ขึ้น `rev` (ยังลง ledger/idempotency)
-- `out.note` — คำสั่งกำหนดข้อความ ledger เอง (อารีน่า: คู่ ผล ค่าคะแนน และเวลาตรวจ)
+- `out.note` — คำสั่งกำหนดข้อความ ledger เอง (อารีน่า: คู่ ผล ค่าคะแนน และเวลาตรวจ; กวาดชั้น: ช่วงชั้น จำนวนศึก เหตุที่หยุด คนตาย เวลาตรวจ)
+- หลังคำสั่งที่สำเร็จ ใน transaction เดียวกัน `noteProgress` (`src/social.ts`) ขยับกระดานอันดับหอคอยเมื่อชนะชั้นที่สูงกว่าเดิม
 
 ## 5. API
 
@@ -69,6 +72,10 @@
 | POST | `/api/v1/state/import` | ย้ายเซฟในเครื่องครั้งเดียว `{ schema, data }` → 201 (+`dropped`); 422 `import_rejected` + `details`; 409 `exists`/`already_imported`; 5 ครั้ง/ชม./IP hash |
 | POST | `/api/v1/cmd` | `{ cmd, args, baseRev }` + `Idempotency-Key` → ดูข้อ 4; 503 `busy` ถ้าคิวตรวจการต่อสู้เต็ม |
 | PUT | `/api/v1/save` | (ขั้น 1) บัญชีที่มีโปรไฟล์ออนไลน์ได้ 409 `authoritative` เสมอ |
+| GET | `/api/v1/board/tower` | กระดานหอคอย `{ at, top[≤50], me }` — top แคช 60 วินาที, อันดับตัวเองนับสดด้วย COUNT บน index |
+| GET | `/api/v1/chat?since=&dt=` | ข้อความหลัง id `since` (ครั้งแรก: 50 ล่าสุด + `me { canPost, why }`), id ที่ถูกลบหลังเวลา `dt`; `?peek=1` ได้แค่ id ล่าสุด (ป้ายยังไม่อ่าน) |
+| POST | `/api/v1/chat` | `{ text, cid? }` → 201; 400 `bad_text`; 403 `muted`/`locked`/`no_profile`; 429 `rate_limited`/`repeat` (+`retry-after`) |
+| POST | `/api/v1/chat/report` | `{ id, reason? }` → รายงานหนึ่งครั้งต่อข้อความต่อคน, 10 ครั้ง/ชม. |
 
 คำสั่ง (`server/src/commands.ts`, args ทุกตัวมี schema):
 
@@ -78,7 +85,7 @@
 | ค่าย | `expandBarracks`, `retire`, `retireMany`, `train`, `heal`, `setFormation {slot, uuid\|null}`, `awaken {uuid, mat}` |
 | อุปกรณ์ / โรงตีเหล็ก | `equip`, `unequip`, `autoEquip` (ระหว่างปีนได้เฉพาะแคมป์/จุดพัก/ร้าน), `enhance {itemId, charm?}` (ตีบวก: เซิร์ฟเวอร์สุ่มผลเอง ดู docs/REFINE_DESIGN_TH.md), `salvage`, `salvageMany`, `fuse {mainId, a, b}` |
 | ชะตา / สกิล / วิจัย | `learn {uuid, node}`, `respec`, `skillUpgrade`, `skillPick`, `skillReset`, `research {id}` |
-| หอคอย | `startRun {base}`, `chooseNode {idx}`, `shopBuy {which}`, `closeShop`, `leaveShop`, `eventChoose {idx}`, `closeEvent`, `retreat {useSeal}`, `battleFinish {claim}`, `closeRun` |
+| หอคอย | `startRun {base}`, `chooseNode {idx}`, `shopBuy {which}`, `closeShop`, `leaveShop`, `eventChoose {idx}`, `closeEvent`, `retreat {useSeal}`, `battleFinish {claim}`, `closeRun`, `sweepRun {base}` (กวาดชั้น, `server/src/sweep.ts`) |
 | ภารกิจ | `questAccept`, `questAbandon`, `questTask`, `questChest`, `questClaim`, `questStart {writId, sheet}`, `questFinish {claim}`, `questDrop` |
 | ลานฝึก | `trainSheet`, `sparStart`, `trialStart`, `trainingFinish {claim}`, `trainingDrop` |
 | อารีน่า (`server/src/arena.ts`) | `arenaHome`, `arenaRename`, `arenaDefence {sheet\|null}`, `arenaOpponents {refresh?}`, `arenaStart {opp\|revenge, sheet}`, `arenaFinish {id, claim?}`, `arenaDaily`, `arenaSeason`, `arenaShop {id, family?}`, `arenaBoard`, `arenaLog`, `arenaReplay {id}` |
@@ -88,6 +95,12 @@
 หลายคนท้าผู้ป้องกันคนเดียวพร้อมกันได้ (คิดจากคะแนนตอนเริ่ม บวกเข้าคะแนนปัจจุบัน) — งานสำรองรายวันเรียก `arenaHousekeeping` (ปิดนัดค้าง ลบนัดเก่ากว่า 35 วัน และ snapshot ที่ไม่มีใครใช้)
 
 ระหว่างการต่อสู้ค้าง ส่งได้แค่คำสั่งจบการต่อสู้นั้น; ระหว่างปีนหอคอย ส่งได้เฉพาะคำสั่งของหน้าปีน (`DURING_RUN`)
+
+กวาดชั้น (`sweepRun {base}`): เซิร์ฟเวอร์เล่นทั้งช่วงเองด้วยฟังก์ชันเกมชุดเดียวกับการปีนปกติ (`game/src/game/sweep.ts`) — ไม่มีผลการต่อสู้จากไคลเอนต์เลย
+ขั้น `pre` (นอก transaction) จำลองทุกศึกบน worker pool ด้วยสำเนาของโปรไฟล์และ RNG ใหม่จาก CSPRNG; ใน transaction เล่นซ้ำด้วย RNG เดียวกัน
+แล้วใช้ผลที่จำลองไว้ (จับคู่ด้วย hash ของสถานะเริ่ม) — ถ้าไม่ตรง (เช่นมีคำสั่งอื่นแทรก) จำลองใหม่ในที่ ledger note บอก `cached=`/`inline=`
+ปฏิเสธ: ช่วงที่ยังไม่พิชิต, base ไม่ใช่ทวีคูณ 10, ระหว่างปีน (`impossible_sequence`), แถบพลังไม่เขียว, วันละ 10 ครั้ง, เว้น 20 วินาที (นาฬิกาเซิร์ฟเวอร์) —
+คำขอที่ถูกปฏิเสธไม่ใช้ CPU จำลองเลย; Idempotency-Key ซ้ำได้คำตอบเดิมไม่จ่ายซ้ำ. วัดแล้ว (`npm run bench`): ศึกละ ~11 ms (p95 27 ms), ทั้งช่วง 8 ศึก 73–147 ms (สูงสุด 226 ms) บน 1 คอร์
 
 ## 6. ตรวจผลการต่อสู้
 
@@ -153,6 +166,9 @@ TODO ฝั่งเกม: ต่อ skill/awaken/exchange/ลานฝึก �
 ## 9. ดูแลระบบ
 
 - `npm run admin -- ban <id> "<เหตุผล>" [--ip]`, `unban`, `ban-ip <hash>`, `unban-ip`, `account <id>`, `ledger <id> [n]`, `signals [--account] [--kind] [--hours] [--limit]`
+- แชท: `chat-mute <id> <นาที> "<เหตุผล>"`, `chat-unmute <id>`, `chat-delete <message-id> [--all]` (`--all` = ทุกข้อความของคนนั้นใน 24 ชม.; ไคลเอนต์ลบออกจากจอในรอบ poll ถัดไป),
+  `chat-reports [--hours H] [--limit N]` (รายงานพร้อมสำเนาข้อความ), `chat-log <id> [n]`; แบนบัญชี (`ban`) ปิดแชทไปด้วยเพราะทุก route ใช้ `requireAccount`
+- งานสำรองรายวัน (`backup --prune`) และงานทุก 15 นาทีในเซิร์ฟเวอร์เรียก `socialHousekeeping`: เก็บแชท 500 ข้อความล่าสุดและไม่เกิน 7 วัน, รายงาน 30 วัน, ลบการปิดแชทที่หมดเวลา
   บน VPS: `sudo fateknight-admin …` (ติดตั้งโดย `deploy/install.sh`, รันเป็นผู้ใช้แอป, ไม่ต้องใช้ secret)
 - แบน = ปิดทุก session + ปฏิเสธบัญชี (403); `--ip` แบน IP hash ที่สร้างบัญชีด้วย (ทุก `/api/*` ยกเว้น health → 403)
 - สำรองข้อมูล: `dist/backup.js` ทุกคืนผ่าน systemd timer (มีอยู่แล้ว) + ก่อนทุก deploy; health endpoint มีสถิติคิวตรวจการต่อสู้

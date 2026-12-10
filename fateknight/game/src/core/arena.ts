@@ -10,7 +10,7 @@
  * limit decided on the HP share left. Everything comes from (attacker snapshot, defender snapshot, seed), so the
  * server re-runs it from its own stored copies to verify a reported result, and a replay is the same fight again.
  */
-import { createBattle, emptyBonus, TUNE, type BattleState, type Bonus, type GearFx, type PartyMember } from './battle';
+import { createBattle, emptyBonus, type BattleState, type Bonus, type GearFx, type PartyMember } from './battle';
 import { CLASSES, type EncounterDef, type StatKey } from './data';
 import { addItemBonus, addSetBonus, canEquip, CLASS_WEAPON, rollItem, SLOTS, type Item, type Quality } from './items';
 import { rollKnight, type Growth, type KnightInstance, type SkillProg } from './knight';
@@ -19,6 +19,7 @@ import { Rng, seedState } from './rng';
 import { hasTree } from './skilltree';
 import { mirrorUnit } from './spar';
 import { applySynergies } from './synergy';
+import { unitPower } from './powerCheck';
 
 // ------------------------------------------------------------------ the config table (every arena number lives here)
 export const ARENA = {
@@ -222,10 +223,7 @@ const NO_FOES: EncounterDef = { id: 'ARENA', slots: [null, null, null, null, nul
 export function snapPower(s: ArenaSnap): number {
   const st = createBattle(partyOfSnap(s), NO_FOES, 1, 'power');
   let sum = 0;
-  for (const u of st.units) {
-    const mul = 1 + (u.mod.skill ?? 0) + (u.mod.ult ?? 0) * 0.5 + u.crit * (1 + u.mod.critDmg) + u.mod.lifesteal + u.mod.cdr + u.mod.evade + (u.mod.trueDmg ?? 0);
-    sum += ((u.maxHp / TUNE.hpScale) * 0.4 + Math.max(u.patk, u.matk) * 2.2 + (u.armor + u.resist) * 0.6 + u.barrier * 0.1) * mul * (1 + (u.speed - 50) / 200);
-  }
+  for (const u of st.units) sum += unitPower(u); // the game's one power formula (core/powerCheck.ts)
   return Math.round(sum);
 }
 

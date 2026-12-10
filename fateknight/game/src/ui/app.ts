@@ -61,6 +61,14 @@ import { arenaUnlocked, giftArena, GIFT_ARENA } from '../game/arena';
 import { campKick, campSkyChanged, campView, type CampHost } from './camp';
 import { giftCamp } from '../game/campGift';
 import { ARENA, createPvp, type MatchInit } from '../core/arena';
+// hub features (docs/HUB_FEATURES_TH.md): power bar, summary card + sweep, guide, board + chat
+import './hub.css';
+import { initHubUi } from './hubKit';
+import { gatePower, guardClimb, guardNode, nodePower } from './powerUi';
+import { fightCard, sweepRow } from './summaryUi';
+import { guideButton } from './guideUi';
+import { boardButton, mountChatDock } from './socialUi';
+import { summarizeFight, type FightSummary } from '../game/battleSummary';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train' | 'quest' | 'arena';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
@@ -112,6 +120,7 @@ function h(tag: string, attrs: Record<string, unknown> = {}, ...kids: Child[]): 
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v as EventListener);
     else if (k === 'style') el.setAttribute('style', String(v));
     else if (k === 'class') el.className += ' ' + v;
+    else if (k.includes('-')) el.setAttribute(k, String(v)); // data-guide (guideUi.ts spotlight), aria-*
     else (el as unknown as Record<string, unknown>)[k] = v;
   }
   for (const c of kids) if (c !== false && c !== null && c !== undefined) el.append(c instanceof Node ? c : String(c));
@@ -178,6 +187,7 @@ initStonesUi({ h });
 initEventUi({ h });
 initQuestUi({ h, amt, banner });
 initArenaUi({ h, amt, res, banner, art });
+initHubUi({ h, res, amt });
 
 /** the battle gear aura, echoed as a CSS glow around the knight's portrait (knight modal) */
 function gearAura(el: HTMLElement, g: { wPlus: number; wQuality: number; setMin: number; setFull: boolean }): HTMLElement {
@@ -204,6 +214,8 @@ export class App {
   tab: Tab = 'tower';
   modal?: HTMLElement;
   private report?: BattleReport;
+  /** the summary card's numbers of the fight the report is about (summaryUi.ts) */
+  private fight?: FightSummary;
   /** stretch of the tower shown at the gate; follows the player's progress until they browse back */
   private towerBase?: number;
   private towerMax = -1;
@@ -237,6 +249,7 @@ export class App {
     game.events.on('summon-reveal', (pulls: SummonPull[]) => this.showReveal(pulls));
     game.events.on('summon-deity', (ds: { name: string; title: string; col: number }[]) => this.showDeities(ds));
     (window as unknown as { __app: App }).__app = this;
+    mountChatDock(this);
     // UI click sound for every button
     this.root.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button')) audio.play('click'); }, true);
     document.addEventListener('click', e => { if (!this.root.contains(e.target as Node) && (e.target as HTMLElement).closest('.modal button')) audio.play('click'); }, true);
@@ -396,6 +409,8 @@ export class App {
     if (this.p.train.battle) return this.onTrainingDone();
     const b = this.p.run?.battle;
     if (!b) return;
+    // the summary card reads the finished fight's counters now, before the result is settled (read only)
+    this.fight = summarizeFight(b.state, b.floor, b.node.kind);
     // online: the server re-runs the fight from the state it issued and pays from its own result
     this.exec('battleFinish', { claim: this.online ? battleClaim(b.state) : {} }, () => finishBattle(this.p), rep => {
       this.report = rep;
@@ -497,6 +512,8 @@ export class App {
         this.tab === 'arena' && r.arenaTicket ? chip('arenaTicket', 'ตั๋วอารีน่า (ท้าประลอง 1 ครั้ง)') : null,
         stoneChip(this),
       ),
+      guideButton(this),
+      boardButton(this),
       netBadge(this),
       this.audioCtl(),
     );
@@ -508,7 +525,7 @@ export class App {
       const upKnights = p.roster.filter(k => upgradeCount(p, k) > 0).length;
       const qDot = questDot(p);
       tabs = h('nav.tabs', {}, ...TABS.map(([id, label, icon]) =>
-        h('button.tab' + (this.tab === id ? '.on' : ''), { onclick: () => this.setTab(id) },
+        h('button.tab' + (this.tab === id ? '.on' : ''), { 'data-guide': `tab-${id}`, onclick: () => this.setTab(id) },
           h('img', { src: `${ART}${icon}.webp`, alt: '' }), h('span', {}, label),
           id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null,
           id === 'quest' && qDot ? h('span.dot.qd', {}, qDot) : null)));
@@ -630,12 +647,14 @@ export class App {
             ready < 5 && p.res.shards >= 100 ? h('div.gold.tip', { onclick: () => this.setTab('summon') },
               `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มีหินวิญญาณ `, res('shards', 16), `${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
             p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ชั้น ${c.floor}, เหลือ ${c.runsLeft} run)`).join(', ')}`) : null,
+            gatePower(this, base),
             h('div.gate-go', {},
-              h('button.primary.big.plate', { disabled: !ready, onclick: () => this.exec('startRun', { base }, () => startRun(p, base), e => { this.act(e); if (!e) this.showHub(); }) }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
+              h('button.primary.big.plate', { 'data-guide': 'climb', disabled: !ready, onclick: () => guardClimb(this, base, () => this.exec('startRun', { base }, () => startRun(p, base), e => { this.act(e); if (!e) this.showHub(); })) }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
               h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
+            sweepRow(this, base),
           ),
         ),
-        h('div.panel.formation', {},
+        h('div.panel.formation', { 'data-guide': 'formation' },
           h('h3', {}, 'จัดทัพ (5 ตำแหน่ง)'),
           h('div.form', {},
             h('div.lane', {}, h('h4', {}, 'แนวหน้า — รับดาเมจก่อน'), h('div.slots', {}, slot(0), slot(1))),
@@ -733,7 +752,7 @@ export class App {
         w1 || w10 ? h('div.sm-line.sm-why', {}, w1 ?? w10) : null,
         h('div.sm-line.sm-btns', {},
           // on phones the words in .sm-long drop out so the 4 buttons keep to one row (ui.css)
-          h('button.primary', { disabled: !!w1, title: w1 ?? `อัญเชิญ 1 ครั้ง (${SUMMON_COST})`, onclick: () => this.doSummon(1, 0) }, res('shards', 18), h('span.sm-long', {}, 'อัญเชิญ '), 'x1'),
+          h('button.primary', { 'data-guide': 'summon-1', disabled: !!w1, title: w1 ?? `อัญเชิญ 1 ครั้ง (${SUMMON_COST})`, onclick: () => this.doSummon(1, 0) }, res('shards', 18), h('span.sm-long', {}, 'อัญเชิญ '), 'x1'),
           h('button.primary', { disabled: !!w10, title: w10 ?? `อัญเชิญ 10 ครั้ง (${SUMMON_COST * 10})`, onclick: () => this.doSummon(10, -1) }, res('shards', 18), h('span.sm-long', {}, 'อัญเชิญ '), 'x10'),
           stoneButton(this),
           p.rosterCap - p.roster.length < 10 ? h('button.steel.sm-camp', { title: 'เพิ่มที่ว่างในค่ายอัศวิน', onclick: () => this.setTab('barracks') }, 'ขยายค่าย') : null),
@@ -1994,9 +2013,9 @@ export class App {
         ...bp.moves.map(m => h('div', {}, '• ' + m)),
         h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + bp.counter)))(bossPreview(run.floor)) : null,
       h('div.panel', {}, h('h3', {}, 'เลือกเส้นทาง'),
-        h('div.nodes', {}, ...nodes.map((n, i) => h(`button.nodec.${n.kind}`, { onclick: () => this.pickNode(i) },
+        h('div.nodes', {}, ...nodes.map((n, i) => h(`button.nodec.${n.kind}`, { onclick: () => guardNode(this, i, () => this.pickNode(i)) },
           h('img.hex', { src: `${ART}${nodeArt(n) ?? NODE_IMG[n.kind] ?? 'node_battle'}.webp`, alt: NODE_TH[n.kind].icon }), h('div.nn', {}, NODE_TH[n.kind].name), h('div.nd', {}, NODE_TH[n.kind].desc),
-          n.kind === 'recovery' ? h('div.cyan', {}, `ของ ${p.caches.find(c => c.id === n.cacheId)?.owner ?? ''}`) : null, nodeHint(n))))),
+          n.kind === 'recovery' ? h('div.cyan', {}, `ของ ${p.caches.find(c => c.id === n.cacheId)?.owner ?? ''}`) : null, nodeHint(n), nodePower(this, i))))),
       h('div.panel', {}, h('h3', {}, 'ทีม'),
         h('div.dim', { style: 'margin:-4px 0 6px' }, canChangeGear(run) ? '⚙ แตะอัศวินเพื่อเปลี่ยนอุปกรณ์ (จุดปลอดภัย)' : 'เปลี่ยนอุปกรณ์ได้ที่จุดพัก • พ่อค้าวิญญาณ • แคมป์หลังบอส'),
         h('div.grid', {}, ...members)),
@@ -2104,8 +2123,11 @@ export class App {
     if (!rep) return;
     const p = this.p;
     const l = rep.loot;
+    const fight = this.fight;
     this.openModal(() => h('div', {},
-      h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` },
+      fight ? fightCard(fight, rep) : null,
+      // with the card on top a plain win needs no second title; boss clears, the camp and a wipe keep theirs
+      fight && rep.won && !rep.runOver && !rep.camp ? null : h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` },
         rep.runOver === 'cleared' ? '♛ พิชิต Briar Warden — ผ่านป่ากระซิบ!' : rep.camp ? '♛ ล้ม Thorn Knight! ตั้งแคมป์' : rep.won ? 'ชนะ' : 'ทีมถูกกวาดล้าง'),
       rep.won ? h('div.loot', {}, 'ได้: ', amt('gold', l.gold), amt('shards', l.shards), l.expCrystals ? amt('expCrystals', l.expCrystals) : null, amt('ore', l.ore), l.crystals ? amt('crystals', l.crystals) : null,
         l.bossCore ? h('span.amt.bcore-gain', { title: 'แก่นจ้าวหนาม — ใช้หลอมรวมอุปกรณ์ระดับทิพย์' }, res('bossCore', 18), h('b', {}, `แก่นจ้าวหนาม +${l.bossCore}`)) : null,
@@ -2125,9 +2147,10 @@ export class App {
       rep.camp ? h('div.cyan', {}, '⛺ แคมป์: ฟื้น HP เพิ่ม 25% • จะกลับฐานฟรี (ของเข้าคลังทั้งหมด) หรือปีนต่อสู่ชั้น 6–10 ก็ได้') : null,
       rep.runOver === 'cleared' ? h('div.green', {}, 'ของทั้งหมดถูกนำเข้าคลังแล้ว • ผู้รอดชีวิตที่ HP ต่ำอาจบาดเจ็บ — รักษาได้ที่ค่ายอัศวิน') : null,
       h('div.row', { style: 'margin-top:12px' },
-        rep.runOver ? h('button.primary.big', { onclick: () => { this.report = undefined; this.closeModal(); this.endRun(); } }, 'กลับฐาน')
-          : h('button.primary.big', { onclick: () => { this.report = undefined; this.closeModal(); this.render(); } }, `ไปต่อ → ชั้น ${p.run?.floor}`),
-        rep.camp ? h('button.big', { onclick: () => this.exec('retreat', { useSeal: false }, () => retreat(p, false), m => { this.report = undefined; this.closeModal(); this.toast(m); this.endRun(); }) }, 'กลับฐาน (ฟรี)') : null),
+        rep.runOver ? h('button.primary.big', { onclick: () => { this.report = undefined; this.fight = undefined; this.closeModal(); this.endRun(); } }, 'กลับค่าย')
+          : h('button.primary.big', { onclick: () => { this.report = undefined; this.fight = undefined; this.closeModal(); this.render(); } }, `ไปต่อ → ชั้น ${p.run?.floor}`),
+        rep.camp ? h('button.big', { onclick: () => this.exec('retreat', { useSeal: false }, () => retreat(p, false), m => { this.report = undefined; this.fight = undefined; this.closeModal(); this.toast(m); this.endRun(); }) }, 'กลับค่าย (ฟรี)')
+          : rep.runOver ? null : h('button.big', { onclick: () => { this.report = undefined; this.fight = undefined; this.closeModal(); this.confirmRetreat(); } }, 'กลับค่าย…')),
     ), false);
   }
 

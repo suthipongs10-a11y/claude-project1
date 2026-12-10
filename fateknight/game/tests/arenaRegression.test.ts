@@ -22,7 +22,9 @@ function party(level: number, rarity: number, tag: string): PartyMember[] {
 }
 /** FNV-1a over the final state and every event: any difference in the fight changes it */
 function digest(s: BattleState, ev: unknown[]): string {
-  const str = JSON.stringify(s) + JSON.stringify(ev);
+  // the damage-taken counter (Unit.tally.taken, added later for the summary card) is presentation only: left out
+  const strip = (v: unknown) => JSON.stringify(v, (k, x) => (k === 'taken' ? undefined : x));
+  const str = strip(s) + strip(ev);
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return `${s.result}/${Math.round(s.time * 60)}/${(h >>> 0).toString(16)}`;

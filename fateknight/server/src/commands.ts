@@ -15,6 +15,7 @@ import type { BattleKind, Claim } from './verify.js';
 import type { DB } from './db.js';
 import type { SignalKind } from './ledger.js';
 import { ARENA_COMMANDS } from './arena.js';
+import { SWEEP_COMMANDS } from './sweep.js';
 import { battleClaim } from './schema.js';
 
 export interface CmdCtx {
@@ -195,6 +196,8 @@ export const COMMANDS: Record<string, CmdDef> = {
 
   // arena (src/arena.ts)
   ...ARENA_COMMANDS,
+  // กวาดชั้น (src/sweep.ts): a whole cleared block, every fight run by the server
+  ...SWEEP_COMMANDS,
 };
 
 /** during a climb the UI shows only the run screen: these are the only commands it can send */

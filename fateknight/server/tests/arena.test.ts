@@ -53,7 +53,7 @@ async function fight(w: ReturnType<typeof world>, who: Who, pick = 1, refresh = 
 
 describe('arena tables', () => {
   it('migration 4 creates the arena tables on an old file', () => {
-    expect(MIGRATIONS.length).toBe(4);
+    expect(MIGRATIONS.length).toBeGreaterThanOrEqual(4); // later migrations append (5: tower board + chat)
     const db = openDb(':memory:');
     const t = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'arena_%'").all() as { name: string }[]).map(r => r.name).sort();
     expect(t).toEqual(['arena_bot_adj', 'arena_matches', 'arena_players', 'arena_season', 'arena_snaps']);

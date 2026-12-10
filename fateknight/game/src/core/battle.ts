@@ -142,7 +142,9 @@ export interface Unit {
   alive: boolean;
   deathsDoor: boolean;
   ddCharges: number;
-  tally: { dmg: number; heal: number; kills: number; guarded: number };
+  /** `taken`: HP lost to foes' hits, reflects, counters and damage over time (not self-costs). Presentation only
+   *  (the floor-end summary card); never read by the simulation, and absent until the unit is first hurt */
+  tally: { dmg: number; heal: number; kills: number; guarded: number; taken?: number };
 }
 
 export interface Projectile { id: number; src: string; tgt: string; skill: string; t: number; dur: number }
@@ -679,6 +681,11 @@ function rageMul(s: BattleState, u: Unit) {
   return u.side === 'e' || s.mirror ? 1 + s.rage : 1;
 }
 
+/** count HP a unit lost to a foe (presentation only: Unit.tally.taken) */
+export function took(u: Unit, n: number) {
+  if (n > 0) u.tally.taken = (u.tally.taken ?? 0) + n;
+}
+
 export function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
   if (tgt.hp > 0) return;
   // ไม่มีวันล้ม (undying): a charge holds the unit at 1 HP instead of falling (no revive)
@@ -808,6 +815,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   tgt.barrier -= absorbed;
   const dmg = raw - absorbed;
   tgt.hp -= dmg;
+  took(tgt, dmg);
   src.tally.dmg += dmg;
   const steal = src.mod.lifesteal + (e.drain ?? 0);
   if (steal && src.alive && dmg > 0) {
@@ -839,6 +847,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
       const soak = Math.min(src.barrier, back);
       src.barrier -= soak;
       src.hp -= back - soak;
+      took(src, back - soak);
       tgt.tally.dmg += back - soak;
       ev.push({ t: 'damage', unit: src.id, source: tgt.id, amount: back - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp), reflect: true });
       lethal(s, src, ev, tgt);
@@ -852,6 +861,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
       const soak = Math.min(src.barrier, back);
       src.barrier -= soak;
       src.hp -= back - soak;
+      took(src, back - soak);
       tgt.tally.dmg += back - soak;
       ev.push({ t: 'damage', unit: src.id, source: tgt.id, amount: back - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp), reflect: true });
       lethal(s, src, ev, tgt);
@@ -881,6 +891,7 @@ function counter(s: BattleState, w: Unit, src: Unit, pct: number, ev: BattleEven
   const soak = Math.min(src.barrier, dmg0);
   src.barrier -= soak;
   src.hp -= dmg0 - soak;
+  took(src, dmg0 - soak);
   w.tally.dmg += dmg0 - soak;
   ev.push({ t: 'counter', unit: w.id, target: src.id });
   ev.push({ t: 'damage', unit: src.id, source: w.id, amount: dmg0 - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp) });
@@ -1228,6 +1239,7 @@ export function tick(s: BattleState): BattleEvent[] {
           st.tick += 1;
           const dmg = Math.max(1, Math.floor((st.power * st.stacks) / 2));
           u.hp -= dmg;
+          took(u, dmg);
           ev.push({ t: 'damage', unit: u.id, source: u.id, amount: dmg, absorbed: 0, crit: false, hp: Math.max(0, u.hp), dot: st.id });
           lethal(s, u, ev);
         }
@@ -1246,6 +1258,7 @@ export function tick(s: BattleState): BattleEvent[] {
       const soak = Math.min(u.barrier, doom);
       u.barrier -= soak;
       u.hp -= doom - soak;
+      took(u, doom - soak);
       ev.push({ t: 'damage', unit: u.id, source: u.id, amount: doom - soak, absorbed: soak, crit: false, hp: Math.max(0, u.hp), dot: 'doom', heavy: true });
       lethal(s, u, ev);
       if (!u.alive) continue;

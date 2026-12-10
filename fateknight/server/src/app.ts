@@ -10,6 +10,7 @@ import { registerSave } from './save.js';
 import { registerStatic, type StaticInfo } from './static.js';
 import { clientIp } from './net.js';
 import { registerState } from './state.js';
+import { registerSocial, socialHousekeeping } from './social.js';
 import { Pool } from './pool.js';
 import { runToEnd } from './verify.js';
 import { hashIp } from './tokens.js';
@@ -138,6 +139,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   registerAuth(app, db, cfg);
   registerSave(app, db, cfg);
   registerState(app, db, cfg, engine, ipHashOf as never);
+  registerSocial(app, db, ipHashOf as never);
   client = await registerStatic(app, cfg.publicDir, cfg.publicFallbackDirs);
 
   // housekeeping every 15 minutes: expired sessions / transfer codes, and stored command answers past their
@@ -147,6 +149,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   const sweep = () => {
     const now = Date.now();
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now);
+    socialHousekeeping(db, now); // chat retention (500 / 7 days): also nightly in backup --prune; cheap indexed deletes
     db.prepare('DELETE FROM transfer_codes WHERE expires_at < ?').run(now - 7 * 86_400_000);
     db.prepare('DELETE FROM idempotency WHERE created_at < ?').run(now - cfg.idempotencyKeepHours * 3_600_000);
   };

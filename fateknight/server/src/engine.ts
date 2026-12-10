@@ -15,6 +15,7 @@
 import { createHash } from 'node:crypto';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { DB } from './db.js';
+import { noteProgress } from './social.js';
 import { anyBattle, COMMANDS, DURING_BATTLE, DURING_RUN, pendingBattle, type CmdCtx, type Outcome } from './commands.js';
 
 /** a refused command's outcome, thrown to roll its savepoint back */
@@ -173,7 +174,13 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
     const ctx: CmdCtx = { now, final, db, account: inp.account, pre, signal: (kind, detail) => signal(db, kind, { account: inp.account, ipHash: inp.ipHash, detail }) };
     let out: Outcome;
     try {
-      out = db.transaction(() => { const o = def.run(p, args, ctx); if (!o.ok) throw new Refused(o); return o; })();
+      const floorBefore = p.run?.battle?.floor;
+      out = db.transaction(() => {
+        const o = def.run(p, args, ctx);
+        if (!o.ok) throw new Refused(o);
+        noteProgress(db, inp.account, inp.cmd, floorBefore, o.ret, p, now); // tower board (src/social.ts)
+        return o;
+      })();
     } catch (x) {
       if (!(x instanceof Refused)) throw x;
       out = x.out;

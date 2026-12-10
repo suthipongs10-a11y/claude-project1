@@ -19,6 +19,7 @@ import {
 import { canFight, knight, type KnightRec, type Profile, type Resources } from '../game/profile';
 import { stoneFamilies, stoneName } from '../game/stones';
 import { battleClaim } from '../net/authority';
+import { arenaPower } from './powerUi';
 import { hasArt, stoneImg } from './forgeArt';
 import { fmtLeft } from './questUi';
 
@@ -263,6 +264,7 @@ function picker(host: ArenaHost, o: OppCard | undefined, revenge?: LogRow) {
       K.h('div.form', {},
         K.h('div.lane', {}, K.h('h4', {}, 'แนวหน้า'), K.h('div.slots', {}, slot(0), slot(1))),
         K.h('div.lane', {}, K.h('h4', {}, 'แนวหลัง'), K.h('div.slots', {}, slot(2), slot(3), slot(4)))),
+      o && ok ? arenaPower(mine.power, o.power) : null, // แถบพลัง: information only
       K.h('div.dim', {}, 'ทีมของคุณ (ฝั่งซ้าย) ', power(mine.power), ` • สู้ไม่เกิน ${ARENA.fight.limit} วินาที: หมดเวลาแล้วฝ่ายที่เหลือพลังชีวิตมากกว่าชนะ (เท่ากันฝ่ายป้องกันชนะ) • ไม่มีใครบาดเจ็บหรือตายในอารีน่า`),
       K.h('div.row.ar-go', {},
         K.h('button', { onclick: () => { sheet = strongestSheet(p); keepSheet(sheet); show(); } }, 'จัดทีมแข็งแกร่งสุด'),

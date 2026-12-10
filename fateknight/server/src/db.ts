@@ -265,6 +265,53 @@ export const MIGRATIONS: string[] = [
     rolled_at   INTEGER NOT NULL
   );
   `,
+  // 5: the tower leaderboard and the world chat (src/social.ts, docs/HUB_FEATURES_TH.md)
+  `
+  -- highest tower floor WON ONLINE (server-verified fights only; an imported save starts at 0), first to reach it ranks higher
+  CREATE TABLE tower_board (
+    account_id  TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    pub         TEXT NOT NULL UNIQUE,            -- public id other players see
+    floor       INTEGER NOT NULL,
+    reached_at  INTEGER NOT NULL,
+    knight      TEXT,                            -- JSON {classId, rarity, level, name}: the strongest knight at that moment (podium)
+    updated_at  INTEGER NOT NULL
+  );
+  CREATE INDEX tower_board_rank ON tower_board(floor DESC, reached_at ASC);
+  CREATE TABLE chat_messages (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts          INTEGER NOT NULL,
+    account_id  TEXT,                            -- NULL for system lines
+    pub         TEXT,                            -- sender's public id (client block list)
+    name        TEXT NOT NULL,
+    league      INTEGER,                         -- arena league index when posted (badge), NULL = none
+    text        TEXT NOT NULL,                   -- cleaned plain text (src/chatText.ts)
+    kind        TEXT NOT NULL DEFAULT 'player',  -- player | system
+    cid         TEXT,                            -- client message id: a retried post is stored once
+    deleted_at  INTEGER,                         -- removed by an admin (clients drop it on their next poll)
+    ip_hash     TEXT
+  );
+  CREATE INDEX chat_ts ON chat_messages(ts);
+  CREATE INDEX chat_account ON chat_messages(account_id, ts);
+  CREATE UNIQUE INDEX chat_cid ON chat_messages(account_id, cid) WHERE cid IS NOT NULL;
+  CREATE INDEX chat_deleted ON chat_messages(deleted_at) WHERE deleted_at IS NOT NULL;
+  CREATE TABLE chat_reports (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts          INTEGER NOT NULL,
+    message_id  INTEGER NOT NULL,
+    reporter    TEXT NOT NULL,
+    reason      TEXT,
+    -- a copy of what was reported (the message itself may be pruned or deleted before anyone looks)
+    snapshot    TEXT NOT NULL,
+    UNIQUE (message_id, reporter)
+  );
+  CREATE INDEX chat_reports_ts ON chat_reports(ts);
+  CREATE TABLE chat_mutes (
+    account_id  TEXT PRIMARY KEY,
+    until       INTEGER NOT NULL,
+    reason      TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

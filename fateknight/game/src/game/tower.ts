@@ -164,19 +164,7 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
   switch (node.kind) {
     case 'battle': case 'elite': case 'boss': case 'recovery': {
       run.camp = false; run.gearOk = false;
-      const enc = ENCOUNTERS.find(e => e.id === node.enc)!;
-      const party = run.members.filter(m => !m.fallen && runKnight(p, m.uuid)).map(m => {
-        const k = runKnight(p, m.uuid)!;
-        return { knight: k, slot: m.slot, hp: m.hp, deathsDoorUsed: m.ddUsed, bonus: bonusFor(p, k), gearFx: gearFxFor(p, k) };
-      });
-      const fams = party.map(x => x.knight.classId);
-      // run boons/curses from events; "big boss only" ones count on the stretch's last floor
-      const bigBoss = node.kind === 'boss' && localFloor(run.floor) === TOP_FLOOR;
-      for (const x of party) { applySynergies(x.bonus, fams); applyBoons(run, x.bonus, bigBoss); }
-      // elites/recovery guards fight at a deeper stat tier (+4 floors ~ +20% stats)
-      const tier = node.kind === 'elite' || node.kind === 'recovery' ? run.floor + 4 : run.floor;
-      const state = createBattle(party, enc, tier, `${run.seed}-f${run.floor}-${node.kind}`);
-      run.battle = { state, node, floor: run.floor };
+      run.battle = { state: nodeBattle(p, run, node), node, floor: run.floor };
       return undefined;
     }
     case 'rest':
@@ -196,6 +184,26 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
       return undefined;
     }
   }
+}
+
+/**
+ * The battle a fight node of the current floor starts: the living climbers as they stand (HP, Death's Door,
+ * gear, Fate, research, synergies, the run's boons and curses) against the node's encounter at its tier.
+ * Pure: chooseNode stores what this returns; the power check (game/powerGate.ts) reads it without storing it.
+ */
+export function nodeBattle(p: Profile, run: RunState, node: MapNode): BattleState {
+  const enc = ENCOUNTERS.find(e => e.id === node.enc)!;
+  const party = run.members.filter(m => !m.fallen && runKnight(p, m.uuid)).map(m => {
+    const k = runKnight(p, m.uuid)!;
+    return { knight: k, slot: m.slot, hp: m.hp, deathsDoorUsed: m.ddUsed, bonus: bonusFor(p, k), gearFx: gearFxFor(p, k) };
+  });
+  const fams = party.map(x => x.knight.classId);
+  // run boons/curses from events; "big boss only" ones count on the stretch's last floor
+  const bigBoss = node.kind === 'boss' && localFloor(run.floor) === TOP_FLOOR;
+  for (const x of party) { applySynergies(x.bonus, fams); applyBoons(run, x.bonus, bigBoss); }
+  // elites/recovery guards fight at a deeper stat tier (+4 floors ~ +20% stats)
+  const tier = node.kind === 'elite' || node.kind === 'recovery' ? run.floor + 4 : run.floor;
+  return createBattle(party, enc, tier, `${run.seed}-f${run.floor}-${node.kind}`);
 }
 
 /** party-aware loot: half of the weapon drops pick among the kinds the living climbers can wield */

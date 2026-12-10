@@ -14,6 +14,7 @@ import { createGzip } from 'node:zlib';
 import { loadConfig } from './config.js';
 import { pruneRetention } from './retention.js';
 import { arenaHousekeeping } from './arena.js';
+import { socialHousekeeping } from './social.js';
 
 const cfg = loadConfig();
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
@@ -59,5 +60,7 @@ if (prune && cfg.ledgerKeepDays > 0) {
     console.log(JSON.stringify({ msg: 'retention applied', ...r }));
     // the arena: abandoned attacks settled, old matches and unused team snapshots removed (src/arena.ts)
     console.log(JSON.stringify({ msg: 'arena housekeeping', ...arenaHousekeeping(live, Date.now()) }));
+    // world chat: the newest 500 messages / 7 days, reports 30 days, ended mutes (src/social.ts)
+    console.log(JSON.stringify({ msg: 'chat housekeeping', ...socialHousekeeping(live, Date.now()) }));
   } finally { live.close(); }
 }

@@ -15,7 +15,7 @@
  *
  * Quest battles never kill anyone for good: game/quests.ts turns a knight who fell here into 'injured'.
  */
-import { addBuff, addStatus, createBattle, DT, FIGHT_LIMIT, lethal, tick, type BattleEvent, type BattleState, type PartyMember, type Unit } from './battle';
+import { addBuff, addStatus, createBattle, DT, FIGHT_LIMIT, lethal, tick, took, type BattleEvent, type BattleState, type PartyMember, type Unit } from './battle';
 import { CLASSES, ENEMIES, SKILLS } from './data';
 import { rollKnight } from './knight';
 import { Rng, seedState, type RngState } from './rng';
@@ -345,6 +345,7 @@ export function questTick(s: QuestBattle): BattleEvent[] {
         const soak = Math.min(u.barrier, dmg);
         u.barrier -= soak;
         u.hp -= dmg - soak;
+        took(u, dmg - soak);
         ev.push({ t: 'quest', kind: 'bolt', unit: u.id, text: 'ฟ้าผ่า!' });
         ev.push({ t: 'damage', unit: u.id, source: u.id, amount: dmg - soak, absorbed: soak, crit: false, hp: Math.max(0, u.hp), heavy: true });
         lethal(s, u, ev);

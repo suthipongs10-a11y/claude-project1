@@ -1,0 +1,75 @@
+/**
+ * Shared plumbing of the hub features (power bar, summary card + sweep, guide, board + chat;
+ * docs/HUB_FEATURES_TH.md). app.ts hands over its DOM helpers once (initHubUi) and passes itself as the host,
+ * like the other tab modules, so these files never import app.ts.
+ */
+import type { Item } from '../core/items';
+import type { KnightRec, Profile, Resources, Result } from '../game/profile';
+import { SPRITES } from '../scenes/BootScene';
+import { hasArt } from './forgeArt';
+
+export type Child = Node | string | number | false | null | undefined;
+export type ResKey = keyof Resources;
+export interface HubKit {
+  h: (tag: string, attrs?: Record<string, unknown>, ...kids: Child[]) => HTMLElement;
+  res: (k: ResKey, size?: number) => HTMLElement;
+  amt: (k: ResKey, n: Child, size?: number) => HTMLElement;
+}
+export interface HubHost {
+  p: Profile;
+  readonly online: boolean;
+  tab: string;
+  setTab(id: string): void;
+  render(): void;
+  showHub(): void;
+  toast(msg: string, bad?: boolean): void;
+  act(r: Result | string | undefined, okMsg?: string): void;
+  openModal(build: () => HTMLElement, closable?: boolean): void;
+  closeModal(): void;
+  save(): void;
+  itemCard(it: Item, onclick?: () => void, extra?: Child): HTMLElement;
+  knightCard(k: KnightRec, onclick?: () => void, extra?: Child): HTMLElement;
+  exec<T>(cmd: string, args: Record<string, unknown>, local: () => T, then?: (r: T) => void): void;
+  call<T>(cmd: string, args: Record<string, unknown>, local: () => T): Promise<T | undefined>;
+  endRun(): void;
+  confirmRetreat(): void;
+}
+
+export let K: HubKit;
+export const initHubUi = (kit: HubKit) => { K = kit; };
+
+export const ART = '/ui-art/';
+/** an illustrated hook: the painted file when delivered (art-manifest.json), else a CSS placeholder with the given look */
+export function artOr(name: string, cls: string, fallback: Child = null): HTMLElement {
+  return hasArt(name)
+    ? K.h(`img.${cls}.has-art`, { src: `${ART}${name}.webp`, alt: '', draggable: false })
+    : K.h(`span.${cls}.ph-art`, { 'aria-hidden': 'true', 'data-art': name }, fallback);
+}
+
+export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/** a knight sprite playing its idle loop (CSS steps over the sheet's idle row; no Phaser needed) */
+export function idleSprite(sprite: string, size = 96): HTMLElement {
+  const m = SPRITES[sprite];
+  if (!m) return K.h('div.hub-sprite', { style: `width:${size}px;height:${size}px` });
+  const a = m.anims.idle;
+  const cols = Math.max(...Object.values(m.anims).map(x => x.frames));
+  const s = size / m.cell * 1.5; // the cell has wide margins: show the body larger
+  const fw = m.cell * s;
+  const x0 = -(m.pivot[0] * s - size / 2);
+  const y0 = -(a.row * fw + m.pivot[1] * s - size * 0.86);
+  return K.h('div.hub-sprite', {
+    style: `width:${size}px;height:${size}px;background-image:url(assets/${m.file});background-size:${cols * fw}px auto;`
+      + `background-position:${x0}px ${y0}px;--x0:${x0}px;--y0:${y0}px;--fw:${fw}px;--n:${a.frames};animation-duration:${(a.frames / (a.fps || 8)).toFixed(2)}s;animation-timing-function:steps(${a.frames})`,
+  });
+}
+
+/** small persistent UI settings of the hub features (this device only; never part of the save) */
+const UI_KEY = 'fateknight_hub_ui_v1';
+export interface HubUiPrefs { guideDone?: string[]; guideSkip?: boolean; guideSeen?: boolean; chatOpen?: boolean; blocked?: string[]; chatSeen?: number }
+export function uiPrefs(): HubUiPrefs {
+  try { return JSON.parse(localStorage.getItem(UI_KEY) || '{}') as HubUiPrefs; } catch { return {}; }
+}
+export function setUiPrefs(patch: Partial<HubUiPrefs>) {
+  try { localStorage.setItem(UI_KEY, JSON.stringify({ ...uiPrefs(), ...patch })); } catch { /* private mode: not remembered */ }
+}

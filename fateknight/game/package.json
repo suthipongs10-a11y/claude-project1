@@ -10,6 +10,7 @@
     "test": "vitest run",
     "balance": "vite build --ssr scripts/balance.ts --outDir .balance --emptyOutDir --logLevel warn && node .balance/balance.js",
     "quest-balance": "vite build --ssr scripts/questBalance.ts --outDir .qbalance --emptyOutDir --logLevel warn && node .qbalance/questBalance.js",
+    "power-calib": "vite build --ssr scripts/powerCalib.ts --outDir .pcalib --emptyOutDir --logLevel warn && node .pcalib/powerCalib.js",
     "art": "python3 ../art/build_all.py && python3 ../art/glow.py && python3 ../art/vfx_import.py",
     "deploy": "npm run build && node scripts/deploy-cf.mjs dist"
   },

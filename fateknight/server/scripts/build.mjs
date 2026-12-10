@@ -8,6 +8,7 @@
 //   node scripts/build.mjs            -> dist/{index,migrate,backup,admin,verifyWorker}.js
 //   node scripts/build.mjs bench      -> also dist/bench.js (battle verification timing, scripts/bench.ts)
 //   node scripts/build.mjs load       -> also dist/load.js (simulated players against a real server, scripts/load.ts)
+//   node scripts/build.mjs chat       -> also dist/chatBench.js (chat polling and board cost, scripts/chatBench.ts)
 import { build } from 'esbuild';
 import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,6 +20,7 @@ const outdir = join(root, 'dist');
 const entries = Object.fromEntries(['index', 'migrate', 'backup', 'admin', 'verifyWorker'].map(n => [n, join(root, 'src', `${n}.ts`)]));
 if (process.argv.includes('bench')) entries.bench = join(root, 'scripts', 'bench.ts');
 if (process.argv.includes('load')) entries.load = join(root, 'scripts', 'load.ts');
+if (process.argv.includes('chat')) entries.chatBench = join(root, 'scripts', 'chatBench.ts');
 
 rmSync(outdir, { recursive: true, force: true });
 await build({

@@ -9,6 +9,9 @@
  *   account <account>                 account, profile summary, signals, accounts on the same IP hash, open holds
  *   ledger <account> [n]              the last n ledger rows (default 50)
  *   signals [--account A] [--kind K] [--hours H] [--limit N]
+ *   chat-mute <account> <minutes> "<reason>"   chat-unmute <account>
+ *   chat-delete <message-id> [--all]   hide a message (--all: every message of its author from the last 24 h)
+ *   chat-reports [--hours H] [--limit N]       chat-log <account> [n]
  * Output is JSON (pipe through `jq` to read it comfortably).
  */
 import Database from 'better-sqlite3';
@@ -16,8 +19,9 @@ import { join } from 'node:path';
 import { loadConfig } from './config.js';
 import { migrate } from './db.js';
 import { accountInfo, ban, banIp, ledger, signals, unban, unbanIp } from './adminOps.js';
+import { chatDelete, chatLog, chatMute, chatReports, chatUnmute } from './social.js';
 
-const USAGE = 'usage: admin ban <account> "<reason>" [--ip] | unban <account> [note] | ban-ip <hash> "<reason>" | unban-ip <hash> | account <account> | ledger <account> [n] | signals [--account A] [--kind K] [--hours H] [--limit N]';
+const USAGE = 'usage: admin ban <account> "<reason>" [--ip] | unban <account> [note] | ban-ip <hash> "<reason>" | unban-ip <hash> | account <account> | ledger <account> [n] | signals [--account A] [--kind K] [--hours H] [--limit N] | chat-mute <account> <minutes> "<reason>" | chat-unmute <account> | chat-delete <id> [--all] | chat-reports [--hours H] [--limit N] | chat-log <account> [n]';
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -41,6 +45,14 @@ export function runAdmin(argv: string[], db: Database.Database): unknown {
       const h = flag(a, '--hours');
       return signals(db, { account: flag(a, '--account'), kind: flag(a, '--kind'), limit: Number(flag(a, '--limit') ?? 50), sinceMs: h ? Date.now() - Number(h) * 3_600_000 : 0 });
     }
+    case 'chat-mute': if (!a[0] || !(Number(a[1]) > 0) || !a[2]) throw new Error(USAGE); return chatMute(db, a[0], Number(a[1]), a[2]);
+    case 'chat-unmute': if (!a[0]) throw new Error(USAGE); return chatUnmute(db, a[0]);
+    case 'chat-delete': if (!(Number(a[0]) > 0)) throw new Error(USAGE); return chatDelete(db, Number(a[0]), { all: a.includes('--all') });
+    case 'chat-reports': {
+      const h = flag(a, '--hours');
+      return chatReports(db, h ? Date.now() - Number(h) * 3_600_000 : 0, Number(flag(a, '--limit') ?? 50));
+    }
+    case 'chat-log': if (!a[0]) throw new Error(USAGE); return chatLog(db, a[0], Number(a[1] ?? 50));
     default: throw new Error(USAGE);
   }
 }

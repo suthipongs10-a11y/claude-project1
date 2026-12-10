@@ -3,6 +3,7 @@
  * recovery caches and research. Every operation validates, mutates and returns a result message;
  * the UI saves after each call. No real-time timers anywhere (GDD ch.18).
  */
+import type { SweepSave } from './sweep';
 import { applySynergies } from '../core/synergy';
 import { emptyBonus, type Bonus, type BattleState, type GearFx, type PartyMember } from '../core/battle';
 import { applyAwakening } from '../core/awakening';
@@ -92,6 +93,8 @@ export interface Profile {
   quests?: QuestSave;
   /** อารีน่า, offline mode only (game/arena.ts owns it; created on first use). Online, the server keeps the arena */
   arena?: ArenaSave;
+  /** กวาดชั้น: today's sweep count and the last one's time (game/sweep.ts; created on first use) */
+  sweep?: SweepSave;
 }
 
 /** the training grounds part of the save (game/training.ts owns the rules) */

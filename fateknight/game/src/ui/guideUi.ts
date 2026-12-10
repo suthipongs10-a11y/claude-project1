@@ -1,0 +1,141 @@
+/**
+ * คู่มือ (interactive guide, docs/HUB_FEATURES_TH.md): a top-bar button opens a panel with three tabs —
+ * เริ่มต้น (a first-time checklist read from the profile), วิธีทำ (how-tos) and ระบบเกม (the rules). "พาไปที่นั่น"
+ * closes the panel, opens the right tab and puts a pulsing ring + a tooltip on the control (found by its
+ * `data-guide` attribute). A control that is not on screen or cannot be pressed yet is said so plainly.
+ *
+ * Every number in the text is read from the game's own constants, so the guide cannot drift from the rules.
+ */
+import { ARENA } from '../core/arena';
+import { PITY_EPIC, PITY_LEGEND, SUMMON_COST } from '../core/meta';
+import { POWER_BANDS } from '../core/powerCheck';
+import { STEPS, type Goto } from '../game/guideSteps';
+import { SWEEP } from '../game/sweep';
+import { artOr, K, setUiPrefs, uiPrefs, type HubHost } from './hubKit';
+
+const HOWTO: { q: string; a: string; go?: Goto }[] = [
+  { q: 'อัญเชิญอัศวิน', a: `แท่นอัญเชิญ: 1 ครั้ง ${SUMMON_COST} หินวิญญาณ, 10 ครั้ง ${SUMMON_COST * 10} • การันตีมหากาพย์ขึ้นไปภายใน ${PITY_EPIC + 1} ครั้ง และตำนานขึ้นไปภายใน ${PITY_LEGEND + 1} ครั้ง • ดูอัตราออกได้ที่ปุ่ม "อัตราออก" ก่อนกด`,
+    go: { tab: 'summon', target: 'summon-1', tip: 'อัญเชิญ 1 ครั้ง' } },
+  { q: 'จัดทัพ', a: 'หน้าหอคอย > จัดทัพ: แนวหน้า 2 ตำแหน่งรับดาเมจก่อน แนวหลัง 3 ตำแหน่ง • อัศวินตระกูลเดียวกัน 2 / 3 / 5 ตัวเปิด Synergy',
+    go: { tab: 'tower', target: 'formation', tip: 'แตะช่องเพื่อเลือกอัศวิน' } },
+  { q: 'ฝึก ใส่อุปกรณ์ ลงแต้ม Fate รักษา', a: 'ค่ายอัศวิน > แตะการ์ดอัศวิน: ฝึกเลเวล (EXP Crystal + Gold) ใส่อุปกรณ์ ลงแต้ม Fate และรักษาอาการบาดเจ็บ (Gold)',
+    go: { tab: 'barracks', target: 'tab-barracks', tip: 'แตะการ์ดอัศวินเพื่อเปิดรายละเอียด' } },
+  { q: 'อ่านแถบพลังก่อนสู้', a: `แถบเทียบพลังทีมกับพลังที่แนะนำ (พลังศัตรู × ${POWER_BANDS.green}) • เขียว ปลอดภัย • เหลือง พอไหว อาจมีคนล้ม • ส้ม เสี่ยง • แดง เสี่ยงสูง ในหอคอยต้องกดยืนยันก่อน`,
+    go: { tab: 'tower', target: 'power-gate', tip: 'แถบพลังของช่วงชั้นนี้' } },
+  { q: 'ปีนหอคอย', a: 'เลือกช่วง 10 ชั้นแล้วกดปีน • แต่ละชั้นเลือกเส้นทาง (แต่ละทางมีแถบพลังเล็ก) • ของที่ได้เข้าคลังเมื่อกลับฐานเท่านั้น',
+    go: { tab: 'tower', target: 'climb', tip: 'เริ่มปีนช่วงที่เลือก' } },
+  { q: 'กวาดชั้น', a: `ช่วงที่พิชิตบอสใหญ่แล้ว ให้ทีมปีนเองแบบไม่ต้องดู • ทุกศึกคำนวณจริง • หยุดทันทีเมื่อมีคนล้มหรือศึกถัดไปไม่เป็นสีเขียว • วันละ ${SWEEP.perDay} ครั้ง`,
+    go: { tab: 'tower', target: 'sweep', tip: 'กวาดชั้นช่วงที่เลือก' } },
+  { q: 'ตีบวกอุปกรณ์', a: 'ช่างตีเหล็ก: ตีบวกด้วยแร่และ Gold (ระดับสูงใช้แร่โอริเดียน / แร่ดาวตก) • ยันต์ช่างตีเหล็กกันลดขั้นเมื่อตีไม่ติด',
+    go: { tab: 'smith', target: 'tab-smith', tip: 'แท็บช่างตีเหล็ก' } },
+  { q: 'ภารกิจ', a: 'รับใบภารกิจ จัดทีม แล้วสู้ • อัศวินที่ล้มในภารกิจบาดเจ็บ ไม่ตาย • มีแถบพลังให้ดูก่อนเริ่ม',
+    go: { tab: 'quest', target: 'tab-quest', tip: 'แท็บภารกิจ' } },
+  { q: 'อารีน่า', a: `เปิดเมื่อผ่านหอคอยชั้น ${ARENA.unlockFloor} • ใช้ตั๋วท้าทีมป้องกันของผู้เล่นอื่น • ไม่มีใครบาดเจ็บหรือตาย`,
+    go: { tab: 'arena', target: 'tab-arena', tip: 'แท็บอารีน่า' } },
+  { q: 'กระดานอันดับหอคอย', a: 'ปุ่ม 🏆 ด้านบน: อันดับชั้นสูงสุด (ออนไลน์นับเฉพาะชั้นที่ชนะบนเซิร์ฟเวอร์ ออฟไลน์เป็นตัวอย่างจำลอง)',
+    go: { target: 'board', tip: 'เปิดกระดานอันดับ' } },
+  { q: 'แชทโลก', a: 'ปุ่มแชทมุมจอ: ใช้ได้เมื่อเชื่อมต่อเซิร์ฟเวอร์ • ส่งข้อความได้เมื่อผ่านชั้น 5', go: { target: 'chat', tip: 'เปิด/ปิดแชท' } },
+];
+
+const RULES: { t: string; a: string }[] = [
+  { t: 'ความตายถาวร', a: 'อัศวินที่ล้มในหอคอยตายถาวร ไปอยู่ที่สุสาน ชุบชีวิตไม่ได้ • ผู้ล่วงลับให้ Legacy Soul ใช้วิจัยที่สุสาน • อุปกรณ์ของผู้ล่วงลับรอกู้ในหอคอย (เส้นทาง "กู้ของผู้ล่วงลับ")' },
+  { t: 'ประตูมรณะ', a: 'ช่วยอัศวินที่กำลังจะตายได้คนละ 1 ครั้งต่อการปีน' },
+  { t: 'ของที่ได้ระหว่างปีน', a: 'อยู่ในการปีนจนกว่าจะกลับฐาน • ถอนตัวโดยไม่มี Recall Seal เสียของที่ยังไม่ได้นำกลับ 30% และอุปกรณ์ที่พบราว 1 ใน 3 • ชนะบอสชั้น 5 ได้แคมป์ กลับฐานฟรี' },
+  { t: 'บาดเจ็บ', a: 'อัศวินที่ HP ต่ำหลังปีน หรือที่ล้มในภารกิจ จะบาดเจ็บ — รักษาได้ที่ค่ายอัศวินด้วย Gold' },
+  { t: 'แถบพลัง', a: `เทียบพลังทีม (สูตรเดียวกับพลังรบในอารีน่า นับ HP ปัจจุบัน) กับพลังศัตรู • เขียว ≥ ${POWER_BANDS.green}× เหลือง ≥ ${POWER_BANDS.yellow}× ส้ม ≥ ${POWER_BANDS.orange}× ต่ำกว่านั้นแดง • วัดจากการต่อสู้จำลองหลายพันครั้ง: เขียวมีคนล้มราว 3% แดงราว 94%` },
+  { t: 'อัญเชิญและการันตี', a: `ไม่ได้มหากาพย์ขึ้นไป ${PITY_EPIC} ครั้งติด ครั้งถัดไปได้แน่นอน • ไม่ได้ตำนานขึ้นไป ${PITY_LEGEND} ครั้งติด ครั้งถัดไปได้แน่นอน` },
+  { t: 'MVP ในการ์ดสรุป', a: 'คะแนน = ดาเมจที่ทำ + ฮีล + ครึ่งหนึ่งของดาเมจที่รับ (ลูกน้องที่อัญเชิญนับให้เจ้าของ) • เท่ากันให้ตำแหน่งที่อยู่หน้ากว่า' },
+  { t: 'ออนไลน์และออฟไลน์', a: 'ออฟไลน์เล่นได้ครบ เซฟอยู่ในเครื่อง • ออนไลน์เซิร์ฟเวอร์คำนวณผลทุกการต่อสู้เอง แชทโลกและกระดานอันดับจริงใช้ได้เฉพาะออนไลน์' },
+];
+
+// ------------------------------------------------------------------ the panel
+type Page = 'start' | 'how' | 'rules';
+let page: Page = 'start';
+
+export function guideButton(host: HubHost): HTMLElement {
+  const left = STEPS.filter(s => !s.done(host.p) && !(uiPrefs().guideDone ?? []).includes(s.id)).length;
+  const p = uiPrefs();
+  return K.h('button.hub-topbtn.guide-btn', { 'data-guide': 'guide', title: 'คู่มือ', onclick: () => openGuide(host) },
+    artOr('icon_guide', 'hub-ico', '?'), K.h('span.hub-toplabel', {}, 'คู่มือ'),
+    !p.guideSkip && left ? K.h('span.dot', {}, left) : null);
+}
+
+export function openGuide(host: HubHost, at?: Page) {
+  if (at) page = at;
+  setUiPrefs({ guideSeen: true });
+  const tab = (id: Page, label: string) => K.h('button.gd-tab' + (page === id ? '.on' : ''), { onclick: () => openGuide(host, id) }, label);
+  host.openModal(() => K.h('div.guide', {},
+    K.h('div.gd-head', {}, artOr('guide_npc', 'gd-npc', '📜'), K.h('div', {}, K.h('h2', {}, 'คู่มืออัศวิน'), K.h('div.dim', {}, 'แตะ "พาไปที่นั่น" เพื่อให้คู่มือชี้ปุ่มบนจอ'))),
+    K.h('div.gd-tabs', {}, tab('start', 'เริ่มต้น'), tab('how', 'วิธีทำ'), tab('rules', 'ระบบเกม')),
+    page === 'start' ? startPage(host) : page === 'how' ? howPage(host) : rulesPage()));
+}
+
+const goBtn = (host: HubHost, g: Goto) => K.h('button.gd-go', { onclick: () => spotlight(host, g) }, 'พาไปที่นั่น →');
+
+function startPage(host: HubHost): HTMLElement {
+  const prefs = uiPrefs();
+  const manual = new Set(prefs.guideDone ?? []);
+  const rows = STEPS.map(s => ({ s, done: s.done(host.p) || manual.has(s.id) }));
+  const n = rows.filter(r => r.done).length;
+  return K.h('div.gd-start', {},
+    K.h('div.gd-prog', {}, K.h('b', {}, `${n}/${STEPS.length}`), ' ขั้นตอนแรก', K.h('div.gd-progbar', {}, K.h('i', { style: `width:${(n / STEPS.length) * 100}%` }))),
+    ...rows.map(({ s, done }) => K.h('div.gd-step' + (done ? '.done' : ''), {},
+      K.h('span.gd-check', {}, done ? '✓' : ''),
+      K.h('div.gd-stxt', {}, K.h('b', {}, s.title), K.h('div.dim', {}, s.how)),
+      done ? null : goBtn(host, s.go))),
+    K.h('div.row.gd-foot', {},
+      prefs.guideSkip
+        ? K.h('button', { onclick: () => { setUiPrefs({ guideSkip: false }); openGuide(host); host.render(); } }, 'แสดงรายการนี้อีกครั้ง')
+        : K.h('button', { onclick: () => { setUiPrefs({ guideSkip: true, guideDone: STEPS.map(s => s.id) }); host.closeModal(); host.render(); } }, 'ข้ามทั้งหมด (ฉันเล่นเป็นแล้ว)')));
+}
+
+function howPage(host: HubHost): HTMLElement {
+  return K.h('div.gd-how', {}, ...HOWTO.map(x => K.h('div.gd-item', {}, K.h('div.gd-q', {}, K.h('b', {}, x.q), x.go ? goBtn(host, x.go) : null), K.h('div.dim', {}, x.a))));
+}
+function rulesPage(): HTMLElement {
+  return K.h('div.gd-rules', {}, ...RULES.map(x => K.h('div.gd-item', {}, K.h('b', {}, x.t), K.h('div.dim', {}, x.a))));
+}
+
+// ------------------------------------------------------------------ spotlight
+let ring: HTMLElement | undefined;
+let stopRing: (() => void) | undefined;
+export function clearSpotlight() { stopRing?.(); stopRing = undefined; ring?.remove(); ring = undefined; }
+
+/** close the panel, open the tab, ring the control; honest when it is missing or cannot be pressed yet */
+export function spotlight(host: HubHost, g: Goto) {
+  host.closeModal();
+  clearSpotlight();
+  if (g.tab && host.p.run && !host.p.run.battle) return host.toast('ตอนนี้กำลังปีนหอคอยอยู่ — แท็บอื่นจะกลับมาเมื่อจบการปีนหรือถอนตัว', true);
+  if (g.tab && host.tab !== g.tab) host.setTab(g.tab);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>(`[data-guide="${g.target}"]`);
+    if (!el || !el.getClientRects().length) return host.toast('ปุ่มนี้ยังไม่แสดงบนหน้าจอตอนนี้ (อาจยังไม่ปลดล็อก)', true);
+    // a tall target (a whole panel) is brought to the top and gets its tooltip inside its top edge
+    const tall = el.getBoundingClientRect().height > innerHeight * 0.55;
+    el.scrollIntoView({ block: tall ? 'start' : 'center', inline: 'center', behavior: 'instant' as ScrollBehavior });
+    const locked = (el as HTMLButtonElement).disabled ? ((el.title || '').trim() || 'ยังกดไม่ได้ตอนนี้') : '';
+    const tip = K.h('div.gd-tip' + (locked ? '.locked' : ''), {}, g.tip, locked ? K.h('div.gd-lock', {}, `🔒 ${locked}`) : null);
+    ring = K.h('div.gd-ring', { 'aria-hidden': 'true' }, K.h('i'), tip);
+    document.body.append(ring);
+    const place = () => {
+      const r = el.getBoundingClientRect();
+      if (!ring) return;
+      ring.style.left = `${r.left - 6}px`; ring.style.top = `${r.top - 6}px`;
+      ring.style.width = `${r.width + 12}px`; ring.style.height = `${r.height + 12}px`;
+      // under the control if there is room, else above it, else (a tall panel) inside its top edge
+      const below = !tall && r.bottom + 100 < innerHeight, above = !tall && !below && r.top - 100 > 0;
+      tip.classList.toggle('above', above);
+      tip.classList.toggle('inside', !below && !above);
+      const tw = Math.min(280, innerWidth - 16);
+      tip.style.width = `${tw}px`;
+      tip.style.left = `${Math.max(8 - (r.left - 6), Math.min(innerWidth - 8 - tw - (r.left - 6), (r.width + 12) / 2 - tw / 2))}px`;
+    };
+    place();
+    const t = setTimeout(clearSpotlight, 7000);
+    const off = () => clearSpotlight();
+    addEventListener('resize', place);
+    addEventListener('scroll', place, true);
+    setTimeout(() => document.addEventListener('pointerdown', off, { once: true, capture: true }), 50);
+    stopRing = () => { clearTimeout(t); removeEventListener('resize', place); removeEventListener('scroll', place, true); document.removeEventListener('pointerdown', off, true); };
+  }));
+}

@@ -6,7 +6,7 @@
 import { performance } from 'node:perf_hooks';
 import { runToEnd } from '../src/verify.js';
 import { questFight, towerFight, veteran } from '../tests/fixtures.js';
-import { A } from '../src/shared.js';
+import { A, SW } from '../src/shared.js';
 import type { BattleState } from '../src/shared.js';
 
 const N = Number(process.argv[2] || 6);
@@ -30,8 +30,24 @@ for (let i = 0; i < N; i++) {
   // arena: two five-knight teams near the same rating, up to the 90 s limit (src/arena.ts arenaFinish)
   for (const r of [1000, 1300, 1600, 2000, 2400]) add('arena', time(A.createPvp(A.botSnap(`ba${i}r${r}`, r), A.botSnap(`bd${i}r${r}`, r + 40), `bench|${i}|${r}`)));
 }
+// กวาดชั้น (src/sweep.ts): one whole cleared block per sweep, every fight run like a verification. Teams are levelled
+// until the block checks green (the sweep refuses otherwise); the cost is the sum of its fights' runToEnd
+const sweeps: { base: number; fights: number[]; ms: number[] } [] = [];
+for (const base of [0, 10, 20, 30, 40]) {
+  const row = { base, fights: [] as number[], ms: [] as number[] };
+  for (let i = 0; i < N; i++) {
+    let p = veteran(`sw${i}b${base}`, base + 10);
+    for (let lv = base + 10; lv <= 100 && SW.sweepBlock(p, base, Date.UTC(2026, 11, 10, 3)); lv += 5) p = veteran(`sw${i}b${base}`, base + 10, lv);
+    if (SW.sweepBlock(p, base, Date.UTC(2026, 11, 10, 3))) continue;
+    let ms = 0;
+    const r = SW.sweepSync(p, base, Date.UTC(2026, 11, 10, 3), st => { const t0 = performance.now(); const f = runToEnd(st); const d = performance.now() - t0; ms += d; add('sweep fight', { ms: d, sec: f.time }); return f; });
+    row.fights.push(r.fights.length); row.ms.push(ms);
+  }
+  sweeps.push(row);
+}
 const out: Record<string, unknown> = {};
 for (const k of Object.keys(groups)) out[k] = { ...stats(groups[k]), gameSecondsMedian: stats(secs[k]).medianMs };
 const all = Object.values(groups).flat();
 const mean = all.reduce((a, b) => a + b, 0) / all.length;
-console.log(JSON.stringify({ node: process.version, perVerification: out, overall: stats(all), verificationsPerCoreSecond: Math.floor(1000 / mean) }, null, 2));
+const perSweep = sweeps.map(r => ({ base: r.base, sweeps: r.ms.length, fightsMean: +(r.fights.reduce((a, b) => a + b, 0) / Math.max(1, r.fights.length)).toFixed(1), ...(r.ms.length ? stats(r.ms) : {}) }));
+console.log(JSON.stringify({ node: process.version, perVerification: out, overall: stats(all), verificationsPerCoreSecond: Math.floor(1000 / mean), perSweep }, null, 2));
