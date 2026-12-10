@@ -81,7 +81,7 @@ describe('skill-branch emblems', () => {
       expect(a, `${cid} ${t}${node}: A and B look the same`).not.toBe(b);
       n++;
     }
-    expect(n).toBe(30 * 4);
+    expect(n).toBe(60 * 4);
   });
 
   it('a battle with branched knights is identical with and without the emblem player', () => {

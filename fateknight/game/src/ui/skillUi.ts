@@ -11,8 +11,9 @@ import { Rng, seedState } from '../core/rng';
 import { sheetUnit, skillSheet, type SkillSheet } from '../core/skillsheet';
 import type { PreviewWhich } from '../core/preview';
 import {
-  branchesAt, BRANCH_LEVELS, hasTree, LV_STEP, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, type BranchChoice, type Node as TreeNode, type TrackKey,
+  branchesAt, BRANCH_LEVELS, hasTree, LV_STEP, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, TREE_FAMILIES, type BranchChoice, type Node as TreeNode, type TrackKey,
 } from '../core/skilltree';
+import { DEX_FAMILIES } from '../core/dex';
 import { bonusFor, skillBlock, skillPick, skillReset, skillUpgrade, type KnightRec, type Profile, type Resources, type Result } from '../game/profile';
 import { emblemOf, emblemUrl, EMBLEM_SIZE } from '../scenes/branchMap';
 import { ico } from './icons';
@@ -78,6 +79,11 @@ function emblem(classId: string, which: PreviewWhich, ch: BranchChoice, size: nu
 }
 
 const TRACK: Record<PreviewWhich, TrackKey> = { skill: 's', ult: 'u' };
+/** the families with skill trees, in Thai, for the coming-soon note: "นักรบ ผู้พิทักษ์ ... และธาตุ" */
+export function openFamilies(): string {
+  const th = TREE_FAMILIES.map(f => DEX_FAMILIES.find(([id]) => id === f)?.[1] ?? f);
+  return th.length > 1 ? `${th.slice(0, -1).join(' ')} และ${th[th.length - 1]}` : th.join('');
+}
 const ui = { open: undefined as string | undefined };
 
 /** the same knight with one track's progress replaced (what a branch card shows and previews) */
@@ -190,7 +196,7 @@ export function skillsView(host: SkillHost, k: KnightInstance, back: () => void,
     h('div.dim.sk-note', {}, owned
       ? `ตัวเลขคำนวณจากค่าพลังปัจจุบันของอัศวินตัวนี้ (เลเวล อุปกรณ์ Fate ตื่นพลัง ความหายาก ระดับสกิลและทางแยก) ด้วยสูตรเดียวกับในการต่อสู้ • ดาเมจคิดก่อนหักเกราะ/ต้านเวทของเป้า • ยังไม่รวมโบนัสตระกูลในทีม`
       : 'ตัวอย่างตัวเลขของอัศวินระดับธรรมดา Lv.1 (ค่าสุ่มกลาง ไม่มีอุปกรณ์) • ของจริงแรงขึ้นตามเลเวล ความหายาก และอุปกรณ์'),
-    !tree ? h('div.sk-soon', {}, '✦ อัปเกรดสกิลและทางแยก: ', h('b', {}, 'เร็ว ๆ นี้'), h('span.dim', {}, ' (เปิดแล้วสำหรับตระกูลนักรบ ผู้พิทักษ์ และยิงไกล)'))
+    !tree ? h('div.sk-soon', {}, '✦ อัปเกรดสกิลและทางแยก: ', h('b', {}, 'เร็ว ๆ นี้'), h('span.dim', {}, ` (เปิดแล้วสำหรับตระกูล${openFamilies()})`))
       : !rec ? h('div.sk-soon', {}, '✦ อัศวินตระกูลนี้อัปเกรดสกิลได้ถึง Lv.5 และเลือกทางแยกที่ Lv.3 / Lv.5 — เมื่อมีอัศวินตัวนี้ในค่าย')
       : null,
     h('div.sk-grid', {},
