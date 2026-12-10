@@ -21,6 +21,9 @@
  *   gimmick   the stretch minis and the Contract Fiend at level = floor, natural mix split by whether the
  *             boss's counter happened (shield-bearer on the team / stone shattered / twins felled together /
  *             contract torn)
+ *   skills    skill levels / branches (core/skilltree.ts): each knight of the skill-tree families swapped into the
+ *             reference party at level 1 vs skill Lv5 with every branch combination node by node (paired seeds),
+ *             at the floor-10 boss and the floor-40 boss; plus a whole party of tree knights Lv1 vs Lv5
  *   all       everything above
  *
  * "natural mix": each knight's rarity is drawn from the summon odds (RARITY_ODDS) and its growth and
@@ -40,6 +43,7 @@ import { applyAwakening } from '../src/core/awakening';
 import { createSpar, sparWinner } from '../src/core/spar';
 import { stretchOf } from '../src/game/stretches';
 import { stageEncounter, TRIAL_STAGES, trialFamilies } from '../src/core/trials';
+import { branchesAt, hasTree, type SkillProg } from '../src/core/skilltree';
 
 // ------------------------------------------------------------------ jobs
 interface TeamSpec {
@@ -53,15 +57,21 @@ interface TeamSpec {
   growth?: 'D' | 'C' | 'B' | 'A' | 'S';
   /** every roll 1.00 (awakening spars: only rarity / stars differ) */
   flat?: boolean;
+  /** skill levels / branch picks per class id (core/skilltree.ts) */
+  sk?: Record<string, SkillProg>;
 }
-interface Job { team: TeamSpec; enc: string; floor: number; seed: string; vs?: TeamSpec }
+interface Job { team: TeamSpec; enc: string; floor: number; seed: string; vs?: TeamSpec;
+  /** class id whose own output (damage + healing) is reported as Res.own */
+  focus?: string }
 interface Res { win: boolean; time: number; bossLeft: number; breaks?: number; held?: number;
   /** gimmick events by kind (block, stone, shatter, twin, pledge, torn, forfeit, ...) */
   gim?: Record<string, number>;
   /** the party fielded a shield-bearer (taunt knight) */
   taunt?: boolean;
   /** twin fights: the surviving twin's HP share when the first one fell (1 = the first never fell) */
-  twinLeft?: number }
+  twinLeft?: number;
+  /** the focus knight's damage + healing (its minions included) per second of fight */
+  own?: number }
 
 const REF = ['K003', 'K001', 'K031', 'K021', 'K062'];
 
@@ -93,6 +103,7 @@ function buildTeam(t: TeamSpec, seed: string): PartyMember[] {
     const k = rollKnight(r, c, `u${i}`, rarity, t.level);
     if (t.growth) k.growth = t.growth;
     if (t.flat) for (const st of Object.keys(k.rolls)) (k.rolls as Record<string, number>)[st] = 1;
+    if (t.sk?.[c]) k.sk = t.sk[c];
     const bonus = emptyBonus();
     if (t.awaken) applyAwakening(bonus, k, t.awaken);
     party.push({ knight: k, slot: order[i], bonus });
@@ -143,7 +154,13 @@ function run(j: Job): Res {
   }
   if (boss.some(u => u.twin) && twinLeft === undefined) twinLeft = 1;
   const taunt = s.units.some(u => u.side === 'p' && u.taunt);
-  return { win: s.result === 'win', time: s.time, bossLeft: left, breaks, gim, taunt, ...(twinLeft !== undefined ? { twinLeft } : {}) };
+  let own: number | undefined;
+  if (j.focus) {
+    const f = s.units.find(u => u.side === 'p' && u.defId === j.focus && !u.minion)!;
+    // output per second of the fight (a lost fight is cut short, so totals would mix power with survival)
+    own = (f.tally.dmg + f.tally.heal + s.units.filter(u => u.minion?.owner === f.id).reduce((a, u) => a + u.tally.dmg, 0)) / Math.max(1, s.time);
+  }
+  return { ...(own !== undefined ? { own } : {}), win: s.result === 'win', time: s.time, bossLeft: left, breaks, gim, taunt, ...(twinLeft !== undefined ? { twinLeft } : {}) };
 }
 
 // ------------------------------------------------------------------ worker pool
@@ -204,17 +221,18 @@ const OUT: Record<string, unknown> = {};
 
 function seeds(tag: string, n = N) { return Array.from({ length: n }, (_, i) => `${tag}-${i}`); }
 
-async function batchRaw(specs: { key: string; job: Omit<Job, 'seed'> }[], n = N): Promise<Map<string, Res[]>> {
+/** `seed`: share seeds between specs (paired comparisons: the same teams and fights, only one thing changed) */
+async function batchRaw(specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[], n = N): Promise<Map<string, Res[]>> {
   const jobs: Job[] = [];
   const keys: string[] = [];
-  for (const s of specs) for (const seed of seeds(s.key, n)) { jobs.push({ ...s.job, seed }); keys.push(s.key); }
+  for (const s of specs) for (const seed of seeds(s.seed ?? s.key, n)) { jobs.push({ ...s.job, seed }); keys.push(s.key); }
   const res = await runAll(jobs);
   const by = new Map<string, Res[]>();
   res.forEach((r, i) => { const k = keys[i]; if (!by.has(k)) by.set(k, []); by.get(k)!.push(r); });
   return by;
 }
 
-async function batch(specs: { key: string; job: Omit<Job, 'seed'> }[], n = N): Promise<Map<string, Agg>> {
+async function batch(specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[], n = N): Promise<Map<string, Agg>> {
   const by = await batchRaw(specs, n);
   const m = new Map<string, Agg>();
   for (const [k, v] of by) m.set(k, agg(v));
@@ -551,6 +569,77 @@ async function reportAwaken() {
   OUT.awaken = Object.fromEntries(m);
 }
 
+// ------------------------------------------------------------------ skill levels / branches
+/** a knight's tracks at Lv5 with the picks spelled s3 s5 u3 u5 (e.g. 'ABBA'); 'L1' = untouched */
+const prog = (code: string): SkillProg | undefined => code === 'L1' ? undefined : code === 'L5' ? { s: { lv: 5 }, u: { lv: 5 } }
+  : { s: { lv: 5, b3: code[0] as 'A' | 'B', b5: code[1] as 'A' | 'B' }, u: { lv: 5, b3: code[2] as 'A' | 'B', b5: code[3] as 'A' | 'B' } };
+const SK_NODES = ['s3', 's5', 'u3', 'u5'];
+const flip = (code: string, i: number) => code.slice(0, i) + (code[i] === 'A' ? 'B' : 'A') + code.slice(i + 1);
+/** the tree party: one knight per role from the skill-tree families */
+const TREE_PARTY = ['K003', 'K001', 'K005', 'K021', 'K006'];
+/** --only K001,K021: limit the skills report to these knights */
+let ONLY: string[] = [];
+
+async function reportSkills() {
+  const tree = SUMMON_POOL.filter(hasTree).filter(id => !ONLY.length || ONLY.includes(id));
+  const fights: [string, string, number, number][] = [['F10', BOSS10, 10, 10], ['F40', stretchOf(40).bigBoss, 40, 40]];
+  const codes = ['L1', 'L5', 'AAAA', 'BAAA', 'ABAA', 'AABA', 'AAAB', 'BBBB'];
+  const specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[] = [];
+  for (const id of tree) for (const [fk, enc, floor, level] of fights) {
+    const ids = arrange(REF.includes(id) ? REF : REF.map(x => (x === swapFor(id) ? id : x)));
+    for (const code of codes) {
+      const p = prog(code);
+      specs.push({ key: `${id} ${fk} ${code}`, seed: `${id}-${fk}`, job: { team: { classes: ids, level, rarity: RARITY, ...(p ? { sk: { [id]: p } } : {}) }, enc, floor, focus: id } });
+    }
+  }
+  for (const [fk, enc, floor, level] of fights) for (const code of ['L1', 'L5', 'AAAA', 'BBBB', 'ABAB', 'BABA']) {
+    const p = prog(code);
+    specs.push({ key: `PARTY ${fk} ${code}`, seed: `party-${fk}`, job: { team: { classes: arrange(TREE_PARTY), level, rarity: RARITY, ...(p ? { sk: Object.fromEntries(TREE_PARTY.map(c => [c, p])) } : {}) }, enc, floor } });
+  }
+  const raw = await batchRaw(specs);
+  const A = (k: string) => agg(raw.get(k)!);
+  const own = (k: string) => { const r = raw.get(k)!; return r.reduce((a, x) => a + (x.own ?? 0), 0) / r.length; };
+  /** paired TTK ratio: mean over seeds both configs won of time(b) / time(a) */
+  const pairT = (a: string, b: string) => {
+    const ra = raw.get(a)!, rb = raw.get(b)!;
+    const both = ra.map((x, i) => [x, rb[i]] as const).filter(([x, y]) => x.win && y.win);
+    return both.length ? both.reduce((s0, [x, y]) => s0 + y.time / x.time, 0) / both.length : NaN;
+  };
+  const d = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}` : '—');
+  console.log(`\n## Skill levels and branches (rarity ${RARITY}, n=${N} paired seeds per cell; F10 = ${BOSS10} at L10, F40 = ${stretchOf(40).bigBoss} at L40)`);
+  console.log('\nBranch nodes: win-rate difference B − A in points / TTK ratio B ÷ A − 1 in % (other nodes held at A; skill Lv5)\n');
+  console.log('| knight | role | fight | L1 win | Lv5 AAAA win | s3 | s5 | u3 | u5 | worst |Δwin| | L5 vs L1 team TTK | L5 vs L1 own output |\n|---|---|---|---|---|---|---|---|---|---|---|---|');
+  const worst: number[] = [], gains: { id: string; fk: string; ttk: number; own: number }[] = [];
+  const summary: Record<string, unknown> = {};
+  for (const id of tree) for (const [fk] of fights) {
+    const k = (c: string) => `${id} ${fk} ${c}`;
+    const base = A(k('AAAA'));
+    const cells = SK_NODES.map((_, i) => { const f = flip('AAAA', i); const b = A(k(f)); return { dw: b.win - base.win, dt: pairT(k('AAAA'), k(f)) - 1 }; });
+    const w = Math.max(...cells.map(c => Math.abs(c.dw)));
+    worst.push(w);
+    // strongest full build vs level 1 (the best of AAAA / single flips / BBBB)
+    const builds = codes.filter(c => c !== 'L1');
+    const best = builds.reduce((b, c) => (own(k(c)) > own(k(b)) ? c : b), builds[0]);
+    const tt = 1 / pairT(k('L1'), k(best)) - 1, ow = own(k(best)) / own(k('L1')) - 1;
+    gains.push({ id, fk, ttk: tt, own: ow });
+    summary[`${id} ${fk}`] = { cells, l1: A(k('L1')), aaaa: base, best, ttkGain: tt, ownGain: ow };
+    console.log(`| ${id} ${CLASSES[id].name} | ${CLASSES[id].role} | ${fk} | ${pct(A(k('L1')).win)} | ${pct(base.win)} | ${cells.map(c => `${d(c.dw)}pp / ${d(c.dt)}%`).join(' | ')} | ${(w * 100).toFixed(0)}pp | ${d(tt)}% (${best}) | ${d(ow)}% |`);
+  }
+  const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
+  console.log(`\nworst node |Δwin| per knight: mean ${(mean(worst) * 100).toFixed(1)}pp, max ${(Math.max(...worst) * 100).toFixed(0)}pp`);
+  const fin = gains.filter(g => Number.isFinite(g.ttk));
+  const dps = gains.filter(g => CLASSES[g.id].role === 'DPS');
+  console.log(`full Lv5 build vs Lv1 (best build per knight): team speed-up mean ${d(mean(fin.map(g => g.ttk)))}% max ${d(Math.max(...fin.map(g => g.ttk)))}% (${fin.length} cells with paired wins); `
+    + `DPS own output per second mean ${d(mean(dps.map(g => g.own)))}% max ${d(Math.max(...dps.map(g => g.own)))}%`);
+  console.log(`\n### A whole party of skill-tree knights (${TREE_PARTY.join(' ')})\n\n| fight | build | win | ttk | speed vs L1 (paired) |\n|---|---|---|---|---|`);
+  for (const [fk] of fights) for (const code of ['L1', 'L5', 'AAAA', 'BBBB', 'ABAB', 'BABA']) {
+    const a = A(`PARTY ${fk} ${code}`);
+    console.log(`| ${fk} | ${code} | ${pct(a.win)} | ${sec(a.ttk)} | ${code === 'L1' ? '—' : d(1 / pairT(`PARTY ${fk} L1`, `PARTY ${fk} ${code}`) - 1) + '%'} |`);
+  }
+  void branchesAt;
+  OUT.skills = summary;
+}
+
 /** trace <ids,comma> <enc> <floor> [--level L --rarity R] [--n seeds]: who dies when, per seed */
 async function trace(args: string[]) {
   const [ids, enc, floor] = args;
@@ -578,7 +667,7 @@ async function main() {
   args.forEach((a, i) => { if (a === '--set') SETS.push(args[i + 1]); });
   const li = args.indexOf('--level'); if (li >= 0) LEVEL = Number(args[li + 1]);
   const ri = args.indexOf('--rarity'); if (ri >= 0) RARITY = args[ri + 1] === 'nat' ? 'nat' : Number(args[ri + 1]);
-  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from', '--cands'].includes(args[i - 1])));
+  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from', '--cands', '--only'].includes(args[i - 1])));
   const what = args.find(a => !a.startsWith('--') && !setVals.has(a) && !(ni >= 0 && a === args[ni + 1]) && !(ji >= 0 && a === args[ji + 1])) ?? 'ref';
   if (SETS.length) console.log('overrides:', SETS.join(' '));
   const t0 = Date.now();
@@ -595,6 +684,7 @@ async function main() {
   if (all || what === 'tower') { const fi = args.indexOf('--from'); await reportTower(fi >= 0 ? Number(args[fi + 1]) : 5); }
   if (all || what === 'gimmick') await reportGimmick();
   if (all || what === 'awaken') await reportAwaken();
+  if (all || what === 'skills') { const oi = args.indexOf('--only'); if (oi >= 0) ONLY = args[oi + 1].split(','); await reportSkills(); }
   if (all || what === 'trials') await reportTrials();
   if (ji >= 0) writeFileSync(args[ji + 1], JSON.stringify(OUT, null, 1));
   console.log(`\n(${((Date.now() - t0) / 1000).toFixed(0)} s, n=${N} per point)`);

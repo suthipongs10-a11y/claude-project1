@@ -32,6 +32,9 @@ import type { BattleInit } from '../scenes/BattleScene';
 import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from '../scenes/SummonScene';
 import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraining } from './trainingUi';
 import { finishTraining } from '../game/training';
+import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
+import { previewBattle, previewSkillId, type PreviewWhich } from '../core/preview';
+import { skillOf, type PartyMember } from '../core/battle';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
@@ -132,6 +135,7 @@ function art(classId: string, rarity: number, w = 56): HTMLElement {
 }
 
 initTrainingUi({ h, res, amt, banner, cost, fchip, art });
+initSkillUi({ h, res, cost });
 
 /** the battle gear aura, echoed as a CSS glow around the knight's portrait (knight modal) */
 function gearAura(el: HTMLElement, g: { wPlus: number; wQuality: number; setMin: number; setFull: boolean }): HTMLElement {
@@ -357,6 +361,7 @@ export class App {
         k.life !== 'healthy' ? h('span.tag', {}, LIFE_TH[k.life]) : null,
         k.locked ? h('span.tag.ok', {}, '🔒') : null,
         awakenBadge(k),
+        skillBadge(k),
         this.upBadge(k),
         extra,
       ));
@@ -832,6 +837,7 @@ export class App {
         slot >= 0 ? h('span.pc-slot', { title: 'อยู่ในทัพ' }, `ทัพ ${slot + 1}`) : null,
         k.locked ? h('span.pc-lock', { title: 'ล็อกอยู่' }, '🔒') : null,
         awakenBadge(k, '.pc-awk'),
+        skillBadge(k, '.pc-skb'),
         k.life !== 'healthy' ? h('span.pc-life', {}, LIFE_TH[k.life]) : null),
       h('div.pc-plate', {},
         stars(k.rarity),
@@ -860,7 +866,7 @@ export class App {
       n.why ? h('div.why', {}, n.why) : null);
   }
 
-  private knightTab: 'gear' | 'fate' | 'history' | 'guide' | 'awaken' = 'gear';
+  private knightTab: 'gear' | 'fate' | 'history' | 'guide' | 'awaken' | 'skills' = 'gear';
 
   /** last shown stat values of the open knight, to flash an arrow on whatever an upgrade changed */
   private statSnap: Record<string, number> = {};
@@ -897,7 +903,7 @@ export class App {
       h('div.row', {},
         gearAura(art(k.classId, k.rarity, 132), gearFxFor(p, k)),
         h('div', {},
-          h('h2', {}, k.name, ' ', stars(k.rarity), ' ', awakenBadge(k)),
+          h('h2', {}, k.name, ' ', stars(k.rarity), ' ', awakenBadge(k), ' ', skillBadge(k)),
           h('div', {}, `${c.nameTh} `, roleTag(k.classId)),
           h('div', {}, rar(k.rarity), ` • Growth ${k.growth} • `, h('span' + (k.life === 'healthy' ? '.green' : '.red'), {}, LIFE_TH[k.life])),
           h('div', {}, `Lv.${k.level}${k.level >= LEVEL_CAP ? ' (สูงสุด)' : ''} • EXP ${k.xp}/${expToNext(k.level)}`),
@@ -921,9 +927,32 @@ export class App {
         b.evade ? stat('หลบหลีก', Math.round(b.evade * 100), 0, '%') : stat('ระยะ', c.range === 'melee' ? 0 : 1, 0, c.range === 'melee' ? ' ประชิด' : ' ไกล'),
         ...STAT_KEYS.map(s => stat(STAT_TH[s], full.stats[s], full.stats[s] - base.stats[s], '', s)),
       ),
-      h('div.sub-tabs', {}, tabBtn('guide', '📖 แนวทางการเล่น'), tabBtn('gear', upgradeCount(p, k) ? `อุปกรณ์ ⬆${upgradeCount(p, k)}` : 'อุปกรณ์'), tabBtn('fate', `Fate Tree (${fateFree(k)} แต้ม)`), tabBtn('history', 'ประวัติ'), tabBtn('awaken', `✦ ตื่นพลัง ${k.awaken ?? 0}/5`)),
-      this.knightTab === 'awaken' ? awakenView(this, k) : this.knightTab === 'guide' ? this.guideView(k) : this.knightTab === 'gear' ? this.gearView(k) : this.knightTab === 'fate' ? this.fateView(k) : this.historyView(k),
+      h('div.sub-tabs', {}, tabBtn('guide', '📖 แนวทางการเล่น'), tabBtn('skills', '✦ สกิล'), tabBtn('gear', upgradeCount(p, k) ? `อุปกรณ์ ⬆${upgradeCount(p, k)}` : 'อุปกรณ์'), tabBtn('fate', `Fate Tree (${fateFree(k)} แต้ม)`), tabBtn('history', 'ประวัติ'), tabBtn('awaken', `✦ ตื่นพลัง ${k.awaken ?? 0}/5`)),
+      this.knightTab === 'awaken' ? awakenView(this, k) : this.knightTab === 'skills' ? skillsView(this, k, () => { this.knightTab = 'skills'; this.openModal(() => this.knightView(uuid)); }) : this.knightTab === 'guide' ? this.guideView(k) : this.knightTab === 'gear' ? this.gearView(k) : this.knightTab === 'fate' ? this.fateView(k) : this.historyView(k),
     );
+  }
+
+  /** ดูตัวอย่าง: the skill played on training dummies in the real battle scene, then back to `back` */
+  previewSkill(m: PartyMember, which: PreviewWhich, back: () => void, label?: string) {
+    const skill = previewSkillId(m.knight.classId, which);
+    const state = previewBattle(m, which);
+    let over = false;
+    const done = () => {
+      if (over) return;
+      over = true;
+      this.game.events.off('preview-done', done);
+      bar.remove();
+      this.showHub();
+      back();
+    };
+    const name = label ?? skillOf(state.units.find(u => u.id === 'p0')!, skill).nameTh ?? SKILL_TH[skill] ?? skill;
+    const bar = h('div.pv-bar.fk', {}, h('span', {}, ico(m.knight.classId, 22, which === 'ult' ? 'ult' : 'sk'), h('b', {}, name), h('span.dim', {}, ` • ตัวอย่าง${which === 'ult' ? 'ท่าไม้ตาย' : 'สกิล'} (ไม่มีผลกับเกม)`)),
+      h('button', { onclick: done }, 'กลับ ✕'));
+    this.closeModal();
+    this.root.classList.add('hidden');
+    document.body.append(bar);
+    this.game.events.on('preview-done', done);
+    this.switchScene('battle', { state, title: 'ลานซ้อมสกิล', sub: name, banner: false, safe: true, bg: 'battle_hall', preview: { unit: 'p0', skill } } as BattleInit);
   }
 
   /** "What is this knight good at and what should I upgrade?" — all derived from class data. */
@@ -1440,7 +1469,15 @@ export class App {
           h('div', { style: 'margin-top:10px' },
             r !== undefined ? h('span', {}, 'ระดับสูงสุดที่เคยได้: ', rar(r), ' ', stars(r))
               : c ? h('span.dim', {}, 'ยังไม่เคยได้ — อัญเชิญได้ที่แท่นอัญเชิญ') : h('span.dim', {}, 'ยังไม่เปิดให้อัญเชิญ — จะมาในอัปเดตถัดไป')))),
+      c ? this.dexSkills(d) : null,
       h('div.row', { style: 'margin-top:12px' }, h('button', { onclick: () => this.closeModal() }, 'ปิด'))));
+  }
+
+  /** the collection book's skill section: the strongest owned knight of the class, else a reference knight */
+  private dexSkills(d: DexEntry): HTMLElement {
+    const best = this.p.roster.filter(k => k.classId === d.id).sort((a, b) => b.rarity - a.rarity || b.level - a.level)[0];
+    return h('div.dx-skills', {}, h('h3', {}, 'สกิล', best ? h('span.dim', {}, ` • ของ ${best.name} Lv.${best.level}`) : null),
+      skillsView(this, best ?? refKnight(d.id), () => this.dexInfo(d), !!best));
   }
 
   viewFallen(): HTMLElement {

@@ -21,7 +21,15 @@ export interface KnightInstance {
   level: number;
   xp: number;
   life: LifeState;
+  /** skill levels and branch picks (core/skilltree.ts); missing = both skills level 1, no picks */
+  sk?: SkillProg;
 }
+
+export type Branch = 'A' | 'B';
+/** one skill's progress: level 1-5 and the branch picked at level 3 / level 5 */
+export interface SkillTrack { lv: number; b3?: Branch; b5?: Branch }
+/** s = the skill, u = the ultimate */
+export interface SkillProg { s?: SkillTrack; u?: SkillTrack }
 
 export interface Derived {
   stats: Record<StatKey, number>;

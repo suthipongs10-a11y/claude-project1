@@ -7,13 +7,14 @@
  */
 import { ENEMIES, SKILLS, CLASSES, MINIONS, type BuffId, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey } from './data';
 import { derive, type KnightInstance } from './knight';
+import { skillVariants } from './skilltree';
 import { Rng, seedState, type RngState } from './rng';
 
 export const DT = 1 / 60;
 const FIGHT_LIMIT = 150; // seconds
 const RAGE_START = 45;
-const COOLDOWN_SEC = 3.2; // per GDD "round" of cooldown
-const STATUS_SEC = 3; // per GDD "round" of status duration
+export const COOLDOWN_SEC = 3.2; // per GDD "round" of cooldown
+export const STATUS_SEC = 3; // per GDD "round" of status duration
 /** Playtest tuning knobs on top of GDD appendix C baselines. */
 /** wind-up of every ultimate (seconds): the scene times summons to land exactly then */
 export const ULT_WINDUP = 0.95;
@@ -120,6 +121,11 @@ export interface Unit {
   grief?: boolean;
   /** an open blood contract (Effect 'pledge'): seconds left, the move it forces, the heal it pays out */
   pledge?: { time: number; penalty: string; heal: number };
+  /** skill-tree variants of this knight's skill / ultimate (core/skilltree.ts), keyed by the class skill id;
+   *  resolved once when the battle is created so a saved fight replays the same */
+  sv?: Record<string, SkillDef>;
+  /** training dummy (skill previews, core/preview.ts): never acts or moves; no fight in the game has one */
+  dummy?: boolean;
   /** a temporary minion: who called it and how long it stays. Minions are not knights: they never
    *  count for a wipe, carry no knightUuid (no EXP / career / loot) and leave when the time runs out */
   minion?: { owner: string; time: number };
@@ -383,6 +389,7 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
       taunt: c.family === 'guardian' || c.role === 'Tank',
       basic: c.basic ?? (melee ? 'BASIC_MELEE' : c.id === 'K062' ? 'BASIC_MAGIC' : 'BASIC_RANGED'),
       skills: [c.skills[0]], ultimate: c.skills[1],
+      ...(k.sk ? { sv: skillVariants(k.classId, k.sk) } : {}),
       deathsDoor: !!m.deathsDoorUsed, ddCharges: m.deathsDoorUsed ? 0 : 1,
     }));
   }
@@ -427,14 +434,16 @@ const ultMul = (u: Unit, sk: SkillDef) => (sk.ultimate && u.mod.ult ? 1 + u.mod.
 
 /** a boss in the wind-up of its telegraphed move */
 const telegraphing = (u: Unit) => !!u.action?.pattern && !u.action.resolved;
-const CONTROL_SKILL = new Map<string, boolean>();
+/** the SkillDef a unit casts for `id`: its own skill-tree variant if it has one, else the shared definition */
+export const skillOf = (u: Unit, id: string): SkillDef => u.sv?.[id] ?? SKILLS[id];
+const CONTROL_SKILL = new WeakMap<SkillDef, boolean>();
 /** skills that stun, silence, frighten, stagger or hook: against a boss they fill its break meter */
 function isControl(sk: SkillDef): boolean {
-  let v = CONTROL_SKILL.get(sk.id);
+  let v = CONTROL_SKILL.get(sk);
   if (v === undefined) {
     v = isHostile(sk) && sk.effects.some(e => e.kind === 'stagger' || e.kind === 'pull'
       || (e.kind === 'status' && (e.status === 'stun' || e.status === 'silence' || e.status === 'fear')));
-    CONTROL_SKILL.set(sk.id, v);
+    CONTROL_SKILL.set(sk, v);
   }
   return v;
 }
@@ -505,7 +514,7 @@ function chooseSkill(s: BattleState, u: Unit): string | undefined {
   if (u.ultimate && u.energy >= 100) return u.ultimate;
   for (const id of u.skills) {
     if ((u.cd[id] ?? 0) > 0) continue;
-    const sk = SKILLS[id];
+    const sk = skillOf(u, id);
     if (sk.when === 'ally_hurt') {
       const guard = sk.effects.some(e => e.kind === 'guard');
       const hurt = knights(s, u.side).some(a => (!guard || a.id !== u.id) && hpPct(a) < 0.7 && !(guard && a.guardedBy));
@@ -1029,7 +1038,8 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
         break;
       }
       case 'cleanse':
-        for (const t of targets) {
+        if (hostileOnly && e.to) break;
+        for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           let n = e.count;
           t.statuses = t.statuses.filter(st => {
             if (n > 0) { n--; ev.push({ t: 'status', unit: t.id, status: st.id, on: false, stacks: 0 }); return false; }
@@ -1042,7 +1052,7 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
 }
 
 function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], ev: BattleEvent[]) {
-  const sk = SKILLS[skillId];
+  const sk = skillOf(u, skillId);
   const isPattern = !!u.pattern && s.time >= u.pattern.next && (u.pattern.queue ?? u.pattern.skill) === skillId;
   // heavy skills wind up longer (sk.windup) and recover faster by the same amount, so the
   // unit is busy for the same SKILL_TOTAL and the skill's damage rate is unchanged
@@ -1071,7 +1081,7 @@ function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], 
 
 function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
   const a = u.action!;
-  const sk = SKILLS[a.skill];
+  const sk = skillOf(u, a.skill);
   let targets = a.targets.map(id => byId(s, id)).filter(t => t.alive);
   if (!targets.length && isHostile(sk)) {
     targets = pickTargets(s, u, sk); // original target died during wind-up
@@ -1113,7 +1123,10 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
     applyEffects(s, rng, u, sk, targets, ev);
   } else {
     // ranged: what belongs to the caster happens on release, the rest rides the projectile
-    applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(e => e.kind === 'selfCost' || e.kind === 'summon' || e.kind === 'taunt' || ((e.kind === 'buff' || e.kind === 'heal' || e.kind === 'barrier') && !!e.to)) }, [], ev);
+    // (skill-tree variants also release their team-wide energy / haste / cleanse here; the class skills keep
+    //  their original behaviour so families without a skill tree are untouched)
+    applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(e => e.kind === 'selfCost' || e.kind === 'summon' || e.kind === 'taunt' || ((e.kind === 'buff' || e.kind === 'heal' || e.kind === 'barrier') && !!e.to)
+      || (!!sk.variant && (e.kind === 'energy' || e.kind === 'haste' || e.kind === 'cleanse') && !!e.to)) }, [], ev);
     for (const t of targets) {
       const d = Math.abs(t.x - u.x) + Math.abs(t.y - u.y);
       const speed = sk.fx === 'arrow' ? 420 : 300;
@@ -1219,6 +1232,7 @@ export function tick(s: BattleState): BattleEvent[] {
     }
     u.moving = false;
     u.holding = false;
+    if (u.dummy) continue;
     if (has(u, 'stun') || has(u, 'stagger') || buffPct(u, 'stone')) { u.action = undefined; continue; }
 
     // ongoing action
@@ -1252,7 +1266,7 @@ export function tick(s: BattleState): BattleEvent[] {
     let acted = false;
     for (const id of skillId ? (skillId === u.basic ? [skillId] : [skillId, u.basic]) : []) {
       if (id === u.basic && u.atkCd > 0) continue;
-      const sk = SKILLS[id];
+      const sk = skillOf(u, id);
       let tg = pickTargets(s, u, sk);
       if (isHostile(sk) && !canHit(tg[0], sk)) {
         // aimed target is out of reach: melee units hit whoever they are already fighting instead
@@ -1360,7 +1374,7 @@ export function tick(s: BattleState): BattleEvent[] {
     if (p.t < p.dur) return true;
     const src = byId(s, p.src);
     const tgt = byId(s, p.tgt);
-    const sk = SKILLS[p.skill];
+    const sk = skillOf(src, p.skill);
     if (tgt.alive) applyEffects(s, rng, src, { ...sk, effects: sk.effects.filter(e => e.kind !== 'selfCost') }, [tgt], ev, true);
     if (p.skill === src.basic && src.alive) { /* energy already granted on release */ }
     return false;
@@ -1397,7 +1411,7 @@ export function applySkillNow(s: BattleState, unitId: string, skillId: string, t
   const ev: BattleEvent[] = [];
   const rng = new Rng(s.rng);
   const u = byId(s, unitId);
-  const sk = SKILLS[skillId];
+  const sk = skillOf(u, skillId);
   const targets = targetIds ? targetIds.map(id => byId(s, id)) : pickTargets(s, u, sk);
   applyEffects(s, rng, u, sk, targets, ev);
   s.rng = rng.state;

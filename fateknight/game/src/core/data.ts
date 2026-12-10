@@ -48,7 +48,8 @@ export type Effect =
   | { kind: 'status'; status: StatusId; turns: number; chance?: number; stacks?: number; coef?: number }
   | { kind: 'barrier'; pctMaxHp: number; ofCaster?: boolean; to?: TargetShape }
   | { kind: 'guard' }
-  | { kind: 'cleanse'; count: number }
+  /** `to`: who it lands on when the skill aims elsewhere (a branch that also purges the team) */
+  | { kind: 'cleanse'; count: number; to?: TargetShape }
   | { kind: 'selfCost'; pctMaxHp: number }
   /** timed buff on the targets (or on `to`, e.g. a strike that also rallies the team). `family`: allies of
    *  that family get `famPct` instead of `pct` (Dragon Command) */
@@ -122,6 +123,10 @@ export interface SkillDef {
   /** lane charge: a living shield-bearer (taunt knight) steps into the path and takes the blow instead, at
    *  `blocked` x damage and none of the statuses, and the charger reels for `reel` seconds */
   lane?: { blocked: number; reel: number };
+  /** skill tree (core/skilltree.ts): a knight's levelled / branched copy of this skill, stored on its unit */
+  variant?: { lv: number; b3?: 'A' | 'B'; b5?: 'A' | 'B' };
+  /** display name of a variant (the chosen branch); presentation only */
+  nameTh?: string;
 }
 
 export type SkillMotion = 'attack' | 'leap' | 'power' | 'cast' | 'guard' | 'combo';
@@ -140,6 +145,9 @@ export interface KitFx {
   breath?: boolean;
   /** summoner: a bind circle on the floor and the minion materialising in it */
   summon?: boolean;
+  /** skill-tree branch look: tint over the family palette and a size factor for every part */
+  tint?: number;
+  size?: number;
 }
 
 export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence' | 'doom' | 'blind'
@@ -1875,6 +1883,9 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
+  /** training dummy for the skill preview (core/preview.ts); never placed in an encounter */
+  E_DUMMY: { id: 'E_DUMMY', name: 'Training Dummy', nameTh: 'หุ่นฝึกซ้อม', hp: 9999, atk: 1, armor: 0, speed: 50, dex: 0, agi: 0, resist: 0,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'e_hollow_squire' },
   E_HOLLOW_SQUIRE: { id: 'E_HOLLOW_SQUIRE', name: 'Hollow Squire', nameTh: 'อัศวินฝึกหัดกลวง', hp: 130, atk: 24, armor: 12, speed: 58, dex: 10, agi: 8, resist: 8,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'e_hollow_squire', undead: true },
   E_THORN_BEAST: { id: 'E_THORN_BEAST', name: 'Thorn Beast', nameTh: 'อสูรหนาม', hp: 100, atk: 30, armor: 8, speed: 70, dex: 12, agi: 14, resist: 6,

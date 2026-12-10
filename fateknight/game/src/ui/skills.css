@@ -1,0 +1,78 @@
+/* skill page (skillUi.ts): skill / ultimate cards with real numbers, skill levels and branch cards, preview bar */
+.sk-page { display: grid; gap: 8px; }
+.sk-note { font-size: 12px; line-height: 1.4; }
+.sk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.sk-card { background: linear-gradient(180deg, #17203f, #10162c); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.45; position: relative; min-width: 0; }
+.sk-card.ult { border-color: #b08a3e; box-shadow: inset 0 0 0 1px #f0c86022, 0 0 14px #f0c86014; }
+.sk-head { display: flex; gap: 9px; align-items: center; }
+.sk-nm { min-width: 0; }
+.sk-nm b { font-size: 16px; color: #fff2d0; }
+.sk-en { font-size: 11px; letter-spacing: .04em; }
+.sk-kind { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #2b3a66; color: #cfe0ff; vertical-align: 2px; white-space: nowrap; }
+.sk-card.ult .sk-kind { background: linear-gradient(180deg, #f3cf6c, #a87522); color: #2a1704; font-weight: 600; }
+.sk-timing { display: flex; flex-wrap: wrap; gap: 4px; margin: 7px 0 4px; }
+.sk-timing span { font-size: 12px; padding: 1px 8px; border-radius: 4px; background: #0a0f22; border: 1px solid #34426a; color: #cfe0ff; }
+.sk-tgt { margin: 2px 0 4px; }
+.sk-lines { margin: 0; padding-left: 16px; }
+.sk-lines li { margin: 2px 0; }
+.sk-num { display: block; color: var(--gold); font-weight: 600; font-size: 12.5px; }
+.sk-foot { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+.fk .sk-pv { min-height: 34px; padding: 4px 12px; }
+.dx-skills { margin-top: 12px; }
+.dx-skills h3 { margin: 0 0 6px; color: var(--gold); font-size: 16px; }
+.pv-bar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px;
+  padding: 6px 8px 6px 14px; border: 1px solid #c79a3e; border-radius: 4px; background: #0b1128e8; box-shadow: 0 3px 10px #000c; max-width: calc(100vw - 20px); }
+.pv-bar > span { display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-bar b { color: #fff2d0; }
+@media (max-width: 700px) { .sk-grid { grid-template-columns: 1fr; } }
+@media (max-height: 450px) { .pv-bar { bottom: 4px; padding: 3px 6px 3px 10px; } .pv-bar .dim { display: none; } .fk .pv-bar button { min-height: 32px; } }
+
+/* skill levels and branches */
+.sk-soon { font-size: 13px; padding: 6px 10px; border: 1px dashed #4a5a8a; border-radius: 6px; background: #0b1128; color: #cfe0ff; }
+.sk-soon b { color: var(--gold); }
+.sk-tree { margin-top: 9px; padding-top: 8px; border-top: 1px solid #2c3a62; display: grid; gap: 6px; }
+.sk-lv { display: flex; align-items: center; gap: 8px; }
+.sk-lv > b { color: #fff2d0; font-size: 15px; }
+.sk-pips { display: inline-flex; gap: 3px; }
+.sk-pips i { display: inline-block; box-sizing: border-box; width: 16px; height: 9px; padding: 0; margin: 0; border-radius: 2px; background: #0a0f22; border: 1px solid #3a4a78; }
+.sk-pips i.node { border-color: #c79a3e; box-shadow: 0 0 0 1px #c79a3e55; }
+.sk-pips i.on { background: linear-gradient(180deg, #f3cf6c, #a87522); border-color: #f3cf6c; }
+.sk-up { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fk .sk-up button { min-height: 34px; padding: 4px 12px; }
+.br-chosen { font-size: 12.5px; padding: 4px 8px; border-radius: 5px; background: #0b1128; border: 1px solid #34426a; line-height: 1.5; }
+.br-chosen.locked { border-style: dashed; }
+.br-chosen b { color: #fff2d0; }
+.br-short { font-size: 12px; }
+.fk button.link { background: none; border: none; color: #8fb8ff; text-decoration: underline; padding: 0 4px; min-height: 0; font-size: 12px; cursor: pointer; }
+.br-node { display: grid; gap: 5px; }
+.br-node.pending { padding: 6px; border: 1px solid #c79a3e; border-radius: 6px; background: #f0c8600c; box-shadow: 0 0 12px #f0c86022; }
+.br-title { font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.br-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: stretch; }
+.br-card { background: #0b1128; border: 1px solid #34426a; border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.4; display: flex; flex-direction: column; min-width: 0; }
+.br-card.br-a { border-top: 3px solid #e7b24a; }
+.br-card.br-b { border-top: 3px solid #5aa8ff; }
+.br-card.chosen { box-shadow: 0 0 0 1px #f3cf6c, 0 0 12px #f0c86033; }
+.br-card.other, .br-card.locked { opacity: .82; }
+.br-card .sk-foot { margin-top: auto; padding-top: 6px; }
+.fk .br-card .sk-foot button { min-height: 30px; padding: 3px 9px; font-size: 12px; }
+.br-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.br-head b { color: #fff2d0; font-size: 13.5px; }
+.br-tag { display: inline-block; min-width: 18px; text-align: center; font-weight: 700; font-size: 11px; border-radius: 3px; padding: 0 4px; color: #1a1204; background: #e7b24a; }
+.br-b .br-tag, .br-tag.br-b { background: #5aa8ff; color: #04101f; }
+.br-on { color: #9fe39f; font-size: 11px; }
+.br-desc { color: #cfd8f0; margin: 3px 0; }
+.br-lines { padding-left: 14px; }
+.br-lines li { color: #9aa6c4; }
+.br-lines li.fresh { color: #fff; }
+.br-lines li.fresh::marker { color: var(--gold); content: '✦ '; }
+.br-lines .sk-num { font-size: 11.5px; }
+.sk-reset { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.skb { display: inline-flex; gap: 4px; font-size: 11px; vertical-align: 2px; }
+.skb > span { padding: 0 5px; border-radius: 8px; background: #1d2a52; border: 1px solid #3c4f86; color: #cfe0ff; white-space: nowrap; }
+.skb i { font-style: normal; font-weight: 700; margin-left: 2px; }
+.skb i.skb-a { color: #f3cf6c; }
+.skb i.skb-b { color: #7ab8ff; }
+.skb.pc-skb { position: absolute; right: 12%; top: 13%; z-index: 1; flex-direction: column; align-items: flex-end; gap: 2px; }
+.skb.pc-skb > span { background: #0b1128e0; box-shadow: 0 1px 3px #000c; }
+@media (max-width: 700px) { .br-grid { grid-template-columns: 1fr 1fr; } .br-card { font-size: 11.5px; } }
+@media (max-width: 420px) { .br-grid { grid-template-columns: 1fr; } }

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
-import { advance, type BattleEvent, type BattleState, type Unit } from '../core/battle';
+import { advance, skillOf, type BattleEvent, type BattleState, type Unit } from '../core/battle';
 import { SKILLS, type KitFx, type SkillDef, type SkillMotion } from '../core/data';
 import { CLASSES } from '../core/data';
 import { QUALITY_COL } from '../core/items';
@@ -12,7 +12,10 @@ export interface BattleInit { state: BattleState; title: string; sub: string; ba
   /** recolours the arena's ambient fires, mist and motes (a stretch's own light) */
   glow?: number;
   /** training grounds (ลานฝึก): nobody can die here, so a knight at 0 HP is shown as exhausted, not fallen */
-  safe?: boolean }
+  safe?: boolean;
+  /** skill preview (core/preview.ts): `unit` performs `skill`; the scene ends itself a moment after it lands
+   *  and emits 'preview-done' (never 'battle-done' / 'battle-persist': nothing is saved or rewarded) */
+  preview?: { unit: string; skill: string } }
 import { SPRITES } from './BootScene';
 import { COL, Vfx } from './Vfx';
 import { SkillFx, type FxUnit } from './SkillFx';
@@ -174,6 +177,8 @@ export class BattleScene extends Phaser.Scene {
   /** camera framing: follows the fight, with a short punch-in for ultimates */
   private camX = 320; private camY = 180;
   private camFocus?: { x: number; y: number; zoom: number; until: number };
+  /** preview mode: sim time the preview stops at (set once the previewed skill lands) */
+  private previewEnd = 9;
 
   constructor() {
     super('battle');
@@ -182,6 +187,7 @@ export class BattleScene extends Phaser.Scene {
   init(data: BattleInit) {
     this.init0 = data;
     this.labels = []; this.bannerQ = []; this.bannerUntil = 0;
+    this.previewEnd = 9;
   }
 
   /** knight card portraits for the HUD (the dex art, ~9 KB each; only the knights in this fight) */
@@ -282,6 +288,13 @@ export class BattleScene extends Phaser.Scene {
       const dt = Math.min(0.1, deltaMs / 1000) * scale;
       const ev = advance(this.st, dt, this.carry);
       for (const e of ev) this.handle(e);
+      const pv = this.init0.preview;
+      if (pv) {
+        for (const e of ev) if (e.t === 'strike' && e.unit === pv.unit && e.skill === pv.skill) this.previewEnd = Math.min(this.previewEnd, this.st.time + 2.4);
+        if (this.st.time >= this.previewEnd) { this.fighting = false; this.time.delayedCall(250, () => this.game.events.emit('preview-done')); }
+        this.sync(); this.hud.update(this.st); this.pumpBanners(); this.frameCamera(deltaMs);
+        return;
+      }
       this.panelT -= deltaMs;
       if (this.panelT <= 0) { this.panelT = 400; this.game.events.emit('battle-persist'); }
       if ((this.st.phase as string) === 'done') {
@@ -340,7 +353,7 @@ export class BattleScene extends Phaser.Scene {
   /** the kit a skill is drawn with: knights' skills only (enemies / basics keep SkillFx) */
   private kitOf(u: Unit, skillId?: string): { fam: KitFamily; k: KitFx; sk: SkillDef } | undefined {
     if (!skillId || u.side !== 'p' || u.minion) return undefined;
-    const sk = SKILLS[skillId];
+    const sk = skillOf(u, skillId);
     if (!sk?.kit) return undefined;
     return { fam: asFamily(CLASSES[u.defId]?.family), k: sk.kit, sk };
   }
@@ -430,7 +443,7 @@ export class BattleScene extends Phaser.Scene {
    * the power stance instead. Leaps lift the sprite (visual offset only) during airborne frames.
    */
   private windUp(v: View, e: Extract<BattleEvent, { t: 'cast' }>) {
-    const sk = SKILLS[e.skill];
+    const sk = skillOf(v.unit, e.skill);
     const u = v.unit;
     const rel = this.releaseAnim(v, sk.anim);
     const telegraphed = !e.ultimate && !!u.pattern && e.windup >= 1;
@@ -724,7 +737,7 @@ export class BattleScene extends Phaser.Scene {
     switch (e.t) {
       case 'cast': {
         if (!v) return;
-        const sk = SKILLS[e.skill];
+        const sk = skillOf(v.unit, e.skill);
         const u = v.unit;
         this.windUp(v, e);
         if (e.ultimate) audio.play('ultimate');
@@ -732,11 +745,11 @@ export class BattleScene extends Phaser.Scene {
         else if (sk.fx === 'holy') audio.play('holy', 0, 0.6);
         const kk = this.kitOf(u, e.skill);
         if (e.ultimate) {
-          this.ultimateCutIn(v, SKILL_TH[e.skill] ?? sk.name, sk.name);
+          this.ultimateCutIn(v, sk.nameTh ?? SKILL_TH[e.skill] ?? sk.name, sk.name);
           if (kk?.k.ult) {
             const ts = e.targets.map(id => this.st.units.find(x => x.id === id)).filter((x): x is Unit => !!x);
             const c: [number, number] | undefined = ts.length ? [ts.reduce((a, t) => a + t.x, 0) / ts.length, ts.reduce((a, t) => a + t.y, 0) / ts.length] : undefined;
-            this.kit.ult(kk.fam, { x: this.dx(v), y: this.dy(v), face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined);
+            this.kit.styled(kk.k, () => this.kit.ult(kk.fam, { x: this.dx(v), y: this.dy(v), face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined));
           } else this.summon(v, e.skill, e.targets, e.windup * 1000);
         }
         else if (!e.skill.startsWith('BASIC') && e.skill !== 'E_BACKSHOT' && e.skill !== 'E_SPORE_BOLT') this.callout(v, e.skill);
@@ -757,9 +770,11 @@ export class BattleScene extends Phaser.Scene {
         if (kk?.k.cast && !e.ultimate) {
           // cast part on the caster during the wind-up
           const p = this.kpos(u.id)!;
-          if (kk.k.cast === 'bless') this.kit.bless(kk.fam, p, Math.max(300, e.windup * 1000 + 200));
-          else if (kk.k.cast === 'guard') { this.kit.guard(kk.fam, u.id, p, e.windup * 1000 + 300); }
-          else this.kit.bind(kk.fam, u.id, p, e.windup * 1000 + 250, 'cast');
+          this.kit.styled(kk.k, () => {
+            if (kk.k.cast === 'bless') this.kit.bless(kk.fam, p, Math.max(300, e.windup * 1000 + 200));
+            else if (kk.k.cast === 'guard') { this.kit.guard(kk.fam, u.id, p, e.windup * 1000 + 300); }
+            else this.kit.bind(kk.fam, u.id, p, e.windup * 1000 + 250, 'cast');
+          });
         }
         if (kk && !e.ultimate) {
           if (kk.sk.fx === 'rune' || kk.sk.fx === 'dark') this.vfx.runes(this.dx(v), this.dy(v), KIT_PAL[kk.fam].a, 14, 500, 1.2);
@@ -806,11 +821,11 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'strike': {
         if (!v) return;
-        const sk = SKILLS[e.skill];
+        const sk = skillOf(v.unit, e.skill);
         const done = this.release(v);
         const kk = this.kitOf(v.unit, e.skill);
         if (kk) {
-          this.kitStrike(v, kk, e.targets);
+          this.kit.styled(kk.k, () => this.kitStrike(v, kk, e.targets));
           if (sk.target.startsWith('enemy') && v.unit.melee) {
             if (!done?.leap) this.nudge(v, v.unit.face * 8, 0, 60, 220);
             this.afterimage(v, 2);
@@ -861,7 +876,7 @@ export class BattleScene extends Phaser.Scene {
       }
       case 'proj': {
         if (!v) return;
-        const sk = SKILLS[e.skill];
+        const sk = skillOf(v.unit, e.skill);
         const runeBasic = e.skill === 'BASIC_RANGED' && RUNE_BASIC.has(v.unit.sprite);
         const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : sk.fx === 'holy' || e.skill === 'SK_BOW_01' || runeBasic ? 'gold' : 'arrow';
         const from: [number, number] = [this.dx(v) + v.unit.face * 12, this.dy(v) - 30];
@@ -869,7 +884,7 @@ export class BattleScene extends Phaser.Scene {
         this.nudge(v, -v.unit.face * 3, 0, 50, 180);
         this.vfx.flare(from[0], from[1], runeBasic ? 0xffc850 : skillCol(e.skill) ?? COL.steel, e.skill.startsWith('BASIC') ? 0.22 : 0.35, 140);
         const kp = this.kitOf(v.unit, e.skill);
-        const pr = kp?.k.travel ? this.kit.projectile(kp.fam, from[0], from[1], kp.sk.ultimate ? 1.3 : 1)
+        const pr = kp?.k.travel ? this.kit.styled(kp.k, () => this.kit.projectile(kp.fam, from[0], from[1], kp.sk.ultimate ? 1.3 : 1))
           : this.skillFx.projectile(e.skill, from[0], from[1]) ?? this.vfx.projectile(kind, from[0], from[1]);
         this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
         break;
@@ -891,7 +906,7 @@ export class BattleScene extends Phaser.Scene {
           return;
         }
         const src = this.views.get(e.source);
-        const sk = e.skill ? SKILLS[e.skill] : undefined;
+        const sk = e.skill ? (src ? skillOf(src.unit, e.skill) : SKILLS[e.skill]) : undefined;
         const tint = !sk ? COL.white : SKILL_COL[sk.id] && !sk.ultimate ? SKILL_COL[sk.id] : sk.fx === 'rune' ? COL.arcane : sk.fx === 'dark' ? COL.blood : sk.fx === 'heavy' || sk.ultimate ? COL.gold
           : sk.fx === 'bite' ? COL.red : sk.fx === 'poison' ? COL.poison : src?.unit.side === 'e' ? 0xffa080 : COL.steel;
         // spark at the contact point (side of the body facing the source), sized to the struck unit
@@ -902,8 +917,10 @@ export class BattleScene extends Phaser.Scene {
           // the kit's hit part lands on each target (bigger on bosses and for ultimates)
           this.kitMark.set(u.id, kd.fam);
           const cx = this.dx(v) - dir * (u.boss ? 12 : 6), size = (u.boss ? 1.5 : 1) * (sk?.ultimate ? 1.25 : 1);
-          if (kd.k.hit === 'bind') { this.kit.bind(kd.fam, u.id, this.kpos(u.id) ?? { x: this.dx(v), y: this.dy(v), face: u.face }, 700, 'hit'); this.kit.burst(kd.fam, cx, hy, size * 0.55, 240); }
-          else this.kit.burst(kd.fam, cx, hy, size, 320);
+          this.kit.styled(kd.k, () => {
+            if (kd.k.hit === 'bind') { this.kit.bind(kd.fam, u.id, this.kpos(u.id) ?? { x: this.dx(v), y: this.dy(v), face: u.face }, 700, 'hit'); this.kit.burst(kd.fam, cx, hy, size * 0.55, 240); }
+            else this.kit.burst(kd.fam, cx, hy, size, 320);
+          });
           if (e.crit) this.vfx.star(cx, hy, 0xfff2b0, 0.45, 220);
         } else if (!(ranged && this.skillFx.arrive(e.skill!, this.fxu(u.id)!, this.fxu(src!.unit.id)!)))
           this.vfx.hit(this.dx(v) - dir * (u.boss ? 12 : 6), hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit, u.boss ? 1.3 : 1, dir);
@@ -1433,13 +1450,13 @@ export class BattleScene extends Phaser.Scene {
 
   /** stylised skill-name plate that slides in beside the caster */
   private callout(v: View, skillId: string) {
-    const u = v.unit, sk = SKILLS[skillId];
+    const u = v.unit, sk = skillOf(v.unit, skillId);
     const enemy = u.side === 'e';
     const ally = sk.target.startsWith('ally');
     const col = enemy ? 0xff5a4a : skillCol(skillId) ?? 0xcfe0ff;
     const icon = sk.fx === 'shield' ? '🛡' : ally ? '✚' : ['rune', 'holy', 'poison', 'dark'].includes(sk.fx) ? '✦' : sk.fx === 'arrow' ? '➶' : '⚔';
     if (v.callout?.active) { this.labels = this.labels.filter(l => l.o !== v.callout); v.callout.destroy(); }
-    const t = this.add.text(0, -2, `${icon} ${SKILL_TH[skillId] ?? sk.name}`, { fontFamily: FONT, fontSize: '21px', fontStyle: '700', color: '#ffffff', stroke: '#0d0a12', strokeThickness: 5 }).setOrigin(0.5);
+    const t = this.add.text(0, -2, `${icon} ${sk.nameTh ?? SKILL_TH[skillId] ?? sk.name}`, { fontFamily: FONT, fontSize: '21px', fontStyle: '700', color: '#ffffff', stroke: '#0d0a12', strokeThickness: 5 }).setOrigin(0.5);
     const sub = this.add.text(0, 15, sk.name.toUpperCase(), { fontFamily: FONT, fontSize: '10px', color: hex(col) }).setOrigin(0.5).setLetterSpacing(2);
     const w = Math.max(t.width, sub.width) + 34, hh = 21, sl = 10;
     const g = this.add.graphics();
