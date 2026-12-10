@@ -83,7 +83,9 @@ function checkItem(it: unknown, where: string, caps: ReturnType<typeof importCap
       const d = ITEMS.AFFIX_POOL.find(x => x.key === a?.key);
       if (!d || seen.has(a.key)) { errs.push(`${where}: bad affix ${a?.key}`); continue; }
       seen.add(a.key);
-      if (typeof a.value !== 'number' || a.value < d.min * i.tier || a.value > d.max * i.tier) errs.push(`${where}: affix ${a.key}=${a.value} outside its roll`);
+      // items rolled before the tier curve grew linearly with tier, newer ones follow ITEMS.tierMul: accept both
+      const lo = Math.min(d.min * i.tier, Math.floor(d.min * ITEMS.tierMul(i.tier, !!d.pct)));
+      if (typeof a.value !== 'number' || a.value < lo || a.value > d.max * i.tier) errs.push(`${where}: affix ${a.key}=${a.value} outside its roll`);
     }
   }
   if (i.power !== undefined) {
