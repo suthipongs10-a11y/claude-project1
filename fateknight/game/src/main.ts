@@ -8,8 +8,10 @@ import { BattleScene } from './scenes/BattleScene';
 import { HubScene } from './scenes/HubScene';
 import { SummonScene } from './scenes/SummonScene';
 import { App } from './ui/app';
+import { bootCloud } from './net';
 
 async function start() {
+  const cloud = bootCloud(); // no-op unless an online server is configured (src/net/index.ts)
   // make sure the Thai/Latin UI font is ready before any Text is rasterised
   try {
     await Promise.all([
@@ -17,6 +19,7 @@ async function start() {
       document.fonts.load('600 20px Kanit', 'อัศวิน Knight 0123'),
     ]);
   } catch { /* fall back to system font */ }
+  await cloud;
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,

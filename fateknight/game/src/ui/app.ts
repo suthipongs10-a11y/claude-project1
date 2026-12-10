@@ -37,6 +37,7 @@ import { previewBattle, previewSkillId, type PreviewWhich } from '../core/previe
 import { skillOf, type PartyMember } from '../core/battle';
 import { towerSky } from './towerSky';
 import type { SkyOverride } from './skySchedule';
+import { netBadge } from '../net/ui';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
@@ -315,6 +316,7 @@ export class App {
         r.fateStones ? chip('fateStones', 'Fate Stone') : null,
         r.bossCore ? chip('bossCore', 'แก่นจ้าวหนาม (หลอมรวมระดับเทพ) • ได้จากบอสใหญ่ชั้น 10') : null,
       ),
+      netBadge(this),
       this.audioCtl(),
     );
     let body: HTMLElement;

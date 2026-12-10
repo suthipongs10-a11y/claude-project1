@@ -565,8 +565,13 @@ export function reliefIfNeeded(p: Profile): string | undefined {
 
 // ------------------------------------------------------------------ persistence
 const KEY = 'fateknight_profile_v1';
+export const PROFILE_KEY = KEY;
+/** optional listener after every local save (src/net cloud sync; unset = offline build, no effect) */
+let afterSave: (() => void) | undefined;
+export const onProfileSaved = (fn: (() => void) | undefined) => { afterSave = fn; };
 export function saveProfile(p: Profile) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage full / unavailable */ }
+  afterSave?.();
 }
 /** fill fields added after a save was written (boss cores) */
 export function migrateProfile(p: Profile) {
