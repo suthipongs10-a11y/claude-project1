@@ -7,7 +7,7 @@
  * the pre-deploy backup runs it without --prune.
  */
 import Database from 'better-sqlite3';
-import { createReadStream, createWriteStream, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
@@ -30,14 +30,16 @@ await db.backup(tmp);
 db.close();
 
 // sanity check the copy before keeping it
-const check = new Database(tmp, { readonly: true });
+// the copy inherits WAL mode; switch it to a plain rollback journal so no -wal/-shm files are left next to it
+const check = new Database(tmp);
+check.pragma('journal_mode = DELETE');
 const ok = (check.pragma('integrity_check', { simple: true }) as string) === 'ok';
 const accounts = (check.prepare('SELECT COUNT(*) AS n FROM accounts').get() as { n: number }).n;
 check.close();
-if (!ok) { unlinkSync(tmp); console.error(JSON.stringify({ msg: 'backup failed integrity check' })); process.exit(1); }
+if (!ok) { for (const f of [tmp, `${tmp}-wal`, `${tmp}-shm`]) if (existsSync(f)) unlinkSync(f); console.error(JSON.stringify({ msg: 'backup failed integrity check' })); process.exit(1); }
 
 await pipeline(createReadStream(tmp), createGzip({ level: 9 }), createWriteStream(out, { mode: 0o640 }));
-unlinkSync(tmp);
+for (const f of [tmp, `${tmp}-wal`, `${tmp}-shm`, `${tmp}-journal`]) if (existsSync(f)) unlinkSync(f);
 
 let pruned = 0;
 const cutoff = Date.now() - keepDays * 86_400_000;
