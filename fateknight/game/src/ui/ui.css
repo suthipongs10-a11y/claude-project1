@@ -308,6 +308,13 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .sm-ov { position: fixed; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .sm-ov.anim { cursor: pointer; }
 .fk .sm-skip { position: absolute; top: 12px; right: 14px; background: #0d0a12aa; border-color: #ffffff44; font-size: 15px; padding: 7px 16px; z-index: 2; }
+.sm-deity { position: absolute; bottom: max(7%, 36px); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 1; white-space: nowrap;
+  text-shadow: 0 0 6px #000, 0 0 14px #000, 0 2px 2px #000; animation: smdeity 0.9s ease-out both; }
+.sm-deity .sm-dt { font-size: clamp(10px, 1.6vh, 14px); color: #ffffffaa; letter-spacing: 2px; }
+.sm-deity .sm-dn { font-size: clamp(18px, 4.6vh, 36px); font-weight: 600; color: #fff; line-height: 1.15; text-shadow: 0 0 10px var(--dc), 0 0 22px var(--dc), 0 2px 3px #000; }
+.sm-deity .sm-dtl { font-size: clamp(11px, 2.3vh, 18px); color: var(--dc); filter: brightness(1.35); }
+.sm-deity .sm-dx { margin-top: 2px; font-size: clamp(10px, 1.8vh, 14px); color: #ffffffcc; }
+@keyframes smdeity { from { opacity: 0; transform: translate(-50%, -8px); letter-spacing: 6px; } to { opacity: 1; transform: translate(-50%, 0); } }
 .sm-hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: #ffffff77; font-size: 13px; letter-spacing: 1px; pointer-events: none; animation: smhint 2s ease-in-out infinite; }
 @keyframes smhint { 50% { opacity: .35; } }
 

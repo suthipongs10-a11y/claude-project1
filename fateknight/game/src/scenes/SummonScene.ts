@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
 import { SPRITES } from './BootScene';
 import { Vfx } from './Vfx';
+import { KIT_PAL } from './FxKit';
+import { DEITY, DEITY_FAMILIES, pickDeities, type DeityFamily, type DeityView } from './deities';
 
 /**
  * Summoning altar. The backdrop is the owner's temple painting (/ui-art/bg_summon_temple.webp, 1600x900
@@ -17,9 +19,11 @@ import { Vfx } from './Vfx';
  *             light one by one -> the knight forms as a silhouette of light, then its colours burn in
  *   r2+       both statues awaken (halo, eyes, sword ignite) and send beams into the dais; the knight
  *             kneels and slowly rises; r3+ god rays from the sky
- *   r4+       the God-Knight spirit (art/spirit_art.py) materialises in the sky opening, raises its power
- *             and drives it down into the dais (shockwave, runes blaze), then ascends as the knight appears
- *   r5+       a storm darkens the temple first and lightning strikes the statues awake; bigger, longer spirit
+ *   r4+       the knight-deity of the pulled knight's family (art/deity_art.py, scenes/deities.ts) descends
+ *             in the sky opening, facing the altar, raises its power and drives it down into the dais
+ *             (shockwave, runes blaze), then ascends as the knight appears
+ *   r5+       a storm darkens the temple first and lightning strikes the statues awake; deities of other
+ *             families stand with the primary one, turned towards the altar (r5 two, r6 four, r7 six)
  * Durations (tap -> reveal at 1x): ~4.5 / 5 / 6 / 7 / 8.5 / 9.5 / 10.5 / 12 s for rarities 0..7.
  * Timeline time runs on the scene clock so a tap speeds everything up (time, tweens, anims and particles
  * share one rate) and skip jumps to the end.
@@ -68,8 +72,16 @@ const CROSSES: [number, number][] = [632, 665, 705, 752, 801, 850, 897, 937, 967
   const d = (x - 800) / 170;
   return [x * BG, 250.5 - 2.5 * d * d] as [number, number];
 });
-/** spirit texture landmarks (fractions of spirit.webp) */
-const SP = { hand: [0.735, 0.44], halo: [0.51, 0.18], tip: [0.72, 0.86] };
+/** where the deities stand (world px, belt height): the primary at the centre above the dais (per rarity),
+ *  the others in pairs left / right of it, each turned to face the altar (the right one mirrored) */
+const MAIN_BELT = [0, 0, 0, 0, 134, 130, 128, 126];
+const SLOTS: { x: number; belt: number; a: number }[] = [
+  { x: 196, belt: 158, a: 1 }, { x: 444, belt: 158, a: 1 },
+  { x: 116, belt: 126, a: 0.95 }, { x: 524, belt: 126, a: 0.95 },
+  { x: 40, belt: 166, a: 0.95 }, { x: 600, belt: 166, a: 0.95 },
+];
+/** one deity on screen: its pieces live in a container (`c`) so it floats and bows as one */
+interface Deity { fam: DeityFamily; c: Phaser.GameObjects.Container; body: Img; aura: Img; halo: Img; m: DeityView; flip: boolean; at: (k: keyof DeityView) => [number, number] }
 
 // ------------------------------------------------------------------ pacing per rarity (ms at 1x)
 const GLIDE = [950, 1000, 1050, 1100, 1150, 1200, 1250, 1300];
@@ -79,7 +91,6 @@ const PILLAR = [480, 560, 600, 750];
 /** spirit: appear, lower its gaze, held blessing, raise, strike (fractions in spiritCall); it lingers LINGER after the strike */
 const SPIRIT = [0, 0, 0, 0, 3500, 4300, 5300, 6200];
 const LINGER = [0, 0, 0, 0, 1000, 1100, 1200, 1300];
-const SPIRIT_H = [0, 0, 0, 0, 205, 228, 250, 272];
 const SIL = [750, 800, 800, 850, 900, 950, 1000, 1100];
 const BURN = [800, 850, 900, 950, 1000, 1000, 1050, 1150];
 const STEP = [0, 0, 110, 125, 140, 170, 185, 200];
@@ -138,7 +149,9 @@ export class SummonScene extends Phaser.Scene {
   private kGlow?: Img;
   /** the light column the knight forms in (faded out as it arrives) */
   private column: Img[] = [];
-  private spiritImgs: Img[] = [];
+  private spiritImgs: (Img | Phaser.GameObjects.Container)[] = [];
+  /** the deities called by the current batch: [primary, ...others] */
+  private deities: DeityFamily[] = [];
   private idle: SummonIdleState = { stones: 0, oneOk: false, tenOk: false };
   private orbitT = 0;
   private ambT = 0;
@@ -164,11 +177,15 @@ export class SummonScene extends Phaser.Scene {
   preload() {
     const img = ['stone', 'crystal', 'bolt0', 'bolt1', 'bolt2', 'shock', 'rays', 'vignette'];
     for (const k of img) if (!this.textures.exists(`sm_${k}`)) this.load.image(`sm_${k}`, `assets/summon/${k}.png`);
-    if (!this.textures.exists('sm_spirit')) this.load.image('sm_spirit', 'assets/summon/spirit.webp');
+    for (const f of DEITY_FAMILIES) {
+      for (const v of ['f', 's']) if (!this.textures.exists(`dy_${f}_${v}`)) this.load.image(`dy_${f}_${v}`, `assets/summon/deity/${f}_${v}.webp`);
+      if (!this.textures.exists(`dy_halo_${f}`)) this.load.image(`dy_halo_${f}`, `assets/summon/deity/halo_${f}.png`);
+    }
   }
 
   create() {
-    for (const k of ['bolt0', 'bolt1', 'bolt2', 'shock', 'rays', 'vignette', 'spirit']) this.textures.get(`sm_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    for (const f of DEITY_FAMILIES) this.textures.get(`dy_halo_${f}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    for (const k of ['bolt0', 'bolt1', 'bolt2', 'shock', 'rays', 'vignette']) this.textures.get(`sm_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.makeShadowTexture();
     this.layer = this.add.layer();
     this.vfx = new Vfx(this, this.layer);
@@ -458,6 +475,7 @@ export class SummonScene extends Phaser.Scene {
     const best = pulls.reduce((a, b) => (b.rarity > a.rarity ? b : a), pulls[0]);
     const R = this.best = Math.max(0, Math.min(7, best.rarity));
     this.tier = tierOf(R);
+    this.deities = pickDeities(pulls, best);
     const col = RARITY_COL[R];
     const ten = pulls.length > 1;
     // the stones (and for x10 the crystal) glide into the dais
@@ -748,60 +766,67 @@ export class SummonScene extends Phaser.Scene {
     return t + ms;
   }
 
-  /** one ghost of the God-Knight: a soft aura layer and a core, revealed by a crop (pouring down from the halo) */
-  private ghost(x: number, top: number, h: number, col: number, alpha: number, depth: number, o: { flip?: boolean; rise?: number; ms: number; aura?: number }) {
-    const src = this.textures.get('sm_spirit').getSourceImage() as HTMLImageElement;
-    const tw = src.width, th = src.height, s = h / th;
-    const y0 = top + (o.rise ?? 18);
-    const aura = this.img('sm_spirit', x, y0, col, s * 1.07, s * 1.04, depth, 0).setOrigin(0.5, 0).setFlipX(!!o.flip);
-    const core = this.img('sm_spirit', x, y0, pale(col, 0.2), s, s, depth + 1, 0).setOrigin(0.5, 0).setFlipX(!!o.flip);
-    const layers = [aura, core];
-    // only the core is cropped (the soft aura just fades in); a line of light runs down the crop edge so it never reads as a hard cut
+  /** a knight-deity descends: its emblem halo opens behind it, a glow of its family colour wraps it and the
+   *  figure pours down from the head in light (a crop with a bright edge), then it floats there */
+  private deity(fam: DeityFamily, view: 'f' | 's', x: number, belt: number, o: { flip?: boolean; alpha?: number; depth: number; ms: number; rise?: number }): Deity {
+    const m = DEITY[fam][view], [w, h] = m.size, flip = !!o.flip, alpha = o.alpha ?? 1;
+    const pal = KIT_PAL[fam];
+    const ox = flip ? w - m.belt[0] : m.belt[0], oy = m.belt[1];
+    const c = this.own(this.add.container(x, belt + (o.rise ?? 26)).setDepth(o.depth));
+    const px = (p: [number, number]): [number, number] => [(flip ? w - p[0] : p[0]) - ox, p[1] - oy];
+    const [hx, hy] = px(m.halo);
+    const hs = (view === 'f' ? 0.62 : 0.46);
+    const halo = this.add.image(hx, hy, `dy_halo_${fam}`).setBlendMode(ADD).setTint(pal.b).setAlpha(0).setScale(hs * 0.3 * (view === 's' ? 0.8 : 1), hs * 0.3);
+    const aura = this.add.image(-ox + w / 2, -oy + h / 2, `dy_${fam}_${view}`).setFlipX(flip).setBlendMode(ADD)
+      .setTint(pal.a).setTintMode(Phaser.TintModes.FILL).setAlpha(0).setScale(1.05);
+    const body = this.add.image(-ox + w / 2, -oy + h / 2, `dy_${fam}_${view}`).setFlipX(flip).setAlpha(0);
+    c.add([halo, aura, body]);
+    body.setCrop(0, 0, w, 0);
+    const edge = this.add.image(-ox + w / 2, -oy, 'g_streak').setBlendMode(ADD).setTint(pale(pal.a, 0.5)).setScale(w * 0.8 / 128, 0.9).setAlpha(0);
+    c.add(edge);
     const v = { k: 0 };
-    core.setCrop(0, 0, tw, 0);
-    const edge = this.img('streak', x, y0, pale(col, 0.4), tw * s * 0.9 / 128, 0.8, depth + 2, 0);
-    this.tweens.add({ targets: edge, alpha: { from: 0, to: Math.min(0.55, alpha * 1.2) }, duration: o.ms * 0.15 });
+    this.tweens.add({ targets: edge, alpha: { from: 0, to: 0.8 }, duration: o.ms * 0.15 });
     this.tweens.add({ targets: v, k: 1, duration: o.ms, ease: 'Sine.easeInOut',
-      onUpdate: () => { core.setCrop(0, 0, tw, th * v.k); edge.setY(core.y + th * s * v.k); },
+      onUpdate: () => { body.setCrop(0, 0, w, h * v.k); edge.setY(-oy + h * Math.min(0.8, v.k)); },
       onComplete: () => this.tweens.add({ targets: edge, alpha: 0, duration: 250, onComplete: () => edge.destroy() }) });
-    this.tweens.add({ targets: aura, alpha: o.aura ?? alpha * 0.4, duration: o.ms });
-    this.tweens.add({ targets: core, alpha, duration: o.ms });
-    this.tweens.add({ targets: layers, y: top, duration: o.ms * 1.6, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: aura, scaleX: s * 1.12, scaleY: s * 1.08, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.spiritImgs.push(...layers);
-    /** a point on the ghost, from texture fractions (mirrored with the ghost) */
-    const at = (fx: number, fy: number) => [x + ((o.flip ? 1 - fx : fx) - 0.5) * tw * s, core.y + fy * th * s] as const;
-    return { aura, core, s, tw, th, at };
+    this.tweens.add({ targets: body, alpha, duration: o.ms * 0.6 });
+    this.tweens.add({ targets: aura, alpha: 0.5 * alpha, duration: o.ms * 0.5, onComplete: () => {
+      this.tweens.add({ targets: aura, alpha: 0.16 * alpha, scale: 1.03, duration: o.ms * 0.5, ease: 'Sine.easeOut', onComplete: () =>
+        this.tweens.add({ targets: aura, alpha: 0.3 * alpha, scale: 1.06, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) });
+    } });
+    this.tweens.add({ targets: halo, alpha: 0.8 * alpha, scaleX: hs * (view === 's' ? 0.8 : 1), scaleY: hs, duration: o.ms, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: halo, rotation: (flip ? -1 : 1) * Math.PI * 2, duration: 26000, repeat: -1 });
+    // descend into place, then float
+    this.tweens.add({ targets: c, y: belt, duration: o.ms * 1.4, ease: 'Sine.easeOut', onComplete: () =>
+      this.tweens.add({ targets: c, y: belt - 3, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) });
+    this.spiritImgs.push(c);
+    const at = (k: keyof DeityView): [number, number] => {
+      const [ax, ay] = px(m[k] as [number, number]);
+      return [c.x + ax, c.y + ay];
+    };
+    return { fam, c, body, aura, halo, m, flip, at };
   }
 
-  /** r4+: the God-Knight's spirit forms in the sky, lowers its gaze to the dais, holds its blessing, then
-   *  raises its power and drives it down; r5+ more spirits join, r7 a crowned giant watches from above */
+  /** r4+: the deity of the pulled knight's family descends over the dais, lowers its gaze, holds its blessing,
+   *  then raises its power and drives it down; r5+ deities of other families stand with it (2, 4, 6) */
   private spiritCall(R: number, col: number, t: number): number {
-    const ms = SPIRIT[R], h = SPIRIT_H[R];
-    const top = R >= 6 ? 2 : 8, x = AX;
+    const ms = SPIRIT[R];
     const appear = ms * 0.3, gaze = ms * 0.17, hold = ms * 0.18, raise = ms * 0.17, descend = ms - appear - gaze - hold - raise;
-    const coreA = R >= 6 ? 0.52 : 0.6;
-    let main!: ReturnType<SummonScene['ghost']>;
-    let wings: Img[] = [];
-    const flank: ReturnType<SummonScene['ghost']>[] = [];
+    const fams = this.deities.length ? this.deities : pickDeities([], { uuid: '', classId: '', rarity: R });
+    const prim = fams[0], pc = KIT_PAL[prim].a;
+    let main!: Deity;
+    const flank: Deity[] = [];
     this.at(t, () => {
       audio.play('sm_spirit', 0, 0.6 + (R - 4) * 0.12, (ms + LINGER[R] + 1200) / 1000);
       this.push(2, W / 2, H / 2, 700);
       // the clouds part for it
       if (R >= 5) this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: c.x + (c.x < AX ? -90 : 90), duration: 1400, ease: 'Sine.easeInOut', delay: i * 40 }));
       this.tweens.add({ targets: this.lv, sky: (R === 7 ? 0.6 : 0.4 + (R - 4) * 0.06), duration: appear });
-      this.skyGlow.setTint(col);
-      const back = this.img('flare', x, top + h * 0.32, col, 0.5, 0.8, D.spirit - 3, 0);
-      this.tweens.add({ targets: back, scaleX: 2.4 + (R - 4) * 0.3, scaleY: 3.4, alpha: 0.2, duration: appear, ease: 'Sine.easeOut' });
+      this.skyGlow.setTint(pc);
+      const back = this.img('flare', AX, MAIN_BELT[R] - 50, pc, 0.5, 0.8, D.spirit - 4, 0);
+      this.tweens.add({ targets: back, scaleX: 2.4 + (R - 4) * 0.3, scaleY: 3.2, alpha: 0.22, duration: appear, ease: 'Sine.easeOut' });
       this.spiritImgs = [back];
-      // r7: a crowned giant, faint, filling the sky behind everything
       if (R === 7) {
-        const g = this.ghost(x, -46, 390, col, 0.22, D.spirit - 2, { ms: appear * 1.2, aura: 0.12 });
-        const [cx, cy] = g.at(SP.halo[0], SP.halo[1]);
-        const crown = this.img('mc_crown', cx, cy + 46 - 18, pale(col, 0.3), 0.2, 0.2, D.spirit - 1, 0);
-        this.tweens.add({ targets: crown, scale: 0.75, alpha: 0.45, duration: appear * 1.2, ease: 'Sine.easeOut' });
-        this.tweens.add({ targets: crown, rotation: Math.PI * 2, duration: 20000, repeat: -1 });
-        this.spiritImgs.push(crown);
         // a second, counter-turning fan of rays: the sky opening blazes
         const rays = this.img('sm_rays', 322, -14, pale(col, 0.3), 3.2, 0, D.rays + 2, 0).setOrigin(0.5, 0);
         this.tweens.add({ targets: rays, scaleY: 1.8, alpha: 0.3, duration: appear, ease: 'Sine.easeOut' });
@@ -809,88 +834,82 @@ export class SummonScene extends Phaser.Scene {
         this.spiritImgs.push(rays);
         for (const [dt, bx] of [[0.2, 236], [0.5, 410], [0.8, 300]]) this.at(appear * dt, () => { this.bolt(bx, 70, col, 0.6); this.flash(120, 0xd8e0ff, 0.25); audio.play('sm_thunder', 0, 0.6); });
       }
-      main = this.ghost(x, top, h, col, coreA, D.spirit + 2, { ms: appear });
-      const echo = this.img('sm_spirit', x, top + 18, col, main.s * 1.015, main.s * 1.015, D.spirit + 1, 0).setOrigin(0.5, 0);
-      echo.setCrop(0, 0, main.tw, main.th);
-      this.tweens.add({ targets: echo, alpha: 0.14, y: top, duration: appear * 1.6, ease: 'Sine.easeOut' });
-      this.tweens.add({ targets: echo, x: x + 3, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.spiritImgs.push(echo);
-      // r5: the statues' own spirits rise behind them as dimmer echoes
-      if (R === 5) for (const i of [0, 1]) {
-        this.at(appear * 0.3, () => flank.push(this.ghost(PEDESTAL[i][0], 18, 158, col, 0.3, D.spirit - 1, { flip: i === 1, rise: 60, ms: appear })));
-      }
-      // r6+: two more spirits flank it, between it and the statues
-      if (R >= 6) for (const i of [0, 1]) {
-        this.at(appear * 0.25, () => flank.push(this.ghost(i ? 448 : 192, 16, 212, col, 0.4, D.spirit - 1, { flip: i === 1, rise: 40, ms: appear })));
-      }
+      main = this.deity(prim, 'f', AX, MAIN_BELT[R], { depth: D.spirit + 2, ms: appear });
+      // the others arrive in pairs, each from its own pillar of light
+      fams.slice(1).forEach((f, i) => this.at(appear * (0.22 + (i >> 1) * 0.16) + (i & 1) * 90, () => {
+        const s = SLOTS[i];
+        const sky = this.img('beam', s.x, s.belt + 30, KIT_PAL[f].a, 0.3, 0, D.spirit - 3, 0.5).setOrigin(0.5, 1);
+        this.tweens.add({ targets: sky, scaleY: (s.belt + 40) / 384, duration: 300, ease: 'Cubic.easeOut', onComplete: () =>
+          this.tweens.add({ targets: sky, alpha: 0, scaleX: 0.05, duration: 700, ease: 'Sine.easeIn' }) });
+        this.vfx.flare(s.x, s.belt - 40, KIT_PAL[f].a, 0.9, 500);
+        flank.push(this.deity(f, 's', s.x, s.belt, { flip: s.x > AX, alpha: s.a, depth: D.spirit + 3 - (i >> 1) * 0.1, ms: appear * 0.8, rise: 18 }));
+        audio.play('sm_glint', 0, 0.5);
+      }));
       // motes drift up around it, mist curls at its feet
-      this.seqEmitter(this.add.particles(x, top + h * 0.45, 'g_orb', {
-        x: { min: -main.tw * main.s * 0.45, max: main.tw * main.s * 0.45 }, y: { min: -h * 0.4, max: h * 0.4 }, lifespan: { min: 1200, max: 2200 },
+      const hw = DEITY[prim].f.size[0] * 0.35;
+      this.seqEmitter(this.add.particles(AX, MAIN_BELT[R] - 30, 'g_orb', {
+        x: { min: -hw, max: hw }, y: { min: -80, max: 80 }, lifespan: { min: 1200, max: 2200 },
         speedY: { min: -26, max: -8 }, speedX: { min: -6, max: 6 }, scale: { start: 0.28, end: 0 }, alpha: { start: 0.9, end: 0 },
-        tint: [col, 0xffffff, pale(col, 0.5)], frequency: Math.max(35, 80 - (R - 4) * 14), blendMode: ADD,
+        tint: [pc, 0xffffff, pale(pc, 0.5)], frequency: Math.max(35, 80 - (R - 4) * 14), blendMode: ADD,
       }).setDepth(D.spirit + 4), ms + LINGER[R]);
-      this.seqEmitter(this.add.particles(x, top + h * 0.86, 'g_flare', {
-        x: { min: -main.tw * main.s * 0.3, max: main.tw * main.s * 0.3 }, lifespan: 1800, speedX: { min: -14, max: 14 }, speedY: { min: -6, max: 2 },
-        scale: { start: 0.25, end: 0.6 }, alpha: { start: 0.3, end: 0 }, tint: col, frequency: 150, blendMode: ADD,
+      this.seqEmitter(this.add.particles(AX, MAIN_BELT[R] + 48, 'g_flare', {
+        x: { min: -hw * 0.8, max: hw * 0.8 }, lifespan: 1800, speedX: { min: -14, max: 14 }, speedY: { min: -6, max: 2 },
+        scale: { start: 0.25, end: 0.6 }, alpha: { start: 0.3, end: 0 }, tint: pc, frequency: 150, blendMode: ADD,
       }).setDepth(D.spirit + 4), ms + LINGER[R]);
       this.shake(appear, 0.0015 + (R - 4) * 0.0005);
     });
-    // it lowers its gaze to the dais: the figure leans down towards it and wings of light unfold
+    // it lowers its gaze to the dais: the figure bows a little towards it and its halo flares
     this.at(t + appear, () => {
-      const layers = this.spiritImgs.filter(o => o.texture.key === 'sm_spirit' && o.depth >= D.spirit + 1);
-      this.tweens.add({ targets: layers, y: '+=12', duration: gaze, ease: 'Sine.easeInOut' });
-      const [wx, wy] = main.at(0.5, 0.33);
-      wings = [-1, 1].flatMap(side => this.featherWing(wx + side * 10, wy + 14, side, main.th * main.s * 0.5, col, 0.65, D.spirit, gaze));
-      this.spiritImgs.push(...wings);
+      this.tweens.add({ targets: main.c, y: '+=10', duration: gaze, ease: 'Sine.easeInOut' });
+      const [hx, hy] = main.at('halo');
+      this.vfx.flare(hx, hy, KIT_PAL[prim].b, 0.9, 700);
+      this.tweens.add({ targets: main.halo, scale: '*=1.18', duration: gaze, yoyo: true, ease: 'Sine.easeInOut' });
       // its gaze lands on the dais: the crosses answer
       for (const c of this.cross) this.tweens.add({ targets: c, v: 1.1, duration: 300, yoyo: true });
       this.vfx.ring(AX, DAIS.y, col, 110, 900, 0.14);
       audio.play('sm_rune', 0, 0.7, 4);
+      this.game.events.emit('summon-deity', fams.map(f => ({ fam: f, name: DEITY[f].name, title: DEITY[f].title, col: KIT_PAL[f].a })));
     });
-    // the held blessing: rings of light radiate from its heart, its halo and wings flare
+    // the held blessing: rings of light radiate from its heart, the blessing hand shines
     this.at(t + appear + gaze, () => {
-      const [hx, hy] = main.at(0.5, 0.34);
-      const [hlx, hly] = main.at(SP.halo[0], SP.halo[1]);
+      const [cx, cy] = main.at('chest');
       const n = 3 + (R >= 6 ? 1 : 0);
       for (let k = 0; k < n; k++) this.at(k * hold / n, () => {
-        this.vfx.shock(hx, hy, col, 70 + k * 25 + (R - 4) * 10, 900);
+        this.vfx.shock(cx, cy, pc, 70 + k * 25 + (R - 4) * 10, 900);
         this.vfx.ring(AX, DAIS.y, col, 60 + k * 20, 700, 0.14);
         audio.play('sm_rune', 0, 0.45, 5 + k);
       });
-      this.vfx.flare(hlx, hly, col, 0.55, 700);
-      this.tweens.add({ targets: wings, alpha: '*=1.5', duration: hold * 0.4, yoyo: true, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: main.core, alpha: coreA + 0.12, duration: hold * 0.5, yoyo: true });
+      const [bx, by] = main.at('bless');
+      this.vfx.flare(bx, by, pc, 0.7, 700);
+      this.vfx.star(bx, by, pale(pc, 0.5), 0.6, 600);
+      this.tweens.add({ targets: main.aura, alpha: 0.6, duration: hold * 0.4, yoyo: true, ease: 'Sine.easeInOut' });
       audio.play('sm_glint', 0, 0.8);
-      // r6+: the flanking spirits cross their beams over the dais
+      // r6+: the other deities send their blessing from their hands onto the dais
       if (R >= 6) flank.forEach((f, i) => {
-        const [sx, sy] = f.at(SP.hand[0], SP.hand[1]);
-        this.beamTo(sx, sy, AX + (i ? -36 : 36), DAIS.y - 2, col, R, 4 + R - 6, 320);
+        const [sx, sy] = f.at('bless');
+        this.beamTo(sx, sy, AX + (f.flip ? 1 : -1) * (14 + (i >> 1) * 10), DAIS.y - 2, KIT_PAL[f.fam].a, R, 3 + R - 6, 320);
       });
     });
-    // it raises its power: the blade ignites, a star of light gathers in its hands and lifts overhead
+    // it raises its power: its weapon flashes, a star of light gathers in its blessing hand and lifts overhead
     let orb!: Img, star!: Img;
     this.at(t + appear + gaze + hold, () => {
-      const [hx, hy] = main.at(SP.hand[0], SP.hand[1]);
-      const layers = this.spiritImgs.filter(o => o.texture.key === 'sm_spirit' && o.depth >= D.spirit + 1);
-      this.tweens.add({ targets: [...layers, ...wings], y: '-=20', duration: raise, ease: 'Sine.easeInOut' });
-      const tipY = main.core.y + SP.tip[1] * main.th * main.s;
-      const blade = this.img('beam', hx, hy, pale(col, 0.4), 0.14, 0, D.spirit + 4, 0.8).setOrigin(0.5, 0).setRotation(0.02);
-      this.tweens.add({ targets: blade, scaleY: (tipY - hy) / 384, duration: 320, ease: 'Cubic.easeOut' });
-      this.tweens.add({ targets: blade, y: '-=20', duration: raise, ease: 'Sine.easeInOut' });
-      this.spiritImgs.push(blade);
-      const [hlx, hly] = main.at(SP.halo[0], SP.halo[1]);
+      const [hx, hy] = main.at('bless');
+      const [tx, ty] = main.at('tip');
+      this.vfx.star(tx, ty, pale(pc, 0.5), 0.9, 600);
+      this.tweens.add({ targets: main.c, y: '-=18', duration: raise, ease: 'Sine.easeInOut' });
+      const [hlx, hly] = main.at('halo');
       // kept small and below full strength so it reads as a star, not a white blot
-      orb = this.img('flare', hx, hy, col, 0.1, 0.1, D.light + 6, 0.45);
-      star = this.img('star', hx, hy, pale(col, 0.5), 0.05, 0.05, D.light + 7, 0.6);
+      orb = this.img('flare', hx, hy, pc, 0.1, 0.1, D.light + 6, 0.45);
+      star = this.img('star', hx, hy, pale(pc, 0.5), 0.05, 0.05, D.light + 7, 0.6);
       this.tweens.add({ targets: orb, scale: 0.42 + (R - 4) * 0.05, duration: raise, ease: 'Sine.easeIn' });
       this.tweens.add({ targets: star, scale: 0.22 + (R - 4) * 0.03, rotation: 2, duration: raise, ease: 'Sine.easeIn' });
-      this.tweens.add({ targets: [orb, star], y: Math.max(16, hly - 50), x: hlx, duration: raise, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: [orb, star], y: Math.max(16, hly - 58), x: hlx, duration: raise, ease: 'Sine.easeInOut' });
       this.seqEmitter(this.add.particles(0, 0, 'g_orb', {
         follow: orb, emitZone: { type: 'edge', source: new Phaser.Geom.Circle(0, 0, 26), quantity: 24 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
-        lifespan: 380, speed: 0, scale: { start: 0.26, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [col, 0xffffff], frequency: 30, blendMode: ADD,
+        lifespan: 380, speed: 0, scale: { start: 0.26, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [pc, 0xffffff], frequency: 30, blendMode: ADD,
       }).setDepth(D.light + 5), raise);
-      // r5: the statues' spirits send their light to the star
-      if (R === 5) flank.forEach(f => { const [sx, sy] = f.at(SP.hand[0], SP.hand[1]); this.beamTo(sx, sy, hlx, Math.max(16, hly - 50), col, R, 3, 300); });
+      // r5: the two deities at its side send their light to the star
+      if (R === 5) flank.forEach(f => { const [sx, sy] = f.at('bless'); this.beamTo(sx, sy, hlx, Math.max(16, hly - 58), KIT_PAL[f.fam].a, R, 3, 300); });
       audio.play('sm_rise', 0, 0.8);
       this.shake(raise, 0.002 + (R - 4) * 0.0008);
     });
@@ -900,7 +919,7 @@ export class SummonScene extends Phaser.Scene {
       const col2 = this.img('beam', AX, DAIS.y, col, 0.36, 0, D.light + 3, 0.45).setOrigin(0.5, 1);
       const core2 = this.img('beam', AX, DAIS.y, 0xffffff, 0.1, 0, D.light + 4, 0.45).setOrigin(0.5, 1);
       this.column.push(col2, core2);
-      const tr = this.vfx.trail(orb, 'orb', [col, 0xffffff], 0.6, 12, 500);
+      const tr = this.vfx.trail(orb, 'orb', [pc, 0xffffff], 0.6, 12, 500);
       this.seq.push(tr.em);
       this.tweens.add({ targets: [orb, star], x: AX, y: DAIS.y - 6, duration: descend, ease: 'Cubic.easeIn',
         onUpdate: () => { const hh = (orb.y - y0) / 384; col2.setScale(col2.scaleX, Math.max(0, (DAIS.y - y0) / 384 - hh)); col2.setY(DAIS.y); core2.setScale(0.1, col2.scaleY); },
@@ -908,17 +927,17 @@ export class SummonScene extends Phaser.Scene {
       });
       this.tweens.add({ targets: [col2, core2], alpha: 0.6, duration: descend });
       this.at(descend * 0.4, () => this.tweens.add({ targets: [col2], scaleX: 0.75 + (R - 4) * 0.06, duration: descend * 0.6 }));
-      // the spirit bows with the strike
-      const layers = this.spiritImgs.filter(o => o.texture.key === 'sm_spirit' && o.depth >= D.spirit + 1);
-      this.tweens.add({ targets: [...layers, ...wings], y: '+=16', duration: descend, ease: 'Cubic.easeIn' });
+      // every deity bows with the strike
+      this.tweens.add({ targets: [main.c, ...flank.map(f => f.c)], y: '+=14', duration: descend, ease: 'Cubic.easeIn' });
       audio.play('sm_fall', 0, 0.8);
     });
-    // it lingers over the newcomer, then ascends and fades while the knight forms
+    // they linger over the newcomer, then ascend and fade while the knight forms
     this.at(t + ms + LINGER[R], () => {
       const imgs = this.spiritImgs;
       for (const o of imgs) this.tweens.killTweensOf(o);
       this.tweens.add({ targets: imgs, alpha: 0, y: '-=30', duration: 1500 + (R - 4) * 200, ease: 'Sine.easeIn' });
       this.tweens.add({ targets: this.lv, sky: 0.12, duration: 1500 });
+      this.game.events.emit('summon-deity', []);
     });
     return t + ms;
   }
@@ -1138,6 +1157,7 @@ export class SummonScene extends Phaser.Scene {
     for (const t of this.timers) t.remove(false);
     this.timers = [];
     this.stopUntil = 0;
+    this.game.events.emit('summon-deity', []);
     this.clearSeq([this.knight, this.aura, this.kShadow, this.kGlow].filter(Boolean) as Phaser.GameObjects.GameObject[]);
     if (!this.knight) this.spawnKnight(p, 'kneel', 3);
     const k = this.knight!;
