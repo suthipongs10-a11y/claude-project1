@@ -17,6 +17,7 @@ export interface BattleInit { state: BattleState; title: string; sub: string; ba
    *  and emits 'preview-done' (never 'battle-done' / 'battle-persist': nothing is saved or rewarded) */
   preview?: { unit: string; skill: string } }
 import { SPRITES } from './BootScene';
+import { walkTimeScale } from './walkGait';
 import { COL, Vfx } from './Vfx';
 import { SkillFx, type FxUnit } from './SkillFx';
 import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
@@ -36,7 +37,6 @@ interface View {
   spr: Phaser.GameObjects.Sprite;
   anim: string;
   lockUntil: number; // sim time until which a one-shot anim (hit) keeps playing
-  dustT: number;
   dead: boolean;
   /** visual-only offset (lunge, recoil, knock-back); the simulation position is untouched */
   ox: number; oy: number;
@@ -62,6 +62,8 @@ interface View {
   baseTint?: number;
   /** turned to stone (boss gimmick): the pose freezes grey until the stone ends or shatters */
   stone?: boolean;
+  /** walk cadence (presentation only): last sim position / time, smoothed ground speed (px/s), last walk frame */
+  gait?: { x: number; y: number; t: number; v: number; f: number };
 }
 
 const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
@@ -346,7 +348,7 @@ export class BattleScene extends Phaser.Scene {
     {
       const spr = this.add.sprite(u.x, u.y, u.sprite, 0);
       this.world.add(spr);
-      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dustT: 0, dead: false, ox: 0, oy: 0, sx: 0, sy: 0, barkAt: -9999, alt: false, auraT: 0 };
+      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dead: false, ox: 0, oy: 0, sx: 0, sy: 0, barkAt: -9999, alt: false, auraT: 0 };
       const r = u.side === 'p' ? u.rarity ?? 0 : 0;
       const col = u.side === 'p' ? CLASS_COL[u.defId] ?? 0x7ff3ff : FOE_COL[u.defId] ?? 0xff5a4a;
       const size = u.boss ? 104 : u.side === 'p' ? 46 + r * 2 : 42;
@@ -422,9 +424,40 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Walk cadence (presentation only): play the walk at the rate that keeps the planted foot still for the unit's
+   * actual ground speed (clamped to the sheet's cadence range: brisk for people, slow and heavy for big bosses),
+   * and puff dust where a foot strikes. Speed is measured from the simulation positions in sim time, so the
+   * battle speed setting (x1 / x2) needs no special case: the global anim time scale covers it.
+   */
+  private stride(v: View, u: Unit) {
+    const m = this.meta(v, 'walk');
+    const now = this.st.time;
+    // (re)start the measurement after a pause in the walk (an action, a stun) instead of averaging across it
+    if (!v.gait || now - v.gait.t > 0.25) v.gait = { x: u.x, y: u.y, t: now, v: v.gait?.v ?? -1, f: -1 };
+    const g = v.gait;
+    const dt = now - g.t;
+    if (dt > 0) {
+      const sp = Math.hypot(u.x - g.x, u.y - g.y) / dt;
+      g.v = g.v < 0 ? sp : g.v + (sp - g.v) * Math.min(1, dt / 0.15);
+      g.x = u.x; g.y = u.y; g.t = now;
+    }
+    if (g.v >= 0) v.spr.anims.timeScale = walkTimeScale(m, g.v);
+    const f = (v.spr.anims.currentFrame?.index ?? 1) - 1;
+    if (f !== g.f) {
+      g.f = f;
+      if (m.plant?.includes(f)) {
+        // the striking foot lands about a quarter stride ahead of the pivot
+        const reach = (m.stride ?? 40) / 4, big = u.boss;
+        this.fx('fx', 'dust', u.x + u.face * reach * 0.8, u.y - (big ? 4 : 6), 0xffffff, big ? 1.5 : 0.9, u.face);
+      }
+    }
+  }
+
   private play(v: View, anim: string, force = false, cfg?: { frameRate?: number; startFrame?: number }) {
     if (!force && v.anim === anim) return;
     v.anim = anim;
+    if (anim !== 'walk') v.spr.anims.timeScale = 1; // only the walk is rate-matched to the ground speed
     const key = `${v.unit.sprite}:${anim}`;
     if (cfg) v.spr.play({ key, ...cfg });
     else v.spr.play(key);
@@ -673,9 +706,8 @@ export class BattleScene extends Phaser.Scene {
         }
         if (u.moving) {
           this.play(v, 'walk');
-          v.dustT -= 1 / 60;
-          if (v.dustT <= 0) { v.dustT = 0.22; this.fx('fx', 'dust', u.x - u.face * 6, u.y - 6, 0xffffff, 1, u.face); }
-        } else this.play(v, 'idle');
+          this.stride(v, u);
+        } else { this.play(v, 'idle'); v.gait = undefined; }
       }
       if (!u.boss) this.drawBars(u, v.sx, v.sy);
     }

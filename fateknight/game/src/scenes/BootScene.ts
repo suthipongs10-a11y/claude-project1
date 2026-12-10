@@ -7,8 +7,9 @@ export interface SheetMeta {
   file: string;
   cell: number;
   pivot: [number, number];
-  /** contact: frame the action lands on (the scene aligns it with the engine's strike); air: airborne frames */
-  anims: Record<string, { row: number; frames: number; fps: number; contact?: number; air?: number[] }>;
+  /** contact: frame the action lands on (the scene aligns it with the engine's strike); air: airborne frames;
+   *  walk only: stride = sheet px covered per cycle, plant = foot-strike frames, hz = cadence range (cycles/s) */
+  anims: Record<string, { row: number; frames: number; fps: number; contact?: number; air?: number[]; stride?: number; plant?: number[]; hz?: [number, number] }>;
 }
 export const SPRITES = manifest as unknown as Record<string, SheetMeta>;
 

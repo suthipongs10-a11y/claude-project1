@@ -13,7 +13,7 @@ sys.path.insert(0, HERE)
 
 from PIL import Image  # noqa: E402
 
-from anims import ANIMS, KNIGHT_ANIMS, FPS, contact_for, air_for  # noqa: E402
+from anims import ANIMS, KNIGHT_ANIMS, BOSS_ANIMS, BOSS_GAIT_S, FPS, contact_for, air_for, walk_gait  # noqa: E402
 from characters import KNIGHTS, ENEMIES, BOSSES, MINION_SPECS, BOSS_SIZE  # noqa: E402
 from pixel import sheet  # noqa: E402
 from rig import Rig  # noqa: E402
@@ -39,11 +39,14 @@ def build_humanoid(key, spec, S=1.0, cell=96, extra=None):
     # `extra` rows (knights: summon kneel / rise / fall) go after the shared rows, so row indices of
     # existing animations never move and enemy sheets are unchanged
     anims = {**ANIMS, **(extra or {})}
+    heavy = S >= BOSS_GAIT_S
+    if heavy:   # big bosses: heavy gait (same row, same frame count)
+        anims.update(BOSS_ANIMS)
     frames = {name: [rig.draw(dict(p, ph=i)) for i, p in enumerate(fn(spec))] for name, fn in anims.items()}
-    return frames, cell
+    return frames, cell, walk_gait(S, heavy, mounted=bool(spec.mount))
 
 
-def save(key, frames, cell, manifest, pivot, spec=None):
+def save(key, frames, cell, manifest, pivot, spec=None, gait=None):
     img, meta = sheet(frames, cell)
     os.makedirs(os.path.join(OUT, 'sprites'), exist_ok=True)
     save_sheet(img, os.path.join(OUT, 'sprites', key))
@@ -56,6 +59,10 @@ def save(key, frames, cell, manifest, pivot, spec=None):
             meta[k]['contact'] = c
         if air:
             meta[k]['air'] = air
+    if gait and 'walk' in meta:
+        # walk: sheet px the body covers per cycle, foot-strike frames, cadence range (the scene matches the
+        # cadence to the unit's ground speed inside that range)
+        meta['walk'].update(gait)
     manifest[key] = {'file': f'sprites/{key}.webp', 'cell': cell, 'pivot': pivot, 'anims': meta}
     return img
 
@@ -89,17 +96,17 @@ def main_only(keys):
     for key in keys:
         if key in ENEMIES or key in MINION_SPECS:
             spec = ENEMIES.get(key) or MINION_SPECS[key]
-            f, cell = build_humanoid(key, spec)
-            im = save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec)
+            f, cell, sd = build_humanoid(key, spec)
+            im = save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec, sd)
         elif key in BOSSES:
             S, c = BOSS_SIZE.get(key, (1.5, 144))
-            f, cell = build_humanoid(key, BOSSES[key], S=S, cell=c)
-            im = save(key, f, cell, manifest, [round(c * 0.42), round(c - 10 * S)], BOSSES[key])
+            f, cell, sd = build_humanoid(key, BOSSES[key], S=S, cell=c)
+            im = save(key, f, cell, manifest, [round(c * 0.42), round(c - 10 * S)], BOSSES[key], sd)
         else:
             row = next(b for b in BEASTS if b[0] == key)
             _, sp, pal, K, cell, x0, y0 = row
             f, cell = bb.build(sp, pal, K, cell, x0, y0)
-            im = save(key, f, cell, manifest, [x0, y0])
+            im = save(key, f, cell, manifest, [x0, y0], gait=bb.walk_gait(sp, K))
         done.append((key, im))
     with open(path, 'w') as fh:
         json.dump(manifest, fh, indent=1)
@@ -119,29 +126,29 @@ def main():
     manifest: dict = {}
     previews = []
     for key, spec in KNIGHTS.items():
-        f, cell = build_humanoid(key, spec, extra=KNIGHT_ANIMS)
-        previews.append(save(f'knight_{key}_base', f, cell, manifest, [round(cell * 0.42), cell - 10], spec))
+        f, cell, sd = build_humanoid(key, spec, extra=KNIGHT_ANIMS)
+        previews.append(save(f'knight_{key}_base', f, cell, manifest, [round(cell * 0.42), cell - 10], spec, sd))
     for key, spec in ENEMIES.items():
-        f, cell = build_humanoid(key, spec)
-        previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec))
+        f, cell, sd = build_humanoid(key, spec)
+        previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec, sd))
     for key, spec in MINION_SPECS.items():
-        f, cell = build_humanoid(key, spec)
-        previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec))
+        f, cell, sd = build_humanoid(key, spec)
+        previews.append(save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec, sd))
     f, cell = beast.build_thorn_beast()
-    previews.append(save('e_thorn_beast', f, cell, manifest, [48, 86]))
+    previews.append(save('e_thorn_beast', f, cell, manifest, [48, 86], gait=beast.walk_gait()))
     f, cell = beast.build_thorn_beast(beast.WOLF)
-    previews.append(save('e_briar_wolf', f, cell, manifest, [48, 86]))
+    previews.append(save('e_briar_wolf', f, cell, manifest, [48, 86], gait=beast.walk_gait()))
     f, cell = beast.build_thorn_beast(beast.WYRM)
-    previews.append(save('minion_bone_wyrm', f, cell, manifest, [48, 86]))
+    previews.append(save('minion_bone_wyrm', f, cell, manifest, [48, 86], gait=beast.walk_gait()))
     # tower beasts (scalable quadruped rig): regular foes at K=1, the pup smaller, the beast bosses big
     import beast_boss as bb
     for key, sp, pal, K, cell, x0, y0 in BEASTS:
         f, cell = bb.build(sp, pal, K, cell, x0, y0)
-        previews.append(save(key, f, cell, manifest, [x0, y0]))
+        previews.append(save(key, f, cell, manifest, [x0, y0], gait=bb.walk_gait(sp, K)))
     for key, spec in BOSSES.items():
         S, c = BOSS_SIZE.get(key, (1.5, 144))
-        f, cell = build_humanoid(key, spec, S=S, cell=c)
-        previews.append(save(key, f, cell, manifest, [round(c * 0.42), round(c - 10 * S)], spec))
+        f, cell, sd = build_humanoid(key, spec, S=S, cell=c)
+        previews.append(save(key, f, cell, manifest, [round(c * 0.42), round(c - 10 * S)], spec, sd))
     os.makedirs(os.path.join(OUT, 'bg'), exist_ok=True)
     bg = background.whispering_woods()
     bg.save(os.path.join(OUT, 'bg', 'bg_whispering_woods.png'))

@@ -204,6 +204,8 @@ def base_pose(spec: Spec) -> dict:
 
 # rider hip height above the ground per mount
 MOUNT_SCALE = 1.2
+# walk: hoof reach in front of / behind its rest spot (mount units): a body travel of 4*reach per cycle
+MOUNT_REACH = 5.0
 MOUNT_SEAT = {k: v * MOUNT_SCALE for k, v in {'horse': 25, 'pegasus': 25, 'unicorn': 25, 'nightmare': 25, 'griffin': 25,
                                               'chariot': 23, 'raptor': 24, 'mammoth': 31, 'serpent': 18}.items()}
 
@@ -702,6 +704,15 @@ class Rig:
         sw = pose['cape']
         ph = pose.get('ph', 0)
         gait = max(-0.7, min(0.7, math.sin(ph * 1.3) * 0.4 + sw * 0.3))
+        mph = pose.get('mph')   # walk cycle phase (0..1): hooves plant and swing in a real stride
+
+        def stride(phase):
+            """hoof offset and lift for a leg pair (phase sign picks the pair) at the walk phase"""
+            t = (mph + (0.0 if phase > 0 else 0.5)) % 1.0
+            if t < 0.5:
+                return MOUNT_REACH - 4 * MOUNT_REACH * t, 0.0
+            k = (t - 0.5) / 0.5
+            return -MOUNT_REACH + 2 * MOUNT_REACH * k, 2.5 * math.sin(math.pi * k)
         ox = o[0] + (13 * S if kind == 'chariot' else 0)
         vy = 0.85 if kind == 'mammoth' else 1.0
         M = lambda x, y: (ox + x * S, o[1] + y * vy * S)
@@ -710,8 +721,13 @@ class Rig:
         def leg(x, top, phase, dk, w=2.4, talon=False, hoof=True, ramp=None):
             a = gait * phase
             hipp = M(x, top)
-            knee = M(x + a * 2, top * 0.45)
-            foot = M(x + a * 3.5 - 0.5, -1)
+            if mph is not None:
+                fo, up = stride(phase)
+                knee = M(x + fo * 0.45 + up * 0.4, top * 0.45 - up * 0.5)
+                foot = M(x + fo - 0.5, -1 - up)
+            else:
+                knee = M(x + a * 2, top * 0.45)
+                foot = M(x + a * 3.5 - 0.5, -1)
             im, d = cv.new(); limb(d, [hipp, knee, foot], w * S)
             cv.add(im, ramp or coat, darken=dk, sep=not dk)
             im, d = cv.new()
@@ -837,6 +853,9 @@ class Rig:
             # near leg: a big digitigrade hind leg with a sickle claw
             a = gait
             hipp, knee, hock, foot = M(0, -18), M(4 + a, -11), M(1 + a * 2, -4), M(4 + a * 3, -1)
+            if mph is not None:   # the near leg strides half a cycle against the far one
+                fo, up = stride(-1)
+                knee, hock, foot = M(4 + fo * 0.35, -11 - up * 0.3), M(1 + fo * 0.7, -4 - up * 0.8), M(4 + fo, -1 - up)
             im, d = cv.new(); taper(d, [hipp, knee, hock, foot], 4 * S, 1.6 * S)
             cv.add(im, coat, sep=True)
             im, d = cv.new()
