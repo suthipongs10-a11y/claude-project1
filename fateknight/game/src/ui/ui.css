@@ -1,13 +1,13 @@
-/* FATEKNIGHT Citadel / tower UI — gothic knight order: navy stone, gold filigree, steel. Readable Thai (Kanit). Mobile-first.
+/* FATEKNIGHT Citadel / tower UI — gothic knight order: navy stone, gold filigree, steel. Readable Thai (UI font: src/ui/font.ts). Mobile-first.
    Illustrated art lives in /ui-art (absolute paths: served from its own host in production). */
 :root {
   --bg: #070b18; --panel: #0d1530f2; --panel2: #121b38; --line: #34426a; --text: #ece6d6; --dim: #a9b0c4;
   --gold: #f0c860; --gold2: #b8892f; --red: #ff6a6a; --green: #7cf08a; --cyan: #7ff3ff; --violet: #b98aff; --steel: #8e99b3;
   --r0: #b9b4c4; --r1: #7cd98a; --r2: #6aa8ff; --r3: #c07cff; --r4: #ffb040; --r5: #ff5a8a; --r6: #fff2a0; --r7: #7ff3ff;
-  --serif: 'Cinzel', 'Trajan Pro', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, Kanit, serif;
+  --serif: 'Cinzel', 'Trajan Pro', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, var(--fk-font, sans-serif), serif;
   --goldtext: linear-gradient(180deg, #fff6d0 0%, #f6d77a 40%, #c8912c 58%, #f3d27e 100%);
 }
-.fk { font-family: Kanit, sans-serif; color: var(--text); font-size: 14px; user-select: none; -webkit-tap-highlight-color: transparent; }
+.fk { font-family: var(--fk-font, sans-serif); color: var(--text); font-size: 14px; user-select: none; -webkit-tap-highlight-color: transparent; }
 #ui { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
 #ui.hidden { display: none; }
 /* per-tab scene: one fixed backdrop + a darkening vignette */
@@ -729,7 +729,7 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .anvil .ipow.q5 { border-color: #ff4a4a66; background: #2a080866; }
 .ti .pw { position: absolute; left: -10px; bottom: -2px; font-size: 13px; color: #ffb066; text-shadow: 0 0 4px #ff9a3a, 0 1px 1px #000; }
 .itile.q5 .ti .pw { color: #ff7070; text-shadow: 0 0 5px #ff3030, 0 1px 1px #000; }
-.ti .ck { position: absolute; right: -10px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; font: 700 14px/20px Kanit, sans-serif;
+.ti .ck { position: absolute; right: -10px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; font: 700 14px/20px var(--fk-font, sans-serif);
   color: #0a2410; background: linear-gradient(#a8ffbc, #3fbf5a); border: 1px solid #0f3a1a; box-shadow: 0 0 8px #4fd06a; }
 .itile.tick { border-color: #6aff8a; box-shadow: 0 0 0 1px #000, 0 0 12px #4fd06a99, inset 0 0 16px #4fd06a33; }
 .itile.locked { opacity: .38; cursor: not-allowed; }

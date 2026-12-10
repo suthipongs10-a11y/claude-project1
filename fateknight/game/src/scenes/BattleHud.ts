@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BREAK, type BattleState, type Unit } from '../core/battle';
 import { CLASSES, ENEMIES } from '../core/data';
 import { GLYPH } from '../ui/icons';
+import { UI_FONT_STACK } from '../ui/font';
 import { SPRITES } from './BootScene';
 import type { Rect } from './layout';
 
@@ -13,7 +14,7 @@ import type { Rect } from './layout';
  * Drawn in UI-camera pixels (1280x720), sized to stay legible when the canvas is scaled to a phone.
  */
 
-const FONT = 'Kanit, sans-serif';
+const FONT = UI_FONT_STACK;
 const W = 1280;
 export const TOP_H = 44;
 const ROW_Y = TOP_H + 6;
