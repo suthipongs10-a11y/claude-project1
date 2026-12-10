@@ -25,6 +25,10 @@ import { DEITY, DEITY_FAMILIES, pickDeities, type DeityFamily, type DeityView } 
  *   r5+       a storm darkens the temple first and lightning strikes the statues awake; deities of other
  *             families stand with the primary one in a tiered choir, turned towards the altar (r5 two, r6
  *             four, r7 six)
+ *   family stone (หินตระกูล, `pull.stone`): the stone that glides in wears the family colour, and the
+ *             family's deity always descends: below Legendary as a lighter, smaller lone figure in place of
+ *             the pillar; from Legendary up the normal ceremony (its family is already the primary one).
+ *             Presentation only: the pull was decided before anything plays.
  * Durations (tap -> reveal at 1x): ~4.5 / 5 / 6 / 7 / 8.5 / 9.5 / 10.5 / 12 s for rarities 0..7.
  * Timeline time runs on the scene clock so a tap speeds everything up (time, tweens, anims and particles
  * share one rate) and skip jumps to the end.
@@ -33,6 +37,8 @@ import { DEITY, DEITY_FAMILIES, pickDeities, type DeityFamily, type DeityView } 
 export interface SummonPull {
   uuid: string; classId: string; sprite: string; name: string; rarity: number; growth: string;
   pity?: 'epic' | 'legendary'; real: boolean;
+  /** family of the หินตระกูล this pull used (presentation only) */
+  stone?: string;
 }
 export interface SummonIdleState {
   stones: number;          // soul stones on screen (affordable single summons, max 10)
@@ -102,6 +108,9 @@ const PILLAR = [480, 560, 600, 750];
 /** spirit: appear, lower its gaze, held blessing, raise, strike (fractions in spiritCall); it lingers LINGER after the strike */
 const SPIRIT = [0, 0, 0, 0, 3500, 4300, 5300, 6200];
 const LINGER = [0, 0, 0, 0, 1000, 1100, 1200, 1300];
+/** a family stone below Legendary: a shorter descent of a smaller lone deity */
+const SPIRIT_LIGHT = 2800, LINGER_LIGHT = 700;
+const MAIN_LIGHT = { belt: 140, h: 200 };
 const SIL = [750, 800, 800, 850, 900, 950, 1000, 1100];
 const BURN = [800, 850, 900, 950, 1000, 1000, 1050, 1150];
 const STEP = [0, 0, 110, 125, 140, 170, 185, 200];
@@ -486,21 +495,23 @@ export class SummonScene extends Phaser.Scene {
     const best = pulls.reduce((a, b) => (b.rarity > a.rarity ? b : a), pulls[0]);
     const R = this.best = Math.max(0, Math.min(7, best.rarity));
     this.tier = tierOf(R);
-    this.deities = pickDeities(pulls, best);
-    const col = RARITY_COL[R];
     const ten = pulls.length > 1;
-    // the stones (and for x10 the crystal) glide into the dais
-    let t = this.gather(ten ? this.stones.map((_, i) => i) : [stoneIdx >= 0 ? stoneIdx : 0], ten, R);
+    // a family stone always calls its family's deity (a lighter lone descent below Legendary)
+    const fam = !ten && best.stone && (DEITY_FAMILIES as readonly string[]).includes(best.stone) ? best.stone as DeityFamily : undefined;
+    this.deities = R < 4 && fam ? [fam] : pickDeities(pulls, best);
+    const col = RARITY_COL[R];
+    // the stones (and for x10 the crystal) glide into the dais; a family stone is a stone of its colour
+    let t = this.gather(fam ? [] : ten ? this.stones.map((_, i) => i) : [stoneIdx >= 0 ? stoneIdx : 0], ten, R, fam ? KIT_PAL[fam].a : undefined);
     if (R >= 5) this.storm(t - 300);
     t = this.charge(R, col, t);
     if (R >= 2) t = this.awaken(R, col, t);
-    t = R >= 4 ? this.spiritCall(R, col, t) : this.pillar(R, col, t);
+    t = R >= 4 ? this.spiritCall(R, col, t) : fam ? this.spiritCall(R, col, t, true) : this.pillar(R, col, t);
     t = this.arrive(best, R, col, t);
     this.at(t, () => this.finish());
   }
 
   /** the stones lift, then glide along an arc into the dais on light trails; returns the arrival time */
-  private gather(idx: number[], ten: boolean, R: number): number {
+  private gather(idx: number[], ten: boolean, R: number, tint?: number): number {
     const tx = AX, ty = DAIS.y - 6;
     const lift = 320, glide = GLIDE[R], stag = ten ? 55 : 0;
     let flying = idx.map(i => this.stones[i]).filter(Boolean);
@@ -511,6 +522,7 @@ export class SummonScene extends Phaser.Scene {
       this.seq.push(s.spr, s.glow);
       s.spr.setPosition(ORBIT.x, ORBIT.y + ORBIT.ry); s.glow.setPosition(ORBIT.x, ORBIT.y + ORBIT.ry);
       flying = [{ ...s, a: 0 }];
+      if (tint !== undefined) { s.spr.setTint(pale(tint, 0.25)); s.glow.setTint(tint).setScale(1.6); }
     }
     const arrive = lift + glide + (flying.length - 1) * stag;
     // a ten-pull draws the crystal down as well; a single pull sends it up out of the way
@@ -845,18 +857,22 @@ export class SummonScene extends Phaser.Scene {
   }
 
   /** r4+: the deity of the pulled knight's family descends over the dais, lowers its gaze, holds its blessing,
-   *  then raises its power and drives it down; r5+ deities of other families stand with it (2, 4, 6) */
-  private spiritCall(R: number, col: number, t: number): number {
-    const ms = SPIRIT[R];
+   *  then raises its power and drives it down; r5+ deities of other families stand with it (2, 4, 6).
+   *  `light` (a family stone below Legendary): the same descent, alone, smaller, shorter and softer. */
+  private spiritCall(R: number, col: number, t: number, light = false): number {
+    if (light) R = 4;
+    const ms = light ? SPIRIT_LIGHT : SPIRIT[R];
+    const linger = light ? LINGER_LIGHT : LINGER[R];
+    const amp = light ? 0.4 : 1;
     const appear = ms * 0.3, gaze = ms * 0.17, hold = ms * 0.18, raise = ms * 0.17, descend = ms - appear - gaze - hold - raise;
     const fams = this.deities.length ? this.deities : pickDeities([], { uuid: '', classId: '', rarity: R });
     const prim = fams[0], pc = KIT_PAL[prim].a;
-    const M = MAIN[R], pm = DEITY[prim].f, ps = M.h / pm.size[1];
-    const slots = this.choir(R, fams);
+    const M = light ? MAIN_LIGHT : MAIN[R], pm = DEITY[prim].f, ps = M.h / pm.size[1];
+    const slots = light ? [] : this.choir(R, fams);
     let main!: Deity;
     const flank: Deity[] = [];
     this.at(t, () => {
-      audio.play('sm_spirit', 0, 0.6 + (R - 4) * 0.12, (ms + LINGER[R] + 1200) / 1000);
+      audio.play('sm_spirit', 0, (0.6 + (R - 4) * 0.12) * (light ? 0.7 : 1), (ms + linger + 1200) / 1000);
       this.push(2, W / 2, H / 2, 700);
       // the clouds part for it
       if (R >= 5) this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: c.x + (c.x < AX ? -90 : 90), duration: 1400, ease: 'Sine.easeInOut', delay: i * 40 }));
@@ -891,12 +907,12 @@ export class SummonScene extends Phaser.Scene {
         x: { min: -hw, max: hw }, y: { min: -80, max: 80 }, lifespan: { min: 1200, max: 2200 },
         speedY: { min: -26, max: -8 }, speedX: { min: -6, max: 6 }, scale: { start: 0.24, end: 0 }, alpha: { start: 0.8, end: 0 },
         tint: [pc, 0xffffff, pale(pc, 0.5)], frequency: Math.max(35, 80 - (R - 4) * 14), blendMode: ADD,
-      }).setDepth(D.spirit + 4), ms + LINGER[R]);
+      }).setDepth(D.spirit + 4), ms + linger);
       this.seqEmitter(this.add.particles(AX, hemY - 6, 'g_flare', {
         x: { min: -hw * 0.6, max: hw * 0.6 }, lifespan: 1800, speedX: { min: -14, max: 14 }, speedY: { min: -6, max: 2 },
         scale: { start: 0.25, end: 0.6 }, alpha: { start: 0.25, end: 0 }, tint: pc, frequency: 150, blendMode: ADD,
-      }).setDepth(D.spirit + 1.8), ms + LINGER[R]);
-      this.shake(appear, 0.0015 + (R - 4) * 0.0005);
+      }).setDepth(D.spirit + 1.8), ms + linger);
+      this.shake(appear, (0.0015 + (R - 4) * 0.0005) * amp);
     });
     // it lowers its gaze to the dais: the figure bows a little towards it and the light behind its halo swells
     this.at(t + appear, () => {
@@ -958,7 +974,7 @@ export class SummonScene extends Phaser.Scene {
       // r5: the two deities at its side send their light from their hands to the star
       if (R === 5) flank.forEach(f => { const [sx, sy] = f.at('bless'); this.beamTo(sx, sy, hlx, oy, KIT_PAL[f.fam].a, R, 3, 300); });
       audio.play('sm_rise', 0, 0.8);
-      this.shake(raise, 0.002 + (R - 4) * 0.0008);
+      this.shake(raise, (0.002 + (R - 4) * 0.0008) * amp);
     });
     // and drives it down into the dais
     this.at(t + appear + gaze + hold + raise, () => {
@@ -970,7 +986,7 @@ export class SummonScene extends Phaser.Scene {
       this.seq.push(tr.em);
       this.tweens.add({ targets: [orb, star], x: AX, y: DAIS.y - 6, duration: descend, ease: 'Cubic.easeIn',
         onUpdate: () => { const hh = (orb.y - y0) / 384; col2.setScale(col2.scaleX, Math.max(0, (DAIS.y - y0) / 384 - hh)); col2.setY(DAIS.y); core2.setScale(0.1, col2.scaleY); },
-        onComplete: () => { tr.stop(); orb.destroy(); star.destroy(); this.impact(R, col); },
+        onComplete: () => { tr.stop(); orb.destroy(); star.destroy(); this.impact(R, col, amp); },
       });
       this.tweens.add({ targets: [col2, core2], alpha: 0.6, duration: descend });
       this.at(descend * 0.4, () => this.tweens.add({ targets: [col2], scaleX: 0.75 + (R - 4) * 0.06, duration: descend * 0.6 }));
@@ -979,7 +995,7 @@ export class SummonScene extends Phaser.Scene {
       audio.play('sm_fall', 0, 0.8);
     });
     // they linger over the newcomer, then ascend and fade while the knight forms
-    this.at(t + ms + LINGER[R], () => {
+    this.at(t + ms + linger, () => {
       const imgs = this.spiritImgs;
       for (const o of imgs) this.tweens.killTweensOf(o);
       this.tweens.add({ targets: imgs, alpha: 0, y: '-=30', duration: 1500 + (R - 4) * 200, ease: 'Sine.easeIn' });
@@ -990,9 +1006,9 @@ export class SummonScene extends Phaser.Scene {
   }
 
   /** the power lands: flash, shockwave, the runes blaze */
-  private impact(R: number, col: number) {
-    this.flash(180 + R * 20, pale(col, 0.6), 0.4);
-    this.shake(600 + R * 80, 0.006 + (R - 4) * 0.003);
+  private impact(R: number, col: number, amp = 1) {
+    this.flash(180 + R * 20, pale(col, 0.6), 0.4 * amp);
+    this.shake(600 + R * 80, (0.006 + (R - 4) * 0.003) * amp);
     if (R >= 6) this.hitStop(120 + (R - 6) * 60);
     audio.play('sm_land', 0, 0.5 + (R - 4) * 0.15);
     for (const [k, c, d] of [[3.2 + R * 0.2, col, 900], [1.8, 0xffffff, 600]] as const) {

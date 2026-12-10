@@ -11,6 +11,7 @@ import { applySynergies } from '../core/synergy';
 import { bonusFor, canFight, commitRng, gearFxFor, knight, nextId, reliefIfNeeded, rng, type Profile } from './profile';
 import { earnToken } from './training';
 import { STRETCHES, stretchCycle, stretchOf, type BossPreview } from './stretches';
+import { bossFirstStone, bossRepeatStone } from './stones';
 
 export const TOP_FLOOR = 10;
 export const CAMP_FLOOR = 5;
@@ -296,6 +297,8 @@ export interface BattleReport {
   firstClear?: boolean;
   /** a training token (ลานฝึก) was earned by this win */
   token?: boolean;
+  /** family of the หินตระกูล this win gave (big bosses: first clear always, later clears by chance) */
+  stone?: string;
 }
 
 /** settle a finished battle into the run + profile (atomic for each Fallen, GDD ch.14) */
@@ -346,6 +349,9 @@ export function finishBattle(p: Profile): BattleReport {
     }
     // every big boss (floor 10, 20, ...) leaves a core for divine fusion; banked like the rest of the run loot
     if (bossKilled && floor % 10 === 0) l.bossCore += 1;
+    // หินตระกูล (stones.ts): every big-boss floor's first clear gives one; later clears a small chance.
+    // A big-boss win ends the run as cleared, so the stone goes straight to the save.
+    if (bossKilled && floor % 10 === 0 && firstKey) rep.stone = rep.firstClear ? bossFirstStone(p, firstKey) : bossRepeatStone(p, run.seed, floor);
     rep.loot = l;
     for (const key of Object.keys(l) as (keyof Loot)[]) run.loot[key] = (run.loot[key] ?? 0) + l[key];
     if (r.chance(itemDropChance(kind))) {

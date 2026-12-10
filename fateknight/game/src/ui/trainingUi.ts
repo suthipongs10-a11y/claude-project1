@@ -17,6 +17,8 @@ import {
   trialBlock, type TrainingReport,
 } from '../game/training';
 import { awaken, awakenBlock, awakenMaterials } from '../game/awaken';
+import { stoneGain, stoneIcon } from './stonesUi';
+import { STONE_TRIAL_STAGE } from '../game/stones';
 
 type Child = Node | string | number | false | null | undefined;
 type ResKey = keyof Resources;
@@ -189,6 +191,7 @@ function trialView(host: Host): HTMLElement {
           done ? null : fc.fateStones ? K.amt('fateStones', fc.fateStones, 16) : null,
           done ? null : K.amt('expCrystals', fc.expCrystals, 16),
           done ? null : fc.crest ? K.h('span.gold', {}, `ตราตระกูล ${crestLevel(n)}`) : null,
+          done || n !== STONE_TRIAL_STAGE ? null : K.h('span.amt', { title: 'หินตระกูล: อัญเชิญได้อัศวินตระกูลนี้แน่นอน' }, stoneIcon(fam.id, 18), K.h('b', {}, `หินตระกูล${fam.name} 1`)),
           done ? null : K.h('span.dim', {}, '• ทุกครั้งที่ชนะ:'),
           K.amt('gold', trialGold(st), 16), K.h('span', {}, `EXP ${trialExp(st)}/ทีม`))),
       locked ? K.h('span.dim.tr-lk', {}, `🔒 ผ่านด่าน ${n - 1} ก่อน`)
@@ -247,6 +250,7 @@ export function showTrainingReport(host: Host, rep: TrainingReport) {
       rep.firstClear?.fateStones ? K.amt('fateStones', rep.firstClear.fateStones) : null,
       rep.firstClear ? K.amt('expCrystals', rep.firstClear.expCrystals) : null) : null,
     rep.firstClear ? h('div.gold', {}, `รางวัลผ่านด่าน ${rep.stage} ครั้งแรก`) : null,
+    stoneGain(rep.stone, '— ผ่านด่านสุดท้ายของทดสอบประจำตระกูลครั้งแรก'),
     rep.crestLevel ? h('div.gold', {}, `♜ ได้ตราตระกูล${fam?.name ?? ''} ขั้น ${rep.crestLevel}: อัศวินตระกูลนี้ทุกคน HP และพลังโจมตี +${Math.round(rep.crestLevel * CREST_PCT * 100)}%`) : null,
     rep.kind === 'trial' && rep.winner === 'B' ? h('div.dim', {}, 'ไม่เสียอะไร ลองจัดทีมใหม่หรือฝึกเลเวลแล้วกลับมาท้าใหม่') : null,
     h('div.tr-tabs', {}, table('A'), table('B')),

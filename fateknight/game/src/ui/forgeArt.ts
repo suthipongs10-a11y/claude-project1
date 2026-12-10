@@ -98,5 +98,9 @@ export const itemImg = (it: Pick<Item, 'slot' | 'kind' | 'name'>) => url(itemArt
 /** how an item rests on the anvil: long things (weapons) lie flat along the face, the rest stand on it */
 export const liesFlat = (it: Pick<Item, 'slot'>) => it.slot === 'main';
 
+/** family stone icon (หินตระกูล): art/stone_src/stone_<family>.png packed by item_pack.py, else the
+ *  art/stone_placeholder.py stand-in of the same name; the Soul Crystal if neither exists */
+export const stoneImg = (family: string) => pick(`stone_${family}`, 'res_crystal');
+
 /** base names that still use a fallback picture (for the art report) */
 export const missingItemArt = () => BASE_NAMES.filter(b => !hasArt(ITEM_ART[b.name] ?? '')).map(b => `${b.name} -> ${ITEM_ART[b.name]}`);

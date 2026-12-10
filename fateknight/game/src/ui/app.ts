@@ -21,6 +21,7 @@ import {
   autoEquip, dexOf, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
   fuse, fusionBlock, fusionCost, gearFxFor, salvageMany, salvageValue,
   newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
+  summonStone, retroStoneGrants, clearRetroStoneGrants,
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
 import {
@@ -33,6 +34,8 @@ import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from 
 import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraining } from './trainingUi';
 import { finishTraining } from '../game/training';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
+import { initStonesUi, stoneButton, stoneChip, stoneGain } from './stonesUi';
+import { addStones, stoneFamilies, stoneName } from '../game/stones';
 import { previewBattle, previewSkillId, type PreviewWhich } from '../core/preview';
 import { skillOf, type PartyMember } from '../core/battle';
 import { towerSky } from './towerSky';
@@ -131,6 +134,7 @@ function art(classId: string, rarity: number, w = 56): HTMLElement {
 
 initTrainingUi({ h, res, amt, banner, cost, fchip, art });
 initSkillUi({ h, res, cost });
+initStonesUi({ h });
 
 /** the battle gear aura, echoed as a CSS glow around the knight's portrait (knight modal) */
 function gearAura(el: HTMLElement, g: { wPlus: number; wQuality: number; setMin: number; setFull: boolean }): HTMLElement {
@@ -171,6 +175,13 @@ export class App {
     this.root.classList.add('fk');
     this.p = loadProfile() ?? newProfile();
     this.testerGift();
+    // หินตระกูล paid retroactively for trials / big bosses cleared before the stones existed (once)
+    if (retroStoneGrants.length) {
+      const got = retroStoneGrants.map(f => stoneName(f));
+      clearRetroStoneGrants();
+      saveProfile(this.p);
+      setTimeout(() => this.toast(`ได้รับหินตระกูลย้อนหลังจากด่านที่เคยผ่าน: ${got.join(', ')}`), 1500);
+    }
     game.events.on('battle-persist', () => {
       const now = performance.now();
       if (now - this.saveT > 900) { this.saveT = now; saveProfile(this.p); }
@@ -185,13 +196,15 @@ export class App {
     document.addEventListener('click', e => { if (!this.root.contains(e.target as Node) && (e.target as HTMLElement).closest('.modal button')) audio.play('click'); }, true);
   }
 
-  /** pre-release tester links: ?gift=soul10000 (+10,000 soul stones), ?gift=camp40 (barracks to 40 slots). Remove before public launch. */
+  /** pre-release tester links: ?gift=soul10000 (+10,000 soul stones), ?gift=camp40 (barracks to 40 slots),
+   *  ?gift=stones (2 family stones of every family). Remove before public launch. */
   private testerGift() {
     const u = new URL(location.href), g = u.searchParams.get('gift');
     if (!g) return;
     let msg = '';
     if (g === 'soul10000') { this.p.res.shards += 10000; msg = 'ได้รับหินวิญญาณ 10,000 (ลิงก์ทดสอบ)'; }
     else if (g === 'camp40') { this.p.rosterCap = Math.max(this.p.rosterCap, 40); msg = 'ขยายค่ายอัศวินเป็น 40 ช่อง (ลิงก์ทดสอบ)'; }
+    else if (g === 'stones') { for (const f of stoneFamilies()) addStones(this.p, f.id, 2); msg = 'ได้รับหินตระกูลทุกตระกูล ตระกูลละ 2 ก้อน (ลิงก์ทดสอบ)'; }
     u.searchParams.delete('gift');
     history.replaceState(null, '', u.pathname + u.search + u.hash); // so a refresh does not grant it again
     if (msg) { saveProfile(this.p); setTimeout(() => this.toast(msg), 1200); }
@@ -307,6 +320,7 @@ export class App {
         r.crystals ? chip('crystals', 'Soul Crystal') : null,
         r.fateStones ? chip('fateStones', 'Fate Stone') : null,
         r.bossCore ? chip('bossCore', 'แก่นจ้าวหนาม (หลอมรวมระดับเทพ) • ได้จากบอสใหญ่ชั้น 10') : null,
+        stoneChip(this),
       ),
       netBadge(this),
       this.audioCtl(),
@@ -540,6 +554,7 @@ export class App {
         h('div.sm-line.sm-btns', {},
           h('button.primary', { disabled: !!w1, title: w1 ?? '', onclick: () => this.doSummon(1, 0) }, res('shards', 18), `อัญเชิญ x1`),
           h('button.primary', { disabled: !!w10, title: w10 ?? '', onclick: () => this.doSummon(10, -1) }, res('shards', 18), `อัญเชิญ x10`),
+          stoneButton(this),
           p.rosterCap - p.roster.length < 10 ? h('button.steel', { title: 'เพิ่มที่ว่างในค่ายอัศวิน', onclick: () => this.setTab('barracks') }, 'ขยายค่าย') : null),
       ));
   }
@@ -575,18 +590,36 @@ export class App {
     this.playSummon(this.pullsOf(got), idx);
   }
 
+  /** หินตระกูล: use one stone of `family` (the result is decided and saved first), then the ceremony on the altar */
+  async stoneSummon(family: string): Promise<void> {
+    if (this.smOv) return;
+    const { res, got } = summonStone(this.p, family);
+    if (!res.ok) return this.toast(res.msg, true);
+    this.lastSummon = got;
+    this.save();
+    this.closeModal();
+    const pulls = this.pullsOf(got).map(x => ({ ...x, stone: family }));
+    if (!this.summonScene()) {
+      const ready = new Promise<void>(r => this.game.events.once('summon-ready', () => r()));
+      this.tab = 'summon';
+      this.showHub();
+      await ready;
+    }
+    this.playSummon(pulls, -1);
+  }
+
   /**
    * Test hook (not reachable from the UI): play the cinematic with made-up results, e.g.
    * `__app.debugSummon([7])` or `__app.debugSummon([0,1,2,3,4,5,6,7,1,0], ['K001', ...])`.
    * Never touches the profile or its RNG. Resolves once the reveal card is on screen.
    */
-  async debugSummon(rarities: number[], classIds?: string[]): Promise<void> {
+  async debugSummon(rarities: number[], classIds?: string[], stone?: string): Promise<void> {
     const ids = Object.keys(CLASSES);
     const pulls: SummonPull[] = rarities.map((r, i) => {
       const want = classIds?.[i];
       const cls = want && CLASSES[want] ? want : ids[i % ids.length];
       return { uuid: `debug-${i}`, classId: cls, sprite: CLASSES[cls].sprite, name: heroName(cls, 'X the Summoned'), rarity: Math.max(0, Math.min(7, r | 0)),
-        growth: 'SABCD'[i % 5], pity: i === 0 && r === 4 ? 'legendary' : i === 1 && r === 3 ? 'epic' : undefined, real: false };
+        growth: 'SABCD'[i % 5], pity: i === 0 && r === 4 ? 'legendary' : i === 1 && r === 3 ? 'epic' : undefined, real: false, stone };
     });
     this.closeModal();
     this.closeSummonOverlay();
@@ -1791,6 +1824,7 @@ export class App {
       ...rep.items.map(it => this.itemCard(it)),
       rep.recovered ? h('div.cyan', {}, `กู้อุปกรณ์ผู้ล่วงลับคืน ${rep.recovered} ชิ้น เข้าคลังแล้ว`) : null,
       rep.firstClear ? h('div.gold', {}, 'รางวัลพิชิตครั้งแรก: Soul Crystal 1 + Fate Stone 1') : null,
+      stoneGain(rep.stone, rep.firstClear ? '— รางวัลพิชิตบอสใหญ่ชั้นนี้ครั้งแรก' : '— โชคดี! ชนะบอสใหญ่ซ้ำ'),
       ...rep.fallen.map(f => h('div.red', {}, `✝ ${f.name} ล่วงลับ • `, res('legacy', 16), `Legacy Soul +${f.legacy}${f.cache ? ` • อุปกรณ์ ${f.cache} ชิ้นรอกู้ในหอคอย` : ''}`)),
       rep.camp ? h('div.cyan', {}, '⛺ แคมป์: ฟื้น HP เพิ่ม 25% • จะกลับฐานฟรี (ของเข้าคลังทั้งหมด) หรือปีนต่อสู่ชั้น 6–10 ก็ได้') : null,
       rep.runOver === 'cleared' ? h('div.green', {}, 'ของทั้งหมดถูกนำเข้าคลังแล้ว • ผู้รอดชีวิตที่ HP ต่ำอาจบาดเจ็บ — รักษาได้ที่ค่ายอัศวิน') : null,
