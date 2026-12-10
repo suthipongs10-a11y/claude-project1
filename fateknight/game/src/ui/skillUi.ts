@@ -4,7 +4,7 @@
  * (core/preview.ts), plus the skill levels and branch cards of core/skilltree.ts for owned knights.
  * Like trainingUi.ts it takes app.ts's DOM helpers once and never imports app.ts.
  */
-import { CLASSES } from '../core/data';
+import { CLASSES, SKILLS } from '../core/data';
 import type { PartyMember } from '../core/battle';
 import { rollKnight, type KnightInstance, type SkillProg } from '../core/knight';
 import { Rng, seedState } from '../core/rng';
@@ -14,6 +14,7 @@ import {
   branchesAt, BRANCH_LEVELS, hasTree, LV_STEP, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, type BranchChoice, type Node as TreeNode, type TrackKey,
 } from '../core/skilltree';
 import { bonusFor, skillBlock, skillPick, skillReset, skillUpgrade, type KnightRec, type Profile, type Resources, type Result } from '../game/profile';
+import { emblemOf, emblemUrl, EMBLEM_SIZE } from '../scenes/branchMap';
 import { ico } from './icons';
 import './skills.css';
 
@@ -69,6 +70,13 @@ export function skillCard(host: SkillHost, m: PartyMember, which: PreviewWhich, 
 }
 
 // ------------------------------------------------------------------ skill levels and branches (core/skilltree.ts)
+/** the branch's painted emblem (scenes/branchMap.ts), the same picture the battle plays */
+function emblem(classId: string, which: PreviewWhich, ch: BranchChoice, size: number): HTMLElement | null {
+  const key = emblemOf(ch.key, SKILLS[CLASSES[classId].skills[which === 'skill' ? 0 : 1]]);
+  if (!key || !EMBLEM_SIZE[key]) return null;
+  return K.h('span.br-em', { style: `width:${size}px;height:${size}px` }, K.h('img', { src: emblemUrl(key), alt: '', loading: 'lazy', draggable: false }));
+}
+
 const TRACK: Record<PreviewWhich, TrackKey> = { skill: 's', ult: 'u' };
 const ui = { open: undefined as string | undefined };
 
@@ -115,7 +123,8 @@ function branchCard(host: SkillHost, k: KnightRec, which: PreviewWhich, node: Tr
   const now = skillSheet(sheetUnit(memberOf(host.p, withTrack(k, t, lv, node, null))), id).lines.map(l => l.text);
   const lines = sh.lines.map(l => ({ ...l, fresh: !now.includes(l.text) }));
   return h(`div.br-card.br-${b.toLowerCase()}.${state}`, {},
-    h('div.br-head', {}, h('span.br-tag', {}, b), h('b', {}, ch.nameTh), state === 'chosen' ? h('span.br-on', {}, '✔ เลือกแล้ว') : null),
+    h('div.br-head', {}, emblem(k.classId, which, ch, 50),
+      h('div.br-hn', {}, h('div', {}, h('span.br-tag', {}, b), state === 'chosen' ? h('span.br-on', {}, ' ✔ เลือกแล้ว') : null), h('b', {}, ch.nameTh))),
     h('div.br-desc', {}, ch.desc),
     h('ul.sk-lines.br-lines', {}, ...lines.map(l => h('li' + (l.fresh ? '.fresh' : ''), {}, l.text, l.num ? h('span.sk-num', {}, l.num) : null))),
     h('div.sk-foot', {},
@@ -146,7 +155,7 @@ function treePanel(host: SkillHost, k: KnightRec, which: PreviewWhich, back: () 
     if (picked && ui.open !== key) {
       const ch = pair[picked === 'A' ? 0 : 1];
       return h('div.br-chosen', {},
-        h('span.dim', {}, `Lv.${node} `), h(`span.br-tag.br-${picked.toLowerCase()}`, {}, picked), ' ', h('b', {}, ch.nameTh),
+        emblem(k.classId, which, ch, 30), h('span.dim', {}, `Lv.${node} `), h(`span.br-tag.br-${picked.toLowerCase()}`, {}, picked), ' ', h('b', {}, ch.nameTh),
         h('span.dim.br-short', {}, ` — ${ch.desc}`),
         h('button.link', { onclick: () => { ui.open = key; host.render(); } }, 'เทียบ'));
     }

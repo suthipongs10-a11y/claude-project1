@@ -20,6 +20,8 @@ import { SPRITES } from './BootScene';
 import { COL, Vfx } from './Vfx';
 import { SkillFx, type FxUnit } from './SkillFx';
 import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
+import { BranchFx } from './BranchFx';
+import { emblemTex, emblemUrl, skillEmblems } from './branchMap';
 import { BARKS, pick, SKILL_TH, ULT_SHOUT, type BarkKey } from './barks';
 import { BattleHud } from './BattleHud';
 import { placeLabel, spreadTargets, type Rect } from './layout';
@@ -171,6 +173,8 @@ export class BattleScene extends Phaser.Scene {
   private skillFx!: SkillFx;
   /** family FX kits (painted or procedural) for every knight skill */
   private kit!: FxKit;
+  /** skill-branch emblems on top of the kit FX (BranchFx.ts) */
+  private branch!: BranchFx;
   /** family of the last knight kit skill that hit / buffed a unit (colours the status seal / guard it leaves) */
   private kitMark = new Map<string, KitFamily>();
   private lastBark = -9999;
@@ -194,7 +198,13 @@ export class BattleScene extends Phaser.Scene {
   preload() {
     const ids = new Set(this.init0.state.units.filter(u => !u.minion && CLASSES[u.defId]).map(u => u.defId));
     for (const id of ids) if (!this.textures.exists(`dex_${id}`)) this.load.image(`dex_${id}`, `assets/dex/${id}.webp`);
-    this.load.once('complete', () => { for (const id of ids) if (this.textures.exists(`dex_${id}`)) this.textures.get(`dex_${id}`).setFilter(Phaser.Textures.FilterMode.LINEAR); });
+    // the branch emblems of the knights' chosen skill branches (~10 KB each; only the ones this fight shows)
+    const ems = new Set(this.init0.state.units.filter(u => u.sv && CLASSES[u.defId]).flatMap(u => Object.values(u.sv!).flatMap(sk => skillEmblems(u.defId, sk).map(e => e.key))));
+    for (const k of ems) if (!this.textures.exists(emblemTex(k))) this.load.image(emblemTex(k), emblemUrl(k));
+    this.load.once('complete', () => {
+      for (const id of ids) if (this.textures.exists(`dex_${id}`)) this.textures.get(`dex_${id}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      for (const k of ems) if (this.textures.exists(emblemTex(k))) this.textures.get(emblemTex(k)).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    });
   }
 
   /** painted arena + slow ambient life (fire glow, embers, mist, clouds, fireflies); purely decorative */
@@ -234,6 +244,10 @@ export class BattleScene extends Phaser.Scene {
     this.vfx = new Vfx(this, this.world);
     this.skillFx = new SkillFx(this, this.vfx);
     this.kit = new FxKit(this, this.world);
+    this.branch = new BranchFx(this, this.world, {
+      pos: id => this.kpos(id),
+      team: id => { const me = this.st.units.find(x => x.id === id); return me ? this.st.units.filter(x => x.alive && x.side === me.side && !x.minion).map(x => x.id) : []; },
+    });
     this.kitMark.clear();
     this.ui = this.add.layer();
     const cam = this.cameras.main;
@@ -317,6 +331,7 @@ export class BattleScene extends Phaser.Scene {
     for (const p of this.projs) p.done();
     this.vfx.clear();
     this.kit?.clear();
+    this.branch?.clear();
     this.projs = [];
     this.bars.clear();
     this.shadows.clear();
@@ -826,6 +841,7 @@ export class BattleScene extends Phaser.Scene {
         const kk = this.kitOf(v.unit, e.skill);
         if (kk) {
           this.kit.styled(kk.k, () => this.kitStrike(v, kk, e.targets));
+          this.branch.strike(v.unit.defId, kk.fam, sk, v.unit.id, e.targets, v.unit.melee, !!this.init0.preview);
           if (sk.target.startsWith('enemy') && v.unit.melee) {
             if (!done?.leap) this.nudge(v, v.unit.face * 8, 0, 60, 220);
             this.afterimage(v, 2);
@@ -887,6 +903,7 @@ export class BattleScene extends Phaser.Scene {
         const pr = kp?.k.travel ? this.kit.styled(kp.k, () => this.kit.projectile(kp.fam, from[0], from[1], kp.sk.ultimate ? 1.3 : 1))
           : this.skillFx.projectile(e.skill, from[0], from[1]) ?? this.vfx.projectile(kind, from[0], from[1]);
         this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
+        if (kp) this.branch.proj(v.unit.defId, kp.fam, kp.sk, v.unit.id, e.target, from, e.dur * 1000, this.projs.filter(q => q.start === this.st.time).length - 1, !!this.init0.preview);
         break;
       }
       case 'damage': {
@@ -922,6 +939,7 @@ export class BattleScene extends Phaser.Scene {
             else this.kit.burst(kd.fam, cx, hy, size, 320);
           });
           if (e.crit) this.vfx.star(cx, hy, 0xfff2b0, 0.45, 220);
+          if (sk) this.branch.hit(src!.unit.defId, kd.fam, sk, src!.unit.id, u.id, !!this.init0.preview);
         } else if (!(ranged && this.skillFx.arrive(e.skill!, this.fxu(u.id)!, this.fxu(src!.unit.id)!)))
           this.vfx.hit(this.dx(v) - dir * (u.boss ? 12 : 6), hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit, u.boss ? 1.3 : 1, dir);
         if (e.absorbed) this.kit.pulse(u.id);
