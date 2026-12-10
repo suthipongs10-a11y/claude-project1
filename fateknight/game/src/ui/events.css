@@ -1,7 +1,7 @@
 /* tower events: dialog, category tags, locked choices, run boon/curse chips (src/ui/eventUi.ts) */
 .ev-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .ev-head h2 { margin: 2px 0 0; }
-.ev-ico { width: 46px; height: 46px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 4px #000c); }
+.ev-ico { width: 88px; height: 88px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 4px #000c); }
 .ev-cat { display: inline-block; font-size: 11.5px; line-height: 1.6; padding: 0 9px; border-radius: 10px; border: 1px solid #ffffff33; background: #ffffff12; color: #dfe6ff; letter-spacing: .02em; }
 .ev-cat.c-gamble { background: #3a2a0a; border-color: #f0c86088; color: #ffe39a; }
 .ev-cat.c-trade { background: #1b2a3e; border-color: #6aa8ff88; color: #b6d4ff; }
@@ -38,5 +38,5 @@
 .bn-line i { font-style: normal; width: 16px; text-align: center; color: #9cffb0; }
 .bn-line.curse i { color: #ff8a8a; }
 .bn-line b { color: #e8eeff; }
-@media (max-width: 640px) { .bn-chip { font-size: 11px; padding: 0 6px 0 4px; } .ev-ico { width: 38px; height: 38px; } }
+@media (max-width: 640px) { .bn-chip { font-size: 11px; padding: 0 6px 0 4px; } .ev-ico { width: 68px; height: 68px; } }
 .guest-tag { white-space: nowrap; margin-left: 4px; }

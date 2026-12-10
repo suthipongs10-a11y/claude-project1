@@ -31,7 +31,7 @@ export function showEvent(host: EventHost) {
     const c = eventCtx(p);
     return h('div.ev-box', {},
       h('div.ev-head', {},
-        h('img.ev-ico', { src: `${ART}node_event.webp`, alt: '' }),
+        h("img.ev-ico", { src: `${ART}event_${ev.cat}.webp`, alt: "" }),
         h('div', {},
           h(`span.ev-cat.c-${ev.cat}`, {}, CAT_TH[ev.cat]),
           h('h2', {}, ev.title))),
