@@ -17,7 +17,7 @@ const SH = 330;
 /** the smith's soles: just below the stage (the anvil stands nearer the viewer and hides his boots) */
 const FLOOR = 318;
 /** fusion materials hover here (design px from the face centre) before they fly in */
-const MAT_AT = [[-40, -128], [72, -104]];
+const MAT_AT = [[22, -136], [98, -104]];
 const MAT_W = 54;
 
 export interface ForgeShow {
@@ -81,7 +81,7 @@ function img(cls: string, src: string, style = ''): HTMLImageElement {
 /** the laid item: weapons lie flat along the face (rotated 45° and squashed into the face's perspective), the rest stand on it */
 function laidItem(it: Item, L: ReturnType<typeof layout>, qc: string): HTMLElement {
   const flat = liesFlat(it);
-  const s = flat ? L.faceW * 0.86 : L.faceW * 0.6;
+  const s = L.faceW * (flat ? 0.86 : it.slot === 'ring' ? 0.4 : it.slot === 'boots' ? 0.5 : 0.58);
   const squash = Math.min(0.66, 0.5 + ANVIL.face.d);
   const box = el('div', 'fs-item' + (flat ? ' flat' : ' stand'),
     `left:${pctX(L.fx)};top:${pctY(L.fy)};width:${pctX(s)};--qc:${qc};--sq:${squash}`,
