@@ -52,8 +52,8 @@ import { hasArt, itemImg } from './forgeArt';
 import { charmUseful, failText, glowTier, plusMulOf, REFINE, refineCost, safeCap, type RefineOre } from '../core/refine';
 import { itemDescEl, powerEl, QCSS } from './itemUi';
 import { whoCanUseEl } from './whoCanUse';
-import { slotPowerEl, teamPowerEl, teamsRow } from './teamsUi';
-import { teamPower } from '../game/teams';
+import { teamPowerEl, teamsRow } from './teamsUi';
+import { knightPower, teamPower } from '../game/teams';
 import portraitAtlas from './portraits.json';
 import { ensureSheets, releaseSheets } from '../scenes/sheets';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
@@ -581,7 +581,7 @@ export class App {
       h('div', {},
         h('div.nm', {}, k.name),
         h('div.sub', {}, `${c.nameTh} • Lv.${k.level} • ${k.growth} `, rar(k.rarity)),
-        h('div', {}, stars(k.rarity), ' ', roleTag(k.classId, false)),
+        h('div', {}, stars(k.rarity), ' ', roleTag(k.classId, false), h('span.kpow', { title: 'พลังของอัศวินคนนี้ (เลเวล ระดับ อุปกรณ์ แต้ม Fate) ไม่รวมโบนัสทีม' }, '⚔ ', h('b', {}, knightPower(this.p, k).toLocaleString('en-US')))),
         k.life !== 'healthy' ? h('span.tag', {}, LIFE_TH[k.life]) : null,
         k.locked ? h('span.tag.ok', {}, '🔒') : null,
         awakenBadge(k),
@@ -624,7 +624,7 @@ export class App {
     const slot = (i: number) => {
       const k = p.formation[i] ? knight(p, p.formation[i]!) : undefined;
       if (!k) return h('div.card.empty', { onclick: () => this.pickForSlot(i) }, '+ เลือกอัศวิน');
-      return this.knightCard(k, () => this.pickForSlot(i), !canFight(k) ? h('div.red', {}, 'ออกรบไม่ได้ — รักษาที่ค่าย') : slotPowerEl(tp, k.uuid));
+      return this.knightCard(k, () => this.pickForSlot(i), !canFight(k) ? h('div.red', {}, 'ออกรบไม่ได้ — รักษาที่ค่าย') : null);
     };
     const ready = p.formation.filter(u => u && canFight(knight(p, u)!)).length;
     const hi = p.stats.highestFloor;
@@ -712,7 +712,7 @@ export class App {
 
   pickForSlot(i: number) {
     const p = this.p;
-    const list = p.roster.slice().sort((a, b) => b.level - a.level || b.rarity - a.rarity);
+    const list = p.roster.slice().sort((a, b) => knightPower(p, b) - knightPower(p, a) || b.level - a.level || b.rarity - a.rarity);
     this.openModal(() => h('div', {},
       h('h2', {}, `เลือกอัศวินตำแหน่ง ${i < 2 ? 'แนวหน้า' : 'แนวหลัง'}`),
       h('div.grid', {},
@@ -1048,7 +1048,7 @@ export class App {
 
   // ------------------------------------------------------------------ barracks
   /** barracks filters: role, rarity (-1 = all) and sort order */
-  private bk: { role: Role | 'all'; rar: number; sort: 'level' | 'rarity' | 'role' } = { role: 'all', rar: -1, sort: 'level' };
+  private bk: { role: Role | 'all'; rar: number; sort: 'level' | 'rarity' | 'role' | 'power' } = { role: 'all', rar: -1, sort: 'level' };
   /** barracks multi-select (undefined = normal mode) */
   private bkSel?: Set<string>;
 
@@ -1077,7 +1077,8 @@ export class App {
     const f = this.bk;
     const list = p.roster.filter(k => (f.role === 'all' || CLASSES[k.classId].role === f.role) && (f.rar < 0 || k.rarity === f.rar));
     const byLv = (a: KnightRec, b: KnightRec) => b.level - a.level || b.rarity - a.rarity;
-    list.sort(f.sort === 'rarity' ? (a, b) => b.rarity - a.rarity || b.level - a.level
+    list.sort(f.sort === 'power' ? (a, b) => knightPower(p, b) - knightPower(p, a) || byLv(a, b)
+      : f.sort === 'rarity' ? (a, b) => b.rarity - a.rarity || b.level - a.level
       : f.sort === 'role' ? (a, b) => ROLES.indexOf(CLASSES[a.classId].role) - ROLES.indexOf(CLASSES[b.classId].role) || byLv(a, b) : byLv);
     const chip = (on: boolean, label: Child | Child[], pick: () => void, cls = '') => fchip(on, label, () => { pick(); this.render(); }, cls);
     const rars = [...new Set(p.roster.map(k => k.rarity))].sort((a, b) => a - b);
@@ -1099,7 +1100,7 @@ export class App {
             ...rars.map(r => chip(f.rar === r, RARITY_TH[r], () => { f.rar = r; }, `.r${r}`))),
           h('label.fsort', {}, 'เรียงตาม ',
             h('select', { onchange: (e: Event) => { f.sort = (e.target as HTMLSelectElement).value as typeof f.sort; this.render(); } },
-              ...([['level', 'เลเวล'], ['rarity', 'ความหายาก'], ['role', 'บทบาท']] as const).map(([v, t]) => h('option', { value: v, selected: f.sort === v }, t))))),
+              ...([['level', 'เลเวล'], ['power', 'พลัง'], ['rarity', 'ความหายาก'], ['role', 'บทบาท']] as const).map(([v, t]) => h('option', { value: v, selected: f.sort === v }, t))))),
         this.bkSel ? this.retireBar(list)
           : h('div.sel-open', {}, h('button', { disabled: !p.roster.length, onclick: () => { this.bkSel = new Set(); this.render(); } }, '☑ เลือกหลายตัวเพื่อปลดประจำการ')),
         list.length ? h('div.pgrid', {}, ...list.map(k => this.portraitCard(k)))
@@ -1139,6 +1140,7 @@ export class App {
         stars(k.rarity),
         h('div.nm', {}, k.name),
         h('div.sub', {}, `${c.nameTh} • Growth ${k.growth}`),
+        h('div.pc-pow', { title: 'พลังของอัศวินคนนี้ (เลเวล ระดับ อุปกรณ์ แต้ม Fate) ไม่รวมโบนัสทีม' }, '⚔ พลัง ', h('b', {}, knightPower(this.p, k).toLocaleString('en-US'))),
         h('div.pc-tags', {}, rar(k.rarity), roleTag(k.classId, false)),
         h('div.bar.xp', { title: `EXP ${k.xp}/${expToNext(k.level)}` }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),
         fateFree(k) > 0 || upgradeCount(this.p, k) ? h('div.pc-tags', {},

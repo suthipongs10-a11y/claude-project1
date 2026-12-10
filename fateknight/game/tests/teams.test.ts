@@ -2,7 +2,10 @@
 import { describe, expect, test } from 'vitest';
 import { blockCheck } from '../src/game/powerGate';
 import { newProfile, retire } from '../src/game/profile';
-import { activeTeam, savedTeams, TEAM_MAX, teamDelete, teamLoad, teamName, teamPower, teamSave } from '../src/game/teams';
+import { activeTeam, knightPower, savedTeams, TEAM_MAX, teamDelete, teamLoad, teamName, teamPower, teamSave } from '../src/game/teams';
+import { rollItem } from '../src/core/items';
+import { Rng, seedState } from '../src/core/rng';
+import { equip } from '../src/game/profile';
 
 describe('saved teams', () => {
   test('save, change the formation, load it back', () => {
@@ -71,5 +74,39 @@ describe('team power', () => {
     expect(solo.fighters).toBe(1);
     expect(solo.total).toBeGreaterThan(0);
     expect(solo.total).toBeLessThan(teamPower(p).total);
+  });
+});
+
+describe('knight power (every knight card)', () => {
+  test('positive, repeatable, read-only, and it follows level and gear', () => {
+    const p = newProfile('teams-f');
+    const k = p.roster[0];
+    const before = JSON.stringify(p);
+    const v = knightPower(p, k);
+    expect(v).toBeGreaterThan(0);
+    expect(knightPower(p, k)).toBe(v);
+    expect(JSON.stringify(p)).toBe(before);
+    k.level += 5;
+    const lv = knightPower(p, k);
+    expect(lv).toBeGreaterThan(v);
+    const rng = new Rng(seedState(3));
+    let worn = false;
+    for (let i = 0; i < 60 && !worn; i++) { const it = rollItem(rng, 'kp' + i, 30, 'boss', 'armor'); p.items.push(it); worn = equip(p, k.uuid, it.id).ok; }
+    expect(worn).toBe(true);
+    expect(knightPower(p, k)).toBeGreaterThan(lv);
+  });
+  test('an injured knight keeps its number', () => {
+    const p = newProfile('teams-g');
+    const k = p.roster[0];
+    const v = knightPower(p, k);
+    k.life = 'severe';
+    expect(knightPower(p, k)).toBe(v);
+  });
+  test('180 knights are measured fast enough for a list', () => {
+    const p = newProfile('teams-h');
+    const base = p.roster[0];
+    const t0 = performance.now();
+    for (let i = 0; i < 180; i++) knightPower(p, { ...base, uuid: 'x' + i, level: 1 + (i % 40) });
+    expect(performance.now() - t0).toBeLessThan(1500);
   });
 });

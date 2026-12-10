@@ -5,7 +5,8 @@
  */
 import { ENCOUNTERS } from '../core/data';
 import { unitPower } from '../core/powerCheck';
-import { canFight, knight, type Profile, type Result } from './profile';
+import { createBattle } from '../core/battle';
+import { bonusFor, canFight, gearFxFor, item, knight, type KnightRec, type Profile, type Result } from './profile';
 import { nodeBattle, type RunMember, type RunState } from './tower';
 
 export interface SavedTeam { name: string; slots: (string | null)[] }
@@ -92,4 +93,24 @@ export function teamPower(p: Profile, slots: (string | null)[] = p.formation): T
     total += v;
   }
   return { total, by, fighters: members.length };
+}
+
+const soloCache = new Map<string, { sig: string; v: number }>();
+
+/**
+ * One knight's own power at full HP (level, rarity, gear, Fate, skills, research), without team bonuses:
+ * the number on every knight card. An injured knight keeps its number. Cached until something about the
+ * knight, its gear or the research changes.
+ */
+export function knightPower(p: Profile, k: KnightRec): number {
+  const gear = Object.values(k.gear).map(id => (id ? JSON.stringify(item(p, id) ?? id) : '')).join('|');
+  const sig = `${JSON.stringify(k)}#${gear}#${JSON.stringify(p.research)}`;
+  const hit = soloCache.get(k.uuid);
+  if (hit && hit.sig === sig) return hit.v;
+  if (soloCache.size > 600) soloCache.clear();
+  const s = createBattle([{ knight: { ...k, life: 'healthy' } as KnightRec, slot: 0, bonus: bonusFor(p, k), gearFx: gearFxFor(p, k) }], ENCOUNTERS[0], 1, 'power');
+  const u = s.units.find(x => x.side === 'p' && !x.minion);
+  const v = u ? Math.round(unitPower(u)) : 0;
+  soloCache.set(k.uuid, { sig, v });
+  return v;
 }
