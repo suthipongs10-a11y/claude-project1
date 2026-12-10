@@ -179,6 +179,7 @@ export class App {
     game.events.on('battle-done', (_s: BattleState) => this.onBattleDone());
     game.events.on('summon-tap', (n: 1 | 10, idx: number) => this.doSummon(n, idx));
     game.events.on('summon-reveal', (pulls: SummonPull[]) => this.showReveal(pulls));
+    game.events.on('summon-deity', (ds: { name: string; title: string; col: number }[]) => this.showDeities(ds));
     (window as unknown as { __app: App }).__app = this;
     // UI click sound for every button
     this.root.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button')) audio.play('click'); }, true);
@@ -609,6 +610,21 @@ export class App {
     }, skip, hint);
     document.body.append(this.smOv);
     sc.play(pulls, idx);
+  }
+
+  /** the name of the knight-deity giving its blessing (and of those standing with it) over the cinematic */
+  private showDeities(ds: { name: string; title: string; col: number }[]) {
+    const ov = this.smOv;
+    if (!ov) return;
+    ov.querySelector('.sm-deity')?.remove();
+    if (!ds.length || ov.classList.contains('reveal')) return;
+    const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+    const [p, ...rest] = ds;
+    ov.append(h('div.sm-deity', { style: `--dc: ${hex(p.col)}` },
+      h('div.sm-dt', {}, 'เทพอัศวินเสด็จลงมาประทานพร'),
+      h('div.sm-dn', {}, p.name),
+      h('div.sm-dtl', {}, p.title),
+      rest.length ? h('div.sm-dx', {}, 'ร่วมประทานพร: ', ...rest.flatMap((d, i) => [i ? ' • ' : '', h('span', { style: `color:${hex(d.col)}` }, d.name)])) : null));
   }
 
   private closeSummonOverlay() {
