@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import manifest from '../../public/assets/sprites.json';
+import plK001 from './pl_k001.json';
 import { GLOW_KEYS, Vfx } from './Vfx';
 import { KIT_FILES } from './FxKit';
 
@@ -12,6 +13,11 @@ export interface SheetMeta {
   anims: Record<string, { row: number; frames: number; fps: number; contact?: number; air?: number[]; stride?: number; plant?: number[]; hz?: [number, number] }>;
 }
 export const SPRITES = manifest as unknown as Record<string, SheetMeta>;
+// Art test (?pl=1): show the PixelLab-made Aldric in place of the code-drawn K001 sheet, to compare in real fights.
+// Presentation only. Remove with src/scenes/pl_k001.json and public/assets/sprites/pl_k001.webp when decided.
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('pl') === '1') {
+  SPRITES['knight_k001_base'] = { file: 'sprites/pl_k001.webp', ...(plK001 as unknown as Omit<SheetMeta, 'file'>) };
+}
 
 const LOOP = new Set(['idle', 'walk', 'victory', 'fall']);
 
