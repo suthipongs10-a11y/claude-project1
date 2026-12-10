@@ -46,6 +46,8 @@ import { skillOf, type PartyMember } from '../core/battle';
 import { towerSky } from './towerSky';
 import type { SkyOverride } from './skySchedule';
 import { netBadge } from '../net/ui';
+import { bindGame, getAuthority } from '../net';
+import { battleClaim } from '../net/authority';
 import { itemImg } from './forgeArt';
 import { itemDescEl, powerEl, QCSS } from './itemUi';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
@@ -178,6 +180,7 @@ export class App {
     this.root = document.getElementById('ui')!;
     this.root.classList.add('fk');
     this.p = loadProfile() ?? newProfile();
+    bindGame(() => this.p, (m, bad) => this.toast(m, bad), () => this.afterResync());
     this.testerGift();
     // หินตระกูล paid retroactively for trials / big bosses cleared before the stones existed (once)
     // (and หินระดับ for the floor-40 big boss, the same way)
@@ -232,6 +235,35 @@ export class App {
 
   save() { saveProfile(this.p); }
 
+  /** online mode: the profile runs on the server (src/net/authority.ts); offline: the game functions run here */
+  get online() { return !!getAuthority(); }
+
+  /**
+   * Change the profile: offline `local()` runs right here (synchronously, as before); online the server runs
+   * the same game function as command `cmd` and its answer (same shape as `local()`'s) goes to `then` once the
+   * profile has been patched. A failed request has already been explained to the player: `then` is not called.
+   */
+  exec<T>(cmd: string, args: Record<string, unknown>, local: () => T, then: (r: T) => void = r => this.act(r as Result | string | undefined)): void {
+    const a = getAuthority();
+    if (!a) return then(local());
+    void a.run(cmd, args).then(r => { if (r) then(r.ret as T); });
+  }
+
+  /** the same as exec, awaited (async UI flows) */
+  async call<T>(cmd: string, args: Record<string, unknown>, local: () => T): Promise<T | undefined> {
+    const a = getAuthority();
+    if (!a) return local();
+    const r = await a.run(cmd, args);
+    return r ? (r.ret as T) : undefined;
+  }
+
+  /** the server's copy replaced the screen's (resync or a reverted local change): show whatever is current */
+  private afterResync() {
+    if (!this.root.classList.contains('hidden')) { this.closeModal(); this.render(); return; }
+    // a battle screen whose fight the server has already settled (or never had): back to the hub
+    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle) this.showHub();
+  }
+
   toast(msg: string, bad = false) {
     const t = h('div.toast.fk' + (bad ? '.bad' : ''), {}, msg);
     document.body.append(t);
@@ -285,11 +317,28 @@ export class App {
   private onBattleDone() {
     if (this.p.quests?.battle) return this.onQuestDone();
     if (this.p.train.battle) return this.onTrainingDone();
-    if (!this.p.run?.battle) return;
-    this.report = finishBattle(this.p);
-    this.save();
-    this.showHub();
-    this.showReport();
+    const b = this.p.run?.battle;
+    if (!b) return;
+    // online: the server re-runs the fight from the state it issued and pays from its own result
+    this.exec('battleFinish', { claim: this.online ? battleClaim(b.state) : {} }, () => finishBattle(this.p), rep => {
+      this.report = rep;
+      this.save();
+      this.showHub();
+      this.showReport();
+    });
+    if (this.online) this.retryLater(() => this.onBattleDone(), () => !!this.p.run?.battle);
+  }
+
+  /** online: a finished fight whose result could not be sent stays on screen with a retry button */
+  private retryLater(again: () => void, pending: () => boolean) {
+    const a = getAuthority()!;
+    const off = a.onStatus(s => {
+      if (s === 'busy') return;
+      off();
+      if (pending()) this.openModal(() => h('div', {}, h('h2', {}, 'ส่งผลการต่อสู้ไม่สำเร็จ'),
+        h('p', {}, 'ผลการต่อสู้ยังไม่ถึงเซิร์ฟเวอร์ (ไม่มีอะไรหาย — เซิร์ฟเวอร์จะคำนวณผลเองเมื่อได้รับ)'),
+        h('button.primary.big', { onclick: () => { this.closeModal(); again(); } }, 'ส่งอีกครั้ง')), false);
+    });
   }
 
   /** ลานฝึก: a spar or trial in the normal battle scene (safe: nobody dies) */
@@ -311,7 +360,7 @@ export class App {
   launchQuest() {
     const b = questSave(this.p).battle!;
     const w = questSave(this.p).held.find(x => x.id === b.writ);
-    if (!w) { dropQuestBattle(this.p); this.save(); return this.showHub(); }
+    if (!w) return this.exec('questDrop', {}, () => dropQuestBattle(this.p), () => { this.save(); this.showHub(); });
     const boss = w.type === 'boss' || w.type === 'twin' || w.type === 'duel';
     const init: BattleInit = {
       // the arena of the writ's zone (its boss arena for boss fights)
@@ -327,12 +376,16 @@ export class App {
   }
 
   private onQuestDone() {
-    const rep = finishQuest(this.p);
-    this.save();
-    this.tab = 'quest';
-    setQuestMode('file');
-    this.showHub();
-    if (rep) showQuestReport(this, rep);
+    const b = this.p.quests?.battle;
+    if (!b) return;
+    this.exec('questFinish', { claim: this.online ? battleClaim(b.state) : {} }, () => finishQuest(this.p), rep => {
+      this.save();
+      this.tab = 'quest';
+      setQuestMode('file');
+      this.showHub();
+      if (rep) showQuestReport(this, rep);
+    });
+    if (this.online) this.retryLater(() => this.onQuestDone(), () => !!this.p.quests?.battle);
   }
 
   private onTrainingDone() {
@@ -377,7 +430,7 @@ export class App {
           h('img', { src: `${ART}${icon}.webp`, alt: '' }), h('span', {}, label),
           id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null,
           id === 'quest' && qDot ? h('span.dot.qd', {}, qDot) : null)));
-      body = this.tab === 'quest' ? viewQuests(this) : this.tab === 'train' ? viewTraining(this) : this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
+      body = this.tab === 'quest' ? viewQuests(this) : this.tab === 'train' ? (this.online ? h('div.dim', { style: 'padding:24px' }, 'ลานฝึกยังไม่เปิดในโหมดออนไลน์ — กำลังย้ายมาเร็ว ๆ นี้') : viewTraining(this)) : this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
         : this.tab === 'smith' ? this.viewSmith() : this.tab === 'dex' ? this.viewDex() : this.viewFallen();
     }
     this.root.dataset.scene = inRun ? 'run' : this.tab;
@@ -494,7 +547,7 @@ export class App {
               `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มีหินวิญญาณ `, res('shards', 16), `${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
             p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ชั้น ${c.floor}, เหลือ ${c.runsLeft} run)`).join(', ')}`) : null,
             h('div.gate-go', {},
-              h('button.primary.big.plate', { disabled: !ready, onclick: () => { const e = startRun(p, base); this.act(e); if (!e) this.showHub(); } }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
+              h('button.primary.big.plate', { disabled: !ready, onclick: () => this.exec('startRun', { base }, () => startRun(p, base), e => { this.act(e); if (!e) this.showHub(); }) }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
               h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
           ),
         ),
@@ -537,10 +590,10 @@ export class App {
     this.openModal(() => h('div', {},
       h('h2', {}, `เลือกอัศวินตำแหน่ง ${i < 2 ? 'แนวหน้า' : 'แนวหลัง'}`),
       h('div.grid', {},
-        h('div.card.empty', { onclick: () => { this.closeModal(); this.act(setFormation(p, i, null)); this.showHub(); } }, '— ว่าง —'),
+        h('div.card.empty', { onclick: () => { this.closeModal(); this.exec('setFormation', { slot: i, uuid: null }, () => setFormation(p, i, null), r => { this.act(r); this.showHub(); }); } }, '— ว่าง —'),
         ...list.map(k => this.knightCard(k, () => {
           if (!canFight(k)) return this.toast('อัศวินบาดเจ็บสาหัส ต้องรักษาก่อน', true);
-          this.closeModal(); this.act(setFormation(p, i, k.uuid)); this.showHub();
+          this.closeModal(); this.exec('setFormation', { slot: i, uuid: k.uuid }, () => setFormation(p, i, k.uuid), r => { this.act(r); this.showHub(); });
         }, p.formation.includes(k.uuid) ? h('span.tag.ok', {}, `ตำแหน่ง ${p.formation.indexOf(k.uuid) + 1}`) : null)),
       )));
   }
@@ -625,17 +678,20 @@ export class App {
   /** stone (x1) or crystal (x10) tapped: the results are decided and saved before anything plays */
   doSummon(n: 1 | 10, idx: number) {
     if (this.smOv) return;
-    const { res, got } = summon(this.p, n);
-    if (!res.ok) return this.toast(res.msg, true);
-    this.lastSummon = got;
-    this.save();
-    this.playSummon(this.pullsOf(got), idx);
+    this.exec('summon', { n }, () => summon(this.p, n), ({ res, got }) => {
+      if (!res.ok) return this.toast(res.msg, true);
+      this.lastSummon = got;
+      this.save();
+      this.playSummon(this.pullsOf(got), idx);
+    });
   }
 
   /** หินตระกูล: use one stone of `family` (the result is decided and saved first), then the ceremony on the altar */
   async stoneSummon(family: string): Promise<void> {
     if (this.smOv) return;
-    const { res, got } = summonStone(this.p, family);
+    const out = await this.call('summonStone', { family }, () => summonStone(this.p, family));
+    if (!out) return;
+    const { res, got } = out;
     if (!res.ok) return this.toast(res.msg, true);
     this.lastSummon = got;
     this.save();
@@ -653,7 +709,9 @@ export class App {
   /** หินระดับ: use one stone of `rarity` (decided and saved first), then the normal ceremony of that rarity */
   async rarityStoneSummon(rarity: number): Promise<void> {
     if (this.smOv) return;
-    const { res, got } = summonRarityStone(this.p, rarity);
+    const out = await this.call('summonRarityStone', { rarity }, () => summonRarityStone(this.p, rarity));
+    if (!out) return;
+    const { res, got } = out;
     if (!res.ok) return this.toast(res.msg, true);
     this.lastSummon = got;
     this.save();
@@ -872,7 +930,7 @@ export class App {
     const go = () => this.confirm(
       `ปลดประจำการอัศวิน ${ks.length} คน? (ได้ ${gold} Gold, หินวิญญาณ ${shards}) อุปกรณ์ที่ใส่อยู่จะกลับเข้าคลัง`
       + (high ? ` ⚠ มีระดับ${RARITY_TH[3]}ขึ้นไป ${high} คน` : '') + (inArmy ? ` ⚠ อยู่ในทัพ ${inArmy} คน` : '') + ' — ย้อนกลับไม่ได้',
-      () => { const r = retireMany(p, [...sel]); if (r.ok) this.bkSel = undefined; this.act(r); });
+      () => this.exec('retireMany', { uuids: [...sel] }, () => retireMany(p, [...sel]), r => { if (r.ok) this.bkSel = undefined; this.act(r); }));
     return h('div.selbar', {},
       h('div.sel-info', {}, h('b', {}, `เลือกแล้ว ${ks.length} คน`), ks.length ? h('span', {}, ' • จะได้ ', res('gold', 16), ` ${gold} `, res('shards', 16), ` ${shards}`) : h('span.dim', {}, ' • แตะการ์ดเพื่อเลือก (ตัวที่ล็อกไว้เลือกไม่ได้)')),
       h('div.sel-btns', {},
@@ -957,7 +1015,7 @@ export class App {
       h('div.bk-row', {}, h('span.dim', {}, 'ราคา'), cost('gold', nx.gold, p.res.gold), cost('ore', nx.ore, p.res.ore)),
       h('div.bk-row', {}, h('span.dim', {}, 'รับอัศวินได้'), h('span', {}, `${p.rosterCap} → `, h('b.gold', {}, nx.cap), ' คน')),
       h('div.bk-row' + (floorOk ? '.green' : '.red'), {}, floorOk ? '✓ ' : '🔒 ', `ต้องผ่านหอคอยชั้น ${nx.floor}`),
-      h('button.primary', { disabled: !!n.why, title: n.why ?? '', onclick: () => this.act(expandBarracks(p)) }, 'ขยายค่าย'),
+      h('button.primary', { disabled: !!n.why, title: n.why ?? '', onclick: () => this.exec('expandBarracks', {}, () => expandBarracks(p)) }, 'ขยายค่าย'),
       n.why ? h('div.why', {}, n.why) : null);
   }
 
@@ -1004,10 +1062,10 @@ export class App {
           h('div', {}, `Lv.${k.level}${k.level >= LEVEL_CAP ? ' (สูงสุด)' : ''} • EXP ${k.xp}/${expToNext(k.level)}`),
           h('div.bar.xp', { style: 'width:220px;margin:3px 0' }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),
           h('div.row', {},
-            h('button.primary', { disabled: k.level >= LEVEL_CAP, onclick: () => this.act(train(p, uuid)) }, 'ฝึก (', res('expCrystals', 16), '1 + ', res('gold', 16), `${gold})${mentorBonus(p, k) ? ' +20% ครูฝึก' : ''}`),
-            k.life !== 'healthy' ? h('button', { onclick: () => this.act(heal(p, uuid)) }, 'รักษา (', res('gold', 16), `${healCost(k)})`) : null,
+            h('button.primary', { disabled: k.level >= LEVEL_CAP, onclick: () => this.exec('train', { uuid }, () => train(p, uuid)) }, 'ฝึก (', res('expCrystals', 16), '1 + ', res('gold', 16), `${gold})${mentorBonus(p, k) ? ' +20% ครูฝึก' : ''}`),
+            k.life !== 'healthy' ? h('button', { onclick: () => this.exec('heal', { uuid }, () => heal(p, uuid)) }, 'รักษา (', res('gold', 16), `${healCost(k)})`) : null,
             h('button', { onclick: () => { k.locked = !k.locked; this.act(undefined); } }, k.locked ? '🔓 ปลดล็อก' : '🔒 ล็อก'),
-            h('button.danger', { onclick: () => this.confirm(`ปลดประจำการ ${k.name}? (ไม่ได้ Legacy Soul)`, () => { this.closeModal(); this.act(retire(p, uuid)); }) }, 'ปลดประจำการ'),
+            h('button.danger', { onclick: () => this.confirm(`ปลดประจำการ ${k.name}? (ไม่ได้ Legacy Soul)`, () => { this.closeModal(); this.exec('retire', { uuid }, () => retire(p, uuid)); }) }, 'ปลดประจำการ'),
           ),
         ),
       ),
@@ -1091,7 +1149,7 @@ export class App {
     return h('div', {},
       nUp ? h('div.upbar', {},
         h('span', {}, `⬆ มีอุปกรณ์ว่างในคลัง (ยังไม่มีใครใส่) ที่ดีกว่า ${nUp} ช่อง`),
-        h('button.primary', { onclick: () => this.act(autoEquip(p, k.uuid)) }, '⚡ ใส่ของที่ดีที่สุด')) : null,
+        h('button.primary', { onclick: () => this.exec('autoEquip', { uuid: k.uuid }, () => autoEquip(p, k.uuid)) }, '⚡ ใส่ของที่ดีที่สุด')) : null,
       h('div.slots6', {}, ...SLOTS.map(slot => {
       const id = k.gear[slot];
       const it = id ? item(p, id) : undefined;
@@ -1102,7 +1160,7 @@ export class App {
         // the gear grid is narrow on phones: no roll ranges here (the picker and the smith show them)
         const card = this.itemCard(it, () => this.pickItem(k, slot, backTo), h('div', {},
           better ? h('div.upnote', {}, `⬆ มีของดีกว่า ${better} ชิ้น — แตะเพื่อเปลี่ยน`) : null,
-          h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด')), undefined, false);
+          h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.exec('unequip', { uuid: k.uuid, slot }, () => unequip(p, k.uuid, slot)); } }, 'ถอด')), undefined, false);
         if (better) card.classList.add('hasup');
         return card;
       }
@@ -1137,7 +1195,7 @@ export class App {
     this.openModal(() => h('div', {},
       h('h2', {}, `${SLOT_TH[slot]} สำหรับ ${k.name}`),
       cur ? h('div', { style: 'margin-bottom:8px' }, h('div.dim', {}, 'ใส่อยู่ตอนนี้:'), this.itemCard(cur)) : null,
-      list.length ? h('div.grid', {}, ...list.map(it => this.itemCard(it, () => { this.act(equip(p, k.uuid, it.id)); back(); }, cmp(it), cur ?? null))) : h('div.dim', {}, 'ยังไม่มีไอเทมที่ใส่ได้ — หาได้จากหอคอยหรือพ่อค้าวิญญาณ'),
+      list.length ? h('div.grid', {}, ...list.map(it => this.itemCard(it, () => this.exec('equip', { uuid: k.uuid, itemId: it.id }, () => equip(p, k.uuid, it.id), r => { this.act(r); back(); }), cmp(it), cur ?? null))) : h('div.dim', {}, 'ยังไม่มีไอเทมที่ใส่ได้ — หาได้จากหอคอยหรือพ่อค้าวิญญาณ'),
       h('div.row', { style: 'margin-top:10px' }, h('button', { onclick: back }, '← กลับ')),
     ));
   }
@@ -1152,7 +1210,7 @@ export class App {
         h('div.pts', {}, ...Array.from({ length: total }, (_, i) => ico('gem', 22, i < free ? 'on' : 'spent')),
           h('b', {}, `${free}`), h('span.dim', {}, ` / ${total} แต้มเหลือใช้`)),
         h('div.dim', {}, `ได้ +1 แต้มทุก 5 เลเวล • แตะช่องที่มีกรอบเขียวเพื่อเรียน`),
-        h('button', { disabled: !k.fate.length, onclick: () => this.act(respec(p, k.uuid)) }, '↺ คืนแต้มทั้งหมด (', cost ? res('gold', 16) : null, `${cost ? cost : 'ฟรีครั้งแรก'})`)),
+        h('button', { disabled: !k.fate.length, onclick: () => this.exec('respec', { uuid: k.uuid }, () => respec(p, k.uuid)) }, '↺ คืนแต้มทั้งหมด (', cost ? res('gold', 16) : null, `${cost ? cost : 'ฟรีครั้งแรก'})`)),
       h('div.fate', {}, ...PATHS.map(path => {
         const spent = pathInvested(k.fate, path.id);
         return h('div.col' + (rec.includes(path.id) ? '.rec' : ''), { style: `--pc:${path.color}` },
@@ -1164,7 +1222,7 @@ export class App {
             const st = have ? 'have' : can.ok ? 'can' : 'no';
             return h(`div.node.${st}.t${n.tier}`, {
               title: can.why ?? '',
-              onclick: () => { if (!have && can.ok) { audio.play('heal', 0, 0.6); this.act(learn(p, k.uuid, n.id)); } else if (!have) this.toast(can.why ?? 'ยังเรียนไม่ได้', true); },
+              onclick: () => { if (!have && can.ok) { audio.play('heal', 0, 0.6); this.exec('learn', { uuid: k.uuid, node: n.id }, () => learn(p, k.uuid, n.id)); } else if (!have) this.toast(can.why ?? 'ยังเรียนไม่ได้', true); },
             },
               h('div.nrow', {}, ico(n.id, 28), h('div', {}, h('div.n', {}, n.name), h('div.eff', {}, n.desc))),
               h('div.foot', {},
@@ -1362,7 +1420,7 @@ export class App {
         precious.slice(0, 6).map(i => `${i.name}${i.plus ? ` +${i.plus}` : ''}`).join(', '), precious.length > 6 ? ' …' : '') : null,
       h('div', { style: 'margin:6px 0' }, 'จะได้รับ ', amt('gold', gold), ' ', amt('ore', ore), h('span.dim', {}, ' • ย้อนกลับไม่ได้')),
       h('div.row', {},
-        h('button.danger', { onclick: () => { this.closeModal(); const r = salvageMany(this.p, its.map(i => i.id)); if (r.ok) { this.multiSel.clear(); this.multi = false; if (this.smithSel && !item(this.p, this.smithSel)) this.smithSel = undefined; } this.act(r); } }, 'ยืนยันย่อยสลาย'),
+        h('button.danger', { onclick: () => { this.closeModal(); const ids = its.map(i => i.id); this.exec('salvageMany', { ids }, () => salvageMany(this.p, ids), r => { if (r.ok) { this.multiSel.clear(); this.multi = false; if (this.smithSel && !item(this.p, this.smithSel)) this.smithSel = undefined; } this.act(r); }); } }, 'ยืนยันย่อยสลาย'),
         h('button', { onclick: () => this.closeModal() }, 'ยกเลิก'))));
   }
 
@@ -1426,7 +1484,7 @@ export class App {
       short.length ? h('div.fq-box.bad' + (fx ? '.fq-later' : ''), { style: t }, ...short.map(s => h('div', {}, s)), h('span.dim', {}, 'Gold และแร่ได้จากการปีนหอคอย หรือย่อยสลายอุปกรณ์ที่ไม่ใช้')) : null,
       h('div.fg-btns' + (fx ? '.fq-later' : ''), { style: t },
         sel.plus < PLUS_CAP ? h('button.primary.big', { disabled: !!why || !!fx, onclick: () => this.doEnhance(sel) }, `⚒ ตีบวก +${sel.plus + 1}`) : null,
-        h('button.danger', { disabled: !!who, title: salvWhy, onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => { this.smithSel = undefined; this.act(salvage(p, sel.id)); }) }, 'ย่อยสลาย')),
+        h('button.danger', { disabled: !!who, title: salvWhy, onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => this.exec('salvage', { itemId: sel.id }, () => salvage(p, sel.id), r => { if (r.ok) this.smithSel = undefined; this.act(r); })) }, 'ย่อยสลาย')),
       why && !short.length ? h('div.fq-why' + (fx ? '.fq-later' : ''), { style: `text-align:center;${t}` }, why) : null,
       salvWhy ? h('div.dim', { style: 'text-align:center;font-size:12px;margin-top:4px' }, `ย่อยสลายไม่ได้: ${salvWhy}`) : null,
       h('div.fq-facts' + (fx ? '.fq-later' : ''), { style: t },
@@ -1440,7 +1498,7 @@ export class App {
   doEnhance(sel: Item) {
     if (this.forgeFx && this.liveShow(this.forgeFx, this.forgeFx.id)) return; // still hammering: ignore double taps
     const before = itemLines(sel);
-    const r = enhance(this.p, sel.id);
+    this.exec('enhance', { itemId: sel.id }, () => enhance(this.p, sel.id), r => {
     if (r.ok) {
       clearTimeout(this.forgeFx?.timer);
       const show: ForgeShow = { kind: 'enhance', t0: performance.now(), strikes: strikesForPlus(sel.plus), label: `+${sel.plus}`, qc: QCSS[sel.quality] };
@@ -1454,6 +1512,7 @@ export class App {
       return;
     }
     this.act(r);
+    });
   }
   /** a show starts: bring the whole stage into view (short landscape screens scroll it; nothing moves when it is already visible) */
   private forgeIntoView() {
@@ -1598,7 +1657,7 @@ export class App {
     const [a, b] = this.fuseMats;
     const mats = [a, b].map(id => item(p, id)).filter((x): x is Item => !!x).map(m => ({ img: itemImg(m), qc: QCSS[m.quality] }));
     const affBefore = sel.affixes.length, powerBefore = sel.power ? { ...sel.power } : undefined;
-    const r = fuse(p, mainId, a, b);
+    this.exec('fuse', { mainId, a, b }, () => fuse(p, mainId, a, b), r => {
     if (r.ok) {
       this.fuseMats = [];
       clearTimeout(this.fuseFx?.timer);
@@ -1614,6 +1673,7 @@ export class App {
       return;
     }
     this.act(r);
+    });
   }
 
   skipFuse() {
@@ -1704,7 +1764,7 @@ export class App {
           return h('div.rcard', {},
             h('div.t', {}, r.name, ' ', h('span.gold', {}, `${'★'.repeat(lvl)}${'☆'.repeat(r.max - lvl)}`)),
             h('div.rd', {}, r.desc),
-            h('button', { disabled: lvl >= r.max || p.res.legacy < r.cost(lvl), onclick: () => this.act(research(p, r.id)) },
+            h('button', { disabled: lvl >= r.max || p.res.legacy < r.cost(lvl), onclick: () => this.exec('research', { id: r.id }, () => research(p, r.id)) },
               ...(lvl >= r.max ? ['สูงสุด'] : ['วิจัย (', res('legacy', 16), `${r.cost(lvl)})`])));
         })),
       ),
@@ -1771,9 +1831,12 @@ export class App {
 
   pickNode(i: number) {
     const p = this.p;
-    const err = chooseNode(p, i);
+    this.exec('chooseNode', { idx: i }, () => chooseNode(p, i), err => this.afterNode(err));
+  }
+
+  private afterNode(err: string | undefined) {
     if (err) return this.act(err);
-    const run = p.run!;
+    const run = this.p.run!;
     if (run.battle) return this.launchBattle();
     this.save();
     if (run.event) return this.showEvent();
@@ -1797,7 +1860,7 @@ export class App {
             const who = p.run!.members.filter(m => !m.fallen).map(m => knight(p, m.uuid)).filter((k): k is KnightRec => !!k && canEquip(k.classId, it));
             return h('div', {},
               h('div' + (who.length ? '.green' : '.red'), { style: 'font-size:12px' }, who.length ? `ใส่ได้: ${who.map(k => k.name.split(' ')[0]).join(', ')}` : 'ทีมนี้ใส่ไม่ได้'),
-              h('button.primary', { style: 'margin-top:4px', onclick: () => this.act(shopBuy(p, i), `ซื้อ ${it.name} — แตะอัศวินด้านล่างเพื่อใส่`) }, 'ซื้อ ', res('gold', 16), shopPrice(it)));
+              h('button.primary', { style: 'margin-top:4px', onclick: () => this.exec('shopBuy', { which: i }, () => shopBuy(p, i), e => this.act(e, `ซื้อ ${it.name} — แตะอัศวินด้านล่างเพื่อใส่`)) }, 'ซื้อ ', res('gold', 16), shopPrice(it)));
           })())
           : h('div.item.dim', {}, 'ขายแล้ว'))),
         h('h3', { style: 'margin:10px 0 4px' }, '⚙ ใส่อุปกรณ์ให้ทีม'),
@@ -1811,10 +1874,10 @@ export class App {
         h('div.row', { style: 'margin-top:10px' },
           h('button', {
             disabled: !!shop.bought, title: shop.bought ? 'ซื้อของแล้ว ต้องเดินทางต่อ' : '',
-            onclick: () => { const e = closeShop(p); if (e) return this.toast(e, true); this.closeModal(); this.act(undefined); },
+            onclick: () => this.exec('closeShop', {}, () => closeShop(p), e => { if (e) return this.toast(e, true); this.closeModal(); this.act(undefined); }),
           }, '← กลับไปเลือกทาง'),
-          h('button', { onclick: () => this.act(shopBuy(p, 'seal'), 'ได้ Recall Seal') }, res('recallSeals', 18), 'Recall Seal ', res('gold', 16), SEAL_PRICE),
-          h('button.primary', { onclick: () => { leaveShop(p); this.closeModal(); this.act(undefined); } }, 'เดินทางต่อ →')),
+          h('button', { onclick: () => this.exec('shopBuy', { which: 'seal' }, () => shopBuy(p, 'seal'), e => this.act(e, 'ได้ Recall Seal')) }, res('recallSeals', 18), 'Recall Seal ', res('gold', 16), SEAL_PRICE),
+          h('button.primary', { onclick: () => this.exec('leaveShop', {}, () => leaveShop(p), () => { this.closeModal(); this.act(undefined); }) }, 'เดินทางต่อ →')),
         shop.bought ? h('div.dim', { style: 'margin-top:4px' }, 'ซื้อของแล้ว — เลือกเส้นทางอื่นบนชั้นนี้ไม่ได้') : h('div.dim', { style: 'margin-top:4px' }, 'ยังไม่ซื้อ: กลับไปเลือกเส้นทางอื่นได้'),
       );
     }, false);
@@ -1828,7 +1891,7 @@ export class App {
         h('h2', {}, 'กลับฐานจากแคมป์?'),
         h('p', {}, 'อยู่ที่แคมป์หลังบอส: ถอนตัวฟรี ของทั้งหมดเข้าคลัง'),
         h('div.row', {},
-          h('button.primary', { onclick: () => { const m = retreat(p, false); this.closeModal(); this.toast(m); this.endRun(); } }, 'กลับฐาน (ฟรี)'),
+          h('button.primary', { onclick: () => this.exec('retreat', { useSeal: false }, () => retreat(p, false), m => { this.closeModal(); this.toast(m); this.endRun(); }) }, 'กลับฐาน (ฟรี)'),
           h('button', { onclick: () => this.closeModal() }, 'ปีนต่อ'))));
     }
     this.openModal(() => h('div', {},
@@ -1844,17 +1907,18 @@ export class App {
           h('div.dim', { style: 'margin-top:4px' }, 'ของที่ซื้อจากพ่อค้าอยู่ในคลังแล้ว ไม่หาย • ชนะบอสชั้น 5 แล้วกลับจากแคมป์ได้ฟรี'));
       })(),
       h('div.row', {},
-        h('button.danger', { onclick: () => { const m = retreat(p, seal); this.closeModal(); this.toast(m); this.endRun(); } }, seal ? 'ใช้ Recall Seal ถอนตัว' : 'ถอนตัว (เสีย 30%)'),
+        h('button.danger', { onclick: () => this.exec('retreat', { useSeal: seal }, () => retreat(p, seal), m => { this.closeModal(); this.toast(m); this.endRun(); }) }, seal ? 'ใช้ Recall Seal ถอนตัว' : 'ถอนตัว (เสีย 30%)'),
         h('button', { onclick: () => this.closeModal() }, 'ปีนต่อ')),
     ));
   }
 
   endRun() {
-    const relief = closeRun(this.p);
-    this.save();
-    this.tab = 'tower';
-    this.showHub();
-    if (relief) this.toast(relief);
+    this.exec('closeRun', {}, () => closeRun(this.p), relief => {
+      this.save();
+      this.tab = 'tower';
+      this.showHub();
+      if (relief) this.toast(relief);
+    });
   }
 
   showReport() {
@@ -1883,7 +1947,7 @@ export class App {
       h('div.row', { style: 'margin-top:12px' },
         rep.runOver ? h('button.primary.big', { onclick: () => { this.report = undefined; this.closeModal(); this.endRun(); } }, 'กลับฐาน')
           : h('button.primary.big', { onclick: () => { this.report = undefined; this.closeModal(); this.render(); } }, `ไปต่อ → ชั้น ${p.run?.floor}`),
-        rep.camp ? h('button.big', { onclick: () => { this.report = undefined; this.closeModal(); const m = retreat(p, false); this.toast(m); this.endRun(); } }, 'กลับฐาน (ฟรี)') : null),
+        rep.camp ? h('button.big', { onclick: () => this.exec('retreat', { useSeal: false }, () => retreat(p, false), m => { this.report = undefined; this.closeModal(); this.toast(m); this.endRun(); }) }, 'กลับฐาน (ฟรี)') : null),
     ), false);
   }
 

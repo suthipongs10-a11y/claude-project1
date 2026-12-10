@@ -636,8 +636,11 @@ export function reliefIfNeeded(p: Profile): string | undefined {
 }
 
 // ------------------------------------------------------------------ persistence
-const KEY = 'fateknight_profile_v1';
+let KEY = 'fateknight_profile_v1';
+/** the offline save's storage key (stage-1 cloud sync uploads this one) */
 export const PROFILE_KEY = KEY;
+/** online mode (src/net) keeps its server-owned copy under another key, so the offline save is never touched */
+export const useProfileKey = (k: string) => { KEY = k; };
 /** optional listener after every local save (src/net cloud sync; unset = offline build, no effect) */
 let afterSave: (() => void) | undefined;
 export const onProfileSaved = (fn: (() => void) | undefined) => { afterSave = fn; };
