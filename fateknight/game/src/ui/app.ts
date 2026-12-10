@@ -35,6 +35,8 @@ import { finishTraining } from '../game/training';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
 import { previewBattle, previewSkillId, type PreviewWhich } from '../core/preview';
 import { skillOf, type PartyMember } from '../core/battle';
+import { towerSky } from './towerSky';
+import type { SkyOverride } from './skySchedule';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
@@ -426,6 +428,7 @@ export class App {
         h('div.tg-main', {},
           h('div.hero-tower', {},
             h('div.ht-win', {},
+              towerSky().mount(),
               track,
               h('div.ht-cap', {},
                 seg,
@@ -460,6 +463,10 @@ export class App {
       ),
     );
   }
+
+  /** preview the living tower sky: `__app.debugSky({ season: 'winter', weather: 'snow', time: 'night', event: 'christmas' })`,
+   *  `__app.debugSky({ at: '2026-12-25T20:00' })` (Thai time), `__app.debugSky(null)` = back to the calendar. Also `?sky=summer-storm`. */
+  debugSky(o: SkyOverride | null) { towerSky().debug(o); return towerSky().state; }
 
   synergyRow(): HTMLElement {
     const p = this.p;
