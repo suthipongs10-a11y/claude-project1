@@ -21,6 +21,7 @@ import {
 import { Rng, seedState, type RngState } from '../core/rng';
 import { hasTree, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, type Branch, type Node, type TrackKey } from '../core/skilltree';
 import type { RunState } from './tower';
+import { familyPool, isStoneFamily, retroStones, stoneName, stonesOf } from './stones';
 
 export interface KnightRec extends KnightInstance {
   gear: Partial<Record<Slot, string>>;
@@ -66,6 +67,10 @@ export interface Profile {
   run?: RunState;
   /** ลานฝึก: camp sparring + family trials (game/training.ts) */
   train: TrainingState;
+  /** หินตระกูล: family id -> stones owned (game/stones.ts) */
+  stones: Record<string, number>;
+  /** once-only stone rewards already paid: source key -> family given (game/stones.ts) */
+  stoneGrants: Record<string, string>;
 }
 
 /** the training grounds part of the save (game/training.ts owns the rules) */
@@ -129,6 +134,7 @@ export function newProfile(seed = 'fk-' + Date.now().toString(36)): Profile {
     pity: { sinceEpic: 0, sinceLegend: 0 }, research: {}, fallen: [], caches: [],
     stats: { runs: 0, clears: 0, highestFloor: 0, summons: 0, bossFirstClear: false, wipes: 0 },
     train: newTraining(),
+    stones: {}, stoneGrants: {},
   };
   const r = rng(p);
   const starters: [string, number][] = [['K003', 0], ['K001', 1], ['K021', 3]];
@@ -210,6 +216,28 @@ export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[
     if (free >= 0) p.formation[free] = g.knight.uuid;
   }
   return { res: ok(), got };
+}
+
+/**
+ * หินตระกูล: one summon guaranteed to be of `family` (uniform over its classes). Rarity is rolled with the
+ * normal odds and the normal pity counters advance / trigger exactly as for a normal pull.
+ */
+export function summonStone(p: Profile, family: string): { res: Result; got: SummonResult[] } {
+  if (!isStoneFamily(family)) return { res: fail('ไม่พบตระกูลนี้'), got: [] };
+  if (p.run) return { res: fail('อัญเชิญระหว่างปีนหอคอยไม่ได้'), got: [] };
+  if (stonesOf(p, family) < 1) return { res: fail(`ไม่มี${stoneName(family)}`), got: [] };
+  if (p.roster.length + 1 > p.rosterCap) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  p.stones[family]--;
+  if (p.stones[family] <= 0) delete p.stones[family];
+  const r = rng(p);
+  const res = summonOne(r, p.pity, nextId(p, 'k'), familyPool(family));
+  p.stats.summons++;
+  p.roster.push(toRec(p, res.knight));
+  dexMark(p, res.knight.classId, res.knight.rarity);
+  commitRng(p, r);
+  const free = p.formation.indexOf(null);
+  if (free >= 0) p.formation[free] = res.knight.uuid;
+  return { res: ok(), got: [res] };
 }
 
 export function dexMark(p: Profile, classId: string, rarity: number) {
@@ -573,8 +601,11 @@ export function saveProfile(p: Profile) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage full / unavailable */ }
   afterSave?.();
 }
-/** fill fields added after a save was written (boss cores) */
-export function migrateProfile(p: Profile) {
+/** family stones paid retroactively by the last loadProfile (the UI names them once, then clears this) */
+export let retroStoneGrants: string[] = [];
+export const clearRetroStoneGrants = () => { retroStoneGrants = []; };
+/** fill fields added after a save was written (boss cores); returns family stones paid retroactively */
+export function migrateProfile(p: Profile): string[] {
   p.res.bossCore ??= 0;
   if (p.run) p.run.loot.bossCore ??= 0;
   // training grounds + awakening (saves from before they existed)
@@ -596,6 +627,14 @@ export function migrateProfile(p: Profile) {
       if (Object.keys(sk).length) k.sk = sk; else delete k.sk;
     }
   }
+  // family stones: missing = none; stones for trials / big bosses cleared before they existed, once
+  if (!p.stones || typeof p.stones !== 'object') p.stones = {};
+  for (const [f, n] of Object.entries(p.stones)) {
+    const v = Math.floor(Number(n) || 0);
+    if (v > 0) p.stones[f] = v; else delete p.stones[f];
+  }
+  if (!p.stoneGrants || typeof p.stoneGrants !== 'object') p.stoneGrants = {};
+  return retroStones(p);
 }
 export function loadProfile(): Profile | undefined {
   try {
@@ -605,7 +644,7 @@ export function loadProfile(): Profile | undefined {
     if (p.v !== 1) return undefined;
     // older saves rolled a random first name; every class now carries its hero's name
     for (const k of p.roster) k.name = heroName(k.classId, k.name);
-    migrateProfile(p);
+    retroStoneGrants = migrateProfile(p);
     return p;
   } catch { return undefined; }
 }

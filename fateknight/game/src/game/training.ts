@@ -22,6 +22,7 @@ import {
   type TrialReward, type TrialStage,
 } from '../core/trials';
 import { bonusFor, canFight, gearFxFor, knight, type KnightRec, type Profile, type Result } from './profile';
+import { trialStone } from './stones';
 
 export const TOKEN_CAP = 5;
 export const SPAR_WIN_SHARE = 0.6;
@@ -188,6 +189,8 @@ export interface TrainingReport {
   firstClear?: TrialReward;
   gold?: number;
   crestLevel?: number;
+  /** family of the หินตระกูล given by this first clear (the last stage) */
+  stone?: string;
 }
 
 /**
@@ -240,6 +243,7 @@ export function finishTraining(p: Profile): TrainingReport | undefined {
       p.train.trials[fam] = n;
       rep.firstClear = r;
       if (r.crest) rep.crestLevel = crestLevel(n);
+      rep.stone = trialStone(p, fam, n);
     }
   } else { rep.family = b.family; rep.stage = b.stage; }
   p.train.battle = undefined;

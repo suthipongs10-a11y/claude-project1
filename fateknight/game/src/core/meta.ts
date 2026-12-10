@@ -27,8 +27,12 @@ export function rollRarity(rng: Rng): number {
   return 0;
 }
 
-/** one summon; mutates pity. Higher pity wins first (GDD). */
-export function summonOne(rng: Rng, pity: Pity, uuid: string): SummonResult {
+/**
+ * one summon; mutates pity. Higher pity wins first (GDD). `pool` is the classes the knight is picked
+ * from (uniformly): the whole summon pool for a normal pull, one family's classes for a family stone
+ * (core/stones.ts). Rarity and pity work the same either way; a normal pull's RNG draws are unchanged.
+ */
+export function summonOne(rng: Rng, pity: Pity, uuid: string, pool: readonly string[] = SUMMON_POOL): SummonResult {
   const rolled = rollRarity(rng);
   let rarity = rolled;
   let by: SummonResult['pity'];
@@ -36,7 +40,7 @@ export function summonOne(rng: Rng, pity: Pity, uuid: string): SummonResult {
   else if (pity.sinceEpic + 1 > PITY_EPIC && rarity < 3) { rarity = 3; by = 'epic'; }
   pity.sinceEpic = rarity >= 3 ? 0 : pity.sinceEpic + 1;
   pity.sinceLegend = rarity >= 4 ? 0 : pity.sinceLegend + 1;
-  const cls = rng.pick(SUMMON_POOL);
+  const cls = rng.pick(pool);
   return { knight: rollKnight(rng, cls, uuid, rarity, 1), pity: by, rolled };
 }
 

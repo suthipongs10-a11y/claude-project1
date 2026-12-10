@@ -5,6 +5,8 @@ Sources (PNG, any size; the prompts ask for 1024x1024 items and 1024x1536 smith 
     art/forge_src/forge_smith_<pose>.png -> public/ui-art/forge_smith_<pose>.webp 512x768, alpha (idle, raise, strike)
     art/forge_src/forge_anvil_stage.png  -> public/ui-art/forge_anvil_stage.webp  512x512, alpha
     art/forge_src/fx_forge_<name>.png    -> public/ui-art/fx_forge_<name>.webp    512x512, RGB on black (screen-blended)
+    art/stone_src/stone_<family>.png     -> public/ui-art/stone_<family>.webp     128x128, alpha (family stones, packed
+                                            like items; they replace art/stone_placeholder.py's stand-ins)
 
 Backgrounds: a transparent PNG keeps its alpha; an opaque one is keyed from the border inward over flat
 magenta (#FF00FF, with a despill of the pink fringe). FX images keep their black background: the game
@@ -40,6 +42,7 @@ OUT = os.path.join(GAME, 'public', 'ui-art')
 MANIFEST = os.path.join(GAME, 'src', 'ui', 'art-manifest.json')
 ITEM_SRC = os.path.join(HERE, 'item_src')
 FORGE_SRC = os.path.join(HERE, 'forge_src')
+STONE_SRC = os.path.join(HERE, 'stone_src')
 
 sys.path.insert(0, HERE)
 from ui_assets import flood, trim  # noqa: E402  (same keying helpers as the other UI art)
@@ -170,6 +173,13 @@ def main(argv: list[str]):
                 print('skip (not forge_* / fx_forge_*):', f)
                 continue
             total += pack_forge(f, name)
+            n += 1
+        for f in sorted(glob.glob(os.path.join(STONE_SRC, '*.png'))):
+            name = os.path.splitext(os.path.basename(f))[0]
+            if not name.startswith('stone_'):
+                print('skip (not stone_*):', f)
+                continue
+            total += pack_item(f, name)
             n += 1
         print(f'packed {n} images, {total / 1024:.0f} KB')
     files = write_manifest()
