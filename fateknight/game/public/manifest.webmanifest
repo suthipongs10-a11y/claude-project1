@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "FATEKNIGHT",
+  "short_name": "FATEKNIGHT",
+  "description": "ปีนหอคอยวิญญาณกับเหล่าอัศวิน — เกมแนวโร้กไลต์แฟนตาซีมืด ต่อสู้แบบเทิร์นอัตโนมัติ ตายแล้วตายเลย",
+  "lang": "th",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "theme_color": "#070b18",
+  "background_color": "#070b18",
+  "categories": ["games"],
+  "icons": [
+    { "src": "pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
