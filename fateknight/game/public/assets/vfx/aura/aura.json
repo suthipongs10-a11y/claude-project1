@@ -1,1 +1,98 @@
-{}
+{
+ "auraring": [
+  384,
+  166
+ ],
+ "boss_briar_warden": [
+  512,
+  512
+ ],
+ "boss_broodmother": [
+  512,
+  512
+ ],
+ "boss_contract_fiend": [
+  512,
+  512
+ ],
+ "boss_gargoyle": [
+  512,
+  512
+ ],
+ "boss_grayfang": [
+  512,
+  512
+ ],
+ "boss_ironhide": [
+  512,
+  512
+ ],
+ "boss_lunar_fang": [
+  512,
+  512
+ ],
+ "boss_thorn_knight": [
+  512,
+  512
+ ],
+ "boss_umbral_fang": [
+  512,
+  512
+ ],
+ "crack": [
+  256,
+  256
+ ],
+ "crescent": [
+  256,
+  70
+ ],
+ "mote": [
+  32,
+  32
+ ],
+ "orb": [
+  64,
+  64
+ ],
+ "pillar": [
+  30,
+  512
+ ],
+ "plus": [
+  32,
+  32
+ ],
+ "rays": [
+  256,
+  256
+ ],
+ "ring": [
+  256,
+  256
+ ],
+ "shock": [
+  256,
+  256
+ ],
+ "sigil_a": [
+  512,
+  512
+ ],
+ "sigil_b": [
+  512,
+  512
+ ],
+ "sigil_c": [
+  512,
+  512
+ ],
+ "spark": [
+  128,
+  128
+ ],
+ "tongue": [
+  57,
+  128
+ ]
+}
