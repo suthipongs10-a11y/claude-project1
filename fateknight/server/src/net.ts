@@ -5,7 +5,8 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 /**
  * The player's IP. In production the server listens on 127.0.0.1 behind Caddy, which sets
- * X-Real-IP to the real client (resolving CF-Connecting-IP when Cloudflare is in front).
+ * X-Real-IP to the real client (resolving CF-Connecting-IP when Cloudflare is in front;
+ * on the shared host nginx does it, see deploy/shared-host/nginx-fateknight.conf.example).
  * The header is only believed when the TCP peer is loopback, so it cannot be spoofed from outside.
  */
 export function clientIp(req: FastifyRequest, cfg: Pick<Config, 'trustLocalProxy'>): string {

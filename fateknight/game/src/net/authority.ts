@@ -14,6 +14,7 @@
  */
 import type { BattleState } from '../core/battle';
 import type { Profile } from '../game/profile';
+import { isOutdated } from './update';
 
 export type AuthStatus = 'online' | 'busy' | 'offline' | 'error';
 export interface CmdReply {
@@ -36,6 +37,10 @@ export interface AuthDeps {
   /** waits between automatic retries of a command whose answer was lost (same Idempotency-Key) */
   retryMs?: number[];
   newKey?: () => string;
+  /** this page's build id (<meta name="fk-build">), sent as X-FK-Build */
+  build?: string;
+  /** the server runs another release: ask the player to reload (net/update.ts) */
+  outdated?: () => void;
 }
 
 /** messages for the error states (Thai, shown as toasts) */
@@ -51,7 +56,7 @@ export const NET_TH = {
 } as const;
 
 export class NetFail extends Error {
-  constructor(public kind: 'offline' | 'rejected' | 'out_of_sync' | 'busy' | 'rate' | 'auth', public status = 0, public body?: unknown) { super(kind); }
+  constructor(public kind: 'offline' | 'rejected' | 'out_of_sync' | 'busy' | 'rate' | 'auth' | 'outdated', public status = 0, public body?: unknown) { super(kind); }
 }
 
 /** what the client reports at the end of a battle: the server re-runs it and compares (server/src/verify.ts summarize) */
@@ -126,12 +131,14 @@ export class Authority {
       const h: Record<string, string> = { ...headers };
       const tok = this.d.token();
       if (tok) h.authorization = `Bearer ${tok}`;
+      if (this.d.build) h['x-fk-build'] = this.d.build;
       if (body !== undefined) h['content-type'] = 'application/json';
       r = await this.d.fetch(this.api + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl.signal, cache: 'no-store', credentials: 'same-origin' });
     } catch { throw new NetFail('offline'); } finally { clearTimeout(t); }
     const data = await r.json().catch(() => undefined) as Obj | undefined;
     if (r.ok) return data as T;
     const code = typeof data?.error === 'string' ? data.error : '';
+    if (isOutdated(r.status, data)) throw new NetFail('outdated', 409, data);
     if (r.status === 401) throw new NetFail('auth', 401, data);
     if (r.status === 429) throw new NetFail('rate', 429, data);
     if (r.status === 503) throw new NetFail('busy', 503, data);
@@ -158,6 +165,7 @@ export class Authority {
       this.d.changed();
       return true;
     } catch (e) {
+      if (e instanceof NetFail && e.kind === 'outdated') { this.set('error'); this.d.outdated?.(); return false; }
       this.set(e instanceof NetFail && e.kind === 'offline' ? 'offline' : 'error');
       return false;
     }
@@ -190,6 +198,8 @@ export class Authority {
         }
       }
     } finally { this.inflight--; }
+    // another release is live: nothing was applied; the reload picks up the new client and the server's state
+    if (f.kind === 'outdated') { this.set('error'); this.d.outdated?.(); return undefined; }
     if (f.kind === 'offline') { this.set('offline'); this.d.notify(NET_TH.offline, true); return undefined; }
     if (f.kind === 'auth') { this.set('error'); this.d.notify(NET_TH.auth, true); return undefined; }
     if (f.kind === 'rate') { this.set('online'); this.d.notify(NET_TH.rate, true); return undefined; }

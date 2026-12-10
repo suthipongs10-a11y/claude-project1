@@ -203,3 +203,41 @@ describe('cloud sync', () => {
     expect(backups.some((b: { data: string }) => JSON.parse(b.data).uid === 2)).toBe(true);
   });
 });
+
+describe('version skew in cloud save sync', () => {
+  it('a client_outdated answer stops syncing and asks for a reload (the local save is kept)', async () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    store.set(KEY, JSON.stringify(save(3, 1)));
+    const seen: string[] = [];
+    const fetch = (async (url: string, init: RequestInit = {}) => {
+      const path = url.replace('https://api.test/api/v1', '');
+      seen.push(`${init.method} ${path} ${(init.headers as Record<string, string>)['x-fk-build'] ?? '-'}`);
+      if (path === '/auth/guest') return { ok: true, status: 201, json: async () => ({ accountId: 'a1', token: 't1' }) } as Response;
+      return { ok: false, status: 409, json: async () => ({ error: 'client_outdated', build: 'NEW' }) } as Response;
+    }) as unknown as typeof globalThis.fetch;
+    let outdated = 0;
+    const c = new Cloud('https://api.test/api/v1', { fetch, storage, profileKey: KEY, reload: () => {}, debounceMs: 1, build: 'OLD', outdated: () => outdated++ });
+    await c.boot();
+    expect(outdated).toBe(1);
+    expect(c.status).toBe('error');
+    expect(seen).toEqual(['POST /auth/guest OLD', 'GET /save OLD']);
+    // later local saves are not sent from this page any more
+    c.markDirty();
+    await c.flush();
+    expect(seen).toHaveLength(2);
+    expect(JSON.parse(store.get(KEY)!)).toEqual(save(3, 1));
+  });
+
+  it('boot reload guard: reloads once by itself, then shows the banner instead of looping', async () => {
+    const { reloadForUpdate } = await import('../src/net/update');
+    const s = new Map<string, string>();
+    const st = { getItem: (k: string) => s.get(k) ?? null, setItem: (k: string, v: string) => void s.set(k, v) };
+    let reloads = 0;
+    expect(reloadForUpdate(st, () => reloads++, 1_000_000)).toBe(true);
+    expect(reloadForUpdate(st, () => reloads++, 1_030_000)).toBe(false);
+    expect(reloads).toBe(1);
+    expect(reloadForUpdate(st, () => reloads++, 1_100_000)).toBe(true);
+    expect(reloads).toBe(2);
+  });
+});
