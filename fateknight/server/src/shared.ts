@@ -15,6 +15,7 @@ export * as B from '../../game/src/core/battle';
 export * as QB from '../../game/src/core/questBattle';
 export * as META from '../../game/src/core/meta';
 export * as ITEMS from '../../game/src/core/items';
+export * as REF from '../../game/src/core/refine';
 export * as KN from '../../game/src/core/knight';
 export * as FATE from '../../game/src/core/fate';
 export * as SKT from '../../game/src/core/skilltree';

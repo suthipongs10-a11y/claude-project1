@@ -3,7 +3,8 @@
  * happen, for the UI. They never change the profile, draw no random numbers and add no rules: the
  * rules stay in profile.ts (fusionCandidates / fusionBlock / fuse / enhance) and items.ts.
  */
-import { enhanceCost, itemValue, PLUS_CAP, QUALITY_MAX, QUALITY_TH, SLOT_TH, type Item } from '../core/items';
+import { itemValue, PLUS_CAP, QUALITY_MAX, QUALITY_TH, SLOT_TH, type Item } from '../core/items';
+import { charmUseful, REFINE_ORE_TH, refineCost } from '../core/refine';
 import { equippedBy, fusionCandidates, fusionCost, item, type Profile } from './profile';
 
 export const tierTh = (t: number) => `Tier ${'I'.repeat(t)}`;
@@ -78,8 +79,20 @@ export function fuseReason(p: Profile, mainId: string, mats: string[]): string |
   return shortLines(p.res, c)[0];
 }
 
-/** enhancement: why the button is off (undefined = ready) */
-export function enhanceReason(p: Profile, it: Item): string | undefined {
+/** refine: every short resource of the next attempt, as "… ไม่พอ — มี … ต้องการ … (ขาด …)" lines */
+export function refineShort(p: Profile, it: Item, charm = false): string[] {
+  const c = refineCost(it);
+  if (!c) return [];
+  const f = (n: number) => n.toLocaleString('en-US');
+  const out: string[] = [];
+  if (p.res.gold < c.gold) out.push(`Gold ไม่พอ — มี ${f(p.res.gold)} ต้องการ ${f(c.gold)} (ขาด ${f(c.gold - p.res.gold)})`);
+  const have = p.res[c.ore] ?? 0;
+  if (have < c.oreN) out.push(`${REFINE_ORE_TH[c.ore]}ไม่พอ — มี ${f(have)} ต้องการ ${f(c.oreN)} (ขาด ${f(c.oreN - have)})`);
+  if (charm && charmUseful(it.plus) && (p.res.smithCharm ?? 0) < 1) out.push('ไม่มียันต์ช่างตีเหล็ก');
+  return out;
+}
+/** refine: why the button is off (undefined = ready); same checks as profile.refineBlock */
+export function enhanceReason(p: Profile, it: Item, charm = false): string | undefined {
   if (it.plus >= PLUS_CAP) return `ตีบวกสูงสุดแล้ว (+${PLUS_CAP})`;
-  return shortLines(p.res, enhanceCost(it))[0];
+  return refineShort(p, it, charm)[0];
 }

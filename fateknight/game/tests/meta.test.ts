@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { simulate } from '../src/core/battle';
 import { canLearn, fatePoints } from '../src/core/fate';
-import { enhanceCost } from '../src/core/items';
+import { refineCost } from '../src/core/refine';
 import { expToNext, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, summonOne, type Pity } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
 import { retireMany, barracksNext, bonusFor, expandBarracks, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
@@ -115,7 +115,7 @@ describe('progression', () => {
     expect(equip(p, sword.uuid, it.id).ok).toBe(true);
     const before = bonusFor(p, sword).stats.STR ?? 0;
     p.res.gold = 9999; p.res.ore = 99;
-    const c = enhanceCost(it);
+    const c = refineCost(it)!;
     expect(enhance(p, it.id).ok).toBe(true);
     expect(p.res.gold).toBe(9999 - c.gold);
     expect(bonusFor(p, sword).stats.STR ?? 0).toBeGreaterThan(before);

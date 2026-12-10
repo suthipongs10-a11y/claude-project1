@@ -8,6 +8,8 @@ Sources (PNG, any size: delivered as 384x384 items, 768x1152 smith poses, 768x76
     art/stone_src/stone_<family>.png     -> public/ui-art/stone_<family>.webp     128x128, alpha (family stones, packed
                                             like items; they replace art/stone_placeholder.py's stand-ins)
     art/stone_src/rstone_<rarity>.png    -> public/ui-art/rstone_<rarity>.webp    the same, for the rarity stones
+    art/stone_src/res_<name>.png         -> public/ui-art/res_<name>.webp         the same, for resource icons (refine ores
+                                                                                   and the blacksmith charm: prompts/Refine-Prompts.md)
     art/quest_src/<name>.png             -> public/ui-art/<name>.webp  the quest tab (game/src/ui/questUi.ts), alpha:
         qtype_<type>        mission-type medallions        120x120
         rank_<D..SS>        EMPTY rank frames (the UI draws the letter)   one shared crop, 152x160
@@ -271,8 +273,8 @@ def main(argv: list[str]):
             n += 1
         for f in sorted(glob.glob(os.path.join(STONE_SRC, '*.png'))):
             name = os.path.splitext(os.path.basename(f))[0]
-            if not (name.startswith('stone_') or name.startswith('rstone_')):
-                print('skip (not stone_* / rstone_*):', f)
+            if not (name.startswith('stone_') or name.startswith('rstone_') or name.startswith('res_')):
+                print('skip (not stone_* / rstone_* / res_*):', f)
                 continue
             total += pack_item(f, name)
             n += 1

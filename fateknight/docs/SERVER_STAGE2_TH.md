@@ -69,7 +69,7 @@
 |---|---|
 | อัญเชิญ / หิน | `summon {n:1\|10}`, `summonStone {family}`, `summonRarityStone {rarity}`, `exchangeStones {give[3], target}` |
 | ค่าย | `expandBarracks`, `retire`, `retireMany`, `train`, `heal`, `setFormation {slot, uuid\|null}`, `awaken {uuid, mat}` |
-| อุปกรณ์ / โรงตีเหล็ก | `equip`, `unequip`, `autoEquip` (ระหว่างปีนได้เฉพาะแคมป์/จุดพัก/ร้าน), `enhance`, `salvage`, `salvageMany`, `fuse {mainId, a, b}` |
+| อุปกรณ์ / โรงตีเหล็ก | `equip`, `unequip`, `autoEquip` (ระหว่างปีนได้เฉพาะแคมป์/จุดพัก/ร้าน), `enhance {itemId, charm?}` (ตีบวก: เซิร์ฟเวอร์สุ่มผลเอง ดู docs/REFINE_DESIGN_TH.md), `salvage`, `salvageMany`, `fuse {mainId, a, b}` |
 | ชะตา / สกิล / วิจัย | `learn {uuid, node}`, `respec`, `skillUpgrade`, `skillPick`, `skillReset`, `research {id}` |
 | หอคอย | `startRun {base}`, `chooseNode {idx}`, `shopBuy {which}`, `closeShop`, `leaveShop`, `eventChoose {idx}`, `closeEvent`, `retreat {useSeal}`, `battleFinish {claim}`, `closeRun` |
 | ภารกิจ | `questAccept`, `questAbandon`, `questTask`, `questChest`, `questClaim`, `questStart {writId, sheet}`, `questFinish {claim}`, `questDrop` |

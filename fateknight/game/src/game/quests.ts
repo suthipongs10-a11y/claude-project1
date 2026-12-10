@@ -25,6 +25,7 @@ import { CLASSES, ENCOUNTERS, ENEMIES } from '../core/data';
 import { DEX_FAMILIES } from '../core/dex';
 import { rollItem, type Item, type Quality } from '../core/items';
 import { battleExp, grantExp } from '../core/meta';
+import { REFINE, REFINE_ORE_TH } from '../core/refine';
 import { Rng, seedState } from '../core/rng';
 import { applySynergies } from '../core/synergy';
 import { RARITY_TH } from '../core/knight';
@@ -103,6 +104,8 @@ export interface WritReward {
    * real stone grant when the branches merge. Optional: older writs have none.
    */
   rarityStones?: number;
+  /** refine materials (core/refine.ts REFINE.sources.quest); optional: older writs have none */
+  oreRare?: number; oreStar?: number; smithCharm?: number;
 }
 export type WritStatus = 'open' | 'accepted' | 'done' | 'claimed' | 'failed' | 'expired';
 
@@ -465,7 +468,23 @@ export function rollReward(r: Rng, tier: WritTier, rank: Rank, floor: number, wr
   // drawn last so the rest of the reward stream stays as it was
   const rs = tier === 'empire' ? RARITY_STONE_CHANCE[rank] ?? 0 : 0;
   if (rs && r.chance(rs)) rw.rarityStones = 1;
+  refineReward(rw, tier, rank, r);
   return rw;
+}
+
+/**
+ * Refine ores / charm of a writ (REFINE.sources.quest, B rank and up). They roll on a stream derived from the
+ * writ stream's current state without advancing it, so everything else on the board stays exactly as it was.
+ */
+function refineReward(rw: WritReward, tier: WritTier, rank: Rank, from: Rng) {
+  const t = REFINE.sources.quest[tier]?.[rank];
+  if (!t) return;
+  const r = new Rng(seedState(`${from.state.join(',')}|refine`));
+  const frac = (x = 0) => Math.floor(x) + (r.chance(x - Math.floor(x)) ? 1 : 0);
+  const rare = frac(t.rare), star = frac(t.star), charm = frac(t.charm);
+  if (rare) rw.oreRare = rare;
+  if (star) rw.oreStar = star;
+  if (charm) rw.smithCharm = charm;
 }
 
 /** empire writs that may pay a rarity-guarantee stone (see WritReward.rarityStones) */
@@ -492,6 +511,9 @@ export function rewardLines(rw: WritReward, rank?: string): string[] {
   if (rw.bossCore) out.push(`แก่นจ้าวหนาม ${rw.bossCore}`);
   for (const f of rw.stones) out.push(stoneName(f));
   if (rw.rarityStones) out.push(`หินระดับ${RARITY_TH[rarityStoneOfRank(rank ?? 'S')]} ×${rw.rarityStones}`);
+  if (rw.oreRare) out.push(`${REFINE_ORE_TH.oreRare} ${rw.oreRare}`);
+  if (rw.oreStar) out.push(`${REFINE_ORE_TH.oreStar} ${rw.oreStar}`);
+  if (rw.smithCharm) out.push(`${REFINE_ORE_TH.smithCharm} ${rw.smithCharm}`);
   for (const it of rw.items) out.push(it.name);
   return out;
 }
@@ -619,7 +641,7 @@ function grant(p: Profile, g: Partial<Resources>) {
   for (const [k, v] of Object.entries(g)) (p.res as unknown as Record<string, number>)[k] = ((p.res as unknown as Record<string, number>)[k] ?? 0) + (v ?? 0);
 }
 export const resLine = (g: Partial<Resources>) => Object.entries(g).filter(([, v]) => v).map(([k, v]) => `${RES_TH[k as keyof Resources] ?? k} ${v}`).join(', ');
-const RES_TH: Partial<Record<keyof Resources, string>> = { gold: 'Gold', ore: 'แร่', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม', shards: 'หินวิญญาณ' };
+const RES_TH: Partial<Record<keyof Resources, string>> = { ...REFINE_ORE_TH, gold: 'Gold', ore: 'แร่', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม', shards: 'หินวิญญาณ' };
 
 export function claimTask(p: Profile, id: string): Result {
   const v = taskViews(p);
@@ -907,6 +929,8 @@ export function claimWrit(p: Profile, id: string): Result {
   const rw = w.reward;
   p.res.gold += rw.gold; p.res.ore += rw.ore; p.res.crystals += rw.crystals; p.res.expCrystals += rw.expCrystals;
   p.res.fateStones += rw.fateStones; p.res.bossCore += rw.bossCore;
+  p.res.oreRare = (p.res.oreRare ?? 0) + (rw.oreRare ?? 0); p.res.oreStar = (p.res.oreStar ?? 0) + (rw.oreStar ?? 0);
+  p.res.smithCharm = (p.res.smithCharm ?? 0) + (rw.smithCharm ?? 0);
   for (const it of rw.items) p.items.push(JSON.parse(JSON.stringify(it)));
   for (const f of rw.stones) addStones(p, f, 1);
   if (rw.rarityStones) resolveRarityStones(p, rw.rarityStones, w.rank);

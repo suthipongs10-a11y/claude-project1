@@ -1,6 +1,6 @@
 /**
  * Equipment (GDD ch.09). P1 uses 6 of the 12 slots: main hand, off-hand, head, armor, boots, ring.
- * Items are plain JSON with a stable id; enhancement never fails (cost grows instead).
+ * Items are plain JSON with a stable id; refining (ตีบวก, core/refine.ts) is safe to +5 and can fail above it.
  * The equipment expansion added weapon kinds, base types with tier-graded names, slot affix pools,
  * three-plus powers per slot and stretch sets, all as sidegrades of the same power budget. It did not
  * add a 7th slot (amulet): that would be a whole extra item of stats on every knight (a budget jump the
@@ -10,6 +10,7 @@
 import { CLASSES, type StatKey } from './data';
 import type { Bonus } from './battle';
 import { Rng } from './rng';
+import { plusMulOf, REFINE } from './refine';
 
 export type Slot = 'main' | 'off' | 'head' | 'armor' | 'boots' | 'ring';
 export const SLOTS: Slot[] = ['main', 'off', 'head', 'armor', 'boots', 'ring'];
@@ -473,14 +474,15 @@ export interface Item {
   quality: Quality; // affix count (AFFIX_COUNT): normal / magic / rare / epic / legendary / divine
   base: Partial<Record<StatKey, number>>;
   affixes: Affix[];
-  plus: number; // enhancement 0..PLUS_CAP
+  plus: number; // refine level 0..PLUS_CAP
   /** legendary (level 1) and divine (level 2) items carry one special power */
   power?: ItemPower;
   /** set piece (expansion; older items have none) */
   set?: SetId;
 }
 
-export const PLUS_CAP = 5; // P1 cap (GDD goes to +15 with later Blacksmith levels)
+/** refine cap (core/refine.ts REFINE.cap; +1..+5 never fail, +6..+10 can) */
+export const PLUS_CAP = REFINE.cap;
 export const QUALITY_TH = ['ธรรมดา', 'เวทมนตร์', 'หายาก', 'มหากาพย์', 'ตำนาน', 'ทิพย์'];
 /**
  * colour per quality, the usual ARPG ladder: white-grey, green, blue, purple, orange, red. These are the
@@ -620,13 +622,8 @@ export function rollItem(rng: Rng, id: string, floor: number, source: LootSource
   return it;
 }
 
-/** enhancement: +10% base per level (GDD hypothesis is +5%; doubled for P1 because tier-I bases are small) */
-export const plusMul = (it: Item) => 1 + 0.1 * it.plus;
-
-export function enhanceCost(it: Item): { gold: number; ore: number } {
-  const n = it.plus + 1;
-  return { gold: Math.round(80 * Math.pow(1.45, n) * it.tier), ore: n * 2 * it.tier };
-}
+/** refine: +10% base per level to +5 (unchanged), more per level above (core/refine.ts REFINE.steps[].bonus) */
+export const plusMul = (it: Item) => plusMulOf(it.plus);
 
 /** base value per quality (salvage pays half); fused qualities stay far below their fusion cost, so no profit loop */
 const QUALITY_VALUE = [30, 70, 110, 160, 220, 300];

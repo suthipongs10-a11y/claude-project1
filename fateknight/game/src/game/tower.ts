@@ -7,6 +7,7 @@ import { ENCOUNTERS, ENEMIES } from '../core/data';
 import { itemValue, partyKinds, rollItem, type Item, type RollOpts } from '../core/items';
 import { battleExp, battleLoot, emptyLoot, grantExp, itemDropChance, legacyFor, type Loot, type NodeKind } from '../core/meta';
 import { Rng, seedState } from '../core/rng';
+import { REFINE } from '../core/refine';
 import { applySynergies } from '../core/synergy';
 import { bonusFor, canFight, commitRng, gearFxFor, knight, nextId, reliefIfNeeded, rng, type Profile } from './profile';
 import { earnToken } from './training';
@@ -352,6 +353,8 @@ export function finishBattle(p: Profile): BattleReport {
     }
     // every big boss (floor 10, 20, ...) leaves a core for divine fusion; banked like the rest of the run loot
     if (bossKilled && floor % 10 === 0) l.bossCore += 1;
+    // refine ores / charm (core/refine.ts): their own stream (run seed + floor), so the item drops stay as they were
+    refineDrops(l, run.seed, floor, kind, bossKilled && floor % 10 === 0, !!rep.firstClear);
     // หินตระกูล (stones.ts): every big-boss floor's first clear gives one; later clears a small chance.
     // A big-boss win ends the run as cleared, so the stone goes straight to the save.
     if (bossKilled && floor % 10 === 0 && firstKey) rep.stone = rep.firstClear ? bossFirstStone(p, firstKey) : bossRepeatStone(p, run.seed, floor);
@@ -412,6 +415,24 @@ export function finishBattle(p: Profile): BattleReport {
   return rep;
 }
 
+/**
+ * Refine drops of one won battle (REFINE.sources.tower): rare ore from elite / boss wins on mid floors, and
+ * on every big boss rare ore plus a chance of meteor ore; a big boss's first clear adds a meteor ore and a
+ * blacksmith charm. Rolled on a stream of its own (run seed + floor: one battle per floor), never the profile RNG.
+ */
+export function refineDrops(l: Loot, runSeed: string, floor: number, kind: string, bigBoss: boolean, firstClear: boolean) {
+  const t = REFINE.sources.tower;
+  const r = new Rng(seedState(`${runSeed}|refine|f${floor}`));
+  const frac = (x: number) => Math.floor(x) + (r.chance(x - Math.floor(x)) ? 1 : 0);
+  if (bigBoss) {
+    l.oreRare += frac(t.bigRare);
+    l.oreStar += frac(t.bigStar) + (firstClear ? t.firstStar : 0);
+    if (firstClear) l.smithCharm += t.firstCharm;
+  } else if (floor >= t.rareFrom && (kind === 'elite' || kind === 'boss')) {
+    l.oreRare += frac(kind === 'boss' ? t.bossRare : t.eliteRare);
+  }
+}
+
 function causeOf(s: BattleState): string {
   const boss = s.units.find(u => u.side === 'e' && u.boss);
   if (boss) return ENEMIES[boss.defId].nameTh;
@@ -465,7 +486,8 @@ function endRun(p: Profile, how: 'cleared' | 'retreated' | 'wiped') {
   run.done = how;
   if (how !== 'wiped') {
     for (const key of Object.keys(run.loot) as (keyof Loot)[]) {
-      const map: Record<keyof Loot, keyof Profile['res']> = { gold: 'gold', shards: 'shards', crystals: 'crystals', expCrystals: 'expCrystals', ore: 'ore', fateStones: 'fateStones', bossCore: 'bossCore' };
+      const map: Record<keyof Loot, keyof Profile['res']> = { gold: 'gold', shards: 'shards', crystals: 'crystals', expCrystals: 'expCrystals', ore: 'ore', fateStones: 'fateStones', bossCore: 'bossCore',
+        oreRare: 'oreRare', oreStar: 'oreStar', smithCharm: 'smithCharm' };
       p.res[map[key]] = (p.res[map[key]] ?? 0) + (run.loot[key] ?? 0);
     }
     p.items.push(...run.items);

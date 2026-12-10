@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { BASE_NAMES, enhanceCost, type Item, type Quality, type Slot } from '../src/core/items';
+import { refineCost } from '../src/core/refine';
+import { BASE_NAMES, type Item, type Quality, type Slot } from '../src/core/items';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseReason, fuseScan, matMiss } from '../src/game/forgeHelp';
 import { fusionBlock, fusionCandidates, newProfile, type Profile } from '../src/game/profile';
 import manifest from '../src/ui/art-manifest.json';
@@ -93,10 +94,10 @@ describe('fusion help (read-only, mirrors the rules)', () => {
     mk(p, 'main', 1, 0); mk(p, 'main', 1, 0);
     p.res.gold = 100; p.res.ore = 0;
     expect(fuseReason(p, m.id, autoFuseMats(p, m.id))).toBe('Gold ไม่พอ — มี 100 ต้องการ 150 (ขาด 50)');
-    const c = enhanceCost(m);
+    const c = refineCost(m)!;
     expect(enhanceReason(p, m)).toBe(`Gold ไม่พอ — มี 100 ต้องการ ${c.gold} (ขาด ${c.gold - 100})`);
-    m.plus = 5;
-    expect(enhanceReason(p, m)).toBe('ตีบวกสูงสุดแล้ว (+5)');
+    m.plus = 10;
+    expect(enhanceReason(p, m)).toBe('ตีบวกสูงสุดแล้ว (+10)');
   });
 });
 
