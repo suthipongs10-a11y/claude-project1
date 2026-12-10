@@ -11,7 +11,7 @@ import { skillVariants } from './skilltree';
 import { Rng, seedState, type RngState } from './rng';
 
 export const DT = 1 / 60;
-const FIGHT_LIMIT = 150; // seconds
+export const FIGHT_LIMIT = 150; // seconds
 const RAGE_START = 45;
 export const COOLDOWN_SEC = 3.2; // per GDD "round" of cooldown
 export const STATUS_SEC = 3; // per GDD "round" of status duration
@@ -126,6 +126,9 @@ export interface Unit {
   sv?: Record<string, SkillDef>;
   /** training dummy (skill previews, core/preview.ts): never acts or moves; no fight in the game has one */
   dummy?: boolean;
+  /** foes pick this unit first by this much (world px of "nearness"; a taunt is 60). Quest wards
+   *  (core/questBattle.ts) carry one; nothing else does */
+  lure?: number;
   /** a temporary minion: who called it and how long it stays. Minions are not knights: they never
    *  count for a wipe, carry no knightUuid (no EXP / career / loot) and leave when the time runs out */
   minion?: { owner: string; time: number };
@@ -157,6 +160,9 @@ export interface BattleState {
   result?: 'win' | 'loss';
   /** knights on both sides (camp sparring, core/spar.ts): rage pushes both sides, not only the foe */
   mirror?: boolean;
+  /** the time the current fight started (quest waves restart it, core/questBattle.ts): the rage and the
+   *  time limit count from here. Unset = 0 (every other fight) */
+  clock0?: number;
 }
 
 export type BattleEvent =
@@ -203,7 +209,12 @@ export type BattleEvent =
   /** a boss gimmick fired (presentation labels it): `by` = the knight that blocked a lane charge,
    *  `amount` = attack share of a howl in % */
   | { t: 'gimmick'; unit: string; kind: GimmickKind; by?: string; amount?: number }
+  /** a quest rule fired (core/questBattle.ts; never emitted by the engine itself): presentation shows `text`
+   *  as a banner (no unit) or over the unit, `bolt` strikes the unit with lightning */
+  | { t: 'quest'; kind: QuestFx; unit?: string; text: string; sub?: string }
   | { t: 'end'; result: 'win' | 'loss' };
+
+export type QuestFx = 'wave' | 'bolt' | 'frenzy' | 'miasma' | 'fog' | 'ritual' | 'ward' | 'fail' | 'flee' | 'info';
 
 export type GimmickKind = 'block' | 'howl' | 'stone' | 'shatter' | 'explode' | 'twin' | 'pledge' | 'torn' | 'forfeit';
 
@@ -499,7 +510,7 @@ function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   if (!primary) {
     // nearest, but spread out: each ally already on a target makes it 30px "further"
     const load = (e: Unit) => s.units.filter(a => a.alive && a.side === u.side && a.melee && a.id !== u.id && a.target === e.id).length;
-    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0) - (e.taunt ? 60 : 0);
+    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0) - (e.taunt ? 60 : 0) - (e.lure ?? 0);
     primary = enemies.slice().sort((a, b) => score(a) - score(b) || a.id.localeCompare(b.id))[0];
   }
   if (sk.target === 'enemy_line2') {
@@ -535,7 +546,7 @@ function chooseSkill(s: BattleState, u: Unit): string | undefined {
 }
 
 // ------------------------------------------------------------------ resolution
-function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[]) {
+export function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[]) {
   // a ward (Sky Blessing) eats the next debuff whole
   const ward = u.buffs?.find(b => b.id === 'ward' && (b.charges ?? 0) > 0);
   if (ward) {
@@ -606,7 +617,7 @@ function reel(u: Unit, sec: number, ev: BattleEvent[]) {
   addStatus(u, 'stagger', sec / STATUS_SEC, 1, 0, ev);
 }
 
-function addBuff(u: Unit, id: BuffId, pct: number, turns: number, charges: number | undefined, ev: BattleEvent[]) {
+export function addBuff(u: Unit, id: BuffId, pct: number, turns: number, charges: number | undefined, ev: BattleEvent[]) {
   u.buffs ??= [];
   const time = turns * STATUS_SEC;
   const ex = u.buffs.find(b => b.id === id);
@@ -660,7 +671,7 @@ function rageMul(s: BattleState, u: Unit) {
   return u.side === 'e' || s.mirror ? 1 + s.rage : 1;
 }
 
-function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
+export function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Unit) {
   if (tgt.hp > 0) return;
   // ไม่มีวันล้ม (undying): a charge holds the unit at 1 HP instead of falling (no revive)
   const ud = tgt.buffs?.find(b => b.id === 'undying' && (b.charges ?? 0) > 0);
@@ -1150,9 +1161,11 @@ export function tick(s: BattleState): BattleEvent[] {
   const rng = new Rng(s.rng);
   const prevTime = s.time;
   s.time += DT;
+  // the fight's own clock (a quest wave restarts it: BattleState.clock0)
+  const clock = s.time - (s.clock0 ?? 0), prevClock = prevTime - (s.clock0 ?? 0);
 
   // rage after RAGE_START: +10% every 10 s, max +50%
-  const rage = s.time > RAGE_START ? Math.min(0.5, Math.floor((s.time - RAGE_START) / 10 + 1) * 0.1) : 0;
+  const rage = clock > RAGE_START ? Math.min(0.5, Math.floor((clock - RAGE_START) / 10 + 1) * 0.1) : 0;
   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
 
   for (const u of s.units) {
@@ -1392,7 +1405,7 @@ export function tick(s: BattleState): BattleEvent[] {
     for (const m of living(s, 'e')) dismiss(s, m, ev);
   }
   // a wipe is every knight down: minions still standing do not keep the fight going
-  else if (!knights(s, 'p').length || (s.time >= FIGHT_LIMIT && prevTime < FIGHT_LIMIT)) s.result = 'loss';
+  else if (!knights(s, 'p').length || (clock >= FIGHT_LIMIT && prevClock < FIGHT_LIMIT)) s.result = 'loss';
   if (s.result) { s.phase = 'done'; ev.push({ t: 'end', result: s.result }); }
   s.rng = rng.state;
   return ev;

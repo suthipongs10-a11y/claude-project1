@@ -3,6 +3,7 @@ import { audio } from '../audio/sfx';
 import { advance, skillOf, type BattleEvent, type BattleState, type Unit } from '../core/battle';
 import { SKILLS, type KitFx, type SkillDef, type SkillMotion } from '../core/data';
 import { CLASSES } from '../core/data';
+import { isQuestBattle, questAdvance, questGoal } from '../core/questBattle';
 import { QUALITY_COL } from '../core/items';
 
 /** what the battle scene needs: a live engine state (mutated in place; the caller saves it) */
@@ -170,6 +171,7 @@ export class BattleScene extends Phaser.Scene {
   private labels: { r: Rect; o: Phaser.GameObjects.GameObject; kind: 'callout' | 'say' | 'cut' | 'banner' }[] = [];
   /** big centre banners play one at a time */
   private bannerQ: [string, string][] = [];
+  private goalT?: Phaser.GameObjects.Text;
   private bannerUntil = 0;
   private panelT = 0;
   private vfx!: Vfx;
@@ -283,6 +285,11 @@ export class BattleScene extends Phaser.Scene {
     this.carry = { acc: 0 };
     this.views.clear(); this.projs = [];
     this.spawnViews();
+    // quest objective line (wave, kills, ward HP, time left), bottom centre of the UI camera
+    this.goalT = isQuestBattle(this.st)
+      ? this.add.text(this.scale.width / 2, this.scale.height - 22, questGoal(this.st), { fontFamily: FONT, fontSize: '20px', color: '#f6dc94', stroke: '#04060e', strokeThickness: 4 }).setOrigin(0.5, 1)
+      : undefined;
+    if (this.goalT) this.ui.add(this.goalT);
     this.setSpeed(BattleScene.speedPref);
     this.paused = false;
     if (this.init0.banner !== false && this.st.time === 0) {
@@ -303,7 +310,8 @@ export class BattleScene extends Phaser.Scene {
     this.vfx.update(this.paused ? 0 : scale);
     if (this.fighting && !this.paused && this.st.phase !== 'done') {
       const dt = Math.min(0.1, deltaMs / 1000) * scale;
-      const ev = advance(this.st, dt, this.carry);
+      // a quest battle runs its own rules on the same ticks (core/questBattle.ts)
+      const ev = isQuestBattle(this.st) ? questAdvance(this.st, dt, this.carry) : advance(this.st, dt, this.carry);
       for (const e of ev) this.handle(e);
       const pv = this.init0.preview;
       if (pv) {
@@ -324,6 +332,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.sync();
     this.hud.update(this.st);
+    if (this.goalT && isQuestBattle(this.st)) this.goalT.setText(questGoal(this.st));
     this.pumpBanners();
     this.frameCamera(deltaMs);
   }
@@ -781,7 +790,7 @@ export class BattleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ events -> juice
   private handle(e: BattleEvent) {
-    const v = 'unit' in e ? this.views.get(e.unit) : undefined;
+    const v = 'unit' in e && e.unit ? this.views.get(e.unit) : undefined;
     switch (e.t) {
       case 'cast': {
         if (!v) return;
@@ -1210,12 +1219,44 @@ export class BattleScene extends Phaser.Scene {
       case 'gimmick':
         this.gimmick(e);
         break;
+      case 'quest':
+        this.questFx(e, v);
+        break;
       case 'rage':
         audio.play('telegraph');
         if (this.st.mirror) { this.banner('ศึกเดือด!', `ความเสียหายทั้งสองทีม +${e.pct}%`); break; }
         this.banner('ศัตรูคลั่ง!', `ความเสียหายศัตรู +${e.pct}%`);
         break;
     }
+  }
+
+  /** a quest rule fired (core/questBattle.ts; presentation only) */
+  private questFx(e: Extract<BattleEvent, { t: 'quest' }>, v: View | undefined) {
+    if (e.kind === 'wave') {
+      // the next wave walks in: views for the newcomers, fading in out of a red ring
+      for (const u of this.st.units) {
+        if (!u.alive || this.views.has(u.id)) continue;
+        const nv = this.spawnView(u);
+        nv.spr.setAlpha(0);
+        this.tweens.add({ targets: nv.spr, alpha: 1, duration: 500 });
+        this.vfx.ring(u.x, u.y, 0xff5a4a, 30, 600);
+      }
+      audio.play('telegraph');
+      this.banner(e.text, e.sub ?? '');
+      return;
+    }
+    if (e.kind === 'bolt' && v) {
+      this.vfx.beam(this.dx(v), this.dy(v), 0xbfe8ff, 220, 0.6, 380);
+      this.vfx.flare(this.dx(v), this.dy(v) - 22, 0xffffff, 1.2, 260);
+      this.cameras.main.shake(160, 0.006);
+      this.float(v, e.text, '#bfe8ff', 18, true);
+      audio.play('heavy', 0, 0.7);
+      return;
+    }
+    if (v) { this.float(v, e.text, e.kind === 'flee' ? '#ffd27a' : e.kind === 'fog' ? '#e0c080' : '#ff9a8a', 15); return; }
+    if (e.kind === 'ritual' || e.kind === 'frenzy') audio.play('phase', 0, 0.6);
+    if (e.kind === 'miasma') { audio.play('telegraph', 0, 0.5); return; }
+    this.banner(e.text, e.sub ?? '');
   }
 
   /** a boss gimmick (presentation only): a label and a burst that name what just happened */

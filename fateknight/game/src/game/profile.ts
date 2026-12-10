@@ -21,6 +21,7 @@ import {
 import { Rng, seedState, type RngState } from '../core/rng';
 import { hasTree, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, type Branch, type Node, type TrackKey } from '../core/skilltree';
 import type { RunState } from './tower';
+import type { QuestSave } from './quests';
 import { familyPool, isStoneFamily, retroStones, stoneName, stonesOf } from './stones';
 import { isRarityStone, normalizeRarityStones, rarityStoneName, rarityStonePull, rarityStonesOf, retroRarityStones, spendRarityStone } from './rarityStones';
 
@@ -64,7 +65,9 @@ export interface Profile {
   research: Record<string, number>;
   fallen: FallenRec[];
   caches: Cache[];
-  stats: { runs: number; clears: number; highestFloor: number; summons: number; bossFirstClear: boolean; wipes: number; bossFirst?: Record<string, boolean> };
+  stats: { runs: number; clears: number; highestFloor: number; summons: number; bossFirstClear: boolean; wipes: number; bossFirst?: Record<string, boolean>;
+    /** cumulative counters of normal play (bump; game/quests.ts personal tasks read them) */
+    tally?: Record<string, number> };
   run?: RunState;
   /** ลานฝึก: camp sparring + family trials (game/training.ts) */
   train: TrainingState;
@@ -78,6 +81,8 @@ export interface Profile {
   rarityStoneGrants: Record<string, number>;
   /** tower events met lately, oldest first (game/events.ts: they weigh less in the next maps) */
   evSeen?: string[];
+  /** ภารกิจ (game/quests.ts owns it; created on first use, so old saves need nothing) */
+  quests?: QuestSave;
 }
 
 /** the training grounds part of the save (game/training.ts owns the rules) */
@@ -119,6 +124,12 @@ export const newTraining = (): TrainingState => ({
 export type Result = { ok: true; msg?: string } | { ok: false; msg: string };
 const fail = (msg: string): Result => ({ ok: false, msg });
 const ok = (msg?: string): Result => ({ ok: true, msg });
+
+/** count one more of something the player did (personal quest tasks, game/quests.ts) */
+export function bump(p: Profile, key: string, n = 1) {
+  const t = (p.stats.tally ??= {});
+  t[key] = (t[key] ?? 0) + n;
+}
 
 // ------------------------------------------------------------------ creation
 export function rng(p: Profile): Rng {
@@ -219,6 +230,7 @@ export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[
     got.push(res);
   }
   commitRng(p, r);
+  bump(p, 'summon', n);
   // auto-fill empty formation slots so new players aren't stuck
   for (const g of got) {
     const free = p.formation.indexOf(null);
@@ -244,6 +256,7 @@ export function summonStone(p: Profile, family: string): { res: Result; got: Sum
   p.roster.push(toRec(p, res.knight));
   dexMark(p, res.knight.classId, res.knight.rarity);
   commitRng(p, r);
+  bump(p, 'summon');
   const free = p.formation.indexOf(null);
   if (free >= 0) p.formation[free] = res.knight.uuid;
   return { res: ok(), got: [res] };
@@ -412,6 +425,7 @@ export function enhance(p: Profile, itemId: string): Result {
   if (p.res.gold < c.gold || p.res.ore < c.ore) return fail(`ต้องใช้ ${c.gold} Gold + ${c.ore} แร่`);
   p.res.gold -= c.gold; p.res.ore -= c.ore;
   it.plus++;
+  bump(p, 'enhance');
   return ok(`ตีบวกสำเร็จ +${it.plus}`);
 }
 export function salvage(p: Profile, itemId: string): Result {
@@ -421,6 +435,7 @@ export function salvage(p: Profile, itemId: string): Result {
   p.items = p.items.filter(i => i.id !== itemId);
   const { gold, ore } = salvageValue(it);
   p.res.gold += gold; p.res.ore += ore;
+  bump(p, 'salvage');
   return ok(`ได้ ${gold} Gold, ${ore} แร่`);
 }
 /** salvage several items in one go: all or nothing (any missing/equipped id fails the whole call) */
@@ -494,6 +509,7 @@ export function fuse(p: Profile, mainId: string, matA: string, matB: string): Re
   fillAffixes(r, m.affixes, m.tier, affixTarget(m), m.slot);
   if (q >= 4) m.power = m.power ? { ...m.power, lvl: q >= 5 ? 2 : m.power.lvl } : rollPower(r, m.slot, q >= 5 ? 2 : 1);
   commitRng(p, r);
+  bump(p, 'fuse');
   return ok(`หลอมรวมสำเร็จ — ${m.name} กลายเป็น${QUALITY_TH[q]}`);
 }
 

@@ -21,7 +21,7 @@ import {
   firstClearReward, stageEncounter, TEAM_MAX, trialExp, trialFamilies, trialGold, trialTeamBlock, TRIAL_STAGES, crestLevel,
   type TrialReward, type TrialStage,
 } from '../core/trials';
-import { bonusFor, canFight, gearFxFor, knight, type KnightRec, type Profile, type Result } from './profile';
+import { bonusFor, bump, canFight, gearFxFor, knight, type KnightRec, type Profile, type Result } from './profile';
 import { trialStone } from './stones';
 
 export const TOKEN_CAP = 5;
@@ -205,6 +205,7 @@ export function finishTraining(p: Profile): TrainingReport | undefined {
   let winner: TrainingReport['winner'];
   if (b.kind === 'spar') winner = sparWinner(s) ?? 'draw';
   else winner = s.result === 'win' ? 'A' : 'B';
+  if (!b.practice) bump(p, 'train');
   const rep: TrainingReport = { kind: b.kind, winner, time: Math.round(s.time), rows: [], ...(b.practice ? { practice: true } : {}) };
   const row = (uuid: string, side: 'A' | 'B') => {
     const k = knight(p, uuid), u = unitOf(uuid);
