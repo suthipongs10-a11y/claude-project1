@@ -175,7 +175,10 @@ export const BRANCHES: Record<string, BranchDef> = {
     // short on a front-line skill, where it lands on the boss; long on a back-line hook, where it lands on an escort
     apply: d => { addStatus(d, 'blind', d.target === 'enemy_back' ? 3 : 0.6); scaleDmg(d, 1.15); fx(d, { tint: 0xe0d080 }); } },
   crush: { ref: 'P05', desc: 'กระแทกหนัก: ทำให้เสียหลักนานขึ้น (บอส: เกจเบรกเพิ่มมาก)',
-    apply: d => { const sg = d.effects.find((e): e is Extract<Effect, { kind: 'stagger' }> => e.kind === 'stagger'); if (sg) { sg.brk += 10; sg.sec = r3(sg.sec + 0.1); } else d.effects.push({ kind: 'stagger', sec: 0.4, brk: 18 }); fx(d, { size: 1.3 }); } },
+    apply: d => { const sg = d.effects.find((e): e is Extract<Effect, { kind: 'stagger' }> => e.kind === 'stagger'); if (sg) { sg.brk += 10; sg.sec = r3(sg.sec + 0.1); } else d.effects.push({ kind: 'stagger', sec: 0.4, brk: 18 });
+      // a heavy blow lands as an impact burst on a binding skill, so it never looks like a tighter bind (bindtight,
+      // its Lv3 pair on the Sand Knight); ultimates keep their own hit
+      fx(d, !d.ultimate && d.kit?.hit === 'bind' ? { size: 1.3, hit: 'burst' } : { size: 1.3 }); } },
   curse: { ref: 'C2-28', desc: 'คำสาป: เป้ารับฮีลลดลงและโดนแรงขึ้น',
     apply: d => { addStatus(d, 'curse', 0.5); fx(d, { hit: 'bind', tint: 0x9050d0 }); } },
   doom: { ref: 'C2-33', desc: 'ฝังตราหายนะ: อีกครู่หนึ่งระเบิดดาเมจก้อนใหญ่ใส่เป้า',
@@ -263,9 +266,9 @@ export const TREE_NODES: Record<string, Partial<TreeNodes>> = {
   /** Magma Knight: the ultimate already burns everyone -> molten rock cuts armour */
   K058: { u5: ['echo', 'pierce'] },
   /** Sand Knight: the skill already blinds (blind at Lv5 -> exploit). Its sand cone hits the boss and its escort
-   *  every cast, so a stagger added to it (bindtight) silenced the floor-40 acolyte for good (+12% team speed in a
-   *  whole party on its own) and seal held the boss back every cast -> crush | doom at Lv3 */
-  K060: { s3: ['crush', 'doom'], s5: ['gather', 'exploit'] },
+   *  every cast, so seal held the boss back every cast (and doom fell 25 win points behind a break pick on the
+   *  floor-10 boss) -> two break picks at Lv3: a tighter bind | a heavier crush */
+  K060: { s3: ['bindtight', 'crush'], s5: ['gather', 'exploit'] },
 };
 
 /** Thai branch names per knight: s3 A|B, s5 A|B, u3 A|B, u5 A|B */
@@ -335,7 +338,7 @@ export const TREE_NAMES: Record<string, string> = {
   K057: 'พฤกษาเยียวยาล้นเปี่ยม|ละอองเกสรชำระ|ใบไม้ผลิเร่ง|รากไม้ส่งพลัง|ม่านเถาวัลย์|โล่เปลือกไม้|ป่าปลุกใจ|ป่าคุ้มภัย',
   K058: 'ลาวาหลอมเกราะ|ลาวาทะลักทั้งลาน|แกนลาวาเดือด|ลาวาซ้ำแผลไหม้|ภูเขาไฟปลิดชีพ|ภูเขาไฟทลายเกราะ|ภูเขาไฟสองระลอก|หินหลอมทะลวงเกราะ',
   K059: 'ผลึกหนาสองชั้น|ผลึกกระจกเงา|ผลึกสวนกลับ|ผลึกซ่อมตัว|ปราการผลึก|ม่านผลึก|ผลึกไม่แตก|หนามผลึก',
-  K060: 'ทรายถล่มกระแทก|ตราหายนะใต้ผืนทราย|พายุทรายกวาดรวบ|ทรายกัดแผล|พายุทะเลทรายกระแทก|ทะเลทรายต้องสาป|ทรายดูดหายนะ|พายุทรายสยอง',
+  K060: 'ทรายดูดรัดแน่น|ทรายถล่มกระแทก|พายุทรายกวาดรวบ|ทรายกัดแผล|พายุทะเลทรายกระแทก|ทะเลทรายต้องสาป|ทรายดูดหายนะ|พายุทรายสยอง',
 };
 
 /** per-knight wording for a branch whose archetype words name the wrong element (slot = index into TREE_NAMES):
