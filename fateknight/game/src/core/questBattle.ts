@@ -27,21 +27,21 @@ export interface MissionDef {
   id: MissionType;
   name: string;
   icon: string;
-  /** illustrated icon reused from /ui-art (no new art) */
+  /** the mission-type medallion in /ui-art (art/quest_src/qtype_<type>.png) */
   art: string;
   /** one line: how this mission is won and lost */
   rule: string;
 }
 export const MISSIONS: Record<MissionType, MissionDef> = {
-  hunt: { id: 'hunt', name: 'กำจัด', icon: '⚔', art: 'node_battle', rule: 'ศัตรูมาเป็นระลอกติดกัน ไม่มีพักฟื้น HP ระหว่างระลอก — ล้มเป้าหมายให้ครบทุกระลอก' },
-  boss: { id: 'boss', name: 'ล่าบอส', icon: '♛', art: 'node_boss', rule: 'ล้มบอสที่ระบุชื่อ ซึ่งมีพลังพิเศษเพิ่มจากในหอคอย' },
-  escort: { id: 'escort', name: 'คุ้มกัน', icon: '⛨', art: 'node_rest', rule: 'ผู้ร่วมทางสู้อยู่ในทีม (ใช้ 1 ช่อง) ศัตรูจะพุ่งหาเขาก่อน — เขาล้ม = ภารกิจล้มเหลว' },
-  hold: { id: 'hold', name: 'ยืนหยัด', icon: '⛫', art: 'node_elite', rule: 'ศัตรูบุกเป็นระลอกตามเวลา แรงขึ้นทุกระลอก — ยืนให้ครบเวลาหรือล้มทุกระลอก' },
-  restrict: { id: 'restrict', name: 'เงื่อนไขทีม', icon: '⚖', art: 'node_event', rule: 'ศึกปกติ แต่จัดทีมได้ตามเงื่อนไขที่กำหนดเท่านั้น' },
-  twin: { id: 'twin', name: 'แฝดอสูร', icon: '♊', art: 'node_boss', rule: 'บอสสองตัวผูกวิญญาณกัน ล้มตัวหนึ่ง อีกตัวคลั่ง — ไล่ดาเมจให้ล้มพร้อมกัน' },
-  duel: { id: 'duel', name: 'ดวลเดี่ยว', icon: '⚔', art: 'node_elite', rule: 'อัศวิน 1 คนดวลกับแชมเปี้ยนตัวต่อตัว' },
-  ritual: { id: 'ritual', name: 'หยุดพิธีกรรม', icon: '✶', art: 'node_event', rule: 'ล้มผู้ประกอบพิธีก่อนพิธีเสร็จ (ศัตรูที่เหลือจะหนี) — พิธีเสร็จเมื่อไร ศัตรูทั้งหมดคลั่งและฟื้น HP' },
-  cart: { id: 'cart', name: 'ปกป้องเกวียน', icon: '⛟', art: 'node_shop', rule: 'คนขับเกวียนไม่สู้ (ใช้ 1 ช่อง) ศัตรูพุ่งหาเขาตลอด — เขาต้องรอดจนครบเวลา' },
+  hunt: { id: 'hunt', name: 'กำจัด', icon: '⚔', art: 'qtype_hunt', rule: 'ศัตรูมาเป็นระลอกติดกัน ไม่มีพักฟื้น HP ระหว่างระลอก — ล้มเป้าหมายให้ครบทุกระลอก' },
+  boss: { id: 'boss', name: 'ล่าบอส', icon: '♛', art: 'qtype_boss', rule: 'ล้มบอสที่ระบุชื่อ ซึ่งมีพลังพิเศษเพิ่มจากในหอคอย' },
+  escort: { id: 'escort', name: 'คุ้มกัน', icon: '⛨', art: 'qtype_escort', rule: 'ผู้ร่วมทางสู้อยู่ในทีม (ใช้ 1 ช่อง) ศัตรูจะพุ่งหาเขาก่อน — เขาล้ม = ภารกิจล้มเหลว' },
+  hold: { id: 'hold', name: 'ยืนหยัด', icon: '⛫', art: 'qtype_hold', rule: 'ศัตรูบุกเป็นระลอกตามเวลา แรงขึ้นทุกระลอก — ยืนให้ครบเวลาหรือล้มทุกระลอก' },
+  restrict: { id: 'restrict', name: 'เงื่อนไขทีม', icon: '⚖', art: 'qtype_restrict', rule: 'ศึกปกติ แต่จัดทีมได้ตามเงื่อนไขที่กำหนดเท่านั้น' },
+  twin: { id: 'twin', name: 'แฝดอสูร', icon: '♊', art: 'qtype_twin', rule: 'บอสสองตัวผูกวิญญาณกัน ล้มตัวหนึ่ง อีกตัวคลั่ง — ไล่ดาเมจให้ล้มพร้อมกัน' },
+  duel: { id: 'duel', name: 'ดวลเดี่ยว', icon: '⚔', art: 'qtype_duel', rule: 'อัศวิน 1 คนดวลกับแชมเปี้ยนตัวต่อตัว' },
+  ritual: { id: 'ritual', name: 'หยุดพิธีกรรม', icon: '✶', art: 'qtype_ritual', rule: 'ล้มผู้ประกอบพิธีก่อนพิธีเสร็จ (ศัตรูที่เหลือจะหนี) — พิธีเสร็จเมื่อไร ศัตรูทั้งหมดคลั่งและฟื้น HP' },
+  cart: { id: 'cart', name: 'ปกป้องเกวียน', icon: '⛟', art: 'qtype_cart', rule: 'คนขับเกวียนไม่สู้ (ใช้ 1 ช่อง) ศัตรูพุ่งหาเขาตลอด — เขาต้องรอดจนครบเวลา' },
 };
 
 export type ModId = 'frenzy' | 'rot' | 'storm' | 'ironhide' | 'keen' | 'haste' | 'miasma' | 'regen' | 'warded' | 'nodoor' | 'drain' | 'fog';

@@ -46,6 +46,8 @@ export const RANKS: Rank[] = ['D', 'C', 'B', 'A', 'S', 'SS'];
 export const rankIx = (r: Rank) => RANKS.indexOf(r);
 export type WritTier = 'city' | 'empire';
 export const TIER_TH: Record<WritTier | 'personal', string> = { personal: 'ส่วนตัว', city: 'เมือง', empire: 'จักรวรรดิ' };
+/** each tier's wax seal in /ui-art (art/quest_src/quest_seal_<tier>.png) */
+export const TIER_SEAL: Record<WritTier | 'personal', string> = { personal: 'quest_seal_personal', city: 'quest_seal_city', empire: 'quest_seal_empire' };
 
 /**
  * Quest-local foe strength per rank (HP and attack both, on top of the floor's own scaling). Fitted with
@@ -209,16 +211,17 @@ export function questSave(p: Profile): QuestSave {
 }
 
 // ------------------------------------------------------------------ mercenary ranks (นักรับจ้าง)
-export interface MercRank { n: number; name: string; title: string; pts: number; glyph: string; col: string }
+/** `art`: the insignia picture in /ui-art (art/quest_src/merc_<n>.png); `glyph` is the text fallback */
+export interface MercRank { n: number; name: string; title: string; pts: number; glyph: string; col: string; art: string }
 export const MERC_RANKS: MercRank[] = [
-  { n: 0, name: 'เด็กฝึกหัด', title: 'ผู้ถือดาบไม้', pts: 0, glyph: '✧', col: '#a7afc2' },
-  { n: 1, name: 'ดาบเร่', title: 'ผู้รับงานริมทาง', pts: 15, glyph: '⚔', col: '#7cd98a' },
-  { n: 2, name: 'นักล่าค่าหัว', title: 'ผู้ไล่ตามใบประกาศ', pts: 45, glyph: '✠', col: '#6aa8ff' },
-  { n: 3, name: 'ทหารรับจ้างเหล็กกล้า', title: 'โล่ที่ซื้อได้', pts: 110, glyph: '⛨', col: '#c07cff' },
-  { n: 4, name: 'อัศวินพเนจร', title: 'ดาบไร้ธง', pts: 230, glyph: '♞', col: '#ffb040' },
-  { n: 5, name: 'ขุนพลรับจ้าง', title: 'ผู้นำทัพให้เช่า', pts: 420, glyph: '♜', col: '#ff8a5a' },
-  { n: 6, name: 'เงาพยัคฆ์', title: 'ชื่อที่ศัตรูกระซิบ', pts: 700, glyph: '☬', col: '#ff5a8a' },
-  { n: 7, name: 'ตำนานดาบรับจ้าง', title: 'ผู้ที่จักรวรรดิต้องจ้างเอง', pts: 1100, glyph: '♛', col: '#fff2a0' },
+  { n: 0, name: 'เด็กฝึกหัด', title: 'ผู้ถือดาบไม้', pts: 0, glyph: '✧', col: '#a7afc2', art: 'merc_0' },
+  { n: 1, name: 'ดาบเร่', title: 'ผู้รับงานริมทาง', pts: 15, glyph: '⚔', col: '#7cd98a', art: 'merc_1' },
+  { n: 2, name: 'นักล่าค่าหัว', title: 'ผู้ไล่ตามใบประกาศ', pts: 45, glyph: '✠', col: '#6aa8ff', art: 'merc_2' },
+  { n: 3, name: 'ทหารรับจ้างเหล็กกล้า', title: 'โล่ที่ซื้อได้', pts: 110, glyph: '⛨', col: '#c07cff', art: 'merc_3' },
+  { n: 4, name: 'อัศวินพเนจร', title: 'ดาบไร้ธง', pts: 230, glyph: '♞', col: '#ffb040', art: 'merc_4' },
+  { n: 5, name: 'ขุนพลรับจ้าง', title: 'ผู้นำทัพให้เช่า', pts: 420, glyph: '♜', col: '#ff8a5a', art: 'merc_5' },
+  { n: 6, name: 'เงาพยัคฆ์', title: 'ชื่อที่ศัตรูกระซิบ', pts: 700, glyph: '☬', col: '#ff5a8a', art: 'merc_6' },
+  { n: 7, name: 'ตำนานดาบรับจ้าง', title: 'ผู้ที่จักรวรรดิต้องจ้างเอง', pts: 1100, glyph: '♛', col: '#fff2a0', art: 'merc_7' },
 ];
 export function mercRank(points: number): { rank: MercRank; next?: MercRank; into: number; need: number } {
   let i = 0;

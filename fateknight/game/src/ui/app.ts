@@ -58,7 +58,7 @@ type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
   ['smith', 'ช่างตีเหล็ก', 'tab_forge'], ['fallen', 'สุสาน', 'tab_crypt'], ['dex', 'สมุดอัศวิน', 'crest_fateknight']];
 TABS.splice(1, 0, ['train', 'ลานฝึก', 'node_battle']);
-TABS.splice(1, 0, ['quest', 'ภารกิจ', 'res_seal']);
+TABS.splice(1, 0, ['quest', 'ภารกิจ', 'quest_seal_city']);
 /** illustrated UI art lives under /ui-art (served from its own host in production; never import it through Vite) */
 const ART = '/ui-art/';
 type ResKey = keyof Resources;
@@ -265,7 +265,9 @@ export class App {
   }
 
   toast(msg: string, bad = false) {
-    const t = h('div.toast.fk' + (bad ? '.bad' : ''), {}, msg);
+    // a writ found on a tower event (game/tower.ts adds "พบใบภารกิจ" to the message): the courier's scroll beside it
+    const writ = !bad && msg.includes('พบใบภารกิจ');
+    const t = h('div.toast.fk' + (bad ? '.bad' : '') + (writ ? '.q-writtoast' : ''), {}, writ ? h('img', { src: `${ART}writ_found.webp`, alt: '' }) : null, msg);
     document.body.append(t);
     setTimeout(() => t.remove(), 2200);
   }
@@ -1935,7 +1937,8 @@ export class App {
         rep.runOver === 'cleared' ? null : h('span.dim', {}, '(ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       rep.token ? h('div.cyan', {}, `⚔ ได้ตราประลอง +1 (${p.train.tokens}/5) — ใช้ที่ลานฝึก`) : null,
-      ...(rep.writs ?? []).map(w => h('div.gold', {}, `✉ พบใบภารกิจ${w.tier === 'empire' ? 'จักรวรรดิ' : 'เมือง'} ระดับ ${w.rank}: "${w.title}" — อยู่ในแฟ้มภารกิจ (หน้าภารกิจ)`)),
+      ...(rep.writs ?? []).map(w => h('div.gold.q-writline', {}, h('img', { src: `${ART}${w.source.startsWith('drop:') ? 'writ_found' : w.tier === 'empire' ? 'writ_empire' : 'writ_city'}.webp`, alt: '' }),
+        h('span', {}, `พบใบภารกิจ${w.tier === 'empire' ? 'จักรวรรดิ' : 'เมือง'} ระดับ ${w.rank}: "${w.title}" — อยู่ในแฟ้มภารกิจ (หน้าภารกิจ)`))),
       ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
       ...rep.items.map(it => this.itemCard(it)),
       rep.recovered ? h('div.cyan', {}, `กู้อุปกรณ์ผู้ล่วงลับคืน ${rep.recovered} ชิ้น เข้าคลังแล้ว`) : null,

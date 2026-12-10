@@ -8,6 +8,15 @@ Sources (PNG, any size: delivered as 384x384 items, 768x1152 smith poses, 768x76
     art/stone_src/stone_<family>.png     -> public/ui-art/stone_<family>.webp     128x128, alpha (family stones, packed
                                             like items; they replace art/stone_placeholder.py's stand-ins)
     art/stone_src/rstone_<rarity>.png    -> public/ui-art/rstone_<rarity>.webp    the same, for the rarity stones
+    art/quest_src/<name>.png             -> public/ui-art/<name>.webp  the quest tab (game/src/ui/questUi.ts), alpha:
+        qtype_<type>        mission-type medallions        120x120
+        rank_<D..SS>        EMPTY rank frames (the UI draws the letter)   one shared crop, 152x160
+        merc_<0..7>         mercenary insignia              one shared crop, 132x160
+        quest_seal_<tier>   personal / city / empire seals  one shared crop, 146x192
+        writ_<...>          sealed / open writs, found writ 256x256
+        chest_weekly        weekly chest                    160x160
+      A set that shares a crop is cut from the union of its members' boxes, so every member keeps the same
+      frame (the letter / emblem centre stays put and SS's wings do not shrink its hexagon).
 
 Backgrounds: a transparent PNG keeps its alpha; an opaque one is keyed from the border inward over flat
 magenta (#FF00FF, with a despill of the pink fringe). FX images keep their black background: the game
@@ -24,6 +33,7 @@ the smith to the generated stand-in, without any 404 at runtime).
 usage:
     python3 art/item_pack.py                  pack whatever is in item_src/ and forge_src/, then the manifest
     python3 art/item_pack.py --manifest       only the manifest
+    python3 art/item_pack.py --quest          only the quest pictures, then the manifest
     python3 art/item_pack.py --debug out.png  also a sheet of the forge images on a 5% grid with the anchors
                                               game/src/ui/forgeArt.ts uses drawn on them (impact, raised, feet,
                                               anvil top face and floor, FX origins), to re-measure after a repaint
@@ -45,6 +55,7 @@ MANIFEST = os.path.join(GAME, 'src', 'ui', 'art-manifest.json')
 ITEM_SRC = os.path.join(HERE, 'item_src')
 FORGE_SRC = os.path.join(HERE, 'forge_src')
 STONE_SRC = os.path.join(HERE, 'stone_src')
+QUEST_SRC = os.path.join(HERE, 'quest_src')
 
 sys.path.insert(0, HERE)
 from ui_assets import flood, trim  # noqa: E402  (same keying helpers as the other UI art)
@@ -120,6 +131,46 @@ def pack_forge(path: str, name: str) -> int:
     c = Image.new('RGBA', (s, s), (0, 0, 0, 0))
     c.paste(cut, ((s - w) // 2, (s - h) // 2), cut)
     return save(premul_resize(c, (512, 512)), name, 84)
+
+
+# quest pictures: prefix -> (shared crop?, output height, aspect w/h or None for square, quality)
+QUEST_SETS = {
+    'qtype_': (True, 120, None, 80),
+    'rank_': (True, 160, 0.95, 86),
+    'merc_': (True, 160, 0.825, 80),
+    'quest_seal_': (True, 192, 0.76, 80),
+    'writ_': (False, 256, None, 78),
+    'chest_': (False, 160, None, 80),
+}
+
+
+def pack_quest() -> tuple[int, int]:
+    """the quest tab's pictures (see the module doc); returns (count, bytes)"""
+    groups: dict[str, list[tuple[str, Image.Image]]] = {}
+    for f in sorted(glob.glob(os.path.join(QUEST_SRC, '*.png'))):
+        name = os.path.splitext(os.path.basename(f))[0]
+        pre = next((p for p in QUEST_SETS if name.startswith(p)), None)
+        if not pre:
+            print('skip (not a quest picture):', f)
+            continue
+        groups.setdefault(pre, []).append((name, key_magenta(Image.open(f))))
+    n = total = 0
+    for pre, ims in groups.items():
+        shared, H, aspect, q = QUEST_SETS[pre]
+        boxes = [im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox() for _, im in ims]
+        union = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+        W = H if aspect is None else round(H * aspect)
+        for (name, im), box in zip(ims, boxes):
+            x0, y0, x1, y1 = union if shared else box
+            pad = 3
+            cut = im.crop((max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad)))
+            k = min(W / cut.width, H / cut.height)
+            small = premul_resize(cut, (max(1, round(cut.width * k)), max(1, round(cut.height * k))))
+            c = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+            c.paste(small, ((W - small.width) // 2, (H - small.height) // 2), small)
+            total += save(c, name, q)
+            n += 1
+    return n, total
 
 
 def write_manifest() -> list[str]:
@@ -200,7 +251,10 @@ def debug_sheet(path: str):
 
 def main(argv: list[str]):
     total = n = 0
-    if '--manifest' not in argv:
+    if '--quest' in argv:
+        n, total = pack_quest()
+        print(f'quest pictures: {n}, {total / 1024:.1f} KB')
+    elif '--manifest' not in argv:
         for f in sorted(glob.glob(os.path.join(ITEM_SRC, '*.png'))):
             name = os.path.splitext(os.path.basename(f))[0]
             if not name.startswith('item_'):
@@ -222,6 +276,10 @@ def main(argv: list[str]):
                 continue
             total += pack_item(f, name)
             n += 1
+        qn, qb = pack_quest()
+        n += qn
+        total += qb
+        print(f'quest pictures: {qn}, {qb / 1024:.1f} KB')
         print(f'packed {n} images, {total / 1024:.0f} KB')
     files = write_manifest()
     print(f'manifest: {len(files)} files -> {os.path.relpath(MANIFEST)}')

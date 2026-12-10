@@ -1,18 +1,38 @@
-/* ภารกิจ tab (ui/questUi.ts): writ cards, rank badges, personal task bars, chest track, mercenary rank, locked hire board */
+/* ภารกิจ tab (ui/questUi.ts): writ cards, rank badges, personal task bars, chest track, mercenary rank, locked hire board.
+   Pictures: /ui-art/ qtype_*, rank_*, merc_*, quest_seal_*, writ_*, chest_weekly (art/quest_src, packed by art/item_pack.py). */
 .quests { font-family: var(--fk-font, sans-serif); }
 .q-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-.q-me { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid #c79a3e88; border-radius: 12px; background: #0b1226cc; font-size: 13px; }
-.q-me i { font-style: normal; font-size: 16px; }
+.q-me { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border: 1px solid color-mix(in srgb, var(--mc, #c79a3e) 55%, transparent); border-radius: 14px; background: #0b1226cc; font-size: 13px; }
+.q-me img { height: 26px; width: auto; filter: drop-shadow(0 1px 2px #000c); }
+/* sub-tabs carry their picture: the tier seals, a writ for the file, the current insignia for the mercenary page */
+.fk .quests .sub-tabs .q-tab { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.q-tabic { width: 22px; height: 26px; object-fit: contain; flex: none; margin: -4px 0; filter: drop-shadow(0 1px 1px #000a); }
+.q-h3ic { height: 28px; width: auto; flex: none; margin: -6px 0; filter: drop-shadow(0 1px 2px #000c); }
 .q-dot { display: inline-block; margin-left: 5px; min-width: 16px; padding: 0 5px; border-radius: 9px; background: #d0394a; color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; }
 .tabs .dot.qd { background: #d0394a; color: #fff; box-shadow: 0 0 6px #ff5a6a; }
 .quests .why, .q-party .why { color: #ff9a9a; font-size: 13px; }
 
-/* rank badges D..SS */
-.q-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 4px; border-radius: 6px; font: 600 18px/1 var(--fk-font, sans-serif);
-  border: 2px solid currentColor; background: #070b18; box-shadow: 0 0 8px currentColor inset, 0 2px 4px #000a; flex: none; }
-.q-rank.sm { min-width: 22px; height: 22px; font-size: 12px; border-width: 1px; }
-.q-rD { color: #a7afc2; } .q-rC { color: #4fcf6a; } .q-rB { color: #4d9bff; } .q-rA { color: #b07cff; }
-.q-rS { color: #ffa040; } .q-rSS { color: #ff4a5a; background: radial-gradient(#3a0a10, #070b18); text-shadow: 0 0 6px #ff4a5a; }
+/* rank badges D..SS: the painted empty frame, the letter set on it in a face and colour per rank (D plain iron .. SS a
+   blood-red, ember-lit blackletter-ish serif). All six frames share one crop, so the letter centre is the same. */
+.q-rank { --rh: 42px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: calc(var(--rh) * .95); height: var(--rh);
+  background: center / contain no-repeat; filter: drop-shadow(0 2px 2px #000b); vertical-align: middle; }
+.q-rank b { font: 700 calc(var(--rh) * .44)/1 var(--serif); transform: translateY(.04em); pointer-events: none; }
+.q-rank.sm { --rh: 28px; }
+.q-rD { background-image: url(/ui-art/rank_D.webp); }
+.q-rD b { font-family: var(--fk-font, sans-serif); font-weight: 600; color: #c3c8d2; text-shadow: 0 1px 0 #000, 0 0 2px #000; }
+.q-rC { background-image: url(/ui-art/rank_C.webp); }
+.q-rC b { color: #8ff0a8; text-shadow: 0 1px 0 #000, 0 0 5px #1f9a4a; }
+.q-rB { background-image: url(/ui-art/rank_B.webp); }
+.q-rB b { color: #a8d2ff; text-shadow: 0 1px 0 #000, 0 0 6px #2a6aff; }
+.q-rA { background-image: url(/ui-art/rank_A.webp); }
+.q-rA b { color: #ecd6ff; text-shadow: 0 1px 0 #000, 0 0 6px #a050ff, 0 0 12px #7a30e0aa; }
+.q-rS { background-image: url(/ui-art/rank_S.webp); }
+.q-rS b { color: transparent; background: linear-gradient(180deg, #fffbe0 0%, #ffd56a 45%, #e07a18 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 1px 0 #2a1000) drop-shadow(0 0 4px #ff9a20); }
+.q-rSS { background-image: url(/ui-art/rank_SS.webp); }
+.q-rSS b { font: 900 calc(var(--rh) * .4)/1 'Times New Roman', Georgia, var(--serif); letter-spacing: -.12em; margin-left: -.12em; color: #ff4050; transform: translateY(.04em) scaleY(1.2);
+  text-shadow: 0 1px 0 #000, 0 0 2px #000, 0 0 6px #ff1028, 0 0 12px #c0001a; animation: q-ember 2.6s ease-in-out infinite alternate; }
+@keyframes q-ember { to { color: #ff7048; text-shadow: 0 1px 0 #000, 0 0 2px #000, 0 0 9px #ff3010, 0 0 18px #e0001a; } }
 
 /* writ cards */
 .q-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -22,17 +42,28 @@
 .q-writ.q-empire { border: 2px solid #c79a3e; background: linear-gradient(180deg, #2a1030, #160a22 55%, #10081a); color: #f2e6cf;
   box-shadow: 0 0 0 1px #5a2a10, 0 0 18px #c79a3e55, inset 0 0 30px #c79a3e22; }
 .q-writ.q-empire .dim { color: #c8b8a0; }
-.q-writ.q-found::after { content: 'พบในหอคอย'; position: absolute; top: -8px; left: 12px; font-size: 10.5px; padding: 0 6px; border-radius: 6px; background: #3a6a8a; color: #e8f6ff; }
+/* a writ found in the tower: the torn courier's scroll on a tag over the top edge */
+.q-foundtag { position: absolute; top: -11px; left: 10px; display: inline-flex; align-items: center; gap: 3px; padding: 0 7px 0 1px; border-radius: 9px; border: 1px solid #a0603a;
+  background: #3a1a10; color: #ffd8c0; font-size: 11px; line-height: 18px; box-shadow: 0 1px 3px #000a; }
+.q-foundtag img { width: 24px; height: 24px; margin: -4px 0; }
+/* finished and paid / failed / expired: greyed. A writ that is done but not yet opened is NOT closed: see .q-ready */
 .q-writ.q-closed { filter: grayscale(.5) brightness(.85); }
-.q-seal { position: absolute; top: -10px; right: -8px; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-size: 20px; color: #ffe8b0; background: radial-gradient(circle at 35% 30%, #e04848, #8a1018 70%); border: 2px solid #5a0a10; box-shadow: 0 2px 6px #000c; }
-.q-seal.big { position: static; margin: 0 auto 8px; width: 64px; height: 64px; font-size: 34px; }
-.q-head { display: flex; align-items: center; gap: 8px; }
-/* the empire seal sits on the top-right corner: keep the time left clear of it */
-.q-empire .q-head { padding-right: 22px; }
-.q-ticon { width: 34px; height: 34px; flex: none; filter: drop-shadow(0 1px 2px #000a); }
+.q-writ.q-ready { border-color: #f0c860; animation: q-ready 2.4s ease-in-out infinite; box-shadow: 0 0 0 1px #f0c860, 0 0 16px #f0c86088, 0 3px 10px #000c, inset 0 0 22px #7a5a2a55; }
+@keyframes q-ready { 50% { box-shadow: 0 0 0 1px #fff0b0, 0 0 28px #f0c860cc, 0 3px 10px #000c, inset 0 0 22px #7a5a2a55; } }
+.q-readybar { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; margin: 8px 0 2px; padding: 6px 8px; border-radius: 4px;
+  background: linear-gradient(90deg, #24481a, #16300f); border: 1px solid #6aa84a; color: #d6ffc4; }
+.q-done { font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+.fk .q-claim { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px 4px 8px; font-size: 15px; }
+.q-claim img { width: 36px; height: 36px; margin: -6px 0; filter: drop-shadow(0 1px 2px #0008); }
+.q-status { margin: 6px 0 0; }
+/* the tier's wax seal hangs over the top-right corner of every writ (the empire one larger) */
+.q-writ > .q-seal { position: absolute; top: -12px; right: 2px; width: 32px; height: auto; filter: drop-shadow(0 2px 3px #000c); pointer-events: none; }
+.q-writ.q-empire > .q-seal { width: 40px; top: -14px; }
+.q-head { display: flex; align-items: center; gap: 8px; padding-right: 26px; }
+.q-empire .q-head { padding-right: 34px; }
+.q-ticon { width: 38px; height: 38px; flex: none; filter: drop-shadow(0 1px 2px #000a); }
 .q-title { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.3; }
-.q-left { flex: none; font-size: 12px; text-align: right; max-width: 110px; }
+.q-left { flex: none; font-size: 12px; text-align: right; max-width: 96px; }
 .q-left.soon { color: #c0302a; font-weight: 700; }
 .q-empire .q-left.soon { color: #ff8a7a; }
 .q-lore { margin: 6px 0; font-size: 12.5px; font-style: italic; opacity: .9; }
@@ -62,6 +93,41 @@
 .q-wardslot { border: 1px dashed #7fd0ff; color: #bfe8ff; flex-direction: column; justify-content: center; gap: 2px; }
 .q-oldrow { padding: 3px 0; border-bottom: 1px solid #34426a55; font-size: 13px; }
 .q-open { text-align: center; }
+.q-open h2 { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.q-rephead, .q-partyh { display: flex; align-items: center; gap: 6px; }
+.q-partyh { padding-right: 44px; }
+.q-rephead .q-ticon, .q-partyh .q-ticon { width: 32px; height: 32px; }
+/* the reward dialog: the sealed writ (a button), then the open one with the reward under it */
+.q-writpic { position: relative; width: 168px; height: 168px; margin: 0 auto 4px; }
+.fk .q-sealbtn { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; display: block; }
+.fk .q-sealbtn:disabled { opacity: 1; filter: none; }
+.q-sealbtn img, .q-wopen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 8px #000c); }
+.q-sealbtn img { animation: q-sealed 2.2s ease-in-out infinite; }
+@keyframes q-sealed { 50% { transform: translateY(-3px) rotate(-1.5deg); filter: drop-shadow(0 6px 10px #000c) drop-shadow(0 0 10px #f0c86066); } }
+.q-oempire .q-sealbtn img { filter: drop-shadow(0 4px 8px #000c) drop-shadow(0 0 8px #c79a3e88); }
+.q-taphint { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); white-space: nowrap; padding: 2px 10px; border-radius: 10px; background: #0b1226e6;
+  border: 1px solid #c79a3e; color: #ffe9a8; font-size: 12.5px; font-weight: 600; }
+.q-wopen { opacity: 0; visibility: hidden; }
+.q-open .q-inside { display: none; }
+.q-open.opened .q-sealbtn { visibility: hidden; }
+.q-open.opened .q-wopen { opacity: 1; visibility: visible; }
+.q-open.opened .q-inside { display: block; }
+/* the reveal (first open only): the sealed scroll lifts and fades, the open one unrolls from the middle, the reward rises */
+.q-open.q-reveal .q-sealbtn { visibility: visible; pointer-events: none; animation: q-unseal .32s ease-in forwards; }
+.q-open.q-reveal .q-sealbtn img { animation: none; }
+.q-open.q-reveal .q-wopen { animation: q-unroll .5s .18s cubic-bezier(.2, .8, .3, 1) both; }
+.q-open.q-reveal .q-inside { animation: q-rise .4s .5s ease-out both; }
+.q-open.q-reveal .q-writpic::after { content: ''; position: absolute; left: 50%; top: 55%; width: 10px; height: 10px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(#fff6d0, #f0c86000 70%); animation: q-flash .55s .12s ease-out both; }
+@keyframes q-unseal { 40% { transform: scale(1.06) rotate(-3deg); } to { transform: scale(.85) translateY(-10px); opacity: 0; visibility: hidden; } }
+@keyframes q-unroll { from { opacity: 0; transform: scaleY(.25); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes q-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes q-flash { from { transform: translate(-50%, -50%) scale(1); opacity: 1; } to { transform: translate(-50%, -50%) scale(22); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .q-open .q-sealbtn img, .q-open.q-reveal .q-sealbtn, .q-open.q-reveal .q-wopen, .q-open.q-reveal .q-inside, .q-writ.q-ready, .fk .q-chest.ready img, .q-rSS b { animation: none !important; }
+  .q-open.q-reveal .q-sealbtn { visibility: hidden; }
+  .q-open.q-reveal .q-writpic::after { display: none; }
+}
 .q-open .q-loot { justify-content: center; }
 .q-open .q-items { grid-template-columns: repeat(auto-fit, minmax(230px, 300px)); justify-content: center; text-align: left; }
 .q-open .row { justify-content: center; }
@@ -75,30 +141,40 @@
 .q-bar.wide { margin: 6px 0; height: 18px; }
 .q-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8a6a22, #f0c860); }
 .q-bar span { position: relative; display: block; text-align: center; font-size: 11px; line-height: 16px; color: #fff; text-shadow: 0 1px 2px #000; }
-.q-chestbar { position: relative; height: 12px; margin: 26px 22px 34px; border-radius: 6px; background: #070b18; border: 1px solid #34426a; }
+.q-chestbar { position: relative; height: 12px; margin: 30px 24px 40px; border-radius: 6px; background: #070b18; border: 1px solid #34426a; }
 .q-chestbar > i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: linear-gradient(90deg, #6a4a1a, #f0c860); }
-.fk .q-chest { position: absolute; top: 50%; transform: translate(-50%, -50%); min-height: 0; width: 40px; height: 40px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px; }
-.q-chest b { font-size: 16px; line-height: 1; }
-.q-chest span { font-size: 10px; }
-.fk .q-chest.ready { animation: q-pulse 1.2s ease-in-out infinite; color: #2a1704; background: linear-gradient(180deg, #fff2b8, #cd9a33); }
-.q-chest.got { opacity: .55; }
-@keyframes q-pulse { 50% { box-shadow: 0 0 14px #f0c860; } }
+/* the weekly chests on the track: the painted chest, dim until reached, glowing and bobbing when it can be opened */
+.fk .q-chest { position: absolute; top: 50%; transform: translate(-50%, -50%); min-height: 0; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
+  background: none; box-shadow: none; overflow: visible; display: block; }
+.fk .q-chest:disabled { opacity: 1; filter: none; }
+.fk .q-chest:active:not(:disabled) { transform: translate(-50%, -48%); }
+.q-chest img { width: 48px; height: 48px; display: block; filter: brightness(.5) saturate(.35) drop-shadow(0 2px 2px #000); }
+.fk .q-chest.ready img { filter: drop-shadow(0 0 5px #f0c860) drop-shadow(0 0 2px #fff2b8); animation: q-bob 1.2s ease-in-out infinite; }
+.q-chest.got img { filter: grayscale(1) brightness(.55) drop-shadow(0 2px 2px #000); }
+.q-chest b { position: absolute; right: -3px; top: -3px; width: 18px; height: 18px; border-radius: 50%; background: #2f7a3a; border: 1px solid #a8f0a0; color: #fff; font-size: 12px; line-height: 16px; text-align: center; }
+.q-chest span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: -2px; font-size: 11px; color: var(--dim); text-shadow: 0 1px 2px #000; }
+.q-chest.ready span { color: var(--gold); font-weight: 600; }
+@keyframes q-bob { 50% { transform: translateY(-3px) scale(1.06); } }
 .q-chestinfo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .q-chestinfo > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
 /* mercenary rank */
 .q-merc { display: flex; gap: 16px; align-items: center; }
 .q-merc > div:last-child { flex: 1; min-width: 0; }
-.q-insig { flex: none; width: 86px; height: 98px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  clip-path: polygon(50% 0, 100% 18%, 100% 70%, 50% 100%, 0 70%, 0 18%); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--mc) 45%, #0b1226), #070b18 75%); color: var(--mc); }
-.q-insig b { font-size: 38px; line-height: 1; text-shadow: 0 0 10px var(--mc); }
-.q-insig span { font-size: 11px; }
+.q-insig { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--mc); }
+.q-insig img { width: 99px; height: 120px; filter: drop-shadow(0 3px 6px #000c) drop-shadow(0 0 12px color-mix(in srgb, var(--mc) 45%, transparent)); }
+.q-insig span { font-size: 12px; font-weight: 600; }
 .q-byrank { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; font-size: 13px; }
 .q-ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; margin-top: 8px; }
-.q-rung { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid #34426a; border-radius: 4px; opacity: .6; font-size: 13px; }
-.q-rung b { font-size: 22px; color: var(--mc); width: 26px; text-align: center; }
-.q-rung.past { opacity: .85; }
-.q-rung.on { opacity: 1; border-color: var(--mc); box-shadow: 0 0 10px color-mix(in srgb, var(--mc) 50%, transparent); }
+.q-rung { display: flex; gap: 8px; align-items: center; padding: 4px 8px; border: 1px solid #34426a; border-radius: 4px; font-size: 13px; }
+.q-rungic { position: relative; flex: none; width: 36px; height: 44px; }
+.q-rungic img { width: 100%; height: 100%; filter: drop-shadow(0 1px 2px #000c); }
+.q-rungic i { position: absolute; right: -4px; bottom: -2px; font-style: normal; font-size: 13px; filter: drop-shadow(0 1px 1px #000); }
+.q-rung.past { opacity: .9; }
+/* ranks not reached yet: the insignia dark and colourless, the row dim */
+.q-rung.locked { opacity: .62; }
+.q-rung.locked img { filter: grayscale(1) brightness(.45) drop-shadow(0 1px 2px #000c); }
+.q-rung.on { border-color: var(--mc); background: color-mix(in srgb, var(--mc) 10%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--mc) 50%, transparent); }
 .q-hire { position: relative; opacity: .85; border-style: dashed; }
 .q-hire > div { font-size: 13px; margin: 2px 0; color: var(--dim); }
 .q-lock { position: absolute; right: 14px; top: 10px; font-size: 28px; opacity: .7; }
@@ -106,7 +182,7 @@
 @media (max-width: 700px) {
   .q-list { grid-template-columns: 1fr; }
   .fk .quests .sub-tabs { flex-wrap: nowrap; width: 100%; }
-  .fk .quests .sub-tabs button { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; }
+  .fk .quests .sub-tabs button { flex: 1 1 auto; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; white-space: nowrap; }
   .q-top { gap: 4px; }
   .q-task { grid-template-columns: minmax(0, 1fr) 84px; row-gap: 4px; }
   .q-task .q-loot { grid-column: 1; }
@@ -115,6 +191,24 @@
   .q-items { grid-template-columns: 1fr; }
   .q-merc { flex-direction: column; align-items: stretch; }
   .q-insig { align-self: center; }
+  .q-ladder { grid-template-columns: 1fr 1fr; }
+}
+/* a phone held upright: the four sub-tabs stack their picture over the label so all four fit one row */
+@media (max-width: 480px) {
+  .fk .quests .sub-tabs .q-tab { position: relative; flex-direction: column; gap: 0; padding-top: 3px; padding-bottom: 3px; line-height: 1.15; }
+  .quests .q-tab .q-dot { position: absolute; top: 2px; right: 3px; margin: 0; }
+  .q-tabic { margin: 0; height: 22px; }
+  .q-writ { padding: 12px 10px; }
+  .q-ticon { width: 34px; height: 34px; }
+  .q-rank { --rh: 38px; }
+  .q-rank.sm { --rh: 26px; }
+}
+/* landscape phone (compact.css makes every button 36 px there): the quest pages' main actions stay a real thumb target */
+@media (orientation: landscape) and (max-height: 500px) {
+  .fk .quests button.primary, .fk .q-party button.primary, .fk .q-open button.primary, .fk .q-report button.primary, .fk .quests .q-task > button,
+  .fk .quests .q-act button, .fk .q-party .row button { min-height: 40px; }
+  .fk .quests .sub-tabs .q-tab { min-height: 36px; }
+  .q-writpic { width: 132px; height: 132px; }
 }
 
 /* stone rewards: icon + name chip (rarity stones in their rarity colour) */
@@ -122,3 +216,11 @@
 .q-stone img { width: 24px; height: 24px; object-fit: contain; filter: drop-shadow(0 1px 2px #000c); }
 .q-stone.rs { border-color: var(--rc); color: var(--rc); background: color-mix(in srgb, var(--rc) 16%, #120c24); box-shadow: 0 0 8px color-mix(in srgb, var(--rc) 40%, transparent); }
 .q-stone b { font-weight: 600; }
+
+/* outside the tab: the hub rail's quest icon (a tall seal: keep its shape), the writ line of a tower battle report and the
+   toast of a writ found on a tower event (app.ts) */
+.tabs .tab img[src*="quest_seal"] { object-fit: contain; }
+.q-writline { display: flex; align-items: center; gap: 6px; }
+.q-writline img { width: 40px; height: 40px; flex: none; margin: -4px 0; filter: drop-shadow(0 1px 2px #000c); }
+.toast.q-writtoast { display: flex; align-items: center; gap: 8px; padding-left: 8px; }
+.toast.q-writtoast img { width: 34px; height: 34px; flex: none; margin: -6px 0; }

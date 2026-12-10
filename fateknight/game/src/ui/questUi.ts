@@ -10,7 +10,7 @@ import { MISSIONS, MODS, maxTeam, teamBlock, type QuestSpec } from '../core/ques
 import { canFight, knight, type KnightRec, type Profile, type Resources, type Result } from '../game/profile';
 import {
   abandonWrit, acceptBlock, acceptWrit, autoQuestTeam, CHESTS, CITY_ACCEPTS, claimChest, claimTask, claimWrit, condLines, foeLines, HELD_CAP,
-  liveWrits, MERC_RANKS, mercRank, questBlock, questSave, refreshQuests, slotEnd, startQuest, successRate, taskViews, TIER_TH, dayEnd,
+  liveWrits, MERC_RANKS, mercRank, questBlock, questSave, refreshQuests, slotEnd, startQuest, successRate, taskViews, TIER_TH, TIER_SEAL, dayEnd,
   questExp, rarityStoneOfRank, type QuestReport, type TaskView, type Writ, type WritReward, type PublicWrit, hasReward, claimableCount, rankIx, questNow,
 } from '../game/quests';
 import { stoneName } from '../game/stones';
@@ -52,7 +52,12 @@ export function fmtLeft(ms: number): string {
   return d ? `${d} วัน ${hh} ชม.` : hh ? `${hh} ชม. ${mm} นาที` : `${mm} นาที`;
 }
 
-const rankBadge = (rank: string, cls = '') => K.h(`span.q-rank.q-r${rank}${cls}`, { title: `ระดับ ${rank}` }, rank);
+/** a painted picture from /ui-art (art/quest_src, packed by art/item_pack.py) */
+const pic = (name: string, cls = '', alt = '') => K.h(`img${cls}`, { src: `${ART}${name}.webp`, alt, draggable: false });
+/** rank badge: the painted empty frame (rank_<r>) with the letter set on it in the rank's own face and colour (quests.css) */
+const rankBadge = (rank: string, cls = '') => K.h(`span.q-rank.q-r${rank}${cls}`, { title: `ระดับ ${rank}` }, K.h('b', {}, rank));
+/** a tier's wax seal (personal / city / empire) */
+const seal = (tier: keyof typeof TIER_SEAL, cls = '') => pic(TIER_SEAL[tier], '.q-sealimg' + cls, `ตรา${TIER_TH[tier]}`);
 
 /** a stone reward chip: icon + name (+ count), rarity stones in their rarity colour */
 const stoneTag = (src: string, name: string, n = 1, col?: string) => K.h('span.q-stone' + (col ? '.rs' : ''), { title: name, style: col ? `--rc:${col}` : '' },
@@ -90,7 +95,10 @@ function writCard(host: QuestHost, w: Writ, board: boolean, now: number): HTMLEl
   const left = w.expiresAt - now;
   const empire = w.tier === 'empire';
   const found = w.source.startsWith('drop:');
-  const status = w.status === 'done' ? K.h('span.tag.ok', {}, '✓ สำเร็จ — รอเปิดผนึก') : w.status === 'claimed' ? K.h('span.tag', {}, 'รับรางวัลแล้ว')
+  // done but not yet opened: the most actionable card (glow + call to action at the top), never greyed like a closed one
+  const ready = !board && w.status === 'done';
+  const closed = w.status === 'claimed' || w.status === 'failed' || w.status === 'expired';
+  const status = w.status === 'claimed' ? K.h('span.tag', {}, 'รับรางวัลแล้ว')
     : w.status === 'failed' ? K.h('span.tag.bad', {}, 'ล้มเหลว') : w.status === 'expired' ? K.h('span.tag.bad', {}, 'หมดเวลา') : null;
   const why = board ? acceptBlock(p, w.id, now) : undefined;
   const actions = board
@@ -99,33 +107,50 @@ function writCard(host: QuestHost, w: Writ, board: boolean, now: number): HTMLEl
       K.h('button.primary', { onclick: () => showParty(host, w.id) }, '⚔ ลงมือ'),
       K.h('button', { onclick: () => host.openModal(() => K.h('div', {}, K.h('h2', {}, 'สละใบภารกิจ?'), K.h('div.dim', {}, 'นับเป็นภารกิจล้มเหลว (อัตราสำเร็จลดลง) และไม่ได้รางวัล'),
         K.h('div.row', { style: 'margin-top:10px' }, K.h('button', { onclick: () => { host.closeModal(); host.exec('questAbandon', { id: w.id }, () => abandonWrit(p, w.id)); } }, 'สละ'), K.h('button.primary', { onclick: () => host.closeModal() }, 'เก็บไว้')))) }, 'สละ'),
-    ] : w.status === 'done' ? [K.h('button.primary.q-claim', { onclick: () => openSeal(host, w) }, '✉ เปิดผนึก รับรางวัล')] : [];
-  return K.h(`div.q-writ.q-${w.tier}${found ? '.q-found' : ''}${w.status !== 'open' && w.status !== 'accepted' ? '.q-closed' : ''}`, {},
-    empire ? K.h('div.q-seal', { title: 'ตราจักรวรรดิ' }, '✠') : null,
+    ] : [];
+  return K.h(`div.q-writ.q-${w.tier}${found ? '.q-found' : ''}${ready ? '.q-ready' : ''}${closed ? '.q-closed' : ''}`, {},
+    seal(w.tier, '.q-seal'),
+    found ? K.h('span.q-foundtag', {}, pic('writ_found'), 'พบในหอคอย') : null,
     K.h('div.q-head', {},
       rankBadge(w.rank),
-      K.h('img.q-ticon', { src: `${ART}${m.art}.webp`, alt: '' }),
+      pic(m.art, '.q-ticon', m.name),
       K.h('div.q-title', {},
         K.h('div', {}, K.h('b', {}, w.title)),
-        K.h('div.dim', {}, `${m.icon} ${m.name} • ใบภารกิจ${TIER_TH[w.tier]}${found ? ' • พบในหอคอย' : ''}`)),
-      K.h('div.q-left' + (left < 2 * 36e5 ? '.soon' : ''), {}, status ?? (left > 0 ? `⌛ ${fmtLeft(left)}` : 'หมดเวลา'))),
+        K.h('div.dim', {}, `${m.name} • ใบภารกิจ${TIER_TH[w.tier]}`)),
+      ready || status ? null : K.h('div.q-left' + (left < 2 * 36e5 ? '.soon' : ''), {}, left > 0 ? `⌛ ${fmtLeft(left)}` : 'หมดเวลา')),
+    // the outcome sits on its own full-width row (a tag beside the title wrapped into a narrow column on a phone)
+    ready ? K.h('div.q-readybar', {},
+      K.h('span.q-done', {}, '✓ สำเร็จ — รอเปิดผนึก'),
+      K.h('button.primary.q-claim', { onclick: () => openSeal(host, w) }, pic(w.tier === 'empire' ? 'writ_empire' : 'writ_city'), 'เปิดผนึก รับรางวัล')) : null,
+    status ? K.h('div.q-status', {}, status) : null,
     K.h('div.q-lore', {}, w.lore),
     specView(w.spec, w),
-    K.h('details.q-sealed' + (empire ? '.imp' : ''), { open: board || w.status === 'done' ? true : undefined },
+    K.h('details.q-sealed' + (empire ? '.imp' : ''), { open: board ? true : undefined },
       K.h('summary', {}, '✉ รางวัลในใบภารกิจ (เห็นเฉพาะเจ้าของใบ)'),
-      rewardView(host, w.reward, w.rank, !board && w.status !== 'done')),
-    K.h('div.q-act', {}, ...actions));
+      rewardView(host, w.reward, w.rank, !board)),
+    actions.length ? K.h('div.q-act', {}, ...actions) : null);
 }
 
 /** the owner opens a finished writ: the sealed card with everything inside, then it is paid */
 function openSeal(host: QuestHost, w: Writ) {
   const p = host.p;
-  host.openModal(() => K.h('div.q-open', {},
-    K.h('div.q-seal.big', {}, w.tier === 'empire' ? '✠' : '✉'),
-    K.h('h2', {}, `ใบภารกิจ${TIER_TH[w.tier]} ${w.rank}`),
-    K.h('div.gold', {}, w.title),
-    rewardView(host, w.reward, w.rank),
-    K.h('div.row', { style: 'margin-top:10px' }, K.h('button.primary.big', { onclick: () => { host.closeModal(); host.exec('questClaim', { id: w.id }, () => claimWrit(p, w.id)); } }, 'เก็บรางวัลทั้งหมด'))));
+  const art = w.tier === 'empire' ? 'writ_empire' : 'writ_city';
+  // sealed -> tap -> open (quests.css plays a short unroll unless the player prefers reduced motion). The state lives
+  // here so a modal refresh keeps the writ open without replaying the reveal.
+  let opened = false;
+  host.openModal(() => {
+    const box = K.h(`div.q-open.q-o${w.tier}${opened ? '.opened' : ''}`, {},
+      K.h('div.q-writpic', {},
+        K.h('button.q-sealbtn', { ariaLabel: 'เปิดผนึก', title: 'เปิดผนึก', disabled: opened, onclick: () => { opened = true; box.classList.add('opened', 'q-reveal'); } },
+          pic(art, '.q-wsealed'), K.h('span.q-taphint', {}, 'แตะเพื่อเปิดผนึก')),
+        pic(`${art}_open`, '.q-wopen')),
+      K.h('h2', {}, rankBadge(w.rank, '.sm'), ` ใบภารกิจ${TIER_TH[w.tier]} ${w.rank}`),
+      K.h('div.gold', {}, w.title),
+      K.h('div.q-inside', {},
+        rewardView(host, w.reward, w.rank),
+        K.h('div.row', { style: 'margin-top:10px' }, K.h('button.primary.big', { onclick: () => { host.closeModal(); host.exec('questClaim', { id: w.id }, () => claimWrit(p, w.id)); } }, 'เก็บรางวัลทั้งหมด'))));
+    return box;
+  });
 }
 
 // ------------------------------------------------------------------ party
@@ -164,7 +189,7 @@ function showParty(host: QuestHost, writId: string) {
   };
   const why = questBlock(p, p, w.id, q.team, questNow());
   host.openModal(() => K.h('div.q-party', {},
-    K.h('h2', {}, rankBadge(w.rank), ' ', w.title),
+    K.h('h2.q-partyh', {}, rankBadge(w.rank), pic(MISSIONS[w.type].art, '.q-ticon'), w.title),
     specView(spec, w),
     K.h('div.form', {},
       K.h('div.lane', {}, K.h('h4', {}, 'แนวหน้า'), K.h('div.slots', {}, slot(0), slot(1))),
@@ -190,14 +215,16 @@ export function viewQuests(host: QuestHost): HTMLElement {
   const v = taskViews(p);
   const nTask = [...v.daily, ...v.weekly].filter(t => t.done && !t.claimed).length + (q.weekly ? CHESTS.filter((c, i) => q.weekly!.pts >= c.pts && !q.weekly!.chest.includes(i)).length : 0);
   const nFile = q.held.filter(w => w.status === 'done').length;
-  const tab = (id: Mode, label: string, dot = 0) => K.h('button' + (ui.mode === id ? '.on' : ''), { onclick: () => { ui.mode = id; host.render(); } }, label, dot ? K.h('span.q-dot', {}, dot) : null);
   const mr = mercRank(q.merc.points);
+  const tab = (id: Mode, icon: string, label: string, dot = 0) => K.h('button.q-tab' + (ui.mode === id ? '.on' : ''), { onclick: () => { ui.mode = id; host.render(); } },
+    pic(icon, '.q-tabic'), K.h('span', {}, label), dot ? K.h('span.q-dot', {}, dot) : null);
   return K.h('div.page.quests', {},
     K.banner('ภารกิจ'),
     K.h('div.q-top', {},
       K.h('div.sub-tabs', {},
-        tab('personal', 'ส่วนตัว', nTask), tab('city', 'กระดานเมือง'), tab('file', `แฟ้มภารกิจ ${liveWrits(q).length}/${HELD_CAP}`, nFile), tab('merc', 'นักรับจ้าง')),
-      K.h('span.q-me', { title: 'ยศนักรับจ้างของคุณ' }, K.h('i', { style: `color:${mr.rank.col}` }, mr.rank.glyph), mr.rank.name)),
+        tab('personal', TIER_SEAL.personal, 'ส่วนตัว', nTask), tab('city', TIER_SEAL.city, 'กระดานเมือง'),
+        tab('file', 'writ_city', `แฟ้มภารกิจ ${liveWrits(q).length}/${HELD_CAP}`, nFile), tab('merc', mr.rank.art, 'นักรับจ้าง')),
+      K.h('span.q-me', { title: 'ยศนักรับจ้างของคุณ', style: `--mc:${mr.rank.col}` }, pic(mr.rank.art, '', mr.rank.glyph), mr.rank.name)),
     ui.mode === 'personal' ? personalView(host, v, now) : ui.mode === 'city' ? cityView(host, now) : ui.mode === 'file' ? fileView(host, now) : mercView(host));
 }
 
@@ -216,20 +243,21 @@ function personalView(host: QuestHost, v: { daily: TaskView[]; weekly: TaskView[
   const top = CHESTS[CHESTS.length - 1].pts;
   return K.h('div', {},
     K.h('div.panel', {},
-      K.h('h3', {}, 'ภารกิจประจำวัน'), K.h('div.dim.q-sub', {}, `รีเซ็ตใน ${fmtLeft(dayEnd(now) - now)} (06:00)`),
+      K.h('h3', {}, seal('personal', '.q-h3ic'), 'ภารกิจประจำวัน'), K.h('div.dim.q-sub', {}, `รีเซ็ตใน ${fmtLeft(dayEnd(now) - now)} (06:00)`),
       ...v.daily.map(t => taskRow(host, t))),
     K.h('div.panel', {},
-      K.h('h3', {}, 'ภารกิจประจำสัปดาห์'), K.h('div.dim.q-sub', {}, 'รีเซ็ตทุกวันจันทร์ 06:00'),
+      K.h('h3', {}, seal('personal', '.q-h3ic'), 'ภารกิจประจำสัปดาห์'), K.h('div.dim.q-sub', {}, 'รีเซ็ตทุกวันจันทร์ 06:00'),
       ...v.weekly.map(t => taskRow(host, t))),
     K.h('div.panel', {},
-      K.h('h3', {}, 'หีบประจำสัปดาห์'), K.h('div.dim.q-sub', {}, `แต้ม ${pts} • รายวัน +1 รายสัปดาห์ +3`),
+      K.h('h3', {}, pic('chest_weekly', '.q-h3ic'), 'หีบประจำสัปดาห์'), K.h('div.dim.q-sub', {}, `แต้ม ${pts} • รายวัน +1 รายสัปดาห์ +3`),
       K.h('div.q-chestbar', {}, K.h('i', { style: `width:${Math.min(100, Math.round((pts / top) * 100))}%` }),
         ...CHESTS.map((c, i) => {
           const got = !!q.weekly?.chest.includes(i), ready = !got && pts >= c.pts;
           return K.h('button.q-chest' + (got ? '.got' : ready ? '.ready' : ''), {
             style: `left:${(c.pts / top) * 100}%`, title: c.name,
             onclick: () => host.exec('questChest', { i }, () => claimChest(host.p, i)), disabled: !ready,
-          }, K.h('b', {}, got ? '✓' : '▣'), K.h('span', {}, `${c.pts}`));
+            ariaLabel: `${c.name} (${c.pts} แต้ม)${got ? ' รับแล้ว' : ready ? ' เปิดได้' : ''}`,
+          }, pic('chest_weekly'), got ? K.h('b', {}, '✓') : null, K.h('span', {}, `${c.pts}`));
         })),
       K.h('div.q-chestinfo', {}, ...CHESTS.map(c => K.h('div', {}, K.h('b', {}, `${c.name} (${c.pts})`), ': ',
         ...(Object.entries(c.reward(Math.max(4, host.p.stats.highestFloor))) as [ResKey, number][]).map(([k, n]) => K.amt(k, n, 16)),
@@ -242,7 +270,7 @@ function cityView(host: QuestHost, now: number): HTMLElement {
   const used = q.accepts.n;
   return K.h('div', {},
     K.h('div.panel.q-boardhead', {},
-      K.h('h3', {}, 'กระดานประกาศของเมือง'),
+      K.h('h3', {}, seal('city', '.q-h3ic'), 'กระดานประกาศของเมือง'),
       K.h('div.dim', {}, `เปลี่ยนใบประกาศวันละ 2 รอบ (06:00 และ 18:00 เวลาไทย) • รอบนี้เหลือ ${fmtLeft(slotEnd(now) - now)} • รับได้วันละ ${CITY_ACCEPTS} ใบ (วันนี้รับแล้ว ${used}/${CITY_ACCEPTS}) • ใบที่รับแล้วอยู่ในแฟ้ม ทำได้ถึงสิ้นรอบถัดไป`)),
     K.h('div.q-list', {}, ...(q.board?.writs ?? []).map(w => writCard(host, w, true, now))));
 }
@@ -257,7 +285,7 @@ function fileView(host: QuestHost, now: number): HTMLElement {
       K.h('h3', {}, `แฟ้มภารกิจ ${live.length}/${HELD_CAP}`),
       K.h('div.dim', {}, 'ใบภารกิจเมืองที่รับไว้ • ใบภารกิจจักรวรรดิ (จากบอสใหญ่ เหตุการณ์หายาก) • ใบภารกิจที่พบในหอคอย — ระดับของใบที่พบไม่ขึ้นกับความเก่งของคุณ ใบ S/SS อาจเกินกำลังตอนนี้ เก็บไว้ได้ 7 วัน (เมื่อเปิดกระดานรับจ้างจะจ้างผู้เล่นอื่นทำแทนได้) • แฟ้มเต็มแล้วใบใหม่ที่พบจะหายไป')),
     live.length ? K.h('div.q-list', {}, ...live.map(w => writCard(host, w, false, now))) : K.h('div.panel.dim', {}, 'แฟ้มว่าง — รับภารกิจจากกระดานเมือง หรือออกหาใบภารกิจในหอคอย'),
-    old.length ? K.h('div.panel', {}, K.h('h3', {}, 'ล่าสุด'), ...old.map(w => K.h('div.q-oldrow', {}, rankBadge(w.rank), ' ', w.title, ' ', K.h('span.dim', {}, w.status === 'claimed' ? 'สำเร็จ' : w.status === 'failed' ? 'ล้มเหลว' : 'หมดเวลา')))) : null);
+    old.length ? K.h('div.panel', {}, K.h('h3', {}, 'ล่าสุด'), ...old.map(w => K.h('div.q-oldrow', {}, rankBadge(w.rank, '.sm'), ' ', w.title, ' ', K.h('span.dim', {}, w.status === 'claimed' ? 'สำเร็จ' : w.status === 'failed' ? 'ล้มเหลว' : 'หมดเวลา')))) : null);
 }
 
 function mercView(host: QuestHost): HTMLElement {
@@ -266,7 +294,7 @@ function mercView(host: QuestHost): HTMLElement {
   const mr = mercRank(m.points);
   return K.h('div', {},
     K.h('div.panel.q-merc', {},
-      K.h('div.q-insig', { style: `--mc:${mr.rank.col}` }, K.h('b', {}, mr.rank.glyph), K.h('span', {}, `ยศ ${mr.rank.n + 1}`)),
+      K.h('div.q-insig', { style: `--mc:${mr.rank.col}` }, pic(mr.rank.art, '', mr.rank.name), K.h('span', {}, `ยศ ${mr.rank.n + 1} / ${MERC_RANKS.length}`)),
       K.h('div', {},
         K.h('h3', {}, mr.rank.name, ' ', K.h('span.dim', {}, `“${mr.rank.title}”`)),
         K.h('div.q-bar.wide', {}, K.h('i', { style: `width:${mr.next ? Math.round((mr.into / mr.need) * 100) : 100}%` }), K.h('span', {}, mr.next ? `${m.points} / ${mr.next.pts} แต้ม → ${mr.next.name}` : `${m.points} แต้ม • ยศสูงสุด`)),
@@ -275,8 +303,9 @@ function mercView(host: QuestHost): HTMLElement {
     K.h('div.panel', {},
       K.h('h3', {}, 'บันไดยศนักรับจ้าง'),
       K.h('div.dim', {}, 'แต้มได้จากภารกิจเมือง/จักรวรรดิที่สำเร็จ ยิ่งระดับสูงยิ่งได้มาก (D 1 • C 2 • B 4 • A 7 • S 11 • จักรวรรดิ A 15 / S 24 / SS 38)'),
-      K.h('div.q-ladder', {}, ...MERC_RANKS.map(r => K.h('div.q-rung' + (r.n === mr.rank.n ? '.on' : r.n < mr.rank.n ? '.past' : ''), { style: `--mc:${r.col}` },
-        K.h('b', {}, r.glyph), K.h('div', {}, K.h('div', {}, r.name), K.h('div.dim', {}, `${r.pts} แต้ม`)))))),
+      K.h('div.q-ladder', {}, ...MERC_RANKS.map(r => K.h('div.q-rung' + (r.n === mr.rank.n ? '.on' : r.n < mr.rank.n ? '.past' : '.locked'), { style: `--mc:${r.col}` },
+        K.h('span.q-rungic', {}, pic(r.art, '', r.glyph), r.n > mr.rank.n ? K.h('i', {}, '🔒') : null),
+        K.h('div', {}, K.h('div', {}, r.name), K.h('div.dim', {}, `${r.pts} แต้ม`)))))),
     K.h('div.panel.q-hire', {},
       K.h('div.q-lock', {}, '🔒'),
       K.h('h3', {}, 'กระดานรับจ้าง — เปิดเมื่อเซิร์ฟเวอร์ออนไลน์'),
@@ -290,7 +319,7 @@ export function showQuestReport(host: QuestHost, rep: QuestReport) {
   const h = K.h;
   host.openModal(() => h('div.q-report', {},
     h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` }, rep.won ? 'ภารกิจสำเร็จ!' : 'ภารกิจล้มเหลว'),
-    h('div', {}, rankBadge(rep.writ.rank), ' ', h('b', {}, rep.writ.title)),
+    h('div.q-rephead', {}, rankBadge(rep.writ.rank), pic(MISSIONS[rep.writ.type]?.art ?? 'qtype_hunt', '.q-ticon'), h('b', {}, rep.writ.title)),
     h('div.dim', {}, `${rep.why} • ${rep.time} วินาที`),
     rep.won ? h('div.gold', { style: 'margin:6px 0' }, `แต้มนักรับจ้าง +${rep.points}${rep.rankUp ? ` • เลื่อนยศเป็น "${rep.rankUp}"!` : ''}`)
       : h('div.dim', { style: 'margin:6px 0' }, rep.attemptsLeft > 0 ? `เหลือโอกาสอีก ${rep.attemptsLeft} ครั้ง — จัดทีมใหม่แล้วลองอีกครั้ง` : 'หมดโอกาสแล้ว ใบภารกิจนี้ล้มเหลว'),

@@ -155,6 +155,8 @@ interface BossPlate {
   u: Unit; x: number; y: number; w: number; h: number; at: number[];
   name: Phaser.GameObjects.Text; pct: Phaser.GameObjects.Text; hpT: Phaser.GameObjects.Text; brkT: Phaser.GameObjects.Text;
   phaseT: Phaser.GameObjects.Text; face: Phaser.GameObjects.Image; icons: Phaser.GameObjects.Image[]; more: Phaser.GameObjects.Text;
+  /** the open blood contract's starting seconds (the meter drains from full) */
+  plMax: number;
   ghost: number; lastHp: number; flashT: number; iconSig: string; pctS: string; hpS: string; brkS: string; phS: string;
   frame: Phaser.GameObjects.Graphics; dead: boolean;
 }
@@ -328,7 +330,7 @@ export class BattleHud {
     for (let i = 0; i < 6; i++) icons.push(s.add.image(x + w - 10 - isz / 2 - i * (isz + 3), rowY + isz / 2 - 3, '__DEFAULT').setDisplaySize(isz, isz).setData('size', isz).setVisible(false));
     const more = s.add.text(x + w - 10 - 6 * (isz + 3), rowY + 7, '', { fontFamily: FONT, fontSize: '13px', fontStyle: '600', color: '#ece6d6', stroke: '#04060e', strokeThickness: 3 }).setOrigin(1, 0.5);
     L.add([name, phaseT, pct, hpT, brkT, ...icons, more]);
-    const b: BossPlate = { u, x, y, w, h, at, name, pct, hpT, brkT, phaseT, face, icons, more, ghost: u.hp / u.maxHp, lastHp: u.hp, flashT: 0, iconSig: '', pctS: '', hpS: '', brkS: '', phS: '', frame, dead: false };
+    const b: BossPlate = { u, x, y, w, h, at, name, pct, hpT, brkT, phaseT, face, icons, more, ghost: u.hp / u.maxHp, lastHp: u.hp, flashT: 0, iconSig: '', pctS: '', hpS: '', brkS: '', phS: '', frame, dead: false, plMax: 0 };
     this.drawPlateFrame(b);
     return b;
   }
@@ -471,16 +473,23 @@ export class BattleHud {
           g.fillStyle(0xffd860, 1).fillRect(ix + 75, ry, Math.round(mw * Math.min(100, u.brk ?? 0) / 100), mh);
           label = 'เกราะร้าว';
         }
+        // the blood contract: a pulsing crimson countdown right under the break meter, the same width (it used to sit
+        // beside it, where the status icons leave no room on any plate width, so it never drew)
         if (u.pledge) {
-          const px = ix + 75 + mw + 12, pw = Math.min(120, iw - (px - ix) - 150);
-          if (pw > 30) {
-            g.fillStyle(0x04060e, 1).fillRoundedRect(px - 1, ry - 1, pw + 2, mh + 2, 2);
-            g.fillStyle(0x3a0c14, 1).fillRect(px, ry, pw, mh);
-            g.fillStyle(0xff2a48, 0.7 + 0.3 * Math.sin(now / 110)).fillRect(px, ry, Math.round(pw * Math.min(1, u.pledge.time / 8)), mh);
-          }
-        }
+          b.plMax = Math.max(b.plMax, u.pledge.time);
+          const py = ry + mh + (big ? 3 : 2), ph = big ? 5 : 4, pulse = 0.5 + 0.5 * Math.sin(now / 110);
+          g.fillStyle(0x04060e, 1).fillRoundedRect(ix + 74, py - 1, mw + 2, ph + 2, 2);
+          g.fillStyle(0x3a0c14, 1).fillRect(ix + 75, py, mw, ph);
+          g.fillStyle(0xff2a48, 0.7 + 0.3 * pulse).fillRect(ix + 75, py, Math.round(mw * Math.min(1, u.pledge.time / Math.max(1, b.plMax))), ph);
+          g.lineStyle(1, 0xff2a48, 0.25 + 0.35 * pulse).strokeRoundedRect(ix + 73.5, py - 1.5, mw + 3, ph + 3, 2);
+          label = 'สัญญาเลือด';
+        } else b.plMax = 0;
       }
-      if (label !== b.brkS) { b.brkS = label; b.brkT.setText(label); b.brkT.setColor(label === 'แตกแล้ว' ? '#b8b0d8' : '#ffe9a0'); }
+      if (label !== b.brkS) {
+        b.brkS = label; b.brkT.setText(label).setScale(1);
+        b.brkT.setScale(Math.min(1, 70 / Math.max(1, b.brkT.width))); // the meters start 75 px in
+        b.brkT.setColor(label === 'แตกแล้ว' ? '#b8b0d8' : label === 'สัญญาเลือด' ? '#ff8a9a' : '#ffe9a0');
+      }
       const keys = dead ? [] : this.iconsOf(u);
       b.iconSig = this.setIcons(b.icons, b.more, keys, keys.join(','), b.iconSig);
     }
