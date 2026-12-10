@@ -318,8 +318,49 @@ def boar_poses(gait=TROT):
     return ps
 
 
-def build(species: str, pal: dict, K: float = 1.0, cell: int = 96, X0: float = 44, Y0: float = 86):
+def boss_poses(species: str) -> dict:
+    """extra rows for the beast bosses only (appended after the shared rows, so no existing row moves):
+    howl (rear the head back and bellow; boars toss the tusks and snort), stomp (rear onto the hind legs and
+    slam the forepaws down, contact 3) and charge (a low wind-up: head down, a hind paw scraping the ground)"""
+    boar = species == 'boar'
+    if boar:
+        howl = [_p(dy=2, tilt=4, head=10, jaw=0.2),
+                _p(dy=0, tilt=-6, head=-18, jaw=0.7, tail=2),
+                _p(dy=-1, tilt=-8, head=-26, jaw=1.0, tail=3),
+                _p(dy=-1, tilt=-8, head=-22, jaw=1.0, tail=4, dx=0.6),
+                _p(dy=-1, tilt=-7, head=-26, jaw=0.9, tail=3),
+                _p(dy=0, tilt=-2, head=-6, jaw=0.2)]
+    else:
+        howl = [_p(dy=2, tilt=4, head=10, jaw=0.2),
+                _p(dy=-1, tilt=-10, head=-35, jaw=0.6, tail=2),
+                _p(dy=-2, tilt=-14, head=-52, jaw=1.0, tail=3),
+                _p(dy=-2, tilt=-14, head=-55, jaw=1.0, tail=4, dx=0.6),
+                _p(dy=-2, tilt=-13, head=-50, jaw=0.9, tail=3),
+                _p(dy=0, tilt=-3, head=-10, jaw=0.2)]
+    r = 0.5 if boar else 1.0       # boars rear only a little
+    up = -7 if boar else -16
+    stomp = [
+        _p(dx=-3, dy=2, tilt=6, head=8, jaw=0.2, paws=[(-14, 0), (6, 0), (-11, 0), (8, 0)]),
+        _p(dx=-2, dy=-3 * r, tilt=-22 * r, head=-16 * r, jaw=0.6, tail=3, paws=[(-14, 0), (12, up + 2), (-11, 0), (14, up)]),
+        _p(dx=-2, dy=-4 * r, tilt=-26 * r, head=-18 * r, jaw=0.7, tail=4, paws=[(-14, 0), (12, up), (-11, 0), (14, up - 2)]),
+        _p(dx=6, dy=3, tilt=10, head=14, jaw=1, tail=5, paws=[(-8, 0), (18, 0), (-5, 0), (21, 0)]),
+        _p(dx=6, dy=4, tilt=11, head=16, jaw=0.9, tail=4, paws=[(-8, 0), (18, 0), (-5, 0), (21, 0)]),
+        _p(dx=3, dy=1, tilt=3, head=4, jaw=0.3, tail=2, paws=[(-10, 0), (12, 0), (-7, 0), (14, 0)]),
+        _p(dx=1, jaw=0.1),
+    ]
+    charge = [
+        _p(dx=-4, dy=3, tilt=6, head=14, jaw=0.3, tail=-1, paws=[(-15, 0), (5, 0), (-12, 0), (8, 0)]),
+        _p(dx=-4, dy=3, tilt=6, head=15, jaw=0.4, tail=-1, paws=[(-18, -2), (5, 0), (-12, 0), (8, 0)]),
+        _p(dx=-5, dy=4, tilt=7, head=14, jaw=0.3, tail=-2, paws=[(-15, 0), (5, 0), (-13, 0), (8, 0)]),
+        _p(dx=-5, dy=4, tilt=7, head=15, jaw=0.5, tail=-2, paws=[(-15, 0), (5, 0), (-16, -3), (8, 0)]),
+    ]
+    return dict(howl=howl, stomp=stomp, charge=charge)
+
+
+def build(species: str, pal: dict, K: float = 1.0, cell: int = 96, X0: float = 44, Y0: float = 86, boss: bool = False):
     b = Beast(species, pal, K, cell, X0, Y0)
     g = gait_for(K)
     ps = boar_poses(g) if species == 'boar' else poses(g)
+    if boss:
+        ps.update(boss_poses(species))
     return {k: [b.draw(p) for p in v] for k, v in ps.items()}, cell

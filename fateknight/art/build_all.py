@@ -13,7 +13,7 @@ sys.path.insert(0, HERE)
 
 from PIL import Image  # noqa: E402
 
-from anims import ANIMS, KNIGHT_ANIMS, BOSS_ANIMS, BOSS_GAIT_S, FPS, contact_for, air_for, walk_gait  # noqa: E402
+from anims import ANIMS, KNIGHT_ANIMS, BOSS_EXTRA, BOSS_ANIMS, BOSS_GAIT_S, FPS, contact_for, air_for, walk_gait  # noqa: E402
 from characters import KNIGHTS, ENEMIES, BOSSES, MINION_SPECS, BOSS_SIZE  # noqa: E402
 from pixel import sheet  # noqa: E402
 from rig import Rig  # noqa: E402
@@ -100,12 +100,12 @@ def main_only(keys):
             im = save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec, sd)
         elif key in BOSSES:
             S, c = BOSS_SIZE.get(key, (1.5, 144))
-            f, cell, sd = build_humanoid(key, BOSSES[key], S=S, cell=c)
+            f, cell, sd = build_humanoid(key, BOSSES[key], S=S, cell=c, extra=BOSS_EXTRA)
             im = save(key, f, cell, manifest, [round(c * 0.42), round(c - 10 * S)], BOSSES[key], sd)
         else:
             row = next(b for b in BEASTS if b[0] == key)
             _, sp, pal, K, cell, x0, y0 = row
-            f, cell = bb.build(sp, pal, K, cell, x0, y0)
+            f, cell = bb.build(sp, pal, K, cell, x0, y0, boss=key.startswith('b_'))
             im = save(key, f, cell, manifest, [x0, y0], gait=bb.walk_gait(sp, K))
         done.append((key, im))
     with open(path, 'w') as fh:
@@ -143,11 +143,11 @@ def main():
     # tower beasts (scalable quadruped rig): regular foes at K=1, the pup smaller, the beast bosses big
     import beast_boss as bb
     for key, sp, pal, K, cell, x0, y0 in BEASTS:
-        f, cell = bb.build(sp, pal, K, cell, x0, y0)
+        f, cell = bb.build(sp, pal, K, cell, x0, y0, boss=key.startswith('b_'))
         previews.append(save(key, f, cell, manifest, [x0, y0], gait=bb.walk_gait(sp, K)))
     for key, spec in BOSSES.items():
         S, c = BOSS_SIZE.get(key, (1.5, 144))
-        f, cell, sd = build_humanoid(key, spec, S=S, cell=c)
+        f, cell, sd = build_humanoid(key, spec, S=S, cell=c, extra=BOSS_EXTRA)
         previews.append(save(key, f, cell, manifest, [round(c * 0.42), round(c - 10 * S)], spec, sd))
     os.makedirs(os.path.join(OUT, 'bg'), exist_ok=True)
     bg = background.whispering_woods()

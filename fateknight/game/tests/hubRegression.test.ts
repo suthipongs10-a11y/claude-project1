@@ -93,7 +93,9 @@ function compute(): Record<string, string> {
 }
 
 /** captured before the hub-features changes (see the file comment) */
-const GOLDEN: Record<string, string> = {"tower:F1_A:a1":"win/645/1b0c9920","tower:F3_B:b3":"win/1015/fe708903","tower:F5_BOSS:a5":"win/1970/650755bc","tower:W6_A:b16":"win/1020/b5341653","tower:F10_BOSS:b10":"loss/1735/8b7fd64d","tower:H8_A:a28":"win/1088/cd83e512","tower:F10_BOSS:a50":"win/2437/494b7544","quest":"win/1011/2a152463","spar":"loss/1853/905b8b26","pvp":"loss/1690/9c0d9e6c","climb:0":"7/5/d901341a","climb:10":"20/0/11b5e8f1"};
+// re-pinned once on purpose with the boss kits (docs/BOSS_SKILL_RESEARCH_TH.md "ที่ทำจริง"): only the boss fights
+// (F5_BOSS, F10_BOSS) and the two climbs, which pass through boss floors, changed; every other entry is unchanged
+const GOLDEN: Record<string, string> = {"tower:F1_A:a1":"win/645/1b0c9920","tower:F3_B:b3":"win/1015/fe708903","tower:F5_BOSS:a5":"win/2119/2a0096a1","tower:W6_A:b16":"win/1020/b5341653","tower:F10_BOSS:b10":"win/1425/9efab7fa","tower:H8_A:a28":"win/1088/cd83e512","tower:F10_BOSS:a50":"win/2403/c27d735d","quest":"win/1011/2a152463","spar":"loss/1853/905b8b26","pvp":"loss/1690/9c0d9e6c","climb:0":"7/5/26ee0744","climb:10":"18/5/631467d6"};
 
 describe('hub features leave every fight and climb unchanged', () => {
   it('fights and whole climbs match the digests captured before the change', () => {

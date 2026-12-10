@@ -19737,6 +19737,23 @@
     "row": 8,
     "frames": 4,
     "fps": 6
+   },
+   "howl": {
+    "row": 9,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "stomp": {
+    "row": 10,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "charge": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
    }
   }
  },
@@ -19811,6 +19828,23 @@
     "row": 8,
     "frames": 4,
     "fps": 6
+   },
+   "howl": {
+    "row": 9,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "stomp": {
+    "row": 10,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "charge": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
    }
   }
  },
@@ -20029,6 +20063,23 @@
     "row": 8,
     "frames": 4,
     "fps": 6
+   },
+   "howl": {
+    "row": 9,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "stomp": {
+    "row": 10,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "charge": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
    }
   }
  },
@@ -20103,6 +20154,23 @@
     "row": 8,
     "frames": 4,
     "fps": 6
+   },
+   "howl": {
+    "row": 9,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "stomp": {
+    "row": 10,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "charge": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
    }
   }
  },
@@ -20187,6 +20255,18 @@
     "row": 10,
     "frames": 4,
     "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
    }
   }
  },
@@ -20271,6 +20351,18 @@
     "row": 10,
     "frames": 4,
     "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
    }
   }
  },
@@ -20355,6 +20447,18 @@
     "row": 10,
     "frames": 4,
     "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
    }
   }
  },
@@ -20439,6 +20543,18 @@
     "row": 10,
     "frames": 4,
     "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
    }
   }
  },
@@ -20518,6 +20634,18 @@
     "row": 10,
     "frames": 4,
     "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
    }
   }
  },

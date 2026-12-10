@@ -44,6 +44,25 @@ export const STONE = { crack: 0.13 };
  *  afterwards adds `ramp` more attack (up to `max`) and renews the rage, so a twin left standing long
  *  snowballs while a pair brought down together barely feels the link */
 export const TWIN = { atk: 0.5, sec: 9, heal: 0.2, hasten: 0.5, ramp: 0.45, max: 2 };
+/**
+ * Fairness of boss kits (knights die for good, docs/BOSS_SKILL_RESEARCH_TH.md section 5):
+ *   max     a boss's stun / fear never holds a knight longer than this many seconds
+ *   immune  after a boss's stun / fear lands, the knight shrugs off the next ones for its length + this many
+ *           seconds (no stun-lock, whatever the rotation or a second boss does)
+ *   hitCap  one boss blow never takes more than this share of the max HP of the floor's reference back-liner
+ *           (refHp: a level = floor Common bow knight with average rolls, about the frailest build), or of the knight's own max HP if
+ *           that is more (before guard and barrier): no single move fells a healthy knight of the floor's level.
+ *           A knight far below the floor's level can still be felled in one blow, as the power bar warns
+ *   tele    wind-up of a telegraphed boss move that names no `tele` of its own
+ *   radius  reach of an `enemy_around` move that names no `radius`
+ */
+export const BOSS_CC = { max: 1.2, immune: 4, hitCap: 0.5, tele: 1.1, radius: 95 };
+/** max HP in battle of the floor's reference back-liner (BOSS_CC.hitCap): K021 Common, growth C, rolls 1.0, level = floor */
+export function refHp(floor: number): number {
+  const rolls = { STR: 1, VIT: 1, DEF: 1, AGI: 1, INT: 1, WIS: 1, DEX: 1, LUK: 1 };
+  const k: KnightInstance = { uuid: 'ref', classId: 'K021', name: '', rarity: 0, growth: 'C', rolls, level: Math.max(1, Math.min(100, floor)), xp: 0, life: 'healthy' };
+  return Math.floor(derive(k).maxHp * TUNE.hpScale);
+}
 
 export type Side = 'p' | 'e';
 export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
@@ -58,6 +77,9 @@ export interface Action {
   total: number;
   resolved: boolean;
   pattern?: boolean;
+  /** a hunting move (SkillDef.chain): blows still to come, and every foe it has struck so far */
+  left?: number;
+  struck?: string[];
 }
 
 export interface Unit {
@@ -106,8 +128,12 @@ export interface Unit {
   pattern?: { skill: string; every: number; first: number; next: number; cycle?: string[]; i: number; queue?: string;
     /** seconds silence / fear have already held the coming move back (capped by BREAK.holdMax) */
     held?: number };
-  phases?: { at: number; skill: string; hasten: number; name: string }[];
+  phases?: { at: number; skill: string; hasten: number; name: string; cycle?: string[] }[];
   healer?: boolean;
+  /** seconds this knight still shrugs off a boss's stun / fear (BOSS_CC.immune) */
+  ccImm?: number;
+  /** a boss's largest blow on a knight (BOSS_CC.hitCap x refHp of its floor; set when the battle is created) */
+  hitCap?: number;
   statuses: Status[];
   /** boons (optional: battles saved before buffs existed have none) */
   buffs?: Buff[];
@@ -177,7 +203,9 @@ export interface BattleState {
 
 export type BattleEvent =
   | { t: 'cast'; unit: string; skill: string; targets: string[]; ultimate: boolean; windup: number }
-  | { t: 'telegraph'; unit: string; skill: string; target: string; dur: number }
+  /** a boss winds up a telegraphed move. `area` says where an area move lands (front row / back row / the whole
+   *  field / around the boss within `radius`), `targets` who stands there now; `hop` = the next blow of a hunt */
+  | { t: 'telegraph'; unit: string; skill: string; target: string; dur: number; area?: AreaKind; radius?: number; targets?: string[]; hop?: boolean }
   | { t: 'strike'; unit: string; skill: string; targets: string[] }
   | { t: 'proj'; id: number; unit: string; target: string; skill: string; dur: number }
   | { t: 'dash'; unit: string; fromX: number; toX: number }
@@ -196,6 +224,10 @@ export type BattleEvent =
   | { t: 'buff'; unit: string; buff: BuffId; on: boolean; pct: number }
   /** a ward on `unit` blocked a debuff */
   | { t: 'ward'; unit: string; status: StatusId }
+  /** a knight shrugged off a boss's stun / fear (BOSS_CC.immune) */
+  | { t: 'resist'; unit: string; status: StatusId }
+  /** thrown back by a boss's blow (Effect 'push'); the engine already slides it (vx) */
+  | { t: 'push'; unit: string; by: string }
   /** boss break meter filled to `pct` (100 = staggered) */
   | { t: 'break'; unit: string; pct: number }
   /** a wind-up in progress was lost */
@@ -223,6 +255,19 @@ export type BattleEvent =
    *  as a banner (no unit) or over the unit, `bolt` strikes the unit with lightning */
   | { t: 'quest'; kind: QuestFx; unit?: string; text: string; sub?: string }
   | { t: 'end'; result: 'win' | 'loss' };
+
+export type AreaKind = 'front' | 'back' | 'all' | 'around';
+/** where a skill's area lands (telegraph markers), undefined for single-target moves */
+export function areaOf(sk: SkillDef): AreaKind | undefined {
+  switch (sk.target) {
+    case 'enemy_row_front': return 'front';
+    case 'enemy_row_back': return 'back';
+    case 'enemy_all': return 'all';
+    case 'enemy_around': return 'around';
+  }
+  return undefined;
+}
+const REPICK = new Set(['enemy_row_front', 'enemy_row_back', 'enemy_around']);
 
 export type QuestFx = 'wave' | 'bolt' | 'frenzy' | 'miasma' | 'fog' | 'ritual' | 'ward' | 'fail' | 'flee' | 'info';
 
@@ -430,6 +475,7 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
       pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2, i: 0 } : undefined,
       phases: e.phases?.map(x => ({ ...x })), healer: !!e.healer,
       ...(e.twin ? { twin: true } : {}),
+      ...(e.boss ? { hitCap: Math.floor(BOSS_CC.hitCap * refHp(floor)) } : {}),
     }));
   });
   return { version: 2, rng: seedState(seed), floor, time: 0, units, projectiles: [], nextPid: 1, rage: 0, phase: 'fight' };
@@ -507,6 +553,21 @@ function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   }
   if (!enemies.length) return [];
   if (sk.target === 'enemy_all') return enemies;
+  if (sk.target === 'enemy_row_front') {
+    const f = enemies.filter(e => e.slot <= 1);
+    return f.length ? f : enemies;
+  }
+  if (sk.target === 'enemy_row_back') {
+    const b = enemies.filter(e => e.slot >= 2 && !e.minion);
+    return b.length ? b : enemies;
+  }
+  if (sk.target === 'enemy_around') {
+    const r = sk.radius ?? BOSS_CC.radius;
+    const near = enemies.filter(e => dist(u, e) <= r + e.bw);
+    if (near.length) return near;
+    const t = (u.target ? enemies.find(e => e.id === u.target) : undefined) ?? nearest(s, u, enemies);
+    return t ? [t] : [];
+  }
   // control is spent on a boss that is winding up its big move (BREAK.castMul)
   const brk = interruptTarget(s, u, sk);
   if (brk && (sk.target === 'enemy_any_lowest' || sk.target === 'enemy_back' || sk.target === 'enemy_front')) return [brk];
@@ -556,7 +617,7 @@ function chooseSkill(s: BattleState, u: Unit): string | undefined {
 }
 
 // ------------------------------------------------------------------ resolution
-export function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[]) {
+export function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[], fromBoss = false) {
   // a ward (Sky Blessing) eats the next debuff whole
   const ward = u.buffs?.find(b => b.id === 'ward' && (b.charges ?? 0) > 0);
   if (ward) {
@@ -573,7 +634,13 @@ export function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, 
     if (id === 'silence' || id === 'fear') { holdBack(u); return; }
   }
   // every status in the game is a debuff: สติมั่น (tenacity) shortens all of them on its wearer
-  const time = turns * STATUS_SEC * (1 - (u.mod.tenacity ?? 0));
+  let time = turns * STATUS_SEC * (1 - (u.mod.tenacity ?? 0));
+  if (fromBoss && !u.boss && (id === 'stun' || id === 'fear')) {
+    // a boss's control is short and never chains on one knight (BOSS_CC)
+    if ((u.ccImm ?? 0) > 0) { ev.push({ t: 'resist', unit: u.id, status: id }); return; }
+    time = Math.min(time, BOSS_CC.max);
+    u.ccImm = time + BOSS_CC.immune;
+  }
   const ex = u.statuses.find(x => x.id === id);
   if (ex) {
     // a doom mark keeps its own countdown: laying it again only makes the blow heavier, never later
@@ -798,6 +865,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   let raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 + src.mod.critDmg : 1) * mods));
   // เพลิงพิพากษา: a share of the hit again as true damage (after armour, so armour never reduces it)
   if (src.mod.trueDmg) raw += Math.floor(raw * src.mod.trueDmg);
+  // no single boss blow fells a healthy knight (BOSS_CC.hitCap)
+  if (src.boss && !tgt.boss && tgt.side !== src.side) raw = Math.min(raw, Math.max(1, src.hitCap ?? 0, Math.floor(tgt.maxHp * BOSS_CC.hitCap)));
   // เกล็ดโบราณ / ปราการขุนเขา: damage reduction (capped at 75%, GDD ch.11)
   // โล่หอคอย (shelter): shots and spells from range land softer
   if (!src.melee) { const sh = buffPct(tgt, 'shelter'); if (sh) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.6, sh)))); }
@@ -920,7 +989,7 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
           const pow = e.status === 'doom'
             ? Math.floor(u.patk * (e.coef ?? 1) * 100 / (100 + t.armor))
             : Math.floor(u.patk * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1));
-          addStatus(t, e.status, e.turns, e.stacks ?? 1, pow, ev);
+          addStatus(t, e.status, e.turns, e.stacks ?? 1, pow, ev, u.boss);
           // ผนึกเวท (silence): a skill being wound up is lost
           if (e.status === 'silence' && has(t, 'silence') && t.action && !t.action.resolved && t.action.skill !== t.basic && !t.action.pattern) {
             t.action = undefined; ev.push({ t: 'interrupt', unit: t.id });
@@ -1072,6 +1141,15 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
         ev.push({ t: 'gimmick', unit: u.id, kind: 'pledge' });
         break;
       }
+      case 'push':
+        for (const t of targets) {
+          if (!t.alive || t.boss || t.side === u.side) continue;
+          // the slide decays by 0.86 a tick (tick): it covers about vx x 0.119 px
+          t.vx += (t.x === u.x ? u.face : Math.sign(t.x - u.x)) * e.px * 8.4;
+          t.spot = undefined; t.goal = undefined;
+          ev.push({ t: 'push', unit: t.id, by: u.id });
+        }
+        break;
       case 'cleanse':
         if (hostileOnly && e.to) break;
         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
@@ -1091,7 +1169,7 @@ function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], 
   const isPattern = !!u.pattern && s.time >= u.pattern.next && (u.pattern.queue ?? u.pattern.skill) === skillId;
   // heavy skills wind up longer (sk.windup) and recover faster by the same amount, so the
   // unit is busy for the same SKILL_TOTAL and the skill's damage rate is unchanged
-  const windup = isPattern ? 1.1 : sk.ultimate ? ULT_WINDUP : skillId === u.basic ? 0.17 : sk.windup ?? 0.25;
+  const windup = isPattern ? sk.tele ?? BOSS_CC.tele : sk.ultimate ? ULT_WINDUP : skillId === u.basic ? 0.17 : sk.windup ?? 0.25;
   const total = isPattern || sk.ultimate ? windup + (sk.ultimate ? 0.55 : 0.4) : skillId === u.basic ? windup + 0.33 : Math.max(windup + 0.15, SKILL_TOTAL);
   u.action = { skill: skillId, targets: targets.map(t => t.id), t: 0, windup, total, resolved: false, pattern: isPattern };
   if (sk.ultimate) u.energy = 0;
@@ -1110,7 +1188,17 @@ function startAction(s: BattleState, u: Unit, skillId: string, targets: Unit[], 
   }
   else if (skillId === u.basic) u.atkCd = atkInterval(u);
   else if (sk.cooldown > 0) u.cd[skillId] = sk.cooldown * COOLDOWN_SEC * (1 - u.mod.cdr);
-  if (isPattern) ev.push({ t: 'telegraph', unit: u.id, skill: skillId, target: targets[0].id, dur: windup });
+  if (isPattern) {
+    const area = areaOf(sk);
+    ev.push({ t: 'telegraph', unit: u.id, skill: skillId, target: targets[0].id, dur: windup,
+      ...(area ? { area, targets: targets.map(t => t.id), ...(area === 'around' ? { radius: sk.radius ?? BOSS_CC.radius } : {}) } : {}) });
+    // twin sync: the other bosses of the side join with their half of the move
+    if (sk.sync) for (const o of s.units) {
+      if (o === u || !o.alive || o.side !== u.side || !o.boss || !o.pattern || o.pattern.queue) continue;
+      o.pattern.queue = sk.sync;
+      o.pattern.next = Math.min(o.pattern.next, s.time);
+    }
+  }
   ev.push({ t: 'cast', unit: u.id, skill: skillId, targets: u.action.targets, ultimate: !!sk.ultimate, windup });
 }
 
@@ -1118,6 +1206,8 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
   const a = u.action!;
   const sk = skillOf(u, a.skill);
   let targets = a.targets.map(id => byId(s, id)).filter(t => t.alive);
+  // a boss's area move lands on whoever stands in the area at impact
+  if (a.pattern && REPICK.has(sk.target)) targets = pickTargets(s, u, sk);
   if (!targets.length && isHostile(sk)) {
     targets = pickTargets(s, u, sk); // original target died during wind-up
     if (!targets.length) return;
@@ -1141,6 +1231,8 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
     u.x = toX; u.y = t.y; u.target = t.id; u.spot = undefined; u.goal = undefined;
   }
   ev.push({ t: 'strike', unit: u.id, skill: a.skill, targets: targets.map(t => t.id) });
+  // later blows of a hunt repeat only what lands on the foe (no second summon / stance)
+  const eff = a.left !== undefined ? { ...sk, effects: sk.effects.filter(e => !releasedOnCast(e)) } : sk;
   if (a.pattern && sk.dash && targets[0]) {
     // boss charge: dash through to the target
     const t = targets[0];
@@ -1151,11 +1243,11 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
   // ultimates are delivered by their summon (lion, dragon, sword...) at the end of the wind-up, no projectile
   if (blocked && sk.lane) {
     // a blocked charge lands soft on the shield and the charger reels from the impact
-    const soft = { ...sk, effects: sk.effects.filter(e => e.kind !== 'status').map(e => (e.kind === 'damage' ? { ...e, coef: e.coef * sk.lane!.blocked } : e)) };
+    const soft = { ...eff, effects: eff.effects.filter(e => e.kind !== 'status').map(e => (e.kind === 'damage' ? { ...e, coef: e.coef * sk.lane!.blocked } : e)) };
     applyEffects(s, rng, u, soft, targets, ev);
     if (u.alive) reel(u, sk.lane.reel, ev);
   } else if (u.melee || !isHostile(sk) || sk.ultimate) {
-    applyEffects(s, rng, u, sk, targets, ev);
+    applyEffects(s, rng, u, eff, targets, ev);
   } else {
     // ranged: what belongs to the caster happens on release, the rest rides the projectile. Everything the
     // projectile's arrival skips (applyEffects hostileOnly) is released here, so no effect is lost: the
@@ -1171,6 +1263,27 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
     }
   }
   if (a.skill === u.basic && u.alive) u.energy = Math.min(100, u.energy + 10 * (1 + u.mod.energy));
+  if (sk.chain && u.alive && u.action === a) hunt(s, u, sk, a, targets, ev);
+}
+
+/** a hunting move (SkillDef.chain) arms its next blow at a foe it has not struck yet */
+function hunt(s: BattleState, u: Unit, sk: SkillDef, a: Action, struck: Unit[], ev: BattleEvent[]) {
+  a.struck = [...(a.struck ?? []), ...struck.map(t => t.id)];
+  const left = (a.left ?? sk.chain!.n) - 1;
+  if (left <= 0) return;
+  const pool = living(s, foe(u.side)).filter(t => !a.struck!.includes(t.id));
+  let next: Unit | undefined;
+  if (sk.target === 'enemy_back') {
+    const back = pool.filter(t => t.slot >= 2 && !t.minion);
+    next = nearest(s, u, back.length ? back : pool);
+  } else next = pool.slice().sort((x, y) => hpPct(x) - hpPct(y) || x.id.localeCompare(y.id))[0];
+  if (!next) return;
+  a.left = left;
+  a.targets = [next.id];
+  a.resolved = false;
+  a.windup = a.t + sk.chain!.gap;
+  a.total = a.windup + 0.4;
+  ev.push({ t: 'telegraph', unit: u.id, skill: a.skill, target: next.id, dur: sk.chain!.gap, hop: true });
 }
 
 // ------------------------------------------------------------------ tick
@@ -1213,6 +1326,7 @@ export function tick(s: BattleState): BattleEvent[] {
     if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
     if (u.vigilCd) u.vigilCd = Math.max(0, u.vigilCd - DT);
     if (u.brkLock) u.brkLock = Math.max(0, u.brkLock - DT);
+    if (u.ccImm) u.ccImm = Math.max(0, u.ccImm - DT);
     // blood contract: torn (barrier broken) -> the boss reels; kept to the end -> it heals and the penalty follows
     if (u.pledge) {
       if (u.barrier <= 0) {
@@ -1291,6 +1405,7 @@ export function tick(s: BattleState): BattleEvent[] {
       const ph = u.phases.shift()!;
       u.pattern.queue = ph.skill;
       u.pattern.every *= ph.hasten;
+      if (ph.cycle?.length) { u.pattern.cycle = [...ph.cycle]; u.pattern.i = 0; u.pattern.skill = ph.cycle[0]; }
       u.pattern.next = Math.min(u.pattern.next, s.time + 0.3);
       ev.push({ t: 'phase', unit: u.id, name: ph.name });
     }

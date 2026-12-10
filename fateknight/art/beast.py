@@ -7,7 +7,7 @@ from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, poly, polar, rot
 
 CELL = 96
 # frame on which each action lands, and airborne frames (see anims.py)
-CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4}
+CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4, 'stomp': 3, 'howl': 2}
 AIR = {'skill': [1, 2, 3]}
 THORN = dict(body=RAMPS['thorn'], mane=RAMPS['moss'], horn=RAMPS['bone'], eye=GLOW['red'][1])
 # Briar Wolf: ash-grey pelt, poison-green mane and eyes

@@ -83,7 +83,9 @@ export type Effect =
   | { kind: 'detonate'; coef: number; radius: number }
   /** blood contract: a barrier of `pctMaxHp`; break it within `sec` and the caster reels, else it heals `heal` of
    *  max HP and its telegraphed `penalty` move follows */
-  | { kind: 'pledge'; pctMaxHp: number; sec: number; penalty: string; heal: number };
+  | { kind: 'pledge'; pctMaxHp: number; sec: number; penalty: string; heal: number }
+  /** knockback: each target (never a boss) is thrown about `px` world px away from the caster and has to walk back */
+  | { kind: 'push'; px: number };
 
 export type TargetShape =
   | 'enemy_front' | 'enemy_any_lowest' | 'enemy_line2' | 'enemy_all'
@@ -91,7 +93,11 @@ export type TargetShape =
   /** the knights standing in the front row (slots 0-1; everyone if the front row has fallen) */
   | 'ally_front'
   /** breath: the engaged foe and the two foes standing closest to it */
-  | 'enemy_cone';
+  | 'enemy_cone'
+  /** boss area moves (chosen again at impact, so the floor marker is truthful): every foe in the front row
+   *  (slots 0-1, called minions included; the next row if it has fallen), every foe in the back row (slots 2-4;
+   *  everyone if it has fallen), every foe within SkillDef.radius of the caster (the engaged foe if none) */
+  | 'enemy_row_front' | 'enemy_row_back' | 'enemy_around';
 
 export interface SkillDef {
   id: string;
@@ -128,6 +134,18 @@ export interface SkillDef {
   variant?: { lv: number; b3?: 'A' | 'B'; b5?: 'A' | 'B' };
   /** display name of a variant (the chosen branch); presentation only */
   nameTh?: string;
+  // ---- boss kits (core/battle.ts BOSS_CC) ----
+  /** wind-up in seconds when a boss uses this as its telegraphed move (default 1.1): big moves telegraph longer */
+  tele?: number;
+  /** enemy_around: reach in world px from the caster (default 95) */
+  radius?: number;
+  /** hunt: after the first blow the move strikes again `n - 1` times, `gap` seconds apart, each time at a foe it
+   *  has not hit yet (lowest HP share; enemy_back: the nearest back-liner); only the hostile effects repeat */
+  chain?: { n: number; gap: number };
+  /** twin sync: every other living boss of the caster's side with a rhythm makes this telegraphed move at once */
+  sync?: string;
+  /** presentation only: the sprite row that performs the move when the sheet has it (stomp, roar, howl, charge) */
+  pose?: string;
 }
 
 export type SkillMotion = 'attack' | 'leap' | 'power' | 'cast' | 'guard' | 'combo';
@@ -1745,7 +1763,7 @@ export const SKILLS: Record<string, SkillDef> = {
   E_BONEGUARD: { id: 'E_BONEGUARD', name: 'Bone Wall', target: 'ally_lowest', cooldown: 3, anim: 'guard', fx: 'shield', when: 'ally_hurt',
     effects: [{ kind: 'guard' }, { kind: 'barrier', pctMaxHp: 0.1, ofCaster: true }] },
   E_THORN_CHARGE: { id: 'E_THORN_CHARGE', name: 'Thorn Charge', target: 'enemy_front', cooldown: 3, anim: 'leap', fx: 'heavy',
-    effects: [{ kind: 'damage', coef: 1.9, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }], dash: true },
+    effects: [{ kind: 'damage', coef: 2.3, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }], dash: true },
 
   // floors 6-10: Whispering Woods deep (poison / beast)
   E_REND: { id: 'E_REND', name: 'Rending Lunge', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'bite',
@@ -1760,13 +1778,14 @@ export const SKILLS: Record<string, SkillDef> = {
     effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }, { kind: 'status', status: 'slow', turns: 2 }] },
   // Briar Warden (floor 10): rotating telegraphed moves + phases
   BW_BRIAR_CLEAVE: { id: 'BW_BRIAR_CLEAVE', name: 'Briar Cleave', target: 'enemy_front', cooldown: 0, anim: 'leap', fx: 'heavy', dash: true,
-    effects: [{ kind: 'damage', coef: 1.8, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
+    effects: [{ kind: 'damage', coef: 2.1, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
   BW_ROOT_SNARE: { id: 'BW_ROOT_SNARE', name: 'Root Snare', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true,
     effects: [{ kind: 'damage', coef: 0.55, type: 'magic' }, { kind: 'status', status: 'slow', turns: 2 }] },
   BW_THORN_LANCE: { id: 'BW_THORN_LANCE', name: 'Thorn Lance', target: 'enemy_back', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true,
-    effects: [{ kind: 'damage', coef: 1.5, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 1 }] },
-  BW_BRIAR_BLOOM: { id: 'BW_BRIAR_BLOOM', name: 'Briar Bloom', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true,
-    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'poison', turns: 2, stacks: 2 }] },
+    effects: [{ kind: 'damage', coef: 1.8, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 1 }] },
+  /** signature ultimate (phases 60% / 30%): a 2 s telegraph, then the whole field bursts with thorns */
+  BW_BRIAR_BLOOM: { id: 'BW_BRIAR_BLOOM', name: 'Verdant Judgement', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true, tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'status', status: 'poison', turns: 2, stacks: 2 }] },
 
   // floors 11-20: Grayfang Wilds (beasts that hunt in packs)
   E_PACK_BITE: { id: 'E_PACK_BITE', name: 'Pack Bite', target: 'enemy_front', cooldown: 2, windup: 0.45, anim: 'leap', fx: 'bite',
@@ -1780,13 +1799,13 @@ export const SKILLS: Record<string, SkillDef> = {
   E_SNARE_SHOT: { id: 'E_SNARE_SHOT', name: 'Snare Shot', target: 'enemy_back', cooldown: 3, windup: 0.4, anim: 'attack', fx: 'arrow',
     effects: [{ kind: 'damage', coef: 1.15, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }] },
   // Ironhide, the boar king (floor 15): lane charge at the back line that a shield-bearer can stop
-  IB_LANE_CHARGE: { id: 'IB_LANE_CHARGE', name: 'Lane Charge', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true,
+  IB_LANE_CHARGE: { id: 'IB_LANE_CHARGE', name: 'Lane Charge', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true, pose: 'charge',
     lane: { blocked: 0.35, reel: 2.5 },
-    effects: [{ kind: 'damage', coef: 3.3, type: 'physical' }, { kind: 'status', status: 'stun', turns: 1.5 }] },
+    effects: [{ kind: 'damage', coef: 3.6, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4 }] },
   IB_TUSK_GORE: { id: 'IB_TUSK_GORE', name: 'Tusk Gore', target: 'enemy_front', cooldown: 0, anim: 'leap', fx: 'heavy', dash: true,
-    effects: [{ kind: 'damage', coef: 1.7, type: 'physical' }, { kind: 'status', status: 'sunder', turns: 2 }] },
+    effects: [{ kind: 'damage', coef: 2.4, type: 'physical' }, { kind: 'status', status: 'sunder', turns: 2 }] },
   IB_MUD_ROLL: { id: 'IB_MUD_ROLL', name: 'Mud Roll', target: 'enemy_all', cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true,
-    effects: [{ kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'status', status: 'slow', turns: 2 }, { kind: 'status', status: 'blind', turns: 1, chance: 0.5 }] },
+    effects: [{ kind: 'damage', coef: 0.8, type: 'physical' }, { kind: 'status', status: 'slow', turns: 2 }, { kind: 'status', status: 'blind', turns: 1, chance: 0.5 }] },
   IB_IRON_FURY: { id: 'IB_IRON_FURY', name: 'Iron Fury', target: 'self', cooldown: 0, anim: 'power', fx: 'shield',
     effects: [{ kind: 'buff', buff: 'guard', pct: 0.25, turns: 3 }, { kind: 'buff', buff: 'atk', pct: 0.2, turns: 3 }] },
   // Grayfang, the pack lord (floor 20): a howl that grows with every packmate left standing
@@ -1812,9 +1831,9 @@ export const SKILLS: Record<string, SkillDef> = {
     effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }, { kind: 'status', status: 'sunder', turns: 2 }] },
   // the Gargoyle (floor 25): turns to stone to heal; crack it open before it wakes
   GG_DIVE_CLAW: { id: 'GG_DIVE_CLAW', name: 'Diving Claw', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true,
-    effects: [{ kind: 'damage', coef: 1.5, type: 'physical' }, { kind: 'status', status: 'weaken', turns: 2 }] },
-  GG_WING_BUFFET: { id: 'GG_WING_BUFFET', name: 'Wing Buffet', target: 'enemy_all', cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true,
-    effects: [{ kind: 'damage', coef: 0.55, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }] },
+    effects: [{ kind: 'damage', coef: 1.8, type: 'physical' }, { kind: 'status', status: 'weaken', turns: 2 }] },
+  GG_WING_BUFFET: { id: 'GG_WING_BUFFET', name: 'Wing Buffet', target: 'enemy_all', cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.65, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }, { kind: 'push', px: 18 }] },
   GG_STONE_FORM: { id: 'GG_STONE_FORM', name: 'Stone Form', target: 'self', cooldown: 0, anim: 'guard', fx: 'shield',
     effects: [{ kind: 'stone', dr: 0.7, sec: 6, regen: 0.065 }] },
   GG_SHRIEK: { id: 'GG_SHRIEK', name: 'Petrifying Shriek', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true,
@@ -1823,10 +1842,11 @@ export const SKILLS: Record<string, SkillDef> = {
   BM_SPAWN: { id: 'BM_SPAWN', name: 'Spawn Brood', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark',
     effects: [{ kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }, { kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }] },
   BM_HELLFIRE: { id: 'BM_HELLFIRE', name: 'Hellfire Spit', target: 'enemy_back', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true,
-    effects: [{ kind: 'damage', coef: 1.3, type: 'magic' }, { kind: 'status', status: 'burn', turns: 3, stacks: 2 }] },
+    effects: [{ kind: 'damage', coef: 1.6, type: 'magic' }, { kind: 'status', status: 'burn', turns: 3, stacks: 2 }] },
   BM_DETONATE: { id: 'BM_DETONATE', name: 'Detonate', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark',
     effects: [{ kind: 'detonate', coef: 0.9, radius: 70 }] },
-  BM_CLUTCH: { id: 'BM_CLUTCH', name: 'Hatch the Clutch', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark',
+  /** signature ultimate (phase 50%): eggs glow for 2 s, three imps hatch at once, and Detonate comes next */
+  BM_CLUTCH: { id: 'BM_CLUTCH', name: 'Hellspawn Nest', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark', tele: 2.0, pose: 'roar',
     effects: [{ kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }, { kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 },
       { kind: 'summon', minion: 'M_BROOD_IMP', hpPct: 0.035, atkPct: 0.3, sec: 40 }] },
 
@@ -1853,8 +1873,61 @@ export const SKILLS: Record<string, SkillDef> = {
     effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'doom', turns: 4, coef: 1.1 }] },
   CF_SOUL_LASH: { id: 'CF_SOUL_LASH', name: 'Soul Lash', target: 'enemy_line2', cooldown: 0, anim: 'attack', fx: 'dark',
     effects: [{ kind: 'damage', coef: 0.5, type: 'magic' }, { kind: 'status', status: 'silence', turns: 1 }] },
-  CF_FINAL_CLAUSE: { id: 'CF_FINAL_CLAUSE', name: 'Final Clause', target: 'self', cooldown: 0, anim: 'power', fx: 'dark',
-    effects: [{ kind: 'pledge', pctMaxHp: 0.16, sec: 10, penalty: 'CF_FORFEIT', heal: 0.15 }] },
+  /** signature ultimate (phase 40%): a 2 s telegraph, a heavier contract and two pact imps that guard it */
+  CF_FINAL_CLAUSE: { id: 'CF_FINAL_CLAUSE', name: 'Final Clause', target: 'self', cooldown: 0, anim: 'power', fx: 'dark', tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'pledge', pctMaxHp: 0.16, sec: 10, penalty: 'CF_FORFEIT', heal: 0.15 },
+      { kind: 'summon', minion: 'M_PACT_IMP', hpPct: 0.03, atkPct: 0.2, sec: 20 }, { kind: 'summon', minion: 'M_PACT_IMP', hpPct: 0.03, atkPct: 0.2, sec: 20 }] },
+
+  // ---- richer boss kits (docs/BOSS_SKILL_RESEARCH_TH.md, "ที่ทำจริง"): area moves, control around the boss
+  // (short and never chained: BOSS_CC in battle.ts) and signature ultimates with long telegraphs
+  // Thorn Knight (floor 5)
+  TK_THORN_RING: { id: 'TK_THORN_RING', name: 'Thorn Ring', target: 'enemy_around', radius: 90, cooldown: 0, anim: 'power', fx: 'poison', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.3, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.34 }, { kind: 'push', px: 22 }] },
+  TK_RUSTED_GUARD: { id: 'TK_RUSTED_GUARD', name: 'Rusted Guard', target: 'self', cooldown: 0, anim: 'guard', fx: 'shield', tele: 1.0,
+    effects: [{ kind: 'buff', buff: 'guard', pct: 0.3, turns: 1.4 }] },
+  TK_BRIAR_BLEED: { id: 'TK_BRIAR_BLEED', name: 'Briar Bleed', target: 'enemy_row_front', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true, tele: 1.4, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.7, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 1 }] },
+  // Briar Warden (floor 10)
+  BW_GRASP: { id: 'BW_GRASP', name: 'Entangling Grasp', target: 'enemy_around', radius: 100, cooldown: 0, anim: 'power', fx: 'poison', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.05, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.34 }] },
+  // Ironhide (floor 15)
+  IB_STOMP: { id: 'IB_STOMP', name: 'Earthshatter Stomp', target: 'enemy_around', radius: 105, cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.6, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.34 }, { kind: 'push', px: 28 }] },
+  IB_DOUBLE_CHARGE: { id: 'IB_DOUBLE_CHARGE', name: 'Double Charge', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true, pose: 'charge', tele: 1.4,
+    lane: { blocked: 0.35, reel: 2.5 }, chain: { n: 2, gap: 0.7 },
+    effects: [{ kind: 'damage', coef: 3.0, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.34 }] },
+  // Grayfang (floor 20)
+  GF_TERROR_HOWL: { id: 'GF_TERROR_HOWL', name: 'Terrifying Howl', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'rune', anyRange: true, tele: 1.3, pose: 'howl',
+    effects: [{ kind: 'damage', coef: 0.35, type: 'magic' }, { kind: 'status', status: 'fear', turns: 0.34, chance: 0.6 }] },
+  /** signature ultimate (phase 30%): the blood moon rises (1.8 s), two pups answer and the lord hunts three of the
+   *  weakest one after another */
+  GF_BLOOD_MOON: { id: 'GF_BLOOD_MOON', name: 'Blood Moon Hunt', target: 'enemy_any_lowest', cooldown: 0, anim: 'leap', fx: 'bite', leapTo: true, tele: 1.8, chain: { n: 3, gap: 0.55 },
+    effects: [{ kind: 'summon', minion: 'M_WOLF_PUP', hpPct: 0.045, atkPct: 0.35, sec: 40 }, { kind: 'summon', minion: 'M_WOLF_PUP', hpPct: 0.045, atkPct: 0.35, sec: 40 },
+      { kind: 'damage', coef: 1.0, type: 'physical' }, { kind: 'status', status: 'mark', turns: 2 }] },
+  // Gargoyle (floor 25)
+  GG_ROCK_FALL: { id: 'GG_ROCK_FALL', name: 'Rock Fall', target: 'enemy_row_front', cooldown: 0, anim: 'cast', fx: 'heavy', anyRange: true, tele: 1.4, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 1.7, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.34 }] },
+  // Imp Broodmother (floor 30)
+  BM_INFERNAL_ROAR: { id: 'BM_INFERNAL_ROAR', name: 'Infernal Roar', target: 'enemy_around', radius: 105, cooldown: 0, anim: 'power', fx: 'dark', anyRange: true, tele: 1.3, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.34 }, { kind: 'status', status: 'burn', turns: 2, stacks: 1 }] },
+  // the Moonshadow Twins (floor 35): Lunar Fang
+  MT_CRESCENT: { id: 'MT_CRESCENT', name: 'Crescent Sweep', target: 'enemy_row_front', cooldown: 0, anim: 'attack', fx: 'bite', anyRange: true, tele: 1.2,
+    effects: [{ kind: 'damage', coef: 0.9, type: 'physical' }] },
+  MT_MOON_STUN: { id: 'MT_MOON_STUN', name: 'Moonlight Howl', target: 'enemy_around', radius: 95, cooldown: 0, anim: 'cast', fx: 'rune', anyRange: true, tele: 1.3, pose: 'howl',
+    effects: [{ kind: 'damage', coef: 0.5, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.34 }] },
+  /** the twins' joint move: Lunar sweeps the front row while Umbral (MT_ECLIPSE_LUNGE, synced) leaps on the back */
+  MT_ECLIPSE: { id: 'MT_ECLIPSE', name: 'Eclipse Strike', target: 'enemy_row_front', cooldown: 0, anim: 'attack', fx: 'bite', anyRange: true, tele: 1.6, pose: 'howl',
+    sync: 'MT_ECLIPSE_LUNGE', effects: [{ kind: 'damage', coef: 1.0, type: 'physical' }] },
+  MT_ECLIPSE_LUNGE: { id: 'MT_ECLIPSE_LUNGE', name: 'Eclipse Strike', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true, tele: 1.6,
+    effects: [{ kind: 'damage', coef: 1.2, type: 'physical' }, { kind: 'status', status: 'mark', turns: 2 }] },
+  // Umbral Fang
+  MT_SHADE_VEIL: { id: 'MT_SHADE_VEIL', name: 'Shade Veil', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'dark', leapTo: true, tele: 1.2,
+    effects: [{ kind: 'barrier', pctMaxHp: 0.08, to: 'self' }, { kind: 'damage', coef: 0.9, type: 'physical' }, { kind: 'status', status: 'blind', turns: 1 }] },
+  MT_DREAD_HOWL: { id: 'MT_DREAD_HOWL', name: 'Dread Howl', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.3, pose: 'howl',
+    effects: [{ kind: 'damage', coef: 0.3, type: 'magic' }, { kind: 'status', status: 'fear', turns: 0.34, chance: 0.5 }] },
+  // Contract Fiend (floor 40)
+  CF_DEBT: { id: 'CF_DEBT', name: 'Debt Collector', target: 'enemy_around', radius: 100, cooldown: 0, anim: 'power', fx: 'dark', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 0.5, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.34 }, { kind: 'status', status: 'curse', turns: 2 }] },
 };
 
 export interface EnemyDef {
@@ -1872,7 +1945,9 @@ export interface EnemyDef {
   /** skill forced on a fixed rhythm and telegraphed as intent (bosses); cycle rotates through several moves */
   pattern?: { skill: string; every: number; first: number; cycle?: string[] };
   /** HP thresholds (fraction) that trigger a phase: one-off skill + faster pattern (GDD ch.13: phases at 60/30%) */
-  phases?: { at: number; skill: string; hasten: number; name: string }[];
+  phases?: { at: number; skill: string; hasten: number; name: string;
+    /** the phase also swaps the move rotation (starting from its first move after the phase move) */
+    cycle?: string[] }[];
   /** enemy heals scale off attack instead of WIS */
   healer?: boolean;
   /** half body width in world px (default 10, bosses 20): sizes standing spots and spacing */
@@ -1897,7 +1972,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'melee', skills: ['E_BONEGUARD'], basic: 'BASIC_MELEE', sprite: 'e_bone_guard', undead: true },
   B_THORN_KNIGHT: { id: 'B_THORN_KNIGHT', name: 'Thorn Knight', nameTh: 'อัศวินหนาม', hp: 520, atk: 48, armor: 24, speed: 62, dex: 12, agi: 8, resist: 18,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_thorn_knight', boss: true,
-    pattern: { skill: 'E_THORN_CHARGE', every: 3, first: 3 } },
+    pattern: { skill: 'E_THORN_CHARGE', every: 2.7, first: 3, cycle: ['E_THORN_CHARGE', 'TK_THORN_RING', 'E_THORN_CHARGE', 'TK_RUSTED_GUARD'] },
+    phases: [{ at: 0.5, skill: 'TK_BRIAR_BLEED', hasten: 0.9, name: 'หนามโลหิต', cycle: ['E_THORN_CHARGE', 'TK_THORN_RING', 'TK_BRIAR_BLEED', 'E_THORN_CHARGE', 'TK_RUSTED_GUARD'] }] },
   E_BRIAR_WOLF: { id: 'E_BRIAR_WOLF', name: 'Briar Wolf', nameTh: 'หมาป่าหนามพิษ', hp: 95, atk: 30, armor: 7, speed: 78, dex: 14, agi: 18, resist: 6,
     range: 'melee', skills: ['E_REND'], basic: 'BASIC_MELEE', sprite: 'e_briar_wolf', bodyW: 15 },
   E_SPORE_SHAMAN: { id: 'E_SPORE_SHAMAN', name: 'Spore Shaman', nameTh: 'หมอผีสปอร์', hp: 85, atk: 21, armor: 5, speed: 60, dex: 12, agi: 9, resist: 14,
@@ -1908,8 +1984,9 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'melee', skills: ['E_BONEGUARD', 'E_ROOT_SLAM'], basic: 'BASIC_MELEE', sprite: 'e_thorn_sentinel' },
   B_BRIAR_WARDEN: { id: 'B_BRIAR_WARDEN', name: 'Briar Warden', nameTh: 'ผู้พิทักษ์พงหนาม', hp: 560, atk: 44, armor: 26, speed: 62, dex: 13, agi: 9, resist: 22,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_briar_warden', boss: true,
-    pattern: { skill: 'BW_BRIAR_CLEAVE', every: 3, first: 3, cycle: ['BW_BRIAR_CLEAVE', 'BW_ROOT_SNARE', 'BW_THORN_LANCE'] },
-    phases: [{ at: 0.6, skill: 'BW_BRIAR_BLOOM', hasten: 0.85, name: 'พงหนามบานสะพรั่ง' }, { at: 0.3, skill: 'BW_BRIAR_BLOOM', hasten: 0.8, name: 'ป่าคลั่ง' }] },
+    pattern: { skill: 'BW_BRIAR_CLEAVE', every: 3, first: 3, cycle: ['BW_BRIAR_CLEAVE', 'BW_ROOT_SNARE', 'BW_THORN_LANCE', 'BW_GRASP'] },
+    phases: [{ at: 0.6, skill: 'BW_BRIAR_BLOOM', hasten: 0.85, name: 'พงหนามบานสะพรั่ง' },
+      { at: 0.3, skill: 'BW_BRIAR_BLOOM', hasten: 0.8, name: 'ป่าคลั่ง', cycle: ['BW_GRASP', 'BW_BRIAR_CLEAVE', 'BW_ROOT_SNARE', 'BW_GRASP', 'BW_THORN_LANCE'] }] },
 
   // floors 11-20: Grayfang Wilds
   E_GRAY_WOLF: { id: 'E_GRAY_WOLF', name: 'Gray Wolf', nameTh: 'หมาป่าเขี้ยวเทา', hp: 95, atk: 28, armor: 7, speed: 80, dex: 14, agi: 18, resist: 6,
@@ -1922,12 +1999,12 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'ranged', skills: ['E_SNARE_SHOT'], basic: 'E_BACKSHOT', sprite: 'e_wild_hunter' },
   B_IRONHIDE: { id: 'B_IRONHIDE', name: 'Ironhide', nameTh: 'ราชาหมูป่าเกราะเหล็ก', hp: 600, atk: 75, armor: 30, speed: 58, dex: 11, agi: 6, resist: 16,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_ironhide', boss: true, bodyW: 30,
-    pattern: { skill: 'IB_LANE_CHARGE', every: 2.5, first: 3, cycle: ['IB_LANE_CHARGE', 'IB_TUSK_GORE', 'IB_LANE_CHARGE', 'IB_MUD_ROLL'] },
-    phases: [{ at: 0.5, skill: 'IB_IRON_FURY', hasten: 0.8, name: 'เกราะเหล็กคลั่ง' }] },
+    pattern: { skill: 'IB_LANE_CHARGE', every: 1.7, first: 3, cycle: ['IB_LANE_CHARGE', 'IB_TUSK_GORE', 'IB_LANE_CHARGE', 'IB_STOMP', 'IB_LANE_CHARGE', 'IB_MUD_ROLL'] },
+    phases: [{ at: 0.5, skill: 'IB_IRON_FURY', hasten: 0.8, name: 'เกราะเหล็กคลั่ง', cycle: ['IB_DOUBLE_CHARGE', 'IB_TUSK_GORE', 'IB_STOMP', 'IB_LANE_CHARGE', 'IB_MUD_ROLL'] }] },
   B_GRAYFANG: { id: 'B_GRAYFANG', name: 'Grayfang', nameTh: 'จ่าฝูงเขี้ยวเทา', hp: 640, atk: 63, armor: 22, speed: 70, dex: 15, agi: 14, resist: 18,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_grayfang', boss: true, bodyW: 30,
-    pattern: { skill: 'GF_POUNCE', every: 3, first: 3, cycle: ['GF_POUNCE', 'GF_REND', 'GF_HOWL'] },
-    phases: [{ at: 0.6, skill: 'GF_CALL_PACK', hasten: 0.9, name: 'เรียกฝูง' }, { at: 0.3, skill: 'GF_CALL_PACK', hasten: 0.85, name: 'จันทร์เลือด' }] },
+    pattern: { skill: 'GF_POUNCE', every: 3, first: 3, cycle: ['GF_POUNCE', 'GF_REND', 'GF_HOWL', 'GF_TERROR_HOWL'] },
+    phases: [{ at: 0.6, skill: 'GF_CALL_PACK', hasten: 0.9, name: 'เรียกฝูง' }, { at: 0.3, skill: 'GF_BLOOD_MOON', hasten: 0.85, name: 'จันทร์เลือด' }] },
 
   // floors 21-30: Ember Hollows
   E_IMP: { id: 'E_IMP', name: 'Ember Imp', nameTh: 'อิมป์ถ่านเพลิง', hp: 75, atk: 26, armor: 5, speed: 82, dex: 14, agi: 20, resist: 10,
@@ -1940,12 +2017,13 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'melee', skills: ['E_BONEGUARD', 'E_SLAG_SLAM'], basic: 'BASIC_MELEE', sprite: 'e_ash_guard' },
   B_GARGOYLE: { id: 'B_GARGOYLE', name: 'Gargoyle', nameTh: 'การ์กอยล์ศิลา', hp: 600, atk: 70, armor: 30, speed: 60, dex: 12, agi: 10, resist: 20,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_gargoyle', boss: true,
-    pattern: { skill: 'GG_DIVE_CLAW', every: 3, first: 3, cycle: ['GG_DIVE_CLAW', 'GG_STONE_FORM', 'GG_WING_BUFFET'] },
+    pattern: { skill: 'GG_DIVE_CLAW', every: 3, first: 3, cycle: ['GG_DIVE_CLAW', 'GG_STONE_FORM', 'GG_WING_BUFFET', 'GG_ROCK_FALL'] },
     phases: [{ at: 0.5, skill: 'GG_SHRIEK', hasten: 0.85, name: 'เสียงกรีดร้องศิลา' }] },
   B_BROODMOTHER: { id: 'B_BROODMOTHER', name: 'Imp Broodmother', nameTh: 'แม่รังอิมป์', hp: 660, atk: 70, armor: 22, speed: 56, dex: 12, agi: 8, resist: 24,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_broodmother', boss: true, bodyW: 24,
-    pattern: { skill: 'BM_SPAWN', every: 3, first: 2, cycle: ['BM_SPAWN', 'BM_HELLFIRE', 'BM_DETONATE'] },
-    phases: [{ at: 0.5, skill: 'BM_CLUTCH', hasten: 0.85, name: 'ฟักไข่ทั้งรัง' }] },
+    pattern: { skill: 'BM_SPAWN', every: 3, first: 2, cycle: ['BM_SPAWN', 'BM_HELLFIRE', 'BM_DETONATE', 'BM_INFERNAL_ROAR', 'BM_HELLFIRE'] },
+    phases: [{ at: 0.5, skill: 'BM_CLUTCH', hasten: 0.85, name: 'ฟักไข่ทั้งรัง', cycle: ['BM_DETONATE', 'BM_HELLFIRE', 'BM_INFERNAL_ROAR', 'BM_SPAWN'] },
+      { at: 0.25, skill: 'BM_SPAWN', hasten: 0.9, name: 'รังคลั่ง' }] },
 
   // floors 31-40: Moonlit Crypt
   E_GHOUL: { id: 'E_GHOUL', name: 'Ghoul', nameTh: 'กูลสุสาน', hp: 125, atk: 27, armor: 10, speed: 66, dex: 11, agi: 12, resist: 10,
@@ -1958,15 +2036,15 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'ranged', skills: ['E_MOON_MEND'], basic: 'E_MOON_BOLT', sprite: 'e_moon_acolyte', healer: true },
   B_LUNAR_FANG: { id: 'B_LUNAR_FANG', name: 'Lunar Fang', nameTh: 'เขี้ยวจันทรา', hp: 360, atk: 48, armor: 18, speed: 76, dex: 14, agi: 16, resist: 18,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_lunar_fang', boss: true, twin: true, bodyW: 26,
-    pattern: { skill: 'MT_MOON_FANG', every: 3.4, first: 2, cycle: ['MT_MOON_FANG', 'MT_SHADOW_LUNGE', 'MT_TWIN_HOWL'] },
+    pattern: { skill: 'MT_MOON_FANG', every: 3.4, first: 2, cycle: ['MT_MOON_FANG', 'MT_CRESCENT', 'MT_MOON_STUN', 'MT_TWIN_HOWL', 'MT_ECLIPSE'] },
     phases: [{ at: 0.5, skill: 'MT_TWIN_HOWL', hasten: 0.9, name: 'จันทร์คู่' }] },
   B_UMBRAL_FANG: { id: 'B_UMBRAL_FANG', name: 'Umbral Fang', nameTh: 'เขี้ยวเงาจันทร์', hp: 360, atk: 48, armor: 18, speed: 76, dex: 14, agi: 16, resist: 18,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_umbral_fang', boss: true, twin: true, bodyW: 26,
-    pattern: { skill: 'MT_SHADOW_LUNGE', every: 3.4, first: 3.7, cycle: ['MT_SHADOW_LUNGE', 'MT_MOON_FANG', 'MT_TWIN_HOWL'] },
+    pattern: { skill: 'MT_SHADOW_LUNGE', every: 3.4, first: 3.7, cycle: ['MT_SHADOW_LUNGE', 'MT_SHADE_VEIL', 'MT_DREAD_HOWL', 'MT_MOON_FANG'] },
     phases: [{ at: 0.5, skill: 'MT_TWIN_HOWL', hasten: 0.9, name: 'เงาคู่' }] },
   B_CONTRACT_FIEND: { id: 'B_CONTRACT_FIEND', name: 'Contract Fiend', nameTh: 'ปีศาจพันธสัญญา', hp: 720, atk: 94, armor: 22, speed: 58, dex: 13, agi: 9, resist: 26,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_contract_fiend', boss: true, bodyW: 24,
-    pattern: { skill: 'CF_SOUL_LASH', every: 3, first: 2, cycle: ['CF_SOUL_LASH', 'CF_CONTRACT', 'CF_HELLBRAND'] },
+    pattern: { skill: 'CF_SOUL_LASH', every: 3, first: 2, cycle: ['CF_SOUL_LASH', 'CF_CONTRACT', 'CF_HELLBRAND', 'CF_DEBT'] },
     phases: [{ at: 0.4, skill: 'CF_FINAL_CLAUSE', hasten: 0.85, name: 'ข้อสัญญาสุดท้าย' }] },
 };
 
@@ -1987,6 +2065,7 @@ export const MINIONS: Record<string, MinionDef> = {
   M_BONE_WYRM: { id: 'M_BONE_WYRM', name: 'Bone Wyrm', nameTh: 'หนอนมังกรกระดูก', sprite: 'minion_bone_wyrm', basic: 'BASIC_WYRM', speed: 62, agi: 12, bodyW: 13, max: 1 },
   // boss broods (enemy side)
   M_WOLF_PUP: { id: 'M_WOLF_PUP', name: 'Wolf Pup', nameTh: 'ลูกหมาป่า', sprite: 'minion_wolf_pup', basic: 'BASIC_WYRM', speed: 84, agi: 16, bodyW: 12, max: 4, teamMax: 4 },
+  M_PACT_IMP: { id: 'M_PACT_IMP', name: 'Pact Imp', nameTh: 'อิมป์พันธสัญญา', sprite: 'minion_imp', basic: 'BASIC_MELEE', speed: 80, agi: 16, bodyW: 10, max: 2, teamMax: 3 },
   M_BROOD_IMP: { id: 'M_BROOD_IMP', name: 'Brood Imp', nameTh: 'ลูกอิมป์', sprite: 'minion_brood_imp', basic: 'BASIC_MELEE', speed: 86, agi: 18, bodyW: 9, max: 5, teamMax: 5 },
 };
 

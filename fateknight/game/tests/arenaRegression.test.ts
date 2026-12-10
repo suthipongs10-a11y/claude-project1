@@ -38,8 +38,10 @@ const QUEST: QuestSpec = {
   every: 8, holdSec: 30, mods: ['storm', 'fog', 'frenzy'], cond: {},
 };
 
-/** digests captured before the arena existed (see the file comment) */
-const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2164/17fc39bf","tower:F10_BOSS:t10":"loss/2974/8f4320a6","tower:F10_BOSS:t10b":"win/3574/88ceaef2","quest":"win/914/86992bb9","spar":"loss/2586/1b9bdd5f"};
+/** digests captured before the arena existed (see the file comment). The three boss fights (F5_BOSS, F10_BOSS)
+ *  were re-pinned once on purpose with the boss kits (docs/BOSS_SKILL_RESEARCH_TH.md "ที่ทำจริง"): new moves,
+ *  BOSS_CC caps; every non-boss fight is unchanged */
+const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2337/7b2fa462","tower:F10_BOSS:t10":"loss/2906/5f1160b6","tower:F10_BOSS:t10b":"loss/2868/afcd1da8","quest":"win/914/86992bb9","spar":"loss/2586/1b9bdd5f"};
 
 function compute(): Record<string, string> {
   const out: Record<string, string> = {};

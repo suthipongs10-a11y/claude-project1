@@ -44,6 +44,7 @@ export const TARGET_TH: Record<TargetShape, string> = {
   enemy_front: 'ศัตรูที่อยู่ใกล้สุด', enemy_any_lowest: 'ศัตรูที่ HP เหลือน้อยสุด', enemy_line2: 'ศัตรู 2 ตัวหน้าสุด', enemy_all: 'ศัตรูทุกตัว',
   ally_lowest: 'เพื่อนที่ HP เหลือน้อยสุด', ally_all: 'เพื่อนทั้งทีม', self: 'ตัวเอง', enemy_back: 'ศัตรูแนวหลัง',
   enemy_cone: 'ศัตรูตรงหน้าและอีก 2 ตัวที่ยืนใกล้กัน (ลมหายใจ)', ally_front: 'เพื่อนแนวหน้า',
+  enemy_row_front: 'ศัตรูแถวหน้าทั้งแถว', enemy_row_back: 'ศัตรูแถวหลังทั้งแถว', enemy_around: 'ศัตรูทุกตัวรอบตัวผู้ใช้',
 };
 export const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง (บอสไม่มึน แต่เกจเบรกเพิ่มมาก)', weaken: 'อ่อนแรง',
   curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)', sunder: 'เกราะแตก (เกราะและต้านเวท -25%)',
@@ -121,6 +122,7 @@ export function effectText(e: Effect, healer = false): string {
     case 'rally': return `หอนเรียกพลัง: ทั้งฝ่ายพลังโจมตี +${Math.round(e.per * 100)}% ต่อพวกที่ยังยืนอยู่ (ทบได้ สูงสุด ${Math.round(e.max * 100)}%)`;
     case 'stone': return `กลายเป็นหิน ${e.sec} วิ: ไม่ขยับ ดาเมจที่ได้รับ -${Math.round(e.dr * 100)}% ฟื้น HP — ตีแรงๆ หรือควบคุมจนเกจเบรกเต็มเพื่อทุบให้แตก`;
     case 'detonate': return `สั่งลูกสมุนทุกตัวระเบิด (${Math.round(e.coef * 100)}% ของพลังโจมตี ใส่ทุกคนรอบตัวมัน)`;
+    case 'push': return `กระแทกกระเด็นถอยไปราว ${e.px} หน่วย`;
     case 'pledge': return `ทำสัญญาเลือด: โล่ ${Math.round(e.pctMaxHp * 100)}% HP — ทำลายโล่ใน ${e.sec} วิ บอสจะเซ ไม่ทันบอสฟื้น HP และใช้ท่าลงทัณฑ์`;
   }
 }

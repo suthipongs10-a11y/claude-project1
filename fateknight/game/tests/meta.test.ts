@@ -197,7 +197,9 @@ describe('P2 segment (floors 6-10)', () => {
     expect(ev.filter(e => e.t === 'phase').length).toBe(2);
   });
   test('the floor-5 mini-boss opens a camp with free retreat that banks everything', () => {
-    const p = newProfile('camp-test');
+    // this two-summon team meets the Thorn Knight in the orange band (a coin flip). 'camp-test' won it by a hair
+    // (61 s) before the boss kits and loses it after; 'camp-a' wins it both before and after
+    const p = newProfile('camp-a');
     summon(p, 1); summon(p, 1);
     for (const k of p.roster.slice()) for (let i = 0; i < 3; i++) train(p, k.uuid);
     startRun(p);

@@ -796,21 +796,83 @@ def _ground(p: dict) -> dict:
     return p
 
 
+# ----------------------------------------------------------------- boss moves (boss sheets only)
+def _raised(spec: Spec, b: dict) -> dict:
+    """weapon / fists / tome lifted high for a slam or a roar"""
+    st = spec.style
+    if st == 'melee2h':
+        return dict(fh=(1, -14), wa=-100)
+    if st == 'melee1h':
+        return dict(fh=(2, -15), wa=-80, bh=(-4, -14), wb=-110)
+    return dict(fh=(4, -12), wa=-90, orb=2.5, bh=(-6, -12))
+
+
+def _driven(spec: Spec) -> dict:
+    """weapon / fists driven down into the ground in front"""
+    st = spec.style
+    if st == 'melee2h':
+        return dict(fh=(9, 8), wa=70)
+    if st == 'melee1h':
+        return dict(fh=(10, 9), wa=60, bh=(6, 9), wb=70)
+    return dict(fh=(9, 6), wa=40, orb=3.5, bh=(4, 8))
+
+
+def stomp(spec: Spec) -> list[dict]:
+    """ground slam: knee up with the weapon raised, a trembling hold through the telegraph, then the foot and
+    the weapon come down together (contact 3) with a deep crouch, and a slow recovery"""
+    b = base_pose(spec)
+    up = _raised(spec, b)
+    gather = _f(b, drop=5, lean=8, tilt=4, ff=(7, -6), bf=(-10, 0), cape=1, **{k: v for k, v in up.items() if k != 'orb'})
+    lift = _f(b, drop=2, lean=-6, tilt=-6, ff=(9, -13), bf=(-10, 0), cape=2, charge=True, **up)
+    hold = _f(lift, dx=0.6, cape=3)
+    slam = _f(b, drop=13, lean=18, tilt=12, ff=(13, 0), bf=(-12, 0), cape=5, charge=True, **_driven(spec))
+    shake = _f(slam, drop=12, lean=16, dx=0.5, cape=4, charge=False)
+    rec = _f(b, drop=7, lean=8, tilt=4, ff=(11, 0), bf=(-11, 0), cape=3, **_driven(spec))
+    rec['fh'] = (rec['fh'][0] - 2, rec['fh'][1] - 4)
+    back = _f(b, drop=settle(spec, 0.6), lean=2, cape=2)
+    return [gather, lift, hold, slam, shake, rec, back]
+
+
+def roar(spec: Spec) -> list[dict]:
+    """roar / war cry: rear back with the chest open and the arms flung wide, hold the bellow (trembling)
+    through the telegraph, then lurch forward as the cry is released (contact 3)"""
+    b = base_pose(spec)
+    st = spec.style
+    wide = dict(ff=(12, 0), bf=(-12, 0))
+    if st == 'melee2h':
+        arms = dict(fh=(-2, -6), wa=-140)
+    elif st == 'melee1h':
+        arms = dict(fh=(9, -8), wa=-40, bh=(-9, -8), wb=-150)
+    else:
+        arms = dict(fh=(10, -6), wa=-60, orb=3, bh=(-9, -9))
+    draw = _f(b, drop=6, lean=10, tilt=10, cape=1, **wide)
+    rear = _f(b, drop=3, lean=-10, tilt=-14, cape=3, breath=1.5, **wide, **arms)
+    hold = _f(rear, dx=0.6, cape=4)
+    bellow = _f(b, drop=6, lean=12, tilt=-2, cape=6, charge=True, breath=1, **wide, **arms)
+    bellow2 = _f(bellow, dx=0.6, cape=5)
+    back = _f(b, drop=settle(spec, 0.6), lean=2, cape=2)
+    return [draw, rear, hold, bellow, bellow2, back]
+
+
 ANIMS = {'idle': idle, 'walk': walk, 'attack': attack, 'hit': hit, 'guard': guard, 'death': death,
          'attack2': attack2, 'skill': skill, 'cast': cast, 'ult': ult, 'victory': victory}
 # extra rows appended to knight sheets only (enemy / boss sheets keep their layout byte-for-byte)
 KNIGHT_ANIMS = {'kneel': kneel, 'rise': rise, 'fall': fall}
+# extra rows appended to humanoid boss sheets only (after the shared rows: no existing row moves)
+BOSS_EXTRA = {'stomp': stomp, 'roar': roar}
 # (walk is authored against the leg lengths and keeps its stride exactly)
 ANIMS = {k: _dragon(k, f if k == 'walk' else _grounded(f)) for k, f in ANIMS.items()}
 KNIGHT_ANIMS = {k: _dragon(k, _grounded(f)) for k, f in KNIGHT_ANIMS.items()}
+BOSS_EXTRA = {k: _dragon(k, _grounded(f)) for k, f in BOSS_EXTRA.items()}
 # big humanoid bosses (rig scale >= BOSS_GAIT_S) swap in the heavy gait
 BOSS_GAIT_S = 1.4
 BOSS_ANIMS = {'walk': _dragon('walk', walk_heavy)}
 # walk fps is only the default: the battle scene drives the walk cadence from the unit's ground speed
 FPS = {'idle': 6, 'walk': 12, 'attack': 12, 'hit': 12, 'guard': 10, 'death': 8,
-       'attack2': 12, 'skill': 12, 'cast': 12, 'ult': 8, 'victory': 6, 'kneel': 10, 'rise': 8, 'fall': 10}
+       'attack2': 12, 'skill': 12, 'cast': 12, 'ult': 8, 'victory': 6, 'kneel': 10, 'rise': 8, 'fall': 10,
+       'stomp': 10, 'roar': 10, 'howl': 10, 'charge': 10}
 # frame on which the action lands (see module doc)
-CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4, 'cast': 4, 'guard': 1}
+CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4, 'cast': 4, 'guard': 1, 'stomp': 3, 'roar': 3}
 # airborne frames (the scene lifts the sprite while these play)
 AIR = {'skill': [1, 2, 3]}
 

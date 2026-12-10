@@ -200,9 +200,11 @@ describe('sweep (game/sweep.ts)', () => {
     expect(r.reports[1].fallen.map(f => f.name)).toContain(victim.name);
   });
   it('a real death in the real sim: a team that checks green still lost a knight, and the sweep stopped right there', () => {
-    // found by searching seeded natural-mix teams (5 random classes, Lv20, rarity 1) the sweep accepts at block 1-10
-    const p = newProfile('d0-20-12');
-    const r0 = rng(p), cr = new Rng(seedState('clsd0-20-12'));
+    // found by searching seeded natural-mix teams (5 random classes, Lv20, rarity 1) the sweep accepts at block 1-10.
+    // (re-picked with the boss kits: the old team d0-20-12 now leaves the floor-5 boss with different HP and clears
+    // the block; d1-20-33 falls on floor 8 both before and after the kits)
+    const p = newProfile('d1-20-33');
+    const r0 = rng(p), cr = new Rng(seedState('clsd1-20-33'));
     const ids = Array.from({ length: 5 }, () => cr.pick(SUMMON_POOL));
     p.roster = []; p.formation = [null, null, null, null, null];
     ids.forEach((c, i) => { const k = toRec(p, rollKnight(r0, c, nextId(p, 'k'), 1, 20)); p.roster.push(k); p.formation[i] = k.uuid; });

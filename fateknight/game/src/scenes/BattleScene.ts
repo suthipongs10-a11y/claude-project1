@@ -22,6 +22,7 @@ import { walkTimeScale } from './walkGait';
 import { COL, Vfx, type AuraHandle } from './Vfx';
 import { bossSigilKey } from './CrispTex';
 import { SkillFx, type FxUnit } from './SkillFx';
+import { BossFx } from './BossFx';
 import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
 import { BranchFx } from './BranchFx';
 import { emblemTex, emblemUrl, skillEmblems } from './branchMap';
@@ -185,6 +186,7 @@ export class BattleScene extends Phaser.Scene {
   private panelT = 0;
   private vfx!: Vfx;
   private skillFx!: SkillFx;
+  private bossFx!: BossFx;
   /** family FX kits (painted or procedural) for every knight skill */
   private kit!: FxKit;
   /** skill-branch emblems on top of the kit FX (BranchFx.ts) */
@@ -261,6 +263,7 @@ export class BattleScene extends Phaser.Scene {
     this.world = this.add.layer();
     this.vfx = new Vfx(this, this.world);
     this.skillFx = new SkillFx(this, this.vfx);
+    this.bossFx = new BossFx(this, this.world, { pos: id => this.fxu(id) });
     this.kit = new FxKit(this, this.world);
     this.branch = new BranchFx(this, this.world, {
       pos: id => this.kpos(id),
@@ -516,15 +519,19 @@ export class BattleScene extends Phaser.Scene {
   private windUp(v: View, e: Extract<BattleEvent, { t: 'cast' }>) {
     const sk = skillOf(v.unit, e.skill);
     const u = v.unit;
-    const rel = this.releaseAnim(v, sk.anim);
     const telegraphed = !e.ultimate && !!u.pattern && e.windup >= 1;
-    const hold = (e.ultimate || (telegraphed && sk.anim !== 'cast')) && this.hasAnim(v, 'ult') ? 'ult' : undefined;
+    // boss-kit pose (BossFx): stomp / roar / howl rows; a charge row crouches first, then the leap takes over
+    const pose = telegraphed && sk.pose && this.hasAnim(v, sk.pose) ? sk.pose : undefined;
+    if (pose === 'charge' && sk.leapTo) { this.chargeUp(v, e); return; }
+    const rel = pose ?? this.releaseAnim(v, sk.anim);
+    const hold = !pose && (e.ultimate || (telegraphed && sk.anim !== 'cast')) && this.hasAnim(v, 'ult') ? 'ult' : undefined;
     const m = this.meta(v, rel);
     const contact = m.contact ?? 0;
     v.act = { anim: rel, leap: false, skill: e.skill };
     v.leapArc = undefined;
     if (hold) this.play(v, hold, true, { frameRate: this.meta(v, hold).frames / Math.max(0.2, e.windup) });
     else if (contact > 0) this.play(v, rel, true, { frameRate: contact / Math.max(0.05, e.windup) });
+    else if (pose) this.play(v, rel, true, { frameRate: m.frames / Math.max(0.2, e.windup) });
     else this.play(v, rel, true);
     v.lockUntil = this.st.time + e.windup + 0.1;
     const air = m.air ?? [];
@@ -544,6 +551,18 @@ export class BattleScene extends Phaser.Scene {
       v.ox = 0; v.oy = 0;
       v.leapArc = { t0: this.st.time + t0, dur, H, F };
     }
+  }
+
+  /** a leaping charge with a charge row: paw the ground for half the wind-up, then the usual leap */
+  private chargeUp(v: View, e: Extract<BattleEvent, { t: 'cast' }>) {
+    const half = e.windup * 0.5;
+    this.play(v, 'charge', true, { frameRate: this.meta(v, 'charge').frames / Math.max(0.2, half) });
+    v.act = { anim: 'charge', leap: false, skill: e.skill };
+    v.lockUntil = this.st.time + e.windup + 0.1;
+    const at = this.st.time + half;
+    this.tweens.addCounter({ from: 0, to: 1, duration: half * 1000, onComplete: () => {
+      if (!v.dead && v.act?.skill === e.skill && v.act.anim === 'charge' && Math.abs(this.st.time - at) < 0.5) this.windUp(v, { ...e, windup: Math.max(0.2, e.windup - half - (this.st.time - at)) });
+    } });
   }
 
   /** `strike`: play the action from its contact frame at native speed */
@@ -861,6 +880,8 @@ export class BattleScene extends Phaser.Scene {
       case 'telegraph': {
         const tv = this.views.get(e.target);
         if (!v || !tv) return;
+        this.bossFx.telegraph(e);
+        if (e.hop) this.windUp(v, { t: 'cast', unit: e.unit, skill: e.skill, targets: [e.target], ultimate: false, windup: e.dur });
         audio.play('telegraph');
         this.float(v, `⚠ ${SKILL_TH[e.skill] ?? SKILLS[e.skill].name}`, '#ff6a5a', 20);
         if (v.unit.boss) this.bark(v, 'bossTaunt', 0.7);
@@ -913,7 +934,7 @@ export class BattleScene extends Phaser.Scene {
         const basic = e.skill.startsWith('BASIC') || e.skill === 'E_BACKSHOT' || e.skill === 'E_SPORE_BOLT';
         const tg = e.targets.map(id => this.fxu(id)).filter((x): x is FxUnit => !!x);
         // every non-basic skill has its own look (SkillFx); the generic effects below are the fallback
-        const own = !basic && this.skillFx.strike(e.skill, this.fxu(v.unit.id)!, tg);
+        const own = !basic && (this.bossFx.strike(e.skill, this.fxu(v.unit.id)!, tg) || this.skillFx.strike(e.skill, this.fxu(v.unit.id)!, tg));
         if (sk.target.startsWith('ally')) {
           // support link: light flows from the caster to everyone it helps
           const c = sk.fx === 'shield' ? COL.holy : COL.heal;
@@ -1104,6 +1125,17 @@ export class BattleScene extends Phaser.Scene {
         if (!this.kit.pulse(v.unit.id)) this.vfx.shock(this.dx(v), this.dy(v) - 22, COL.holy, 20, 260);
         this.brace(v, 0.3);
         break;
+      case 'resist': {
+        if (!v) return;
+        this.float(v, `ต้านทาน${STATUS_TH[e.status] ?? ''}`, '#bfe8ff', 14);
+        this.bossFx.resist(this.fxu(e.unit)!);
+        break;
+      }
+      case 'push': {
+        const f = this.fxu(e.unit), b = this.fxu(e.by);
+        if (f && b) this.bossFx.push(f, b);
+        break;
+      }
       case 'break':
         if (!v) return;
         if (e.pct >= 100) {
