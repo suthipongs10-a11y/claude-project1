@@ -33,8 +33,9 @@ export const SKILL_LV_MAX = 5;
 /** effect size added per skill level (level 5 = +10%) */
 export const LV_STEP = 0.025;
 export const BRANCH_LEVELS: Node[] = [3, 5];
-/** the families whose knights have skill levels so far: the first three of the collection book's family order */
-export const TREE_FAMILIES: string[] = DEX_FAMILIES.slice(0, 3).map(([f]) => f);
+/** the families whose knights have skill levels so far: the first six of the collection book's family order
+ *  (martial, guardian, ranged, then holy, dark, elemental) */
+export const TREE_FAMILIES: string[] = DEX_FAMILIES.slice(0, 6).map(([f]) => f);
 export const hasTree = (classId: string) => TREE_FAMILIES.includes(CLASSES[classId]?.family ?? '');
 
 /** upgrade price to reach level `lv` (index = target level) */
@@ -174,14 +175,19 @@ export const BRANCHES: Record<string, BranchDef> = {
     // short on a front-line skill, where it lands on the boss; long on a back-line hook, where it lands on an escort
     apply: d => { addStatus(d, 'blind', d.target === 'enemy_back' ? 3 : 0.6); scaleDmg(d, 1.15); fx(d, { tint: 0xe0d080 }); } },
   crush: { ref: 'P05', desc: 'กระแทกหนัก: ทำให้เสียหลักนานขึ้น (บอส: เกจเบรกเพิ่มมาก)',
-    apply: d => { const sg = d.effects.find((e): e is Extract<Effect, { kind: 'stagger' }> => e.kind === 'stagger'); if (sg) { sg.brk += 10; sg.sec = r3(sg.sec + 0.1); } else d.effects.push({ kind: 'stagger', sec: 0.4, brk: 18 }); fx(d, { size: 1.3 }); } },
+    apply: d => { const sg = d.effects.find((e): e is Extract<Effect, { kind: 'stagger' }> => e.kind === 'stagger'); if (sg) { sg.brk += 10; sg.sec = r3(sg.sec + 0.1); } else d.effects.push({ kind: 'stagger', sec: 0.4, brk: 18 });
+      // a heavy blow lands as an impact burst on a binding skill, so it never looks like a tighter bind (bindtight,
+      // its Lv3 pair on the Sand Knight); ultimates keep their own hit
+      fx(d, !d.ultimate && d.kit?.hit === 'bind' ? { size: 1.3, hit: 'burst' } : { size: 1.3 }); } },
   curse: { ref: 'C2-28', desc: 'คำสาป: เป้ารับฮีลลดลงและโดนแรงขึ้น',
     apply: d => { addStatus(d, 'curse', 0.5); fx(d, { hit: 'bind', tint: 0x9050d0 }); } },
   doom: { ref: 'C2-33', desc: 'ฝังตราหายนะ: อีกครู่หนึ่งระเบิดดาเมจก้อนใหญ่ใส่เป้า',
     apply: d => { d.effects.push({ kind: 'status', status: 'doom', turns: 2, coef: 0.35 }); fx(d, { tint: 0xffb030 }); } },
   terror: { ref: 'C07', desc: 'หวาดกลัว: เป้าใช้สกิลไม่ได้และตีเบาลง (บอส: ท่าถัดไปช้าลงและเกจเบรกเพิ่ม)',
     apply: d => { addStatus(d, 'fear', 1); scaleDmg(d, 1.1); fx(d, { tint: 0x7050c0 }); } },
-  // ---------------- Summon (M04 / M05 / M06 / M03) and Hybrid (H02 / H04 / H01): authored for the families to come
+  // ---------------- Summon (M04 / M05 / M06 / M03) and Hybrid (H02 / H04 / H01). The Hybrid tree is Divine Knight's
+  // (K040; its Lv3 skill node swaps leech | stance for two self boons, see TREE_NODES), leech also serves Black Knight;
+  // no knight of the open families calls a minion, so the Summon tree waits for the summoner family
   brute: { ref: 'M04', desc: 'ลูกสมุนตัวใหญ่ขึ้น HP มากขึ้น',
     apply: d => { for (const e of d.effects) if (e.kind === 'summon') e.hpPct = r3(e.hpPct * 1.35); fx(d, { size: 1.3 }); } },
   fang: { ref: 'M05', desc: 'ลูกสมุนดุขึ้น พลังโจมตีมากขึ้น',
@@ -209,7 +215,61 @@ const TREE_ROLE: Record<string, Role> = { K018: 'Tank' };
 /** per-knight node pairs where the archetype's pair does not fit the kit. Tower Knight's skill guards the team
  *  from range only and nothing guards the knight itself, so a self-barrier (bulwark) outweighs a self-reflect
  *  (mirror) by far: its Lv3 node offers the two self-sustain branches and Lv5 the two strike-back ones */
-const TREE_NODES: Record<string, Partial<TreeNodes>> = { K017: { s3: ['bulwark', 'regen'], s5: ['riposte', 'mirror'] } };
+export const TREE_NODES: Record<string, Partial<TreeNodes>> = {
+  K017: { s3: ['bulwark', 'regen'], s5: ['riposte', 'mirror'] },
+  /** Gun Knight: its rune shot is a spell, so pierce (armour only) did nothing -> a twin shot instead (seal was
+   *  tried: silencing the floor-10 boss's spore shaman outweighed the burning wound by 40+ points) */
+  K026: { s3: ['echo', 'spread'] },
+  // ---- holy / dark / elemental: every swap below replaces a branch that would do nothing for the kit (pierce
+  // only cuts armour, so a spell ignores it; spread cannot widen a skill that already hits everyone; a second
+  // doom mark lighter than the skill's own changes nothing) or would only top up what the skill already does
+  // (silence on a sealing skill, execute on an executioner, regen / atk / blind / barrier the skill already lays)
+  /** Templar: the skill already seals (silence) -> its Lv3 B breaks armour instead */
+  K033: { s3: ['bindtight', 'breaker'] },
+  /** Dawn Knight / Saint Knight / Nature Knight: the ultimate already lays team regen -> a team ward in its place */
+  K034: { u3: ['wardall', 'aegis'] },
+  K039: { u3: ['wardall', 'aegis'] },
+  K057: { u3: ['wardall', 'aegis'] },
+  /** Radiant Knight: a spell (pierce does nothing to resist) -> dazzling light */
+  K035: { s3: ['blind', 'spread'] },
+  /** Oracle Knight: the ultimate already raises the team's attack -> foreseen blows bounce back */
+  K037: { u5: ['thorns', 'sanctum'] },
+  /** Seraph Knight: a heal with nothing against ailments, so the team cleanse (purify) outweighed a 12% bigger heal
+   *  by 14+ points against the poisoning floor-10 boss: its Lv3 skill node offers two answers to ailments (cure or
+   *  ward); the ultimate already shields the team -> damage cut instead of a second barrier, thorns at Lv5 */
+  K038: { s3: ['purify', 'wardall'], u3: ['regenfield', 'sanctum'], u5: ['warcry', 'thorns'] },
+  /** Tide Knight: the same pair as Seraph Knight's for a heal-all with no cleanse */
+  K053: { s3: ['purify', 'wardall'] },
+  /** Divine Knight (Hybrid): its skill deals no damage (leech) and already shields itself (stance) */
+  K040: { s3: ['mirror', 'regen'] },
+  /** Black Knight / Executioner: the ultimate already executes */
+  K041: { u3: ['leech', 'breaker'] },
+  K050: { u3: ['pierce', 'breaker'] },
+  /** Blood Knight: the skill already pays HP for rage -> a twin cut */
+  K044: { s5: ['echo', 'exploit'] },
+  /** Doom Knight: the ultimate already lays a heavier doom mark (doom does nothing); crush and terror on a curse
+   *  that reaches every foe pushed the Lv5 team speed-up past +20% at floor 40 -> blind | curse, breaker | bindtight */
+  K045: { u3: ['blind', 'curse'], u5: ['breaker', 'bindtight'] },
+  /** Abyss Knight: a spell that already hits everyone (pierce and spread both do nothing); terror instead of a
+   *  second shock so the two nodes differ */
+  K046: { s3: ['curse', 'shock'], u5: ['echo', 'terror'] },
+  /** Fallen Knight: the skill already cleanses the team, the ultimate already raises attack */
+  K048: { s3: ['overflow', 'sanctum'], u5: ['undying', 'wardall'] },
+  /** Flame Knight: the skill already burns -> the flame sweeps wider instead */
+  K051: { s3: ['pierce', 'gather'] },
+  /** Thunder Knight: a spell (pierce does nothing) -> a twin bolt (seal or blind on top of the bolt's own 40 break
+   *  broke the floor-40 boss in two casts instead of three: +12 points, +28% team speed) */
+  K055: { s3: ['echo', 'spread'] },
+  /** Frost Knight: silence on its frost bind left the floor-40 fight no faster than no pick (+2% vs +14% for every
+   *  other branch) -> blind at Lv3, exploit at Lv5; a breaker in place of terror's second hold on the boss */
+  K052: { s3: ['bindtight', 'blind'], s5: ['gather', 'exploit'], u5: ['doom', 'breaker'] },
+  /** Magma Knight: the ultimate already burns everyone -> molten rock cuts armour */
+  K058: { u5: ['echo', 'pierce'] },
+  /** Sand Knight: the skill already blinds (blind at Lv5 -> exploit). Its sand cone hits the boss and its escort
+   *  every cast, so seal held the boss back every cast (and doom fell 25 win points behind a break pick on the
+   *  floor-10 boss) -> two break picks at Lv3: a tighter bind | a heavier crush */
+  K060: { s3: ['bindtight', 'crush'], s5: ['gather', 'exploit'] },
+};
 
 /** Thai branch names per knight: s3 A|B, s5 A|B, u3 A|B, u5 A|B */
 export const TREE_NAMES: Record<string, string> = {
@@ -241,11 +301,53 @@ export const TREE_NAMES: Record<string, string> = {
   K023: 'ยิงไกลทะลวงเกราะ|ศรไฟไกล|ศรยาวเดิมพัน|ศรยาวซ้ำแผล|ศรทะลุฟ้าปลิดชีพ|ศรทะลุฟ้าเจาะเกราะ|ศรทะลุฟ้าคู่|ศรฟ้าเพลิง',
   K024: 'ทวนทะลวง|ทวนเพลิง|ทวนเลือด|ทวนซ้ำแผล|ฝนทวนปลิดชีพ|ฝนทวนเจาะเกราะ|ฝนทวนสองระลอก|ฝนทวนเพลิง',
   K025: 'ยิงทลายทะลวงเกราะ|ยิงทลายกระจาย|ศรยักษ์เดิมพัน|ศรยักษ์ซ้ำรอย|ลูกศรประหาร|ลูกศรทลายเกราะ|ลูกศรยักษ์คู่|ลูกศรกระจายแนว',
-  K026: 'กระสุนทะลวง|กระสุนเพลิง|กระสุนเลือด|กระสุนซ้ำจุดอ่อน|กระสุนประหาร|กระสุนเจาะเกราะ|กระสุนคู่|กระสุนระเบิดเพลิง',
+  K026: 'กระสุนรูนสองนัด|กระสุนเพลิง|กระสุนเลือด|กระสุนซ้ำจุดอ่อน|กระสุนประหาร|กระสุนเจาะเกราะ|กระสุนคู่|กระสุนระเบิดเพลิง',
   K027: 'ป้อมปืนหนา|ป้อมปืนสะท้อน|ปืนใหญ่ยิงสวน|ปืนใหญ่ซ่อมตัว|ปืนใหญ่ปราการ|ปืนใหญ่ผนึกภัย|ปืนใหญ่ไม่ล้ม|ปืนใหญ่หนามเหล็ก',
   K028: 'ศรเวทล้นเปี่ยม|ศรเวทชำระ|ศรเวทเร่งจังหวะ|ศรเวทส่งพลัง|ห่าศรเยียวยา|ห่าศรโล่ปริซึม|ห่าศรปลุกใจ|ห่าศรคุ้มภัย',
   K029: 'โซ่รัดแน่น|โซ่ปิดปาก|โซ่กวาดรวบ|โซ่สาดฝุ่น|โซ่กระแทก|โซ่ต้องสาป|โซ่หมายชีวิต|โซ่สยอง',
   K030: 'ศรวิญญาณทะลวง|ศรวิญญาณกัดกร่อน|ศรวิญญาณเลือด|ศรวิญญาณซ้ำแผล|ห่าศรภูตปลิดชีพ|ห่าศรภูตเจาะเกราะ|ห่าศรภูตสองระลอก|ห่าศรภูตเพลิง',
+  // holy
+  K031: 'แสงเยียวยาล้นเปี่ยม|แสงชำระมลทิน|คำภาวนาเร่งจังหวะ|คำภาวนาส่งพลัง|พรศักดิ์สิทธิ์ฟื้นฟู|โล่แสงศักดิ์สิทธิ์|แสงศรัทธาปลุกใจ|วิหารแสงคุ้มภัย',
+  K032: 'ดาบครูเสดทะลวงเกราะ|ดาบครูเสดเผาแผล|ดาบพลีโลหิต|ฟันซ้ำบาปเก่า|สงครามศักดิ์สิทธิ์ปลิดชีพ|สงครามศักดิ์สิทธิ์ทลายเกราะ|ครูเสดสองระลอก|เพลิงศักดิ์สิทธิ์คลุมลาน',
+  K033: 'ตราผนึกรัดแน่น|ตราผนึกทลายเกราะ|ผนึกกวาดรวบ|ผนึกแสงจ้า|ตราศักดิ์สิทธิ์กระแทก|ตราทัณฑ์สวรรค์|ตราพิพากษาหน่วงเวลา|ตราผนึกสยองขวัญ',
+  K034: 'อรุณเยียวยาล้นเปี่ยม|แสงอรุณชำระ|อรุณเร่งจังหวะ|อรุณส่งพลัง|ม่านรุ่งอรุณ|โล่ตะวันขึ้น|ตะวันปลุกใจ|อรุณคุ้มภัย',
+  K035: 'รัศมีแสงจ้า|ลำแสงแยกแฉก|รัศมีเผาผลาญตน|ลำแสงเจาะจุดอ่อน|รัศมีปลิดชีพ|รัศมีหลอมเกราะ|รัศมีสองระลอก|รัศมีเพลิงสุริยะ',
+  K036: 'คำตัดสินทะลวงเกราะ|คำตัดสินเผาแผล|คำพิพากษาแลกเลือด|ลงทัณฑ์ซ้ำบาป|วันพิพากษาปลิดชีพ|วันพิพากษาทลายเกราะ|พิพากษาสองครา|ไฟพิพากษา',
+  K037: 'นิมิตเยียวยา|นิมิตชำระ|นิมิตเร่งกาล|นิมิตส่งพลัง|คำทำนายฟื้นฟู|คำทำนายโล่แสง|คำทำนายย้อนภัย|คำทำนายคุ้มภัย',
+  K038: 'ขนปีกชำระ|ม่านปีกเซราฟ|ปีกเร่งลม|ปีกส่งพลัง|บทเพลงสวรรค์ฟื้นฟู|ปีกโอบคุ้มภัย|แตรสวรรค์ปลุกใจ|ปีกเซราฟย้อนภัย',
+  K039: 'มือนักบุญเยียวยา|น้ำมนต์ชำระ|บทสวดเร่งทัพ|บทสวดส่งพลัง|ม่านนักบุญ|โล่นักบุญ|ปาฏิหาริย์ปลุกใจ|ปาฏิหาริย์คุ้มภัย',
+  K040: 'ปฏิญาณกระจกเทพ|ปฏิญาณฟื้นกาย|ปฏิญาณเร่งทัพ|ปฏิญาณส่งพลัง|คำสาบานเทพปลิดชีพ|คำสาบานเทพทลายเกราะ|เทพโองการปลุกใจ|เทพโองการคุ้มภัย',
+  // dark
+  K041: 'ดาบดำทะลวงเกราะ|ดาบดำกวาดลาน|ดาบดำแลกเลือด|ดาบดำซ้ำแผล|ฟันดำกลืนเลือด|ฟันดำทลายเกราะ|ฟันดำสองระลอก|ความมืดคลุมลาน',
+  K042: 'ดาบทมิฬทะลวง|ดาบทมิฬเผาแผล|สัญญาโลหิตทมิฬ|ทมิฬซ้ำจุดอ่อน|ทมิฬปลิดชีพ|ทมิฬทลายเกราะ|ทมิฬสองคม|เพลิงทมิฬ',
+  K043: 'ดาบมรณะทะลวง|ดาบมรณะเปิดแผล|มรณะแลกเลือด|มรณะซ้ำแผล|เคียวมรณะปลิดชีพ|เคียวมรณะทลายเกราะ|มรณะสองครา|เพลิงนรกมรณะ',
+  K044: 'กรงเล็บโลหิตทะลวง|โลหิตเปิดแผล|โลหิตสองคม|โลหิตซ้ำแผล|ราชันโลหิตปลิดชีพ|ราชันโลหิตทลายเกราะ|ราชันโลหิตสองระลอก|เพลิงโลหิต',
+  K045: 'ตราหายนะรัดแน่น|ตราหายนะปิดปาก|หายนะแผ่ลาม|หายนะม่านมืด|วันสิ้นโลกม่านมืด|วันสิ้นโลกต้องสาป|วันสิ้นโลกทลายเกราะ|วันสิ้นโลกตรึงร่าง',
+  K046: 'ห้วงลึกต้องสาป|เปลวห้วงลึก|ห้วงลึกกลืนชีวิต|ห้วงลึกกัดแผล|ห้วงลึกปลิดชีพ|ห้วงลึกกัดกร่อนเกราะ|ห้วงลึกสองระลอก|ห้วงลึกสยองขวัญ',
+  K047: 'เกราะสยองหนา|เงาสยองสะท้อน|สยองสวนกลับ|เงามืดฟื้นกาย|ปราการสยองหนา|ม่านเงาสยอง|สยองไม่มีวันล้ม|หนามสยอง',
+  K048: 'ผู้ร่วงหล่นเยียวยา|ผู้ร่วงหล่นคุ้มภัย|คำสาบานแตกเร่งทัพ|คำสาบานแตกส่งพลัง|ปีกหักฟื้นฟู|โล่ปีกหัก|ร่วงแล้วไม่ล้ม|ม่านคำสาบานใหม่',
+  K049: 'คำสาปทะลวงเกราะ|คำสาปเผาแผล|คำสาปกินเลือด|คำสาปซ้ำแผล|คำสาปปลิดชีพ|คำสาปทลายเกราะ|คำสาปสองระลอก|คำสาปลามทั้งลาน',
+  K050: 'ขวานประหารทะลวง|ขวานประหารเปิดแผล|เพชฌฆาตกระหายเลือด|เพชฌฆาตจ้องจุดอ่อน|ดาบตัดหัวทะลุเกราะ|ลานประหารทลายเกราะ|ประหารสองครั้ง|ประหารด้วยเพลิง',
+  // elemental
+  K051: 'เปลวทะลวงเกราะ|วังวนเพลิง|เพลิงเผาตน|เพลิงซ้ำแผลไหม้|ไฟบรรลัยปลิดชีพ|ไฟหลอมเกราะ|ไฟบรรลัยสองระลอก|ทะเลเพลิง',
+  K052: 'น้ำแข็งรัดแน่น|หมอกน้ำแข็งพร่าตา|ธารน้ำแข็งกวาดรวบ|น้ำแข็งกัดแผล|ยุคน้ำแข็งกระแทก|ยุคน้ำแข็งต้องสาป|ผลึกน้ำแข็งระเบิด|ความหนาวทลายเกราะ',
+  K053: 'คลื่นชำระ|ม่านละอองคลื่น|กระแสเร่ง|กระแสส่งพลัง|ธารฟื้นฟู|โล่คลื่น|คลื่นปลุกใจ|ทะเลคุ้มภัย',
+  K054: 'ลมคมทะลวงเกราะ|พายุกวาดลาน|พายุเดิมพันเลือด|ลมกรีดซ้ำแผล|พายุปลิดชีพ|พายุฉีกเกราะ|พายุสองระลอก|พายุเพลิง',
+  K055: 'อัสนีสองสาย|อัสนีเผาแผล|อัสนีแลกเลือด|อัสนีซ้ำแผล|ฟ้าผ่าปลิดชีพ|ฟ้าผ่าทลายเกราะ|ฟ้าผ่าสองครา|ฟ้าผ่าไฟลุก',
+  K056: 'หินผาหนาขึ้น|หินผาสะท้อน|หินผาสวนกลับ|ผืนดินฟื้นกาย|แผ่นดินปราการ|แผ่นดินผนึกภัย|ขุนเขาไม่ล้ม|หนามหิน',
+  K057: 'พฤกษาเยียวยาล้นเปี่ยม|ละอองเกสรชำระ|ใบไม้ผลิเร่ง|รากไม้ส่งพลัง|ม่านเถาวัลย์|โล่เปลือกไม้|ป่าปลุกใจ|ป่าคุ้มภัย',
+  K058: 'ลาวาหลอมเกราะ|ลาวาทะลักทั้งลาน|แกนลาวาเดือด|ลาวาซ้ำแผลไหม้|ภูเขาไฟปลิดชีพ|ภูเขาไฟทลายเกราะ|ภูเขาไฟสองระลอก|หินหลอมทะลวงเกราะ',
+  K059: 'ผลึกหนาสองชั้น|ผลึกกระจกเงา|ผลึกสวนกลับ|ผลึกซ่อมตัว|ปราการผลึก|ม่านผลึก|ผลึกไม่แตก|หนามผลึก',
+  K060: 'ทรายดูดรัดแน่น|ทรายถล่มกระแทก|พายุทรายกวาดรวบ|ทรายกัดแผล|พายุทะเลทรายกระแทก|ทะเลทรายต้องสาป|ทรายดูดหายนะ|พายุทรายสยอง',
+};
+
+/** per-knight wording for a branch whose archetype words name the wrong element (slot = index into TREE_NAMES):
+ *  the lead-in before the colon is replaced, the mechanics after it stay the archetype's */
+export const TREE_LEAD: Record<string, Record<number, string>> = {
+  K033: { 3: 'แสงจ้า' },
+  K035: { 0: 'แสงจ้า' },
+  K045: { 3: 'ม่านมืด', 4: 'ม่านมืด' },
+  K052: { 1: 'หมอกน้ำแข็ง' },
 };
 
 export interface BranchChoice { key: string; branch: BranchDef; nameTh: string; /** the branch in words, for this knight's skill */ desc: string }
@@ -261,7 +363,9 @@ export function branchesAt(classId: string, t: TrackKey, node: Node): [BranchCho
   const base = SKILLS[c.skills[t === 's' ? 0 : 1]];
   return [0, 1].map(i => {
     const b = BRANCHES[pair[i]];
-    const desc = typeof b.desc === 'function' ? b.desc(base) : b.desc;
+    let desc = typeof b.desc === 'function' ? b.desc(base) : b.desc;
+    const lead = TREE_LEAD[classId]?.[at + i];
+    if (lead && desc.includes(':')) desc = lead + desc.slice(desc.indexOf(':'));
     return { key: pair[i], branch: b, nameTh: names[at + i] || desc.split(':')[0], desc };
   }) as [BranchChoice, BranchChoice];
 }

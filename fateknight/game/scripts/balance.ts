@@ -25,7 +25,7 @@
  *             contract torn)
  *   skills    skill levels / branches (core/skilltree.ts): each knight of the skill-tree families swapped into the
  *             reference party at level 1 vs skill Lv5 with every branch combination node by node (paired seeds),
- *             at the floor-10 boss and the floor-40 boss; plus a whole party of tree knights Lv1 vs Lv5
+ *             at the floor-10 boss and the floor-40 boss; plus whole parties of tree knights Lv1 vs Lv5 (TREE_PARTIES)
  *   all       everything above
  *
  * "natural mix": each knight's rarity is drawn from the summon odds (RARITY_ODDS) and its growth and
@@ -45,7 +45,7 @@ import { applyAwakening } from '../src/core/awakening';
 import { createSpar, sparWinner } from '../src/core/spar';
 import { stretchOf } from '../src/game/stretches';
 import { stageEncounter, TRIAL_STAGES, trialFamilies } from '../src/core/trials';
-import { branchesAt, hasTree, type SkillProg } from '../src/core/skilltree';
+import { branchesAt, hasTree, TREE_NODES, type SkillProg } from '../src/core/skilltree';
 
 // ------------------------------------------------------------------ jobs
 interface TeamSpec {
@@ -184,12 +184,14 @@ async function runAll(jobs: Job[]): Promise<Res[]> {
   return out;
 }
 
-/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600 REPEAT.B_GRAYFANG.atk=1.1 CLASS.K141.base.STR=9: try numbers without editing the source */
+/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600 REPEAT.B_GRAYFANG.atk=1.1 CLASS.K141.base.STR=9: try numbers without editing the source;
+ *  --set TREE.K045.s3=curse/seal: try another branch pair at a knight's node (core/skilltree.ts TREE_NODES) */
 let SETS: string[] = [];
 function applySets(sets: string[]) {
   for (const kv of sets) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
+    if (parts[0] === 'TREE') { (TREE_NODES[parts[1]] ??= {})[parts[2] as 's3'] = v.split('/') as [string, string]; continue; }
     let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS, CLASS: CLASSES } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
     for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
@@ -595,6 +597,14 @@ const SK_NODES = ['s3', 's5', 'u3', 'u5'];
 const flip = (code: string, i: number) => code.slice(0, i) + (code[i] === 'A' ? 'B' : 'A') + code.slice(i + 1);
 /** the tree party: one knight per role from the skill-tree families */
 const TREE_PARTY = ['K003', 'K001', 'K005', 'K021', 'K006'];
+/** whole parties of tree knights, by report key: the first three families (PARTY), then the holy / dark /
+ *  elemental knights in two line-ups of one tank, two damage dealers, a support and a control */
+const TREE_PARTIES: Record<string, string[]> = {
+  PARTY: TREE_PARTY,
+  PARTY2: ['K047', 'K032', 'K031', 'K035', 'K052'],
+  PARTY3: ['K040', 'K044', 'K039', 'K046', 'K060'],
+};
+const partySeed = (key: string, fk: string) => `${key === 'PARTY' ? 'party' : key.toLowerCase()}-${fk}`;
 /** --only K001,K021: limit the skills report to these knights */
 let ONLY: string[] = [];
 /** --l10 12: fight the floor-10 boss at this level instead of 10 (off the win-rate cliff of a weak swap party) */
@@ -614,9 +624,9 @@ async function reportSkills() {
       specs.push({ key: `${id} ${fk} ${code}`, seed: `${id}-${fk}`, job: { team: { classes: ids, level, rarity: RARITY, ...(p ? { sk: { [id]: p } } : {}) }, enc, floor, focus: id } });
     }
   }
-  for (const [fk, enc, floor, level] of fights) for (const code of ['L1', 'L5', 'AAAA', 'BBBB', 'ABAB', 'BABA']) {
+  for (const [pk, members] of Object.entries(TREE_PARTIES)) for (const [fk, enc, floor, level] of fights) for (const code of ['L1', 'L5', 'AAAA', 'BBBB', 'ABAB', 'BABA']) {
     const p = prog(code);
-    specs.push({ key: `PARTY ${fk} ${code}`, seed: `party-${fk}`, job: { team: { classes: arrange(TREE_PARTY), level, rarity: RARITY, ...(p ? { sk: Object.fromEntries(TREE_PARTY.map(c => [c, p])) } : {}) }, enc, floor } });
+    specs.push({ key: `${pk} ${fk} ${code}`, seed: partySeed(pk, fk), job: { team: { classes: arrange(members), level, rarity: RARITY, ...(p ? { sk: Object.fromEntries(members.map(c => [c, p])) } : {}) }, enc, floor } });
   }
   const raw = await batchRaw(specs);
   const A = (k: string) => agg(raw.get(k)!);
@@ -653,10 +663,12 @@ async function reportSkills() {
   const dps = gains.filter(g => CLASSES[g.id].role === 'DPS');
   console.log(`full Lv5 build vs Lv1 (best build per knight): team speed-up mean ${d(mean(fin.map(g => g.ttk)))}% max ${d(Math.max(...fin.map(g => g.ttk)))}% (${fin.length} cells with paired wins); `
     + `DPS own output per second mean ${d(mean(dps.map(g => g.own)))}% max ${d(Math.max(...dps.map(g => g.own)))}%`);
-  console.log(`\n### A whole party of skill-tree knights (${TREE_PARTY.join(' ')})\n\n| fight | build | win | ttk | speed vs L1 (paired) |\n|---|---|---|---|---|`);
-  for (const [fk] of fights) for (const code of ['L1', 'L5', 'AAAA', 'BBBB', 'ABAB', 'BABA']) {
-    const a = A(`PARTY ${fk} ${code}`);
-    console.log(`| ${fk} | ${code} | ${pct(a.win)} | ${sec(a.ttk)} | ${code === 'L1' ? '—' : d(1 / pairT(`PARTY ${fk} L1`, `PARTY ${fk} ${code}`) - 1) + '%'} |`);
+  for (const [pk, members] of Object.entries(TREE_PARTIES)) {
+    console.log(`\n### A whole party of skill-tree knights${pk === 'PARTY' ? '' : ` (${pk})`} (${members.join(' ')})\n\n| fight | build | win | ttk | speed vs L1 (paired) |\n|---|---|---|---|---|`);
+    for (const [fk] of fights) for (const code of ['L1', 'L5', 'AAAA', 'BBBB', 'ABAB', 'BABA']) {
+      const a = A(`${pk} ${fk} ${code}`);
+      console.log(`| ${fk} | ${code} | ${pct(a.win)} | ${sec(a.ttk)} | ${code === 'L1' ? '—' : d(1 / pairT(`${pk} ${fk} L1`, `${pk} ${fk} ${code}`) - 1) + '%'} |`);
+    }
   }
   void branchesAt;
   OUT.skills = summary;
@@ -670,14 +682,16 @@ async function reportSkCodes() {
   const codes = ['L1', ...(CODES.length ? CODES : ['L5', 'AAAA', 'BBBB']).filter(c => c !== 'L1')];
   const specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[] = [];
   for (const id of ONLY) for (const [fk, enc, floor, level] of fights) {
-    // 'PARTY': the tree party, every member on the build; 'PARTY:K006': the tree party with only K006 on it
+    // 'PARTY' (PARTY2, PARTY3): that tree party, every member on the build; 'PARTY:K006': the party with only K006 on it
     const party = id.startsWith('PARTY');
-    const lev = id.startsWith('PARTY:') ? [id.slice(6)] : TREE_PARTY;
-    const ids = arrange(party ? TREE_PARTY : REF.includes(id) ? REF : REF.map(x => (x === swapFor(id) ? id : x)));
+    const pk = id.split(':')[0];
+    const members = TREE_PARTIES[pk] ?? TREE_PARTY;
+    const lev = id.includes(':') ? [id.split(':')[1]] : members;
+    const ids = arrange(party ? members : REF.includes(id) ? REF : REF.map(x => (x === swapFor(id) ? id : x)));
     for (const code of codes) {
       const p = prog(code);
       const sk = p ? (party ? Object.fromEntries(lev.map(c => [c, p])) : { [id]: p }) : undefined;
-      specs.push({ key: `${id} ${fk} ${code}`, seed: `${party ? 'party' : id}-${fk}`, job: { team: { classes: ids, level, rarity: RARITY, ...(sk ? { sk } : {}) }, enc, floor, ...(party ? {} : { focus: id }) } });
+      specs.push({ key: `${id} ${fk} ${code}`, seed: party ? partySeed(pk, fk) : `${id}-${fk}`, job: { team: { classes: ids, level, rarity: RARITY, ...(sk ? { sk } : {}) }, enc, floor, ...(party ? {} : { focus: id }) } });
     }
   }
   const raw = await batchRaw(specs);

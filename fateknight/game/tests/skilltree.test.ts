@@ -9,6 +9,7 @@ import {
   BRANCHES, branchesAt, hasTree, LV_STEP, resolveSkill, ROLE_TREE, SKILL_COST, skillVariants, TREE_FAMILIES, TREE_NAMES, type TrackKey,
 } from '../src/core/skilltree';
 import { DEX_FAMILIES } from '../src/core/dex';
+import { openFamilies } from '../src/ui/skillUi';
 import { migrateProfile, newProfile, skillPick, skillReset, skillUpgrade, toRec, type Profile } from '../src/game/profile';
 
 const TREE = Object.keys(CLASSES).filter(hasTree);
@@ -26,10 +27,13 @@ function rich(): Profile {
 }
 
 describe('Skill tree: which knights', () => {
-  it('the first three families of the collection book, 30 knights, each with Thai names for all eight branches', () => {
-    expect(TREE_FAMILIES).toEqual(DEX_FAMILIES.slice(0, 3).map(([f]) => f));
-    expect(TREE_FAMILIES).toEqual(['martial', 'guardian', 'ranged']);
-    expect(TREE.length).toBe(30);
+  it('the first six families of the collection book, 60 knights, each with Thai names for all eight branches', () => {
+    expect(TREE_FAMILIES).toEqual(DEX_FAMILIES.slice(0, 6).map(([f]) => f));
+    expect(TREE_FAMILIES).toEqual(['martial', 'guardian', 'ranged', 'holy', 'dark', 'elemental']);
+    expect(TREE.length).toBe(60);
+    // the three families opened second: holy K031-K040, dark K041-K050, elemental K051-K060
+    ['holy', 'dark', 'elemental'].forEach((f, i) => expect(TREE.filter(id => CLASSES[id].family === f).sort(), f)
+      .toEqual(Array.from({ length: 10 }, (_, j) => `K0${31 + 10 * i + j}`)));
     for (const id of TREE) {
       const names = TREE_NAMES[id].split('|');
       expect(names.length, id).toBe(8);
@@ -39,8 +43,10 @@ describe('Skill tree: which knights', () => {
         expect(pair[0].key).not.toBe(pair[1].key);
       }
     }
-    expect(branchesAt('K031', 's', 3)).toBeUndefined();
-    expect(skillVariants('K031', full('A', 'A'))).toBeUndefined();
+    // the coming-soon note of the other families names the open ones
+    expect(openFamilies()).toBe('นักรบ ผู้พิทักษ์ ยิงไกล ศักดิ์สิทธิ์ ความมืด และธาตุ');
+    expect(branchesAt('K061', 's', 3)).toBeUndefined();
+    expect(skillVariants('K061', full('A', 'A'))).toBeUndefined();
   });
 });
 
@@ -84,7 +90,7 @@ describe('Skill tree: level scaling', () => {
 });
 
 describe('Skill tree: every branch changes behaviour and look', () => {
-  it('both branches of every node of all 30 knights differ from each other and from no pick, and are named', () => {
+  it('both branches of every node of all 60 knights differ from each other and from no pick, and are named', () => {
     for (const id of TREE) for (const t of ['s', 'u'] as TrackKey[]) for (const node of [3, 5] as const) {
       const other = node === 3 ? {} : { b3: 'A' as const };
       const none = resolveSkill(id, t, { lv: node, ...other });
@@ -223,13 +229,63 @@ describe('Skill tree: every branch changes behaviour and look', () => {
     expect(branchesAt('K003', 's', 3)!.map(c => c.key)).toEqual(ROLE_TREE.Tank.s3);
   });
 
+  it('no branch is a no-op for its knight: the cast with the branch lands differently from the cast without it', () => {
+    // a staged cast: armoured, resistant, half-dead foes that already carry an ailment, a hurt and poisoned caster,
+    // a hurt and weakened partner with its skill on cooldown and no energy; the outcome is every unit's state after
+    // the cast (HP, barrier, energy, cooldowns, statuses, buffs, place, break), with the same RNG on both sides
+    const cast = (id: string, d: SkillDef) => {
+      const which = d.ultimate ? 'ult' : 'skill';
+      const s = previewBattle({ knight: knightOf(id), slot: 0 }, which, `noop-${id}`);
+      const me = s.units.find(u => u.id === 'p0')!, mate = s.units.find(u => u.id === 'p2')!;
+      me.sv = { [d.id]: d };
+      me.hp = Math.floor(me.maxHp * 0.6);
+      me.statuses.push({ id: 'poison', time: 30, stacks: 1, power: 1, tick: 1 });
+      mate.statuses.push({ id: 'weaken', time: 30, stacks: 1, power: 0, tick: 1 });
+      mate.cd = { [mate.skills[0]]: 5 };
+      mate.energy = 0;
+      for (const e of s.units.filter(u => u.side === 'e')) {
+        e.hp = Math.floor(e.maxHp * 0.5);
+        e.armor = 60; e.resist = 40;
+        e.statuses.push({ id: 'poison', time: 30, stacks: 1, power: 1, tick: 1 });
+      }
+      applySkillNow(s, 'p0', d.id);
+      return JSON.stringify(s.units.map(u => [u.id, u.hp, u.barrier, Math.round(u.energy * 100), u.cd, u.statuses, u.buffs ?? [], Math.round(u.x), Math.round(u.y), u.brk ?? 0]));
+    };
+    // the detector sees the no-ops the per-knight node swaps exist for (the role-tree branch on the class skill)
+    const raw = (id: string, t: TrackKey, branch: string) => {
+      const d = JSON.parse(JSON.stringify(SKILLS[skillId(id, t)])) as SkillDef;
+      BRANCHES[branch].apply(d);
+      return cast(id, d);
+    };
+    const plain = (id: string, t: TrackKey) => cast(id, SKILLS[skillId(id, t)]);
+    expect(raw('K046', 's', 'pierce')).toBe(plain('K046', 's')); // a spell ignores armour piercing
+    expect(raw('K046', 's', 'spread')).toBe(plain('K046', 's')); // already hits everyone
+    expect(raw('K035', 's', 'pierce')).toBe(plain('K035', 's'));
+    expect(raw('K055', 's', 'pierce')).toBe(plain('K055', 's'));
+    expect(raw('K026', 's', 'pierce')).toBe(plain('K026', 's')); // Gun Knight's rune shot is a spell too
+    expect(raw('K045', 'u', 'doom')).toBe(plain('K045', 'u')); // a lighter doom mark on a heavier one
+    expect(raw('K001', 's', 'pierce')).not.toBe(plain('K001', 's'));
+    // every node of every tree knight, both picks, with the other node of the track either way
+    let n = 0;
+    for (const id of TREE) for (const t of ['s', 'u'] as TrackKey[]) for (const node of [3, 5] as const) {
+      for (const other of node === 3 ? [{}] : [{ b3: 'A' as const }, { b3: 'B' as const }]) {
+        const none = cast(id, resolveSkill(id, t, { lv: node, ...other }));
+        for (const b of ['A', 'B'] as const) {
+          expect(cast(id, resolveSkill(id, t, { lv: node, ...other, [node === 3 ? 'b3' : 'b5']: b })), `${id} ${t}${node}${b} ${JSON.stringify(other)}`).not.toBe(none);
+          n++;
+        }
+      }
+    }
+    expect(n).toBe(TREE.length * 12);
+  });
+
   it('every branch key in the role table exists, and the not-yet-used archetypes are authored', () => {
     for (const nodes of Object.values(ROLE_TREE)) for (const pair of Object.values(nodes)) for (const k of pair) expect(BRANCHES[k], k).toBeDefined();
   });
 });
 
 describe('Skill tree: the page shows what the engine does', () => {
-  it('branch damage, barrier and heal numbers match the engine (all 30 knights, every pick, both skills)', () => {
+  it('branch damage, barrier and heal numbers match the engine (all 60 knights, every pick, both skills)', () => {
     let checked = 0;
     for (const id of TREE) for (const [b3, b5] of [['A', 'A'], ['B', 'B'], ['A', 'B'], ['B', 'A']] as const) for (const which of ['skill', 'ult'] as const) {
       const sk = previewSkillId(id, which);
@@ -314,7 +370,7 @@ describe('Skill tree: profile', () => {
     poor.roster.push(q);
     poor.res.gold = 50;
     expect(skillUpgrade(poor, q.uuid, 's').ok).toBe(false);
-    const other = toRec(p, rollKnight(new Rng(seedState('o')), 'K031', 'o1', 1, 5));
+    const other = toRec(p, rollKnight(new Rng(seedState('o')), 'K061', 'o1', 1, 5));
     p.roster.push(other);
     expect(skillUpgrade(p, other.uuid, 's').ok).toBe(false);
     p.run = {} as Profile['run'];
