@@ -1406,7 +1406,7 @@ export class App {
     const slot = (m: Item | undefined, i: number) => m
       ? h(`div.fq-slot.mat`, { style: `--qc:${QCSS[m.quality]}`, title: m.name }, h('img', { src: itemImg(m), alt: '' }),
         h('button.x', { title: 'เอาออก', onclick: () => { this.fuseMats = this.fuseMats.filter(x => x !== m.id); this.render(); } }, '×'))
-      : h('div.fq-slot.mat.empty', { onclick: () => this.smithToList(), title: 'เลือกจากคลังด้านล่าง' }, `ว่าง ${i + 1}`);
+      : h('div.fq-slot.mat.open', { onclick: () => this.smithToList(), title: 'เลือกจากคลังด้านล่าง' }, `ว่าง ${i + 1}`);
     const eq = h('div.fq-eq', {},
       h('div.fq-slot.main', { style: `--qc:${QCSS[sel.quality]}` }, h('img', { src: itemImg(sel), alt: '' })),
       h('span.fq-op', {}, '+'), slot(mats[0], 0), h('span.fq-op', {}, '+'), slot(mats[1], 1), h('span.fq-op', {}, '➜'),

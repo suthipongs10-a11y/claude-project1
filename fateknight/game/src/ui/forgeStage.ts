@@ -105,7 +105,7 @@ export function forgeStage(o: StageOpts): HTMLElement {
   const L = layout();
   const play = !!o.show;
   const world = el('div', 'fs-world');
-  const stage = el('div', 'fstage' + (play ? ' play' : '') + (o.item ? '' : ' empty'), `--qc:${o.show?.qc ?? o.qc}`, world);
+  const stage = el('div', 'fstage' + (play ? ' play' : '') + (o.item ? '' : ' bare'), `--qc:${o.show?.qc ?? o.qc}`, world);
   if (play && o.onSkip) { stage.addEventListener('click', o.onSkip); stage.title = 'แตะเพื่อข้าม'; }
 
   world.append(el('div', 'fs-floor'));

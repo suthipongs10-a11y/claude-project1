@@ -39,7 +39,7 @@
 .fstage { container-type: inline-size; }
 .fs-flash { position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: 0; mix-blend-mode: screen;
   background: radial-gradient(circle at 64% 58%, #fff, color-mix(in srgb, var(--qc) 70%, transparent) 30%, transparent 70%); }
-.fs-cap { position: absolute; left: 50%; bottom: 7%; z-index: 7; transform: translateX(-50%); width: 86%; text-align: center; font-size: 13px; line-height: 1.35;
+.fs-cap { position: absolute; left: 50%; top: 4%; z-index: 7; transform: translateX(-50%); max-width: 90%; padding: 3px 12px; border-radius: 12px; background: #0a0d1acc; border: 1px solid #c79a3e66; text-align: center; font-size: 13px; line-height: 1.35;
   color: #f1e4c0; text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; }
 .fstage.play::after { content: 'แตะเพื่อข้าม'; position: absolute; right: 8px; top: 6px; z-index: 10; font-size: 11px; color: #ffffff99; text-shadow: 0 1px 2px #000; }
 @media (prefers-reduced-motion: reduce) { .fs-smith, .fstage .fs-mat img { animation: none !important; } }
@@ -49,7 +49,7 @@
 .fq-slot { --qc: #8e99b3; position: relative; width: 54px; height: 54px; border-radius: 8px; display: grid; place-items: center; cursor: default;
   background: radial-gradient(circle, color-mix(in srgb, var(--qc) 24%, transparent), #0b1128 70%); border: 2px solid color-mix(in srgb, var(--qc) 70%, #000); }
 .fq-slot img { width: 44px; height: 44px; filter: drop-shadow(0 2px 2px #000); }
-.fq-slot.empty { border: 2px dashed #6a7aa6; background: #0b112899; color: #8a98c0; font-size: 11px; line-height: 1.2; text-align: center; padding: 2px; }
+.fq-slot.open { border: 2px dashed #6a7aa6; background: #0b112899; color: #8a98c0; font-size: 11px; line-height: 1.2; text-align: center; padding: 2px; }
 .fq-slot.main::after { content: 'ชิ้นหลัก'; position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--dim); white-space: nowrap; }
 .fq-slot.mat::after { content: 'วัตถุดิบ'; position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--dim); white-space: nowrap; }
 .fk .fq-slot button.x { min-height: 0; min-width: 0; padding: 0; box-shadow: none; position: absolute; right: -7px; top: -7px; width: 20px; height: 20px; border-radius: 50%; background: #3a0e12; border: 1px solid #ff8080; color: #ffc0c0; font: 700 12px/18px Kanit, sans-serif; cursor: pointer; }
