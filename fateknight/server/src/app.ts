@@ -7,7 +7,7 @@ import type { Config } from './config.js';
 import { openDb, type DB } from './db.js';
 import { registerAuth } from './auth.js';
 import { registerSave } from './save.js';
-import { registerStatic } from './static.js';
+import { registerStatic, type StaticInfo } from './static.js';
 import { clientIp } from './net.js';
 import { registerState } from './state.js';
 import { Pool } from './pool.js';
@@ -18,6 +18,9 @@ import type { Engine } from './engine.js';
 import type { BattleState } from './shared.js';
 
 export interface Built { app: FastifyInstance; db: DB; pool?: Pool }
+
+/** the routes that read or change game state: these refuse a client from another release (409 client_outdated) */
+export const SKEW_CHECKED = /^\/api\/v1\/(?:cmd|state|save)(?:[/?]|$)/;
 
 export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ? ':memory:' : cfg.dataDir)): Promise<Built> {
   const app = Fastify({
@@ -66,7 +69,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   await app.register(cors, {
     origin: (origin, cb) => cb(null, !origin || cfg.allowedOrigins.includes(origin) ? (origin ?? false) : false),
     methods: ['GET', 'PUT', 'POST'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-FK-Build'],
     credentials: false,
     maxAge: 600,
   });
@@ -110,7 +113,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
     try { dbOk = (db.prepare('SELECT 1 AS ok').get() as { ok: number }).ok === 1; } catch { /* reported below */ }
     reply.header('cache-control', 'no-store');
     const verify = pool ? { workers: pool.size, queued: pool.queued, ...pool.stats } : { workers: 0 };
-    return reply.code(dbOk ? 200 : 503).send({ ok: dbOk, version: cfg.version, uptimeS: Math.round((Date.now() - started) / 1000), verify });
+    return reply.code(dbOk ? 200 : 503).send({ ok: dbOk, version: cfg.version, build: client?.build ?? null, uptimeS: Math.round((Date.now() - started) / 1000), verify });
   });
   /** server clock, so time-based features (tower sky schedule, events) cannot be changed with the device clock */
   app.get('/api/v1/time', async (_req, reply) => {
@@ -119,19 +122,35 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
     return { now, iso: new Date(now).toISOString() };
   });
 
+  // version skew (see static.ts): a page built from another release's client must reload before it
+  // touches game state, instead of sending commands the new rules (or battle sim) disagree with.
+  // Login, /me, /health and /time stay open so the page can still boot and show the prompt.
+  let client: StaticInfo | undefined;
+  app.addHook('preHandler', async (req, reply) => {
+    if (!client || !SKEW_CHECKED.test(req.url)) return;
+    const b = req.headers['x-fk-build'];
+    if (typeof b !== 'string' || b === client.build) return; // no header: an API-only / cross-origin client or a script
+    req.log.info({ clientBuild: b.slice(0, 40), build: client.build }, 'client outdated');
+    reply.header('cache-control', 'no-store');
+    return reply.code(409).send({ error: 'client_outdated', message: 'มีเวอร์ชันใหม่ — แตะเพื่อโหลดใหม่', build: client.build });
+  });
+
   registerAuth(app, db, cfg);
   registerSave(app, db, cfg);
   registerState(app, db, cfg, engine, ipHashOf as never);
-  await registerStatic(app, cfg.publicDir);
+  client = await registerStatic(app, cfg.publicDir, cfg.publicFallbackDirs);
 
-  // housekeeping: drop expired sessions / transfer codes once an hour
+  // housekeeping every 15 minutes: expired sessions / transfer codes, and stored command answers past their
+  // replay window. An answer is ~8.5 KB (it carries the profile delta) and is only ever replayed to a client
+  // retrying within seconds, so keeping it for hours instead of days is the difference between tens and
+  // hundreds of MB on disk at 100 daily players (measured, docs/EGGPACT_HOST_ANSWERS_TH.md).
   const sweep = () => {
     const now = Date.now();
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now);
     db.prepare('DELETE FROM transfer_codes WHERE expires_at < ?').run(now - 7 * 86_400_000);
-    db.prepare('DELETE FROM idempotency WHERE created_at < ?').run(now - 2 * 86_400_000);
+    db.prepare('DELETE FROM idempotency WHERE created_at < ?').run(now - cfg.idempotencyKeepHours * 3_600_000);
   };
-  const timer = setInterval(sweep, 3_600_000);
+  const timer = setInterval(sweep, 900_000);
   timer.unref();
   app.addHook('onClose', async () => { clearInterval(timer); });
 

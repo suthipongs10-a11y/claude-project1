@@ -15,6 +15,7 @@
     "backup": "node dist/backup.js",
     "admin": "node dist/admin.js",
     "bench": "node scripts/build.mjs bench && node dist/bench.js",
+    "load": "node scripts/build.mjs load && node dist/load.js",
     "public": "node scripts/prepare-public.mjs ../game/dist public"
   },
   "dependencies": {

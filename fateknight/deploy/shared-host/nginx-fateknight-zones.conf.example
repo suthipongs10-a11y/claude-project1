@@ -1,0 +1,14 @@
+# FATEKNIGHT - the two pieces nginx only accepts at http{} level.
+# Place as /etc/nginx/conf.d/fateknight-zones.conf (Ubuntu's nginx.conf includes conf.d/*.conf inside http{}).
+# Every name starts with fk_ / fateknight_ so nothing can clash with EggPact's configuration.
+# Port 8100 = PORT given to install-shared.sh (it prints this file with the real port filled in).
+
+# per-client-IP fence for /api/ only (the game server has its own, finer limits: 300 requests/min per IP,
+# 120 commands/min per account, 20 new guests/hour per IP). This one only stops floods before they reach Node.
+# $binary_remote_addr is the player's IP here because the server block resolves CF-Connecting-IP first.
+limit_req_zone $binary_remote_addr zone=fk_api:10m rate=10r/s;
+
+upstream fateknight_app {
+    server 127.0.0.1:8100;
+    keepalive 16;
+}

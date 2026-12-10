@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# ############################################################################################################
+# FRESH DEDICATED VPS ONLY — NEVER RUN THIS ON A SHARED MACHINE (e.g. the EggPact server).
+# It installs Caddy on ports 80/443, rewrites the ufw firewall, installs fail2ban, changes journald limits and
+# adds swap: it takes over the whole machine. For a machine that already runs other services use
+# deploy/shared-host/ (install-shared.sh + deploy-shared.sh, README_TH.md) instead.
+# ############################################################################################################
+#
 # FATEKNIGHT — one-time (and safely re-runnable) setup of a fresh Ubuntu 24.04 VPS.
 #
 #   sudo DOMAIN=example.online bash install.sh
@@ -40,6 +47,11 @@ log() { printf '\n\033[1;33m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die "run as root (sudo bash install.sh DOMAIN)"
+# a machine that already serves something on 80/443, or has the shared-host kit, is not a fresh VPS
+if [ -f /etc/fateknight/.shared-host-install ]; then die "this machine uses the shared-host kit (deploy/shared-host/): install.sh must not run here"; fi
+if [ "${I_AM_ON_A_FRESH_DEDICATED_VPS:-0}" != 1 ] && { systemctl is-active --quiet nginx 2>/dev/null || systemctl is-active --quiet apache2 2>/dev/null; }; then
+  die "nginx/apache is running here: this looks like a shared machine. Use deploy/shared-host/ instead (set I_AM_ON_A_FRESH_DEDICATED_VPS=1 only if you are sure)."
+fi
 [ -n "$DOMAIN" ] || die "usage: sudo DOMAIN=example.online bash install.sh"
 [[ "$DOMAIN" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,}$ ]] || die "DOMAIN looks wrong: $DOMAIN (use the bare name, no https://)"
 [[ "$SSH_PORT" =~ ^[0-9]+$ ]] || die "SSH_PORT must be a number"
@@ -491,7 +503,7 @@ cat <<EOF
   optional, pins this server's identity (recommended):
     VPS_KNOWN_HOSTS  the line(s) below
 EOF
-for k in /etc/ssh/ssh_host_ed25519_key.pub; do [ -f "$k" ] && echo "    $IP $(cut -d' ' -f1-2 "$k")"; done
+k=/etc/ssh/ssh_host_ed25519_key.pub; if [ -f "$k" ]; then echo "    $IP $(cut -d' ' -f1-2 "$k")"; fi
 if [ "$NEW_KEY" = 1 ]; then
   echo
   echo "  ---- VPS_SSH_KEY (shown once; also saved in $KEY, delete it after adding the secret) ----"

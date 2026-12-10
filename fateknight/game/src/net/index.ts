@@ -14,6 +14,7 @@
 import { onProfileSaved, PROFILE_KEY, useProfileKey, type Profile } from '../game/profile';
 import { Cloud, STATE_KEY } from './cloud';
 import { Authority, type StateReply } from './authority';
+import { buildId, isOutdated, reloadForUpdate, showUpdatePrompt } from './update';
 
 let cloud: Cloud | undefined;
 let auth: Authority | undefined;
@@ -50,11 +51,15 @@ const token = (): string | undefined => {
   try { return JSON.parse(localStorage.getItem(STATE_KEY) || '{}').token; } catch { return undefined; }
 };
 
+/** the page's build id goes with every call that touches game state (version skew, net/update.ts) */
+const build = buildId();
+const buildHeader = (): Record<string, string> => (build ? { 'x-fk-build': build } : {});
+
 async function get<T>(api: string, path: string, waitMs: number): Promise<{ status: number; body?: T }> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), waitMs);
   try {
-    const r = await fetch(api + path, { headers: { authorization: `Bearer ${token()}` }, signal: ctl.signal, cache: 'no-store', credentials: 'same-origin' });
+    const r = await fetch(api + path, { headers: { authorization: `Bearer ${token()}`, ...buildHeader() }, signal: ctl.signal, cache: 'no-store', credentials: 'same-origin' });
     return { status: r.status, body: await r.json().catch(() => undefined) };
   } finally { clearTimeout(t); }
 }
@@ -67,6 +72,7 @@ function goOnline(api: string, s: StateReply) {
   auth = new Authority(api, {
     fetch: (...a) => fetch(...a), token, profile: () => liveProfile(),
     notify: (m, bad) => ui.notify(m, bad), changed: () => ui.changed(),
+    build, outdated: showUpdatePrompt,
   });
   auth.adopt(s);
   const a = auth;
@@ -87,6 +93,8 @@ export async function bootCloud(waitMs = 4000): Promise<void> {
       if (me.status === 200 && me.body?.online) {
         const s = await get<StateReply>(api, '/state', waitMs);
         if (s.status === 200 && s.body) return goOnline(api, s.body);
+        // this page raced a deploy: reload once into the new release (nothing has started yet)
+        if (isOutdated(s.status, s.body) && reloadForUpdate()) return new Promise<void>(() => {});
         throw new Error('state');
       }
       if (me.status === 200) localStorage.removeItem(ONLINE_FLAG_KEY);
@@ -94,8 +102,11 @@ export async function bootCloud(waitMs = 4000): Promise<void> {
       if (localStorage.getItem(ONLINE_FLAG_KEY)) { offlineFallback = true; return; } // never sync the offline save into it
     }
   }
-  cloud = new Cloud(api, { fetch: (...a) => fetch(...a), storage: localStorage, profileKey: PROFILE_KEY, reload: () => location.reload() });
-  const c = cloud;
+  const c: Cloud = cloud = new Cloud(api, {
+    fetch: (...a) => fetch(...a), storage: localStorage, profileKey: PROFILE_KEY, reload: () => location.reload(),
+    // at boot (nothing started yet) reload once by itself; once the game runs, ask with the banner
+    build, outdated: () => { if (c.gameRunning || !reloadForUpdate()) showUpdatePrompt(); },
+  });
   onProfileSaved(() => c.markDirty());
   const hidden = () => { if (document.visibilityState === 'hidden') void c.flush(); };
   document.addEventListener('visibilitychange', hidden);

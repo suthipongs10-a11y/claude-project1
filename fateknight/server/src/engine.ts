@@ -13,6 +13,7 @@
  * the client view (delta), so the client can patch its copy without downloading the whole profile.
  */
 import { createHash } from 'node:crypto';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { DB } from './db.js';
 import { anyBattle, COMMANDS, DURING_BATTLE, DURING_RUN, pendingBattle } from './commands.js';
 import { signal, snap, writeLedger } from './ledger.js';
@@ -32,6 +33,14 @@ export interface Engine {
 }
 export interface CmdInput { account: string; ipHash?: string; cmd: string; args: unknown; baseRev: number; key: string }
 export interface CmdAnswer { status: number; body: Record<string, unknown>; replay?: boolean }
+
+/**
+ * Stored answers for replay are deflated: an answer carries the profile delta (a tower step sends the whole
+ * run with its battle state), ~8.5 KB of JSON on average, ~1 KB deflated. Rows written as plain JSON text
+ * (before this) are still read.
+ */
+export const packAnswer = (body: unknown): Buffer => deflateRawSync(JSON.stringify(body), { level: 1 });
+export const unpackAnswer = (v: string | Buffer): Record<string, unknown> => JSON.parse(typeof v === 'string' ? v : inflateRawSync(v).toString('utf8'));
 
 const argsHash = (cmd: string, args: unknown, baseRev: number) => createHash('sha256').update(`${cmd}\n${baseRev}\n${JSON.stringify(args)}`).digest('hex');
 
@@ -66,13 +75,13 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
   const hash = argsHash(inp.cmd, inp.args, inp.baseRev);
   const qIdem = db.prepare('SELECT cmd, args_hash, status, response FROM idempotency WHERE account_id = ? AND key = ?');
   const replay = (): CmdAnswer | undefined => {
-    const r = qIdem.get(inp.account, inp.key) as { cmd: string; args_hash: string; status: number; response: string } | undefined;
+    const r = qIdem.get(inp.account, inp.key) as { cmd: string; args_hash: string; status: number; response: string | Buffer } | undefined;
     if (!r) return undefined;
     if (r.args_hash !== hash) {
       signal(db, 'idempotency_conflict', { account: inp.account, ipHash: inp.ipHash, detail: { cmd: inp.cmd, prev: r.cmd } });
       return { status: 409, body: { error: 'idempotency_conflict', message: 'this Idempotency-Key was used for another request' } };
     }
-    return { status: r.status, body: JSON.parse(r.response), replay: true };
+    return { status: r.status, body: unpackAnswer(r.response), replay: true };
   };
   const early = replay();
   if (early) return early;
@@ -119,7 +128,7 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
         ipHash: inp.ipHash, idemKey: inp.key, note: note ?? (ok ? undefined : msgOf(ret)), ts: now });
       const body = { ok, rev, ret: redact(ret, p, inp.account), msg: msgOf(ret), ...(delta ? { delta } : {}), ...extra };
       db.prepare('INSERT INTO idempotency (account_id, key, cmd, args_hash, status, response, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .run(inp.account, inp.key, inp.cmd, hash, 200, JSON.stringify(body), now);
+        .run(inp.account, inp.key, inp.cmd, hash, 200, packAnswer(body), now);
       return { status: 200, body };
     };
     const impossible = (why: string) => {

@@ -112,3 +112,39 @@ describe('Authority', () => {
     expect((await a)?.ok).toBe(true);
   });
 });
+
+describe('version skew (a new release went live while this page was open)', () => {
+  it('sends the page build id; a client_outdated answer asks for a reload: no retry, no resync, no error toast', async () => {
+    const calls: { path: string; headers: Record<string, string> }[] = [];
+    const notes: string[] = [];
+    let outdated = 0;
+    const fetch = (async (url: string, init: RequestInit = {}) => {
+      calls.push({ path: url.replace('https://api.test/api/v1', ''), headers: init.headers as Record<string, string> });
+      return { ok: false, status: 409, json: async () => ({ error: 'client_outdated', message: 'มีเวอร์ชันใหม่ — แตะเพื่อโหลดใหม่', build: 'NEW' }) } as Response;
+    }) as typeof globalThis.fetch;
+    const p = fresh();
+    const auth = new Authority('https://api.test/api/v1', {
+      fetch, token: () => 't', profile: () => p, notify: m => notes.push(m), changed: () => {}, retryMs: [0, 0], build: 'OLD', outdated: () => outdated++,
+    });
+    auth.adopt({ rev: 3, serverTime: 0, profile: structuredClone(p) });
+    expect(await auth.run('battleFinish', { claim: { result: 'win' } })).toBeUndefined();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].path).toBe('/cmd');
+    expect(calls[0].headers['x-fk-build']).toBe('OLD');
+    expect(outdated).toBe(1);
+    expect(notes).toEqual([]);
+    expect(auth.status).toBe('error');
+    expect(await auth.resync()).toBe(false);
+    expect(outdated).toBe(2);
+  });
+
+  it('no build id (Cloudflare Pages build / API-only): no header', async () => {
+    let headers: Record<string, string> = {};
+    const fetch = (async (_url: string, init: RequestInit = {}) => { headers = init.headers as Record<string, string>; return { ok: true, status: 200, json: async () => ({ ok: true, rev: 4, ret: null }) } as Response; }) as typeof globalThis.fetch;
+    const p = fresh();
+    const auth = new Authority('https://api.test/api/v1', { fetch, token: () => 't', profile: () => p, notify: () => {}, changed: () => {} });
+    auth.adopt({ rev: 3, serverTime: 0, profile: structuredClone(p) });
+    await auth.run('summon', { n: 1 });
+    expect('x-fk-build' in headers).toBe(false);
+  });
+});

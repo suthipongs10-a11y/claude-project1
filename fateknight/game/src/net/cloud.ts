@@ -11,6 +11,7 @@
  * replaced copy is always kept as a local backup (BACKUP_KEY).
  */
 import { addBackup, BACKUP_KEY, pickWinner, type Backup, type SaveLike } from './merge';
+import { isOutdated } from './update';
 
 export type NetStatus = 'connecting' | 'synced' | 'pending' | 'saving' | 'offline' | 'error';
 
@@ -33,6 +34,10 @@ export interface Deps {
   reload: () => void;
   debounceMs?: number;
   timeoutMs?: number;
+  /** this page's build id (<meta name="fk-build">), sent as X-FK-Build */
+  build?: string;
+  /** the server runs another release: ask the player to reload (net/update.ts) */
+  outdated?: () => void;
 }
 
 export class ApiError extends Error {
@@ -75,6 +80,7 @@ export class Cloud {
       const headers: Record<string, string> = {};
       if (body !== undefined) headers['content-type'] = 'application/json';
       if (auth && this.st.token) headers.authorization = `Bearer ${this.st.token}`;
+      if (this.d.build) headers['x-fk-build'] = this.d.build;
       const json = body === undefined ? undefined : JSON.stringify(body);
       const r = await this.d.fetch(this.api + path, {
         method, headers, body: json, signal: ctl.signal, credentials: 'same-origin', cache: 'no-store',
@@ -149,9 +155,20 @@ export class Cloud {
       if (this.st.dirty) await this.flush();
       else this.set('synced');
     } catch (e) {
+      if (this.outdated(e)) return;
       this.set(e instanceof ApiError ? 'error' : 'offline');
       this.scheduleRetry();
     }
+  }
+
+  /** the server runs another release: stop syncing (the local save stays) and ask for a reload */
+  private outdated(e: unknown): boolean {
+    if (!(e instanceof ApiError) || !isOutdated(e.status, e.body)) return false;
+    clearTimeout(this.timer); clearTimeout(this.retry);
+    this.frozen = true; // no more uploads from this page: the save stays in this browser until the reload
+    this.set('error');
+    this.d.outdated?.();
+    return true;
   }
 
   /**
@@ -229,6 +246,7 @@ export class Cloud {
         this.set('synced');
         return;
       }
+      if (this.outdated(e)) return;
       if (e instanceof ApiError && e.status === 401 && attempt < 1) {
         this.st = { rev: 0, dirty: true }; this.persist();
         return this.upload(attempt + 1);

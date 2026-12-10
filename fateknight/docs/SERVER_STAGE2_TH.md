@@ -28,8 +28,8 @@
 | ตาราง | ใช้ทำอะไร |
 |---|---|
 | `profiles` | โปรไฟล์ออนไลน์ (JSON ทั้งก้อน) + `rev` + `origin` (`new`/`import`) — เขียนแบบ `UPDATE … WHERE rev = ?` |
-| `ledger` | append-only (trigger ห้าม UPDATE/DELETE): บัญชี, คำสั่ง, args, ok, rev ก่อน/หลัง, ยอดทรัพยากรก่อน/หลัง, id ไอเทม/อัศวินที่เข้า/ออก, ref, ip hash, idempotency key, note |
-| `idempotency` | คำตอบของคำสั่งที่ทำแล้ว (เก็บ 2 วัน) ต่อ `(account, key)` + hash ของ args |
+| `ledger` | append-only (trigger ห้าม UPDATE/DELETE ยกเว้นงานเก็บย้อนหลัง: งานสำรองรายวันลบแถวที่เก่ากว่า `LEDGER_KEEP_DAYS` = 90 วัน หลังสำรองสำเร็จ ทีละ 500 แถว — `src/retention.ts`, เก็บแถวของ escrow ที่ยังเปิดอยู่เสมอ): บัญชี, คำสั่ง, args, ok, rev ก่อน/หลัง, ยอดทรัพยากรก่อน/หลัง, id ไอเทม/อัศวินที่เข้า/ออก, ref, ip hash, idempotency key, note |
+| `idempotency` | คำตอบของคำสั่งที่ทำแล้ว (เก็บ 6 ชั่วโมง, `IDEMPOTENCY_KEEP_HOURS`; ลบทุก 15 นาที) ต่อ `(account, key)` + hash ของ args |
 | `battles` | เวลาที่เซิร์ฟเวอร์ออกการต่อสู้ (จับรายงานผลเร็วเกินจริง) |
 | `holds`, `sinks` | escrow (ข้อ 10) และค่าธรรมเนียมที่ออกจากระบบ |
 | `signals` | สัญญาณผิดปกติ (บันทึกอย่างเดียว) |
