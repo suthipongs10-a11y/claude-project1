@@ -45,7 +45,7 @@ describe('Skill tree: which knights', () => {
 });
 
 describe('Skill tree: level scaling', () => {
-  it('each level adds 4% to damage / heal / barrier / buff sizes; durations, cooldowns and targets stay', () => {
+  it('each level adds LV_STEP (2.5%) to damage / heal / barrier / buff sizes; durations, cooldowns and targets stay', () => {
     for (const id of TREE) for (const t of ['s', 'u'] as TrackKey[]) {
       const base = SKILLS[skillId(id, t)];
       for (const lv of [2, 3, 4, 5]) {
@@ -69,7 +69,7 @@ describe('Skill tree: level scaling', () => {
     expect(resolveSkill('K001', 's', { lv: 1 })).toBe(SKILLS.SK_SWORD_01);
   });
 
-  it('a level-5 knight deals 16% more skill damage than the same knight at level 1 (engine)', () => {
+  it('a level-5 knight deals 10% more skill damage than the same knight at level 1 (engine)', () => {
     const hitOf = (sk?: SkillProg) => {
       const s = previewBattle({ knight: knightOf('K001', sk), slot: 0 }, 'skill', 'lv');
       s.units.find(x => x.id === 'p0')!.crit = 0;
@@ -77,8 +77,9 @@ describe('Skill tree: level scaling', () => {
       return ev.filter(e => e.t === 'damage').reduce((a, e) => a + (e.t === 'damage' ? e.amount : 0), 0);
     };
     const r = hitOf({ s: { lv: 5 } }) / hitOf();
-    expect(r).toBeGreaterThan(1.1);
-    expect(r).toBeLessThan(1.22);
+    expect(LV_STEP).toBe(0.025);
+    expect(r).toBeGreaterThan(1.06);
+    expect(r).toBeLessThan(1.15);
   });
 });
 
@@ -149,9 +150,9 @@ describe('Skill tree: every branch changes behaviour and look', () => {
     expect(buffs(cast({ u: { lv: 5, b3: 'A', b5: 'A' } }, 'ult'), 'p0')).toContain('undying');
   });
 
-  it('engine: a ranged support releases team haste / energy on cast (variants only), purify cleanses the team', () => {
+  it('engine: a ranged support releases team haste / energy on cast, purify cleanses the team', () => {
     // K028 (ranged support): tempo = cooldowns of the team run ahead, battery = energy for the team;
-    // the class skill itself keeps its old behaviour (no team haste / energy from an unlevelled K028)
+    // its class skill has neither, so an unbranched Lv5 K028 gives the team nothing extra
     const run = (sk?: SkillProg) => {
       const s = previewBattle({ knight: knightOf('K028', sk), slot: 0 }, 'skill', 'sup');
       const mate = s.units.find(u => u.id === 'p2')!;
@@ -193,6 +194,33 @@ describe('Skill tree: every branch changes behaviour and look', () => {
     const crush = resolveSkill('K029', 'u', { lv: 3, b3: 'A' }).effects.find(e => e.kind === 'stagger');
     const plain = resolveSkill('K029', 'u', { lv: 3 }).effects.find(e => e.kind === 'stagger');
     expect(crush?.kind === 'stagger' && crush.brk > (plain?.kind === 'stagger' ? plain.brk : 0)).toBe(true);
+  });
+
+  it('tuned branches: a second charge on a vow that already lays undying, a sweeping hook jars a boss less, Tower Knight node pairs', () => {
+    // Immortal Knight's vow already holds undying: the branch adds a charge to it rather than a self-only copy
+    const vow = resolveSkill('K020', 'u', { lv: 5, b3: 'A', b5: 'A' });
+    const uds = vow.effects.filter(e => e.kind === 'buff' && e.buff === 'undying');
+    expect(uds.length).toBe(1);
+    expect(uds[0].kind === 'buff' && uds[0].charges).toBe(2);
+    expect(branchesAt('K020', 'u', 5)![0].desc).toContain('2 ครั้ง');
+    // a tank ult without undying still gets the self-only one
+    expect(resolveSkill('K003', 'u', { lv: 5, b3: 'A', b5: 'A' }).effects.some(e => e.kind === 'buff' && e.buff === 'undying' && e.to === 'self')).toBe(true);
+    // gather on a hook: one more foe, and a boss caught in the sweep gains less break than a hooked one
+    const sweep = resolveSkill('K006', 's', { lv: 5, b3: 'A', b5: 'A' });
+    expect(sweep.target).toBe('enemy_line2');
+    expect(sweep.effects.find(e => e.kind === 'pull')).toEqual({ kind: 'pull', brk: 12 });
+    expect(SKILLS.SK_HALB_01.effects.find(e => e.kind === 'pull')).toEqual({ kind: 'pull' });
+    const brkOf = (sk?: SkillProg) => {
+      const s = createBattle([{ knight: knightOf('K006', sk), slot: 0 }], ENCOUNTERS.find(e => e.id === 'F10_BOSS')!, 10, 'hook');
+      const boss = s.units.find(u => u.boss)!;
+      applySkillNow(s, 'p0', 'SK_HALB_01', [boss.id]);
+      return boss.brk ?? 0;
+    };
+    expect(brkOf({ s: { lv: 5, b3: 'A', b5: 'A' } })).toBeLessThan(brkOf({ s: { lv: 5, b3: 'A' } }));
+    // Tower Knight: the two self-sustain branches at Lv3, the two strike-back ones at Lv5
+    expect(branchesAt('K017', 's', 3)!.map(c => c.key)).toEqual(['bulwark', 'regen']);
+    expect(branchesAt('K017', 's', 5)!.map(c => c.key)).toEqual(['riposte', 'mirror']);
+    expect(branchesAt('K003', 's', 3)!.map(c => c.key)).toEqual(ROLE_TREE.Tank.s3);
   });
 
   it('every branch key in the role table exists, and the not-yet-used archetypes are authored', () => {

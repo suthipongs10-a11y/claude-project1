@@ -74,6 +74,23 @@ describe('Mechanical mechanics', () => {
     expect(ev.some(e => e.t === 'status' && e.status === 'stun')).toBe(true);
   });
 
+  it('Gear Lock (a ranged attack) winds the allies forward in a real fight, not only from applySkillNow', () => {
+    // the ranged release used to drop ally-directed effects that carry `to` (haste / energy / cleanse) and the
+    // projectile's arrival skips them too, so the team haste never landed
+    const s = createBattle(team(['K143', 'K001']), enc('F1_A'), 1, 'clk-tick');
+    const me = unit(s, 'p0'), mate = unit(s, 'p1');
+    let hasted = 0, cast = false;
+    for (let i = 0; i < 60 * 20 && !hasted; i++) {
+      for (const e of tick(s)) {
+        if (e.t === 'strike' && e.unit === 'p0' && e.skill === 'SK_CLOCK_01') cast = true;
+        if (e.t === 'boon' && e.boon === 'haste' && e.unit === mate.id) hasted++;
+      }
+      me.energy = 0; // keep the ultimate (which hastes too) out of it
+    }
+    expect(cast).toBe(true);
+    expect(hasted).toBeGreaterThan(0);
+  });
+
   it('Nano Repair heals the weakest ally and shields them', () => {
     const s = createBattle(team(['K148', 'K001']), enc('F1_A'), 1, 'nano');
     const ally = unit(s, 'p1');

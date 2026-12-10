@@ -571,18 +571,29 @@ async function reportAwaken() {
 
 // ------------------------------------------------------------------ skill levels / branches
 /** a knight's tracks at Lv5 with the picks spelled s3 s5 u3 u5 (e.g. 'ABBA'); 'L1' = untouched */
-const prog = (code: string): SkillProg | undefined => code === 'L1' ? undefined : code === 'L5' ? { s: { lv: 5 }, u: { lv: 5 } }
-  : { s: { lv: 5, b3: code[0] as 'A' | 'B', b5: code[1] as 'A' | 'B' }, u: { lv: 5, b3: code[2] as 'A' | 'B', b5: code[3] as 'A' | 'B' } };
+const prog = (code: string): SkillProg | undefined => {
+  if (code === 'L1') return undefined;
+  if (code === 'L5') return { s: { lv: 5 }, u: { lv: 5 } };
+  // 'AB-A': '-' = level 5 with no pick at that node; a '/s' or '/u' suffix levels that track only
+  const [c, only] = code.split('/');
+  const pk = (x: string) => (x === 'A' || x === 'B' ? x : undefined);
+  const tr = (a: string, b: string) => ({ lv: 5, ...(pk(a) ? { b3: pk(a) } : {}), ...(pk(b) ? { b5: pk(b) } : {}) });
+  return { ...(only !== 'u' ? { s: tr(c[0], c[1]) } : {}), ...(only !== 's' ? { u: tr(c[2], c[3]) } : {}) };
+};
 const SK_NODES = ['s3', 's5', 'u3', 'u5'];
 const flip = (code: string, i: number) => code.slice(0, i) + (code[i] === 'A' ? 'B' : 'A') + code.slice(i + 1);
 /** the tree party: one knight per role from the skill-tree families */
 const TREE_PARTY = ['K003', 'K001', 'K005', 'K021', 'K006'];
 /** --only K001,K021: limit the skills report to these knights */
 let ONLY: string[] = [];
+/** --l10 12: fight the floor-10 boss at this level instead of 10 (off the win-rate cliff of a weak swap party) */
+let L10 = 10;
+/** --l40 44: the same for the floor-40 boss */
+let L40 = 40;
 
 async function reportSkills() {
   const tree = SUMMON_POOL.filter(hasTree).filter(id => !ONLY.length || ONLY.includes(id));
-  const fights: [string, string, number, number][] = [['F10', BOSS10, 10, 10], ['F40', stretchOf(40).bigBoss, 40, 40]];
+  const fights: [string, string, number, number][] = [['F10', BOSS10, 10, L10], ['F40', stretchOf(40).bigBoss, 40, L40]];
   const codes = ['L1', 'L5', 'AAAA', 'BAAA', 'ABAA', 'AABA', 'AAAB', 'BBBB'];
   const specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[] = [];
   for (const id of tree) for (const [fk, enc, floor, level] of fights) {
@@ -606,15 +617,15 @@ async function reportSkills() {
     return both.length ? both.reduce((s0, [x, y]) => s0 + y.time / x.time, 0) / both.length : NaN;
   };
   const d = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}` : '—');
-  console.log(`\n## Skill levels and branches (rarity ${RARITY}, n=${N} paired seeds per cell; F10 = ${BOSS10} at L10, F40 = ${stretchOf(40).bigBoss} at L40)`);
-  console.log('\nBranch nodes: win-rate difference B − A in points / TTK ratio B ÷ A − 1 in % (other nodes held at A; skill Lv5)\n');
-  console.log('| knight | role | fight | L1 win | Lv5 AAAA win | s3 | s5 | u3 | u5 | worst |Δwin| | L5 vs L1 team TTK | L5 vs L1 own output |\n|---|---|---|---|---|---|---|---|---|---|---|---|');
+  console.log(`\n## Skill levels and branches (rarity ${RARITY}, n=${N} paired seeds per cell; F10 = ${BOSS10} at L${L10}, F40 = ${stretchOf(40).bigBoss} at L${L40})`);
+  console.log('\nBranch nodes: win-rate difference B − A in points / TTK ratio B ÷ A − 1 in % / boss HP left B − A in points (other nodes held at A; skill Lv5)\n');
+  console.log('| knight | role | fight | L1 win | Lv5 AAAA win | s3 | s5 | u3 | u5 | worst |Δwin| | L5 vs L1 team TTK | L5 vs L1 own output | best-build win |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   const worst: number[] = [], gains: { id: string; fk: string; ttk: number; own: number }[] = [];
   const summary: Record<string, unknown> = {};
   for (const id of tree) for (const [fk] of fights) {
     const k = (c: string) => `${id} ${fk} ${c}`;
     const base = A(k('AAAA'));
-    const cells = SK_NODES.map((_, i) => { const f = flip('AAAA', i); const b = A(k(f)); return { dw: b.win - base.win, dt: pairT(k('AAAA'), k(f)) - 1 }; });
+    const cells = SK_NODES.map((_, i) => { const f = flip('AAAA', i); const b = A(k(f)); return { dw: b.win - base.win, dt: pairT(k('AAAA'), k(f)) - 1, dl: b.left - base.left }; });
     const w = Math.max(...cells.map(c => Math.abs(c.dw)));
     worst.push(w);
     // strongest full build vs level 1 (the best of AAAA / single flips / BBBB)
@@ -623,7 +634,7 @@ async function reportSkills() {
     const tt = 1 / pairT(k('L1'), k(best)) - 1, ow = own(k(best)) / own(k('L1')) - 1;
     gains.push({ id, fk, ttk: tt, own: ow });
     summary[`${id} ${fk}`] = { cells, l1: A(k('L1')), aaaa: base, best, ttkGain: tt, ownGain: ow };
-    console.log(`| ${id} ${CLASSES[id].name} | ${CLASSES[id].role} | ${fk} | ${pct(A(k('L1')).win)} | ${pct(base.win)} | ${cells.map(c => `${d(c.dw)}pp / ${d(c.dt)}%`).join(' | ')} | ${(w * 100).toFixed(0)}pp | ${d(tt)}% (${best}) | ${d(ow)}% |`);
+    console.log(`| ${id} ${CLASSES[id].name} | ${CLASSES[id].role} | ${fk} | ${pct(A(k('L1')).win)} | ${pct(base.win)} | ${cells.map(c => `${d(c.dw)}pp / ${d(c.dt)}% / ${d(c.dl)}hp`).join(' | ')} | ${(w * 100).toFixed(0)}pp | ${d(tt)}% (${best}) | ${d(ow)}% | ${pct(A(k(best)).win)} |`);
   }
   const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
   console.log(`\nworst node |Δwin| per knight: mean ${(mean(worst) * 100).toFixed(1)}pp, max ${(Math.max(...worst) * 100).toFixed(0)}pp`);
@@ -638,6 +649,39 @@ async function reportSkills() {
   }
   void branchesAt;
   OUT.skills = summary;
+}
+
+/** skcodes --only K006 [--codes L1,L5,AAAA,A---/s] [--fk F40] [--l10 12]: any builds of the given knights, paired vs L1 */
+let CODES: string[] = [];
+let FK: string[] = [];
+async function reportSkCodes() {
+  const fights = ([['F10', BOSS10, 10, L10], ['F40', stretchOf(40).bigBoss, 40, L40]] as [string, string, number, number][]).filter(f => !FK.length || FK.includes(f[0]));
+  const codes = ['L1', ...(CODES.length ? CODES : ['L5', 'AAAA', 'BBBB']).filter(c => c !== 'L1')];
+  const specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[] = [];
+  for (const id of ONLY) for (const [fk, enc, floor, level] of fights) {
+    // 'PARTY': the tree party, every member on the build; 'PARTY:K006': the tree party with only K006 on it
+    const party = id.startsWith('PARTY');
+    const lev = id.startsWith('PARTY:') ? [id.slice(6)] : TREE_PARTY;
+    const ids = arrange(party ? TREE_PARTY : REF.includes(id) ? REF : REF.map(x => (x === swapFor(id) ? id : x)));
+    for (const code of codes) {
+      const p = prog(code);
+      const sk = p ? (party ? Object.fromEntries(lev.map(c => [c, p])) : { [id]: p }) : undefined;
+      specs.push({ key: `${id} ${fk} ${code}`, seed: `${party ? 'party' : id}-${fk}`, job: { team: { classes: ids, level, rarity: RARITY, ...(sk ? { sk } : {}) }, enc, floor, ...(party ? {} : { focus: id }) } });
+    }
+  }
+  const raw = await batchRaw(specs);
+  const own = (k: string) => { const r = raw.get(k)!; return r.reduce((a, x) => a + (x.own ?? 0), 0) / r.length; };
+  const pairT = (a: string, b: string) => {
+    const ra = raw.get(a)!, rb = raw.get(b)!;
+    const both = ra.map((x, i) => [x, rb[i]] as const).filter(([x, y]) => x.win && y.win);
+    return both.length ? both.reduce((s0, [x, y]) => s0 + y.time / x.time, 0) / both.length : NaN;
+  };
+  const d = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}` : '—');
+  console.log(`\n## Skill builds (n=${N} paired seeds)\n\n| knight | fight | build | win | ttk | boss HP left | team speed vs L1 | own output vs L1 |\n|---|---|---|---|---|---|---|---|`);
+  for (const id of ONLY) for (const [fk] of fights) for (const code of codes) {
+    const k = `${id} ${fk} ${code}`, l1 = `${id} ${fk} L1`, a = agg(raw.get(k)!);
+    console.log(`| ${id} | ${fk} | ${code} | ${pct(a.win)} | ${sec(a.ttk)} | ${(a.left * 100).toFixed(1)}% | ${code === 'L1' ? '—' : d(1 / pairT(l1, k) - 1) + '%'} | ${id.startsWith('PARTY') || code === 'L1' ? '—' : d(own(k) / own(l1) - 1) + '%'} |`);
+  }
 }
 
 /** trace <ids,comma> <enc> <floor> [--level L --rarity R] [--n seeds]: who dies when, per seed */
@@ -667,7 +711,7 @@ async function main() {
   args.forEach((a, i) => { if (a === '--set') SETS.push(args[i + 1]); });
   const li = args.indexOf('--level'); if (li >= 0) LEVEL = Number(args[li + 1]);
   const ri = args.indexOf('--rarity'); if (ri >= 0) RARITY = args[ri + 1] === 'nat' ? 'nat' : Number(args[ri + 1]);
-  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from', '--cands', '--only'].includes(args[i - 1])));
+  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from', '--cands', '--only', '--l10', '--l40', '--codes', '--fk'].includes(args[i - 1])));
   const what = args.find(a => !a.startsWith('--') && !setVals.has(a) && !(ni >= 0 && a === args[ni + 1]) && !(ji >= 0 && a === args[ji + 1])) ?? 'ref';
   if (SETS.length) console.log('overrides:', SETS.join(' '));
   const t0 = Date.now();
@@ -684,7 +728,12 @@ async function main() {
   if (all || what === 'tower') { const fi = args.indexOf('--from'); await reportTower(fi >= 0 ? Number(args[fi + 1]) : 5); }
   if (all || what === 'gimmick') await reportGimmick();
   if (all || what === 'awaken') await reportAwaken();
-  if (all || what === 'skills') { const oi = args.indexOf('--only'); if (oi >= 0) ONLY = args[oi + 1].split(','); await reportSkills(); }
+  if (what === 'skcodes') {
+    const g = (f: string) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1].split(',') : []; };
+    ONLY = g('--only'); CODES = g('--codes'); FK = g('--fk'); if (g('--l10').length) L10 = Number(g('--l10')[0]); if (g('--l40').length) L40 = Number(g('--l40')[0]);
+    await reportSkCodes();
+  }
+  if (all || what === 'skills') { const oi = args.indexOf('--only'); if (oi >= 0) ONLY = args[oi + 1].split(','); const l = args.indexOf('--l10'); if (l >= 0) L10 = Number(args[l + 1]); const l4 = args.indexOf('--l40'); if (l4 >= 0) L40 = Number(args[l4 + 1]); await reportSkills(); }
   if (all || what === 'trials') await reportTrials();
   if (ji >= 0) writeFileSync(args[ji + 1], JSON.stringify(OUT, null, 1));
   console.log(`\n(${((Date.now() - t0) / 1000).toFixed(0)} s, n=${N} per point)`);

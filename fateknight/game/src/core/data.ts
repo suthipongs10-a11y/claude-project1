@@ -64,7 +64,8 @@ export type Effect =
   /** call a temporary minion (GDD: max 2 per team, no roster slot, no loot / EXP) */
   | { kind: 'summon'; minion: string; hpPct: number; atkPct: number; sec: number }
   /** hook: drag each target to stand in front of the caster (bosses do not move) */
-  | { kind: 'pull' }
+  /** `brk`: break gained by a boss it cannot move (default BREAK.gain.pull) */
+  | { kind: 'pull'; brk?: number }
   /** chain swing: knock away the targets' barrier and damage-reduction buffs */
   | { kind: 'strip' }
   /** mana surge: ultimate energy (0..100) poured into the targets (never into the caster) */
