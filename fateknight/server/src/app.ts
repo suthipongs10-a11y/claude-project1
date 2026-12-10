@@ -140,14 +140,17 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   registerState(app, db, cfg, engine, ipHashOf as never);
   client = await registerStatic(app, cfg.publicDir, cfg.publicFallbackDirs);
 
-  // housekeeping: drop expired sessions / transfer codes once an hour
+  // housekeeping every 15 minutes: expired sessions / transfer codes, and stored command answers past their
+  // replay window. An answer is ~8.5 KB (it carries the profile delta) and is only ever replayed to a client
+  // retrying within seconds, so keeping it for hours instead of days is the difference between tens and
+  // hundreds of MB on disk at 100 daily players (measured, docs/EGGPACT_HOST_ANSWERS_TH.md).
   const sweep = () => {
     const now = Date.now();
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now);
     db.prepare('DELETE FROM transfer_codes WHERE expires_at < ?').run(now - 7 * 86_400_000);
-    db.prepare('DELETE FROM idempotency WHERE created_at < ?').run(now - 2 * 86_400_000);
+    db.prepare('DELETE FROM idempotency WHERE created_at < ?').run(now - cfg.idempotencyKeepHours * 3_600_000);
   };
-  const timer = setInterval(sweep, 3_600_000);
+  const timer = setInterval(sweep, 900_000);
   timer.unref();
   app.addHook('onClose', async () => { clearInterval(timer); });
 

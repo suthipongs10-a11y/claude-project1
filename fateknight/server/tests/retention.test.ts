@@ -1,4 +1,7 @@
-/** Ledger + abuse-signal retention (retention.ts, migration 3) and incremental auto-vacuum on new files. */
+/**
+ * What keeps the database small: ledger + abuse-signal retention (retention.ts, migration 3), incremental
+ * auto-vacuum on new files, deflated replay answers in the idempotency table (engine.ts).
+ */
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,6 +10,8 @@ import Database from 'better-sqlite3';
 import { migrate, openDb } from '../src/db.js';
 import { pruneRetention } from '../src/retention.js';
 import { signal, writeLedger } from '../src/ledger.js';
+import { packAnswer, unpackAnswer } from '../src/engine.js';
+import { makeServer } from './helpers.js';
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
@@ -67,5 +72,26 @@ describe('ledger retention', () => {
     migrate(old);
     expect(old.pragma('auto_vacuum', { simple: true })).toBe(0);
     old.close();
+  });
+});
+
+describe('stored command answers (idempotency)', () => {
+  it('are stored deflated, replay identically, and rows written as plain JSON still replay', async () => {
+    const s = await makeServer({}, { global: 100_000, cmdPerMin: 100_000 });
+    try {
+      const pl = await s.player();
+      const base = pl.rev;
+      const a = await pl.cmd('summon', { n: 1 }, { key: 'pack-key-0001', baseRev: base });
+      const row = s.db.prepare("SELECT response FROM idempotency WHERE key = 'pack-key-0001'").get() as { response: Buffer };
+      expect(Buffer.isBuffer(row.response)).toBe(true);
+      expect(row.response.length).toBeLessThan(JSON.stringify(a.body).length);
+      const b = await pl.cmd('summon', { n: 1 }, { key: 'pack-key-0001', baseRev: base });
+      expect(b.headers['idempotent-replay']).toBe('true');
+      expect(b.body).toEqual(a.body);
+      // a row from before this change (JSON text)
+      s.db.prepare("UPDATE idempotency SET response = ? WHERE key = 'pack-key-0001'").run(JSON.stringify(a.body));
+      expect((await pl.cmd('summon', { n: 1 }, { key: 'pack-key-0001', baseRev: base })).body).toEqual(a.body);
+      expect(unpackAnswer(packAnswer({ x: 'ไทย' }))).toEqual({ x: 'ไทย' });
+    } finally { await s.app.close(); }
   });
 });

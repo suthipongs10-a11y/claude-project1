@@ -43,13 +43,17 @@ export interface Config {
   publicFallbackDirs?: string[];
   /** ledger + abuse-signal rows older than this many days are removed by the daily backup job (0 = keep all) */
   ledgerKeepDays: number;
+  /** how long a command's answer is kept for replay to a client retrying with the same Idempotency-Key */
+  idempotencyKeepHours: number;
 }
 
 /** release.json written by deploy/shared-host/pack.sh into the release root (one level above server/) */
-export interface ReleaseInfo { sha?: string; builtAt?: string; simHash?: string; clientBuild?: string }
+export interface ReleaseInfo { id?: string; sha?: string; builtAt?: string; simHash?: string; clientBuild?: string }
 export function readRelease(file = resolve('../release.json')): ReleaseInfo | undefined {
   try { return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as ReleaseInfo) : undefined; } catch { return undefined; }
 }
+/** the release id the deploy scripts use (releases/<id>): release.json id, else the commit */
+const releaseId = (r: ReleaseInfo | undefined) => r?.id || r?.sha;
 
 const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 const bool = (v: string | undefined, d: boolean) => (v === undefined || v === '' ? d : /^(1|true|yes|on)$/i.test(v));
@@ -84,8 +88,9 @@ export function loadConfig(e: NodeJS.ProcessEnv = process.env): Config {
     verifyWorkers: num(e.VERIFY_WORKERS, env === 'test' ? 0 : 1),
     sessionDays: num(e.SESSION_DAYS, 400),
     transferCodeHours: num(e.TRANSFER_CODE_HOURS, 24),
-    version: e.APP_VERSION || readRelease(e.RELEASE_FILE ? resolve(e.RELEASE_FILE) : undefined)?.sha || 'dev',
+    version: e.APP_VERSION || releaseId(readRelease(e.RELEASE_FILE ? resolve(e.RELEASE_FILE) : undefined)) || 'dev',
     publicFallbackDirs: e.PUBLIC_FALLBACK_DIRS === undefined ? undefined : e.PUBLIC_FALLBACK_DIRS.split(':').map(s => s.trim()).filter(Boolean).map(d => resolve(d)),
     ledgerKeepDays: num(e.LEDGER_KEEP_DAYS, 90),
+    idempotencyKeepHours: Math.max(1, num(e.IDEMPOTENCY_KEEP_HOURS, 6)),
   };
 }
