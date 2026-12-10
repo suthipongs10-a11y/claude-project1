@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { BREAK, type BattleState, type Unit } from '../core/battle';
+import { BREAK, skillOf, type BattleState, type Unit } from '../core/battle';
 import { CLASSES, ENEMIES } from '../core/data';
 import { GLYPH } from '../ui/icons';
 import { UI_FONT_STACK } from '../ui/font';
 import { SPRITES } from './BootScene';
+import { KIT_PAL, asFamily } from './FxKit';
 import type { Rect } from './layout';
 
 /**
@@ -116,13 +117,20 @@ function spriteBounds(scene: Phaser.Scene, sheet: string): { x: number; y: numbe
 
 /** a portrait cropped into a square box: card art for knights, the idle sprite's head for everyone else */
 function portrait(scene: Phaser.Scene, u: Unit, x: number, y: number, size: number, faceLeft: boolean): Phaser.GameObjects.Image {
+  // a boss's painted square portrait (art/boss_src -> assets/boss, loaded by BattleScene.preload when delivered)
+  const bossKey = u.boss && u.sprite.startsWith('b_') ? `boss_${u.sprite.slice(2)}` : '';
+  const painted = !!bossKey && scene.textures.exists(bossKey);
   const dex = `dex_${u.defId}`;
-  const art = scene.textures.exists(dex);
-  const key = `por_${art ? dex : u.sprite}_${size}_${faceLeft ? 'l' : 'r'}`;
+  const art = painted || scene.textures.exists(dex);
+  if (painted) faceLeft = false; // painted facing left (toward the knights): never flipped
+  const key = `por_${painted ? bossKey : art ? dex : u.sprite}_${size}_${faceLeft ? 'l' : 'r'}`;
   if (!scene.textures.exists(key)) {
-    const fr = art ? scene.textures.getFrame(dex) : scene.textures.getFrame(u.sprite, 0);
+    const fr = painted ? scene.textures.getFrame(bossKey) : art ? scene.textures.getFrame(dex) : scene.textures.getFrame(u.sprite, 0);
     let cx: number, cy: number, side: number;
-    if (art) {
+    if (painted) {
+      // already a square: the whole picture
+      side = Math.min(fr.cutWidth, fr.cutHeight); cx = (fr.cutWidth - side) / 2; cy = (fr.cutHeight - side) / 2;
+    } else if (art) {
       // card art (144x170): head and shoulders sit in the upper middle
       side = fr.cutWidth * 0.68; cx = (fr.cutWidth - side) / 2; cy = fr.cutHeight * 0.01;
     } else {
@@ -149,6 +157,7 @@ interface Card {
   frame: Phaser.GameObjects.Graphics; face: Phaser.GameObjects.Image; name: Phaser.GameObjects.Text; hpT: Phaser.GameObjects.Text;
   tag: Phaser.GameObjects.Text; stamp: Phaser.GameObjects.Text; icons: Phaser.GameObjects.Image[]; more: Phaser.GameObjects.Text;
   ghost: number; lastHp: number; flashT: number; flashCol: number; dead: boolean; iconSig: string; hpS: string;
+  aura: Aura; col: number;
 }
 
 interface BossPlate {
@@ -159,9 +168,74 @@ interface BossPlate {
   plMax: number;
   ghost: number; lastHp: number; flashT: number; iconSig: string; pctS: string; hpS: string; brkS: string; phS: string;
   frame: Phaser.GameObjects.Graphics; dead: boolean;
+  aura: Aura; col: number;
 }
 
-export interface HudOpts { title: string; sub: string; safe?: boolean; onPause: () => void; onSpeed: (n: number) => void }
+export interface HudOpts { title: string; sub: string; safe?: boolean; onPause: () => void; onSpeed: (n: number) => void;
+  /** a boss's own colour (its portrait aura and phase flash) */
+  foeCol?: (u: Unit) => number }
+
+/**
+ * Living portraits: light on the portrait of a unit that is doing or suffering something, read from the live state
+ * (never written). One look at a time, by priority: casting (ultimate, or a boss's telegraphed move) > near death >
+ * stunned > ultimate ready > enraged (bosses) > shielded. Each look eases in and out, so a change cross-fades.
+ *  - casting: a burst on the portrait, then two counter-rotating ray stars and a bright halo in the knight's family colour
+ *    (a boss: its own colour, faster and harsher) for the whole wind-up and swing
+ *  - near death (< 25% HP): a slow red pulse (one per 1.2 s) on the rim with a faint red wash; bosses a darker blood red
+ *  - stunned / staggered / turned to stone: a cold blue-grey tint that flickers, with an icy rim
+ *  - ultimate ready (energy full): a calm gold halo breathing around the rim
+ *  - enraged boss (attack up): an orange rim and halo; shielded (barrier or guard): a pale blue rim
+ * A boss crossing a phase threshold also flashes white into its colour with an expanding ring, over any look.
+ * Per portrait: five ADD-blended glow images made once (a halo and two ray stars behind the portrait, so only the
+ * light around the well shows; a soft rim glow hugging the well's edge, inside and out, and a flash in front) plus rim /
+ * wash strokes in the HUD's shared graphics. No allocation per frame.
+ */
+const enum Look { None, Cast, Low, Stun, Ready, Rage, Shield, N }
+interface Aura {
+  /** centre and side of the portrait well */
+  cx: number; cy: number; s: number;
+  halo: Phaser.GameObjects.Image; ray1: Phaser.GameObjects.Image; ray2: Phaser.GameObjects.Image;
+  rim: Phaser.GameObjects.Image; flash: Phaser.GameObjects.Image;
+  /** eased strength of each look (Look index) */
+  env: number[];
+  /** when the current cast began (its burst), and a boss's last phase flash */
+  castT: number; phaseT: number; casting: boolean; phases: number;
+  /** the portrait's tint is ours (the stun look) */
+  tinted: boolean;
+  spin: number;
+}
+const LOW_PCT = 0.25;
+const ICE = 0xa8d8ff, SHIELD = 0xbfe8ff, RAGE = 0xff8a30, BLOOD = 0xff3040, DARK_BLOOD = 0xb0101e;
+const TAU = Math.PI * 2;
+/** pad of the rim glow texture around the well (px at side 58; it scales with the well) */
+const RIM_PAD = 12;
+
+/** a soft white glow along the edge of a square well of side s (inside and out), drawn once per size, tinted per look */
+function rimTexture(scene: Phaser.Scene, s: number): string {
+  const key = `hud_rim_${s}`;
+  if (scene.textures.exists(key)) return key;
+  const pad = Math.round(RIM_PAD * s / 58), n = s + 2 + pad * 2;
+  const tex = scene.textures.createCanvas(key, n, n);
+  if (!tex) return key;
+  const ctx = tex.getContext();
+  ctx.strokeStyle = '#ffffff'; ctx.shadowColor = '#ffffff';
+  // a wide faint blur, then a tighter brighter one: light that hugs the edge and falls off both ways
+  for (const [blur, lw, al] of [[pad * 0.9, pad * 0.5, 0.55], [pad * 0.4, Math.max(2, pad * 0.18), 0.9]] as const) {
+    ctx.globalAlpha = al; ctx.shadowBlur = blur; ctx.lineWidth = lw;
+    ctx.strokeRect(pad + 1, pad + 1, s, s);
+  }
+  // hollow the middle (softly): the light hugs the rim and leaves the face readable
+  const ins = Math.round(pad * 0.5);
+  ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 0.9; ctx.shadowColor = '#000000'; ctx.shadowBlur = pad * 0.5;
+  ctx.fillStyle = '#000000'; ctx.fillRect(pad + 1 + ins, pad + 1 + ins, s - ins * 2, s - ins * 2);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  tex.refresh();
+  tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  return key;
+}
+
+/** a knight's cast colour: its family's main colour */
+const famCol = (u: Unit) => KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a;
 
 export class BattleHud {
   private g: Phaser.GameObjects.Graphics;
@@ -264,8 +338,10 @@ export class BattleHud {
     const h = p + Math.round(26 * k);
     const frame = s.add.graphics();
     L.add(frame);
+    const aura = this.aura(x + 5, y + 5, p);
     const face = portrait(s, u, x + 5, y + 5, p, side === 'e');
     L.add(face);
+    L.add([aura.rim, aura.flash]);
     const ix = x + p + 11, iw = w - p - 16;
     const tagTxt = u.slot < 2 ? 'แนวหน้า' : 'แนวหลัง';
     const tag = s.add.text(x + 5 + p / 2, y + p + 7 + Math.round(8.5 * k), tagTxt, { fontFamily: FONT, fontSize: px(14), fontStyle: '600', color: u.slot < 2 ? '#ffd9a0' : '#b8e0ff' }).setOrigin(0.5);
@@ -282,7 +358,7 @@ export class BattleHud {
     const stamp = s.add.text(x + w / 2, y + h / 2, this.o.safe ? 'หมดแรง' : 'ล่วงลับ', { fontFamily: FONT, fontSize: px(spar ? 22 : 26), fontStyle: '600', color: this.o.safe ? '#9fc2c4' : '#ff6a6a', stroke: '#04060e', strokeThickness: 5 })
       .setOrigin(0.5).setAngle(-8).setVisible(false);
     L.add([tag, name, hpT, ...icons, more, stamp]);
-    const c: Card = { u, x, y, w, h, p, side, frame, face, name, hpT, tag, stamp, icons, more, ghost: u.hp / u.maxHp, lastHp: u.hp, flashT: 0, flashCol: 0, dead: false, iconSig: '', hpS: '' };
+    const c: Card = { u, x, y, w, h, p, side, frame, face, name, hpT, tag, stamp, icons, more, ghost: u.hp / u.maxHp, lastHp: u.hp, flashT: 0, flashCol: 0, dead: false, iconSig: '', hpS: '', aura, col: famCol(u) };
     this.drawCardFrame(c);
     return c;
   }
@@ -310,8 +386,11 @@ export class BattleHud {
     const frame = s.add.graphics();
     L.add(frame);
     const ps = h - 12;
+    const aura = this.aura(x + 6, y + 6, ps);
+    aura.phases = u.phases?.length ?? 0;
     const face = portrait(s, u, x + 6, y + 6, ps, true);
     L.add(face);
+    L.add([aura.rim, aura.flash]);
     const def = ENEMIES[u.defId];
     const at = (def?.phases ?? []).map(p => p.at);
     const ix = x + ps + 16;
@@ -330,7 +409,7 @@ export class BattleHud {
     for (let i = 0; i < 6; i++) icons.push(s.add.image(x + w - 10 - isz / 2 - i * (isz + 3), rowY + isz / 2 - 3, '__DEFAULT').setDisplaySize(isz, isz).setData('size', isz).setVisible(false));
     const more = s.add.text(x + w - 10 - 6 * (isz + 3), rowY + 7, '', { fontFamily: FONT, fontSize: '13px', fontStyle: '600', color: '#ece6d6', stroke: '#04060e', strokeThickness: 3 }).setOrigin(1, 0.5);
     L.add([name, phaseT, pct, hpT, brkT, ...icons, more]);
-    const b: BossPlate = { u, x, y, w, h, at, name, pct, hpT, brkT, phaseT, face, icons, more, ghost: u.hp / u.maxHp, lastHp: u.hp, flashT: 0, iconSig: '', pctS: '', hpS: '', brkS: '', phS: '', frame, dead: false, plMax: 0 };
+    const b: BossPlate = { u, x, y, w, h, at, name, pct, hpT, brkT, phaseT, face, icons, more, ghost: u.hp / u.maxHp, lastHp: u.hp, flashT: 0, iconSig: '', pctS: '', hpS: '', brkS: '', phS: '', frame, dead: false, plMax: 0, aura, col: this.o.foeCol?.(u) ?? CRIMSON_HI };
     this.drawPlateFrame(b);
     return b;
   }
@@ -344,6 +423,121 @@ export class BattleHud {
     g.lineStyle(1, CRIMSON_HI, 0.25).strokeRoundedRect(b.x + 3.5, b.y + 3.5, b.w - 7, b.h - 7, 4);
     g.fillStyle(0x04060e, 1).fillRect(b.x + 5, b.y + 5, ps + 2, ps + 2);
     g.lineStyle(2, CRIMSON_HI, b.dead ? 0.3 : 0.9).strokeRect(b.x + 5, b.y + 5, ps + 2, ps + 2);
+  }
+
+  /** the glow rig of one portrait well (top-left x, y, side s): halo and rays go in under the portrait, the flash over it */
+  private aura(x: number, y: number, s: number): Aura {
+    const sc = this.scene, ADD = Phaser.BlendModes.ADD;
+    const cx = x + s / 2, cy = y + s / 2;
+    const mk = (tex: string) => sc.add.image(cx, cy, tex).setBlendMode(ADD).setVisible(false);
+    const a: Aura = { cx, cy, s, halo: mk('g_flare'), ray1: mk('g_star'), ray2: mk('g_star'), rim: mk(rimTexture(sc, s)), flash: mk('g_flare'),
+      env: new Array<number>(Look.N).fill(0), castT: -1e9, phaseT: -1e9, casting: false, phases: 0, tinted: false, spin: 0 };
+    this.layer.add([a.halo, a.ray1, a.ray2]);
+    return a;
+  }
+
+  /** which look a unit's portrait shows now (see Aura) */
+  private look(u: Unit, boss: boolean): Look {
+    if (!u.alive) return Look.None;
+    const act = u.action;
+    if (act && ((boss && act.pattern) || skillOf(u, act.skill)?.ultimate)) return Look.Cast;
+    if (u.hp / u.maxHp < LOW_PCT) return Look.Low;
+    for (const st of u.statuses) if (st.id === 'stun' || st.id === 'stagger') return Look.Stun;
+    const buffs = u.buffs ?? [];
+    for (const b of buffs) if (b.id === 'stone') return Look.Stun;
+    if (!boss && u.ultimate && u.energy >= 100) return Look.Ready;
+    if (boss) for (const b of buffs) if (b.id === 'atk') return Look.Rage;
+    if (u.barrier > 0) return Look.Shield;
+    for (const b of buffs) if (b.id === 'guard' || b.id === 'crystal') return Look.Shield;
+    return Look.None;
+  }
+
+  /**
+   * One frame of a portrait's light. `col` = the cast colour (family / boss), `boss` = harsher looks;
+   * `face` is the portrait (tinted while stunned). Rims and washes go into the shared graphics `g`.
+   */
+  private glow(a: Aura, u: Unit, boss: boolean, col: number, face: Phaser.GameObjects.Image, g: Phaser.GameObjects.Graphics, now: number, dt: number) {
+    const want = this.look(u, boss);
+    if (want === Look.Cast && !a.casting) a.castT = now;
+    a.casting = want === Look.Cast;
+    if (boss) {
+      const n = u.phases?.length ?? 0;
+      if (n < a.phases && u.alive) a.phaseT = now;
+      a.phases = n;
+    }
+    const env = a.env;
+    let top = Look.None, best = 0;
+    for (let i = 1; i < Look.N; i++) {
+      // in fast (~0.12 s), out a little slower; a cast lingers as it fades (~0.4 s)
+      const on = i === want;
+      env[i] = on ? Math.min(1, env[i] + dt * 8) : Math.max(0, env[i] - dt * (i === Look.Cast ? 2.5 : 5));
+      if (env[i] > best) { best = env[i]; top = i; }
+    }
+    const s = a.s, x0 = a.cx - s / 2 - 1, y0 = a.cy - s / 2 - 1, k = s / 58;
+    // ---- the image look: the strongest look drives the halo and rays
+    let haloA = 0, haloS = 1.9, haloC = 0xffffff, rayA = 0, rayS = 1.5, rayC = 0xffffff, spin = 0, rimA = 0;
+    const e = best;
+    switch (top) {
+      case Look.Cast:
+        haloA = 0.95 * e; haloS = 2.15 + 0.12 * Math.sin(now / 90); haloC = col; rimA = e * (0.85 + 0.15 * Math.sin(now / 70));
+        rayA = (boss ? 0.85 : 0.75) * e; rayS = boss ? 1.75 : 1.6; rayC = col; spin = boss ? 2.6 : 1.5;
+        break;
+      case Look.Low: {
+        const pulse = 0.5 - 0.5 * Math.cos(now * TAU / 1200);
+        // a boss's sprite crop is see-through, so its halo shows inside the well too: kept lower there
+        haloA = e * (0.2 + 0.6 * pulse) * (boss ? 0.5 : 1); haloS = 1.85 + 0.15 * pulse; haloC = boss ? DARK_BLOOD : BLOOD;
+        rimA = e * (0.15 + 0.85 * pulse) * (boss ? 0.8 : 1);
+        break;
+      }
+      case Look.Stun: haloA = 0.3 * e; haloS = 1.8; haloC = ICE; rimA = e * (Math.sin(now * 0.031) + Math.sin(now * 0.047) > 0.7 ? 0.7 : 0.35); break;
+      case Look.Ready:
+        haloA = e * (0.5 + 0.12 * Math.sin(now / 650)); haloS = 1.85 + 0.06 * Math.sin(now / 650); haloC = GOLD_HI; rimA = e * (0.55 + 0.2 * Math.sin(now / 650));
+        rayA = 0.16 * e; rayS = 1.35; rayC = 0xfff2b0; spin = 0.25;
+        break;
+      case Look.Rage: haloA = e * (0.22 + 0.08 * Math.sin(now / 300)); haloS = 1.85; haloC = RAGE; rimA = e * (0.6 + 0.2 * Math.sin(now / 300)); break;
+      case Look.Shield: haloA = 0.26 * e; haloS = 1.75; haloC = SHIELD; rimA = 0.4 * e; break;
+    }
+    a.spin = (a.spin + dt * spin) % TAU;
+    const FL = 128, ST = 192; // g_flare / g_star sizes
+    if (haloA > 0.01) a.halo.setVisible(true).setTint(haloC).setAlpha(Math.min(1, haloA)).setScale(haloS * s / FL);
+    else a.halo.setVisible(false);
+    // the rim glow takes the look's colour; a dark blood red would vanish under ADD, so a boss's low look uses a brighter red
+    if (rimA > 0.01) a.rim.setVisible(true).setTint(top === Look.Low ? (boss ? 0xd81828 : BLOOD) : top === Look.Cast ? col : haloC).setAlpha(Math.min(1, rimA));
+    else a.rim.setVisible(false);
+    if (rayA > 0.01) {
+      a.ray1.setVisible(true).setTint(rayC).setAlpha(rayA).setScale(rayS * s / ST * 1.5).setRotation(a.spin);
+      a.ray2.setVisible(true).setTint(rayC).setAlpha(rayA * 0.8).setScale(rayS * s / ST * 1.2).setRotation(Math.PI / 4 - a.spin * 1.3);
+    } else { a.ray1.setVisible(false); a.ray2.setVisible(false); }
+    // ---- the flash over the portrait: the cast burst (0.45 s) and a boss's phase change (1 s)
+    const bt = (now - a.castT) / 450, pt = (now - a.phaseT) / 1000;
+    let fA = 0, fS = 1, fC = 0xffffff;
+    if (pt >= 0 && pt < 1) { fA = Math.pow(1 - pt, 1.6); fS = 0.9 + 1.5 * pt; fC = pt < 0.15 ? 0xffffff : col; }
+    else if (bt >= 0 && bt < 1 && u.alive) { fA = 0.85 * (1 - bt) * (1 - bt); fS = 0.8 + 0.9 * bt; fC = bt < 0.2 ? 0xffffff : col; }
+    if (fA > 0.01) a.flash.setVisible(true).setTint(fC).setAlpha(fA).setScale(fS * s / FL * 1.6);
+    else a.flash.setVisible(false);
+    // ---- rims and washes (on the portrait well)
+    if (env[Look.Cast] > 0.01) {
+      g.lineStyle(Math.max(2, 2.5 * k), 0xffffff, 0.5 * env[Look.Cast]).strokeRect(x0, y0, s + 2, s + 2);
+      g.lineStyle(Math.max(2, 2 * k), col, 0.9 * env[Look.Cast]).strokeRect(x0 - 2, y0 - 2, s + 6, s + 6);
+    }
+    if (env[Look.Low] > 0.01) {
+      const pulse = 0.5 - 0.5 * Math.cos(now * TAU / 1200), c = boss ? DARK_BLOOD : BLOOD;
+      g.fillStyle(boss ? 0x4a000c : 0xff2030, env[Look.Low] * (boss ? 0.12 + 0.18 * pulse : 0.05 + 0.12 * pulse)).fillRect(x0 + 1, y0 + 1, s, s);
+      g.lineStyle(Math.max(2, 2.5 * k), c, env[Look.Low] * (0.35 + 0.6 * pulse)).strokeRect(x0, y0, s + 2, s + 2);
+    }
+    const stun = env[Look.Stun];
+    if (stun > 0.01 && u.alive) {
+      // an irregular flicker (two beating sines), cold and grey
+      const fl = Math.sin(now * 0.031) + Math.sin(now * 0.047) > 0.7 ? 1 : 0;
+      face.setTint(fl ? 0xd8e8ff : 0x8a9ab8);
+      a.tinted = true;
+      g.fillStyle(0x9fc8ff, stun * (0.08 + 0.08 * fl)).fillRect(x0 + 1, y0 + 1, s, s);
+      g.lineStyle(Math.max(2, 2 * k), ICE, stun * (0.55 + 0.35 * fl)).strokeRect(x0, y0, s + 2, s + 2);
+    } else if (a.tinted) { a.tinted = false; if (u.alive) face.setTint(0xffffff); }
+    if (env[Look.Ready] > 0.01) g.lineStyle(Math.max(1.5, 1.5 * k), GOLD_HI, env[Look.Ready] * (0.55 + 0.2 * Math.sin(now / 650))).strokeRect(x0, y0, s + 2, s + 2);
+    if (env[Look.Rage] > 0.01) g.lineStyle(Math.max(2, 2 * k), RAGE, env[Look.Rage] * (0.6 + 0.25 * Math.sin(now / 300))).strokeRect(x0, y0, s + 2, s + 2);
+    if (env[Look.Shield] > 0.01) g.lineStyle(Math.max(1.5, 1.5 * k), SHIELD, env[Look.Shield] * 0.7).strokeRect(x0, y0, s + 2, s + 2);
+    if (pt >= 0 && pt < 1) g.lineStyle(3, pt < 0.2 ? 0xffffff : col, 1 - pt).strokeRect(x0 - 2, y0 - 2, s + 6, s + 6);
   }
 
   /** statuses (banes) then buffs (boons), as icon keys, newest last */
@@ -424,6 +618,7 @@ export class BattleHud {
       else if (!dead && now < c.flashT) g.lineStyle(3, c.flashCol, (c.flashT - now) / 260).strokeRoundedRect(c.x - 1, c.y - 1, c.w + 2, c.h + 2, 7);
       else if (ready) g.lineStyle(2, GOLD_HI, 0.35 + 0.35 * Math.sin(now / 160)).strokeRoundedRect(c.x - 1, c.y - 1, c.w + 2, c.h + 2, 7);
       if (dead) g.fillStyle(0x04060e, 0.45).fillRoundedRect(c.x, c.y, c.w, c.h, 6);
+      this.glow(c.aura, u, false, c.col, c.face, g, now, dt);
       const keys = dead ? [] : this.iconsOf(u);
       c.iconSig = this.setIcons(c.icons, c.more, keys, keys.join(','), c.iconSig);
     }
@@ -491,6 +686,7 @@ export class BattleHud {
         b.brkT.setScale(Math.min(1, 70 / Math.max(1, b.brkT.width))); // the meters start 75 px in
         b.brkT.setColor(label === 'แตกแล้ว' ? '#b8b0d8' : label === 'สัญญาเลือด' ? '#ff8a9a' : '#ffe9a0');
       }
+      this.glow(b.aura, u, true, b.col, b.face, g, now, dt);
       const keys = dead ? [] : this.iconsOf(u);
       b.iconSig = this.setIcons(b.icons, b.more, keys, keys.join(','), b.iconSig);
     }

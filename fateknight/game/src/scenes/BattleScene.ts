@@ -28,6 +28,10 @@ import { BARKS, pick, SKILL_TH, ULT_SHOUT, type BarkKey } from './barks';
 import { BattleHud } from './BattleHud';
 import { placeLabel, spreadTargets, type Rect } from './layout';
 import { UI_FONT_STACK } from '../ui/font';
+import bossArt from './boss-art.json';
+
+/** painted boss portraits delivered so far (art/item_pack.py --boss): sprite b_<name> -> assets/boss/<name>.webp */
+const BOSS_ART = new Set<string>(bossArt.files);
 
 const ZOOM = 2; // world authored at 640x360, rendered at integer scale
 /** ultimate punch-in: a hard cut to the next integer scale (no zoom tween, so pixels never shimmer) */
@@ -208,8 +212,12 @@ export class BattleScene extends Phaser.Scene {
     // the branch emblems of the knights' chosen skill branches (~10 KB each; only the ones this fight shows)
     const ems = new Set(this.init0.state.units.filter(u => u.sv && CLASSES[u.defId]).flatMap(u => Object.values(u.sv!).flatMap(sk => skillEmblems(u.defId, sk).map(e => e.key))));
     for (const k of ems) if (!this.textures.exists(emblemTex(k))) this.load.image(emblemTex(k), emblemUrl(k));
+    // painted boss portraits for the boss plates (~10 KB each; a boss without one keeps its sprite crop)
+    const bosses = new Set(this.init0.state.units.filter(u => u.boss && u.sprite.startsWith('b_') && BOSS_ART.has(u.sprite.slice(2))).map(u => u.sprite.slice(2)));
+    for (const b of bosses) if (!this.textures.exists(`boss_${b}`)) this.load.image(`boss_${b}`, `assets/boss/${b}.webp`);
     this.load.once('complete', () => {
       for (const id of ids) if (this.textures.exists(`dex_${id}`)) this.textures.get(`dex_${id}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      for (const b of bosses) if (this.textures.exists(`boss_${b}`)) this.textures.get(`boss_${b}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
       for (const k of ems) if (this.textures.exists(emblemTex(k))) this.textures.get(emblemTex(k)).setFilter(Phaser.Textures.FilterMode.LINEAR);
     });
   }
@@ -275,7 +283,7 @@ export class BattleScene extends Phaser.Scene {
     this.world.add([this.shadows, this.dim, this.bars]);
     this.st = this.init0.state;
     this.hud = new BattleHud(this, this.ui, this.st, { title: this.init0.title, sub: this.init0.sub, safe: this.init0.safe,
-      onPause: () => this.togglePause(), onSpeed: n => this.setSpeed(n) });
+      onPause: () => this.togglePause(), onSpeed: n => this.setSpeed(n), foeCol: u => this.bossCol(u) });
     this.input.keyboard?.on('keydown-M', () => audio.setPrefs({ muted: !audio.prefs.muted }));
     this.input.keyboard?.on('keydown-SPACE', () => this.togglePause());
     this.input.keyboard?.on('keydown-ONE', () => this.setSpeed(1));
@@ -1208,9 +1216,8 @@ export class BattleScene extends Phaser.Scene {
           this.banner(`${v.unit.name}: ${e.name}`, 'บอสเข้าสู่ช่วงใหม่ — ท่าโจมตีถี่ขึ้น');
           this.slowUntil = this.time.now + 700;
           // the boss's own colour (the woods bosses keep their poison green)
-          const pc = FOE_COL[v.unit.defId] ?? COL.poison;
+          const c = this.bossCol(v.unit);
           const woods = v.unit.defId === 'B_BRIAR_WARDEN' || v.unit.defId === 'B_THORN_KNIGHT';
-          const c = woods ? COL.poison : pc;
           this.cameras.main.flash(200, (c >> 16) & 255, (c >> 8) & 255, c & 255);
           this.cameras.main.shake(300, 0.01);
           this.vfx.runes(this.dx(v), this.dy(v), c, 46, 1400, 2);
@@ -1230,6 +1237,11 @@ export class BattleScene extends Phaser.Scene {
         this.banner('ศัตรูคลั่ง!', `ความเสียหายศัตรู +${e.pct}%`);
         break;
     }
+  }
+
+  /** a boss's own colour (phase flash, HUD portrait aura); the woods bosses keep their poison green */
+  private bossCol(u: Unit): number {
+    return u.defId === 'B_BRIAR_WARDEN' || u.defId === 'B_THORN_KNIGHT' ? COL.poison : FOE_COL[u.defId] ?? COL.poison;
   }
 
   /** a quest rule fired (core/questBattle.ts; presentation only) */
