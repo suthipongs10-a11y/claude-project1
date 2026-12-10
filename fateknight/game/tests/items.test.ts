@@ -186,7 +186,7 @@ describe('fusion (หลอมรวม)', () => {
       expect(m.affixes.length).toBe(AFFIX_COUNT[q + 1]);
       expect(new Set(m.affixes.map(a => a.key)).size).toBe(m.affixes.length);
       expect([m.name, m.plus, m.tier, m.base]).toEqual(['แหวน main', 3, 1, { DEX: 2, LUK: 2 }]);
-      if (q + 1 === 4) expect(m.power).toEqual({ id: 'fortune', lvl: 1 });
+      if (q + 1 === 4) { expect(m.power?.lvl).toBe(1); expect(POWERS[m.power!.id].slot).toBe('ring'); }
       if (q + 1 === 5) expect(m.power).toEqual({ id: 'fortune', lvl: 2 });
       if (q + 1 < 4) expect(m.power).toBeUndefined();
       expect(p.items.map(i => i.id)).toEqual(['main']);

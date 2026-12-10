@@ -9,7 +9,7 @@ import './ui.css';
 import type { BattleState } from '../core/battle';
 import { CLASSES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
-import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, enhanceCost, itemLines, itemScore, PLUS_CAP, POWERS, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, type Item, type ItemPower, type Slot } from '../core/items';
+import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, enhanceCost, itemLines, itemScore, itemTypeTh, PLUS_CAP, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, SETS, setCounts, type Item, type ItemPower, type Slot } from '../core/items';
 import type { Role } from '../core/data';
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
@@ -43,6 +43,8 @@ import { towerSky } from './towerSky';
 import type { SkyOverride } from './skySchedule';
 import { netBadge } from '../net/ui';
 import { itemImg } from './forgeArt';
+import { itemDescEl, powerEl, QCSS } from './itemUi';
+import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForPlus, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
 
@@ -58,14 +60,8 @@ type ResKey = keyof Resources;
 const BOSS_CORE_IMG = 'res_boss_core';
 const RES_IMG: Record<ResKey, string> = { gold: 'res_gold', shards: 'res_soulstone', expCrystals: 'res_crystal', crystals: 'res_crystal', ore: 'res_ore', legacy: 'res_legacy', recallSeals: 'res_seal', fateStones: 'res_fate', bossCore: BOSS_CORE_IMG };
 const RES_NAME: Record<ResKey, string> = { gold: 'Gold', shards: 'หินวิญญาณ', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', ore: 'แร่', legacy: 'Legacy Soul', recallSeals: 'Recall Seal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม' };
-/** quality colours (match ui.css --q0..--q5) */
-const QCSS = ['#8e99b3', '#6aa8ff', '#f0c860', '#b072ff', '#ff9a3a', '#ff4a4a'];
-/** the special power line of an item (orange at legendary, red at divine) */
-function powerLine(pw: ItemPower | undefined, q: number, guide = false): HTMLElement | null {
-  if (!pw) return null;
-  const t = powerText(pw);
-  return h(`div.ipow.q${q}`, { title: t.guide }, h('b', {}, `✦ ${t.name}`), ` — ${t.desc}`, guide ? h('div.ipg', {}, `💡 ${t.guide}`) : null);
-}
+/** the special power block of an item (gold name, warm description; red edge at divine) */
+const powerLine = (pw: ItemPower | undefined, _q: number, guide = false) => powerEl(pw, guide);
 const NODE_IMG: Record<string, string> = { battle: 'node_battle', elite: 'node_elite', boss: 'node_boss', rest: 'node_rest', event: 'node_event', shop: 'node_shop', recovery: 'node_treasure' };
 const ROLES: Role[] = ['Tank', 'DPS', 'Support', 'Control', 'Summon', 'Hybrid'];
 const STAT_TH: Record<StatKey, string> = { STR: 'STR', VIT: 'VIT', DEF: 'DEF', AGI: 'AGI', INT: 'INT', WIS: 'WIS', DEX: 'DEX', LUK: 'LUK' };
@@ -390,15 +386,15 @@ export class App {
     }, `⬆ อุปกรณ์ใหม่ ${n} ช่อง`);
   }
 
-  itemCard(it: Item, onclick?: () => void, extra?: Child): HTMLElement {
+  /** item card: icon + the shared description (core/itemDesc + ui/itemUi); `compare` = the equipped item to diff against (null = empty slot) */
+  itemCard(it: Item, onclick?: () => void, extra?: Child, compare?: Item | null, ranges = true): HTMLElement {
     const who = equippedBy(this.p, it.id);
+    // set pieces: count what the wearer has on (unworn: just this piece)
+    const sc = it.set && who ? setCounts(SLOTS.map(s => (who.gear[s] ? item(this.p, who.gear[s]!) : undefined))).get(it.set) : undefined;
     return h(`div.item.q${it.quality}`, { onclick },
       h('div.ii', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.ip', {}, `+${it.plus}`) : null),
       h('div.ib', {},
-        h('div.t', {}, `${it.name}${it.plus ? ` +${it.plus}` : ''}`),
-        h('div.dim', {}, `${SLOT_TH[it.slot]} • Tier ${'I'.repeat(it.tier)} • ${QUALITY_TH[it.quality]}`),
-        h('div.il', {}, itemLines(it).join(' · ')),
-        powerLine(it.power, it.quality),
+        itemDescEl(it, { compare, setWorn: sc?.n, setTier: sc?.tier, ranges }),
         who ? h('div.dim', {}, `ใส่อยู่: ${who.name}`) : null,
         extra));
   }
@@ -1041,9 +1037,10 @@ export class App {
       if (locked) return h('div.item.eslot', { style: 'opacity:.4;cursor:default' }, h('div.ib', {}, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]), h('div.dim', {}, TWO_HANDED.includes(w.main) ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่')));
       const better = up[slot]?.length ?? 0;
       if (it) {
+        // the gear grid is narrow on phones: no roll ranges here (the picker and the smith show them)
         const card = this.itemCard(it, () => this.pickItem(k, slot, backTo), h('div', {},
           better ? h('div.upnote', {}, `⬆ มีของดีกว่า ${better} ชิ้น — แตะเพื่อเปลี่ยน`) : null,
-          h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด')));
+          h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด')), undefined, false);
         if (better) card.classList.add('hasup');
         return card;
       }
@@ -1073,12 +1070,12 @@ export class App {
     const curScore = cur ? itemScore(cur, k.classId) : -1;
     const list = p.items.filter(i => i.slot === slot && canEquip(k.classId, i) && k.gear[slot] !== i.id)
       .sort((a, b) => (equippedBy(p, a.id) ? 1 : 0) - (equippedBy(p, b.id) ? 1 : 0) || itemScore(b, k.classId) - itemScore(a, k.classId));
-    const cmp = (it: Item) => itemScore(it, k.classId) > curScore ? h('div.upnote', {}, cur ? '⬆ ดีกว่าที่ใส่อยู่' : '⬆ ใส่ได้เลย') : h('div.dim', {}, '▼ ด้อยกว่าที่ใส่อยู่');
+    const cmp = (it: Item) => itemScore(it, k.classId) > curScore ? h('div.upnote', {}, cur ? '⬆ ดีกว่าที่ใส่อยู่โดยรวม' : '⬆ ใส่ได้เลย') : h('div.dim', {}, '▼ ด้อยกว่าที่ใส่อยู่โดยรวม');
     const back = backTo ?? (() => this.openModal(() => this.knightView(k.uuid)));
     this.openModal(() => h('div', {},
       h('h2', {}, `${SLOT_TH[slot]} สำหรับ ${k.name}`),
       cur ? h('div', { style: 'margin-bottom:8px' }, h('div.dim', {}, 'ใส่อยู่ตอนนี้:'), this.itemCard(cur)) : null,
-      list.length ? h('div.grid', {}, ...list.map(it => this.itemCard(it, () => { this.act(equip(p, k.uuid, it.id)); back(); }, cmp(it)))) : h('div.dim', {}, 'ยังไม่มีไอเทมที่ใส่ได้ — หาได้จากหอคอยหรือพ่อค้าวิญญาณ'),
+      list.length ? h('div.grid', {}, ...list.map(it => this.itemCard(it, () => { this.act(equip(p, k.uuid, it.id)); back(); }, cmp(it), cur ?? null))) : h('div.dim', {}, 'ยังไม่มีไอเทมที่ใส่ได้ — หาได้จากหอคอยหรือพ่อค้าวิญญาณ'),
       h('div.row', { style: 'margin-top:10px' }, h('button', { onclick: back }, '← กลับ')),
     ));
   }
@@ -1314,12 +1311,12 @@ export class App {
     if (this.liveShow(this.forgeFx, it.id)) it = { ...it, plus: it.plus - 1 };
     else if (this.liveShow(this.fuseFx, it.id)) it = { ...it, quality: (it.quality - 1) as Item['quality'] };
     return h(`div.itile.q${it.quality}` + (on ? '.sel' : '') + cls, {
-      title: `${it.name} • ${SLOT_TH[it.slot]} • ${QUALITY_TH[it.quality]}\n${itemLines(it).join(' · ')}${it.power ? `\n✦ ${powerText(it.power).name}: ${powerText(it.power).desc}` : ''}`,
+      title: itemPlain(it),
       onclick,
     },
       badge ?? null,
-      h('div.ti', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.plus', {}, `+${it.plus}`) : null, h('span.tier', {}, 'I'.repeat(it.tier)),
-        it.power ? h('span.pw', { title: powerText(it.power).name }, '✦') : null, cls === '.tick' ? h('span.ck', {}, '✓') : null),
+      h('div.ti', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.plus', {}, `+${it.plus}`) : null, h('span.tier', {}, tierRoman(it.tier)),
+        it.power ? h('span.pw', { title: powerText(it.power).name }, '✦') : null, it.set ? h('span.stm', { title: `ชุด${SETS[it.set].name}` }, '◈') : null, cls === '.tick' ? h('span.ck', {}, '✓') : null),
       h('div.nm', {}, it.name),
       note ? h('div.who', {}, note) : who ? h('div.who', {}, `ใส่โดย ${who.name.split(' ')[0]}`) : h('div.who.free', {}, `${SLOT_TH[it.slot]} • ${QUALITY_TH[it.quality]}`));
   }
@@ -1335,18 +1332,18 @@ export class App {
     const T = fx ? showTimes(fx.show) : undefined;
     const t = fx ? `--t:${Math.round(T!.reveal - (performance.now() - fx.show.t0) - 900)}ms` : '';
     const who = equippedBy(p, sel.id);
-    const lines = itemLines(sel);
+    const desc = describeItem(sel);
+    const lines = [...desc.base, ...desc.affixes];
     const num = (l?: string) => Number(/(-?\d+)%?$/.exec(l ?? '')?.[1] ?? NaN);
     // during the show the values stay at their old numbers, then count up on the reveal
     const stats = h('div.fg-stats', {}, ...lines.map((l, i) => {
-      const d = fx ? num(l) - num(fx.before[i]) : 0;
-      const m = /^(.*?)\s*(\+-?\d+%?)$/.exec(l);
-      const v = h('span', {}, m ? m[2] : '');
-      if (fx && m && d > 0) {
-        const pct = m[2].endsWith('%');
-        countUp(v, num(fx.before[i]), num(l), fx.show.t0 + T!.reveal, 650, n => `${n < 0 ? '' : '+'}${n}${pct ? '%' : ''}`);
-      }
-      return h('div' + (d > 0 ? '.upd' : ''), { style: t }, h('span', {}, m ? m[1] : l), h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : null, v));
+      const isBase = i < desc.base.length;
+      const d = fx ? l.value - num(fx.before[i]) : 0;
+      const v = h('span', {}, `+${l.value}${l.pct ? '%' : ''}`);
+      if (fx && d > 0) countUp(v, num(fx.before[i]), l.value, fx.show.t0 + T!.reveal, 650, n => `${n < 0 ? '' : '+'}${n}${l.pct ? '%' : ''}`);
+      const tail = isBase ? (l.enh ? h('span.id-enh', {}, `(+${l.enh})`) : null) : l.range ? h('span.id-rng', {}, `(${l.range[0]}–${l.range[1]})`) : null;
+      return h('div' + (isBase ? '.fs-base' : '.fs-aff') + (d > 0 ? '.upd' : ''), { style: t }, h('span', {}, l.label, tail, l.max ? h('span.id-max', {}, '★') : null),
+        h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : null, v));
     }));
     const c = enhanceCost(sel);
     const why = enhanceReason(p, sel);
@@ -1358,7 +1355,7 @@ export class App {
       // during the show the old +N stays until the reveal
       fx ? h(`div.fg-name.fswap.q${sel.quality}`, { style: t }, `${sel.name} `, sel.plus > 1 ? h('span.fg-was', {}, `+${sel.plus - 1}`) : null, h('span.fg-now', {}, `+${sel.plus}`))
         : h(`div.fg-name.q${sel.quality}`, {}, `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`),
-      h('div.dim', { style: 'text-align:center' }, `${SLOT_TH[sel.slot]} • Tier ${'I'.repeat(sel.tier)} • ${QUALITY_TH[sel.quality]}`, who ? ` • ใส่โดย ${who.name}` : ''),
+      h('div.dim', { style: 'text-align:center' }, h(`span.qn.q${sel.quality}`, {}, QUALITY_TH[sel.quality]), ` • ${itemTypeTh(sel)} • Tier ${tierRoman(sel.tier)}`, who ? ` • ใส่โดย ${who.name}` : ''),
       stats,
       powerLine(sel.power, sel.quality, true),
       sel.plus < PLUS_CAP
@@ -1446,12 +1443,13 @@ export class App {
     const stage = forgeStage({ item: sel, qc: QCSS[sel.quality], show: fx?.show, onSkip: () => this.skipFuse(),
       hover: mats.map(m => ({ img: itemImg(m), qc: QCSS[m.quality] })) });
     // stat lines; after a fusion the new affixes (and power) light up
-    const lines = itemLines(sel);
-    const nBase = Object.keys(sel.base).length;
-    const stats = h('div.fg-stats', {}, ...lines.map((l, i) => {
+    const desc = describeItem(sel);
+    const nBase = desc.base.length;
+    const stats = h('div.fg-stats', {}, ...[...desc.base, ...desc.affixes].map((l, i) => {
       const fresh = fx && i >= nBase + fx.affBefore;
-      const m = /^(.*?)\s*(\+-?\d+%?)$/.exec(l);
-      return h('div' + (fresh ? '.upd.fu-new' : ''), { style: t }, h('span', {}, fresh ? '✦ ' : '', m ? m[1] : l), h('b', {}, m ? m[2] : ''));
+      const tail = i < nBase ? (l.enh ? h('span.id-enh', {}, `(+${l.enh})`) : null) : l.range ? h('span.id-rng', {}, `(${l.range[0]}–${l.range[1]})`) : null;
+      return h('div' + (i < nBase ? '.fs-base' : '.fs-aff') + (fresh ? '.upd.fu-new' : ''), { style: t }, h('span', {}, fresh ? '✦ ' : '', l.label, tail, l.max ? h('span.id-max', {}, '★') : null),
+        h('b', {}, `+${l.value}${l.pct ? '%' : ''}`));
     }));
     const powerNew = fx && sel.power && (!fx.powerBefore || fx.powerBefore.lvl !== sel.power.lvl);
     const pl = powerLine(sel.power, sel.quality, true);
@@ -1463,7 +1461,7 @@ export class App {
       stage,
       fx ? h('div.fg-name.fswap.fq', { style: t }, h(`span.fg-was.qn.q${oq}`, {}, full), h(`span.fg-now.qn.q${sel.quality}`, {}, full))
         : h(`div.fg-name.q${sel.quality}`, {}, full),
-      h('div.dim' + (fx ? '.fswap.fq' : ''), { style: `text-align:center;${t}` }, `${SLOT_TH[sel.slot]} • Tier ${'I'.repeat(sel.tier)} •\u00a0`,
+      h('div.dim' + (fx ? '.fswap.fq' : ''), { style: `text-align:center;${t}` }, `${itemTypeTh(sel)} • Tier ${tierRoman(sel.tier)} •\u00a0`,
         fx ? h('span.fg-was', {}, QUALITY_TH[oq]) : null, fx ? h('span.fg-now', {}, QUALITY_TH[sel.quality]) : QUALITY_TH[sel.quality], who ? ` • ใส่โดย ${who.name}` : ''),
     ];
     if (fx) return h('div.panel.anvil.fuse', {}, ...head, stats, pl, h('div.fu-done', { style: t }, `หลอมรวมสำเร็จ — กลายเป็น${QUALITY_TH[sel.quality]}`));
@@ -1496,10 +1494,10 @@ export class App {
     if (addAff > 0) gain.push(h('div', {}, `+${addAff} ออปชันสุ่ม`));
     if (nq === 4) {
       const ids = SLOT_POWERS[sel.slot];
-      gain.push(h('div.ipow.q4', {}, h('b', {}, `✦ พลังพิเศษ${ids.length > 1 ? ' (สุ่ม 1 ใน 2)' : ''}: `), ids.map(id => POWERS[id].name).join(' / ')),
-        ...ids.map(id => h('div.dim.fu-pd', {}, `${POWERS[id].name} — ${powerText({ id, lvl: 1 }).desc}`)));
+      gain.push(h('div.fu-pd', {}, h('b.id-pn', { style: 'color:var(--id-pow)' }, `✦ พลังพิเศษ${ids.length > 1 ? ` (สุ่ม 1 ใน ${ids.length})` : ''}`)),
+        ...ids.map(id => powerEl({ id, lvl: 1 })!));
     }
-    if (nq === 5 && sel.power) gain.push(h('div.ipow.q5', {}, h('b', {}, `✦ ${powerText({ ...sel.power, lvl: 2 }).name}: `), powerText({ ...sel.power, lvl: 2 }).desc));
+    if (nq === 5 && sel.power) gain.push(powerEl({ ...sel.power, lvl: 2 })!);
     const why = fuseReason(p, sel.id, this.fuseMats);
     const short = shortLines(p.res, c);
     return h('div.panel.anvil.fuse', {}, ...head,
