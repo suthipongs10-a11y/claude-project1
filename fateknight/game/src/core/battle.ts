@@ -311,6 +311,34 @@ export function enemyStatFactor(floor: number): number {
   return 1 + FLOOR_SCALE.lin * f + FLOOR_SCALE.quad * f * f;
 }
 
+/** the tower's written content ends here (game/stretches.ts: 4 stretches x 10 floors); deeper floors meet
+ *  the same bosses again */
+export const REPEAT_FROM = 40;
+/**
+ * Bosses met again past REPEAT_FROM: HP / attack multipliers on top of the floor scaling, per boss.
+ * A party at level = floor faces every boss at about the same odds however deep it goes (big bosses
+ * ~50-65%, minis ~70-80% for a natural-mix party without gear; `npm run balance -- tower`), because
+ * the knights' growth and the floor scaling favour some bosses' kits more than others once repeated.
+ */
+export const REPEAT: Record<string, { hp?: number; atk?: number }> = {
+  // minis
+  B_THORN_KNIGHT: { hp: 1.3, atk: 1.37 },
+  B_IRONHIDE: { hp: 1.1, atk: 1.3 },
+  B_GARGOYLE: { atk: 1.15 },
+  B_LUNAR_FANG: { atk: 1.15 },
+  B_UMBRAL_FANG: { atk: 1.15 },
+  // big bosses
+  B_BRIAR_WARDEN: { atk: 0.8 },
+  B_GRAYFANG: { hp: 1.1, atk: 1.3 },
+  B_BROODMOTHER: { atk: 1.08 },
+  B_CONTRACT_FIEND: { atk: 1.15 },
+};
+/** HP / attack multipliers of an enemy at this floor (1 unless it is a boss met again) */
+export function repeatScale(enemyId: string, floor: number): { hp: number; atk: number } {
+  const r = floor > REPEAT_FROM && ENEMIES[enemyId]?.boss ? REPEAT[enemyId] : undefined;
+  return { hp: r?.hp ?? 1, atk: r?.atk ?? 1 };
+}
+
 function baseUnit(partial: Partial<Unit> & Pick<Unit, 'id' | 'side' | 'slot'>): Unit {
   const [px, py] = SLOT_POS[partial.slot];
   // spawn slightly off-screen so both sides charge in
@@ -363,8 +391,9 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
   enc.slots.forEach((eid, slot) => {
     if (!eid) return;
     const e = ENEMIES[eid];
-    const hp = Math.floor(e.hp * fac * TUNE.hpScale * (e.boss ? TUNE.bossHp : TUNE.enemyHp));
-    const atk = Math.floor(e.atk * fac * TUNE.enemyAtk * (e.boss ? TUNE.bossAtk : 1));
+    const rep = repeatScale(eid, floor);
+    const hp = Math.floor(e.hp * fac * TUNE.hpScale * (e.boss ? TUNE.bossHp : TUNE.enemyHp) * rep.hp);
+    const atk = Math.floor(e.atk * fac * TUNE.enemyAtk * (e.boss ? TUNE.bossAtk : 1) * rep.atk);
     units.push(baseUnit({
       id: `e${slot}`, side: 'e', slot, defId: e.id, name: e.name, sprite: e.sprite, boss: !!e.boss,
       melee: e.range === 'melee', reach: e.range === 'melee' ? (e.boss ? 34 : 24) : 230, bw: e.bodyW ?? (e.boss ? 20 : 10),

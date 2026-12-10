@@ -1,18 +1,66 @@
 /**
- * Follow-up tuning rules: the grieving twin and the mini-boss gimmicks that decide their fights.
+ * Follow-up tuning rules: per-boss scaling for bosses met again past the written stretches (REPEAT),
+ * the grieving twin, and the mini-boss gimmicks that decide their fights.
  * Win rates themselves live in the opt-in harness: `npm run balance -- tower` / `gimmick`.
  */
 import { describe, expect, it } from 'vitest';
-import { createBattle, emptyBonus, tick, TWIN, type BattleEvent, type BattleState, type PartyMember } from '../src/core/battle';
-import { ENCOUNTERS } from '../src/core/data';
+import { createBattle, emptyBonus, enemyStatFactor, REPEAT, REPEAT_FROM, repeatScale, tick, TUNE, TWIN, type BattleEvent, type BattleState, type PartyMember } from '../src/core/battle';
+import { ENCOUNTERS, ENEMIES } from '../src/core/data';
 import { rollKnight } from '../src/core/knight';
 import { Rng, seedState } from '../src/core/rng';
+import { STRETCHES, stretchOf } from '../src/game/stretches';
 
 const enc = (id: string) => ENCOUNTERS.find(e => e.id === id)!;
 function team(ids: string[], seed: string, level: number, rarity = 2): PartyMember[] {
   const r = new Rng(seedState(seed));
   return ids.map((c, slot) => ({ knight: rollKnight(r, c, `u${slot}`, rarity, level), slot, bonus: emptyBonus() }));
 }
+const bossIds = () => STRETCHES.flatMap(st => [st.miniBoss, st.bigBoss]).flatMap(id => enc(id).slots.filter((x): x is string => !!x && !!ENEMIES[x].boss));
+
+describe('repeat scaling (bosses met again past the written stretches)', () => {
+  it('starts exactly where the written content ends', () => {
+    expect(REPEAT_FROM).toBe(STRETCHES.length * 10);
+    // the floor after the last written one is the first stretch again
+    expect(stretchOf(REPEAT_FROM + 1).id).toBe(STRETCHES[0].id);
+  });
+
+  it('every stretch boss has its own entry, and nothing else does', () => {
+    const ids = bossIds();
+    expect(new Set(Object.keys(REPEAT))).toEqual(new Set(ids));
+    for (const id of ids) {
+      const r = repeatScale(id, REPEAT_FROM + 10);
+      expect(r.hp, id).toBeGreaterThan(0.5);
+      expect(r.atk, id).toBeGreaterThan(0.5);
+      expect(r.hp, id).toBeLessThan(2);
+      expect(r.atk, id).toBeLessThan(2);
+    }
+  });
+
+  it('the first pass is untouched; regular foes are never scaled', () => {
+    for (const id of bossIds()) for (const f of [1, 5, 10, 25, REPEAT_FROM]) expect(repeatScale(id, f)).toEqual({ hp: 1, atk: 1 });
+    for (const id of Object.keys(ENEMIES).filter(x => !ENEMIES[x].boss)) expect(repeatScale(id, 90)).toEqual({ hp: 1, atk: 1 });
+  });
+
+  it('the twins share one scale, so neither twin is the obvious first kill', () => {
+    expect(REPEAT.B_LUNAR_FANG).toEqual(REPEAT.B_UMBRAL_FANG);
+  });
+
+  it('createBattle applies it on top of the floor scaling, to the boss only', () => {
+    for (const f of [REPEAT_FROM + 10, 90]) {
+      const id = stretchOf(f).bigBoss;
+      const s = createBattle(team(['K001'], 'rep', f), enc(id), f, 'rep');
+      const b = s.units.find(u => u.boss)!;
+      const e = ENEMIES[b.defId];
+      const r = repeatScale(e.id, f);
+      const fac = enemyStatFactor(f);
+      expect(b.maxHp).toBe(Math.floor(e.hp * fac * TUNE.hpScale * TUNE.bossHp * r.hp));
+      expect(b.patk).toBe(Math.floor(e.atk * fac * TUNE.enemyAtk * TUNE.bossAtk * r.atk));
+      // the boss's escort is a regular foe at plain floor scaling
+      const add = s.units.find(u => u.side === 'e' && !u.boss)!;
+      expect(add.patk).toBe(Math.floor(ENEMIES[add.defId].atk * fac * TUNE.enemyAtk));
+    }
+  });
+});
 
 describe('Moonshadow Twins: a twin left alone grieves', () => {
   it('each telegraphed move it makes alone adds to its rage, up to the cap', () => {

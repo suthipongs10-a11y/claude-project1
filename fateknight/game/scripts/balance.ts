@@ -16,7 +16,8 @@
  *   awaken    ★5-awakened low-rarity teams vs one rarity higher at low levels (camp spar)
  *   bosses    every implemented boss at its intended level (natural mix)
  *   floors    every regular encounter of every stretch on its own floor (natural mix, level = floor)
- *   tower     every mini-boss and big boss from floor 5 (or --from F) to 100 at level = floor (natural mix + ref party)
+ *   tower     every mini-boss and big boss from floor 5 (or --from F) to 100 at level = floor (natural mix + ref party),
+ *             the content repeats past floor 40 with per-boss repeat scaling (core/battle.ts REPEAT)
  *   gimmick   the stretch minis and the Contract Fiend at level = floor, natural mix split by whether the
  *             boss's counter happened (shield-bearer on the team / stone shattered / twins felled together /
  *             contract torn)
@@ -29,7 +30,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { cpus } from 'node:os';
 import { writeFileSync } from 'node:fs';
-import { BREAK, createBattle, emptyBonus, FLOOR_SCALE, simulate, STONE, TUNE, TWIN, type PartyMember } from '../src/core/battle';
+import { BREAK, createBattle, emptyBonus, FLOOR_SCALE, REPEAT, simulate, STONE, TUNE, TWIN, type PartyMember } from '../src/core/battle';
 import { CLASSES, ENCOUNTERS, ENEMIES, SKILLS } from '../src/core/data';
 import { rollKnight } from '../src/core/knight';
 import { RARITY_ODDS, SUMMON_POOL } from '../src/core/meta';
@@ -164,13 +165,13 @@ async function runAll(jobs: Job[]): Promise<Res[]> {
   return out;
 }
 
-/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600: try numbers without editing the source */
+/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600 REPEAT.B_GRAYFANG.atk=1.1: try numbers without editing the source */
 let SETS: string[] = [];
 function applySets(sets: string[]) {
   for (const kv of sets) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
-    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, ENEMY: ENEMIES, SKILL: SKILLS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
+    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
     for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
   }
