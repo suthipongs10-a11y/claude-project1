@@ -28,6 +28,7 @@ import { Rng, seedState } from '../core/rng';
 import { applySynergies } from '../core/synergy';
 import { bonusFor, knight, nextId, toRec, type KnightRec, type Profile } from './profile';
 import { grantStone, seededFamily, stoneName } from './stones';
+import { empireFromEvent, questNow } from './quests';
 import { stretchOf, type StretchDef } from './stretches';
 import type { MapNode, RunMember, RunState } from './tower';
 
@@ -601,6 +602,13 @@ export const EVENTS: EventDef[] = [
       { label: 'นั่งลงบนบัลลังก์', preview: 'ทุกคนเสีย HP 20% • Fate Stone +1', apply: c => { hurtAll(c.run, 0.2); c.run.loot.fateStones += 1; return 'ภาพชะตาแวบผ่าน ทิ้ง Fate Stone ไว้ในมือ'; } },
       { label: 'แกะทองจากพนักพิง', preview: c => `ได้ ${G(c, 1)} Gold`, apply: c => { addGold(c, G(c, 1)); return `ได้ ${G(c, 1)} Gold`; } },
       LEAVE('บัลลังก์รอผู้กล้าคนต่อไป'),
+    ] },
+  { id: 'imperial_courier', title: 'ม้าเร็วจักรวรรดิ', cat: 'jackpot', weight: 2, minFloor: 3,
+    text: 'ม้าเร็วของจักรวรรดิล้มลงกลางบันไดหอคอย ผู้ส่งสารบาดเจ็บหนัก ในย่ามมีใบภารกิจประทับตราทองที่ยังไม่มีผู้รับ',
+    choices: [
+      { label: 'รับใบภารกิจจักรวรรดิ', preview: 'ใบภารกิจจักรวรรดิ 1 ใบ (ระดับ A–SS) เข้าแฟ้มภารกิจทันที • ทุกคนเสีย HP 5% ระหว่างแบกเขาออกมา',
+        apply: c => { hurtAll(c.run, 0.05); const w = empireFromEvent(c.p, c.run.seed, c.F, questNow()); return w ? `ได้ใบภารกิจจักรวรรดิ "${w.title}" (ระดับ ${w.rank})` : 'ตราประทับแตกเสียแล้ว ใบภารกิจใช้ไม่ได้'; } },
+      { label: 'รักษาผู้ส่งสาร', preview: c => `เขาตอบแทน ${G(c, 1)} Gold`, apply: c => { addGold(c, G(c, 1)); return `ผู้ส่งสารมอบถุงเงิน ${G(c, 1)} Gold แล้วควบม้าต่อไป`; } },
     ] },
   { id: 'gold_crow', title: 'อีกาทองคำ', cat: 'jackpot', weight: 3,
     text: 'อีกาขนทองคำคาบเหรียญเต็มปาก มันกระโดดหนีทีละก้าว เหมือนท้าให้ไล่จับ',

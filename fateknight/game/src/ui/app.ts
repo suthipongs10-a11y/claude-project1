@@ -33,6 +33,9 @@ import type { BattleInit } from '../scenes/BattleScene';
 import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from '../scenes/SummonScene';
 import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraining } from './trainingUi';
 import { finishTraining } from '../game/training';
+import { initQuestUi, questDot, setQuestMode, showQuestReport, viewQuests } from './questUi';
+import { STRETCHES } from '../game/stretches';
+import { dropQuestBattle, finishQuest, giftQuests, questNow, questSave } from '../game/quests';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
 import { initStonesUi, stoneButton, stoneChip, stoneGain } from './stonesUi';
 import { boonRow, initEventUi, nodeHint, showEvent } from './eventUi';
@@ -48,10 +51,11 @@ import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForPlus, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
 
-type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train';
+type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train' | 'quest';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
   ['smith', 'ช่างตีเหล็ก', 'tab_forge'], ['fallen', 'สุสาน', 'tab_crypt'], ['dex', 'สมุดอัศวิน', 'crest_fateknight']];
 TABS.splice(1, 0, ['train', 'ลานฝึก', 'node_battle']);
+TABS.splice(1, 0, ['quest', 'ภารกิจ', 'res_seal']);
 /** illustrated UI art lives under /ui-art (served from its own host in production; never import it through Vite) */
 const ART = '/ui-art/';
 type ResKey = keyof Resources;
@@ -133,6 +137,7 @@ initTrainingUi({ h, res, amt, banner, cost, fchip, art });
 initSkillUi({ h, res, cost });
 initStonesUi({ h });
 initEventUi({ h });
+initQuestUi({ h, amt, banner });
 
 /** the battle gear aura, echoed as a CSS glow around the knight's portrait (knight modal) */
 function gearAura(el: HTMLElement, g: { wPlus: number; wQuality: number; setMin: number; setFull: boolean }): HTMLElement {
@@ -195,7 +200,8 @@ export class App {
   }
 
   /** pre-release tester links: ?gift=soul10000 (+10,000 soul stones), ?gift=camp40 (barracks to 40 slots),
-   *  ?gift=stones (2 family stones of every family). Remove before public launch. */
+   *  ?gift=stones (2 family stones of every family), ?gift=quests (one empire writ + a fresh city board and
+   *  today's accepts back). Remove before public launch. */
   private testerGift() {
     const u = new URL(location.href), g = u.searchParams.get('gift');
     if (!g) return;
@@ -203,12 +209,15 @@ export class App {
     if (g === 'soul10000') { this.p.res.shards += 10000; msg = 'ได้รับหินวิญญาณ 10,000 (ลิงก์ทดสอบ)'; }
     else if (g === 'camp40') { this.p.rosterCap = Math.max(this.p.rosterCap, 40); msg = 'ขยายค่ายอัศวินเป็น 40 ช่อง (ลิงก์ทดสอบ)'; }
     else if (g === 'stones') { for (const f of stoneFamilies()) addStones(this.p, f.id, 2); msg = 'ได้รับหินตระกูลทุกตระกูล ตระกูลละ 2 ก้อน (ลิงก์ทดสอบ)'; }
+    else if (g === 'quests') { const w = giftQuests(this.p, questNow()); this.tab = 'quest'; setQuestMode('file'); msg = `ได้รับใบภารกิจจักรวรรดิ${w ? ` "${w.title}" (${w.rank})` : ''} และกระดานเมืองใหม่ (ลิงก์ทดสอบ)`; }
     u.searchParams.delete('gift');
     history.replaceState(null, '', u.pathname + u.search + u.hash); // so a refresh does not grant it again
     if (msg) { saveProfile(this.p); setTimeout(() => this.toast(msg), 1200); }
   }
 
   start() {
+    const qb = this.p.quests?.battle;
+    if (qb) return qb.state.phase === 'done' ? this.onQuestDone() : this.launchQuest();
     if (this.p.train.battle) return this.p.train.battle.state.phase === 'done' ? this.onTrainingDone() : this.launchTraining();
     const run = this.p.run;
     if (run?.battle) {
@@ -270,6 +279,7 @@ export class App {
   }
 
   private onBattleDone() {
+    if (this.p.quests?.battle) return this.onQuestDone();
     if (this.p.train.battle) return this.onTrainingDone();
     if (!this.p.run?.battle) return;
     this.report = finishBattle(this.p);
@@ -291,6 +301,34 @@ export class App {
     this.closeModal();
     this.root.classList.add('hidden');
     this.switchScene('battle', init);
+  }
+
+  /** ภารกิจ: a quest battle in the normal battle scene (knights who fall are only injured) */
+  launchQuest() {
+    const b = questSave(this.p).battle!;
+    const w = questSave(this.p).held.find(x => x.id === b.writ);
+    if (!w) { dropQuestBattle(this.p); this.save(); return this.showHub(); }
+    const boss = w.type === 'boss' || w.type === 'twin' || w.type === 'duel';
+    const init: BattleInit = {
+      // the arena of the writ's zone (its boss arena for boss fights)
+      state: b.state, safe: true, ...arenaFor(Math.max(0, STRETCHES.findIndex(z => z.id === w.spec.zone)) * 10 + (boss ? 10 : 7), boss),
+      title: `ภารกิจ ${w.rank} • ${w.title}`,
+      sub: 'ผู้ที่ล้มในภารกิจจะบาดเจ็บ ไม่ตาย',
+    };
+    this.tab = 'quest';
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('battle', init);
+  }
+
+  private onQuestDone() {
+    const rep = finishQuest(this.p);
+    this.save();
+    this.tab = 'quest';
+    setQuestMode('file');
+    this.showHub();
+    if (rep) showQuestReport(this, rep);
   }
 
   private onTrainingDone() {
@@ -329,11 +367,13 @@ export class App {
     if (inRun) body = this.viewRun();
     else {
       const upKnights = p.roster.filter(k => upgradeCount(p, k) > 0).length;
+      const qDot = questDot(p);
       tabs = h('nav.tabs', {}, ...TABS.map(([id, label, icon]) =>
         h('button.tab' + (this.tab === id ? '.on' : ''), { onclick: () => this.setTab(id) },
           h('img', { src: `${ART}${icon}.webp`, alt: '' }), h('span', {}, label),
-          id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null)));
-      body = this.tab === 'train' ? viewTraining(this) : this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
+          id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null,
+          id === 'quest' && qDot ? h('span.dot.qd', {}, qDot) : null)));
+      body = this.tab === 'quest' ? viewQuests(this) : this.tab === 'train' ? viewTraining(this) : this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
         : this.tab === 'smith' ? this.viewSmith() : this.tab === 'dex' ? this.viewDex() : this.viewFallen();
     }
     this.root.dataset.scene = inRun ? 'run' : this.tab;
@@ -1808,6 +1848,7 @@ export class App {
         rep.runOver === 'cleared' ? null : h('span.dim', {}, '(ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       rep.token ? h('div.cyan', {}, `⚔ ได้ตราประลอง +1 (${p.train.tokens}/5) — ใช้ที่ลานฝึก`) : null,
+      ...(rep.writs ?? []).map(w => h('div.gold', {}, `✉ พบใบภารกิจ${w.tier === 'empire' ? 'จักรวรรดิ' : 'เมือง'} ระดับ ${w.rank}: "${w.title}" — อยู่ในแฟ้มภารกิจ (หน้าภารกิจ)`)),
       ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
       ...rep.items.map(it => this.itemCard(it)),
       rep.recovered ? h('div.cyan', {}, `กู้อุปกรณ์ผู้ล่วงลับคืน ${rep.recovered} ชิ้น เข้าคลังแล้ว`) : null,

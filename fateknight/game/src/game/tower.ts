@@ -14,6 +14,8 @@ import { STRETCHES, stretchCycle, stretchOf, type BossPreview } from './stretche
 import { bossFirstStone, bossRepeatStone } from './stones';
 import { applyBoons, ensureHp, eventCtx, eventDef, markSeen, memberKnight, pickEvent, type EventChoice, type EventDef } from './events';
 import type { KnightRec } from './profile';
+import { bump } from './profile';
+import { empireFromBoss, questNow, towerDrop, type Writ } from './quests';
 export { EVENTS, choiceLock } from './events';
 export type { EventChoice, EventDef };
 
@@ -269,11 +271,13 @@ export function eventChoose(p: Profile, idx: number): string {
   const r = new Rng(seedState(`${run.seed}-ev${run.floor}`));
   const msg = c.apply(ctx, r);
   markSeen(p, ev.id);
-  run.log.push(`ชั้น ${run.floor}: ${ev.title} — ${msg}`);
+  bump(p, 'event');
+  const found = towerDrop(p, run.seed, run.floor, 'event', questNow());
+  run.log.push(`ชั้น ${run.floor}: ${ev.title} — ${msg}${found ? ` • พบใบภารกิจ "${found.title}" (${found.rank})` : ''}`);
   run.event = undefined;
   run.camp = false; run.gearOk = false;
   run.floor++;
-  return msg;
+  return found ? `${msg} • พบใบภารกิจ "${found.title}" (ระดับ ${found.rank})` : msg;
 }
 
 // ------------------------------------------------------------------ battle result
@@ -292,6 +296,8 @@ export interface BattleReport {
   token?: boolean;
   /** family of the หินตระกูล this win gave (big bosses: first clear always, later clears by chance) */
   stone?: string;
+  /** ใบภารกิจ found by this win (game/quests.ts: big-boss empire writs, random tower drops) */
+  writs?: Writ[];
 }
 
 /** settle a finished battle into the run + profile (atomic for each Fallen, GDD ch.14) */
@@ -346,6 +352,15 @@ export function finishBattle(p: Profile): BattleReport {
     // หินตระกูล (stones.ts): every big-boss floor's first clear gives one; later clears a small chance.
     // A big-boss win ends the run as cleared, so the stone goes straight to the save.
     if (bossKilled && floor % 10 === 0 && firstKey) rep.stone = rep.firstClear ? bossFirstStone(p, firstKey) : bossRepeatStone(p, run.seed, floor);
+    // ภารกิจ (quests.ts): counters for personal tasks; empire writs from big bosses; random writ drops
+    bump(p, 'win');
+    if (kind === 'elite' || kind === 'boss') bump(p, 'elite');
+    if (bossKilled) bump(p, 'boss');
+    const writs = [
+      bossKilled && floor % 10 === 0 && bossId ? empireFromBoss(p, bossId, run.seed, floor, questNow()) : undefined,
+      towerDrop(p, run.seed, floor, kind === 'boss' ? 'boss' : kind === 'elite' ? 'elite' : 'battle', questNow()),
+    ].filter((w): w is Writ => !!w);
+    if (writs.length) rep.writs = writs;
     rep.loot = l;
     for (const key of Object.keys(l) as (keyof Loot)[]) run.loot[key] = (run.loot[key] ?? 0) + l[key];
     if (r.chance(itemDropChance(kind))) {
