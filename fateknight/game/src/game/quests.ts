@@ -28,7 +28,7 @@ import { battleExp, grantExp } from '../core/meta';
 import { Rng, seedState } from '../core/rng';
 import { applySynergies } from '../core/synergy';
 import { RARITY_TH } from '../core/knight';
-import { slotAt, nextChange } from '../ui/skySchedule';
+import { slotAt, nextChange } from '../core/skySchedule';
 import { bonusFor, bump, canFight, gearFxFor, knight, type KnightRec, type Profile, type Resources, type Result } from './profile';
 import { addStones, seededFamily, stoneName } from './stones';
 import { addRarityStones } from './rarityStones';
