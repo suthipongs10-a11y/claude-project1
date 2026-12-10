@@ -25,7 +25,7 @@ import {
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
 import {
-  chooseNode, closeRun, eventChoose, EVENTS, finishBattle, floorName, floorNodes, localFloor, maxStartBase, SEGMENT, leaveShop, NODE_TH, retreat, canChangeGear, closeShop, closeEvent, retreatPreview, SEAL_PRICE, shopBuy, shopPrice,
+  chooseNode, closeRun, finishBattle, runKnight, floorName, floorNodes, localFloor, maxStartBase, SEGMENT, leaveShop, NODE_TH, retreat, canChangeGear, closeShop, retreatPreview, SEAL_PRICE, shopBuy, shopPrice,
   startRun, TOP_FLOOR, CAMP_FLOOR, bossPreview, zoneName, arenaFor, type BattleReport,
 } from '../game/tower';
 import { SPRITES } from '../scenes/BootScene';
@@ -35,6 +35,7 @@ import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraini
 import { finishTraining } from '../game/training';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
 import { initStonesUi, stoneButton, stoneChip, stoneGain } from './stonesUi';
+import { boonRow, initEventUi, nodeHint, showEvent } from './eventUi';
 import { addStones, stoneFamilies, stoneName } from '../game/stones';
 import { previewBattle, previewSkillId, type PreviewWhich } from '../core/preview';
 import { skillOf, type PartyMember } from '../core/battle';
@@ -135,6 +136,7 @@ function art(classId: string, rarity: number, w = 56): HTMLElement {
 initTrainingUi({ h, res, amt, banner, cost, fchip, art });
 initSkillUi({ h, res, cost });
 initStonesUi({ h });
+initEventUi({ h });
 
 /** the battle gear aura, echoed as a CSS glow around the knight's portrait (knight modal) */
 function gearAura(el: HTMLElement, g: { wPlus: number; wQuality: number; setMin: number; setFull: boolean }): HTMLElement {
@@ -1671,13 +1673,13 @@ export class App {
     const floors = h('div.floors', {}, ...Array.from({ length: SEGMENT }, (_, i) => rb + i + 1).map(f =>
       h('span' + (f < run.floor ? '.done' : f === run.floor ? '.cur' : '') + (localFloor(f) === CAMP_FLOOR || localFloor(f) === TOP_FLOOR ? '.boss' : ''), { title: floorName(f) }, f)));
     const members = run.members.map(m => {
-      const k = knight(p, m.uuid);
+      const k = runKnight(p, m.uuid);
       const pct = m.fallen ? 0 : m.hp !== undefined && m.maxHp ? m.hp / m.maxHp : 1;
-      const gearOk = canChangeGear(run) && k && !m.fallen;
+      const gearOk = canChangeGear(run) && k && !m.fallen && !m.guest;
       return h('div.card' + (gearOk ? '.gearable' : ''), { style: 'min-height:0', onclick: gearOk ? () => this.runGear(k.uuid, () => { this.closeModal(); this.render(); }) : undefined },
         k ? portrait(CLASSES[k.classId].sprite, 1, 40) : h('div', { style: 'width:40px;text-align:center' }, '✝'),
         h('div', { style: 'flex:1' },
-          h('div.nm', {}, k?.name ?? 'ล่วงลับ', m.ddUsed ? h('span.tag', {}, '☠ ประตูมรณะใช้แล้ว') : null),
+          h('div.nm', {}, k?.name ?? 'ล่วงลับ', m.guest ? h('span.tag.ok.guest-tag', {}, m.fallen ? 'ผู้ร่วมทาง (ล้มแล้ว)' : 'ผู้ร่วมทาง') : null, m.ddUsed ? h('span.tag', {}, '☠ ประตูมรณะใช้แล้ว') : null),
           h('div.bar', {}, h('i', { style: `width:${pct * 100}%;background:${pct > 0.5 ? 'var(--green)' : pct > 0.25 ? '#e0c050' : 'var(--red)'}` }))));
     });
     const l = run.loot;
@@ -1687,7 +1689,8 @@ export class App {
         h('div.rh-floor', {}, h('div.rh-t', {}, `ชั้น ${run.floor}`), h('div.rh-n', {}, floorName(run.floor)), floors),
         h('div.rh-loot', {},
           h('div.dim', {}, 'ของที่ยังไม่ได้นำกลับฐาน:'),
-          h('div.loot', {}, amt('gold', l.gold), amt('shards', l.shards), amt('expCrystals', l.expCrystals), amt('ore', l.ore), l.bossCore ? amt('bossCore', l.bossCore) : null, h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`))),
+          h('div.loot', {}, amt('gold', l.gold), amt('shards', l.shards), amt('expCrystals', l.expCrystals), amt('ore', l.ore), l.fateStones ? amt('fateStones', l.fateStones) : null, l.bossCore ? amt('bossCore', l.bossCore) : null, h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`)),
+          boonRow(this, run)),
       ),
       ((l0: number) => l0 === CAMP_FLOOR - 1 || l0 === CAMP_FLOOR || l0 >= TOP_FLOOR - 1)(localFloor(run.floor)) ? ((bp) => h('div.panel.preview', {},
         h('h3', {}, `♛ บอสข้างหน้า: ${bp.name}`),
@@ -1696,7 +1699,7 @@ export class App {
       h('div.panel', {}, h('h3', {}, 'เลือกเส้นทาง'),
         h('div.nodes', {}, ...nodes.map((n, i) => h(`button.nodec.${n.kind}`, { onclick: () => this.pickNode(i) },
           h('img.hex', { src: `${ART}${NODE_IMG[n.kind] ?? 'node_battle'}.webp`, alt: NODE_TH[n.kind].icon }), h('div.nn', {}, NODE_TH[n.kind].name), h('div.nd', {}, NODE_TH[n.kind].desc),
-          n.kind === 'recovery' ? h('div.cyan', {}, `ของ ${p.caches.find(c => c.id === n.cacheId)?.owner ?? ''}`) : null)))),
+          n.kind === 'recovery' ? h('div.cyan', {}, `ของ ${p.caches.find(c => c.id === n.cacheId)?.owner ?? ''}`) : null, nodeHint(n))))),
       h('div.panel', {}, h('h3', {}, 'ทีม'),
         h('div.dim', { style: 'margin:-4px 0 6px' }, canChangeGear(run) ? '⚙ แตะอัศวินเพื่อเปลี่ยนอุปกรณ์ (จุดปลอดภัย)' : 'เปลี่ยนอุปกรณ์ได้ที่จุดพัก • พ่อค้าวิญญาณ • แคมป์หลังบอส'),
         h('div.grid', {}, ...members)),
@@ -1719,20 +1722,7 @@ export class App {
     this.render();
   }
 
-  showEvent() {
-    const p = this.p;
-    const ev = EVENTS.find(e => e.id === p.run!.event!.id)!;
-    this.openModal(() => h('div', {},
-      h('h2', {}, ev.title),
-      h('p', {}, ev.text),
-      h('div', { style: 'display:grid;gap:8px' }, ...ev.choices.map((c, i) => h('button', {
-        disabled: c.can ? !c.can(p) : false, style: 'text-align:left',
-        onclick: () => { const msg = eventChoose(p, i); this.closeModal(); this.act(undefined, msg); },
-      }, h('b', {}, c.label), h('div.dim', {}, c.preview)))),
-      h('div.row', { style: 'margin-top:10px' },
-        h('button', { onclick: () => { closeEvent(p); this.closeModal(); this.act(undefined); } }, '← กลับไปเลือกทาง')),
-    ), false);
-  }
+  showEvent() { showEvent(this); }
 
   showShop() {
     const p = this.p;

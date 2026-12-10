@@ -1,0 +1,42 @@
+/* tower events: dialog, category tags, locked choices, run boon/curse chips (src/ui/eventUi.ts) */
+.ev-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.ev-head h2 { margin: 2px 0 0; }
+.ev-ico { width: 46px; height: 46px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 4px #000c); }
+.ev-cat { display: inline-block; font-size: 11.5px; line-height: 1.6; padding: 0 9px; border-radius: 10px; border: 1px solid #ffffff33; background: #ffffff12; color: #dfe6ff; letter-spacing: .02em; }
+.ev-cat.c-gamble { background: #3a2a0a; border-color: #f0c86088; color: #ffe39a; }
+.ev-cat.c-trade { background: #1b2a3e; border-color: #6aa8ff88; color: #b6d4ff; }
+.ev-cat.c-blessing { background: #2a1a3a; border-color: #b98aff88; color: #e0c8ff; }
+.ev-cat.c-party { background: #12332a; border-color: #7cf08a88; color: #c2ffd0; }
+.ev-cat.c-merchant { background: #33240f; border-color: #e0a05088; color: #ffd6a0; }
+.ev-cat.c-knight { background: #1d2838; border-color: #9fc2ff88; color: #d4e4ff; }
+.ev-cat.c-lore { background: #2e1414; border-color: #ff8a6a88; color: #ffc4b4; }
+.ev-cat.c-jackpot { background: #3a300a; border-color: #ffe06a; color: #fff0a8; box-shadow: 0 0 10px #ffd84a55; }
+.ev-cat.c-chain { background: #0f2c30; border-color: #7ff3ff88; color: #c4fbff; }
+.ev-text { margin: 6px 0 10px; line-height: 1.55; color: #d8def2; }
+.ev-choices { display: grid; gap: 8px; }
+.fk button.ev-ch { display: block; text-align: left; height: auto; min-height: 0; padding: 8px 12px; line-height: 1.4; white-space: normal; }
+.fk button.ev-ch.via:not(:disabled) { border-color: #7cf08a; box-shadow: inset 0 0 12px #7cf08a22; }
+.fk button.ev-ch.locked { opacity: .62; }
+.ev-l { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ev-via { font-size: 11.5px; color: var(--green); }
+.ev-pv { font-size: 13px; color: #b8c2dc; margin-top: 2px; }
+.ev-why { font-size: 12.5px; color: #ffb0a0; margin-top: 3px; }
+.ev-now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 10px; font-size: 12px; }
+.ev-hint { font-size: 11.5px; color: var(--cyan); margin-top: 2px; }
+
+/* run boons / curses */
+.bn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 0; }
+.bn-h { font-size: 11.5px; color: var(--steel); margin-right: 2px; }
+.bn-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; line-height: 1.5; padding: 0 8px 0 6px; border-radius: 11px;
+  background: linear-gradient(#1a2a1e, #0d160f); border: 1px solid #7cf08a88; color: #d6ffdc; white-space: nowrap; }
+.bn-chip i { font-style: normal; color: #9cffb0; }
+.bn-chip.curse { background: linear-gradient(#2e1416, #170a0b); border-color: #ff6a6a88; color: #ffd0d0; }
+.bn-chip.curse i { color: #ff8a8a; }
+.bn-chip.tap { cursor: pointer; }
+.bn-chip.tap:hover { filter: brightness(1.2); }
+.bn-line { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; border-bottom: 1px solid #ffffff10; }
+.bn-line i { font-style: normal; width: 16px; text-align: center; color: #9cffb0; }
+.bn-line.curse i { color: #ff8a8a; }
+.bn-line b { color: #e8eeff; }
+@media (max-width: 640px) { .bn-chip { font-size: 11px; padding: 0 6px 0 4px; } .ev-ico { width: 38px; height: 38px; } }
+.guest-tag { white-space: nowrap; margin-left: 4px; }
