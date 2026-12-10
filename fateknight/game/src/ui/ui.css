@@ -841,3 +841,18 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
   .tr-x { justify-self: center; font-size: 20px; margin: -8px 0; }
   .aw { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Reveal: keep the summoned knight on the altar visible. Wide screens put the card at the left and the name panel
+   at the right, each kept out of the middle quarter of the screen where the knight stands; narrow (portrait)
+   screens stack a smaller card and the panel above the scene strip. */
+@media (min-width: 761px) {
+  .sm-reveal .sm-stage { width: 100%; max-width: 1400px; justify-content: space-between; gap: 0; }
+  .sm-reveal .sm-card, .sm-reveal.tC .sm-card { max-width: 37vw; }
+  .sm-reveal .sm-info { flex: 0 1 min(440px, 37vw); min-width: 0; box-sizing: border-box; }
+  .sm-reveal .sm-name { overflow-wrap: anywhere; }
+}
+@media (max-width: 760px) {
+  .sm-ov.reveal { align-items: safe start; }
+  .sm-reveal .sm-stage { gap: 10px; }
+  .sm-reveal .sm-card, .sm-reveal.tC .sm-card { width: min(36vw, 150px); }
+}
