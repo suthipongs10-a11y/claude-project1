@@ -1,7 +1,8 @@
 /* tower events: dialog, category tags, locked choices, run boon/curse chips (src/ui/eventUi.ts) */
-.ev-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
-.ev-head h2 { margin: 2px 0 0; }
-.ev-ico { width: 88px; height: 88px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 4px #000c); }
+.ev-head { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+.ev-head h2 { margin: 4px 0 0; }
+.ev-ttl { min-width: 0; }
+.ev-ico { width: 96px; height: 96px; object-fit: contain; flex: none; filter: drop-shadow(0 0 10px #f0c86033) drop-shadow(0 3px 5px #000c); }
 .ev-cat { display: inline-block; font-size: 11.5px; line-height: 1.6; padding: 0 9px; border-radius: 10px; border: 1px solid #ffffff33; background: #ffffff12; color: #dfe6ff; letter-spacing: .02em; }
 .ev-cat.c-gamble { background: #3a2a0a; border-color: #f0c86088; color: #ffe39a; }
 .ev-cat.c-trade { background: #1b2a3e; border-color: #6aa8ff88; color: #b6d4ff; }
@@ -23,6 +24,24 @@
 .ev-why { font-size: 12.5px; color: #ffb0a0; margin-top: 3px; }
 .ev-now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 10px; font-size: 12px; }
 .ev-hint { font-size: 11.5px; color: var(--cyan); margin-top: 2px; }
+.ev-note { margin-top: 8px; padding: 4px 10px; border-left: 3px solid #c79a3e; background: #c79a3e14; font-size: 12.5px; line-height: 1.45; color: #e8d6a8; }
+
+/* portrait phone: the emblem centred above the title */
+@media (max-width: 480px) {
+  .ev-dlg .ev-head { flex-direction: column; gap: 4px; text-align: center; }
+  .ev-dlg .ev-ico { width: 84px; height: 84px; }
+  .ev-dlg .ev-text { margin-top: 4px; }
+}
+/* landscape phone: picture + story on the left, choices on the right, so nothing scrolls */
+@media (max-height: 450px) and (min-width: 700px) {
+  .ev-dlg { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); gap: 0 18px; align-items: start; }
+  .ev-dlg .ev-side { position: sticky; top: 0; }
+  .ev-dlg .ev-head { flex-direction: column; gap: 4px; text-align: center; }
+  .ev-dlg .ev-ico { width: 120px; height: 120px; }
+  .ev-dlg .ev-head h2 { font-size: 20px; }
+  .ev-dlg .ev-text { font-size: 13px; line-height: 1.5; margin: 6px 0 0; }
+  .fk .ev-dlg button.ev-ch { padding: 6px 12px; }
+}
 
 /* run boons / curses */
 .bn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 0; }
@@ -38,5 +57,5 @@
 .bn-line i { font-style: normal; width: 16px; text-align: center; color: #9cffb0; }
 .bn-line.curse i { color: #ff8a8a; }
 .bn-line b { color: #e8eeff; }
-@media (max-width: 640px) { .bn-chip { font-size: 11px; padding: 0 6px 0 4px; } .ev-ico { width: 68px; height: 68px; } }
+@media (max-width: 640px) { .bn-chip { font-size: 11px; padding: 0 6px 0 4px; } }
 .guest-tag { white-space: nowrap; margin-left: 4px; }

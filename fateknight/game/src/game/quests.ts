@@ -470,14 +470,16 @@ export const RARITY_STONE_CHANCE: Partial<Record<Rank, number>> = { S: 0.1, SS: 
 /** the หินระดับ an empire writ pays, by its rank: S -> ตำนาน (4), SS -> เทพนิยาย (5). The Divine stone and the
  *  top rarity never come from quests. */
 export const RSTONE_OF_RANK: Partial<Record<string, number>> = { S: 4, SS: 5 };
+/** the rarity of the หินระดับ a writ of this rank pays */
+export const rarityStoneOfRank = (rank: string) => RSTONE_OF_RANK[rank] ?? 4;
 export function resolveRarityStones(p: Profile, n: number, rank: string): string {
-  const r = RSTONE_OF_RANK[rank] ?? 4;
+  const r = rarityStoneOfRank(rank);
   addRarityStones(p, r, n);
-  return `หินระดับ${RARITY_TH[r]} ${n}`;
+  return `หินระดับ${RARITY_TH[r]} ×${n}`;
 }
 
-/** a reward as plain lines (owner's sealed card, toasts) */
-export function rewardLines(rw: WritReward): string[] {
+/** a reward as plain lines (owner's sealed card, toasts). `rank` names the rarity stone the writ pays */
+export function rewardLines(rw: WritReward, rank?: string): string[] {
   const out: string[] = [];
   if (rw.gold) out.push(`${rw.gold} Gold`);
   if (rw.ore) out.push(`แร่ ${rw.ore}`);
@@ -486,7 +488,7 @@ export function rewardLines(rw: WritReward): string[] {
   if (rw.fateStones) out.push(`Fate Stone ${rw.fateStones}`);
   if (rw.bossCore) out.push(`แก่นจ้าวหนาม ${rw.bossCore}`);
   for (const f of rw.stones) out.push(stoneName(f));
-  if (rw.rarityStones) out.push(`หินการันตีระดับอัศวิน ${rw.rarityStones}`);
+  if (rw.rarityStones) out.push(`หินระดับ${RARITY_TH[rarityStoneOfRank(rank ?? 'S')]} ×${rw.rarityStones}`);
   for (const it of rw.items) out.push(it.name);
   return out;
 }
@@ -906,7 +908,7 @@ export function claimWrit(p: Profile, id: string): Result {
   for (const f of rw.stones) addStones(p, f, 1);
   if (rw.rarityStones) resolveRarityStones(p, rw.rarityStones, w.rank);
   w.status = 'claimed';
-  return { ok: true, msg: `เปิดผนึกใบภารกิจ: ${rewardLines(rw).join(', ')}` };
+  return { ok: true, msg: `เปิดผนึกใบภารกิจ: ${rewardLines(rw, w.rank).join(', ')}` };
 }
 
 // ------------------------------------------------------------------ badges / helpers for the UI

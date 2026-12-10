@@ -64,7 +64,7 @@
 
 /* ---- หินระดับ (rarity stones, game/rarityStones.ts) + the two-section switch ---- */
 .st-tabs { display: flex; margin: 0 34px 8px 0; border: 1px solid #c79a3e88; border-radius: 10px; overflow: hidden; width: max-content; max-width: calc(100% - 34px); }
-.fk button.st-tab { flex: 1; min-height: 34px; height: auto; padding: 4px 14px; border: 0; border-radius: 0; background: #0d1226; color: #b8b0c8; font: inherit; font-size: 13.5px;
+.fk button.st-tab { flex: 1; min-height: 40px; height: auto; padding: 4px 14px; border: 0; border-radius: 0; background: #0d1226; color: #b8b0c8; font: inherit; font-size: 13.5px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; box-shadow: none; }
 .fk button.st-tab + button.st-tab { border-left: 1px solid #c79a3e66; }
 .fk button.st-tab.on { background: linear-gradient(#3a2a0e, #1e1406); color: var(--gold); font-weight: 600; }

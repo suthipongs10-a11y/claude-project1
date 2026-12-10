@@ -22,6 +22,8 @@ export interface EventHost {
 }
 
 const ART = '/ui-art/';
+/** where event gold goes: paid from the banked treasury, won into this climb's unbanked loot (lost on a wipe) */
+export const GOLD_NOTE = 'Gold ที่จ่ายหักจากคลังทันที • Gold ที่ได้เข้ากองของรอบนี้ — เสียหมดถ้าล้มทั้งทีม';
 
 /** the event dialog of the node the party stands on */
 export function showEvent(host: EventHost) {
@@ -29,26 +31,33 @@ export function showEvent(host: EventHost) {
   const ev = eventDef(p.run!.event!.id);
   host.openModal(() => {
     const c = eventCtx(p);
-    return h('div.ev-box', {},
-      h('div.ev-head', {},
-        h("img.ev-ico", { src: `${ART}event_${ev.cat}.webp`, alt: "" }),
-        h('div', {},
-          h(`span.ev-cat.c-${ev.cat}`, {}, CAT_TH[ev.cat]),
-          h('h2', {}, ev.title))),
-      h('p.ev-text', {}, txt(ev.text, c)),
-      h('div.ev-choices', {}, ...ev.choices.map((ch, i) => {
-        const why = choiceLock(p, i);
-        return h('button.ev-ch' + (why ? '.locked' : '') + (ch.via ? '.via' : ''), {
-          disabled: !!why,
-          onclick: () => { const msg = eventChoose(p, i); host.closeModal(); host.act(undefined, msg); },
-        },
-        h('div.ev-l', {}, h('b', {}, txt(ch.label, c)), ch.via ? h('span.ev-via', {}, `✦ ${ch.via}`) : null),
-        h('div.ev-pv', {}, txt(ch.preview, c)),
-        why ? h('div.ev-why', {}, `🔒 ${why}`) : null);
-      })),
-      runBoons(p.run!).length ? h('div.ev-now', {}, h('span.dim', {}, 'ติดตัวอยู่: '), ...runBoons(p.run!).map(b => chip(b))) : null,
-      h('div.row', { style: 'margin-top:10px' },
-        h('button', { onclick: () => { closeEvent(p); host.closeModal(); host.act(undefined); } }, '← กลับไปเลือกทาง')),
+    const previews = ev.choices.map(ch => txt(ch.preview, c));
+    // a choice that wins gold ("ได้ 40 Gold"): say once where it goes (paid gold already reads "Gold ในคลัง −N")
+    const wins = previews.some(t => /\d Gold/.test(t));
+    // the picture and the story on one side, the choices on the other (side by side on a landscape phone, ui: events.css)
+    return h('div.ev-box.ev-dlg', {},
+      h('div.ev-side', {},
+        h('div.ev-head', {},
+          h('img.ev-ico', { src: `${ART}event_${ev.cat}.webp`, alt: '' }),
+          h('div.ev-ttl', {},
+            h(`span.ev-cat.c-${ev.cat}`, {}, CAT_TH[ev.cat]),
+            h('h2', {}, ev.title))),
+        h('p.ev-text', {}, txt(ev.text, c))),
+      h('div.ev-main', {},
+        h('div.ev-choices', {}, ...ev.choices.map((ch, i) => {
+          const why = choiceLock(p, i);
+          return h('button.ev-ch' + (why ? '.locked' : '') + (ch.via ? '.via' : ''), {
+            disabled: !!why,
+            onclick: () => { const msg = eventChoose(p, i); host.closeModal(); host.act(undefined, msg); },
+          },
+          h('div.ev-l', {}, h('b', {}, txt(ch.label, c)), ch.via ? h('span.ev-via', {}, `✦ ${ch.via}`) : null),
+          h('div.ev-pv', {}, previews[i]),
+          why ? h('div.ev-why', {}, `🔒 ${why}`) : null);
+        })),
+        wins ? h('div.ev-note', {}, GOLD_NOTE) : null,
+        runBoons(p.run!).length ? h('div.ev-now', {}, h('span.dim', {}, 'ติดตัวอยู่: '), ...runBoons(p.run!).map(b => chip(b))) : null,
+        h('div.row', { style: 'margin-top:10px' },
+          h('button', { onclick: () => { closeEvent(p); host.closeModal(); host.act(undefined); } }, '← กลับไปเลือกทาง'))),
     );
   }, false);
 }
@@ -75,6 +84,11 @@ function showBoons(host: EventHost, run: RunState) {
     sec('คำสาป', list.filter(b => b.curse)),
     h('div.dim', { style: 'margin-top:8px' }, 'ได้จากเหตุการณ์ในหอคอย • มีผลทุกการต่อสู้จนจบการปีนนี้ (ซ้อนกันได้) • กลับฐานแล้วหายไป • แม่มดหนองน้ำถอนคำสาปได้'),
     h('div.row', { style: 'margin-top:10px' }, h('button', { onclick: () => host.closeModal() }, 'ปิด'))));
+}
+
+/** a chain follow-up node shows its event's category picture instead of the generic event hex (it is already known) */
+export function nodeArt(n: MapNode): string | undefined {
+  return chainHint(n) ? `event_${eventDef(n.event).cat}` : undefined;
 }
 
 /** the line under an event node that carries a chain follow-up */

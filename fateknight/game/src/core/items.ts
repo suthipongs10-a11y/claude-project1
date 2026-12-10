@@ -469,7 +469,7 @@ export interface Item {
 }
 
 export const PLUS_CAP = 5; // P1 cap (GDD goes to +15 with later Blacksmith levels)
-export const QUALITY_TH = ['ธรรมดา', 'เวทมนตร์', 'หายาก', 'มหากาพย์', 'ตำนาน', 'เทพ'];
+export const QUALITY_TH = ['ธรรมดา', 'เวทมนตร์', 'หายาก', 'มหากาพย์', 'ตำนาน', 'ทิพย์'];
 /**
  * colour per quality, the usual ARPG ladder: white-grey, green, blue, purple, orange, red. These are the
  * frame / glow hues; ui/items.css holds the same ladder (--q0..--q5) plus lighter text tones for names.

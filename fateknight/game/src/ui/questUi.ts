@@ -11,9 +11,11 @@ import { canFight, knight, type KnightRec, type Profile, type Resources, type Re
 import {
   abandonWrit, acceptBlock, acceptWrit, autoQuestTeam, CHESTS, CITY_ACCEPTS, claimChest, claimTask, claimWrit, condLines, foeLines, HELD_CAP,
   liveWrits, MERC_RANKS, mercRank, questBlock, questSave, refreshQuests, slotEnd, startQuest, successRate, taskViews, TIER_TH, dayEnd,
-  questExp, type QuestReport, type TaskView, type Writ, type WritReward, type PublicWrit, hasReward, claimableCount, rankIx, questNow,
+  questExp, rarityStoneOfRank, type QuestReport, type TaskView, type Writ, type WritReward, type PublicWrit, hasReward, claimableCount, rankIx, questNow,
 } from '../game/quests';
 import { stoneName } from '../game/stones';
+import { rarityStoneArt, rarityStoneName, RSTONE_COL } from '../game/rarityStones';
+import { rarityStoneImg, stoneImg } from './forgeArt';
 
 type Child = Node | string | number | false | null | undefined;
 type ResKey = keyof Resources;
@@ -50,13 +52,17 @@ export function fmtLeft(ms: number): string {
 
 const rankBadge = (rank: string, cls = '') => K.h(`span.q-rank.q-r${rank}${cls}`, { title: `ระดับ ${rank}` }, rank);
 
-/** the reward block of a writ (owner only): resources + item cards via the shared item card */
-function rewardView(host: QuestHost, rw: WritReward, compact = false): HTMLElement {
+/** a stone reward chip: icon + name (+ count), rarity stones in their rarity colour */
+const stoneTag = (src: string, name: string, n = 1, col?: string) => K.h('span.q-stone' + (col ? '.rs' : ''), { title: name, style: col ? `--rc:${col}` : '' },
+  K.h('img', { src, alt: '', draggable: 'false' }), K.h('b', {}, name), n > 1 || col ? ` ×${n}` : null);
+
+/** the reward block of a writ (owner only): resources + item cards via the shared item card. `rank` fixes the rarity stone */
+function rewardView(host: QuestHost, rw: WritReward, rank: string, compact = false): HTMLElement {
   const res: [ResKey, number][] = [['gold', rw.gold], ['ore', rw.ore], ['expCrystals', rw.expCrystals], ['crystals', rw.crystals], ['fateStones', rw.fateStones], ['bossCore', rw.bossCore]];
   return K.h('div.q-reward', {},
     K.h('div.q-loot', {}, ...res.filter(([, n]) => n).map(([k, n]) => K.amt(k, n, 18)),
-      ...rw.stones.map(f => K.h('span.tag.ok', {}, stoneName(f))),
-      rw.rarityStones ? K.h('span.tag.ok', { title: 'หินการันตีระดับอัศวิน' }, `หินการันตีระดับ ${rw.rarityStones}`) : null),
+      ...rw.stones.map(f => stoneTag(stoneImg(f), stoneName(f))),
+      rw.rarityStones ? (() => { const r = rarityStoneOfRank(rank); return stoneTag(rarityStoneImg(rarityStoneArt(r)), rarityStoneName(r), rw.rarityStones, RSTONE_COL[r]); })() : null),
     compact ? (rw.items.length ? K.h('div.dim', {}, `+ อุปกรณ์ ${rw.items.length} ชิ้น: ${rw.items.map(i => i.name).join(', ')}`) : null)
       : K.h('div.q-items', {}, ...rw.items.map(it => host.itemCard(it))));
 }
@@ -105,7 +111,7 @@ function writCard(host: QuestHost, w: Writ, board: boolean, now: number): HTMLEl
     specView(w.spec, w),
     K.h('details.q-sealed' + (empire ? '.imp' : ''), { open: board || w.status === 'done' ? true : undefined },
       K.h('summary', {}, '✉ รางวัลในใบภารกิจ (เห็นเฉพาะเจ้าของใบ)'),
-      rewardView(host, w.reward, !board && w.status !== 'done')),
+      rewardView(host, w.reward, w.rank, !board && w.status !== 'done')),
     K.h('div.q-act', {}, ...actions));
 }
 
@@ -116,7 +122,7 @@ function openSeal(host: QuestHost, w: Writ) {
     K.h('div.q-seal.big', {}, w.tier === 'empire' ? '✠' : '✉'),
     K.h('h2', {}, `ใบภารกิจ${TIER_TH[w.tier]} ${w.rank}`),
     K.h('div.gold', {}, w.title),
-    rewardView(host, w.reward),
+    rewardView(host, w.reward, w.rank),
     K.h('div.row', { style: 'margin-top:10px' }, K.h('button.primary.big', { onclick: () => { host.closeModal(); host.act(claimWrit(p, w.id)); } }, 'เก็บรางวัลทั้งหมด'))));
 }
 
@@ -207,13 +213,13 @@ function personalView(host: QuestHost, v: { daily: TaskView[]; weekly: TaskView[
   const top = CHESTS[CHESTS.length - 1].pts;
   return K.h('div', {},
     K.h('div.panel', {},
-      K.h('h3', {}, 'ภารกิจประจำวัน ', K.h('span.dim', {}, `รีเซ็ตใน ${fmtLeft(dayEnd(now) - now)} (06:00)`)),
+      K.h('h3', {}, 'ภารกิจประจำวัน'), K.h('div.dim.q-sub', {}, `รีเซ็ตใน ${fmtLeft(dayEnd(now) - now)} (06:00)`),
       ...v.daily.map(t => taskRow(host, t))),
     K.h('div.panel', {},
-      K.h('h3', {}, 'ภารกิจประจำสัปดาห์ ', K.h('span.dim', {}, 'รีเซ็ตทุกวันจันทร์ 06:00')),
+      K.h('h3', {}, 'ภารกิจประจำสัปดาห์'), K.h('div.dim.q-sub', {}, 'รีเซ็ตทุกวันจันทร์ 06:00'),
       ...v.weekly.map(t => taskRow(host, t))),
     K.h('div.panel', {},
-      K.h('h3', {}, 'หีบประจำสัปดาห์ ', K.h('span.dim', {}, `แต้ม ${pts} • รายวัน +1 รายสัปดาห์ +3`)),
+      K.h('h3', {}, 'หีบประจำสัปดาห์'), K.h('div.dim.q-sub', {}, `แต้ม ${pts} • รายวัน +1 รายสัปดาห์ +3`),
       K.h('div.q-chestbar', {}, K.h('i', { style: `width:${Math.min(100, Math.round((pts / top) * 100))}%` }),
         ...CHESTS.map((c, i) => {
           const got = !!q.weekly?.chest.includes(i), ready = !got && pts >= c.pts;

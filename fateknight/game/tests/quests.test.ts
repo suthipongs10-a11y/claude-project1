@@ -9,7 +9,7 @@ import {
   acceptWrit, abandonWrit, boardSlot, CHESTS, CITY_ACCEPTS, cityBoard, claimChest, claimTask, claimWrit, claimableCount,
   DROP_CHANCE, DROP_DAYS, DROP_FLOOR, DROP_RANK_ODDS, dropRank, droppedWrit, empireFromBoss, empireFromEvent, EMPIRE_HOURS,
   finishQuest, genCtx, questBlock, genSpec, HELD_CAP, liveWrits, MERC_RANKS, mercRank, newQuestSave, publicWrit, questDay, questParty,
-  questSave, questWeek, RANK_FLOOR, RANKS, refreshQuests, REWARD_TABLE, rollReward, setQuestClock, settleFighter, settleOwner,
+  questSave, questWeek, RANK_FLOOR, RANKS, rarityStoneOfRank, refreshQuests, REWARD_TABLE, rewardLines, rollReward, setQuestClock, settleFighter, settleOwner,
   startQuest, taskViews, towerDrop, writFor, writOf, type Writ,
 } from '../src/game/quests';
 import { bump } from '../src/game/profile';
@@ -397,5 +397,13 @@ describe('personal tasks and mercenary ranks', () => {
     expect(mercRank(1100).rank.n).toBe(7);
     expect(mercRank(1100).next).toBeUndefined();
     for (let i = 1; i < MERC_RANKS.length; i++) expect(MERC_RANKS[i].pts).toBeGreaterThan(MERC_RANKS[i - 1].pts);
+  });
+
+  it('reward lines name the rarity stone the writ rank pays (S: Legendary, SS: Mythic)', () => {
+    const rw = { gold: 0, ore: 0, expCrystals: 0, crystals: 0, fateStones: 0, bossCore: 0, items: [], stones: [], rarityStones: 1 };
+    expect(rarityStoneOfRank('S')).toBe(4);
+    expect(rarityStoneOfRank('SS')).toBe(5);
+    expect(rewardLines(rw, 'S')).toEqual(['หินระดับตำนาน ×1']);
+    expect(rewardLines(rw, 'SS')).toEqual(['หินระดับเทพนิยาย ×1']);
   });
 });

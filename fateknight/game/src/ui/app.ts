@@ -38,7 +38,7 @@ import { STRETCHES } from '../game/stretches';
 import { dropQuestBattle, finishQuest, giftQuests, questNow, questSave } from '../game/quests';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
 import { initStonesUi, rarityStoneGain, stoneButton, stoneChip, stoneGain } from './stonesUi';
-import { boonRow, initEventUi, nodeHint, showEvent } from './eventUi';
+import { boonRow, initEventUi, nodeArt, nodeHint, showEvent } from './eventUi';
 import { addStones, stoneFamilies, stoneName } from '../game/stones';
 import { addRarityStones, rarityStoneName, RSTONE_RARITIES } from '../game/rarityStones';
 import { previewBattle, previewSkillId, type PreviewWhich } from '../core/preview';
@@ -359,7 +359,7 @@ export class App {
         chip('legacy', 'Legacy Soul (มรดกผู้ล่วงลับ)'),
         r.crystals ? chip('crystals', 'Soul Crystal') : null,
         r.fateStones ? chip('fateStones', 'Fate Stone') : null,
-        r.bossCore ? chip('bossCore', 'แก่นจ้าวหนาม (หลอมรวมระดับเทพ) • ได้จากบอสใหญ่ชั้น 10') : null,
+        r.bossCore ? chip('bossCore', 'แก่นจ้าวหนาม (หลอมรวมระดับทิพย์) • ได้จากบอสใหญ่ชั้น 10') : null,
         stoneChip(this),
       ),
       netBadge(this),
@@ -594,10 +594,11 @@ export class App {
           h('span.dim', {}, ` ครั้ง • ตำนานขึ้นไปใน `), h('b.gold', {}, PITY_LEGEND + 1 - p.pity.sinceLegend), h('span.dim', {}, ' ครั้ง')),
         w1 || w10 ? h('div.sm-line.sm-why', {}, w1 ?? w10) : null,
         h('div.sm-line.sm-btns', {},
-          h('button.primary', { disabled: !!w1, title: w1 ?? '', onclick: () => this.doSummon(1, 0) }, res('shards', 18), `อัญเชิญ x1`),
-          h('button.primary', { disabled: !!w10, title: w10 ?? '', onclick: () => this.doSummon(10, -1) }, res('shards', 18), `อัญเชิญ x10`),
+          // on phones the words in .sm-long drop out so the 4 buttons keep to one row (ui.css)
+          h('button.primary', { disabled: !!w1, title: w1 ?? `อัญเชิญ 1 ครั้ง (${SUMMON_COST})`, onclick: () => this.doSummon(1, 0) }, res('shards', 18), h('span.sm-long', {}, 'อัญเชิญ '), 'x1'),
+          h('button.primary', { disabled: !!w10, title: w10 ?? `อัญเชิญ 10 ครั้ง (${SUMMON_COST * 10})`, onclick: () => this.doSummon(10, -1) }, res('shards', 18), h('span.sm-long', {}, 'อัญเชิญ '), 'x10'),
           stoneButton(this),
-          p.rosterCap - p.roster.length < 10 ? h('button.steel', { title: 'เพิ่มที่ว่างในค่ายอัศวิน', onclick: () => this.setTab('barracks') }, 'ขยายค่าย') : null),
+          p.rosterCap - p.roster.length < 10 ? h('button.steel.sm-camp', { title: 'เพิ่มที่ว่างในค่ายอัศวิน', onclick: () => this.setTab('barracks') }, 'ขยายค่าย') : null),
       ));
   }
 
@@ -1758,7 +1759,7 @@ export class App {
         h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + bp.counter)))(bossPreview(run.floor)) : null,
       h('div.panel', {}, h('h3', {}, 'เลือกเส้นทาง'),
         h('div.nodes', {}, ...nodes.map((n, i) => h(`button.nodec.${n.kind}`, { onclick: () => this.pickNode(i) },
-          h('img.hex', { src: `${ART}${NODE_IMG[n.kind] ?? 'node_battle'}.webp`, alt: NODE_TH[n.kind].icon }), h('div.nn', {}, NODE_TH[n.kind].name), h('div.nd', {}, NODE_TH[n.kind].desc),
+          h('img.hex', { src: `${ART}${nodeArt(n) ?? NODE_IMG[n.kind] ?? 'node_battle'}.webp`, alt: NODE_TH[n.kind].icon }), h('div.nn', {}, NODE_TH[n.kind].name), h('div.nd', {}, NODE_TH[n.kind].desc),
           n.kind === 'recovery' ? h('div.cyan', {}, `ของ ${p.caches.find(c => c.id === n.cacheId)?.owner ?? ''}`) : null, nodeHint(n))))),
       h('div.panel', {}, h('h3', {}, 'ทีม'),
         h('div.dim', { style: 'margin:-4px 0 6px' }, canChangeGear(run) ? '⚙ แตะอัศวินเพื่อเปลี่ยนอุปกรณ์ (จุดปลอดภัย)' : 'เปลี่ยนอุปกรณ์ได้ที่จุดพัก • พ่อค้าวิญญาณ • แคมป์หลังบอส'),
@@ -1866,7 +1867,7 @@ export class App {
       h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` },
         rep.runOver === 'cleared' ? '♛ พิชิต Briar Warden — ผ่านป่ากระซิบ!' : rep.camp ? '♛ ล้ม Thorn Knight! ตั้งแคมป์' : rep.won ? 'ชนะ' : 'ทีมถูกกวาดล้าง'),
       rep.won ? h('div.loot', {}, 'ได้: ', amt('gold', l.gold), amt('shards', l.shards), l.expCrystals ? amt('expCrystals', l.expCrystals) : null, amt('ore', l.ore), l.crystals ? amt('crystals', l.crystals) : null,
-        l.bossCore ? h('span.amt.bcore-gain', { title: 'แก่นจ้าวหนาม — ใช้หลอมรวมอุปกรณ์ระดับเทพ' }, res('bossCore', 18), h('b', {}, `แก่นจ้าวหนาม +${l.bossCore}`)) : null,
+        l.bossCore ? h('span.amt.bcore-gain', { title: 'แก่นจ้าวหนาม — ใช้หลอมรวมอุปกรณ์ระดับทิพย์' }, res('bossCore', 18), h('b', {}, `แก่นจ้าวหนาม +${l.bossCore}`)) : null,
         rep.runOver === 'cleared' ? null : h('span.dim', {}, '(ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       rep.token ? h('div.cyan', {}, `⚔ ได้ตราประลอง +1 (${p.train.tokens}/5) — ใช้ที่ลานฝึก`) : null,

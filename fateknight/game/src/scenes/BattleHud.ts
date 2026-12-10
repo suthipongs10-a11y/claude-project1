@@ -67,6 +67,28 @@ function iconTexture(scene: Phaser.Scene, glyph: string, col: number, good: bool
   return key;
 }
 
+/** user-perceived characters (Thai vowels and tone marks stay on their consonant) */
+const graphemes = (t: string): string[] => {
+  const Seg = (Intl as unknown as { Segmenter?: new (l: string, o: { granularity: string }) => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter;
+  return Seg ? Array.from(new Seg('th', { granularity: 'grapheme' }).segment(t), x => x.segment) : Array.from(t);
+};
+
+/** fit a one-line label into maxW: shrink 1 px at a time down to minPx, then cut it with an ellipsis */
+function fitText(t: Phaser.GameObjects.Text, maxW: number, startPx: number, minPx: number) {
+  const full = t.text;
+  let fs = startPx;
+  t.setFontSize(fs);
+  while (t.width > maxW && fs > minPx) t.setFontSize(--fs);
+  if (t.width <= maxW) return;
+  const g = graphemes(full.trim());
+  let n = g.length - 1;
+  while (n > 1) {
+    t.setText(g.slice(0, n).join('').trimEnd() + '…');
+    if (t.width <= maxW) return;
+    n--;
+  }
+}
+
 /** the opaque bounds of a sprite's first idle frame, for a head-and-shoulders crop (cached per sheet) */
 const BOUNDS = new Map<string, { x: number; y: number; w: number; h: number }>();
 function spriteBounds(scene: Phaser.Scene, sheet: string): { x: number; y: number; w: number; h: number } {
@@ -148,6 +170,8 @@ export class BattleHud {
   private foes?: Phaser.GameObjects.Text;
   private speed = 1; private paused = false;
   private clockS = ''; private foesS = '';
+  /** card scale: 1 on desktop, larger on phones (see the constructor) */
+  private k = 1;
   private rectList: Rect[] = [];
   private mirror: boolean;
 
@@ -180,7 +204,11 @@ export class BattleHud {
     const left = st.units.filter(u => u.side === 'p' && !u.minion).sort((a, b) => a.slot - b.slot);
     const rightTeam = this.mirror ? st.units.filter(u => u.side === 'e' && !u.minion).sort((a, b) => a.slot - b.slot) : [];
     const n = Math.max(5, left.length);
-    const cw = this.mirror ? 120 : 150, gap = this.mirror ? 4 : 6;
+    // on a phone the 1280x720 canvas shows at about half size (896x414 landscape: 0.575), so the tower cards
+    // grow by a fifth there; the boss plate takes the room that is left. The spar's two rows already fill the width.
+    const shown = scene.scale.displaySize?.width ? scene.scale.displaySize.width / W : 1;
+    this.k = this.mirror || shown >= 0.8 ? 1 : 1.2;
+    const cw = this.mirror ? 120 : Math.round(150 * this.k), gap = this.mirror ? 4 : 6;
     left.forEach((u, i) => this.cards.push(this.card(u, 8 + i * (cw + gap), ROW_Y, cw, 'p')));
     rightTeam.forEach((u, i) => this.cards.push(this.card(u, W - 8 - (i + 1) * cw - i * gap, ROW_Y, cw, 'e')));
     if (left.length) this.rectList.push({ x: 0, y: ROW_Y, w: 8 + n * (cw + gap), h: this.cards[0].h + 4 });
@@ -228,26 +256,28 @@ export class BattleHud {
 
   private card(u: Unit, x: number, y: number, w: number, side: 'p' | 'e'): Card {
     const s = this.scene, L = this.layer;
-    const spar = this.mirror;
-    const p = spar ? 50 : 58;
-    const h = p + 26;
+    const spar = this.mirror, k = this.k;
+    const px = (n: number) => `${Math.round(n * k)}px`;
+    const p = Math.round((spar ? 50 : 58) * k);
+    const h = p + Math.round(26 * k);
     const frame = s.add.graphics();
     L.add(frame);
     const face = portrait(s, u, x + 5, y + 5, p, side === 'e');
     L.add(face);
     const ix = x + p + 11, iw = w - p - 16;
     const tagTxt = u.slot < 2 ? 'แนวหน้า' : 'แนวหลัง';
-    const tag = s.add.text(x + 5 + p / 2, y + p + 7, tagTxt, { fontFamily: FONT, fontSize: '14px', fontStyle: '600', color: u.slot < 2 ? '#ffd9a0' : '#b8e0ff' }).setOrigin(0.5, 0);
+    const tag = s.add.text(x + 5 + p / 2, y + p + 7 + Math.round(8.5 * k), tagTxt, { fontFamily: FONT, fontSize: px(14), fontStyle: '600', color: u.slot < 2 ? '#ffd9a0' : '#b8e0ff' }).setOrigin(0.5);
     const label = u.name || CLASSES[u.defId]?.nameTh || u.defId;
-    const name = s.add.text(ix, y + 2, label, { fontFamily: FONT, fontSize: spar ? '17px' : '19px', fontStyle: '600', color: '#ece6d6', stroke: '#04060e', strokeThickness: 2 });
-    // long names shrink to fit their column
-    for (let fs = spar ? 17 : 19; name.width > iw && fs > 12; fs--) name.setFontSize(fs);
-    const hpT = s.add.text(ix + iw / 2, y + 36, '', { fontFamily: FONT, fontSize: '14px', fontStyle: '600', color: '#ffffff', stroke: '#04060e', strokeThickness: 3 }).setOrigin(0.5);
+    const name = s.add.text(ix, y + 2, label, { fontFamily: FONT, fontSize: px(spar ? 17 : 19), fontStyle: '600', color: '#ece6d6', stroke: '#04060e', strokeThickness: 2 });
+    // long names ("Talren of the Vale") shrink to fit their column, then end in an ellipsis
+    fitText(name, iw, Math.round((spar ? 17 : 19) * k), Math.round((spar ? 13 : 14) * k));
+    const by = y + Math.round(28 * k), bh = Math.round(15 * k);
+    const hpT = s.add.text(ix + iw / 2, by + bh / 2, '', { fontFamily: FONT, fontSize: px(14), fontStyle: '600', color: '#ffffff', stroke: '#04060e', strokeThickness: 3 }).setOrigin(0.5);
     const icons: Phaser.GameObjects.Image[] = [];
-    const isz = 20, per = Math.max(1, Math.floor((iw + 2) / (isz + 2)));
+    const isz = Math.round(20 * k), per = Math.max(1, Math.floor((iw + 2) / (isz + 2)));
     for (let i = 0; i < per; i++) icons.push(s.add.image(ix + i * (isz + 2) + isz / 2, y + h - 2 - isz / 2, '__DEFAULT').setDisplaySize(isz, isz).setData('size', isz).setVisible(false));
-    const more = s.add.text(ix + iw, y + h - 12, '', { fontFamily: FONT, fontSize: '13px', fontStyle: '600', color: '#ece6d6', stroke: '#04060e', strokeThickness: 3 }).setOrigin(1, 0.5);
-    const stamp = s.add.text(x + w / 2, y + h / 2, this.o.safe ? 'หมดแรง' : 'ล่วงลับ', { fontFamily: FONT, fontSize: spar ? '22px' : '26px', fontStyle: '600', color: this.o.safe ? '#9fc2c4' : '#ff6a6a', stroke: '#04060e', strokeThickness: 5 })
+    const more = s.add.text(ix + iw, y + h - 2 - isz / 2, '', { fontFamily: FONT, fontSize: px(13), fontStyle: '600', color: '#ece6d6', stroke: '#04060e', strokeThickness: 3 }).setOrigin(1, 0.5);
+    const stamp = s.add.text(x + w / 2, y + h / 2, this.o.safe ? 'หมดแรง' : 'ล่วงลับ', { fontFamily: FONT, fontSize: px(spar ? 22 : 26), fontStyle: '600', color: this.o.safe ? '#9fc2c4' : '#ff6a6a', stroke: '#04060e', strokeThickness: 5 })
       .setOrigin(0.5).setAngle(-8).setVisible(false);
     L.add([tag, name, hpT, ...icons, more, stamp]);
     const c: Card = { u, x, y, w, h, p, side, frame, face, name, hpT, tag, stamp, icons, more, ghost: u.hp / u.maxHp, lastHp: u.hp, flashT: 0, flashCol: 0, dead: false, iconSig: '', hpS: '' };
@@ -268,8 +298,9 @@ export class BattleHud {
     g.lineStyle(2, RARITY_COL[r] ?? 0xb9b4c4, c.dead ? 0.3 : 0.95).strokeRect(c.x + 4, c.y + 4, c.p + 2, c.p + 2);
     // row tag plate under the portrait
     const front = c.u.slot < 2;
-    g.fillStyle(front ? 0x3a2a12 : 0x13283a, 1).fillRoundedRect(c.x + 4, c.y + c.p + 7, c.p + 2, 17, 3);
-    g.lineStyle(1, front ? 0x8a6526 : 0x3a6a8a, 1).strokeRoundedRect(c.x + 4, c.y + c.p + 7, c.p + 2, 17, 3);
+    const th = Math.round(17 * this.k);
+    g.fillStyle(front ? 0x3a2a12 : 0x13283a, 1).fillRoundedRect(c.x + 4, c.y + c.p + 7, c.p + 2, th, 3);
+    g.lineStyle(1, front ? 0x8a6526 : 0x3a6a8a, 1).strokeRoundedRect(c.x + 4, c.y + c.p + 7, c.p + 2, th, 3);
   }
 
   private plate(u: Unit, x: number, y: number, w: number, h: number): BossPlate {
@@ -284,6 +315,8 @@ export class BattleHud {
     const ix = x + ps + 16;
     const big = h >= 76;
     const name = s.add.text(ix, y + 2, def?.nameTh ?? u.name, { fontFamily: FONT, fontSize: big ? '21px' : '19px', fontStyle: '600', color: '#f6dc94', stroke: '#04060e', strokeThickness: 3 });
+    // keep clear of the % at the right edge (a narrower plate beside the phone-size cards)
+    fitText(name, x + w - 10 - 64 - ix, big ? 21 : 19, 15);
     const phaseT = s.add.text(ix + name.width + 10, y + (big ? 7 : 6), '', { fontFamily: FONT, fontSize: '15px', fontStyle: '600', color: '#ff8a7a', stroke: '#04060e', strokeThickness: 3 });
     const pct = s.add.text(x + w - 10, y + 3, '', { fontFamily: FONT, fontSize: big ? '20px' : '18px', fontStyle: '600', color: '#ece6d6', stroke: '#04060e', strokeThickness: 3 }).setOrigin(1, 0);
     const barY = y + (big ? 32 : 28), barH = big ? 18 : 15;
@@ -358,7 +391,8 @@ export class BattleHud {
       else if (u.hp > c.lastHp + u.maxHp * 0.02) { c.flashT = now + 260; c.flashCol = 0x7cf08a; }
       c.lastHp = u.hp;
       c.ghost = c.ghost > pct ? Math.max(pct, c.ghost - dt * 0.35) : pct;
-      const ix = c.x + c.p + 11, iw = c.w - c.p - 16, by = c.y + 28, bh = 15;
+      const k = this.mirror ? 1 : this.k;
+      const ix = c.x + c.p + 11, iw = c.w - c.p - 16, by = c.y + Math.round(28 * k), bh = Math.round(15 * k);
       // HP: dark well, trailing damage, then the fill (green > amber > red), a cyan line for barrier
       g.fillStyle(0x04060e, 1).fillRoundedRect(ix - 1, by - 1, iw + 2, bh + 2, 3);
       g.fillStyle(0x2a1620, 1).fillRect(ix, by, iw, bh);
@@ -374,7 +408,7 @@ export class BattleHud {
       const hs = dead ? '' : `${u.hp}`;
       if (hs !== c.hpS) { c.hpS = hs; c.hpT.setText(hs); }
       // ultimate energy: gold, glowing and pulsing when ready
-      const ey = by + bh + 4, eh = 7, ready = !dead && u.energy >= 100;
+      const ey = by + bh + Math.round(4 * k), eh = Math.round(7 * k), ready = !dead && u.energy >= 100;
       g.fillStyle(0x04060e, 1).fillRoundedRect(ix - 1, ey - 1, iw + 2, eh + 2, 2);
       g.fillStyle(0x2a2414, 1).fillRect(ix, ey, iw, eh);
       if (!dead) {

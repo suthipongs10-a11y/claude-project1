@@ -1,14 +1,14 @@
 /* ภารกิจ tab (ui/questUi.ts): writ cards, rank badges, personal task bars, chest track, mercenary rank, locked hire board */
 .quests { font-family: var(--fk-font, sans-serif); }
-.q-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.q-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .q-me { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid #c79a3e88; border-radius: 12px; background: #0b1226cc; font-size: 13px; }
 .q-me i { font-style: normal; font-size: 16px; }
-.q-dot { display: inline-block; margin-left: 5px; min-width: 16px; padding: 0 5px; border-radius: 9px; background: #d0394a; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; }
+.q-dot { display: inline-block; margin-left: 5px; min-width: 16px; padding: 0 5px; border-radius: 9px; background: #d0394a; color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; }
 .tabs .dot.qd { background: #d0394a; color: #fff; box-shadow: 0 0 6px #ff5a6a; }
 .quests .why, .q-party .why { color: #ff9a9a; font-size: 13px; }
 
 /* rank badges D..SS */
-.q-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 4px; border-radius: 6px; font: 800 18px/1 var(--fk-font, sans-serif);
+.q-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 4px; border-radius: 6px; font: 600 18px/1 var(--fk-font, sans-serif);
   border: 2px solid currentColor; background: #070b18; box-shadow: 0 0 8px currentColor inset, 0 2px 4px #000a; flex: none; }
 .q-rank.sm { min-width: 22px; height: 22px; font-size: 12px; border-width: 1px; }
 .q-rD { color: #a7afc2; } .q-rC { color: #4fcf6a; } .q-rB { color: #4d9bff; } .q-rA { color: #b07cff; }
@@ -28,6 +28,8 @@
   font-size: 20px; color: #ffe8b0; background: radial-gradient(circle at 35% 30%, #e04848, #8a1018 70%); border: 2px solid #5a0a10; box-shadow: 0 2px 6px #000c; }
 .q-seal.big { position: static; margin: 0 auto 8px; width: 64px; height: 64px; font-size: 34px; }
 .q-head { display: flex; align-items: center; gap: 8px; }
+/* the empire seal sits on the top-right corner: keep the time left clear of it */
+.q-empire .q-head { padding-right: 22px; }
 .q-ticon { width: 34px; height: 34px; flex: none; filter: drop-shadow(0 1px 2px #000a); }
 .q-title { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.3; }
 .q-left { flex: none; font-size: 12px; text-align: right; max-width: 110px; }
@@ -48,7 +50,10 @@
 .q-meta { font-size: 11.5px; }
 .q-sealed { margin-top: 8px; padding: 6px 8px; border: 1px dashed #8a6a32; border-radius: 4px; background: #fff8e844; }
 .q-sealed.imp { border-color: #c79a3e; background: #c79a3e14; }
-.q-sealed summary { cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.q-sealed summary { cursor: pointer; font-size: 12.5px; font-weight: 600; min-height: 32px; display: flex; align-items: center; gap: 4px; list-style: none; }
+.q-sealed summary::before { content: '▸'; transition: transform .15s; }
+.q-sealed[open] summary::before { transform: rotate(90deg); }
+.q-sealed summary::-webkit-details-marker { display: none; }
 .q-reward { margin-top: 6px; }
 .q-loot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .q-writ .amt b { color: inherit; }
@@ -58,8 +63,11 @@
 .q-oldrow { padding: 3px 0; border-bottom: 1px solid #34426a55; font-size: 13px; }
 .q-open { text-align: center; }
 .q-open .q-loot { justify-content: center; }
+.q-open .q-items { grid-template-columns: repeat(auto-fit, minmax(230px, 300px)); justify-content: center; text-align: left; }
+.q-open .row { justify-content: center; }
 
 /* personal tasks */
+.q-sub { text-align: center; margin: -6px 0 6px; font-size: 12.5px; }
 .q-task { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(90px, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #34426a66; }
 .q-task.got { opacity: .6; }
 .q-task.ready .q-tname { color: var(--gold); }
@@ -102,8 +110,15 @@
   .q-top { gap: 4px; }
   .q-task { grid-template-columns: minmax(0, 1fr) 84px; row-gap: 4px; }
   .q-task .q-loot { grid-column: 1; }
-  .fk .q-task > button { grid-column: 2; grid-row: 2; min-height: 0; padding: 4px 6px; }
+  .fk .q-task > button { grid-column: 2; grid-row: 2; min-height: 40px; padding: 4px 6px; }
+  .q-sealed summary { min-height: 40px; }
   .q-items { grid-template-columns: 1fr; }
   .q-merc { flex-direction: column; align-items: stretch; }
   .q-insig { align-self: center; }
 }
+
+/* stone rewards: icon + name chip (rarity stones in their rarity colour) */
+.q-stone { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 3px; border-radius: 12px; border: 1px solid #b98aff99; background: #1a1230; color: #e6d2ff; font-size: 13px; }
+.q-stone img { width: 24px; height: 24px; object-fit: contain; filter: drop-shadow(0 1px 2px #000c); }
+.q-stone.rs { border-color: var(--rc); color: var(--rc); background: color-mix(in srgb, var(--rc) 16%, #120c24); box-shadow: 0 0 8px color-mix(in srgb, var(--rc) 40%, transparent); }
+.q-stone b { font-weight: 600; }
