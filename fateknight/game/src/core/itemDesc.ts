@@ -10,7 +10,7 @@
  *   power        legendary / divine special power: name, description, guide line
  *   set          set name, pieces worn / total, each bonus tier on or off
  */
-import { AFFIX_TH, itemTypeTh, plusMul, powerText, QUALITY_TH, type Item } from './items';
+import { AFFIX_TH, itemTypeTh, plusMul, powerText, QUALITY_TH, setInfo, type Item } from './items';
 
 export interface StatLine {
   /** stat or affix key (STR, critAdd, ...) */
@@ -51,7 +51,7 @@ export const fmtStat = (l: Pick<StatLine, 'value' | 'pct'>) => `${l.value < 0 ? 
  * `setWorn`: how many pieces of the item's set the wearer has on (defaults to 1 = just this one);
  * pass the real count where the wearer is known so the active bonus tiers light up.
  */
-export function describeItem(it: Item, setWorn?: number): ItemDesc {
+export function describeItem(it: Item, setWorn?: number, setTier?: number): ItemDesc {
   const m = plusMul(it);
   const base: StatLine[] = Object.entries(it.base).map(([k, v]) => {
     const value = Math.floor(v! * m);
@@ -69,7 +69,8 @@ export function describeItem(it: Item, setWorn?: number): ItemDesc {
     meta: `${QUALITY_TH[it.quality]} • ${typeTh} • ${tierTh}`, typeTh, tierTh, base, affixes,
   };
   if (it.power) { const t = powerText(it.power); out.power = { ...t, lvl: it.power.lvl }; }
-  void setWorn;
+  const s = setInfo(it, setWorn, setTier);
+  if (s) out.set = s;
   return out;
 }
 

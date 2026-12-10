@@ -12,7 +12,8 @@ describe('item description (structured lines for the one renderer)', () => {
     const d = describeItem(sword);
     expect([d.name, d.plus, d.quality]).toEqual(['ดาบเหล็กกล้า', 2, 2]);
     expect(d.meta).toBe(`${QUALITY_TH[2]} • ดาบ • Tier II`);
-    expect(describeItem({ ...sword, slot: 'boots', kind: undefined }).typeTh).toBe('รองเท้า');
+    expect(describeItem({ ...sword, slot: 'boots', kind: undefined, name: 'รองเท้าเดินป่า' }).typeTh).toBe('รองเท้า');
+    expect(describeItem({ ...sword, slot: 'boots', kind: undefined, name: 'สนับแข้งเหล็ก' }).typeTh).toBe('สนับแข้ง');
     expect(tierRoman(8)).toBe('VIII');
   });
   test('base lines carry the enhancement share; affix lines carry the tier range and the max marker', () => {

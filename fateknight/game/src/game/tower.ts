@@ -4,7 +4,7 @@
  */
 import { createBattle, type BattleState } from '../core/battle';
 import { ENCOUNTERS, ENEMIES } from '../core/data';
-import { itemValue, rollItem, type Item } from '../core/items';
+import { itemValue, partyKinds, rollItem, type Item, type RollOpts } from '../core/items';
 import { battleExp, battleLoot, emptyLoot, grantExp, itemDropChance, legacyFor, type Loot, type NodeKind } from '../core/meta';
 import { Rng, seedState } from '../core/rng';
 import { applySynergies } from '../core/synergy';
@@ -167,10 +167,16 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
     case 'shop': {
       if (run.shop) { run.shop.closed = false; return undefined; } // same floor: same stock, sold items stay sold
       const r = new Rng(seedState(`${run.seed}-shop${run.floor}`));
-      run.shop = { floor: run.floor, stock: [0, 1, 2].map(() => rollItem(r, nextId(p, 'i'), run.floor, 'shop')) };
+      run.shop = { floor: run.floor, stock: [0, 1, 2].map(() => rollItem(r, nextId(p, 'i'), run.floor, 'shop', undefined, undefined, runLootOpts(p))) };
       return undefined;
     }
   }
+}
+
+/** party-aware loot: half of the weapon drops pick among the kinds the living climbers can wield */
+export function runLootOpts(p: Profile): RollOpts {
+  const ids = (p.run?.members ?? []).filter(m => !m.fallen).map(m => knight(p, m.uuid)?.classId).filter((c): c is string => !!c);
+  return { kinds: partyKinds(ids) };
 }
 
 export const shopPrice = (it: Item) => itemValue(it) * 2;
@@ -355,7 +361,7 @@ export function finishBattle(p: Profile): BattleReport {
     rep.loot = l;
     for (const key of Object.keys(l) as (keyof Loot)[]) run.loot[key] = (run.loot[key] ?? 0) + l[key];
     if (r.chance(itemDropChance(kind))) {
-      const it = rollItem(r, nextId(p, 'i'), floor, kind === 'boss' ? 'boss' : kind === 'elite' ? 'elite' : 'normal');
+      const it = rollItem(r, nextId(p, 'i'), floor, kind === 'boss' ? 'boss' : kind === 'elite' ? 'elite' : 'normal', undefined, undefined, runLootOpts(p));
       run.items.push(it);
       rep.items.push(it);
     }

@@ -10,8 +10,8 @@ import { applyCrest, crestLevel, familyOf } from '../core/trials';
 import { CLASSES } from '../core/data';
 import { canLearn, FATE_BY_ID, fateSpent, respecCost } from '../core/fate';
 import {
-  addItemBonus, AFFIX_COUNT, canEquip, CLASS_WEAPON, enhanceCost, fillAffixes, FUSE_GOLD, FUSE_ORE, itemScore, itemValue, PLUS_CAP, QUALITY_MAX, QUALITY_TH,
-  rollItem, rollPower, SLOTS, type Item, type Quality, type Slot,
+  addItemBonus, canEquip, CLASS_WEAPON, enhanceCost, fillAffixes, FUSE_GOLD, FUSE_ORE, itemScore, itemValue, PLUS_CAP, QUALITY_MAX, QUALITY_TH,
+  rollItem, rollPower, SLOTS, addSetBonus, affixTarget, type Item, type Quality, type Slot,
 } from '../core/items';
 import { heroName, rollKnight, type KnightInstance } from '../core/knight';
 import {
@@ -144,6 +144,7 @@ export function newProfile(seed = 'fk-' + Date.now().toString(36)): Profile {
     p.formation[slot] = k.uuid;
   }
   // a starter weapon so the first "equip 1 item" step is obvious
+  // (same number of draws as P1, so the profile stream and every later summon stay as they were)
   p.items.push(rollItem(r, nextId(p, 'i'), 1, 'normal', 'main'));
   commitRng(p, r);
   return p;
@@ -163,6 +164,7 @@ export function bonusFor(p: Profile, k: KnightRec): Bonus {
     const it = id ? item(p, id) : undefined;
     if (it) addItemBonus(b, it);
   }
+  addSetBonus(b, Object.values(k.gear).map(id => (id ? item(p, id) : undefined)));
   for (const id of k.fate) FATE_BY_ID[id]?.apply(b);
   b.atkPct += 0.02 * (p.research.sword_memory ?? 0);
   b.hpPct += 0.03 * (p.research.guardian_vow ?? 0);
@@ -463,7 +465,7 @@ export function fuse(p: Profile, mainId: string, matA: string, matB: string): Re
   const r = rng(p);
   const q = (m.quality + 1) as Quality;
   m.quality = q;
-  fillAffixes(r, m.affixes, m.tier, AFFIX_COUNT[q]);
+  fillAffixes(r, m.affixes, m.tier, affixTarget(m), m.slot);
   if (q >= 4) m.power = m.power ? { ...m.power, lvl: q >= 5 ? 2 : m.power.lvl } : rollPower(r, m.slot, q >= 5 ? 2 : 1);
   commitRng(p, r);
   return ok(`หลอมรวมสำเร็จ — ${m.name} กลายเป็น${QUALITY_TH[q]}`);

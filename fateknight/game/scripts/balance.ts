@@ -26,6 +26,8 @@
  *   skills    skill levels / branches (core/skilltree.ts): each knight of the skill-tree families swapped into the
  *             reference party at level 1 vs skill Lv5 with every branch combination node by node (paired seeds),
  *             at the floor-10 boss and the floor-40 boss; plus a whole party of tree knights Lv1 vs Lv5
+ *   gear      reference party + natural mix at the floor 10/20/30/40 big bosses, with typical gear vs none
+ *             (--glvl 0.7: knights at level = floor x 0.7, where gear decides the fight)
  *   all       everything above
  *
  * "natural mix": each knight's rarity is drawn from the summon odds (RARITY_ODDS) and its growth and
@@ -46,6 +48,7 @@ import { createSpar, sparWinner } from '../src/core/spar';
 import { stretchOf } from '../src/game/stretches';
 import { stageEncounter, TRIAL_STAGES, trialFamilies } from '../src/core/trials';
 import { branchesAt, hasTree, type SkillProg } from '../src/core/skilltree';
+import * as ITEMS from '../src/core/items';
 
 // ------------------------------------------------------------------ jobs
 interface TeamSpec {
@@ -61,6 +64,9 @@ interface TeamSpec {
   flat?: boolean;
   /** skill levels / branch picks per class id (core/skilltree.ts) */
   sk?: Record<string, SkillProg>;
+  /** typical gear: every usable slot filled with a dropped item of this quality / enhancement (tier from the
+   *  fight's floor), rolled from a seeded elite-drop stream; main hands re-rolled until the class can wield them */
+  gear?: { q: number; plus: number; floor: number };
 }
 interface Job { team: TeamSpec; enc: string; floor: number; seed: string; vs?: TeamSpec;
   /** class id whose own output (damage + healing) is reported as Res.own */
@@ -108,11 +114,28 @@ function buildTeam(t: TeamSpec, seed: string): PartyMember[] {
     if (t.sk?.[c]) k.sk = t.sk[c];
     const bonus = emptyBonus();
     if (t.awaken) applyAwakening(bonus, k, t.awaken);
+    if (t.gear) gearUp(bonus, c, t.gear, `${seed}-${i}`);
     party.push({ knight: k, slot: order[i], bonus });
   });
   ids = party.map(m => m.knight.classId);
   for (const m of party) applySynergies(m.bonus!, ids);
   return party;
+}
+
+/** typical gear for one knight (see TeamSpec.gear); set bonuses too when the items module has them */
+function gearUp(b: ReturnType<typeof emptyBonus>, classId: string, g: { q: number; plus: number; floor: number }, seed: string) {
+  const r = new Rng(seedState(`gear-${seed}`));
+  const w = ITEMS.CLASS_WEAPON[classId];
+  const worn: ITEMS.Item[] = [];
+  for (const slot of ITEMS.SLOTS) {
+    if (slot === 'off' && !w.shield) continue;
+    let it = ITEMS.rollItem(r, `g-${slot}`, g.floor, 'elite', slot, g.q as ITEMS.Quality);
+    for (let n = 0; n < 400 && !ITEMS.canEquip(classId, it); n++) it = ITEMS.rollItem(r, `g-${slot}`, g.floor, 'elite', slot, g.q as ITEMS.Quality);
+    it.plus = g.plus;
+    worn.push(it);
+    ITEMS.addItemBonus(b, it);
+  }
+  (ITEMS as unknown as { addSetBonus?: (b: unknown, items: ITEMS.Item[]) => void }).addSetBonus?.(b, worn);
 }
 
 /** slot per position for an arranged list: melee take 0,1 then overflow to 2..; ranged take 2,3,4 then 0,1 */
@@ -391,6 +414,28 @@ async function reportControl(level = LEVEL, rarity: number | 'nat' = RARITY) {
   console.log(`\n## Control vs bosses (L${level}, rarity ${rarity}, in the reference party's control slot)\n\n| boss | knight | role | win | ttk | breaks / fight |\n|---|---|---|---|---|---|`);
   for (const s of specs) { const [enc, c] = s.key.split(':'); const a = m.get(s.key)!; console.log(`| ${enc} | ${c} ${CLASSES[c].name} | ${CLASSES[c].role} | ${pct(a.win)} | ${sec(a.ttk)} | ${a.breaks.toFixed(1)} |`); }
   OUT.control = Object.fromEntries(m);
+}
+
+/** gear: the reference party and natural-mix parties at the stretch big bosses with typical gear (and without) */
+let GEAR_LVL = 1;
+async function reportGear() {
+  const specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[] = [];
+  const pts: [number, number, number][] = [[10, 2, 2], [20, 2, 3], [30, 3, 3], [40, 3, 4]];
+  const lv = (f: number) => Math.max(1, Math.round(f * GEAR_LVL));
+  for (const [f, q, plus] of pts) {
+    const enc = stretchOf(f).bigBoss;
+    for (const [tag, classes] of [['ref', REF], ['mix', 'nat']] as const) {
+      specs.push({ key: `${tag} F${f} none`, seed: `${tag}${f}`, job: { team: { classes, level: lv(f), rarity: 2 }, enc, floor: f } });
+      specs.push({ key: `${tag} F${f} gear`, seed: `${tag}${f}`, job: { team: { classes, level: lv(f), rarity: 2, gear: { q, plus, floor: f } }, enc, floor: f } });
+    }
+  }
+  const m = await batch(specs);
+  console.log(`\n## Typical gear at the stretch big bosses (level = floor x ${GEAR_LVL}, rarity 2, n=${N})\n\n| floor | level | gear | ref no gear | ref + gear (ttk) | mix no gear | mix + gear (ttk) |\n|---|---|---|---|---|---|---|`);
+  for (const [f, q, plus] of pts) {
+    const g = (k: string) => m.get(k)!;
+    console.log(`| ${f} | ${lv(f)} | ${ITEMS.QUALITY_TH[q]} +${plus} | ${pct(g(`ref F${f} none`).win)} | ${pct(g(`ref F${f} gear`).win)} (${sec(g(`ref F${f} gear`).ttk)}) | ${pct(g(`mix F${f} none`).win)} | ${pct(g(`mix F${f} gear`).win)} (${sec(g(`mix F${f} gear`).ttk)}) |`);
+  }
+  OUT.gear = Object.fromEntries(m);
 }
 
 async function reportDeep() {
@@ -722,7 +767,7 @@ async function main() {
   args.forEach((a, i) => { if (a === '--set') SETS.push(args[i + 1]); });
   const li = args.indexOf('--level'); if (li >= 0) LEVEL = Number(args[li + 1]);
   const ri = args.indexOf('--rarity'); if (ri >= 0) RARITY = args[ri + 1] === 'nat' ? 'nat' : Number(args[ri + 1]);
-  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--floor', '--fam', '--from', '--cands', '--only', '--l10', '--l40', '--codes', '--fk'].includes(args[i - 1])));
+  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--floor', '--fam', '--from', '--cands', '--only', '--l10', '--l40', '--codes', '--fk', '--glvl'].includes(args[i - 1])));
   const what = args.find(a => !a.startsWith('--') && !setVals.has(a) && !(ni >= 0 && a === args[ni + 1]) && !(ji >= 0 && a === args[ji + 1])) ?? 'ref';
   if (SETS.length) console.log('overrides:', SETS.join(' '));
   const t0 = Date.now();
@@ -739,6 +784,7 @@ async function main() {
   if (all || what === 'families') await reportFamilies(LEVEL, RARITY, stretchOf(FL).bigBoss, FL);
   if (all || what === 'control') { const ci = args.indexOf('--cands'); if (ci >= 0) CANDS = args[ci + 1].split(','); await reportControl(); }
   if (all || what === 'deep') await reportDeep();
+  if (all || what === 'gear') { const gi = args.indexOf('--glvl'); if (gi >= 0) GEAR_LVL = Number(args[gi + 1]); await reportGear(); }
   if (all || what === 'tower') { const fi = args.indexOf('--from'); await reportTower(fi >= 0 ? Number(args[fi + 1]) : 5); }
   if (all || what === 'gimmick') await reportGimmick();
   if (all || what === 'awaken') await reportAwaken();

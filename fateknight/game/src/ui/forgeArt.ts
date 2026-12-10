@@ -17,7 +17,7 @@
  * of `python3 art/item_pack.py --debug out.png`. A repainted file only needs its numbers here re-measured.
  */
 import manifest from './art-manifest.json';
-import { BASE_NAMES, type Item } from '../core/items';
+import { BASE_NAMES, baseOf, type Item } from '../core/items';
 
 const ART = '/ui-art/';
 const HAVE = new Set<string>(manifest.files);
@@ -75,15 +75,55 @@ export const ITEM_ART: Record<string, string> = {
   'เสื้อเกราะโซ่': 'item_armor', 'เกราะหนังเสริม': 'item_armor_leather', 'เสื้อคลุมบุนวม': 'item_robe',
   'รองเท้าเดินป่า': 'item_boots_travel', 'รองเท้าเหล็กเบา': 'item_boots',
   'แหวนหนาม': 'item_ring_thorn', 'แหวนหินเงา': 'item_ring_shadow', 'แหวนสาบาน': 'item_ring',
+  // equipment expansion (prompts: art/prompts/FATEKNIGHT-Item-Prompts-Round-02.md); until painted they use FALLBACK
+  'ดาบคำสัตย์เงิน': 'item_sword_oath', 'ดาบสุริยันพิทักษ์': 'item_sword_sun',
+  'ดาบใหญ่ผ่าเถ้า': 'item_greatsword_ash', 'ดาบใหญ่บัลลังก์มังกร': 'item_greatsword_dragon',
+  'ธนูกาดำ': 'item_bow_raven', 'ธนูรุ่งอรุณไกล': 'item_bow_dawn',
+  'คทาพิพากษา': 'item_mace_judgement', 'คทาตะวันศักดิ์สิทธิ์': 'item_mace_sun',
+  'ไม้เท้าวิญญาณ': 'item_staff_soul', 'ไม้เท้าดวงดาว': 'item_staff_star',
+  'ทวนคำปฏิญาณ': 'item_lance_vow', 'ง้าวจันทร์เสี้ยว': 'item_glaive_moon',
+  'ขวานเขี้ยวหมาป่า': 'item_axe_wolf', 'ขวานผ่ากระดูก': 'item_axe_bone', 'ขวานทลายประตู': 'item_axe_gate',
+  'กริชเขี้ยวเงียบ': 'item_dagger', 'มีดสั้นนักล่า': 'item_dagger_hunter', 'กริชพิษจันทร์': 'item_dagger_venom', 'กริชคู่สนธยา': 'item_dagger_dusk',
+  'คาตานะเหล็กพับ': 'item_katana', 'คาตานะซากุระ': 'item_katana_sakura', 'คาตานะอัสนีสวรรค์': 'item_katana_thunder',
+  'ค้อนศึกเหล็ก': 'item_hammer', 'ค้อนระฆัง': 'item_hammer_bell', 'ค้อนทลายพิภพ': 'item_hammer_world',
+  'คัมภีร์รูน': 'item_tome', 'ลูกแก้วนักพรต': 'item_orb', 'คัมภีร์จันทร์ลึกลับ': 'item_tome_moon', 'ดวงตาผู้หยั่งรู้': 'item_orb_oracle',
+  'หน้าไม้เหล็ก': 'item_crossbow', 'ปืนรูนจารึก': 'item_gun_rune', 'ปืนใหญ่ถ่านเพลิง': 'item_cannon_ember',
+  'สนับมือเหล็ก': 'item_fist', 'กรงเล็บพยัคฆ์': 'item_claw_tiger', 'ถุงมือไททัน': 'item_gauntlet_titan',
+  'เคียวเก็บเกี่ยว': 'item_scythe', 'เคียวยมทูต': 'item_scythe_reaper', 'เคียวเก็บเกี่ยวสุดท้าย': 'item_scythe_last',
+  'ตะบองโซ่ดาว': 'item_flail', 'ใบมีดโซ่ขด': 'item_chainblade', 'โซ่ตรวนอเวจี': 'item_chain_abyss',
+  'โล่ปราการ': 'item_shield_wall', 'โล่อีจิส': 'item_shield_aegis',
+  'โล่กลมหนังวัว': 'item_buckler', 'โล่กลมทองเหลือง': 'item_buckler_brass', 'โล่กลมจันทรา': 'item_buckler_moon',
+  'โล่สลักยันต์': 'item_ward', 'โล่กระจกศักดิ์สิทธิ์': 'item_ward_mirror', 'โล่แสงอรุณ': 'item_ward_dawn',
+  'หมวกอัศวินขนนก': 'item_helm_plume', 'หมวกราชสีห์ทอง': 'item_helm_lion',
+  'หมวกเหล็กหน้ากาก': 'item_greathelm', 'หมวกเกราะป้อม': 'item_greathelm_tower', 'หมวกมังกรดำ': 'item_greathelm_dragon',
+  'รัดเกล้าเงิน': 'item_circlet', 'มงกุฎเสียงสะท้อน': 'item_crown_echo', 'มงกุฎดาราจักร': 'item_crown_star',
+  'เกราะเหล็กแผ่น': 'item_armor_plate', 'เกราะอัศวินสุริยัน': 'item_armor_sun',
+  'เสื้อคลุมนักเวท': 'item_robe_mage', 'เสื้อคลุมดวงดาว': 'item_robe_star', 'อาภรณ์ผู้หยั่งรู้': 'item_robe_oracle',
+  'เสื้อหนังนักล่า': 'item_leather_hunter', 'เสื้อหนังเงา': 'item_leather_shadow', 'เกราะเกล็ดไวเวิร์น': 'item_leather_wyvern',
+  'รองเท้าลมกรด': 'item_boots_wind', 'รองเท้าก้าวดารา': 'item_boots_star',
+  'สนับแข้งเหล็ก': 'item_greaves', 'สนับแข้งป้อมปราการ': 'item_greaves_fort', 'สนับแข้งมังกร': 'item_greaves_dragon',
+  'รองเท้าผู้แสวงบุญ': 'item_sandals', 'รองเท้าเดินเมฆ': 'item_sandals_cloud', 'รองเท้าบัวสวรรค์': 'item_sandals_lotus',
+  'แหวนจันทร์กลวง': 'item_ring_moon', 'แหวนโชคชะตา': 'item_ring_fate',
+  'แหวนเหล็กนักรบ': 'item_band', 'แหวนเลือดสิงห์': 'item_band_lion', 'แหวนราชันย์ศึก': 'item_band_warlord',
+  'แหวนตราปราชญ์': 'item_signet', 'แหวนอัญมณีเวท': 'item_signet_gem', 'แหวนดวงตาสวรรค์': 'item_signet_heaven',
 };
 
-/** stand-ins closer than the kind picture while an item's own icon is not delivered (a hammer is not a greatsword) */
-const NEAR_ART: Record<string, string> = { 'ค้อนหินโบราณ': 'item_mace' };
-/** the old slot / kind picture: the fallback while an item's own icon is not delivered */
+/** stand-in picture per base type (core/items.ts BASES id) while a name's own icon is not delivered; always an existing file */
+export const FALLBACK: Record<string, string> = {
+  sword: 'item_sword', greatsword: 'item_greatsword', bow: 'item_bow', mace: 'item_mace', staff: 'item_staff', lance: 'item_lance_dragonscale',
+  axe: 'item_axe_hellfire', dagger: 'item_sword_squire', katana: 'item_sword', hammer: 'item_hammer_ancient', tome: 'item_staff_oak',
+  gun: 'item_crossbow', fist: 'item_mace_pilgrim', scythe: 'item_halberd_steel', chain: 'item_mace_pilgrim',
+  shield: 'item_shield', buckler: 'item_shield_oak', ward: 'item_shield',
+  helm: 'item_helm', greathelm: 'item_helm', circlet: 'item_hood',
+  mail: 'item_armor', robe: 'item_robe', leather: 'item_armor_leather',
+  boots: 'item_boots', greaves: 'item_boots', sandals: 'item_boots_travel',
+  ring: 'item_ring', band: 'item_ring_thorn', signet: 'item_ring_shadow',
+};
+/** the base type's picture (or the old slot / kind picture): the fallback while an item's own icon is not delivered */
 function kindArt(it: Pick<Item, 'slot' | 'kind' | 'name'>): string {
-  if (NEAR_ART[it.name]) return NEAR_ART[it.name];
-  if (it.slot === 'main') return it.kind === 'greatsword' || it.kind === 'bow' || it.kind === 'mace' || it.kind === 'staff' ? `item_${it.kind}`
-    : it.kind === 'lance' ? 'item_staff' : it.kind === 'axe' ? 'item_greatsword' : 'item_sword';
+  const b = baseOf(it);
+  if (b && FALLBACK[b.id]) return FALLBACK[b.id];
+  if (it.slot === 'main') return FALLBACK[it.kind ?? 'sword'] ?? 'item_sword';
   if (it.slot === 'off') return 'item_shield';
   if (it.slot === 'head') return it.name.includes('ฮู้ด') ? 'item_hood' : 'item_helm';
   if (it.slot === 'armor') return it.name.includes('เสื้อคลุม') ? 'item_robe' : 'item_armor';
@@ -103,4 +143,4 @@ export const liesFlat = (it: Pick<Item, 'slot'>) => it.slot === 'main';
 export const stoneImg = (family: string) => url(hasArt(`stone_${family}`) ? `stone_${family}` : 'res_crystal');
 
 /** base names that still use a fallback picture (for the art report) */
-export const missingItemArt = () => BASE_NAMES.filter(b => !hasArt(ITEM_ART[b.name] ?? '')).map(b => `${b.name} -> ${ITEM_ART[b.name]}`);
+export const missingItemArt = () => BASE_NAMES.filter(b => !hasArt(ITEM_ART[b.name] ?? '')).map(b => `${b.name} -> ${ITEM_ART[b.name]} (ใช้ ${itemArtName(b)} ไปก่อน)`);

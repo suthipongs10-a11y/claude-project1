@@ -9,7 +9,7 @@ import './ui.css';
 import type { BattleState } from '../core/battle';
 import { CLASSES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
-import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, enhanceCost, itemLines, itemScore, itemTypeTh, PLUS_CAP, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, type Item, type ItemPower, type Slot } from '../core/items';
+import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, enhanceCost, itemLines, itemScore, itemTypeTh, PLUS_CAP, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, SETS, setCounts, type Item, type ItemPower, type Slot } from '../core/items';
 import type { Role } from '../core/data';
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
@@ -385,12 +385,14 @@ export class App {
   }
 
   /** item card: icon + the shared description (core/itemDesc + ui/itemUi); `compare` = the equipped item to diff against (null = empty slot) */
-  itemCard(it: Item, onclick?: () => void, extra?: Child, compare?: Item | null): HTMLElement {
+  itemCard(it: Item, onclick?: () => void, extra?: Child, compare?: Item | null, ranges = true): HTMLElement {
     const who = equippedBy(this.p, it.id);
+    // set pieces: count what the wearer has on (unworn: just this piece)
+    const sc = it.set && who ? setCounts(SLOTS.map(s => (who.gear[s] ? item(this.p, who.gear[s]!) : undefined))).get(it.set) : undefined;
     return h(`div.item.q${it.quality}`, { onclick },
       h('div.ii', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.ip', {}, `+${it.plus}`) : null),
       h('div.ib', {},
-        itemDescEl(it, { compare }),
+        itemDescEl(it, { compare, setWorn: sc?.n, setTier: sc?.tier, ranges }),
         who ? h('div.dim', {}, `ใส่อยู่: ${who.name}`) : null,
         extra));
   }
@@ -1033,9 +1035,10 @@ export class App {
       if (locked) return h('div.item.eslot', { style: 'opacity:.4;cursor:default' }, h('div.ib', {}, h('div.t', {}, ico(`slot_${slot}`, 20), SLOT_TH[slot]), h('div.dim', {}, TWO_HANDED.includes(w.main) ? 'ล็อก (อาวุธสองมือ)' : 'คลาสนี้ไม่ใช้โล่')));
       const better = up[slot]?.length ?? 0;
       if (it) {
+        // the gear grid is narrow on phones: no roll ranges here (the picker and the smith show them)
         const card = this.itemCard(it, () => this.pickItem(k, slot, backTo), h('div', {},
           better ? h('div.upnote', {}, `⬆ มีของดีกว่า ${better} ชิ้น — แตะเพื่อเปลี่ยน`) : null,
-          h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด')));
+          h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.act(unequip(p, k.uuid, slot)); } }, 'ถอด')), undefined, false);
         if (better) card.classList.add('hasup');
         return card;
       }
@@ -1311,7 +1314,7 @@ export class App {
     },
       badge ?? null,
       h('div.ti', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.plus', {}, `+${it.plus}`) : null, h('span.tier', {}, tierRoman(it.tier)),
-        it.power ? h('span.pw', { title: powerText(it.power).name }, '✦') : null, cls === '.tick' ? h('span.ck', {}, '✓') : null),
+        it.power ? h('span.pw', { title: powerText(it.power).name }, '✦') : null, it.set ? h('span.stm', { title: `ชุด${SETS[it.set].name}` }, '◈') : null, cls === '.tick' ? h('span.ck', {}, '✓') : null),
       h('div.nm', {}, it.name),
       note ? h('div.who', {}, note) : who ? h('div.who', {}, `ใส่โดย ${who.name.split(' ')[0]}`) : h('div.who.free', {}, `${SLOT_TH[it.slot]} • ${QUALITY_TH[it.quality]}`));
   }

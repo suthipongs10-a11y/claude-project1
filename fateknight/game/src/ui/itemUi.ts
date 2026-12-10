@@ -71,8 +71,9 @@ export interface DescOpts {
   guide?: boolean;
   /** compare against this equipped item (or `null` = the slot is empty) */
   compare?: Item | null;
-  /** pieces of the item's set the wearer has on */
+  /** pieces of the item's set the wearer has on, and the lowest tier among them */
   setWorn?: number;
+  setTier?: number;
 }
 /** name line in the quality colour with the +N suffix */
 export function nameEl(it: Pick<Item, 'name' | 'plus' | 'quality'>, tag = 'div'): HTMLElement {
@@ -84,7 +85,7 @@ export function metaEl(d: ItemDesc): HTMLElement {
 
 /** the full description block */
 export function itemDescEl(it: Item, o: DescOpts = {}): HTMLElement {
-  const d = describeItem(it, o.setWorn);
+  const d = describeItem(it, o.setWorn, o.setTier);
   const box = el('div', 'idesc');
   if (o.head !== false) box.append(nameEl(it), metaEl(d));
   for (const l of d.base) box.append(baseLineEl(l));
