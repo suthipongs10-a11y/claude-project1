@@ -43,7 +43,7 @@ import { applyAwakening } from '../src/core/awakening';
 import { createSpar, sparWinner } from '../src/core/spar';
 import { stretchOf } from '../src/game/stretches';
 import { stageEncounter, TRIAL_STAGES, trialFamilies } from '../src/core/trials';
-import { branchesAt, hasTree, type SkillProg } from '../src/core/skilltree';
+import { branchesAt, hasTree, TREE_NODES, type SkillProg } from '../src/core/skilltree';
 
 // ------------------------------------------------------------------ jobs
 interface TeamSpec {
@@ -182,12 +182,14 @@ async function runAll(jobs: Job[]): Promise<Res[]> {
   return out;
 }
 
-/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600 REPEAT.B_GRAYFANG.atk=1.1: try numbers without editing the source */
+/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600 REPEAT.B_GRAYFANG.atk=1.1: try numbers without editing the source;
+ *  --set TREE.K045.s3=curse/seal: try another branch pair at a knight's node (core/skilltree.ts TREE_NODES) */
 let SETS: string[] = [];
 function applySets(sets: string[]) {
   for (const kv of sets) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
+    if (parts[0] === 'TREE') { (TREE_NODES[parts[1]] ??= {})[parts[2] as 's3'] = v.split('/') as [string, string]; continue; }
     let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
     for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
