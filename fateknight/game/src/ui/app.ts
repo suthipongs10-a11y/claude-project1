@@ -56,7 +56,9 @@ import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type 
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
 
 import { arenaEnter, arenaFightEnded, initArenaUi, viewArena } from './arenaUi';
-import { giftArena, GIFT_ARENA } from '../game/arena';
+import { arenaUnlocked, giftArena, GIFT_ARENA } from '../game/arena';
+import { campKick, campSkyChanged, campView, type CampHost } from './camp';
+import { giftCamp } from '../game/campGift';
 import { ARENA, createPvp, type MatchInit } from '../core/arena';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train' | 'quest' | 'arena';
@@ -243,12 +245,14 @@ export class App {
    *  ?gift=stones (2 family stones of every family), ?gift=rstones (1 of each of the 4 rarity stones, Epic..Divine),
    *  ?gift=quests (one empire writ + a fresh city board and today's accepts back),
    *  ?gift=refine (gold, ores, blacksmith charms and three epic +5 items to try the risky refine levels),
-   *  ?gift=arena (opens the arena whatever the floor, tickets, arena coins, five geared knights). Remove before public launch. */
+   *  ?gift=arena (opens the arena whatever the floor, tickets, arena coins, five geared knights),
+   *  ?gift=campfull (40 knights of every family and rarity, a few injured, to try the living camp). Remove before public launch. */
   private testerGift() {
     const u = new URL(location.href), g = u.searchParams.get('gift');
     if (!g) return;
     let msg = '';
     if (g === 'soul10000') { this.p.res.shards += 10000; msg = 'ได้รับหินวิญญาณ 10,000 (ลิงก์ทดสอบ)'; }
+    else if (g === 'campfull') { const ks = giftCamp(this.p); this.tab = 'barracks'; msg = `ได้รับอัศวินทดสอบ ${ks.length} คน หลายตระกูลหลายระดับ (บางคนบาดเจ็บ) ไว้ดูลานค่าย (ลิงก์ทดสอบ)`; }
     else if (g === 'camp40') { this.p.rosterCap = Math.max(this.p.rosterCap, 40); msg = 'ขยายค่ายอัศวินเป็น 40 ช่อง (ลิงก์ทดสอบ)'; }
     else if (g === 'rstones') { for (const r of RSTONE_RARITIES) addRarityStones(this.p, r, 1); msg = 'ได้รับหินระดับทุกระดับ ระดับละ 1 ก้อน (ลิงก์ทดสอบ)'; }
     else if (g === 'stones') { for (const f of stoneFamilies()) addStones(this.p, f.id, 2); msg = 'ได้รับหินตระกูลทุกตระกูล ตระกูลละ 2 ก้อน (ลิงก์ทดสอบ)'; }
@@ -647,7 +651,7 @@ export class App {
 
   /** preview the living tower sky: `__app.debugSky({ season: 'winter', weather: 'snow', time: 'night', event: 'christmas' })`,
    *  `__app.debugSky({ at: '2026-12-25T20:00' })` (Thai time), `__app.debugSky(null)` = back to the calendar. Also `?sky=summer-storm`. */
-  debugSky(o: SkyOverride | null) { towerSky().debug(o); return towerSky().state; }
+  debugSky(o: SkyOverride | null) { towerSky().debug(o); campSkyChanged(); return towerSky().state; }
 
   synergyRow(): HTMLElement {
     const p = this.p;
@@ -1031,6 +1035,7 @@ export class App {
     const cap = p.rosterCap, n = p.roster.length;
     return h('div.page', {},
       banner('ค่ายอัศวิน'),
+      campView(this.campHost).mount(p),
       h('div.panel.bk-head', {},
         h('div.bk-cap', {},
           h('h3', {}, `ค่ายอัศวิน ระดับ ${barracksLevel(p)} • ${n}/${cap} คน`),
@@ -1053,6 +1058,16 @@ export class App {
       ),
     );
   }
+
+  /** what the living camp strip (ui/camp.ts) may ask of the hub: presentation only, it never changes the profile */
+  private campHost: CampHost = {
+    openKnight: uuid => { if (knight(this.p, uuid)) this.openKnight(uuid); },
+    goTab: t => this.setTab(t),
+    arenaOpen: () => arenaUnlocked(this.p),
+    sheet: key => (this.game.textures.exists(key) ? (this.game.textures.get(key).getSourceImage() as CanvasImageSource) : undefined),
+    sky: () => towerSky().current(),
+    covered: () => !!this.modal,
+  };
 
   /** large portrait card for the barracks grid */
   portraitCard(k: KnightRec): HTMLElement {
@@ -2129,9 +2144,11 @@ export class App {
     document.body.append(bg);
   }
   closeModal() {
+    const was = !!this.modal;
     this.modal?.remove();
     this.modal = undefined;
     this.refreshModal = undefined;
+    if (was) campKick(); // the camp strip pauses under a panel
   }
   confirm(text: string, yes: () => void) {
     this.openModal(() => h('div', {}, h('h2', {}, 'ยืนยัน'), h('p', {}, text),

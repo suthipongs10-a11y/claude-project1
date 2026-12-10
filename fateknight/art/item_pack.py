@@ -21,6 +21,12 @@ Sources (PNG, any size: delivered as 384x384 items, 768x1152 smith poses, 768x76
         tab_arena           the arena tab icon              128x128
       A set that shares a crop is cut from the union of its members' boxes, so every member keeps the same
       frame (the letter / emblem centre stays put and SS's wings do not shrink its hexagon).
+    art/camp_src/<name>.png              -> public/ui-art/<name>.webp  the living camp (game/src/ui/camp.ts,
+                                            prompts/Camp-Prompts.md):
+        camp_bg_day|dusk|night  full-frame backgrounds          1280x320 RGB (resized, never cropped)
+        camp_<prop>             props, trimmed and set on the bottom-centre of their box (the base / feet line):
+                                dummy 64x96, target 64x96, runestone 48x72, anvil 48x36, tent 120x96, board 64x72
+        camp_fire               4 flame frames side by side, cut on one shared box -> 192x60 (4 x 48x60)
 
 Backgrounds: a transparent PNG keeps its alpha; an opaque one is keyed from the border inward over flat
 magenta (#FF00FF, with a despill of the pink fringe). FX images keep their black background: the game
@@ -38,6 +44,7 @@ usage:
     python3 art/item_pack.py                  pack whatever is in item_src/ and forge_src/, then the manifest
     python3 art/item_pack.py --manifest       only the manifest
     python3 art/item_pack.py --quest          only the quest pictures, then the manifest
+    python3 art/item_pack.py --camp           only the camp pictures (art/camp_src), then the manifest
     python3 art/item_pack.py --debug out.png  also a sheet of the forge images on a 5% grid with the anchors
                                               game/src/ui/forgeArt.ts uses drawn on them (impact, raised, feet,
                                               anvil top face and floor, FX origins), to re-measure after a repaint
@@ -60,6 +67,7 @@ ITEM_SRC = os.path.join(HERE, 'item_src')
 FORGE_SRC = os.path.join(HERE, 'forge_src')
 STONE_SRC = os.path.join(HERE, 'stone_src')
 QUEST_SRC = os.path.join(HERE, 'quest_src')
+CAMP_SRC = os.path.join(HERE, 'camp_src')
 
 sys.path.insert(0, HERE)
 from ui_assets import flood, trim  # noqa: E402  (same keying helpers as the other UI art)
@@ -181,6 +189,47 @@ def pack_quest() -> tuple[int, int]:
     return n, total
 
 
+# the living camp's props: box (w, h) in packed pixels = 2x the camp's 640x160 world
+CAMP_PROPS = {'camp_dummy': (64, 96), 'camp_target': (64, 96), 'camp_runestone': (48, 72), 'camp_anvil': (48, 36),
+              'camp_tent': (120, 96), 'camp_board': (64, 72)}
+
+
+def fit_bottom(cut: Image.Image, W: int, H: int) -> Image.Image:
+    k = min(W / cut.width, H / cut.height)
+    small = premul_resize(cut, (max(1, round(cut.width * k)), max(1, round(cut.height * k))))
+    c = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    c.paste(small, ((W - small.width) // 2, H - small.height), small)
+    return c
+
+
+def pack_camp() -> tuple[int, int]:
+    """the living camp's backgrounds and props (see the module doc); returns (count, bytes)"""
+    n = total = 0
+    for f in sorted(glob.glob(os.path.join(CAMP_SRC, '*.png'))):
+        name = os.path.splitext(os.path.basename(f))[0]
+        im = Image.open(f)
+        if name in ('camp_bg_day', 'camp_bg_dusk', 'camp_bg_night'):
+            total += save(im.convert('RGB').resize((1280, 320), Image.LANCZOS), name, 82)
+        elif name in CAMP_PROPS:
+            total += save(fit_bottom(trim(key_magenta(im), 1), *CAMP_PROPS[name]), name, 86)
+        elif name == 'camp_fire':
+            cut = key_magenta(im)
+            fw = cut.width // 4
+            frames = [cut.crop((i * fw, 0, (i + 1) * fw, cut.height)) for i in range(4)]
+            boxes = [fr.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox() or (0, 0, fw, cut.height) for fr in frames]
+            u = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+            strip = Image.new('RGBA', (192, 60), (0, 0, 0, 0))
+            for i, fr in enumerate(frames):
+                part = fit_bottom(fr.crop(u), 48, 60)
+                strip.paste(part, (i * 48, 0), part)
+            total += save(strip, name, 86)
+        else:
+            print('skip (not a camp picture):', f)
+            continue
+        n += 1
+    return n, total
+
+
 def write_manifest() -> list[str]:
     files = sorted(os.path.splitext(f)[0] for f in os.listdir(OUT) if f.endswith('.webp'))
     with open(MANIFEST, 'w', encoding='utf-8') as f:
@@ -262,6 +311,9 @@ def main(argv: list[str]):
     if '--quest' in argv:
         n, total = pack_quest()
         print(f'quest pictures: {n}, {total / 1024:.1f} KB')
+    elif '--camp' in argv:
+        n, total = pack_camp()
+        print(f'camp pictures: {n}, {total / 1024:.1f} KB')
     elif '--manifest' not in argv:
         for f in sorted(glob.glob(os.path.join(ITEM_SRC, '*.png'))):
             name = os.path.splitext(os.path.basename(f))[0]
@@ -288,6 +340,10 @@ def main(argv: list[str]):
         n += qn
         total += qb
         print(f'quest pictures: {qn}, {qb / 1024:.1f} KB')
+        cn, cb = pack_camp()
+        n += cn
+        total += cb
+        print(f'camp pictures: {cn}, {cb / 1024:.1f} KB')
         print(f'packed {n} images, {total / 1024:.0f} KB')
     files = write_manifest()
     print(f'manifest: {len(files)} files -> {os.path.relpath(MANIFEST)}')

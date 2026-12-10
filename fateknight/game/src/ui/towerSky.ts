@@ -788,6 +788,9 @@ export class TowerSky {
     this.refresh(0);
   }
 
+  /** the sky right now (calendar + any debug override), without waiting for the painting: the camp follows the same clock */
+  current(): SkyState { return resolveSky(Date.now(), this.override); }
+
   frameStats() {
     const a = [...this.ft].sort((x, y) => x - y);
     return { n: a.length, avg: a.reduce((x, y) => x + y, 0) / (a.length || 1), p95: a[Math.floor(a.length * 0.95)] ?? 0, systems: this.systems.length };
