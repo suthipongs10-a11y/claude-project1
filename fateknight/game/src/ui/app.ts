@@ -32,9 +32,9 @@ import type { BattleInit } from '../scenes/BattleScene';
 import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from '../scenes/SummonScene';
 import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraining } from './trainingUi';
 import { finishTraining } from '../game/training';
-import { initSkillUi, refKnight, skillsView } from './skillUi';
+import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
 import { previewBattle, previewSkillId, type PreviewWhich } from '../core/preview';
-import type { PartyMember } from '../core/battle';
+import { skillOf, type PartyMember } from '../core/battle';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
@@ -360,6 +360,7 @@ export class App {
         k.life !== 'healthy' ? h('span.tag', {}, LIFE_TH[k.life]) : null,
         k.locked ? h('span.tag.ok', {}, '🔒') : null,
         awakenBadge(k),
+        skillBadge(k),
         this.upBadge(k),
         extra,
       ));
@@ -820,6 +821,7 @@ export class App {
         slot >= 0 ? h('span.pc-slot', { title: 'อยู่ในทัพ' }, `ทัพ ${slot + 1}`) : null,
         k.locked ? h('span.pc-lock', { title: 'ล็อกอยู่' }, '🔒') : null,
         awakenBadge(k, '.pc-awk'),
+        skillBadge(k, '.pc-skb'),
         k.life !== 'healthy' ? h('span.pc-life', {}, LIFE_TH[k.life]) : null),
       h('div.pc-plate', {},
         stars(k.rarity),
@@ -885,7 +887,7 @@ export class App {
       h('div.row', {},
         gearAura(art(k.classId, k.rarity, 132), gearFxFor(p, k)),
         h('div', {},
-          h('h2', {}, k.name, ' ', stars(k.rarity), ' ', awakenBadge(k)),
+          h('h2', {}, k.name, ' ', stars(k.rarity), ' ', awakenBadge(k), ' ', skillBadge(k)),
           h('div', {}, `${c.nameTh} `, roleTag(k.classId)),
           h('div', {}, rar(k.rarity), ` • Growth ${k.growth} • `, h('span' + (k.life === 'healthy' ? '.green' : '.red'), {}, LIFE_TH[k.life])),
           h('div', {}, `Lv.${k.level}${k.level >= LEVEL_CAP ? ' (สูงสุด)' : ''} • EXP ${k.xp}/${expToNext(k.level)}`),
@@ -927,7 +929,7 @@ export class App {
       this.showHub();
       back();
     };
-    const name = label ?? SKILL_TH[skill] ?? skill;
+    const name = label ?? skillOf(state.units.find(u => u.id === 'p0')!, skill).nameTh ?? SKILL_TH[skill] ?? skill;
     const bar = h('div.pv-bar.fk', {}, h('span', {}, ico(m.knight.classId, 22, which === 'ult' ? 'ult' : 'sk'), h('b', {}, name), h('span.dim', {}, ` • ตัวอย่าง${which === 'ult' ? 'ท่าไม้ตาย' : 'สกิล'} (ไม่มีผลกับเกม)`)),
       h('button', { onclick: done }, 'กลับ ✕'));
     this.closeModal();

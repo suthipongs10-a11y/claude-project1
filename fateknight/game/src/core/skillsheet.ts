@@ -6,8 +6,8 @@
  * (core/battle.ts skillOf), with the engine's own formulas: so the page cannot drift from the sim.
  * Damage is shown before the target's armour / resist (it depends on who is hit).
  */
-import { COOLDOWN_SEC, createBattle, STATUS_SEC, type PartyMember, type Unit } from './battle';
-import { MINIONS, SKILLS, type Effect, type EncounterDef, type SkillDef } from './data';
+import { COOLDOWN_SEC, createBattle, skillOf, STATUS_SEC, type PartyMember, type Unit } from './battle';
+import { MINIONS, type Effect, type EncounterDef, type SkillDef } from './data';
 import { effectText, TARGET_TH } from './guide';
 import { SKILL_TH } from '../scenes/barks';
 
@@ -68,7 +68,7 @@ export function effectNumbers(u: Unit, def: SkillDef, e: Effect): string | undef
     }
     case 'buff':
       if (e.buff === 'vigil' || e.buff === 'riposte') return `สวนกลับ ≈ ${n(Math.floor(u.patk * e.pct))} ก่อนหักเกราะ`;
-      if (e.buff === 'regen') return `≈ ${n(Math.floor(u.maxHp * e.pct))} HP ต่อวินาที (บนตัวเอง)`;
+      if (e.buff === 'regen') return `≈ ${n(Math.floor(u.maxHp * e.pct))} HP ต่อวินาที บนตัวเอง${(e.to ?? def.target) === 'self' ? '' : ' (คนอื่นคิดจาก HP สูงสุดของเขาเอง)'}`;
       return undefined;
     case 'energy': return `+${Math.round(e.amount * (1 + (u.mod.skill ?? 0)))} พลัง`;
     case 'summon': {
@@ -81,8 +81,8 @@ export function effectNumbers(u: Unit, def: SkillDef, e: Effect): string | undef
   }
 }
 
-/** the sheet of one skill as `u` would cast it (`def` defaults to the engine's own) */
-export function skillSheet(u: Unit, id: string, def: SkillDef = SKILLS[id]): SkillSheet {
+/** the sheet of one skill as `u` would cast it (`def` defaults to the engine's own: its skill-tree variant if any) */
+export function skillSheet(u: Unit, id: string, def: SkillDef = skillOf(u, id)): SkillSheet {
   const timing: string[] = [];
   if (def.ultimate) {
     const g = 1 + u.mod.energy;
@@ -96,7 +96,7 @@ export function skillSheet(u: Unit, id: string, def: SkillDef = SKILLS[id]): Ski
   }
   return {
     def,
-    nameTh: (def as SkillDef & { nameTh?: string }).nameTh ?? SKILL_TH[id] ?? def.name,
+    nameTh: def.nameTh ?? SKILL_TH[id] ?? def.name,
     ultimate: !!def.ultimate,
     target: TARGET_TH[def.target],
     timing,

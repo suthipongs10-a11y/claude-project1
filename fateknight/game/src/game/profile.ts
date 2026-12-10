@@ -19,6 +19,7 @@ import {
   type Career, type Pity, type SummonResult,
 } from '../core/meta';
 import { Rng, seedState, type RngState } from '../core/rng';
+import { hasTree, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, type Branch, type Node, type TrackKey } from '../core/skilltree';
 import type { RunState } from './tower';
 
 export interface KnightRec extends KnightInstance {
@@ -30,6 +31,8 @@ export interface KnightRec extends KnightInstance {
   locked: boolean;
   /** awakening stars 0..5 from absorbed duplicates (core/awakening.ts) */
   awaken: number;
+  /** skill-tree branch resets done at the camp (the first is free) */
+  skResets?: number;
 }
 
 export interface FallenRec {
@@ -457,6 +460,62 @@ export function respec(p: Profile, uuid: string): Result {
   k.respecs++;
   return ok(`คืนแต้มแล้ว${c ? ` (−${c} Gold)` : ' (ครั้งแรกฟรี)'}`);
 }
+
+// ------------------------------------------------------------------ skill levels (core/skilltree.ts)
+const TRACK_TH: Record<TrackKey, string> = { s: 'สกิล', u: 'ท่าไม้ตาย' };
+/** why this track cannot be upgraded right now (undefined = it can, given the resources) */
+export function skillBlock(p: Profile, k: KnightRec, t: TrackKey): string | undefined {
+  if (!hasTree(k.classId)) return 'เร็ว ๆ นี้';
+  if (p.run) return 'กำลังปีนหอคอยอยู่ — กลับฐานก่อน';
+  const tr = trackOf(k, t);
+  if (tr.lv >= SKILL_LV_MAX) return 'เลเวลสูงสุดแล้ว';
+  if ((tr.lv >= 3 && !tr.b3) || (tr.lv >= 5 && !tr.b5)) return 'เลือกทางแยกก่อน';
+  return undefined;
+}
+export function skillUpgrade(p: Profile, uuid: string, t: TrackKey): Result {
+  const k = knight(p, uuid);
+  if (!k) return fail('ไม่พบ');
+  const why = skillBlock(p, k, t);
+  if (why) return fail(why);
+  const tr = trackOf(k, t);
+  const c = SKILL_COST[tr.lv + 1];
+  if (p.res.gold < c.gold) return fail(`Gold ไม่พอ (ต้องใช้ ${c.gold})`);
+  if ((c.fateStones ?? 0) > p.res.fateStones) return fail(`Fate Stone ไม่พอ (ต้องใช้ ${c.fateStones})`);
+  if ((c.bossCore ?? 0) > p.res.bossCore) return fail(`แกนบอสไม่พอ (ต้องใช้ ${c.bossCore})`);
+  p.res.gold -= c.gold;
+  p.res.fateStones -= c.fateStones ?? 0;
+  p.res.bossCore -= c.bossCore ?? 0;
+  k.sk = { ...(k.sk ?? {}), [t]: { ...tr, lv: tr.lv + 1 } };
+  return ok(`${TRACK_TH[t]} Lv.${tr.lv + 1}${tr.lv + 1 === 3 || tr.lv + 1 === 5 ? ' — เลือกทางแยกได้แล้ว' : ''}`);
+}
+export function skillPick(p: Profile, uuid: string, t: TrackKey, node: Node, b: Branch): Result {
+  const k = knight(p, uuid);
+  if (!k) return fail('ไม่พบ');
+  if (!hasTree(k.classId)) return fail('เร็ว ๆ นี้');
+  if (p.run) return fail('กำลังปีนหอคอยอยู่ — กลับฐานก่อน');
+  const tr = trackOf(k, t);
+  if (tr.lv < node) return fail(`ต้องถึง Lv.${node} ก่อน`);
+  if (node === 3 ? tr.b3 : tr.b5) return fail('เลือกไปแล้ว (รีเซ็ตทางแยกได้ที่ค่าย)');
+  if (b !== 'A' && b !== 'B') return fail('ไม่พบ');
+  k.sk = { ...(k.sk ?? {}), [t]: { ...tr, [node === 3 ? 'b3' : 'b5']: b } };
+  return ok('เลือกทางแยกแล้ว');
+}
+/** clear every branch pick of a knight (levels are kept; the first reset is free, then gold per pick) */
+export function skillReset(p: Profile, uuid: string): Result {
+  const k = knight(p, uuid);
+  if (!k) return fail('ไม่พบ');
+  if (p.run) return fail('กำลังปีนหอคอยอยู่ — กลับฐานก่อน');
+  const n = picksOf(k);
+  if (!n) return fail('ยังไม่ได้เลือกทางแยก');
+  const c = resetCost(n, k.skResets ?? 0);
+  if (p.res.gold < c) return fail(`Gold ไม่พอ (ต้องใช้ ${c})`);
+  p.res.gold -= c;
+  const keep = (tr: ReturnType<typeof trackOf>) => ({ lv: tr.lv });
+  k.sk = { s: keep(trackOf(k, 's')), u: keep(trackOf(k, 'u')) };
+  k.skResets = (k.skResets ?? 0) + 1;
+  return ok(`รีเซ็ตทางแยกแล้ว${c ? ` (−${c} Gold)` : ' (ครั้งแรกฟรี)'}`);
+}
+
 export const fateFree = (k: KnightRec) => 1 + Math.floor(k.level / 5) - fateSpent(k.fate);
 
 // ------------------------------------------------------------------ formation
@@ -518,7 +577,20 @@ export function migrateProfile(p: Profile) {
   const t = newTraining();
   p.train.tokens ??= t.tokens; p.train.sparA ??= t.sparA; p.train.sparB ??= t.sparB;
   p.train.trialTeam ??= t.trialTeam; p.train.trials ??= t.trials; p.train.fights ??= 0;
-  for (const k of p.roster) k.awaken ??= 0;
+  for (const k of p.roster) {
+    k.awaken ??= 0;
+    // skill levels: keep only well-formed tracks (missing = level 1, no picks)
+    if (k.sk) {
+      const sk: NonNullable<KnightRec['sk']> = {};
+      for (const t of ['s', 'u'] as TrackKey[]) {
+        const tr = k.sk[t];
+        if (!tr || typeof tr !== 'object') continue;
+        const lv = Math.min(SKILL_LV_MAX, Math.max(1, Math.floor(Number(tr.lv) || 1)));
+        sk[t] = { lv, ...(lv >= 3 && (tr.b3 === 'A' || tr.b3 === 'B') ? { b3: tr.b3 } : {}), ...(lv >= 5 && (tr.b5 === 'A' || tr.b5 === 'B') ? { b5: tr.b5 } : {}) };
+      }
+      if (Object.keys(sk).length) k.sk = sk; else delete k.sk;
+    }
+  }
 }
 export function loadProfile(): Profile | undefined {
   try {

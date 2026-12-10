@@ -55,6 +55,8 @@ export const KIT_PAL: Record<KitFamily, { a: number; b: number }> = {
 /** painted parts listed by kits.json: { family: { part: [w, h] } } */
 const PAINTED = kitManifest as unknown as Partial<Record<KitFamily, Partial<Record<KitPart, [number, number]>>>>;
 export const kitKey = (fam: KitFamily, part: KitPart) => `kit_${fam}_${part}`;
+/** a tint halfway to white: shifts painted art toward a colour without darkening it much */
+const mixWhite = (c: number) => (((((c >> 16) & 255) + 255) >> 1) << 16) | (((((c >> 8) & 255) + 255) >> 1) << 8) | (((c & 255) + 255) >> 1);
 /** every painted kit image to load: [texture key, url] */
 export const KIT_FILES: [string, string][] = Object.entries(PAINTED).flatMap(([fam, parts]) =>
   Object.keys(parts ?? {}).map(p => [kitKey(fam as KitFamily, p as KitPart), `assets/vfx/kits/fx_${fam}_${p}.webp`] as [string, string]));
@@ -107,6 +109,16 @@ export class FxKit {
 
   private get tw() { return this.scene.tweens; }
 
+  /** skill-tree branch look (KitFx.tint / size) applied to every part built while it is set (see styled) */
+  private look?: { tint?: number; size?: number };
+  /** build parts inside `fn` with a branch's tint and size */
+  styled<T>(look: { tint?: number; size?: number } | undefined, fn: () => T): T {
+    if (!look || (look.tint === undefined && look.size === undefined)) return fn();
+    const prev = this.look;
+    this.look = look;
+    try { return fn(); } finally { this.look = prev; }
+  }
+
   painted(fam: KitFamily, part: KitPart) {
     return this.scene.textures.exists(kitKey(fam, part));
   }
@@ -117,7 +129,9 @@ export class FxKit {
    */
   part(fam: KitFamily, part: KitPart, essential = true): Phaser.GameObjects.Container | undefined {
     if (!essential && this.live >= CAP) return undefined;
-    const sc = this.scene, pal = KIT_PAL[fam], m = MOTIF[fam];
+    const sc = this.scene, m = MOTIF[fam];
+    const look = this.look;
+    const pal = look?.tint !== undefined ? { ...KIT_PAL[fam], a: look.tint } : KIT_PAL[fam];
     const kids: Phaser.GameObjects.Image[] = [];
     const add = (key: string, w: number, h: number, tint = 0xffffff, alpha = 1, x = 0, y = 0, rot = 0) => {
       const im = sc.add.image(x, y, key).setBlendMode(ADD).setTint(tint).setAlpha(alpha).setRotation(rot);
@@ -128,7 +142,9 @@ export class FxKit {
     if (this.painted(fam, part)) {
       const t = sc.textures.get(kitKey(fam, part)).getSourceImage() as { width: number; height: number };
       const k = 100 / Math.max(t.width, t.height);
-      add(kitKey(fam, part), t.width * k, t.height * k);
+      // a branch colour on painted art: a halo of that colour behind it (a plain tint only darkens the art)
+      if (look?.tint !== undefined) add('g_flare', t.width * k * 1.1, t.height * k * 1.1, look.tint, 0.75);
+      add(kitKey(fam, part), t.width * k, t.height * k, look?.tint !== undefined ? mixWhite(look.tint) : 0xffffff);
     } else {
       switch (part) {
         case 'strike':   // a bright streak with the family's head shape leading (travels to the right)
@@ -163,6 +179,7 @@ export class FxKit {
           break;
       }
     }
+    if (look?.size && look.size !== 1) for (const im of kids) { im.setScale(im.scaleX * look.size, im.scaleY * look.size); im.x *= look.size; im.y *= look.size; }
     const box = sc.add.container(0, 0, kids).setDepth(TOP);
     this.layer.add(box);
     this.live++;

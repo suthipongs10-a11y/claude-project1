@@ -48,7 +48,8 @@ export type Effect =
   | { kind: 'status'; status: StatusId; turns: number; chance?: number; stacks?: number; coef?: number }
   | { kind: 'barrier'; pctMaxHp: number; ofCaster?: boolean; to?: TargetShape }
   | { kind: 'guard' }
-  | { kind: 'cleanse'; count: number }
+  /** `to`: who it lands on when the skill aims elsewhere (a branch that also purges the team) */
+  | { kind: 'cleanse'; count: number; to?: TargetShape }
   | { kind: 'selfCost'; pctMaxHp: number }
   /** timed buff on the targets (or on `to`, e.g. a strike that also rallies the team). `family`: allies of
    *  that family get `famPct` instead of `pct` (Dragon Command) */
@@ -122,6 +123,10 @@ export interface SkillDef {
   /** lane charge: a living shield-bearer (taunt knight) steps into the path and takes the blow instead, at
    *  `blocked` x damage and none of the statuses, and the charger reels for `reel` seconds */
   lane?: { blocked: number; reel: number };
+  /** skill tree (core/skilltree.ts): a knight's levelled / branched copy of this skill, stored on its unit */
+  variant?: { lv: number; b3?: 'A' | 'B'; b5?: 'A' | 'B' };
+  /** display name of a variant (the chosen branch); presentation only */
+  nameTh?: string;
 }
 
 export type SkillMotion = 'attack' | 'leap' | 'power' | 'cast' | 'guard' | 'combo';
@@ -140,6 +145,9 @@ export interface KitFx {
   breath?: boolean;
   /** summoner: a bind circle on the floor and the minion materialising in it */
   summon?: boolean;
+  /** skill-tree branch look: tint over the family palette and a size factor for every part */
+  tint?: number;
+  size?: number;
 }
 
 export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence' | 'doom' | 'blind'

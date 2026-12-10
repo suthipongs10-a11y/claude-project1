@@ -39,6 +39,7 @@ export function previewBattle(member: PartyMember, which: PreviewWhich, seed = '
     e.dummy = true;
     e.x = e.homeX = x; e.y = e.homeY = y; e.face = -1;
     e.maxHp = e.hp = 999999;
+    e.agi = -1000; // a dummy never dodges: the preview always shows the skill landing
   }
   return s;
 }

@@ -57,6 +57,8 @@ export const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจ�
   vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ', crystal: 'เปลือกผลึก', phase: 'ร่างเงา: หลบการโจมตีได้ทั้งหมด',
   regen: 'ฟื้น HP ต่อวินาที', riposte: 'สวนกลับศัตรูที่ตีตัวเอง', stone: 'ร่างศิลา' };
 const STATUS_SEC = 3; // same as battle.ts
+/** a share as a percentage with at most one decimal (levelled skills land between whole percents) */
+const pct1 = (x: number) => String(Math.round(x * 1000) / 10);
 
 export function effectText(e: Effect, healer = false): string {
   switch (e.kind) {
@@ -87,11 +89,11 @@ export function effectText(e: Effect, healer = false): string {
     case 'status':
       if (e.status === 'doom') return `ฝังตราหายนะ: อีก ${(e.turns * STATUS_SEC).toFixed(1)} วิ ระเบิด ${Math.round((e.coef ?? 1) * 100)}% ของพลังโจมตี (ล้างออกได้)`;
       return `${e.chance && e.chance < 1 ? `โอกาส ${Math.round(e.chance * 100)}% ` : ''}ทำให้${STATUS_TH[e.status]} ${(e.turns * STATUS_SEC).toFixed(1)} วิ`;
-    case 'barrier': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}โล่พลัง ${Math.round(e.pctMaxHp * 100)}% ของ HP สูงสุด${e.ofCaster ? 'ของผู้ร่าย' : ''}`;
+    case 'barrier': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}โล่พลัง ${pct1(e.pctMaxHp)}% ของ HP สูงสุด${e.ofCaster ? 'ของผู้ร่าย' : ''}`;
     case 'guard': return 'เข้าไปรับดาเมจแทน';
     case 'pull': return 'เกี่ยวเป้าหมายมายืนตรงหน้า ท่าที่ง้างอยู่หลุด (บอสไม่ขยับ แต่เกจเบรกเพิ่ม)';
     case 'strip': return 'ทำลายโล่พลังและบัฟลดดาเมจของเป้าหมาย';
-    case 'cleanse': return `ล้างสถานะผิดปกติ ${e.count} อย่าง`;
+    case 'cleanse': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}ล้างสถานะผิดปกติ ${e.count} อย่าง`;
     case 'selfCost': return `แลกด้วย HP ตัวเอง ${Math.round(e.pctMaxHp * 100)}%`;
     case 'buff': {
       const who = e.to ? `${TARGET_TH[e.to]}: ` : '';
@@ -110,7 +112,7 @@ export function effectText(e: Effect, healer = false): string {
     }
     case 'stagger': return `ทำให้เสียหลัก ${e.sec.toFixed(1)} วิ ท่าที่กำลังง้างจะหลุด (บอส: เติมเกจเบรก ${e.brk}% • ตอนบอสง้างท่าใหญ่ได้ x2 • เกจเต็ม = บอสเสียหลัก 2.5 วิ โดนแรงขึ้น 20%)`;
     case 'taunt': return 'ยั่วยุศัตรูประชิดรอบตัวให้หันมาตีตัวเอง';
-    case 'energy': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}เติมพลังอัลติ +${e.amount} (ไม่รวมตัวเอง)`;
+    case 'energy': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}เติมพลังอัลติ +${Math.round(e.amount * 10) / 10} (ไม่รวมตัวเอง)`;
     case 'haste': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}เร่งคูลดาวน์สกิล ${e.sec.toFixed(1)} วิ`;
     case 'summon': {
       const m = MINIONS[e.minion];
