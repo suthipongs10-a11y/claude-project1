@@ -1,0 +1,74 @@
+/* ------------------------------------------------------------------ item quality ladder + descriptions
+ * Quality (ธรรมดา เวทมนตร์ หายาก มหากาพย์ ตำนาน เทพ) = white-grey, green, blue, purple, orange, red.
+ * --qN frame / glow hue, --qtN lighter text tone (legible on the navy panels at 12-13 px).
+ * Item description tones: base white, affix aqua, enhancement green, power gold/warm, set green.
+ */
+:root {
+  --q0: #a7afc2; --q1: #4fcf6a; --q2: #4d9bff; --q3: #a86bff; --q4: #ff9330; --q5: #ff4646;
+  --qt0: #dfe3ec; --qt1: #7fe28f; --qt2: #82b8ff; --qt3: #c99dff; --qt4: #ffae5e; --qt5: #ff7474;
+  --id-base: #eef1f7; --id-aff: #7dd3ea; --id-rng: #7b86a3; --id-enh: #74e07e; --id-max: #e8c66a;
+  --id-pow: #ffb648; --id-powd: #f3d3a0; --id-set: #5fd16a; --id-setoff: #6f7890; --id-up: #6fe07a; --id-down: #ff6b6b;
+}
+
+/* frames */
+.item.q0, .itile.q0, .fq-slot.q0 { --qc: var(--q0); }
+.item.q1, .itile.q1 { --qc: var(--q1); }
+.item.q2, .itile.q2 { --qc: var(--q2); }
+.item.q3, .itile.q3 { --qc: var(--q3); }
+.item.q4, .itile.q4 { --qc: var(--q4); }
+.item.q5, .itile.q5 { --qc: var(--q5); }
+.itile.q4 { box-shadow: inset 0 0 18px #ff933040, 0 0 6px #ff933055, 0 3px 6px #000a; }
+.item.q5, .itile.q5 { animation: q5glow 2.4s ease-in-out infinite; }
+.itile.q5.sel { animation: none; }
+@keyframes q5glow { 0%, 100% { box-shadow: 0 0 4px #ff464666, inset 0 0 12px #ff464633; } 50% { box-shadow: 0 0 12px 2px #ff4646cc, inset 0 0 18px #ff464655; } }
+
+/* names and quality words: one rule per tone so every screen agrees */
+.qt0, .item.q0 .t, .itile.q0 .nm, .fg-name.q0, .qn.q0, .qtag.q0, .fk button.fchip.q0 { color: var(--qt0); }
+.qt1, .item.q1 .t, .itile.q1 .nm, .fg-name.q1, .qn.q1, .qtag.q1, .fk button.fchip.q1 { color: var(--qt1); }
+.qt2, .item.q2 .t, .itile.q2 .nm, .fg-name.q2, .qn.q2, .qtag.q2, .fk button.fchip.q2 { color: var(--qt2); }
+.qt3, .item.q3 .t, .itile.q3 .nm, .fg-name.q3, .qn.q3, .qtag.q3, .fk button.fchip.q3 { color: var(--qt3); }
+.qt4, .item.q4 .t, .itile.q4 .nm, .fg-name.q4, .qn.q4, .qtag.q4, .fk button.fchip.q4 { color: var(--qt4); }
+.qt5, .item.q5 .t, .itile.q5 .nm, .fg-name.q5, .qn.q5, .qtag.q5, .fk button.fchip.q5 { color: var(--qt5); }
+.qn { font-weight: 600; }
+
+/* the description block */
+.idesc { font-size: 12.5px; line-height: 1.38; min-width: 0; }
+.idesc .id-name { font-weight: 600; font-size: 13.5px; line-height: 1.3; text-shadow: 0 1px 0 #000; }
+.id-plus { color: #ffe08a; }
+.idesc .id-meta { color: #9aa4bd; font-size: 12px; margin-bottom: 2px; }
+.id-meta span { font-weight: 600; }
+.id-l { overflow-wrap: anywhere; }
+.id-l b { font-weight: 600; }
+.id-base { color: var(--id-base); }
+.id-enh { color: var(--id-enh); font-size: 11.5px; }
+.id-aff { color: var(--id-aff); }
+.id-rng { color: var(--id-rng); font-size: 11px; }
+.id-max { color: var(--id-max); font-size: 11px; }
+.id-pow { margin-top: 4px; padding: 3px 7px; border-left: 2px solid var(--id-pow); border-radius: 2px; background: linear-gradient(90deg, #ff933018, transparent); }
+.id-pow .id-pn { color: var(--id-pow); font-weight: 700; text-shadow: 0 0 6px #ff933055; }
+.id-pow .id-pd { color: var(--id-powd); }
+.id-pow .id-pg { color: #a9b1c7; font-size: 11.5px; }
+.id-pow.lv2 { border-left-color: var(--q5); background: linear-gradient(90deg, #ff464620, transparent); }
+.id-pow.lv2 .id-pn { color: #ff8a5a; text-shadow: 0 0 6px #ff464677; }
+.id-set { margin-top: 4px; }
+.id-set .id-sn { color: var(--id-set); font-weight: 600; }
+.id-set .id-st { color: var(--id-setoff); font-size: 12px; }
+.id-set .id-st.on { color: var(--id-set); }
+.id-cmp { margin-top: 4px; padding-top: 3px; border-top: 1px dotted #3a486c; }
+.id-cmp .id-ch { color: #9aa4bd; font-size: 11.5px; }
+.id-l.up { color: var(--id-up); }
+.id-l.down { color: var(--id-down); }
+
+/* the smith's stat table: same tones (label left, value right) */
+.fg-stats > div.fs-aff > span:first-child { color: var(--id-aff); }
+.fg-stats > div.fs-aff b { color: var(--id-aff); }
+.fg-stats > div.fs-base b { color: var(--id-base); }
+.fg-stats .id-rng, .fg-stats .id-enh, .fg-stats .id-max { font-weight: 400; margin-left: 4px; }
+.anvil .id-pow { max-width: 300px; margin: 4px auto 6px; }
+.fu-gain .id-pow { text-align: left; }
+
+/* tiny "✦" on a tile: gold at legendary, red at divine */
+.ti .pw { color: var(--id-pow); text-shadow: 0 0 4px #ff9330, 0 1px 1px #000; }
+.itile.q5 .ti .pw { color: #ff7474; text-shadow: 0 0 5px #ff3030, 0 1px 1px #000; }
+/* set piece marker on a tile */
+.ti .stm { position: absolute; right: -10px; bottom: -2px; font-size: 12px; color: var(--id-set); text-shadow: 0 0 4px #000, 0 1px 1px #000; }

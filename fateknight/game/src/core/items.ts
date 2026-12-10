@@ -12,6 +12,11 @@ export const SLOT_TH: Record<Slot, string> = { main: 'อาวุธหลั�
 
 /** lance = every polearm (lance, glaive, halberd); axe = two-handed great axes and mauls */
 export type WeaponKind = 'sword' | 'greatsword' | 'bow' | 'mace' | 'staff' | 'lance' | 'axe';
+export const KIND_TH: Record<WeaponKind | 'shield', string> = {
+  sword: 'ดาบ', greatsword: 'ดาบสองมือ', bow: 'ธนู', mace: 'คทา', staff: 'ไม้เท้า', lance: 'หอก', axe: 'ขวานศึก', shield: 'โล่',
+};
+/** the item's type for the description line: the weapon / shield kind, else the slot */
+export const itemTypeTh = (it: Pick<Item, 'slot' | 'kind'>) => (it.kind ? KIND_TH[it.kind] : SLOT_TH[it.slot]);
 /** two-handed mains lock the off-hand slot */
 export const TWO_HANDED: WeaponKind[] = ['greatsword', 'lance', 'axe'];
 export const CLASS_WEAPON: Record<string, { main: WeaponKind; shield: boolean }> = {
@@ -274,8 +279,13 @@ export interface Item {
 
 export const PLUS_CAP = 5; // P1 cap (GDD goes to +15 with later Blacksmith levels)
 export const QUALITY_TH = ['ธรรมดา', 'เวทมนตร์', 'หายาก', 'มหากาพย์', 'ตำนาน', 'เทพ'];
-/** colour per quality: grey, blue, yellow, purple, orange, red (the UI uses the same hues in ui.css) */
-export const QUALITY_COL = [0x8e99b3, 0x6aa8ff, 0xf0c860, 0xb072ff, 0xff9a3a, 0xff4a4a];
+/**
+ * colour per quality, the usual ARPG ladder: white-grey, green, blue, purple, orange, red. These are the
+ * frame / glow hues; ui/items.css holds the same ladder (--q0..--q5) plus lighter text tones for names.
+ * Knight rarity (core/knight.ts RARITY_TH, ui.css --r0..--r7) is a separate ladder that happens to share
+ * its first five steps.
+ */
+export const QUALITY_COL = [0xa7afc2, 0x4fcf6a, 0x4d9bff, 0xa86bff, 0xff9330, 0xff4646];
 
 interface BaseDef { slot: Slot; kind?: WeaponKind | 'shield'; names: string[]; base: Partial<Record<StatKey, number>> }
 const BASES: BaseDef[] = [
