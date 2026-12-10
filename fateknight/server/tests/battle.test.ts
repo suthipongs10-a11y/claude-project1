@@ -177,10 +177,14 @@ describe('quest battles', () => {
   it('questDrop settles like a finish (dropping a lost fight saves nothing)', async () => {
     const { player } = await setup();
     const pl = await player({ profile: strong(25) });
-    const w = (await pl.state()).profile.quests!.board!.writs[0];
-    await pl.cmd('questAccept', { id: w.id });
-    const st = await pl.cmd('questStart', { writId: w.id, sheet: pl.server().formation });
-    expect(st.body.ok).toBe(true);
+    // the board is rolled from the clock: not every writ can be taken by this party, so use the first one that can
+    let started = false;
+    for (const w of (await pl.state()).profile.quests!.board!.writs) {
+      if (!(await pl.cmd('questAccept', { id: w.id })).body.ok) continue;
+      if ((await pl.cmd('questStart', { writId: w.id, sheet: pl.server().formation })).body.ok) { started = true; break; }
+      await pl.cmd('questAbandon', { id: w.id });
+    }
+    expect(started).toBe(true);
     const d = await pl.cmd('questDrop');
     expect(d.body.ok).toBe(true);
     expect(d.body.verify).toBeDefined();
