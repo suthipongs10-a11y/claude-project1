@@ -17,6 +17,7 @@
 import meta from '../../public/assets/sky/tower_sky.json';
 import { audio } from '../audio/sfx';
 import { parseSkyParam, resolveSky, SKY_EVENTS, skyLabel, type Decor, type Season, type SkyOverride, type SkyState, type Weather } from './skySchedule';
+import { FireLayer, type FireCond } from './towerFire';
 import './sky.css';
 
 const PAINT = '/ui-art/bg_tower_exterior.webp';
@@ -145,6 +146,25 @@ function applyGrade(src: Uint8ClampedArray, mask: Uint8ClampedArray, w: number, 
     }
   }
   return out;
+}
+
+/** the painted flames burn down to glowing embers in the base picture; the animated flames (towerFire.ts)
+ *  are drawn over them, so no painted fire is left standing still */
+function emberize(out: ImageData, src: Uint8ClampedArray, k: number) {
+  const o = out.data, w = out.width, h = out.height;
+  for (const f of meta.fires) {
+    const x0 = Math.max(0, Math.floor((f.x - f.w * 0.8) * k)), x1 = Math.min(w - 1, Math.ceil((f.x + f.w * 0.8) * k));
+    const y0 = Math.max(0, Math.floor((f.y - f.h * 1.25) * k)), y1 = Math.min(h - 1, Math.ceil((f.y + 1) * k));
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0, i = (y * w + x0) * 4; x <= x1; x++, i += 4) {
+        const r = src[i], g = src[i + 1], b = src[i + 2];
+        if (r > 170 && r - b > 80 && g > 70) {
+          const L = (r + g + b) / 765;
+          o[i] = 70 + 90 * L; o[i + 1] = 22 + 30 * L; o[i + 2] = 14;
+        }
+      }
+    }
+  }
 }
 
 /** CSS-filter fallback when the painting cannot be read back (served from another origin) */
@@ -572,7 +592,7 @@ class Sky {
   drawFront(x: CanvasRenderingContext2D, now: number, a: number, dt: number) {
     if (a <= 0) return;
     const s = this.s, W = s.weather, h = this.host, night = this.night;
-    // window + brazier flicker: windows in three cached groups (each flickers as one), braziers one by one
+    // window flicker: three cached groups, each flickering as one (fires: towerFire.ts)
     x.globalCompositeOperation = 'lighter';
     const li = (night ? 1 : s.time === 'day' ? 0.25 : 0.6) * (W === 'fog' ? 0.8 : 1);
     const groups = h.windowLayers();
@@ -583,14 +603,6 @@ class Sky {
       x.drawImage(g, 0, 0);
     });
     x.restore();
-    for (let i = 0; i < meta.lights.length; i++) {
-      const l = meta.lights[i];
-      if (l.k !== 'fire') continue;
-      const n = Math.sin(now * 9.1 + i * 1.7) * 0.5 + Math.sin(now * 13.7 + i * 2.9) * 0.3 + Math.sin(now * 0.7 + i) * 0.2;
-      x.globalAlpha = a * li * (0.42 + 0.16 * n);
-      const R = l.r * (2.6 + 0.2 * n);
-      x.drawImage(h.fireSpr, l.x - R, l.y - R * 1.15, R * 2, R * 2);
-    }
     x.globalCompositeOperation = 'source-over';
     // event decorations on the tower
     if (this.wreath) { x.globalAlpha = a; const g = meta.gate, S = this.wreath.width; x.drawImage(this.wreath, g.x - S / 2, g.y - S / 2 + 18, S, S); }
@@ -747,11 +759,16 @@ export class TowerSky {
     const coarse = matchMedia('(pointer: coarse)').matches;
     this.quality = coarse ? 0.6 : 1;
     this.frameCap = 1000 / (coarse ? 25 : 31); // an ambient sky needs no more than ~30 fps
+    this.fires = new FireLayer(meta.fires, Math.round(60 * this.quality));
     this.override = parseSkyParam(new URL(location.href).searchParams.get('sky'));
     new ResizeObserver(() => this.layout()).observe(this.el);
     document.addEventListener('visibilitychange', () => this.kick());
     // reduced motion has no loop: still follow the twice-a-day schedule
     if (this.reduced) setInterval(() => { if (this.el.isConnected && !document.hidden) this.refresh(2); }, 60e3);
+    // the label needs no art: show it at once (and even if the art never loads)
+    const st0 = resolveSky(Date.now(), this.override);
+    this.label.textContent = skyLabel(st0);
+    this.label.dataset.event = st0.event ?? '';
     this.load();
   }
 
@@ -787,7 +804,7 @@ export class TowerSky {
       x.clearRect(0, 0, IW, IH);
       x.drawImage(p, 0, 0, IW, IH);
       try { this.paintPx = x.getImageData(0, 0, IW, IH).data; } catch { this.paintPx = undefined; /* cross-origin art host: CSS filter fallback */ }
-    } catch { return; /* no art: the plain painting stays */ }
+    } catch (e) { console.warn('tower sky: art failed to load', e); return; /* no art: the plain painting stays */ }
     this.ready = true;
     this.layout();
     this.refresh(0);
@@ -807,8 +824,10 @@ export class TowerSky {
 
   /** re-evaluate the schedule; fade (seconds) when the state changed while showing */
   private refresh(fade: number) {
-    if (!this.ready) return;
     const st = resolveSky(Date.now(), this.override);
+    this.label.textContent = skyLabel(st);
+    this.label.dataset.event = st.event ?? '';
+    if (!this.ready) return;
     if (this.state && st.slot === this.state.slot && JSON.stringify(st) === JSON.stringify(this.state)) return;
     this.state = st;
     this.label.textContent = skyLabel(st);
@@ -816,7 +835,7 @@ export class TowerSky {
     this.el.dataset.weather = st.weather; this.el.dataset.time = st.time; this.el.dataset.season = st.season;
     // base painting
     const next = this.bases[1 - this.front], prev = this.bases[this.front];
-    this.paintBase(next, st);
+    try { this.paintBase(next, st); } catch (e) { console.warn('tower sky: regrade failed', e); this.paintPx = undefined; this.paintBase(next, st); }
     next.style.visibility = 'visible';
     next.style.transition = 'none'; next.style.opacity = '0'; next.style.zIndex = '1'; prev.style.zIndex = '0';
     void next.offsetWidth;
@@ -855,7 +874,9 @@ export class TowerSky {
         cx.clearRect(0, 0, w, h); cx.drawImage(this.paint!, 0, 0, w, h);
         this.scaled = { w, mask, paint: cx.getImageData(0, 0, w, h).data };
       }
-      x.putImageData(applyGrade(this.scaled.paint!, this.scaled.mask, w, h, gradeFor(st)), 0, 0);
+      const out = applyGrade(this.scaled.paint!, this.scaled.mask, w, h, gradeFor(st));
+      emberize(out, this.scaled.paint!, w / IW);
+      x.putImageData(out, 0, 0);
     } else { x.filter = filterFor(st); x.drawImage(this.paint!, 0, 0, w, h); x.filter = 'none'; }
   }
 
@@ -992,8 +1013,63 @@ export class TowerSky {
     fx.setTransform(...T);
     this.circling(now, false, fx, birdCol);
     for (const b of this.birds) if (!b.back) { fx.save(); fx.translate(b.x, b.y); drawBird(fx, b, birdCol); fx.restore(); }
+    const fc = this.fireCond(now);
+    this.fires.draw(fx, now, dt, fc);
     for (const s of this.systems) s.drawFront(fx, now, s.w, dt);
+    // fires bloom through fog and drizzle: a wide soft halo on top of the weather
+    if (st.weather === 'fog' || st.weather === 'rain' || st.weather === 'snow') this.fires.pools(fx, now, fc, st.weather === 'fog' ? 0.55 : 0.3, 1.8);
+    this.drawOverlays(now, dt);
   }
+
+  /** what the current weather does to the fires */
+  private fireCond(now: number): FireCond {
+    const st = this.state!, W = st.weather;
+    const wind = Math.min(1, ({ clear: 0.08, cloudy: 0.2, rain: 0.4, storm: 0.85, snow: 0.15, fog: 0.04 }[W]) + (st.season === 'autumn' ? 0.3 : 0));
+    const wet = W === 'storm' ? 1 : W === 'rain' ? 0.6 : W === 'snow' ? 0.15 : 0;
+    const light = (st.time === 'night' ? 1 : st.time === 'day' ? 0.3 : 0.62) * (W === 'fog' ? 1.25 : 1);
+    let flash = 0;
+    for (const s of this.systems) flash = Math.max(flash, s.flash(now) * s.w);
+    return { wind, wet, light, day: st.time === 'day', flash };
+  }
+
+  // ---------------------------------------------------------------- torches on the frame and the tab banner
+  private overlays: { cv: HTMLCanvasElement; iw: number; ih: number; layer: FireLayer; s: number }[] = [];
+  private overlay(spec: { w: number; h: number; list: { x: number; y: number; w: number; h: number }[] }, cls: string): HTMLCanvasElement {
+    const cv = document.createElement('canvas');
+    cv.className = cls;
+    const o = { cv, iw: spec.w, ih: spec.h, layer: new FireLayer(spec.list.map(f => ({ ...f, k: 'torch' })), 16, [1.75, 1.2]), s: 0 };
+    this.overlays.push(o);
+    new ResizeObserver(() => {
+      const r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, this.quality < 1 ? 1.5 : 2);
+      o.s = r.width ? (r.width / o.iw) * dpr : 0;
+      const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      if (!this.animating) this.drawStill();
+    }).observe(cv);
+    return cv;
+  }
+  private frameCv?: HTMLCanvasElement;
+  private bannerCv?: HTMLCanvasElement;
+  /** canvas over the ornate frame's two painted torches (hidden where the frame is) */
+  frameFires(): HTMLElement { return (this.frameCv ??= this.overlay(meta.frameFires, 'sky-framefx')); }
+  /** canvas over the two braziers painted on the tab banner */
+  bannerFires(): HTMLElement { return (this.bannerCv ??= this.overlay(meta.bannerFires, 'sky-bannerfx')); }
+  private drawOverlays(now: number, dt: number) {
+    if (!this.state) return;
+    // frame and banner art: they keep a night-time glow; only wind, rain and lightning reach them, softened
+    const c = this.fireCond(now);
+    const cond: FireCond = { ...c, light: Math.max(0.55, c.light), day: false, wind: c.wind * 0.5, wet: c.wet * 0.5 };
+    for (const o of this.overlays) {
+      if (!o.cv.isConnected || !o.s) continue;
+      const x = o.cv.getContext('2d')!;
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.clearRect(0, 0, o.cv.width, o.cv.height);
+      x.setTransform(o.s, 0, 0, o.s, 0, 0);
+      o.layer.draw(x, now, dt, cond);
+    }
+  }
+  private fires!: FireLayer;
 }
 
 const SKY_EVENTS_DECOR: Record<string, Decor[]> = Object.fromEntries(SKY_EVENTS.map(e => [e.id, e.decor]));

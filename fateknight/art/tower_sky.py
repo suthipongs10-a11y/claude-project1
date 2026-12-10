@@ -37,6 +37,25 @@ TOWER = [(470, 900), (560, 860), (720, 788), (735, 745), (748, 712), (766, 676),
 LAND = [(0, 900), (0, 540), (18, 520), (40, 492), (56, 488), (66, 520), (110, 556), (122, 546), (136, 548), (148, 570), (150, 655),
         (180, 662), (230, 655), (290, 640), (330, 660), (380, 672), (420, 690), (470, 700), (540, 688), (600, 706),
         (650, 702), (700, 696), (760, 700), (800, 720), (800, 900)]
+# every painted fire, traced by eye at full size: (centre x, flame base y, flame height, flame width, kind);
+# main() snaps each to the flame pixels around it. brazier = open fire bowl, torch = wall sconce,
+# lamp = small flame on a railing post
+FIRES = [
+    (780, 722, 44, 40, 'brazier'),   # the big brazier on the bridge wall (hero)
+    (947, 735, 29, 26, 'brazier'),   # gate approach, left
+    (1027, 743, 18, 22, 'brazier'),
+    (1079, 748, 13, 12, 'lamp'), (1111, 751, 11, 10, 'lamp'), (1133, 752, 7, 7, 'lamp'), (1152, 752, 6, 5, 'lamp'),
+    (1369, 753, 7, 7, 'lamp'), (1390, 751, 11, 8, 'lamp'), (1423, 747, 15, 14, 'lamp'),
+    (1474, 742, 23, 25, 'brazier'),  # gate approach, right
+    (1565, 728, 33, 30, 'brazier'),  # right edge
+    (1161, 605, 24, 15, 'torch'), (1156, 695, 23, 14, 'torch'),   # sconces left of the gate
+    (1372, 605, 25, 15, 'torch'), (1377, 692, 22, 14, 'torch'),   # sconces right of the gate
+    (57, 524, 18, 15, 'brazier'), (129, 575, 13, 14, 'brazier'),  # ruined colonnade on the cliff
+]
+# torches painted on the ornate picture frame (frame_panel.webp, 1152x768) and the tab banner (banner_title.webp, 800x266)
+FRAME_FIRES = [(58, 458, 58, 36), (1094, 458, 58, 36)]
+BANNER_FIRES = [(248, 90, 25, 23), (551, 90, 25, 23)]
+
 # open sky seen through the right-hand flying-buttress arch
 ARCH_HOLES = [[(1490, 250), (1530, 246), (1556, 260), (1560, 330), (1520, 330), (1496, 300)]]
 
@@ -103,12 +122,26 @@ def main(preview=False):
         kind = 'fire' if (area > 150 and cy > 480) else 'win'
         rad = min(max(hgt, wid) * (1.0 if kind == 'fire' else 0.8), 34 if kind == 'fire' else 14)
         lights.append({'x': round(cx), 'y': round(cy), 'r': round(max(rad, 4)), 'k': kind, 'a': round(area)})
-    # cap the count: keep fires, then the biggest windows
-    fires = [l for l in lights if l['k'] == 'fire']
-    wins = sorted([l for l in lights if l['k'] == 'win'], key=lambda l: -l['a'])[:64 - len(fires)]
+    # windows only (the biggest 60); fires are animated separately from FIRES below
+    lights = sorted([l for l in lights if l['k'] == 'win'], key=lambda l: -l['a'])[:60]
     for l in lights:
         l.pop('a')
-    lights = fires + wins
+
+    # ---- fires: snap each traced anchor to the flame pixels around it
+    flame = (r > 200) & (g > 100) & (b < 150) & (r - b > 100)
+    fires = []
+    for (fx, fy, fh, fw, kind) in FIRES:
+        x0, x1 = int(fx - fw * 0.8), int(fx + fw * 0.8)
+        y0, y1 = int(fy - fh * 1.3), int(fy + 3)
+        ys_, xs_ = np.nonzero(flame[y0:y1, x0:x1])
+        if len(xs_) >= 4:
+            xs_ = xs_ + x0
+            ys_ = ys_ + y0
+            fx = float(np.median(xs_))
+            fy = float(np.percentile(ys_, 97))
+            fh = max(5.0, fy - float(np.percentile(ys_, 3)))
+            fw = max(4.0, float(np.percentile(xs_, 95) - np.percentile(xs_, 5)))
+        fires.append({'x': round(fx, 1), 'y': round(fy, 1), 'h': round(fh, 1), 'w': round(fw, 1), 'k': kind})
 
     meta = {
         'w': W, 'h': H,
@@ -118,10 +151,13 @@ def main(preview=False):
         'gate': {'x': 1266, 'y': 452},
         'ledges': [[[720, 756], [905, 752]], [[905, 752], [1180, 742]], [[1360, 742], [1600, 752]]],
         'tower': {'x': 1270, 'y': 330},
+        'fires': fires,
+        'frameFires': {'w': 1152, 'h': 768, 'list': [{'x': x, 'y': y, 'h': h_, 'w': w_} for x, y, h_, w_ in FRAME_FIRES]},
+        'bannerFires': {'w': 800, 'h': 266, 'list': [{'x': x, 'y': y, 'h': h_, 'w': w_} for x, y, h_, w_ in BANNER_FIRES]},
     }
     with open(os.path.join(OUT, 'tower_sky.json'), 'w') as f:
         json.dump(meta, f, separators=(',', ':'))
-    print(f"mask + {len(lights)} lights ({len(fires)} fires), moon {meta['moon']}")
+    print(f"mask + {len(lights)} window lights, {len(fires)} fires, moon {meta['moon']}")
 
     if preview:
         pv = rgb.copy()
@@ -129,6 +165,8 @@ def main(preview=False):
         pv[edge] = pv[edge] * 0.35 + np.array([255, 40, 160]) * 0.65
         p = Image.fromarray(pv.astype(np.uint8))
         dd = ImageDraw.Draw(p)
+        for fi in fires:
+            dd.rectangle([fi['x'] - fi['w'] / 2, fi['y'] - fi['h'], fi['x'] + fi['w'] / 2, fi['y']], outline=(0, 255, 255))
         for l in lights:
             dd.ellipse([l['x'] - l['r'], l['y'] - l['r'], l['x'] + l['r'], l['y'] + l['r']], outline=(0, 255, 0) if l['k'] == 'win' else (255, 255, 0))
         dd.ellipse([mx - mr, my - mr, mx + mr, my + mr], outline=(0, 255, 255))

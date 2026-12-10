@@ -425,7 +425,7 @@ export class App {
         h('span', {}, boss ? `ชั้น ${f} • บอส` : `ชั้น ${f}`));
     }));
     return h('div.page', {},
-      banner('หอคอยวิญญาณ'),
+      (() => { const b = banner('หอคอยวิญญาณ'); b.append(towerSky().bannerFires()); return b; })(),
       h('div.tower-grid', {},
         h('div.tg-main', {},
           h('div.hero-tower', {},
@@ -437,7 +437,8 @@ export class App {
                 h('b', {}, zone),
                 h('span', {}, hi ? `ชั้นสูงสุดที่เคยไปถึง ${hi}` : 'ยังไม่เคยปีน'),
                 hi >= top ? h('span.gold', {}, '♛ พิชิตช่วงนี้แล้ว') : null)),
-            h('img.ht-frame', { src: `${ART}frame_panel.webp`, alt: '' })),
+            h('img.ht-frame', { src: `${ART}frame_panel.webp`, alt: '' }),
+            towerSky().frameFires()),
           h('div.panel.gate', {},
             h('h3', {}, `ประตูหอคอย: ${range}`),
             h('div.dim', {}, `แต่ละชั้นเลือกเส้นทาง • ชั้น ${base + 5} มินิบอส + แคมป์ (กลับฐานฟรี) • ชั้น ${top} บอสใหญ่ — ชนะแล้วเปิดช่วงถัดไป หอคอยไม่มีชั้นสุดท้าย ยิ่งสูงศัตรูยิ่งแกร่งและของยิ่งดี • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น`),
