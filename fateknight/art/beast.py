@@ -1,6 +1,8 @@
 """Quadruped rig: Thorn Beast (bark-skinned wolf with a thorn crest)."""
 from __future__ import annotations
 
+import math
+
 from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, poly, polar, rot
 
 CELL = 96
@@ -130,6 +132,54 @@ def draw(p: dict):
     return cv.render()
 
 
+# ---- walk (shared with beast_boss.py) ----------------------------------------------------------------
+# 8 frames per cycle. A planted paw slides back 2*reach over the stance fraction `duty` of the cycle, so the
+# body covers 2*reach/duty px per cycle; build_all writes that to the manifest (walk.stride) and the battle
+# scene matches the cadence to the ground speed. Light beasts trot (diagonal pairs, short airborne float);
+# heavy (boss) beasts walk four-beat with more paws on the ground, a lower prowling body and a head that
+# nods into every front-paw plant.
+WALK_FRAMES = 8
+TROT = dict(reach=7.0, duty=0.4, lift=3.0, phases=(0.0, 0.5, 0.5, 0.0), sink=1.5, plant=(0, 4), hz=(1.7, 2.6))
+PROWL = dict(reach=8.0, duty=0.6, lift=3.5, phases=(0.0, 0.25, 0.5, 0.75), sink=2.0, plant=(0, 2, 4, 6), hz=(0.75, 1.05))
+
+
+def gait_stride(g: dict) -> float:
+    return 2 * g['reach'] / g['duty']
+
+
+def _paw_cycle(t: float, reach: float, duty: float, lift: float) -> tuple[float, float]:
+    t %= 1.0
+    if t < duty:
+        return reach - 2 * reach * t / duty, 0.0
+    k = (t - duty) / (1 - duty)
+    e = k * k * (3 - 2 * k)
+    return -reach + 2 * reach * e, -lift * math.sin(math.pi * k)
+
+
+def quad_walk(mk, g: dict, base=((-11, 0), (9, 0), (-10, 0), (10, 0)), tail=2.0) -> list[dict]:
+    """paws: back-far, front-far, back-near, front-near (x offsets from the rest stance)"""
+    heavy = g is PROWL
+    out = []
+    for i in range(WALK_FRAMES):
+        t = i / WALK_FRAMES
+        paws = []
+        for (bx0, by0), ph in zip(base, g['phases']):
+            x, y = _paw_cycle(t + ph, g['reach'], g['duty'], g['lift'])
+            paws.append((bx0 + x, by0 + y))
+        n = math.cos(4 * math.pi * t) if not heavy else math.cos(2 * math.pi * (t - g['phases'][3]) * 2)
+        # body sinks a little into each plant and rides up between them; the head nods with it
+        out.append(mk(dy=g['sink'] + 0.7 * max(0.0, n), tilt=(1.5 if heavy else 0.8) * n, head=(4 if heavy else 2) * n,
+                      paws=paws, tail=tail + math.sin(2 * math.pi * t) * (1.5 if heavy else 1.0)))
+    return out
+
+
+
+
+def walk_gait(g: dict = TROT, scale: float = 1.0) -> dict:
+    """manifest fields for the walk row (see anims.walk_gait); scale = body units -> sheet px"""
+    return {'stride': round(gait_stride(g) * scale, 1), 'plant': list(g['plant']), 'hz': list(g['hz'])}
+
+
 def _p(**kw):
     p = dict(dx=0, dy=0, tilt=0, head=0, jaw=0, tail=0,
              paws=[(-12, 0), (8, 0), (-9, 0), (11, 0)])
@@ -142,13 +192,7 @@ def build_thorn_beast(pal=None):
     PAL = pal or THORN
     idle = [_p(dy=b, tail=t, jaw=j) for b, t, j in zip([0, 0, 1, 1, 1, 0], [0, 1, 2, 2, 1, 0], [0, 0, 0.2, 0.3, 0.2, 0])]
     cyc = [(-12, 8, -9, 11), (-9, 11, -12, 8)]
-    walk = []
-    for i in range(6):
-        ph = i / 6
-        import math
-        s = math.sin(ph * math.tau) * 4
-        lift = lambda v: (0 if v > 0 else -2)
-        walk.append(_p(dy=-abs(s) * 0.3, paws=[(-11 + s, lift(s)), (9 - s, lift(-s)), (-10 - s, lift(-s)), (10 + s, lift(s))], tail=2))
+    walk = quad_walk(_p, TROT)
     attack = [
         _p(dx=-3, dy=2, tilt=6, head=8, jaw=0.2, paws=[(-14, 0), (6, 0), (-11, 0), (8, 0)]),
         _p(dx=-5, dy=3, tilt=8, head=10, jaw=0.4, paws=[(-15, 0), (5, 0), (-12, 0), (7, 0)]),

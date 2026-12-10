@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 
+from beast import TROT, PROWL, quad_walk, walk_gait as beast_walk_gait
 from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, poly, rot, taper
 
 # ---- palettes -----------------------------------------------------------
@@ -38,6 +39,18 @@ UMBRAL = dict(body=['#0c0a14', '#1e1a2e', '#342c4c', '#54487a'], dark=['#060408'
               scars=True, ruff=1.2)
 
 CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4}
+# beasts this big (K) prowl with the heavy four-beat walk; boar legs are drawn with their stride shrunk
+PROWL_K = 1.7
+BOAR_SHRINK = 0.8
+
+
+def gait_for(K: float) -> dict:
+    return PROWL if K >= PROWL_K else TROT
+
+
+def walk_gait(species: str, K: float = 1.0) -> dict:
+    """manifest fields for the walk row; boar paws are drawn with their stride shrunk"""
+    return beast_walk_gait(gait_for(K), K * (BOAR_SHRINK if species == 'boar' else 1.0))
 AIR = {'skill': [1, 2, 3]}
 
 
@@ -175,7 +188,7 @@ class Beast:
         im, d = cv.new(); limb(d, self.L([tb, (tb[0] - 3, tb[1] - 2 - t * 0.4), (tb[0] - 4, tb[1] + 1 - t * 0.6)]), 1.6 * K); cv.add(im, pal['dark'])
         hips = [body([(-12, 4)])[0], body([(10, 5)])[0]]
         # boar legs: short and thick; the stride is shrunk so it stays under the barrel
-        self._legs(cv, p, hips, 5.8, 6.2, 7.0, 3.0, near=False, shrink=(0.8, 0.7))
+        self._legs(cv, p, hips, 5.8, 6.2, 7.0, 3.0, near=False, shrink=(BOAR_SHRINK, 0.7))
         im, d = cv.new()
         back = [(-20, -3), (-15, -10), (-5, -13), (4, -17), (11, -17), (17, -12)]
         poly(d, self.L(body(back + [(20, -2), (19, 4), (13, 9), (-2, 9), (-14, 8), (-20, 3)])))
@@ -209,7 +222,7 @@ class Beast:
             for a0, b0 in [((-9, 0), (-4, 5)), ((-3, -7), (1, -1))]:
                 d.line([P(*self.M(*body([a0])[0])), P(*self.M(*body([b0])[0]))], fill=1, width=max(1, int(K * 0.7)))
             cv.add(im, None, flat=pal['pale'][3], rim=False)
-        self._legs(cv, p, hips, 5.8, 6.2, 7.4, 3.2, near=True, shrink=(0.8, 0.7))
+        self._legs(cv, p, hips, 5.8, 6.2, 7.4, 3.2, near=True, shrink=(BOAR_SHRINK, 0.7))
         # head: a big low wedge, ear, pale snout disc, curved tusks
         hx, hy = body([(18, -4)])[0]
         ha = p.get('head', 0) * 0.6
@@ -251,14 +264,10 @@ def _p(**kw):
     return p
 
 
-def poses():
+def poses(gait=TROT):
     """the beast.py motion set (idle, walk, attack, hit, guard, death, attack2, pounce skill, howl victory)"""
     idle = [_p(dy=b, tail=t, jaw=j) for b, t, j in zip([0, 0, 1, 1, 1, 0], [0, 1, 2, 2, 1, 0], [0, 0, 0.2, 0.3, 0.2, 0])]
-    walk = []
-    for i in range(6):
-        s = math.sin(i / 6 * math.tau) * 4
-        lift = lambda v: (0 if v > 0 else -2)
-        walk.append(_p(dy=-abs(s) * 0.3, paws=[(-11 + s, lift(s)), (9 - s, lift(-s)), (-10 - s, lift(-s)), (10 + s, lift(s))], tail=2))
+    walk = quad_walk(_p, gait)
     attack = [
         _p(dx=-3, dy=2, tilt=6, head=8, jaw=0.2, paws=[(-14, 0), (6, 0), (-11, 0), (8, 0)]),
         _p(dx=-5, dy=3, tilt=8, head=10, jaw=0.4, paws=[(-15, 0), (5, 0), (-12, 0), (7, 0)]),
@@ -301,9 +310,9 @@ def poses():
     return dict(idle=idle, walk=walk, attack=attack, hit=hit, guard=guard, death=death, attack2=attack2, skill=skill, victory=victory)
 
 
-def boar_poses():
+def boar_poses(gait=TROT):
     """boars do not rear or howl: the howl becomes a snorting toss of the tusks"""
-    ps = poses()
+    ps = poses(gait)
     ps['victory'] = [_p(dy=0, tilt=-4, head=-14 + k * 6, jaw=0.6, tail=2 + k % 2) for k in (0, 2, 3, 1)]
     ps['attack2'] = [dict(x, tilt=x['tilt'] * 0.4, paws=[(px, max(py, -3)) for px, py in x['paws']]) for x in ps['attack2']]
     return ps
@@ -311,5 +320,6 @@ def boar_poses():
 
 def build(species: str, pal: dict, K: float = 1.0, cell: int = 96, X0: float = 44, Y0: float = 86):
     b = Beast(species, pal, K, cell, X0, Y0)
-    ps = boar_poses() if species == 'boar' else poses()
+    g = gait_for(K)
+    ps = boar_poses(g) if species == 'boar' else poses(g)
     return {k: [b.draw(p) for p in v] for k, v in ps.items()}, cell

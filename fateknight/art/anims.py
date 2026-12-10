@@ -13,7 +13,9 @@ shoulder, thrust streak, charge (weapon edge glows), wfront (shield users strike
 """
 from __future__ import annotations
 
-from rig import base_pose, Spec, SHIELDS, GUNS
+import math
+
+from rig import base_pose, Spec, SHIELDS, GUNS, MOUNT_REACH, MOUNT_SCALE
 
 
 def _f(base: dict, **kw) -> dict:
@@ -43,20 +45,105 @@ def idle(spec: Spec) -> list[dict]:
     return out
 
 
-def walk(spec: Spec) -> list[dict]:
+# Walk cycle: 8 frames = one full stride (two steps). Frame 0 = near ('ff') heel strike, 2 = passing
+# (body at its highest over a straight stance leg), 4 = far foot strike, 6 = passing again.
+# A planted foot slides back WALK_REACH*2 sheet px per step, i.e. the body covers 4*WALK_REACH px per cycle
+# (x rig scale S). That number goes to the manifest as walk.stride so the battle scene can match the
+# cadence to the unit's real ground speed (feet stay planted instead of skating).
+WALK_FRAMES = 8
+WALK_REACH = 10.5          # foot reach in front of / behind the hip at a strike (old walk: ~6)
+WALK_PLANTS = [0, 4]       # foot-strike frames (the scene puffs dust there)
+
+
+# cadence range (cycles/s) the battle scene clamps to: brisk for people, slow and heavy for big bosses
+WALK_HZ = (1.3, 1.8)
+HEAVY_HZ = (0.65, 0.95)
+
+
+def walk_stride(heavy: bool = False) -> float:
+    """sheet px the body travels per walk cycle at rig scale 1"""
+    return 4 * (WALK_REACH + (0.5 if heavy else 0))
+
+
+def walk_gait(S: float = 1.0, heavy: bool = False, mounted: bool = False) -> dict:
+    """manifest fields for the walk row: stride (sheet px per cycle), foot-strike frames, cadence range
+    (a rider's stride is the mount's: its hooves are what touch the ground)"""
+    stride = 4 * MOUNT_REACH * MOUNT_SCALE if mounted else walk_stride(heavy)
+    return {'stride': round(stride * S, 1), 'plant': list(WALK_PLANTS), 'hz': list(HEAVY_HZ if heavy else WALK_HZ)}
+
+
+def _foot_cycle(t: float, reach: float, lift: float) -> tuple[float, float]:
+    """foot position over one cycle (t in [0, 1)): planted for the first half (sliding back linearly from
+    +reach to -reach, heel peeling up at toe-off), swung forward on an arc for the second half"""
+    t %= 1.0
+    if t < 0.5:
+        k = t / 0.5
+        return reach - 2 * reach * k, -1.0 if k > 0.7 else 0.0
+    k = (t - 0.5) / 0.5
+    # the swing foot passes the stance foot mid-swing; the heel kicks up early (knee folds right after
+    # toe-off) and the foot comes down low and long into the next strike
+    q = k * 4
+    j = min(3, int(q))
+    h = _SWING_LIFT[j] + (_SWING_LIFT[j + 1] - _SWING_LIFT[j]) * (q - j)
+    return -reach + 2 * reach * k, -lift * h
+
+
+_SWING_LIFT = [0.0, 0.9, 0.85, 0.3, 0.0]   # foot height over the swing, in quarters (fraction of `lift`)
+
+
+def walk(spec: Spec, heavy: bool = False) -> list[dict]:
+    """Long, upright stride: the front leg lands nearly straight, the back leg pushes off on its toe, the body
+    rises over the stance leg at passing and settles on each strike; arms counter-swing the legs and the
+    torso rolls a little with each step. heavy (big bosses): slightly longer reach, a deeper settle on every
+    foot plant, a higher knee lift and a bigger shoulder roll, so the slow cadence reads as weight."""
     b = base_pose(spec)
-    feet = [((7, 0), (-5, 0)), ((3, -1), (-2, 0)), ((-1, 0), (2, -2)), ((-5, 0), (7, 0)), ((-2, 0), (3, -1)), ((2, -2), (-1, 0))]
-    bob = [0, -1, 0, 0, -1, 0]
-    swing = [-2, -1, 1, 2, 1, -1]   # free hand swings against the legs
+    st = spec.style
+    reach = WALK_REACH + (0.5 if heavy else 0)
+    lift = 4.5 if heavy else 3.5
+    # hip height through one step (strike, load, pass, push): settles on the strike, highest at passing
+    bob = [0.4, 0.2, -1.8, -0.8] if not heavy else [1.4, 2.0, -1.6, -0.2]
     out = []
-    for i, (ff, bf) in enumerate(feet):
-        p = _f(b, ff=ff, bf=bf, dy=bob[i], lean=9, cape=2 + (i % 3))
-        if spec.style != 'melee2h':
-            p['bh'] = (b['bh'][0] + swing[i], b['bh'][1] - abs(swing[i]) * 0.5)
-        if spec.style == 'melee1h':
-            p['fh'] = (b['fh'][0] - swing[i] * 0.6, b['fh'][1])
+    for i in range(WALK_FRAMES):
+        t = i / WALK_FRAMES
+        ff = _foot_cycle(t, reach, lift)
+        bf = _foot_cycle(t + 0.5, reach, lift)
+        ph = math.cos(2 * math.pi * t)           # +1 while the near foot is forward
+        roll = math.sin(4 * math.pi * t)          # twice per cycle: the shoulders dip into each plant
+        p = _f(b, ff=ff, bf=bf, dy=bob[i % 4], lean=5 + (1.5 if heavy else 0.8) * (1 if i % 4 == 1 else 0),
+               tilt=-roll * (1.5 if heavy else 0.8), cape=2.5 + 1.2 * (1 + math.sin(2 * math.pi * t)),
+               mph=t)
+        # arms swing against the legs: the near (weapon) hand goes back while the near foot is forward
+        sw = 4.0 * ph
+        if st == 'melee2h':
+            p['fh'] = (b['fh'][0] - 1.0 * ph, b['fh'][1] + 0.5 * abs(ph))
+            p['wa'] = b['wa'] + 3 * ph
+        elif st == 'melee1h':
+            p['fh'] = (b['fh'][0] - sw * 0.8, b['fh'][1] - abs(sw) * 0.25)
+            p['wa'] = b['wa'] - 4 * ph
+            p['bh'] = (b['bh'][0] + sw, b['bh'][1] - abs(sw) * 0.4)
+        elif st == 'shield':
+            # shield carried steady in front, the weapon arm swinging behind it
+            p['fh'] = (b['fh'][0] - 0.8 * ph, b['fh'][1])
+            if not spec.caster:
+                p['bh'] = (b['bh'][0] + sw * 0.8, b['bh'][1] - abs(sw) * 0.3)
+        elif st == 'bow':
+            p['fh'] = (b['fh'][0] - 1.2 * ph, b['fh'][1])
+            p['bh'] = (b['bh'][0] + sw, b['bh'][1] - abs(sw) * 0.4)
+        elif st == 'staff':
+            # the staff swings with the arm like a walking stick
+            p['fh'] = (b['fh'][0] - 2.0 * ph, b['fh'][1])
+            p['wa'] = b['wa'] + 4 * ph
+            p['bh'] = (b['bh'][0] + sw, b['bh'][1] - abs(sw) * 0.4)
+        if spec.offhand == 'sigil' or (spec.caster and st != 'shield'):
+            p['bh'] = b['bh']
+        if spec.mount:   # a rider sits the saddle: the mount's back barely rises and falls
+            p['dy'] = p['dy'] * 0.35
         out.append(p)
     return out
+
+
+def walk_heavy(spec: Spec) -> list[dict]:
+    return walk(spec, heavy=True)
 
 
 # ----------------------------------------------------------------- basic attacks
@@ -660,7 +747,11 @@ ANIMS = {'idle': idle, 'walk': walk, 'attack': attack, 'hit': hit, 'guard': guar
 KNIGHT_ANIMS = {'kneel': kneel, 'rise': rise, 'fall': fall}
 ANIMS = {k: _dragon(k, f) for k, f in ANIMS.items()}
 KNIGHT_ANIMS = {k: _dragon(k, f) for k, f in KNIGHT_ANIMS.items()}
-FPS = {'idle': 6, 'walk': 14, 'attack': 12, 'hit': 12, 'guard': 10, 'death': 8,
+# big humanoid bosses (rig scale >= BOSS_GAIT_S) swap in the heavy gait
+BOSS_GAIT_S = 1.4
+BOSS_ANIMS = {'walk': _dragon('walk', walk_heavy)}
+# walk fps is only the default: the battle scene drives the walk cadence from the unit's ground speed
+FPS = {'idle': 6, 'walk': 12, 'attack': 12, 'hit': 12, 'guard': 10, 'death': 8,
        'attack2': 12, 'skill': 12, 'cast': 12, 'ult': 8, 'victory': 6, 'kneel': 10, 'rise': 8, 'fall': 10}
 # frame on which the action lands (see module doc)
 CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4, 'cast': 4, 'guard': 1}
