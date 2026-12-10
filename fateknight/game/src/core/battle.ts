@@ -345,7 +345,7 @@ export const REPEAT: Record<string, { hp?: number; atk?: number }> = {
   B_LUNAR_FANG: { atk: 1.15 },
   B_UMBRAL_FANG: { atk: 1.15 },
   // big bosses
-  B_BRIAR_WARDEN: { atk: 0.8 },
+  B_BRIAR_WARDEN: { hp: 1.15, atk: 0.92 },
   B_GRAYFANG: { hp: 1.1, atk: 1.3 },
   B_BROODMOTHER: { atk: 1.08 },
   B_CONTRACT_FIEND: { atk: 1.2 },

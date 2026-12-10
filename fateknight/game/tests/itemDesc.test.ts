@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { compareItems, describeItem, fmtStat, itemPlain, tierRoman } from '../src/core/itemDesc';
-import { AFFIX_TH, itemLines, QUALITY_COL, QUALITY_TH, type Item } from '../src/core/items';
+import { AFFIX_TH, atTier, itemLines, QUALITY_COL, QUALITY_TH, type Item } from '../src/core/items';
 
 const sword: Item = {
   id: 's', slot: 'main', kind: 'sword', name: 'ดาบเหล็กกล้า', tier: 2, quality: 2,
-  base: { STR: 10, DEX: 4 }, affixes: [{ key: 'critAdd', value: 8 }, { key: 'VIT', value: 5 }], plus: 2,
+  base: { STR: 10, DEX: 4 }, affixes: [{ key: 'critAdd', value: 4 }, { key: 'VIT', value: 4 }], plus: 2,
 };
 
 describe('item description (structured lines for the one renderer)', () => {
@@ -24,11 +24,13 @@ describe('item description (structured lines for the one renderer)', () => {
       { key: 'DEX', label: 'DEX', value: 4, pct: false, enh: 0 },
     ]);
     const crit = d.affixes[0];
-    expect(crit).toMatchObject({ key: 'critAdd', label: AFFIX_TH.critAdd.th, value: 8, pct: true });
-    expect(crit.range).toEqual([AFFIX_TH.critAdd.min * 2, AFFIX_TH.critAdd.max * 2]);
-    expect(crit.max).toBe(true); // 4 x tier 2 = 8 is the best roll
+    expect(crit).toMatchObject({ key: 'critAdd', label: AFFIX_TH.critAdd.th, value: 4, pct: true });
+    // the roll range on the tier curve (percentages climb slowly: tier II 2-4%, the same as tier I)
+    expect(crit.range).toEqual([atTier(AFFIX_TH.critAdd.min, 2, true), atTier(AFFIX_TH.critAdd.max, 2, true)]);
+    expect(crit.range).toEqual([2, 4]);
+    expect(crit.max).toBe(true); // 4 at tier II is the best roll
     expect(d.affixes[1].max).toBe(false);
-    expect(fmtStat(crit)).toBe('+8%');
+    expect(fmtStat(crit)).toBe('+4%');
     expect(fmtStat(d.base[0])).toBe('+12');
   });
   test('the old plain lines keep their numbers (the forge count-up still reads them)', () => {
@@ -47,8 +49,8 @@ describe('item description (structured lines for the one renderer)', () => {
     const d = compareItems(sword, cur);
     expect(d).toEqual([
       { key: 'STR', label: 'STR', pct: false, delta: 2 },
-      { key: 'critAdd', label: AFFIX_TH.critAdd.th, pct: true, delta: 8 },
-      { key: 'VIT', label: 'VIT', pct: false, delta: 5 },
+      { key: 'critAdd', label: AFFIX_TH.critAdd.th, pct: true, delta: 4 },
+      { key: 'VIT', label: 'VIT', pct: false, delta: 4 },
       { key: 'atkPct', label: AFFIX_TH.atkPct.th, pct: true, delta: -6 },
     ]);
     expect(compareItems(sword, undefined).every(x => x.delta > 0)).toBe(true);
@@ -57,7 +59,7 @@ describe('item description (structured lines for the one renderer)', () => {
   test('plain text for title attributes', () => {
     const t = itemPlain({ ...sword, quality: 4, power: { id: 'soulDrain', lvl: 1 } });
     expect(t.split('\n')[0]).toBe('ดาบเหล็กกล้า +2');
-    expect(t).toContain('+8% คริติคอล');
+    expect(t).toContain('+4% คริติคอล');
     expect(t).toContain('✦ ดูดวิญญาณ');
   });
   test('quality colours follow the white / green / blue / purple / orange / red ladder', () => {

@@ -12,7 +12,8 @@
  *   knights   every knight swapped into the reference party: boss win rate + time to kill, per family
  *   families  mono-family parties (several seeded line-ups per family)
  *             both take --floor F (the big boss of floor F's stretch, with --level) and --fam a,b (only those
- *             families; families also prints one row per line-up)
+ *             families; families also prints one row per line-up; knights --only K005,K028 for just those knights);
+ *             families --synfair gives the originals' line-up the mono-family synergies too (kits compared without the 5-of-a-family bonus)
  *   control   melee control knights vs bosses (break / delay) next to a plain damage dealer (--cands K033,K065 to pick)
  *   deep      natural-mix teams with level = floor at every stretch boss, plus rarity 1 / 4 teams
  *   awaken    ★5-awakened low-rarity teams vs one rarity higher at low levels (camp spar)
@@ -27,7 +28,8 @@
  *             reference party at level 1 vs skill Lv5 with every branch combination node by node (paired seeds),
  *             at the floor-10 boss and the floor-40 boss; plus whole parties of tree knights Lv1 vs Lv5 (TREE_PARTIES)
  *   gear      reference party + natural mix at the floor 10/20/30/40 big bosses, with typical gear vs none
- *             (--glvl 0.7: knights at level = floor x 0.7, where gear decides the fight)
+ *             (--glvl 0.7: knights at level = floor x 0.7, where gear decides the fight; --gq 1:0 every floor's gear
+ *             at quality 1, +0; BAL_WORKERS=2 in the environment caps the worker threads)
  *   all       everything above
  *
  * "natural mix": each knight's rarity is drawn from the summon odds (RARITY_ODDS) and its growth and
@@ -67,6 +69,8 @@ interface TeamSpec {
   /** typical gear: every usable slot filled with a dropped item of this quality / enhancement (tier from the
    *  fight's floor), rolled from a seeded elite-drop stream; main hands re-rolled until the class can wield them */
   gear?: { q: number; plus: number; floor: number };
+  /** family synergies from these class ids instead of the team's own (families --synfair) */
+  syn?: string[];
 }
 interface Job { team: TeamSpec; enc: string; floor: number; seed: string; vs?: TeamSpec;
   /** class id whose own output (damage + healing) is reported as Res.own */
@@ -118,7 +122,7 @@ function buildTeam(t: TeamSpec, seed: string): PartyMember[] {
     party.push({ knight: k, slot: order[i], bonus });
   });
   ids = party.map(m => m.knight.classId);
-  for (const m of party) applySynergies(m.bonus!, ids);
+  for (const m of party) applySynergies(m.bonus!, t.syn ?? ids);
   return party;
 }
 
@@ -190,7 +194,8 @@ function run(j: Job): Res {
 
 // ------------------------------------------------------------------ worker pool
 async function runAll(jobs: Job[]): Promise<Res[]> {
-  const n = Math.max(1, Math.min(cpus().length, 8));
+  // BAL_WORKERS=2: fewer worker threads on a shared machine
+  const n = Math.max(1, Math.min(Number(process.env.BAL_WORKERS) || cpus().length, 8));
   const out: Res[] = new Array(jobs.length);
   let next = 0;
   await Promise.all(Array.from({ length: n }, () => new Promise<void>((done, fail) => {
@@ -207,7 +212,7 @@ async function runAll(jobs: Job[]): Promise<Res[]> {
   return out;
 }
 
-/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600 REPEAT.B_GRAYFANG.atk=1.1 CLASS.K141.base.STR=9: try numbers without editing the source;
+/** --set TUNE.bossHp=3 BREAK.sec=2 ENEMY.B_BRIAR_WARDEN.hp=600 REPEAT.B_GRAYFANG.atk=1.1 CLASS.K141.base.STR=9 TIER.stat=0.35: try numbers without editing the source;
  *  --set TREE.K045.s3=curse/seal: try another branch pair at a knight's node (core/skilltree.ts TREE_NODES) */
 let SETS: string[] = [];
 function applySets(sets: string[]) {
@@ -215,7 +220,7 @@ function applySets(sets: string[]) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
     if (parts[0] === 'TREE') { (TREE_NODES[parts[1]] ??= {})[parts[2] as 's3'] = v.split('/') as [string, string]; continue; }
-    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS, CLASS: CLASSES } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
+    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS, CLASS: CLASSES, TIER: ITEMS.TIER_CURVE } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
     for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
   }
@@ -300,8 +305,8 @@ function swapFor(id: string): string {
 async function reportKnights(level = LEVEL, rarity: number | 'nat' = RARITY, enc = BOSS10, floor = 10) {
   const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
   specs.push({ key: 'BASE', job: { team: { classes: REF, level, rarity }, enc, floor } });
-  // --fam: only the knights of these families (plus the base party)
-  const pool = SUMMON_POOL.filter(id => !FAMS || FAMS.includes(CLASSES[id].family));
+  // --fam: only the knights of these families; --only K005,K028: only these knights (plus the base party)
+  const pool = SUMMON_POOL.filter(id => (!FAMS || FAMS.includes(CLASSES[id].family)) && (!ONLY.length || ONLY.includes(id)));
   for (const id of pool) {
     if (REF.includes(id)) continue;
     const ids = REF.map(x => (x === swapFor(id) ? id : x));
@@ -366,7 +371,8 @@ async function reportFamilies(level = LEVEL, rarity: number | 'nat' = RARITY, en
       while (pick.length < 5) pick.push(pool.splice(Math.floor(r.next() * pool.length), 1)[0]);
       const team = arrange(pick);
       specs.push({ key: `${f}#${i}`, job: { team: { classes: team, level, rarity }, enc, floor } });
-      specs.push({ key: `${f}@${i}`, job: { team: { classes: arrange(counterpart(team)), level, rarity }, enc, floor } });
+      // --synfair: the originals fight with the mono-family line-up's synergies (kits compared, synergy left out)
+      specs.push({ key: `${f}@${i}`, job: { team: { classes: arrange(counterpart(team)), level, rarity, ...(SYNFAIR ? { syn: team } : {}) }, enc, floor } });
     }
   }
   specs.push({ key: 'REF', job: { team: { classes: REF, level, rarity }, enc, floor } });
@@ -402,6 +408,7 @@ async function reportFamilies(level = LEVEL, rarity: number | 'nat' = RARITY, en
 
 /** --fam mechanical,holy: the families report for these families only (with one row per line-up) */
 let FAMS: string[] | undefined;
+let SYNFAIR = false;
 /** --cands K033,K065: the control report for these knights only */
 let CANDS: string[] | undefined;
 async function reportControl(level = LEVEL, rarity: number | 'nat' = RARITY) {
@@ -420,9 +427,11 @@ async function reportControl(level = LEVEL, rarity: number | 'nat' = RARITY) {
 
 /** gear: the reference party and natural-mix parties at the stretch big bosses with typical gear (and without) */
 let GEAR_LVL = 1;
+let GEAR_Q: number[] | undefined;
 async function reportGear() {
   const specs: { key: string; job: Omit<Job, 'seed'>; seed?: string }[] = [];
-  const pts: [number, number, number][] = [[10, 2, 2], [20, 2, 3], [30, 3, 3], [40, 3, 4]];
+  // --gq 1:0 : every floor's gear at this quality / enhancement instead of the typical ladder
+  const pts: [number, number, number][] = [[10, 2, 2], [20, 2, 3], [30, 3, 3], [40, 3, 4]].map(([f, q, p]) => (GEAR_Q ? [f, GEAR_Q[0], GEAR_Q[1]] : [f, q, p]) as [number, number, number]);
   const lv = (f: number) => Math.max(1, Math.round(f * GEAR_LVL));
   for (const [f, q, plus] of pts) {
     const enc = stretchOf(f).bigBoss;
@@ -431,11 +440,17 @@ async function reportGear() {
       specs.push({ key: `${tag} F${f} gear`, seed: `${tag}${f}`, job: { team: { classes, level: lv(f), rarity: 2, gear: { q, plus, floor: f } }, enc, floor: f } });
     }
   }
-  const m = await batch(specs);
-  console.log(`\n## Typical gear at the stretch big bosses (level = floor x ${GEAR_LVL}, rarity 2, n=${N})\n\n| floor | level | gear | ref no gear | ref + gear (ttk) | mix no gear | mix + gear (ttk) |\n|---|---|---|---|---|---|---|`);
+  const raw = await batchRaw(specs);
+  const m = new Map([...raw].map(([k, v]) => [k, agg(v)]));
+  // team speed-up from gear: mean over the seeds both sides won of time(no gear) / time(gear) - 1
+  const speed = (a: string, b: string) => {
+    const both = raw.get(a)!.map((x, i) => [x, raw.get(b)![i]] as const).filter(([x, y]) => x.win && y.win);
+    return both.length ? `${Math.round((both.reduce((s0, [x, y]) => s0 + x.time / y.time, 0) / both.length - 1) * 100)}%` : '—';
+  };
+  console.log(`\n## Typical gear at the stretch big bosses (level = floor x ${GEAR_LVL}, rarity 2, n=${N})\n\n| floor | level | gear | ref no gear | ref + gear (ttk) | ref speed-up | mix no gear | mix + gear (ttk) | mix speed-up |\n|---|---|---|---|---|---|---|---|---|`);
   for (const [f, q, plus] of pts) {
     const g = (k: string) => m.get(k)!;
-    console.log(`| ${f} | ${lv(f)} | ${ITEMS.QUALITY_TH[q]} +${plus} | ${pct(g(`ref F${f} none`).win)} | ${pct(g(`ref F${f} gear`).win)} (${sec(g(`ref F${f} gear`).ttk)}) | ${pct(g(`mix F${f} none`).win)} | ${pct(g(`mix F${f} gear`).win)} (${sec(g(`mix F${f} gear`).ttk)}) |`);
+    console.log(`| ${f} | ${lv(f)} | ${ITEMS.QUALITY_TH[q]} +${plus} | ${pct(g(`ref F${f} none`).win)} | ${pct(g(`ref F${f} gear`).win)} (${sec(g(`ref F${f} gear`).ttk)}) | ${speed(`ref F${f} none`, `ref F${f} gear`)} | ${pct(g(`mix F${f} none`).win)} | ${pct(g(`mix F${f} gear`).win)} (${sec(g(`mix F${f} gear`).ttk)}) | ${speed(`mix F${f} none`, `mix F${f} gear`)} |`);
   }
   OUT.gear = Object.fromEntries(m);
 }
@@ -781,7 +796,7 @@ async function main() {
   args.forEach((a, i) => { if (a === '--set') SETS.push(args[i + 1]); });
   const li = args.indexOf('--level'); if (li >= 0) LEVEL = Number(args[li + 1]);
   const ri = args.indexOf('--rarity'); if (ri >= 0) RARITY = args[ri + 1] === 'nat' ? 'nat' : Number(args[ri + 1]);
-  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--floor', '--fam', '--from', '--cands', '--only', '--l10', '--l40', '--codes', '--fk', '--glvl'].includes(args[i - 1])));
+  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--floor', '--fam', '--from', '--cands', '--only', '--l10', '--l40', '--codes', '--fk', '--glvl', '--gq'].includes(args[i - 1])));
   const what = args.find(a => !a.startsWith('--') && !setVals.has(a) && !(ni >= 0 && a === args[ni + 1]) && !(ji >= 0 && a === args[ji + 1])) ?? 'ref';
   if (SETS.length) console.log('overrides:', SETS.join(' '));
   const t0 = Date.now();
@@ -794,11 +809,17 @@ async function main() {
   // --floor F: the knights / families reports at the big boss of floor F's stretch instead of the floor-10 boss
   const fl = args.indexOf('--floor'), FL = fl >= 0 ? Number(args[fl + 1]) : 10;
   const fa = args.indexOf('--fam'); if (fa >= 0) FAMS = args[fa + 1].split(',');
+  SYNFAIR = args.includes('--synfair');
+  const oi = args.indexOf('--only'); if (oi >= 0 && what === 'knights') ONLY = args[oi + 1].split(',');
   if (all || what === 'knights') await reportKnights(LEVEL, RARITY, stretchOf(FL).bigBoss, FL);
   if (all || what === 'families') await reportFamilies(LEVEL, RARITY, stretchOf(FL).bigBoss, FL);
   if (all || what === 'control') { const ci = args.indexOf('--cands'); if (ci >= 0) CANDS = args[ci + 1].split(','); await reportControl(); }
   if (all || what === 'deep') await reportDeep();
-  if (all || what === 'gear') { const gi = args.indexOf('--glvl'); if (gi >= 0) GEAR_LVL = Number(args[gi + 1]); await reportGear(); }
+  if (all || what === 'gear') {
+    const gi = args.indexOf('--glvl'); if (gi >= 0) GEAR_LVL = Number(args[gi + 1]);
+    const qi = args.indexOf('--gq'); if (qi >= 0) GEAR_Q = args[qi + 1].split(':').map(Number);
+    await reportGear();
+  }
   if (all || what === 'tower') { const fi = args.indexOf('--from'); await reportTower(fi >= 0 ? Number(args[fi + 1]) : 5); }
   if (all || what === 'gimmick') await reportGimmick();
   if (all || what === 'awaken') await reportAwaken();

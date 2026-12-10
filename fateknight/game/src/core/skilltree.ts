@@ -103,8 +103,10 @@ export const BRANCHES: Record<string, BranchDef> = {
    *  share of damage against bosses with an escort, so widening a single-target skill would outweigh any pair) */
   spread: { ref: 'D05/D07', desc: b => (SINGLE.includes(b.target) ? 'เปิดแผล: ทิ้งไฟลุกเผาเป้าต่อเนื่อง (ทับได้ 3 ชั้น) แรงตีตรงลดลง' : 'แผ่ไปโดนศัตรูมากขึ้น แรงต่อเป้าลดลง'),
     apply: d => { if (SINGLE.includes(d.target)) { addStatus(d, 'burn', 1); scaleDmg(d, 0.75); fx(d, { hit: 'bind', tint: 0xff7a30 }); } else { scaleDmg(d, widen(d, 0.45, 0.6, 0.55)); fx(d, { size: 0.8, tint: 0xcfe8ff }); } } },
+  /** 2% of max HP a cast: at 4% the toll on top of the floor-10 boss's poison took 7-16 win points off the
+   *  DPS who picked it (skill Lv5 AAAA below level 1) */
   blood: { ref: 'D06', desc: 'แลกเลือดตัวเองก่อนฟัน ยิ่ง HP ตัวเองเหลือน้อยยิ่งแรง',
-    apply: d => { d.effects.unshift({ kind: 'selfCost', pctMaxHp: 0.04 }); for (const e of dmgs(d)) e.rage = r3((e.rage ?? 0) + 0.35); fx(d, { cast: 'bind', tint: 0xff2a48 }); } },
+    apply: d => { d.effects.unshift({ kind: 'selfCost', pctMaxHp: 0.02 }); for (const e of dmgs(d)) e.rage = r3((e.rage ?? 0) + 0.35); fx(d, { cast: 'bind', tint: 0xff2a48 }); } },
   exploit: { ref: 'D10', desc: 'ยิ่งเป้ามีสถานะผิดปกติหลายแบบยิ่งแรง (นับสูงสุด 3 แบบ)',
     apply: d => { for (const e of dmgs(d)) e.exploit = r3((e.exploit ?? 0) + 0.05); fx(d, { hit: 'bind', tint: 0xd090ff }); } },
   execute: { ref: 'D01', desc: 'ท่าปิดฉาก: ยิ่งเป้า HP เหลือน้อยยิ่งแรง',
