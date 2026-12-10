@@ -292,6 +292,9 @@ const BASES: BaseDef[] = [
   { slot: 'boots', names: ['รองเท้าเดินป่า', 'รองเท้าเหล็กเบา'], base: { AGI: 4, DEF: 1 } },
   { slot: 'ring', names: ['แหวนหนาม', 'แหวนหินเงา', 'แหวนสาบาน'], base: { DEX: 2, LUK: 2 } },
 ];
+/** every base item name with its slot and kind (read-only view for the per-item icons and their test) */
+export const BASE_NAMES: readonly { name: string; slot: Slot; kind?: WeaponKind | 'shield' }[] =
+  BASES.flatMap(b => b.names.map(name => ({ name, slot: b.slot, kind: b.kind })));
 
 const AFFIX_POOL: { key: AffixKey; min: number; max: number; th: string; pct?: boolean }[] = [
   { key: 'STR', min: 2, max: 4, th: 'STR' }, { key: 'VIT', min: 2, max: 4, th: 'VIT' }, { key: 'DEF', min: 2, max: 4, th: 'DEF' },

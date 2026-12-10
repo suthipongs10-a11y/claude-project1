@@ -554,15 +554,6 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 /* the fusion panel is taller than a laptop screen: it scrolls inside itself while sticky */
 @media (min-width: 861px) and (min-height: 501px) { .smith .anvil.fuse { max-height: calc(100dvh - 150px); overflow-y: auto; scrollbar-width: thin; } }
 .anvil { background: linear-gradient(180deg, #1a1410f2, #0b1024f5 55%); }
-.forge-stage { position: relative; height: 236px; max-width: 320px; margin: 6px auto 4px; }
-.forge-stage::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -6px; height: 60%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 70%, #ff9a3a40, transparent 70%); }
-.forge-stage.play { cursor: pointer; }
-.fg-anvil { position: absolute; left: 50%; bottom: 0; width: 210px; transform: translateX(-50%); filter: drop-shadow(0 8px 10px #000); }
-.fg-item { --qc: #8e99b3; position: absolute; left: 50%; bottom: 136px; width: 84px; height: 84px; z-index: 2; transform: translateX(-50%); }
-.fg-item.q1 { --qc: #6aa8ff; } .fg-item.q2 { --qc: #f0c860; }
-.fg-item img { width: 100%; height: 100%; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--qc) 70%, transparent)) drop-shadow(0 3px 3px #000); }
-.anvil.idle .forge-stage { height: 150px; } .anvil.idle .fg-anvil { width: 150px; opacity: .85; }
 .fg-name { text-align: center; font: 600 19px/1.25 var(--serif); color: #e9edf6; letter-spacing: .02em; text-shadow: 0 2px 0 #000; margin-top: 2px; }
 .fg-name.q1 { color: #8ab8ff; } .fg-name.q2 { color: #ffd060; }
 .fg-stats { max-width: 290px; margin: 10px auto; display: grid; gap: 2px; }
@@ -571,36 +562,6 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .fg-cost { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
 .fg-btns { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* the strike: hammer x3, sparks per hit, gold burst, +N. Every delay is offset by --t (negative = already playing) */
-.forge-stage.play .fg-item { animation: fgjolt 1000ms calc(var(--t, 0ms) + 0ms) linear both; }
-@keyframes fgjolt { 0%, 21%, 27%, 49%, 55%, 77%, 83%, 100% { transform: translateX(-50%); } 23%, 51%, 79% { transform: translateX(-50%) translateY(4px) scale(1.04, .94); } }
-.fx-hammer { position: absolute; left: 50%; bottom: 140px; width: 128px; height: 128px; margin-left: 12px; transform-origin: 100% 100%; z-index: 3; pointer-events: none;
-  animation: fgham 1000ms calc(var(--t, 0ms) + 0ms) both; }
-.fx-hammer img { width: 100%; height: 100%; transform: scaleX(-1); filter: drop-shadow(0 6px 6px #000a); }
-@keyframes fgham {
-  0% { transform: rotate(14deg); opacity: 0; }
-  7% { transform: rotate(10deg); opacity: 1; animation-timing-function: cubic-bezier(.55, 0, 1, .5); }
-  22% { transform: rotate(-40deg); animation-timing-function: ease-out; }
-  36% { transform: rotate(6deg); animation-timing-function: cubic-bezier(.55, 0, 1, .5); }
-  50% { transform: rotate(-40deg); animation-timing-function: ease-out; }
-  64% { transform: rotate(6deg); animation-timing-function: cubic-bezier(.55, 0, 1, .5); }
-  78% { transform: rotate(-40deg); opacity: 1; animation-timing-function: ease-out; }
-  92% { transform: rotate(8deg); opacity: 1; }
-  100% { transform: rotate(12deg); opacity: 0; }
-}
-.fx-spark, .fx-burst, .fx-glow { position: absolute; left: 50%; pointer-events: none; mix-blend-mode: screen; }
-.fx-spark { width: 210px; height: 210px; bottom: 80px; margin-left: -105px; z-index: 4; animation: fgspark 420ms both; }
-.fx-spark.s0 { animation-delay: calc(var(--t, 0ms) + 220ms); }
-.fx-spark.s1 { animation-delay: calc(var(--t, 0ms) + 500ms); transform: scaleX(-1); }
-.fx-spark.s2 { animation-delay: calc(var(--t, 0ms) + 780ms); }
-@keyframes fgspark { 0% { opacity: 0; scale: .45; } 12% { opacity: 1; scale: .95; } 100% { opacity: 0; scale: 1.35; } }
-.fx-glow { width: 220px; height: 220px; bottom: 70px; margin-left: -110px; z-index: 1; animation: fgglow 1100ms calc(var(--t, 0ms) + 800ms) ease-out both; }
-@keyframes fgglow { 0% { opacity: 0; scale: .4; } 22% { opacity: .95; scale: 1.05; } 100% { opacity: 0; scale: 1.45; } }
-.fx-burst { width: 300px; height: 300px; bottom: 28px; margin-left: -150px; z-index: 5; animation: fgburst 760ms calc(var(--t, 0ms) + 830ms) ease-out both; }
-@keyframes fgburst { 0% { opacity: 0; scale: .2; rotate: 0deg; } 15% { opacity: 1; } 100% { opacity: 0; scale: 1.6; rotate: 30deg; } }
-.fx-plus { position: absolute; left: 0; right: 0; top: 18px; z-index: 6; text-align: center; pointer-events: none; font: 700 64px/1 var(--serif);
-  background: var(--goldtext); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 10px #f0c860) drop-shadow(0 3px 0 #3a2508);
-  animation: fgplus 1050ms calc(var(--t, 0ms) + 860ms) both; }
-@keyframes fgplus { 0% { opacity: 0; transform: scale(2.6); } 14% { opacity: 1; transform: scale(.9); } 22% { transform: scale(1.06); } 30% { transform: scale(1); } 78% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-14px); } }
 .fg-stats .fx-up { position: absolute; right: 100%; top: -1px; margin-right: 10px; font-size: 14px; font-weight: 700; animation: fxup 1000ms calc(var(--t, 0ms) + 900ms) ease-out both; }
 .fg-stats .fx-up i { animation: none; }
 @keyframes fxup { 0% { opacity: 0; transform: translateY(8px); } 15% { opacity: 1; transform: translateY(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
@@ -662,7 +623,6 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 @media (max-width: 860px) {
   .smith { grid-template-columns: minmax(0, 1fr); }
   .smith .anvil { order: 0; position: static; }
-  .anvil.idle .forge-stage { height: 96px; } .anvil.idle .fg-anvil { width: 100px; }
   .bk-head { grid-template-columns: 1fr; }
   .bk-exp { min-width: 0; }
 }
@@ -747,10 +707,9 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .pc-check { position: absolute; left: 8px; top: 8px; z-index: 4; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #e8d7a8; background: #0a0f22cc; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 16px; }
 .pc-check.on { background: #d43c3c; border-color: #ffd0d0; }
 /* ---------------------------------------------------------------- six item qualities, powers, fusion, multi-salvage */
-.item.q3, .itile.q3, .fg-item.q3, .fu-mat.q3 { --qc: #b072ff; }
-.item.q4, .itile.q4, .fg-item.q4, .fu-mat.q4 { --qc: #ff9a3a; }
-.item.q5, .itile.q5, .fg-item.q5, .fu-mat.q5 { --qc: #ff4a4a; }
-.fu-mat.q0 { --qc: #8e99b3; } .fu-mat.q1 { --qc: #6aa8ff; } .fu-mat.q2 { --qc: #f0c860; }
+.item.q3, .itile.q3 { --qc: #b072ff; }
+.item.q4, .itile.q4 { --qc: #ff9a3a; }
+.item.q5, .itile.q5 { --qc: #ff4a4a; }
 .item.q3 .t, .itile.q3 .nm, .fg-name.q3, .qn.q3, .fk button.fchip.q3, .qtag.q3 { color: #c99cff; }
 .item.q4 .t, .itile.q4 .nm, .fg-name.q4, .qn.q4, .fk button.fchip.q4, .qtag.q4 { color: #ffb066; }
 .item.q5 .t, .itile.q5 .nm, .fg-name.q5, .qn.q5, .fk button.fchip.q5, .qtag.q5 { color: #ff7070; }
@@ -790,43 +749,17 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .fu-pickhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: -2px 0 10px; }
 .fu-hint { margin: 0 0 8px; }
 .fu-rules { max-width: 290px; margin: 10px auto 0; display: grid; gap: 3px; font-size: 13px; }
-.fu-arrow { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 17px; margin: 6px 0 2px; }
-.fu-arrow i { font-style: normal; color: var(--gold); }
 .fu-gain { max-width: 300px; margin: 2px auto 6px; text-align: center; display: grid; gap: 2px; }
 .fu-gain .ipow { text-align: center; }
 .fu-pd { font-size: 12px; }
-.fu-mats { max-width: 300px; margin: 4px auto; text-align: center; font-size: 13px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
-.fu-why { text-align: center; color: var(--red); margin: -2px 0 8px; font-size: 13.5px; }
 .fu-done { text-align: center; font: 600 16px var(--serif); color: var(--gold); margin: 8px 0; animation: fudone 600ms calc(var(--t, 0ms) + 1300ms) ease-out both; }
 @keyframes fudone { from { opacity: 0; transform: translateY(6px); } }
-/* the stage: two materials flank the main piece and fly into it */
-.fu-mat { --qc: #8e99b3; position: absolute; bottom: 120px; width: 58px; height: 58px; z-index: 2; display: grid; place-items: center; border-radius: 8px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--qc) 30%, transparent), transparent 70%); }
-.fu-mat img { width: 100%; height: 100%; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--qc) 70%, transparent)) drop-shadow(0 2px 2px #000); }
-.fu-mat.m0 { left: 4%; } .fu-mat.m1 { right: 4%; }
-.fu-mat.ghost { border: 2px dashed #5a6890; color: #5a6890; font: 600 24px var(--serif); background: #0b112866; }
-.fu-stage .fg-item { bottom: 140px; }
-.fu-stage.play .fu-mat.m0 { animation: fuin0 820ms calc(var(--t, 0ms) + 0ms) cubic-bezier(.5, 0, .9, .4) both; }
-.fu-stage.play .fu-mat.m1 { animation: fuin1 820ms calc(var(--t, 0ms) + 0ms) cubic-bezier(.5, 0, .9, .4) both; }
-@keyframes fuin0 { 0% { transform: none; opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(min(120px, 34vw), -26px) scale(.4) rotate(200deg); opacity: 0; } }
-@keyframes fuin1 { 0% { transform: none; opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(max(-120px, -34vw), -26px) scale(.4) rotate(-200deg); opacity: 0; } }
-.fu-stage.play .fg-item { animation: fupulse 900ms calc(var(--t, 0ms) + 760ms) ease-out both; }
-@keyframes fupulse { 0% { transform: translateX(-50%) scale(1); filter: none; } 20% { transform: translateX(-50%) scale(1.28); filter: brightness(2.4) drop-shadow(0 0 16px var(--qc)); } 100% { transform: translateX(-50%) scale(1); filter: none; } }
-/* screen-blended fx tinted to the new quality: grey the art, multiply by the colour inside an isolated group */
-.fu-tint { position: absolute; left: 50%; pointer-events: none; mix-blend-mode: screen; isolation: isolate; }
-.fu-tint img { width: 100%; height: 100%; display: block; filter: grayscale(1) brightness(1.45) contrast(1.1); }
-.fu-tint::after { content: ''; position: absolute; inset: 0; background: var(--qc); mix-blend-mode: multiply; }
-.fu-stage .fx-glow { animation-delay: calc(var(--t, 0ms) + 720ms); animation-duration: 1500ms; }
-.fu-stage .fx-burst { animation-delay: calc(var(--t, 0ms) + 780ms); animation-duration: 1000ms; }
-.fx-plus.fu-q { font-size: 46px; top: 10px; animation-delay: calc(var(--t, 0ms) + 900ms); animation-duration: 1600ms;
-  background: none; color: var(--qc); -webkit-background-clip: initial; background-clip: initial; filter: drop-shadow(0 0 10px var(--qc)) drop-shadow(0 3px 0 #000); }
 .fg-stats > div.fu-new { animation: funew 1600ms calc(var(--t, 0ms) + 1250ms) ease-out both; }
 .fg-stats > div.fu-new b, .fg-stats > div.fu-new span { color: #fff0c8; }
 .ipow.fu-new { animation: funew 1600ms calc(var(--t, 0ms) + 1450ms) ease-out both; }
 @keyframes funew { 0% { opacity: 0; transform: translateX(-12px); background: transparent; } 20% { opacity: 1; transform: none; background: color-mix(in srgb, var(--qc, #f0c860) 45%, transparent); }
   100% { background: transparent; } }
 .anvil.fuse { --qc: #f0c860; }
-@media (max-width: 420px) { .fu-mat { width: 46px; height: 46px; bottom: 130px; } .fu-mat.m0 { left: 0; } .fu-mat.m1 { right: 0; } }
 
 /* knight modal portrait: the battle gear aura as a CSS glow */
 .gaura { position: relative; flex: none; border-radius: 8px; }

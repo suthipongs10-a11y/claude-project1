@@ -1,0 +1,182 @@
+"""Pack the owner's blacksmith and item paintings for the web UI, and regenerate the art manifest.
+
+Sources (PNG, any size; the prompts ask for 1024x1024 items and 1024x1536 smith poses):
+    art/item_src/item_<name>.png         -> public/ui-art/item_<name>.webp       128x128, alpha
+    art/forge_src/forge_smith_<pose>.png -> public/ui-art/forge_smith_<pose>.webp 512x768, alpha (idle, raise, strike)
+    art/forge_src/forge_anvil_stage.png  -> public/ui-art/forge_anvil_stage.webp  512x512, alpha
+    art/forge_src/fx_forge_<name>.png    -> public/ui-art/fx_forge_<name>.webp    512x512, RGB on black (screen-blended)
+
+Backgrounds: a transparent PNG keeps its alpha; an opaque one is keyed from the border inward over flat
+magenta (#FF00FF, with a despill of the pink fringe). FX images keep their black background: the game
+draws them with mix-blend-mode: screen, so black adds nothing (additive light).
+
+Item icons are trimmed and centred in the square; smith poses are NOT trimmed (all three keep the same
+frame so they swap in place: same scale, feet on the same line) and the anvil keeps its framing so the
+anchors in game/src/ui/forgeArt.ts stay valid.
+
+Finally game/src/ui/art-manifest.json is rewritten with every file in public/ui-art: the game reads it at
+build time to know which paintings exist (an item without its own icon falls back to its kind picture,
+the smith to the generated stand-in, without any 404 at runtime).
+
+usage:
+    python3 art/item_pack.py                  pack whatever is in item_src/ and forge_src/, then the manifest
+    python3 art/item_pack.py --manifest       only the manifest
+    python3 art/item_pack.py --debug out.png  also a sheet of the forge images with a 5% grid, to read the
+                                              anchors (hammer-head impact point, anvil top-face centre) from
+"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAME = os.path.join(HERE, '..', 'game')
+OUT = os.path.join(GAME, 'public', 'ui-art')
+MANIFEST = os.path.join(GAME, 'src', 'ui', 'art-manifest.json')
+ITEM_SRC = os.path.join(HERE, 'item_src')
+FORGE_SRC = os.path.join(HERE, 'forge_src')
+
+sys.path.insert(0, HERE)
+from ui_assets import flood, trim  # noqa: E402  (same keying helpers as the other UI art)
+
+
+def key_magenta(im: Image.Image) -> Image.Image:
+    """alpha from the image if it has any transparency, else flood the flat magenta in from the border"""
+    im = im.convert('RGBA')
+    a = np.asarray(im).astype(np.int32)
+    if (a[..., 3] < 250).mean() > 0.01:
+        return im
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mag = (r > 150) & (b > 150) & (g < 110) & (np.abs(r - b) < 90)
+    h, w = mag.shape
+    border = [(0, x) for x in range(w)] + [(h - 1, x) for x in range(w)] + [(y, 0) for y in range(h)] + [(y, w - 1) for y in range(h)]
+    bg = flood(mag, border)
+    alpha = np.where(bg, 0, 255).astype(np.uint8)
+    al = Image.fromarray(alpha).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+    near = np.asarray(Image.fromarray(alpha).filter(ImageFilter.MinFilter(7))) < 255
+    spill = near & (np.minimum(r, b) > g + 30)
+    m = np.minimum(np.minimum(r, b), g + 30)
+    rgb = np.stack([np.where(spill, m, r), g, np.where(spill, m, b)], -1).astype(np.uint8)
+    out = Image.fromarray(rgb).convert('RGBA')
+    out.putalpha(al)
+    return out
+
+
+def premul_resize(im: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Lanczos without dark fringes: resize premultiplied, then un-premultiply"""
+    a = np.asarray(im.convert('RGBA')).astype(np.float32) / 255
+    pm = a.copy()
+    pm[..., :3] *= pm[..., 3:4]
+    chans = [Image.fromarray((pm[..., i] * 255).astype(np.uint8)).resize(size, Image.LANCZOS) for i in range(4)]
+    out = np.stack([np.asarray(c).astype(np.float32) / 255 for c in chans], -1)
+    al = np.maximum(out[..., 3:4], 1e-4)
+    out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
+    return Image.fromarray((out * 255).astype(np.uint8), 'RGBA')
+
+
+def save(im: Image.Image, name: str, q=84) -> int:
+    os.makedirs(OUT, exist_ok=True)
+    p = os.path.join(OUT, f'{name}.webp')
+    im.save(p, quality=q, method=6, alpha_quality=90)
+    return os.path.getsize(p)
+
+
+def pack_item(path: str, name: str) -> int:
+    cut = trim(key_magenta(Image.open(path)), 2)
+    s = 128
+    k = s / max(cut.width, cut.height)
+    small = premul_resize(cut, (max(1, round(cut.width * k)), max(1, round(cut.height * k))))
+    c = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    c.paste(small, ((s - small.width) // 2, (s - small.height) // 2), small)
+    return save(c, name, 86)
+
+
+def pack_forge(path: str, name: str) -> int:
+    im = Image.open(path)
+    if name.startswith('fx_'):
+        return save(im.convert('RGB').resize((512, 512), Image.LANCZOS), name, 80)
+    cut = key_magenta(im)
+    if name.startswith('forge_smith_'):
+        # keep the frame (poses swap in place); fit into 2:3 by padding, never cropping
+        w, h = cut.size
+        tw = max(w, round(h * 2 / 3))
+        th = round(tw * 3 / 2)
+        c = Image.new('RGBA', (tw, th), (0, 0, 0, 0))
+        c.paste(cut, ((tw - w) // 2, th - h), cut)
+        return save(premul_resize(c, (512, 768)), name, 82)
+    # anvil stage: square, framing kept
+    w, h = cut.size
+    s = max(w, h)
+    c = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    c.paste(cut, ((s - w) // 2, (s - h) // 2), cut)
+    return save(premul_resize(c, (512, 512)), name, 84)
+
+
+def write_manifest() -> list[str]:
+    files = sorted(os.path.splitext(f)[0] for f in os.listdir(OUT) if f.endswith('.webp'))
+    with open(MANIFEST, 'w', encoding='utf-8') as f:
+        json.dump({'_': 'generated by art/item_pack.py: every file in public/ui-art (build-time fallbacks, no runtime probing)',
+                   'files': files}, f, ensure_ascii=False, indent=0)
+        f.write('\n')
+    return files
+
+
+def debug_sheet(path: str):
+    names = [n for n in ('forge_smith_idle', 'forge_smith_raise', 'forge_smith_strike', 'forge_smith_ph_idle', 'forge_smith_ph_raise',
+                         'forge_smith_ph_strike', 'forge_anvil_stage', 'forge_anvil') if os.path.exists(os.path.join(OUT, f'{n}.webp'))]
+    tiles = []
+    for n in names:
+        im = Image.open(os.path.join(OUT, f'{n}.webp')).convert('RGBA')
+        k = 384 / im.height
+        im = im.resize((round(im.width * k), 384), Image.LANCZOS)
+        bg = Image.new('RGBA', im.size, (48, 52, 72, 255))
+        bg.alpha_composite(im)
+        d = ImageDraw.Draw(bg)
+        for i in range(1, 20):
+            col = (255, 80, 80, 150) if i % 2 == 0 else (255, 80, 80, 60)
+            d.line([(0, i * bg.height / 20), (bg.width, i * bg.height / 20)], fill=col)
+            d.line([(i * bg.width / 20, 0), (i * bg.width / 20, bg.height)], fill=col)
+        d.text((4, 4), n, fill=(255, 255, 255, 255))
+        tiles.append(bg)
+    if not tiles:
+        return
+    sheet = Image.new('RGBA', (sum(t.width for t in tiles) + 8 * len(tiles), 384), (0, 0, 0, 255))
+    x = 0
+    for t in tiles:
+        sheet.paste(t, (x, 0))
+        x += t.width + 8
+    sheet.save(path)
+    print('debug sheet (red lines every 5%):', path)
+
+
+def main(argv: list[str]):
+    total = n = 0
+    if '--manifest' not in argv:
+        for f in sorted(glob.glob(os.path.join(ITEM_SRC, '*.png'))):
+            name = os.path.splitext(os.path.basename(f))[0]
+            if not name.startswith('item_'):
+                print('skip (not item_*):', f)
+                continue
+            total += pack_item(f, name)
+            n += 1
+        for f in sorted(glob.glob(os.path.join(FORGE_SRC, '*.png'))):
+            name = os.path.splitext(os.path.basename(f))[0]
+            if not (name.startswith('forge_') or name.startswith('fx_forge_')):
+                print('skip (not forge_* / fx_forge_*):', f)
+                continue
+            total += pack_forge(f, name)
+            n += 1
+        print(f'packed {n} images, {total / 1024:.0f} KB')
+    files = write_manifest()
+    print(f'manifest: {len(files)} files -> {os.path.relpath(MANIFEST)}')
+    if '--debug' in argv:
+        debug_sheet(argv[argv.index('--debug') + 1])
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])
