@@ -10,10 +10,11 @@ import { applyCrest, crestLevel, familyOf } from '../core/trials';
 import { CLASSES } from '../core/data';
 import { canLearn, FATE_BY_ID, fateSpent, respecCost } from '../core/fate';
 import {
-  addItemBonus, canEquip, CLASS_WEAPON, enhanceCost, fillAffixes, FUSE_GOLD, FUSE_ORE, itemScore, itemValue, PLUS_CAP, QUALITY_MAX, QUALITY_TH,
+  addItemBonus, canEquip, CLASS_WEAPON, fillAffixes, FUSE_GOLD, FUSE_ORE, itemScore, itemValue, PLUS_CAP, QUALITY_MAX, QUALITY_TH,
   rollItem, rollPower, SLOTS, addSetBonus, affixTarget, type Item, type Quality, type Slot,
 } from '../core/items';
 import { heroName, rollKnight, type KnightInstance } from '../core/knight';
+import { charmUseful, failedLevel, REFINE, REFINE_ORE_TH, refineCost, refineStep, type RefineFail, type RefineOre } from '../core/refine';
 import {
   CRYSTAL_EXP, emptyCareer, grantExp, LEVEL_CAP, MENTOR_GAP, RESEARCH, SUMMON_COST, summonOne, trainGold,
   type Career, type Pity, type SummonResult,
@@ -47,7 +48,10 @@ export interface Cache { id: string; floor: number; owner: string; items: Item[]
 
 export interface Resources { gold: number; shards: number; crystals: number; expCrystals: number; ore: number; legacy: number; recallSeals: number; fateStones: number;
   /** แก่นจ้าวหนาม: one per big-boss victory (floor % 10 === 0); spent on divine fusion */
-  bossCore: number }
+  bossCore: number;
+  /** refine (core/refine.ts): แร่โอริเดียน (+6..+8), แร่ดาวตก (+9..+10), ยันต์ช่างตีเหล็ก (failure protection).
+   *  `ore` above is the common แร่เหล็กกล้า (+1..+5, fusion, barracks) */
+  oreRare: number; oreStar: number; smithCharm: number }
 
 export interface Profile {
   v: 1;
@@ -147,7 +151,7 @@ export function toRec(p: Profile, k: KnightInstance): KnightRec {
 export function newProfile(seed = 'fk-' + Date.now().toString(36)): Profile {
   const p: Profile = {
     v: 1, seed, rng: seedState(seed), uid: 1,
-    res: { gold: 400, shards: 200, crystals: 0, expCrystals: 3, ore: 8, legacy: 0, recallSeals: 1, fateStones: 0, bossCore: 0 },
+    res: { gold: 400, shards: 200, crystals: 0, expCrystals: 3, ore: 8, legacy: 0, recallSeals: 1, fateStones: 0, bossCore: 0, oreRare: 0, oreStar: 0, smithCharm: 0 },
     roster: [], rosterCap: 12, items: [], formation: [null, null, null, null, null],
     pity: { sinceEpic: 0, sinceLegend: 0 }, research: {}, fallen: [], caches: [],
     stats: { runs: 0, clears: 0, highestFloor: 0, summons: 0, bossFirstClear: false, wipes: 0 },
@@ -417,26 +421,93 @@ export function unequip(p: Profile, uuid: string, slot: Slot): Result {
   delete k.gear[slot];
   return ok();
 }
-export function enhance(p: Profile, itemId: string): Result {
+/** what one refine attempt did (returned to the UI, offline and online alike) */
+export interface RefineRoll {
+  itemId: string;
+  /** level before the attempt and the level attempted */
+  from: number; to: number;
+  /** level after (undefined = the item was destroyed) */
+  after?: number;
+  success: boolean;
+  /** success | keep | downgrade | destroy | protected (a charm saved it) */
+  outcome: 'success' | RefineFail | 'protected';
+  chance: number;
+  /** a charm was spent on this attempt */
+  charm: boolean;
+  gold: number; ore: RefineOre; oreN: number;
+}
+export type RefineResult = Result & { refine?: RefineRoll };
+
+/** why this refine attempt cannot happen (undefined = it can) */
+export function refineBlock(p: Profile, it: Item | undefined, charm = false): string | undefined {
+  if (!it) return 'ไม่พบไอเทม';
+  const c = refineCost(it);
+  if (!c) return `ตีบวกสูงสุดแล้ว (+${PLUS_CAP})`;
+  if (p.res.gold < c.gold) return `Gold ไม่พอ (มี ${p.res.gold} ต้องใช้ ${c.gold})`;
+  if ((p.res[c.ore] ?? 0) < c.oreN) return `${REFINE_ORE_TH[c.ore]}ไม่พอ (มี ${p.res[c.ore] ?? 0} ต้องใช้ ${c.oreN})`;
+  if (charm && charmUseful(it.plus) && (p.res.smithCharm ?? 0) < 1) return 'ไม่มียันต์ช่างตีเหล็ก';
+  return undefined;
+}
+
+/**
+ * ตีบวก one attempt (core/refine.ts has the table). Ore and gold are spent whatever happens; a charm is
+ * spent only where it can matter (charmUseful). 100% steps draw no random number, so +1..+5 leave the
+ * profile RNG exactly as before the refine system. Online the server runs this with a fresh CSPRNG state.
+ */
+export function enhance(p: Profile, itemId: string, charm = false): RefineResult {
   const it = item(p, itemId);
-  if (!it) return fail('ไม่พบไอเทม');
-  if (it.plus >= PLUS_CAP) return fail(`ตีบวกสูงสุด +${PLUS_CAP} ในช่วงนี้`);
-  const c = enhanceCost(it);
-  if (p.res.gold < c.gold || p.res.ore < c.ore) return fail(`ต้องใช้ ${c.gold} Gold + ${c.ore} แร่`);
-  p.res.gold -= c.gold; p.res.ore -= c.ore;
-  it.plus++;
+  const why = refineBlock(p, it, charm);
+  if (why || !it) return fail(why ?? 'ไม่พบไอเทม');
+  const c = refineCost(it)!;
+  const useCharm = charm && charmUseful(it.plus);
+  p.res.gold -= c.gold;
+  p.res[c.ore] -= c.oreN;
+  if (useCharm) p.res.smithCharm--;
+  const from = it.plus;
+  let success = true;
+  if (c.chance < 1) {
+    const r = rng(p);
+    success = r.next() < c.chance;
+    commitRng(p, r);
+  }
   bump(p, 'enhance');
-  return ok(`ตีบวกสำเร็จ +${it.plus}`);
+  const base = { itemId, from, to: from + 1, chance: c.chance, charm: useCharm, gold: c.gold, ore: c.ore, oreN: c.oreN };
+  if (success) {
+    it.plus = from + 1;
+    return { ok: true, msg: `ตีบวก +${it.plus} สำเร็จ!`, refine: { ...base, after: it.plus, success, outcome: 'success' } };
+  }
+  const after = failedLevel(from, useCharm);
+  const step = refineStep(from)!;
+  if (after === undefined) {
+    // destroyed: off whoever wore it, out of the stash
+    const who = equippedBy(p, itemId);
+    if (who) delete who.gear[it.slot];
+    p.items = p.items.filter(i => i.id !== itemId);
+    return { ok: true, msg: `ตีไม่ติด — ${it.name} แตกหายไป`, refine: { ...base, success, outcome: 'destroy' } };
+  }
+  it.plus = after;
+  const outcome = useCharm ? 'protected' : step.fail;
+  const msg = after < from ? `ตีไม่ติด — ระดับลดเหลือ +${after}` : useCharm ? `ตีไม่ติด — ยันต์คุ้มครองไว้ ไอเทมคงเดิม +${after}` : `ตีไม่ติด — ไอเทมคงเดิม +${after}`;
+  return { ok: true, msg, refine: { ...base, after, success, outcome } };
 }
 export function salvage(p: Profile, itemId: string): Result {
   const it = item(p, itemId);
   if (!it) return fail('ไม่พบไอเทม');
   if (equippedBy(p, itemId)) return fail('ถอดออกก่อน');
   p.items = p.items.filter(i => i.id !== itemId);
-  const { gold, ore } = salvageValue(it);
-  p.res.gold += gold; p.res.ore += ore;
+  const v = salvageValue(it);
+  p.res.gold += v.gold; p.res.ore += v.ore; p.res.oreRare += v.oreRare;
+  // the top two qualities may also leave a meteor ore (profile RNG; only those items draw a number)
+  const star = salvageStarChance(it);
+  let got = 0;
+  if (star > 0) {
+    const r = rng(p);
+    if (r.chance(star)) got = 1;
+    commitRng(p, r);
+  }
+  p.res.oreStar += got;
   bump(p, 'salvage');
-  return ok(`ได้ ${gold} Gold, ${ore} แร่`);
+  return ok(`ได้ ${salvageLine({ ...v, oreStar: got })}`);
 }
 /** salvage several items in one go: all or nothing (any missing/equipped id fails the whole call) */
 export function salvageMany(p: Profile, ids: string[]): Result {
@@ -447,16 +518,21 @@ export function salvageMany(p: Profile, ids: string[]): Result {
     if (!it) return fail('ไม่พบไอเทมบางชิ้น');
     if (equippedBy(p, id)) return fail(`${it.name} ถูกสวมอยู่ — ถอดออกก่อน`);
   }
-  let gold = 0, ore = 0;
+  const sum = { gold: 0, ore: 0, oreRare: 0, oreStar: 0 };
   for (const id of uniq) {
     const v = salvageValue(item(p, id)!);
+    const star0 = p.res.oreStar;
     const r = salvage(p, id);
     if (!r.ok) return r; // unreachable: validated above
-    gold += v.gold; ore += v.ore;
+    sum.gold += v.gold; sum.ore += v.ore; sum.oreRare += v.oreRare; sum.oreStar += p.res.oreStar - star0;
   }
-  return ok(`ย่อยสลาย ${uniq.length} ชิ้น ได้ ${gold} Gold, ${ore} แร่`);
+  return ok(`ย่อยสลาย ${uniq.length} ชิ้น ได้ ${salvageLine(sum)}`);
 }
-export const salvageValue = (it: Item) => ({ gold: Math.round(itemValue(it) * 0.5), ore: 1 + it.quality + Math.floor(it.plus / 2) });
+/** what salvaging pays for sure (a meteor ore chance comes on top: salvageStarChance) */
+export const salvageValue = (it: Item) => ({ gold: Math.round(itemValue(it) * 0.5), ore: 1 + it.quality + Math.floor(it.plus / 2), oreRare: REFINE.sources.salvageRare[it.quality] ?? 0 });
+export const salvageStarChance = (it: Item) => REFINE.sources.salvageStar[it.quality] ?? 0;
+const salvageLine = (v: { gold: number; ore: number; oreRare: number; oreStar?: number }) =>
+  [`${v.gold} Gold`, `${v.ore} แร่`, v.oreRare ? `${REFINE_ORE_TH.oreRare} ${v.oreRare}` : '', v.oreStar ? `${REFINE_ORE_TH.oreStar} ${v.oreStar}` : ''].filter(Boolean).join(', ');
 
 // ------------------------------------------------------------------ fusion (หลอมรวม)
 /** price to raise `it` one quality (undefined at the top quality): gold/ore x tier, divine also takes a boss core */
@@ -657,6 +733,9 @@ export let retroRarityStoneGrants: number[] = [];
 export function migrateProfile(p: Profile): string[] {
   p.res.bossCore ??= 0;
   if (p.run) p.run.loot.bossCore ??= 0;
+  // refine ores and charms (saves from before the refine system)
+  p.res.oreRare ??= 0; p.res.oreStar ??= 0; p.res.smithCharm ??= 0;
+  if (p.run) { p.run.loot.oreRare ??= 0; p.run.loot.oreStar ??= 0; p.run.loot.smithCharm ??= 0; }
   // training grounds + awakening (saves from before they existed)
   p.train ??= newTraining();
   const t = newTraining();
@@ -702,4 +781,27 @@ export function loadProfile(): Profile | undefined {
 }
 export function wipeSave() {
   try { localStorage.removeItem(KEY); localStorage.removeItem('fateknight_rt_save'); } catch { /* ignore */ }
+}
+
+/**
+ * Tester link ?gift=refine (remove before public launch, like the other ?gift= links): refine materials and
+ * three epic items already at +5, so the risky levels can be tried at once. The items come from a stream of
+ * their own (save seed + uid), never the profile RNG.
+ */
+export const GIFT_REFINE = { gold: 15_000, ore: 120, oreRare: 30, oreStar: 12, smithCharm: 5, items: 3, plus: 5 };
+export function giftRefine(p: Profile): Item[] {
+  const g = GIFT_REFINE;
+  p.res.gold += g.gold; p.res.ore += g.ore;
+  p.res.oreRare = (p.res.oreRare ?? 0) + g.oreRare; p.res.oreStar = (p.res.oreStar ?? 0) + g.oreStar; p.res.smithCharm = (p.res.smithCharm ?? 0) + g.smithCharm;
+  const r = new Rng(seedState(`${p.seed}|gift-refine|${p.uid}`));
+  const floor = Math.max(1, Math.min(80, p.stats.highestFloor || 1));
+  const slots: Slot[] = ['main', 'armor', 'ring'];
+  const out: Item[] = [];
+  for (let i = 0; i < g.items; i++) {
+    const it = rollItem(r, nextId(p, 'i'), floor, 'boss', slots[i % slots.length], 3);
+    it.plus = g.plus;
+    p.items.push(it);
+    out.push(it);
+  }
+  return out;
 }

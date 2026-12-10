@@ -74,8 +74,10 @@ export const MENTOR_GAP = 15;
 // ------------------------------------------------------------------ rewards
 export type NodeKind = 'battle' | 'elite' | 'boss' | 'rest' | 'event' | 'shop' | 'recovery';
 
-export interface Loot { gold: number; shards: number; crystals: number; expCrystals: number; ore: number; fateStones: number; bossCore: number }
-export const emptyLoot = (): Loot => ({ gold: 0, shards: 0, crystals: 0, expCrystals: 0, ore: 0, fateStones: 0, bossCore: 0 });
+export interface Loot { gold: number; shards: number; crystals: number; expCrystals: number; ore: number; fateStones: number; bossCore: number;
+  /** refine ores and charms (core/refine.ts REFINE.sources.tower; game/tower.ts finishBattle adds them) */
+  oreRare: number; oreStar: number; smithCharm: number }
+export const emptyLoot = (): Loot => ({ gold: 0, shards: 0, crystals: 0, expCrystals: 0, ore: 0, fateStones: 0, bossCore: 0, oreRare: 0, oreStar: 0, smithCharm: 0 });
 
 export function battleLoot(F: number, kind: NodeKind): Loot {
   const mul = kind === 'boss' ? 3 : kind === 'elite' ? 1.5 : 1;
@@ -87,6 +89,7 @@ export function battleLoot(F: number, kind: NodeKind): Loot {
     ore: kind === 'boss' ? 6 : kind === 'elite' ? 3 : 1,
     fateStones: 0,
     bossCore: 0, // big bosses only (tower.ts finishBattle)
+    oreRare: 0, oreStar: 0, smithCharm: 0, // refine drops (tower.ts finishBattle, own seeded stream)
   };
 }
 /** P1: 5-floor runs give too few shards for the GDD target of 1-3 summons per run */

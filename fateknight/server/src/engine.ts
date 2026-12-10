@@ -125,7 +125,7 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
         delta = viewDelta(beforeView, viewJson(p, inp.account));
       }
       writeLedger(db, { account: inp.account, cmd: inp.cmd, args: inp.args, ok, revBefore: row.rev, revAfter: rev, before, after: ok ? snap(p) : undefined,
-        ipHash: inp.ipHash, idemKey: inp.key, note: note ?? (ok ? undefined : msgOf(ret)), ts: now });
+        ipHash: inp.ipHash, idemKey: inp.key, note: note ?? (ok ? def.note?.(ret) : msgOf(ret)), ts: now });
       const body = { ok, rev, ret: redact(ret, p, inp.account), msg: msgOf(ret), ...(delta ? { delta } : {}), ...extra };
       db.prepare('INSERT INTO idempotency (account_id, key, cmd, args_hash, status, response, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(inp.account, inp.key, inp.cmd, hash, 200, packAnswer(body), now);

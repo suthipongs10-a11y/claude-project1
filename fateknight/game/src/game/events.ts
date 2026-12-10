@@ -21,7 +21,8 @@
 import { TUNE, type Bonus } from '../core/battle';
 import { CLASSES } from '../core/data';
 import { DEX_FAMILIES } from '../core/dex';
-import { fillAffixes, itemValue, PLUS_CAP, QUALITY_TH, rollItem, type Item, type LootSource, type Quality } from '../core/items';
+import { safeCap } from '../core/refine';
+import { fillAffixes, itemValue, QUALITY_TH, rollItem, type Item, type LootSource, type Quality } from '../core/items';
 import { derive, rollKnight, RARITY_TH } from '../core/knight';
 import { SUMMON_POOL } from '../core/meta';
 import { Rng, seedState } from '../core/rng';
@@ -203,9 +204,10 @@ function joinGuest(c: EvCtx): string {
 }
 const guestNeed = (c: EvCtx) => (c.run.guest ? 'มีผู้ร่วมทางอยู่แล้ว' : partyFull(c) ? 'ทีมเต็ม 5 คนแล้ว' : undefined);
 
-/** the weapon a ghost smith would work on: lowest + among weapons the living roster members wear */
+/** the weapon a ghost smith would work on: lowest + among weapons the living roster members wear (only within the
+ *  safe refine levels: a free +1 never skips a roll that could fail) */
 function smithTarget(c: EvCtx): Item | undefined {
-  const its = partyKnights(c).map(k => (k.gear.main ? c.p.items.find(i => i.id === k.gear.main) : undefined)).filter((i): i is Item => !!i && i.plus < PLUS_CAP);
+  const its = partyKnights(c).map(k => (k.gear.main ? c.p.items.find(i => i.id === k.gear.main) : undefined)).filter((i): i is Item => !!i && i.plus < safeCap());
   return its.sort((a, b) => a.plus - b.plus || b.quality - a.quality)[0];
 }
 /** an equipped item with affixes: its lowest affix can be re-rolled */

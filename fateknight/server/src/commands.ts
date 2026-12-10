@@ -27,6 +27,8 @@ export interface CmdDef {
   /** this command settles the pending battle of that kind (needs verification first) */
   finish?: BattleKind;
   run: (p: Profile, a: never, x: CmdCtx) => Outcome;
+  /** a line for the ledger row of an accepted command (e.g. a refine roll and its outcome) */
+  note?: (ret: unknown) => string | undefined;
 }
 
 // ------------------------------------------------------------------ helpers
@@ -91,7 +93,16 @@ export const COMMANDS: Record<string, CmdDef> = {
   unequip: { args: obj({ uuid, slot: oneOf(...ITEMS.SLOTS) }), guard: gearOk, run: (p, a: { uuid: string; slot: never }) => res(P.unequip(p, a.uuid, a.slot)) },
   autoEquip: { args: obj({ uuid }), guard: gearOk, run: (p, a: { uuid: string }) => res(P.autoEquip(p, a.uuid)) },
   // forge
-  enhance: { args: obj({ itemId: id }), run: (p, a: { itemId: string }) => res(P.enhance(p, a.itemId)) },
+  // ตีบวก: the roll is the server's (fresh CSPRNG state per command); ore / gold / charm spent are in the ledger's
+  // balances, the roll and its outcome in its note
+  enhance: {
+    args: obj({ itemId: id, charm: bool }, ['charm']),
+    run: (p, a: { itemId: string; charm?: boolean }) => res(P.enhance(p, a.itemId, !!a.charm)),
+    note: ret => {
+      const r = (ret as P.RefineResult | undefined)?.refine;
+      return r && `refine ${r.itemId} +${r.from}->+${r.to} ${r.outcome} after=${r.after ?? 'destroyed'} p=${r.chance} charm=${r.charm ? 1 : 0} gold=${r.gold} ${r.ore}=${r.oreN}`;
+    },
+  },
   salvage: { args: obj({ itemId: id }), run: (p, a: { itemId: string }) => res(P.salvage(p, a.itemId)) },
   salvageMany: { args: obj({ ids: arr(id, 500, 1) }), run: (p, a: { ids: string[] }) => res(P.salvageMany(p, a.ids)) },
   fuse: { args: obj({ mainId: id, a: id, b: id }), run: (p, a: { mainId: string; a: string; b: string }) => res(P.fuse(p, a.mainId, a.a, a.b)) },

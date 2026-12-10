@@ -9,7 +9,7 @@ import './ui.css';
 import type { BattleState } from '../core/battle';
 import { CLASSES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
-import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, enhanceCost, itemLines, itemScore, itemTypeTh, PLUS_CAP, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, SETS, setCounts, type Item, type ItemPower, type Slot } from '../core/items';
+import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, itemLines, itemScore, itemTypeTh, PLUS_CAP, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, SETS, setCounts, type Item, type ItemPower, type Slot } from '../core/items';
 import type { Role } from '../core/data';
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
@@ -19,9 +19,9 @@ import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SU
 import { DEX, DEX_FAMILIES, type DexEntry } from '../core/dex';
 import {
   autoEquip, dexOf, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
-  fuse, fusionBlock, fusionCost, gearFxFor, salvageMany, salvageValue,
+  fuse, fusionBlock, fusionCost, gearFxFor, salvageMany, salvageValue, salvageStarChance, type RefineResult, type RefineRoll,
   newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
-  summonStone, retroStoneGrants, clearRetroStoneGrants, summonRarityStone, retroRarityStoneGrants,
+  giftRefine, GIFT_REFINE, summonStone, retroStoneGrants, clearRetroStoneGrants, summonRarityStone, retroRarityStoneGrants,
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
 import {
@@ -48,11 +48,12 @@ import type { SkyOverride } from './skySchedule';
 import { netBadge } from '../net/ui';
 import { bindGame, getAuthority } from '../net';
 import { battleClaim } from '../net/authority';
-import { itemImg } from './forgeArt';
+import { hasArt, itemImg } from './forgeArt';
+import { charmUseful, failText, glowTier, plusMulOf, REFINE, refineCost, safeCap, type RefineOre } from '../core/refine';
 import { itemDescEl, powerEl, QCSS } from './itemUi';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
-import { countUp, forgeStage, showTimes, strikesForPlus, type ForgeShow, type ShowTimes } from './forgeStage';
-import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
+import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type ShowTimes } from './forgeStage';
+import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train' | 'quest';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
@@ -65,8 +66,18 @@ type ResKey = keyof Resources;
 /** boss core icon: placeholder = the crystal with a red hue filter (.bcore). When the owner's art lands, change this one
  *  line to 'res_boss_core' and the filter switches itself off */
 const BOSS_CORE_IMG = 'res_boss_core';
-const RES_IMG: Record<ResKey, string> = { gold: 'res_gold', shards: 'res_soulstone', expCrystals: 'res_crystal', crystals: 'res_crystal', ore: 'res_ore', legacy: 'res_legacy', recallSeals: 'res_seal', fateStones: 'res_fate', bossCore: BOSS_CORE_IMG };
-const RES_NAME: Record<ResKey, string> = { gold: 'Gold', shards: 'หินวิญญาณ', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', ore: 'แร่', legacy: 'Legacy Soul', recallSeals: 'Recall Seal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม' };
+/** refine ores and the charm: their own icons once delivered (prompts: art/prompts/Refine-Prompts.md), until then
+ *  the common ore / the recall seal with a tint (.t-rare / .t-star / .t-charm in items.css) */
+const REFINE_IMG: Record<'oreRare' | 'oreStar' | 'smithCharm', [own: string, stand: string]> = {
+  oreRare: ['res_ore_oridian', 'res_ore'], oreStar: ['res_ore_meteor', 'res_ore'], smithCharm: ['res_smith_charm', 'res_seal'],
+};
+const refineImg = (k: keyof typeof REFINE_IMG) => (hasArt(REFINE_IMG[k][0]) ? REFINE_IMG[k][0] : REFINE_IMG[k][1]);
+const RES_IMG: Record<ResKey, string> = { gold: 'res_gold', shards: 'res_soulstone', expCrystals: 'res_crystal', crystals: 'res_crystal', ore: 'res_ore', legacy: 'res_legacy', recallSeals: 'res_seal', fateStones: 'res_fate', bossCore: BOSS_CORE_IMG,
+  oreRare: refineImg('oreRare'), oreStar: refineImg('oreStar'), smithCharm: refineImg('smithCharm') };
+const RES_NAME: Record<ResKey, string> = { gold: 'Gold', shards: 'หินวิญญาณ', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', ore: 'แร่', legacy: 'Legacy Soul', recallSeals: 'Recall Seal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม',
+  oreRare: 'แร่โอริเดียน', oreStar: 'แร่ดาวตก', smithCharm: 'ยันต์ช่างตีเหล็ก' };
+/** tint class of a refine icon while it is a stand-in */
+const RES_TINT: Partial<Record<ResKey, string>> = { oreRare: '.t-rare', oreStar: '.t-star', smithCharm: '.t-charm' };
 /** the special power block of an item (gold name, warm description; red edge at divine) */
 const powerLine = (pw: ItemPower | undefined, _q: number, guide = false) => powerEl(pw, guide);
 const NODE_IMG: Record<string, string> = { battle: 'node_battle', elite: 'node_elite', boss: 'node_boss', rest: 'node_rest', event: 'node_event', shop: 'node_shop', recovery: 'node_treasure' };
@@ -107,7 +118,8 @@ function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
 
 /** small resource icon (replaces the old emoji labels) */
 function res(k: ResKey, size = 18): HTMLElement {
-  return h('img.resi' + (k === 'crystals' ? '.soulc' : k === 'bossCore' && RES_IMG.bossCore === 'res_crystal' ? '.bcore' : ''), { src: `${ART}${RES_IMG[k]}.webp`, alt: RES_NAME[k], title: RES_NAME[k], style: `width:${size}px;height:${size}px` });
+  const tint = RES_TINT[k] && RES_IMG[k] === REFINE_IMG[k as keyof typeof REFINE_IMG][1] ? RES_TINT[k] : '';
+  return h('img.resi' + (k === 'crystals' ? '.soulc' : k === 'bossCore' && RES_IMG.bossCore === 'res_crystal' ? '.bcore' : tint ?? ''), { src: `${ART}${RES_IMG[k]}.webp`, alt: RES_NAME[k], title: RES_NAME[k], style: `width:${size}px;height:${size}px` });
 }
 /** icon + amount */
 const amt = (k: ResKey, n: Child, size = 18) => h('span.amt', {}, res(k, size), h('b', {}, n));
@@ -115,6 +127,13 @@ const amt = (k: ResKey, n: Child, size = 18) => h('span.amt', {}, res(k, size), 
 const banner = (text: string) => h('div.banner', {}, h('span', {}, text));
 /** gold/ore price chip that turns red when short */
 const cost = (k: ResKey, need: number, have: number) => h('span.cost' + (have >= need ? '' : '.short'), { title: `${RES_NAME[k]}: มี ${have}` }, res(k, 20), h('b', {}, need));
+/** a price chip with what the player owns: "[icon] 3 / มี 12" */
+const costHave = (k: ResKey, need: number, have: number) => h('span.cost.rf-have' + (have >= need ? '' : '.short'), { title: `${RES_NAME[k]}: ต้องใช้ ${need} มี ${have}` },
+  res(k, 20), h('b', {}, need.toLocaleString('en-US')), h('i', {}, `มี ${have.toLocaleString('en-US')}`));
+/** the colour step of a success chance: green 100%, yellow, orange, red as it falls */
+const chanceTone = (c: number) => (c >= 1 ? 'c100' : c >= 0.65 ? 'c-hi' : c >= 0.5 ? 'c-mid' : 'c-lo');
+/** "+7" with its glow tier (presentation only) */
+const plusCls = (plus: number) => (glowTier(plus) ? `.pg${glowTier(plus)}` : '');
 
 /** filter chip */
 const fchip = (on: boolean, label: Child | Child[], onclick: () => void, cls = '') =>
@@ -207,7 +226,8 @@ export class App {
 
   /** pre-release tester links: ?gift=soul10000 (+10,000 soul stones), ?gift=camp40 (barracks to 40 slots),
    *  ?gift=stones (2 family stones of every family), ?gift=rstones (1 of each of the 4 rarity stones, Epic..Divine),
-   *  ?gift=quests (one empire writ + a fresh city board and today's accepts back). Remove before public launch. */
+   *  ?gift=quests (one empire writ + a fresh city board and today's accepts back),
+   *  ?gift=refine (gold, ores, blacksmith charms and three epic +5 items to try the risky refine levels). Remove before public launch. */
   private testerGift() {
     const u = new URL(location.href), g = u.searchParams.get('gift');
     if (!g) return;
@@ -216,7 +236,11 @@ export class App {
     else if (g === 'camp40') { this.p.rosterCap = Math.max(this.p.rosterCap, 40); msg = 'ขยายค่ายอัศวินเป็น 40 ช่อง (ลิงก์ทดสอบ)'; }
     else if (g === 'rstones') { for (const r of RSTONE_RARITIES) addRarityStones(this.p, r, 1); msg = 'ได้รับหินระดับทุกระดับ ระดับละ 1 ก้อน (ลิงก์ทดสอบ)'; }
     else if (g === 'stones') { for (const f of stoneFamilies()) addStones(this.p, f.id, 2); msg = 'ได้รับหินตระกูลทุกตระกูล ตระกูลละ 2 ก้อน (ลิงก์ทดสอบ)'; }
-    else if (g === 'quests') { const w = giftQuests(this.p, questNow()); this.tab = 'quest'; setQuestMode('file'); msg = `ได้รับใบภารกิจจักรวรรดิ${w ? ` "${w.title}" (${w.rank})` : ''} และกระดานเมืองใหม่ (ลิงก์ทดสอบ)`; }
+    else if (g === 'refine') {
+      const its = giftRefine(this.p), G = GIFT_REFINE;
+      this.tab = 'smith'; this.smithMode = 'enhance'; this.smithSel = its[0]?.id;
+      msg = `ได้รับชุดทดสอบตีบวก: ${G.gold.toLocaleString('en-US')} Gold, แร่ ${G.ore}, แร่โอริเดียน ${G.oreRare}, แร่ดาวตก ${G.oreStar}, ยันต์ช่างตีเหล็ก ${G.smithCharm} และอุปกรณ์ +${G.plus} ${its.length} ชิ้น (ลิงก์ทดสอบ)`;
+    } else if (g === 'quests') { const w = giftQuests(this.p, questNow()); this.tab = 'quest'; setQuestMode('file'); msg = `ได้รับใบภารกิจจักรวรรดิ${w ? ` "${w.title}" (${w.rank})` : ''} และกระดานเมืองใหม่ (ลิงก์ทดสอบ)`; }
     u.searchParams.delete('gift');
     history.replaceState(null, '', u.pathname + u.search + u.hash); // so a refresh does not grant it again
     if (msg) { saveProfile(this.p); setTimeout(() => this.toast(msg), 1200); }
@@ -415,6 +439,9 @@ export class App {
         r.crystals ? chip('crystals', 'Soul Crystal') : null,
         r.fateStones ? chip('fateStones', 'Fate Stone') : null,
         r.bossCore ? chip('bossCore', 'แก่นจ้าวหนาม (หลอมรวมระดับทิพย์) • ได้จากบอสใหญ่ชั้น 10') : null,
+        r.oreRare ? chip('oreRare', 'แร่โอริเดียน (ตีบวก +6 ถึง +8)') : null,
+        r.oreStar ? chip('oreStar', 'แร่ดาวตก (ตีบวก +9 ถึง +10)') : null,
+        r.smithCharm ? chip('smithCharm', 'ยันต์ช่างตีเหล็ก (กันไอเทมลดขั้นเมื่อตีไม่ติด)') : null,
         stoneChip(this),
       ),
       netBadge(this),
@@ -1251,8 +1278,13 @@ export class App {
   // ------------------------------------------------------------------ blacksmith
   private smithSel?: string;
   private sf: { slot: Slot | 'all'; q: number; eq: 'all' | 'on' | 'free'; sort: 'score' | 'quality' | 'plus' } = { slot: 'all', q: -1, eq: 'all', sort: 'score' };
-  /** enhancement show in progress: the result is already applied; this only replays it (survives re-renders) */
-  private forgeFx?: { id: string; before: string[]; show: ForgeShow; timer: number };
+  /** refine show in progress: the result is already applied; this only replays it (survives re-renders).
+   *  `roll` is the outcome (from the server online); `ghost` = the item as it was, if the attempt destroyed it */
+  private forgeFx?: { id: string; before: string[]; show: ForgeShow; timer: number; roll: RefineRoll; msg: string; ghost?: Item };
+  /** the last refine result, kept under the anvil until another item or attempt */
+  private lastRefine?: { id: string; roll: RefineRoll; msg: string };
+  /** the blacksmith charm tick box */
+  private refineCharm = false;
   /** smith mode: enhance (ตีบวก) or fusion (หลอมรวม) */
   private smithMode: 'enhance' | 'fuse' = 'enhance';
   /** fusion: the two ticked material ids */
@@ -1290,7 +1322,7 @@ export class App {
 
   viewSmith(): HTMLElement {
     const p = this.p;
-    let sel = this.smithSel ? item(p, this.smithSel) : undefined;
+    let sel = this.smithSel ? this.smithItem(this.smithSel) : undefined;
     if (!sel) this.smithSel = undefined;
     const f = this.sf;
     const fuseMode = this.smithMode === 'fuse';
@@ -1377,11 +1409,16 @@ export class App {
     ] : [];
     const inv = h('div.panel.inv', {}, head, tools,
       list.length ? h('div.igrid', {}, ...list.map(tile)) : h('div.dim.empty-note', {}, empty), ...nearTiles);
-    sel = this.smithSel ? item(p, this.smithSel) : undefined;
+    sel = this.smithSel ? this.smithItem(this.smithSel) : undefined;
     return h('div.page', {},
       banner('ช่างตีเหล็ก'),
       mode,
       h('div.smith' + (sel ? '.has' : ''), {}, fuseMode ? this.fusePanel(sel, scan) : this.anvilPanel(sel), inv));
+  }
+
+  /** the item on the anvil: the stash copy, or the destroyed one while its show plays */
+  private smithItem(id: string): Item | undefined {
+    return item(this.p, id) ?? this.liveShow(this.forgeFx, id)?.ghost;
   }
 
   /** one tap: the two cheapest usable materials, and say which */
@@ -1402,13 +1439,14 @@ export class App {
     const its = [...this.multiSel].map(id => item(p, id)).filter((x): x is Item => !!x);
     const gold = its.reduce((s, it) => s + salvageValue(it).gold, 0);
     const ore = its.reduce((s, it) => s + salvageValue(it).ore, 0);
+    const rare = its.reduce((s, it) => s + salvageValue(it).oreRare, 0);
     return h('div.mbar.on', {},
       h('span.dim', {}, `เลือกแล้ว ${its.length} ชิ้น`),
       h('button', { onclick: () => { for (const it of list) if (!equippedBy(p, it.id)) this.multiSel.add(it.id); this.render(); } }, 'เลือกทั้งหมด'),
       h('button', { onclick: () => { this.multiSel.clear(); this.render(); } }, 'ล้าง'),
       h('button', { onclick: () => { this.multi = false; this.multiSel.clear(); this.render(); } }, 'ยกเลิก'),
       h('button.danger', { disabled: !its.length, onclick: () => this.confirmSalvageMany(its) },
-        `ย่อยสลาย ${its.length} ชิ้น `, h('span.mgain', {}, '+', res('gold', 16), gold, ' +', res('ore', 16), ore)));
+        `ย่อยสลาย ${its.length} ชิ้น `, h('span.mgain', {}, '+', res('gold', 16), gold, ' +', res('ore', 16), ore, rare ? ' +' : '', rare ? res('oreRare', 16) : null, rare || '')));
   }
 
   private confirmSalvageMany(its: Item[]) {
@@ -1416,12 +1454,15 @@ export class App {
     const precious = its.filter(i => i.quality >= 2 || i.plus > 0);
     const gold = its.reduce((s, it) => s + salvageValue(it).gold, 0);
     const ore = its.reduce((s, it) => s + salvageValue(it).ore, 0);
+    const rare = its.reduce((s, it) => s + salvageValue(it).oreRare, 0);
+    const star = its.some(it => salvageStarChance(it) > 0);
     this.openModal(() => h('div', {},
       h('h2', {}, `ย่อยสลาย ${its.length} ชิ้น?`),
       h('div.mq', {}, ...byQ.map(x => h(`span.qtag.q${x.q}`, {}, `${x.t} ${x.n}`))),
       precious.length ? h('div.red', { style: 'margin:6px 0' }, `⚠ มีของระดับหายากขึ้นไปหรือของที่ตีบวกแล้ว ${precious.length} ชิ้น: `,
         precious.slice(0, 6).map(i => `${i.name}${i.plus ? ` +${i.plus}` : ''}`).join(', '), precious.length > 6 ? ' …' : '') : null,
-      h('div', { style: 'margin:6px 0' }, 'จะได้รับ ', amt('gold', gold), ' ', amt('ore', ore), h('span.dim', {}, ' • ย้อนกลับไม่ได้')),
+      h('div', { style: 'margin:6px 0' }, 'จะได้รับ ', amt('gold', gold), ' ', amt('ore', ore), rare ? amt('oreRare', rare) : null,
+        star ? h('span.dim', {}, ' • ของระดับตำนานขึ้นไปมีโอกาสได้แร่ดาวตก') : null, h('span.dim', {}, ' • ย้อนกลับไม่ได้')),
       h('div.row', {},
         h('button.danger', { onclick: () => { this.closeModal(); const ids = its.map(i => i.id); this.exec('salvageMany', { ids }, () => salvageMany(this.p, ids), r => { if (r.ok) { this.multiSel.clear(); this.multi = false; if (this.smithSel && !item(this.p, this.smithSel)) this.smithSel = undefined; } this.act(r); }); } }, 'ยืนยันย่อยสลาย'),
         h('button', { onclick: () => this.closeModal() }, 'ยกเลิก'))));
@@ -1431,92 +1472,155 @@ export class App {
   itemTile(it: Item, on: boolean, onclick: () => void, cls = '', badge?: HTMLElement, note?: string): HTMLElement {
     const who = equippedBy(this.p, it.id);
     // a forge show still playing: the tile keeps the old +N / quality until it ends
-    if (this.liveShow(this.forgeFx, it.id)) it = { ...it, plus: it.plus - 1 };
+    const ffx = this.liveShow(this.forgeFx, it.id);
+    if (ffx) it = { ...it, plus: ffx.roll.from };
     else if (this.liveShow(this.fuseFx, it.id)) it = { ...it, quality: (it.quality - 1) as Item['quality'] };
     return h(`div.itile.q${it.quality}` + (on ? '.sel' : '') + cls, {
       title: itemPlain(it),
       onclick,
     },
       badge ?? null,
-      h('div.ti', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.plus', {}, `+${it.plus}`) : null, h('span.tier', {}, tierRoman(it.tier)),
+      h('div.ti', {}, h('img', { src: itemImg(it), alt: '', loading: 'lazy' }), it.plus ? h('span.plus' + plusCls(it.plus), {}, `+${it.plus}`) : null, h('span.tier', {}, tierRoman(it.tier)),
         it.power ? h('span.pw', { title: powerText(it.power).name }, '✦') : null, it.set ? h('span.stm', { title: `ชุด${SETS[it.set].name}` }, '◈') : null, cls === '.tick' ? h('span.ck', {}, '✓') : null),
-      h('div.nm', {}, it.name),
+      h('div.nm' + plusCls(it.plus), {}, it.name),
       note ? h('div.who', {}, note) : who ? h('div.who', {}, `ใส่โดย ${who.name.split(' ')[0]}`) : h('div.who.free', {}, `${SLOT_TH[it.slot]} • ${QUALITY_TH[it.quality]}`));
   }
 
-  /** the selected item on the anvil: stats, enhance cost/odds/cap, enhance / salvage (+ the strike show) */
+  /** the selected item on the anvil: stats, refine odds / failure / cost / charm, refine / salvage (+ the strike show) */
   anvilPanel(sel?: Item): HTMLElement {
     const p = this.p;
     if (!sel) return h('div.panel.anvil.idle', {},
       h('h3', {}, 'ทั่งตีเหล็ก'),
       forgeStage({ qc: QCSS[0], caption: 'เลือกอุปกรณ์จากคลัง แล้วช่างจะวางลงบนทั่งให้' }),
-      h('div.fq-facts', {}, h('div', {}, h('b', {}, 'ตีบวก'), ` เพิ่มค่าพื้นฐาน 10% ต่อขั้น • สูงสุด +${PLUS_CAP} • สำเร็จ 100% ไม่มีแตก`)));
+      h('div.fq-facts', {}, h('div', {}, h('b', {}, 'ตีบวก'), ` +1 ถึง +${safeCap()} สำเร็จ 100% • สูงสุด +${PLUS_CAP} • ยิ่งสูงยิ่งเสี่ยง`), this.refineOdds()));
     const fx = this.liveShow(this.forgeFx, sel.id);
+    const gone = !item(p, sel.id); // destroyed by this attempt (its show is still playing)
     const T = fx ? showTimes(fx.show) : undefined;
     const t = fx ? `--t:${Math.round(T!.reveal - (performance.now() - fx.show.t0) - 900)}ms` : '';
-    const who = equippedBy(p, sel.id);
+    const who = gone ? undefined : equippedBy(p, sel.id);
     const desc = describeItem(sel);
     const lines = [...desc.base, ...desc.affixes];
     const num = (l?: string) => Number(/(-?\d+)%?$/.exec(l ?? '')?.[1] ?? NaN);
-    // during the show the values stay at their old numbers, then count up on the reveal
+    // during the show the values stay at their old numbers, then count to the new ones on the reveal
     const stats = h('div.fg-stats', {}, ...lines.map((l, i) => {
       const isBase = i < desc.base.length;
       const d = fx ? l.value - num(fx.before[i]) : 0;
       const v = h('span', {}, `+${l.value}${l.pct ? '%' : ''}`);
-      if (fx && d > 0) countUp(v, num(fx.before[i]), l.value, fx.show.t0 + T!.reveal, 650, n => `${n < 0 ? '' : '+'}${n}${l.pct ? '%' : ''}`);
+      if (fx && d) countUp(v, num(fx.before[i]), l.value, fx.show.t0 + T!.reveal, 650, n => `${n < 0 ? '' : '+'}${n}${l.pct ? '%' : ''}`);
       const tail = isBase ? (l.enh ? h('span.id-enh', {}, `(+${l.enh})`) : null) : l.range ? h('span.id-rng', {}, `(${l.range[0]}–${l.range[1]})`) : null;
       return h('div' + (isBase ? '.fs-base' : '.fs-aff') + (d > 0 ? '.upd' : ''), { style: t }, h('span', {}, l.label, tail, l.max ? h('span.id-max', {}, '★') : null),
-        h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : null, v));
+        h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : d < 0 ? h('span.chg.dnv.fx-up', { style: t }, h('i', {}, '▼'), `${d}`) : null, v));
     }));
-    const c = enhanceCost(sel);
-    const why = enhanceReason(p, sel);
-    const short = sel.plus < PLUS_CAP ? shortLines(p.res, c) : [];
     const salvWhy = who ? `${who.name.split(' ')[0]} สวมอยู่ — ถอดออกก่อนจึงย่อยสลายได้` : '';
+    const roll = fx?.roll;
+    // the name: during the show the old +N stays until the reveal
+    const nameLine = fx && roll && roll.after !== roll.from
+      ? h(`div.fg-name.fswap.q${sel.quality}`, { style: t }, `${sel.name} `, roll.from ? h('span.fg-was', {}, `+${roll.from}`) : null,
+        h('span.fg-now' + plusCls(roll.after ?? 0) + (roll.success ? '' : '.down'), {}, roll.after === undefined ? '✖' : roll.after ? `+${roll.after}` : ''))
+      : h(`div.fg-name.q${sel.quality}` + plusCls(sel.plus), {}, `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`);
+    // the result line: appears with the reveal, stays until another item or attempt
+    const last = fx ? { roll: fx.roll, msg: fx.msg } : this.lastRefine?.id === sel.id ? this.lastRefine : undefined;
+    const result = last ? h('div.rf-result' + (last.roll.success ? '.ok' : '.bad') + (fx ? '.fq-later' : ''), { style: t },
+      h('b', {}, last.roll.success ? `+${last.roll.to} สำเร็จ!` : last.msg),
+      h('span.dim', {}, `โอกาส ${Math.round(last.roll.chance * 100)}% • ใช้ ${last.roll.gold.toLocaleString('en-US')} Gold + ${RES_NAME[last.roll.ore]} ${last.roll.oreN}${last.roll.charm ? ' + ยันต์ 1' : ''}`)) : null;
+    const later = fx ? '.fq-later' : '';
     return h('div.panel.anvil', {},
       h('h3', {}, 'ทั่งตีเหล็ก'),
       forgeStage({ item: sel, qc: QCSS[sel.quality], show: fx?.show, onSkip: () => this.skipForge() }),
-      // during the show the old +N stays until the reveal
-      fx ? h(`div.fg-name.fswap.q${sel.quality}`, { style: t }, `${sel.name} `, sel.plus > 1 ? h('span.fg-was', {}, `+${sel.plus - 1}`) : null, h('span.fg-now', {}, `+${sel.plus}`))
-        : h(`div.fg-name.q${sel.quality}`, {}, `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`),
+      nameLine,
       h('div.dim', { style: 'text-align:center' }, h(`span.qn.q${sel.quality}`, {}, QUALITY_TH[sel.quality]), ` • ${itemTypeTh(sel)} • Tier ${tierRoman(sel.tier)}`, who ? ` • ใส่โดย ${who.name}` : ''),
-      stats,
-      powerLine(sel.power, sel.quality, true),
-      sel.plus < PLUS_CAP
-        ? h('div.fg-cost' + (fx ? '.fq-later' : ''), { style: t }, h('span.dim', {}, `ตีบวก +${sel.plus} ➜ +${sel.plus + 1} ใช้`), cost('gold', c.gold, p.res.gold), cost('ore', c.ore, p.res.ore))
-        : h('div.fg-cost.gold' + (fx ? '.fq-later' : ''), { style: t }, `ตีบวกสูงสุดของช่วงนี้แล้ว (+${PLUS_CAP})`),
-      short.length ? h('div.fq-box.bad' + (fx ? '.fq-later' : ''), { style: t }, ...short.map(s => h('div', {}, s)), h('span.dim', {}, 'Gold และแร่ได้จากการปีนหอคอย หรือย่อยสลายอุปกรณ์ที่ไม่ใช้')) : null,
-      h('div.fg-btns' + (fx ? '.fq-later' : ''), { style: t },
-        sel.plus < PLUS_CAP ? h('button.primary.big', { disabled: !!why || !!fx, onclick: () => this.doEnhance(sel) }, `⚒ ตีบวก +${sel.plus + 1}`) : null,
-        h('button.danger', { disabled: !!who, title: salvWhy, onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => this.exec('salvage', { itemId: sel.id }, () => salvage(p, sel.id), r => { if (r.ok) this.smithSel = undefined; this.act(r); })) }, 'ย่อยสลาย')),
-      why && !short.length ? h('div.fq-why' + (fx ? '.fq-later' : ''), { style: `text-align:center;${t}` }, why) : null,
+      result,
+      gone ? null : stats,
+      gone ? null : powerLine(sel.power, sel.quality, true),
+      gone ? null : this.refineBox(sel, later, t),
+      gone ? null : h('div.fg-btns' + later, { style: t },
+        sel.plus < PLUS_CAP ? h('button.primary.big', { disabled: !!enhanceReason(p, sel, this.refineCharm) || !!fx, onclick: () => this.doEnhance(sel) }, `⚒ ตีบวก +${sel.plus + 1}`) : null,
+        h('button.danger', { disabled: !!who || !!fx, title: salvWhy, onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => this.exec('salvage', { itemId: sel.id }, () => salvage(p, sel.id), r => { if (r.ok) this.smithSel = undefined; this.act(r); })) }, 'ย่อยสลาย')),
       salvWhy ? h('div.dim', { style: 'text-align:center;font-size:12px;margin-top:4px' }, `ย่อยสลายไม่ได้: ${salvWhy}`) : null,
-      h('div.fq-facts' + (fx ? '.fq-later' : ''), { style: t },
-        h('div', {}, h('b', {}, 'โอกาสสำเร็จ 100%'), ' • ไม่มีล้มเหลว ของไม่แตก ไม่ลดขั้น'),
-        h('div', {}, `แต่ละขั้นเพิ่มค่าพื้นฐาน 10% (ตอนนี้ ×${(1 + 0.1 * sel.plus).toFixed(1)}${sel.plus < PLUS_CAP ? ` ➜ ×${(1 + 0.1 * (sel.plus + 1)).toFixed(1)}` : ''})`),
-        h('div', {}, `ตีบวกได้สูงสุด +${PLUS_CAP} • ค่าตีขั้นต่อไปแพงขึ้นเรื่อย ๆ`)),
+      h('div.fq-facts' + later, { style: t },
+        h('div', {}, `พลังค่าพื้นฐาน ×${plusMulOf(sel.plus).toFixed(2)}${sel.plus < PLUS_CAP ? ` ➜ ×${plusMulOf(sel.plus + 1).toFixed(2)}` : ''}`),
+        this.refineOdds(sel.plus)),
     );
   }
 
-  /** enhance exactly once, then replay the strike on the result */
+  /** the next attempt: +N -> +N+1, success %, what a failure does, ore / gold with what is owned, the charm */
+  private refineBox(sel: Item, later: string, t: string): HTMLElement {
+    const p = this.p;
+    const c = refineCost(sel);
+    if (!c) return h('div.fg-cost.gold' + later, { style: t }, `ตีบวกสูงสุดแล้ว (+${PLUS_CAP})`);
+    const useful = charmUseful(sel.plus);
+    if (!useful) this.refineCharm = false;
+    const charm = useful && this.refineCharm;
+    const short = refineShort(p, sel, charm);
+    const pct = Math.round(c.chance * 100);
+    const tone = chanceTone(c.chance);
+    const charms = p.res.smithCharm ?? 0;
+    return h('div.rf-box' + later, { style: t },
+      h('div.rf-head', {},
+        h('span.rf-step', {}, h('b' + plusCls(sel.plus), {}, `+${sel.plus}`), ' ➜ ', h('b' + plusCls(sel.plus + 1), {}, `+${sel.plus + 1}`)),
+        h(`span.rf-pct.${tone}`, {}, `โอกาสสำเร็จ ${pct}%`)),
+      h(`div.rf-fail.${tone}`, {}, failText(sel.plus, charm)),
+      h('div.fg-cost', {}, costHave('gold', c.gold, p.res.gold), costHave(c.ore as ResKey, c.oreN, p.res[c.ore as RefineOre] ?? 0), charm ? costHave('smithCharm', 1, charms) : null),
+      useful ? h('label.rf-charm' + (charms ? '' : '.none'), {},
+        h('input', { type: 'checkbox', checked: charm, disabled: !charms, onchange: (e: Event) => { this.refineCharm = (e.target as HTMLInputElement).checked; this.render(); } }),
+        res('smithCharm', 22),
+        h('span', {}, `ใช้ยันต์ช่างตีเหล็ก (มี ${charms})`, h('i', {}, charms ? 'ตีไม่ติดแล้วไม่ลดขั้น • ไม่เพิ่มโอกาส • ใช้แล้วหมดไป' : 'ยังไม่มียันต์ — ได้จากภารกิจระดับ A ขึ้นไป และบอสใหญ่ครั้งแรก'))) : null,
+      short.length ? h('div.fq-box.bad', {}, ...short.map(x => h('div', {}, x)),
+        h('span.dim', {}, c.ore === 'ore' ? 'Gold และแร่ได้จากการปีนหอคอย หรือย่อยสลายอุปกรณ์ที่ไม่ใช้' : c.ore === 'oreRare'
+          ? 'แร่โอริเดียน: ศัตรูชั้นยอด/บอสตั้งแต่ชั้น 11, บอสใหญ่, ย่อยของมหากาพย์ขึ้นไป, ภารกิจระดับ B ขึ้นไป'
+          : 'แร่ดาวตก: บอสใหญ่ (ครั้งแรกได้แน่นอน), ภารกิจระดับ S/SS, ย่อยของตำนาน/ทิพย์ (มีโอกาส)')) : null);
+  }
+
+  /** the odds ladder, the current step highlighted */
+  private refineOdds(plus = -1): HTMLElement {
+    const safe = safeCap();
+    return h('div.rf-odds', {},
+      h('span.c100' + (plus >= 0 && plus < safe ? '.on' : ''), {}, `+1–+${safe} 100%`),
+      ...REFINE.steps.slice(safe).map(s => h(`span.${chanceTone(s.chance)}` + (plus === s.to - 1 ? '.on' : ''), {},
+        `+${s.to} ${Math.round(s.chance * 100)}%${s.fail === 'downgrade' ? '↓' : s.fail === 'destroy' ? '✖' : ''}`)),
+      REFINE.steps.some(s => s.fail === 'downgrade') ? h('span.rf-key', {}, '↓ ตีไม่ติดแล้วลด 1 ขั้น') : null,
+      REFINE.steps.some(s => s.fail === 'destroy') ? h('span.rf-key', {}, '✖ ตีไม่ติดแล้วไอเทมแตก') : null);
+  }
+
+  /** one refine attempt (a confirm step first when it can fail), then replay the strikes on the result */
   doEnhance(sel: Item) {
     if (this.forgeFx && this.liveShow(this.forgeFx, this.forgeFx.id)) return; // still hammering: ignore double taps
-    const before = itemLines(sel);
-    this.exec('enhance', { itemId: sel.id }, () => enhance(this.p, sel.id), r => {
-    if (r.ok) {
-      clearTimeout(this.forgeFx?.timer);
-      const show: ForgeShow = { kind: 'enhance', t0: performance.now(), strikes: strikesForPlus(sel.plus), label: `+${sel.plus}`, qc: QCSS[sel.quality] };
-      const T = showTimes(show);
-      this.forgeFx = { id: sel.id, before, show, timer: window.setTimeout(() => this.skipForge(), T.end) };
-      this.forgeSfx(T);
-      // the toast would tell the result before the reveal: it waits for it
-      this.act({ ...r, msg: '' });
-      if (r.msg) window.setTimeout(() => this.toast(r.msg!), T.reveal + 250);
-      this.forgeIntoView();
-      return;
-    }
-    this.act(r);
-    });
+    const c = refineCost(sel);
+    if (!c) return;
+    const charm = this.refineCharm && charmUseful(sel.plus);
+    const go = () => {
+      const before = itemLines(sel);
+      const ghost: Item = JSON.parse(JSON.stringify(sel));
+      this.exec('enhance', charm ? { itemId: sel.id, charm: true } : { itemId: sel.id }, () => enhance(this.p, sel.id, charm), (r: RefineResult) => {
+        const roll = r.ok ? r.refine : undefined;
+        if (!roll) return this.act(r);
+        clearTimeout(this.forgeFx?.timer);
+        const show: ForgeShow = { kind: 'enhance', t0: performance.now(), strikes: strikesForRefine(roll.to), label: roll.success ? `+${roll.to}` : 'ตีไม่ติด', qc: QCSS[sel.quality], fail: !roll.success };
+        const T = showTimes(show);
+        const msg = r.msg ?? '';
+        this.forgeFx = { id: sel.id, before, show, timer: window.setTimeout(() => this.skipForge(), T.end), roll, msg, ghost: roll.after === undefined ? ghost : undefined };
+        this.lastRefine = { id: sel.id, roll, msg };
+        this.forgeSfx(T, !roll.success);
+        // the toast would tell the result before the reveal: it waits for it
+        this.act({ ...r, msg: '' });
+        if (msg) window.setTimeout(() => this.toast(msg, !roll.success), T.reveal + 250);
+        this.forgeIntoView();
+      });
+    };
+    if (c.chance >= 1) return go();
+    // under 100%: say plainly what is at stake before the hammer falls
+    const tone = chanceTone(c.chance);
+    this.openModal(() => h('div.rf-confirm', {},
+      h('h2', {}, `ตีบวก ${sel.name} +${sel.plus} ➜ +${sel.plus + 1}?`),
+      h(`div.rf-pct.big.${tone}`, {}, `โอกาสสำเร็จ ${Math.round(c.chance * 100)}%`),
+      h(`div.rf-fail.${tone}`, {}, failText(sel.plus, charm)),
+      h('div.fg-cost', {}, costHave('gold', c.gold, this.p.res.gold), costHave(c.ore as ResKey, c.oreN, this.p.res[c.ore as RefineOre] ?? 0), charm ? costHave('smithCharm', 1, this.p.res.smithCharm ?? 0) : null),
+      h('div.dim', { style: 'text-align:center;margin-bottom:8px' }, 'แร่และ Gold ถูกใช้ทุกครั้ง ไม่ว่าจะสำเร็จหรือไม่'),
+      h('div.row', { style: 'justify-content:center' },
+        h('button.primary', { onclick: () => { this.closeModal(); go(); } }, '⚒ ตีเลย'),
+        h('button', { onclick: () => this.closeModal() }, 'ยกเลิก'))));
   }
+
   /** a show starts: bring the whole stage into view (short landscape screens scroll it; nothing moves when it is already visible) */
   private forgeIntoView() {
     const st = this.root.querySelector<HTMLElement>('.smith .fstage');
@@ -1530,15 +1634,16 @@ export class App {
     const dy = fit ? s.top - top - (bottom - top - s.height) / 2 : s.bottom - bottom + 4;
     body.scrollBy({ top: dy, behavior: 'smooth' });
   }
-  /** the existing forge sounds on the show's beats: a heavy blow per strike, the holy chime on the reveal */
-  private forgeSfx(T: ShowTimes) {
+  /** the existing forge sounds on the show's beats: a heavy blow per strike, the holy chime on the reveal (a miss on a failure) */
+  private forgeSfx(T: ShowTimes, failed = false) {
     for (const t of T.impacts) audio.play('heavy', t / 1000, 0.8);
-    audio.play('holy', T.reveal / 1000);
+    audio.play(failed ? 'miss' : 'holy', T.reveal / 1000);
   }
 
   skipForge() {
     if (!this.forgeFx) return;
     clearTimeout(this.forgeFx.timer);
+    if (this.forgeFx.ghost && this.smithSel === this.forgeFx.id) this.smithSel = undefined; // destroyed: the anvil is empty now
     this.forgeFx = undefined;
     if (this.tab === 'smith' && !this.p.run) this.render();
   }
@@ -1812,7 +1917,8 @@ export class App {
         h('div.rh-floor', {}, h('div.rh-t', {}, `ชั้น ${run.floor}`), h('div.rh-n', {}, floorName(run.floor)), floors),
         h('div.rh-loot', {},
           h('div.dim', {}, 'ของที่ยังไม่ได้นำกลับฐาน:'),
-          h('div.loot', {}, amt('gold', l.gold), amt('shards', l.shards), amt('expCrystals', l.expCrystals), amt('ore', l.ore), l.fateStones ? amt('fateStones', l.fateStones) : null, l.bossCore ? amt('bossCore', l.bossCore) : null, h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`)),
+          h('div.loot', {}, amt('gold', l.gold), amt('shards', l.shards), amt('expCrystals', l.expCrystals), amt('ore', l.ore), l.fateStones ? amt('fateStones', l.fateStones) : null, l.bossCore ? amt('bossCore', l.bossCore) : null,
+            l.oreRare ? amt('oreRare', l.oreRare) : null, l.oreStar ? amt('oreStar', l.oreStar) : null, l.smithCharm ? amt('smithCharm', l.smithCharm) : null, h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`)),
           boonRow(this, run)),
       ),
       ((l0: number) => l0 === CAMP_FLOOR - 1 || l0 === CAMP_FLOOR || l0 >= TOP_FLOOR - 1)(localFloor(run.floor)) ? ((bp) => h('div.panel.preview', {},
@@ -1906,6 +2012,7 @@ export class App {
         return h('div.panel', { style: 'margin:6px 0' },
           h('div.dim', {}, 'ถ้าถอนตอนนี้ จะได้กลับฐาน:'),
           h('div.row', {}, cell(res('gold'), l.gold, q.gold), cell(res('shards'), l.shards, q.shards), cell(res('expCrystals'), l.expCrystals, q.expCrystals), cell(res('ore'), l.ore, q.ore),
+            l.oreRare ? cell(res('oreRare'), l.oreRare, q.oreRare) : null, l.oreStar ? cell(res('oreStar'), l.oreStar, q.oreStar) : null,
             cell('อุปกรณ์ ', run.items.length, pv.items)),
           h('div.dim', { style: 'margin-top:4px' }, 'ของที่ซื้อจากพ่อค้าอยู่ในคลังแล้ว ไม่หาย • ชนะบอสชั้น 5 แล้วกลับจากแคมป์ได้ฟรี'));
       })(),
@@ -1934,6 +2041,7 @@ export class App {
         rep.runOver === 'cleared' ? '♛ พิชิต Briar Warden — ผ่านป่ากระซิบ!' : rep.camp ? '♛ ล้ม Thorn Knight! ตั้งแคมป์' : rep.won ? 'ชนะ' : 'ทีมถูกกวาดล้าง'),
       rep.won ? h('div.loot', {}, 'ได้: ', amt('gold', l.gold), amt('shards', l.shards), l.expCrystals ? amt('expCrystals', l.expCrystals) : null, amt('ore', l.ore), l.crystals ? amt('crystals', l.crystals) : null,
         l.bossCore ? h('span.amt.bcore-gain', { title: 'แก่นจ้าวหนาม — ใช้หลอมรวมอุปกรณ์ระดับทิพย์' }, res('bossCore', 18), h('b', {}, `แก่นจ้าวหนาม +${l.bossCore}`)) : null,
+        ...(['oreRare', 'oreStar', 'smithCharm'] as const).map(k => (l[k] ? h('span.amt.rf-gain', { title: `${RES_NAME[k]} — ใช้ตีบวก` }, res(k, 18), h('b', {}, `${RES_NAME[k]} +${l[k]}`)) : null)),
         rep.runOver === 'cleared' ? null : h('span.dim', {}, '(ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       rep.token ? h('div.cyan', {}, `⚔ ได้ตราประลอง +1 (${p.train.tokens}/5) — ใช้ที่ลานฝึก`) : null,

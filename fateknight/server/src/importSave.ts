@@ -14,7 +14,7 @@
  * predicted from the old save. The same local save (by its seed or its knights' rolls) imports only once.
  */
 import { createHash } from 'node:crypto';
-import { AWAKEN_MAX, CLASSES, FATE, ITEMS, KN, META, P, Q, RS, ST } from './shared.js';
+import { AWAKEN_MAX, CLASSES, FATE, ITEMS, KN, META, P, Q, REF, RS, ST } from './shared.js';
 import type { Item, Profile } from './shared.js';
 import { validateProfile } from './validate.js';
 import { freshRng } from './store.js';
@@ -51,6 +51,10 @@ export function importCaps(R: number, F: number, fallen: number) {
       recallSeals: 10 + runs,
       fateStones: 10 + 2 * F + R,
       bossCore: 2 + Math.floor(F / 10) + R,
+      // refine materials (core/refine.ts): drops are a few per run; 30 / 12 / 5 = the ?gift=refine tester link
+      oreRare: 40 + 4 * runs,
+      oreStar: 15 + Math.floor(F / 10) * 2 + runs,
+      smithCharm: 8 + Math.floor(F / 10) + Math.floor(runs / 5),
     } as Record<string, number>,
     stonesTotal: 30 + F,
     rarityStonesTotal: 8 + Math.floor(F / 10) * 2,
@@ -183,6 +187,14 @@ export function checkImport(data: unknown, schema: number): ImportResult {
   }
   if (st.summons < p.roster.length - 3 - 3 * Math.max(0, st.wipes | 0)) out.notes.push('more knights than summons');
   if (errs.length) { out.errors = errs.slice(0, 30); return out; }
+
+  // ---- refine levels: +0..+10 pass the shape check above, but a local save cannot prove its +6..+10 rolls,
+  // so anything over REF.REFINE.importMax (+7) comes online cut down to it (reported, not rejected)
+  const cut: string[] = [];
+  const capPlus = (it: Item) => { if (it.plus > REF.REFINE.importMax) { cut.push(`${it.id} +${it.plus}`); it.plus = REF.REFINE.importMax; } };
+  p.items.forEach(capPlus);
+  if (Array.isArray(p.caches)) for (const c of p.caches) c.items.forEach(capPlus);
+  if (cut.length) out.notes.push(`refine capped to +${REF.REFINE.importMax}: ${cut.slice(0, 10).join(', ')}${cut.length > 10 ? ' …' : ''}`);
 
   // ---- fingerprints: the save's own seed, and its knights' rolls (a copied save has both)
   const rolls = p.roster.map(k => `${k.classId}:${KN.STAT_KEYS.map(s => k.rolls[s]).join(',')}`).sort().join('|');

@@ -23,6 +23,8 @@ const MAT_AT = [[46, -98], [100, -58]];
 const MAT_W = 52;
 /** the strike pose's hammer head (and the end of its handle), in the pose's own box: drawn again in front of a laid weapon */
 const HEAD_CLIP = 'inset(44% 0 29% 73%)';
+/** hit colour of a failed refine attempt */
+const FAIL_QC = '#ff4a3a';
 
 /** beats of one blow (ms relative to the impact) */
 const RAISE = 420, SWING = 80, HOLD = 130, RECOIL = 260, GAP = 680;
@@ -39,11 +41,15 @@ export interface ForgeShow {
   qcFrom?: string;
   /** fusion: the consumed materials' icons and quality colours */
   mats?: { img: string; qc: string }[];
+  /** a refine attempt that failed: no light pillar, a red flash, the item shudders and keeps its colour */
+  fail?: boolean;
 }
 export interface ShowTimes { impacts: number[]; reveal: number; end: number; flyEnd: number }
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const strikesForPlus = (plus: number) => plus >= 4 ? 3 : plus >= 2 ? 2 : 1;
+/** refine attempts above the safe levels take one more blow (+6 and up: 4) */
+export const strikesForRefine = (to: number) => (to > 5 ? 4 : strikesForPlus(to));
 
 /** when each thing happens (ms from t0). Reduced motion: a single flash and the result. */
 export function showTimes(fx: Pick<ForgeShow, 'kind' | 'strikes'>, reduced = reducedMotion()): ShowTimes {
@@ -159,8 +165,10 @@ export function forgeStage(o: StageOpts): HTMLElement {
   const sparkW = L.faceW * 1.7, pillarW = L.faceW * 1.45;
   const spark = anchored('fs-spark', FX.strike, L.fx, L.fy, sparkW, FX.strikeAt);
   const pillar = anchored('fs-pillar', FX.plus, L.fx, L.fy + 6, pillarW, FX.plusAt);
-  const num = el('div', 'fs-num' + (fx.kind === 'fuse' ? ' q' : ''), `left:${pctX(L.fx)};top:${pctY(L.fy - pillarW * 0.72)};--qc:${fx.qc}`, fx.label);
-  const flash = el('div', 'fs-flash', `--qc:${fx.qc};--fx:${pctX(L.fx)};--fy:${pctY(L.fy)}`);
+  // a failed refine: the hit colour is red and the item ends in its own colour again
+  const hitQc = fx.fail ? FAIL_QC : fx.qc, endQc = fx.fail ? qcFrom : fx.qc;
+  const num = el('div', 'fs-num' + (fx.kind === 'fuse' ? ' q' : '') + (fx.fail ? ' fail' : ''), `left:${pctX(L.fx)};top:${pctY(L.fy - pillarW * 0.72)};--qc:${hitQc}`, fx.label);
+  const flash = el('div', 'fs-flash', `--qc:${hitQc};--fx:${pctX(L.fx)};--fy:${pctY(L.fy)}`);
   world.append(pillar, spark);
   stage.append(num, flash);
 
@@ -175,7 +183,7 @@ export function forgeStage(o: StageOpts): HTMLElement {
   if (reduced) {
     run(flash, [{ opacity: 0 }, { opacity: 0.7 }, { opacity: 0 }], 600);
     run(num, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], T.end);
-    if (item) run(item.querySelector('.fs-icon')!, [{ filter: glow(fx.qc, 1.8, 10) }, { filter: glow(fx.qc, 1, 4) }], 800);
+    if (item) run(item.querySelector('.fs-icon')!, [{ filter: glow(hitQc, 1.8, 10) }, { filter: glow(endQc, 1, 4) }], 800);
     return stage;
   }
   const at = (t: number) => Math.max(0, Math.min(1, t / T.end));
@@ -217,9 +225,11 @@ export function forgeStage(o: StageOpts): HTMLElement {
     const icon = item.querySelector('.fs-icon')!;
     const kf: Keyframe[] = [{ offset: 0, filter: glow(qcFrom, 1, 4) }];
     for (const t of T.impacts) kf.push({ offset: at(t), filter: glow(qcFrom, 1.7, 10) }, { offset: at(t + 260), filter: glow(qcFrom, 1.15, 6) });
-    kf.push({ offset: at(T.reveal - 1), filter: glow(qcFrom, 1.15, 6) }, { offset: at(T.reveal), filter: glow(fx.qc, 2.6, 18) },
-      { offset: at(T.reveal + 700), filter: glow(fx.qc, 1.25, 9) }, { offset: 1, filter: glow(fx.qc, 1, 4) });
+    kf.push({ offset: at(T.reveal - 1), filter: glow(qcFrom, 1.15, 6) }, { offset: at(T.reveal), filter: glow(hitQc, fx.fail ? 1.4 : 2.6, 18) },
+      { offset: at(T.reveal + 700), filter: glow(hitQc, fx.fail ? 0.8 : 1.25, 9) }, { offset: 1, filter: glow(endQc, 1, 4) });
     run(icon, kf, T.end);
+    // a failed attempt: the item shudders on the anvil
+    if (fx.fail) run(lay, [{ translate: '0 0' }, { translate: '-7% 0' }, { translate: '6% 0' }, { translate: '-4% 0' }, { translate: '3% 0' }, { translate: '0 0' }], 420, T.reveal, 'ease-out');
     if (T.flyEnd) run(item, [{ opacity: 0.35 }, { opacity: 1 }], 300, T.flyEnd - 200);
   }
   // each material spins into the item (offsets in % of its own box: design px / MAT_W)
@@ -237,7 +247,7 @@ export function forgeStage(o: StageOpts): HTMLElement {
     run(world, [{ translate: '0 0' }, { translate: `-${1.4 * big}% ${1.2 * big}%` }, { translate: '1.1% -0.7%' }, { translate: '-0.5% 0.3%' }, { translate: '0 0' }], 200, t);
   });
   // the reveal: the light pillar rises from the face behind the number, a soft flash
-  run(pillar, [{ opacity: 0, scale: '0.5 0.15' }, { opacity: 1, scale: '1 1', offset: 0.18 }, { opacity: 0.85, scale: '1 1.04', offset: 0.6 }, { opacity: 0, scale: '1.05 1.15' }], 1400, T.reveal - 80, 'ease-out');
+  if (!fx.fail) run(pillar, [{ opacity: 0, scale: '0.5 0.15' }, { opacity: 1, scale: '1 1', offset: 0.18 }, { opacity: 0.85, scale: '1 1.04', offset: 0.6 }, { opacity: 0, scale: '1.05 1.15' }], 1400, T.reveal - 80, 'ease-out');
   run(flash, [{ opacity: 0 }, { opacity: 0.45 }, { opacity: 0 }], 420, T.reveal - 40);
   run(num, [{ opacity: 0, scale: 2.6 }, { opacity: 1, scale: 0.9, offset: 0.12 }, { scale: 1.08, offset: 0.2 }, { scale: 1, offset: 0.28 },
     { opacity: 1, translate: '0 0', offset: 0.8 }, { opacity: 0, translate: '0 -18px' }], 1450, T.reveal, 'ease-out');

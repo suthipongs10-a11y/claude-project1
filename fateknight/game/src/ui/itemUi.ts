@@ -15,6 +15,7 @@ import './items.css';
 import { compareItems, describeItem, fmtStat, type ItemDesc, type StatLine } from '../core/itemDesc';
 import type { Item, ItemPower } from '../core/items';
 import { powerText } from '../core/items';
+import { glowTier } from '../core/refine';
 
 /** quality frame colours (match items.css --q0..--q5 and core/items.ts QUALITY_COL) */
 export const QCSS = ['#a7afc2', '#4fcf6a', '#4d9bff', '#a86bff', '#ff9330', '#ff4646'];
@@ -77,7 +78,8 @@ export interface DescOpts {
 }
 /** name line in the quality colour with the +N suffix */
 export function nameEl(it: Pick<Item, 'name' | 'plus' | 'quality'>, tag = 'div'): HTMLElement {
-  return el(tag, `id-name qt${it.quality}`, it.name, it.plus ? el('span', 'id-plus', ` +${it.plus}`) : null);
+  const g = glowTier(it.plus);
+  return el(tag, `id-name qt${it.quality}${g ? ` pg${g}` : ''}`, it.name, it.plus ? el('span', 'id-plus', ` +${it.plus}`) : null);
 }
 export function metaEl(d: ItemDesc): HTMLElement {
   return el('div', 'id-meta', el('span', `qt${d.quality}`, d.qualityTh), ` • ${d.typeTh} • ${d.tierTh}`);
