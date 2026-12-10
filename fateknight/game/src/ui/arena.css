@@ -1,0 +1,162 @@
+/* อารีน่า tab (ui/arenaUi.ts). League badges are CSS shields until the painted ones land
+   (art/prompts/Arena-Prompts.md: arena_league_<id>); --lc is the league's colour (core/arena.ts LEAGUES). */
+.arena { font-family: var(--fk-font, sans-serif); }
+.ar-wait { padding: 24px; }
+.ar-tabs { margin-top: 4px; }
+
+/* league badge: a heater shield in the league colour with its number (the top league a crown) */
+.ar-badge { position: relative; display: inline-grid; place-items: center; flex: none; vertical-align: middle; object-fit: contain; filter: drop-shadow(0 2px 2px #000b); }
+span.ar-badge { clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); border-radius: 2px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--lc) 55%, #fff) 0%, var(--lc) 38%, color-mix(in srgb, var(--lc) 55%, #000) 100%); }
+span.ar-badge::before { content: ''; position: absolute; inset: 8%; clip-path: inherit; border: 1px solid #fff6; background: radial-gradient(circle at 50% 30%, #ffffff40, transparent 60%); }
+span.ar-badge i { position: relative; font: 700 calc(1em) var(--serif); font-style: normal; color: #fff; text-shadow: 0 1px 0 #000, 0 0 4px #000c; transform: translateY(-10%); font-size: 55%; }
+.ar-badge[style*="width:64px"] i, .ar-badge[style*="width:46px"] i { font-size: 26px; }
+.ar-l5 { box-shadow: 0 0 10px var(--lc); }
+.ar-l6 { animation: ar-god 2.4s ease-in-out infinite alternate; }
+@keyframes ar-god { to { filter: drop-shadow(0 0 6px #ff5a6a) drop-shadow(0 2px 2px #000b); } }
+.ar-ltag { display: inline-flex; align-items: center; gap: 4px; color: color-mix(in srgb, var(--lc) 70%, #fff); font-size: 13px; }
+
+/* home */
+.ar-me { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border-color: color-mix(in srgb, var(--lc) 60%, #c79a3e); }
+.ar-mid { flex: 1 1 220px; min-width: 0; }
+.ar-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; color: #f6dc94; }
+.ar-league { color: color-mix(in srgb, var(--lc) 70%, #fff); font-size: 15px; margin-top: 2px; }
+.ar-rating { margin-top: 2px; display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.ar-big { font: 700 32px/1 var(--serif); color: #fff0c8; text-shadow: 0 2px 0 #000; font-variant-numeric: tabular-nums; }
+.ar-rank { margin-left: 10px; padding: 1px 8px; border: 1px solid #c79a3e88; border-radius: 10px; font-size: 13px; color: #ece6d6; }
+.ar-next { font-size: 12.5px; margin-top: 3px; }
+.ar-side { display: grid; gap: 4px; justify-items: end; text-align: right; font-size: 13px; }
+.ar-season { color: #ece6d6; }
+.ar-tix { display: inline-flex; align-items: center; gap: 4px; font-size: 18px; }
+.ar-tix b { color: #fff0c8; }
+.fk button.ar-mini { min-height: 28px; padding: 2px 9px; font-size: 12.5px; }
+.ar-pend, .ar-claim { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-color: #e0a040; }
+.ar-claim { justify-content: flex-start; }
+.ar-claim > div { flex: 1 1 160px; }
+.ar-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; }
+.ar-chest, .ar-defbox { display: grid; justify-items: center; gap: 6px; text-align: center; margin-bottom: 14px; }
+.ar-chesticon { font-size: 36px; line-height: 1; filter: grayscale(.7) brightness(.8); }
+.ar-chest.ready .ar-chesticon { filter: none; animation: ar-bob 1.6s ease-in-out infinite; }
+@keyframes ar-bob { 50% { transform: translateY(-3px) scale(1.05); } }
+.ar-cta { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin: 4px 0 10px; }
+.fk button.ar-fight { min-width: 220px; font: 600 20px/1.2 var(--serif); padding: 10px 28px; }
+.ar-pow { color: #ffcf8a; font-size: 13px; white-space: nowrap; }
+
+/* team faces */
+.ar-faces { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+.ar-face { position: relative; }
+.ar-face b { position: absolute; right: 1px; bottom: 1px; padding: 0 3px; border-radius: 3px; background: #000b; color: #fff0c8; font-size: 10.5px; line-height: 1.3; }
+.ar-face.empty { border: 1px dashed #c79a3e55; border-radius: 3px; background: #0b1226; }
+
+/* opponents */
+.ar-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.ar-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.ar-opp { display: grid; gap: 8px; padding: 14px 14px 12px; margin: 0; border-color: color-mix(in srgb, var(--lc) 50%, #c79a3e); }
+.ar-band { position: absolute; top: -9px; left: 12px; z-index: 2; padding: 0 8px; border-radius: 8px; font-size: 11.5px; background: #0b1226; border: 1px solid #c79a3e88; }
+.ar-bbelow .ar-band { color: #8ff0a8; }
+.ar-bnear .ar-band { color: #f6dc94; }
+.ar-babove .ar-band { color: #ff9a8a; }
+.ar-oh { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ar-oh > div { min-width: 0; }
+.ar-oh b { overflow-wrap: anywhere; }
+.ar-oh .ar-ltag { display: flex; }
+.ar-r { color: #fff0c8; }
+.ar-oa { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* pre-fight picker */
+.ar-pick .ar-enemy { display: grid; gap: 4px; padding: 8px; border: 1px solid #ff8a7a66; border-radius: 4px; background: #2a0d1455; }
+.ar-eh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ar-vs { text-align: center; font: 700 20px/1 var(--serif); color: #f0c860; margin: 6px 0; text-shadow: 0 0 8px #f0c86066; }
+.ar-go { margin-top: 10px; flex-wrap: wrap; gap: 6px; }
+
+/* result */
+.ar-result { text-align: center; display: grid; gap: 6px; justify-items: center; min-width: min(320px, 80vw); }
+.ar-rh { font-size: 34px !important; }
+.ar-result.loss .ar-rh { color: #ff9a8a !important; }
+.ar-rchange { display: flex; align-items: center; gap: 12px; }
+.ar-delta { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ar-delta.up { color: #8ff0a8; }
+.ar-delta.down { color: #ff9a8a; }
+.ar-rchange .ar-delta { font-size: 22px; }
+.ar-lchange { color: #f6dc94; font: 600 16px var(--serif); }
+.ar-rew { display: flex; gap: 14px; justify-content: center; font-size: 18px; }
+.ar-gotbox { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.ar-got { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.ar-got img { width: 30px; height: 30px; object-fit: contain; }
+
+/* log */
+.ar-log { display: grid; gap: 6px; }
+.ar-lrow { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid #c79a3e55;
+  border-left: 3px solid #8ff0a8; border-radius: 3px; background: #0b1226dd; }
+.ar-lrow.loss { border-left-color: #ff9a8a; }
+.ar-kind { font-size: 13px; white-space: nowrap; }
+.ar-res { font-weight: 600; }
+.ar-lrow.win .ar-res { color: #8ff0a8; }
+.ar-lrow.loss .ar-res { color: #ff9a8a; }
+.ar-who { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.ar-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-when { font-size: 12px; white-space: nowrap; }
+.ar-lact { display: flex; gap: 4px; align-items: center; }
+
+/* board */
+.ar-board { display: grid; gap: 3px; max-width: 640px; margin: 0 auto; }
+.ar-brow { display: grid; grid-template-columns: 34px 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 3px; background: #0b1226cc; }
+.ar-brow:nth-child(odd) { background: #111a36cc; }
+.ar-brow.you { outline: 1px solid #f0c860; background: #3a2a0a99; }
+.ar-rk { text-align: right; color: #f6dc94; font-variant-numeric: tabular-nums; }
+.ar-bn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+.ar-br { font-variant-numeric: tabular-nums; color: #fff0c8; }
+.ar-gap { text-align: center; color: #c79a3e; }
+
+/* shop */
+.ar-coins { font-size: 18px; }
+.ar-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.ar-item { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 14px 10px 12px; margin: 0; }
+.ar-item.out { opacity: .55; }
+.ar-fams { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.fk button.ar-fam { display: flex; align-items: center; gap: 6px; justify-content: flex-start; }
+.ar-fam img { width: 26px; height: 26px; object-fit: contain; }
+
+/* locked teaser */
+.ar-locked { display: grid; gap: 12px; }
+.ar-gate { display: flex; align-items: center; gap: 14px; }
+.ar-gate h3 { margin: 0 0 4px !important; justify-content: flex-start !important; }
+.ar-gate h3::before, .ar-gate h3::after { display: none; }
+.ar-lock { font-size: 40px; }
+.ar-prog { position: relative; height: 16px; margin-top: 6px; border: 1px solid #c79a3e88; border-radius: 8px; background: #0b1226; overflow: hidden; min-width: 200px; }
+.ar-prog i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #a87522, #f3cf6c); }
+.ar-prog span { position: relative; display: block; text-align: center; font-size: 11.5px; line-height: 16px; color: #fff; text-shadow: 0 1px 1px #000; }
+.ar-teaser { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.ar-leagues { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.ar-leagues > div { display: grid; justify-items: center; gap: 2px; font-size: 12px; }
+
+/* the top tab bar on a phone held upright: nine tabs no longer fit 390 px with readable labels, so the bar scrolls
+   sideways (the landscape rail in compact.css already scrolls) */
+@media (max-width: 520px) and (orientation: portrait) {
+  .tabs { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .fk .tabs .tab { flex: 1 0 58px; }
+}
+
+/* phones */
+@media (max-width: 620px) {
+  .ar-row { grid-template-columns: 1fr; }
+  .ar-row .panel { margin-bottom: 8px; }
+  .ar-side { justify-items: start; text-align: left; }
+  .ar-me { gap: 10px; }
+  .ar-lrow { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .ar-when { grid-column: 1 / 3; }
+  .ar-lact { grid-column: 3 / 5; justify-content: flex-end; }
+  .ar-cards { grid-template-columns: 1fr; }
+  .ar-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ar-tabs { gap: 3px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ar-tabs::-webkit-scrollbar { display: none; }
+  .fk .ar-tabs button { flex: none; padding: 4px 8px; font-size: 13px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .ar-me { padding: 8px 12px; gap: 12px; }
+  .ar-big { font-size: 26px; }
+  .ar-chest, .ar-defbox { margin-bottom: 8px; }
+  .ar-tabs { margin: 0 0 6px; }
+  .fk .ar-tabs button { min-height: 30px; padding: 3px 10px; font-size: 13px; }
+}

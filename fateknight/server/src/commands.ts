@@ -12,14 +12,30 @@ import { AW, B, ITEMS, P, Q, ST, T, TR } from './shared.js';
 import type { BattleState, Profile, Result } from './shared.js';
 import { arr, bool, either, id, int, none, nullable, obj, oneOf, type Check } from './schema.js';
 import type { BattleKind, Claim } from './verify.js';
-import { num } from './schema.js';
+import type { DB } from './db.js';
+import type { SignalKind } from './ledger.js';
+import { ARENA_COMMANDS } from './arena.js';
+import { battleClaim } from './schema.js';
 
 export interface CmdCtx {
   now: number;
   /** battle-finish commands: the server's own end state of the pending battle (verify.ts) */
   final?: BattleState;
+  /** commands that keep state outside the profile (the arena): the database, inside the command's transaction */
+  db: DB;
+  account: string;
+  /** an abuse signal for this account / request */
+  signal: (kind: SignalKind, detail: unknown) => void;
+  /** what the command's `pre` step returned (run outside the transaction) */
+  pre?: unknown;
 }
-export interface Outcome { ok: boolean; ret: unknown }
+/** what a `pre` step may use: runs before the transaction (e.g. re-simulating an arena fight on the worker pool) */
+export interface PreCtx { db: DB; account: string; now: number; verify: (s: BattleState) => Promise<BattleState> }
+export interface Outcome {
+  ok: boolean; ret: unknown;
+  /** a ledger note the command writes itself (e.g. an arena fight's verification) */
+  note?: string;
+}
 export interface CmdDef {
   args: Check;
   /** a game-rule precondition the offline UI enforces before calling (undefined = fine) */
@@ -29,6 +45,10 @@ export interface CmdDef {
   run: (p: Profile, a: never, x: CmdCtx) => Outcome;
   /** a line for the ledger row of an accepted command (e.g. a refine roll and its outcome) */
   note?: (ret: unknown) => string | undefined;
+  /** slow work before the transaction (its result reaches `run` as x.pre; `run` must re-check what it relied on) */
+  pre?: (x: PreCtx, a: never) => Promise<unknown>;
+  /** an accepted command that left the profile as it was does not write a new revision (reads such as the arena board) */
+  mayNoop?: boolean;
 }
 
 // ------------------------------------------------------------------ helpers
@@ -57,11 +77,7 @@ const gearOk = (p: Profile) => (p.run && !T.canChangeGear(p.run) ? 'เปลี
 
 const uuid = id;
 const sheet5 = arr(nullable(id), 5, 5);
-const claim: Check = obj({
-  result: oneOf('win', 'loss'),
-  time: num(0, 100_000),
-  units: arr(obj({ id, hp: num(-1e9, 1e12), alive: bool }), 64),
-}, ['time', 'units']);
+const claim = battleClaim;
 
 /** settle a pending battle with the server's own end state */
 function finishWith(kind: BattleKind, settle: (p: Profile) => unknown) {
@@ -176,6 +192,9 @@ export const COMMANDS: Record<string, CmdDef> = {
   trialStart: { args: obj({ family: id, n: int(1, 100) }), run: (p, a: { family: string; n: number }) => res(TR.startTrial(p, a.family, a.n)) },
   trainingFinish: { args: obj({ claim }), finish: 'training', run: finishWith('training', p => TR.finishTraining(p)) },
   trainingDrop: { args: none, guard: p => (!p.train.battle ? 'ไม่มีการต่อสู้ในลานฝึก' : undefined), run: p => { TR.dropTraining(p); return { ok: true, ret: undefined }; } },
+
+  // arena (src/arena.ts)
+  ...ARENA_COMMANDS,
 };
 
 /** during a climb the UI shows only the run screen: these are the only commands it can send */

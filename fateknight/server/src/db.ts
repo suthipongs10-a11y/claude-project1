@@ -188,6 +188,83 @@ export const MIGRATIONS: string[] = [
     BEGIN SELECT RAISE(ABORT, 'ledger is append-only'); END;
   CREATE INDEX signals_ts ON signals(ts);
   `,
+  // 4: the arena (src/arena.ts, docs/ARENA_DESIGN_TH.md). Ratings, defences and matches live here, not in the
+  // profile JSON, because other players read them; the resources it pays (tickets, coins, gold ...) stay in the profile.
+  `
+  CREATE TABLE arena_players (
+    account_id   TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    pub          TEXT NOT NULL UNIQUE,            -- public id other players see ('p:' + random)
+    name         TEXT NOT NULL,                   -- generated display name (no typed text)
+    renames      INTEGER NOT NULL DEFAULT 0,
+    rating       INTEGER NOT NULL,
+    season       INTEGER NOT NULL,
+    best         INTEGER NOT NULL DEFAULT 0,      -- best league index this season
+    season_fights INTEGER NOT NULL DEFAULT 0,
+    day          INTEGER NOT NULL,                -- arena day of the counters below (06:00 Thai)
+    fights_today INTEGER NOT NULL DEFAULT 0,
+    chest        INTEGER NOT NULL DEFAULT 0,      -- today's chest claimed
+    refreshes    INTEGER NOT NULL DEFAULT 0,
+    week         INTEGER NOT NULL,
+    shop         TEXT NOT NULL DEFAULT '{}',      -- this week's purchases per item
+    def_sheet    TEXT,                            -- JSON sheet of an explicit defence (NULL = the strongest team)
+    def_hash     TEXT,                            -- arena_snaps.hash of the defence as attackers meet it
+    power        INTEGER NOT NULL DEFAULT 0,      -- defence power (shown only)
+    opps         TEXT NOT NULL DEFAULT '[]',      -- the three offered opponents
+    opp_seq      INTEGER NOT NULL DEFAULT 0,
+    season_claim TEXT,                            -- {season, league} waiting to be claimed
+    fights       INTEGER NOT NULL DEFAULT 0,
+    created_at   INTEGER NOT NULL,
+    updated_at   INTEGER NOT NULL
+  );
+  CREATE INDEX arena_players_rating ON arena_players(rating);
+  -- frozen teams (defences and attackers), shared by hash
+  CREATE TABLE arena_snaps (
+    hash        TEXT PRIMARY KEY,
+    data        TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+  );
+  CREATE TABLE arena_matches (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    attacker    TEXT NOT NULL,                    -- account id
+    defender    TEXT NOT NULL,                    -- public id of a player, or a generated player's id
+    def_account TEXT,                             -- account id of a real defender (NULL for generated ones)
+    def_name    TEXT NOT NULL,
+    season      INTEGER NOT NULL,
+    day         INTEGER NOT NULL,
+    seed        TEXT NOT NULL,                    -- server CSPRNG
+    att_hash    TEXT NOT NULL,
+    def_hash    TEXT NOT NULL,
+    rating_a    INTEGER NOT NULL,
+    rating_d    INTEGER NOT NULL,
+    status      TEXT NOT NULL,                    -- pending | done | abandoned
+    won         INTEGER,
+    delta_a     INTEGER,
+    delta_d     INTEGER,
+    end_kind    TEXT,                             -- ko | time
+    revenge_of  INTEGER,                          -- the lost defence this attack avenges (free of the pair limit)
+    revenged    INTEGER NOT NULL DEFAULT 0,
+    started_at  INTEGER NOT NULL,
+    ended_at    INTEGER,
+    verify_ms   INTEGER
+  );
+  CREATE INDEX arena_matches_attacker ON arena_matches(attacker, started_at);
+  CREATE INDEX arena_matches_defender ON arena_matches(def_account, started_at);
+  CREATE INDEX arena_matches_pair ON arena_matches(attacker, day, defender);
+  CREATE INDEX arena_matches_pending ON arena_matches(status, started_at);
+  -- generated players' rating changes this season (server-wide ladder)
+  CREATE TABLE arena_bot_adj (
+    season      INTEGER NOT NULL,
+    bot         TEXT NOT NULL,
+    adj         INTEGER NOT NULL,
+    PRIMARY KEY (season, bot)
+  );
+  -- one row: the season every player row has been rolled to
+  CREATE TABLE arena_season (
+    id          INTEGER PRIMARY KEY CHECK (id = 1),
+    season      INTEGER NOT NULL,
+    rolled_at   INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

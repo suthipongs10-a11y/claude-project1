@@ -17,6 +17,9 @@
  *   control   melee control knights vs bosses (break / delay) next to a plain damage dealer (--cands K033,K065 to pick)
  *   deep      natural-mix teams with level = floor at every stretch boss, plus rarity 1 / 4 teams
  *   awaken    ★5-awakened low-rarity teams vs one rarity higher at low levels (camp spar)
+ *   arena     every family's mono team + mixed teams against each other in the arena fight (core/arena.ts) at an
+ *             equal level (default L30 rarity 2 with typical gear; --level / --rarity), win matrix, teams over 65% /
+ *             under 35% flagged, and the attacker / defender split (also each team against itself)
  *   bosses    every implemented boss at its intended level (natural mix)
  *   floors    every regular encounter of every stretch on its own floor (natural mix, level = floor)
  *   tower     every mini-boss and big boss from floor 5 (or --from F) to 100 at level = floor (natural mix + ref party),
@@ -51,6 +54,7 @@ import { stretchOf } from '../src/game/stretches';
 import { stageEncounter, TRIAL_STAGES, trialFamilies } from '../src/core/trials';
 import { branchesAt, hasTree, TREE_NODES, type SkillProg } from '../src/core/skilltree';
 import * as ITEMS from '../src/core/items';
+import { ARENA, createPvp, snapOf } from '../src/core/arena';
 
 // ------------------------------------------------------------------ jobs
 interface TeamSpec {
@@ -73,6 +77,8 @@ interface TeamSpec {
   syn?: string[];
 }
 interface Job { team: TeamSpec; enc: string; floor: number; seed: string; vs?: TeamSpec;
+  /** with `vs`: an arena fight (core/arena.ts createPvp: snapshots, 90 s limit) instead of a camp spar */
+  pvp?: boolean;
   /** class id whose own output (damage + healing) is reported as Res.own */
   focus?: string }
 interface Res { win: boolean; time: number; bossLeft: number; breaks?: number; held?: number;
@@ -83,7 +89,9 @@ interface Res { win: boolean; time: number; bossLeft: number; breaks?: number; h
   /** twin fights: the surviving twin's HP share when the first one fell (1 = the first never fell) */
   twinLeft?: number;
   /** the focus knight's damage + healing (its minions included) per second of fight */
-  own?: number }
+  own?: number;
+  /** arena: the attacking side (left) won / the fight hit the time limit / exact HP tie (goes to the defender) */
+  attWon?: boolean; timeout?: boolean; tie?: boolean }
 
 const REF = ['K003', 'K001', 'K031', 'K021', 'K062'];
 
@@ -154,6 +162,15 @@ function arrangeSlots(ids: string[]): number[] {
 }
 
 function run(j: Job): Res {
+  if (j.vs && j.pvp) {
+    // A attacks on even seeds, defends on odd ones (the attacker / defender roles cancel out of A's win rate)
+    const swap = /[13579]$/.test(j.seed);
+    const a = snapOf(buildTeam(j.team, j.seed)), b = snapOf(buildTeam(j.vs, j.seed));
+    const s = createPvp(swap ? b : a, swap ? a : b, `pvp-${j.seed}`);
+    simulate(s, ARENA.fight.limit + 5);
+    const attWon = s.result === 'win';
+    return { win: attWon !== swap, time: s.time, bossLeft: 0, attWon, timeout: s.pvp?.end === 'time', tie: s.pvp?.a === s.pvp?.b };
+  }
   if (j.vs) {
     // the same rolls on both sides: only rarity / awakening differ (sides swap every other seed)
     const swap = /[13579]$/.test(j.seed);
@@ -642,6 +659,63 @@ async function reportAwaken() {
   OUT.awaken = Object.fromEntries(m);
 }
 
+/**
+ * arena: every family's mono team and a few standard mixed teams against each other in the arena fight
+ * (core/arena.ts: snapshots, mirrored defender, 90 s limit, HP-share time-out, tie -> defender), all at the same
+ * level / rarity / typical gear. Side roles alternate by seed. Then each team against itself: the attacker /
+ * defender split (no structural side advantage = about 50%, minus the exact ties the defender keeps).
+ */
+async function reportArena(level = 30, rarity = 2) {
+  const gear = { q: 1, plus: 3, floor: level };
+  const teams: [string, TeamSpec][] = [];
+  for (const [f, ids] of families()) {
+    if (ids.length < 5) continue;
+    const r = new Rng(seedState(`arena-lineup-${f}`));
+    const pool = ids.slice();
+    const pick: string[] = [];
+    while (pick.length < 5) pick.push(pool.splice(Math.floor(r.next() * pool.length), 1)[0]);
+    teams.push([f, { classes: arrange(pick), level, rarity, growth: 'B', gear }]);
+  }
+  teams.push(['REF', { classes: REF, level, rarity, growth: 'B', gear }]);
+  for (let i = 0; i < 3; i++) {
+    const r = new Rng(seedState(`arena-mix-${i}`));
+    teams.push([`MIX${i + 1}`, { classes: arrange(Array.from({ length: 5 }, () => r.pick(SUMMON_POOL))), level, rarity, growth: 'B', gear }]);
+  }
+  const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
+  for (let i = 0; i < teams.length; i++) for (let j = i + 1; j < teams.length; j++)
+    specs.push({ key: `${teams[i][0]}|${teams[j][0]}`, job: { team: teams[i][1], vs: teams[j][1], pvp: true, enc: '', floor: 1 } });
+  for (const [k, t] of teams) specs.push({ key: `${k}|self`, job: { team: t, vs: t, pvp: true, enc: '', floor: 1 } });
+  const raw = await batchRaw(specs);
+  const names = teams.map(t => t[0]);
+  const rate = (a: string, b: string) => {
+    const k = raw.get(`${a}|${b}`), back = raw.get(`${b}|${a}`);
+    if (k) return k.filter(r => r.win).length / k.length;
+    return back ? 1 - back.filter(r => r.win).length / back.length : NaN;
+  };
+  console.log(`\n## Arena (L${level}, rarity ${rarity}, growth B, gear q${gear.q} +${gear.plus}; n=${N} per pair, sides alternate)\n`);
+  console.log('| team | line-up | win vs all others | worst match-up | best match-up |\n|---|---|---|---|---|');
+  const overall: Record<string, number> = {};
+  for (const [a, t] of teams) {
+    const rs = names.filter(b => b !== a).map(b => [b, rate(a, b)] as [string, number]).sort((x, y) => x[1] - y[1]);
+    const mean = rs.reduce((s0, x) => s0 + x[1], 0) / rs.length;
+    overall[a] = mean;
+    const flag = mean > 0.65 ? ' ▲' : mean < 0.35 ? ' ▼' : '';
+    console.log(`| ${a}${flag} | ${(t.classes as string[]).join(' ')} | ${pct(mean)} | ${rs[0][0]} ${pct(rs[0][1])} | ${rs[rs.length - 1][0]} ${pct(rs[rs.length - 1][1])} |`);
+  }
+  console.log(`\nflagged (>65% or <35% against the field): ${Object.entries(overall).filter(([, x]) => x > 0.65 || x < 0.35).map(([k, x]) => `${k} ${pct(x)}`).join(', ') || 'none'}`);
+  // win matrix (row team's win rate against the column team)
+  console.log(`\n### Win matrix (row vs column)\n\n| | ${names.join(' | ')} |\n|---|${names.map(() => '---').join('|')}|`);
+  for (const a of names) console.log(`| ${a} | ${names.map(b => (a === b ? '—' : pct(rate(a, b)))).join(' | ')} |`);
+  // sides: every fight of the report (mixed pairs and mirrors), by role
+  const all = [...raw.values()].flat();
+  const self = names.flatMap(k => raw.get(`${k}|self`)!);
+  const share = (rs: Res[]) => rs.filter(r => r.attWon).length / rs.length;
+  console.log(`\n### Attacker / defender\n\n| fights | attacker wins | timeouts | exact ties (defender keeps) | mean length |\n|---|---|---|---|---|`);
+  for (const [label, rs] of [['all pairs', all], ['mirror (same team both sides)', self]] as const)
+    console.log(`| ${label} (${rs.length}) | ${pct(share(rs))} | ${pct(rs.filter(r => r.timeout).length / rs.length)} | ${rs.filter(r => r.tie).length} | ${sec(rs.reduce((s0, r) => s0 + r.time, 0) / rs.length)} |`);
+  OUT.arena = { overall, attackerShare: share(all), mirrorAttackerShare: share(self), ties: all.filter(r => r.tie).length, timeouts: all.filter(r => r.timeout).length / all.length };
+}
+
 // ------------------------------------------------------------------ skill levels / branches
 /** a knight's tracks at Lv5 with the picks spelled s3 s5 u3 u5 (e.g. 'ABBA'); 'L1' = untouched */
 const prog = (code: string): SkillProg | undefined => {
@@ -823,6 +897,7 @@ async function main() {
   if (all || what === 'tower') { const fi = args.indexOf('--from'); await reportTower(fi >= 0 ? Number(args[fi + 1]) : 5); }
   if (all || what === 'gimmick') await reportGimmick();
   if (all || what === 'awaken') await reportAwaken();
+  if (all || what === 'arena') await reportArena(LEVEL === 10 && li < 0 ? 30 : LEVEL, typeof RARITY === 'number' && ri >= 0 ? RARITY : 2);
   if (what === 'skcodes') {
     const g = (f: string) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1].split(',') : []; };
     ONLY = g('--only'); CODES = g('--codes'); FK = g('--fk'); if (g('--l10').length) L10 = Number(g('--l10')[0]); if (g('--l40').length) L40 = Number(g('--l40')[0]);

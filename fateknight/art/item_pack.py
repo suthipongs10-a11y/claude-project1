@@ -17,6 +17,8 @@ Sources (PNG, any size: delivered as 384x384 items, 768x1152 smith poses, 768x76
         quest_seal_<tier>   personal / city / empire seals  one shared crop, 146x192
         writ_<...>          sealed / open writs, found writ 256x256
         chest_weekly        weekly chest                    160x160
+        arena_league_<id>   arena league badges (copper .. god)   one shared crop, 138x160
+        tab_arena           the arena tab icon              128x128
       A set that shares a crop is cut from the union of its members' boxes, so every member keeps the same
       frame (the letter / emblem centre stays put and SS's wings do not shrink its hexagon).
 
@@ -143,6 +145,10 @@ QUEST_SETS = {
     'quest_seal_': (True, 192, 0.76, 80),
     'writ_': (False, 256, None, 78),
     'chest_': (False, 160, None, 80),
+    # the arena tab (game/src/ui/arenaUi.ts, prompts/Arena-Prompts.md): seven league badges on one shared crop,
+    # and the arena's own tab icon (the same 128x128 as the other tab_* icons)
+    'arena_league_': (True, 160, 0.86, 84),
+    'tab_arena': (False, 128, None, 82),
 }
 
 

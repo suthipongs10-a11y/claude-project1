@@ -163,6 +163,14 @@ export interface BattleState {
   /** the time the current fight started (quest waves restart it, core/questBattle.ts): the rage and the
    *  time limit count from here. Unset = 0 (every other fight) */
   clock0?: number;
+  /**
+   * Player-vs-player arena fight (core/arena.ts): the 'p' side is the attacker, the 'e' side the defender's
+   * knights. Ends when a side's knights are all down or at `limit` seconds of fight; then the side with the
+   * larger share of its knights' max HP still standing wins, and an exact tie (both sides falling on the same
+   * tick included) goes to the defender. `end`, `a` and `b` record how it ended (attacker / defender HP share).
+   * Unset = every other fight, whose end check is untouched.
+   */
+  pvp?: { limit: number; end?: 'ko' | 'time'; a?: number; b?: number };
 }
 
 export type BattleEvent =
@@ -1400,7 +1408,8 @@ export function tick(s: BattleState): BattleEvent[] {
   });
 
   // end check: the foe's own fighters must all fall (a boss's brood does not keep the fight going)
-  if (!knights(s, 'e').length) {
+  if (s.pvp) pvpEnd(s, clock, ev);
+  else if (!knights(s, 'e').length) {
     s.result = 'win';
     for (const m of living(s, 'e')) dismiss(s, m, ev);
   }
@@ -1409,6 +1418,31 @@ export function tick(s: BattleState): BattleEvent[] {
   if (s.result) { s.phase = 'done'; ev.push({ t: 'end', result: s.result }); }
   s.rng = rng.state;
   return ev;
+}
+
+/** share of a side's knights' max HP still standing (minions never count) */
+export function hpShare(s: BattleState, side: Side): number {
+  let hp = 0, max = 0;
+  for (const u of s.units) {
+    if (u.side !== side || u.minion) continue;
+    max += u.maxHp;
+    if (u.alive) hp += Math.max(0, u.hp);
+  }
+  return max > 0 ? hp / max : 0;
+}
+
+/** the arena's end rule (BattleState.pvp): a knock-out or the time limit, then the HP shares decide */
+function pvpEnd(s: BattleState, clock: number, ev: BattleEvent[]) {
+  const pv = s.pvp!;
+  const a = knights(s, 'p').length, b = knights(s, 'e').length;
+  if (a && b && clock < pv.limit) return;
+  pv.end = a && b ? 'time' : 'ko';
+  pv.a = hpShare(s, 'p');
+  pv.b = hpShare(s, 'e');
+  // the defender keeps an exact tie (two empty sides on one tick included)
+  s.result = pv.a > pv.b ? 'win' : 'loss';
+  // the losers' minions leave with them (their knights stay on the field after a time-out)
+  for (const m of living(s, s.result === 'win' ? 'e' : 'p')) if (m.minion) dismiss(s, m, ev);
 }
 
 /** Advance by `seconds` of game time (fixed ticks). */

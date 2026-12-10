@@ -23,6 +23,7 @@ import { Rng, seedState, type RngState } from '../core/rng';
 import { hasTree, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, type Branch, type Node, type TrackKey } from '../core/skilltree';
 import type { RunState } from './tower';
 import type { QuestSave } from './quests';
+import type { ArenaSave } from './arena';
 import { familyPool, isStoneFamily, retroStones, stoneName, stonesOf } from './stones';
 import { isRarityStone, normalizeRarityStones, rarityStoneName, rarityStonePull, rarityStonesOf, retroRarityStones, spendRarityStone } from './rarityStones';
 
@@ -51,7 +52,9 @@ export interface Resources { gold: number; shards: number; crystals: number; exp
   bossCore: number;
   /** refine (core/refine.ts): แร่โอริเดียน (+6..+8), แร่ดาวตก (+9..+10), ยันต์ช่างตีเหล็ก (failure protection).
    *  `ore` above is the common แร่เหล็กกล้า (+1..+5, fusion, barracks) */
-  oreRare: number; oreStar: number; smithCharm: number }
+  oreRare: number; oreStar: number; smithCharm: number;
+  /** อารีน่า (game/arena.ts): เหรียญอารีน่า (the arena shop's currency) and arena tickets (one per attack) */
+  arenaCoin: number; arenaTicket: number }
 
 export interface Profile {
   v: 1;
@@ -87,6 +90,8 @@ export interface Profile {
   evSeen?: string[];
   /** ภารกิจ (game/quests.ts owns it; created on first use, so old saves need nothing) */
   quests?: QuestSave;
+  /** อารีน่า, offline mode only (game/arena.ts owns it; created on first use). Online, the server keeps the arena */
+  arena?: ArenaSave;
 }
 
 /** the training grounds part of the save (game/training.ts owns the rules) */
@@ -151,7 +156,7 @@ export function toRec(p: Profile, k: KnightInstance): KnightRec {
 export function newProfile(seed = 'fk-' + Date.now().toString(36)): Profile {
   const p: Profile = {
     v: 1, seed, rng: seedState(seed), uid: 1,
-    res: { gold: 400, shards: 200, crystals: 0, expCrystals: 3, ore: 8, legacy: 0, recallSeals: 1, fateStones: 0, bossCore: 0, oreRare: 0, oreStar: 0, smithCharm: 0 },
+    res: { gold: 400, shards: 200, crystals: 0, expCrystals: 3, ore: 8, legacy: 0, recallSeals: 1, fateStones: 0, bossCore: 0, oreRare: 0, oreStar: 0, smithCharm: 0, arenaCoin: 0, arenaTicket: 0 },
     roster: [], rosterCap: 12, items: [], formation: [null, null, null, null, null],
     pity: { sinceEpic: 0, sinceLegend: 0 }, research: {}, fallen: [], caches: [],
     stats: { runs: 0, clears: 0, highestFloor: 0, summons: 0, bossFirstClear: false, wipes: 0 },
@@ -735,6 +740,8 @@ export function migrateProfile(p: Profile): string[] {
   if (p.run) p.run.loot.bossCore ??= 0;
   // refine ores and charms (saves from before the refine system)
   p.res.oreRare ??= 0; p.res.oreStar ??= 0; p.res.smithCharm ??= 0;
+  // arena coins and tickets (saves from before the arena)
+  p.res.arenaCoin ??= 0; p.res.arenaTicket ??= 0;
   if (p.run) { p.run.loot.oreRare ??= 0; p.run.loot.oreStar ??= 0; p.run.loot.smithCharm ??= 0; }
   // training grounds + awakening (saves from before they existed)
   p.train ??= newTraining();

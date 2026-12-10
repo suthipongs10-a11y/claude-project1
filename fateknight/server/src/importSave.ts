@@ -55,6 +55,10 @@ export function importCaps(R: number, F: number, fallen: number) {
       oreRare: 40 + 4 * runs,
       oreStar: 15 + Math.floor(F / 10) * 2 + runs,
       smithCharm: 8 + Math.floor(F / 10) + Math.floor(runs / 5),
+      // arena (core/arena.ts): the offline arena is a sandbox against generated teams; a save may bring a small
+      // purse of its coins (600 = the ?gift=arena tester link) and a day or two of tickets, nothing more
+      arenaCoin: 2_000,
+      arenaTicket: 20,
     } as Record<string, number>,
     stonesTotal: 30 + F,
     rarityStonesTotal: 8 + Math.floor(F / 10) * 2,
@@ -206,6 +210,8 @@ export function checkImport(data: unknown, schema: number): ImportResult {
   q.held = [];
   delete q.board; delete q.daily; delete q.weekly;
   q.battle = undefined;
+  // the offline arena (rating, log, generated ladder) has nothing the online arena can use: it starts fresh
+  if (p.arena) { delete p.arena; out.notes.push('offline arena record not carried over (the online arena starts at 1000)'); }
   const oldSeed = p.seed;
   p.seed = newSecretSeed();
   p.rng = freshRng();

@@ -6,6 +6,7 @@
 import { performance } from 'node:perf_hooks';
 import { runToEnd } from '../src/verify.js';
 import { questFight, towerFight, veteran } from '../tests/fixtures.js';
+import { A } from '../src/shared.js';
 import type { BattleState } from '../src/shared.js';
 
 const N = Number(process.argv[2] || 6);
@@ -26,6 +27,8 @@ for (let i = 0; i < N; i++) {
   for (const f of [3, 8, 15, 27, 38, 55]) add('tower regular', time(towerFight(veteran(`b${i}f${f}`, f), f, 'battle')));
   for (const f of [5, 10, 20, 30, 40, 60]) add('tower boss', time(towerFight(veteran(`b${i}x${f}`, f), f, 'boss')));
   for (const f of [8, 20, 35]) add('quest', time(questFight(veteran(`q${i}f${f}`, f), Date.UTC(2026, 11, 10, 3) + i * 43_200_000)));
+  // arena: two five-knight teams near the same rating, up to the 90 s limit (src/arena.ts arenaFinish)
+  for (const r of [1000, 1300, 1600, 2000, 2400]) add('arena', time(A.createPvp(A.botSnap(`ba${i}r${r}`, r), A.botSnap(`bd${i}r${r}`, r + 40), `bench|${i}|${r}`)));
 }
 const out: Record<string, unknown> = {};
 for (const k of Object.keys(groups)) out[k] = { ...stats(groups[k]), gameSecondsMedian: stats(secs[k]).medianMs };

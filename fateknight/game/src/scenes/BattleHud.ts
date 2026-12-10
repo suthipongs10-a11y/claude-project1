@@ -369,7 +369,8 @@ export class BattleHud {
   update(st: BattleState) {
     const g = this.g.clear();
     const now = this.scene.time.now, dt = Math.min(0.1, this.scene.game.loop.delta / 1000);
-    const t = Math.floor(st.time);
+    // an arena fight counts down to its time limit (core/arena.ts); everything else counts up
+    const t = st.pvp ? Math.max(0, Math.ceil(st.pvp.limit - st.time)) : Math.floor(st.time);
     const clk = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     if (clk !== this.clockS) { this.clockS = clk; this.clock.setText(`⏱ ${clk}`); }
     if (this.foes) {

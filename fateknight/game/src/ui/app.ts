@@ -55,11 +55,18 @@ import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
 
-type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train' | 'quest';
+import { arenaEnter, arenaFightEnded, initArenaUi, viewArena } from './arenaUi';
+import { giftArena, GIFT_ARENA } from '../game/arena';
+import { ARENA, createPvp, type MatchInit } from '../core/arena';
+
+type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train' | 'quest' | 'arena';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
   ['smith', 'ช่างตีเหล็ก', 'tab_forge'], ['fallen', 'สุสาน', 'tab_crypt'], ['dex', 'สมุดอัศวิน', 'crest_fateknight']];
 TABS.splice(1, 0, ['train', 'ลานฝึก', 'node_battle']);
 TABS.splice(1, 0, ['quest', 'ภารกิจ', 'quest_seal_city']);
+// อารีน่า after ลานฝึก (the rail had room: 9 tabs x 40 px fit a 390 px phone held sideways). Own icon once delivered
+// (art/prompts/Arena-Prompts.md: tab_arena), until then the elite-fight node
+TABS.splice(3, 0, ['arena', 'อารีน่า', hasArt('tab_arena') ? 'tab_arena' : 'node_elite']);
 /** illustrated UI art lives under /ui-art (served from its own host in production; never import it through Vite) */
 const ART = '/ui-art/';
 type ResKey = keyof Resources;
@@ -72,12 +79,18 @@ const REFINE_IMG: Record<'oreRare' | 'oreStar' | 'smithCharm', [own: string, sta
   oreRare: ['res_ore_oridian', 'res_ore'], oreStar: ['res_ore_meteor', 'res_ore'], smithCharm: ['res_smith_charm', 'res_seal'],
 };
 const refineImg = (k: keyof typeof REFINE_IMG) => (hasArt(REFINE_IMG[k][0]) ? REFINE_IMG[k][0] : REFINE_IMG[k][1]);
+/** arena coin / ticket: own icons once delivered (art/prompts/Arena-Prompts.md); until then the gold coin / the recall seal
+ *  with a tint (.t-acoin / .t-aticket in arena.css) */
+const ARENA_IMG: Record<'arenaCoin' | 'arenaTicket', [own: string, stand: string]> = {
+  arenaCoin: ['res_arena_coin', 'res_gold'], arenaTicket: ['res_arena_ticket', 'res_seal'],
+};
+const arenaImg = (k: keyof typeof ARENA_IMG) => (hasArt(ARENA_IMG[k][0]) ? ARENA_IMG[k][0] : ARENA_IMG[k][1]);
 const RES_IMG: Record<ResKey, string> = { gold: 'res_gold', shards: 'res_soulstone', expCrystals: 'res_crystal', crystals: 'res_crystal', ore: 'res_ore', legacy: 'res_legacy', recallSeals: 'res_seal', fateStones: 'res_fate', bossCore: BOSS_CORE_IMG,
-  oreRare: refineImg('oreRare'), oreStar: refineImg('oreStar'), smithCharm: refineImg('smithCharm') };
+  oreRare: refineImg('oreRare'), oreStar: refineImg('oreStar'), smithCharm: refineImg('smithCharm'), arenaCoin: arenaImg('arenaCoin'), arenaTicket: arenaImg('arenaTicket') };
 const RES_NAME: Record<ResKey, string> = { gold: 'Gold', shards: 'หินวิญญาณ', expCrystals: 'EXP Crystal', crystals: 'Soul Crystal', ore: 'แร่', legacy: 'Legacy Soul', recallSeals: 'Recall Seal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม',
-  oreRare: 'แร่โอริเดียน', oreStar: 'แร่ดาวตก', smithCharm: 'ยันต์ช่างตีเหล็ก' };
+  oreRare: 'แร่โอริเดียน', oreStar: 'แร่ดาวตก', smithCharm: 'ยันต์ช่างตีเหล็ก', arenaCoin: 'เหรียญอารีน่า', arenaTicket: 'ตั๋วอารีน่า' };
 /** tint class of a refine icon while it is a stand-in */
-const RES_TINT: Partial<Record<ResKey, string>> = { oreRare: '.t-rare', oreStar: '.t-star', smithCharm: '.t-charm' };
+const RES_TINT: Partial<Record<ResKey, string>> = { oreRare: '.t-rare', oreStar: '.t-star', smithCharm: '.t-charm', arenaCoin: '.t-acoin', arenaTicket: '.t-aticket' };
 /** the special power block of an item (gold name, warm description; red edge at divine) */
 const powerLine = (pw: ItemPower | undefined, _q: number, guide = false) => powerEl(pw, guide);
 const NODE_IMG: Record<string, string> = { battle: 'node_battle', elite: 'node_elite', boss: 'node_boss', rest: 'node_rest', event: 'node_event', shop: 'node_shop', recovery: 'node_treasure' };
@@ -118,7 +131,8 @@ function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
 
 /** small resource icon (replaces the old emoji labels) */
 function res(k: ResKey, size = 18): HTMLElement {
-  const tint = RES_TINT[k] && RES_IMG[k] === REFINE_IMG[k as keyof typeof REFINE_IMG][1] ? RES_TINT[k] : '';
+  const stand = (REFINE_IMG as Record<string, [string, string]>)[k] ?? (ARENA_IMG as Record<string, [string, string]>)[k];
+  const tint = RES_TINT[k] && stand && RES_IMG[k] === stand[1] ? RES_TINT[k] : '';
   return h('img.resi' + (k === 'crystals' ? '.soulc' : k === 'bossCore' && RES_IMG.bossCore === 'res_crystal' ? '.bcore' : tint ?? ''), { src: `${ART}${RES_IMG[k]}.webp`, alt: RES_NAME[k], title: RES_NAME[k], style: `width:${size}px;height:${size}px` });
 }
 /** icon + amount */
@@ -160,6 +174,7 @@ initSkillUi({ h, res, cost });
 initStonesUi({ h });
 initEventUi({ h });
 initQuestUi({ h, amt, banner });
+initArenaUi({ h, amt, res, banner, art });
 
 /** the battle gear aura, echoed as a CSS glow around the knight's portrait (knight modal) */
 function gearAura(el: HTMLElement, g: { wPlus: number; wQuality: number; setMin: number; setFull: boolean }): HTMLElement {
@@ -227,7 +242,8 @@ export class App {
   /** pre-release tester links: ?gift=soul10000 (+10,000 soul stones), ?gift=camp40 (barracks to 40 slots),
    *  ?gift=stones (2 family stones of every family), ?gift=rstones (1 of each of the 4 rarity stones, Epic..Divine),
    *  ?gift=quests (one empire writ + a fresh city board and today's accepts back),
-   *  ?gift=refine (gold, ores, blacksmith charms and three epic +5 items to try the risky refine levels). Remove before public launch. */
+   *  ?gift=refine (gold, ores, blacksmith charms and three epic +5 items to try the risky refine levels),
+   *  ?gift=arena (opens the arena whatever the floor, tickets, arena coins, five geared knights). Remove before public launch. */
   private testerGift() {
     const u = new URL(location.href), g = u.searchParams.get('gift');
     if (!g) return;
@@ -240,6 +256,10 @@ export class App {
       const its = giftRefine(this.p), G = GIFT_REFINE;
       this.tab = 'smith'; this.smithMode = 'enhance'; this.smithSel = its[0]?.id;
       msg = `ได้รับชุดทดสอบตีบวก: ${G.gold.toLocaleString('en-US')} Gold, แร่ ${G.ore}, แร่โอริเดียน ${G.oreRare}, แร่ดาวตก ${G.oreStar}, ยันต์ช่างตีเหล็ก ${G.smithCharm} และอุปกรณ์ +${G.plus} ${its.length} ชิ้น (ลิงก์ทดสอบ)`;
+    } else if (g === 'arena') {
+      const r = giftArena(this.p), G = GIFT_ARENA;
+      this.tab = 'arena'; arenaEnter();
+      msg = `เปิดอารีน่า (ลิงก์ทดสอบ): ตั๋ว ${G.tickets} ใบ, เหรียญอารีน่า ${G.coins}, อัศวิน ${r.knights.length} คน Lv.${G.level} พร้อมอุปกรณ์ ${r.items} ชิ้น`;
     } else if (g === 'quests') { const w = giftQuests(this.p, questNow()); this.tab = 'quest'; setQuestMode('file'); msg = `ได้รับใบภารกิจจักรวรรดิ${w ? ` "${w.title}" (${w.rank})` : ''} และกระดานเมืองใหม่ (ลิงก์ทดสอบ)`; }
     u.searchParams.delete('gift');
     history.replaceState(null, '', u.pathname + u.search + u.hash); // so a refresh does not grant it again
@@ -285,7 +305,7 @@ export class App {
   private afterResync() {
     if (!this.root.classList.contains('hidden')) { this.closeModal(); this.render(); return; }
     // a battle screen whose fight the server has already settled (or never had): back to the hub
-    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle) this.showHub();
+    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight) this.showHub();
   }
 
   toast(msg: string, bad = false) {
@@ -340,7 +360,33 @@ export class App {
     this.switchScene('battle', init);
   }
 
+  /** อารีน่า: an attack (or a replay) in the normal battle scene; the fight lives on the screen only, the save
+   *  (offline p.arena / the server) keeps the match it came from */
+  private arenaFight?: { m: MatchInit; replay: boolean; state: BattleState };
+  launchArena(m: MatchInit, replay: boolean) {
+    const state = createPvp(m.att, m.def, m.seed);
+    this.arenaFight = { m, replay, state };
+    const init: BattleInit = {
+      state, safe: true, bg: 'battle_hall',
+      title: `${m.a.name} ปะทะ ${m.d.name}`,
+      sub: replay ? 'อารีน่า • ภาพย้อนหลัง' : `อารีน่า • ${ARENA.fight.limit} วินาที`,
+    };
+    this.tab = 'arena';
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('battle', init);
+  }
+  private onArenaDone() {
+    const f = this.arenaFight!;
+    this.arenaFight = undefined;
+    this.tab = 'arena';
+    this.showHub();
+    arenaFightEnded(this, f.m, f.replay, f.state);
+  }
+
   private onBattleDone() {
+    if (this.arenaFight) return this.onArenaDone();
     if (this.p.quests?.battle) return this.onQuestDone();
     if (this.p.train.battle) return this.onTrainingDone();
     const b = this.p.run?.battle;
@@ -442,6 +488,8 @@ export class App {
         r.oreRare ? chip('oreRare', 'แร่โอริเดียน (ตีบวก +6 ถึง +8)') : null,
         r.oreStar ? chip('oreStar', 'แร่ดาวตก (ตีบวก +9 ถึง +10)') : null,
         r.smithCharm ? chip('smithCharm', 'ยันต์ช่างตีเหล็ก (กันไอเทมลดขั้นเมื่อตีไม่ติด)') : null,
+        r.arenaCoin ? chip('arenaCoin', 'เหรียญอารีน่า (ร้านค้าอารีน่า)') : null,
+        this.tab === 'arena' && r.arenaTicket ? chip('arenaTicket', 'ตั๋วอารีน่า (ท้าประลอง 1 ครั้ง)') : null,
         stoneChip(this),
       ),
       netBadge(this),
@@ -459,7 +507,7 @@ export class App {
           h('img', { src: `${ART}${icon}.webp`, alt: '' }), h('span', {}, label),
           id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null,
           id === 'quest' && qDot ? h('span.dot.qd', {}, qDot) : null)));
-      body = this.tab === 'quest' ? viewQuests(this) : this.tab === 'train' ? (this.online ? h('div.dim', { style: 'padding:24px' }, 'ลานฝึกยังไม่เปิดในโหมดออนไลน์ — กำลังย้ายมาเร็ว ๆ นี้') : viewTraining(this)) : this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
+      body = this.tab === 'arena' ? viewArena(this) : this.tab === 'quest' ? viewQuests(this) :this.tab === 'train' ? (this.online ? h('div.dim', { style: 'padding:24px' }, 'ลานฝึกยังไม่เปิดในโหมดออนไลน์ — กำลังย้ายมาเร็ว ๆ นี้') : viewTraining(this)) : this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
         : this.tab === 'smith' ? this.viewSmith() : this.tab === 'dex' ? this.viewDex() : this.viewFallen();
     }
     this.root.dataset.scene = inRun ? 'run' : this.tab;
@@ -631,6 +679,7 @@ export class App {
   setTab(id: Tab) {
     const was = this.tab;
     this.tab = id;
+    if (id === 'arena' && was !== 'arena') arenaEnter();
     if ((was === 'summon') !== (id === 'summon') && !this.p.run) this.showHub();
     else this.render();
   }

@@ -35,3 +35,10 @@ export const obj = (shape: Record<string, Check>, optional: string[] = []): Chec
   return undefined;
 };
 export const none = obj({});
+
+/** what a client reports about the end of a fight (verify.ts Claim): compared with the server's run, never trusted */
+export const battleClaim: Check = obj({
+  result: oneOf('win', 'loss'),
+  time: num(0, 100_000),
+  units: arr(obj({ id, hp: num(-1e9, 1e12), alive: bool }), 64),
+}, ['time', 'units']);

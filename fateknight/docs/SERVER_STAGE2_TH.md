@@ -35,6 +35,7 @@
 | `signals` | สัญญาณผิดปกติ (บันทึกอย่างเดียว) |
 | `ip_bans`, `accounts.banned/ban_reason/ip_hash` | การแบน |
 | `imports` | ลายนิ้วมือของเซฟที่เคยย้ายขึ้นแล้ว (กันย้ายเซฟเดียวเข้าหลายบัญชี) |
+| `arena_players`, `arena_snaps`, `arena_matches`, `arena_bot_adj`, `arena_season` | **migration v4** อารีน่า: คะแนน/ตัวนับต่อผู้เล่น, snapshot ทีมตาม hash, ทุกนัดพร้อม seed และ snapshot ทั้งสองฝั่ง, คะแนนผู้เล่นจำลอง, ฤดูกาลปัจจุบัน (ดู `docs/ARENA_DESIGN_TH.md` ข้อ 8) |
 
 ความลับ: โปรไฟล์บนเซิร์ฟเวอร์มี `seed` ลับ (`srv-…`) และ `rng` — ไคลเอนต์เห็น `rng` เป็นศูนย์ และเห็น seed เป็นชื่อแฝง `pub-…`
 (ทุกที่ที่ seed ฝังอยู่ เช่น id ใบภารกิจ) ก่อนทุกคำสั่ง RNG ถูกตั้งใหม่จาก CSPRNG ของ OS จึงทำนายผลล่วงหน้าไม่ได้แม้รู้สถานะเก่า
@@ -50,6 +51,12 @@
    → RNG ใหม่ → guard (ลำดับคำสั่งที่ UI ปกติทำไม่ได้ → ปฏิเสธ + สัญญาณ `impossible_sequence`) → ฟังก์ชันเกม → บันทึก `rev+1` → ledger → idempotency
 7. ตอบ `{ ok, rev, ret, msg, delta: { set, del }, verify? }` — `ret` คือค่าที่ฟังก์ชันเกมคืน (รูปเดียวกับออฟไลน์), `delta` คือส่วนบนสุดของโปรไฟล์ที่เปลี่ยน
    ถ้ากฎเกมไม่ยอม (เงินไม่พอ ฯลฯ) ได้ 200 `ok:false` + ข้อความไทย และ ledger บันทึก `ok=0`
+
+ส่วนเสริมที่อารีน่าใช้ (`CmdDef` ใน `commands.ts`, `engine.ts`):
+- `pre(ctx)` — งานหนักก่อน transaction (อารีน่า: จำลองนัดซ้ำบน worker pool) ผลส่งต่อให้ `run` ผ่าน `ctx.pre`
+- `run` ถูกห่อด้วย savepoint: คำสั่งที่ถูกปฏิเสธ (`ok:false`) ย้อนการเขียนตารางอื่นนอกโปรไฟล์ (ตารางอารีน่า) ทั้งหมด
+- `mayNoop` — คำสั่งอ่านอย่างเดียว (`arenaHome`, `arenaBoard`, `arenaLog`, `arenaReplay`, …) ที่ไม่ได้เปลี่ยนโปรไฟล์จะไม่ขึ้น `rev` (ยังลง ledger/idempotency)
+- `out.note` — คำสั่งกำหนดข้อความ ledger เอง (อารีน่า: คู่ ผล ค่าคะแนน และเวลาตรวจ)
 
 ## 5. API
 
@@ -74,6 +81,11 @@
 | หอคอย | `startRun {base}`, `chooseNode {idx}`, `shopBuy {which}`, `closeShop`, `leaveShop`, `eventChoose {idx}`, `closeEvent`, `retreat {useSeal}`, `battleFinish {claim}`, `closeRun` |
 | ภารกิจ | `questAccept`, `questAbandon`, `questTask`, `questChest`, `questClaim`, `questStart {writId, sheet}`, `questFinish {claim}`, `questDrop` |
 | ลานฝึก | `trainSheet`, `sparStart`, `trialStart`, `trainingFinish {claim}`, `trainingDrop` |
+| อารีน่า (`server/src/arena.ts`) | `arenaHome`, `arenaRename`, `arenaDefence {sheet\|null}`, `arenaOpponents {refresh?}`, `arenaStart {opp\|revenge, sheet}`, `arenaFinish {id, claim?}`, `arenaDaily`, `arenaSeason`, `arenaShop {id, family?}`, `arenaBoard`, `arenaLog`, `arenaReplay {id}` |
+
+อารีน่า: `arenaStart` หักตั๋ว ออก seed จาก CSPRNG และเก็บ snapshot ทั้งสองฝั่ง; `arenaFinish` จำลองซ้ำจากของที่เก็บไว้ (ขั้น `pre`) แล้วลงผลจากผลของเซิร์ฟเวอร์เท่านั้น
+(claim ไม่ตรง → `battle_mismatch`, เร็วเกิน → `battle_too_fast`); นัดค้างเกิน 15 นาทีนับแพ้; คู่เดิมไม่เกิน 2 ครั้ง/วัน; ขึ้นฤดูกาลแบบ lazy ใน transaction ของคำสั่งแรกของฤดูกาลใหม่;
+หลายคนท้าผู้ป้องกันคนเดียวพร้อมกันได้ (คิดจากคะแนนตอนเริ่ม บวกเข้าคะแนนปัจจุบัน) — งานสำรองรายวันเรียก `arenaHousekeeping` (ปิดนัดค้าง ลบนัดเก่ากว่า 35 วัน และ snapshot ที่ไม่มีใครใช้)
 
 ระหว่างการต่อสู้ค้าง ส่งได้แค่คำสั่งจบการต่อสู้นั้น; ระหว่างปีนหอคอย ส่งได้เฉพาะคำสั่งของหน้าปีน (`DURING_RUN`)
 
@@ -92,6 +104,10 @@
 | หอคอยปกติ | 40 ms | 112 ms | 120 ms | 17.8 s |
 | บอสหอคอย | 67 ms | 124 ms | 142 ms | 27.2 s |
 | ภารกิจ | 63 ms | 536 ms | 536 ms | 27.3 s |
+| อารีน่า (วัดภายหลัง, 5 ช่วงคะแนน) | 66 ms | 197 ms | 331 ms | 48.4 s |
+
+(การวัดครั้งเพิ่มอารีน่าบนเครื่องเดียวกันได้หอคอยปกติ 22 ms, บอส 34 ms, ภารกิจ 38 ms — เครื่องวัดแกว่งได้ ดูสัดส่วนมากกว่าตัวเลข:
+นัดอารีน่าหนักราว 2–3 เท่าของการต่อสู้หอคอย แต่ผู้เล่นมีตั๋วแค่ 5–10 นัด/วัน)
 
 เฉลี่ย ~71 ms → ~14 การตรวจ/วินาที/คอร์ — หนักเกินจะทำบน event loop จึงใช้ **worker pool** (`pool.ts`: `VERIFY_WORKERS`=1, คิวสูงสุด 200,
 timeout 5 s ต่องาน, worker ค้างถูกแทนที่, คิวเต็ม → 503 `busy` + `retry-after`)

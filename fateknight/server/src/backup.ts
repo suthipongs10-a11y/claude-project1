@@ -13,6 +13,7 @@ import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 import { loadConfig } from './config.js';
 import { pruneRetention } from './retention.js';
+import { arenaHousekeeping } from './arena.js';
 
 const cfg = loadConfig();
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
@@ -56,5 +57,7 @@ if (prune && cfg.ledgerKeepDays > 0) {
   try {
     const r = await pruneRetention(live, { keepDays: cfg.ledgerKeepDays });
     console.log(JSON.stringify({ msg: 'retention applied', ...r }));
+    // the arena: abandoned attacks settled, old matches and unused team snapshots removed (src/arena.ts)
+    console.log(JSON.stringify({ msg: 'arena housekeeping', ...arenaHousekeeping(live, Date.now()) }));
   } finally { live.close(); }
 }

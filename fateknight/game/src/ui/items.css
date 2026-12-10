@@ -120,3 +120,6 @@
 .rf-confirm h2 { font-size: 18px; }
 .rf-confirm .fg-cost { margin: 8px 0; }
 .rf-confirm .rf-fail { margin-bottom: 4px; }
+/* arena coin / ticket stand-ins until their own icons land (art/prompts/Arena-Prompts.md) */
+.resi.t-acoin { filter: hue-rotate(175deg) saturate(1.5) brightness(1.1) drop-shadow(0 0 2px #6fd3ff) drop-shadow(0 1px 1px #000c); }
+.resi.t-aticket { filter: hue-rotate(300deg) saturate(1.8) brightness(1.15) drop-shadow(0 0 2px #ff7a8a) drop-shadow(0 1px 1px #000c); }

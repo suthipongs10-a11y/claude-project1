@@ -16,8 +16,8 @@ import type { EncounterDef } from './data';
 const ARENA_W = 640;
 const NO_FOES: EncounterDef = { id: 'SPAR', slots: [null, null, null, null, null] };
 
-/** move a player-side knight unit onto the enemy side (mirror image of its own slot) */
-function mirrorUnit(u: Unit): Unit {
+/** move a player-side knight unit onto the enemy side (mirror image of its own slot); the arena (core/arena.ts) uses it too */
+export function mirrorUnit(u: Unit): Unit {
   return { ...u, id: `e${u.slot}`, side: 'e', x: ARENA_W - u.x, homeX: ARENA_W - u.homeX, face: -1 };
 }
 

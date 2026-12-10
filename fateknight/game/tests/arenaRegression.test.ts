@@ -1,0 +1,61 @@
+/**
+ * Regression for the arena's engine hook (BattleState.pvp, core/battle.ts): tower, quest and camp-spar fights
+ * must come out byte for byte as they did before the hook existed. The digests below were taken from the
+ * engine before the arena was added (same parties, encounters and seeds); a change here means a non-arena
+ * fight changed, which must never happen silently.
+ */
+import { describe, expect, it } from 'vitest';
+import { createBattle, emptyBonus, simulate, type BattleState, type PartyMember } from '../src/core/battle';
+import { ENCOUNTERS } from '../src/core/data';
+import { rollKnight } from '../src/core/knight';
+import { createQuestBattle, questSimulate, type QuestSpec } from '../src/core/questBattle';
+import { Rng, seedState } from '../src/core/rng';
+import { createSpar } from '../src/core/spar';
+import { applySynergies } from '../src/core/synergy';
+
+const IDS = ['K003', 'K001', 'K031', 'K021', 'K062'];
+function party(level: number, rarity: number, tag: string): PartyMember[] {
+  const r = new Rng(seedState('reg-' + tag));
+  const out = IDS.map((c, slot) => ({ knight: rollKnight(r, c, `${tag}${slot}`, rarity, level), slot, bonus: emptyBonus() }));
+  for (const m of out) applySynergies(m.bonus, IDS);
+  return out;
+}
+/** FNV-1a over the final state and every event: any difference in the fight changes it */
+function digest(s: BattleState, ev: unknown[]): string {
+  const str = JSON.stringify(s) + JSON.stringify(ev);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return `${s.result}/${Math.round(s.time * 60)}/${(h >>> 0).toString(16)}`;
+}
+
+const TOWER: [string, number, number, string][] = [
+  ['F1_A', 1, 2, 't1'], ['F5_BOSS', 5, 6, 't5'], ['F10_BOSS', 10, 11, 't10'], ['F10_BOSS', 10, 7, 't10b'],
+];
+const QUEST: QuestSpec = {
+  type: 'hold', zone: 'woods', tier: 6, hp: 1, atk: 1, waves: [[null, 'E_HOLLOW_SQUIRE'], ['E_HOLLOW_SQUIRE', null, 'E_HOLLOW_SQUIRE']],
+  every: 8, holdSec: 30, mods: ['storm', 'fog', 'frenzy'], cond: {},
+};
+
+/** digests captured before the arena existed (see the file comment) */
+const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2164/17fc39bf","tower:F10_BOSS:t10":"loss/2974/8f4320a6","tower:F10_BOSS:t10b":"win/3574/88ceaef2","quest":"win/914/86992bb9","spar":"loss/2586/1b9bdd5f"};
+
+function compute(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [enc, floor, level, seed] of TOWER) {
+    const e = ENCOUNTERS.find(x => x.id === enc);
+    if (!e) throw new Error(`no encounter ${enc}`);
+    const s = createBattle(party(level, 1, seed), e, floor, seed);
+    out[`tower:${enc}:${seed}`] = digest(s, simulate(s));
+  }
+  const q = createQuestBattle(QUEST, party(8, 1, 'q'), 'reg-quest');
+  out.quest = digest(q, questSimulate(q));
+  const sp = createSpar(party(12, 2, 'sa'), party(12, 2, 'sb'), 'reg-spar');
+  out.spar = digest(sp, simulate(sp));
+  return out;
+}
+
+describe('arena engine hook leaves every other fight unchanged', () => {
+  it('tower, quest and spar fights match the pre-arena digests', () => {
+    expect(compute()).toEqual(GOLDEN);
+  });
+});

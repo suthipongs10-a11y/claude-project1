@@ -15,7 +15,10 @@
 import { createHash } from 'node:crypto';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { DB } from './db.js';
-import { anyBattle, COMMANDS, DURING_BATTLE, DURING_RUN, pendingBattle } from './commands.js';
+import { anyBattle, COMMANDS, DURING_BATTLE, DURING_RUN, pendingBattle, type CmdCtx, type Outcome } from './commands.js';
+
+/** a refused command's outcome, thrown to roll its savepoint back */
+class Refused { constructor(readonly out: Outcome) {} }
 import { signal, snap, writeLedger } from './ledger.js';
 import { freshRng, loadRow, normalise, saveProfile } from './store.js';
 import type { BattleState, Profile } from './shared.js';
@@ -99,6 +102,8 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
       }
     }
   }
+  // ---- a command's own slow step (the arena re-runs its fight here; `run` re-checks what this read)
+  const pre = def.pre ? await def.pre({ db, account: inp.account, now, verify: e.verify }, inp.args as never) : undefined;
 
   // ---- apply
   return db.transaction((): CmdAnswer => {
@@ -114,13 +119,16 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
     normalise(p, now);
     const beforeView = viewJson(p, inp.account);
     const before = snap(p);
+    const plain = def.mayNoop ? JSON.stringify({ ...p, rng: 0 }) : undefined;
     p.rng = freshRng();
     const args = unalias(inp.args, p, inp.account) as never;
 
     const finishOutcome = (ok: boolean, ret: unknown, extra: Record<string, unknown> = {}, note?: string): CmdAnswer => {
       let rev = row.rev;
       let delta: ReturnType<typeof viewDelta> | undefined;
-      if (ok) {
+      if (ok && plain !== undefined && JSON.stringify({ ...p, rng: 0 }) === plain) {
+        // nothing in the profile changed: no new revision (the client's baseRev stays valid)
+      } else if (ok) {
         rev = saveProfile(db, inp.account, row.rev, p, now);
         delta = viewDelta(beforeView, viewJson(p, inp.account));
       }
@@ -161,8 +169,17 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
       note = diffs.length ? `battle mismatch: ${diffs.join('; ')}` : `verified ${server.result} ${server.time}s`;
     }
 
-    const out = def.run(p, args, { now, final });
+    // the command runs in a savepoint: a refusal also undoes what it wrote outside the profile (arena tables)
+    const ctx: CmdCtx = { now, final, db, account: inp.account, pre, signal: (kind, detail) => signal(db, kind, { account: inp.account, ipHash: inp.ipHash, detail }) };
+    let out: Outcome;
+    try {
+      out = db.transaction(() => { const o = def.run(p, args, ctx); if (!o.ok) throw new Refused(o); return o; })();
+    } catch (x) {
+      if (!(x instanceof Refused)) throw x;
+      out = x.out;
+    }
     if (!out.ok) return finishOutcome(false, out.ret, extra, note);
+    if (out.note) note = out.note;
     // a battle the command opened: remember when, for the too-fast signal
     const opened = anyBattle(p);
     if (opened && pendingBattle(p, opened) && !(busy === opened)) {
