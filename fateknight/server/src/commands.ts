@@ -58,7 +58,7 @@ const sheet5 = arr(nullable(id), 5, 5);
 const claim: Check = obj({
   result: oneOf('win', 'loss'),
   time: num(0, 100_000),
-  units: arr(obj({ id, hp: num(-1e9, 1e12), alive: bool }), 20),
+  units: arr(obj({ id, hp: num(-1e9, 1e12), alive: bool }), 64),
 }, ['time', 'units']);
 
 /** settle a pending battle with the server's own end state */

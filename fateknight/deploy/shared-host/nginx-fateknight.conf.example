@@ -9,7 +9,7 @@
 server {
     listen 80;
     listen [::]:80;
-    server_name fateknight.example.com;
+    server_name fateknight.com;
     # Cloudflare "Always Use HTTPS" normally answers before a request gets here
     return 301 https://$host$request_uri;
 }
@@ -18,7 +18,7 @@ server {
     listen 443 ssl;
     listen [::]:443 ssl;
     http2 on;                      # nginx >= 1.25.1; on 1.24 drop this line and use "listen 443 ssl http2;"
-    server_name fateknight.example.com;
+    server_name fateknight.com;
 
     # ---- TLS between Cloudflare and this machine (Cloudflare SSL mode "Full (strict)")
     # Either a Cloudflare Origin CA certificate made for this host name (Cloudflare dashboard > SSL/TLS >

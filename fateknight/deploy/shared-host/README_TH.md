@@ -80,13 +80,13 @@ sha256sum -c fateknight-<id>.tar.gz.sha256        # ต้องขึ้น OK
 ดูก่อนว่าจะทำอะไรบ้าง (ไม่เปลี่ยนอะไรเลย):
 
 ```
-DOMAIN=fateknight.example.com bash install-shared.sh --dry-run
+DOMAIN=fateknight.com bash install-shared.sh --dry-run
 ```
 
 ถ้าเห็นด้วย ค่อยรันจริง:
 
 ```
-DOMAIN=fateknight.example.com bash install-shared.sh
+DOMAIN=fateknight.com bash install-shared.sh
 ```
 
 ค่าเปลี่ยนได้ (ใส่หน้าคำสั่ง): `PORT=8100 APP_USER=fateknight CPU_QUOTA=50% MEM_MAX=700M`
@@ -153,7 +153,7 @@ Cloudflare: DNS record ของชื่อเกม = Proxied (เมฆสี
 ```
 systemctl status fateknight --no-pager
 curl -s http://127.0.0.1:8100/api/v1/health ; echo         # {"ok":true,"version":"<id>","build":"...",...}
-curl -sI https://fateknight.example.com/ | head -5           # ผ่าน Cloudflare -> nginx -> เกม
+curl -sI https://fateknight.com/ | head -5           # ผ่าน Cloudflare -> nginx -> เกม
 journalctl -u fateknight -n 50 --no-pager                    # log ของเกม (บรรทัด command มี ip ของผู้เล่น)
 systemctl show fateknight -p CPUQuotaPerSecUSec -p MemoryMax -p MemoryHigh -p CPUWeight
 systemd-cgtop -1 | grep -E 'fateknight|eggpact'              # CPU/RAM ที่ใช้จริงตอนนี้

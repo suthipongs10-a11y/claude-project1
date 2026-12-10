@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # FATEKNIGHT — set up the game server on a machine that ALREADY RUNS OTHER SERVICES (the EggPact host).
 #
-#   sudo DOMAIN=fateknight.example.com bash install-shared.sh --dry-run    # show every action, change nothing
-#   sudo DOMAIN=fateknight.example.com bash install-shared.sh              # do it (safe to re-run)
+#   sudo DOMAIN=fateknight.com bash install-shared.sh --dry-run    # show every action, change nothing
+#   sudo DOMAIN=fateknight.com bash install-shared.sh              # do it (safe to re-run)
 #   sudo bash install-shared.sh --uninstall [--purge-data]                 # remove what this script created
 #
 # Parameters (environment):
@@ -124,7 +124,7 @@ fi
 
 # ================================================================= install: refuse anything that could collide
 step "checks (nothing has been changed yet)"
-[ -n "$DOMAIN" ] || die "DOMAIN is required, e.g. DOMAIN=fateknight.example.com"
+[ -n "$DOMAIN" ] || die "DOMAIN is required, e.g. DOMAIN=fateknight.com"
 [[ "$DOMAIN" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,}$ ]] || die "DOMAIN looks wrong: $DOMAIN (bare host name, no https://)"
 [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1024 ] && [ "$PORT" -le 65535 ] || die "PORT must be a number in 1024-65535"
 [ "$PORT" != 8091 ] || die "PORT 8091 belongs to EggPact on this machine; use 8100"
