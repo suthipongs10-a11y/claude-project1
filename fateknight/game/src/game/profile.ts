@@ -69,6 +69,8 @@ export interface Profile {
   dex?: Record<string, number>;
   items: Item[];
   formation: (string | null)[]; // 5 slots: 0-1 front, 2-4 back
+  /** saved formations the player can switch between (game/teams.ts) */
+  teams?: { name: string; slots: (string | null)[] }[];
   pity: Pity;
   research: Record<string, number>;
   fallen: FallenRec[];

@@ -52,6 +52,8 @@ import { hasArt, itemImg } from './forgeArt';
 import { charmUseful, failText, glowTier, plusMulOf, REFINE, refineCost, safeCap, type RefineOre } from '../core/refine';
 import { itemDescEl, powerEl, QCSS } from './itemUi';
 import { whoCanUseEl } from './whoCanUse';
+import { slotPowerEl, teamPowerEl, teamsRow } from './teamsUi';
+import { teamPower } from '../game/teams';
 import portraitAtlas from './portraits.json';
 import { ensureSheets, releaseSheets } from '../scenes/sheets';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
@@ -618,10 +620,11 @@ export class App {
   // ------------------------------------------------------------------ tower gate + formation
   viewTower(): HTMLElement {
     const p = this.p;
+    const tp = teamPower(p);
     const slot = (i: number) => {
       const k = p.formation[i] ? knight(p, p.formation[i]!) : undefined;
       if (!k) return h('div.card.empty', { onclick: () => this.pickForSlot(i) }, '+ เลือกอัศวิน');
-      return this.knightCard(k, () => this.pickForSlot(i), !canFight(k) ? h('div.red', {}, 'ออกรบไม่ได้ — รักษาที่ค่าย') : null);
+      return this.knightCard(k, () => this.pickForSlot(i), !canFight(k) ? h('div.red', {}, 'ออกรบไม่ได้ — รักษาที่ค่าย') : slotPowerEl(tp, k.uuid));
     };
     const ready = p.formation.filter(u => u && canFight(knight(p, u)!)).length;
     const hi = p.stats.highestFloor;
@@ -674,6 +677,8 @@ export class App {
         ),
         h('div.panel.formation', { 'data-guide': 'formation' },
           h('h3', {}, 'จัดทัพ (5 ตำแหน่ง)'),
+          teamPowerEl(tp),
+          teamsRow(this, (sp, size) => portrait(sp, 1, size)),
           h('div.form', {},
             h('div.lane', {}, h('h4', {}, 'แนวหน้า — รับดาเมจก่อน'), h('div.slots', {}, slot(0), slot(1))),
             h('div.lane', {}, h('h4', {}, 'แนวหลัง — ปลอดภัยกว่า ยกเว้นโดนนักธนูเล็ง'), h('div.slots', {}, slot(2), slot(3), slot(4))),

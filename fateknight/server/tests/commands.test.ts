@@ -128,6 +128,14 @@ describe('commands: happy path, refusal, ledger', () => {
     expect((await pl.cmd('expandBarracks')).body.ok).toBe(true);
     expect(pl.server().rosterCap).toBe(18);
     expect((await pl.cmd('setFormation', { slot: 4, uuid: k1 })).body.ok).toBe(true);
+    // saved teams: save the formation, clear a slot, load it back
+    expect((await pl.cmd('teamSave', { idx: 0, name: 'ทีมบอส' })).body.ok).toBe(true);
+    expect((await pl.cmd('teamSave', { idx: 3 })).body.ok).toBe(false);
+    expect((await pl.cmd('teamSave', { idx: 0, name: 'x'.repeat(200) })).status).toBe(400);
+    expect((await pl.cmd('setFormation', { slot: 4, uuid: null })).body.ok).toBe(true);
+    expect((await pl.cmd('teamLoad', { idx: 0 })).body.ok).toBe(true);
+    expect((await pl.cmd('teamDelete', { idx: 0 })).body.ok).toBe(true);
+    expect((await pl.cmd('teamLoad', { idx: 0 })).body.ok).toBe(false);
     const eq = await pl.cmd('equip', { uuid: k2, itemId: 'ia' });
     expect(eq.body.ok).toBe(P.knight(sp, k2) ? ITEMS.canEquip(P.knight(sp, k2)!.classId, P.item(sp, 'ia')!) : false);
     expect((await pl.cmd('train', { uuid: k3 })).body.ok).toBe(true);

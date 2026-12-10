@@ -8,7 +8,7 @@
  * nothing else while a battle is pending). A guard tripping means the request did not come from the
  * normal UI: it is rejected and logged as an abuse signal ('impossible_sequence').
  */
-import { AW, B, ITEMS, P, Q, ST, T, TR } from './shared.js';
+import { AW, B, ITEMS, P, Q, ST, T, TM, TR } from './shared.js';
 import type { BattleState, Profile, Result } from './shared.js';
 import { arr, bool, either, id, int, none, nullable, obj, oneOf, type Check } from './schema.js';
 import type { BattleKind, Claim } from './verify.js';
@@ -77,6 +77,7 @@ const atMap = (p: Profile) => needRun(p) ?? (p.run!.event ? 'มีเหตุ�
 const gearOk = (p: Profile) => (p.run && !T.canChangeGear(p.run) ? 'เปลี่ยนอุปกรณ์ได้เฉพาะที่แคมป์ จุดพัก หรือร้านค้า' : undefined);
 
 const uuid = id;
+const teamNameArg: Check = (v, path) => (typeof v === 'string' && v.length <= 64 ? undefined : `${path}: expected a short text`);
 const sheet5 = arr(nullable(id), 5, 5);
 const claim = battleClaim;
 
@@ -104,6 +105,10 @@ export const COMMANDS: Record<string, CmdDef> = {
   train: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.train(p, a.uuid)) },
   heal: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.heal(p, a.uuid)) },
   setFormation: { args: obj({ slot: int(0, 4), uuid: nullable(uuid) }), run: (p, a: { slot: number; uuid: string | null }) => res(P.setFormation(p, a.slot, a.uuid)) },
+  // saved teams (game/teams.ts): the name is cleaned by the game function; only its owner ever sees it
+  teamSave: { args: obj({ idx: int(0, TM.TEAM_MAX - 1), name: teamNameArg }, ['name']), run: (p, a: { idx: number; name?: string }) => res(TM.teamSave(p, a.idx, a.name)) },
+  teamLoad: { args: obj({ idx: int(0, TM.TEAM_MAX - 1) }), run: (p, a: { idx: number }) => res(TM.teamLoad(p, a.idx)) },
+  teamDelete: { args: obj({ idx: int(0, TM.TEAM_MAX - 1) }), run: (p, a: { idx: number }) => res(TM.teamDelete(p, a.idx)) },
   awaken: { args: obj({ uuid, mat: uuid }), run: (p, a: { uuid: string; mat: string }) => res(AW.awaken(p, a.uuid, a.mat)) },
   // gear
   equip: { args: obj({ uuid, itemId: id }), guard: gearOk, run: (p, a: { uuid: string; itemId: string }) => res(P.equip(p, a.uuid, a.itemId)) },
