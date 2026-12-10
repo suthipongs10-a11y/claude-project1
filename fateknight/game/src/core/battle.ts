@@ -331,7 +331,7 @@ export const REPEAT: Record<string, { hp?: number; atk?: number }> = {
   B_BRIAR_WARDEN: { atk: 0.8 },
   B_GRAYFANG: { hp: 1.1, atk: 1.3 },
   B_BROODMOTHER: { atk: 1.08 },
-  B_CONTRACT_FIEND: { atk: 1.15 },
+  B_CONTRACT_FIEND: { atk: 1.2 },
 };
 /** HP / attack multipliers of an enemy at this floor (1 unless it is a boss met again) */
 export function repeatScale(enemyId: string, floor: number): { hp: number; atk: number } {
@@ -452,7 +452,7 @@ function nearest(s: BattleState, u: Unit, pool: Unit[]): Unit | undefined {
 function reachOk(u: Unit, t: Unit): boolean {
   if (!u.melee) return dist(u, t) <= u.reach + (t.boss ? 10 : 0);
   // melee reach counts from the edge of the target's body (+6 px so a standing spot is comfortably in reach)
-  return Math.abs(t.x - u.x) <= u.reach + t.bw - 4 && Math.abs(t.y - u.y) <= 34;
+  return Math.abs(t.x - u.x) <= u.reach + t.bw - 4 && Math.abs(t.y - u.y) <= (t.boss ? 40 : 34);
 }
 
 function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {

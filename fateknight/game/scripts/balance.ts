@@ -11,7 +11,7 @@
  *   ref       reference party (K003 K001 K031 K021 K062) and natural-mix parties at the floor-10 boss
  *   knights   every knight swapped into the reference party: boss win rate + time to kill, per family
  *   families  mono-family parties (several seeded line-ups per family)
- *   control   melee control knights vs bosses (break / delay) next to a plain damage dealer
+ *   control   melee control knights vs bosses (break / delay) next to a plain damage dealer (--cands K033,K065 to pick)
  *   deep      natural-mix teams with level = floor at every stretch boss, plus rarity 1 / 4 teams
  *   awaken    ★5-awakened low-rarity teams vs one rarity higher at low levels (camp spar)
  *   bosses    every implemented boss at its intended level (natural mix)
@@ -348,10 +348,12 @@ async function reportFamilies(level = LEVEL, rarity: number | 'nat' = RARITY, en
   OUT.families = rows;
 }
 
+/** --cands K033,K065: the control report for these knights only */
+let CANDS: string[] | undefined;
 async function reportControl(level = LEVEL, rarity: number | 'nat' = RARITY) {
   const specs: { key: string; job: Omit<Job, 'seed'> }[] = [];
   // the reference party's control slot (K062) filled by each candidate; K001 / K021 = a plain damage dealer instead
-  const cands = ['K062', 'K006', 'K014', 'K033', 'K029', 'K065', 'K074', 'K001', 'K021'];
+  const cands = CANDS ?? ['K062', 'K006', 'K014', 'K033', 'K029', 'K065', 'K074', 'K001', 'K021'];
   for (const enc of [BOSS10, 'F5_BOSS']) for (const c of cands) {
     const ids = arrange(REF.map(x => (x === 'K062' ? c : x)));
     specs.push({ key: `${enc}:${c}`, job: { team: { classes: ids, level, rarity }, enc, floor: enc === BOSS10 ? 10 : 5 } });
@@ -576,7 +578,7 @@ async function main() {
   args.forEach((a, i) => { if (a === '--set') SETS.push(args[i + 1]); });
   const li = args.indexOf('--level'); if (li >= 0) LEVEL = Number(args[li + 1]);
   const ri = args.indexOf('--rarity'); if (ri >= 0) RARITY = args[ri + 1] === 'nat' ? 'nat' : Number(args[ri + 1]);
-  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from'].includes(args[i - 1])));
+  const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--from', '--cands'].includes(args[i - 1])));
   const what = args.find(a => !a.startsWith('--') && !setVals.has(a) && !(ni >= 0 && a === args[ni + 1]) && !(ji >= 0 && a === args[ji + 1])) ?? 'ref';
   if (SETS.length) console.log('overrides:', SETS.join(' '));
   const t0 = Date.now();
@@ -588,7 +590,7 @@ async function main() {
   if (all || what === 'floors') await reportFloors();
   if (all || what === 'knights') await reportKnights();
   if (all || what === 'families') await reportFamilies();
-  if (all || what === 'control') await reportControl();
+  if (all || what === 'control') { const ci = args.indexOf('--cands'); if (ci >= 0) CANDS = args[ci + 1].split(','); await reportControl(); }
   if (all || what === 'deep') await reportDeep();
   if (all || what === 'tower') { const fi = args.indexOf('--from'); await reportTower(fi >= 0 ? Number(args[fi + 1]) : 5); }
   if (all || what === 'gimmick') await reportGimmick();

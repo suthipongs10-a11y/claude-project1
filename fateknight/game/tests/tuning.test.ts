@@ -92,3 +92,16 @@ describe('Moonshadow Twins: a twin left alone grieves', () => {
     for (const u of s.units.filter(x => x.boss && x.alive)) expect(u.grief).toBeFalsy();
   });
 });
+
+describe('melee reach around a boss', () => {
+  it('a fourth melee knight on the boss still gets to swing (no standing spot out of reach)', () => {
+    // the boss's lowest standing spots sit 36 px off its feet: a paladin parked there and never swung,
+    // which is why the Templar / Eldritch slot test lost most fights
+    const s = createBattle(team(['K003', 'K001', 'K031', 'K033', 'K021'], 'p-0', 10), enc('F10_BOSS'), 10, 'f-0');
+    const pal = s.units.find(u => u.defId === 'K031')!;
+    let swings = 0;
+    for (let i = 0; i < 60 * 30 && s.phase !== 'done'; i++)
+      swings += tick(s).filter(e => e.t === 'cast' && e.unit === pal.id && e.skill === 'BASIC_MELEE').length;
+    expect(swings).toBeGreaterThan(8);
+  });
+});
