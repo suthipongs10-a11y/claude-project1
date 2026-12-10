@@ -1,6 +1,6 @@
 """Pack the owner's blacksmith and item paintings for the web UI, and regenerate the art manifest.
 
-Sources (PNG, any size; the prompts ask for 1024x1024 items and 1024x1536 smith poses):
+Sources (PNG, any size: delivered as 384x384 items, 768x1152 smith poses, 768x768 anvil, 640x640 FX):
     art/item_src/item_<name>.png         -> public/ui-art/item_<name>.webp       128x128, alpha
     art/forge_src/forge_smith_<pose>.png -> public/ui-art/forge_smith_<pose>.webp 512x768, alpha (idle, raise, strike)
     art/forge_src/forge_anvil_stage.png  -> public/ui-art/forge_anvil_stage.webp  512x512, alpha
@@ -21,8 +21,9 @@ the smith to the generated stand-in, without any 404 at runtime).
 usage:
     python3 art/item_pack.py                  pack whatever is in item_src/ and forge_src/, then the manifest
     python3 art/item_pack.py --manifest       only the manifest
-    python3 art/item_pack.py --debug out.png  also a sheet of the forge images with a 5% grid, to read the
-                                              anchors (hammer-head impact point, anvil top-face centre) from
+    python3 art/item_pack.py --debug out.png  also a sheet of the forge images on a 5% grid with the anchors
+                                              game/src/ui/forgeArt.ts uses drawn on them (impact, raised, feet,
+                                              anvil top face and floor, FX origins), to re-measure after a repaint
 """
 from __future__ import annotations
 
@@ -126,32 +127,71 @@ def write_manifest() -> list[str]:
     return files
 
 
+def read_anchors() -> dict[str, tuple[float, float]]:
+    """the anchors as game/src/ui/forgeArt.ts has them (so the sheet shows what the game uses)"""
+    import re
+    src = open(os.path.join(GAME, 'src', 'ui', 'forgeArt.ts'), encoding='utf-8').read()
+    num = r'([0-9.]+)'
+    out: dict[str, tuple[float, float]] = {}
+    for key in ('impact', 'raised', 'strikeAt', 'plusAt'):
+        m = re.search(key + r': \{ x: ' + num + r', y: ' + num, src)
+        if m:
+            out[key] = (float(m.group(1)), float(m.group(2)))
+    m = re.search(r'feet: ' + num, src)
+    if m:
+        out['feet'] = (0, float(m.group(1)))
+    m = re.search(r'face: \{ x: ' + num + r', y: ' + num + r', w: ' + num + r', d: ' + num + r' \}, base: ' + num, src)
+    if m:
+        x, y, w, d, base = map(float, m.groups())
+        out['face'] = (x, y)
+        out['face_wd'] = (w, d)
+        out['base'] = (0, base)
+    return out
+
+
 def debug_sheet(path: str):
-    names = [n for n in ('forge_smith_idle', 'forge_smith_raise', 'forge_smith_strike', 'forge_smith_ph_idle', 'forge_smith_ph_raise',
-                         'forge_smith_ph_strike', 'forge_anvil_stage', 'forge_anvil') if os.path.exists(os.path.join(OUT, f'{n}.webp'))]
+    """every forge image on a 5% grid with the anchors from forgeArt.ts drawn in green"""
+    names = [n for n in ('forge_smith_idle', 'forge_smith_raise', 'forge_smith_strike', 'forge_anvil_stage',
+                         'fx_forge_strike', 'fx_forge_plus') if os.path.exists(os.path.join(OUT, f'{n}.webp'))]
+    A = read_anchors()
+    marks = {'forge_smith_raise': ['raised'], 'forge_smith_strike': ['impact'], 'forge_anvil_stage': ['face'],
+             'fx_forge_strike': ['strikeAt'], 'fx_forge_plus': ['plusAt']}
     tiles = []
     for n in names:
         im = Image.open(os.path.join(OUT, f'{n}.webp')).convert('RGBA')
-        k = 384 / im.height
-        im = im.resize((round(im.width * k), 384), Image.LANCZOS)
+        k = 576 / im.height
+        im = im.resize((round(im.width * k), 576), Image.LANCZOS)
         bg = Image.new('RGBA', im.size, (48, 52, 72, 255))
         bg.alpha_composite(im)
         d = ImageDraw.Draw(bg)
+        W, H = bg.size
         for i in range(1, 20):
             col = (255, 80, 80, 150) if i % 2 == 0 else (255, 80, 80, 60)
-            d.line([(0, i * bg.height / 20), (bg.width, i * bg.height / 20)], fill=col)
-            d.line([(i * bg.width / 20, 0), (i * bg.width / 20, bg.height)], fill=col)
+            d.line([(0, i * H / 20), (W, i * H / 20)], fill=col)
+            d.line([(i * W / 20, 0), (i * W / 20, H)], fill=col)
+        green = (60, 255, 90, 255)
+        for key in marks.get(n, []):
+            if key in A:
+                x, y = A[key][0] * W, A[key][1] * H
+                d.ellipse([x - 7, y - 7, x + 7, y + 7], outline=green, width=3)
+                d.text((x + 9, y - 6), key, fill=green)
+        if n.startswith('forge_smith') and 'feet' in A:
+            d.line([(0, A['feet'][1] * H), (W, A['feet'][1] * H)], fill=green, width=2)
+        if n == 'forge_anvil_stage' and 'face_wd' in A:
+            (x, y), (w, dd) = A['face'], A['face_wd']
+            d.rectangle([(x - w / 2) * W, (y - w * dd / 2) * H, (x + w / 2) * W, (y + w * dd / 2) * H], outline=green, width=2)
+            d.line([(0, A['base'][1] * H), (W, A['base'][1] * H)], fill=green, width=2)
         d.text((4, 4), n, fill=(255, 255, 255, 255))
         tiles.append(bg)
     if not tiles:
         return
-    sheet = Image.new('RGBA', (sum(t.width for t in tiles) + 8 * len(tiles), 384), (0, 0, 0, 255))
+    sheet = Image.new('RGBA', (sum(t.width for t in tiles) + 8 * len(tiles), 576), (0, 0, 0, 255))
     x = 0
     for t in tiles:
         sheet.paste(t, (x, 0))
         x += t.width + 8
     sheet.save(path)
-    print('debug sheet (red lines every 5%):', path)
+    print('debug sheet (red lines every 5%, anchors from forgeArt.ts in green):', path)
 
 
 def main(argv: list[str]):

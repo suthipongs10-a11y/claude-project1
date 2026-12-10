@@ -6,17 +6,15 @@
  * `python3 art/item_pack.py` (which also packs the owner's PNGs), so a delivered file switches itself
  * on at the next build and a missing one silently uses the fallback named here.
  *
- * DROP-IN SPEC (sources in art/forge_src/ and art/item_src/, packed by art/item_pack.py):
- *   forge_smith_idle / _raise / _strike   1024x1536 PNG, transparent or #FF00FF -> 512x768 webp.
- *                                         The same frame for all three poses (same scale, feet on the same
- *                                         line), so they can be swapped in place. Used only when all
- *                                         three exist; until then the forge_smith_ph_* placeholders.
- *   forge_anvil_stage                     1024x1024 PNG -> 512x512 webp. Fallback: forge_anvil (384x384).
- *   fx_forge_strike / fx_forge_plus       1024x1024 PNG on pure black -> 512x512 RGB webp, drawn with
- *                                         mix-blend-mode: screen. Fallbacks fx_forge_sparks / fx_forge_success.
- *   item_*                                1024x1024 PNG -> 128x128 webp (see ITEM_ART below).
- * ANCHORS are fractions of the packed image (x from the left, y from the top). After the owner's art
- * lands, measure them once (item_pack.py --debug draws them) and edit the numbers below; nothing else.
+ * FORGE ART (sources in art/forge_src/, packed by art/item_pack.py; the owner's paintings):
+ *   forge_smith_idle / _raise / _strike   768x1152 RGBA -> 512x768 webp, one shared uncropped frame (feet on
+ *                                         the same line), so the poses swap in place.
+ *   forge_anvil_stage                     768x768 RGBA -> 512x512 webp, front view, wide flat top face.
+ *   fx_forge_strike / fx_forge_plus       640x640 RGB on black -> 512x512 RGB webp, drawn with
+ *                                         mix-blend-mode: screen (black adds nothing).
+ *   item_*                                384x384 RGBA -> 128x128 webp (see ITEM_ART below).
+ * ANCHORS are fractions of the packed image (x from the left, y from the top), measured on the grid sheet
+ * of `python3 art/item_pack.py --debug out.png`. A repainted file only needs its numbers here re-measured.
  */
 import manifest from './art-manifest.json';
 import { BASE_NAMES, type Item } from '../core/items';
@@ -25,7 +23,6 @@ const ART = '/ui-art/';
 const HAVE = new Set<string>(manifest.files);
 export const hasArt = (name: string) => HAVE.has(name);
 const url = (n: string) => `${ART}${n}.webp`;
-const pick = (want: string, fallback: string) => url(hasArt(want) ? want : fallback);
 
 export interface SmithArt {
   idle: string; raise: string; strike: string;
@@ -47,26 +44,20 @@ export interface AnvilArt {
   base: number;
 }
 
-/** the owner's painted smith (used when all three poses are in the manifest) */
-const SMITH_REAL: SmithArt = {
+/** the master smith. impact = bottom face of the hammer head in the strike pose (it hits the item);
+ *  raised = centre of the hammer head in the raise pose; feet = soles (same line in all three poses) */
+export const SMITH: SmithArt = {
   idle: url('forge_smith_idle'), raise: url('forge_smith_raise'), strike: url('forge_smith_strike'),
-  aspect: 2 / 3, impact: { x: 0.86, y: 0.6 }, raised: { x: 0.5, y: 0.06 }, feet: 0.97,
+  aspect: 2 / 3, impact: { x: 0.884, y: 0.675 }, raised: { x: 0.156, y: 0.112 }, feet: 0.992,
 };
-/** the generated stand-in (art/forge_smith.py draws it with exactly these anchors) */
-const SMITH_PH: SmithArt = {
-  idle: url('forge_smith_ph_idle'), raise: url('forge_smith_ph_raise'), strike: url('forge_smith_ph_strike'),
-  aspect: 2 / 3, impact: { x: 0.885, y: 0.638 }, raised: { x: 0.43, y: 0.068 }, feet: 0.975,
-};
-export const SMITH: SmithArt = ['forge_smith_idle', 'forge_smith_raise', 'forge_smith_strike'].every(hasArt) ? SMITH_REAL : SMITH_PH;
 
-export const ANVIL: AnvilArt = hasArt('forge_anvil_stage')
-  ? { src: url('forge_anvil_stage'), aspect: 1, face: { x: 0.5, y: 0.27, w: 0.56, d: 0.16 }, base: 0.95 }
-  // the old 3/4-view anvil: the flat top runs from the horn's root (x .28) to the heel (x .88) at y .10-.15
-  : { src: url('forge_anvil'), aspect: 1, face: { x: 0.575, y: 0.125, w: 0.6, d: 0.07 }, base: 0.9 };
+/** the stage anvil: the top slab's upper face spans x .19-.82, from its back edge (y .11) to its front edge (y .18) */
+export const ANVIL: AnvilArt = { src: url('forge_anvil_stage'), aspect: 1, face: { x: 0.505, y: 0.145, w: 0.66, d: 0.105 }, base: 0.94 };
 
+/** additive FX and their anchors: strike = the flash at the centre of its ground ring; plus = the pillar's base ring */
 export const FX = {
-  strike: pick('fx_forge_strike', 'fx_forge_sparks'),
-  plus: pick('fx_forge_plus', 'fx_forge_success'),
+  strike: url('fx_forge_strike'), strikeAt: { x: 0.5, y: 0.65 },
+  plus: url('fx_forge_plus'), plusAt: { x: 0.5, y: 0.8 },
   glow: url('fx_forge_glow'),
 };
 

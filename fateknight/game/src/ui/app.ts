@@ -39,7 +39,7 @@ import { towerSky } from './towerSky';
 import type { SkyOverride } from './skySchedule';
 import { netBadge } from '../net/ui';
 import { itemImg } from './forgeArt';
-import { forgeStage, showTimes, strikesForPlus, type ForgeShow, type ShowTimes } from './forgeStage';
+import { countUp, forgeStage, showTimes, strikesForPlus, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train';
@@ -1125,6 +1125,8 @@ export class App {
   }
   /** narrow screens: the anvil sits above the list */
   private smithTop() {
+    // short landscape screens: the banner alone fills the screen, so bring the stage itself into view
+    if (window.innerHeight < 520) return this.forgeIntoView();
     if (window.matchMedia('(max-width: 860px)').matches) this.root.querySelector('.body')?.scrollTo({ top: 0, behavior: 'smooth' });
   }
   private smithToList() {
@@ -1273,6 +1275,9 @@ export class App {
   /** inventory tile: icon, quality border, +N, who wears it (or why it cannot be used) */
   itemTile(it: Item, on: boolean, onclick: () => void, cls = '', badge?: HTMLElement, note?: string): HTMLElement {
     const who = equippedBy(this.p, it.id);
+    // a forge show still playing: the tile keeps the old +N / quality until it ends
+    if (this.liveShow(this.forgeFx, it.id)) it = { ...it, plus: it.plus - 1 };
+    else if (this.liveShow(this.fuseFx, it.id)) it = { ...it, quality: (it.quality - 1) as Item['quality'] };
     return h(`div.itile.q${it.quality}` + (on ? '.sel' : '') + cls, {
       title: `${it.name} • ${SLOT_TH[it.slot]} • ${QUALITY_TH[it.quality]}\n${itemLines(it).join(' · ')}${it.power ? `\n✦ ${powerText(it.power).name}: ${powerText(it.power).desc}` : ''}`,
       onclick,
@@ -1297,10 +1302,16 @@ export class App {
     const who = equippedBy(p, sel.id);
     const lines = itemLines(sel);
     const num = (l?: string) => Number(/(-?\d+)%?$/.exec(l ?? '')?.[1] ?? NaN);
+    // during the show the values stay at their old numbers, then count up on the reveal
     const stats = h('div.fg-stats', {}, ...lines.map((l, i) => {
       const d = fx ? num(l) - num(fx.before[i]) : 0;
       const m = /^(.*?)\s*(\+-?\d+%?)$/.exec(l);
-      return h('div' + (d > 0 ? '.upd' : ''), { style: t }, h('span', {}, m ? m[1] : l), h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : null, m ? m[2] : ''));
+      const v = h('span', {}, m ? m[2] : '');
+      if (fx && m && d > 0) {
+        const pct = m[2].endsWith('%');
+        countUp(v, num(fx.before[i]), num(l), fx.show.t0 + T!.reveal, 650, n => `${n < 0 ? '' : '+'}${n}${pct ? '%' : ''}`);
+      }
+      return h('div' + (d > 0 ? '.upd' : ''), { style: t }, h('span', {}, m ? m[1] : l), h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : null, v));
     }));
     const c = enhanceCost(sel);
     const why = enhanceReason(p, sel);
@@ -1310,21 +1321,21 @@ export class App {
       h('h3', {}, 'ทั่งตีเหล็ก'),
       forgeStage({ item: sel, qc: QCSS[sel.quality], show: fx?.show, onSkip: () => this.skipForge() }),
       // during the show the old +N stays until the reveal
-      fx ? h(`div.fg-name.q${sel.quality}`, { style: t }, sel.name, sel.plus > 1 ? h('span.fg-was', {}, ` +${sel.plus - 1}`) : null, h('span.fg-now', {}, ` +${sel.plus}`))
+      fx ? h(`div.fg-name.fswap.q${sel.quality}`, { style: t }, `${sel.name} `, sel.plus > 1 ? h('span.fg-was', {}, `+${sel.plus - 1}`) : null, h('span.fg-now', {}, `+${sel.plus}`))
         : h(`div.fg-name.q${sel.quality}`, {}, `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`),
       h('div.dim', { style: 'text-align:center' }, `${SLOT_TH[sel.slot]} • Tier ${'I'.repeat(sel.tier)} • ${QUALITY_TH[sel.quality]}`, who ? ` • ใส่โดย ${who.name}` : ''),
       stats,
       powerLine(sel.power, sel.quality, true),
       sel.plus < PLUS_CAP
-        ? h('div.fg-cost', {}, h('span.dim', {}, `ตีบวก +${sel.plus} ➜ +${sel.plus + 1} ใช้`), cost('gold', c.gold, p.res.gold), cost('ore', c.ore, p.res.ore))
-        : h('div.fg-cost.gold', {}, `ตีบวกสูงสุดของช่วงนี้แล้ว (+${PLUS_CAP})`),
-      short.length ? h('div.fq-box.bad', {}, ...short.map(s => h('div', {}, s)), h('span.dim', {}, 'Gold และแร่ได้จากการปีนหอคอย หรือย่อยสลายอุปกรณ์ที่ไม่ใช้')) : null,
-      h('div.fg-btns', {},
+        ? h('div.fg-cost' + (fx ? '.fq-later' : ''), { style: t }, h('span.dim', {}, `ตีบวก +${sel.plus} ➜ +${sel.plus + 1} ใช้`), cost('gold', c.gold, p.res.gold), cost('ore', c.ore, p.res.ore))
+        : h('div.fg-cost.gold' + (fx ? '.fq-later' : ''), { style: t }, `ตีบวกสูงสุดของช่วงนี้แล้ว (+${PLUS_CAP})`),
+      short.length ? h('div.fq-box.bad' + (fx ? '.fq-later' : ''), { style: t }, ...short.map(s => h('div', {}, s)), h('span.dim', {}, 'Gold และแร่ได้จากการปีนหอคอย หรือย่อยสลายอุปกรณ์ที่ไม่ใช้')) : null,
+      h('div.fg-btns' + (fx ? '.fq-later' : ''), { style: t },
         sel.plus < PLUS_CAP ? h('button.primary.big', { disabled: !!why || !!fx, onclick: () => this.doEnhance(sel) }, `⚒ ตีบวก +${sel.plus + 1}`) : null,
         h('button.danger', { disabled: !!who, title: salvWhy, onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => { this.smithSel = undefined; this.act(salvage(p, sel.id)); }) }, 'ย่อยสลาย')),
-      why && !short.length ? h('div.fq-why', { style: 'text-align:center' }, why) : null,
+      why && !short.length ? h('div.fq-why' + (fx ? '.fq-later' : ''), { style: `text-align:center;${t}` }, why) : null,
       salvWhy ? h('div.dim', { style: 'text-align:center;font-size:12px;margin-top:4px' }, `ย่อยสลายไม่ได้: ${salvWhy}`) : null,
-      h('div.fq-facts', {},
+      h('div.fq-facts' + (fx ? '.fq-later' : ''), { style: t },
         h('div', {}, h('b', {}, 'โอกาสสำเร็จ 100%'), ' • ไม่มีล้มเหลว ของไม่แตก ไม่ลดขั้น'),
         h('div', {}, `แต่ละขั้นเพิ่มค่าพื้นฐาน 10% (ตอนนี้ ×${(1 + 0.1 * sel.plus).toFixed(1)}${sel.plus < PLUS_CAP ? ` ➜ ×${(1 + 0.1 * (sel.plus + 1)).toFixed(1)}` : ''})`),
         h('div', {}, `ตีบวกได้สูงสุด +${PLUS_CAP} • ค่าตีขั้นต่อไปแพงขึ้นเรื่อย ๆ`)),
@@ -1342,8 +1353,26 @@ export class App {
       const T = showTimes(show);
       this.forgeFx = { id: sel.id, before, show, timer: window.setTimeout(() => this.skipForge(), T.end) };
       this.forgeSfx(T);
+      // the toast would tell the result before the reveal: it waits for it
+      this.act({ ...r, msg: '' });
+      if (r.msg) window.setTimeout(() => this.toast(r.msg!), T.reveal + 250);
+      this.forgeIntoView();
+      return;
     }
     this.act(r);
+  }
+  /** a show starts: bring the whole stage into view (short landscape screens scroll it; nothing moves when it is already visible) */
+  private forgeIntoView() {
+    const st = this.root.querySelector<HTMLElement>('.smith .fstage');
+    const body = this.root.querySelector<HTMLElement>('.body');
+    if (!st || !body) return;
+    const s = st.getBoundingClientRect(), b = body.getBoundingClientRect();
+    const top = Math.max(b.top, 0), bottom = Math.min(b.bottom, window.innerHeight);
+    if (s.top >= top && s.bottom <= bottom) return;
+    // centre it when it fits; otherwise put its lower part (the anvil and the item) in view
+    const fit = s.height <= bottom - top;
+    const dy = fit ? s.top - top - (bottom - top - s.height) / 2 : s.bottom - bottom + 4;
+    body.scrollBy({ top: dy, behavior: 'smooth' });
   }
   /** the existing forge sounds on the show's beats: a heavy blow per strike, the holy chime on the reveal */
   private forgeSfx(T: ShowTimes) {
@@ -1392,11 +1421,15 @@ export class App {
     const powerNew = fx && sel.power && (!fx.powerBefore || fx.powerBefore.lvl !== sel.power.lvl);
     const pl = powerLine(sel.power, sel.quality, true);
     if (pl && powerNew) { pl.classList.add('fu-new'); pl.setAttribute('style', t); }
+    // during the show the name colour and quality stay the old ones until the reveal
+    const full = `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`, oq = sel.quality - 1;
     const head = [
       h('h3', {}, 'หลอมรวม'),
       stage,
-      h(`div.fg-name.q${sel.quality}`, {}, `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`),
-      h('div.dim', { style: 'text-align:center' }, `${SLOT_TH[sel.slot]} • Tier ${'I'.repeat(sel.tier)} • ${QUALITY_TH[sel.quality]}`, who ? ` • ใส่โดย ${who.name}` : ''),
+      fx ? h('div.fg-name.fswap.fq', { style: t }, h(`span.fg-was.qn.q${oq}`, {}, full), h(`span.fg-now.qn.q${sel.quality}`, {}, full))
+        : h(`div.fg-name.q${sel.quality}`, {}, full),
+      h('div.dim' + (fx ? '.fswap.fq' : ''), { style: `text-align:center;${t}` }, `${SLOT_TH[sel.slot]} • Tier ${'I'.repeat(sel.tier)} •\u00a0`,
+        fx ? h('span.fg-was', {}, QUALITY_TH[oq]) : null, fx ? h('span.fg-now', {}, QUALITY_TH[sel.quality]) : QUALITY_TH[sel.quality], who ? ` • ใส่โดย ${who.name}` : ''),
     ];
     if (fx) return h('div.panel.anvil.fuse', {}, ...head, stats, pl, h('div.fu-done', { style: t }, `หลอมรวมสำเร็จ — กลายเป็น${QUALITY_TH[sel.quality]}`));
     if (sel.quality >= QUALITY_MAX) return h('div.panel.anvil.fuse', {}, ...head, stats, pl,
@@ -1474,14 +1507,18 @@ export class App {
     if (r.ok) {
       this.fuseMats = [];
       clearTimeout(this.fuseFx?.timer);
-      const show: ForgeShow = { kind: 'fuse', t0: performance.now(), strikes: sel.quality >= 4 ? 3 : 2, label: QUALITY_TH[sel.quality], qc: QCSS[sel.quality], mats };
+      const show: ForgeShow = { kind: 'fuse', t0: performance.now(), strikes: sel.quality >= 4 ? 3 : 2, label: QUALITY_TH[sel.quality], qc: QCSS[sel.quality], qcFrom: QCSS[sel.quality - 1], mats };
       const T = showTimes(show);
       this.fuseFx = { id: mainId, affBefore, powerBefore, show, timer: window.setTimeout(() => this.skipFuse(), T.end) };
       if (T.flyEnd) audio.play('magic', 0.1, 0.7);
       this.forgeSfx(T);
+      // the toast would tell the result before the reveal: it waits for it
+      this.act({ ...r, msg: '' });
+      if (r.msg) window.setTimeout(() => this.toast(r.msg!), T.reveal + 250);
+      this.forgeIntoView();
+      return;
     }
     this.act(r);
-    if (r.ok) this.smithTop();
   }
 
   skipFuse() {
