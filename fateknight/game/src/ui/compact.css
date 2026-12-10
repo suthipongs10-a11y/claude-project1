@@ -39,7 +39,7 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 /* one-time "turn sideways" hint (installed, portrait) */
 .fk-rot { position: fixed; z-index: 40; left: 50%; bottom: calc(14px + var(--sab)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
   max-width: calc(100vw - 24px); padding: 7px 10px 7px 14px; border-radius: 999px; border: 1px solid #c79a3e99; background: #0d1530ee; color: #ece6d6;
-  font: 13px Kanit, sans-serif; white-space: nowrap; box-shadow: 0 4px 16px #000c; cursor: pointer; animation: fkrot-in .3s ease-out; transition: opacity .5s; }
+  font: 13px var(--fk-font, sans-serif); white-space: nowrap; box-shadow: 0 4px 16px #000c; cursor: pointer; animation: fkrot-in .3s ease-out; transition: opacity .5s; }
 .fk-rot span { color: #f0c860; font-size: 16px; }
 .fk-rot b { margin-left: 4px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #ffffff1a; font-weight: 400; }
 .fk-rot.out { opacity: 0; }

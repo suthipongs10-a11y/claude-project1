@@ -789,8 +789,10 @@ export class SummonScene extends Phaser.Scene {
     return t + ms;
   }
 
-  /** a knight-deity descends: a glow of its family colour wraps it, a soft light opens behind its painted
-   *  halo and the figure pours down from the head in light (a crop with a bright edge), then it floats there.
+  /** a knight-deity descends: it condenses out of light as a whole. First a faint, slightly larger ghost in its
+   *  family colour hangs over the dais (the additive aura plus a wider haze), the painted figure barely showing
+   *  through; then the body thickens to solid (by `o.ms`) while the ghost draws in onto it and settles into the
+   *  idle rim glow, the light behind its halo swelling. It drifts down into place, then floats there.
    *  `h` is its height in world px; the container works in texture px, scaled (and mirrored) to fit. */
   private deity(fam: DeityFamily, view: 'f' | 's', x: number, belt: number, h: number,
     o: { flip?: boolean; tint?: number; depth: number; ms: number; rise?: number }): Deity {
@@ -801,36 +803,28 @@ export class SummonScene extends Phaser.Scene {
     // children sit in texture px with the belt anchor at the container origin
     const ox = -bx + w / 2, oy = -by + th / 2;
     const [hx, hy] = [m.halo[0] - bx, m.halo[1] - by];
+    const key = `dy_${fam}_${view}`;
     // light behind the painted halo (the halo itself is in the painting): a soft backlight, no second ring
     const glow = this.add.image(hx, hy, 'g_flare').setBlendMode(ADD).setTint(pal.b).setAlpha(0).setScale(w * 0.0042);
-    const aura = this.add.image(ox, oy, `dy_${fam}_${view}`).setBlendMode(ADD)
-      .setTint(pal.a).setTintMode(Phaser.TintModes.FILL).setAlpha(0).setScale(1.04);
-    const body = this.add.image(ox, oy, `dy_${fam}_${view}`).setAlpha(0);
+    // the apparition: a wide soft haze and the rim-glow copy, flat family colour, a little larger than the figure
+    const haze = this.add.image(ox, oy, key).setBlendMode(ADD)
+      .setTint(pale(pal.a, 0.35)).setTintMode(Phaser.TintModes.FILL).setAlpha(0).setScale(1.14);
+    const aura = this.add.image(ox, oy, key).setBlendMode(ADD)
+      .setTint(pal.a).setTintMode(Phaser.TintModes.FILL).setAlpha(0).setScale(1.08);
+    const body = this.add.image(ox, oy, key).setAlpha(0).setScale(1.02);
     if (o.tint !== undefined && o.tint !== 0xffffff) body.setTint(o.tint);
-    c.add([glow, aura, body]);
-    // the figure (and its rim glow with it) pours down from the head; a band of light hides the cut
-    body.setCrop(0, 0, w, 0); aura.setCrop(0, 0, w, 0);
-    const edge = this.add.image(ox, -by, 'g_streak').setBlendMode(ADD).setTint(pale(pal.a, 0.5)).setScale(w * 1.05 / 128, 1.1 / s).setAlpha(0);
-    const core = this.add.image(ox, -by, 'g_streak').setBlendMode(ADD).setTint(0xffffff).setScale(w * 0.8 / 128, 0.35 / s).setAlpha(0);
-    c.add([edge, core]);
-    const v = { k: 0 };
-    this.tweens.add({ targets: edge, alpha: { from: 0, to: 0.9 }, duration: o.ms * 0.15 });
-    this.tweens.add({ targets: core, alpha: { from: 0, to: 0.7 }, duration: o.ms * 0.15 });
-    this.tweens.add({ targets: v, k: 1, duration: o.ms, ease: 'Sine.easeInOut',
-      onUpdate: () => {
-        const ch = th * v.k;
-        body.setCrop(0, 0, w, ch); aura.setCrop(0, 0, w, ch);
-        edge.setY(-by + ch); core.setY(-by + ch);
-      },
-      onComplete: () => {
-        body.setCrop(); aura.setCrop();
-        this.tweens.add({ targets: [edge, core], alpha: 0, duration: 250, onComplete: () => { edge.destroy(); core.destroy(); } });
-      } });
-    this.tweens.add({ targets: body, alpha: 1, duration: o.ms * 0.6 });
-    this.tweens.add({ targets: aura, alpha: 0.4, duration: o.ms * 0.5, onComplete: () => {
-      this.tweens.add({ targets: aura, alpha: 0.12, scale: 1.02, duration: o.ms * 0.5, ease: 'Sine.easeOut', onComplete: () =>
-        this.tweens.add({ targets: aura, alpha: 0.24, scale: 1.045, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) });
-    } });
+    c.add([glow, haze, aura, body]);
+    const ms = o.ms;
+    // 1) the ghost gathers: coloured light in the figure's shape, the painted body only a faint image inside it
+    this.tweens.add({ targets: haze, alpha: 0.22, duration: ms * 0.35, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: aura, alpha: 0.42, duration: ms * 0.35, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: body, alpha: 0.14, delay: ms * 0.1, duration: ms * 0.2, ease: 'Sine.easeOut', onComplete: () =>
+      // 2) it condenses: the figure fills in to solid and draws in to its true size, solid at ms
+      this.tweens.add({ targets: body, alpha: 1, scale: 1, duration: ms * 0.7, ease: 'Sine.easeInOut' }) });
+    // the ghost draws in onto the figure and fades into its idle rim glow
+    this.tweens.add({ targets: haze, alpha: 0, scale: 1.04, delay: ms * 0.4, duration: ms * 0.6, ease: 'Sine.easeInOut', onComplete: () => haze.destroy() });
+    this.tweens.add({ targets: aura, alpha: 0.12, scale: 1.02, delay: ms * 0.4, duration: ms * 0.6, ease: 'Sine.easeInOut', onComplete: () =>
+      this.tweens.add({ targets: aura, alpha: 0.24, scale: 1.045, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) });
     this.tweens.add({ targets: glow, alpha: view === 'f' ? 0.5 : 0.35, duration: o.ms, ease: 'Sine.easeOut', onComplete: () =>
       this.tweens.add({ targets: glow, alpha: '*=0.7', scale: '*=0.92', duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) });
     // descend into place, then float

@@ -1,8 +1,5 @@
 import Phaser from 'phaser';
-import '@fontsource/kanit/thai-400.css';
-import '@fontsource/kanit/latin-400.css';
-import '@fontsource/kanit/thai-600.css';
-import '@fontsource/kanit/latin-600.css';
+import { uiFontReady } from './ui/font';
 import { BootScene } from './scenes/BootScene';
 import { BattleScene } from './scenes/BattleScene';
 import { HubScene } from './scenes/HubScene';
@@ -15,10 +12,7 @@ async function start() {
   const cloud = bootCloud(); // no-op unless an online server is configured (src/net/index.ts)
   // make sure the Thai/Latin UI font is ready before any Text is rasterised
   try {
-    await Promise.all([
-      document.fonts.load('400 20px Kanit', 'อัศวิน Knight 0123'),
-      document.fonts.load('600 20px Kanit', 'อัศวิน Knight 0123'),
-    ]);
+    await uiFontReady();
   } catch { /* fall back to system font */ }
   await cloud;
 

@@ -26,11 +26,12 @@ import { emblemTex, emblemUrl, skillEmblems } from './branchMap';
 import { BARKS, pick, SKILL_TH, ULT_SHOUT, type BarkKey } from './barks';
 import { BattleHud } from './BattleHud';
 import { placeLabel, spreadTargets, type Rect } from './layout';
+import { UI_FONT_STACK } from '../ui/font';
 
 const ZOOM = 2; // world authored at 640x360, rendered at integer scale
 /** ultimate punch-in: a hard cut to the next integer scale (no zoom tween, so pixels never shimmer) */
 const ZOOM_FOCUS = 3;
-const FONT = 'Kanit, sans-serif';
+const FONT = UI_FONT_STACK;
 
 interface View {
   unit: Unit;
