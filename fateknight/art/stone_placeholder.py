@@ -1,10 +1,17 @@
-"""Stand-in icons for the 18 family stones (หินตระกูล) until the owner's paintings arrive.
+"""Stand-in icons for the 18 family stones (หินตระกูล) and the 5 rarity stones (หินระดับ) until the owner's
+paintings arrive.
 
 Every stone is the same faceted upright teardrop crystal in a gold setting with a ring on top (as the
 prompts in art/prompts/FATEKNIGHT-Family-Stone-Prompts.md ask); only the crystal colours and the simple
 luminous emblem inside differ per family.
 
     python3 art/stone_placeholder.py     -> game/public/ui-art/stone_<family>.webp (128x128, alpha)
+                                            game/public/ui-art/rstone_<rarity>.webp (128x128, alpha)
+
+Rarity stones look deliberately different from the family teardrops (prompts in
+art/prompts/FATEKNIGHT-Rarity-Stone-Prompts.md): a round star-cut gem seen from above, its core in the
+knight-rarity colour, held by four prongs in a dark silver bezel ring, with a small rank mark below
+(1 to 4 gold diamonds for Epic .. Divine; there is no Primordial stone).
 
 A family whose painting is already in art/stone_src/stone_<family>.png is skipped: the real art is packed
 by art/item_pack.py to the same file name, so it simply replaces the stand-in (drop-in; run item_pack.py
@@ -290,6 +297,112 @@ def make(fam: str) -> Image.Image:
     return out
 
 
+# ------------------------------------------------------------------ rarity stones (หินระดับ)
+# knight-rarity colours (game/src/ui/ui.css --r3..--r7), name used in the file name
+RCOL: dict[str, tuple[int, int, int]] = {
+    'epic': (192, 124, 255),
+    'legendary': (255, 176, 64),
+    'mythic': (255, 90, 138),
+    'divine': (255, 242, 160),
+}
+SILVER = (178, 186, 204)
+SILVER_D = (60, 64, 82)
+SILVER_L = (236, 242, 255)
+
+
+def make_rstone(name: str, rank: int) -> Image.Image:
+    bright = RCOL[name]
+    deep = lerp(bright, (8, 6, 20), 0.72)
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    cx, cy, R = 256, 236, 168
+    # bezel ring (dark silver) behind the gem
+    d = ImageDraw.Draw(im)
+    d.ellipse([cx - R - 26, cy - R - 26, cx + R + 26, cy + R + 26], fill=SILVER_D + (255,))
+    d.ellipse([cx - R - 18, cy - R - 18, cx + R + 18, cy + R + 18], fill=SILVER + (255,))
+    d.ellipse([cx - R - 6, cy - R - 6, cx + R + 6, cy + R + 6], fill=SILVER_D + (255,))
+    # the gem: a 16-sided round brilliant seen from above
+    n = 16
+    girdle = [(cx + R * math.cos(-math.pi / 2 + i * 2 * math.pi / n), cy + R * math.sin(-math.pi / 2 + i * 2 * math.pi / n)) for i in range(n)]
+    mask = Image.new('L', (S, S), 0)
+    ImageDraw.Draw(mask).polygon(girdle, fill=255)
+    body = Image.new('RGB', (S, S), deep)
+    bd = ImageDraw.Draw(body)
+    for r in range(R, 0, -3):  # glowing core
+        t = 1 - r / R
+        bd.ellipse([cx - r, cy - r, cx + r, cy + r], fill=lerp(deep, bright, min(1, t ** 1.3 * 1.15)))
+    # facets: the 8-point star around the table, alternating light / dark wedges out to the girdle
+    T = R * 0.46
+    table = [(cx + T * math.cos(-math.pi / 2 + (i + 0.5) * 2 * math.pi / 8), cy + T * math.sin(-math.pi / 2 + (i + 0.5) * 2 * math.pi / 8)) for i in range(8)]
+    star = [(cx + R * 0.78 * math.cos(-math.pi / 2 + i * 2 * math.pi / 8), cy + R * 0.78 * math.sin(-math.pi / 2 + i * 2 * math.pi / 8)) for i in range(8)]
+    fac = Image.new('L', (S, S), 128)
+    fd = ImageDraw.Draw(fac)
+    for i in range(8):
+        a, b = table[i - 1], table[i]
+        fd.polygon([a, star[i], b], fill=176 if i % 2 else 84)  # star facets
+        g0, g1, g2 = girdle[(2 * i - 1) % n], girdle[2 * i], girdle[(2 * i + 1) % n]
+        fd.polygon([star[i], g0, g1], fill=150 if i % 2 else 100)
+        fd.polygon([star[i], g1, g2], fill=110 if i % 2 else 160)
+    fd.polygon(table, fill=150)
+    fac = fac.filter(ImageFilter.GaussianBlur(1.2))
+    body = ImageChops.overlay(body, Image.merge('RGB', [fac] * 3))
+    gem = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    gem.paste(body, (0, 0), mask)
+    # facet edges
+    ed = ImageDraw.Draw(gem)
+    lc = lerp(bright, (255, 255, 255), 0.6) + (150,)
+    ed.polygon(table, outline=lc, width=3)
+    for i in range(8):
+        ed.line([table[i - 1], star[i], table[i]], fill=lc, width=3)
+        ed.line([star[i], girdle[2 * i]], fill=lc, width=2)
+        ed.line([star[i], girdle[(2 * i - 1) % n]], fill=lc, width=2)
+        ed.line([star[i], girdle[(2 * i + 1) % n]], fill=lc, width=2)
+    ed.polygon(girdle, outline=lerp(bright, (255, 255, 255), 0.3) + (220,), width=4)
+    # a four-point sparkle in the table and a highlight on the upper left
+    sp = Image.new('L', (S, S), 0)
+    sd = ImageDraw.Draw(sp)
+    for ang in (0, math.pi / 2):
+        ca, sa = math.cos(ang), math.sin(ang)
+        sd.polygon([(cx + 58 * ca, cy + 58 * sa), (cx - 9 * sa, cy + 9 * ca), (cx - 58 * ca, cy - 58 * sa), (cx + 9 * sa, cy - 9 * ca)], fill=255)
+    sd.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], fill=255)
+    gem.alpha_composite(Image.composite(Image.new('RGBA', (S, S), (255, 255, 255, 235)), Image.new('RGBA', (S, S), (0, 0, 0, 0)), sp.filter(ImageFilter.GaussianBlur(2))))
+    hl = Image.new('L', (S, S), 0)
+    ImageDraw.Draw(hl).pieslice([cx - R + 22, cy - R + 22, cx + R - 22, cy + R - 22], 200, 250, fill=110)
+    gem.alpha_composite(Image.composite(Image.new('RGBA', (S, S), (255, 255, 255, 255)), Image.new('RGBA', (S, S), (0, 0, 0, 0)), ImageChops.multiply(hl.filter(ImageFilter.GaussianBlur(8)), mask)))
+    im.alpha_composite(gem)
+    # four prongs over the girdle (diagonals)
+    for k in range(4):
+        a = -math.pi / 4 + k * math.pi / 2
+        px, py = cx + (R + 4) * math.cos(a), cy + (R + 4) * math.sin(a)
+        d.ellipse([px - 20, py - 20, px + 20, py + 20], fill=SILVER_D)
+        d.ellipse([px - 16, py - 16, px + 16, py + 16], fill=SILVER)
+        d.ellipse([px - 9, py - 11, px + 3, py - 1], fill=SILVER_L)
+    # rank mark: a dark plaque below with `rank` gold diamonds
+    py = cy + R + 50
+    w = 34 + rank * 34
+    d.rounded_rectangle([cx - w / 2 - 6, py - 26, cx + w / 2 + 6, py + 26], radius=18, fill=SILVER_D, outline=SILVER, width=4)
+    for i in range(rank):
+        x = cx - (rank - 1) * 17 + i * 34
+        d.polygon([(x, py - 16), (x + 13, py), (x, py + 16), (x - 13, py)], fill=GOLD, outline=GOLD_D)
+        d.polygon([(x, py - 9), (x + 6, py - 1), (x, py + 2), (x - 6, py - 1)], fill=GOLD_L)
+    # soft outer glow in the rarity colour
+    a = im.split()[3].filter(ImageFilter.GaussianBlur(12))
+    halo = Image.new('RGBA', (S, S), bright + (0,))
+    halo.putalpha(a.point(lambda v: int(v * 0.55)))
+    out = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    out.alpha_composite(halo)
+    out.alpha_composite(im)
+    return out
+
+
+def fit128(im: Image.Image) -> Image.Image:
+    im = im.crop(im.getbbox())
+    k = 124 / max(im.size)
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    c = Image.new('RGBA', (128, 128), (0, 0, 0, 0))
+    c.paste(im, ((128 - im.width) // 2, (128 - im.height) // 2), im)
+    return c
+
+
 def main(argv: list[str]):
     os.makedirs(OUT, exist_ok=True)
     sheet = Image.new('RGBA', (6 * 128, 3 * 128), (34, 30, 44, 255)) if '--sheet' in argv else None
@@ -309,7 +422,20 @@ def main(argv: list[str]):
         n += 1
         if sheet:
             sheet.alpha_composite(c, ((i % 6) * 128, (i // 6) * 128))
-    print(f'{n} stand-in stones -> {os.path.relpath(OUT)}')
+    rsheet = Image.new('RGBA', (len(RCOL) * 128, 128), (34, 30, 44, 255)) if '--rsheet' in argv else None
+    m = 0
+    for i, name in enumerate(RCOL):
+        if os.path.exists(os.path.join(SRC, f'rstone_{name}.png')):
+            print('painted art present, skip:', name)
+            continue
+        c = fit128(make_rstone(name, i + 1))
+        c.save(os.path.join(OUT, f'rstone_{name}.webp'), quality=86, method=6, alpha_quality=90)
+        m += 1
+        if rsheet:
+            rsheet.alpha_composite(c, (i * 128, 0))
+    print(f'{n} stand-in family stones, {m} rarity stones -> {os.path.relpath(OUT)}')
+    if rsheet:
+        rsheet.save(argv[argv.index('--rsheet') + 1])
     if sheet:
         sheet.save(argv[argv.index('--sheet') + 1])
 

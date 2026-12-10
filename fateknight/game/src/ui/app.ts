@@ -21,7 +21,7 @@ import {
   autoEquip, dexOf, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
   fuse, fusionBlock, fusionCost, gearFxFor, salvageMany, salvageValue,
   newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
-  summonStone, retroStoneGrants, clearRetroStoneGrants,
+  summonStone, retroStoneGrants, clearRetroStoneGrants, summonRarityStone, retroRarityStoneGrants,
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
 import {
@@ -34,9 +34,10 @@ import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from 
 import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraining } from './trainingUi';
 import { finishTraining } from '../game/training';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
-import { initStonesUi, stoneButton, stoneChip, stoneGain } from './stonesUi';
+import { initStonesUi, rarityStoneGain, stoneButton, stoneChip, stoneGain } from './stonesUi';
 import { boonRow, initEventUi, nodeHint, showEvent } from './eventUi';
 import { addStones, stoneFamilies, stoneName } from '../game/stones';
+import { addRarityStones, rarityStoneName, RSTONE_RARITIES } from '../game/rarityStones';
 import { previewBattle, previewSkillId, type PreviewWhich } from '../core/preview';
 import { skillOf, type PartyMember } from '../core/battle';
 import { towerSky } from './towerSky';
@@ -174,11 +175,13 @@ export class App {
     this.p = loadProfile() ?? newProfile();
     this.testerGift();
     // หินตระกูล paid retroactively for trials / big bosses cleared before the stones existed (once)
-    if (retroStoneGrants.length) {
-      const got = retroStoneGrants.map(f => stoneName(f));
+    // (and หินระดับ for the floor-40 big boss, the same way)
+    if (retroStoneGrants.length || retroRarityStoneGrants.length) {
+      const got = [...retroStoneGrants.map(f => stoneName(f)), ...retroRarityStoneGrants.map(r => rarityStoneName(r))];
+      const what = retroStoneGrants.length && retroRarityStoneGrants.length ? 'หินตระกูลและหินระดับ' : retroStoneGrants.length ? 'หินตระกูล' : 'หินระดับ';
       clearRetroStoneGrants();
       saveProfile(this.p);
-      setTimeout(() => this.toast(`ได้รับหินตระกูลย้อนหลังจากด่านที่เคยผ่าน: ${got.join(', ')}`), 1500);
+      setTimeout(() => this.toast(`ได้รับ${what}ย้อนหลังจากด่านที่เคยผ่าน: ${got.join(', ')}`), 1500);
     }
     game.events.on('battle-persist', () => {
       const now = performance.now();
@@ -195,13 +198,15 @@ export class App {
   }
 
   /** pre-release tester links: ?gift=soul10000 (+10,000 soul stones), ?gift=camp40 (barracks to 40 slots),
-   *  ?gift=stones (2 family stones of every family). Remove before public launch. */
+   *  ?gift=stones (2 family stones of every family), ?gift=rstones (1 of each of the 4 rarity stones, Epic..Divine).
+   *  Remove before public launch. */
   private testerGift() {
     const u = new URL(location.href), g = u.searchParams.get('gift');
     if (!g) return;
     let msg = '';
     if (g === 'soul10000') { this.p.res.shards += 10000; msg = 'ได้รับหินวิญญาณ 10,000 (ลิงก์ทดสอบ)'; }
     else if (g === 'camp40') { this.p.rosterCap = Math.max(this.p.rosterCap, 40); msg = 'ขยายค่ายอัศวินเป็น 40 ช่อง (ลิงก์ทดสอบ)'; }
+    else if (g === 'rstones') { for (const r of RSTONE_RARITIES) addRarityStones(this.p, r, 1); msg = 'ได้รับหินระดับทุกระดับ ระดับละ 1 ก้อน (ลิงก์ทดสอบ)'; }
     else if (g === 'stones') { for (const f of stoneFamilies()) addStones(this.p, f.id, 2); msg = 'ได้รับหินตระกูลทุกตระกูล ตระกูลละ 2 ก้อน (ลิงก์ทดสอบ)'; }
     u.searchParams.delete('gift');
     history.replaceState(null, '', u.pathname + u.search + u.hash); // so a refresh does not grant it again
@@ -597,6 +602,24 @@ export class App {
     this.save();
     this.closeModal();
     const pulls = this.pullsOf(got).map(x => ({ ...x, stone: family }));
+    if (!this.summonScene()) {
+      const ready = new Promise<void>(r => this.game.events.once('summon-ready', () => r()));
+      this.tab = 'summon';
+      this.showHub();
+      await ready;
+    }
+    this.playSummon(pulls, -1);
+  }
+
+  /** หินระดับ: use one stone of `rarity` (decided and saved first), then the normal ceremony of that rarity */
+  async rarityStoneSummon(rarity: number): Promise<void> {
+    if (this.smOv) return;
+    const { res, got } = summonRarityStone(this.p, rarity);
+    if (!res.ok) return this.toast(res.msg, true);
+    this.lastSummon = got;
+    this.save();
+    this.closeModal();
+    const pulls = this.pullsOf(got).map(x => ({ ...x, rstone: true }));
     if (!this.summonScene()) {
       const ready = new Promise<void>(r => this.game.events.once('summon-ready', () => r()));
       this.tab = 'summon';
@@ -1813,6 +1836,7 @@ export class App {
       rep.recovered ? h('div.cyan', {}, `กู้อุปกรณ์ผู้ล่วงลับคืน ${rep.recovered} ชิ้น เข้าคลังแล้ว`) : null,
       rep.firstClear ? h('div.gold', {}, 'รางวัลพิชิตครั้งแรก: Soul Crystal 1 + Fate Stone 1') : null,
       stoneGain(rep.stone, rep.firstClear ? '— รางวัลพิชิตบอสใหญ่ชั้นนี้ครั้งแรก' : '— โชคดี! ชนะบอสใหญ่ซ้ำ'),
+      rarityStoneGain(rep.rstone, '— รางวัลพิชิตบอสใหญ่ชั้น 40 ครั้งแรก'),
       ...rep.fallen.map(f => h('div.red', {}, `✝ ${f.name} ล่วงลับ • `, res('legacy', 16), `Legacy Soul +${f.legacy}${f.cache ? ` • อุปกรณ์ ${f.cache} ชิ้นรอกู้ในหอคอย` : ''}`)),
       rep.camp ? h('div.cyan', {}, '⛺ แคมป์: ฟื้น HP เพิ่ม 25% • จะกลับฐานฟรี (ของเข้าคลังทั้งหมด) หรือปีนต่อสู่ชั้น 6–10 ก็ได้') : null,
       rep.runOver === 'cleared' ? h('div.green', {}, 'ของทั้งหมดถูกนำเข้าคลังแล้ว • ผู้รอดชีวิตที่ HP ต่ำอาจบาดเจ็บ — รักษาได้ที่ค่ายอัศวิน') : null,

@@ -50,3 +50,37 @@
   .st-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
   .st-grid .stonei { width: 34px !important; height: 34px !important; }
 }
+
+/* phone landscape: the summon strip is parked bottom-left (ui.css); keep x1 / x10 / the stone button on one
+   row (the stone button used to wrap to its own line at 844 wide) without reaching the dais */
+@media (max-height: 450px) and (min-width: 700px) {
+  .sm-hud .sm-strip { max-width: min(314px, 37.5vw); }
+  .sm-hud .sm-btns { gap: 4px; }
+  .fk .sm-hud .sm-btns button { padding: 3px 7px; white-space: nowrap; }
+  .fk .sm-hud .sm-btns button .resi { width: 15px !important; height: 15px !important; }
+  .fk .sm-hud .sm-btns button.st-open { gap: 3px; }
+  .fk .sm-hud .sm-btns button.st-open .stonei { width: 16px !important; height: 16px !important; }
+}
+
+/* ---- หินระดับ (rarity stones, game/rarityStones.ts) + the two-section switch ---- */
+.st-tabs { display: flex; margin: 0 34px 8px 0; border: 1px solid #c79a3e88; border-radius: 10px; overflow: hidden; width: max-content; max-width: calc(100% - 34px); }
+.fk button.st-tab { flex: 1; min-height: 34px; height: auto; padding: 4px 14px; border: 0; border-radius: 0; background: #0d1226; color: #b8b0c8; font: inherit; font-size: 13.5px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; box-shadow: none; }
+.fk button.st-tab + button.st-tab { border-left: 1px solid #c79a3e66; }
+.fk button.st-tab.on { background: linear-gradient(#3a2a0e, #1e1406); color: var(--gold); font-weight: 600; }
+.st-tab b { font-size: 12px; padding: 0 6px; border-radius: 8px; background: #ffffff14; color: #f6dc94; }
+.st-h2s { font-size: 13px; font-weight: 400; color: #c9bfa6; }
+
+.st-grid.st-rgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fk button.st-tile.st-rtile { border-color: color-mix(in srgb, var(--rc) 45%, #3a4768); }
+.fk button.st-tile.st-rtile .st-nm { color: var(--rc); font-weight: 600; }
+.fk button.st-tile.st-rtile.own { border-color: var(--rc); box-shadow: inset 0 0 16px color-mix(in srgb, var(--rc) 22%, transparent), 0 0 8px color-mix(in srgb, var(--rc) 35%, transparent); }
+.fk button.st-tile.st-rtile.own:hover:not(:disabled) { box-shadow: 0 0 14px var(--rc); }
+.st-gain.st-rgain { border-color: var(--rc); box-shadow: 0 0 14px color-mix(in srgb, var(--rc) 45%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 22%, #120c24), #120c24); }
+.st-gain.st-rgain b { color: var(--rc); }
+
+@media (max-width: 480px) {
+  .st-grid.st-rgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .st-rgrid .stonei { width: 38px !important; height: 38px !important; }
+  .fk button.st-tab { padding: 4px 10px; font-size: 13px; }
+}

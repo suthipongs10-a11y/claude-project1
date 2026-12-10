@@ -39,6 +39,8 @@ export interface SummonPull {
   pity?: 'epic' | 'legendary'; real: boolean;
   /** family of the หินตระกูล this pull used (presentation only) */
   stone?: string;
+  /** this pull used a หินระดับ (presentation only: the stone that glides in wears the rarity colour) */
+  rstone?: boolean;
 }
 export interface SummonIdleState {
   stones: number;          // soul stones on screen (affordable single summons, max 10)
@@ -500,8 +502,10 @@ export class SummonScene extends Phaser.Scene {
     const fam = !ten && best.stone && (DEITY_FAMILIES as readonly string[]).includes(best.stone) ? best.stone as DeityFamily : undefined;
     this.deities = R < 4 && fam ? [fam] : pickDeities(pulls, best);
     const col = RARITY_COL[R];
-    // the stones (and for x10 the crystal) glide into the dais; a family stone is a stone of its colour
-    let t = this.gather(fam ? [] : ten ? this.stones.map((_, i) => i) : [stoneIdx >= 0 ? stoneIdx : 0], ten, R, fam ? KIT_PAL[fam].a : undefined);
+    // a rarity stone plays the normal ceremony of its rarity; only the stone that glides in is its own
+    const rst = !ten && !fam && !!best.rstone;
+    // the stones (and for x10 the crystal) glide into the dais; a family / rarity stone is a stone of its colour
+    let t = this.gather(fam || rst ? [] : ten ? this.stones.map((_, i) => i) : [stoneIdx >= 0 ? stoneIdx : 0], ten, R, fam ? KIT_PAL[fam].a : rst ? col : undefined);
     if (R >= 5) this.storm(t - 300);
     t = this.charge(R, col, t);
     if (R >= 2) t = this.awaken(R, col, t);

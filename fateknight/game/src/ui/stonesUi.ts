@@ -1,6 +1,6 @@
 /**
- * หินตระกูล (family stones) UI: the stone list (summon tab section + the top bar's single combined chip),
- * the exchange dialog and the reward line. Rules live in game/stones.ts; app.ts hands over its DOM
+ * หินตระกูล (family stones) + หินระดับ (rarity stones) UI: one stone screen with two sections (summon tab
+ * entry + the top bar's single combined chip), the family exchange dialog and the reward lines. Rules live in game/stones.ts; app.ts hands over its DOM
  * helper once (initStonesUi) and passes itself as the host, so this module never imports app.ts.
  */
 import './stones.css';
@@ -10,7 +10,13 @@ import {
   exchangeBlock, exchangeStones, familyPool, STONE_BOSS_REPEAT_CHANCE, STONE_EXCHANGE_IN, STONE_RULE, STONE_TRIAL_STAGE, stoneFamilies, stoneName, stonesOf,
   totalStones,
 } from '../game/stones';
-import { stoneImg } from './forgeArt';
+import {
+  isRarityStone, rarityStoneArt, rarityStoneName, rarityStonesOf, RSTONE_BOSS_FLOOR, RSTONE_BOSS_RARITY, RSTONE_COL, RSTONE_NO_EXCHANGE, RSTONE_RARITIES,
+  RSTONE_RULE, RSTONE_TOP_NOTE, totalRarityStones,
+} from '../game/rarityStones';
+import { RARITY_ODDS, SUMMON_POOL } from '../core/meta';
+import { RARITY_TH } from '../core/knight';
+import { rarityStoneImg, stoneImg } from './forgeArt';
 
 type Child = Node | string | number | false | null | undefined;
 type H = (tag: string, attrs?: Record<string, unknown>, ...kids: Child[]) => HTMLElement;
@@ -27,7 +33,12 @@ export interface StoneHost {
   render(): void;
   /** use one stone of the family: summon + ceremony (app.ts) */
   stoneSummon(family: string): void;
+  /** use one rarity stone: summon + the normal ceremony of that rarity (app.ts) */
+  rarityStoneSummon(rarity: number): void;
 }
+
+/** which section of the stone screen is open (kept while the app runs) */
+let section: 'fam' | 'rar' | undefined;
 
 export const stoneIcon = (family: string, size = 40) =>
   h('img.stonei', { src: stoneImg(family), alt: stoneName(family), title: stoneName(family), draggable: 'false', style: `width:${size}px;height:${size}px` });
@@ -38,52 +49,110 @@ function ordered(p: Profile) {
   return fams.map((f, i) => ({ f, n: stonesOf(p, f.id), i })).sort((a, b) => (b.n > 0 ? 1 : 0) - (a.n > 0 ? 1 : 0) || b.n - a.n || a.i - b.i);
 }
 
-/** the top bar: one compact chip with the total, only once the player owns a stone */
+export const rarityStoneIcon = (rarity: number, size = 40) =>
+  h('img.stonei', { src: rarityStoneImg(rarityStoneArt(rarity)), alt: rarityStoneName(rarity), title: rarityStoneName(rarity), draggable: 'false', style: `width:${size}px;height:${size}px` });
+
+/** the highest rarity stone owned (undefined = none) */
+const topRarity = (p: Profile) => [...RSTONE_RARITIES].reverse().find(r => rarityStonesOf(p, r) > 0);
+/** the icon that stands for the player's stones: the best rarity stone, else the most-owned family stone */
+const leadIcon = (p: Profile, size: number) => {
+  const r = topRarity(p);
+  return r !== undefined ? rarityStoneIcon(r, size) : stoneIcon(totalStones(p) ? ordered(p)[0].f.id : 'holy', size);
+};
+
+/** the top bar: one compact chip with the total of both kinds, only once the player owns a stone */
 export function stoneChip(host: StoneHost): HTMLElement | null {
-  const p = host.p, n = totalStones(p);
-  if (!n) return null;
-  const top = ordered(p)[0].f.id;
-  return h('button.chip.st-chip', { title: 'หินตระกูล — แตะเพื่อดูทั้งหมด', onclick: () => showStones(host) }, stoneIcon(top, 20), h('b', {}, n));
+  const p = host.p, nf = totalStones(p), nr = totalRarityStones(p);
+  if (!nf && !nr) return null;
+  return h('button.chip.st-chip', { title: `หินตระกูล ${nf} • หินระดับ ${nr} — แตะเพื่อดูทั้งหมด`, onclick: () => showStones(host) }, leadIcon(p, 20), h('b', {}, nf + nr));
 }
 
-/** the summon tab's entry: a button that opens the stone list */
+/** the summon tab's entry: a button that opens the stone screen */
 export function stoneButton(host: StoneHost): HTMLElement {
-  const n = totalStones(host.p);
-  return h('button.st-open' + (n ? '.has' : ''), { title: 'อัญเชิญด้วยหินตระกูล', onclick: () => showStones(host) },
-    stoneIcon(n ? ordered(host.p)[0].f.id : 'holy', 18), `หินตระกูล ${n}`);
+  const n = totalStones(host.p) + totalRarityStones(host.p);
+  return h('button.st-open' + (n ? '.has' : ''), { title: 'อัญเชิญด้วยหินตระกูล / หินระดับ', onclick: () => showStones(host) },
+    leadIcon(host.p, 18), h('span', {}, `หินพิเศษ ${n}`));
+}
+
+/** the two-way switch at the top of the stone screen */
+function sectionTabs(host: StoneHost, on: 'fam' | 'rar') {
+  const p = host.p;
+  const tab = (id: 'fam' | 'rar', label: string, n: number) => h('button.st-tab' + (on === id ? '.on' : ''), {
+    onclick: () => { if (section !== id) { section = id; host.render(); } },
+  }, label, h('b', {}, n));
+  return h('div.st-tabs', {}, tab('fam', 'หินตระกูล', totalStones(p)), tab('rar', 'หินระดับ', totalRarityStones(p)));
+}
+
+/** why no stone summon can happen right now (undefined = it can) */
+function blockedWhy(p: Profile) {
+  const free = p.rosterCap - p.roster.length;
+  return p.run ? 'ใช้ได้เมื่อกลับฐาน (ระหว่างปีนหอคอยอัญเชิญไม่ได้)' : free < 1 ? `ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) — ปลดประจำการหรือขยายค่ายก่อน` : undefined;
 }
 
 const sourcesLine = () => h('div.st-src.dim', {},
   `ได้จาก: ผ่านด่าน ${STONE_TRIAL_STAGE} ของทดสอบประจำตระกูลครั้งแรก (หินตระกูลนั้น) • พิชิตบอสใหญ่แต่ละชั้น (10, 20, 30 …) ครั้งแรก (สุ่มตระกูล) • ชนะบอสใหญ่ซ้ำ มีโอกาส ${Math.round(STONE_BOSS_REPEAT_CHANCE * 100)}%`);
 
-/** the list: 18 families with counts, owned first; tap one to summon with it */
-export function showStones(host: StoneHost) {
-  host.openModal(() => {
-    const p = host.p;
-    const free = p.rosterCap - p.roster.length;
-    const why = p.run ? 'ใช้ได้เมื่อกลับฐาน (ระหว่างปีนหอคอยอัญเชิญไม่ได้)' : free < 1 ? `ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) — ปลดประจำการหรือขยายค่ายก่อน` : undefined;
-    const total = totalStones(p);
-    const tile = ({ f, n }: { f: ReturnType<typeof stoneFamilies>[number]; n: number }) =>
-      h('button.st-tile' + (n ? '.own' : '.none'), {
-        title: `${stoneName(f.id)} — อัศวินที่อาจได้: ${familyPool(f.id).map(c => CLASSES[c].nameTh).join(', ')}`,
-        onclick: () => {
-          if (!n) return host.toast(`ยังไม่มี${stoneName(f.id)}`, true);
-          if (why) return host.toast(why, true);
-          host.confirm(`ใช้${stoneName(f.id)} 1 ก้อน (มี ${n}) อัญเชิญอัศวินตระกูล${f.name} 1 คน? — ${STONE_RULE}`, () => host.stoneSummon(f.id));
-        },
-      }, stoneIcon(f.id, 44), h('span.st-nm', {}, f.name), h('b.st-n', {}, `×${n}`));
-    return h('div.st-box', {},
-      h('h2', {}, 'หินตระกูล'),
-      h('div.st-rule', {}, STONE_RULE),
-      h('div.dim.st-sub', {}, 'หิน 1 ก้อน = อัญเชิญ 1 ครั้ง ได้อัศวินของตระกูลนั้นแน่นอน (สุ่มเท่ากันทุกคลาสในตระกูล) • ระดับความหายากใช้อัตราเดียวกับการอัญเชิญปกติ และนับรอบการันตีมหากาพย์/ตำนานร่วมกัน'),
-      why ? h('div.st-why', {}, why) : null,
-      h('div.st-grid', {}, ...ordered(p).map(tile)),
-      h('div.st-foot', {},
-        h('button', { disabled: total < STONE_EXCHANGE_IN || !!p.run, title: p.run ? 'กลับฐานก่อน' : total < STONE_EXCHANGE_IN ? `ต้องมีหินอย่างน้อย ${STONE_EXCHANGE_IN} ก้อน` : '',
-          onclick: () => showExchange(host) }, `แลกหิน ${STONE_EXCHANGE_IN} → 1`),
-        h('span.dim', {}, `รวม ${total} ก้อน`)),
-      sourcesLine());
-  });
+/** the stone screen: two sections, หินตระกูล (18 families) and หินระดับ (5 rarities) */
+export function showStones(host: StoneHost, open?: 'fam' | 'rar') {
+  if (open) section = open;
+  // first visit: the section the player has stones of (family first)
+  section ??= !totalStones(host.p) && totalRarityStones(host.p) ? 'rar' : 'fam';
+  host.openModal(() => section === 'rar' ? rarityView(host) : familyView(host));
+}
+
+/** หินระดับ: 5 tiles in the knight-rarity colours with counts; tap one to summon with it */
+function rarityView(host: StoneHost) {
+  const p = host.p;
+  const why = blockedWhy(p);
+  const tile = (r: number) => {
+    const n = rarityStonesOf(p, r);
+    return h('button.st-tile.st-rtile' + (n ? '.own' : '.none'), {
+      style: `--rc:${RSTONE_COL[r]}`,
+      title: `${rarityStoneName(r)} — อัศวินระดับ${RARITY_TH[r]}แน่นอน (อัตราปกติ ${RARITY_ODDS[r]}%)`,
+      onclick: () => {
+        if (!n) return host.toast(`ยังไม่มี${rarityStoneName(r)}`, true);
+        if (why) return host.toast(why, true);
+        host.confirm(`ใช้${rarityStoneName(r)} 1 ก้อน (มี ${n}) อัญเชิญอัศวินระดับ${RARITY_TH[r]} 1 คน? — ${RSTONE_RULE}`, () => host.rarityStoneSummon(r));
+      },
+    }, rarityStoneIcon(r, 44), h('span.st-nm', {}, RARITY_TH[r]), h('b.st-n', {}, `×${n}`));
+  };
+  return h('div.st-box', {},
+    sectionTabs(host, 'rar'),
+    h('h2', {}, 'หินระดับ', h('span.st-h2s', {}, ' — การันตีระดับอัศวิน')),
+    h('div.st-rule', {}, RSTONE_RULE),
+    h('div.dim.st-sub', {}, `หิน 1 ก้อน = อัญเชิญ 1 ครั้ง ได้อัศวินระดับนั้นแน่นอน (ตรงระดับ ไม่ใช่ "ขึ้นไป") • คลาสสุ่มเท่ากันจากทั้ง ${SUMMON_POOL.length} คลาสทุกตระกูล • ไม่นับและไม่รีเซ็ตรอบการันตีมหากาพย์/ตำนาน • ${RSTONE_TOP_NOTE}`),
+    why ? h('div.st-why', {}, why) : null,
+    h('div.st-grid.st-rgrid', {}, ...RSTONE_RARITIES.map(tile)),
+    h('div.st-foot', {}, h('span.dim', {}, `รวม ${totalRarityStones(p)} ก้อน • ${RSTONE_NO_EXCHANGE}`)),
+    h('div.st-src.dim', {}, `ได้จาก: พิชิตบอสใหญ่ชั้น ${RSTONE_BOSS_FLOOR} ครั้งแรก (${rarityStoneName(RSTONE_BOSS_RARITY)} 1 ก้อน) • หายากมาก`));
+}
+
+/** หินตระกูล: 18 families with counts, owned first; tap one to summon with it */
+function familyView(host: StoneHost) {
+  const p = host.p;
+  const why = blockedWhy(p);
+  const total = totalStones(p);
+  const tile = ({ f, n }: { f: ReturnType<typeof stoneFamilies>[number]; n: number }) =>
+    h('button.st-tile' + (n ? '.own' : '.none'), {
+      title: `${stoneName(f.id)} — อัศวินที่อาจได้: ${familyPool(f.id).map(c => CLASSES[c].nameTh).join(', ')}`,
+      onclick: () => {
+        if (!n) return host.toast(`ยังไม่มี${stoneName(f.id)}`, true);
+        if (why) return host.toast(why, true);
+        host.confirm(`ใช้${stoneName(f.id)} 1 ก้อน (มี ${n}) อัญเชิญอัศวินตระกูล${f.name} 1 คน? — ${STONE_RULE}`, () => host.stoneSummon(f.id));
+      },
+    }, stoneIcon(f.id, 44), h('span.st-nm', {}, f.name), h('b.st-n', {}, `×${n}`));
+  return h('div.st-box', {},
+    sectionTabs(host, 'fam'),
+    h('h2', {}, 'หินตระกูล', h('span.st-h2s', {}, ' — การันตีตระกูล')),
+    h('div.st-rule', {}, STONE_RULE),
+    h('div.dim.st-sub', {}, 'หิน 1 ก้อน = อัญเชิญ 1 ครั้ง ได้อัศวินของตระกูลนั้นแน่นอน (สุ่มเท่ากันทุกคลาสในตระกูล) • ระดับความหายากใช้อัตราเดียวกับการอัญเชิญปกติ และนับรอบการันตีมหากาพย์/ตำนานร่วมกัน'),
+    why ? h('div.st-why', {}, why) : null,
+    h('div.st-grid', {}, ...ordered(p).map(tile)),
+    h('div.st-foot', {},
+      h('button', { disabled: total < STONE_EXCHANGE_IN || !!p.run, title: p.run ? 'กลับฐานก่อน' : total < STONE_EXCHANGE_IN ? `ต้องมีหินอย่างน้อย ${STONE_EXCHANGE_IN} ก้อน` : '',
+        onclick: () => showExchange(host) }, `แลกหินตระกูล ${STONE_EXCHANGE_IN} → 1`),
+      h('span.dim', {}, `รวม ${total} ก้อน`)),
+    sourcesLine());
 }
 
 /** exchange: pick STONE_EXCHANGE_IN stones of any mix, pick the family wanted, confirm */
@@ -124,10 +193,10 @@ export function showExchange(host: StoneHost) {
           onclick: () => host.confirm(`แลก ${give.map(x => stoneName(x)).join(', ')} (รวม ${STONE_EXCHANGE_IN} ก้อน) เป็น${stoneName(target!)} 1 ก้อน? — ย้อนกลับไม่ได้`, () => {
             const r = exchangeStones(host.p, give, target!);
             host.act(r);
-            if (r.ok) showStones(host);
+            if (r.ok) showStones(host, 'fam');
           }),
         }, 'แลก'),
-        h('button', { onclick: () => showStones(host) }, 'กลับ')));
+        h('button', { onclick: () => showStones(host, 'fam') }, 'กลับ')));
   };
   // first open, then re-render in place (render() refreshes the open modal and keeps its scroll)
   const refresh = () => host.render();
@@ -137,4 +206,9 @@ export function showExchange(host: StoneHost) {
 /** reward popup line: "ได้รับหินตระกูลX 1 ก้อน" */
 export const stoneGain = (family: string | undefined, note = '') => family
   ? h('div.st-gain', {}, stoneIcon(family, 28), h('b', {}, `ได้รับ${stoneName(family)} 1 ก้อน`), note ? h('span.dim', {}, ` ${note}`) : null)
+  : null;
+
+/** reward popup line: "ได้รับหินระดับX 1 ก้อน" */
+export const rarityStoneGain = (rarity: number | undefined, note = '') => rarity !== undefined && isRarityStone(rarity)
+  ? h('div.st-gain.st-rgain', { style: `--rc:${RSTONE_COL[rarity]}` }, rarityStoneIcon(rarity, 28), h('b', {}, `ได้รับ${rarityStoneName(rarity)} 1 ก้อน`), note ? h('span.dim', {}, ` ${note}`) : null)
   : null;

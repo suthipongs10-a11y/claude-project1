@@ -12,6 +12,7 @@ import { bonusFor, canFight, commitRng, gearFxFor, knight, nextId, reliefIfNeede
 import { earnToken } from './training';
 import { STRETCHES, stretchCycle, stretchOf, type BossPreview } from './stretches';
 import { bossFirstStone, bossRepeatStone } from './stones';
+import { bossRarityStone } from './rarityStones';
 import { applyBoons, ensureHp, eventCtx, eventDef, markSeen, memberKnight, pickEvent, type EventChoice, type EventDef } from './events';
 import type { KnightRec } from './profile';
 export { EVENTS, choiceLock } from './events';
@@ -292,6 +293,8 @@ export interface BattleReport {
   token?: boolean;
   /** family of the หินตระกูล this win gave (big bosses: first clear always, later clears by chance) */
   stone?: string;
+  /** rarity of the หินระดับ this win gave (first clear of the floor-40 big boss) */
+  rstone?: number;
 }
 
 /** settle a finished battle into the run + profile (atomic for each Fallen, GDD ch.14) */
@@ -346,6 +349,8 @@ export function finishBattle(p: Profile): BattleReport {
     // หินตระกูล (stones.ts): every big-boss floor's first clear gives one; later clears a small chance.
     // A big-boss win ends the run as cleared, so the stone goes straight to the save.
     if (bossKilled && floor % 10 === 0 && firstKey) rep.stone = rep.firstClear ? bossFirstStone(p, firstKey) : bossRepeatStone(p, run.seed, floor);
+    // หินระดับ (rarityStones.ts): the floor-40 big boss's first clear, once per save, straight to the save too
+    if (bossKilled && rep.firstClear && firstKey) rep.rstone = bossRarityStone(p, firstKey);
     rep.loot = l;
     for (const key of Object.keys(l) as (keyof Loot)[]) run.loot[key] = (run.loot[key] ?? 0) + l[key];
     if (r.chance(itemDropChance(kind))) {

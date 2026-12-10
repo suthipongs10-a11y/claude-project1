@@ -22,6 +22,7 @@ import { Rng, seedState, type RngState } from '../core/rng';
 import { hasTree, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, type Branch, type Node, type TrackKey } from '../core/skilltree';
 import type { RunState } from './tower';
 import { familyPool, isStoneFamily, retroStones, stoneName, stonesOf } from './stones';
+import { isRarityStone, normalizeRarityStones, rarityStoneName, rarityStonePull, rarityStonesOf, retroRarityStones, spendRarityStone } from './rarityStones';
 
 export interface KnightRec extends KnightInstance {
   gear: Partial<Record<Slot, string>>;
@@ -71,6 +72,10 @@ export interface Profile {
   stones: Record<string, number>;
   /** once-only stone rewards already paid: source key -> family given (game/stones.ts) */
   stoneGrants: Record<string, string>;
+  /** หินระดับ: rarity index ("3".."7") -> stones owned (game/rarityStones.ts) */
+  rarityStones: Record<string, number>;
+  /** once-only rarity-stone rewards already paid: source key -> rarity given (game/rarityStones.ts) */
+  rarityStoneGrants: Record<string, number>;
   /** tower events met lately, oldest first (game/events.ts: they weigh less in the next maps) */
   evSeen?: string[];
 }
@@ -136,7 +141,7 @@ export function newProfile(seed = 'fk-' + Date.now().toString(36)): Profile {
     pity: { sinceEpic: 0, sinceLegend: 0 }, research: {}, fallen: [], caches: [],
     stats: { runs: 0, clears: 0, highestFloor: 0, summons: 0, bossFirstClear: false, wipes: 0 },
     train: newTraining(),
-    stones: {}, stoneGrants: {},
+    stones: {}, stoneGrants: {}, rarityStones: {}, rarityStoneGrants: {},
   };
   const r = rng(p);
   const starters: [string, number][] = [['K003', 0], ['K001', 1], ['K021', 3]];
@@ -239,6 +244,25 @@ export function summonStone(p: Profile, family: string): { res: Result; got: Sum
   p.roster.push(toRec(p, res.knight));
   dexMark(p, res.knight.classId, res.knight.rarity);
   commitRng(p, r);
+  const free = p.formation.indexOf(null);
+  if (free >= 0) p.formation[free] = res.knight.uuid;
+  return { res: ok(), got: [res] };
+}
+
+/**
+ * หินระดับ: one summon of exactly `rarity`, class uniform over the whole pool. Outside the pity system:
+ * the pity counters and the profile RNG are left as they were (game/rarityStones.ts).
+ */
+export function summonRarityStone(p: Profile, rarity: number): { res: Result; got: SummonResult[] } {
+  if (!isRarityStone(rarity)) return { res: fail('ไม่พบหินระดับนี้'), got: [] };
+  if (p.run) return { res: fail('อัญเชิญระหว่างปีนหอคอยไม่ได้'), got: [] };
+  if (rarityStonesOf(p, rarity) < 1) return { res: fail(`ไม่มี${rarityStoneName(rarity)}`), got: [] };
+  if (p.roster.length + 1 > p.rosterCap) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  spendRarityStone(p, rarity);
+  const res = rarityStonePull(p.seed, rarity, nextId(p, 'k'));
+  p.stats.summons++;
+  p.roster.push(toRec(p, res.knight));
+  dexMark(p, res.knight.classId, res.knight.rarity);
   const free = p.formation.indexOf(null);
   if (free >= 0) p.formation[free] = res.knight.uuid;
   return { res: ok(), got: [res] };
@@ -607,7 +631,9 @@ export function saveProfile(p: Profile) {
 }
 /** family stones paid retroactively by the last loadProfile (the UI names them once, then clears this) */
 export let retroStoneGrants: string[] = [];
-export const clearRetroStoneGrants = () => { retroStoneGrants = []; };
+export const clearRetroStoneGrants = () => { retroStoneGrants = []; retroRarityStoneGrants = []; };
+/** rarity stones paid retroactively by the last migrateProfile (named once by the UI, cleared with the above) */
+export let retroRarityStoneGrants: number[] = [];
 /** fill fields added after a save was written (boss cores); returns family stones paid retroactively */
 export function migrateProfile(p: Profile): string[] {
   p.res.bossCore ??= 0;
@@ -638,6 +664,9 @@ export function migrateProfile(p: Profile): string[] {
     if (v > 0) p.stones[f] = v; else delete p.stones[f];
   }
   if (!p.stoneGrants || typeof p.stoneGrants !== 'object') p.stoneGrants = {};
+  // rarity stones: same idea (the floor-40 big boss cleared before they existed pays once)
+  normalizeRarityStones(p);
+  retroRarityStoneGrants = retroRarityStones(p);
   return retroStones(p);
 }
 export function loadProfile(): Profile | undefined {

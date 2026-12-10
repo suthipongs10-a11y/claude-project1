@@ -7,6 +7,7 @@ Sources (PNG, any size: delivered as 384x384 items, 768x1152 smith poses, 768x76
     art/forge_src/fx_forge_<name>.png    -> public/ui-art/fx_forge_<name>.webp    512x512, RGB on black (screen-blended)
     art/stone_src/stone_<family>.png     -> public/ui-art/stone_<family>.webp     128x128, alpha (family stones, packed
                                             like items; they replace art/stone_placeholder.py's stand-ins)
+    art/stone_src/rstone_<rarity>.png    -> public/ui-art/rstone_<rarity>.webp    the same, for the rarity stones
 
 Backgrounds: a transparent PNG keeps its alpha; an opaque one is keyed from the border inward over flat
 magenta (#FF00FF, with a despill of the pink fringe). FX images keep their black background: the game
@@ -216,8 +217,8 @@ def main(argv: list[str]):
             n += 1
         for f in sorted(glob.glob(os.path.join(STONE_SRC, '*.png'))):
             name = os.path.splitext(os.path.basename(f))[0]
-            if not name.startswith('stone_'):
-                print('skip (not stone_*):', f)
+            if not (name.startswith('stone_') or name.startswith('rstone_')):
+                print('skip (not stone_* / rstone_*):', f)
                 continue
             total += pack_item(f, name)
             n += 1
