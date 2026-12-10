@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import manifest from '../../public/assets/sprites.json';
 import { GLOW_KEYS, Vfx } from './Vfx';
 import { KIT_FILES } from './FxKit';
+import { CRISP_FILES } from './CrispTex';
 import { isCoreSheet, registerAnims } from './sheets';
 
 export interface SheetMeta {
@@ -36,6 +37,8 @@ export class BootScene extends Phaser.Scene {
     // painted family FX kits: whatever assets/vfx/kits/kits.json lists (art/vfx_kit.py); missing parts are procedural.
     // (The earlier one-off painted ultimates in assets/vfx are no longer referenced, so they are not loaded.)
     for (const [key, url] of KIT_FILES) this.load.image(key, url);
+    // painted aura / crisp FX pieces: whatever assets/vfx/aura/aura.json lists (art/vfx_aura.py); the rest are drawn by code
+    for (const [key, url] of CRISP_FILES) this.load.image(key, url);
     this.load.image('bg_woods', 'assets/bg/bg_whispering_woods.png');
     for (const k of BATTLE_BG) this.load.image(k, `assets/bg/${k}.webp`);
     // the summoning temple is the owner's illustration under /ui-art (absolute: served from its own host)

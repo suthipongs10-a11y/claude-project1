@@ -84,11 +84,11 @@ export class SkillFx {
   /** a dome of light closing over a unit, hex cells glinting on its surface */
   dome(x: number, y: number, tint: number, r = 20, delay = 0, hold = 600) {
     const cy = y - r * 0.9;
-    const d = this.vfx.img('ring', x, cy, { sx: 0.01, sy: 0.01, tint, alpha: 0 });
-    const fill = this.vfx.img('flare', x, cy, { sx: 0.01, sy: 0.01, tint, alpha: 0 });
-    const s = r / 112;
+    // a crisp shell: the ring outline only (no fill over the body); hex cells glint on its surface
+    const d = this.vfx.x('ring', x, cy, r * 2, { tint, alpha: 0 });
+    const s = d.scaleX;
+    d.setScale(s * 0.05);
     this.tw.add({ targets: d, scaleX: s, scaleY: s * 1.15, alpha: 0.95, delay, duration: 180, ease: 'Back.easeOut' });
-    this.tw.add({ targets: fill, scaleX: r / 40, scaleY: r * 1.15 / 40, alpha: 0.12, delay, duration: 180 });
     for (let i = 0; i < 4; i++) {
       const a = -Math.PI * (0.2 + 0.2 * i);
       this.vfx.after(delay + 120 + i * 70, () => {
@@ -96,7 +96,7 @@ export class SkillFx {
         this.tw.add({ targets: h, alpha: 0, scale: 0.12, duration: 320, onComplete: () => h.destroy() });
       });
     }
-    this.tw.add({ targets: [d, fill], alpha: 0, delay: delay + 180 + hold, duration: 300, onComplete: () => { d.destroy(); fill.destroy(); } });
+    this.tw.add({ targets: d, alpha: 0, delay: delay + 180 + hold, duration: 300, onComplete: () => d.destroy() });
     this.vfx.ring(x, y, tint, r * 1.4, 420);
   }
 
@@ -123,12 +123,11 @@ export class SkillFx {
     }
   }
 
-  /** warm light rising out of the ground under a unit */
+  /** warm light rising out of the ground under a unit: a hard-sided pillar behind the body, motes climbing */
   warmRise(x: number, y: number, tint: number, h = 46) {
-    const b = this.vfx.img('beam', x, y + 4, { sx: 0.05, sy: h / 384, tint, oy: 1, depth: y + 0.4, alpha: 0.75 });
-    this.tw.add({ targets: b, scaleX: 0.2, duration: 140, ease: 'Quad.easeOut' });
-    this.tw.add({ targets: b, scaleX: 0, alpha: 0, delay: 360, duration: 320, onComplete: () => b.destroy() });
-    this.vfx.burst(x, y - 6, { tex: 'shard', n: 9, tint: [tint, 0xfff2b0], speed: [8, 30], angle: [255, 285], gravity: -140, life: [500, 800], spread: 9, scale: [0.4, 0] });
+    this.vfx.pillar(x, y, tint, 14, h, 680);
+    this.vfx.ring(x, y, tint, 15, 420);
+    this.vfx.burst(x, y - 6, { tex: 'mote', n: 8, tint: [tint, 0xfff2b0], speed: [8, 30], angle: [255, 285], gravity: -140, life: [500, 800], spread: 9, scale: [0.9, 0.2] });
   }
 
   /** leaves spiralling up around a unit */
@@ -147,14 +146,21 @@ export class SkillFx {
     }
   }
 
-  /** a slow cloud of spores over a unit */
+  /** spores bursting around a unit: small hard pods popping at its sides, a ring on the floor, motes drifting */
   cloud(x: number, y: number, tint: number, size = 1) {
-    for (let i = 0; i < 4; i++) {
-      const c = this.vfx.img('flare', x + (i - 1.5) * 8 * size, y - 16 - (i % 2) * 6, { scale: 0.08, tint, alpha: 0.5 });
-      this.tw.add({ targets: c, scale: 0.32 * size, y: c.y - 6, duration: 520, delay: i * 50, ease: 'Sine.easeOut' });
-      this.tw.add({ targets: c, alpha: 0, delay: 380 + i * 50, duration: 420, onComplete: () => c.destroy() });
+    this.vfx.ring(x, y, tint, 20 * size, 480);
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * Math.PI * 2 + 0.3;
+      // pods sit around the silhouette's edge, never on the face / chest
+      const px = x + Math.cos(a) * 15 * size, py = y - 18 - Math.sin(a) * 12 * size;
+      const c = this.vfx.x('orb', px, py, 6 * size, { tint, alpha: 0 });
+      const s0 = c.scaleX;
+      c.setScale(s0 * 0.2);
+      this.tw.add({ targets: c, scale: s0, alpha: 1, y: py - 4, delay: i * 50, duration: 220, ease: 'Back.easeOut' });
+      this.tw.add({ targets: c, alpha: 0, scale: s0 * 1.6, delay: 320 + i * 50, duration: 200, onComplete: () => c.destroy() });
+      this.vfx.after(320 + i * 50, () => this.vfx.burst(px, py, { tex: 'mote', n: 3, tint: [tint, 0xd0ff90], speed: [20, 50], life: [200, 380], scale: [0.7, 0] }));
     }
-    this.vfx.burst(x, y - 18, { tex: 'orb', n: 10, tint: [tint, 0xd0ff90, 0x3a7a20], speed: [6, 28], gravity: -20, life: [500, 900], spread: 14 * size, scale: [0.3, 0] });
+    this.vfx.burst(x, y - 10, { tex: 'mote', n: 8, tint: [tint, 0xd0ff90, 0x3a7a20], speed: [6, 28], gravity: -30, life: [500, 900], spread: 14 * size, scale: [0.8, 0] });
   }
 
   /** binding: rings tightening around the body */
@@ -170,7 +176,7 @@ export class SkillFx {
   stream(x0: number, y0: number, x1: number, y1: number, tint: number | number[], n = 7, dur = 380, delay = 0) {
     const tints = Array.isArray(tint) ? tint : [tint];
     for (let i = 0; i < n; i++) {
-      const o = this.vfx.img('orb', x0, y0, { scale: 0.32, tint: tints[i % tints.length], alpha: 0 });
+      const o = this.vfx.x('mote', x0, y0, 9, { tint: tints[i % tints.length], alpha: 0 });
       const mx = (x0 + x1) / 2 + ((i * 13) % 21 - 10), my = Math.min(y0, y1) - 8 - (i % 3) * 6;
       const k = { t: 0 };
       this.tw.add({ targets: k, t: 1, delay: delay + i * 40, duration: dur, ease: 'Sine.easeIn',
@@ -184,11 +190,16 @@ export class SkillFx {
   gather(x: number, y: number, tint: number, dur: number, r = 18) {
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * Math.PI * 2;
-      const o = this.vfx.img('orb', x + Math.cos(a) * r, y + Math.sin(a) * r, { scale: 0.3, tint, alpha: 0 });
+      const o = this.vfx.x('mote', x + Math.cos(a) * r, y + Math.sin(a) * r, 9, { tint, alpha: 0, rot: a + Math.PI / 2 });
       this.tw.add({ targets: o, x, y, alpha: 1, delay: i * dur * 0.06, duration: dur * 0.6, ease: 'Quad.easeIn', onComplete: () => o.destroy() });
     }
-    const c = this.vfx.img('orb', x, y, { scale: 0.1, tint, alpha: 0.9 });
-    this.tw.add({ targets: c, scale: 0.55, duration: dur, ease: 'Quad.easeIn', onComplete: () => c.destroy() });
+    // the gathered point: a small hard orb inside a turning spark (grows to ~16 px)
+    const c = this.vfx.x('orb', x, y, 10, { tint, alpha: 0.95 });
+    const k = this.vfx.x('spark', x, y, 22, { tint, alpha: 0.9 });
+    const cs = c.scaleX, ks = k.scaleX;
+    c.setScale(cs * 0.2); k.setScale(ks * 0.2);
+    this.tw.add({ targets: c, scale: cs, duration: dur, ease: 'Quad.easeIn', onComplete: () => c.destroy() });
+    this.tw.add({ targets: k, scale: ks, rotation: 1.2, duration: dur, ease: 'Quad.easeIn', onComplete: () => k.destroy() });
   }
 
   /** a flower of petals opening around a point */
@@ -418,12 +429,13 @@ export class SkillFx {
         const tint = heavy ? COL.steel : COL.gold;
         const head = this.vfx.img('streak', x, y, { sx: heavy ? 0.5 : 0.42, sy: heavy ? 0.9 : 0.6, tint, ox: 0.85 });
         const tr = this.vfx.trail(head, 'streak', [tint, 0xffffff], heavy ? 0.35 : 0.28, 12, 220);
-        if (heavy) { this.vfx.burst(x, y, { tex: 'flare', n: 4, tint: 0x9a9aa8, speed: [10, 30], life: [300, 500], scale: [0.3, 0], alpha: 0.4 }); }
+        if (heavy) { this.vfx.burst(x, y, { tex: 'shard', n: 4, tint: 0x9a9aa8, speed: [10, 30], life: [300, 500], scale: [0.3, 0], alpha: 0.6 }); }
         return { obj: head, done: () => { tr.stop(); head.destroy(); } };
       }
       case 'SK_ARC_01': {
-        const o = this.vfx.img('orb', x, y, { scale: 0.6, tint: COL.arcane });
-        const tr = this.vfx.trail(o, 'orb', [COL.arcane, 0xffffff], 0.35, 16, 260);
+        const o = this.vfx.x('orb', x, y, 13, { tint: COL.arcane });
+        this.tw.add({ targets: o, angle: 360, duration: 400, repeat: -1 });
+        const tr = this.vfx.trail(o, 'mote', [COL.arcane, 0xffffff], 0.75, 26, 240, [2, 12]);
         return { obj: o, done: () => { tr.stop(); o.destroy(); } };
       }
     }

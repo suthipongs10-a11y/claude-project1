@@ -30,10 +30,10 @@ export class HubScene extends Phaser.Scene {
       s.play({ key: `${m.sprite}:idle`, startFrame: m.slot % 3 });
     }
     // drifting soul motes
-    if (this.textures.exists('g_orb')) {
-      this.add.particles(0, 0, 'g_orb', {
+    if (this.textures.exists('x_mote')) {
+      this.add.particles(0, 0, 'x_mote', {
         x: { min: 0, max: 640 }, y: { min: 180, max: 340 }, lifespan: 4000, speedY: { min: -12, max: -4 }, speedX: { min: -4, max: 4 },
-        scale: { start: 0.25, end: 0 }, alpha: { start: 0.7, end: 0 }, tint: [0x7ff3ff, 0xfff2b0], frequency: 260, blendMode: Phaser.BlendModes.ADD,
+        scale: { start: 0.6, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [0x7ff3ff, 0xfff2b0], frequency: 260, blendMode: Phaser.BlendModes.ADD,
       }).setDepth(500);
     }
   }

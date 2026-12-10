@@ -19,7 +19,8 @@ export interface BattleInit { state: BattleState; title: string; sub: string; ba
   preview?: { unit: string; skill: string } }
 import { SPRITES } from './BootScene';
 import { walkTimeScale } from './walkGait';
-import { COL, Vfx } from './Vfx';
+import { COL, Vfx, type AuraHandle } from './Vfx';
+import { bossSigilKey } from './CrispTex';
 import { SkillFx, type FxUnit } from './SkillFx';
 import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
 import { BranchFx } from './BranchFx';
@@ -66,6 +67,8 @@ interface View {
   won?: boolean;
   /** tint kept under hit flashes (boss telegraph glow) */
   baseTint?: number;
+  /** the telegraph aura while a patterned move winds up (follows the body; stopped on interrupt / death) */
+  tele?: AuraHandle;
   /** turned to stone (boss gimmick): the pose freezes grey until the stone ends or shatters */
   stone?: boolean;
   /** walk cadence (presentation only): last sim position / time, smoothed ground speed (px/s), last walk frame */
@@ -239,8 +242,8 @@ export class BattleScene extends Phaser.Scene {
       this.tweens.add({ targets: m, tilePositionX: i ? -1024 : 1024, duration: 150000 + i * 60000, repeat: -1 });
     }
     for (const [x, y] of amb.fires) {
-      const g = put(this.add.image(x, y, 'g_flare').setBlendMode(ADD).setTint(amb.fireCol).setScale(1.5).setAlpha(0.3).setDepth(-970));
-      this.tweens.add({ targets: g, alpha: 0.18, scale: 1.35, duration: 420 + (x % 7) * 40, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const g = put(this.add.image(x, y, 'g_flare').setBlendMode(ADD).setTint(amb.fireCol).setScale(0.9).setAlpha(0.24).setDepth(-970));
+      this.tweens.add({ targets: g, alpha: 0.14, scale: 0.8, duration: 420 + (x % 7) * 40, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       const ember = () => {
         const e = put(this.add.image(x + Phaser.Math.Between(-6, 6), y, 'g_orb').setBlendMode(ADD).setTint(amb.fireCol).setScale(0.05).setAlpha(0.9).setDepth(-960));
         this.tweens.add({ targets: e, y: y - Phaser.Math.Between(26, 54), x: e.x + Phaser.Math.Between(-12, 12), alpha: 0, duration: Phaser.Math.Between(1800, 3200), onComplete: () => e.destroy() });
@@ -585,13 +588,13 @@ export class BattleScene extends Phaser.Scene {
     const dir = u.side === 'p' ? 1 : -1, spin = t * (u.boss ? 0.25 : 0.5) * dir;
     const base = u.side === 'p' ? 0.5 + r * 0.05 : u.boss ? 0.75 : 0.5;
     c.seal.setRotation(spin).setDisplaySize(c.size, c.size).setAlpha(Math.min(1, base + pulse * 0.12 + act * 0.3));
-    c.glow.setDisplaySize(c.size * 1.15, c.size * 1.15).setAlpha(Math.min(0.8, 0.14 + r * 0.035 + pulse * 0.06 + act * 0.2));
+    c.glow.setDisplaySize(c.size * 0.8, c.size * 0.8).setAlpha(Math.min(0.45, 0.1 + r * 0.025 + pulse * 0.05 + act * 0.15));
     c.crown?.setRotation(-spin * 1.6).setDisplaySize(c.size * 1.22, c.size * 1.22).setAlpha(Math.min(1, 0.55 + (r - 3) * 0.1 + pulse * 0.15));
     if (r >= 4 && t >= v.auraT) {
       v.auraT = t + Math.max(0.12, 0.55 - r * 0.06);
       const x = c.box.x, y = c.box.y;
-      const m = this.add.image(x + Phaser.Math.Between(-10, 10), y - 2, 'g_flare').setBlendMode(Phaser.BlendModes.ADD)
-        .setTint(RARITY_COL[r]).setDisplaySize(4, 4).setAlpha(0.9).setDepth(u.y + v.sy - 1);
+      const m = this.add.image(x + Phaser.Math.Between(-10, 10), y - 2, 'x_mote').setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(RARITY_COL[r]).setTintMode(Phaser.TintModes.OVERLAY).setDisplaySize(5, 5).setAlpha(0.95).setDepth(u.y + v.sy - 1);
       this.world.add(m);
       this.tweens.add({ targets: m, y: y - 30 - r * 3, alpha: 0, duration: 900, onComplete: () => m.destroy() });
     }
@@ -608,13 +611,14 @@ export class BattleScene extends Phaser.Scene {
     const ADD = Phaser.BlendModes.ADD;
     const col = g.wQuality <= 0 ? 0xe6ecff : QUALITY_COL[g.wQuality] ?? 0xe6ecff;
     const set = g.setFull ? g.setMin : -1;
-    const img = (key: string, tint: number) => { const o = this.add.image(0, 0, key).setBlendMode(ADD).setTint(tint); this.world.add(o); return o; };
+    // crisp pieces only (CrispTex.ts): nothing soft is laid over the body
+    const img = (key: string, tint: number) => { const o = this.add.image(0, 0, key).setBlendMode(ADD).setTint(tint).setTintMode(Phaser.TintModes.OVERLAY); this.world.add(o); return o; };
     v.gear = {
       col, sparkT: 0, streakT: 0, emberT: 0,
-      glow: g.wPlus >= 3 ? img('g_flare', col) : undefined,
-      hand: g.wPlus >= 3 ? img('g_flare', col) : undefined, // a small additive bloom over the weapon hand
-      body: set >= 5 ? img('g_flare', SET_COL) : undefined,
-      ring: set >= 3 ? img('g_ring', SET_COL) : undefined,
+      glow: g.wPlus >= 3 ? img('x_ring', col) : undefined,   // a ring of light on the floor in the weapon's colour
+      hand: g.wPlus >= 3 ? img('x_spark', col) : undefined,  // a small turning glint on the weapon hand
+      body: set >= 5 ? img('x_auraring', SET_COL) : undefined, // flame tongues rising behind the body
+      ring: set >= 3 ? img('x_ring', SET_COL) : undefined,
     };
   }
 
@@ -626,10 +630,10 @@ export class BattleScene extends Phaser.Scene {
     const u = v.unit, t = this.time.now / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + u.slot);
     const x = v.spr.x, feet = v.spr.y, cy = feet - 17, d = v.spr.depth;
     const w2 = g.wPlus >= 5;
-    gr.glow?.setPosition(x + u.face * 5, cy + 2).setDisplaySize(w2 ? 62 : 48, w2 ? 66 : 50).setAlpha((w2 ? 0.75 : 0.55) + pulse * (w2 ? 0.2 : 0.15)).setDepth(d - 0.03);
-    gr.hand?.setPosition(x + u.face * 9, cy + 4).setDisplaySize(w2 ? 26 : 18, w2 ? 26 : 18).setAlpha((w2 ? 0.7 : 0.55) + pulse * 0.2).setDepth(d + 0.03);
-    gr.body?.setPosition(x, cy - 2).setDisplaySize(58, 80).setAlpha(0.45 + pulse * 0.15).setDepth(d - 0.04);
-    gr.ring?.setPosition(x, cy - 1).setDisplaySize(g.setMin >= 5 ? 38 : 32, g.setMin >= 5 ? 54 : 46).setAlpha((g.setMin >= 5 ? 0.5 : 0.3) + pulse * 0.12).setDepth(d - 0.02);
+    gr.glow?.setPosition(x, feet).setDisplaySize(w2 ? 34 : 28, w2 ? 11 : 9).setAlpha((w2 ? 0.75 : 0.5) + pulse * 0.2).setDepth(d - 0.05);
+    gr.hand?.setPosition(x + u.face * 9, cy + 4).setDisplaySize(w2 ? 11 : 8, w2 ? 11 : 8).setRotation(t * 1.5).setAlpha((w2 ? 0.85 : 0.65) + pulse * 0.15).setDepth(d + 0.03);
+    gr.body?.setOrigin(0.5, 1).setPosition(x, feet + 3).setDisplaySize(40, 30 + pulse * 4).setAlpha(0.55 + pulse * 0.2).setDepth(d - 0.04);
+    gr.ring?.setPosition(x, cy - 1).setDisplaySize(g.setMin >= 5 ? 38 : 32, g.setMin >= 5 ? 54 : 46).setAlpha((g.setMin >= 5 ? 0.4 : 0.25) + pulse * 0.12).setDepth(d - 0.02);
     const spawn = (key: string, px: number, py: number, tint: number, w: number, h: number, a: number, dy: number, dx: number, ms: number, depth: number) => {
       const m = this.add.image(px, py, key).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDisplaySize(w, h).setAlpha(a).setDepth(depth);
       this.world.add(m);
@@ -646,7 +650,7 @@ export class BattleScene extends Phaser.Scene {
     }
     if (g.wQuality >= 5 && t >= gr.emberT) {
       gr.emberT = t + 0.15;
-      spawn('g_flare', x + u.face * 7 + Phaser.Math.Between(-4, 4), cy + Phaser.Math.Between(-2, 8), Phaser.Math.RND.pick([0xff3a1a, 0xff6a20, 0xff2040]), 11, 11, 1, Phaser.Math.Between(18, 28), Phaser.Math.Between(-6, 6), 950, d + 0.02);
+      spawn('x_mote', x + u.face * 7 + Phaser.Math.Between(-4, 4), cy + Phaser.Math.Between(-2, 8), Phaser.Math.RND.pick([0xff3a1a, 0xff6a20, 0xff2040]), 5, 7, 1, Phaser.Math.Between(18, 28), Phaser.Math.Between(-6, 6), 950, d + 0.02);
     }
   }
 
@@ -706,6 +710,7 @@ export class BattleScene extends Phaser.Scene {
       v.spr.setPosition(Math.round(u.x + v.ox + v.sx), Math.round(u.y + v.oy + v.sy)).setDepth(feet + (v.oy < -4 ? 16 : u.action ? 0.5 : 0)); // airborne: over neighbours
       this.drawCircle(v);
       this.drawGear(v);
+      v.tele?.follow(this.dx(v) + v.ox, this.dy(v));
       if (v.dead) continue;
       // ground shadow (shrinks while airborne)
       const gx = u.x + v.ox + v.sx, gy = u.y + v.sy, air = Phaser.Math.Clamp(1 + v.oy / 50, 0.45, 1);
@@ -864,8 +869,11 @@ export class BattleScene extends Phaser.Scene {
         this.world.add(t);
         t.play({ key: 'fxl:telegraph', repeat: -1 });
         this.time.delayedCall(e.dur * 1000 / this.speed, () => t.destroy());
-        this.vfx.runes(this.dx(tv), this.dy(tv), COL.red, 30, e.dur * 1000, -1);
-        this.vfx.burst(this.dx(v), this.dy(v) - 30, { tex: 'flame', n: 14, tint: [COL.red, 0x60ff40], speed: [10, 50], angle: [240, 300], gravity: -80, life: [400, 800], spread: 18 });
+        this.vfx.runes(this.dx(tv), this.dy(tv), COL.red, 30, e.dur * 1000, -1, undefined, 'c');
+        // the caster's own aura: a thorned rune circle that fills as the wind-up runs, flame tongues rising
+        // around the silhouette (behind it), a crisp flash on release (Vfx.telegraph)
+        v.tele?.stop();
+        v.tele = this.vfx.telegraph(this.dx(v), this.dy(v), v.unit.boss ? this.bossCol(v.unit) : FOE_COL[v.unit.defId] ?? COL.red, e.dur * 1000, v.unit.boss ? 1 : 0.6, bossSigilKey(v.unit.defId));
         v.baseTint = 0xff8a7a; v.spr.setTint(v.baseTint);
         this.time.delayedCall(e.dur * 1000 / this.speed, () => { v.baseTint = undefined; v.spr.clearTint(); });
         break;
@@ -880,7 +888,7 @@ export class BattleScene extends Phaser.Scene {
           this.world.add(ghost);
           this.tweens.add({ targets: ghost, alpha: 0, duration: 300, onComplete: () => ghost.destroy() });
           this.fx('fx', 'dust', x, this.dy(v) - 6, 0xffffff, 1.3);
-          this.vfx.burst(x, this.dy(v) - 30, { tex: 'flame', n: 4, tint: [COL.red, 0x80ff40], speed: [10, 40], life: [200, 450] });
+          this.vfx.burst(x, this.dy(v) - 8, { tex: 'tongue', n: 3, tint: [COL.red, 0xff9a5a], speed: [10, 40], angle: [250, 290], life: [200, 450], scale: [0.45, 0.1] });
         }
         this.vfx.ring(e.toX, this.dy(v), COL.red, 60, 400);
         this.vfx.shock(e.toX, this.dy(v) - 30, COL.red, 40, 300);
@@ -1109,6 +1117,7 @@ export class BattleScene extends Phaser.Scene {
         this.float(v, 'ขัดจังหวะ!', '#fff0a0', 16, true);
         v.act = undefined; v.leapArc = undefined;
         this.nudge(v, 0, 0, 120, 0, false);
+        v.tele?.stop(); v.tele = undefined;
         break;
       case 'taunt':
         if (!v) return;
@@ -1220,9 +1229,15 @@ export class BattleScene extends Phaser.Scene {
           const woods = v.unit.defId === 'B_BRIAR_WARDEN' || v.unit.defId === 'B_THORN_KNIGHT';
           this.cameras.main.flash(200, (c >> 16) & 255, (c >> 8) & 255, c & 255);
           this.cameras.main.shake(300, 0.01);
-          this.vfx.runes(this.dx(v), this.dy(v), c, 46, 1400, 2);
-          this.vfx.ring(this.dx(v), this.dy(v), c, 90, 600);
-          this.vfx.burst(this.dx(v), this.dy(v) - 30, { tex: 'flame', n: 26, tint: woods ? [COL.poison, 0x2a6a1a, 0xd0ff90] : [c, 0xffffff], speed: [30, 120], gravity: -80, life: [500, 1000], spread: 20, scale: [0.6, 0] });
+          const px = this.dx(v), py = this.dy(v);
+          this.vfx.runes(px, py, c, 46, 1400, 2, undefined, 'c');
+          this.vfx.auraRing(px, py, c, 78, 74, 1300);
+          // everything rises behind the boss (depth under its feet line): the silhouette stays readable
+          this.vfx.pillar(px, py, c, 22, 150, 700);
+          this.vfx.rays(px, py - 44, c, 1.5, 520, py - 0.7);
+          this.vfx.ring(px, py, c, 90, 600);
+          this.vfx.shock(px, py - 44, c, 64, 420, py - 0.7);
+          this.vfx.burst(px, py - 6, { tex: 'tongue', n: 14, tint: woods ? [COL.poison, 0x2a6a1a, 0xd0ff90] : [c, 0xffffff], speed: [40, 110], angle: [235, 305], gravity: -40, life: [400, 800], spread: 22, scale: [0.6, 0.1] });
         }
         break;
       case 'gimmick':
@@ -1303,14 +1318,15 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'stone':
         this.float(v, 'ร่างศิลา! ทุบให้แตก', '#c8c8d8', 18, true);
-        this.vfx.burst(this.dx(v), top, { tex: 'orb', n: 16, tint: [0x9a98a8, 0xd8d8e0], speed: [20, 70], gravity: 60, life: [400, 800], spread: 18, scale: [0.5, 0] });
+        this.vfx.burst(this.dx(v), top, { tex: 'shard', n: 14, tint: [0x9a98a8, 0xd8d8e0], speed: [20, 70], gravity: 60, life: [400, 800], spread: 18, scale: [0.45, 0.1], rotate: true });
+        this.vfx.runes(this.dx(v), this.dy(v), 0xc8c8d8, 34, 900, 0.6, undefined, 'b');
         this.vfx.ring(this.dx(v), this.dy(v), 0xc8c8d8, 70, 500);
         audio.play('barrier');
         break;
       case 'shatter':
         this.float(v, 'หินแตก!', '#fff0a0', 26, true);
         this.vfx.impact(this.dx(v), this.dy(v), 0xd8d8e0, 1.4);
-        this.vfx.burst(this.dx(v), top, { tex: 'orb', n: 26, tint: [0x9a98a8, 0xd8d8e0, 0x5a5868], speed: [60, 160], gravity: 160, life: [400, 900], spread: 14, scale: [0.6, 0] });
+        this.vfx.burst(this.dx(v), top, { tex: 'shard', n: 22, tint: [0x9a98a8, 0xd8d8e0, 0x5a5868], speed: [60, 160], gravity: 260, life: [400, 900], spread: 14, scale: [0.6, 0.2], rotate: true });
         this.cameras.main.shake(260, 0.012);
         audio.play('boom');
         break;
@@ -1363,7 +1379,8 @@ export class BattleScene extends Phaser.Scene {
   private ultimateCutIn(v: View, name: string, en: string) {
     this.slowUntil = this.time.now + 650;
     this.vfx.ring(v.unit.x, v.unit.y, 0xfff2b0, 40, 500);
-    this.vfx.flare(v.unit.x, v.unit.y - 24, 0xfff2b0, 0.8, 400);
+    this.vfx.auraRing(v.unit.x, v.unit.y, 0xffd870, 50, 42, 650);
+    this.vfx.star(v.unit.x + v.unit.face * 6, v.unit.y - 46, 0xfff2b0, 0.5, 360);
     this.dim.setFillStyle(0x05040a, 0.55);
     this.tweens.add({ targets: this.dim, fillAlpha: 0, delay: 350, duration: 400 });
     // punch the camera in on the caster while they hold the ultimate stance
@@ -1395,6 +1412,7 @@ export class BattleScene extends Phaser.Scene {
 
   private die(v: View) {
     v.dead = true;
+    v.tele?.stop(); v.tele = undefined;
     v.act = undefined; v.leapArc = undefined;
     this.tweens.killTweensOf(v);
     this.tweens.add({ targets: v, oy: 0, ox: 0, duration: 160 });
@@ -1652,7 +1670,7 @@ export class BattleScene extends Phaser.Scene {
   /** motes of light travelling from one point to another (heal, guard, drain) */
   private link(x0: number, y0: number, x1: number, y1: number, tint: number, n = 6) {
     for (let i = 0; i < n; i++) {
-      const o = this.vfx.img('orb', x0, y0, { scale: 0.45, tint });
+      const o = this.vfx.x('mote', x0, y0, 8, { tint });
       const mx = (x0 + x1) / 2 + (Math.random() - 0.5) * 30, my = Math.min(y0, y1) - 14 - Math.random() * 18;
       const k = { t: 0 };
       this.tweens.add({ targets: k, t: 1, delay: i * 45, duration: 320, ease: 'Sine.easeInOut',

@@ -94,6 +94,8 @@ const MOTIF: Record<KitFamily, { head: string; ult: string; mote: string }> = {
 
 const ADD = Phaser.BlendModes.ADD;
 const TOP = 4300;
+/** the soft glow keys are drawn as crisp pieces (CrispTex.ts): orb -> diamond mote, flame -> flame tongue */
+const crispOr = (k: string) => (k === 'orb' ? 'x_mote' : k === 'flame' ? 'x_tongue' : `g_${k}`);
 /** at most this many kit objects alive at once (phones): optional layers are skipped above it */
 const CAP = 40;
 
@@ -135,6 +137,7 @@ export class FxKit {
     const kids: Phaser.GameObjects.Image[] = [];
     const add = (key: string, w: number, h: number, tint = 0xffffff, alpha = 1, x = 0, y = 0, rot = 0) => {
       const im = sc.add.image(x, y, key).setBlendMode(ADD).setTint(tint).setAlpha(alpha).setRotation(rot);
+      if (key.startsWith('x_')) im.setTintMode(Phaser.TintModes.OVERLAY); // crisp pieces: grey ramp -> tint ramp
       im.setDisplaySize(w, h);
       kids.push(im);
       return im;
@@ -142,39 +145,38 @@ export class FxKit {
     if (this.painted(fam, part)) {
       const t = sc.textures.get(kitKey(fam, part)).getSourceImage() as { width: number; height: number };
       const k = 100 / Math.max(t.width, t.height);
-      // a branch colour on painted art: a halo of that colour behind it (a plain tint only darkens the art)
-      if (look?.tint !== undefined) add('g_flare', t.width * k * 1.1, t.height * k * 1.1, look.tint, 0.75);
+      // a branch colour on painted art: a slightly larger copy of the art itself in that colour behind it,
+      // a crisp coloured rim that follows the painted shape (a plain tint only darkens the art)
+      if (look?.tint !== undefined) add(kitKey(fam, part), t.width * k * 1.08, t.height * k * 1.08, look.tint, 0.7);
       add(kitKey(fam, part), t.width * k, t.height * k, look?.tint !== undefined ? mixWhite(look.tint) : 0xffffff);
     } else {
       switch (part) {
         case 'strike':   // a bright streak with the family's head shape leading (travels to the right)
           add('g_streak', 100, 22, pal.a, 0.9, -10);
           add('g_streak', 70, 8, 0xffffff, 0.85, -4);
-          add(`g_${m.head}`, 34, 34, pal.b, 1, 34, 0, fam === 'dragon' || fam === 'holy' ? Math.PI / 2 : 0);
-          add('g_flare', 40, 40, pal.a, 0.8, 36);
+          add(crispOr(m.head), 34, 34, pal.b, 1, 34, 0, fam === 'dragon' || fam === 'holy' ? Math.PI / 2 : 0);
+          add('x_spark', 30, 30, pal.a, 0.9, 36);
           break;
         case 'burst':
-          add('g_flare', 100, 100, pal.a, 0.95);
-          add('g_star', 70, 70, pal.b, 0.9);
-          add('g_flare', 40, 40, 0xffffff, 0.9);
+          add('x_rays', 100, 100, pal.a, 0.95);
+          add('x_spark', 64, 64, pal.b, 0.95);
+          add('x_ring', 46, 46, pal.a, 0.9);
           break;
         case 'guard':    // a hex shield face, seen front-on
           add('g_hexcell', 80, 100, pal.a, 0.75);
           add('g_hexcell', 56, 70, pal.b, 0.55);
-          add('g_flare', 60, 90, pal.a, 0.35);
           break;
         case 'bless':    // a column of light with a glyph
-          add('g_beam', 46, 100, pal.a, 0.75);
-          add('g_star', 46, 46, pal.b, 0.9, 0, -24);
-          add('g_flare', 50, 50, 0xffffff, 0.5, 0, -24);
+          add('x_pillar', 22, 100, pal.a, 0.85);
+          add('x_spark', 40, 40, pal.b, 0.95, 0, -24);
           break;
         case 'bind':     // a seal (flattened onto the floor by the caller)
           add('g_runes', 100, 100, pal.a, 0.9);
           add('g_ring', 86, 86, pal.b, 0.7);
           break;
         case 'ult':      // the family motif, big, over a soft halo
-          add('g_flare', 100, 100, pal.a, 0.5);
-          add(`g_${m.ult}`, m.ult === 'sword_dark' ? 34 : 96, m.ult === 'sword_dark' ? 100 : m.ult === 'lion_gold' ? 62 : m.ult === 'dhead_fire' ? 68 : 96, pal.b, 0.95);
+          add('x_sigil_b', 100, 100, pal.a, 0.5);
+          add(crispOr(m.ult), m.ult === 'sword_dark' ? 34 : 96, m.ult === 'sword_dark' ? 100 : m.ult === 'lion_gold' ? 62 : m.ult === 'dhead_fire' ? 68 : 96, pal.b, 0.95);
           add('g_ring', 92, 92, pal.a, 0.6);
           break;
       }
@@ -240,13 +242,14 @@ export class FxKit {
       this.tw.add({ targets: box, scale: 0.5 * size, duration: dur * 0.3, ease: 'Back.easeOut' });
       this.tw.add({ targets: box, alpha: 0, scale: 0.6 * size, delay: dur * 0.35, duration: dur * 0.65, onComplete: () => this.kill(box) });
     }
-    const flash = this.scene.add.image(x, y, 'g_flare').setBlendMode(ADD).setDepth(TOP + 1).setScale(0.15 * size);
+    // a crisp white glint at the centre (no soft flash over the struck body) and a shockwave ring
+    const flash = this.scene.add.image(x, y, 'x_spark').setBlendMode(ADD).setDepth(TOP + 1).setRotation(0.3).setDisplaySize(10 * size, 10 * size);
     this.layer.add(flash);
-    this.tw.add({ targets: flash, alpha: 0, scale: 0.35 * size, duration: dur * 0.45, onComplete: () => flash.destroy() });
+    this.tw.add({ targets: flash, alpha: 0, scaleX: flash.scaleX * 3, scaleY: flash.scaleY * 3, rotation: 0.8, duration: dur * 0.45, onComplete: () => flash.destroy() });
     if (this.live < CAP) {
-      const ring = this.scene.add.image(x, y, 'g_ring').setBlendMode(ADD).setTint(KIT_PAL[fam].a).setDepth(TOP).setScale(0.05);
+      const ring = this.scene.add.image(x, y, 'x_shock').setBlendMode(ADD).setTint(KIT_PAL[fam].a).setTintMode(Phaser.TintModes.OVERLAY).setDepth(TOP).setDisplaySize(4, 4);
       this.layer.add(ring);
-      this.tw.add({ targets: ring, scale: 0.32 * size, alpha: 0, duration: dur, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+      this.tw.add({ targets: ring, scaleX: ring.scaleX * 18 * size, scaleY: ring.scaleY * 18 * size, alpha: 0, duration: dur, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
     }
   }
 
@@ -280,9 +283,9 @@ export class FxKit {
     const s = L.baseScale;
     this.tw.add({ targets: L.box, scaleX: s * 1.05, scaleY: s * 1.25, duration: 60, yoyo: true });
     L.box.setAlpha(0.95);
-    const f = this.scene.add.image(L.box.x, L.box.y, 'g_flare').setBlendMode(ADD).setDepth(L.box.depth + 0.1).setScale(0.25);
+    const f = this.scene.add.image(L.box.x, L.box.y, 'x_shock').setBlendMode(ADD).setDepth(L.box.depth + 0.1).setDisplaySize(16, 20);
     this.layer.add(f);
-    this.tw.add({ targets: f, alpha: 0, scale: 0.4, duration: 180, onComplete: () => f.destroy() });
+    this.tw.add({ targets: f, alpha: 0, scaleX: f.scaleX * 2.4, scaleY: f.scaleY * 2.4, duration: 180, onComplete: () => f.destroy() });
     return true;
   }
 
@@ -311,7 +314,9 @@ export class FxKit {
     }
     const pal = KIT_PAL[fam], n = this.live < CAP ? 5 : 2;
     for (let i = 0; i < n; i++) {
-      const m = this.scene.add.image(p.x + (i - 2) * 5, p.y - 4, `g_${MOTIF[fam].mote}`).setBlendMode(ADD).setTint(i % 2 ? pal.a : pal.b).setScale(0.14).setDepth(p.y + 3);
+      const key = crispOr(MOTIF[fam].mote);
+      const m = this.scene.add.image(p.x + (i - 2) * 5, p.y - 4, key).setBlendMode(ADD).setTint(i % 2 ? pal.a : pal.b).setDepth(p.y + 3);
+      if (key.startsWith('x_')) m.setTintMode(Phaser.TintModes.OVERLAY).setDisplaySize(6, key === 'x_tongue' ? 12 : 6); else m.setScale(0.14);
       this.layer.add(m);
       this.tw.add({ targets: m, y: p.y - 40 - (i % 3) * 10, alpha: 0, delay: dur * 0.3 + i * 50, duration: 600, ease: 'Sine.easeOut', onComplete: () => m.destroy() });
     }

@@ -12,7 +12,7 @@ import { AURA_TEAM, emblemTex, skillEmblems, type SkillEmblem } from './branchMa
  * on the afflicted enemies. The Lv3 and Lv5 picks of one skill play one after the other and side by side,
  * so both read. Emblems are drawn with normal alpha blend (the files are un-multiplied light, see
  * art/vfx_branch.py) plus a faint additive copy, untinted so the owner's pictures stay recognisable; the
- * family colour shows only as a soft halo behind them. The camera is never moved and no text is added, so
+ * family colour shows only as a thin ring behind them. The camera is never moved and no text is added, so
  * the label / float placement is untouched; at most CAP emblems are alive at once.
  *
  * Durations are simulation ms (the scene keeps the tween clock at game speed).
@@ -67,7 +67,10 @@ export class BranchFx {
     const src = sc.textures.get(key).getSourceImage() as { width: number; height: number };
     const k = size / Math.max(src.width, src.height);
     const w = src.width * k, h = src.height * k;
-    const halo = sc.add.image(0, 0, 'g_flare').setBlendMode(ADD).setTint(KIT_PAL[fam].a).setAlpha(0.32).setDisplaySize(w * 1.15, h * 1.15);
+    // the family colour as a thin crisp ring behind the picture (a soft halo here used to fog the emblem);
+    // OVERLAY = 5 when Phaser is stubbed (tests/presentation.test.ts)
+    const d = Math.max(w, h) * 1.02;
+    const halo = sc.add.image(0, 0, 'x_ring').setBlendMode(ADD).setTint(KIT_PAL[fam].a).setTintMode(Phaser.TintModes?.OVERLAY ?? 5).setAlpha(0.55).setDisplaySize(d, d);
     // a soft dark silhouette of the picture just behind it: keeps grey steel / smoke / chains readable over a
     // busy fight or the kit's own light
     const shade = sc.add.image(0, 0, key).setTint(0x000000).setAlpha(0.5).setDisplaySize(w * 1.08, h * 1.08);
