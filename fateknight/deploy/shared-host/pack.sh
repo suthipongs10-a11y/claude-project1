@@ -103,6 +103,15 @@ TAR="$OUT/$NAME.tar.gz"
 MTIME=$(git -C "$FK" log -1 --format=%ct 2>/dev/null || date +%s)
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$MTIME" -C "$WORK" -czf "$TAR" "$NAME"
 (cd "$OUT" && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256")
+# FLAT=1: also write a flat tarball (dist/ public/ node_modules/ package*.json release.json VERSION at the
+# top level, no wrapping folder) for hosts that run their own install/unit files. Run with PUBLIC_DIR=./public.
+if [ "${FLAT:-0}" = 1 ]; then
+  F="$WORK/flat"; mkdir -p "$F"
+  cp -r "$STAGE/server/dist" "$STAGE/server/node_modules" "$STAGE/server/package.json" "$STAGE/server/package-lock.json" "$STAGE/public" "$STAGE/release.json" "$STAGE/VERSION" "$F/"
+  tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$MTIME" -C "$F" -czf "$OUT/$NAME-flat.tar.gz" .
+  (cd "$OUT" && sha256sum "$NAME-flat.tar.gz" > "$NAME-flat.tar.gz.sha256")
+  echo "  $OUT/$NAME-flat.tar.gz"
+fi
 SIZE=$(du -h "$TAR" | cut -f1)
 UNPACKED=$(du -sh "$STAGE" | cut -f1)
 log "done"

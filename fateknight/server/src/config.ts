@@ -49,7 +49,9 @@ export interface Config {
 
 /** release.json written by deploy/shared-host/pack.sh into the release root (one level above server/) */
 export interface ReleaseInfo { id?: string; sha?: string; builtAt?: string; simHash?: string; clientBuild?: string }
-export function readRelease(file = resolve('../release.json')): ReleaseInfo | undefined {
+export function readRelease(file?: string): ReleaseInfo | undefined {
+  // nested tarball: release root is one level above server/; flat tarball: it is the working directory
+  file ??= [resolve('../release.json'), resolve('./release.json')].find(f => existsSync(f)) ?? resolve('../release.json');
   try { return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as ReleaseInfo) : undefined; } catch { return undefined; }
 }
 /** the release id the deploy scripts use (releases/<id>): release.json id, else the commit */

@@ -110,3 +110,16 @@ describe('hashed assets of earlier releases', () => {
     expect(siblingPublicDirs(loose)).toEqual([]);
   });
 });
+
+import { clientIp } from '../src/net.js';
+describe('clientIp behind the local proxy', () => {
+  const req = (peer: string, headers: Record<string, string>) => ({ socket: { remoteAddress: peer }, ip: peer, headers }) as never;
+  const cfg = { trustLocalProxy: true };
+  it('uses X-Real-IP, else the last X-Forwarded-For entry, only from loopback', () => {
+    expect(clientIp(req('127.0.0.1', { 'x-real-ip': '203.0.113.9', 'x-forwarded-for': '1.1.1.1' }), cfg)).toBe('203.0.113.9');
+    expect(clientIp(req('127.0.0.1', { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' }), cfg)).toBe('203.0.113.9');
+    expect(clientIp(req('127.0.0.1', { 'x-forwarded-for': '203.0.113.9' }), cfg)).toBe('203.0.113.9');
+    expect(clientIp(req('198.51.100.1', { 'x-forwarded-for': '203.0.113.9' }), cfg)).toBe('198.51.100.1');
+    expect(clientIp(req('127.0.0.1', { 'x-forwarded-for': '203.0.113.9' }), { trustLocalProxy: false })).toBe('127.0.0.1');
+  });
+});
