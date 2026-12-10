@@ -1875,6 +1875,9 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
+  /** training dummy for the skill preview (core/preview.ts); never placed in an encounter */
+  E_DUMMY: { id: 'E_DUMMY', name: 'Training Dummy', nameTh: 'หุ่นฝึกซ้อม', hp: 9999, atk: 1, armor: 0, speed: 50, dex: 0, agi: 0, resist: 0,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'e_hollow_squire' },
   E_HOLLOW_SQUIRE: { id: 'E_HOLLOW_SQUIRE', name: 'Hollow Squire', nameTh: 'อัศวินฝึกหัดกลวง', hp: 130, atk: 24, armor: 12, speed: 58, dex: 10, agi: 8, resist: 8,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'e_hollow_squire', undead: true },
   E_THORN_BEAST: { id: 'E_THORN_BEAST', name: 'Thorn Beast', nameTh: 'อสูรหนาม', hp: 100, atk: 30, armor: 8, speed: 70, dex: 12, agi: 14, resist: 6,

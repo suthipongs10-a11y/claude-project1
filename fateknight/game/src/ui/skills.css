@@ -1,0 +1,28 @@
+/* skill page (skillUi.ts): skill / ultimate cards with real numbers, skill levels and branch cards, preview bar */
+.sk-page { display: grid; gap: 8px; }
+.sk-note { font-size: 12px; line-height: 1.4; }
+.sk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.sk-card { background: linear-gradient(180deg, #17203f, #10162c); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.45; position: relative; min-width: 0; }
+.sk-card.ult { border-color: #b08a3e; box-shadow: inset 0 0 0 1px #f0c86022, 0 0 14px #f0c86014; }
+.sk-head { display: flex; gap: 9px; align-items: center; }
+.sk-nm { min-width: 0; }
+.sk-nm b { font-size: 16px; color: #fff2d0; }
+.sk-en { font-size: 11px; letter-spacing: .04em; }
+.sk-kind { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #2b3a66; color: #cfe0ff; vertical-align: 2px; white-space: nowrap; }
+.sk-card.ult .sk-kind { background: linear-gradient(180deg, #f3cf6c, #a87522); color: #2a1704; font-weight: 600; }
+.sk-timing { display: flex; flex-wrap: wrap; gap: 4px; margin: 7px 0 4px; }
+.sk-timing span { font-size: 12px; padding: 1px 8px; border-radius: 4px; background: #0a0f22; border: 1px solid #34426a; color: #cfe0ff; }
+.sk-tgt { margin: 2px 0 4px; }
+.sk-lines { margin: 0; padding-left: 16px; }
+.sk-lines li { margin: 2px 0; }
+.sk-num { display: block; color: var(--gold); font-weight: 600; font-size: 12.5px; }
+.sk-foot { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+.fk .sk-pv { min-height: 34px; padding: 4px 12px; }
+.dx-skills { margin-top: 12px; }
+.dx-skills h3 { margin: 0 0 6px; color: var(--gold); font-size: 16px; }
+.pv-bar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px;
+  padding: 6px 8px 6px 14px; border: 1px solid #c79a3e; border-radius: 4px; background: #0b1128e8; box-shadow: 0 3px 10px #000c; max-width: calc(100vw - 20px); }
+.pv-bar > span { display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-bar b { color: #fff2d0; }
+@media (max-width: 700px) { .sk-grid { grid-template-columns: 1fr; } }
+@media (max-height: 450px) { .pv-bar { bottom: 4px; padding: 3px 6px 3px 10px; } .pv-bar .dim { display: none; } .fk .pv-bar button { min-height: 32px; } }

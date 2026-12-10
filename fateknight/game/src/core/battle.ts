@@ -12,8 +12,8 @@ import { Rng, seedState, type RngState } from './rng';
 export const DT = 1 / 60;
 const FIGHT_LIMIT = 150; // seconds
 const RAGE_START = 45;
-const COOLDOWN_SEC = 3.2; // per GDD "round" of cooldown
-const STATUS_SEC = 3; // per GDD "round" of status duration
+export const COOLDOWN_SEC = 3.2; // per GDD "round" of cooldown
+export const STATUS_SEC = 3; // per GDD "round" of status duration
 /** Playtest tuning knobs on top of GDD appendix C baselines. */
 /** wind-up of every ultimate (seconds): the scene times summons to land exactly then */
 export const ULT_WINDUP = 0.95;
@@ -120,6 +120,8 @@ export interface Unit {
   grief?: boolean;
   /** an open blood contract (Effect 'pledge'): seconds left, the move it forces, the heal it pays out */
   pledge?: { time: number; penalty: string; heal: number };
+  /** training dummy (skill previews, core/preview.ts): never acts or moves; no fight in the game has one */
+  dummy?: boolean;
   /** a temporary minion: who called it and how long it stays. Minions are not knights: they never
    *  count for a wipe, carry no knightUuid (no EXP / career / loot) and leave when the time runs out */
   minion?: { owner: string; time: number };
@@ -1219,6 +1221,7 @@ export function tick(s: BattleState): BattleEvent[] {
     }
     u.moving = false;
     u.holding = false;
+    if (u.dummy) continue;
     if (has(u, 'stun') || has(u, 'stagger') || buffPct(u, 'stone')) { u.action = undefined; continue; }
 
     // ongoing action

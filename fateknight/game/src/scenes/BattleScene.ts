@@ -12,7 +12,10 @@ export interface BattleInit { state: BattleState; title: string; sub: string; ba
   /** recolours the arena's ambient fires, mist and motes (a stretch's own light) */
   glow?: number;
   /** training grounds (ลานฝึก): nobody can die here, so a knight at 0 HP is shown as exhausted, not fallen */
-  safe?: boolean }
+  safe?: boolean;
+  /** skill preview (core/preview.ts): `unit` performs `skill`; the scene ends itself a moment after it lands
+   *  and emits 'preview-done' (never 'battle-done' / 'battle-persist': nothing is saved or rewarded) */
+  preview?: { unit: string; skill: string } }
 import { SPRITES } from './BootScene';
 import { COL, Vfx } from './Vfx';
 import { SkillFx, type FxUnit } from './SkillFx';
@@ -174,6 +177,8 @@ export class BattleScene extends Phaser.Scene {
   /** camera framing: follows the fight, with a short punch-in for ultimates */
   private camX = 320; private camY = 180;
   private camFocus?: { x: number; y: number; zoom: number; until: number };
+  /** preview mode: sim time the preview stops at (set once the previewed skill lands) */
+  private previewEnd = 9;
 
   constructor() {
     super('battle');
@@ -182,6 +187,7 @@ export class BattleScene extends Phaser.Scene {
   init(data: BattleInit) {
     this.init0 = data;
     this.labels = []; this.bannerQ = []; this.bannerUntil = 0;
+    this.previewEnd = 9;
   }
 
   /** knight card portraits for the HUD (the dex art, ~9 KB each; only the knights in this fight) */
@@ -282,6 +288,13 @@ export class BattleScene extends Phaser.Scene {
       const dt = Math.min(0.1, deltaMs / 1000) * scale;
       const ev = advance(this.st, dt, this.carry);
       for (const e of ev) this.handle(e);
+      const pv = this.init0.preview;
+      if (pv) {
+        for (const e of ev) if (e.t === 'strike' && e.unit === pv.unit && e.skill === pv.skill) this.previewEnd = Math.min(this.previewEnd, this.st.time + 2.4);
+        if (this.st.time >= this.previewEnd) { this.fighting = false; this.time.delayedCall(250, () => this.game.events.emit('preview-done')); }
+        this.sync(); this.hud.update(this.st); this.pumpBanners(); this.frameCamera(deltaMs);
+        return;
+      }
       this.panelT -= deltaMs;
       if (this.panelT <= 0) { this.panelT = 400; this.game.events.emit('battle-persist'); }
       if ((this.st.phase as string) === 'done') {

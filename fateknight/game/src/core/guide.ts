@@ -40,25 +40,25 @@ const PATH_WHY: Record<FatePath, string> = {
   divinity: 'เพิ่มพลังรักษาและการฟื้น HP', arcane: 'ลดคูลดาวน์และชาร์จท่าไม้ตายเร็วขึ้น', doom: 'ดูดเลือดและแรงขึ้นเมื่อ HP ต่ำ',
 };
 
-const TARGET_TH: Record<TargetShape, string> = {
+export const TARGET_TH: Record<TargetShape, string> = {
   enemy_front: 'ศัตรูที่อยู่ใกล้สุด', enemy_any_lowest: 'ศัตรูที่ HP เหลือน้อยสุด', enemy_line2: 'ศัตรู 2 ตัวหน้าสุด', enemy_all: 'ศัตรูทุกตัว',
   ally_lowest: 'เพื่อนที่ HP เหลือน้อยสุด', ally_all: 'เพื่อนทั้งทีม', self: 'ตัวเอง', enemy_back: 'ศัตรูแนวหลัง',
   enemy_cone: 'ศัตรูตรงหน้าและอีก 2 ตัวที่ยืนใกล้กัน (ลมหายใจ)', ally_front: 'เพื่อนแนวหน้า',
 };
-const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง (บอสไม่มึน แต่เกจเบรกเพิ่มมาก)', weaken: 'อ่อนแรง',
+export const STATUS_TH: Record<StatusId, string> = { poison: 'ติดพิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ติดหมาย (โดนแรงขึ้น)', stun: 'มึนงง (บอสไม่มึน แต่เกจเบรกเพิ่มมาก)', weaken: 'อ่อนแรง',
   curse: 'ต้องสาป (รับฮีลลด 30% โดนแรงขึ้น 10%)', stagger: 'เสียหลัก (ท่าที่ง้างอยู่หลุด)', sunder: 'เกราะแตก (เกราะและต้านเวท -25%)',
   silence: 'ถูกผนึกเวท (ใช้สกิลไม่ได้ ท่าที่ง้างอยู่หลุด; บอส: ท่าถัดไปช้าลง 1 วิ และเติมเกจเบรก)',
   doom: 'ตราหายนะ (หมดเวลาแล้วระเบิด; ล้างออกได้)',
   blind: 'ตาพร่า (โจมตีพลาด 1 ใน 3)',
   fear: 'หวาดกลัว (ใช้สกิลไม่ได้ ตีเบาลง 25%; บอส: ท่าถัดไปช้าลง 1 วิ และเติมเกจเบรก)',
   rot: 'เน่าสลาย (รับฮีลลด 50%)' };
-const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ',
+export const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจที่ได้รับ', atk: 'พลังโจมตี', ward: 'ม่านกันสถานะผิดปกติ',
   reflect: 'สะท้อนดาเมจกลับ (ไม่เกิน 10% HP สูงสุดต่อครั้ง)', shelter: 'ลดดาเมจจากระยะไกล', undying: 'ไม่ล้มเมื่อโดนท่าปิดฉาก (ค้าง HP 1)',
   vigil: 'เฝ้าระวัง: สวนกลับศัตรูที่ตีเพื่อนใกล้ๆ', crystal: 'เปลือกผลึก', phase: 'ร่างเงา: หลบการโจมตีได้ทั้งหมด',
   regen: 'ฟื้น HP ต่อวินาที', riposte: 'สวนกลับศัตรูที่ตีตัวเอง', stone: 'ร่างศิลา' };
 const STATUS_SEC = 3; // same as battle.ts
 
-function effectText(e: Effect, healer: boolean): string {
+export function effectText(e: Effect, healer = false): string {
   switch (e.kind) {
     case 'damage': {
       let s = `ดาเมจ${e.type === 'magic' ? 'เวท' : 'กายภาพ'} ${Math.round(e.coef * 100)}% ของพลัง${e.type === 'magic' ? 'เวท' : 'โจมตี'}`;
