@@ -2,7 +2,7 @@ import { CLASSES } from '../core/data';
 import meta from '../../public/assets/summon/deity/deity.json';
 
 /**
- * Knight-deities of the summoning altar (presentation only; art/deity_art.py draws them).
+ * Knight-deities of the summoning altar (presentation only; the owner's paintings, packed by art/deity_pack.py).
  * A Legendary-or-better pull calls the deity of the pulled knight's own family; higher tiers bring more
  * deities of OTHER families to stand with it. Who comes is decided from the results alone (a string hash
  * of the best pull), never from Math.random or the game rng, so a replay of the same batch looks the same.
@@ -12,10 +12,10 @@ export const DEITY_FAMILIES = ['dragon', 'martial', 'guardian', 'ranged', 'holy'
   'beast', 'spirit', 'summoner', 'mounted', 'eastern', 'mechanical', 'cosmic', 'strategic', 'mythical'] as const;
 export type DeityFamily = (typeof DEITY_FAMILIES)[number];
 
-/** anchor points in texture px: halo centre, head, chest, blessing hand, weapon hand / tip, belt, hem */
+/** anchor points in texture px: painted halo centre, head, eyes, chest, blessing hand, weapon hand / tip, belt, hem */
 export interface DeityView {
   size: [number, number];
-  halo: [number, number]; head: [number, number]; chest: [number, number]; bless: [number, number];
+  halo: [number, number]; head: [number, number]; eyes: [number, number]; chest: [number, number]; bless: [number, number];
   weapon: [number, number]; tip: [number, number]; belt: [number, number]; hem: [number, number];
 }
 export interface DeityMeta { name: string; title: string; f: DeityView; s: DeityView }

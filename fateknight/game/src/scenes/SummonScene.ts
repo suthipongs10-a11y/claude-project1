@@ -19,11 +19,12 @@ import { DEITY, DEITY_FAMILIES, pickDeities, type DeityFamily, type DeityView } 
  *             light one by one -> the knight forms as a silhouette of light, then its colours burn in
  *   r2+       both statues awaken (halo, eyes, sword ignite) and send beams into the dais; the knight
  *             kneels and slowly rises; r3+ god rays from the sky
- *   r4+       the knight-deity of the pulled knight's family (art/deity_art.py, scenes/deities.ts) descends
+ *   r4+       the knight-deity of the pulled knight's family (art/deity_pack.py, scenes/deities.ts) descends
  *             in the sky opening, facing the altar, raises its power and drives it down into the dais
  *             (shockwave, runes blaze), then ascends as the knight appears
  *   r5+       a storm darkens the temple first and lightning strikes the statues awake; deities of other
- *             families stand with the primary one, turned towards the altar (r5 two, r6 four, r7 six)
+ *             families stand with the primary one in a tiered choir, turned towards the altar (r5 two, r6
+ *             four, r7 six)
  * Durations (tap -> reveal at 1x): ~4.5 / 5 / 6 / 7 / 8.5 / 9.5 / 10.5 / 12 s for rarities 0..7.
  * Timeline time runs on the scene clock so a tap speeds everything up (time, tweens, anims and particles
  * share one rate) and skip jumps to the end.
@@ -72,16 +73,26 @@ const CROSSES: [number, number][] = [632, 665, 705, 752, 801, 850, 897, 937, 967
   const d = (x - 800) / 170;
   return [x * BG, 250.5 - 2.5 * d * d] as [number, number];
 });
-/** where the deities stand (world px, belt height): the primary at the centre above the dais (per rarity),
- *  the others in pairs left / right of it, each turned to face the altar (the right one mirrored) */
-const MAIN_BELT = [0, 0, 0, 0, 134, 130, 128, 126];
-const SLOTS: { x: number; belt: number; a: number }[] = [
-  { x: 196, belt: 158, a: 1 }, { x: 444, belt: 158, a: 1 },
-  { x: 116, belt: 126, a: 0.95 }, { x: 524, belt: 126, a: 0.95 },
-  { x: 40, belt: 166, a: 0.95 }, { x: 600, belt: 166, a: 0.95 },
+/** where the deities stand (world px). The painted figures (art/deity_pack.py) are drawn at `h` world px
+ *  tall, placed by their belt anchor. The primary stands at the centre above the dais; the others form a
+ *  tiered choir around it inside the sky opening, between the two statues (STAGE), each turned to face
+ *  the altar (the right one mirrored): pair A low beside it, pair B higher and further out, pair C
+ *  highest, behind its shoulders. Further back = smaller, dimmer and drawn behind the nearer ones. */
+const MAIN: { belt: number; h: number }[] = [
+  { belt: 0, h: 0 }, { belt: 0, h: 0 }, { belt: 0, h: 0 }, { belt: 0, h: 0 },
+  { belt: 136, h: 238 }, { belt: 134, h: 232 }, { belt: 132, h: 226 }, { belt: 130, h: 220 },
 ];
-/** one deity on screen: its pieces live in a container (`c`) so it floats and bows as one */
-interface Deity { fam: DeityFamily; c: Phaser.GameObjects.Container; body: Img; aura: Img; halo: Img; m: DeityView; flip: boolean; at: (k: keyof DeityView) => [number, number] }
+interface Slot { dx: number; belt: number; h: number; z: number; tint: number }
+const PAIR_A = (h: number, belt: number, dx: number): Slot => ({ dx, belt, h, z: 1.5, tint: 0xffffff });
+const CHOIR: Slot[][] = [[], [], [], [], [],
+  [PAIR_A(170, 164, 106)],
+  [PAIR_A(146, 176, 104), { dx: 116, belt: 92, h: 118, z: 1, tint: 0xdcdcec }],
+  [PAIR_A(134, 184, 102), { dx: 118, belt: 94, h: 112, z: 1, tint: 0xdcdcec }, { dx: 64, belt: 50, h: 88, z: 0.5, tint: 0xc4c4da }],
+];
+/** the gap between the statues the choir keeps inside (world x) */
+const STAGE = [174, 466];
+/** one deity on screen: its pieces live in a container (`c`, in texture px, scaled to world size) so it floats and bows as one */
+interface Deity { fam: DeityFamily; c: Phaser.GameObjects.Container; body: Img; aura: Img; glow: Img; m: DeityView; flip: boolean; s: number; at: (k: keyof DeityView) => [number, number] }
 
 // ------------------------------------------------------------------ pacing per rarity (ms at 1x)
 const GLIDE = [950, 1000, 1050, 1100, 1150, 1200, 1250, 1300];
@@ -179,12 +190,12 @@ export class SummonScene extends Phaser.Scene {
     for (const k of img) if (!this.textures.exists(`sm_${k}`)) this.load.image(`sm_${k}`, `assets/summon/${k}.png`);
     for (const f of DEITY_FAMILIES) {
       for (const v of ['f', 's']) if (!this.textures.exists(`dy_${f}_${v}`)) this.load.image(`dy_${f}_${v}`, `assets/summon/deity/${f}_${v}.webp`);
-      if (!this.textures.exists(`dy_halo_${f}`)) this.load.image(`dy_halo_${f}`, `assets/summon/deity/halo_${f}.png`);
     }
   }
 
   create() {
-    for (const f of DEITY_FAMILIES) this.textures.get(`dy_halo_${f}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    // the deities are paintings drawn at 1:1 and below (and scaled by the bow / float): smooth, not nearest
+    for (const f of DEITY_FAMILIES) for (const v of ['f', 's']) this.textures.get(`dy_${f}_${v}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
     for (const k of ['bolt0', 'bolt1', 'bolt2', 'shock', 'rays', 'vignette']) this.textures.get(`sm_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.makeShadowTexture();
     this.layer = this.add.layer();
@@ -766,45 +777,71 @@ export class SummonScene extends Phaser.Scene {
     return t + ms;
   }
 
-  /** a knight-deity descends: its emblem halo opens behind it, a glow of its family colour wraps it and the
-   *  figure pours down from the head in light (a crop with a bright edge), then it floats there */
-  private deity(fam: DeityFamily, view: 'f' | 's', x: number, belt: number, o: { flip?: boolean; alpha?: number; depth: number; ms: number; rise?: number }): Deity {
-    const m = DEITY[fam][view], [w, h] = m.size, flip = !!o.flip, alpha = o.alpha ?? 1;
-    const pal = KIT_PAL[fam];
-    const ox = flip ? w - m.belt[0] : m.belt[0], oy = m.belt[1];
-    const c = this.own(this.add.container(x, belt + (o.rise ?? 26)).setDepth(o.depth));
-    const px = (p: [number, number]): [number, number] => [(flip ? w - p[0] : p[0]) - ox, p[1] - oy];
-    const [hx, hy] = px(m.halo);
-    const hs = (view === 'f' ? 0.62 : 0.46);
-    const halo = this.add.image(hx, hy, `dy_halo_${fam}`).setBlendMode(ADD).setTint(pal.b).setAlpha(0).setScale(hs * 0.3 * (view === 's' ? 0.8 : 1), hs * 0.3);
-    const aura = this.add.image(-ox + w / 2, -oy + h / 2, `dy_${fam}_${view}`).setFlipX(flip).setBlendMode(ADD)
-      .setTint(pal.a).setTintMode(Phaser.TintModes.FILL).setAlpha(0).setScale(1.05);
-    const body = this.add.image(-ox + w / 2, -oy + h / 2, `dy_${fam}_${view}`).setFlipX(flip).setAlpha(0);
-    c.add([halo, aura, body]);
-    body.setCrop(0, 0, w, 0);
-    const edge = this.add.image(-ox + w / 2, -oy, 'g_streak').setBlendMode(ADD).setTint(pale(pal.a, 0.5)).setScale(w * 0.8 / 128, 0.9).setAlpha(0);
-    c.add(edge);
+  /** a knight-deity descends: a glow of its family colour wraps it, a soft light opens behind its painted
+   *  halo and the figure pours down from the head in light (a crop with a bright edge), then it floats there.
+   *  `h` is its height in world px; the container works in texture px, scaled (and mirrored) to fit. */
+  private deity(fam: DeityFamily, view: 'f' | 's', x: number, belt: number, h: number,
+    o: { flip?: boolean; tint?: number; depth: number; ms: number; rise?: number }): Deity {
+    const m = DEITY[fam][view], [w, th] = m.size, flip = !!o.flip;
+    const pal = KIT_PAL[fam], s = h / th;
+    const [bx, by] = m.belt;
+    const c = this.own(this.add.container(x, belt + (o.rise ?? 26)).setDepth(o.depth).setScale(flip ? -s : s, s));
+    // children sit in texture px with the belt anchor at the container origin
+    const ox = -bx + w / 2, oy = -by + th / 2;
+    const [hx, hy] = [m.halo[0] - bx, m.halo[1] - by];
+    // light behind the painted halo (the halo itself is in the painting): a soft backlight, no second ring
+    const glow = this.add.image(hx, hy, 'g_flare').setBlendMode(ADD).setTint(pal.b).setAlpha(0).setScale(w * 0.0042);
+    const aura = this.add.image(ox, oy, `dy_${fam}_${view}`).setBlendMode(ADD)
+      .setTint(pal.a).setTintMode(Phaser.TintModes.FILL).setAlpha(0).setScale(1.04);
+    const body = this.add.image(ox, oy, `dy_${fam}_${view}`).setAlpha(0);
+    if (o.tint !== undefined && o.tint !== 0xffffff) body.setTint(o.tint);
+    c.add([glow, aura, body]);
+    // the figure (and its rim glow with it) pours down from the head; a band of light hides the cut
+    body.setCrop(0, 0, w, 0); aura.setCrop(0, 0, w, 0);
+    const edge = this.add.image(ox, -by, 'g_streak').setBlendMode(ADD).setTint(pale(pal.a, 0.5)).setScale(w * 1.05 / 128, 1.1 / s).setAlpha(0);
+    const core = this.add.image(ox, -by, 'g_streak').setBlendMode(ADD).setTint(0xffffff).setScale(w * 0.8 / 128, 0.35 / s).setAlpha(0);
+    c.add([edge, core]);
     const v = { k: 0 };
-    this.tweens.add({ targets: edge, alpha: { from: 0, to: 0.8 }, duration: o.ms * 0.15 });
+    this.tweens.add({ targets: edge, alpha: { from: 0, to: 0.9 }, duration: o.ms * 0.15 });
+    this.tweens.add({ targets: core, alpha: { from: 0, to: 0.7 }, duration: o.ms * 0.15 });
     this.tweens.add({ targets: v, k: 1, duration: o.ms, ease: 'Sine.easeInOut',
-      onUpdate: () => { body.setCrop(0, 0, w, h * v.k); edge.setY(-oy + h * Math.min(0.8, v.k)); },
-      onComplete: () => this.tweens.add({ targets: edge, alpha: 0, duration: 250, onComplete: () => edge.destroy() }) });
-    this.tweens.add({ targets: body, alpha, duration: o.ms * 0.6 });
-    this.tweens.add({ targets: aura, alpha: 0.5 * alpha, duration: o.ms * 0.5, onComplete: () => {
-      this.tweens.add({ targets: aura, alpha: 0.16 * alpha, scale: 1.03, duration: o.ms * 0.5, ease: 'Sine.easeOut', onComplete: () =>
-        this.tweens.add({ targets: aura, alpha: 0.3 * alpha, scale: 1.06, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) });
+      onUpdate: () => {
+        const ch = th * v.k;
+        body.setCrop(0, 0, w, ch); aura.setCrop(0, 0, w, ch);
+        edge.setY(-by + ch); core.setY(-by + ch);
+      },
+      onComplete: () => {
+        body.setCrop(); aura.setCrop();
+        this.tweens.add({ targets: [edge, core], alpha: 0, duration: 250, onComplete: () => { edge.destroy(); core.destroy(); } });
+      } });
+    this.tweens.add({ targets: body, alpha: 1, duration: o.ms * 0.6 });
+    this.tweens.add({ targets: aura, alpha: 0.4, duration: o.ms * 0.5, onComplete: () => {
+      this.tweens.add({ targets: aura, alpha: 0.12, scale: 1.02, duration: o.ms * 0.5, ease: 'Sine.easeOut', onComplete: () =>
+        this.tweens.add({ targets: aura, alpha: 0.24, scale: 1.045, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) });
     } });
-    this.tweens.add({ targets: halo, alpha: 0.8 * alpha, scaleX: hs * (view === 's' ? 0.8 : 1), scaleY: hs, duration: o.ms, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: halo, rotation: (flip ? -1 : 1) * Math.PI * 2, duration: 26000, repeat: -1 });
+    this.tweens.add({ targets: glow, alpha: view === 'f' ? 0.5 : 0.35, duration: o.ms, ease: 'Sine.easeOut', onComplete: () =>
+      this.tweens.add({ targets: glow, alpha: '*=0.7', scale: '*=0.92', duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) });
     // descend into place, then float
     this.tweens.add({ targets: c, y: belt, duration: o.ms * 1.4, ease: 'Sine.easeOut', onComplete: () =>
       this.tweens.add({ targets: c, y: belt - 3, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }) });
     this.spiritImgs.push(c);
     const at = (k: keyof DeityView): [number, number] => {
-      const [ax, ay] = px(m[k] as [number, number]);
-      return [c.x + ax, c.y + ay];
+      const p = m[k] as [number, number];
+      return [c.x + (p[0] - bx) * c.scaleX, c.y + (p[1] - by) * c.scaleY];
     };
-    return { fam, c, body, aura, halo, m, flip, at };
+    return { fam, c, body, aura, glow, m, flip, s, at };
+  }
+
+  /** the choir for rarity R: world x, belt and height of every other deity, in pairs (left, right) */
+  private choir(R: number, fams: DeityFamily[]): { x: number; belt: number; h: number; z: number; tint: number; flip: boolean }[] {
+    return fams.slice(1).map((f, i) => {
+      const sl = CHOIR[R][i >> 1], right = (i & 1) === 1;
+      const m = DEITY[f].s, s = sl.h / m.size[1];
+      // the side figure faces the altar; its back (texture x 0 .. belt) points outwards: keep it clear of the statues
+      const back = m.belt[0] * s;
+      const x = right ? Math.min(AX + sl.dx, STAGE[1] - back) : Math.max(AX - sl.dx, STAGE[0] + back);
+      return { x, belt: sl.belt, h: sl.h, z: sl.z, tint: sl.tint, flip: right };
+    });
   }
 
   /** r4+: the deity of the pulled knight's family descends over the dais, lowers its gaze, holds its blessing,
@@ -814,6 +851,8 @@ export class SummonScene extends Phaser.Scene {
     const appear = ms * 0.3, gaze = ms * 0.17, hold = ms * 0.18, raise = ms * 0.17, descend = ms - appear - gaze - hold - raise;
     const fams = this.deities.length ? this.deities : pickDeities([], { uuid: '', classId: '', rarity: R });
     const prim = fams[0], pc = KIT_PAL[prim].a;
+    const M = MAIN[R], pm = DEITY[prim].f, ps = M.h / pm.size[1];
+    const slots = this.choir(R, fams);
     let main!: Deity;
     const flank: Deity[] = [];
     this.at(t, () => {
@@ -823,7 +862,7 @@ export class SummonScene extends Phaser.Scene {
       if (R >= 5) this.clouds.forEach((c, i) => this.tweens.add({ targets: c, x: c.x + (c.x < AX ? -90 : 90), duration: 1400, ease: 'Sine.easeInOut', delay: i * 40 }));
       this.tweens.add({ targets: this.lv, sky: (R === 7 ? 0.6 : 0.4 + (R - 4) * 0.06), duration: appear });
       this.skyGlow.setTint(pc);
-      const back = this.img('flare', AX, MAIN_BELT[R] - 50, pc, 0.5, 0.8, D.spirit - 4, 0);
+      const back = this.img('flare', AX, M.belt - M.h * 0.22, pc, 0.5, 0.8, D.spirit - 4, 0);
       this.tweens.add({ targets: back, scaleX: 2.4 + (R - 4) * 0.3, scaleY: 3.2, alpha: 0.22, duration: appear, ease: 'Sine.easeOut' });
       this.spiritImgs = [back];
       if (R === 7) {
@@ -834,59 +873,65 @@ export class SummonScene extends Phaser.Scene {
         this.spiritImgs.push(rays);
         for (const [dt, bx] of [[0.2, 236], [0.5, 410], [0.8, 300]]) this.at(appear * dt, () => { this.bolt(bx, 70, col, 0.6); this.flash(120, 0xd8e0ff, 0.25); audio.play('sm_thunder', 0, 0.6); });
       }
-      main = this.deity(prim, 'f', AX, MAIN_BELT[R], { depth: D.spirit + 2, ms: appear });
-      // the others arrive in pairs, each from its own pillar of light
-      fams.slice(1).forEach((f, i) => this.at(appear * (0.22 + (i >> 1) * 0.16) + (i & 1) * 90, () => {
-        const s = SLOTS[i];
-        const sky = this.img('beam', s.x, s.belt + 30, KIT_PAL[f].a, 0.3, 0, D.spirit - 3, 0.5).setOrigin(0.5, 1);
-        this.tweens.add({ targets: sky, scaleY: (s.belt + 40) / 384, duration: 300, ease: 'Cubic.easeOut', onComplete: () =>
-          this.tweens.add({ targets: sky, alpha: 0, scaleX: 0.05, duration: 700, ease: 'Sine.easeIn' }) });
-        this.vfx.flare(s.x, s.belt - 40, KIT_PAL[f].a, 0.9, 500);
-        flank.push(this.deity(f, 's', s.x, s.belt, { flip: s.x > AX, alpha: s.a, depth: D.spirit + 3 - (i >> 1) * 0.1, ms: appear * 0.8, rise: 18 }));
+      main = this.deity(prim, 'f', AX, M.belt, M.h, { depth: D.spirit + 2, ms: appear });
+      // the others arrive in pairs, nearest first, each from its own shaft of light
+      slots.forEach((s, i) => this.at(appear * (0.22 + (i >> 1) * 0.16) + (i & 1) * 90, () => {
+        const f = fams[i + 1], fc = KIT_PAL[f].a;
+        const top = s.belt - s.h * 0.55;
+        const sky = this.img('beam', s.x, s.belt + s.h * 0.2, fc, 0.22 * s.h / 150, 0, D.spirit - 3, 0.45).setOrigin(0.5, 1);
+        this.tweens.add({ targets: sky, scaleY: (s.belt + s.h * 0.2 + 10) / 384, duration: 300, ease: 'Cubic.easeOut', onComplete: () =>
+          this.tweens.add({ targets: sky, alpha: 0, scaleX: 0.03, duration: 700, ease: 'Sine.easeIn' }) });
+        this.vfx.flare(s.x, top + s.h * 0.15, fc, 0.6 * s.h / 150, 500);
+        flank.push(this.deity(f, 's', s.x, s.belt, s.h, { flip: s.flip, tint: s.tint, depth: D.spirit + s.z, ms: appear * 0.8, rise: 18 * s.h / 150 }));
         audio.play('sm_glint', 0, 0.5);
       }));
       // motes drift up around it, mist curls at its feet
-      const hw = DEITY[prim].f.size[0] * 0.35;
-      this.seqEmitter(this.add.particles(AX, MAIN_BELT[R] - 30, 'g_orb', {
+      const hw = pm.size[0] * ps * 0.38, hemY = M.belt + (pm.hem[1] - pm.belt[1]) * ps;
+      this.seqEmitter(this.add.particles(AX, M.belt - 30, 'g_orb', {
         x: { min: -hw, max: hw }, y: { min: -80, max: 80 }, lifespan: { min: 1200, max: 2200 },
-        speedY: { min: -26, max: -8 }, speedX: { min: -6, max: 6 }, scale: { start: 0.28, end: 0 }, alpha: { start: 0.9, end: 0 },
+        speedY: { min: -26, max: -8 }, speedX: { min: -6, max: 6 }, scale: { start: 0.24, end: 0 }, alpha: { start: 0.8, end: 0 },
         tint: [pc, 0xffffff, pale(pc, 0.5)], frequency: Math.max(35, 80 - (R - 4) * 14), blendMode: ADD,
       }).setDepth(D.spirit + 4), ms + LINGER[R]);
-      this.seqEmitter(this.add.particles(AX, MAIN_BELT[R] + 48, 'g_flare', {
-        x: { min: -hw * 0.8, max: hw * 0.8 }, lifespan: 1800, speedX: { min: -14, max: 14 }, speedY: { min: -6, max: 2 },
-        scale: { start: 0.25, end: 0.6 }, alpha: { start: 0.3, end: 0 }, tint: pc, frequency: 150, blendMode: ADD,
-      }).setDepth(D.spirit + 4), ms + LINGER[R]);
+      this.seqEmitter(this.add.particles(AX, hemY - 6, 'g_flare', {
+        x: { min: -hw * 0.6, max: hw * 0.6 }, lifespan: 1800, speedX: { min: -14, max: 14 }, speedY: { min: -6, max: 2 },
+        scale: { start: 0.25, end: 0.6 }, alpha: { start: 0.25, end: 0 }, tint: pc, frequency: 150, blendMode: ADD,
+      }).setDepth(D.spirit + 1.8), ms + LINGER[R]);
       this.shake(appear, 0.0015 + (R - 4) * 0.0005);
     });
-    // it lowers its gaze to the dais: the figure bows a little towards it and its halo flares
+    // it lowers its gaze to the dais: the figure bows a little towards it and the light behind its halo swells
     this.at(t + appear, () => {
       this.tweens.add({ targets: main.c, y: '+=10', duration: gaze, ease: 'Sine.easeInOut' });
-      const [hx, hy] = main.at('halo');
-      this.vfx.flare(hx, hy, KIT_PAL[prim].b, 0.9, 700);
-      this.tweens.add({ targets: main.halo, scale: '*=1.18', duration: gaze, yoyo: true, ease: 'Sine.easeInOut' });
+      const swell = this.add.image(main.glow.x, main.glow.y, 'g_flare').setBlendMode(ADD).setTint(KIT_PAL[prim].b).setScale(main.glow.scale).setAlpha(0);
+      main.c.addAt(swell, 1);
+      this.tweens.add({ targets: swell, alpha: 0.6, scale: main.glow.scale * 1.4, duration: gaze * 0.5, yoyo: true, ease: 'Sine.easeInOut', onComplete: () => swell.destroy() });
       // its gaze lands on the dais: the crosses answer
       for (const c of this.cross) this.tweens.add({ targets: c, v: 1.1, duration: 300, yoyo: true });
       this.vfx.ring(AX, DAIS.y, col, 110, 900, 0.14);
       audio.play('sm_rune', 0, 0.7, 4);
       this.game.events.emit('summon-deity', fams.map(f => ({ fam: f, name: DEITY[f].name, title: DEITY[f].title, col: KIT_PAL[f].a })));
     });
-    // the held blessing: rings of light radiate from its heart, the blessing hand shines
+    // the held blessing: soft rings of light spread from its heart (behind it, so the figure stays clear),
+    // the blessing hand shines
     this.at(t + appear + gaze, () => {
       const [cx, cy] = main.at('chest');
       const n = 3 + (R >= 6 ? 1 : 0);
       for (let k = 0; k < n; k++) this.at(k * hold / n, () => {
-        this.vfx.shock(cx, cy, pc, 70 + k * 25 + (R - 4) * 10, 900);
+        const r = (80 + k * 22 + (R - 4) * 10) / 112;
+        const ring = this.img('ring', cx, cy, pc, 0.1, 0.1, D.spirit + 1.8, 0.5);
+        this.tweens.add({ targets: ring, scale: r, duration: 1000, ease: 'Cubic.easeOut' });
+        this.tweens.add({ targets: ring, alpha: 0, delay: 250, duration: 750, onComplete: () => ring.destroy() });
         this.vfx.ring(AX, DAIS.y, col, 60 + k * 20, 700, 0.14);
         audio.play('sm_rune', 0, 0.45, 5 + k);
       });
       const [bx, by] = main.at('bless');
-      this.vfx.flare(bx, by, pc, 0.7, 700);
-      this.vfx.star(bx, by, pale(pc, 0.5), 0.6, 600);
-      this.tweens.add({ targets: main.aura, alpha: 0.6, duration: hold * 0.4, yoyo: true, ease: 'Sine.easeInOut' });
+      this.vfx.flare(bx, by, pc, 0.5, 700);
+      this.vfx.star(bx, by, pale(pc, 0.5), 0.5, 600);
+      this.tweens.add({ targets: main.aura, alpha: 0.5, duration: hold * 0.4, yoyo: true, ease: 'Sine.easeInOut' });
       audio.play('sm_glint', 0, 0.8);
-      // r6+: the other deities send their blessing from their hands onto the dais
+      // r6+: the other deities send their blessing from their outstretched hands onto the dais
       if (R >= 6) flank.forEach((f, i) => {
         const [sx, sy] = f.at('bless');
+        this.vfx.flare(sx, sy, KIT_PAL[f.fam].a, 0.35, 500);
         this.beamTo(sx, sy, AX + (f.flip ? 1 : -1) * (14 + (i >> 1) * 10), DAIS.y - 2, KIT_PAL[f.fam].a, R, 3 + R - 6, 320);
       });
     });
@@ -895,21 +940,23 @@ export class SummonScene extends Phaser.Scene {
     this.at(t + appear + gaze + hold, () => {
       const [hx, hy] = main.at('bless');
       const [tx, ty] = main.at('tip');
-      this.vfx.star(tx, ty, pale(pc, 0.5), 0.9, 600);
+      this.vfx.star(tx, ty, pale(pc, 0.5), 0.7, 600);
       this.tweens.add({ targets: main.c, y: '-=18', duration: raise, ease: 'Sine.easeInOut' });
       const [hlx, hly] = main.at('halo');
+      const oy = Math.max(18, hly - 18 - M.h * 0.12);
       // kept small and below full strength so it reads as a star, not a white blot
       orb = this.img('flare', hx, hy, pc, 0.1, 0.1, D.light + 6, 0.45);
       star = this.img('star', hx, hy, pale(pc, 0.5), 0.05, 0.05, D.light + 7, 0.6);
+      // it gathers in the hand first, then lifts over the halo
       this.tweens.add({ targets: orb, scale: 0.42 + (R - 4) * 0.05, duration: raise, ease: 'Sine.easeIn' });
       this.tweens.add({ targets: star, scale: 0.22 + (R - 4) * 0.03, rotation: 2, duration: raise, ease: 'Sine.easeIn' });
-      this.tweens.add({ targets: [orb, star], y: Math.max(16, hly - 58), x: hlx, duration: raise, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: [orb, star], y: oy, x: hlx, duration: raise * 0.6, delay: raise * 0.4, ease: 'Sine.easeInOut' });
       this.seqEmitter(this.add.particles(0, 0, 'g_orb', {
         follow: orb, emitZone: { type: 'edge', source: new Phaser.Geom.Circle(0, 0, 26), quantity: 24 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
         lifespan: 380, speed: 0, scale: { start: 0.26, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [pc, 0xffffff], frequency: 30, blendMode: ADD,
       }).setDepth(D.light + 5), raise);
-      // r5: the two deities at its side send their light to the star
-      if (R === 5) flank.forEach(f => { const [sx, sy] = f.at('bless'); this.beamTo(sx, sy, hlx, Math.max(16, hly - 58), KIT_PAL[f.fam].a, R, 3, 300); });
+      // r5: the two deities at its side send their light from their hands to the star
+      if (R === 5) flank.forEach(f => { const [sx, sy] = f.at('bless'); this.beamTo(sx, sy, hlx, oy, KIT_PAL[f.fam].a, R, 3, 300); });
       audio.play('sm_rise', 0, 0.8);
       this.shake(raise, 0.002 + (R - 4) * 0.0008);
     });
