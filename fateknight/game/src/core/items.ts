@@ -294,7 +294,19 @@ export const AFFIX_TH = Object.fromEntries(AFFIX_POOL.map(a => [a.key, a])) as R
 export const slotAffixes = (slot: Slot) => AFFIX_POOL.filter(a => a.slots.includes(slot));
 
 /**
- * Add random affixes (no duplicate keys, values scaled by tier) until there are `count`. With `slot`, only
+ * Tier curve: what a tier-I number is worth at a deeper tier, 1 + step x (tier - 1). It was linear (x tier) for
+ * everything, which outgrew the knights: they gain a fixed amount per level on top of a large fixed base, and a
+ * percentage needs no growth at all to stay worth the same share. So flat stats (base lines, stat affixes) climb
+ * at `stat` per tier and percentage affixes and set bonuses at `pct` per tier. Only new rolls use it: items already
+ * owned keep the values they rolled (tests/equipment.test.ts old saves), so nothing a player holds gets weaker.
+ */
+export const TIER_CURVE = { stat: 0.35, pct: 0.1 };
+export const tierMul = (tier: number, pct = false) => 1 + (pct ? TIER_CURVE.pct : TIER_CURVE.stat) * (Math.max(1, tier) - 1);
+/** a tier-I number at `tier` (stored values stay whole); `pct` for percentage affixes */
+export const atTier = (v: number, tier: number, pct = false) => Math.round(v * tierMul(tier, pct));
+
+/**
+ * Add random affixes (no duplicate keys, values on the tier curve) until there are `count`. With `slot`, only
  * that slot's pool rolls (every new drop and fusion); without, the whole pool (the P1 behaviour).
  */
 export function fillAffixes(rng: Rng, affixes: Affix[], tier: number, count: number, slot?: Slot) {
@@ -302,7 +314,7 @@ export function fillAffixes(rng: Rng, affixes: Affix[], tier: number, count: num
   const pool = (slot ? slotAffixes(slot) : AFFIX_POOL).filter(a => !keys.has(a.key));
   while (affixes.length < count && pool.length) {
     const a = pool.splice(Math.min(pool.length - 1, Math.floor(rng.next() * pool.length)), 1)[0];
-    affixes.push({ key: a.key, value: rng.int(a.min, a.max) * tier });
+    affixes.push({ key: a.key, value: atTier(rng.int(a.min, a.max), tier, !!a.pct) });
   }
 }
 
@@ -398,7 +410,7 @@ export function powerText(pw: ItemPower): { name: string; desc: string; guide: s
  * Item sets (GDD ch.09 "Set 2/4 ชิ้น"). One per tower stretch, dropping from that stretch's elites and
  * bosses (never the main hand), plus Ashen Guard from floor 41 on, where the written content repeats.
  * A set piece rolls like any drop of its quality (a lone piece is never a downgrade); wearing 2 / 4 pieces
- * adds the set bonus, which grows with the lowest tier among the pieces worn (value x tier, like affixes).
+ * adds the set bonus, which grows with the lowest tier among the pieces worn (on the tier curve, like affixes).
  * Pieces are rare enough (a quarter of the magic+ elite drops off the weapon slot) that typical gear rarely
  * completes a set: the balance harness ('gear' report) shows the mean staying where it was.
  */
@@ -413,7 +425,7 @@ const SET_TH: Record<SetField, string> = {
 };
 const setTier = (n: number, fx: [SetField, number][]) => ({ n, fx, text: fx.map(([k, v]) => `${SET_TH[k]} +${Math.round(v * 1000) / 10}% × Tier`).join(' • ') });
 /** a set tier's bonus at a given tier, e.g. "สะท้อนดาเมจประชิด +9%" */
-export const setTierText = (fx: [SetField, number][], tier: number) => fx.map(([k, v]) => `${SET_TH[k]} +${Math.round(v * tier * 1000) / 10}%`).join(' • ');
+export const setTierText = (fx: [SetField, number][], tier: number) => fx.map(([k, v]) => `${SET_TH[k]} +${Math.round(v * tierMul(tier, true) * 1000) / 10}%`).join(' • ');
 export const SETS: Record<SetId, SetDef> = {
   briar: { id: 'briar', name: 'พงหนาม', from: 'ป่ากระซิบ (ชั้น 1-10)', tiers: [setTier(2, [['thorns', 0.03]]), setTier(4, [['tenacity', 0.05], ['armorPct', 0.04]])] },
   grayfang: { id: 'grayfang', name: 'เขี้ยวเทา', from: 'ป่าเขี้ยวเทา (ชั้น 11-20)', tiers: [setTier(2, [['critAdd', 0.02]]), setTier(4, [['bossDmg', 0.03], ['critDmg', 0.05]])] },
@@ -439,7 +451,7 @@ export function setCounts(items: (Item | undefined)[]): Map<SetId, { n: number; 
 /** set bonuses of everything a knight wears (call once per knight, after addItemBonus on each piece) */
 export function addSetBonus(b: Bonus, items: (Item | undefined)[]) {
   for (const [id, c] of setCounts(items)) {
-    for (const t of SETS[id].tiers) if (c.n >= t.n) for (const [k, v] of t.fx) (b as unknown as Record<string, number>)[k] += v * c.tier;
+    for (const t of SETS[id].tiers) if (c.n >= t.n) for (const [k, v] of t.fx) (b as unknown as Record<string, number>)[k] += v * tierMul(c.tier, true);
   }
   capBonus(b);
 }
@@ -600,7 +612,7 @@ export function rollItem(rng: Rng, id: string, floor: number, source: LootSource
     if (r < sc) it.set = setForFloor(floor, r / sc);
   }
   fillAffixes(rng, it.affixes, tier, affixTarget(it), slot);
-  for (const [k, v] of Object.entries(b.base)) it.base[k as StatKey] = v! * tier;
+  for (const [k, v] of Object.entries(b.base)) it.base[k as StatKey] = atTier(v!, tier);
   it.name = rng.pick(b.names[nameBand(tier)]);
   if (quality >= 4) it.power = rollPower(rng, b.slot, quality >= 5 ? 2 : 1);
   if (!it.kind) delete it.kind;

@@ -8,7 +8,7 @@ import { createBattle, emptyBonus, tick, type Bonus, type PartyMember } from '..
 import { CLASSES, ENCOUNTERS } from '../src/core/data';
 import { describeItem } from '../src/core/itemDesc';
 import {
-  addItemBonus, addSetBonus, AFFIX_COUNT, AFFIX_POOL, AFFIX_TH, affixTarget, BASE_NAMES, BASES, baseOf, canEquip, CLASS_WEAPON, classKinds,
+  addItemBonus, addSetBonus, AFFIX_COUNT, atTier, tierMul, TIER_CURVE, AFFIX_POOL, AFFIX_TH, affixTarget, BASE_NAMES, BASES, baseOf, canEquip, CLASS_WEAPON, classKinds,
   itemScore, partyKinds, POWERS, rollItem, SET_PIECES, setCounts, setForFloor, SETS, SLOT_POWERS, SLOTS, slotAffixes, WEAPON_KINDS,
   type AffixKey, type Item, type PowerId, type Quality, type SetId, type Slot,
 } from '../src/core/items';
@@ -31,6 +31,26 @@ describe('old saves (items rolled before the expansion)', () => {
       addItemBonus(b, structuredClone(o.item));
       expect(nonZero(b), o.item.id).toEqual(o.bonus);
       expect(itemScore(o.item), o.item.id).toBeCloseTo(o.score, 9);
+    }
+  });
+  test('loading a save keeps items rolled before the tier curve exactly as they were', () => {
+    const p = newProfile('old-curve');
+    p.items.push(...OLD.map(o => structuredClone(o.item)));
+    const json = JSON.parse(JSON.stringify(p));
+    migrateProfile(json);
+    for (const o of OLD) expect(json.items.find((x: Item) => x.id === o.item.id)).toEqual(o.item);
+  });
+  test('tier curve: tier I x1, flat stats climb faster than percentages, new drops sit on it', () => {
+    expect(tierMul(1)).toBe(1);
+    expect(tierMul(4)).toBeCloseTo(1 + 3 * TIER_CURVE.stat, 9);
+    expect(tierMul(8, true)).toBeCloseTo(1 + 7 * TIER_CURVE.pct, 9);
+    expect(tierMul(8)).toBeLessThan(8);
+    expect(tierMul(8, true)).toBeLessThan(tierMul(8));
+    const r = new Rng(seedState('curve'));
+    for (let i = 0; i < 200; i++) {
+      const it = rollItem(r, 'c' + i, 35, 'elite', undefined, 3);
+      const b = baseOf(it)!;
+      for (const [k, v] of Object.entries(b.base)) expect(it.base[k as keyof Item['base']]).toBe(atTier(v!, it.tier));
     }
   });
   test('every class that could wield an old weapon or shield still can', () => {
@@ -128,7 +148,7 @@ describe('affixes', () => {
     // slots feel different: no two slots share the same pool
     expect(new Set(SLOTS.map(s => slotAffixes(s).map(a => a.key).join())).size).toBe(6);
   });
-  test('new drops roll only their slot pool, no duplicates, values in range x tier', () => {
+  test('new drops roll only their slot pool, no duplicates, values in range on the tier curve', () => {
     const r = new Rng(seedState('pools'));
     for (let i = 0; i < 4000; i++) {
       const it = rollItem(r, 'p' + i, 1 + (i % 80), i % 3 ? 'elite' : 'boss');
@@ -138,8 +158,8 @@ describe('affixes', () => {
       for (const a of it.affixes) {
         expect(pool, `${it.slot} ${a.key}`).toContain(a.key);
         const d = AFFIX_TH[a.key];
-        expect(a.value).toBeGreaterThanOrEqual(d.min * it.tier);
-        expect(a.value).toBeLessThanOrEqual(d.max * it.tier);
+        expect(a.value).toBeGreaterThanOrEqual(atTier(d.min, it.tier, !!d.pct));
+        expect(a.value).toBeLessThanOrEqual(atTier(d.max, it.tier, !!d.pct));
       }
     }
   });
@@ -239,11 +259,12 @@ describe('sets', () => {
     const b1 = emptyBonus(); addSetBonus(b1, worn.slice(0, 1));
     expect(b1.thorns).toBe(0);
     const b2 = emptyBonus(); addSetBonus(b2, worn);
-    expect(b2.thorns).toBeCloseTo(0.03 * 2, 9);
+    // set bonuses climb on the percentage tier curve, at the lowest tier worn (II)
+    expect(b2.thorns).toBeCloseTo(0.03 * tierMul(2, true), 9);
     expect(b2.tenacity).toBe(0);
     const b4 = emptyBonus(); addSetBonus(b4, [...worn, piece('briar', 'boots', 5)]);
-    expect(b4.tenacity).toBeCloseTo(0.05 * 2, 9);
-    expect(b4.armorPct).toBeCloseTo(0.04 * 2, 9);
+    expect(b4.tenacity).toBeCloseTo(0.05 * tierMul(2, true), 9);
+    expect(b4.armorPct).toBeCloseTo(0.04 * tierMul(2, true), 9);
   });
   test('set pieces drop from elites and bosses of their stretch, never as weapons, with the usual affix count', () => {
     const r = new Rng(seedState('set-drops'));

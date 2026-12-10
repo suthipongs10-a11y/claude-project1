@@ -10,7 +10,7 @@
  *   power        legendary / divine special power: name, description, guide line
  *   set          set name, pieces worn / total, each bonus tier on or off
  */
-import { AFFIX_TH, itemTypeTh, plusMul, powerText, QUALITY_TH, setInfo, type Item } from './items';
+import { AFFIX_TH, atTier, itemTypeTh, plusMul, powerText, QUALITY_TH, setInfo, type Item } from './items';
 
 export interface StatLine {
   /** stat or affix key (STR, critAdd, ...) */
@@ -59,7 +59,7 @@ export function describeItem(it: Item, setWorn?: number, setTier?: number): Item
   });
   const affixes: StatLine[] = it.affixes.map(a => {
     const d = AFFIX_TH[a.key];
-    const range: [number, number] | undefined = d ? [d.min * it.tier, d.max * it.tier] : undefined;
+    const range: [number, number] | undefined = d ? [atTier(d.min, it.tier, !!d.pct), atTier(d.max, it.tier, !!d.pct)] : undefined;
     return { key: a.key, label: d?.th ?? a.key, value: a.value, pct: !!d?.pct, range, max: !!range && a.value >= range[1] };
   });
   const typeTh = itemTypeTh(it);
