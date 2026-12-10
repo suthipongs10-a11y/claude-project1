@@ -177,10 +177,22 @@ export const MIGRATIONS: string[] = [
     created_at  INTEGER NOT NULL
   );
   `,
+  // 3: ledger retention (src/retention.ts). Rows stay append-only for everyone else; the daily backup job
+  // may remove rows older than LEDGER_KEEP_DAYS, and only inside its own transaction, by putting the cutoff
+  // in ledger_prune_gate (empty at all other times, so no other writer can ever delete a ledger row).
+  `
+  CREATE TABLE ledger_prune_gate (before_ts INTEGER NOT NULL);
+  DROP TRIGGER ledger_no_delete;
+  CREATE TRIGGER ledger_no_delete BEFORE DELETE ON ledger
+    WHEN NOT EXISTS (SELECT 1 FROM ledger_prune_gate WHERE OLD.ts < before_ts)
+    BEGIN SELECT RAISE(ABORT, 'ledger is append-only'); END;
+  CREATE INDEX signals_ts ON signals(ts);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {
   const from = db.pragma('user_version', { simple: true }) as number;
+  if (from === 0) setupNewFile(db);
   for (let v = from; v < MIGRATIONS.length; v++) {
     db.transaction(() => {
       db.exec(MIGRATIONS[v]);
@@ -190,12 +202,24 @@ export function migrate(db: DB): { from: number; to: number } {
   return { from, to: MIGRATIONS.length };
 }
 
+/**
+ * A brand-new file: let retention (retention.ts) give pages back a little at a time with PRAGMA
+ * incremental_vacuum, never a full VACUUM. SQLite only allows this before the first table exists and
+ * before the file switches to WAL, so call it right after opening; older files just reuse their free pages.
+ */
+export function setupNewFile(db: DB) {
+  if ((db.pragma('user_version', { simple: true }) as number) === 0 && !db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table'").get()) {
+    db.pragma('auto_vacuum = INCREMENTAL');
+  }
+}
+
 export function openDb(dataDir: string | ':memory:'): DB {
   let db: DB;
   if (dataDir === ':memory:') db = new Database(':memory:');
   else {
     mkdirSync(dataDir, { recursive: true });
     db = new Database(join(dataDir, 'fateknight.sqlite3'));
+    setupNewFile(db);
     db.pragma('journal_mode = WAL');
   }
   db.pragma('synchronous = NORMAL'); // safe with WAL: a power cut can lose the last commit, never corrupt

@@ -2,6 +2,7 @@
  * All runtime settings come from environment variables (on the VPS: /etc/fateknight/server.env,
  * root-only, written by deploy/install.sh). Nothing secret has a default in production.
  */
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export interface Config {
@@ -20,7 +21,7 @@ export interface Config {
   cookieSecure: boolean;
   /** largest accepted save blob, bytes of JSON */
   saveMaxBytes: number;
-  /** trust X-Real-IP only when the TCP peer is loopback (Caddy on the same box) */
+  /** trust X-Real-IP only when the TCP peer is loopback (Caddy / nginx on the same box) */
   trustLocalProxy: boolean;
   logLevel: string;
   /** rate limits (per minute unless noted); tests lower these */
@@ -32,7 +33,22 @@ export interface Config {
   /** session lifetime in days (sliding: refreshed on use) */
   sessionDays: number;
   transferCodeHours: number;
+  /** release id: APP_VERSION, else the git sha in the release's release.json, else 'dev' */
   version: string;
+  /**
+   * public dirs of earlier releases: their hashed assets (/assets/name-HASH.js ...) are still served when
+   * the live release does not have them, so a browser that loaded the previous index.html keeps working
+   * during and after a deploy. undefined = find them next to the live release (releases/<id>/public).
+   */
+  publicFallbackDirs?: string[];
+  /** ledger + abuse-signal rows older than this many days are removed by the daily backup job (0 = keep all) */
+  ledgerKeepDays: number;
+}
+
+/** release.json written by deploy/shared-host/pack.sh into the release root (one level above server/) */
+export interface ReleaseInfo { sha?: string; builtAt?: string; simHash?: string; clientBuild?: string }
+export function readRelease(file = resolve('../release.json')): ReleaseInfo | undefined {
+  try { return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as ReleaseInfo) : undefined; } catch { return undefined; }
 }
 
 const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -68,6 +84,8 @@ export function loadConfig(e: NodeJS.ProcessEnv = process.env): Config {
     verifyWorkers: num(e.VERIFY_WORKERS, env === 'test' ? 0 : 1),
     sessionDays: num(e.SESSION_DAYS, 400),
     transferCodeHours: num(e.TRANSFER_CODE_HOURS, 24),
-    version: e.APP_VERSION || 'dev',
+    version: e.APP_VERSION || readRelease(e.RELEASE_FILE ? resolve(e.RELEASE_FILE) : undefined)?.sha || 'dev',
+    publicFallbackDirs: e.PUBLIC_FALLBACK_DIRS === undefined ? undefined : e.PUBLIC_FALLBACK_DIRS.split(':').map(s => s.trim()).filter(Boolean).map(d => resolve(d)),
+    ledgerKeepDays: num(e.LEDGER_KEEP_DAYS, 90),
   };
 }
