@@ -19,6 +19,8 @@ export interface EventHost {
   openModal(build: () => HTMLElement, closable?: boolean): void;
   closeModal(): void;
   act(r: Result | string | undefined, okMsg?: string): void;
+  /** offline: runs `local` here; online: the server runs command `cmd` (app.ts exec) */
+  exec<T>(cmd: string, args: Record<string, unknown>, local: () => T, then?: (r: T) => void): void;
 }
 
 const ART = '/ui-art/';
@@ -48,7 +50,7 @@ export function showEvent(host: EventHost) {
           const why = choiceLock(p, i);
           return h('button.ev-ch' + (why ? '.locked' : '') + (ch.via ? '.via' : ''), {
             disabled: !!why,
-            onclick: () => { const msg = eventChoose(p, i); host.closeModal(); host.act(undefined, msg); },
+            onclick: () => host.exec('eventChoose', { idx: i }, () => eventChoose(p, i), msg => { host.closeModal(); host.act(undefined, msg); }),
           },
           h('div.ev-l', {}, h('b', {}, txt(ch.label, c)), ch.via ? h('span.ev-via', {}, `✦ ${ch.via}`) : null),
           h('div.ev-pv', {}, previews[i]),
@@ -57,7 +59,7 @@ export function showEvent(host: EventHost) {
         wins ? h('div.ev-note', {}, GOLD_NOTE) : null,
         runBoons(p.run!).length ? h('div.ev-now', {}, h('span.dim', {}, 'ติดตัวอยู่: '), ...runBoons(p.run!).map(b => chip(b))) : null,
         h('div.row', { style: 'margin-top:10px' },
-          h('button', { onclick: () => { closeEvent(p); host.closeModal(); host.act(undefined); } }, '← กลับไปเลือกทาง'))),
+          h('button', { onclick: () => host.exec('closeEvent', {}, () => closeEvent(p), () => { host.closeModal(); host.act(undefined); }) }, '← กลับไปเลือกทาง'))),
     );
   }, false);
 }

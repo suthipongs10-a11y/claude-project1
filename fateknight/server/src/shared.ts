@@ -1,0 +1,26 @@
+/**
+ * The game's own rules, imported from the client source tree (fateknight/game/src) so the server runs
+ * exactly the same code: no copy, no port. Only pure modules (core/*, game/*) may be reached from here,
+ * never anything that touches the DOM or Phaser (tests/shared.test.ts checks the import graph).
+ * esbuild bundles them into dist/ (scripts/build.mjs), so a release needs no game sources on the VPS.
+ */
+export * as P from '../../game/src/game/profile';
+export * as T from '../../game/src/game/tower';
+export * as Q from '../../game/src/game/quests';
+export * as TR from '../../game/src/game/training';
+export * as ST from '../../game/src/game/stones';
+export * as RS from '../../game/src/game/rarityStones';
+export * as AW from '../../game/src/game/awaken';
+export * as B from '../../game/src/core/battle';
+export * as QB from '../../game/src/core/questBattle';
+export * as META from '../../game/src/core/meta';
+export * as ITEMS from '../../game/src/core/items';
+export * as KN from '../../game/src/core/knight';
+export * as FATE from '../../game/src/core/fate';
+export * as SKT from '../../game/src/core/skilltree';
+export * as RNG from '../../game/src/core/rng';
+export { CLASSES } from '../../game/src/core/data';
+export { AWAKEN_MAX } from '../../game/src/core/awakening';
+export type { Profile, KnightRec, Result, Resources } from '../../game/src/game/profile';
+export type { Item } from '../../game/src/core/items';
+export type { BattleState } from '../../game/src/core/battle';

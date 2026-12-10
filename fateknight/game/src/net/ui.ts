@@ -3,9 +3,10 @@
  * "ย้ายเครื่อง" (move to another device) dialog. Renders nothing when the online layer is off.
  */
 import './net.css';
-import { getCloud } from './index';
+import { getAuthority, getCloud, goOnlineFrom, offlineFallback } from './index';
 import type { NetStatus } from './cloud';
 import { ApiError } from './cloud';
+import type { AuthStatus } from './authority';
 
 export interface ModalHost {
   openModal(build: () => HTMLElement, closable?: boolean): void;
@@ -39,8 +40,34 @@ export const STATUS_TH: Record<NetStatus, string> = {
 
 let chip: HTMLElement | undefined;
 
+/** online mode (server-owned profile) */
+export const AUTH_TH: Record<AuthStatus, string> = {
+  online: 'ออนไลน์ • เซิร์ฟเวอร์',
+  busy: 'ออนไลน์ • กำลังส่งคำสั่ง…',
+  offline: 'ออฟไลน์ • ทำรายการไม่ได้',
+  error: 'ออนไลน์ • มีปัญหา (แตะเพื่อซิงก์)',
+};
+const AUTH_DOT: Record<AuthStatus, NetStatus> = { online: 'synced', busy: 'saving', offline: 'offline', error: 'error' };
+
 /** the status chip (one element, moved into each re-rendered top bar); null when offline-only build */
 export function netBadge(host: ModalHost): HTMLElement | null {
+  const a = getAuthority();
+  if (a) {
+    if (!chip) {
+      const label = el('span');
+      chip = el('button.net-chip', { title: 'โปรไฟล์ออนไลน์ (เซิร์ฟเวอร์เป็นผู้เก็บข้อมูล)', onclick: () => openOnline(host) }, el('i'), label);
+      const paint = (s: AuthStatus) => { chip!.dataset.s = AUTH_DOT[s]; label.textContent = AUTH_TH[s]; };
+      paint(a.status);
+      a.onStatus(paint);
+    }
+    return chip;
+  }
+  if (offlineFallback) {
+    chip ??= el('button.net-chip', { title: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ตอนเปิดเกม', onclick: () => host.confirm('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตอนนี้กำลังเล่นเซฟในเครื่อง ซึ่งแยกจากโปรไฟล์ออนไลน์และจะไม่ถูกส่งขึ้นเซิร์ฟเวอร์ — โหลดหน้าใหม่เพื่อลองเชื่อมต่ออีกครั้ง?', () => location.reload()) },
+      el('i'), el('span', {}, 'ออฟไลน์ • เซฟในเครื่อง (แยกจากออนไลน์)'));
+    chip.dataset.s = 'offline';
+    return chip;
+  }
   const c = getCloud();
   if (!c) return null;
   if (!chip) {
@@ -102,7 +129,41 @@ export function openTransfer(host: ModalHost) {
       el('p.dim', {}, 'ความคืบหน้าบนเครื่องนี้จะถูกแทนด้วยเซฟของบัญชีที่ย้ายมา (เซฟเดิมของเครื่องนี้ถูกเก็บสำรองไว้ กู้คืนได้ด้านล่าง)'),
       el('div.row', {}, input, el('button.primary', { disabled: busy, onclick: redeem }, 'ย้ายมาเครื่องนี้'))),
     msg ? el('p.red', {}, msg) : null,
+    el('div.net-sec', {},
+      el('h3', {}, '3) โหมดออนไลน์ (เซิร์ฟเวอร์เก็บข้อมูล)'),
+      el('p.dim', {}, 'ย้ายเซฟนี้ขึ้นเซิร์ฟเวอร์ได้ครั้งเดียว จากนั้นการอัญเชิญ ตีบวก การต่อสู้ และรางวัล จะคำนวณบนเซิร์ฟเวอร์ทั้งหมด '
+        + 'เซฟในเครื่องนี้ยังอยู่เป็นโปรไฟล์ออฟไลน์แยกต่างหาก และจะไม่ถูกส่งขึ้นบัญชีออนไลน์อีก'),
+      el('div.row', {},
+        el('button.primary', { disabled: busy, onclick: () => host.confirm('ย้ายเซฟนี้ขึ้นโหมดออนไลน์? (ทำได้ครั้งเดียวต่อเซฟ)', () => goOnline('import')) }, 'ย้ายเซฟนี้ขึ้นออนไลน์'),
+        el('button', { disabled: busy, onclick: () => host.confirm('เริ่มโปรไฟล์ออนไลน์ใหม่ตั้งแต่ต้น? (เซฟในเครื่องไม่เปลี่ยน)', () => goOnline('new')) }, 'เริ่มใหม่บนออนไลน์'))),
     backupsView(host),
+  );
+  const goOnline = (kind: 'import' | 'new') => {
+    busy = true; msg = ''; rerender();
+    void goOnlineFrom(kind).then(err => { if (err) { busy = false; msg = err; rerender(); } }); // success reloads the page
+  };
+  host.openModal(build);
+}
+
+/** online mode: status, resync, and a code to move the account to another device */
+export function openOnline(host: ModalHost) {
+  const a = getAuthority();
+  if (!a) return;
+  let code: { code: string; expiresAt: number } | undefined;
+  let msg = '';
+  const rerender = () => host.openModal(build);
+  const build = () => el('div.net-dlg', {},
+    el('h2', {}, 'โปรไฟล์ออนไลน์'),
+    el('p.dim', {}, `สถานะ: ${AUTH_TH[a.status]} • ข้อมูลรุ่นที่ ${a.rev}`),
+    el('p.dim', {}, 'ทุกการเปลี่ยนแปลงคำนวณบนเซิร์ฟเวอร์ ถ้าไม่มีอินเทอร์เน็ต ทำรายการไม่ได้ (เปิดเกมตอนออฟไลน์จะได้เล่นเซฟในเครื่อง ซึ่งแยกกัน)'),
+    el('div.row', {}, el('button', { onclick: () => { void a.resync().then(ok => { msg = ok ? 'ซิงก์ข้อมูลจากเซิร์ฟเวอร์แล้ว' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'; rerender(); }); } }, 'ซิงก์ใหม่')),
+    el('div.net-sec', {},
+      el('h3', {}, 'ย้ายเครื่อง: สร้างรหัส'),
+      el('p.dim', {}, 'ใส่รหัสนี้ในเครื่องใหม่ (เมนูออนไลน์ → ย้ายมาเครื่องนี้) ใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง อย่าบอกใคร'),
+      code ? el('b.net-big', {}, code.code) : el('button.primary', {
+        onclick: () => { void a.call<{ code: string; expiresAt: number }>('POST', '/auth/transfer').then(c => { code = c; rerender(); }, () => { msg = 'สร้างรหัสไม่สำเร็จ'; rerender(); }); },
+      }, 'สร้างรหัส')),
+    msg ? el('p.dim', {}, msg) : null,
   );
   host.openModal(build);
 }

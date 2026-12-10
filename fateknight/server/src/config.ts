@@ -24,7 +24,11 @@ export interface Config {
   trustLocalProxy: boolean;
   logLevel: string;
   /** rate limits (per minute unless noted); tests lower these */
-  rate: { global: number; guestPerHour: number; redeemPer15m: number; savePutPerMin: number };
+  rate: { global: number; guestPerHour: number; redeemPer15m: number; savePutPerMin: number; cmdPerMin: number; importPerHour: number };
+  /** abuse signal: more than this many new accounts from one IP in 24 h is logged */
+  accountsPerIpDay: number;
+  /** battle worker threads (0 = verify on the main thread; tests, tiny boxes) */
+  verifyWorkers: number;
   /** session lifetime in days (sliding: refreshed on use) */
   sessionDays: number;
   transferCodeHours: number;
@@ -57,7 +61,11 @@ export function loadConfig(e: NodeJS.ProcessEnv = process.env): Config {
       guestPerHour: num(e.RATE_GUEST_PER_HOUR, 20),
       redeemPer15m: num(e.RATE_REDEEM_PER_15MIN, 10),
       savePutPerMin: num(e.RATE_SAVE_PUT_PER_MIN, 30),
+      cmdPerMin: num(e.RATE_CMD_PER_MIN, 120),
+      importPerHour: num(e.RATE_IMPORT_PER_HOUR, 5),
     },
+    accountsPerIpDay: num(e.SIGNAL_ACCOUNTS_PER_IP_DAY, 5),
+    verifyWorkers: num(e.VERIFY_WORKERS, env === 'test' ? 0 : 1),
     sessionDays: num(e.SESSION_DAYS, 400),
     transferCodeHours: num(e.TRANSFER_CODE_HOURS, 24),
     version: e.APP_VERSION || 'dev',

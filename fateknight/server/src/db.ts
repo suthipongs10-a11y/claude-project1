@@ -65,6 +65,118 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (account_id, rev)
   );
   `,
+  // 2: server-authoritative profiles, append-only ledger, idempotency, escrow holds, abuse signals, bans
+  `
+  ALTER TABLE accounts ADD COLUMN ban_reason TEXT;
+  ALTER TABLE accounts ADD COLUMN banned_at INTEGER;
+  ALTER TABLE accounts ADD COLUMN ip_hash TEXT;      -- HMAC of the IP the account was created from
+  CREATE INDEX accounts_ip ON accounts(ip_hash, created_at);
+
+  -- the authoritative game state: the same Profile object the client uses, plus server-only secrets
+  -- inside it (seed, rng) that are never sent to the client (see src/view.ts)
+  CREATE TABLE profiles (
+    account_id    TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    rev           INTEGER NOT NULL,
+    data          TEXT NOT NULL,
+    origin        TEXT NOT NULL,                 -- 'new' | 'import'
+    created_at    INTEGER NOT NULL,
+    updated_at    INTEGER NOT NULL,
+    highest_floor INTEGER NOT NULL DEFAULT 0
+  );
+
+  -- every state change (and every rejected command) of every account; never updated or deleted.
+  -- No foreign key on purpose: the audit trail outlives a deleted account.
+  CREATE TABLE ledger (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts          INTEGER NOT NULL,
+    account_id  TEXT NOT NULL,
+    cmd         TEXT NOT NULL,                   -- command name, or import / hold / release / transfer / admin:*
+    args        TEXT,                            -- JSON (as received, after validation)
+    ok          INTEGER NOT NULL,
+    rev_before  INTEGER,
+    rev_after   INTEGER,
+    res_before  TEXT,                            -- JSON {res, stones, rarityStones} before
+    res_after   TEXT,                            -- ... and after (null when nothing changed)
+    items_in    TEXT,                            -- JSON array of item ids that appeared
+    items_out   TEXT,                            -- ... and disappeared
+    knights_in  TEXT,
+    knights_out TEXT,
+    ref         TEXT,                            -- escrow hold id / battle id / import fingerprint
+    ip_hash     TEXT,
+    idem_key    TEXT,
+    note        TEXT
+  );
+  CREATE INDEX ledger_account ON ledger(account_id, id);
+  CREATE INDEX ledger_ref ON ledger(ref);
+  CREATE TRIGGER ledger_no_update BEFORE UPDATE ON ledger BEGIN SELECT RAISE(ABORT, 'ledger is append-only'); END;
+  CREATE TRIGGER ledger_no_delete BEFORE DELETE ON ledger BEGIN SELECT RAISE(ABORT, 'ledger is append-only'); END;
+
+  -- a retried request (same Idempotency-Key) gets the stored answer instead of running again
+  CREATE TABLE idempotency (
+    account_id  TEXT NOT NULL,
+    key         TEXT NOT NULL,
+    cmd         TEXT NOT NULL,
+    args_hash   TEXT NOT NULL,
+    status      INTEGER NOT NULL,
+    response    TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (account_id, key)
+  );
+  CREATE INDEX idempotency_created ON idempotency(created_at);
+
+  -- escrow: assets taken out of a profile and held for a deal (market listing, hire wage, ...)
+  CREATE TABLE holds (
+    id          TEXT PRIMARY KEY,
+    account_id  TEXT NOT NULL,
+    ref         TEXT NOT NULL,                   -- what it is for, e.g. 'market:listing:<id>'
+    assets      TEXT NOT NULL,                   -- JSON {res, items, stones, rarityStones}
+    status      TEXT NOT NULL,                   -- 'held' | 'released' | 'transferred'
+    to_account  TEXT,
+    fee         TEXT,                            -- JSON assets moved to the fee sink on transfer
+    created_at  INTEGER NOT NULL,
+    settled_at  INTEGER
+  );
+  CREATE INDEX holds_account ON holds(account_id, status);
+  CREATE INDEX holds_ref ON holds(ref);
+  -- fees leave circulation here (kept, so the books always balance)
+  CREATE TABLE sinks (
+    name        TEXT PRIMARY KEY,
+    assets      TEXT NOT NULL
+  );
+
+  -- the start of each server-issued battle (too-fast results are a signal)
+  CREATE TABLE battles (
+    account_id  TEXT NOT NULL,
+    kind        TEXT NOT NULL,                   -- 'tower' | 'quest' | 'training'
+    started_at  INTEGER NOT NULL,
+    PRIMARY KEY (account_id, kind)
+  );
+
+  -- abuse signals: log only, reviewed by the owner (npm run admin -- signals)
+  CREATE TABLE signals (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts          INTEGER NOT NULL,
+    account_id  TEXT,
+    ip_hash     TEXT,
+    kind        TEXT NOT NULL,
+    detail      TEXT
+  );
+  CREATE INDEX signals_account ON signals(account_id, kind);
+  CREATE INDEX signals_kind ON signals(kind, ts);
+
+  CREATE TABLE ip_bans (
+    ip_hash     TEXT PRIMARY KEY,
+    reason      TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+  );
+
+  -- one import per local save, ever (fingerprint of the save's own seed)
+  CREATE TABLE imports (
+    fingerprint TEXT PRIMARY KEY,
+    account_id  TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

@@ -438,6 +438,18 @@ runuser -u fkdeploy -- git -C "$SRC" fetch --depth 1 origin "${BRANCH:-release}"
 runuser -u fkdeploy -- git -C "$SRC" reset --hard FETCH_HEAD
 exec runuser -u fkdeploy -- bash "$SRC/fateknight/deploy/update.sh"
 EOF
+cat > /usr/local/sbin/fateknight-admin <<'EOF'
+#!/usr/bin/env bash
+# fateknight-admin <command> ...  — the server's admin CLI (dist/admin.js) on the live database, as the app user.
+#   fateknight-admin ban <accountId> "<reason>" [--ip]   |  unban <accountId> ["<note>"]
+#   fateknight-admin ban-ip <ipHash> "<reason>"          |  unban-ip <ipHash>
+#   fateknight-admin account <accountId>                 |  ledger <accountId> [limit]
+#   fateknight-admin signals [--account id] [--kind k] [--hours h] [--limit n]
+set -euo pipefail
+cd /opt/fateknight/current/server
+exec runuser -u fateknight -- env DATA_DIR=/var/lib/fateknight /usr/bin/node dist/admin.js "$@"
+EOF
+chmod 700 /usr/local/sbin/fateknight-admin
 chmod 755 /usr/local/sbin/fateknight-activate /usr/local/sbin/fateknight-restore /usr/local/sbin/fateknight-update
 
 echo "$DEPLOY_USER ALL=(root) NOPASSWD: /usr/local/sbin/fateknight-activate" > /etc/sudoers.d/fateknight-deploy

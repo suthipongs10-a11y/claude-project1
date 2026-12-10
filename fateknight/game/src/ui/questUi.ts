@@ -34,6 +34,8 @@ export interface QuestHost {
   openModal(build: () => HTMLElement, closable?: boolean): void;
   closeModal(): void;
   launchQuest(): void;
+  /** offline: runs `local` here; online: the server runs command `cmd` (app.ts exec) */
+  exec<T>(cmd: string, args: Record<string, unknown>, local: () => T, then?: (r: T) => void): void;
 }
 
 let K: QuestKit;
@@ -92,11 +94,11 @@ function writCard(host: QuestHost, w: Writ, board: boolean, now: number): HTMLEl
     : w.status === 'failed' ? K.h('span.tag.bad', {}, 'ล้มเหลว') : w.status === 'expired' ? K.h('span.tag.bad', {}, 'หมดเวลา') : null;
   const why = board ? acceptBlock(p, w.id, now) : undefined;
   const actions = board
-    ? [K.h('button.primary', { disabled: !!why, title: why ?? '', onclick: () => host.act(acceptWrit(p, w.id, questNow())) }, w.status === 'accepted' ? 'รับแล้ว' : 'รับภารกิจ'), why && w.status === 'open' ? K.h('span.why', {}, why) : null]
+    ? [K.h('button.primary', { disabled: !!why, title: why ?? '', onclick: () => host.exec('questAccept', { id: w.id }, () => acceptWrit(p, w.id, questNow())) }, w.status === 'accepted' ? 'รับแล้ว' : 'รับภารกิจ'), why && w.status === 'open' ? K.h('span.why', {}, why) : null]
     : w.status === 'accepted' ? [
       K.h('button.primary', { onclick: () => showParty(host, w.id) }, '⚔ ลงมือ'),
       K.h('button', { onclick: () => host.openModal(() => K.h('div', {}, K.h('h2', {}, 'สละใบภารกิจ?'), K.h('div.dim', {}, 'นับเป็นภารกิจล้มเหลว (อัตราสำเร็จลดลง) และไม่ได้รางวัล'),
-        K.h('div.row', { style: 'margin-top:10px' }, K.h('button', { onclick: () => { host.closeModal(); host.act(abandonWrit(p, w.id)); } }, 'สละ'), K.h('button.primary', { onclick: () => host.closeModal() }, 'เก็บไว้')))) }, 'สละ'),
+        K.h('div.row', { style: 'margin-top:10px' }, K.h('button', { onclick: () => { host.closeModal(); host.exec('questAbandon', { id: w.id }, () => abandonWrit(p, w.id)); } }, 'สละ'), K.h('button.primary', { onclick: () => host.closeModal() }, 'เก็บไว้')))) }, 'สละ'),
     ] : w.status === 'done' ? [K.h('button.primary.q-claim', { onclick: () => openSeal(host, w) }, '✉ เปิดผนึก รับรางวัล')] : [];
   return K.h(`div.q-writ.q-${w.tier}${found ? '.q-found' : ''}${w.status !== 'open' && w.status !== 'accepted' ? '.q-closed' : ''}`, {},
     empire ? K.h('div.q-seal', { title: 'ตราจักรวรรดิ' }, '✠') : null,
@@ -123,7 +125,7 @@ function openSeal(host: QuestHost, w: Writ) {
     K.h('h2', {}, `ใบภารกิจ${TIER_TH[w.tier]} ${w.rank}`),
     K.h('div.gold', {}, w.title),
     rewardView(host, w.reward, w.rank),
-    K.h('div.row', { style: 'margin-top:10px' }, K.h('button.primary.big', { onclick: () => { host.closeModal(); host.act(claimWrit(p, w.id)); } }, 'เก็บรางวัลทั้งหมด'))));
+    K.h('div.row', { style: 'margin-top:10px' }, K.h('button.primary.big', { onclick: () => { host.closeModal(); host.exec('questClaim', { id: w.id }, () => claimWrit(p, w.id)); } }, 'เก็บรางวัลทั้งหมด'))));
 }
 
 // ------------------------------------------------------------------ party
@@ -171,9 +173,10 @@ function showParty(host: QuestHost, writId: string) {
     K.h('div.row', { style: 'margin-top:10px;flex-wrap:wrap;gap:6px' },
       K.h('button', { onclick: () => { autoQuestTeam(p, w); showParty(host, writId); } }, 'จัดทีมอัตโนมัติ'),
       K.h('button.primary.big', { disabled: !!why, title: why ?? '', onclick: () => {
-        const r = startQuest(p, p, w.id, questNow());
-        if (!r.ok) return host.act(r);
-        host.launchQuest();
+        host.exec('questStart', { writId: w.id, sheet: [...questSave(p).team] }, () => startQuest(p, p, w.id, questNow()), r => {
+          if (!r.ok) return host.act(r);
+          host.launchQuest();
+        });
       } }, '⚔ เริ่มภารกิจ'),
       why ? K.h('span.why', {}, why) : null)));
 }
@@ -204,7 +207,7 @@ function taskRow(host: QuestHost, t: TaskView): HTMLElement {
     K.h('div.q-tname', {}, t.def.name),
     K.h('div.q-bar', {}, K.h('i', { style: `width:${Math.round((t.have / t.def.n) * 100)}%` }), K.h('span', {}, `${t.have}/${t.def.n}`)),
     K.h('div.q-loot', {}, ...(Object.entries(g) as [ResKey, number][]).filter(([, n]) => n).map(([k, n]) => K.amt(k, n, 16))),
-    t.claimed ? K.h('span.tag.ok', {}, '✓ รับแล้ว') : K.h('button' + (t.done ? '.primary' : ''), { disabled: !t.done, onclick: () => host.act(claimTask(host.p, t.def.id)) }, 'รับ'));
+    t.claimed ? K.h('span.tag.ok', {}, '✓ รับแล้ว') : K.h('button' + (t.done ? '.primary' : ''), { disabled: !t.done, onclick: () => host.exec('questTask', { id: t.def.id }, () => claimTask(host.p, t.def.id)) }, 'รับ'));
 }
 
 function personalView(host: QuestHost, v: { daily: TaskView[]; weekly: TaskView[] }, now: number): HTMLElement {
@@ -225,7 +228,7 @@ function personalView(host: QuestHost, v: { daily: TaskView[]; weekly: TaskView[
           const got = !!q.weekly?.chest.includes(i), ready = !got && pts >= c.pts;
           return K.h('button.q-chest' + (got ? '.got' : ready ? '.ready' : ''), {
             style: `left:${(c.pts / top) * 100}%`, title: c.name,
-            onclick: () => host.act(claimChest(host.p, i)), disabled: !ready,
+            onclick: () => host.exec('questChest', { i }, () => claimChest(host.p, i)), disabled: !ready,
           }, K.h('b', {}, got ? '✓' : '▣'), K.h('span', {}, `${c.pts}`));
         })),
       K.h('div.q-chestinfo', {}, ...CHESTS.map(c => K.h('div', {}, K.h('b', {}, `${c.name} (${c.pts})`), ': ',

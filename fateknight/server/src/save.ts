@@ -21,6 +21,7 @@ export function registerSave(app: FastifyInstance, db: DB, cfg: Config) {
   const qUpdate = db.prepare('UPDATE saves SET rev = ?, schema = ?, data = ?, size = ?, updated_at = ?, highest_floor = ? WHERE account_id = ? AND rev = ?');
   const qHist = db.prepare('INSERT OR REPLACE INTO save_history (account_id, rev, data, updated_at) VALUES (?, ?, ?, ?)');
   const qTrim = db.prepare('DELETE FROM save_history WHERE account_id = ? AND rev <= ?');
+  const qOnline = db.prepare('SELECT 1 FROM profiles WHERE account_id = ?');
 
   /** the stored blob is already JSON: splice it in instead of parse + re-stringify */
   const envelope = (r: SaveRow) => `{"rev":${r.rev},"schema":${r.schema},"updatedAt":${r.updated_at},"data":${r.data}}`;
@@ -50,6 +51,8 @@ export function registerSave(app: FastifyInstance, db: DB, cfg: Config) {
     },
   }, async (req, reply) => {
     const { baseRev, schema, data } = req.body as { baseRev: number; schema: number; data: Record<string, unknown> };
+    // stage 2: once an account is server-authoritative, a whole-save upload can never replace it
+    if (qOnline.get(req.account!.id)) return reply.code(409).send({ error: 'authoritative', message: 'this account is played online: changes go through /api/v1/cmd' });
     const json = JSON.stringify(data);
     const size = Buffer.byteLength(json);
     if (size > cfg.saveMaxBytes) return reply.code(413).send({ error: 'too_large', message: `save is ${size} bytes, limit ${cfg.saveMaxBytes}` });

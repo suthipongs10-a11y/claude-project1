@@ -26,5 +26,8 @@ export function normaliseTransferCode(input: string): string | undefined {
   return s;
 }
 
+/** keyed hash of an IP (signals, IP bans): the raw address is never stored */
+export const hashIp = (secret: string, ip: string) => createHmac('sha256', secret).update('ip:' + ip).digest('hex').slice(0, 32);
+
 /** keyed hash so a stolen DB copy cannot be brute-forced back into live codes */
 export const hashTransferCode = (secret: string, normalised: string) => createHmac('sha256', secret).update('transfer:' + normalised).digest('hex');
