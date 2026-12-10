@@ -1,0 +1,187 @@
+/* Home-screen app + phone-landscape layout. Loaded after ui.css (src/ui/pwa.ts), presentation only.
+   1) safe areas: with viewport-fit=cover the page runs under the notch / Dynamic Island / home indicator; every edge
+      that holds UI is padded by --sa*. --dbg-sa* come from the ?safe=t,r,b,l debug query (pwa.ts).
+   2) touch hygiene: no rubber-band, no double-tap zoom, no text selection / callouts on game UI.
+   3) short landscape (phones on their side, browser or installed): the hub chrome folds into a left tab rail and
+      one slim top row, the ribbon titles go, panels tighten, so each tab's content gets the height. */
+:root {
+  --sat: max(env(safe-area-inset-top, 0px), var(--dbg-sat, 0px));
+  --sar: max(env(safe-area-inset-right, 0px), var(--dbg-sar, 0px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--dbg-sab, 0px));
+  --sal: max(env(safe-area-inset-left, 0px), var(--dbg-sal, 0px));
+}
+
+/* ---------------------------------------------------------------- touch hygiene */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; overscroll-behavior: none; background: #070b18; }
+body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+img { -webkit-user-drag: none; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.body, .modal, .modal-bg { overscroll-behavior: contain; }
+
+/* ---------------------------------------------------------------- safe areas (all layouts; 0 everywhere but notched phones) */
+/* Phaser letterboxes inside #game: keep the canvas (and its HUD) off the notch and the home indicator */
+#game { position: fixed; top: var(--sat); right: var(--sar); bottom: var(--sab); left: var(--sal); width: auto; height: auto; }
+#rot { top: calc(18% + var(--sat)); }
+/* (insets are added as extra space so every existing layout is untouched where they are 0) */
+#ui { padding: var(--sat) var(--sar) 0 var(--sal); }
+.top { box-shadow: 0 1px 0 #000, 0 calc(-1 * var(--sat)) 0 #04060e; } /* top bar colour runs up under the status bar */
+.body::after { content: ''; display: block; height: var(--sab); } /* last row can scroll clear of the home indicator */
+#ui.sm-mode .body::after { display: none; }
+#ui.sm-mode .sm-hud { margin-bottom: var(--sab); }
+.modal-bg { padding: calc(26px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal)); }
+.modal { max-height: calc(100dvh - 40px - var(--sat) - var(--sab)); }
+.toast { bottom: calc(18px + var(--sab)); max-width: calc(100vw - 30px - var(--sal) - var(--sar)); }
+.fk .sm-skip { top: calc(12px + var(--sat)); right: calc(14px + var(--sar)); }
+.sm-ov { padding: var(--sat) var(--sar) var(--sab) var(--sal); box-sizing: border-box; }
+.sm-hint { bottom: calc(14px + var(--sab)); }
+.pv-bar { margin-bottom: var(--sab); } /* skill preview bar over the battle canvas */
+
+/* one-time "turn sideways" hint (installed, portrait) */
+.fk-rot { position: fixed; z-index: 40; left: 50%; bottom: calc(14px + var(--sab)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+  max-width: calc(100vw - 24px); padding: 7px 10px 7px 14px; border-radius: 999px; border: 1px solid #c79a3e99; background: #0d1530ee; color: #ece6d6;
+  font: 13px Kanit, sans-serif; white-space: nowrap; box-shadow: 0 4px 16px #000c; cursor: pointer; animation: fkrot-in .3s ease-out; transition: opacity .5s; }
+.fk-rot span { color: #f0c860; font-size: 16px; }
+.fk-rot b { margin-left: 4px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #ffffff1a; font-weight: 400; }
+.fk-rot.out { opacity: 0; }
+@keyframes fkrot-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+
+/* ================================================================ short landscape: phones on their side */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* chrome = left tab rail + one slim top row; content takes the rest */
+  #ui { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  #ui > .tabs { grid-column: 1; grid-row: 1 / span 2; }
+  #ui > .top { grid-column: 2; grid-row: 1; }
+  #ui > .body { grid-column: 2; grid-row: 2; min-height: 0; } /* in a climb there is no rail: column 1 collapses to 0 */
+
+  /* top row: crest, resources (scroll sideways if they do not fit), sound */
+  #ui { padding-top: 0; } /* the rail and the top row pad themselves */
+  .top { flex-wrap: nowrap; gap: 6px; min-height: 0; padding: calc(2px + var(--sat)) 6px 2px 8px; box-shadow: 0 1px 0 #000, var(--sar) 0 0 #0b1226; }
+  .logo { margin-right: 0; }
+  .logo img { width: 24px; height: 24px; }
+  .logo span { display: none; }
+  .res { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 0 1 auto; gap: 4px; padding: 1px 0; }
+  .res::-webkit-scrollbar { display: none; }
+  .chip { font-size: 12px; padding: 0 7px 0 1px; }
+  .chip .resi { width: 18px !important; height: 18px !important; }
+  .audio { flex: none; }
+  .fk .audio .mute { min-height: 32px; min-width: 36px; padding: 0 6px; font-size: 14px; }
+  .audio .vol { display: none; }
+  .fk .net-chip { min-height: 28px; padding: 0 8px; flex: none; }
+  .net-chip span { display: none; }
+
+  /* tab rail */
+  .tabs { flex-direction: column; justify-content: flex-start; gap: 0; width: 64px; padding: calc(2px + var(--sat)) 0 calc(2px + var(--sab));
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: none; border-bottom: 0; border-right: 1px solid #c79a3e99;
+    background: linear-gradient(90deg, #080d1ef5, #0e1630f0); box-shadow: 1px 0 0 #000, 6px 0 16px #0009, calc(-1 * var(--sal)) 0 0 #080d1e; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .fk .tabs .tab { flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 0; min-width: 0; min-height: 40px; width: 100%; padding: 2px 1px 3px; font-size: 10px; line-height: 1.15; }
+  .tabs .tab img { width: 26px; height: 26px; }
+  .tabs .tab.on img { transform: scale(1.08); }
+  .tabs .tab span { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .tabs .tab.on::after { left: auto; right: -1px; top: 18%; bottom: 18%; width: 3px; height: auto; background: linear-gradient(180deg, transparent, #f0c860, transparent); }
+  .tabs .tab .dot { position: absolute; top: 1px; right: 6px; padding: 0 4px; font-size: 9.5px; line-height: 1.3; }
+
+  /* page: no ribbon banner (the rail names the tab), tighter panels and ornaments */
+  .body { padding: 6px 8px 14px; }
+  .banner { display: none; }
+  .panel { padding: 10px 12px; margin-bottom: 10px; }
+  .panel::before, .panel::after { inset: -5px; background-size: 20px, 20px; }
+  .panel h3 { font-size: 14.5px; margin: -2px 16px 6px; gap: 8px; }
+  .panel h3::before, .panel h3::after { max-width: 60px; }
+  .card { min-height: 0; padding: 5px 6px; gap: 6px; }
+  .fk button { min-height: 36px; padding: 5px 12px; }
+  .fk button.big { font-size: 15px; min-height: 40px; padding: 6px 16px; }
+  .sub-tabs { margin: 4px 0 6px; }
+  /* the illustrated gold plate is ~1/3 as tall as it is wide: too tall here, so hero buttons become flat gold buttons */
+  .fk button.plate { width: auto; max-width: 100%; aspect-ratio: auto; min-height: 40px; padding: 6px 22px; white-space: nowrap; border: 1px solid #3b2709; border-radius: 4px;
+    font: 600 15px/1.2 var(--serif); filter: none;
+    background: linear-gradient(180deg, #fff2b8 0%, #f3cf6c 28%, #cd9a33 50%, #a87522 58%, #dcae4c 100%);
+    box-shadow: inset 0 1px 0 #fffbe0, 0 0 0 1px #8a6526, 0 0 0 3px #0d1226, 0 0 0 4px #b08a3e88, 0 3px 7px #000c; }
+  .fk button.plate:hover:not(:disabled) { filter: brightness(1.08); }
+  .fk button.plate:disabled { filter: grayscale(.85) brightness(.6); }
+
+  /* ---------------- tower: picture + party + climb button on one screen */
+  .tower-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; height: calc(100dvh - 58px - var(--sat) - var(--sab)); min-height: 230px; }
+  .tg-main { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+  .hero-tower { flex: 1 1 auto; min-height: 120px; aspect-ratio: auto; margin: 0 0 6px; border: 1px solid #c79a3e; box-shadow: 0 0 0 2px #070b18, 0 0 0 3px #66728f; }
+  .ht-frame, .sky-framefx { display: none; }
+  .ht-win { inset: 0; }
+  .ftrack { padding: 2px 10px 2px 6px; }
+  .fl { font-size: 10.5px; } .fl i { width: 17px; height: 17px; font-size: 9.5px; } .fl.boss i img { width: 21px; height: 21px; }
+  .ftrack::before { left: 14px; }
+  .ht-cap { right: 4px; bottom: 4px; padding: 2px 6px; font-size: 10px; line-height: 1.25; } .ht-cap b { font-size: 12px; }
+  .segpick button { min-height: 28px !important; min-width: 28px; padding: 0 6px !important; }
+  .panel.gate { flex: none; padding: 6px 10px 8px; margin: 0; }
+  .panel.gate h3, .panel.gate > .dim { display: none; }
+  .gate .tip { margin-top: 0; font-size: 11.5px; line-height: 1.35; }
+  .gate .cyan { font-size: 11.5px; margin-top: 2px !important; }
+  .gate-go { margin-top: 4px; gap: 2px 10px; }
+  .gate-go .dim { font-size: 11px; }
+  .panel.formation { height: 100%; margin: 0; overflow-y: auto; scrollbar-width: thin; padding: 8px 10px; }
+  .formation h3 { margin-bottom: 4px; }
+  .form { gap: 6px; }
+  .form .lane h4 { margin: 0 0 3px; font-size: 11.5px; }
+  .form .lane .slots { gap: 4px; }
+  .formation .form .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .formation .card { align-items: flex-start; }
+  .formation .card .art { width: 36px !important; height: 42px !important; }
+  .formation .card .tag.up { font-size: 10px; }
+  .formation .card .nm { font-size: 12.5px; }
+  .formation .card .sub { font-size: 11px; }
+  .formation .syn { margin-top: 6px; }
+
+  /* filter rows (barracks, blacksmith, dex): one line that scrolls sideways instead of 2-4 wrapped rows */
+  .filters { flex-wrap: nowrap; gap: 6px 12px; margin-bottom: 8px; padding-bottom: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters > * { flex: none; }
+  .fgroup { flex-wrap: nowrap; gap: 4px; }
+  .fk button.fchip { min-height: 32px; padding: 2px 10px; font-size: 12px; }
+  .fsort { margin-left: 0; }
+  .fsort select { min-height: 32px; font-size: 12.5px; }
+  .smode { margin: 0 auto 8px; }
+  .fk .smode button { min-height: 34px; padding: 4px 18px; font-size: 13.5px; }
+
+  /* training grounds: the rules read smaller so the teams and the start button come up sooner */
+  .tr-head { margin-bottom: 6px; }
+  .tr-rules { margin-top: 4px; font-size: 11.5px; line-height: 1.35; gap: 1px; }
+  .grid.rsch { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+  /* ---------------- summon altar: strip already parks bottom-left (ui.css); keep it off the rail and notch */
+  .fk .sm-odds { top: 4px; right: 6px; min-height: 32px; padding: 3px 10px; font-size: 12px; }
+
+  /* ---------------- blacksmith: the anvil column stays in view while the inventory scrolls */
+  .smith { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: 10px; }
+  .smith .anvil { order: 2; position: sticky; top: 0; max-height: calc(100dvh - 58px - var(--sat) - var(--sab)); overflow-y: auto; scrollbar-width: thin; padding: 8px 10px; }
+  .smith .anvil .fstage { max-width: 260px; }
+
+  /* ---------------- dialogs (knight window, pickers, reports): fit the short height, scroll inside, close button stays */
+  .modal-bg { padding: calc(6px + var(--sat)) calc(8px + var(--sar)) calc(6px + var(--sab)) calc(8px + var(--sal)); align-items: safe center; }
+  .mframe { width: min(860px, 100%); }
+  .mframe::before, .mframe::after { inset: -5px; background-size: 22px, 22px; }
+  .mcrest { display: none; }
+  .modal { max-height: calc(100dvh - 12px - var(--sat) - var(--sab)); padding: 10px 14px 12px; }
+  .modal h2 { font-size: 17px; margin: 0 44px 6px 0; }
+  .fk .modal .x { position: sticky; top: 0; float: right; margin: -4px -6px 0 6px; width: 36px; height: 36px; min-height: 36px; }
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 10px; font-size: 12px; margin-top: 6px !important; }
+  .modal .gaura .art { width: 92px !important; height: 108px !important; }
+
+  .toast { bottom: calc(8px + var(--sab)); padding: 6px 14px; font-size: 13px; }
+}
+
+/* narrow landscape (iPhone SE / mini): party cards one per row, a little more width for the party */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
+  .tower-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .formation .form .slots { grid-template-columns: minmax(0, 1fr); }
+  .smith { grid-template-columns: minmax(0, 1fr) 220px; gap: 8px; }
+  .stats { gap: 1px 8px; font-size: 11.5px; }
+}
+
+/* very short (iPhone SE in a browser, ~295 px): one more notch tighter */
+@media (orientation: landscape) and (max-height: 340px) {
+  .fk .tabs .tab { min-height: 36px; font-size: 9.5px; }
+  .tabs .tab img { width: 22px; height: 22px; }
+  .tabs { width: 58px; }
+  .fk button.plate { font-size: 13.5px; padding: 5px 14px; }
+  .ht-cap > span:not(.gold) { display: none; }
+  .gate-go .dim { display: none; }
+}

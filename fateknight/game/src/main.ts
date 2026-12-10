@@ -8,6 +8,7 @@ import { BattleScene } from './scenes/BattleScene';
 import { HubScene } from './scenes/HubScene';
 import { SummonScene } from './scenes/SummonScene';
 import { App } from './ui/app';
+import './ui/pwa'; // home-screen app: safe areas, compact landscape layout (after ui.css so its overrides win)
 import { bootCloud } from './net';
 
 async function start() {

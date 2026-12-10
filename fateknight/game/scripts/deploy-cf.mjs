@@ -17,8 +17,9 @@ const token = process.env.CLOUDFLARE_API_TOKEN || 'proxy-injected';
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json; charset=utf-8', '.ico': 'image/x-icon',
 };
-const TEXT = new Set(['.html', '.js', '.css', '.json']);
+const TEXT = new Set(['.html', '.js', '.css', '.json', '.webmanifest']);
 
 const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 // With --split (free plan, 3 MB worker limit) /ui-art/* is deployed
