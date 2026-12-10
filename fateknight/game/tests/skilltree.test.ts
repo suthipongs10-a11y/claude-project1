@@ -149,9 +149,9 @@ describe('Skill tree: every branch changes behaviour and look', () => {
     expect(buffs(cast({ u: { lv: 5, b3: 'A', b5: 'A' } }, 'ult'), 'p0')).toContain('undying');
   });
 
-  it('engine: a ranged support releases team haste / energy on cast (variants only), purify cleanses the team', () => {
+  it('engine: a ranged support releases team haste / energy on cast, purify cleanses the team', () => {
     // K028 (ranged support): tempo = cooldowns of the team run ahead, battery = energy for the team;
-    // the class skill itself keeps its old behaviour (no team haste / energy from an unlevelled K028)
+    // its class skill has neither, so an unbranched Lv5 K028 gives the team nothing extra
     const run = (sk?: SkillProg) => {
       const s = previewBattle({ knight: knightOf('K028', sk), slot: 0 }, 'skill', 'sup');
       const mate = s.units.find(u => u.id === 'p2')!;

@@ -424,6 +424,11 @@ const dist = (a: Unit, b: Unit) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.6);
 const moveSpeed = (u: Unit) => (u.boss ? 70 : 80 + u.agi * 1.5) * (has(u, 'slow') ? 0.6 : 1);
 const atkInterval = (u: Unit) => Math.min(2.2, Math.max(0.7, 1.5 * 70 / (u.speed * (has(u, 'slow') ? 0.8 : 1))));
 const isHostile = (sk: SkillDef) => sk.target.startsWith('enemy');
+/** what belongs to the caster, not the target: the caster's own cost / calls / stances, and anything sent to the
+ *  caster's side with `to` (a team buff, heal, barrier, energy, haste or cleanse riding on an attack) */
+const CASTER_KINDS = new Set<Effect['kind']>(['selfCost', 'summon', 'taunt', 'rally', 'stone', 'detonate', 'pledge']);
+/** a ranged attack applies these when it is released; its projectile carries the rest to the target */
+export const releasedOnCast = (e: Effect) => CASTER_KINDS.has(e.kind) || ('to' in e && !!e.to);
 /** knights (and foes): everyone but temporary minions */
 const knights = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side === side && !u.minion);
 const buffPct = (u: Unit, id: BuffId) => u.buffs?.find(b => b.id === id)?.pct ?? 0;
@@ -1122,11 +1127,11 @@ function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent[]) {
   } else if (u.melee || !isHostile(sk) || sk.ultimate) {
     applyEffects(s, rng, u, sk, targets, ev);
   } else {
-    // ranged: what belongs to the caster happens on release, the rest rides the projectile
-    // (skill-tree variants also release their team-wide energy / haste / cleanse here; the class skills keep
-    //  their original behaviour so families without a skill tree are untouched)
-    applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(e => e.kind === 'selfCost' || e.kind === 'summon' || e.kind === 'taunt' || ((e.kind === 'buff' || e.kind === 'heal' || e.kind === 'barrier') && !!e.to)
-      || (!!sk.variant && (e.kind === 'energy' || e.kind === 'haste' || e.kind === 'cleanse') && !!e.to)) }, [], ev);
+    // ranged: what belongs to the caster happens on release, the rest rides the projectile. Everything the
+    // projectile's arrival skips (applyEffects hostileOnly) is released here, so no effect is lost: the
+    // caster's own costs / calls and every ally-directed effect with a `to` (team buff, heal, barrier,
+    // energy, haste, cleanse)
+    applyEffects(s, rng, u, { ...sk, effects: sk.effects.filter(releasedOnCast) }, [], ev);
     for (const t of targets) {
       const d = Math.abs(t.x - u.x) + Math.abs(t.y - u.y);
       const speed = sk.fx === 'arrow' ? 420 : 300;
@@ -1375,6 +1380,7 @@ export function tick(s: BattleState): BattleEvent[] {
     const src = byId(s, p.src);
     const tgt = byId(s, p.tgt);
     const sk = skillOf(src, p.skill);
+    // hostileOnly: what the release already applied (releasedOnCast) is skipped here
     if (tgt.alive) applyEffects(s, rng, src, { ...sk, effects: sk.effects.filter(e => e.kind !== 'selfCost') }, [tgt], ev, true);
     if (p.skill === src.basic && src.alive) { /* energy already granted on release */ }
     return false;
