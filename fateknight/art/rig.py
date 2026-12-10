@@ -178,12 +178,42 @@ BUILD = {
 }
 
 
+# Standing height. `drop` is measured from the old reference hip height (HIP_Y px above the ground), where
+# the legs (THIGH + SHIN = 19.5 px, ankle 2 px above the sole) could not reach the floor straight: every
+# standing knight stood on bent knees. The rest stance raises the hip until each leg spans STAND_REACH px,
+# i.e. straight with no more than a barely visible soft knee (< 1 px of knee bulge at S = 1).
+HIP_Y = 19.0
+THIGH, SHIN = 10.0, 9.5
+ANKLE_Y = 2.0
+STAND_REACH = 19.46
+# horizontal foot reach from each hip joint at rest: heavy builds stand broad and planted, light builds
+# tall and narrow (hip joints sit 1 px either side of the hip centre)
+STANCE_SPREAD = {'normal': 3.0, 'heavy': 4.0, 'light': 2.6, 'skeleton': 3.0}
+
+
+def stance(spec: Spec) -> tuple[tuple[float, float], tuple[float, float], float]:
+    """rest stance: (front foot, back foot, drop) with the hips centred over the feet and both legs straight"""
+    h = STANCE_SPREAD.get(spec.build, 3.0)
+    vert = math.sqrt(STAND_REACH ** 2 - h ** 2)
+    return (1 + h, 0), (-(1 + h), 0), round(HIP_Y - ANKLE_Y - vert, 2)
+
+
+def stand_drop(spec: Spec, reach: float = STAND_REACH, fx: float | None = None) -> float:
+    """drop that makes a leg with its foot `fx` px from the hip centre span `reach` px (feet on the floor)"""
+    h = abs(fx if fx is not None else stance(spec)[0][0]) - 1
+    return round(HIP_Y - ANKLE_Y - math.sqrt(max(0.0, reach ** 2 - h ** 2)), 2)
+
+
 def base_pose(spec: Spec) -> dict:
     p = dict(dx=0.0, dy=0.0, drop=0.0, lean=4.0, tilt=0.0,
              ff=(6, 0), bf=(-6, 0), fh=(5, 11), bh=(-2, 11),
              wa=-50.0, oa=0.0, cape=0.0, draw=0.0, arrow=False,
              orb=0.0, dropw=False, bend_f=1, bend_b=1,
-             smear=None, thrust=False, charge=False, wfront=False)
+             smear=None, thrust=False, charge=False, wfront=False, breath=0.0)
+    if not spec.mount:
+        # straight-kneed, upright rest stance: chest up, chin up (a seated rider keeps the saddle pose)
+        ff, bf, drop = stance(spec)
+        p.update(ff=ff, bf=bf, drop=drop, lean=2.0, tilt=-3.0)
     st = spec.style
     if spec.offhand == 'sigil':
         p.update(bh=(-9, 3))          # sigil held out behind
@@ -238,12 +268,21 @@ class Rig:
             paul = s.paul
         x0, y0 = self.x0, self.y0
         lean = pose['lean']
-        hip = (x0 + pose['dx'] * S, y0 - 19 * S + (pose['drop'] + pose['dy']) * S)
+        hip = (x0 + pose['dx'] * S, y0 - HIP_Y * S + (pose['drop'] + pose['dy']) * S)
         if s.mount:
             seat = MOUNT_SEAT[s.mount]
             lean *= 0.6
             hip = (x0 + pose['dx'] * S, y0 - seat * S + (pose['drop'] * 0.25 + pose['dy']) * S)
         T = self._frame(hip, lean)
+        br = pose.get('breath', 0.0)
+        if br:
+            # breathing: chest, shoulders, arms and head lift together while the hips (and so the legs)
+            # stay put; the lift fades to nothing at the belt
+            T0 = T
+
+            def T(v, u, _T=T0):
+                x, y = _T(v, u)
+                return (x, y - br * min(1.0, max(0.0, u / 12.5)) * S)
         neck = T(0, 14)
         shoulder = T(0, 12.5)
         head = polar(neck, -90 + lean * 0.6 + pose['tilt'], 7.5 * S)
@@ -401,9 +440,9 @@ class Rig:
             legs = ()
         for which, foot, darken in legs:
             hj = T(1 if which == 'f' else -1, 0)
-            ankle = (x0 + foot[0] * S, y0 + foot[1] * S - 2 * S)
+            ankle = (x0 + foot[0] * S, y0 + foot[1] * S - ANKLE_Y * S)
             ankles[which] = ankle
-            knee = ik2(hj, ankle, 10 * S, 9.5 * S, -1)
+            knee = ik2(hj, ankle, THIGH * S, SHIN * S, -1)
             im, d = cv.new()
             if s.sleek:
                 taper(d, [hj, knee, ankle], (legw + 1) * S, (legw - 0.5) * S)

@@ -1137,8 +1137,8 @@ export class SummonScene extends Phaser.Scene {
       if (i === 1) audio.play('sm_rise');
       if (i === 5) {
         // proud stance: a glint on the raised weapon, a ring of light at the feet
-        this.vfx.star(AX + 3 * KS, AY - 46 * KS, col, 1.3, 700);
-        this.vfx.star(AX + 3 * KS, AY - 46 * KS, 0xffffff, 0.7, 500);
+        this.vfx.star(AX + 3 * KS, AY - 50 * KS, col, 1.3, 700);
+        this.vfx.star(AX + 3 * KS, AY - 50 * KS, 0xffffff, 0.7, 500);
         this.vfx.ring(AX, AY, col, 80, 700, 0.2);
         this.burst(AX, AY - 36, col, 26, 140);
         audio.play('sm_glint');

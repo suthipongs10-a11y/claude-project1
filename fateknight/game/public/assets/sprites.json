@@ -18246,6 +18246,411 @@
    }
   }
  },
+ "e_ash_cultist": {
+  "file": "sprites/e_ash_cultist.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 42.0,
+    "plant": [
+     0,
+     4
+    ],
+    "hz": [
+     1.3,
+     1.8
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
+ "e_ghoul": {
+  "file": "sprites/e_ghoul.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 42.0,
+    "plant": [
+     0,
+     4
+    ],
+    "hz": [
+     1.3,
+     1.8
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
+ "e_crypt_archer": {
+  "file": "sprites/e_crypt_archer.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 42.0,
+    "plant": [
+     0,
+     4
+    ],
+    "hz": [
+     1.3,
+     1.8
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
+ "e_moon_acolyte": {
+  "file": "sprites/e_moon_acolyte.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 42.0,
+    "plant": [
+     0,
+     4
+    ],
+    "hz": [
+     1.3,
+     1.8
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
+ "e_ash_guard": {
+  "file": "sprites/e_ash_guard.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 42.0,
+    "plant": [
+     0,
+     4
+    ],
+    "hz": [
+     1.3,
+     1.8
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
  "minion_spirit": {
   "file": "sprites/minion_spirit.webp",
   "cell": 96,
@@ -18500,6 +18905,90 @@
  },
  "minion_imp": {
   "file": "sprites/minion_imp.webp",
+  "cell": 96,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 42.0,
+    "plant": [
+     0,
+     4
+    ],
+    "hz": [
+     1.3,
+     1.8
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
+ "minion_brood_imp": {
+  "file": "sprites/minion_brood_imp.webp",
   "cell": 96,
   "pivot": [
    40,
@@ -19325,6 +19814,298 @@
    }
   }
  },
+ "e_hellhound": {
+  "file": "sprites/e_hellhound.webp",
+  "cell": 96,
+  "pivot": [
+   44,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 35.0,
+    "plant": [
+     0,
+     4
+    ],
+    "hz": [
+     1.7,
+     2.6
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "victory": {
+    "row": 8,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
+ "e_shade_wolf": {
+  "file": "sprites/e_shade_wolf.webp",
+  "cell": 96,
+  "pivot": [
+   44,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 35.0,
+    "plant": [
+     0,
+     4
+    ],
+    "hz": [
+     1.7,
+     2.6
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "victory": {
+    "row": 8,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
+ "b_lunar_fang": {
+  "file": "sprites/b_lunar_fang.webp",
+  "cell": 192,
+  "pivot": [
+   78,
+   180
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 46.7,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.75,
+     1.05
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "victory": {
+    "row": 8,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
+ "b_umbral_fang": {
+  "file": "sprites/b_umbral_fang.webp",
+  "cell": 192,
+  "pivot": [
+   78,
+   180
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 46.7,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.75,
+     1.05
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "victory": {
+    "row": 8,
+    "frames": 4,
+    "fps": 6
+   }
+  }
+ },
  "b_thorn_knight": {
   "file": "sprites/b_thorn_knight.webp",
   "cell": 144,
@@ -19434,368 +20215,6 @@
     "hz": [
      0.65,
      0.95
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 5,
-    "fps": 10,
-    "contact": 1
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
-   },
-   "cast": {
-    "row": 8,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "ult": {
-    "row": 9,
-    "frames": 6,
-    "fps": 8
-   },
-   "victory": {
-    "row": 10,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
- "fx": {
-  "file": "sprites/fx.webp",
-  "cell": 32,
-  "pivot": [
-   16,
-   16
-  ],
-  "anims": {
-   "slash": {
-    "row": 0,
-    "frames": 5,
-    "fps": 16
-   },
-   "spark": {
-    "row": 1,
-    "frames": 4,
-    "fps": 16
-   },
-   "arrow": {
-    "row": 2,
-    "frames": 1,
-    "fps": 16
-   },
-   "bolt": {
-    "row": 3,
-    "frames": 4,
-    "fps": 16
-   },
-   "holy": {
-    "row": 4,
-    "frames": 6,
-    "fps": 16
-   },
-   "soul": {
-    "row": 5,
-    "frames": 6,
-    "fps": 16
-   },
-   "ring": {
-    "row": 6,
-    "frames": 4,
-    "fps": 16
-   },
-   "dust": {
-    "row": 7,
-    "frames": 5,
-    "fps": 16
-   },
-   "poison": {
-    "row": 8,
-    "frames": 4,
-    "fps": 16
-   },
-   "buff": {
-    "row": 9,
-    "frames": 3,
-    "fps": 16
-   },
-   "claw": {
-    "row": 10,
-    "frames": 4,
-    "fps": 16
-   }
-  }
- },
- "fxl": {
-  "file": "sprites/fxl.webp",
-  "cell": 64,
-  "pivot": [
-   32,
-   50
-  ],
-  "anims": {
-   "shock": {
-    "row": 0,
-    "frames": 6,
-    "fps": 14
-   },
-   "impact": {
-    "row": 1,
-    "frames": 6,
-    "fps": 14
-   },
-   "pillar": {
-    "row": 2,
-    "frames": 6,
-    "fps": 14
-   },
-   "runecircle": {
-    "row": 3,
-    "frames": 6,
-    "fps": 14
-   },
-   "darkslash": {
-    "row": 4,
-    "frames": 5,
-    "fps": 14
-   },
-   "fire": {
-    "row": 5,
-    "frames": 6,
-    "fps": 14
-   },
-   "telegraph": {
-    "row": 6,
-    "frames": 4,
-    "fps": 14
-   },
-   "ultaura": {
-    "row": 7,
-    "frames": 6,
-    "fps": 14
-   }
-  }
- },
- "minion_brood_imp": {
-  "file": "sprites/minion_brood_imp.webp",
-  "cell": 96,
-  "pivot": [
-   40,
-   86
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 42.0,
-    "plant": [
-     0,
-     4
-    ],
-    "hz": [
-     1.3,
-     1.8
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 5,
-    "fps": 10,
-    "contact": 1
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
-   },
-   "cast": {
-    "row": 8,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "ult": {
-    "row": 9,
-    "frames": 6,
-    "fps": 8
-   },
-   "victory": {
-    "row": 10,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
- "e_ash_cultist": {
-  "file": "sprites/e_ash_cultist.webp",
-  "cell": 96,
-  "pivot": [
-   40,
-   86
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 42.0,
-    "plant": [
-     0,
-     4
-    ],
-    "hz": [
-     1.3,
-     1.8
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 5,
-    "fps": 10,
-    "contact": 1
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "cast": {
-    "row": 8,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "ult": {
-    "row": 9,
-    "frames": 6,
-    "fps": 8
-   },
-   "victory": {
-    "row": 10,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
- "e_ash_guard": {
-  "file": "sprites/e_ash_guard.webp",
-  "cell": 96,
-  "pivot": [
-   40,
-   86
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 42.0,
-    "plant": [
-     0,
-     4
-    ],
-    "hz": [
-     1.3,
-     1.8
     ]
    },
    "attack": {
@@ -20023,540 +20442,6 @@
    }
   }
  },
- "e_hellhound": {
-  "file": "sprites/e_hellhound.webp",
-  "cell": 96,
-  "pivot": [
-   44,
-   86
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 35.0,
-    "plant": [
-     0,
-     4
-    ],
-    "hz": [
-     1.7,
-     2.6
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 4,
-    "fps": 10
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
-   },
-   "victory": {
-    "row": 8,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
- "e_ghoul": {
-  "file": "sprites/e_ghoul.webp",
-  "cell": 96,
-  "pivot": [
-   40,
-   86
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 42.0,
-    "plant": [
-     0,
-     4
-    ],
-    "hz": [
-     1.3,
-     1.8
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 5,
-    "fps": 10,
-    "contact": 1
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
-   },
-   "cast": {
-    "row": 8,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "ult": {
-    "row": 9,
-    "frames": 6,
-    "fps": 8
-   },
-   "victory": {
-    "row": 10,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
- "e_crypt_archer": {
-  "file": "sprites/e_crypt_archer.webp",
-  "cell": 96,
-  "pivot": [
-   40,
-   86
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 42.0,
-    "plant": [
-     0,
-     4
-    ],
-    "hz": [
-     1.3,
-     1.8
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 5,
-    "fps": 10,
-    "contact": 1
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "cast": {
-    "row": 8,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "ult": {
-    "row": 9,
-    "frames": 6,
-    "fps": 8
-   },
-   "victory": {
-    "row": 10,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
- "e_moon_acolyte": {
-  "file": "sprites/e_moon_acolyte.webp",
-  "cell": 96,
-  "pivot": [
-   40,
-   86
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 42.0,
-    "plant": [
-     0,
-     4
-    ],
-    "hz": [
-     1.3,
-     1.8
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 5,
-    "fps": 10,
-    "contact": 1
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "cast": {
-    "row": 8,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "ult": {
-    "row": 9,
-    "frames": 6,
-    "fps": 8
-   },
-   "victory": {
-    "row": 10,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
- "e_shade_wolf": {
-  "file": "sprites/e_shade_wolf.webp",
-  "cell": 96,
-  "pivot": [
-   44,
-   86
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 35.0,
-    "plant": [
-     0,
-     4
-    ],
-    "hz": [
-     1.7,
-     2.6
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 4,
-    "fps": 10
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
-   },
-   "victory": {
-    "row": 8,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
- "b_lunar_fang": {
-  "file": "sprites/b_lunar_fang.webp",
-  "cell": 192,
-  "pivot": [
-   78,
-   180
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 46.7,
-    "plant": [
-     0,
-     2,
-     4,
-     6
-    ],
-    "hz": [
-     0.75,
-     1.05
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 4,
-    "fps": 10
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
-   },
-   "victory": {
-    "row": 8,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
- "b_umbral_fang": {
-  "file": "sprites/b_umbral_fang.webp",
-  "cell": 192,
-  "pivot": [
-   78,
-   180
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 46.7,
-    "plant": [
-     0,
-     2,
-     4,
-     6
-    ],
-    "hz": [
-     0.75,
-     1.05
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 4,
-    "fps": 10
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
-   },
-   "victory": {
-    "row": 8,
-    "frames": 4,
-    "fps": 6
-   }
-  }
- },
  "b_contract_fiend": {
   "file": "sprites/b_contract_fiend.webp",
   "cell": 176,
@@ -20633,6 +20518,121 @@
     "row": 10,
     "frames": 4,
     "fps": 6
+   }
+  }
+ },
+ "fx": {
+  "file": "sprites/fx.webp",
+  "cell": 32,
+  "pivot": [
+   16,
+   16
+  ],
+  "anims": {
+   "slash": {
+    "row": 0,
+    "frames": 5,
+    "fps": 16
+   },
+   "spark": {
+    "row": 1,
+    "frames": 4,
+    "fps": 16
+   },
+   "arrow": {
+    "row": 2,
+    "frames": 1,
+    "fps": 16
+   },
+   "bolt": {
+    "row": 3,
+    "frames": 4,
+    "fps": 16
+   },
+   "holy": {
+    "row": 4,
+    "frames": 6,
+    "fps": 16
+   },
+   "soul": {
+    "row": 5,
+    "frames": 6,
+    "fps": 16
+   },
+   "ring": {
+    "row": 6,
+    "frames": 4,
+    "fps": 16
+   },
+   "dust": {
+    "row": 7,
+    "frames": 5,
+    "fps": 16
+   },
+   "poison": {
+    "row": 8,
+    "frames": 4,
+    "fps": 16
+   },
+   "buff": {
+    "row": 9,
+    "frames": 3,
+    "fps": 16
+   },
+   "claw": {
+    "row": 10,
+    "frames": 4,
+    "fps": 16
+   }
+  }
+ },
+ "fxl": {
+  "file": "sprites/fxl.webp",
+  "cell": 64,
+  "pivot": [
+   32,
+   50
+  ],
+  "anims": {
+   "shock": {
+    "row": 0,
+    "frames": 6,
+    "fps": 14
+   },
+   "impact": {
+    "row": 1,
+    "frames": 6,
+    "fps": 14
+   },
+   "pillar": {
+    "row": 2,
+    "frames": 6,
+    "fps": 14
+   },
+   "runecircle": {
+    "row": 3,
+    "frames": 6,
+    "fps": 14
+   },
+   "darkslash": {
+    "row": 4,
+    "frames": 5,
+    "fps": 14
+   },
+   "fire": {
+    "row": 5,
+    "frames": 6,
+    "fps": 14
+   },
+   "telegraph": {
+    "row": 6,
+    "frames": 4,
+    "fps": 14
+   },
+   "ultaura": {
+    "row": 7,
+    "frames": 6,
+    "fps": 14
    }
   }
  }

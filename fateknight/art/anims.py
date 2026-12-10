@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 
-from rig import base_pose, Spec, SHIELDS, GUNS, MOUNT_REACH, MOUNT_SCALE
+from rig import base_pose, stand_drop, Spec, SHIELDS, GUNS, MOUNT_REACH, MOUNT_SCALE, HIP_Y, THIGH, SHIN, ANKLE_Y
 
 
 def _f(base: dict, **kw) -> dict:
@@ -29,20 +29,25 @@ MELEE = ('melee1h', 'melee2h')
 
 # ----------------------------------------------------------------- locomotion / idle
 def idle(spec: Spec) -> list[dict]:
+    """Rest stance (base_pose): legs straight, hips over the feet, chest up, chin up. The breath lifts the
+    chest, shoulders, arms and head 1 px and lets them settle; hips and knees never move. Cape (and wings /
+    tail) sway; the weapon tip rises a touch on the in-breath."""
     b = base_pose(spec)
-    bob = [0, 0, 1, 1, 1, 0]
+    breath = [0, 0, 1, 1, 1, 0]
     sway = [0, 1, 2, 2, 1, 0]
     out = []
     for i in range(6):
-        p = _f(b, dy=bob[i], cape=sway[i] * 0.7, wa=b['wa'] + (bob[i] * 2 if spec.style != 'staff' else 0),
+        p = _f(b, breath=breath[i], cape=sway[i] * 0.7,
+               wa=b['wa'] - (breath[i] * 2 if spec.style not in ('staff', 'bow') else 0),
                orb=0.3 * sway[i] if spec.style == 'staff' else 0)
-        # ready stance: weight a little lower for fighters, breathing in the hands
-        if spec.style in MELEE or spec.style == 'shield':
-            p['drop'] = 1 + bob[i]
-            p['dy'] = 0
-            p['fh'] = (b['fh'][0], b['fh'][1] + bob[i] * 0.5)
         out.append(p)
     return out
+
+
+def settle(spec: Spec, give: float = 1.0) -> float:
+    """drop of a recovery frame: the rest stance with `give` px of soft knee left in it, so the last frame
+    of an action flows into the straight idle without a pop"""
+    return base_pose(spec)['drop'] + give
 
 
 # Walk cycle: 8 frames = one full stride (two steps). Frame 0 = near ('ff') heel strike, 2 = passing
@@ -100,8 +105,14 @@ def walk(spec: Spec, heavy: bool = False) -> list[dict]:
     st = spec.style
     reach = WALK_REACH + (0.5 if heavy else 0)
     lift = 4.5 if heavy else 3.5
-    # hip height through one step (strike, load, pass, push): settles on the strike, highest at passing
-    bob = [0.4, 0.2, -1.8, -0.8] if not heavy else [1.4, 2.0, -1.6, -0.2]
+    # hip height through one step (strike, load, pass, push) as drop from rig.HIP_Y: lowest at the strike
+    # (both feet down, the front leg reaching straight), rising over a straight stance leg to its highest
+    # at passing (the stance leg as straight as at rest), easing down through the push-off. Upright: the
+    # stance leg never folds into a crouch. Heavy: a lower strike and a softer load read as weight.
+    bob = [0.2, -1.9, -2.3, -2.0] if not heavy else [0.5, -0.8, -2.2, -1.8]
+    if spec.mount:
+        # a rider sits the saddle: the mount's back barely rises and falls
+        bob = [v * 0.35 for v in [0.4, 0.2, -1.8, -0.8]]
     out = []
     for i in range(WALK_FRAMES):
         t = i / WALK_FRAMES
@@ -109,9 +120,10 @@ def walk(spec: Spec, heavy: bool = False) -> list[dict]:
         bf = _foot_cycle(t + 0.5, reach, lift)
         ph = math.cos(2 * math.pi * t)           # +1 while the near foot is forward
         roll = math.sin(4 * math.pi * t)          # twice per cycle: the shoulders dip into each plant
-        p = _f(b, ff=ff, bf=bf, dy=bob[i % 4], lean=5 + (1.5 if heavy else 0.8) * (1 if i % 4 == 1 else 0),
-               tilt=-roll * (1.5 if heavy else 0.8), cape=2.5 + 1.2 * (1 + math.sin(2 * math.pi * t)),
-               mph=t)
+        p = _f(b, ff=ff, bf=bf, drop=0.0 if not spec.mount else b['drop'], dy=bob[i % 4],
+               lean=(3 if not spec.mount else 5) + (1.5 if heavy else 0.8) * (1 if i % 4 == 1 else 0),
+               tilt=-roll * (1.5 if heavy else 0.8) - (2 if not spec.mount else 0),
+               cape=2.5 + 1.2 * (1 + math.sin(2 * math.pi * t)), mph=t)
         # arms swing against the legs: the near (weapon) hand goes back while the near foot is forward
         sw = 4.0 * ph
         if st == 'melee2h':
@@ -136,8 +148,6 @@ def walk(spec: Spec, heavy: bool = False) -> list[dict]:
             p['bh'] = (b['bh'][0] + sw, b['bh'][1] - abs(sw) * 0.4)
         if spec.offhand == 'sigil' or (spec.caster and st != 'shield'):
             p['bh'] = b['bh']
-        if spec.mount:   # a rider sits the saddle: the mount's back barely rises and falls
-            p['dy'] = p['dy'] * 0.35
         out.append(p)
     return out
 
@@ -154,40 +164,40 @@ def attack(spec: Spec) -> list[dict]:
     if spec.caster:
         # rune bolt: mace raised behind the tablet, then levelled over it at the target
         return [
-            _f(b, dx=-1, lean=-4, fh=(7, 5), bh=(-2, -12), wa=-100, oa=-4, orb=1, drop=1),
+            _f(b, dx=-1, lean=-4, fh=(7, 5), bh=(-2, -12), wa=-100, oa=-4, orb=1, drop=settle(spec, 1.5)),
             _f(b, dx=-2, lean=-8, fh=(7, 4), bh=(-3, -13), wa=-112, oa=-6, orb=2, charge=True, drop=2, cape=1),
             _f(b, dx=2, lean=10, fh=(9, 6), bh=(12, -5), wa=-14, oa=2, orb=3, wfront=True, charge=True, drop=2,
                ff=(9, 0), cape=3),
             _f(b, dx=2, lean=10, fh=(9, 6), bh=(12, -4), wa=-10, oa=2, orb=2, wfront=True, drop=2, ff=(9, 0), cape=3),
             _f(b, dx=1, lean=6, fh=(8, 7), bh=(6, 2), wa=-40, orb=1, wfront=True, drop=1, cape=1),
-            _f(b, lean=5, orb=0.5, drop=1),
+            _f(b, lean=5, orb=0.5, drop=settle(spec)),
         ]
     if st in MELEE:
         two = st == 'melee2h'
         return [
-            _f(b, dx=-2, lean=-6, fh=(-3, -10), wa=-140, cape=1, drop=1),
+            _f(b, dx=-2, lean=-6, fh=(-3, -10), wa=-140, cape=1, drop=settle(spec, 1.5)),
             _f(b, dx=-3, lean=-10, fh=(-5, -12), wa=-170 if not two else -158, cape=2, drop=2, ff=(8, 0)),
             _f(b, dx=6, lean=20, fh=(11, 2), wa=30 if not two else 40, ff=(13, 0), bf=(-6, 0), cape=4, drop=4,
                smear=(-120, 20)),
             _f(b, dx=7, lean=22, fh=(11, 5), wa=65 if not two else 52, ff=(13, 0), bf=(-6, 0), cape=5, drop=4),
             _f(b, dx=4, lean=12, fh=(9, 7), wa=25, ff=(10, 0), cape=3, drop=2),
-            _f(b, dx=1, lean=6, fh=(6, 9), wa=-30, cape=1, drop=1),
+            _f(b, dx=1, lean=6, fh=(6, 9), wa=-30, cape=1, drop=settle(spec)),
         ]
     if st == 'shield':
         # chop over the top of the shield
         return [
-            _f(b, dx=-1, lean=-4, fh=(6, 6), bh=(-1, -12), wa=-120, oa=-4, cape=1, drop=1),
+            _f(b, dx=-1, lean=-4, fh=(6, 6), bh=(-1, -12), wa=-120, oa=-4, cape=1, drop=settle(spec, 1.5)),
             _f(b, dx=-2, lean=-8, fh=(5, 6), bh=(-3, -13), wa=-150, oa=-6, cape=2, drop=2, ff=(8, 0)),
             _f(b, dx=7, lean=18, fh=(10, 6), bh=(13, -1), wa=25, oa=4, ff=(13, 0), cape=4, drop=4, wfront=True,
                smear=(-115, 20)),
             _f(b, dx=8, lean=20, fh=(10, 6), bh=(12, 3), wa=55, oa=6, ff=(13, 0), cape=5, drop=4, wfront=True),
             _f(b, dx=4, lean=10, fh=(8, 7), bh=(6, 6), wa=10, ff=(9, 0), cape=3, drop=2, wfront=True),
-            _f(b, dx=1, lean=6, fh=(7, 7), cape=1, drop=1),
+            _f(b, dx=1, lean=6, fh=(7, 7), cape=1, drop=settle(spec)),
         ]
     if st == 'bow':
         aim = -4
         return [
-            _f(b, fh=(11, 1), bh=(6, 2), wa=aim, lean=2, drop=1),
+            _f(b, fh=(11, 1), bh=(6, 2), wa=aim, lean=2, drop=settle(spec, 1.5)),
             _f(b, fh=(12, 0), bh=(1, 1), wa=aim, draw=5, arrow=True, lean=0, drop=2, ff=(9, 0)),
             _f(b, fh=(12, 0), bh=(-4, 1), wa=aim, draw=9, arrow=True, lean=-3, dx=-1, drop=2, ff=(9, 0)),
             # release: string snaps, bow kicks up, draw hand flies back
@@ -214,12 +224,12 @@ def attack2(spec: Spec) -> list[dict]:
     if spec.caster:
         # tablet pulse: mace held high, the glowing slab pushed toward the target
         return [
-            _f(b, lean=-2, fh=(6, 6), bh=(0, -10), wa=-90, oa=-6, orb=1, drop=1),
+            _f(b, lean=-2, fh=(6, 6), bh=(0, -10), wa=-90, oa=-6, orb=1, drop=settle(spec, 1.5)),
             _f(b, lean=-5, fh=(5, 5), bh=(0, -12), wa=-92, oa=-8, orb=2, drop=2, cape=1),
             _f(b, dx=3, lean=12, fh=(13, 3), bh=(1, -12), wa=-80, oa=6, orb=3, ff=(10, 0), drop=2, charge=True, cape=3),
             _f(b, dx=3, lean=12, fh=(13, 4), bh=(1, -11), wa=-80, oa=6, orb=2, ff=(10, 0), drop=2, cape=3),
             _f(b, dx=1, lean=8, fh=(9, 6), bh=(0, -4), wa=-80, orb=1, drop=1, cape=1),
-            _f(b, lean=5, drop=1, orb=0.5),
+            _f(b, lean=5, drop=settle(spec), orb=0.5),
         ]
     if st == 'melee1h':
         # coil back, then a straight lunging thrust
@@ -229,7 +239,7 @@ def attack2(spec: Spec) -> list[dict]:
             _f(b, dx=6, lean=22, fh=(13, -1), wa=-3, ff=(14, 0), bf=(-8, 0), drop=5, cape=5, thrust=True),
             _f(b, dx=7, lean=22, fh=(13, 0), wa=-1, ff=(14, 0), bf=(-8, 0), drop=5, cape=5),
             _f(b, dx=5, lean=12, fh=(9, 5), wa=-25, ff=(10, 0), drop=2, cape=3),
-            _f(b, dx=1, lean=6, fh=(6, 9), wa=-40, drop=1, cape=1),
+            _f(b, dx=1, lean=6, fh=(6, 9), wa=-40, drop=settle(spec), cape=1),
         ]
     if st == 'melee2h' and spec.weapon in ('scythe', 'halberd', 'spear', 'trident', 'lance'):
         # pole arm: haft drawn back along the hip, then a long two-handed lunging thrust
@@ -240,7 +250,7 @@ def attack2(spec: Spec) -> list[dict]:
                tail=-0.4),
             _f(b, dx=9, lean=24, fh=(14, 1), wa=0, ff=(16, 0), bf=(-8, 0), drop=6, cape=5, wing=0.8, tail=-0.3),
             _f(b, dx=5, lean=12, fh=(9, 4), wa=-20, ff=(11, 0), drop=3, cape=3, tail=0.1),
-            _f(b, dx=1, lean=6, fh=b['fh'], wa=b['wa'], drop=1, cape=1),
+            _f(b, dx=1, lean=6, fh=b['fh'], wa=b['wa'], drop=settle(spec), cape=1),
         ]
     if st == 'melee2h':
         # low-back to high-front rising cut
@@ -250,7 +260,7 @@ def attack2(spec: Spec) -> list[dict]:
             _f(b, dx=7, lean=-6, fh=(10, -8), wa=-60, ff=(14, 0), bf=(-6, 0), drop=2, cape=5, smear=(55, -75)),
             _f(b, dx=8, lean=-10, fh=(7, -12), wa=-95, ff=(14, 0), bf=(-6, 0), drop=2, cape=5),
             _f(b, dx=4, lean=0, fh=(7, -2), wa=-70, ff=(10, 0), drop=1, cape=3),
-            _f(b, dx=1, lean=4, fh=(7, 6), wa=-50, drop=1, cape=1),
+            _f(b, dx=1, lean=4, fh=(7, 6), wa=-50, drop=settle(spec), cape=1),
         ]
     if st == 'shield':
         # shield bash: tuck, then drive the shield face forward
@@ -260,7 +270,7 @@ def attack2(spec: Spec) -> list[dict]:
             _f(b, dx=10, lean=22, fh=(15, 4), oa=10, ff=(15, 0), bf=(-7, 0), cape=5, drop=4),
             _f(b, dx=11, lean=24, fh=(15, 5), oa=12, ff=(15, 0), bf=(-7, 0), cape=5, drop=4),
             _f(b, dx=5, lean=12, fh=(10, 6), oa=4, ff=(10, 0), cape=3, drop=2),
-            _f(b, dx=1, lean=6, fh=(8, 7), cape=1, drop=1),
+            _f(b, dx=1, lean=6, fh=(8, 7), cape=1, drop=settle(spec)),
         ]
     if st == 'bow':
         # snap shot from a low crouch, aimed slightly up
@@ -271,12 +281,12 @@ def attack2(spec: Spec) -> list[dict]:
             _f(b, fh=(11, 0), bh=(-5, 0), wa=aim, draw=9, arrow=True, lean=2, drop=6, ff=(11, 0), bf=(-10, 0)),
             _f(b, fh=(11, -1), bh=(-10, -4), wa=aim - 10, draw=0, lean=-4, drop=5, dx=-2, ff=(11, 0), bf=(-10, 0), cape=3),
             _f(b, fh=(10, 2), bh=(-6, 4), wa=aim, lean=0, drop=3, dx=-1, cape=2),
-            _f(b, fh=(8, 7), bh=(-1, 10), wa=b['wa'], lean=2, drop=1),
+            _f(b, fh=(8, 7), bh=(-1, 10), wa=b['wa'], lean=2, drop=settle(spec)),
         ]
     if st == 'staff':
         # overhead flick: staff swings over and points down at the target
         return [
-            _f(b, fh=(2, -4), wa=-130, orb=1.2, lean=-6, drop=1, bh=(-3, 6)),
+            _f(b, fh=(2, -4), wa=-130, orb=1.2, lean=-6, drop=settle(spec, 1.5), bh=(-3, 6)),
             _f(b, fh=(-1, -10), wa=-150, orb=2.0, lean=-10, dy=-1, cape=1, bh=(-5, 4)),
             _f(b, dx=5, fh=(11, -8), wa=38, orb=2.8, lean=18, ff=(10, 0), drop=3, cape=4, bh=(-6, 6)),
             _f(b, dx=5, fh=(11, -6), wa=42, orb=2.0, lean=18, ff=(10, 0), drop=3, cape=4, bh=(-6, 6)),
@@ -313,7 +323,7 @@ def skill(spec: Spec) -> list[dict]:
             _f(b, dx=6, drop=10, lean=28, fh=(12, 6), wa=44 if not two else 38, ff=(14, 0), bf=(-9, 0), cape=4),
             # 6 rise
             _f(b, dx=4, drop=4, lean=12, fh=(9, 6), wa=30, ff=(10, 0), cape=2),
-            _f(b, dx=1, drop=1, lean=6, fh=b['fh'], wa=b['wa'], cape=1),
+            _f(b, dx=1, drop=settle(spec), lean=6, fh=b['fh'], wa=b['wa'], cape=1),
         ]
     if st == 'shield':
         # leap and come down behind the shield, weapon smashing over it
@@ -327,7 +337,7 @@ def skill(spec: Spec) -> list[dict]:
                wfront=True, smear=(-75, 45)),
             _f(b, dx=6, drop=10, lean=26, fh=(12, 8), bh=(13, 4), wa=48, oa=8, ff=(14, 0), bf=(-9, 0), cape=4, wfront=True),
             _f(b, dx=4, drop=4, lean=12, fh=(9, 7), bh=(6, 6), wa=20, ff=(10, 0), cape=2, wfront=True),
-            _f(b, dx=1, drop=1, lean=6, cape=1),
+            _f(b, dx=1, drop=settle(spec), lean=6, cape=1),
         ]
     if st == 'bow':
         # drop to one knee, long full draw, heavy release with recoil
@@ -342,7 +352,7 @@ def skill(spec: Spec) -> list[dict]:
             _f(b, fh=(12, -3), bh=(-12, -5), wa=aim - 16, draw=0, lean=-8, dx=-4, tilt=-6, **kneel, cape=5),
             _f(b, fh=(11, -1), bh=(-9, 0), wa=aim - 8, lean=-5, dx=-3, **kneel, cape=4),
             _f(b, fh=(10, 3), bh=(-4, 6), wa=aim, lean=0, dx=-1, drop=6, cape=2),
-            _f(b, fh=(8, 7), bh=(-1, 10), wa=b['wa'], lean=2, drop=1),
+            _f(b, fh=(8, 7), bh=(-1, 10), wa=b['wa'], lean=2, drop=settle(spec)),
         ]
     if st == 'staff':
         return cast(spec)
@@ -356,7 +366,7 @@ def cast(spec: Spec) -> list[dict]:
     if spec.caster:
         # mace raised to the sky while the tablet's runes fill with light, then levelled to release
         return [
-            _f(b, fh=(8, 4), bh=(1, -6), wa=-90, oa=-4, lean=2, drop=1, orb=1),
+            _f(b, fh=(8, 4), bh=(1, -6), wa=-90, oa=-4, lean=2, drop=settle(spec, 1.5), orb=1),
             _f(b, fh=(9, 1), bh=(0, -14), wa=-88, oa=-8, lean=-6, dy=-1, cape=1, tilt=-4, orb=2),
             _f(b, fh=(9, 0), bh=(0, -15), wa=-88, oa=-8, lean=-8, dy=-2, cape=2, tilt=-6, charge=True, orb=2.6),
             _f(b, fh=(9, 0), bh=(0, -15), wa=-88, oa=-8, lean=-8, dy=-2, cape=3, tilt=-6, charge=True, orb=3),
@@ -365,7 +375,7 @@ def cast(spec: Spec) -> list[dict]:
                charge=True, orb=3),
             _f(b, dx=2, fh=(10, 5), bh=(13, -5), wa=-10, oa=4, lean=12, drop=2, ff=(10, 0), cape=4, wfront=True, orb=2),
             _f(b, dx=1, fh=(8, 6), bh=(6, 0), wa=-50, lean=7, drop=1, cape=2, wfront=True, orb=1),
-            _f(b, lean=5, drop=1, orb=0.5),
+            _f(b, lean=5, drop=settle(spec), orb=0.5),
         ]
     if st == 'staff':
         return [
@@ -397,12 +407,12 @@ def cast(spec: Spec) -> list[dict]:
             _f(b, dx=5, lean=24, tilt=16, fh=(6, 8), wa=wa0 + 30, drop=6, ff=(13, 0), bf=(-10, 0), wing=0.9,
                tail=-0.4, cape=4),
             _f(b, dx=3, lean=12, tilt=6, fh=(7, 6), wa=wa0 + 10, drop=3, ff=(10, 0), wing=0.5, tail=0, cape=2),
-            _f(b, dx=1, lean=5, fh=b['fh'], wa=wa0, drop=1, cape=1),
+            _f(b, dx=1, lean=5, fh=b['fh'], wa=wa0, drop=settle(spec), cape=1),
         ]
     if st == 'melee2h':
         # raise the blade overhead, then plunge it point-first into the ground (root / drain magic)
         return [
-            _f(b, fh=(6, -2), wa=-95, lean=0, drop=1),
+            _f(b, fh=(6, -2), wa=-95, lean=0, drop=settle(spec, 1.5)),
             _f(b, fh=(5, -11), wa=-88, lean=-6, dy=-1, cape=1, tilt=-4),
             _f(b, fh=(5, -12), wa=-86, lean=-8, dy=-2, cape=2, tilt=-6, charge=True),
             _f(b, fh=(5, -12), wa=-86, lean=-8, dy=-2, cape=3, tilt=-6, charge=True),
@@ -410,12 +420,12 @@ def cast(spec: Spec) -> list[dict]:
             _f(b, dx=4, fh=(11, 0), wa=72, lean=22, drop=7, ff=(12, 0), bf=(-9, 0), cape=5, charge=True),
             _f(b, dx=4, fh=(11, -1), wa=70, lean=22, drop=7, ff=(12, 0), bf=(-9, 0), cape=4),
             _f(b, dx=2, fh=(9, 6), wa=40, lean=10, drop=3, ff=(9, 0), cape=2),
-            _f(b, dx=1, fh=b['fh'], wa=b['wa'], lean=5, drop=1),
+            _f(b, dx=1, fh=b['fh'], wa=b['wa'], lean=5, drop=settle(spec)),
         ]
     if st == 'melee1h':
         # raise the weapon to the sky, then point it at the target (blessing / command)
         return [
-            _f(b, fh=(5, 0), wa=-80, lean=0, drop=1, orb=1),
+            _f(b, fh=(5, 0), wa=-80, lean=0, drop=settle(spec, 1.5), orb=1),
             _f(b, fh=(3, -12), wa=-88, lean=-6, dy=-1, cape=1, tilt=-4, orb=2, bh=(-4, 2)),
             _f(b, fh=(3, -13), wa=-90, lean=-8, dy=-2, cape=2, tilt=-6, orb=2.5, charge=True, bh=(-5, 0)),
             _f(b, fh=(3, -13), wa=-90, lean=-8, dy=-2, cape=3, tilt=-6, orb=3, charge=True, bh=(-5, -1)),
@@ -427,14 +437,14 @@ def cast(spec: Spec) -> list[dict]:
     if st == 'shield':
         # shield up, weapon raised behind it, then thrust the shield forward
         return [
-            _f(b, fh=(8, 4), bh=(1, -4), wa=-90, oa=-4, lean=2, drop=1),
+            _f(b, fh=(8, 4), bh=(1, -4), wa=-90, oa=-4, lean=2, drop=settle(spec, 1.5)),
             _f(b, fh=(9, 0), bh=(0, -13), wa=-88, oa=-8, lean=-6, dy=-1, cape=1, tilt=-4),
             _f(b, fh=(9, -1), bh=(0, -14), wa=-88, oa=-8, lean=-8, dy=-2, cape=2, tilt=-6, charge=True),
             _f(b, fh=(9, -1), bh=(0, -14), wa=-88, oa=-8, lean=-8, dy=-2, cape=3, tilt=-6, charge=True),
             _f(b, dx=6, fh=(14, 3), bh=(4, -10), wa=-70, oa=8, lean=18, drop=4, ff=(13, 0), cape=5),
             _f(b, dx=6, fh=(14, 4), bh=(4, -9), wa=-70, oa=8, lean=18, drop=4, ff=(13, 0), cape=4),
             _f(b, dx=3, fh=(10, 6), bh=(3, 6), wa=-65, lean=8, drop=2, ff=(9, 0), cape=2),
-            _f(b, dx=1, lean=5, drop=1),
+            _f(b, dx=1, lean=5, drop=settle(spec)),
         ]
     if st == 'bow':
         return attack(spec)
@@ -464,42 +474,42 @@ def guard(spec: Spec) -> list[dict]:
                 _f(b, fh=(11, -3), wa=-86, drop=7, lean=6, dx=1, bh=(9, -2), cape=3, tilt=6, **wide),
                 _f(b, fh=(11, -3), wa=-86, drop=8, lean=6, dx=1, bh=(9, -2), cape=2, tilt=6, **wide),
                 _f(b, fh=(10, -2), wa=-84, drop=6, lean=4, dx=0, bh=(8, -1), cape=1, **wide),
-                _f(b, drop=1)]
+                _f(b, drop=settle(spec))]
     if spec.style == 'staff' and spec.offhand == 'ward':
         # plant the staff upright and raise the open palm: the dome goes up (contact = planted)
         return [_f(b, fh=(8, 4), wa=-88, drop=2, lean=2, dx=1, orb=1.5, bh=(4, -2)),
                 _f(b, fh=(9, 8), wa=-90, drop=4, lean=-4, dx=2, orb=3, ff=(10, 0), bf=(-8, 0), bh=(9, -9), cape=3, tilt=-4),
                 _f(b, fh=(9, 8), wa=-90, drop=4, lean=-4, dx=2, orb=2.6, ff=(10, 0), bf=(-8, 0), bh=(9, -10), cape=2, tilt=-4),
                 _f(b, fh=(9, 8), wa=-90, drop=3, lean=-3, dx=2, orb=2.0, ff=(10, 0), bf=(-8, 0), bh=(8, -9), cape=1),
-                _f(b, drop=1)]
+                _f(b, drop=settle(spec))]
     if spec.style == 'staff':
         # staff held crosswise before the body in both hands, leaning into the blow, orb flaring
         return [_f(b, fh=(9, 2), wa=-60, drop=3, lean=-2, dx=-1, orb=1.5, bh=(4, 4)),
                 _f(b, fh=(12, -3), wa=-55, drop=7, lean=6, dx=1, orb=3, bh=(6, 4), cape=3, tilt=6, charge=True, **wide),
                 _f(b, fh=(12, -3), wa=-55, drop=8, lean=6, dx=1, orb=2.6, bh=(6, 4), cape=2, tilt=6, **wide),
                 _f(b, fh=(11, -2), wa=-58, drop=6, lean=4, dx=0, orb=1.8, bh=(6, 4), cape=1, **wide),
-                _f(b, drop=1)]
+                _f(b, drop=settle(spec))]
     if spec.style == 'melee2h' and spec.weapon in ('scythe', 'halberd', 'spear', 'trident', 'lance'):
         # pole arm: haft braced diagonally across the body like a bar, both hands wide
         return [_f(b, fh=(8, 0), wa=-110, drop=3, lean=0, dx=-1, ff=(9, 0)),
                 _f(b, fh=(12, -2), wa=-122, drop=8, lean=8, dx=1, cape=3, tilt=6, charge=True, **wide),
                 _f(b, fh=(12, -2), wa=-122, drop=9, lean=8, dx=1, cape=2, tilt=6, **wide),
                 _f(b, fh=(11, -1), wa=-118, drop=7, lean=6, dx=0, cape=1, **wide),
-                _f(b, fh=b['fh'], wa=b['wa'], drop=1, lean=3)]
+                _f(b, fh=b['fh'], wa=b['wa'], drop=settle(spec), lean=3)]
     if spec.style == 'melee2h':
         # big blade / axe / maul stood up before the body as a wall, shoulder pressed behind it
         return [_f(b, fh=(8, 0), wa=-100, drop=3, lean=0, dx=-1, ff=(9, 0)),
                 _f(b, fh=(13, 1), wa=-92, drop=8, lean=10, dx=1, cape=3, tilt=8, charge=True, **wide),
                 _f(b, fh=(13, 1), wa=-92, drop=9, lean=10, dx=1, cape=2, tilt=8, **wide),
                 _f(b, fh=(12, 2), wa=-94, drop=7, lean=8, dx=0, cape=1, **wide),
-                _f(b, fh=b['fh'], wa=b['wa'], drop=1, lean=3)]
+                _f(b, fh=b['fh'], wa=b['wa'], drop=settle(spec), lean=3)]
     # one-handed: blade raised across the face, off hand bracing the flat, leaning into the blow
     bh = (11, -6) if not spec.offweapon and spec.offhand != 'sigil' else (9, -1)
     return [_f(b, fh=(8, 0), wa=-115, drop=3, lean=0, dx=-1, ff=(9, 0), bh=(4, 2)),
             _f(b, fh=(11, -3), wa=-128, drop=8, lean=8, dx=1, bh=bh, wb=-60, cape=3, tilt=8, charge=True, **wide),
             _f(b, fh=(11, -3), wa=-128, drop=9, lean=8, dx=1, bh=bh, wb=-60, cape=2, tilt=8, **wide),
             _f(b, fh=(10, -2), wa=-124, drop=7, lean=6, dx=0, bh=bh, wb=-62, cape=1, **wide),
-            _f(b, fh=(6, 6), wa=-70, drop=1, lean=3)]
+            _f(b, fh=(6, 6), wa=-70, drop=settle(spec), lean=3)]
 
 
 def hit(spec: Spec) -> list[dict]:
@@ -512,7 +522,7 @@ def hit(spec: Spec) -> list[dict]:
         _f(b, dx=-4, lean=-16, tilt=-14, cape=-2, drop=2, wa=wa, **fling),
         _f(b, dx=-5, lean=-19, tilt=-12, cape=-3, drop=3, wa=wa - 5, bf=(-8, 0), **fling),
         _f(b, dx=-3, lean=-8, tilt=-4, cape=-1, drop=2),
-        _f(b, dx=-1, lean=0, cape=0, drop=1),
+        _f(b, dx=-1, lean=0, cape=0, drop=settle(spec)),
     ]
 
 
@@ -571,22 +581,27 @@ def ult(spec: Spec) -> list[dict]:
 
 
 def victory(spec: Spec) -> list[dict]:
-    """Short loop for the win moment."""
+    """Short loop for the win moment: standing tall on straight legs, chest swelling with each breath."""
     b = base_pose(spec)
     st = spec.style
     out = []
     for i, (bob, cape) in enumerate([(0, 1), (-1, 2), (-1, 3), (0, 2)]):
         if st == 'melee1h':
-            p = _f(b, fh=(3, -14 + bob), wa=-84, bh=(-1, 4), lean=-4, tilt=-8, dy=bob, cape=cape)
+            p = _f(b, fh=(3, -14 + bob), wa=-84, bh=(-1, 4), lean=-3, tilt=-8, cape=cape)
         elif st == 'melee2h':
-            # greatsword resting on the shoulder, chin up
-            p = _f(b, fh=(4, 0), wa=-150, lean=-6, tilt=-10, dy=bob, cape=cape, ff=(8, 0), bf=(-8, 0))
+            # greatsword resting on the shoulder, chin up, feet set a little wider
+            p = _f(b, fh=(4, 0), wa=-150, lean=-4, tilt=-10, cape=cape, ff=(6, 0), bf=(-6, 0),
+                   drop=stand_drop(spec, fx=6) if not spec.mount else b['drop'])
         elif st == 'shield':
-            p = _f(b, fh=(8, 5), oa=-4, bh=(0, -14 + bob), wa=-86, lean=-4, tilt=-8, dy=bob, cape=cape)
+            p = _f(b, fh=(8, 5), oa=-4, bh=(0, -14 + bob), wa=-86, lean=-3, tilt=-8, cape=cape)
         elif st == 'bow':
-            p = _f(b, fh=(4, -14 + bob), wa=-12, bh=(-2, 6), lean=-4, tilt=-8, dy=bob, cape=cape)
+            p = _f(b, fh=(4, -14 + bob), wa=-12, bh=(-2, 6), lean=-3, tilt=-8, cape=cape)
         else:
-            p = _f(b, fh=(3, -12 + bob), wa=-90, orb=2 + (i % 2), bh=(-5, -8), lean=-6, tilt=-8, dy=bob, cape=cape)
+            p = _f(b, fh=(3, -12 + bob), wa=-90, orb=2 + (i % 2), bh=(-5, -8), lean=-4, tilt=-8, cape=cape)
+        # the lift is in the chest (the hips stay on straight legs)
+        p['breath'] = -bob
+        if spec.mount:
+            p['dy'] = bob
         out.append(p)
     return out
 
@@ -640,7 +655,8 @@ def _proud(spec: Spec, cape=3.0) -> dict:
     """standing tall: weapon raised to the sky (shield / tablet before the body), chin up"""
     b = base_pose(spec)
     st = spec.style
-    p = _f(b, lean=-4, tilt=-8, cape=cape, ff=(7, 0), bf=(-7, 0))
+    # on the rest stance's straight legs, shoulders back, chest out
+    p = _f(b, lean=-3, tilt=-8, cape=cape, breath=1)
     if spec.caster:
         p.update(fh=(9, 2), oa=-4, bh=(0, -15), wa=-88, orb=2.6, charge=True)
     elif st == 'melee1h':
@@ -673,14 +689,16 @@ def kneel(spec: Spec) -> list[dict]:
 
 
 def rise(spec: Spec) -> list[dict]:
-    """kneel -> head lifts -> push up off the front leg -> stand -> proud stance (weapon to the sky)"""
+    """kneel -> head lifts -> push up off the front leg -> up -> stand (legs straighten, feet come together
+    into the rest stance) -> proud stance (weapon to the sky, chest out) -> hold -> settle"""
+    b = base_pose(spec)
     k = _kneel_hold(spec, drop=11, lean=10, tilt=16, cape=1)
     lift = _kneel_hold(spec, drop=10.5, lean=4, tilt=-4, cape=1.5)
     push = _f(_kneel_hold(spec, drop=8, lean=14, tilt=-2, cape=2.5), bf=(-10, 0), ff=(9, 0))
-    up = _f(_kneel_hold(spec, drop=4, lean=6, tilt=-4, cape=3), bf=(-7, 0), ff=(8, 0))
-    stand = _f(base_pose(spec), drop=1, lean=2, tilt=-4, cape=3.5, ff=(7, 0), bf=(-7, 0))
+    up = _f(_kneel_hold(spec, drop=3, lean=6, tilt=-4, cape=3), bf=(-6, 0), ff=(7, 0))
+    stand = _f(b, drop=settle(spec, 0.6), lean=1, tilt=-5, cape=3.5)
     proud = _proud(spec, cape=4.5)
-    proud2 = _f(proud, cape=3, dy=-0.0)
+    proud2 = _f(proud, cape=3)
     proud3 = _f(proud, cape=2, charge=False)
     # carry the planted weapon up with the body on the way to standing
     for p in (up, stand):
@@ -741,12 +759,50 @@ def _dragon(name, fn):
     return wrapped
 
 
+# planted legs may straighten but never stretch: a hip lifted higher than straight legs reach (an authored
+# rise onto the toes from the old crouched stance, e.g. dy=-2 while raising a spell) is held at full leg
+# length and the remaining lift goes into the chest instead
+LEG_MAX = THIGH + SHIN + 0.1
+LIFT_MAX = 1.5
+
+
+def _grounded(fn):
+    def wrapped(spec):
+        out = fn(spec)
+        if spec.mount:
+            return out
+        for p in out:
+            _ground(p)
+        return out
+    wrapped.__name__ = fn.__name__
+    return wrapped
+
+
+def _ground(p: dict) -> dict:
+    lean = math.radians(p['lean'])
+    H = HIP_Y - p['drop'] - p['dy']
+    Hmax = math.inf
+    for s, foot in ((1, p['ff']), (-1, p['bf'])):
+        if foot[1] < 0:      # lifted foot: free
+            continue
+        h = foot[0] - (p['dx'] + s * math.cos(lean))
+        if abs(h) >= LEG_MAX:
+            continue
+        Hmax = min(Hmax, math.sqrt(LEG_MAX ** 2 - h * h) + ANKLE_Y - foot[1] + s * math.sin(lean))
+    if H > Hmax + 1e-6:
+        ex = H - Hmax
+        p['dy'] = p['dy'] + ex
+        p['breath'] = p.get('breath', 0.0) + min(LIFT_MAX, ex)
+    return p
+
+
 ANIMS = {'idle': idle, 'walk': walk, 'attack': attack, 'hit': hit, 'guard': guard, 'death': death,
          'attack2': attack2, 'skill': skill, 'cast': cast, 'ult': ult, 'victory': victory}
 # extra rows appended to knight sheets only (enemy / boss sheets keep their layout byte-for-byte)
 KNIGHT_ANIMS = {'kneel': kneel, 'rise': rise, 'fall': fall}
-ANIMS = {k: _dragon(k, f) for k, f in ANIMS.items()}
-KNIGHT_ANIMS = {k: _dragon(k, f) for k, f in KNIGHT_ANIMS.items()}
+# (walk is authored against the leg lengths and keeps its stride exactly)
+ANIMS = {k: _dragon(k, f if k == 'walk' else _grounded(f)) for k, f in ANIMS.items()}
+KNIGHT_ANIMS = {k: _dragon(k, _grounded(f)) for k, f in KNIGHT_ANIMS.items()}
 # big humanoid bosses (rig scale >= BOSS_GAIT_S) swap in the heavy gait
 BOSS_GAIT_S = 1.4
 BOSS_ANIMS = {'walk': _dragon('walk', walk_heavy)}
