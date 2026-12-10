@@ -5,7 +5,7 @@
 const S = (d: string, extra = '') => `<path d="${d}"/>${extra}`;
 const C = (cx: number, cy: number, r: number, fill = false) => `<circle cx="${cx}" cy="${cy}" r="${r}"${fill ? ' fill="currentColor" stroke="none"' : ''}/>`;
 
-const GLYPH: Record<string, string> = {
+export const GLYPH: Record<string, string> = {
   sword: S('M19 4.5v3.3l-9 9-3.3-3.3 9-9zM5.5 12.500l6 6M8 16l-3.5 3.5'),
   swords: S('M4 4l11 11M20 4L9 15M13 17.500l4.5-4.500M6.5 13l4.5 4.500M16.5 16.500L20 20M7.5 16.500L4 20'),
   shield: S('M12 3l7 2.800v5.200c0 4.5-3 8-7 10-4-2-7-5.5-7-10V5.800z'),

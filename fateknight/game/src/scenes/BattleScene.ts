@@ -18,6 +18,8 @@ import { COL, Vfx } from './Vfx';
 import { SkillFx, type FxUnit } from './SkillFx';
 import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
 import { BARKS, pick, SKILL_TH, ULT_SHOUT, type BarkKey } from './barks';
+import { BattleHud } from './BattleHud';
+import { placeLabel, spreadTargets, type Rect } from './layout';
 
 const ZOOM = 2; // world authored at 640x360, rendered at integer scale
 /** ultimate punch-in: a hard cut to the next integer scale (no zoom tween, so pixels never shimmer) */
@@ -35,6 +37,8 @@ interface View {
   ox: number; oy: number;
   /** presentation-only nudge apart from an overlapping same-side unit (never fed back to the sim) */
   sx: number; sy: number;
+  /** drawn over this boss (y) because it stands hidden behind its body (presentation only) */
+  over?: number;
   barkAt: number; saidLow?: boolean;
   callout?: Phaser.GameObjects.Container;
   /** magic circle under the feet: a flattened container whose layers spin inside it */
@@ -153,9 +157,12 @@ export class BattleScene extends Phaser.Scene {
   private fighting = false;
   private hitstopUntil = 0; // real ms
   private slowUntil = 0; // real ms
-  private header!: Phaser.GameObjects.Text;
-  private partyPanel!: Phaser.GameObjects.Text;
-  private speedBtns: Phaser.GameObjects.Text[] = [];
+  private hud!: BattleHud;
+  /** transient labels on screen (skill plates, speech bubbles, ult cut-ins): new ones keep clear of them */
+  private labels: { r: Rect; o: Phaser.GameObjects.GameObject; kind: 'callout' | 'say' | 'cut' | 'banner' }[] = [];
+  /** big centre banners play one at a time */
+  private bannerQ: [string, string][] = [];
+  private bannerUntil = 0;
   private panelT = 0;
   private vfx!: Vfx;
   private skillFx!: SkillFx;
@@ -174,7 +181,14 @@ export class BattleScene extends Phaser.Scene {
 
   init(data: BattleInit) {
     this.init0 = data;
-    this.speedBtns = [];
+    this.labels = []; this.bannerQ = []; this.bannerUntil = 0;
+  }
+
+  /** knight card portraits for the HUD (the dex art, ~9 KB each; only the knights in this fight) */
+  preload() {
+    const ids = new Set(this.init0.state.units.filter(u => !u.minion && CLASSES[u.defId]).map(u => u.defId));
+    for (const id of ids) if (!this.textures.exists(`dex_${id}`)) this.load.image(`dex_${id}`, `assets/dex/${id}.webp`);
+    this.load.once('complete', () => { for (const id of ids) if (this.textures.exists(`dex_${id}`)) this.textures.get(`dex_${id}`).setFilter(Phaser.Textures.FilterMode.LINEAR); });
   }
 
   /** painted arena + slow ambient life (fire glow, embers, mist, clouds, fireflies); purely decorative */
@@ -232,7 +246,9 @@ export class BattleScene extends Phaser.Scene {
     this.dim = this.add.rectangle(320, 180, 640, 360, 0x05040a, 0).setDepth(-5);
     this.bars = this.add.graphics().setDepth(5000);
     this.world.add([this.shadows, this.dim, this.bars]);
-    this.buildHud();
+    this.st = this.init0.state;
+    this.hud = new BattleHud(this, this.ui, this.st, { title: this.init0.title, sub: this.init0.sub, safe: this.init0.safe,
+      onPause: () => this.togglePause(), onSpeed: n => this.setSpeed(n) });
     this.input.keyboard?.on('keydown-M', () => audio.setPrefs({ muted: !audio.prefs.muted }));
     this.input.keyboard?.on('keydown-SPACE', () => this.togglePause());
     this.input.keyboard?.on('keydown-ONE', () => this.setSpeed(1));
@@ -267,17 +283,18 @@ export class BattleScene extends Phaser.Scene {
       const ev = advance(this.st, dt, this.carry);
       for (const e of ev) this.handle(e);
       this.panelT -= deltaMs;
-      if (this.panelT <= 0) { this.panelT = 400; this.refreshParty(); this.game.events.emit('battle-persist'); }
+      if (this.panelT <= 0) { this.panelT = 400; this.game.events.emit('battle-persist'); }
       if ((this.st.phase as string) === 'done') {
         this.fighting = false;
         audio.play(this.st.result === 'win' ? 'win' : 'loss', 0.3);
         if (this.st.result === 'win') this.time.delayedCall(250, () => this.sayAny('p', 'win', 1));
         this.time.delayedCall(380, () => this.celebrate(this.st.result === 'win' ? 'p' : 'e'));
-        this.refreshParty();
         this.time.delayedCall(1300, () => this.game.events.emit('battle-done', this.st));
       }
     }
     this.sync();
+    this.hud.update(this.st);
+    this.pumpBanners();
     this.frameCamera(deltaMs);
   }
 
@@ -295,7 +312,6 @@ export class BattleScene extends Phaser.Scene {
   // ------------------------------------------------------------------ views
   private spawnViews() {
     for (const u of this.st.units) if (u.alive) this.spawnView(u);
-    this.refreshParty();
   }
 
   private spawnView(u: Unit): View {
@@ -556,8 +572,12 @@ export class BattleScene extends Phaser.Scene {
   private fxu(id: string): FxUnit | undefined {
     const u = this.st.units.find(x => x.id === id);
     const v = this.views.get(id);
-    return u ? { x: u.x + (v?.ox ?? 0), y: u.y, face: u.face, boss: u.boss, side: u.side } : undefined;
+    return u ? { x: u.x + (v?.ox ?? 0) + (v?.sx ?? 0), y: u.y + (v?.sy ?? 0), face: u.face, boss: u.boss, side: u.side } : undefined;
   }
+
+  /** where a unit is drawn (simulation position + the crowd-spreading offset), world px */
+  private dx(v: View) { return v.unit.x + v.sx; }
+  private dy(v: View) { return v.unit.y + v.sy; }
 
   /** world -> UI-camera coordinates (the world camera pans and zooms to frame the fight) */
   private scr(x: number, y: number): [number, number] {
@@ -567,27 +587,18 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
-   * Presentation only: two living same-side units whose sprites sit almost on top of each other
-   * (typically back-liners holding the same firing spot) are drawn a few px apart, eased in/out.
+   * Presentation only: units whose bodies would be drawn on top of each other (a front line around a
+   * boss, a brood of minions, summons) are spread into depth rows (layout.ts spreadTargets), eased in /
+   * out. The simulation positions are only read (copied), never written.
    */
   private declutter() {
     const vs = [...this.views.values()].filter(v => !v.dead && v.unit.alive);
-    const want = new Map<View, [number, number]>();
-    for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) {
-      const a = vs[i], b = vs[j];
-      if (a.unit.side !== b.unit.side || a.unit.boss || b.unit.boss) continue;
-      const dx = b.unit.x - a.unit.x, dy = b.unit.y - a.unit.y;
-      if (Math.abs(dx) >= 22 || Math.abs(dy) >= 20) continue;
-      const py = (20 - Math.abs(dy)) * 0.5, px = (22 - Math.abs(dx)) * 0.35;
-      const sy = dy === 0 ? (a.unit.id < b.unit.id ? 1 : -1) : Math.sign(dy);
-      const sx = dx === 0 ? (a.unit.id < b.unit.id ? 1 : -1) : Math.sign(dx);
-      const wa = want.get(a) ?? [0, 0], wb = want.get(b) ?? [0, 0];
-      want.set(a, [wa[0] - sx * px, wa[1] - sy * py]); want.set(b, [wb[0] + sx * px, wb[1] + sy * py]);
-    }
+    const want = spreadTargets(vs.map(v => ({ id: v.unit.id, x: v.unit.x, y: v.unit.y, boss: v.unit.boss, bw: v.unit.bw, side: v.unit.side })));
     for (const v of this.views.values()) {
-      const [tx, ty] = want.get(v) ?? [0, 0];
-      v.sx += (Phaser.Math.Clamp(tx, -7, 7) - v.sx) * 0.12;
-      v.sy += (Phaser.Math.Clamp(ty, -8, 8) - v.sy) * 0.12;
+      const w = want.get(v.unit.id);
+      v.sx += ((w?.ox ?? 0) - v.sx) * 0.14;
+      v.sy += ((w?.oy ?? 0) - v.sy) * 0.14;
+      v.over = w?.over;
     }
   }
 
@@ -609,7 +620,9 @@ export class BattleScene extends Phaser.Scene {
         if (k >= 1) v.leapArc = undefined;
       }
       // depth follows the feet (not the jump); the unit mid-action draws over a foe on the same line
-      v.spr.setPosition(Math.round(u.x + v.ox + v.sx), Math.round(u.y + v.oy + v.sy)).setDepth(u.y + v.sy + (v.oy < -4 ? 16 : u.action ? 0.5 : 0)); // airborne: over neighbours
+      // (a unit hidden behind a boss's body is drawn just over that boss, keeping its order among the others)
+      const feet = v.over !== undefined ? v.over + 0.6 + (u.y + v.sy) / 1000 : u.y + v.sy;
+      v.spr.setPosition(Math.round(u.x + v.ox + v.sx), Math.round(u.y + v.oy + v.sy)).setDepth(feet + (v.oy < -4 ? 16 : u.action ? 0.5 : 0)); // airborne: over neighbours
       this.drawCircle(v);
       this.drawGear(v);
       if (v.dead) continue;
@@ -624,7 +637,7 @@ export class BattleScene extends Phaser.Scene {
         if (stone) { v.spr.anims.pause(); v.baseTint = 0x9a98a8; v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(v.baseTint); }
         else { v.spr.anims.resume(); v.baseTint = undefined; v.spr.clearTint(); }
       }
-      if (stone) { this.drawBars(u, v.sx, v.sy); continue; }
+      if (stone) { if (!u.boss) this.drawBars(u, v.sx, v.sy); continue; }
       if (!u.action && this.st.time >= v.lockUntil) {
         if (v.act) { // the action was cancelled (stun, target gone): settle back
           v.act = undefined; v.leapArc = undefined;
@@ -636,15 +649,16 @@ export class BattleScene extends Phaser.Scene {
           if (v.dustT <= 0) { v.dustT = 0.22; this.fx('fx', 'dust', u.x - u.face * 6, u.y - 6, 0xffffff, 1, u.face); }
         } else this.play(v, 'idle');
       }
-      this.drawBars(u, v.sx, v.sy);
+      if (!u.boss) this.drawBars(u, v.sx, v.sy);
     }
     this.kit.follow(id => this.kpos(id));
     // projectiles follow sim time
     this.projs = this.projs.filter(p => {
       const alive = this.st.projectiles.some(q => q.id === p.id);
       const tgt = this.st.units.find(x => x.id === p.to)!;
+      const tv = this.views.get(p.to);
       const k = Math.min(1, (this.st.time - p.start) / p.dur);
-      const tx = tgt.x, ty = tgt.y - (tgt.boss ? 34 : 22);
+      const tx = tgt.x + (tv?.sx ?? 0), ty = tgt.y + (tv?.sy ?? 0) - (tgt.boss ? 34 : 22);
       const x = p.from[0] + (tx - p.from[0]) * k;
       const y = p.from[1] + (ty - p.from[1]) * k - Math.sin(k * Math.PI) * 10;
       p.obj.setRotation(Math.atan2(y - p.obj.y, x - p.obj.x) || p.obj.rotation);
@@ -671,36 +685,33 @@ export class BattleScene extends Phaser.Scene {
     cam.centerOn(this.camX, this.camY);
   }
 
+  /**
+   * Small overhead bars (world px). Bosses have their plate in the HUD and knights their card, so a
+   * knight only keeps a slim HP line here (for finding it in the crowd); foes and summons keep HP and
+   * status pips, plus the blood-contract strip.
+   */
   private drawBars(u: Unit, ox = 0, oy = 0) {
     const g = this.bars;
-    const w = u.boss ? 44 : 22;
+    const carded = !u.minion && (u.side === 'p' || this.st.mirror);
+    const w = carded ? 18 : 20, hh = carded ? 2 : 3;
     const x = Math.round(u.x + ox - w / 2);
-    const y = Math.round(u.y + oy - (u.boss ? 92 : 60));
-    g.fillStyle(0x0d0a12).fillRect(x - 1, y - 1, w + 2, 5);
+    const y = Math.round(u.y + oy - 60);
+    g.fillStyle(0x0d0a12).fillRect(x - 1, y - 1, w + 2, hh + 2);
     const pct = Math.max(0, u.hp / u.maxHp);
-    const col = u.side === 'e' ? 0xc8394a : pct > 0.5 ? 0x5fcf6a : pct > 0.25 ? 0xe0b040 : 0xe04a3a;
-    g.fillStyle(0x3a2030).fillRect(x, y, w, 3);
-    g.fillStyle(col).fillRect(x, y, Math.ceil(w * pct), 3);
+    const foe = u.side === 'e' && !this.st.mirror;
+    const col = u.side === 'e' ? 0xc8394a : u.minion ? 0x6ad8c0 : pct > 0.5 ? 0x5fcf6a : pct > 0.25 ? 0xe0b040 : 0xe04a3a;
+    g.fillStyle(0x3a2030).fillRect(x, y, w, hh);
+    g.fillStyle(col).fillRect(x, y, Math.ceil(w * pct), hh);
     if (u.barrier > 0) g.fillStyle(0x7ff3ff).fillRect(x, y, Math.min(w, Math.ceil(w * u.barrier / u.maxHp)), 1);
-    if (u.side === 'p' || this.st.mirror) {
-      g.fillStyle(0x0d0a12).fillRect(x - 1, y + 4, w + 2, 2);
-      g.fillStyle(u.energy >= 100 ? 0xfff2b0 : 0xb08a3e).fillRect(x, y + 4, Math.floor(w * u.energy / 100), 1);
-    }
-    if (u.boss) {
-      // break meter (control fills it; locked = dimmed after a break)
-      g.fillStyle(0x0d0a12).fillRect(x - 1, y + 4, w + 2, 3);
-      const locked = (u.brkLock ?? 0) > 0;
-      g.fillStyle(locked ? 0x4a4458 : 0x3a3020).fillRect(x, y + 5, w, 1);
-      if (!locked && u.brk) g.fillStyle(0xffd860).fillRect(x, y + 5, Math.ceil(w * Math.min(100, u.brk) / 100), 1);
-    }
     if (u.pledge) {
       // blood contract countdown: the crimson strip runs out as the contract comes due
       g.fillStyle(0x0d0a12).fillRect(x - 1, y - 5, w + 2, 3);
       g.fillStyle(0xff2a48).fillRect(x, y - 4, Math.ceil(w * Math.min(1, u.pledge.time / 8)), 1);
     }
-    if (u.deathsDoor) g.fillStyle(0xff3040).fillRect(x - 4, y - 1, 2, 5);
+    if (u.deathsDoor) g.fillStyle(0xff3040).fillRect(x - 4, y - 1, 2, hh + 2);
+    if (carded || !foe && !u.minion) return;
     let sx = x;
-    for (const s of u.statuses) {
+    for (const s of u.statuses.slice(0, 4)) {
       g.fillStyle(0x0d0a12).fillRect(sx, y - 5, 4, 4);
       g.fillStyle(STATUS_COL[s.id] ?? 0xffffff).fillRect(sx + 1, y - 4, 2, 2);
       sx += 5;
@@ -725,7 +736,7 @@ export class BattleScene extends Phaser.Scene {
           if (kk?.k.ult) {
             const ts = e.targets.map(id => this.st.units.find(x => x.id === id)).filter((x): x is Unit => !!x);
             const c: [number, number] | undefined = ts.length ? [ts.reduce((a, t) => a + t.x, 0) / ts.length, ts.reduce((a, t) => a + t.y, 0) / ts.length] : undefined;
-            this.kit.ult(kk.fam, { x: u.x, y: u.y, face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined);
+            this.kit.ult(kk.fam, { x: this.dx(v), y: this.dy(v), face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined);
           } else this.summon(v, e.skill, e.targets, e.windup * 1000);
         }
         else if (!e.skill.startsWith('BASIC') && e.skill !== 'E_BACKSHOT' && e.skill !== 'E_SPORE_BOLT') this.callout(v, e.skill);
@@ -740,7 +751,7 @@ export class BattleScene extends Phaser.Scene {
         else if (sk.anim === 'guard' && !e.ultimate) {
           // the guardian steps toward the ally it is covering (and back), shield first
           const tv = this.views.get(e.targets[0]);
-          if (tv && tv !== v) this.nudge(v, Phaser.Math.Clamp(tv.unit.x - u.x, -14, 14), Phaser.Math.Clamp(tv.unit.y - u.y, -8, 8), Math.max(80, e.windup * 900), 320);
+          if (tv && tv !== v) this.nudge(v, Phaser.Math.Clamp(this.dx(tv) - this.dx(v), -14, 14), Phaser.Math.Clamp(this.dy(tv) - this.dy(v), -8, 8), Math.max(80, e.windup * 900), 320);
         }
         else if (sk.fx === 'rune' || sk.fx === 'holy') this.nudge(v, 0, -3, 120, 260);
         if (kk?.k.cast && !e.ultimate) {
@@ -751,12 +762,12 @@ export class BattleScene extends Phaser.Scene {
           else this.kit.bind(kk.fam, u.id, p, e.windup * 1000 + 250, 'cast');
         }
         if (kk && !e.ultimate) {
-          if (kk.sk.fx === 'rune' || kk.sk.fx === 'dark') this.vfx.runes(u.x, u.y, KIT_PAL[kk.fam].a, 14, 500, 1.2);
+          if (kk.sk.fx === 'rune' || kk.sk.fx === 'dark') this.vfx.runes(this.dx(v), this.dy(v), KIT_PAL[kk.fam].a, 14, 500, 1.2);
         } else if (!e.ultimate) {
           const tg = e.targets.map(id => this.fxu(id)).filter((x): x is FxUnit => !!x);
           const own = !e.skill.startsWith('BASIC') && this.skillFx.windup(e.skill, this.fxu(u.id)!, tg, e.windup * 1000);
-          if (!own && sk.fx === 'rune') this.vfx.runes(u.x, u.y, COL.arcane, 14, 500, 1.2);
-          if (!own && sk.fx === 'holy') this.vfx.burst(u.x, u.y - 10, { n: 5, tint: [COL.gold, 0xffffff], speed: [10, 30], angle: [250, 290], gravity: -100, life: [300, 500], spread: 6, scale: [0.35, 0] });
+          if (!own && sk.fx === 'rune') this.vfx.runes(this.dx(v), this.dy(v), COL.arcane, 14, 500, 1.2);
+          if (!own && sk.fx === 'holy') this.vfx.burst(this.dx(v), this.dy(v) - 10, { n: 5, tint: [COL.gold, 0xffffff], speed: [10, 30], angle: [250, 290], gravity: -100, life: [300, 500], spread: 6, scale: [0.35, 0] });
         }
         break;
       }
@@ -767,12 +778,12 @@ export class BattleScene extends Phaser.Scene {
         this.float(v, `⚠ ${SKILL_TH[e.skill] ?? SKILLS[e.skill].name}`, '#ff6a5a', 20);
         if (v.unit.boss) this.bark(v, 'bossTaunt', 0.7);
         this.time.delayedCall(350, () => this.sayAny('p', 'warn', 0.8));
-        const t = this.add.sprite(tv.unit.x, tv.unit.y + 2, 'fxl').setDepth(-4).setOrigin(0.5, 50 / 64);
+        const t = this.add.sprite(this.dx(tv), this.dy(tv) + 2, 'fxl').setDepth(-4).setOrigin(0.5, 50 / 64);
         this.world.add(t);
         t.play({ key: 'fxl:telegraph', repeat: -1 });
         this.time.delayedCall(e.dur * 1000 / this.speed, () => t.destroy());
-        this.vfx.runes(tv.unit.x, tv.unit.y, COL.red, 30, e.dur * 1000, -1);
-        this.vfx.burst(v.unit.x, v.unit.y - 30, { tex: 'flame', n: 14, tint: [COL.red, 0x60ff40], speed: [10, 50], angle: [240, 300], gravity: -80, life: [400, 800], spread: 18 });
+        this.vfx.runes(this.dx(tv), this.dy(tv), COL.red, 30, e.dur * 1000, -1);
+        this.vfx.burst(this.dx(v), this.dy(v) - 30, { tex: 'flame', n: 14, tint: [COL.red, 0x60ff40], speed: [10, 50], angle: [240, 300], gravity: -80, life: [400, 800], spread: 18 });
         v.baseTint = 0xff8a7a; v.spr.setTint(v.baseTint);
         this.time.delayedCall(e.dur * 1000 / this.speed, () => { v.baseTint = undefined; v.spr.clearTint(); });
         break;
@@ -782,15 +793,15 @@ export class BattleScene extends Phaser.Scene {
         audio.play('dash');
         for (let i = 0; i < 5; i++) {
           const x = e.fromX + (e.toX - e.fromX) * (i / 5);
-          const ghost = this.add.sprite(x, v.unit.y, v.unit.sprite, v.spr.frame.name).setAlpha(0.45 - i * 0.07)
-            .setFlipX(v.spr.flipX).setOrigin(v.spr.originX, v.spr.originY).setTint(0xff4a4a).setDepth(v.unit.y - 1);
+          const ghost = this.add.sprite(x, this.dy(v), v.unit.sprite, v.spr.frame.name).setAlpha(0.45 - i * 0.07)
+            .setFlipX(v.spr.flipX).setOrigin(v.spr.originX, v.spr.originY).setTint(0xff4a4a).setDepth(this.dy(v) - 1);
           this.world.add(ghost);
           this.tweens.add({ targets: ghost, alpha: 0, duration: 300, onComplete: () => ghost.destroy() });
-          this.fx('fx', 'dust', x, v.unit.y - 6, 0xffffff, 1.3);
-          this.vfx.burst(x, v.unit.y - 30, { tex: 'flame', n: 4, tint: [COL.red, 0x80ff40], speed: [10, 40], life: [200, 450] });
+          this.fx('fx', 'dust', x, this.dy(v) - 6, 0xffffff, 1.3);
+          this.vfx.burst(x, this.dy(v) - 30, { tex: 'flame', n: 4, tint: [COL.red, 0x80ff40], speed: [10, 40], life: [200, 450] });
         }
-        this.vfx.ring(e.toX, v.unit.y, COL.red, 60, 400);
-        this.vfx.shock(e.toX, v.unit.y - 30, COL.red, 40, 300);
+        this.vfx.ring(e.toX, this.dy(v), COL.red, 60, 400);
+        this.vfx.shock(e.toX, this.dy(v) - 30, COL.red, 40, 300);
         this.cameras.main.shake(160, 0.008);
         break;
       case 'strike': {
@@ -817,9 +828,9 @@ export class BattleScene extends Phaser.Scene {
           const c = sk.fx === 'shield' ? COL.holy : COL.heal;
           for (const id of e.targets) {
             const tv = this.views.get(id);
-            if (tv && tv !== v) this.link(v.unit.x, v.unit.y - 26, tv.unit.x, tv.unit.y - 22, c, own ? 4 : 6);
+            if (tv && tv !== v) this.link(this.dx(v), this.dy(v) - 26, this.dx(tv), this.dy(tv) - 22, c, own ? 4 : 6);
           }
-          if (!own) this.vfx.ring(v.unit.x, v.unit.y, c, 28, 360);
+          if (!own) this.vfx.ring(this.dx(v), this.dy(v), c, 28, 360);
         }
         if (!v.unit.melee && sk.target.startsWith('enemy')) break; // projectiles handle ranged
         if (sk.target.startsWith('enemy') && v.unit.melee) {
@@ -853,7 +864,7 @@ export class BattleScene extends Phaser.Scene {
         const sk = SKILLS[e.skill];
         const runeBasic = e.skill === 'BASIC_RANGED' && RUNE_BASIC.has(v.unit.sprite);
         const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : sk.fx === 'holy' || e.skill === 'SK_BOW_01' || runeBasic ? 'gold' : 'arrow';
-        const from: [number, number] = [v.unit.x + v.unit.face * 12, v.unit.y - 30];
+        const from: [number, number] = [this.dx(v) + v.unit.face * 12, this.dy(v) - 30];
         audio.play(kind === 'rune' || runeBasic ? 'magic' : kind === 'poison' ? 'poison' : 'bow', 0, 0.7);
         this.nudge(v, -v.unit.face * 3, 0, 50, 180);
         this.vfx.flare(from[0], from[1], runeBasic ? 0xffc850 : skillCol(e.skill) ?? COL.steel, e.skill.startsWith('BASIC') ? 0.22 : 0.35, 140);
@@ -866,17 +877,17 @@ export class BattleScene extends Phaser.Scene {
       case 'damage': {
         if (!v) return;
         const u = v.unit;
-        const hy = u.y - (u.boss ? 34 : 22);
+        const hy = this.dy(v) - (u.boss ? 34 : 22);
         if (e.dot === 'doom') {
           // the doom mark runs out: one big amber blow out of nowhere
           this.number(v, e.amount, 'white', { tint: STATUS_COL.doom, dir: 0 });
-          this.vfx.hit(u.x, hy, STATUS_COL.doom, true, false, u.boss ? 1.3 : 1, 0);
-          this.vfx.star(u.x, hy, STATUS_COL.doom, 0.7, 260);
+          this.vfx.hit(this.dx(v), hy, STATUS_COL.doom, true, false, u.boss ? 1.3 : 1, 0);
+          this.vfx.star(this.dx(v), hy, STATUS_COL.doom, 0.7, 260);
           return;
         }
         if (e.dot) {
           this.number(v, e.amount, 'white', { tint: e.dot === 'poison' ? 0x9cf06a : 0xff9a50, small: true, dir: 0 });
-          this.vfx.burst(u.x, hy, { tex: 'orb', n: 5, tint: e.dot === 'poison' ? COL.poison : COL.fire, speed: [10, 30], angle: [250, 290], gravity: -60, life: [300, 600], spread: 8, scale: [0.5, 0] });
+          this.vfx.burst(this.dx(v), hy, { tex: 'orb', n: 5, tint: e.dot === 'poison' ? COL.poison : COL.fire, speed: [10, 30], angle: [250, 290], gravity: -60, life: [300, 600], spread: 8, scale: [0.5, 0] });
           return;
         }
         const src = this.views.get(e.source);
@@ -884,27 +895,27 @@ export class BattleScene extends Phaser.Scene {
         const tint = !sk ? COL.white : SKILL_COL[sk.id] && !sk.ultimate ? SKILL_COL[sk.id] : sk.fx === 'rune' ? COL.arcane : sk.fx === 'dark' ? COL.blood : sk.fx === 'heavy' || sk.ultimate ? COL.gold
           : sk.fx === 'bite' ? COL.red : sk.fx === 'poison' ? COL.poison : src?.unit.side === 'e' ? 0xffa080 : COL.steel;
         // spark at the contact point (side of the body facing the source), sized to the struck unit
-        const dir = src ? Math.sign(u.x - src.unit.x) || 1 : 0;
+        const dir = src ? Math.sign(this.dx(v) - this.dx(src)) || 1 : 0;
         const ranged = !!src && !src.unit.melee && !!sk && !sk.ultimate;
         const kd = src ? this.kitOf(src.unit, e.skill) : undefined;
         if (kd) {
           // the kit's hit part lands on each target (bigger on bosses and for ultimates)
           this.kitMark.set(u.id, kd.fam);
-          const cx = u.x - dir * (u.boss ? 12 : 6), size = (u.boss ? 1.5 : 1) * (sk?.ultimate ? 1.25 : 1);
-          if (kd.k.hit === 'bind') { this.kit.bind(kd.fam, u.id, this.kpos(u.id) ?? { x: u.x, y: u.y, face: u.face }, 700, 'hit'); this.kit.burst(kd.fam, cx, hy, size * 0.55, 240); }
+          const cx = this.dx(v) - dir * (u.boss ? 12 : 6), size = (u.boss ? 1.5 : 1) * (sk?.ultimate ? 1.25 : 1);
+          if (kd.k.hit === 'bind') { this.kit.bind(kd.fam, u.id, this.kpos(u.id) ?? { x: this.dx(v), y: this.dy(v), face: u.face }, 700, 'hit'); this.kit.burst(kd.fam, cx, hy, size * 0.55, 240); }
           else this.kit.burst(kd.fam, cx, hy, size, 320);
           if (e.crit) this.vfx.star(cx, hy, 0xfff2b0, 0.45, 220);
         } else if (!(ranged && this.skillFx.arrive(e.skill!, this.fxu(u.id)!, this.fxu(src!.unit.id)!)))
-          this.vfx.hit(u.x - dir * (u.boss ? 12 : 6), hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit, u.boss ? 1.3 : 1, dir);
+          this.vfx.hit(this.dx(v) - dir * (u.boss ? 12 : 6), hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit, u.boss ? 1.3 : 1, dir);
         if (e.absorbed) this.kit.pulse(u.id);
         audio.play(sk?.ultimate ? 'boom' : e.crit ? 'crit' : 'hit', 0, sk?.ultimate ? 0.8 : e.heavy ? 1 : 0.7);
         this.number(v, e.amount, e.crit ? 'crit' : u.side === 'p' ? 'hurt' : 'white', { big: !!e.heavy || !!sk?.ultimate, dir: dir || (Math.random() < 0.5 ? -1 : 1) });
         if (e.absorbed) this.number(v, e.absorbed, 'white', { tint: 0x7ff3ff, small: true, dir: 0 });
         if (src && src !== v) {
-          const away = Math.sign(u.x - src.unit.x) || -u.face;
+          const away = Math.sign(this.dx(v) - this.dx(src)) || -u.face;
           if (!u.boss) this.nudge(v, away * (e.heavy || sk?.ultimate ? 6 : 3), 0, 50, 200);
           if (e.crit && src.unit.side === 'p') this.bark(src, 'crit', 0.25);
-          if (sk?.effects.some(x => x.kind === 'damage' && x.drain)) this.link(u.x, hy, src.unit.x, src.unit.y - 24, COL.blood, 5);
+          if (sk?.effects.some(x => x.kind === 'damage' && x.drain)) this.link(this.dx(v), hy, this.dx(src), this.dy(src) - 24, COL.blood, 5);
         }
         if (u.side === 'p' && !v.saidLow && e.hp > 0 && e.hp < u.maxHp * 0.3) { v.saidLow = true; this.bark(v, 'low', 0.9); }
         if (u.boss && e.crit) this.bark(v, 'bossHurt', 0.3);
@@ -919,25 +930,25 @@ export class BattleScene extends Phaser.Scene {
       }
       case 'miss':
         audio.play('miss');
-        if (v) { this.float(v, 'หลบ', '#a8b8d0', 16); this.vfx.burst(v.unit.x, v.unit.y - 20, { tex: 'streak', n: 3, tint: COL.steel, speed: [60, 90], angle: [160, 200], life: [150, 250], scale: [0.3, 0] }); }
+        if (v) { this.float(v, 'หลบ', '#a8b8d0', 16); this.vfx.burst(this.dx(v), this.dy(v) - 20, { tex: 'streak', n: 3, tint: COL.steel, speed: [60, 90], angle: [160, 200], life: [150, 250], scale: [0.3, 0] }); }
         break;
       case 'heal':
         if (!v || e.amount <= 0) return;
         this.number(v, e.amount, 'heal', { prefix: '+', dir: 0 });
         audio.play('heal', 0, 0.6);
         if (v.unit.side === 'p' && e.amount > v.unit.maxHp * 0.12) this.bark(v, 'thanks', 0.25);
-        this.vfx.heal(v.unit.x, v.unit.y);
+        this.vfx.heal(this.dx(v), this.dy(v));
         break;
       case 'barrier':
         audio.play('barrier', 0, 0.7);
-        if (v) { this.vfx.shock(v.unit.x, v.unit.y - 20, COL.holy, 24, 360); this.vfx.burst(v.unit.x, v.unit.y - 20, { n: 6, tint: [COL.holy, 0xffffff], speed: [20, 60], spread: 10 }); }
+        if (v) { this.vfx.shock(this.dx(v), this.dy(v) - 20, COL.holy, 24, 360); this.vfx.burst(this.dx(v), this.dy(v) - 20, { n: 6, tint: [COL.holy, 0xffffff], speed: [20, 60], spread: 10 }); }
         break;
       case 'guard': {
         const by = this.views.get(e.by);
         if (v && by) {
           this.float(v, `🛡 ${by.unit.name.split(' ')[0]}`, '#7ff3ff', 13);
-          this.link(by.unit.x, by.unit.y - 24, v.unit.x, v.unit.y - 22, COL.holy, 5);
-          this.vfx.shock(v.unit.x, v.unit.y - 20, COL.holy, 22, 320);
+          this.link(this.dx(by), this.dy(by) - 24, this.dx(v), this.dy(v) - 22, COL.holy, 5);
+          this.vfx.shock(this.dx(v), this.dy(v) - 20, COL.holy, 22, 320);
         }
         break;
       }
@@ -949,8 +960,8 @@ export class BattleScene extends Phaser.Scene {
           this.kit.pulse(by.unit.id);
           if (by.unit.side === 'p') this.bark(by, 'guard', 0.6);
           this.nudge(by, by.unit.face * 4, 0, 50, 200);
-          this.vfx.shock(by.unit.x, by.unit.y - 20, COL.holy, 30, 300);
-          this.vfx.flare(by.unit.x + by.unit.face * 8, by.unit.y - 22, COL.holy, 0.8, 260);
+          this.vfx.shock(this.dx(by), this.dy(by) - 20, COL.holy, 30, 300);
+          this.vfx.flare(this.dx(by) + by.unit.face * 8, this.dy(by) - 22, COL.holy, 0.8, 260);
         }
         break;
       }
@@ -965,11 +976,11 @@ export class BattleScene extends Phaser.Scene {
           if (p && st) this.kit.bind(fam, v.unit.id, p, st.time * 1000, `st_${e.status}`);
         }
         this.float(v, STATUS_TH[e.status] ?? e.status, hex(STATUS_COL[e.status] ?? 0xd0a0ff), 13);
-        if (e.status === 'poison') this.vfx.burst(v.unit.x, v.unit.y - 24, { tex: 'orb', n: 8, tint: COL.poison, speed: [10, 40], gravity: -40, life: [400, 700], spread: 8, scale: [0.5, 0] });
-        if (e.status === 'slow') this.vfx.runes(v.unit.x, v.unit.y, 0x6a8cff, 16, 900, -1);
-        if (e.status === 'mark') this.vfx.runes(v.unit.x, v.unit.y, COL.arcane, 18, 1200, 2);
-        if (e.status === 'weaken') this.vfx.burst(v.unit.x, v.unit.y - 24, { tex: 'flame', n: 6, tint: COL.dark, speed: [5, 20], gravity: -40, life: [400, 700], spread: 8, scale: [0.4, 0] });
-        if (e.status === 'burn' && e.stacks > 1) this.vfx.burst(v.unit.x, v.unit.y - 24, { tex: 'flame', n: 4 + e.stacks * 2, tint: [COL.fire, 0xffc850], speed: [10, 40], angle: [240, 300], gravity: -90, life: [300, 600], spread: 8, scale: [0.5, 0] });
+        if (e.status === 'poison') this.vfx.burst(this.dx(v), this.dy(v) - 24, { tex: 'orb', n: 8, tint: COL.poison, speed: [10, 40], gravity: -40, life: [400, 700], spread: 8, scale: [0.5, 0] });
+        if (e.status === 'slow') this.vfx.runes(this.dx(v), this.dy(v), 0x6a8cff, 16, 900, -1);
+        if (e.status === 'mark') this.vfx.runes(this.dx(v), this.dy(v), COL.arcane, 18, 1200, 2);
+        if (e.status === 'weaken') this.vfx.burst(this.dx(v), this.dy(v) - 24, { tex: 'flame', n: 6, tint: COL.dark, speed: [5, 20], gravity: -40, life: [400, 700], spread: 8, scale: [0.4, 0] });
+        if (e.status === 'burn' && e.stacks > 1) this.vfx.burst(this.dx(v), this.dy(v) - 24, { tex: 'flame', n: 4 + e.stacks * 2, tint: [COL.fire, 0xffc850], speed: [10, 40], angle: [240, 300], gravity: -90, life: [300, 600], spread: 8, scale: [0.5, 0] });
         break;
       }
       case 'buff': {
@@ -995,7 +1006,7 @@ export class BattleScene extends Phaser.Scene {
       case 'ward':
         if (!v) return;
         this.float(v, `กัน${STATUS_TH[e.status] ?? ''}!`, '#bfe8ff', 14);
-        if (!this.kit.pulse(v.unit.id)) this.vfx.shock(v.unit.x, v.unit.y - 22, COL.holy, 20, 260);
+        if (!this.kit.pulse(v.unit.id)) this.vfx.shock(this.dx(v), this.dy(v) - 22, COL.holy, 20, 260);
         this.brace(v, 0.3);
         break;
       case 'break':
@@ -1003,8 +1014,8 @@ export class BattleScene extends Phaser.Scene {
         if (e.pct >= 100) {
           this.float(v, 'BREAK!', '#fff0a0', 24, true);
           this.cameras.main.shake(180, 0.006);
-          this.vfx.impact(v.unit.x, v.unit.y, 0xfff0a0, 1.2);
-        } else this.float(v, `เกราะร้าว ${e.pct}%`, '#fff0a0', 12);
+          this.vfx.impact(this.dx(v), this.dy(v), 0xfff0a0, 1.2);
+        } else if (!v.unit.boss) this.float(v, `เกราะร้าว ${e.pct}%`, '#fff0a0', 12);
         break;
       case 'interrupt':
         if (!v) return;
@@ -1017,7 +1028,7 @@ export class BattleScene extends Phaser.Scene {
         this.float(v, 'ยั่วยุ!', '#ffd060', 15);
         for (const id of e.targets) {
           const tv = this.views.get(id);
-          if (tv) this.link(tv.unit.x, tv.unit.y - 26, v.unit.x, v.unit.y - 26, 0xffd060, 3);
+          if (tv) this.link(this.dx(tv), this.dy(tv) - 26, this.dx(v), this.dy(v) - 26, 0xffd060, 3);
         }
         break;
       case 'dive':
@@ -1042,7 +1053,7 @@ export class BattleScene extends Phaser.Scene {
         if (!v) return;
         this.float(v, 'ไม่ล้ม!', '#ff8a7a', 18);
         this.kit.pulse(v.unit.id);
-        this.vfx.shock(v.unit.x, v.unit.y - 22, 0xff5a4a, 30, 320);
+        this.vfx.shock(this.dx(v), this.dy(v) - 22, 0xff5a4a, 30, 320);
         this.brace(v, 0.4);
         audio.play('heavy', 0, 0.7);
         break;
@@ -1052,7 +1063,7 @@ export class BattleScene extends Phaser.Scene {
         const t = this.kpos(e.target);
         if (!t) return;
         const fam = asFamily(CLASSES[v.unit.defId]?.family);
-        this.kit.strike(fam, [v.unit.x + v.ox, v.unit.y - 24], [t.x, t.y - (t.boss ? 34 : 22)], 130, 0.8);
+        this.kit.strike(fam, [this.dx(v) + v.ox, this.dy(v) - 24], [t.x, t.y - (t.boss ? 34 : 22)], 130, 0.8);
         if (!v.unit.action && !v.won && this.hasAnim(v, 'attack')) {
           const m = this.meta(v, 'attack');
           this.play(v, 'attack', true, { startFrame: Math.min(m.frames - 1, m.contact ?? 1) });
@@ -1065,7 +1076,7 @@ export class BattleScene extends Phaser.Scene {
       case 'strip':
         if (!v) return;
         this.kit.endGuard(v.unit.id);
-        this.vfx.shock(v.unit.x, v.unit.y - (v.unit.boss ? 34 : 22), 0xd8e2f4, 26, 260);
+        this.vfx.shock(this.dx(v), this.dy(v) - (v.unit.boss ? 34 : 22), 0xd8e2f4, 26, 260);
         this.float(v, 'โล่แตก!', '#d8e2f4', 16);
         break;
       case 'summon': {
@@ -1087,11 +1098,11 @@ export class BattleScene extends Phaser.Scene {
         if (!v || v.dead) return;
         v.dead = true; v.act = undefined; v.leapArc = undefined;
         this.kit.release(v.unit.id, 'summon');
-        this.vfx.burst(v.unit.x, v.unit.y - 16, { tex: 'orb', n: 8, tint: [0x5ff0c8, 0xe0fff4], speed: [10, 40], gravity: -60, life: [300, 600], spread: 10, scale: [0.4, 0] });
+        this.vfx.burst(this.dx(v), this.dy(v) - 16, { tex: 'orb', n: 8, tint: [0x5ff0c8, 0xe0fff4], speed: [10, 40], gravity: -60, life: [300, 600], spread: 10, scale: [0.4, 0] });
         this.tweens.add({ targets: v.spr, alpha: 0, duration: 450 });
         break;
       case 'selfcost':
-        if (v) { this.float(v, `-${e.amount}`, '#ff5a6a', 15); this.vfx.burst(v.unit.x, v.unit.y - 22, { n: 8, tint: COL.blood, speed: [20, 70] }); this.vfx.flare(v.unit.x, v.unit.y - 22, COL.blood, 0.6); }
+        if (v) { this.float(v, `-${e.amount}`, '#ff5a6a', 15); this.vfx.burst(this.dx(v), this.dy(v) - 22, { n: 8, tint: COL.blood, speed: [20, 70] }); this.vfx.flare(this.dx(v), this.dy(v) - 22, COL.blood, 0.6); }
         break;
       case 'deathsdoor':
         if (!v) return;
@@ -1123,9 +1134,9 @@ export class BattleScene extends Phaser.Scene {
           const c = woods ? COL.poison : pc;
           this.cameras.main.flash(200, (c >> 16) & 255, (c >> 8) & 255, c & 255);
           this.cameras.main.shake(300, 0.01);
-          this.vfx.runes(v.unit.x, v.unit.y, c, 46, 1400, 2);
-          this.vfx.ring(v.unit.x, v.unit.y, c, 90, 600);
-          this.vfx.burst(v.unit.x, v.unit.y - 30, { tex: 'flame', n: 26, tint: woods ? [COL.poison, 0x2a6a1a, 0xd0ff90] : [c, 0xffffff], speed: [30, 120], gravity: -80, life: [500, 1000], spread: 20, scale: [0.6, 0] });
+          this.vfx.runes(this.dx(v), this.dy(v), c, 46, 1400, 2);
+          this.vfx.ring(this.dx(v), this.dy(v), c, 90, 600);
+          this.vfx.burst(this.dx(v), this.dy(v) - 30, { tex: 'flame', n: 26, tint: woods ? [COL.poison, 0x2a6a1a, 0xd0ff90] : [c, 0xffffff], speed: [30, 120], gravity: -80, life: [500, 1000], spread: 20, scale: [0.6, 0] });
         }
         break;
       case 'gimmick':
@@ -1144,15 +1155,15 @@ export class BattleScene extends Phaser.Scene {
     const v = this.views.get(e.unit);
     if (!v) return;
     const u = v.unit;
-    const top = u.y - (u.boss ? 40 : 22);
+    const top = this.dy(v) - (u.boss ? 40 : 22);
     switch (e.kind) {
       case 'block': {
         const by = e.by ? this.views.get(e.by) : undefined;
         if (by) {
           this.float(by, 'ขวางไว้!', '#7ff3ff', 20, true);
           this.brace(by, 0.5);
-          this.vfx.shock(by.unit.x + by.unit.face * 8, by.unit.y - 22, COL.holy, 40, 360);
-          this.vfx.flare(by.unit.x + by.unit.face * 10, by.unit.y - 22, COL.holy, 1, 300);
+          this.vfx.shock(this.dx(by) + by.unit.face * 8, this.dy(by) - 22, COL.holy, 40, 360);
+          this.vfx.flare(this.dx(by) + by.unit.face * 10, this.dy(by) - 22, COL.holy, 1, 300);
           if (by.unit.side === 'p') this.bark(by, 'guard', 0.9);
         }
         this.float(v, 'ชนโล่!', '#fff0a0', 18);
@@ -1162,55 +1173,55 @@ export class BattleScene extends Phaser.Scene {
       }
       case 'howl':
         this.float(v, `หอนฝูง! พลังโจมตี +${e.amount ?? 0}%`, '#ff8a7a', 18, true);
-        this.vfx.ring(u.x, u.y, 0xff6a5a, 110, 700);
-        this.vfx.shock(u.x, top, 0xffb0a0, 60, 500);
-        for (const o of this.views.values()) if (!o.dead && o.unit.side === u.side && o !== v) this.link(u.x, top, o.unit.x, o.unit.y - 22, 0xff6a5a, 3);
+        this.vfx.ring(this.dx(v), this.dy(v), 0xff6a5a, 110, 700);
+        this.vfx.shock(this.dx(v), top, 0xffb0a0, 60, 500);
+        for (const o of this.views.values()) if (!o.dead && o.unit.side === u.side && o !== v) this.link(this.dx(v), top, o.unit.x, o.unit.y - 22, 0xff6a5a, 3);
         audio.play('phase', 0, 0.6);
         break;
       case 'stone':
         this.float(v, 'ร่างศิลา! ทุบให้แตก', '#c8c8d8', 18, true);
-        this.vfx.burst(u.x, top, { tex: 'orb', n: 16, tint: [0x9a98a8, 0xd8d8e0], speed: [20, 70], gravity: 60, life: [400, 800], spread: 18, scale: [0.5, 0] });
-        this.vfx.ring(u.x, u.y, 0xc8c8d8, 70, 500);
+        this.vfx.burst(this.dx(v), top, { tex: 'orb', n: 16, tint: [0x9a98a8, 0xd8d8e0], speed: [20, 70], gravity: 60, life: [400, 800], spread: 18, scale: [0.5, 0] });
+        this.vfx.ring(this.dx(v), this.dy(v), 0xc8c8d8, 70, 500);
         audio.play('barrier');
         break;
       case 'shatter':
         this.float(v, 'หินแตก!', '#fff0a0', 26, true);
-        this.vfx.impact(u.x, u.y, 0xd8d8e0, 1.4);
-        this.vfx.burst(u.x, top, { tex: 'orb', n: 26, tint: [0x9a98a8, 0xd8d8e0, 0x5a5868], speed: [60, 160], gravity: 160, life: [400, 900], spread: 14, scale: [0.6, 0] });
+        this.vfx.impact(this.dx(v), this.dy(v), 0xd8d8e0, 1.4);
+        this.vfx.burst(this.dx(v), top, { tex: 'orb', n: 26, tint: [0x9a98a8, 0xd8d8e0, 0x5a5868], speed: [60, 160], gravity: 160, life: [400, 900], spread: 14, scale: [0.6, 0] });
         this.cameras.main.shake(260, 0.012);
         audio.play('boom');
         break;
       case 'explode':
         this.float(v, 'ระเบิด!', '#ffb050', 18);
-        this.vfx.impact(u.x, u.y, COL.fire, 1.1);
-        this.vfx.burst(u.x, u.y - 14, { tex: 'flame', n: 22, tint: [COL.fire, 0xffd060, 0xff3a2a], speed: [40, 140], gravity: -40, life: [300, 700], spread: 10, scale: [0.7, 0] });
-        this.vfx.ring(u.x, u.y, COL.fire, 70, 400);
+        this.vfx.impact(this.dx(v), this.dy(v), COL.fire, 1.1);
+        this.vfx.burst(this.dx(v), this.dy(v) - 14, { tex: 'flame', n: 22, tint: [COL.fire, 0xffd060, 0xff3a2a], speed: [40, 140], gravity: -40, life: [300, 700], spread: 10, scale: [0.7, 0] });
+        this.vfx.ring(this.dx(v), this.dy(v), COL.fire, 70, 400);
         this.cameras.main.shake(180, 0.008);
         audio.play('boom', 0, 0.8);
         break;
       case 'twin':
         this.banner(`${u.name}: แค้นคู่แฝด`, 'อีกร่างล้ม — คลั่งแค้น แรงขึ้นทุกท่าที่ใช้ ฟื้น HP และท่าถี่ขึ้น');
         this.cameras.main.flash(220, 200, 210, 255);
-        this.vfx.runes(u.x, u.y, FOE_COL[u.defId] ?? COL.red, 46, 1400, 2);
+        this.vfx.runes(this.dx(v), this.dy(v), FOE_COL[u.defId] ?? COL.red, 46, 1400, 2);
         this.say(v, pick(BARKS.bossPhase), true);
         audio.play('phase');
         break;
       case 'pledge':
         this.float(v, 'สัญญาเลือด! ทำลายโล่ให้ทัน', '#ff5a6a', 18, true);
-        this.vfx.runes(u.x, u.y, 0xff2a48, 40, 1600, 2);
-        this.vfx.ring(u.x, u.y, 0xff2a48, 80, 600);
+        this.vfx.runes(this.dx(v), this.dy(v), 0xff2a48, 40, 1600, 2);
+        this.vfx.ring(this.dx(v), this.dy(v), 0xff2a48, 80, 600);
         audio.play('magic');
         break;
       case 'torn':
         this.float(v, 'สัญญาขาด!', '#fff0a0', 26, true);
-        this.vfx.impact(u.x, u.y, 0xff2a48, 1.3);
+        this.vfx.impact(this.dx(v), this.dy(v), 0xff2a48, 1.3);
         this.cameras.main.shake(220, 0.01);
         audio.play('boom', 0, 0.8);
         break;
       case 'forfeit':
         this.banner(`${u.name}: ลงทัณฑ์`, 'สัญญาครบกำหนด — บอสฟื้น HP และกำลังใช้ท่าลงทัณฑ์');
         this.cameras.main.flash(240, 255, 40, 70);
-        this.vfx.ring(u.x, u.y, 0xff2a48, 120, 700);
+        this.vfx.ring(this.dx(v), this.dy(v), 0xff2a48, 120, 700);
         audio.play('telegraph');
         break;
     }
@@ -1237,12 +1248,18 @@ export class BattleScene extends Phaser.Scene {
     // cut-in strip
     const W = this.scale.width;
     const left = v.unit.side === 'p';
-    const strip = this.add.rectangle(W / 2, 250, W, 70, left ? 0x2f1a4c : 0x55142a, 0.85);
-    const t1 = this.add.text(left ? -400 : W + 400, 236, name, { fontFamily: FONT, fontSize: '38px', fontStyle: '600', color: '#fff2b0', stroke: '#0d0a12', strokeThickness: 6 }).setOrigin(0.5);
-    const t2 = this.add.text(left ? -400 : W + 400, 272, `${en.toUpperCase()}  •  ${v.unit.name}`, { fontFamily: FONT, fontSize: '16px', color: '#cfc8dc' }).setOrigin(0.5);
-    this.ui.add([strip, t1, t2]);
+    const live = this.labels.filter(l => l.kind === 'cut' && l.o.active).length;
+    if (live >= 2) return; // a third at once would only be noise: the fx and the caster's shout still play
+    const sy = this.labels.some(l => l.kind === 'banner' && l.o.active) || live ? 356 : 260;
+    const strip = this.add.rectangle(W / 2, sy, W, 70, left ? 0x16204a : 0x55142a, 0.86);
+    const edge = this.add.graphics();
+    edge.fillStyle(0xc79a3e, 0.85).fillRect(0, sy - 35, W, 1).fillRect(0, sy + 34, W, 1);
+    const t1 = this.add.text(left ? -400 : W + 400, sy - 14, name, { fontFamily: FONT, fontSize: '38px', fontStyle: '600', color: '#fff2b0', stroke: '#0d0a12', strokeThickness: 6 }).setOrigin(0.5);
+    const t2 = this.add.text(left ? -400 : W + 400, sy + 22, `${en.toUpperCase()}  •  ${v.unit.name}`, { fontFamily: FONT, fontSize: '16px', color: '#cfc8dc' }).setOrigin(0.5);
+    this.ui.add([strip, edge, t1, t2]);
+    this.labels.push({ kind: 'cut', o: strip, r: { x: 0, y: sy - 35, w: W, h: 70 } });
     this.tweens.add({ targets: [t1, t2], x: W / 2, duration: 220, ease: 'Back.easeOut' });
-    [strip, t1, t2].forEach(o => this.tweens.add({ targets: o, alpha: 0, delay: 650, duration: 250, onComplete: () => o.destroy() }));
+    [strip, edge, t1, t2].forEach(o => this.tweens.add({ targets: o, alpha: 0, delay: 650, duration: 250, onComplete: () => o.destroy() }));
   }
 
   /** an ultimate with no family kit (none today: every knight ultimate has one, tests/dragon.test.ts): a plain aura + impact */
@@ -1261,58 +1278,66 @@ export class BattleScene extends Phaser.Scene {
     this.play(v, 'death', true);
     const u = v.unit;
     this.time.delayedCall(450 / this.speed, () => {
-      this.vfx.soul(u.x, u.y - 20);
+      this.vfx.soul(this.dx(v), this.dy(v) - 20);
       this.tweens.add({ targets: v.spr, alpha: 0, duration: 600, delay: 200 });
     });
     if (this.init0.safe && u.knightUuid) { this.float(v, `${u.name} หมดแรง`, '#9fc2c4', 16); return; }
     if (u.side === 'p' && !u.minion) this.float(v, `${u.name} ล่วงลับ`, '#9fc2c4', 16);
-    else if (u.boss) { this.slowUntil = this.time.now + 900; this.cameras.main.flash(250, 255, 240, 200); this.vfx.impact(u.x, u.y, COL.gold, 1.6); }
+    else if (u.boss) { this.slowUntil = this.time.now + 900; this.cameras.main.flash(250, 255, 240, 200); this.vfx.impact(this.dx(v), this.dy(v), COL.gold, 1.6); }
   }
 
   // ------------------------------------------------------------------ hud
-  private buildHud() {
-    const W = this.scale.width;
-    const top = this.add.rectangle(0, 0, W, 44, 0x0d0a12, 0.7).setOrigin(0);
-    this.header = this.add.text(20, 8, '', { fontFamily: FONT, fontSize: '22px', color: '#d8d2e6', fontStyle: '600' });
-    this.ui.add([top, this.header]);
-    ['❚❚', 'x1', 'x2', 'x3'].forEach((l, i) => {
-      const t = this.add.text(W - 220 + i * 52, 8, l, { fontFamily: FONT, fontSize: '20px', color: '#d8d2e6', backgroundColor: '#24212e', padding: { x: 10, y: 3 } })
-        .setInteractive({ useHandCursor: true });
-      t.on('pointerdown', () => (i === 0 ? this.togglePause() : this.setSpeed(i)));
-      this.speedBtns.push(t);
-      this.ui.add(t);
-    });
-    this.partyPanel = this.add.text(20, 54, '', { fontFamily: FONT, fontSize: '14px', color: '#cfc8dc', lineSpacing: 1,
-      backgroundColor: '#0d0a12aa', padding: { x: 10, y: 6 } });
-    this.ui.add(this.partyPanel);
-    this.setSpeed(1);
-  }
-
-  private refreshParty() {
-    if (!this.st) return;
-    const rows = this.st.units.filter(u => u.side === 'p' && !u.minion).sort((a, b) => a.slot - b.slot).map(u => {
-
-      const state = !u.alive ? '✝ ล่วงลับ' : u.deathsDoor ? `${u.hp}/${u.maxHp}  ☠ ประตูมรณะ` : `${u.hp}/${u.maxHp}`;
-      const ult = u.alive && u.energy >= 100 ? '  ★' : '';
-      return `${u.slot < 2 ? 'หน้า' : 'หลัง'}  ${u.name.padEnd(18)} ${CLASSES[u.defId]?.nameTh ?? ''}   HP ${state}${ult}`;
-    });
-    if (this.init0.safe) rows.forEach((r, i) => (rows[i] = r.replace('✝ ล่วงลับ', '✖ หมดแรง').replace('  ☠ ประตูมรณะ', '')));
-    this.partyPanel.setText(rows.join('\n'));
-    this.header.setText(`${this.init0.title}  •  ${this.init0.sub}  •  ${Math.floor(this.st.time)} วิ`);
-  }
-
   private setSpeed(n: number) {
     this.speed = n;
     BattleScene.speedPref = n;
     this.time.timeScale = n;
-    this.speedBtns.forEach((b, i) => i > 0 && b.setBackgroundColor(i === n ? '#4c2c77' : '#24212e'));
+    this.hud?.setSpeed(n);
   }
 
   private togglePause() {
     this.paused = !this.paused;
-    this.speedBtns[0].setBackgroundColor(this.paused ? '#86213a' : '#24212e');
-    this.speedBtns[0].setText(this.paused ? '▶' : '❚❚');
+    this.hud?.setPaused(this.paused);
     this.anims.pauseAll && (this.paused ? this.anims.pauseAll() : this.anims.resumeAll());
+  }
+
+  // ------------------------------------------------------------------ label traffic (presentation only)
+  /** drop labels that have finished; the rest are what a new label must keep clear of */
+  private liveLabels(): Rect[] {
+    this.labels = this.labels.filter(l => l.o.active);
+    return [...this.hud.rects(), ...this.labels.map(l => l.r)];
+  }
+
+  /**
+   * Reserve a spot for a transient label near (cx, cy) in UI px: it slides up / down until it clears
+   * the HUD and every other live label. Low-priority labels (barks) are dropped when nothing is free.
+   */
+  private reserve(kind: 'callout' | 'say' | 'cut' | 'banner', cx: number, cy: number, w: number, h: number, must: boolean, step = h + 6): { x: number; y: number } | undefined {
+    const W = this.scale.width;
+    const x = Phaser.Math.Clamp(cx, w / 2 + 8, W - w / 2 - 8);
+    const top = this.hud.floorAt(x) + 6;
+    const want = { x: x - w / 2, y: cy - h / 2, w, h };
+    // speech bubbles stay up longest, so they also keep off the numbers already rising
+    const now = this.time.now;
+    const taken = kind === 'say' ? [...this.liveLabels(), ...this.pops.filter(p => p.until > now).map(p => p.r)] : this.liveLabels();
+    // at most three skill plates and two speech bubbles at once: the oldest plate makes way
+    const same = this.labels.filter(l => l.kind === kind);
+    if (kind === 'say' && same.length >= 2 && !must) return undefined;
+    if (kind === 'callout' && same.length >= 3) { const old = same[0]; this.labels = this.labels.filter(l => l !== old); (old.o as Phaser.GameObjects.Container).destroy(); }
+    const r = placeLabel(want, kind === 'callout' && same.length >= 3 ? this.liveLabels() : taken, top, 470, step, 5)
+      ?? (must ? { ...want, y: Math.max(top, want.y) } : undefined);
+    if (!r) return undefined;
+    return { x: r.x + w / 2, y: r.y + h / 2 };
+  }
+
+  private hold(kind: 'callout' | 'say' | 'cut' | 'banner', o: Phaser.GameObjects.GameObject, x: number, y: number, w: number, h: number) {
+    this.labels.push({ kind, o, r: { x: x - w / 2, y: y - h / 2, w, h } });
+  }
+
+  /** the next queued banner, once the last one has gone */
+  private pumpBanners() {
+    if (!this.bannerQ.length || this.time.now < this.bannerUntil) return;
+    const [t, s] = this.bannerQ.shift()!;
+    this.showBanner(t, s);
   }
 
   // ------------------------------------------------------------------ fx helpers
@@ -1331,6 +1356,20 @@ export class BattleScene extends Phaser.Scene {
    */
   /** popups that land on one unit together stack upward instead of overlapping (presentation only) */
   private popLanes = new Map<string, number[]>();
+  /** screen boxes of the numbers / floating words still rising (they keep out of each other's way) */
+  private pops: { r: Rect; until: number }[] = [];
+
+  /** a free spot for a rising number / word: off the HUD, the plates and bubbles, and the other pops */
+  private popSpot(cx: number, cy: number, w: number, h: number, life: number): [number, number] {
+    const now = this.time.now;
+    this.pops = this.pops.filter(p => p.until > now);
+    const top = this.hud.floorAt(cx) + 4;
+    const want = { x: cx - w / 2, y: Math.max(top, cy - h / 2), w, h };
+    const taken = [...this.liveLabels(), ...this.pops.map(p => p.r)];
+    const r = placeLabel(want, taken, top, 640, Math.round(h * 0.75), 4) ?? want;
+    this.pops.push({ r, until: now + life });
+    return [r.x + w / 2, r.y + h / 2];
+  }
   private lane(key: string, windowMs: number): number {
     const now = this.time.now;
     const live = (this.popLanes.get(key) ?? []).filter(t => now - t < windowMs);
@@ -1343,16 +1382,17 @@ export class BattleScene extends Phaser.Scene {
     const u = v.unit, crit = row === 'crit';
     const text = `${o.prefix ?? ''}${amount}${crit ? '!' : ''}`;
     const n = this.lane('n:' + u.id, 260) % 4;
-    const [sx, sy] = this.scr(u.x + (n % 2 ? 10 : -4) * Math.sign(n), u.y - (u.boss ? 92 : 58) - n * 16);
+    const [sx0, sy0] = this.scr(this.dx(v) + (n % 2 ? 10 : -4) * Math.sign(n), this.dy(v) - (u.boss ? 92 : 58) - n * 16);
     const ri = DMG_ROWS.indexOf(row), step = 9;
-    const box = this.add.container(sx + (Math.random() - 0.5) * 18, sy + (Math.random() - 0.5) * 8);
+    const s = crit ? (o.big ? 4 : 3.4) : o.small ? 1.8 : o.big ? 3.2 : 2.6;
+    const [sx, sy] = this.popSpot(sx0 + (Math.random() - 0.5) * 18, sy0, text.length * step * s, 13 * s + (crit ? 14 : 0), crit ? 520 : 380);
+    const box = this.add.container(sx, sy);
     const w = (text.length - 1) * step;
     [...text].forEach((ch, i) => {
       const g = this.add.image(i * step - w / 2, 0, 'dmgfont', ri * DMG_CHARS.length + DMG_CHARS.indexOf(ch));
       if (o.tint) g.setTint(o.tint);
       box.add(g);
     });
-    const s = crit ? (o.big ? 4 : 3.4) : o.small ? 1.8 : o.big ? 3.2 : 2.6;
     this.ui.add(box);
     if (crit) {
       const star = this.add.image(0, 0, 'g_star').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb030).setScale(0.1).setAlpha(0.95);
@@ -1379,10 +1419,13 @@ export class BattleScene extends Phaser.Scene {
     const u = v.unit;
     const n = this.lane('f:' + u.id, 420) % 4;
     const jitter = n ? 0 : (Math.random() - 0.5) * 22;
-    const [sx, sy] = this.scr(u.x, u.y - (u.boss ? 96 : 64) - n * (size + 4));
-    const t = this.add.text(sx + jitter, sy, text, {
+    const [sx0, sy0] = this.scr(this.dx(v), this.dy(v) - (u.boss ? 96 : 64) - n * (size + 4));
+    const t = this.add.text(0, 0, text, {
       fontFamily: FONT, fontSize: `${size}px`, color, stroke: '#0d0a12', strokeThickness: 5, fontStyle: '600',
     }).setOrigin(0.5, 1);
+    const h = t.height * (bounce ? 1.2 : 1);
+    const [sx, sy] = this.popSpot(sx0 + jitter, sy0 - h / 2, t.width, h, 600);
+    t.setPosition(sx, sy + h / 2);
     this.ui.add(t);
     if (bounce) { t.setScale(1.5); this.tweens.add({ targets: t, scale: 1, duration: 140, ease: 'Back.easeOut' }); }
     this.tweens.add({ targets: t, y: t.y - 36, alpha: 0, delay: 420, duration: 600, onComplete: () => t.destroy() });
@@ -1395,7 +1438,7 @@ export class BattleScene extends Phaser.Scene {
     const ally = sk.target.startsWith('ally');
     const col = enemy ? 0xff5a4a : skillCol(skillId) ?? 0xcfe0ff;
     const icon = sk.fx === 'shield' ? '🛡' : ally ? '✚' : ['rune', 'holy', 'poison', 'dark'].includes(sk.fx) ? '✦' : sk.fx === 'arrow' ? '➶' : '⚔';
-    v.callout?.destroy();
+    if (v.callout?.active) { this.labels = this.labels.filter(l => l.o !== v.callout); v.callout.destroy(); }
     const t = this.add.text(0, -2, `${icon} ${SKILL_TH[skillId] ?? sk.name}`, { fontFamily: FONT, fontSize: '21px', fontStyle: '700', color: '#ffffff', stroke: '#0d0a12', strokeThickness: 5 }).setOrigin(0.5);
     const sub = this.add.text(0, 15, sk.name.toUpperCase(), { fontFamily: FONT, fontSize: '10px', color: hex(col) }).setOrigin(0.5).setLetterSpacing(2);
     const w = Math.max(t.width, sub.width) + 34, hh = 21, sl = 10;
@@ -1403,15 +1446,13 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(enemy ? 0x2a0c12 : 0x0d0a12, 0.88).fillPoints([V(-w / 2 + sl, -hh), V(w / 2 + sl, -hh), V(w / 2 - sl, hh + 4), V(-w / 2 - sl, hh + 4)], true);
     g.fillStyle(col, 1).fillPoints([V(-w / 2 + sl, -hh), V(-w / 2 + sl + 5, -hh), V(-w / 2 - sl + 5, hh + 4), V(-w / 2 - sl, hh + 4)], true);
     g.lineStyle(2, col, 0.9).lineBetween(-w / 2 - sl + 6, hh + 4, w / 2 - sl, hh + 4);
-    const [px, py] = this.scr(u.x - u.face * 26, u.y - (u.boss ? 124 : 100));
-    const x = Phaser.Math.Clamp(px, w / 2 + 14, this.scale.width - w / 2 - 14), y0 = py;
-    // stack upward if another plate already sits here
-    let y = y0;
-    const busy = [...this.views.values()].map(o => o.callout).filter((o): o is Phaser.GameObjects.Container => !!o && o.active);
-    for (let i = 0; i < 4 && busy.some(o => Math.abs(o.x - x) < w * 0.9 && Math.abs(o.y - y) < 50); i++) y -= 52;
-    y = Math.max(70, y);
+    const [px, py] = this.scr(this.dx(v) - u.face * 26, this.dy(v) - (u.boss ? 124 : 100));
+    // a free spot: slides up / down past the HUD, other plates and bubbles (the oldest plate makes way)
+    const spot = this.reserve('callout', px, py, w + 2 * sl, 2 * hh + 6, true, 2 * hh + 10)!;
+    const x = spot.x, y = spot.y;
     const c = this.add.container(x - u.face * 60, y, [g, t, sub]).setAlpha(0).setScale(0.7, 1);
     this.ui.add(c);
+    this.hold('callout', c, x, y, w + 2 * sl, 2 * hh + 6);
     v.callout = c;
     this.tweens.add({ targets: c, x, alpha: 1, scaleX: 1, duration: 150, ease: 'Back.easeOut' });
     this.tweens.add({ targets: c, alpha: 0, y: y - 14, delay: 850, duration: 260, onComplete: () => { if (v.callout === c) v.callout = undefined; c.destroy(); } });
@@ -1423,7 +1464,6 @@ export class BattleScene extends Phaser.Scene {
     const now = this.time.now;
     if (v.dead && !force) return;
     if (!force && (now - this.lastBark < 900 || now - v.barkAt < 4000)) return;
-    this.lastBark = now; v.barkAt = now;
     const u = v.unit, enemy = u.side === 'e';
     const t = this.add.text(0, 0, text, { fontFamily: FONT, fontSize: '15px', fontStyle: '600', color: enemy ? '#ffb0a8' : '#1a1420' }).setOrigin(0.5);
     const w = t.width + 18, hh = 13;
@@ -1431,11 +1471,14 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(enemy ? 0x2a0c12 : 0xf4efe2, 0.96).fillRoundedRect(-w / 2, -hh, w, hh * 2, 8);
     g.lineStyle(2, enemy ? 0xff5a4a : 0x0d0a12, 1).strokeRoundedRect(-w / 2, -hh, w, hh * 2, 8);
     g.fillStyle(enemy ? 0x2a0c12 : 0xf4efe2, 1).fillTriangle(-5, hh - 1, 5, hh - 1, u.face * 4, hh + 9);
-    const [px, py] = this.scr(u.x - u.face * 30, u.y - (u.boss ? 136 : 108));
-    const x = Phaser.Math.Clamp(px, w / 2 + 6, this.scale.width - w / 2 - 6);
-    const y = Math.max(30, py);
+    const [px, py] = this.scr(this.dx(v) - u.face * 30, this.dy(v) - (u.boss ? 136 : 108));
+    const spot = this.reserve('say', px, py, w, hh * 2 + 10, force, hh * 2 + 8);
+    if (!spot) { t.destroy(); g.destroy(); return; }
+    this.lastBark = now; v.barkAt = now;
+    const { x, y } = spot;
     const c = this.add.container(x, y, [g, t]).setScale(0.3).setAlpha(0);
     this.ui.add(c);
+    this.hold('say', c, x, y, w, hh * 2 + 10);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
     this.tweens.add({ targets: c, alpha: 0, y: y - 10, delay: 1300, duration: 250, onComplete: () => c.destroy() });
   }
@@ -1495,13 +1538,27 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** a centre banner (floor intro, boss phase, rage): queued, so two never sit on top of each other */
   private banner(title: string, sub: string) {
-    const W = this.scale.width;
-    const bg = this.add.rectangle(W / 2, 200, W, 92, 0x0d0a12, 0.75);
-    const t1 = this.add.text(W / 2, 182, title, { fontFamily: FONT, fontSize: '40px', color: '#e8dcc0', fontStyle: '600', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
-    const t2 = this.add.text(W / 2, 222, sub, { fontFamily: FONT, fontSize: '18px', color: '#7ff3ff' }).setOrigin(0.5);
-    this.ui.add([bg, t1, t2]);
-    [bg, t1, t2].forEach(o => this.tweens.add({ targets: o, alpha: 0, delay: 900, duration: 400, onComplete: () => o.destroy() }));
+    if (this.time.now < this.bannerUntil || this.bannerQ.length) { if (this.bannerQ.length < 3) this.bannerQ.push([title, sub]); return; }
+    this.showBanner(title, sub);
+  }
+
+  private showBanner(title: string, sub: string) {
+    const W = this.scale.width, y = 236;
+    // a navy band with gold hairlines (the hub's panels), text in gold over it
+    const g = this.add.graphics();
+    g.fillGradientStyle(0x04060e, 0x04060e, 0x0e1630, 0x0e1630, 0, 0.85, 0, 0.85).fillRect(0, y - 46, W / 2, 92);
+    g.fillGradientStyle(0x0e1630, 0x0e1630, 0x04060e, 0x04060e, 0.85, 0, 0.85, 0).fillRect(W / 2, y - 46, W / 2, 92);
+    g.fillStyle(0xc79a3e, 0.8).fillRect(W * 0.15, y - 46, W * 0.7, 1).fillRect(W * 0.15, y + 45, W * 0.7, 1);
+    const t1 = this.add.text(W / 2, y - 14, title, { fontFamily: FONT, fontSize: '40px', color: '#f6dc94', fontStyle: '600', stroke: '#04060e', strokeThickness: 5 }).setOrigin(0.5);
+    const t2 = this.add.text(W / 2, y + 24, sub, { fontFamily: FONT, fontSize: '19px', color: '#bfe8ff', stroke: '#04060e', strokeThickness: 3 }).setOrigin(0.5);
+    this.ui.add([g, t1, t2]);
+    const box = { active: true } as unknown as Phaser.GameObjects.GameObject;
+    this.labels.push({ kind: 'banner', o: box, r: { x: 0, y: y - 46, w: W, h: 92 } });
+    // 1.3 s (scene time) on screen, then the next one
+    this.bannerUntil = this.time.now + 1350;
+    [g, t1, t2].forEach(o => this.tweens.add({ targets: o, alpha: 0, delay: 900, duration: 400, onComplete: () => { o.destroy(); (box as { active: boolean }).active = false; } }));
   }
 
 }
