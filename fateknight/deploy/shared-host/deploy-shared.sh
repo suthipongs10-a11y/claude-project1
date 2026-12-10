@@ -74,7 +74,7 @@ complete() { [ -f "$REL/$1/server/dist/index.js" ] && [ -f "$REL/$1/public/index
 releases_newest_first() { for d in "$REL"/*/; do [ -f "$d/.deployed-at" ] && printf '%s %s\n' "$(cat "$d/.deployed-at")" "$(basename "$d")"; done | sort -rn | awk '{print $2}'; }
 
 restart_and_check() { # restart_and_check <id>
-  "$SYSTEMCTL" restart fateknight.service
+  "$SYSTEMCTL" restart fateknight.service 9>&-   # the unit must not inherit the deploy lock
   wait_healthy "$1"
 }
 
@@ -149,6 +149,7 @@ say "migrations ($ID)"
 as_app "$TARGET" "$NODE" dist/migrate.js | tee -a "$LOG" >&2 || { cleanup_new; die "migrations failed (each one is a transaction: the database is unchanged); the old release is still live"; }
 
 # ---------------------------------------------------------------- switch + restart + check
+OLD_PREV=$(previous_id)
 date +%s > "$TARGET/.deployed-at"
 switch_to "$ID"
 if [ -n "$BEFORE" ] && [ "$BEFORE" != none ] && [ "$BEFORE" != "$ID" ]; then ln -sfn "$REL/$BEFORE" "$OPT/previous"; fi
@@ -163,6 +164,7 @@ else
     say "rolling back to $BEFORE"
     switch_to "$BEFORE"
     rm -f "$TARGET/.deployed-at"
+    if [ -n "$OLD_PREV" ] && complete "$OLD_PREV"; then ln -sfn "$REL/$OLD_PREV" "$OPT/previous"; else rm -f "$OPT/previous"; fi
     if restart_and_check "$BEFORE"; then
       say "rolled back: $BEFORE is live again"
       if [ "$NEW" = 1 ]; then rm -rf "$TARGET"; say "removed the failed release $ID (the tarball is unchanged)"; fi
