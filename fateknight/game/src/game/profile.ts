@@ -71,6 +71,8 @@ export interface Profile {
   stones: Record<string, number>;
   /** once-only stone rewards already paid: source key -> family given (game/stones.ts) */
   stoneGrants: Record<string, string>;
+  /** tower events met lately, oldest first (game/events.ts: they weigh less in the next maps) */
+  evSeen?: string[];
 }
 
 /** the training grounds part of the save (game/training.ts owns the rules) */

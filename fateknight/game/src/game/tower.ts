@@ -12,6 +12,10 @@ import { bonusFor, canFight, commitRng, gearFxFor, knight, nextId, reliefIfNeede
 import { earnToken } from './training';
 import { STRETCHES, stretchCycle, stretchOf, type BossPreview } from './stretches';
 import { bossFirstStone, bossRepeatStone } from './stones';
+import { applyBoons, ensureHp, eventCtx, eventDef, markSeen, memberKnight, pickEvent, type EventChoice, type EventDef } from './events';
+import type { KnightRec } from './profile';
+export { EVENTS, choiceLock } from './events';
+export type { EventChoice, EventDef };
 
 export const TOP_FLOOR = 10;
 export const CAMP_FLOOR = 5;
@@ -56,8 +60,10 @@ export const NODE_TH: Record<NodeKind, { name: string; icon: string; desc: strin
   recovery: { name: 'กู้ของผู้ล่วงลับ', icon: '✝', desc: 'สู้ศัตรูชั้นยอดเพื่อนำอุปกรณ์คืน' },
 };
 
-export interface MapNode { kind: NodeKind; enc?: string; cacheId?: string; event?: string }
-export interface RunMember { uuid: string; slot: number; hp?: number; maxHp?: number; ddUsed: boolean; fallen: boolean }
+/** `chain`: this event node carries a follow-up placed by an earlier event of the run (events.ts) */
+export interface MapNode { kind: NodeKind; enc?: string; cacheId?: string; event?: string; chain?: boolean }
+/** `guest`: a knight who joined from an event for this run only (RunState.guest, not in the roster) */
+export interface RunMember { uuid: string; slot: number; hp?: number; maxHp?: number; ddUsed: boolean; fallen: boolean; guest?: boolean }
 
 export interface RunState {
   seed: string;
@@ -78,7 +84,16 @@ export interface RunState {
   done?: 'cleared' | 'retreated' | 'wiped';
   /** standing at a camp (after a mini-boss): retreat is free */
   camp?: boolean;
+  /** run-long boons and curses from events (events.ts BOONS ids; duplicates stack) */
+  boons?: string[];
+  /** chain flags set by events: flag -> floor it was set on */
+  flags?: Record<string, number>;
+  /** a knight travelling with the party for this run only (events.ts) */
+  guest?: KnightRec;
 }
+
+/** a run member's knight: the roster knight, or the run's guest */
+export const runKnight = (p: Profile, uuid: string) => (p.run ? memberKnight(p, p.run, uuid) : knight(p, uuid));
 
 // ------------------------------------------------------------------ map
 /** GDD ch.15 floor template: 1 normal, 2 branch, 3 normal/elite, 4 shop/rest, 5 mini-boss + camp,
@@ -87,14 +102,18 @@ export interface RunState {
 export function genMap(r: Rng, p: Profile, base = 0): MapNode[][] {
   const st = stretchOf(base + 1);
   const enc = (f: number) => r.pick(st.enc[f]);
+  // one draw per event node (as the old flat pick): weighted by zone, floor, rarity, party, no repeats (events.ts)
+  const party = p.formation.map(u => (u ? knight(p, u) : undefined)).filter(k => k && canFight(k)).map(k => k!.classId);
+  const used = new Set<string>();
+  const ev = (l: number) => pickEvent(r.next(), p, base, l, party, used);
   const map: MapNode[][] = [
     [{ kind: 'battle', enc: enc(1) }],
-    [{ kind: 'battle', enc: enc(2) }, { kind: 'event', event: r.pick(EVENT_IDS) }],
+    [{ kind: 'battle', enc: enc(2) }, { kind: 'event', event: ev(2) }],
     [{ kind: 'battle', enc: enc(3) }, { kind: 'elite', enc: enc(3) }],
-    [{ kind: 'rest' }, { kind: 'shop' }, { kind: 'event', event: r.pick(EVENT_IDS) }],
+    [{ kind: 'rest' }, { kind: 'shop' }, { kind: 'event', event: ev(4) }],
     [{ kind: 'boss', enc: st.miniBoss }],
     [{ kind: 'elite', enc: enc(6) }, { kind: 'battle', enc: enc(6) }],
-    [{ kind: 'event', event: r.pick(EVENT_IDS) }, { kind: 'battle', enc: enc(7) }],
+    [{ kind: 'event', event: ev(7) }, { kind: 'battle', enc: enc(7) }],
     [{ kind: 'battle', enc: enc(8) }, { kind: 'elite', enc: enc(8) }],
     [{ kind: 'rest' }, { kind: 'shop' }],
     [{ kind: 'boss', enc: st.bigBoss }],
@@ -142,12 +161,14 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
     case 'battle': case 'elite': case 'boss': case 'recovery': {
       run.camp = false; run.gearOk = false;
       const enc = ENCOUNTERS.find(e => e.id === node.enc)!;
-      const party = run.members.filter(m => !m.fallen).map(m => {
-        const k = knight(p, m.uuid)!;
+      const party = run.members.filter(m => !m.fallen && runKnight(p, m.uuid)).map(m => {
+        const k = runKnight(p, m.uuid)!;
         return { knight: k, slot: m.slot, hp: m.hp, deathsDoorUsed: m.ddUsed, bonus: bonusFor(p, k), gearFx: gearFxFor(p, k) };
       });
       const fams = party.map(x => x.knight.classId);
-      for (const x of party) applySynergies(x.bonus, fams);
+      // run boons/curses from events; "big boss only" ones count on the stretch's last floor
+      const bigBoss = node.kind === 'boss' && localFloor(run.floor) === TOP_FLOOR;
+      for (const x of party) { applySynergies(x.bonus, fams); applyBoons(run, x.bonus, bigBoss); }
       // elites/recovery guards fight at a deeper stat tier (+4 floors ~ +20% stats)
       const tier = node.kind === 'elite' || node.kind === 'recovery' ? run.floor + 4 : run.floor;
       const state = createBattle(party, enc, tier, `${run.seed}-f${run.floor}-${node.kind}`);
@@ -230,52 +251,18 @@ export function leaveShop(p: Profile) {
   run.floor++;
 }
 
-// ------------------------------------------------------------------ events (GDD ch.16 subset)
-export interface EventChoice { label: string; preview: string; can?: (p: Profile) => boolean; apply: (p: Profile, r: Rng) => string }
-export interface EventDef { id: string; title: string; text: string; choices: EventChoice[] }
-
-const hurtAll = (run: RunState, pct: number) => { for (const m of livingMembers(run)) { const max = m.maxHp ?? 0; if (max) m.hp = Math.max(1, (m.hp ?? max) - Math.floor(max * pct)); } };
-const healAll = (run: RunState, pct: number) => { for (const m of livingMembers(run)) { const max = m.maxHp ?? 0; if (max) m.hp = Math.min(max, (m.hp ?? max) + Math.floor(max * pct)); } };
-
-export const EVENTS: EventDef[] = [
-  { id: 'shrine', title: 'ศาลเจ้าที่ถูกลืม', text: 'ศาลหินเก่าคลุมด้วยมอส แสงอุ่นลอดผ่านรอยแตก มีที่วางเครื่องบูชา',
-    choices: [
-      { label: 'ถวาย 40 Gold', preview: 'Gold ในคลัง −40 • ทีมฟื้น HP 35%', can: p => p.res.gold >= 40, apply: p => { p.res.gold -= 40; healAll(p.run!, 0.35); return 'แสงอุ่นโอบทีม บาดแผลสมานลง'; } },
-      { label: 'เดินผ่านไป', preview: 'ไม่มีอะไรเกิดขึ้น', apply: () => 'คุณทิ้งศาลไว้เบื้องหลัง' },
-    ] },
-  { id: 'chest', title: 'หีบต้องสาป', text: 'หีบเหล็กดำพันด้วยโซ่หนาม กลิ่นเลือดจาง ๆ ลอยออกมา',
-    choices: [
-      { label: 'ง้างเปิด', preview: 'ได้อุปกรณ์ระดับหายาก • ทุกคนเสีย HP 15%', apply: (p, r) => {
-        const it = rollItem(r, nextId(p, 'i'), p.run!.floor, 'boss', undefined, 2);
-        p.run!.items.push(it); hurtAll(p.run!, 0.15); return `ได้ ${it.name} แต่หนามบาดทุกคน`; } },
-      { label: 'ไม่แตะต้อง', preview: 'ปลอดภัย', apply: () => 'บางสิ่งควรถูกปิดไว้' },
-    ] },
-  { id: 'altar', title: 'แท่นบูชาเลือด', text: 'แท่นหินจารึกคำสาบาน รอยเลือดแห้งเป็นทางไหลลงร่องสลัก',
-    choices: [
-      { label: 'กรีดเลือดถวาย', preview: 'ทุกคนเสีย HP 20% • ได้ EXP Crystal 2', apply: p => { hurtAll(p.run!, 0.2); p.run!.loot.expCrystals += 2; return 'แท่นรับเลือดและคืนผลึกความรู้'; } },
-      { label: 'ปฏิเสธ', preview: 'ไม่มีอะไรเกิดขึ้น', apply: () => 'คุณไม่ทำสัญญากับสิ่งที่ไม่รู้จัก' },
-    ] },
-  { id: 'wagon', title: 'เกวียนเสบียง', text: 'เกวียนพลิกคว่ำข้างทาง ของบางส่วนยังใช้ได้ แต่ขนไปได้อย่างเดียว',
-    choices: [
-      { label: 'ขวดยา', preview: 'ทีมฟื้น HP 30%', apply: p => { healAll(p.run!, 0.3); return 'ทุกคนได้พักดื่มยา'; } },
-      { label: 'แร่เหล็ก', preview: 'แร่ +6', apply: p => { p.run!.loot.ore += 6; return 'ได้แร่ 6 ก้อน'; } },
-      { label: 'หินวิญญาณ', preview: 'หินวิญญาณ +40', apply: p => { p.run!.loot.shards += 40; return 'ได้หินวิญญาณ 40'; } },
-    ] },
-  { id: 'wounded', title: 'อัศวินบาดเจ็บ', text: 'อัศวินจากกองอื่นนอนพิงต้นไม้ เขาขอความช่วยเหลือและเสนอตราเรียกกลับเป็นค่าตอบแทน',
-    choices: [
-      { label: 'ช่วยพาไปที่ปลอดภัย', preview: 'ทุกคนเสีย HP 10% • ได้ Recall Seal 1', apply: p => { hurtAll(p.run!, 0.1); p.res.recallSeals++; return 'เขามอบ Recall Seal ให้อย่างซาบซึ้ง'; } },
-      { label: 'ทิ้งไว้', preview: 'ไม่มีอะไรเกิดขึ้น', apply: () => 'เสียงไอของเขาค่อย ๆ จางหาย' },
-    ] },
-];
-const EVENT_IDS = EVENTS.map(e => e.id);
-
+// ------------------------------------------------------------------ events (GDD ch.16: catalogue and rules in events.ts)
 export function eventChoose(p: Profile, idx: number): string {
   const run = p.run!;
-  const ev = EVENTS.find(e => e.id === run.event?.id)!;
+  const ev: EventDef = eventDef(run.event?.id);
   const c = ev.choices[idx];
-  if (c.can && !c.can(p)) return 'ทำไม่ได้';
+  if (!c) return 'ไม่มีทางเลือกนี้';
+  const ctx = eventCtx(p);
+  if (c.need?.(ctx)) return 'ทำไม่ได้';
+  ensureHp(p, run); // before the first battle the party's max HP is not known yet
   const r = new Rng(seedState(`${run.seed}-ev${run.floor}`));
-  const msg = c.apply(p, r);
+  const msg = c.apply(ctx, r);
+  markSeen(p, ev.id);
   run.log.push(`ชั้น ${run.floor}: ${ev.title} — ${msg}`);
   run.event = undefined;
   run.camp = false; run.gearOk = false;
@@ -315,7 +302,7 @@ export function finishBattle(p: Profile): BattleReport {
   for (const m of run.members) {
     if (m.fallen) continue;
     const u = s.units.find(x => x.knightUuid === m.uuid);
-    const k = knight(p, m.uuid);
+    const k = runKnight(p, m.uuid);
     if (!u || !k) continue;
     // career stats (per person, GDD ch.19)
     k.career.encounters++;
@@ -330,7 +317,8 @@ export function finishBattle(p: Profile): BattleReport {
     m.ddUsed = u.deathsDoor;
     if (!u.alive) {
       m.fallen = true;
-      rep.fallen.push(fall(p, k, floor, causeOf(s)));
+      // a guest has no grave, legacy or gear: they simply fall out of the party
+      rep.fallen.push(m.guest ? { name: `${k.name} (ผู้ร่วมทาง)`, legacy: 0 } : fall(p, k, floor, causeOf(s)));
     }
   }
 
@@ -365,7 +353,8 @@ export function finishBattle(p: Profile): BattleReport {
     const team = Math.round(battleExp(floor, kind) * (1 + 0.1 * (p.research.fallen_lessons ?? 0)));
     rep.exp = alive.length ? Math.floor(team / alive.length) : 0;
     for (const m of alive) {
-      const k = knight(p, m.uuid)!;
+      const k = runKnight(p, m.uuid);
+      if (!k) continue;
       const up = grantExp(k, rep.exp);
       if (up) rep.levelUps.push(`${k.name} → Lv.${k.level}`);
       // short breather between floors

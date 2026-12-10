@@ -5,7 +5,7 @@ import { enhanceCost } from '../src/core/items';
 import { expToNext, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, summonOne, type Pity } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
 import { retireMany, barracksNext, bonusFor, expandBarracks, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
-import { canChangeGear, chooseNode, closeEvent, closeRun, closeShop, eventChoose, EVENTS, finishBattle, floorName, floorNodes, leaveShop, maxStartBase, retreat, retreatPreview, shopBuy, startRun } from '../src/game/tower';
+import { canChangeGear, choiceLock, chooseNode, closeEvent, closeRun, closeShop, eventChoose, EVENTS, finishBattle, floorName, floorNodes, leaveShop, maxStartBase, retreat, retreatPreview, shopBuy, startRun } from '../src/game/tower';
 
 /** auto-pilot a whole climb: first option on every floor, resolve dialogs */
 function climb(p: Profile) {
@@ -18,7 +18,7 @@ function climb(p: Profile) {
     const pick = Math.max(0, opts.findIndex(n => n.kind !== 'shop'));
     chooseNode(p, pick);
     if (run.battle) { simulate(run.battle.state); finishBattle(p); }
-    else if (run.event) eventChoose(p, run.event ? 0 : 0);
+    else if (run.event) eventChoose(p, Math.max(0, [0, 1, 2, 3].findIndex(i => !choiceLock(p, i)))); // first open choice
     else if (run.shop) leaveShop(p);
   }
   return p.run?.done;
