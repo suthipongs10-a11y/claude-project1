@@ -51,6 +51,7 @@ import { battleClaim } from '../net/authority';
 import { hasArt, itemImg } from './forgeArt';
 import { charmUseful, failText, glowTier, plusMulOf, REFINE, refineCost, safeCap, type RefineOre } from '../core/refine';
 import { itemDescEl, powerEl, QCSS } from './itemUi';
+import { whoCanUseEl } from './whoCanUse';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
@@ -574,7 +575,9 @@ export class App {
       h('div.ib', {},
         itemDescEl(it, { compare, setWorn: sc?.n, setTier: sc?.tier, ranges }),
         who ? h('div.dim', {}, `ใส่อยู่: ${who.name}`) : null,
-        extra));
+        extra,
+        // not in a knight's own slot picker (compare given): there the knight is already chosen
+        compare === undefined ? whoCanUseEl(this, it, (sp, size) => portrait(sp, 1, size), () => { if (this.modal) this.refreshModal?.(); else this.render(); }) : null));
   }
 
   // ------------------------------------------------------------------ tower gate + formation
@@ -1596,6 +1599,7 @@ export class App {
       result,
       gone ? null : stats,
       gone ? null : powerLine(sel.power, sel.quality, true),
+      gone ? null : whoCanUseEl(this, sel, (sp, size) => portrait(sp, 1, size), () => this.render()),
       gone ? null : this.refineBox(sel, later, t),
       gone ? null : h('div.fg-btns' + later, { style: t },
         sel.plus < PLUS_CAP ? h('button.primary.big', { disabled: !!enhanceReason(p, sel, this.refineCharm) || !!fx, onclick: () => this.doEnhance(sel) }, `⚒ ตีบวก +${sel.plus + 1}`) : null,
