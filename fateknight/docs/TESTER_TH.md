@@ -34,11 +34,14 @@
 - `?mode=iso&floor=N&boss=1` — เปิดลานประลอง (ทดลอง) ชั้น N ทันที (`boss=1` บังคับบอส, `boss=0` ไม่มีบอส) — ปุ่ม "ลองโหมดลานประลอง (ทดลอง)" หน้าหอคอยยังอยู่ในบิลด์ผู้เล่นตามปกติ
 - `?sky=winter-snow-night`, `?sky=christmas` — ดูท้องฟ้าหอคอยตามฤดู/อากาศ/วันพิเศษ
 - `?safe=t,r,b,l` — จำลองขอบจอปลอดภัย (px) ของมือถือ
+- `?gallery=skillfx` (เพิ่ม `&fam=holy&from=3` ได้) — แกลเลอรีเอฟเฟกต์สกิล: อัศวินทุกคนใช้สกิลและท่าไม้ตายใส่หุ่นซ้อมทีละตระกูล พร้อมตราประจำตัวและลายเซ็นเอฟเฟกต์ (ดู `docs/SKILL_FX_SIGNATURES_TH.md`)
 
 ## คำสั่งใน console (`window.__app`)
 
 - `__app.debugSummon([7])`, `__app.debugSummon([0,1,2,3,4,5,6,7,1,0], ['K001', ...])` — เล่นฉากอัญเชิญด้วยผลสมมุติ ไม่แตะเซฟและ RNG
 - `__app.tourneyWarp('next' | 'end' | 'off')` — ข้ามนาฬิกางานประลอง (ออฟไลน์): ช่วงถัดไป / จบงาน / กลับเวลาจริง
+- `__app.skillGallery('holy')`, `__app.galleryOne('K031', 'ult')`, `__app.stopGallery()` — แกลเลอรีเอฟเฟกต์สกิล
+- `__app.benchLane(['K001',...], ['K011',...])`, `__app.benchBrawl([[...], ...])` — ดูการต่อสู้ระหว่างอัศวินที่เลือก (เลนแบบอารีน่า / ศึกตะลุมบอนแบบลาน) เป็นภาพย้อนหลัง ไม่แตะเซฟ
 - `__app.debugSky({ season, weather, time, event })`, `__app.debugSky({ at: '2026-12-25T20:00' })`, `__app.debugSky(null)`
 
 ส่วนที่ไม่ใช่ทางลัดยังอยู่ในทุกบิลด์ (Playwright ใช้): `__app.p`, `__app.game`, `__app.setTab`, `__app.pickNode`, `__app.closeModal`, `__app.launchIso`

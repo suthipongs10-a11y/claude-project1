@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import kitManifest from '../../public/assets/vfx/kits/kits.json';
 import type { KitPart } from '../core/data';
+import { KIT_FAMILIES, KIT_PAL, type KitFamily } from './kitPal';
+
+export { KIT_FAMILIES, KIT_PAL, type KitFamily };
 
 /**
  * Family FX kits (presentation only, never touches the simulation or its rng).
@@ -18,9 +21,6 @@ import type { KitPart } from '../core/data';
  * and slow-motion, so effects stay in step with the fight at any speed.
  */
 
-export const KIT_FAMILIES = ['dragon', 'martial', 'guardian', 'ranged', 'holy', 'dark', 'arcane',
-  'elemental', 'assassin', 'beast', 'spirit', 'summoner', 'mounted', 'eastern', 'mechanical', 'cosmic', 'strategic', 'mythical'] as const;
-export type KitFamily = (typeof KIT_FAMILIES)[number];
 /** the seven families painted first; every other family borrows one of these until its own six images exist */
 const BASE_KITS: readonly KitFamily[] = ['dragon', 'martial', 'guardian', 'ranged', 'holy', 'dark', 'arcane'];
 /** which painted kit a family borrows until its own set is imported (closest look) */
@@ -29,28 +29,6 @@ const KIT_BORROW: Partial<Record<KitFamily, KitFamily>> = {
   eastern: 'martial', mechanical: 'guardian', cosmic: 'arcane', strategic: 'guardian', mythical: 'dragon',
 };
 export const KIT_PARTS: KitPart[] = ['strike', 'burst', 'guard', 'bless', 'bind', 'ult'];
-
-/** a = main colour, b = accent (also used for motes / flashes) */
-export const KIT_PAL: Record<KitFamily, { a: number; b: number }> = {
-  dragon: { a: 0xff5a1e, b: 0xffc850 },     // molten orange-red + gold
-  martial: { a: 0xd8e2f4, b: 0xff2a48 },    // steel silver + crimson
-  guardian: { a: 0xffd060, b: 0xf4efe2 },   // gold + stone white
-  ranged: { a: 0x3ad890, b: 0xfff0a0 },     // emerald + pale gold
-  holy: { a: 0xfff2c0, b: 0x7fc8ff },       // white-gold + sky blue
-  dark: { a: 0x9a3ae0, b: 0xff2040 },       // violet-black + blood red
-  arcane: { a: 0x4aa8ff, b: 0xb47cff },     // electric blue + violet
-  elemental: { a: 0xff8a30, b: 0x6ad8ff },  // fire orange + frost cyan
-  assassin: { a: 0x5a4aff, b: 0xd0e0ff },   // indigo shadow + pale moonlight
-  beast: { a: 0xc88a40, b: 0x90e060 },      // amber fur + wild green
-  spirit: { a: 0x6af0d8, b: 0xd8c8ff },     // spectral teal + pale lilac
-  summoner: { a: 0xb060ff, b: 0x60f0c0 },   // violet sigil + jade
-  mounted: { a: 0xe8c070, b: 0xff6040 },    // banner gold + charge red
-  eastern: { a: 0xff4050, b: 0xf0e0b0 },    // lacquer red + rice-paper cream
-  mechanical: { a: 0xffa030, b: 0x60d0ff },  // brass + electric blue
-  cosmic: { a: 0x6a60ff, b: 0xfff0ff },     // nebula violet + starlight
-  strategic: { a: 0x60a0ff, b: 0xffd870 },  // command blue + gold
-  mythical: { a: 0xff60c0, b: 0xffe080 },   // prismatic rose + gold
-};
 
 /** painted parts listed by kits.json: { family: { part: [w, h] } } */
 const PAINTED = kitManifest as unknown as Partial<Record<KitFamily, Partial<Record<KitPart, [number, number]>>>>;
@@ -110,6 +88,12 @@ export class FxKit {
   constructor(private scene: Phaser.Scene, private layer: Phaser.GameObjects.Layer) {}
 
   private get tw() { return this.scene.tweens; }
+
+  /**
+   * body scale of the scene's units relative to the lane battle's knights (1 there). The iso field draws its units
+   * at about half that size, so it sets this to shrink every part and the offsets the parts are placed at.
+   */
+  body = 1;
 
   /** skill-tree branch look (KitFx.tint / size) applied to every part built while it is set (see styled) */
   private look?: { tint?: number; size?: number };
@@ -200,6 +184,7 @@ export class FxKit {
     const dx = to[0] - from[0], dy = to[1] - from[1];
     const flip = dx < 0;
     const ang = Math.atan2(dy, Math.abs(dx)) * (flip ? -1 : 1);
+    size *= this.body;
     if (breath) {
       const len = Math.max(40, Math.hypot(dx, dy) + 20);
       const box = this.part(fam, 'strike');
@@ -229,13 +214,14 @@ export class FxKit {
   /** projectile body for ranged kit skills: the strike part, moved by the battle scene */
   projectile(fam: KitFamily, x: number, y: number, size = 1) {
     const box = this.part(fam, 'strike')!;
-    box.setPosition(x, y).setScale(0.34 * size);
+    box.setPosition(x, y).setScale(0.34 * size * this.body);
     // rotation is set by the scene from the path; flipX handled by rotation (scene rotates by atan2)
     return { obj: box as unknown as Phaser.GameObjects.Image, done: () => this.tw.add({ targets: box, alpha: 0, duration: 90, onComplete: () => this.kill(box) }) };
   }
 
   /** burst: pop + white flash + an expanding shockwave ring */
   burst(fam: KitFamily, x: number, y: number, size = 1, dur = 320) {
+    size *= this.body;
     const box = this.part(fam, 'burst');
     if (box) {
       box.setPosition(x, y).setScale(0.12 * size).setRotation(((x * 13) % 7) * 0.2);
@@ -263,8 +249,8 @@ export class FxKit {
     if (old) { this.lasting.delete(key); this.crackOut(old.box); }
     const box = this.part(fam, 'guard');
     if (!box) return;
-    const s = (p.boss ? 0.62 : 0.4);
-    box.setPosition(p.x + p.face * 13, p.y - (p.boss ? 34 : 22)).setScale(s * 1.6, s * 1.6).setAlpha(0).setDepth(p.y + 2);
+    const B = this.body, s = (p.boss ? 0.62 : 0.4) * B;
+    box.setPosition(p.x + p.face * 13 * B, p.y - (p.boss ? 34 : 22) * B).setScale(s * 1.6, s * 1.6).setAlpha(0).setDepth(p.y + 2);
     this.tw.add({ targets: box, scaleX: s * 0.8, scaleY: s, alpha: 0.9, duration: 110, ease: 'Back.easeOut' });
     const L: Lasting = { box, unit, kind: 'guard', key, baseScale: s };
     this.lasting.set(key, L);
@@ -305,8 +291,9 @@ export class FxKit {
   /** bless: descends onto the unit from above, then motes rise off it */
   bless(fam: KitFamily, p: KitPos, dur = 520) {
     const box = this.part(fam, 'bless');
-    const top = p.y - (p.boss ? 110 : 70), mid = p.y - (p.boss ? 40 : 26);
-    const s = p.boss ? 0.6 : 0.42;
+    const B = this.body;
+    const top = p.y - (p.boss ? 110 : 70) * B, mid = p.y - (p.boss ? 40 : 26) * B;
+    const s = (p.boss ? 0.6 : 0.42) * B;
     if (box) {
       box.setPosition(p.x, top).setScale(s).setAlpha(0).setDepth(p.y + 3);
       this.tw.add({ targets: box, y: mid, alpha: 1, duration: dur * 0.4, ease: 'Cubic.easeOut' });
@@ -315,10 +302,10 @@ export class FxKit {
     const pal = KIT_PAL[fam], n = this.live < CAP ? 5 : 2;
     for (let i = 0; i < n; i++) {
       const key = crispOr(MOTIF[fam].mote);
-      const m = this.scene.add.image(p.x + (i - 2) * 5, p.y - 4, key).setBlendMode(ADD).setTint(i % 2 ? pal.a : pal.b).setDepth(p.y + 3);
-      if (key.startsWith('x_')) m.setTintMode(Phaser.TintModes.OVERLAY).setDisplaySize(6, key === 'x_tongue' ? 12 : 6); else m.setScale(0.14);
+      const m = this.scene.add.image(p.x + (i - 2) * 5 * B, p.y - 4 * B, key).setBlendMode(ADD).setTint(i % 2 ? pal.a : pal.b).setDepth(p.y + 3);
+      if (key.startsWith('x_')) m.setTintMode(Phaser.TintModes.OVERLAY).setDisplaySize(6 * B, (key === 'x_tongue' ? 12 : 6) * B); else m.setScale(0.14 * B);
       this.layer.add(m);
-      this.tw.add({ targets: m, y: p.y - 40 - (i % 3) * 10, alpha: 0, delay: dur * 0.3 + i * 50, duration: 600, ease: 'Sine.easeOut', onComplete: () => m.destroy() });
+      this.tw.add({ targets: m, y: p.y - (40 + (i % 3) * 10) * B, alpha: 0, delay: dur * 0.3 + i * 50, duration: 600, ease: 'Sine.easeOut', onComplete: () => m.destroy() });
     }
   }
 
@@ -332,7 +319,7 @@ export class FxKit {
     if (old) { this.lasting.delete(key); this.kill(old.box); }
     const box = this.part(fam, 'bind');
     if (!box) return;
-    const s = (p.boss ? 0.8 : 0.48);
+    const s = (p.boss ? 0.8 : 0.48) * this.body;
     box.setPosition(p.x, p.y).setDepth(p.y - 3).setScale(s * 1.5, s * 1.5 * 0.38).setAlpha(0);
     this.tw.add({ targets: box, scaleX: s, scaleY: s * 0.38, alpha: 1, duration: 160, ease: 'Back.easeOut' });
     for (const c of box.list as Phaser.GameObjects.Image[]) this.tw.add({ targets: c, rotation: c.rotation + Math.PI * 2 * p.face, duration: 2400, repeat: -1 });
@@ -357,7 +344,7 @@ export class FxKit {
       const p = pos(L.unit);
       if (!p) { this.lasting.delete(L.key); this.kill(L.box); continue; }
       if (L.kind === 'bind') L.box.setPosition(p.x, p.y).setDepth(p.y - 3);
-      else L.box.setPosition(p.x + p.face * 13, p.y - (p.boss ? 34 : 22)).setDepth(p.y + 2);
+      else L.box.setPosition(p.x + p.face * 13 * this.body, p.y - (p.boss ? 34 : 22) * this.body).setDepth(p.y + 2);
     }
   }
 
@@ -369,9 +356,9 @@ export class FxKit {
   ult(fam: KitFamily, p: KitPos, holdMs: number, target?: [number, number]) {
     const box = this.part(fam, 'ult');
     if (!box) return;
-    const s = p.boss ? 1.3 : 0.9;
-    const cy = p.y - 44;
-    box.setPosition(p.x - p.face * 6, cy + 20).setScale(0.3 * (p.face < 0 ? -1 : 1), 0.3).setAlpha(0).setDepth(p.y - 1);
+    const B = this.body, s = (p.boss ? 1.3 : 0.9) * B;
+    const cy = p.y - 44 * B;
+    box.setPosition(p.x - p.face * 6 * B, cy + 20 * B).setScale(0.3 * (p.face < 0 ? -1 : 1), 0.3).setAlpha(0).setDepth(p.y - 1);
     this.tw.add({ targets: box, y: cy, scaleX: s * (p.face < 0 ? -1 : 1), scaleY: s, alpha: 0.8, duration: Math.min(380, holdMs * 0.4), ease: 'Back.easeOut' });
     this.tw.add({ targets: box, scaleY: s * 1.06, duration: 220, yoyo: true, repeat: -1, delay: Math.min(380, holdMs * 0.4), ease: 'Sine.easeInOut' });
     this.scene.cameras.main.shake(Math.min(500, holdMs * 0.6), 0.0018);
@@ -379,7 +366,7 @@ export class FxKit {
     this.scene.tweens.addCounter({ from: 0, to: 1, duration: Math.max(1, holdMs * 0.82), onComplete: () => {
       this.tw.killTweensOf(box);
       if (target) {
-        this.tw.add({ targets: box, x: target[0], y: target[1] - 24, scaleX: s * 0.7 * (p.face < 0 ? -1 : 1), scaleY: s * 0.7, duration: Math.max(60, holdMs * 0.18), ease: 'Cubic.easeIn',
+        this.tw.add({ targets: box, x: target[0], y: target[1] - 24 * B, scaleX: s * 0.7 * (p.face < 0 ? -1 : 1), scaleY: s * 0.7, duration: Math.max(60, holdMs * 0.18), ease: 'Cubic.easeIn',
           onComplete: () => this.tw.add({ targets: box, alpha: 0, scaleX: box.scaleX * 1.6, scaleY: box.scaleY * 1.6, duration: 240, onComplete: () => this.kill(box) }) });
       } else {
         this.tw.add({ targets: box, alpha: 0, scaleX: box.scaleX * 1.5, scaleY: box.scaleY * 1.5, duration: 260, onComplete: () => this.kill(box) });

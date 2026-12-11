@@ -13,7 +13,11 @@ import { UI_FONT_STACK } from '../ui/font';
 import { BattleHud } from './BattleHud';
 import { SPRITES } from './BootScene';
 import { crispKey, crispScale, type CrispName } from './CrispTex';
-import { KIT_PAL, asFamily } from './FxKit';
+import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
+import { COL, Vfx } from './Vfx';
+import type { KitFx, SkillDef } from '../core/data';
+import { SigFx, TRAVEL_MS, type SigPos } from './sig/SigFx';
+import { KNIGHT_SIG, sigOf } from './sig/table';
 import { SKILL_TH } from './barks';
 import { facingAnim, type Facing } from './isoFacing';
 import { sheetMeta } from './sheets';
@@ -95,6 +99,10 @@ const ZONE_COL: Record<string, number> = { poison: 0x6cf04a, burn: 0xff7a2a, slo
 const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
   dark: 0xff2a48, poison: 0x7cf04a, bite: 0xff6a5a };
 const TELE = 0xff3a3a, TELE_HI = 0xffb070;
+/** the field's bodies against the lane battle's knights (the kit parts and their offsets shrink by this) */
+const ISO_BODY = 0.56;
+/** statuses a knight kit leaves as a lasting seal under the target (as in the lane battle) */
+const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence', 'doom', 'blind', 'fear', 'rot']);
 
 interface View {
   id: string;
@@ -113,6 +121,10 @@ interface View {
   alt: boolean;
   /** a jump (dive, hook, charge) is eased in from where the unit was drawn: offset in world px */
   jx: number; jy: number;
+  /** presentation-only motion (lunge, wind-up, knock-back: ox / oy; a leap's height: lift; a stagger: tilt in degrees) */
+  ox: number; oy: number; lift: number; tilt: number;
+  /** the wind-up was a leap: the strike lands it */
+  leaping?: boolean;
   flashUntil: number;
   /** last frame stamp the unit was seen in the state (views of units gone from it are let go) */
   seen: number;
@@ -160,6 +172,17 @@ export class IsoBattleScene extends Phaser.Scene {
   private pops: Pop[] = [];
   private words: Word[] = [];
   private projs = new Map<number, Phaser.GameObjects.Image>();
+  /** per-knight skill signatures (sig/SigFx.ts) and the travel shapes riding the projectiles */
+  private sig!: SigFx;
+  /** the lane battle's effects, brought to the field: family kits (sized to the field's smaller bodies) and the crisp
+   *  Vfx library (slashes, hits, heals, runes); a knight-kit projectile riding each orb */
+  private vfx!: Vfx;
+  private kit!: FxKit;
+  private kitMark = new Map<string, KitFamily>();
+  private kprojs = new Map<number, { obj: Phaser.GameObjects.Image; done: () => void }>();
+  /** hit-stop / slow-motion windows (real ms) and the last shake, as in the lane battle */
+  private hitstopUntil = 0; private slowUntil = 0; private shakeAt = 0;
+  private projSig = new Map<number, () => void>();
   private flashes: { shape: Shape; col: number; t0: number; dur: number }[] = [];
   private bolts: { pts: number[]; col: number; t0: number; dur: number }[] = [];
   private carry = { acc: 0 };
@@ -276,6 +299,13 @@ export class IsoBattleScene extends Phaser.Scene {
     this.bars = this.add.graphics().setDepth(9500);
     this.world.add([this.gnd, this.fxg, this.bars]);
     this.shadowTexture();
+    this.vfx = new Vfx(this, this.world);
+    this.kit = new FxKit(this, this.world);
+    this.kit.body = ISO_BODY;
+    this.kitMark.clear();
+    this.hitstopUntil = 0; this.slowUntil = 0; this.shakeAt = 0;
+    this.sig = new SigFx(this, this.world, { pos: id => this.spos(id) }, { up: y => y + 30, flat: () => -390, max: this.brawl ? 120 : 96 });
+    this.sig.prepare(this.st.units.filter(u => !u.minion && KNIGHT_SIG[u.defId]).map(u => u.defId));
 
     const cargoId = this.esc?.escort.cargo;
     this.hud = new BattleHud(this, this.ui, this.st, { title: this.init0.title, sub: this.init0.sub, ...(this.pvp || this.esc ? { safe: true, fallenWord: 'บาดเจ็บ' } : {}),
@@ -304,6 +334,11 @@ export class IsoBattleScene extends Phaser.Scene {
     this.freeViews = [];
     this.bursts = []; this.pops = []; this.words = [];
     this.projs.clear();
+    this.projSig.clear();
+    this.sig?.clear();
+    this.vfx?.clear();
+    this.kit?.clear();
+    this.kprojs.clear();
     this.flashes = []; this.bolts = [];
   }
 
@@ -321,11 +356,14 @@ export class IsoBattleScene extends Phaser.Scene {
 
   update(_t: number, deltaMs: number) {
     if (!this.st || this.leaving) return;
-    const scale = this.paused ? 0 : this.speed;
+    const now0 = this.time.now;
+    const factor = now0 < this.hitstopUntil ? 0.05 : now0 < this.slowUntil ? 0.35 : 1;
+    const scale = this.paused ? 0 : this.speed * factor;
     this.anims.globalTimeScale = scale || 0.0001;
     this.tweens.timeScale = scale || 0.0001;
+    this.vfx.update(scale);
     if (this.fighting && !this.paused && this.st.phase !== 'done') {
-      const step = Math.min(0.1, deltaMs / 1000) * this.speed;
+      const step = Math.min(0.1, deltaMs / 1000) * this.speed * factor;
       const ev = this.esc ? (questAdvance(this.esc, step, this.carry) as FieldEvent[]) : fieldAdvance(this.st, step, this.carry);
       for (const e of ev) this.handle(e);
       if ((this.st.phase as string) === 'done') {
@@ -342,10 +380,12 @@ export class IsoBattleScene extends Phaser.Scene {
       }
     }
     this.frame++;
-    const dt = this.paused ? 0 : Math.min(0.1, deltaMs / 1000) * this.speed;
+    const dt = this.paused ? 0 : Math.min(0.1, deltaMs / 1000) * this.speed * factor;
     this.sync();
+    this.kit.follow(id => this.kpos(id));
     this.drawGround();
     this.drawProjectiles();
+    this.sig.update(dt * 1000);
     this.tickFx(dt);
     this.hud.update(this.st);
     this.updatePlates();
@@ -617,11 +657,12 @@ export class IsoBattleScene extends Phaser.Scene {
       const shadow = this.add.image(0, 0, 'iso_shadow');
       const ring = this.add.image(0, 0, 'iso_ring');
       this.world.add([shadow, ring, spr]);
-      v = { id: '', spr, shadow, ring, sheet, anim: '', key: '', lockUntil: 0, dead: false, deadAt: 0, scale: 1, h: 30, alt: false, jx: 0, jy: 0,
+      v = { id: '', spr, shadow, ring, sheet, anim: '', key: '', lockUntil: 0, dead: false, deadAt: 0, scale: 1, h: 30, alt: false, jx: 0, jy: 0, ox: 0, oy: 0, lift: 0, tilt: 0,
         flashUntil: 0, seen: 0, x: 0, y: 0, side: 'e', boss: false, elite: false, minion: false, knight: false, words: {}, on: new Set() };
     }
     const meta = SPRITES[sheet];
     v.id = u.id; v.sheet = sheet; v.anim = ''; v.key = ''; v.lockUntil = 0; v.dead = false; v.deadAt = 0; v.act = undefined; v.jx = 0; v.jy = 0;
+    this.tweens.killTweensOf(v); v.ox = 0; v.oy = 0; v.lift = 0; v.tilt = 0; v.leaping = false; v.spr.setAngle(0);
     v.side = u.side; v.boss = u.boss; v.elite = !!u.elite; v.minion = !!u.minion; v.words = {}; v.on.clear();
     v.knight = !!u.knightUuid && !u.minion;
     v.cart = undefined;
@@ -706,8 +747,9 @@ export class IsoBattleScene extends Phaser.Scene {
       }
       // jumps ease in from where the unit was drawn
       v.jx *= 0.82; v.jy *= 0.82;
-      const x = v.x + v.jx, y = v.y + v.jy;
-      v.spr.setPosition(x, y).setDepth(y + (v.boss ? 0.5 : 0));
+      const x = v.x + v.jx + v.ox, y = v.y + v.jy + v.oy;
+      v.spr.setPosition(x, y - v.lift).setDepth(y + (v.boss ? 0.5 : 0) + (v.lift > 4 ? 12 : 0));
+      if (!v.cart && !v.dead) v.spr.setAngle(v.tilt);
       v.shadow.setPosition(x, y).setDepth(-400);
       v.ring.setPosition(x, y).setDepth(-399);
       if (v.cart) { this.syncCart(v, u, x, y, now); continue; }
@@ -957,12 +999,24 @@ export class IsoBattleScene extends Phaser.Scene {
         img = this.add.image(0, 0, crispKey('orb')).setBlendMode(Phaser.BlendModes.ADD).setTint(FX_COL[sk?.fx ?? 'arrow'] ?? 0xffffff).setScale(crispScale(this, 'orb', 6));
         this.world.add(img);
         this.projs.set(p.id, img);
+        const u = this.unit(p.src);
+        const kp = u ? this.kitOf(u, p.skill) : undefined;
+        if (u && kp?.k.travel && this.loud(p.src, p.tgt)) {
+          const pr = this.kit.styled(this.kitLook(u, kp.k, 0.8), () => this.kit.projectile(kp.fam, src.x, src.y - src.h * 0.55, kp.sk.ultimate ? 1.3 : 1));
+          this.kprojs.set(p.id, pr);
+          img.setScale(crispScale(this, 'orb', 4));
+          this.vfx.flare(src.x, src.y - src.h * 0.55, KIT_PAL[kp.fam].a, 0.25, 140);
+        }
+        if (this.sigSkill(u, p.skill)) this.projSig.set(p.id, this.sig.ride(u!.defId, p.skill, p.src, img, p.tgt, p.dur * 1000, this.lite(u!)));
       }
       const k = Math.min(1, p.t / p.dur);
       const x = src.x + (tgt.x - src.x) * k, y = src.y - src.h * 0.55 + (tgt.y - tgt.h * 0.5 - (src.y - src.h * 0.55)) * k - Math.sin(k * Math.PI) * 10;
-      img.setPosition(x, y).setDepth(y + 40).setData('seen', seen);
+      const prev = img.getData('px') as [number, number] | undefined;
+      img.setPosition(x, y).setDepth(y + 40).setData('seen', seen).setData('px', [x, y]);
+      const kp = this.kprojs.get(p.id);
+      if (kp) kp.obj.setPosition(x, y).setRotation(prev ? Math.atan2(y - prev[1], x - prev[0]) || kp.obj.rotation : Math.atan2(tgt.y - src.y, tgt.x - src.x));
     }
-    for (const [id, img] of this.projs) if (img.getData('seen') !== seen) { img.destroy(); this.projs.delete(id); }
+    for (const [id, img] of this.projs) if (img.getData('seen') !== seen) { img.destroy(); this.projs.delete(id); this.projSig.get(id)?.(); this.projSig.delete(id); this.kprojs.get(id)?.done(); this.kprojs.delete(id); }
   }
 
   // ------------------------------------------------------------------ events
@@ -977,6 +1031,9 @@ export class IsoBattleScene extends Phaser.Scene {
         const u = this.unit(e.unit);
         if (u && !u.action && now >= v.lockUntil && this.hasAnim(v, 'hit') && (v.knight || v.elite || Math.random() < 0.35)) { this.playAnim(v, u, 'hit', true); v.lockUntil = now + 220; }
         const knight = v.knight || !!v.cart;
+        this.isoHit(v, e);
+        const src = e.skill && !e.dot ? this.unit(e.source) : undefined;
+        if (src && this.sigSkill(src, e.skill)) this.sig.hit(src.defId, e.skill!, src.id, v.id, { crit: e.crit, lite: this.lite(src) });
         if (this.brawl) {
           // a brawl: the player's own fights show every blow (small ones merged into a running number); the other
           // teams' fights only their crits and big blows, so forty knights never bury the floor in numbers
@@ -999,6 +1056,7 @@ export class IsoBattleScene extends Phaser.Scene {
       }
       case 'heal': {
         const v = this.views.get(e.unit), u = this.unit(e.unit);
+        if (v && u && e.amount >= u.maxHp * 0.03 && this.loud(e.unit) && !v.cart) { const [x, y] = this.feet(v); this.vfx.pillar(x, y, COL.heal, 7, 30, 460); this.burst('ring', x, y, COL.heal, 16, 380, 1); }
         if (v && u && v.knight && e.amount >= u.maxHp * 0.03 && (!this.brawl || v.side === this.mySide)) this.number(v, e.amount, 'heal', false, true, '+', this.brawl);
         break;
       }
@@ -1008,12 +1066,42 @@ export class IsoBattleScene extends Phaser.Scene {
         if (!v) break;
         const was = v.on.has(e.status);
         if (e.on) v.on.add(e.status); else v.on.delete(e.status);
+        if (!e.on) this.kit.release(v.id, `st_${e.status}`);
+        else if (!was && BIND_STATUS.has(e.status) && this.kitMark.has(v.id) && this.loud(e.unit)) {
+          const st = this.unit(e.unit)?.statuses.find(x => x.id === e.status), p = this.kpos(v.id);
+          if (st && p) this.kit.bind(this.kitMark.get(v.id)!, v.id, p, st.time * 1000, `st_${e.status}`);
+        }
         const w = STATUS_TH[e.status];
         const loud = this.brawl ? v.side === this.mySide : v.knight || v.boss || v.elite || e.status === 'stun' || Math.random() < 0.5;
         if (e.on && !was && w && loud) this.say(v, e.status, w[0], w[1]);
         break;
       }
       case 'resist': { const v = this.views.get(e.unit); if (v) this.say(v, 'resist', 'ต้านทาน', '#bfe8ff'); break; }
+      case 'buff': {
+        // guard / ward buffs raise the family shield in front of the unit; an attack buff blesses it
+        const v = this.views.get(e.unit), u = this.unit(e.unit), p = this.kpos(e.unit);
+        if (!e.on) { if (e.buff !== 'atk') this.kit.endGuard(e.unit); break; }
+        if (!v || !u || !p || !this.loud(e.unit)) break;
+        const fam = this.kitMark.get(e.unit) ?? (u.knightUuid ? asFamily(CLASSES[u.defId]?.family) : 'guardian');
+        const b = u.buffs?.find(x => x.id === e.buff);
+        if (e.buff === 'atk') this.kit.bless(fam, p); else this.kit.guard(fam, e.unit, p, (b?.time ?? 3) * 1000);
+        break;
+      }
+      case 'barrier': {
+        const v = this.views.get(e.unit);
+        if (v && !v.cart && this.loud(e.unit)) { const [x, y] = this.feet(v); this.vfx.shock(x, y - v.h * 0.5, COL.holy, 14, 340); }
+        break;
+      }
+      case 'guard': case 'intercept': {
+        // a guardian takes the blow for an ally: a shield flash between them
+        const by = this.views.get(e.by), v = this.views.get(e.unit);
+        if (!by || !this.loud(e.by, e.unit)) break;
+        const [x, y] = this.feet(by);
+        this.vfx.shock(x, y - by.h * 0.5, COL.holy, 16, 300);
+        if (!this.kit.pulse(e.by) && v && v !== by) this.vfx.flare(x, y - by.h * 0.5, COL.holy, 0.5, 220);
+        if (e.t === 'intercept') { this.say(by, 'icpt', 'รับแทน!', '#7ff3ff'); if (v && v !== by) { const [dx, dy] = this.dirTo(v, by); this.nudge(by, dx * 3, dy * 3, 50, 200); } }
+        break;
+      }
       case 'miss': { const v = this.views.get(e.unit); if (v && v.knight && (!this.brawl || v.side === this.mySide)) this.say(v, 'miss', 'หลบ', '#d8e0f0'); break; }
       case 'deathsdoor': { const v = this.views.get(e.unit); if (v) this.say(v, 'dd', 'ประตูมรณะ!', '#ffd060', true); break; }
       case 'undying': { const v = this.views.get(e.unit); if (v) this.say(v, 'ud', 'ไม่ยอมล้ม!', '#ffb0a0', true); break; }
@@ -1044,6 +1132,14 @@ export class IsoBattleScene extends Phaser.Scene {
         const u = this.unit(e.unit), v = this.views.get(e.unit);
         if (!u || !v) break;
         const sk = skillOf(u, e.skill);
+        this.isoWindUp(v, u, e);
+        if (this.sigSkill(u, e.skill)) {
+          if (e.ultimate) {
+            const ts = e.targets.map(id => this.views.get(id)).filter((x): x is View => !!x);
+            const c: [number, number] | undefined = ts.length && sk?.target.startsWith('enemy') ? [ts.reduce((a, t) => a + t.x, 0) / ts.length, ts.reduce((a, t) => a + t.y, 0) / ts.length] : undefined;
+            this.sig.ult(u.defId, e.skill, u.id, e.windup * 1000, c, this.lite(u));
+          } else this.sig.cast(u.defId, e.skill, u.id, e.windup * 1000, this.lite(u));
+        }
         if (e.ultimate && v.knight) {
           this.say(v, 'ult', SKILL_TH[e.skill] ?? sk?.nameTh ?? sk?.name ?? '', this.pvp ? this.tcss(v.side) : '#ffe080', !this.brawl || v.side === this.mySide);
           this.burst('shock', v.x, v.y, this.pvp ? this.tc(v.side) : KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a, 46, 520, 1);
@@ -1051,6 +1147,21 @@ export class IsoBattleScene extends Phaser.Scene {
         } else if (e.skill !== u.basic && v.knight && sk && (!this.brawl || v.side === this.mySide)) {
           if (Math.random() < 0.5) this.say(v, 'sk', SKILL_TH[e.skill] ?? sk.nameTh ?? sk.name, '#cfe0ff');
         }
+        break;
+      }
+      case 'strike': {
+        const u = this.unit(e.unit), sg = this.sigSkill(u, e.skill), sv = this.views.get(e.unit);
+        if (u && sv) this.isoStrike(sv, u, e);
+        if (!u || !sg) break;
+        if (sg.kind === 'attack' && u.melee) this.sig.travel(u.defId, e.skill, u.id, e.targets, this.lite(u));
+        if (sg.kind === 'attack' && !skillOf(u, e.skill)?.effects.some(x => x.kind === 'damage')) this.sig.land(u.defId, e.skill, u.id, e.targets, u.melee ? TRAVEL_MS : 60, this.lite(u));
+        else if (sg.kind !== 'attack') this.sig.support(u.defId, e.skill, u.id, e.targets, this.lite(u));
+        break;
+      }
+      case 'summon': {
+        const o = this.unit(e.owner), v = this.views.get(e.unit) ?? (this.unit(e.unit) ? this.view(this.unit(e.unit)!) : undefined);
+        if (o && v && !this.lite(o)) { const p = this.kpos(v.id); if (p) this.kit.bind(o.knightUuid ? asFamily(CLASSES[o.defId]?.family) : 'dark', v.id, p, 900, 'summon'); }
+        if (o && v && !o.minion && KNIGHT_SIG[o.defId] && !this.lite(o)) this.sig.summoned(o.defId, { x: v.x, y: v.y, h: Math.max(18, v.h - 4), face: 1 });
         break;
       }
       case 'telegraph': {
@@ -1123,6 +1234,230 @@ export class IsoBattleScene extends Phaser.Scene {
 
   private unit(id: string): Unit | undefined { return this.st.units.find(x => x.id === id); }
 
+  // ------------------------------------------------------------------ skill signatures
+  /** the signature of a knight's own skill (either side; never a summon's) */
+  private sigSkill(u: Unit | undefined, skillId?: string) {
+    return u && skillId && !u.minion ? sigOf(u.defId, skillId) : undefined;
+  }
+  /** a brawl draws the other teams' signatures in their light form (one travel piece, one hit beat, no circles) */
+  private lite(u: Unit) { return this.brawl && u.side !== this.mySide; }
+  // ------------------------------------------------------------------ lane-battle effects on the field
+  /** a unit's drawn feet (sim position + jump ease + lunge / knock-back) */
+  private feet(v: View): [number, number] { return [v.x + v.jx + v.ox, v.y + v.jy + v.oy]; }
+  private kpos(id: string): KitPos | undefined {
+    const v = this.views.get(id), u = this.unit(id);
+    if (!v || !u || v.dead || v.cart) return undefined;
+    const [x, y] = this.feet(v);
+    return { x, y, face: (u.dir ?? 'SE').endsWith('E') ? 1 : -1, boss: v.boss };
+  }
+  /** screen direction from one unit to another (unit vector; works for all four facings) */
+  private dirTo(a: View, b: View): [number, number] {
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    return d > 0.5 ? [dx / d, dy / d] : [0, 0];
+  }
+  /**
+   * Full effects for this event? Everything that touches the player's side (all of a trial / escort, both teams of a
+   * duel); in a brawl the other teams' fights keep their light form so forty knights never bury the floor.
+   */
+  private loud(...ids: (string | undefined)[]) {
+    if (!this.brawl) return true;
+    return ids.some(id => !!id && this.unit(id)?.side === this.mySide);
+  }
+  /** a crowded floor thins the small stuff (basic-attack slashes on foes, minor sparks) */
+  private crowded() { return this.views.size > 22; }
+  private kitOf(u: Unit, skillId?: string): { fam: KitFamily; k: KitFx; sk: SkillDef } | undefined {
+    if (!skillId || u.minion || !u.knightUuid) return undefined;
+    const sk = skillOf(u, skillId);
+    if (!sk?.kit) return undefined;
+    return { fam: asFamily(CLASSES[u.defId]?.family), k: sk.kit, sk };
+  }
+  /** the kit tinted by the knight's accent (a branch tint wins) and a little smaller under the signature */
+  private kitLook(u: Unit, k: KitFx, shrink = 0.85): { tint?: number; size?: number } {
+    const ks = KNIGHT_SIG[u.defId];
+    if (!ks) return { tint: k.tint, size: k.size };
+    return { tint: k.tint ?? ks.accent[0], size: (k.size ?? 1) * shrink };
+  }
+  private shake(ms: number, amt: number) {
+    const now = this.time.now;
+    if (now < this.shakeAt) return;
+    this.shakeAt = now + 260;
+    this.cameras.main.shake(ms, amt);
+  }
+  /** move the drawn body by (dx, dy) over `ms`, then back over `back` (presentation only) */
+  private nudge(v: View, dx: number, dy: number, ms: number, back: number) {
+    if (v.cart) return;
+    this.tweens.killTweensOf(v);
+    this.tweens.add({ targets: v, ox: dx, oy: dy, lift: 0, duration: ms, ease: 'Quad.easeOut',
+      onComplete: () => { if (back > 0) this.tweens.add({ targets: v, ox: 0, oy: 0, duration: back, ease: 'Quad.easeInOut' }); } });
+  }
+  private stagger(v: View, dir: number) {
+    if (v.cart || v.boss) return;
+    this.tweens.add({ targets: v, tilt: 9 * (dir || 1), duration: 70, yoyo: true, ease: 'Quad.easeOut', onComplete: () => { v.tilt = 0; } });
+  }
+
+  /** wind-up: the body's pose (leap, pull-back, rise, step to the ally) and the kit's cast part / ultimate image */
+  private isoWindUp(v: View, u: Unit, e: Extract<FieldEvent, { t: 'cast' }>) {
+    const sk = skillOf(u, e.skill);
+    if (!sk || v.cart) return;
+    const wind = Math.max(80, e.windup * 1000);
+    const tv = this.views.get(e.targets[0]);
+    const [dx, dy] = tv && tv !== v ? this.dirTo(v, tv) : [0, 0];
+    const basic = e.skill === u.basic;
+    const lo = this.loud(u.id, e.targets[0]);
+    this.tweens.killTweensOf(v);
+    v.leaping = false;
+    if (!basic && sk.anim === 'leap' && !v.boss) {
+      // crouch back, then an arc toward the target that lands on the strike
+      const dist = tv ? Math.hypot(tv.x - v.x, tv.y - v.y) : 0, F = Math.min(22, Math.max(0, dist - 8) * 0.55);
+      v.leaping = true;
+      this.tweens.add({ targets: v, ox: -dx * 2, oy: -dy * 2, duration: wind * 0.3, ease: 'Quad.easeOut', onComplete: () => {
+        this.tweens.add({ targets: v, ox: dx * F, oy: dy * F, duration: wind * 0.7, ease: 'Sine.easeInOut' });
+        this.tweens.add({ targets: v, lift: e.ultimate ? 22 : 16, duration: wind * 0.35, ease: 'Quad.easeOut', yoyo: true });
+      } });
+    } else if (sk.anim === 'guard' && tv && tv !== v) {
+      this.tweens.add({ targets: v, ox: dx * 7, oy: dy * 7, duration: Math.max(80, wind * 0.9), ease: 'Quad.easeOut' });
+    } else if (sk.anim === 'cast' || sk.fx === 'rune' || sk.fx === 'holy') {
+      this.tweens.add({ targets: v, lift: 3, duration: wind * 0.6, ease: 'Quad.easeOut' });
+      if (lo && !basic && (!this.crowded() || u.side === this.mySide)) {
+        const [x, y] = this.feet(v);
+        this.vfx.runes(x, y, sk.fx === 'holy' ? COL.holy : u.knightUuid ? KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a : FX_COL[sk.fx] ?? COL.arcane, v.boss ? 22 : 12, wind + 200, 1.2);
+      }
+    } else if (u.melee && tv && tv !== v) {
+      this.tweens.add({ targets: v, ox: -dx * (basic ? 1.5 : 3), oy: -dy * (basic ? 1.5 : 3), duration: wind * 0.7, ease: 'Quad.easeOut' });
+    }
+    // knight kit: the cast part on the caster, or the family image of an ultimate
+    const kk = this.kitOf(u, e.skill);
+    const p = this.kpos(u.id);
+    if (!kk || !p || !lo) return;
+    if (e.ultimate && kk.k.ult) {
+      const ts = e.targets.map(id => this.views.get(id)).filter((x): x is View => !!x);
+      const c: [number, number] | undefined = ts.length && sk.target.startsWith('enemy') ? [ts.reduce((a, t) => a + this.feet(t)[0], 0) / ts.length, ts.reduce((a, t) => a + this.feet(t)[1], 0) / ts.length] : undefined;
+      this.kit.styled(this.kitLook(u, kk.k, 1), () => this.kit.ult(kk.fam, p, wind, c));
+      this.burst('shock', p.x, p.y, KNIGHT_SIG[u.defId]?.accent[0] ?? KIT_PAL[kk.fam].a, 40, wind * 0.8, 1);
+      // the ultimate's moment: the field slows for a breath
+      if (u.side === this.mySide || !this.brawl) this.slowUntil = this.time.now + 380;
+    } else if (kk.k.cast) {
+      this.kit.styled(this.kitLook(u, kk.k), () => {
+        if (kk.k.cast === 'bless') this.kit.bless(kk.fam, p, Math.max(300, wind + 200));
+        else if (kk.k.cast === 'guard') this.kit.guard(kk.fam, u.id, p, wind + 300);
+        else this.kit.bind(kk.fam, u.id, p, wind + 250, 'cast');
+      });
+    }
+  }
+
+  /** the release: the leap lands, melee lunges, the kit's travel / ally parts, a basic swing's slash */
+  private isoStrike(v: View, u: Unit, e: Extract<FieldEvent, { t: 'strike' }>) {
+    const sk = skillOf(u, e.skill);
+    if (!sk || v.cart) return;
+    const lo = this.loud(u.id, e.targets[0]);
+    const tv = this.views.get(e.targets[0]);
+    const [dx, dy] = tv && tv !== v ? this.dirTo(v, tv) : [0, 0];
+    const basic = e.skill === u.basic;
+    const enemy = sk.target.startsWith('enemy');
+    if (v.leaping) {
+      v.leaping = false;
+      this.tweens.killTweensOf(v);
+      v.lift = 0;
+      const [x, y] = this.feet(v);
+      if (lo) { this.burst('shock', x, y, 0xe8dcc0, 26, 300, 1); this.vfx.burst(x, y - 2, { tex: 'shard', n: 5, tint: [0xd8c8a8, 0xffffff], speed: [20, 50], angle: [200, 340], life: [150, 300], scale: [0.25, 0] }); this.shake(70, 0.0025); }
+      this.tweens.add({ targets: v, ox: 0, oy: 0, delay: 140, duration: 220, ease: 'Quad.easeInOut' });
+    } else if (enemy && u.melee && tv) {
+      this.nudge(v, dx * (basic ? 4 : 7), dy * (basic ? 4 : 7), 60, basic ? 150 : 220);
+    } else if (v.lift > 0 || v.ox || v.oy) {
+      this.tweens.killTweensOf(v);
+      this.tweens.add({ targets: v, ox: 0, oy: 0, lift: 0, duration: 180, ease: 'Quad.easeInOut' });
+    }
+    if (!lo) return;
+    const kk = this.kitOf(u, e.skill);
+    if (kk) return this.kit.styled(this.kitLook(u, kk.k, 0.75), () => this.kitStrike(v, u, kk, e.targets));
+    // no kit: a basic swing / a foe's skill reads as a slash (or bite) at the contact point
+    if (!enemy || !u.melee) {
+      if (sk.target.startsWith('ally')) for (const id of e.targets) { const t = this.views.get(id); if (t && t !== v) this.burst('ring', ...this.feet(t), sk.fx === 'shield' ? COL.holy : COL.heal, 22, 360, 1); }
+      return;
+    }
+    if (this.crowded() && u.side !== this.mySide && !this.views.get(e.targets[0])?.knight && Math.random() < 0.5) return;
+    for (const id of e.targets.slice(0, 3)) {
+      const t = this.views.get(id);
+      if (!t) continue;
+      const [tx, ty] = this.feet(t), [ddx] = this.dirTo(v, t);
+      const cx = tx - ddx * 4, cy = ty - t.h * 0.55, dir = ddx >= 0 ? 1 : -1, sz = Math.max(0.42, Math.min(1, t.h / 40)) * (basic ? 0.9 : 1.15);
+      const col = FX_COL[sk.fx] ?? (u.side === 'e' && !u.knightUuid ? 0xff9a7a : COL.steel);
+      if (sk.fx === 'bite') this.vfx.claw(cx, cy, COL.blood, sz * 0.8, dir);
+      else if (sk.fx === 'holy') this.vfx.pillar(tx, ty, COL.holy, 8, 40, 420);
+      else if (sk.fx === 'poison') this.burst('ring', tx, ty, COL.poison, 20, 360, 1);
+      else this.vfx.slash(cx, cy, col, sz, dir, 0.12 * ((t.y | 0) % 3 - 1), 180);
+    }
+  }
+
+  /** a knight kit skill resolving on the field (the lane battle's kitStrike, sized to the field) */
+  private kitStrike(v: View, u: Unit, kk: { fam: KitFamily; k: KitFx; sk: SkillDef }, targets: string[]) {
+    const { fam, k, sk } = kk;
+    if (sk.target.startsWith('ally') || sk.target === 'self') {
+      const buff = sk.effects.find(x => x.kind === 'buff');
+      const hold = buff && buff.kind === 'buff' ? buff.turns * 3000 : 1200;
+      for (const id of targets) {
+        const p = this.kpos(id);
+        if (!p) continue;
+        this.kitMark.set(id, fam);
+        if (k.hit === 'guard' || (k.cast === 'guard' && id === u.id)) this.kit.guard(fam, id, p, hold);
+        if (k.hit === 'bless' || (k.cast === 'bless' && id !== u.id && !k.hit)) this.kit.bless(fam, p);
+      }
+      if (k.cast === 'guard') { const [x, y] = this.feet(v); this.vfx.ring(x, y, KIT_PAL[fam].a, 34, 420); }
+      return;
+    }
+    if (!k.travel || !u.melee) return; // ranged travel = the projectile
+    const tg = targets.map(id => this.views.get(id)).filter((x): x is View => !!x);
+    if (!tg.length) return;
+    const [x, y] = this.feet(v);
+    const pts = tg.map(t => { const [tx, ty] = this.feet(t); return [tx, ty - t.h * 0.5] as [number, number]; });
+    const from: [number, number] = [x, y - v.h * 0.55];
+    if (k.breath) {
+      const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+      this.kit.strike(fam, from, [cx, cy], 150, sk.ultimate ? 1.5 : 1.1, true, sk.ultimate ? 520 : 340);
+    } else for (const q of pts.slice(0, 4)) this.kit.strike(fam, from, q, 130, 1);
+  }
+
+  /** a blow lands: knock-back, stagger, the kit's hit part (or a crisp hit), hit-stop and a small shake on big ones */
+  private isoHit(v: View, e: Extract<FieldEvent, { t: 'damage' }>) {
+    if (e.dot || v.cart) return;
+    const src = this.unit(e.source), sv = this.views.get(e.source);
+    const sk = e.skill && src ? skillOf(src, e.skill) : undefined;
+    const ult = !!sk?.ultimate, big = !!e.heavy || ult;
+    const lo = this.loud(e.unit, e.source);
+    const [dx, dy] = sv && sv !== v ? this.dirTo(sv, v) : [0, 0];
+    // knock-back (every blow nudges, a heavy one slides), stagger on heavy / crit
+    if (!v.boss && (dx || dy)) this.nudge(v, dx * (big ? 6 : e.crit ? 4 : 2), dy * (big ? 4 : e.crit ? 3 : 1.5), 50, big ? 260 : 180);
+    if (big || e.crit) this.stagger(v, dx >= 0 ? 1 : -1);
+    if (!lo) return;
+    const [x, y] = this.feet(v);
+    const hx = x - dx * (v.boss ? 6 : 3), hy = y - v.h * 0.5, sz = Math.max(0.42, Math.min(1.2, v.h / 40));
+    const kd = src ? this.kitOf(src, e.skill) : undefined;
+    if (kd) {
+      this.kitMark.set(v.id, kd.fam);
+      const size = (v.boss ? 1.5 : 1) * (ult ? 1.25 : 1);
+      this.kit.styled(this.kitLook(src!, kd.k, 0.6), () => {
+        if (kd.k.hit === 'bind') { const p = this.kpos(v.id); if (p) this.kit.bind(kd.fam, v.id, p, 700, 'hit'); this.kit.burst(kd.fam, hx, hy, size * 0.55, 240); }
+        else this.kit.burst(kd.fam, hx, hy, size, 320);
+      });
+      if (e.crit) this.vfx.star(hx, hy, 0xfff2b0, 0.3, 200);
+    } else if (big || e.crit || !this.crowded() || v.side === this.mySide) {
+      const col = !sk ? COL.white : FX_COL[sk.fx] ?? COL.steel;
+      this.vfx.hit(hx, hy, col, big, !!e.crit, sz * (big ? 0.8 : 0.6), dx > 0 ? 1 : dx < 0 ? -1 : 0);
+    }
+    if (e.absorbed) this.kit.pulse(v.id);
+    if (big && this.time.now > this.hitstopUntil + 200) {
+      this.hitstopUntil = this.time.now + (e.crit ? 80 : 55);
+      this.shake(110, ult || e.crit ? 0.006 : 0.0035);
+    }
+  }
+
+  private spos(id: string): SigPos | undefined {
+    const v = this.views.get(id), u = this.unit(id);
+    if (!v || !u || v.dead) return undefined;
+    const d = u.dir ?? 'SE';
+    return { x: v.x + v.jx, y: v.y + v.jy, h: Math.max(18, v.h - 4), face: d.endsWith('E') ? 1 : -1, boss: v.boss };
+  }
+
   // ------------------------------------------------------------------ pooled effects
   /** a crisp piece flat on the floor (ring / shock, `flat` 1) or upright (spark, `flat` 0), growing and fading */
   private burst(n: CrispName, x: number, y: number, col: number, size: number, ms: number, flat: number) {
@@ -1165,7 +1500,7 @@ export class IsoBattleScene extends Phaser.Scene {
     p.free = false;
     p.amt = amount; p.row = row; p.owner = v; v.pop = p;
     this.glyphText(p, text, row);
-    p.s = big ? 0.72 : small ? 0.42 : 0.55;
+    p.s = row === 'crit' ? 0.9 : big ? 0.8 : small ? 0.42 : 0.6;
     p.t0 = this.time.now; p.dur = big ? 900 : 650;
     p.x = v.x + (Math.random() - 0.5) * 10; p.y = v.y - v.h - 6; p.dx = (Math.random() - 0.5) * 14; p.rise = big ? 16 : 11;
     p.box.setVisible(true).setAlpha(1).setScale(p.s * 1.5).setPosition(p.x, p.y);

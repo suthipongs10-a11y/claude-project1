@@ -25,6 +25,8 @@ import { SkillFx, type FxUnit } from './SkillFx';
 import { BossFx } from './BossFx';
 import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
 import { BranchFx } from './BranchFx';
+import { SigFx, TRAVEL_MS, type SigPos } from './sig/SigFx';
+import { KNIGHT_SIG, sigOf } from './sig/table';
 import { emblemTex, emblemUrl, skillEmblems } from './branchMap';
 import { BARKS, pick, SKILL_TH, ULT_SHOUT, type BarkKey } from './barks';
 import { BattleHud } from './BattleHud';
@@ -197,6 +199,8 @@ export class BattleScene extends Phaser.Scene {
   private kit!: FxKit;
   /** skill-branch emblems on top of the kit FX (BranchFx.ts) */
   private branch!: BranchFx;
+  /** per-knight skill signatures (sig/SigFx.ts): emblem, travel shape, hit shape, rhythm, accent */
+  private sig!: SigFx;
   /** family of the last knight kit skill that hit / buffed a unit (colours the status seal / guard it leaves) */
   private kitMark = new Map<string, KitFamily>();
   private lastBark = -9999;
@@ -275,6 +279,7 @@ export class BattleScene extends Phaser.Scene {
       pos: id => this.kpos(id),
       team: id => { const me = this.st.units.find(x => x.id === id); return me ? this.st.units.filter(x => x.alive && x.side === me.side && !x.minion).map(x => x.id) : []; },
     });
+    this.sig = new SigFx(this, this.world, { pos: id => this.spos(id) }, { up: () => 4350, flat: () => -8 });
     this.kitMark.clear();
     this.ui = this.add.layer();
     const cam = this.cameras.main;
@@ -307,6 +312,7 @@ export class BattleScene extends Phaser.Scene {
     this.carry = { acc: 0 };
     this.views.clear(); this.projs = [];
     this.spawnViews();
+    this.sig.prepare(this.st.units.filter(u => !u.minion && KNIGHT_SIG[u.defId]).map(u => u.defId));
     // quest objective line (wave, kills, ward HP, time left), bottom centre of the UI camera
     this.goalT = isQuestBattle(this.st)
       ? this.add.text(this.scale.width / 2, this.scale.height - 22, questGoal(this.st), { fontFamily: FONT, fontSize: '20px', color: '#f6dc94', stroke: '#04060e', strokeThickness: 4 }).setOrigin(0.5, 1)
@@ -330,6 +336,7 @@ export class BattleScene extends Phaser.Scene {
     this.anims.globalTimeScale = scale;
     this.tweens.timeScale = scale;
     this.vfx.update(this.paused ? 0 : scale);
+    this.sig.update(this.paused ? 0 : Math.min(100, deltaMs) * scale);
     if (this.fighting && !this.paused && this.st.phase !== 'done') {
       const dt = Math.min(0.1, deltaMs / 1000) * scale;
       // a quest battle runs its own rules on the same ticks (core/questBattle.ts)
@@ -366,6 +373,7 @@ export class BattleScene extends Phaser.Scene {
     this.vfx.clear();
     this.kit?.clear();
     this.branch?.clear();
+    this.sig?.clear();
     this.projs = [];
     this.bars.clear();
     this.shadows.clear();
@@ -405,6 +413,21 @@ export class BattleScene extends Phaser.Scene {
     const sk = skillOf(u, skillId);
     if (!sk?.kit) return undefined;
     return { fam: asFamily(CLASSES[u.defId]?.family), k: sk.kit, sk };
+  }
+
+  /** the skill signature of a knight's own skill (players' knights and mirror-duel knights; never summons) */
+  private sigSkill(u: Unit | undefined, skillId?: string) {
+    return u && skillId && !u.minion ? sigOf(u.defId, skillId) : undefined;
+  }
+  private spos(id: string): SigPos | undefined {
+    const p = this.kpos(id);
+    return p && { x: p.x, y: p.y, h: p.boss ? 68 : 44, face: p.face, boss: p.boss };
+  }
+  /** the kit's family art composed under a signature: tinted by the knight's accent (a branch tint wins), a bit smaller */
+  private kitLook(u: Unit, k: KitFx, shrink = 0.85): { tint?: number; size?: number } {
+    const ks = KNIGHT_SIG[u.defId];
+    if (!ks) return k;
+    return { tint: k.tint ?? ks.accent[0], size: (k.size ?? 1) * shrink };
   }
 
   private kpos(id: string): KitPos | undefined {
@@ -856,7 +879,7 @@ export class BattleScene extends Phaser.Scene {
           if (kk?.k.ult) {
             const ts = e.targets.map(id => this.st.units.find(x => x.id === id)).filter((x): x is Unit => !!x);
             const c: [number, number] | undefined = ts.length ? [ts.reduce((a, t) => a + t.x, 0) / ts.length, ts.reduce((a, t) => a + t.y, 0) / ts.length] : undefined;
-            this.kit.styled(kk.k, () => this.kit.ult(kk.fam, { x: this.dx(v), y: this.dy(v), face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined));
+            this.kit.styled(this.kitLook(u, kk.k, 1), () => this.kit.ult(kk.fam, { x: this.dx(v), y: this.dy(v), face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined));
           } else this.summon(v, e.skill, e.targets, e.windup * 1000);
         }
         else if (!e.skill.startsWith('BASIC') && e.skill !== 'E_BACKSHOT' && e.skill !== 'E_SPORE_BOLT') this.callout(v, e.skill);
@@ -874,10 +897,16 @@ export class BattleScene extends Phaser.Scene {
           if (tv && tv !== v) this.nudge(v, Phaser.Math.Clamp(this.dx(tv) - this.dx(v), -14, 14), Phaser.Math.Clamp(this.dy(tv) - this.dy(v), -8, 8), Math.max(80, e.windup * 900), 320);
         }
         else if (sk.fx === 'rune' || sk.fx === 'holy') this.nudge(v, 0, -3, 120, 260);
+        const sg = this.sigSkill(u, e.skill);
+        if (sg && e.ultimate) {
+          const ts = e.targets.map(id => this.st.units.find(x => x.id === id)).filter((x): x is Unit => !!x);
+          const c: [number, number] | undefined = ts.length && sk.target.startsWith('enemy') ? [ts.reduce((a, t) => a + t.x, 0) / ts.length, ts.reduce((a, t) => a + t.y, 0) / ts.length] : undefined;
+          this.sig.ult(u.defId, e.skill, u.id, e.windup * 1000, c);
+        } else if (sg) this.sig.cast(u.defId, e.skill, u.id, e.windup * 1000);
         if (kk?.k.cast && !e.ultimate) {
           // cast part on the caster during the wind-up
           const p = this.kpos(u.id)!;
-          this.kit.styled(kk.k, () => {
+          this.kit.styled(this.kitLook(u, kk.k), () => {
             if (kk.k.cast === 'bless') this.kit.bless(kk.fam, p, Math.max(300, e.windup * 1000 + 200));
             else if (kk.k.cast === 'guard') { this.kit.guard(kk.fam, u.id, p, e.windup * 1000 + 300); }
             else this.kit.bind(kk.fam, u.id, p, e.windup * 1000 + 250, 'cast');
@@ -936,8 +965,12 @@ export class BattleScene extends Phaser.Scene {
         const sk = skillOf(v.unit, e.skill);
         const done = this.release(v);
         const kk = this.kitOf(v.unit, e.skill);
+        const sg = this.sigSkill(v.unit, e.skill);
+        if (sg?.kind === 'attack' && v.unit.melee) this.sig.travel(v.unit.defId, e.skill, v.unit.id, e.targets);
+        if (sg?.kind === 'attack' && !sk.effects.some(x => x.kind === 'damage')) this.sig.land(v.unit.defId, e.skill, v.unit.id, e.targets, v.unit.melee ? TRAVEL_MS : 60);
+        else if (sg && sg.kind !== 'attack') this.sig.support(v.unit.defId, e.skill, v.unit.id, e.targets);
         if (kk) {
-          this.kit.styled(kk.k, () => this.kitStrike(v, kk, e.targets));
+          this.kit.styled(this.kitLook(v.unit, kk.k, 0.75), () => this.kitStrike(v, kk, e.targets));
           this.branch.strike(v.unit.defId, kk.fam, sk, v.unit.id, e.targets, v.unit.melee, !!this.init0.preview);
           if (sk.target.startsWith('enemy') && v.unit.melee) {
             if (!done?.leap) this.nudge(v, v.unit.face * 8, 0, 60, 220);
@@ -997,9 +1030,12 @@ export class BattleScene extends Phaser.Scene {
         this.nudge(v, -v.unit.face * 3, 0, 50, 180);
         this.vfx.flare(from[0], from[1], runeBasic ? 0xffc850 : skillCol(e.skill) ?? COL.steel, e.skill.startsWith('BASIC') ? 0.22 : 0.35, 140);
         const kp = this.kitOf(v.unit, e.skill);
-        const pr = kp?.k.travel ? this.kit.styled(kp.k, () => this.kit.projectile(kp.fam, from[0], from[1], kp.sk.ultimate ? 1.3 : 1))
+        const sp = this.sigSkill(v.unit, e.skill);
+        const pr = kp?.k.travel ? this.kit.styled(this.kitLook(v.unit, kp.k, sp ? 0.7 : 1), () => this.kit.projectile(kp.fam, from[0], from[1], kp.sk.ultimate ? 1.3 : 1))
           : this.skillFx.projectile(e.skill, from[0], from[1]) ?? this.vfx.projectile(kind, from[0], from[1]);
-        this.projs.push({ id: e.id, obj: pr.obj, done: pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
+        // the knight's travel shape rides the projectile (it ends with it)
+        const spDone = sp ? this.sig.ride(v.unit.defId, e.skill, v.unit.id, pr.obj, e.target, e.dur * 1000) : undefined;
+        this.projs.push({ id: e.id, obj: pr.obj, done: spDone ? () => { spDone(); pr.done(); } : pr.done, from, to: e.target, start: this.st.time, dur: e.dur });
         if (kp) this.branch.proj(v.unit.defId, kp.fam, kp.sk, v.unit.id, e.target, from, e.dur * 1000, this.projs.filter(q => q.start === this.st.time).length - 1, !!this.init0.preview);
         break;
       }
@@ -1031,7 +1067,7 @@ export class BattleScene extends Phaser.Scene {
           // the kit's hit part lands on each target (bigger on bosses and for ultimates)
           this.kitMark.set(u.id, kd.fam);
           const cx = this.dx(v) - dir * (u.boss ? 12 : 6), size = (u.boss ? 1.5 : 1) * (sk?.ultimate ? 1.25 : 1);
-          this.kit.styled(kd.k, () => {
+          this.kit.styled(this.kitLook(src!.unit, kd.k, 0.6), () => {
             if (kd.k.hit === 'bind') { this.kit.bind(kd.fam, u.id, this.kpos(u.id) ?? { x: this.dx(v), y: this.dy(v), face: u.face }, 700, 'hit'); this.kit.burst(kd.fam, cx, hy, size * 0.55, 240); }
             else this.kit.burst(kd.fam, cx, hy, size, 320);
           });
@@ -1039,6 +1075,7 @@ export class BattleScene extends Phaser.Scene {
           if (sk) this.branch.hit(src!.unit.defId, kd.fam, sk, src!.unit.id, u.id, !!this.init0.preview);
         } else if (!(ranged && this.skillFx.arrive(e.skill!, this.fxu(u.id)!, this.fxu(src!.unit.id)!)))
           this.vfx.hit(this.dx(v) - dir * (u.boss ? 12 : 6), hy, tint, !!e.heavy || !!sk?.ultimate, !!e.crit, u.boss ? 1.3 : 1, dir);
+        if (src && e.skill && this.sigSkill(src.unit, e.skill)) this.sig.hit(src.unit.defId, e.skill, src.unit.id, u.id, { crit: e.crit });
         if (e.absorbed) this.kit.pulse(u.id);
         audio.play(sk?.ultimate ? 'boom' : e.crit ? 'crit' : 'hit', 0, sk?.ultimate ? 0.8 : e.heavy ? 1 : 0.7);
         this.number(v, e.amount, e.crit ? 'crit' : u.side === 'p' ? 'hurt' : 'white', { big: !!e.heavy || !!sk?.ultimate, dir: dir || (Math.random() < 0.5 ? -1 : 1) });
@@ -1234,6 +1271,7 @@ export class BattleScene extends Phaser.Scene {
         nv.spr.setAlpha(0).setTint(u.side === 'e' ? 0xff5a4a : 0x5ff0c8).setTintMode(Phaser.TintModes.ADD);
         this.tweens.add({ targets: nv.spr, alpha: 1, duration: 420, onComplete: () => { if (!nv.dead) nv.spr.clearTint(); } });
         this.kit.bind(fam, u.id, { x: u.x, y: u.y, face: u.face }, 900, 'summon');
+        if (owner && !owner.minion && KNIGHT_SIG[owner.defId]) { this.sig.prepare([owner.defId]); this.sig.summoned(owner.defId, { x: u.x, y: u.y, h: 40, face: u.face }); }
         this.vfx.burst(u.x, u.y - 14, { tex: 'flame', n: 10, tint: [0x5ff0c8, 0xe0fff4], speed: [10, 50], angle: [240, 300], gravity: -90, life: [300, 700], spread: 12, scale: [0.5, 0] });
         audio.play('magic', 0, 0.7);
         break;

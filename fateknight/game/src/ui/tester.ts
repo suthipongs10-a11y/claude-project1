@@ -15,6 +15,9 @@
  *  - Hooks on `window.__app`: debugSummon(rarities, classIds?, stone?) (the summon cinematic with made-up results,
  *    never touches the save), tourneyWarp('next' | 'end' | 'off') (the offline tournament clock),
  *    debugSky({ season, weather, time, event } | { at } | null) (preview the tower sky).
+ *  - Skill-signature gallery (ui/skillGallery.ts): ?gallery=skillfx[&fam=holy][&from=3], or
+ *    __app.skillGallery(family?, from?), __app.galleryOne(classId, 'skill' | 'ult'), __app.stopGallery().
+ *  - Effect bench (ui/fxBench.ts): __app.benchLane(idsA, idsB, seed?), __app.benchBrawl([ids...], seed?) (replays).
  *  Other tester entries guarded in place: ?mode=iso&floor=N&boss=1 (isoUi.ts isoFromLink, from app.ts start),
  *  ?sky= (towerSky.ts), ?safe=t,r,b,l (pwa.ts).
  */
@@ -34,6 +37,9 @@ import { setQuestMode } from './questUi';
 import type { SkyOverride } from './skySchedule';
 import { debugWarp, tourneyGift } from './tourneyUi';
 import { towerSky } from './towerSky';
+import { benchBrawl, benchDuel, benchIso, benchLane } from './fxBench';
+import { galleryFromLink, galleryOne, skillGallery, stopGallery } from './skillGallery';
+import type { PreviewWhich } from '../core/preview';
 
 /** what the tester code needs from App that App keeps private */
 export interface TesterBits {
@@ -43,7 +49,17 @@ export interface TesterBits {
 
 export function installTester(app: App, bits: TesterBits) {
   testerGift(app, bits);
+  galleryFromLink(app);
   Object.assign(app, {
+    /** skill-signature gallery: every knight's skill and ultimate on the dummies, family by family */
+    skillGallery(fam?: string, from = 0) { return skillGallery(app, fam, from); },
+    galleryOne(classId: string, which: PreviewWhich = 'skill') { return galleryOne(app, classId, which); },
+    stopGallery() { stopGallery(); },
+    /** fights between named knights, as replays (ui/fxBench.ts) */
+    benchLane(a: string[], b: string[], seed?: string) { benchLane(app, a, b, seed); },
+    benchBrawl(teams: string[][], seed?: string) { benchBrawl(app, teams, seed); },
+    benchDuel(a: string[], b: string[], seed?: string) { benchDuel(app, a, b, seed); },
+    benchIso(floor: number, ids: string[], seed?: string, boss?: boolean) { benchIso(app, floor, ids, seed, boss); },
     /** `__app.debugSummon([7])` or `__app.debugSummon([0,1,2,3,4,5,6,7,1,0], ['K001', ...])`: never touches the save or its RNG */
     debugSummon(rarities: number[], classIds?: string[], stone?: string): Promise<void> {
       const ids = Object.keys(CLASSES);
