@@ -1112,7 +1112,7 @@ export class App {
 
   // ------------------------------------------------------------------ barracks
   /** barracks filters: role, rarity (-1 = all) and sort order */
-  private bk: { role: Role | 'all'; rar: number; sort: 'level' | 'rarity' | 'role' | 'power' } = { role: 'all', rar: -1, sort: 'level' };
+  private bk: { role: Role | 'all'; rar: number; sort: 'level' | 'rarity' | 'role' | 'power'; team?: boolean } = { role: 'all', rar: -1, sort: 'level' };
   /** barracks multi-select (undefined = normal mode) */
   private bkSel?: Set<string>;
 
@@ -1139,7 +1139,8 @@ export class App {
   viewBarracks(): HTMLElement {
     const p = this.p;
     const f = this.bk;
-    const list = p.roster.filter(k => (f.role === 'all' || CLASSES[k.classId].role === f.role) && (f.rar < 0 || k.rarity === f.rar));
+    const inTeam = (k: KnightRec) => p.formation.includes(k.uuid);
+    const list = p.roster.filter(k => (f.role === 'all' || CLASSES[k.classId].role === f.role) && (f.rar < 0 || k.rarity === f.rar) && (!f.team || inTeam(k)));
     const byLv = (a: KnightRec, b: KnightRec) => b.level - a.level || b.rarity - a.rarity;
     list.sort(f.sort === 'power' ? (a, b) => knightPower(p, b) - knightPower(p, a) || byLv(a, b)
       : f.sort === 'rarity' ? (a, b) => b.rarity - a.rarity || b.level - a.level
@@ -1162,6 +1163,7 @@ export class App {
             ...ROLES.map(r => chip(f.role === r, [ico(r, 16), ROLE_INFO[r].th], () => { f.role = r; }))),
           h('div.fgroup', {}, chip(f.rar < 0, 'ทุกระดับ', () => { f.rar = -1; }),
             ...rars.map(r => chip(f.rar === r, RARITY_TH[r], () => { f.rar = r; }, `.r${r}`))),
+          h('div.fgroup', {}, chip(!!f.team, `⚑ เฉพาะในทีม (${p.roster.filter(inTeam).length})`, () => { f.team = !f.team; }, '.team')),
           h('label.fsort', {}, 'เรียงตาม ',
             h('select', { onchange: (e: Event) => { f.sort = (e.target as HTMLSelectElement).value as typeof f.sort; this.render(); } },
               ...([['level', 'เลเวล'], ['power', 'พลัง'], ['rarity', 'ความหายาก'], ['role', 'บทบาท']] as const).map(([v, t]) => h('option', { value: v, selected: f.sort === v }, t))))),
@@ -1190,12 +1192,12 @@ export class App {
     const sel = this.bkSel, on = !!sel?.has(k.uuid);
     const tap = !sel ? () => this.openKnight(k.uuid)
       : () => { if (k.locked) return this.toast('อัศวินถูกล็อกไว้ — ปลดล็อกก่อน', true); if (on) sel.delete(k.uuid); else sel.add(k.uuid); this.render(); };
-    return h(`div.pcard.pr${k.rarity}` + (on ? '.sel' : '') + (sel && k.locked ? '.nosel' : ''), { style: `--rc: var(--r${k.rarity})`, onclick: tap },
+    return h(`div.pcard.pr${k.rarity}` + (slot >= 0 ? '.inteam' : '') + (on ? '.sel' : '') + (sel && k.locked ? '.nosel' : ''), { style: `--rc: var(--r${k.rarity})`, onclick: tap },
       h('div.pc-art', {},
         sel ? h('span.pc-check' + (on ? '.on' : ''), {}, on ? '✓' : '') : null,
         art(k.classId, k.rarity, 150),
         h('span.pc-lv', {}, `Lv.${k.level}`),
-        slot >= 0 ? h('span.pc-slot', { title: 'อยู่ในทัพ' }, `ทัพ ${slot + 1}`) : null,
+        slot >= 0 ? h('span.pc-team', { title: 'อยู่ในทีมปัจจุบัน' }, `⚑ ในทีม • ตำแหน่ง ${slot + 1}`) : null,
         k.locked ? h('span.pc-lock', { title: 'ล็อกอยู่' }, '🔒') : null,
         awakenBadge(k, '.pc-awk'),
         skillBadge(k, '.pc-skb'),
@@ -1957,6 +1959,16 @@ export class App {
       // the toast would tell the result before the reveal: it waits for it
       this.act({ ...r, msg: '' });
       if (r.msg) window.setTimeout(() => this.toast(r.msg!), T.reveal + 250);
+      // once the show has ended, the new piece comes up on its own card so the player sees what they got
+      window.setTimeout(() => {
+        const got = item(this.p, mainId);
+        if (!got || this.tab !== 'smith' || this.p.run || this.modal) return;
+        this.openModal(() => h('div.fu-got', {},
+          h('h2', {}, 'หลอมรวมสำเร็จ!'),
+          h('div.dim', {}, `ได้อุปกรณ์คุณภาพ${QUALITY_TH[got.quality]}`),
+          h('div.fu-got-card', {}, this.itemCard(got)),
+          h('div', { style: 'text-align:center' }, h('button.primary', { onclick: () => this.closeModal() }, 'ตกลง'))));
+      }, T.end + 150);
       this.forgeIntoView();
       return;
     }

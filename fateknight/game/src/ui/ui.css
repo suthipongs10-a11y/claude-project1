@@ -911,3 +911,14 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .kpow b { color: #ffd98a; }
 .pc-pow { font-size: 12.5px; color: #c9d3ee; }
 .pc-pow b { color: #ffd98a; font-size: 14px; }
+
+/* ---- camp: knights in the current team stand out (teal frame + ribbon); the others keep the gold frame ---- */
+.pcard.inteam { border-color: #5fe0c8; box-shadow: 0 0 0 1px #000, 0 0 0 3px #2fbfa6, 0 0 0 4px #000a, 0 0 14px #2fe0c066, inset 0 2px 0 #c8f4ea55, 0 8px 16px #000c; background: linear-gradient(180deg, #1f4a4a, #12283a 22%, #0b1024); }
+.pc-team { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 1; white-space: nowrap; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 9px; background: #0c3a36f2; border: 1px solid #5fe0c8; color: #d6fff6; }
+.pcard.inteam .pc-lv { bottom: 26px; }
+.fk button.fchip.team.on { color: #d6fff6; background: linear-gradient(#0f4a44, #0a2c2a); border-color: #5fe0c8; box-shadow: 0 0 8px #2fe0c044; }
+/* ---- smith: the fused piece shown on its own card ---- */
+.fu-got { text-align: center; }
+.fu-got-card { display: flex; justify-content: center; margin: 12px 0 14px; animation: fugot .45s cubic-bezier(.18, 1.5, .45, 1) both; }
+.fu-got-card > * { text-align: left; max-width: 340px; width: 100%; }
+@keyframes fugot { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
