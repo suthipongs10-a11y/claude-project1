@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-897b125a331e-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `024696d228e18a6e7a25084b5d38314111090e626a36cc1e79313dd7e67f892f`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `897b125a331e`
+- `fateknight-71e91e4ae97d-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `c460d31922a738651942ff31461bd9bce648e6371f0f86a65f493c6a8b146d17`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `71e91e4ae97d`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-897b125a331e-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/897b125a331e/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-71e91e4ae97d-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/71e91e4ae97d/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":7`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"897b125a331e"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"71e91e4ae97d"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
