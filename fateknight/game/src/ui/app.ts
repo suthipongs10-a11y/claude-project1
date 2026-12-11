@@ -48,6 +48,7 @@ import { netBadge } from '../net/ui';
 import { bindGame, getAuthority } from '../net';
 import { battleClaim } from '../net/authority';
 import { hasArt, itemImg } from './forgeArt';
+import { gainsSince, playGains } from './gainFx';
 import { charmUseful, failText, glowTier, plusMulOf, REFINE, refineCost, safeCap, type RefineOre } from '../core/refine';
 import { itemDescEl, powerEl, QCSS } from './itemUi';
 import { whoCanUseEl } from './whoCanUse';
@@ -610,7 +611,7 @@ export class App {
   render() {
     const p = this.p;
     const r = p.res;
-    const chip = (k: ResKey, title: string) => h('span.chip', { title }, res(k, 20), h('b', {}, r[k]));
+    const chip = (k: ResKey, title: string) => h('span.chip', { title, 'data-res': k }, res(k, 20), h('b', {}, r[k]));
     const top = h('div.top', {},
       h('span.logo', {}, h('img', { src: `${ART}crest_fateknight.webp`, alt: '' }), h('span', {}, 'FATEKNIGHT')),
       h('div.res', {},
@@ -656,6 +657,8 @@ export class App {
     this.root.replaceChildren(top, ...(tabs ? [tabs] : []), h('div.body', {}, body));
     this.root.querySelector('.body')!.scrollTop = scroll;
     if (this.modal) this.refreshModal?.();
+    // whatever the profile gained since the hub was last drawn pops up and runs to the header (ui/gainFx.ts)
+    if (!this.root.classList.contains('hidden')) playGains(gainsSince(p, k => (RES_NAME as Record<string, string>)[k]), top, (k, size) => res(k as ResKey, size));
   }
 
   /** sound toggle + volume sliders in the top bar */
@@ -2255,7 +2258,7 @@ export class App {
     const p = this.p;
     const l = rep.loot;
     const fight = this.fight;
-    this.openModal(() => h('div', {},
+    this.openModal(() => h('div.loot-report', {},
       fight ? fightCard(fight, rep) : null,
       // with the card on top a plain win needs no second title; boss clears, the camp and a wipe keep theirs
       fight && rep.won && !rep.runOver && !rep.camp ? null : h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` },
@@ -2266,7 +2269,7 @@ export class App {
         rep.runOver === 'cleared' ? null : h('span.dim', {}, '(ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       rep.token ? h('div.cyan', {}, `⚔ ได้ตราประลอง +1 (${p.train.tokens}/5) — ใช้ที่ลานฝึก`) : null,
-      ...(rep.writs ?? []).map(w => h('div.gold.q-writline', {}, h('img', { src: `${ART}${w.source.startsWith('drop:') ? 'writ_found' : w.tier === 'empire' ? 'writ_empire' : 'writ_city'}.webp`, alt: '' }),
+      ...(rep.writs ?? []).map(w => h('div.gold.q-writline' + (w.tier === 'empire' || w.rank === 'A' || w.rank === 'S' || w.rank === 'SS' ? '.hot' : ''), {}, h('img', { src: `${ART}${w.source.startsWith('drop:') ? 'writ_found' : w.tier === 'empire' ? 'writ_empire' : 'writ_city'}.webp`, alt: '' }),
         h('span', {}, `พบใบภารกิจ${w.tier === 'empire' ? 'จักรวรรดิ' : 'เมือง'} ระดับ ${w.rank}: "${w.title}" — อยู่ในแฟ้มภารกิจ (หน้าภารกิจ)`))),
       ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
       ...rep.items.map(it => this.itemCard(it)),

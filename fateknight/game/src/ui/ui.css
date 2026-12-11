@@ -922,3 +922,36 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .fu-got-card { display: flex; justify-content: center; margin: 12px 0 14px; animation: fugot .45s cubic-bezier(.18, 1.5, .45, 1) both; }
 .fu-got-card > * { text-align: left; max-width: 340px; width: 100%; }
 @keyframes fugot { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---- gains: the icon pops up glowing with its amount, then runs up to the header and fades (ui/gainFx.ts) ---- */
+.gain-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.gain-pop { --gc: #ffd878; position: absolute; left: 50%; top: calc(58% + var(--row, 0) * 62px); display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 8px; white-space: nowrap;
+  border-radius: 30px; border: 1.5px solid var(--gc); background: linear-gradient(#141c38f2, #0a0f24f2); box-shadow: 0 0 0 1px #000, 0 0 14px color-mix(in srgb, var(--gc) 55%, transparent);
+  transform: translate(-50%, -50%) scale(.3); opacity: 0; animation: gainpop 1.5s calc(var(--i, 0) * 110ms) cubic-bezier(.2, .9, .3, 1) both; }
+.gain-pop .gain-ic { width: 44px !important; height: 44px !important; object-fit: contain; filter: drop-shadow(0 0 5px var(--gc)) drop-shadow(0 0 2px #fff); animation: gainglow .5s ease-in-out 3 alternate; }
+.gain-n { font: 700 24px var(--serif); color: #fff6d8; text-shadow: 0 1px 0 #000, 0 0 8px var(--gc); }
+.gain-nm { font-size: 13px; color: #cfd6ea; }
+.gain-pop.hot { border-width: 2px; }
+.gain-pop.more { padding: 4px 14px; border-color: #5a6890; box-shadow: 0 0 0 1px #000; }
+@keyframes gainpop {
+  0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+  12% { transform: translate(-50%, -50%) scale(1.14); opacity: 1; }
+  20%, 55% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, calc(-50% - 52vh)) scale(.55); opacity: 0; }
+}
+@keyframes gainglow { from { filter: drop-shadow(0 0 3px var(--gc)) drop-shadow(0 0 1px #fff); } to { filter: drop-shadow(0 0 9px var(--gc)) drop-shadow(0 0 3px #fff); } }
+.chip.gain-bump { animation: gainbump .7s ease-out; }
+@keyframes gainbump { 0% { box-shadow: 0 0 0 2px #ffd878, 0 0 12px #ffd878; filter: brightness(1.5); } 100% { box-shadow: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .gain-pop { animation-duration: 1.2s; } .gain-pop .gain-ic { animation: none; } }
+
+/* ---- result screens: the good finds shine (stones, boss core, rare forge materials, high writs, epic+ gear) ---- */
+.st-gain, .loot-report .bcore-gain, .loot-report .rf-gain, .q-writline.hot, .q-stone, .loot-report .item.q3, .loot-report .item.q4, .loot-report .item.q5 { position: relative; animation: hotglow 1.6s ease-in-out infinite; }
+.st-gain, .q-writline.hot { --hc: #7ff3ff; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--hc); background: linear-gradient(90deg, color-mix(in srgb, var(--hc) 16%, transparent), transparent 70%); margin: 6px 0; }
+.st-gain.st-rgain { --hc: var(--rc, #ffb040); }
+.q-writline.hot { --hc: #ffd060; }
+.loot-report .bcore-gain, .loot-report .rf-gain { --hc: #ff9a70; padding: 2px 8px; border-radius: 14px; border: 1px solid var(--hc); }
+.q-stone { --hc: var(--rc, #7ff3ff); }
+.loot-report .item.q3 { --hc: var(--q3, #c07cff); } .loot-report .item.q4 { --hc: var(--q4, #ffb040); } .loot-report .item.q5 { --hc: var(--q5, #ff5a8a); }
+.st-gain img, .q-writline.hot img, .q-stone img { filter: drop-shadow(0 0 4px var(--hc)); }
+@keyframes hotglow { 0%, 100% { box-shadow: 0 0 0 1px #0008, 0 0 5px color-mix(in srgb, var(--hc, #ffd878) 45%, transparent); } 50% { box-shadow: 0 0 0 1px #0008, 0 0 16px color-mix(in srgb, var(--hc, #ffd878) 85%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .st-gain, .loot-report .bcore-gain, .loot-report .rf-gain, .q-writline.hot, .q-stone, .loot-report .item { animation: none; } }
