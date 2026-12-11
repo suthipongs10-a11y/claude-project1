@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-b1255bc2a0ef-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- `fateknight-b733fd77640a-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
 - sha256: `c57dfaf66d805e315f0ee68d4f74afab34978f418c35c3866c82332e9de4d998`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `b1255bc2a0ef`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `b733fd77640a`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-b1255bc2a0ef-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/b1255bc2a0ef/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-b733fd77640a-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/b733fd77640a/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":9`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"b1255bc2a0ef"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"b733fd77640a"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -73,11 +73,16 @@ journalctl -u fateknight -n 50 --no-pager
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
 
+## รุ่น b733fd77640a
+- sha256 ของไฟล์ flat: `df4d4ac6f8e025a1ad58ec16b1bdc288904c8bfa87fb3c823cc2c94eb8eade6e`
+- ไม่มี migration ใหม่ (`"from":9,"to":9`) ไม่มีตัวแปรแวดล้อมใหม่ ไม่มีการเปลี่ยนฝั่งเซิร์ฟเวอร์ กติกาการต่อสู้ไม่เปลี่ยน
+- แก้ปัญหาภาพเก่าค้างแคช: ทุกไฟล์ภาพถูกเรียกเป็น `ชื่อไฟล์?v=<เลขตามเนื้อไฟล์>` จึงไม่ต้องล้างแคช Cloudflare หลังอัปเดต
+- ไฟล์รุ่น `b1255bc2a0ef` ยังเก็บไว้ในโฟลเดอร์นี้ จนกว่าจะยืนยันว่ารุ่นนี้ลงสำเร็จ
+
 ## รุ่น b1255bc2a0ef
 - sha256 ของไฟล์ flat: `d115187e65a51a7c3f220309a3d2459c98a1efb1f0c8951daf5ca95180fd985f` (ไฟล์ราว 56 MB ใหญ่ขึ้นจากภาพชุดใหม่)
 - ไม่มี migration ใหม่ (`"from":9,"to":9`) ไม่มีตัวแปรแวดล้อมใหม่ ไม่มีการเปลี่ยนฝั่งเซิร์ฟเวอร์
 - กติกาการต่อสู้ไม่เปลี่ยน (ค่า sim เท่ารุ่น e23dfbc63fff) เปลี่ยนเฉพาะหน้าจอ: เอฟเฟกต์สกิลจากภาพวาด ออร่าอัศวิน ภาพหน้าบอส ไอคอนหินตระกูล ไอคอนแอป ท้องฟ้าหอคอย ปุ่มรักษา
-- ไฟล์รุ่น `e23dfbc63fff` ยังเก็บไว้ในโฟลเดอร์นี้ จนกว่าจะยืนยันว่ารุ่นนี้ลงสำเร็จ
 
 ## รุ่น e23dfbc63fff
 - sha256 ของไฟล์ flat: `eae0ccac77a371afe8b41c54c73c02cf7f60ccc42f1cd3c3ed11fca92bda8332`
