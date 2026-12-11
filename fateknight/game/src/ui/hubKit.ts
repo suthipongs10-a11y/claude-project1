@@ -6,6 +6,7 @@
 import type { Item } from '../core/items';
 import type { KnightRec, Profile, Resources, Result } from '../game/profile';
 import { SPRITES } from '../scenes/BootScene';
+import { sheetUrl } from '../scenes/sheets';
 import { hasArt } from './forgeArt';
 
 export type Child = Node | string | number | false | null | undefined;
@@ -48,18 +49,20 @@ export function artOr(name: string, cls: string, fallback: Child = null): HTMLEl
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
-/** a knight sprite playing its idle loop (CSS steps over the sheet's idle row; no Phaser needed) */
+/** a knight sprite playing its idle loop, turned toward the viewer (its front 3/4 sheet when there is one,
+ *  docs/ISO_FACINGS.md; CSS steps over the sheet's idle row; no Phaser needed) */
 export function idleSprite(sprite: string, size = 96): HTMLElement {
-  const m = SPRITES[sprite];
-  if (!m) return K.h('div.hub-sprite', { style: `width:${size}px;height:${size}px` });
+  const side = SPRITES[sprite];
+  if (!side) return K.h('div.hub-sprite', { style: `width:${size}px;height:${size}px` });
+  const m = side.faces?.f?.anims.idle ? side.faces.f : side;
   const a = m.anims.idle;
   const cols = Math.max(...Object.values(m.anims).map(x => x.frames));
-  const s = size / m.cell * 1.5; // the cell has wide margins: show the body larger
+  const s = size / side.cell * 1.5; // the cell has wide margins: show the body larger (same body size in either sheet)
   const fw = m.cell * s;
   const x0 = -(m.pivot[0] * s - size / 2);
   const y0 = -(a.row * fw + m.pivot[1] * s - size * 0.86);
   return K.h('div.hub-sprite', {
-    style: `width:${size}px;height:${size}px;background-image:url(assets/${m.file});background-size:${cols * fw}px auto;`
+    style: `width:${size}px;height:${size}px;background-image:url(${sheetUrl(m.file)});background-size:${cols * fw}px auto;`
       + `background-position:${x0}px ${y0}px;--x0:${x0}px;--y0:${y0}px;--fw:${fw}px;--n:${a.frames};animation-duration:${(a.frames / (a.fps || 8)).toFixed(2)}s;animation-timing-function:steps(${a.frames})`,
   });
 }

@@ -1,11 +1,45 @@
 /** sprite sheets load on demand (scenes/sheets.ts); the DOM portraits read one atlas (art/portrait_atlas.py) */
 import { describe, expect, test } from 'vitest';
+// @ts-ignore -- the game has no @types/node; vitest runs in node
+import { existsSync, readFileSync } from 'node:fs';
+const readBytes = (u: URL) => readFileSync(u) as Uint8Array;
 import manifest from '../public/assets/sprites.json';
 import atlas from '../src/ui/portraits.json';
 import { MINIONS } from '../src/core/data';
-import { isCoreSheet } from '../src/scenes/sheets';
+import { baseKey, faceAnim, faceKey, faceMeta, hasFace, isCoreSheet, registerAnims, sheetMeta, sheetUrl } from '../src/scenes/sheets';
 
-const M = manifest as unknown as Record<string, { cell: number; anims: Record<string, unknown> }>;
+type Anim = { row: number; frames: number; fps: number };
+type Block = { file: string; cell: number; pivot: [number, number]; anims: Record<string, Anim> };
+const M = manifest as unknown as Record<string, Block & { faces?: Record<'f' | 'b', Block & { yaw: number; tilt: number }> }>;
+const UNITS = Object.keys(M).filter(k => M[k].anims.idle && k !== 'fx' && k !== 'fxl');
+const SPR = new URL('../public/assets/', import.meta.url);
+
+/** width/height of a lossless (VP8L) or lossy (VP8 / VP8X) webp, read from its header */
+function webpSize(buf: Uint8Array): [number, number] {
+  const d = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const fourcc = String.fromCharCode(...buf.slice(12, 16));
+  const u24 = (o: number) => d.getUint8(o) | (d.getUint8(o + 1) << 8) | (d.getUint8(o + 2) << 16);
+  if (fourcc === 'VP8L') {
+    const b = d.getUint32(21, true);
+    return [(b & 0x3fff) + 1, ((b >>> 14) & 0x3fff) + 1];
+  }
+  if (fourcc === 'VP8X') return [u24(24) + 1, u24(27) + 1];
+  return [d.getUint16(26, true) & 0x3fff, d.getUint16(28, true) & 0x3fff];
+}
+
+/** just enough of Phaser.Game for registerAnims */
+function fakeGame(texKey: string, frameCount: number) {
+  const made: Record<string, { start: number; end: number; repeat: number }> = {};
+  const game = {
+    textures: { get: (k: string) => ({ has: (f: string) => k === texKey && Number(f) < frameCount }) },
+    anims: {
+      exists: (k: string) => k in made,
+      generateFrameNumbers: (_k: string, o: { start: number; end: number }) => o,
+      create: (c: { key: string; frames: { start: number; end: number }; repeat: number }) => { made[c.key] = { ...c.frames, repeat: c.repeat }; },
+    },
+  };
+  return { game: game as never, made };
+}
 
 describe('sprite memory', () => {
   test('the portrait atlas lists every 96 px unit sheet, each once', () => {
@@ -19,5 +53,61 @@ describe('sprite memory', () => {
     const core = Object.keys(M).filter(isCoreSheet);
     expect(core.length).toBeLessThan(15);
     expect(core.some(k => k.startsWith('b_'))).toBe(false);
+    expect(isCoreSheet(faceKey(Object.values(MINIONS)[0].sprite, 'f'))).toBe(false);
+  });
+});
+
+describe('3/4 facing sheets (docs/ISO_FACINGS.md)', () => {
+  const BASIC = ['idle', 'walk', 'attack', 'cast', 'hit', 'death'];
+  test('every unit has a front and a back sheet with its basic animations', () => {
+    expect(UNITS.length).toBeGreaterThan(200);
+    for (const k of UNITS) for (const f of ['f', 'b'] as const) {
+      expect(hasFace(k, f), `${k}@${f}`).toBe(true);
+      const b = faceMeta(k, f)!;
+      expect(b.file).toBe(M[k].file.replace(/\.webp$/, `_${f}.webp`));
+      expect(b.pivot?.length).toBe(2);
+      for (const a of BASIC) if (M[k].anims[a]) expect(b.anims[a], `${k}@${f}:${a}`).toBeTruthy();
+      for (const a of ['stomp', 'roar']) if (M[k].anims[a]) expect(b.anims[a], `${k}@${f}:${a}`).toBeTruthy();
+    }
+  });
+  test('summoned knights can kneel and rise facing the player', () => {
+    for (const k of UNITS.filter(x => x.startsWith('knight_'))) {
+      const a = faceMeta(k, 'f')!.anims;
+      expect(a.kneel?.frames).toBe(4);
+      expect(a.rise?.frames).toBe(8);
+    }
+  });
+  test('each facing file exists, is sized for its manifest rows, and is versioned by content', () => {
+    for (const k of UNITS) for (const f of ['f', 'b'] as const) {
+      const b = faceMeta(k, f)!;
+      const url = new URL(b.file, SPR);
+      expect(existsSync(url), b.file).toBe(true);
+      const [w, h] = webpSize(readBytes(url));
+      const cols = Math.max(...Object.values(b.anims).map(a => a.frames));
+      const rows = Math.max(...Object.values(b.anims).map(a => a.row)) + 1;
+      expect([w, h], b.file).toEqual([cols * b.cell, rows * b.cell]);
+      expect(sheetUrl(b.file)).toMatch(new RegExp(`^assets/${b.file}\\?v=[0-9a-f]{8}$`));
+    }
+  });
+  test('facing keys resolve to their manifest blocks', () => {
+    const k = 'knight_k001_base';
+    expect(faceKey(k, 'b')).toBe('knight_k001_base@b');
+    expect(faceAnim(k, 'f', 'idle')).toBe('knight_k001_base@f:idle');
+    expect(baseKey(faceKey(k, 'f'))).toBe(k);
+    expect(sheetMeta(k)).toBe(M[k]);
+    expect(sheetMeta(faceKey(k, 'f'))).toBe(M[k].faces!.f);
+    expect(sheetMeta('nope@f')).toBeUndefined();
+  });
+  test('facing animations register as <key>@f:<anim>, and a short (stale) sheet falls back to frame 0', () => {
+    const k = 'knight_k001_base', t = faceKey(k, 'f'), b = faceMeta(k, 'f')!;
+    const cols = Math.max(...Object.values(b.anims).map(a => a.frames));
+    const full = fakeGame(t, 99 * cols);
+    registerAnims(full.game, t);
+    expect(Object.keys(full.made).sort()).toEqual(Object.keys(b.anims).map(a => faceAnim(k, 'f', a)).sort());
+    expect(full.made[faceAnim(k, 'f', 'walk')]).toEqual({ start: b.anims.walk.row * cols, end: b.anims.walk.row * cols + b.anims.walk.frames - 1, repeat: -1 });
+    const short = fakeGame(t, 2 * cols);
+    registerAnims(short.game, t);
+    expect(short.made[faceAnim(k, 'f', 'death')]).toEqual({ start: 0, end: 0, repeat: 0 });
+    expect(short.made[faceAnim(k, 'f', 'idle')].end).toBe(b.anims.idle.frames - 1);
   });
 });

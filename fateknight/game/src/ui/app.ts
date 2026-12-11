@@ -55,7 +55,7 @@ import { whoCanUseEl } from './whoCanUse';
 import { teamPowerEl, teamsRow } from './teamsUi';
 import { knightPower, teamPower } from '../game/teams';
 import portraitAtlas from './portraits.json';
-import { ensureSheets, releaseSheets } from '../scenes/sheets';
+import { ensureFaces, ensureSheets, releaseSheets } from '../scenes/sheets';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
@@ -366,6 +366,8 @@ export class App {
     for (const k of ['hub', 'battle', 'summon', 'iso']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
     const d = data as { party?: { sprite: string }[]; state?: { units: { sprite: string }[] }; sheets?: string[] };
     const need = [...[...(d.party ?? []), ...(d.state?.units ?? [])].map(u => u.sprite), ...(d.sheets ?? [])];
+    // the iso arena draws units from the front and from behind (facing sheets, scenes/sheets.ts)
+    if (key === 'iso') for (const k of [...need]) need.push(`${k}@f`, `${k}@b`);
     const seq = ++this.sceneSeq;
     releaseSheets(this.game, need);
     void ensureSheets(this.game, need).then(() => {
@@ -921,8 +923,10 @@ export class App {
       },
     }, skip, hint);
     document.body.append(this.smOv);
-    // the summoned knights' sheets are not in memory until now (scenes/sheets.ts)
-    void ensureSheets(this.game, pulls.map(x => x.sprite)).then(() => {
+    // the summoned knights' sheets are not in memory until now (scenes/sheets.ts); the cinematic shows each
+    // knight from the front (its `@f` sheet), with the side sheet as the fallback
+    const sprites = pulls.map(x => x.sprite);
+    void Promise.all([ensureSheets(this.game, sprites), ensureFaces(this.game, sprites, ['f'])]).then(() => {
       const now = this.summonScene();
       if (now) now.play(pulls, idx); else { this.closeSummonOverlay(); this.showReveal(pulls); }
     });

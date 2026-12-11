@@ -3,19 +3,44 @@
  * laptops) can keep as textures: the browser starts throwing images away and characters blink out. So
  * only the small always-needed sheets load at boot; each scene asks for the units it is about to show,
  * and sheets nobody needs any more are released.
+ *
+ * Every unit also has two optional 3/4 facing sheets (docs/ISO_FACINGS.md): `f` (front, facing the camera
+ * toward screen-right-down; flip for left-down) and `b` (back, facing away toward right-up; flip for
+ * left-up). They live in the manifest under `faces`, load as their own textures `<key>@f` / `<key>@b`
+ * and register their animations as `<key>@f:<anim>` / `<key>@b:<anim>`. The side sheet stays `<key>`.
  */
 import type Phaser from 'phaser';
 import { MINIONS } from '../core/data';
 import manifest from '../../public/assets/sprites.json';
 
-const SPRITES = manifest as unknown as Record<string, { file: string; cell: number; anims: Record<string, { row: number; frames: number; fps: number }> }>;
+export type Facing = 'f' | 'b';
+export const FACINGS: readonly Facing[] = ['f', 'b'];
+interface AnimMeta { row: number; frames: number; fps: number }
+export interface SheetBlock { file: string; cell: number; pivot?: [number, number]; anims: Record<string, AnimMeta> }
+type Entry = SheetBlock & { faces?: Partial<Record<Facing, SheetBlock & { yaw?: number; tilt?: number }>> };
+const SPRITES = manifest as unknown as Record<string, Entry>;
 
 const LOOP = new Set(['idle', 'walk', 'victory', 'fall']);
-/** always in memory: effects and the minions a skill can call in mid-fight */
+/** always in memory: effects and the minions a skill can call in mid-fight (side sheets only) */
 const CORE = new Set(['fx', 'fxl', ...Object.values(MINIONS).map(m => m.sprite)]);
 export const isCoreSheet = (key: string) => CORE.has(key);
-/** unit sheets kept before old ones are released */
+/** unit sheets (textures, facing sheets included) kept before old ones are released */
 const KEEP = 24;
+
+/** texture key of a unit's facing sheet */
+export const faceKey = (key: string, f: Facing) => `${key}@${f}`;
+/** animation key on a facing sheet, e.g. `knight_k001_base@f:idle` */
+export const faceAnim = (key: string, f: Facing, anim: string) => `${key}@${f}:${anim}`;
+/** the unit a texture key belongs to (`k@f` -> `k`) */
+export const baseKey = (texKey: string) => texKey.split('@')[0];
+export const hasFace = (key: string, f: Facing) => !!SPRITES[key]?.faces?.[f];
+export const faceMeta = (key: string, f: Facing) => SPRITES[key]?.faces?.[f];
+/** manifest block of a texture key: the side sheet for `k`, the facing block for `k@f` / `k@b` */
+export function sheetMeta(texKey: string): SheetBlock | undefined {
+  const at = texKey.indexOf('@');
+  if (at < 0) return SPRITES[texKey];
+  return SPRITES[texKey.slice(0, at)]?.faces?.[texKey.slice(at + 1) as Facing];
+}
 
 const pending = new Map<string, Promise<void>>();
 /** most recently asked-for last */
@@ -28,8 +53,10 @@ export function sheetUrl(file: string): string {
   return `assets/${file}${v ? `?v=${v}` : ''}`;
 }
 
+/** register the animations of a loaded sheet: `k:<anim>` for a side sheet, `k@f:<anim>` for a facing sheet */
 export function registerAnims(game: Phaser.Game, key: string) {
-  const m = SPRITES[key];
+  const m = sheetMeta(key);
+  if (!m) return;
   const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
   for (const [name, a] of Object.entries(m.anims)) {
     const k = `${key}:${name}`;
@@ -45,7 +72,7 @@ export function registerAnims(game: Phaser.Game, key: string) {
 }
 
 function loadOne(game: Phaser.Game, key: string): Promise<void> {
-  const m = SPRITES[key];
+  const m = sheetMeta(key);
   if (!m || game.textures.exists(key)) return Promise.resolve();
   let p = pending.get(key);
   if (p) return p;
@@ -63,26 +90,51 @@ function loadOne(game: Phaser.Game, key: string): Promise<void> {
   return p;
 }
 
-/** make sure these sheets are textures (with their animations) before a scene draws them */
+/** make sure these sheets are textures (with their animations) before a scene draws them.
+ *  Keys may be side sheets (`k`) or facing sheets (`k@f`, `k@b`). */
 export function ensureSheets(game: Phaser.Game, keys: Iterable<string>): Promise<void> {
-  const need = [...new Set(keys)].filter(k => SPRITES[k]);
+  const need = [...new Set(keys)].filter(k => sheetMeta(k));
   for (const k of need) { const i = recent.indexOf(k); if (i >= 0) recent.splice(i, 1); recent.push(k); }
   return Promise.all(need.map(k => loadOne(game, k))).then(() => undefined);
 }
 
-/** drop the unit sheets used longest ago, never one in `keep`. Call only while no scene is showing them. */
+/** load the facing sheets of these units (units without that facing are skipped) */
+export function ensureFaces(game: Phaser.Game, keys: Iterable<string>, faces: readonly Facing[] = FACINGS): Promise<void> {
+  const want: string[] = [];
+  for (const k of keys) for (const f of faces) if (hasFace(k, f)) want.push(faceKey(k, f));
+  return ensureSheets(game, want);
+}
+
+function drop(game: Phaser.Game, k: string) {
+  const m = sheetMeta(k);
+  if (m) for (const name of Object.keys(m.anims)) game.anims.remove(`${k}:${name}`);
+  game.textures.remove(k);
+  const i = recent.indexOf(k);
+  if (i >= 0) recent.splice(i, 1);
+}
+
+/** drop the unit sheets used longest ago, never one in `keep`. Call only while no scene is showing them.
+ *  Keeping a unit (`k`) keeps its facing sheets too; `k@f` keeps just that facing. */
 export function releaseSheets(game: Phaser.Game, keep: Iterable<string>) {
   const hold = new Set(keep);
   const loaded = recent.filter(k => game.textures.exists(k) && !isCoreSheet(k));
   let over = loaded.length - KEEP;
   for (const k of loaded) {
     if (over <= 0) break;
-    if (hold.has(k) || pending.has(k)) continue;
-    for (const name of Object.keys(SPRITES[k].anims)) game.anims.remove(`${k}:${name}`);
-    game.textures.remove(k);
-    recent.splice(recent.indexOf(k), 1);
+    if (hold.has(k) || hold.has(baseKey(k)) || pending.has(k)) continue;
+    drop(game, k);
     over--;
   }
 }
 
-export const loadedSheets = (game: Phaser.Game) => Object.keys(SPRITES).filter(k => game.textures.exists(k));
+/** drop the facing sheets of these units now (e.g. when a scene that showed them closes) */
+export function releaseFaces(game: Phaser.Game, keys: Iterable<string>, faces: readonly Facing[] = FACINGS) {
+  for (const k of keys) for (const f of faces) {
+    const t = faceKey(k, f);
+    if (game.textures.exists(t) && !pending.has(t)) drop(game, t);
+  }
+}
+
+/** every loaded unit texture: side keys and facing keys (`k@f`) */
+export const loadedSheets = (game: Phaser.Game) =>
+  Object.keys(SPRITES).flatMap(k => [k, ...FACINGS.map(f => faceKey(k, f))]).filter(k => game.textures.exists(k));

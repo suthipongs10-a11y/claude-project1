@@ -1,10 +1,17 @@
 """Build every sprite sheet + metadata into game/public/assets.
 
-usage: python3 art/build_all.py [--preview]
+usage: python3 art/build_all.py [--preview] [--no-faces]
+       python3 art/build_all.py --only e_gray_wolf,b_grayfang [--preview]     (side sheets of a few units)
+       python3 art/build_all.py --faces [--only k001,b_medusa] [--preview]    (iso facing sheets only)
+
+Every unit also gets two iso 3/4 facing sheets, sprites/<key>_f.webp (front, facing down-right) and
+sprites/<key>_b.webp (back, facing up-right), described under the unit's manifest entry as
+`faces: {f: {...}, b: {...}}` (see iso.py and docs/ISO_FACINGS.md).
 """
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 
@@ -96,6 +103,7 @@ def main_only(keys):
     with open(path) as fh:
         manifest = json.load(fh)
     import beast_boss as bb
+    old_faces = {k: v['faces'] for k, v in manifest.items() if 'faces' in v}
     done = []
     for key in keys:
         if key in ENEMIES or key in MINION_SPECS:
@@ -112,6 +120,9 @@ def main_only(keys):
             f, cell = bb.build(sp, pal, K, cell, x0, y0, boss=key.startswith('b_'))
             im = save(key, f, cell, manifest, [x0, y0], gait=bb.walk_gait(sp, K))
         done.append((key, im))
+    for key, _ in done:
+        if key in old_faces:
+            manifest[key]['faces'] = old_faces[key]
     with open(path, 'w') as fh:
         json.dump(manifest, fh, indent=1)
     if '--preview' in sys.argv:
@@ -123,7 +134,161 @@ def main_only(keys):
     print('rebuilt', len(done), 'sheets')
 
 
+# ---------------------------------------------------------------------------------------------- iso facings
+# rows of a facing sheet: the shared battle rows; boss sheets add their boss rows; the front sheet of a knight
+# adds the summon altar's kneel / rise. ('fall' and other summon-only rows stay side-view only.)
+FACE_ROWS = ['idle', 'walk', 'attack', 'hit', 'guard', 'death', 'attack2', 'skill', 'cast', 'ult', 'victory']
+FACE_KNIGHT_F = ['kneel', 'rise']
+FACES = ('f', 'b')
+
+
+def face_jobs():
+    """(key, kind, args) for every unit sheet that gets facings"""
+    jobs = [(f'knight_{k}_base', 'knight', k) for k in KNIGHTS]
+    jobs += [(k, 'enemy', k) for k in ENEMIES] + [(k, 'minion', k) for k in MINION_SPECS]
+    jobs += [('e_thorn_beast', 'thorn', 'THORN'), ('e_briar_wolf', 'thorn', 'WOLF'), ('minion_bone_wyrm', 'thorn', 'WYRM')]
+    jobs += [(row[0], 'beast', row[0]) for row in BEASTS]
+    jobs += [(k, 'boss', k) for k in BOSSES]
+    return jobs
+
+
+def _face_meta(frames, cell, spec=None, contact=None, air=None):
+    _, meta = sheet(frames, cell)
+    for k in meta:
+        meta[k]['fps'] = FPS.get(k, 8)
+        c = contact_for(k, spec) if spec is not None else contact.get(k)
+        a = air_for(k, spec) if spec is not None else air.get(k, [])
+        if c is not None:
+            meta[k]['contact'] = c
+        if a:
+            meta[k]['air'] = a
+    return meta
+
+
+def _edge_check(key, img, cell):
+    """warn when a frame touches its cell edge (clipped art)"""
+    import numpy as np
+    a = np.array(img)[:, :, 3] > 0
+    rows, cols = a.shape[0] // cell, a.shape[1] // cell
+    for r in range(rows):
+        for c in range(cols):
+            f = a[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell]
+            if f.any() and (f[0].any() or f[-1].any() or f[:, 0].any() or f[:, -1].any()):
+                print(f'  warning: {key} row {r} col {c} touches the cell edge')
+                return
+
+
+def _fit(frames, pivot, cell, pad):
+    """frames rendered on a (cell + 2 pad) canvas -> cropped back to `cell` (grown in steps of 8 when the art
+    needs it) so no frame is clipped; the window keeps the pivot where the side sheet has it when it can"""
+    import numpy as np
+    big = cell + 2 * pad
+    acc = np.zeros((big, big), bool)
+    for fs in frames.values():
+        for im in fs:
+            acc |= np.array(im)[:, :, 3] > 0
+    ys, xs = np.nonzero(acc)
+    x0b, x1b, y0b, y1b = xs.min(), xs.max(), ys.min(), ys.max()
+    need = max(x1b - x0b + 3, y1b - y0b + 3)
+    if need > cell:
+        cell = int(math.ceil(need / 8) * 8)
+    want_x = pivot[0] - cell / 2
+    want_y = pivot[1] - (cell - pad) if False else pad
+    ox = int(round(min(max(want_x, x1b - cell + 2), x0b - 1)))
+    oy = int(round(min(max(want_y, y1b - cell + 2), y0b - 1)))
+    out = {k: [im.crop((ox, oy, ox + cell, oy + cell)) for im in fs] for k, fs in frames.items()}
+    return out, cell, [round(pivot[0] - ox), round(pivot[1] - oy)]
+
+
+def build_face(job):
+    """render one unit's facing sheets; returns (key, {facing: manifest block}, previews)"""
+    import iso
+    key, kind, arg = job
+    out, prev = {}, {}
+    for fac in FACES:
+        gait = None
+        if kind in ('knight', 'enemy', 'minion', 'boss'):
+            spec = {'knight': KNIGHTS, 'enemy': ENEMIES, 'minion': MINION_SPECS, 'boss': BOSSES}[kind][arg]
+            S, cell = (BOSS_SIZE.get(arg, (1.5, 144)) if kind == 'boss' else (1.0, 96))
+            names = list(FACE_ROWS)
+            if kind == 'boss':
+                names += list(BOSS_EXTRA)
+            if kind == 'knight' and fac == 'f':
+                names += FACE_KNIGHT_F
+            fns = {**ANIMS, **KNIGHT_ANIMS, **BOSS_EXTRA}
+            heavy = S >= BOSS_GAIT_S
+            if heavy:
+                fns.update(BOSS_ANIMS)
+            pad = round(16 * S)
+            rig = iso.IsoRig(spec, fac, S=S, cell=cell + 2 * pad, x0=cell * 0.5 + pad, y0=cell - 10 * S + pad)
+            frames = {n: [rig.draw(dict(p, ph=i)) for i, p in enumerate(fns[n](spec))] for n in names}
+            frames, cell, pivot = _fit(frames, [rig.x0, rig.y0], cell, pad)
+            meta = _face_meta(frames, cell, spec)
+            gait = walk_gait(S, heavy, mounted=bool(spec.mount))
+            yaw = iso.YAW[fac]
+        elif kind == 'thorn':
+            pad = 16
+            frames, _, pivot = iso.build_thorn(getattr(beast, arg), fac, pad=pad)
+            frames, cell, pivot = _fit(frames, pivot, beast.CELL, pad)
+            meta = _face_meta(frames, cell, None, beast.CONTACT, beast.AIR)
+            gait = beast.walk_gait()
+            yaw = iso.BEAST_YAW[fac]
+        else:
+            import beast_boss as bb
+            row = next(b for b in BEASTS if b[0] == arg)
+            _, sp, pal, K, cell, x0, y0 = row
+            pad = round(16 * K)
+            frames, _, pivot = iso.build_beast(sp, pal, K, cell, x0 + pad, y0 + pad, key.startswith('b_'), fac,
+                                               cell_out=cell + 2 * pad)
+            frames, cell, pivot = _fit(frames, pivot, cell, pad)
+            meta = _face_meta(frames, cell, None, beast.CONTACT, beast.AIR)
+            gait = bb.walk_gait(sp, K)
+            yaw = iso.BEAST_YAW[fac]
+        if gait and 'walk' in meta:
+            meta['walk'].update(gait)
+        img, _ = sheet(frames, cell)
+        _edge_check(f'{key}_{fac}', img, cell)
+        os.makedirs(os.path.join(OUT, 'sprites'), exist_ok=True)
+        save_sheet(img, os.path.join(OUT, 'sprites', f'{key}_{fac}'))
+        out[fac] = {'file': f'sprites/{key}_{fac}.webp', 'cell': cell, 'pivot': pivot, 'yaw': yaw, 'tilt': iso.TILT,
+                    'anims': meta}
+        prev[fac] = img
+    return key, out, prev
+
+
+def build_faces(keys=None, preview=False, procs=None):
+    """render the facing sheets (all units, or `keys`) and add them to the manifest's unit entries"""
+    path = os.path.join(OUT, 'sprites.json')
+    with open(path) as fh:
+        manifest = json.load(fh)
+    jobs = [j for j in face_jobs() if keys is None or j[0] in keys or j[2] in keys]
+    if keys is not None:
+        missing = set(keys) - {j[0] for j in jobs} - {j[2] for j in jobs}
+        if missing:
+            print('no such unit:', ', '.join(sorted(missing)))
+    import multiprocessing as mp
+    procs = procs or min(len(jobs), os.cpu_count() or 1)
+    done = []
+    with mp.Pool(procs) as pool:
+        for key, out, prev in pool.imap_unordered(build_face, jobs):
+            manifest[key]['faces'] = out
+            done.append((key, prev))
+    with open(path, 'w') as fh:
+        json.dump(manifest, fh, indent=1)
+    if preview:
+        os.makedirs(PREV, exist_ok=True)
+        for k, prev in done:
+            for fac, im in prev.items():
+                bgc = Image.new('RGBA', im.size, (60, 56, 72, 255))
+                bgc.alpha_composite(im)
+                bgc.resize((im.width * 3, im.height * 3), Image.NEAREST).save(os.path.join(PREV, f'{k}_{fac}.png'))
+    print('built facings for', len(done), 'units')
+
+
 def main():
+    if '--faces' in sys.argv:
+        keys = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
+        return build_faces(keys, preview='--preview' in sys.argv)
     if '--only' in sys.argv:
         return main_only(sys.argv[sys.argv.index('--only') + 1].split(','))
     preview = '--preview' in sys.argv
@@ -171,6 +336,8 @@ def main():
     print('built', len(manifest), 'sheets')
     import portrait_atlas  # the DOM portraits read one small atlas, not the full sheets
     portrait_atlas.build()
+    if '--no-faces' not in sys.argv:
+        build_faces(preview=preview)
     if preview:
         os.makedirs(PREV, exist_ok=True)
         for k, im in zip(manifest, previews):

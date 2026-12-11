@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
 import { SPRITES } from './BootScene';
+import { faceKey, sheetMeta } from './sheets';
 import { Vfx } from './Vfx';
 import { KIT_PAL } from './FxKit';
 import { DEITY, DEITY_FAMILIES, pickDeities, type DeityFamily, type DeityView } from './deities';
@@ -1039,14 +1040,14 @@ export class SummonScene extends Phaser.Scene {
   private arrive(p: SummonPull, R: number, col: number, t: number): number {
     const Si = SIL[R], Bu = BURN[R], kneel = R >= 2;
     const tint = R === 0 ? 0xd8e4ff : col;
-    const m = SPRITES[p.sprite];
+    const { m } = this.look(p);
     const cell = m.cell;
     let sil!: Phaser.GameObjects.Sprite, rim!: Phaser.GameObjects.Sprite;
     this.at(t, () => {
       const k = this.spawnKnight(p, kneel ? 'kneel' : 'idle', 2).setAlpha(0);
       k.anims.pause();
       const frame = k.frame.name;
-      const mk = (sc: number) => this.own(this.add.sprite(AX, AY, p.sprite, frame).setOrigin(k.originX, k.originY).setScale(sc));
+      const mk = (sc: number) => this.own(this.add.sprite(AX, AY, k.texture.key, frame).setOrigin(k.originX, k.originY).setScale(sc));
       rim = mk(KS * 1.05).setTint(tint).setTintMode(Phaser.TintModes.FILL).setBlendMode(ADD).setAlpha(0.8).setDepth(D.knight - 1);
       sil = mk(KS).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setDepth(D.knight + 1);
       const edge = this.img('streak', AX, AY, pale(tint, 0.5), 0.55, 0.6, D.knight + 2, 0.9);
@@ -1075,7 +1076,7 @@ export class SummonScene extends Phaser.Scene {
     this.at(t + Si, () => {
       const k = this.knight!;
       k.setAlpha(1);
-      if (!kneel) k.play(`${p.sprite}:idle`);
+      if (!kneel) this.flourish(k, p, Bu);
       this.burnIn(k, tint, Bu);
       this.tweens.add({ targets: sil, alpha: 0, duration: Bu * 0.7, ease: 'Sine.easeIn' });
       this.tweens.add({ targets: rim, alpha: 0, duration: Bu, ease: 'Sine.easeIn' });
@@ -1093,6 +1094,8 @@ export class SummonScene extends Phaser.Scene {
     this.at(t + Si + 140, () => this.knightFrame(this.knight!, p, 'kneel', 3));
     const step = STEP[R];
     const end = this.rise(p, tint, t + Si + Bu * 0.5, step);
+    // once risen and revealed it greets the player: the flourish, then its idle
+    this.at(end + HOLD[R] + 300, () => { if (this.knight) this.flourish(this.knight, p); });
     if (R >= 5) this.at(t + Si + Bu * 0.5 + 4.3 * step, () => this.push(2.5, AX, AY - 66, 900));
     if (R === 7) this.at(end + 200, () => {
       // final forks of lightning frame the newcomer
@@ -1112,19 +1115,48 @@ export class SummonScene extends Phaser.Scene {
     }).setDepth(D.light + 2), ms);
   }
 
+  /** the newcomer faces the player: its front sheet (`<key>@f`, docs/ISO_FACINGS.md) when loaded, else the side sheet */
+  private look(p: SummonPull) {
+    const f = faceKey(p.sprite, 'f');
+    const fm = this.textures.exists(f) ? sheetMeta(f) : undefined;
+    const m = (fm?.pivot ? fm : SPRITES[p.sprite]) as { cell: number; pivot: [number, number]; anims: Record<string, { row: number; frames: number }> };
+    return { tex: fm?.pivot ? f : p.sprite, m };
+  }
   private spawnKnight(p: SummonPull, anim: 'idle' | 'kneel', frame = 0) {
-    const m = SPRITES[p.sprite];
-    const k = this.own(this.add.sprite(AX, AY, p.sprite, 0).setOrigin(m.pivot[0] / m.cell, m.pivot[1] / m.cell).setScale(KS).setDepth(D.knight));
-    if (anim === 'idle') k.play(`${p.sprite}:idle`);
+    const { tex, m } = this.look(p);
+    const k = this.own(this.add.sprite(AX, AY, tex, 0).setOrigin(m.pivot[0] / m.cell, m.pivot[1] / m.cell).setScale(KS).setDepth(D.knight));
+    if (anim === 'idle') k.play(`${tex}:idle`);
     else this.knightFrame(k, p, 'kneel', frame);
     this.knight = k;
     return k;
   }
   private knightFrame(k: Phaser.GameObjects.Sprite, p: SummonPull, anim: 'kneel' | 'rise', i: number) {
-    const m = SPRITES[p.sprite];
+    const { m } = this.look(p);
     const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
     k.anims.stop();
     k.setFrame(m.anims[anim].row * cols + i);
+  }
+  /** a flourish for the player (the victory row, once), then the idle */
+  private flourish(k: Phaser.GameObjects.Sprite, p: SummonPull, delay = 0) {
+    const { tex } = this.look(p);
+    const idle = `${tex}:idle`, vic = `${tex}:victory`;
+    if (!this.anims.exists(vic)) { k.play(idle); return; }
+    k.play(idle);
+    this.at(delay, () => {
+      if (this.knight !== k || !k.active) return;
+      k.play({ key: vic, repeat: 1 });
+      k.chain(idle);
+    });
+  }
+  /** where the raised weapon catches the light: the highest opaque pixel of the knight's current frame
+   *  (falls back to the side sheet's fixed spot) */
+  private glintAt(k: Phaser.GameObjects.Sprite): [number, number] {
+    if (!k.texture.key.includes('@')) return [AX + 3 * KS, AY - 50 * KS];
+    const cell = k.frame.width, ox = k.originX * cell, oy = k.originY * cell;
+    for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+      if (this.textures.getPixelAlpha(x, y, k.texture.key, k.frame.name) > 128) return [AX + (x - ox) * KS, AY + (y - oy + 2) * KS];
+    }
+    return [AX + 3 * KS, AY - 50 * KS];
   }
   /** glow-in: the body burns in the rarity colour and cools to its own colours */
   private burnIn(k: Phaser.GameObjects.Sprite, col: number, ms: number) {
@@ -1144,8 +1176,9 @@ export class SummonScene extends Phaser.Scene {
       if (i === 1) audio.play('sm_rise');
       if (i === 5) {
         // proud stance: a glint on the raised weapon, a ring of light at the feet
-        this.vfx.star(AX + 3 * KS, AY - 50 * KS, col, 1.3, 700);
-        this.vfx.star(AX + 3 * KS, AY - 50 * KS, 0xffffff, 0.7, 500);
+        const [gx, gy] = this.glintAt(this.knight);
+        this.vfx.star(gx, gy, col, 1.3, 700);
+        this.vfx.star(gx, gy, 0xffffff, 0.7, 500);
         this.vfx.ring(AX, AY, col, 80, 700, 0.2);
         this.burst(AX, AY - 36, col, 26, 140);
         audio.play('sm_glint');
@@ -1231,7 +1264,7 @@ export class SummonScene extends Phaser.Scene {
     const k = this.knight!;
     this.tweens.killTweensOf(k);
     k.setPosition(AX, AY).setAlpha(1).clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
-    if (R < 2) k.play(`${p.sprite}:idle`); else this.knightFrame(k, p, 'rise', 7);
+    if (R < 2) k.play(`${this.look(p).tex}:idle`); else this.knightFrame(k, p, 'rise', 7);
     if (!this.aura) this.auraOn(tint, R >= 4);
     if (!this.kShadow) this.kShadow = this.own(this.add.image(AX, AY + 1, 'sm_shadow').setDepth(D.shadow));
     if (!this.kGlow) this.kGlow = this.img('x_ring', AX, AY, tint, 1, 1, D.shadow + 0.5);

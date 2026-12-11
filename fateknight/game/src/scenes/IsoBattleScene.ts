@@ -11,6 +11,7 @@ import { crispKey, crispScale, type CrispName } from './CrispTex';
 import { KIT_PAL, asFamily } from './FxKit';
 import { SKILL_TH } from './barks';
 import { facingAnim, type Facing } from './isoFacing';
+import { sheetMeta } from './sheets';
 
 /**
  * The iso arena (stage-1 prototype; the sim is core/field/field.ts). A fixed camera over a diamond floor drawn by code
@@ -382,9 +383,11 @@ export class IsoBattleScene extends Phaser.Scene {
     if (!this.hasAnim(v, anim)) anim = anim === 'attack2' || anim === 'skill' || anim === 'cast' || anim === 'ult' ? 'attack' : 'idle';
     const fa = facingAnim(this.anims, v.sheet, anim, (u.dir ?? 'SE') as Facing);
     v.spr.setFlipX(fa.flip);
-    const meta = SPRITES[v.sheet];
-    const ox = meta.pivot[0] / meta.cell;
-    v.spr.setOrigin(fa.flip ? 1 - ox : ox, meta.pivot[1] / meta.cell);
+    // a facing sheet has its own cell and pivot (scenes/sheets.ts)
+    const meta = (fa.art === 'side' ? undefined : sheetMeta(`${v.sheet}@${fa.art === 'back' ? 'b' : 'f'}`)) ?? SPRITES[v.sheet];
+    const pv = meta.pivot ?? SPRITES[v.sheet].pivot;
+    const ox = pv[0] / meta.cell;
+    v.spr.setOrigin(fa.flip ? 1 - ox : ox, pv[1] / meta.cell);
     if (!force && v.anim === anim && v.key === fa.key) return;
     v.anim = anim; v.key = fa.key;
     if (this.anims.exists(fa.key)) v.spr.play(fa.key);
