@@ -17,7 +17,13 @@
     "iso-balance": "vite build --ssr scripts/isoBalance.ts --outDir .isobalance --emptyOutDir --logLevel warn && node .isobalance/isoBalance.js",
     "iso-quest-balance": "vite build --ssr scripts/isoQuestBalance.ts --outDir .iqbalance --emptyOutDir --logLevel warn && node .iqbalance/isoQuestBalance.js",
     "tourney-balance": "vite build --ssr scripts/tourneyBalance.ts --outDir .tbalance --emptyOutDir --logLevel warn && node .tbalance/tourneyBalance.js",
-    "brawl-balance": "vite build --ssr scripts/brawlBalance.ts --outDir .bbalance --emptyOutDir --logLevel warn && node .bbalance/brawlBalance.js"
+    "brawl-balance": "vite build --ssr scripts/brawlBalance.ts --outDir .bbalance --emptyOutDir --logLevel warn && node .bbalance/brawlBalance.js",
+    "audit-facts": "vite build --ssr scripts/auditFacts.ts --outDir .audit/auditFacts --emptyOutDir --logLevel warn && node .audit/auditFacts/auditFacts.js",
+    "audit-boss": "vite build --ssr scripts/auditBoss.ts --outDir .audit/auditBoss --emptyOutDir --logLevel warn && node .audit/auditBoss/auditBoss.js",
+    "audit-pvp": "vite build --ssr scripts/auditPvp.ts --outDir .audit/auditPvp --emptyOutDir --logLevel warn && node .audit/auditPvp/auditPvp.js",
+    "audit-scale": "vite build --ssr scripts/auditScale.ts --outDir .audit/auditScale --emptyOutDir --logLevel warn && node .audit/auditScale/auditScale.js",
+    "audit-sustain": "vite build --ssr scripts/auditSustain.ts --outDir .audit/auditSustain --emptyOutDir --logLevel warn && node .audit/auditSustain/auditSustain.js",
+    "audit-search": "vite build --ssr scripts/auditSearch.ts --outDir .audit/auditSearch --emptyOutDir --logLevel warn && node .audit/auditSearch/auditSearch.js"
   },
   "dependencies": {
     "@fontsource/anuphan": "^5.3.1",
