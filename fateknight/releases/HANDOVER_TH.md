@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-dd516c7e39fc-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `9fb4d300fcfd66b735699cf23602187cb00e083c3f3e120b9f6bf2053813b886`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `dd516c7e39fc`
+- `fateknight-5d311675ea6f-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `a1b2bfae6e0f9192743baa0d46b6012abff819f3b004a18fe05eb43d5ba09b30`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `5d311675ea6f`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-dd516c7e39fc-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/dd516c7e39fc/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-5d311675ea6f-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/5d311675ea6f/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":8`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"dd516c7e39fc"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"5d311675ea6f"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -58,7 +58,7 @@ journalctl -u fateknight -n 50 --no-pager
 ## สถานะการทดสอบ
 แพ็กนี้ถูกแตกลงโฟลเดอร์เปล่า รัน `migrate.js`, เปิด `index.js` ด้วยค่าข้างบน, ตรวจสุขภาพผ่าน, หน้าเกมเปิดเป็นโหมดออนไลน์ และ `backup.js` เขียนไฟล์สำรองได้ ยังไม่เคยรันบนเครื่อง EggPact จริง
 
-## รุ่น dd516c7e39fc
+## ตั้งแต่รุ่น dd516c7e39fc
 - มี migration 8 (เพิ่มตาราง `brawl_matches`, `brawl_teams` อย่างเดียว) เครื่องที่อยู่ขั้น 7 จะขึ้น `"from":7,"to":8`
 - รุ่นเก่ายังรันบนฐานข้อมูลขั้น 8 ได้ ถอยกลับได้ตามเดิม
 
