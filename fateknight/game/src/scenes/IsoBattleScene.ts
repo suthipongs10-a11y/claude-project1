@@ -28,6 +28,7 @@ import { ESCORT_GRADE_TH, escortGrade } from '../game/quests';
 import { paintCitySquare, paintEscortRoad, paintFloorMarks, type FloorMarks } from './isoBackdrops';
 import { CART_ART, cartKey, paintCart, type CartCargo } from './isoCart';
 import { hasPainted, hasProp, paintedFile, paintedKey, propFile, type IsoBackdrop, type IsoProp } from './isoArt';
+import { bannerWidth, bossBadge, bossFaceKey, bannerFaces, loadBossArt } from './bossArt';
 
 /**
  * The iso arena (stage-1 prototype; the sim is core/field/field.ts). A fixed camera over a diamond floor drawn by code
@@ -202,7 +203,9 @@ export class IsoBattleScene extends Phaser.Scene {
   private killS = '';
   private plate!: Phaser.GameObjects.Graphics;
   private bossT?: Phaser.GameObjects.Text;
-  private bannerQ: [string, string, string][] = [];
+  /** the boss plate's painted portrait (scenes/bossArt.ts) and whose it is */
+  private bossF?: { id: string; parts: Phaser.GameObjects.GameObject[] };
+  private bannerQ: [string, string, string, string?][] = [];
   private bannerUntil = 0;
   private leaving = false;
   private pvp = false;
@@ -237,7 +240,7 @@ export class IsoBattleScene extends Phaser.Scene {
     else if (this.brawl) data.state.field.brawl!.sides.forEach((sd, ix) => this.bcol.set(sd, { ...BRAWL_COLS[ix % BRAWL_COLS.length], ix }));
     this.esc = isEscort(data.state) && isFieldQuest(data.state) ? (data.state as unknown as EscortState & QuestBattle) : null;
     // text objects of a previous run were destroyed with its scene: never write to them again
-    this.goalT = undefined; this.cartT = undefined; this.roadT = undefined; this.bossT = undefined;
+    this.goalT = undefined; this.cartT = undefined; this.roadT = undefined; this.bossT = undefined; this.bossF = undefined;
     this.cartS = ''; this.waveS = ''; this.killS = '';
   }
 
@@ -283,6 +286,8 @@ export class IsoBattleScene extends Phaser.Scene {
     const art = paintedFile(this.backdrop());
     if (art && !this.textures.exists(art[0])) this.load.image(art[0], art[1]);
     for (const n of this.props()) { const f = propFile(n); if (f && !this.textures.exists(f[0])) this.load.image(f[0], f[1]); }
+    // the painted portraits of the bosses on this field (now or in a later wave; scenes/bossArt.ts)
+    loadBossArt(this, [...this.init0.state.units.map(u => u.defId), ...(this.init0.state.field?.waves ?? []).flatMap(w => w.groups.flatMap(g => g.ids))]);
     this.load.once('complete', () => {
       for (const id of ids) if (this.textures.exists(`dex_${id}`)) this.textures.get(`dex_${id}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
     });
@@ -1263,7 +1268,7 @@ export class IsoBattleScene extends Phaser.Scene {
         if (!v || !u) break;
         this.burst('ring', v.x, v.y, e.boss ? 0xff3a48 : e.elite ? 0xffc040 : 0x9a8cc0, e.boss ? 56 : e.elite ? 30 : 16, 380, 1);
         if (e.elite) this.say(v, 'elite', 'ศัตรูชั้นยอด!', '#ffc860', true);
-        if (e.boss) this.banner(ENEMIES[u.defId]?.nameTh ?? u.name, 'บอส', '#ff8a7a');
+        if (e.boss) this.banner(ENEMIES[u.defId]?.nameTh ?? u.name, 'บอส', '#ff8a7a', bossFaceKey(this, u));
         break;
       }
       case 'phase': this.banner(e.name, 'บอสเปลี่ยนท่า!', '#ffb070'); audio.play('phase'); break;
@@ -1664,6 +1669,14 @@ export class IsoBattleScene extends Phaser.Scene {
     const boss = this.st.units.find(u => u.boss && u.alive);
     if (boss) {
       const W = this.scale.width, bw = 420, bx = W - bw - 16;
+      // its painted portrait, a square on the plate's left (made once per boss)
+      if (this.bossF?.id !== boss.id) {
+        this.bossF?.parts.forEach(o => o.destroy());
+        const k = bossFaceKey(this, boss);
+        this.bossF = { id: boss.id, parts: k ? bossBadge(this, k, bx - 40, by + 31, 62) : [] };
+        this.ui.add(this.bossF.parts);
+      }
+      for (const o of this.bossF.parts) (o as Phaser.GameObjects.Image).setVisible(true);
       if (!this.bossT) { this.bossT = this.add.text(bx + 12, by + 8, '', { fontFamily: FONT, fontSize: '20px', fontStyle: '700', color: '#ffb0a0', stroke: '#04060e', strokeThickness: 4 }); this.ui.add(this.bossT); }
       const name = ENEMIES[boss.defId]?.nameTh ?? boss.name;
       if (this.bossT.text !== name) this.bossT.setText(name);
@@ -1677,7 +1690,7 @@ export class IsoBattleScene extends Phaser.Scene {
       if (boss.barrier > 0) g.fillStyle(0x7ff3ff, 1).fillRect(bx + 12, by + 46, Math.min(bw - 24, (bw - 24) * boss.barrier / boss.maxHp), 2);
       g.fillStyle(0x3a3020, 1).fillRect(bx + 12, by + 52, bw - 24, 4);
       g.fillStyle(0xfff0a0, 1).fillRect(bx + 12, by + 52, (bw - 24) * (boss.brk ?? 0) / 100, 4);
-    } else this.bossT?.setVisible(false);
+    } else { this.bossT?.setVisible(false); this.bossF?.parts.forEach(o => (o as Phaser.GameObjects.Image).setVisible(false)); }
   }
 
   // ------------------------------------------------------------------ escort quest: objective, waves, the cart, result
@@ -2095,11 +2108,11 @@ export class IsoBattleScene extends Phaser.Scene {
     this.tweens.add({ targets: objs, alpha: 1, duration: 200 / Math.max(1, this.speed) });
   }
 
-  private banner(title: string, sub: string, color: string) { this.bannerQ.push([title, sub, color]); }
+  private banner(title: string, sub: string, color: string, face?: string) { this.bannerQ.push([title, sub, color, face]); }
 
   private pumpBanner() {
     if (!this.bannerQ.length || this.time.now < this.bannerUntil) return;
-    const [title, sub, color] = this.bannerQ.shift()!;
+    const [title, sub, color, face] = this.bannerQ.shift()!;
     const W = this.scale.width, H = this.scale.height;
     const t = this.add.text(W / 2, H * 0.42, title, { fontFamily: FONT, fontSize: '44px', fontStyle: '700', color, stroke: '#04060e', strokeThickness: 7 }).setOrigin(0.5);
     const s = sub ? this.add.text(W / 2, H * 0.42 + 40, sub, { fontFamily: FONT, fontSize: '22px', color: '#d8dcea', stroke: '#04060e', strokeThickness: 5 }).setOrigin(0.5) : undefined;
@@ -2108,6 +2121,7 @@ export class IsoBattleScene extends Phaser.Scene {
     for (const o of objs) o.setAlpha(0);
     this.tweens.add({ targets: objs, alpha: 1, duration: 160 });
     this.tweens.add({ targets: objs, alpha: 0, delay: 1150, duration: 320, onComplete: () => objs.forEach(o => o.destroy()) });
+    if (face) bannerFaces(this, this.ui, [face], W / 2, H * 0.42 + 18, bannerWidth(this, [[title, 44, '700'], [sub, 22, '']]), 104, 1150, 320);
     this.bannerUntil = this.time.now + 1350 * Math.max(1, this.speed) / Math.max(1, this.speed);
   }
 }

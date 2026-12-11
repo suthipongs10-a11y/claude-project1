@@ -179,6 +179,11 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .fk .synchip.on { opacity: 1; border-color: #c9a04a; background: linear-gradient(#2a2110, #141a30); box-shadow: 0 0 10px #c9a04a33; }
 .fk .synchip b { font-size: 13px; color: #f4dc8e; }
 .fk .panel.preview { border-color: #6aa83a; background: linear-gradient(#142418f0, #0b1224f2); }
+/* the boss ahead's painted portrait(s) (ui/bossFace.ts), the text running beside them */
+.fk .panel.preview.faced { display: flow-root; }
+.fk .bp-faces { float: left; display: flex; gap: 4px; margin: 2px 12px 4px 0; }
+.fk .bp-face { width: 76px; height: 76px; display: block; border: 2px solid #c79a3e; border-radius: 4px; background: #04060e;
+  box-shadow: 0 0 0 1px #ff5a4a66, 0 3px 10px #000a; }
 
 /* audio controls */
 .audio { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
@@ -468,6 +473,9 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .fl.boss.clr i img { filter: drop-shadow(0 0 8px #f0c860); }
 .fl.boss.next i { animation: none; } .fl.boss.next i img { animation: bosspulse 1.3s ease-in-out infinite; }
 @keyframes bosspulse { 50% { filter: drop-shadow(0 0 10px #ff6a6a) brightness(1.2); } }
+/* a boss floor with its painted face: a round portrait in a gold ring (ui/bossFace.ts) */
+.fl.boss.face i img { border-radius: 50%; border: 2px solid #c79a3e; box-sizing: border-box; object-fit: cover; background: #04060e; }
+.fl.boss.face.lock i img { filter: grayscale(.65) brightness(.85); border-color: #7a6a48; }
 .fl.boss span { color: #ff9a9a; } .fl.boss.clr span { color: #f3d98e; }
 .ht-cap { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding: 6px 12px;
   background: #050814d0; border: 1px solid #c79a3e88; border-radius: 3px; text-shadow: 0 1px 2px #000; font-size: 12.5px; }

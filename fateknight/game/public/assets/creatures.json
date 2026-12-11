@@ -3207,10 +3207,10 @@
  },
  "cl_phoenix_small": {
   "file": "sprites/cl_phoenix_small.webp",
-  "cell": 156,
+  "cell": 136,
   "pivot": [
-   77,
-   150
+   68,
+   130
   ],
   "anims": {
    "a": {
@@ -3225,8 +3225,30 @@
    }
   },
   "tier": "C",
-  "h": 133,
-  "w": 149,
-  "standin": true
+  "h": 126,
+  "w": 126
+ },
+ "cl_shadow_self": {
+  "file": "sprites/cl_shadow_self.webp",
+  "cell": 96,
+  "pivot": [
+   47,
+   90
+  ],
+  "anims": {
+   "a": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "b": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "C",
+  "h": 84,
+  "w": 63
  }
 }

@@ -17,7 +17,7 @@
 3. DOM pictures (groups C, D) -> game/public/ui-art/<name>.webp, then game/src/ui/art-manifest.json (item_pack.py):
        tourney_banner_champion 256x512   tourney_herald_scroll 1024x256   tourney_trophy 192x192
        tourney_title_crest 64x64   tourney_bracket_bg 1600x900 RGB   tourney_king 320x320 RGB
-       arena_mode_lane / _field / _tourney 128x128   arena_wager 96x96
+       arena_mode_lane / _field / _tourney / _brawl 128x128   arena_wager 96x96
    Trimmed and centred in their box like the item icons (the banner, the scroll and the opaque ones keep their frame).
 Rebuild the game after packing (iso.json and art-manifest.json are bundled).
 """
@@ -45,6 +45,7 @@ UI = {'tourney_banner_champion': ((256, 512), 'frame'), 'tourney_herald_scroll':
       'tourney_trophy': ((192, 192), 'fit'), 'tourney_title_crest': ((64, 64), 'fit'),
       'tourney_bracket_bg': ((1600, 900), 'rgb'), 'tourney_king': ((320, 320), 'rgb'),
       'arena_mode_lane': ((128, 128), 'fit'), 'arena_mode_field': ((128, 128), 'fit'), 'arena_mode_tourney': ((128, 128), 'fit'),
+      'arena_mode_brawl': ((128, 128), 'fit'),
       'arena_wager': ((96, 96), 'fit')}
 
 

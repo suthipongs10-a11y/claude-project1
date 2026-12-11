@@ -57,6 +57,7 @@ import { knightPower, teamPower } from '../game/teams';
 import portraitAtlas from './portraits.json';
 import { ensureFaces, ensureSheets, releaseSheets } from '../scenes/sheets';
 import { creatureSheets } from '../scenes/Creatures';
+import { floorBossFaces } from './bossFace';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
@@ -798,8 +799,9 @@ export class App {
     const track = h('div.ftrack', {}, ...Array.from({ length: SEGMENT }, (_, i) => top - i).map(f => {
       const st = f <= hi ? '.clr' : f === hi + 1 ? '.next' : '.lock';
       const boss = localFloor(f) === CAMP_FLOOR || localFloor(f) === TOP_FLOOR;
-      return h(`div.fl${st}${boss ? '.boss' : ''}`, { title: floorName(f) },
-        h('i', {}, boss ? h('img', { src: `${ART}node_boss.webp`, alt: '' }) : f),
+      const face = boss ? floorBossFaces(f)[0] : undefined; // the boss's painted face where it has one
+      return h(`div.fl${st}${boss ? '.boss' : ''}${face ? '.face' : ''}`, { title: floorName(f) },
+        h('i', {}, boss ? h('img', { src: face?.url ?? `${ART}node_boss.webp`, alt: '' }) : f),
         h('span', {}, boss ? `ชั้น ${f} • บอส` : `ชั้น ${f}`));
     }));
     return h('div.page', {},
@@ -2199,10 +2201,11 @@ export class App {
             l.oreRare ? amt('oreRare', l.oreRare) : null, l.oreStar ? amt('oreStar', l.oreStar) : null, l.smithCharm ? amt('smithCharm', l.smithCharm) : null, h('span', {}, `อุปกรณ์ ${run.items.length} ชิ้น`)),
           boonRow(this, run)),
       ),
-      ((l0: number) => l0 === CAMP_FLOOR - 1 || l0 === CAMP_FLOOR || l0 >= TOP_FLOOR - 1)(localFloor(run.floor)) ? ((bp) => h('div.panel.preview', {},
+      ((l0: number) => l0 === CAMP_FLOOR - 1 || l0 === CAMP_FLOOR || l0 >= TOP_FLOOR - 1)(localFloor(run.floor)) ? ((bp, faces) => h('div.panel.preview' + (faces.length ? '.faced' : ''), {},
+        faces.length ? h('div.bp-faces', {}, ...faces.map(f => h('img.bp-face', { src: f.url, alt: f.name, title: f.name }))) : null,
         h('h3', {}, `♛ บอสข้างหน้า: ${bp.name}`),
         ...bp.moves.map(m => h('div', {}, '• ' + m)),
-        h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + bp.counter)))(bossPreview(run.floor)) : null,
+        h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + bp.counter)))(bossPreview(run.floor), floorBossFaces(run.floor)) : null,
       h('div.panel', {}, h('h3', {}, 'เลือกเส้นทาง'),
         h('div.nodes', {}, ...nodes.map((n, i) => h(`button.nodec.${n.kind}`, { onclick: () => guardNode(this, i, () => this.pickNode(i)) },
           h('img.hex', { src: `${ART}${nodeArt(n) ?? NODE_IMG[n.kind] ?? 'node_battle'}.webp`, alt: NODE_TH[n.kind].icon }), h('div.nn', {}, NODE_TH[n.kind].name), h('div.nd', {}, NODE_TH[n.kind].desc),

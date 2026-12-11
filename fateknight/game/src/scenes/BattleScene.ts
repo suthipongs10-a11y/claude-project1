@@ -36,6 +36,7 @@ import { BattleHud } from './BattleHud';
 import { placeLabel, spreadTargets, type Rect } from './layout';
 import { UI_FONT_STACK } from '../ui/font';
 import bossArt from './boss-art.json';
+import { bossIntroFaces } from './bossArt';
 
 /** painted boss portraits delivered so far (art/item_pack.py --boss): sprite b_<name> -> assets/boss/<name>.webp */
 const BOSS_ART = new Set<string>(bossArt.files);
@@ -333,6 +334,7 @@ export class BattleScene extends Phaser.Scene {
     this.paused = false;
     if (this.init0.banner !== false && this.st.time === 0) {
       this.banner(this.init0.title, this.init0.sub);
+      bossIntroFaces(this, this.ui, this.st.units, 236, [[this.init0.title, 40, '600'], [this.init0.sub, 19, '']]);
       this.fighting = false;
       this.time.delayedCall(1100, () => { this.fighting = true; this.sayAny('p', 'start', 1); });
     } else this.fighting = true;

@@ -14,9 +14,9 @@ Output (game/public/assets):
   creatures.json           manifest in the sprites.json format (file, cell, pivot, anims, faces) + `h` (body
                            height in sheet px) and `tier`; scenes merge it into the sprite manifest
 
-Stand-ins for art not delivered yet: the small phoenix legend is drawn by code with the tower's own quadruped rig
-(beast_boss.py, a young-phoenix palette); the shadow self is not a sheet at all (the scene draws a dark copy of the
-caster's own sprite). Drop sl_phoenix_small_a/b.png into summon_src and re-run to replace the stand-in.
+The small phoenix and the shadow self are the owner's paintings (sl_phoenix_small_a/b, sl_shadow_self_a/b; the
+shadow knight is drawn ~1.15x the caster's body by scenes/Creatures.ts, which also keeps the older look of a dark copy
+of the caster behind SHADE_LOOK). phoenix_standin() below is only used if the phoenix paintings are ever missing.
 
 usage: python3 art/summon_beasts.py [--preview]     (preview sheets go to art/preview/creatures_*.png)
 """
@@ -48,7 +48,7 @@ CREATURES: dict[str, tuple[str, int]] = {
 # legends: the longest side of the `a` image in lane world px (they span much of the 640 x 360 field)
 LEGENDS: dict[str, int] = {
     'ice_dragon': 330, 'hellfire_lord': 176, 'fate_meteor': 150, 'cave_titan': 184, 'bone_king': 172,
-    'moon_goddess': 170, 'kraken': 176, 'phoenix_small': 120,
+    'moon_goddess': 170, 'kraken': 176, 'phoenix_small': 120, 'shadow_self': 78,
 }
 # a little light at the rim for creatures that sink into dark floors (the owner's note on the dark wolf)
 RIM = {'wolf_dark': '#9a6cff', 'ghost_captain': '#7ff0e0'}

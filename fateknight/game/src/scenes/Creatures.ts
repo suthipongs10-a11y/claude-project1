@@ -9,7 +9,8 @@
  *
  * Legends (Effect 'legend', sheets `cl_<id>`) are never units: LegendShow forms one during its caster's ultimate
  * wind-up and plays its one move when the engine's `legend` event arrives, then lets it fade. The shade (shadow
- * self) is a dark copy of the caster's own sprite.
+ * self) is the painted shadow knight stepping out of the caster (SHADE_LOOK; the older dark copy of the caster's own
+ * sprite is kept as the other choice).
  *
  * Both battle scenes use this module (BattleScene: lane, world px; IsoBattleScene: projected floor px). Callers
  * hand positions already in their layer's coordinates and a size factor.
@@ -43,7 +44,12 @@ const HOVER: Record<string, number> = { cr_storm_hawk: 7, cr_ghost_pirate: 2, cr
 
 export const isCreature = (sprite: string) => sprite.startsWith('cr_');
 export const creatureTier = (sprite: string) => CREATURE_SHEETS[sprite]?.tier;
-export const legendSheet = (l: LegendId) => (l === 'shadow_self' ? undefined : `cl_${l}`);
+export const legendSheet = (l: LegendId) => `cl_${l}`;
+/** how the shade (shadow self) looks: 'painted' = the owner's shadow knight (cl_shadow_self) steps out of the caster and
+ *  lunges; 'copy' = a dark copy of the caster's own sprite, wrapped in the painted shadow's smoke. Painted was chosen
+ *  from fight screenshots: the copy lies exactly over the caster and vanishes under the ultimate's effect, the shadow
+ *  knight keeps its own outline, smoke and lunge pose. */
+const SHADE_LOOK = 'painted' as 'painted' | 'copy';
 /** the legend an ultimate calls, if any */
 export function legendOf(sk: SkillDef | undefined): LegendId | undefined {
   const e = sk?.effects.find(x => x.kind === 'legend');
@@ -177,7 +183,8 @@ export class LegendShow {
     const key = legendSheet(legend);
     const sh: Show = { legend, ground: at, t0: this.scene.time.now };
     this.shows.set(caster, sh);
-    if (!key || !this.scene.textures.exists(key)) return;
+    // the shade does not form ahead: it steps out of the caster when the move lands (shade below)
+    if (legend === 'shadow_self' || !this.scene.textures.exists(key)) return;
     const meta = CREATURE_SHEETS[key];
     const spr = this.scene.add.sprite(at.x, at.y, key, 0).setOrigin(meta.pivot[0] / meta.cell, meta.pivot[1] / meta.cell)
       .setFlipX(face < 0).setScale(this.k).setDepth(this.depth);
@@ -260,24 +267,47 @@ export class LegendShow {
     }
   }
 
-  /** the shade: a dark copy of the caster steps out, strikes the targets and dissolves */
+  /** the shade steps out of the caster, strikes the targets and dissolves (SHADE_LOOK) */
   private shade(src: Phaser.GameObjects.Sprite | undefined, from: LPos, face: number, targets: LPos[]) {
     const col = LEGEND_COL.shadow_self;
     if (!src) { for (const t of targets) this.hit(t.x, t.y, col, false); return; }
     const t = targets[0] ?? { x: from.x + face * 40, y: from.y };
-    const s = this.scene.add.sprite(src.x, src.y, src.texture.key, src.frame.name).setOrigin(src.originX, src.originY).setFlipX(src.flipX)
-      .setScale(src.scaleX, src.scaleY).setTint(0x1a1030).setTintMode(Phaser.TintModes.FILL).setAlpha(0).setDepth(src.depth + 0.3);
-    const rim = this.scene.add.sprite(src.x, src.y, src.texture.key, src.frame.name).setOrigin(src.originX, src.originY).setFlipX(src.flipX)
-      .setScale(src.scaleX * 1.06, src.scaleY * 1.03).setTint(col).setTintMode(Phaser.TintModes.FILL).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(src.depth + 0.29);
-    this.layer.add([rim, s]);
-    this.extra.push(s, rim);
+    const sc = this.scene, key = 'cl_shadow_self', meta = CREATURE_SHEETS[key];
+    const art = !!meta && sc.textures.exists(key);
+    // the painted shadow at the caster's own size (its sheet is drawn ~1.25x a knight's body)
+    const ps = Math.abs(src.scaleY) * (src.frame.realHeight * 0.66) / Math.max(1, meta?.h ?? 78) * 1.15;
+    const objs: Phaser.GameObjects.Sprite[] = [];
+    let body: Phaser.GameObjects.Sprite, smoke: Phaser.GameObjects.Sprite | undefined;
+    if (SHADE_LOOK === 'painted' && art) {
+      const org = (o: Phaser.GameObjects.Sprite) => o.setOrigin(meta.pivot[0] / meta.cell, meta.pivot[1] / meta.cell).setFlipX(face < 0);
+      body = org(sc.add.sprite(src.x - face * 12 * this.k, src.y, key, 0)).setScale(ps).setAlpha(0).setDepth(src.depth + 0.3);
+      const rim = org(sc.add.sprite(body.x, body.y, key, 0)).setScale(ps * 1.05).setTint(col).setTintMode(Phaser.TintModes.FILL)
+        .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(src.depth + 0.29);
+      objs.push(rim, body);
+    } else {
+      body = sc.add.sprite(src.x, src.y, src.texture.key, src.frame.name).setOrigin(src.originX, src.originY).setFlipX(src.flipX)
+        .setScale(src.scaleX, src.scaleY).setTint(0x1a1030).setTintMode(Phaser.TintModes.FILL).setAlpha(0).setDepth(src.depth + 0.3);
+      const rim = sc.add.sprite(src.x, src.y, src.texture.key, src.frame.name).setOrigin(src.originX, src.originY).setFlipX(src.flipX)
+        .setScale(src.scaleX * 1.06, src.scaleY * 1.03).setTint(col).setTintMode(Phaser.TintModes.FILL).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(src.depth + 0.29);
+      objs.push(rim, body);
+      if (art) {
+        // the painted shadow's smoke round the copy: its standing frame, a little larger, dark and see-through
+        smoke = sc.add.sprite(src.x, src.y, key, 0).setOrigin(meta.pivot[0] / meta.cell, meta.pivot[1] / meta.cell).setFlipX(face < 0)
+          .setScale(ps * 1.2).setAlpha(0).setDepth(src.depth + 0.28);
+        objs.unshift(smoke);
+      }
+    }
+    this.layer.add(objs);
+    this.extra.push(...objs);
     const tx = t.x - face * 14 * this.k, ty = t.y;
-    this.scene.tweens.add({ targets: [s], alpha: 0.85, duration: 120 });
-    this.scene.tweens.add({ targets: [rim], alpha: 0.5, duration: 120 });
-    this.scene.tweens.add({ targets: [s, rim], x: tx, y: ty, delay: 120, duration: 180, ease: 'Quad.easeIn', onComplete: () => {
-      for (const p of targets) this.hit(p.x, p.y, col, false);
-      this.scene.tweens.add({ targets: [s, rim], alpha: 0, delay: 220, duration: 320, onComplete: () => { s.destroy(); rim.destroy(); } });
-    } });
+    const peak = (o: Phaser.GameObjects.Sprite) => (o === body ? 0.85 : o === smoke ? 0.55 : 0.5);
+    for (const o of objs) sc.tweens.add({ targets: o, alpha: peak(o), duration: 120 });
+    sc.tweens.add({ targets: objs, x: tx, y: ty, delay: 140, duration: 180, ease: 'Quad.easeIn',
+      onStart: () => { if (SHADE_LOOK === 'painted' && art) for (const o of objs) o.setFrame(1); },
+      onComplete: () => {
+        for (const p of targets) this.hit(p.x, p.y, col, false);
+        sc.tweens.add({ targets: objs, alpha: 0, delay: 220, duration: 320, onComplete: () => { for (const o of objs) o.destroy(); } });
+      } });
   }
 
   /** per frame: the legends follow their spot (crisp body, rim, rising crop) */

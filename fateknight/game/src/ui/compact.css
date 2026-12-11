@@ -108,6 +108,7 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
   .ht-win { inset: 0; }
   .ftrack { padding: 2px 10px 2px 6px; }
   .fl { font-size: 10.5px; } .fl i { width: 17px; height: 17px; font-size: 9.5px; } .fl.boss i img { width: 21px; height: 21px; }
+  .fk .bp-face { width: 58px; height: 58px; } .fk .bp-faces { margin-right: 9px; }
   .ftrack::before { left: 14px; }
   .ht-cap { right: 4px; bottom: 4px; padding: 2px 6px; font-size: 10px; line-height: 1.25; } .ht-cap b { font-size: 12px; }
   .segpick button { min-height: 28px !important; min-width: 28px; padding: 0 6px !important; }

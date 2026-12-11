@@ -29,9 +29,12 @@ Sources (PNG, any size: delivered as 384x384 items, 768x1152 smith poses, 768x76
         camp_fire               4 flame frames side by side, cut on one shared box -> 192x60 (4 x 48x60)
     art/boss_src/boss_<x>.png            -> public/assets/boss/<x>.webp  battle-HUD boss portraits for sprite b_<x>
                                             (prompts/FATEKNIGHT-Boss-Portrait-Prompts.md): 1024x1024 opaque, facing left ->
-                                            160x160 RGB, never cropped. They sit beside the dex card art (same origin as
-                                            the game, so the HUD can draw them into its canvas) and are listed in
-                                            game/src/scenes/boss-art.json; a boss without one keeps its sprite crop.
+                                            256x256 RGB, cut on a square round the face (BOSS_CROP: the painted busts
+                                            put the head high and off-centre, and the HUD slot is only ~64 px), so the
+                                            HUD plate, the fight banners and the climb screen all show the whole square.
+                                            They sit beside the dex card art (same origin as the game, so the HUD can
+                                            draw them into its canvas) and are listed in game/src/scenes/boss-art.json;
+                                            a boss without one keeps its sprite crop.
 
 Backgrounds: a transparent PNG keeps its alpha; an opaque one is keyed from the border inward over flat
 magenta (#FF00FF, with a despill of the pink fringe). FX images keep their black background: the game
@@ -77,7 +80,17 @@ CAMP_SRC = os.path.join(HERE, 'camp_src')
 BOSS_SRC = os.path.join(HERE, 'boss_src')
 BOSS_OUT = os.path.join(GAME, 'public', 'assets', 'boss')
 BOSS_LIST = os.path.join(GAME, 'src', 'scenes', 'boss-art.json')
-BOSS_SIZE = 160
+BOSS_SIZE = 256
+# face-centred square per portrait, as fractions of the painting: (centre x, centre y, side); measured on the
+# delivered 1024 busts (head and horns / crown inside, eyes a little above the middle). Clamped to the picture.
+BOSS_CROP: dict[str, tuple[float, float, float]] = {
+    'thorn_knight': (0.50, 0.34, 0.62), 'briar_warden': (0.40, 0.34, 0.64), 'ironhide': (0.42, 0.52, 0.70),
+    'grayfang': (0.40, 0.43, 0.66), 'gargoyle': (0.42, 0.38, 0.64), 'broodmother': (0.42, 0.30, 0.60),
+    'lunar_fang': (0.35, 0.40, 0.66), 'umbral_fang': (0.34, 0.40, 0.66), 'contract_fiend': (0.62, 0.30, 0.62),
+    'headless_knight': (0.40, 0.45, 0.80), 'medusa': (0.42, 0.30, 0.62), 'death_reaper': (0.42, 0.42, 0.66),
+    'bone_king': (0.42, 0.32, 0.64), 'vampire_lord': (0.42, 0.30, 0.60), 'fallen_angel': (0.42, 0.28, 0.60),
+    'phoenix': (0.40, 0.40, 0.70), 'black_dragon': (0.33, 0.42, 0.60),
+}
 # every boss portrait the prompts file asks for (prompts/FATEKNIGHT-Boss-Portrait-Prompts.md), so --boss can say
 # which are still missing; the game itself only lists what arrived (boss-art.json)
 BOSS_EXPECTED = [
@@ -291,10 +304,14 @@ def pack_boss() -> tuple[int, int]:
             print('skip (not boss_*):', f)
             continue
         im = Image.open(f).convert('RGB')
-        side = min(im.width, im.height)  # a square is expected; anything else keeps its centre square
-        im = im.crop(((im.width - side) // 2, (im.height - side) // 2, (im.width + side) // 2, (im.height + side) // 2))
+        full = min(im.width, im.height)  # a square is expected; anything else is cut round its centre
+        cx, cy, k = BOSS_CROP.get(name[5:], (0.5, 0.5, 1.0))
+        side = round(full * k)
+        x0 = min(max(0, round(im.width * cx - side / 2)), im.width - side)
+        y0 = min(max(0, round(im.height * cy - side / 2)), im.height - side)
+        im = im.crop((x0, y0, x0 + side, y0 + side))
         p = os.path.join(BOSS_OUT, f'{name[5:]}.webp')
-        im.resize((BOSS_SIZE, BOSS_SIZE), Image.LANCZOS).save(p, quality=86, method=6)
+        im.resize((BOSS_SIZE, BOSS_SIZE), Image.LANCZOS).save(p, quality=84, method=6)
         total += os.path.getsize(p)
         n += 1
     files = sorted(os.path.splitext(f)[0] for f in os.listdir(BOSS_OUT) if f.endswith('.webp'))
