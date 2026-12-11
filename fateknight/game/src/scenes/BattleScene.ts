@@ -154,6 +154,8 @@ const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEA
   B_FALLEN_ANGEL: 0xb070ff, B_PHOENIX: 0xff8a2a, B_BLACK_DRAGON: 0xa060ff, M_SKELETON: 0xece0c0, M_THRALL: 0xff5a6a };
 const DMG_CHARS = '0123456789+-!', DMG_ROWS = ['white', 'crit', 'hurt', 'heal'];
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
+/** a knight (ours, or an arena opponent's) rather than a tower monster or a summoned creature */
+const isKnightUnit = (u: Unit) => !u.minion && !u.boss && !!CLASSES[u.defId];
 
 interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
 
@@ -342,6 +344,8 @@ export class BattleScene extends Phaser.Scene {
       bossIntroFaces(this, this.ui, this.st.units, 236, [[this.init0.title, 40, '600'], [this.init0.sub, 19, '']]);
       this.fighting = false;
       this.time.delayedCall(1100, () => { this.fighting = true; this.sayAny('p', 'start', 1); });
+      // an enemy knight (arena) answers the taunt
+      this.time.delayedCall(2300, () => this.sayAny('e', 'start', 0.7, true));
     } else this.fighting = true;
   }
 
@@ -1352,7 +1356,11 @@ export class BattleScene extends Phaser.Scene {
             if (killer && killer.unit.side === 'p') this.bark(killer, 'kill', 0.5);
             // finishing blow on the last enemy: brief slow motion
             if (!this.st.units.some(x => x.side === 'e' && x.alive && x.id !== v.unit.id)) { this.slowUntil = this.time.now + 700; this.cameras.main.flash(180, 255, 244, 210); }
-          } else if (!v.unit.minion) this.time.delayedCall(200, () => this.sayAny('p', 'allyDown', 0.85));
+          } else if (!v.unit.minion) {
+            // an enemy knight gloats over the kill, or one of ours answers for the fallen
+            if (killer && killer.unit.side === 'e' && isKnightUnit(killer.unit) && Math.random() < 0.4) this.bark(killer, 'kill');
+            else this.time.delayedCall(200, () => this.sayAny('p', 'allyDown', 0.85));
+          }
         }
         break;
       case 'phase':
@@ -1782,12 +1790,13 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private bark(v: View, key: BarkKey, chance = 1) {
+    if (v.unit.minion) return;   // summoned creatures do not talk
     if (Math.random() < chance) this.say(v, pick(BARKS[key]));
   }
 
   /** let a random living unit of a side speak */
-  private sayAny(side: 'p' | 'e', key: BarkKey, chance = 1) {
-    const vs = [...this.views.values()].filter(v => !v.dead && v.unit.side === side && v.unit.alive);
+  private sayAny(side: 'p' | 'e', key: BarkKey, chance = 1, knightsOnly = false) {
+    const vs = [...this.views.values()].filter(v => !v.dead && v.unit.side === side && v.unit.alive && !v.unit.minion && (!knightsOnly || isKnightUnit(v.unit)));
     if (vs.length) this.bark(pick(vs), key, chance);
   }
 
