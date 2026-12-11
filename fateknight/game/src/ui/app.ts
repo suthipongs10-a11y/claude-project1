@@ -7,7 +7,7 @@ import { audio } from '../audio/sfx';
 import Phaser from 'phaser';
 import './ui.css';
 import type { BattleState } from '../core/battle';
-import { CLASSES, type StatKey } from '../core/data';
+import { CLASSES, ENEMIES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
 import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, itemLines, itemScore, itemTypeTh, PLUS_CAP, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, SETS, setCounts, type Item, type ItemPower, type Slot } from '../core/items';
 import type { Role } from '../core/data';
@@ -73,6 +73,10 @@ import { fightCard, sweepRow } from './summaryUi';
 import { guideButton } from './guideUi';
 import { boardButton, mountChatDock } from './socialUi';
 import { summarizeFight, type FightSummary } from '../game/battleSummary';
+import { initIsoUi, isoFromLink, isoResultPanel, isoTrialButton } from './isoUi';
+import { isoTrialBattle } from '../game/isoTrial';
+import type { FieldState } from '../core/field/field';
+import type { IsoInit } from '../scenes/IsoBattleScene';
 
 type Tab = 'tower' | 'summon' | 'barracks' | 'smith' | 'fallen' | 'dex' | 'train' | 'quest' | 'arena';
 const TABS: [Tab, string, string][] = [['tower', 'หอคอย', 'tab_tower'], ['summon', 'อัญเชิญ', 'tab_summon'], ['barracks', 'ค่ายอัศวิน', 'tab_barracks'],
@@ -197,6 +201,7 @@ initStonesUi({ h });
 initEventUi({ h });
 initQuestUi({ h, amt, banner });
 initArenaUi({ h, amt, res, banner, art });
+initIsoUi({ h });
 initHubUi({ h, res, amt });
 
 /** the battle gear aura, echoed as a CSS glow around the knight's portrait (knight modal) */
@@ -255,6 +260,7 @@ export class App {
       if (now - this.saveT > 900) { this.saveT = now; saveProfile(this.p); }
     });
     game.events.on('battle-done', (_s: BattleState) => this.onBattleDone());
+    game.events.on('iso-done', () => this.onIsoDone());
     game.events.on('summon-tap', (n: 1 | 10, idx: number) => this.doSummon(n, idx));
     game.events.on('summon-reveal', (pulls: SummonPull[]) => this.showReveal(pulls));
     game.events.on('summon-deity', (ds: { name: string; title: string; col: number }[]) => this.showDeities(ds));
@@ -302,7 +308,7 @@ export class App {
     if (run?.battle) {
       if (run.battle.state.phase === 'done') this.onBattleDone();
       else this.launchBattle();
-    } else this.showHub();
+    } else if (!isoFromLink(this)) this.showHub();
   }
 
   save() { saveProfile(this.p); }
@@ -356,15 +362,15 @@ export class App {
   // ------------------------------------------------------------------ phaser bridge
   private sceneSeq = 0;
   /** stops the running scene, loads the sprite sheets the next one draws (scenes/sheets.ts), then starts it */
-  private switchScene(key: 'hub' | 'battle' | 'summon', data: object) {
-    for (const k of ['hub', 'battle', 'summon']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
-    const d = data as { party?: { sprite: string }[]; state?: { units: { sprite: string }[] } };
-    const need = [...(d.party ?? []), ...(d.state?.units ?? [])].map(u => u.sprite);
+  private switchScene(key: 'hub' | 'battle' | 'summon' | 'iso', data: object) {
+    for (const k of ['hub', 'battle', 'summon', 'iso']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
+    const d = data as { party?: { sprite: string }[]; state?: { units: { sprite: string }[] }; sheets?: string[] };
+    const need = [...[...(d.party ?? []), ...(d.state?.units ?? [])].map(u => u.sprite), ...(d.sheets ?? [])];
     const seq = ++this.sceneSeq;
     releaseSheets(this.game, need);
     void ensureSheets(this.game, need).then(() => {
       if (seq !== this.sceneSeq) return; // a newer switch took over while these were loading
-      for (const k of ['hub', 'battle', 'summon']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
+      for (const k of ['hub', 'battle', 'summon', 'iso']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
       this.game.scene.start(key, data);
     });
   }
@@ -396,6 +402,25 @@ export class App {
     this.closeModal();
     this.root.classList.add('hidden');
     this.switchScene('battle', init);
+  }
+
+  /** ลานประลอง (ทดลอง): the iso arena prototype with the current formation (ui/isoUi.ts). Read only: the fight
+   *  lives on the screen, nothing is saved, nobody dies for real */
+  private isoFight?: { st: FieldState; floor: number; boss: boolean };
+  launchIso(floor: number, boss: boolean) {
+    const st = isoTrialBattle(this.p, floor, { boss });
+    this.isoFight = { st, floor, boss };
+    const sheets = [...new Set(st.field.waves.flatMap(w => w.groups.flatMap(g => g.ids.map(id => ENEMIES[id].sprite))))];
+    const init: IsoInit = { state: st, sheets, title: `ลานประลอง (ทดลอง) • ชั้น ${floor}`, sub: `${zoneName(floor)} • ไม่มีผลกับเซฟ` };
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('iso', init);
+  }
+  private onIsoDone() {
+    const f = this.isoFight;
+    this.isoFight = undefined;
+    this.showHub();
+    if (f) isoResultPanel(this, f.st, f.floor, f.boss);
   }
 
   /** อารีน่า: an attack (or a replay) in the normal battle scene; the fight lives on the screen only, the save
@@ -671,6 +696,7 @@ export class App {
             gatePower(this, base),
             h('div.gate-go', {},
               h('button.primary.big.plate', { 'data-guide': 'climb', disabled: !ready, onclick: () => guardClimb(this, base, () => this.exec('startRun', { base }, () => startRun(p, base), e => { this.act(e); if (!e) this.showHub(); })) }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
+              isoTrialButton(this),
               h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
             sweepRow(this, base),
           ),

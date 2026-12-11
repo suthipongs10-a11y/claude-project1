@@ -1,0 +1,888 @@
+import Phaser from 'phaser';
+import { audio } from '../audio/sfx';
+import { skillOf, type Unit } from '../core/battle';
+import { CLASSES, ENEMIES, SKILLS, type SkillMotion } from '../core/data';
+import { FIELD, fieldAdvance, type FieldEvent, type FieldState, type Zone } from '../core/field/field';
+import type { Shape } from '../core/field/shapes';
+import { UI_FONT_STACK } from '../ui/font';
+import { BattleHud } from './BattleHud';
+import { SPRITES } from './BootScene';
+import { crispKey, crispScale, type CrispName } from './CrispTex';
+import { KIT_PAL, asFamily } from './FxKit';
+import { SKILL_TH } from './barks';
+import { facingAnim, type Facing } from './isoFacing';
+
+/**
+ * The iso arena (stage-1 prototype; the sim is core/field/field.ts). A fixed camera over a diamond floor drawn by code
+ * in the game's dark gothic palette, braziers on the corners; units sorted by depth with shadows, HP bars, damage numbers
+ * and status words; boss telegraphs and ground zones drawn as flat shapes on the floor; crisp effect pieces only
+ * (scenes/CrispTex.ts), never soft glow blobs. Presentation only: it reads the state and never writes it.
+ */
+export interface IsoInit {
+  state: FieldState; title: string; sub: string;
+  /** sprite sheets the fight will show (the app loads them before the scene starts) */
+  sheets?: string[];
+}
+
+const ZOOM = 2;
+const FONT = UI_FONT_STACK;
+/** floor projection: floor (x, y) -> world (sx, sy), a 2:1 diamond; HALF = half the diamond's width in world px */
+const L = FIELD.L, HALF = 262, A = HALF / L, CX = 320, TOP = 86;
+const SX = (x: number, y: number) => CX + (x - y) * A;
+const SY = (x: number, y: number) => TOP + (x + y) * A / 2;
+/** a floor circle of radius r drawn on screen: half-width / half-height of its ellipse */
+const RX = (r: number) => r * A * Math.SQRT2, RY = (r: number) => r * A * Math.SQRT1_2;
+const SLAB = 9;
+
+const DMG_CHARS = '0123456789+-!', DMG_ROWS = ['white', 'crit', 'hurt', 'heal'];
+const STATUS_TH: Record<string, [string, string]> = {
+  poison: ['พิษ', '#8cf06a'], burn: ['ไฟลุก', '#ff9a4a'], slow: ['ช้าลง', '#8cb8ff'], mark: ['ถูกหมาย', '#ff6aa0'], stun: ['มึน!', '#ffe060'],
+  weaken: ['อ่อนแรง', '#c090f0'], curse: ['คำสาป', '#c070ff'], stagger: ['เซ!', '#fff0a0'], sunder: ['เกราะแตก', '#e0b080'],
+  silence: ['ผนึกเวท', '#d0b0ff'], doom: ['ตราหายนะ', '#ffc040'], blind: ['ตาพร่า', '#e8d090'], fear: ['หวาดกลัว', '#a898e0'], rot: ['เน่า', '#a0d070'],
+};
+const ZONE_COL: Record<string, number> = { poison: 0x6cf04a, burn: 0xff7a2a, slow: 0x7fc8ff };
+const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
+  dark: 0xff2a48, poison: 0x7cf04a, bite: 0xff6a5a };
+const TELE = 0xff3a3a, TELE_HI = 0xffb070;
+
+interface View {
+  id: string;
+  spr: Phaser.GameObjects.Sprite;
+  shadow: Phaser.GameObjects.Image;
+  ring: Phaser.GameObjects.Image;
+  sheet: string;
+  anim: string; key: string;
+  /** one-shot animation (hit, attack) keeps playing until this scene time */
+  lockUntil: number;
+  dead: boolean; deadAt: number;
+  scale: number;
+  /** HP bar height above the feet (world px) */
+  h: number;
+  act?: object;
+  alt: boolean;
+  /** a jump (dive, hook, charge) is eased in from where the unit was drawn: offset in world px */
+  jx: number; jy: number;
+  flashUntil: number;
+  /** last frame stamp the unit was seen in the state (views of units gone from it are let go) */
+  seen: number;
+  /** last world position drawn */
+  x: number; y: number;
+  side: 'p' | 'e'; boss: boolean; elite: boolean; minion: boolean;
+  words: Record<string, number>;
+  /** ailments the unit carries (status words pop only when one lands fresh) */
+  on: Set<string>;
+}
+
+interface Burst { img: Phaser.GameObjects.Image; free: boolean }
+interface Pop { box: Phaser.GameObjects.Container; glyphs: Phaser.GameObjects.Image[]; free: boolean; t0: number; dur: number; x: number; y: number; dx: number; rise: number; s: number }
+interface Word { t: Phaser.GameObjects.Text; free: boolean; t0: number; dur: number; x: number; y: number }
+
+export class IsoBattleScene extends Phaser.Scene {
+  private init0!: IsoInit;
+  private st!: FieldState;
+  private world!: Phaser.GameObjects.Layer;
+  private ui!: Phaser.GameObjects.Layer;
+  private hud!: BattleHud;
+  private views = new Map<string, View>();
+  private freeViews: View[] = [];
+  private gnd!: Phaser.GameObjects.Graphics;
+  private fxg!: Phaser.GameObjects.Graphics;
+  private bars!: Phaser.GameObjects.Graphics;
+  private bursts: Burst[] = [];
+  private pops: Pop[] = [];
+  private words: Word[] = [];
+  private projs = new Map<number, Phaser.GameObjects.Image>();
+  private flashes: { shape: Shape; col: number; t0: number; dur: number }[] = [];
+  private bolts: { pts: number[]; col: number; t0: number; dur: number }[] = [];
+  private carry = { acc: 0 };
+  private speed = 1;
+  private static speedPref = 1;
+  private paused = false;
+  private fighting = false;
+  private frame = 0;
+  private waveT!: Phaser.GameObjects.Text;
+  private killT!: Phaser.GameObjects.Text;
+  private waveS = '';
+  private killS = '';
+  private plate!: Phaser.GameObjects.Graphics;
+  private bossT?: Phaser.GameObjects.Text;
+  private bannerQ: [string, string, string][] = [];
+  private bannerUntil = 0;
+  private leaving = false;
+
+  constructor() { super('iso'); }
+
+  init(data: IsoInit) {
+    this.init0 = data;
+    this.bannerQ = []; this.bannerUntil = 0; this.leaving = false;
+  }
+
+  preload() {
+    const ids = new Set(this.init0.state.units.filter(u => !u.minion && CLASSES[u.defId]).map(u => u.defId));
+    for (const id of ids) if (!this.textures.exists(`dex_${id}`)) this.load.image(`dex_${id}`, `assets/dex/${id}.webp`);
+    this.load.once('complete', () => {
+      for (const id of ids) if (this.textures.exists(`dex_${id}`)) this.textures.get(`dex_${id}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    });
+  }
+
+  create() {
+    this.st = this.init0.state;
+    this.world = this.add.layer();
+    this.ui = this.add.layer();
+    const cam = this.cameras.main;
+    cam.setZoom(ZOOM).setBounds(0, 0, 640, 360).centerOn(320, 180);
+    cam.ignore(this.ui);
+    const uiCam = this.cameras.add(0, 0, this.scale.width, this.scale.height);
+    uiCam.ignore(this.world);
+
+    this.buildFloor();
+    this.gnd = this.add.graphics().setDepth(-500);
+    this.fxg = this.add.graphics().setDepth(9000);
+    this.bars = this.add.graphics().setDepth(9500);
+    this.world.add([this.gnd, this.fxg, this.bars]);
+    this.shadowTexture();
+
+    this.hud = new BattleHud(this, this.ui, this.st, { title: this.init0.title, sub: this.init0.sub,
+      onPause: () => this.togglePause(), onSpeed: n => this.setSpeed(n) });
+    this.buildPlates();
+    this.input.keyboard?.on('keydown-SPACE', () => this.togglePause());
+    this.input.keyboard?.on('keydown-ONE', () => this.setSpeed(1));
+    this.input.keyboard?.on('keydown-TWO', () => this.setSpeed(2));
+    this.input.keyboard?.on('keydown-THREE', () => this.setSpeed(3));
+    this.events.once('shutdown', () => this.reset());
+    this.carry = { acc: 0 };
+    this.setSpeed(IsoBattleScene.speedPref);
+    this.paused = false;
+    audio.music('battle');
+    for (const u of this.st.units) if (u.alive) this.view(u);
+    this.banner(this.init0.title, this.init0.sub, '#f6dc94');
+    this.fighting = false;
+    this.time.delayedCall(900, () => { this.fighting = true; });
+  }
+
+  private reset() {
+    // the scene's display list is torn down with it: only forget the pooled objects
+    this.views.clear();
+    this.freeViews = [];
+    this.bursts = []; this.pops = []; this.words = [];
+    this.projs.clear();
+    this.flashes = []; this.bolts = [];
+  }
+
+  // ------------------------------------------------------------------ flow
+  private togglePause() { this.paused = !this.paused; this.hud.setPaused(this.paused); }
+  private setSpeed(n: number) { this.speed = n; IsoBattleScene.speedPref = n; this.hud.setSpeed(n); }
+
+  /** hand back to the app outside this frame (the app stops the scene; nothing may draw after that) */
+  private leave() {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.fighting = false;
+    setTimeout(() => this.game.events.emit('iso-done', this.st), 0);
+  }
+
+  update(_t: number, deltaMs: number) {
+    if (!this.st || this.leaving) return;
+    const scale = this.paused ? 0 : this.speed;
+    this.anims.globalTimeScale = scale || 0.0001;
+    this.tweens.timeScale = scale || 0.0001;
+    if (this.fighting && !this.paused && this.st.phase !== 'done') {
+      const ev = fieldAdvance(this.st, Math.min(0.1, deltaMs / 1000) * this.speed, this.carry);
+      for (const e of ev) this.handle(e);
+      if ((this.st.phase as string) === 'done') {
+        this.fighting = false;
+        const win = this.st.result === 'win';
+        audio.play(win ? 'win' : 'loss', 0.3);
+        const f = this.st.field;
+        this.banner(win ? 'ชนะ! เคลียร์ทุกคลื่น' : f.ended === 'time' ? 'หมดเวลา' : 'ทีมล้มทั้งหมด', `ล้มศัตรู ${f.kills}/${f.total} • ${Math.floor(this.st.time)} วินาที`, win ? '#ffe9a0' : '#ff8a8a');
+        this.time.delayedCall(2600, () => this.leave());
+      }
+    }
+    this.frame++;
+    const dt = this.paused ? 0 : Math.min(0.1, deltaMs / 1000) * this.speed;
+    this.sync();
+    this.drawGround();
+    this.drawProjectiles();
+    this.tickFx(dt);
+    this.hud.update(this.st);
+    this.updatePlates();
+    this.pumpBanner();
+  }
+
+  // ------------------------------------------------------------------ floor
+  /** the floor, its slab and the corner braziers, painted once onto a canvas at screen resolution (crisp at zoom 2) */
+  private buildFloor() {
+    const key = 'iso_floor';
+    if (!this.textures.exists(key)) {
+      const W = 1280, H = 720, k = 2;
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const g = cv.getContext('2d')!;
+      // night: a deep violet-black backdrop with a cold haze toward the top
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#0d0b16'); bg.addColorStop(0.55, '#0a0910'); bg.addColorStop(1, '#060509');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      // far wall: ranks of dark arches behind the floor
+      g.fillStyle = '#100e18';
+      for (let i = 0; i < 9; i++) {
+        const x = 40 + i * 150, w = 90;
+        g.beginPath(); g.moveTo(x, 330); g.lineTo(x, 150); g.arc(x + w / 2, 150, w / 2, Math.PI, 0); g.lineTo(x + w, 330); g.closePath(); g.fill();
+      }
+      g.strokeStyle = '#1a1726'; g.lineWidth = 2;
+      for (let i = 0; i < 9; i++) { const x = 40 + i * 150, w = 90; g.beginPath(); g.moveTo(x, 330); g.lineTo(x, 150); g.arc(x + w / 2, 150, w / 2, Math.PI, 0); g.lineTo(x + w, 330); g.stroke(); }
+      const P = (x: number, y: number): [number, number] => [SX(x, y) * k, SY(x, y) * k];
+      // slab: the two near faces of the floor, stone courses
+      const [lx, ly] = P(0, L), [bx, by] = P(L, L), [rx, ry] = P(L, 0), [tx, ty] = P(0, 0);
+      const s = SLAB * k;
+      const face = (ax: number, ay: number, cx: number, cy: number, col: string) => {
+        g.fillStyle = col; g.beginPath(); g.moveTo(ax, ay); g.lineTo(cx, cy); g.lineTo(cx, cy + s); g.lineTo(ax, ay + s); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 1.5;
+        for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(ax, ay + s * i / 3); g.lineTo(cx, cy + s * i / 3); g.stroke(); }
+        for (let i = 0; i <= 20; i++) { const t = i / 20, x = ax + (cx - ax) * t, y = ay + (cy - ay) * t; const o = (i % 2) * s / 3; g.beginPath(); g.moveTo(x, y + o); g.lineTo(x, y + o + s / 3); g.stroke(); }
+      };
+      face(lx, ly, bx, by, '#1b1824');
+      face(bx, by, rx, ry, '#141119');
+      // tiles: 10 x 10 flagstones, two stone tones, a lit north-west bevel and a dark south-east one
+      const N = 10, T = L / N;
+      let h = 2166136261;
+      const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const c = [P(i * T, j * T), P((i + 1) * T, j * T), P((i + 1) * T, (j + 1) * T), P(i * T, (j + 1) * T)];
+        const edge = i === 0 || j === 0 || i === N - 1 || j === N - 1;
+        const ring = Math.max(Math.abs(i - 4.5), Math.abs(j - 4.5));
+        const base = edge ? [40, 34, 50] : (i + j) % 2 ? [46, 42, 58] : [52, 47, 64];
+        const n = (rnd() - 0.5) * 10 - ring * 1.2;
+        g.fillStyle = `rgb(${base[0] + n | 0},${base[1] + n | 0},${base[2] + n | 0})`;
+        g.beginPath(); g.moveTo(c[0][0], c[0][1]); for (let q = 1; q < 4; q++) g.lineTo(c[q][0], c[q][1]); g.closePath(); g.fill();
+        // grout
+        g.strokeStyle = '#100d16'; g.lineWidth = 2; g.stroke();
+        // bevel: light on the two far edges, shadow on the two near ones
+        g.strokeStyle = 'rgba(150,140,180,0.16)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(c[3][0] + 1, c[3][1]); g.lineTo(c[0][0], c[0][1] + 1.5); g.lineTo(c[1][0] - 1, c[1][1]); g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,0.35)';
+        g.beginPath(); g.moveTo(c[1][0] - 1, c[1][1]); g.lineTo(c[2][0], c[2][1] - 1.5); g.lineTo(c[3][0] + 1, c[3][1]); g.stroke();
+        // cracks on a few stones
+        if (rnd() < 0.22) {
+          const [ax, ay] = c[Math.floor(rnd() * 4)];
+          const [mx, my] = P((i + 0.5) * T, (j + 0.5) * T);
+          g.strokeStyle = 'rgba(8,6,12,0.75)'; g.lineWidth = 1.5;
+          g.beginPath(); g.moveTo(ax + (mx - ax) * 0.15, ay + (my - ay) * 0.15);
+          let px = ax, py = ay;
+          for (let q = 1; q <= 4; q++) { px = ax + (mx - ax) * q * 0.22 + (rnd() - 0.5) * 10; py = ay + (my - ay) * q * 0.22 + (rnd() - 0.5) * 5; g.lineTo(px, py); }
+          g.stroke();
+        }
+      }
+      // the arena's seal in the middle: thin dim-gold rings and spokes cut into the stone
+      g.strokeStyle = 'rgba(199,154,62,0.22)'; g.lineWidth = 2;
+      const [mx, my] = P(L / 2, L / 2);
+      for (const r of [70, 110]) { g.beginPath(); g.ellipse(mx, my, RX(r) * k, RY(r) * k, 0, 0, Math.PI * 2); g.stroke(); }
+      for (let a = 0; a < 8; a++) {
+        const ang = a / 8 * Math.PI * 2;
+        const [ax, ay] = P(L / 2 + Math.cos(ang) * 70, L / 2 + Math.sin(ang) * 70), [cx2, cy2] = P(L / 2 + Math.cos(ang) * 110, L / 2 + Math.sin(ang) * 110);
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(cx2, cy2); g.stroke();
+      }
+      // rim: a raised kerb along the floor's edge
+      g.strokeStyle = '#4a4058'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(rx, ry); g.lineTo(bx, by); g.lineTo(lx, ly); g.closePath(); g.stroke();
+      g.strokeStyle = 'rgba(199,154,62,0.35)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(tx, ty + 3); g.lineTo(rx - 5, ry); g.lineTo(bx, by - 3); g.lineTo(lx + 5, ly); g.closePath(); g.stroke();
+      // braziers on the left, right and far corners: a stone post with an iron bowl
+      for (const [px, py] of [[lx - 6, ly], [rx + 6, ry], [tx, ty - 4]]) {
+        g.fillStyle = '#211c2b'; g.fillRect(px - 9, py - 44, 18, 44);
+        g.fillStyle = '#2d2739'; g.fillRect(px - 9, py - 44, 18, 4);
+        g.fillStyle = '#16121d'; g.fillRect(px + 3, py - 40, 6, 40);
+        g.fillStyle = '#3a3140'; g.beginPath(); g.moveTo(px - 15, py - 50); g.lineTo(px + 15, py - 50); g.lineTo(px + 9, py - 42); g.lineTo(px - 9, py - 42); g.closePath(); g.fill();
+        g.fillStyle = '#c79a3e'; g.fillRect(px - 15, py - 51, 30, 2);
+      }
+      this.textures.addCanvas(key, cv);
+      this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+    this.world.add(this.add.image(0, 0, key).setOrigin(0).setScale(0.5).setDepth(-1000));
+    // live flames on the braziers: crisp tongues, flickering (no soft glow)
+    const ADD = Phaser.BlendModes.ADD;
+    for (const [px, py] of [[SX(0, L) - 3, SY(0, L)], [SX(L, 0) + 3, SY(L, 0)], [SX(0, 0), SY(0, 0) - 2]]) {
+      for (let i = 0; i < 3; i++) {
+        const tg = this.add.image(px + (i - 1) * 3.5, py - 25, crispKey('tongue')).setOrigin(0.5, 1).setBlendMode(ADD)
+          .setTint(i === 1 ? 0xffb050 : 0xff6a20).setScale(crispScale(this, 'tongue', i === 1 ? 9 : 6)).setDepth(SY(L / 2, L / 2) - 400);
+        this.world.add(tg);
+        this.tweens.add({ targets: tg, scaleY: tg.scaleY * (1.25 + i * 0.1), scaleX: tg.scaleX * 0.85, duration: 180 + i * 70, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      }
+    }
+  }
+
+  private shadowTexture() {
+    if (this.textures.exists('iso_shadow')) return;
+    const cv = document.createElement('canvas');
+    cv.width = 64; cv.height = 32;
+    const g = cv.getContext('2d')!;
+    g.fillStyle = 'rgba(0,0,0,0.5)';
+    g.beginPath(); g.ellipse(32, 16, 30, 14, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.25)';
+    g.beginPath(); g.ellipse(32, 16, 31.5, 15.5, 0, 0, Math.PI * 2); g.fill();
+    this.textures.addCanvas('iso_shadow', cv);
+    // a crisp foot ring (team colour under knights, gold under elites, red under bosses)
+    const rc = document.createElement('canvas');
+    rc.width = 64; rc.height = 32;
+    const r = rc.getContext('2d')!;
+    r.strokeStyle = '#ffffff'; r.lineWidth = 2.5;
+    r.beginPath(); r.ellipse(32, 16, 29, 13, 0, 0, Math.PI * 2); r.stroke();
+    r.globalAlpha = 0.35; r.lineWidth = 1.2;
+    r.beginPath(); r.ellipse(32, 16, 24, 10.5, 0, 0, Math.PI * 2); r.stroke();
+    this.textures.addCanvas('iso_ring', rc);
+  }
+
+  // ------------------------------------------------------------------ units
+  private sheetOf(u: Unit): string {
+    return this.textures.exists(u.sprite) && SPRITES[u.sprite] ? u.sprite : 'e_bone_guard';
+  }
+
+  private view(u: Unit): View {
+    let v = this.freeViews.pop();
+    const sheet = this.sheetOf(u);
+    if (!v) {
+      const spr = this.add.sprite(0, 0, sheet, 0);
+      const shadow = this.add.image(0, 0, 'iso_shadow');
+      const ring = this.add.image(0, 0, 'iso_ring');
+      this.world.add([shadow, ring, spr]);
+      v = { id: '', spr, shadow, ring, sheet, anim: '', key: '', lockUntil: 0, dead: false, deadAt: 0, scale: 1, h: 30, alt: false, jx: 0, jy: 0,
+        flashUntil: 0, seen: 0, x: 0, y: 0, side: 'e', boss: false, elite: false, minion: false, words: {}, on: new Set() };
+    }
+    const meta = SPRITES[sheet];
+    v.id = u.id; v.sheet = sheet; v.anim = ''; v.key = ''; v.lockUntil = 0; v.dead = false; v.deadAt = 0; v.act = undefined; v.jx = 0; v.jy = 0;
+    v.side = u.side; v.boss = u.boss; v.elite = !!u.elite; v.minion = !!u.minion; v.words = {}; v.on.clear();
+    v.scale = u.boss ? 0.62 : u.elite ? 0.78 : u.side === 'p' && !u.minion ? 0.64 : 0.56;
+    v.h = Math.max(20, (meta.pivot[1] - meta.cell * (u.boss ? 0.22 : 0.3)) * v.scale);
+    v.spr.setTexture(sheet, 0).setScale(v.scale).setAlpha(1).setVisible(true).setTintMode(Phaser.TintModes.MULTIPLY).clearTint();
+    v.spr.setOrigin(meta.pivot[0] / meta.cell, meta.pivot[1] / meta.cell);
+    const bw = Math.max(9, u.bw) * (u.boss ? 1.6 : 1.25);
+    v.shadow.setVisible(true).setAlpha(1).setScale(RX(bw) / 30, RY(bw) / 14);
+    const col = u.boss ? 0xff3a48 : u.elite ? 0xffc040 : u.side === 'p' && !u.minion ? KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a : u.side === 'p' ? 0x7fd0ff : 0;
+    v.ring.setVisible(!!col).setTint(col || 0xffffff).setAlpha(u.side === 'p' ? 0.85 : 0.9).setScale(RX(bw + 2) / 29, RY(bw + 2) / 13);
+    if (u.elite) v.spr.setTint(0xffe8c0);
+    this.views.set(u.id, v);
+    this.playAnim(v, u, 'idle', true);
+    return v;
+  }
+
+  private dropView(v: View) {
+    v.spr.setVisible(false).stop();
+    v.shadow.setVisible(false);
+    v.ring.setVisible(false);
+  }
+
+  private release(v: View) {
+    this.dropView(v);
+    this.views.delete(v.id);
+    this.freeViews.push(v);
+  }
+
+  private hasAnim(v: View, anim: string) { return !!SPRITES[v.sheet]?.anims[anim]; }
+
+  private playAnim(v: View, u: Unit, anim: string, force = false) {
+    if (!this.hasAnim(v, anim)) anim = anim === 'attack2' || anim === 'skill' || anim === 'cast' || anim === 'ult' ? 'attack' : 'idle';
+    const fa = facingAnim(this.anims, v.sheet, anim, (u.dir ?? 'SE') as Facing);
+    v.spr.setFlipX(fa.flip);
+    const meta = SPRITES[v.sheet];
+    const ox = meta.pivot[0] / meta.cell;
+    v.spr.setOrigin(fa.flip ? 1 - ox : ox, meta.pivot[1] / meta.cell);
+    if (!force && v.anim === anim && v.key === fa.key) return;
+    v.anim = anim; v.key = fa.key;
+    if (this.anims.exists(fa.key)) v.spr.play(fa.key);
+  }
+
+  private motionAnim(v: View, m: SkillMotion | undefined, basic: boolean): string {
+    switch (m) {
+      case 'leap': case 'power': return this.hasAnim(v, 'skill') ? 'skill' : 'attack';
+      case 'cast': return this.hasAnim(v, 'cast') ? 'cast' : 'attack';
+      case 'guard': return 'guard';
+      default:
+        if (basic) { v.alt = !v.alt; return v.alt && this.hasAnim(v, 'attack2') ? 'attack2' : 'attack'; }
+        return 'attack';
+    }
+  }
+
+  /** per frame: sprites follow the floor, sorted by depth; animations by what each unit is doing */
+  private sync() {
+    const now = this.time.now;
+    const fr = this.frame;
+    const bars = this.bars.clear();
+    for (const u of this.st.units) {
+      let v = this.views.get(u.id);
+      if (!v) { if (!u.alive) continue; v = this.view(u); }
+      v.seen = fr;
+      if (!v.dead) { v.x = SX(u.x, u.y); v.y = SY(u.x, u.y); }
+      if (!u.alive && !v.dead) {
+        v.dead = true; v.deadAt = now;
+        this.playAnim(v, u, 'death', true);
+        v.ring.setVisible(false);
+      }
+      // jumps ease in from where the unit was drawn
+      v.jx *= 0.82; v.jy *= 0.82;
+      const x = v.x + v.jx, y = v.y + v.jy;
+      v.spr.setPosition(x, y).setDepth(y + (v.boss ? 0.5 : 0));
+      v.shadow.setPosition(x, y).setDepth(-400);
+      v.ring.setPosition(x, y).setDepth(-399);
+      if (v.dead) continue;
+      // a hit flashes a foe white for a blink; a knight reddens (it stays readable while it is being hit)
+      const flash = now < v.flashUntil;
+      if (flash && v.side === 'e' && !v.boss) v.spr.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
+      else v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(flash ? 0xff9a8a : v.elite ? 0xffe8c0 : 0xffffff);
+      // animation
+      const a = u.action;
+      if (a && a !== v.act) {
+        v.act = a;
+        const sk = skillOf(u, a.skill);
+        const anim = a.pattern || sk?.ultimate ? (this.hasAnim(v, 'ult') && sk?.ultimate ? 'ult' : this.motionAnim(v, sk?.anim, false)) : this.motionAnim(v, sk?.anim, a.skill === u.basic);
+        this.playAnim(v, u, anim, true);
+        v.lockUntil = now + a.total * 1000 / Math.max(0.5, this.speed);
+      } else if (!a) {
+        v.act = undefined;
+        if (now >= v.lockUntil) this.playAnim(v, u, u.moving ? 'walk' : 'idle');
+        else this.playAnim(v, u, v.anim); // a facing change keeps the one-shot
+      }
+      // HP bar over the head (bosses have the plate; elites a gold frame)
+      if (v.boss) continue;
+      const pct = Math.max(0, u.hp / u.maxHp);
+      const knight = u.side === 'p' && !u.minion;
+      if (!knight && pct >= 1 && !v.elite) continue;
+      const w = knight ? 18 : v.elite ? 20 : 12, hh = knight ? 2.5 : 2;
+      const bx = Math.round(x - w / 2), by = Math.round(y - v.h - 4);
+      bars.fillStyle(0x05040a, 0.9).fillRect(bx - 0.5, by - 0.5, w + 1, hh + 1);
+      bars.fillStyle(knight ? (pct > 0.5 ? 0x4fbf5c : pct > 0.25 ? 0xe0a830 : 0xd8403a) : v.elite ? 0xffb030 : 0xd8403a, 1).fillRect(bx, by, Math.max(pct > 0 ? 0.5 : 0, w * pct), hh);
+      if (u.barrier > 0) bars.fillStyle(0x7ff3ff, 1).fillRect(bx, by + hh - 0.5, Math.min(w, w * u.barrier / u.maxHp), 0.5);
+      if (v.elite) bars.lineStyle(0.5, 0xffd060, 1).strokeRect(bx - 1, by - 1, w + 2, hh + 2);
+      if (knight && u.energy >= 100) bars.fillStyle(0xffd860, 1).fillRect(bx, by + hh + 0.5, w, 0.75);
+    }
+    // views whose unit is gone (or long fallen) are let go
+    for (const v of this.views.values()) {
+      if (v.seen !== fr && !v.dead) { v.dead = true; v.deadAt = now; }
+      if (!v.dead) continue;
+      const age = now - v.deadAt;
+      if (age > 650) { const k = 1 - (age - 650) / 450; v.spr.setAlpha(Math.max(0, k)); v.shadow.setAlpha(Math.max(0, k)); }
+      if (age > 1100) this.release(v);
+    }
+  }
+
+  // ------------------------------------------------------------------ floor shapes
+  private shapePath(g: Phaser.GameObjects.Graphics, sh: Shape, k = 1): Phaser.Math.Vector2[] | undefined {
+    void g;
+    const pts: Phaser.Math.Vector2[] = [];
+    if (sh.k === 'cone') {
+      pts.push(new Phaser.Math.Vector2(SX(sh.x, sh.y), SY(sh.x, sh.y)));
+      for (let i = 0; i <= 12; i++) {
+        const a = sh.ang - sh.half + (sh.half * 2) * i / 12;
+        const x = sh.x + Math.cos(a) * sh.r * k, y = sh.y + Math.sin(a) * sh.r * k;
+        pts.push(new Phaser.Math.Vector2(SX(x, y), SY(x, y)));
+      }
+      return pts;
+    }
+    if (sh.k === 'line') {
+      const dx = sh.x2 - sh.x, dy = sh.y2 - sh.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d * sh.w / 2, ny = dx / d * sh.w / 2;
+      const ex = sh.x + dx * k, ey = sh.y + dy * k;
+      for (const [x, y] of [[sh.x + nx, sh.y + ny], [ex + nx, ey + ny], [ex - nx, ey - ny], [sh.x - nx, sh.y - ny]]) pts.push(new Phaser.Math.Vector2(SX(x, y), SY(x, y)));
+      return pts;
+    }
+    return undefined;
+  }
+
+  /** fill + edge of a floor shape (circles as flat ellipses, wedges and bands as projected polygons) */
+  private drawShape(g: Phaser.GameObjects.Graphics, sh: Shape, fill: number, fa: number, edge: number, ea: number, k = 1, lw = 1) {
+    if (sh.k === 'chain') return;
+    if (sh.k === 'circle') {
+      const x = SX(sh.x, sh.y), y = SY(sh.x, sh.y);
+      if (fa > 0) {
+        g.fillStyle(fill, fa).fillEllipse(x, y, RX(sh.r * k) * 2, RY(sh.r * k) * 2, 48);
+        if (sh.r0) g.fillStyle(0x0b0a10, Math.min(0.85, fa * 2)).fillEllipse(x, y, RX(sh.r0 * k) * 2, RY(sh.r0 * k) * 2, 40);
+      }
+      if (ea > 0) {
+        g.lineStyle(lw, edge, ea).strokeEllipse(x, y, RX(sh.r * k) * 2, RY(sh.r * k) * 2, 48);
+        if (sh.r0) g.strokeEllipse(x, y, RX(sh.r0 * k) * 2, RY(sh.r0 * k) * 2, 40);
+      }
+      return;
+    }
+    const pts = this.shapePath(g, sh, k)!;
+    if (fa > 0) g.fillStyle(fill, fa).fillPoints(pts, true);
+    if (ea > 0) g.lineStyle(lw, edge, ea).strokePoints(pts, true);
+  }
+
+  private drawGround() {
+    const g = this.gnd.clear();
+    const now = this.time.now;
+    // ground zones: a foe's are hazards (red rim), a knight's are the team's (gold rim)
+    for (const z of this.st.field.zones) this.drawZone(g, z, now);
+    for (const u of this.st.units) {
+      const a = u.action;
+      if (!u.alive || !a || a.resolved) continue;
+      if (a.pattern) {
+        // a boss's marked move: a hard red edge, the fill grows to the edge as the blow comes
+        const p = Math.min(1, a.t / Math.max(0.01, a.windup));
+        if (a.shape && a.shape.k !== 'chain') {
+          this.drawShape(g, a.shape, TELE, 0.13, TELE, 0.95, 1, 1.25);
+          this.drawShape(g, a.shape, TELE_HI, 0.18 + 0.22 * p, TELE_HI, 0.55, p, 0.75);
+        } else {
+          // a single-target move: a ring closing on its mark
+          const t = this.st.units.find(x => x.id === a.targets[0]);
+          if (t?.alive) {
+            const sh: Shape = { k: 'circle', x: t.x, y: t.y, r: 26 };
+            this.drawShape(g, sh, TELE, 0, TELE, 0.95, 1, 1.25);
+            this.drawShape(g, sh, TELE_HI, 0.25, TELE_HI, 0.6, 1.8 - 0.8 * p, 0.75);
+          }
+        }
+      } else if (a.shape && a.shape.k !== 'chain' && u.side === 'p') {
+        // a knight's area skill winding up: a thin outline in its family colour
+        const col = KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a;
+        this.drawShape(g, a.shape, col, 0.08, col, 0.55, 1, 0.75);
+      }
+    }
+    // area bursts fading on the floor
+    this.flashes = this.flashes.filter(f => now - f.t0 < f.dur);
+    for (const f of this.flashes) {
+      const k = (now - f.t0) / f.dur;
+      this.drawShape(g, f.shape, f.col, 0.32 * (1 - k), 0xffffff, 0.8 * (1 - k), 0.85 + 0.15 * k, 1);
+    }
+    // chain lightning: jagged bolts, white core inside a coloured stroke
+    const fx = this.fxg.clear();
+    this.bolts = this.bolts.filter(b => now - b.t0 < b.dur);
+    for (const b of this.bolts) {
+      const k = 1 - (now - b.t0) / b.dur;
+      fx.lineStyle(2.2, b.col, 0.9 * k).beginPath();
+      fx.moveTo(b.pts[0], b.pts[1]);
+      for (let i = 2; i < b.pts.length; i += 2) fx.lineTo(b.pts[i], b.pts[i + 1]);
+      fx.strokePath();
+      fx.lineStyle(0.8, 0xffffff, k).beginPath();
+      fx.moveTo(b.pts[0], b.pts[1]);
+      for (let i = 2; i < b.pts.length; i += 2) fx.lineTo(b.pts[i], b.pts[i + 1]);
+      fx.strokePath();
+    }
+  }
+
+  private drawZone(g: Phaser.GameObjects.Graphics, z: Zone, now: number) {
+    const col = ZONE_COL[z.status] ?? 0xc070ff;
+    const life = Math.min(1, z.time / 0.6, (z.dur - z.time) / 0.25 + 0.2);
+    const x = SX(z.x, z.y), y = SY(z.x, z.y);
+    const rim = z.side === 'e' ? 0xff4a4a : 0xffd060;
+    g.fillStyle(col, 0.22 * life).fillEllipse(x, y, RX(z.r) * 2, RY(z.r) * 2, 40);
+    if (z.r0) g.fillStyle(0x0b0a10, 0.5 * life).fillEllipse(x, y, RX(z.r0) * 2, RY(z.r0) * 2, 32);
+    g.lineStyle(1, rim, 0.75 * life).strokeEllipse(x, y, RX(z.r) * 2, RY(z.r) * 2, 40);
+    g.lineStyle(0.75, col, 0.9 * life).strokeEllipse(x, y, RX(z.r - 3) * 2, RY(z.r - 3) * 2, 40);
+    if (z.kind === 'ring') {
+      // spikes standing up around the ring
+      const n = 14;
+      g.fillStyle(col, 0.9 * life);
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + z.id;
+        const rr = (z.r + z.r0) / 2;
+        const px = SX(z.x + Math.cos(a) * rr, z.y + Math.sin(a) * rr), py = SY(z.x + Math.cos(a) * rr, z.y + Math.sin(a) * rr);
+        const hgt = 5 + ((i * 7 + z.id) % 3) * 1.5;
+        g.fillTriangle(px - 1.6, py, px + 1.6, py, px, py - hgt);
+      }
+    } else {
+      // bubbles rising and popping in a pool
+      g.lineStyle(0.6, col, 0.9 * life);
+      for (let i = 0; i < 6; i++) {
+        const ph = ((now / 900 + i * 0.37 + z.id * 0.11) % 1);
+        const a = i * 2.4 + z.id, rr = z.r * (0.2 + (i % 3) * 0.22);
+        const px = SX(z.x + Math.cos(a) * rr, z.y + Math.sin(a) * rr), py = SY(z.x + Math.cos(a) * rr, z.y + Math.sin(a) * rr);
+        g.strokeCircle(px, py - ph * 2, 0.6 + ph * 1.4);
+      }
+    }
+  }
+
+  private drawProjectiles() {
+    const seen = this.frame;
+    for (const p of this.st.projectiles) {
+      let img = this.projs.get(p.id);
+      const src = this.views.get(p.src), tgt = this.views.get(p.tgt);
+      if (!src || !tgt) continue;
+      if (!img) {
+        const sk = SKILLS[p.skill];
+        img = this.add.image(0, 0, crispKey('orb')).setBlendMode(Phaser.BlendModes.ADD).setTint(FX_COL[sk?.fx ?? 'arrow'] ?? 0xffffff).setScale(crispScale(this, 'orb', 6));
+        this.world.add(img);
+        this.projs.set(p.id, img);
+      }
+      const k = Math.min(1, p.t / p.dur);
+      const x = src.x + (tgt.x - src.x) * k, y = src.y - src.h * 0.55 + (tgt.y - tgt.h * 0.5 - (src.y - src.h * 0.55)) * k - Math.sin(k * Math.PI) * 10;
+      img.setPosition(x, y).setDepth(y + 40).setData('seen', seen);
+    }
+    for (const [id, img] of this.projs) if (img.getData('seen') !== seen) { img.destroy(); this.projs.delete(id); }
+  }
+
+  // ------------------------------------------------------------------ events
+  private handle(e: FieldEvent) {
+    const now = this.time.now;
+    switch (e.t) {
+      case 'damage': {
+        const v = this.views.get(e.unit);
+        if (!v || e.amount <= 0) break;
+        // a foe blinks white on a heavy blow only (a crowd under fire must not strobe); a knight reddens on every hit
+        if (v.side === 'p' || e.crit || e.heavy) v.flashUntil = now + (v.side === 'e' ? 60 : 110);
+        const u = this.unit(e.unit);
+        if (u && !u.action && now >= v.lockUntil && this.hasAnim(v, 'hit') && (v.side === 'p' || v.elite || Math.random() < 0.35)) { this.playAnim(v, u, 'hit', true); v.lockUntil = now + 220; }
+        const knight = v.side === 'p' && !v.minion;
+        const row = e.dot ? 'hurt' : knight ? 'hurt' : e.crit ? 'crit' : 'white';
+        this.number(v, e.amount, row, e.crit || !!e.heavy, !knight && !e.crit && !e.heavy);
+        if (!e.dot) this.burst('spark', v.x, v.y - v.h * 0.5, knight ? 0xff6a5a : 0xfff0c0, e.crit ? 14 : 9, 140, 0);
+        if (e.crit || e.heavy) audio.play(e.crit ? 'crit' : 'heavy', 0, 0.5);
+        else if (Math.random() < 0.3) audio.play('hit', 0, 0.35);
+        break;
+      }
+      case 'heal': {
+        const v = this.views.get(e.unit), u = this.unit(e.unit);
+        if (v && u && v.side === 'p' && e.amount >= u.maxHp * 0.03) this.number(v, e.amount, 'heal', false, true, '+');
+        break;
+      }
+      case 'status': {
+        // the word pops when the ailment lands, not each time it is refreshed
+        const v = this.views.get(e.unit);
+        if (!v) break;
+        const was = v.on.has(e.status);
+        if (e.on) v.on.add(e.status); else v.on.delete(e.status);
+        const w = STATUS_TH[e.status];
+        if (e.on && !was && w && (v.side === 'p' || v.boss || v.elite || e.status === 'stun' || Math.random() < 0.5)) this.say(v, e.status, w[0], w[1]);
+        break;
+      }
+      case 'resist': { const v = this.views.get(e.unit); if (v) this.say(v, 'resist', 'ต้านทาน', '#bfe8ff'); break; }
+      case 'miss': { const v = this.views.get(e.unit); if (v && v.side === 'p') this.say(v, 'miss', 'หลบ', '#d8e0f0'); break; }
+      case 'deathsdoor': { const v = this.views.get(e.unit); if (v) this.say(v, 'dd', 'ประตูมรณะ!', '#ffd060', true); break; }
+      case 'undying': { const v = this.views.get(e.unit); if (v) this.say(v, 'ud', 'ไม่ยอมล้ม!', '#ffb0a0', true); break; }
+      case 'break': if (e.pct >= 100) { const v = this.views.get(e.unit); if (v) this.say(v, 'brk', 'แตก!', '#fff0a0', true); } break;
+      case 'death': {
+        const v = this.views.get(e.unit);
+        if (v && v.side === 'e') this.burst('ring', v.x, v.y, 0xff5a4a, v.boss ? 60 : 18, 320, 1);
+        if (v?.side === 'p' && !v.minion) { this.say(v, 'down', 'ล้ม!', '#ff6a6a', true); audio.play('death'); }
+        if (v?.boss) { this.cameras.main.shake(220, 0.008); audio.play('boom'); }
+        break;
+      }
+      case 'cast': {
+        const u = this.unit(e.unit), v = this.views.get(e.unit);
+        if (!u || !v) break;
+        const sk = skillOf(u, e.skill);
+        if (e.ultimate && v.side === 'p') {
+          this.say(v, 'ult', SKILL_TH[e.skill] ?? sk?.nameTh ?? sk?.name ?? '', '#ffe080', true);
+          this.burst('shock', v.x, v.y, KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a, 46, 520, 1);
+          audio.play('ultimate', 0, 0.6);
+        } else if (e.skill !== u.basic && v.side === 'p' && sk) {
+          if (Math.random() < 0.5) this.say(v, 'sk', SKILL_TH[e.skill] ?? sk.nameTh ?? sk.name, '#cfe0ff');
+        }
+        break;
+      }
+      case 'telegraph': {
+        const v = this.views.get(e.unit);
+        if (v && !e.hop) { const sk = SKILLS[e.skill]; this.say(v, 'tele', `⚠ ${SKILL_TH[e.skill] ?? sk?.nameTh ?? sk?.name ?? ''}`, '#ff9a7a', true); }
+        audio.play('telegraph', 0, 0.5);
+        break;
+      }
+      case 'area': {
+        const u = this.unit(e.unit);
+        const sk = u ? skillOf(u, e.skill) : SKILLS[e.skill];
+        const col = u?.boss ? 0xff5a3a : u?.side === 'p' && !u.minion ? KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a : FX_COL[sk?.fx ?? 'slash'] ?? 0xffffff;
+        if (e.shape.k === 'chain') {
+          let px = this.views.get(e.unit)?.x ?? SX(e.shape.x, e.shape.y), py = (this.views.get(e.unit)?.y ?? SY(e.shape.x, e.shape.y)) - 14;
+          for (const id of e.shape.ids) {
+            const t = this.views.get(id);
+            if (!t) continue;
+            const tx = t.x, ty = t.y - t.h * 0.5;
+            const pts = [px, py];
+            for (let i = 1; i < 6; i++) { const k = i / 6; pts.push(px + (tx - px) * k + (Math.random() - 0.5) * 7, py + (ty - py) * k + (Math.random() - 0.5) * 7); }
+            pts.push(tx, ty);
+            this.bolts.push({ pts, col: 0x9fd8ff, t0: now, dur: 280 });
+            this.burst('spark', tx, ty, 0xbfe8ff, 14, 220, 0);
+            px = tx; py = ty;
+          }
+          audio.play('magic', 0, 0.5);
+          break;
+        }
+        this.flashes.push({ shape: e.shape, col, t0: now, dur: u?.boss ? 420 : 300 });
+        if (e.shape.k === 'circle') this.burst('shock', SX(e.shape.x, e.shape.y), SY(e.shape.x, e.shape.y), col, RX(e.shape.r) * 2, 360, 1);
+        if (u?.boss) { this.cameras.main.shake(160, 0.006); audio.play('boom', 0, 0.7); }
+        else if (e.hit.length >= 3) audio.play('heavy', 0, 0.4);
+        break;
+      }
+      case 'zone': if (e.on) { const z = this.st.field.zones.find(x => x.id === e.id); if (z) this.burst('ring', SX(z.x, z.y), SY(z.x, z.y), ZONE_COL[z.status] ?? 0xffffff, RX(z.r) * 2, 300, 1); } break;
+      case 'wave': this.banner(e.boss ? 'คลื่นสุดท้าย — บอสมาแล้ว!' : `คลื่นที่ ${e.n} / ${e.of}`, e.boss ? '' : 'ศัตรูบุกเข้ามาจากขอบลาน', e.boss ? '#ff8a7a' : '#f6dc94'); audio.play(e.boss ? 'phase' : 'telegraph', 0, 0.6); break;
+      case 'spawn': {
+        const u = this.unit(e.unit);
+        const v = u ? this.views.get(e.unit) ?? this.view(u) : undefined;
+        if (!v || !u) break;
+        this.burst('ring', v.x, v.y, e.boss ? 0xff3a48 : e.elite ? 0xffc040 : 0x9a8cc0, e.boss ? 56 : e.elite ? 30 : 16, 380, 1);
+        if (e.elite) this.say(v, 'elite', 'ศัตรูชั้นยอด!', '#ffc860', true);
+        if (e.boss) this.banner(ENEMIES[u.defId]?.nameTh ?? u.name, 'บอส', '#ff8a7a');
+        break;
+      }
+      case 'phase': this.banner(e.name, 'บอสเปลี่ยนท่า!', '#ffb070'); audio.play('phase'); break;
+      case 'dive': case 'pull': {
+        const v = this.views.get(e.unit);
+        if (v) { const nx = SX(e.toX, e.toY), ny = SY(e.toX, e.toY); v.jx += SX(e.fromX, e.fromY) - nx; v.jy += SY(e.fromX, e.fromY) - ny; v.x = nx; v.y = ny; }
+        break;
+      }
+      case 'dash': {
+        const v = this.views.get(e.unit);
+        if (v && e.toY !== undefined && e.fromY !== undefined) { const nx = SX(e.toX, e.toY), ny = SY(e.toX, e.toY); v.jx += SX(e.fromX, e.fromY) - nx; v.jy += SY(e.fromX, e.fromY) - ny; v.x = nx; v.y = ny; }
+        audio.play('dash', 0, 0.6);
+        break;
+      }
+      default: break;
+    }
+  }
+
+  private unit(id: string): Unit | undefined { return this.st.units.find(x => x.id === id); }
+
+  // ------------------------------------------------------------------ pooled effects
+  /** a crisp piece flat on the floor (ring / shock, `flat` 1) or upright (spark, `flat` 0), growing and fading */
+  private burst(n: CrispName, x: number, y: number, col: number, size: number, ms: number, flat: number) {
+    let b = this.bursts.find(q => q.free);
+    if (!b) {
+      if (this.bursts.length >= 64) return;
+      const img = this.add.image(0, 0, crispKey(n)).setBlendMode(Phaser.BlendModes.ADD);
+      this.world.add(img);
+      b = { img, free: true };
+      this.bursts.push(b);
+    }
+    b.free = false;
+    const s = crispScale(this, n, size);
+    const img = b.img.setTexture(crispKey(n)).setPosition(x, y).setTint(col).setAlpha(1).setVisible(true).setAngle(flat ? 0 : Math.random() * 90)
+      .setScale(s * 0.55, s * 0.55 * (flat ? 0.5 : 1)).setDepth(flat ? -390 : y + 30);
+    const bb = b;
+    this.tweens.add({ targets: img, scaleX: s, scaleY: s * (flat ? 0.5 : 1), alpha: 0, duration: ms, ease: 'Cubic.easeOut', onComplete: () => { img.setVisible(false); bb.free = true; } });
+  }
+
+  /** a damage / heal number in the pixel font, popping and rising (pooled) */
+  private number(v: View, amount: number, row: string, big: boolean, small: boolean, prefix = '') {
+    const text = `${prefix}${amount}${row === 'crit' ? '!' : ''}`;
+    if (text.length > 8) return;
+    let p = this.pops.find(q => q.free);
+    if (!p) {
+      if (this.pops.length >= 48) return;
+      const glyphs = Array.from({ length: 8 }, () => this.add.image(0, 0, 'dmgfont', 0));
+      const box = this.add.container(0, 0, glyphs).setDepth(9800);
+      this.world.add(box);
+      p = { box, glyphs, free: true, t0: 0, dur: 0, x: 0, y: 0, dx: 0, rise: 0, s: 1 };
+      this.pops.push(p);
+    }
+    p.free = false;
+    const ri = DMG_ROWS.indexOf(row), step = 9, w = (text.length - 1) * step;
+    p.glyphs.forEach((g, i) => {
+      if (i >= text.length) { g.setVisible(false); return; }
+      g.setVisible(true).setFrame(ri * DMG_CHARS.length + DMG_CHARS.indexOf(text[i])).setPosition(i * step - w / 2, 0);
+    });
+    p.s = big ? 0.72 : small ? 0.42 : 0.55;
+    p.t0 = this.time.now; p.dur = big ? 900 : 650;
+    p.x = v.x + (Math.random() - 0.5) * 10; p.y = v.y - v.h - 6; p.dx = (Math.random() - 0.5) * 14; p.rise = big ? 16 : 11;
+    p.box.setVisible(true).setAlpha(1).setScale(p.s * 1.5).setPosition(p.x, p.y);
+  }
+
+  /** a status word / short call over a unit (pooled; the same word on the same unit is not repeated for a moment) */
+  private say(v: View, tag: string, text: string, color: string, strong = false) {
+    const now = this.time.now;
+    if (!text || (v.words[tag] ?? 0) > now) return;
+    v.words[tag] = now + 1400;
+    let w = this.words.find(q => q.free);
+    if (!w) {
+      if (this.words.length >= 28) return;
+      const t = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '22px', fontStyle: '700', color: '#ffffff', stroke: '#0a0810', strokeThickness: 5 })
+        .setOrigin(0.5, 1).setDepth(9900).setResolution(1);
+      this.world.add(t);
+      w = { t, free: true, t0: 0, dur: 0, x: 0, y: 0 };
+      this.words.push(w);
+    }
+    // find a free line over the unit: no live word may sit within a word's width and a line's height (a crowd
+    // drops minor words rather than piling them into an unreadable smear)
+    const x = v.x, y0 = v.y - v.h - 10;
+    let y = y0, ok = false;
+    for (let step = 0; step < (strong ? 5 : 3) && !ok; step++) {
+      y = y0 - step * 10;
+      ok = true;
+      for (const o of this.words) {
+        if (o.free || o === w) continue;
+        if (Math.abs(o.x - x) < 34 && Math.abs(o.y - 10 * Math.min(1, (now - o.t0) / o.dur) - y) < 9) { ok = false; break; }
+      }
+    }
+    if (!ok) { if (!strong) return; y = y0 - 50; }
+    w.free = false;
+    w.t.setText(text).setColor(color).setScale(strong ? 0.5 : 0.4).setAlpha(1).setVisible(true);
+    w.t0 = now; w.dur = strong ? 1300 : 950;
+    w.x = x; w.y = y;
+    w.t.setPosition(w.x, w.y);
+  }
+
+  private tickFx(_dt: number) {
+    const now = this.time.now;
+    for (const p of this.pops) {
+      if (p.free) continue;
+      const k = (now - p.t0) / p.dur;
+      if (k >= 1) { p.free = true; p.box.setVisible(false); continue; }
+      const pop = Math.min(1, k * 6);
+      p.box.setScale(p.s * (1.5 - 0.5 * pop)).setPosition(p.x + p.dx * k, p.y - p.rise * Math.sin(Math.min(1, k * 1.6) * Math.PI / 2)).setAlpha(k > 0.65 ? (1 - k) / 0.35 : 1);
+    }
+    for (const w of this.words) {
+      if (w.free) continue;
+      const k = (now - w.t0) / w.dur;
+      if (k >= 1) { w.free = true; w.t.setVisible(false); continue; }
+      w.t.setPosition(w.x, w.y - 10 * k).setAlpha(k > 0.7 ? (1 - k) / 0.3 : 1);
+    }
+  }
+
+  // ------------------------------------------------------------------ plates and banners (UI camera, 1280x720)
+  private buildPlates() {
+    const H = this.scale.height;
+    this.plate = this.add.graphics();
+    this.ui.add(this.plate);
+    this.waveT = this.add.text(22, H - 80, '', { fontFamily: FONT, fontSize: '24px', fontStyle: '700', color: '#f6dc94', stroke: '#04060e', strokeThickness: 4 });
+    this.killT = this.add.text(22, H - 48, '', { fontFamily: FONT, fontSize: '20px', color: '#ece6d6', stroke: '#04060e', strokeThickness: 4 });
+    const exit = this.add.text(this.scale.width - 18, H - 18, '✕ ออกจากลานประลอง', { fontFamily: FONT, fontSize: '18px', color: '#c8cede', backgroundColor: '#141d38', padding: { x: 10, y: 6 } })
+      .setOrigin(1, 1).setInteractive({ useHandCursor: true });
+    exit.on('pointerdown', () => this.leave());
+    this.ui.add([this.waveT, this.killT, exit]);
+  }
+
+  private updatePlates() {
+    const f = this.st.field;
+    const wave = f.wave < 0 ? 'เตรียมพร้อม' : `คลื่น ${f.wave + 1} / ${f.waves.length}${f.waves[f.wave]?.boss ? ' • บอส' : ''}`;
+    if (wave !== this.waveS) { this.waveS = wave; this.waveT.setText(wave); }
+    let alive = 0;
+    for (const u of this.st.units) if (u.alive && u.side === 'e' && !u.minion) alive++;
+    const kills = `☠ ล้มศัตรู ${f.kills} / ${f.total}   •   บนลาน ${alive}`;
+    if (kills !== this.killS) { this.killS = kills; this.killT.setText(kills); }
+    const g = this.plate.clear();
+    const H = this.scale.height;
+    g.fillStyle(0x04060e, 0.72).fillRoundedRect(10, H - 86, 360, 78, 6);
+    g.lineStyle(1, 0xc79a3e, 0.6).strokeRoundedRect(10, H - 86, 360, 78, 6);
+    // wave progress
+    g.fillStyle(0x2a2436, 1).fillRect(20, H - 19, 340, 5);
+    g.fillStyle(0xc79a3e, 1).fillRect(20, H - 19, 340 * (f.total ? f.kills / f.total : 0), 4);
+    // the boss's plate, bottom right, while one stands
+    const boss = this.st.units.find(u => u.boss && u.alive);
+    if (boss) {
+      const W = this.scale.width, bw = 420, bx = W - bw - 16, by = H - 112;
+      if (!this.bossT) { this.bossT = this.add.text(bx + 12, by + 8, '', { fontFamily: FONT, fontSize: '20px', fontStyle: '700', color: '#ffb0a0', stroke: '#04060e', strokeThickness: 4 }); this.ui.add(this.bossT); }
+      const name = ENEMIES[boss.defId]?.nameTh ?? boss.name;
+      if (this.bossT.text !== name) this.bossT.setText(name);
+      this.bossT.setVisible(true);
+      g.fillStyle(0x04060e, 0.78).fillRoundedRect(bx, by, bw, 62, 6);
+      g.lineStyle(1, 0xff4a4a, 0.7).strokeRoundedRect(bx, by, bw, 62, 6);
+      const pct = Math.max(0, boss.hp / boss.maxHp);
+      g.fillStyle(0x2a1620, 1).fillRect(bx + 12, by + 36, bw - 24, 12);
+      g.fillStyle(0xd8403a, 1).fillRect(bx + 12, by + 36, (bw - 24) * pct, 12);
+      g.fillStyle(0xff8a70, 0.5).fillRect(bx + 12, by + 36, (bw - 24) * pct, 4);
+      if (boss.barrier > 0) g.fillStyle(0x7ff3ff, 1).fillRect(bx + 12, by + 46, Math.min(bw - 24, (bw - 24) * boss.barrier / boss.maxHp), 2);
+      g.fillStyle(0x3a3020, 1).fillRect(bx + 12, by + 52, bw - 24, 4);
+      g.fillStyle(0xfff0a0, 1).fillRect(bx + 12, by + 52, (bw - 24) * (boss.brk ?? 0) / 100, 4);
+    } else this.bossT?.setVisible(false);
+  }
+
+  private banner(title: string, sub: string, color: string) { this.bannerQ.push([title, sub, color]); }
+
+  private pumpBanner() {
+    if (!this.bannerQ.length || this.time.now < this.bannerUntil) return;
+    const [title, sub, color] = this.bannerQ.shift()!;
+    const W = this.scale.width, H = this.scale.height;
+    const t = this.add.text(W / 2, H * 0.42, title, { fontFamily: FONT, fontSize: '44px', fontStyle: '700', color, stroke: '#04060e', strokeThickness: 7 }).setOrigin(0.5);
+    const s = sub ? this.add.text(W / 2, H * 0.42 + 40, sub, { fontFamily: FONT, fontSize: '22px', color: '#d8dcea', stroke: '#04060e', strokeThickness: 5 }).setOrigin(0.5) : undefined;
+    const objs = s ? [t, s] : [t];
+    this.ui.add(objs);
+    for (const o of objs) o.setAlpha(0);
+    this.tweens.add({ targets: objs, alpha: 1, duration: 160 });
+    this.tweens.add({ targets: objs, alpha: 0, delay: 1150, duration: 320, onComplete: () => objs.forEach(o => o.destroy()) });
+    this.bannerUntil = this.time.now + 1350 * Math.max(1, this.speed) / Math.max(1, this.speed);
+  }
+}

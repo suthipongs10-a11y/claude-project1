@@ -1,0 +1,707 @@
+/**
+ * The iso arena (stage-1 prototype, a battle mode beside the lane battle in core/battle.ts).
+ *
+ * A square floor (FIELD.L floor units a side, drawn as a 2:1 diamond by scenes/IsoBattleScene.ts). The knights start
+ * in the middle; foes pour in from the four edges in waves (dozens over a fight), with bigger elites between and an
+ * optional boss as the last wave. Units move freely: tanks hold near the team and intercept, melee chase, ranged and
+ * healers keep their distance, everyone steers around everyone else. Area skills are real shapes on the floor (circle,
+ * cone, line, chain) mapped from the shared skill definitions (FIELD_SHAPES below), poison / fire / frost areas leave
+ * lingering ground zones, and a boss's telegraphed area move is a marked shape that lands on whoever still stands in it.
+ *
+ * Every rule of combat is the lane battle's own: damage, statuses, buffs, boss break / phases / gimmicks, minions and
+ * the fairness caps (BOSS_CC) come from core/battle.ts through its shared steps, with this mode's geometry (FIELD_GEO)
+ * swapped in for the length of each tick (withGeo). Deterministic like the lane: a fixed 60 Hz tick, the state's own
+ * seeded rng, stable iteration order, plain-JSON state.
+ *
+ * Nothing here touches a profile: a field fight is a self-contained state (the tester entry, game/isoTrial.ts).
+ */
+import {
+  DT, STATUS_SEC, addStatus, chooseSkill, dismiss, flyProjectiles, foe, foeUnit, has, hpPct, isHostile, knightUnit, knights, lanePick, living,
+  moveSpeed, phaseCheck, resolveAction, skillOf, startAction, stir, upkeep, withGeo,
+  type BattleEvent, type BattleState, type Geo, type PartyMember, type Side, type Unit,
+} from '../battle';
+import { CLASSES, ENEMIES, type SkillDef, type StatusId } from '../data';
+import { Rng, seedState } from '../rng';
+import { exitDir, touches, type Shape } from './shapes';
+
+export type Dir = 'SE' | 'SW' | 'NE' | 'NW';
+export const DIRS: readonly Dir[] = ['SE', 'SW', 'NE', 'NW'];
+export type FieldRole = 'tank' | 'melee' | 'ranged' | 'healer';
+
+declare module '../battle' {
+  interface Unit {
+    /** field modes: depth speed of a knock-back slide (vx is the other axis) */
+    vy?: number;
+    /** field modes: one of four diagonal facings as drawn (SE / SW face the viewer, NE / NW face away) */
+    dir?: Dir;
+    role?: FieldRole;
+    /** a bigger foe between the waves */
+    elite?: boolean;
+    /** time the unit fell (its body is cleared from the field a little later) */
+    gone?: number;
+    /** next time the unit looks for a better foe to engage */
+    retarget?: number;
+  }
+  interface Action {
+    /** the floor shape an area action lands on (fixed when it starts, so a telegraph is truthful) */
+    shape?: Shape;
+  }
+  interface BattleState {
+    /** set on an iso-arena fight (core/field/field.ts) */
+    field?: FieldInfo;
+  }
+}
+
+/** a group of foes entering together from one edge, `at` seconds into its wave */
+export interface GroupDef { at: number; edge: 0 | 1 | 2 | 3; ids: string[]; elite?: boolean; boss?: boolean; done?: boolean }
+export interface WaveDef { groups: GroupDef[]; boss?: boolean }
+/** a lingering ground zone: every `FIELD.zone.every` seconds each foe of `side` standing in it catches `status` */
+export interface Zone {
+  id: number; side: Side; kind: 'pool' | 'ring'; x: number; y: number; r: number; r0: number;
+  status: StatusId; power: number; time: number; dur: number; tick: number; owner: string; boss: boolean;
+}
+export interface FieldInfo {
+  L: number;
+  waves: WaveDef[];
+  /** the wave under way (-1 before the first) and when it started */
+  wave: number; waveT: number;
+  kills: number; total: number; spawned: number;
+  zones: Zone[]; nextZone: number;
+  limit: number;
+  ended?: 'clear' | 'wipe' | 'time';
+}
+export type FieldState = BattleState & { field: FieldInfo };
+
+export type FieldEvent = BattleEvent
+  | { t: 'wave'; n: number; of: number; boss: boolean }
+  | { t: 'spawn'; unit: string; edge: number; elite: boolean; boss: boolean }
+  /** an area action landed on its floor shape (the scene draws the burst / the chain's bolts) */
+  | { t: 'area'; unit: string; skill: string; shape: Shape; hit: string[] }
+  | { t: 'zone'; id: number; on: boolean }
+  | { t: 'dodge'; unit: string };
+
+/** tuning of the mode (a prototype: `npm run iso-balance` reports what these give) */
+export const FIELD = {
+  /** floor side in floor units, and how far inside the edge units stay */
+  L: 520, edge: 8,
+  /** fight time cap (s, a loss), and when the foes' rage starts (+10% every 10 s, at most +50%) */
+  limit: 240, rageAt: 150,
+  /** melee contact: bodies apart by at most this; ranged reach from the target's body edge; ranged step away inside kite */
+  meleeGap: 7, rangedReach: 170, kite: 60,
+  /** horde foes are many: each one is a share of a lane foe; elites are bigger; the boss is near its lane self */
+  horde: { hp: 0.2, atk: 0.35, speed: 0.85, eliteHp: 3.2, eliteAtk: 1.4, eliteBw: 1.4, bossHp: 0.7, bossAtk: 0.9 },
+  /** the next wave comes when this share of the current one is left, or after `gap` seconds */
+  waveLeft: 0.35, waveGap: 22, waveLead: 1.6,
+  zone: { dur: 4, every: 1, max: 14 },
+  /** knights start stepping out of a boss's marked shape this long into its wind-up */
+  react: 0.35,
+  retarget: 0.45,
+} as const;
+
+// ------------------------------------------------------------------ geometry
+const fdist = (a: Unit, b: Unit) => Math.hypot(a.x - b.x, a.y - b.y);
+const clampF = (v: number) => Math.min(FIELD.L - FIELD.edge, Math.max(FIELD.edge, v));
+/** unit vector from a to b (a fixed one when they stand on the same spot) */
+function toward(ax: number, ay: number, bx: number, by: number): [number, number] {
+  const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy);
+  return d < 1e-6 ? [1, 0] : [dx / d, dy / d];
+}
+const DIR_VEC: Record<Dir, [number, number]> = { SE: [1, 0], SW: [0, 1], NE: [0, -1], NW: [-1, 0] };
+
+/** the unit being resolved right now (its marked shape, not a fresh pick, decides who is hit) */
+let resolving: Unit | undefined;
+
+export const FIELD_GEO: Geo = {
+  dist: fdist,
+  pick: (s, u, sk) => {
+    if (!isHostile(sk)) return lanePick(s, u, sk);
+    // a marked shape that caught nobody whiffs: no fall-back target
+    if (resolving === u && u.action?.shape) return [];
+    const engaged = u.target ? s.units.find(x => x.id === u.target && x.alive) : undefined;
+    const aim = aimFor(s, u, sk, engaged ?? engage(s, u));
+    return aim ? [aim] : [];
+  },
+  summonAt: u => { const [dx, dy] = DIR_VEC[u.dir ?? 'SE']; return [clampF(u.x + dx * 22), clampF(u.y + dy * 22)]; },
+  knock: (src, t, v) => { const [nx, ny] = toward(src.x, src.y, t.x, t.y); t.vx += nx * v; t.vy = (t.vy ?? 0) + ny * v; },
+  push: (u, t, v) => { const [nx, ny] = toward(u.x, u.y, t.x, t.y); t.vx += nx * v; t.vy = (t.vy ?? 0) + ny * v; },
+  pullTo: (u, t) => { const [nx, ny] = toward(u.x, u.y, t.x, t.y); const d = u.bw + t.bw + 4; return [clampF(u.x + nx * d), clampF(u.y + ny * d)]; },
+  diveTo: (u, t) => {
+    const [nx, ny] = toward(t.x, t.y, u.x, u.y);
+    const d = u.bw + t.bw + 2;
+    face(u, t.x - u.x, t.y - u.y);
+    return [clampF(t.x + nx * d), clampF(t.y + ny * d)];
+  },
+  dashTo: (u, t) => { const [nx, ny] = toward(t.x, t.y, u.x, u.y); const d = u.bw + t.bw + 4; return [clampF(t.x + nx * d), clampF(t.y + ny * d)]; },
+  travel: (u, t) => fdist(u, t),
+  impact: (s, u, a, _sk, targets) => (a.shape ? inShape(s, u, a.shape) : targets),
+  direct: (_u, a) => !!a.shape,
+};
+
+/** the foes of `u` a shape catches (a chain: its hops still standing, in order) */
+function inShape(s: BattleState, u: Unit, sh: Shape): Unit[] {
+  if (sh.k === 'chain') return sh.ids.map(id => s.units.find(x => x.id === id)).filter((x): x is Unit => !!x && x.alive);
+  const out: Unit[] = [];
+  for (const t of s.units) if (t.alive && t.side !== u.side && touches(sh, t.x, t.y, t.bw)) out.push(t);
+  return out;
+}
+
+/** turn to face a floor direction (hysteresis: a near-tie keeps the current facing, so it never flickers) */
+function face(u: Unit, dx: number, dy: number) {
+  const sx = dx - dy, sy = dx + dy;
+  const m = (Math.abs(sx) + Math.abs(sy)) * 0.18;
+  if (m < 1e-6) return;
+  const cur = u.dir ?? 'SE';
+  const e = sx > m ? true : sx < -m ? false : cur.endsWith('E');
+  const so = sy > m ? true : sy < -m ? false : cur.startsWith('S');
+  u.dir = `${so ? 'S' : 'N'}${e ? 'E' : 'W'}` as Dir;
+  u.face = e ? 1 : -1;
+}
+
+// ------------------------------------------------------------------ roles and reach
+function roleOf(u: Unit): FieldRole {
+  if (u.side === 'p' && !u.minion) {
+    const c = CLASSES[u.defId];
+    const heals = [...u.skills, u.ultimate ?? ''].some(id => skillOf(u, id)?.effects.some(e => e.kind === 'heal'));
+    if (u.taunt) return 'tank';
+    if (c?.role === 'Support' || heals) return u.melee ? 'melee' : 'healer';
+  }
+  return u.melee ? 'melee' : 'ranged';
+}
+
+function inReach(u: Unit, t: Unit): boolean {
+  const d = fdist(u, t);
+  if (u.melee) return d <= u.bw + t.bw + FIELD.meleeGap + (u.boss || t.boss ? 8 : 0);
+  return d <= u.reach + t.bw;
+}
+
+/** a unit the field has not set up yet (a minion called mid-fight) */
+function initUnit(u: Unit) {
+  u.role = roleOf(u);
+  u.vy ??= 0;
+  if (!u.melee) u.reach = FIELD.rangedReach;
+  if (!u.dir) { u.dir = 'SE'; face(u, FIELD.L / 2 - u.x, FIELD.L / 2 - u.y); }
+}
+
+/** units each foe already has on it this tick (presentation of a crowd: attackers spread out) */
+const load = new Map<string, number>();
+
+/** the foe this unit engages: by role (tanks guard the team, the rest the nearest, spread over the foes) */
+function engage(s: BattleState, u: Unit): Unit | undefined {
+  let best: Unit | undefined, bestS = Infinity;
+  let cx = 0, cy = 0;
+  if (u.role === 'tank') {
+    let n = 0;
+    for (const a of s.units) if (a.alive && a.side === u.side && !a.minion) { cx += a.x; cy += a.y; n++; }
+    cx /= n || 1; cy /= n || 1;
+  }
+  for (const e of s.units) {
+    if (!e.alive || e.side === u.side) continue;
+    const d = fdist(u, e);
+    let sc = d + (load.get(e.id) ?? 0) * (u.melee ? 26 : 8) - (e.taunt ? 60 : 0) - (e.lure ?? 0);
+    // a tank stands between its team and what comes at it
+    if (u.role === 'tank') sc = Math.hypot(e.x - cx, e.y - cy) * 0.8 + d * 0.4 - (e.target && e.target !== u.id ? 25 : 0);
+    // the current foe is kept unless another is clearly better (no dithering)
+    if (e.id === u.target) sc -= 30;
+    if (sc < bestS || (sc === bestS && best && e.id < best.id)) { best = e; bestS = sc; }
+  }
+  return best;
+}
+
+/** whom a hostile skill is aimed at (its primary): the engaged foe, or for some skills a better one in reach */
+function aimFor(s: BattleState, u: Unit, sk: SkillDef, engaged: Unit | undefined): Unit | undefined {
+  if (sk.target === 'enemy_any_lowest' || sk.target === 'enemy_back') {
+    let best: Unit | undefined, bs = Infinity;
+    for (const e of s.units) {
+      if (!e.alive || e.side === u.side || !inReach(u, e)) continue;
+      if (sk.target === 'enemy_back' && e.melee && !e.minion) continue;
+      const sc = sk.target === 'enemy_any_lowest' ? hpPct(e) : fdist(u, e);
+      if (sc < bs || (sc === bs && best && e.id < best.id)) { best = e; bs = sc; }
+    }
+    if (best) return best;
+  }
+  return engaged;
+}
+
+const MAGIC = new WeakMap<SkillDef, boolean>();
+const isMagic = (sk: SkillDef) => {
+  let v = MAGIC.get(sk);
+  if (v === undefined) { v = sk.effects.some(e => e.kind === 'damage' && e.type === 'magic'); MAGIC.set(sk, v); }
+  return v;
+};
+
+/**
+ * The floor shape of a skill (undefined = a single target). How the lane's target kinds map onto the floor:
+ *   enemy_line2      physical: a piercing line from the caster through its target; magic: chain lightning (target + 2 hops)
+ *   enemy_cone       a wedge from the caster toward its target
+ *   enemy_all        a burst circle on the target (bigger for ultimates); a boss's: a wide circle on the knights' middle
+ *   enemy_around     a circle around the caster (SkillDef.radius)
+ *   enemy_row_front  (boss front moves) a wide wedge from the boss toward its target
+ *   enemy_row_back   (boss back-row moves) a circle on the back-liners (ranged / support knights)
+ */
+function shapeFor(s: BattleState, u: Unit, sk: SkillDef, aim: Unit, boss: boolean): Shape | undefined {
+  const [nx, ny] = toward(u.x, u.y, aim.x, aim.y);
+  const d = fdist(u, aim);
+  switch (sk.target) {
+    case 'enemy_line2': {
+      if (isMagic(sk)) {
+        const ids = [aim.id];
+        let last = aim;
+        for (let hop = 0; hop < 2; hop++) {
+          let nxt: Unit | undefined, bd = 95;
+          for (const e of s.units) {
+            if (!e.alive || e.side === u.side || ids.includes(e.id)) continue;
+            const dd = fdist(last, e);
+            if (dd < bd) { bd = dd; nxt = e; }
+          }
+          if (!nxt) break;
+          ids.push(nxt.id); last = nxt;
+        }
+        return { k: 'chain', x: u.x, y: u.y, ids };
+      }
+      const len = Math.max(d + 40, 120);
+      return { k: 'line', x: u.x, y: u.y, x2: u.x + nx * len, y2: u.y + ny * len, w: 26 };
+    }
+    case 'enemy_cone':
+      return { k: 'cone', x: u.x, y: u.y, r: Math.min(150, Math.max(80, d + 35)), ang: Math.atan2(ny, nx), half: 0.55 };
+    case 'enemy_all': {
+      if (boss) {
+        let cx = 0, cy = 0, n = 0;
+        for (const k of s.units) if (k.alive && k.side !== u.side && !k.minion) { cx += k.x; cy += k.y; n++; }
+        return n ? { k: 'circle', x: cx / n, y: cy / n, r: 150 } : { k: 'circle', x: aim.x, y: aim.y, r: 150 };
+      }
+      return { k: 'circle', x: aim.x, y: aim.y, r: sk.ultimate ? 125 : 95 };
+    }
+    case 'enemy_around':
+      return { k: 'circle', x: u.x, y: u.y, r: sk.radius ?? 95 };
+    case 'enemy_row_front':
+      return { k: 'cone', x: u.x, y: u.y, r: 125, ang: Math.atan2(ny, nx), half: 0.8 };
+    case 'enemy_row_back': {
+      // the back-liner nearest the middle of the back line
+      let cx = 0, cy = 0, n = 0;
+      const back = (k: Unit) => k.alive && k.side !== u.side && !k.minion && (k.role === 'ranged' || k.role === 'healer');
+      for (const k of s.units) if (back(k)) { cx += k.x; cy += k.y; n++; }
+      if (!n) return { k: 'circle', x: aim.x, y: aim.y, r: 85 };
+      cx /= n; cy /= n;
+      let best = aim, bd = Infinity;
+      for (const k of s.units) if (back(k)) { const dd = Math.hypot(k.x - cx, k.y - cy); if (dd < bd) { bd = dd; best = k; } }
+      return { k: 'circle', x: best.x, y: best.y, r: 85 };
+    }
+  }
+  return undefined;
+}
+
+/** ailments that linger on the floor where an area skill carrying them lands */
+const ZONE_STATUS: ReadonlySet<StatusId> = new Set(['poison', 'burn', 'slow']);
+
+// ------------------------------------------------------------------ setup
+/** where knights stand at the start: around the middle, front slots inside */
+const START: [number, number][] = [[-14, -16], [16, 14], [-40, 26], [34, -36], [6, 46]];
+
+export function createField(party: PartyMember[], waves: WaveDef[], floor: number, seed: number | string): FieldState {
+  const c = FIELD.L / 2;
+  const units: Unit[] = party.map(m => {
+    const u = knightUnit(m);
+    const [ox, oy] = START[m.slot] ?? [0, 0];
+    u.x = u.homeX = c + ox; u.y = u.homeY = c + oy;
+    u.vx = 0;
+    initUnit(u);
+    u.dir = 'SE'; u.face = 1;
+    return u;
+  });
+  const total = waves.reduce((n, w) => n + w.groups.reduce((m, g) => m + g.ids.length, 0), 0);
+  return {
+    version: 2, rng: seedState(seed), floor, time: 0, units, projectiles: [], nextPid: 1, rage: 0, phase: 'fight',
+    field: { L: FIELD.L, waves: waves.map(w => ({ ...w, groups: w.groups.map(g => ({ ...g, ids: [...g.ids] })) })), wave: -1, waveT: 0,
+      kills: 0, total, spawned: 0, zones: [], nextZone: 1, limit: FIELD.limit },
+  };
+}
+
+/** bring a group in at its edge */
+function spawnGroup(s: FieldState, g: GroupDef, rng: Rng, ev: FieldEvent[]) {
+  const f = s.field, L = FIELD.L, E = FIELD.edge;
+  const along = 0.18 + rng.next() * 0.64;
+  g.ids.forEach((eid, i) => {
+    const off = (i - (g.ids.length - 1) / 2) * 24;
+    const t = Math.min(L - E, Math.max(E, along * L + off));
+    const [x, y] = g.edge === 0 ? [t, E] : g.edge === 1 ? [L - E, t] : g.edge === 2 ? [t, L - E] : [E, t];
+    const def = ENEMIES[eid];
+    const boss = !!def.boss;
+    const elite = !!g.elite && i === 0 && !boss;
+    const n = f.spawned++;
+    const slot = def.range === 'melee' ? n % 2 : 2 + (n % 3);
+    const u = foeUnit(eid, slot, s.floor, `w${n}`);
+    const H = FIELD.horde;
+    const hpM = boss ? H.bossHp : H.hp * (elite ? H.eliteHp : 1);
+    const atkM = boss ? H.bossAtk : H.atk * (elite ? H.eliteAtk : 1);
+    u.maxHp = u.hp = Math.max(1, Math.floor(u.maxHp * hpM));
+    u.patk = Math.max(1, Math.floor(u.patk * atkM)); u.matk = Math.max(1, Math.floor(u.matk * atkM));
+    if (elite) { u.elite = true; u.bw = Math.round(u.bw * H.eliteBw); }
+    // a boss's rhythm starts when it enters, not when the fight did
+    if (u.pattern) u.pattern.next += s.time;
+    u.x = u.homeX = x; u.y = u.homeY = y;
+    initUnit(u);
+    u.atkCd = 0.6 + (n % 5) * 0.12;
+    s.units.push(u);
+    ev.push({ t: 'spawn', unit: u.id, edge: g.edge, elite, boss });
+  });
+  g.done = true;
+}
+
+// ------------------------------------------------------------------ tick
+/** knights' danger this tick: a boss's marked shape past the reaction time, or a foe's ground zone */
+const danger: Shape[] = [];
+/** danger[zoneDanger..] are ground zones: only ranged knights and healers walk out of those (brawlers fight on in them) */
+let zoneDanger = 0;
+
+export function fieldTick(s: FieldState): FieldEvent[] {
+  const ev: FieldEvent[] = [];
+  if (s.phase === 'done') return ev;
+  withGeo(FIELD_GEO, () => step(s, ev));
+  return ev;
+}
+
+function step(s: FieldState, ev: FieldEvent[]) {
+  const f = s.field;
+  const rng = new Rng(s.rng);
+  const prevTime = s.time;
+  s.time += DT;
+  const bev = ev as BattleEvent[];
+
+  // rage: a fight left too long tips toward the foe
+  const rage = s.time > FIELD.rageAt ? Math.min(0.5, Math.floor((s.time - FIELD.rageAt) / 10 + 1) * 0.1) : 0;
+  if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
+
+  waves(s, rng, ev);
+  zones(s, ev);
+
+  // what each foe has on it, and the knights' danger, as the tick starts
+  load.clear();
+  danger.length = 0;
+  for (const u of s.units) {
+    if (!u.alive) continue;
+    if (u.target) load.set(u.target, (load.get(u.target) ?? 0) + 1);
+    const a = u.action;
+    if (u.side === 'e' && a?.pattern && !a.resolved && a.shape && a.shape.k !== 'chain' && a.t >= FIELD.react) danger.push(a.shape);
+  }
+  zoneDanger = danger.length;
+  for (const z of f.zones) if (z.side === 'e') danger.push({ k: 'circle', x: z.x, y: z.y, r: z.r });
+
+  for (const u of s.units) {
+    if (!u.alive) continue;
+    if (!u.role) initUnit(u);
+    if (!upkeep(s, u, bev, prevTime)) continue;
+    // knock-back slide, both axes
+    if (u.vx || u.vy) {
+      u.x += u.vx * DT; u.y += (u.vy ?? 0) * DT;
+      u.vx *= 0.86; u.vy = (u.vy ?? 0) * 0.86;
+      if (Math.abs(u.vx) < 4) u.vx = 0;
+      if (Math.abs(u.vy) < 4) u.vy = 0;
+    }
+    u.moving = false;
+    u.holding = false;
+    if (u.dummy) continue;
+    if (!stir(s, u, bev)) continue;
+
+    if (u.action) {
+      const a = u.action;
+      a.t += DT;
+      if (!a.resolved && a.t >= a.windup) {
+        a.resolved = true;
+        resolving = u;
+        const before = ev.length;
+        try { resolveAction(s, rng, u, bev); } finally { resolving = undefined; }
+        if (a.shape) landed(s, u, a.skill, a.shape, ev, before);
+      }
+      if (a.t >= a.total) u.action = undefined;
+      continue;
+    }
+    if (!living(s, foe(u.side)).length) continue;
+    phaseCheck(s, u, bev);
+    decide(s, u, rng, ev);
+  }
+
+  separate(s);
+  flyProjectiles(s, rng, bev);
+
+  // the fallen: count kills, clear bodies a while after
+  for (const e of ev) if (e.t === 'death') {
+    const d = s.units.find(x => x.id === e.unit);
+    if (d) { d.gone = s.time; if (d.side === 'e' && !d.minion) f.kills++; }
+  }
+  if (Math.floor(s.time * 2) !== Math.floor(prevTime * 2)) sweep(s);
+
+  // the end: every wave in and fallen = win; every knight down or the time cap = loss
+  const last = f.wave >= f.waves.length - 1 && f.waves[f.wave]?.groups.every(g => g.done);
+  if (!knights(s, 'p').length) { s.result = 'loss'; f.ended = 'wipe'; }
+  else if (last && !knights(s, 'e').length) {
+    s.result = 'win'; f.ended = 'clear';
+    for (const m of living(s, 'e')) dismiss(s, m, bev);
+  } else if (s.time >= f.limit) { s.result = 'loss'; f.ended = 'time'; }
+  if (s.result) { s.phase = 'done'; ev.push({ t: 'end', result: s.result }); }
+  s.rng = rng.state;
+}
+
+/** the wave clock: start the next wave when this one is nearly done (or has run long), bring groups in on time */
+function waves(s: FieldState, rng: Rng, ev: FieldEvent[]) {
+  const f = s.field;
+  const cur = f.waves[f.wave];
+  if (f.wave < f.waves.length - 1) {
+    let next = !cur;
+    if (cur && cur.groups.every(g => g.done)) {
+      const size = cur.groups.reduce((n, g) => n + g.ids.length, 0);
+      let left = 0;
+      for (const u of s.units) if (u.alive && u.side === 'e' && !u.minion) left++;
+      next = left <= Math.floor(size * FIELD.waveLeft) || s.time - f.waveT >= FIELD.waveGap;
+    }
+    if (next) {
+      f.wave++;
+      f.waveT = s.time + FIELD.waveLead;
+      ev.push({ t: 'wave', n: f.wave + 1, of: f.waves.length, boss: !!f.waves[f.wave].boss });
+    }
+  }
+  const w = f.waves[f.wave];
+  if (w) for (const g of w.groups) if (!g.done && s.time >= f.waveT + g.at) spawnGroup(s, g, rng, ev);
+}
+
+/** ground zones tick: each pulse lays one stack of the zone's ailment on every foe standing in it */
+function zones(s: FieldState, ev: FieldEvent[]) {
+  const f = s.field;
+  if (!f.zones.length) return;
+  for (const z of f.zones) {
+    z.time -= DT;
+    z.tick -= DT;
+    if (z.tick > 0) continue;
+    z.tick += FIELD.zone.every;
+    const sh: Shape = { k: 'circle', x: z.x, y: z.y, r: z.r, r0: z.r0 };
+    for (const t of s.units) {
+      if (!t.alive || t.side === z.side || !touches(sh, t.x, t.y, t.bw)) continue;
+      addZoneStatus(t, z, ev);
+    }
+  }
+  const keep = f.zones.filter(z => z.time > 0);
+  if (keep.length !== f.zones.length) {
+    for (const z of f.zones) if (z.time <= 0) ev.push({ t: 'zone', id: z.id, on: false });
+    f.zones = keep;
+  }
+}
+
+function addZoneStatus(t: Unit, z: Zone, ev: FieldEvent[]) {
+  // one stack laid, then only refreshed while the unit stays in (a zone never stacks a burn / poison up)
+  addStatus(t, z.status, 1.4 / STATUS_SEC, has(t, z.status) ? 0 : 1, z.power, ev as BattleEvent[], z.boss);
+}
+
+/** an area action has landed: tell the scene, and leave a ground zone where an ailment was spread */
+function landed(s: FieldState, u: Unit, skill: string, sh: Shape, ev: FieldEvent[], before: number) {
+  const hit: string[] = [];
+  for (let i = before; i < ev.length; i++) { const e = ev[i]; if (e.t === 'strike' && e.unit === u.id) hit.push(...e.targets); }
+  ev.push({ t: 'area', unit: u.id, skill, shape: sh, hit });
+  if (sh.k === 'chain' || !u.alive) return;
+  const sk = skillOf(u, skill);
+  if (!isHostile(sk)) return;
+  const st = sk.effects.find(e => e.kind === 'status' && ZONE_STATUS.has(e.status));
+  if (!st || st.kind !== 'status') return;
+  const f = s.field;
+  let x: number, y: number, r: number, r0 = 0, kind: Zone['kind'] = 'pool';
+  if (sh.k === 'circle') {
+    x = sh.x; y = sh.y; r = sh.r * 0.85;
+    // a burst around the caster leaves a ring of thorns / embers where it struck, clear in the middle
+    if (sk.target === 'enemy_around') { kind = 'ring'; r = sh.r; r0 = sh.r * 0.45; }
+  } else if (sh.k === 'cone') { x = sh.x + Math.cos(sh.ang) * sh.r * 0.6; y = sh.y + Math.sin(sh.ang) * sh.r * 0.6; r = sh.r * 0.42; }
+  else { x = (sh.x + sh.x2) / 2; y = (sh.y + sh.y2) / 2; r = Math.hypot(sh.x2 - sh.x, sh.y2 - sh.y) * 0.3; }
+  const power = Math.floor(u.patk * 0.25 * (st.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1) * (st.coef ?? 1) * 0.6);
+  const z: Zone = { id: f.nextZone++, side: u.side, kind, x, y, r, r0, status: st.status, power, time: FIELD.zone.dur, dur: FIELD.zone.dur, tick: 0.5, owner: u.id, boss: u.boss };
+  f.zones.push(z);
+  if (f.zones.length > FIELD.zone.max) { const old = f.zones.shift()!; ev.push({ t: 'zone', id: old.id, on: false }); }
+  ev.push({ t: 'zone', id: z.id, on: true });
+}
+
+/** what a free unit does this tick: a skill if one is ready and lands, else step (by role) */
+function decide(s: FieldState, u: Unit, rng: Rng, ev: FieldEvent[]) {
+  void rng;
+  if (!u.target || (u.retarget ?? 0) <= s.time || !s.units.some(x => x.id === u.target && x.alive)) {
+    const t = engage(s, u);
+    u.target = t?.id;
+    u.retarget = s.time + FIELD.retarget;
+  }
+  const eng = u.target ? s.units.find(x => x.id === u.target) : undefined;
+
+  // knights step out of a marked boss move or a foe's ground zone before anything else
+  if (u.side === 'p' && !u.minion) {
+    const upto = u.role === 'ranged' || u.role === 'healer' ? danger.length : zoneDanger;
+    for (let i = 0; i < upto; i++) {
+      const sh = danger[i];
+      if (!touches(sh, u.x, u.y, u.bw)) continue;
+      const [dx, dy] = exitDir(sh, u.x, u.y);
+      walk(u, u.x + dx * 40, u.y + dy * 40, 1.1);
+      return;
+    }
+  }
+
+  const skillId = chooseSkill(s, u);
+  for (const id of skillId ? (skillId === u.basic ? [skillId] : [skillId, u.basic]) : []) {
+    if (id === u.basic && u.atkCd > 0) continue;
+    const sk = skillOf(u, id);
+    const pattern = !!u.pattern && s.time >= u.pattern.next && (u.pattern.queue ?? u.pattern.skill) === id;
+    let tg: Unit[];
+    let shape: Shape | undefined;
+    if (isHostile(sk)) {
+      let aim = aimFor(s, u, sk, eng);
+      if (!aim) continue;
+      const free = !!sk.anyRange || !!sk.leapTo;
+      if (!free && !inReach(u, aim)) {
+        if (eng && aim !== eng && inReach(u, eng)) aim = eng;
+        else if (!(pattern && (sk.target === 'enemy_all' || sk.target === 'enemy_row_back'))) continue;
+      }
+      shape = shapeFor(s, u, sk, aim, pattern || u.boss);
+      if (shape) {
+        tg = inShape(s, u, shape);
+        // a skill wasted on nobody waits; a boss's rhythm goes on regardless (its move just whiffs)
+        if (!tg.length) { if (pattern) tg = [aim]; else continue; }
+      } else tg = [aim];
+    } else {
+      tg = lanePick(s, u, sk);
+    }
+    if (!tg.length) continue;
+    if (tg[0].side !== u.side) face(u, tg[0].x - u.x, tg[0].y - u.y);
+    const n = ev.length;
+    startAction(s, u, id, tg, ev as BattleEvent[]);
+    if (shape && u.action) {
+      u.action.shape = shape;
+      for (let i = ev.length - 1; i >= n; i--) { const e = ev[i]; if (e.t === 'telegraph' && e.unit === u.id) (e as { shape?: Shape }).shape = shape; }
+    }
+    return;
+  }
+  move(s, u, eng);
+}
+
+/** step by role */
+function move(s: FieldState, u: Unit, t: Unit | undefined) {
+  const melee = u.melee;
+  if (u.side === 'p' && !u.minion && (u.role === 'ranged' || u.role === 'healer' || u.role === 'tank')) {
+    let cx = 0, cy = 0, n = 0;
+    for (const a of s.units) if (a.alive && a.side === u.side && !a.minion && a !== u) { cx += a.x; cy += a.y; n++; }
+    if (n) { cx /= n; cy /= n; } else { cx = u.x; cy = u.y; }
+    if (u.role === 'tank') {
+      if (t && Math.hypot(t.x - cx, t.y - cy) < 170) return closeIn(u, t);
+      if (t) { const [nx, ny] = toward(cx, cy, t.x, t.y); return walk(u, cx + nx * 30, cy + ny * 30, 1); }
+      return walk(u, cx, cy, 1);
+    }
+    // ranged / healers: step away from a foe that is too close (toward the team), keep near the team, close to reach
+    const th = nearestFoe(s, u);
+    if (th && fdist(u, th) < FIELD.kite + th.bw) {
+      const [ax, ay] = toward(th.x, th.y, u.x, u.y);
+      const [bx, by] = toward(u.x, u.y, cx, cy);
+      return walk(u, u.x + (ax + bx * 0.5) * 40, u.y + (ay + by * 0.5) * 40, 1);
+    }
+    if (u.role === 'healer' && n && Math.hypot(u.x - cx, u.y - cy) > 70) return walk(u, cx, cy, 1);
+    if (t && !inReach(u, t)) { const [nx, ny] = toward(t.x, t.y, u.x, u.y); return walk(u, t.x + nx * (u.reach - 20), t.y + ny * (u.reach - 20), 1); }
+    if (t) face(u, t.x - u.x, t.y - u.y);
+    u.holding = true;
+    return;
+  }
+  if (!t) {
+    // nothing to fight: drift toward the other side's middle
+    let cx = 0, cy = 0, n = 0;
+    for (const a of s.units) if (a.alive && a.side !== u.side) { cx += a.x; cy += a.y; n++; }
+    if (n) walk(u, cx / n, cy / n, 1);
+    return;
+  }
+  if (melee) return closeIn(u, t);
+  // ranged foes: keep a little room, then shoot from reach
+  if (fdist(u, t) < 45 + t.bw) { const [ax, ay] = toward(t.x, t.y, u.x, u.y); return walk(u, u.x + ax * 30, u.y + ay * 30, 1); }
+  if (!inReach(u, t)) { const [nx, ny] = toward(t.x, t.y, u.x, u.y); return walk(u, t.x + nx * (u.reach - 25), t.y + ny * (u.reach - 25), 1); }
+  face(u, t.x - u.x, t.y - u.y);
+  u.holding = true;
+}
+
+function nearestFoe(s: BattleState, u: Unit): Unit | undefined {
+  let best: Unit | undefined, bd = Infinity;
+  for (const e of s.units) {
+    if (!e.alive || e.side === u.side) continue;
+    const d = fdist(u, e);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+/** melee: walk to touching distance on the near side of the target (the crowd spreads itself round it) */
+function closeIn(u: Unit, t: Unit) {
+  if (inReach(u, t)) { face(u, t.x - u.x, t.y - u.y); u.holding = true; return; }
+  const [nx, ny] = toward(t.x, t.y, u.x, u.y);
+  const d = u.bw + t.bw + 3;
+  walk(u, t.x + nx * d, t.y + ny * d, 1);
+}
+
+function walk(u: Unit, gx: number, gy: number, mul: number) {
+  const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy);
+  if (d < 1.5) return;
+  const sp = moveSpeed(u) * mul * (u.side === 'e' && !u.boss && !u.minion ? FIELD.horde.speed : 1);
+  const st = Math.min(d, sp * DT);
+  u.x += dx / d * st; u.y += dy / d * st;
+  u.moving = true;
+  face(u, dx, dy);
+}
+
+/** bodies keep apart (a boss does not budge; a unit swinging or holding gives less) */
+function separate(s: BattleState) {
+  const us = s.units;
+  const n = us.length;
+  for (let i = 0; i < n; i++) {
+    const a = us[i];
+    if (!a.alive) continue;
+    for (let j = i + 1; j < n; j++) {
+      const b = us[j];
+      if (!b.alive) continue;
+      const min = (a.bw + b.bw) * (a.side === b.side ? 0.95 : 0.85);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      if (dx >= min || dx <= -min || dy >= min || dy <= -min) continue;
+      let d2 = dx * dx + dy * dy;
+      if (d2 >= min * min) continue;
+      let ux: number, uy: number;
+      if (d2 < 1e-6) { const k = (i * 7 + j * 13) % 8 / 8 * Math.PI * 2; ux = Math.cos(k); uy = Math.sin(k); d2 = 0; }
+      else { const d = Math.sqrt(d2); ux = dx / d; uy = dy / d; }
+      const over = min - Math.sqrt(d2);
+      const hold = (x: Unit) => x.boss ? 0 : x.action || x.holding ? 0.35 : 1;
+      let wa = hold(a), wb = hold(b);
+      if (!wa && !wb) { wa = 0.1; wb = 0.1; }
+      const tot = wa + wb;
+      const push = over * 0.45;
+      a.x -= ux * push * wa / tot; a.y -= uy * push * wa / tot;
+      b.x += ux * push * wb / tot; b.y += uy * push * wb / tot;
+    }
+  }
+  for (const u of us) if (u.alive) { u.x = clampF(u.x); u.y = clampF(u.y); }
+}
+
+/** clear fallen foes' bodies once nothing in flight or in hand refers to them (keeps the unit list short) */
+function sweep(s: FieldState) {
+  const ref = new Set<string>();
+  for (const p of s.projectiles) { ref.add(p.src); ref.add(p.tgt); }
+  for (const u of s.units) {
+    if (u.action) for (const id of u.action.targets) ref.add(id);
+    if (u.minion) ref.add(u.minion.owner);
+    if (u.guardedBy) ref.add(u.guardedBy);
+  }
+  const keep = s.units.filter(u => u.alive || u.side === 'p' || u.gone === undefined || s.time - u.gone < 2.5 || ref.has(u.id));
+  if (keep.length !== s.units.length) s.units = keep;
+}
+
+/** Advance by `seconds` of game time (fixed ticks). */
+export function fieldAdvance(s: FieldState, seconds: number, carry = { acc: 0 }): FieldEvent[] {
+  carry.acc += seconds;
+  const out: FieldEvent[] = [];
+  while (carry.acc >= DT && s.phase !== 'done') {
+    carry.acc -= DT;
+    for (const e of fieldTick(s)) out.push(e);
+  }
+  return out;
+}
+
+/** Run to completion (tests, balance). */
+export function fieldSimulate(s: FieldState, maxSeconds = FIELD.limit + 5): FieldEvent[] {
+  const all: FieldEvent[] = [];
+  for (let i = 0; i < maxSeconds / DT && s.phase !== 'done'; i++) for (const e of fieldTick(s)) all.push(e);
+  return all;
+}
+
+export const isField = (s: BattleState): s is FieldState => !!s.field;
