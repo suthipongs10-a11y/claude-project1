@@ -64,7 +64,9 @@ export function refHp(floor: number): number {
   return Math.floor(derive(k).maxHp * TUNE.hpScale);
 }
 
-export type Side = 'p' | 'e';
+/** 'p' / 'e': the two sides of every lane and field fight; `f1`..`f7`: the other factions of a free-for-all (core/field/brawl.ts),
+ *  where every side is hostile to every other. Allies are always units of the same side. */
+export type Side = 'p' | 'e' | `f${number}`;
 export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
 /** a timed boon: guard = damage reduction share, atk = attack up share, ward = blocks the next `charges` debuffs */
 export interface Buff { id: BuffId; time: number; pct: number; charges?: number }
@@ -566,6 +568,8 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
 const byId = (s: BattleState, id: string) => s.units.find(u => u.id === id)!;
 export const living = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side === side);
 export const foe = (side: Side): Side => (side === 'p' ? 'e' : 'p');
+/** every living unit hostile to `side` (any other side: with two sides exactly living(s, foe(side)), in the same order) */
+export const enemiesOf = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side !== side);
 export const has = (u: Unit, id: StatusId) => u.statuses.some(x => x.id === id);
 export const hpPct = (u: Unit) => u.hp / u.maxHp;
 /** distance on the lane: depth (y) counts 1.6x, the band is seen flattened */
@@ -581,6 +585,8 @@ const CASTER_KINDS = new Set<Effect['kind']>(['selfCost', 'summon', 'taunt', 'ra
 export const releasedOnCast = (e: Effect) => CASTER_KINDS.has(e.kind) || ('to' in e && !!e.to);
 /** knights (and foes): everyone but temporary minions */
 export const knights = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side === side && !u.minion);
+/** every living knight / foe (no minion) hostile to `side` (two sides: exactly knights(s, foe(side))) */
+const enemyKnightsOf = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side !== side && !u.minion);
 const buffPct = (u: Unit, id: BuffId) => u.buffs?.find(b => b.id === id)?.pct ?? 0;
 /** ต้องสาป (curse): healing received -30% (GDD ch.12) */
 const healMul = (u: Unit) => (has(u, 'curse') ? 0.7 : 1) * (has(u, 'rot') ? 0.5 : 1);
@@ -605,7 +611,7 @@ function isControl(sk: SkillDef): boolean {
 /** the foe boss a control skill should be spent on right now (it is telegraphing and can still break) */
 function interruptTarget(s: BattleState, u: Unit, sk: SkillDef): Unit | undefined {
   if (!isControl(sk) || sk.ultimate) return undefined;
-  return living(s, foe(u.side)).find(b => b.boss && telegraphing(b) && !((b.brkLock ?? 0) > 0));
+  return enemiesOf(s, u.side).find(b => b.boss && telegraphing(b) && !((b.brkLock ?? 0) > 0));
 }
 
 function nearest(s: BattleState, u: Unit, pool: Unit[]): Unit | undefined {
@@ -626,7 +632,7 @@ export function pickTargets(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
 
 /** the lane's target choice (rows, the engaged foe, the nearest): Geo.pick of the side-view battle */
 export function lanePick(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
-  const enemies = living(s, foe(u.side));
+  const enemies = enemiesOf(s, u.side);
   // allied skills (heals, shields, guards, buffs) go to knights, not to temporary minions
   const allies = knights(s, u.side);
   switch (sk.target) {
@@ -698,7 +704,7 @@ export function chooseSkill(s: BattleState, u: Unit): string | undefined {
     }
     if (sk.when === 'no_minion' && s.units.some(m => m.alive && m.minion?.owner === u.id)) continue;
     // save a ready control skill for the boss's coming telegraph (it breaks harder then)
-    if (isControl(sk) && living(s, foe(u.side)).some(b => b.boss && b.pattern && !telegraphing(b) && !((b.brkLock ?? 0) > 0)
+    if (isControl(sk) && enemiesOf(s, u.side).some(b => b.boss && b.pattern && !telegraphing(b) && !((b.brkLock ?? 0) > 0)
       && b.pattern.next > s.time && b.pattern.next - s.time < BREAK.saveFor)) continue;
     return id;
   }
@@ -1122,7 +1128,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
       case 'taunt': {
         if (hostileOnly) break;
         const pulled: string[] = [];
-        for (const f of living(s, foe(u.side))) {
+        for (const f of enemiesOf(s, u.side)) {
           if (!f.melee || dist(u, f) > e.radius) continue;
           f.target = u.id; f.spot = undefined;
           pulled.push(f.id);
@@ -1229,7 +1235,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         const blast: Extract<Effect, { kind: 'damage' }> = { kind: 'damage', coef: e.coef, type: 'magic' };
         for (const m of s.units.filter(x => x.alive && x.minion?.owner === u.id)) {
           ev.push({ t: 'gimmick', unit: m.id, kind: 'explode' });
-          for (const t of living(s, foe(u.side))) if (dist(m, t) <= e.radius && u.alive) hit(s, rng, u, t, sk, blast, ev);
+          for (const t of enemiesOf(s, u.side)) if (dist(m, t) <= e.radius && u.alive) hit(s, rng, u, t, sk, blast, ev);
           dismiss(s, m, ev);
         }
         break;
@@ -1332,7 +1338,7 @@ export function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent
   // lane charge: the nearest shield-bearer still on its feet throws itself into the path
   let blocked: Unit | undefined;
   if (sk.lane && isHostile(sk)) {
-    blocked = knights(s, foe(u.side)).filter(k => k.taunt && !has(k, 'stun') && !has(k, 'stagger'))
+    blocked = enemyKnightsOf(s, u.side).filter(k => k.taunt && !has(k, 'stun') && !has(k, 'stagger'))
       .sort((x, y) => dist(u, x) - dist(u, y) || x.id.localeCompare(y.id))[0];
     if (blocked) {
       targets = [blocked];
@@ -1387,7 +1393,7 @@ function hunt(s: BattleState, u: Unit, sk: SkillDef, a: Action, struck: Unit[], 
   a.struck = [...(a.struck ?? []), ...struck.map(t => t.id)];
   const left = (a.left ?? sk.chain!.n) - 1;
   if (left <= 0) return;
-  const pool = living(s, foe(u.side)).filter(t => !a.struck!.includes(t.id));
+  const pool = enemiesOf(s, u.side).filter(t => !a.struck!.includes(t.id));
   let next: Unit | undefined;
   if (sk.target === 'enemy_back') {
     const back = pool.filter(t => t.slot >= 2 && !t.minion);
@@ -1513,7 +1519,7 @@ export function stir(s: BattleState, u: Unit, ev: BattleEvent[]): boolean {
   // that is not burning yet and never stacks on a burn already there
   if (u.aura && (u.aura.t -= DT) <= 0) {
     u.aura.t += u.aura.every;
-    for (const f of living(s, foe(u.side))) if (dist(u, f) <= u.aura.radius + f.bw && !has(f, u.aura.status)) addStatus(f, u.aura.status, u.aura.turns, 1, Math.floor(u.patk * 0.25 * u.aura.coef), ev, u.boss);
+    for (const f of enemiesOf(s, u.side)) if (dist(u, f) <= u.aura.radius + f.bw && !has(f, u.aura.status)) addStatus(f, u.aura.status, u.aura.turns, 1, Math.floor(u.patk * 0.25 * u.aura.coef), ev, u.boss);
   }
   if (has(u, 'stun') || has(u, 'stagger') || buffPct(u, 'stone')) { u.action = undefined; return false; }
   return true;
@@ -1585,7 +1591,7 @@ export function tick(s: BattleState): BattleEvent[] {
     }
 
     // decide
-    const enemies = living(s, foe(u.side));
+    const enemies = enemiesOf(s, u.side);
     if (!enemies.length) continue;
     phaseCheck(s, u, ev);
     const skillId = chooseSkill(s, u);

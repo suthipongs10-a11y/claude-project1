@@ -684,7 +684,7 @@ export class BattleScene extends Phaser.Scene {
   private fxu(id: string): FxUnit | undefined {
     const u = this.st.units.find(x => x.id === id);
     const v = this.views.get(id);
-    return u ? { x: u.x + (v?.ox ?? 0) + (v?.sx ?? 0), y: u.y + (v?.sy ?? 0), face: u.face, boss: u.boss, side: u.side } : undefined;
+    return u ? { x: u.x + (v?.ox ?? 0) + (v?.sx ?? 0), y: u.y + (v?.sy ?? 0), face: u.face, boss: u.boss, side: u.side as 'p' | 'e' } : undefined;
   }
 
   /** where a unit is drawn (simulation position + the crowd-spreading offset), world px */

@@ -77,6 +77,8 @@ import { initIsoUi, isoFromLink, isoResultPanel, isoTrialButton } from './isoUi'
 import { isoTrialBattle } from '../game/isoTrial';
 import { createIsoPvp, ISO_PVP, type IsoMatchInit } from '../core/isoPvp';
 import { isoArenaFightEnded } from './isoArenaUi';
+import { brawlFightEnded } from './brawlUi';
+import { createGrandMelee, GRAND_MELEE, type BrawlMatchInit } from '../core/brawl';
 import { tourneyWatched, towerFront } from './tourneyUi';
 import { matchState, roundName, TOURNEY, type TMatchInit } from '../core/tourney';
 import type { FieldState } from '../core/field/field';
@@ -317,7 +319,7 @@ export class App {
   private afterResync() {
     if (!this.root.classList.contains('hidden')) { this.closeModal(); this.render(); return; }
     // a battle screen whose fight the server has already settled (or never had): back to the hub
-    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight && !this.isoPvp && !this.tourneyFight) this.showHub();
+    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight && !this.isoPvp && !this.tourneyFight && !this.brawlFight) this.showHub();
   }
 
   toast(msg: string, bad = false) {
@@ -433,6 +435,22 @@ export class App {
     this.root.classList.add('hidden');
     this.switchScene('iso', init);
   }
+  /** ศึกตะลุมบอน: a brawl (or a replay) in the iso scene; the fight lives on the screen only, the save (offline
+   *  p.arena.brawl / the server) keeps the brawl it came from (ui/brawlUi.ts) */
+  private brawlFight?: { m: BrawlMatchInit; replay: boolean; st: FieldState };
+  launchBrawl(m: BrawlMatchInit, replay: boolean) {
+    const st = createGrandMelee(m);
+    this.brawlFight = { m, replay, st };
+    const init: IsoInit = {
+      state: st, title: GRAND_MELEE.th, sub: replay ? `${m.teams.length} ทีม • ภาพย้อนหลัง` : `${m.teams.length} ทีม • ทุกทีมเป็นศัตรูกัน`,
+      brawl: { teams: m.teams.map(t => ({ name: t.name, kind: t.kind, power: t.power })), replay },
+    };
+    this.tab = 'arena';
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('iso', init);
+  }
   private onIsoDone() {
     // an iso escort quest (แบบลาน): settled like any quest battle
     if (this.p.quests?.battle) return this.onQuestDone();
@@ -442,6 +460,14 @@ export class App {
       this.tab = 'arena';
       this.showHub();
       tourneyWatched(this, m);
+      return;
+    }
+    if (this.brawlFight) {
+      const f = this.brawlFight;
+      this.brawlFight = undefined;
+      this.tab = 'arena';
+      this.showHub();
+      brawlFightEnded(this, f.m, f.replay, f.st);
       return;
     }
     if (this.isoPvp) {

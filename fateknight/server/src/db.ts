@@ -401,6 +401,40 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX tourney_champions_tier ON tourney_champions(tier, n);
   CREATE INDEX tourney_champions_at ON tourney_champions(at);
   `,
+  // 8: ศึกตะลุมบอน (src/brawl.ts): the brawls and the teams in each (every team frozen in arena_snaps). Additive only.
+  `
+  CREATE TABLE brawl_matches (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    day         INTEGER NOT NULL,                 -- arena day (the daily limit counts these)
+    n           INTEGER NOT NULL,                 -- teams in the brawl
+    seed        TEXT NOT NULL,                    -- server CSPRNG
+    status      TEXT NOT NULL,                    -- pending | done | abandoned
+    place       INTEGER,                          -- the player's placing (1 = winner)
+    coin        INTEGER,
+    gold        INTEGER,
+    injured     TEXT,                             -- JSON uuids of the player's knights left injured
+    end_kind    TEXT,                             -- ko | time
+    winner      TEXT,                             -- the winning team's name
+    started_at  INTEGER NOT NULL,
+    ended_at    INTEGER,
+    verify_ms   INTEGER
+  );
+  CREATE INDEX brawl_matches_account ON brawl_matches(account_id, day);
+  CREATE INDEX brawl_matches_pending ON brawl_matches(status, started_at);
+  CREATE TABLE brawl_teams (
+    match_id    INTEGER NOT NULL REFERENCES brawl_matches(id) ON DELETE CASCADE,
+    ix          INTEGER NOT NULL,                 -- 0 = the player's team
+    kind        TEXT NOT NULL,                    -- you | player | bot
+    name        TEXT NOT NULL,
+    power       INTEGER NOT NULL,
+    hash        TEXT NOT NULL,                    -- arena_snaps
+    account_id  TEXT,                             -- a real player's team: its owner (never hurt: a frozen snapshot)
+    rating      INTEGER,
+    PRIMARY KEY (match_id, ix)
+  );
+  CREATE INDEX brawl_teams_hash ON brawl_teams(hash);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

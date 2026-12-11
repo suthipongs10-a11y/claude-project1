@@ -17,6 +17,7 @@ import type { SignalKind } from './ledger.js';
 import { ARENA_COMMANDS } from './arena.js';
 import { ISO_COMMANDS } from './isoArena.js';
 import { TOURNEY_COMMANDS } from './tourney.js';
+import { BRAWL_COMMANDS } from './brawl.js';
 import { SWEEP_COMMANDS } from './sweep.js';
 import { battleClaim } from './schema.js';
 
@@ -206,6 +207,8 @@ export const COMMANDS: Record<string, CmdDef> = {
   ...ISO_COMMANDS,
   // งานประลองของราชา (src/tourney.ts)
   ...TOURNEY_COMMANDS,
+  // ศึกตะลุมบอน (src/brawl.ts)
+  ...BRAWL_COMMANDS,
   // กวาดชั้น (src/sweep.ts): a whole cleared block, every fight run by the server
   ...SWEEP_COMMANDS,
 };

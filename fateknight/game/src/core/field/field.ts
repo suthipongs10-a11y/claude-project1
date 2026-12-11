@@ -16,7 +16,7 @@
  * Nothing here touches a profile: a field fight is a self-contained state (the tester entry, game/isoTrial.ts).
  */
 import {
-  DT, STATUS_SEC, addStatus, chooseSkill, dismiss, flyProjectiles, foe, foeUnit, has, hpPct, hpShare, isHostile, knightUnit, knights, lanePick, living,
+  DT, STATUS_SEC, addStatus, chooseSkill, dismiss, flyProjectiles, foeUnit, has, hpPct, hpShare, isHostile, knightUnit, knights, lanePick, living,
   moveSpeed, phaseCheck, resolveAction, skillOf, startAction, stir, upkeep, withGeo,
   type BattleEvent, type BattleState, type Geo, type PartyMember, type Side, type Unit,
 } from '../battle';
@@ -85,6 +85,25 @@ export interface FieldInfo {
   guard?: GuardInfo;
   /** an escort fight: how its foes come in scaled (the quest's strength and modifiers) */
   foe?: FoeMul;
+  /** a free-for-all of several knight teams (core/field/brawl.ts): its own targeting, closing ring and end */
+  brawl?: BrawlInfo;
+  /** most the rage may reach (default 0.5: +50%), and what it adds every 10 s (default 0.1) */
+  rageMax?: number; rageStep?: number;
+}
+/** a free-for-all (core/field/brawl.ts): the factions, who is out, the closing ring */
+export interface BrawlInfo {
+  /** every faction's side, in the order the teams were given (team 0 = 'p') */
+  sides: Side[];
+  /** where each faction (same order) started on the rim: 0..N-1 clockwise */
+  slots: number[];
+  /** factions knocked out, the earliest first: the tick, and the damage its knights had dealt (the tiebreak) */
+  out: { side: Side; tick: number; dmg: number }[];
+  /** the ring the fight is held in (floor units round the middle): `r` now; from `at` to `end` s it closes from r0 to r1 */
+  r: number; r0: number; r1: number; at: number; end: number;
+  /** drawn from the seed: mixed into each tick's turn order, so no team index is first on the same ticks of every brawl */
+  salt: number;
+  /** the rim's turn (radians), drawn per brawl */
+  rot: number;
 }
 /** the protected unit of an escort fight and how the field serves it (every use below is gated on it being set) */
 export interface GuardInfo {
@@ -143,6 +162,9 @@ const isKnight = (u: Unit) => !!u.knightUuid && !u.minion;
 
 /** the unit being resolved right now (its marked shape, not a fresh pick, decides who is hit) */
 let resolving: Unit | undefined;
+/** the fight being stepped is a free-for-all (set each step): a summon then comes out toward the middle of the floor,
+ *  not along the four-way facing, which would treat the rim places unevenly */
+let ffaStep = false;
 
 export const FIELD_GEO: Geo = {
   dist: fdist,
@@ -154,7 +176,10 @@ export const FIELD_GEO: Geo = {
     const aim = aimFor(s, u, sk, engaged ?? engage(s, u));
     return aim ? [aim] : [];
   },
-  summonAt: u => { const [dx, dy] = DIR_VEC[u.dir ?? 'SE']; return [clampF(u.x + dx * 22), clampF(u.y + dy * 22)]; },
+  summonAt: u => {
+    const [dx, dy] = ffaStep ? toward(u.x, u.y, FIELD.L / 2, FIELD.L / 2) : DIR_VEC[u.dir ?? 'SE'];
+    return [clampF(u.x + dx * 22), clampF(u.y + dy * 22)];
+  },
   knock: (src, t, v) => { if (t.fixed) return; const [nx, ny] = toward(src.x, src.y, t.x, t.y); t.vx += nx * v; t.vy = (t.vy ?? 0) + ny * v; },
   push: (u, t, v) => { if (t.fixed) return; const [nx, ny] = toward(u.x, u.y, t.x, t.y); t.vx += nx * v; t.vy = (t.vy ?? 0) + ny * v; },
   pullTo: (u, t) => { const [nx, ny] = toward(u.x, u.y, t.x, t.y); const d = u.bw + t.bw + 4; return [clampF(u.x + nx * d), clampF(u.y + ny * d)]; },
@@ -217,11 +242,14 @@ function initUnit(u: Unit) {
 
 /** units each foe already has on it this tick (presentation of a crowd: attackers spread out) */
 const load = new Map<string, number>();
+/** a free-for-all: units of one side on one foe (`<foe id>|<side>`), so a faction sees how many *others* are on it */
+const sideLoad = new Map<string, number>();
 
 /** the foe this unit engages: by role (tanks guard the team, the rest the nearest, spread over the foes) */
 function engage(s: BattleState, u: Unit): Unit | undefined {
   const g = isKnight(u) ? guarded(s) : undefined;
   if (g) return engageGuarding(s, u, g);
+  if ((s as FieldState).field?.brawl) return engageBrawl(s, u);
   let best: Unit | undefined, bestS = Infinity;
   let cx = 0, cy = 0;
   if (u.role === 'tank') {
@@ -237,6 +265,40 @@ function engage(s: BattleState, u: Unit): Unit | undefined {
     if (u.role === 'tank') sc = Math.hypot(e.x - cx, e.y - cy) * 0.8 + d * 0.4 - (e.target && e.target !== u.id ? 25 : 0);
     // the current foe is kept unless another is clearly better (no dithering)
     if (e.id === u.target) sc -= 30;
+    if (sc < bestS || (sc === bestS && best && e.id < best.id)) { best = e; bestS = sc; }
+  }
+  return best;
+}
+
+/** BRAWL_AIM: how a free-for-all spreads its fights (floor units of "nearness") */
+export const BRAWL_AIM = {
+  /** each unit of a third faction already on a foe makes it this much further (no pile-on of the whole arena) */
+  gang: 34,
+  /** a foe that is hitting this unit or its team is met this much sooner (fight back what fights you) */
+  back: 40,
+  /** the current foe is kept unless another is clearly better */
+  keep: 45,
+};
+
+/** a free-for-all: the nearest foe, kept while it stays a fair fight; foes already set upon by other factions count as
+ *  further away (the arena never converges on one team), foes hitting this team count as nearer */
+function engageBrawl(s: BattleState, u: Unit): Unit | undefined {
+  let best: Unit | undefined, bestS = Infinity;
+  let cx = 0, cy = 0;
+  if (u.role === 'tank') {
+    let n = 0;
+    for (const a of s.units) if (a.alive && a.side === u.side && !a.minion) { cx += a.x; cy += a.y; n++; }
+    cx /= n || 1; cy /= n || 1;
+  }
+  const B = BRAWL_AIM;
+  for (const e of s.units) {
+    if (!e.alive || e.side === u.side) continue;
+    const d = fdist(u, e);
+    const on = load.get(e.id) ?? 0, mine = sideLoad.get(e.id + '|' + u.side) ?? 0;
+    let sc = u.role === 'tank' ? Math.hypot(e.x - cx, e.y - cy) * 0.8 + d * 0.4 : d + mine * (u.melee ? 26 : 8);
+    sc += (on - mine) * B.gang - (e.taunt ? 40 : 0);
+    if (e.target) { const t = s.units.find(x => x.id === e.target); if (t && t.side === u.side) sc -= B.back; }
+    if (e.id === u.target) sc -= B.keep;
     if (sc < bestS || (sc === bestS && best && e.id < best.id)) { best = e; bestS = sc; }
   }
   return best;
@@ -272,11 +334,18 @@ function engageGuarding(s: BattleState, u: Unit, g: Unit): Unit | undefined {
 /** whom a hostile skill is aimed at (its primary): the engaged foe, or for some skills a better one in reach */
 function aimFor(s: BattleState, u: Unit, sk: SkillDef, engaged: Unit | undefined): Unit | undefined {
   if (sk.target === 'enemy_any_lowest' || sk.target === 'enemy_back') {
-    let best: Unit | undefined, bs = Infinity;
+    let best: Unit | undefined, bs = Infinity, bd = Infinity;
+    // a free-for-all breaks a tie (everyone at full HP) by distance, never by the ids (they name the factions)
+    const ffa = !!(s as FieldState).field?.brawl;
     for (const e of s.units) {
       if (!e.alive || e.side === u.side || !inReach(u, e)) continue;
       if (sk.target === 'enemy_back' && e.melee && !e.minion) continue;
       const sc = sk.target === 'enemy_any_lowest' ? hpPct(e) : fdist(u, e);
+      if (ffa) {
+        const d = sk.target === 'enemy_any_lowest' ? fdist(u, e) : 0;
+        if (sc < bs || (sc === bs && d < bd)) { best = e; bs = sc; bd = d; }
+        continue;
+      }
       if (sc < bs || (sc === bs && best && e.id < best.id)) { best = e; bs = sc; }
     }
     if (best) return best;
@@ -302,6 +371,9 @@ const isMagic = (sk: SkillDef) => {
  */
 function shapeFor(s: BattleState, u: Unit, sk: SkillDef, aim: Unit, boss: boolean): Shape | undefined {
   const [nx, ny] = toward(u.x, u.y, aim.x, aim.y);
+  // whose bodies a centred area looks at: every foe (two sides), or in a free-for-all the aimed faction only
+  const ffa = !!(s as FieldState).field?.brawl;
+  const theirs = (k: Unit) => (ffa ? k.side === aim.side : k.side !== u.side);
   const d = fdist(u, aim);
   switch (sk.target) {
     case 'enemy_line2': {
@@ -328,7 +400,7 @@ function shapeFor(s: BattleState, u: Unit, sk: SkillDef, aim: Unit, boss: boolea
     case 'enemy_all': {
       if (boss) {
         let cx = 0, cy = 0, n = 0;
-        for (const k of s.units) if (k.alive && k.side !== u.side && !k.minion) { cx += k.x; cy += k.y; n++; }
+        for (const k of s.units) if (k.alive && theirs(k) && !k.minion) { cx += k.x; cy += k.y; n++; }
         return n ? { k: 'circle', x: cx / n, y: cy / n, r: 150 } : { k: 'circle', x: aim.x, y: aim.y, r: 150 };
       }
       return { k: 'circle', x: aim.x, y: aim.y, r: sk.ultimate ? 125 : 95 };
@@ -340,7 +412,7 @@ function shapeFor(s: BattleState, u: Unit, sk: SkillDef, aim: Unit, boss: boolea
     case 'enemy_row_back': {
       // the back-liner nearest the middle of the back line
       let cx = 0, cy = 0, n = 0;
-      const back = (k: Unit) => k.alive && k.side !== u.side && !k.minion && (k.role === 'ranged' || k.role === 'healer');
+      const back = (k: Unit) => k.alive && theirs(k) && !k.minion && (k.role === 'ranged' || k.role === 'healer');
       for (const k of s.units) if (back(k)) { cx += k.x; cy += k.y; n++; }
       if (!n) return { k: 'circle', x: aim.x, y: aim.y, r: 85 };
       cx /= n; cy /= n;
@@ -451,6 +523,7 @@ export function fieldTick(s: FieldState): FieldEvent[] {
 
 function step(s: FieldState, ev: FieldEvent[]) {
   const f = s.field;
+  ffaStep = !!f.brawl;
   const rng = new Rng(s.rng);
   const prevTime = s.time;
   s.time += DT;
@@ -458,7 +531,7 @@ function step(s: FieldState, ev: FieldEvent[]) {
 
   // rage: a fight left too long tips toward the foe
   const rageAt = f.rageAt ?? FIELD.rageAt;
-  const rage = s.time > rageAt ? Math.min(0.5, Math.floor((s.time - rageAt) / 10 + 1) * 0.1) : 0;
+  const rage = s.time > rageAt ? Math.min(f.rageMax ?? 0.5, Math.floor((s.time - rageAt) / 10 + 1) * (f.rageStep ?? 0.1)) : 0;
   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
 
   waves(s, rng, ev);
@@ -466,11 +539,15 @@ function step(s: FieldState, ev: FieldEvent[]) {
 
   // what each foe has on it, and the knights' danger, as the tick starts
   load.clear();
+  sideLoad.clear();
   danger.length = 0;
   dangerSide.length = 0;
   for (const u of s.units) {
     if (!u.alive) continue;
-    if (u.target) load.set(u.target, (load.get(u.target) ?? 0) + 1);
+    if (u.target) {
+      load.set(u.target, (load.get(u.target) ?? 0) + 1);
+      if (f.brawl) { const k = u.target + '|' + u.side; sideLoad.set(k, (sideLoad.get(k) ?? 0) + 1); }
+    }
     const a = u.action;
     if (a?.pattern && !a.resolved && a.shape && a.shape.k !== 'chain' && a.t >= FIELD.react) { danger.push(a.shape); dangerSide.push(u.side); }
   }
@@ -478,7 +555,8 @@ function step(s: FieldState, ev: FieldEvent[]) {
   for (const z of f.zones) { danger.push({ k: 'circle', x: z.x, y: z.y, r: z.r }); dangerSide.push(z.side); }
 
   // a duel takes the units in turns from either end of the list, tick by tick (no side always moves first)
-  const order = f.duel && Math.round(s.time / DT) % 2 ? s.units.slice().reverse() : s.units;
+  // a free-for-all shuffles the factions' turn order every tick (no faction acts before another more often than after it)
+  const order = f.brawl ? brawlTurns(s, Math.round(s.time / DT)) : f.duel && Math.round(s.time / DT) % 2 ? s.units.slice().reverse() : s.units;
   for (const u of order) {
     if (!u.alive) continue;
     if (!u.role) initUnit(u);
@@ -508,7 +586,7 @@ function step(s: FieldState, ev: FieldEvent[]) {
       if (a.t >= a.total) u.action = undefined;
       continue;
     }
-    if (!living(s, foe(u.side)).length) {
+    if (!s.units.some(x => x.alive && x.side !== u.side)) {
       // an escort with no foe on the field: the knights keep formation round what they protect
       if (f.guard && isKnight(u)) follow(s, u);
       continue;
@@ -518,6 +596,7 @@ function step(s: FieldState, ev: FieldEvent[]) {
   }
 
   separate(s);
+  if (f.brawl) closeRing(s);
   flyProjectiles(s, rng, bev);
 
   // the fallen: count kills, clear bodies a while after
@@ -530,8 +609,9 @@ function step(s: FieldState, ev: FieldEvent[]) {
   // the end: a duel by knock-out or its time limit (then the HP shares); else every wave in and fallen = win,
   // every knight down or the time cap = loss
   if (f.duel) duelEnd(s, bev);
+  if (f.brawl) brawlEnd(s, bev);
   const last = f.wave >= f.waves.length - 1 && f.waves[f.wave]?.groups.every(g => g.done);
-  if (f.duel || f.guard) { /* decided above / by the escort's rules (core/field/escort.ts) */ }
+  if (f.duel || f.guard || f.brawl) { /* decided above / by the escort's rules (core/field/escort.ts) */ }
   else if (!knights(s, 'p').length) { s.result = 'loss'; f.ended = 'wipe'; }
   else if (last && !knights(s, 'e').length) {
     s.result = 'win'; f.ended = 'clear';
@@ -555,6 +635,74 @@ function duelEnd(s: FieldState, ev: BattleEvent[]) {
   s.field.ended = pv.end === 'time' ? 'time' : 'wipe';
   for (const m of living(s, s.result === 'win' ? 'e' : 'p')) if (m.minion) dismiss(s, m, ev);
 }
+
+/** a free-for-all's turn order for one tick: the factions in an order drawn from the tick number and the brawl's salt (a
+ *  fixed hash, not the fight's rng), each faction's units in list order starting one further along each tick */
+const turnBuckets = new Map<Side, Unit[]>();
+function brawlTurns(s: FieldState, tick: number): Unit[] {
+  const sides = s.field.brawl!.sides;
+  turnBuckets.clear();
+  for (const sd of sides) turnBuckets.set(sd, []);
+  for (const u of s.units) turnBuckets.get(u.side)?.push(u);
+  const perm = sides.slice();
+  let h = Math.imul((tick ^ s.field.brawl!.salt) + 0x9e3779b9, 0x85ebca6b) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0;
+  for (let i = perm.length - 1; i > 0; i--) {
+    h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16;
+    const j = (h >>> 0) % (i + 1);
+    [perm[i], perm[j]] = [perm[j], perm[i]];
+  }
+  const out: Unit[] = [];
+  for (const sd of perm) {
+    const b = turnBuckets.get(sd)!, n = b.length, o = n ? tick % n : 0;
+    for (let i = 0; i < n; i++) out.push(b[(i + o) % n]);
+  }
+  return out;
+}
+
+/** a free-for-all's ring: past `at` it closes toward r1 by `end`; whoever stands outside is moved back onto it */
+function closeRing(s: FieldState) {
+  const b = s.field.brawl!;
+  const k = Math.min(1, Math.max(0, (s.time - b.at) / Math.max(1e-6, b.end - b.at)));
+  b.r = b.r0 + (b.r1 - b.r0) * k;
+  const c = FIELD.L / 2;
+  for (const u of s.units) {
+    if (!u.alive) continue;
+    const dx = u.x - c, dy = u.y - c, d = Math.hypot(dx, dy);
+    if (d > b.r) { const q = b.r / d; u.x = c + dx * q; u.y = c + dy * q; }
+  }
+}
+
+/** a free-for-all's end: a faction whose knights are all down is out (its minions leave with it); the fight ends when
+ *  one faction is left or at the time limit. Placement: later out = better; those still standing at the end by their
+ *  knights' HP share; the same tick (or the same share) by the damage dealt, then by the rim place */
+function brawlEnd(s: FieldState, ev: BattleEvent[]) {
+  const b = s.field.brawl!;
+  const tick = Math.round(s.time / DT);
+  const isOut = (sd: Side) => b.out.some(o => o.side === sd);
+  const dmgOf = (sd: Side) => s.units.reduce((n, u) => n + (u.side === sd && !u.minion ? u.tally.dmg : 0), 0);
+  const ix = (sd: Side) => b.slots[b.sides.indexOf(sd)];
+  const fresh: { side: Side; tick: number; dmg: number }[] = [];
+  for (const sd of b.sides) if (!isOut(sd) && !knights(s, sd).length) fresh.push({ side: sd, tick, dmg: dmgOf(sd) });
+  // the same tick: less damage dealt goes out first (a worse place), then the later rim place
+  fresh.sort((x, y) => x.dmg - y.dmg || ix(y.side) - ix(x.side));
+  for (const o of fresh) {
+    b.out.push(o);
+    for (const m of living(s, o.side)) if (m.minion) dismiss(s, m, ev);
+  }
+  const left = b.sides.filter(sd => !isOut(sd));
+  if (left.length > 1 && s.time < s.field.limit) return;
+  // the end: those still standing, the lowest HP share first
+  const rest = left.map(sd => ({ side: sd, tick, dmg: dmgOf(sd), hp: hpShare(s, sd) }))
+    .sort((x, y) => x.hp - y.hp || x.dmg - y.dmg || ix(y.side) - ix(x.side));
+  for (const o of rest) b.out.push({ side: o.side, tick: o.tick, dmg: o.dmg });
+  s.field.ended = left.length > 1 ? 'time' : 'wipe';
+  s.result = b.out[b.out.length - 1].side === 'p' ? 'win' : 'loss';
+  for (const m of s.units) if (m.alive && m.minion) dismiss(s, m, ev);
+}
+
+/** a finished free-for-all's placings: faction sides from 1st to last */
+export const brawlOrder = (s: FieldState): Side[] => (s.field.brawl ? s.field.brawl.out.map(o => o.side).reverse() : []);
 
 /** the wave clock: start the next wave when this one is nearly done (or has run long), bring groups in on time */
 function waves(s: FieldState, rng: Rng, ev: FieldEvent[]) {

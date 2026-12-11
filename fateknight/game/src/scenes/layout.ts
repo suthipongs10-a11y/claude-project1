@@ -5,7 +5,7 @@
  */
 
 /** what the crowd spreader needs to know about one living unit (a copy, never the Unit itself) */
-export interface SpreadIn { id: string; x: number; y: number; boss: boolean; bw: number; side: 'p' | 'e' }
+export interface SpreadIn { id: string; x: number; y: number; boss: boolean; bw: number; side: import('../core/battle').Side }
 
 /** the arena's walkable band in world px (core/battle.ts ARENA), with a little slack for drawing */
 const DRAW_MIN_Y = 232, DRAW_MAX_Y = 336;

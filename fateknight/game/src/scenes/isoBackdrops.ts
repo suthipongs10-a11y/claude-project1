@@ -315,14 +315,15 @@ export function paintCitySquare(g: G, geo: ColGeo): [number, number][] {
 }
 
 // ------------------------------------------------------------------ marks over a painted backdrop
-export type FloorMarks = 'trial' | 'pvp' | 'road' | 'gate';
+export type FloorMarks = 'trial' | 'pvp' | 'road' | 'gate' | 'brawl';
 /**
  * The game's own floor marks, painted on a transparent canvas laid over a painted backdrop (scenes/isoArt.ts): the
  * diamond's kerb everywhere (where units may stand), and per kind the trial's seal rings, the duel ring with the two
  * teams' start arcs and centre line (PvP), the convoy's dirt road along its path (road), the ring the cart stands in
- * (gate). Flat strokes, no glows.
+ * (gate), the brawl's great ring with each team's start in its colour (`teams`: floor angle round the middle, colour).
+ * Flat strokes, no glows.
  */
-export function paintFloorMarks(g: G, geo: ColGeo, kind: FloorMarks, road?: [number, number][]) {
+export function paintFloorMarks(g: G, geo: ColGeo, kind: FloorMarks, road?: [number, number][], teams?: { a: number; col: string }[]) {
   const { P, L } = geo;
   const d = diamondOf(geo);
   const [cx, cy] = P(L / 2, L / 2);
@@ -355,6 +356,29 @@ export function paintFloorMarks(g: G, geo: ColGeo, kind: FloorMarks, road?: [num
     g.strokeStyle = 'rgba(236,224,200,0.25)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(cx, cy - geo.ry(L * 0.5) + 6); g.lineTo(cx, cy + geo.ry(L * 0.5) - 6); g.stroke();
     for (const r of [34, 54]) { g.strokeStyle = r === 34 ? 'rgba(199,154,62,0.45)' : 'rgba(236,224,200,0.22)'; ell(g, cx, cy, geo.rx(r), geo.ry(r)); g.stroke(); }
+  }
+  if (kind === 'brawl') {
+    // the great ring the fight is held in, a start band per team in its colour, the seal in the middle
+    const at = (r: number, a: number) => P(L / 2 + Math.cos(a) * r, L / 2 + Math.sin(a) * r);
+    const n = teams?.length ?? 0;
+    for (const t of teams ?? []) {
+      const w = Math.PI / n * 0.62;
+      g.fillStyle = t.col; g.globalAlpha = 0.13;
+      g.beginPath();
+      for (let i = 0; i <= 12; i++) { const [x, y] = at(232, t.a - w + 2 * w * i / 12); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      for (let i = 12; i >= 0; i--) { const [x, y] = at(128, t.a - w + 2 * w * i / 12); g.lineTo(x, y); }
+      g.closePath(); g.fill();
+      g.globalAlpha = 0.7; g.strokeStyle = t.col; g.lineWidth = 2;
+      g.beginPath();
+      for (let i = 0; i <= 12; i++) { const [x, y] = at(236, t.a - w + 2 * w * i / 12); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    g.strokeStyle = 'rgba(20,14,20,0.55)'; g.lineWidth = 6;
+    ell(g, cx, cy, geo.rx(250), geo.ry(250)); g.stroke();
+    g.strokeStyle = 'rgba(199,154,62,0.6)'; g.lineWidth = 1.5;
+    ell(g, cx, cy, geo.rx(250), geo.ry(250)); g.stroke();
+    for (const r of [34, 80]) { g.strokeStyle = r === 34 ? 'rgba(199,154,62,0.45)' : 'rgba(236,224,200,0.18)'; g.lineWidth = 2; ell(g, cx, cy, geo.rx(r), geo.ry(r)); g.stroke(); }
   }
   if (kind === 'trial') {
     g.strokeStyle = 'rgba(199,154,62,0.22)'; g.lineWidth = 2;

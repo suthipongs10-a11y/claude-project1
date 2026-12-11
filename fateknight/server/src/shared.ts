@@ -17,6 +17,8 @@ export * as GA from '../../game/src/game/arena';
 export * as A from '../../game/src/core/arena';
 export * as GI from '../../game/src/game/isoArena';
 export * as IP from '../../game/src/core/isoPvp';
+export * as GB from '../../game/src/game/brawl';
+export * as BR from '../../game/src/core/brawl';
 export * as GT from '../../game/src/game/tourney';
 export * as TN from '../../game/src/core/tourney';
 export * as FF from '../../game/src/core/field/field';

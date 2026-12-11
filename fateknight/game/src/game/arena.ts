@@ -29,6 +29,7 @@ import { addRarityStones } from './rarityStones';
 import { addStones, isStoneFamily, seededFamily, stoneName } from './stones';
 import type { IsoSave } from './isoArena';
 import type { TourneySave } from './tourney';
+import type { BrawlSave } from './brawl';
 
 // ------------------------------------------------------------------ team helpers (both modes)
 export type Sheet = (string | null)[];
@@ -148,6 +149,8 @@ export interface ArenaSave {
   iso?: IsoSave;
   /** งานประลองของราชา offline (game/tourney.ts): sign-ups, brackets, champions, hall of fame */
   tourney?: TourneySave;
+  /** ศึกตะลุมบอน offline (game/brawl.ts): today's count, the pending brawl, the log */
+  brawl?: BrawlSave;
 }
 
 /** FNV-1a over a snapshot (dedup key in `snaps`) */

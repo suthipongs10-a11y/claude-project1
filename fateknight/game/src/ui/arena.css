@@ -162,7 +162,8 @@ span.ar-badge i { position: relative; font: 700 calc(1em) var(--serif); font-sty
 }
 
 /* the two forms of the arena (ui/arenaUi.ts formSwitch) and ลานประลองกลาดิเอเตอร์ (ui/isoArenaUi.ts) */
-.ar-forms { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 4px 0 6px; }
+.ar-forms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 6px; }
+@media (max-width: 760px) { .ar-forms { grid-template-columns: 1fr 1fr; gap: 6px; } }
 .fk button.ar-form { display: grid; gap: 1px; justify-items: center; padding: 6px 10px; min-height: 0; border: 1px solid #c79a3e66; background: linear-gradient(#141d38, #0b1226); color: #c8cede; }
 .fk button.ar-form b { font: 600 16px/1.2 var(--serif); color: #ece6d6; }
 .fk button.ar-form span { font-size: 12px; opacity: .8; }
@@ -194,3 +195,16 @@ span.ar-badge i { position: relative; font: 700 calc(1em) var(--serif); font-sty
   .fk button.ar-form .ar-fi { width: 34px; height: 34px; }
   .ia-wi { width: 40px; height: 40px; }
 }
+
+/* ศึกตะลุมบอน (ui/brawlUi.ts) */
+.bw-me { display: grid; gap: 6px; }
+.bw-stat { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.bw-team { display: grid; gap: 8px; }
+.bw-n { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bw-cols { display: flex; gap: 6px; flex-wrap: wrap; }
+.bw-dot { display: inline-grid; place-items: center; min-width: 14px; height: 14px; padding: 0 4px; border-radius: 7px; background: var(--tc); color: #140c04; font-size: 10px; font-weight: 700; vertical-align: middle; box-shadow: 0 0 0 1px #0008; }
+.bw-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13.5px; }
+.bw-table th { text-align: left; font-weight: 600; color: #d8cfae; border-bottom: 1px solid #c79a3e55; padding: 3px 4px; }
+.bw-table td { padding: 4px; text-align: left; border-bottom: 1px solid #ffffff12; }
+.bw-table tr.you td { background: #f0c86018; }
+.bw-table tr.you td:first-child { box-shadow: inset 3px 0 0 #f0c860; }
