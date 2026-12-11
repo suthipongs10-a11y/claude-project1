@@ -45,7 +45,8 @@ export interface TierDef {
   title: string;
   /** entry fee in arena tickets (0 = free) */
   fee: number;
-  /** the houses' generated teams: rating range (core/arena.ts botSnap scales level, rarity and gear with it) */
+  /** the houses' generated teams when no real player signed up: rating range (core/arena.ts botSnap scales level,
+   *  rarity and gear with it). With real players the houses are scaled around them instead (TOURNEY.scale) */
   bots: [number, number];
 }
 
@@ -74,6 +75,24 @@ export const TOURNEY = {
   heraldHours: 24,
   /** fixed seed of the houses and the match seeds (offline and server agree) */
   seed: 'fk-royal-tourney-1',
+  /**
+   * Houses scaled to the field (brackets drawn from Dec 2026; a stored bracket keeps its houses as drawn, since each
+   * is stored as key + rating). With at least one real team, the houses' power is spread around the reference = the
+   * median power of the real teams: house j of k (weakest first) aims at ref x knot(j / (k - 1)), knots piecewise
+   * linear in the quantile, times a little jitter, then the rating whose team has that power is looked up
+   * (scaledRating). A bracket with no real team keeps the tier's fixed range (`bots`), the same offline and online.
+   * Tuned with `npm run tourney-balance` (scripts/tourneyBalance.ts).
+   */
+  scale: {
+    // measured (scripts/tourneyBalance.ts): the player wins ~45% at equal power, ~28% at 1.1x, ~17% at 1.25x, ~7% at
+    // 1.4x, so the top houses stop at ~1.2x (with 1.5x on top a lone player almost never takes a title)
+    // result (n = 600 lone players per tier: weak / mid / strong): round one won 68.5% daily / 68.0% royal, title 4.8% / 2.0%
+    // (fixed houses before: round one 64.8% / 52.0%, title 34.2% / 27.8%, all of it strong players; weak players ~0-2.5% round one)
+    knots: [[0, 0.6], [0.3, 0.88], [0.75, 1.0], [0.95, 1.05], [1, 1.2]] as [number, number][],
+    jitter: 0.04,
+    /** a scaled house's rating stays inside this: 800 = level 1 commons (the floor: always a legal team), 2800 = level cap */
+    rating: [800, 2800] as [number, number],
+  },
 };
 
 // ------------------------------------------------------------------ calendar
@@ -192,6 +211,95 @@ export function tourneyHouses(tid: string, count: number): TEntrant[] {
   });
 }
 
+// ------------------------------------------------------------------ houses scaled to the field
+/**
+ * botSnap power by rating: the median over 60 keys (measured Dec 2026), for the first guess of scaledRating only (the
+ * house's own team is then measured), so a drift here after a balance change only costs precision, never parity.
+ */
+const BOT_CURVE: [number, number][] = [
+  [800, 1184], [900, 1516], [1000, 1979], [1100, 3120], [1200, 3644], [1300, 4862], [1400, 5629], [1500, 6882], [1600, 8399], [1700, 10074],
+  [1800, 12161], [1900, 14609], [2000, 16155], [2100, 19557], [2200, 21138], [2300, 24242], [2400, 25774], [2500, 27248], [2600, 28733],
+  [2700, 30355], [2800, 31866],
+];
+export const curvePower = (rating: number): number => {
+  const c = BOT_CURVE, x = Math.max(c[0][0], Math.min(c[c.length - 1][0], rating));
+  const i = Math.min(c.length - 2, Math.floor((x - c[0][0]) / 100));
+  const t = (x - c[i][0]) / 100;
+  return Math.exp(Math.log(c[i][1]) * (1 - t) + Math.log(c[i + 1][1]) * t);
+};
+/** the rating whose median house team has this power (log-linear between the curve's points), inside TOURNEY.scale.rating */
+export function curveRating(power: number): number {
+  const c = BOT_CURVE, [lo, hi] = TOURNEY.scale.rating;
+  let r: number;
+  if (power <= c[0][1]) r = c[0][0];
+  else if (power >= c[c.length - 1][1]) r = c[c.length - 1][0];
+  else {
+    let i = 0;
+    while (c[i + 1][1] < power) i++;
+    r = c[i][0] + 100 * (Math.log(power / c[i][1]) / Math.log(c[i + 1][1] / c[i][1]));
+  }
+  return Math.round(Math.max(lo, Math.min(hi, r)));
+}
+/** the reference strength of a bracket: the median power of its real teams */
+export function refPower(people: TEntrant[]): number {
+  const ps = people.map(e => e.power).sort((a, b) => a - b), n = ps.length;
+  return n ? Math.round(n % 2 ? ps[(n - 1) / 2] : (ps[n / 2 - 1] + ps[n / 2]) / 2) : 0;
+}
+/** the multiple of the reference for quantile u (0 = the weakest house, 1 = the strongest) */
+export function scaleAt(u: number): number {
+  const k = TOURNEY.scale.knots;
+  let i = 0;
+  while (i < k.length - 2 && u > k[i + 1][0]) i++;
+  const t = Math.max(0, Math.min(1, (u - k[i][0]) / (k[i + 1][0] - k[i][0])));
+  return k[i][1] + (k[i + 1][1] - k[i][1]) * t;
+}
+/**
+ * a house's rating for a target power: the curve's guess, then corrections from the house's own team (at most 5 teams
+ * measured; bisecting once the target is bracketed, since gear and rarity thresholds make power jump with rating)
+ */
+function scaledRating(key: string, target: number): number {
+  const [lo0, hi0] = TOURNEY.scale.rating;
+  let lo = lo0 - 1, hi = hi0 + 1; // ratings known to give less / more than the target
+  let best = 0, err = Infinity;
+  const tried = new Set<number>();
+  let r = curveRating(target);
+  for (let n = 0; n < 5 && !tried.has(r); n++) {
+    tried.add(r);
+    const p = houseSnap(key, r).power, e = Math.abs(Math.log(p / target));
+    if (e < err) { best = r; err = e; }
+    if (e < 0.03) break;
+    if (p < target) lo = Math.max(lo, r); else hi = Math.min(hi, r);
+    if (hi - lo <= 1) break;
+    let next = curveRating(curvePower(r) * target / Math.max(1, p));
+    if (next <= lo || next >= hi) next = lo < lo0 || hi > hi0 ? Math.max(lo0, Math.min(hi0, next)) : Math.round((lo + hi) / 2);
+    r = next;
+  }
+  return best;
+}
+const houseSnap = (key: string, rating: number) => entrantSnap({ id: '', name: '', power: 0, house: { c1: '', c2: '', crest: 'lion' }, bot: { key, rating } });
+
+/**
+ * `count` houses scaled around `ref` (TOURNEY.scale), deterministic from the tournament id and ref: the same houses,
+ * colours and names as tourneyHouses draws, other strengths.
+ */
+export function scaledHouses(tid: string, count: number, ref: number): TEntrant[] {
+  const S = TOURNEY.scale;
+  const r = new Rng(seedState(`${TOURNEY.seed}|${tid}|houses|scaled`));
+  const order = HOUSES.map((_, i) => i);
+  shuffle(r, order);
+  const mult = Array.from({ length: count }, (_, i) => scaleAt(count > 1 ? i / (count - 1) : 0.5) * (1 + (r.next() - 0.5) * 2 * S.jitter));
+  shuffle(r, mult);
+  return Array.from({ length: count }, (_, i) => {
+    const [name, c1, c2, crest] = HOUSES[order[i % HOUSES.length]];
+    const id = `h:${order[i % HOUSES.length]}`;
+    const key = `${TOURNEY.seed}|${tid}|${id}`;
+    const e: TEntrant = { id, name: `ตระกูล${name} แห่ง${CITIES[Math.floor(r.next() * CITIES.length)]}`, power: 0, house: { c1, c2, crest },
+      bot: { key, rating: scaledRating(key, Math.max(1, ref) * mult[i]) } };
+    e.power = entrantSnap(e).power;
+    return e;
+  });
+}
+
 // ------------------------------------------------------------------ the bracket
 export interface Bracket { tid: string; size: number; slots: TEntrant[] }
 /** seed positions of a bracket: 1 meets the lowest seed, the top two can only meet in the final */
@@ -203,12 +311,18 @@ export function seedOrder(n: number): number[] {
 /** the bracket size for this many real teams (they are capped at the tier's max by the sign-up) */
 export const bracketSize = (tier: Tier, people: number) => (people <= TOURNEY.tiers[tier].size ? TOURNEY.tiers[tier].size : TOURNEY.tiers[tier].max);
 
-/** draw the bracket at the lock: real teams (in sign-up order) + houses to fill, seeded by power (ties by id) */
-export function buildBracket(tid: string, people: TEntrant[]): Bracket {
+/**
+ * draw the bracket at the lock: real teams (in sign-up order) + houses to fill, seeded by power (ties by id). With real
+ * teams the houses are scaled around them (scaledHouses); `fixed` = the tier's fixed range anyway (the balance script's
+ * "before"). The bracket is stored once drawn (offline in the save, online in the tourneys table: houses as key + rating),
+ * so a change here never touches a bracket already drawn.
+ */
+export function buildBracket(tid: string, people: TEntrant[], fixed = false): Bracket {
   const { tier } = parseTid(tid)!;
   const size = bracketSize(tier, people.length);
   const real = people.slice(0, size); // in sign-up order: the first `size` (the sign-up stops there anyway)
-  const all = [...real, ...tourneyHouses(tid, size).slice(0, size - real.length)]
+  const houses = real.length && !fixed ? scaledHouses(tid, size - real.length, refPower(real)) : tourneyHouses(tid, size).slice(0, size - real.length);
+  const all = [...real, ...houses]
     .sort((a, b) => b.power - a.power || a.id.localeCompare(b.id));
   const slots: TEntrant[] = new Array(size);
   seedOrder(size).forEach((seed, pos) => { slots[pos] = all[seed - 1]; });

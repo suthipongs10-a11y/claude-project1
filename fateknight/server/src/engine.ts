@@ -69,7 +69,7 @@ function msgOf(ret: unknown): string | undefined {
 export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
   const { db } = e;
   const now = (e.now ?? Date.now)();
-  const def = COMMANDS[inp.cmd];
+  const def = Object.prototype.hasOwnProperty.call(COMMANDS, inp.cmd) ? COMMANDS[inp.cmd] : undefined;
   if (!def) return { status: 400, body: { error: 'unknown_command', message: `no command ${inp.cmd}` } };
   const bad = def.args(inp.args, 'args');
   if (bad) {

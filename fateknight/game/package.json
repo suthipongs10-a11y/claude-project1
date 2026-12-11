@@ -15,7 +15,8 @@
     "deploy": "npm run build && node scripts/deploy-cf.mjs dist",
     "boss-kits": "vite build --ssr scripts/bossKits.ts --outDir .bosskits --emptyOutDir --logLevel warn && node .bosskits/bossKits.js",
     "iso-balance": "vite build --ssr scripts/isoBalance.ts --outDir .isobalance --emptyOutDir --logLevel warn && node .isobalance/isoBalance.js",
-    "iso-quest-balance": "vite build --ssr scripts/isoQuestBalance.ts --outDir .iqbalance --emptyOutDir --logLevel warn && node .iqbalance/isoQuestBalance.js"
+    "iso-quest-balance": "vite build --ssr scripts/isoQuestBalance.ts --outDir .iqbalance --emptyOutDir --logLevel warn && node .iqbalance/isoQuestBalance.js",
+    "tourney-balance": "vite build --ssr scripts/tourneyBalance.ts --outDir .tbalance --emptyOutDir --logLevel warn && node .tbalance/tourneyBalance.js"
   },
   "dependencies": {
     "@fontsource/anuphan": "^5.3.1",

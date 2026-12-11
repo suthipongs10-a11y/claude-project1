@@ -14,14 +14,14 @@ import type { Role } from '../core/data';
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
 import { ico } from './icons';
-import { derive, heroName, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight';
+import { derive, RARITIES, RARITY_TH, STAT_KEYS } from '../core/knight';
 import { expToNext, LEVEL_CAP, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, RESEARCH, SUMMON_COST, trainGold, type SummonResult } from '../core/meta';
 import { DEX, DEX_FAMILIES, type DexEntry } from '../core/dex';
 import {
   autoEquip, dexOf, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
   fuse, fusionBlock, fusionCost, gearFxFor, salvageMany, salvageValue, salvageStarChance, type RefineResult, type RefineRoll,
   newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
-  giftRefine, GIFT_REFINE, summonStone, retroStoneGrants, clearRetroStoneGrants, summonRarityStone, retroRarityStoneGrants,
+  summonStone, retroStoneGrants, clearRetroStoneGrants, summonRarityStone, retroRarityStoneGrants,
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
 import {
@@ -35,16 +35,15 @@ import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraini
 import { finishTraining } from '../game/training';
 import { initQuestUi, questDot, setQuestMode, showQuestReport, viewQuests } from './questUi';
 import { STRETCHES } from '../game/stretches';
-import { dropQuestBattle, finishQuest, giftEscort, giftQuests, questNow, questSave } from '../game/quests';
+import { dropQuestBattle, finishQuest, questSave } from '../game/quests';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
 import { initStonesUi, rarityStoneGain, stoneButton, stoneChip, stoneGain } from './stonesUi';
 import { boonRow, initEventUi, nodeArt, nodeHint, showEvent } from './eventUi';
-import { addStones, stoneFamilies, stoneName } from '../game/stones';
-import { addRarityStones, rarityStoneName, RSTONE_RARITIES } from '../game/rarityStones';
+import { stoneName } from '../game/stones';
+import { rarityStoneName } from '../game/rarityStones';
 import { previewBattle, previewSkillId, type PreviewWhich } from '../core/preview';
 import { skillOf, type PartyMember } from '../core/battle';
 import { towerSky } from './towerSky';
-import type { SkyOverride } from './skySchedule';
 import { netBadge } from '../net/ui';
 import { bindGame, getAuthority } from '../net';
 import { battleClaim } from '../net/authority';
@@ -60,10 +59,11 @@ import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
 
-import { arenaEnter, arenaFightEnded, initArenaUi, setArenaForm, viewArena } from './arenaUi';
-import { arenaUnlocked, giftArena, GIFT_ARENA } from '../game/arena';
-import { campKick, campSkyChanged, campView, type CampHost } from './camp';
-import { giftCamp } from '../game/campGift';
+import { arenaEnter, arenaFightEnded, initArenaUi, viewArena } from './arenaUi';
+import { arenaUnlocked } from '../game/arena';
+import { campKick, campView, type CampHost } from './camp';
+import { installTester } from './tester';
+import { dropTourneyWarp } from '../game/tourney';
 import { ARENA, createPvp, type MatchInit } from '../core/arena';
 // hub features (docs/HUB_FEATURES_TH.md): power bar, summary card + sweep, guide, board + chat
 import './hub.css';
@@ -77,7 +77,7 @@ import { initIsoUi, isoFromLink, isoResultPanel, isoTrialButton } from './isoUi'
 import { isoTrialBattle } from '../game/isoTrial';
 import { createIsoPvp, ISO_PVP, type IsoMatchInit } from '../core/isoPvp';
 import { isoArenaFightEnded } from './isoArenaUi';
-import { debugWarp, tourneyGift, tourneyWatched, towerFront } from './tourneyUi';
+import { tourneyWatched, towerFront } from './tourneyUi';
 import { matchState, roundName, TOURNEY, type TMatchInit } from '../core/tourney';
 import type { FieldState } from '../core/field/field';
 import type { IsoInit } from '../scenes/IsoBattleScene';
@@ -249,7 +249,10 @@ export class App {
     this.root.classList.add('fk');
     this.p = loadProfile() ?? newProfile();
     bindGame(() => this.p, (m, bad) => this.toast(m, bad), () => this.afterResync());
-    this.testerGift();
+    // tester shortcuts (?gift= links, __app.debugSummon / tourneyWarp / debugSky): only in a VITE_TESTER build
+    if (__TESTER__) installTester(this, { openSmith: id => { this.tab = 'smith'; this.smithMode = 'enhance'; this.smithSel = id; }, playMadeUp: pulls => this.playMadeUp(pulls) });
+    // a save from a tester build may carry the tournament tester clock: a player build runs on the real one
+    else if (dropTourneyWarp(this.p)) saveProfile(this.p);
     // หินตระกูล paid retroactively for trials / big bosses cleared before the stones existed (once)
     // (and หินระดับ for the floor-40 big boss, the same way)
     if (retroStoneGrants.length || retroRarityStoneGrants.length) {
@@ -275,46 +278,6 @@ export class App {
     document.addEventListener('click', e => { if (!this.root.contains(e.target as Node) && (e.target as HTMLElement).closest('.modal button')) audio.play('click'); }, true);
   }
 
-  /** pre-release tester links: ?gift=soul10000 (+10,000 soul stones), ?gift=camp40 (barracks to 40 slots),
-   *  ?gift=stones (2 family stones of every family), ?gift=rstones (1 of each of the 4 rarity stones, Epic..Divine),
-   *  ?gift=quests (one empire writ + a fresh city board and today's accepts back),
-   *  ?gift=escort (two iso escort writs คุ้มกัน แบบลาน in the file: one convoy, one hold, at the top city rank),
-   *  ?gift=refine (gold, ores, blacksmith charms and three epic +5 items to try the risky refine levels),
-   *  ?gift=arena (opens the arena whatever the floor, tickets, arena coins, five geared knights),
-   *  ?gift=campfull (40 knights of every family and rarity, a few injured, to try the living camp),
-   *  ?gift=tourney (งานประลองของราชา, offline: the tournament clock warped to 3 minutes before the royal sign-up closes,
-   *  the arena gift's team if needed, a ⏩ button to jump round by round; also `__app.tourneyWarp('next' | 'end' | 'off')`).
-   *  Remove before public launch. */
-  private testerGift() {
-    const u = new URL(location.href), g = u.searchParams.get('gift');
-    if (!g) return;
-    let msg = '';
-    if (g === 'soul10000') { this.p.res.shards += 10000; msg = 'ได้รับหินวิญญาณ 10,000 (ลิงก์ทดสอบ)'; }
-    else if (g === 'campfull') { const ks = giftCamp(this.p); this.tab = 'barracks'; msg = `ได้รับอัศวินทดสอบ ${ks.length} คน หลายตระกูลหลายระดับ (บางคนบาดเจ็บ) ไว้ดูลานค่าย (ลิงก์ทดสอบ)`; }
-    else if (g === 'camp40') { this.p.rosterCap = Math.max(this.p.rosterCap, 40); msg = 'ขยายค่ายอัศวินเป็น 40 ช่อง (ลิงก์ทดสอบ)'; }
-    else if (g === 'rstones') { for (const r of RSTONE_RARITIES) addRarityStones(this.p, r, 1); msg = 'ได้รับหินระดับทุกระดับ ระดับละ 1 ก้อน (ลิงก์ทดสอบ)'; }
-    else if (g === 'stones') { for (const f of stoneFamilies()) addStones(this.p, f.id, 2); msg = 'ได้รับหินตระกูลทุกตระกูล ตระกูลละ 2 ก้อน (ลิงก์ทดสอบ)'; }
-    else if (g === 'refine') {
-      const its = giftRefine(this.p), G = GIFT_REFINE;
-      this.tab = 'smith'; this.smithMode = 'enhance'; this.smithSel = its[0]?.id;
-      msg = `ได้รับชุดทดสอบตีบวก: ${G.gold.toLocaleString('en-US')} Gold, แร่ ${G.ore}, แร่โอริเดียน ${G.oreRare}, แร่ดาวตก ${G.oreStar}, ยันต์ช่างตีเหล็ก ${G.smithCharm} และอุปกรณ์ +${G.plus} ${its.length} ชิ้น (ลิงก์ทดสอบ)`;
-    } else if (g === 'arena') {
-      const r = giftArena(this.p), G = GIFT_ARENA;
-      this.tab = 'arena'; arenaEnter();
-      msg = `เปิดอารีน่า (ลิงก์ทดสอบ): ตั๋ว ${G.tickets} ใบ, เหรียญอารีน่า ${G.coins}, อัศวิน ${r.knights.length} คน Lv.${G.level} พร้อมอุปกรณ์ ${r.items} ชิ้น`;
-    } else if (g === 'tourney') {
-      if (this.online) msg = 'ลิงก์ทดสอบงานประลองใช้ได้เฉพาะโหมดออฟไลน์';
-      else { msg = tourneyGift(this); this.tab = 'arena'; arenaEnter(); setArenaForm('tourney'); }
-    } else if (g === 'escort') {
-      const ws = giftEscort(this.p, questNow());
-      this.tab = 'quest'; setQuestMode('file');
-      msg = `ได้รับใบภารกิจคุ้มกัน (แบบลาน) ${ws.length} ใบ: ${ws.map(w => `"${w.title}" (${w.rank})`).join(', ')} (ลิงก์ทดสอบ)`;
-    } else if (g === 'quests') { const w = giftQuests(this.p, questNow()); this.tab = 'quest'; setQuestMode('file'); msg = `ได้รับใบภารกิจจักรวรรดิ${w ? ` "${w.title}" (${w.rank})` : ''} และกระดานเมืองใหม่ (ลิงก์ทดสอบ)`; }
-    u.searchParams.delete('gift');
-    history.replaceState(null, '', u.pathname + u.search + u.hash); // so a refresh does not grant it again
-    if (msg) { saveProfile(this.p); setTimeout(() => this.toast(msg), 1200); }
-  }
-
   start() {
     const qb = this.p.quests?.battle;
     if (qb) return qb.state.phase === 'done' ? this.onQuestDone() : this.launchQuest();
@@ -323,7 +286,7 @@ export class App {
     if (run?.battle) {
       if (run.battle.state.phase === 'done') this.onBattleDone();
       else this.launchBattle();
-    } else if (!isoFromLink(this)) this.showHub();
+    } else if (!(__TESTER__ && isoFromLink(this))) this.showHub(); // ?mode=iso&floor=N&boss=1: tester builds only
   }
 
   save() { saveProfile(this.p); }
@@ -805,13 +768,6 @@ export class App {
     );
   }
 
-  /** preview the living tower sky: `__app.debugSky({ season: 'winter', weather: 'snow', time: 'night', event: 'christmas' })`,
-   *  `__app.debugSky({ at: '2026-12-25T20:00' })` (Thai time), `__app.debugSky(null)` = back to the calendar. Also `?sky=summer-storm`. */
-  /** งานประลองของราชา tester clock (offline): `__app.tourneyWarp('next')` = the next lock / round / end,
-   *  'end' = past the end, 'off' = back to the real clock. Remove with the ?gift links before public launch */
-  tourneyWarp(step: 'next' | 'end' | 'off' = 'next') { return debugWarp(this, step); }
-  debugSky(o: SkyOverride | null) { towerSky().debug(o); campSkyChanged(); return towerSky().state; }
-
   synergyRow(): HTMLElement {
     const p = this.p;
     const ids = p.formation.map(u => (u ? knight(p, u) : undefined)).filter((k): k is NonNullable<typeof k> => !!k && canFight(k)).map(k => k.classId);
@@ -969,18 +925,10 @@ export class App {
   }
 
   /**
-   * Test hook (not reachable from the UI): play the cinematic with made-up results, e.g.
-   * `__app.debugSummon([7])` or `__app.debugSummon([0,1,2,3,4,5,6,7,1,0], ['K001', ...])`.
+   * Play the summon cinematic with made-up results (ui/tester.ts `__app.debugSummon`, tester builds only).
    * Never touches the profile or its RNG. Resolves once the reveal card is on screen.
    */
-  async debugSummon(rarities: number[], classIds?: string[], stone?: string): Promise<void> {
-    const ids = Object.keys(CLASSES);
-    const pulls: SummonPull[] = rarities.map((r, i) => {
-      const want = classIds?.[i];
-      const cls = want && CLASSES[want] ? want : ids[i % ids.length];
-      return { uuid: `debug-${i}`, classId: cls, sprite: CLASSES[cls].sprite, name: heroName(cls, 'X the Summoned'), rarity: Math.max(0, Math.min(7, r | 0)),
-        growth: 'SABCD'[i % 5], pity: i === 0 && r === 4 ? 'legendary' : i === 1 && r === 3 ? 'epic' : undefined, real: false, stone };
-    });
+  private async playMadeUp(pulls: SummonPull[]): Promise<void> {
     this.closeModal();
     this.closeSummonOverlay();
     if (!this.summonScene()) {

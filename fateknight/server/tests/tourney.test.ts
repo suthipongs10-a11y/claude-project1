@@ -10,6 +10,7 @@ import { createAccount } from '../src/auth.js';
 import { runCommand, type Engine } from '../src/engine.js';
 import { insertProfile, loadRow } from '../src/store.js';
 import { titlesByPub, tourneyAnnounce, tourneyBuildDue, tourneyTick } from '../src/tourney.js';
+import { getSnap } from '../src/arena.js';
 import { runToEnd } from '../src/verify.js';
 import { GT, P, TN } from '../src/shared.js';
 import type { Profile } from '../src/shared.js';
@@ -172,6 +173,45 @@ describe('online tournament', () => {
     expect(t2.get(c2.id)).toContain(TN.TOURNEY.tiers.daily.title);
     if (c2.id !== c1.id) expect(t2.get(c1.id)?.includes(TN.TOURNEY.tiers.daily.title) ?? false).toBe(false);
     expect((await late.a.cmd('tourneyHome')).ret.view!.hall.length).toBeGreaterThanOrEqual(2);
+  }, 240_000);
+
+  it('houses scale around the signed-up teams; a bracket stored before that (fixed houses) still loads, plays and settles', async () => {
+    // new draw: the houses are the ones core/tourney.ts scales around the median real team (the same function offline)
+    const w = world();
+    const a = w.join('sa', 30), b = w.join('sb', 45);
+    await a.cmd('tourneySignup', { tier: 'daily', sheet: a.sheet() });
+    await b.cmd('tourneySignup', { tier: 'daily', sheet: b.sheet() });
+    w.at(DM.lockAt + MIN);
+    await tourneyTick(w.db, w.now, w.verify);
+    const br = JSON.parse(stored(w.db, tid)!.bracket) as { slots: TN.TEntrant[] };
+    const real = br.slots.filter(e => !e.bot), houses = br.slots.filter(e => e.bot);
+    expect(real.length).toBe(2);
+    const want = TN.scaledHouses(tid, 14, TN.refPower(real));
+    expect(houses.map(e => `${e.id}@${e.bot!.rating}`).sort()).toEqual(want.map(e => `${e.id}@${e.bot!.rating}`).sort());
+    expect(houses.map(e => `${e.id}@${e.bot!.rating}`).sort()).not.toEqual(TN.tourneyHouses(tid, 16).map(e => `${e.id}@${e.bot!.rating}`).sort().slice(0, 14));
+
+    // a bracket drawn by the earlier release (houses from the tier's fixed range) is already in the table: it is kept
+    const o = world();
+    const c = o.join('old', 30);
+    await c.cmd('tourneySignup', { tier: 'daily', sheet: c.sheet() });
+    const e = o.db.prepare('SELECT * FROM tourney_entries WHERE tid = ?').get(tid) as { pub: string; name: string; power: number; snap_hash: string };
+    const me: TN.TEntrant = { id: e.pub, name: e.name, power: e.power, house: TN.houseOf(e.pub), snap: getSnap(o.db, e.snap_hash)! };
+    const old = TN.buildBracket(tid, [me], true);
+    const res: TN.MatchRes[][] = [];
+    for (let r = 0; r < TN.roundsOf(old.size); r++) {
+      const pairs = TN.roundPairs(old, res, r)!;
+      res.push(await Promise.all(pairs.map(async ([x, y], i) => TN.matchResult(await o.verify(TN.createMatch(old.slots[x], old.slots[y], TN.matchSeed(tid, r, i))), old.slots[x], old.slots[y]))));
+    }
+    const slots = old.slots.map(({ snap, ...s }) => (snap ? { ...s, h: e.snap_hash } : s));
+    o.db.prepare('INSERT INTO tourneys (tid, tier, n, bracket, results, built_at, verify_ms) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(tid, 'daily', DN, JSON.stringify({ tid, size: old.size, slots }), JSON.stringify(res), DM.lockAt, 0);
+    const before = stored(o.db, tid)!;
+    o.at(DM.endAt + MIN);
+    const v = (await c.cmd('tourneyHome')).ret.view!;
+    expect([stored(o.db, tid)!.bracket, stored(o.db, tid)!.results]).toEqual([before.bracket, before.results]);
+    const pl = TN.placeOf(old, res, old.slots.findIndex(s => s.id === e.pub))!;
+    expect(v.cards.find(x => x.tid === tid)!.result!.place).toBe(pl.place);
+    expect(v.cards.find(x => x.tid === tid)!.bracket!.entrants.map(x => x.id + x.power)).toEqual(old.slots.map(x => x.id + x.power));
   }, 240_000);
 
   it('withdrawal before the lock gives the fee back; a full bracket refuses more', async () => {

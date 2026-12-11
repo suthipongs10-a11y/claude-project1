@@ -9,13 +9,13 @@ import { botSnap, snapOf } from '../src/core/arena';
 import { fieldSimulate } from '../src/core/field/field';
 import { rollKnight } from '../src/core/knight';
 import {
-  bracketSize, buildBracket, championOf, complete, decide, focusN, lastFallen, lastFinishedN, matchSeed, nextMatch, placeOf, PRIZE_CAP, PRIZES,
-  prizeFor, revealAt, revealed, roundName, roundPairs, roundsOf, seedOrder, tidOf, tourneyHouses, tourneyMeta, tourneyState, TOURNEY,
+  bracketSize, buildBracket, championOf, complete, decide, focusN, houseOf, lastFallen, lastFinishedN, matchSeed, nextMatch, placeOf, PRIZE_CAP, PRIZES,
+  prizeFor, refPower, revealAt, revealed, roundName, roundPairs, roundsOf, scaleAt, seedOrder, tidOf, tourneyHouses, tourneyMeta, tourneyState, TOURNEY,
   type MatchRes, type Place, type TEntrant, type Tier,
 } from '../src/core/tourney';
 import { arenaParty, type Sheet } from '../src/game/arena';
 import {
-  ME, myTitles, payPrize, tourneyClaim, tourneyHome, tourneyMatch, tourneyNormalize, tourneySave, tourneySignup, tourneyView, tourneyWithdraw,
+  ME, myHouse, myTitles, payPrize, tourneyClaim, tourneyHome, tourneyMatch, tourneyNormalize, tourneySave, tourneySignup, tourneyView, tourneyWithdraw,
 } from '../src/game/tourney';
 import { commitRng, newProfile, nextId, rng, toRec, type KnightRec, type Profile } from '../src/game/profile';
 import { ISO_PVP } from '../src/core/isoPvp';
@@ -47,6 +47,7 @@ function player(seed = 'tourney', level = 20, rarity = 2): { p: Profile; sheet: 
   p.res.arenaTicket = 5; p.res.arenaCoin = 100; p.res.gold = 1000;
   return { p, sheet: ks.map(k => k.uuid), spare };
 }
+const teamPower = (w: { p: Profile; sheet: Sheet }) => snapOf(arenaParty(w.p, w.sheet)).power;
 const people = (n: number, tid: string): TEntrant[] => Array.from({ length: n }, (_, i) => {
   const h = tourneyHouses(tid + '|x', 32)[i % 32];
   return { id: `p${i}`, name: `ผู้เล่น ${i}`, power: h.power, house: h.house, snap: botSnap(h.bot!.key, h.bot!.rating) };
@@ -131,6 +132,44 @@ describe('bracket', () => {
     expect(big.slots.filter(e => e.bot).length).toBe(15);
     expect(buildBracket(d, people(40, d)).slots.filter(e => !e.bot).length).toBe(32);
   });
+
+  it('with real teams, scales the houses around the median real team: weaker to stronger, the strongest on top, never below a legal team', () => {
+    const tid = tidOf('royal', RN);
+    // the shape: 0.6x .. 1.2x, rising
+    expect(scaleAt(0)).toBeCloseTo(0.6);
+    expect(scaleAt(1)).toBeCloseTo(1.2);
+    for (let u = 0; u < 1; u += 0.05) expect(scaleAt(u + 0.05)).toBeGreaterThanOrEqual(scaleAt(u));
+    for (const who of [player('scale-weak', 8, 1), player('scale-mid', 30, 2), player('scale-strong', 70, 4)]) {
+      const me: TEntrant = { id: ME, name: 'me', power: teamPower(who), house: houseOf('me'), snap: snapOf(arenaParty(who.p, who.sheet)) };
+      const br = buildBracket(tid, [me]);
+      expect(JSON.stringify(buildBracket(tid, [me]))).toBe(JSON.stringify(br)); // deterministic
+      const houses = br.slots.filter(e => e.bot);
+      expect(houses.length).toBe(31);
+      expect(new Set(houses.map(e => e.id)).size).toBe(31);
+      const m = houses.map(e => e.power / me.power).sort((a, b) => a - b);
+      // spread from clearly weaker to stronger (each house's team is measured, so allow a little slack)
+      expect(m[0]).toBeGreaterThan(0.45); expect(m[0]).toBeLessThan(0.75);
+      expect(m[30]).toBeGreaterThan(1.1); expect(m[30]).toBeLessThan(1.4);
+      expect(m[15]).toBeGreaterThan(0.85); expect(m[15]).toBeLessThan(1.1);
+      // seeds by power: the top two are houses, the strongest of all
+      const order = seedOrder(32);
+      const bySeed = [...br.slots.keys()].sort((x, y) => order[x] - order[y]).map(i => br.slots[i]);
+      expect(bySeed[0].bot && bySeed[1].bot).toBeTruthy();
+      expect(houses.every(e => e.bot!.rating >= TOURNEY.scale.rating[0] && e.bot!.rating <= TOURNEY.scale.rating[1])).toBe(true);
+    }
+    // a team far weaker than the weakest house there is: every house at the floor rating, still a legal team of five
+    const tiny: TEntrant = { ...people(1, tid)[0], power: 50 };
+    const low = buildBracket(tid, [tiny]).slots.filter(e => e.bot);
+    expect(low.every(e => e.bot!.rating === TOURNEY.scale.rating[0])).toBe(true);
+    expect(low.every(e => botSnap(e.bot!.key, e.bot!.rating).m.length === 5)).toBe(true);
+    // several real teams: the reference is their median; the same entrants (in order) give the same bracket
+    const ps = people(5, tid);
+    expect(refPower(ps)).toBe([...ps.map(e => e.power)].sort((a, b) => a - b)[2]);
+    expect(refPower(ps.slice(0, 4))).toBe(Math.round(([...ps.slice(0, 4).map(e => e.power)].sort((a, b) => a - b)[1] + [...ps.slice(0, 4).map(e => e.power)].sort((a, b) => a - b)[2]) / 2));
+    expect(JSON.stringify(buildBracket(tid, ps))).toBe(JSON.stringify(buildBracket(tid, ps)));
+    // and with nobody signed up the houses are the tier's fixed range, as before
+    expect(JSON.stringify(buildBracket(tid, []))).toBe(JSON.stringify(buildBracket(tid, [], true)));
+  }, 60_000);
 
   it('decides every match from its seed: the same bracket and the same champion every time; placements add up', () => {
     const tid = tidOf('daily', DN);
@@ -283,12 +322,18 @@ describe('offline tournament', () => {
   });
 
   it('crowns a champion at the end; the title rolls over to the next champion of the tier; the hall of fame keeps them', () => {
-    // a strong team wins the daily trial and holds the title until the next day's champion
+    // a strong team wins the daily trial and holds the title until the next day's champion. Its bracket is one drawn
+    // before the houses were scaled to the field (the tier's fixed range, kept in the save as drawn): such a bracket
+    // plays on unchanged (and against the fixed houses this team is far too strong to lose)
     const { p, sheet } = player('champ', 90, 6);
     tourneySignup(p, 'daily', sheet, DM.openAt + H);
+    const run = tourneySave(p).runs[tidOf('daily', DN)];
+    const old = buildBracket(run.tid, [{ id: ME, name: run.me!.name, power: run.me!.snap.power, house: myHouse(p), snap: run.me!.snap }], true);
+    run.br = JSON.parse(JSON.stringify(old)) as typeof old;
     let v = tourneyHome(p, DM.endAt - MIN).view!;
     expect(v.champs.find(c => c.tier === 'daily')?.n).not.toBe(DN);
     v = tourneyHome(p, DM.endAt + MIN).view!;
+    expect(run.br.slots.map(e => e.id + e.power)).toEqual(old.slots.map(e => e.id + e.power));
     expect(v.cards.find(c => c.tier === 'daily')!.result?.place).toBe('champion');
     const ch = v.champs.find(c => c.tier === 'daily')!;
     expect(ch.n).toBe(DN);

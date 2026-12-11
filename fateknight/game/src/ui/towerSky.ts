@@ -760,7 +760,8 @@ export class TowerSky {
     this.quality = coarse ? 0.6 : 1;
     this.frameCap = 1000 / (coarse ? 25 : 31); // an ambient sky needs no more than ~30 fps
     this.fires = new FireLayer(meta.fires, Math.round(60 * this.quality));
-    this.override = parseSkyParam(new URL(location.href).searchParams.get('sky'));
+    // ?sky=winter-snow-night: tester builds only (docs/TESTER_TH.md)
+    this.override = __TESTER__ ? parseSkyParam(new URL(location.href).searchParams.get('sky')) : undefined;
     new ResizeObserver(() => this.layout()).observe(this.el);
     document.addEventListener('visibilitychange', () => this.kick());
     // reduced motion has no loop: still follow the twice-a-day schedule

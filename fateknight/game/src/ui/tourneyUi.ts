@@ -149,7 +149,7 @@ export function tourneyView(host: TourneyHost): HTMLElement {
   const pending = v.cards.filter(c => c.result && !c.result.claimed);
   const focus = TIERS.map(t => v.cards.filter(c => c.tier === t).sort((a, b) => b.n - a.n)[0]).filter((c): c is TCard => !!c);
   return K.h('div.tn', {},
-    v.warp ? testerBar(host) : null,
+    __TESTER__ && v.warp ? testerBar(host) : null,
     ...pending.map(c => resultCard(host, c)),
     hasArt('tourney_king') ? K.h('div.panel.tn-king', {}, kingFace('tn-kimg'),
       K.h('div', {}, K.h('div.tn-kq', {}, '“อัศวินผู้กล้าแห่งนคร จงส่งทีมของเจ้ามาประลองต่อหน้าเรา”'),
@@ -386,7 +386,7 @@ function bracketView(host: TourneyHost, v: TourneyView, c: TCard): HTMLElement {
       K.h(`span.tn-state.s-${c.state}`, {}, STATE_TH[c.state]),
       b.nextAt ? K.h('span', {}, `${roundName(b.rounds, b.revealed)} ประกาศใน `, cd(b.nextAt)) : null,
       youSlot >= 0 ? K.h('span.dim', {}, 'เส้นทางของคุณเป็นสีฟ้า • ▶ ชมนัดที่ประกาศผลแล้ว') : K.h('span.dim', {}, '▶ ชมนัดที่ประกาศผลแล้ว'),
-      v.warp ? K.h('button.ar-mini', { onclick: () => call(host, 'tourneyWarp', {}, () => tourneyWarp(host.p, 'next', Date.now())) }, '⏩ (ทดสอบ) รอบถัดไป') : null),
+      __TESTER__ && v.warp ? K.h('button.ar-mini', { onclick: () => call(host, 'tourneyWarp', {}, () => tourneyWarp(host.p, 'next', Date.now())) }, '⏩ (ทดสอบ) รอบถัดไป') : null),
     K.h('div.panel.tn-tree', { style: `--rounds:${b.rounds};--r1:${b.rounds - 1}` }, ...Array.from({ length: b.rounds }, (_, r) => col(r)),
       K.h('div.tn-col.tn-champcol', {}, K.h('div.tn-rh2', {}, K.h('b', {}, '♛ แชมป์')), K.h('div.tn-colb', {},
         champ ? K.h('div.tn-champ', {}, standardEl(champ, c.tier, 'mini'), K.h('b', {}, champ.name), titleTag(champ.title)) : K.h('div.tn-champ.dim', {}, '?')))));
@@ -539,7 +539,7 @@ export function proclaim(host: TourneyHost, c: Champion, auto: boolean) {
       K.h('button', { onclick: () => { host.closeModal(); host.setTab('arena'); openTourneyForm(host); } }, 'งานประลองของราชา'))));
 }
 
-// ------------------------------------------------------------------ tester link
+// ------------------------------------------------------------------ tester link (tester builds only: ui/tester.ts)
 /** ?gift=tourney (offline only): see game/tourney.ts giftTourney */
 export function tourneyGift(host: TourneyHost): string {
   const r = giftTourney(host.p, Date.now());

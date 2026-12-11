@@ -63,7 +63,7 @@ function rotateHint() {
 function init() {
   if (standalone()) root.classList.add('fk-app');
   if (matchMedia('(pointer: coarse)').matches) root.classList.add('fk-touch');
-  debugSafeArea();
+  if (__TESTER__) debugSafeArea(); // ?safe=t,r,b,l: tester builds only (docs/TESTER_TH.md)
   blockZoom();
   rotateHint();
 }

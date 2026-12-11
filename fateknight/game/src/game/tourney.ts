@@ -250,7 +250,19 @@ export function tourneyMatch(p: Profile, tid: string, r: number, i: number, nowR
   return m ? { ok: true, match: m } : no('ยังดูการแข่งขันนี้ไม่ได้');
 }
 
-// ------------------------------------------------------------------ tester link ?gift=tourney (remove before public launch)
+// ------------------------------------------------------------------ tester link ?gift=tourney (tester builds only: ui/tester.ts)
+/**
+ * A player build (no VITE_TESTER) calls this at boot: a save that picked up the tester clock (the ?gift=tourney link
+ * was live before the tester gate) goes back to the real clock, the same as the tester bar's 'off' (its runs, drawn
+ * on the warped clock, are dropped). True if it changed the save.
+ */
+export function dropTourneyWarp(p: Profile): boolean {
+  const t = p.arena?.tourney;
+  if (!t?.warp) return false;
+  delete t.warp;
+  t.runs = {};
+  return true;
+}
 /**
  * Opens the arena if needed (the arena tester gift: tickets, coins, five geared knights), and moves the tournament
  * clock to three minutes before the royal tournament's sign-up closes, so a whole tournament can be run at once with
