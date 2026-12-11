@@ -5,10 +5,11 @@
  */
 import { CAMP_FLOOR, nodeBattle, TOP_FLOOR, floorNodes, type MapNode, type RunMember, type RunState } from './tower';
 import { canFight, knight, type Profile } from './profile';
-import { checkBattle, worstCheck, type PowerCheck } from '../core/powerCheck';
+import { checkBattle, checkPowers, sidePower, worstCheck, type PowerCheck } from '../core/powerCheck';
 import { stretchOf } from './stretches';
 import { questParty, writOf } from './quests';
-import { createQuestBattle } from '../core/questBattle';
+import { createQuestBattle, isFieldQuest } from '../core/questBattle';
+import { ESCORT, escortFoePower } from '../core/field/escort';
 
 const FIGHTS = new Set(['battle', 'elite', 'boss', 'recovery']);
 export const isFight = (n: MapNode | undefined) => !!n && FIGHTS.has(n.kind);
@@ -66,12 +67,20 @@ export function blockCheck(p: Profile, base: number): BlockCheck {
 /**
  * The check for a quest the sheet would start (information only: quests never kill). It reads the battle
  * createQuestBattle would build for this sheet; foes that join later in the fight (waves, a twin's second boss)
- * are not on the field at the start and are not counted.
+ * are not on the field at the start and are not counted. An escort on the iso field (แบบลาน) starts with no foe at
+ * all: its check sets the team against every foe of every wave as it would come in, times ESCORT.power (calibrated so
+ * the bands mean what they mean for a lane quest; the cart does not count on either side).
  */
 export function questCheck(p: Profile, writId: string, sheet: (string | null)[]): PowerCheck | undefined {
   const w = writOf(p, writId);
   if (!w) return undefined;
   const party = questParty(p, w.spec, sheet);
   if (!party.length) return undefined;
-  return checkBattle(createQuestBattle(w.spec, party, 'check') as never, 'quest');
+  return questStateCheck(createQuestBattle(w.spec, party, 'check'));
+}
+
+/** the power check of a quest battle about to start (lane or field) */
+export function questStateCheck(s: ReturnType<typeof createQuestBattle>): PowerCheck {
+  if (isFieldQuest(s)) return checkPowers(sidePower(s, 'p'), escortFoePower(s) * ESCORT.power, 'quest');
+  return checkBattle(s as never, 'quest');
 }

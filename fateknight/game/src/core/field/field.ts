@@ -41,6 +41,10 @@ declare module '../battle' {
     gone?: number;
     /** next time the unit looks for a better foe to engage */
     retarget?: number;
+    /** escort fights (core/field/escort.ts): how hard this foe goes for the protected unit (multiplies its Unit.lure) */
+    raid?: number;
+    /** never pushed aside by other bodies (an escort's cart) */
+    fixed?: boolean;
   }
   interface Action {
     /** the floor shape an area action lands on (fixed when it starts, so a telegraph is truthful) */
@@ -53,7 +57,11 @@ declare module '../battle' {
 }
 
 /** a group of foes entering together from one edge, `at` seconds into its wave */
-export interface GroupDef { at: number; edge: 0 | 1 | 2 | 3; ids: string[]; elite?: boolean; boss?: boolean; done?: boolean }
+export interface GroupDef {
+  at: number; edge: 0 | 1 | 2 | 3; ids: string[]; elite?: boolean; boss?: boolean; done?: boolean;
+  /** escort fights: the group's pull toward the protected unit (Unit.raid), and which side of a convoy it ambushes from */
+  raid?: number; side?: 'far' | 'near';
+}
 export interface WaveDef { groups: GroupDef[]; boss?: boolean }
 /** a lingering ground zone: every `FIELD.zone.every` seconds each foe of `side` standing in it catches `status` */
 export interface Zone {
@@ -73,7 +81,26 @@ export interface FieldInfo {
   rageAt?: number;
   /** a team-against-team fight (core/field/duel.ts): knights on both sides, BattleState.pvp decides the end */
   duel?: boolean;
+  /** an escort fight (core/field/escort.ts): the unit the knights protect; the escort's rules decide the end */
+  guard?: GuardInfo;
+  /** an escort fight: how its foes come in scaled (the quest's strength and modifiers) */
+  foe?: FoeMul;
 }
+/** the protected unit of an escort fight and how the field serves it (every use below is gated on it being set) */
+export interface GuardInfo {
+  /** the protected unit (side 'p', not a knight: a cart, a carriage) */
+  id: string;
+  /** groups come in on their edge at the point nearest this floor spot (a convoy's ambush), else anywhere along it */
+  near?: [number, number];
+  /** waves are started by the escort's own rules (core/field/escort.ts), not by the wave clock */
+  manual?: boolean;
+  /** the way the protected unit faces / travels (floor unit vector): knights with nothing to fight keep formation round it */
+  dir?: [number, number];
+}
+/** escort foes on top of the horde scaling: quest strength (per wave `ramp`), modifiers, the frenzy so far (`atkNow`) */
+export interface FoeMul { hp: number; atk: number; ramp?: number; speed?: number; regen?: number; barrier?: number; atkNow?: number;
+  /** a boss takes only this share of the quest's extra strength (hp / atk above 1), as a lane boss writ is scaled down */
+  boss?: number }
 export type FieldState = BattleState & { field: FieldInfo };
 
 export type FieldEvent = BattleEvent
@@ -128,8 +155,8 @@ export const FIELD_GEO: Geo = {
     return aim ? [aim] : [];
   },
   summonAt: u => { const [dx, dy] = DIR_VEC[u.dir ?? 'SE']; return [clampF(u.x + dx * 22), clampF(u.y + dy * 22)]; },
-  knock: (src, t, v) => { const [nx, ny] = toward(src.x, src.y, t.x, t.y); t.vx += nx * v; t.vy = (t.vy ?? 0) + ny * v; },
-  push: (u, t, v) => { const [nx, ny] = toward(u.x, u.y, t.x, t.y); t.vx += nx * v; t.vy = (t.vy ?? 0) + ny * v; },
+  knock: (src, t, v) => { if (t.fixed) return; const [nx, ny] = toward(src.x, src.y, t.x, t.y); t.vx += nx * v; t.vy = (t.vy ?? 0) + ny * v; },
+  push: (u, t, v) => { if (t.fixed) return; const [nx, ny] = toward(u.x, u.y, t.x, t.y); t.vx += nx * v; t.vy = (t.vy ?? 0) + ny * v; },
   pullTo: (u, t) => { const [nx, ny] = toward(u.x, u.y, t.x, t.y); const d = u.bw + t.bw + 4; return [clampF(u.x + nx * d), clampF(u.y + ny * d)]; },
   diveTo: (u, t) => {
     const [nx, ny] = toward(t.x, t.y, u.x, u.y);
@@ -193,6 +220,8 @@ const load = new Map<string, number>();
 
 /** the foe this unit engages: by role (tanks guard the team, the rest the nearest, spread over the foes) */
 function engage(s: BattleState, u: Unit): Unit | undefined {
+  const g = isKnight(u) ? guarded(s) : undefined;
+  if (g) return engageGuarding(s, u, g);
   let best: Unit | undefined, bestS = Infinity;
   let cx = 0, cy = 0;
   if (u.role === 'tank') {
@@ -203,10 +232,37 @@ function engage(s: BattleState, u: Unit): Unit | undefined {
   for (const e of s.units) {
     if (!e.alive || e.side === u.side) continue;
     const d = fdist(u, e);
-    let sc = d + (load.get(e.id) ?? 0) * (u.melee ? 26 : 8) - (e.taunt ? 60 : 0) - (e.lure ?? 0);
+    let sc = d + (load.get(e.id) ?? 0) * (u.melee ? 26 : 8) - (e.taunt ? 60 : 0) - (e.lure ?? 0) * (u.raid ?? 1);
     // a tank stands between its team and what comes at it
     if (u.role === 'tank') sc = Math.hypot(e.x - cx, e.y - cy) * 0.8 + d * 0.4 - (e.target && e.target !== u.id ? 25 : 0);
     // the current foe is kept unless another is clearly better (no dithering)
+    if (e.id === u.target) sc -= 30;
+    if (sc < bestS || (sc === bestS && best && e.id < best.id)) { best = e; bestS = sc; }
+  }
+  return best;
+}
+
+/** the unit an escort fight protects, while it stands (undefined in every other field fight) */
+function guarded(s: BattleState): Unit | undefined {
+  const id = (s as FieldState).field?.guard?.id;
+  if (!id) return undefined;
+  const g = s.units.find(x => x.id === id);
+  return g?.alive ? g : undefined;
+}
+
+/** knights in an escort fight: threats to the protected unit first (the nearer a foe is to it, and one already on it,
+ *  the sooner it is met); tanks stand between it and what comes, the back line picks off what is near it */
+function engageGuarding(s: BattleState, u: Unit, g: Unit): Unit | undefined {
+  let best: Unit | undefined, bestS = Infinity;
+  for (const e of s.units) {
+    if (!e.alive || e.side === u.side) continue;
+    const d = fdist(u, e), dg = fdist(e, g);
+    const onIt = e.target === g.id;
+    let sc: number;
+    if (u.role === 'tank') sc = dg * 0.9 + d * 0.3 - (onIt ? 60 : e.target && e.target !== u.id ? 25 : 0);
+    else if (u.melee) sc = d * 0.5 + dg * 0.75 + (load.get(e.id) ?? 0) * 26 - (onIt ? 45 : 0);
+    else sc = d + dg * 0.4 + (load.get(e.id) ?? 0) * 8 - (onIt ? 30 : 0);
+    sc -= e.taunt ? 60 : 0;
     if (e.id === u.target) sc -= 30;
     if (sc < bestS || (sc === bestS && best && e.id < best.id)) { best = e; bestS = sc; }
   }
@@ -326,22 +382,19 @@ export function createField(party: PartyMember[], waves: WaveDef[], floor: numbe
 function spawnGroup(s: FieldState, g: GroupDef, rng: Rng, ev: FieldEvent[]) {
   const f = s.field, L = FIELD.L, E = FIELD.edge;
   const along = 0.18 + rng.next() * 0.64;
+  // a convoy's ambush comes in on the stretch of the edge nearest the convoy
+  const near = f.guard?.near;
+  const at = near ? Math.min(L * 0.88, Math.max(L * 0.12, (g.edge % 2 === 0 ? near[0] : near[1]) + (along - 0.5) * 160)) : along * L;
   g.ids.forEach((eid, i) => {
     const off = (i - (g.ids.length - 1) / 2) * 24;
-    const t = Math.min(L - E, Math.max(E, along * L + off));
+    const t = Math.min(L - E, Math.max(E, at + off));
     const [x, y] = g.edge === 0 ? [t, E] : g.edge === 1 ? [L - E, t] : g.edge === 2 ? [t, L - E] : [E, t];
     const def = ENEMIES[eid];
     const boss = !!def.boss;
     const elite = !!g.elite && i === 0 && !boss;
     const n = f.spawned++;
-    const slot = def.range === 'melee' ? n % 2 : 2 + (n % 3);
-    const u = foeUnit(eid, slot, s.floor, `w${n}`);
-    const H = FIELD.horde;
-    const hpM = boss ? H.bossHp : H.hp * (elite ? H.eliteHp : 1);
-    const atkM = boss ? H.bossAtk : H.atk * (elite ? H.eliteAtk : 1);
-    u.maxHp = u.hp = Math.max(1, Math.floor(u.maxHp * hpM));
-    u.patk = Math.max(1, Math.floor(u.patk * atkM)); u.matk = Math.max(1, Math.floor(u.matk * atkM));
-    if (elite) { u.elite = true; u.bw = Math.round(u.bw * H.eliteBw); }
+    const u = hordeFoe(eid, n, s.floor, elite, f.foe, f.wave);
+    if (g.raid !== undefined) u.raid = g.raid;
     // a boss's rhythm starts when it enters, not when the fight did
     if (u.pattern) u.pattern.next += s.time;
     u.x = u.homeX = x; u.y = u.homeY = y;
@@ -351,6 +404,34 @@ function spawnGroup(s: FieldState, g: GroupDef, rng: Rng, ev: FieldEvent[]) {
     ev.push({ t: 'spawn', unit: u.id, edge: g.edge, elite, boss });
   });
   g.done = true;
+}
+
+/** a foe as the field brings it in (the n-th of the fight): a share of its lane self (FIELD.horde), an elite bigger, a
+ *  boss near its lane self; an escort's quest scaling on top (`m`, wave `wave`). Also read by the escort's power check. */
+export function hordeFoe(eid: string, n: number, floor: number, elite: boolean, m?: FoeMul, wave = 0): Unit {
+  const boss = !!ENEMIES[eid].boss;
+  const slot = ENEMIES[eid].range === 'melee' ? n % 2 : 2 + (n % 3);
+  const u = foeUnit(eid, slot, floor, `w${n}`);
+  const H = FIELD.horde;
+  const hpM = boss ? H.bossHp : H.hp * (elite ? H.eliteHp : 1);
+  const atkM = boss ? H.bossAtk : H.atk * (elite ? H.eliteAtk : 1);
+  u.maxHp = u.hp = Math.max(1, Math.floor(u.maxHp * hpM));
+  u.patk = Math.max(1, Math.floor(u.patk * atkM)); u.matk = Math.max(1, Math.floor(u.matk * atkM));
+  if (elite) { u.elite = true; u.bw = Math.round(u.bw * H.eliteBw); }
+  if (m) escortFoe(u, m, wave);
+  return u;
+}
+
+/** an escort fight's foe on top of the horde scaling: the quest's strength (growing per wave) and its modifiers */
+export function escortFoe(u: Unit, m: FoeMul, wave: number) {
+  const ramp = Math.pow(1 + (m.ramp ?? 0), Math.max(0, wave));
+  const k = u.boss ? m.boss ?? 1 : 1;
+  u.maxHp = u.hp = Math.max(1, Math.floor(u.maxHp * (1 + (m.hp * ramp - 1) * k)));
+  const atk = (1 + (m.atk * ramp - 1) * k) * (m.atkNow ?? 1);
+  u.patk = Math.max(1, Math.floor(u.patk * atk)); u.matk = Math.max(1, Math.floor(u.matk * atk));
+  if (m.speed) u.speed += m.speed;
+  if (m.regen) u.mod.regen = m.regen;
+  if (m.barrier) u.barrier = Math.floor(u.maxHp * m.barrier);
 }
 
 // ------------------------------------------------------------------ tick
@@ -427,7 +508,11 @@ function step(s: FieldState, ev: FieldEvent[]) {
       if (a.t >= a.total) u.action = undefined;
       continue;
     }
-    if (!living(s, foe(u.side)).length) continue;
+    if (!living(s, foe(u.side)).length) {
+      // an escort with no foe on the field: the knights keep formation round what they protect
+      if (f.guard && isKnight(u)) follow(s, u);
+      continue;
+    }
     phaseCheck(s, u, bev);
     decide(s, u, rng, ev);
   }
@@ -446,7 +531,7 @@ function step(s: FieldState, ev: FieldEvent[]) {
   // every knight down or the time cap = loss
   if (f.duel) duelEnd(s, bev);
   const last = f.wave >= f.waves.length - 1 && f.waves[f.wave]?.groups.every(g => g.done);
-  if (f.duel) { /* decided above */ }
+  if (f.duel || f.guard) { /* decided above / by the escort's rules (core/field/escort.ts) */ }
   else if (!knights(s, 'p').length) { s.result = 'loss'; f.ended = 'wipe'; }
   else if (last && !knights(s, 'e').length) {
     s.result = 'win'; f.ended = 'clear';
@@ -475,7 +560,7 @@ function duelEnd(s: FieldState, ev: BattleEvent[]) {
 function waves(s: FieldState, rng: Rng, ev: FieldEvent[]) {
   const f = s.field;
   const cur = f.waves[f.wave];
-  if (f.wave < f.waves.length - 1) {
+  if (f.wave < f.waves.length - 1 && !f.guard?.manual) {
     let next = !cur;
     if (cur && cur.groups.every(g => g.done)) {
       const size = cur.groups.reduce((n, g) => n + g.ids.length, 0);
@@ -608,6 +693,8 @@ function decide(s: FieldState, u: Unit, rng: Rng, ev: FieldEvent[]) {
 /** step by role */
 function move(s: FieldState, u: Unit, t: Unit | undefined) {
   const melee = u.melee;
+  const g = isKnight(u) ? guarded(s) : undefined;
+  if (g) return moveGuarding(s, u, t, g);
   if (isKnight(u) && (u.role === 'ranged' || u.role === 'healer' || u.role === 'tank')) {
     let cx = 0, cy = 0, n = 0;
     for (const a of s.units) if (a.alive && a.side === u.side && !a.minion && a !== u) { cx += a.x; cy += a.y; n++; }
@@ -643,6 +730,52 @@ function move(s: FieldState, u: Unit, t: Unit | undefined) {
   if (!inReach(u, t)) { const [nx, ny] = toward(t.x, t.y, u.x, u.y); return walk(u, t.x + nx * (u.reach - 25), t.y + ny * (u.reach - 25), 1); }
   face(u, t.x - u.x, t.y - u.y);
   u.holding = true;
+}
+
+/** a knight's step in an escort fight: everything is anchored on the protected unit, not on the team's middle */
+function moveGuarding(s: FieldState, u: Unit, t: Unit | undefined, g: Unit) {
+  if (u.role === 'tank') {
+    // meet what comes near the cart; otherwise stand just off it toward the threat
+    if (t && fdist(t, g) < 150) return closeIn(u, t);
+    if (t) { const [nx, ny] = toward(g.x, g.y, t.x, t.y); return walk(u, g.x + nx * (g.bw + 26), g.y + ny * (g.bw + 26), 1); }
+    return follow(s, u);
+  }
+  if (u.role === 'ranged' || u.role === 'healer') {
+    const th = nearestFoe(s, u);
+    if (th && fdist(u, th) < FIELD.kite + th.bw) {
+      const [ax, ay] = toward(th.x, th.y, u.x, u.y);
+      const [bx, by] = toward(u.x, u.y, g.x, g.y);
+      return walk(u, u.x + (ax + bx * 0.5) * 40, u.y + (ay + by * 0.5) * 40, 1);
+    }
+    // the back line keeps close to the cart (healers closer)
+    if (fdist(u, g) > (u.role === 'healer' ? 60 : 95)) return walk(u, g.x, g.y, 1);
+    if (t && !inReach(u, t)) {
+      const [nx, ny] = toward(t.x, t.y, u.x, u.y);
+      const gx = t.x + nx * (u.reach - 20), gy = t.y + ny * (u.reach - 20);
+      // never step further than a short leash from the cart to reach a target
+      if (Math.hypot(gx - g.x, gy - g.y) < 130) return walk(u, gx, gy, 1);
+      return follow(s, u);
+    }
+    if (t) face(u, t.x - u.x, t.y - u.y);
+    u.holding = true;
+    return;
+  }
+  // melee: intercept, but never chase far from the cart
+  if (t && fdist(t, g) < 240) return closeIn(u, t);
+  return follow(s, u);
+}
+
+/** where a knight stands round the protected unit when nothing calls it away: front slots ahead of it (the way it
+ *  faces / travels), the back slots behind and to the sides */
+const GUARD_SPOT: [number, number][] = [[42, -24], [42, 24], [-30, -44], [-44, 0], [-30, 44]];
+function follow(s: FieldState, u: Unit) {
+  const g = guarded(s);
+  if (!g) return;
+  const [dx, dy] = s.field.guard?.dir ?? [1, 0];
+  const [a, b] = GUARD_SPOT[u.slot] ?? [0, 40];
+  const gx = clampF(g.x + dx * a - dy * b), gy = clampF(g.y + dy * a + dx * b);
+  if (Math.hypot(gx - u.x, gy - u.y) < 5) { face(u, dx, dy); u.holding = true; return; }
+  walk(u, gx, gy, 1);
 }
 
 function nearestFoe(s: BattleState, u: Unit): Unit | undefined {
@@ -692,7 +825,7 @@ function separate(s: BattleState) {
       if (d2 < 1e-6) { const k = (i * 7 + j * 13) % 8 / 8 * Math.PI * 2; ux = Math.cos(k); uy = Math.sin(k); d2 = 0; }
       else { const d = Math.sqrt(d2); ux = dx / d; uy = dy / d; }
       const over = min - Math.sqrt(d2);
-      const hold = (x: Unit) => x.boss ? 0 : x.action || x.holding ? 0.35 : 1;
+      const hold = (x: Unit) => x.boss || x.fixed ? 0 : x.action || x.holding ? 0.35 : 1;
       let wa = hold(a), wb = hold(b);
       if (!wa && !wb) { wa = 0.1; wb = 0.1; }
       const tot = wa + wb;

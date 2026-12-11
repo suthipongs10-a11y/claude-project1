@@ -35,7 +35,7 @@ import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraini
 import { finishTraining } from '../game/training';
 import { initQuestUi, questDot, setQuestMode, showQuestReport, viewQuests } from './questUi';
 import { STRETCHES } from '../game/stretches';
-import { dropQuestBattle, finishQuest, giftQuests, questNow, questSave } from '../game/quests';
+import { dropQuestBattle, finishQuest, giftEscort, giftQuests, questNow, questSave } from '../game/quests';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
 import { initStonesUi, rarityStoneGain, stoneButton, stoneChip, stoneGain } from './stonesUi';
 import { boonRow, initEventUi, nodeArt, nodeHint, showEvent } from './eventUi';
@@ -278,6 +278,7 @@ export class App {
   /** pre-release tester links: ?gift=soul10000 (+10,000 soul stones), ?gift=camp40 (barracks to 40 slots),
    *  ?gift=stones (2 family stones of every family), ?gift=rstones (1 of each of the 4 rarity stones, Epic..Divine),
    *  ?gift=quests (one empire writ + a fresh city board and today's accepts back),
+   *  ?gift=escort (two iso escort writs คุ้มกัน แบบลาน in the file: one convoy, one hold, at the top city rank),
    *  ?gift=refine (gold, ores, blacksmith charms and three epic +5 items to try the risky refine levels),
    *  ?gift=arena (opens the arena whatever the floor, tickets, arena coins, five geared knights),
    *  ?gift=campfull (40 knights of every family and rarity, a few injured, to try the living camp),
@@ -304,6 +305,10 @@ export class App {
     } else if (g === 'tourney') {
       if (this.online) msg = 'ลิงก์ทดสอบงานประลองใช้ได้เฉพาะโหมดออฟไลน์';
       else { msg = tourneyGift(this); this.tab = 'arena'; arenaEnter(); setArenaForm('tourney'); }
+    } else if (g === 'escort') {
+      const ws = giftEscort(this.p, questNow());
+      this.tab = 'quest'; setQuestMode('file');
+      msg = `ได้รับใบภารกิจคุ้มกัน (แบบลาน) ${ws.length} ใบ: ${ws.map(w => `"${w.title}" (${w.rank})`).join(', ')} (ลิงก์ทดสอบ)`;
     } else if (g === 'quests') { const w = giftQuests(this.p, questNow()); this.tab = 'quest'; setQuestMode('file'); msg = `ได้รับใบภารกิจจักรวรรดิ${w ? ` "${w.title}" (${w.rank})` : ''} และกระดานเมืองใหม่ (ลิงก์ทดสอบ)`; }
     u.searchParams.delete('gift');
     history.replaceState(null, '', u.pathname + u.search + u.hash); // so a refresh does not grant it again
@@ -466,6 +471,8 @@ export class App {
     this.switchScene('iso', init);
   }
   private onIsoDone() {
+    // an iso escort quest (แบบลาน): settled like any quest battle
+    if (this.p.quests?.battle) return this.onQuestDone();
     if (this.tourneyFight) {
       const m = this.tourneyFight;
       this.tourneyFight = undefined;
@@ -563,6 +570,18 @@ export class App {
     const b = questSave(this.p).battle!;
     const w = questSave(this.p).held.find(x => x.id === b.writ);
     if (!w) return this.exec('questDrop', {}, () => dropQuestBattle(this.p), () => { this.save(); this.showHub(); });
+    // an escort on the iso field (แบบลาน): the iso scene, with the front / back facing sheets of every foe it will bring
+    if (b.state.field) {
+      const st = b.state as unknown as FieldState;
+      const sheets = [...new Set(st.field.waves.flatMap(x => x.groups.flatMap(g => g.ids.map(id => ENEMIES[id].sprite))))];
+      const iso: IsoInit = { state: st, sheets, title: `ภารกิจ ${w.rank} • ${w.title}`, sub: 'คุ้มกัน แบบลาน • ผู้ที่ล้มจะบาดเจ็บ ไม่ตาย' };
+      this.tab = 'quest';
+      this.save();
+      this.closeModal();
+      this.root.classList.add('hidden');
+      this.switchScene('iso', iso);
+      return;
+    }
     const boss = w.type === 'boss' || w.type === 'twin' || w.type === 'duel';
     const init: BattleInit = {
       // the arena of the writ's zone (its boss arena for boss fights)

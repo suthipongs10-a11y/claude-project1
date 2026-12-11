@@ -27,6 +27,7 @@ import { teamPower } from '../game/teams';
 import { giftTourney, myTitles, signupBlock, tourneyClaim, tourneyHome, tourneyMatch, tourneyNow, tourneySignup, tourneyWarp, tourneyWithdraw } from '../game/tourney';
 import { faces, power, type ArenaHost, type ArenaKit } from './arenaUi';
 import { idleSprite } from './hubKit';
+import { hasArt } from './forgeArt';
 import { paintCloth, paintPole, paintShield, STD } from './standard';
 
 export interface TourneyHost extends ArenaHost {
@@ -111,7 +112,11 @@ export function shield(house: House, size = 22): HTMLElement {
   return cv;
 }
 /** the title tag beside a name */
-export const titleTag = (t?: string) => (t ? K.h('span.tn-title', { title: 'ฉายาจากงานประลองของราชา' }, '♛ ', t) : null);
+/** a painted picture from /ui-art (packed by art/iso_backdrops.py), or null when it is not packed (the caller keeps its code-drawn look) */
+const pic = (name: string, cls: string) => (hasArt(name) ? K.h(`img.${cls}`, { src: `/ui-art/${name}.webp`, alt: '' }) : null);
+/** the King's face and shoulders out of his throne portrait (a crop of tourney_king, see .tn-kface in tourney.css) */
+const kingFace = (cls: string) => (hasArt('tourney_king') ? K.h(`div.tn-kface.${cls}`, { role: 'img', 'aria-label': 'ราชา' }) : null);
+export const titleTag = (t?: string) => (t ? K.h('span.tn-title', { title: 'ฉายาจากงานประลองของราชา' }, pic('tourney_title_crest', 'tn-crest') ?? '♛ ', t) : null);
 /** the player's own title(s) (offline from the save; online from the last view) */
 export function myTitle(p: Profile, online: boolean): string | undefined {
   if (!online) return myTitles(p)[0];
@@ -146,6 +151,9 @@ export function tourneyView(host: TourneyHost): HTMLElement {
   return K.h('div.tn', {},
     v.warp ? testerBar(host) : null,
     ...pending.map(c => resultCard(host, c)),
+    hasArt('tourney_king') ? K.h('div.panel.tn-king', {}, kingFace('tn-kimg'),
+      K.h('div', {}, K.h('div.tn-kq', {}, '“อัศวินผู้กล้าแห่งนคร จงส่งทีมของเจ้ามาประลองต่อหน้าเรา”'),
+        K.h('div.dim', {}, 'แข่งแพ้คัดออก • แชมป์ได้ฉายา ถ้วยรางวัล และธงโบกสะบัดหน้าหอคอยวิญญาณ'))) : null,
     K.h('div.tn-cards', {}, ...focus.map(c => tierCard(host, v, c))),
     champsPanel(host, v),
     rulesPanel());
@@ -216,6 +224,7 @@ function resultModal(host: TourneyHost, c: TCard) {
   const r = c.result!;
   const champ = r.place === 'champion';
   host.openModal(() => K.h(`div.tn-done.p-${r.place}`, {},
+    champ ? pic('tourney_trophy', 'tn-trophy') : null,
     K.h('h2', {}, champ ? `🏆 คุณคือแชมป์${TOURNEY.tiers[c.tier].th}!` : `${TOURNEY.tiers[c.tier].th}: ${PLACE_TH[r.place]}`),
     champ ? K.h('div.tn-crowned', {}, 'ได้รับฉายา ', titleTag(TOURNEY.tiers[c.tier].title), ' — ธงของคุณโบกสะบัดหน้าหอคอยแล้ว') : null,
     K.h('div.dim', {}, 'รางวัลเข้าคลังแล้ว:'),
@@ -227,7 +236,7 @@ function resultModal(host: TourneyHost, c: TCard) {
 
 function champsPanel(host: TourneyHost, v: TourneyView): HTMLElement {
   return K.h('div.panel.tn-champs', {},
-    K.h('h3', {}, 'ผู้ครองฉายาแห่งนคร'),
+    K.h('h3', {}, pic('tourney_trophy', 'tn-h3cup'), 'ผู้ครองฉายาแห่งนคร'),
     K.h('div.tn-holders', {}, ...TIERS.map(t => {
       const c = v.champs.find(x => x.tier === t);
       return K.h('div.tn-hold', {},
@@ -316,7 +325,9 @@ function picker(host: TourneyHost, c: TCard) {
     const tp = teamPower(p, sheet);
     const why = signupBlock(p, sheet);
     return K.h('div.ar-pick.tn-pick', {},
-      K.h('h2', {}, `${TIER_ICON[c.tier]} ส่งทีมเข้า${T.th}`),
+      K.h('div.tn-phead', {}, kingFace('tn-pking'), K.h('div', {},
+        K.h('h2', {}, `${TIER_ICON[c.tier]} ส่งทีมเข้า${T.th}`),
+        hasArt('tourney_king') ? K.h('div.tn-kq', {}, '“จงเลือกอัศวินที่ดีที่สุดของเจ้า”') : null)),
       K.h('div.dim', {}, `ปิดรับสมัคร ${dayClock(c.lockAt)} • ทีมจะถูกบันทึกไว้ตอนกดส่ง (ส่งใหม่ได้จนปิดรับสมัคร)`),
       K.h('div.tn-pp', {}, K.h('b', {}, 'พลังทีม '), K.h('span.ar-pow', {}, '⚔ ', tp.total.toLocaleString('en-US'))),
       K.h('div.form', {},
@@ -357,7 +368,7 @@ function bracketView(host: TourneyHost, v: TourneyView, c: TCard): HTMLElement {
         const e: TEntrantView = ent[slot];
         const won = m.w === side, lost = m.w !== undefined && m.w !== side;
         return K.h('div.tn-row' + (won ? '.won' : '') + (lost ? '.lost' : '') + (onPath(slot) ? '.you' : ''), { title: `${e.name} • มือวาง ${e.seed} • ⚔ ${e.power.toLocaleString('en-US')}` },
-          K.h('span.tn-seed', {}, e.seed), shield(e.house, 16), K.h('span.tn-nm', {}, short(e.name)), e.title ? K.h('span.tn-tt', {}, '♛') : null,
+          K.h('span.tn-seed', {}, e.seed), shield(e.house, 16), K.h('span.tn-nm', {}, short(e.name)), e.title ? K.h('span.tn-tt', {}, pic('tourney_title_crest', 'tn-crest') ?? '♛') : null,
           m.w !== undefined ? K.h('span.tn-hp', {}, `${Math.round((side ? m.hpB! : m.hpA!) * 100)}%`) : K.h('span.tn-pw', {}, e.power.toLocaleString('en-US')));
       };
       const mine = onPath(m.a) || onPath(m.b);
@@ -368,7 +379,7 @@ function bracketView(host: TourneyHost, v: TourneyView, c: TCard): HTMLElement {
     })));
   };
   const champ = b.revealed >= b.rounds ? v.champs.find(x => x.tid === c.tid) ?? v.hall.find(x => x.tid === c.tid) : undefined;
-  return K.h('div.tn-br', {},
+  return K.h('div.tn-br' + (hasArt('tourney_bracket_bg') ? '.painted' : ''), {},
     K.h('div.tn-bar', {},
       K.h('button', { onclick: () => { S.mode = 'home'; host.render(); } }, '‹ กลับ'),
       K.h('b', {}, `${TIER_ICON[c.tier]} ${T.th} • ${shortDate(c.startAt)}`),
@@ -392,6 +403,7 @@ export function tourneyWatched(host: TourneyHost, m: TMatchInit) { S.mode = 'bra
 type StdSize = 'tower' | 'mini' | 'big' | 'side';
 /** the standard of a champion (or the empty one of a tier): painted pole + cloth, the title on the ribbon, the lead knight, the name on the plinth */
 export function standardEl(c: Champion | undefined, tier: Tier, size: StdSize, extra?: { empty?: string; foot?: string }): HTMLElement {
+  if (hasArt('tourney_banner_champion')) return standardArt(c, tier, size, extra);
   const pole = document.createElement('canvas'), cloth = document.createElement('canvas');
   pole.className = 'std-pole'; cloth.className = 'std-cloth-cv';
   const house: House = c?.house ?? { c1: '#1a2140', c2: '#6a6450', crest: 'crown' };
@@ -415,6 +427,34 @@ export function standardEl(c: Champion | undefined, tier: Tier, size: StdSize, e
   };
   requestAnimationFrame(paint);
   if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => paint()); ro.observe(el); }
+  return el;
+}
+
+/** the painted champion's banner (art/iso_src/tourney_banner_champion.png, 256x512): the lead knight stands in its empty middle panel
+ *  on the house's colours, the title sits on the purple band under it and the name on a plaque over the pole. The panel's place
+ *  on the picture (fractions of its width and height) is measured on the packed image. */
+const BANNER = { panel: { l: 0.30, r: 0.70, t: 0.295, b: 0.53 }, band: { t: 0.545, b: 0.635 }, plaque: { t: 0.79, b: 0.905 } };
+function standardArt(c: Champion | undefined, tier: Tier, size: StdSize, extra?: { empty?: string; foot?: string }): HTMLElement {
+  const house: House = c?.house ?? { c1: '#1a2140', c2: '#6a6450', crest: 'crown' };
+  const knightEl = c?.lead && CLASSES[c.lead.classId] ? idleSprite(CLASSES[c.lead.classId].sprite, 96) : null;
+  const P = BANNER.panel, B = BANNER.band, Q = BANNER.plaque;
+  const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+  const panel = K.h('div.sa-panel', { style: `left:${pct(P.l)};right:${pct(1 - P.r)};top:${pct(P.t)};bottom:${pct(1 - P.b)}` },
+    knightEl ? K.h('div.sa-knight', {}, knightEl) : K.h('div.sa-ghost', {}, c ? '' : '?'));
+  const box = K.h('div.sa-box', {},
+    K.h('img.sa-img', { src: '/ui-art/tourney_banner_champion.webp', alt: '' }),
+    panel,
+    K.h('div.sa-rib', { style: `top:${pct(B.t)};bottom:${pct(1 - B.b)}` }, c ? c.title : (extra?.empty ?? 'ธงว่าง')),
+    K.h('div.sa-plaque', { style: `top:${pct(Q.t)};bottom:${pct(1 - Q.b)}` }, K.h('b', {}, c ? c.name : 'รอผู้ชนะ'), extra?.foot ? K.h('span', {}, extra.foot) : null));
+  const el = K.h(`div.std.std-art.std-${size}.std-${tier}` + (c ? '' : '.empty'), { style: `--c1:${house.c1};--c2:${house.c2}`, title: c ? `${c.name} • ${c.title}` : '' }, box);
+  const fit = () => {
+    if (!knightEl) return;
+    const w = panel.clientWidth, h = panel.clientHeight;
+    if (!w || !h) return;
+    knightEl.style.transform = `scale(${Math.min(w * 1.25, h * 1.15) / 96})`;
+  };
+  requestAnimationFrame(fit);
+  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => fit()); ro.observe(el); }
   return el;
 }
 
@@ -447,7 +487,7 @@ function heraldStrip(host: TourneyHost, v: TourneyView | undefined): HTMLElement
   const line = her.length ? her.map(c => `📯 ราชาประกาศ: ${c.name} คว้าชัย${TOURNEY.tiers[c.tier].th} ได้รับฉายา “${c.title}”!`).join('   ✦   ') : '';
   return K.h('div.ht-herald' + (line ? '.on' : ''), {},
     chip,
-    line ? K.h('div.hh-run', { onclick: () => proclaim(host, her[0], false) }, K.h('div.hh-text', { style: `--len:${line.length}` }, line, K.h('span', { 'aria-hidden': 'true' }, '   ✦   ' + line))) : null);
+    line ? K.h('div.hh-run' + (hasArt('tourney_herald_scroll') ? '.painted' : ''), { onclick: () => proclaim(host, her[0], false) }, K.h('div.hh-text', { style: `--len:${line.length}` }, line, K.h('span', { 'aria-hidden': 'true' }, '   ✦   ' + line))) : null);
 }
 function chipEl(host: TourneyHost, v: TourneyView | undefined): HTMLElement | null {
   if (!v) return null;
@@ -484,11 +524,11 @@ export function proclaim(host: TourneyHost, c: Champion, auto: boolean) {
   markSeen(c.tid);
   const T = TOURNEY.tiers[c.tier];
   host.openModal(() => K.h(`div.tn-decree.t-${c.tier}`, {},
-    K.h('div.dc-head', {}, K.h('span.dc-tr', {}, '📯'), K.h('div', {}, K.h('div.dc-k', {}, 'ราชโองการ'), K.h('div.dc-s', {}, `ประกาศผล${T.th}`)), K.h('span.dc-tr.r', {}, '📯')),
+    K.h('div.dc-head' + (hasArt('tourney_herald_scroll') ? '.painted' : ''), {}, hasArt('tourney_herald_scroll') ? null : K.h('span.dc-tr', {}, '📯'), K.h('div', {}, K.h('div.dc-k', {}, 'ราชโองการ'), K.h('div.dc-s', {}, `ประกาศผล${T.th}`)), hasArt('tourney_herald_scroll') ? null : K.h('span.dc-tr.r', {}, '📯')),
     K.h('div.dc-body', {},
       standardEl(c, c.tier, 'big'),
       K.h('div.dc-text', {},
-        K.h('p.dc-lead', {}, 'ราชาแห่งนครประกาศแก่ไพร่ฟ้าและอัศวินทั้งปวง:'),
+        K.h('div.dc-kingrow', {}, kingFace('dc-king'), K.h('p.dc-lead', {}, 'ราชาแห่งนครประกาศแก่ไพร่ฟ้าและอัศวินทั้งปวง:')),
         K.h('div.dc-name', {}, c.name, c.you ? K.h('span.tag.ok', {}, 'คุณ') : null),
         K.h('p', {}, `คว้าชัยใน${T.th} เมื่อ ${dayClock(c.at)} ด้วยพลังทีม ⚔ ${c.power.toLocaleString('en-US')}`),
         K.h('p', {}, 'ขอมอบฉายา ', titleTag(c.title), ' แก่ผู้ชนะ'),

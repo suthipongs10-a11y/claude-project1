@@ -1,0 +1,54 @@
+{
+ "backdrops": {
+  "iso_city_square": [
+   1920,
+   1080
+  ],
+  "iso_colosseum_final": [
+   1920,
+   1080
+  ],
+  "iso_colosseum_night": [
+   1920,
+   1080
+  ],
+  "iso_colosseum_royal": [
+   1920,
+   1080
+  ],
+  "iso_escort_road": [
+   1920,
+   1080
+  ],
+  "iso_trial_hall": [
+   1920,
+   1080
+  ]
+ },
+ "props": {
+  "iso_prop_banner_crimson": [
+   96,
+   192
+  ],
+  "iso_prop_banner_gold": [
+   96,
+   192
+  ],
+  "iso_prop_brazier": [
+   96,
+   192
+  ],
+  "iso_prop_gate": [
+   256,
+   256
+  ],
+  "iso_prop_royal_box": [
+   384,
+   256
+  ],
+  "iso_prop_wagon": [
+   256,
+   256
+  ]
+ }
+}

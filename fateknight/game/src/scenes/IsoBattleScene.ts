@@ -14,6 +14,12 @@ import { KIT_PAL, asFamily } from './FxKit';
 import { SKILL_TH } from './barks';
 import { facingAnim, type Facing } from './isoFacing';
 import { sheetMeta } from './sheets';
+import { cartOf, isEscort, type EscortState } from '../core/field/escort';
+import { isFieldQuest, questAdvance, type QuestBattle } from '../core/questBattle';
+import { ESCORT_GRADE_TH, escortGrade } from '../game/quests';
+import { paintCitySquare, paintEscortRoad, paintFloorMarks, type FloorMarks } from './isoBackdrops';
+import { CART_ART, cartKey, paintCart, type CartCargo } from './isoCart';
+import { hasPainted, hasProp, paintedFile, paintedKey, propFile, type IsoBackdrop, type IsoProp } from './isoArt';
 
 /**
  * The iso arena (stage-1 prototype; the sim is core/field/field.ts). A fixed camera over a diamond floor drawn by code
@@ -25,6 +31,12 @@ import { sheetMeta } from './sheets';
  * in crimson: foot rings and HP bars in the team colours, the HUD's two rows of cards (gold / crimson frames), a plate
  * at the bottom with both names and a tug-of-war bar of the HP shares (who is winning), the colosseum backdrop
  * (scenes/colosseum.ts), a winner banner, and a skip button (the result is already fixed by the seed).
+ *
+ * Quest (an iso escort, core/field/escort.ts; the state is a field quest): the cart drawn by code (scenes/isoCart.ts)
+ * with live crisp lantern flames and its own HP plate, the convoy's road ahead marked with arrows to the exit, the
+ * objective and the wave / kill plate, the forest-road or city-gate backdrop (scenes/isoBackdrops.ts), the quest's
+ * own result (why it ended, the cart's HP left and its grade). Watch only: no exit, no skip; the knights who fall are
+ * injured (the HUD says so). Any backdrop may be a painted file instead (scenes/isoArt.ts).
  */
 export interface IsoSide { name: string; rating: number; league: number; power: number; /** replaces the league line (tournament: house and seed) */ tag?: string }
 export interface IsoInit {
@@ -89,6 +101,8 @@ interface View {
   words: Record<string, number>;
   /** ailments the unit carries (status words pop only when one lands fresh) */
   on: Set<string>;
+  /** the escort's cart (drawn by code, no animation) and the crisp pieces riding on it: [image, dx, dy] */
+  cart?: { cargo: CartCargo; bits: [Phaser.GameObjects.Image, number, number][]; ghost: Phaser.GameObjects.Image };
 }
 
 interface Burst { img: Phaser.GameObjects.Image; free: boolean }
@@ -129,6 +143,11 @@ export class IsoBattleScene extends Phaser.Scene {
   private leaving = false;
   private pvp = false;
   private tug?: { names: Phaser.GameObjects.Text[]; pct: Phaser.GameObjects.Text[] };
+  /** an iso escort quest (null otherwise) */
+  private esc: (EscortState & QuestBattle) | null = null;
+  private goalT?: Phaser.GameObjects.Text;
+  private cartT?: Phaser.GameObjects.Text;
+  private cartS = '';
 
   constructor() { super('iso'); }
 
@@ -137,11 +156,41 @@ export class IsoBattleScene extends Phaser.Scene {
     this.bannerQ = []; this.bannerUntil = 0; this.leaving = false;
     this.pvp = !!data.pvp;
     this.tug = undefined;
+    this.esc = isEscort(data.state) && isFieldQuest(data.state) ? (data.state as unknown as EscortState & QuestBattle) : null;
+    // text objects of a previous run were destroyed with its scene: never write to them again
+    this.goalT = undefined; this.cartT = undefined; this.roadT = undefined; this.bossT = undefined;
+    this.cartS = ''; this.waveS = ''; this.killS = '';
+  }
+
+  /** the painted props this fight may use: the escort's wagon and the convoy's exit gate; on a painted backdrop the team
+   *  banners beside a duel's two sides and braziers at the corners of the trial hall / city square */
+  private props(): IsoProp[] {
+    const out: IsoProp[] = [];
+    if (this.esc) { out.push('iso_prop_wagon'); if (this.esc.escort.mode === 'convoy') out.push('iso_prop_gate'); }
+    const b = this.backdrop();
+    if (hasPainted(b)) {
+      if (this.pvp) out.push('iso_prop_banner_gold', 'iso_prop_banner_crimson');
+      if (b === 'iso_trial_hall' || b === 'iso_city_square') out.push('iso_prop_brazier');
+    }
+    return out.filter(hasProp);
+  }
+  private prop(n: IsoProp) { return hasProp(n) && this.textures.exists(n); }
+
+  /** which backdrop this fight stands on (a painted file may replace the code painting: scenes/isoArt.ts) */
+  private backdrop(): IsoBackdrop {
+    if (this.esc) return this.esc.quest.spec.field?.backdrop === 'gate' ? 'iso_city_square' : 'iso_escort_road';
+    const t = this.init0.pvp?.tourney;
+    if (t) return t.final ? 'iso_colosseum_final' : 'iso_colosseum_royal';
+    return this.pvp ? 'iso_colosseum_night' : 'iso_trial_hall';
   }
 
   preload() {
     const ids = new Set(this.init0.state.units.filter(u => !u.minion && CLASSES[u.defId]).map(u => u.defId));
     for (const id of ids) if (!this.textures.exists(`dex_${id}`)) this.load.image(`dex_${id}`, `assets/dex/${id}.webp`);
+    // the painted backdrop this fight stands on (only that one) and the props it sets on the floor (scenes/isoArt.ts)
+    const art = paintedFile(this.backdrop());
+    if (art && !this.textures.exists(art[0])) this.load.image(art[0], art[1]);
+    for (const n of this.props()) { const f = propFile(n); if (f && !this.textures.exists(f[0])) this.load.image(f[0], f[1]); }
     this.load.once('complete', () => {
       for (const id of ids) if (this.textures.exists(`dex_${id}`)) this.textures.get(`dex_${id}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
     });
@@ -164,7 +213,9 @@ export class IsoBattleScene extends Phaser.Scene {
     this.world.add([this.gnd, this.fxg, this.bars]);
     this.shadowTexture();
 
-    this.hud = new BattleHud(this, this.ui, this.st, { title: this.init0.title, sub: this.init0.sub, ...(this.pvp ? { safe: true, fallenWord: 'บาดเจ็บ' } : {}),
+    const cargoId = this.esc?.escort.cargo;
+    this.hud = new BattleHud(this, this.ui, this.st, { title: this.init0.title, sub: this.init0.sub, ...(this.pvp || this.esc ? { safe: true, fallenWord: 'บาดเจ็บ' } : {}),
+      ...(cargoId ? { skip: (u: Unit) => u.id === cargoId } : {}),
       onPause: () => this.togglePause(), onSpeed: n => this.setSpeed(n) });
     this.buildPlates();
     this.input.keyboard?.on('keydown-SPACE', () => this.togglePause());
@@ -178,6 +229,7 @@ export class IsoBattleScene extends Phaser.Scene {
     audio.music('battle');
     for (const u of this.st.units) if (u.alive) this.view(u);
     this.banner(this.init0.title, this.init0.sub, '#f6dc94');
+    if (this.esc) this.banner(this.goal(), this.esc.escort.mode === 'convoy' ? 'ศัตรูจะซุ่มโจมตีจากข้างทาง' : `ศัตรูบุก ${this.st.field.waves.length} ระลอก`, '#ffe9a0');
     this.fighting = false;
     this.time.delayedCall(900, () => { this.fighting = true; });
   }
@@ -209,13 +261,15 @@ export class IsoBattleScene extends Phaser.Scene {
     this.anims.globalTimeScale = scale || 0.0001;
     this.tweens.timeScale = scale || 0.0001;
     if (this.fighting && !this.paused && this.st.phase !== 'done') {
-      const ev = fieldAdvance(this.st, Math.min(0.1, deltaMs / 1000) * this.speed, this.carry);
+      const step = Math.min(0.1, deltaMs / 1000) * this.speed;
+      const ev = this.esc ? (questAdvance(this.esc, step, this.carry) as FieldEvent[]) : fieldAdvance(this.st, step, this.carry);
       for (const e of ev) this.handle(e);
       if ((this.st.phase as string) === 'done') {
         this.fighting = false;
         const win = this.st.result === 'win';
         audio.play(win ? 'win' : 'loss', 0.3);
         const f = this.st.field;
+        if (this.esc) { this.questResult(); this.time.delayedCall(3400, () => this.leave()); return; }
         if (this.pvp) this.winnerBanner();
         else this.banner(win ? 'ชนะ! เคลียร์ทุกคลื่น' : f.ended === 'time' ? 'หมดเวลา' : 'ทีมล้มทั้งหมด', `ล้มศัตรู ${f.kills}/${f.total} • ${Math.floor(this.st.time)} วินาที`, win ? '#ffe9a0' : '#ff8a8a');
         this.time.delayedCall(this.pvp ? 3200 : 2600, () => this.leave());
@@ -235,6 +289,24 @@ export class IsoBattleScene extends Phaser.Scene {
   // ------------------------------------------------------------------ floor
   /** the floor, its slab and the corner braziers, painted once onto a canvas at screen resolution (crisp at zoom 2) */
   private buildFloor() {
+    const name = this.backdrop();
+    if (hasPainted(name) && this.textures.exists(paintedKey(name))) {
+      // a painted backdrop (scenes/isoArt.ts): the whole canvas, its lights painted in; the game's own floor marks over it
+      this.textures.get(paintedKey(name)).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.world.add(this.add.image(0, 0, paintedKey(name)).setOrigin(0).setDisplaySize(640, 360).setDepth(-1000));
+      const kind: FloorMarks = this.esc ? (this.esc.escort.mode === 'convoy' ? 'road' : 'gate') : this.pvp ? 'pvp' : 'trial';
+      const k = 2, geo = { W: 1280, H: 720, L, P: (x: number, y: number): [number, number] => [SX(x, y) * k, SY(x, y) * k], rx: (r: number) => RX(r) * k, ry: (r: number) => RY(r) * k };
+      const cv = document.createElement('canvas');
+      cv.width = geo.W; cv.height = geo.H;
+      paintFloorMarks(cv.getContext('2d')!, geo, kind, this.esc?.escort.path);
+      const mk = 'iso_marks';
+      if (this.textures.exists(mk)) this.textures.remove(mk);
+      this.textures.addCanvas(mk, cv);
+      this.world.add(this.add.image(0, 0, mk).setOrigin(0).setScale(0.5).setDepth(-999));
+      this.floorProps();
+      return;
+    }
+    if (this.esc) return this.buildEscortFloor();
     if (this.pvp) return this.buildColosseum();
     const key = 'iso_floor';
     if (!this.textures.exists(key)) {
@@ -360,6 +432,90 @@ export class IsoBattleScene extends Phaser.Scene {
     }
   }
 
+  /** painted props on the floor: the convoy's exit gate, team banners by a duel's two sides, braziers at the corners */
+  private floorProps() {
+    const put = (n: IsoProp, x: number, y: number, h: number, depth = y) => {
+      if (!this.prop(n)) return;
+      const img = this.add.image(x, y, n).setOrigin(0.5, 1);
+      img.setScale(h / img.height).setDepth(depth);
+      this.world.add(img);
+    };
+    const e = this.esc?.escort;
+    if (e?.mode === 'convoy' && e.path) {
+      const end = e.path[e.path.length - 1];
+      put('iso_prop_gate', SX(end[0], end[1]) + 34, SY(end[0], end[1]) + 14, 78);
+    }
+    if (!hasPainted(this.backdrop())) return;
+    const lx = SX(0, L), rx = SX(L, 0), y = SY(0, L);
+    if (this.pvp) { put('iso_prop_banner_gold', lx + 14, y - 20, 50, -950); put('iso_prop_banner_crimson', rx - 14, y - 20, 50, -950); }
+    else if (!this.esc || e?.mode === 'hold') { put('iso_prop_brazier', lx + 4, y + 6, 46); put('iso_prop_brazier', rx - 4, y + 6, 46); }
+  }
+
+  /** an escort's backdrop: the forest road (convoy) or the city gate square (hold), painted once; live crisp flames on
+   *  its lanterns and torches */
+  private buildEscortFloor() {
+    const esc = this.esc!;
+    const road = esc.escort.mode === 'convoy' && esc.escort.path ? esc.escort.path : undefined;
+    const key = road ? 'iso_escort_road' : 'iso_city_square';
+    const k = 2;
+    const geo = { W: 1280, H: 720, L, P: (x: number, y: number): [number, number] => [SX(x, y) * k, SY(x, y) * k], rx: (r: number) => RX(r) * k, ry: (r: number) => RY(r) * k };
+    const cv = document.createElement('canvas');
+    cv.width = geo.W; cv.height = geo.H;
+    // the road follows this fight's own path, so it is painted for each fight (a few ms)
+    const flames = road ? paintEscortRoad(cv.getContext('2d')!, geo, road) : paintCitySquare(cv.getContext('2d')!, geo);
+    if (this.textures.exists(key)) this.textures.remove(key);
+    this.textures.addCanvas(key, cv);
+    this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.world.add(this.add.image(0, 0, key).setOrigin(0).setScale(0.5).setDepth(-1000));
+    const ADD = Phaser.BlendModes.ADD;
+    for (const [px, py] of flames) {
+      for (let i = 0; i < 2; i++) {
+        const tg = this.add.image(px / k + (i ? 0 : 0.6), py / k + 1, crispKey('tongue')).setOrigin(0.5, 1).setBlendMode(ADD)
+          .setTint(i ? 0xffc060 : 0xff7a28).setScale(crispScale(this, 'tongue', i ? 3.5 : 5)).setDepth(-900);
+        this.world.add(tg);
+        this.tweens.add({ targets: tg, scaleY: tg.scaleY * (1.25 + i * 0.1), scaleX: tg.scaleX * 0.85, duration: 170 + i * 60, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      }
+    }
+  }
+
+  /** the escort's cart: its texture drawn by code once per cargo (scenes/isoCart.ts) */
+  private cartView(v: View, u: Unit) {
+    void u;
+    const cargo = (this.esc!.quest.spec.field?.cargo ?? 'wagon') as CartCargo;
+    // the painted wagon (iso_prop_wagon) when packed, else the code-drawn cart of this cargo (scenes/isoCart.ts)
+    const painted = this.prop('iso_prop_wagon');
+    const key = painted ? 'iso_prop_wagon' : cartKey(cargo), art = painted ? { w: 256, h: 256, ax: 128, ay: 250, flames: [] as [number, number][], gems: undefined } : CART_ART[cargo];
+    if (!this.textures.exists(key)) { this.textures.addCanvas(key, paintCart(cargo)); this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR); }
+    const sc = painted ? 0.27 : 0.5;
+    v.sheet = key; v.scale = sc; v.h = art.ay * sc + 4;
+    v.spr.stop();
+    v.spr.setTexture(key).setScale(sc).setAlpha(1).setVisible(true).setFlipX(false).setAngle(0).setTintMode(Phaser.TintModes.MULTIPLY).clearTint();
+    v.spr.setOrigin(art.ax / art.w, art.ay / art.h);
+    v.shadow.setVisible(true).setAlpha(1).setScale(RX(34) / 30, RY(26) / 14);
+    v.ring.setVisible(true).setTint(0xffd060).setAlpha(0.9).setScale(RX(38) / 29, RY(38) / 13);
+    const ADD = Phaser.BlendModes.ADD;
+    const bits: [Phaser.GameObjects.Image, number, number][] = [];
+    for (const [dx, dy] of art.flames) {
+      for (let i = 0; i < 2; i++) {
+        const tg = this.add.image(0, 0, crispKey('tongue')).setOrigin(0.5, 1).setBlendMode(ADD).setTint(i ? 0xffd070 : 0xff8a30)
+          .setScale(crispScale(this, 'tongue', i ? 2.2 : 3.2));
+        this.world.add(tg);
+        this.tweens.add({ targets: tg, scaleY: tg.scaleY * (1.3 + i * 0.1), scaleX: tg.scaleX * 0.8, duration: 150 + i * 70, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        bits.push([tg, dx, dy]);
+      }
+    }
+    for (const [dx, dy] of art.gems ?? []) {
+      const sp = this.add.image(0, 0, crispKey('spark')).setBlendMode(ADD).setTint(0x9ff0ff).setScale(crispScale(this, 'spark', 5)).setAlpha(0);
+      this.world.add(sp);
+      this.tweens.add({ targets: sp, alpha: 1, angle: 45, duration: 380, yoyo: true, repeat: -1, repeatDelay: 900 + dx * 40, delay: (dx + 20) * 50 });
+      bits.push([sp, dx, dy]);
+    }
+    // a silhouette over the crowd when bodies in front hide the cart (it stays readable in a melee round it)
+    const ghost = this.add.image(0, 0, key).setScale(sc).setOrigin(art.ax / art.w, art.ay / art.h).setTintMode(Phaser.TintModes.FILL).setTint(0xffe9a0).setAlpha(0).setDepth(9400);
+    this.world.add(ghost);
+    v.cart = { cargo, bits, ghost };
+  }
+
   private shadowTexture() {
     if (this.textures.exists('iso_shadow')) return;
     const cv = document.createElement('canvas');
@@ -401,6 +557,12 @@ export class IsoBattleScene extends Phaser.Scene {
     v.id = u.id; v.sheet = sheet; v.anim = ''; v.key = ''; v.lockUntil = 0; v.dead = false; v.deadAt = 0; v.act = undefined; v.jx = 0; v.jy = 0;
     v.side = u.side; v.boss = u.boss; v.elite = !!u.elite; v.minion = !!u.minion; v.words = {}; v.on.clear();
     v.knight = !!u.knightUuid && !u.minion;
+    v.cart = undefined;
+    if (this.esc && u.id === this.esc.escort.cargo) {
+      this.cartView(v, u);
+      this.views.set(u.id, v);
+      return v;
+    }
     v.scale = u.boss ? 0.62 : u.elite ? 0.78 : v.knight ? 0.64 : 0.56;
     v.h = Math.max(20, (meta.pivot[1] - meta.cell * (u.boss ? 0.22 : 0.3)) * v.scale);
     v.spr.setTexture(sheet, 0).setScale(v.scale).setAlpha(1).setVisible(true).setTintMode(Phaser.TintModes.MULTIPLY).clearTint();
@@ -432,6 +594,7 @@ export class IsoBattleScene extends Phaser.Scene {
   private hasAnim(v: View, anim: string) { return !!SPRITES[v.sheet]?.anims[anim]; }
 
   private playAnim(v: View, u: Unit, anim: string, force = false) {
+    if (v.cart) return;
     if (!this.hasAnim(v, anim)) anim = anim === 'attack2' || anim === 'skill' || anim === 'cast' || anim === 'ult' ? 'attack' : 'idle';
     const fa = facingAnim(this.anims, v.sheet, anim, (u.dir ?? 'SE') as Facing);
     v.spr.setFlipX(fa.flip);
@@ -470,6 +633,8 @@ export class IsoBattleScene extends Phaser.Scene {
         v.dead = true; v.deadAt = now;
         this.playAnim(v, u, 'death', true);
         v.ring.setVisible(false);
+        // the cart is wrecked where it stands: darkened, tipped, its lanterns out
+        if (v.cart) { v.spr.setTint(0x5a4a44).setAngle(-9); for (const [b] of v.cart.bits) b.setVisible(false); }
       }
       // jumps ease in from where the unit was drawn
       v.jx *= 0.82; v.jy *= 0.82;
@@ -477,6 +642,7 @@ export class IsoBattleScene extends Phaser.Scene {
       v.spr.setPosition(x, y).setDepth(y + (v.boss ? 0.5 : 0));
       v.shadow.setPosition(x, y).setDepth(-400);
       v.ring.setPosition(x, y).setDepth(-399);
+      if (v.cart) { this.syncCart(v, u, x, y, now); continue; }
       if (v.dead) continue;
       // a hit flashes a foe white for a blink; a knight reddens (it stays readable while it is being hit)
       const flash = now < v.flashUntil;
@@ -513,12 +679,37 @@ export class IsoBattleScene extends Phaser.Scene {
     }
     // views whose unit is gone (or long fallen) are let go
     for (const v of this.views.values()) {
+      if (v.cart) continue;
       if (v.seen !== fr && !v.dead) { v.dead = true; v.deadAt = now; }
       if (!v.dead) continue;
       const age = now - v.deadAt;
       if (age > 650) { const k = 1 - (age - 650) / 450; v.spr.setAlpha(Math.max(0, k)); v.shadow.setAlpha(Math.max(0, k)); }
       if (age > 1100) this.release(v);
     }
+  }
+
+  /** the cart: its riding pieces, a hit blush, and a wide HP bar with a gold frame over it */
+  private syncCart(v: View, u: Unit, x: number, y: number, now: number) {
+    for (const [b, dx, dy] of v.cart!.bits) b.setPosition(x + dx, y + dy).setDepth(y + 1);
+    // hidden by bodies standing in front of it: show the silhouette over them
+    let cover = 0;
+    for (const o of this.views.values()) if (o !== v && !o.dead && o.y > y && o.y - o.h < y - 6 && Math.abs(o.x - x) < 30) cover++;
+    const ga = v.dead ? 0 : cover >= 2 ? 0.34 : 0;
+    const gh = v.cart!.ghost;
+    gh.setPosition(x, y).setAlpha(gh.alpha + (ga - gh.alpha) * 0.15);
+    if (v.dead) return;
+    const flash = now < v.flashUntil;
+    v.spr.setTint(flash ? 0xffb0a0 : 0xffffff);
+    const pct = Math.max(0, u.hp / u.maxHp);
+    const w = 40, hh = 3.5, bx = Math.round(x - w / 2), by = Math.round(y - v.h - 6);
+    const g = this.bars;
+    g.fillStyle(0x05040a, 0.92).fillRect(bx - 1, by - 1, w + 2, hh + 2);
+    g.fillStyle(pct > 0.5 ? 0x4fbf5c : pct > 0.25 ? 0xe0a830 : 0xd8403a, 1).fillRect(bx, by, w * pct, hh);
+    g.fillStyle(0xffffff, 0.25).fillRect(bx, by, w * pct, 1);
+    if (u.barrier > 0) g.fillStyle(0x7ff3ff, 1).fillRect(bx, by + hh - 0.75, Math.min(w, w * u.barrier / u.maxHp), 0.75);
+    g.lineStyle(0.75, 0xffd060, 1).strokeRect(bx - 1.5, by - 1.5, w + 3, hh + 3);
+    // ticks at the grade marks (80% / 50%)
+    g.fillStyle(0x05040a, 0.9).fillRect(bx + w * 0.8, by, 0.6, hh).fillRect(bx + w * 0.5, by, 0.6, hh);
   }
 
   // ------------------------------------------------------------------ floor shapes
@@ -566,6 +757,7 @@ export class IsoBattleScene extends Phaser.Scene {
   private drawGround() {
     const g = this.gnd.clear();
     const now = this.time.now;
+    if (this.esc) this.drawRoute(g, now);
     // ground zones: a foe's are hazards (red rim), a knight's are the team's (gold rim)
     for (const z of this.st.field.zones) this.drawZone(g, z, now);
     for (const u of this.st.units) {
@@ -612,6 +804,42 @@ export class IsoBattleScene extends Phaser.Scene {
       for (let i = 2; i < b.pts.length; i += 2) fx.lineTo(b.pts[i], b.pts[i + 1]);
       fx.strokePath();
     }
+  }
+
+  /** the convoy's road ahead: gold chevrons from the cart to the exit, marching forward, and the exit's ring; a hold
+   *  marks the ground the cart stands on */
+  private drawRoute(g: Phaser.GameObjects.Graphics, now: number) {
+    const e = this.esc!.escort, c = cartOf(this.esc!);
+    if (e.mode !== 'convoy' || !e.path || !e.len) {
+      if (c?.alive) { const x = SX(c.x, c.y), y = SY(c.x, c.y); g.lineStyle(1, 0xffd060, 0.35 + 0.15 * Math.sin(now / 300)).strokeEllipse(x, y, RX(62) * 2, RY(62) * 2, 48); }
+      return;
+    }
+    const along = e.along ?? 0, step = 26, phase = (now / 1000 * 18) % step;
+    for (let d = along + 34 + phase; d < e.len - 6; d += step) {
+      const p = this.pointOn(e.path, d), k = Math.min(1, (d - along) / 60);
+      const [dx, dy] = p.dir, nx = -dy, ny = dx;
+      const tip = [p.x + dx * 7, p.y + dy * 7], l = [p.x - dx * 3 + nx * 7, p.y - dy * 3 + ny * 7], r = [p.x - dx * 3 - nx * 7, p.y - dy * 3 - ny * 7];
+      g.lineStyle(1.5, 0xffd060, 0.75 * k);
+      g.beginPath(); g.moveTo(SX(l[0], l[1]), SY(l[0], l[1])); g.lineTo(SX(tip[0], tip[1]), SY(tip[0], tip[1])); g.lineTo(SX(r[0], r[1]), SY(r[0], r[1])); g.strokePath();
+    }
+    const end = e.path[e.path.length - 1], ex = SX(end[0], end[1]), ey = SY(end[0], end[1]);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+    g.fillStyle(0xffd060, 0.12 + 0.08 * pulse).fillEllipse(ex, ey, RX(30) * 2, RY(30) * 2, 40);
+    g.lineStyle(1.25, 0xffe9a0, 0.9).strokeEllipse(ex, ey, RX(30) * 2, RY(30) * 2, 40);
+    g.lineStyle(0.75, 0xffe9a0, 0.6).strokeEllipse(ex, ey, RX(30 + 8 * pulse) * 2, RY(30 + 8 * pulse) * 2, 40);
+  }
+  private pointOn(p: [number, number][], d: number) {
+    let left = d;
+    for (let i = 0; i < p.length - 1; i++) {
+      const l = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
+      if (left <= l || i === p.length - 2) {
+        const k = l ? Math.min(1, left / l) : 0;
+        return { x: p[i][0] + (p[i + 1][0] - p[i][0]) * k, y: p[i][1] + (p[i + 1][1] - p[i][1]) * k, dir: [(p[i + 1][0] - p[i][0]) / (l || 1), (p[i + 1][1] - p[i][1]) / (l || 1)] as [number, number] };
+      }
+      left -= l;
+    }
+    const n = p[p.length - 1];
+    return { x: n[0], y: n[1], dir: [1, 0] as [number, number] };
   }
 
   private drawZone(g: Phaser.GameObjects.Graphics, z: Zone, now: number) {
@@ -673,10 +901,10 @@ export class IsoBattleScene extends Phaser.Scene {
         const v = this.views.get(e.unit);
         if (!v || e.amount <= 0) break;
         // a foe blinks white on a heavy blow only (a crowd under fire must not strobe); a knight reddens on every hit
-        if (v.knight || e.crit || e.heavy) v.flashUntil = now + (v.knight ? 110 : 60);
+        if (v.knight || v.cart || e.crit || e.heavy) v.flashUntil = now + (v.knight || v.cart ? 110 : 60);
         const u = this.unit(e.unit);
         if (u && !u.action && now >= v.lockUntil && this.hasAnim(v, 'hit') && (v.knight || v.elite || Math.random() < 0.35)) { this.playAnim(v, u, 'hit', true); v.lockUntil = now + 220; }
-        const knight = v.knight;
+        const knight = v.knight || !!v.cart;
         // PvP: blows on side A in red (your team hurting), on side B in white (yours landing)
         const row = e.dot ? 'hurt' : this.pvp ? (v.side === 'p' ? 'hurt' : e.crit ? 'crit' : 'white') : knight ? 'hurt' : e.crit ? 'crit' : 'white';
         this.number(v, e.amount, row, e.crit || !!e.heavy, !knight && !e.crit && !e.heavy);
@@ -715,6 +943,16 @@ export class IsoBattleScene extends Phaser.Scene {
           audio.play('death');
         }
         if (v?.boss) { this.cameras.main.shake(220, 0.008); audio.play('boom'); }
+        if (v?.cart) { this.cameras.main.shake(260, 0.01); audio.play('boom'); this.burst('ring', v.x, v.y, 0xff5a3a, 60, 480, 1); }
+        break;
+      }
+      case 'quest': {
+        // the quest's own calls (core/questBattle.ts): foes running from a convoy that got through, modifier strikes
+        const v = e.unit ? this.views.get(e.unit) : undefined;
+        if (e.kind === 'flee') { if (v) { this.say(v, 'flee', e.text, '#d8e0f0'); v.dead = true; v.deadAt = now - 300; } break; }
+        if (e.kind === 'info' || e.kind === 'fail') break; // the result plate says it
+        if (v) this.say(v, e.kind, e.text, '#ffd27a', true);
+        else this.banner(e.text, e.sub ?? '', '#ffb070');
         break;
       }
       case 'cast': {
@@ -763,7 +1001,12 @@ export class IsoBattleScene extends Phaser.Scene {
         break;
       }
       case 'zone': if (e.on) { const z = this.st.field.zones.find(x => x.id === e.id); if (z) this.burst('ring', SX(z.x, z.y), SY(z.x, z.y), ZONE_COL[z.status] ?? 0xffffff, RX(z.r) * 2, 300, 1); } break;
-      case 'wave': this.banner(e.boss ? 'คลื่นสุดท้าย — บอสมาแล้ว!' : `คลื่นที่ ${e.n} / ${e.of}`, e.boss ? '' : 'ศัตรูบุกเข้ามาจากขอบลาน', e.boss ? '#ff8a7a' : '#f6dc94'); audio.play(e.boss ? 'phase' : 'telegraph', 0, 0.6); break;
+      case 'wave':
+        if (this.esc) this.banner(e.boss ? 'ระลอกสุดท้าย — หัวหน้ามาแล้ว!' : this.esc.escort.mode === 'convoy' ? `ซุ่มโจมตี! ระลอก ${e.n} / ${e.of}` : `ระลอก ${e.n} / ${e.of}`,
+          this.esc.escort.mode === 'convoy' ? 'ศัตรูโผล่จากข้างทาง — ปกป้องขบวน!' : 'ศัตรูบุกเข้ามาจากขอบลาน', e.boss ? '#ff8a7a' : '#f6dc94');
+        else this.banner(e.boss ? 'คลื่นสุดท้าย — บอสมาแล้ว!' : `คลื่นที่ ${e.n} / ${e.of}`, e.boss ? '' : 'ศัตรูบุกเข้ามาจากขอบลาน', e.boss ? '#ff8a7a' : '#f6dc94');
+        audio.play(e.boss ? 'phase' : 'telegraph', 0, 0.6);
+        break;
       case 'spawn': {
         const u = this.unit(e.unit);
         const v = u ? this.views.get(e.unit) ?? this.view(u) : undefined;
@@ -889,6 +1132,7 @@ export class IsoBattleScene extends Phaser.Scene {
   // ------------------------------------------------------------------ plates and banners (UI camera, 1280x720)
   private buildPlates() {
     if (this.pvp) return this.buildTug();
+    if (this.esc) return this.buildQuestPlates();
     const H = this.scale.height;
     this.plate = this.add.graphics();
     this.ui.add(this.plate);
@@ -902,6 +1146,7 @@ export class IsoBattleScene extends Phaser.Scene {
 
   private updatePlates() {
     if (this.pvp) return this.updateTug();
+    if (this.esc) return this.updateQuestPlates();
     const f = this.st.field;
     const wave = f.wave < 0 ? 'เตรียมพร้อม' : `คลื่น ${f.wave + 1} / ${f.waves.length}${f.waves[f.wave]?.boss ? ' • บอส' : ''}`;
     if (wave !== this.waveS) { this.waveS = wave; this.waveT.setText(wave); }
@@ -916,10 +1161,14 @@ export class IsoBattleScene extends Phaser.Scene {
     // wave progress
     g.fillStyle(0x2a2436, 1).fillRect(20, H - 19, 340, 5);
     g.fillStyle(0xc79a3e, 1).fillRect(20, H - 19, 340 * (f.total ? f.kills / f.total : 0), 4);
-    // the boss's plate, bottom right, while one stands
+    this.bossPlate(g, H - 112);
+  }
+
+  /** the boss's plate, bottom right (above the cart's plate on an escort), while one stands */
+  private bossPlate(g: Phaser.GameObjects.Graphics, by: number) {
     const boss = this.st.units.find(u => u.boss && u.alive);
     if (boss) {
-      const W = this.scale.width, bw = 420, bx = W - bw - 16, by = H - 112;
+      const W = this.scale.width, bw = 420, bx = W - bw - 16;
       if (!this.bossT) { this.bossT = this.add.text(bx + 12, by + 8, '', { fontFamily: FONT, fontSize: '20px', fontStyle: '700', color: '#ffb0a0', stroke: '#04060e', strokeThickness: 4 }); this.ui.add(this.bossT); }
       const name = ENEMIES[boss.defId]?.nameTh ?? boss.name;
       if (this.bossT.text !== name) this.bossT.setText(name);
@@ -934,6 +1183,98 @@ export class IsoBattleScene extends Phaser.Scene {
       g.fillStyle(0x3a3020, 1).fillRect(bx + 12, by + 52, bw - 24, 4);
       g.fillStyle(0xfff0a0, 1).fillRect(bx + 12, by + 52, (bw - 24) * (boss.brk ?? 0) / 100, 4);
     } else this.bossT?.setVisible(false);
+  }
+
+  // ------------------------------------------------------------------ escort quest: objective, waves, the cart, result
+  /** the objective line: get the cart to the gate (convoy) / keep it whole till the last wave (hold) */
+  private goal(): string {
+    const sp = this.esc!.quest.spec, name = sp.field?.name ?? 'เกวียน';
+    return this.esc!.escort.mode === 'convoy' ? `คุ้มกัน${name}ให้ถึงประตู` : `ปกป้อง${name}จนศัตรูหมดทุกระลอก`;
+  }
+
+  /** bottom left: the objective, the wave and the kills; bottom right: the cart's plate (HP, the road left) */
+  private buildQuestPlates() {
+    const W = this.scale.width, H = this.scale.height;
+    this.plate = this.add.graphics();
+    this.ui.add(this.plate);
+    const st = (col: string, size: number, bold = true) => ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: bold ? '700' : '400', color: col, stroke: '#04060e', strokeThickness: 4 });
+    this.goalT = this.add.text(22, H - 112, `🎯 ${this.goal()}`, st('#ffe9a0', 22));
+    this.waveT = this.add.text(22, H - 80, '', st('#f6dc94', 22));
+    this.killT = this.add.text(22, H - 50, '', st('#ece6d6', 19, false));
+    this.cartT = this.add.text(W - 424, H - 112, '', st('#ffe9a0', 21));
+    this.ui.add([this.goalT, this.waveT, this.killT, this.cartT]);
+    // conditions of the writ under the objective, if any (e.g. no falls)
+    if (this.esc!.quest.spec.cond.noDeaths) { const c = this.add.text(22, H - 140, '⚠ ห้ามมีผู้ล้ม', st('#ff9a8a', 18)); this.ui.add(c); }
+  }
+
+  private updateQuestPlates() {
+    const esc = this.esc!, f = this.st.field, e = esc.escort;
+    const W = this.scale.width, H = this.scale.height;
+    const wave = f.wave < 0 ? 'เตรียมพร้อม — ศัตรูกำลังมา' : `ระลอก ${f.wave + 1} / ${f.waves.length}${f.waves[f.wave]?.boss ? ' • หัวหน้า' : ''}`;
+    if (wave !== this.waveS) { this.waveS = wave; this.waveT.setText(wave); }
+    let alive = 0;
+    for (const u of this.st.units) if (u.alive && u.side === 'e' && !u.minion) alive++;
+    const kills = `☠ ล้มศัตรู ${f.kills} / ${f.total}   •   บนลาน ${alive}`;
+    if (kills !== this.killS) { this.killS = kills; this.killT.setText(kills); }
+    const c = cartOf(esc), pct = c?.alive ? Math.max(0, c.hp / c.maxHp) : 0;
+    const road = e.mode === 'convoy' && e.len ? Math.min(1, (e.along ?? 0) / e.len) : -1;
+    const cs = `${esc.quest.spec.field?.name ?? ''}  ${Math.round(pct * 100)}%`;
+    if (cs !== this.cartS) { this.cartS = cs; this.cartT!.setText(cs); }
+    const g = this.plate.clear();
+    // left: objective + waves
+    g.fillStyle(0x04060e, 0.74).fillRoundedRect(10, H - 120, 400, 112, 6);
+    g.lineStyle(1, 0xc79a3e, 0.6).strokeRoundedRect(10, H - 120, 400, 112, 6);
+    g.fillStyle(0x2a2436, 1).fillRect(20, H - 19, 380, 5);
+    g.fillStyle(0xc79a3e, 1).fillRect(20, H - 19, 380 * (f.total ? f.kills / f.total : 0), 4);
+    // right: the cart's plate
+    const bw = 420, bx = W - bw - 16, by = H - 120;
+    g.fillStyle(0x04060e, 0.8).fillRoundedRect(bx, by, bw, 112, 6);
+    g.lineStyle(1.5, 0xffd060, 0.8).strokeRoundedRect(bx, by, bw, 112, 6);
+    g.fillStyle(0x1a1420, 1).fillRect(bx + 12, by + 40, bw - 24, 16);
+    g.fillStyle(pct > 0.5 ? 0x4fbf5c : pct > 0.25 ? 0xe0a830 : 0xd8403a, 1).fillRect(bx + 12, by + 40, (bw - 24) * pct, 16);
+    g.fillStyle(0xffffff, 0.22).fillRect(bx + 12, by + 40, (bw - 24) * pct, 4);
+    // grade marks on the cart's bar (80% clean / 50% fair)
+    g.fillStyle(0xffe9a0, 0.9).fillRect(bx + 12 + (bw - 24) * 0.8 - 1, by + 36, 2, 24).fillRect(bx + 12 + (bw - 24) * 0.5 - 1, by + 36, 2, 24);
+    if (road >= 0) {
+      // the road: how far the convoy has come, the gate at the end
+      g.fillStyle(0x2a2436, 1).fillRect(bx + 12, by + 80, bw - 60, 8);
+      g.fillStyle(0xc79a3e, 1).fillRect(bx + 12, by + 80, (bw - 60) * road, 8);
+      g.fillStyle(0xffe9a0, 1).fillTriangle(bx + 12 + (bw - 60) * road - 5, by + 74, bx + 12 + (bw - 60) * road + 5, by + 74, bx + 12 + (bw - 60) * road, by + 80);
+      g.lineStyle(2, 0xffe9a0, 1).strokeRect(bx + bw - 40, by + 72, 22, 22);
+      g.fillStyle(0xffe9a0, 1).fillRect(bx + bw - 33, by + 80, 8, 14);
+    }
+    this.roadLabel(road, bx, by);
+    this.bossPlate(g, by - 70);
+  }
+  private roadT?: Phaser.GameObjects.Text;
+  private roadLabel(road: number, bx: number, by: number) {
+    const s = road >= 0 ? `เส้นทาง ${Math.round(road * 100)}% → ประตู` : `ยืนหยัดรอบ${this.esc!.quest.spec.field?.name ?? ''}`;
+    if (!this.roadT) { this.roadT = this.add.text(bx + 12, by + 62, '', { fontFamily: FONT, fontSize: '15px', color: '#d8cfae', stroke: '#04060e', strokeThickness: 3 }); this.ui.add(this.roadT); }
+    if (this.roadT.text !== s) this.roadT.setText(s);
+    this.roadT.setPosition(bx + 12, road >= 0 ? by + 58 : by + 66);
+  }
+
+  /** the quest's result: won / failed, why, the cart's HP left and the grade it earned; stays till the scene hands over */
+  private questResult() {
+    const esc = this.esc!, done = esc.quest.done;
+    const win = this.st.result === 'win';
+    const left = done?.left ?? 0;
+    const grade = win ? escortGrade(left) : undefined;
+    this.bannerQ = [];
+    const W = this.scale.width, H = this.scale.height, cy = H * 0.42;
+    const g = this.add.graphics();
+    g.fillStyle(0x04060e, 0.84).fillRect(0, cy - 62, W, 130);
+    g.fillStyle(win ? 0xf0c860 : 0xd8403a, 1).fillRect(0, cy - 62, W, 3).fillRect(0, cy + 65, W, 3);
+    const t = this.add.text(W / 2, cy - 22, win ? 'ภารกิจสำเร็จ!' : 'ภารกิจล้มเหลว', { fontFamily: FONT, fontSize: '44px', fontStyle: '700', color: win ? '#ffe9a0' : '#ff9a9a', stroke: '#04060e', strokeThickness: 7 }).setOrigin(0.5);
+    const name = esc.quest.spec.field?.name ?? '';
+    const sub = `${done?.why ?? ''} • ${name}เหลือ ${Math.round(left * 100)}%`;
+    const s = this.add.text(W / 2, cy + 20, sub, { fontFamily: FONT, fontSize: '22px', color: '#e8e2d0', stroke: '#04060e', strokeThickness: 5 }).setOrigin(0.5);
+    const third = grade ? `★ ${ESCORT_GRADE_TH[grade]} — ได้โบนัสรางวัล` : win ? 'ขบวนบอบช้ำหนัก ไม่ได้โบนัส' : 'ผู้ที่ล้มบาดเจ็บ ไม่มีใครตาย';
+    const s2 = this.add.text(W / 2, cy + 50, third, { fontFamily: FONT, fontSize: '19px', color: grade ? '#ffd860' : '#c8cede', stroke: '#04060e', strokeThickness: 5 }).setOrigin(0.5);
+    const objs = [g, t, s, s2];
+    this.ui.add(objs);
+    for (const o of objs) o.setAlpha(0);
+    this.tweens.add({ targets: objs, alpha: 1, duration: 200 / Math.max(1, this.speed) });
   }
 
   // ------------------------------------------------------------------ PvP: the tug-of-war plate, the winner, skip

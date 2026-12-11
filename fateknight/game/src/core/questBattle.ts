@@ -19,9 +19,15 @@ import { addBuff, addStatus, createBattle, DT, FIGHT_LIMIT, lethal, tick, took, 
 import { CLASSES, ENEMIES, SKILLS } from './data';
 import { rollKnight } from './knight';
 import { Rng, seedState, type RngState } from './rng';
+import { fieldTick, type FieldEvent, type FoeMul } from './field/field';
+import { cartLeft, cartOf, createEscort, escortAfter, escortBefore, escortFlee, escortGoal, escortVerdict, isEscort, type EscortSpec, type EscortState } from './field/escort';
 
 // ------------------------------------------------------------------ catalogue
-export type MissionType = 'hunt' | 'boss' | 'escort' | 'hold' | 'restrict' | 'twin' | 'duel' | 'ritual' | 'cart';
+export type MissionType = 'hunt' | 'boss' | 'escort' | 'hold' | 'restrict' | 'twin' | 'duel' | 'ritual' | 'cart' | 'guard';
+/** the two battle forms a quest can be fought in: the lane (แบบแถว, core/battle.ts) or the iso field (แบบลาน, core/field) */
+export type QuestForm = 'lane' | 'field';
+export const FORM_TH: Record<QuestForm, string> = { lane: 'แบบแถว', field: 'แบบลาน' };
+export const formOf = (spec: Pick<QuestSpec, 'field'>): QuestForm => (spec.field ? 'field' : 'lane');
 
 export interface MissionDef {
   id: MissionType;
@@ -42,6 +48,8 @@ export const MISSIONS: Record<MissionType, MissionDef> = {
   duel: { id: 'duel', name: 'ดวลเดี่ยว', icon: '⚔', art: 'qtype_duel', rule: 'อัศวิน 1 คนดวลกับแชมเปี้ยนตัวต่อตัว' },
   ritual: { id: 'ritual', name: 'หยุดพิธีกรรม', icon: '✶', art: 'qtype_ritual', rule: 'ล้มผู้ประกอบพิธีก่อนพิธีเสร็จ (ศัตรูที่เหลือจะหนี) — พิธีเสร็จเมื่อไร ศัตรูทั้งหมดคลั่งและฟื้น HP' },
   cart: { id: 'cart', name: 'ปกป้องเกวียน', icon: '⛟', art: 'qtype_cart', rule: 'คนขับเกวียนไม่สู้ (ใช้ 1 ช่อง) ศัตรูพุ่งหาเขาตลอด — เขาต้องรอดจนครบเวลา' },
+  // the iso-field escort (core/field/escort.ts): the art reuses the lane escort's medallion until its own is painted
+  guard: { id: 'guard', name: 'คุ้มกันขบวน', icon: '⛟', art: 'qtype_escort', rule: 'สู้บนลาน: ของที่ต้องคุ้มกันไม่สู้ (ไม่ใช้ช่องทีม) โจรบางพวกพุ่งหามัน บางพวกไล่ล่าอัศวิน — มันพัง = ภารกิจล้มเหลว' },
 };
 
 export type ModId = 'frenzy' | 'rot' | 'storm' | 'ironhide' | 'keen' | 'haste' | 'miasma' | 'regen' | 'warded' | 'nodoor' | 'drain' | 'fog';
@@ -150,6 +158,9 @@ export interface QuestSpec {
   champion?: { title: string; hp: number; atk: number };
   mods: ModId[];
   cond: Conditions;
+  /** fought on the iso field (แบบลาน): the escort's cart, road and ambush waves (core/field/escort.ts). `waves` then
+   *  lists each wave's foes for the card only */
+  field?: EscortSpec;
 }
 
 // ------------------------------------------------------------------ runtime
@@ -168,8 +179,8 @@ export interface QuestRt {
   ward?: string;
   ritualist?: string;
   ritualDone?: boolean;
-  /** how it ended (set once) */
-  done?: { won: boolean; why: string };
+  /** how it ended (set once); `left`: an escort's cart HP left (share) when it ended */
+  done?: { won: boolean; why: string; left?: number };
 }
 export type QuestBattle = BattleState & { quest: QuestRt };
 export const isQuestBattle = (s: BattleState): s is QuestBattle => !!(s as Partial<QuestBattle>).quest;
@@ -242,6 +253,7 @@ function foes(spec: QuestSpec, wave: number, seed: string, frenzy: number): Unit
  * writ's owner or, later, a hired contractor); the spec alone decides the foes and rules.
  */
 export function createQuestBattle(spec: QuestSpec, party: PartyMember[], seed: string): QuestBattle {
+  if (spec.field) return createFieldQuest(spec, party, seed);
   const s = createBattle(party, NO_FOES, spec.tier, seed) as QuestBattle;
   s.units.push(...foes(spec, 0, `${seed}|w0`, 0));
   const q: QuestRt = { spec: JSON.parse(JSON.stringify(spec)), wave: 0, rng: seedState(`${seed}|quest`), at: {}, frenzy: 0, kills: 0 };
@@ -259,6 +271,30 @@ export function createQuestBattle(spec: QuestSpec, party: PartyMember[], seed: s
   if (spec.twin) for (const u of s.units) if (u.side === 'e' && u.boss) u.twin = true;
   if (spec.ritual) q.ritualist = s.units.find(u => u.side === 'e' && u.slot === spec.ritual!.slot)?.id;
   if (spec.every) q.next = spec.every;
+  if (has('frenzy')) q.at.frenzy = QMOD.frenzy.every;
+  if (has('miasma')) q.at.miasma = QMOD.miasma.every;
+  if (has('fog')) q.at.fog = QMOD.fog.every;
+  if (has('storm')) q.at.storm = QMOD.storm.min + new Rng(q.rng).next() * (QMOD.storm.max - QMOD.storm.min);
+  s.quest = q;
+  return s;
+}
+
+/** an escort fought on the iso field: the same quest runtime and rules, the field's foes scaled like a wave's (foes()) */
+export type FieldQuest = EscortState & { quest: QuestRt };
+export const isFieldQuest = (s: BattleState): s is FieldQuest => isQuestBattle(s) && isEscort(s);
+function createFieldQuest(spec: QuestSpec, party: PartyMember[], seed: string): FieldQuest {
+  const has = (m: ModId) => spec.mods.includes(m);
+  const foe: FoeMul = {
+    hp: spec.hp * (has('ironhide') ? 1 + QMOD.ironhide.hp : 1), atk: spec.atk * (has('keen') ? 1 + QMOD.keen.atk : 1), ramp: spec.ramp ?? 0,
+    ...(has('haste') ? { speed: QMOD.haste.speed } : {}), ...(has('regen') ? { regen: QMOD.regen.pct } : {}), ...(has('warded') ? { barrier: QMOD.warded.barrier } : {}),
+  };
+  const s = createEscort(spec.field!, party, spec.tier, seed, foe) as FieldQuest;
+  const q: QuestRt = { spec: JSON.parse(JSON.stringify(spec)), wave: 0, rng: seedState(`${seed}|quest`), at: {}, frenzy: 0, kills: 0, ward: s.escort.cargo };
+  for (const u of s.units) {
+    if (u.side !== 'p' || !u.knightUuid) continue;
+    if (has('nodoor')) u.ddCharges = 0;
+    if (has('drain')) u.mod.energy -= QMOD.drain.energy;
+  }
   if (has('frenzy')) q.at.frenzy = QMOD.frenzy.every;
   if (has('miasma')) q.at.miasma = QMOD.miasma.every;
   if (has('fog')) q.at.fog = QMOD.fog.every;
@@ -293,10 +329,71 @@ function spawnWave(s: QuestBattle, ev: BattleEvent[]) {
   ev.push({ t: 'quest', kind: 'wave', text: `ระลอก ${q.wave + 1}/${n}`, sub: q.spec.type === 'hold' || q.spec.type === 'cart' ? 'ศัตรูบุกเพิ่ม!' : 'ไม่มีเวลาพัก!' });
 }
 
+/** the quest's modifiers and the ritual, one tick (the lane and the field alike; `rng` is the quest's own stream) */
+function tickMods(s: QuestBattle, ev: BattleEvent[], rng: Rng) {
+  const q = s.quest, spec = q.spec;
+  const has = (m: ModId) => spec.mods.includes(m);
+  const party = knightsUp(s);
+  // rot: healing received halved for the whole fight (kept on through cleanses)
+  if (has('rot')) for (const u of party) if (!u.statuses.some(x => x.id === 'rot')) {
+    u.statuses.push({ id: 'rot', time: 9999, stacks: 1, power: 0, tick: 1 });
+    ev.push({ t: 'status', unit: u.id, status: 'rot', on: true, stacks: 1 });
+  }
+  if (q.at.frenzy !== undefined && s.time >= q.at.frenzy) {
+    q.at.frenzy += QMOD.frenzy.every;
+    if (q.frenzy < QMOD.frenzy.max) {
+      q.frenzy++;
+      const f = (1 + QMOD.frenzy.atk * q.frenzy) / (1 + QMOD.frenzy.atk * (q.frenzy - 1));
+      for (const u of foesUp(s)) { u.patk = Math.floor(u.patk * f); u.matk = Math.floor(u.matk * f); }
+      ev.push({ t: 'quest', kind: 'frenzy', text: 'ศัตรูคลั่ง!', sub: `พลังโจมตี +${Math.round(QMOD.frenzy.atk * q.frenzy * 100)}%` });
+    }
+  }
+  if (q.at.storm !== undefined && s.time >= q.at.storm) {
+    q.at.storm = s.time + QMOD.storm.min + rng.next() * (QMOD.storm.max - QMOD.storm.min);
+    const pool = knightsUp(s);
+    if (pool.length) {
+      const u = pool[Math.floor(rng.next() * pool.length)];
+      const dmg = Math.max(1, Math.floor(u.maxHp * QMOD.storm.dmg));
+      const soak = Math.min(u.barrier, dmg);
+      u.barrier -= soak;
+      u.hp -= dmg - soak;
+      took(u, dmg - soak);
+      ev.push({ t: 'quest', kind: 'bolt', unit: u.id, text: 'ฟ้าผ่า!' });
+      ev.push({ t: 'damage', unit: u.id, source: u.id, amount: dmg - soak, absorbed: soak, crit: false, hp: Math.max(0, u.hp), heavy: true });
+      lethal(s, u, ev);
+    }
+  }
+  if (q.at.miasma !== undefined && s.time >= q.at.miasma) {
+    q.at.miasma += QMOD.miasma.every;
+    for (const u of knightsUp(s)) addStatus(u, 'poison', QMOD.miasma.every / 3, 1, Math.max(1, Math.floor(u.maxHp * QMOD.miasma.dmg)), ev);
+    ev.push({ t: 'quest', kind: 'miasma', text: 'ม่านพิษ', sub: 'ทั้งทีมติดพิษ' });
+  }
+  if (q.at.fog !== undefined && s.time >= q.at.fog) {
+    q.at.fog += QMOD.fog.every;
+    const pool = knightsUp(s);
+    for (let i = 0; i < QMOD.fog.n && pool.length; i++) {
+      const u = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
+      addStatus(u, 'blind', 1, 1, 0, ev);
+      ev.push({ t: 'quest', kind: 'fog', unit: u.id, text: 'หมอกบังตา' });
+    }
+  }
+  // ritual: the ritualist completes the rite at `sec`: every foe heals and rages for good
+  if (spec.ritual && !q.ritualDone && s.time >= spec.ritual.sec && s.units.some(u => u.id === q.ritualist && u.alive)) {
+    q.ritualDone = true;
+    for (const u of foesUp(s)) {
+      addBuff(u, 'atk', 0.6, 999, undefined, ev);
+      const real = Math.min(Math.floor(u.maxHp * 0.3), u.maxHp - u.hp);
+      if (real > 0) { u.hp += real; ev.push({ t: 'heal', unit: u.id, amount: real, hp: u.hp }); }
+    }
+    ev.push({ t: 'quest', kind: 'ritual', text: 'พิธีกรรมสำเร็จ!', sub: 'ศัตรูทั้งหมดคลั่งและฟื้น HP' });
+  }
+}
+
 /** one engine tick plus the quest's rules. Returns the engine's events and the quest's own. */
 export function questTick(s: QuestBattle): BattleEvent[] {
   const q = s.quest;
   if (s.phase === 'done') return [];
+  if (isFieldQuest(s)) return fieldQuestTick(s);
   const ev = tick(s);
   const spec = q.spec;
   const rng = new Rng(q.rng);
@@ -319,63 +416,7 @@ export function questTick(s: QuestBattle): BattleEvent[] {
     q.next = s.time + (spec.every ?? 20);
   }
 
-  if (s.phase === 'fight') {
-    const has = (m: ModId) => spec.mods.includes(m);
-    const party = knightsUp(s);
-    // rot: healing received halved for the whole fight (kept on through cleanses)
-    if (has('rot')) for (const u of party) if (!u.statuses.some(x => x.id === 'rot')) {
-      u.statuses.push({ id: 'rot', time: 9999, stacks: 1, power: 0, tick: 1 });
-      ev.push({ t: 'status', unit: u.id, status: 'rot', on: true, stacks: 1 });
-    }
-    if (q.at.frenzy !== undefined && s.time >= q.at.frenzy) {
-      q.at.frenzy += QMOD.frenzy.every;
-      if (q.frenzy < QMOD.frenzy.max) {
-        q.frenzy++;
-        const f = (1 + QMOD.frenzy.atk * q.frenzy) / (1 + QMOD.frenzy.atk * (q.frenzy - 1));
-        for (const u of foesUp(s)) { u.patk = Math.floor(u.patk * f); u.matk = Math.floor(u.matk * f); }
-        ev.push({ t: 'quest', kind: 'frenzy', text: 'ศัตรูคลั่ง!', sub: `พลังโจมตี +${Math.round(QMOD.frenzy.atk * q.frenzy * 100)}%` });
-      }
-    }
-    if (q.at.storm !== undefined && s.time >= q.at.storm) {
-      q.at.storm = s.time + QMOD.storm.min + rng.next() * (QMOD.storm.max - QMOD.storm.min);
-      const pool = knightsUp(s);
-      if (pool.length) {
-        const u = pool[Math.floor(rng.next() * pool.length)];
-        const dmg = Math.max(1, Math.floor(u.maxHp * QMOD.storm.dmg));
-        const soak = Math.min(u.barrier, dmg);
-        u.barrier -= soak;
-        u.hp -= dmg - soak;
-        took(u, dmg - soak);
-        ev.push({ t: 'quest', kind: 'bolt', unit: u.id, text: 'ฟ้าผ่า!' });
-        ev.push({ t: 'damage', unit: u.id, source: u.id, amount: dmg - soak, absorbed: soak, crit: false, hp: Math.max(0, u.hp), heavy: true });
-        lethal(s, u, ev);
-      }
-    }
-    if (q.at.miasma !== undefined && s.time >= q.at.miasma) {
-      q.at.miasma += QMOD.miasma.every;
-      for (const u of knightsUp(s)) addStatus(u, 'poison', QMOD.miasma.every / 3, 1, Math.max(1, Math.floor(u.maxHp * QMOD.miasma.dmg)), ev);
-      ev.push({ t: 'quest', kind: 'miasma', text: 'ม่านพิษ', sub: 'ทั้งทีมติดพิษ' });
-    }
-    if (q.at.fog !== undefined && s.time >= q.at.fog) {
-      q.at.fog += QMOD.fog.every;
-      const pool = knightsUp(s);
-      for (let i = 0; i < QMOD.fog.n && pool.length; i++) {
-        const u = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
-        addStatus(u, 'blind', 1, 1, 0, ev);
-        ev.push({ t: 'quest', kind: 'fog', unit: u.id, text: 'หมอกบังตา' });
-      }
-    }
-    // ritual: the ritualist completes the rite at `sec`: every foe heals and rages for good
-    if (spec.ritual && !q.ritualDone && s.time >= spec.ritual.sec && s.units.some(u => u.id === q.ritualist && u.alive)) {
-      q.ritualDone = true;
-      for (const u of foesUp(s)) {
-        addBuff(u, 'atk', 0.6, 999, undefined, ev);
-        const real = Math.min(Math.floor(u.maxHp * 0.3), u.maxHp - u.hp);
-        if (real > 0) { u.hp += real; ev.push({ t: 'heal', unit: u.id, amount: real, hp: u.hp }); }
-      }
-      ev.push({ t: 'quest', kind: 'ritual', text: 'พิธีกรรมสำเร็จ!', sub: 'ศัตรูทั้งหมดคลั่งและฟื้น HP' });
-    }
-  }
+  if (s.phase === 'fight') tickMods(s, ev, rng);
   q.rng = rng.state;
 
   // outcome: the quest's own rules can end a fight the engine would go on with, or turn its result
@@ -395,6 +436,37 @@ export function questTick(s: QuestBattle): BattleEvent[] {
     } else if ((s.phase as string) === 'done') {
       if (s.result === 'win') finish(s, ev, true, spec.type === 'hunt' ? `ล้มครบ ${spec.waves.length} ระลอก` : 'ศัตรูล้มทั้งหมด');
       else finish(s, ev, false, (s.time - (s.clock0 ?? 0)) >= FIGHT_LIMIT ? 'หมดเวลา' : 'ทีมล้มทั้งหมด');
+    }
+  }
+  return ev;
+}
+
+/** an escort on the iso field, one tick: the cart rolls on (convoy), the field ticks, the cart stays on its road, then
+ *  the same modifiers and the escort's verdict (the cart destroyed / every knight down / arrived / held / time) */
+function fieldQuestTick(s: FieldQuest): BattleEvent[] {
+  const q = s.quest, spec = q.spec;
+  const pre: FieldEvent[] = [];
+  escortBefore(s, pre);
+  const ev = [...pre, ...fieldTick(s)] as BattleEvent[];
+  escortAfter(s);
+  const rng = new Rng(q.rng);
+  if (s.phase === 'fight') {
+    tickMods(s, ev, rng);
+    // later ambushes come in with the frenzy reached so far (as a lane wave does)
+    s.field.foe!.atkNow = 1 + QMOD.frenzy.atk * q.frenzy;
+  }
+  q.rng = rng.state;
+  if (!q.done) {
+    const cart = cartOf(s);
+    const fail = (why: string) => { finish(s, ev, false, why); q.done!.left = cartLeft(s); };
+    if (cart && !cart.alive) fail(`${cart.name}ถูกทำลาย`);
+    else if (spec.cond.noDeaths && s.units.some(u => u.side === 'p' && u.knightUuid && !u.alive)) fail('มีอัศวินล้ม (เงื่อนไข: ห้ามมีผู้ล้ม)');
+    else if (!knightsUp(s).length) fail('ทีมล้มทั้งหมด');
+    else if (spec.cond.timeLimit && s.time > spec.cond.timeLimit) fail(`เกินเวลา ${spec.cond.timeLimit} วิ`);
+    else {
+      const v = escortVerdict(s);
+      if (v?.won) { escortFlee(s, ev); finish(s, ev, true, v.why); q.done!.left = cartLeft(s); }
+      else if (v) fail(v.why);
     }
   }
   return ev;
@@ -421,6 +493,7 @@ export function questSimulate(s: QuestBattle, maxSeconds = 600): BattleEvent[] {
 /** the live objective line shown over the battle (presentation) */
 export function questGoal(s: QuestBattle): string {
   const q = s.quest, sp = q.spec;
+  if (isFieldQuest(s)) return escortGoal(s) + (sp.cond.noDeaths ? ' • ห้ามมีผู้ล้ม' : '');
   const parts: string[] = [];
   if (sp.waves.length > 1) parts.push(`ระลอก ${q.wave + 1}/${sp.waves.length}`);
   if (sp.target) parts.push(`${ENEMIES[sp.target.enemy]?.nameTh ?? ''} ${Math.min(q.kills, sp.target.n)}/${sp.target.n}`);

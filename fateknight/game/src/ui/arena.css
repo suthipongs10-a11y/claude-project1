@@ -181,3 +181,16 @@ span.ar-badge i { position: relative; font: 700 calc(1em) var(--serif); font-sty
 .ia-wres.up { color: #8ff0a8; } .ia-wres.down { color: #ff9a8a; }
 .ia-inj { margin-top: 6px; color: #ffcf9a; }
 @media (max-width: 560px) { .ia-sides { grid-template-columns: 1fr; } }
+
+/* painted icons (art/iso_src -> public/ui-art, packed by art/iso_backdrops.py) on the three-way switch and the wager row */
+.fk button.ar-form.painted { grid-template-columns: auto 1fr; justify-items: start; align-items: center; column-gap: 8px; text-align: left; padding: 4px 10px 4px 6px; }
+.fk button.ar-form.painted b, .fk button.ar-form.painted span { grid-column: 2; }
+.fk button.ar-form .ar-fi { grid-row: 1 / span 2; width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 1px 0 #000); opacity: .8; }
+.fk button.ar-form.on .ar-fi { opacity: 1; }
+.ia-wager:has(.ia-wi) { grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; }
+.ia-wager:has(.ia-wi) > :not(.ia-wi) { grid-column: 2; }
+.ia-wi { grid-row: 1 / span 3; width: 56px; height: 56px; object-fit: contain; }
+@media (max-height: 500px) and (min-width: 600px) {
+  .fk button.ar-form .ar-fi { width: 34px; height: 34px; }
+  .ia-wi { width: 40px; height: 40px; }
+}

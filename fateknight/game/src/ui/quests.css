@@ -79,6 +79,14 @@
 .q-conds { display: flex; flex-wrap: wrap; gap: 4px; }
 .q-cond { padding: 2px 8px; border-radius: 10px; background: #1a2c4a; color: #cfe4ff; font-size: 12.5px; }
 .q-meta { font-size: 11.5px; }
+/* the battle form of a writ: แบบแถว (lane) / แบบลาน (iso field) */
+.q-form { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 11.5px; font-weight: 700; font-style: normal; line-height: 18px; vertical-align: 1px; }
+.q-form-lane { background: #3a3448; color: #e8e0f8; }
+.q-form-field { background: #2a5a3a; color: #d8ffd8; box-shadow: inset 0 0 0 1px #6ac08a; }
+.q-gradeinfo { font-size: 11.5px; }
+.q-party .q-ward, .q-report .q-ward { color: #9fd8ff; }
+.q-bonus { margin-top: 4px; display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: #8a5a10; font-weight: 600; }
+.q-empire .q-bonus, .q-open .q-bonus { color: #ffd860; }
 .q-sealed { margin-top: 8px; padding: 6px 8px; border: 1px dashed #8a6a32; border-radius: 4px; background: #fff8e844; }
 .q-sealed.imp { border-color: #c79a3e; background: #c79a3e14; }
 .q-sealed summary { cursor: pointer; font-size: 12.5px; font-weight: 600; min-height: 32px; display: flex; align-items: center; gap: 4px; list-style: none; }

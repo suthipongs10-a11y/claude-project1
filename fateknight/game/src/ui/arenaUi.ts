@@ -68,10 +68,12 @@ let form: Form = (() => { try { const f = localStorage.getItem(FORM_KEY); return
 export const setArenaForm = (f: Form) => { form = f; try { localStorage.setItem(FORM_KEY, f); } catch { /* private mode */ } };
 setOpenTourneyForm(() => setArenaForm('tourney'));
 function formSwitch(host: ArenaHost): HTMLElement {
-  const b = (f: Form, label: string, sub: string) => K.h('button.ar-form' + (form === f ? '.on' : ''), { onclick: () => { if (form !== f) { setArenaForm(f); arenaEnter(); host.render(); } } },
+  const ICON: Record<Form, string> = { lane: 'arena_mode_lane', iso: 'arena_mode_field', tourney: 'arena_mode_tourney' };
+  const b = (f: Form, label: string, sub: string) => K.h('button.ar-form' + (form === f ? '.on' : '') + (hasArt(ICON[f]) ? '.painted' : ''), { onclick: () => { if (form !== f) { setArenaForm(f); arenaEnter(); host.render(); } } },
+    hasArt(ICON[f]) ? K.h('img.ar-fi', { src: `/ui-art/${ICON[f]}.webp`, alt: '' }) : null,
     K.h('b', {}, label), K.h('span', {}, sub));
   return K.h('div.ar-forms', {}, b('lane', 'แบบแถว (เดิม)', 'สองแถวปะทะกันด้านข้าง'), b('iso', 'แบบลาน (ใหม่)', 'ลานประลองกลาดิเอเตอร์ เดินอิสระ'),
-    b('tourney', '♛ งานประลองของราชา', 'แข่งแพ้คัดออก ชิงฉายาและธงหน้าหอคอย'));
+    b('tourney', (hasArt(ICON.tourney) ? '' : '♛ ') + 'งานประลองของราชา', 'แข่งแพ้คัดออก ชิงฉายาและธงหน้าหอคอย'));
 }
 export const setArenaMode = (m: Mode) => { S.mode = m; S.stale = true; };
 

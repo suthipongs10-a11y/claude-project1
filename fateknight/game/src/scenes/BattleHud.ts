@@ -173,7 +173,9 @@ interface BossPlate {
 
 export interface HudOpts { title: string; sub: string; safe?: boolean; /** the stamp on a fallen card when safe (default หมดแรง) */ fallenWord?: string; onPause: () => void; onSpeed: (n: number) => void;
   /** a boss's own colour (its portrait aura and phase flash) */
-  foeCol?: (u: Unit) => number }
+  foeCol?: (u: Unit) => number;
+  /** units of the player's side that get no card (the iso escort's cart has its own plate) */
+  skip?: (u: Unit) => boolean }
 
 /**
  * Living portraits: light on the portrait of a unit that is doing or suffering something, read from the live state
@@ -277,7 +279,7 @@ export class BattleHud {
     this.drawButtons();
 
     // ---- knight cards: the player's side on the left; in a camp spar the red team mirrors it on the right
-    const left = st.units.filter(u => u.side === 'p' && !u.minion).sort((a, b) => a.slot - b.slot);
+    const left = st.units.filter(u => u.side === 'p' && !u.minion && !o.skip?.(u)).sort((a, b) => a.slot - b.slot);
     const rightTeam = this.mirror ? st.units.filter(u => u.side === 'e' && !u.minion).sort((a, b) => a.slot - b.slot) : [];
     const n = Math.max(5, left.length);
     // on a phone the 1280x720 canvas shows at about half size (896x414 landscape: 0.575), so the tower cards

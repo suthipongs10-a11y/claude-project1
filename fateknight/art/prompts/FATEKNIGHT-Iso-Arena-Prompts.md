@@ -222,3 +222,4 @@ Two neat stacks of steel-blue and gold arena coins facing each other with a smal
 - ถ้าจะทำก่อนแค่บางรูป แนะนำลำดับ: `iso_colosseum_night` → `iso_colosseum_royal` → `tourney_banner_champion` → `tourney_herald_scroll` → `iso_trial_hall`
 - รูปฉากสนาม ถ้าวงรีพื้นลานเล็กหรือเยื้องกว่าที่กำหนด ตัวละครจะไปยืนทับกำแพงหรืออัฒจันทร์ ให้สร้างใหม่จนพื้นลานกว้างและอยู่ตรงตำแหน่ง
 - รูปหน้าบอสและรูปออร่าเป็นคนละชุด ดูไฟล์ `FATEKNIGHT-Boss-Portrait-Prompts.md` และ `FATEKNIGHT-Aura-FX-Prompts.md`
+- **วางไฟล์กลุ่ม A ที่ไหน:** ใส่ไฟล์ PNG ชื่อตามหัวข้อไว้ที่ `art/iso_src/` (เช่น `art/iso_src/iso_escort_road.png`) แล้วรัน `python3 art/iso_backdrops.py` สคริปต์จะย่อเป็น 1280×720 เขียน `game/public/assets/iso/<ชื่อ>.webp` และรายชื่อใน `iso.json` เกมใช้รูปที่มีในรายชื่อ ที่เหลือยังวาดด้วยโค้ด (ตำแหน่งลานเพชรที่ต้องตรง: `docs/ISO_QUEST_TH.md`)

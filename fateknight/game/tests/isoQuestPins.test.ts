@@ -1,0 +1,77 @@
+/**
+ * Byte-for-byte pins taken BEFORE the iso escort quest (core/field/escort.ts) was added: the PvE trial
+ * (game/isoTrial.ts), the iso duel (core/isoPvp.ts), every lane quest type (core/questBattle.ts) and a lane tower
+ * fight must replay exactly as they did. The escort hooks in core/field/field.ts are all gated on fields only an
+ * escort fight sets, so none of these may move.
+ */
+import { describe, expect, it } from 'vitest';
+import { createBattle, emptyBonus, simulate, type BattleState, type PartyMember } from '../src/core/battle';
+import { CLASSES, ENCOUNTERS } from '../src/core/data';
+import { fieldSimulate } from '../src/core/field/field';
+import { rollKnight } from '../src/core/knight';
+import { SUMMON_POOL } from '../src/core/meta';
+import { createQuestBattle, questSimulate, type MissionType } from '../src/core/questBattle';
+import { Rng, seedState } from '../src/core/rng';
+import { applySynergies } from '../src/core/synergy';
+import { createIsoPvp } from '../src/core/isoPvp';
+import { snapOf } from '../src/core/arena';
+import { genSpec } from '../src/game/quests';
+import { isoBattle } from '../src/game/isoTrial';
+
+export function pinDigest(s: BattleState, ev: unknown[] = []): string {
+  const str = JSON.stringify(s) + JSON.stringify(ev);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return `${s.result}/${Math.round(s.time * 60)}/${(h >>> 0).toString(16)}`;
+}
+function team(tag: string, level: number, rarity: number, n = 5): PartyMember[] {
+  const r = new Rng(seedState('pin-' + tag));
+  const ids = Array.from({ length: n }, () => r.pick(SUMMON_POOL));
+  const front = [0, 1], back = [2, 3, 4];
+  const out = ids.map((c, i) => ({ knight: rollKnight(r, c, `${tag}${i}`, rarity, level), slot: (CLASSES[c].range === 'melee' ? front.shift() ?? back.shift() : back.shift() ?? front.shift())!, bonus: emptyBonus() }));
+  for (const m of out) applySynergies(m.bonus, ids);
+  return out;
+}
+
+const LANE_TYPES: MissionType[] = ['hunt', 'boss', 'escort', 'hold', 'restrict', 'twin', 'duel', 'ritual', 'cart'];
+
+export function pinRuns(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [floor, lvl, rar, boss] of [[6, 8, 1, false], [10, 14, 2, true], [24, 26, 2, false], [45, 50, 3, true]] as const) {
+    const s = isoBattle(team(`t${floor}`, lvl, rar), floor, `pin-trial-${floor}`, { boss });
+    out[`trial-${floor}`] = pinDigest(s, fieldSimulate(s));
+  }
+  for (const [lvl, rar] of [[20, 2], [40, 3]] as const) {
+    const s = createIsoPvp(snapOf(team(`a${lvl}`, lvl, rar)), snapOf(team(`b${lvl}`, lvl, rar)), `pin-duel-${lvl}`);
+    out[`duel-${lvl}`] = pinDigest(s, fieldSimulate(s, 200));
+  }
+  for (const type of LANE_TYPES) for (const rank of [0, 3]) {
+    const r = new Rng(seedState(`pin-q-${type}-${rank}`));
+    const { spec } = genSpec(r, { seed: 'pin', floor: 20, families: [] }, type, rank, rank >= 3);
+    const p = team(`q${type}${rank}`, 20, 2, type === 'duel' ? 1 : spec.ward ? 4 : 5).map((m, i) => ({ ...m, slot: spec.ward && m.slot === spec.ward.slot ? [0, 1, 2, 3, 4].find(x => x !== spec.ward!.slot && x > i) ?? 4 : m.slot }));
+    const s = createQuestBattle(spec, p, `pin-q-${type}-${rank}`);
+    out[`quest-${type}-${rank}`] = pinDigest(s, questSimulate(s));
+  }
+  const lane = createBattle(team('lane', 12, 2), ENCOUNTERS[7], 12, 'pin-lane');
+  out.lane = pinDigest(lane, simulate(lane));
+  return out;
+}
+
+/** taken from the code as it was before the escort quest (commit 3767777) */
+const PINNED: Record<string, string> = {
+  'trial-6': 'win/5599/6c113ed5', 'trial-10': 'loss/7926/e8c5363a', 'trial-24': 'win/4732/699cb987', 'trial-45': 'loss/10678/b800de91',
+  'duel-20': 'win/1848/7b8b5b21', 'duel-40': 'loss/3739/a3157d40',
+  'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/2247/98f5a92b', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'win/1856/b0129a73',
+  'quest-escort-0': 'win/1181/edb0d952', 'quest-escort-3': 'loss/1723/ff2f724d', 'quest-hold-0': 'win/2323/6e374a7c', 'quest-hold-3': 'win/4048/7a281c54',
+  'quest-restrict-0': 'win/1194/63927432', 'quest-restrict-3': 'win/2038/ad4f6923', 'quest-twin-0': 'win/1855/cc4c69c0', 'quest-twin-3': 'loss/2324/12341cb1',
+  'quest-duel-0': 'loss/995/182df36b', 'quest-duel-3': 'loss/967/9738d6d6', 'quest-ritual-0': 'win/1217/b8e89755', 'quest-ritual-3': 'loss/1140/17864a9f',
+  'quest-cart-0': 'win/2767/58184c95', 'quest-cart-3': 'win/3901/86047017',
+  lane: 'win/1128/41bc805',
+};
+
+describe('older fights are byte-identical after the iso escort quest', () => {
+  it('PvE trial, iso duel, every lane quest type and a lane tower fight replay exactly as before', () => {
+    const got = pinRuns();
+    expect(got).toEqual(PINNED);
+  });
+});

@@ -26,10 +26,11 @@ const MAX_TICKS = 60 * 60 * 20;
 export function runToEnd(initial: BattleState): BattleState {
   const s = structuredClone(initial);
   const quest = QB.isQuestBattle(s);
-  // an iso field fight (the PvP duel, core/field/duel.ts) runs on the field's own tick
+  // an iso field fight (the PvP duel, core/field/duel.ts) runs on the field's own tick; a quest fought on the field
+  // (the escort, core/field/escort.ts) is a quest first: questTick runs the field's tick inside its own rules
   const field = FF.isField(s);
   for (let i = 0; i < MAX_TICKS && s.phase !== 'done'; i++) {
-    if (field) FF.fieldTick(s as never); else if (quest) QB.questTick(s); else B.tick(s);
+    if (quest) QB.questTick(s); else if (field) FF.fieldTick(s as never); else B.tick(s);
   }
   if (s.phase !== 'done') throw new Error('battle did not end');
   return s;

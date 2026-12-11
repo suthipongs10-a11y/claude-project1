@@ -192,6 +192,65 @@ describe('quest battles', () => {
   });
 });
 
+describe('iso escort quests (แบบลาน) through commands', () => {
+  /** a veteran with the two tester escort writs (convoy + hold), their foes tuned easy or deadly */
+  const withEscorts = (tune: (w: Q.Writ) => void) => (p: Profile) => {
+    strong(25)(p);
+    for (const w of Q.giftEscort(p, Date.now())) { w.spec.mods = []; w.spec.cond = {}; tune(w); }
+  };
+  const escorts = (p: Profile) => Q.questSave(p).held.filter(w => w.type === 'guard');
+
+  it('an honest report is re-simulated on the field and matches; the won writ pays its grade bonus', async () => {
+    const { player, db } = await setup();
+    const pl = await player({ profile: withEscorts(w => { w.spec.hp = 0.05; w.spec.atk = 0.05; }) });
+    const ws = escorts(pl.server());
+    expect(ws.map(w => w.spec.field!.mode).sort()).toEqual(['convoy', 'hold']);
+    for (const w of ws) {
+      expect((await pl.cmd('questStart', { writId: w.id, sheet: pl.server().formation })).body.ok).toBe(true);
+      const qb = pl.server().quests!.battle!;
+      expect(qb.state.field).toBeDefined();
+      const claim = honest(qb.state);
+      expect(claim.units.some(u => u.id === 'cart')).toBe(true);
+      const fin = await pl.cmd('questFinish', { claim });
+      expect(fin.body.ok).toBe(true);
+      expect(fin.body.verify.match).toBe(true);
+      expect(fin.body.ret.won).toBe(true);
+      expect(fin.body.ret.cart.grade).toBe('clean');
+      const held = Q.writOf(pl.server(), w.id)!;
+      expect(held.reward.bonus!.grade).toBe('clean');
+      const g0 = pl.server().res.gold;
+      expect((await pl.cmd('questClaim', { id: w.id })).body.ok).toBe(true);
+      expect(pl.server().res.gold - g0).toBe(held.reward.gold + held.reward.bonus!.gold);
+    }
+    expect(ledgerRows(db, pl.accountId).filter(r => r.cmd === 'questFinish').every(r => /^verified win/.test(String(r.note)))).toBe(true);
+  });
+
+  it('a forged report (the cart "saved") is caught: the server\'s own run is what counts', async () => {
+    const { player, db } = await setup();
+    // a frail cart against strong raiders: the honest run loses the cart
+    const pl = await player({ profile: withEscorts(w => { w.spec.hp = 3; w.spec.atk = 3; w.spec.field!.hp = 0.05; }) });
+    const w = escorts(pl.server()).find(x => x.spec.field!.mode === 'hold')!;
+    expect((await pl.cmd('questStart', { writId: w.id, sheet: pl.server().formation })).body.ok).toBe(true);
+    const qb = pl.server().quests!.battle!;
+    const truth = honest(qb.state);
+    expect(truth.result).toBe('loss');
+    const forged = { ...truth, result: 'win' as const, units: truth.units.map(u => (u.id === 'cart' ? { ...u, hp: 999, alive: true } : u)) };
+    const fin = await pl.cmd('questFinish', { claim: forged });
+    expect(fin.body.ok).toBe(true);
+    expect(fin.body.verify.match).toBe(false);
+    expect(fin.body.verify.result).toBe('loss');
+    expect(fin.body.ret.won).toBe(false);
+    expect(fin.body.ret.claimable).toBe(false);
+    const held = Q.writOf(pl.server(), w.id)!;
+    expect(held.status).toBe('accepted');
+    expect(held.attemptsLeft).toBe(Q.CITY_ATTEMPTS - 1);
+    expect(held.reward.bonus).toBeUndefined();
+    expect(signalsOf(db, pl.accountId, 'battle_mismatch')).toHaveLength(1);
+    // injuries, never deaths
+    expect(pl.server().roster.some(k => k.life === 'fallen')).toBe(false);
+  });
+});
+
 describe('training grounds', () => {
   it('practice spar through commands, verified', async () => {
     const { player } = await setup();

@@ -84,6 +84,9 @@ export function guardClimb(host: HubHost, base: number, go: () => void) {
 /** the quest party sheet (information only: quests injure, never kill) */
 export function questPower(host: { p: Profile }, writId: string, sheet: (string | null)[]): HTMLElement | null {
   const c = questCheck(host.p, writId, sheet);
+  // an escort on the iso field (แบบลาน) is read against all its waves (game/powerGate.ts, calibrated like a lane quest)
+  const field = !!host.p.quests?.held.find(w => w.id === writId)?.spec.field;
+  if (c && field) return K.h('div.pw-quest', {}, powerBar(c, 'พลังทีม vs ศัตรูทุกระลอก'), K.h('div.pw-note.dim', {}, 'แบบลาน: นับศัตรูทุกระลอกที่จะบุกมา แถบมีความหมายเดียวกับภารกิจแบบแถว'));
   return c ? K.h('div.pw-quest', {}, powerBar(c, 'พลังทีม vs ศัตรูชุดแรก'), K.h('div.pw-note.dim', {}, 'นับเฉพาะศัตรูที่อยู่ในสนามตอนเริ่ม — ภารกิจที่มีศัตรูมาเพิ่มเป็นระลอกจะยากกว่าที่แถบแสดง')) : null;
 }
 

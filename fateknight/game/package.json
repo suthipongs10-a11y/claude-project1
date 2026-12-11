@@ -14,7 +14,8 @@
     "art": "python3 ../art/build_all.py && python3 ../art/glow.py && python3 ../art/vfx_import.py",
     "deploy": "npm run build && node scripts/deploy-cf.mjs dist",
     "boss-kits": "vite build --ssr scripts/bossKits.ts --outDir .bosskits --emptyOutDir --logLevel warn && node .bosskits/bossKits.js",
-    "iso-balance": "vite build --ssr scripts/isoBalance.ts --outDir .isobalance --emptyOutDir --logLevel warn && node .isobalance/isoBalance.js"
+    "iso-balance": "vite build --ssr scripts/isoBalance.ts --outDir .isobalance --emptyOutDir --logLevel warn && node .isobalance/isoBalance.js",
+    "iso-quest-balance": "vite build --ssr scripts/isoQuestBalance.ts --outDir .iqbalance --emptyOutDir --logLevel warn && node .iqbalance/isoQuestBalance.js"
   },
   "dependencies": {
     "@fontsource/anuphan": "^5.3.1",

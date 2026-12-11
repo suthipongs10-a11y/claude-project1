@@ -6,12 +6,12 @@
 import './quests.css';
 import { CLASSES } from '../core/data';
 import type { Item } from '../core/items';
-import { MISSIONS, MODS, maxTeam, teamBlock, type QuestSpec } from '../core/questBattle';
+import { FORM_TH, formOf, MISSIONS, MODS, maxTeam, teamBlock, type QuestSpec } from '../core/questBattle';
 import { canFight, knight, type KnightRec, type Profile, type Resources, type Result } from '../game/profile';
 import {
   abandonWrit, acceptBlock, acceptWrit, autoQuestTeam, CHESTS, CITY_ACCEPTS, claimChest, claimTask, claimWrit, condLines, foeLines, HELD_CAP,
   liveWrits, MERC_RANKS, mercRank, questBlock, questSave, refreshQuests, slotEnd, startQuest, successRate, taskViews, TIER_TH, TIER_SEAL, dayEnd,
-  questExp, rarityStoneOfRank, type QuestReport, type TaskView, type Writ, type WritReward, type PublicWrit, hasReward, claimableCount, rankIx, questNow,
+  questExp, rarityStoneOfRank, ESCORT_BONUS, ESCORT_GRADE_TH, type QuestReport, type TaskView, type Writ, type WritReward, type PublicWrit, hasReward, claimableCount, rankIx, questNow,
 } from '../game/quests';
 import { stoneName } from '../game/stones';
 import { rarityStoneArt, rarityStoneName, RSTONE_COL } from '../game/rarityStones';
@@ -57,6 +57,8 @@ export function fmtLeft(ms: number): string {
 const pic = (name: string, cls = '', alt = '') => K.h(`img${cls}`, { src: `${ART}${name}.webp`, alt, draggable: false });
 /** rank badge: the painted empty frame (rank_<r>) with the letter set on it in the rank's own face and colour (quests.css) */
 const rankBadge = (rank: string, cls = '') => K.h(`span.q-rank.q-r${rank}${cls}`, { title: `ระดับ ${rank}` }, K.h('b', {}, rank));
+/** the battle form of a writ: แบบแถว (the lane) / แบบลาน (the iso field) */
+const formTag = (spec: QuestSpec) => { const f = formOf(spec); return K.h(`span.q-form.q-form-${f}`, { title: f === 'field' ? 'สู้บนลานกว้าง มองจากมุมสูง ศัตรูบุกจากรอบทิศ' : 'สู้บนแนวรบแบบแถว' }, FORM_TH[f]); };
 /** a tier's wax seal (personal / city / empire) */
 const seal = (tier: keyof typeof TIER_SEAL, cls = '') => pic(TIER_SEAL[tier], '.q-sealimg' + cls, `ตรา${TIER_TH[tier]}`);
 
@@ -71,6 +73,7 @@ function rewardView(host: QuestHost, rw: WritReward, rank: string, compact = fal
     K.h('div.q-loot', {}, ...res.filter(([, n]) => n).map(([k, n]) => K.amt(k, n, 18)),
       ...rw.stones.map(f => stoneTag(stoneImg(f), stoneName(f))),
       rw.rarityStones ? (() => { const r = rarityStoneOfRank(rank); return stoneTag(rarityStoneImg(rarityStoneArt(r)), rarityStoneName(r), rw.rarityStones, RSTONE_COL[r]); })() : null),
+    rw.bonus ? K.h('div.q-bonus', {}, `★ โบนัส${ESCORT_GRADE_TH[rw.bonus.grade]}: `, K.amt('gold', rw.bonus.gold, 16), ' ', K.amt('ore', rw.bonus.ore, 16)) : null,
     compact ? (rw.items.length ? K.h('div.dim', {}, `+ อุปกรณ์ ${rw.items.length} ชิ้น: ${rw.items.map(i => i.name).join(', ')}`) : null)
       : K.h('div.q-items', {}, ...rw.items.map(it => host.itemCard(it))));
 }
@@ -84,6 +87,9 @@ function specView(spec: QuestSpec, w: PublicWrit): HTMLElement {
       spec.holdSec ? K.h('span.dim', {}, ` • ยืนหยัด ${spec.holdSec} วิ`) : null,
       spec.ritual ? K.h('span.dim', {}, ` • พิธีเสร็จใน ${spec.ritual.sec} วิ`) : null),
     spec.ward ? K.h('div.q-ward', {}, '⛨ ', K.h('b', {}, spec.ward.name), spec.ward.fights ? ' สู้ร่วมทีม' : ' ไม่สู้', ` • ใช้ตำแหน่ง ${spec.ward.slot + 1} • ศัตรูเล็งเขาก่อน`) : null,
+    spec.field ? K.h('div.q-ward', {}, '⛨ ', K.h('b', {}, spec.field.name),
+      spec.field.mode === 'convoy' ? ' เคลื่อนช้า ๆ ตามถนนไปยังประตูปลายทาง • ศัตรูซุ่มโจมตีจากข้างทาง' : ' จอดกลางลาน • ต้านศัตรูให้หมดทุกระลอก') : null,
+    spec.field ? K.h('div.dim.q-gradeinfo', {}, `โบนัสคุ้มกัน: ${spec.field.name}เหลือ ≥80% ทอง +${ESCORT_BONUS.clean.gold * 100}% แร่ +${ESCORT_BONUS.clean.ore} • ≥50% ทอง +${ESCORT_BONUS.fair.gold * 100}% แร่ +${ESCORT_BONUS.fair.ore}`) : null,
     spec.mods.length ? K.h('div.q-mods', {}, ...spec.mods.map(m => K.h('span.q-mod', { title: MODS[m].desc }, K.h('i', {}, MODS[m].icon), K.h('b', {}, MODS[m].name), K.h('span', {}, MODS[m].desc)))) : null,
     conds.length ? K.h('div.q-conds', {}, ...conds.map(c => K.h('span.q-cond', {}, '⚑ ', c))) : null,
     K.h('div.dim.q-meta', {}, `ระดับพลังศัตรู ≈ ชั้น ${spec.tier} • ลงสนามได้ ${maxTeam(spec)} คน • โอกาส ${w.attemptsLeft} ครั้ง • แต้มนักรับจ้าง +${w.points}`));
@@ -117,7 +123,7 @@ function writCard(host: QuestHost, w: Writ, board: boolean, now: number): HTMLEl
       pic(m.art, '.q-ticon', m.name),
       K.h('div.q-title', {},
         K.h('div', {}, K.h('b', {}, w.title)),
-        K.h('div.dim', {}, `${m.name} • ใบภารกิจ${TIER_TH[w.tier]}`)),
+        K.h('div.dim', {}, formTag(w.spec), ` ${m.name} • ใบภารกิจ${TIER_TH[w.tier]}`)),
       ready || status ? null : K.h('div.q-left' + (left < 2 * 36e5 ? '.soon' : ''), {}, left > 0 ? `⌛ ${fmtLeft(left)}` : 'หมดเวลา')),
     // the outcome sits on its own full-width row (a tag beside the title wrapped into a narrow column on a phone)
     ready ? K.h('div.q-readybar', {},
@@ -190,7 +196,7 @@ function showParty(host: QuestHost, writId: string) {
   };
   const why = questBlock(p, p, w.id, q.team, questNow());
   host.openModal(() => K.h('div.q-party', {},
-    K.h('h2.q-partyh', {}, rankBadge(w.rank), pic(MISSIONS[w.type].art, '.q-ticon'), w.title),
+    K.h('h2.q-partyh', {}, rankBadge(w.rank), pic(MISSIONS[w.type].art, '.q-ticon'), w.title, ' ', formTag(spec)),
     specView(spec, w),
     K.h('div.form', {},
       K.h('div.lane', {}, K.h('h4', {}, 'แนวหน้า'), K.h('div.slots', {}, slot(0), slot(1))),
@@ -323,6 +329,8 @@ export function showQuestReport(host: QuestHost, rep: QuestReport) {
     h('h2', { style: `color:${rep.won ? 'var(--gold)' : 'var(--red)'}` }, rep.won ? 'ภารกิจสำเร็จ!' : 'ภารกิจล้มเหลว'),
     h('div.q-rephead', {}, rankBadge(rep.writ.rank), pic(MISSIONS[rep.writ.type]?.art ?? 'qtype_hunt', '.q-ticon'), h('b', {}, rep.writ.title)),
     h('div.dim', {}, `${rep.why} • ${rep.time} วินาที`),
+    rep.cart ? h('div', { style: 'margin:4px 0' }, `⛨ ${rep.cart.name}เหลือ ${Math.round(rep.cart.left * 100)}%`,
+      rep.cart.grade ? h('b.gold', {}, ` • ★ ${ESCORT_GRADE_TH[rep.cart.grade]} (โบนัสอยู่ในใบภารกิจ)`) : rep.won ? h('span.dim', {}, ' • บอบช้ำหนัก ไม่ได้โบนัส') : null) : null,
     rep.won ? h('div.gold', { style: 'margin:6px 0' }, `แต้มนักรับจ้าง +${rep.points}${rep.rankUp ? ` • เลื่อนยศเป็น "${rep.rankUp}"!` : ''}`)
       : h('div.dim', { style: 'margin:6px 0' }, rep.attemptsLeft > 0 ? `เหลือโอกาสอีก ${rep.attemptsLeft} ครั้ง — จัดทีมใหม่แล้วลองอีกครั้ง` : 'หมดโอกาสแล้ว ใบภารกิจนี้ล้มเหลว'),
     rep.rows.some(r => r.injured) ? h('div.red', {}, `บาดเจ็บ: ${rep.rows.filter(r => r.injured).map(r => r.name).join(', ')} (ไม่มีใครตายในภารกิจ — รักษาได้ที่ค่ายอัศวิน)`) : null,

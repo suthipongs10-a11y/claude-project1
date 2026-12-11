@@ -18,6 +18,7 @@ import { faces, leagueBadge, power, tickets, type ArenaHost, type ArenaKit } fro
 import { titleFor } from './tourneyUi';
 import { arenaPower } from './powerUi';
 import { fmtLeft } from './questUi';
+import { hasArt } from './forgeArt';
 
 export interface IsoArenaHost extends ArenaHost {
   /** show an iso PvP fight in the iso scene (`replay`: nothing is reported at the end) */
@@ -178,6 +179,7 @@ function picker(host: IsoArenaHost, o: OppCard) {
         K.h('div.lane', {}, K.h('h4', {}, 'แนวหลัง'), K.h('div.slots', {}, slot(2), slot(3), slot(4)))),
       tp.total ? arenaPower(tp.total, o.power) : null,
       K.h('div.panel.ia-wager', {},
+        hasArt('arena_wager') ? K.h('img.ia-wi', { src: '/ui-art/arena_wager.webp', alt: '' }) : null,
         K.h('b', {}, 'เดิมพัน (เหรียญอารีน่า): '),
         cap ? K.h('span.ia-stakes', {}, ...stakes.map(n => K.h('button.ar-mini' + (S.stake === n ? '.primary' : ''), { onclick: () => { S.stake = n; show(); } }, n ? String(n) : 'ไม่เดิมพัน')))
           : K.h('span.dim', {}, v.wagersToday >= ISO_PVP.wager.perDay ? `วันนี้เดิมพันครบ ${ISO_PVP.wager.perDay} รอบแล้ว` : 'เหรียญไม่พอสำหรับเดิมพัน'),

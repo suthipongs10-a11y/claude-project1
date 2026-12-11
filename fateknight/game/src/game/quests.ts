@@ -18,8 +18,15 @@
  *
  * Quest battles never kill: a knight who falls in one is 'injured' (core/knight.ts LifeState) and is
  * healed at the barracks as usual. The tower's permadeath is untouched.
+ *
+ * Two battle forms: most writs are fought on the lane (แบบแถว, core/battle.ts); the escort jobs of type 'guard'
+ * (คุ้มกันขบวน) on the iso field (แบบลาน, core/field/escort.ts). A guard writ takes a board place, an empire writ or a
+ * tower drop with the odds in FIELD_WRIT, drawn on a stream derived from that writ's own key, so every other writ is
+ * generated exactly as before. Its reward is rolled from the same table as any writ of its tier and rank; a won
+ * escort adds a small bonus by the cart's HP left (ESCORT_BONUS). The same injury rules apply in both forms.
  */
 import { MISSIONS, MODS, MOD_IDS, COND_COST, createQuestBattle, isHealer, maxTeam, teamBlock, type Conditions, type MissionType, type ModId, type QuestBattle, type QuestSpec } from '../core/questBattle';
+import { ESCORT, escortPlan, type CargoKind, type EscortBackdrop, type EscortMode } from '../core/field/escort';
 import type { PartyMember } from '../core/battle';
 import { CLASSES, ENCOUNTERS, ENEMIES } from '../core/data';
 import { DEX_FAMILIES } from '../core/dex';
@@ -57,8 +64,14 @@ export const TIER_SEAL: Record<WritTier | 'personal', string> = { personal: 'que
  * budget (the foes get weaker by 1 + cost), so a rank keeps its odds whatever it rolled.
  */
 export const RANK_MUL = [1.56, 1.86, 2.09, 2.42, 3.08, 3.96];
+/**
+ * The iso escort's own rank curve (type 'guard', core/field/escort.ts): D..A as RANK_MUL; a field fight compounds the
+ * foes' strength over its waves (no rest between them), so S / SS rise less steeply to keep their odds
+ * (`npm run iso-quest-balance`).
+ */
+export const GUARD_RANK_MUL = [1.56, 1.86, 2.09, 2.42, 2.0, 2.2];
 /** per mission type (fitted the same way: waves, wards and duels are not the same fight as one encounter) */
-export const TYPE_MUL: Record<MissionType, number> = { hunt: 0.8, boss: 0.47, escort: 0.95, hold: 0.5, restrict: 1, twin: 0.48, duel: 0.22, ritual: 0.95, cart: 0.5 };
+export const TYPE_MUL: Record<MissionType, number> = { hunt: 0.8, boss: 0.47, escort: 0.95, hold: 0.5, restrict: 1, twin: 0.48, duel: 0.22, ritual: 0.95, cart: 0.5, guard: 1.05 };
 /** foe strength grows with (floor / 20) ^ FLOOR_TILT on top of the floor's own scaling (fitted with the rest) */
 export const FLOOR_TILT = 0.15;
 /** the highest floor a rank opens at on the city board (city D..S); empire writs are A..SS whatever the floor */
@@ -106,7 +119,15 @@ export interface WritReward {
   rarityStones?: number;
   /** refine materials (core/refine.ts REFINE.sources.quest); optional: older writs have none */
   oreRare?: number; oreStar?: number; smithCharm?: number;
+  /** a won iso escort (type 'guard'): the bonus its cart's HP left earned (ESCORT_BONUS), added by settleOwner */
+  bonus?: { grade: EscortGrade; gold: number; ore: number };
 }
+/** how cleanly an escort was won: clean = the cart kept ESCORT.clean of its HP, fair = ESCORT.fair */
+export type EscortGrade = 'clean' | 'fair';
+export const ESCORT_GRADE_TH: Record<EscortGrade, string> = { clean: 'คุ้มกันไร้รอยขีดข่วน', fair: 'คุ้มกันสำเร็จ (บอบช้ำเล็กน้อย)' };
+/** the modest bonus a won escort pays the owner on top of the writ: share of its gold, flat ore */
+export const ESCORT_BONUS: Record<EscortGrade, { gold: number; ore: number }> = { clean: { gold: 0.2, ore: 2 }, fair: { gold: 0.1, ore: 1 } };
+export const escortGrade = (left: number): EscortGrade | undefined => (left >= ESCORT.clean ? 'clean' : left >= ESCORT.fair ? 'fair' : undefined);
 export type WritStatus = 'open' | 'accepted' | 'done' | 'claimed' | 'failed' | 'expired';
 
 export interface Writ {
@@ -275,6 +296,21 @@ const WARDS = [
   { classId: 'K001', name: 'องค์ชายพลัดถิ่น', lore: 'รัชทายาทที่ถูกไล่ล่า ฝีมือดาบพอตัว แต่หัวของเขามีค่าหัวสูงลิ่ว' },
 ];
 const CART = { classId: 'K003', name: 'คนขับเกวียน', lore: 'เกวียนเสบียงของเมืองติดอยู่กลางทาง คนขับไม่ยอมทิ้งเกวียน และไม่ถือดาบสักเล่ม' };
+/** the iso escort jobs (type 'guard'): the story picks the form (a rolling convoy or a stand round the cart), what is
+ *  protected, the backdrop, and how many of the foes are raiders after the cart (the rest hunt the knights) */
+interface EscortJob { mode: EscortMode; cargo: CargoKind; backdrop: EscortBackdrop; name: string; title: string; lore: string; raid: number; hp: number }
+export const ESCORT_JOBS: EscortJob[] = [
+  { mode: 'convoy', cargo: 'wagon', backdrop: 'road', name: 'เกวียนเสบียง', title: 'คุ้มกันขบวนเสบียงผ่านป่ากระซิบ', raid: 0.5, hp: 3,
+    lore: 'ขบวนเสบียงของเมืองต้องข้ามป่ากระซิบก่อนค่ำ เสียงกระซิบในพุ่มไม้คือพวกที่ซุ่มรอปล้น — พาเกวียนไปให้ถึงประตูปลายทาง' },
+  { mode: 'convoy', cargo: 'envoy', backdrop: 'road', name: 'รถม้าทูตหลวง', title: 'พิทักษ์ทูตของราชา', raid: 0.4, hp: 2.6,
+    lore: 'ทูตของราชาถือสาส์นสันติภาพไปยังแดนเพื่อนบ้าน มีคนไม่อยากให้สาส์นนั้นไปถึง — คุ้มกันรถม้าข้ามทางป่าจนถึงด่านปลายทาง' },
+  { mode: 'convoy', cargo: 'relic', backdrop: 'road', name: 'เกวียนอัญมณี', title: 'ปกป้องเกวียนอัญมณีจากโจร', raid: 0.7, hp: 2.8,
+    lore: 'พ่อค้าขนหีบอัญมณีผ่านทางเปลี่ยว ข่าวรั่วถึงหูโจรทั้งแถบ — พวกมันอยากได้เกวียน ไม่ใช่หัวของพวกเจ้า' },
+  { mode: 'hold', cargo: 'wagon', backdrop: 'gate', name: 'เกวียนผู้ลี้ภัย', title: 'ยืนหยัดหน้าประตูเมือง', raid: 0.5, hp: 3,
+    lore: 'ประตูเมืองปิดตาย ขบวนผู้ลี้ภัยติดอยู่ด้านนอกจนกว่ารอกประตูจะซ่อมเสร็จ — ยืนหยัดรอบเกวียนจนศัตรูหมดทุกระลอก' },
+  { mode: 'hold', cargo: 'envoy', backdrop: 'gate', name: 'รถม้าทูตหลวง', title: 'เฝ้ารถม้าทูตกลางลานเมือง', raid: 0.6, hp: 2.6,
+    lore: 'ทูตต่างแดนรอเข้าเฝ้าที่ลานหน้าประตูวัง มือสังหารแฝงมากับฝูงชนและสัตว์ร้ายที่ถูกปล่อยเข้าเมือง — อย่าให้ใครแตะรถม้า' },
+];
 
 /** stretches the owner has reached (zones of their writs), weighted toward the current one */
 function pickZone(r: Rng, floor: number): StretchDef {
@@ -294,7 +330,7 @@ const MOD_COUNT = [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [3, 3]];
 const COND_ODDS = [[0, 0], [0, 0], [0.3, 0], [0.6, 0], [1, 0.25], [1, 0.8]];
 
 function addCond(r: Rng, c: Conditions, type: MissionType, ctx: GenCtx, kinds: ('noDeaths' | 'timeLimit' | 'maxKnights' | 'team')[]) {
-  const pool = kinds.filter(k => !(k === 'timeLimit' && (type === 'hold' || type === 'cart' || type === 'ritual' || c.timeLimit))
+  const pool = kinds.filter(k => !(k === 'timeLimit' && (type === 'hold' || type === 'cart' || type === 'ritual' || type === 'guard' || c.timeLimit))
     && !(k === 'maxKnights' && (type === 'duel' || c.maxKnights)) && !(k === 'noDeaths' && (type === 'duel' || c.noDeaths)));
   if (!pool.length) return;
   const k = r.pick(pool);
@@ -415,6 +451,18 @@ export function genSpec(r: Rng, ctx: GenCtx, type: MissionType, rank: number, em
       lore = CART.lore;
       break;
     }
+    case 'guard': {
+      const job = r.pick(ESCORT_JOBS);
+      const boss = rank >= 4 ? encSlots(zone.miniBoss).filter((x): x is string => !!x && !!ENEMIES[x]?.boss) : undefined;
+      const plan = escortPlan(r, { melee: zf.melee, ranged: zf.ranged }, rank, job.mode, job.raid, boss);
+      spec.field = { mode: job.mode, cargo: job.cargo, backdrop: job.backdrop, name: job.name, hp: job.hp, level: F, plan };
+      // the card's foe list: each wave's foes
+      spec.waves = plan.map(w => w.groups.flatMap(g => g.ids));
+      spec.ramp = 0.05;
+      title = job.title;
+      lore = job.lore;
+      break;
+    }
   }
   const [c0, c1] = COND_ODDS[rank];
   const kinds: ('noDeaths' | 'timeLimit' | 'maxKnights' | 'team')[] = ['noDeaths', 'timeLimit', 'maxKnights', 'team'];
@@ -423,7 +471,7 @@ export function genSpec(r: Rng, ctx: GenCtx, type: MissionType, rank: number, em
   const cost = mods.reduce((a, m) => a * (1 + MODS[m].cost), 1) * (1 + condCost(cond));
   // deeper floors give the party more tools than the foes gain (skills, gear, Fate): a mild floor tilt keeps a rank's odds level
   const tilt = Math.pow(questFloor(ctx.floor) / 20, FLOOR_TILT);
-  const m = RANK_MUL[rank] * TYPE_MUL[type] * tilt / cost;
+  const m = (type === 'guard' ? GUARD_RANK_MUL : RANK_MUL)[rank] * TYPE_MUL[type] * tilt / cost;
   spec.hp = Math.round(m * 1000) / 1000;
   spec.atk = Math.round(m * 1000) / 1000;
   return { spec, title, lore };
@@ -515,12 +563,24 @@ export function rewardLines(rw: WritReward, rank?: string): string[] {
   if (rw.oreStar) out.push(`${REFINE_ORE_TH.oreStar} ${rw.oreStar}`);
   if (rw.smithCharm) out.push(`${REFINE_ORE_TH.smithCharm} ${rw.smithCharm}`);
   for (const it of rw.items) out.push(it.name);
+  if (rw.bonus) out.push(`โบนัส${ESCORT_GRADE_TH[rw.bonus.grade]}: ${rw.bonus.gold} Gold, แร่ ${rw.bonus.ore}`);
   return out;
 }
 
 // ------------------------------------------------------------------ writs
 const CITY_TYPES: MissionType[] = ['hunt', 'boss', 'escort', 'hold', 'restrict', 'twin', 'duel', 'ritual', 'cart'];
 const EMPIRE_TYPES: MissionType[] = ['boss', 'twin', 'hold', 'ritual', 'escort', 'hunt', 'cart'];
+/**
+ * How often an iso escort (type 'guard', แบบลาน) takes a writ's place: one of the five board places, an empire writ,
+ * a tower drop. Drawn on a stream derived from the writ's own key (never the board's / the writ's stream), so the
+ * other writs stay exactly as they were; the escort keeps the place's id, rank, tier, times and source.
+ */
+export const FIELD_WRIT = { board: 0.6, empire: 0.25, drop: 0.2 };
+function asEscort(ctx: GenCtx, w: Writ, key: string, chance: number): Writ {
+  const r = new Rng(seedState(`${key}|field`));
+  if (!r.chance(chance)) return w;
+  return makeWrit(ctx, r, w.tier, w.rank, w.id, w.issuedAt, w.expiresAt, w.source, 'guard');
+}
 
 /** the highest city rank open at this floor */
 export const cityTop = (floor: number) => Math.min(4, RANK_FLOOR.filter(f => floor >= f).length - 1);
@@ -544,11 +604,18 @@ export function cityBoard(ctx: GenCtx, slot: string, issuedAt: number, expiresAt
   // a spread around the player's level: two at the top rank, the rest one and two below (never below D)
   const ranks = [top, top, Math.max(0, top - 1), Math.max(0, top - 1), Math.max(0, top - 2)];
   const types = [...CITY_TYPES];
-  return ranks.map((ri, i) => {
+  const out = ranks.map((ri, i) => {
     // no two writs of the same type on one board
     const t = types.splice(Math.floor(r.next() * types.length), 1)[0];
     return makeWrit(ctx, r, 'city', RANKS[ri], `c-${slot}-${i}`, issuedAt, expiresAt, `board:${slot}`, t);
   });
+  // an escort on the iso field may take one of the places (its own stream: the board above is untouched)
+  const f = new Rng(seedState(`${ctx.seed}|board|${slot}|field`));
+  if (f.chance(FIELD_WRIT.board)) {
+    const i = f.int(0, out.length - 1);
+    out[i] = asEscort(ctx, out[i], `${ctx.seed}|board|${slot}|${i}`, 1);
+  }
+  return out;
 }
 
 /** an empire writ from a source (rank A..SS weighted by the floor); id and stream from the source key */
@@ -557,7 +624,7 @@ export function empireWrit(ctx: GenCtx, key: string, now: number): Writ {
   const x = r.next();
   const rank: Rank = ctx.floor >= 35 && x < 0.2 ? 'SS' : ctx.floor >= 20 && x < 0.55 ? 'S' : 'A';
   const hours = EMPIRE_HOURS[rank] ?? 48;
-  return makeWrit(ctx, r, 'empire', rank, `e-${key}`, now, now + hours * 36e5, key);
+  return asEscort(ctx, makeWrit(ctx, r, 'empire', rank, `e-${key}`, now, now + hours * 36e5, key), `${ctx.seed}|empire|${key}`, FIELD_WRIT.empire);
 }
 
 // ------------------------------------------------------------------ refresh (board, expiry, personal periods)
@@ -769,7 +836,7 @@ export function droppedWrit(p: Profile, runSeed: string, floor: number, node: st
   const ri = rankIx(rank);
   const tier: WritTier = ri >= 5 || (ri >= 3 && r.chance(0.5)) ? 'empire' : 'city';
   const ctx = { ...genCtx(p), floor: DROP_FLOOR[rank] };
-  return makeWrit(ctx, r, tier, rank, `d-${runSeed}-f${floor}-${node}`, now, now + DROP_DAYS * 864e5, key);
+  return asEscort(ctx, makeWrit(ctx, r, tier, rank, `d-${runSeed}-f${floor}-${node}`, now, now + DROP_DAYS * 864e5, key), `${p.seed}|${key}`, FIELD_WRIT.drop);
 }
 /** a won tower node may drop a writ (tower.ts finishBattle / eventChoose); undefined = none or the file is full */
 export function towerDrop(p: Profile, runSeed: string, floor: number, node: keyof typeof DROP_CHANCE, now: number): Writ | undefined {
@@ -847,6 +914,8 @@ export interface QuestReport {
   rankUp?: string;
   /** the writ is done and its reward waits for the owner to claim */
   claimable: boolean;
+  /** an iso escort: the cart's HP left (share) and the grade a win earned */
+  cart?: { name: string; left: number; grade?: EscortGrade };
 }
 
 /** EXP a won quest gives the fighter's team (shared): half a tower battle at the quest's floor, a bit more by rank */
@@ -888,7 +957,11 @@ export function settleFighter(fighter: Profile, w: Writ, won: boolean): Omit<Que
 }
 
 /** the owner's side: the writ's state (attempts, done / failed); the reward waits for claimWrit */
-export function settleOwner(owner: Profile, w: Writ, won: boolean, fighterQ: QuestSave) {
+export function settleOwner(owner: Profile, w: Writ, won: boolean, fighterQ: QuestSave, cartLeft?: number) {
+  void owner;
+  // a won escort on the field: a modest bonus by how much of the cart got through (the owner's, sealed with the reward)
+  const grade = won && w.spec.field && cartLeft !== undefined ? escortGrade(cartLeft) : undefined;
+  if (grade && w.reward) w.reward.bonus = { grade, gold: round5(w.reward.gold * ESCORT_BONUS[grade].gold), ore: ESCORT_BONUS[grade].ore };
   if (won) w.status = 'done';
   else {
     w.attemptsLeft--;
@@ -905,11 +978,12 @@ export function finishQuest(p: Profile): QuestReport | undefined {
   const done = b.state.quest.done ?? { won: b.state.result === 'win', why: '' };
   if (!w) { q.battle = undefined; return undefined; }
   const f = settleFighter(p, w, done.won);
-  settleOwner(p, w, done.won, q);
+  settleOwner(p, w, done.won, q, done.left);
   q.log.unshift({ title: w.title, rank: w.rank, tier: w.tier, won: done.won, why: done.why, at: w.issuedAt });
   q.log.length = Math.min(q.log.length, LOG_KEEP);
   q.battle = undefined;
-  return { ...f, writ: publicWrit(w), tier: w.tier, why: done.why, attemptsLeft: w.attemptsLeft, claimable: w.status === 'done' };
+  const cart = w.spec.field ? { name: w.spec.field.name, left: done.left ?? 0, ...(done.won && escortGrade(done.left ?? 0) ? { grade: escortGrade(done.left ?? 0) } : {}) } : undefined;
+  return { ...f, writ: publicWrit(w), tier: w.tier, why: done.why, attemptsLeft: w.attemptsLeft, claimable: w.status === 'done', ...(cart ? { cart } : {}) };
 }
 
 /** abandon a quest battle that cannot be shown: it counts as a lost attempt */
@@ -934,6 +1008,7 @@ export function claimWrit(p: Profile, id: string): Result {
   for (const it of rw.items) p.items.push(JSON.parse(JSON.stringify(it)));
   for (const f of rw.stones) addStones(p, f, 1);
   if (rw.rarityStones) resolveRarityStones(p, rw.rarityStones, w.rank);
+  if (rw.bonus) { p.res.gold += rw.bonus.gold; p.res.ore += rw.bonus.ore; }
   w.status = 'claimed';
   return { ok: true, msg: `เปิดผนึกใบภารกิจ: ${rewardLines(rw, w.rank).join(', ')}` };
 }
@@ -989,6 +1064,27 @@ export { isHealer };
 
 /** cumulative counters for personal tasks (kept in p.stats.tally) */
 export const bumpTally = (p: Profile, key: TallyKey, n = 1) => bump(p, key, n);
+
+/** tester link ?gift=escort: two iso escort writs in the file, one convoy and one hold, at the player's top city rank
+ *  (remove before launch) */
+export function giftEscort(p: Profile, now: number): Writ[] {
+  const q = questSave(p);
+  const ctx = genCtx(p);
+  const rank = RANKS[cityTop(ctx.floor)];
+  const out: Writ[] = [];
+  for (const mode of ['convoy', 'hold'] as const) {
+    for (let i = 0; i < 60; i++) {
+      q.n++;
+      const r = new Rng(seedState(`${ctx.seed}|gift-escort|${q.n}`));
+      const w = makeWrit(ctx, r, 'city', rank, `g-escort-${q.n}`, now, now + DROP_DAYS * 864e5, `gift:escort:${q.n}`, 'guard');
+      if (w.spec.field?.mode !== mode) continue;
+      const g = grantWrit(p, w);
+      if (g) out.push(g);
+      break;
+    }
+  }
+  return out;
+}
 
 /** tester link ?gift=quests: one empire writ now and a fresh board (remove before launch) */
 export function giftQuests(p: Profile, now: number): Writ | undefined {
