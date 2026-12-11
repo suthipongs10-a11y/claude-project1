@@ -13,7 +13,9 @@ import { UI_FONT_STACK } from '../ui/font';
 import { BattleHud } from './BattleHud';
 import { SPRITES } from './BootScene';
 import { crispKey, crispScale, type CrispName } from './CrispTex';
-import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
+import { FxKit, KIT_PAL, asFamily, loadKits, type KitFamily, type KitLook, type KitPos } from './FxKit';
+import { kitVar } from './kitVar';
+import { KnightAura } from './KnightAura';
 import { COL, Vfx } from './Vfx';
 import type { KitFx, SkillDef } from '../core/data';
 import { SigFx, TRAVEL_MS, type SigPos } from './sig/SigFx';
@@ -110,6 +112,8 @@ const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark
 
 interface View {
   id: string;
+  /** the orbiting light motes every knight wears (KnightAura.ts) */
+  aura?: KnightAura;
   spr: Phaser.GameObjects.Sprite;
   shadow: Phaser.GameObjects.Image;
   ring: Phaser.GameObjects.Image;
@@ -282,6 +286,8 @@ export class IsoBattleScene extends Phaser.Scene {
   preload() {
     const ids = new Set(this.init0.state.units.filter(u => !u.minion && CLASSES[u.defId]).map(u => u.defId));
     for (const id of ids) if (!this.textures.exists(`dex_${id}`)) this.load.image(`dex_${id}`, `assets/dex/${id}.webp`);
+    // the painted family kits of the knights in this fight (only theirs: the rest are dropped from the GPU, FxKit.loadKits)
+    loadKits(this, [...ids].map(id => asFamily(CLASSES[id].family)));
     // the painted backdrop this fight stands on (only that one) and the props it sets on the floor (scenes/isoArt.ts)
     const art = paintedFile(this.backdrop());
     if (art && !this.textures.exists(art[0])) this.load.image(art[0], art[1]);
@@ -707,6 +713,14 @@ export class IsoBattleScene extends Phaser.Scene {
     if (u.elite) v.spr.setTint(0xffe8c0);
     if (v.cr) { crDestroy(v.cr); v.cr = undefined; }
     if (cr) v.cr = crAttach(this, this.world, sheet);
+    v.aura?.destroy(); v.aura = undefined;
+    if (v.knight && CLASSES[u.defId]) {
+      // every knight wears its family's orbiting motes; in a brawl another team's are reduced (two ring motes), and
+      // dropped when the floor is crowded, so eight teams stay readable and cheap
+      const other = this.brawl && u.side !== this.mySide;
+      if (!other || this.st.units.filter(x => x.alive && !x.minion).length <= 22)
+        v.aura = new KnightAura(this, this.world, asFamily(CLASSES[u.defId].family), u.rarity ?? 0, ISO_BODY, (u.x * 0.37 + u.y * 0.21) % 6.28, other, true);
+    }
     this.views.set(u.id, v);
     this.playAnim(v, u, 'idle', true);
     return v;
@@ -720,6 +734,7 @@ export class IsoBattleScene extends Phaser.Scene {
 
   private release(v: View) {
     if (v.cr) { crDestroy(v.cr); v.cr = undefined; }
+    v.aura?.destroy(); v.aura = undefined;
     this.dropView(v);
     this.views.delete(v.id);
     this.freeViews.push(v);
@@ -780,6 +795,7 @@ export class IsoBattleScene extends Phaser.Scene {
       if (v.cr) crApply(v.cr, v.spr, now / 1000, u.moving && !v.dead, v.scale, (v.spr.flipX ? -1 : 1));
       v.shadow.setPosition(x, y).setDepth(-400);
       v.ring.setPosition(x, y).setDepth(-399);
+      v.aura?.update(now / 1000, { x: v.spr.x, y: v.spr.y, h: v.h, depth: v.spr.depth, visible: !v.dead && v.spr.visible });
       if (v.cart) { this.syncCart(v, u, x, y, now); continue; }
       if (v.dead) continue;
       // a hit flashes a foe white for a blink; a knight reddens (it stays readable while it is being hit)
@@ -1030,7 +1046,7 @@ export class IsoBattleScene extends Phaser.Scene {
         const u = this.unit(p.src);
         const kp = u ? this.kitOf(u, p.skill) : undefined;
         if (u && kp?.k.travel && this.loud(p.src, p.tgt)) {
-          const pr = this.kit.styled(this.kitLook(u, kp.k, 0.8), () => this.kit.projectile(kp.fam, src.x, src.y - src.h * 0.55, kp.sk.ultimate ? 1.3 : 1));
+          const pr = this.kit.styled(this.kitLook(u, kp), () => this.kit.projectile(kp.fam, src.x, src.y - src.h * 0.55, kp.sk.ultimate ? 1.3 : 1));
           this.kprojs.set(p.id, pr);
           img.setScale(crispScale(this, 'orb', 4));
           this.vfx.flare(src.x, src.y - src.h * 0.55, KIT_PAL[kp.fam].a, 0.25, 140);
@@ -1330,11 +1346,9 @@ export class IsoBattleScene extends Phaser.Scene {
     if (!sk?.kit) return undefined;
     return { fam: asFamily(CLASSES[u.defId]?.family), k: sk.kit, sk };
   }
-  /** the kit tinted by the knight's accent (a branch tint wins) and a little smaller under the signature */
-  private kitLook(u: Unit, k: KitFx, shrink = 0.85): { tint?: number; size?: number } {
-    const ks = KNIGHT_SIG[u.defId];
-    if (!ks) return { tint: k.tint, size: k.size };
-    return { tint: k.tint ?? ks.accent[0], size: (k.size ?? 1) * shrink };
+  /** how this knight uses its family's paintings for this skill (kitVar.ts) plus the skill-tree branch's tint / size */
+  private kitLook(u: Unit, kk: { k: KitFx; sk: SkillDef }): KitLook {
+    return { tint: kk.k.tint, size: kk.k.size, v: kitVar(u.defId, kk.sk.id), quiet: this.lite(u) || (this.crowded() && u.side !== this.mySide) };
   }
   private shake(ms: number, amt: number) {
     const now = this.time.now;
@@ -1391,12 +1405,12 @@ export class IsoBattleScene extends Phaser.Scene {
     if (e.ultimate && kk.k.ult) {
       const ts = e.targets.map(id => this.views.get(id)).filter((x): x is View => !!x);
       const c: [number, number] | undefined = ts.length && sk.target.startsWith('enemy') ? [ts.reduce((a, t) => a + this.feet(t)[0], 0) / ts.length, ts.reduce((a, t) => a + this.feet(t)[1], 0) / ts.length] : undefined;
-      this.kit.styled(this.kitLook(u, kk.k, 1), () => this.kit.ult(kk.fam, p, wind, c));
+      this.kit.styled(this.kitLook(u, kk), () => this.kit.ult(kk.fam, p, wind, c));
       this.burst('shock', p.x, p.y, KNIGHT_SIG[u.defId]?.accent[0] ?? KIT_PAL[kk.fam].a, 40, wind * 0.8, 1);
       // the ultimate's moment: the field slows for a breath
       if (u.side === this.mySide || !this.brawl) this.slowUntil = this.time.now + 380;
     } else if (kk.k.cast) {
-      this.kit.styled(this.kitLook(u, kk.k), () => {
+      this.kit.styled(this.kitLook(u, kk), () => {
         if (kk.k.cast === 'bless') this.kit.bless(kk.fam, p, Math.max(300, wind + 200));
         else if (kk.k.cast === 'guard') this.kit.guard(kk.fam, u.id, p, wind + 300);
         else this.kit.bind(kk.fam, u.id, p, wind + 250, 'cast');
@@ -1428,7 +1442,7 @@ export class IsoBattleScene extends Phaser.Scene {
     }
     if (!lo) return;
     const kk = this.kitOf(u, e.skill);
-    if (kk) return this.kit.styled(this.kitLook(u, kk.k, 0.75), () => this.kitStrike(v, u, kk, e.targets));
+    if (kk) return this.kit.styled(this.kitLook(u, kk), () => this.kitStrike(v, u, kk, e.targets));
     // no kit: a basic swing / a foe's skill reads as a slash (or bite) at the contact point
     if (!enemy || !u.melee) {
       if (sk.target.startsWith('ally')) for (const id of e.targets) { const t = this.views.get(id); if (t && t !== v) this.burst('ring', ...this.feet(t), sk.fx === 'shield' ? COL.holy : COL.heal, 22, 360, 1); }
@@ -1494,9 +1508,9 @@ export class IsoBattleScene extends Phaser.Scene {
     if (kd) {
       this.kitMark.set(v.id, kd.fam);
       const size = (v.boss ? 1.5 : 1) * (ult ? 1.25 : 1);
-      this.kit.styled(this.kitLook(src!, kd.k, 0.6), () => {
-        if (kd.k.hit === 'bind') { const p = this.kpos(v.id); if (p) this.kit.bind(kd.fam, v.id, p, 700, 'hit'); this.kit.burst(kd.fam, hx, hy, size * 0.55, 240); }
-        else this.kit.burst(kd.fam, hx, hy, size, 320);
+      this.kit.styled(this.kitLook(src!, kd), () => {
+        if (kd.k.hit === 'bind') { const p = this.kpos(v.id); if (p) this.kit.bind(kd.fam, v.id, p, 700, 'hit'); this.kit.burst(kd.fam, hx, hy, size * 0.55, 240, dx < 0 ? -1 : 1); }
+        else this.kit.burst(kd.fam, hx, hy, size, 320, dx < 0 ? -1 : 1);
       });
       if (e.crit) this.vfx.star(hx, hy, 0xfff2b0, 0.3, 200);
     } else if (big || e.crit || !this.crowded() || v.side === this.mySide) {

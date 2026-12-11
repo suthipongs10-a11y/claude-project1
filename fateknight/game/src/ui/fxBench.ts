@@ -5,6 +5,7 @@
  *   __app.benchBrawl([['K001',...5], ... up to 8 teams], 'seed')   — an iso brawl (ศึกตะลุมบอน)
  *   __app.benchDuel(idsA, idsB, 'seed')                            — the iso gladiator duel
  *   __app.benchIso(floor, ids, 'seed', boss?)                      — the iso trial waves at a floor
+ * A class id may carry a summon rarity, 'K051@6' (default 3): the knights' orbiting auras grow with it.
  * Used to look at the skill signatures in real fights and to measure them (docs/SKILL_FX_SIGNATURES_TH.md).
  */
 import { CLASSES, ENEMIES } from '../core/data';
@@ -15,9 +16,10 @@ import { isoBattle } from '../game/isoTrial';
 import type { PartyMember } from '../core/battle';
 import type { App } from './app';
 
+/** `ids` are class ids, optionally with a summon rarity: 'K051@6' (default 3), e.g. to look at the knights' auras */
 function snap(ids: string[], tag: string): ArenaSnap {
-  const party: PartyMember[] = ids.filter(id => CLASSES[id]).slice(0, 5).map((id, slot) => {
-    const k = rollKnight(new Rng(seedState(`bench-${tag}-${id}`)), id, `${tag}-${slot}-${id}`, 3, 40);
+  const party: PartyMember[] = ids.map(s => s.split('@')).filter(([id]) => CLASSES[id]).slice(0, 5).map(([id, r], slot) => {
+    const k = rollKnight(new Rng(seedState(`bench-${tag}-${id}`)), id, `${tag}-${slot}-${id}`, r === undefined ? 3 : Math.max(0, Math.min(7, Number(r) | 0)), 40);
     return { knight: { ...k, name: CLASSES[id].hero ?? CLASSES[id].name }, slot };
   });
   return snapOf(party);

@@ -44,6 +44,7 @@
 - `__app.skillGallery('holy')`, `__app.galleryOne('K031', 'ult')`, `__app.stopGallery()` — แกลเลอรีเอฟเฟกต์สกิล
 - `__app.creatureGallery('lane' | 'iso', 'A' | 'B' | 'L' | 'L2')` — แกลเลอรีสัตว์อัญเชิญ (เหมือนลิงก์ `?gallery=creatures`)
 - `__app.benchLane(['K001',...], ['K011',...])`, `__app.benchBrawl([[...], ...])` — ดูการต่อสู้ระหว่างอัศวินที่เลือก (เลนแบบอารีน่า / ศึกตะลุมบอนแบบลาน) เป็นภาพย้อนหลัง ไม่แตะเซฟ
+  ใส่ระดับความหายากต่อท้ายรหัสได้ เช่น `'K051@6'` (0-7, ค่าเริ่มต้น 3) ใช้ดูออร่ารอบตัวตามระดับ (`docs/SKILL_FX_SIGNATURES_TH.md`)
 - `__app.debugSky({ season, weather, time, event })`, `__app.debugSky({ at: '2026-12-25T20:00' })`, `__app.debugSky(null)`
 
 ส่วนที่ไม่ใช่ทางลัดยังอยู่ในทุกบิลด์ (Playwright ใช้): `__app.p`, `__app.game`, `__app.setTab`, `__app.pickNode`, `__app.closeModal`, `__app.launchIso`

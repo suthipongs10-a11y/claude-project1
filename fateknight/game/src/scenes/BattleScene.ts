@@ -25,7 +25,9 @@ import { COL, Vfx, type AuraHandle } from './Vfx';
 import { bossSigilKey } from './CrispTex';
 import { SkillFx, type FxUnit } from './SkillFx';
 import { BossFx } from './BossFx';
-import { FxKit, KIT_PAL, asFamily, type KitFamily, type KitPos } from './FxKit';
+import { FxKit, KIT_PAL, asFamily, loadKits, type KitFamily, type KitLook, type KitPos } from './FxKit';
+import { kitVar } from './kitVar';
+import { KnightAura } from './KnightAura';
 import { BranchFx } from './BranchFx';
 import { SigFx, TRAVEL_MS, type SigPos } from './sig/SigFx';
 import { KNIGHT_SIG, sigOf } from './sig/table';
@@ -48,6 +50,8 @@ const FONT = UI_FONT_STACK;
 
 interface View {
   unit: Unit;
+  /** the orbiting light motes every knight wears (KnightAura.ts) */
+  aura?: KnightAura;
   spr: Phaser.GameObjects.Sprite;
   anim: string;
   lockUntil: number; // sim time until which a one-shot anim (hit) keeps playing
@@ -62,7 +66,6 @@ interface View {
   callout?: Phaser.GameObjects.Container;
   /** magic circle under the feet: a flattened container whose layers spin inside it */
   circle?: { box: Phaser.GameObjects.Container; glow: Phaser.GameObjects.Image; seal: Phaser.GameObjects.Image; crown?: Phaser.GameObjects.Image; size: number; col: number };
-  auraT: number;
   /** gear aura (presentation only): weapon glow, set aura ring, and spawn timers for sparkles / streaks / embers */
   gear?: { glow?: Phaser.GameObjects.Image; hand?: Phaser.GameObjects.Image; ring?: Phaser.GameObjects.Image; body?: Phaser.GameObjects.Image; col: number; sparkT: number; streakT: number; emberT: number };
   /** basics alternate between the two attack animations */
@@ -232,6 +235,8 @@ export class BattleScene extends Phaser.Scene {
   preload() {
     const ids = new Set(this.init0.state.units.filter(u => !u.minion && CLASSES[u.defId]).map(u => u.defId));
     for (const id of ids) if (!this.textures.exists(`dex_${id}`)) this.load.image(`dex_${id}`, `assets/dex/${id}.webp`);
+    // the painted family kits of the knights in this fight (only theirs: the rest are dropped from the GPU, FxKit.loadKits)
+    loadKits(this, [...ids].map(id => asFamily(CLASSES[id].family)));
     // the branch emblems of the knights' chosen skill branches (~10 KB each; only the ones this fight shows)
     const ems = new Set(this.init0.state.units.filter(u => u.sv && CLASSES[u.defId]).flatMap(u => Object.values(u.sv!).flatMap(sk => skillEmblems(u.defId, sk).map(e => e.key))));
     for (const k of ems) if (!this.textures.exists(emblemTex(k))) this.load.image(emblemTex(k), emblemUrl(k));
@@ -382,7 +387,7 @@ export class BattleScene extends Phaser.Scene {
 
   private reset() {
     this.legends?.clear();
-    for (const v of this.views.values()) { if (v.cr) crDestroy(v.cr); v.spr.destroy(); v.callout?.destroy(); v.circle?.box.destroy(); v.gear?.glow?.destroy(); v.gear?.hand?.destroy(); v.gear?.ring?.destroy(); v.gear?.body?.destroy(); }
+    for (const v of this.views.values()) { if (v.cr) crDestroy(v.cr); v.spr.destroy(); v.callout?.destroy(); v.circle?.box.destroy(); v.gear?.glow?.destroy(); v.gear?.hand?.destroy(); v.gear?.ring?.destroy(); v.gear?.body?.destroy(); v.aura?.destroy(); }
     this.views.clear();
     for (const p of this.projs) p.done();
     this.vfx.clear();
@@ -403,7 +408,7 @@ export class BattleScene extends Phaser.Scene {
     {
       const spr = this.add.sprite(u.x, u.y, u.sprite, 0);
       this.world.add(spr);
-      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dead: false, ox: 0, oy: 0, sx: 0, sy: 0, barkAt: -9999, alt: false, auraT: 0 };
+      const v: View = { unit: u, spr, anim: '', lockUntil: 0, dead: false, ox: 0, oy: 0, sx: 0, sy: 0, barkAt: -9999, alt: false };
       const r = u.side === 'p' ? u.rarity ?? 0 : 0;
       const col = u.side === 'p' ? CLASS_COL[u.defId] ?? 0x7ff3ff : FOE_COL[u.defId] ?? 0xff5a4a;
       const tier = isCreature(u.sprite) ? creatureTier(u.sprite) : undefined;
@@ -416,6 +421,8 @@ export class BattleScene extends Phaser.Scene {
       this.world.add(box);
       v.circle = { box, glow, seal, crown, size, col };
       this.spawnGear(v);
+      // every knight (either side of a mirror fight; never a summon or a foe) wears its family's orbiting motes
+      if (u.knightUuid && !u.minion && CLASSES[u.defId]) v.aura = new KnightAura(this, this.world, asFamily(CLASSES[u.defId].family), u.rarity ?? 0, 1, u.slot * 1.3 + (u.side === 'p' ? 0 : 0.7));
       if (tier) v.cr = crAttach(this, this.world, u.sprite);
       this.views.set(u.id, v);
       this.play(v, 'walk');
@@ -440,11 +447,9 @@ export class BattleScene extends Phaser.Scene {
     const p = this.kpos(id);
     return p && { x: p.x, y: p.y, h: p.boss ? 68 : 44, face: p.face, boss: p.boss };
   }
-  /** the kit's family art composed under a signature: tinted by the knight's accent (a branch tint wins), a bit smaller */
-  private kitLook(u: Unit, k: KitFx, shrink = 0.85): { tint?: number; size?: number } {
-    const ks = KNIGHT_SIG[u.defId];
-    if (!ks) return k;
-    return { tint: k.tint ?? ks.accent[0], size: (k.size ?? 1) * shrink };
+  /** how this knight uses its family's paintings for this skill (kitVar.ts) plus the skill-tree branch's tint / size */
+  private kitLook(u: Unit, kk: { k: KitFx; sk: SkillDef }): KitLook {
+    return { tint: kk.k.tint, size: kk.k.size, v: kitVar(u.defId, kk.sk.id) };
   }
 
   private kpos(id: string): KitPos | undefined {
@@ -641,8 +646,8 @@ export class BattleScene extends Phaser.Scene {
   /**
    * Magic circle under every unit. Knights: an ordered rune seal in the class's aura colour (from its
    * card); foes: a thorned, broken seal; bosses: a wide hexagram. Rarity makes a knight's circle larger
-   * and brighter, Epic and above add a counter-rotating crown in the rarity colour, Legendary and above
-   * shed rising motes. The circle flares while its owner acts.
+   * and brighter, Epic and above add a counter-rotating crown in the rarity colour (the motes circling a knight
+   * and rising off its feet are its KnightAura). The circle flares while its owner acts.
    */
   private drawCircle(v: View) {
     const c = v.circle;
@@ -657,14 +662,6 @@ export class BattleScene extends Phaser.Scene {
     c.seal.setRotation(spin).setDisplaySize(c.size, c.size).setAlpha(Math.min(1, base + pulse * 0.12 + act * 0.3));
     c.glow.setDisplaySize(c.size * 0.8, c.size * 0.8).setAlpha(Math.min(0.45, 0.1 + r * 0.025 + pulse * 0.05 + act * 0.15));
     c.crown?.setRotation(-spin * 1.6).setDisplaySize(c.size * 1.22, c.size * 1.22).setAlpha(Math.min(1, 0.55 + (r - 3) * 0.1 + pulse * 0.15));
-    if (r >= 4 && t >= v.auraT) {
-      v.auraT = t + Math.max(0.12, 0.55 - r * 0.06);
-      const x = c.box.x, y = c.box.y;
-      const m = this.add.image(x + Phaser.Math.Between(-10, 10), y - 2, 'x_mote').setBlendMode(Phaser.BlendModes.ADD)
-        .setTint(RARITY_COL[r]).setTintMode(Phaser.TintModes.OVERLAY).setDisplaySize(5, 5).setAlpha(0.95).setDepth(u.y + v.sy - 1);
-      this.world.add(m);
-      this.tweens.add({ targets: m, y: y - 30 - r * 3, alpha: 0, duration: 900, onComplete: () => m.destroy() });
-    }
   }
 
   /**
@@ -779,6 +776,8 @@ export class BattleScene extends Phaser.Scene {
       if (v.cr) crApply(v.cr, v.spr, this.time.now / 1000, u.moving && !v.dead, 1, u.face);
       this.drawCircle(v);
       this.drawGear(v);
+      v.aura?.update(this.time.now / 1000, { x: v.spr.x, y: v.spr.y, h: u.boss ? 68 : 44, depth: v.spr.depth,
+        visible: !v.dead && v.spr.visible && !u.buffs?.some(b => b.id === 'stone') && !(u.egg && u.egg.time > 0) });
       v.tele?.follow(this.dx(v) + v.ox, this.dy(v));
       if (v.dead) continue;
       // ground shadow (shrinks while airborne)
@@ -898,7 +897,7 @@ export class BattleScene extends Phaser.Scene {
           if (kk?.k.ult) {
             const ts = e.targets.map(id => this.st.units.find(x => x.id === id)).filter((x): x is Unit => !!x);
             const c: [number, number] | undefined = ts.length ? [ts.reduce((a, t) => a + t.x, 0) / ts.length, ts.reduce((a, t) => a + t.y, 0) / ts.length] : undefined;
-            this.kit.styled(this.kitLook(u, kk.k, 1), () => this.kit.ult(kk.fam, { x: this.dx(v), y: this.dy(v), face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined));
+            this.kit.styled(this.kitLook(u, kk), () => this.kit.ult(kk.fam, { x: this.dx(v), y: this.dy(v), face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined));
           } else this.summon(v, e.skill, e.targets, e.windup * 1000);
         }
         else if (!e.skill.startsWith('BASIC') && !e.skill.startsWith('CB_') && e.skill !== 'E_BACKSHOT' && e.skill !== 'E_SPORE_BOLT') this.callout(v, e.skill);
@@ -928,7 +927,7 @@ export class BattleScene extends Phaser.Scene {
         if (kk?.k.cast && !e.ultimate) {
           // cast part on the caster during the wind-up
           const p = this.kpos(u.id)!;
-          this.kit.styled(this.kitLook(u, kk.k), () => {
+          this.kit.styled(this.kitLook(u, kk), () => {
             if (kk.k.cast === 'bless') this.kit.bless(kk.fam, p, Math.max(300, e.windup * 1000 + 200));
             else if (kk.k.cast === 'guard') { this.kit.guard(kk.fam, u.id, p, e.windup * 1000 + 300); }
             else this.kit.bind(kk.fam, u.id, p, e.windup * 1000 + 250, 'cast');
@@ -993,7 +992,7 @@ export class BattleScene extends Phaser.Scene {
         if (sg?.kind === 'attack' && !sk.effects.some(x => x.kind === 'damage')) this.sig.land(v.unit.defId, e.skill, v.unit.id, e.targets, v.unit.melee ? TRAVEL_MS : 60);
         else if (sg && sg.kind !== 'attack') this.sig.support(v.unit.defId, e.skill, v.unit.id, e.targets);
         if (kk) {
-          this.kit.styled(this.kitLook(v.unit, kk.k, 0.75), () => this.kitStrike(v, kk, e.targets));
+          this.kit.styled(this.kitLook(v.unit, kk), () => this.kitStrike(v, kk, e.targets));
           this.branch.strike(v.unit.defId, kk.fam, sk, v.unit.id, e.targets, v.unit.melee, !!this.init0.preview);
           if (sk.target.startsWith('enemy') && v.unit.melee) {
             if (!done?.leap) this.nudge(v, v.unit.face * 8, 0, 60, 220);
@@ -1054,7 +1053,7 @@ export class BattleScene extends Phaser.Scene {
         this.vfx.flare(from[0], from[1], runeBasic ? 0xffc850 : skillCol(e.skill) ?? COL.steel, e.skill.startsWith('BASIC') ? 0.22 : 0.35, 140);
         const kp = this.kitOf(v.unit, e.skill);
         const sp = this.sigSkill(v.unit, e.skill);
-        const pr = kp?.k.travel ? this.kit.styled(this.kitLook(v.unit, kp.k, sp ? 0.7 : 1), () => this.kit.projectile(kp.fam, from[0], from[1], kp.sk.ultimate ? 1.3 : 1))
+        const pr = kp?.k.travel ? this.kit.styled(this.kitLook(v.unit, kp), () => this.kit.projectile(kp.fam, from[0], from[1], kp.sk.ultimate ? 1.3 : 1))
           : this.skillFx.projectile(e.skill, from[0], from[1]) ?? this.vfx.projectile(kind, from[0], from[1]);
         // the knight's travel shape rides the projectile (it ends with it)
         const spDone = sp ? this.sig.ride(v.unit.defId, e.skill, v.unit.id, pr.obj, e.target, e.dur * 1000) : undefined;
@@ -1090,9 +1089,9 @@ export class BattleScene extends Phaser.Scene {
           // the kit's hit part lands on each target (bigger on bosses and for ultimates)
           this.kitMark.set(u.id, kd.fam);
           const cx = this.dx(v) - dir * (u.boss ? 12 : 6), size = (u.boss ? 1.5 : 1) * (sk?.ultimate ? 1.25 : 1);
-          this.kit.styled(this.kitLook(src!.unit, kd.k, 0.6), () => {
-            if (kd.k.hit === 'bind') { this.kit.bind(kd.fam, u.id, this.kpos(u.id) ?? { x: this.dx(v), y: this.dy(v), face: u.face }, 700, 'hit'); this.kit.burst(kd.fam, cx, hy, size * 0.55, 240); }
-            else this.kit.burst(kd.fam, cx, hy, size, 320);
+          this.kit.styled(this.kitLook(src!.unit, kd), () => {
+            if (kd.k.hit === 'bind') { this.kit.bind(kd.fam, u.id, this.kpos(u.id) ?? { x: this.dx(v), y: this.dy(v), face: u.face }, 700, 'hit'); this.kit.burst(kd.fam, cx, hy, size * 0.55, 240, dir < 0 ? -1 : 1); }
+            else this.kit.burst(kd.fam, cx, hy, size, 320, dir < 0 ? -1 : 1);
           });
           if (e.crit) this.vfx.star(cx, hy, 0xfff2b0, 0.45, 220);
           if (sk) this.branch.hit(src!.unit.defId, kd.fam, sk, src!.unit.id, u.id, !!this.init0.preview);

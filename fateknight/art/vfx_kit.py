@@ -1,6 +1,6 @@
 """Import the painted family FX kits.
 
-The owner paints one image per (family, part) on pure black (drawn with additive blend in-game):
+The owner paints one image per (family, part) on pure black:
 
     art/vfx_src/kits/fx_<family>_<part>.png
         family: dragon | martial | guardian | ranged | holy | dark | arcane | elemental | assassin | beast |
@@ -10,9 +10,14 @@ The owner paints one image per (family, part) on pure black (drawn with additive
     python3 art/vfx_kit.py
 
 writes game/public/assets/vfx/kits/fx_<family>_<part>.webp plus kits.json ({family: {part: [w, h]}}).
-The game loads exactly what kits.json lists; any missing (family, part) falls back to a procedural
-placeholder tinted to the family palette (game/src/scenes/FxKit.ts), so kits can arrive one image
-at a time. Rebuild the game after importing (kits.json is bundled).
+The game loads what kits.json lists, per fight and only the families in that fight; any missing (family, part)
+falls back to a procedural placeholder tinted to the family palette (game/src/scenes/FxKit.ts). Rebuild the game
+after importing (kits.json is bundled).
+
+Like the branch emblems (vfx_branch.py), each painting is stored with alpha: the black floor is crushed and cropped
+(vfx_import.process), then the light is un-multiplied into colour + alpha (alpha = brightest channel, colour =
+rgb / alpha) and the game draws it with normal blending. Over black it is pixel-identical to the painting; over a lit
+arena it keeps its own colours, and several pieces overlapping no longer add up to a white blob.
 
 Orientation conventions (so the choreography places them right):
   strike - travels left -> right (the leading edge / head on the right); a breath is drawn as a cone
@@ -31,14 +36,29 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from vfx_import import process  # noqa: E402  (crop to content, crush the black floor, downscale)
 
+import numpy as np  # noqa: E402
+
 SRC = os.path.join(HERE, 'vfx_src', 'kits')
 OUT = os.path.join(HERE, '..', 'game', 'public', 'assets', 'vfx', 'kits')
 FAMILIES = ('dragon', 'martial', 'guardian', 'ranged', 'holy', 'dark', 'arcane', 'elemental', 'assassin', 'beast',
             'spirit', 'summoner', 'mounted', 'eastern', 'mechanical', 'cosmic', 'strategic', 'mythical')
-# a family added after the first seven switches to its own kit in-game only once all six of its parts
-# are imported (until then it borrows a painted kit: KIT_BORROW in game/src/scenes/FxKit.ts)
 PARTS = ('strike', 'burst', 'guard', 'bless', 'bind', 'ult')
 MAX = {'ult': 512}   # longest side; everything else 384
+GAMMA = 0.85         # alpha = max(rgb) ** GAMMA, as the branch emblems
+# per-file handling of a painting that breaks a convention above: name -> note (none needed so far: every strike of
+# rounds 1-8 travels left -> right, every ult and guard is upright)
+FIXES: dict = {}
+
+
+def unmultiply(im):
+    """RGB light on black -> RGBA (colour, coverage) that composites over black to the same pixels."""
+    from PIL import Image
+    a = np.asarray(im.convert('RGB')).astype(np.float32) / 255
+    m = a.max(axis=2)
+    al = np.power(m, GAMMA)
+    col = np.where(al[..., None] > 0, a / np.maximum(al[..., None], 1e-6), 0)
+    out = np.dstack([np.clip(col, 0, 1), al])
+    return Image.fromarray(np.round(out * 255).astype(np.uint8), 'RGBA')
 NAME = re.compile(r'^fx_([a-z]+)_([a-z]+)$')
 
 
@@ -59,17 +79,19 @@ def main():
         if s < 1:
             from PIL import Image
             im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
-        im.save(os.path.join(OUT, name + '.webp'), quality=86, method=6)
+        unmultiply(im).save(os.path.join(OUT, name + '.webp'), quality=84, alpha_quality=80, method=6)
         meta.setdefault(fam, {})[part] = list(im.size)
         print(f'kit {fam}/{part}: {im.size}')
     with open(os.path.join(OUT, 'kits.json'), 'w') as fp:
         json.dump(meta, fp, indent=1, sort_keys=True)
     have = sum(len(v) for v in meta.values())
-    print(f'{have}/{len(FAMILIES) * len(PARTS)} kit images; the rest use procedural placeholders or a borrowed kit')
-    for fam in FAMILIES[7:]:
+    gpu = sum(w * h * 4 for v in meta.values() for (w, h) in v.values())
+    print(f'{have}/{len(FAMILIES) * len(PARTS)} kit images ({gpu / 2**20:.1f} MB as RGBA textures if all were loaded at once; '
+          'a fight loads only its families); missing parts use procedural placeholders')
+    for fam in FAMILIES:
         got = len(meta.get(fam, {}))
-        if got:
-            print(f'  {fam}: {got}/6' + ('  (own kit active)' if got == 6 else '  (still borrowing until all 6 exist)'))
+        if got < 6:
+            print(f'  {fam}: {got}/6')
     if skipped:
         print('ignored (expected fx_<family>_<part>.png):', ', '.join(skipped))
 

@@ -25,7 +25,14 @@ export interface SigOpts {
   up(y: number): number; flat(y: number): number;
   /** pooled image cap */
   max?: number;
+  /**
+   * accent mode (default on): the family's painted kit leads (FxKit.ts), so the signature keeps only the knight's
+   * emblem at full strength and draws its travel / hit shapes as thin, fainter accents (SLIM size, ACCENT_ALPHA)
+   */
+  slim?: boolean;
 }
+/** travel / hit shapes in accent mode: this much of their full size, this much of their alpha, the light form */
+const SLIM = 0.62, ACCENT_ALPHA = 0.72;
 /** a moving thing a travel shape is drawn along (melee: a lerp; ranged: the scene's projectile) */
 interface Head { x: number; y: number; a: number; k: number; gone: boolean }
 type Mover = () => Head;
@@ -75,9 +82,13 @@ export class SigFx {
   /** signature hits played so far (the tester gallery times its snapshots on it) */
   hits = 0;
   readonly max: number;
+  private readonly slim: boolean;
+  /** alpha factor for code-drawn shapes (not emblems) while a travel / hit shape is being built */
+  private dim = 1;
 
   constructor(private scene: Phaser.Scene, private layer: Phaser.GameObjects.Layer, private host: SigHost, private o: SigOpts) {
     this.max = o.max ?? 96;
+    this.slim = o.slim ?? true;
   }
 
   /** draw the emblems of these knights into the shared atlas (call once when a fight starts) */
@@ -139,7 +150,7 @@ export class SigFx {
       free: false, gen: p.gen + 1, t: 0, delay: o.delay ?? 0, dur: Math.max(1, o.dur), x0: o.x, y0: o.y, x1: o.x1 ?? o.x, y1: o.y1 ?? o.y,
       ease: o.easeFn ?? EASE[o.ease ?? 'out'], w: o.w, ar: o.ar ?? 1, f0x: typeof f0 === 'number' ? f0 : f0[0], f0y: typeof f0 === 'number' ? f0 : f0[1],
       f1x: typeof f1 === 'number' ? f1 : f1[0], f1y: typeof f1 === 'number' ? f1 : f1[1], r0: o.flat && (o.ar ?? 1) < 1 ? 0 : o.rot ?? 0, r1: o.flat && (o.ar ?? 1) < 1 ? 0 : o.rot1 ?? o.rot ?? 0, // a squashed floor piece cannot turn (it would tilt)
-      a: (o.alpha ?? 1) * (o.shade ? 0.55 : 1), fin: o.fin ?? 0.12, fout: o.fout ?? 0.6, flat: !!o.flat, upd: o.upd,
+      a: (o.alpha ?? 1) * (o.shade ? 0.55 : 1) * (typeof tex !== 'string' && 'emblem' in tex ? 1 : this.dim), fin: o.fin ?? 0.12, fout: o.fout ?? 0.6, flat: !!o.flat, upd: o.upd,
     });
     p.img.setVisible(false).setDepth(p.flat ? this.o.flat(o.y) : this.o.up(o.y));
     this.live++;
@@ -179,7 +190,7 @@ export class SigFx {
     if (!L || !c || lite) return;
     const k = this.k(c), dur = Math.max(160, windMs);
     const seal: TexRef = L.ult ? 'sigil_a' : { piece: 'seal' };
-    this.put(seal, { x: c.x, y: c.y, w: (L.ult ? 64 : 40) * k, ar: 0.36, from: 0.4, to: 1.05, rot: 0, rot1: c.face * 1.4, alpha: 0.95, dur: dur + 160, fin: 0.15, fout: dur / (dur + 160), flat: true, tint: L.col });
+    this.put(seal, { x: c.x, y: c.y, w: (L.ult ? 64 : 40) * k, ar: 0.36, from: 0.4, to: 1.05, rot: 0, rot1: c.face * 1.4, alpha: this.slim ? 0.7 : 0.95, dur: dur + 160, fin: 0.15, fout: dur / (dur + 160), flat: true, tint: L.col });
     if (!L.ult) this.emblem(classId, { x: c.x + c.face * 3, y: c.y - c.h - 2 * k, y1: c.y - c.h - 10 * k, w: 15 * k, from: 0.4, to: 1, ease: 'out', dur: dur + 100, fin: 0.2, fout: dur / (dur + 100), tint: L.col });
   }
 
@@ -190,20 +201,20 @@ export class SigFx {
   ult(classId: string, skillId: string, caster: string, holdMs: number, center?: [number, number], lite = false) {
     const L = this.look(classId, skillId), c = this.host.pos(caster);
     if (!L || !c) return;
-    const k = this.k(c), cy = c.y - c.h - 2 * k, rel = Math.max(1, holdMs * 0.82);
+    const k = this.k(c), cy = c.y - c.h - (this.slim ? 14 : 2) * k, rel = Math.max(1, holdMs * 0.82);
     if (lite) return;
     // rises (back-eased) then holds until the release, where it is replaced by the rushing copy
     const rise = Math.min(380, holdMs * 0.4) / rel;
-    const held = this.emblem(classId, { x: c.x - c.face * 6, y: cy + 16 * k, y1: cy, w: 46 * k, from: 0.3, to: 1, easeFn: kk => kk < rise ? EASE.back(kk / rise) : 1,
+    const held = this.emblem(classId, { x: c.x - c.face * 6, y: cy + 16 * k, y1: cy, w: (this.slim ? 30 : 46) * k, from: 0.3, to: 1, easeFn: kk => kk < rise ? EASE.back(kk / rise) : 1,
       dur: rel + 40, fin: Math.min(0.3, rise * 0.5), fout: 1, tint: L.col });
     const hg = held.map(p => [p, p.gen] as const);
     this.later(rel, () => {
       for (const [p, g] of hg) if (!p.free && p.gen === g) this.release(p);
       const to = center ? [center[0], center[1] - c.h * 0.6] : [c.x - c.face * 6, cy - 10 * k];
-      this.emblem(classId, { x: c.x - c.face * 6, y: cy, x1: to[0], y1: to[1], w: 46 * k, from: 1, to: center ? 0.8 : 1.5, ease: center ? 'in' : 'out',
+      this.emblem(classId, { x: c.x - c.face * 6, y: cy, x1: to[0], y1: to[1], w: (this.slim ? 30 : 46) * k, from: 1, to: center ? 0.8 : 1.5, ease: center ? 'in' : 'out',
         dur: Math.max(80, holdMs * 0.18) + 200, fin: 0, fout: Math.max(80, holdMs * 0.18) / (Math.max(80, holdMs * 0.18) + 200), tint: L.col });
     });
-    this.put('sigil_b', { x: c.x, y: c.y, w: 80 * k, ar: 0.36, from: 0.5, to: 1, rot: 0, rot1: -c.face * 2, alpha: 0.9, dur: holdMs + 200, fin: 0.1, fout: holdMs / (holdMs + 200), flat: true, tint: L.col2 });
+    this.put('sigil_b', { x: c.x, y: c.y, w: 80 * k, ar: 0.36, from: 0.5, to: 1, rot: 0, rot1: -c.face * 2, alpha: this.slim ? 0.55 : 0.9, dur: holdMs + 200, fin: 0.1, fout: holdMs / (holdMs + 200), flat: true, tint: L.col2 });
   }
 
   /** a melee knight skill's release: its travel shape runs from the caster to each target (TRAVEL_MS) */
@@ -317,13 +328,20 @@ export class SigFx {
   /** the ultimate's last word: the knight's emblem slammed on the first target, a ring of its colour on the floor */
   private finisher(classId: string, L: { col: number; col2: number }, t: SigPos, dir: number, k: number) {
     const y = this.mid(t);
-    this.emblem(classId, { x: t.x, y: y - 6 * k, w: 34 * k, from: 2.2, to: 1, ease: 'out', dur: 560, fin: 0.08, fout: 0.55, delay: 60, tint: L.col });
-    this.put('shock', { x: t.x, y: t.y, w: 70 * k, ar: 0.4, from: 0.2, to: 1, dur: 420, delay: 60, flat: true, tint: L.col2, fout: 0.3 });
+    // accent mode: the family's ult painting finishes on the targets (FxKit.ult); the signature only stamps the emblem
+    this.emblem(classId, { x: t.x, y: y - 6 * k, w: (this.slim ? 24 : 34) * k, from: 2.2, to: 1, ease: 'out', dur: 560, fin: 0.08, fout: 0.55, delay: this.slim ? 140 : 60, tint: L.col });
+    if (!this.slim) this.put('shock', { x: t.x, y: t.y, w: 70 * k, ar: 0.4, from: 0.2, to: 1, dur: 420, delay: 60, flat: true, tint: L.col2, fout: 0.3 });
     void dir;
   }
 
   // ------------------------------------------------------------------ travel shapes
   private shapeTravel(tr: Travel, L: { col: number; col2: number; sig: SkillSig }, mv: Mover, from: [number, number],
+    dst: { to?: [number, number]; feet: [number, number]; target?: SigPos }, dur: number, k: number, seed: string, lite: boolean) {
+    if (!this.slim) return this.travelShape(tr, L, mv, from, dst, dur, k, seed, lite);
+    this.dim = ACCENT_ALPHA;
+    try { this.travelShape(tr, L, mv, from, dst, dur, k * SLIM, seed, true); } finally { this.dim = 1; }
+  }
+  private travelShape(tr: Travel, L: { col: number; col2: number; sig: SkillSig }, mv: Mover, from: [number, number],
     dst: { to?: [number, number]; feet: [number, number]; target?: SigPos }, dur: number, k: number, seed: string, lite: boolean) {
     const col = L.col, col2 = L.col2;
     const life = dur + 140;
@@ -442,6 +460,11 @@ export class SigFx {
 
   /** a self skill's travel: the shape gathers around the caster itself */
   private selfTravel(tr: Travel, L: { col: number; col2: number }, c: SigPos, dur: number, k: number, lite: boolean) {
+    if (!this.slim) return this.selfShape(tr, L, c, dur, k, lite);
+    this.dim = ACCENT_ALPHA;
+    try { this.selfShape(tr, L, c, dur, k * SLIM, true); } finally { this.dim = 1; }
+  }
+  private selfShape(tr: Travel, L: { col: number; col2: number }, c: SigPos, dur: number, k: number, lite: boolean) {
     const m = this.mid(c);
     switch (tr) {
       case 'wave': case 'beam':
@@ -462,6 +485,11 @@ export class SigFx {
 
   // ------------------------------------------------------------------ hit shapes
   private shapeHit(h: Hit, L: { col: number; col2: number; knight: KnightSig }, at: [number, number], t: SigPos, dir: number, k: number, delay: number, seed: string, lite: boolean) {
+    if (!this.slim) return this.hitShape(h, L, at, t, dir, k, delay, seed, lite);
+    this.dim = ACCENT_ALPHA;
+    try { this.hitShape(h, L, at, t, dir, k * SLIM, delay, seed, true); } finally { this.dim = 1; }
+  }
+  private hitShape(h: Hit, L: { col: number; col2: number; knight: KnightSig }, at: [number, number], t: SigPos, dir: number, k: number, delay: number, seed: string, lite: boolean) {
     const [x, y] = at, col = L.col, col2 = L.col2, cls = L.knight.classId;
     switch (h) {
       case 'star':
