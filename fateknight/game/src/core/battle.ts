@@ -5,7 +5,7 @@
  * state. The presentation feeds elapsed time (it may slow time for hit-stop / ultimates) and
  * consumes events; it never mutates battle state. Same seed + same ticks => same fight.
  */
-import { ENEMIES, SKILLS, CLASSES, MINIONS, type BuffId, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey } from './data';
+import { ENEMIES, SKILLS, CLASSES, MINIONS, type BuffId, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey, type LegendId } from './data';
 import { derive, type KnightInstance } from './knight';
 import { skillVariants } from './skilltree';
 import { Rng, seedState, type RngState } from './rng';
@@ -166,6 +166,8 @@ export interface Unit {
   /** a temporary minion: who called it and how long it stays. Minions are not knights: they never
    *  count for a wipe, carry no knightUuid (no EXP / career / loot) and leave when the time runs out */
   minion?: { owner: string; time: number };
+  /** a knight a legend (phoenix) brought back this fight: it cannot be brought back again */
+  revived?: boolean;
   barrier: number;
   guardedBy?: string;
   guardTime: number;
@@ -244,6 +246,10 @@ export type BattleEvent =
   /** leap from (fromX, fromY) to beside the target (wyvern dive) */
   | { t: 'dive'; unit: string; target: string; fromX: number; fromY: number; toX: number; toY: number }
   | { t: 'summon'; unit: string; owner: string; minion: string }
+  /** a legend (Effect 'legend') performed its move for `unit` on `targets` (presentation draws it and lets it go) */
+  | { t: 'legend'; unit: string; legend: LegendId; targets: string[] }
+  /** a fallen knight stands up again (a legend's revive), with `hp` */
+  | { t: 'revive'; unit: string; by: string; hp: number }
   /** hooked from (fromX, fromY) to in front of the caster */
   | { t: 'pull'; unit: string; by: string; fromX: number; fromY: number; toX: number; toY: number }
   /** a barrier / guard buff was knocked away */
@@ -405,6 +411,8 @@ export function withGeo<T>(g: Geo, fn: () => T): T {
  */
 export interface Bonus {
   stats: Partial<Record<StatKey, number>>;
+  /** awakening ★3: a summoner's ultimate also calls its legend (ClassDef.ultX; optional like ultPower) */
+  legend?: boolean;
   /** awakening: ultimate power share (optional so older Bonus builders need no change) */
   ultPower?: number;
   atkPct: number; hpPct: number; armorPct: number; resistPct: number;
@@ -526,7 +534,8 @@ export function knightUnit(m: PartyMember): Unit {
     energy: b.startEnergy ? Math.floor(100 * Math.min(1, b.startEnergy)) : 0,
     taunt: c.family === 'guardian' || c.role === 'Tank',
     basic: c.basic ?? (melee ? 'BASIC_MELEE' : c.id === 'K062' ? 'BASIC_MAGIC' : 'BASIC_RANGED'),
-    skills: [c.skills[0]], ultimate: c.skills[1],
+    // a Legendary-or-better or ★3-awakened summoner calls a legend on top of its ultimate (ClassDef.ultX)
+    skills: [c.skills[0]], ultimate: c.ultX && (k.rarity >= 4 || !!b.legend) ? c.ultX : c.skills[1],
     ...(k.sk ? { sv: skillVariants(k.classId, k.sk) } : {}),
     deathsDoor: !!m.deathsDoorUsed, ddCharges: m.deathsDoorUsed ? 0 : 1,
   });
@@ -580,7 +589,7 @@ const atkInterval = (u: Unit) => Math.min(2.2, Math.max(0.7, 1.5 * 70 / (u.speed
 export const isHostile = (sk: SkillDef) => sk.target.startsWith('enemy');
 /** what belongs to the caster, not the target: the caster's own cost / calls / stances, and anything sent to the
  *  caster's side with `to` (a team buff, heal, barrier, energy, haste or cleanse riding on an attack) */
-const CASTER_KINDS = new Set<Effect['kind']>(['selfCost', 'summon', 'taunt', 'rally', 'stone', 'detonate', 'pledge', 'reform']);
+const CASTER_KINDS = new Set<Effect['kind']>(['selfCost', 'summon', 'taunt', 'rally', 'stone', 'detonate', 'pledge', 'reform', 'legend']);
 /** a ranged attack applies these when it is released; its projectile carries the rest to the target */
 export const releasedOnCast = (e: Effect) => CASTER_KINDS.has(e.kind) || ('to' in e && !!e.to);
 /** knights (and foes): everyone but temporary minions */
@@ -690,6 +699,7 @@ export function lanePick(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   return [primary];
 }
 
+const BIG_TIER = new Set(['B', 'S']);
 export function chooseSkill(s: BattleState, u: Unit): string | undefined {
   if (u.pattern && s.time >= u.pattern.next) return u.pattern.queue ?? u.pattern.skill;
   if (has(u, 'silence') || has(u, 'fear')) return u.atkCd <= 0 ? u.basic : undefined;
@@ -702,7 +712,8 @@ export function chooseSkill(s: BattleState, u: Unit): string | undefined {
       const hurt = knights(s, u.side).some(a => (!guard || a.id !== u.id) && hpPct(a) < 0.7 && !(guard && a.guardedBy));
       if (!hurt) continue;
     }
-    if (sk.when === 'no_minion' && s.units.some(m => m.alive && m.minion?.owner === u.id)) continue;
+    // (a great beast or a legend's brood from the ultimate does not keep the normal skill's creature away)
+    if (sk.when === 'no_minion' && s.units.some(m => m.alive && m.minion?.owner === u.id && !BIG_TIER.has(MINIONS[m.defId]?.tier ?? ''))) continue;
     // save a ready control skill for the boss's coming telegraph (it breaks harder then)
     if (isControl(sk) && enemiesOf(s, u.side).some(b => b.boss && b.pattern && !telegraphing(b) && !((b.brkLock ?? 0) > 0)
       && b.pattern.next > s.time && b.pattern.next - s.time < BREAK.saveFor)) continue;
@@ -819,24 +830,39 @@ export function dismiss(s: BattleState, u: Unit, ev: BattleEvent[]) {
  * Call a minion beside its summoner. HP / attack are shares of the summoner's max HP / best attack;
  * one per summoner (MinionDef.max) and two per team (GDD ch.11): the oldest makes room.
  */
-function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>, ev: BattleEvent[]) {
+/** summoner creatures (tiers A and B together) a team holds at once, as many as the minions before them; a legend's
+ *  skeletons (tier S) count apart */
+export const CREATURE_TEAM = 2;
+const BEAST_TIER = new Set(['A', 'B']);
+function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>, ev: BattleEvent[], free = false) {
   const def = MINIONS[e.minion];
-  const mine = s.units.filter(m => m.alive && m.minion?.owner === u.id);
-  const team = s.units.filter(m => m.alive && m.side === u.side && m.minion);
-  if (mine.length >= def.max) dismiss(s, mine[0], ev);
-  else if (team.length >= (def.teamMax ?? 2)) dismiss(s, team[0], ev);
+  // a tiered creature (summoner family) makes room only among its own tier: the summoner's own first, then the team's
+  const tier = def.tier;
+  const mine = s.units.filter(m => m.alive && m.minion?.owner === u.id && (!tier || MINIONS[m.defId]?.tier === tier));
+  const team = s.units.filter(m => m.alive && m.side === u.side && m.minion && (!tier || MINIONS[m.defId]?.tier === tier));
+  // minions and great beasts together: at most CREATURE_TEAM of the team's at once (the oldest makes room)
+  const beasts = tier === 'A' || tier === 'B' ? s.units.filter(m => m.alive && m.side === u.side && m.minion && BEAST_TIER.has(MINIONS[m.defId]?.tier ?? '')) : [];
+  if (free) { /* a tool's call (summonNow): no room is made */ }
+  else if (mine.length >= def.max) dismiss(s, mine[0], ev);
+  else if (team.length >= (def.teamMax ?? (tier === 'S' ? 3 : 2))) dismiss(s, team[0], ev);
+  else if (beasts.length >= CREATURE_TEAM) dismiss(s, beasts[0], ev);
   const hp = Math.max(1, Math.floor(u.maxHp * e.hpPct));
   const atk = Math.max(1, Math.floor(Math.max(u.patk, u.matk) * e.atkPct));
   const [x, y] = geo.summonAt(u);
+  const tough = def.tough ?? 0.7;
   const m = baseUnit({
     id: `m${s.nextPid++}`, side: u.side, slot: 0, defId: def.id, name: def.name, sprite: def.sprite,
-    melee: true, reach: 24, bw: def.bodyW, x, y, homeX: x, homeY: y, face: u.face,
-    maxHp: hp, hp, patk: atk, matk: atk, armor: Math.floor(u.armor * 0.7), resist: Math.floor(u.resist * 0.7),
+    melee: !def.reach, reach: def.reach ?? 24, bw: def.bodyW, x, y, homeX: x, homeY: y, face: u.face,
+    maxHp: hp, hp, patk: atk, matk: atk, armor: Math.floor(u.armor * tough), resist: Math.floor(u.resist * tough),
     speed: def.speed, dex: 10, agi: def.agi, wis: 0, crit: 0.05, atkCd: 0.5,
-    basic: def.basic, skills: [], ddCharges: 0, minion: { owner: u.id, time: e.sec },
+    basic: def.basic, skills: def.skills ? [...def.skills] : [], ddCharges: 0, minion: { owner: u.id, time: e.sec },
+    ...(def.skills ? { cd: Object.fromEntries(def.skills.map(id => [id, def.first ?? 1])) } : {}),
+    ...(def.taunt ? { taunt: true } : {}),
   });
+  if (def.guard) m.buffs = [{ id: 'guard', time: e.sec, pct: def.guard }];
   s.units.push(m);
   ev.push({ t: 'summon', unit: m.id, owner: u.id, minion: def.id });
+  return m;
 }
 
 function rageMul(s: BattleState, u: Unit) {
@@ -1010,10 +1036,12 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   }
   if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4 * (1 + tgt.mod.energy));
   // ดูดวิญญาณ (spirit drain): tear ultimate energy out of the target into the caster
-  if (e.sap && tgt.hp > 0 && !tgt.boss) {
+  if (e.sap && tgt.hp > 0 && !tgt.boss && (e.sapChance === undefined || rng.chance(e.sapChance))) {
     const took = Math.min(tgt.energy, e.sap);
     tgt.energy -= took;
-    if (!sk.ultimate && src.alive) src.energy = Math.min(100, src.energy + took);
+    // a creature's drain feeds its summoner
+    const to = src.minion ? s.units.find(o => o.id === src.minion!.owner && o.alive) : src;
+    if (!sk.ultimate && to && src.alive) to.energy = Math.min(100, to.energy + took);
   }
   lethal(s, tgt, ev, src);
   // เก็บเกี่ยว (harvest): felling the target refills the reaper's ultimate
@@ -1249,6 +1277,10 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         ev.push({ t: 'gimmick', unit: u.id, kind: 'pledge' });
         break;
       }
+      case 'legend':
+        if (hostileOnly || !u.alive) break;
+        legendMove(s, rng, u, sk, e, targets, ev);
+        break;
       case 'reform': {
         // reassemble: the caster's brood crumbles back into it, each one healing it
         if (hostileOnly || !u.alive) break;
@@ -1281,6 +1313,132 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
           });
         }
         break;
+    }
+  }
+}
+
+/** the strongest hitters first (a legend's pick of whom to brand / bind): knights before minions */
+const byThreat = (a: Unit, b: Unit) => +!!a.minion - +!!b.minion || Math.max(b.patk, b.matk) - Math.max(a.patk, a.matk) || a.id.localeCompare(b.id);
+
+/**
+ * A legend's one move (Effect 'legend', summoner family). The legend is never a unit: it cannot be hit or targeted,
+ * it picks its own targets here, lands its move at once (at the ultimate's impact) and is gone. Damage is the
+ * caster's own blow (its best attack, rarity / awakening power included, as a part of the ultimate).
+ * `aimed`: whom the ultimate itself landed on (the shade falls back on them).
+ */
+function legendMove(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, e: Extract<Effect, { kind: 'legend' }>, aimed: Unit[], ev: BattleEvent[]) {
+  const foes = enemiesOf(s, u.side);
+  const type = u.patk >= u.matk ? 'physical' as const : 'magic' as const;
+  const strike = (t: Unit) => { if (t.alive && u.alive && e.coef) hit(s, rng, u, t, sk, { kind: 'damage', coef: e.coef, type }, ev); };
+  const hold = (t: Unit) => { if (t.alive && e.turns) addStatus(t, 'stun', e.turns, 1, 0, ev); };
+  const show = (tg: Unit[]) => ev.push({ t: 'legend', unit: u.id, legend: e.legend, targets: tg.map(t => t.id) });
+  switch (e.legend) {
+    case 'ice_dragon': {
+      // flies along the foes' front line: the n foes nearest the caster are struck and frozen a moment
+      const tg = foes.slice().sort((a, b) => dist(u, a) - dist(u, b) || a.id.localeCompare(b.id)).slice(0, e.n ?? 4);
+      show(tg);
+      for (const t of tg) { strike(t); hold(t); }
+      break;
+    }
+    case 'hellfire_lord': {
+      // brands the foe that hits hardest: struck, then marked and cursed (it takes more damage while it lasts)
+      const t = foes.slice().sort(byThreat)[0];
+      if (!t) break;
+      show([t]);
+      strike(t);
+      if (t.alive) { addStatus(t, 'mark', e.turns ?? 3, 1, 0, ev); addStatus(t, 'curse', e.turns ?? 3, 1, 0, ev); }
+      break;
+    }
+    case 'fate_meteor': {
+      // falls in the middle of the foes' formation: every foe within 90 px of it
+      if (!foes.length) break;
+      const mid = { x: foes.reduce((n, t) => n + t.x, 0) / foes.length, y: foes.reduce((n, t) => n + t.y, 0) / foes.length } as Unit;
+      let tg = foes.filter(t => dist(mid, t) <= 90 + t.bw);
+      if (!tg.length) tg = [foes.slice().sort((a, b) => dist(mid, a) - dist(mid, b) || a.id.localeCompare(b.id))[0]];
+      show(tg);
+      for (const t of tg) strike(t);
+      break;
+    }
+    case 'cave_titan': {
+      // two fists on the whole field: every foe struck and shaken
+      show(foes);
+      for (const t of foes) { strike(t); hold(t); }
+      break;
+    }
+    case 'kraken': {
+      // tentacles bind the n hardest hitters
+      const tg = foes.slice().sort(byThreat).slice(0, e.n ?? 3);
+      show(tg);
+      for (const t of tg) { strike(t); hold(t); }
+      break;
+    }
+    case 'bone_king': {
+      // raises n skeletons (tier S creatures: `pct` of the caster's max HP, `coef` of its attack, 10 s)
+      const raised: Unit[] = [];
+      for (let i = 0; i < (e.n ?? 3) && u.alive; i++) {
+        raised.push(summon(s, u, { kind: 'summon', minion: 'C_SKELETON', hpPct: e.pct ?? 0.22, atkPct: e.coef ?? 0.45, sec: 10 }, ev));
+      }
+      show(raised);
+      break;
+    }
+    case 'moon_goddess': {
+      // moonlight on every knight of the team: `pct` of its max HP back and `n` ailments washed off
+      const tg = knights(s, u.side);
+      show(tg);
+      for (const t of tg) {
+        const real = Math.min(Math.floor(t.maxHp * (e.pct ?? 0.1) * healMul(t) * ultMul(u, sk)), t.maxHp - t.hp);
+        if (real > 0) { t.hp += real; u.tally.heal += real; ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp }); }
+        let n = e.n ?? 2;
+        t.statuses = t.statuses.filter(st => {
+          if (n > 0) { n--; ev.push({ t: 'status', unit: t.id, status: st.id, on: false, stacks: 0 }); return false; }
+          return true;
+        });
+      }
+      break;
+    }
+    case 'phoenix_small': {
+      // rebirth for one fallen knight of the team (the first in line), at `pct` of its max HP, once per knight per
+      // fight; nobody down = the most hurt knight is healed by as much. The fight's end decides as always: a revived
+      // knight standing at the end lives, one that falls again is fallen
+      const down = s.units.filter(t => !t.alive && t.side === u.side && !t.minion && !!CLASSES[t.defId] && !t.revived)
+        .sort((a, b) => a.slot - b.slot || a.id.localeCompare(b.id))[0];
+      if (down) {
+        show([down]);
+        down.alive = true;
+        down.revived = true;
+        down.hp = Math.max(1, Math.floor(down.maxHp * (e.pct ?? 0.3)));
+        down.statuses = []; down.buffs = []; down.barrier = 0; down.action = undefined;
+        down.target = undefined; down.spot = undefined; down.goal = undefined; down.vx = 0;
+        down.energy = 0; down.atkCd = 0.6;
+        delete (down as { gone?: number }).gone;
+        ev.push({ t: 'revive', unit: down.id, by: u.id, hp: down.hp });
+        break;
+      }
+      const t = knights(s, u.side).sort((a, b) => hpPct(a) - hpPct(b) || a.id.localeCompare(b.id))[0];
+      if (!t) break;
+      show([t]);
+      const real = Math.min(Math.floor(t.maxHp * (e.pct ?? 0.3) * healMul(t)), t.maxHp - t.hp);
+      if (real > 0) { t.hp += real; u.tally.heal += real; ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp }); }
+      break;
+    }
+    case 'shadow_self': {
+      // the caster's shade repeats its normal skill (its blows at `coef`; no costs, no creature) on that skill's targets
+      const sk0 = skillOf(u, u.skills[0]);
+      if (!sk0) break;
+      let tg = pickTargets(s, u, sk0).filter(t => t.alive);
+      if (!tg.length && isHostile(sk0)) tg = aimed.filter(t => t.alive).slice(0, 1);
+      if (!tg.length) break;
+      show(tg);
+      const eff = sk0.effects.filter(x => x.kind !== 'summon' && x.kind !== 'selfCost')
+        .map(x => (x.kind === 'damage' ? { ...x, coef: x.coef * (e.coef ?? 1) } : x));
+      applyEffects(s, rng, u, { ...sk0, effects: eff }, tg, ev);
+      // and stays at the caster's back a moment: a barrier of `pct` of its max HP (the shade takes the next blows)
+      if (e.pct && u.alive) {
+        const amt = Math.floor(u.maxHp * e.pct);
+        u.barrier += amt;
+        ev.push({ t: 'barrier', unit: u.id, amount: amt, total: u.barrier });
+      }
+      break;
     }
   }
 }
@@ -1771,6 +1929,12 @@ export function applySkillNow(s: BattleState, unitId: string, skillId: string, t
   applyEffects(s, rng, u, sk, targets, ev);
   s.rng = rng.state;
   return ev;
+}
+
+/** Call a creature for `ownerId` right now, without making room for it (tools only: the tester's creature gallery;
+ *  the fight itself never calls this). No rng is used. */
+export function summonNow(s: BattleState, ownerId: string, minion: string, sec: number, hpPct = 0.5, atkPct = 0.6): Unit {
+  return summon(s, byId(s, ownerId), { kind: 'summon', minion, hpPct, atkPct, sec }, [], true);
 }
 
 /** Run to completion (tests, balance sims). */

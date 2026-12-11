@@ -41,7 +41,7 @@ export interface AwakenStep {
 export const AWAKEN_STEPS: AwakenStep[] = [
   { star: 1, text: 'ค่าพลังพื้นฐานทุกค่า +3%', gold: 200, fateStones: 0, basePct: 0.03 },
   { star: 2, text: 'ค่าพลังพื้นฐานทุกค่า +3%', gold: 400, fateStones: 0, basePct: 0.03 },
-  { star: 3, text: 'ท่าไม้ตายแรงขึ้น 5% (ดาเมจ ฮีล และโล่)', special: true, gold: 600, fateStones: 1, ultPower: 0.05 },
+  { star: 3, text: 'ท่าไม้ตายแรงขึ้น 5% (ดาเมจ ฮีล และโล่) · สายอัญเชิญ: ท่าไม้ตายเรียกตำนานเพิ่ม', special: true, gold: 600, fateStones: 1, ultPower: 0.05 },
   { star: 4, text: 'ค่าพลังพื้นฐานทุกค่า +2%', gold: 800, fateStones: 1, basePct: 0.02 },
   { star: 5, text: 'เริ่มศึกด้วยพลังท่าไม้ตาย 5%', special: true, gold: 1000, fateStones: 2, startEnergy: 0.05 },
 ];
@@ -66,7 +66,7 @@ export function applyAwakening(b: Bonus, k: AwakenKnight, stars = awakenOf(k)) {
   }
   for (const s of AWAKEN_STEPS) {
     if (s.star > stars) break;
-    if (s.ultPower) b.ultPower = (b.ultPower ?? 0) + s.ultPower;
+    if (s.ultPower) { b.ultPower = (b.ultPower ?? 0) + s.ultPower; b.legend = true; }
     if (s.startEnergy) b.startEnergy += s.startEnergy;
   }
 }

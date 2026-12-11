@@ -48,7 +48,10 @@ describe('sprite memory', () => {
     expect(new Set(Object.values(atlas.index)).size).toBe(want.length);
   });
   test('whatever can appear mid-fight is always in memory; the rest loads per scene', () => {
-    for (const m of Object.values(MINIONS)) expect(isCoreSheet(m.sprite)).toBe(true);
+    // plain minions are always in memory; the summoners' tiered creatures load with the fight that can call them
+    // (Creatures.creatureSheets, checked in summonBeasts.test.ts)
+    for (const m of Object.values(MINIONS)) if (!m.tier) expect(isCoreSheet(m.sprite), m.sprite).toBe(true);
+    expect(Object.values(MINIONS).filter(m => m.tier && m.sprite.startsWith('cr_')).some(m => isCoreSheet(m.sprite))).toBe(false);
     expect(isCoreSheet('fx') && isCoreSheet('fxl')).toBe(true);
     const core = Object.keys(M).filter(isCoreSheet);
     expect(core.length).toBeLessThan(15);

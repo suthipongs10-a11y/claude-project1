@@ -10,6 +10,7 @@ import { rollKnight } from '../src/core/knight';
 import { Rng, seedState } from '../src/core/rng';
 import { newProfile, summon } from '../src/game/profile';
 import manifest from '../public/assets/sprites.json';
+import creatures from '../public/assets/creatures.json';
 import { STRETCHES, stretchOf } from '../src/game/stretches';
 import { arenaFor, bossPreview, floorName, genMap, startRun, zoneName } from '../src/game/tower';
 
@@ -29,7 +30,7 @@ function until(s: BattleState, pred: (e: BattleEvent) => boolean, sec = 60): Bat
   }
   return all;
 }
-const sprites = manifest as Record<string, unknown>;
+const sprites = { ...manifest, ...creatures } as Record<string, unknown>;
 
 describe('tower stretches', () => {
   it('every stretch is complete: names, encounters, bosses, previews and art all exist', () => {

@@ -189,7 +189,8 @@ export function skillsView(host: SkillHost, k: KnightInstance, back: () => void,
   const [sid, uid] = CLASSES[k.classId].skills;
   const tree = hasTree(k.classId);
   const rec = owned && (k as KnightRec).gear ? (k as KnightRec) : undefined;
-  const ss = skillSheet(u, sid), us = skillSheet(u, uid);
+  // a summoner of Legendary rarity or ★3 awakening casts its ultimate with the extra legend (ClassDef.ultX)
+  const ss = skillSheet(u, sid), us = skillSheet(u, u.ultimate && u.ultimate === CLASSES[k.classId].ultX ? u.ultimate : uid);
   const n = rec ? picksOf(rec) : 0;
   const rc = rec ? resetCost(n, rec.skResets ?? 0) : 0;
   return h('div.sk-page', {},

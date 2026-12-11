@@ -21,6 +21,7 @@ import { KNIGHT_SIG, sigOf } from './sig/table';
 import { SKILL_TH } from './barks';
 import { facingAnim, type Facing } from './isoFacing';
 import { sheetMeta } from './sheets';
+import { LEGEND_COL, LEGEND_TH, LegendShow, crApply, crAttach, crDestroy, crDismiss, crForm, crStrike, isCreature, legendOf, type CrBody } from './Creatures';
 import { cartOf, isEscort, type EscortState } from '../core/field/escort';
 import { isFieldQuest, questAdvance, type QuestBattle } from '../core/questBattle';
 import { ESCORT_GRADE_TH, escortGrade } from '../game/quests';
@@ -101,6 +102,8 @@ const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow
 const TELE = 0xff3a3a, TELE_HI = 0xffb070;
 /** the field's bodies against the lane battle's knights (the kit parts and their offsets shrink by this) */
 const ISO_BODY = 0.56;
+/** legends on the field: the knights' scale (their art is sized against a knight, art/summon_beasts.py) */
+const ISO_LEGEND = 0.64;
 /** statuses a knight kit leaves as a lasting seal under the target (as in the lane battle) */
 const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence', 'doom', 'blind', 'fear', 'rot']);
 
@@ -140,6 +143,8 @@ interface View {
   on: Set<string>;
   /** the escort's cart (drawn by code, no animation) and the crisp pieces riding on it: [image, dx, dy] */
   cart?: { cargo: CartCargo; bits: [Phaser.GameObjects.Image, number, number][]; ghost: Phaser.GameObjects.Image };
+  /** a summoner creature's look (scenes/Creatures.ts) */
+  cr?: CrBody;
 }
 
 interface Burst { img: Phaser.GameObjects.Image; free: boolean }
@@ -283,6 +288,9 @@ export class IsoBattleScene extends Phaser.Scene {
     });
   }
 
+  /** summoner legends (scenes/Creatures.ts) */
+  private legends!: LegendShow;
+
   create() {
     this.st = this.init0.state;
     this.world = this.add.layer();
@@ -306,6 +314,10 @@ export class IsoBattleScene extends Phaser.Scene {
     this.hitstopUntil = 0; this.slowUntil = 0; this.shakeAt = 0;
     this.sig = new SigFx(this, this.world, { pos: id => this.spos(id) }, { up: y => y + 30, flat: () => -390, max: this.brawl ? 120 : 96 });
     this.sig.prepare(this.st.units.filter(u => !u.minion && KNIGHT_SIG[u.defId]).map(u => u.defId));
+    this.legends = new LegendShow(this, this.world, ISO_LEGEND, (x, y, col, big) => {
+      this.burst('ring', x, y, col, big ? 26 : 18, 380, 1);
+      this.burst('spark', x, y - 12, col, big ? 18 : 12, 260, 0);
+    }, 8000);
 
     const cargoId = this.esc?.escort.cargo;
     this.hud = new BattleHud(this, this.ui, this.st, { title: this.init0.title, sub: this.init0.sub, ...(this.pvp || this.esc ? { safe: true, fallenWord: 'บาดเจ็บ' } : {}),
@@ -330,6 +342,8 @@ export class IsoBattleScene extends Phaser.Scene {
 
   private reset() {
     // the scene's display list is torn down with it: only forget the pooled objects
+    this.legends?.clear();
+    for (const v of [...this.views.values(), ...this.freeViews]) if (v.cr) { crDestroy(v.cr); v.cr = undefined; }
     this.views.clear();
     this.freeViews = [];
     this.bursts = []; this.pops = []; this.words = [];
@@ -386,6 +400,7 @@ export class IsoBattleScene extends Phaser.Scene {
     this.drawGround();
     this.drawProjectiles();
     this.sig.update(dt * 1000);
+    this.legends.update(this.time.now / 1000);
     this.tickFx(dt);
     this.hud.update(this.st);
     this.updatePlates();
@@ -671,7 +686,9 @@ export class IsoBattleScene extends Phaser.Scene {
       this.views.set(u.id, v);
       return v;
     }
-    v.scale = u.boss ? 0.62 : u.elite ? 0.78 : v.knight ? 0.64 : 0.56;
+    // a summoner creature is drawn at the knights' scale (its sheet is sized against a knight, art/summon_beasts.py)
+    const cr = isCreature(sheet);
+    v.scale = u.boss ? 0.62 : u.elite ? 0.78 : v.knight || cr ? 0.64 : 0.56;
     v.h = Math.max(20, (meta.pivot[1] - meta.cell * (u.boss ? 0.22 : 0.3)) * v.scale);
     v.spr.setTexture(sheet, 0).setScale(v.scale).setAlpha(1).setVisible(true).setTintMode(Phaser.TintModes.MULTIPLY).clearTint();
     v.spr.setOrigin(meta.pivot[0] / meta.cell, meta.pivot[1] / meta.cell);
@@ -683,6 +700,8 @@ export class IsoBattleScene extends Phaser.Scene {
       : u.boss ? 0xff3a48 : u.elite ? 0xffc040 : u.side === 'p' && !u.minion ? KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a : u.side === 'p' ? 0x7fd0ff : 0;
     v.ring.setVisible(!!col).setTint(col || 0xffffff).setAlpha(this.pvp ? 1 : u.side === 'p' ? 0.85 : 0.9).setScale(RX(bw + 2) / 29, RY(bw + 2) / 13);
     if (u.elite) v.spr.setTint(0xffe8c0);
+    if (v.cr) { crDestroy(v.cr); v.cr = undefined; }
+    if (cr) v.cr = crAttach(this, this.world, sheet);
     this.views.set(u.id, v);
     this.playAnim(v, u, 'idle', true);
     return v;
@@ -695,6 +714,7 @@ export class IsoBattleScene extends Phaser.Scene {
   }
 
   private release(v: View) {
+    if (v.cr) { crDestroy(v.cr); v.cr = undefined; }
     this.dropView(v);
     this.views.delete(v.id);
     this.freeViews.push(v);
@@ -742,6 +762,7 @@ export class IsoBattleScene extends Phaser.Scene {
         v.dead = true; v.deadAt = now;
         this.playAnim(v, u, 'death', true);
         v.ring.setVisible(false);
+        if (v.cr) crDismiss(this, v.cr);
         // the cart is wrecked where it stands: darkened, tipped, its lanterns out
         if (v.cart) { v.spr.setTint(0x5a4a44).setAngle(-9); for (const [b] of v.cart.bits) b.setVisible(false); }
       }
@@ -750,6 +771,8 @@ export class IsoBattleScene extends Phaser.Scene {
       const x = v.x + v.jx + v.ox, y = v.y + v.jy + v.oy;
       v.spr.setPosition(x, y - v.lift).setDepth(y + (v.boss ? 0.5 : 0) + (v.lift > 4 ? 12 : 0));
       if (!v.cart && !v.dead) v.spr.setAngle(v.tilt);
+      // a creature: bob / hover, lunge and squash, the rise out of its circle, see-through body and rim
+      if (v.cr) crApply(v.cr, v.spr, now / 1000, u.moving && !v.dead, v.scale, (v.spr.flipX ? -1 : 1));
       v.shadow.setPosition(x, y).setDepth(-400);
       v.ring.setPosition(x, y).setDepth(-399);
       if (v.cart) { this.syncCart(v, u, x, y, now); continue; }
@@ -1133,6 +1156,12 @@ export class IsoBattleScene extends Phaser.Scene {
         if (!u || !v) break;
         const sk = skillOf(u, e.skill);
         this.isoWindUp(v, u, e);
+        // a summoner's legend forms over the ultimate's wind-up (scenes/Creatures.ts)
+        const lg = e.ultimate ? legendOf(sk) : undefined;
+        if (lg && !this.lite(u)) {
+          const ts = e.targets.map(id => this.views.get(id)).filter((t): t is View => !!t).map(t => ({ x: t.x, y: t.y }));
+          this.legends.cast(u.id, lg, this.legends.stage(lg, { x: v.x, y: v.y }, v.spr.flipX ? -1 : 1, ts), v.spr.flipX ? -1 : 1, e.windup * 1000);
+        }
         if (this.sigSkill(u, e.skill)) {
           if (e.ultimate) {
             const ts = e.targets.map(id => this.views.get(id)).filter((x): x is View => !!x);
@@ -1152,14 +1181,39 @@ export class IsoBattleScene extends Phaser.Scene {
       case 'strike': {
         const u = this.unit(e.unit), sg = this.sigSkill(u, e.skill), sv = this.views.get(e.unit);
         if (u && sv) this.isoStrike(sv, u, e);
+        if (sv?.cr) crStrike(this, sv.cr);
         if (!u || !sg) break;
         if (sg.kind === 'attack' && u.melee) this.sig.travel(u.defId, e.skill, u.id, e.targets, this.lite(u));
         if (sg.kind === 'attack' && !skillOf(u, e.skill)?.effects.some(x => x.kind === 'damage')) this.sig.land(u.defId, e.skill, u.id, e.targets, u.melee ? TRAVEL_MS : 60, this.lite(u));
         else if (sg.kind !== 'attack') this.sig.support(u.defId, e.skill, u.id, e.targets, this.lite(u));
         break;
       }
+      case 'legend': {
+        const u = this.unit(e.unit), v = this.views.get(e.unit);
+        if (!u || !v) break;
+        const face = v.spr.flipX ? -1 : 1;
+        const ts = e.targets.map(id => this.views.get(id)).filter((t): t is View => !!t).map(t => ({ x: t.x, y: t.y }));
+        if (this.lite(u)) { this.legends.drop(u.id); for (const t of ts) this.burst('ring', t.x, t.y, LEGEND_COL[e.legend], 18, 320, 1); break; }
+        this.legends.move(u.id, e.legend, { x: v.x, y: v.y }, face, ts, v.spr);
+        this.say(v, 'legend', LEGEND_TH[e.legend], '#' + LEGEND_COL[e.legend].toString(16).padStart(6, '0'), true);
+        audio.play(e.legend === 'moon_goddess' || e.legend === 'phoenix_small' ? 'holy' : 'heavy', 0, 0.7);
+        break;
+      }
+      case 'revive': {
+        // a fallen knight stands up again (phoenix): a fresh view where it lies
+        const u = this.unit(e.unit);
+        if (!u) break;
+        const old = this.views.get(u.id);
+        if (old) this.release(old);
+        const v = this.view(u);
+        this.burst('ring', v.x, v.y, LEGEND_COL.phoenix_small, 30, 520, 1);
+        this.burst('spark', v.x, v.y - 14, LEGEND_COL.phoenix_small, 20, 400, 0);
+        this.say(v, 'revive', 'คืนชีพ!', '#ffc860', true);
+        break;
+      }
       case 'summon': {
         const o = this.unit(e.owner), v = this.views.get(e.unit) ?? (this.unit(e.unit) ? this.view(this.unit(e.unit)!) : undefined);
+        if (v?.cr) crForm(this, v.cr, 480);
         if (o && v && !this.lite(o)) { const p = this.kpos(v.id); if (p) this.kit.bind(o.knightUuid ? asFamily(CLASSES[o.defId]?.family) : 'dark', v.id, p, 900, 'summon'); }
         if (o && v && !o.minion && KNIGHT_SIG[o.defId] && !this.lite(o)) this.sig.summoned(o.defId, { x: v.x, y: v.y, h: Math.max(18, v.h - 4), face: 1 });
         break;

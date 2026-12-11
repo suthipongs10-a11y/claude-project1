@@ -17,6 +17,8 @@
  *    debugSky({ season, weather, time, event } | { at } | null) (preview the tower sky).
  *  - Skill-signature gallery (ui/skillGallery.ts): ?gallery=skillfx[&fam=holy][&from=3], or
  *    __app.skillGallery(family?, from?), __app.galleryOne(classId, 'skill' | 'ult'), __app.stopGallery().
+ *  - Summoner creature gallery (ui/creatureGallery.ts): ?gallery=creatures[&view=lane|iso][&tier=A|B|L|L2], or
+ *    __app.creatureGallery(view, tier).
  *  - Effect bench (ui/fxBench.ts): __app.benchLane(idsA, idsB, seed?), __app.benchBrawl([ids...], seed?) (replays).
  *  Other tester entries guarded in place: ?mode=iso&floor=N&boss=1 (isoUi.ts isoFromLink, from app.ts start),
  *  ?sky= (towerSky.ts), ?safe=t,r,b,l (pwa.ts).
@@ -39,6 +41,7 @@ import { debugWarp, tourneyGift } from './tourneyUi';
 import { towerSky } from './towerSky';
 import { benchBrawl, benchDuel, benchIso, benchLane } from './fxBench';
 import { galleryFromLink, galleryOne, skillGallery, stopGallery } from './skillGallery';
+import { creatureGallery, creaturesFromLink, type GalleryTier } from './creatureGallery';
 import type { PreviewWhich } from '../core/preview';
 
 /** what the tester code needs from App that App keeps private */
@@ -50,7 +53,10 @@ export interface TesterBits {
 export function installTester(app: App, bits: TesterBits) {
   testerGift(app, bits);
   galleryFromLink(app);
+  creaturesFromLink(app);
   Object.assign(app, {
+    /** summoner creatures / legends in a real fight scene (ui/creatureGallery.ts): view 'lane' | 'iso', tier 'A' | 'B' | 'L' | 'L2' */
+    creatureGallery(view: 'lane' | 'iso' = 'lane', tier: GalleryTier = 'A') { creatureGallery(app, view, tier); },
     /** skill-signature gallery: every knight's skill and ultimate on the dummies, family by family */
     skillGallery(fam?: string, from = 0) { return skillGallery(app, fam, from); },
     galleryOne(classId: string, which: PreviewWhich = 'skill') { return galleryOne(app, classId, which); },

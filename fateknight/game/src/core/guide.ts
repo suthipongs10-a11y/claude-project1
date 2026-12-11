@@ -11,7 +11,7 @@ export const ROLE_INFO: Record<Role, { th: string; desc: string }> = {
   Tank: { th: 'ป้องกัน', desc: 'ยืนแนวหน้า ดึงความสนใจและรับดาเมจแทนเพื่อน' },
   Support: { th: 'สนับสนุน', desc: 'ฮีล ให้โล่พลัง และช่วยให้ทีมยืนได้นาน' },
   Control: { th: 'ควบคุม', desc: 'ทำให้ศัตรูช้า มึน หรืออ่อนแรง เปิดช่องให้เพื่อน' },
-  Summon: { th: 'อัญเชิญ', desc: 'เรียกลูกสมุนชั่วคราวมาช่วยรบ ลูกสมุนรับดาเมจแทนและโจมตีเอง (ไม่นับเป็นอัศวิน ไม่ได้ EXP หรือของ)' },
+  Summon: { th: 'อัญเชิญ', desc: 'เรียกสัตว์อัญเชิญชั่วคราวมาช่วยรบ: ลูกสมุนจากสกิลปกติ สัตว์อัญเชิญใหญ่หรือตำนานจากท่าไม้ตาย สัตว์รับดาเมจแทนและโจมตีเอง ทีมหนึ่งมีลูกสมุนกับสัตว์ใหญ่รวมกันได้ 2 ตัว (ไม่นับเป็นอัศวิน ไม่ได้ EXP หรือของ)' },
   Hybrid: { th: 'ไฮบริด', desc: 'ทำได้สองบทบาท: ลงดาเมจเองและเสริมพลังทั้งทีมในท่าเดียว' },
 };
 
@@ -60,6 +60,42 @@ export const BUFF_TH: Record<BuffId, string> = { guard: 'ลดดาเมจ�
 const STATUS_SEC = 3; // same as battle.ts
 /** a share as a percentage with at most one decimal (levelled skills land between whole percents) */
 const pct1 = (x: number) => String(Math.round(x * 1000) / 10);
+
+/** what each summoner creature does on its own (MINIONS C_*): shown after its call */
+export const CREATURE_TH: Record<string, string> = {
+  C_WOLF_DARK: 'ไล่กัดศัตรูที่ HP เหลือน้อยสุด',
+  C_WOLF_FROST: 'กัดแล้วมีโอกาส 30% ทำให้ช้าลง',
+  C_STORM_HAWK: 'โฉบข้ามแนวหน้าไปจิกศัตรูแนวหลัง',
+  C_BONE_ARCHER: 'ยิงธนูจากระยะไกลใส่ตัวที่ HP น้อยสุด',
+  C_FIRE_IMP: 'พ่นไฟ มีโอกาส 50% ให้ติดไฟลุก',
+  C_CLOCKWORK_DOLL: 'ตีกลองยั่วยุศัตรูรอบตัวให้หันมาตีมัน',
+  C_GHOST_PIRATE: 'ฟันสองดาบ มีโอกาส 30% ขโมยพลังท่าไม้ตายศัตรูไปให้ผู้เรียก',
+  C_LEGIONARY: 'ยกโล่ยืนแนวหน้า ดึงความสนใจศัตรู รับดาเมจลด 20%',
+  C_LEGIONARY_A: 'ยกโล่ยืนแนวหน้า ดึงความสนใจศัตรู รับดาเมจลด 20%',
+  C_STONE_BEAR: 'ตัวใหญ่ถึกทน ท่าประจำตัว ทุบพื้น: ตีศัตรูทุกตัวรอบตัว',
+  C_LAVA_GOLEM: 'ถึกทน ดึงความสนใจศัตรู ท่าประจำตัว บ่อลาวา: ศัตรูรอบตัวติดไฟลุก',
+  C_HEADLESS_RIDER: 'ท่าประจำตัว ควบทะลวง: พุ่งตีศัตรู 2 ตัวเป็นแนว',
+  C_BOG_WITCH: 'ยิงเวทจากระยะไกล ท่าประจำตัว คำสาปหนองน้ำ: ศัตรู 3 ตัวอ่อนแรง (ตีเบาลง)',
+  C_ANCIENT_WARRIOR: 'ท่าประจำตัว กวาดดาบครึ่งวง: ตีศัตรูตรงหน้าและอีก 2 ตัวข้างๆ',
+  C_HYDRA: 'ยิงจากระยะไกล ท่าประจำตัว พ่นพิษ: ศัตรู 3 ตัวติดพิษ',
+  C_GHOST_CAPTAIN: 'ยิงปืนผีจากระยะไกล ท่าประจำตัว ระดมปืนใหญ่: ถล่มแนวหลังศัตรูทั้งแถว',
+};
+const turnSec = (t?: number) => ((t ?? 0) * 3).toFixed(1);
+/** a legend's one move (Effect 'legend') */
+export function legendText(e: Extract<Effect, { kind: 'legend' }>): string {
+  const c = Math.round((e.coef ?? 0) * 100), p = Math.round((e.pct ?? 0) * 100);
+  switch (e.legend) {
+    case 'ice_dragon': return `ตำนาน มังกรน้ำแข็ง: บินผ่านแนวหน้าศัตรู ตี ${e.n ?? 4} ตัวที่ใกล้สุด ${c}% และแช่แข็ง ${turnSec(e.turns)} วิ`;
+    case 'hellfire_lord': return `ตำนาน เจ้าไฟนรก: ประทับตราศัตรูที่ตีแรงสุด ${c}% แล้วติดหมายและต้องสาป ${turnSec(e.turns)} วิ (โดนแรงขึ้น)`;
+    case 'fate_meteor': return `ตำนาน อุกกาบาตชะตา: ตกกลางกลุ่มศัตรู ตีทุกตัวในวง ${c}%`;
+    case 'cave_titan': return `ตำนาน ยักษ์ถ้ำ: ทุบสองมือทั้งสนาม ตีศัตรูทุกตัว ${c}% และมึน ${turnSec(e.turns)} วิ`;
+    case 'bone_king': return `ตำนาน จักรพรรดิกระดูก: ปลุกโครงกระดูก ${e.n ?? 3} ตัว (HP ${p}% พลังโจมตี ${c}% ของผู้เรียก) อยู่ 10 วิ`;
+    case 'moon_goddess': return `ตำนาน เทพีจันทรา: ฟื้น HP ทั้งทีม ${p}% ของ HP สูงสุด และล้างสถานะผิดปกติคนละ ${e.n ?? 2} อย่าง`;
+    case 'kraken': return `ตำนาน หมึกยักษ์ทะเลลึก: หนวดรัดศัตรูที่ตีแรงสุด ${e.n ?? 3} ตัว ${c}% และมัดไว้ ${turnSec(e.turns)} วิ`;
+    case 'phoenix_small': return `ตำนาน ลูกนกเพลิง: ชุบชีวิตเพื่อนที่ล้มในศึกนี้ 1 คน ด้วย HP ${p}% (คนละครั้งต่อศึก ถ้ารอดถึงจบศึกก็รอด) ไม่มีใครล้ม = ฟื้น HP คนที่เจ็บสุด ${p}%`;
+    case 'shadow_self': return `ตำนาน เงาตัวตน: เงาของผู้ร่ายออกมาใช้สกิลปกติซ้ำอีกครั้ง (แรง ${c}%)${p ? ` แล้วยืนบังหลัง ให้โล่ ${p}% ของ HP สูงสุด` : ''}`;
+  }
+}
 
 export function effectText(e: Effect, healer = false): string {
   switch (e.kind) {
@@ -117,8 +153,10 @@ export function effectText(e: Effect, healer = false): string {
     case 'haste': return `${e.to ? `${TARGET_TH[e.to]}: ` : ''}เร่งคูลดาวน์สกิล ${e.sec.toFixed(1)} วิ`;
     case 'summon': {
       const m = MINIONS[e.minion];
-      return `เรียก${m?.nameTh ?? 'ลูกสมุน'} (HP ${Math.round(e.hpPct * 100)}% ของผู้เรียก, พลังโจมตี ${Math.round(e.atkPct * 100)}%) อยู่ ${e.sec} วิ`;
+      const trait = CREATURE_TH[e.minion];
+      return `เรียก${m?.nameTh ?? 'ลูกสมุน'} (HP ${Math.round(e.hpPct * 100)}% ของผู้เรียก, พลังโจมตี ${Math.round(e.atkPct * 100)}%) อยู่ ${e.sec} วิ${trait ? ` — ${trait}` : ''}`;
     }
+    case 'legend': return legendText(e);
     case 'rally': return `หอนเรียกพลัง: ทั้งฝ่ายพลังโจมตี +${Math.round(e.per * 100)}% ต่อพวกที่ยังยืนอยู่ (ทบได้ สูงสุด ${Math.round(e.max * 100)}%)`;
     case 'stone': return `กลายเป็นหิน ${e.sec} วิ: ไม่ขยับ ดาเมจที่ได้รับ -${Math.round(e.dr * 100)}% ฟื้น HP — ตีแรงๆ หรือควบคุมจนเกจเบรกเต็มเพื่อทุบให้แตก`;
     case 'detonate': return `สั่งลูกสมุนทุกตัวระเบิด (${Math.round(e.coef * 100)}% ของพลังโจมตี ใส่ทุกคนรอบตัวมัน)`;
@@ -175,7 +213,13 @@ export function classGuide(classId: string): ClassGuide {
     primary: c.primary, secondary: c.secondary,
     gear: [`เลือกของที่ให้ ${c.primary.join(' และ ')} ก่อน รองลงมาคือ ${c.secondary.join(' และ ')}`, GEAR_BY_ROLE[c.role]],
     fate,
-    skills: c.skills.map(s => skillGuide(s, healer)),
+    skills: c.skills.map((s, i) => {
+      const g = skillGuide(s, healer);
+      // summoners: a Legendary-or-better or ★3-awakened knight's ultimate also calls a legend (ClassDef.ultX)
+      const lg = i === 1 && c.ultX ? SKILLS[c.ultX]?.effects.find(e => e.kind === 'legend') : undefined;
+      if (lg) g.lines.push(`ระดับ Legendary ขึ้นไป หรือปลุกพลัง ★3: ${effectText(lg)}`);
+      return g;
+    }),
     synergy: syn && { name: syn.name, icon: syn.icon, tiers: syn.tiers.map(t => ({ n: t.n, text: t.text })) },
   };
 }

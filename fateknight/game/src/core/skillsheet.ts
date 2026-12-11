@@ -76,6 +76,14 @@ export function effectNumbers(u: Unit, def: SkillDef, e: Effect): string | undef
       return `${m?.nameTh ?? 'ลูกสมุน'}: HP ≈ ${n(Math.floor(u.maxHp * e.hpPct))} • โจมตี ≈ ${n(Math.floor(Math.max(u.patk, u.matk) * e.atkPct))}`;
     }
     case 'selfCost': return `เสีย ≈ ${n(Math.floor(u.maxHp * e.pctMaxHp))} HP`;
+    case 'legend': {
+      // a legend's blow is the caster's own best attack (battle.ts legendMove)
+      if (e.legend === 'bone_king') return `โครงกระดูก: HP ≈ ${n(Math.floor(u.maxHp * (e.pct ?? 0.22)))} • โจมตี ≈ ${n(Math.floor(Math.max(u.patk, u.matk) * (e.coef ?? 0.45)))} ตัวละ`;
+      if (e.legend === 'shadow_self') return `เงาตีแรง ${Math.round((e.coef ?? 1) * 100)}% ของสกิลปกติ${e.pct ? ` · โล่ ${Math.round(e.pct * 100)}%` : ''}`;
+      if (!e.coef) return undefined;
+      const atk = Math.max(u.patk, u.matk), lo = Math.floor(atk * e.coef * 0.95 * mul), hi = Math.floor(atk * e.coef * 1.05 * mul);
+      return `≈ ${n(lo)}–${n(hi)} ต่อเป้า ก่อนหักเกราะ`;
+    }
     case 'detonate': return `≈ ${n(Math.floor(u.matk * e.coef * mul))} ต่อเป้า ก่อนหักต้านเวท`;
     default: return undefined;
   }
@@ -92,7 +100,7 @@ export function skillSheet(u: Unit, id: string, def: SkillDef = skillOf(u, id)):
     const cd = def.cooldown * COOLDOWN_SEC * (1 - u.mod.cdr);
     timing.push(`คูลดาวน์ ${cd.toFixed(1)} วิ`);
     if (def.when === 'ally_hurt') timing.push('ใช้เมื่อมีเพื่อน HP ต่ำกว่า 70%');
-    if (def.when === 'no_minion') timing.push('ใช้เมื่อยังไม่มีลูกสมุนของตัวเอง');
+    if (def.when === 'no_minion') timing.push('ใช้เมื่อยังไม่มีลูกสมุนของตัวเอง (สัตว์ใหญ่จากท่าไม้ตายไม่นับ)');
   }
   return {
     def,

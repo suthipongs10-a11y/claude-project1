@@ -12,17 +12,20 @@
 import type Phaser from 'phaser';
 import { MINIONS } from '../core/data';
 import manifest from '../../public/assets/sprites.json';
+// summoner creatures and legends (art/summon_beasts.py) keep their own manifest, merged in here
+import creatures from '../../public/assets/creatures.json';
 
 export type Facing = 'f' | 'b';
 export const FACINGS: readonly Facing[] = ['f', 'b'];
 interface AnimMeta { row: number; frames: number; fps: number }
 export interface SheetBlock { file: string; cell: number; pivot?: [number, number]; anims: Record<string, AnimMeta> }
 type Entry = SheetBlock & { faces?: Partial<Record<Facing, SheetBlock & { yaw?: number; tilt?: number }>> };
-const SPRITES = manifest as unknown as Record<string, Entry>;
+const SPRITES = { ...manifest, ...creatures } as unknown as Record<string, Entry>;
 
 const LOOP = new Set(['idle', 'walk', 'victory', 'fall']);
-/** always in memory: effects and the minions a skill can call in mid-fight (side sheets only) */
-const CORE = new Set(['fx', 'fxl', ...Object.values(MINIONS).map(m => m.sprite)]);
+/** always in memory: effects and the minions a skill can call in mid-fight (side sheets only). The summoner
+ *  family's creatures (tiered) are not: a fight loads the ones its summoners can call (scenes/Creatures.ts) */
+const CORE = new Set(['fx', 'fxl', ...Object.values(MINIONS).filter(m => !m.tier).map(m => m.sprite)]);
 export const isCoreSheet = (key: string) => CORE.has(key);
 /** unit sheets (textures, facing sheets included) kept before old ones are released */
 const KEEP = 24;

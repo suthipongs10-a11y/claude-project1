@@ -26,8 +26,11 @@ export type Effect =
       pack?: number;
       /** many fangs: the blow lands this many times (each hit rolls on its own) */
       hits?: number;
-      /** spirit drain: ultimate energy torn from the target and taken by the caster (not on ultimates) */
+      /** spirit drain: ultimate energy torn from the target and taken by the caster (not on ultimates); a minion's
+       *  drain goes to its summoner */
       sap?: number;
+      /** the drain only happens on this chance (rolled per blow; unset = always) */
+      sapChance?: number;
       /** vengeance: extra damage per fallen ally of the caster */
       avenge?: number;
       /** cavalry charge: extra damage while the battle is young (first 8 seconds) */
@@ -89,7 +92,14 @@ export type Effect =
   | { kind: 'push'; px: number }
   /** reassemble (Bone King): every minion the caster owns crumbles back into it, each healing `heal` of its max HP
    *  (kill the brood first and the move heals nothing) */
-  | { kind: 'reform'; heal: number };
+  | { kind: 'reform'; heal: number }
+  /** a legend (summoner family, core/legend.ts): it appears over the field, performs its one move and is gone. It
+   *  is never a unit (it cannot be hit). `coef`: damage as a share of the caster's best attack; `turns`: its
+   *  control; `n`: how many it calls / binds; `pct`: share of max HP it restores */
+  | { kind: 'legend'; legend: LegendId; coef?: number; turns?: number; n?: number; pct?: number };
+
+export type LegendId = 'ice_dragon' | 'hellfire_lord' | 'fate_meteor' | 'cave_titan' | 'bone_king' | 'moon_goddess'
+  | 'kraken' | 'phoenix_small' | 'shadow_self';
 
 export type TargetShape =
   | 'enemy_front' | 'enemy_any_lowest' | 'enemy_line2' | 'enemy_all'
@@ -206,6 +216,9 @@ export interface ClassDef {
   sprite: string;
   /** basic attack override (default: melee swing / arrow) */
   basic?: string;
+  /** summoner family: the ultimate of a Legendary-or-better (rarity 4+) or ★3-awakened knight (its own ultimate
+   *  plus a legend's move; battle.ts knightUnit) */
+  ultX?: string;
 }
 
 const B = (s: string) => {
@@ -427,17 +440,17 @@ export const CLASSES: Record<string, ClassDef> = {
     primary: ['STR', 'VIT'], secondary: ['WIS', 'DEX'], range: 'melee', skills: ['SK_GRAVE_01', 'SK_GRAVE_U'], sprite: 'knight_k110_base' },
   // Summoner family (GDD appendix A6, K111-K120)
   K111: { id: 'K111', hero: 'Ilvara', name: 'Summoner Knight', nameTh: 'อัศวินอัญเชิญ', role: 'Summon', family: 'summoner', base: B('6/12/9/10/17/11/9/6'),
-    primary: ['INT', 'WIS'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_CALL_01', 'SK_CALL_U'], sprite: 'knight_k111_base', basic: 'BASIC_MAGIC' },
+    primary: ['INT', 'WIS'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_CALL_01', 'SK_CALL_U'], ultX: 'SK_CALL_UX', sprite: 'knight_k111_base', basic: 'BASIC_MAGIC' },
   K112: { id: 'K112', hero: 'Choris', name: 'Spiritcaller Knight', nameTh: 'อัศวินขับขานวิญญาณ', role: 'Support', family: 'summoner', base: B('6/12/8/10/11/17/8/8'),
-    primary: ['WIS', 'INT'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_CHORUS_01', 'SK_CHORUS_U'], sprite: 'knight_k112_base', basic: 'BASIC_MAGIC' },
+    primary: ['WIS', 'INT'], secondary: ['VIT', 'AGI'], range: 'ranged', skills: ['SK_CHORUS_01', 'SK_CHORUS_U'], ultX: 'SK_CHORUS_UX', sprite: 'knight_k112_base', basic: 'BASIC_MAGIC' },
   K113: { id: 'K113', hero: 'Ferran', name: 'Beastmaster Knight', nameTh: 'อัศวินนายพราน', role: 'DPS', family: 'summoner', base: B('14/12/9/14/6/7/12/7'),
-    primary: ['STR', 'AGI'], secondary: ['DEX', 'WIS'], range: 'melee', skills: ['SK_BOND_01', 'SK_BOND_U'], sprite: 'knight_k113_base' },
+    primary: ['STR', 'AGI'], secondary: ['DEX', 'WIS'], range: 'melee', skills: ['SK_BOND_01', 'SK_BOND_U'], ultX: 'SK_BOND_UX', sprite: 'knight_k113_base' },
   K114: { id: 'K114', hero: 'Osmera', name: 'Necromancer Knight', nameTh: 'อัศวินเนโครแมนเซอร์', role: 'Summon', family: 'summoner', base: B('6/12/9/9/17/12/9/6'),
     primary: ['INT', 'WIS'], secondary: ['VIT', 'DEF'], range: 'ranged', skills: ['SK_NECRO_01', 'SK_NECRO_U'], sprite: 'knight_k114_base', basic: 'BASIC_BONE' },
   K115: { id: 'K115', hero: 'Marion', name: 'Puppet Knight', nameTh: 'อัศวินหุ่นเชิด', role: 'Control', family: 'summoner', base: B('11/13/11/12/10/8/11/6'),
-    primary: ['DEX', 'INT'], secondary: ['AGI', 'VIT'], range: 'melee', skills: ['SK_STRING_01', 'SK_STRING_U'], sprite: 'knight_k115_base' },
+    primary: ['DEX', 'INT'], secondary: ['AGI', 'VIT'], range: 'melee', skills: ['SK_STRING_01', 'SK_STRING_U'], ultX: 'SK_STRING_UX', sprite: 'knight_k115_base' },
   K116: { id: 'K116', hero: 'Tormund', name: 'Golem Knight', nameTh: 'อัศวินโกเลม', role: 'Tank', family: 'summoner', base: B('12/18/16/6/6/8/9/6'),
-    primary: ['VIT', 'DEF'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_GOLEM_01', 'SK_GOLEM_U'], sprite: 'knight_k116_base' },
+    primary: ['VIT', 'DEF'], secondary: ['STR', 'WIS'], range: 'melee', skills: ['SK_GOLEM_01', 'SK_GOLEM_U'], ultX: 'SK_GOLEM_UX', sprite: 'knight_k116_base' },
   K117: { id: 'K117', hero: 'Azriel', name: 'Demoncaller Knight', nameTh: 'อัศวินพันธสัญญาปีศาจ', role: 'DPS', family: 'summoner', base: B('15/12/9/11/9/5/12/7'),
     primary: ['STR', 'INT'], secondary: ['DEX', 'VIT'], range: 'melee', skills: ['SK_PACT_01', 'SK_PACT_U'], sprite: 'knight_k117_base' },
   K118: { id: 'K118', hero: 'Nimara', name: 'Echo Knight', nameTh: 'อัศวินเงาสะท้อน', role: 'DPS', family: 'summoner', base: B('15/11/9/14/7/6/12/7'),
@@ -445,7 +458,7 @@ export const CLASSES: Record<string, ClassDef> = {
   K119: { id: 'K119', hero: 'Decimus', name: 'Legion Knight', nameTh: 'อัศวินกองพัน', role: 'Summon', family: 'summoner', base: B('13/14/12/9/7/10/10/6'),
     primary: ['STR', 'WIS'], secondary: ['VIT', 'DEF'], range: 'melee', skills: ['SK_LEGION_01', 'SK_LEGION_U'], sprite: 'knight_k119_base' },
   K120: { id: 'K120', hero: 'Iyara', name: 'Ancestral Knight', nameTh: 'อัศวินบรรพชน', role: 'Support', family: 'summoner', base: B('6/13/9/9/11/17/8/7'),
-    primary: ['WIS', 'INT'], secondary: ['VIT', 'DEF'], range: 'ranged', skills: ['SK_ANCESTOR_01', 'SK_ANCESTOR_U'], sprite: 'knight_k120_base', basic: 'BASIC_MAGIC' },
+    primary: ['WIS', 'INT'], secondary: ['VIT', 'DEF'], range: 'ranged', skills: ['SK_ANCESTOR_01', 'SK_ANCESTOR_U'], ultX: 'SK_ANCESTOR_UX', sprite: 'knight_k120_base', basic: 'BASIC_MAGIC' },
   // Mounted family (GDD appendix A6, K121-K130)
   K121: { id: 'K121', hero: 'Alben', name: 'Cavalier', nameTh: 'อัศวินม้าศึก', role: 'DPS', family: 'mounted', base: B('15/12/10/13/5/6/12/7'),
     primary: ['STR', 'AGI'], secondary: ['DEX', 'VIT'], range: 'melee', skills: ['SK_CAVALRY_01', 'SK_CAVALRY_U'], sprite: 'knight_k121_base' },
@@ -1249,74 +1262,145 @@ export const SKILLS: Record<string, SkillDef> = {
   SK_GRAVE_U: { id: 'SK_GRAVE_U', name: 'Buried Alive', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'poison',
     kit: { ult: true, hit: 'bind' },
     effects: [{ kind: 'damage', coef: 0.75, type: 'physical' }, { kind: 'status', status: 'rot', turns: 2 }, { kind: 'status', status: 'stun', turns: 0.4 }] },
-  // ---- Summoner family (K111-K120)
+  // ---- Summoner family (K111-K120): a creature on the normal skill (tier A minion, about 12 s), a great beast or a
+  // legend on the ultimate (Effect 'legend', battle.ts legendMove); Legendary-or-better / ★3 knights' ultimates add a second legend (ClassDef.ultX).
+  // Creature stats are shares of the summoner's (battle.ts summon); docs/SUMMON_BEASTS_TH.md
   SK_CALL_01: { id: 'SK_CALL_01', name: 'Call', target: 'self', cooldown: 4, windup: 0.5, anim: 'cast', fx: 'rune', when: 'no_minion',
     kit: { cast: 'bind', summon: true },
-    effects: [{ kind: 'summon', minion: 'M_SPIRIT', hpPct: 0.4, atkPct: 0.8, sec: 12 }] },
+    effects: [{ kind: 'summon', minion: 'C_WOLF_FROST', hpPct: 0.3, atkPct: 0.5, sec: 12 }] },
   SK_CALL_U: { id: 'SK_CALL_U', name: 'Grand Invocation', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
     kit: { ult: true, summon: true, hit: 'burst' },
-    effects: [{ kind: 'damage', coef: 0.95, type: 'magic' }, { kind: 'summon', minion: 'M_SPIRIT', hpPct: 0.55, atkPct: 0.95, sec: 15 }] },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'magic' }, { kind: 'summon', minion: 'C_HYDRA', hpPct: 0.35, atkPct: 0.4, sec: 15 }] },
+  SK_CALL_UX: { id: 'SK_CALL_UX', name: 'Grand Invocation: Fate Star', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
+    kit: { ult: true, summon: true, hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'magic' }, { kind: 'summon', minion: 'C_HYDRA', hpPct: 0.35, atkPct: 0.4, sec: 15 },
+      { kind: 'legend', legend: 'fate_meteor', coef: 0.7 }] },
   SK_CHORUS_01: { id: 'SK_CHORUS_01', name: 'Spirit Chorus', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy',
-    kit: { cast: 'bless', hit: 'bless' },
-    effects: [{ kind: 'heal', coef: 0.45 }, { kind: 'buff', buff: 'atk', pct: 0.1, turns: 2 }] },
+    kit: { cast: 'bless', hit: 'bless', summon: true },
+    effects: [{ kind: 'heal', coef: 0.33 }, { kind: 'buff', buff: 'atk', pct: 0.08, turns: 2 },
+      { kind: 'summon', minion: 'C_STORM_HAWK', hpPct: 0.15, atkPct: 0.25, sec: 12 }] },
   SK_CHORUS_U: { id: 'SK_CHORUS_U', name: 'Choir of the Departed', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
     kit: { ult: true, summon: true, hit: 'bless' },
-    effects: [{ kind: 'heal', coef: 0.8 }, { kind: 'energy', amount: 15 }, { kind: 'summon', minion: 'M_SPIRIT', hpPct: 0.4, atkPct: 0.6, sec: 12 }] },
+    effects: [{ kind: 'heal', coef: 0.8 }, { kind: 'energy', amount: 15 }, { kind: 'summon', minion: 'C_GHOST_CAPTAIN', hpPct: 0.3, atkPct: 0.3, sec: 15 }] },
+  SK_CHORUS_UX: { id: 'SK_CHORUS_UX', name: 'Choir of the Departed: Moonrise', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, summon: true, hit: 'bless' },
+    effects: [{ kind: 'heal', coef: 0.8 }, { kind: 'energy', amount: 15 }, { kind: 'summon', minion: 'C_GHOST_CAPTAIN', hpPct: 0.3, atkPct: 0.3, sec: 15 },
+      { kind: 'legend', legend: 'moon_goddess', pct: 0.1, n: 2 }] },
   SK_BOND_01: { id: 'SK_BOND_01', name: 'Beast Bond', target: 'self', cooldown: 4, windup: 0.4, anim: 'cast', fx: 'bite', when: 'no_minion',
     kit: { cast: 'bind', summon: true },
-    effects: [{ kind: 'summon', minion: 'M_FOX', hpPct: 0.45, atkPct: 0.85, sec: 12 }, { kind: 'buff', buff: 'atk', pct: 0.12, turns: 3 }] },
+    effects: [{ kind: 'summon', minion: 'C_WOLF_DARK', hpPct: 0.3, atkPct: 0.6, sec: 12 }, { kind: 'buff', buff: 'atk', pct: 0.12, turns: 3 }] },
   SK_BOND_U: { id: 'SK_BOND_U', name: 'Hunt Together', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'bite',
     kit: { ult: true, summon: true, travel: 'strike', hit: 'burst' },
-    effects: [{ kind: 'damage', coef: 1.45, type: 'physical' }, { kind: 'summon', minion: 'M_FOX', hpPct: 0.6, atkPct: 1.0, sec: 15 }] },
+    effects: [{ kind: 'damage', coef: 1.15, type: 'physical' }, { kind: 'summon', minion: 'C_STONE_BEAR', hpPct: 0.35, atkPct: 0.4, sec: 15 }] },
+  SK_BOND_UX: { id: 'SK_BOND_UX', name: 'Hunt Together: Frost Wing', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'bite',
+    kit: { ult: true, summon: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.15, type: 'physical' }, { kind: 'summon', minion: 'C_STONE_BEAR', hpPct: 0.35, atkPct: 0.4, sec: 15 },
+      { kind: 'legend', legend: 'ice_dragon', coef: 0.55, turns: 0.3, n: 4 }] },
   SK_NECRO_01: { id: 'SK_NECRO_01', name: 'Grave Call', target: 'enemy_back', cooldown: 4, windup: 0.5, anim: 'cast', fx: 'dark', anyRange: true,
     kit: { cast: 'bind', summon: true, hit: 'burst' },
-    effects: [{ kind: 'damage', coef: 1.0, type: 'magic', drain: 0.2 }, { kind: 'summon', minion: 'M_BONE_SERVANT', hpPct: 0.4, atkPct: 0.7, sec: 12 }] },
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic', drain: 0.2 }, { kind: 'summon', minion: 'C_BONE_ARCHER', hpPct: 0.35, atkPct: 0.6, sec: 12 }] },
   SK_NECRO_U: { id: 'SK_NECRO_U', name: 'Bone Legion', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'dark',
     kit: { ult: true, summon: true, hit: 'bind' },
-    effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }, { kind: 'status', status: 'weaken', turns: 2 },
-      { kind: 'summon', minion: 'M_BONE_SERVANT', hpPct: 0.55, atkPct: 0.85, sec: 15 }] },
+    effects: [{ kind: 'damage', coef: 0.7, type: 'magic' }, { kind: 'status', status: 'weaken', turns: 2 },
+      { kind: 'legend', legend: 'bone_king', n: 2, pct: 0.15, coef: 0.3 }] },
   SK_STRING_01: { id: 'SK_STRING_01', name: 'Marionette', target: 'enemy_back', cooldown: 3, windup: 0.45, anim: 'cast', fx: 'rune', anyRange: true,
-    kit: { travel: 'strike', hit: 'bind' },
-    effects: [{ kind: 'pull' }, { kind: 'damage', coef: 0.8, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.3 }] },
+    kit: { travel: 'strike', hit: 'bind', summon: true },
+    effects: [{ kind: 'pull' }, { kind: 'damage', coef: 0.7, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.3 },
+      { kind: 'summon', minion: 'C_CLOCKWORK_DOLL', hpPct: 0.4, atkPct: 0.4, sec: 12 }] },
   SK_STRING_U: { id: 'SK_STRING_U', name: 'Puppet Theatre', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
     kit: { ult: true, summon: true, hit: 'bind' },
     effects: [{ kind: 'status', status: 'stun', turns: 0.5 }, { kind: 'status', status: 'slow', turns: 2 },
-      { kind: 'summon', minion: 'M_PUPPET', hpPct: 0.5, atkPct: 0.6, sec: 12 }] },
+      { kind: 'summon', minion: 'C_BOG_WITCH', hpPct: 0.4, atkPct: 0.4, sec: 15 }] },
+  SK_STRING_UX: { id: 'SK_STRING_UX', name: 'Puppet Theatre: Deep Strings', target: 'enemy_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'rune',
+    kit: { ult: true, summon: true, hit: 'bind' },
+    effects: [{ kind: 'status', status: 'stun', turns: 0.5 }, { kind: 'status', status: 'slow', turns: 2 },
+      { kind: 'summon', minion: 'C_BOG_WITCH', hpPct: 0.4, atkPct: 0.4, sec: 15 },
+      { kind: 'legend', legend: 'kraken', coef: 0.45, turns: 0.35, n: 3 }] },
   SK_GOLEM_01: { id: 'SK_GOLEM_01', name: 'Stone Golem', target: 'self', cooldown: 4, anim: 'guard', fx: 'shield',
     kit: { cast: 'guard', summon: true, hit: 'guard' },
     effects: [{ kind: 'buff', buff: 'guard', pct: 0.3, turns: 3 }, { kind: 'taunt', radius: 140 },
-      { kind: 'summon', minion: 'M_GOLEM', hpPct: 0.6, atkPct: 0.5, sec: 12 }] },
+      { kind: 'summon', minion: 'C_CLOCKWORK_DOLL', hpPct: 0.5, atkPct: 0.4, sec: 12 }] },
   SK_GOLEM_U: { id: 'SK_GOLEM_U', name: 'Mountain Fist', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
-    kit: { ult: true, travel: 'strike', hit: 'burst' },
-    effects: [{ kind: 'damage', coef: 1.2, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4 },
-      { kind: 'barrier', pctMaxHp: 0.15, ofCaster: true, to: 'self' }, { kind: 'taunt', radius: 180 }] },
+    kit: { ult: true, summon: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4 },
+      { kind: 'barrier', pctMaxHp: 0.12, ofCaster: true, to: 'self' }, { kind: 'taunt', radius: 180 },
+      { kind: 'summon', minion: 'C_LAVA_GOLEM', hpPct: 0.55, atkPct: 0.4, sec: 15 }] },
+  SK_GOLEM_UX: { id: 'SK_GOLEM_UX', name: 'Mountain Fist: Titan Wake', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'heavy',
+    kit: { ult: true, summon: true, travel: 'strike', hit: 'burst' },
+    effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4 },
+      { kind: 'barrier', pctMaxHp: 0.12, ofCaster: true, to: 'self' }, { kind: 'taunt', radius: 180 },
+      { kind: 'summon', minion: 'C_LAVA_GOLEM', hpPct: 0.55, atkPct: 0.4, sec: 15 },
+      { kind: 'legend', legend: 'cave_titan', coef: 0.45, turns: 0.2 }] },
   SK_PACT_01: { id: 'SK_PACT_01', name: 'Demon Pact', target: 'self', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'dark', when: 'no_minion',
     kit: { cast: 'bind', summon: true },
-    effects: [{ kind: 'selfCost', pctMaxHp: 0.08 }, { kind: 'summon', minion: 'M_IMP', hpPct: 0.3, atkPct: 1.1, sec: 12 }] },
+    effects: [{ kind: 'selfCost', pctMaxHp: 0.08 }, { kind: 'summon', minion: 'C_FIRE_IMP', hpPct: 0.25, atkPct: 0.75, sec: 12 }] },
   SK_PACT_U: { id: 'SK_PACT_U', name: 'Infernal Bargain', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'dark',
     kit: { ult: true, summon: true, travel: 'strike', hit: 'burst' },
-    effects: [{ kind: 'selfCost', pctMaxHp: 0.08 }, { kind: 'damage', coef: 1.6, type: 'physical', rage: 0.3 },
-      { kind: 'summon', minion: 'M_IMP', hpPct: 0.4, atkPct: 1.3, sec: 15 }] },
+    effects: [{ kind: 'selfCost', pctMaxHp: 0.08 }, { kind: 'damage', coef: 1.3, type: 'physical', rage: 0.3 },
+      { kind: 'legend', legend: 'hellfire_lord', coef: 0.5, turns: 1.5 }] },
   SK_ECHO_01: { id: 'SK_ECHO_01', name: 'Echo Strike', target: 'enemy_front', cooldown: 3, windup: 0.45, anim: 'attack', fx: 'slash',
-    kit: { travel: 'strike', hit: 'burst' },
-    effects: [{ kind: 'damage', coef: 0.75, type: 'physical', hits: 2 }] },
+    kit: { travel: 'strike', hit: 'burst', summon: true },
+    effects: [{ kind: 'damage', coef: 0.75, type: 'physical', hits: 2 }, { kind: 'summon', minion: 'C_GHOST_PIRATE', hpPct: 0.6, atkPct: 0.55, sec: 12 }] },
   SK_ECHO_U: { id: 'SK_ECHO_U', name: 'Mirror Self', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'slash',
     kit: { ult: true, summon: true, travel: 'strike', hit: 'burst' },
-    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'summon', minion: 'M_ECHO', hpPct: 0.5, atkPct: 0.6, sec: 15 }] },
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'legend', legend: 'shadow_self', coef: 1.2, pct: 0.35 }] },
   SK_LEGION_01: { id: 'SK_LEGION_01', name: 'Legion Call', target: 'self', cooldown: 5, windup: 0.5, anim: 'cast', fx: 'heavy', when: 'no_minion',
     kit: { cast: 'bless', summon: true },
-    effects: [{ kind: 'summon', minion: 'M_LEGIONARY', hpPct: 0.3, atkPct: 0.45, sec: 12 }, { kind: 'summon', minion: 'M_LEGIONARY', hpPct: 0.3, atkPct: 0.45, sec: 12 }] },
+    effects: [{ kind: 'summon', minion: 'C_LEGIONARY', hpPct: 0.3, atkPct: 0.4, sec: 12 }, { kind: 'summon', minion: 'C_LEGIONARY', hpPct: 0.3, atkPct: 0.4, sec: 12 }] },
   SK_LEGION_U: { id: 'SK_LEGION_U', name: 'Shield Wall Advance', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'heavy',
     kit: { ult: true, summon: true, hit: 'bless' },
     effects: [{ kind: 'buff', buff: 'atk', pct: 0.15, turns: 2 }, { kind: 'buff', buff: 'guard', pct: 0.15, turns: 2 },
-      { kind: 'summon', minion: 'M_LEGIONARY', hpPct: 0.4, atkPct: 0.6, sec: 15 }, { kind: 'summon', minion: 'M_LEGIONARY', hpPct: 0.4, atkPct: 0.6, sec: 15 }] },
+      { kind: 'summon', minion: 'C_ANCIENT_WARRIOR', hpPct: 0.5, atkPct: 0.55, sec: 15 }] },
   SK_ANCESTOR_01: { id: 'SK_ANCESTOR_01', name: 'Ancestor Ward', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'holy',
-    kit: { cast: 'bless', hit: 'guard' },
-    effects: [{ kind: 'barrier', pctMaxHp: 0.08, ofCaster: true }, { kind: 'buff', buff: 'ward', pct: 0, turns: 2 }] },
+    kit: { cast: 'bless', hit: 'guard', summon: true },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.07, ofCaster: true }, { kind: 'buff', buff: 'ward', pct: 0, turns: 2 },
+      { kind: 'summon', minion: 'C_LEGIONARY_A', hpPct: 0.35, atkPct: 0.4, sec: 12 }] },
   SK_ANCESTOR_U: { id: 'SK_ANCESTOR_U', name: 'Hall of Ancestors', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
     kit: { ult: true, summon: true, hit: 'guard' },
     effects: [{ kind: 'barrier', pctMaxHp: 0.13, ofCaster: true }, { kind: 'heal', coef: 0.5 },
-      { kind: 'summon', minion: 'M_ANCESTOR', hpPct: 0.6, atkPct: 0.6, sec: 15 }] },
+      { kind: 'summon', minion: 'C_HEADLESS_RIDER', hpPct: 0.45, atkPct: 0.45, sec: 15 }] },
+  SK_ANCESTOR_UX: { id: 'SK_ANCESTOR_UX', name: 'Hall of Ancestors: Ember Wing', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'holy',
+    kit: { ult: true, summon: true, hit: 'guard' },
+    effects: [{ kind: 'barrier', pctMaxHp: 0.13, ofCaster: true }, { kind: 'heal', coef: 0.5 },
+      { kind: 'summon', minion: 'C_HEADLESS_RIDER', hpPct: 0.45, atkPct: 0.45, sec: 15 },
+      { kind: 'legend', legend: 'phoenix_small', pct: 0.3 }] },
+  // creature moves (basic attacks and signature moves of the summoner family's creatures, MINIONS C_*)
+  CB_WOLF_BITE: { id: 'CB_WOLF_BITE', name: 'Fang', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'bite',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'physical' }] },
+  CB_FROST_BITE: { id: 'CB_FROST_BITE', name: 'Frost Fang', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'bite',
+    effects: [{ kind: 'damage', coef: 0.9, type: 'physical' }, { kind: 'status', status: 'slow', turns: 0.5, chance: 0.3 }] },
+  CB_TALON: { id: 'CB_TALON', name: 'Talon Dive', target: 'enemy_back', cooldown: 0, anim: 'attack', fx: 'bite',
+    effects: [{ kind: 'damage', coef: 0.9, type: 'physical' }] },
+  CB_BONE_ARROW: { id: 'CB_BONE_ARROW', name: 'Bone Arrow', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'arrow',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'physical' }] },
+  CB_IMP_FIRE: { id: 'CB_IMP_FIRE', name: 'Imp Flame', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'dark',
+    effects: [{ kind: 'damage', coef: 0.75, type: 'magic' }, { kind: 'status', status: 'burn', turns: 1, chance: 0.5 }] },
+  CB_JAB: { id: 'CB_JAB', name: 'Jab', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'slash',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'physical' }] },
+  CB_CUTLASS: { id: 'CB_CUTLASS', name: 'Twin Cutlass', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'slash',
+    effects: [{ kind: 'damage', coef: 0.55, type: 'physical', hits: 2, sap: 8, sapChance: 0.3 }] },
+  CB_CLAW: { id: 'CB_CLAW', name: 'Maul', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'bite',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'physical' }] },
+  CB_HEX_BOLT: { id: 'CB_HEX_BOLT', name: 'Hex Bolt', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'poison',
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }] },
+  CB_PISTOL: { id: 'CB_PISTOL', name: 'Ghost Pistol', target: 'enemy_any_lowest', cooldown: 0, anim: 'attack', fx: 'arrow',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }] },
+  CS_DOLL_TAUNT: { id: 'CS_DOLL_TAUNT', name: 'Wind-up Drum', target: 'self', cooldown: 3, anim: 'guard', fx: 'shield',
+    effects: [{ kind: 'taunt', radius: 130 }] },
+  CS_BEAR_SLAM: { id: 'CS_BEAR_SLAM', name: 'Ground Slam', target: 'enemy_around', radius: 75, cooldown: 3, windup: 0.5, anim: 'power', fx: 'heavy',
+    effects: [{ kind: 'damage', coef: 0.7, type: 'physical' }] },
+  CS_LAVA_POOL: { id: 'CS_LAVA_POOL', name: 'Lava Pool', target: 'enemy_around', radius: 80, cooldown: 3, windup: 0.5, anim: 'power', fx: 'heavy',
+    effects: [{ kind: 'damage', coef: 0.4, type: 'magic' }, { kind: 'status', status: 'burn', turns: 1.5, stacks: 1 }] },
+  CS_RIDER_CHARGE: { id: 'CS_RIDER_CHARGE', name: 'Headless Charge', target: 'enemy_line2', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'heavy', leapTo: true,
+    effects: [{ kind: 'damage', coef: 1.1, type: 'physical' }] },
+  CS_WITCH_CURSE: { id: 'CS_WITCH_CURSE', name: 'Bog Curse', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'cast', fx: 'poison', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.5, type: 'magic' }, { kind: 'status', status: 'weaken', turns: 2 }] },
+  CS_WARRIOR_SWEEP: { id: 'CS_WARRIOR_SWEEP', name: 'Crescent Sweep', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'power', fx: 'heavy',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'physical' }] },
+  CS_HYDRA_SPIT: { id: 'CS_HYDRA_SPIT', name: 'Venom Spray', target: 'enemy_cone', cooldown: 3, windup: 0.5, anim: 'power', fx: 'poison', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.45, type: 'magic' }, { kind: 'status', status: 'poison', turns: 2 }] },
+  CS_CANNON: { id: 'CS_CANNON', name: 'Cannon Barrage', target: 'enemy_row_back', cooldown: 3, windup: 0.6, anim: 'power', fx: 'heavy', anyRange: true,
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }] },
   // ---- Mounted family (K121-K130)
   SK_CAVALRY_01: { id: 'SK_CAVALRY_01', name: 'Lance Charge', target: 'enemy_back', cooldown: 3, windup: 0.45, anim: 'leap', fx: 'heavy', leapTo: true,
     kit: { travel: 'strike', hit: 'burst' },
@@ -2212,7 +2296,21 @@ export const ENEMIES: Record<string, EnemyDef> = {
 /** temporary allies called by a skill (stats come from the summoner, see battle.ts summon) */
 export interface MinionDef { id: string; name: string; nameTh: string; sprite: string; basic: string; speed: number; agi: number; bodyW: number; max: number;
   /** most minions of the team at once while this one is called (default 2, GDD ch.11): boss broods go higher */
-  teamMax?: number }
+  teamMax?: number;
+  /** summoner creatures: A minion, B great beast, S a legend's brood. A tiered minion only makes room among its own
+   *  tier (its summoner's `max`, the team's two; S three) */
+  tier?: 'A' | 'B' | 'S';
+  /** shoots from this far (world px) instead of fighting in melee */
+  reach?: number;
+  /** its own moves (first used `first` seconds after it is called) */
+  skills?: string[];
+  first?: number;
+  /** draws foes' attention like a shield knight */
+  taunt?: boolean;
+  /** damage reduction it carries for its whole stay */
+  guard?: number;
+  /** armour / resist as a share of the summoner's (default 0.7) */
+  tough?: number }
 export const MINIONS: Record<string, MinionDef> = {
   M_BONE_SERVANT: { id: 'M_BONE_SERVANT', name: 'Bone Servant', nameTh: 'ทาสกระดูก', sprite: 'e_bone_guard', basic: 'BASIC_MELEE', speed: 60, agi: 10, bodyW: 12, max: 1 },
   M_SPIRIT: { id: 'M_SPIRIT', name: 'Bound Spirit', nameTh: 'วิญญาณพันธะ', sprite: 'minion_spirit', basic: 'BASIC_MELEE', speed: 66, agi: 12, bodyW: 11, max: 1 },
@@ -2223,6 +2321,36 @@ export const MINIONS: Record<string, MinionDef> = {
   M_ECHO: { id: 'M_ECHO', name: 'Echo', nameTh: 'เงาสะท้อน', sprite: 'knight_k118_base', basic: 'BASIC_MELEE', speed: 62, agi: 12, bodyW: 12, max: 1 },
   M_LEGIONARY: { id: 'M_LEGIONARY', name: 'Legionary', nameTh: 'พลทหารกองพัน', sprite: 'minion_legionary', basic: 'BASIC_MELEE', speed: 58, agi: 10, bodyW: 12, max: 2 },
   M_ANCESTOR: { id: 'M_ANCESTOR', name: 'Ancestor', nameTh: 'ดวงวิญญาณบรรพชน', sprite: 'minion_ancestor', basic: 'BASIC_MELEE', speed: 55, agi: 8, bodyW: 13, max: 1 },
+  // summoner family creatures (art: art/summon_beasts.py -> public/assets/creatures.json). Tier A = minion of the normal
+  // skill, B = great beast of the ultimate, S = a legend's brood. Per summoner one of each tier (Legion: two A); per
+  // team two of a tier (S: three). Tier-less minions keep the older one-per-summoner / two-per-team rule
+  C_WOLF_DARK: { id: 'C_WOLF_DARK', name: 'Dusk Wolf', nameTh: 'หมาป่าราตรี', sprite: 'cr_wolf_dark', basic: 'CB_WOLF_BITE', speed: 78, agi: 16, bodyW: 13, max: 1, tier: 'A' },
+  C_WOLF_FROST: { id: 'C_WOLF_FROST', name: 'Rime Wolf', nameTh: 'หมาป่าน้ำแข็ง', sprite: 'cr_wolf_frost', basic: 'CB_FROST_BITE', speed: 72, agi: 14, bodyW: 13, max: 1, tier: 'A' },
+  C_STORM_HAWK: { id: 'C_STORM_HAWK', name: 'Storm Hawk', nameTh: 'เหยี่ยวพายุ', sprite: 'cr_storm_hawk', basic: 'CB_TALON', speed: 84, agi: 18, bodyW: 11, max: 1, tier: 'A' },
+  C_BONE_ARCHER: { id: 'C_BONE_ARCHER', name: 'Bone Archer', nameTh: 'พลธนูกระดูก', sprite: 'cr_bone_archer', basic: 'CB_BONE_ARROW', speed: 58, agi: 10, bodyW: 11, max: 1, tier: 'A', reach: 210 },
+  C_FIRE_IMP: { id: 'C_FIRE_IMP', name: 'Cinder Imp', nameTh: 'อิมป์ถ่านเพลิง', sprite: 'cr_fire_imp', basic: 'CB_IMP_FIRE', speed: 76, agi: 14, bodyW: 11, max: 1, tier: 'A' },
+  C_CLOCKWORK_DOLL: { id: 'C_CLOCKWORK_DOLL', name: 'Clockwork Doll', nameTh: 'ตุ๊กตาไขลาน', sprite: 'cr_clockwork_doll', basic: 'CB_JAB', speed: 58, agi: 10, bodyW: 11, max: 1, tier: 'A',
+    taunt: true, skills: ['CS_DOLL_TAUNT'] },
+  C_GHOST_PIRATE: { id: 'C_GHOST_PIRATE', name: 'Drowned Corsair', nameTh: 'โจรสลัดผี', sprite: 'cr_ghost_pirate', basic: 'CB_CUTLASS', speed: 66, agi: 13, bodyW: 12, max: 1, tier: 'A' },
+  C_LEGIONARY: { id: 'C_LEGIONARY', name: 'Spirit Legionary', nameTh: 'ทหารวิญญาณ', sprite: 'cr_spirit_legionary', basic: 'CB_JAB', speed: 56, agi: 10, bodyW: 12, max: 2, tier: 'A',
+    taunt: true, guard: 0.2 },
+  C_LEGIONARY_A: { id: 'C_LEGIONARY_A', name: 'Ancestor Legionary', nameTh: 'ทหารวิญญาณบรรพชน', sprite: 'cr_spirit_legionary', basic: 'CB_JAB', speed: 56, agi: 10, bodyW: 12, max: 1, tier: 'A',
+    taunt: true, guard: 0.2 },
+  C_STONE_BEAR: { id: 'C_STONE_BEAR', name: 'Mossback Bear', nameTh: 'หมีศิลาตะไคร่', sprite: 'cr_stone_bear', basic: 'CB_CLAW', speed: 62, agi: 10, bodyW: 18, max: 1, tier: 'B',
+    skills: ['CS_BEAR_SLAM'], first: 1.2 },
+  C_LAVA_GOLEM: { id: 'C_LAVA_GOLEM', name: 'Magma Golem', nameTh: 'โกเลมลาวา', sprite: 'cr_lava_golem', basic: 'BASIC_MELEE', speed: 44, agi: 6, bodyW: 18, max: 1, tier: 'B',
+    taunt: true, tough: 1.1, skills: ['CS_LAVA_POOL'], first: 1.5 },
+  C_HEADLESS_RIDER: { id: 'C_HEADLESS_RIDER', name: 'Headless Rider', nameTh: 'อัศวินม้าไร้หัว', sprite: 'cr_headless_rider', basic: 'BASIC_MELEE', speed: 74, agi: 14, bodyW: 18, max: 1, tier: 'B',
+    skills: ['CS_RIDER_CHARGE'], first: 0.8 },
+  C_BOG_WITCH: { id: 'C_BOG_WITCH', name: 'Bog Crone', nameTh: 'แม่มดหนองน้ำ', sprite: 'cr_bog_witch', basic: 'CB_HEX_BOLT', speed: 52, agi: 8, bodyW: 15, max: 1, tier: 'B', reach: 190,
+    skills: ['CS_WITCH_CURSE'], first: 1.2 },
+  C_ANCIENT_WARRIOR: { id: 'C_ANCIENT_WARRIOR', name: 'Old Champion', nameTh: 'นักรบโบราณ', sprite: 'cr_ancient_warrior', basic: 'BASIC_MELEE', speed: 60, agi: 10, bodyW: 17, max: 1, tier: 'B',
+    skills: ['CS_WARRIOR_SWEEP'], first: 1.2 },
+  C_HYDRA: { id: 'C_HYDRA', name: 'Marsh Hydra', nameTh: 'ไฮดราน้อย', sprite: 'cr_hydra_small', basic: 'CB_CLAW', speed: 50, agi: 8, bodyW: 17, max: 1, tier: 'B', reach: 150,
+    skills: ['CS_HYDRA_SPIT'], first: 1.2 },
+  C_GHOST_CAPTAIN: { id: 'C_GHOST_CAPTAIN', name: 'Phantom Captain', nameTh: 'กัปตันเรือผี', sprite: 'cr_ghost_captain', basic: 'CB_PISTOL', speed: 56, agi: 10, bodyW: 16, max: 1, tier: 'B', reach: 200,
+    skills: ['CS_CANNON'], first: 1.2 },
+  C_SKELETON: { id: 'C_SKELETON', name: 'Risen Skeleton', nameTh: 'โครงกระดูกคืนชีพ', sprite: 'e_bone_guard', basic: 'BASIC_MELEE', speed: 62, agi: 10, bodyW: 12, max: 3, tier: 'S' },
   M_BONE_WYRM: { id: 'M_BONE_WYRM', name: 'Bone Wyrm', nameTh: 'หนอนมังกรกระดูก', sprite: 'minion_bone_wyrm', basic: 'BASIC_WYRM', speed: 62, agi: 12, bodyW: 13, max: 1 },
   // boss broods (enemy side)
   M_WOLF_PUP: { id: 'M_WOLF_PUP', name: 'Wolf Pup', nameTh: 'ลูกหมาป่า', sprite: 'minion_wolf_pup', basic: 'BASIC_WYRM', speed: 84, agi: 16, bodyW: 12, max: 4, teamMax: 4 },

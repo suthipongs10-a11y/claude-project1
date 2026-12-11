@@ -6,7 +6,7 @@ import { activeSynergies, SYNERGIES } from '../core/synergy';
 import { audio } from '../audio/sfx';
 import Phaser from 'phaser';
 import './ui.css';
-import type { BattleState } from '../core/battle';
+import type { BattleState, Unit } from '../core/battle';
 import { CLASSES, ENEMIES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
 import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, itemLines, itemScore, itemTypeTh, PLUS_CAP, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, SETS, setCounts, type Item, type ItemPower, type Slot } from '../core/items';
@@ -56,6 +56,7 @@ import { teamPowerEl, teamsRow } from './teamsUi';
 import { knightPower, teamPower } from '../game/teams';
 import portraitAtlas from './portraits.json';
 import { ensureFaces, ensureSheets, releaseSheets } from '../scenes/sheets';
+import { creatureSheets } from '../scenes/Creatures';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
@@ -351,6 +352,8 @@ export class App {
     for (const k of ['hub', 'battle', 'summon', 'iso']) if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k);
     const d = data as { party?: { sprite: string }[]; state?: { units: { sprite: string }[] }; sheets?: string[] };
     const need = [...[...(d.party ?? []), ...(d.state?.units ?? [])].map(u => u.sprite), ...(d.sheets ?? [])];
+    // the creatures and legends the fight's summoners can call (loaded with the fight, scenes/Creatures.ts)
+    if (d.state?.units) need.push(...creatureSheets(d.state.units as Unit[]));
     // the iso arena draws units from the front and from behind (facing sheets, scenes/sheets.ts)
     if (key === 'iso') for (const k of [...need]) need.push(`${k}@f`, `${k}@b`);
     const seq = ++this.sceneSeq;
@@ -1354,8 +1357,9 @@ export class App {
 
   /** ดูตัวอย่าง: the skill played on training dummies in the real battle scene, then back to `back` */
   previewSkill(m: PartyMember, which: PreviewWhich, back: () => void, label?: string) {
-    const skill = previewSkillId(m.knight.classId, which);
     const state = previewBattle(m, which);
+    // the ultimate the knight really casts (a Legendary / ★3 summoner's carries its legend: ClassDef.ultX)
+    const skill = which === 'ult' ? state.units.find(u => u.id === 'p0')?.ultimate ?? previewSkillId(m.knight.classId, which) : previewSkillId(m.knight.classId, which);
     let over = false;
     const done = () => {
       if (over) return;

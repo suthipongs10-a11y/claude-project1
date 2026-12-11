@@ -1,0 +1,3232 @@
+{
+ "cr_wolf_dark": {
+  "file": "sprites/cr_wolf_dark.webp",
+  "cell": 76,
+  "pivot": [
+   37,
+   70
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "A",
+  "h": 46,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_wolf_dark_f.webp",
+    "cell": 68,
+    "pivot": [
+     33,
+     62
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_wolf_dark_b.webp",
+    "cell": 68,
+    "pivot": [
+     33,
+     62
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_wolf_frost": {
+  "file": "sprites/cr_wolf_frost.webp",
+  "cell": 76,
+  "pivot": [
+   37,
+   70
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "A",
+  "h": 42,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_wolf_frost_f.webp",
+    "cell": 72,
+    "pivot": [
+     35,
+     66
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_wolf_frost_b.webp",
+    "cell": 68,
+    "pivot": [
+     34,
+     62
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_storm_hawk": {
+  "file": "sprites/cr_storm_hawk.webp",
+  "cell": 76,
+  "pivot": [
+   37,
+   70
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "A",
+  "h": 44,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_storm_hawk_f.webp",
+    "cell": 76,
+    "pivot": [
+     37,
+     70
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_storm_hawk_b.webp",
+    "cell": 76,
+    "pivot": [
+     37,
+     70
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_bone_archer": {
+  "file": "sprites/cr_bone_archer.webp",
+  "cell": 72,
+  "pivot": [
+   29,
+   66
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "A",
+  "h": 58,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_bone_archer_f.webp",
+    "cell": 68,
+    "pivot": [
+     34,
+     62
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_bone_archer_b.webp",
+    "cell": 80,
+    "pivot": [
+     40,
+     74
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_fire_imp": {
+  "file": "sprites/cr_fire_imp.webp",
+  "cell": 68,
+  "pivot": [
+   28,
+   62
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "A",
+  "h": 42,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_fire_imp_f.webp",
+    "cell": 60,
+    "pivot": [
+     30,
+     54
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_fire_imp_b.webp",
+    "cell": 60,
+    "pivot": [
+     30,
+     54
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_clockwork_doll": {
+  "file": "sprites/cr_clockwork_doll.webp",
+  "cell": 64,
+  "pivot": [
+   30,
+   58
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "A",
+  "h": 48,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_clockwork_doll_f.webp",
+    "cell": 64,
+    "pivot": [
+     32,
+     58
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_clockwork_doll_b.webp",
+    "cell": 68,
+    "pivot": [
+     33,
+     62
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_ghost_pirate": {
+  "file": "sprites/cr_ghost_pirate.webp",
+  "cell": 76,
+  "pivot": [
+   38,
+   70
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "A",
+  "h": 60,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_ghost_pirate_f.webp",
+    "cell": 68,
+    "pivot": [
+     33,
+     62
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_ghost_pirate_b.webp",
+    "cell": 72,
+    "pivot": [
+     36,
+     66
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_spirit_legionary": {
+  "file": "sprites/cr_spirit_legionary.webp",
+  "cell": 76,
+  "pivot": [
+   28,
+   70
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "A",
+  "h": 62,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_spirit_legionary_f.webp",
+    "cell": 76,
+    "pivot": [
+     38,
+     70
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_spirit_legionary_b.webp",
+    "cell": 80,
+    "pivot": [
+     39,
+     74
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_stone_bear": {
+  "file": "sprites/cr_stone_bear.webp",
+  "cell": 100,
+  "pivot": [
+   49,
+   94
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "B",
+  "h": 66,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_stone_bear_f.webp",
+    "cell": 96,
+    "pivot": [
+     47,
+     90
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_stone_bear_b.webp",
+    "cell": 88,
+    "pivot": [
+     44,
+     82
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_lava_golem": {
+  "file": "sprites/cr_lava_golem.webp",
+  "cell": 104,
+  "pivot": [
+   52,
+   98
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "B",
+  "h": 90,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_lava_golem_f.webp",
+    "cell": 100,
+    "pivot": [
+     50,
+     94
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_lava_golem_b.webp",
+    "cell": 104,
+    "pivot": [
+     51,
+     98
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_headless_rider": {
+  "file": "sprites/cr_headless_rider.webp",
+  "cell": 108,
+  "pivot": [
+   52,
+   102
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "B",
+  "h": 88,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_headless_rider_f.webp",
+    "cell": 104,
+    "pivot": [
+     51,
+     98
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_headless_rider_b.webp",
+    "cell": 108,
+    "pivot": [
+     53,
+     102
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_bog_witch": {
+  "file": "sprites/cr_bog_witch.webp",
+  "cell": 92,
+  "pivot": [
+   40,
+   86
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "B",
+  "h": 78,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_bog_witch_f.webp",
+    "cell": 88,
+    "pivot": [
+     44,
+     82
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_bog_witch_b.webp",
+    "cell": 88,
+    "pivot": [
+     44,
+     82
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_ancient_warrior": {
+  "file": "sprites/cr_ancient_warrior.webp",
+  "cell": 112,
+  "pivot": [
+   51,
+   106
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "B",
+  "h": 96,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_ancient_warrior_f.webp",
+    "cell": 104,
+    "pivot": [
+     52,
+     98
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_ancient_warrior_b.webp",
+    "cell": 108,
+    "pivot": [
+     53,
+     102
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_hydra_small": {
+  "file": "sprites/cr_hydra_small.webp",
+  "cell": 100,
+  "pivot": [
+   48,
+   94
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "B",
+  "h": 80,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_hydra_small_f.webp",
+    "cell": 88,
+    "pivot": [
+     43,
+     82
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_hydra_small_b.webp",
+    "cell": 96,
+    "pivot": [
+     47,
+     90
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cr_ghost_captain": {
+  "file": "sprites/cr_ghost_captain.webp",
+  "cell": 104,
+  "pivot": [
+   52,
+   98
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "walk": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "hit": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "guard": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "death": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "skill": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "cast": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "ult": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   },
+   "victory": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "B",
+  "h": 88,
+  "faces": {
+   "f": {
+    "file": "sprites/cr_ghost_captain_f.webp",
+    "cell": 100,
+    "pivot": [
+     49,
+     94
+    ],
+    "yaw": 36.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/cr_ghost_captain_b.webp",
+    "cell": 100,
+    "pivot": [
+     49,
+     94
+    ],
+    "yaw": 144.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "walk": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "hit": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "guard": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "death": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "skill": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "cast": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "ult": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     },
+     "victory": {
+      "row": 0,
+      "frames": 1,
+      "fps": 8
+     }
+    }
+   }
+  }
+ },
+ "cl_ice_dragon": {
+  "file": "sprites/cl_ice_dragon.webp",
+  "cell": 344,
+  "pivot": [
+   172,
+   338
+  ],
+  "anims": {
+   "a": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "b": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "C",
+  "h": 167,
+  "w": 336
+ },
+ "cl_hellfire_lord": {
+  "file": "sprites/cl_hellfire_lord.webp",
+  "cell": 192,
+  "pivot": [
+   96,
+   186
+  ],
+  "anims": {
+   "a": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "b": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "C",
+  "h": 180,
+  "w": 182
+ },
+ "cl_fate_meteor": {
+  "file": "sprites/cl_fate_meteor.webp",
+  "cell": 172,
+  "pivot": [
+   86,
+   166
+  ],
+  "anims": {
+   "a": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "b": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "C",
+  "h": 162,
+  "w": 132
+ },
+ "cl_cave_titan": {
+  "file": "sprites/cl_cave_titan.webp",
+  "cell": 200,
+  "pivot": [
+   100,
+   194
+  ],
+  "anims": {
+   "a": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "b": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "C",
+  "h": 191,
+  "w": 190
+ },
+ "cl_bone_king": {
+  "file": "sprites/cl_bone_king.webp",
+  "cell": 188,
+  "pivot": [
+   94,
+   182
+  ],
+  "anims": {
+   "a": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "b": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "C",
+  "h": 178,
+  "w": 154
+ },
+ "cl_moon_goddess": {
+  "file": "sprites/cl_moon_goddess.webp",
+  "cell": 188,
+  "pivot": [
+   94,
+   182
+  ],
+  "anims": {
+   "a": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "b": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "C",
+  "h": 176,
+  "w": 156
+ },
+ "cl_kraken": {
+  "file": "sprites/cl_kraken.webp",
+  "cell": 188,
+  "pivot": [
+   94,
+   182
+  ],
+  "anims": {
+   "a": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "b": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "C",
+  "h": 164,
+  "w": 182
+ },
+ "cl_phoenix_small": {
+  "file": "sprites/cl_phoenix_small.webp",
+  "cell": 156,
+  "pivot": [
+   77,
+   150
+  ],
+  "anims": {
+   "a": {
+    "row": 0,
+    "frames": 1,
+    "fps": 8
+   },
+   "b": {
+    "row": 1,
+    "frames": 1,
+    "fps": 8
+   }
+  },
+  "tier": "C",
+  "h": 133,
+  "w": 149,
+  "standin": true
+ }
+}

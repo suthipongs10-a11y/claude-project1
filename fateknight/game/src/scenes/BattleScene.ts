@@ -16,7 +16,9 @@ export interface BattleInit { state: BattleState; title: string; sub: string; ba
   safe?: boolean;
   /** skill preview (core/preview.ts): `unit` performs `skill`; the scene ends itself a moment after it lands
    *  and emits 'preview-done' (never 'battle-done' / 'battle-persist': nothing is saved or rewarded) */
-  preview?: { unit: string; skill: string } }
+  preview?: { unit: string; skill: string;
+    /** sim seconds the preview runs at most (default 9; the tester's creature gallery runs longer) */
+    until?: number } }
 import { SPRITES } from './BootScene';
 import { walkTimeScale } from './walkGait';
 import { COL, Vfx, type AuraHandle } from './Vfx';
@@ -28,6 +30,7 @@ import { BranchFx } from './BranchFx';
 import { SigFx, TRAVEL_MS, type SigPos } from './sig/SigFx';
 import { KNIGHT_SIG, sigOf } from './sig/table';
 import { emblemTex, emblemUrl, skillEmblems } from './branchMap';
+import { LEGEND_COL, LEGEND_TH, LegendShow, crApply, crAttach, crDestroy, crDismiss, crForm, crStrike, creatureTier, isCreature, legendOf, type CrBody } from './Creatures';
 import { BARKS, pick, SKILL_TH, ULT_SHOUT, type BarkKey } from './barks';
 import { BattleHud } from './BattleHud';
 import { placeLabel, spreadTargets, type Rect } from './layout';
@@ -79,6 +82,8 @@ interface View {
   egg?: Phaser.GameObjects.Image;
   /** walk cadence (presentation only): last sim position / time, smoothed ground speed (px/s), last walk frame */
   gait?: { x: number; y: number; t: number; v: number; f: number };
+  /** a summoner creature's look (scenes/Creatures.ts) */
+  cr?: CrBody;
 }
 
 const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
@@ -201,6 +206,8 @@ export class BattleScene extends Phaser.Scene {
   private branch!: BranchFx;
   /** per-knight skill signatures (sig/SigFx.ts): emblem, travel shape, hit shape, rhythm, accent */
   private sig!: SigFx;
+  /** summoner legends: formed over the ultimate's wind-up, one move, gone (scenes/Creatures.ts) */
+  private legends!: LegendShow;
   /** family of the last knight kit skill that hit / buffed a unit (colours the status seal / guard it leaves) */
   private kitMark = new Map<string, KitFamily>();
   private lastBark = -9999;
@@ -217,7 +224,7 @@ export class BattleScene extends Phaser.Scene {
   init(data: BattleInit) {
     this.init0 = data;
     this.labels = []; this.bannerQ = []; this.bannerUntil = 0;
-    this.previewEnd = 9;
+    this.previewEnd = data.preview?.until ?? 9;
   }
 
   /** knight card portraits for the HUD (the dex art, ~9 KB each; only the knights in this fight) */
@@ -280,6 +287,10 @@ export class BattleScene extends Phaser.Scene {
       team: id => { const me = this.st.units.find(x => x.id === id); return me ? this.st.units.filter(x => x.alive && x.side === me.side && !x.minion).map(x => x.id) : []; },
     });
     this.sig = new SigFx(this, this.world, { pos: id => this.spos(id) }, { up: () => 4350, flat: () => -8 });
+    this.legends = new LegendShow(this, this.world, 1, (x, y, col, big) => {
+      this.vfx.shock(x, y - 20, col, big ? 26 : 18, 280);
+      this.vfx.ring(x, y, col, big ? 30 : 22, 360);
+    }, 4300);
     this.kitMark.clear();
     this.ui = this.add.layer();
     const cam = this.cameras.main;
@@ -337,6 +348,7 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.timeScale = scale;
     this.vfx.update(this.paused ? 0 : scale);
     this.sig.update(this.paused ? 0 : Math.min(100, deltaMs) * scale);
+    this.legends.update(now / 1000);
     if (this.fighting && !this.paused && this.st.phase !== 'done') {
       const dt = Math.min(0.1, deltaMs / 1000) * scale;
       // a quest battle runs its own rules on the same ticks (core/questBattle.ts)
@@ -367,7 +379,8 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private reset() {
-    for (const v of this.views.values()) { v.spr.destroy(); v.callout?.destroy(); v.circle?.box.destroy(); v.gear?.glow?.destroy(); v.gear?.hand?.destroy(); v.gear?.ring?.destroy(); v.gear?.body?.destroy(); }
+    this.legends?.clear();
+    for (const v of this.views.values()) { if (v.cr) crDestroy(v.cr); v.spr.destroy(); v.callout?.destroy(); v.circle?.box.destroy(); v.gear?.glow?.destroy(); v.gear?.hand?.destroy(); v.gear?.ring?.destroy(); v.gear?.body?.destroy(); }
     this.views.clear();
     for (const p of this.projs) p.done();
     this.vfx.clear();
@@ -391,7 +404,8 @@ export class BattleScene extends Phaser.Scene {
       const v: View = { unit: u, spr, anim: '', lockUntil: 0, dead: false, ox: 0, oy: 0, sx: 0, sy: 0, barkAt: -9999, alt: false, auraT: 0 };
       const r = u.side === 'p' ? u.rarity ?? 0 : 0;
       const col = u.side === 'p' ? CLASS_COL[u.defId] ?? 0x7ff3ff : FOE_COL[u.defId] ?? 0xff5a4a;
-      const size = u.boss ? 104 : u.side === 'p' ? 46 + r * 2 : 42;
+      const tier = isCreature(u.sprite) ? creatureTier(u.sprite) : undefined;
+      const size = u.boss ? 104 : tier === 'B' ? 62 : tier ? 40 : u.side === 'p' ? 46 + r * 2 : 42;
       const ADD = Phaser.BlendModes.ADD;
       const glow = this.add.image(0, 0, 'g_flare').setBlendMode(ADD).setTint(col);
       const seal = this.add.image(0, 0, u.boss ? 'g_mc_boss' : u.side === 'p' ? 'g_mc_knight' : 'g_mc_foe').setBlendMode(ADD).setTint(col);
@@ -400,6 +414,7 @@ export class BattleScene extends Phaser.Scene {
       this.world.add(box);
       v.circle = { box, glow, seal, crown, size, col };
       this.spawnGear(v);
+      if (tier) v.cr = crAttach(this, this.world, u.sprite);
       this.views.set(u.id, v);
       this.play(v, 'walk');
       return v;
@@ -758,6 +773,8 @@ export class BattleScene extends Phaser.Scene {
       // (a unit hidden behind a boss's body is drawn just over that boss, keeping its order among the others)
       const feet = v.over !== undefined ? v.over + 0.6 + (u.y + v.sy) / 1000 : u.y + v.sy;
       v.spr.setPosition(Math.round(u.x + v.ox + v.sx), Math.round(u.y + v.oy + v.sy)).setDepth(feet + (v.oy < -4 ? 16 : u.action ? 0.5 : 0)); // airborne: over neighbours
+      // a creature: bob / hover, lunge and squash, the rise out of its circle, see-through body and rim
+      if (v.cr) crApply(v.cr, v.spr, this.time.now / 1000, u.moving && !v.dead, 1, u.face);
       this.drawCircle(v);
       this.drawGear(v);
       v.tele?.follow(this.dx(v) + v.ox, this.dy(v));
@@ -882,7 +899,10 @@ export class BattleScene extends Phaser.Scene {
             this.kit.styled(this.kitLook(u, kk.k, 1), () => this.kit.ult(kk.fam, { x: this.dx(v), y: this.dy(v), face: u.face, boss: u.boss }, e.windup * 1000, sk.target.startsWith('enemy') ? c : undefined));
           } else this.summon(v, e.skill, e.targets, e.windup * 1000);
         }
-        else if (!e.skill.startsWith('BASIC') && e.skill !== 'E_BACKSHOT' && e.skill !== 'E_SPORE_BOLT') this.callout(v, e.skill);
+        else if (!e.skill.startsWith('BASIC') && !e.skill.startsWith('CB_') && e.skill !== 'E_BACKSHOT' && e.skill !== 'E_SPORE_BOLT') this.callout(v, e.skill);
+        // a summoner's legend forms over the ultimate's wind-up (scenes/Creatures.ts)
+        const lg = e.ultimate ? legendOf(sk) : undefined;
+        if (lg) this.legends.cast(u.id, lg, this.legends.stage(lg, { x: this.dx(v), y: this.dy(v) }, u.face, e.targets.map(id => this.views.get(id)).filter((t): t is View => !!t).map(t => ({ x: this.dx(t), y: this.dy(t) }))), u.face, e.windup * 1000);
         const allySkill = sk.target.startsWith('ally');
         if (e.ultimate) { if (u.side === 'p' && ULT_SHOUT[u.defId]) this.say(v, ULT_SHOUT[u.defId], true); }
         else if (!e.skill.startsWith('BASIC') && u.side === 'p') {
@@ -963,6 +983,7 @@ export class BattleScene extends Phaser.Scene {
       case 'strike': {
         if (!v) return;
         const sk = skillOf(v.unit, e.skill);
+        if (v.cr) crStrike(this, v.cr);
         const done = this.release(v);
         const kk = this.kitOf(v.unit, e.skill);
         const sg = this.sigSkill(v.unit, e.skill);
@@ -980,7 +1001,7 @@ export class BattleScene extends Phaser.Scene {
           break;
         }
         if (sk.ultimate) break; // summons handle their own impact
-        const basic = e.skill.startsWith('BASIC') || e.skill === 'E_BACKSHOT' || e.skill === 'E_SPORE_BOLT';
+        const basic = e.skill.startsWith('BASIC') || e.skill.startsWith('CB_') || e.skill === 'E_BACKSHOT' || e.skill === 'E_SPORE_BOLT';
         const tg = e.targets.map(id => this.fxu(id)).filter((x): x is FxUnit => !!x);
         // every non-basic skill has its own look (SkillFx); the generic effects below are the fallback
         const own = !basic && (this.bossFx.strike(e.skill, this.fxu(v.unit.id)!, tg) || this.skillFx.strike(e.skill, this.fxu(v.unit.id)!, tg));
@@ -1266,14 +1287,41 @@ export class BattleScene extends Phaser.Scene {
         const nv = this.spawnView(u);
         const owner = this.st.units.find(x => x.id === e.owner);
         const fam = owner ? asFamily(CLASSES[owner.defId]?.family) : 'dark';
-        // materialise inside a bind circle: fade in from a bright silhouette
-        // a boss's brood answers its call in a hostile red light
-        nv.spr.setAlpha(0).setTint(u.side === 'e' ? 0xff5a4a : 0x5ff0c8).setTintMode(Phaser.TintModes.ADD);
-        this.tweens.add({ targets: nv.spr, alpha: 1, duration: 420, onComplete: () => { if (!nv.dead) nv.spr.clearTint(); } });
+        // materialise inside a bind circle: a creature rises out of it, crisp; others fade in from a bright silhouette
+        // (a boss's brood answers its call in a hostile red light)
+        if (nv.cr) crForm(this, nv.cr, nv.cr.tier === 'B' ? 520 : 420);
+        else {
+          nv.spr.setAlpha(0).setTint(u.side === 'e' ? 0xff5a4a : 0x5ff0c8).setTintMode(Phaser.TintModes.ADD);
+          this.tweens.add({ targets: nv.spr, alpha: 1, duration: 420, onComplete: () => { if (!nv.dead) nv.spr.clearTint(); } });
+        }
         this.kit.bind(fam, u.id, { x: u.x, y: u.y, face: u.face }, 900, 'summon');
         if (owner && !owner.minion && KNIGHT_SIG[owner.defId]) { this.sig.prepare([owner.defId]); this.sig.summoned(owner.defId, { x: u.x, y: u.y, h: 40, face: u.face }); }
         this.vfx.burst(u.x, u.y - 14, { tex: 'flame', n: 10, tint: [0x5ff0c8, 0xe0fff4], speed: [10, 50], angle: [240, 300], gravity: -90, life: [300, 700], spread: 12, scale: [0.5, 0] });
         audio.play('magic', 0, 0.7);
+        break;
+      }
+      case 'legend': {
+        // the legend's one move (its targets answer with a crisp burst), then it fades
+        if (!v) return;
+        const tg = e.targets.map(id => this.views.get(id)).filter((t): t is View => !!t).map(t => ({ x: this.dx(t), y: this.dy(t) }));
+        this.legends.move(v.unit.id, e.legend, { x: this.dx(v), y: this.dy(v) }, v.unit.face, tg, v.spr);
+        this.float(v, LEGEND_TH[e.legend], '#' + LEGEND_COL[e.legend].toString(16).padStart(6, '0'), 15);
+        audio.play(e.legend === 'moon_goddess' || e.legend === 'phoenix_small' ? 'holy' : 'heavy', 0, 0.8);
+        break;
+      }
+      case 'revive': {
+        // a fallen knight stands up again (phoenix): its body comes back (or appears: it fell before the scene
+        // opened), a ring of fire at its feet
+        const ru = this.st.units.find(x => x.id === e.unit);
+        const v = this.views.get(e.unit) ?? (ru ? this.spawnView(ru) : undefined);
+        if (!v) return;
+        v.dead = false; v.act = undefined; v.leapArc = undefined; v.lockUntil = 0;
+        this.tweens.killTweensOf(v.spr);
+        v.spr.setAlpha(1).clearTint();
+        this.play(v, 'idle', true);
+        this.vfx.ring(this.dx(v), this.dy(v), LEGEND_COL.phoenix_small, 30, 520);
+        this.vfx.pillar(this.dx(v), this.dy(v), LEGEND_COL.phoenix_small, 14, 60, 520);
+        this.float(v, 'คืนชีพ!', '#ffc860', 18);
         break;
       }
       case 'expire':
@@ -1281,7 +1329,9 @@ export class BattleScene extends Phaser.Scene {
         v.dead = true; v.act = undefined; v.leapArc = undefined;
         this.kit.release(v.unit.id, 'summon');
         this.vfx.burst(this.dx(v), this.dy(v) - 16, { tex: 'orb', n: 8, tint: [0x5ff0c8, 0xe0fff4], speed: [10, 40], gravity: -60, life: [300, 600], spread: 10, scale: [0.4, 0] });
-        this.tweens.add({ targets: v.spr, alpha: 0, duration: 450 });
+        // a creature sinks back into its circle; others fade
+        if (v.cr) { crDismiss(this, v.cr); this.vfx.ring(this.dx(v), this.dy(v), v.cr.col, v.cr.tier === 'B' ? 30 : 20, 420); }
+        else this.tweens.add({ targets: v.spr, alpha: 0, duration: 450 });
         break;
       case 'selfcost':
         if (v) { this.float(v, `-${e.amount}`, '#ff5a6a', 15); this.vfx.burst(this.dx(v), this.dy(v) - 22, { n: 8, tint: COL.blood, speed: [20, 70] }); this.vfx.flare(this.dx(v), this.dy(v) - 22, COL.blood, 0.6); }
@@ -1523,6 +1573,7 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: v, oy: 0, ox: 0, duration: 160 });
     this.play(v, 'death', true);
     const u = v.unit;
+    if (v.cr) { crDismiss(this, v.cr, 520); return; }
     this.time.delayedCall(450 / this.speed, () => {
       this.vfx.soul(this.dx(v), this.dy(v) - 20);
       this.tweens.add({ targets: v.spr, alpha: 0, duration: 600, delay: 200 });

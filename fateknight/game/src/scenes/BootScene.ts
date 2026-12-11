@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import manifest from '../../public/assets/sprites.json';
+import creatures from '../../public/assets/creatures.json';
 import { GLOW_KEYS, Vfx } from './Vfx';
 import { KIT_FILES } from './FxKit';
 import { CRISP_FILES } from './CrispTex';
@@ -16,7 +17,8 @@ export interface SheetMeta {
   /** 3/4 facing sheets (front `f`, back `b`), loaded on demand as `<key>@f` / `<key>@b` (scenes/sheets.ts, docs/ISO_FACINGS.md) */
   faces?: Partial<Record<'f' | 'b', Omit<SheetMeta, 'faces'> & { yaw: number; tilt: number }>>;
 }
-export const SPRITES = manifest as unknown as Record<string, SheetMeta>;
+/** every sheet: units, effects, and the summoner family's creatures / legends (their own manifest, scenes/Creatures.ts) */
+export const SPRITES = { ...manifest, ...creatures } as unknown as Record<string, SheetMeta>;
 
 const BATTLE_BG = ['battle_hall', 'battle_deep', 'battle_top', 'battle_throne', 'battle_arena', 'fx_clouds', 'fx_mist'];
 

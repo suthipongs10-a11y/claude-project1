@@ -310,7 +310,9 @@ for (const c of Object.values(CLASSES)) for (const s of c.skills) SKILL_OWNER[s]
 
 /** the full look of one knight skill, or undefined for skills that are not a knight's own */
 export function sigOf(classId: string, skillId: string): { sig: SkillSig; knight: KnightSig; kind: SigKind; ult: boolean } | undefined {
-  const sig = SKILL_SIG[skillId], knight = KNIGHT_SIG[classId], sk = SKILLS[skillId];
-  if (!sig || !knight || !sk || SKILL_OWNER[skillId] !== classId) return undefined;
+  // a summoner's high-tier ultimate (ClassDef.ultX: the same ultimate plus a legend) wears its ultimate's signature
+  const base = CLASSES[classId]?.ultX === skillId ? CLASSES[classId].skills[1] : skillId;
+  const sig = SKILL_SIG[base], knight = KNIGHT_SIG[classId], sk = SKILLS[skillId];
+  if (!sig || !knight || !sk || SKILL_OWNER[base] !== classId) return undefined;
   return { sig, knight, kind: sigKind(sk), ult: !!sk.ultimate };
 }
