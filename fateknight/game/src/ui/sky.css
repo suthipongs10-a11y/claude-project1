@@ -11,6 +11,11 @@
 .sky-label[data-event]:not([data-event='']) { color: #ffe39a; border-right-color: #f0c860; }
 .sky-label[data-event='christmas']::before { content: '✦ '; color: #ff6a6a; }
 .sky-label[data-event='loykrathong']::before { content: '✦ '; color: #ffb35a; }
+/* the window's CSS backdrop (ui.css: the night painting) follows the time of day, so the night picture does not
+   flash before the canvas draws (browsers without :has keep the night picture there) */
+.ht-win:has(> .sky[data-time='day']) { background-image: url(/ui-art/bg_tower_day.webp); }
+.ht-win:has(> .sky[data-time='dawn']) { background-image: url(/ui-art/bg_tower_dawn.webp); }
+.ht-win:has(> .sky[data-time='dusk']) { background-image: url(/ui-art/bg_tower_dusk.webp); }
 /* the floor list keeps its dark backing in bright skies */
 .sky[data-time='day'] ~ .ftrack, .sky[data-time='dawn'] ~ .ftrack, .sky[data-time='dusk'] ~ .ftrack { background: linear-gradient(90deg, #050814f2, #050814c8 70%, transparent); }
 @media (max-height: 500px) and (min-width: 700px) { .sky-label { top: 5px; right: 6px; font-size: 10.5px; padding: 2px 7px 3px; } }

@@ -2,10 +2,15 @@
  * Living tower sky: animates the framed tower painting on the hub's tower tab (presentation only).
  *
  * Layers inside `.ht-win` (under the floor list and caption):
- *   base   two canvases holding the painting re-lit for the current season / weather / time of day
- *          (per-pixel grade, sky and tower graded separately through assets/sky/tower_mask.webp);
- *          a new state fades in over the old one
- *   fx     one canvas redrawn every frame: stars, moon/sun glow, cloud banks and far birds behind the tower
+ *   base   two canvases holding the painting for the current time of day, graded for the season and weather
+ *          (per-pixel, sky and tower graded separately through that painting's own sky mask); a new state
+ *          fades in over the old one. Night is the original painting (ui-art/bg_tower_exterior.webp); day,
+ *          dawn and dusk are the owner's paintings of the same scene (ui-art/bg_tower_<time>.webp, imported by
+ *          art/tower_sky.py, which also measures their sun, stars, fires and sky range: tower_sky.json `paint`).
+ *          Clear weather shows those three as painted; the other weathers turn their sky into overcast built
+ *          from the painted cloud shapes, with the painted sun and stars taken out first. Only the painting of
+ *          the current state is kept decoded (the outgoing one stays only as the pixels of the fading canvas)
+ *   fx     one canvas redrawn every frame: stars, moon glow (or a bloom on the painted sun), cloud banks and far birds behind the tower
  *          (clipped by the sky mask), then window/brazier flicker, event decorations, mist, near clouds,
  *          birds, rain/snow/petals/leaves/fireflies/lanterns and lightning in front
  *   label  season + weather in Thai, top-right corner
@@ -16,13 +21,29 @@
  */
 import meta from '../../public/assets/sky/tower_sky.json';
 import { audio } from '../audio/sfx';
-import { parseSkyParam, resolveSky, SKY_EVENTS, skyLabel, type Decor, type Season, type SkyOverride, type SkyState, type Weather } from './skySchedule';
+import { parseSkyParam, resolveSky, SKY_EVENTS, skyLabel, type Decor, type Season, type SkyOverride, type SkyState, type TimeOfDay, type Weather } from './skySchedule';
 import { FireLayer, type FireCond } from './towerFire';
 import './sky.css';
 
-const PAINT = '/ui-art/bg_tower_exterior.webp';
-const MASK = 'assets/sky/tower_mask.webp';
 const IW = meta.w, IH = meta.h;
+type PaintKey = TimeOfDay;
+interface FireSpec { x: number; y: number; w: number; h: number; k: string }
+/** one painting of the tower and what tower_sky.py measured on it */
+interface PaintInfo {
+  key: PaintKey; src: string; mask: string; fires: FireSpec[]; stars: [number, number][];
+  /** painted sun: centre, core radius, glow radius (none at night: the moon is handled separately) */
+  sun?: { x: number; y: number; r: number; R: number };
+  /** painted sky brightness range and cloud light/shade colours */
+  sky?: { lo: number; hi: number; cloudTop: string; cloudBot: string };
+}
+const painted = (t: 'day' | 'dawn' | 'dusk'): PaintInfo => {
+  const p = meta.paint[t];
+  return { key: t, src: p.src, mask: p.mask, fires: p.fires, stars: p.stars as [number, number][], sun: p.sun, sky: p.sky };
+};
+const PAINTS: Record<PaintKey, PaintInfo> = {
+  night: { key: 'night', src: '/ui-art/bg_tower_exterior.webp', mask: 'assets/sky/tower_mask.webp', fires: meta.fires, stars: [] },
+  day: painted('day'), dawn: painted('dawn'), dusk: painted('dusk'),
+};
 const FADE_S = 24; // slow cross-fade when the sky changes while the page is open
 
 type RGB = [number, number, number];
@@ -35,17 +56,36 @@ const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) 
 
 // ------------------------------------------------------------------ colour grade of the painting
 interface Tone { desat?: number; mul?: RGB; gamma?: number; lift?: number; contrast?: number; haze?: [RGB, number] }
-interface SkyMap { grad: [RGB, RGB, RGB]; lo: RGB; hi: RGB; amt?: number }
+/** the sky remapped from its brightness: L → cloud amount and shade, over a vertical gradient.
+ *  `painted` (day/dawn/dusk paintings): the painted sun and stars are taken out first and the cloud shapes are
+ *  read from the brightness above each row's average; `keep` lets that much of the (de-sunned) painting through */
+interface SkyMap { grad: [RGB, RGB, RGB]; lo: RGB; hi: RGB; amt?: number; painted?: boolean; keep?: number }
 /** aerial: distant valley and mountains (left half, near the horizon) fade toward this colour */
-interface Grade { fg: Tone; sky: Tone | SkyMap; aerial?: [RGB, number] }
+interface Grade { fg: Tone; sky: Tone | SkyMap; aerial?: [RGB, number]; foliage?: [number, number, number, number] }
+/** day/dawn/dusk paintings: what the season does to green foliage (channel multipliers, strength) */
+const FOLIAGE: Partial<Record<Season, [number, number, number, number]>> = { autumn: [1.45, 0.92, 0.6, 0.85], winter: [1.02, 0.9, 1.04, 0.7] };
 
 const SEASON_TINT: Record<Season, RGB> = { spring: [1.03, 0.985, 1.01], summer: [0.99, 1.025, 0.98], autumn: [1.06, 0.985, 0.9], winter: [0.96, 1, 1.05] };
 
+/** overcast skies over the day painting; dawn and dusk take the same, dimmed and warmed (see timeTint) */
+const OVERCAST: Record<Exclude<Weather, 'clear'>, { fg: Tone; sky: SkyMap; aerial: number }> = {
+  cloudy: { fg: { desat: 0.26, mul: [0.87, 0.89, 0.94], gamma: 1.05 }, sky: { grad: [C('#7c8898'), C('#99a4b1'), C('#c4cbd2')], lo: C('#69737f'), hi: C('#e9edf0'), keep: 0.16 }, aerial: 0.15 },
+  rain: { fg: { desat: 0.36, mul: [0.74, 0.77, 0.83], gamma: 1.1, haze: [C('#5d6774'), 0.08] }, sky: { grad: [C('#545e6a'), C('#6b7682'), C('#97a1aa')], lo: C('#424a55'), hi: C('#b4bcc4'), keep: 0.06 }, aerial: 0.35 },
+  storm: { fg: { desat: 0.42, mul: [0.56, 0.6, 0.7], gamma: 1.18 }, sky: { grad: [C('#262c36'), C('#3a434e'), C('#626c76')], lo: C('#1b2028'), hi: C('#77818c'), keep: 0 }, aerial: 0.3 },
+  snow: { fg: { desat: 0.42, mul: [0.97, 0.99, 1.05], lift: 0.03, haze: [C('#dfe6ee'), 0.1] }, sky: { grad: [C('#8e9cad'), C('#b3bfcb'), C('#dce3ea')], lo: C('#8996a6'), hi: C('#f6f8fa'), keep: 0.08 }, aerial: 0.3 },
+  fog: { fg: { desat: 0.38, haze: [C('#c4cbd2'), 0.3] }, sky: { grad: [C('#b6bec6'), C('#c4cbd1'), C('#d3d8dd')], lo: C('#aeb6be'), hi: C('#e8ecef'), amt: 0.6, keep: 0.05 }, aerial: 0.55 },
+};
+/** dawn / dusk version of a daylight overcast colour; `pos` 0 = top of the sky … 1 = horizon */
+function timeTint(time: TimeOfDay, c: RGB, pos: number): RGB {
+  if (time !== 'dawn' && time !== 'dusk') return c;
+  const [dim, tint] = time === 'dawn' ? [0.72, C('#c47e8e')] : [0.58, C('#c0603a')];
+  return mixC([c[0] * dim, c[1] * dim, c[2] * dim], tint, 0.1 + 0.36 * pos * pos);
+}
+
 function gradeFor(s: SkyState): Grade {
-  const night = s.time === 'night';
   const W = s.weather;
   let g: Grade;
-  if (night) {
+  if (s.time === 'night') {
     const T: Record<Weather, Grade> = {
       clear: { fg: {}, sky: {} },
       cloudy: { fg: { desat: 0.2, mul: [0.8, 0.83, 0.9], gamma: 1.08 }, sky: { desat: 0.35, mul: [0.6, 0.64, 0.74], gamma: 1.1 } },
@@ -56,29 +96,22 @@ function gradeFor(s: SkyState): Grade {
     };
     g = T[W];
     if (s.event === 'loykrathong') g = { fg: { mul: [1.08, 0.98, 0.92] }, sky: { mul: [1.02, 0.98, 1.04] } };
-  } else if (s.time === 'dawn' || s.time === 'dusk') {
-    const dawn = s.time === 'dawn';
-    const cloudy = W === 'cloudy';
-    g = dawn
-      ? { fg: { desat: 0.35, mul: [1.1, 0.97, 0.94], gamma: 0.8 }, sky: { grad: [C('#34477f'), C('#c98aa6'), C('#ffd59e')], lo: C('#6b4f7a'), hi: C('#ffe4c4'), amt: cloudy ? 1 : 0.9 } }
-      : { fg: { desat: 0.3, mul: [1.14, 0.92, 0.82], gamma: 0.86 }, sky: { grad: [C('#22275c'), C('#a04c78'), C('#ff9d58')], lo: C('#3b2448'), hi: C('#ffc590'), amt: cloudy ? 1 : 0.9 } };
-    if (cloudy) { (g.sky as SkyMap).grad = (g.sky as SkyMap).grad.map(c => mixC(c, C('#6f6a78'), 0.35)) as [RGB, RGB, RGB]; g.fg.gamma = (g.fg.gamma ?? 1) * 1.08; }
+  } else if (W === 'clear') {
+    g = { fg: {}, sky: {} }; // the owner's painting as painted (season flavour only)
   } else {
-    const T: Record<Weather, Grade> = {
-      clear: { fg: { desat: 0.42, mul: [1.1, 1.05, 0.95], gamma: 0.68, lift: 0.02, contrast: 1.14 }, sky: { grad: [C('#3a7ad3'), C('#6fa7e4'), C('#bfe0f4')], lo: C('#93a8c4'), hi: C('#ffffff') } },
-      cloudy: { fg: { desat: 0.55, mul: [1, 1, 1.02], gamma: 0.72, lift: 0.03 }, sky: { grad: [C('#7c8898'), C('#99a4b1'), C('#c4cbd2')], lo: C('#69737f'), hi: C('#e9edf0') } },
-      rain: { fg: { desat: 0.55, mul: [0.94, 0.97, 1], gamma: 0.84, haze: [C('#7d8792'), 0.12] }, sky: { grad: [C('#545e6a'), C('#6b7682'), C('#97a1aa')], lo: C('#424a55'), hi: C('#b4bcc4') } },
-      storm: { fg: { desat: 0.5, mul: [0.86, 0.9, 0.94], gamma: 0.98 }, sky: { grad: [C('#262c36'), C('#3a434e'), C('#626c76')], lo: C('#1b2028'), hi: C('#77818c') } },
-      snow: { fg: { desat: 0.62, mul: [1, 1.02, 1.07], gamma: 0.78, lift: 0.04, contrast: 1.08, haze: [C('#dfe6ee'), 0.08] }, sky: { grad: [C('#8e9cad'), C('#b3bfcb'), C('#dce3ea')], lo: C('#8996a6'), hi: C('#f6f8fa') } },
-      fog: { fg: { desat: 0.55, gamma: 0.74, contrast: 1.06, haze: [C('#c9d0d6'), 0.3] }, sky: { grad: [C('#b6bec6'), C('#c4cbd1'), C('#d3d8dd')], lo: C('#aeb6be'), hi: C('#e8ecef'), amt: 0.6 } },
-    };
-    g = T[W];
+    // overcast over a painted base: relative to the painting, the painted sun and stars hidden
+    const o = OVERCAST[W], t = s.time;
+    const tt = (c: RGB, pos: number) => timeTint(t, c, pos);
+    // at dawn and dusk more of the painted colour shows through (the warm band under the cloud)
+    const keep = (o.sky.keep ?? 0) * (t === 'day' ? 1 : 2) + (t === 'day' ? 0 : 0.04);
+    const sky: SkyMap = { ...o.sky, painted: true, keep, grad: [tt(o.sky.grad[0], 0), tt(o.sky.grad[1], 0.5), tt(o.sky.grad[2], 1)], lo: tt(o.sky.lo, 0.3), hi: tt(o.sky.hi, 0.8) };
+    const fg: Tone = { ...o.fg, haze: o.fg.haze ? [tt(o.fg.haze[0], 0.8), o.fg.haze[1]] : undefined };
+    g = { fg, sky, aerial: [mixC(sky.grad[2], sky.grad[1], 0.3), o.aerial] };
   }
   // season flavour on top (a copy, so the tables stay untouched)
   const tint = SEASON_TINT[s.season];
   const fold = (t: Tone): Tone => ({ ...t, mul: [(t.mul?.[0] ?? 1) * tint[0], (t.mul?.[1] ?? 1) * tint[1], (t.mul?.[2] ?? 1) * tint[2]], desat: (t.desat ?? 0) + (s.season === 'winter' ? 0.1 : 0) });
-  const aerial: [RGB, number] | undefined = 'grad' in g.sky ? [mixC(g.sky.grad[2], g.sky.grad[1], 0.3), W === 'fog' ? 0.6 : W === 'clear' ? 0.42 : 0.5] : undefined;
-  return { fg: fold(g.fg), sky: 'grad' in g.sky ? g.sky : fold(g.sky), aerial };
+  return { fg: fold(g.fg), sky: 'grad' in g.sky ? g.sky : fold(g.sky), aerial: g.aerial, foliage: FOLIAGE[s.season] };
 }
 
 function toneLut(t: Tone): [Uint8ClampedArray, Uint8ClampedArray, Uint8ClampedArray] {
@@ -99,8 +132,8 @@ function toneLut(t: Tone): [Uint8ClampedArray, Uint8ClampedArray, Uint8ClampedAr
   return out as [Uint8ClampedArray, Uint8ClampedArray, Uint8ClampedArray];
 }
 
-/** re-light the painting: `src` RGBA pixels, `mask` RGBA of the sky mask at the same size */
-function applyGrade(src: Uint8ClampedArray, mask: Uint8ClampedArray, w: number, h: number, g: Grade): ImageData {
+/** grade the painting: `src` RGBA pixels, `mask` RGBA of its sky mask at the same size (w x h; the mask is in alpha) */
+function applyGrade(src: Uint8ClampedArray, mask: Uint8ClampedArray, w: number, h: number, g: Grade, info: PaintInfo): ImageData {
   const out = new ImageData(w, h);
   const o = out.data;
   const [fr, fgc, fb] = toneLut(g.fg);
@@ -108,35 +141,77 @@ function applyGrade(src: Uint8ClampedArray, mask: Uint8ClampedArray, w: number, 
   const map = 'grad' in g.sky ? g.sky : undefined;
   const st = map ? undefined : toneLut(g.sky as Tone);
   const sd = map ? 0 : (g.sky as Tone).desat ?? 0;
-  // sky remap: L → cloud amount and cloud shade
-  const cl = new Float32Array(256), sh = new Float32Array(256);
-  for (let v = 0; v < 256; v++) { cl[v] = smooth(0.09, 0.5, v / 255) * (map?.amt ?? 1); sh[v] = smooth(0.12, 0.88, v / 255); }
-  const horizon = 700 * h / IH;
-  const ae = g.aerial, aeX = 820 * w / IW, aeY = 600 * h / IH;
+  const k = w / IW;
+  const horizon = 700 * k;
+  const ae = g.aerial, aeX = 820 * k, aeY = 600 * h / IH;
+  // painted overcast: per-row sky average (brightness and colour) with the sun's glow left out, the sun's
+  // weight per pixel, and a star test (a pixel much brighter than the pixels 2 px around it)
+  const sun = map && info.sun ? { x: info.sun.x * k, y: info.sun.y * k, r0: info.sun.R * 0.3 * k, r1: info.sun.R * 1.05 * k } : undefined;
+  const sunW = (x: number, y: number) => (sun ? 1 - smooth(sun.r0, sun.r1, Math.hypot(x - sun.x, y - sun.y)) : 0);
+  let rowL: Float32Array | undefined, rowC: Float32Array | undefined;
+  if (map) {
+    rowL = new Float32Array(h); rowC = new Float32Array(h * 3);
+    for (let y = 0; y < h; y++) {
+      let n = 0, sl = 0, sr = 0, sg = 0, sb = 0;
+      for (let x = 0, i = y * w * 4; x < w; x++, i += 4) {
+        if (mask[i + 3] < 128 || sunW(x, y) > 0.02) continue;
+        sr += src[i]; sg += src[i + 1]; sb += src[i + 2]; sl += (src[i] * 77 + src[i + 1] * 150 + src[i + 2] * 29) >> 8; n++;
+      }
+      if (n >= 8) { rowL[y] = sl / n; rowC[y * 3] = sr / n; rowC[y * 3 + 1] = sg / n; rowC[y * 3 + 2] = sb / n; }
+      else if (y > 0) { rowL[y] = rowL[y - 1]; rowC.copyWithin(y * 3, y * 3 - 3, y * 3); }
+    }
+    // rows above the first usable one
+    for (let y = h - 2; y >= 0; y--) if (!rowL[y] && rowL[y + 1]) { rowL[y] = rowL[y + 1]; rowC.copyWithin(y * 3, y * 3 + 3, y * 3 + 6); }
+  }
+  const lum = (i: number) => (src[i] * 77 + src[i + 1] * 150 + src[i + 2] * 29) >> 8;
+  const keep = map?.keep ?? 0, amt = map?.amt ?? 1;
+  const fol = info.sun ? g.foliage : undefined;
   for (let y = 0; y < h; y++) {
     let row: RGB = [0, 0, 0];
     if (map) {
-      const k = Math.min(1, y / horizon);
-      row = k < 0.55 ? mixC(map.grad[0], map.grad[1], k / 0.55) : mixC(map.grad[1], map.grad[2], (k - 0.55) / 0.45);
+      const t = Math.min(1, y / horizon);
+      row = t < 0.55 ? mixC(map.grad[0], map.grad[1], t / 0.55) : mixC(map.grad[1], map.grad[2], (t - 0.55) / 0.45);
     }
     for (let x = 0, i = y * w * 4; x < w; x++, i += 4) {
       const r = src[i], gg = src[i + 1], b = src[i + 2];
       const L = (r * 77 + gg * 150 + b * 29) >> 8;
-      const m = mask[i] / 255;
+      const m = mask[i + 3] / 255;
       let or = 0, og = 0, ob = 0;
       if (m < 1) {
         or = fr[(r + (L - r) * fd) | 0]; og = fgc[(gg + (L - gg) * fd) | 0]; ob = fb[(b + (L - b) * fd) | 0];
-        if (ae && x < aeX) {
-          const k = ae[1] * Math.min(1, (aeX - x) / (aeX * 0.3)) * Math.max(0, Math.min(1, 1 - (y - aeY) / (h - aeY) * 0.8));
-          or += (ae[0][0] - or) * k; og += (ae[0][1] - og) * k; ob += (ae[0][2] - ob) * k;
+        // season on the painted forests and meadows: green pixels turn toward `fol`
+        if (fol) {
+          const gr = clamp01((gg - Math.max(r, b)) / 36);
+          if (gr > 0) { const f = gr * fol[3]; or += (or * fol[0] - or) * f; og += (og * fol[1] - og) * f; ob += (ob * fol[2] - ob) * f; }
+        }
+        if (ae && x < aeX && y > aeY * 0.9) {
+          const ka = ae[1] * Math.min(1, (aeX - x) / (aeX * 0.3)) * Math.max(0, Math.min(1, 1 - (y - aeY) / (h - aeY) * 0.8));
+          or += (ae[0][0] - or) * ka; og += (ae[0][1] - og) * ka; ob += (ae[0][2] - ob) * ka;
         }
       }
       if (m > 0) {
         let sr: number, sg: number, sb: number;
         if (map) {
-          const c = cl[L], s = sh[L];
-          const cr = map.lo[0] + (map.hi[0] - map.lo[0]) * s, cg = map.lo[1] + (map.hi[1] - map.lo[1]) * s, cb = map.lo[2] + (map.hi[2] - map.lo[2]) * s;
+          let pr = r, pg = gg, pb = b, pl = L;
+          // a painted star: replace by its surroundings
+          if (x > 1 && x < w - 2 && y > 1 && y < h - 2) {
+            const nb = (lum(i - 8) + lum(i + 8) + lum(i - w * 8) + lum(i + w * 8)) / 4;
+            if (pl > nb + 26) { const f = nb / Math.max(1, pl); pr *= f; pg *= f; pb *= f; pl = nb; }
+          }
+          // the painted sun and its rays: fade to the row's own sky
+          const sw = sunW(x, y);
+          if (sw > 0) {
+            pl += (rowL![y] - pl) * sw;
+            pr += (rowC![y * 3] - pr) * sw; pg += (rowC![y * 3 + 1] - pg) * sw; pb += (rowC![y * 3 + 2] - pb) * sw;
+          }
+          const dv = pl - rowL![y];
+          const c = smooth(2, 55, dv) * amt, sh = smooth(-30, 60, dv);
+          const cr = map.lo[0] + (map.hi[0] - map.lo[0]) * sh, cg = map.lo[1] + (map.hi[1] - map.lo[1]) * sh, cb = map.lo[2] + (map.hi[2] - map.lo[2]) * sh;
           sr = row[0] + (cr - row[0]) * c; sg = row[1] + (cg - row[1]) * c; sb = row[2] + (cb - row[2]) * c;
+          // a little of the painting's own texture through the overcast, and `keep` of its colour
+          const tex = dv * 0.12 * (1 - c);
+          sr += tex; sg += tex; sb += tex;
+          if (keep) { const pm = (pr + pg + pb) / 3; sr += (pr * 0.6 + pm * 0.4 - sr) * keep; sg += (pg * 0.6 + pm * 0.4 - sg) * keep; sb += (pb * 0.6 + pm * 0.4 - sb) * keep; }
         } else {
           sr = st![0][(r + (L - r) * sd) | 0]; sg = st![1][(gg + (L - gg) * sd) | 0]; sb = st![2][(b + (L - b) * sd) | 0];
         }
@@ -150,15 +225,16 @@ function applyGrade(src: Uint8ClampedArray, mask: Uint8ClampedArray, w: number, 
 
 /** the painted flames burn down to glowing embers in the base picture; the animated flames (towerFire.ts)
  *  are drawn over them, so no painted fire is left standing still */
-function emberize(out: ImageData, src: Uint8ClampedArray, k: number) {
+function emberize(out: ImageData, src: Uint8ClampedArray, k: number, fires: FireSpec[], mask?: Uint8ClampedArray) {
   const o = out.data, w = out.width, h = out.height;
-  for (const f of meta.fires) {
+  for (const f of fires) {
     const x0 = Math.max(0, Math.floor((f.x - f.w * 0.8) * k)), x1 = Math.min(w - 1, Math.ceil((f.x + f.w * 0.8) * k));
     const y0 = Math.max(0, Math.floor((f.y - f.h * 1.25) * k)), y1 = Math.min(h - 1, Math.ceil((f.y + 1) * k));
     for (let y = y0; y <= y1; y++) {
       for (let x = x0, i = (y * w + x0) * 4; x <= x1; x++, i += 4) {
         const r = src[i], g = src[i + 1], b = src[i + 2];
-        if (r > 170 && r - b > 80 && g > 70) {
+        // (on the day/dawn/dusk paintings only on the tower side: a warm sky around the flame stays sky)
+        if (r > 170 && r - b > 80 && g > 70 && (!mask || mask[i + 3] < 160)) {
           const L = (r + g + b) / 765;
           o[i] = 70 + 90 * L; o[i + 1] = 22 + 30 * L; o[i + 2] = 14;
         }
@@ -173,9 +249,9 @@ function filterFor(s: SkyState): string {
     const f: Record<Weather, string> = { clear: 'none', cloudy: 'brightness(.75) saturate(.75)', rain: 'brightness(.65) saturate(.6)', storm: 'brightness(.55) saturate(.6) hue-rotate(10deg)', snow: 'saturate(.5) brightness(.95) contrast(.9)', fog: 'saturate(.6) contrast(.75) brightness(.95)' };
     return f[s.weather];
   }
-  if (s.time === 'dawn') return 'sepia(.35) saturate(1.3) hue-rotate(-20deg) brightness(1.35)';
-  if (s.time === 'dusk') return 'sepia(.5) saturate(1.4) hue-rotate(-30deg) brightness(1.2)';
-  return s.weather === 'clear' ? 'saturate(.7) brightness(1.7) contrast(.9)' : 'saturate(.4) brightness(1.4) contrast(.8)';
+  // day / dawn / dusk have their own paintings: clear shows them as painted
+  const f: Record<Weather, string> = { clear: 'none', cloudy: 'saturate(.7) brightness(.9)', rain: 'saturate(.5) brightness(.74)', storm: 'saturate(.45) brightness(.58)', snow: 'saturate(.5) brightness(1.02) contrast(.9)', fog: 'saturate(.55) contrast(.72) brightness(1.04)' };
+  return f[s.weather];
 }
 
 // ------------------------------------------------------------------ sprites (drawn once, procedurally)
@@ -283,14 +359,6 @@ function wreathSprite(R: number): HTMLCanvasElement {
   x.fillStyle = '#ff5a5a'; x.beginPath(); x.arc(cx, by, R * 0.09, 0, Math.PI * 2); x.fill();
   return c;
 }
-/** sun disc (covers the painted moon in daylight): solid core, soft edge */
-function discSprite(core: RGB, edge: RGB): HTMLCanvasElement {
-  const c = canvas(96, 96), x = c.getContext('2d')!;
-  const g = x.createRadialGradient(48, 48, 0, 48, 48, 48);
-  g.addColorStop(0, rgba(core, 1)); g.addColorStop(0.62, rgba(core, 1)); g.addColorStop(0.72, rgba(edge, 0.9)); g.addColorStop(1, rgba(edge, 0));
-  x.fillStyle = g; x.fillRect(0, 0, 96, 96);
-  return c;
-}
 function lanternSprite(): HTMLCanvasElement {
   const c = canvas(40, 52), x = c.getContext('2d')!;
   const g = x.createLinearGradient(0, 6, 0, 46);
@@ -369,11 +437,15 @@ class Sky {
       const w = IW * 1.5;
       this.deck = { spr: cloudSprite(w, deckH, pal.top, pal.bot, pal.rim, 'deck'), x: -rnd(0, w), y: -30, w, h: deckH, v: rnd(5, 8) * this.wind, a: Math.min(1, pal.a + 0.05) };
     }
-    const nBack = { clear: 4, cloudy: 8, rain: 9, storm: 10, snow: 7, fog: 5 }[W];
+    // over a painted clear sky (day/dawn/dusk) a few banks in the painted clouds' own colours and shapes
+    // (streaks at dawn and dusk) drift among the painted ones; under overcast the full set
+    const paintedClear = !night && W === 'clear';
+    const nBack = paintedClear ? (s.time === 'day' ? 3 : 4) : { clear: 4, cloudy: 8, rain: 9, storm: 10, snow: 7, fog: 5 }[W];
+    const shape: CloudShape = paintedClear && s.time !== 'day' ? 'flat' : 'cumulus';
     for (let i = 0; i < nBack; i++) {
-      const w = rnd(380, 720), h = w * rnd(0.32, 0.42);
+      const w = paintedClear ? rnd(300, 560) : rnd(380, 720), h = w * (shape === 'flat' ? rnd(0.16, 0.22) : rnd(0.32, 0.42));
       const y = rnd(-h * 0.35, W === 'clear' ? 330 : 470);
-      this.clouds.push({ spr: cloudSprite(w, h, pal.top, pal.bot, pal.rim), x: rnd(-w, IW), y, w, h, v: rnd(5, 12) * this.wind, a: pal.a * rnd(0.7, 1) });
+      this.clouds.push({ spr: cloudSprite(w, h, pal.top, pal.bot, pal.rim, shape), x: rnd(-w, IW), y, w, h, v: rnd(5, 12) * this.wind, a: pal.a * rnd(0.7, 1) });
     }
     // thin scud drifting across the top of the picture, in front of the spire
     const nFront = { clear: 0, cloudy: 3, rain: 3, storm: 4, snow: 2, fog: 2 }[W];
@@ -387,7 +459,10 @@ class Sky {
       this.mist.push({ spr: mistSprite(w, h, mc), x: rnd(-w, IW), y: rnd(560, 820), w, h, v: rnd(6, 14) * this.wind * (i % 2 ? 1 : -1), a: 1 });
     }
     // ---- stars where the sky is open and dark
-    if (night && (W === 'clear' || W === 'cloudy' || W === 'snow')) {
+    if (!night && W === 'clear') {
+      // the painted stars (dawn, dusk) twinkle in place
+      for (const [x, y] of host.paintInfo(s).stars) this.stars.push({ x, y, r: rnd(1.4, 2.4), ph: rnd(0, 6.3), sp: rnd(0.5, 1.6) });
+    } else if (night && (W === 'clear' || W === 'cloudy' || W === 'snow')) {
       const n = (W === 'clear' ? 90 : W === 'cloudy' ? 30 : 20);
       for (let tries = 0; this.stars.length < n && tries < 4000; tries++) {
         const x = rnd(0, IW), y = rnd(0, 640);
@@ -437,14 +512,19 @@ class Sky {
       if (W === 'fog') return { top: C('#56627c'), bot: C('#2a3348'), rim: null, a: 0.6, fa: 0.3 };
       return { top: C('#5f78ad'), bot: C('#16203c'), rim: C('#b9cdf5'), a: 0.75, fa: 0.22 };
     }
-    if (time === 'dawn') return { top: C('#ffd2b0'), bot: C('#7a5b88'), rim: C('#fff0d0'), a: 0.85, fa: 0.3 };
-    if (time === 'dusk') return { top: C('#ffad6e'), bot: C('#47294f'), rim: C('#ffe0a0'), a: 0.85, fa: 0.3 };
-    if (W === 'storm') return { top: C('#5e6874'), bot: C('#1d232b'), rim: null, a: 0.95, fa: 0.5 };
-    if (W === 'rain') return { top: C('#8a949e'), bot: C('#454d57'), rim: null, a: 0.9, fa: 0.42 };
-    if (W === 'cloudy') return { top: C('#eef1f4'), bot: C('#7d8894'), rim: null, a: 0.9, fa: 0.35 };
-    if (W === 'snow') return { top: C('#f4f7fa'), bot: C('#a3aebb'), rim: null, a: 0.8, fa: 0.3 };
-    if (W === 'fog') return { top: C('#eef1f3'), bot: C('#b5bdc5'), rim: null, a: 0.6, fa: 0.3 };
-    return { top: C('#ffffff'), bot: C('#9fb3cc'), rim: null, a: 0.85, fa: 0.25 };
+    if (W === 'clear') {
+      // the painted clouds' colours (tower_sky.json paint.<time>.sky)
+      if (time === 'day') return { top: C('#f6f8fc'), bot: C('#a8bedc'), rim: null, a: 0.8, fa: 0.25 };
+      const sk = this.host.paintInfo(this.s).sky!;
+      return { top: C(sk.cloudTop), bot: C(sk.cloudBot), rim: time === 'dusk' ? C('#ffb060') : C('#ffc8b0'), a: 0.6, fa: 0.25 };
+    }
+    // overcast: daylight colours, dimmed and warmed at dawn and dusk like the graded sky
+    const p: Record<Exclude<Weather, 'clear'>, [string, string, number, number]> = {
+      storm: ['#5e6874', '#1d232b', 0.95, 0.5], rain: ['#8a949e', '#454d57', 0.9, 0.42], cloudy: ['#eef1f4', '#7d8894', 0.9, 0.35],
+      snow: ['#f4f7fa', '#a3aebb', 0.8, 0.3], fog: ['#eef1f3', '#b5bdc5', 0.6, 0.3],
+    };
+    const [top, bot, a, fa] = p[W];
+    return { top: timeTint(time, C(top), 0.6), bot: timeTint(time, C(bot), 0.3), rim: null, a, fa };
   }
 
   spawnP(anywhere: boolean): P {
@@ -542,14 +622,13 @@ class Sky {
       const R = m.r * 5.5 * full;
       x.drawImage(h.moonSpr, m.x - R, m.y - R, R * 2, R * 2);
     } else if (s.time !== 'night' && (W === 'clear' || W === 'cloudy' || W === 'snow')) {
-      // the painted moon becomes the sun: an opaque disc over it, then the bloom
-      x.globalCompositeOperation = 'source-over';
-      x.globalAlpha = a * (W === 'clear' ? 1 : 0.8);
-      x.drawImage(s.time === 'day' ? h.sunDisc : s.time === 'dawn' ? h.dawnDisc : h.duskDisc, m.x - m.r * 1.5, m.y - m.r * 1.5, m.r * 3, m.r * 3);
-      x.globalCompositeOperation = 'lighter';
-      const R = m.r * (s.time === 'day' ? 7 : 8);
-      x.globalAlpha = a * (W === 'clear' ? 0.85 : 0.45) * (0.9 + 0.1 * breathe) * (1 - 0.6 * veil);
-      x.drawImage(s.time === 'day' ? h.sunSpr : h.duskSpr, m.x - R, m.y - R, R * 2, R * 2);
+      // the sun is painted: clear skies only breathe a soft bloom on it; under cloud (where the grade has
+      // painted the sun out) a diffuse brightness shows where it is, dimmed further by passing banks
+      const sun = h.paintInfo(s).sun!;
+      const spr = s.time === 'day' ? h.sunSpr : h.duskSpr;
+      const R = sun.R * (W === 'clear' ? 0.8 : 1.1);
+      x.globalAlpha = a * (W === 'clear' ? 0.16 + 0.08 * breathe : 0.22 * (1 - 0.7 * veil));
+      x.drawImage(spr, sun.x - R, sun.y - R, R * 2, R * 2);
     }
     x.globalCompositeOperation = 'source-over';
     // the overcast deck, then cloud banks behind the tower
@@ -578,7 +657,8 @@ class Sky {
   }
 
   veil(): number {
-    const m = meta.moon;
+    const sun = this.host.paintInfo(this.s).sun;
+    const m = sun ? { x: sun.x, y: sun.y, r: Math.max(30, sun.r * 3) } : meta.moon;
     let v = 0;
     for (const c of [...this.clouds, ...this.front, ...(this.deck ? [this.deck, { ...this.deck, x: this.deck.x + this.deck.w }] : [])]) {
       const cx0 = c.x + c.w * 0.15, cx1 = c.x + c.w * 0.85, cy0 = c.y + c.h * 0.25, cy1 = c.y + c.h * 0.7;
@@ -689,16 +769,20 @@ class Sky {
 }
 
 // ------------------------------------------------------------------ the widget
+interface Asset {
+  info: PaintInfo; loading: Promise<Asset>; img: HTMLImageElement; mask: HTMLImageElement;
+  /** painting and mask pixels at the grade size; unreadable: served from another origin (CSS filter fallback) */
+  scaled?: { w: number; paint: Uint8ClampedArray; mask: Uint8ClampedArray }; unreadable?: boolean;
+}
 export class TowerSky {
   readonly el: HTMLDivElement;
   private bases: HTMLCanvasElement[];
   private fx: HTMLCanvasElement;
   private back: HTMLCanvasElement;
   private label: HTMLDivElement;
-  private paint?: HTMLImageElement;
-  private maskImg?: HTMLImageElement;
-  private paintPx?: Uint8ClampedArray; // painting RGBA at IW x IH (undefined if it cannot be read)
-  private maskPx?: Uint8ClampedArray; // sky mask RGBA at IW x IH
+  /** decoded paintings by time of day: only the one on show (and one still loading) is kept */
+  private assets = new Map<PaintKey, Asset>();
+  private shown?: PaintKey; // painting on the front base canvas
   private ready = false;
   private override?: SkyOverride;
   state?: SkyState;
@@ -725,9 +809,6 @@ export class TowerSky {
   flakeSpr = glowSprite(C('#ffffff'), 24, 0.35);
   bulbSpr = BULB_COLS.map(c => glowSprite(C(c), 32, 0.16));
   lanternSpr = lanternSprite();
-  sunDisc = discSprite(C('#fffdf2'), C('#fff1c4'));
-  dawnDisc = discSprite(C('#fff0d8'), C('#ffbf80'));
-  duskDisc = discSprite(C('#ffe2a8'), C('#ff8a40'));
   private winLayers?: HTMLCanvasElement[];
   private frameNo = 0;
   /** window glows pre-drawn at fx resolution in three groups (rebuilt on resize) */
@@ -770,6 +851,8 @@ export class TowerSky {
     const st0 = resolveSky(Date.now(), this.override);
     this.label.textContent = skyLabel(st0);
     this.label.dataset.event = st0.event ?? '';
+    // sky.css shows this time of day's painting as the window's CSS backdrop until the canvas has drawn
+    this.el.dataset.time = st0.time;
     this.load();
   }
 
@@ -797,33 +880,38 @@ export class TowerSky {
     return { n: a.length, avg: a.reduce((x, y) => x + y, 0) / (a.length || 1), p95: a[Math.floor(a.length * 0.95)] ?? 0, systems: this.systems.length };
   }
 
-  private async load() {
+  paintInfo(s: SkyState): PaintInfo { return PAINTS[s.time]; }
+
+  /** decode a painting and its sky mask (once; a failed load is forgotten so it can be retried) */
+  private asset(key: PaintKey): Promise<Asset> {
+    const have = this.assets.get(key);
+    if (have) return have.loading;
     const img = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = bad; i.src = src; });
-    try {
-      const [p, m] = await Promise.all([img(PAINT), img(MASK)]);
-      this.paint = p; this.maskImg = m;
-      const c = canvas(IW, IH), x = c.getContext('2d', { willReadFrequently: true })!;
-      x.drawImage(m, 0, 0, IW, IH);
-      this.maskPx = x.getImageData(0, 0, IW, IH).data;
-      x.clearRect(0, 0, IW, IH);
-      x.drawImage(p, 0, 0, IW, IH);
-      try { this.paintPx = x.getImageData(0, 0, IW, IH).data; } catch { this.paintPx = undefined; /* cross-origin art host: CSS filter fallback */ }
-    } catch (e) { console.warn('tower sky: art failed to load', e); return; /* no art: the plain painting stays */ }
+    const a = { info: PAINTS[key] } as Asset;
+    a.loading = Promise.all([img(a.info.src), img(a.info.mask)]).then(([p, m]) => { a.img = p; a.mask = m; return a; });
+    a.loading.catch(() => { if (this.assets.get(key) === a) this.assets.delete(key); });
+    this.assets.set(key, a);
+    return a.loading;
+  }
+
+  private async load() {
+    try { await this.asset(resolveSky(Date.now(), this.override).time); } catch (e) { console.warn('tower sky: art failed to load', e); return; /* no art: the plain painting stays */ }
     this.ready = true;
     this.layout();
     this.refresh(0);
     this.kick();
   }
 
-  skyAt(x: number, y: number): number {
-    if (!this.maskPx) return 0;
-    const i = ((Math.min(IH - 1, Math.max(0, y | 0)) * IW) + Math.min(IW - 1, Math.max(0, x | 0))) * 4;
-    return this.maskPx[i] / 255;
-  }
-  lumAt(x: number, y: number): number {
-    if (!this.paintPx) return 0;
-    const i = ((Math.min(IH - 1, Math.max(0, y | 0)) * IW) + Math.min(IW - 1, Math.max(0, x | 0))) * 4;
-    return (this.paintPx[i] + this.paintPx[i + 1] + this.paintPx[i + 2]) / 3;
+  /** the sky mask / painting brightness of the painting on show, at a painting pixel (night stars use these) */
+  skyAt(x: number, y: number): number { return this.sample(x, y, 'mask'); }
+  lumAt(x: number, y: number): number { return this.sample(x, y, 'paint'); }
+  private sample(x: number, y: number, what: 'mask' | 'paint'): number {
+    const sc = this.shown ? this.assets.get(this.shown)?.scaled : undefined;
+    const px = sc?.[what];
+    if (!sc || !px) return 0;
+    const k = sc.w / IW, h = Math.round(sc.w * IH / IW);
+    const i = ((Math.min(h - 1, Math.max(0, (y * k) | 0)) * sc.w) + Math.min(sc.w - 1, Math.max(0, (x * k) | 0))) * 4;
+    return what === 'mask' ? px[i + 3] / 255 : (px[i] + px[i + 1] + px[i + 2]) / 3;
   }
 
   /** re-evaluate the schedule; fade (seconds) when the state changed while showing */
@@ -833,20 +921,39 @@ export class TowerSky {
     this.label.dataset.event = st.event ?? '';
     if (!this.ready) return;
     if (this.state && st.slot === this.state.slot && JSON.stringify(st) === JSON.stringify(this.state)) return;
+    // a new time of day needs its painting first: keep showing the current one until it has loaded
+    const want = this.assets.get(st.time);
+    if (!want?.img) {
+      if (this.waiting !== st.time) {
+        this.waiting = st.time;
+        this.asset(st.time).then(() => { this.waiting = undefined; this.refresh(fade); }, e => { this.waiting = undefined; console.warn('tower sky: art failed to load', e); });
+      }
+      return;
+    }
     this.state = st;
     this.label.textContent = skyLabel(st);
     this.label.dataset.event = st.event ?? '';
     this.el.dataset.weather = st.weather; this.el.dataset.time = st.time; this.el.dataset.season = st.season;
     // base painting
     const next = this.bases[1 - this.front], prev = this.bases[this.front];
-    try { this.paintBase(next, st); } catch (e) { console.warn('tower sky: regrade failed', e); this.paintPx = undefined; this.paintBase(next, st); }
+    try { this.paintBase(next, st); } catch (e) { console.warn('tower sky: regrade failed', e); want.unreadable = true; want.scaled = undefined; this.paintBase(next, st); }
+    this.shown = st.time;
+    // the outgoing picture is already on the other canvas: nothing else needs its decoded pixels
+    for (const k of [...this.assets.keys()]) if (k !== this.shown && k !== this.waiting) this.assets.delete(k);
+    this.fires.fires = want.info.fires;
+    this.winLayers = undefined;
     next.style.visibility = 'visible';
-    next.style.transition = 'none'; next.style.opacity = '0'; next.style.zIndex = '1'; prev.style.zIndex = '0';
-    void next.offsetWidth;
+    next.style.zIndex = '1'; prev.style.zIndex = '0';
     const dur = this.reduced ? Math.min(fade, 2) : fade;
-    next.style.transition = `opacity ${dur || 0.6}s ease-in-out`;
+    // (a Web Animation: a CSS transition set right after the canvas was resized and shown did not run)
+    for (const an of next.getAnimations()) an.cancel();
     next.style.opacity = '1';
-    setTimeout(() => { if (this.bases[this.front] === next) { prev.style.opacity = '0'; prev.style.visibility = 'hidden'; } }, (dur || 0.6) * 1000 + 50);
+    if (!this.reduced) next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (dur || 0.6) * 1000, easing: 'ease-in-out' });
+    setTimeout(() => {
+      if (this.bases[this.front] !== next) return;
+      prev.style.opacity = '0'; prev.style.visibility = 'hidden';
+      prev.width = prev.height = 1; // its pixels are not needed any more
+    }, (dur || 0.6) * 1000 + 50);
     this.front = 1 - this.front;
     // weather systems: old ones fade out as the new one fades in
     for (const s of this.systems) s.target = 0;
@@ -857,6 +964,7 @@ export class TowerSky {
     if (!this.animating) this.drawStill();
   }
   private fadeRate = 1;
+  private waiting?: PaintKey;
 
   /** grade size: the painting's on-screen size in device pixels, so the compositor never rescales it per frame */
   private gradeSize(): [number, number] {
@@ -864,24 +972,27 @@ export class TowerSky {
     const w = Math.round(Math.min(IW, Math.max(320, IW * v.s * v.dpr || IW)));
     return [w, Math.round(w * IH / IW)];
   }
-  private scaled?: { w: number; paint?: Uint8ClampedArray; mask: Uint8ClampedArray };
   private paintBase(cv: HTMLCanvasElement, st: SkyState) {
     const [w, h] = this.gradeSize();
     cv.width = w; cv.height = h;
     const x = cv.getContext('2d')!;
-    if (this.paintPx && this.maskPx) {
-      if (this.scaled?.w !== w) {
+    const a = this.assets.get(st.time)!;
+    if (!a.unreadable && a.scaled?.w !== w) {
+      a.scaled = undefined;
+      try {
         const c = canvas(w, h), cx = c.getContext('2d', { willReadFrequently: true })!;
         cx.imageSmoothingQuality = 'high';
-        cx.drawImage(this.maskImg!, 0, 0, w, h);
+        cx.drawImage(a.mask, 0, 0, w, h);
         const mask = cx.getImageData(0, 0, w, h).data;
-        cx.clearRect(0, 0, w, h); cx.drawImage(this.paint!, 0, 0, w, h);
-        this.scaled = { w, mask, paint: cx.getImageData(0, 0, w, h).data };
-      }
-      const out = applyGrade(this.scaled.paint!, this.scaled.mask, w, h, gradeFor(st));
-      emberize(out, this.scaled.paint!, w / IW);
+        cx.clearRect(0, 0, w, h); cx.drawImage(a.img, 0, 0, w, h);
+        a.scaled = { w, mask, paint: cx.getImageData(0, 0, w, h).data };
+      } catch { a.unreadable = true; /* cross-origin art host: CSS filter fallback */ }
+    }
+    if (a.scaled) {
+      const out = applyGrade(a.scaled.paint, a.scaled.mask, w, h, gradeFor(st), a.info);
+      emberize(out, a.scaled.paint, w / IW, a.info.fires, a.info.sun ? a.scaled.mask : undefined);
       x.putImageData(out, 0, 0);
-    } else { x.filter = filterFor(st); x.drawImage(this.paint!, 0, 0, w, h); x.filter = 'none'; }
+    } else { x.filter = filterFor(st); x.drawImage(a.img, 0, 0, w, h); x.filter = 'none'; }
   }
 
   private layout() {
@@ -1008,7 +1119,8 @@ export class TowerSky {
     this.circling(now, true, bk, birdCol);
     bk.globalAlpha = 1;
     bk.globalCompositeOperation = 'destination-in';
-    bk.drawImage(this.maskImg!, 0, 0, IW, IH);
+    const clip = this.assets.get(this.shown ?? st.time)?.mask;
+    if (clip) bk.drawImage(clip, 0, 0, IW, IH);
     bk.globalCompositeOperation = 'source-over';
     }
     // composite

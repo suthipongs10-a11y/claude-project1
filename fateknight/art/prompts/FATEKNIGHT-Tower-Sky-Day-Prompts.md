@@ -51,3 +51,5 @@ Highly detailed 16-bit pixel art in the same painterly gothic-fantasy style as t
 
 ส่งภาพมาในแชตได้เลย ผมจะตรวจว่าหอคอยตรงตำแหน่งเดิม แปลงเป็น WebP ใส่ `ui-art/` แล้วให้ `towerSky.ts`
 ใช้ภาพนี้เป็นพื้นตอนกลางวัน (แทนการปรับแสงภาพกลางคืน) ฝน หิมะ หมอก เมฆ นก ยังทำงานบนภาพใหม่เหมือนเดิม
+
+**สถานะ (11 ธ.ค. 2026):** ได้ภาพครบทั้ง 3 ภาพแล้ว (`art/sky_src/`) ใส่เกมแล้วด้วย `art/tower_sky.py` — ดู README Checkpoint 18 (ท้องฟ้ามีชีวิต)
