@@ -233,13 +233,14 @@ export const snapFaces = (s: ArenaSnap) => s.m.map(x => ({ classId: x.k.classId,
 // ------------------------------------------------------------------ the fight
 /** the arena fight: attacker on the left ('p'), defender mirrored on the right ('e'), same seed => same fight */
 export function createPvp(att: ArenaSnap, def: ArenaSnap, seed: string): BattleState {
-  const s = createBattle(partyOfSnap(att, 'a:'), NO_FOES, 1, seed);
-  const b = createBattle(partyOfSnap(def, 'd:'), NO_FOES, 1, seed);
+  const pa = partyOfSnap(att, 'a:'), pd = partyOfSnap(def, 'd:');
+  const s = createBattle(pa, NO_FOES, 1, seed);
+  const b = createBattle(pd, NO_FOES, 1, seed);
   s.units.push(...b.units.map(mirrorUnit));
   for (const u of s.units) { u.ddCharges = 0; u.deathsDoor = false; }
   s.mirror = true;
   s.pvp = { limit: ARENA.fight.limit };
-  applyPvpRules(s);
+  applyPvpRules(s, [pa, pd]);
   return s;
 }
 /** the attacker won a finished arena fight (undefined while it runs) */

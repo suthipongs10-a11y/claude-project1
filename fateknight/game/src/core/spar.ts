@@ -27,7 +27,7 @@ export function createSpar(teamA: PartyMember[], teamB: PartyMember[], seed: num
   s.units.push(...b.units.map(mirrorUnit));
   for (const u of s.units) { u.ddCharges = 0; u.deathsDoor = false; }
   s.mirror = true;
-  applyPvpRules(s);
+  applyPvpRules(s, [teamA, teamB]);
   return s;
 }
 

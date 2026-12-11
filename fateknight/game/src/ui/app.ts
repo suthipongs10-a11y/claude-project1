@@ -1438,6 +1438,9 @@ export class App {
       g.synergy ? h('div.gbox', {},
         h('h4', {}, `${g.synergy.icon} เข้าทีมกับตระกูลเดียวกัน: ${g.synergy.name}`),
         ...g.synergy.tiers.map(t => h('div', {}, h('b', {}, `${t.n} ตัว`), ` — ${t.text}`))) : null,
+      g.pvp.length ? h('div.gbox', {},
+        h('h4', {}, '⚔ เฉพาะศึก PvP'),
+        ...g.pvp.map(t => h('div.dim', {}, `• ${t}`))) : null,
     );
   }
 

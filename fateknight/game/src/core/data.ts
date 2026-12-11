@@ -185,7 +185,9 @@ export interface KitFx {
 
 export type StatusId = 'poison' | 'burn' | 'slow' | 'mark' | 'stun' | 'weaken' | 'curse' | 'stagger' | 'sunder' | 'silence' | 'doom' | 'blind'
   /** spirit family: fear (no skills, blows -25%; bosses only lose a beat) and grave rot (healing received -50%) */
-  | 'fear' | 'rot';
+  | 'fear' | 'rot'
+  /** PvP spell riders (battle.ts SPELL_RIDER): frost chill (stacks, slows) and the freeze it builds to (no actions) */
+  | 'chill' | 'freeze';
 /** timed boons (never cleansed, never shortened by tenacity): damage reduction, attack up, debuff ward */
 export type BuffId = 'guard' | 'atk' | 'ward'
   /** guardian family: bounce part of each hit back (capped per hit), cut ranged damage, survive one lethal blow,

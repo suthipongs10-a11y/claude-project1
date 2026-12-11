@@ -48,6 +48,8 @@ describe('camp sparring (ประลองในค่าย)', () => {
     const A = party(p.train.sparA), B = party(p.train.sparB);
     const s = createSpar(A, B, 'x');
     const alone = createBattle(B, { id: 'n', slots: [null, null, null, null, null] }, 1, 'x');
+    // the same fight with the teams swapped: team B on the player side carries the same PvP adjustments
+    const flip = createSpar(B, A, 'x');
     const foes = s.units.filter(u => u.side === 'e');
     expect(foes).toHaveLength(3);
     for (const u of foes) {
@@ -55,8 +57,10 @@ describe('camp sparring (ประลองในค่าย)', () => {
       expect(u.id).toBe(`e${twin.slot}`);
       expect(u.x).toBe(640 - twin.x);
       expect(u.face).toBe(-1);
-      // same stats and skills as on the player side
-      expect([u.maxHp, u.patk, u.matk, u.armor, u.resist, u.skills, u.ultimate, u.basic]).toEqual([twin.maxHp, twin.patk, twin.matk, twin.armor, twin.resist, twin.skills, twin.ultimate, twin.basic]);
+      // same stats and skills as on the player side (of the same fight swapped: the PvP rules adjust both alike)
+      const own = flip.units.find(x => x.side === 'p' && x.knightUuid === u.knightUuid)!;
+      expect([u.maxHp, u.patk, u.matk, u.armor, u.resist, u.skills, u.ultimate, u.basic]).toEqual([own.maxHp, own.patk, own.matk, own.armor, own.resist, own.skills, own.ultimate, own.basic]);
+      expect([u.armor, u.resist, u.skills, u.basic]).toEqual([twin.armor, twin.resist, twin.skills, twin.basic]);
       expect(u.ddCharges).toBe(0);
     }
     expect(s.mirror).toBe(true);
@@ -338,8 +342,10 @@ describe('awakening (ตื่นด้วยพลังซ้ำ)', () => {
       }
       return w;
     };
-    expect(wins([2, 5], [2, 0])).toBeGreaterThanOrEqual(16); // meaningful
-    expect(wins([2, 5], [3, 0])).toBeLessThanOrEqual(13); // not more than a rarity step
+    // 80 spars each (PvP balance round 2 moved the spar: 20 sat on the line; at 80 ★5 beats ★0 88%, beats one rarity
+    // up 54%, and one rarity up beats ★0 82%)
+    expect(wins([2, 5], [2, 0], 80)).toBeGreaterThanOrEqual(60); // meaningful
+    expect(wins([2, 5], [3, 0], 80)).toBeLessThanOrEqual(52); // not more than a rarity step
   }, 60000);
 });
 

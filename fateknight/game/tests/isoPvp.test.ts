@@ -109,9 +109,11 @@ describe('iso PvP: the duel', () => {
       fieldSimulate(s1, 200); fieldSimulate(s2, 200);
       if ((s1.result === 'win') !== (s2.result === 'win')) same++;
     }
-    // measured over 200 swaps: 89.5 % before the summoner creatures, 86 % with them (a team that wins should keep
-    // winning on the other side; the 30 here only have to stay clear of a coin toss)
-    expect(same).toBeGreaterThanOrEqual(23);
+    // measured over 200 swaps: 89.5 % before the summoner creatures, 86 % with them, 75.5 % after PvP balance round 2
+    // (the per-class tuning brings random teams closer, so more of them are near a coin toss; 600 distinct mirror
+    // matches: 51.2 % attacker). A team that wins should keep winning on the other side; the 30 here only have to
+    // stay clear of a coin toss (15)
+    expect(same).toBeGreaterThanOrEqual(19);
   }, 120_000);
 
   it('a time-out is decided on the HP shares left (an exact tie goes to the defender), with rage on both sides', () => {

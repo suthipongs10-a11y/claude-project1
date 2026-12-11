@@ -30,6 +30,7 @@ const STATUS_ICON: Record<string, [glyph: string, col: number, th: string]> = {
   stun: ['spark', 0xffe060, 'มึนงง'], weaken: ['str', 0xa070d0, 'อ่อนแรง'], curse: ['sigil', 0x9a3ae0, 'คำสาป'], stagger: ['vortex', 0xfff0a0, 'เซ'],
   sunder: ['pierce', 0xd8a070, 'เกราะแตก'], silence: ['lock', 0xc8a0ff, 'ผนึกเวท'], doom: ['hourglass', 0xffb030, 'ตราหายนะ'],
   blind: ['eye', 0xe0c080, 'ตาพร่า'], fear: ['ghost', 0x9080c0, 'หวาดกลัว'], rot: ['grave', 0x80c050, 'เน่าสลาย'],
+  chill: ['frost', 0x8fdcff, 'หนาวเหน็บ'], freeze: ['frost', 0xc8f4ff, 'แช่แข็ง'],
 };
 const BUFF_ICON: Record<string, [glyph: string, col: number]> = {
   guard: ['shield', 0x7fd0ff], atk: ['sword', 0xffb050], ward: ['dome', 0xbfe8ff], reflect: ['mirror', 0x9fe4ff], shelter: ['castle', 0x7fd0ff],

@@ -98,7 +98,7 @@ export function createBrawl(teams: PartyMember[][], seed: number | string, o: { 
     }
   }
   s.mirror = true;
-  applyPvpRules(s);
+  applyPvpRules(s, teams);
   s.rng = seedState(seed);
   const limit = o.limit ?? BRAWL.limit;
   const R = BRAWL.ring;

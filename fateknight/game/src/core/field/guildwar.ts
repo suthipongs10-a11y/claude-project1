@@ -90,7 +90,7 @@ export function createGuildBattle(a: PartyMember[][], b: PartyMember[][], seed: 
     }
   }
   s.mirror = true;
-  applyPvpRules(s);
+  applyPvpRules(s, [...a, ...b]);
   s.rng = seedState(seed);
   const limit = o.limit ?? GUILD_FIELD.limit;
   const R = BRAWL.ring;

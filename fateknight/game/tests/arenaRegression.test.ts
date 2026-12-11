@@ -41,8 +41,9 @@ const QUEST: QuestSpec = {
 /** digests captured before the arena existed (see the file comment). The three boss fights (F5_BOSS, F10_BOSS)
  *  were re-pinned once on purpose with the boss kits (docs/BOSS_SKILL_RESEARCH_TH.md "ที่ทำจริง"): new moves,
  *  BOSS_CC caps; every non-boss fight is unchanged */
-// re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md): only the PvP / spar fights moved
-const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2337/7b2fa462","tower:F10_BOSS:t10":"loss/2906/5f1160b6","tower:F10_BOSS:t10b":"loss/2868/afcd1da8","quest":"win/914/86992bb9","spar":"win/3124/cf810ab2"};
+// re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md) and again with round 2 (family tools, spell riders,
+// per-class PvP tuning): only the PvP / spar fights moved
+const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2337/7b2fa462","tower:F10_BOSS:t10":"loss/2906/5f1160b6","tower:F10_BOSS:t10b":"loss/2868/afcd1da8","quest":"win/914/86992bb9","spar":"loss/2437/d7bc64d3"};
 
 function compute(): Record<string, string> {
   const out: Record<string, string> = {};

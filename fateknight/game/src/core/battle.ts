@@ -79,6 +79,15 @@ export const PVP_RULES = {
   /** seconds between one knight's ultimates at the least (a full gauge waits): at the top end gauges refilled every
    *  3-5 s, so the ultimates' barriers, creatures and legends came without pause */
   ultGap: 8,
+  /** life steal and skill drain lose this share of their value per sudden-death step (healing loses `sd.heal`): a
+   *  drainer keeps feeding on blows for longer, but drains nothing once the steps are past 1 / drain */
+  sdDrain: 0.15,
+  /** a crystal shell (Crystal Knight) grows at most once every this many seconds on one unit (crits come in bursts) */
+  crystalGap: 3,
+  /** poison stacks (3 everywhere else): venom keeps building in a long duel */
+  poisonStacks: 5,
+  /** creatures called in a PvP fight: max HP and attack scale (the tower and quests keep 1) */
+  creature: { hp: 0.7, atk: 0.7 },
 };
 /**
  * PvP caps (applyPvpRules; the tower and quests have none, their numbers stay as they were). `def`: the most armour /
@@ -96,16 +105,79 @@ export const CAPS = { def: 250, evade: 0.45, lifesteal: 0.35, regen: 0.05, thorn
  *   `step` (the iso field's back line already keeps its distance).
  */
 export const ARCH = {
-  assassin: { diveAt: 1.5, execute: 0.3, below: 0.4, barrier: 0.5 },
-  ranged: { far: 0.2, farDist: 110, step: 70 },
+  assassin: { diveAt: 1.5, execute: 0.3, below: 0.4, barrier: 0.5, hp: 0.3 },
+  /** `pin`: a blow on an enemy melee knight within `pinDist` slows it (status slow, `pin` turns), once every `pinGap` s;
+   *  `hpFloor`: an archer's max HP is raised to at least this share of the fight's mean knight max HP (the thin bodies of
+   *  low levels, where gear and Fate add little HP) */
+  ranged: { far: 0.2, farDist: 110, step: 70, pin: 0.5, pinDist: 130, pinGap: 5, hpFloor: 0.8 },
+  /** melee damage dealers (role DPS / Hybrid, not assassins): blows ignore `guard` of a damage-reduction buff and hit a
+   *  barrier `barrier` harder; a taunt does not drag them and they do not seek out taunting foes; `hp` max HP added */
+  breaker: { guard: 0.5, barrier: 0.3, hp: 0.3 },
+  /** every damage dealer (role DPS): for `sec` s after its ultimate starts, its blows ignore `pen` more armour / resist */
+  opening: { sec: 4, pen: 0.3 },
 };
+/**
+ * PvP spell riders by family (docs/BALANCE_RULES_TH.md "เครื่องมือสายเวท"): a knight of the family that lands a skill's
+ * magic blow (not its basic attack) adds its family's rider on the target.
+ *   elemental  frost: a chill stack (slows like slow); the `stacks`-th freezes the target for `freeze` s (hard
+ *              control, so the PvP diminishing returns apply) and clears the chill
+ *   arcane     shield-break: the blow hits a barrier `bonus` harder and burns away `burn` of what is left of it
+ *   cosmic     slow for `slow` turns
+ *   holy       a stun of `stun` turns
+ */
+export const SPELL_RIDER = {
+  elemental: { chill: 4 / 3, stacks: 3, freeze: 1.2 },
+  arcane: { bonus: 0.4, burn: 0.3 },
+  cosmic: { slow: 0.5 },
+  holy: { stun: 0.15 },
+};
+export type RiderId = keyof typeof SPELL_RIDER;
+/**
+ * PvP per-class fine tuning (applyPvpRules): a share added to (or, when negative, taken from) max HP, attack (physical
+ * and magic) and WIS (heals, shields) together, in PvP only: `[at Lv.8 or lower, at Lv.100]`, straight between the two
+ * by the knight's level (`PVP_TUNE_LV`). Fitted on the mixed field of scripts/auditCoverage.ts at the now / mid / max
+ * stages (docs/BALANCE_AUDIT_TH.md "รอบ 2"); shown on the knight guide.
+ */
+export const PVP_TUNE: Record<string, [lo: number, hi: number]> = {
+  K001: [0.16, 0.1], K002: [-0.17, -0.37], K003: [-0.32, -0.4], K004: [0.09, 0.13], K005: [-0.01, -0.21], K006: [0.51, 0.35], K007: [-0.01, -0.16], K008: [-0.19, -0.33],
+  K009: [0.01, -0.21], K010: [0.13, 0.02], K011: [-0.27, -0.34], K012: [0.22, -0.1], K013: [-0.09, 0.32], K014: [-0.1, 0.12], K015: [-0.31, -0.4], K016: [-0.26, -0.39],
+  K017: [-0.19, -0.41], K018: [-0.21, -0.45], K019: [-0.32, -0.38], K020: [0.52, 0.26], K021: [0.16, 0.05], K022: [0.12, -0.2], K023: [0.2, 0.11], K024: [-0.28, -0.41],
+  K025: [-0.18, -0.43], K026: [0.05, -0.09], K027: [-0.03, -0.03], K028: [-0.4, -0.45], K029: [0.41, 0.12], K030: [0.26, 0.55], K031: [0.07, -0.15], K032: [0.04, -0.11],
+  K033: [0.55, 0.17], K034: [-0.18, -0.06], K035: [-0.35, -0.42], K036: [-0.07, -0.26], K037: [-0.18, -0.39], K038: [-0.01, -0.12], K039: [-0.18, -0.22], K040: [-0.23, -0.32],
+  K041: [0.02, -0.07], K042: [0.2, 0], K043: [0.09, -0.06], K044: [0.08, -0.02], K045: [0.3, 0.26], K046: [-0.34, -0.34], K047: [-0.28, -0.42], K048: [0.13, -0.14],
+  K049: [0.16, 0.1], K050: [0.04, 0.01], K051: [0.03, -0.01], K052: [0.31, -0.07], K053: [-0.04, -0.17], K054: [0.24, 0.26], K055: [0.02, -0.09], K056: [-0.02, -0.3],
+  K057: [-0.45, -0.45], K058: [-0.11, -0.13], K059: [-0.31, -0.45], K060: [0.29, 0.15], K061: [0.44, 0.55], K062: [-0.23, -0.11], K063: [-0.04, 0.29], K064: [-0.15, -0.17],
+  K065: [0.24, -0.02], K066: [0.04, -0.26], K067: [-0.15, -0.04], K068: [0.16, 0.13], K069: [0.65, 0.42], K070: [-0.01, 0.06], K071: [0.08, 0.14], K072: [0.05, 0.26],
+  K073: [0.23, 1], K074: [-0.23, -0.17], K075: [-0.01, 0.02], K076: [0.02, 0.37], K077: [0.97, 1], K078: [-0.1, -0.16], K079: [0.15, 0.35], K080: [0.2, 0.98],
+  K081: [0.04, -0.03], K082: [0.04, -0.01], K083: [-0.25, -0.25], K084: [-0.03, -0], K085: [0.33, 0.23], K086: [0.07, -0.07], K087: [0.28, 0.15], K088: [0.45, 0.67],
+  K089: [0.1, 0.26], K090: [0.23, 0.28], K091: [0.11, 0.37], K092: [-0.01, -0.04], K093: [0.16, 0.15], K094: [0.2, 0.47], K095: [0.14, 0.12], K096: [-0.38, -0.36],
+  K097: [0.23, 0.48], K098: [-0.01, -0.01], K099: [0.05, 0.07], K100: [0.14, 0.06], K101: [0.61, 1], K102: [-0.33, -0.35], K103: [-0.06, -0.01], K104: [-0.01, -0.17],
+  K105: [0.36, 0.47], K106: [-0.24, -0.18], K107: [0.24, 0.14], K108: [-0.12, 0.1], K109: [0.49, 0.89], K110: [0.18, -0.16], K111: [-0.16, -0.12], K112: [-0.12, 0.02],
+  K113: [0.1, -0.04], K114: [-0.23, -0.21], K115: [0.15, 0.45], K116: [-0.31, -0.16], K117: [0.29, 0.2], K118: [-0.04, 0.14], K119: [0.28, 0.54], K120: [-0.28, -0.35],
+  K121: [-0.01, -0.17], K122: [0.24, 0.68], K123: [0.18, 0.19], K124: [0.08, 0.18], K125: [0.33, 0.46], K126: [0.08, 0.37], K127: [0.3, 0.39], K128: [-0.01, -0.2],
+  K129: [0.7, 0.91], K130: [-0.12, -0.1], K131: [0.25, 0.27], K132: [0.28, 0.35], K133: [0.32, 0.28], K134: [0.19, 0.6], K135: [-0.01, 0.07], K136: [0.05, 0.57],
+  K137: [0.21, 0.35], K138: [-0.18, -0.2], K139: [-0.42, 0.05], K140: [0.23, -0.09], K141: [-0.16, -0.09], K142: [-0.1, -0.2], K143: [-0.32, -0.32], K144: [0.29, 0.41],
+  K145: [0.25, 0.06], K146: [0.26, 0.66], K147: [0.04, 0.01], K148: [-0.21, -0], K149: [-0.32, -0.39], K150: [0.18, 0.02], K151: [-0.09, 0.01], K152: [0.05, 0.27],
+  K153: [0.22, 0.24], K154: [0, -0.02], K155: [-0.19, -0.25], K156: [-0.36, -0.42], K157: [0.1, 0.09], K158: [-0.26, -0.14], K159: [0.24, 0.02], K160: [-0.12, 0.54],
+  K161: [0.07, 0.26], K162: [-0.15, -0.02], K163: [-0.09, -0.22], K164: [-0.42, -0.44], K165: [-0.23, -0.21], K166: [-0.21, 0.07], K167: [-0.17, 0.11], K168: [0.21, 0.97],
+  K169: [0.32, 0.21], K170: [-0.22, -0.14], K171: [0.14, 0.18], K172: [-0.27, -0.45], K173: [-0.29, -0.03], K174: [-0.17, -0.31], K175: [0.14, 0.48], K176: [0.24, 0.37],
+  K177: [0.06, 0], K178: [-0.14, -0.14], K179: [0.21, 0.81], K180: [-0.4, -0.29],
+};
+export const PVP_TUNE_LV = [8, 100] as const;
+/** a class's tuning share at a level (0 when it has none) */
+export function pvpTuneAt(classId: string, level: number): number {
+  const t = PVP_TUNE[classId];
+  if (!t) return 0;
+  const [a, b] = PVP_TUNE_LV, x = Math.max(0, Math.min(1, (level - a) / (b - a)));
+  return t[0] + (t[1] - t[0]) * x;
+}
 /** the back line an assassin hunts: enemy knights behind the front (lane slots 2-4; on the field, ranged / healers) */
 export function preyOf(s: BattleState, u: Unit, back: (e: Unit) => boolean): Unit | undefined {
   return enemyKnightsOf(s, u.side).filter(back).sort((a, b) => hpPct(a) - hpPct(b) || a.id.localeCompare(b.id))[0];
 }
 /** an assassin's shadow dive: once per PvP fight, beside its prey wherever it stands */
 export function shadowDive(s: BattleState, u: Unit, t: Unit | undefined, ev: BattleEvent[]) {
-  if (u.arch !== 'assassin' || u.dove || !t || s.time < ARCH.assassin.diveAt || has(u, 'stun') || has(u, 'stagger')) return;
+  if (u.arch !== 'assassin' || u.dove || !t || s.time < ARCH.assassin.diveAt || has(u, 'stun') || has(u, 'stagger') || has(u, 'freeze')) return;
   u.dove = true;
   const [toX, toY] = geo.diveTo(u, t);
   ev.push({ t: 'dive', unit: u.id, target: t.id, fromX: u.x, fromY: u.y, toX, toY });
@@ -232,9 +304,19 @@ export interface Unit {
   /** when this summoner's last legend came (battle time; CREATURE_RULES.legendGap) */
   legendAt?: number;
   /** PvP archetype (applyPvpRules, ARCH): assassins and archers get their tools; PvE units have none */
-  arch?: 'assassin' | 'ranged';
+  arch?: 'assassin' | 'ranged' | 'breaker';
+  /** PvP: role DPS (ARCH.opening) */
+  dps?: boolean;
+  /** PvP: the family spell rider (SPELL_RIDER) */
+  rider?: RiderId;
+  /** PvP: blows ignore more armour / resist until this battle time (ARCH.opening) */
+  openUntil?: number;
+  /** PvP: when this archer last pinned a foe (ARCH.ranged.pin) */
+  pinAt?: number;
   /** PvP: when this unit's last ultimate started (PVP_RULES.ultGap) */
   ultAt?: number;
+  /** PvP: when this unit's crystal shell last grew (PVP_RULES.crystalCd) */
+  crystalAt?: number;
   /** an assassin's shadow dive is spent (once per fight) */
   dove?: boolean;
   barrier: number;
@@ -665,8 +747,10 @@ export const hpPct = (u: Unit) => u.hp / u.maxHp;
 /** distance on the lane: depth (y) counts 1.6x, the band is seen flattened */
 const laneDist = (a: Unit, b: Unit) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.6);
 const dist = (a: Unit, b: Unit) => geo.dist(a, b);
-export const moveSpeed = (u: Unit) => (u.boss ? 70 : 80 + u.agi * 1.5) * (has(u, 'slow') ? 0.6 : 1);
-const atkInterval = (u: Unit) => Math.min(2.2, Math.max(0.7, 1.5 * 70 / (u.speed * (has(u, 'slow') ? 0.8 : 1))));
+/** slowed: slow, or a frost chill (PvP spell rider) */
+const slowed = (u: Unit) => u.statuses.some(x => x.id === 'slow' || x.id === 'chill');
+export const moveSpeed = (u: Unit) => (u.boss ? 70 : 80 + u.agi * 1.5) * (slowed(u) ? 0.6 : 1);
+const atkInterval = (u: Unit) => Math.min(2.2, Math.max(0.7, 1.5 * 70 / (u.speed * (slowed(u) ? 0.8 : 1))));
 export const isHostile = (sk: SkillDef) => sk.target.startsWith('enemy');
 /** what belongs to the caster, not the target: the caster's own cost / calls / stances, and anything sent to the
  *  caster's side with `to` (a team buff, heal, barrier, energy, haste or cleanse riding on an attack) */
@@ -680,6 +764,8 @@ const enemyKnightsOf = (s: BattleState, side: Side) => s.units.filter(u => u.ali
 const buffPct = (u: Unit, id: BuffId) => u.buffs?.find(b => b.id === id)?.pct ?? 0;
 /** ต้องสาป (curse): healing received -30% (GDD ch.12) */
 const healMul = (s: BattleState, u: Unit) => (has(u, 'curse') ? 0.7 : 1) * (has(u, 'rot') ? 0.5 : 1) * sdHeal(s);
+/** life steal / drain received: anti-heal cuts it like healing, the sudden death more slowly (PVP_RULES.sdDrain) */
+const drainMul = (s: BattleState, u: Unit) => (has(u, 'curse') ? 0.7 : 1) * (has(u, 'rot') ? 0.5 : 1) * sdDrain(s);
 /** barrier gained: in PvP cut by the sudden death and, like healing, by curse / rot (anti-heal); PvE unchanged */
 const barrierMul = (s: BattleState, u: Unit) => (s.dealt ? healMul(s, u) : 1);
 /** awakened knights' ultimates hit, heal and shield harder */
@@ -770,7 +856,7 @@ export function lanePick(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   if (!primary) {
     // nearest, but spread out: each ally already on a target makes it 30px "further"
     const load = (e: Unit) => s.units.filter(a => a.alive && a.side === u.side && a.melee && a.id !== u.id && a.target === e.id).length;
-    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0) - (e.taunt ? 60 : 0) - (e.lure ?? 0);
+    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0) - (e.taunt && u.arch !== 'breaker' ? 60 : 0) - (e.lure ?? 0);
     primary = enemies.slice().sort((a, b) => score(a) - score(b) || a.id.localeCompare(b.id))[0];
   }
   if (sk.target === 'enemy_line2') {
@@ -809,7 +895,7 @@ export function chooseSkill(s: BattleState, u: Unit): string | undefined {
 
 // ------------------------------------------------------------------ resolution
 /** hard control: what the PvP diminishing returns count (PVP_RULES.cc) */
-export const HARD_CC: ReadonlySet<StatusId> = new Set(['stun', 'stagger', 'silence', 'fear']);
+export const HARD_CC: ReadonlySet<StatusId> = new Set(['stun', 'stagger', 'silence', 'fear', 'freeze']);
 
 /** `by`: the side laying it, PvP only (its damage over time is credited to that side, BattleState.dealt) */
 export function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[], fromBoss = false, by?: Side) {
@@ -849,7 +935,8 @@ export function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, 
   if (ex) {
     // a doom mark keeps its own countdown: laying it again only makes the blow heavier, never later
     if (id !== 'doom') ex.time = Math.max(ex.time, time);
-    if (id === 'poison' || id === 'burn') ex.stacks = Math.min(3, ex.stacks + stacks);
+    if (id === 'poison' || id === 'burn') ex.stacks = Math.min(id === 'poison' && u.ccDr ? PVP_RULES.poisonStacks : 3, ex.stacks + stacks);
+    if (id === 'chill') ex.stacks = Math.min(SPELL_RIDER.elemental.stacks, ex.stacks + stacks);
     ex.power = Math.max(ex.power, power);
     if (by) ex.src = by;
   } else {
@@ -960,8 +1047,9 @@ function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>,
   else if (mine.length >= def.max) dismiss(s, mine[0], ev);
   else if (team.length >= (def.teamMax ?? (tier === 'S' ? 3 : 2))) dismiss(s, team[0], ev);
   else if (beasts.length >= CREATURE_TEAM) dismiss(s, beasts[0], ev);
-  const hp = Math.max(1, Math.floor(u.maxHp * e.hpPct * (tier === 'A' || tier === 'B' ? CREATURE_RULES.hp : 1)));
-  const atk = Math.max(1, Math.floor(Math.max(u.patk, u.matk) * e.atkPct * (tier === 'A' || tier === 'B' ? CREATURE_RULES.atk : 1)));
+  const pc = s.dealt ? PVP_RULES.creature : { hp: 1, atk: 1 };
+  const hp = Math.max(1, Math.floor(u.maxHp * e.hpPct * pc.hp * (tier === 'A' || tier === 'B' ? CREATURE_RULES.hp : 1)));
+  const atk = Math.max(1, Math.floor(Math.max(u.patk, u.matk) * e.atkPct * pc.atk * (tier === 'A' || tier === 'B' ? CREATURE_RULES.atk : 1)));
   const [x, y] = geo.summonAt(u);
   const tough = def.tough ?? 0.7;
   const m = baseUnit({
@@ -988,13 +1076,48 @@ function rageMul(s: BattleState, u: Unit) {
 export const sdDef = (s: BattleState) => (s.sd ? Math.max(0, 1 - PVP_RULES.sd.def * s.sd) : 1);
 /** PvP sudden death: the share healing, life steal, regeneration and barrier gained are worth now */
 export const sdHeal = (s: BattleState) => (s.sd ? Math.max(0, 1 - PVP_RULES.sd.heal * s.sd) : 1);
+/** PvP sudden death: the share life steal and drain are worth now */
+export const sdDrain = (s: BattleState) => (s.sd ? Math.max(0, 1 - PVP_RULES.sdDrain * s.sd) : 1);
 
 /**
  * Every PvP fight's setup (BattleState.mirror), called by each mode's create function once the units stand: start
  * barriers are cut to PVP_RULES.startBarrier, every unit carries a control diminishing-returns counter, and the
  * damage tally of the time-out tiebreak starts.
  */
-export function applyPvpRules(s: BattleState) {
+/** a class's PvP tools (applyPvpRules; the knight guide shows them): archetype, damage-dealer opening, spell rider, tuning */
+export function pvpKitOf(classId: string, melee: boolean): { arch?: Unit['arch']; dps: boolean; rider?: RiderId; tune?: [number, number] } {
+  const c = CLASSES[classId];
+  if (!c) return { dps: false };
+  const arch = c.family === 'assassin' ? 'assassin' as const : c.family === 'ranged' && !melee ? 'ranged' as const
+    : melee && (c.role === 'DPS' || c.role === 'Hybrid') ? 'breaker' as const : undefined;
+  return { arch, dps: c.role === 'DPS', rider: c.family in SPELL_RIDER ? c.family as RiderId : undefined, tune: PVP_TUNE[classId] };
+}
+
+export function applyPvpRules(s: BattleState, parties: PartyMember[][] = []) {
+  // the family tools and their HP once per fight (a second call only re-applies the caps)
+  if (!s.dealt) {
+    // each knight's level (the tuning table goes by level); a knight not found counts as Lv.100
+    const lv = new Map<string, number>();
+    for (const p of parties) for (const m of p) lv.set(m.knight.uuid, m.knight.level);
+    for (const u of s.units) {
+      const kit = u.minion || u.boss ? undefined : pvpKitOf(u.defId, u.melee);
+      if (kit?.arch) u.arch = kit.arch;
+      if (kit?.dps) u.dps = true;
+      if (kit?.rider) u.rider = kit.rider;
+      const tune = kit?.tune ? pvpTuneAt(u.defId, lv.get(u.knightUuid ?? '') ?? PVP_TUNE_LV[1]) : 0;
+      const hp = (u.arch === 'assassin' ? ARCH.assassin.hp : u.arch === 'breaker' ? ARCH.breaker.hp : 0) + tune;
+      if (hp) { const add = Math.floor(u.maxHp * hp); u.maxHp = Math.max(1, u.maxHp + add); u.hp = Math.max(1, u.hp + add); }
+      // attack: physical, magic and WIS (heals and shields) alike
+      if (tune) { const f = 1 + tune; u.patk = Math.max(1, Math.floor(u.patk * f)); u.matk = Math.max(1, Math.floor(u.matk * f)); u.wis = Math.max(1, Math.floor(u.wis * f)); }
+    }
+    // archers: no thinner than ARCH.ranged.hpFloor of the fight's mean knight
+    const ks = s.units.filter(u => !u.minion && !u.boss);
+    const mean = ks.reduce((n, u) => n + u.maxHp, 0) / Math.max(1, ks.length);
+    for (const u of ks) if (u.arch === 'ranged' && u.maxHp < mean * ARCH.ranged.hpFloor) {
+      const add = Math.floor(mean * ARCH.ranged.hpFloor) - u.maxHp;
+      u.maxHp += add; u.hp += add;
+    }
+  }
   for (const u of s.units) {
     const cap = Math.floor(u.maxHp * PVP_RULES.startBarrier);
     if (u.barrier > cap) u.barrier = cap;
@@ -1003,9 +1126,6 @@ export function applyPvpRules(s: BattleState) {
     u.mod.lifesteal = Math.min(CAPS.lifesteal, u.mod.lifesteal);
     u.mod.regen = Math.min(CAPS.regen, u.mod.regen);
     if (u.mod.thorns) u.mod.thorns = Math.min(CAPS.thorns, u.mod.thorns);
-    const fam = u.minion || u.boss ? undefined : CLASSES[u.defId]?.family;
-    if (fam === 'assassin') u.arch = 'assassin';
-    else if (fam === 'ranged' && !u.melee) u.arch = 'ranged';
   }
   s.dealt = {};
 }
@@ -1104,7 +1224,8 @@ export function defence(s: BattleState, src: Unit, tgt: Unit, type: 'physical' |
   const phys = type === 'physical';
   let d = phys ? tgt.armor : tgt.resist;
   if (s.dealt) d = Math.min(d, CAPS.def);
-  if (!bare) d *= 1 - Math.min(0.8, phys ? ignore + src.mod.armorPen : src.mod.resPen ?? 0);
+  const open = src.openUntil !== undefined && src.openUntil > s.time ? ARCH.opening.pen : 0;
+  if (!bare) d *= 1 - Math.min(0.8, (phys ? ignore + src.mod.armorPen : src.mod.resPen ?? 0) + open);
   if (has(tgt, 'sunder')) d *= 0.75;
   return d * sdDef(s);
 }
@@ -1174,6 +1295,9 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (hpPct(tgt) < ARCH.assassin.below) mods *= 1 + ARCH.assassin.execute;
     if (tgt.barrier > 0) mods *= 1 + ARCH.assassin.barrier;
   } else if (src.arch === 'ranged' && dist(src, tgt) > ARCH.ranged.farDist) mods *= 1 + ARCH.ranged.far;
+  else if (src.arch === 'breaker' && tgt.barrier > 0) mods *= 1 + ARCH.breaker.barrier;
+  const spell = src.rider && e.type === 'magic' && sk.id !== src.basic;
+  if (spell && src.rider === 'arcane' && tgt.barrier > 0) mods *= 1 + SPELL_RIDER.arcane.bonus;
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
   if (src.mod.vengeance && s.units.some(a => a.side === src.side && !a.alive && !a.minion)) mods *= 1 + src.mod.vengeance;
   let raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 + src.mod.critDmg : 1) * mods));
@@ -1192,7 +1316,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     breakBoss(tgt, crack, ev);
   }
   // ghost shot: its share of the hit passes through guard buffs and barriers
-  const dr = buffPct(tgt, 'guard') * (1 - ghost);
+  const dr = buffPct(tgt, 'guard') * (1 - ghost) * (src.arch === 'breaker' ? 1 - ARCH.breaker.guard : 1);
   if (dr) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.75, dr))));
   const absorbed = Math.min(tgt.barrier, Math.floor(raw * (1 - ghost)));
   tgt.barrier -= absorbed;
@@ -1203,7 +1327,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   src.tally.dmg += dmg;
   const steal = src.mod.lifesteal + (e.drain ?? 0);
   if (steal && src.alive && dmg > 0) {
-    const real = Math.min(Math.floor(dmg * steal * healMul(s, src)), src.maxHp - src.hp);
+    const real = Math.min(Math.floor(dmg * steal * drainMul(s, src)), src.maxHp - src.hp);
     if (real > 0) { src.hp += real; src.tally.heal += real; ev.push({ t: 'heal', unit: src.id, amount: real, hp: src.hp }); }
   }
   const heavy = !!sk.ultimate || e.coef >= 1.5 || crit;
@@ -1212,7 +1336,17 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // เปลือกผลึก (crystal shell): a critical hit grows a fresh barrier on its wearer
   if (crit && tgt.hp > 0) {
     const cr = buffPct(tgt, 'crystal');
-    if (cr) { const amt = Math.floor(tgt.maxHp * cr * barrierMul(s, tgt)); tgt.barrier += amt; ev.push({ t: 'barrier', unit: tgt.id, amount: amt, total: tgt.barrier }); }
+    // PvP: one shell per PVP_RULES.crystalGap seconds on a unit
+    const ready = !s.dealt || tgt.crystalAt === undefined || s.time - tgt.crystalAt >= PVP_RULES.crystalGap;
+    if (cr && ready) { if (s.dealt) tgt.crystalAt = s.time; const amt = Math.floor(tgt.maxHp * cr * barrierMul(s, tgt)); tgt.barrier += amt; ev.push({ t: 'barrier', unit: tgt.id, amount: amt, total: tgt.barrier }); }
+  }
+  if (tgt.hp > 0 && src.side !== tgt.side) {
+    if (spell) spellRider(s, src, tgt, ev);
+    // pinning shot: an archer's blow slows an enemy melee knight closing in
+    if (src.arch === 'ranged' && tgt.melee && !tgt.minion && dist(src, tgt) <= ARCH.ranged.pinDist && (src.pinAt === undefined || s.time - src.pinAt >= ARCH.ranged.pinGap)) {
+      src.pinAt = s.time;
+      addStatus(tgt, 'slow', ARCH.ranged.pin, 1, 0, ev, false, src.side);
+    }
   }
   if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4 * (1 + tgt.mod.energy));
   // ดูดวิญญาณ (spirit drain): tear ultimate energy out of the target into the caster
@@ -1256,6 +1390,31 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     }
   }
   vigil(s, src, tgt, ev);
+}
+
+/** a PvP spell rider (SPELL_RIDER) after a skill's magic blow landed on `tgt` */
+function spellRider(s: BattleState, src: Unit, tgt: Unit, ev: BattleEvent[]) {
+  switch (src.rider) {
+    case 'elemental': {
+      const R = SPELL_RIDER.elemental;
+      addStatus(tgt, 'chill', R.chill, 1, 0, ev, false, src.side);
+      const ch = tgt.statuses.find(x => x.id === 'chill');
+      if (ch && ch.stacks >= R.stacks) {
+        tgt.statuses = tgt.statuses.filter(x => x !== ch);
+        ev.push({ t: 'status', unit: tgt.id, status: 'chill', on: false, stacks: 0 });
+        addStatus(tgt, 'freeze', R.freeze / STATUS_SEC, 1, 0, ev, false, src.side);
+        if (has(tgt, 'freeze') && tgt.action && !tgt.action.resolved) { tgt.action = undefined; ev.push({ t: 'interrupt', unit: tgt.id }); }
+      }
+      break;
+    }
+    case 'arcane': {
+      const burn = Math.floor(tgt.barrier * SPELL_RIDER.arcane.burn);
+      if (burn > 0) { tgt.barrier -= burn; credit(s, src.side, burn); ev.push({ t: 'strip', unit: tgt.id, barrier: burn }); }
+      break;
+    }
+    case 'cosmic': addStatus(tgt, 'slow', SPELL_RIDER.cosmic.slow, 1, 0, ev, false, src.side); break;
+    case 'holy': addStatus(tgt, 'stun', SPELL_RIDER.holy.stun, 1, 0, ev, false, src.side); break;
+  }
 }
 
 /** เฝ้าระวัง (vigil): an ally holding vigil strikes back at a foe that just hit a teammate nearby.
@@ -1340,7 +1499,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly) break;
         const pulled: string[] = [];
         for (const f of enemiesOf(s, u.side)) {
-          if (!f.melee || dist(u, f) > e.radius || f.arch === 'assassin') continue;
+          if (!f.melee || dist(u, f) > e.radius || f.arch === 'assassin' || f.arch === 'breaker') continue;
           f.target = u.id; f.spot = undefined;
           pulled.push(f.id);
         }
@@ -1637,7 +1796,12 @@ export function startAction(s: BattleState, u: Unit, skillId: string, targets: U
   const windup = isPattern ? sk.tele ?? BOSS_CC.tele : sk.ultimate ? ULT_WINDUP : skillId === u.basic ? 0.17 : sk.windup ?? 0.25;
   const total = isPattern || sk.ultimate ? windup + (sk.ultimate ? 0.55 : 0.4) : skillId === u.basic ? windup + 0.33 : Math.max(windup + 0.15, SKILL_TOTAL);
   u.action = { skill: skillId, targets: targets.map(t => t.id), t: 0, windup, total, resolved: false, pattern: isPattern };
-  if (sk.ultimate) { u.energy = 0; if (s.dealt) u.ultAt = s.time; }
+  if (sk.ultimate) {
+    u.energy = 0;
+    if (s.dealt) u.ultAt = s.time;
+    // PvP: a damage dealer's ultimate opens a window of deeper penetration (ARCH.opening)
+    if (u.dps && s.dealt) u.openUntil = s.time + windup + ARCH.opening.sec;
+  }
   else if (isPattern) {
     const pt = u.pattern!;
     pt.next = s.time + pt.every;
@@ -1682,7 +1846,7 @@ export function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent
   // lane charge: the nearest shield-bearer still on its feet throws itself into the path
   let blocked: Unit | undefined;
   if (sk.lane && isHostile(sk) && u.arch !== 'assassin') {
-    blocked = enemyKnightsOf(s, u.side).filter(k => k.taunt && !has(k, 'stun') && !has(k, 'stagger'))
+    blocked = enemyKnightsOf(s, u.side).filter(k => k.taunt && !has(k, 'stun') && !has(k, 'stagger') && !has(k, 'freeze'))
       .sort((x, y) => dist(u, x) - dist(u, y) || x.id.localeCompare(y.id))[0];
     if (blocked) {
       targets = [blocked];
@@ -1870,7 +2034,7 @@ export function stir(s: BattleState, u: Unit, ev: BattleEvent[]): boolean {
     u.aura.t += u.aura.every;
     for (const f of enemiesOf(s, u.side)) if (dist(u, f) <= u.aura.radius + f.bw && !has(f, u.aura.status)) addStatus(f, u.aura.status, u.aura.turns, 1, Math.floor(u.patk * 0.25 * u.aura.coef), ev, u.boss, s.dealt ? u.side : undefined);
   }
-  if (has(u, 'stun') || has(u, 'stagger') || buffPct(u, 'stone')) { u.action = undefined; return false; }
+  if (has(u, 'stun') || has(u, 'stagger') || has(u, 'freeze') || buffPct(u, 'stone')) { u.action = undefined; return false; }
   return true;
 }
 

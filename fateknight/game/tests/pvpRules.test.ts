@@ -186,8 +186,9 @@ describe('PvP archetype tools and the ultimate gap', () => {
     return s;
   };
   it('assassins and archers get their family tools; assassins shrug off a taunt', () => {
-    const s = pvpOf(['K116', 'K001'], ['K071', 'K021', 'K002']);
-    const [asn, arc, brute] = ['K071', 'K021', 'K002'].map(id => s.units.find(u => u.defId === id)!);
+    // K175: a melee tank (no archetype: a taunt drags it); melee damage dealers are breakers (tests/pvpRound2.test.ts)
+    const s = pvpOf(['K116', 'K001'], ['K071', 'K021', 'K175']);
+    const [asn, arc, brute] = ['K071', 'K021', 'K175'].map(id => s.units.find(u => u.defId === id)!);
     expect(asn.arch).toBe('assassin');
     expect(arc.arch).toBe('ranged');
     expect(brute.arch).toBeUndefined();

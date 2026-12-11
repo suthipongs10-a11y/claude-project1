@@ -82,6 +82,8 @@ interface View {
   tele?: AuraHandle;
   /** turned to stone (boss gimmick): the pose freezes grey until the stone ends or shatters */
   stone?: boolean;
+  /** PvP freeze (status freeze): the body stops, ice-blue */
+  frozen?: boolean;
   /** phoenix egg (core/battle.ts rebirth): frozen ember-dark, with its flame ring */
   egged?: boolean;
   egg?: Phaser.GameObjects.Image;
@@ -161,11 +163,13 @@ const isKnightUnit = (u: Unit) => !u.minion && !u.boss && !!CLASSES[u.defId];
 interface ProjView { id: number; obj: Phaser.GameObjects.Image; done: () => void; from: [number, number]; to: string; start: number; dur: number }
 
 const STATUS_TH: Record<string, string> = { poison: 'พิษ', burn: 'ไฟลุก', slow: 'ช้าลง', mark: 'ถูกหมาย', stun: 'มึนงง', weaken: 'อ่อนแรง',
-  curse: 'คำสาป', stagger: 'เซ', sunder: 'เกราะแตก', silence: 'ผนึกเวท', doom: 'ตราหายนะ', blind: 'ตาพร่า', fear: 'หวาดกลัว', rot: 'เน่าสลาย' };
+  curse: 'คำสาป', stagger: 'เซ', sunder: 'เกราะแตก', silence: 'ผนึกเวท', doom: 'ตราหายนะ', blind: 'ตาพร่า', fear: 'หวาดกลัว', rot: 'เน่าสลาย',
+  chill: 'หนาวเหน็บ', freeze: 'แช่แข็ง!' };
 const STATUS_COL: Record<string, number> = { poison: 0x7cd04a, burn: 0xff7a30, slow: 0x6a8cff, mark: 0xff4a8a, stun: 0xffe060, weaken: 0xa070d0,
-  curse: 0x9a3ae0, stagger: 0xfff0a0, sunder: 0xd8a070, silence: 0xc8a0ff, doom: 0xffb030, blind: 0xe0c080, fear: 0x9080c0, rot: 0x80c050 };
+  curse: 0x9a3ae0, stagger: 0xfff0a0, sunder: 0xd8a070, silence: 0xc8a0ff, doom: 0xffb030, blind: 0xe0c080, fear: 0x9080c0, rot: 0x80c050,
+  chill: 0x8fdcff, freeze: 0xc8f4ff };
 /** statuses drawn as a lasting kit bind seal under the target while they last */
-const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence', 'doom', 'blind', 'fear', 'rot']);
+const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence', 'doom', 'blind', 'fear', 'rot', 'freeze']);
 const BUFF_TH: Record<string, string> = { guard: 'เกราะป้องกัน', atk: 'พลังโจมตี ↑', ward: 'ม่านพร', reflect: 'กระจกสะท้อน', shelter: 'โล่กันระยะไกล', undying: 'ไม่มีวันล้ม', vigil: 'เฝ้าระวัง', regen: 'ฟื้นฟู', riposte: 'ปฏิญาณสวนกลับ', crystal: 'เปลือกผลึก', phase: 'ร่างเงา' };
 
 interface Backdrop { fires: [number, number][]; fireCol: number; mist: number; mistCol: number; clouds?: { y: number; a: number }; motes: number; moteY: [number, number]; moteCol: number; drift: boolean }
@@ -802,6 +806,13 @@ export class BattleScene extends Phaser.Scene {
         else { v.spr.anims.resume(); v.baseTint = undefined; v.spr.clearTint(); }
       }
       if (stone) { if (!u.boss) this.drawBars(u, v.sx, v.sy); continue; }
+      // freeze (PvP spell rider): the body stops in its pose, tinted ice-blue, until the status ends
+      const frozen = u.statuses.some(x => x.id === 'freeze');
+      if (frozen !== !!v.frozen) {
+        v.frozen = frozen;
+        if (frozen) { v.spr.anims.pause(); v.baseTint = 0x8fd8ff; v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(v.baseTint); }
+        else { v.spr.anims.resume(); v.baseTint = undefined; v.spr.clearTint(); }
+      }
       // phoenix egg: the body curls up still, ember-dark, until it hatches (the egg flames come from the gimmick)
       const egg = !!(u.egg && u.egg.time > 0);
       if (egg !== !!v.egged) {
@@ -1176,8 +1187,10 @@ export class BattleScene extends Phaser.Scene {
           const p = this.kpos(v.unit.id);
           if (p && st) this.kit.bind(fam, v.unit.id, p, st.time * 1000, `st_${e.status}`);
         }
-        this.float(v, STATUS_TH[e.status] ?? e.status, hex(STATUS_COL[e.status] ?? 0xd0a0ff), 13);
+        this.float(v, STATUS_TH[e.status] ?? e.status, hex(STATUS_COL[e.status] ?? 0xd0a0ff), e.status === 'freeze' ? 17 : 13);
         if (e.status === 'poison') this.vfx.burst(this.dx(v), this.dy(v) - 24, { tex: 'orb', n: 8, tint: COL.poison, speed: [10, 40], gravity: -40, life: [400, 700], spread: 8, scale: [0.5, 0] });
+        if (e.status === 'freeze') { this.vfx.shock(this.dx(v), this.dy(v) - 20, 0xc8f4ff, 24, 300); this.vfx.star(this.dx(v), this.dy(v) - 26, 0xc8f4ff, 0.6, 240); }
+        if (e.status === 'chill') this.vfx.runes(this.dx(v), this.dy(v), 0x8fdcff, 14, 700, -1);
         if (e.status === 'slow') this.vfx.runes(this.dx(v), this.dy(v), 0x6a8cff, 16, 900, -1);
         if (e.status === 'mark') this.vfx.runes(this.dx(v), this.dy(v), COL.arcane, 18, 1200, 2);
         if (e.status === 'weaken') this.vfx.burst(this.dx(v), this.dy(v) - 24, { tex: 'flame', n: 6, tint: COL.dark, speed: [5, 20], gravity: -40, life: [400, 700], spread: 8, scale: [0.4, 0] });
@@ -1290,7 +1303,7 @@ export class BattleScene extends Phaser.Scene {
         if (!v) return;
         this.kit.endGuard(v.unit.id);
         this.vfx.shock(this.dx(v), this.dy(v) - (v.unit.boss ? 34 : 22), 0xd8e2f4, 26, 260);
-        this.float(v, 'โล่แตก!', '#d8e2f4', 16);
+        this.float(v, e.barrier > 0 && v.unit.barrier > 0 ? 'ทลายโล่!' : 'โล่แตก!', '#d8e2f4', 16);
         break;
       case 'summon': {
         const u = this.st.units.find(x => x.id === e.unit);

@@ -58,7 +58,7 @@ export function createDuel(teamA: PartyMember[], teamB: PartyMember[], seed: num
   for (const u of s.units) { u.ddCharges = 0; u.deathsDoor = false; }
   s.mirror = true;
   s.pvp = { limit: o.limit ?? DUEL.limit };
-  applyPvpRules(s);
+  applyPvpRules(s, [teamA, teamB]);
   s.rng = seedState(seed);
   return Object.assign(s, {
     field: { L: FIELD.L, waves: [], wave: -1, waveT: 0, kills: 0, total: 0, spawned: 0, zones: [], nextZone: 1, limit: o.limit ?? DUEL.limit,

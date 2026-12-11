@@ -23,7 +23,8 @@ import { createIsoPvp } from '../src/core/isoPvp';
 import { fieldTick, type FieldState } from '../src/core/field/field';
 import { createBrawl, brawlPlaces } from '../src/core/field/brawl';
 import { createGuildBattle, gwWinner, gwPrefix } from '../src/core/field/guildwar';
-import { DT, hpShare, PVP_RULES, CAPS, CREATURE_RULES } from '../src/core/battle';
+import { DT, hpShare, PVP_RULES, CAPS, CREATURE_RULES, ARCH, SPELL_RIDER, PVP_TUNE } from '../src/core/battle';
+import { readFileSync } from 'node:fs';
 
 export type Plan = 'bruiser' | 'tank' | 'dps' | 'caster' | 'support'
   /** ablations of the bruiser (sustain questions): no life steal anywhere / no life steal and no regeneration */
@@ -210,6 +211,15 @@ export function buildKnight(c: string, st: Stage, o: KOpts = {}): { knight: Knig
   return { knight: k, bonus: b, plan, items };
 }
 
+/** a front-liner: taunts (battle.ts knightUnit: guardian family or Tank role) */
+export const frontLiner = (c: string) => CLASSES[c].role === 'Tank' || CLASSES[c].family === 'guardian';
+/** five different classes drawn from all 180 (the mixed field of scripts/auditCoverage.ts) */
+export function drawTeam(r: Rng): string[] {
+  const pool = Object.keys(CLASSES), ids: string[] = []; // the summon pool's order (core/meta.ts SUMMON_POOL)
+  for (let k = 0; k < 5; k++) ids.push(pool.splice(Math.floor(r.next() * pool.length), 1)[0]);
+  return ids;
+}
+
 /** melee to the front slots (0-1), the rest behind; like the game's bot teams */
 export function arrange(ids: string[]): number[] {
   const front = [0, 1], back = [2, 3, 4];
@@ -229,6 +239,9 @@ export function team(ids: string[], st: Stage, plans?: (Plan | undefined)[], pre
 // ------------------------------------------------------------------ rule knobs (experiments)
 /** engine knobs: --set key=value,key=value (PVP_RULES paths like drCap=0.75 or sd.def=0.2) */
 export function applySets(sets: string, rules = '') {
+  // --tune file.json: replace the PvP per-class table (PVP_TUNE) with the file's, in every worker
+  const ti = process.argv.indexOf('--tune');
+  if (ti >= 0) { for (const k of Object.keys(PVP_TUNE)) delete PVP_TUNE[k]; Object.assign(PVP_TUNE, JSON.parse(readFileSync(process.argv[ti + 1], 'utf8'))); }
   if (rules === 'old') {
     // the rules before the balance fix: no sudden death, no margin, no barrier / defence / stat caps, no control DR
     Object.assign(PVP_RULES, { margin: 0, startBarrier: 10, sd: { def: 0, heal: 0 }, cc: { window: 6, steps: new Array(1000).fill(1) }, ultGap: 0 });
@@ -236,7 +249,7 @@ export function applySets(sets: string, rules = '') {
   }
   for (const kv of sets.split(',').filter(Boolean)) {
     const [k0, v] = kv.split('=');
-    const roots: Record<string, unknown> = { caps: CAPS, cre: CREATURE_RULES, skill: SKILLS, minion: MINIONS };
+    const roots: Record<string, unknown> = { caps: CAPS, cre: CREATURE_RULES, skill: SKILLS, minion: MINIONS, arch: ARCH, rider: SPELL_RIDER };
     const pre = Object.keys(roots).find(r => k0.startsWith(r + '.')) ?? '';
     const path = (pre ? k0.slice(pre.length + 1) : k0).split('.');
     let o = (pre ? roots[pre] : PVP_RULES) as Record<string, unknown>;

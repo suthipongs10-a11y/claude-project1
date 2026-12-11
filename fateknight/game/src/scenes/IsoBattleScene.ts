@@ -98,6 +98,7 @@ const STATUS_TH: Record<string, [string, string]> = {
   poison: ['พิษ', '#8cf06a'], burn: ['ไฟลุก', '#ff9a4a'], slow: ['ช้าลง', '#8cb8ff'], mark: ['ถูกหมาย', '#ff6aa0'], stun: ['มึน!', '#ffe060'],
   weaken: ['อ่อนแรง', '#c090f0'], curse: ['คำสาป', '#c070ff'], stagger: ['เซ!', '#fff0a0'], sunder: ['เกราะแตก', '#e0b080'],
   silence: ['ผนึกเวท', '#d0b0ff'], doom: ['ตราหายนะ', '#ffc040'], blind: ['ตาพร่า', '#e8d090'], fear: ['หวาดกลัว', '#a898e0'], rot: ['เน่า', '#a0d070'],
+  chill: ['หนาวเหน็บ', '#9fe0ff'], freeze: ['แช่แข็ง!', '#d0f6ff'],
 };
 const ZONE_COL: Record<string, number> = { poison: 0x6cf04a, burn: 0xff7a2a, slow: 0x7fc8ff };
 const FX_COL: Record<string, number> = { heavy: 0xffc850, slash: 0xcfe0ff, arrow: 0xb8f08a, rune: 0xb47cff, holy: 0xfff2b0, shield: 0x7ff3ff,
@@ -108,7 +109,7 @@ const ISO_BODY = 0.56;
 /** legends on the field: the knights' scale (their art is sized against a knight, art/summon_beasts.py) */
 const ISO_LEGEND = 0.64;
 /** statuses a knight kit leaves as a lasting seal under the target (as in the lane battle) */
-const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence', 'doom', 'blind', 'fear', 'rot']);
+const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark', 'sunder', 'silence', 'doom', 'blind', 'fear', 'rot', 'freeze']);
 
 interface View {
   id: string;
@@ -803,7 +804,9 @@ export class IsoBattleScene extends Phaser.Scene {
       // a hit flashes a foe white for a blink; a knight reddens (it stays readable while it is being hit)
       const flash = now < v.flashUntil;
       if (flash && !v.knight && v.side === 'e' && !v.boss) v.spr.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
-      else v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(flash ? 0xff9a8a : v.elite ? 0xffe8c0 : 0xffffff);
+      else v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(flash ? 0xff9a8a : v.on.has('freeze') ? 0x8fd8ff : v.elite ? 0xffe8c0 : 0xffffff);
+      // freeze (PvP spell rider): the body holds its pose while the status lasts
+      if (v.on.has('freeze') !== v.spr.anims.isPaused) { if (v.on.has('freeze')) v.spr.anims.pause(); else v.spr.anims.resume(); }
       // animation
       const a = u.action;
       if (a && a !== v.act) {
@@ -1119,10 +1122,16 @@ export class IsoBattleScene extends Phaser.Scene {
         }
         const w = STATUS_TH[e.status];
         const loud = this.brawl ? v.side === this.mySide : v.knight || v.boss || v.elite || e.status === 'stun' || Math.random() < 0.5;
-        if (e.on && !was && w && loud) this.say(v, e.status, w[0], w[1]);
+        if (e.on && !was && w && loud) this.say(v, e.status, w[0], w[1], e.status === 'freeze');
         break;
       }
       case 'resist': { const v = this.views.get(e.unit); if (v) this.say(v, 'resist', 'ต้านทาน', '#bfe8ff'); break; }
+      case 'strip': {
+        // a barrier knocked away or burnt down (strip skills, the arcane PvP rider)
+        const v = this.views.get(e.unit);
+        if (v && !v.cart && this.loud(e.unit)) { const [x, y] = this.feet(v); this.vfx.shock(x, y - v.h * 0.5, 0xd8e2f4, 16, 260); this.say(v, 'strip', 'ทลายโล่!', '#d8e2f4'); }
+        break;
+      }
       case 'buff': {
         // guard / ward buffs raise the family shield in front of the unit; an attack buff blesses it
         const v = this.views.get(e.unit), u = this.unit(e.unit), p = this.kpos(e.unit);
