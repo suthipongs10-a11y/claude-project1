@@ -846,13 +846,18 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
    at the right, each kept out of the middle quarter of the screen where the knight stands; narrow (portrait)
    screens stack a smaller card and the panel above the scene strip. */
 @media (min-width: 761px) {
-  .sm-reveal .sm-stage { width: 100%; max-width: 1400px; justify-content: space-between; gap: 0; }
-  .sm-reveal .sm-card, .sm-reveal.tC .sm-card { max-width: 37vw; }
-  .sm-reveal .sm-info { flex: 0 1 min(440px, 37vw); min-width: 0; box-sizing: border-box; }
+  /* the card and the name panel sit just either side of the knight (a fixed gap in the middle), not at the
+     screen edges: on a phone held sideways the edges are under the notch and the rounded corners */
+  .sm-reveal .sm-stage { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(170px, 34vh, 330px); }
+  .sm-reveal .sm-stage > .sm-card { justify-self: end; }
+  .sm-reveal .sm-stage > .sm-info { justify-self: start; }
+  .sm-reveal .sm-card, .sm-reveal.tC .sm-card { max-width: min(30vw, 62vh); }
+  .sm-reveal .sm-info { width: min(440px, 100%); min-width: 0; box-sizing: border-box; }
+  .sm-ov.reveal { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
   .sm-reveal .sm-name { overflow-wrap: anywhere; }
 }
 @media (max-width: 760px) {
-  .sm-ov.reveal { align-items: safe start; }
+  .sm-ov.reveal { align-items: safe start; padding-top: max(64px, 9vh); }
   .sm-reveal .sm-stage { gap: 10px; }
   .sm-reveal .sm-card, .sm-reveal.tC .sm-card { width: min(36vw, 150px); }
 }

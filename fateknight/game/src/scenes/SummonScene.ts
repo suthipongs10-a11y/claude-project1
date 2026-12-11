@@ -60,6 +60,10 @@ const BG = 0.4;
 const DAIS = { x: 320, y: 230.5, rx: 80, ry: 8 };
 /** the knight's feet on the dais top */
 const AX = 320, AY = 234;
+/** how flat a circle lying on the dais top is drawn (the painted top face's own height / width) */
+const FLAT = DAIS.ry / DAIS.rx;
+/** scale that makes a round texture span `frac` of the dais top's width, so nothing drawn on the top overhangs it */
+const onDais = (img: { width: number }, frac = 0.95) => frac * 2 * DAIS.rx / img.width;
 const ORBIT = { x: 320, y: 238, rx: 124, ry: 22 };
 const CRYSTAL_Y = 146;
 /** knight sprite scale (96px cells, ~58px tall bodies): integer so the pixels stay crisp */
@@ -285,8 +289,9 @@ export class SummonScene extends Phaser.Scene {
       this.crosses.push(glow('flare', x, y, 0xffc860, 0.2, 0.26, D.dais + 1));
       this.cross.push({ v: 0 });
     }
-    this.altarCircle = this.add.container(AX, DAIS.y).setDepth(D.altarFx).setScale(1, 0.2);
-    const ac = this.add.image(0, 0, 'g_mc_knight').setBlendMode(ADD).setTint(0x7ff3ff).setScale(0.62).setAlpha(0);
+    this.altarCircle = this.add.container(AX, DAIS.y).setDepth(D.altarFx).setScale(1, FLAT);
+    const ac = this.add.image(0, 0, 'g_mc_knight').setBlendMode(ADD).setTint(0x7ff3ff).setAlpha(0);
+    ac.setScale(onDais(ac));
     this.altarCircle.add(ac); L(this.altarCircle);
     this.tweens.add({ targets: ac, rotation: -Math.PI * 2, duration: 30000, repeat: -1 });
     // central crystal (x10)
@@ -605,9 +610,9 @@ export class SummonScene extends Phaser.Scene {
       // a growing flare in the middle of the dais
       // a rune circle opening on the dais top (the container lies it flat; the circle turns inside it)
       const gi = this.add.image(0, 0, 'x_sigil_b').setBlendMode(ADD).setTint(tint).setTintMode(Phaser.TintModes.OVERLAY).setScale(0.12);
-      const g = this.own(this.add.container(AX, DAIS.y - 1, [gi]).setDepth(D.altarFx + 1).setScale(1, 0.2).setAlpha(0));
+      const g = this.own(this.add.container(AX, DAIS.y, [gi]).setDepth(D.altarFx + 1).setScale(1, FLAT).setAlpha(0));
       this.tweens.add({ targets: g, alpha: 0.9, duration: ms, ease: 'Sine.easeIn' });
-      this.tweens.add({ targets: gi, scale: 0.3 + R * 0.025, rotation: 1.2, duration: ms, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: gi, scale: onDais(gi, Math.min(0.95, 0.6 + R * 0.05)), rotation: 1.2, duration: ms, ease: 'Sine.easeIn' });
     });
     // the crosses round the side light from both ends towards the front
     const n = CROSSES.length;
@@ -1061,9 +1066,10 @@ export class SummonScene extends Phaser.Scene {
       show();
       this.tweens.add({ targets: v, k: 1, duration: Si * 0.85, ease: 'Sine.easeInOut', onUpdate: show, onComplete: () => edge.destroy() });
       this.kShadow = this.own(this.add.image(AX, AY + 1, 'sm_shadow').setScale(0.3, 0.06).setAlpha(0).setDepth(D.shadow));
-      this.kGlow = this.img('x_ring', AX, AY, tint, 0.3, 0.08, D.shadow + 0.5, 0);
-      this.tweens.add({ targets: this.kShadow, alpha: 0.75, scaleX: 1.15, scaleY: 0.2, duration: Si });
-      this.tweens.add({ targets: this.kGlow, alpha: 0.8, scaleX: 1.1, scaleY: 0.2, duration: Si });
+      this.kGlow = this.img('x_ring', AX, DAIS.y, tint, 0.1, 0.1 * FLAT, D.shadow + 0.5, 0);
+      const gk = onDais(this.kGlow, 0.9);
+      this.tweens.add({ targets: this.kShadow, alpha: 0.75, scaleX: 1.15, scaleY: 0.13, duration: Si });
+      this.tweens.add({ targets: this.kGlow, alpha: 0.8, scaleX: gk, scaleY: gk * FLAT, duration: Si });
       this.seqEmitter(this.add.particles(AX, AY, 'x_mote', {
         emitZone: { type: 'edge', source: new Phaser.Geom.Ellipse(0, 0, 70, 12), quantity: 30 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
         lifespan: 900, speedY: { min: -60, max: -20 }, scale: { start: 0.3, end: 0 }, alpha: { start: 1, end: 0 },
@@ -1190,15 +1196,15 @@ export class SummonScene extends Phaser.Scene {
     return this.vfx.burst(x, y, { tex, n, tint: [col, 0xffffff], speed: [speed * 0.3, speed], life: [400, 900], scale: [0.45, 0], depth: D.light + 4 });
   }
   private auraOn(col: number, big: boolean) {
-    const c = this.own(this.add.container(AX, AY).setDepth(D.altarFx + 1).setScale(1, 0.2));
+    const c = this.own(this.add.container(AX, DAIS.y).setDepth(D.altarFx + 1).setScale(1, FLAT));
     const a = this.add.image(0, 0, 'g_mc_knight').setBlendMode(ADD).setTint(col).setScale(0.05).setAlpha(0.95);
     c.add(a);
-    this.tweens.add({ targets: a, scale: 0.62, duration: 600, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: a, scale: onDais(a, big ? 0.68 : 0.95), duration: 600, ease: 'Back.easeOut' });
     this.tweens.add({ targets: a, rotation: Math.PI * 2, duration: 9000, repeat: -1 });
     if (big) {
       const b = this.add.image(0, 0, 'g_mc_crown').setBlendMode(ADD).setTint(col).setScale(0.05).setAlpha(0.8);
       c.add(b);
-      this.tweens.add({ targets: b, scale: 0.85, duration: 800, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: b, scale: onDais(b), duration: 800, ease: 'Back.easeOut' });
       this.tweens.add({ targets: b, rotation: -Math.PI * 2, duration: 14000, repeat: -1 });
     }
     this.aura = c;
@@ -1269,8 +1275,8 @@ export class SummonScene extends Phaser.Scene {
     if (!this.kShadow) this.kShadow = this.own(this.add.image(AX, AY + 1, 'sm_shadow').setDepth(D.shadow));
     if (!this.kGlow) this.kGlow = this.img('x_ring', AX, AY, tint, 1, 1, D.shadow + 0.5);
     this.tweens.killTweensOf([this.kShadow, this.kGlow]);
-    this.kShadow.setScale(1.15, 0.2).setAlpha(0.75);
-    this.kGlow.setScale(1.1, 0.2).setAlpha(0.45);
+    this.kShadow.setScale(1.15, 0.13).setAlpha(0.75);
+    { const gk = onDais(this.kGlow, 0.9); this.kGlow.setScale(gk, gk * FLAT).setAlpha(0.45); }
     // settle every light at its end-of-ceremony level
     this.tweens.killTweensOf([this.lv, ...this.st, ...this.cross, this.dim, this.vig, this.flashRect, ...this.clouds, this.crystal, this.crystalGlow, this.crystalRing]);
     this.flashRect.fillAlpha = 0;
