@@ -2,6 +2,7 @@
  * Citadel + tower UI (HTML overlay above the Phaser canvas). Owns the Profile, saves after every
  * action, and switches the Phaser side between the hub backdrop and live battles.
  */
+import { ver } from '../artVer';
 import { activeSynergies, SYNERGIES } from '../core/synergy';
 import { audio } from '../audio/sfx';
 import Phaser from 'phaser';
@@ -163,7 +164,7 @@ function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
     ? ['portraits.webp', PORTRAITS.cols, at % PORTRAITS.cols, Math.floor(at / PORTRAITS.cols)]
     : [m.file, Math.max(...Object.values(m.anims).map(a => a.frames)), 0, m.anims.idle.row];
   return h('div.portrait', {
-    style: `width:${size}px;height:${size}px;background-image:url(assets/${file});background-size:${cols * px}px auto;` +
+    style: `width:${size}px;height:${size}px;background-image:url(${ver(`assets/${file}`)});background-size:${cols * px}px auto;` +
       `background-position:${-(col * px + m.pivot[0] * s * zoom - size / 2)}px ${-(row * px + (m.pivot[1] - 34) * s * zoom - size / 2)}px`,
   });
 }

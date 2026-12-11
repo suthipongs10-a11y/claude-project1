@@ -9,8 +9,10 @@ import { App } from './ui/app';
 import './ui/pwa'; // home-screen app: safe areas, compact landscape layout (after ui.css so its overrides win)
 import { bootCloud } from './net';
 import { installErrorBox } from './errorBox';
+import { installArtVer } from './artVer';
 
 installErrorBox();
+installArtVer(); // before any image or texture is requested
 
 async function start() {
   const cloud = bootCloud(); // no-op unless an online server is configured (src/net/index.ts)
