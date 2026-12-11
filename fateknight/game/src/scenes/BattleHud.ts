@@ -171,7 +171,7 @@ interface BossPlate {
   aura: Aura; col: number;
 }
 
-export interface HudOpts { title: string; sub: string; safe?: boolean; onPause: () => void; onSpeed: (n: number) => void;
+export interface HudOpts { title: string; sub: string; safe?: boolean; /** the stamp on a fallen card when safe (default หมดแรง) */ fallenWord?: string; onPause: () => void; onSpeed: (n: number) => void;
   /** a boss's own colour (its portrait aura and phase flash) */
   foeCol?: (u: Unit) => number }
 
@@ -355,7 +355,7 @@ export class BattleHud {
     const isz = Math.round(20 * k), per = Math.max(1, Math.floor((iw + 2) / (isz + 2)));
     for (let i = 0; i < per; i++) icons.push(s.add.image(ix + i * (isz + 2) + isz / 2, y + h - 2 - isz / 2, '__DEFAULT').setDisplaySize(isz, isz).setData('size', isz).setVisible(false));
     const more = s.add.text(ix + iw, y + h - 2 - isz / 2, '', { fontFamily: FONT, fontSize: px(13), fontStyle: '600', color: '#ece6d6', stroke: '#04060e', strokeThickness: 3 }).setOrigin(1, 0.5);
-    const stamp = s.add.text(x + w / 2, y + h / 2, this.o.safe ? 'หมดแรง' : 'ล่วงลับ', { fontFamily: FONT, fontSize: px(spar ? 22 : 26), fontStyle: '600', color: this.o.safe ? '#9fc2c4' : '#ff6a6a', stroke: '#04060e', strokeThickness: 5 })
+    const stamp = s.add.text(x + w / 2, y + h / 2, this.o.safe ? (this.o.fallenWord ?? 'หมดแรง') : 'ล่วงลับ', { fontFamily: FONT, fontSize: px(spar ? 22 : 26), fontStyle: '600', color: this.o.safe ? '#9fc2c4' : '#ff6a6a', stroke: '#04060e', strokeThickness: 5 })
       .setOrigin(0.5).setAngle(-8).setVisible(false);
     L.add([tag, name, hpT, ...icons, more, stamp]);
     const c: Card = { u, x, y, w, h, p, side, frame, face, name, hpT, tag, stamp, icons, more, ghost: u.hp / u.maxHp, lastHp: u.hp, flashT: 0, flashCol: 0, dead: false, iconSig: '', hpS: '', aura, col: famCol(u) };

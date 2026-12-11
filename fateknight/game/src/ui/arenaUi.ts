@@ -22,6 +22,7 @@ import { battleClaim } from '../net/authority';
 import { arenaPower } from './powerUi';
 import { hasArt, stoneImg } from './forgeArt';
 import { fmtLeft } from './questUi';
+import { initIsoArenaUi, isoArenaEnter, isoArenaView, type IsoArenaHost } from './isoArenaUi';
 
 type Child = Node | string | number | false | null | undefined;
 type ResKey = keyof Resources;
@@ -47,7 +48,7 @@ export interface ArenaHost {
 }
 
 let K: ArenaKit;
-export const initArenaUi = (kit: ArenaKit) => { K = kit; };
+export const initArenaUi = (kit: ArenaKit) => { K = kit; initIsoArenaUi(kit); };
 const ART = '/ui-art/';
 type Mode = 'home' | 'opps' | 'defence' | 'log' | 'board' | 'shop';
 /** what the screen last heard (refreshed on entering the tab and after every call) */
@@ -56,7 +57,18 @@ const S: {
   busy: boolean; stale: boolean; defSheet?: Sheet;
 } = { mode: 'home', busy: false, stale: true };
 /** entering the tab: fetch everything again */
-export const arenaEnter = () => { S.stale = true; S.mode = 'home'; };
+export const arenaEnter = () => { S.stale = true; S.mode = 'home'; isoArenaEnter(); };
+
+// ------------------------------------------------------------------ the two forms: lane (the original) and field (ลานประลองกลาดิเอเตอร์, ui/isoArenaUi.ts)
+type Form = 'lane' | 'iso';
+const FORM_KEY = 'fk-arena-form';
+let form: Form = (() => { try { return localStorage.getItem(FORM_KEY) === 'iso' ? 'iso' : 'lane'; } catch { return 'lane'; } })();
+export const setArenaForm = (f: Form) => { form = f; try { localStorage.setItem(FORM_KEY, f); } catch { /* private mode */ } };
+function formSwitch(host: ArenaHost): HTMLElement {
+  const b = (f: Form, label: string, sub: string) => K.h('button.ar-form' + (form === f ? '.on' : ''), { onclick: () => { if (form !== f) { setArenaForm(f); arenaEnter(); host.render(); } } },
+    K.h('b', {}, label), K.h('span', {}, sub));
+  return K.h('div.ar-forms', {}, b('lane', 'แบบแถว (เดิม)', 'สองแถวปะทะกันด้านข้าง'), b('iso', 'แบบลาน (ใหม่)', 'ลานประลองกลาดิเอเตอร์ เดินอิสระ'));
+}
 export const setArenaMode = (m: Mode) => { S.mode = m; S.stale = true; };
 
 // ------------------------------------------------------------------ the attack sheet (kept on this device, like a UI preference)
@@ -111,15 +123,15 @@ export function leagueBadge(ix: number, size = 34): HTMLElement {
 }
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
 /** five little portraits of a team (by slot) */
-function faces(fs: { classId: string; level: number; rarity: number; slot: number; name?: string }[], w = 34): HTMLElement {
+export function faces(fs: { classId: string; level: number; rarity: number; slot: number; name?: string }[], w = 34): HTMLElement {
   return K.h('div.ar-faces', {}, ...[0, 1, 2, 3, 4].map(i => {
     const f = fs.find(x => x.slot === i);
     return f ? K.h('div.ar-face', { title: `${f.name ?? ''} ${CLASSES[f.classId]?.nameTh ?? ''} Lv.${f.level}` }, K.art(f.classId, f.rarity, w), K.h('b', {}, f.level))
       : K.h('div.ar-face.empty', { style: `width:${w}px;height:${Math.round(w * 1.18)}px` });
   }));
 }
-const power = (n: number) => K.h('span.ar-pow', { title: 'พลังรบโดยประมาณ (ใช้ดูเท่านั้น — การจับคู่ใช้คะแนนอันดับ)' }, '⚔ ', n.toLocaleString('en-US'));
-const tickets = (p: Profile) => K.h('span.ar-tix', { title: `ตั๋วอารีน่า: ได้วันละ ${ARENA.tickets.daily} ใบ เก็บได้สูงสุด ${ARENA.tickets.cap}` }, K.res('arenaTicket', 22), K.h('b', {}, p.res.arenaTicket ?? 0), K.h('span.dim', {}, `/${ARENA.tickets.cap}`));
+export const power = (n: number) => K.h('span.ar-pow', { title: 'พลังรบโดยประมาณ (ใช้ดูเท่านั้น — การจับคู่ใช้คะแนนอันดับ)' }, '⚔ ', n.toLocaleString('en-US'));
+export const tickets = (p: Profile) => K.h('span.ar-tix', { title: `ตั๋วอารีน่า: ได้วันละ ${ARENA.tickets.daily} ใบ เก็บได้สูงสุด ${ARENA.tickets.cap}` }, K.res('arenaTicket', 22), K.h('b', {}, p.res.arenaTicket ?? 0), K.h('span.dim', {}, `/${ARENA.tickets.cap}`));
 
 function subTabs(host: ArenaHost): HTMLElement {
   const tab = (m: Mode, label: string) => K.h('button.ar-st' + (S.mode === m ? '.on' : ''), { onclick: () => { setArenaMode(m); host.render(); } }, label);
@@ -133,9 +145,10 @@ export function viewArena(host: ArenaHost): HTMLElement {
   const v = S.view;
   if (!v) return K.h('div.page.arena', {}, K.banner('อารีน่า'), K.h('div.dim.ar-wait', {}, 'กำลังเปิดประตูสนามประลอง…'));
   if (!v.unlocked) return K.h('div.page.arena', {}, K.banner('อารีน่า'), lockedView(p));
+  if (form === 'iso') return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), isoArenaView(host as IsoArenaHost));
   const body = S.mode === 'opps' ? oppsView(host, v) : S.mode === 'defence' ? defenceView(host, v) : S.mode === 'log' ? logView(host)
     : S.mode === 'board' ? boardView(host) : S.mode === 'shop' ? shopView(host, v) : homeView(host, v);
-  return K.h('div.page.arena', {}, K.banner('อารีน่า'), subTabs(host), body);
+  return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), subTabs(host), body);
 }
 
 function lockedView(p: Profile): HTMLElement {

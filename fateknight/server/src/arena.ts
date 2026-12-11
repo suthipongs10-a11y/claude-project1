@@ -510,7 +510,8 @@ export function arenaHousekeeping(db: DB, now: number, keepDays = 35): { abandon
     }
     const matches = db.prepare("DELETE FROM arena_matches WHERE status != 'pending' AND started_at < ?").run(now - keepDays * 864e5).changes;
     const snaps = db.prepare(`DELETE FROM arena_snaps WHERE created_at < ? AND hash NOT IN (SELECT def_hash FROM arena_players WHERE def_hash IS NOT NULL)
-      AND hash NOT IN (SELECT att_hash FROM arena_matches) AND hash NOT IN (SELECT def_hash FROM arena_matches)`).run(now - 864e5).changes;
+      AND hash NOT IN (SELECT att_hash FROM arena_matches) AND hash NOT IN (SELECT def_hash FROM arena_matches)
+      AND hash NOT IN (SELECT att_hash FROM iso_pvp_matches) AND hash NOT IN (SELECT def_hash FROM iso_pvp_matches)`).run(now - 864e5).changes;
     return { abandoned: late.length, matches, snaps };
   })();
 }

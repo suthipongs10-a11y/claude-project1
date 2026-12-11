@@ -15,6 +15,7 @@ import type { BattleKind, Claim } from './verify.js';
 import type { DB } from './db.js';
 import type { SignalKind } from './ledger.js';
 import { ARENA_COMMANDS } from './arena.js';
+import { ISO_COMMANDS } from './isoArena.js';
 import { SWEEP_COMMANDS } from './sweep.js';
 import { battleClaim } from './schema.js';
 
@@ -201,6 +202,7 @@ export const COMMANDS: Record<string, CmdDef> = {
 
   // arena (src/arena.ts)
   ...ARENA_COMMANDS,
+  ...ISO_COMMANDS,
   // กวาดชั้น (src/sweep.ts): a whole cleared block, every fight run by the server
   ...SWEEP_COMMANDS,
 };

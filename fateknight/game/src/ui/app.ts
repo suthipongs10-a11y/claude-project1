@@ -75,6 +75,8 @@ import { boardButton, mountChatDock } from './socialUi';
 import { summarizeFight, type FightSummary } from '../game/battleSummary';
 import { initIsoUi, isoFromLink, isoResultPanel, isoTrialButton } from './isoUi';
 import { isoTrialBattle } from '../game/isoTrial';
+import { createIsoPvp, ISO_PVP, type IsoMatchInit } from '../core/isoPvp';
+import { isoArenaFightEnded } from './isoArenaUi';
 import type { FieldState } from '../core/field/field';
 import type { IsoInit } from '../scenes/IsoBattleScene';
 
@@ -339,7 +341,7 @@ export class App {
   private afterResync() {
     if (!this.root.classList.contains('hidden')) { this.closeModal(); this.render(); return; }
     // a battle screen whose fight the server has already settled (or never had): back to the hub
-    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight) this.showHub();
+    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight && !this.isoPvp) this.showHub();
   }
 
   toast(msg: string, bad = false) {
@@ -418,7 +420,32 @@ export class App {
     this.root.classList.add('hidden');
     this.switchScene('iso', init);
   }
+  /** ลานประลองกลาดิเอเตอร์: a PvP fight (or a replay) in the iso scene; like the lane arena the fight lives on the screen
+   *  only, the save (offline p.arena.iso / the server) keeps the match it came from (ui/isoArenaUi.ts) */
+  private isoPvp?: { m: IsoMatchInit; replay: boolean; st: FieldState };
+  launchIsoPvp(m: IsoMatchInit, replay: boolean) {
+    const st = createIsoPvp(m.att, m.def, m.seed);
+    this.isoPvp = { m, replay, st };
+    const init: IsoInit = {
+      state: st, title: `${m.a.name} ปะทะ ${m.d.name}`,
+      sub: replay ? `${ISO_PVP.th} • ภาพย้อนหลัง` : `${ISO_PVP.th} • ${ISO_PVP.fight.limit} วินาที`,
+      pvp: { a: m.a, d: m.d, replay, stake: m.stake },
+    };
+    this.tab = 'arena';
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('iso', init);
+  }
   private onIsoDone() {
+    if (this.isoPvp) {
+      const f = this.isoPvp;
+      this.isoPvp = undefined;
+      this.tab = 'arena';
+      this.showHub();
+      isoArenaFightEnded(this, f.m, f.replay, f.st);
+      return;
+    }
     const f = this.isoFight;
     this.isoFight = undefined;
     this.showHub();

@@ -312,6 +312,50 @@ export const MIGRATIONS: string[] = [
     created_at  INTEGER NOT NULL
   );
   `,
+  // 6: ลานประลองกลาดิเอเตอร์, the iso field's PvP form (src/isoArena.ts). Its own rating and matches; the name,
+  // tickets, team snapshots (arena_snaps) and opponents' defence teams are the lane arena's.
+  `
+  CREATE TABLE iso_pvp_players (
+    account_id   TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    rating       INTEGER NOT NULL,
+    season       INTEGER NOT NULL,
+    best         INTEGER NOT NULL DEFAULT 0,
+    day          INTEGER NOT NULL,
+    fights_today INTEGER NOT NULL DEFAULT 0,
+    wagers_today INTEGER NOT NULL DEFAULT 0,
+    opps         TEXT NOT NULL DEFAULT '[]',
+    opp_seq      INTEGER NOT NULL DEFAULT 0,
+    fights       INTEGER NOT NULL DEFAULT 0,
+    updated_at   INTEGER NOT NULL
+  );
+  CREATE INDEX iso_pvp_players_rating ON iso_pvp_players(season, rating);
+  CREATE TABLE iso_pvp_matches (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    attacker    TEXT NOT NULL,
+    defender    TEXT NOT NULL,                    -- public id of a player, or a generated player's id
+    def_account TEXT,
+    def_name    TEXT NOT NULL,
+    season      INTEGER NOT NULL,
+    day         INTEGER NOT NULL,
+    seed        TEXT NOT NULL,                    -- server CSPRNG
+    att_hash    TEXT NOT NULL,                    -- arena_snaps
+    def_hash    TEXT NOT NULL,
+    rating_a    INTEGER NOT NULL,
+    rating_d    INTEGER NOT NULL,
+    stake       INTEGER NOT NULL DEFAULT 0,       -- arena coins taken at the start (the house matches it 1:1)
+    status      TEXT NOT NULL,                    -- pending | done | abandoned
+    won         INTEGER,
+    delta_a     INTEGER,
+    injured     TEXT,                             -- JSON uuids of the attacker's knights left injured
+    end_kind    TEXT,
+    started_at  INTEGER NOT NULL,
+    ended_at    INTEGER,
+    verify_ms   INTEGER
+  );
+  CREATE INDEX iso_pvp_matches_attacker ON iso_pvp_matches(attacker, started_at);
+  CREATE INDEX iso_pvp_matches_pair ON iso_pvp_matches(attacker, day, defender);
+  CREATE INDEX iso_pvp_matches_pending ON iso_pvp_matches(status, started_at);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

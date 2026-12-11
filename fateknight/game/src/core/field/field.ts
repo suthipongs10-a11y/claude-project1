@@ -16,7 +16,7 @@
  * Nothing here touches a profile: a field fight is a self-contained state (the tester entry, game/isoTrial.ts).
  */
 import {
-  DT, STATUS_SEC, addStatus, chooseSkill, dismiss, flyProjectiles, foe, foeUnit, has, hpPct, isHostile, knightUnit, knights, lanePick, living,
+  DT, STATUS_SEC, addStatus, chooseSkill, dismiss, flyProjectiles, foe, foeUnit, has, hpPct, hpShare, isHostile, knightUnit, knights, lanePick, living,
   moveSpeed, phaseCheck, resolveAction, skillOf, startAction, stir, upkeep, withGeo,
   type BattleEvent, type BattleState, type Geo, type PartyMember, type Side, type Unit,
 } from '../battle';
@@ -69,6 +69,10 @@ export interface FieldInfo {
   zones: Zone[]; nextZone: number;
   limit: number;
   ended?: 'clear' | 'wipe' | 'time';
+  /** when the rage starts (default FIELD.rageAt; a duel starts it sooner) */
+  rageAt?: number;
+  /** a team-against-team fight (core/field/duel.ts): knights on both sides, BattleState.pvp decides the end */
+  duel?: boolean;
 }
 export type FieldState = BattleState & { field: FieldInfo };
 
@@ -107,6 +111,8 @@ function toward(ax: number, ay: number, bx: number, by: number): [number, number
   return d < 1e-6 ? [1, 0] : [dx / d, dy / d];
 }
 const DIR_VEC: Record<Dir, [number, number]> = { SE: [1, 0], SW: [0, 1], NE: [0, -1], NW: [-1, 0] };
+/** a knight (not a minion) on either side: the knight AI (roles, kiting, stepping out of marked shapes) runs it */
+const isKnight = (u: Unit) => !!u.knightUuid && !u.minion;
 
 /** the unit being resolved right now (its marked shape, not a fresh pick, decides who is hit) */
 let resolving: Unit | undefined;
@@ -159,7 +165,7 @@ function face(u: Unit, dx: number, dy: number) {
 
 // ------------------------------------------------------------------ roles and reach
 function roleOf(u: Unit): FieldRole {
-  if (u.side === 'p' && !u.minion) {
+  if (isKnight(u)) {
     const c = CLASSES[u.defId];
     const heals = [...u.skills, u.ultimate ?? ''].some(id => skillOf(u, id)?.effects.some(e => e.kind === 'heal'));
     if (u.taunt) return 'tank';
@@ -348,8 +354,10 @@ function spawnGroup(s: FieldState, g: GroupDef, rng: Rng, ev: FieldEvent[]) {
 }
 
 // ------------------------------------------------------------------ tick
-/** knights' danger this tick: a boss's marked shape past the reaction time, or a foe's ground zone */
+/** knights' danger this tick: a boss's marked shape past the reaction time, or a ground zone; `dangerSide` is whose it is
+ *  (a knight only steps out of the other side's) */
 const danger: Shape[] = [];
+const dangerSide: Side[] = [];
 /** danger[zoneDanger..] are ground zones: only ranged knights and healers walk out of those (brawlers fight on in them) */
 let zoneDanger = 0;
 
@@ -368,7 +376,8 @@ function step(s: FieldState, ev: FieldEvent[]) {
   const bev = ev as BattleEvent[];
 
   // rage: a fight left too long tips toward the foe
-  const rage = s.time > FIELD.rageAt ? Math.min(0.5, Math.floor((s.time - FIELD.rageAt) / 10 + 1) * 0.1) : 0;
+  const rageAt = f.rageAt ?? FIELD.rageAt;
+  const rage = s.time > rageAt ? Math.min(0.5, Math.floor((s.time - rageAt) / 10 + 1) * 0.1) : 0;
   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
 
   waves(s, rng, ev);
@@ -377,16 +386,19 @@ function step(s: FieldState, ev: FieldEvent[]) {
   // what each foe has on it, and the knights' danger, as the tick starts
   load.clear();
   danger.length = 0;
+  dangerSide.length = 0;
   for (const u of s.units) {
     if (!u.alive) continue;
     if (u.target) load.set(u.target, (load.get(u.target) ?? 0) + 1);
     const a = u.action;
-    if (u.side === 'e' && a?.pattern && !a.resolved && a.shape && a.shape.k !== 'chain' && a.t >= FIELD.react) danger.push(a.shape);
+    if (a?.pattern && !a.resolved && a.shape && a.shape.k !== 'chain' && a.t >= FIELD.react) { danger.push(a.shape); dangerSide.push(u.side); }
   }
   zoneDanger = danger.length;
-  for (const z of f.zones) if (z.side === 'e') danger.push({ k: 'circle', x: z.x, y: z.y, r: z.r });
+  for (const z of f.zones) { danger.push({ k: 'circle', x: z.x, y: z.y, r: z.r }); dangerSide.push(z.side); }
 
-  for (const u of s.units) {
+  // a duel takes the units in turns from either end of the list, tick by tick (no side always moves first)
+  const order = f.duel && Math.round(s.time / DT) % 2 ? s.units.slice().reverse() : s.units;
+  for (const u of order) {
     if (!u.alive) continue;
     if (!u.role) initUnit(u);
     if (!upkeep(s, u, bev, prevTime)) continue;
@@ -430,15 +442,33 @@ function step(s: FieldState, ev: FieldEvent[]) {
   }
   if (Math.floor(s.time * 2) !== Math.floor(prevTime * 2)) sweep(s);
 
-  // the end: every wave in and fallen = win; every knight down or the time cap = loss
+  // the end: a duel by knock-out or its time limit (then the HP shares); else every wave in and fallen = win,
+  // every knight down or the time cap = loss
+  if (f.duel) duelEnd(s, bev);
   const last = f.wave >= f.waves.length - 1 && f.waves[f.wave]?.groups.every(g => g.done);
-  if (!knights(s, 'p').length) { s.result = 'loss'; f.ended = 'wipe'; }
+  if (f.duel) { /* decided above */ }
+  else if (!knights(s, 'p').length) { s.result = 'loss'; f.ended = 'wipe'; }
   else if (last && !knights(s, 'e').length) {
     s.result = 'win'; f.ended = 'clear';
     for (const m of living(s, 'e')) dismiss(s, m, bev);
   } else if (s.time >= f.limit) { s.result = 'loss'; f.ended = 'time'; }
   if (s.result) { s.phase = 'done'; ev.push({ t: 'end', result: s.result }); }
   s.rng = rng.state;
+}
+
+/** a duel's end (BattleState.pvp, the lane arena's rule): a knock-out or the time limit, then the knights' HP shares
+ *  decide; an exact tie goes to the defender (side 'e'), as in the lane arena */
+function duelEnd(s: FieldState, ev: BattleEvent[]) {
+  const pv = s.pvp;
+  if (!pv) return;
+  const a = knights(s, 'p').length, b = knights(s, 'e').length;
+  if (a && b && s.time < pv.limit) return;
+  pv.end = a && b ? 'time' : 'ko';
+  pv.a = hpShare(s, 'p');
+  pv.b = hpShare(s, 'e');
+  s.result = pv.a > pv.b ? 'win' : 'loss';
+  s.field.ended = pv.end === 'time' ? 'time' : 'wipe';
+  for (const m of living(s, s.result === 'win' ? 'e' : 'p')) if (m.minion) dismiss(s, m, ev);
 }
 
 /** the wave clock: start the next wave when this one is nearly done (or has run long), bring groups in on time */
@@ -526,9 +556,10 @@ function decide(s: FieldState, u: Unit, rng: Rng, ev: FieldEvent[]) {
   const eng = u.target ? s.units.find(x => x.id === u.target) : undefined;
 
   // knights step out of a marked boss move or a foe's ground zone before anything else
-  if (u.side === 'p' && !u.minion) {
+  if (isKnight(u)) {
     const upto = u.role === 'ranged' || u.role === 'healer' ? danger.length : zoneDanger;
     for (let i = 0; i < upto; i++) {
+      if (dangerSide[i] === u.side) continue;
       const sh = danger[i];
       if (!touches(sh, u.x, u.y, u.bw)) continue;
       const [dx, dy] = exitDir(sh, u.x, u.y);
@@ -577,7 +608,7 @@ function decide(s: FieldState, u: Unit, rng: Rng, ev: FieldEvent[]) {
 /** step by role */
 function move(s: FieldState, u: Unit, t: Unit | undefined) {
   const melee = u.melee;
-  if (u.side === 'p' && !u.minion && (u.role === 'ranged' || u.role === 'healer' || u.role === 'tank')) {
+  if (isKnight(u) && (u.role === 'ranged' || u.role === 'healer' || u.role === 'tank')) {
     let cx = 0, cy = 0, n = 0;
     for (const a of s.units) if (a.alive && a.side === u.side && !a.minion && a !== u) { cx += a.x; cy += a.y; n++; }
     if (n) { cx /= n; cy /= n; } else { cx = u.x; cy = u.y; }
@@ -635,7 +666,7 @@ function closeIn(u: Unit, t: Unit) {
 function walk(u: Unit, gx: number, gy: number, mul: number) {
   const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy);
   if (d < 1.5) return;
-  const sp = moveSpeed(u) * mul * (u.side === 'e' && !u.boss && !u.minion ? FIELD.horde.speed : 1);
+  const sp = moveSpeed(u) * mul * (u.side === 'e' && !u.boss && !u.minion && !u.knightUuid ? FIELD.horde.speed : 1);
   const st = Math.min(d, sp * DT);
   u.x += dx / d * st; u.y += dy / d * st;
   u.moving = true;
@@ -682,7 +713,7 @@ function sweep(s: FieldState) {
     if (u.minion) ref.add(u.minion.owner);
     if (u.guardedBy) ref.add(u.guardedBy);
   }
-  const keep = s.units.filter(u => u.alive || u.side === 'p' || u.gone === undefined || s.time - u.gone < 2.5 || ref.has(u.id));
+  const keep = s.units.filter(u => u.alive || u.side === 'p' || !!u.knightUuid || u.gone === undefined || s.time - u.gone < 2.5 || ref.has(u.id));
   if (keep.length !== s.units.length) s.units = keep;
 }
 
