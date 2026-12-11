@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-18033a98166e-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- `fateknight-e23dfbc63fff-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
 - sha256: `c57dfaf66d805e315f0ee68d4f74afab34978f418c35c3866c82332e9de4d998`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `18033a98166e`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `e23dfbc63fff`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-18033a98166e-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/18033a98166e/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-e23dfbc63fff-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/e23dfbc63fff/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":9`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"18033a98166e"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"e23dfbc63fff"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -72,6 +72,13 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น e23dfbc63fff
+- sha256 ของไฟล์ flat: `eae0ccac77a371afe8b41c54c73c02cf7f60ccc42f1cd3c3ed11fca92bda8332`
+- ไม่มี migration ใหม่ (`"from":9,"to":9`) ไม่มีตัวแปรแวดล้อมใหม่
+- กติกาการต่อสู้ของตระกูลอัญเชิญเปลี่ยน (อสูรอัญเชิญ 3 ชั้น) ผู้เล่นที่เปิดหน้าเกมรุ่นเก่าค้างไว้จะได้คำตอบ 409 และต้องรีเฟรชหน้า เป็นเรื่องปกติ
+- รวมงานของรุ่น `18033a98166e` ไว้แล้ว ลงรุ่นนี้ข้ามรุ่นนั้นได้เลย
+- ไฟล์รุ่น `18033a98166e` และ `e5afdbbcadec` ยังเก็บไว้ในโฟลเดอร์นี้
 
 ## รุ่น 18033a98166e
 - sha256 ของไฟล์ flat: `8f6157e7caa9ef6f03ea349f73fada6ea11a238f8ffe19ee9ecf32d912a0ea68`
