@@ -80,7 +80,8 @@ export function paintPole(cv: HTMLCanvasElement, w: number, h: number) {
 }
 
 /** the hanging cloth (canvas size = the standard's CSS box; the cloth's own wrapper sways) */
-export function paintCloth(cv: HTMLCanvasElement, w: number, h: number, house: House, tier: Tier | null, empty = false) {
+/** `tier` 'castle': the guild war's castle holder (ศึกชิงปราสาท, ui/guildUi.ts): battlements instead of the tier's emblem */
+export function paintCloth(cv: HTMLCanvasElement, w: number, h: number, house: House, tier: Tier | 'castle' | null, empty = false) {
   const g = sized(cv, w, h), k = dpr();
   const W = w * k, H = h * k;
   const L = Math.round(W * STD.clothL), R = Math.round(W * STD.clothR), T = Math.round(H * STD.clothTop), B = Math.round(H * STD.clothBottom);
@@ -115,7 +116,8 @@ export function paintCloth(cv: HTMLCanvasElement, w: number, h: number, house: H
   // the tier's emblem near the top, the house crest in the middle (trim colour on a dark outline)
   const ink = empty ? '#8a8470' : c2, dark = shade(c1, -0.55);
   const ey = T + (B - T) * 0.16;
-  if (tier === 'royal' || tier === null) crown(g, mid, ey, cw * 0.3, empty ? '#7a7058' : GOLD, GOLD_LO);
+  if (tier === 'castle') battlements(g, mid, ey, cw * 0.42, GOLD, GOLD_LO);
+  else if (tier === 'royal' || tier === null) crown(g, mid, ey, cw * 0.3, empty ? '#7a7058' : GOLD, GOLD_LO);
   else swords(g, mid, ey, cw * 0.3, GOLD, GOLD_LO);
   const cy = T + (B - T) * 0.5, cs = Math.min(cw * 0.42, (B - T) * 0.36);
   crest(g, empty ? 'crown' : house.crest, mid, cy, cs, ink, dark, k);
@@ -129,6 +131,17 @@ export function paintCloth(cv: HTMLCanvasElement, w: number, h: number, house: H
   rect(g, L - band * 0.4, ry + rh - Math.max(1, k), cw + band * 0.8, Math.max(1, k), empty ? '#6a6450' : GOLD);
 }
 
+/** a castle tower's top: three merlons over a wall with a gate (flat bands, whole pixels) */
+function battlements(g: G, x: number, y: number, w: number, c: string, lo: string) {
+  const h = w * 0.62, m = w / 5;
+  const L = Math.round(x - w / 2), T = Math.round(y);
+  g.fillStyle = lo; g.fillRect(L, Math.round(T + h * 0.35), Math.round(w), Math.round(h * 0.65));
+  g.fillStyle = c; g.fillRect(L, Math.round(T + h * 0.3), Math.round(w), Math.round(h * 0.6));
+  for (let i = 0; i < 3; i++) g.fillRect(Math.round(L + i * 2 * m), T, Math.round(m), Math.round(h * 0.34));
+  g.fillStyle = '#1a1208';
+  const gw = Math.max(2, Math.round(w * 0.22));
+  g.fillRect(Math.round(x - gw / 2), Math.round(T + h * 0.55), gw, Math.round(h * 0.35));
+}
 function crown(g: G, x: number, y: number, w: number, c: string, lo: string) {
   const h = w * 0.62;
   g.fillStyle = lo;

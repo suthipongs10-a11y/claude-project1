@@ -81,6 +81,10 @@ import { isoArenaFightEnded } from './isoArenaUi';
 import { brawlFightEnded } from './brawlUi';
 import { createGrandMelee, GRAND_MELEE, type BrawlMatchInit } from '../core/brawl';
 import { tourneyWatched, towerFront } from './tourneyUi';
+import { castleFront, guildFightEnded } from './guildUi';
+import { warMatchState, type WarMatchInit } from '../core/guildWar';
+import { gwWinner } from '../core/field/guildwar';
+import { fieldSimulate } from '../core/field/field';
 import { matchState, roundName, TOURNEY, type TMatchInit } from '../core/tourney';
 import type { FieldState } from '../core/field/field';
 import type { IsoInit } from '../scenes/IsoBattleScene';
@@ -452,9 +456,31 @@ export class App {
     this.root.classList.add('hidden');
     this.switchScene('iso', init);
   }
+  /** ศึกชิงปราสาท: a stored battle (replay) or a practice in the iso scene; nothing is reported (ui/guildUi.ts) */
+  private guildFight?: { m: WarMatchInit; st: FieldState };
+  launchGuildWar(m: WarMatchInit) {
+    const st = warMatchState(m);
+    this.guildFight = { m, st };
+    const side = (x: WarMatchInit['a']) => ({ name: x.name, tag: x.tag, mine: !!x.mine, squads: x.squads.map(q => ({ name: q.name, you: !!q.you })) });
+    const init: IsoInit = { state: st, title: m.title, sub: m.sub, guild: { a: side(m.a), b: side(m.b), replay: !!m.replay, practice: !!m.practice, castle: !!m.castle } };
+    this.tab = 'arena';
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('iso', init);
+  }
   private onIsoDone() {
     // an iso escort quest (แบบลาน): settled like any quest battle
     if (this.p.quests?.battle) return this.onQuestDone();
+    if (this.guildFight) {
+      const f = this.guildFight;
+      this.guildFight = undefined;
+      this.tab = 'arena';
+      this.showHub();
+      if (f.st.phase !== 'done') fieldSimulate(f.st, 200);
+      guildFightEnded(this, f.m, gwWinner(f.st));
+      return;
+    }
     if (this.tourneyFight) {
       const m = this.tourneyFight;
       this.tourneyFight = undefined;
@@ -757,6 +783,7 @@ export class App {
               towerSky().mount(),
               track,
               ...towerFront(this),
+              ...castleFront(this),
               h('div.ht-cap', {},
                 seg,
                 h('b', {}, zone),

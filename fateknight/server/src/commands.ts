@@ -19,6 +19,7 @@ import { ISO_COMMANDS } from './isoArena.js';
 import { TOURNEY_COMMANDS } from './tourney.js';
 import { BRAWL_COMMANDS } from './brawl.js';
 import { SWEEP_COMMANDS } from './sweep.js';
+import { GUILD_COMMANDS } from './guild.js';
 import { battleClaim } from './schema.js';
 
 export interface CmdCtx {
@@ -211,6 +212,8 @@ export const COMMANDS: Record<string, CmdDef> = {
   ...BRAWL_COMMANDS,
   // กวาดชั้น (src/sweep.ts): a whole cleared block, every fight run by the server
   ...SWEEP_COMMANDS,
+  // กิลด์ and ศึกชิงปราสาท (src/guild.ts)
+  ...GUILD_COMMANDS,
 };
 
 /** during a climb the UI shows only the run screen: these are the only commands it can send */

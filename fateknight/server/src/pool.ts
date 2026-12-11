@@ -8,7 +8,7 @@ import { Worker } from 'node:worker_threads';
 
 export class PoolBusy extends Error { constructor() { super('verification queue full'); } }
 
-interface Job { id: number; data: unknown; resolve: (v: unknown) => void; reject: (e: Error) => void; timer?: ReturnType<typeof setTimeout> }
+interface Job { id: number; data: unknown; timeoutMs?: number; resolve: (v: unknown) => void; reject: (e: Error) => void; timer?: ReturnType<typeof setTimeout> }
 interface Slot { w: Worker; job?: Job }
 
 export class Pool {
@@ -52,11 +52,12 @@ export class Pool {
     this.pump();
   }
 
-  run<T>(data: unknown): Promise<T> {
+  /** `timeoutMs`: this job's own time limit (default: the pool's) */
+  run<T>(data: unknown, timeoutMs?: number): Promise<T> {
     if (this.closed) return Promise.reject(new Error('pool closed'));
     if (this.queue.length >= (this.opts.maxQueue ?? 200)) { this.stats.busy++; return Promise.reject(new PoolBusy()); }
     return new Promise<T>((resolve, reject) => {
-      this.queue.push({ id: ++this.seq, data, resolve: resolve as (v: unknown) => void, reject });
+      this.queue.push({ id: ++this.seq, data, timeoutMs, resolve: resolve as (v: unknown) => void, reject });
       this.pump();
     });
   }
@@ -66,7 +67,7 @@ export class Pool {
       if (slot.job || !this.queue.length) continue;
       const j = this.queue.shift()!;
       slot.job = j;
-      j.timer = setTimeout(() => { this.stats.timeouts++; this.fail(slot, new Error('verification timed out')); }, this.opts.timeoutMs ?? 5000);
+      j.timer = setTimeout(() => { this.stats.timeouts++; this.fail(slot, new Error('verification timed out')); }, j.timeoutMs ?? this.opts.timeoutMs ?? 5000);
       slot.w.postMessage({ id: j.id, data: j.data });
     }
   }

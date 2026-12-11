@@ -37,6 +37,10 @@ async function req<T>(method: 'GET' | 'POST', path: string, body?: unknown, wait
   } finally { clearTimeout(timer); }
 }
 
+/** guild chat (server/src/guild.ts registerGuildChat): members only */
+export interface GuildChatMsg { id: number; t: number; from: string; name: string; text: string; mine?: true }
+export const guildChatRead = (since: number) => req<{ now: number; last: number; msgs: GuildChatMsg[] }>('GET', `/guild/chat${since ? `?since=${since}` : ''}`);
+export const guildChatPost = (text: string, cid: string) => req<{ ok: true; msg: GuildChatMsg }>('POST', '/guild/chat', { text, cid });
 export const fetchBoard = () => req<BoardReply>('GET', '/board/tower');
 export const chatRead = (since: number, dt: number) => req<ChatReply>('GET', `/chat?since=${since}&dt=${dt}`);
 export const chatPeek = () => req<{ now: number; last: number }>('GET', '/chat?peek=1');

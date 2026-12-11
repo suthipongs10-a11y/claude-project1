@@ -1,0 +1,98 @@
+/* กิลด์ & ศึกชิงปราสาท (ui/guildUi.ts): the arena form, the bracket, the chat, the castle banner at the tower front */
+.gd { display: grid; gap: 8px; }
+.gd > .ar-tabs { flex-wrap: wrap; }
+.gd-em { display: inline-block; vertical-align: middle; flex: none; }
+.gd-gn { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.gd-gn b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-tag { padding: 0 5px; border: 1px solid #c79a3e88; border-radius: 3px; font: 700 11px/16px var(--mono, monospace); color: #f6dc94; letter-spacing: .04em; }
+.gd-title { margin-left: 5px; padding: 0 6px; border-radius: 8px; background: #3a2a12; border: 1px solid #f0c860; color: #ffe08a; font-size: 11px; white-space: nowrap; }
+.gd-hold { margin-left: 6px; color: #ffe08a; font-size: 12px; white-space: nowrap; }
+.gd-cd { color: #ffe08a; }
+.gd-in { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #c79a3e66; border-radius: 4px; background: #0b1226; color: #ece6d6; font: inherit; }
+.gd-ta { width: 100%; min-height: 90px; box-sizing: border-box; padding: 8px; background: #0b1226; color: #ece6d6; border: 1px solid #c79a3e66; font: inherit; }
+
+/* the castle strip under the sub-tabs */
+.gd-castle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; cursor: pointer;
+  background: linear-gradient(90deg, #2a1a0a, #0e1224); border: 1px solid #c79a3e88; border-radius: 6px; font-size: 14px; }
+.gd-ci { font-size: 20px; }
+.gd-next { margin-left: auto; font-size: 13px; color: #d8dcea; }
+
+/* home */
+.gd-home { display: grid; gap: 8px; }
+.gd-head { display: flex; gap: 12px; align-items: center; }
+.gd-hn { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: 700 22px/1.2 var(--serif); color: #fff0c8; }
+.gd-notice { white-space: pre-wrap; margin: 4px 0; line-height: 1.5; }
+.gd-mrows { display: grid; gap: 4px; }
+.gd-m { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 8px; border: 1px solid #ffffff14; border-radius: 4px; background: #0b1226aa; }
+.gd-m.you { border-color: #f0c86088; background: #2a1e0a66; }
+.gd-mn { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+.gd-ms { grid-column: 1; font-size: 12.5px; }
+.gd-acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.gd-role { font-weight: 700; }
+.gd-role.r-leader { color: #ffe08a; }
+.gd-role.r-officer { color: #a8e0f0; }
+.gd-war { color: #ff8a6a; }
+.gd-req { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
+.gd-leave { justify-content: flex-end; gap: 8px; }
+.gd-f { display: grid; gap: 3px; margin: 6px 0; font-size: 13px; }
+.gd-chk { display: flex; align-items: center; gap: 4px; margin: 6px 0; font-size: 14px; }
+.gd-emb { display: flex; gap: 12px; align-items: flex-start; margin: 6px 0; }
+.gd-prev { flex: none; padding: 6px; border: 1px solid #c79a3e66; border-radius: 6px; background: #0b1226; }
+.gd-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
+.gd-pick > span { width: 30px; font-size: 12px; }
+.fk button.gd-sw { min-height: 0; padding: 2px; border: 1px solid transparent; background: transparent; line-height: 0; }
+.fk button.gd-sw.on { border-color: #f0c860; background: #3a2a12; }
+.gd-dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #000; }
+
+/* lists */
+.gd-search { gap: 6px; flex-wrap: nowrap; }
+.gd-rows { display: grid; gap: 4px; margin-top: 6px; }
+.gd-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 6px 8px; border: 1px solid #ffffff14; border-radius: 4px; background: #0b1226aa; }
+.gd-row.holds { border-color: #f0c86088; }
+.gd-rn { cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; min-width: 0; }
+.gd-rs { grid-column: 1; font-size: 12.5px; }
+.gd-ra { grid-column: 2; grid-row: 1 / span 2; }
+.gd-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.gd-tbl th, .gd-tbl td { padding: 3px 6px; border-bottom: 1px solid #ffffff14; text-align: left; }
+
+/* the war */
+.gd-war { display: grid; gap: 8px; }
+.gd-wcard.s-open { border-color: #f0c860; }
+.gd-wl { font-size: 15px; margin: 2px 0 6px; }
+.gd-trows { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.gd-trow { padding: 3px 8px; border: 1px solid #ffffff22; border-radius: 4px; font-size: 13px; }
+.gd-trow.you { border-color: #f0c860; }
+.gd-cres { margin: 4px 0 8px; font-size: 15px; }
+.gd-bscroll { overflow-x: auto; padding-bottom: 4px; }
+.gd-bcols { display: flex; gap: 10px; align-items: stretch; min-width: min-content; }
+.gd-bc { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; width: 210px; flex: none; }
+.gd-bh { font-weight: 700; color: #f6dc94; text-align: center; font-size: 13px; }
+.gd-bb { display: grid; gap: 2px; padding: 5px; border: 1px solid #c79a3e55; border-radius: 5px; background: #0b1226; }
+.gd-bb.castle { border-color: #f0c860; background: #2a1a0a; }
+.gd-bs { display: flex; align-items: center; gap: 4px; padding: 2px 4px; font-size: 13px; border-radius: 3px; min-width: 0; }
+.gd-bs.won { background: #f0c86026; color: #fff0c8; font-weight: 700; }
+.gd-bs.lost { opacity: .5; }
+.gd-bs.mine .gd-bn { text-decoration: underline; text-decoration-color: #f0c860; }
+.gd-bs.bye, .gd-bs.tbd { color: #8a90a8; font-style: italic; }
+.gd-bn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-hp { font-size: 11px; }
+.fk button.gd-rp { justify-self: end; }
+.gd-when { font-size: 11px; text-align: right; }
+
+/* chat */
+.gd-chat { display: grid; gap: 6px; }
+.gd-msgs { height: 300px; overflow-y: auto; display: grid; align-content: start; gap: 4px; padding: 4px; background: #070b18; border: 1px solid #ffffff14; border-radius: 4px; }
+.gd-msg { padding: 3px 6px; border-radius: 4px; background: #0e1430; font-size: 14px; overflow-wrap: anywhere; }
+.gd-msg.mine { background: #2a1e0a; }
+.gd-send { gap: 6px; flex-wrap: nowrap; }
+
+/* the proclamation */
+.gd-dbody { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+@media (max-width: 600px) { .gd-bc { width: 165px; } .gd-dbody { grid-template-columns: 1fr; justify-items: center; text-align: center; } .gd-emb { flex-direction: column; } }
+
+/* the castle holder's banner at the tower front: right of the champion's standard, above the daily one */
+.ht-castle { position: absolute; left: calc(var(--stdx) + var(--stdw) + 2px); top: 24%; height: 36%; width: calc(var(--stdw) * .58); z-index: 3; cursor: pointer; }
+.std-castle .std-rib { font-weight: 700; letter-spacing: .06em; }
+@media (max-height: 500px) and (min-width: 600px) {
+  .ht-castle { top: 26px; height: 38%; width: calc(var(--stdw) * .7); left: calc(var(--stdx) + var(--stdw) + 4px); }
+}

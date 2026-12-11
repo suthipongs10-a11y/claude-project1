@@ -3,6 +3,7 @@ import { audio } from '../audio/sfx';
 import { hpShare, skillOf, type Side, type Unit } from '../core/battle';
 import { BRAWL_COLS, type TeamCol } from '../ui/brawlCols';
 import { rimAngle } from '../core/field/brawl';
+import { gwSquadOf } from '../core/field/guildwar';
 import { CLASSES, ENEMIES, SKILLS, type SkillMotion } from '../core/data';
 import { brawlOrder, FIELD, fieldAdvance, fieldSimulate, type FieldEvent, type FieldState, type Zone } from '../core/field/field';
 import { LEAGUES } from '../core/arena';
@@ -45,6 +46,10 @@ import { hasPainted, hasProp, paintedFile, paintedKey, propFile, type IsoBackdro
  * knights with a gold chevron over their bars; a pennant per team at its start on the rim; the closing ring drawn as a
  * hard line on the floor; a standings plate (each team's knights standing and HP share, its place once it is out); the
  * damage numbers thinned (small hits merged, other teams' fights only show crits and big blows).
+ *
+ * Guild war (ศึกชิงปราสาท, `guild` set; core/field/guildwar.ts: two alliances of up to three teams, one side each):
+ * drawn as a brawl of two sides, with alliance A in cool hues and B in warm ones, one hue per team (foot rings, HP
+ * bars, the standings plate), a name tag per team carrying its guild's tag, the player's own knights chevroned.
  */
 export interface IsoSide { name: string; rating: number; league: number; power: number; /** replaces the league line (tournament: house and seed) */ tag?: string }
 export interface IsoInit {
@@ -57,7 +62,15 @@ export interface IsoInit {
     tourney?: { round: string; royal: boolean; final: boolean } };
   /** a brawl (ศึกตะลุมบอน, ui/brawlUi.ts): the teams in the order the fight has them (team 0 = the player's, side 'p') */
   brawl?: { teams: { name: string; kind: 'you' | 'player' | 'bot'; power: number }[]; replay?: boolean };
+  /** a guild war battle (ui/guildUi.ts): the two alliances, side A = 'p', side B = 'f1'; `mine` = the player's guild */
+  guild?: { a: GwSide; b: GwSide; replay?: boolean; practice?: boolean; castle?: boolean };
 }
+export interface GwSide { name: string; tag: string; squads: { name: string; you?: boolean }[]; mine?: boolean }
+/** guild war: alliance A cool, alliance B warm, a hue per team (presentation only) */
+const GW_COLS: TeamCol[][] = [
+  [{ hex: 0x4f9cff, lo: 0x1d3f80, css: '#4f9cff', th: 'ฟ้า' }, { hex: 0x3fd8d0, lo: 0x166a66, css: '#3fd8d0', th: 'เขียวน้ำทะเล' }, { hex: 0xa88aff, lo: 0x4a2a8a, css: '#a88aff', th: 'ม่วง' }],
+  [{ hex: 0xff4a5a, lo: 0x8a1a2a, css: '#ff4a5a', th: 'แดง' }, { hex: 0xff9a2a, lo: 0x8a4a10, css: '#ff9a2a', th: 'ส้ม' }, { hex: 0xff6ad0, lo: 0x8a2a6e, css: '#ff6ad0', th: 'ชมพู' }],
+];
 /** team colours of a PvP fight: side A gold, side B crimson (the HUD's card frames use the same two) */
 const TEAM = { p: 0xf0c860, e: 0xff5a6a } as const;
 const TEAM_LO = { p: 0x8a6526, e: 0x8a1a2a } as const;
@@ -168,7 +181,10 @@ export class IsoBattleScene extends Phaser.Scene {
   /** a brawl: each side's colour and team index; the name tags, the standings plate */
   private brawl = false;
   private bcol = new Map<Side, TeamCol & { ix: number }>();
-  private tags: { side: Side; t: Phaser.GameObjects.Text; y: number }[] = [];
+  /** guild war: the init, the side the player's guild is on (a brawl: 'p') */
+  private gw?: NonNullable<IsoInit['guild']>;
+  private mySide: Side = 'p';
+  private tags: { side: Side; t: Phaser.GameObjects.Text; y: number; sq?: number }[] = [];
   private stand?: { rows: Phaser.GameObjects.Text[]; sig: string[] };
   private ringWarned = false;
   private tug?: { names: Phaser.GameObjects.Text[]; pct: Phaser.GameObjects.Text[] };
@@ -183,11 +199,14 @@ export class IsoBattleScene extends Phaser.Scene {
   init(data: IsoInit) {
     this.init0 = data;
     this.bannerQ = []; this.bannerUntil = 0; this.leaving = false;
-    this.brawl = !!data.brawl && !!data.state.field.brawl;
+    this.gw = data.guild && data.state.field.brawl ? data.guild : undefined;
+    this.brawl = (!!data.brawl || !!this.gw) && !!data.state.field.brawl;
+    this.mySide = this.gw ? (this.gw.b.mine ? 'f1' : this.gw.a.mine ? 'p' : 'none' as Side) : 'p';
     this.pvp = !!data.pvp || this.brawl;
     this.tug = undefined;
     this.bcol.clear(); this.tags = []; this.stand = undefined; this.ringWarned = false;
-    if (this.brawl) data.state.field.brawl!.sides.forEach((sd, ix) => this.bcol.set(sd, { ...BRAWL_COLS[ix % BRAWL_COLS.length], ix }));
+    if (this.gw) data.state.field.brawl!.sides.forEach((sd, ix) => this.bcol.set(sd, { ...GW_COLS[ix][0], ix }));
+    else if (this.brawl) data.state.field.brawl!.sides.forEach((sd, ix) => this.bcol.set(sd, { ...BRAWL_COLS[ix % BRAWL_COLS.length], ix }));
     this.esc = isEscort(data.state) && isFieldQuest(data.state) ? (data.state as unknown as EscortState & QuestBattle) : null;
     // text objects of a previous run were destroyed with its scene: never write to them again
     this.goalT = undefined; this.cartT = undefined; this.roadT = undefined; this.bossT = undefined;
@@ -198,6 +217,14 @@ export class IsoBattleScene extends Phaser.Scene {
   private tc(side: Side): number { return this.brawl ? this.bcol.get(side)?.hex ?? 0xffffff : TEAM[side as 'p' | 'e'] ?? 0xffffff; }
   private tlo(side: Side): number { return this.brawl ? this.bcol.get(side)?.lo ?? 0x808080 : TEAM_LO[side as 'p' | 'e'] ?? 0x808080; }
   private tcss(side: Side): string { return this.brawl ? this.bcol.get(side)?.css ?? '#ffffff' : side === 'p' ? '#ffe080' : '#ffa0aa'; }
+  /** guild war: the team (alliance, index) a unit belongs to (a minion: its owner's) */
+  private squadOf(u: { id: string; minion?: { owner: string } }): { a: 0 | 1; j: number } | undefined { return gwSquadOf(u.minion ? u.minion.owner : u.id); }
+  private squadCol(u: { id: string; minion?: { owner: string } }): TeamCol | undefined { const q = this.gw ? this.squadOf(u) : undefined; return q ? GW_COLS[q.a][q.j % 3] : undefined; }
+  private squadYou(u: { id: string; minion?: { owner: string } }): boolean {
+    if (!this.gw) return false;
+    const q = this.squadOf(u);
+    return !!q && !!(q.a ? this.gw.b : this.gw.a).squads[q.j]?.you;
+  }
 
   /** the painted props this fight may use: the escort's wagon and the convoy's exit gate; on a painted backdrop the team
    *  banners beside a duel's two sides and braziers at the corners of the trial hall / city square */
@@ -307,7 +334,8 @@ export class IsoBattleScene extends Phaser.Scene {
         audio.play(win ? 'win' : 'loss', 0.3);
         const f = this.st.field;
         if (this.esc) { this.questResult(); this.time.delayedCall(3400, () => this.leave()); return; }
-        if (this.brawl) this.brawlBanner();
+        if (this.gw) this.gwBanner();
+        else if (this.brawl) this.brawlBanner();
         else if (this.pvp) this.winnerBanner();
         else this.banner(win ? 'ชนะ! เคลียร์ทุกคลื่น' : f.ended === 'time' ? 'หมดเวลา' : 'ทีมล้มทั้งหมด', `ล้มศัตรู ${f.kills}/${f.total} • ${Math.floor(this.st.time)} วินาที`, win ? '#ffe9a0' : '#ff8a8a');
         this.time.delayedCall(this.pvp ? 3200 : 2600, () => this.leave());
@@ -609,7 +637,8 @@ export class IsoBattleScene extends Phaser.Scene {
     const bw = Math.max(9, u.bw) * (u.boss ? 1.6 : 1.25);
     v.shadow.setVisible(true).setAlpha(1).setScale(RX(bw) / 30, RY(bw) / 14);
     // PvP: every unit wears its team's colour at its feet (a minion a darker one)
-    const col = this.pvp ? (u.minion ? this.tlo(u.side) : this.tc(u.side))
+    const sqc = this.squadCol(u);
+    const col = sqc ? (u.minion ? sqc.lo : sqc.hex) : this.pvp ? (u.minion ? this.tlo(u.side) : this.tc(u.side))
       : u.boss ? 0xff3a48 : u.elite ? 0xffc040 : u.side === 'p' && !u.minion ? KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a : u.side === 'p' ? 0x7fd0ff : 0;
     v.ring.setVisible(!!col).setTint(col || 0xffffff).setAlpha(this.pvp ? 1 : u.side === 'p' ? 0.85 : 0.9).setScale(RX(bw + 2) / 29, RY(bw + 2) / 13);
     if (u.elite) v.spr.setTint(0xffe8c0);
@@ -709,11 +738,12 @@ export class IsoBattleScene extends Phaser.Scene {
       const bx = Math.round(x - w / 2), by = Math.round(y - v.h - 4);
       bars.fillStyle(0x05040a, 0.9).fillRect(bx - 0.5, by - 0.5, w + 1, hh + 1);
       // PvP: the bar is the team's colour (gold / crimson), framed in it, so a glance tells the sides apart
-      const fill = this.pvp ? this.tc(v.side) : knight ? (pct > 0.5 ? 0x4fbf5c : pct > 0.25 ? 0xe0a830 : 0xd8403a) : v.elite ? 0xffb030 : 0xd8403a;
+      const sqc = this.gw ? this.squadCol(u) : undefined;
+      const fill = sqc ? sqc.hex : this.pvp ? this.tc(v.side) : knight ? (pct > 0.5 ? 0x4fbf5c : pct > 0.25 ? 0xe0a830 : 0xd8403a) : v.elite ? 0xffb030 : 0xd8403a;
       bars.fillStyle(fill, 1).fillRect(bx, by, Math.max(pct > 0 ? 0.5 : 0, w * pct), hh);
       if (this.pvp) bars.lineStyle(0.5, this.tlo(v.side), 1).strokeRect(bx - 1, by - 1, w + 2, hh + 2);
       // a brawl: the player's own knights carry a gold chevron over the bar (found at a glance in the crowd)
-      if (this.brawl && v.side === 'p' && knight) bars.fillStyle(0xffe080, 1).fillTriangle(x - 2.5, by - 4.5, x + 2.5, by - 4.5, x, by - 1.5).lineStyle(0.5, 0x2a1a06, 1).strokeTriangle(x - 2.5, by - 4.5, x + 2.5, by - 4.5, x, by - 1.5);
+      if (this.brawl && (this.gw ? this.squadYou(u) : v.side === 'p') && knight) bars.fillStyle(0xffe080, 1).fillTriangle(x - 2.5, by - 4.5, x + 2.5, by - 4.5, x, by - 1.5).lineStyle(0.5, 0x2a1a06, 1).strokeTriangle(x - 2.5, by - 4.5, x + 2.5, by - 4.5, x, by - 1.5);
       if (u.barrier > 0) bars.fillStyle(0x7ff3ff, 1).fillRect(bx, by + hh - 0.5, Math.min(w, w * u.barrier / u.maxHp), 0.5);
       if (v.elite) bars.lineStyle(0.5, 0xffd060, 1).strokeRect(bx - 1, by - 1, w + 2, hh + 2);
       if (knight && u.energy >= 100) bars.fillStyle(0xffd860, 1).fillRect(bx, by + hh + 0.5, w, 0.75);
@@ -950,11 +980,11 @@ export class IsoBattleScene extends Phaser.Scene {
         if (this.brawl) {
           // a brawl: the player's own fights show every blow (small ones merged into a running number); the other
           // teams' fights only their crits and big blows, so forty knights never bury the floor in numbers
-          const mine = v.side === 'p' || this.unit(e.source)?.side === 'p';
+          const mine = v.side === this.mySide || this.unit(e.source)?.side === this.mySide;
           const big = e.crit || !!e.heavy || (!!u && e.amount >= u.maxHp * 0.08);
           if (!mine && !big) break;
-          this.number(v, e.amount, e.dot || v.side === 'p' ? 'hurt' : e.crit ? 'crit' : 'white', big, !big, '', !big);
-          if (!e.dot && (big || v.side === 'p')) this.burst('spark', v.x, v.y - v.h * 0.5, this.tc(v.side), e.crit ? 14 : 9, 140, 0);
+          this.number(v, e.amount, e.dot || v.side === this.mySide ? 'hurt' : e.crit ? 'crit' : 'white', big, !big, '', !big);
+          if (!e.dot && (big || v.side === this.mySide)) this.burst('spark', v.x, v.y - v.h * 0.5, this.tc(v.side), e.crit ? 14 : 9, 140, 0);
           if (e.crit || e.heavy) audio.play(e.crit ? 'crit' : 'heavy', 0, 0.5);
           else if (mine && Math.random() < 0.2) audio.play('hit', 0, 0.35);
           break;
@@ -969,7 +999,7 @@ export class IsoBattleScene extends Phaser.Scene {
       }
       case 'heal': {
         const v = this.views.get(e.unit), u = this.unit(e.unit);
-        if (v && u && v.knight && e.amount >= u.maxHp * 0.03 && (!this.brawl || v.side === 'p')) this.number(v, e.amount, 'heal', false, true, '+', this.brawl);
+        if (v && u && v.knight && e.amount >= u.maxHp * 0.03 && (!this.brawl || v.side === this.mySide)) this.number(v, e.amount, 'heal', false, true, '+', this.brawl);
         break;
       }
       case 'status': {
@@ -979,12 +1009,12 @@ export class IsoBattleScene extends Phaser.Scene {
         const was = v.on.has(e.status);
         if (e.on) v.on.add(e.status); else v.on.delete(e.status);
         const w = STATUS_TH[e.status];
-        const loud = this.brawl ? v.side === 'p' : v.knight || v.boss || v.elite || e.status === 'stun' || Math.random() < 0.5;
+        const loud = this.brawl ? v.side === this.mySide : v.knight || v.boss || v.elite || e.status === 'stun' || Math.random() < 0.5;
         if (e.on && !was && w && loud) this.say(v, e.status, w[0], w[1]);
         break;
       }
       case 'resist': { const v = this.views.get(e.unit); if (v) this.say(v, 'resist', 'ต้านทาน', '#bfe8ff'); break; }
-      case 'miss': { const v = this.views.get(e.unit); if (v && v.knight && (!this.brawl || v.side === 'p')) this.say(v, 'miss', 'หลบ', '#d8e0f0'); break; }
+      case 'miss': { const v = this.views.get(e.unit); if (v && v.knight && (!this.brawl || v.side === this.mySide)) this.say(v, 'miss', 'หลบ', '#d8e0f0'); break; }
       case 'deathsdoor': { const v = this.views.get(e.unit); if (v) this.say(v, 'dd', 'ประตูมรณะ!', '#ffd060', true); break; }
       case 'undying': { const v = this.views.get(e.unit); if (v) this.say(v, 'ud', 'ไม่ยอมล้ม!', '#ffb0a0', true); break; }
       case 'break': if (e.pct >= 100) { const v = this.views.get(e.unit); if (v) this.say(v, 'brk', 'แตก!', '#fff0a0', true); } break;
@@ -994,7 +1024,7 @@ export class IsoBattleScene extends Phaser.Scene {
         if (v?.knight) {
           // PvP: a knight down is injured, not dead; the ring in its team's colour
           if (this.pvp) this.burst('ring', v.x, v.y, this.tc(v.side), 26, 420, 1);
-          this.say(v, 'down', this.pvp && (!this.brawl || v.side === 'p') ? 'ล้ม! (บาดเจ็บ)' : 'ล้ม!', this.brawl ? this.tcss(v.side) : this.pvp ? (v.side === 'p' ? '#ffd27a' : '#ff8a96') : '#ff6a6a', !this.brawl || v.side === 'p');
+          this.say(v, 'down', this.pvp && (!this.brawl || v.side === this.mySide) ? 'ล้ม! (บาดเจ็บ)' : 'ล้ม!', this.brawl ? this.tcss(v.side) : this.pvp ? (v.side === 'p' ? '#ffd27a' : '#ff8a96') : '#ff6a6a', !this.brawl || v.side === this.mySide);
           audio.play('death');
         }
         if (v?.boss) { this.cameras.main.shake(220, 0.008); audio.play('boom'); }
@@ -1015,10 +1045,10 @@ export class IsoBattleScene extends Phaser.Scene {
         if (!u || !v) break;
         const sk = skillOf(u, e.skill);
         if (e.ultimate && v.knight) {
-          this.say(v, 'ult', SKILL_TH[e.skill] ?? sk?.nameTh ?? sk?.name ?? '', this.pvp ? this.tcss(v.side) : '#ffe080', !this.brawl || v.side === 'p');
+          this.say(v, 'ult', SKILL_TH[e.skill] ?? sk?.nameTh ?? sk?.name ?? '', this.pvp ? this.tcss(v.side) : '#ffe080', !this.brawl || v.side === this.mySide);
           this.burst('shock', v.x, v.y, this.pvp ? this.tc(v.side) : KIT_PAL[asFamily(CLASSES[u.defId]?.family)].a, 46, 520, 1);
           audio.play('ultimate', 0, 0.6);
-        } else if (e.skill !== u.basic && v.knight && sk && (!this.brawl || v.side === 'p')) {
+        } else if (e.skill !== u.basic && v.knight && sk && (!this.brawl || v.side === this.mySide)) {
           if (Math.random() < 0.5) this.say(v, 'sk', SKILL_TH[e.skill] ?? sk.nameTh ?? sk.name, '#cfe0ff');
         }
         break;
@@ -1203,6 +1233,7 @@ export class IsoBattleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ plates and banners (UI camera, 1280x720)
   private buildPlates() {
+    if (this.gw) return this.buildGwStandings();
     if (this.brawl) return this.buildStandings();
     if (this.pvp) return this.buildTug();
     if (this.esc) return this.buildQuestPlates();
@@ -1218,6 +1249,7 @@ export class IsoBattleScene extends Phaser.Scene {
   }
 
   private updatePlates() {
+    if (this.gw) return this.updateGwStandings();
     if (this.brawl) return this.updateStandings();
     if (this.pvp) return this.updateTug();
     if (this.esc) return this.updateQuestPlates();
@@ -1430,7 +1462,7 @@ export class IsoBattleScene extends Phaser.Scene {
   /** the result is already fixed by the seed: run it to the end now and hand over */
   private skip() {
     if (this.leaving) return;
-    if (!this.init0.pvp?.replay && !this.init0.brawl?.replay && this.st.phase !== 'done') fieldSimulate(this.st, FIELD.limit + 10);
+    if (!this.init0.pvp?.replay && !this.init0.brawl?.replay && !this.init0.guild?.replay && this.st.phase !== 'done') fieldSimulate(this.st, FIELD.limit + 10);
     this.leave();
   }
 
@@ -1451,13 +1483,13 @@ export class IsoBattleScene extends Phaser.Scene {
       const a = rimAngle(b.slots[i], b.sides.length, b.rot);
       const fx = c + Math.cos(a) * 246, fy = c + Math.sin(a) * 246;
       const x = Math.round(SX(fx, fy)), y = Math.round(SY(fx, fy));
-      const big = sd === 'p', h = big ? 30 : 24, fw = big ? 13 : 10, fh = big ? 9 : 7;
+      const big = sd === this.mySide, h = big ? 30 : 24, fw = big ? 13 : 10, fh = big ? 9 : 7;
       g.fillStyle(0x000000, 0.35).fillEllipse(x, y, 8, 3);
       g.fillStyle(0x1a1410, 1).fillRect(x - 1, y - h, 2, h);
       g.fillStyle(0xc79a3e, 1).fillRect(x - 1.5, y - h - 2, 3, 2);
       g.fillStyle(this.tc(sd), 1).fillPoints([{ x: x + 1, y: y - h }, { x: x + 1 + fw, y: y - h }, { x: x + 1 + fw - 3, y: y - h + fh / 2 }, { x: x + 1 + fw, y: y - h + fh }, { x: x + 1, y: y - h + fh }] as Phaser.Math.Vector2[], true);
       g.lineStyle(0.75, this.tlo(sd), 1).strokePoints([{ x: x + 1, y: y - h }, { x: x + 1 + fw, y: y - h }, { x: x + 1 + fw - 3, y: y - h + fh / 2 }, { x: x + 1 + fw, y: y - h + fh }, { x: x + 1, y: y - h + fh }] as Phaser.Math.Vector2[], true);
-      if (big) g.fillStyle(0x2a1a06, 1).fillTriangle(x + 4, y - h + fh / 2 + 1.5, x + 8, y - h + fh / 2 + 1.5, x + 6, y - h + 1.5);
+      if (big && !this.gw) g.fillStyle(0x2a1a06, 1).fillTriangle(x + 4, y - h + fh / 2 + 1.5, x + 8, y - h + fh / 2 + 1.5, x + 6, y - h + 1.5);
     });
     g.setDepth(-950);
   }
@@ -1530,6 +1562,7 @@ export class IsoBattleScene extends Phaser.Scene {
       let sx = 0, n = 0, top = Infinity;
       for (const u of this.st.units) {
         if (u.side !== tag.side || !u.alive || u.minion) continue;
+        if (tag.sq !== undefined && this.squadOf(u)?.j !== tag.sq) continue;
         const v = this.views.get(u.id);
         if (!v || v.dead) continue;
         sx += v.x; n++; top = Math.min(top, v.y - v.h - 12);
@@ -1582,6 +1615,91 @@ export class IsoBattleScene extends Phaser.Scene {
     const t = this.add.text(W / 2, cy - 16, `🏆 ${teams[ix]?.name ?? ''} ชนะศึกตะลุมบอน!`, { fontFamily: FONT, fontSize: '40px', fontStyle: '700', color: this.tcss(win), stroke: '#04060e', strokeThickness: 7 }).setOrigin(0.5);
     const how = this.st.field.ended === 'time' ? `หมดเวลา — จัดอันดับตามพลังชีวิต` : 'ทีมสุดท้ายที่ยืนอยู่';
     const s = this.add.text(W / 2, cy + 28, `${how} • คุณได้อันดับ ${mine} จาก ${order.length} • ผู้ที่ล้มบาดเจ็บ ไม่มีใครตาย`, { fontFamily: FONT, fontSize: '20px', color: '#d8dcea', stroke: '#04060e', strokeThickness: 5 }).setOrigin(0.5);
+    const objs = [g, t, s];
+    this.ui.add(objs);
+    for (const o of objs) o.setAlpha(0);
+    this.tweens.add({ targets: objs, alpha: 1, duration: 200 / Math.max(1, this.speed) });
+  }
+
+  // ------------------------------------------------------------------ guild war: team tags, the standings plate, the result
+  /** a tag over each team ("[TAG] name"), the plate: alliance A on the top row, B below, three teams each */
+  private buildGwStandings() {
+    const W = this.scale.width, H = this.scale.height, gw = this.gw!;
+    const st = (col: string, size: number, bold = true) => ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: bold ? '700' : '400', color: col, stroke: '#04060e', strokeThickness: 4 });
+    const rows: Phaser.GameObjects.Text[] = [];
+    const cw = Math.min(250, (W - 300) / 3), x0 = (W - cw * 3) / 2 + 60;
+    ([gw.a, gw.b] as GwSide[]).forEach((al, a) => {
+      const sd: Side = a ? 'f1' : 'p';
+      al.squads.forEach((q, j) => {
+        const c = GW_COLS[a][j % 3];
+        const t = this.add.text(0, 0, `${q.you ? '★ ' : ''}[${al.tag}] ${clip(q.name, 12)}`, { ...st(c.css, q.you ? 16 : 13), ...(q.you ? { backgroundColor: '#1a1208d0', padding: { x: 5, y: 2 } } : {}) })
+          .setOrigin(0.5, 1).setVisible(false);
+        this.ui.add(t);
+        this.tags.push({ side: sd, t, y: 0, sq: j });
+        rows.push(this.add.text(x0 + j * cw + 22, H - 86 + a * 40, '', st(c.css, 14)).setOrigin(0, 0));
+      });
+      rows.push(this.add.text(x0 - 12, H - 84 + a * 40, `[${al.tag}]`, st(GW_COLS[a][0].css, 16)).setOrigin(1, 0));
+    });
+    this.plate = this.add.graphics();
+    this.ui.add(this.plate);
+    this.ui.add(rows);
+    this.stand = { rows, sig: rows.map(() => '') };
+    const label = gw.replay ? '✕ ออกจากภาพย้อนหลัง' : '⏭ ข้ามไปดูผล';
+    const skip = this.add.text(W - 14, 56 + 92, label, { fontFamily: FONT, fontSize: '18px', color: '#f0e6c8', backgroundColor: '#141d38', padding: { x: 10, y: 6 } })
+      .setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    skip.on('pointerdown', () => this.skip());
+    this.ui.add(skip);
+  }
+  private updateGwStandings() {
+    const W = this.scale.width, H = this.scale.height, gw = this.gw!;
+    const cw = Math.min(250, (W - 300) / 3), x0 = (W - cw * 3) / 2 + 60;
+    const g = this.plate.clear();
+    const left = x0 - 90, top = H - 92;
+    g.fillStyle(0x04060e, 0.8).fillRoundedRect(left, top, cw * 3 + 110, 86, 8);
+    g.lineStyle(1.5, 0xc79a3e, 0.7).strokeRoundedRect(left, top, cw * 3 + 110, 86, 8);
+    let k = 0;
+    ([gw.a, gw.b] as GwSide[]).forEach((al, a) => {
+      al.squads.forEach((q, j) => {
+        let up = 0, all = 0, hp = 0, max = 0;
+        for (const u of this.st.units) {
+          if (u.minion || !u.knightUuid) continue;
+          const s = gwSquadOf(u.id);
+          if (!s || s.a !== a || s.j !== j) continue;
+          all++; if (u.alive) up++; hp += Math.max(0, u.hp); max += u.maxHp;
+        }
+        const c = GW_COLS[a][j % 3];
+        const x = x0 + j * cw, y = top + 6 + a * 40;
+        const s = `${clip(q.name, 10)}  ${up}/${all}`;
+        const t = this.stand!.rows[k];
+        if (this.stand!.sig[k] !== s) { this.stand!.sig[k] = s; t.setText(s); }
+        t.setAlpha(up ? 1 : 0.5);
+        k++;
+        if (q.you) g.fillStyle(0xf0c860, 0.16).fillRect(x - 4, y - 2, cw - 4, 38);
+        g.fillStyle(c.hex, up ? 1 : 0.4).fillRect(x + 4, y + 4, 10, 16);
+        g.fillStyle(0x1a1420, 1).fillRect(x + 22, y + 26, cw - 40, 5);
+        g.fillStyle(c.hex, 1).fillRect(x + 22, y + 26, (cw - 40) * (max ? hp / max : 0), 5);
+      });
+      k++; // the alliance's tag label
+    });
+    this.updateTags();
+  }
+  /** the end: the winning guild in its alliance colour, how, and what it means (the castle / practice) */
+  private gwBanner() {
+    const gw = this.gw!;
+    const order = brawlOrder(this.st);
+    const wa = order[0] === 'p' ? 0 : 1, al = wa ? gw.b : gw.a;
+    this.bannerQ = [];
+    for (const tg of this.tags) tg.t.setVisible(false);
+    const W = this.scale.width, cy = 176;
+    const c = GW_COLS[wa][0];
+    const g = this.add.graphics();
+    g.fillStyle(0x04060e, 0.84).fillRect(0, cy - 56, W, 112);
+    g.fillStyle(c.hex, 1).fillRect(0, cy - 56, W, 3).fillRect(0, cy + 53, W, 3);
+    const mine = al.mine ? ' (กิลด์ของคุณ)' : '';
+    const t = this.add.text(W / 2, cy - 16, `🏆 [${al.tag}] ${al.name} ชนะ!${mine}`, { fontFamily: FONT, fontSize: '38px', fontStyle: '700', color: c.css, stroke: '#04060e', strokeThickness: 7 }).setOrigin(0.5);
+    const how = this.st.field.ended === 'time' ? 'หมดเวลา — ตัดสินด้วยพลังชีวิตที่เหลือ' : 'อีกฝ่ายล้มทั้งหมด';
+    const what = gw.practice ? 'ศึกซ้อม: ไม่มีรางวัล ไม่มีบาดเจ็บ' : gw.castle ? 'ศึกตัดสินปราสาท • ผู้ที่ล้มบาดเจ็บ ไม่มีใครตาย' : 'ผู้ที่ล้มบาดเจ็บ ไม่มีใครตาย';
+    const s = this.add.text(W / 2, cy + 28, `${how} • ${what}`, { fontFamily: FONT, fontSize: '20px', color: '#d8dcea', stroke: '#04060e', strokeThickness: 5 }).setOrigin(0.5);
     const objs = [g, t, s];
     this.ui.add(objs);
     for (const o of objs) o.setAlpha(0);

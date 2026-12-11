@@ -13,6 +13,7 @@ import { registerState } from './state.js';
 import { registerSocial, socialHousekeeping } from './social.js';
 import { Pool } from './pool.js';
 import { tourneyTick } from './tourney.js';
+import { guildWarTick, registerGuildChat } from './guild.js';
 import { runToEnd } from './verify.js';
 import { hashIp } from './tokens.js';
 import { signal } from './ledger.js';
@@ -141,6 +142,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   registerSave(app, db, cfg);
   registerState(app, db, cfg, engine, ipHashOf as never);
   registerSocial(app, db, ipHashOf as never);
+  registerGuildChat(app, db);
   client = await registerStatic(app, cfg.publicDir, cfg.publicFallbackDirs);
 
   // housekeeping every 15 minutes: expired sessions / transfer codes, and stored command answers past their
@@ -169,6 +171,20 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
       tourneyTick(db, Date.now(), engine.verify).then(r => { if (r.built.length || r.crowned.length) app.log.info({ msg: 'tourney', ...r }); })
         .catch(e => app.log.error({ msg: 'tourney tick failed', err: String(e) })).finally(() => { busy = false; });
     };
+    // ศึกชิงปราสาท (src/guild.ts): lock, fight (one battle at a time on the worker pool, with a longer time limit than a
+    // player's fight: 30 knights), settle. Its own busy flag: a war being fought never holds up the tournament's tick.
+    let warBusy = false;
+    const warVerify = pool ? (s: BattleState) => pool.run<BattleState>(s, 30_000) : engine.verify;
+    const warTick = () => {
+      if (warBusy) return;
+      warBusy = true;
+      guildWarTick(db, Date.now(), warVerify).then(r => { if (r.locked.length || r.fought || r.settled.length) app.log.info({ msg: 'guild war', ...r }); })
+        .catch(e => app.log.error({ msg: 'guild war tick failed', err: String(e) })).finally(() => { warBusy = false; });
+    };
+    const wt = setInterval(warTick, 60_000);
+    wt.unref();
+    setTimeout(warTick, 8_000).unref();
+    app.addHook('onClose', async () => { clearInterval(wt); });
     const tt = setInterval(tick, 60_000);
     tt.unref();
     setTimeout(tick, 5_000).unref();

@@ -12,6 +12,8 @@
  *   chat-mute <account> <minutes> "<reason>"   chat-unmute <account>
  *   chat-delete <message-id> [--all]   hide a message (--all: every message of its author from the last 24 h)
  *   chat-reports [--hours H] [--limit N]       chat-log <account> [n]
+ *   guild <guild-id>                  a guild: row, members, requests, recent log, the castle
+ *   guild-rename <guild-id> "<name>" [TAG]     guild-disband <guild-id> "<reason>"
  * Output is JSON (pipe through `jq` to read it comfortably).
  */
 import Database from 'better-sqlite3';
@@ -20,8 +22,9 @@ import { loadConfig } from './config.js';
 import { migrate } from './db.js';
 import { accountInfo, ban, banIp, ledger, signals, unban, unbanIp } from './adminOps.js';
 import { chatDelete, chatLog, chatMute, chatReports, chatUnmute } from './social.js';
+import { adminGuildDisband, adminGuildInfo, adminGuildRename } from './guild.js';
 
-const USAGE = 'usage: admin ban <account> "<reason>" [--ip] | unban <account> [note] | ban-ip <hash> "<reason>" | unban-ip <hash> | account <account> | ledger <account> [n] | signals [--account A] [--kind K] [--hours H] [--limit N] | chat-mute <account> <minutes> "<reason>" | chat-unmute <account> | chat-delete <id> [--all] | chat-reports [--hours H] [--limit N] | chat-log <account> [n]';
+const USAGE = 'usage: admin ban <account> "<reason>" [--ip] | unban <account> [note] | ban-ip <hash> "<reason>" | unban-ip <hash> | account <account> | ledger <account> [n] | signals [--account A] [--kind K] [--hours H] [--limit N] | chat-mute <account> <minutes> "<reason>" | chat-unmute <account> | chat-delete <id> [--all] | chat-reports [--hours H] [--limit N] | chat-log <account> [n] | guild <id> | guild-rename <id> "<name>" [TAG] | guild-disband <id> "<reason>"';
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -53,6 +56,9 @@ export function runAdmin(argv: string[], db: Database.Database): unknown {
       return chatReports(db, h ? Date.now() - Number(h) * 3_600_000 : 0, Number(flag(a, '--limit') ?? 50));
     }
     case 'chat-log': if (!a[0]) throw new Error(USAGE); return chatLog(db, a[0], Number(a[1] ?? 50));
+    case 'guild': if (!(Number(a[0]) > 0)) throw new Error(USAGE); return adminGuildInfo(db, Number(a[0]));
+    case 'guild-rename': if (!(Number(a[0]) > 0) || !a[1]) throw new Error(USAGE); return adminGuildRename(db, Number(a[0]), a[1], a[2]);
+    case 'guild-disband': if (!(Number(a[0]) > 0) || !a[1]) throw new Error(USAGE); return adminGuildDisband(db, Number(a[0]), a[1]);
     default: throw new Error(USAGE);
   }
 }

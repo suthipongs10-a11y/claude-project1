@@ -435,6 +435,110 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX brawl_teams_hash ON brawl_teams(hash);
   `,
+  // 9: กิลด์ and ศึกชิงปราสาท (src/guild.ts, docs/GUILD_TH.md). Additive only.
+  `
+  CREATE TABLE guilds (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL,
+    name_key    TEXT UNIQUE,                      -- lower-case name; NULL once disbanded (the name is free again)
+    tag         TEXT NOT NULL,
+    tag_key     TEXT UNIQUE,                      -- NULL once disbanded
+    emblem      TEXT NOT NULL,                    -- JSON {s, c1, c2}: crest shape, field and trim colour indexes
+    notice      TEXT NOT NULL DEFAULT '',
+    open        INTEGER NOT NULL DEFAULT 0,       -- 1 = anyone may join without a request
+    created_at  INTEGER NOT NULL,
+    created_by  TEXT,
+    disbanded_at INTEGER,
+    war_w       INTEGER NOT NULL DEFAULT 0,
+    war_l       INTEGER NOT NULL DEFAULT 0,
+    castles     INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE guild_members (
+    account_id  TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    guild_id    INTEGER NOT NULL REFERENCES guilds(id),
+    role        TEXT NOT NULL,                    -- leader | officer | member
+    joined_at   INTEGER NOT NULL,
+    power       INTEGER NOT NULL DEFAULT 0        -- the member's formation power when last seen (shown in the list)
+  );
+  CREATE INDEX guild_members_guild ON guild_members(guild_id, role);
+  CREATE TABLE guild_requests (
+    guild_id    INTEGER NOT NULL REFERENCES guilds(id),
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    at          INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, account_id)
+  );
+  CREATE INDEX guild_requests_account ON guild_requests(account_id);
+  CREATE TABLE guild_cooldowns (account_id TEXT PRIMARY KEY, until INTEGER NOT NULL);
+  CREATE TABLE guild_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id    INTEGER NOT NULL,
+    ts          INTEGER NOT NULL,
+    kind        TEXT NOT NULL,                    -- create | join | request | reject | leave | kick | ban | promote | demote | transfer | succession | notice | disband | admin-rename
+    account_id  TEXT,
+    detail      TEXT
+  );
+  CREATE INDEX guild_log_guild ON guild_log(guild_id, ts);
+  CREATE INDEX guild_log_account ON guild_log(account_id, kind, ts);
+  CREATE TABLE guild_war_entries (
+    wid         INTEGER NOT NULL,
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    guild_id    INTEGER NOT NULL,
+    sheet       TEXT NOT NULL,                    -- JSON sheet of five knight uuids (snapshotted at the lock)
+    power       INTEGER NOT NULL,
+    h           TEXT,                             -- arena_snaps hash: at sign-up (shown), replaced at the lock
+    at          INTEGER NOT NULL,
+    dropped     TEXT,                             -- why the team did not make it at the lock
+    PRIMARY KEY (wid, account_id)
+  );
+  CREATE INDEX guild_war_entries_guild ON guild_war_entries(wid, guild_id);
+  CREATE TABLE guild_wars (
+    wid         INTEGER PRIMARY KEY,
+    draw        TEXT NOT NULL,                    -- JSON: guilds, teams (snapshot hash + owner), bracket, holder
+    locked_at   INTEGER NOT NULL,
+    settled_at  INTEGER,
+    castle_gid  INTEGER,
+    castle_how  TEXT
+  );
+  CREATE TABLE guild_war_snaps (wid INTEGER NOT NULL, hash TEXT NOT NULL, PRIMARY KEY (wid, hash));
+  CREATE TABLE guild_war_battles (
+    wid         INTEGER NOT NULL,
+    r           INTEGER NOT NULL,
+    i           INTEGER NOT NULL,
+    data        TEXT NOT NULL,                    -- JSON WarBattle (core/guildWar.ts)
+    ms          INTEGER,
+    at          INTEGER NOT NULL,
+    PRIMARY KEY (wid, r, i)
+  );
+  CREATE TABLE guild_war_dues (
+    wid         INTEGER NOT NULL,
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    guild_id    INTEGER,
+    wins        INTEGER NOT NULL,
+    holds       INTEGER NOT NULL,
+    fought      INTEGER NOT NULL,                 -- 1 = a member of a guild that fought: paid a reward
+    injured     TEXT NOT NULL,                    -- JSON knight uuids of this account that fell
+    paid_at     INTEGER,
+    got         TEXT,
+    PRIMARY KEY (wid, account_id)
+  );
+  CREATE INDEX guild_war_dues_open ON guild_war_dues(account_id, paid_at);
+  CREATE TABLE guild_castle (id INTEGER PRIMARY KEY CHECK (id = 1), guild_id INTEGER, wid INTEGER, since INTEGER, how TEXT);
+  CREATE TABLE guild_castle_hall (wid INTEGER PRIMARY KEY, guild_id INTEGER NOT NULL, name TEXT NOT NULL, tag TEXT NOT NULL, emblem TEXT NOT NULL, at INTEGER NOT NULL, how TEXT NOT NULL);
+  CREATE TABLE guild_stipends (account_id TEXT NOT NULL, day INTEGER NOT NULL, guild_id INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (account_id, day));
+  CREATE TABLE guild_chat (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id    INTEGER NOT NULL,
+    ts          INTEGER NOT NULL,
+    account_id  TEXT,
+    pub         TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    text        TEXT NOT NULL,
+    cid         TEXT,
+    deleted_at  INTEGER
+  );
+  CREATE INDEX guild_chat_guild ON guild_chat(guild_id, id);
+  CREATE INDEX guild_chat_account ON guild_chat(account_id, ts);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

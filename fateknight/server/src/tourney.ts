@@ -21,7 +21,8 @@
 import type { CmdDef, Outcome, PreCtx } from './commands.js';
 import type { DB } from './db.js';
 import { arr, id, int, none, nullable, obj, oneOf, type Check } from './schema.js';
-import { A, GA, GI, GT, TN } from './shared.js';
+import { createHash } from 'node:crypto';
+import { A, GA, GI, GT, GW, TN } from './shared.js';
 import type { ArenaSnap, BattleState, Profile, Sheet } from './shared.js';
 import { arenaRow, getSnap, putSnap } from './arena.js';
 import { postSystem } from './social.js';
@@ -131,6 +132,13 @@ export function titlesByPub(db: DB): Map<string, string[]> {
   for (const tier of TN.TIERS) {
     const r = db.prepare('SELECT pub, title FROM tourney_champions WHERE tier = ? ORDER BY n DESC LIMIT 1').get(tier) as { pub: string; title: string } | undefined;
     if (r) out.set(r.pub, [...(out.get(r.pub) ?? []), r.title]);
+  }
+  // ศึกชิงปราสาท (src/guild.ts): every member of the guild holding the castle (after the tournament titles)
+  const rows = db.prepare(`SELECT m.account_id, a.pub FROM guild_castle c JOIN guilds g ON g.id = c.guild_id AND g.disbanded_at IS NULL
+    JOIN guild_members m ON m.guild_id = g.id LEFT JOIN arena_players a ON a.account_id = m.account_id WHERE c.id = 1`).all() as { account_id: string; pub: string | null }[];
+  for (const r of rows) {
+    const pub = r.pub ?? 't:' + createHash('sha256').update('tower|' + r.account_id).digest('base64url').slice(0, 16); // social.ts pubOf
+    out.set(pub, [...(out.get(pub) ?? []), GW.WAR.title]);
   }
   return out;
 }

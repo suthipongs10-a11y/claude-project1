@@ -21,6 +21,7 @@ export * as GB from '../../game/src/game/brawl';
 export * as BR from '../../game/src/core/brawl';
 export * as GT from '../../game/src/game/tourney';
 export * as TN from '../../game/src/core/tourney';
+export * as GW from '../../game/src/core/guildWar';
 export * as FF from '../../game/src/core/field/field';
 export * as B from '../../game/src/core/battle';
 export * as QB from '../../game/src/core/questBattle';

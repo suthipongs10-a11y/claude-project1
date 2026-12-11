@@ -5,6 +5,7 @@
 import type { DB } from './db.js';
 import { ledgerOf, writeLedger } from './ledger.js';
 import { openHolds } from './escrow.js';
+import { guildOnBan } from './guild.js';
 
 export interface AccountRow { id: string; kind: string; created_at: number; last_seen: number; banned: number; ban_reason: string | null; banned_at: number | null; ip_hash: string | null }
 const account = (db: DB, id: string) => db.prepare('SELECT id, kind, created_at, last_seen, banned, ban_reason, banned_at, ip_hash FROM accounts WHERE id = ?').get(id) as AccountRow | undefined;
@@ -18,10 +19,12 @@ export function ban(db: DB, id: string, reason: string, opts: { ip?: boolean; no
     db.prepare('UPDATE accounts SET banned = 1, ban_reason = ?, banned_at = ? WHERE id = ?').run(reason, now, id);
     // signed-in devices are cut off at once (requireAccount also refuses banned accounts)
     const sessions = db.prepare('DELETE FROM sessions WHERE account_id = ?').run(id).changes;
+    // out of its guild at once (a leader's guild passes to the next in line; alone, it is disbanded)
+    const guild = guildOnBan(db, id, now).guild;
     let ip: string | undefined;
     if (opts.ip && a.ip_hash) { banIp(db, a.ip_hash, `with account ${id}: ${reason}`, now); ip = a.ip_hash; }
     writeLedger(db, { account: id, cmd: 'admin:ban', ok: true, note: reason, args: { ip: !!ip }, ts: now });
-    return { id, banned: true, reason, sessionsClosed: sessions, ipBanned: ip ?? null };
+    return { id, banned: true, reason, sessionsClosed: sessions, ipBanned: ip ?? null, leftGuild: guild };
   })();
 }
 
