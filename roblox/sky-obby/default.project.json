@@ -1,0 +1,26 @@
+{
+  "name": "sky-obby",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" }
+      }
+    },
+    "Workspace": {
+      "$properties": { "FallenPartsDestroyHeight": -60 }
+    },
+    "Lighting": {
+      "$properties": { "ClockTime": 15, "Brightness": 2.5 }
+    },
+    "Players": {
+      "$properties": { "RespawnTime": 1.5 }
+    }
+  }
+}

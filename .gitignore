@@ -14,3 +14,6 @@ _backups/
 # ไฟล์ชั่วคราว
 *.zip
 __pycache__/
+
+# Roblox build output
+roblox/*/build/
