@@ -6,7 +6,7 @@ import { rimAngle } from '../core/field/brawl';
 import { gwSquadOf } from '../core/field/guildwar';
 import { CLASSES, ENEMIES, SKILLS, type SkillMotion } from '../core/data';
 import { brawlOrder, FIELD, fieldAdvance, fieldSimulate, type FieldEvent, type FieldState, type Zone } from '../core/field/field';
-import { LEAGUES } from '../core/arena';
+import { LEAGUES, timeoutText } from '../core/arena';
 import { colosseumTorches, paintColosseum, paintRoyalBox } from './colosseum';
 import type { Shape } from '../core/field/shapes';
 import { UI_FONT_STACK } from '../ui/font';
@@ -211,6 +211,8 @@ export class IsoBattleScene extends Phaser.Scene {
   private bossF?: { id: string; parts: Phaser.GameObjects.GameObject[] };
   private bannerQ: [string, string, string, string?][] = [];
   private bannerUntil = 0;
+  /** PvP sudden death (BattleEvent 'sudden'): the line under the top HUD while it lasts */
+  private sdT?: Phaser.GameObjects.Text;
   private leaving = false;
   private pvp = false;
   /** a brawl: each side's colour and team index; the name tags, the standings plate */
@@ -233,7 +235,7 @@ export class IsoBattleScene extends Phaser.Scene {
 
   init(data: IsoInit) {
     this.init0 = data;
-    this.bannerQ = []; this.bannerUntil = 0; this.leaving = false;
+    this.bannerQ = []; this.bannerUntil = 0; this.leaving = false; this.sdT = undefined;
     this.gw = data.guild && data.state.field.brawl ? data.guild : undefined;
     this.brawl = (!!data.brawl || !!this.gw) && !!data.state.field.brawl;
     this.mySide = this.gw ? (this.gw.b.mine ? 'f1' : this.gw.a.mine ? 'p' : 'none' as Side) : 'p';
@@ -1292,6 +1294,16 @@ export class IsoBattleScene extends Phaser.Scene {
         // a brawl's bloodlust: called out when it starts and when it peaks
         if (this.brawl && (e.pct <= 15 || e.pct >= 150)) { this.banner(`คลั่งเลือด +${e.pct}%`, e.pct >= 150 ? 'ถึงขีดสุดแล้ว' : 'ทุกทีมตีแรงขึ้นเรื่อย ๆ', '#ff7a6a'); audio.play('phase', 0, 0.5); }
         break;
+      case 'sudden': {
+        // PvP sudden death: a banner at each step and a standing line (presentation only)
+        this.banner(e.step === 1 ? 'ช่วงชี้ขาด!' : `ช่วงชี้ขาด ขั้น ${e.step}`, `เกราะเหลือ ${e.def}% • ฮีลและโล่เหลือ ${e.heal}%`, '#ffb08a');
+        const txt = `ช่วงชี้ขาด ขั้น ${e.step} — เกราะ ${e.def}% • ฮีล/โล่ ${e.heal}%`;
+        if (!this.sdT) {
+          this.sdT = this.add.text(this.scale.width / 2, 142, txt, { fontFamily: FONT, fontSize: '17px', color: '#ffb08a', fontStyle: '600', stroke: '#04060e', strokeThickness: 4 }).setOrigin(0.5);
+          this.ui.add(this.sdT);
+        } else this.sdT.setText(txt);
+        break;
+      }
       case 'dive': case 'pull': {
         const v = this.views.get(e.unit);
         if (v) { const nx = SX(e.toX, e.toY), ny = SY(e.toX, e.toY); v.jx += SX(e.fromX, e.fromY) - nx; v.jy += SY(e.fromX, e.fromY) - ny; v.x = nx; v.y = ny; }
@@ -1856,7 +1868,7 @@ export class IsoBattleScene extends Phaser.Scene {
     const pv = this.init0.pvp!, p = this.st.pvp;
     const win = this.st.result === 'win';
     const who = win ? pv.a.name : pv.d.name;
-    const how = p?.end === 'ko' ? 'โค่นอีกฝ่ายล้มทั้งทีม' : `หมดเวลา — พลังชีวิตเหลือ ${Math.round((p?.a ?? 0) * 100)}% ต่อ ${Math.round((p?.b ?? 0) * 100)}%`;
+    const how = p?.end === 'ko' ? 'โค่นอีกฝ่ายล้มทั้งทีม' : timeoutText(Math.round(this.st.field.limit), p ?? {});
     // a plate that stays until the scene hands over (the queued banners fade too fast to read at x3)
     this.bannerQ = [];
     const W = this.scale.width, H = this.scale.height, cy = H * 0.42;
@@ -1868,7 +1880,7 @@ export class IsoBattleScene extends Phaser.Scene {
     const head = tn ? (tn.final ? `♛ ${who} คว้าแชมป์!` : `${who} ผ่านเข้ารอบต่อไป!`) : `🏆 ${who} ชนะ!`;
     if (tn?.final) g.fillStyle(0xf0c860, 1).fillRect(0, cy - 46, W, 1).fillRect(0, cy + 45, W, 1);
     const t = this.add.text(W / 2, cy - 14, head, { fontFamily: FONT, fontSize: '42px', fontStyle: '700', color: win ? '#ffe9a0' : '#ffb0b8', stroke: '#04060e', strokeThickness: 7 }).setOrigin(0.5);
-    const s = this.add.text(W / 2, cy + 28, `${how} • ผู้ที่ล้มบาดเจ็บ ไม่มีใครตาย`, { fontFamily: FONT, fontSize: '20px', color: '#d8dcea', stroke: '#04060e', strokeThickness: 5 }).setOrigin(0.5);
+    const s = this.add.text(W / 2, cy + 28, `${how} • ผู้ที่ล้มบาดเจ็บ ไม่มีใครตาย`, { fontFamily: FONT, fontSize: '20px', color: '#d8dcea', stroke: '#04060e', strokeThickness: 5, align: 'center', wordWrap: { width: W - 40 } }).setOrigin(0.5, 0.3);
     const objs = [g, t, s];
     this.ui.add(objs);
     for (const o of objs) o.setAlpha(0);

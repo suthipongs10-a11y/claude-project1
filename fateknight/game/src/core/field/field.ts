@@ -16,7 +16,7 @@
  * Nothing here touches a profile: a field fight is a self-contained state (the tester entry, game/isoTrial.ts).
  */
 import {
-  DT, STATUS_SEC, addStatus, chooseSkill, dismiss, flyProjectiles, foeUnit, has, hpPct, hpShare, isHostile, knightUnit, knights, lanePick, living,
+  DT, PVP_RULES, hpPct, preyOf, shadowDive, STATUS_SEC, addStatus, chooseSkill, pvpVerdict, suddenDeath, dismiss, flyProjectiles, foeUnit, has, hpShare, isHostile, knightUnit, knights, lanePick, living,
   moveSpeed, phaseCheck, resolveAction, skillOf, startAction, stir, upkeep, withGeo,
   type BattleEvent, type BattleState, type Geo, type PartyMember, type Side, type Unit,
 } from '../battle';
@@ -250,6 +250,8 @@ function engage(s: BattleState, u: Unit): Unit | undefined {
   const g = isKnight(u) ? guarded(s) : undefined;
   if (g) return engageGuarding(s, u, g);
   if ((s as FieldState).field?.brawl) return engageBrawl(s, u);
+  // an assassin hunts the back line (battle.ts ARCH)
+  if (u.arch === 'assassin') { const p = preyOf(s, u, e => e.role === 'ranged' || e.role === 'healer'); if (p) return p; }
   let best: Unit | undefined, bestS = Infinity;
   let cx = 0, cy = 0;
   if (u.role === 'tank') {
@@ -533,6 +535,7 @@ function step(s: FieldState, ev: FieldEvent[]) {
   const rageAt = f.rageAt ?? FIELD.rageAt;
   const rage = s.time > rageAt ? Math.min(f.rageMax ?? 0.5, Math.floor((s.time - rageAt) / 10 + 1) * (f.rageStep ?? 0.1)) : 0;
   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
+  if (s.dealt) suddenDeath(s, s.time, rageAt, bev);
 
   waves(s, rng, ev);
   zones(s, ev);
@@ -622,16 +625,14 @@ function step(s: FieldState, ev: FieldEvent[]) {
 }
 
 /** a duel's end (BattleState.pvp, the lane arena's rule): a knock-out or the time limit, then the knights' HP shares
- *  decide; an exact tie goes to the defender (side 'e'), as in the lane arena */
+ *  decide, a near-tie by the damage dealt (battle.ts pvpVerdict), as in the lane arena */
 function duelEnd(s: FieldState, ev: BattleEvent[]) {
   const pv = s.pvp;
   if (!pv) return;
   const a = knights(s, 'p').length, b = knights(s, 'e').length;
   if (a && b && s.time < pv.limit) return;
   pv.end = a && b ? 'time' : 'ko';
-  pv.a = hpShare(s, 'p');
-  pv.b = hpShare(s, 'e');
-  s.result = pv.a > pv.b ? 'win' : 'loss';
+  s.result = pvpVerdict(s);
   s.field.ended = pv.end === 'time' ? 'time' : 'wipe';
   for (const m of living(s, s.result === 'win' ? 'e' : 'p')) if (m.minion) dismiss(s, m, ev);
 }
@@ -695,6 +696,12 @@ function brawlEnd(s: FieldState, ev: BattleEvent[]) {
   // the end: those still standing, the lowest HP share first
   const rest = left.map(sd => ({ side: sd, tick, dmg: dmgOf(sd), hp: hpShare(s, sd) }))
     .sort((x, y) => x.hp - y.hp || x.dmg - y.dmg || ix(y.side) - ix(x.side));
+  // two left at the time limit within PVP_RULES.margin of each other: the damage dealt decides (barriers, minions and
+  // damage over time included, BattleState.dealt), as in the duel; still equal, the order above stands
+  if (rest.length === 2 && s.dealt && Math.abs(rest[0].hp - rest[1].hp) < PVP_RULES.margin) {
+    const d0 = Math.round(s.dealt[rest[0].side] ?? 0), d1 = Math.round(s.dealt[rest[1].side] ?? 0);
+    if (d0 > d1) rest.reverse();
+  }
   for (const o of rest) b.out.push({ side: o.side, tick: o.tick, dmg: o.dmg });
   s.field.ended = left.length > 1 ? 'time' : 'wipe';
   s.result = b.out[b.out.length - 1].side === 'p' ? 'win' : 'loss';
@@ -738,7 +745,7 @@ function zones(s: FieldState, ev: FieldEvent[]) {
     const sh: Shape = { k: 'circle', x: z.x, y: z.y, r: z.r, r0: z.r0 };
     for (const t of s.units) {
       if (!t.alive || t.side === z.side || !touches(sh, t.x, t.y, t.bw)) continue;
-      addZoneStatus(t, z, ev);
+      addZoneStatus(t, z, ev, !!s.dealt);
     }
   }
   const keep = f.zones.filter(z => z.time > 0);
@@ -748,9 +755,9 @@ function zones(s: FieldState, ev: FieldEvent[]) {
   }
 }
 
-function addZoneStatus(t: Unit, z: Zone, ev: FieldEvent[]) {
+function addZoneStatus(t: Unit, z: Zone, ev: FieldEvent[], pvp: boolean) {
   // one stack laid, then only refreshed while the unit stays in (a zone never stacks a burn / poison up)
-  addStatus(t, z.status, 1.4 / STATUS_SEC, has(t, z.status) ? 0 : 1, z.power, ev as BattleEvent[], z.boss);
+  addStatus(t, z.status, 1.4 / STATUS_SEC, has(t, z.status) ? 0 : 1, z.power, ev as BattleEvent[], z.boss, pvp ? z.side : undefined);
 }
 
 /** an area action has landed: tell the scene, and leave a ground zone where an ailment was spread */
@@ -787,6 +794,7 @@ function decide(s: FieldState, u: Unit, rng: Rng, ev: FieldEvent[]) {
     u.retarget = s.time + FIELD.retarget;
   }
   const eng = u.target ? s.units.find(x => x.id === u.target) : undefined;
+  if (u.arch === 'assassin' && eng && !inReach(u, eng)) shadowDive(s, u, eng, ev as BattleEvent[]);
 
   // knights step out of a marked boss move or a foe's ground zone before anything else
   if (isKnight(u)) {

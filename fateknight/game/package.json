@@ -23,7 +23,9 @@
     "audit-pvp": "vite build --ssr scripts/auditPvp.ts --outDir .audit/auditPvp --emptyOutDir --logLevel warn && node .audit/auditPvp/auditPvp.js",
     "audit-scale": "vite build --ssr scripts/auditScale.ts --outDir .audit/auditScale --emptyOutDir --logLevel warn && node .audit/auditScale/auditScale.js",
     "audit-sustain": "vite build --ssr scripts/auditSustain.ts --outDir .audit/auditSustain --emptyOutDir --logLevel warn && node .audit/auditSustain/auditSustain.js",
-    "audit-search": "vite build --ssr scripts/auditSearch.ts --outDir .audit/auditSearch --emptyOutDir --logLevel warn && node .audit/auditSearch/auditSearch.js"
+    "audit-search": "vite build --ssr scripts/auditSearch.ts --outDir .audit/auditSearch --emptyOutDir --logLevel warn && node .audit/auditSearch/auditSearch.js",
+    "audit-exp": "vite build --ssr scripts/auditExp.ts --outDir .audit/auditExp --emptyOutDir --logLevel warn && node .audit/auditExp/auditExp.js",
+    "audit-fight": "vite build --ssr scripts/auditFight.ts --outDir .audit/auditFight --emptyOutDir --logLevel warn && node .audit/auditFight/auditFight.js"
   },
   "dependencies": {
     "@fontsource/anuphan": "^5.3.1",

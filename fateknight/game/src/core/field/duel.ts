@@ -13,7 +13,7 @@
  * of its list tick by tick (field.ts `order`), so neither side always acts first; tests/isoPvp.test.ts measures the
  * win rate of side A in mirror matches.
  */
-import { createBattle, type BattleState, type PartyMember, type Unit } from '../battle';
+import { applyPvpRules, createBattle, type BattleState, type PartyMember, type Unit } from '../battle';
 import type { EncounterDef } from '../data';
 import { seedState } from '../rng';
 import { FIELD, type Dir, type FieldState } from './field';
@@ -58,6 +58,7 @@ export function createDuel(teamA: PartyMember[], teamB: PartyMember[], seed: num
   for (const u of s.units) { u.ddCharges = 0; u.deathsDoor = false; }
   s.mirror = true;
   s.pvp = { limit: o.limit ?? DUEL.limit };
+  applyPvpRules(s);
   s.rng = seedState(seed);
   return Object.assign(s, {
     field: { L: FIELD.L, waves: [], wave: -1, waveT: 0, kills: 0, total: 0, spawned: 0, zones: [], nextZone: 1, limit: o.limit ?? DUEL.limit,

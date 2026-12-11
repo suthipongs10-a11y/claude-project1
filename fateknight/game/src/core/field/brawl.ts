@@ -17,7 +17,7 @@
  * along its list (field.ts `rotate`), so no team always acts first. tests/brawl.test.ts measures wins per rim place
  * over many mirror brawls.
  */
-import { createBattle, type BattleState, type PartyMember, type Side, type Unit } from '../battle';
+import { applyPvpRules, createBattle, type BattleState, type PartyMember, type Side, type Unit } from '../battle';
 import type { EncounterDef } from '../data';
 import { Rng, seedState } from '../rng';
 import { brawlOrder, FIELD, type Dir, type FieldState } from './field';
@@ -98,6 +98,7 @@ export function createBrawl(teams: PartyMember[][], seed: number | string, o: { 
     }
   }
   s.mirror = true;
+  applyPvpRules(s);
   s.rng = seedState(seed);
   const limit = o.limit ?? BRAWL.limit;
   const R = BRAWL.ring;

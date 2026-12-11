@@ -42,8 +42,8 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { cpus } from 'node:os';
 import { writeFileSync } from 'node:fs';
-import { BREAK, createBattle, emptyBonus, FLOOR_SCALE, REPEAT, simulate, STONE, TUNE, TWIN, type PartyMember } from '../src/core/battle';
-import { CLASSES, ENCOUNTERS, ENEMIES, SKILLS } from '../src/core/data';
+import { BREAK, CREATURE_RULES, CAPS, createBattle, emptyBonus, FLOOR_SCALE, REPEAT, simulate, STONE, TUNE, TWIN, type PartyMember } from '../src/core/battle';
+import { CLASSES, ENCOUNTERS, ENEMIES, MINIONS, SKILLS } from '../src/core/data';
 import { rollKnight } from '../src/core/knight';
 import { RARITY_ODDS, SUMMON_POOL } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
@@ -237,7 +237,7 @@ function applySets(sets: string[]) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
     if (parts[0] === 'TREE') { (TREE_NODES[parts[1]] ??= {})[parts[2] as 's3'] = v.split('/') as [string, string]; continue; }
-    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS, CLASS: CLASSES, TIER: ITEMS.TIER_CURVE } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
+    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS, CLASS: CLASSES, TIER: ITEMS.TIER_CURVE, CRE: CREATURE_RULES, CAPS, MINION: MINIONS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
     for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
   }

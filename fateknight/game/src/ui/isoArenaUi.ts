@@ -6,7 +6,7 @@
  * Every call returns the IsoRet shape offline (game/isoArena.ts, run here) and online (server/src/isoArena.ts).
  * The fight itself is shown in the iso scene (app.ts launchIsoPvp); nothing here writes the profile itself.
  */
-import { ARENA, LEAGUES, nextLeague, type OppCard } from '../core/arena';
+import { ARENA, LEAGUES, nextLeague, timeoutText, type OppCard } from '../core/arena';
 import type { BattleState } from '../core/battle';
 import { ISO_PVP, type IsoFightResult, type IsoLogRow, type IsoMatchInit, type IsoView } from '../core/isoPvp';
 import { cleanSheet, strongestSheet, type Sheet } from '../game/arena';
@@ -76,7 +76,7 @@ function rules(v: IsoView): HTMLElement {
   const W = ISO_PVP.wager;
   return K.h('ul.ia-rules', {},
     K.h('li', {}, 'ทีมละ 5 คนลงลานกว้าง เดินได้อิสระทุกทิศ — ', K.h('b', {}, 'ผู้เล่นดูอย่างเดียว'), ' ผลขึ้นกับการจัดทัพ อุปกรณ์ สกิล และเลเวลอัศวิน'),
-    K.h('li', {}, `สู้ไม่เกิน ${ISO_PVP.fight.limit} วินาที: หมดเวลาแล้วฝ่ายที่เหลือพลังชีวิต (สัดส่วน) มากกว่าชนะ • ใช้ตั๋วอารีน่าใบเดียวกับแบบแถว`),
+    K.h('li', {}, `สู้ไม่เกิน ${ISO_PVP.fight.limit} วินาที: หมดเวลาแล้วฝ่ายที่เหลือพลังชีวิต (สัดส่วน) มากกว่าชนะ ห่างกันไม่ถึง 2% ตัดสินด้วยดาเมจที่ทำได้ • ตั้งแต่วินาทีที่ 50 เข้าช่วงชี้ขาด: เกราะ ฮีลและโล่อ่อนลงทุก 10 วินาที • ใช้ตั๋วอารีน่าใบเดียวกับแบบแถว`),
     K.h('li', {}, 'ไม่มีใครตายในลานประลอง แต่อัศวินที่ล้มจะ ', K.h('b', {}, 'บาดเจ็บ'), ' ต้องรักษาที่ค่าย (จ่าย Gold) ก่อนลงลานนี้อีก'),
     K.h('li', {}, 'เดิมพัน (ไม่บังคับ): เหรียญอารีน่าเท่านั้น ทั้งสองฝ่ายวางเท่ากัน ผู้ชนะได้ทั้งหมด — สู้กับทีมที่บันทึกไว้ สนามวางคู่ให้ 1:1 ไม่มีอัตราต่อรอง ไม่มีการสุ่มรางวัล ไม่เคยใช้อัศวินเป็นเดิมพัน'),
     K.h('li', {}, `เพดานเดิมพันต่อรอบ: ตามลีก (${W.league.join(' / ')}) ไม่เกิน ${W.floorPer} × ชั้นหอคอยสูงสุด และไม่เกิน ${Math.round(W.share * 100)}% ของเหรียญที่มี • วันละ ${W.perDay} รอบ • ตอนนี้: `,
@@ -228,7 +228,7 @@ function resultPanel(host: IsoArenaHost, r: IsoFightResult) {
   host.openModal(() => K.h(`div.ar-result.${r.won ? 'win' : 'loss'}`, {},
     K.h('h2.ar-rh', {}, r.won ? 'ชนะในลานประลอง!' : 'แพ้ในลานประลอง'),
     K.h('div.dim', {}, r.end === 'ko' ? (r.won ? 'โค่นทีมคู่ประลองได้ทั้งหมด' : 'ทีมของคุณล้มทั้งหมด')
-      : `หมดเวลา ${ISO_PVP.fight.limit} วินาที — พลังชีวิตที่เหลือ ${Math.round(r.hpA * 100)}% ต่อ ${Math.round(r.hpB * 100)}%`),
+      : timeoutText(ISO_PVP.fight.limit, { a: r.hpA, b: r.hpB, by: r.by, da: r.da, db: r.db })),
     K.h('div.ar-rchange', {}, leagueBadge(r.leagueAfter, 46), ratingEl, K.h(`span.ar-delta.${r.delta >= 0 ? 'up' : 'down'}`, {}, signed(r.delta))),
     r.leagueAfter !== r.leagueBefore ? K.h('div.ar-lchange', {}, r.leagueAfter > r.leagueBefore ? `เลื่อนขึ้นลีก${LEAGUES[r.leagueAfter].th}!` : `ตกลงลีก${LEAGUES[r.leagueAfter].th}`) : null,
     K.h('div.ar-rew', {}, r.reward.arenaCoin ? K.amt('arenaCoin', `+${r.reward.arenaCoin}`, 22) : null, r.reward.gold ? K.amt('gold', `+${r.reward.gold}`, 22) : null),

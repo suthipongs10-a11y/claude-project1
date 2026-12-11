@@ -1343,7 +1343,7 @@ export const SKILLS: Record<string, SkillDef> = {
     effects: [{ kind: 'damage', coef: 0.75, type: 'physical', hits: 2 }, { kind: 'summon', minion: 'C_GHOST_PIRATE', hpPct: 0.6, atkPct: 0.55, sec: 12 }] },
   SK_ECHO_U: { id: 'SK_ECHO_U', name: 'Mirror Self', target: 'enemy_cone', cooldown: 0, ultimate: true, anim: 'leap', fx: 'slash',
     kit: { ult: true, summon: true, travel: 'strike', hit: 'burst' },
-    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'legend', legend: 'shadow_self', coef: 1.2, pct: 0.35 }] },
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'legend', legend: 'shadow_self', coef: 1.2, pct: 0.2 }] },
   SK_LEGION_01: { id: 'SK_LEGION_01', name: 'Legion Call', target: 'self', cooldown: 5, windup: 0.5, anim: 'cast', fx: 'heavy', when: 'no_minion',
     kit: { cast: 'bless', summon: true },
     effects: [{ kind: 'summon', minion: 'C_LEGIONARY', hpPct: 0.3, atkPct: 0.4, sec: 12 }, { kind: 'summon', minion: 'C_LEGIONARY', hpPct: 0.3, atkPct: 0.4, sec: 12 }] },

@@ -10,7 +10,7 @@
  * limit decided on the HP share left. Everything comes from (attacker snapshot, defender snapshot, seed), so the
  * server re-runs it from its own stored copies to verify a reported result, and a replay is the same fight again.
  */
-import { createBattle, emptyBonus, type BattleState, type Bonus, type GearFx, type PartyMember } from './battle';
+import { applyPvpRules, createBattle, emptyBonus, type BattleState, type Bonus, type GearFx, type PartyMember } from './battle';
 import { CLASSES, type EncounterDef, type StatKey } from './data';
 import { addItemBonus, addSetBonus, canEquip, CLASS_WEAPON, rollItem, SLOTS, type Item, type Quality } from './items';
 import { rollKnight, type Growth, type KnightInstance, type SkillProg } from './knight';
@@ -239,6 +239,7 @@ export function createPvp(att: ArenaSnap, def: ArenaSnap, seed: string): BattleS
   for (const u of s.units) { u.ddCharges = 0; u.deathsDoor = false; }
   s.mirror = true;
   s.pvp = { limit: ARENA.fight.limit };
+  applyPvpRules(s);
   return s;
 }
 /** the attacker won a finished arena fight (undefined while it runs) */
@@ -374,8 +375,25 @@ export interface FightResult {
   /** how it ended (time-out or knock-out) and the HP shares left */
   end: 'ko' | 'time';
   hpA: number; hpB: number;
+  /** a time-out with HP shares within PVP_RULES.margin: settled by damage dealt ('dmg') or a true tie ('tie', the
+   *  defender wins); da / db = damage each side dealt. Optional: results stored before the rule have none */
+  by?: 'dmg' | 'tie'; da?: number; db?: number;
   before: number; after: number; delta: number;
   leagueBefore: number; leagueAfter: number;
   reward: { arenaCoin: number; gold: number };
   opp: { name: string; delta: number };
+}
+
+/**
+ * How a PvP fight that ran out of time was settled, in Thai, for the result screens (lane / iso / tournament):
+ * the HP shares left, and when they were within PVP_RULES.margin the damage each side dealt (or the true tie).
+ * `p`: BattleState.pvp or a FightResult's fields; `limit`: the fight's length in seconds.
+ */
+export function timeoutText(limit: number, p: { a?: number; b?: number; by?: 'dmg' | 'tie'; da?: number; db?: number }): string {
+  const pc = (x?: number) => `${Math.round((x ?? 0) * 100)}%`;
+  const hp = `พลังชีวิตที่เหลือ ${pc(p.a)} ต่อ ${pc(p.b)}`;
+  const n = (x?: number) => Math.round(x ?? 0).toLocaleString('en-US');
+  if (p.by === 'dmg') return `หมดเวลา ${limit} วินาที — ${hp} (ใกล้กันมาก) จึงตัดสินด้วยดาเมจที่ทำได้ ${n(p.da)} ต่อ ${n(p.db)}`;
+  if (p.by === 'tie') return `หมดเวลา ${limit} วินาที — ${hp} และดาเมจเท่ากันพอดี ${n(p.da)} ต่อ ${n(p.db)} ฝ่ายป้องกันชนะ`;
+  return `หมดเวลา ${limit} วินาที — ${hp}`;
 }

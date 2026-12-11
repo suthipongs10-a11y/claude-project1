@@ -9,7 +9,7 @@
  * knight wears for its build (bruiser = life steal + HP, dps = crit / pen / true damage, caster, support, tank).
  */
 import { createBattle, emptyBonus, simulate, type BattleState, type Bonus, type PartyMember } from '../src/core/battle';
-import { CLASSES, ENCOUNTERS, SKILLS, type StatKey, type Effect } from '../src/core/data';
+import { CLASSES, ENCOUNTERS, SKILLS, MINIONS, type StatKey, type Effect } from '../src/core/data';
 import { STAT_KEYS, type Growth, type KnightInstance } from '../src/core/knight';
 import * as ITEMS from '../src/core/items';
 import { FATE_BY_ID, fatePoints } from '../src/core/fate';
@@ -23,7 +23,7 @@ import { createIsoPvp } from '../src/core/isoPvp';
 import { fieldTick, type FieldState } from '../src/core/field/field';
 import { createBrawl, brawlPlaces } from '../src/core/field/brawl';
 import { createGuildBattle, gwWinner, gwPrefix } from '../src/core/field/guildwar';
-import { DT, hpShare } from '../src/core/battle';
+import { DT, hpShare, PVP_RULES, CAPS, CREATURE_RULES } from '../src/core/battle';
 
 export type Plan = 'bruiser' | 'tank' | 'dps' | 'caster' | 'support'
   /** ablations of the bruiser (sustain questions): no life steal anywhere / no life steal and no regeneration */
@@ -226,22 +226,41 @@ export function team(ids: string[], st: Stage, plans?: (Plan | undefined)[], pre
   return party;
 }
 
+// ------------------------------------------------------------------ rule knobs (experiments)
+/** engine knobs: --set key=value,key=value (PVP_RULES paths like drCap=0.75 or sd.def=0.2) */
+export function applySets(sets: string, rules = '') {
+  if (rules === 'old') {
+    // the rules before the balance fix: no sudden death, no margin, no barrier / defence / stat caps, no control DR
+    Object.assign(PVP_RULES, { margin: 0, startBarrier: 10, sd: { def: 0, heal: 0 }, cc: { window: 6, steps: new Array(1000).fill(1) }, ultGap: 0 });
+    Object.assign(CAPS, { def: 1e9, evade: 10, lifesteal: 10, regen: 10, thorns: 10 });
+  }
+  for (const kv of sets.split(',').filter(Boolean)) {
+    const [k0, v] = kv.split('=');
+    const roots: Record<string, unknown> = { caps: CAPS, cre: CREATURE_RULES, skill: SKILLS, minion: MINIONS };
+    const pre = Object.keys(roots).find(r => k0.startsWith(r + '.')) ?? '';
+    const path = (pre ? k0.slice(pre.length + 1) : k0).split('.');
+    let o = (pre ? roots[pre] : PVP_RULES) as Record<string, unknown>;
+    for (const p of path.slice(0, -1)) o = o[p] as Record<string, unknown>;
+    o[path[path.length - 1]] = v === 'true' ? true : v === 'false' ? false : Number(v);
+  }
+}
+
 // ------------------------------------------------------------------ fights
 export type Mode = 'lane' | 'duel' | 'guild3' | 'brawl4';
-export interface PvpRes { aWin: boolean; time: boolean; t: number; a: number; b: number }
+export interface PvpRes { aWin: boolean; time: boolean; t: number; a: number; b: number; by?: 'dmg' | 'tie'; sd?: number }
 
 /** A vs B in one PvP mode; A = attacker / left / team 0 / alliance A */
 export function pvp(mode: Mode, A: PartyMember[], B: PartyMember[], seed: string): PvpRes {
   if (mode === 'lane') {
     const s = createPvp(snapOf(A), snapOf(B), seed);
     simulate(s, 100);
-    return { aWin: s.result === 'win', time: s.pvp!.end === 'time', t: s.time, a: s.pvp!.a ?? 0, b: s.pvp!.b ?? 0 };
+    return { aWin: s.result === 'win', time: s.pvp!.end === 'time', t: s.time, a: s.pvp!.a ?? 0, b: s.pvp!.b ?? 0, by: s.pvp!.by, sd: s.sd ?? 0 };
   }
   if (mode === 'duel') {
     const s = createIsoPvp(snapOf(A), snapOf(B), seed);
     let n = 0;
     while (s.phase !== 'done' && n++ < 110 / DT) fieldTick(s);
-    return { aWin: s.result === 'win', time: s.pvp!.end === 'time', t: s.time, a: s.pvp!.a ?? 0, b: s.pvp!.b ?? 0 };
+    return { aWin: s.result === 'win', time: s.pvp!.end === 'time', t: s.time, a: s.pvp!.a ?? 0, b: s.pvp!.b ?? 0, by: s.pvp!.by, sd: s.sd ?? 0 };
   }
   if (mode === 'guild3') {
     // three squads of the same team per alliance (a guild of one build)
@@ -296,7 +315,8 @@ export async function runPool<J, R>(jobs: J[], batch = 4, onProgress?: (done: nu
   const out: R[] = new Array(jobs.length);
   let next = 0, done = 0;
   await Promise.all(Array.from({ length: n }, () => new Promise<void>((ok, fail) => {
-    const w = new Worker(new URL(import.meta.url));
+    // workers see the same command line (scripts read their options at the top level, in every thread)
+    const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2) });
     const feed = () => {
       if (next >= jobs.length) { void w.terminate(); ok(); return; }
       const start = next; next = Math.min(jobs.length, next + batch);

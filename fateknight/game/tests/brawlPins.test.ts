@@ -64,7 +64,8 @@ export function brawlPinRuns(): Record<string, string> {
  *  creatures (docs/SUMMON_BEASTS_TH.md): only tourney-1300-1250, the one match with a summoner knight, moved */
 const PINNED: Record<string, string> = {
   'escort-convoy-0': 'win/6398/babbd53a', 'escort-convoy-3': 'loss/5471/1872d36a', 'escort-hold-0': 'win/4357/2c0d339', 'escort-hold-3': 'loss/5623/96347fb8',
-  'tourney-900-1000': 'loss/1581/5b03ca6e', 'tourney-1300-1250': 'win/3334/398ce8fb', 'tourney-1700-1900': 'loss/1073/ee57f7d2',
+  // re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md): only the PvP / spar fights moved
+  'tourney-900-1000': 'loss/1562/dd187e9c', 'tourney-1300-1250': 'win/2510/5a8f8fbc', 'tourney-1700-1900': 'loss/1243/56738586',
   trial: 'win/11844/d6ea803',
 };
 

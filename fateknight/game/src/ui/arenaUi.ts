@@ -9,7 +9,7 @@
  * kept in `S`; nothing here writes the profile itself.
  */
 import './arena.css';
-import { ARENA, LEAGUES, nextLeague, SHOP, type ArenaView, type BoardRow, type FightResult, type LogRow, type MatchInit, type OppCard, type ShopDef } from '../core/arena';
+import { ARENA, LEAGUES, nextLeague, SHOP, type ArenaView, type BoardRow, type FightResult, type LogRow, type MatchInit, type OppCard, type ShopDef, timeoutText } from '../core/arena';
 import type { BattleState } from '../core/battle';
 import { CLASSES } from '../core/data';
 import {
@@ -292,7 +292,7 @@ function picker(host: ArenaHost, o: OppCard | undefined, revenge?: LogRow) {
         K.h('div.lane', {}, K.h('h4', {}, 'แนวหน้า'), K.h('div.slots', {}, slot(0), slot(1))),
         K.h('div.lane', {}, K.h('h4', {}, 'แนวหลัง'), K.h('div.slots', {}, slot(2), slot(3), slot(4)))),
       o && ok ? arenaPower(mine.power, o.power) : null, // แถบพลัง: information only
-      K.h('div.dim', {}, 'ทีมของคุณ (ฝั่งซ้าย) ', power(mine.power), ` • สู้ไม่เกิน ${ARENA.fight.limit} วินาที: หมดเวลาแล้วฝ่ายที่เหลือพลังชีวิตมากกว่าชนะ (เท่ากันฝ่ายป้องกันชนะ) • ไม่มีใครบาดเจ็บหรือตายในอารีน่า`),
+      K.h('div.dim', {}, 'ทีมของคุณ (ฝั่งซ้าย) ', power(mine.power), ` • สู้ไม่เกิน ${ARENA.fight.limit} วินาที: หมดเวลาแล้วฝ่ายที่เหลือพลังชีวิตมากกว่าชนะ (ห่างกันไม่ถึง 2% ตัดสินด้วยดาเมจที่ทำได้ เท่ากันหมดฝ่ายป้องกันชนะ) • ตั้งแต่วินาทีที่ 45 เข้าช่วงชี้ขาด: เกราะ ฮีลและโล่อ่อนลงทุก 10 วินาที • ไม่มีใครบาดเจ็บหรือตายในอารีน่า`),
       K.h('div.row.ar-go', {},
         K.h('button', { onclick: () => { sheet = strongestSheet(p); keepSheet(sheet); show(); } }, 'จัดทีมแข็งแกร่งสุด'),
         K.h('button.primary.big', { disabled: !ok || S.busy, onclick: () => start(host, o, sheet, revenge) }, '⚔ เริ่ม (', K.res('arenaTicket', 18), '1)')));
@@ -339,7 +339,7 @@ function resultPanel(host: ArenaHost, r: FightResult) {
   host.openModal(() => K.h(`div.ar-result.${r.won ? 'win' : 'loss'}`, {},
     K.h('h2.ar-rh', {}, r.won ? 'ชนะ!' : 'แพ้'),
     K.h('div.dim', {}, r.end === 'ko' ? (r.won ? 'โค่นทีมป้องกันได้ทั้งหมด' : 'ทีมของคุณล้มทั้งหมด')
-      : `หมดเวลา ${ARENA.fight.limit} วินาที — พลังชีวิตที่เหลือ ${Math.round(r.hpA * 100)}% ต่อ ${Math.round(r.hpB * 100)}%`),
+      : timeoutText(ARENA.fight.limit, { a: r.hpA, b: r.hpB, by: r.by, da: r.da, db: r.db })),
     K.h('div.ar-rchange', {}, leagueBadge(r.leagueAfter, 46), ratingEl, K.h(`span.ar-delta.${r.delta >= 0 ? 'up' : 'down'}`, {}, signed(r.delta))),
     r.leagueAfter !== r.leagueBefore ? K.h('div.ar-lchange', {}, r.leagueAfter > r.leagueBefore ? `เลื่อนขึ้นลีก${LEAGUES[r.leagueAfter].th}!` : `ตกลงลีก${LEAGUES[r.leagueAfter].th}`) : null,
     K.h('div.ar-rew', {}, r.reward.arenaCoin ? K.amt('arenaCoin', `+${r.reward.arenaCoin}`, 22) : null, r.reward.gold ? K.amt('gold', `+${r.reward.gold}`, 22) : null),

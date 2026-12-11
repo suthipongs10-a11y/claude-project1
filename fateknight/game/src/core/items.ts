@@ -349,7 +349,7 @@ export const POWERS: Record<PowerId, PowerDef> = {
   executioner: { id: 'executioner', slot: 'main', name: 'ปลิดชีพราชา', field: 'bossDmg', values: [0.08, 0.12],
     desc: v => `ดาเมจที่ทำกับบอสเพิ่ม ${pct(v)}`, guide: 'อาวุธล่าบอส ใส่ให้ตัวทำดาเมจหลักก่อนขึ้นชั้นบอสใหญ่' },
   sunder: { id: 'sunder', slot: 'main', name: 'ทะลวงเกราะ', field: 'armorPen', values: [0.15, 0.25],
-    desc: v => `การโจมตีกายภาพไม่สนเกราะศัตรู ${pct(v)}`, guide: 'สู้ศัตรูเกราะหนาอย่างราชาหมูป่าและการ์กอยล์ ไม่ช่วยดาเมจเวท' },
+    desc: v => `การโจมตีไม่สนเกราะและต้านเวทศัตรู ${pct(v)}`, guide: 'สู้ศัตรูเกราะหนาอย่างราชาหมูป่าและการ์กอยล์ ใช้ได้ทั้งสายกายภาพและสายเวท' },
   cinder: { id: 'cinder', slot: 'main', name: 'ตราเถ้าเพลิง', field: 'burnDmg', values: [0.3, 0.5],
     desc: v => `ไฟลุกที่ผู้สวมใส่ใส่ศัตรูแรงขึ้น ${pct(v)}`, guide: 'เฉพาะอัศวินที่มีสกิลจุดไฟ เช่น สายเพลิงและสายมังกร' },
   // off hand
@@ -661,6 +661,8 @@ export function addItemBonus(b: Bonus, it: Item) {
   if (it.power) {
     const f = POWERS[it.power.id].field;
     rec[f] = (rec[f] ?? 0) + powerValue(it.power);
+    // ทะลวงเกราะ pierces magic resistance by the same share (docs/BALANCE_RULES_TH.md: magic had no answer to resist)
+    if (it.power.id === 'sunder') b.resPen = (b.resPen ?? 0) + powerValue(it.power);
   }
   capBonus(b);
 }

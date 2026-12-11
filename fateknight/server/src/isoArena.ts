@@ -104,6 +104,7 @@ export function settle(db: DB, r: IsoRow, p: Profile | undefined, m: IsoMatchRow
   if (card && m.def_account) { card.rating += defDelta; r.opps = JSON.stringify(opps); }
   return {
     won, end: final?.pvp?.end ?? 'time', hpA: final?.pvp?.a ?? 0, hpB: final?.pvp?.b ?? 0,
+    ...(final?.pvp?.by ? { by: final.pvp.by, da: final.pvp.da, db: final.pvp.db } : {}),
     before, after: r.rating, delta: r.rating - before, leagueBefore: lb, leagueAfter: leagueNow(db, r), reward,
     opp: { name: m.def_name, delta: defDelta }, stake: m.stake, payout, injured,
   };

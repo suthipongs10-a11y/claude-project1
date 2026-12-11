@@ -53,7 +53,7 @@ export const FATE_NODES: FateNode[] = [
   N('arc1', 'arcane', 1, 'ปัญญา', 'INT +4', st('INT', 4)),
   N('arc2', 'arcane', 1, 'สมาธิ', 'WIS +2, INT +2', b => { st('WIS', 2)(b); st('INT', 2)(b); }),
   N('arc3', 'arcane', 2, 'วงจรเร็ว', 'ลดคูลดาวน์สกิล 15%', add('cdr', 0.15)),
-  N('arc4', 'arcane', 3, 'กระแสรูน', 'ชาร์จท่าไม้ตายเร็วขึ้น 35%', add('energyGain', 0.35)),
+  N('arc4', 'arcane', 3, 'กระแสรูน', 'ชาร์จท่าไม้ตายเร็วขึ้น 35% และเจาะต้านเวท 20%', b => { b.energyGain += 0.35; b.resPen = (b.resPen ?? 0) + 0.2; }),
   N('doo1', 'doom', 1, 'เลือดเดือด', 'STR +2, VIT +2', b => { st('STR', 2)(b); st('VIT', 2)(b); }),
   N('doo2', 'doom', 1, 'จนตรอก', 'ดาเมจ +20% เมื่อ HP < 50%', add('lowHpDmg', 0.2)),
   N('doo3', 'doom', 2, 'ดูดวิญญาณ', 'ดูดเลือด 8% ของดาเมจ', add('lifesteal', 0.08)),

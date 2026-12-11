@@ -18,7 +18,7 @@
  * on an arc round its place (front slots 0-1 inner), and the unit list order is shuffled by the seed (the engine walks
  * the list). tests/guildwar.test.ts measures the win share of each alliance over mirror battles.
  */
-import { createBattle, type BattleState, type PartyMember, type Side, type Unit } from '../battle';
+import { applyPvpRules, createBattle, type BattleState, type PartyMember, type Side, type Unit } from '../battle';
 import type { EncounterDef } from '../data';
 import { Rng, seedState } from '../rng';
 import { BRAWL, brawlSlots, rimAngle } from './brawl';
@@ -90,6 +90,7 @@ export function createGuildBattle(a: PartyMember[][], b: PartyMember[][], seed: 
     }
   }
   s.mirror = true;
+  applyPvpRules(s);
   s.rng = seedState(seed);
   const limit = o.limit ?? GUILD_FIELD.limit;
   const R = BRAWL.ring;

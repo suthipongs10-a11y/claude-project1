@@ -437,6 +437,7 @@ function settle(p: Profile, a: ArenaSave, m: Pending, final: BattleState | undef
   bumpBest(p, a);
   return {
     won, end: final?.pvp?.end ?? 'time', hpA: final?.pvp?.a ?? 0, hpB: final?.pvp?.b ?? 0,
+    ...(final?.pvp?.by ? { by: final.pvp.by, da: final.pvp.da, db: final.pvp.db } : {}),
     before, after: a.rating, delta: a.rating - before, leagueBefore: lb, leagueAfter: leagueNow(p, a), reward,
     opp: { name: m.opp.name, delta: d.def },
   };

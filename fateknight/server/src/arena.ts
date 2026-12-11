@@ -198,6 +198,7 @@ export function settle(db: DB, att: PlayerRow, p: Profile | undefined, m: MatchR
   if (card) { card.rating += defDelta; att.opps = JSON.stringify(opps); }
   return {
     won, end: final?.pvp?.end ?? 'time', hpA: final?.pvp?.a ?? 0, hpB: final?.pvp?.b ?? 0,
+    ...(final?.pvp?.by ? { by: final.pvp.by, da: final.pvp.da, db: final.pvp.db } : {}),
     before, after: att.rating, delta: att.rating - before, leagueBefore: lb, leagueAfter: leagueOf(db, att.season, att.rating, att.pub), reward,
     opp: { name: m.def_name, delta: defDelta },
   };

@@ -5,6 +5,7 @@
 import { CLASSES, MINIONS, SKILLS, type BuffId, type Effect, type Role, type SkillDef, type StatKey, type StatusId, type TargetShape } from './data';
 import { PATHS, type FatePath } from './fate';
 import { SYNERGIES } from './synergy';
+import { CREATURE_RULES } from './battle';
 
 export const ROLE_INFO: Record<Role, { th: string; desc: string }> = {
   DPS: { th: 'โจมตี', desc: 'ทำดาเมจเป็นหลัก ฆ่าศัตรูให้เร็วที่สุด' },
@@ -83,6 +84,10 @@ export const CREATURE_TH: Record<string, string> = {
 const turnSec = (t?: number) => ((t ?? 0) * 3).toFixed(1);
 /** a legend's one move (Effect 'legend') */
 export function legendText(e: Extract<Effect, { kind: 'legend' }>): string {
+  const gap = CREATURE_RULES.legendGap ? ` (ตำนานมาได้ครั้งละ 1 ครั้งต่อ ${CREATURE_RULES.legendGap} วิ)` : '';
+  return legendMove(e) + gap;
+}
+function legendMove(e: Extract<Effect, { kind: 'legend' }>): string {
   const c = Math.round((e.coef ?? 0) * 100), p = Math.round((e.pct ?? 0) * 100);
   switch (e.legend) {
     case 'ice_dragon': return `ตำนาน มังกรน้ำแข็ง: บินผ่านแนวหน้าศัตรู ตี ${e.n ?? 4} ตัวที่ใกล้สุด ${c}% และแช่แข็ง ${turnSec(e.turns)} วิ`;

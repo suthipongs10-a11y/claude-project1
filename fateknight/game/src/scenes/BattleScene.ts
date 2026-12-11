@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
 import { advance, skillOf, type BattleEvent, type BattleState, type Unit } from '../core/battle';
+import { timeoutText } from '../core/arena';
 import { SKILLS, type KitFx, type SkillDef, type SkillMotion } from '../core/data';
 import { CLASSES } from '../core/data';
 import { isQuestBattle, questAdvance, questGoal } from '../core/questBattle';
@@ -202,6 +203,8 @@ export class BattleScene extends Phaser.Scene {
   private bannerQ: [string, string][] = [];
   private goalT?: Phaser.GameObjects.Text;
   private bannerUntil = 0;
+  /** PvP sudden death (BattleEvent 'sudden'): the line under the top HUD while it lasts */
+  private sdT?: Phaser.GameObjects.Text;
   private panelT = 0;
   private vfx!: Vfx;
   private skillFx!: SkillFx;
@@ -229,7 +232,7 @@ export class BattleScene extends Phaser.Scene {
 
   init(data: BattleInit) {
     this.init0 = data;
-    this.labels = []; this.bannerQ = []; this.bannerUntil = 0;
+    this.labels = []; this.bannerQ = []; this.bannerUntil = 0; this.sdT = undefined;
     this.previewEnd = data.preview?.until ?? 9;
   }
 
@@ -379,7 +382,10 @@ export class BattleScene extends Phaser.Scene {
         audio.play(this.st.result === 'win' ? 'win' : 'loss', 0.3);
         if (this.st.result === 'win') this.time.delayedCall(250, () => this.sayAny('p', 'win', 1));
         this.time.delayedCall(380, () => this.celebrate(this.st.result === 'win' ? 'p' : 'e'));
-        this.time.delayedCall(1300, () => this.game.events.emit('battle-done', this.st));
+        // a PvP time-out: how it was settled stays on screen a moment (HP shares, the damage tiebreak)
+        const pv = this.st.mirror && this.st.pvp?.end === 'time' ? this.st.pvp : undefined;
+        if (pv) this.timeoutPlate(pv);
+        this.time.delayedCall(pv ? 2600 : 1300, () => this.game.events.emit('battle-done', this.st));
       }
     }
     this.sync();
@@ -1396,6 +1402,9 @@ export class BattleScene extends Phaser.Scene {
         if (this.st.mirror) { this.banner('ศึกเดือด!', `ความเสียหายทั้งสองทีม +${e.pct}%`); break; }
         this.banner('ศัตรูคลั่ง!', `ความเสียหายศัตรู +${e.pct}%`);
         break;
+      case 'sudden':
+        this.sudden(e);
+        break;
     }
   }
 
@@ -1846,6 +1855,28 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** a centre banner (floor intro, boss phase, rage): queued, so two never sit on top of each other */
+  /** the PvP time-out verdict plate (presentation only) */
+  private timeoutPlate(pv: NonNullable<BattleState['pvp']>) {
+    const W = this.scale.width, H = this.scale.height, cy = H * 0.42;
+    const g = this.add.graphics();
+    g.fillStyle(0x04060e, 0.82).fillRect(0, cy - 50, W, 100);
+    g.fillStyle(0xc79a3e, 0.8).fillRect(0, cy - 50, W, 2).fillRect(0, cy + 48, W, 2);
+    const t1 = this.add.text(W / 2, cy - 20, this.st.result === 'win' ? 'ฝั่งซ้ายชนะ' : 'ฝั่งขวาชนะ', { fontFamily: FONT, fontSize: '34px', fontStyle: '700', color: '#f6dc94', stroke: '#04060e', strokeThickness: 6 }).setOrigin(0.5);
+    const t2 = this.add.text(W / 2, cy + 22, timeoutText(Math.round(pv.limit), pv), { fontFamily: FONT, fontSize: '19px', color: '#d8dcea', stroke: '#04060e', strokeThickness: 4, align: 'center', wordWrap: { width: W - 40 } }).setOrigin(0.5);
+    this.ui.add([g, t1, t2]);
+  }
+
+  /** PvP sudden death: a banner at each step and a standing line (presentation only) */
+  private sudden(e: Extract<BattleEvent, { t: 'sudden' }>) {
+    audio.play('telegraph');
+    this.banner(e.step === 1 ? 'ช่วงชี้ขาด!' : `ช่วงชี้ขาด ขั้น ${e.step}`, `เกราะเหลือ ${e.def}% • ฮีลและโล่เหลือ ${e.heal}%`);
+    const txt = `ช่วงชี้ขาด ขั้น ${e.step} — เกราะ ${e.def}% • ฮีล/โล่ ${e.heal}%`;
+    if (!this.sdT) {
+      this.sdT = this.add.text(this.scale.width / 2, 142, txt, { fontFamily: FONT, fontSize: '17px', color: '#ffb08a', fontStyle: '600', stroke: '#04060e', strokeThickness: 4 }).setOrigin(0.5);
+      this.ui.add(this.sdT);
+    } else this.sdT.setText(txt);
+  }
+
   private banner(title: string, sub: string) {
     if (this.time.now < this.bannerUntil || this.bannerQ.length) { if (this.bannerQ.length < 3) this.bannerQ.push([title, sub]); return; }
     this.showBanner(title, sub);

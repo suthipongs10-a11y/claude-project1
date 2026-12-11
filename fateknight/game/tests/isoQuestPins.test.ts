@@ -59,12 +59,15 @@ export function pinRuns(): Record<string, string> {
 
 /** taken from the code as it was before the escort quest (commit 3767777). Re-pinned on purpose with the summoner
  *  creatures (docs/SUMMON_BEASTS_TH.md): only the five fights with a summoner knight in them moved (trial-6,
- *  quest-boss-3, quest-escort-0 / 3, quest-hunt-3); every other pin stayed byte-identical */
+ *  quest-boss-3, quest-escort-0 / 3, quest-hunt-3); every other pin stayed byte-identical. Re-pinned again with the
+ *  PvP balance rules (docs/BALANCE_RULES_TH.md): the PvP duels (duel-20 / 40: sudden death, margin, caps, control DR, ultimate gap, archetype tools)
+ *  and the summoner fights (trial-6, quest-boss-3 / escort-3 / hunt-3: a creature renewed, a legend at most every
+ *  15 s, the shade's barrier 20%); every other PvE pin stayed byte-identical */
 const PINNED: Record<string, string> = {
-  'trial-6': 'win/4702/23552c1a', 'trial-10': 'loss/7926/e8c5363a', 'trial-24': 'win/4732/699cb987', 'trial-45': 'loss/10678/b800de91',
-  'duel-20': 'win/1848/7b8b5b21', 'duel-40': 'loss/3739/a3157d40',
-  'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/1972/6b610bb1', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'loss/1741/71c3fe4c',
-  'quest-escort-0': 'win/1210/a3e8673c', 'quest-escort-3': 'loss/1743/4631b318', 'quest-hold-0': 'win/2323/6e374a7c', 'quest-hold-3': 'win/4048/7a281c54',
+  'trial-6': 'win/4767/8b1aeac7', 'trial-10': 'loss/7926/e8c5363a', 'trial-24': 'win/4732/699cb987', 'trial-45': 'loss/10678/b800de91',
+  'duel-20': 'win/1775/187f40b5', 'duel-40': 'loss/3033/ceed72ff',
+  'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/2131/6222e305', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'loss/1741/12d6504e',
+  'quest-escort-0': 'win/1210/a3e8673c', 'quest-escort-3': 'loss/2128/5f62b6a8', 'quest-hold-0': 'win/2323/6e374a7c', 'quest-hold-3': 'win/4048/7a281c54',
   'quest-restrict-0': 'win/1194/63927432', 'quest-restrict-3': 'win/2038/ad4f6923', 'quest-twin-0': 'win/1855/cc4c69c0', 'quest-twin-3': 'loss/2324/12341cb1',
   'quest-duel-0': 'loss/995/182df36b', 'quest-duel-3': 'loss/967/9738d6d6', 'quest-ritual-0': 'win/1217/b8e89755', 'quest-ritual-3': 'loss/1140/17864a9f',
   'quest-cart-0': 'win/2767/58184c95', 'quest-cart-3': 'win/3901/86047017',

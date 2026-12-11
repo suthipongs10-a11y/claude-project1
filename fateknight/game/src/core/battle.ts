@@ -57,6 +57,60 @@ export const TWIN = { atk: 0.5, sec: 9, heal: 0.2, hasten: 0.5, ramp: 0.45, max:
  *   radius  reach of an `enemy_around` move that names no `radius`
  */
 export const BOSS_CC = { max: 1.2, immune: 4, hitCap: 0.5, tele: 1.1, radius: 95 };
+/**
+ * Rules of every fight with knights on both sides (BattleState.mirror: the lane arena, the iso duel and the King's
+ * Tournament, the brawl, the guild battle, camp sparring). docs/BALANCE_RULES_TH.md states them for players;
+ * docs/BALANCE_AUDIT_TH.md "หลังแก้" has the measurements behind every number.
+ *   margin    time-out: knights' HP shares closer than this are a near-tie, decided by the damage each side dealt
+ *             (barriers and minions included); only equal damage too goes to the defender
+ *   sd        sudden death (ศึกตัดสิน): from the rage start, one step every 10 s. Each step cuts armour and resist by
+ *             `def` and healing, life steal, regeneration and barrier gained by `heal` of their full value (to zero),
+ *             and every barrier standing loses `heal` of what it holds. A long fight ends with a knock-out
+ *   startBarrier  the barrier a knight starts a PvP fight with is at most this share of its max HP
+ *   cc        diminishing returns on hard control (stun, stagger, silence, fear) between knights: each control landing on
+ *             the same unit within `window` s of the last lasts `steps[n]` of its time; past the last step the unit
+ *             shrugs off control until `window` s pass with none landing
+ */
+export const PVP_RULES = {
+  margin: 0.02,
+  sd: { def: 0.3, heal: 0.3 },
+  startBarrier: 0.1,
+  cc: { window: 6, steps: [1, 0.5, 0.25] as number[] },
+  /** seconds between one knight's ultimates at the least (a full gauge waits): at the top end gauges refilled every
+   *  3-5 s, so the ultimates' barriers, creatures and legends came without pause */
+  ultGap: 8,
+};
+/**
+ * PvP caps (applyPvpRules; the tower and quests have none, their numbers stay as they were). `def`: the most armour /
+ * resist a blow is reduced by, before penetration and sunder: 100 / (100 + 250) = at least 28.6% of every blow gets
+ * through (the top tanks had ~600, 14%). The rest sit above what any build reaches today (docs/BALANCE_RULES_TH.md,
+ * tests/pvpRules.test.ts), so they only guard against future stacking: dodge chance, life steal, regeneration per
+ * second (gear / Fate / synergy and skill buffs together), melee reflect.
+ */
+export const CAPS = { def: 250, evade: 0.45, lifesteal: 0.35, regen: 0.05, thorns: 0.4 };
+/**
+ * PvP archetype tools (docs/BALANCE_RULES_TH.md "เครื่องมือของแต่ละสาย"), given by family in applyPvpRules:
+ * assassin family: never taunted or blocked, hunts the enemy back line (lowest HP share), shadow-dives beside its
+ *   prey once from `diveAt` s, blows +`execute` on a foe under `below` HP and +`barrier` while the foe holds a barrier;
+ * ranged family (archers): blows from beyond `farDist` +`far`; in the lane they step back from a melee foe within
+ *   `step` (the iso field's back line already keeps its distance).
+ */
+export const ARCH = {
+  assassin: { diveAt: 1.5, execute: 0.3, below: 0.4, barrier: 0.5 },
+  ranged: { far: 0.2, farDist: 110, step: 70 },
+};
+/** the back line an assassin hunts: enemy knights behind the front (lane slots 2-4; on the field, ranged / healers) */
+export function preyOf(s: BattleState, u: Unit, back: (e: Unit) => boolean): Unit | undefined {
+  return enemyKnightsOf(s, u.side).filter(back).sort((a, b) => hpPct(a) - hpPct(b) || a.id.localeCompare(b.id))[0];
+}
+/** an assassin's shadow dive: once per PvP fight, beside its prey wherever it stands */
+export function shadowDive(s: BattleState, u: Unit, t: Unit | undefined, ev: BattleEvent[]) {
+  if (u.arch !== 'assassin' || u.dove || !t || s.time < ARCH.assassin.diveAt || has(u, 'stun') || has(u, 'stagger')) return;
+  u.dove = true;
+  const [toX, toY] = geo.diveTo(u, t);
+  ev.push({ t: 'dive', unit: u.id, target: t.id, fromX: u.x, fromY: u.y, toX, toY });
+  u.x = toX; u.y = toY; u.target = t.id; u.spot = undefined; u.goal = undefined;
+}
 /** max HP in battle of the floor's reference back-liner (BOSS_CC.hitCap): K021 Common, growth C, rolls 1.0, level = floor */
 export function refHp(floor: number): number {
   const rolls = { STR: 1, VIT: 1, DEF: 1, AGI: 1, INT: 1, WIS: 1, DEX: 1, LUK: 1 };
@@ -67,7 +121,9 @@ export function refHp(floor: number): number {
 /** 'p' / 'e': the two sides of every lane and field fight; `f1`..`f7`: the other factions of a free-for-all (core/field/brawl.ts),
  *  where every side is hostile to every other. Allies are always units of the same side. */
 export type Side = 'p' | 'e' | `f${number}`;
-export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number }
+export interface Status { id: StatusId; time: number; stacks: number; power: number; tick: number;
+  /** PvP only (BattleState.mirror): the side that laid it, credited with its damage (time-out tiebreak) */
+  src?: Side }
 /** a timed boon: guard = damage reduction share, atk = attack up share, ward = blocks the next `charges` debuffs */
 export interface Buff { id: BuffId; time: number; pct: number; charges?: number }
 
@@ -115,6 +171,8 @@ export interface Unit {
   mod: { critDmg: number; evade: number; armorPen: number; heal: number; regen: number; cdr: number; energy: number; lifesteal: number; lowHpDmg: number; vengeance: number;
     /** item powers (optional: battles saved before they existed have none) */
     trueDmg?: number; tenacity?: number; thorns?: number; killHeal?: number;
+    /** resist penetration (magic blows ignore this share of the target's resist, with armour penetration's 80% cap) */
+    resPen?: number;
     /** dragon synergy: damage share vs bosses, burn damage share */
     bossDmg?: number; burnDmg?: number;
     /** rarity: skills and ultimates (not basic attacks) hit, heal and shield this much harder */
@@ -134,6 +192,9 @@ export interface Unit {
   healer?: boolean;
   /** seconds this knight still shrugs off a boss's stun / fear (BOSS_CC.immune) */
   ccImm?: number;
+  /** PvP control diminishing returns (PVP_RULES.cc): controls landed in the running window, seconds left of it.
+   *  Set on every unit of a PvP fight when it is created (applyPvpRules); absent everywhere else */
+  ccDr?: { n: number; t: number };
   /** a boss's largest blow on a knight (BOSS_CC.hitCap x refHp of its floor; set when the battle is created) */
   hitCap?: number;
   statuses: Status[];
@@ -168,6 +229,14 @@ export interface Unit {
   minion?: { owner: string; time: number };
   /** a knight a legend (phoenix) brought back this fight: it cannot be brought back again */
   revived?: boolean;
+  /** when this summoner's last legend came (battle time; CREATURE_RULES.legendGap) */
+  legendAt?: number;
+  /** PvP archetype (applyPvpRules, ARCH): assassins and archers get their tools; PvE units have none */
+  arch?: 'assassin' | 'ranged';
+  /** PvP: when this unit's last ultimate started (PVP_RULES.ultGap) */
+  ultAt?: number;
+  /** an assassin's shadow dive is spent (once per fight) */
+  dove?: boolean;
   barrier: number;
   guardedBy?: string;
   guardTime: number;
@@ -208,7 +277,14 @@ export interface BattleState {
    * tick included) goes to the defender. `end`, `a` and `b` record how it ended (attacker / defender HP share).
    * Unset = every other fight, whose end check is untouched.
    */
-  pvp?: { limit: number; end?: 'ko' | 'time'; a?: number; b?: number };
+  pvp?: { limit: number; end?: 'ko' | 'time'; a?: number; b?: number;
+    /** a time-out within PVP_RULES.margin: decided by the damage dealt (`da` attacker, `db` defender), or `tie` when
+     *  that was equal too (the defender keeps it). Unset on a knock-out or a clear HP lead */
+    by?: 'dmg' | 'tie'; da?: number; db?: number };
+  /** PvP (mirror) only: sudden death steps reached (PVP_RULES.sd), and the damage each side has dealt (HP and
+   *  barrier, minions and damage over time included) for the time-out tiebreak */
+  sd?: number;
+  dealt?: Partial<Record<Side, number>>;
 }
 
 export type BattleEvent =
@@ -230,6 +306,8 @@ export type BattleEvent =
   | { t: 'deathsdoor'; unit: string }
   | { t: 'death'; unit: string; killer?: string }
   | { t: 'rage'; pct: number }
+  /** PvP sudden death reached step `step` (PVP_RULES.sd): armour / resist and healing / barriers at `def` / `heal` % */
+  | { t: 'sudden'; step: number; def: number; heal: number }
   | { t: 'phase'; unit: string; name: string }
   | { t: 'buff'; unit: string; buff: BuffId; on: boolean; pct: number }
   /** a ward on `unit` blocked a debuff */
@@ -424,6 +502,8 @@ export interface Bonus {
   trueDmg: number; tenacity: number; thorns: number; startEnergy: number; killHeal: number;
   /** dragon synergy: damage share vs bosses, burn damage share */
   bossDmg: number; burnDmg: number;
+  /** resist penetration (Unit.mod.resPen; optional so older Bonus builders need no change) */
+  resPen?: number;
 }
 
 /** rarity makes skills stronger: +5% per step; Legendary and above also charge the ultimate faster */
@@ -523,11 +603,12 @@ export function knightUnit(m: PartyMember): Unit {
     patk: Math.floor(d.patk * (1 + b.atkPct)), matk: Math.floor(d.matk * (1 + b.atkPct)),
     armor: Math.floor(d.armor * (1 + b.armorPct)), resist: Math.floor(d.resist * (1 + b.resistPct)),
     speed: d.speed, crit: Math.min(0.5, d.crit + b.critAdd), dex: d.stats.DEX, agi: d.stats.AGI, wis: d.stats.WIS,
-    mod: { critDmg: b.critDmg, evade: b.evade, armorPen: b.armorPen, heal: b.healPct, regen: b.regen, cdr: b.cdr, energy: b.energyGain + rarityEnergy(k.rarity),
-      lifesteal: b.lifesteal, lowHpDmg: b.lowHpDmg, vengeance: b.vengeance,
+    mod: { critDmg: b.critDmg, evade: b.evade, armorPen: b.armorPen, heal: b.healPct, regen: b.regen, cdr: b.cdr,
+      energy: b.energyGain + rarityEnergy(k.rarity), lifesteal: b.lifesteal, lowHpDmg: b.lowHpDmg, vengeance: b.vengeance,
       ...(b.ultPower ? { ult: b.ultPower } : {}),
       ...(b.trueDmg ? { trueDmg: b.trueDmg } : {}), ...(b.tenacity ? { tenacity: b.tenacity } : {}),
       ...(b.thorns ? { thorns: b.thorns } : {}), ...(b.killHeal ? { killHeal: b.killHeal } : {}),
+      ...(b.resPen ? { resPen: b.resPen } : {}),
       ...(b.bossDmg ? { bossDmg: b.bossDmg } : {}), ...(b.burnDmg ? { burnDmg: b.burnDmg } : {}),
       ...(k.rarity ? { skill: RARITY_SKILL * k.rarity } : {}) },
     barrier: Math.floor(maxHp * b.startBarrier),
@@ -598,7 +679,9 @@ export const knights = (s: BattleState, side: Side) => s.units.filter(u => u.ali
 const enemyKnightsOf = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side !== side && !u.minion);
 const buffPct = (u: Unit, id: BuffId) => u.buffs?.find(b => b.id === id)?.pct ?? 0;
 /** ต้องสาป (curse): healing received -30% (GDD ch.12) */
-const healMul = (u: Unit) => (has(u, 'curse') ? 0.7 : 1) * (has(u, 'rot') ? 0.5 : 1);
+const healMul = (s: BattleState, u: Unit) => (has(u, 'curse') ? 0.7 : 1) * (has(u, 'rot') ? 0.5 : 1) * sdHeal(s);
+/** barrier gained: in PvP cut by the sudden death and, like healing, by curse / rot (anti-heal); PvE unchanged */
+const barrierMul = (s: BattleState, u: Unit) => (s.dealt ? healMul(s, u) : 1);
 /** awakened knights' ultimates hit, heal and shield harder */
 const ultMul = (u: Unit, sk: SkillDef) => (sk.ultimate && u.mod.ult ? 1 + u.mod.ult : 1);
 
@@ -682,6 +765,8 @@ export function lanePick(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   }
   // melee-style: keep current target if alive, else nearest (front row first)
   let primary = brk ?? (u.target ? enemies.find(e => e.id === u.target) : undefined);
+  // an assassin hunts the back line (ARCH)
+  if (!primary && u.arch === 'assassin') primary = preyOf(s, u, e => e.slot >= 2);
   if (!primary) {
     // nearest, but spread out: each ally already on a target makes it 30px "further"
     const load = (e: Unit) => s.units.filter(a => a.alive && a.side === u.side && a.melee && a.id !== u.id && a.target === e.id).length;
@@ -703,7 +788,7 @@ const BIG_TIER = new Set(['B', 'S']);
 export function chooseSkill(s: BattleState, u: Unit): string | undefined {
   if (u.pattern && s.time >= u.pattern.next) return u.pattern.queue ?? u.pattern.skill;
   if (has(u, 'silence') || has(u, 'fear')) return u.atkCd <= 0 ? u.basic : undefined;
-  if (u.ultimate && u.energy >= 100) return u.ultimate;
+  if (u.ultimate && u.energy >= 100 && !(s.dealt && u.ultAt !== undefined && s.time - u.ultAt < PVP_RULES.ultGap)) return u.ultimate;
   for (const id of u.skills) {
     if ((u.cd[id] ?? 0) > 0) continue;
     const sk = skillOf(u, id);
@@ -723,7 +808,11 @@ export function chooseSkill(s: BattleState, u: Unit): string | undefined {
 }
 
 // ------------------------------------------------------------------ resolution
-export function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[], fromBoss = false) {
+/** hard control: what the PvP diminishing returns count (PVP_RULES.cc) */
+export const HARD_CC: ReadonlySet<StatusId> = new Set(['stun', 'stagger', 'silence', 'fear']);
+
+/** `by`: the side laying it, PvP only (its damage over time is credited to that side, BattleState.dealt) */
+export function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, power: number, ev: BattleEvent[], fromBoss = false, by?: Side) {
   // a ward (Sky Blessing) eats the next debuff whole
   const ward = u.buffs?.find(b => b.id === 'ward' && (b.charges ?? 0) > 0);
   if (ward) {
@@ -747,14 +836,24 @@ export function addStatus(u: Unit, id: StatusId, turns: number, stacks: number, 
     time = Math.min(time, BOSS_CC.max);
     u.ccImm = time + BOSS_CC.immune;
   }
+  // PvP: each control on the same unit within the window lasts less, then none sticks until the window runs out
+  const dr = u.ccDr;
+  if (dr && HARD_CC.has(id)) {
+    const steps = PVP_RULES.cc.steps;
+    if (dr.n >= steps.length) { ev.push({ t: 'resist', unit: u.id, status: id }); return; }
+    time *= steps[dr.n];
+    dr.n++;
+    dr.t = PVP_RULES.cc.window;
+  }
   const ex = u.statuses.find(x => x.id === id);
   if (ex) {
     // a doom mark keeps its own countdown: laying it again only makes the blow heavier, never later
     if (id !== 'doom') ex.time = Math.max(ex.time, time);
     if (id === 'poison' || id === 'burn') ex.stacks = Math.min(3, ex.stacks + stacks);
     ex.power = Math.max(ex.power, power);
+    if (by) ex.src = by;
   } else {
-    u.statuses.push({ id, time, stacks: Math.max(1, stacks), power, tick: 1 });
+    u.statuses.push({ id, time, stacks: Math.max(1, stacks), power, tick: 1, ...(by ? { src: by } : {}) });
   }
   ev.push({ t: 'status', unit: u.id, status: id, on: true, stacks: u.statuses.find(x => x.id === id)!.stacks });
 }
@@ -833,6 +932,15 @@ export function dismiss(s: BattleState, u: Unit, ev: BattleEvent[]) {
 /** summoner creatures (tiers A and B together) a team holds at once, as many as the minions before them; a legend's
  *  skeletons (tier S) count apart */
 export const CREATURE_TEAM = 2;
+/**
+ * Calling a creature (tier A / B) its caller already has on the field renews that one's time instead of bringing a
+ * fresh one at full HP: the wounds stay. Before this, every cast (and at the top end an ultimate every few seconds)
+ * swapped a hurt creature for a whole one, an endless wall of HP (docs/BALANCE_AUDIT_TH.md "หลังแก้").
+ * `hp` / `atk`: every tier A / B creature's HP and attack shares (SkillDef summon hpPct / atkPct) are scaled by these.
+ * 0.75 brings the all-summoner tower parties back to the other families (98% -> 88% at the floor-10 boss, where
+ * the families average 88%; it was 86% before the three-tier creatures) without touching the kits' shape.
+ */
+export const CREATURE_RULES = { renew: true, hp: 1, atk: 1, taunt: true, legendGap: 15 };
 const BEAST_TIER = new Set(['A', 'B']);
 function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>, ev: BattleEvent[], free = false) {
   const def = MINIONS[e.minion];
@@ -843,11 +951,17 @@ function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>,
   // minions and great beasts together: at most CREATURE_TEAM of the team's at once (the oldest makes room)
   const beasts = tier === 'A' || tier === 'B' ? s.units.filter(m => m.alive && m.side === u.side && m.minion && BEAST_TIER.has(MINIONS[m.defId]?.tier ?? '')) : [];
   if (free) { /* a tool's call (summonNow): no room is made */ }
+  else if (mine.length >= def.max && CREATURE_RULES.renew && BEAST_TIER.has(tier ?? '')) {
+    // the caller's own creature of this tier is still up: it stays, wounds and all, for the new call's time
+    const old = mine.find(m => m.defId === def.id && m.minion!.time < e.sec) ?? mine.find(m => m.defId === def.id);
+    if (old) { old.minion!.time = Math.max(old.minion!.time, e.sec); return old; }
+    dismiss(s, mine[0], ev);
+  }
   else if (mine.length >= def.max) dismiss(s, mine[0], ev);
   else if (team.length >= (def.teamMax ?? (tier === 'S' ? 3 : 2))) dismiss(s, team[0], ev);
   else if (beasts.length >= CREATURE_TEAM) dismiss(s, beasts[0], ev);
-  const hp = Math.max(1, Math.floor(u.maxHp * e.hpPct));
-  const atk = Math.max(1, Math.floor(Math.max(u.patk, u.matk) * e.atkPct));
+  const hp = Math.max(1, Math.floor(u.maxHp * e.hpPct * (tier === 'A' || tier === 'B' ? CREATURE_RULES.hp : 1)));
+  const atk = Math.max(1, Math.floor(Math.max(u.patk, u.matk) * e.atkPct * (tier === 'A' || tier === 'B' ? CREATURE_RULES.atk : 1)));
   const [x, y] = geo.summonAt(u);
   const tough = def.tough ?? 0.7;
   const m = baseUnit({
@@ -857,9 +971,10 @@ function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>,
     speed: def.speed, dex: 10, agi: def.agi, wis: 0, crit: 0.05, atkCd: 0.5,
     basic: def.basic, skills: def.skills ? [...def.skills] : [], ddCharges: 0, minion: { owner: u.id, time: e.sec },
     ...(def.skills ? { cd: Object.fromEntries(def.skills.map(id => [id, def.first ?? 1])) } : {}),
-    ...(def.taunt ? { taunt: true } : {}),
+    ...(def.taunt && (CREATURE_RULES.taunt || !tier) ? { taunt: true } : {}),
   });
   if (def.guard) m.buffs = [{ id: 'guard', time: e.sec, pct: def.guard }];
+  if (s.dealt) m.ccDr = { n: 0, t: 0 };
   s.units.push(m);
   ev.push({ t: 'summon', unit: m.id, owner: u.id, minion: def.id });
   return m;
@@ -867,6 +982,51 @@ function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>,
 
 function rageMul(s: BattleState, u: Unit) {
   return u.side === 'e' || s.mirror ? 1 + s.rage : 1;
+}
+
+/** PvP sudden death (PVP_RULES.sd): the share armour / resist are worth now (1 outside PvP and before it starts) */
+export const sdDef = (s: BattleState) => (s.sd ? Math.max(0, 1 - PVP_RULES.sd.def * s.sd) : 1);
+/** PvP sudden death: the share healing, life steal, regeneration and barrier gained are worth now */
+export const sdHeal = (s: BattleState) => (s.sd ? Math.max(0, 1 - PVP_RULES.sd.heal * s.sd) : 1);
+
+/**
+ * Every PvP fight's setup (BattleState.mirror), called by each mode's create function once the units stand: start
+ * barriers are cut to PVP_RULES.startBarrier, every unit carries a control diminishing-returns counter, and the
+ * damage tally of the time-out tiebreak starts.
+ */
+export function applyPvpRules(s: BattleState) {
+  for (const u of s.units) {
+    const cap = Math.floor(u.maxHp * PVP_RULES.startBarrier);
+    if (u.barrier > cap) u.barrier = cap;
+    u.ccDr = { n: 0, t: 0 };
+    u.mod.evade = Math.min(CAPS.evade, u.mod.evade);
+    u.mod.lifesteal = Math.min(CAPS.lifesteal, u.mod.lifesteal);
+    u.mod.regen = Math.min(CAPS.regen, u.mod.regen);
+    if (u.mod.thorns) u.mod.thorns = Math.min(CAPS.thorns, u.mod.thorns);
+    const fam = u.minion || u.boss ? undefined : CLASSES[u.defId]?.family;
+    if (fam === 'assassin') u.arch = 'assassin';
+    else if (fam === 'ranged' && !u.melee) u.arch = 'ranged';
+  }
+  s.dealt = {};
+}
+
+/** the sudden death clock of a PvP fight, once per tick: `clock` = seconds of fight, `start` = when the rage starts */
+export function suddenDeath(s: BattleState, clock: number, start: number, ev: BattleEvent[]) {
+  if (!s.mirror || !s.dealt) return;
+  const step = clock > start ? Math.floor((clock - start) / 10 + 1) : 0;
+  if (step <= (s.sd ?? 0)) return;
+  const before = sdHeal(s);
+  s.sd = step;
+  // barriers standing shrink with what barriers are worth now
+  const k = before > 0 ? sdHeal(s) / before : 0;
+  for (const u of s.units) if (u.alive && u.barrier > 0) u.barrier = Math.floor(u.barrier * k);
+  ev.push({ t: 'sudden', step, def: Math.round(100 * sdDef(s)), heal: Math.round(100 * sdHeal(s)) });
+}
+
+/** PvP: `n` damage (HP and barrier) dealt by `side` (the time-out tiebreak); nothing outside PvP */
+function credit(s: BattleState, side: Side | undefined, n: number) {
+  if (!s.dealt || !side || n <= 0) return;
+  s.dealt[side] = (s.dealt[side] ?? 0) + n;
 }
 
 /** count HP a unit lost to a foe (presentation only: Unit.tally.taken) */
@@ -922,16 +1082,31 @@ export function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Un
     if (!o.alive || !o.twin || o.side !== tgt.side) continue;
     addBuff(o, 'atk', TWIN.atk, TWIN.sec / STATUS_SEC, undefined, ev);
     if (TWIN.ramp > 0) o.grief = true;
-    const real = Math.min(Math.floor(o.maxHp * TWIN.heal * healMul(o)), o.maxHp - o.hp);
+    const real = Math.min(Math.floor(o.maxHp * TWIN.heal * healMul(s, o)), o.maxHp - o.hp);
     if (real > 0) { o.hp += real; ev.push({ t: 'heal', unit: o.id, amount: real, hp: o.hp }); }
     if (o.pattern) o.pattern.every *= TWIN.hasten;
     ev.push({ t: 'gimmick', unit: o.id, kind: 'twin' });
   }
   // โชคชะตา: a kill restores a share of the killer's max HP
   if (killer?.mod.killHeal && killer.alive && killer.side !== tgt.side) {
-    const real = Math.min(Math.floor(killer.maxHp * killer.mod.killHeal * healMul(killer)), killer.maxHp - killer.hp);
+    const real = Math.min(Math.floor(killer.maxHp * killer.mod.killHeal * healMul(s, killer)), killer.maxHp - killer.hp);
     if (real > 0) { killer.hp += real; killer.tally.heal += real; ev.push({ t: 'heal', unit: killer.id, amount: real, hp: killer.hp }); }
   }
+}
+
+/**
+ * The armour (physical) or resist (magic) a blow from `src` meets on `tgt`: in PvP counted up to CAPS.def, then cut by
+ * penetration (armour: the skill's ignoreArmor + armour penetration; resist: resist penetration; at most 80%), by
+ * แยกเกราะ (sunder: -25% while it lasts) and in PvP by the sudden death. `bare`: a counter blow (vigil), which only
+ * ever met armour and sunder.
+ */
+export function defence(s: BattleState, src: Unit, tgt: Unit, type: 'physical' | 'magic', ignore: number, bare = false): number {
+  const phys = type === 'physical';
+  let d = phys ? tgt.armor : tgt.resist;
+  if (s.dealt) d = Math.min(d, CAPS.def);
+  if (!bare) d *= 1 - Math.min(0.8, phys ? ignore + src.mod.armorPen : src.mod.resPen ?? 0);
+  if (has(tgt, 'sunder')) d *= 0.75;
+  return d * sdDef(s);
 }
 
 function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: Extract<Effect, { kind: 'damage' }>, ev: BattleEvent[]) {
@@ -961,8 +1136,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (!rng.chance(chance * (1 - tgt.mod.evade))) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   }
   const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1) * (has(src, 'fear') ? 0.75 : 1) * (1 + buffPct(src, 'atk'));
-  // แยกเกราะ (sunder): armour and resist -25% while it lasts
-  const def = (e.type === 'physical' ? tgt.armor * (1 - Math.min(0.8, (e.ignoreArmor ?? 0) + src.mod.armorPen)) : tgt.resist) * (has(tgt, 'sunder') ? 0.75 : 1);
+  const def = defence(s, src, tgt, e.type, e.ignoreArmor ?? 0);
   const crit = rng.chance(src.crit + (e.markCrit && has(tgt, 'mark') ? e.markCrit : 0));
   let mods = rageMul(s, src) * (0.95 + rng.next() * 0.1);
   if (has(tgt, 'mark')) mods *= 1.15 + (e.markBonus ?? 0);
@@ -995,6 +1169,11 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   if (e.surge) mods *= 1 + e.surge * Math.min(1, src.energy / 100);
   if (src.mod.skill && sk.id !== src.basic) mods *= 1 + src.mod.skill;
   mods *= ultMul(src, sk);
+  // PvP archetype tools (ARCH)
+  if (src.arch === 'assassin') {
+    if (hpPct(tgt) < ARCH.assassin.below) mods *= 1 + ARCH.assassin.execute;
+    if (tgt.barrier > 0) mods *= 1 + ARCH.assassin.barrier;
+  } else if (src.arch === 'ranged' && dist(src, tgt) > ARCH.ranged.farDist) mods *= 1 + ARCH.ranged.far;
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
   if (src.mod.vengeance && s.units.some(a => a.side === src.side && !a.alive && !a.minion)) mods *= 1 + src.mod.vengeance;
   let raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 + src.mod.critDmg : 1) * mods));
@@ -1018,12 +1197,13 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   const absorbed = Math.min(tgt.barrier, Math.floor(raw * (1 - ghost)));
   tgt.barrier -= absorbed;
   const dmg = raw - absorbed;
+  credit(s, src.side, absorbed + Math.min(dmg, Math.max(0, tgt.hp)));
   tgt.hp -= dmg;
   took(tgt, dmg);
   src.tally.dmg += dmg;
   const steal = src.mod.lifesteal + (e.drain ?? 0);
   if (steal && src.alive && dmg > 0) {
-    const real = Math.min(Math.floor(dmg * steal * healMul(src)), src.maxHp - src.hp);
+    const real = Math.min(Math.floor(dmg * steal * healMul(s, src)), src.maxHp - src.hp);
     if (real > 0) { src.hp += real; src.tally.heal += real; ev.push({ t: 'heal', unit: src.id, amount: real, hp: src.hp }); }
   }
   const heavy = !!sk.ultimate || e.coef >= 1.5 || crit;
@@ -1032,7 +1212,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // เปลือกผลึก (crystal shell): a critical hit grows a fresh barrier on its wearer
   if (crit && tgt.hp > 0) {
     const cr = buffPct(tgt, 'crystal');
-    if (cr) { const amt = Math.floor(tgt.maxHp * cr); tgt.barrier += amt; ev.push({ t: 'barrier', unit: tgt.id, amount: amt, total: tgt.barrier }); }
+    if (cr) { const amt = Math.floor(tgt.maxHp * cr * barrierMul(s, tgt)); tgt.barrier += amt; ev.push({ t: 'barrier', unit: tgt.id, amount: amt, total: tgt.barrier }); }
   }
   if (tgt.hp > 0) tgt.energy = Math.min(100, tgt.energy + 4 * (1 + tgt.mod.energy));
   // ดูดวิญญาณ (spirit drain): tear ultimate energy out of the target into the caster
@@ -1052,6 +1232,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (back > 0) {
       const soak = Math.min(src.barrier, back);
       src.barrier -= soak;
+      credit(s, tgt.side, soak + Math.min(back - soak, Math.max(0, src.hp)));
       src.hp -= back - soak;
       took(src, back - soak);
       tgt.tally.dmg += back - soak;
@@ -1066,6 +1247,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (back > 0) {
       const soak = Math.min(src.barrier, back);
       src.barrier -= soak;
+      credit(s, tgt.side, soak + Math.min(back - soak, Math.max(0, src.hp)));
       src.hp -= back - soak;
       took(src, back - soak);
       tgt.tally.dmg += back - soak;
@@ -1093,9 +1275,10 @@ function vigil(s: BattleState, src: Unit, tgt: Unit, ev: BattleEvent[]) {
 
 function counter(s: BattleState, w: Unit, src: Unit, pct: number, ev: BattleEvent[]) {
   w.vigilCd = 1;
-  const dmg0 = Math.max(1, Math.floor(w.patk * pct * 100 / (100 + src.armor * (has(src, 'sunder') ? 0.75 : 1))));
+  const dmg0 = Math.max(1, Math.floor(w.patk * pct * 100 / (100 + defence(s, w, src, 'physical', 0, true))));
   const soak = Math.min(src.barrier, dmg0);
   src.barrier -= soak;
+  credit(s, w.side, soak + Math.min(dmg0 - soak, Math.max(0, src.hp)));
   src.hp -= dmg0 - soak;
   took(src, dmg0 - soak);
   w.tally.dmg += dmg0 - soak;
@@ -1124,9 +1307,9 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
           if (!t.alive || (e.chance !== undefined && !rng.chance(e.chance))) continue;
           // หายนะ (doom): the delayed blow is sized (after armour) when it is laid
           const pow = e.status === 'doom'
-            ? Math.floor(u.patk * (e.coef ?? 1) * 100 / (100 + t.armor))
+            ? Math.floor(u.patk * (e.coef ?? 1) * 100 / (100 + (s.dealt ? Math.min(t.armor, CAPS.def) : t.armor)))
             : Math.floor(u.patk * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1) * (e.coef ?? 1));
-          addStatus(t, e.status, e.turns, e.stacks ?? 1, pow, ev, u.boss);
+          addStatus(t, e.status, e.turns, e.stacks ?? 1, pow, ev, u.boss, s.dealt ? u.side : undefined);
           // ผนึกเวท (silence): a skill being wound up is lost
           if (e.status === 'silence' && has(t, 'silence') && t.action && !t.action.resolved && t.action.skill !== t.basic && !t.action.pattern) {
             t.action = undefined; ev.push({ t: 'interrupt', unit: t.id });
@@ -1157,7 +1340,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly) break;
         const pulled: string[] = [];
         for (const f of enemiesOf(s, u.side)) {
-          if (!f.melee || dist(u, f) > e.radius) continue;
+          if (!f.melee || dist(u, f) > e.radius || f.arch === 'assassin') continue;
           f.target = u.id; f.spot = undefined;
           pulled.push(f.id);
         }
@@ -1213,7 +1396,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly && e.to) break;
         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive) continue;
-          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk)), t.maxHp - t.hp);
+          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(s, t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk)), t.maxHp - t.hp);
           t.hp += real;
           u.tally.heal += real;
           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });
@@ -1223,7 +1406,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly && e.to) break;
         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive) continue;
-          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk));
+          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * barrierMul(s, t));
           t.barrier += amt;
           ev.push({ t: 'barrier', unit: t.id, amount: amt, total: t.barrier });
         }
@@ -1279,6 +1462,9 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
       }
       case 'legend':
         if (hostileOnly || !u.alive) break;
+        // a legend answers a summoner once per CREATURE_RULES.legendGap seconds; a sooner ultimate comes without it
+        if (u.legendAt !== undefined && s.time - u.legendAt < CREATURE_RULES.legendGap) break;
+        u.legendAt = s.time;
         legendMove(s, rng, u, sk, e, targets, ev);
         break;
       case 'reform': {
@@ -1288,7 +1474,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         for (const m of s.units.filter(x => x.alive && x.minion?.owner === u.id)) {
           ev.push({ t: 'gimmick', unit: m.id, kind: 'reform', by: u.id });
           dismiss(s, m, ev);
-          heal += Math.floor(u.maxHp * e.heal * healMul(u));
+          heal += Math.floor(u.maxHp * e.heal * healMul(s, u));
         }
         const real = Math.min(heal, u.maxHp - u.hp);
         if (real > 0) { u.hp += real; u.tally.heal += real; ev.push({ t: 'heal', unit: u.id, amount: real, hp: u.hp }); }
@@ -1386,7 +1572,7 @@ function legendMove(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, e: Extract<
       const tg = knights(s, u.side);
       show(tg);
       for (const t of tg) {
-        const real = Math.min(Math.floor(t.maxHp * (e.pct ?? 0.1) * healMul(t) * ultMul(u, sk)), t.maxHp - t.hp);
+        const real = Math.min(Math.floor(t.maxHp * (e.pct ?? 0.1) * healMul(s, t) * ultMul(u, sk)), t.maxHp - t.hp);
         if (real > 0) { t.hp += real; u.tally.heal += real; ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp }); }
         let n = e.n ?? 2;
         t.statuses = t.statuses.filter(st => {
@@ -1417,7 +1603,7 @@ function legendMove(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, e: Extract<
       const t = knights(s, u.side).sort((a, b) => hpPct(a) - hpPct(b) || a.id.localeCompare(b.id))[0];
       if (!t) break;
       show([t]);
-      const real = Math.min(Math.floor(t.maxHp * (e.pct ?? 0.3) * healMul(t)), t.maxHp - t.hp);
+      const real = Math.min(Math.floor(t.maxHp * (e.pct ?? 0.3) * healMul(s, t)), t.maxHp - t.hp);
       if (real > 0) { t.hp += real; u.tally.heal += real; ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp }); }
       break;
     }
@@ -1434,7 +1620,7 @@ function legendMove(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, e: Extract<
       applyEffects(s, rng, u, { ...sk0, effects: eff }, tg, ev);
       // and stays at the caster's back a moment: a barrier of `pct` of its max HP (the shade takes the next blows)
       if (e.pct && u.alive) {
-        const amt = Math.floor(u.maxHp * e.pct);
+        const amt = Math.floor(u.maxHp * e.pct * barrierMul(s, u));
         u.barrier += amt;
         ev.push({ t: 'barrier', unit: u.id, amount: amt, total: u.barrier });
       }
@@ -1451,7 +1637,7 @@ export function startAction(s: BattleState, u: Unit, skillId: string, targets: U
   const windup = isPattern ? sk.tele ?? BOSS_CC.tele : sk.ultimate ? ULT_WINDUP : skillId === u.basic ? 0.17 : sk.windup ?? 0.25;
   const total = isPattern || sk.ultimate ? windup + (sk.ultimate ? 0.55 : 0.4) : skillId === u.basic ? windup + 0.33 : Math.max(windup + 0.15, SKILL_TOTAL);
   u.action = { skill: skillId, targets: targets.map(t => t.id), t: 0, windup, total, resolved: false, pattern: isPattern };
-  if (sk.ultimate) u.energy = 0;
+  if (sk.ultimate) { u.energy = 0; if (s.dealt) u.ultAt = s.time; }
   else if (isPattern) {
     const pt = u.pattern!;
     pt.next = s.time + pt.every;
@@ -1495,7 +1681,7 @@ export function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent
   }
   // lane charge: the nearest shield-bearer still on its feet throws itself into the path
   let blocked: Unit | undefined;
-  if (sk.lane && isHostile(sk)) {
+  if (sk.lane && isHostile(sk) && u.arch !== 'assassin') {
     blocked = enemyKnightsOf(s, u.side).filter(k => k.taunt && !has(k, 'stun') && !has(k, 'stagger'))
       .sort((x, y) => dist(u, x) - dist(u, y) || x.id.localeCompare(y.id))[0];
     if (blocked) {
@@ -1588,15 +1774,18 @@ export function upkeep(s: BattleState, u: Unit, ev: BattleEvent[], prevTime: num
   }
   for (const k of Object.keys(u.cd)) u.cd[k] = Math.max(0, u.cd[k] - DT);
   u.energy = Math.min(100, u.energy + 3 * DT * (1 + u.mod.energy));
-  const regen = u.mod.regen + buffPct(u, 'regen');
-  if (regen && u.hp < u.maxHp && Math.floor(s.time) !== Math.floor(prevTime)) {
-    const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * regen * healMul(u))));
+  let regen = u.mod.regen + buffPct(u, 'regen');
+  if (s.dealt && regen > CAPS.regen) regen = CAPS.regen;
+  const rm = regen && u.hp < u.maxHp && Math.floor(s.time) !== Math.floor(prevTime) ? healMul(s, u) : 0;
+  if (rm > 0) {
+    const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * regen * rm)));
     u.hp += real; u.tally.heal += real;
   }
   if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
   if (u.vigilCd) u.vigilCd = Math.max(0, u.vigilCd - DT);
   if (u.brkLock) u.brkLock = Math.max(0, u.brkLock - DT);
   if (u.ccImm) u.ccImm = Math.max(0, u.ccImm - DT);
+  if (u.ccDr && u.ccDr.t > 0 && (u.ccDr.t -= DT) <= 0) { u.ccDr.t = 0; u.ccDr.n = 0; }
   // blood contract: torn (barrier broken) -> the boss reels; kept to the end -> it heals and the penalty follows
   if (u.pledge) {
     if (u.barrier <= 0) {
@@ -1608,7 +1797,7 @@ export function upkeep(s: BattleState, u: Unit, ev: BattleEvent[], prevTime: num
       const pl = u.pledge;
       u.pledge = undefined;
       u.barrier = 0;
-      const real = Math.min(Math.floor(u.maxHp * pl.heal * healMul(u)), u.maxHp - u.hp);
+      const real = Math.min(Math.floor(u.maxHp * pl.heal * healMul(s, u)), u.maxHp - u.hp);
       if (real > 0) { u.hp += real; ev.push({ t: 'heal', unit: u.id, amount: real, hp: u.hp }); }
       if (u.pattern) { u.pattern.queue = pl.penalty; u.pattern.next = Math.min(u.pattern.next, s.time + 0.3); }
       ev.push({ t: 'gimmick', unit: u.id, kind: 'forfeit' });
@@ -1622,6 +1811,7 @@ export function upkeep(s: BattleState, u: Unit, ev: BattleEvent[], prevTime: num
       if (st.tick <= 0 && u.alive) {
         st.tick += 1;
         const dmg = Math.max(1, Math.floor((st.power * st.stacks) / 2));
+        credit(s, st.src, Math.min(dmg, Math.max(0, u.hp)));
         u.hp -= dmg;
         took(u, dmg);
         ev.push({ t: 'damage', unit: u.id, source: u.id, amount: dmg, absorbed: 0, crit: false, hp: Math.max(0, u.hp), dot: st.id });
@@ -1630,10 +1820,10 @@ export function upkeep(s: BattleState, u: Unit, ev: BattleEvent[], prevTime: num
     }
   }
   if (!u.alive) return false;
-  let doom = 0;
+  let doom = 0, doomBy: Side | undefined;
   u.statuses = u.statuses.filter(st => {
     if (st.time > 0) return true;
-    if (st.id === 'doom') doom += st.power;
+    if (st.id === 'doom') { doom += st.power; doomBy = st.src; }
     ev.push({ t: 'status', unit: u.id, status: st.id, on: false, stacks: 0 });
     return false;
   });
@@ -1641,6 +1831,7 @@ export function upkeep(s: BattleState, u: Unit, ev: BattleEvent[], prevTime: num
     // the doom mark runs out: its stored blow lands at once (a barrier still soaks it)
     const soak = Math.min(u.barrier, doom);
     u.barrier -= soak;
+    credit(s, doomBy, soak + Math.min(doom - soak, Math.max(0, u.hp)));
     u.hp -= doom - soak;
     took(u, doom - soak);
     ev.push({ t: 'damage', unit: u.id, source: u.id, amount: doom - soak, absorbed: soak, crit: false, hp: Math.max(0, u.hp), dot: 'doom', heavy: true });
@@ -1658,7 +1849,7 @@ export function stir(s: BattleState, u: Unit, ev: BattleEvent[]): boolean {
     const eg = u.egg;
     if ((eg.time -= DT) > 0) { u.action = undefined; return false; }
     u.egg = undefined;
-    const real = Math.min(Math.floor(u.maxHp * eg.heal * healMul(u)), u.maxHp - u.hp);
+    const real = Math.min(Math.floor(u.maxHp * eg.heal * healMul(s, u)), u.maxHp - u.hp);
     if (real > 0) { u.hp += real; ev.push({ t: 'heal', unit: u.id, amount: real, hp: u.hp }); }
     if (u.pattern) {
       // a phase threshold the egg already sits under is spent now (its rhythm kept, its move folded into the
@@ -1677,7 +1868,7 @@ export function stir(s: BattleState, u: Unit, ev: BattleEvent[]): boolean {
   // that is not burning yet and never stacks on a burn already there
   if (u.aura && (u.aura.t -= DT) <= 0) {
     u.aura.t += u.aura.every;
-    for (const f of enemiesOf(s, u.side)) if (dist(u, f) <= u.aura.radius + f.bw && !has(f, u.aura.status)) addStatus(f, u.aura.status, u.aura.turns, 1, Math.floor(u.patk * 0.25 * u.aura.coef), ev, u.boss);
+    for (const f of enemiesOf(s, u.side)) if (dist(u, f) <= u.aura.radius + f.bw && !has(f, u.aura.status)) addStatus(f, u.aura.status, u.aura.turns, 1, Math.floor(u.patk * 0.25 * u.aura.coef), ev, u.boss, s.dealt ? u.side : undefined);
   }
   if (has(u, 'stun') || has(u, 'stagger') || buffPct(u, 'stone')) { u.action = undefined; return false; }
   return true;
@@ -1724,6 +1915,7 @@ export function tick(s: BattleState): BattleEvent[] {
   // rage after RAGE_START: +10% every 10 s, max +50%
   const rage = clock > RAGE_START ? Math.min(0.5, Math.floor((clock - RAGE_START) / 10 + 1) * 0.1) : 0;
   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
+  if (s.dealt) suddenDeath(s, clock, RAGE_START, ev);
 
   for (const u of s.units) {
     if (!u.alive) continue;
@@ -1758,6 +1950,7 @@ export function tick(s: BattleState): BattleEvent[] {
     if (engage) {
       u.target = engage.id;
       u.face = engage.x >= u.x ? 1 : -1;
+      if (u.arch === 'assassin' && !reachOk(u, engage)) shadowDive(s, u, engage, ev);
     }
     const canHit = (t: Unit | undefined, sk?: SkillDef) => !!t && (t.side === u.side || !!sk?.anyRange || !!sk?.leapTo || reachOk(u, t));
     let acted = false;
@@ -1806,6 +1999,10 @@ export function tick(s: BattleState): BattleEvent[] {
           gy = primary.y + Math.sign(gy - primary.y || 1) * (primary.boss ? 40 : 30);
         }
       }
+    } else if (u.arch === 'ranged' && primary && primary.side !== u.side
+      && enemiesOf(s, u.side).some(f => f.melee && dist(u, f) < ARCH.ranged.step + f.bw)) {
+      // an archer steps back from a melee foe at its side (it shoots again as soon as its draw is ready)
+      gx = clampX(u.x - u.face * 60); gy = u.y;
     } else if (primary && primary.side !== u.side && reachOk(u, primary)) {
       u.holding = true; continue;
     } else if (primary && primary.side !== u.side && !reachOk(u, primary)) {
@@ -1891,16 +2088,32 @@ export function hpShare(s: BattleState, side: Side): number {
   return max > 0 ? hp / max : 0;
 }
 
-/** the arena's end rule (BattleState.pvp): a knock-out or the time limit, then the HP shares decide */
+/**
+ * Who won a finished PvP fight between side 'p' (attacker) and 'e' (defender), `pv.end` already set: the larger share
+ * of knights' max HP standing; a time-out within PVP_RULES.margin (or both sides down on one tick) is decided by the
+ * damage dealt (BattleState.dealt), and only equal damage too goes to the defender. A fight saved before these rules
+ * (no `dealt`) keeps the old rule: the larger HP share, an exact tie to the defender. Records a, b (and by, da, db).
+ */
+export function pvpVerdict(s: BattleState): 'win' | 'loss' {
+  const pv = s.pvp!;
+  pv.a = hpShare(s, 'p');
+  pv.b = hpShare(s, 'e');
+  const near = pv.end === 'time' ? Math.abs(pv.a - pv.b) < PVP_RULES.margin : pv.a === 0 && pv.b === 0;
+  if (near && s.dealt) {
+    const da = Math.round(s.dealt.p ?? 0), db = Math.round(s.dealt.e ?? 0);
+    pv.da = da; pv.db = db; pv.by = da === db ? 'tie' : 'dmg';
+    return da > db ? 'win' : 'loss';
+  }
+  return pv.a > pv.b ? 'win' : 'loss';
+}
+
+/** the arena's end rule (BattleState.pvp): a knock-out or the time limit, then the HP shares decide (pvpVerdict) */
 function pvpEnd(s: BattleState, clock: number, ev: BattleEvent[]) {
   const pv = s.pvp!;
   const a = knights(s, 'p').length, b = knights(s, 'e').length;
   if (a && b && clock < pv.limit) return;
   pv.end = a && b ? 'time' : 'ko';
-  pv.a = hpShare(s, 'p');
-  pv.b = hpShare(s, 'e');
-  // the defender keeps an exact tie (two empty sides on one tick included)
-  s.result = pv.a > pv.b ? 'win' : 'loss';
+  s.result = pvpVerdict(s);
   // the losers' minions leave with them (their knights stay on the field after a time-out)
   for (const m of living(s, s.result === 'win' ? 'e' : 'p')) if (m.minion) dismiss(s, m, ev);
 }

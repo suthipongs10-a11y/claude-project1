@@ -76,11 +76,14 @@ describe('Summoner creatures: rules', () => {
     applySkillNow(s, 'p0', 'SK_BOND_01');
     applySkillNow(s, 'p0', 'SK_BOND_U', [s.units.find(u => u.side === 'e')!.id]);
     expect(mine(s, 'p0').map(u => u.defId).sort()).toEqual(['C_STONE_BEAR', 'C_WOLF_DARK']);
-    // a second call of the same tier replaces the summoner's own creature of that tier
+    // a second call of the same creature renews the one standing (its time; its wounds stay: CREATURE_RULES.renew)
+    const wolf = s.units.find(u => u.defId === 'C_WOLF_DARK')!;
+    wolf.hp -= 5; wolf.minion!.time = 1;
     applySkillNow(s, 'p0', 'SK_BOND_01');
     expect(mine(s, 'p0').map(u => u.defId).sort()).toEqual(['C_STONE_BEAR', 'C_WOLF_DARK']);
-    expect(s.units.filter(u => u.defId === 'C_WOLF_DARK').length).toBe(2);
-    expect(s.units.filter(u => u.defId === 'C_WOLF_DARK' && u.alive).length).toBe(1);
+    expect(s.units.filter(u => u.defId === 'C_WOLF_DARK').length).toBe(1);
+    expect(wolf.hp).toBe(wolf.maxHp - 5);
+    expect(wolf.minion!.time).toBeGreaterThan(1);
     // two tier-A creatures per team at most
     const t = createBattle(team(['K119', 'K111']), enc('F1_A'), 1, 'leg');
     applySkillNow(t, 'p0', 'SK_LEGION_01');

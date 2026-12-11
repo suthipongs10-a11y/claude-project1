@@ -85,14 +85,17 @@ describe('arena fight (core/arena.ts + BattleState.pvp)', () => {
     expect(s.pvp?.a).toBe(1);
     expect(s.pvp?.b).toBe(1);
     expect(s.result).toBe('loss');
-    // the attacker a little healthier: the attacker wins
+    expect(s.pvp?.by).toBe('tie');
+    // the attacker clearly healthier (beyond PVP_RULES.margin): the attacker wins on HP
     const w = createPvp(botSnap('t1', 1000), botSnap('t2', 1000), 'timeout');
     for (const u of w.units) u.dummy = true;
-    w.units.find(u => u.side === 'e')!.hp -= 10;
+    const hurt = w.units.find(u => u.side === 'e')!;
+    hurt.hp -= Math.ceil(hurt.maxHp * 0.5);
     w.time = ARENA.fight.limit - DT / 2;
     tick(w);
     expect(w.result).toBe('win');
     expect(w.pvp!.a!).toBeGreaterThan(w.pvp!.b!);
+    expect(w.pvp!.by).toBeUndefined();
   });
 
   it('both sides falling on the same tick is a tie: the defender keeps it', () => {

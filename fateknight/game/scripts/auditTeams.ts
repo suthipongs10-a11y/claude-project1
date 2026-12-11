@@ -42,4 +42,8 @@ export const ABLATIONS: TeamDef[] = [
   { id: 'tankNoLs', th: 'แทงก์ 5 ตัวเดิม ไม่มีดูดเลือดเลย', ids: ['K012', 'K088', 'K003', 'K175', 'K020'], plans: all('noLs') },
   { id: 'tankNoSustain', th: 'แทงก์ 5 ตัวเดิม ไม่มีดูดเลือดและไม่มีฟื้น HP', ids: ['K012', 'K088', 'K003', 'K175', 'K020'], plans: all('noSustain') },
 ];
-export const teamById = (id: string) => [...ALL_TEAMS, ...ABLATIONS].find(t => t.id === id)!;
+/** the summoner five with one knight swapped for a knight of the same role from another family (what carries it?) */
+const SUMM = ['K111', 'K113', 'K114', 'K116', 'K120'];
+const SWAP: Record<string, string> = { K111: 'K064', K113: 'K001', K114: 'K046', K116: 'K003', K120: 'K031' };
+export const SUMMON_SWAPS: TeamDef[] = SUMM.map(k => ({ id: `summ-${k}`, th: `อัญเชิญ เปลี่ยน ${k} เป็น ${SWAP[k]}`, ids: SUMM.map(c => (c === k ? SWAP[k] : c)) }));
+export const teamById = (id: string) => [...ALL_TEAMS, ...ABLATIONS, ...SUMMON_SWAPS].find(t => t.id === id)!;

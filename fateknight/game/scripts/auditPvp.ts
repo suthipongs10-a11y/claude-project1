@@ -13,7 +13,7 @@
  * matrix (row = the team, both sides pooled), each team's overall rate with its 95% half-width, and the time-out
  * share with who won the time-outs.
  */
-import { pvp, team, MAX, LEG10, MID, NOW, type Stage, type Mode, serveWorker, runPool, isMainThread, ci, type PvpRes } from './auditLib';
+import { applySets, pvp, team, MAX, LEG10, MID, NOW, type Stage, type Mode, serveWorker, runPool, isMainThread, ci, type PvpRes } from './auditLib';
 import { ALL_TEAMS, teamById } from './auditTeams';
 import { createBrawl, brawlPlaces } from '../src/core/field/brawl';
 import { fieldTick } from '../src/core/field/field';
@@ -39,9 +39,9 @@ function run(j: Job): Res {
   const r = pvp(j.mode, build(j.a, j.stage, 'a'), build(j.b, j.stage, 'b'), `audit|${j.mode}|${j.a}|${j.b}|${j.seed}`);
   return { ...r, mode: j.mode, a0: j.a, b0: j.b };
 }
-serveWorker(run);
-
 const arg = (k: string, d: string) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : d; };
+applySets(arg('set', ''), arg('rules', ''));
+serveWorker(run);
 
 async function main() {
   const stage = arg('stage', 'max'), N = Number(arg('n', '20')), NB = Number(arg('brawl', '0'));
@@ -87,6 +87,9 @@ async function main() {
     // who wins time-outs: the side with more HP share, by construction; report how often the defender (b) took it
     console.log(`\nfights ${all}, time-outs ${tos.length} (${Math.round(100 * tos.length / all)}%), mean fight ${(m.reduce((s, x) => s + x.t, 0) / all).toFixed(1)} s; attacker side wins ${Math.round(100 * m.filter(x => x.aWin).length / all)}%`);
     const full = tos.filter(x => x.a >= 0.95 && x.b >= 0.95), tie = tos.filter(x => x.a === x.b);
+    console.log(`time-outs decided by damage dealt (HP shares within the margin): ${m.filter(x => x.by === 'dmg').length}; true ties (HP and damage equal, defender wins): ${m.filter(x => x.by === 'tie').length}`);
+    const lose = ids.map(a => [a, ids.filter(b => b !== a && (() => { const f = m.filter(x => (x.a0 === a && x.b0 === b) || (x.a0 === b && x.b0 === a)); return f.filter(x => (x.a0 === a) === x.aWin).length / f.length < 0.5; })()).length] as const);
+    console.log(`losing matchups per team: ${lose.map(([a, n]) => `${a} ${n}`).join(', ')}`);
     console.log(`time-outs with both sides still >=95% HP: ${full.length} (${Math.round(100 * full.length / Math.max(1, tos.length))}% of time-outs); exact HP-share ties (defender wins): ${tie.length}; mean HP share at a time-out: winner ${(100 * tos.reduce((s, x) => s + Math.max(x.a, x.b), 0) / Math.max(1, tos.length)).toFixed(0)}%, loser ${(100 * tos.reduce((s, x) => s + Math.min(x.a, x.b), 0) / Math.max(1, tos.length)).toFixed(0)}%`);
     const und = ids.filter(a => ids.every(b => a === b || (() => { const f = m.filter(x => (x.a0 === a && x.b0 === b) || (x.a0 === b && x.b0 === a)); return f.filter(x => (x.a0 === a) === x.aWin).length / f.length >= 0.5; })()));
     console.log(`teams with no losing matchup (>=50% vs every other): ${und.join(', ') || 'none'}`);

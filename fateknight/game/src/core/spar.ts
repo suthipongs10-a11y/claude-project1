@@ -10,7 +10,7 @@
  * A spar has no Death's Door on either side (it is not a life-or-death fight) and rage pushes
  * both sides (BattleState.mirror), so a long stalemate still ends.
  */
-import { createBattle, type BattleState, type PartyMember, type Unit } from './battle';
+import { applyPvpRules, createBattle, type BattleState, type PartyMember, type Unit } from './battle';
 import type { EncounterDef } from './data';
 
 const ARENA_W = 640;
@@ -27,6 +27,7 @@ export function createSpar(teamA: PartyMember[], teamB: PartyMember[], seed: num
   s.units.push(...b.units.map(mirrorUnit));
   for (const u of s.units) { u.ddCharges = 0; u.deathsDoor = false; }
   s.mirror = true;
+  applyPvpRules(s);
   return s;
 }
 

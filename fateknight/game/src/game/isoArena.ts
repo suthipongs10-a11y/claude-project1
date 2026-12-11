@@ -215,6 +215,7 @@ function settle(p: Profile, a: IsoSave, m: IsoPending, final: BattleState | unde
   for (const h of Object.keys(a.snaps)) if (!used.has(h)) delete a.snaps[h];
   return {
     won, end: final?.pvp?.end ?? 'time', hpA: final?.pvp?.a ?? 0, hpB: final?.pvp?.b ?? 0,
+    ...(final?.pvp?.by ? { by: final.pvp.by, da: final.pvp.da, db: final.pvp.db } : {}),
     before, after: a.rating, delta: a.rating - before, leagueBefore: lb, leagueAfter: leagueNow(p, a), reward,
     opp: { name: m.opp.name, delta: d.def }, stake: m.stake, payout, injured,
   };
