@@ -7,9 +7,9 @@ import { apiRoot } from './index';
 import { STATE_KEY } from './cloud';
 
 export interface BoardKnight { classId: string; rarity: number; level: number; name: string }
-export interface TowerRow { rank: number; id: string; name: string; floor: number; at: number; league?: number; knight?: BoardKnight; you?: true }
+export interface TowerRow { rank: number; id: string; name: string; floor: number; at: number; league?: number; knight?: BoardKnight; you?: true; /** tournament title held */ title?: string }
 export interface BoardReply { at: number; top: TowerRow[]; me: TowerRow | null }
-export interface ChatMsg { id: number; t: number; from: string; name: string; league?: number; text: string; sys?: true; mine?: true }
+export interface ChatMsg { id: number; t: number; from: string; name: string; league?: number; text: string; sys?: true; mine?: true; /** tournament title held */ title?: string }
 export interface ChatReply { now: number; last: number; msgs: ChatMsg[]; del: number[]; me?: { canPost: boolean; why?: string; until?: number } }
 
 const token = (): string | undefined => {

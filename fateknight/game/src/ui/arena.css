@@ -162,7 +162,7 @@ span.ar-badge i { position: relative; font: 700 calc(1em) var(--serif); font-sty
 }
 
 /* the two forms of the arena (ui/arenaUi.ts formSwitch) and ลานประลองกลาดิเอเตอร์ (ui/isoArenaUi.ts) */
-.ar-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 6px; }
+.ar-forms { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 4px 0 6px; }
 .fk button.ar-form { display: grid; gap: 1px; justify-items: center; padding: 6px 10px; min-height: 0; border: 1px solid #c79a3e66; background: linear-gradient(#141d38, #0b1226); color: #c8cede; }
 .fk button.ar-form b { font: 600 16px/1.2 var(--serif); color: #ece6d6; }
 .fk button.ar-form span { font-size: 12px; opacity: .8; }

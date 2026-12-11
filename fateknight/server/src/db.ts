@@ -356,6 +356,51 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX iso_pvp_matches_pair ON iso_pvp_matches(attacker, day, defender);
   CREATE INDEX iso_pvp_matches_pending ON iso_pvp_matches(status, started_at);
   `,
+  // 7: งานประลองของราชา (src/tourney.ts): sign-ups (the team frozen in arena_snaps), the drawn and decided brackets,
+  // the champions (title holders and the hall of fame)
+  `
+  CREATE TABLE tourney_entries (
+    tid         TEXT NOT NULL,                    -- 'royal:<week>' | 'daily:<day>' (core/tourney.ts)
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    pub         TEXT NOT NULL,                    -- the arena's public id (the bracket shows it)
+    name        TEXT NOT NULL,
+    snap_hash   TEXT NOT NULL,                    -- arena_snaps: the team as signed up
+    power       INTEGER NOT NULL,
+    fee         INTEGER NOT NULL DEFAULT 0,       -- arena tickets paid (given back on withdrawal)
+    signed_at   INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL,
+    place       TEXT,                             -- settled at the end: champion | final | semi | quarter | r16 | entry
+    prize       TEXT,                             -- JSON prize, fixed when settled
+    injured     TEXT,                             -- JSON knights injured in the last match
+    settled_at  INTEGER,
+    claimed_at  INTEGER,
+    PRIMARY KEY (tid, account_id)
+  );
+  CREATE INDEX tourney_entries_account ON tourney_entries(account_id, settled_at);
+  CREATE TABLE tourneys (
+    tid          TEXT PRIMARY KEY,
+    tier         TEXT NOT NULL,
+    n            INTEGER NOT NULL,
+    bracket      TEXT NOT NULL,                   -- JSON: entrants (players by snapshot hash, houses by key + rating)
+    results      TEXT NOT NULL,                   -- JSON: every match decided at the draw (revealed by the clock)
+    built_at     INTEGER NOT NULL,
+    verify_ms    INTEGER,
+    announced_at INTEGER
+  );
+  CREATE TABLE tourney_champions (
+    tid        TEXT PRIMARY KEY,
+    tier       TEXT NOT NULL,
+    n          INTEGER NOT NULL,
+    pub        TEXT NOT NULL,                     -- a player's public id or a house id
+    account_id TEXT,
+    name       TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    data       TEXT NOT NULL,                     -- JSON Champion (house colours, lead knight)
+    at         INTEGER NOT NULL
+  );
+  CREATE INDEX tourney_champions_tier ON tourney_champions(tier, n);
+  CREATE INDEX tourney_champions_at ON tourney_champions(at);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

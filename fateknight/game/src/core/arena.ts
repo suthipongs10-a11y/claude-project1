@@ -352,7 +352,7 @@ export interface LogRow {
   canRevenge?: boolean;
   revenged?: boolean;
 }
-export interface BoardRow { rank: number; id: string; name: string; rating: number; league: number; you?: boolean }
+export interface BoardRow { rank: number; id: string; name: string; rating: number; league: number; you?: boolean; /** tournament title held (งานประลองของราชา) */ title?: string }
 /** the arena home screen */
 export interface ArenaView {
   unlocked: boolean;

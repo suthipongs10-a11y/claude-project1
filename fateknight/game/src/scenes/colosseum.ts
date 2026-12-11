@@ -226,3 +226,72 @@ export function paintColosseum(g: CanvasRenderingContext2D, geo: ColGeo) {
   g.strokeStyle = '#120e16'; g.lineWidth = 6;
   g.beginPath(); g.ellipse(cx, cy, WALL.rx, WALL.ry, 0, 0, Math.PI); g.stroke();
 }
+
+/**
+ * The King's box (งานประลองของราชา, IsoBattleScene `pvp.tourney`): a royal balcony on the far side of the stands,
+ * straight behind the duel ring. Painted over a finished `paintColosseum` canvas, flat colours only (no glows):
+ *  - a crimson canopy with gold scallops and a crown on its peak, on two gilded posts
+ *  - the King on his throne and two guards with halberds under it, the balcony rail in gold
+ *  - a long royal drape hanging down the podium wall below the box (crimson, gold border, the crown emblem)
+ *  - two tall royal pennants either side
+ */
+export function paintRoyalBox(g: CanvasRenderingContext2D, geo: ColGeo) {
+  const [cx, cy] = geo.P(geo.L / 2, geo.L / 2);
+  const x = Math.round(cx), wallTop = Math.round(cy - WALL.h - WALL.ry); // the coping's far point
+  const R = '#8a1a2a', RD = '#5a0e1a', GO = '#e0b050', GD = '#8a6526', ST = '#1c1724';
+  const rect = (c: string, x0: number, y0: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(Math.round(x0), Math.round(y0), Math.round(w), Math.round(h)); };
+  // the box: a stone block cut into the stands above the coping
+  const bw = 150, by = wallTop - 64, bh = 64;
+  rect('#0d0a12', x - bw / 2 - 6, by - 6, bw + 12, bh + 8);
+  rect(ST, x - bw / 2, by, bw, bh);
+  // inside: a dark hall with a crimson back cloth
+  rect('#2a0c14', x - bw / 2 + 8, by + 4, bw - 16, bh - 18);
+  for (let i = 0; i < 9; i++) rect(i % 2 ? '#3a1220' : '#300e1a', x - bw / 2 + 8 + i * ((bw - 16) / 9), by + 4, (bw - 16) / 9, bh - 18);
+  // the throne and the King (a crowned figure in purple and gold), two guards
+  rect(GD, x - 13, by + 8, 26, 34); rect(GO, x - 13, by + 8, 26, 3); rect('#4a1030', x - 10, by + 12, 20, 26);
+  rect('#5a2a7a', x - 8, by + 22, 16, 18); rect(GO, x - 8, by + 30, 16, 2); // robe, belt
+  g.fillStyle = '#c49a78'; g.beginPath(); g.arc(x, by + 18, 4.5, 0, Math.PI * 2); g.fill(); // head
+  rect(GO, x - 5, by + 10, 10, 3); for (const dx of [-5, -1, 3]) rect(GO, x + dx, by + 7, 2, 3); // crown
+  for (const s of [-1, 1]) {
+    const gx = x + s * 46;
+    rect('#3a4258', gx - 4, by + 18, 8, 22); rect('#c8cede', gx - 3, by + 12, 6, 6); // guard, helm
+    rect('#8a8070', gx + s * 7, by + 2, 2, 40); // halberd shaft
+    g.fillStyle = '#d8dcea'; g.beginPath(); g.moveTo(gx + s * 7, by + 2); g.lineTo(gx + s * 13, by + 8); g.lineTo(gx + s * 7, by + 12); g.closePath(); g.fill();
+  }
+  // the balcony rail: gold top, balusters
+  rect(GD, x - bw / 2 - 4, by + bh - 16, bw + 8, 14);
+  rect(GO, x - bw / 2 - 4, by + bh - 17, bw + 8, 3);
+  for (let i = 0; i < 15; i++) rect('#5a4420', x - bw / 2 + 4 + i * 10, by + bh - 13, 3, 10);
+  // the canopy: posts, a crimson valance with gold scallops, a peaked roof with a crown on top
+  for (const s of [-1, 1]) { rect(GD, x + s * (bw / 2 - 2) - 3, by - 30, 6, bh + 18); rect(GO, x + s * (bw / 2 - 2) - 3, by - 30, 2, bh + 18); }
+  g.fillStyle = RD; g.beginPath(); g.moveTo(x - bw / 2 - 12, by - 22); g.lineTo(x, by - 52); g.lineTo(x + bw / 2 + 12, by - 22); g.closePath(); g.fill();
+  g.fillStyle = R; g.beginPath(); g.moveTo(x - bw / 2 - 6, by - 24); g.lineTo(x, by - 47); g.lineTo(x + bw / 2 + 6, by - 24); g.closePath(); g.fill();
+  rect(R, x - bw / 2 - 12, by - 24, bw + 24, 14);
+  rect(GO, x - bw / 2 - 12, by - 25, bw + 24, 2);
+  g.fillStyle = GO;
+  for (let i = 0; i < 12; i++) { const sx = x - bw / 2 - 12 + (i + 0.5) * ((bw + 24) / 12); g.beginPath(); g.arc(sx, by - 10, (bw + 24) / 24, 0, Math.PI); g.fill(); }
+  g.fillStyle = R;
+  for (let i = 0; i < 12; i++) { const sx = x - bw / 2 - 12 + (i + 0.5) * ((bw + 24) / 12); g.beginPath(); g.arc(sx, by - 11, (bw + 24) / 24 - 2, 0, Math.PI); g.fill(); }
+  // the crown on the peak
+  const ky = by - 58;
+  rect(GO, x - 12, ky + 6, 24, 6);
+  g.fillStyle = GO; g.beginPath(); g.moveTo(x - 12, ky + 6); g.lineTo(x - 12, ky - 4); g.lineTo(x - 6, ky + 2); g.lineTo(x, ky - 8); g.lineTo(x + 6, ky + 2); g.lineTo(x + 12, ky - 4); g.lineTo(x + 12, ky + 6); g.closePath(); g.fill();
+  rect('#ff5a6a', x - 2, ky + 7, 4, 4); rect('#7ad0ff', x - 9, ky + 7, 3, 3); rect('#7ad0ff', x + 6, ky + 7, 3, 3);
+  // the royal drape down the podium wall under the box: crimson, gold border, the crown emblem, a swallowtail
+  const dw = 64, dy = wallTop - 4, dh = WALL.h + 40;
+  g.fillStyle = RD; g.beginPath(); g.moveTo(x - dw / 2 - 2, dy); g.lineTo(x + dw / 2 + 2, dy); g.lineTo(x + dw / 2 + 2, dy + dh + 2); g.lineTo(x, dy + dh - 12); g.lineTo(x - dw / 2 - 2, dy + dh + 2); g.closePath(); g.fill();
+  g.fillStyle = R; g.beginPath(); g.moveTo(x - dw / 2 + 3, dy); g.lineTo(x + dw / 2 - 3, dy); g.lineTo(x + dw / 2 - 3, dy + dh - 4); g.lineTo(x, dy + dh - 17); g.lineTo(x - dw / 2 + 3, dy + dh - 4); g.closePath(); g.fill();
+  rect(GO, x - dw / 2 - 2, dy, dw + 4, 3);
+  for (let i = 0; i < 5; i++) rect('rgba(0,0,0,0.18)', x - dw / 2 + 8 + i * 12, dy + 3, 3, dh - 22); // folds
+  const ey = dy + 22;
+  rect(GO, x - 10, ey + 6, 20, 5);
+  g.fillStyle = GO; g.beginPath(); g.moveTo(x - 10, ey + 6); g.lineTo(x - 10, ey - 3); g.lineTo(x - 5, ey + 2); g.lineTo(x, ey - 7); g.lineTo(x + 5, ey + 2); g.lineTo(x + 10, ey - 3); g.lineTo(x + 10, ey + 6); g.closePath(); g.fill();
+  // two tall royal pennants either side of the box
+  for (const s of [-1, 1]) {
+    const px = x + s * (bw / 2 + 40), top = by - 70;
+    rect('#2a2230', px - 2, top, 4, wallTop - top + 2);
+    rect(GO, px - 3, top - 4, 6, 4);
+    g.fillStyle = R; g.beginPath(); g.moveTo(px + 2 * s, top + 4); g.lineTo(px + s * 30, top + 12); g.lineTo(px + 2 * s, top + 20); g.closePath(); g.fill();
+    g.fillStyle = GO; g.fillRect(Math.round(px + s * 4) - (s < 0 ? 2 : 0), top + 4, 2, 16);
+  }
+}

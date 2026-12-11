@@ -15,6 +15,7 @@ import { healCost, knight, type KnightRec, type Profile } from '../game/profile'
 import { teamPower } from '../game/teams';
 import { battleClaim } from '../net/authority';
 import { faces, leagueBadge, power, tickets, type ArenaHost, type ArenaKit } from './arenaUi';
+import { titleFor } from './tourneyUi';
 import { arenaPower } from './powerUi';
 import { fmtLeft } from './questUi';
 
@@ -99,7 +100,7 @@ function homeView(host: IsoArenaHost, v: IsoView): HTMLElement {
     K.h('div.panel.ar-me.ia-me', { style: `--lc:${L.col}` },
       leagueBadge(v.league, 64),
       K.h('div.ar-mid', {},
-        K.h('div.ar-name', {}, K.h('b', {}, v.name), K.h('span.ia-tag', {}, ISO_PVP.th)),
+        K.h('div.ar-name', {}, K.h('b', {}, v.name), titleFor(true), K.h('span.ia-tag', {}, ISO_PVP.th)),
         K.h('div.ar-league', {}, `ลีก${L.th}`, v.best > v.league ? K.h('span.dim', {}, ` • สูงสุดฤดูกาลนี้: ${LEAGUES[v.best].th}`) : null),
         K.h('div.ar-rating', {}, K.h('span.ar-big', {}, v.rating), K.h('span.dim', {}, ' คะแนนลาน'),
           K.h('span.ar-rank', {}, `อันดับ ${v.rank.toLocaleString('en-US')}/${v.total.toLocaleString('en-US')}`)),

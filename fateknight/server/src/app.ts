@@ -12,6 +12,7 @@ import { clientIp } from './net.js';
 import { registerState } from './state.js';
 import { registerSocial, socialHousekeeping } from './social.js';
 import { Pool } from './pool.js';
+import { tourneyTick } from './tourney.js';
 import { runToEnd } from './verify.js';
 import { hashIp } from './tokens.js';
 import { signal } from './ledger.js';
@@ -156,6 +157,23 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   const timer = setInterval(sweep, 900_000);
   timer.unref();
   app.addHook('onClose', async () => { clearInterval(timer); });
+
+  // งานประลองของราชา: every minute, draw the brackets whose sign-up has closed and crown the champions whose final is
+  // due (src/tourney.ts). Any player's tourneyHome does the same, so a server that was down at the lock catches up on
+  // its first request with the same result. Not in tests (they drive the clock themselves).
+  if (cfg.env !== 'test') {
+    let busy = false;
+    const tick = () => {
+      if (busy) return;
+      busy = true;
+      tourneyTick(db, Date.now(), engine.verify).then(r => { if (r.built.length || r.crowned.length) app.log.info({ msg: 'tourney', ...r }); })
+        .catch(e => app.log.error({ msg: 'tourney tick failed', err: String(e) })).finally(() => { busy = false; });
+    };
+    const tt = setInterval(tick, 60_000);
+    tt.unref();
+    setTimeout(tick, 5_000).unref();
+    app.addHook('onClose', async () => { clearInterval(tt); });
+  }
 
   return { app, db, pool };
 }

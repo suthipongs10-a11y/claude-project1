@@ -20,6 +20,7 @@ import { CLASSES } from '../core/data';
 import { chatPeek, chatPost, chatRead, chatReport, fetchBoard, socialOnline, type BoardReply, type ChatMsg, type TowerRow } from '../net/social';
 import { leagueBadge } from './arenaUi';
 import { artOr, idleSprite, K, setUiPrefs, uiPrefs, type HubHost } from './hubKit';
+import { titleFor } from './tourneyUi';
 
 export const CHAT_POLL = { open: 5_000, closed: 30_000 } as const;
 const CHAT_MAX = 200;
@@ -38,6 +39,7 @@ function podium(rows: TowerRow[]): HTMLElement {
     K.h('div.pd-step', {},
       artOr(`board_trophy_${place}`, 'pd-trophy', String(place)),
       K.h('b.pd-name', { title: r?.name ?? '' }, r?.name ?? 'ว่าง'),
+      r ? titleFor(r.you, r.title) : null,
       r ? K.h('span.pd-floor', {}, `ชั้น ${r.floor}`) : null,
       r?.knight ? K.h('span.pd-k.dim', {}, `${r.knight.name.split(' ')[0]} Lv.${r.knight.level}`) : null));
   return K.h('div.podium', {}, artOr('board_podium', 'pd-bg'), spot(rows[1], 2), spot(rows[0], 1), spot(rows[2], 3));
@@ -47,7 +49,7 @@ function rowEl(r: TowerRow): HTMLElement {
   return K.h('div.bd-row' + (r.you ? '.you' : ''), {},
     K.h('span.bd-rank', {}, `#${r.rank}`),
     r.league !== undefined ? leagueBadge(r.league, 20) : K.h('span.bd-nolg'),
-    K.h('span.bd-name', {}, r.name, r.you ? K.h('span.tag.ok', {}, 'คุณ') : null),
+    K.h('span.bd-name', {}, r.name, r.you ? K.h('span.tag.ok', {}, 'คุณ') : null, titleFor(r.you, r.title)),
     K.h('span.bd-floor', {}, `ชั้น ${r.floor}`),
     K.h('span.bd-at.dim', {}, when(r.at)));
 }
@@ -158,6 +160,7 @@ function msgEl(m: ChatMsg): HTMLElement {
     K.h('div.cm-h', {},
       m.league !== undefined ? leagueBadge(m.league, 16) : null,
       K.h('button.cm-name', { title: m.mine ? '' : 'รายงาน / บล็อก', style: m.league !== undefined ? `--lc:${LEAGUES[m.league]?.col ?? '#ccc'}` : '', onclick: () => { if (!m.mine) { S.menu = S.menu === m.id ? undefined : m.id; drawDock(); } } }, m.name),
+      titleFor(m.mine, m.title),
       K.h('span.cm-t', {}, hhmm(m.t))),
     K.h('div.cm-text', {}, m.text), // a text node: whatever was typed is never parsed as HTML
     actions);

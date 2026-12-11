@@ -24,6 +24,7 @@ import { arr, bool, id, nullable, obj, none, battleClaim, type Check } from './s
 import { A, GA } from './shared.js';
 import type { ArenaRet, ArenaSnap, ArenaView, BattleState, BoardRow, FightResult, LogRow, MatchInit, OppCard, Profile, Sheet } from './shared.js';
 import { compare, summarize, type Claim } from './verify.js';
+import { titleOf, titlesByPub } from './tourney.js';
 
 const { ARENA } = A;
 /** the server-wide generated ladder's seed (the same for every player; offline saves use their own seed) */
@@ -454,9 +455,10 @@ export const ARENA_COMMANDS: Record<string, CmdDef> = {
       const top = x.db.prepare('SELECT pub, name, rating FROM arena_players WHERE season = ? ORDER BY rating DESC, pub LIMIT ?').all(r.season, GA.BOARD_TOP) as { pub: string; name: string; rating: number }[];
       const all = [...top.map(t => ({ id: t.pub, name: t.name, rating: t.rating, you: t.pub === r.pub })), ...bots(x.db, r.season).map(b => ({ id: b.id, name: b.name, rating: b.rating, you: false }))]
         .sort((u, v) => v.rating - u.rating || +v.you - +u.you || u.id.localeCompare(v.id)).slice(0, GA.BOARD_TOP);
-      const board: BoardRow[] = all.map((u, i) => ({ rank: i + 1, id: u.id, name: u.name, rating: u.rating, league: A.leagueIx(u.rating, i + 1), ...(u.you ? { you: true } : {}) }));
+      const titles = titlesByPub(x.db);
+      const board: BoardRow[] = all.map((u, i) => ({ rank: i + 1, id: u.id, name: u.name, rating: u.rating, league: A.leagueIx(u.rating, i + 1), ...(u.you ? { you: true } : {}), ...titleOf(titles, u.id) }));
       const rank = rankOf(x.db, r.season, r.rating, r.pub);
-      const me: BoardRow = { rank, id: r.pub, name: r.name, rating: r.rating, league: A.leagueIx(r.rating, rank), you: true };
+      const me: BoardRow = { rank, id: r.pub, name: r.name, rating: r.rating, league: A.leagueIx(r.rating, rank), you: true, ...titleOf(titles, r.pub) };
       return done(x, p, r, { ok: true, board, me });
     }),
   },
@@ -511,7 +513,8 @@ export function arenaHousekeeping(db: DB, now: number, keepDays = 35): { abandon
     const matches = db.prepare("DELETE FROM arena_matches WHERE status != 'pending' AND started_at < ?").run(now - keepDays * 864e5).changes;
     const snaps = db.prepare(`DELETE FROM arena_snaps WHERE created_at < ? AND hash NOT IN (SELECT def_hash FROM arena_players WHERE def_hash IS NOT NULL)
       AND hash NOT IN (SELECT att_hash FROM arena_matches) AND hash NOT IN (SELECT def_hash FROM arena_matches)
-      AND hash NOT IN (SELECT att_hash FROM iso_pvp_matches) AND hash NOT IN (SELECT def_hash FROM iso_pvp_matches)`).run(now - 864e5).changes;
+      AND hash NOT IN (SELECT att_hash FROM iso_pvp_matches) AND hash NOT IN (SELECT def_hash FROM iso_pvp_matches)
+      AND hash NOT IN (SELECT snap_hash FROM tourney_entries)`).run(now - 864e5).changes;
     return { abandoned: late.length, matches, snaps };
   })();
 }

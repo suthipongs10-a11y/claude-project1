@@ -29,6 +29,7 @@ import { A } from './shared.js';
 import type { Profile } from './shared.js';
 import { cleanText, CHAT_MAX_LEN } from './chatText.js';
 import { loadRow } from './store.js';
+import { titleOf, titlesByPub } from './tourney.js';
 
 export const CHAT = {
   maxLen: CHAT_MAX_LEN, gapMs: 3_000, per5min: 20, sameText5min: 2,
@@ -40,8 +41,9 @@ export const CHAT = {
 export const BOARD = { top: 50, cacheMs: 60_000 } as const;
 
 export interface BoardKnight { classId: string; rarity: number; level: number; name: string }
-export interface TowerRow { rank: number; id: string; name: string; floor: number; at: number; league?: number; knight?: BoardKnight; you?: true }
-export interface ChatMsg { id: number; t: number; from: string; name: string; league?: number; text: string; sys?: true; mine?: true }
+/** `title`: the tournament title the player holds (งานประลองของราชา, server/src/tourney.ts) */
+export interface TowerRow { rank: number; id: string; name: string; floor: number; at: number; league?: number; knight?: BoardKnight; you?: true; title?: string }
+export interface ChatMsg { id: number; t: number; from: string; name: string; league?: number; text: string; sys?: true; mine?: true; title?: string }
 
 // ------------------------------------------------------------------ identity shown to other players
 /** the public id: the arena's if the player has one, else a hash of the account (account ids are never shown) */
@@ -103,11 +105,12 @@ export function noteProgress(db: DB, account: string, cmd: string, floorBefore: 
 export function boardTop(db: DB, now: number): TowerRow[] {
   const c = cache.get(db);
   if (c && now - c.at < BOARD.cacheMs) return c.rows;
+  const titles = titlesByPub(db);
   const rows = (db.prepare('SELECT account_id, pub, floor, reached_at, knight FROM tower_board ORDER BY floor DESC, reached_at ASC, pub LIMIT ?').all(BOARD.top) as
     { account_id: string; pub: string; floor: number; reached_at: number; knight: string | null }[])
     .map((r, i): TowerRow => {
       const lg = leagueOfAccount(db, r.account_id);
-      return { rank: i + 1, id: r.pub, name: nameOf(db, r.account_id), floor: r.floor, at: r.reached_at, ...(lg !== undefined ? { league: lg } : {}), ...(r.knight ? { knight: JSON.parse(r.knight) as BoardKnight } : {}) };
+      return { rank: i + 1, id: r.pub, name: nameOf(db, r.account_id), floor: r.floor, at: r.reached_at, ...(lg !== undefined ? { league: lg } : {}), ...(r.knight ? { knight: JSON.parse(r.knight) as BoardKnight } : {}), ...titleOf(titles, r.pub) };
     });
   cache.set(db, { at: now, rows });
   return rows;
@@ -119,7 +122,7 @@ export function boardMe(db: DB, account: string): TowerRow | undefined {
   const above = (db.prepare('SELECT COUNT(*) AS n FROM tower_board WHERE floor > ? OR (floor = ? AND (reached_at < ? OR (reached_at = ? AND pub < ?)))')
     .get(r.floor, r.floor, r.reached_at, r.reached_at, r.pub) as { n: number }).n;
   const lg = leagueOfAccount(db, account);
-  return { rank: above + 1, id: r.pub, name: nameOf(db, account), floor: r.floor, at: r.reached_at, you: true, ...(lg !== undefined ? { league: lg } : {}), ...(r.knight ? { knight: JSON.parse(r.knight) as BoardKnight } : {}) };
+  return { rank: above + 1, id: r.pub, name: nameOf(db, account), floor: r.floor, at: r.reached_at, you: true, ...(lg !== undefined ? { league: lg } : {}), ...(r.knight ? { knight: JSON.parse(r.knight) as BoardKnight } : {}), ...titleOf(titlesByPub(db), r.pub) };
 }
 
 // ------------------------------------------------------------------ chat
@@ -138,8 +141,8 @@ export function postBlock(db: DB, account: string, now: number): { code: number;
   return undefined;
 }
 
-const toMsg = (r: { id: number; ts: number; account_id: string | null; pub: string | null; name: string; league: number | null; text: string; kind: string }, me: string): ChatMsg => ({
-  id: r.id, t: r.ts, from: r.pub ?? '?', name: r.name, text: r.text,
+const toMsg = (r: { id: number; ts: number; account_id: string | null; pub: string | null; name: string; league: number | null; text: string; kind: string }, me: string, titles?: Map<string, string[]>): ChatMsg => ({
+  id: r.id, t: r.ts, from: r.pub ?? '?', name: r.name, text: r.text, ...(titles && r.pub ? titleOf(titles, r.pub) : {}),
   ...(r.league !== null ? { league: r.league } : {}), ...(r.kind === 'system' ? { sys: true as const } : {}), ...(r.account_id === me ? { mine: true as const } : {}),
 });
 
@@ -149,7 +152,8 @@ export function readChat(db: DB, account: string, since: number, dt: number, now
     ? db.prepare(`SELECT ${cols} FROM chat_messages WHERE id > ? AND deleted_at IS NULL ORDER BY id LIMIT ?`).all(since, CHAT.page)
     : (db.prepare(`SELECT ${cols} FROM chat_messages WHERE deleted_at IS NULL ORDER BY id DESC LIMIT ?`).all(CHAT.first) as unknown[]).reverse();
   const del = dt > 0 ? (db.prepare('SELECT id FROM chat_messages WHERE deleted_at > ? ORDER BY deleted_at LIMIT 100').all(dt) as { id: number }[]).map(r => r.id) : [];
-  const msgs = (rows as Parameters<typeof toMsg>[0][]).map(r => toMsg(r, account));
+  const titles = titlesByPub(db);
+  const msgs = (rows as Parameters<typeof toMsg>[0][]).map(r => toMsg(r, account, titles));
   const last = msgs.length ? msgs[msgs.length - 1].id : since;
   return { now, last, msgs, del };
 }

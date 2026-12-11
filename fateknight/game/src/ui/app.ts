@@ -60,7 +60,7 @@ import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
 import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type ShowTimes } from './forgeStage';
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
 
-import { arenaEnter, arenaFightEnded, initArenaUi, viewArena } from './arenaUi';
+import { arenaEnter, arenaFightEnded, initArenaUi, setArenaForm, viewArena } from './arenaUi';
 import { arenaUnlocked, giftArena, GIFT_ARENA } from '../game/arena';
 import { campKick, campSkyChanged, campView, type CampHost } from './camp';
 import { giftCamp } from '../game/campGift';
@@ -77,6 +77,8 @@ import { initIsoUi, isoFromLink, isoResultPanel, isoTrialButton } from './isoUi'
 import { isoTrialBattle } from '../game/isoTrial';
 import { createIsoPvp, ISO_PVP, type IsoMatchInit } from '../core/isoPvp';
 import { isoArenaFightEnded } from './isoArenaUi';
+import { debugWarp, tourneyGift, tourneyWatched, towerFront } from './tourneyUi';
+import { matchState, roundName, TOURNEY, type TMatchInit } from '../core/tourney';
 import type { FieldState } from '../core/field/field';
 import type { IsoInit } from '../scenes/IsoBattleScene';
 
@@ -278,7 +280,10 @@ export class App {
    *  ?gift=quests (one empire writ + a fresh city board and today's accepts back),
    *  ?gift=refine (gold, ores, blacksmith charms and three epic +5 items to try the risky refine levels),
    *  ?gift=arena (opens the arena whatever the floor, tickets, arena coins, five geared knights),
-   *  ?gift=campfull (40 knights of every family and rarity, a few injured, to try the living camp). Remove before public launch. */
+   *  ?gift=campfull (40 knights of every family and rarity, a few injured, to try the living camp),
+   *  ?gift=tourney (งานประลองของราชา, offline: the tournament clock warped to 3 minutes before the royal sign-up closes,
+   *  the arena gift's team if needed, a ⏩ button to jump round by round; also `__app.tourneyWarp('next' | 'end' | 'off')`).
+   *  Remove before public launch. */
   private testerGift() {
     const u = new URL(location.href), g = u.searchParams.get('gift');
     if (!g) return;
@@ -296,6 +301,9 @@ export class App {
       const r = giftArena(this.p), G = GIFT_ARENA;
       this.tab = 'arena'; arenaEnter();
       msg = `เปิดอารีน่า (ลิงก์ทดสอบ): ตั๋ว ${G.tickets} ใบ, เหรียญอารีน่า ${G.coins}, อัศวิน ${r.knights.length} คน Lv.${G.level} พร้อมอุปกรณ์ ${r.items} ชิ้น`;
+    } else if (g === 'tourney') {
+      if (this.online) msg = 'ลิงก์ทดสอบงานประลองใช้ได้เฉพาะโหมดออฟไลน์';
+      else { msg = tourneyGift(this); this.tab = 'arena'; arenaEnter(); setArenaForm('tourney'); }
     } else if (g === 'quests') { const w = giftQuests(this.p, questNow()); this.tab = 'quest'; setQuestMode('file'); msg = `ได้รับใบภารกิจจักรวรรดิ${w ? ` "${w.title}" (${w.rank})` : ''} และกระดานเมืองใหม่ (ลิงก์ทดสอบ)`; }
     u.searchParams.delete('gift');
     history.replaceState(null, '', u.pathname + u.search + u.hash); // so a refresh does not grant it again
@@ -341,7 +349,7 @@ export class App {
   private afterResync() {
     if (!this.root.classList.contains('hidden')) { this.closeModal(); this.render(); return; }
     // a battle screen whose fight the server has already settled (or never had): back to the hub
-    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight && !this.isoPvp) this.showHub();
+    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight && !this.isoPvp && !this.tourneyFight) this.showHub();
   }
 
   toast(msg: string, bad = false) {
@@ -437,7 +445,35 @@ export class App {
     this.root.classList.add('hidden');
     this.switchScene('iso', init);
   }
+  /** งานประลองของราชา: a revealed match of the bracket in the iso scene, the colosseum with the King's box. Watch only:
+   *  the result is already in the save / on the server (ui/tourneyUi.ts) */
+  private tourneyFight?: TMatchInit;
+  launchTourney(m: TMatchInit) {
+    const st = matchState(m);
+    this.tourneyFight = m;
+    const tier = m.tid.startsWith('royal') ? 'royal' : 'daily';
+    const T = TOURNEY.tiers[tier];
+    const round = roundName(m.rounds, m.r);
+    const side = (x: TMatchInit['a']) => ({ name: x.name, rating: 0, league: 0, power: x.power, tag: `มือวาง ${x.seed}${x.you ? " • คุณ" : ""}` });
+    const init: IsoInit = {
+      state: st, title: round, sub: `${T.th} • ${m.a.name} ปะทะ ${m.b.name}`,
+      pvp: { a: side(m.a), d: side(m.b), replay: true, tourney: { round, royal: tier === 'royal', final: m.r === m.rounds - 1 } },
+    };
+    this.tab = 'arena';
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('iso', init);
+  }
   private onIsoDone() {
+    if (this.tourneyFight) {
+      const m = this.tourneyFight;
+      this.tourneyFight = undefined;
+      this.tab = 'arena';
+      this.showHub();
+      tourneyWatched(this, m);
+      return;
+    }
     if (this.isoPvp) {
       const f = this.isoPvp;
       this.isoPvp = undefined;
@@ -709,6 +745,7 @@ export class App {
             h('div.ht-win', {},
               towerSky().mount(),
               track,
+              ...towerFront(this),
               h('div.ht-cap', {},
                 seg,
                 h('b', {}, zone),
@@ -751,6 +788,9 @@ export class App {
 
   /** preview the living tower sky: `__app.debugSky({ season: 'winter', weather: 'snow', time: 'night', event: 'christmas' })`,
    *  `__app.debugSky({ at: '2026-12-25T20:00' })` (Thai time), `__app.debugSky(null)` = back to the calendar. Also `?sky=summer-storm`. */
+  /** งานประลองของราชา tester clock (offline): `__app.tourneyWarp('next')` = the next lock / round / end,
+   *  'end' = past the end, 'off' = back to the real clock. Remove with the ?gift links before public launch */
+  tourneyWarp(step: 'next' | 'end' | 'off' = 'next') { return debugWarp(this, step); }
   debugSky(o: SkyOverride | null) { towerSky().debug(o); campSkyChanged(); return towerSky().state; }
 
   synergyRow(): HTMLElement {

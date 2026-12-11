@@ -23,6 +23,7 @@ import { arenaPower } from './powerUi';
 import { hasArt, stoneImg } from './forgeArt';
 import { fmtLeft } from './questUi';
 import { initIsoArenaUi, isoArenaEnter, isoArenaView, type IsoArenaHost } from './isoArenaUi';
+import { initTourneyUi, setOpenTourneyForm, titleFor, tourneyEnter, tourneyView, type TourneyHost } from './tourneyUi';
 
 type Child = Node | string | number | false | null | undefined;
 type ResKey = keyof Resources;
@@ -48,7 +49,7 @@ export interface ArenaHost {
 }
 
 let K: ArenaKit;
-export const initArenaUi = (kit: ArenaKit) => { K = kit; initIsoArenaUi(kit); };
+export const initArenaUi = (kit: ArenaKit) => { K = kit; initIsoArenaUi(kit); initTourneyUi(kit); };
 const ART = '/ui-art/';
 type Mode = 'home' | 'opps' | 'defence' | 'log' | 'board' | 'shop';
 /** what the screen last heard (refreshed on entering the tab and after every call) */
@@ -57,17 +58,20 @@ const S: {
   busy: boolean; stale: boolean; defSheet?: Sheet;
 } = { mode: 'home', busy: false, stale: true };
 /** entering the tab: fetch everything again */
-export const arenaEnter = () => { S.stale = true; S.mode = 'home'; isoArenaEnter(); };
+export const arenaEnter = () => { S.stale = true; S.mode = 'home'; isoArenaEnter(); tourneyEnter(); };
 
 // ------------------------------------------------------------------ the two forms: lane (the original) and field (ลานประลองกลาดิเอเตอร์, ui/isoArenaUi.ts)
-type Form = 'lane' | 'iso';
+// and the third: งานประลองของราชา (ui/tourneyUi.ts)
+type Form = 'lane' | 'iso' | 'tourney';
 const FORM_KEY = 'fk-arena-form';
-let form: Form = (() => { try { return localStorage.getItem(FORM_KEY) === 'iso' ? 'iso' : 'lane'; } catch { return 'lane'; } })();
+let form: Form = (() => { try { const f = localStorage.getItem(FORM_KEY); return f === 'iso' || f === 'tourney' ? f : 'lane'; } catch { return 'lane'; } })();
 export const setArenaForm = (f: Form) => { form = f; try { localStorage.setItem(FORM_KEY, f); } catch { /* private mode */ } };
+setOpenTourneyForm(() => setArenaForm('tourney'));
 function formSwitch(host: ArenaHost): HTMLElement {
   const b = (f: Form, label: string, sub: string) => K.h('button.ar-form' + (form === f ? '.on' : ''), { onclick: () => { if (form !== f) { setArenaForm(f); arenaEnter(); host.render(); } } },
     K.h('b', {}, label), K.h('span', {}, sub));
-  return K.h('div.ar-forms', {}, b('lane', 'แบบแถว (เดิม)', 'สองแถวปะทะกันด้านข้าง'), b('iso', 'แบบลาน (ใหม่)', 'ลานประลองกลาดิเอเตอร์ เดินอิสระ'));
+  return K.h('div.ar-forms', {}, b('lane', 'แบบแถว (เดิม)', 'สองแถวปะทะกันด้านข้าง'), b('iso', 'แบบลาน (ใหม่)', 'ลานประลองกลาดิเอเตอร์ เดินอิสระ'),
+    b('tourney', '♛ งานประลองของราชา', 'แข่งแพ้คัดออก ชิงฉายาและธงหน้าหอคอย'));
 }
 export const setArenaMode = (m: Mode) => { S.mode = m; S.stale = true; };
 
@@ -146,6 +150,7 @@ export function viewArena(host: ArenaHost): HTMLElement {
   if (!v) return K.h('div.page.arena', {}, K.banner('อารีน่า'), K.h('div.dim.ar-wait', {}, 'กำลังเปิดประตูสนามประลอง…'));
   if (!v.unlocked) return K.h('div.page.arena', {}, K.banner('อารีน่า'), lockedView(p));
   if (form === 'iso') return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), isoArenaView(host as IsoArenaHost));
+  if (form === 'tourney') return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), tourneyView(host as TourneyHost));
   const body = S.mode === 'opps' ? oppsView(host, v) : S.mode === 'defence' ? defenceView(host, v) : S.mode === 'log' ? logView(host)
     : S.mode === 'board' ? boardView(host) : S.mode === 'shop' ? shopView(host, v) : homeView(host, v);
   return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), subTabs(host), body);
@@ -175,7 +180,7 @@ function homeView(host: ArenaHost, v: ArenaView): HTMLElement {
     K.h('div.panel.ar-me', { style: `--lc:${L.col}` },
       leagueBadge(v.league, 64),
       K.h('div.ar-mid', {},
-        K.h('div.ar-name', {}, K.h('b', {}, v.name),
+        K.h('div.ar-name', {}, K.h('b', {}, v.name), titleFor(true),
           K.h('button.ar-mini', { title: 'สุ่มชื่อใหม่ (ไม่มีการพิมพ์ชื่อเอง)', onclick: () => call(host, 'arenaRename', {}, () => arenaRename(p, now())) }, '↻ ชื่อ')),
         K.h('div.ar-league', {}, `ลีก${L.th}`, v.best > v.league ? K.h('span.dim', {}, ` • สูงสุดฤดูกาลนี้: ${LEAGUES[v.best].th}`) : null),
         K.h('div.ar-rating', {}, K.h('span.ar-big', {}, v.rating), K.h('span.dim', {}, ' คะแนน'),
@@ -400,7 +405,7 @@ function boardView(host: ArenaHost): HTMLElement {
   const b = S.board;
   if (!b) return K.h('div.dim', {}, 'กำลังโหลดอันดับ…');
   const row = (r: BoardRow) => K.h(`div.ar-brow${r.you ? '.you' : ''}`, {},
-    K.h('span.ar-rk', {}, r.rank), leagueBadge(r.league, 24), K.h('b.ar-bn', {}, r.name), K.h('span.ar-br', {}, r.rating));
+    K.h('span.ar-rk', {}, r.rank), leagueBadge(r.league, 24), K.h('b.ar-bn', {}, r.name, titleFor(r.you, r.title)), K.h('span.ar-br', {}, r.rating));
   const me = S.me;
   return K.h('div.ar-board', {},
     K.h('div.dim', {}, `${LEAGUES[LEAGUES.length - 1].th}: ${LEAGUES[LEAGUES.length - 1].min}+ คะแนน และอยู่ใน ${LEAGUES[LEAGUES.length - 1].top} อันดับแรก`),

@@ -28,6 +28,7 @@ import { autoEquip, bonusFor, canFight, dexMark, gearFxFor, knight, nextId, toRe
 import { addRarityStones } from './rarityStones';
 import { addStones, isStoneFamily, seededFamily, stoneName } from './stones';
 import type { IsoSave } from './isoArena';
+import type { TourneySave } from './tourney';
 
 // ------------------------------------------------------------------ team helpers (both modes)
 export type Sheet = (string | null)[];
@@ -145,6 +146,8 @@ export interface ArenaSave {
   gift?: boolean;
   /** ลานประลองกลาดิเอเตอร์, the iso field's PvP form (game/isoArena.ts): its own rating, log and pending fight */
   iso?: IsoSave;
+  /** งานประลองของราชา offline (game/tourney.ts): sign-ups, brackets, champions, hall of fame */
+  tourney?: TourneySave;
 }
 
 /** FNV-1a over a snapshot (dedup key in `snaps`) */

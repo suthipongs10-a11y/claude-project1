@@ -4,7 +4,7 @@ import { skillOf, type Unit } from '../core/battle';
 import { CLASSES, ENEMIES, SKILLS, type SkillMotion } from '../core/data';
 import { FIELD, fieldAdvance, fieldSimulate, type FieldEvent, type FieldState, type Zone } from '../core/field/field';
 import { LEAGUES } from '../core/arena';
-import { colosseumTorches, paintColosseum } from './colosseum';
+import { colosseumTorches, paintColosseum, paintRoyalBox } from './colosseum';
 import type { Shape } from '../core/field/shapes';
 import { UI_FONT_STACK } from '../ui/font';
 import { BattleHud } from './BattleHud';
@@ -26,13 +26,15 @@ import { sheetMeta } from './sheets';
  * at the bottom with both names and a tug-of-war bar of the HP shares (who is winning), the colosseum backdrop
  * (scenes/colosseum.ts), a winner banner, and a skip button (the result is already fixed by the seed).
  */
-export interface IsoSide { name: string; rating: number; league: number; power: number }
+export interface IsoSide { name: string; rating: number; league: number; power: number; /** replaces the league line (tournament: house and seed) */ tag?: string }
 export interface IsoInit {
   state: FieldState; title: string; sub: string;
   /** sprite sheets the fight will show (the app loads them before the scene starts) */
   sheets?: string[];
   /** a PvP fight: the two sides as the arena shows them */
-  pvp?: { a: IsoSide; d: IsoSide; replay?: boolean; stake?: number };
+  pvp?: { a: IsoSide; d: IsoSide; replay?: boolean; stake?: number;
+    /** งานประลองของราชา (ui/tourneyUi.ts): the round's name on the plate, the King's box in the colosseum, the winner goes through / is crowned */
+    tourney?: { round: string; royal: boolean; final: boolean } };
 }
 /** team colours of a PvP fight: side A gold, side B crimson (the HUD's card frames use the same two) */
 const TEAM = { p: 0xf0c860, e: 0xff5a6a } as const;
@@ -334,13 +336,15 @@ export class IsoBattleScene extends Phaser.Scene {
 
   /** the PvP backdrop: the colosseum painted once (scenes/colosseum.ts), live crisp flames on its torches */
   private buildColosseum() {
-    const key = 'iso_colosseum';
+    const royal = !!this.init0.pvp?.tourney;
+    const key = royal ? 'iso_colosseum_royal' : 'iso_colosseum';
     const k = 2;
     const geo = { W: 1280, H: 720, L, P: (x: number, y: number): [number, number] => [SX(x, y) * k, SY(x, y) * k], rx: (r: number) => RX(r) * k, ry: (r: number) => RY(r) * k };
     if (!this.textures.exists(key)) {
       const cv = document.createElement('canvas');
       cv.width = geo.W; cv.height = geo.H;
       paintColosseum(cv.getContext('2d')!, geo);
+      if (royal) paintRoyalBox(cv.getContext('2d')!, geo);
       this.textures.addCanvas(key, cv);
       this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
@@ -942,14 +946,14 @@ export class IsoBattleScene extends Phaser.Scene {
     const lg = (ix: number) => LEAGUES[Math.max(0, Math.min(LEAGUES.length - 1, ix))].th;
     const nA = this.add.text(232, H - 84, pv.a.name, st('#f6dc94', 24)).setOrigin(0, 0);
     const nD = this.add.text(W - 232, H - 84, pv.d.name, st('#ffb0b8', 24)).setOrigin(1, 0);
-    const sA = this.add.text(232, H - 56, `ลีก${lg(pv.a.league)} ${pv.a.rating} • ⚔ ${pv.a.power.toLocaleString('en-US')}`, st('#d8cfae', 16, false)).setOrigin(0, 0);
-    const sD = this.add.text(W - 232, H - 56, `ลีก${lg(pv.d.league)} ${pv.d.rating} • ⚔ ${pv.d.power.toLocaleString('en-US')}`, st('#e0c0c4', 16, false)).setOrigin(1, 0);
+    const sA = this.add.text(232, H - 56, `${pv.a.tag ?? `ลีก${lg(pv.a.league)} ${pv.a.rating}`} • ⚔ ${pv.a.power.toLocaleString('en-US')}`, st('#d8cfae', 16, false)).setOrigin(0, 0);
+    const sD = this.add.text(W - 232, H - 56, `${pv.d.tag ?? `ลีก${lg(pv.d.league)} ${pv.d.rating}`} • ⚔ ${pv.d.power.toLocaleString('en-US')}`, st('#e0c0c4', 16, false)).setOrigin(1, 0);
     const pA = this.add.text(W / 2 - 22, H - 52, '', st('#fff0c8', 22)).setOrigin(1, 0.5);
     const pD = this.add.text(W / 2 + 22, H - 52, '', st('#ffd0d6', 22)).setOrigin(0, 0.5);
-    const vs = this.add.text(W / 2, H - 88, pv.stake ? `เดิมพัน ${pv.stake}` : 'VS', st('#c8cede', 15)).setOrigin(0.5, 0);
+    const vs = this.add.text(W / 2, H - 88, pv.tourney ? `♛ ${pv.tourney.round}` : pv.stake ? `เดิมพัน ${pv.stake}` : 'VS', st(pv.tourney ? '#f6dc94' : '#c8cede', 15)).setOrigin(0.5, 0);
     this.ui.add([nA, nD, sA, sD, pA, pD, vs]);
     this.tug = { names: [nA, nD], pct: [pA, pD] };
-    const label = pv.replay ? '✕ ออกจากภาพย้อนหลัง' : '⏭ ข้ามไปดูผล';
+    const label = pv.tourney ? '✕ กลับสู่สายการแข่ง' : pv.replay ? '✕ ออกจากภาพย้อนหลัง' : '⏭ ข้ามไปดูผล';
     const skip = this.add.text(W - 14, 56 + 92, label, { fontFamily: FONT, fontSize: '18px', color: '#f0e6c8', backgroundColor: '#141d38', padding: { x: 10, y: 6 } })
       .setOrigin(1, 0).setInteractive({ useHandCursor: true });
     skip.on('pointerdown', () => this.skip());
@@ -997,7 +1001,10 @@ export class IsoBattleScene extends Phaser.Scene {
     const g = this.add.graphics();
     g.fillStyle(0x04060e, 0.82).fillRect(0, cy - 52, W, 104);
     g.fillStyle(col, 1).fillRect(0, cy - 52, W, 3).fillRect(0, cy + 49, W, 3);
-    const t = this.add.text(W / 2, cy - 14, `🏆 ${who} ชนะ!`, { fontFamily: FONT, fontSize: '42px', fontStyle: '700', color: win ? '#ffe9a0' : '#ffb0b8', stroke: '#04060e', strokeThickness: 7 }).setOrigin(0.5);
+    const tn = pv.tourney;
+    const head = tn ? (tn.final ? `♛ ${who} คว้าแชมป์!` : `${who} ผ่านเข้ารอบต่อไป!`) : `🏆 ${who} ชนะ!`;
+    if (tn?.final) g.fillStyle(0xf0c860, 1).fillRect(0, cy - 46, W, 1).fillRect(0, cy + 45, W, 1);
+    const t = this.add.text(W / 2, cy - 14, head, { fontFamily: FONT, fontSize: '42px', fontStyle: '700', color: win ? '#ffe9a0' : '#ffb0b8', stroke: '#04060e', strokeThickness: 7 }).setOrigin(0.5);
     const s = this.add.text(W / 2, cy + 28, `${how} • ผู้ที่ล้มบาดเจ็บ ไม่มีใครตาย`, { fontFamily: FONT, fontSize: '20px', color: '#d8dcea', stroke: '#04060e', strokeThickness: 5 }).setOrigin(0.5);
     const objs = [g, t, s];
     this.ui.add(objs);
