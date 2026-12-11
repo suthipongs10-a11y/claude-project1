@@ -28,6 +28,9 @@ export interface Config {
   rate: { global: number; guestPerHour: number; redeemPer15m: number; savePutPerMin: number; cmdPerMin: number; importPerHour: number };
   /** abuse signal: more than this many new accounts from one IP in 24 h is logged */
   accountsPerIpDay: number;
+  /** accept POST /state/import (a save made on the player's own device). Off in production unless ALLOW_IMPORT is set:
+   *  the game is online-only there, and an imported save is the one way to start with things the server never issued */
+  allowImport: boolean;
   /** battle worker threads (0 = verify on the main thread; tests, tiny boxes) */
   verifyWorkers: number;
   /** session lifetime in days (sliding: refreshed on use) */
@@ -87,6 +90,7 @@ export function loadConfig(e: NodeJS.ProcessEnv = process.env): Config {
       importPerHour: num(e.RATE_IMPORT_PER_HOUR, 5),
     },
     accountsPerIpDay: num(e.SIGNAL_ACCOUNTS_PER_IP_DAY, 5),
+    allowImport: bool(e.ALLOW_IMPORT, env !== 'production'),
     verifyWorkers: num(e.VERIFY_WORKERS, env === 'test' ? 0 : 1),
     sessionDays: num(e.SESSION_DAYS, 400),
     transferCodeHours: num(e.TRANSFER_CODE_HOURS, 24),

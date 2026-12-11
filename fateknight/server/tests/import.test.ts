@@ -124,3 +124,14 @@ describe('POST /api/v1/state/import', () => {
     expect((await app.inject({ url: '/api/v1/state', headers: auth(g.token) })).statusCode).toBe(404);
   });
 });
+
+describe('import switch', () => {
+  it('is refused when the server has it switched off', async () => {
+    const s = await makeServer({ allowImport: false });
+    close = () => s.app.close();
+    const g = await s.guest();
+    const r = await s.app.inject({ method: 'POST', url: '/api/v1/state/import', headers: s.auth(g.token), payload: { schema: 1, data: {} } });
+    expect(r.statusCode).toBe(403);
+    expect(r.json().error).toBe('import_closed');
+  });
+});

@@ -87,6 +87,7 @@ export function registerState(app: FastifyInstance, db: DB, cfg: Config, engine:
   }, async (req, reply) => {
     const id = req.account!.id;
     const ipHash = ipHashOf(req as never);
+    if (!cfg.allowImport) return reply.code(403).send({ error: 'import_closed', message: 'ปิดการย้ายเซฟจากเครื่องแล้ว — เริ่มบัญชีออนไลน์ใหม่ได้เลย' });
     const { schema, data } = req.body as { schema: number; data: unknown };
     if (Buffer.byteLength(JSON.stringify(data)) > cfg.saveMaxBytes) return reply.code(413).send({ error: 'too_large', message: 'save too large' });
     if (loadRow(db, id)) return reply.code(409).send({ error: 'exists', message: 'this account already has an online profile' });
