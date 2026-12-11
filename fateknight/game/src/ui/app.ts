@@ -336,6 +336,31 @@ export class App {
     setTimeout(() => t.remove(), 2200);
   }
 
+  /** the camp's one-tap heal: every hurt knight, the current team first, then the cheapest; stops when gold runs out */
+  private healAllBtn(): HTMLElement | null {
+    const p = this.p;
+    const hurt = p.roster.filter(k => k.life === 'injured' || k.life === 'severe');
+    if (!hurt.length) return null;
+    const total = hurt.reduce((n, k) => n + healCost(k), 0);
+    const inTeam = (k: KnightRec) => (p.formation.includes(k.uuid) ? 0 : 1);
+    const order = hurt.slice().sort((a, b) => inTeam(a) - inTeam(b) || healCost(a) - healCost(b));
+    return h('button.heal-btn.heal-all', { onclick: async (e: Event) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      if (btn.disabled) return;
+      btn.disabled = true;
+      let done = 0;
+      for (const k of order) {
+        if (p.res.gold < healCost(k)) break;
+        const r = await this.call('heal', { uuid: k.uuid }, () => heal(p, k.uuid));
+        if (!r || !r.ok) break;
+        done++;
+      }
+      if (done) audio.play('heal', 0, 0.6);
+      const left = order.length - done;
+      this.act(done ? undefined : 'Gold ไม่พอรักษา', done ? (left ? `รักษาแล้ว ${done} คน • Gold ไม่พอสำหรับอีก ${left} คน` : `รักษาอัศวินครบทั้ง ${done} คนแล้ว`) : undefined);
+    } }, h('span.heal-plus', {}, '✚'), `รักษาอัศวินทุกคน (${hurt.length} คน • `, res('gold', 16), `${total})`);
+  }
+
   /** run an action, toast its message, save, re-render */
   act(r: Result | string | undefined, okMsg?: string) {
     if (typeof r === 'string') this.toast(r, true);
@@ -1214,7 +1239,8 @@ export class App {
         h('div.bk-cap', {},
           h('h3', {}, `ค่ายอัศวิน ระดับ ${barracksLevel(p)} • ${n}/${cap} คน`),
           h('div.bk-beds', { title: `${n}/${cap}` }, ...Array.from({ length: cap }, (_, i) => h('i' + (i < n ? '.on' : '')))),
-          h('div.dim', {}, 'แตะที่อัศวินเพื่อฝึก ใส่อุปกรณ์ ลงแต้ม Fate รักษา หรือปลดประจำการ')),
+          h('div.dim', {}, 'แตะที่อัศวินเพื่อฝึก ใส่อุปกรณ์ ลงแต้ม Fate รักษา หรือปลดประจำการ'),
+          this.healAllBtn()),
         this.expandBox()),
       h('div.panel', {},
         h('div.filters', {},
@@ -1333,7 +1359,7 @@ export class App {
           h('div.bar.xp', { style: 'width:220px;margin:3px 0' }, h('i', { style: `width:${Math.min(100, (k.xp / expToNext(k.level)) * 100)}%` })),
           h('div.row', {},
             h('button.primary', { disabled: k.level >= LEVEL_CAP, onclick: () => this.exec('train', { uuid }, () => train(p, uuid)) }, 'ฝึก (', res('expCrystals', 16), '1 + ', res('gold', 16), `${gold})${mentorBonus(p, k) ? ' +20% ครูฝึก' : ''}`),
-            k.life !== 'healthy' ? h('button', { onclick: () => this.exec('heal', { uuid }, () => heal(p, uuid)) }, 'รักษา (', res('gold', 16), `${healCost(k)})`) : null,
+            k.life !== 'healthy' ? h('button.heal-btn', { onclick: () => { audio.play('heal', 0, 0.6); this.exec('heal', { uuid }, () => heal(p, uuid)); } }, h('span.heal-plus', {}, '✚'), 'รักษา (', res('gold', 16), `${healCost(k)})`) : null,
             h('button', { onclick: () => { k.locked = !k.locked; this.act(undefined); } }, k.locked ? '🔓 ปลดล็อก' : '🔒 ล็อก'),
             h('button.danger', { onclick: () => this.confirm(`ปลดประจำการ ${k.name}? (ไม่ได้ Legacy Soul)`, () => { this.closeModal(); this.exec('retire', { uuid }, () => retire(p, uuid)); }) }, 'ปลดประจำการ'),
           ),

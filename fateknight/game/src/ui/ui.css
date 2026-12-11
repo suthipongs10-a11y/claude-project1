@@ -955,3 +955,11 @@ table.odds td { padding: 2px 10px; border-bottom: 1px solid #2a3454; }
 .st-gain img, .q-writline.hot img, .q-stone img { filter: drop-shadow(0 0 4px var(--hc)); }
 @keyframes hotglow { 0%, 100% { box-shadow: 0 0 0 1px #0008, 0 0 5px color-mix(in srgb, var(--hc, #ffd878) 45%, transparent); } 50% { box-shadow: 0 0 0 1px #0008, 0 0 16px color-mix(in srgb, var(--hc, #ffd878) 85%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .st-gain, .loot-report .bcore-gain, .loot-report .rf-gain, .q-writline.hot, .q-stone, .loot-report .item { animation: none; } }
+
+/* heal buttons: a green pulse so a hurt knight's cure is easy to find */
+button.heal-btn { position: relative; border-color: #58e08a; color: #eafff0; background: linear-gradient(#1f6b3c, #14472a); box-shadow: 0 0 0 1px #0b2a18 inset, 0 0 8px rgba(88, 224, 138, .55); animation: healpulse 1.3s ease-in-out infinite; }
+button.heal-btn .heal-plus { display: inline-block; margin-right: 5px; color: #8dffb4; font-weight: 700; text-shadow: 0 0 6px #37e07a; }
+button.heal-btn:disabled { animation: none; opacity: .6; }
+button.heal-all { margin: 8px 0 0 8px; }
+@keyframes healpulse { 0%, 100% { box-shadow: 0 0 0 1px #0b2a18 inset, 0 0 5px rgba(88, 224, 138, .4); filter: brightness(1); } 50% { box-shadow: 0 0 0 1px #0b2a18 inset, 0 0 14px 3px rgba(88, 224, 138, .95); filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { button.heal-btn { animation: none; } }
