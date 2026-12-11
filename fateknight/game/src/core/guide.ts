@@ -123,6 +123,7 @@ export function effectText(e: Effect, healer = false): string {
     case 'stone': return `กลายเป็นหิน ${e.sec} วิ: ไม่ขยับ ดาเมจที่ได้รับ -${Math.round(e.dr * 100)}% ฟื้น HP — ตีแรงๆ หรือควบคุมจนเกจเบรกเต็มเพื่อทุบให้แตก`;
     case 'detonate': return `สั่งลูกสมุนทุกตัวระเบิด (${Math.round(e.coef * 100)}% ของพลังโจมตี ใส่ทุกคนรอบตัวมัน)`;
     case 'push': return `กระแทกกระเด็นถอยไปราว ${e.px} หน่วย`;
+    case 'reform': return `ลูกสมุนทุกตัวกลับเข้าร่าง ฟื้น HP ${pct1(e.heal)}% ต่อตัว`;
     case 'pledge': return `ทำสัญญาเลือด: โล่ ${Math.round(e.pctMaxHp * 100)}% HP — ทำลายโล่ใน ${e.sec} วิ บอสจะเซ ไม่ทันบอสฟื้น HP และใช้ท่าลงทัณฑ์`;
   }
 }

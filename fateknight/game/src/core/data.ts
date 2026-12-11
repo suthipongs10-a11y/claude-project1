@@ -44,7 +44,8 @@ export type Effect =
       surge?: number }
   /** `to`: who it lands on when the skill aims elsewhere (a strike that also patches up the team) */
   | { kind: 'heal'; coef: number; to?: TargetShape }
-  /** `coef` (doom): share of the caster's ATK dealt, after armour, when the mark runs out (cleansing defuses it) */
+  /** `coef` (doom): share of the caster's ATK dealt, after armour, when the mark runs out (cleansing defuses it);
+   *  (poison / burn): scales the tick power (default 1: a quarter of the caster's ATK per stack every 2 s) */
   | { kind: 'status'; status: StatusId; turns: number; chance?: number; stacks?: number; coef?: number }
   | { kind: 'barrier'; pctMaxHp: number; ofCaster?: boolean; to?: TargetShape }
   | { kind: 'guard' }
@@ -85,7 +86,10 @@ export type Effect =
    *  max HP and its telegraphed `penalty` move follows */
   | { kind: 'pledge'; pctMaxHp: number; sec: number; penalty: string; heal: number }
   /** knockback: each target (never a boss) is thrown about `px` world px away from the caster and has to walk back */
-  | { kind: 'push'; px: number };
+  | { kind: 'push'; px: number }
+  /** reassemble (Bone King): every minion the caster owns crumbles back into it, each healing `heal` of its max HP
+   *  (kill the brood first and the move heals nothing) */
+  | { kind: 'reform'; heal: number };
 
 export type TargetShape =
   | 'enemy_front' | 'enemy_any_lowest' | 'enemy_line2' | 'enemy_all'
@@ -1119,7 +1123,7 @@ export const SKILLS: Record<string, SkillDef> = {
   // ---- Beast family (K091-K100)
   SK_ROAR_01: { id: 'SK_ROAR_01', name: 'Lion Roar', target: 'ally_all', cooldown: 4, windup: 0.45, anim: 'cast', fx: 'heavy',
     kit: { cast: 'bless', hit: 'bless' },
-    effects: [{ kind: 'buff', buff: 'atk', pct: 0.15, turns: 3 }, { kind: 'heal', coef: 0.35 }] },
+    effects: [{ kind: 'buff', buff: 'atk', pct: 0.15, turns: 3 }, { kind: 'heal', coef: 0.25 }] },
   SK_ROAR_U: { id: 'SK_ROAR_U', name: 'King of Beasts', target: 'ally_all', cooldown: 0, ultimate: true, anim: 'cast', fx: 'heavy',
     kit: { ult: true, hit: 'bless' },
     effects: [{ kind: 'buff', buff: 'atk', pct: 0.22, turns: 3 }, { kind: 'barrier', pctMaxHp: 0.08 }, { kind: 'heal', coef: 0.5 }] },
@@ -1928,6 +1932,117 @@ export const SKILLS: Record<string, SkillDef> = {
   // Contract Fiend (floor 40)
   CF_DEBT: { id: 'CF_DEBT', name: 'Debt Collector', target: 'enemy_around', radius: 100, cooldown: 0, anim: 'power', fx: 'dark', anyRange: true, tele: 1.3, pose: 'stomp',
     effects: [{ kind: 'damage', coef: 0.5, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.34 }, { kind: 'status', status: 'curse', turns: 2 }] },
+
+  // ---- legend bosses (floors 45-80, game/stretches.ts LEGENDS; docs/BOSS_SKILL_RESEARCH_TH.md "บอสตำนาน"):
+  // the same fairness rules (BOSS_CC), every area move telegraphed on the floor
+  // Gorvane the Headless (floor 45)
+  HK_REAPING_CLEAVE: { id: 'HK_REAPING_CLEAVE', name: 'Reaping Cleave', target: 'enemy_row_front', cooldown: 0, anim: 'attack', fx: 'heavy', anyRange: true, tele: 1.2,
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'status', status: 'poison', turns: 2, stacks: 1 }] },
+  HK_WAILING_HEAD: { id: 'HK_WAILING_HEAD', name: 'Wailing Head', target: 'enemy_back', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.2, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 1.3, type: 'magic' }, { kind: 'status', status: 'fear', turns: 0.34, chance: 0.4 }] },
+  HK_SPECTRAL_CHARGE: { id: 'HK_SPECTRAL_CHARGE', name: 'Spectral Charge', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true, tele: 1.3,
+    lane: { blocked: 0.35, reel: 2.5 }, effects: [{ kind: 'damage', coef: 2.2, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  HK_HELLFIRE_RING: { id: 'HK_HELLFIRE_RING', name: 'Hellfire Ring', target: 'enemy_around', radius: 95, cooldown: 0, anim: 'power', fx: 'dark', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.34 }, { kind: 'status', status: 'burn', turns: 2, stacks: 1, coef: 0.6 }] },
+  /** signature (phase 50%): the head screams over the whole field and the body rages */
+  HK_NIGHT_RIDE: { id: 'HK_NIGHT_RIDE', name: 'Night of the Headless', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.8, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'fear', turns: 0.34, chance: 0.3 }, { kind: 'buff', buff: 'atk', pct: 0.2, turns: 3, to: 'self' }] },
+  // Sythera, the Medusa (floor 50): a long-telegraphed petrifying gaze on the front row, snake venom
+  MD_SERPENT_BITE: { id: 'MD_SERPENT_BITE', name: 'Serpent Bite', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'bite', dash: true,
+    effects: [{ kind: 'damage', coef: 1.6, type: 'physical' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
+  MD_VENOM_SPIT: { id: 'MD_VENOM_SPIT', name: 'Venom Spit', target: 'enemy_row_back', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true, tele: 1.2,
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic' }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
+  MD_PETRIFY_GAZE: { id: 'MD_PETRIFY_GAZE', name: 'Petrifying Gaze', target: 'enemy_row_front', cooldown: 0, anim: 'cast', fx: 'rune', anyRange: true, tele: 1.8, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.4 }, { kind: 'status', status: 'slow', turns: 1 }] },
+  MD_COIL_LASH: { id: 'MD_COIL_LASH', name: 'Coil Lash', target: 'enemy_around', radius: 100, cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.2, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }, { kind: 'push', px: 26 }] },
+  /** signature (phases 60% / 30%): every snake on her head opens its eyes */
+  MD_GORGON_GLARE: { id: 'MD_GORGON_GLARE', name: "Gorgon's Glare", target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'poison', anyRange: true, tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }, { kind: 'status', status: 'poison', turns: 2, stacks: 2 }, { kind: 'status', status: 'slow', turns: 1 }] },
+  // Thanareth the Pale Reaper (floor 55)
+  DR_SCYTHE_SWEEP: { id: 'DR_SCYTHE_SWEEP', name: 'Scythe Sweep', target: 'enemy_row_front', cooldown: 0, anim: 'attack', fx: 'dark', anyRange: true, tele: 1.1,
+    effects: [{ kind: 'damage', coef: 1.9, type: 'physical' }, { kind: 'status', status: 'rot', turns: 2 }] },
+  DR_SOUL_HARVEST: { id: 'DR_SOUL_HARVEST', name: 'Soul Harvest', target: 'enemy_any_lowest', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.2,
+    effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'status', status: 'doom', turns: 4, coef: 1.0 }] },
+  DR_GRAVE_GRASP: { id: 'DR_GRAVE_GRASP', name: 'Grave Grasp', target: 'enemy_around', radius: 105, cooldown: 0, anim: 'power', fx: 'dark', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.3, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.34 }] },
+  DR_DEATH_KNELL: { id: 'DR_DEATH_KNELL', name: 'Death Knell', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.3, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.6, type: 'magic' }, { kind: 'status', status: 'fear', turns: 0.34, chance: 0.6 }] },
+  /** signature (phase 50%): the reaper blinks from one weakened knight to the next */
+  DR_FINAL_REAPING: { id: 'DR_FINAL_REAPING', name: 'Final Reaping', target: 'enemy_any_lowest', cooldown: 0, anim: 'leap', fx: 'dark', leapTo: true, tele: 1.8, chain: { n: 3, gap: 0.6 },
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical', execute: 0.5 }] },
+  // Osseus the Bone King (floor 60): raises skeletons, then pulls them back into himself
+  BK_BONE_CLEAVE: { id: 'BK_BONE_CLEAVE', name: 'Bone Cleave', target: 'enemy_front', cooldown: 0, anim: 'leap', fx: 'heavy', dash: true,
+    effects: [{ kind: 'damage', coef: 1.8, type: 'physical' }, { kind: 'status', status: 'sunder', turns: 2 }] },
+  BK_RAISE_DEAD: { id: 'BK_RAISE_DEAD', name: 'Raise the Dead', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark', tele: 1.2, pose: 'roar',
+    effects: [{ kind: 'summon', minion: 'M_SKELETON', hpPct: 0.04, atkPct: 0.3, sec: 40 }, { kind: 'summon', minion: 'M_SKELETON', hpPct: 0.04, atkPct: 0.3, sec: 40 }] },
+  BK_BONE_SPEAR: { id: 'BK_BONE_SPEAR', name: 'Bone Spears', target: 'enemy_row_back', cooldown: 0, anim: 'cast', fx: 'heavy', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'status', status: 'weaken', turns: 2 }] },
+  BK_GRAVE_QUAKE: { id: 'BK_GRAVE_QUAKE', name: 'Grave Quake', target: 'enemy_around', radius: 105, cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.2, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.34 }, { kind: 'push', px: 24 }] },
+  BK_REASSEMBLE: { id: 'BK_REASSEMBLE', name: 'Reassemble', target: 'self', cooldown: 0, anim: 'cast', fx: 'dark', tele: 1.4, pose: 'roar',
+    effects: [{ kind: 'reform', heal: 0.06 }] },
+  /** signature (phase 60%): the throne of bones rises, three skeletons climb out and the king armours in bone */
+  BK_BONE_THRONE: { id: 'BK_BONE_THRONE', name: 'Throne of Bones', target: 'self', cooldown: 0, anim: 'power', fx: 'dark', tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'summon', minion: 'M_SKELETON', hpPct: 0.04, atkPct: 0.3, sec: 40 }, { kind: 'summon', minion: 'M_SKELETON', hpPct: 0.04, atkPct: 0.3, sec: 40 },
+      { kind: 'summon', minion: 'M_SKELETON', hpPct: 0.04, atkPct: 0.3, sec: 40 }, { kind: 'barrier', pctMaxHp: 0.06, to: 'self' }] },
+  // Count Valcarne (floor 65): drinks what he cuts, hides in mist, calls bats and thralls
+  VL_BLOOD_FANG: { id: 'VL_BLOOD_FANG', name: 'Blood Fang', target: 'enemy_any_lowest', cooldown: 0, anim: 'leap', fx: 'bite', leapTo: true,
+    effects: [{ kind: 'damage', coef: 1.5, type: 'physical', drain: 0.5 }] },
+  VL_BAT_SWARM: { id: 'VL_BAT_SWARM', name: 'Bat Swarm', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.3, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.5, type: 'magic', drain: 0.25 }, { kind: 'status', status: 'blind', turns: 1, chance: 0.5 }] },
+  /** mist form: the next three blows pass through him (multi-hit and area moves clear the mist fastest) */
+  VL_MIST_FORM: { id: 'VL_MIST_FORM', name: 'Mist Form', target: 'self', cooldown: 0, anim: 'guard', fx: 'dark', tele: 1.0,
+    effects: [{ kind: 'buff', buff: 'phase', pct: 0, turns: 1.5, charges: 2 }] },
+  VL_CRIMSON_NOVA: { id: 'VL_CRIMSON_NOVA', name: 'Crimson Nova', target: 'enemy_around', radius: 100, cooldown: 0, anim: 'power', fx: 'dark', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic', drain: 0.2 }, { kind: 'status', status: 'stun', turns: 0.34 }] },
+  /** signature (phase 50%): two thralls rise and the count feeds on the three weakest, one after another */
+  VL_BLOOD_FEAST: { id: 'VL_BLOOD_FEAST', name: 'Blood Moon Feast', target: 'enemy_any_lowest', cooldown: 0, anim: 'leap', fx: 'bite', leapTo: true, tele: 2.0, chain: { n: 3, gap: 0.55 },
+    effects: [{ kind: 'summon', minion: 'M_THRALL', hpPct: 0.04, atkPct: 0.3, sec: 30 }, { kind: 'summon', minion: 'M_THRALL', hpPct: 0.04, atkPct: 0.3, sec: 30 },
+      { kind: 'damage', coef: 1.2, type: 'physical', drain: 0.6 }] },
+  // Nephariel the Fallen Seraph (floor 70)
+  FA_RUIN_BLADE: { id: 'FA_RUIN_BLADE', name: 'Blade of Ruin', target: 'enemy_front', cooldown: 0, anim: 'leap', fx: 'heavy', dash: true,
+    effects: [{ kind: 'damage', coef: 1.9, type: 'physical' }, { kind: 'status', status: 'curse', turns: 2 }] },
+  FA_BLACK_PILLARS: { id: 'FA_BLACK_PILLARS', name: 'Black Pillars', target: 'enemy_row_back', cooldown: 0, anim: 'cast', fx: 'holy', anyRange: true, tele: 1.4,
+    effects: [{ kind: 'damage', coef: 1.45, type: 'magic' }, { kind: 'status', status: 'silence', turns: 1 }] },
+  FA_FEATHER_STORM: { id: 'FA_FEATHER_STORM', name: 'Feather Storm', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'slash', anyRange: true, tele: 1.3, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.6, type: 'physical' }, { kind: 'status', status: 'blind', turns: 1, chance: 0.5 }] },
+  FA_HALO_OF_RUIN: { id: 'FA_HALO_OF_RUIN', name: 'Halo of Ruin', target: 'enemy_around', radius: 105, cooldown: 0, anim: 'power', fx: 'holy', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.34 }] },
+  /** signature (phase 50%): a broken heaven falls on the whole field */
+  FA_HEAVEN_FALL: { id: 'FA_HEAVEN_FALL', name: 'Heaven Falls', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'holy', anyRange: true, tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'status', status: 'curse', turns: 3 }] },
+  // Solmara the Ashborn Phoenix (floor 75): a burning aura, fire from the sky, and one rebirth from an egg
+  PX_FLAME_DIVE: { id: 'PX_FLAME_DIVE', name: 'Flame Dive', target: 'enemy_back', cooldown: 0, anim: 'leap', fx: 'heavy', leapTo: true,
+    effects: [{ kind: 'damage', coef: 1.6, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }] },
+  PX_FIRE_RAIN: { id: 'PX_FIRE_RAIN', name: 'Fire Rain', target: 'enemy_row_back', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.4, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1, coef: 0.25 }] },
+  PX_WING_BLAZE: { id: 'PX_WING_BLAZE', name: 'Wing Blaze', target: 'enemy_row_front', cooldown: 0, anim: 'attack', fx: 'dark', anyRange: true, tele: 1.2,
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'push', px: 22 }] },
+  PX_SOLAR_FLARE: { id: 'PX_SOLAR_FLARE', name: 'Solar Flare', target: 'enemy_around', radius: 100, cooldown: 0, anim: 'power', fx: 'dark', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.34 }] },
+  /** signature (phase 50%): the sun-crown bursts over the whole field */
+  PX_SUPERNOVA: { id: 'PX_SUPERNOVA', name: 'Supernova', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1, coef: 0.25 }] },
+  /** after the egg hatches (EnemyDef.rebirth) */
+  PX_REBIRTH: { id: 'PX_REBIRTH', name: 'Ashen Rebirth', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.6, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.8, type: 'magic' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1, coef: 0.25 }] },
+  // Vorthrax the Black Dragon (floor 80)
+  BD_CLAW_REND: { id: 'BD_CLAW_REND', name: 'Claw Rend', target: 'enemy_front', cooldown: 0, anim: 'attack', fx: 'heavy', dash: true,
+    effects: [{ kind: 'damage', coef: 1.8, type: 'physical' }, { kind: 'status', status: 'sunder', turns: 2 }] },
+  BD_SHADOW_BREATH: { id: 'BD_SHADOW_BREATH', name: 'Blackfire Breath', target: 'enemy_row_front', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.5, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1, coef: 0.45 }] },
+  BD_SHADOW_BREATH_BACK: { id: 'BD_SHADOW_BREATH_BACK', name: 'Sweeping Breath', target: 'enemy_row_back', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 1.5, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic' }, { kind: 'status', status: 'burn', turns: 2, stacks: 1, coef: 0.45 }] },
+  BD_TAIL_SLAM: { id: 'BD_TAIL_SLAM', name: 'Tail Slam', target: 'enemy_around', radius: 115, cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.34 }, { kind: 'push', px: 28 }] },
+  BD_WING_GUST: { id: 'BD_WING_GUST', name: 'Wing Gale', target: 'enemy_all', cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true, tele: 1.3, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 0.5, type: 'physical' }, { kind: 'status', status: 'slow', turns: 1 }, { kind: 'push', px: 32 }] },
+  BD_ENRAGE: { id: 'BD_ENRAGE', name: 'Dragon Rage', target: 'self', cooldown: 0, anim: 'power', fx: 'dark', tele: 1.2, pose: 'roar',
+    effects: [{ kind: 'buff', buff: 'atk', pct: 0.1, turns: 4 }, { kind: 'buff', buff: 'guard', pct: 0.2, turns: 4 }] },
+  /** signature (phase 30%): the sky goes black and the whole field burns */
+  BD_CATACLYSM: { id: 'BD_CATACLYSM', name: 'Blackfire Cataclysm', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'status', status: 'burn', turns: 3, stacks: 1, coef: 0.45 }] },
 };
 
 export interface EnemyDef {
@@ -1956,6 +2071,13 @@ export interface EnemyDef {
   undead?: boolean;
   /** twin link: when one twin falls, every other living twin is enraged and healed (TWIN in battle.ts) */
   twin?: boolean;
+  /** rebirth (legend bosses, once per fight): the first fatal blow turns the boss into an egg with `hp` of its max
+   *  HP that takes no action for `sec` seconds. Break the egg in time and it dies for good; else it hatches, heals
+   *  `heal` of its max HP, and its telegraphed `skill` follows (`name` is the banner) */
+  rebirth?: { hp: number; sec: number; heal: number; skill: string; name: string };
+  /** burning aura: every `every` seconds each foe within `radius` px of the boss catches `status` for `turns`,
+   *  at `coef` of the usual tick power */
+  aura?: { radius: number; every: number; status: StatusId; turns: number; coef: number };
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
@@ -2046,6 +2168,45 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_contract_fiend', boss: true, bodyW: 24,
     pattern: { skill: 'CF_SOUL_LASH', every: 3, first: 2, cycle: ['CF_SOUL_LASH', 'CF_CONTRACT', 'CF_HELLBRAND', 'CF_DEBT'] },
     phases: [{ at: 0.4, skill: 'CF_FINAL_CLAUSE', hasten: 0.85, name: 'ข้อสัญญาสุดท้าย' }] },
+
+  // ---- legend bosses (floors 45-80, game/stretches.ts LEGENDS): each stands where an old boss was met again, at
+  // about the same strength (core/battle.ts REPEAT tunes them), in rising menace up to the Black Dragon
+  B_HEADLESS_KNIGHT: { id: 'B_HEADLESS_KNIGHT', name: 'Gorvane the Headless', nameTh: 'กอร์เวน อัศวินไร้เศียร', hp: 600, atk: 60, armor: 26, speed: 62, dex: 13, agi: 9, resist: 20,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_headless_knight', boss: true, undead: true,
+    pattern: { skill: 'HK_REAPING_CLEAVE', every: 2.7, first: 3, cycle: ['HK_REAPING_CLEAVE', 'HK_WAILING_HEAD', 'HK_SPECTRAL_CHARGE', 'HK_HELLFIRE_RING'] },
+    phases: [{ at: 0.5, skill: 'HK_NIGHT_RIDE', hasten: 0.9, name: 'คืนไร้เศียร' }] },
+  B_MEDUSA: { id: 'B_MEDUSA', name: 'Sythera the Medusa', nameTh: 'เมดูซ่าไซเธร่า', hp: 620, atk: 42, armor: 22, speed: 62, dex: 14, agi: 10, resist: 26,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_medusa', boss: true, bodyW: 26,
+    pattern: { skill: 'MD_SERPENT_BITE', every: 3, first: 3, cycle: ['MD_SERPENT_BITE', 'MD_VENOM_SPIT', 'MD_PETRIFY_GAZE', 'MD_COIL_LASH'] },
+    phases: [{ at: 0.6, skill: 'MD_GORGON_GLARE', hasten: 0.85, name: 'เนตรกอร์กอน' },
+      { at: 0.3, skill: 'MD_GORGON_GLARE', hasten: 0.85, name: 'สวนหินมรณะ', cycle: ['MD_PETRIFY_GAZE', 'MD_SERPENT_BITE', 'MD_COIL_LASH', 'MD_VENOM_SPIT'] }] },
+  B_DEATH_REAPER: { id: 'B_DEATH_REAPER', name: 'Thanareth the Pale Reaper', nameTh: 'ธานาเรธ ยมทูตเคียวซีด', hp: 640, atk: 90, armor: 24, speed: 60, dex: 13, agi: 10, resist: 22,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_death_reaper', boss: true, undead: true, bodyW: 22,
+    pattern: { skill: 'DR_SCYTHE_SWEEP', every: 1.9, first: 3, cycle: ['DR_SCYTHE_SWEEP', 'DR_SOUL_HARVEST', 'DR_SCYTHE_SWEEP', 'DR_GRAVE_GRASP', 'DR_SCYTHE_SWEEP', 'DR_DEATH_KNELL'] },
+    phases: [{ at: 0.5, skill: 'DR_FINAL_REAPING', hasten: 0.85, name: 'ฤดูเก็บเกี่ยว' }] },
+  B_BONE_KING: { id: 'B_BONE_KING', name: 'Osseus the Bone King', nameTh: 'ราชากระดูกออสเซียส', hp: 700, atk: 80, armor: 28, speed: 60, dex: 13, agi: 8, resist: 22,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_bone_king', boss: true, undead: true, bodyW: 26,
+    pattern: { skill: 'BK_BONE_CLEAVE', every: 3, first: 3, cycle: ['BK_BONE_CLEAVE', 'BK_RAISE_DEAD', 'BK_BONE_SPEAR', 'BK_GRAVE_QUAKE', 'BK_REASSEMBLE'] },
+    phases: [{ at: 0.6, skill: 'BK_BONE_THRONE', hasten: 0.9, name: 'บัลลังก์กระดูก' },
+      { at: 0.3, skill: 'BK_REASSEMBLE', hasten: 0.85, name: 'สังขารไม่รู้ดับ', cycle: ['BK_RAISE_DEAD', 'BK_BONE_CLEAVE', 'BK_GRAVE_QUAKE', 'BK_REASSEMBLE', 'BK_BONE_SPEAR'] }] },
+  B_VAMPIRE_LORD: { id: 'B_VAMPIRE_LORD', name: 'Count Valcarne', nameTh: 'เคานต์วัลคาร์น', hp: 600, atk: 78, armor: 24, speed: 66, dex: 15, agi: 14, resist: 24,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_vampire_lord', boss: true, undead: true, bodyW: 22,
+    pattern: { skill: 'VL_BLOOD_FANG', every: 3, first: 3, cycle: ['VL_BLOOD_FANG', 'VL_BAT_SWARM', 'VL_MIST_FORM', 'VL_CRIMSON_NOVA'] },
+    phases: [{ at: 0.5, skill: 'VL_BLOOD_FEAST', hasten: 0.85, name: 'ราตรีกระหายเลือด' }] },
+  B_FALLEN_ANGEL: { id: 'B_FALLEN_ANGEL', name: 'Nephariel the Fallen', nameTh: 'เนฟาเรียล เทวทูตตกสวรรค์', hp: 660, atk: 76, armor: 24, speed: 60, dex: 14, agi: 10, resist: 28,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_fallen_angel', boss: true, bodyW: 24,
+    pattern: { skill: 'FA_RUIN_BLADE', every: 3, first: 2, cycle: ['FA_RUIN_BLADE', 'FA_BLACK_PILLARS', 'FA_FEATHER_STORM', 'FA_HALO_OF_RUIN', 'FA_BLACK_PILLARS'] },
+    phases: [{ at: 0.5, skill: 'FA_HEAVEN_FALL', hasten: 0.85, name: 'สวรรค์ล่ม' }, { at: 0.25, skill: 'FA_HALO_OF_RUIN', hasten: 0.9, name: 'ปีกหักคลั่ง' }] },
+  B_PHOENIX: { id: 'B_PHOENIX', name: 'Solmara the Phoenix', nameTh: 'ฟีนิกซ์โซลมาร่า', hp: 560, atk: 60, armor: 18, speed: 76, dex: 15, agi: 16, resist: 24,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_phoenix', boss: true, bodyW: 28,
+    aura: { radius: 60, every: 3, status: 'burn', turns: 0.67, coef: 0.15 },
+    rebirth: { hp: 0.2, sec: 8, heal: 0.15, skill: 'PX_REBIRTH', name: 'ฟื้นจากเถ้าถ่าน' },
+    pattern: { skill: 'PX_FLAME_DIVE', every: 3, first: 2, cycle: ['PX_FLAME_DIVE', 'PX_FIRE_RAIN', 'PX_WING_BLAZE', 'PX_SOLAR_FLARE'] },
+    phases: [{ at: 0.5, skill: 'PX_SUPERNOVA', hasten: 0.85, name: 'มงกุฎสุริยะ' }] },
+  B_BLACK_DRAGON: { id: 'B_BLACK_DRAGON', name: 'Vorthrax the Black Dragon', nameTh: 'มังกรดำวอร์ธแรกซ์', hp: 760, atk: 105, armor: 30, speed: 58, dex: 14, agi: 9, resist: 28,
+    range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_black_dragon', boss: true, bodyW: 34,
+    pattern: { skill: 'BD_CLAW_REND', every: 3, first: 2, cycle: ['BD_CLAW_REND', 'BD_SHADOW_BREATH', 'BD_TAIL_SLAM', 'BD_WING_GUST', 'BD_SHADOW_BREATH_BACK'] },
+    phases: [{ at: 0.6, skill: 'BD_ENRAGE', hasten: 0.85, name: 'โทสะมังกรดำ' }, { at: 0.3, skill: 'BD_CATACLYSM', hasten: 0.85, name: 'มหันตภัยเพลิงดำ' }] },
 };
 
 /** temporary allies called by a skill (stats come from the summoner, see battle.ts summon) */
@@ -2067,6 +2228,8 @@ export const MINIONS: Record<string, MinionDef> = {
   M_WOLF_PUP: { id: 'M_WOLF_PUP', name: 'Wolf Pup', nameTh: 'ลูกหมาป่า', sprite: 'minion_wolf_pup', basic: 'BASIC_WYRM', speed: 84, agi: 16, bodyW: 12, max: 4, teamMax: 4 },
   M_PACT_IMP: { id: 'M_PACT_IMP', name: 'Pact Imp', nameTh: 'อิมป์พันธสัญญา', sprite: 'minion_imp', basic: 'BASIC_MELEE', speed: 80, agi: 16, bodyW: 10, max: 2, teamMax: 3 },
   M_BROOD_IMP: { id: 'M_BROOD_IMP', name: 'Brood Imp', nameTh: 'ลูกอิมป์', sprite: 'minion_brood_imp', basic: 'BASIC_MELEE', speed: 86, agi: 18, bodyW: 9, max: 5, teamMax: 5 },
+  M_SKELETON: { id: 'M_SKELETON', name: 'Risen Skeleton', nameTh: 'โครงกระดูกคืนชีพ', sprite: 'e_bone_guard', basic: 'BASIC_MELEE', speed: 60, agi: 10, bodyW: 12, max: 4, teamMax: 4 },
+  M_THRALL: { id: 'M_THRALL', name: 'Blood Thrall', nameTh: 'หุ่นเชิดโลหิต', sprite: 'minion_puppet', basic: 'BASIC_MELEE', speed: 74, agi: 14, bodyW: 11, max: 2, teamMax: 3 },
 };
 
 export interface EncounterDef {
@@ -2147,4 +2310,13 @@ export const ENCOUNTERS: EncounterDef[] = [
   { id: 'C8_B', slots: ['E_GHOUL', 'E_SHADE_WOLF', 'E_CRYPT_ARCHER', 'E_MOON_ACOLYTE', null] },
   { id: 'C9_A', slots: ['E_GHOUL', 'E_SHADE_WOLF', 'E_CRYPT_ARCHER', 'E_MOON_ACOLYTE', null] },
   { id: 'C10_BOSS', slots: ['B_CONTRACT_FIEND', null, null, 'E_MOON_ACOLYTE', null] },
+  // legend bosses (floors 45-80, game/stretches.ts LEGENDS): the escort of the boss they stand in for
+  { id: 'L45_BOSS', slots: ['B_HEADLESS_KNIGHT', null, null, 'E_GRAVE_ARCHER', null] },
+  { id: 'L50_BOSS', slots: ['B_MEDUSA', null, null, 'E_SPORE_SHAMAN', null] },
+  { id: 'L55_BOSS', slots: ['B_DEATH_REAPER', null, null, 'E_CRYPT_ARCHER', null] },
+  { id: 'L60_BOSS', slots: ['B_BONE_KING', 'E_GHOUL', null, 'E_GRAVE_ARCHER', null] },
+  { id: 'L65_BOSS', slots: ['B_VAMPIRE_LORD', null, null, 'E_ASH_CULTIST', null] },
+  { id: 'L70_BOSS', slots: ['B_FALLEN_ANGEL', null, null, 'E_ASH_CULTIST', null] },
+  { id: 'L75_BOSS', slots: ['B_PHOENIX', 'E_SHADE_WOLF', null, 'E_CRYPT_ARCHER', null] },
+  { id: 'L80_BOSS', slots: ['B_BLACK_DRAGON', null, null, 'E_ASH_CULTIST', null] },
 ];

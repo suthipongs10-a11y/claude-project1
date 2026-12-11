@@ -72,6 +72,9 @@ interface View {
   tele?: AuraHandle;
   /** turned to stone (boss gimmick): the pose freezes grey until the stone ends or shatters */
   stone?: boolean;
+  /** phoenix egg (core/battle.ts rebirth): frozen ember-dark, with its flame ring */
+  egged?: boolean;
+  egg?: Phaser.GameObjects.Image;
   /** walk cadence (presentation only): last sim position / time, smoothed ground speed (px/s), last walk frame */
   gait?: { x: number; y: number; t: number; v: number; f: number };
 }
@@ -134,7 +137,10 @@ const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEA
   B_GARGOYLE: 0xc8c0b0, B_BROODMOTHER: 0xff4a2a,
   // Moonlit Crypt
   E_GHOUL: 0x9ac87a, E_SHADE_WOLF: 0x8a7aff, E_CRYPT_ARCHER: 0xc8d0ff, E_MOON_ACOLYTE: 0xa8c8ff,
-  B_LUNAR_FANG: 0xd8e4ff, B_UMBRAL_FANG: 0x9a6aff, B_CONTRACT_FIEND: 0xff3a6a };
+  B_LUNAR_FANG: 0xd8e4ff, B_UMBRAL_FANG: 0x9a6aff, B_CONTRACT_FIEND: 0xff3a6a,
+  // legend bosses (floors 45-80) and their summons
+  B_HEADLESS_KNIGHT: 0x6aff9a, B_MEDUSA: 0x8ae070, B_DEATH_REAPER: 0xc8dcf0, B_BONE_KING: 0xa070ff, B_VAMPIRE_LORD: 0xff2a48,
+  B_FALLEN_ANGEL: 0xb070ff, B_PHOENIX: 0xff8a2a, B_BLACK_DRAGON: 0xa060ff, M_SKELETON: 0xece0c0, M_THRALL: 0xff5a6a };
 const DMG_CHARS = '0123456789+-!', DMG_ROWS = ['white', 'crit', 'hurt', 'heal'];
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
@@ -521,7 +527,9 @@ export class BattleScene extends Phaser.Scene {
     const u = v.unit;
     const telegraphed = !e.ultimate && !!u.pattern && e.windup >= 1;
     // boss-kit pose (BossFx): stomp / roar / howl rows; a charge row crouches first, then the leap takes over
-    const pose = telegraphed && sk.pose && this.hasAnim(v, sk.pose) ? sk.pose : undefined;
+    // (a beast's bellow row is 'howl': the medusa and the black dragon roar with it)
+    const want = sk.pose === 'roar' && !this.hasAnim(v, 'roar') ? 'howl' : sk.pose;
+    const pose = telegraphed && want && this.hasAnim(v, want) ? want : undefined;
     if (pose === 'charge' && sk.leapTo) { this.chargeUp(v, e); return; }
     const rel = pose ?? this.releaseAnim(v, sk.anim);
     const hold = !pose && (e.ultimate || (telegraphed && sk.anim !== 'cast')) && this.hasAnim(v, 'ult') ? 'ult' : undefined;
@@ -743,6 +751,14 @@ export class BattleScene extends Phaser.Scene {
         else { v.spr.anims.resume(); v.baseTint = undefined; v.spr.clearTint(); }
       }
       if (stone) { if (!u.boss) this.drawBars(u, v.sx, v.sy); continue; }
+      // phoenix egg: the body curls up still, ember-dark, until it hatches (the egg flames come from the gimmick)
+      const egg = !!(u.egg && u.egg.time > 0);
+      if (egg !== !!v.egged) {
+        v.egged = egg;
+        if (egg) { this.play(v, 'hit'); v.spr.anims.pause(); v.baseTint = 0xc0602a; v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(v.baseTint); }
+        else { v.spr.anims.resume(); v.baseTint = undefined; v.spr.clearTint(); }
+      }
+      if (egg) { v.egg?.setPosition(Math.round(u.x), Math.round(u.y + 4)); continue; }
       if (!u.action && this.st.time >= v.lockUntil) {
         if (v.act) { // the action was cancelled (stun, target gone): settle back
           v.act = undefined; v.leapArc = undefined;
@@ -1389,6 +1405,23 @@ export class BattleScene extends Phaser.Scene {
         this.cameras.main.shake(220, 0.01);
         audio.play('boom', 0, 0.8);
         break;
+      case 'egg':
+        this.banner(`${u.name}: ฟื้นจากเถ้าถ่าน`, 'ร่างกลายเป็นไข่เพลิง — ตีไข่ให้แตกก่อนฟักออกมา (ฟื้นได้ครั้งเดียว)');
+        v.egg?.destroy();
+        v.egg = this.bossFx.egg(this.fxu(u.id)!, false);
+        audio.play('phase');
+        break;
+      case 'hatch':
+        v.egg?.destroy(); v.egg = undefined;
+        this.bossFx.egg(this.fxu(u.id)!, true);
+        this.float(v, 'ฟักออกมาแล้ว!', '#ffe060', 24, true);
+        audio.play('boom', 0, 0.8);
+        break;
+      case 'reform': {
+        const by = e.by ? this.fxu(e.by) : undefined, me = this.fxu(u.id);
+        if (by && me) this.bossFx.reform(me, by);
+        break;
+      }
       case 'forfeit':
         this.banner(`${u.name}: ลงทัณฑ์`, 'สัญญาครบกำหนด — บอสฟื้น HP และกำลังใช้ท่าลงทัณฑ์');
         this.cameras.main.flash(240, 255, 40, 70);
@@ -1445,6 +1478,8 @@ export class BattleScene extends Phaser.Scene {
   private die(v: View) {
     v.dead = true;
     v.tele?.stop(); v.tele = undefined;
+    if (v.egged) { v.egged = false; v.baseTint = undefined; v.spr.clearTint(); }
+    v.egg?.destroy(); v.egg = undefined;
     v.act = undefined; v.leapArc = undefined;
     this.tweens.killTweensOf(v);
     this.tweens.add({ targets: v, oy: 0, ox: 0, duration: 160 });

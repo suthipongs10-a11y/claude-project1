@@ -194,7 +194,16 @@ export const SKILL_TH: Record<string, string> = {
   MT_MOON_FANG: 'เขี้ยวจันทร์', MT_SHADOW_LUNGE: 'กระโจนเงา', MT_TWIN_HOWL: 'หอนคู่', MT_CRESCENT: 'กวาดเสี้ยวจันทร์', MT_MOON_STUN: 'หอนแสงจันทร์',
   MT_ECLIPSE: 'จันทรคราส', MT_ECLIPSE_LUNGE: 'จันทรคราส', MT_SHADE_VEIL: 'ม่านเงา', MT_DREAD_HOWL: 'หอนหวาดผวา',
   CF_CONTRACT: 'เซ็นสัญญาเลือด', CF_FORFEIT: 'ริบสัญญา', CF_HELLBRAND: 'ตราประทับนรก', CF_SOUL_LASH: 'แส้วิญญาณ', CF_FINAL_CLAUSE: 'ข้อสัญญาสุดท้าย', CF_DEBT: 'ทวงหนี้',
-  TK_THORN_RING: 'วงหนามผุด', TK_RUSTED_GUARD: 'การ์ดสนิม', TK_BRIAR_BLEED: 'หนามโลหิต',
+  // legend bosses (floors 45-80)
+  HK_REAPING_CLEAVE: 'ฟันเกี่ยววิญญาณ', HK_WAILING_HEAD: 'ศีรษะกรีดร้อง', HK_SPECTRAL_CHARGE: 'ห้อตะบึงวิญญาณ', HK_HELLFIRE_RING: 'วงไฟนรก', HK_NIGHT_RIDE: 'คืนไร้เศียร',
+  MD_SERPENT_BITE: 'งูผมฉก', MD_VENOM_SPIT: 'พ่นพิษ', MD_PETRIFY_GAZE: 'เนตรศิลา', MD_COIL_LASH: 'หางรัดฟาด', MD_GORGON_GLARE: 'เนตรกอร์กอน',
+  DR_SCYTHE_SWEEP: 'เคียวกวาดวิญญาณ', DR_SOUL_HARVEST: 'เก็บเกี่ยววิญญาณ', DR_GRAVE_GRASP: 'มือจากหลุม', DR_DEATH_KNELL: 'ระฆังมรณะ', DR_FINAL_REAPING: 'เก็บเกี่ยวครั้งสุดท้าย',
+  BK_BONE_CLEAVE: 'ดาบกระดูกผ่า', BK_RAISE_DEAD: 'ปลุกทัพกระดูก', BK_BONE_SPEAR: 'หอกกระดูกผุด', BK_GRAVE_QUAKE: 'แผ่นดินสุสานไหว', BK_REASSEMBLE: 'ประกอบร่างใหม่', BK_BONE_THRONE: 'บัลลังก์กระดูก',
+  VL_BLOOD_FANG: 'เขี้ยวสูบเลือด', VL_BAT_SWARM: 'ฝูงค้างคาวโลหิต', VL_MIST_FORM: 'ร่างหมอก', VL_CRIMSON_NOVA: 'วงโลหิตกระชาก', VL_BLOOD_FEAST: 'งานเลี้ยงจันทร์โลหิต',
+  FA_RUIN_BLADE: 'ดาบล่มสลาย', FA_BLACK_PILLARS: 'เสาแสงทมิฬ', FA_FEATHER_STORM: 'พายุขนนกดำ', FA_HALO_OF_RUIN: 'รัศมีมรณะ', FA_HEAVEN_FALL: 'สวรรค์ล่ม',
+  PX_FLAME_DIVE: 'พุ่งเพลิง', PX_FIRE_RAIN: 'ฝนไฟ', PX_WING_BLAZE: 'ปีกเพลิงกวาด', PX_SOLAR_FLARE: 'เปลวสุริยะ', PX_SUPERNOVA: 'ซูเปอร์โนวา', PX_REBIRTH: 'ฟื้นจากเถ้าถ่าน',
+  BD_CLAW_REND: 'กรงเล็บฉีก', BD_SHADOW_BREATH: 'ลมหายใจเพลิงดำ', BD_SHADOW_BREATH_BACK: 'ลมหายใจกวาดแถวหลัง', BD_TAIL_SLAM: 'หางฟาดพสุธา', BD_WING_GUST: 'ปีกพายุ', BD_ENRAGE: 'มังกรคลั่ง', BD_CATACLYSM: 'มหันตภัยเพลิงดำ',
+  TK_THORN_RING: 'วงหนามผุด',TK_RUSTED_GUARD: 'การ์ดสนิม', TK_BRIAR_BLEED: 'หนามโลหิต',
 };
 
 export type BarkKey = 'start' | 'attack' | 'guard' | 'heal' | 'thanks' | 'low' | 'kill' | 'allyDown' | 'warn' | 'crit'

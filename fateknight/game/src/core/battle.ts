@@ -147,6 +147,12 @@ export interface Unit {
   grief?: boolean;
   /** an open blood contract (Effect 'pledge'): seconds left, the move it forces, the heal it pays out */
   pledge?: { time: number; penalty: string; heal: number };
+  /** rebirth still to come (EnemyDef.rebirth): spent by the first fatal blow */
+  rebirth?: { hp: number; sec: number; heal: number; skill: string; name: string };
+  /** an egg (rebirth): seconds left, no actions, no movement; break it before it hatches into its heal and move */
+  egg?: { time: number; heal: number; skill: string; name: string };
+  /** burning aura (EnemyDef.aura): `t` = seconds to the next pulse */
+  aura?: { radius: number; every: number; status: StatusId; turns: number; coef: number; t: number };
   /** skill-tree variants of this knight's skill / ultimate (core/skilltree.ts), keyed by the class skill id;
    *  resolved once when the battle is created so a saved fight replays the same */
   sv?: Record<string, SkillDef>;
@@ -271,7 +277,9 @@ const REPICK = new Set(['enemy_row_front', 'enemy_row_back', 'enemy_around']);
 
 export type QuestFx = 'wave' | 'bolt' | 'frenzy' | 'miasma' | 'fog' | 'ritual' | 'ward' | 'fail' | 'flee' | 'info';
 
-export type GimmickKind = 'block' | 'howl' | 'stone' | 'shatter' | 'explode' | 'twin' | 'pledge' | 'torn' | 'forfeit';
+export type GimmickKind = 'block' | 'howl' | 'stone' | 'shatter' | 'explode' | 'twin' | 'pledge' | 'torn' | 'forfeit'
+  /** rebirth: the boss fell into an egg / the egg hatched; reform: a minion crumbled back into its boss (`by` = the boss) */
+  | 'egg' | 'hatch' | 'reform';
 
 // ------------------------------------------------------------------ layout
 /** feet positions for player slots 0-4 (front 0-1, back 2-4); enemies mirror on x. */
@@ -404,6 +412,16 @@ export const REPEAT: Record<string, { hp?: number; atk?: number }> = {
   B_GRAYFANG: { hp: 1.1, atk: 1.3 },
   B_BROODMOTHER: { atk: 1.08 },
   B_CONTRACT_FIEND: { atk: 1.2 },
+  // legend bosses (only ever met past REPEAT_FROM, game/stretches.ts LEGENDS): tuned to the odds of the boss whose
+  // floor they took (scripts/bossKits.ts --deep, same seeds and teams before / after)
+  B_HEADLESS_KNIGHT: { hp: 0.97, atk: 1.4 },
+  B_MEDUSA: { hp: 1.06, atk: 0.88 },
+  B_DEATH_REAPER: { hp: 1.15, atk: 0.92 },
+  B_BONE_KING: { hp: 1.08, atk: 0.97 },
+  B_VAMPIRE_LORD: { hp: 1.15, atk: 0.82 },
+  B_FALLEN_ANGEL: { atk: 0.9 },
+  B_PHOENIX: { hp: 1.4, atk: 0.75 },
+  B_BLACK_DRAGON: { hp: 1.3, atk: 0.65 },
 };
 /** HP / attack multipliers of an enemy at this floor (1 unless it is a boss met again) */
 export function repeatScale(enemyId: string, floor: number): { hp: number; atk: number } {
@@ -475,6 +493,8 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
       pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2, i: 0 } : undefined,
       phases: e.phases?.map(x => ({ ...x })), healer: !!e.healer,
       ...(e.twin ? { twin: true } : {}),
+      ...(e.rebirth ? { rebirth: { ...e.rebirth } } : {}),
+      ...(e.aura ? { aura: { ...e.aura, t: e.aura.every } } : {}),
       ...(e.boss ? { hitCap: Math.floor(BOSS_CC.hitCap * refHp(floor)) } : {}),
     }));
   });
@@ -493,7 +513,7 @@ const atkInterval = (u: Unit) => Math.min(2.2, Math.max(0.7, 1.5 * 70 / (u.speed
 const isHostile = (sk: SkillDef) => sk.target.startsWith('enemy');
 /** what belongs to the caster, not the target: the caster's own cost / calls / stances, and anything sent to the
  *  caster's side with `to` (a team buff, heal, barrier, energy, haste or cleanse riding on an attack) */
-const CASTER_KINDS = new Set<Effect['kind']>(['selfCost', 'summon', 'taunt', 'rally', 'stone', 'detonate', 'pledge']);
+const CASTER_KINDS = new Set<Effect['kind']>(['selfCost', 'summon', 'taunt', 'rally', 'stone', 'detonate', 'pledge', 'reform']);
 /** a ranged attack applies these when it is released; its projectile carries the rest to the target */
 export const releasedOnCast = (e: Effect) => CASTER_KINDS.has(e.kind) || ('to' in e && !!e.to);
 /** knights (and foes): everyone but temporary minions */
@@ -764,6 +784,20 @@ export function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Un
     if (!ud.charges) { tgt.buffs = tgt.buffs!.filter(b => b !== ud); ev.push({ t: 'buff', unit: tgt.id, buff: 'undying', on: false, pct: 0 }); }
     return;
   }
+  // rebirth (a boss's own, once): the fatal blow leaves an egg that hatches unless it is broken in time.
+  // Knights never come back (there is no revive on the player side)
+  if (tgt.rebirth && tgt.side === 'e') {
+    const rb = tgt.rebirth;
+    tgt.rebirth = undefined;
+    tgt.hp = Math.max(1, Math.floor(tgt.maxHp * rb.hp));
+    tgt.egg = { time: rb.sec, heal: rb.heal, skill: rb.skill, name: rb.name };
+    tgt.statuses = [];
+    tgt.barrier = 0;
+    tgt.action = undefined;
+    tgt.buffs = (tgt.buffs ?? []).filter(b => b.id !== 'atk' && b.id !== 'guard' && b.id !== 'phase');
+    ev.push({ t: 'gimmick', unit: tgt.id, kind: 'egg' });
+    return;
+  }
   if (tgt.side === 'p' && tgt.ddCharges > 0) {
     tgt.ddCharges--;
     tgt.deathsDoor = true;
@@ -988,7 +1022,7 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
           // หายนะ (doom): the delayed blow is sized (after armour) when it is laid
           const pow = e.status === 'doom'
             ? Math.floor(u.patk * (e.coef ?? 1) * 100 / (100 + t.armor))
-            : Math.floor(u.patk * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1));
+            : Math.floor(u.patk * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1) * (e.coef ?? 1));
           addStatus(t, e.status, e.turns, e.stacks ?? 1, pow, ev, u.boss);
           // ผนึกเวท (silence): a skill being wound up is lost
           if (e.status === 'silence' && has(t, 'silence') && t.action && !t.action.resolved && t.action.skill !== t.basic && !t.action.pattern) {
@@ -1139,6 +1173,19 @@ function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: 
         u.pledge = { time: e.sec, penalty: e.penalty, heal: e.heal };
         ev.push({ t: 'barrier', unit: u.id, amount: amt, total: u.barrier });
         ev.push({ t: 'gimmick', unit: u.id, kind: 'pledge' });
+        break;
+      }
+      case 'reform': {
+        // reassemble: the caster's brood crumbles back into it, each one healing it
+        if (hostileOnly || !u.alive) break;
+        let heal = 0;
+        for (const m of s.units.filter(x => x.alive && x.minion?.owner === u.id)) {
+          ev.push({ t: 'gimmick', unit: m.id, kind: 'reform', by: u.id });
+          dismiss(s, m, ev);
+          heal += Math.floor(u.maxHp * e.heal * healMul(u));
+        }
+        const real = Math.min(heal, u.maxHp - u.hp);
+        if (real > 0) { u.hp += real; u.tally.heal += real; ev.push({ t: 'heal', unit: u.id, amount: real, hp: u.hp }); }
         break;
       }
       case 'push':
@@ -1386,6 +1433,32 @@ export function tick(s: BattleState): BattleEvent[] {
     u.moving = false;
     u.holding = false;
     if (u.dummy) continue;
+    // rebirth: an egg only waits (and can be broken); when its time runs out it hatches, healed, into its move
+    if (u.egg) {
+      const eg = u.egg;
+      if ((eg.time -= DT) > 0) { u.action = undefined; continue; }
+      u.egg = undefined;
+      const real = Math.min(Math.floor(u.maxHp * eg.heal * healMul(u)), u.maxHp - u.hp);
+      if (real > 0) { u.hp += real; ev.push({ t: 'heal', unit: u.id, amount: real, hp: u.hp }); }
+      if (u.pattern) {
+        // a phase threshold the egg already sits under is spent now (its rhythm kept, its move folded into the
+        // rebirth move), so the phase does not overwrite the hatch
+        while (u.phases?.length && hpPct(u) <= u.phases[0].at) {
+          const ph = u.phases.shift()!;
+          u.pattern.every *= ph.hasten;
+          if (ph.cycle?.length) { u.pattern.cycle = [...ph.cycle]; u.pattern.i = 0; u.pattern.skill = ph.cycle[0]; }
+        }
+        u.pattern.queue = eg.skill; u.pattern.next = Math.min(u.pattern.next, s.time + 0.3);
+      }
+      ev.push({ t: 'gimmick', unit: u.id, kind: 'hatch' });
+      ev.push({ t: 'phase', unit: u.id, name: eg.name });
+    }
+    // burning aura: a pulse every few seconds on each foe standing close (the egg does not burn); it lights a foe
+    // that is not burning yet and never stacks on a burn already there
+    if (u.aura && (u.aura.t -= DT) <= 0) {
+      u.aura.t += u.aura.every;
+      for (const f of living(s, foe(u.side))) if (dist(u, f) <= u.aura.radius + f.bw && !has(f, u.aura.status)) addStatus(f, u.aura.status, u.aura.turns, 1, Math.floor(u.patk * 0.25 * u.aura.coef), ev, u.boss);
+    }
     if (has(u, 'stun') || has(u, 'stagger') || buffPct(u, 'stone')) { u.action = undefined; continue; }
 
     // ongoing action

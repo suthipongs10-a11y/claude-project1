@@ -71,7 +71,63 @@ export const STRETCHES: StretchDef[] = [
   },
 ];
 
+/**
+ * Legend bosses: the second time round the tower (floors 41-80, and every other pass after that: 121-160, ...)
+ * the boss floors hold the legends instead of the old bosses met again, in rising menace from the Headless Knight
+ * on floor 45 to the Black Dragon on floor 80. Each legend stands where an old boss was and is tuned to its odds
+ * (core/battle.ts REPEAT). The zone, its foes and arenas stay; the boss floors' names, encounters and previews change.
+ * Indexed like STRETCHES (legend i replaces the bosses of stretch i).
+ */
+export interface LegendDef {
+  miniBoss: string; bigBoss: string; mini: BossPreview; big: BossPreview;
+  /** names of local floors 5 and 10 */
+  miniFloor: string; bigFloor: string;
+}
+export const LEGENDS: LegendDef[] = [
+  {
+    miniBoss: 'L45_BOSS', bigBoss: 'L50_BOSS',
+    miniFloor: 'ลานประหารไร้เศียร V — มินิบอสตำนาน Gorvane', bigFloor: 'ศาลเจ้าศิลาจม X — บอสตำนาน เมดูซ่า Sythera',
+    mini: { name: 'Gorvane the Headless — กอร์เวน อัศวินไร้เศียร', moves: ['Reaping Cleave (ฟันเกี่ยววิญญาณ): ⚠1.2 วิ ฟันกวาดแนวหน้า + พิษ', 'Wailing Head (ศีรษะกรีดร้อง): ขว้างศีรษะใส่แนวหลัง อาจหวาดกลัว 1 วิ', 'Spectral Charge (ห้อตะบึงวิญญาณ): พุ่งชนแนวหลัง — แทงก์ที่ยืนอยู่ขวางได้ แล้วมันจะเซ', 'Hellfire Ring (วงไฟนรก): ⚠1.3 วิ รอบตัว + มึน 1 วิ + ไฟลุก', 'HP 50%: Night of the Headless (คืนไร้เศียร) ⚠1.8 วิ ทั้งทีม อาจหวาดกลัว และมันแรงขึ้น'], counter: 'พาแทงก์ไปขวางการพุ่งชน • สายยิงถอยห่างตอนวงไฟ (⚠) • โจมตีศักดิ์สิทธิ์แรงขึ้นกับอันเดด' },
+    big: { name: 'Sythera the Medusa — เมดูซ่าไซเธร่า', moves: ['Serpent Bite (งูผมฉก): ฉกแนวหน้า + พิษ 2 ชั้น', 'Venom Spit (พ่นพิษ): ⚠1.2 วิ แถวหลังทั้งแถว + พิษ 2 ชั้น', 'Petrifying Gaze (เนตรศิลา): ⚠1.8 วิ ดวงตาเรืองแสง — แนวหน้าทั้งแถวกลายเป็นหิน (มึน 1.2 วิ) + ช้าลง', 'Coil Lash (หางรัดฟาด): ⚠1.3 วิ รอบตัว + ช้าลง + กระเด็น', 'HP 60% / 30%: Gorgon\'s Glare (เนตรกอร์กอน) ⚠2 วิ ทั้งทีม + พิษ และท่าถี่ขึ้น'], counter: 'ล้างพิษ/ฮีลหมู่ช่วยมาก • แนวหน้าควรทนพอรับเนตรศิลา • หลังโดนหินแล้วจะต้านทานชั่วครู่ ไม่มีการโดนหินซ้อน' },
+  },
+  {
+    miniBoss: 'L55_BOSS', bigBoss: 'L60_BOSS',
+    miniFloor: 'ทุ่งเคียวซีด V — มินิบอสตำนาน Thanareth', bigFloor: 'สุสานราชันกระดูก X — บอสตำนาน ราชากระดูก Osseus',
+    mini: { name: 'Thanareth the Pale Reaper — ธานาเรธ ยมทูตเคียวซีด', moves: ['Scythe Sweep (เคียวกวาดวิญญาณ): ⚠1.1 วิ กวาดแนวหน้าแรงมาก + เน่าสลาย (รับฮีลลด)', 'Soul Harvest (เก็บเกี่ยววิญญาณ): ตราหายนะบนคน HP ต่ำสุด (ล้างได้)', 'Grave Grasp (มือจากหลุม): ⚠1.3 วิ รอบตัว + มึน 1 วิ', 'Death Knell (ระฆังมรณะ): ⚠1.3 วิ ทั้งทีม อาจหวาดกลัว', 'HP 50%: Final Reaping (เก็บเกี่ยวครั้งสุดท้าย) ⚠1.8 วิ วาร์ปไล่ฟันคน HP ต่ำสุด 3 คน ยิ่งเลือดน้อยยิ่งแรง'], counter: 'ล้างสถานะช่วยมาก (หายนะ/เน่าสลาย) • ดึง HP ทุกคนให้สูงก่อนเก็บเกี่ยวครั้งสุดท้าย • ท่าถี่มาก — ทีมต้องทน' },
+    big: { name: 'Osseus the Bone King — ราชากระดูกออสเซียส', moves: ['Bone Cleave (ดาบกระดูกผ่า): พุ่งฟันแนวหน้า + เกราะแตก', 'Raise the Dead (ปลุกทัพกระดูก): ⚠1.2 วิ เรียกโครงกระดูก 2 ตัว', 'Bone Spears (หอกกระดูกผุด): ⚠1.3 วิ แถวหลังทั้งแถว + อ่อนแรง', 'Grave Quake (แผ่นดินสุสานไหว): ⚠1.3 วิ รอบตัว + มึน 1 วิ + กระเด็น', 'Reassemble (ประกอบร่างใหม่): ⚠1.4 วิ ดูดโครงกระดูกที่เหลือกลับเข้าร่าง ฟื้น HP 6% ต่อตัว', 'HP 60%: Throne of Bones (บัลลังก์กระดูก) ⚠2 วิ เรียก 3 ตัว + เกราะกระดูก • HP 30%: ประกอบร่างทันที'], counter: 'ฆ่าโครงกระดูกก่อนมันประกอบร่าง = มันไม่ได้ฟื้นเลย • ท่าโจมตีหมู่คุ้มมาก • โจมตีศักดิ์สิทธิ์แรงขึ้นกับอันเดด' },
+  },
+  {
+    miniBoss: 'L65_BOSS', bigBoss: 'L70_BOSS',
+    miniFloor: 'ปราสาทราตรีโลหิต V — มินิบอสตำนาน เคานต์ Valcarne', bigFloor: 'ซากสวรรค์ร่วง X — บอสตำนาน Nephariel',
+    mini: { name: 'Count Valcarne — เคานต์วัลคาร์น', moves: ['Blood Fang (เขี้ยวสูบเลือด): โฉบกัดคน HP ต่ำสุด ดูดเลือดฟื้นตัวเอง', 'Bat Swarm (ฝูงค้างคาวโลหิต): ⚠1.3 วิ ทั้งทีม ดูดเลือด + อาจตาพร่า', 'Mist Form (ร่างหมอก): สลายเป็นหมอก หลบการโจมตี 2 ครั้งถัดไป — ท่าตีหลายครั้ง/โจมตีหมู่ล้างหมอกได้เร็ว', 'Crimson Nova (วงโลหิตกระชาก): ⚠1.3 วิ รอบตัว + มึน 1 วิ + ดูดเลือด', 'HP 50%: Blood Moon Feast (งานเลี้ยงจันทร์โลหิต) ⚠2 วิ เรียกหุ่นเชิดโลหิต 2 ตัว แล้วไล่ดูดเลือดคน HP ต่ำสุด 3 คน'], counter: 'ตาพร่า/อ่อนแรงลดการดูดเลือด • ฮีล/บาเรียคนเลือดน้อยก่อนงานเลี้ยง • ไล่ตีหลายครั้งล้างร่างหมอก' },
+    big: { name: 'Nephariel the Fallen — เนฟาเรียล เทวทูตตกสวรรค์', moves: ['Blade of Ruin (ดาบล่มสลาย): พุ่งฟันแนวหน้า + ต้องสาป', 'Black Pillars (เสาแสงทมิฬ): ⚠1.4 วิ เสาแสงดำลงแถวหลัง + ผนึกเวท', 'Feather Storm (พายุขนนกดำ): ⚠1.3 วิ ทั้งทีม + อาจตาพร่า', 'Halo of Ruin (รัศมีมรณะ): ⚠1.3 วิ รอบตัว + มึน 1 วิ', 'HP 50%: Heaven Falls (สวรรค์ล่ม) ⚠2 วิ ทั้งทีม + ต้องสาป • HP 25%: ปีกหักคลั่ง'], counter: 'แถวหลังต้อง HP สูงหรือมีบาเรีย • ล้างคำสาปก่อนสวรรค์ล่ม • สายยิงยืนห่างตอนรัศมีมรณะ' },
+  },
+  {
+    miniBoss: 'L75_BOSS', bigBoss: 'L80_BOSS',
+    miniFloor: 'รังเพลิงอมตะ V — มินิบอสตำนาน ฟีนิกซ์ Solmara', bigFloor: 'บัลลังก์มังกรดำ X — บอสตำนาน มังกรดำ Vorthrax',
+    mini: { name: 'Solmara the Phoenix — ฟีนิกซ์โซลมาร่า', moves: ['ออร่าเพลิง: ใครยืนชิดตัวมันจะติดไฟลุกเรื่อยๆ', 'Flame Dive (พุ่งเพลิง): โฉบลงแนวหลัง + ช้าลง', 'Fire Rain (ฝนไฟ): ⚠1.4 วิ แถวหลังทั้งแถว + ไฟลุก', 'Wing Blaze (ปีกเพลิงกวาด): ⚠1.2 วิ แนวหน้า + กระเด็น', 'Solar Flare (เปลวสุริยะ): ⚠1.3 วิ รอบตัว + มึน 1 วิ', 'HP 50%: Supernova (ซูเปอร์โนวา) ⚠2 วิ ทั้งทีม + ไฟลุก', 'ตายครั้งแรก: กลายเป็นไข่เพลิง (HP 20%) 8 วิ — ทุบไข่ให้แตกทันเวลา ไม่งั้นมันฟักออกมา ฟื้นอีก 15% HP และใช้ Ashen Rebirth ทั้งทีม (ฟื้นได้ครั้งเดียว)'], counter: 'เก็บท่าไม้ตาย/ดาเมจระเบิดไว้ทุบไข่ • ล้างไฟลุกช่วยมาก • แนวหน้าที่ทนไฟได้ยืนชิด สายยิงถอยห่าง' },
+    big: { name: 'Vorthrax the Black Dragon — มังกรดำวอร์ธแรกซ์', moves: ['Claw Rend (กรงเล็บฉีก): ตะปบแนวหน้า + เกราะแตก', 'Blackfire Breath (ลมหายใจเพลิงดำ): ⚠1.5 วิ พ่นไฟกวาดแนวหน้าทั้งแถว + ไฟลุก', 'Sweeping Breath (ลมหายใจกวาดแถวหลัง): ⚠1.5 วิ แถวหลังทั้งแถว + ไฟลุก', 'Tail Slam (หางฟาดพสุธา): ⚠1.3 วิ รอบตัว + มึน 1 วิ + กระเด็น', 'Wing Gale (ปีกพายุ): ⚠1.3 วิ ทั้งทีมกระเด็น + ช้าลง', 'HP 60%: Dragon Rage แรงขึ้น เกราะหนาขึ้น • HP 30%: Blackfire Cataclysm (มหันตภัยเพลิงดำ) ⚠2 วิ ทั้งสนาม + ไฟลุก'], counter: 'ล้างไฟลุก/ฮีลหมู่สำคัญที่สุด • ดูวงบนพื้นว่าลมหายใจไปแถวไหน • เก็บบาเรียหมู่ไว้ตอนมหันตภัย' },
+  },
+];
+
 export const stretchIndex = (f: number) => Math.floor((Math.max(1, f) - 1) / 10);
-export const stretchOf = (f: number): StretchDef => STRETCHES[stretchIndex(f) % STRETCHES.length];
 /** how many times the content has wrapped around at floor f (0 on the first pass) */
 export const stretchCycle = (f: number) => Math.floor(stretchIndex(f) / STRETCHES.length);
+/** the legend set on floor f (every odd pass round the tower: floors 41-80, 121-160, ...), if any */
+export const legendOf = (f: number): LegendDef | undefined => (stretchCycle(f) % 2 === 1 ? LEGENDS[stretchIndex(f) % STRETCHES.length] : undefined);
+const LEGEND_VIEW = new Map<number, StretchDef>();
+/** the stretch holding floor f: its zone and foes, with the legend bosses in place on a legend pass */
+export const stretchOf = (f: number): StretchDef => {
+  const i = stretchIndex(f) % STRETCHES.length;
+  const st = STRETCHES[i];
+  const lg = legendOf(f);
+  if (!lg) return st;
+  let v = LEGEND_VIEW.get(i);
+  if (!v) {
+    const floors = st.floors.slice();
+    floors[4] = lg.miniFloor; floors[9] = lg.bigFloor;
+    v = { ...st, floors, miniBoss: lg.miniBoss, bigBoss: lg.bigBoss, mini: lg.mini, big: lg.big };
+    LEGEND_VIEW.set(i, v);
+  }
+  return v;
+};

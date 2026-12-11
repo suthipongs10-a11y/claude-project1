@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { AreaKind } from '../core/battle';
 import type { FxUnit } from './SkillFx';
+import { crispKey, crispScale, type CrispName } from './CrispTex';
 
 /**
  * Boss-kit effects (docs/BOSS_SKILL_RESEARCH_TH.md "ที่ทำจริง"), presentation only: never touches the
@@ -35,6 +36,15 @@ function palOf(skill: string): Pal {
   if (skill === 'MT_SHADE_VEIL' || skill === 'MT_DREAD_HOWL' || skill === 'MT_ECLIPSE_LUNGE') return { a: 0xa070ff, b: 0xe0c8ff };
   if (skill.startsWith('MT_')) return { a: 0xdde6ff, b: 0x9ab0e0 };
   if (skill.startsWith('CF_')) return { a: 0xffc850, b: 0xc060ff };
+  // legend bosses (floors 45-80)
+  if (skill.startsWith('HK_')) return { a: 0x6aff9a, b: 0xd0ffe0 };   // spectral ghost-fire green
+  if (skill.startsWith('MD_')) return { a: 0x8ae070, b: 0xe8e0a0 };   // jade venom, stone-gold
+  if (skill.startsWith('DR_')) return { a: 0xc8dcf0, b: 0x6affc8 };   // pale steel, soul green
+  if (skill.startsWith('BK_')) return { a: 0xece0c0, b: 0xa070ff };   // bone, necro violet
+  if (skill.startsWith('VL_')) return { a: 0xff2a48, b: 0xffb0c0 };   // blood
+  if (skill.startsWith('FA_')) return { a: 0xb070ff, b: 0xffe8a0 };   // ruin violet, fallen gold
+  if (skill.startsWith('PX_')) return { a: 0xff8a2a, b: 0xffe060 };   // fire, sun
+  if (skill.startsWith('BD_')) return { a: 0xa060ff, b: 0xff6a3a };   // shadow flame, ember
   return { a: 0xff4030, b: 0xffc0a0 };
 }
 
@@ -64,6 +74,9 @@ const ART: Record<string, string[]> = {
     '.#ooooooooo#', '.#o+oooo+o#.', '..#oooooo#..', '...#oooo#...', '....#oo#....', '.....##.....'],
   chev: ['#.......#', '##.....##', '#o#...#o#', '.#o#.#o#.', '..#o#o#..', '...#o#...', '....#....'],
   rune: ['.#.#.', '#o#o#', '.#o#.', '#o#o#', '.#.#.'],
+  bat: ['#.......#', '##.....##', '#o#.#.#o#', '#oo#o#oo#', '.#ooooo#.', '..#o+o#..', '...###...'],
+  feather: ['....##', '...#o#', '..#o+#', '.#o+o#', '.#oo#.', '#o+#..', '#o#...', '##....'],
+  spear: ['..#..', '.#o#.', '.#o#.', '#o+o#', '.#o#.', '.#o#.', '.#+#.', '.#o#.', '.#o#.', '.#+#.', '.#o#.', '..#..'],
 };
 
 const SHADE: Record<string, string> = { '#': '#8a8a8a', o: '#ffffff', '+': '#d4d4d4' };
@@ -115,6 +128,74 @@ export class BossFx {
     const g = this.scene.add.graphics().setDepth(depth);
     this.layer.add(g);
     return g;
+  }
+
+  /** a crisp light piece (CrispTex: grey ramp, ADD blend + OVERLAY tint), `w` world px wide */
+  private x(name: CrispName, x: number, y: number, w: number, tint: number, depth = TOP): Phaser.GameObjects.Image | undefined {
+    if (this.live >= CAP) return undefined;
+    this.live++;
+    const s = crispScale(this.scene, name, w);
+    const im = this.scene.add.image(Math.round(x), Math.round(y), crispKey(name)).setBlendMode(Phaser.BlendModes.ADD)
+      .setScale(s).setTint(tint).setTintMode(Phaser.TintModes.OVERLAY).setDepth(depth);
+    im.once('destroy', () => { this.live--; });
+    this.layer.add(im);
+    return im;
+  }
+
+  /** a crisp piece that grows (from -> to of its width) while it fades out; `sy` flattens it onto the floor */
+  private xpop(name: CrispName, x: number, y: number, w: number, tint: number, dur = 360, o: { from?: number; sy?: number; spin?: number; depth?: number; delay?: number; rot?: number } = {}) {
+    const im = this.x(name, x, y, w, tint, o.depth);
+    if (!im) return;
+    const s = im.scaleX, f = o.from ?? 0.35, sy = o.sy ?? 1;
+    im.setScale(s * f, s * f * sy).setRotation(o.rot ?? 0).setAlpha(o.delay ? 0 : 1);
+    const d = o.delay ?? 0;
+    if (d) this.tw.add({ targets: im, alpha: 1, duration: 1, delay: d });
+    this.tw.add({ targets: im, scaleX: s, scaleY: s * sy, rotation: (o.rot ?? 0) + (o.spin ?? 0), duration: dur, delay: d, ease: 'Cubic.easeOut' });
+    this.tw.add({ targets: im, alpha: 0, delay: d + dur * 0.4, duration: dur * 0.6, onComplete: () => im.destroy() });
+  }
+
+  /** crisp flame tongues standing up out of the floor along an ellipse */
+  private tongues(x: number, y: number, rx: number, ry: number, n: number, col: number, h = 26, delay = 0, hold = 260) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.4;
+      const px = x + Math.cos(a) * rx, py = y + Math.sin(a) * ry;
+      const t = this.x('tongue', px, py, h / 2, col, py);
+      if (!t) return;
+      const s = t.scaleX;
+      t.setOrigin(0.5, 1).setScale(s, 0).setAngle(Math.cos(a) * 12);
+      this.tw.add({ targets: t, scaleY: s * (0.8 + ((i * 37) % 10) / 25), duration: 110, delay: delay + (i % 4) * 35, ease: 'Back.easeOut' });
+      this.tw.add({ targets: t, scaleY: 0, alpha: 0, duration: 220, delay: delay + hold + (i % 4) * 35, onComplete: () => t.destroy() });
+    }
+  }
+
+  /** a light column dropping onto a point (crisp pillar, base on the floor) */
+  private pillar(x: number, y: number, col: number, w = 22, h = 120, delay = 0) {
+    const p = this.x('pillar', x, y + 2, w, col, y + 2);
+    if (!p) return;
+    const s = p.scaleX, sy = crispScale(this.scene, 'pillar', 48) * h / 256; // design 48 x 256: height set on its own
+    p.setOrigin(0.5, 1).setScale(s * 0.3, sy).setAlpha(0);
+    this.tw.add({ targets: p, alpha: 1, scaleX: s, duration: 90, delay, ease: 'Quad.easeOut' });
+    this.tw.add({ targets: p, alpha: 0, scaleX: s * 0.2, duration: 260, delay: delay + 200, onComplete: () => p.destroy() });
+    this.xpop('ring', x, y, w * 2.6, col, 320, { sy: 0.4, depth: FLOOR + 1, delay: delay + 60 });
+  }
+
+  /** a crisp piece flying from a to b, then a small burst where it lands */
+  private fly(name: CrispName | 'bat' | 'feather', ax: number, ay: number, bx: number, by: number, col: number, w: number, dur: number, delay = 0, land?: () => void) {
+    const im = name === 'bat' || name === 'feather' ? this.spr(name, ax, ay, col) : this.x(name, ax, ay, w, col);
+    if (!im) return;
+    if (name === 'bat' || name === 'feather') im.setScale(w);
+    im.setAlpha(0).setFlipX(bx < ax);
+    if (name === 'tongue') im.setFlipX(false).setRotation(Math.atan2(by - ay, bx - ax) - Math.PI / 2); // tip trails the flight
+    this.tw.add({ targets: im, alpha: 1, duration: 60, delay });
+    this.tw.add({ targets: im, x: bx, y: by, duration: dur, delay, ease: 'Quad.easeIn', onComplete: () => { im.destroy(); land?.(); } });
+  }
+
+  /** a thin straight line of light from a to b that flashes and fades (a gaze, a beam) */
+  private line(ax: number, ay: number, bx: number, by: number, col: number, dur = 300, width = 2) {
+    const g = this.gfx(TOP);
+    g.lineStyle(width + 2, col, 0.55).lineBetween(ax, ay, bx, by);
+    g.lineStyle(width, 0xffffff, 0.9).lineBetween(ax, ay, bx, by);
+    this.tw.add({ targets: g, alpha: 0, duration: dur, delay: dur * 0.3, onComplete: () => g.destroy() });
   }
 
   // ------------------------------------------------------------------ primitives
@@ -216,6 +297,24 @@ export class BossFx {
     // a moon rises over the lunar moves, a contract seal turns over the fiend
     if (e.skill === 'GF_BLOOD_MOON' || e.skill === 'MT_ECLIPSE' || e.skill === 'MT_MOON_STUN') this.moon(b, p.a, ms, e.skill === 'MT_ECLIPSE');
     if (e.skill === 'CF_DEBT' || e.skill === 'CF_FINAL_CLAUSE') this.seal(b, p, ms);
+    // legend bosses: a wind-up piece on the boss that grows over the wind-up (the floor marker is the timer)
+    const head = b.y - (b.boss ? 74 : 46);
+    if (e.skill === 'MD_PETRIFY_GAZE' || e.skill === 'MD_GORGON_GLARE') this.charge('spark', b.x + b.face * 8, head, p.b, ms, e.skill === 'MD_GORGON_GLARE' ? 44 : 30);
+    if (e.skill === 'BD_CATACLYSM' || e.skill === 'PX_SUPERNOVA' || e.skill === 'FA_HEAVEN_FALL' || e.skill === 'HK_NIGHT_RIDE')
+      this.charge('rays', b.x, head - 16, p.a, ms, 70);
+    if (e.skill === 'BD_SHADOW_BREATH' || e.skill === 'BD_SHADOW_BREATH_BACK') this.charge('spark', b.x + b.face * 34, b.y - 58, p.a, ms, 26);
+    if (e.skill === 'BK_RAISE_DEAD' || e.skill === 'BK_BONE_THRONE' || e.skill === 'BK_REASSEMBLE' || e.skill === 'VL_BLOOD_FEAST')
+      this.charge('sigil_c', b.x, b.y, p.b, ms, 110, 0.4, FLOOR + 0.5);
+  }
+
+  /** a crisp piece swelling and turning on the boss for the length of the wind-up */
+  private charge(name: CrispName, x: number, y: number, col: number, ms: number, w: number, sy = 1, depth = TOP) {
+    const im = this.x(name, x, y, w, col, depth);
+    if (!im) return;
+    const s = im.scaleX;
+    im.setScale(s * 0.2, s * 0.2 * sy).setAlpha(0.6);
+    this.tw.add({ targets: im, scaleX: s, scaleY: s * sy, alpha: 1, rotation: name === 'spark' ? 0 : 1.2, duration: ms, ease: 'Sine.easeIn' });
+    this.after(ms + 40, () => this.tw.add({ targets: im, alpha: 0, scaleX: s * 1.3, scaleY: s * 1.3 * sy, duration: 200, onComplete: () => im.destroy() }));
   }
 
   private marker(x: number, y: number, rx: number, ry: number, p: Pal, ms: number, double: boolean) {
@@ -393,8 +492,132 @@ export class BossFx {
           } });
         }
         return true;
+      // ---------------------------------------------------------------- legend bosses
+      case 'HK_REAPING_CLEAVE': case 'DR_SCYTHE_SWEEP': case 'BK_BONE_CLEAVE': case 'FA_RUIN_BLADE': case 'BD_CLAW_REND':
+        for (const t of ts) {
+          this.xpop('crescent', t.x, mid(t), 54, p.a, 300, { rot: c.face * 0.5, spin: -c.face * 0.6, from: 0.6 });
+          if (skill === 'BD_CLAW_REND') { this.xpop('crescent', t.x - 6, mid(t) - 8, 44, p.b, 260, { rot: c.face * 0.7, spin: -c.face * 0.5, delay: 60 }); this.xpop('crescent', t.x + 6, mid(t) + 8, 44, p.a, 260, { rot: c.face * 0.3, spin: -c.face * 0.5, delay: 120 }); }
+          if (skill === 'BK_BONE_CLEAVE') this.chips(t.x, t.y, 0xece0c0, 5);
+        }
+        if (skill === 'DR_SCYTHE_SWEEP' && ts.length) this.ring((ts[0].x + ts[ts.length - 1].x) / 2, ts[0].y, 50, 16, p.b, 300);
+        return true;
+      case 'HK_WAILING_HEAD': case 'DR_DEATH_KNELL':
+        this.waves(c.x + c.face * 30, c.y - (c.boss ? 70 : 44), c.face, p.a, 4, 150);
+        for (const t of ts) { this.xpop('ring', t.x, t.y, 40, p.a, 340, { sy: 0.4, depth: FLOOR + 1 }); this.xpop('spark', t.x, mid(t) - 10, 20, p.b, 260); }
+        return true;
+      case 'HK_SPECTRAL_CHARGE': case 'PX_FLAME_DIVE': case 'VL_BLOOD_FANG':
+        for (const t of ts) {
+          this.xpop('shock', t.x, t.y, 70, p.a, 360, { sy: 0.42, depth: FLOOR + 1 });
+          this.xpop('spark', t.x, mid(t), 34, p.b, 240);
+          if (skill === 'PX_FLAME_DIVE') this.tongues(t.x, t.y, 22, 9, 7, p.a, 26);
+          if (skill === 'VL_BLOOD_FANG') { this.xpop('crescent', t.x, mid(t), 40, p.a, 240, { rot: 0.8, spin: -0.5 }); this.drain(t, c, p.a, 4); }
+          if (skill === 'HK_SPECTRAL_CHARGE') this.xpop('crescent', t.x, mid(t), 60, p.b, 300, { rot: c.face * 0.4, spin: -c.face * 0.7 });
+        }
+        return true;
+      case 'HK_HELLFIRE_RING': case 'PX_SOLAR_FLARE': case 'VL_CRIMSON_NOVA': case 'FA_HALO_OF_RUIN': case 'MD_COIL_LASH': case 'DR_GRAVE_GRASP': case 'BK_GRAVE_QUAKE': case 'BD_TAIL_SLAM': {
+        const r = skill === 'BD_TAIL_SLAM' ? 115 : skill === 'DR_GRAVE_GRASP' || skill === 'BK_GRAVE_QUAKE' || skill === 'FA_HALO_OF_RUIN' ? 105 : 100;
+        this.ring(c.x, c.y, r + 10, (r + 10) / 1.6, p.a, 420);
+        this.xpop('shock', c.x, c.y, (r + 10) * 2, p.a, 420, { sy: 1 / 1.6, depth: FLOOR + 1, from: 0.2 });
+        if (skill === 'HK_HELLFIRE_RING') this.tongues(c.x, c.y, r * 0.8, r * 0.8 / 1.6, 14, p.a, 34);
+        if (skill === 'PX_SOLAR_FLARE') this.xpop('rays', c.x, c.y - 50, 150, p.b, 420, { spin: 0.4 });
+        if (skill === 'FA_HALO_OF_RUIN') { this.xpop('ring', c.x, c.y - 96, 60, p.b, 420, { sy: 0.35 }); this.xpop('rays', c.x, c.y - 50, 130, p.a, 400, { spin: -0.3 }); }
+        if (skill === 'VL_CRIMSON_NOVA') for (const t of ts) this.drain(t, c, p.a, 3);
+        if (skill === 'MD_COIL_LASH') this.xpop('crescent', c.x, c.y - 10, 150, p.a, 340, { sy: 0.5, spin: c.face * 2.4 });
+        if (skill === 'DR_GRAVE_GRASP') for (const t of ts) this.sprout('spear', t.x, t.y, 12, 5, 3, p.a, 0, 300, 1.6);
+        if (skill === 'BK_GRAVE_QUAKE' || skill === 'BD_TAIL_SLAM') { this.xpop('crack', c.x, c.y, 170, p.b, 520, { sy: 0.4, depth: FLOOR + 0.8, from: 0.5 }); this.chips(c.x + c.face * 30, c.y, 0x8a7a6a, 8, 'chip'); }
+        for (const t of ts) this.xpop('ring', t.x, t.y, 34, p.b, 300, { sy: 0.4, depth: FLOOR + 1 });
+        return true;
+      }
+      case 'HK_NIGHT_RIDE': case 'PX_SUPERNOVA': case 'PX_REBIRTH': case 'BD_CATACLYSM': case 'FA_HEAVEN_FALL':
+        this.xpop('shock', c.x, c.y, 300, p.a, 520, { sy: 0.45, depth: FLOOR + 1, from: 0.1 });
+        this.xpop('rays', c.x, c.y - 60, 170, p.b, 460, { spin: 0.5 });
+        for (const [i, t] of ts.entries()) {
+          if (skill === 'FA_HEAVEN_FALL' || skill === 'BD_CATACLYSM') this.pillar(t.x, t.y, skill === 'BD_CATACLYSM' ? p.a : p.b, 20, 140, i * 50);
+          if (skill === 'PX_SUPERNOVA' || skill === 'PX_REBIRTH' || skill === 'BD_CATACLYSM') this.tongues(t.x, t.y, 18, 7, 6, skill === 'BD_CATACLYSM' ? p.b : p.a, 24, 80 + i * 40);
+          if (skill === 'HK_NIGHT_RIDE') { this.xpop('ring', t.x, t.y, 40, p.a, 340, { sy: 0.4, depth: FLOOR + 1, delay: i * 40 }); this.xpop('spark', t.x, mid(t) - 10, 22, p.b, 260, { delay: i * 40 }); }
+        }
+        if (skill === 'PX_REBIRTH') this.pillar(c.x, c.y, p.b, 40, 200);
+        return true;
+      case 'MD_SERPENT_BITE':
+        for (const t of ts) { this.xpop('spark', t.x, mid(t), 34, p.a, 240); this.xpop('crescent', t.x, mid(t) - 6, 30, p.b, 220, { rot: 3.14, from: 0.7 }); this.xpop('crescent', t.x, mid(t) + 6, 30, p.b, 220, { from: 0.7 }); }
+        return true;
+      case 'MD_VENOM_SPIT': case 'FA_BLACK_PILLARS': case 'PX_FIRE_RAIN': case 'BK_BONE_SPEAR': case 'BD_SHADOW_BREATH': case 'BD_SHADOW_BREATH_BACK':
+        for (const [i, t] of ts.entries()) {
+          if (skill === 'MD_VENOM_SPIT') this.fly('orb', c.x + c.face * 20, c.y - 60, t.x, mid(t), p.a, 12, 220, i * 50, () => { this.xpop('ring', t.x, t.y, 34, p.a, 300, { sy: 0.4, depth: FLOOR + 1 }); this.xpop('spark', t.x, mid(t), 22, p.b, 220); });
+          if (skill === 'FA_BLACK_PILLARS') this.pillar(t.x, t.y, p.a, 24, 150, i * 70);
+          if (skill === 'PX_FIRE_RAIN') { this.fly('tongue', t.x + 18, t.y - 150, t.x, t.y - 6, p.a, 14, 220, i * 60, () => this.tongues(t.x, t.y, 16, 6, 5, p.a, 22)); }
+          if (skill === 'BK_BONE_SPEAR') this.sprout('spear', t.x, t.y, 14, 6, 4, p.a, i * 40, 320, 2);
+          if (skill === 'BD_SHADOW_BREATH' || skill === 'BD_SHADOW_BREATH_BACK') {
+            for (let k = 0; k < 4; k++) this.fly('tongue', c.x + c.face * 40, c.y - 56, t.x, mid(t), k % 2 ? p.b : p.a, 16, 200, k * 45 + i * 20);
+            this.tongues(t.x, t.y, 18, 7, 5, p.a, 24, 200);
+          }
+        }
+        return true;
+      case 'MD_PETRIFY_GAZE': case 'MD_GORGON_GLARE': {
+        const ex = c.x + c.face * 8, ey = c.y - (c.boss ? 74 : 46);
+        this.xpop('rays', ex, ey, 90, p.b, 360, { spin: 0.3 });
+        for (const t of ts) {
+          this.line(ex, ey, t.x, mid(t), 0xd8d8e0, 300);
+          this.xpop('crack', t.x, t.y, 60, 0xc8c8d8, 520, { sy: 0.45, depth: FLOOR + 0.8, from: 0.6 });
+          this.xpop('ring', t.x, mid(t), 30, 0xd8d8e0, 300);
+        }
+        return true;
+      }
+      case 'PX_WING_BLAZE': case 'BD_WING_GUST':
+        this.waves(c.x + c.face * 30, c.y - 60, c.face, p.a, 4, 150);
+        for (const t of ts) { this.xpop('crescent', t.x, mid(t), 46, p.b, 280, { rot: c.face * 1.5, from: 0.6 }); if (skill === 'PX_WING_BLAZE') this.tongues(t.x, t.y, 14, 6, 4, p.a, 20, 60); else this.chips(t.x, t.y, 0x8a7a6a, 3); }
+        return true;
+      case 'DR_SOUL_HARVEST': case 'DR_FINAL_REAPING': case 'VL_BLOOD_FEAST':
+        for (const t of ts) {
+          this.xpop('crescent', t.x, mid(t), 58, p.a, 300, { rot: c.face * 0.6, spin: -c.face * 0.8, from: 0.6 });
+          this.drain(t, c, p.b, 4);
+        }
+        return true;
+      case 'BK_RAISE_DEAD': case 'BK_BONE_THRONE':
+        this.xpop('sigil_c', c.x, c.y, 150, p.b, 700, { sy: 0.4, depth: FLOOR + 0.5, from: 0.6, spin: 1 });
+        for (let i = 0; i < 3; i++) this.pillar(c.x + (i - 1) * 40, c.y + (i % 2 ? 10 : -6), p.b, 14, 70, i * 60);
+        return true;
+      case 'BK_REASSEMBLE': case 'VL_MIST_FORM': case 'BD_ENRAGE':
+        this.xpop('ring', c.x, c.y, 120, p.a, 460, { sy: 0.4, depth: FLOOR + 1 });
+        this.xpop(skill === 'BD_ENRAGE' ? 'rays' : 'shock', c.x, c.y - 50, 110, p.b, 420, { spin: 0.4 });
+        return true;
+      case 'VL_BAT_SWARM': case 'FA_FEATHER_STORM':
+        for (const [i, t] of ts.entries()) for (let k = 0; k < 2; k++) {
+          const key = skill === 'VL_BAT_SWARM' ? 'bat' : 'feather';
+          const ax = skill === 'VL_BAT_SWARM' ? c.x + c.face * 20 : t.x - 30 + k * 30, ay = skill === 'VL_BAT_SWARM' ? c.y - 70 : t.y - 140;
+          this.fly(key, ax, ay - k * 10, t.x + (k ? 8 : -8), mid(t), k ? p.b : p.a, 1.6, 260, i * 40 + k * 70, () => this.xpop('spark', t.x, mid(t), 16, p.b, 200));
+        }
+        return true;
     }
     return false;
+  }
+
+  /** life (motes) pulled from a knight back into the boss */
+  private drain(t: FxUnit, c: FxUnit, col: number, n: number) {
+    for (let i = 0; i < n; i++) this.fly('mote', t.x + (i - n / 2) * 6, t.y - 26 - (i % 2) * 8, c.x, c.y - 44, col, 12, 380, 80 + i * 60);
+  }
+
+  /** the minions are pulled back into the Bone King: bone motes flying home */
+  reform(from: FxUnit, to: FxUnit) {
+    for (let i = 0; i < 4; i++) this.fly('mote', from.x + (i - 2) * 5, from.y - 20 - (i % 2) * 6, to.x, to.y - 44, i % 2 ? 0xa070ff : 0xece0c0, 12, 420, i * 50);
+    this.xpop('ring', from.x, from.y, 36, 0xa070ff, 300, { sy: 0.4, depth: FLOOR + 1 });
+  }
+
+  /** the phoenix falls into its ember egg / hatches out of it */
+  egg(b: FxUnit, hatch: boolean): Phaser.GameObjects.Image | undefined {
+    if (hatch) {
+      this.pillar(b.x, b.y, 0xffe060, 44, 220);
+      this.xpop('shock', b.x, b.y, 220, 0xff8a2a, 500, { sy: 0.42, depth: FLOOR + 1, from: 0.1 });
+      this.xpop('rays', b.x, b.y - 50, 160, 0xffe060, 460, { spin: 0.6 });
+      this.tongues(b.x, b.y, 50, 20, 12, 0xff8a2a, 36);
+      return undefined;
+    }
+    this.xpop('shock', b.x, b.y, 140, 0xff8a2a, 420, { sy: 0.42, depth: FLOOR + 1 });
+    // a ring of standing flame tongues held round the egg until it hatches (caller destroys it)
+    const a = this.x('auraring', b.x, b.y + 4, 96, 0xff8a2a, b.y + 5);
+    a?.setOrigin(0.5, 1).setAlpha(0.95);
+    if (a) this.tw.add({ targets: a, alpha: 0.6, duration: 380, yoyo: true, repeat: -1 });
+    return a;
   }
 
   /** a knight shrugs off a boss's stun / fear (BOSS_CC.immune) */

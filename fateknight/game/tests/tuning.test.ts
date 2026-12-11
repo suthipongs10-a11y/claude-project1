@@ -8,14 +8,15 @@ import { createBattle, emptyBonus, enemyStatFactor, REPEAT, REPEAT_FROM, repeatS
 import { ENCOUNTERS, ENEMIES } from '../src/core/data';
 import { rollKnight } from '../src/core/knight';
 import { Rng, seedState } from '../src/core/rng';
-import { STRETCHES, stretchOf } from '../src/game/stretches';
+import { LEGENDS, STRETCHES, stretchOf } from '../src/game/stretches';
 
 const enc = (id: string) => ENCOUNTERS.find(e => e.id === id)!;
 function team(ids: string[], seed: string, level: number, rarity = 2): PartyMember[] {
   const r = new Rng(seedState(seed));
   return ids.map((c, slot) => ({ knight: rollKnight(r, c, `u${slot}`, rarity, level), slot, bonus: emptyBonus() }));
 }
-const bossIds = () => STRETCHES.flatMap(st => [st.miniBoss, st.bigBoss]).flatMap(id => enc(id).slots.filter((x): x is string => !!x && !!ENEMIES[x].boss));
+const bossIds = () => [...STRETCHES.flatMap(st => [st.miniBoss, st.bigBoss]), ...LEGENDS.flatMap(l => [l.miniBoss, l.bigBoss])]
+  .flatMap(id => enc(id).slots.filter((x): x is string => !!x && !!ENEMIES[x].boss));
 
 describe('repeat scaling (bosses met again past the written stretches)', () => {
   it('starts exactly where the written content ends', () => {

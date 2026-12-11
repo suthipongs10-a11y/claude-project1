@@ -1,7 +1,7 @@
 /**
  * Boss kit balance harness (opt-in, never part of `vitest run`).
  *
- *   npm run boss-kits -- [--n 300] [--json out.json] [--deep] [--only F10_BOSS]
+ *   npm run boss-kits -- [--n 300] [--json out.json] [--deep | --deepOnly] [--only F10_BOSS] [--cmp base.json]
  *
  * Every boss encounter of the tower at its own floor (and with --deep also the repeat at floor + 40), fought by
  * seeded teams of three compositions: `ref` (shield knight, sword knight, paladin, bow knight, mage), `mix`
@@ -24,12 +24,17 @@ import { RARITY_ODDS, SUMMON_POOL } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
 import { applySynergies } from '../src/core/synergy';
 import * as ITEMS from '../src/core/items';
-import { bandOf, checkBattle } from '../src/core/powerCheck';
+import { bandOf, checkBattle, sidePower } from '../src/core/powerCheck';
+import { stretchOf } from '../src/game/stretches';
 
 type Comp = 'ref' | 'mix' | 'glass';
-interface Job { enc: string; floor: number; comp: Comp; seed: string }
-interface Res { enc: string; floor: number; comp: Comp; ratio: number; win: boolean; death: boolean; dead: number; time: number;
+/** `key`: the boss slot (its first-pass encounter id): seeds and the --cmp pairing go by it, so a legend boss on a
+ *  deep floor is compared with the old boss it replaced, against the same teams */
+interface Job { enc: string; key: string; floor: number; comp: Comp; seed: string }
+interface Res { enc: string; key?: string; floor: number; comp: Comp; ratio: number; win: boolean; death: boolean; dead: number; time: number;
   /** largest single boss blow as a share of the target's max HP, and the same counting only knights hit at full HP */
+  /** the foe side's power at the start (core/powerCheck.ts sidePower): what the power bar weighs */
+  foe?: number;
   hit: number; hitFull: number; hitSkill: string; lvl: number; stun: number; role: string;
   /** what dealt each knight's last blow (skill id, a status for damage over time, or the source's kind) */
   killers: string[] }
@@ -92,6 +97,7 @@ function run(j: Job): Res {
   party.forEach((m, i) => { if (hurt[i] < 1) m.hp = Math.max(1, Math.floor(probe.units.find(u => u.id === `p${m.slot}`)!.maxHp * hurt[i])); });
   const s = createBattle(party, enc, j.floor, `bk-${j.seed}`);
   const c = checkBattle(s);
+  const foe = sidePower(s, 'e');
   const bosses = new Set(s.units.filter(u => u.boss).map(u => u.id));
   let hit = 0, hitFull = 0, hitSkill = '', role = '';
   const stunAt: Record<string, number> = {};
@@ -124,7 +130,7 @@ function run(j: Job): Res {
     }
   }
   const dead = s.units.filter(u => u.side === 'p' && !u.minion && !u.alive).length;
-  return { enc: j.enc, floor: j.floor, comp: j.comp, ratio: c.ratio, win: s.result === 'win', death: dead > 0, dead, time: s.time, hit, hitFull, hitSkill, lvl, stun, role, killers };
+  return { enc: j.enc, key: j.key, floor: j.floor, comp: j.comp, foe, ratio: c.ratio, win: s.result === 'win', death: dead > 0, dead, time: s.time, hit, hitFull, hitSkill, lvl, stun, role, killers };
 }
 
 async function runAll(jobs: Job[]): Promise<Res[]> {
@@ -165,23 +171,34 @@ async function main() {
   const cmp = args.includes('--cmp') ? args[args.indexOf('--cmp') + 1] : undefined;
   const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : undefined;
   const deep = args.includes('--deep');
+  /** --deepOnly: only the deep floors (f + 40) */
+  const deepOnly = args.includes('--deepOnly');
+  /** --classic: the old bosses met again on the deep floors (the tower before the legend bosses), for a baseline */
+  const classic = args.includes('--classic');
   const jobs: Job[] = [];
   for (const [enc, f] of BOSS_ENC) {
     if (only && !only.includes(enc)) continue;
-    for (const floor of deep ? [f, f + 40] : [f]) for (const comp of ['ref', 'mix', 'glass'] as Comp[]) for (let i = 0; i < N; i++) jobs.push({ enc, floor, comp, seed: `${enc}-${floor}-${i}` });
+    for (const floor of deepOnly ? [f + 40] : deep ? [f, f + 40] : [f]) {
+      // the encounter the tower really holds there (legend bosses on the second pass)
+      const st = stretchOf(floor);
+      const real = classic ? enc : floor % 10 === 0 ? st.bigBoss : st.miniBoss;
+      for (const comp of ['ref', 'mix', 'glass'] as Comp[]) for (let i = 0; i < N; i++) jobs.push({ enc: real, key: enc, floor, comp, seed: `${enc}-${floor}-${i}` });
+    }
   }
   const t0 = Date.now();
   const rs = await runAll(jobs);
   const base: Res[] | undefined = cmp && existsSync(cmp) ? JSON.parse(readFileSync(cmp, 'utf8')) : undefined;
   console.log(`# Boss kits — ${rs.length} fights, ${((Date.now() - t0) / 1000).toFixed(0)} s${base ? ` (compared with ${cmp})` : ''}`);
   console.log('\nwin% / death% per power band (n); with --cmp: now (Δ vs baseline)\n');
-  console.log('| boss | floor | green | yellow | orange | red | max hit (full HP, lvl≥floor) | longest stun |\n|---|---|---|---|---|---|---|---|');
-  const groups = [...new Set(rs.map(r => `${r.enc}@${r.floor}`))];
+  console.log('| boss | floor | foe power | green | yellow | orange | red | max hit (full HP, lvl≥floor) | longest stun |\n|---|---|---|---|---|---|---|---|---|');
+  const K = (r: Res) => r.key ?? r.enc;
+  const groups = [...new Set(rs.map(r => `${K(r)}@${r.floor}`))];
   for (const g of groups) {
-    const [enc, fl] = g.split('@');
-    const x = rs.filter(r => r.enc === enc && r.floor === +fl);
+    const [key, fl] = g.split('@');
+    const x = rs.filter(r => K(r) === key && r.floor === +fl);
+    const enc = x[0].enc;
     const st = stats(x);
-    const bs = base ? stats(base.filter(r => r.enc === enc && r.floor === +fl)) : undefined;
+    const bs = base ? stats(base.filter(r => K(r) === key && r.floor === +fl)) : undefined;
     const cell = (b: typeof BANDS[number]) => {
       const v = st[b];
       if (!v.n) return '—';
@@ -193,14 +210,17 @@ async function main() {
     const hm = ref.reduce((a, r) => Math.max(a, r.hitFull), 0);
     const hAll = x.reduce((a, r) => (r.hit > a.hit ? r : a), x[0]);
     const boss = ENCOUNTERS.find(e => e.id === enc)!.slots.filter(Boolean).filter(id => ENEMIES[id!].boss).map(id => ENEMIES[id!].name).join(' + ');
-    console.log(`| ${boss} | ${fl} | ${BANDS.map(cell).join(' | ')} | ${pct(hm)}% (all: ${pct(hAll.hit)}% ${hAll.hitSkill} on ${hAll.role}) | ${Math.max(...x.map(r => r.stun)).toFixed(2)} s |`);
+    const fp = (rr: Res[]) => rr.reduce((a, r) => a + (r.foe ?? 0), 0) / Math.max(1, rr.length);
+    const bx = base?.filter(r => K(r) === key && r.floor === +fl);
+    const fpc = `${Math.round(fp(x))}${bx?.length && bx[0].foe ? ` (${Math.round((fp(x) / fp(bx) - 1) * 100)}%)` : ''}`;
+    console.log(`| ${boss} | ${fl} | ${fpc} | ${BANDS.map(cell).join(' | ')} | ${pct(hm)}% (all: ${pct(hAll.hit)}% ${hAll.hitSkill} on ${hAll.role}) | ${Math.max(...x.map(r => r.stun)).toFixed(2)} s |`);
   }
   console.log('\n### Per composition (all bands): win / death\n\n| boss@floor | ref | mix | glass |\n|---|---|---|---|');
   for (const g of groups) {
-    const [enc, fl] = g.split('@');
+    const [key, fl] = g.split('@');
     const cells = (['ref', 'mix', 'glass'] as Comp[]).map(c => {
-      const x = rs.filter(r => r.enc === enc && r.floor === +fl && r.comp === c);
-      const b = base?.filter(r => r.enc === enc && r.floor === +fl && r.comp === c);
+      const x = rs.filter(r => K(r) === key && r.floor === +fl && r.comp === c);
+      const b = base?.filter(r => K(r) === key && r.floor === +fl && r.comp === c);
       const w = x.filter(r => r.win).length / x.length, d = x.filter(r => r.death).length / x.length;
       const bw = b?.length ? b.filter(r => r.win).length / b.length : undefined, bd = b?.length ? b.filter(r => r.death).length / b.length : undefined;
       return `${pct(w)} / ${pct(d)}${bw !== undefined ? ` (${pct(w - bw)} / ${pct(d - bd!)})` : ''}`;

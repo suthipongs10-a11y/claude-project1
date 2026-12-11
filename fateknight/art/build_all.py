@@ -79,6 +79,10 @@ def _beasts():
         ('e_shade_wolf', 'wolf', bb.SHADE, 1.0, 96, 44, 86),
         ('b_lunar_fang', 'wolf', bb.LUNAR, 1.75, 192, 78, 180),
         ('b_umbral_fang', 'wolf', bb.UMBRAL, 1.75, 192, 78, 180),
+        # legend bosses that are not people (floors 50, 75, 80)
+        ('b_medusa', 'naga', bb.MEDUSA, 2.3, 224, 120, 212),
+        ('b_phoenix', 'phoenix', bb.PHOENIX, 2.1, 240, 128, 226),
+        ('b_black_dragon', 'dragon', bb.BLACK_DRAGON, 2.4, 288, 140, 274),
     ]
 
 

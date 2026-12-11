@@ -974,7 +974,36 @@ BOSSES = {
                              emblem='rune', dwings='abyss_v', wing_bone='obsidian', wing_size=1.25, tail='imperial',
                              tail_tip='spade', halo='magenta', sleek=True, rim='magenta', eyes='magenta', glow='magenta',
                              smear='blood'),
+    # ---- legend bosses (floors 45-80); the medusa, phoenix and black dragon are beasts (beast_boss.py)
+    # floor 45: a dullahan in black plate on a nightmare horse, green ghost-fire where the head should be
+    'b_headless_knight': Spec(armor='obsidian', trim='bronze_gr', cloth='cloth_dk', cape_cloth='cloth_dk', cape_len=4,
+                              helm='headless', weapon='greatsword', blade='steel_lt', style='melee2h', build='heavy',
+                              tattered=True, pauldron='spiked', spike_ramp='obsidian', mount='nightmare',
+                              mount_ramp='obsidian', mount_mane='moss', mount_cloth='cloth_dk', wisps='green',
+                              eyes='green', glow='green', smear='green'),
+    # floor 55: the pale reaper: a hooded skeleton in tattered black robes with a great scythe and soul wisps
+    'b_death_reaper': Spec(armor='bone_w', trim='steel_w', cloth='cloth_dk', hood='cloth_dk', helm='hood', weapon='scythe',
+                           style='melee2h', build='skeleton', cape=True, cape_cloth='cloth_dk', cape_len=6, tattered=True,
+                           skirt='tattered', skirt_cloth='cloth_dk', skirt_len=1.0, ribs='teal', wisps='teal',
+                           eyes='teal', glow='lich', smear='lich'),
+    # floor 60: the bone king: a crowned giant skeleton in violet rags with a glowing ribcage and a great axe
+    'b_bone_king': Spec(armor='bone_w', helm_ramp='bone_w', trim='gold', cloth='abyss_v', cape_cloth='abyss_v', cape_len=5,
+                        helm='skull', crown=True, weapon='greataxe', blade='bone_w', haft='obsidian', style='melee2h', build='heavy', tattered=True,
+                        pauldron='spiked', spike_ramp='bone', ribs='purple', skirt='tattered', skirt_cloth='abyss_v',
+                        skirt_len=0.6, eyes='purple', glow='purple', smear='violet'),
+    # floor 65: Count Valcarne: crimson court plate, a high-collared blood cape, bat wings, a duelling sabre
+    'b_vampire_lord': Spec(armor='crimson', trim='gold', cloth='blood', cape_cloth='blood', cape_len=7, hood='cloth_dk',
+                           helm='hood', face='pale', crown=True, weapon='sabre', blade='steel_lt', style='melee1h', mantle='crimson',
+                           dwings='abyss_v', wing_bone='obsidian', wing_size=1.15, sleek=True, rim='red', tabard=True,
+                           tab_cloth='cloth_dk', tab_len=12, emblem='cross', eyes='red', glow='red', smear='blood'),
+    # floor 70: Nephariel: black-feathered wings, a broken thorn halo, ruined dark-gold plate and a black blade
+    'b_fallen_angel': Spec(armor='obsidian', trim='gold', cloth='abyss_v', cape=False, helm='armet', helm_ramp='obsidian',
+                           weapon='greatsword', blade='obsidian', style='melee2h', wings='obsidian', halo='abyss',
+                           skirt='robe', skirt_cloth='abyss_v', skirt_len=0.8, pauldron='layered', sleek=True,
+                           rim='purple', eyes='purple', glow='abyss', smear='abyss'),
 }
 
 # boss size on screen: (rig scale, cell); the rest use (1.5, 144)
-BOSS_SIZE = {'b_broodmother': (1.85, 176), 'b_gargoyle': (1.65, 160), 'b_contract_fiend': (1.85, 176)}
+BOSS_SIZE = {'b_broodmother': (1.85, 176), 'b_gargoyle': (1.65, 160), 'b_contract_fiend': (1.85, 176),
+             'b_headless_knight': (1.6, 192), 'b_death_reaper': (1.75, 176), 'b_bone_king': (1.9, 176),
+             'b_vampire_lord': (1.7, 176), 'b_fallen_angel': (1.8, 176)}

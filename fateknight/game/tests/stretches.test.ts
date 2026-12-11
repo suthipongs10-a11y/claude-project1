@@ -66,8 +66,15 @@ describe('tower stretches', () => {
     const n = STRETCHES.length;
     for (let i = 0; i < n + 1; i++) {
       const base = i * 10;
-      const st = STRETCHES[i % n];
-      expect(stretchOf(base + 1)).toBe(st);
+      // the second pass (41-80) keeps the stretch's floors, foes and arenas but meets the legend bosses
+      // (game/stretches.ts LEGENDS); its own boss fields are checked against that merged view
+      const st = i < n ? STRETCHES[i % n] : stretchOf(base + 1);
+      if (i < n) expect(stretchOf(base + 1)).toBe(st);
+      else {
+        const old = STRETCHES[i % n];
+        expect([st.id, st.zone, st.enc, st.bg]).toEqual([old.id, old.zone, old.enc, old.bg]);
+        expect(st.miniBoss).not.toBe(old.miniBoss);
+      }
       const map = genMap(new Rng(seedState(`m${i}`)), p, base);
       expect(map.length).toBe(10);
       expect(map[4][0]).toEqual({ kind: 'boss', enc: st.miniBoss });

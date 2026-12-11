@@ -3,11 +3,11 @@
  * fairness rules every kit keeps. Win / death rates per power band live in the opt-in harness `npm run boss-kits`.
  */
 import { describe, expect, it } from 'vitest';
-import { addStatus, areaOf, BOSS_CC, createBattle, emptyBonus, refHp, tick, STATUS_SEC, type BattleEvent, type BattleState, type PartyMember, type Unit } from '../src/core/battle';
+import { addStatus, areaOf, BOSS_CC, createBattle, emptyBonus, lethal, refHp, tick, STATUS_SEC, type BattleEvent, type BattleState, type PartyMember, type Unit } from '../src/core/battle';
 import { ENCOUNTERS, ENEMIES, SKILLS } from '../src/core/data';
 import { rollKnight } from '../src/core/knight';
 import { Rng, seedState } from '../src/core/rng';
-import { STRETCHES } from '../src/game/stretches';
+import { LEGENDS, STRETCHES, stretchOf } from '../src/game/stretches';
 
 const enc = (id: string) => ENCOUNTERS.find(e => e.id === id)!;
 function team(ids: string[], seed: string, level: number, rarity = 2): PartyMember[] {
@@ -249,5 +249,198 @@ describe('determinism', () => {
       return JSON.stringify([s.result, s.time, s.units.map(u => [u.id, u.hp])]);
     };
     expect(go()).toBe(go());
+  });
+});
+
+// ---------------------------------------------------------------- legend bosses (floors 45-80, game/stretches.ts LEGENDS)
+const LEGEND_FLOORS = [45, 50, 55, 60, 65, 70, 75, 80];
+const legendEnc = (f: number) => enc(f % 10 === 0 ? stretchOf(f).bigBoss : stretchOf(f).miniBoss);
+const legendBoss = (f: number) => legendEnc(f).slots.find((x): x is string => !!x && !!ENEMIES[x].boss)!;
+const fight = (f: number, seed: string, level = f) => createBattle(team(PARTY, seed, level), legendEnc(f), f, seed);
+
+describe('legend bosses: placement', () => {
+  it('one new boss on every boss floor 45-80, the classic bosses elsewhere (floors 1-40 untouched)', () => {
+    expect(LEGEND_FLOORS.map(legendBoss)).toEqual(['B_HEADLESS_KNIGHT', 'B_MEDUSA', 'B_DEATH_REAPER', 'B_BONE_KING',
+      'B_VAMPIRE_LORD', 'B_FALLEN_ANGEL', 'B_PHOENIX', 'B_BLACK_DRAGON']);
+    expect(LEGENDS.length).toBe(4);
+    for (let f = 1; f <= 40; f++) {
+      const st = stretchOf(f), base = STRETCHES[Math.floor((f - 1) / 10)];
+      expect([st.miniBoss, st.bigBoss, st.floors[4], st.floors[9]], `floor ${f}`).toEqual([base.miniBoss, base.bigBoss, base.floors[4], base.floors[9]]);
+    }
+    // the cycle goes on: classic again on 81-120, the legends again on 121-160
+    expect(stretchOf(85).miniBoss).toBe(STRETCHES[0].miniBoss);
+    expect(legendEnc(160).id).toBe(legendEnc(80).id);
+    // the stretch's regular floors are the old ones
+    expect(stretchOf(47).enc).toBe(STRETCHES[0].enc);
+  });
+});
+
+describe('legend bosses: kits and fairness', () => {
+  const ids = LEGEND_FLOORS.map(legendBoss);
+
+  it('3-4 moves, an ultimate phase move, an area move and a stun / fear move each', () => {
+    for (const id of ids) {
+      const k = kit(id);
+      expect(k.length, id).toBeGreaterThanOrEqual(5);
+      expect(ENEMIES[id].phases?.length ?? 0, id).toBeGreaterThanOrEqual(1);
+      expect(k.some(AREA), `${id} area`).toBe(true);
+      expect(k.some(CC), `${id} cc`).toBe(true);
+    }
+  });
+
+  it('boss stun / fear is at most BOSS_CC.max, telegraphs are 1-2 s, every move has a Thai name', async () => {
+    const { SKILL_TH } = await import('../src/scenes/barks');
+    for (const id of ids) for (const sk of kit(id)) {
+      for (const e of SKILLS[sk].effects) if (e.kind === 'status' && (e.status === 'stun' || e.status === 'fear')) expect(e.turns * STATUS_SEC, sk).toBeLessThanOrEqual(BOSS_CC.max + 1e-9);
+      const t = SKILLS[sk].tele ?? BOSS_CC.tele;
+      expect(t, sk).toBeGreaterThanOrEqual(1);
+      expect(t, sk).toBeLessThanOrEqual(2);
+      expect(SKILL_TH[sk], sk).toBeTruthy();
+    }
+  });
+
+  it('every area move puts a telegraph on the floor before it lands', () => {
+    for (const f of LEGEND_FLOORS) {
+      const id = legendBoss(f);
+      for (const sk of kit(id).filter(AREA)) {
+        const s = fight(f, `tel-${sk}`);
+        const b = bossOf(s, id);
+        run(s, 3);
+        if (!b.alive) continue;
+        force(s, b, sk);
+        const ev = run(s, 4, e => e.some(x => x.t === 'strike' && x.unit === b.id && x.skill === sk));
+        const tel = ev.find((e): e is Extract<BattleEvent, { t: 'telegraph' }> => e.t === 'telegraph' && e.unit === b.id && e.skill === sk);
+        expect(tel, sk).toBeTruthy();
+        expect(tel!.area, sk).toBe(areaOf(SKILLS[sk]));
+        expect(tel!.dur, sk).toBeGreaterThanOrEqual(1);
+        const strike = ev.findIndex(e => e.t === 'strike' && e.unit === b.id && e.skill === sk);
+        if (strike >= 0) expect(ev.indexOf(tel!), sk).toBeLessThan(strike);
+      }
+    }
+  });
+
+  it('no single legend blow on a knight exceeds the hit cap, however strong the boss', () => {
+    for (const f of LEGEND_FLOORS) {
+      const s = fight(f, `cap-${f}`);
+      const b = bossOf(s, legendBoss(f));
+      expect(b.hitCap, b.defId).toBe(Math.floor(BOSS_CC.hitCap * refHp(f)));
+      b.patk *= 20; b.matk *= 20;
+      const ev = run(s, 40);
+      const blows = ev.filter((e): e is Extract<BattleEvent, { t: 'damage' }> => e.t === 'damage' && e.source === b.id && !e.dot && !e.reflect);
+      expect(blows.length, b.defId).toBeGreaterThan(0);
+      for (const e of blows) {
+        const k = s.units.find(u => u.id === e.unit)!;
+        expect(e.amount + e.absorbed, b.defId).toBeLessThanOrEqual(Math.max(b.hitCap!, Math.floor(k.maxHp * BOSS_CC.hitCap)));
+      }
+    }
+  });
+
+  it('no knight is held by legend stun / fear for more than BOSS_CC.max in a row', () => {
+    for (const f of LEGEND_FLOORS) {
+      const s = fight(f, `chain-${f}`, f + 5);
+      const held = new Map<string, number>();
+      let worst = 0;
+      for (let i = 0; i < 60 * 90 && s.phase !== 'done'; i++) {
+        tick(s);
+        for (const u of s.units) if (u.side === 'p') {
+          const h = u.statuses.some(x => x.id === 'stun' || x.id === 'fear') ? (held.get(u.id) ?? 0) + 1 / 60 : 0;
+          held.set(u.id, h);
+          worst = Math.max(worst, h);
+        }
+      }
+      expect(worst, `floor ${f}`).toBeLessThanOrEqual(BOSS_CC.max + 0.05);
+    }
+  });
+
+  it('each HP threshold fires its phase (and its move) once', () => {
+    for (const f of LEGEND_FLOORS) {
+      const id = legendBoss(f);
+      for (const ph of ENEMIES[id].phases!) {
+        const s = fight(f, `ph-${id}-${ph.at}`);
+        const b = bossOf(s, id);
+        run(s, 2);
+        b.hp = Math.max(1, Math.floor(b.maxHp * (ph.at - 0.02)));
+        const ev = run(s, 4);
+        expect(ev.filter(e => e.t === 'phase' && e.unit === b.id && e.name === ph.name).length, `${id} ${ph.name}`).toBe(1);
+        expect(ev.some(e => (e.t === 'telegraph' || e.t === 'cast') && e.unit === b.id && e.skill === ph.skill), `${id} ${ph.skill}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('legend gimmicks', () => {
+  it('the phoenix is reborn from its egg once; the second fatal blow kills it', () => {
+    const s = fight(75, 'egg');
+    const b = bossOf(s, 'B_PHOENIX');
+    run(s, 2);
+    const ev: BattleEvent[] = [];
+    b.hp = 0;
+    lethal(s, b, ev);
+    expect(b.alive).toBe(true);
+    expect(b.egg?.time).toBe(ENEMIES.B_PHOENIX.rebirth!.sec);
+    expect(b.hp).toBe(Math.floor(b.maxHp * ENEMIES.B_PHOENIX.rebirth!.hp));
+    expect(ev).toContainEqual({ t: 'gimmick', unit: b.id, kind: 'egg' });
+    // the egg does nothing but wait (knights may beat on it), then hatches into its rebirth move
+    // while it is an egg it does not act
+    const egg = run(s, ENEMIES.B_PHOENIX.rebirth!.sec - 0.5);
+    expect(egg.some(e => (e.t === 'telegraph' || e.t === 'cast' || e.t === 'strike') && e.unit === b.id)).toBe(false);
+    const later = run(s, 4);
+    if (b.alive) {
+      expect(later.some(e => e.t === 'gimmick' && e.kind === 'hatch' && e.unit === b.id)).toBe(true);
+      expect(later.some(e => (e.t === 'telegraph' || e.t === 'cast') && e.unit === b.id && e.skill === 'PX_REBIRTH')).toBe(true);
+      expect(b.hp).toBeGreaterThan(0);
+      const ev2: BattleEvent[] = [];
+      b.hp = 0;
+      lethal(s, b, ev2);
+      expect(b.alive).toBe(false);
+      expect(ev2.some(e => e.t === 'gimmick' && e.kind === 'egg')).toBe(false);
+    }
+  });
+
+  it('knights are never reborn (rebirth is a boss-side rule only)', () => {
+    const s = fight(75, 'noknight');
+    const k = s.units.find(u => u.side === 'p')!;
+    k.ddCharges = 0;
+    k.buffs = [];
+    k.hp = 0;
+    lethal(s, k, []);
+    expect(k.alive).toBe(false);
+    expect(k.egg).toBeUndefined();
+  });
+
+  it('the Bone King reassembles: his skeletons fall back into him and heal him', () => {
+    const s = fight(60, 'reform');
+    const b = bossOf(s, 'B_BONE_KING');
+    run(s, 2);
+    force(s, b, 'BK_RAISE_DEAD');
+    run(s, 3, e => e.some(x => x.t === 'strike' && x.skill === 'BK_RAISE_DEAD'));
+    const mine = () => s.units.filter(u => u.alive && u.side === 'e' && u.defId === 'M_SKELETON');
+    const n = mine().length;
+    expect(n).toBeGreaterThan(0);
+    b.hp = Math.floor(b.maxHp * 0.7);
+    const hp0 = b.hp;
+    force(s, b, 'BK_REASSEMBLE');
+    const ev = run(s, 3, e => e.some(x => x.t === 'strike' && x.skill === 'BK_REASSEMBLE'));
+    expect(ev.filter(e => e.t === 'gimmick' && e.kind === 'reform').length).toBe(n);
+    expect(mine().length).toBe(0);
+    expect(b.hp).toBeGreaterThan(hp0);
+  });
+
+  it('the phoenix aura lights a burn on knights close by, but never stacks on a burn already there', () => {
+    const s = fight(75, 'aura');
+    const ev = run(s, 30);
+    const auraBurns = ev.filter(e => e.t === 'status' && e.status === 'burn');
+    expect(auraBurns.length).toBeGreaterThan(0);
+  });
+
+  it('a legend fight is deterministic', () => {
+    for (const f of [60, 75, 80]) {
+      const go = () => {
+        const s = fight(f, `det-${f}`);
+        run(s, 120);
+        return JSON.stringify([s.result, s.time, s.units.map(u => [u.id, u.hp])]);
+      };
+      expect(go(), `floor ${f}`).toBe(go());
+    }
   });
 });

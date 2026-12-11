@@ -78,6 +78,15 @@ BOSS_SRC = os.path.join(HERE, 'boss_src')
 BOSS_OUT = os.path.join(GAME, 'public', 'assets', 'boss')
 BOSS_LIST = os.path.join(GAME, 'src', 'scenes', 'boss-art.json')
 BOSS_SIZE = 160
+# every boss portrait the prompts file asks for (prompts/FATEKNIGHT-Boss-Portrait-Prompts.md), so --boss can say
+# which are still missing; the game itself only lists what arrived (boss-art.json)
+BOSS_EXPECTED = [
+    'boss_thorn_knight', 'boss_briar_warden', 'boss_ironhide', 'boss_grayfang', 'boss_gargoyle', 'boss_broodmother',
+    'boss_lunar_fang', 'boss_umbral_fang', 'boss_contract_fiend',
+    # legend bosses (floors 45-80)
+    'boss_headless_knight', 'boss_medusa', 'boss_death_reaper', 'boss_bone_king', 'boss_vampire_lord',
+    'boss_fallen_angel', 'boss_phoenix', 'boss_black_dragon',
+]
 
 sys.path.insert(0, HERE)
 from ui_assets import flood, trim  # noqa: E402  (same keying helpers as the other UI art)
@@ -383,6 +392,10 @@ def main(argv: list[str]):
     elif '--boss' in argv:
         n, total = pack_boss()
         print(f'boss portraits: {n}, {total / 1024:.1f} KB')
+        have = {os.path.splitext(f)[0] for f in os.listdir(BOSS_OUT) if f.endswith('.webp')}
+        missing = [b for b in BOSS_EXPECTED if b[5:] not in have]
+        if missing:
+            print('still to paint (the HUD keeps the sprite crop):', ', '.join(f'{b}.png' for b in missing))
     elif '--manifest' not in argv:
         for f in sorted(glob.glob(os.path.join(ITEM_SRC, '*.png'))):
             name = os.path.splitext(os.path.basename(f))[0]

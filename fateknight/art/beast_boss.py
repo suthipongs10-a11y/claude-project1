@@ -1,5 +1,7 @@
 """Scalable quadruped rig for the tower's beasts: wolves (gray wolf, pup, hellhound, shade wolf, the pack lord
-Grayfang and the Moonshadow twins) and boars (tusk boar, the boar king Ironhide).
+Grayfang and the Moonshadow twins) and boars (tusk boar, the boar king Ironhide); and the deep-floor legend
+bosses that are not people: the black dragon Vorthrax (a winged quadruped), the phoenix Solmara (a great fire
+bird) and the medusa Sythera (a woman's torso on a coiled serpent body).
 
 Same pose language as beast.py (dx, dy, tilt, head, jaw, tail, paws; CONTACT / AIR shared), but every
 coordinate is drawn in body units and scaled by K, so a boss is a genuinely bigger animal drawn at its own
@@ -10,7 +12,7 @@ from __future__ import annotations
 import math
 
 from beast import TROT, PROWL, quad_walk, walk_gait as beast_walk_gait
-from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, poly, rot, taper
+from pixel import RAMPS, GLOW, Canvas, P, disc, ik2, limb, polar, poly, rot, taper
 
 # ---- palettes -----------------------------------------------------------
 # body = pelt / hide, dark = saddle / bristles, pale = belly / muzzle / tail tip, horn = claws / tusks / fangs,
@@ -37,6 +39,23 @@ LUNAR = dict(body=['#3a4050', '#7a8498', '#b4bccc', '#e4e8f2'], dark=['#1c2030',
 UMBRAL = dict(body=['#0c0a14', '#1e1a2e', '#342c4c', '#54487a'], dark=['#060408', '#0e0c16', '#18142a', '#28223e'],
               pale=['#3a2a5a', '#6a4a9a', '#9a72d0', '#c8a8f4'], horn=RAMPS['bone'], eye=GLOW['magenta'][1],
               scars=True, ruff=1.2)
+
+# legend bosses (floors 45-80)
+# dragon: body = scale plate, dark = dorsal / back, pale = belly plates, horn = horns / claws / teeth,
+# mem = wing membrane, eye = glow (also the breath glow in the open mouth)
+BLACK_DRAGON = dict(body=['#0a080e', '#1a1424', '#2e2440', '#4a3a64'], dark=['#060408', '#0e0a14', '#1a1426', '#2a2040'],
+                    pale=['#241a30', '#43325a', '#6a5288', '#9a80b8'], horn=['#1e1a24', '#3e3848', '#6a6278', '#a89cb8'],
+                    mem=['#120a1c', '#2a1440', '#44206a', '#6a3a98'], eye=GLOW['abyss'][1], breath=GLOW['abyss'][2])
+# phoenix: body = flame plumage, dark = deep red under-feathers, pale = golden breast / coverts, horn = beak / talons
+PHOENIX = dict(body=['#6a1a08', '#c0441a', '#ff8a2a', '#ffd060'], dark=['#3a0a06', '#7a1a0c', '#b8341a', '#ff6a2a'],
+               pale=['#a8541a', '#ffa030', '#ffd870', '#fff4c0'], horn=['#5a3a10', '#a8781e', '#e8c040', '#fff0a0'],
+               eye=GLOW['storm'][2], flame=GLOW['orange'][2])
+# medusa: body = serpent scale, dark = scale bands, pale = belly scutes, skin = the woman's skin (cold jade),
+# horn = claws / fangs, metal = bronze breastplate, hair = the snakes, eye = the petrifying gaze
+MEDUSA = dict(body=['#0e1c12', '#1e3a24', '#346038', '#5a8a4a'], dark=['#08100a', '#122216', '#1e3424', '#2e4a30'],
+              pale=['#4a4a2a', '#8a8a4a', '#bcb86a', '#e8e0a0'], skin=['#1e3428', '#3e6450', '#6a9a7a', '#a8d0aa'],
+              horn=RAMPS['bone'], metal=RAMPS['gold'], hair=['#0c1a0e', '#1e3c1c', '#3a6a2a', '#6aa040'],
+              eye=GLOW['storm'][1])
 
 CONTACT = {'attack': 2, 'attack2': 2, 'skill': 4}
 # beasts this big (K) prowl with the heavy four-beat walk; boar legs are drawn with their stride shrunk
@@ -68,6 +87,12 @@ class Beast:
     def draw(self, p: dict):
         if self.sp == 'boar':
             return self._boar(p)
+        if self.sp == 'dragon':
+            return self._dragon(p)
+        if self.sp == 'phoenix':
+            return self._phoenix(p)
+        if self.sp == 'naga':
+            return self._naga(p)
         return self._wolf(p)
 
     # ---- shared parts ---------------------------------------------------
@@ -255,6 +280,356 @@ class Beast:
         er = max(0.6, K * 0.7)
         d.ellipse([ex - er, ey - er * 0.55, ex + er, ey + er * 0.55], fill=1)
         cv.add_overlay(im, pal['eye'])
+        return cv.render()
+
+
+    # ---- legend: black dragon ---------------------------------------------
+    def _wing(self, cv, root, ang, span, ramp, bone, darken, rag=False):
+        """a bat / dragon wing: an arm bone up to the wrist, four finger bones fanning out, membrane between
+        them scalloped along the trailing edge. `ang` is the arm direction (deg, screen space, -90 = straight up)"""
+        K = self.K
+        wrist = polar(root, ang, span * 0.42)
+        tips = [polar(wrist, ang - 30 + i * 38, span * (0.66 - i * 0.09)) for i in range(4)]
+        back = (root[0] - span * 0.4, root[1] + span * 0.08)
+        im, d = cv.new()
+        outline = [root, wrist, tips[0]]
+        for i in range(1, 4):
+            a, b = tips[i - 1], tips[i]
+            mid = ((a[0] + b[0]) / 2 + (wrist[0] - (a[0] + b[0]) / 2) * 0.28, (a[1] + b[1]) / 2 + (wrist[1] - (a[1] + b[1]) / 2) * 0.28)
+            outline += [mid, b]
+        bm = ((tips[3][0] + back[0]) / 2 + (wrist[0] - (tips[3][0] + back[0]) / 2) * 0.25, (tips[3][1] + back[1]) / 2 + (wrist[1] - (tips[3][1] + back[1]) / 2) * 0.25)
+        outline += [bm, back]
+        poly(d, self.L(outline))
+        cv.add(im, ramp, darken=darken)
+        im, d = cv.new()
+        taper(d, self.L([root, wrist]), 2.6 * K, 1.8 * K)
+        for tp in tips:
+            taper(d, self.L([wrist, tp]), 1.5 * K, 0.6 * K)
+        cv.add(im, bone, darken=darken, sep=True)
+        im, d = cv.new()
+        claw = polar(wrist, ang - 80, 3.2)
+        taper(d, self.L([wrist, claw]), 1.4 * K, 0.5 * K)
+        cv.add(im, self.pal['horn'], darken=darken)
+
+    def _dragon(self, p):
+        K, pal = self.K, self.pal
+        cv = Canvas(self.cell, self.cell)
+        bx, by = p['dx'], -22 + p['dy']
+        tilt = p.get('tilt', 0)
+        body = lambda pts: [(bx + q[0], by + q[1]) for q in rot(pts, (0, 0), tilt)]
+        t, jaw, ha = p.get('tail', 0), p.get('jaw', 0), p.get('head', 0)
+        # wing beat: the tail / rear values of every row drive a lift, so idle breathes and the roars spread wide
+        lift = max(-14, min(34, t * 5 - tilt * 0.6))
+        # far wing (behind everything)
+        self._wing(cv, body([(4, -11)])[0], -122 - lift, 54, pal['mem'], pal['dark'], 2)
+        # long tail: thick root, sweeping back and down, a spade at the end
+        tb = body([(-15, -3)])[0]
+        tail = [tb, (tb[0] - 8, tb[1] + 2 - t * 0.4), (tb[0] - 15, tb[1] + 8 - t * 0.9), (tb[0] - 21, tb[1] + 15 - t * 1.4),
+                (tb[0] - 28, tb[1] + 18 - t * 2.0)]
+        cv.tex = 'scale'
+        im, d = cv.new(); taper(d, self.L(tail), 10 * K, 2.4 * K); cv.add(im, pal['body'], darken=1)
+        cv.tex = None
+        im, d = cv.new()
+        e = tail[-1]
+        poly(d, self.L([(e[0] + 2, e[1] - 1), (e[0] - 4, e[1] - 5), (e[0] - 8, e[1] + 1), (e[0] - 3, e[1] + 4)]))
+        for i in range(1, 4):
+            a = tail[i]
+            poly(d, self.L([(a[0] - 2.4, a[1] - 3.2 + i * 0.6), (a[0] + 1.6, a[1] - 3.6 + i * 0.6), (a[0] - 1.6, a[1] - 7.5 + i * 0.9)]))
+        cv.add(im, pal['dark'], darken=1)
+        hips = [body([(-11, 3)])[0], body([(10, 4)])[0]]
+        self._legs(cv, p, hips, 9.0, 9.5, 7.6, 4.0, near=False)
+        # torso: a heavy barrel, scale plated
+        cv.tex = 'scale'
+        im, d = cv.new()
+        poly(d, self.L(body([(-17, -4), (-10, -10), (2, -13), (12, -13), (18, -8), (19, 4), (12, 10), (2, 9), (-8, 7), (-16, 4)])))
+        cv.add(im, pal['body'])
+        cv.tex = None
+        # banded belly plates
+        im, d = cv.new()
+        poly(d, self.L(body([(-12, 4), (-2, 7), (8, 8), (14, 8), (17, 3), (10, 3), (0, 3), (-10, 1)])))
+        cv.add(im, pal['pale'], darken=1)
+        im, d = cv.new()
+        for x0 in (-8, -3, 2, 7, 12):
+            a0, b0 = body([(x0, 2)])[0], body([(x0 + 0.6, 7.5)])[0]
+            d.line([P(*self.M(*a0)), P(*self.M(*b0))], fill=1, width=max(1, int(K * 0.5)))
+        cv.add(im, None, flat=pal['pale'][0], rim=False)
+        # dorsal spikes along the spine
+        im, d = cv.new()
+        for x0, y0, h in ((-14, -5, 4), (-9, -9, 5), (-3, -11.5, 6), (3, -13, 6.5), (9, -13, 6), (14, -11, 5)):
+            poly(d, self.L(body([(x0 - 2.2, y0 + 1), (x0 + 2.2, y0 + 0.6), (x0 - 1.4, y0 - h)])))
+        cv.add(im, pal['horn'], darken=1)
+        self._legs(cv, p, hips, 9.0, 9.5, 8.2, 4.4, near=True)
+        # claws on the near forepaw
+        im, d = cv.new()
+        for i in (1, 3):
+            fx, fy = p['paws'][i]
+            fy -= 1
+            for k in range(3):
+                poly(d, self.L([(fx + 3 + k * 1.5, fy - 0.5), (fx + 5.5 + k * 1.5, fy + 0.8), (fx + 3 + k * 1.5, fy + 0.9)]))
+        cv.add(im, pal['horn'])
+        # neck: an arched serpent neck up to the head
+        n0 = body([(14, -7)])[0]
+        na = math.radians(-58 + ha * 0.45)
+        n1 = (n0[0] + math.cos(na) * 11 + 1, n0[1] + math.sin(na) * 11)
+        n2 = (n0[0] + math.cos(na) * 21 + 5, n0[1] + math.sin(na) * 21)
+        cv.tex = 'scale'
+        im, d = cv.new(); taper(d, self.L([n0, n1, n2]), 11 * K, 6.5 * K); cv.add(im, pal['body'], sep=True)
+        cv.tex = None
+        im, d = cv.new()
+        for f in (0.15, 0.45, 0.75):
+            q = (n0[0] + (n2[0] - n0[0]) * f, n0[1] + (n2[1] - n0[1]) * f)
+            poly(d, self.L([(q[0] - 3.4, q[1] - 2), (q[0] - 0.8, q[1] - 3), (q[0] - 4.4, q[1] - 6.5)]))
+        cv.add(im, pal['horn'], darken=1)
+        # head: long horned skull, a jaw that drops open (the breath glows inside)
+        hx, hy = n2
+        hs = lambda pts: [(hx + q[0] * 1.2, hy + q[1] * 1.2) for q in rot(pts, (0, 0), ha * 0.6 + 8)]
+        im, d = cv.new()
+        poly(d, self.L(hs([(0, 2), (6, 3 + jaw * 2.5), (14, 4 + jaw * 5.5), (16, 5.5 + jaw * 6), (12, 7 + jaw * 5), (2, 6)])))
+        cv.add(im, pal['body'], darken=1)
+        if jaw > 0.45:
+            im, d = cv.new()
+            poly(d, self.L(hs([(3, 2.6), (14, 2.4 + jaw * 2.2), (12, 4 + jaw * 4.6), (4, 4.6)])))
+            cv.add_overlay(im, pal['breath'] if jaw > 0.8 else pal['eye'])
+        im, d = cv.new()
+        poly(d, self.L(hs([(-4, -3), (2, -6), (9, -5), (15, -2.6), (18, -1), (18.5, 1.6), (12, 2.6), (2, 3.4), (-4, 2.5)])))
+        cv.add(im, pal['body'])
+        im, d = cv.new()
+        poly(d, self.L(hs([(6, -5.5), (12, -3.8), (12, -2.6), (5, -3.8)])))
+        cv.add(im, pal['dark'], rim=False)
+        # horns: two swept back, a small one on the snout
+        im, d = cv.new()
+        taper(d, self.L(hs([(0, -4), (-5, -7), (-9, -7), (-12, -5)])), 2.8 * K, 0.6 * K)
+        taper(d, self.L(hs([(3, -5), (-1, -9), (-4, -11)])), 2.2 * K, 0.5 * K)
+        poly(d, self.L(hs([(14, -2.2), (16, -5.5), (16.5, -1.6)])))
+        cv.add(im, pal['horn'], sep=True)
+        im, d = cv.new()
+        for x0 in (7, 10.5, 13.5):
+            poly(d, self.L(hs([(x0, 2.6), (x0 + 0.8, 5 + jaw * 1.5), (x0 + 1.6, 2.6)])))
+        cv.add(im, pal['horn'], rim=False)
+        im, d = cv.new()
+        ex, ey = self.M(*hs([(8, -2.6)])[0])
+        er = max(0.8, K * 0.9)
+        d.ellipse([ex - er, ey - er * 0.5, ex + er, ey + er * 0.5], fill=1)
+        cv.add_overlay(im, pal['eye'])
+        # near wing, half folded over the shoulder so the body still reads
+        self._wing(cv, body([(5, -12)])[0], -112 - lift * 0.9, 50, pal['mem'], pal['dark'], 0)
+        return cv.render()
+
+    # ---- legend: phoenix -----------------------------------------------------
+    def _ribbon(self, pts, w0, prof=None):
+        """polygon of a ribbon along a polyline: width w0 at the root, shaped by `prof(f)`, pointed at the end"""
+        prof = prof or (lambda f: 1 - f * f)
+        n = len(pts) - 1
+        left, right = [], []
+        for i, (x, y) in enumerate(pts):
+            a, b = pts[max(0, i - 1)], pts[min(n, i + 1)]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            L = math.hypot(dx, dy) or 1
+            nx, ny = -dy / L, dx / L
+            w = w0 * prof(i / n) / 2
+            left.append((x + nx * w, y + ny * w)); right.append((x - nx * w, y - ny * w))
+        return left + right[::-1]
+
+    def _feather_wing(self, cv, root, ang, span, darken):
+        """a great flight wing of flame feathers: the arm (root -> wrist -> tip) as the leading edge, long
+        flight feathers hanging off it toward the back, longest at the tip, a golden band of coverts on top"""
+        K, pal = self.K, self.pal
+        wrist = polar(root, ang, span * 0.38)
+        tip = polar(wrist, ang + 22, span * 0.5)
+        n = 8
+        arm = []
+        for i in range(n + 1):
+            f = i / n
+            arm.append((root[0] + (wrist[0] - root[0]) * f * 2, root[1] + (wrist[1] - root[1]) * f * 2) if f <= 0.5
+                       else (wrist[0] + (tip[0] - wrist[0]) * (f - 0.5) * 2, wrist[1] + (tip[1] - wrist[1]) * (f - 0.5) * 2))
+        back = ang - 100            # the feathers hang back off the arm
+        tips = [polar(q, back - f * 34, span * (0.3 + 0.42 * f)) for q, f in zip(arm, [i / n for i in range(n + 1)])]
+        im, d = cv.new()
+        pts = list(arm)
+        for i in range(n, 0, -1):
+            pts.append(tips[i])
+            a, b = arm[i], arm[i - 1]
+            notch = ((tips[i][0] + tips[i - 1][0]) / 2 * 0.75 + (a[0] + b[0]) / 2 * 0.25, (tips[i][1] + tips[i - 1][1]) / 2 * 0.75 + (a[1] + b[1]) / 2 * 0.25)
+            pts.append(notch)
+        pts.append(tips[0])
+        poly(d, self.L(pts))
+        cv.add(im, pal['body'], darken=darken)
+        # dark quills between the flight feathers
+        im, d = cv.new()
+        for i in range(2, n + 1):
+            q, tp = arm[i], tips[i]
+            d.line([P(*self.M(*q)), P(*self.M(q[0] * 0.25 + tp[0] * 0.75, q[1] * 0.25 + tp[1] * 0.75))], fill=1, width=max(1, int(K * 0.45)))
+        cv.add(im, None, flat=pal['dark'][1 + darken], rim=False)
+        # coverts: golden band along the leading edge
+        im, d = cv.new()
+        cov = [polar(q, back - 10, span * (0.07 + 0.03 * (i / n))) for i, q in enumerate(arm)]
+        poly(d, self.L(arm + cov[::-1]))
+        cv.add(im, pal['pale'], darken=darken, sep=True)
+        # white-hot flame tips on the longest feathers (overlay: drawn after the outline, reads as fire)
+        if not darken:
+            im, d = cv.new()
+            for tp in tips[-4:]:
+                disc(d, self.M(*tp), max(0.6, K * 0.5))
+            cv.add_overlay(im, pal['flame'])
+
+    def _phoenix(self, p):
+        K, pal = self.K, self.pal
+        cv = Canvas(self.cell, self.cell)
+        bx, by = p['dx'], -26 + p['dy']
+        tilt = p.get('tilt', 0)
+        body = lambda pts: [(bx + q[0], by + q[1]) for q in rot(pts, (0, 0), tilt)]
+        t, jaw, ha = p.get('tail', 0), p.get('jaw', 0), p.get('head', 0)
+        beat = max(-18, min(36, t * 6 - tilt * 0.8))
+        self._feather_wing(cv, body([(3, -9)])[0], -72 - beat * 0.7, 40, 1)
+        # tail plumes: long flame streamers trailing back and down, curling up at the ends
+        root = body([(-10, 1)])[0]
+        for i, (dy0, ln, w) in enumerate(((-7, 0.8, 4.0), (-2, 1.0, 5.0), (2, 1.2, 5.8), (6, 1.0, 4.8), (10, 0.75, 3.8))):
+            sway = t * (0.5 + i * 0.25) + (i - 2) * 2.5
+            pts = [root, (root[0] - 12 * ln, root[1] + 4 + dy0 - sway * 0.4), (root[0] - 24 * ln, root[1] + 9 + dy0 * 1.4 - sway),
+                   (root[0] - 33 * ln, root[1] + 6 + dy0 * 1.6 - sway * 1.6), (root[0] - 38 * ln, root[1] - 1 + dy0 - sway * 2)]
+            prof = lambda f: 0.55 + 0.9 * math.sin(math.pi * min(1, f * 1.15)) * (1 - f * 0.6) - f * 0.5
+            im, d = cv.new(); poly(d, self.L(self._ribbon(pts, w * 1.4, prof))); cv.add(im, pal['body'] if i % 2 == 0 else pal['dark'], darken=1 if i != 2 else 0)
+            im, d = cv.new(); poly(d, self.L(self._ribbon(pts[1:], w * 0.6, lambda f: 0.4 + 0.8 * math.sin(math.pi * f)))); cv.add(im, pal['pale'], darken=1, rim=False)
+        # legs: two slim legs under the body, talons on the ground
+        paws = p['paws']
+        for hip, i, dk in ((body([(-2, 6)])[0], 0, 1), (body([(2, 6)])[0], 2, 0)):
+            fx, fy = paws[i][0] + 12 + (2 if i == 2 else 0), -1 + paws[i][1]
+            knee = ik2(hip, (fx, fy), 9, 10, -1)
+            im, d = cv.new(); taper(d, self.L([hip, knee, (fx, fy)]), 2.4 * K, 1.4 * K); cv.add(im, pal['horn'], darken=dk + 1)
+            im, d = cv.new()
+            for k in (-1, 0, 1):
+                poly(d, self.L([(fx, fy - 1), (fx + 3 + k * 1.5, fy + 0.8 - abs(k) * 0.4), (fx + 0.5, fy + 0.6)]))
+            poly(d, self.L([(fx, fy - 1), (fx - 3, fy + 0.6), (fx - 0.5, fy + 0.6)]))
+            cv.add(im, pal['horn'], darken=dk)
+        # body: a deep breast, tapering to the tail
+        im, d = cv.new()
+        poly(d, self.L(body([(-12, -1), (-6, -9), (3, -12), (10, -9), (13, -2), (10, 6), (2, 9), (-6, 7), (-11, 4)])))
+        cv.add(im, pal['body'])
+        im, d = cv.new()
+        poly(d, self.L(body([(3, -9), (10, -6), (12, 0), (9, 6), (3, 7), (4, 0)])))
+        cv.add(im, pal['pale'], rim=False)
+        # neck and head: a slender neck, a hooked beak that opens, a crest of flame feathers
+        n0 = body([(9, -8)])[0]
+        na = math.radians(-70 + ha * 0.4)
+        hx, hy = n0[0] + math.cos(na) * 9 + 2, n0[1] + math.sin(na) * 9
+        im, d = cv.new(); taper(d, self.L([n0, (hx, hy)]), 6.5 * K, 4.6 * K); cv.add(im, pal['body'])
+        hs = lambda pts: [(hx + q[0], hy + q[1]) for q in rot(pts, (0, 0), ha * 0.5)]
+        im, d = cv.new()
+        for i, (ax, ay, ln) in enumerate(((-2, -3, 9), (-3, -1, 11), (-3, 1, 8))):
+            sw = math.sin(t * 0.8 + i) * 1.5
+            a0 = hs([(ax, ay)])[0]
+            a1 = hs([(ax - ln * 0.5, ay - ln * 0.6 + sw)])[0]
+            a2 = hs([(ax - ln, ay - ln * 0.3 + sw * 1.5)])[0]
+            taper(d, self.L([a0, a1, a2]), 2.6 * K, 0.6 * K)
+        cv.add(im, pal['dark'], sep=True)
+        im, d = cv.new(); disc(d, self.M(*hs([(1, 0)])[0]), 4.2 * K); cv.add(im, pal['body'])
+        im, d = cv.new()
+        poly(d, self.L(hs([(3, 0.6 + jaw * 0.6), (7.5, 1.5 + jaw * 2.4), (4, 2.6 + jaw * 1.4)])))
+        cv.add(im, pal['horn'], darken=1)
+        im, d = cv.new()
+        poly(d, self.L(hs([(3, -2.2), (7, -1.2), (9, 1.2), (7.4, 1.2), (3.4, 0.8)])))
+        cv.add(im, pal['horn'])
+        im, d = cv.new()
+        ex, ey = self.M(*hs([(2.4, -1.4)])[0])
+        er = max(0.7, K * 0.7)
+        d.ellipse([ex - er, ey - er * 0.6, ex + er, ey + er * 0.6], fill=1)
+        cv.add_overlay(im, pal['eye'])
+        self._feather_wing(cv, body([(-1, -9)])[0], -122 - beat, 46, 0)
+        return cv.render()
+
+    # ---- legend: medusa (naga) --------------------------------------------------
+    def _naga(self, p):
+        K, pal = self.K, self.pal
+        cv = Canvas(self.cell, self.cell, band=True)
+        dx, dy = p['dx'], p['dy']
+        tilt = p.get('tilt', 0)
+        t, jaw, ha = p.get('tail', 0), p.get('jaw', 0), p.get('head', 0)
+        paws = p['paws']
+        wig = (paws[0][0] + 12) * 0.35   # the walk cycle ripples the coil
+        # serpent body: the tail tip far behind, a coil on the ground, rising in an S to the waist
+        g = dx * 0.4
+        W = (4 + dx, -25 + dy)
+        # the tail end loops up behind her in a raised coil, then the body runs along the ground and rises
+        loop = [(-13 + g, -12 - t * 0.6), (-18 + g, -18 - t * 0.8 + wig * 0.3), (-25 + g, -15 - wig * 0.3), (-25 + g, -8), (-18 + g, -5)]
+        coil = [(-18 + g, -5), (-8 + g * 1.2, -5 + wig * 0.2), (2 + dx * 0.7, -6), (8 + dx * 0.9, -11 + dy * 0.4), (7 + dx, -18 + dy * 0.8), W]
+        cv.tex = 'scale'
+        im, d = cv.new(); taper(d, self.L(loop), 2.4 * K, 9.5 * K); cv.add(im, pal['body'], darken=1)
+        im, d = cv.new(); taper(d, self.L(coil[:3]), 10 * K, 11.5 * K); cv.add(im, pal['body'], sep=True)
+        im, d = cv.new(); taper(d, self.L(coil[2:]), 11.5 * K, 8.5 * K); cv.add(im, pal['body'])
+        cv.tex = None
+        # pale belly scutes along the front of the rising body
+        im, d = cv.new()
+        belly = [(q[0] + 2.4, q[1] + 0.6) for q in coil[4:]]
+        taper(d, self.L(belly), 5 * K, 4 * K)
+        cv.add(im, pal['pale'], rim=False)
+        im, d = cv.new()
+        for i in range(len(belly) - 1):
+            a, b = belly[i], belly[i + 1]
+            for f in (0.3, 0.7):
+                q = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+                d.line([P(*self.M(q[0] - 2, q[1])), P(*self.M(q[0] + 2, q[1]))], fill=1, width=max(1, int(K * 0.45)))
+        cv.add(im, None, flat=pal['pale'][0], rim=False)
+        # dark bands across the coil
+        im, d = cv.new()
+        for i in range(0, 4):
+            a = coil[i]
+            d.line([P(*self.M(a[0] - 1, a[1] - 4)), P(*self.M(a[0] + 1, a[1] + 4))], fill=1, width=max(1, int(K * 0.9)))
+        cv.add(im, None, flat=pal['dark'][2], rim=False)
+        # torso, leaning with the pose
+        tr = lambda pts: [(W[0] + q[0], W[1] + q[1]) for q in rot(pts, (0, 0), tilt * 0.8)]
+        sh_f, sh_b = tr([(5, -15)])[0], tr([(-4, -15)])[0]
+
+        def arm(sh, paw, dk):
+            hand = (W[0] + 7 + (paw[0] - 10) * 0.9, W[1] - 3 + paw[1] * 1.1)
+            el = ik2(sh, hand, 7.5, 7.5, -1)
+            im, d = cv.new(); taper(d, self.L([sh, el, hand]), 3.6 * K, 2.2 * K); cv.add(im, pal['skin'], darken=dk)
+            im, d = cv.new(); disc(d, self.M(*el), 1.0 * K); taper(d, self.L([el, (el[0] * 0.45 + hand[0] * 0.55, el[1] * 0.45 + hand[1] * 0.55)]), 2.8 * K, 2.6 * K)
+            cv.add(im, pal['metal'], darken=dk + 1, rim=False)
+            im, d = cv.new()
+            for k in (-1, 0, 1):
+                poly(d, self.L([(hand[0], hand[1] - 0.8), (hand[0] + 3.4, hand[1] + k * 1.4), (hand[0] + 0.4, hand[1] + 0.8)]))
+            cv.add(im, pal['horn'], darken=dk)
+        arm(sh_b, paws[1], 1)
+        im, d = cv.new()
+        poly(d, self.L(tr([(-4.5, 1), (4.5, 1), (5, -5), (6.5, -10), (7.5, -14), (5, -16.5), (-4, -16.5), (-6.5, -14), (-6, -10), (-5, -5)])))
+        cv.add(im, pal['skin'])
+        # bronze breastplate and a scaled girdle where the woman becomes the snake
+        im, d = cv.new()
+        poly(d, self.L(tr([(-5, -9.5), (6, -9.5), (6.8, -12.5), (4, -15), (0.6, -13.6), (-3, -15), (-5.8, -12.5)])))
+        cv.add(im, pal['metal'], sep=True)
+        im, d = cv.new()
+        poly(d, self.L(tr([(-5.2, 1.5), (5.2, 1.5), (5, -1.5), (0, -0.5), (-5, -1.5)])))
+        cv.add(im, pal['metal'], darken=1, sep=True)
+        # head: a cold face, eyes that glow, a crown of living snakes
+        nk = tr([(0, -17)])[0]
+        hx, hy = nk[0] + 1, nk[1] - 5.5
+        hs = lambda pts: [(hx + q[0], hy + q[1]) for q in rot(pts, (0, 0), ha * 0.6)]
+        im, d = cv.new()
+        for i in range(9):
+            a = -175 + i * 24 + (t * 4 if i % 2 else -t * 3) - jaw * 15 * (1 if i < 4 else -1)
+            base = hs([(math.cos(math.radians(a)) * 3.4, math.sin(math.radians(a)) * 3.4)])[0]
+            ln = 9 + (i % 3) * 2 + jaw * 2.5
+            m1 = polar(base, a + 28, ln * 0.45)
+            m2 = polar(m1, a - 32, ln * 0.35)
+            m3 = polar(m2, a + 20, ln * 0.25)
+            taper(d, self.L([base, m1, m2, m3]), 2.4 * K, 1.1 * K)
+            disc(d, self.M(*m3), 1.25 * K)
+        cv.add(im, pal['hair'], sep=True)
+        im, d = cv.new(); disc(d, self.M(hx, hy), 4.3 * K); cv.add(im, pal['skin'])
+        im, d = cv.new()
+        poly(d, self.L(hs([(-4.2, -2.4), (4, -3.6), (4.2, -2.6), (-4, -1.4)])))
+        cv.add(im, pal['metal'], rim=False)
+        im, d = cv.new()
+        poly(d, self.L(hs([(-3.6, -1), (-1, -4.4), (3, -4.2), (4, -2), (1, -2.6), (-2, -1.4), (-3, 1.5)])))
+        cv.add(im, pal['hair'], rim=False)
+        if jaw > 0.3:
+            im, d = cv.new(); poly(d, self.L(hs([(1.8, 1.6), (3.6, 1.6 + jaw * 1.2), (2.2, 2 + jaw)]))); cv.add(im, None, flat='#1a0a10', rim=False)
+        im, d = cv.new()
+        for ex0 in (1.4, 3.2):
+            q = self.M(*hs([(ex0, -0.6)])[0])
+            d.rectangle([q[0] - 0.5, q[1] - 0.3, q[0] + 0.5 + (K > 1.8), q[1] + 0.3], fill=1)
+        cv.add_overlay(im, pal['eye'])
+        arm(sh_f, paws[3], 0)
         return cv.render()
 
 
