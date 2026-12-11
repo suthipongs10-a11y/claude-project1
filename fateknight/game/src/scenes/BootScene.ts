@@ -3,7 +3,7 @@ import manifest from '../../public/assets/sprites.json';
 import { GLOW_KEYS, Vfx } from './Vfx';
 import { KIT_FILES } from './FxKit';
 import { CRISP_FILES } from './CrispTex';
-import { isCoreSheet, registerAnims } from './sheets';
+import { isCoreSheet, registerAnims, sheetUrl } from './sheets';
 
 export interface SheetMeta {
   file: string;
@@ -29,7 +29,7 @@ export class BootScene extends Phaser.Scene {
     this.load.on('progress', (p: number) => (bar.width = 400 * p));
     // only the always-needed sheets; unit sheets load per scene (scenes/sheets.ts)
     for (const [key, m] of Object.entries(SPRITES)) {
-      if (isCoreSheet(key)) this.load.spritesheet(key, `assets/${m.file}`, { frameWidth: m.cell, frameHeight: m.cell });
+      if (isCoreSheet(key)) this.load.spritesheet(key, sheetUrl(m.file), { frameWidth: m.cell, frameHeight: m.cell });
     }
     for (const k of GLOW_KEYS) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
     for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.load.image(`g_${k}`, `assets/glow/${k}.png`);

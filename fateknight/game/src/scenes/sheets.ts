@@ -21,6 +21,13 @@ const pending = new Map<string, Promise<void>>();
 /** most recently asked-for last */
 const recent: string[] = [];
 
+declare const __SHEET_VER__: Record<string, string>;
+/** sheet address with its content hash, so a changed sheet is never served from an old browser cache */
+export function sheetUrl(file: string): string {
+  const v = typeof __SHEET_VER__ !== 'undefined' ? __SHEET_VER__[file] : undefined;
+  return `assets/${file}${v ? `?v=${v}` : ''}`;
+}
+
 export function registerAnims(game: Phaser.Game, key: string) {
   const m = SPRITES[key];
   const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
@@ -28,7 +35,12 @@ export function registerAnims(game: Phaser.Game, key: string) {
     const k = `${key}:${name}`;
     if (game.anims.exists(k)) continue;
     const start = a.row * cols;
-    game.anims.create({ key: k, frames: game.anims.generateFrameNumbers(key, { start, end: start + a.frames - 1 }), frameRate: a.fps, repeat: LOOP.has(name) ? -1 : 0 });
+    // a sheet with fewer rows than the manifest (stale copy) must not leave an animation with no frames:
+    // playing one throws inside the scene and the battle freezes. Fall back to the first row instead.
+    const tex = game.textures.get(key);
+    const ok = tex.has(String(start + a.frames - 1));
+    const frames = game.anims.generateFrameNumbers(key, ok ? { start, end: start + a.frames - 1 } : { start: 0, end: 0 });
+    game.anims.create({ key: k, frames, frameRate: a.fps, repeat: LOOP.has(name) ? -1 : 0 });
   }
 }
 
@@ -45,7 +57,7 @@ function loadOne(game: Phaser.Game, key: string): Promise<void> {
       finish();
     };
     im.onerror = finish; // a missing sheet must not hang the game; the scene falls back to what exists
-    im.src = `assets/${m.file}`;
+    im.src = sheetUrl(m.file);
   });
   pending.set(key, p);
   return p;
