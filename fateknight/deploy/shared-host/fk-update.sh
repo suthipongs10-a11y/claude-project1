@@ -35,7 +35,7 @@ GOT="$(sha256sum "$TAR" | cut -d' ' -f1)"
 say "sha256 ok"
 
 VER="$(tar -xzOf "$TAR" VERSION 2>/dev/null || tar -xzOf "$TAR" ./VERSION 2>/dev/null || true)"
-VER="$(printf '%s' "$VER" | tr -d '[:space:]')"
+VER="$(printf '%s' "$VER" | head -n 1 | cut -d' ' -f1)"   # first word of VERSION is the release id
 printf '%s' "$VER" | grep -Eq '^[0-9a-f]{12}$' || die "the tarball has no usable VERSION file (is it the -flat tarball?)"
 NEW="$FK_ROOT/releases/$VER"
 PREV="$(readlink -f "$FK_ROOT/current" 2>/dev/null || true)"
