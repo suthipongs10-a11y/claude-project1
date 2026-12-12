@@ -127,6 +127,22 @@ export const PVP_RULES = {
    *  none at Lv.8 by the fight's mean knight level); skill barriers and regeneration are sized as before the cut
    *  (`keep`), so only blows and heals land relatively harder: the same fight, shorter */
   tempo: { hp: 0.2, keep: true },
+  /** the most armour / resist penetration a blow can have in PvP (the tower and quests: 0.8); with `penFront`, only
+   *  on a front-liner (a knight that taunts), every other target keeps 0.8 */
+  penCap: 0.8,
+  penFront: false,
+  /** a front-liner's (a knight that taunts) resist in PvP: worth 1 + `res` of itself, and counted up to CAPS.def +
+   *  `cap` instead of CAPS.def */
+  ward: { res: 0, cap: 0 },
+  /** a phalanx (ขบวนโล่): in a team that starts with at least `min` front-liners, each front-liner (every knight when
+   *  `all`) deals `lane` (the iso field: `field`) more damage for each front-liner from the `min`-th on (5
+   *  front-liners, min 3: 3 x that) */
+  wall: { lane: 0, field: 0, min: 3, all: false },
+  /** a front-liner's blows: `per` more damage for each point of its armour + resist as counted (each up to CAPS.def),
+   *  per 500 points (both at the cap: + per) */
+  bulk: 0,
+  /** a front-liner's blows: `per` more damage every 10 s of the fight, at most `max` */
+  grind: { per: 0, max: 0 },
 };
 /** the share a PvP skill heal of `u` is worth (PVP_RULES.mend, by the healer's level) */
 const mendHeal = (u: Unit) => { const M = PVP_RULES.mend; return M.healLo + (M.heal - M.healLo) * (u.lvX ?? 1); };
@@ -445,6 +461,11 @@ export interface Unit {
   lvX?: number;
   /** PvP: a back-liner behind a melee team-mate (PVP_RULES.cover) */
   covered?: boolean;
+  /** PvP: a front-liner's resist rule (PVP_RULES.ward) applies */
+  ward?: boolean;
+  /** PvP: the damage share a front-liner's blows gain (PVP_RULES.wall, PVP_RULES.bulk), and whether it grinds (grind) */
+  wall?: number;
+  grind?: boolean;
   /** an assassin's shadow dive is spent (once per fight) */
   dove?: boolean;
   barrier: number;
@@ -1321,6 +1342,17 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
     const open = new Set(ks.filter(u => !ks.some(f => f.side === u.side && f.taunt)).map(u => u.side));
     const cover = ks.filter(u => PVP_RULES.cover && !u.melee && ks.some(f => f.side === u.side && f.melee));
     for (const u of cover) u.covered = true;
+    // front-liners: resist (PVP_RULES.ward), the phalanx (wall), defences into blows (bulk), the grind
+    const R = PVP_RULES;
+    for (const u of ks) {
+      const fronts = ks.filter(f => f.side === u.side && f.taunt).length;
+      const per = field ? R.wall.field : R.wall.lane;
+      let w = per && fronts >= R.wall.min && (u.taunt || R.wall.all) ? per * (fronts - R.wall.min + 1) : 0;
+      if (u.taunt && R.bulk) w += R.bulk * (Math.min(u.armor, CAPS.def) + Math.min(u.resist, CAPS.def)) / 500;
+      if (w) u.wall = w;
+      if (u.taunt && (R.ward.res || R.ward.cap)) u.ward = true;
+      if (u.taunt && R.grind.per) u.grind = true;
+    }
     if (cover.length) (s.startEv ??= []).push({ t: 'cover', units: cover.map(u => u.id), pct: Math.round(100 * PVP_RULES.cover) });
     for (const u of ks) {
       const floor = Math.max(u.arch === 'ranged' ? ARCH.ranged.hpFloor : 0, !u.melee && open.has(u.side) ? ARCH.repel.hpFloor : 0);
@@ -1448,9 +1480,13 @@ export function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Un
 export function defence(s: BattleState, src: Unit, tgt: Unit, type: 'physical' | 'magic', ignore: number, bare = false): number {
   const phys = type === 'physical';
   let d = phys ? tgt.armor : tgt.resist;
-  if (s.dealt) d = Math.min(d, CAPS.def);
+  if (s.dealt) {
+    const W = !phys && tgt.ward ? PVP_RULES.ward : undefined;
+    d = W ? Math.min(d * (1 + W.res), CAPS.def + W.cap) : Math.min(d, CAPS.def);
+  }
   const open = src.openUntil !== undefined && src.openUntil > s.time ? ARCH.opening.pen : 0;
-  if (!bare) d *= 1 - Math.min(0.8, (phys ? ignore + src.mod.armorPen : src.mod.resPen ?? 0) + open);
+  const pc = s.dealt && (!PVP_RULES.penFront || tgt.taunt) ? PVP_RULES.penCap : 0.8;
+  if (!bare) d *= 1 - Math.min(pc, (phys ? ignore + src.mod.armorPen : src.mod.resPen ?? 0) + open);
   if (has(tgt, 'sunder')) d *= 0.75;
   return d * sdDef(s);
 }
@@ -1529,6 +1565,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   } else if (src.arch === 'ranged' && dist(src, tgt) > ARCH.ranged.farDist) mods *= 1 + ARCH.ranged.far;
   else if (src.arch === 'breaker' && tgt.barrier > 0) mods *= 1 + ARCH.breaker.barrier;
   if (src.covered && e.type === 'magic') mods *= 1 - PVP_RULES.cover;
+  if (src.wall) mods *= 1 + src.wall;
+  if (src.grind) { const R = PVP_RULES.grind; mods *= 1 + Math.min(R.max, R.per * Math.floor(s.time / 10)); }
   const spell = src.rider && e.type === 'magic' && sk.id !== src.basic;
   if (spell && src.rider === 'arcane' && tgt.barrier > 0) mods *= 1 + SPELL_RIDER.arcane.bonus;
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
