@@ -247,7 +247,7 @@ health ต้องตอบ "version":"<เลขรุ่น>"
 - สร้างไฟล์: `python3 art/build_all.py --only knight_k172_base` แล้ว `--faces --only knight_k172_base` แล้วรัน `portrait_atlas.build()` ตรวจด้วย `tests/sheets.test.ts`
 - เพิ่มรอบ 2: หัวผมยาว `helm='hair'` (+ `hair` `laurel` `blind`), ลายขน `shaggy` + สี `pelt`, `flank` (ถือคทาข้างตัวในมุมเฉียง)
 - เพิ่มรอบ 3: `helm_horns` (สีเขาหมวก horned), `crack` (รอยแตกเรืองแสงบน greatsword/greathammer/spear), ตรา `crown`, ปลอกคอขน (`FURS`: mantle = fur/pelt/ermine)
-- สถานะ: **ตระกูลตำนาน K171–K180 ครบ 10 ตัวแล้ว** (ตรวจในบิลด์ทดสอบด้วย `benchLane` ไม่มี error ภาพ `docs/shots/mythical_pixel_in_battle.png`, `mythical_pixel_pass2.png`, `k172_pixel_before_after.png`) ยังไม่ได้ดูหน้าอัญเชิญจริง ตระกูลถัดไปยังไม่เริ่ม (เหลือ 17 ตระกูล K001–K170) เจ้าของสั่ง "ลุยต่อได้เลย" ให้ทำทีละตระกูล ส่งภาพทีละชุด
+- สถานะ: **ตระกูลตำนาน K171–K180 ครบ 10 ตัวแล้ว** (ตรวจในบิลด์ทดสอบด้วย `benchLane` ไม่มี error ภาพ `docs/shots/mythical_pixel_in_battle.png`, `mythical_pixel_pass2.png`, `k172_pixel_before_after.png`) ยังไม่ได้ดูหน้าอัญเชิญจริง ตระกูลยุทธศาสตร์ K161–K170 ทำรอบแรกแล้ว (ขอบ/ออร่า/หมวก armet, Sivran หัวผมสั้น `hair_short` ถือไม้ชี้แทนแผ่นกระดาน, Torval ขนแผงคอ `mane`; ภาพ `docs/shots/strategic_pixel_pass1.png`; ยังไม่ได้ทำ: ขนนกบนหมวก Lysandre) เจ้าของบอกว่าจุดที่ทำไม่ได้อนุโลมได้ ขอแค่ดีขึ้น ให้ทำต่อทีละตระกูล **ถัดไป: K151–K160 แล้วไล่ย้อนขึ้น** (เหลือ 16 ตระกูล K001–K160) เจ้าของสั่ง "ลุยต่อได้เลย" ให้ทำทีละตระกูล ส่งภาพทีละชุด
 - ยังไม่ได้แพ็กรุ่น และยังไม่ได้ดูในหน้าอัญเชิญ/ฉากต่อสู้จริงของบิลด์ทดสอบ
 
 ### งานเทคนิคที่ยังเปิด

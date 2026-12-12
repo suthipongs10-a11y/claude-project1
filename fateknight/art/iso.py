@@ -371,7 +371,7 @@ class IsoRig(Rig):
         op(0.0, lambda: self._torso(cv, T, T3, pose, k, SHW))
         # ---------------- head ----------------
         op(0.5, lambda: self._head(cv, head, hang, pose))
-        if s.helm == 'hair':
+        if s.helm == 'hair' and not s.hair_short:
             from iso_head import hair_fall
             op(-0.1 if self.front else 0.6, lambda: hair_fall(self, cv, head, hang))
 
@@ -848,7 +848,7 @@ class IsoRig(Rig):
         rings = [(8.5, SHW + 2.2, 5.6 * k, 0.1), (12, SHW + 2.6, 5.4 * k, 0.1), (15.5, 5.0 * k, 3.6 * k, -0.3),
                  (16.3, 3.2, 2.6, -0.3)]
         im, d = cv.new(); self._stack(d, rings)
-        cv.tex = 'fur' if s.shaggy or s.mantle in ('fur', 'pelt', 'ermine') else None
+        cv.tex = 'fur' if s.shaggy or s.mantle in ('fur', 'pelt', 'ermine', 'mane') else None
         cv.add(im, RAMPS[s.mantle], sep=True)
         cv.tex = None
         im, d = cv.new()

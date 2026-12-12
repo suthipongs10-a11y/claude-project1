@@ -42817,12 +42817,7 @@
     "row": 7,
     "frames": 8,
     "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
+    "contact": 4
    },
    "cast": {
     "row": 8,
@@ -42862,7 +42857,7 @@
     "cell": 96,
     "pivot": [
      48,
-     83
+     82
     ],
     "yaw": 36.0,
     "tilt": 0.36,
@@ -42918,12 +42913,7 @@
       "row": 7,
       "frames": 8,
       "fps": 12,
-      "contact": 4,
-      "air": [
-       1,
-       2,
-       3
-      ]
+      "contact": 4
      },
      "cast": {
       "row": 8,
@@ -43014,12 +43004,7 @@
       "row": 7,
       "frames": 8,
       "fps": 12,
-      "contact": 4,
-      "air": [
-       1,
-       2,
-       3
-      ]
+      "contact": 4
      },
      "cast": {
       "row": 8,

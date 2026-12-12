@@ -49,7 +49,7 @@ STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff', 'banner', 'cryst
 # staffs that stand from the floor to above the head (carried at the flank in the 3/4 views)
 TALL = ('scalestaff', 'bellstaff', 'infinitystaff')
 # mantle ramps drawn as tufted fur collars
-FURS = ('fur', 'pelt', 'ermine')
+FURS = ('fur', 'pelt', 'ermine', 'mane')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
 HORNS = {
     'back': [(0, -6), (3, -7), (0, -9), (-4, -11), (-9, -12), (-5, -9.5), (-3, -7.5)],
@@ -175,6 +175,7 @@ class Spec:
     sparks: str | None = None        # glow key of a few twinkles drifting round the body
     shaggy: bool = False             # cape, skirt and mantle are a shaggy pelt (tufted texture)
     hair: str | None = None          # helm='hair': bare head with long hair of this ramp falling down the back
+    hair_short: bool = False         # helm='hair': cropped hair (no fall down the back)
     laurel: bool = False             # helm='hair': a gilded laurel band round the brow
     blind: str | None = None         # helm='hair': a cloth band of this ramp across the eyes
     helm_horns: str | None = None    # helm='horned': horn ramp (defaults to bone)
@@ -2561,14 +2562,17 @@ class Rig:
             hr = RAMPS[s.hair or 'white_w']
             fr = RAMPS[s.face or 'skin']
             im, d = cv.new()
-            poly(d, sc([(-6, -5), (-3, -8), (3, -8.5), (6, -6), (6, -3), (2, -3), (1, 3), (-1, 8), (-2, 14), (-4, 21),
-                        (-8, 23), (-10, 14), (-9, 3)]))
+            if s.hair_short:
+                poly(d, sc([(-6, -5), (-3, -8), (3, -8.5), (6.5, -6), (6.5, -3), (2, -3), (1, 2), (-2, 5), (-6, 5), (-7.5, 1)]))
+            else:
+                poly(d, sc([(-6, -5), (-3, -8), (3, -8.5), (6, -6), (6, -3), (2, -3), (1, 3), (-1, 8), (-2, 14), (-4, 21),
+                            (-8, 23), (-10, 14), (-9, 3)]))
             cv.add(im, hr, sep=True)
             im, d = cv.new()
             poly(d, sc([(1.5, -3), (6, -3), (7, 1), (6, 4), (4, 6.5), (1.5, 6)]))
             cv.add(im, fr, sep=True)
             im, d = cv.new()   # strands
-            for a, b in (((-4, -2), (-6, 12)), ((-1, 0), (-4, 16))):
+            for a, b in (() if s.hair_short else (((-4, -2), (-6, 12)), ((-1, 0), (-4, 16)))):
                 d.line([P(*p) for p in sc([a, b])], fill=1, width=1)
             cv.add(im, None, flat=hr[1])
             if s.blind:

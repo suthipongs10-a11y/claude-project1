@@ -47,6 +47,7 @@ RAMPS: dict[str, list[str]] = {
     'pale':      ['#3e3430', '#7d6a5e', '#bea893', '#efe0c8'],   # cream-white plate (shield knight)
     'cream':     ['#4a4034', '#8a7c66', '#cbbd9f', '#f2e8d2'],   # robes / sashes
     'pelt':      ['#2b1a0f', '#573a20', '#8a6238', '#bd9460'],   # shaggy brown hide (primordial cloak)
+    'mane':      ['#3a2408', '#7a5216', '#bf8a2c', '#eec25c'],   # golden fur mantle (warlord)
     'ermine':    ['#5c4a38', '#a8947a', '#e4d6ba', '#fffaf0'],   # pale fur collar (royal cape)
     'champagne': ['#4b2f17', '#9c6f3a', '#deb679', '#fff2cc'],   # pale-gold ceremonial plate (order knight)
     'parchment': ['#523c22', '#9a7b4b', '#d8bd88', '#f6e7bd'],   # warm cream cape with a gold cast
