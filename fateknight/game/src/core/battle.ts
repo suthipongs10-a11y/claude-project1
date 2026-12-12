@@ -212,12 +212,12 @@ export const PVP_TUNE: Record<string, [lo: number, hi: number]> = {
   K105: [0.25, 0.25], K106: [-0.17, -0.04], K107: [0.05, -0.02], K108: [-0.02, 0.05], K109: [0.07, 0.11], K110: [-0.04, -0.24], K111: [-0.11, -0.04], K112: [-0.06, -0.01],
   K113: [-0.02, -0.06], K114: [-0.17, -0.05], K115: [-0.08, 0], K116: [-0.21, -0.21], K117: [0.15, 0.2], K118: [-0.08, 0.06], K119: [0.06, 0.19], K120: [-0.22, -0.25],
   K121: [0, -0.1], K122: [0.2, 0.2], K123: [0.02, 0.11], K124: [0.03, 0.05], K125: [0.18, 0.25], K126: [0.04, 0.14], K127: [0.23, 0.23], K129: [0.14, 0.25],
-  K130: [-0.05, -0.08], K131: [0.2, 0.21], K132: [0.25, 0.12], K133: [-0.02, -0.06], K134: [-0.11, 0.1], K135: [0.15, 0.07], K136: [0.04, 0.25], K137: [0.02, 0.23],
+  K130: [-0.05, -0.08], K131: [0.2, 0.21], K132: [0.25, 0.25], K133: [-0.02, -0.06], K134: [-0.11, 0.1], K135: [0.15, 0.07], K136: [0.04, 0.25], K137: [0.02, 0.23],
   K138: [-0.02, -0.07], K139: [-0.25, -0.02], K140: [0.1, -0.07], K141: [0.06, -0.01], K142: [-0.1, -0.21], K143: [-0.08, -0.11], K144: [0.25, 0.25], K145: [0.12, 0.02],
   K146: [0.23, 0.25], K147: [-0.02, -0.07], K148: [-0.14, 0.01], K149: [-0.04, -0.1], K150: [0.17, 0.09], K151: [-0.03, -0.02], K152: [0.12, 0.19], K153: [0.23, 0.25],
   K154: [-0.08, -0.1], K155: [-0.06, -0.11], K156: [-0.15, -0.15], K157: [0.03, 0], K158: [-0.1, -0.12], K159: [0.07, -0.05], K160: [-0.08, 0.15], K161: [0.02, 0.08],
   K162: [-0.01, -0.02], K163: [-0.13, -0.16], K164: [-0.25, -0.25], K165: [-0.25, -0.25], K166: [-0.16, -0.03], K167: [-0.03, 0.02], K168: [0.18, 0.25], K169: [0.01, -0.08],
-  K170: [-0.02, -0.01], K171: [0.16, 0.16], K172: [-0.04, -0.14], K173: [-0.13, -0.03], K174: [-0.1, -0.1], K175: [0.06, 0.25], K176: [0.16, 0.1], K177: [0.01, -0.04],
+  K170: [-0.02, -0.01], K171: [0.16, 0.16], K172: [-0.04, -0.14], K173: [-0.13, -0.03], K174: [-0.1, -0.1], K175: [0.06, 0.25], K176: [0.16, 0.25], K177: [0.01, -0.04],
   K178: [-0.01, -0.03], K179: [0.25, 0.25], K180: [-0.13, -0.14],
 };
 /** a PvP kit edit: the effects of a skill (its skill-tree variant included) as they stand in PvP */
@@ -244,8 +244,8 @@ export const PVP_KIT: Record<string, Record<string, KitEdit>> = {
   K179: { SK_INFINITY_U: setFx('haste', { sec: 2 }) },
   // Mirror Knight: the hall of mirrors shines weaker on the others than on the knight itself
   K018: { SK_MIRROR_U: setFx('buff', { pct: 0.15 }, b => b.buff === 'reflect') },
-  // Serpent Knight: the bind slows and poisons, no longer stuns the whole enemy team
-  K096: { SK_COIL_U: fx => fx.filter(e => !(e.kind === 'status' && e.status === 'stun')) },
+  // Serpent Knight: the bind slows and poisons; its stun on the whole enemy team is half as long
+  K096: { SK_COIL_U: setFx('status', { turns: 0.15 }, x => x.status === 'stun') },
   // Nature Knight: a shorter root and a smaller bloom at its ultimate
   K057: { SK_ROOT_U: both(setFx('status', { turns: 0.25 }, x => x.status === 'stun'), setFx('heal', { coef: 0.6 }), setFx('buff', { pct: 0.01 }, b => b.buff === 'regen')) },
   // Crystal Knight: the fortress shell is thinner on the team
