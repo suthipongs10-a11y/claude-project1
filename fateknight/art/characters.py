@@ -488,51 +488,51 @@ KNIGHTS = {
                  eyes='green', glow='green', smear='green'),
     # ---- Summoner family (K111-K120)
     # K111 Ilvara: bronze plate, teal robes, winged helm, a crescent-moon staff.
-    'k111': Spec(armor='bronze', trim='gold', cloth='teal_dk', helm='winged', weapon='crescent', haft='bronze',
+    'k111': Spec(armor='bronze', trim='gold', cloth='teal_dk', helm='hair', hair='rust_dk', face='skin', weapon='crescent', haft='bronze',
                  style='staff', build='light', cape_len=4, tattered=True, skirt='robe', skirt_cloth='teal_dk',
                  skirt_len=0.95, tabard=True, tab_cloth='navy_cl', tab_len=15, tab_trim=True, emblem='sun',
-                 mantle='teal_dk', wisps='cyan', glow='cyan', smear='teal'),
+                 mantle='teal_dk', wisps='cyan', glow='cyan', smear='teal', ornate=True, cape_trim=True, sparks='cyan', sigil='cyan', sigil_shape='ring'),
     # K112 Choris: steel plate, crowned armet, cream and violet robes, a bell staff, singing spirits.
-    'k112': Spec(armor='steel', trim='gold', cloth='violet', helm='armet', crown=True, weapon='keystaff', haft='gold',
+    'k112': Spec(armor='steel', trim='gold', cloth='violet', helm='armet', crown=True, weapon='bellstaff', haft='gold',
                  style='staff', build='light', cape_len=3, tattered=True, skirt='robe', skirt_cloth='cream',
                  skirt_len=0.95, tabard=True, tab_cloth='violet', tab_len=15, tab_trim=True, emblem='cross',
-                 mantle='cream', wisps='purple', glow='purple', smear='violet'),
+                 mantle='cream', wisps='purple', glow='purple', smear='violet', ornate=True, sparks='purple', sigil='purple', sigil_shape='ring'),
     # K113 Ferran: steel kettle helm, fur mantle, green hunting cloak, a hunting blade.
     'k113': Spec(armor='steel', trim='bronze', cloth='moss_cl', helm='kettle', face='skin', weapon='shortsword',
-                 style='melee1h', cape_len=4, tattered=True, mantle='fur', skirt='tattered', skirt_cloth='moss_cl',
+                 style='melee1h', cape_len=4, tattered=True, mantle='pelt', shaggy=True, skirt='tattered', skirt_cloth='moss_cl',
                  skirt_len=0.6, tabard=True, tab_cloth='forest', tab_len=13, emblem='sun', quiver=True,
-                 glow='orange', smear='gold'),
+                 glow='orange', smear='gold', sparks='orange'),
     # K114 Osmera: dark plate under a hooded bone-cream shroud, an antler staff, green grave light.
     'k114': Spec(armor='iron_dark', trim='bronze', cloth='cream', hood='cream', helm='hood', face='abyss',
                  weapon='staff', haft='bone_w', style='staff', build='light', cape_len=4, tattered=True,
                  skirt='tattered', skirt_cloth='cream', skirt_len=0.9, mantle='cream', wisps='lich', eyes='lich',
-                 glow='lich', smear='green'),
+                 glow='lich', smear='green', sparks='green', sigil='green'),
     # K115 Marion: red-bronze clockwork plate, tall bucket helm, puppet strings from a short sceptre.
     'k115': Spec(armor='rust_dk', helm_ramp='rust_dk', trim='gold', cloth='blood', helm='bucket', weapon='sceptre',
                  style='melee1h', cape=False, tabard=True, tab_cloth='blood', tab_len=14, tab_trim=True, emblem='cross',
-                 pauldron='layered', paul=5.5, glow='red', smear='blood'),
+                 pauldron='layered', paul=5.5, glow='red', smear='blood', ornate=True, sparks='red', sigil='red', sigil_shape='clock'),
     # K116 Tormund: heavy stone plate, block helm, orange ember seams, stone fists.
     'k116': Spec(armor='stone', helm_ramp='stone', trim='ember', cloth='rust_cl', helm='block', weapon='fist',
                  style='melee1h', build='heavy', cape=False, skirt='tattered', skirt_cloth='rust_cl', skirt_len=0.6,
-                 pauldron='layered', paul=6, eyes='orange', glow='orange', smear='fire'),
+                 pauldron='layered', paul=6, eyes='orange', glow='orange', smear='fire', sparks='orange'),
     # K117 Azriel: bronze plate, ram-horned helm, crimson tattered cloak, a pact blade and a burning sigil.
     'k117': Spec(armor='bronze', helm_ramp='rust_dk', trim='gold', cloth='crimson', helm='horned', horns='bone',
                  horn_shape='ram', weapon='darkblade', offhand='sigil', style='melee1h', cape_len=4, tattered=True,
                  skirt='tattered', skirt_cloth='crimson', skirt_len=0.6, pauldron='spiked', spike_ramp='crimson',
-                 eyes='red', glow='red', smear='blood'),
+                 eyes='red', glow='red', smear='blood', cape_trim=True, sparks='red', sigil='red', sigil_shape='ring'),
     # K118 Nimara: silver plate, winged helm with a white plume, navy tabard, a longsword.
     'k118': Spec(armor='steel_w', trim='gold', cloth='navy_cl', helm='winged', plume='white_w', plume_shape='back',
                  weapon='sword', blade='steel_w', style='melee1h', cape_len=3, tabard=True, tab_cloth='navy_cl',
-                 tab_len=14, tab_trim=True, emblem='cross', pauldron='layered', wisps='purple', glow='purple', smear='violet'),
+                 tab_len=14, tab_trim=True, emblem='cross', pauldron='layered', wisps='purple', glow='purple', smear='violet', ornate=True, sparks='purple', sigil='purple', sigil_shape='ring'),
     # K119 Decimus: gold legion plate, red-crested helm, red cape, a short gladius.
-    'k119': Spec(armor='gold', trim='bronze', cloth='red', helm='kettle', plume='red', plume_shape='up', face='skin',
+    'k119': Spec(armor='gold', trim='bronze', cloth='red', helm='armet', tslit=True, plume='red', plume_shape='up',
                  weapon='shortsword', style='melee1h', cape_len=4, tabard=True, tab_cloth='red', tab_len=13,
-                 emblem='sun', pauldron='layered', glow='gold', smear='gold'),
+                 emblem='sun', pauldron='layered', glow='gold', smear='gold', ornate=True, cape_trim=True, sparks='gold'),
     # K120 Iyara: teal and gold robes, gold sun headdress, a sun-wheel staff, ancestral light.
     'k120': Spec(armor='bronze', trim='gold', cloth='teal_dk', helm='mage', face='skin', crown=True, weapon='crossstaff',
                  haft='gold', style='staff', build='light', cape_len=4, skirt='robe', skirt_cloth='teal_dk',
                  skirt_len=1.0, tabard=True, tab_cloth='cream', tab_len=15, tab_trim=True, emblem='sun',
-                 mantle='teal_dk', wisps='teal', glow='teal', smear='teal'),
+                 mantle='teal_dk', wisps='teal', glow='teal', smear='teal', ornate=True, cape_trim=True, sparks='teal', sigil='teal', sigil_shape='ring'),
     # ---- Mounted family (K121-K130)
     # K121 Alben: steel plate, kettle helm, green cloak, a pennoned lance on a bay horse in green caparison.
     'k121': Spec(armor='steel', trim='gold', cloth='moss_cl', helm='armet', tslit=True, weapon='lance', style='melee1h',

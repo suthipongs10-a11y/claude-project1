@@ -28303,10 +28303,10 @@
   "faces": {
    "f": {
     "file": "sprites/knight_k112_base_f.webp",
-    "cell": 96,
+    "cell": 112,
     "pivot": [
-     48,
-     81
+     56,
+     86
     ],
     "yaw": 36.0,
     "tilt": 0.36,
@@ -28396,7 +28396,7 @@
     "file": "sprites/knight_k112_base_b.webp",
     "cell": 96,
     "pivot": [
-     48,
+     43,
      86
     ],
     "yaw": 144.0,
@@ -28857,7 +28857,7 @@
     "cell": 96,
     "pivot": [
      48,
-     82
+     81
     ],
     "yaw": 36.0,
     "tilt": 0.36,
@@ -29696,7 +29696,7 @@
     "cell": 96,
     "pivot": [
      48,
-     83
+     82
     ],
     "yaw": 36.0,
     "tilt": 0.36,
