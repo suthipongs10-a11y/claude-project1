@@ -13,6 +13,7 @@ import { hashTransferCode, newTransferCode, normaliseTransferCode } from './toke
 import { ADMIN_MAIL_RES, adminSendMail } from './mail.js';
 import { adminCancelListing } from './market.js';
 import { adminCancelOrder } from './orders.js';
+import { adminCancelJob } from './hire.js';
 
 const DAY = 86_400_000;
 const ACC = /^a_[A-Za-z0-9_-]{4,80}$/;
@@ -199,7 +200,8 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
     const orders = named(db.prepare("SELECT id, buyer, kind, key, name, qty, qty0, unit_price, created_at, expires_at FROM market_orders WHERE status = 'open' ORDER BY id DESC LIMIT 100").all() as Record<string, unknown>[], 'buyer');
     const signals = db.prepare("SELECT id, ts, account_id, kind, detail FROM signals WHERE kind LIKE 'market_%' OR kind LIKE 'hire_%' ORDER BY id DESC LIMIT 100").all();
     const books = (t: string) => Object.fromEntries((db.prepare(`SELECT name, assets FROM ${t}`).all() as { name: string; assets: string }[]).map(r => [r.name, JSON.parse(r.assets)]));
-    return { trades, listings, orders, signals, sinks: books('sinks'), faucets: books('faucets') };
+    const hires = named(db.prepare('SELECT id, status, owner, fighter, rank, title, wage, deposit, result, created_at, updated_at, owner_ip = fighter_ip AS same_ip FROM hire_jobs ORDER BY updated_at DESC LIMIT 100').all() as Record<string, unknown>[], 'owner', 'fighter');
+    return { trades, listings, orders, hires, signals, sinks: books('sinks'), faucets: books('faucets') };
   });
   const cancelBody = { schema: { body: { type: 'object', properties: { reason: { type: 'string', maxLength: 300 } } } } };
   app.post('/api/v1/admin/market/listing/:n/cancel', { ...pre, ...cancelBody }, async (req, reply) => {
@@ -218,6 +220,16 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
     try {
       const r = adminCancelOrder(db, n, reason);
       logAdmin(db, req.account!.id, 'market_cancel_order', undefined, { order: n, reason });
+      return r;
+    } catch (e) { return reply.code(400).send({ error: 'bad_request', message: (e as Error).message }); }
+  });
+
+  app.post('/api/v1/admin/market/hire/:n/cancel', { ...pre, ...cancelBody }, async (req, reply) => {
+    const n = Number((req.params as { n: string }).n);
+    const reason = ((req.body as { reason?: string } | null)?.reason ?? '').trim();
+    try {
+      const r = adminCancelJob(db, n, reason);
+      logAdmin(db, req.account!.id, 'hire_cancel_job', undefined, { job: n, reason });
       return r;
     } catch (e) { return reply.code(400).send({ error: 'bad_request', message: (e as Error).message }); }
   });

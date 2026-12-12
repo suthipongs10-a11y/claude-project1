@@ -29,7 +29,8 @@ const sinkOf = (s: S, name: string) => JSON.parse(((s.db.prepare('SELECT assets 
 
 describe('market: what can be sold', () => {
   it('tradable resources exclude the price currency and both summon currencies', () => {
-    expect(TRADABLE_RES).toEqual(['expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals']);
+    expect(TRADABLE_RES).toEqual(['expCrystals', 'ore', 'recallSeals', 'fateStones', 'bossCore', 'oreRare', 'oreStar', 'smithCharm']);
+    for (const k of ['gold', 'shards', 'crystals', 'legacy', 'arenaCoin', 'arenaTicket']) expect(TRADABLE_RES).not.toContain(k);
   });
   it('refuses knights, summon currency, gold, equipped gear, more than owned, bad prices, a 21st listing', async () => {
     const s = await setup();
@@ -61,6 +62,27 @@ describe('market: what can be sold', () => {
     expect(over.body.msg).toContain(String(MARKET.maxOpen));
     expect(a.server().res.ore).toBe(100 - MARKET.maxOpen);
     expect(a.server().res.shards).toBe(500);
+  });
+});
+
+describe('market: refine materials and refined gear', () => {
+  it('oreRare / oreStar / smithCharm sell like any stack; a refined item keeps its refine level for the buyer', async () => {
+    const s = await setup();
+    const a = await s.player({ profile: p => { rich(p); p.res.oreRare = 5; p.res.oreStar = 3; p.res.smithCharm = 2; p.items[0].plus = 7; } }), b = await s.player({ profile: rich });
+    for (const key of ['oreRare', 'oreStar', 'smithCharm']) {
+      const lid = (await a.cmd('marketSell', { kind: 'res', key, qty: 2, price: 30 })).body.ret.listing;
+      expect((await b.cmd('marketBuy', { id: lid, qty: 2 })).body.ok).toBe(true);
+    }
+    const it = a.server().items[0];
+    const lid = (await a.cmd('marketSell', { kind: 'item', itemId: it.id, qty: 1, price: 500 })).body.ret.listing;
+    const row = (await board(s, b.h)).rows.find((r: { id: number }) => r.id === lid);
+    expect(row.item.plus).toBe(7);
+    expect(row.name).toContain('+7');
+    expect((await b.cmd('marketBuy', { id: lid, qty: 1 })).body.ok).toBe(true);
+    await b.cmd('mailClaimAll', {});
+    const got = b.server();
+    expect([got.res.oreRare, got.res.oreStar, got.res.smithCharm]).toEqual([2, 2, 2]);
+    expect(got.items.find(i => i.name === it.name && i.plus === 7)).toBeTruthy();
   });
 });
 

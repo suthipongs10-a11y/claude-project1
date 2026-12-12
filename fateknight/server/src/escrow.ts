@@ -22,7 +22,7 @@ export interface AssetSpec { res?: Record<string, number>; items?: string[]; sto
 export interface Assets { res: Record<string, number>; items: Item[]; stones: Record<string, number>; rarityStones: Record<string, number> }
 export type EscrowResult = { ok: true; holdId: string } | { ok: false; error: string };
 
-export const HOLDABLE_RES = ['gold', 'shards', 'crystals', 'expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals'];
+export const HOLDABLE_RES = ['gold', 'shards', 'crystals', 'expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals', 'oreRare', 'oreStar', 'smithCharm'];
 const isCount = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 1e12;
 
 export function addCounts(into: Record<string, number>, from: Record<string, number>, sign = 1) {

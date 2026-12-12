@@ -19,7 +19,8 @@ export async function makeServer(over: Partial<Config> = {}, rate: Partial<Confi
   let keyN = 0;
   /** a guest with a fresh online profile, and a command sender that tracks the revision like the client */
   const player = async (opts: { ip?: string; profile?: (p: Profile) => void } = {}) => {
-    const g = await guest(opts.ip);
+    const ip = opts.ip ?? `10.0.0.${ipN++}`;
+    const g = await guest(ip);
     const h = auth(g.token);
     const r = await app.inject({ method: 'POST', url: '/api/v1/state/new', headers: h, payload: {} });
     if (r.statusCode !== 201) throw new Error(`state/new failed: ${r.statusCode} ${r.body}`);
@@ -27,7 +28,7 @@ export async function makeServer(over: Partial<Config> = {}, rate: Partial<Confi
     let rev = (await app.inject({ url: '/api/v1/state', headers: h })).json().rev as number;
     const cmd = async (name: string, args: Record<string, unknown> = {}, o: { key?: string; baseRev?: number } = {}) => {
       const res = await app.inject({
-        method: 'POST', url: '/api/v1/cmd', headers: { ...h, 'idempotency-key': o.key ?? `k${Date.now().toString(36)}x${++keyN}` },
+        method: 'POST', url: '/api/v1/cmd', headers: { ...h, 'x-real-ip': ip, 'idempotency-key': o.key ?? `k${Date.now().toString(36)}x${++keyN}` },
         payload: { cmd: name, args, baseRev: o.baseRev ?? rev },
       });
       const body = res.json();

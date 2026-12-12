@@ -23,6 +23,7 @@ import { GUILD_COMMANDS } from './guild.js';
 import { MAIL_COMMANDS } from './mail.js';
 import { MARKET_COMMANDS } from './market.js';
 import { ORDER_COMMANDS } from './orders.js';
+import { HIRE_COMMANDS, hireFinish } from './hire.js';
 import { battleClaim } from './schema.js';
 
 export interface CmdCtx {
@@ -91,11 +92,11 @@ const sheet5 = arr(nullable(id), 5, 5);
 const claim = battleClaim;
 
 /** settle a pending battle with the server's own end state */
-function finishWith(kind: BattleKind, settle: (p: Profile) => unknown) {
+function finishWith(kind: BattleKind, settle: (p: Profile, x: CmdCtx) => unknown) {
   return (p: Profile, _a: { claim: Claim }, x: CmdCtx): Outcome => {
     if (!pendingBattle(p, kind) || !x.final) return { ok: false, ret: undefined };
     setBattle(p, kind, x.final);
-    const ret = settle(p);
+    const ret = settle(p, x);
     return { ok: ret !== undefined, ret };
   };
 }
@@ -186,12 +187,13 @@ export const COMMANDS: Record<string, CmdDef> = {
       return res(r);
     },
   },
-  questFinish: { args: obj({ claim }), finish: 'quest', run: finishWith('quest', p => Q.finishQuest(p)) },
+  // a hired fight (src/hire.ts) settles the job: the wage only on the server's own verified win
+  questFinish: { args: obj({ claim }), finish: 'quest', run: finishWith('quest', (p, x) => (p.quests?.battle?.hire ? hireFinish(p, x) : Q.finishQuest(p))) },
   // offline this abandons a battle the client cannot show (a lost attempt, no injuries); online it is settled
   // exactly like questFinish, so dropping a fight you know you will lose saves nothing
   questDrop: {
     args: none, finish: 'quest',
-    run: finishWith('quest', p => Q.finishQuest(p) ?? (Q.dropQuestBattle(p), { dropped: true })),
+    run: finishWith('quest', (p, x) => (p.quests?.battle?.hire ? hireFinish(p, x) : Q.finishQuest(p) ?? (Q.dropQuestBattle(p), { dropped: true }))),
   },
 
   // training grounds
@@ -224,6 +226,7 @@ export const COMMANDS: Record<string, CmdDef> = {
   // ตลาดกลาง (src/market.ts)
   ...MARKET_COMMANDS,
   ...ORDER_COMMANDS,
+  ...HIRE_COMMANDS,
 };
 
 /** during a climb the UI shows only the run screen: these are the only commands it can send */

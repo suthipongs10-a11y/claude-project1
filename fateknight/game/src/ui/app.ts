@@ -615,7 +615,8 @@ export class App {
   /** ภารกิจ: a quest battle in the normal battle scene (knights who fall are only injured) */
   launchQuest() {
     const b = questSave(this.p).battle!;
-    const w = questSave(this.p).held.find(x => x.id === b.writ);
+    // a hired fight (กระดานรับจ้าง) carries the owner's public writ: the mercenary never holds the writ itself
+    const w = questSave(this.p).held.find(x => x.id === b.writ) ?? b.pub;
     if (!w) return this.exec('questDrop', {}, () => dropQuestBattle(this.p), () => { this.save(); this.showHub(); });
     // an escort on the iso field (แบบลาน): the iso scene, with the front / back facing sheets of every foe it will bring
     if (b.state.field) {
@@ -649,7 +650,7 @@ export class App {
     this.exec('questFinish', { claim: this.online ? battleClaim(b.state) : {} }, () => finishQuest(this.p), rep => {
       this.save();
       this.tab = 'quest';
-      setQuestMode('file');
+      setQuestMode(rep?.hire ? 'merc' : 'file');
       this.showHub();
       if (rep) showQuestReport(this, rep);
     });

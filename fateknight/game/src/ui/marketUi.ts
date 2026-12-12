@@ -301,7 +301,7 @@ function newListingView(host: HubHost): HTMLElement {
       return c;
     })) : K.h('div.dim', {}, 'ไม่มีอุปกรณ์ที่ไม่ได้สวมใส่ (ถอดจากอัศวินก่อนจึงลงขายได้)');
   } else {
-    const keys = sellS.kind === 'res' ? (info?.tradableRes ?? ['expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals'])
+    const keys = sellS.kind === 'res' ? (info?.tradableRes ?? ['expCrystals', 'ore', 'recallSeals', 'fateStones', 'bossCore', 'oreRare', 'oreStar', 'smithCharm'])
       : sellS.kind === 'stone' ? stoneFamilies().map(f => f.id) : RSTONE_RARITIES.map(String);
     const name = (k: string) => (sellS.kind === 'res' ? RES_TH[k] ?? k : sellS.kind === 'stone' ? stoneName(k) : rarityStoneName(Number(k)));
     picker = K.h('div.mk-goods', {}, ...keys.map(k => {
@@ -433,7 +433,7 @@ function newOrderView(host: HubHost): HTMLElement {
       ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => K.h('option', { value: i, selected: i === ordS.minTier }, `ขั้น ${i} ขึ้นไป`)));
     picker = K.h('div.mk-filter', {}, sel, q, t);
   } else {
-    const keys = ordS.kind === 'res' ? (info?.tradableRes ?? ['expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals'])
+    const keys = ordS.kind === 'res' ? (info?.tradableRes ?? ['expCrystals', 'ore', 'recallSeals', 'fateStones', 'bossCore', 'oreRare', 'oreStar', 'smithCharm'])
       : ordS.kind === 'stone' ? stoneFamilies().map(f => f.id) : RSTONE_RARITIES.map(String);
     const name = (k: string) => (ordS.kind === 'res' ? RES_TH[k] ?? k : ordS.kind === 'stone' ? stoneName(k) : rarityStoneName(Number(k)));
     picker = K.h('div.mk-goods', {}, ...keys.map(k => K.h('button' + (ordS.key === k ? '.on' : ''), { onclick: () => { ordS.key = k; re(); } }, name(k))));

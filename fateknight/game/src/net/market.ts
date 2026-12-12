@@ -58,10 +58,13 @@ export const fetchListings = (o: BoardQuery) => get<{ rows: ListingView[]; total
 export const fetchOrders = (o: BoardQuery) => get<{ rows: OrderView[]; total: number; page: number; per: number; info: MarketInfo; guard?: GuardView }>(`/market/orders?${qs(o)}`);
 export const fetchMine = () => get<{ listings: ListingView[]; orders: OrderView[]; info: MarketInfo; guard?: GuardView; trades: { ts: number; side: 'sold' | 'bought'; name: string; qty: number; price: number; fee: number }[] }>('/market/mine');
 
-// ------------------------------------------------------------------ hire board
-export interface MercCard { name: string; ok: number; fail: number; abandoned: number; posted: number }
+// ------------------------------------------------------------------ hire board (server/src/hire.ts)
+export interface MercCard { name: string; ok: number; fail: number; abandoned: number; rate: number }
 export interface JobView {
-  id: number; mine: boolean; owner: MercCard; writ: PublicWrit; wage: number; deposit: number; status: string;
-  fighter: MercCard | null; youFight: boolean; deadline: number | null; createdAt: number;
+  id: number; title: string; rank: string; tier: string; wage: number; deposit: number; net: number;
+  status: 'open' | 'taken' | 'fighting' | 'won' | 'lost' | 'cancelled' | 'expired';
+  owner: string; mine: boolean; taker: MercCard | null; myJob: boolean; deadline: number | null; expiresAt: number; createdAt: number;
+  writ: PublicWrit; result: string | null;
 }
-export const fetchHire = () => get<{ now: number; open: JobView[]; mine: JobView[]; active: JobView | null; me: MercCard; info: { fee: { pct: number; min: number }; depositPct: number; minutes: number; maxPosts: number } }>('/hire');
+export interface HireInfo { fee: { pct: number; min: number }; depositPct: number; minutes: number; maxPosts: number; maxWage: number }
+export const fetchHire = () => get<{ now: number; open: JobView[]; mine: JobView[]; active: JobView | null; me: MercCard; info: HireInfo; guard?: GuardView }>('/hire');

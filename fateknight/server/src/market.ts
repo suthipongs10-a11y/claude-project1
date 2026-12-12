@@ -39,13 +39,24 @@ export const MARKET = {
 } as const;
 /** what the summon commands spend (profile.ts summon: `shards`) and the design's advanced-summon currency: never traded */
 export const SUMMON_CURRENCY = ['shards', 'crystals'] as const;
-/** the stackable resources the market takes: escrow's holdable resources minus the price currency and the summon currencies */
-export const TRADABLE_RES: readonly string[] = HOLDABLE_RES.filter(k => k !== 'gold' && !(SUMMON_CURRENCY as readonly string[]).includes(k));
+/**
+ * Every resource key of the profile (game/profile.ts Resources) and whether the market takes it:
+ *   gold          no  - the price currency
+ *   shards        no  - the summon currency (หินวิญญาณ; profile.ts summon spends it)
+ *   crystals      no  - Soul Crystal, the premium / advanced-summon currency
+ *   legacy        no  - Legacy Soul: earned from this account's own fallen knights, buys permanent account research
+ *   arenaCoin     no  - arena shop currency: a ranked-PvP reward, bound to the account
+ *   arenaTicket   no  - the account's arena entries
+ *   expCrystals, ore, recallSeals, fateStones, bossCore, oreRare, oreStar, smithCharm   yes
+ * plus every unequipped item (any slot, quality, tier, refine level), family stones and rarity stones (describe below).
+ */
+export const TRADABLE_RES: readonly string[] = ['expCrystals', 'ore', 'recallSeals', 'fateStones', 'bossCore', 'oreRare', 'oreStar', 'smithCharm'];
+if (TRADABLE_RES.some(k => !HOLDABLE_RES.includes(k) || k === 'gold' || (SUMMON_CURRENCY as readonly string[]).includes(k))) throw new Error('TRADABLE_RES must be holdable and never the price or summon currency');
 export type GoodKind = 'item' | 'res' | 'stone' | 'rstone';
 export const MARKET_CATS = [...ITEMS.SLOTS, 'stone', 'rstone', 'res'] as const;
 const H = 3_600_000, DAY = 86_400_000;
 
-const RES_TH: Record<string, string> = { expCrystals: 'EXP Crystal', ore: 'แร่', recallSeals: 'Recall Seal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม' };
+const RES_TH: Record<string, string> = { expCrystals: 'EXP Crystal', ore: 'แร่', recallSeals: 'Recall Seal', fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม', oreRare: 'แร่โอริเดียน', oreStar: 'แร่ดาวตก', smithCharm: 'ยันต์ช่างตีเหล็ก' };
 
 export interface Good { kind: GoodKind; key: string; cat: string; name: string; item?: Item }
 /** what a good is called and filed under (server-side, from the real item / key) */

@@ -682,6 +682,44 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX market_orders_buyer ON market_orders(buyer, status);
   CREATE INDEX market_orders_due ON market_orders(status, expires_at);
   `,
+  // 15: กระดานรับจ้าง (src/hire.ts): a posted writ (its real JSON, reward included, and what everyone else may see of
+  // it), the wage hold and the mercenary's deposit hold; per-account mercenary record for the board
+  `
+  CREATE TABLE hire_jobs (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner         TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    writ_id       TEXT NOT NULL,
+    writ          TEXT NOT NULL,                 -- the real writ (owner only, never served to anyone else)
+    pub           TEXT NOT NULL,                 -- publicWrit with the owner's seed replaced by the owner's alias
+    title         TEXT NOT NULL,
+    rank          TEXT NOT NULL,
+    tier          TEXT NOT NULL,
+    wage          INTEGER NOT NULL,
+    wage_hold     TEXT NOT NULL,
+    deposit       INTEGER NOT NULL,
+    deposit_hold  TEXT,
+    fighter       TEXT,                          -- the mercenary who took it (kept after it closes)
+    status        TEXT NOT NULL,                 -- open | taken | fighting | won | lost | cancelled | expired
+    created_at    INTEGER NOT NULL,
+    taken_at      INTEGER,
+    deadline      INTEGER,                       -- start the fight before this
+    expires_at    INTEGER NOT NULL,              -- the writ's own end
+    closed_at     INTEGER,
+    updated_at    INTEGER NOT NULL,
+    owner_ip      TEXT,
+    fighter_ip    TEXT,
+    result        TEXT
+  );
+  CREATE INDEX hire_jobs_open ON hire_jobs(status, wage);
+  CREATE INDEX hire_jobs_owner ON hire_jobs(owner, status);
+  CREATE INDEX hire_jobs_fighter ON hire_jobs(fighter, status);
+  CREATE TABLE hire_stats (
+    account_id  TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    ok          INTEGER NOT NULL DEFAULT 0,
+    fail        INTEGER NOT NULL DEFAULT 0,
+    abandoned   INTEGER NOT NULL DEFAULT 0
+  );
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

@@ -7,6 +7,7 @@ import { registerMail } from './mail.js';
 import { economyHousekeeping } from './economy.js';
 import { registerMarket } from './market.js';
 import { registerOrders } from './orders.js';
+import { registerHire } from './hire.js';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import type { Config } from './config.js';
@@ -154,6 +155,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   registerMail(app, db);
   registerMarket(app, db, now => economyHousekeeping(db, now));
   registerOrders(app, db, now => economyHousekeeping(db, now));
+  registerHire(app, db, now => economyHousekeeping(db, now));
   registerAdminApi(app, db, cfg);
   registerSave(app, db, cfg);
   registerState(app, db, cfg, engine, ipHashOf as never);

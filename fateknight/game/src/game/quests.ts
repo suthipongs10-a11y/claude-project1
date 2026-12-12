@@ -179,6 +179,9 @@ export interface QuestBattleRec {
   a: string[];
   /** the account fighting (offline: the owner) */
   fighter: string;
+  /** กระดานรับจ้าง (online only): the hire job this fight is for, and the writ as the mercenary may see it (no reward) */
+  hire?: number;
+  pub?: PublicWrit;
 }
 
 /** the quest part of the save (Profile.quests); created / repaired by questSave() */
@@ -916,6 +919,8 @@ export interface QuestReport {
   claimable: boolean;
   /** an iso escort: the cart's HP left (share) and the grade a win earned */
   cart?: { name: string; left: number; grade?: EscortGrade };
+  /** a hired fight (server/src/hire.ts): what the mercenary was paid (only on a server-verified win) and the deposit back */
+  hire?: { wage: number; fee: number; net: number; deposit: number };
 }
 
 /** EXP a won quest gives the fighter's team (shared): half a tower battle at the quest's floor, a bit more by rank */
