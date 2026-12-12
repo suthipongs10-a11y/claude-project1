@@ -102,7 +102,8 @@ describe('PvP area falloff, healing share and the stronger hand', () => {
     const pp = p.units.find(u => u.defId === 'K031')!, pa = p.units.find(u => u.defId === 'K003')!;
     pa.hp = 1; pp.wis = pal.wis;
     const hp = applySkillNow(p, pp.id, CLASSES.K031.skills[0], [pa.id]).filter(e => e.t === 'heal').reduce((n, e) => n + (e as { amount: number }).amount, 0);
-    if (h > 0 && hp > 0) expect(h / hp).toBeCloseTo(PVP_RULES.mend.heal, 1);
+    const M = PVP_RULES.mend, x = pal.lvX ?? 1;
+    if (h > 0 && hp > 0) expect(h / hp).toBeCloseTo(M.healLo + (M.heal - M.healLo) * x, 1);
   });
 
   it('the stronger hand: an off-handed knight strikes with its higher attack in PvP only', () => {
