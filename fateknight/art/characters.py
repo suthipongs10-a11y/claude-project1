@@ -19,7 +19,7 @@ KNIGHTS = {
     # K031 Aurel: rounded great helm, heavy layered pauldrons, white-gold sun tabard, blue cape, warhammer.
     'k031': Spec(armor='steel_w', trim='gold_lt', cloth='blue', helm='armet', grill=True, weapon='warhammer',
                  style='melee1h', build='heavy', tabard=True, tab_cloth='white_w', tab_len=13, tab_trim=True,
-                 emblem='sun', pauldron='layered', paul=5.5, cape_len=2, smear='gold', glow='gold'),
+                 emblem='sun', pauldron='layered', paul=5.5, cape_len=2, smear='gold', glow='gold', tslit=True, ornate=True, cape_trim=True, sparks='gold'),
     # K062 Sigrune: blocky bronze rune plate, stepped helm, rune mace, carved stone tablet (ranged caster).
     'k062': Spec(armor='bronze', trim='gold_lt', cloth='ochre', helm='block', eyes='gold',
                  weapon='runemace', offhand='tablet', style='shield', caster=True, build='heavy',
@@ -50,7 +50,7 @@ KNIGHTS = {
                  plume='feather', plume_shape='up',
                  weapon='crook', style='staff', build='light', wings='feather', cape=False, skirt='tattered',
                  skirt_cloth='cream', skirt_len=0.72, tabard=True, tab_cloth='rose', tab_len=12, tab_trim=True,
-                 emblem='cross', glow='gold'),
+                 emblem='cross', glow='gold', ornate=True, sparks='gold'),
     # K064 Arveia: spiky violet robes with gold hems, horned helm, crescent-moon staff, violet star.
     'k064': Spec(armor='violet', trim='gold_lt', cloth='violet', cape_cloth='purple', helm='crest', crest='horns',
                  crest_ramp='violet', weapon='crescent', style='staff', build='light', skirt='jag',
@@ -179,40 +179,40 @@ KNIGHTS = {
     # K032 Hadrian: bronze plate, bucket helm, crimson mantle and gold-cross tabard, blazing greatsword.
     'k032': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='blood', helm='bucket', weapon='greatsword',
                  blade='steel_w', style='melee2h', build='heavy', mantle='blood', cape_len=2, tabard=True, tab_len=14,
-                 tab_trim=True, emblem='cross', pauldron='layered', paul=5.5, glow='orange', smear='fire'),
+                 tab_trim=True, emblem='cross', pauldron='layered', paul=5.5, glow='orange', smear='fire', ornate=True, cape_trim=True, sparks='orange'),
     # K033 Petra: violet-steel armet with a purple plume, navy tabard, cross sceptre, kite shield with a gold padlock.
     'k033': Spec(armor='gunmetal', trim='gold', cloth='navy', helm='armet', plume='purple', plume_shape='curl',
                  weapon='crossstaff', offhand='kite', shield_face='navy', shield_rim='gold', emblem='lock', style='shield',
-                 cape_len=2, tabard=True, tab_len=13, tab_trim=True, pauldron='layered', glow='purple', smear='violet'),
+                 cape_len=2, tabard=True, tab_len=13, tab_trim=True, pauldron='layered', glow='purple', smear='violet', ornate=True, sparks='purple', sigil='purple'),
     # K034 Solen: rose-gold plate, armet with a golden ponytail, cream robes, tall sun banner.
     'k034': Spec(armor='rose', trim='gold', cloth='cream', helm='armet', plume='gold_lt', plume_shape='back',
                  weapon='banner', pennant='ochre', style='staff', cape=False, skirt='tattered', skirt_cloth='cream',
                  skirt_len=0.85, tabard=True, tab_cloth='cream', tab_len=13, tab_trim=True, emblem='sun',
-                 pauldron='layered', glow='gold', smear='gold'),
+                 pauldron='layered', glow='gold', smear='gold', ornate=True, sparks='gold', sigil='gold', sigil_shape='ring'),
     # K035 Lumira: silver plate under a cream hood, yellow sash and tabard, crystal staff of light.
     'k035': Spec(armor='steel_w', trim='gold', cloth='gold_lt', hood='cream', helm='hood', face='skin',
                  weapon='crystalstaff', style='staff', build='light', mantle='gold_lt', scarf=True, skirt='tattered',
                  skirt_cloth='cream', skirt_len=0.75, tabard=True, tab_cloth='gold_lt', tab_len=13, emblem='cross',
-                 glow='gold', smear='gold'),
+                 glow='gold', smear='gold', sparks='gold'),
     # K036 Caelon: black plate with heavy gold pauldrons, great helm, navy cape, judgement greatsword.
     'k036': Spec(armor='dark_plate', helm_ramp='gunmetal', trim='gold', cloth='navy_cl', helm='great', weapon='greatsword',
                  blade='steel_w', style='melee2h', build='heavy', cape_len=4, tabard=True, tab_len=14, tab_trim=True,
-                 emblem='cross', pauldron='layered', paul=6, glow='gold', smear='gold'),
+                 emblem='cross', pauldron='layered', paul=6, glow='gold', smear='gold', ornate=True, cape_trim=True, sparks='gold'),
     # K037 Vesta: hooded seer in purple and cream robes over bronze, an eye-orb staff.
     'k037': Spec(armor='bronze', trim='gold', cloth='purple', hood='purple', helm='hood', face='skin',
                  weapon='orbstaff', style='staff', build='light', cape_len=3, skirt='robe', skirt_cloth='purple',
                  skirt_len=1.0, tabard=True, tab_cloth='cream', tab_len=14, tab_trim=True, emblem='cross',
-                 mantle='cream', glow='purple', smear='violet'),
+                 mantle='cream', glow='purple', smear='violet', cape_trim=True, sparks='purple', sigil='purple', sigil_shape='ring'),
     # K039 Mirabel: cream hood and robes, teal tabard, swinging gold censer trailing green incense.
     'k039': Spec(armor='steel_w', trim='gold', cloth='cream', hood='cream', helm='hood', face='skin',
                  weapon='censer', style='melee1h', build='light', cape=False, skirt='robe', skirt_cloth='cream',
                  skirt_len=0.9, tabard=True, tab_cloth='teal_dk', tab_len=14, tab_trim=True, emblem='cross',
-                 mantle='cream', glow='green', smear='green'),
+                 mantle='cream', glow='green', smear='green', sparks='green'),
     # K040 Justar: violet-dark plate, finned helm, cream sash, longsword, hexagonal glass shield.
     'k040': Spec(armor='gunmetal', trim='steel_lt', cloth='cream', helm='crest', crest='fins', crest_ramp='gunmetal',
                  weapon='sword', blade='steel_w', offhand='kite', shield_face='sky', shield_rim='steel_lt', emblem='cross',
                  style='shield', cape=False, mantle='cream', scarf=True, tabard=True, tab_len=12, tab_trim=True,
-                 pauldron='layered', glow='cyan', smear='ice'),
+                 pauldron='layered', glow='cyan', smear='ice', ornate=True, sparks='cyan', sigil='cyan'),
     # ---- Dark family (K041, K044-K050)
     # K041 Morcant: dark iron plate, grilled bucket helm, ragged grey cape, black notched cleaver.
     'k041': Spec(armor='iron_dark', helm_ramp='iron_dark', trim='steel', cloth='stone', helm='bucket', grill=True,
