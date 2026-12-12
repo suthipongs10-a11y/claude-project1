@@ -222,7 +222,7 @@ function filterBar(host: HubHost): HTMLElement {
   const sel = K.h('select', { onchange: (e: Event) => { mk.cat = (e.target as HTMLSelectElement).value; mk.page = 0; void loadTab(host); } },
     ...CATS.map(([v, n]) => K.h('option', { value: v, selected: v === mk.cat }, n)));
   const sort = K.h('select', { onchange: (e: Event) => { mk.sort = (e.target as HTMLSelectElement).value as 'price' | 'new'; mk.page = 0; void loadTab(host); } },
-    K.h('option', { value: 'price', selected: mk.sort === 'price' }, 'ราคาต่ำสุดก่อน'), K.h('option', { value: 'new', selected: mk.sort === 'new' }, 'ใหม่ล่าสุดก่อน'));
+    K.h('option', { value: 'price', selected: mk.sort === 'price' }, mk.tab === 'buy' ? 'ราคาสูงสุดก่อน' : 'ราคาต่ำสุดก่อน'), K.h('option', { value: 'new', selected: mk.sort === 'new' }, 'ใหม่ล่าสุดก่อน'));
   return K.h('div.mk-filter', {}, sel, input, K.h('button', { onclick: go }, 'ค้นหา'), sort);
 }
 function pager(host: HubHost, total: number, per: number): HTMLElement | null {
@@ -352,7 +352,112 @@ function detailView(host: HubHost, d: Detail): HTMLElement {
 }
 
 // ------------------------------------------------------------------ buy orders (รับซื้อ)
-function ordersView(_host: HubHost): HTMLElement { return K.h('div.dim.mk-empty', {}, 'ประกาศรับซื้อ — กำลังจะเปิด'); }
-function orderRow(_host: HubHost, o: OrderView, _mine = false): HTMLElement { return K.h('div.mk-row', {}, o.name); }
-function fillOrderView(_host: HubHost, _o: OrderView): HTMLElement { return K.h('div'); }
-function newOrderView(_host: HubHost): HTMLElement { return K.h('div.dim', {}, 'กำลังจะเปิด'); }
+const baseDef = (id: string) => ITEMS.BASES.find(b => b.id === id);
+/** the picture of what an order asks for (gear: the base item's art) */
+function orderIc(o: Pick<OrderView, 'kind' | 'key' | 'minQuality'>): HTMLElement {
+  if (o.kind !== 'item') return goodIc(o.kind, o.key, null);
+  const b = baseDef(o.key);
+  return b ? K.h('span.mk-ic', { style: `border-color:${QCSS[o.minQuality]}` }, K.h('img', { src: itemImg({ slot: b.slot, kind: b.kind, name: b.names[0][0] } as Item), alt: '' })) : K.h('span.mk-ic');
+}
+/** my unequipped items that fill a gear order */
+const fitting = (p: HubHost['p'], o: OrderView) => p.items.filter(it => !equippedBy(p, it.id) && ITEMS.baseOf(it)?.id === o.key && it.quality >= o.minQuality && it.tier >= o.minTier);
+
+function orderRow(host: HubHost, o: OrderView, mine = false): HTMLElement {
+  const left = o.expiresAt - Date.now();
+  const have = o.kind === 'item' ? fitting(host.p, o).length : stackHave(host.p, o.kind, o.key);
+  return K.h(`div.mk-row${o.mine ? '.mine' : ''}`, {},
+    orderIc(o),
+    K.h('div.mk-mid', {},
+      K.h('span.mk-name', { style: o.kind === 'item' ? `color:${QCSS[o.minQuality]}` : '' }, o.name),
+      K.h('span.mk-sub', {}, [mine ? (o.status === 'open' ? `ได้แล้ว ${fmt(o.qty0 - o.qty)}/${fmt(o.qty0)}` : STATUS_TH[o.status] ?? o.status) : `ต้องการอีก ${fmt(o.qty)} ชิ้น • ผู้รับซื้อ ${o.buyer}`,
+        o.status === 'open' ? `หมดเวลาใน ${leftTh(left)}` : ''].filter(Boolean).join(' • ')),
+      !mine && !o.mine ? K.h('span.mk-sub' + (have ? '.green' : ''), {}, have ? `✓ คุณมีของที่ตรง ${fmt(have)} ชิ้น` : 'คุณยังไม่มีของที่ตรง') : null),
+    K.h('div.mk-price', {},
+      K.h('b', {}, K.amt('gold', fmt(o.price), 16), ' /ชิ้น'),
+      mine ? (o.status === 'open' ? K.h('button', { disabled: mk.busy, onclick: () => void mkCall(host, 'marketOrderCancel', { id: o.id }).then(() => loadTab(host)) }, 'ยกเลิก') : null)
+        : o.mine ? K.h('span.tag', {}, 'ของคุณ') : K.h('button.primary', { disabled: !have, onclick: () => { mk.detail = { t: 'order', o }; host.openModal(() => marketView(host)); } }, 'ขาย')));
+}
+function ordersView(host: HubHost): HTMLElement {
+  const d = mk.orders;
+  return K.h('div.mk-list', {},
+    filterBar(host),
+    !d ? K.h('div.dim', { style: 'padding:16px' }, 'กำลังโหลด…') : d.rows.length ? K.h('div.mk-list', {}, ...d.rows.map(o => orderRow(host, o))) : K.h('div.dim.mk-empty', {}, 'ยังไม่มีประกาศรับซื้อในหมวดนี้'),
+    d ? pager(host, d.total, d.per) : null);
+}
+/** ขายให้ประกาศรับซื้อ: pick the item (gear) or the quantity (stacks) */
+let fillItem = '';
+function fillOrderView(host: HubHost, o: OrderView): HTMLElement {
+  const p = host.p;
+  const info = mk.info;
+  const re = () => host.openModal(() => marketView(host));
+  const back = K.h('button', { onclick: () => { mk.detail = undefined; re(); } }, '← กลับ');
+  const head = K.h('div.mk-row', {}, orderIc(o), K.h('div.mk-mid', {}, K.h('span.mk-name', {}, o.name), K.h('span.mk-sub', {}, `ผู้รับซื้อ ${o.buyer} • ต้องการอีก ${fmt(o.qty)} ชิ้น • หมดเวลาใน ${leftTh(o.expiresAt - Date.now())}`)),
+    K.h('div.mk-price', {}, K.h('b', {}, K.amt('gold', fmt(o.price), 16), ' /ชิ้น')));
+  const net = (n: number) => { const t = n * o.price; const fee = Math.min(t, Math.max(1, Math.floor(t * (info?.fee.pct ?? 0.05)))); return { t, fee, net: t - fee }; };
+  if (o.kind === 'item') {
+    const fit = fitting(p, o);
+    if (!fit.find(i => i.id === fillItem)) fillItem = fit[0]?.id ?? '';
+    const v = net(1);
+    return K.h('div.mk-form', {}, head,
+      fit.length ? K.h('div.mk-pick', {}, ...fit.map(it => { const c = host.itemCard(it, () => { fillItem = it.id; re(); }); if (it.id === fillItem) c.classList.add('sel'); return c; }))
+        : K.h('div.dim', {}, 'ไม่มีอุปกรณ์ที่ตรง (ต้องไม่ได้สวมใส่อยู่)'),
+      K.h('div.mk-sum', {}, 'ได้รับทันที ', K.h('b', {}, `${fmt(v.net)} Gold`), ` (${fmt(v.t)} − ค่าธรรมเนียม ${fmt(v.fee)}) • อุปกรณ์ส่งไปให้ผู้รับซื้อ`),
+      K.h('div.row', {}, K.h('button.primary.big', { disabled: mk.busy || !fillItem, onclick: () => void mkCall(host, 'marketFill', { id: o.id, qty: 1, itemId: fillItem }).then(ok => { if (ok) mk.detail = undefined; void loadTab(host); }) }, `ขาย • ${fmt(v.net)} Gold`), back));
+  }
+  const have = stackHave(p, o.kind, o.key), max = Math.min(have, o.qty);
+  let n = Math.max(1, max);
+  const sum = K.h('div.mk-sum');
+  const btn = K.h('button.primary.big') as HTMLButtonElement;
+  const upd = () => { const v = net(n); sum.replaceChildren('ได้รับทันที ', K.h('b', {}, `${fmt(v.net)} Gold`), ` (${fmt(v.t)} − ค่าธรรมเนียม ${fmt(v.fee)}) • คุณมี ${fmt(have)}`); btn.textContent = `ขาย ${fmt(n)} ชิ้น • ${fmt(v.net)} Gold`; btn.disabled = mk.busy || !max; };
+  btn.onclick = () => void mkCall(host, 'marketFill', { id: o.id, qty: n }).then(ok => { if (ok) mk.detail = undefined; void loadTab(host); });
+  upd();
+  return K.h('div.mk-form', {}, head,
+    K.h('label', {}, `จำนวน (ขายได้สูงสุด ${fmt(max)})`, K.h('input', { type: 'number', min: 1, max: Math.max(1, max), value: n, inputMode: 'numeric', oninput: (e: Event) => { n = Math.max(1, Math.min(Math.max(1, max), Math.floor(Number((e.target as HTMLInputElement).value) || 1))); upd(); } })),
+    sum, K.h('div.row', {}, btn, back));
+}
+/** ตั้งรับซื้อ: what (gear base + lowest quality / tier, or a stack key), how many, the price per unit */
+const ordS: { kind: GoodKind; key: string; minQuality: number; minTier: number; qty: number; price: number } = { kind: 'item', key: '', minQuality: 0, minTier: 1, qty: 1, price: 100 };
+function newOrderView(host: HubHost): HTMLElement {
+  const p = host.p;
+  const info = mk.info;
+  const re = () => host.openModal(() => marketView(host));
+  const kinds: [GoodKind, string][] = [['item', 'อุปกรณ์'], ['res', 'ทรัพยากร'], ['stone', 'หินตระกูล'], ['rstone', 'หินระดับ']];
+  let picker: HTMLElement;
+  if (ordS.kind === 'item') {
+    const sel = K.h('select', { onchange: (e: Event) => { ordS.key = (e.target as HTMLSelectElement).value; re(); } },
+      K.h('option', { value: '' }, '— เลือกชนิดอุปกรณ์ —'),
+      ...ITEMS.SLOTS.map(sl => K.h('optgroup', { label: ITEMS.SLOT_TH[sl] }, ...ITEMS.BASES.filter(b => b.slot === sl).map(b => K.h('option', { value: b.id, selected: b.id === ordS.key }, b.th)))));
+    const q = K.h('select', { onchange: (e: Event) => { ordS.minQuality = Number((e.target as HTMLSelectElement).value); re(); } },
+      ...ITEMS.QUALITY_TH.map((t, i) => K.h('option', { value: i, selected: i === ordS.minQuality }, `${t}ขึ้นไป`)));
+    const t = K.h('select', { onchange: (e: Event) => { ordS.minTier = Number((e.target as HTMLSelectElement).value); re(); } },
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => K.h('option', { value: i, selected: i === ordS.minTier }, `ขั้น ${i} ขึ้นไป`)));
+    picker = K.h('div.mk-filter', {}, sel, q, t);
+  } else {
+    const keys = ordS.kind === 'res' ? (info?.tradableRes ?? ['expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals'])
+      : ordS.kind === 'stone' ? stoneFamilies().map(f => f.id) : RSTONE_RARITIES.map(String);
+    const name = (k: string) => (ordS.kind === 'res' ? RES_TH[k] ?? k : ordS.kind === 'stone' ? stoneName(k) : rarityStoneName(Number(k)));
+    picker = K.h('div.mk-goods', {}, ...keys.map(k => K.h('button' + (ordS.key === k ? '.on' : ''), { onclick: () => { ordS.key = k; re(); } }, name(k))));
+  }
+  const chosen = ordS.kind === 'item' ? !!baseDef(ordS.key) : !!ordS.key;
+  const maxQ = ordS.kind === 'item' ? 20 : 1_000_000;
+  ordS.qty = Math.min(ordS.qty, maxQ);
+  const total = ordS.qty * ordS.price;
+  const num = (label: string, v: number, lo: number, hi: number, set: (n: number) => void) => K.h('label', {}, label,
+    K.h('input', { type: 'number', min: lo, max: hi, value: v, inputMode: 'numeric', onchange: (e: Event) => { set(Math.max(lo, Math.min(hi, Math.floor(Number((e.target as HTMLInputElement).value) || lo)))); re(); } }));
+  return K.h('div.mk-form', {},
+    K.h('h3', {}, 'ตั้งรับซื้อ'),
+    K.h('div.dim', {}, 'Gold ทั้งหมดถูกกันไว้ตอนตั้งประกาศ ใครมีของที่ตรงกดขายได้ทันที ของส่งเข้ากล่องจดหมายของคุณ • ยกเลิกเมื่อไรก็ได้ Gold ส่วนที่เหลือคืนทันที'),
+    K.h('div.mk-goods', {}, ...kinds.map(([k, n]) => K.h('button' + (ordS.kind === k ? '.on' : ''), { onclick: () => { ordS.kind = k; ordS.key = ''; ordS.qty = 1; re(); } }, n))),
+    picker,
+    chosen ? K.h('div.mk-form', {},
+      num(`จำนวนที่ต้องการ${ordS.kind === 'item' ? ' (สูงสุด 20 ชิ้น)' : ''}`, ordS.qty, 1, maxQ, n => { ordS.qty = n; }),
+      num('ราคาต่อชิ้น (Gold)', ordS.price, 1, info?.maxPrice ?? 100_000_000, n => { ordS.price = n; }),
+      K.h('div.mk-sum', {}, 'กัน Gold ไว้ ', K.h('b', {}, `${fmt(total)} Gold`), ` • คุณมี ${fmt(p.res.gold)}`, total > p.res.gold ? K.h('span.red', {}, ' — Gold ไม่พอ') : ''),
+      K.h('div.row', {},
+        K.h('button.primary.big', { disabled: mk.busy || total > p.res.gold, onclick: () => {
+          const args: Record<string, unknown> = { kind: ordS.kind, key: ordS.key, qty: ordS.qty, price: ordS.price };
+          if (ordS.kind === 'item') { args.minQuality = ordS.minQuality; args.minTier = ordS.minTier; }
+          void mkCall(host, 'marketOrder', args).then(ok => { if (ok) { mk.detail = undefined; mk.tab = 'mine'; } void loadTab(host); });
+        } }, 'ตั้งรับซื้อ'),
+        K.h('button', { onclick: () => { mk.detail = undefined; re(); } }, 'ยกเลิก'))) : K.h('div.row', {}, K.h('button', { onclick: () => { mk.detail = undefined; re(); } }, '← กลับ')));
+}

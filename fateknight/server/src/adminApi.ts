@@ -12,6 +12,7 @@ import { nameOf } from './social.js';
 import { hashTransferCode, newTransferCode, normaliseTransferCode } from './tokens.js';
 import { ADMIN_MAIL_RES, adminSendMail } from './mail.js';
 import { adminCancelListing } from './market.js';
+import { adminCancelOrder } from './orders.js';
 
 const DAY = 86_400_000;
 const ACC = /^a_[A-Za-z0-9_-]{4,80}$/;
@@ -195,9 +196,10 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
       rows.map(r => ({ ...r, ...Object.fromEntries(cols.map(c => [`${c}_name`, r[c] ? nameOf(db, r[c] as string) : null])) }));
     const trades = named(db.prepare('SELECT id, ts, src, ref, seller, buyer, kind, key, name, qty, unit_price, total, fee, seller_ip = buyer_ip AS same_ip FROM market_trades ORDER BY id DESC LIMIT 100').all() as Record<string, unknown>[], 'seller', 'buyer');
     const listings = named(db.prepare("SELECT id, seller, kind, key, name, qty, qty0, unit_price, created_at, expires_at FROM market_listings WHERE status = 'open' ORDER BY id DESC LIMIT 100").all() as Record<string, unknown>[], 'seller');
+    const orders = named(db.prepare("SELECT id, buyer, kind, key, name, qty, qty0, unit_price, created_at, expires_at FROM market_orders WHERE status = 'open' ORDER BY id DESC LIMIT 100").all() as Record<string, unknown>[], 'buyer');
     const signals = db.prepare("SELECT id, ts, account_id, kind, detail FROM signals WHERE kind LIKE 'market_%' OR kind LIKE 'hire_%' ORDER BY id DESC LIMIT 100").all();
     const books = (t: string) => Object.fromEntries((db.prepare(`SELECT name, assets FROM ${t}`).all() as { name: string; assets: string }[]).map(r => [r.name, JSON.parse(r.assets)]));
-    return { trades, listings, signals, sinks: books('sinks'), faucets: books('faucets') };
+    return { trades, listings, orders, signals, sinks: books('sinks'), faucets: books('faucets') };
   });
   const cancelBody = { schema: { body: { type: 'object', properties: { reason: { type: 'string', maxLength: 300 } } } } };
   app.post('/api/v1/admin/market/listing/:n/cancel', { ...pre, ...cancelBody }, async (req, reply) => {
@@ -206,6 +208,16 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
     try {
       const r = adminCancelListing(db, n, reason);
       logAdmin(db, req.account!.id, 'market_cancel_listing', undefined, { listing: n, reason });
+      return r;
+    } catch (e) { return reply.code(400).send({ error: 'bad_request', message: (e as Error).message }); }
+  });
+
+  app.post('/api/v1/admin/market/order/:n/cancel', { ...pre, ...cancelBody }, async (req, reply) => {
+    const n = Number((req.params as { n: string }).n);
+    const reason = ((req.body as { reason?: string } | null)?.reason ?? '').trim();
+    try {
+      const r = adminCancelOrder(db, n, reason);
+      logAdmin(db, req.account!.id, 'market_cancel_order', undefined, { order: n, reason });
       return r;
     } catch (e) { return reply.code(400).send({ error: 'bad_request', message: (e as Error).message }); }
   });

@@ -22,6 +22,7 @@ import { SWEEP_COMMANDS } from './sweep.js';
 import { GUILD_COMMANDS } from './guild.js';
 import { MAIL_COMMANDS } from './mail.js';
 import { MARKET_COMMANDS } from './market.js';
+import { ORDER_COMMANDS } from './orders.js';
 import { battleClaim } from './schema.js';
 
 export interface CmdCtx {
@@ -222,6 +223,7 @@ export const COMMANDS: Record<string, CmdDef> = {
   ...MAIL_COMMANDS,
   // ตลาดกลาง (src/market.ts)
   ...MARKET_COMMANDS,
+  ...ORDER_COMMANDS,
 };
 
 /** during a climb the UI shows only the run screen: these are the only commands it can send */

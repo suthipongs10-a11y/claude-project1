@@ -657,6 +657,31 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX econ_flows_payee ON econ_flows(payee, ts);
   CREATE INDEX econ_flows_payer ON econ_flows(payer, ts);
   `,
+  // 14: ตั้งรับซื้อ (src/orders.ts): buy orders; the Gold for every unit still wanted sits in an escrow hold
+  `
+  CREATE TABLE market_orders (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    buyer        TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    hold_id      TEXT NOT NULL,
+    kind         TEXT NOT NULL,                  -- item | res | stone | rstone
+    key          TEXT NOT NULL,                  -- base item id (gear) / resource key / stone family / rarity
+    cat          TEXT NOT NULL,
+    name         TEXT NOT NULL,
+    min_quality  INTEGER NOT NULL DEFAULT 0,
+    min_tier     INTEGER NOT NULL DEFAULT 1,
+    qty          INTEGER NOT NULL,               -- still wanted
+    qty0         INTEGER NOT NULL,
+    unit_price   INTEGER NOT NULL,
+    created_at   INTEGER NOT NULL,
+    expires_at   INTEGER NOT NULL,
+    status       TEXT NOT NULL,                  -- open | filled | cancelled | expired
+    closed_at    INTEGER,
+    buyer_ip     TEXT
+  );
+  CREATE INDEX market_orders_open ON market_orders(status, cat, unit_price);
+  CREATE INDEX market_orders_buyer ON market_orders(buyer, status);
+  CREATE INDEX market_orders_due ON market_orders(status, expires_at);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

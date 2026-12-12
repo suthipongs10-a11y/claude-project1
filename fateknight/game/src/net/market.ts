@@ -46,6 +46,8 @@ export interface ListingView {
 export interface OrderView {
   id: number; buyer: string; mine: boolean; kind: GoodKind; key: string; cat: string; name: string; minQuality: number; minTier: number;
   qty: number; qty0: number; price: number; createdAt: number; expiresAt: number; status: string;
+  /** matching units the viewer owns (the server's count; the UI recounts from the live profile) */
+  have?: number;
 }
 export interface MarketInfo { fee: { pct: number; min: number }; maxOpen: number; hours: number; maxPrice: number; tradableRes: string[] }
 export interface BoardQuery { cat?: string; q?: string; sort?: 'price' | 'new'; page?: number }
