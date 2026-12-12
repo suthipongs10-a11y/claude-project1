@@ -45181,7 +45181,7 @@
     "file": "sprites/knight_k172_base_b.webp",
     "cell": 96,
     "pivot": [
-     42,
+     39,
      86
     ],
     "yaw": 144.0,
@@ -45624,10 +45624,10 @@
   "faces": {
    "f": {
     "file": "sprites/knight_k174_base_f.webp",
-    "cell": 96,
+    "cell": 112,
     "pivot": [
-     48,
-     69
+     56,
+     85
     ],
     "yaw": 36.0,
     "tilt": 0.36,
@@ -45717,8 +45717,8 @@
     "file": "sprites/knight_k174_base_b.webp",
     "cell": 96,
     "pivot": [
-     48,
-     83
+     41,
+     86
     ],
     "yaw": 144.0,
     "tilt": 0.36,
@@ -47024,10 +47024,10 @@
   "faces": {
    "f": {
     "file": "sprites/knight_k179_base_f.webp",
-    "cell": 96,
+    "cell": 104,
     "pivot": [
-     48,
-     81
+     52,
+     85
     ],
     "yaw": 36.0,
     "tilt": 0.36,
@@ -47117,7 +47117,7 @@
     "file": "sprites/knight_k179_base_b.webp",
     "cell": 96,
     "pivot": [
-     48,
+     43,
      86
     ],
     "yaw": 144.0,

@@ -43,9 +43,11 @@ WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornbla
         'maul': 21, 'orbstaff': 21, 'sceptre': 17,
         'lance': 31, 'greathammer': 22, 'flail': 17, 'fist': 6, 'axe': 25, 'morningstar': 18,
         'longbow': 6, 'rifle': 16, 'cannon': 12, 'ballista': 11, 'javelin': 23, 'chainsickle': 18,
-        'banner': 24, 'crystalstaff': 22, 'crossstaff': 17, 'censer': 6, 'scalestaff': 30}
+        'banner': 24, 'crystalstaff': 22, 'crossstaff': 17, 'censer': 6, 'scalestaff': 30, 'bellstaff': 30, 'infinitystaff': 32}
 # pole weapons that carry a glowing head (orb) instead of a charged edge
-STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff', 'banner', 'crystalstaff', 'hourglass', 'scalestaff')
+STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff', 'banner', 'crystalstaff', 'hourglass', 'scalestaff', 'bellstaff', 'infinitystaff')
+# staffs that stand from the floor to above the head (carried at the flank in the 3/4 views)
+TALL = ('scalestaff', 'bellstaff', 'infinitystaff')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
 HORNS = {
     'back': [(0, -6), (3, -7), (0, -9), (-4, -11), (-9, -12), (-5, -9.5), (-3, -7.5)],
@@ -166,7 +168,8 @@ class Spec:
     tslit: bool = False              # armet: a T-shaped visor slit and a low gilded comb
     ornate: bool = False             # gilded gorget, chest jewel, plate seams and a gilded fauld hem
     cape_trim: bool = False          # gilded hem on the cape
-    sigil: str | None = None         # glow key of a faint hexagon sigil standing behind the body
+    sigil: str | None = None         # glow key of a faint sigil standing behind the body
+    sigil_shape: str = 'hex'         # hex | clock (ring with twelve ticks) | ring
     sparks: str | None = None        # glow key of a few twinkles drifting round the body
     rest_fh: tuple | None = None     # front-hand rest position (a tall staff planted clear of the body)
     orbit: str | None = None         # glow key of a tilted orbit ring around the body with a circling mote
@@ -628,17 +631,23 @@ class Rig:
         ph = pose.get('ph', 0)
         dim = tuple(int(int(g[0][i:i + 2], 16) * 0.62) for i in (1, 3, 5))
         dimc = '#%02x%02x%02x' % dim
-        hexp = lambda r: [polar(c, -90 + 60 * i, r * S) for i in range(7)]
+        n = {'hex': 6, 'clock': 12, 'ring': 8}[self.s.sigil_shape]
+        rr = 27 if self.s.sigil_shape == 'hex' else 26
+        seg = 6 if self.s.sigil_shape == 'hex' else 36
+        loop = [polar(c, -90 + 360 / seg * i, rr * S) for i in range(seg + 1)]
+        pts = [polar(c, -90 + 360 / n * i, rr * S) for i in range(n)]
         im, d = cv.new()
-        d.line([P(*q) for q in hexp(27)], fill=1, width=1)
+        d.line([P(*q) for q in loop], fill=1, width=1)
         cv.add_underlay(im, dimc)
-        im, d = cv.new()   # a small node on every corner, one lit in turn
-        pts = hexp(27)[:6]
-        for q in pts:
-            x, y = P(*q); d.point([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1), (x, y)], fill=1)
+        im, d = cv.new()   # a small node on every corner / hour, one lit in turn
+        for i, q in enumerate(pts):
+            if self.s.sigil_shape == 'clock':
+                d.line([P(*polar(c, -90 + 30 * i, (rr - (3 if i % 3 == 0 else 1.5)) * S)), P(*q)], fill=1, width=1)
+            else:
+                x, y = P(*q); d.point([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1), (x, y)], fill=1)
         cv.add_underlay(im, g[0])
         im, d = cv.new()
-        x, y = P(*pts[int(ph) % 6]); d.point([(x, y)], fill=1)
+        x, y = P(*pts[int(ph) % n]); d.point([(x, y)], fill=1)
         cv.add_underlay(im, g[2])
 
     def _sparks(self, cv: Canvas, hip, pose):
@@ -1836,6 +1845,47 @@ class Rig:
                     d.point(P(*polar(c, a_, 4 * S)), fill=1)
                 cv.add_overlay(im, g[2])
             im, d = cv.new(); d.point(P(*c), fill=1); cv.add_overlay(im, g[2])
+        elif kind == 'bellstaff':
+            # tall crook of doom: the head curls forward and a bronze bell hangs from it (straight down
+            # whatever the staff's angle), its mouth glowing when it tolls
+            g = GLOW[self.s.glow]
+            hr = RAMPS[self.s.haft or 'bronze']
+            im, d = cv.new()
+            d.line([P(*at(-22, 0)), P(*at(29, 0)), P(*at(32, 3)), P(*at(31, 7)), P(*at(28, 8))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, hr, darken=darken)
+            im, d = cv.new()
+            for a in (-19, -6, 10, 22):
+                d.line([P(*at(a, -1.6)), P(*at(a, 1.6))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS['gold'], darken=darken, sep=not darken)
+            ex, ey = P(*at(28, 8))
+            if pose.get('dropw'):
+                ey -= 6
+            im, d = cv.new()
+            d.polygon([(ex - 1, ey + 1), (ex + 1, ey + 1), (ex + 3, ey + 4), (ex + 4, ey + 9), (ex - 4, ey + 9), (ex - 3, ey + 4)], fill=1)
+            cv.add(im, RAMPS['bronze'], darken=darken, sep=not darken)
+            im, d = cv.new(); d.line([(ex - 4, ey + 9), (ex + 4, ey + 9)], fill=1, width=1); cv.add(im, RAMPS['gold'], darken=darken, rim=False)
+            im, d = cv.new(); disc(d, (ex, ey + 10.5), (1.0 + pose['orb'] * 0.5) * S); cv.add_overlay(im, g[1])
+            if pose['orb'] >= 1.5 or pose.get('charge'):
+                im, d = cv.new()
+                for r_ in (7, 10):
+                    d.line([P(*polar((ex, ey + 6), a_, r_ * S)) for a_ in range(25, 160, 15)], fill=1, width=1)
+                cv.add_overlay(im, g[1])
+        elif kind == 'infinitystaff':
+            # tall pale staff crowned with a lemniscate: two linked rings, a mote running round them
+            g = GLOW[self.s.glow]
+            hr = RAMPS[self.s.haft or 'white_w']
+            im, d = cv.new()
+            d.line([P(*at(-22, 0)), P(*at(23, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, hr, darken=darken)
+            im, d = cv.new()
+            for cc in (at(26, 0), at(31.5, 0)):
+                d.ellipse([cc[0] - 3.2 * S, cc[1] - 3.2 * S, cc[0] + 3.2 * S, cc[1] + 3.2 * S], outline=1, width=max(1, int(1.5 * S)))
+            cv.add(im, None, flat=g[1] if not darken else g[0])
+            ph = pose.get('ph', 0)
+            t = ph * 1.05
+            m = at(28.75 + 5.5 * math.sin(t), 3 * math.sin(2 * t))
+            im, d = cv.new(); disc(d, m, (0.9 + pose['orb'] * 0.5) * S); cv.add_overlay(im, g[2])
+            im, d = cv.new(); d.point(P(*at(28.75, 0)), fill=1); cv.add_overlay(im, g[2])
         elif kind == 'censer':
             # thurible: a chain hanging straight down from the hand, a pierced gold censer, incense smoke
             sw = pose['cape'] * 0.6

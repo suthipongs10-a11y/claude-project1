@@ -27,7 +27,7 @@ import math
 import numpy as np
 
 from pixel import RAMPS, GLOW, Canvas, P, disc, limb, poly, polar, rot, taper
-from rig import (Rig, Spec, SHIELDS, STAFFS, GUNS, HORNS, CRESTS, PLUMES, HIP_Y, THIGH, SHIN, ANKLE_Y, BUILD,
+from rig import (Rig, Spec, SHIELDS, STAFFS, GUNS, TALL, HORNS, CRESTS, PLUMES, HIP_Y, THIGH, SHIN, ANKLE_Y, BUILD,
                  MOUNT_SEAT, DARK, stance)
 
 YAW = {'f': 36.0, 'b': 144.0}
@@ -399,11 +399,11 @@ class IsoRig(Rig):
         elif s.offhand in SHIELDS:
             wf_ = SHW * 0.95
         self.tall_up = 0.0
-        if s.weapon == 'scalestaff':
+        if s.weapon in TALL:
             # a tall staff held upright is carried out at the flank, clear of the body, and its cross-beam
             # turns across the view (see _arm); as it tips into a strike it comes back to the sagittal plane
             self.tall_up = max(0.0, min(1.0, 1.4 - abs(pose['wa'] + 93) / 22))
-            wf_ = wf_ + (SHW * 1.75 - wf_) * self.tall_up
+            wf_ = wf_ + (SHW * 2.15 - wf_) * self.tall_up
         wf_, wb_ = wf_ * S, wb_ * S
         self._arm(op, cv, shp, hand_f, SHW * S, wf_, True, armw, limb_ramp, pose, paul, T, hand_b, wb_)
         self._arm(op, cv, shp, hand_b, -SHW * S, wb_, False, armw, limb_ramp, pose, paul, T, hand_f, wf_)
