@@ -15,7 +15,7 @@ KNIGHTS = {
     # K021 Talren: rust hood over a face, olive leathers, tattered rust cloak, quiver, recurve bow.
     'k021': Spec(armor='olive', trim='gold', cloth='rust_cl', hood='rust_dk', helm='hood', face='skin_sh',
                  weapon='bow', style='bow', build='light', tattered=True, tabard=True, tab_cloth='olive',
-                 tab_len=9, tab_trim=True, emblem='cross', quiver=True, glow='gold'),
+                 tab_len=9, tab_trim=True, emblem='cross', quiver=True, glow='gold', cape_trim=True, sparks='gold'),
     # K031 Aurel: rounded great helm, heavy layered pauldrons, white-gold sun tabard, blue cape, warhammer.
     'k031': Spec(armor='steel_w', trim='gold_lt', cloth='blue', helm='armet', grill=True, weapon='warhammer',
                  style='melee1h', build='heavy', tabard=True, tab_cloth='white_w', tab_len=13, tab_trim=True,
@@ -44,7 +44,7 @@ KNIGHTS = {
     # K022 Dagmar: barred armet, rust mantle and tabard with a cross, tattered cloak, crossbow, quiver.
     'k022': Spec(armor='steel_w', trim='gold', cloth='rust_cl', helm='armet', grill=True, weapon='crossbow',
                  style='bow', build='normal', mantle='rust_cl', tabard=True, tab_len=11, tab_trim=True,
-                 emblem='cross', tattered=True, quiver=True, glow='orange'),
+                 emblem='cross', tattered=True, quiver=True, glow='orange', ornate=True, sparks='orange'),
     # K038 Neriel: rose-gold plate, white feather plume, feathered wings, cream skirt, lantern crook.
     'k038': Spec(armor='rose', trim='gold_lt', cloth='cream', helm='armet', helm_ramp='gold', grill=True,
                  plume='feather', plume_shape='up',
@@ -141,40 +141,40 @@ KNIGHTS = {
     'k023': Spec(armor='steel_w', trim='gold', cloth='navy', helm='armet', plume='gold_lt', plume_shape='back',
                  weapon='longbow', style='bow', build='light', cape=False, skirt='robe', skirt_cloth='navy',
                  skirt_len=0.9, tabard=True, tab_cloth='navy_cl', tab_len=14, tab_trim=True, emblem='cross',
-                 pauldron='layered', glow='ice', smear='ice'),
+                 pauldron='layered', glow='ice', smear='ice', ornate=True, sparks='ice'),
     # K024 Kestrel: bronze cuirass, crested open helm, crimson tunic and torn kilt, javelins on the back.
     'k024': Spec(armor='bronze', trim='gold', cloth='crimson', helm='kettle', face='skin', plume='blood', plume_shape='curl',
                  weapon='javelin', style='melee1h', cape=False, quiver=True, skirt='tattered', skirt_cloth='crimson',
                  skirt_len=0.5, tabard=True, tab_len=10, tab_trim=True, emblem='cross', pauldron='round',
-                 glow='red', smear='blood'),
+                 glow='red', smear='blood', ornate=True, sparks='red'),
     # K025 Osric: heavy bronze plate, armet, purple cloth and fur mantle, siege ballista braced on the shoulder.
     'k025': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='purple', helm='armet', grill=True,
-                 weapon='ballista', style='bow', build='heavy', mantle='fur', tabard=True, tab_len=13, tab_trim=True,
-                 emblem='cross', tattered=True, cape_len=1, pauldron='layered', paul=5.5, glow='purple', smear='violet'),
+                 weapon='ballista', style='bow', build='heavy', mantle='violet', shaggy=True, tabard=True, tab_len=13, tab_trim=True,
+                 emblem='cross', tattered=True, cape_len=1, pauldron='layered', paul=5.5, glow='purple', smear='violet', sparks='purple'),
     # K026 Calder: wide-brimmed hat over a shadowed face, long dark coat with a navy cross panel, rune rifle.
     'k026': Spec(armor='gunmetal', trim='gold', cloth='cloth_dk', hood='cloth_dk', helm='hat', face='skin',
                  weapon='rifle', style='bow', tattered=True, cape_len=3, skirt='tattered', skirt_cloth='cloth_dk',
                  skirt_len=0.8, tabard=True, tab_cloth='navy', tab_len=14, tab_trim=True, emblem='cross',
-                 pauldron='round', glow='ice', smear='ice'),
+                 pauldron='round', glow='ice', smear='ice', cape_trim=True, sparks='ice', sigil='ice', sigil_shape='ring'),
     # K027 Brumhild: bearded, bandana and brass goggles, ochre fur mantle over riveted plate, bronze hand-cannon.
     'k027': Spec(armor='rust', trim='gold', cloth='ochre', hood='rust_cl', helm='bandana', face='skin', plume='rust',
                  weapon='cannon', haft='bronze', style='bow', build='heavy', cape=False, mantle='ochre', scarf=True,
                  tabard=True, tab_cloth='ochre', tab_len=12, tab_trim=True, emblem='cross', pauldron='layered',
-                 glow='orange', smear='fire'),
+                 glow='orange', smear='fire', sparks='orange'),
     # K028 Lysara: rose-silver plate, armet with a pink ponytail, flowing violet cape, ornate glowing bow.
-    'k028': Spec(armor='steel_w', trim='gold_lt', cloth='violet', helm='armet', plume='rose', plume_shape='back',
+    'k028': Spec(armor='steel_w', trim='gold_lt', cloth='violet', helm='hair', hair='rose', face='skin',
                  weapon='bow', haft='violet', style='bow', build='light', cape_len=4, skirt='tattered',
                  skirt_cloth='violet', skirt_len=0.6, tabard=True, tab_cloth='purple', tab_len=12, tab_trim=True,
-                 pauldron='layered', glow='purple', smear='violet'),
+                 pauldron='layered', glow='purple', smear='violet', cape_trim=True, sparks='purple'),
     # K029 Valek: dark iron plate, armet, blood-red scarf and torn skirt, chain sickle and a studded buckler.
     'k029': Spec(armor='iron_dark', helm_ramp='gunmetal', trim='bronze', cloth='blood', helm='armet', grill=True,
                  weapon='chainsickle', offhand='round', shield_face='bronze', shield_rim='iron_dark', style='shield',
                  cape=False, mantle='blood', scarf=True, skirt='tattered', skirt_cloth='crimson', skirt_len=0.6,
-                 tabard=True, tab_len=12, tab_trim=True, pauldron='layered', paul=5, glow='red', smear='blood'),
+                 tabard=True, tab_len=12, tab_trim=True, pauldron='layered', paul=5, glow='red', smear='blood', ornate=True, sparks='red'),
     # K030 Eirwyn: pale spectral plate, ghost-green hood and rags, spirit wisps, a glowing ghost bow.
     'k030': Spec(armor='steel', trim='steel_lt', cloth='white', hood='white', helm='hood', face='bone_w',
                  weapon='bow', haft='frost_cl', style='bow', build='light', tattered=True, cape_len=4, skirt='tattered',
-                 skirt_cloth='white', skirt_len=0.7, wisps='lich', quiver=True, pauldron='round', glow='lich', smear='lich'),
+                 skirt_cloth='white', skirt_len=0.7, wisps='lich', quiver=True, pauldron='round', glow='lich', smear='lich', cape_trim=True, sparks='teal'),
     # ---- Holy family (K032-K037, K039, K040)
     # K032 Hadrian: bronze plate, bucket helm, crimson mantle and gold-cross tabard, blazing greatsword.
     'k032': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='blood', helm='bucket', weapon='greatsword',
