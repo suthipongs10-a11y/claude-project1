@@ -393,51 +393,51 @@ KNIGHTS = {
     # ---- Beast family (K091-K100)
     # K091 Leovar: bronze-gold plate, lion helm with a flaming golden mane, crimson lion tabard, longsword.
     'k091': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='blood', helm='beast', beast='lion', crest_ramp='lava',
-                 weapon='sword', blade='steel_w', style='melee1h', cape_len=3, tattered=True, mantle='ochre',
+                 weapon='sword', blade='steel_w', style='melee1h', cape_len=3, tattered=True, mantle='mane', shaggy=True,
                  tabard=True, tab_cloth='blood', tab_len=14, tab_trim=True, emblem='sun', pauldron='layered',
-                 glow='gold', smear='gold'),
+                 glow='gold', smear='gold', ornate=True, cape_trim=True, sparks='gold'),
     # K092 Fenrik: grey steel, wolf helm, grey fur mantle, twin hooked axes.
     'k092': Spec(armor='steel', helm_ramp='steel', trim='steel_lt', cloth='stone', helm='beast', beast='wolf', crest_ramp='steel',
-                 weapon='axe', offweapon='axe', blade='steel_lt', style='melee1h', cape_len=3, tattered=True, mantle='fur',
-                 tabard=True, tab_cloth='navy_cl', tab_len=13, emblem='cross', pauldron='layered', glow='ice', smear='ice'),
+                 weapon='axe', offweapon='axe', blade='steel_lt', style='melee1h', cape_len=3, tattered=True, mantle='stone', shaggy=True,
+                 tabard=True, tab_cloth='navy_cl', tab_len=13, emblem='cross', pauldron='layered', glow='ice', smear='ice', sparks='ice'),
     # K093 Tasha: striped orange tiger plate, tiger helm, ragged tabard, steel claws.
     'k093': Spec(armor='ember', helm_ramp='ember', trim='obsidian', cloth='rust_cl', helm='beast', beast='tiger', crest_ramp='ember',
                  weapon='fist', claws=True, style='melee1h', build='light', cape=False, scarf=True, mantle='rust_cl', skirt='tattered',
-                 skirt_cloth='rust_cl', skirt_len=0.5, pauldron='layered', glow='orange', smear='fire'),
+                 skirt_cloth='rust_cl', skirt_len=0.5, pauldron='layered', glow='orange', smear='fire', sparks='orange'),
     # K094 Borund: heavy rust plate under a bear-head pelt, a round wooden paw shield, iron claws.
     'k094': Spec(armor='rust_dk', helm_ramp='leather', trim='bronze', cloth='leather', helm='beast', beast='bear', crest_ramp='leather',
                  weapon='fist', claws=True, offhand='round', shield_face='wood', shield_rim='bronze', style='shield', build='heavy',
-                 cape_len=2, mantle='fur', tabard=True, tab_cloth='leather', tab_len=13, emblem='sun', pauldron='spiked',
-                 spike_ramp='rust_dk', paul=6, glow='gold', smear='gold'),
+                 cape_len=2, mantle='pelt', shaggy=True, tabard=True, tab_cloth='leather', tab_len=13, emblem='sun', pauldron='spiked',
+                 spike_ramp='rust_dk', paul=6, glow='gold', smear='gold', sparks='gold'),
     # K095 Aerwyn: crimson-bronze plate, eagle helm with a feather crest, feather mantle, longbow.
     'k095': Spec(armor='bronze', helm_ramp='white_w', trim='gold', cloth='rust_cl', helm='beast', beast='eagle', crest_ramp='white_w',
                  weapon='longbow', style='bow', build='light', cape_len=3, tattered=True, mantle='white_w', skirt='tattered',
                  skirt_cloth='rust_cl', skirt_len=0.7, tabard=True, tab_cloth='blood', tab_len=13, emblem='sun', quiver=True,
-                 glow='gold', smear='gold'),
+                 glow='gold', smear='gold', ornate=True, sparks='gold'),
     # K096 Sareth: green scale robes, cobra hood helm, a coiled serpent staff.
     'k096': Spec(armor='moss', helm_ramp='moss', trim='gold', cloth='forest', helm='beast', beast='cobra', crest_ramp='moss',
                  weapon='staff', haft='gold', style='staff', build='light', scales=True, cape_len=3, tattered=True,
                  skirt='robe', skirt_cloth='forest', skirt_len=1.0, tabard=True, tab_cloth='forest', tab_len=15,
-                 tab_trim=True, emblem='sun', glow='green', smear='green'),
+                 tab_trim=True, emblem='sun', glow='green', smear='green', cape_trim=True, sparks='green'),
     # K097 Velissa: dark mauve plate, sallet, spider legs fanning from the back, a slim lance.
     'k097': Spec(armor='abyss', helm_ramp='abyss', trim='bronze', cloth='blood', helm='sallet', legs8='violet',
                  weapon='spear', haft='abyss', style='melee1h', build='light', cape=False, skirt='tattered',
                  skirt_cloth='blood', skirt_len=0.8, tabard=True, tab_cloth='abyss', tab_len=14, emblem='cross',
-                 pauldron='spiked', spike_ramp='abyss', glow='purple', smear='violet'),
+                 pauldron='spiked', spike_ramp='abyss', glow='purple', smear='violet', sparks='purple'),
     # K098 Khepra: amber plate, horned great helm, a curled scorpion tail, a crushing pincer.
     'k098': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='ochre', helm='horned', weapon='morningstar',
                  haft='bronze', style='melee1h', tail='bronze', tail_len=1.0, tail_tip='sting', cape=False,
                  skirt='tattered', skirt_cloth='ochre', skirt_len=0.6, tabard=True, tab_cloth='ochre', tab_len=13,
-                 emblem='sun', pauldron='layered', glow='gold', smear='gold'),
+                 emblem='sun', pauldron='layered', glow='gold', smear='gold', ornate=True, sparks='gold'),
     # K099 Pyrael: rose-gold plate, plumed armet, flame-feather wings, a flaming blade.
     'k099': Spec(armor='pale', helm_ramp='pale', trim='gold', cloth='ember', helm='armet', plume='lava', plume_shape='up', wings='ember',
                  weapon='sabre', blade='ember', style='melee1h', build='light', cape=False, skirt='tattered',
                  skirt_cloth='ember', skirt_len=0.8, tabard=True, tab_cloth='cream', tab_len=13, emblem='sun',
-                 glow='orange', smear='fire'),
+                 glow='orange', smear='fire', ornate=True, sparks='orange', sigil='gold', sigil_shape='ring'),
     # K100 Hydren: teal scale plate, serpent-headed helm, a trident.
     'k100': Spec(armor='moss', helm_ramp='bronze_gr', trim='gold', cloth='teal_dk', helm='beast', beast='cobra', crest_ramp='bronze_gr',
                  weapon='trident', style='melee1h', scales=True, cape_len=3, tattered=True, mantle='teal_dk',
-                 tabard=True, tab_cloth='teal_dk', tab_len=14, emblem='sun', pauldron='layered', glow='teal', smear='teal'),
+                 tabard=True, tab_cloth='teal_dk', tab_len=14, emblem='sun', pauldron='layered', glow='teal', smear='teal', ornate=True, cape_trim=True, sparks='teal', sigil='teal', sigil_shape='ring'),
     # ---- Spirit family (K101-K110)
     # K101 Veyrn: pale ghost-blue plate, hooded armet, tattered frost cloak, ghost wisps, a longsword.
     'k101': Spec(armor='ice', helm_ramp='frost_cl', trim='steel_w', cloth='frost_cl', hood='frost_cl', helm='hood', face='navy',
