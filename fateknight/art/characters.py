@@ -24,7 +24,7 @@ KNIGHTS = {
     'k062': Spec(armor='bronze', trim='gold_lt', cloth='ochre', helm='block', eyes='gold',
                  weapon='runemace', offhand='tablet', style='shield', caster=True, build='heavy',
                  tabard=True, tab_cloth='stone', tab_len=12, tab_trim=True, emblem='rune', tattered=True,
-                 pauldron='block', paul=5, smear='gold', glow='gold'),
+                 pauldron='block', paul=5, smear='gold', glow='gold', sparks='gold', sigil='gold'),
     # K042 Noxen: crimson spiked plate, finned helm, layered tattered skirt, short blade, blood sigil.
     'k042': Spec(armor='crimson', trim='gold', cloth='blood', helm='crest', crest='fins', crest_ramp='crimson',
                  weapon='darkblade', offhand='sigil', style='melee1h', cape=False, skirt='tattered',
@@ -56,7 +56,7 @@ KNIGHTS = {
                  crest_ramp='violet', weapon='crescent', style='staff', build='light', skirt='jag',
                  skirt_cloth='violet', skirt_len=0.95, tabard=True, tab_cloth='purple', tab_len=14,
                  tab_trim=True, emblem='rune', pauldron='spiked', spike_ramp='violet', tattered=True,
-                 glow='purple', smear='violet'),
+                 glow='purple', smear='violet', cape_trim=True, sparks='purple', sigil='purple', sigil_shape='ring'),
     # K043 Vorren: dark spiked plate, ridged helm with teal eyes, tattered skirt, steel greatsword, ghost wisps.
     'k043': Spec(armor='dark_plate', trim='steel_w', cloth='cloth_dk', helm='crest', crest='ridge',
                  crest_ramp='dark_plate', eyes='teal', weapon='greatsword', blade='steel_w', style='melee2h',
@@ -258,42 +258,42 @@ KNIGHTS = {
     'k061': Spec(armor='steel', trim='gold', cloth='navy', hood='navy', helm='hat', face='steel_lt', weapon='sword',
                  blade='steel_w', style='melee1h', build='light', cape_len=3, skirt='robe', skirt_cloth='navy',
                  skirt_len=0.85, tabard=True, tab_cloth='navy_cl', tab_len=14, tab_trim=True, emblem='cross',
-                 pauldron='layered', glow='cyan', smear='ice'),
+                 pauldron='layered', glow='cyan', smear='ice', plume='white_w', plume_shape='up', ornate=True, cape_trim=True, sparks='cyan'),
     # K063 Ialon: bronze plate, long sallet, teal mantle and tabard over cream rags, lantern crook.
     'k063': Spec(armor='bronze', trim='gold', cloth='teal_dk', helm='sallet', weapon='crook', style='staff',
                  build='light', cape=False, mantle='teal_dk', scarf=True, skirt='tattered', skirt_cloth='cream',
                  skirt_len=0.85, tabard=True, tab_cloth='teal_dk', tab_len=14, tab_trim=True, emblem='cross',
-                 glow='cyan', smear='ice'),
+                 glow='cyan', smear='ice', ornate=True, sparks='cyan'),
     # K065 Ulthar: rust-dark plate, olive hood with yellow eyes in the dark, olive rags, an eldritch tome.
     'k065': Spec(armor='rust_dk', trim='bronze', cloth='moss_cl', hood='moss_cl', helm='hood', eyes='gold',
                  weapon='tome', style='staff', build='heavy', cape_len=4, tattered=True, skirt='tattered',
                  skirt_cloth='moss_cl', skirt_len=0.7, tabard=True, tab_cloth='rust_cl', tab_len=14, emblem='rune',
-                 pauldron='layered', glow='gold', smear='gold'),
+                 pauldron='layered', glow='gold', smear='gold', sparks='gold'),
     # K066 Temrin: bronze plate, sallet, crimson robes with a gear, clock-faced round shield, hourglass staff.
     'k066': Spec(armor='bronze', trim='gold', cloth='blood', helm='sallet', weapon='hourglass', offhand='round',
                  shield_face='gold', shield_rim='bronze', style='shield', cape_len=3, skirt='robe', skirt_cloth='blood',
                  skirt_len=0.9, tabard=True, tab_cloth='blood', tab_len=14, tab_trim=True, emblem='sun',
-                 pauldron='layered', glow='gold', smear='gold'),
+                 pauldron='layered', glow='gold', smear='gold', ornate=True, cape_trim=True, sparks='gold', sigil='gold', sigil_shape='clock'),
     # K067 Vesrin: heavy gunmetal plate, crested helm, ochre rags, a gravity orb in the gauntlet.
     'k067': Spec(armor='gunmetal', trim='gold', cloth='ochre', helm='crest', crest='ridge', crest_ramp='gunmetal',
                  weapon='gravorb', style='melee1h', build='heavy', cape_len=3, tattered=True, skirt='tattered',
                  skirt_cloth='ochre', skirt_len=0.6, tabard=True, tab_cloth='ochre', tab_len=13, emblem='sun',
-                 pauldron='block', paul=6, glow='purple', smear='violet'),
+                 pauldron='block', paul=6, glow='purple', smear='violet', sparks='purple'),
     # K068 Nohema: black plate, crescent-finned helm, violet rags, a void spear.
     'k068': Spec(armor='dark_plate', helm_ramp='gunmetal', trim='violet_br', cloth='abyss_v', helm='crest', crest='fins',
                  crest_ramp='gunmetal', weapon='spear', haft='gunmetal', style='melee1h', build='light', cape_len=4,
                  tattered=True, skirt='tattered', skirt_cloth='abyss_v', skirt_len=0.7, pauldron='spiked',
-                 spike_ramp='gunmetal', glow='purple', smear='violet'),
+                 spike_ramp='gunmetal', glow='purple', smear='violet', cape_trim=True, sparks='purple'),
     # K069 Rifel: pale plate, round sallet, red mantle, cream tabard; a teal rift sigil in the off hand.
     'k069': Spec(armor='steel_w', trim='gold', cloth='rust_cl', helm='sallet', weapon='shortsword', offhand='sigil',
                  style='melee1h', cape_len=2, mantle='rust_cl', tattered=True, skirt='tattered', skirt_cloth='cream',
                  skirt_len=0.8, tabard=True, tab_cloth='cream', tab_len=15, emblem='cross', pauldron='layered',
-                 glow='teal', smear='teal'),
+                 glow='teal', smear='teal', sparks='teal', sigil='teal'),
     # K070 Elyth: teal robes trimmed gold, closed helm under a gold halo, a thread-trailing fate needle.
     'k070': Spec(armor='steel', trim='gold', cloth='teal_dk', helm='sallet', halo='gold', weapon='needle',
                  style='melee1h', build='light', cape=False, skirt='robe', skirt_cloth='teal_dk', skirt_len=1.0,
                  tabard=True, tab_cloth='teal_dk', tab_len=15, tab_trim=True, emblem='cross', mantle='teal_dk',
-                 glow='gold', smear='gold'),
+                 glow='gold', smear='gold', halo_back=True, ornate=True, sparks='gold'),
     # ---- Elemental family (K051-K060)
     # K051 Ignara: copper plate, armet with a flame-red plume, red cape, a burning sabre.
     'k051': Spec(armor='bronze', trim='gold', cloth='blood', helm='armet', plume='lava', plume_shape='back', weapon='sabre',
