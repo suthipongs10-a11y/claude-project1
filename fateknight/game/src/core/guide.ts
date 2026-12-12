@@ -219,6 +219,10 @@ export function pvpLines(classId: string): string[] {
   if (k.offHand) out.push('ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) ส่วนเกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ');
   const G = PVP_RULES.gearHp;
   if (G.lo !== 1 || G.hi !== 1) out.push(`HP ที่อุปกรณ์และโบนัสเพิ่มจากตัวอัศวิน นับ ${pc(G.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${pc(G.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`);
+  const R = PVP_RULES, front = c.role === 'Tank' || c.family === 'guardian';
+  if (front && R.penCap < 0.8 && R.penFront) out.push(`แนวหน้า: เกราะ/ต้านเวทโดนเจาะได้ไม่เกิน ${pc(R.penCap)} (หอคอย 80%)`);
+  if (front && (R.ward.res || R.ward.cap)) out.push(`แนวหน้า: ต้านเวทนับ ${pc(1 + R.ward.res)} นับได้ถึง ${CAPS.def + R.ward.cap}`);
+  if (front && (R.wall.lane || R.wall.field)) out.push(`ขบวนโล่: ทีมที่มีแนวหน้าตั้งแต่ ${R.wall.min} ตัว ตีแรงขึ้น เลน ${pc(R.wall.lane)} ลาน ${pc(R.wall.field)} ต่อแนวหน้า 1 ตัวตั้งแต่ตัวที่ ${R.wall.min}`);
   if (HEFT.per && (c.role === 'Tank' || c.family === 'guardian' || c.role === 'Support')) out.push(`น้ำหนักเกราะ: เกราะ/ต้านเวทส่วนที่เกิน ${CAPS.def} ลดแรงคริติคอลที่โดน (ทุก ${HEFT.per} ลด 100% สูงสุด ${pc(HEFT.max)})`);
   if (CAPS.critDmg < 9 && c.role === 'DPS') out.push(`คริติคอลแรงขึ้นจากอุปกรณ์และโบนัสได้ไม่เกิน +${pc(CAPS.critDmg)} (คริติคอลตีได้ไม่เกิน ${pc(1.5 + CAPS.critDmg)})`);
   const M = PVP_RULES.mend;

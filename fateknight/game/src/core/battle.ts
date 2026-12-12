@@ -129,8 +129,8 @@ export const PVP_RULES = {
   tempo: { hp: 0.2, keep: true },
   /** the most armour / resist penetration a blow can have in PvP (the tower and quests: 0.8); with `penFront`, only
    *  on a front-liner (a knight that taunts), every other target keeps 0.8 */
-  penCap: 0.8,
-  penFront: false,
+  penCap: 0.5,
+  penFront: true,
   /** a front-liner's (a knight that taunts) resist in PvP: worth 1 + `res` of itself, and counted up to CAPS.def +
    *  `cap` instead of CAPS.def */
   ward: { res: 0, cap: 0 },

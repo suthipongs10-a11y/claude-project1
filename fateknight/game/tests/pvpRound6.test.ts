@@ -12,6 +12,7 @@ import { createDuel } from '../src/core/field/duel';
 import { rollKnight } from '../src/core/knight';
 import { Rng, seedState } from '../src/core/rng';
 import { createSpar } from '../src/core/spar';
+import { pvpLines } from '../src/core/guide';
 
 function team(ids: string[], seed = 'r6', level = 60): PartyMember[] {
   const r = new Rng(seedState(seed));
@@ -98,3 +99,19 @@ describe('the phalanx (wall)', () => {
   });
 });
 
+describe('what round 6 ships', () => {
+  it('the front-liner penetration cap is on; the resist and phalanx knobs stay off (measured, not adopted)', () => {
+    expect(PVP_RULES.penCap).toBeLessThan(0.8);
+    expect(PVP_RULES.penFront).toBe(true);
+    expect(PVP_RULES.ward).toEqual({ res: 0, cap: 0 });
+    expect(PVP_RULES.wall.lane).toBe(0);
+    expect(PVP_RULES.wall.field).toBe(0);
+    expect(PVP_RULES.bulk).toBe(0);
+    expect(PVP_RULES.grind.per).toBe(0);
+  });
+
+  it('the knight guide names the cap on front-liners only', () => {
+    expect(pvpLines('K003').some(l => l.includes('โดนเจาะได้ไม่เกิน'))).toBe(true);
+    expect(pvpLines('K001').some(l => l.includes('โดนเจาะได้ไม่เกิน'))).toBe(false);
+  });
+});

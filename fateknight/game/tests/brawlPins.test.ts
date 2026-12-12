@@ -65,8 +65,9 @@ export function brawlPinRuns(): Record<string, string> {
 const PINNED: Record<string, string> = {
   'escort-convoy-0': 'win/6398/babbd53a', 'escort-convoy-3': 'loss/5471/1872d36a', 'escort-hold-0': 'win/4357/2c0d339', 'escort-hold-3': 'loss/5623/96347fb8',
   // re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md) and again with round 2 (family tools, spell riders,
-  // per-class PvP tuning): only the PvP / spar fights moved
-  'tourney-900-1000': 'loss/1916/12864a48', 'tourney-1300-1250': 'win/2888/e9bf4003', 'tourney-1700-1900': 'loss/1202/20fcc991',
+  // per-class PvP tuning): only the PvP / spar fights moved. Round 6 (front-liner penetration cap): tourney-1300-1250
+  // moved (still a win)
+  'tourney-900-1000': 'loss/1916/12864a48', 'tourney-1300-1250': 'win/2889/a275cbc0', 'tourney-1700-1900': 'loss/1202/20fcc991',
   trial: 'win/11844/d6ea803',
 };
 
