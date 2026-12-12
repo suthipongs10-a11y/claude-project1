@@ -564,6 +564,33 @@ export const MIGRATIONS: string[] = [
     detail      TEXT
   );
   `,
+  // 11: กล่องจดหมาย (src/mail.ts, docs/MARKET_TH.md): every delivery from the market and the hire board, and the team's
+  // system mail, waits here until the player claims it. Unclaimed attachments of expired mail go to a sink (src/econ.ts).
+  // Faucets: value that enters circulation from outside a profile (admin mail, a hired writ's reward), counted so the
+  // books still balance: profiles + open holds + unclaimed mail + sinks - faucets is constant. Additive only.
+  `
+  CREATE TABLE mail (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id  TEXT NOT NULL,
+    ts          INTEGER NOT NULL,
+    kind        TEXT NOT NULL,                   -- system | market_* | order_* | hire_*
+    title       TEXT NOT NULL,
+    body        TEXT NOT NULL,
+    assets      TEXT,                            -- JSON {res, items, stones, rarityStones}; null = a notice
+    writ        TEXT,                            -- JSON writ handed back to its owner (hire board); never shown raw
+    ref         TEXT,                            -- listing / order / job / admin action it came from
+    read_at     INTEGER,
+    claimed_at  INTEGER,
+    expires_at  INTEGER NOT NULL,
+    expired_at  INTEGER                          -- set when the expiry sweep moved the attachments to the sink
+  );
+  CREATE INDEX mail_account ON mail(account_id, id);
+  CREATE INDEX mail_due ON mail(expires_at) WHERE claimed_at IS NULL AND expired_at IS NULL;
+  CREATE TABLE faucets (
+    name        TEXT PRIMARY KEY,
+    assets      TEXT NOT NULL                    -- JSON {res, items, stones, rarityStones} (items: count only)
+  );
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

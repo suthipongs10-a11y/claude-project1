@@ -10,6 +10,7 @@ import { accountInfo, ban, unban } from './adminOps.js';
 import { addMessage, cleanBody, thread } from './support.js';
 import { nameOf } from './social.js';
 import { hashTransferCode, newTransferCode, normaliseTransferCode } from './tokens.js';
+import { ADMIN_MAIL_RES, adminSendMail } from './mail.js';
 
 const DAY = 86_400_000;
 const ACC = /^a_[A-Za-z0-9_-]{4,80}$/;
@@ -167,6 +168,24 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
     const m = addMessage(db, id, 'out', body, req.account!.id);
     logAdmin(db, req.account!.id, 'support_reply', id, { id: m.id });
     return reply.code(201).send({ message: m });
+  });
+
+  /** จดหมายระบบ: text (+ optional resources: a faucet, written to the ledger and the 'admin_mail' faucet) to one account or all */
+  app.post('/api/v1/admin/mail', {
+    ...pre, schema: { body: { type: 'object', required: ['to', 'title', 'body'], additionalProperties: false, properties: {
+      to: { type: 'string', maxLength: 90 }, title: { type: 'string', minLength: 1, maxLength: 120 }, body: { type: 'string', maxLength: 2000 },
+      res: { type: 'object', additionalProperties: { type: 'integer', minimum: 0, maximum: 1_000_000_000 } } } } },
+  }, async (req, reply) => {
+    const b = req.body as { to: string; title: string; body: string; res?: Record<string, number> };
+    if (b.to !== 'all' && !(ACC.test(b.to) && db.prepare('SELECT 1 FROM accounts WHERE id = ?').get(b.to))) return reply.code(404).send(noAcc);
+    const title = cleanBody(b.title), body = cleanBody(b.body) ?? '';
+    if (!title) return reply.code(400).send({ error: 'bad_request', message: 'ต้องมีหัวเรื่อง' });
+    for (const k of Object.keys(b.res ?? {})) if (!(ADMIN_MAIL_RES as readonly string[]).includes(k)) return reply.code(400).send({ error: 'bad_request', message: `แนบ ${k} ไม่ได้` });
+    try {
+      const r = adminSendMail(db, req.account!.id, { to: b.to, title, body, res: b.res });
+      logAdmin(db, req.account!.id, 'mail', b.to === 'all' ? undefined : b.to, { to: b.to, title, res: b.res ?? {}, sent: r.sent, faucet: r.faucet.res });
+      return reply.code(201).send({ ok: true, ...r });
+    } catch (e) { return reply.code(400).send({ error: 'bad_request', message: (e as Error).message }); }
   });
 
   app.get('/api/v1/admin/log', pre, async () => ({ rows: db.prepare('SELECT id, ts, admin_id, action, target, detail FROM admin_log ORDER BY id DESC LIMIT 200').all() }));

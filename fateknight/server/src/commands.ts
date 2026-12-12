@@ -20,6 +20,7 @@ import { TOURNEY_COMMANDS } from './tourney.js';
 import { BRAWL_COMMANDS } from './brawl.js';
 import { SWEEP_COMMANDS } from './sweep.js';
 import { GUILD_COMMANDS } from './guild.js';
+import { MAIL_COMMANDS } from './mail.js';
 import { battleClaim } from './schema.js';
 
 export interface CmdCtx {
@@ -33,6 +34,8 @@ export interface CmdCtx {
   signal: (kind: SignalKind, detail: unknown) => void;
   /** what the command's `pre` step returned (run outside the transaction) */
   pre?: unknown;
+  /** HMAC of the request's IP (the market's same-IP signal) */
+  ipHash?: string;
 }
 /** what a `pre` step may use: runs before the transaction (e.g. re-simulating an arena fight on the worker pool) */
 export interface PreCtx { db: DB; account: string; now: number; verify: (s: BattleState) => Promise<BattleState> }
@@ -214,6 +217,8 @@ export const COMMANDS: Record<string, CmdDef> = {
   ...SWEEP_COMMANDS,
   // กิลด์ and ศึกชิงปราสาท (src/guild.ts)
   ...GUILD_COMMANDS,
+  // กล่องจดหมาย (src/mail.ts)
+  ...MAIL_COMMANDS,
 };
 
 /** during a climb the UI shows only the run screen: these are the only commands it can send */

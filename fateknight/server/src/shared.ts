@@ -36,6 +36,7 @@ export { CLASSES } from '../../game/src/core/data';
 export { AWAKEN_MAX } from '../../game/src/core/awakening';
 export type { Profile, KnightRec, Result, Resources } from '../../game/src/game/profile';
 export type { Item } from '../../game/src/core/items';
+export type { Writ, PublicWrit, QuestReport } from '../../game/src/game/quests';
 export type { BattleState } from '../../game/src/core/battle';
 export type { ArenaSnap, MatchInit, OppCard, LogRow, BoardRow, ArenaView, FightResult } from '../../game/src/core/arena';
 export type { ArenaRet, Sheet } from '../../game/src/game/arena';

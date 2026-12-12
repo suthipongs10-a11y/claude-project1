@@ -171,7 +171,7 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
     }
 
     // the command runs in a savepoint: a refusal also undoes what it wrote outside the profile (arena tables)
-    const ctx: CmdCtx = { now, final, db, account: inp.account, pre, signal: (kind, detail) => signal(db, kind, { account: inp.account, ipHash: inp.ipHash, detail }) };
+    const ctx: CmdCtx = { now, final, db, account: inp.account, pre, ipHash: inp.ipHash, signal: (kind, detail) => signal(db, kind, { account: inp.account, ipHash: inp.ipHash, detail }) };
     let out: Outcome;
     try {
       const floorBefore = p.run?.battle?.floor;

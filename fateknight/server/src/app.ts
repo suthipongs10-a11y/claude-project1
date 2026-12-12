@@ -3,6 +3,8 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import { registerSupport } from './support.js';
 import { registerAdminApi } from './adminApi.js';
+import { registerMail } from './mail.js';
+import { economyHousekeeping } from './economy.js';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import type { Config } from './config.js';
@@ -147,6 +149,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
 
   registerAuth(app, db, cfg);
   registerSupport(app, db);
+  registerMail(app, db);
   registerAdminApi(app, db, cfg);
   registerSave(app, db, cfg);
   registerState(app, db, cfg, engine, ipHashOf as never);
@@ -164,6 +167,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
     socialHousekeeping(db, now); // chat retention (500 / 7 days): also nightly in backup --prune; cheap indexed deletes
     db.prepare('DELETE FROM transfer_codes WHERE expires_at < ?').run(now - 7 * 86_400_000);
     db.prepare('DELETE FROM idempotency WHERE created_at < ?').run(now - cfg.idempotencyKeepHours * 3_600_000);
+    economyHousekeeping(db, now); // expired mail / listings / orders / hire jobs (src/econ.ts)
   };
   const timer = setInterval(sweep, 900_000);
   timer.unref();
