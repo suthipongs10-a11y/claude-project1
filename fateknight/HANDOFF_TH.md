@@ -245,7 +245,8 @@ health ต้องตอบ "version":"<เลขรุ่น>"
 - วิธีทำ: ตัว pixel วาดจากโค้ด (`art/characters.py` = สเปกรายตัว, `art/rig.py` = มุมข้าง, `art/iso.py` + `art/iso_head.py` = มุมเฉียงหน้า/หลัง) หน้าอัญเชิญใช้มุมเฉียงหน้า (`_f`) เพิ่มชิ้นส่วนใหม่เป็นตัวเลือกใน `Spec` เท่านั้น ค่าเริ่มต้นต้องไม่เปลี่ยนตัวอื่น
 - ชิ้นส่วนที่เพิ่มแล้ว: `ornate` (ขอบทอง รอยต่อเกราะ แสงเงา 3 ระดับ), `cape_trim`, `halo_back`, `tslit` (หมวก armet ช่องตา T + สัน), `sigil` + `sigil_shape` (hex/clock/ring หลังตัว), `sparks` (ประกาย), `rest_fh`, อาวุธ `scalestaff` `bellstaff` `infinitystaff` (คทายาว ถือข้างตัวในมุมเฉียง ดู `TALL`), ตรา `order`, สี `champagne` `parchment`, `Canvas.add_underlay`
 - สร้างไฟล์: `python3 art/build_all.py --only knight_k172_base` แล้ว `--faces --only knight_k172_base` แล้วรัน `portrait_atlas.build()` ตรวจด้วย `tests/sheets.test.ts`
-- สถานะ: ตระกูลตำนาน K171–K180 — K172 ทำละเอียดแล้ว อีก 9 ตัวได้แค่รอบเบา (ออร่า ขอบ คทาใหม่ของ K174/K179) **ยังต้องทำละเอียดทีละตัวเทียบการ์ด** จากนั้นทำตระกูลอื่นต่อ ภาพอยู่ที่ `docs/shots/k172_pixel_before_after.png`, `docs/shots/mythical_pixel_pass1.png`
+- เพิ่มรอบ 2: หัวผมยาว `helm='hair'` (+ `hair` `laurel` `blind`), ลายขน `shaggy` + สี `pelt`, `flank` (ถือคทาข้างตัวในมุมเฉียง)
+- สถานะ: ตระกูลตำนาน K171–K180 — ทำละเอียดแล้ว: K172 K173 K175 K176 K179 / **ยังเป็นรอบเบา ต้องทำต่อ: K171 K174 K177 K178 K180** จากนั้นทำตระกูลอื่นต่อ (เจ้าของตอบ "โอเคร ครับ ตามนี้เลย" กับแผนทำทีละตระกูล ส่งภาพทีละชุด) ภาพอยู่ที่ `docs/shots/k172_pixel_before_after.png`, `docs/shots/mythical_pixel_pass2.png`
 - ยังไม่ได้แพ็กรุ่น และยังไม่ได้ดูในหน้าอัญเชิญ/ฉากต่อสู้จริงของบิลด์ทดสอบ
 
 ### งานเทคนิคที่ยังเปิด

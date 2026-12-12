@@ -478,6 +478,36 @@ def _hood(h: Head, put):
     return eyes
 
 
+HAIRCAP = [(-7.8, 3.0, 3.2, -0.4), (-6.2, 5.5, 5.7, -0.3), (-2, 6.5, 6.7, -0.4), (3, 6.3, 6.1, -1.0), (6.5, 5.0, 4.6, -1.4)]
+HAIRFALL = [(3, 6.0, 3.4, -3.2), (9, 6.2, 3.0, -4.2), (15, 5.6, 2.6, -4.8), (21, 4.4, 2.0, -5.2), (23.5, 2.6, 1.4, -5.2)]
+
+
+def hair_fall(R, cv, c, ang):
+    """long hair down the back (helm='hair'): drawn under the torso in the front view, over it in the back view"""
+    h = Head(R, cv, c, ang)
+    hr = RAMPS[h.s.hair or 'white_w']
+    h.shell(HAIRFALL, hr, darken=1 if R.front else 0)
+    if not R.front:
+        for a in (150, 180, 210):
+            h.ridge(HAIRFALL, a, 4, 21, flat=hr[1], grow=0.2)
+
+
+def _hair(h: Head, put):
+    s = h.s
+    hr = RAMPS[s.hair or 'white_w']
+    h.shell(HAIRCAP, hr)
+    _open_face(h, FACE, 44, -2.6, 6.0)
+    if s.blind:
+        h.band(FACE, -0.4, -60, 60, ramp=RAMPS[s.blind], grow=0.6, width=2)
+    else:
+        h.dots(FACE, [(-18, 0), (18, 0)], grow=0.5)
+    h.band(HAIRCAP, -2.9, -50, 50, flat=hr[1], grow=0.3)   # fringe shadow
+    if s.laurel:
+        h.band(HAIRCAP, -4.2, flat=RAMPS[s.trim][2], grow=0.5)
+        h.dots(HAIRCAP, [(a, -5.6) for a in range(-150, 181, 30)], flat=RAMPS[s.trim][3], grow=0.7)
+    return None
+
+
 def _hat(h: Head, put):
     s = h.s
     cv = h.cv
@@ -747,5 +777,5 @@ _HELMS = {
     'bucket': _bucket, 'armet': _armet, 'crest': _armet, 'block': _block, 'kettle': _kettle,
     'hood': _hood, 'mage': _hood, 'hat': _hat, 'bandana': _hat, 'kabuto': _kabuto, 'kasa': _kasa,
     'drake': _drake, 'beast': _beast, 'sallet': _sallet, 'skull': _skull, 'skull_helm': _skull_helm,
-    'headless': _headless,
+    'headless': _headless, 'hair': _hair,
 }

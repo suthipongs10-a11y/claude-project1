@@ -171,6 +171,11 @@ class Spec:
     sigil: str | None = None         # glow key of a faint sigil standing behind the body
     sigil_shape: str = 'hex'         # hex | clock (ring with twelve ticks) | ring
     sparks: str | None = None        # glow key of a few twinkles drifting round the body
+    shaggy: bool = False             # cape, skirt and mantle are a shaggy pelt (tufted texture)
+    hair: str | None = None          # helm='hair': bare head with long hair of this ramp falling down the back
+    laurel: bool = False             # helm='hair': a gilded laurel band round the brow
+    blind: str | None = None         # helm='hair': a cloth band of this ramp across the eyes
+    flank: bool = False              # 3/4 views: an upright staff is carried at the flank, clear of the face
     rest_fh: tuple | None = None     # front-hand rest position (a tall staff planted clear of the body)
     orbit: str | None = None         # glow key of a tilted orbit ring around the body with a circling mote
     # ---- mounted-family parts ----
@@ -338,7 +343,7 @@ class Rig:
                     t = i / 3
                     cx = hip[0] - (10 + sw + ext) * S + t * (7 + ext * 0.5) * S
                     d.polygon([P(cx, bottom + 2), P(cx + 2 * S, bottom - 3 * S), P(cx + 3 * S, bottom + 2)], fill=0)
-            cv.tex = 'stars' if s.starry else None
+            cv.tex = 'stars' if s.starry else ('fur' if s.shaggy else None)
             cv.add(im, RAMPS[s.cape_cloth or s.cloth], darken=1)
             cv.tex = None
             if s.cape_trim:
@@ -566,7 +571,7 @@ class Rig:
                 d.point([(x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)], fill=1)
                 cv.add(im, None, flat=tr[2])
                 im, d = cv.new(); d.point([(x, y)], fill=1); cv.add(im, None, flat=tr[3])
-            cv.tex = 'stars' if s.starry else None
+            cv.tex = 'stars' if s.starry else ('fur' if s.shaggy else None)
             if s.skirt:
                 self._skirt(cv, T, k, ankles)
             if s.tabard and s.cloth:
@@ -580,7 +585,9 @@ class Rig:
             if s.mantle:
                 im, d = cv.new()
                 poly(d, [T(-6.5 * k, 15.5), T(3.5 * k, 16), T(6 * k, 12), T(4 * k, 8.5), T(-1, 8), T(-7 * k, 9.5)])
+                cv.tex = 'fur' if s.shaggy else None
                 cv.add(im, RAMPS[s.mantle], sep=True)
+                cv.tex = None
                 if s.emblem and not s.tabard:
                     self._emblem(cv, T(0.5 * k, 11.5), s.emblem, 0.8)
 
@@ -2529,6 +2536,34 @@ class Rig:
             d.line([P(*p) for p in sc([(4, -1), (7, -1)])], fill=1, width=1)
             cv.add(im, None, flat=DARK)
             eyes = [(5, -1), (6, -1)]
+        elif s.helm == 'hair':
+            # bare head: long hair falling down the back, a face in profile, an optional laurel / blindfold
+            hr = RAMPS[s.hair or 'white_w']
+            fr = RAMPS[s.face or 'skin']
+            im, d = cv.new()
+            poly(d, sc([(-6, -5), (-3, -8), (3, -8.5), (6, -6), (6, -3), (2, -3), (1, 3), (-1, 8), (-2, 14), (-4, 21),
+                        (-8, 23), (-10, 14), (-9, 3)]))
+            cv.add(im, hr, sep=True)
+            im, d = cv.new()
+            poly(d, sc([(1.5, -3), (6, -3), (7, 1), (6, 4), (4, 6.5), (1.5, 6)]))
+            cv.add(im, fr, sep=True)
+            im, d = cv.new()   # strands
+            for a, b in (((-4, -2), (-6, 12)), ((-1, 0), (-4, 16))):
+                d.line([P(*p) for p in sc([a, b])], fill=1, width=1)
+            cv.add(im, None, flat=hr[1])
+            if s.blind:
+                im, d = cv.new()
+                d.line([P(*p) for p in sc([(-6, 0), (7, 0)])], fill=1, width=max(2, int(2 * S)))
+                cv.add(im, RAMPS[s.blind], rim=False)
+            else:
+                im, d = cv.new(); d.point(P(*sc([(5, 0)])[0]), fill=1); cv.add(im, None, flat=DARK)
+            if s.laurel:
+                im, d = cv.new()
+                d.line([P(*p) for p in sc([(-6, -4), (0, -5), (6, -4)])], fill=1, width=1)
+                for x, y in ((-4, -6), (-1, -7), (2, -7), (5, -6)):
+                    d.point(P(*sc([(x, y)])[0]), fill=1)
+                cv.add(im, None, flat=RAMPS[s.trim][3])
+            eyes = None
         elif s.helm in ('hood', 'mage'):
             if s.helm == 'mage':
                 im, d = cv.new()

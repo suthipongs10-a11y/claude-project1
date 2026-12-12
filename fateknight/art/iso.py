@@ -371,6 +371,9 @@ class IsoRig(Rig):
         op(0.0, lambda: self._torso(cv, T, T3, pose, k, SHW))
         # ---------------- head ----------------
         op(0.5, lambda: self._head(cv, head, hang, pose))
+        if s.helm == 'hair':
+            from iso_head import hair_fall
+            op(-0.1 if self.front else 0.6, lambda: hair_fall(self, cv, head, hang))
 
         # ---------------- arms ----------------
         shp = T(0, 12.5)
@@ -399,7 +402,7 @@ class IsoRig(Rig):
         elif s.offhand in SHIELDS:
             wf_ = SHW * 0.95
         self.tall_up = 0.0
-        if s.weapon in TALL:
+        if s.weapon in TALL or s.flank:
             # a tall staff held upright is carried out at the flank, clear of the body, and its cross-beam
             # turns across the view (see _arm); as it tips into a strike it comes back to the sagittal plane
             self.tall_up = max(0.0, min(1.0, 1.4 - abs(pose['wa'] + 93) / 22))
@@ -750,7 +753,7 @@ class IsoRig(Rig):
             im, d = cv.new(); disc(d, c1, 2.6 * S); cv.add(im, RAMPS[s.trim], sep=True)
             im, d = cv.new(); disc(d, c1, 1.6 * S); cv.add_overlay(im, GLOW[s.core][1])
             im, d = cv.new(); disc(d, c1, 0.7 * S); cv.add_overlay(im, GLOW[s.core][2])
-        cv.tex = 'stars' if s.starry else None
+        cv.tex = 'stars' if s.starry else ('fur' if s.shaggy else None)
         if s.tabard and s.cloth and (self.front or not (s.cape and s.cloth)):
             self._tabard_iso(cv, T3, rings, k)
         cv.tex = None
@@ -844,7 +847,10 @@ class IsoRig(Rig):
         s, S = self.s, self.S
         rings = [(8.5, SHW + 2.2, 5.6 * k, 0.1), (12, SHW + 2.6, 5.4 * k, 0.1), (15.5, 5.0 * k, 3.6 * k, -0.3),
                  (16.3, 3.2, 2.6, -0.3)]
-        im, d = cv.new(); self._stack(d, rings); cv.add(im, RAMPS[s.mantle], sep=True)
+        im, d = cv.new(); self._stack(d, rings)
+        cv.tex = 'fur' if s.shaggy else None
+        cv.add(im, RAMPS[s.mantle], sep=True)
+        cv.tex = None
         im, d = cv.new()
         for a in ((-50, -15, 20, 55) if self.front else (130, 165, 200, 235)):
             if self.vis(a, 0.2):
@@ -890,7 +896,7 @@ class IsoRig(Rig):
             for i in range(4):
                 q = grid[-1][1 + i * (cols - 2) // 4]
                 d.polygon([P(q[0] - 1.5 * S, q[1] + 2), P(q[0], q[1] - 3 * S), P(q[0] + 1.5 * S, q[1] + 2)], fill=0)
-        cv.tex = 'stars' if s.starry else None
+        cv.tex = 'stars' if s.starry else ('fur' if s.shaggy else None)
         ramp = RAMPS[s.cape_cloth or s.cloth]
         cv.add(im, ramp, darken=1 if self.front else 0, sep=True)
         cv.tex = None

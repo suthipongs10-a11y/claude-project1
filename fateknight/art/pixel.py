@@ -46,6 +46,7 @@ RAMPS: dict[str, list[str]] = {
     'steel_w':   ['#26242b', '#4d4950', '#86808a', '#d2cbcc'],   # warm steel plate
     'pale':      ['#3e3430', '#7d6a5e', '#bea893', '#efe0c8'],   # cream-white plate (shield knight)
     'cream':     ['#4a4034', '#8a7c66', '#cbbd9f', '#f2e8d2'],   # robes / sashes
+    'pelt':      ['#2b1a0f', '#573a20', '#8a6238', '#bd9460'],   # shaggy brown hide (primordial cloak)
     'champagne': ['#4b2f17', '#9c6f3a', '#deb679', '#fff2cc'],   # pale-gold ceremonial plate (order knight)
     'parchment': ['#523c22', '#9a7b4b', '#d8bd88', '#f6e7bd'],   # warm cream cape with a gold cast
     'white_w':   ['#5e5246', '#a8977f', '#e2d5bc', '#fff8ea'],   # warm white tabard
@@ -280,6 +281,14 @@ def shade(p: Part) -> np.ndarray:
         inner = m & shifted(m, -1, 0) & shifted(m, 1, 0) & shifted(m, 0, -1) & shifted(m, 0, 1)
         pat = ((yy % 3) == 0) & (((xx + (yy // 3) * 2) % 4) == 0) | ((yy % 3) == 1) & (((xx + (yy // 3) * 2) % 4) == 1)
         out[inner & pat & ~hi] = tone(1)
+    if p.tex == 'fur':
+        # shaggy pelt: short dark tufts, staggered
+        yy, xx = np.mgrid[0:h, 0:w]
+        inner = m & shifted(m, -1, 0) & shifted(m, 0, -1)
+        tuft = ((xx * 3 + yy * 5) % 11) == 0
+        out[inner & (tuft | shifted(tuft, -1, 0)) & ~hi] = tone(1)
+        lite = ((xx * 5 + yy * 3) % 13) == 0
+        out[inner & lite & ~hi] = tone(3)
     if p.tex == 'stars':
         # night-sky cloth: scattered single-pixel stars (and a few 4-point twinkles) in the light tone
         yy, xx = np.mgrid[0:h, 0:w]

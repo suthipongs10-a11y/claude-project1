@@ -790,27 +790,26 @@ KNIGHTS = {
                  tab_trim=True, emblem='order', pauldron='layered', paul=5.5, ornate=True, sigil='gold',
                  sparks='gold', rest_fh=(13, 6), glow='gold', smear='gold'),
     # K173 Genevra: laurel-crowned genesis maiden, cream and green robes, a seed-of-life orb staff.
-    'k173': Spec(armor='white_w', trim='gold', cloth='forest', hood='white_w', helm='hood', face='skin', crown=True,
+    'k173': Spec(armor='white_w', trim='gold_lt', cloth='forest', helm='hair', hair='white_w', laurel=True, face='skin', mantle='forest',
                  weapon='orbstaff', style='staff', build='light', cape_len=4, tattered=True, skirt='robe',
                  skirt_cloth='cream', skirt_len=1.0, tabard=True, tab_cloth='forest', tab_len=15, tab_trim=True,
                  emblem='sun', wisps='green', glow='green', smear='green',
-                 cape_trim=True, sparks='green', sigil='green', sigil_shape='ring'),
+                 cape_trim=True, sparks='green', flank=True, sigil='green', sigil_shape='ring'),
     # K174 Vorlach: rust-red doom plate, crowned great helm, a tolling apocalypse censer, ragged red cloak.
     'k174': Spec(armor='rust', helm_ramp='rust', trim='bronze', cloth='blood', helm='great', crown=True,
                  weapon='bellstaff', haft='bronze', style='staff', cape_len=5, tattered=True, skirt='tattered', skirt_cloth='blood',
                  skirt_len=0.7, pauldron='spiked', spike_ramp='rust', eyes='red', glow='red', smear='blood',
                  ornate=True, sparks='red', sigil='red', sigil_shape='clock', rest_fh=(13, 6)),
     # K175 Primara: primordial brute in a shaggy fur cloak, flame-plumed bucket helm, a stone axe.
-    'k175': Spec(armor='ancient', helm_ramp='iron_dark', trim='bone', cloth='ochre', helm='bucket', plume='red',
-                 plume_shape='up', weapon='greataxe', blade='stone', style='melee2h', build='heavy', cape_len=3,
-                 tattered=True, mantle='ochre', skirt='tattered', skirt_cloth='ochre', skirt_len=0.6,
+    'k175': Spec(armor='bronze', helm_ramp='iron_dark', trim='bone', cloth='pelt', shaggy=True, helm='bucket', plume='red',
+                 plume_shape='up', weapon='greataxe', blade='stone', style='melee2h', build='heavy', cape_len=6,
+                 tattered=True, mantle='pelt', skirt='tattered', skirt_cloth='pelt', skirt_len=0.6,
                  pauldron='spiked', spike_ramp='bone', glow='orange', smear='fire',
                  ornate=True, sparks='orange'),
     # K176 Destara: silver duelist of fate, blue-plumed sallet, star-flecked navy cloak, a golden rapier.
-    'k176': Spec(armor='steel_w', helm_ramp='steel_w', trim='gold_lt', cloth='cosmos', helm='sallet', plume='sky',
+    'k176': Spec(armor='steel_w', helm_ramp='steel_w', trim='gold_lt', cloth='cosmos', helm='armet', grill=True, tabard=True, tab_cloth='gold', tab_len=9, tab_trim=True, plume='sky',
                  plume_shape='back', weapon='sword', blade='gold_lt', style='melee1h', build='light', starry=True,
-                 cape_len=5, tattered=True, skirt='robe', skirt_cloth='cosmos', skirt_len=0.9, scarf=True,
-                 mantle='gold', glow='gold', smear='gold',
+                 cape_len=5, tattered=True, skirt='robe', skirt_cloth='cosmos', skirt_len=0.9, pauldron='layered', glow='gold', smear='gold',
                  ornate=True, cape_trim=True, sparks='gold'),
     # K177 Rhegon: god-slayer in scarred iron, red scarf, a cracked violet-lit greatsword, crystal shards.
     'k177': Spec(armor='iron_dark', helm_ramp='iron_dark', trim='bronze', cloth='red', helm='great', grill=True,
@@ -825,7 +824,7 @@ KNIGHTS = {
                  rim='orange', eyes='orange', glow='orange', smear='fire',
                  ornate=True, sparks='orange'),
     # K179 Infinel: pearl-lilac plate, an infinity-ring staff, flowing lilac ribbons, violet motes.
-    'k179': Spec(armor='lilac', helm_ramp='white_w', trim='violet_br', cloth='lilac', helm='winged', weapon='infinitystaff',
+    'k179': Spec(armor='lilac', helm_ramp='white_w', trim='violet_br', cloth='lilac', helm='hair', hair='lilac', blind='violet_br', face='skin', weapon='infinitystaff',
                  haft='white_w', style='staff', build='light', cape_len=5, tattered=True, skirt='robe',
                  skirt_cloth='lilac', skirt_len=1.0, tabard=True, tab_cloth='violet', tab_len=15, scarf=True,
                  mantle='lilac', wisps='abyss', glow='abyss', smear='violet',
