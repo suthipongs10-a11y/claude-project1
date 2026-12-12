@@ -66,12 +66,15 @@ export function pvpToolsText(): string {
   ].join(' • ');
 }
 
-/** the PvP rules for front-liners (knights that taunt: PVP_RULES.penCap / penFront, ward, wall), only those in use */
+/** the PvP rules for front-liners (knights that taunt: PVP_RULES.penCap / penFront, ward, wall, firm, smash, aim), only those in use */
 function frontLineText(): string[] {
   const p = (x: number) => `${Math.round(x * 100)}%`, R = PVP_RULES, out: string[] = [];
   if (R.penCap < 0.8) out.push(`${R.penFront ? 'แนวหน้า (อัศวินที่ยั่วยุ)' : 'ทุกตัว'}: เกราะ/ต้านเวทโดนเจาะได้ไม่เกิน ${p(R.penCap)} (เดิม 80%)`);
   if (R.ward.res || R.ward.cap) out.push(`แนวหน้า: ต้านเวทนับ ${p(1 + R.ward.res)} นับได้ถึง ${CAPS.def + R.ward.cap}`);
   if (R.wall.lane || R.wall.field) out.push(`ขบวนโล่: ทีมที่มีแนวหน้าตั้งแต่ ${R.wall.min} ตัว ${R.wall.all ? 'ทุกตัว' : 'แนวหน้า'}ตีแรงขึ้น เลน ${p(R.wall.lane)} ลาน ${p(R.wall.field)} ต่อแนวหน้า 1 ตัวตั้งแต่ตัวที่ ${R.wall.min}`);
+  if (R.firm.min) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.firm.min} ตัว: แนวหน้าไม่โดนยั่วยุของศัตรูลาก${R.firm.seek ? ' ไม่วิ่งเข้าหาตัวที่ยั่วยุก่อน' : ''}${R.firm.pets ? ' (รวมสัตว์อัญเชิญ)' : ''} ท่าพุ่งไม่โดนขวาง${R.firm.field ? '' : ' (เฉพาะเลน)'}`);
+  if (R.smash.lane || R.smash.field) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.smash.min} ตัว: แนวหน้าตีโล่แรงขึ้น เลน ${p(R.smash.lane)} ลาน ${p(R.smash.field)} (เฉพาะส่วนที่โล่รับ เลือดหลังโล่โดนเท่าเดิม)`);
+  if (R.aim.evade < 1 || R.aim.hit) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.aim.min} ตัว: การตีกายภาพของแนวหน้าเจอการหลบหลีกของเป้าได้ไม่เกิน ${p(R.aim.evade)}${R.aim.hit ? ` และเข้าเป้าอย่างน้อย ${p(R.aim.hit)}` : ''}`);
   return out;
 }
 

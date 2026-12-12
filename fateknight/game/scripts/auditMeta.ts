@@ -369,4 +369,21 @@ async function opSearch() {
   if (o) writeFileSync(o, JSON.stringify({ stage, mode, results: results.map(x => ({ ...x, team: desc(x.team), ids: x.team.ids, ls: x.team.ls })) }));
 }
 
-if (isMainThread) void (process.argv.includes('--op') ? opSearch() : process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());
+/**
+ * Round 7: a round robin among given teams (e.g. the best of each --op start), `reps` games a side per pair.
+ *   npm run audit-meta -- --rr "K001 K002 K003 K004 K005;K012* ..." [--stage max] [--mode lane] [--reps 4]
+ */
+async function roundRobin() {
+  const stage = arg('stage', 'max'), mode = arg('mode', 'lane') as Mode, reps = Number(arg('reps', '4'));
+  const ts: T[] = arg('rr', '').split(';').filter(Boolean).map((x, i) => { const w = x.trim().split(/\s+/); return { id: `t${i}`, ids: w.map(c => c.replace('*', '')), ls: w.some(c => c.endsWith('*')) }; });
+  const m: number[][] = ts.map(() => ts.map(() => NaN));
+  for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) {
+    const [w] = await vsField(mode, stage, [ts[i]], [ts[j]], reps, `rr|${stage}|${mode}|${i}|${j}`);
+    m[i][j] = w; m[j][i] = 1 - w;
+  }
+  console.log(`# round robin — stage ${stage}, mode ${mode}, ${reps * 2} games a pair (row team's win %)\n`);
+  console.log(`| # | team | ${ts.map((_, i) => i + 1).join(' | ')} | mean |\n|---|---|${ts.map(() => '---|').join('')}---|`);
+  ts.forEach((t, i) => { const row = m[i].filter(x => !Number.isNaN(x)); console.log(`| ${i + 1} | ${desc(t)} | ${m[i].map(x => (Number.isNaN(x) ? '—' : pc(x))).join(' | ')} | ${pc(row.reduce((a, b) => a + b, 0) / row.length)}% |`); });
+}
+
+if (isMainThread) void (process.argv.includes('--rr') ? roundRobin() : process.argv.includes('--op') ? opSearch() : process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());
