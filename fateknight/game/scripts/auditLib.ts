@@ -23,7 +23,7 @@ import { createIsoPvp } from '../src/core/isoPvp';
 import { fieldTick, type FieldState } from '../src/core/field/field';
 import { createBrawl, brawlPlaces } from '../src/core/field/brawl';
 import { createGuildBattle, gwWinner, gwPrefix } from '../src/core/field/guildwar';
-import { DT, hpShare, PVP_RULES, CAPS, HEFT, CREATURE_RULES, ARCH, SPELL_RIDER, PVP_TUNE } from '../src/core/battle';
+import { DT, hpShare, PVP_RULES, CAPS, HEFT, CREATURE_RULES, ARCH, SPELL_RIDER, PVP_TUNE, PVP_SKILL_GROWTH } from '../src/core/battle';
 import { readFileSync } from 'node:fs';
 
 export type Plan = 'bruiser' | 'tank' | 'dps' | 'caster' | 'support'
@@ -242,6 +242,9 @@ export function applySets(sets: string, rules = '') {
   // --tune file.json: replace the PvP per-class table (PVP_TUNE) with the file's, in every worker
   const ti = process.argv.indexOf('--tune');
   if (ti >= 0) { for (const k of Object.keys(PVP_TUNE)) delete PVP_TUNE[k]; Object.assign(PVP_TUNE, JSON.parse(readFileSync(process.argv[ti + 1], 'utf8'))); }
+  // --growth file.json: replace the PvP skill growth table (PVP_SKILL_GROWTH) with the file's, in every worker
+  const gi = process.argv.indexOf('--growth');
+  if (gi >= 0) { for (const k of Object.keys(PVP_SKILL_GROWTH)) delete PVP_SKILL_GROWTH[k]; Object.assign(PVP_SKILL_GROWTH, JSON.parse(readFileSync(process.argv[gi + 1], 'utf8'))); }
   if (rules === 'old') {
     // the rules before the balance fix: no sudden death, no margin, no barrier / defence / stat caps, no control DR
     Object.assign(PVP_RULES, { margin: 0, startBarrier: 10, sd: { def: 0, heal: 0 }, cc: { window: 6, steps: new Array(1000).fill(1) }, ultGap: 0 });
@@ -249,7 +252,7 @@ export function applySets(sets: string, rules = '') {
   }
   for (const kv of sets.split(',').filter(Boolean)) {
     const [k0, v] = kv.split('=');
-    const roots: Record<string, unknown> = { heft: HEFT, caps: CAPS, cre: CREATURE_RULES, skill: SKILLS, minion: MINIONS, arch: ARCH, rider: SPELL_RIDER };
+    const roots: Record<string, unknown> = { heft: HEFT, caps: CAPS, cre: CREATURE_RULES, skill: SKILLS, minion: MINIONS, arch: ARCH, rider: SPELL_RIDER, sg: PVP_SKILL_GROWTH };
     const pre = Object.keys(roots).find(r => k0.startsWith(r + '.')) ?? '';
     const path = (pre ? k0.slice(pre.length + 1) : k0).split('.');
     let o = (pre ? roots[pre] : PVP_RULES) as Record<string, unknown>;

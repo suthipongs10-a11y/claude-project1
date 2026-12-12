@@ -533,10 +533,10 @@ function step(s: FieldState, ev: FieldEvent[]) {
   const bev = ev as BattleEvent[];
 
   // rage: a fight left too long tips toward the foe
-  const rageAt = f.rageAt ?? FIELD.rageAt;
+  const rageAt0 = f.rageAt ?? FIELD.rageAt, rageAt = rageAt0 - (s.ragePull ?? 0);
   const rage = s.time > rageAt ? Math.min(f.rageMax ?? 0.5, Math.floor((s.time - rageAt) / 10 + 1) * (f.rageStep ?? 0.1)) : 0;
   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
-  if (s.dealt) suddenDeath(s, s.time, rageAt, bev);
+  if (s.dealt) suddenDeath(s, s.time, rageAt0 - (s.sdPull ?? 0), bev);
 
   waves(s, rng, ev);
   zones(s, ev);

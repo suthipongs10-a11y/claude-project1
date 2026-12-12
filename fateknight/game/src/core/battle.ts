@@ -7,7 +7,7 @@
  */
 import { ENEMIES, SKILLS, CLASSES, MINIONS, type BuffId, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey, type LegendId } from './data';
 import { derive, type KnightInstance } from './knight';
-import { skillVariants } from './skilltree';
+import { skillVariants, scaleDef, lvMul } from './skilltree';
 import { Rng, seedState, type RngState } from './rng';
 
 export const DT = 1 / 60;
@@ -119,6 +119,14 @@ export const PVP_RULES = {
   /** guild battle: a boon for the whole team (ally_all: heals, shields, hastes, buffs, a legend's moonlight) reaches the
    *  caster's own squad of five, not every knight of the guild (three healers had each healed fifteen) */
   squadBoons: true,
+  /** the PvP clock by level: the rage (`rage`) and the sudden death (`sd`) start this many seconds sooner in a fight of
+   *  Lv.100 knights, straight from none at Lv.8 by the fight's mean knight level (top-end fights ran 45-48 s, and the
+   *  server re-runs every fight on one core) */
+  pull: { rage: 0, sd: 0 },
+  /** the PvP tempo by level: every knight's max HP is cut by `hp` of itself in a fight of Lv.100 knights (straight from
+   *  none at Lv.8 by the fight's mean knight level); skill barriers and regeneration are sized as before the cut
+   *  (`keep`), so only blows and heals land relatively harder: the same fight, shorter */
+  tempo: { hp: 0, keep: true },
 };
 /** the share a PvP skill heal of `u` is worth (PVP_RULES.mend, by the healer's level) */
 const mendHeal = (u: Unit) => { const M = PVP_RULES.mend; return M.healLo + (M.heal - M.healLo) * (u.lvX ?? 1); };
@@ -255,6 +263,16 @@ export const PVP_KIT: Record<string, Record<string, KitEdit>> = {
  *  guild battle). Dive blades that leap at the weakest foe live in the lane and die on the open field */
 export const PVP_MODE_TUNE: Record<string, [lane: number, field: number]> = { K157: [-0.05, 0.1], K176: [-0.08, 0.1] };
 export const PVP_TUNE_LV = [8, 100] as const;
+/**
+ * PvP skill growth by class (docs/BALANCE_AUDIT_TH.md "รอบ 5"; the owner's idea: a weak class's skill grows more as it is
+ * levelled up, a strong one's less). A class's skill and ultimate grow in two ways, its rarity (+5% skill power per
+ * rarity step, Unit.mod.skill) and its skill level (core/skilltree.ts LV_STEP, +2.5% per level); in PvP that growth is
+ * `1 + g` times as large (g = +0.5: half again; g = -0.5: half of it). Nothing else changes: the knight's HP, stats and
+ * basic attack stay; a Common knight at skill level 1 has no growth to scale. The tower and quests keep growth as it is.
+ */
+export const PVP_SKILL_GROWTH: Record<string, number> = {};
+/** a class's PvP skill growth factor `g` (PVP_SKILL_GROWTH; 0 when it has none) */
+export const pvpGrowthOf = (classId: string) => PVP_SKILL_GROWTH[classId] ?? 0;
 /** a class's tuning share at a level (0 when it has none) */
 export function pvpTuneAt(classId: string, level: number): number {
   const t = PVP_TUNE[classId];
@@ -468,6 +486,11 @@ export interface BattleState {
   /** PvP: what the fight's setup changed that the scenes say at the first tick (gear HP cut, covered back-liners) */
   startEv?: BattleEvent[];
   dealt?: Partial<Record<Side, number>>;
+  /** PvP: seconds the rage / the sudden death start sooner (PVP_RULES.pull, by the fight's mean knight level) */
+  ragePull?: number;
+  sdPull?: number;
+  /** PvP tempo (PVP_RULES.tempo): skill barriers and regeneration are this many times their share of the cut max HP */
+  hpKeep?: number;
 }
 
 export type BattleEvent =
@@ -595,7 +618,8 @@ function chooseSpot(s: BattleState, u: Unit, t: Unit, order: number): [number, n
     for (const a of s.units) {
       if (!a.alive || a === u || a === t) continue;
       const same = a.side === u.side;
-      const [ax, ay] = same && a.goal ? a.goal : [a.x, a.y];
+      const g = same ? a.goal : undefined;
+      const ax = g ? g[0] : a.x, ay = g ? g[1] : a.y;
       if (Math.abs(ax - cx) < (a.bw + u.bw) * 0.9 && Math.abs(ay - cy) < (same ? ROW_GAP * 0.9 : 16)) n++;
     }
     return n;
@@ -1253,6 +1277,22 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
         for (const [id, f] of Object.entries(fix)) { const b = skillOf(u, id); if (b) sv[id] = { ...b, effects: f(b.effects) }; }
         u.sv = sv;
       }
+      // skill growth (PVP_SKILL_GROWTH): the rarity share of skill power and each skill level's step, times 1 + g
+      const g = kit ? pvpGrowthOf(u.defId) : 0;
+      if (g) {
+        if (u.mod.skill) u.mod.skill *= 1 + g;
+        if (u.sv) {
+          const sv = { ...u.sv };
+          for (const [id, d] of Object.entries(sv)) {
+            const sl = d.variant?.lv ?? 1;
+            if (sl <= 1) continue;
+            const c = JSON.parse(JSON.stringify(d)) as SkillDef;
+            scaleDef(c, (1 + (lvMul(sl) - 1) * (1 + g)) / lvMul(sl));
+            sv[id] = c;
+          }
+          u.sv = sv;
+        }
+      }
       if (kit) { const [a, b] = PVP_TUNE_LV; u.lvX = Math.max(0, Math.min(1, ((lv.get(u.knightUuid ?? '') ?? b) - a) / (b - a))); }
       const L = PVP_RULES.lsLv;
       if (kit && u.mod.lifesteal && (L.lo !== 1 || L.hi !== 1)) u.mod.lifesteal *= L.lo + (L.hi - L.lo) * u.lvX!;
@@ -1276,6 +1316,18 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
       if (u.maxHp >= mean * floor) continue;
       const add = Math.floor(mean * floor) - u.maxHp;
       u.maxHp += add; u.hp += add;
+    }
+    // the PvP clock by level (PVP_RULES.pull)
+    const lx = ks.filter(u => u.lvX !== undefined);
+    const mx = lx.reduce((n, u) => n + u.lvX!, 0) / Math.max(1, lx.length);
+    const P = PVP_RULES.pull;
+    if (P.rage) s.ragePull = P.rage * mx;
+    if (P.sd) s.sdPull = P.sd * mx;
+    const T = PVP_RULES.tempo;
+    if (T.hp) {
+      const f = 1 - T.hp * mx;
+      for (const u of ks) { u.maxHp = Math.max(1, Math.floor(u.maxHp * f)); u.hp = Math.max(1, Math.min(u.maxHp, Math.floor(u.hp * f))); u.barrier = Math.floor(u.barrier * f); }
+      if (T.keep) s.hpKeep = 1 / f;
     }
   }
   for (const u of s.units) {
@@ -1770,7 +1822,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly && e.to) break;
         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive) continue;
-          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * barrierMul(s, t) * (s.dealt ? PVP_RULES.mend.barrier : 1));
+          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * barrierMul(s, t) * (s.dealt ? PVP_RULES.mend.barrier * (s.hpKeep ?? 1) : 1));
           t.barrier += amt;
           ev.push({ t: 'barrier', unit: t.id, amount: amt, total: t.barrier });
         }
@@ -2150,7 +2202,7 @@ export function upkeep(s: BattleState, u: Unit, ev: BattleEvent[], prevTime: num
   if (s.dealt && regen > CAPS.regen) regen = CAPS.regen;
   const rm = regen && u.hp < u.maxHp && Math.floor(s.time) !== Math.floor(prevTime) ? healMul(s, u) : 0;
   if (rm > 0) {
-    const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * regen * rm)));
+    const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * regen * rm * (s.hpKeep ?? 1))));
     u.hp += real; u.tally.heal += real;
   }
   if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
@@ -2287,9 +2339,10 @@ export function tick(s: BattleState): BattleEvent[] {
   // rage after RAGE_START: +10% every 10 s, max +50%
   // (PvP lane: PVP_RULES.rage per step up to its max)
   const R = s.dealt ? PVP_RULES.rage : { step: 0.1, max: 0.5 };
-  const rage = clock > RAGE_START ? Math.min(R.max, Math.floor((clock - RAGE_START) / 10 + 1) * R.step) : 0;
+  const rageAt = RAGE_START - (s.ragePull ?? 0);
+  const rage = clock > rageAt ? Math.min(R.max, Math.floor((clock - rageAt) / 10 + 1) * R.step) : 0;
   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
-  if (s.dealt) suddenDeath(s, clock, RAGE_START, ev);
+  if (s.dealt) suddenDeath(s, clock, RAGE_START - (s.sdPull ?? 0), ev);
 
   for (const u of s.units) {
     if (!u.alive) continue;
@@ -2351,9 +2404,17 @@ export function tick(s: BattleState): BattleEvent[] {
     if (u.melee && primary && primary.side !== u.side) {
       // each attacker on the same target takes its own spot around it: the one it is fighting
       // back gets the front spot, the rest follow in slot order
-      const mates = s.units.filter(a => a.alive && a.side === u.side && a.melee && a.target === primary.id)
-        .sort((a, b) => +(primary.target !== a.id) - +(primary.target !== b.id) || a.id.localeCompare(b.id)).map(a => a.id);
-      [gx, gy] = chooseSpot(s, u, primary, Math.max(0, mates.indexOf(u.id)));
+      // (u's place among them, counted without building the sorted list: this runs for every melee unit every tick)
+      let order = 0;
+      if (u.target === primary.id) {
+        const uk = +(primary.target !== u.id);
+        for (const a of s.units) {
+          if (a === u || !a.alive || a.side !== u.side || !a.melee || a.target !== primary.id) continue;
+          const ak = +(primary.target !== a.id);
+          if (ak < uk || (ak === uk && a.id.localeCompare(u.id) < 0)) order++;
+        }
+      }
+      [gx, gy] = chooseSpot(s, u, primary, order);
       u.goal = [gx, gy];
       // in a melee duel the enemy side walks straight in and plants its feet once in reach,
       // letting the player side take its spot, so the pair can't chase each other's spots

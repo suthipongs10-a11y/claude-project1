@@ -373,7 +373,7 @@ export function branchesAt(classId: string, t: TrackKey, node: Node): [BranchCho
 }
 
 /** scale every effect size of a skill by `m` (durations, chances and counts stay) */
-function scaleDef(d: SkillDef, m: number) {
+export function scaleDef(d: SkillDef, m: number) {
   if (m === 1) return;
   for (const e of d.effects) {
     switch (e.kind) {
