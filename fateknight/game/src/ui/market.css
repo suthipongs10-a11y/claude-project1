@@ -30,7 +30,8 @@
 .mk-exp.soon { color: #ff9a7a; font-weight: 700; }
 
 /* market */
-.mk { display: grid; gap: 8px; min-width: min(760px, 90vw); }
+.mk { display: grid; gap: 8px; width: min(760px, 86vw); max-width: 100%; box-sizing: border-box; }
+.mk > *, .mk-form > * { min-width: 0; }
 .mk-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .mk-tabs button.on { border-color: #f0c860; color: #ffe08a; background: #2a1e0a; }
 .mk-filter { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
