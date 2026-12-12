@@ -7,11 +7,11 @@ KNIGHTS = {
     # K001 Aldric: open kettle helm with a red plume, red cape and collar, red tassets, longsword.
     'k001': Spec(armor='steel_w', trim='gold', cloth='red', helm='kettle', face='skin', plume='red',
                  plume_shape='curl', weapon='sword', style='melee1h', mantle='red', tabard=True,
-                 tab_len=7, tab_trim=True, smear='gold', glow='gold'),
+                 tab_len=7, tab_trim=True, smear='gold', glow='gold', ornate=True, cape_trim=True, sparks='gold'),
     # K003 Mirelle: flat great helm, pale plate, navy tabard, tall blue tower shield with a gold sun.
     'k003': Spec(armor='pale', trim='gold', cloth='navy_cl', helm='bucket', weapon='sword',
                  offhand='tower', style='shield', build='heavy', tabard=True, tab_len=12, tab_trim=True,
-                 emblem='sun', cape=False, pauldron='layered', glow='gold'),
+                 emblem='sun', cape=False, pauldron='layered', glow='gold', ornate=True, sparks='gold'),
     # K021 Talren: rust hood over a face, olive leathers, tattered rust cloak, quiver, recurve bow.
     'k021': Spec(armor='olive', trim='gold', cloth='rust_cl', hood='rust_dk', helm='hood', face='skin_sh',
                  weapon='bow', style='bow', build='light', tattered=True, tabard=True, tab_cloth='olive',
@@ -35,7 +35,7 @@ KNIGHTS = {
     'k004': Spec(armor='gunmetal', trim='steel', cloth='violet_br', helm='armet',
                  weapon='sabre', offweapon='sabre', style='melee1h', build='light', cape=False,
                  mantle='violet_br', scarf=True, skirt='tattered', skirt_cloth='violet', skirt_len=0.45,
-                 smear='violet', glow='purple'),
+                 smear='violet', glow='purple', sparks='purple'),
     # K019 Elara: cream hooded robes, teal-dark panel, key-topped staff, raised palm (aegis dome).
     'k019': Spec(armor='cream', trim='gold', under='steel_w', cloth='cream', hood='cream', helm='hood',
                  face='skin', weapon='keystaff', style='staff', offhand='ward', build='light',
@@ -67,31 +67,31 @@ KNIGHTS = {
     # K002 Brannoc: dark iron plate with gold edges, bucket helm, tattered amber cape, cross tabard, greatsword.
     'k002': Spec(armor='gunmetal', trim='gold', cloth='ochre', helm='bucket', weapon='greatsword', blade='steel_lt',
                  style='melee2h', build='heavy', tattered=True, cape_len=3, tabard=True, tab_cloth='cloth_dk',
-                 tab_len=12, tab_trim=True, emblem='cross', pauldron='layered', paul=5.5, glow='gold', smear='gold'),
+                 tab_len=12, tab_trim=True, emblem='cross', pauldron='layered', paul=5.5, glow='gold', smear='gold', cape_trim=True, sparks='gold'),
     # K005 Rowan: bright steel, armet with a white plume, green cloak and tabard, lance with a green banner.
     'k005': Spec(armor='steel_w', trim='gold', cloth='forest', helm='armet', grill=True, plume='feather', plume_shape='curl',
                  weapon='lance', pennant='forest', blade='steel_lt', style='melee2h', tattered=True, cape_len=2,
-                 tabard=True, tab_len=12, tab_trim=True, emblem='cross', pauldron='layered', glow='green', smear='green'),
+                 tabard=True, tab_len=12, tab_trim=True, emblem='cross', pauldron='layered', glow='green', smear='green', ornate=True, cape_trim=True, sparks='green'),
     # K006 Garran: kettle helm over a shadowed face, dark bronze plate, crimson tabard with a gold cross, halberd.
     'k006': Spec(armor='bronze', trim='gold', cloth='blood', helm='kettle', face='skin_sh', weapon='halberd',
                  blade='steel_lt', style='melee2h', build='heavy', tattered=True, cape_len=1, tabard=True, tab_cloth='crimson',
-                 tab_len=13, tab_trim=True, emblem='cross', pauldron='layered', glow='orange', smear='orange'),
+                 tab_len=13, tab_trim=True, emblem='cross', pauldron='layered', glow='orange', smear='orange', ornate=True, sparks='orange'),
     # K007 Hilda: copper plate, fur collar, olive cloak and tabard, two-handed great axe (lightning-charged).
     'k007': Spec(armor='rust', helm_ramp='rust', trim='gold', cloth='olive', helm='bucket', weapon='axe', blade='steel_lt',
-                 haft='wood', style='melee2h', mantle='fur', tattered=True, cape_len=1, tabard=True, tab_cloth='moss_cl',
-                 tab_len=12, tab_trim=True, emblem='sun', pauldron='layered', glow='gold', smear='gold'),
+                 haft='wood', style='melee2h', mantle='ermine', shaggy=True, tattered=True, cape_len=1, tabard=True, tab_cloth='moss_cl',
+                 tab_len=12, tab_trim=True, emblem='sun', pauldron='layered', glow='gold', smear='gold', sparks='gold'),
     # K008 Torren: massive dark steel with gold rims, bucket helm, teal tabard and cape, two-handed war hammer.
     'k008': Spec(armor='steel', trim='gold', cloth='teal_dk', helm='bucket', weapon='greathammer', blade='steel_lt',
                  style='melee2h', build='heavy', tabard=True, tab_len=13, tab_trim=True, emblem='cross', cape_len=1,
-                 pauldron='layered', paul=6, glow='cyan', smear='teal'),
+                 pauldron='layered', paul=6, glow='cyan', smear='teal', ornate=True, sparks='cyan'),
     # K009 Sable: black iron armet, navy hooded cape, round studded shield, spiked flail on a chain.
     'k009': Spec(armor='iron_dark', helm_ramp='gunmetal', trim='gold', cloth='navy_cl', helm='armet', weapon='flail',
                  offhand='round', style='shield', tattered=True, cape_len=2, tabard=True, tab_cloth='navy', tab_len=12,
-                 tab_trim=True, mantle='navy_cl', pauldron='round', glow='purple', smear='violet'),
+                 tab_trim=True, mantle='navy_cl', pauldron='round', glow='purple', smear='violet', sparks='purple'),
     # K010 Kael: bronze-gold armet, orange scarf and tabard, huge plated gauntlets ringed with fire.
     'k010': Spec(armor='bronze', helm_ramp='steel', trim='gold_lt', cloth='rust_cl', helm='armet', grill=True, weapon='fist',
                  offweapon='fist', style='melee1h', build='heavy', cape=False, mantle='rust_cl', scarf=True, tabard=True,
-                 tab_len=12, tab_trim=True, pauldron='layered', paul=5, glow='orange', smear='orange'),
+                 tab_len=12, tab_trim=True, pauldron='layered', paul=5, glow='orange', smear='orange', ornate=True, sparks='orange'),
     # ---- Guardian family (K011-K018, K020): shield walls, each knight carries its card's shield.
     # K011 Edric: bright steel armet with a grey crest, green cape and gold-trimmed green tabard, kite shield, longsword.
     'k011': Spec(armor='steel_w', trim='gold', cloth='forest', helm='armet', grill=True, plume='white', plume_shape='curl',
