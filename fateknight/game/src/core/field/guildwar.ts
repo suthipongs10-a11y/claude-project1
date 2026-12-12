@@ -3,10 +3,11 @@
  * three knight teams ("squads") each, on the free-for-all machinery of core/field/brawl.ts with exactly two factions.
  *
  * One faction per ALLIANCE: alliance A is side 'p', alliance B is side 'f1'. "Ally" everywhere in the sim means the same
- * side, so heals, buffs, auras, guards and summons reach every knight of the same guild in the battle (any of its
- * squads), never the other guild; every hostile shape, zone and chain hits only the other guild. Nothing in the sim
- * itself knows about squads: a squad is only a group of five units that start together (ids a<j>k<slot> / b<j>k<slot>,
- * knight uuids prefixed ga<j>: / gb<j>:) — the scene colours them apart and the war rules map the fallen back to owners.
+ * side, so single-target heals, guards and summons reach any knight of the same guild in the battle (any of its
+ * squads), never the other guild; every hostile shape, zone and chain hits only the other guild. A boon for the whole
+ * team (target ally_all) reaches the caster's own squad only (Unit.squad, battle.ts PVP_RULES.squadBoons). A squad is
+ * a group of five units that start together (ids a<j>k<slot> / b<j>k<slot>, knight uuids prefixed ga<j>: / gb<j>:) —
+ * the scene colours them apart and the war rules map the fallen back to owners.
  *
  * Rules of the field are the brawl's (field.ts BrawlInfo): no Death's Door, rage on both sides (BattleState.mirror), the
  * bloodlust from 40 s, the ring that closes on the middle from 55 s to 115 s, a 150 s limit. The end is the brawl's end
@@ -80,7 +81,7 @@ export function createGuildBattle(a: PartyMember[][], b: PartyMember[][], seed: 
     const side = GW_SIDES[sq.al], m = sq.al ? b.length : a.length;
     const ang = squadAngle(slots[sq.al], rot, sq.j, m);
     for (const u0 of createBattle(sq.party, NO_FOES, 1, seed).units) {
-      const u: Unit = { ...u0, id: gwUnitId(sq.al, sq.j, u0.slot), side };
+      const u: Unit = { ...u0, id: gwUnitId(sq.al, sq.j, u0.slot), side, squad: `${sq.al ? 'b' : 'a'}${sq.j}` };
       const [x, y] = spot(ang, u.slot);
       u.x = u.homeX = x; u.y = u.homeY = y;
       u.vx = 0; u.vy = 0;

@@ -115,6 +115,9 @@ export const PVP_RULES = {
   /** an energy boon that overfills an ally's ultimate gauge: each point that does not fit becomes a barrier of this
    *  share of the ally's max HP (then PVP_RULES.mend.barrier): at the top end gauges are full most of the time */
   spill: 0.002,
+  /** guild battle: a boon for the whole team (ally_all: heals, shields, hastes, buffs, a legend's moonlight) reaches the
+   *  caster's own squad of five, not every knight of the guild (three healers had each healed fifteen) */
+  squadBoons: true,
 };
 /** the attack a unit's blow of `type` is sized by (PVP_RULES.strongHand in PvP for knights) */
 const atkFor = (s: BattleState, u: Unit, type: 'physical' | 'magic') =>
@@ -401,6 +404,8 @@ export interface Unit {
   crystalAt?: number;
   /** PvP: a back-liner's repel (ARCH.repel): set on every back-liner, `at` = when it last went off */
   repel?: { at?: number };
+  /** guild battle: the squad (a<j> / b<j>) a unit belongs to (core/field/guildwar.ts; PVP_RULES.squadBoons) */
+  squad?: string;
   /** PvP: the knight's level as a share of the way from Lv.8 to Lv.100 (PVP_TUNE_LV), for the rules that go by level */
   lvX?: number;
   /** PvP: a back-liner behind a melee team-mate (PVP_RULES.cover) */
@@ -853,6 +858,11 @@ const CASTER_KINDS = new Set<Effect['kind']>(['selfCost', 'summon', 'taunt', 'ra
 export const releasedOnCast = (e: Effect) => CASTER_KINDS.has(e.kind) || ('to' in e && !!e.to);
 /** knights (and foes): everyone but temporary minions */
 export const knights = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side === side && !u.minion);
+/** the knights a whole-team boon of `u` reaches: its side, or in a guild battle its own squad (PVP_RULES.squadBoons) */
+export const teamOf = (s: BattleState, u: Unit) => {
+  const sq = PVP_RULES.squadBoons && s.dealt ? u.squad : undefined;
+  return s.units.filter(a => a.alive && a.side === u.side && !a.minion && (!sq || a.squad === sq));
+};
 /** every living knight / foe (no minion) hostile to `side` (two sides: exactly knights(s, foe(side))) */
 const enemyKnightsOf = (s: BattleState, side: Side) => s.units.filter(u => u.alive && u.side !== side && !u.minion);
 const buffPct = (u: Unit, id: BuffId) => u.buffs?.find(b => b.id === id)?.pct ?? 0;
@@ -909,7 +919,7 @@ export function lanePick(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   const allies = knights(s, u.side);
   switch (sk.target) {
     case 'self': return [u];
-    case 'ally_all': return allies;
+    case 'ally_all': return teamOf(s, u);
     case 'ally_front': { const f = allies.filter(a => a.slot <= 1); return f.length ? f : allies; }
     case 'ally_lowest': {
       const guard = sk.effects.some(e => e.kind === 'guard');
@@ -1155,6 +1165,7 @@ function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>,
     basic: def.basic, skills: def.skills ? [...def.skills] : [], ddCharges: 0, minion: { owner: u.id, time: e.sec },
     ...(def.skills ? { cd: Object.fromEntries(def.skills.map(id => [id, def.first ?? 1])) } : {}),
     ...(def.taunt && (CREATURE_RULES.taunt || !tier) ? { taunt: true } : {}),
+    ...(u.squad ? { squad: u.squad } : {}),
   });
   if (def.guard) m.buffs = [{ id: 'guard', time: e.sec, pct: def.guard }];
   if (s.dealt) m.ccDr = { n: 0, t: 0 };
@@ -1915,7 +1926,7 @@ function legendMove(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, e: Extract<
     }
     case 'moon_goddess': {
       // moonlight on every knight of the team: `pct` of its max HP back and `n` ailments washed off
-      const tg = knights(s, u.side);
+      const tg = teamOf(s, u);
       show(tg);
       for (const t of tg) {
         const real = Math.min(Math.floor(t.maxHp * (e.pct ?? 0.1) * healMul(s, t) * ultMul(u, sk)), t.maxHp - t.hp);

@@ -5,6 +5,9 @@
  *
  *   npm run audit-meta -- --stage now|mid|max [--mode lane|duel] [--k 1000] [--m 8] [--top 50] [--out file.json]
  *   npm run audit-meta -- --owner --stage mid10|max [--mode lane|duel]      the owner's case (tanky life-steal teams)
+ *   npm run audit-meta -- --stage max --mode guild3 --k 400 --m 6 --top 30 --styles 0 --focus balanced
+ *       the guild-war field (three squads of one team per guild): skip the style search, and play the focus audit
+ *       teams against the top of the field (overall, the top 10 together and each of the top 10)
  *
  * Search:
  *  1. k random teams of five different classes (a third with their melee non-supports on the life-steal "bruiser"
@@ -217,6 +220,30 @@ async function meta() {
   const most = [...top10].sort((a, b) => b[1] - a[1]);
   console.log(`classes in the top 10 more than once: ${most.filter(([, n]) => n > 1).map(([c, n]) => `${c} ×${n}`).join(', ') || 'none'}`);
   console.log(`over twice the sample share: ${over.join('; ') || 'none'}`);
+
+  // ---- the audit teams in this field: their rank by strength, and (--focus a,b) their win rate against the top
+  const rank = teams.map((_, i) => i).sort((a, b) => s[b] - s[a]);
+  console.log(`\naudit teams by strength rank of ${teams.length}: ${audit.map(t => `${t.id} #${rank.indexOf(teams.indexOf(t)) + 1}`).join(', ')}`);
+  const focus = arg('focus', '').split(',').filter(Boolean);
+  const focusOut: Record<string, unknown> = {};
+  if (focus.length) {
+    const ft = focus.map(id => audit.find(t => t.id === id)!).filter(Boolean);
+    const reps = Number(arg('freps', '2'));
+    const fw = await vsField(mode, stage, ft, top, reps, `meta|${stage}|${mode}|focus`);
+    for (const [i, t] of ft.entries()) {
+      focusOut[t.id] = { win: fw[i], n: top.length * reps * 2 };
+      console.log(`focus ${t.id}: wins ${pc(fw[i])}% (±${ci(fw[i], top.length * reps * 2)}) of ${top.length * reps * 2} games against the top ${TOP}`);
+      const each = await vsField(mode, stage, top.slice(0, 10).map(o => o), [t], reps * 2, `meta|${stage}|${mode}|f1`);
+      console.log(`  each of the top 10 against it: ${top.slice(0, 10).map((o, k) => `#${k + 1} ${desc(o)} ${pc(each[k])}%`).join('; ')}`);
+    }
+  }
+  if (arg('styles', '1') === '0') {
+    const to = [...res1, ...res2, ...res3].filter(x => x.time).length, all = res1.length + res2.length + res3.length;
+    console.log(`\ntime-outs ${(100 * to / all).toFixed(1)}% of ${all} search games; attacker wins ${pc(res1.filter(x => x.aWin).length / res1.length)}%; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    const o = arg('out', '');
+    if (o) writeFileSync(o, JSON.stringify({ stage, mode, top: top.map((t, k) => ({ t: desc(t), ids: t.ids, ls: t.ls, rr: rrWin[k], losing: losing[k] })), unbeaten, tables, top10: most, over, focus: focusOut, auditRank: Object.fromEntries(audit.map(t => [t.id, rank.indexOf(teams.indexOf(t)) + 1])) }));
+    return;
+  }
 
   // ---- the best team of each style against the field
   console.log(`\n## best team per style against the top ${TOP} (search: 150 style teams + the field's own, 12 games each; best 8 vs the field; 3 rounds of hill climbing; final ${TOP * 8} games)\n`);
