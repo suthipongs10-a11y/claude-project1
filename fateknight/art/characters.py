@@ -298,49 +298,49 @@ KNIGHTS = {
     # K051 Ignara: copper plate, armet with a flame-red plume, red cape, a burning sabre.
     'k051': Spec(armor='bronze', trim='gold', cloth='blood', helm='armet', plume='lava', plume_shape='back', weapon='sabre',
                  blade='ember', style='melee1h', build='light', cape_len=4, tattered=True, tabard=True, tab_cloth='blood',
-                 tab_len=13, tab_trim=True, emblem='sun', pauldron='layered', glow='orange', smear='fire'),
+                 tab_len=13, tab_trim=True, emblem='sun', pauldron='layered', glow='orange', smear='fire', tslit=True, ornate=True, cape_trim=True, sparks='orange'),
     # K052 Isen: pale steel plate, great helm, cream fur mantle, navy tabard, a frost spear.
     'k052': Spec(armor='steel_lt', trim='ice', cloth='navy', helm='great', weapon='spear', haft='steel', style='melee1h',
-                 cape=False, mantle='white_w', scarf=True, tabard=True, tab_cloth='navy_cl', tab_len=14, tab_trim=True,
-                 emblem='sun', pauldron='layered', rim='ice', glow='ice', smear='ice'),
+                 cape=False, mantle='ermine', shaggy=True, scarf=True, tabard=True, tab_cloth='navy_cl', tab_len=14, tab_trim=True,
+                 emblem='sun', pauldron='layered', rim='ice', glow='ice', smear='ice', sparks='ice'),
     # K053 Neris: sea-green scale plate, finned helm, navy tabard, trident and a wave-painted kite shield.
     'k053': Spec(armor='moss', helm_ramp='moss', trim='gold', cloth='navy', helm='crest', crest='fins', crest_ramp='teal_dk',
                  weapon='trident', offhand='kite', shield_face='teal_dk', shield_rim='gold', emblem='sun', style='shield',
                  cape_len=2, scales=True, tabard=True, tab_cloth='navy', tab_len=14, tab_trim=True, pauldron='layered',
-                 glow='cyan', smear='ice'),
+                 glow='cyan', smear='ice', cape_trim=True, sparks='cyan'),
     # K054 Aerik: grey plate, finned helm, violet storm scarf and rags, crescent glaive.
     'k054': Spec(armor='steel', trim='steel_lt', cloth='storm', helm='crest', crest='fins', crest_ramp='steel',
                  weapon='halberd', blade='steel_lt', style='melee2h', build='light', cape_len=4, tattered=True,
                  mantle='storm', scarf=True, skirt='tattered', skirt_cloth='storm', skirt_len=0.6, pauldron='layered',
-                 glow='storm', smear='ice'),
+                 glow='storm', smear='ice', sparks='ice'),
     # K055 Voltrin: heavy bronze plate, bucket helm, golden warhammer crackling with lightning.
     'k055': Spec(armor='bronze', helm_ramp='bronze', trim='gold', cloth='cloth_dk', helm='bucket', weapon='warhammer',
                  style='melee2h', build='heavy', cape=False, tabard=True, tab_cloth='cloth_dk', tab_len=13, tab_trim=True,
-                 emblem='sun', pauldron='block', paul=6, rim='gold', glow='gold', smear='gold'),
+                 emblem='sun', pauldron='block', paul=6, rim='gold', glow='gold', smear='gold', ornate=True, sparks='gold'),
     # K056 Dalmar: a walking cliff: stone plate, block helm, a rune-cut stone slab and a stone fist.
     'k056': Spec(armor='stone', helm_ramp='stone', trim='gold', cloth='moss_cl', helm='block', weapon='fist',
                  offhand='tablet', style='shield', build='heavy', cape=False, tabard=True, tab_cloth='moss_cl', tab_len=13,
-                 emblem='rune', pauldron='block', paul=6.5, glow='gold', smear='gold'),
+                 emblem='rune', pauldron='block', paul=6.5, glow='gold', smear='gold', sparks='gold'),
     # K057 Thalia: leaf-cloaked bronze, blonde ponytail under an open helm, a budding vine staff.
-    'k057': Spec(armor='bronze', trim='gold', cloth='moss', helm='armet', plume='gold_lt', plume_shape='back',
+    'k057': Spec(armor='bronze', trim='gold', cloth='moss', helm='hair', hair='gold_lt', face='skin',
                  weapon='staff', haft='wood', style='staff', build='light', cape_len=4, tattered=True, mantle='moss',
                  skirt='tattered', skirt_cloth='moss', skirt_len=0.8, tabard=True, tab_cloth='forest', tab_len=13,
-                 emblem='sun', glow='green', smear='green'),
+                 emblem='sun', glow='green', smear='green', cape_trim=True, sparks='green'),
     # K058 Cindros: cracked obsidian plate glowing with lava seams, a molten morningstar.
     'k058': Spec(armor='obsidian', helm_ramp='obsidian', trim='lava', cloth='lava', helm='great', weapon='morningstar',
                  haft='obsidian', style='melee1h', build='heavy', cape_len=3, tattered=True, pauldron='spiked',
-                 spike_ramp='obsidian', paul=5.5, rim='orange', eyes='orange', glow='orange', smear='fire'),
+                 spike_ramp='obsidian', paul=5.5, rim='orange', eyes='orange', glow='orange', smear='fire', sparks='orange', sigil='orange', sigil_shape='ring'),
     # K059 Prissa: lilac plate with a pink plume, longsword and a violet crystal kite shield.
     'k059': Spec(armor='lilac', trim='gold', cloth='violet_br', helm='armet', plume='rose', plume_shape='back',
                  weapon='sword', blade='steel_w', offhand='kite', shield_face='violet_br', shield_rim='gold',
                  style='shield', cape=False, skirt='tattered', skirt_cloth='violet_br', skirt_len=0.6, tabard=True,
                  tab_cloth='violet_br', tab_len=13, tab_trim=True, pauldron='spiked', spike_ramp='violet_br',
-                 glow='purple', smear='violet'),
+                 glow='purple', smear='violet', ornate=True, sparks='purple'),
     # K060 Sahrel: sand-wrapped hood and scarf over bronze, teal tabard, a khopesh.
     'k060': Spec(armor='bronze', trim='gold', cloth='white_w', hood='white_w', helm='hood', face='bronze',
                  weapon='sabre', blade='steel_lt', style='melee1h', build='light', cape=False, mantle='white_w',
                  scarf=True, skirt='tattered', skirt_cloth='white_w', skirt_len=0.75, tabard=True, tab_cloth='teal_dk',
-                 tab_len=14, tab_trim=True, emblem='sun', glow='gold', smear='gold'),
+                 tab_len=14, tab_trim=True, emblem='sun', glow='gold', smear='gold', sparks='gold'),
     # ---- Assassin family (K071-K080)
     # K071 Darion: dark steel, closed sallet under a navy hood-cape, a long dagger.
     'k071': Spec(armor='gunmetal', trim='steel_lt', cloth='navy_cl', helm='sallet', weapon='dagger', style='melee1h',
