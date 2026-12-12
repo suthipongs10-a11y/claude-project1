@@ -86,8 +86,9 @@ export const PVP_RULES = {
   crystalGap: 3,
   /** poison stacks (3 everywhere else): venom keeps building in a long duel */
   poisonStacks: 5,
-  /** creatures called in a PvP fight: max HP and attack scale (the tower and quests keep 1) */
-  creature: { hp: 0.7, atk: 0.7 },
+  /** creatures called in a PvP fight: max HP and attack scale at Lv.100 (the tower and quests keep 1); a summoner
+   *  at Lv.8 or lower calls them at `lo` of both, straight between by its level */
+  creature: { hp: 0.7, atk: 0.7, lo: 0.9 },
   /** healing and barriers from skills in a PvP fight are worth this share (life steal, regeneration and start
    *  barriers are not skills) */
   mend: { heal: 0.8, barrier: 0.6 },
@@ -106,6 +107,14 @@ export const PVP_RULES = {
   cover: 0.3,
   /** a reflect buff (กระจกสะท้อน) bounces back at most this share of its holder's max HP per hit (the tower: 10%) */
   reflectCap: 0.05,
+  /** life steal a knight carries (gear, Fate, synergy: its bonus, not its skills' drain) counts at `lo` of its value
+   *  at Lv.8 or lower, rising straight to `hi` at Lv.100 (then CAPS.lifesteal) */
+  lsLv: { lo: 0.6, hi: 1 },
+  /** the lane's rage in PvP: damage +`step` every 10 s from 45 s, up to +`max` (the tower: +10% up to +50%) */
+  rage: { step: 0.2, max: 1 },
+  /** an energy boon that overfills an ally's ultimate gauge: each point that does not fit becomes a barrier of this
+   *  share of the ally's max HP (then PVP_RULES.mend.barrier): at the top end gauges are full most of the time */
+  spill: 0.002,
 };
 /** the attack a unit's blow of `type` is sized by (PVP_RULES.strongHand in PvP for knights) */
 const atkFor = (s: BattleState, u: Unit, type: 'physical' | 'magic') =>
@@ -118,6 +127,13 @@ const atkFor = (s: BattleState, u: Unit, type: 'physical' | 'magic') =>
  * second (gear / Fate / synergy and skill buffs together), melee reflect.
  */
 export const CAPS = { def: 250, evade: 0.45, lifesteal: 0.35, regen: 0.05, thorns: 0.4 };
+/**
+ * PvP heft (น้ำหนักเกราะ): armour (against a physical blow) or resist (against a magic one) beyond CAPS.def no longer cuts
+ * the blow, but it blunts a critical hit: the crit's bonus over a plain hit is `(defence - CAPS.def) / per` smaller,
+ * at most `max`. Only top-end heavy armour gets there (Lv.100 tanks 700-1,100 armour, healers ~1,000 resist; Lv.30
+ * tanks ~260), where damage gear's crit damage (+140%) had made HP and armour gear worth little.
+ */
+export const HEFT = { per: 1000, max: 0.5 };
 /**
  * PvP archetype tools (docs/BALANCE_RULES_TH.md "เครื่องมือของแต่ละสาย"), given by family in applyPvpRules:
  * assassin family: never taunted or blocked, hunts the enemy back line (lowest HP share), shadow-dives beside its
@@ -133,7 +149,7 @@ export const ARCH = {
   /** `pin`: a blow on an enemy melee knight within `pinDist` slows it (status slow, `pin` turns), once every `pinGap` s;
    *  `hpFloor`: an archer's max HP is raised to at least this share of the fight's mean knight max HP (the thin bodies of
    *  low levels, where gear and Fate add little HP) */
-  ranged: { far: 0, farDist: 110, step: 70, pin: 0.5, pinDist: 130, pinGap: 5, hpFloor: 0.8 },
+  ranged: { far: 0, farDist: 110, step: 70, pin: 0.5, pinDist: 130, pinGap: 5, hpFloor: 0.9 },
   /** melee damage dealers (role DPS / Hybrid, not assassins): blows ignore `guard` of a damage-reduction buff and hit a
    *  barrier `barrier` harder; a taunt does not drag them (`free`; when `tank`, a Tank-role knight's taunt still does)
    *  and they do not seek out taunting foes; `hp` max HP added */
@@ -351,6 +367,8 @@ export interface Unit {
   crystalAt?: number;
   /** PvP: a back-liner's repel (ARCH.repel): set on every back-liner, `at` = when it last went off */
   repel?: { at?: number };
+  /** PvP: the knight's level as a share of the way from Lv.8 to Lv.100 (PVP_TUNE_LV), for the rules that go by level */
+  lvX?: number;
   /** PvP: a back-liner behind a melee team-mate (PVP_RULES.cover) */
   covered?: boolean;
   /** an assassin's shadow dive is spent (once per fight) */
@@ -1089,7 +1107,8 @@ function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>,
   else if (mine.length >= def.max) dismiss(s, mine[0], ev);
   else if (team.length >= (def.teamMax ?? (tier === 'S' ? 3 : 2))) dismiss(s, team[0], ev);
   else if (beasts.length >= CREATURE_TEAM) dismiss(s, beasts[0], ev);
-  const pc = s.dealt ? PVP_RULES.creature : { hp: 1, atk: 1 };
+  const C = PVP_RULES.creature, lx = u.lvX ?? 1;
+  const pc = s.dealt ? { hp: C.lo + (C.hp - C.lo) * lx, atk: C.lo + (C.atk - C.lo) * lx } : { hp: 1, atk: 1 };
   const hp = Math.max(1, Math.floor(u.maxHp * e.hpPct * pc.hp * (tier === 'A' || tier === 'B' ? CREATURE_RULES.hp : 1)));
   const atk = Math.max(1, Math.floor(Math.max(u.patk, u.matk) * e.atkPct * pc.atk * (tier === 'A' || tier === 'B' ? CREATURE_RULES.atk : 1)));
   const [x, y] = geo.summonAt(u);
@@ -1177,6 +1196,9 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = []) {
       if (kit?.arch) u.arch = kit.arch;
       if (kit?.dps) u.dps = true;
       if (kit?.rider) u.rider = kit.rider;
+      if (kit) { const [a, b] = PVP_TUNE_LV; u.lvX = Math.max(0, Math.min(1, ((lv.get(u.knightUuid ?? '') ?? b) - a) / (b - a))); }
+      const L = PVP_RULES.lsLv;
+      if (kit && u.mod.lifesteal && (L.lo !== 1 || L.hi !== 1)) u.mod.lifesteal *= L.lo + (L.hi - L.lo) * u.lvX!;
       if (kit && !u.melee && repelOn()) u.repel = {};
       const tune = kit?.tune ? pvpTuneAt(u.defId, lv.get(u.knightUuid ?? '') ?? PVP_TUNE_LV[1]) : 0;
       const hp = (u.arch === 'assassin' ? ARCH.assassin.hp : u.arch === 'breaker' ? ARCH.breaker.hp : 0) + tune;
@@ -1312,6 +1334,13 @@ export function defence(s: BattleState, src: Unit, tgt: Unit, type: 'physical' |
   return d * sdDef(s);
 }
 
+/** a critical hit's multiplier (in PvP blunted by the target's heft, HEFT) */
+export const critMul = (s: BattleState, src: Unit, tgt: Unit, type: 'physical' | 'magic') => {
+  const m = 1.5 + src.mod.critDmg;
+  if (!s.dealt || !HEFT.per) return m;
+  const cut = Math.min(HEFT.max, Math.max(0, (type === 'physical' ? tgt.armor : tgt.resist) - CAPS.def) / HEFT.per);
+  return 1 + (m - 1) * (1 - cut);
+};
 function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: Extract<Effect, { kind: 'damage' }>, ev: BattleEvent[]) {
   let tgt = tgt0;
   const ghost = Math.min(1, e.ghost ?? 0);
@@ -1383,7 +1412,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   if (spell && src.rider === 'arcane' && tgt.barrier > 0) mods *= 1 + SPELL_RIDER.arcane.bonus;
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
   if (src.mod.vengeance && s.units.some(a => a.side === src.side && !a.alive && !a.minion)) mods *= 1 + src.mod.vengeance;
-  let raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? 1.5 + src.mod.critDmg : 1) * mods));
+  let raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? critMul(s, src, tgt, e.type) : 1) * mods));
   // เพลิงพิพากษา: a share of the hit again as true damage (after armour, so armour never reduces it)
   if (src.mod.trueDmg) raw += Math.floor(raw * src.mod.trueDmg);
   // no single boss blow fells a healthy knight (BOSS_CC.hitCap)
@@ -1639,7 +1668,12 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly && e.to) break;
         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive || t === u || t.side !== u.side) continue;
-          const gain = Math.min(100 - t.energy, e.amount * (1 + (u.mod.skill ?? 0)));
+          const full = e.amount * (1 + (u.mod.skill ?? 0)), gain = Math.min(100 - t.energy, full);
+          // PvP: energy that does not fit in the gauge (spill) shields the ally instead (PVP_RULES.spill)
+          if (s.dealt && PVP_RULES.spill && full - Math.max(0, gain) >= 1) {
+            const amt = Math.floor(t.maxHp * (full - Math.max(0, gain)) * PVP_RULES.spill * barrierMul(s, t) * PVP_RULES.mend.barrier);
+            if (amt > 0) { t.barrier += amt; ev.push({ t: 'barrier', unit: t.id, amount: amt, total: t.barrier }); }
+          }
           if (gain <= 0) continue;
           t.energy += gain;
           ev.push({ t: 'boon', unit: t.id, boon: 'energy', amount: Math.round(gain) });
@@ -2190,7 +2224,9 @@ export function tick(s: BattleState): BattleEvent[] {
   const clock = s.time - (s.clock0 ?? 0), prevClock = prevTime - (s.clock0 ?? 0);
 
   // rage after RAGE_START: +10% every 10 s, max +50%
-  const rage = clock > RAGE_START ? Math.min(0.5, Math.floor((clock - RAGE_START) / 10 + 1) * 0.1) : 0;
+  // (PvP lane: PVP_RULES.rage per step up to its max)
+  const R = s.dealt ? PVP_RULES.rage : { step: 0.1, max: 0.5 };
+  const rage = clock > RAGE_START ? Math.min(R.max, Math.floor((clock - RAGE_START) / 10 + 1) * R.step) : 0;
   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
   if (s.dealt) suddenDeath(s, clock, RAGE_START, ev);
 

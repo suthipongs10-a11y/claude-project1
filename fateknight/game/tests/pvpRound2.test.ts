@@ -165,12 +165,13 @@ describe('PvP archer, breaker and damage-dealer tools', () => {
 });
 
 describe('PvP creatures, poison, drain and tuning', () => {
-  it('a creature called in PvP has PVP_RULES.creature of its PvE HP', () => {
+  it('a creature called in PvP has PVP_RULES.creature of its PvE HP (by the summoner\'s level)', () => {
     const s = spar(['K111'], ['K003']);
     const p = createBattle(team(['K111']), ENCOUNTERS[0], 1, 'pve-cr');
     const own = unit(s, 'K111', 'p'), ownP = p.units.find(u => u.defId === 'K111')!;
     const m = summonNow(s, own.id, 'M_SKELETON', 10), mp = summonNow(p, ownP.id, 'M_SKELETON', 10);
-    const exp = Math.floor(own.maxHp * 0.5 * PVP_RULES.creature.hp);
+    const C = PVP_RULES.creature, x = own.lvX ?? 1;
+    const exp = Math.floor(own.maxHp * 0.5 * (C.lo + (C.hp - C.lo) * x));
     expect(m.maxHp).toBe(Math.max(1, exp));
     expect(mp.maxHp).toBe(Math.floor(ownP.maxHp * 0.5));
   });
