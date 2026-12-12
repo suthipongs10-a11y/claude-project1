@@ -1,8 +1,8 @@
-From 485759ecb9d9a763997978e7235d48c078854d2f Mon Sep 17 00:00:00 2001
+From f4cb27767ba4ee177dff0ded3fc3d68f923d8d10 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 12 Dec 2026 07:00:50 +0000
-Subject: [PATCH 1/9] PvP: heft, creatures and life steal by level, lane rage,
- energy spill, sturdier archers
+Subject: [PATCH 01/15] PvP: heft, creatures and life steal by level, lane
+ rage, energy spill, sturdier archers
 
 ---
  fateknight/game/scripts/auditLib.ts     |  4 +-
@@ -187,10 +187,10 @@ index 910d6fb..c17267d 100644
 2.43.0
 
 
-From b214e27393adefc352cc9e67887060102e9a2bf9 Mon Sep 17 00:00:00 2001
+From aa49f1dc3f98ceacc9102eea8477a11c55870ada Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 12 Dec 2026 07:09:50 +0000
-Subject: [PATCH 2/9] PvP kit fixes for the classes pinned at the tuning cap;
+Subject: [PATCH 02/15] PvP kit fixes for the classes pinned at the tuning cap;
  lane/field tuning for dive blades
 
 ---
@@ -316,11 +316,11 @@ index 27028b0..545445a 100644
 2.43.0
 
 
-From ae7bd434fd1678ce080d62aa86bed249daab5f74 Mon Sep 17 00:00:00 2001
+From cc5b27278d41e935adba960609491086fc584918 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 12 Dec 2026 07:23:48 +0000
-Subject: [PATCH 3/9] Guild battle: whole-team boons reach the caster's squad;
- guild-war field in audit-meta
+Subject: [PATCH 03/15] Guild battle: whole-team boons reach the caster's
+ squad; guild-war field in audit-meta
 
 ---
  fateknight/game/scripts/auditMeta.ts       | 27 ++++++++++++++++++++++
@@ -467,10 +467,10 @@ index 545445a..86c8f5b 100644
 2.43.0
 
 
-From cb5a073705945af70cddb26c81eec5e12e687a92 Mon Sep 17 00:00:00 2001
+From b55cf3343a977b75e252c70ead86c08382745e84 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 12 Dec 2026 07:50:07 +0000
-Subject: [PATCH 4/9] Knight guide and PvP tools page name the round 4 rules;
+Subject: [PATCH 04/15] Knight guide and PvP tools page name the round 4 rules;
  lighter upkeep; round 4 tests
 
 ---
@@ -748,10 +748,10 @@ index 0000000..a2e0756
 2.43.0
 
 
-From c5f99b7eb4f0625754e7b6332bd3055d4b5645bf Mon Sep 17 00:00:00 2001
+From b53f4722247d3b5d2af308f466912172ccb5265a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 12 Dec 2026 08:04:08 +0000
-Subject: [PATCH 5/9] PvP tuning table refit on the round 4 rules, each share
+Subject: [PATCH 05/15] PvP tuning table refit on the round 4 rules, each share
  shrunk as far as the win rate allows
 
 ---
@@ -825,10 +825,10 @@ index d887a08..bcaa614 100644
 2.43.0
 
 
-From 1e2545e1815dd22a81377a74ce646afc4e6e343d Mon Sep 17 00:00:00 2001
+From b26e5efed6ffbf80bf60d302b7a08b82e5ad27d3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 12 Dec 2026 08:46:52 +0000
-Subject: [PATCH 6/9] PvP: crit damage cap, skill heals by level, sturdier
+Subject: [PATCH 06/15] PvP: crit damage cap, skill heals by level, sturdier
  low-level archers, less low-level gear life steal; burst blades' top-level
  tuning eased
 
@@ -989,11 +989,11 @@ index a2e0756..e32b0b4 100644
 2.43.0
 
 
-From 7f76c800d8a4433432b3b3285eec205956084127 Mon Sep 17 00:00:00 2001
+From d15a01ff55ae05d29c9dcb89ca1f537973bc6125 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 12 Dec 2026 08:49:15 +0000
-Subject: [PATCH 7/9] Re-pin the PvP fight digests (spar, iso duel, tournament)
- for the round 4 rules
+Subject: [PATCH 07/15] Re-pin the PvP fight digests (spar, iso duel,
+ tournament) for the round 4 rules
 
 ---
  fateknight/game/tests/arenaRegression.test.ts | 2 +-
@@ -1073,10 +1073,10 @@ index 8a91ce9..e6eb175 100644
 2.43.0
 
 
-From e91c0b189eb669668704f2ca2896c1daf99486d5 Mon Sep 17 00:00:00 2001
+From e6014140d0f6e3d7687441a3bddf56e1effd31d2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 12 Dec 2026 10:01:52 +0000
-Subject: [PATCH 8/9] PvP: Serpent Bind keeps half its stun; the burst blades
+Subject: [PATCH 08/15] PvP: Serpent Bind keeps half its stun; the burst blades
  keep their fitted top-level tuning
 
 ---
@@ -1117,10 +1117,10 @@ index ebc63c2..6c0ce19 100644
 2.43.0
 
 
-From fa121557804caaab47378c1d4ab4ef2898f1093f Mon Sep 17 00:00:00 2001
+From e366eb825ff860e38e8802a98926a88b1bd2e528 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 12 Dec 2026 10:29:58 +0000
-Subject: [PATCH 9/9] =?UTF-8?q?PvP=20balance=20round=204:=20audit=20(?=
+Subject: [PATCH 09/15] =?UTF-8?q?PvP=20balance=20round=204:=20audit=20(?=
  =?UTF-8?q?=E0=B8=A3=E0=B8=AD=E0=B8=9A=204),=20player=20rules=207.2,=20han?=
  =?UTF-8?q?doff;=20mirror-swap=20test=20threshold=20re-measured?=
 MIME-Version: 1.0
@@ -1135,7 +1135,7 @@ Content-Transfer-Encoding: 8bit
  4 files changed, 284 insertions(+), 8 deletions(-)
 
 diff --git a/fateknight/HANDOFF_TH.md b/fateknight/HANDOFF_TH.md
-index 6951d8a..7d79739 100644
+index a9a7bec..b3e08a2 100644
 --- a/fateknight/HANDOFF_TH.md
 +++ b/fateknight/HANDOFF_TH.md
 @@ -197,7 +197,7 @@ health ต้องตอบ "version":"<เลขรุ่น>"
@@ -1486,6 +1486,933 @@ index 2af69dd..96c0981 100644
    }, 120_000);
  
    it('a time-out is decided on the HP shares left (an exact tie goes to the defender), with rage on both sides', () => {
+-- 
+2.43.0
+
+
+From 9ca8136c76e8226ea533f5781a53cc439e19f8f7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 10:46:35 +0000
+Subject: [PATCH 10/15] Field: body separation reads packed positions (same
+ result to the bit, cheaper per tick)
+
+---
+ fateknight/game/src/core/field/field.ts | 27 ++++++++++++++++++-------
+ 1 file changed, 20 insertions(+), 7 deletions(-)
+
+diff --git a/fateknight/game/src/core/field/field.ts b/fateknight/game/src/core/field/field.ts
+index ef38b6e..333778e 100644
+--- a/fateknight/game/src/core/field/field.ts
++++ b/fateknight/game/src/core/field/field.ts
+@@ -965,35 +965,48 @@ function walk(u: Unit, gx: number, gy: number, mul: number) {
+   face(u, dx, dy);
+ }
+ 
++/** separate()'s scratch: the living units' positions, widths and sides packed flat (the pair loop below reads these
++ *  instead of the unit objects; results are the same to the bit, it only touches memory less) */
++let SEP_X = new Float64Array(64), SEP_Y = new Float64Array(64), SEP_W = new Float64Array(64), SEP_I = new Int32Array(64);
++const SEP_SIDE: string[] = [];
++const SEP_U: Unit[] = [];
+ /** bodies keep apart (a boss does not budge; a unit swinging or holding gives less) */
+ function separate(s: BattleState) {
+   const us = s.units;
+   const n = us.length;
++  if (SEP_X.length < n) { const c = n * 2; SEP_X = new Float64Array(c); SEP_Y = new Float64Array(c); SEP_W = new Float64Array(c); SEP_I = new Int32Array(c); }
++  const X = SEP_X, Y = SEP_Y, W = SEP_W, I = SEP_I;
++  let m = 0;
+   for (let i = 0; i < n; i++) {
+     const a = us[i];
+     if (!a.alive) continue;
+-    for (let j = i + 1; j < n; j++) {
+-      const b = us[j];
+-      if (!b.alive) continue;
+-      const min = (a.bw + b.bw) * (a.side === b.side ? 0.95 : 0.85);
+-      const dx = b.x - a.x, dy = b.y - a.y;
++    X[m] = a.x; Y[m] = a.y; W[m] = a.bw; I[m] = i; SEP_SIDE[m] = a.side; SEP_U[m] = a; m++;
++  }
++  const hold = (x: Unit) => x.boss || x.fixed ? 0 : x.action || x.holding ? 0.35 : 1;
++  for (let p = 0; p < m; p++) {
++    const sa = SEP_SIDE[p], wa0 = W[p];
++    for (let q = p + 1; q < m; q++) {
++      const min = (wa0 + W[q]) * (sa === SEP_SIDE[q] ? 0.95 : 0.85);
++      const dx = X[q] - X[p], dy = Y[q] - Y[p];
+       if (dx >= min || dx <= -min || dy >= min || dy <= -min) continue;
+       let d2 = dx * dx + dy * dy;
+       if (d2 >= min * min) continue;
++      const i = I[p], j = I[q];
+       let ux: number, uy: number;
+       if (d2 < 1e-6) { const k = (i * 7 + j * 13) % 8 / 8 * Math.PI * 2; ux = Math.cos(k); uy = Math.sin(k); d2 = 0; }
+       else { const d = Math.sqrt(d2); ux = dx / d; uy = dy / d; }
+       const over = min - Math.sqrt(d2);
+-      const hold = (x: Unit) => x.boss || x.fixed ? 0 : x.action || x.holding ? 0.35 : 1;
++      const a = SEP_U[p], b = SEP_U[q];
+       let wa = hold(a), wb = hold(b);
+       if (!wa && !wb) { wa = 0.1; wb = 0.1; }
+       const tot = wa + wb;
+       const push = over * 0.45;
+       a.x -= ux * push * wa / tot; a.y -= uy * push * wa / tot;
+       b.x += ux * push * wb / tot; b.y += uy * push * wb / tot;
++      X[p] = a.x; Y[p] = a.y; X[q] = b.x; Y[q] = b.y;
+     }
+   }
+-  for (const u of us) if (u.alive) { u.x = clampF(u.x); u.y = clampF(u.y); }
++  for (let p = 0; p < m; p++) { const u = SEP_U[p]; u.x = clampF(u.x); u.y = clampF(u.y); SEP_U[p] = undefined as unknown as Unit; }
+ }
+ 
+ /** clear fallen foes' bodies once nothing in flight or in hand refers to them (keeps the unit list short) */
+-- 
+2.43.0
+
+
+From d0dd0fb8bec3a1bd5f11ce7ce688623ab6970c15 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 11:19:05 +0000
+Subject: [PATCH 11/15] Lane: melee spot order and spot clash without per-tick
+ arrays; PvP clock/tempo and skill-growth hooks (all off: results unchanged)
+
+---
+ fateknight/game/scripts/auditLib.ts     |  7 ++-
+ fateknight/game/src/core/battle.ts      | 79 ++++++++++++++++++++++---
+ fateknight/game/src/core/field/field.ts |  4 +-
+ fateknight/game/src/core/skilltree.ts   |  2 +-
+ 4 files changed, 78 insertions(+), 14 deletions(-)
+
+diff --git a/fateknight/game/scripts/auditLib.ts b/fateknight/game/scripts/auditLib.ts
+index 69e999d..15ccc42 100644
+--- a/fateknight/game/scripts/auditLib.ts
++++ b/fateknight/game/scripts/auditLib.ts
+@@ -23,7 +23,7 @@ import { createIsoPvp } from '../src/core/isoPvp';
+ import { fieldTick, type FieldState } from '../src/core/field/field';
+ import { createBrawl, brawlPlaces } from '../src/core/field/brawl';
+ import { createGuildBattle, gwWinner, gwPrefix } from '../src/core/field/guildwar';
+-import { DT, hpShare, PVP_RULES, CAPS, HEFT, CREATURE_RULES, ARCH, SPELL_RIDER, PVP_TUNE } from '../src/core/battle';
++import { DT, hpShare, PVP_RULES, CAPS, HEFT, CREATURE_RULES, ARCH, SPELL_RIDER, PVP_TUNE, PVP_SKILL_GROWTH } from '../src/core/battle';
+ import { readFileSync } from 'node:fs';
+ 
+ export type Plan = 'bruiser' | 'tank' | 'dps' | 'caster' | 'support'
+@@ -242,6 +242,9 @@ export function applySets(sets: string, rules = '') {
+   // --tune file.json: replace the PvP per-class table (PVP_TUNE) with the file's, in every worker
+   const ti = process.argv.indexOf('--tune');
+   if (ti >= 0) { for (const k of Object.keys(PVP_TUNE)) delete PVP_TUNE[k]; Object.assign(PVP_TUNE, JSON.parse(readFileSync(process.argv[ti + 1], 'utf8'))); }
++  // --growth file.json: replace the PvP skill growth table (PVP_SKILL_GROWTH) with the file's, in every worker
++  const gi = process.argv.indexOf('--growth');
++  if (gi >= 0) { for (const k of Object.keys(PVP_SKILL_GROWTH)) delete PVP_SKILL_GROWTH[k]; Object.assign(PVP_SKILL_GROWTH, JSON.parse(readFileSync(process.argv[gi + 1], 'utf8'))); }
+   if (rules === 'old') {
+     // the rules before the balance fix: no sudden death, no margin, no barrier / defence / stat caps, no control DR
+     Object.assign(PVP_RULES, { margin: 0, startBarrier: 10, sd: { def: 0, heal: 0 }, cc: { window: 6, steps: new Array(1000).fill(1) }, ultGap: 0 });
+@@ -249,7 +252,7 @@ export function applySets(sets: string, rules = '') {
+   }
+   for (const kv of sets.split(',').filter(Boolean)) {
+     const [k0, v] = kv.split('=');
+-    const roots: Record<string, unknown> = { heft: HEFT, caps: CAPS, cre: CREATURE_RULES, skill: SKILLS, minion: MINIONS, arch: ARCH, rider: SPELL_RIDER };
++    const roots: Record<string, unknown> = { heft: HEFT, caps: CAPS, cre: CREATURE_RULES, skill: SKILLS, minion: MINIONS, arch: ARCH, rider: SPELL_RIDER, sg: PVP_SKILL_GROWTH };
+     const pre = Object.keys(roots).find(r => k0.startsWith(r + '.')) ?? '';
+     const path = (pre ? k0.slice(pre.length + 1) : k0).split('.');
+     let o = (pre ? roots[pre] : PVP_RULES) as Record<string, unknown>;
+diff --git a/fateknight/game/src/core/battle.ts b/fateknight/game/src/core/battle.ts
+index 6c0ce19..1673857 100644
+--- a/fateknight/game/src/core/battle.ts
++++ b/fateknight/game/src/core/battle.ts
+@@ -7,7 +7,7 @@
+  */
+ import { ENEMIES, SKILLS, CLASSES, MINIONS, type BuffId, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey, type LegendId } from './data';
+ import { derive, type KnightInstance } from './knight';
+-import { skillVariants } from './skilltree';
++import { skillVariants, scaleDef, lvMul } from './skilltree';
+ import { Rng, seedState, type RngState } from './rng';
+ 
+ export const DT = 1 / 60;
+@@ -119,6 +119,14 @@ export const PVP_RULES = {
+   /** guild battle: a boon for the whole team (ally_all: heals, shields, hastes, buffs, a legend's moonlight) reaches the
+    *  caster's own squad of five, not every knight of the guild (three healers had each healed fifteen) */
+   squadBoons: true,
++  /** the PvP clock by level: the rage (`rage`) and the sudden death (`sd`) start this many seconds sooner in a fight of
++   *  Lv.100 knights, straight from none at Lv.8 by the fight's mean knight level (top-end fights ran 45-48 s, and the
++   *  server re-runs every fight on one core) */
++  pull: { rage: 0, sd: 0 },
++  /** the PvP tempo by level: every knight's max HP is cut by `hp` of itself in a fight of Lv.100 knights (straight from
++   *  none at Lv.8 by the fight's mean knight level); skill barriers and regeneration are sized as before the cut
++   *  (`keep`), so only blows and heals land relatively harder: the same fight, shorter */
++  tempo: { hp: 0, keep: true },
+ };
+ /** the share a PvP skill heal of `u` is worth (PVP_RULES.mend, by the healer's level) */
+ const mendHeal = (u: Unit) => { const M = PVP_RULES.mend; return M.healLo + (M.heal - M.healLo) * (u.lvX ?? 1); };
+@@ -255,6 +263,16 @@ export const PVP_KIT: Record<string, Record<string, KitEdit>> = {
+  *  guild battle). Dive blades that leap at the weakest foe live in the lane and die on the open field */
+ export const PVP_MODE_TUNE: Record<string, [lane: number, field: number]> = { K157: [-0.05, 0.1], K176: [-0.08, 0.1] };
+ export const PVP_TUNE_LV = [8, 100] as const;
++/**
++ * PvP skill growth by class (docs/BALANCE_AUDIT_TH.md "รอบ 5"; the owner's idea: a weak class's skill grows more as it is
++ * levelled up, a strong one's less). A class's skill and ultimate grow in two ways, its rarity (+5% skill power per
++ * rarity step, Unit.mod.skill) and its skill level (core/skilltree.ts LV_STEP, +2.5% per level); in PvP that growth is
++ * `1 + g` times as large (g = +0.5: half again; g = -0.5: half of it). Nothing else changes: the knight's HP, stats and
++ * basic attack stay; a Common knight at skill level 1 has no growth to scale. The tower and quests keep growth as it is.
++ */
++export const PVP_SKILL_GROWTH: Record<string, number> = {};
++/** a class's PvP skill growth factor `g` (PVP_SKILL_GROWTH; 0 when it has none) */
++export const pvpGrowthOf = (classId: string) => PVP_SKILL_GROWTH[classId] ?? 0;
+ /** a class's tuning share at a level (0 when it has none) */
+ export function pvpTuneAt(classId: string, level: number): number {
+   const t = PVP_TUNE[classId];
+@@ -468,6 +486,11 @@ export interface BattleState {
+   /** PvP: what the fight's setup changed that the scenes say at the first tick (gear HP cut, covered back-liners) */
+   startEv?: BattleEvent[];
+   dealt?: Partial<Record<Side, number>>;
++  /** PvP: seconds the rage / the sudden death start sooner (PVP_RULES.pull, by the fight's mean knight level) */
++  ragePull?: number;
++  sdPull?: number;
++  /** PvP tempo (PVP_RULES.tempo): skill barriers and regeneration are this many times their share of the cut max HP */
++  hpKeep?: number;
+ }
+ 
+ export type BattleEvent =
+@@ -595,7 +618,8 @@ function chooseSpot(s: BattleState, u: Unit, t: Unit, order: number): [number, n
+     for (const a of s.units) {
+       if (!a.alive || a === u || a === t) continue;
+       const same = a.side === u.side;
+-      const [ax, ay] = same && a.goal ? a.goal : [a.x, a.y];
++      const g = same ? a.goal : undefined;
++      const ax = g ? g[0] : a.x, ay = g ? g[1] : a.y;
+       if (Math.abs(ax - cx) < (a.bw + u.bw) * 0.9 && Math.abs(ay - cy) < (same ? ROW_GAP * 0.9 : 16)) n++;
+     }
+     return n;
+@@ -1253,6 +1277,22 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
+         for (const [id, f] of Object.entries(fix)) { const b = skillOf(u, id); if (b) sv[id] = { ...b, effects: f(b.effects) }; }
+         u.sv = sv;
+       }
++      // skill growth (PVP_SKILL_GROWTH): the rarity share of skill power and each skill level's step, times 1 + g
++      const g = kit ? pvpGrowthOf(u.defId) : 0;
++      if (g) {
++        if (u.mod.skill) u.mod.skill *= 1 + g;
++        if (u.sv) {
++          const sv = { ...u.sv };
++          for (const [id, d] of Object.entries(sv)) {
++            const sl = d.variant?.lv ?? 1;
++            if (sl <= 1) continue;
++            const c = JSON.parse(JSON.stringify(d)) as SkillDef;
++            scaleDef(c, (1 + (lvMul(sl) - 1) * (1 + g)) / lvMul(sl));
++            sv[id] = c;
++          }
++          u.sv = sv;
++        }
++      }
+       if (kit) { const [a, b] = PVP_TUNE_LV; u.lvX = Math.max(0, Math.min(1, ((lv.get(u.knightUuid ?? '') ?? b) - a) / (b - a))); }
+       const L = PVP_RULES.lsLv;
+       if (kit && u.mod.lifesteal && (L.lo !== 1 || L.hi !== 1)) u.mod.lifesteal *= L.lo + (L.hi - L.lo) * u.lvX!;
+@@ -1277,6 +1317,18 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
+       const add = Math.floor(mean * floor) - u.maxHp;
+       u.maxHp += add; u.hp += add;
+     }
++    // the PvP clock by level (PVP_RULES.pull)
++    const lx = ks.filter(u => u.lvX !== undefined);
++    const mx = lx.reduce((n, u) => n + u.lvX!, 0) / Math.max(1, lx.length);
++    const P = PVP_RULES.pull;
++    if (P.rage) s.ragePull = P.rage * mx;
++    if (P.sd) s.sdPull = P.sd * mx;
++    const T = PVP_RULES.tempo;
++    if (T.hp) {
++      const f = 1 - T.hp * mx;
++      for (const u of ks) { u.maxHp = Math.max(1, Math.floor(u.maxHp * f)); u.hp = Math.max(1, Math.min(u.maxHp, Math.floor(u.hp * f))); u.barrier = Math.floor(u.barrier * f); }
++      if (T.keep) s.hpKeep = 1 / f;
++    }
+   }
+   for (const u of s.units) {
+     const cap = Math.floor(u.maxHp * PVP_RULES.startBarrier);
+@@ -1770,7 +1822,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
+         if (hostileOnly && e.to) break;
+         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
+           if (!t.alive) continue;
+-          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * barrierMul(s, t) * (s.dealt ? PVP_RULES.mend.barrier : 1));
++          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * barrierMul(s, t) * (s.dealt ? PVP_RULES.mend.barrier * (s.hpKeep ?? 1) : 1));
+           t.barrier += amt;
+           ev.push({ t: 'barrier', unit: t.id, amount: amt, total: t.barrier });
+         }
+@@ -2150,7 +2202,7 @@ export function upkeep(s: BattleState, u: Unit, ev: BattleEvent[], prevTime: num
+   if (s.dealt && regen > CAPS.regen) regen = CAPS.regen;
+   const rm = regen && u.hp < u.maxHp && Math.floor(s.time) !== Math.floor(prevTime) ? healMul(s, u) : 0;
+   if (rm > 0) {
+-    const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * regen * rm)));
++    const real = Math.min(u.maxHp - u.hp, Math.max(1, Math.floor(u.maxHp * regen * rm * (s.hpKeep ?? 1))));
+     u.hp += real; u.tally.heal += real;
+   }
+   if (u.guardedBy) { u.guardTime -= DT; if (u.guardTime <= 0) u.guardedBy = undefined; }
+@@ -2287,9 +2339,10 @@ export function tick(s: BattleState): BattleEvent[] {
+   // rage after RAGE_START: +10% every 10 s, max +50%
+   // (PvP lane: PVP_RULES.rage per step up to its max)
+   const R = s.dealt ? PVP_RULES.rage : { step: 0.1, max: 0.5 };
+-  const rage = clock > RAGE_START ? Math.min(R.max, Math.floor((clock - RAGE_START) / 10 + 1) * R.step) : 0;
++  const rageAt = RAGE_START - (s.ragePull ?? 0);
++  const rage = clock > rageAt ? Math.min(R.max, Math.floor((clock - rageAt) / 10 + 1) * R.step) : 0;
+   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
+-  if (s.dealt) suddenDeath(s, clock, RAGE_START, ev);
++  if (s.dealt) suddenDeath(s, clock, RAGE_START - (s.sdPull ?? 0), ev);
+ 
+   for (const u of s.units) {
+     if (!u.alive) continue;
+@@ -2351,9 +2404,17 @@ export function tick(s: BattleState): BattleEvent[] {
+     if (u.melee && primary && primary.side !== u.side) {
+       // each attacker on the same target takes its own spot around it: the one it is fighting
+       // back gets the front spot, the rest follow in slot order
+-      const mates = s.units.filter(a => a.alive && a.side === u.side && a.melee && a.target === primary.id)
+-        .sort((a, b) => +(primary.target !== a.id) - +(primary.target !== b.id) || a.id.localeCompare(b.id)).map(a => a.id);
+-      [gx, gy] = chooseSpot(s, u, primary, Math.max(0, mates.indexOf(u.id)));
++      // (u's place among them, counted without building the sorted list: this runs for every melee unit every tick)
++      let order = 0;
++      if (u.target === primary.id) {
++        const uk = +(primary.target !== u.id);
++        for (const a of s.units) {
++          if (a === u || !a.alive || a.side !== u.side || !a.melee || a.target !== primary.id) continue;
++          const ak = +(primary.target !== a.id);
++          if (ak < uk || (ak === uk && a.id.localeCompare(u.id) < 0)) order++;
++        }
++      }
++      [gx, gy] = chooseSpot(s, u, primary, order);
+       u.goal = [gx, gy];
+       // in a melee duel the enemy side walks straight in and plants its feet once in reach,
+       // letting the player side take its spot, so the pair can't chase each other's spots
+diff --git a/fateknight/game/src/core/field/field.ts b/fateknight/game/src/core/field/field.ts
+index 333778e..719cbab 100644
+--- a/fateknight/game/src/core/field/field.ts
++++ b/fateknight/game/src/core/field/field.ts
+@@ -533,10 +533,10 @@ function step(s: FieldState, ev: FieldEvent[]) {
+   const bev = ev as BattleEvent[];
+ 
+   // rage: a fight left too long tips toward the foe
+-  const rageAt = f.rageAt ?? FIELD.rageAt;
++  const rageAt0 = f.rageAt ?? FIELD.rageAt, rageAt = rageAt0 - (s.ragePull ?? 0);
+   const rage = s.time > rageAt ? Math.min(f.rageMax ?? 0.5, Math.floor((s.time - rageAt) / 10 + 1) * (f.rageStep ?? 0.1)) : 0;
+   if (rage > s.rage) { s.rage = rage; ev.push({ t: 'rage', pct: Math.round(rage * 100) }); }
+-  if (s.dealt) suddenDeath(s, s.time, rageAt, bev);
++  if (s.dealt) suddenDeath(s, s.time, rageAt0 - (s.sdPull ?? 0), bev);
+ 
+   waves(s, rng, ev);
+   zones(s, ev);
+diff --git a/fateknight/game/src/core/skilltree.ts b/fateknight/game/src/core/skilltree.ts
+index a32eee4..8175111 100644
+--- a/fateknight/game/src/core/skilltree.ts
++++ b/fateknight/game/src/core/skilltree.ts
+@@ -373,7 +373,7 @@ export function branchesAt(classId: string, t: TrackKey, node: Node): [BranchCho
+ }
+ 
+ /** scale every effect size of a skill by `m` (durations, chances and counts stay) */
+-function scaleDef(d: SkillDef, m: number) {
++export function scaleDef(d: SkillDef, m: number) {
+   if (m === 1) return;
+   for (const e of d.effects) {
+     switch (e.kind) {
+-- 
+2.43.0
+
+
+From 9d87ff4c0cad9b12af9231f03cb91094f73e9d4a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 12:13:12 +0000
+Subject: [PATCH 12/15] audit-meta --owner-fixed: the owner's case against
+ fixed counter teams (minutes, no search)
+
+---
+ fateknight/game/scripts/auditMeta.ts | 22 +++++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/fateknight/game/scripts/auditMeta.ts b/fateknight/game/scripts/auditMeta.ts
+index f2bd87a..be3d9c0 100644
+--- a/fateknight/game/scripts/auditMeta.ts
++++ b/fateknight/game/scripts/auditMeta.ts
+@@ -290,4 +290,24 @@ async function owner() {
+   if (o) writeFileSync(o, JSON.stringify(out));
+ }
+ 
+-if (isMainThread) void (process.argv.includes('--owner') ? owner() : meta());
++/**
++ * The owner's case without the searches (minutes instead of a quarter hour): the tanky teams against fixed style
++ * teams, by default the counters `--owner --stage max` found in round 5 (docs/BALANCE_AUDIT_TH.md "รอบ 5").
++ *   npm run audit-meta -- --owner-fixed [--stage max] [--mode lane] [--reps 20] [--counters "K022 K023 ...;K155 ..."]
++ * `*` after a class: it wears life-steal gear. Prints the tanky team's win rate (the owner's target: 20-50%).
++ */
++async function ownerFixed() {
++  const stage = arg('stage', 'max'), mode = arg('mode', 'lane') as Mode, reps = Number(arg('reps', '20'));
++  const parse = (x: string, id: string): T => { const w = x.trim().split(/\s+/); return { id, ids: w.map(c => c.replace('*', '')), ls: w.some(c => c.endsWith('*')) }; };
++  const tanks: T[] = ['K012* K088* K003* K175* K020*', 'K012* K003* K020* K011* K017*', 'K020* K011* K158* K015 K115*'].map((x, i) => parse(x, ['bruiserTank', 'bruiserGuard', 'tankySearch'][i]));
++  const cs = arg('counters', 'K022 K023 K024 K019 K002;K155 K062 K046 K009* K115*;K075 K080 K078 K072 K109;K108 K066 K042 K024 K067').split(';').map((x, i) => parse(x, `c${i}`));
++  console.log(`# Owner's case, fixed teams — stage ${stage}, mode ${mode}, ${reps * 2} games a cell (tanky team's win %)\n`);
++  console.log(`| tanky \\ vs | ${cs.map(desc).join(' | ')} |\n|---|${cs.map(() => '---|').join('')}`);
++  for (const t of tanks) {
++    const per: number[] = [];
++    for (let k = 0; k < cs.length; k++) per.push((await vsField(mode, stage, [t], [cs[k]], reps, `ownerfix|${stage}|${mode}|${t.id}|${k}`))[0]);
++    console.log(`| ${t.id} (${desc(t)}) | ${per.map(x => `${pc(x)}%`).join(' | ')} |`);
++  }
++}
++
++if (isMainThread) void (process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());
+-- 
+2.43.0
+
+
+From 92aad546d7db27bfc6062b75202dbfe4786ab7e8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 12:13:12 +0000
+Subject: [PATCH 13/15] PvP: tempo by level (top-end fights cut max HP 20%,
+ rage 25 s sooner), skill heals 115% at Lv.8, per-class skill growth table;
+ knight guide and PvP tools page name them
+
+---
+ fateknight/game/src/core/battle.ts | 19 +++++++++++++++----
+ fateknight/game/src/core/guide.ts  |  4 +++-
+ fateknight/game/src/ui/guideUi.ts  |  4 +++-
+ 3 files changed, 21 insertions(+), 6 deletions(-)
+
+diff --git a/fateknight/game/src/core/battle.ts b/fateknight/game/src/core/battle.ts
+index 1673857..3274c42 100644
+--- a/fateknight/game/src/core/battle.ts
++++ b/fateknight/game/src/core/battle.ts
+@@ -92,7 +92,7 @@ export const PVP_RULES = {
+   /** healing and barriers from skills in a PvP fight are worth this share (life steal, regeneration and start
+    *  barriers are not skills); a healer at Lv.8 or lower heals at `healLo`, straight to `heal` at Lv.100 (thin
+    *  low-level bodies die before a cut heal matters) */
+-  mend: { heal: 0.8, barrier: 0.6, healLo: 1 },
++  mend: { heal: 0.8, barrier: 0.6, healLo: 1.15 },
+   /** an area blow that catches several knights: each one takes `per` less for every other knight caught, never less
+    *  than `min` of the blow (creatures caught do not count) */
+   area: { per: 0.2, min: 0.4 },
+@@ -122,11 +122,11 @@ export const PVP_RULES = {
+   /** the PvP clock by level: the rage (`rage`) and the sudden death (`sd`) start this many seconds sooner in a fight of
+    *  Lv.100 knights, straight from none at Lv.8 by the fight's mean knight level (top-end fights ran 45-48 s, and the
+    *  server re-runs every fight on one core) */
+-  pull: { rage: 0, sd: 0 },
++  pull: { rage: 25, sd: 0 },
+   /** the PvP tempo by level: every knight's max HP is cut by `hp` of itself in a fight of Lv.100 knights (straight from
+    *  none at Lv.8 by the fight's mean knight level); skill barriers and regeneration are sized as before the cut
+    *  (`keep`), so only blows and heals land relatively harder: the same fight, shorter */
+-  tempo: { hp: 0, keep: true },
++  tempo: { hp: 0.2, keep: true },
+ };
+ /** the share a PvP skill heal of `u` is worth (PVP_RULES.mend, by the healer's level) */
+ const mendHeal = (u: Unit) => { const M = PVP_RULES.mend; return M.healLo + (M.heal - M.healLo) * (u.lvX ?? 1); };
+@@ -270,7 +270,18 @@ export const PVP_TUNE_LV = [8, 100] as const;
+  * `1 + g` times as large (g = +0.5: half again; g = -0.5: half of it). Nothing else changes: the knight's HP, stats and
+  * basic attack stay; a Common knight at skill level 1 has no growth to scale. The tower and quests keep growth as it is.
+  */
+-export const PVP_SKILL_GROWTH: Record<string, number> = {};
++export const PVP_SKILL_GROWTH: Record<string, number> = {
++  // weak at the top end: the dark life-steal blades, the anti-heal kits, two healers, the tanks of the tanky teams,
++  // three summoners, the Ghost Knight
++  K041: 1, K042: 1, K043: 1, K044: 1, K050: 1,
++  K065: 1, K049: 1, K106: 1, K087: 1,
++  K037: 0.5, K038: 1,
++  K012: 0.7, K088: 0.7, K175: 0.7, K020: 0.7,
++  K111: 0.5, K113: 0.5, K114: 0.5, K116: 0.5,
++  K101: 1,
++  // strong: the burst blades whose openings carry their team, the balanced team's sword, the Mirror Knight
++  K004: -1, K132: -1, K002: -0.5, K001: -1, K018: -1,
++};
+ /** a class's PvP skill growth factor `g` (PVP_SKILL_GROWTH; 0 when it has none) */
+ export const pvpGrowthOf = (classId: string) => PVP_SKILL_GROWTH[classId] ?? 0;
+ /** a class's tuning share at a level (0 when it has none) */
+diff --git a/fateknight/game/src/core/guide.ts b/fateknight/game/src/core/guide.ts
+index 6b318af..88eb071 100644
+--- a/fateknight/game/src/core/guide.ts
++++ b/fateknight/game/src/core/guide.ts
+@@ -5,7 +5,7 @@
+ import { CLASSES, MINIONS, SKILLS, type BuffId, type Effect, type Role, type SkillDef, type StatKey, type StatusId, type TargetShape } from './data';
+ import { PATHS, type FatePath } from './fate';
+ import { SYNERGIES } from './synergy';
+-import { ARCH, CAPS, CREATURE_RULES, HEFT, PVP_KIT, PVP_MODE_TUNE, PVP_RULES, PVP_TUNE_LV, pvpKitOf, SPELL_RIDER } from './battle';
++import { ARCH, CAPS, CREATURE_RULES, HEFT, PVP_KIT, PVP_MODE_TUNE, PVP_RULES, PVP_TUNE_LV, pvpGrowthOf, pvpKitOf, SPELL_RIDER } from './battle';
+ 
+ export const ROLE_INFO: Record<Role, { th: string; desc: string }> = {
+   DPS: { th: 'โจมตี', desc: 'ทำดาเมจเป็นหลัก ฆ่าศัตรูให้เร็วที่สุด' },
+@@ -230,6 +230,8 @@ export function pvpLines(classId: string): string[] {
+   const mt = PVP_MODE_TUNE[classId];
+   if (mt) out.push(`ค่าปรับตามสนาม: เลน ${mt[0] > 0 ? '+' : ''}${pc(mt[0])} ลานประลอง/ตะลุมบอน/กิลด์ ${mt[1] > 0 ? '+' : ''}${pc(mt[1])}`);
+   const t = k.tune, sg = (x: number) => `${x > 0 ? '+' : ''}${pc(x)}`;
++  const gr = pvpGrowthOf(classId);
++  if (gr) out.push(`การเติบโตของสกิล PvP ${sg(gr)}: ส่วนที่สกิลและท่าไม้ตายแรงขึ้นจากระดับหายากและเลเวลสกิล ${gr > 0 ? 'มากขึ้น' : 'น้อยลง'} ${pc(Math.abs(gr))} (HP และค่าพลังไม่เปลี่ยน)`);
+   if (t) out.push(`ค่าปรับสมดุล PvP (HP พลังโจมตี และพลังรักษา): Lv.${PVP_TUNE_LV[0]} ${sg(t[0])} ถึง Lv.${PVP_TUNE_LV[1]} ${sg(t[1])}`);
+   return out;
+ }
+diff --git a/fateknight/game/src/ui/guideUi.ts b/fateknight/game/src/ui/guideUi.ts
+index 9c3b430..4283c3a 100644
+--- a/fateknight/game/src/ui/guideUi.ts
++++ b/fateknight/game/src/ui/guideUi.ts
+@@ -7,7 +7,7 @@
+  * Every number in the text is read from the game's own constants, so the guide cannot drift from the rules.
+  */
+ import { ARENA } from '../core/arena';
+-import { ARCH, CAPS, HEFT, PVP_KIT, PVP_RULES, SPELL_RIDER, STATUS_SEC, PVP_TUNE, PVP_TUNE_LV } from '../core/battle';
++import { ARCH, CAPS, HEFT, PVP_KIT, PVP_RULES, SPELL_RIDER, STATUS_SEC, PVP_TUNE, PVP_TUNE_LV, PVP_SKILL_GROWTH } from '../core/battle';
+ import { PITY_EPIC, PITY_LEGEND, SUMMON_COST } from '../core/meta';
+ import { POWER_BANDS } from '../core/powerCheck';
+ import { STEPS, type Goto } from '../game/guideSteps';
+@@ -59,6 +59,8 @@ export function pvpToolsText(): string {
+     `ท่าโจมตีหมู่: โดนอัศวินหลายคนพร้อมกัน แต่ละคนรับดาเมจน้อยลง ${p(PVP_RULES.area.per)} ต่ออัศวินที่โดนเพิ่ม 1 คน (ไม่ต่ำกว่า ${p(PVP_RULES.area.min)}) • ฮีลจากสกิล ×${PVP_RULES.mend.healLo} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ×${PVP_RULES.mend.heal} ที่ Lv.${PVP_TUNE_LV[1]} โล่จากสกิล ×${PVP_RULES.mend.barrier} • คริติคอลแรงขึ้นจากอุปกรณ์และโบนัสไม่เกิน +${p(CAPS.critDmg)}`,
+     'ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) เกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ',
+     `${Object.keys(PVP_TUNE).length} คลาสมีค่าปรับ HP/พลังโจมตีเฉพาะ PvP ไม่เกิน ±25% (ดูที่หน้าข้อมูลคลาส)`,
++    `${Object.keys(PVP_SKILL_GROWTH).length} คลาสมีการเติบโตของสกิลเฉพาะ PvP: ส่วนที่สกิลแรงขึ้นจากระดับหายากและเลเวลสกิลมากขึ้นหรือน้อยลง (ดูที่หน้าข้อมูลคลาส)`,
++    `จังหวะศึกตามเลเวล: ศึกของอัศวิน Lv.${PVP_TUNE_LV[1]} HP สูงสุดลดลง ${p(PVP_RULES.tempo.hp)} (โล่จากสกิลและฟื้น HP คิดจาก HP ก่อนลด) และความโกรธเริ่มเร็วขึ้น ${PVP_RULES.pull.rage} วินาที${PVP_RULES.pull.sd ? ` ช่วงชี้ขาดเร็วขึ้น ${PVP_RULES.pull.sd} วินาที` : ''} ไล่จากไม่มีเลยที่ Lv.${PVP_TUNE_LV[0]} ตามเลเวลเฉลี่ยของอัศวินในศึก`,
+     'ตัดฮีล (ต้องสาป/เน่าเปื่อย) ลดโล่ที่ได้รับด้วย • ทะลวงเกราะและกระแสรูนเจาะต้านเวท • แช่แข็งนับเป็นการควบคุมเหมือนมึน',
+   ].join(' • ');
+ }
+-- 
+2.43.0
+
+
+From 859072533d177ea2e99215f957c0d5ccf8a788ad Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 12:13:12 +0000
+Subject: [PATCH 14/15] Re-pin the PvP fight digests (spar, lane pvp,
+ tournament, iso duel) for the round 5 rules; round 5 tests
+
+---
+ fateknight/game/tests/arenaRegression.test.ts |   2 +-
+ fateknight/game/tests/brawlPins.test.ts       |   2 +-
+ fateknight/game/tests/hubRegression.test.ts   |   2 +-
+ fateknight/game/tests/isoQuestPins.test.ts    |   2 +-
+ fateknight/game/tests/pvpRound2.test.ts       |   5 +-
+ fateknight/game/tests/pvpRound3.test.ts       |   4 +-
+ fateknight/game/tests/pvpRound5.test.ts       | 103 ++++++++++++++++++
+ 7 files changed, 113 insertions(+), 7 deletions(-)
+ create mode 100644 fateknight/game/tests/pvpRound5.test.ts
+
+diff --git a/fateknight/game/tests/arenaRegression.test.ts b/fateknight/game/tests/arenaRegression.test.ts
+index 1075cef..6f0e78d 100644
+--- a/fateknight/game/tests/arenaRegression.test.ts
++++ b/fateknight/game/tests/arenaRegression.test.ts
+@@ -43,7 +43,7 @@ const QUEST: QuestSpec = {
+  *  BOSS_CC caps; every non-boss fight is unchanged */
+ // re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md) and again with round 2 (family tools, spell riders,
+ // per-class PvP tuning): only the PvP / spar fights moved
+-const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2337/7b2fa462","tower:F10_BOSS:t10":"loss/2906/5f1160b6","tower:F10_BOSS:t10b":"loss/2868/afcd1da8","quest":"win/914/86992bb9","spar":"loss/3413/2faa261d"};
++const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2337/7b2fa462","tower:F10_BOSS:t10":"loss/2906/5f1160b6","tower:F10_BOSS:t10b":"loss/2868/afcd1da8","quest":"win/914/86992bb9","spar":"loss/3878/60a5b562"};
+ 
+ function compute(): Record<string, string> {
+   const out: Record<string, string> = {};
+diff --git a/fateknight/game/tests/brawlPins.test.ts b/fateknight/game/tests/brawlPins.test.ts
+index 9228f7c..feeebd2 100644
+--- a/fateknight/game/tests/brawlPins.test.ts
++++ b/fateknight/game/tests/brawlPins.test.ts
+@@ -66,7 +66,7 @@ const PINNED: Record<string, string> = {
+   'escort-convoy-0': 'win/6398/babbd53a', 'escort-convoy-3': 'loss/5471/1872d36a', 'escort-hold-0': 'win/4357/2c0d339', 'escort-hold-3': 'loss/5623/96347fb8',
+   // re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md) and again with round 2 (family tools, spell riders,
+   // per-class PvP tuning): only the PvP / spar fights moved
+-  'tourney-900-1000': 'loss/1916/37f11ff2', 'tourney-1300-1250': 'win/3401/be1b0026', 'tourney-1700-1900': 'loss/1353/f2b9b086',
++  'tourney-900-1000': 'loss/1916/12864a48', 'tourney-1300-1250': 'win/2888/e9bf4003', 'tourney-1700-1900': 'loss/1202/20fcc991',
+   trial: 'win/11844/d6ea803',
+ };
+ 
+diff --git a/fateknight/game/tests/hubRegression.test.ts b/fateknight/game/tests/hubRegression.test.ts
+index 445f4df..12341fd 100644
+--- a/fateknight/game/tests/hubRegression.test.ts
++++ b/fateknight/game/tests/hubRegression.test.ts
+@@ -97,7 +97,7 @@ function compute(): Record<string, string> {
+ // (F5_BOSS, F10_BOSS) and the two climbs, which pass through boss floors, changed; every other entry is unchanged
+ // re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md) and again with round 2 (family tools, spell riders,
+ // per-class PvP tuning): only the PvP / spar fights moved
+-const GOLDEN: Record<string, string> = {"tower:F1_A:a1":"win/645/1b0c9920","tower:F3_B:b3":"win/1015/fe708903","tower:F5_BOSS:a5":"win/2119/2a0096a1","tower:W6_A:b16":"win/1020/b5341653","tower:F10_BOSS:b10":"win/1425/9efab7fa","tower:H8_A:a28":"win/1088/cd83e512","tower:F10_BOSS:a50":"win/2403/c27d735d","quest":"win/1011/2a152463","spar":"loss/2953/3e02a8df","pvp":"loss/2395/dfeb214b","climb:0":"7/5/26ee0744","climb:10":"18/5/631467d6"};
++const GOLDEN: Record<string, string> = {"tower:F1_A:a1":"win/645/1b0c9920","tower:F3_B:b3":"win/1015/fe708903","tower:F5_BOSS:a5":"win/2119/2a0096a1","tower:W6_A:b16":"win/1020/b5341653","tower:F10_BOSS:b10":"win/1425/9efab7fa","tower:H8_A:a28":"win/1088/cd83e512","tower:F10_BOSS:a50":"win/2403/c27d735d","quest":"win/1011/2a152463","spar":"loss/2933/71771f9e","pvp":"loss/2480/5a435b2e","climb:0":"7/5/26ee0744","climb:10":"18/5/631467d6"};
+ 
+ describe('hub features leave every fight and climb unchanged', () => {
+   it('fights and whole climbs match the digests captured before the change', () => {
+diff --git a/fateknight/game/tests/isoQuestPins.test.ts b/fateknight/game/tests/isoQuestPins.test.ts
+index 45e253c..a944978 100644
+--- a/fateknight/game/tests/isoQuestPins.test.ts
++++ b/fateknight/game/tests/isoQuestPins.test.ts
+@@ -65,7 +65,7 @@ export function pinRuns(): Record<string, string> {
+  *  15 s, the shade's barrier 20%); every other PvE pin stayed byte-identical */
+ const PINNED: Record<string, string> = {
+   'trial-6': 'win/4767/8b1aeac7', 'trial-10': 'loss/7926/e8c5363a', 'trial-24': 'win/4732/699cb987', 'trial-45': 'loss/10678/b800de91',
+-  'duel-20': 'win/2464/c0d6a24e', 'duel-40': 'loss/4837/99e9eb3d',
++  'duel-20': 'win/2266/c5ab96d1', 'duel-40': 'loss/3338/a9b60305',
+   'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/2131/6222e305', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'loss/1741/12d6504e',
+   'quest-escort-0': 'win/1210/a3e8673c', 'quest-escort-3': 'loss/2128/5f62b6a8', 'quest-hold-0': 'win/2323/6e374a7c', 'quest-hold-3': 'win/4048/7a281c54',
+   'quest-restrict-0': 'win/1194/63927432', 'quest-restrict-3': 'win/2038/ad4f6923', 'quest-twin-0': 'win/1855/cc4c69c0', 'quest-twin-3': 'loss/2324/12341cb1',
+diff --git a/fateknight/game/tests/pvpRound2.test.ts b/fateknight/game/tests/pvpRound2.test.ts
+index c17267d..b287227 100644
+--- a/fateknight/game/tests/pvpRound2.test.ts
++++ b/fateknight/game/tests/pvpRound2.test.ts
+@@ -197,8 +197,10 @@ describe('PvP creatures, poison, drain and tuning', () => {
+   });
+ 
+   it('the per-class tuning applies in PvP only, by level, and the knight guide shows it', () => {
+-    const had = { ...PVP_TUNE };
++    const had = { ...PVP_TUNE }, tempo = PVP_RULES.tempo.hp;
+     try {
++      // round 5's tempo cuts max HP by level after the tuning: measured without it
++      PVP_RULES.tempo.hp = 0;
+       for (const k of Object.keys(PVP_TUNE)) delete PVP_TUNE[k];
+       const base = unit(spar(['K003'], ['K001']), 'K003', 'p');
+       PVP_TUNE.K003 = [0.3, -0.1];
+@@ -221,6 +223,7 @@ describe('PvP creatures, poison, drain and tuning', () => {
+     } finally {
+       for (const k of Object.keys(PVP_TUNE)) delete PVP_TUNE[k];
+       Object.assign(PVP_TUNE, had);
++      PVP_RULES.tempo.hp = tempo;
+     }
+   });
+ 
+diff --git a/fateknight/game/tests/pvpRound3.test.ts b/fateknight/game/tests/pvpRound3.test.ts
+index e6eb175..780091c 100644
+--- a/fateknight/game/tests/pvpRound3.test.ts
++++ b/fateknight/game/tests/pvpRound3.test.ts
+@@ -136,8 +136,8 @@ describe('PvP gear HP by level', () => {
+       const pve = createBattle(geared(lv), ENCOUNTERS[0], 1, 'gh-pve');
+       const u = unit(s, 'K012', 'p'), q = pve.units.find(x => x.defId === 'K012')!;
+       const body = Math.floor(derive(P[1].knight).maxHp * TUNE.hpScale);
+-      // the PvP tools (tuning, breaker HP) come after the cut: undo them by the ratio to compare
+-      const extra = 1 + pvpTuneAt('K012', lv);
++      // the PvP tools (tuning, breaker HP, round 5's tempo by level) come after the cut: undo them by the ratio to compare
++      const extra = (1 + pvpTuneAt('K012', lv)) * (lv >= 100 ? 1 - PVP_RULES.tempo.hp : 1);
+       expect(Math.abs(u.maxHp / extra - (body + (q.maxHp - body) * share))).toBeLessThanOrEqual(3 + q.maxHp * 0.01);
+       if (share < 1) {
+         const ev: BattleEvent[] = [];
+diff --git a/fateknight/game/tests/pvpRound5.test.ts b/fateknight/game/tests/pvpRound5.test.ts
+new file mode 100644
+index 0000000..fe0f5f5
+--- /dev/null
++++ b/fateknight/game/tests/pvpRound5.test.ts
+@@ -0,0 +1,103 @@
++/**
++ * PvP balance round 5 (docs/BALANCE_RULES_TH.md 7.3, docs/BALANCE_AUDIT_TH.md "รอบ 5"): the PvP tempo by level (top-end
++ * fights cut max HP and start the rage sooner, so the server's one core re-runs shorter fights) and the per-class skill
++ * growth (the owner's idea: a weak class's skill grows more as it is levelled, a strong one's less). Both are PvP only:
++ * the tower and quests keep everything as written.
++ */
++import { describe, expect, it } from 'vitest';
++import {
++  createBattle, emptyBonus, PVP_RULES, PVP_SKILL_GROWTH, pvpGrowthOf, skillOf, tick, type BattleState, type PartyMember,
++} from '../src/core/battle';
++import { CLASSES, ENCOUNTERS, SKILLS } from '../src/core/data';
++import { rollKnight } from '../src/core/knight';
++import { Rng, seedState } from '../src/core/rng';
++import { createSpar } from '../src/core/spar';
++import { hasTree, lvMul, resolveSkill } from '../src/core/skilltree';
++import { pvpLines } from '../src/core/guide';
++
++function team(ids: string[], seed = 'r5', level = 20, rarity = 2, skLv = 1): PartyMember[] {
++  const r = new Rng(seedState(seed));
++  return ids.map((c, slot) => {
++    const knight = rollKnight(r, c, `u${slot}`, rarity, level);
++    if (skLv > 1) knight.sk = { s: { lv: skLv, b3: 'A', b5: 'A' }, u: { lv: skLv, b3: 'A', b5: 'A' } };
++    return { knight, slot, bonus: emptyBonus() };
++  });
++}
++const spar = (a: PartyMember[], b: PartyMember[], seed = 'r5') => createSpar(a, b, seed);
++const unit = (s: BattleState, defId: string, side: 'p' | 'e' = 'p') => s.units.find(u => u.defId === defId && u.side === side)!;
++/** run `fn` with PVP_RULES.tempo / pull set to `t` / `p`, then put them back */
++function withRules<T>(t: { hp: number }, p: { rage: number; sd: number }, fn: () => T): T {
++  const t0 = { ...PVP_RULES.tempo }, p0 = { ...PVP_RULES.pull };
++  Object.assign(PVP_RULES.tempo, t); Object.assign(PVP_RULES.pull, p);
++  try { return fn(); } finally { Object.assign(PVP_RULES.tempo, t0); Object.assign(PVP_RULES.pull, p0); }
++}
++
++describe('PvP tempo by level', () => {
++  it('a Lv.100 fight cuts every knight\'s max HP by tempo.hp; a Lv.8 fight keeps it', () => {
++    expect(PVP_RULES.tempo.hp).toBeGreaterThan(0);
++    for (const lv of [100, 8]) {
++      const off = withRules({ hp: 0 }, { rage: 0, sd: 0 }, () => spar(team(['K001', 'K031'], 'ta', lv), team(['K003'], 'tb', lv)));
++      const on = spar(team(['K001', 'K031'], 'ta', lv), team(['K003'], 'tb', lv));
++      for (const id of ['K001', 'K031']) {
++        const f = lv === 100 ? 1 - PVP_RULES.tempo.hp : 1;
++        expect(unit(on, id).maxHp).toBe(Math.max(1, Math.floor(unit(off, id).maxHp * f)));
++      }
++      expect(on.hpKeep ?? 1).toBeCloseTo(lv === 100 ? 1 / (1 - PVP_RULES.tempo.hp) : 1);
++    }
++  });
++
++  it('the rage starts pull.rage s sooner in a Lv.100 fight; the tower keeps 45 s', () => {
++    const s = spar(team(['K003'], 'ra', 100), team(['K003'], 'rb', 100));
++    expect(s.ragePull).toBeCloseTo(PVP_RULES.pull.rage);
++    let at = 0;
++    for (let i = 0; i < 80 * 60 && !at && s.phase !== 'done'; i++) if (tick(s).some(e => e.t === 'rage')) at = s.time;
++    if (at) expect(at).toBeLessThan(45 - PVP_RULES.pull.rage + 0.5);
++    const p = createBattle(team(['K003'], 'pv', 100), ENCOUNTERS[0], 1, 'pve-r5');
++    expect(p.ragePull).toBeUndefined();
++    expect(p.hpKeep).toBeUndefined();
++    const k = p.units.find(u => u.side === 'p')!;
++    expect(k.maxHp).toBe(createBattle(team(['K003'], 'pv', 100), ENCOUNTERS[0], 1, 'pve-r5b').units.find(u => u.side === 'p')!.maxHp);
++  });
++});
++
++describe('PvP skill growth', () => {
++  const grown = Object.keys(PVP_SKILL_GROWTH).filter(c => hasTree(c) && pvpGrowthOf(c) !== 0);
++
++  it('the table stays within -1..+1 and names real classes', () => {
++    for (const [c, g] of Object.entries(PVP_SKILL_GROWTH)) {
++      expect(CLASSES[c]).toBeDefined();
++      expect(Math.abs(g)).toBeLessThanOrEqual(1);
++    }
++    expect(grown.length).toBeGreaterThan(0);
++  });
++
++  it('scales the rarity share and each skill level step by 1 + g in PvP; the tower keeps the written skill', () => {
++    const c = grown[0], g = pvpGrowthOf(c);
++    const m = team([c], 'sg', 60, 4, 5);
++    const u = unit(spar(m, team(['K003'], 'sg2', 60)), c);
++    expect(u.mod.skill).toBeCloseTo(0.05 * 4 * (1 + g));
++    const id = CLASSES[c].skills[0];
++    const pve = createBattle(m, ENCOUNTERS[0], 1, 'pve-sg').units.find(x => x.defId === c)!;
++    expect(pve.mod.skill).toBeCloseTo(0.2);
++    const base = resolveSkill(c, 's', { lv: 5, b3: 'A', b5: 'A' });
++    expect(skillOf(pve, id)).toEqual(base);
++    const f = (1 + (lvMul(5) - 1) * (1 + g)) / lvMul(5);
++    // the sizes a skill level scales (core/skilltree.ts scaleDef): damage / heal coefficients, barriers, buffs
++    const coef = (d: typeof base) => d.effects.map(e => (e.kind === 'damage' || e.kind === 'heal' ? e.coef : e.kind === 'barrier' ? e.pctMaxHp : e.kind === 'buff' ? e.pct ?? 0 : 0));
++    const want = coef(base).map(x => Math.round(x * f * 1000) / 1000);
++    expect(coef(skillOf(u, id))).toEqual(want);
++  });
++
++  it('a Common knight at skill level 1 has no growth to scale', () => {
++    const c = grown[0];
++    const u = unit(spar(team([c], 'cm', 60, 0, 1), team(['K003'], 'cm2', 60)), c);
++    expect(u.mod.skill ?? 0).toBe(0);
++    expect(skillOf(u, CLASSES[c].skills[0])).toBe(SKILLS[CLASSES[c].skills[0]]);
++  });
++
++  it('the knight guide names the growth', () => {
++    const c = Object.keys(PVP_SKILL_GROWTH)[0];
++    expect(pvpLines(c).some(l => l.includes('การเติบโตของสกิล PvP'))).toBe(true);
++    expect(pvpLines('K051').some(l => l.includes('การเติบโตของสกิล PvP'))).toBe(pvpGrowthOf('K051') !== 0);
++  });
++});
+-- 
+2.43.0
+
+
+From 957fccc9f41aff2d12eb0748bd1d19e7e7b4348a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 12:37:41 +0000
+Subject: [PATCH 15/15] =?UTF-8?q?PvP=20balance=20round=205:=20audit=20(?=
+ =?UTF-8?q?=E0=B8=A3=E0=B8=AD=E0=B8=9A=205),=20player=20rules=207.3,=20han?=
+ =?UTF-8?q?doff=208.6?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ fateknight/HANDOFF_TH.md            |   8 ++
+ fateknight/docs/BALANCE_AUDIT_TH.md | 145 ++++++++++++++++++++++++++++
+ fateknight/docs/BALANCE_RULES_TH.md |  30 ++++++
+ 3 files changed, 183 insertions(+)
+
+diff --git a/fateknight/HANDOFF_TH.md b/fateknight/HANDOFF_TH.md
+index b3e08a2..92b92fd 100644
+--- a/fateknight/HANDOFF_TH.md
++++ b/fateknight/HANDOFF_TH.md
+@@ -218,6 +218,14 @@ health ต้องตอบ "version":"<เลขรุ่น>"
+ 
+ **เมื่อรอบ 4 เข้ามาแล้วต้องทำ:** cherry-pick → เทสต์ → รัน `audit-pvp` ซ้ำเองที่ now และ max → ดูภาพ → commit → แพ็กรุ่น (ค่า sim เปลี่ยน ต้องบอกให้รีเฟรช) → อัปเดต `HANDOVER_TH.md` และไฟล์นี้ → ส่งข้อความ EggPact → รายงานเจ้าของเป็นตาราง "ทีมแบบไหนเป็นยังไง" สั้น ๆ แบบที่เขาขอ
+ 
++### 8.6 รอบ 5 (ทำบน worktree ของ subagent ต่อจากรอบ 4 — ตรวจ `git log` หา "PvP balance round 5")
++รอบนี้รวมรอบ 4 (cherry-pick 9 commit) แล้วต่อยอด ตัวเลขเต็มใน `BALANCE_AUDIT_TH.md` "รอบ 5" กติกาภาษาคนใน `BALANCE_RULES_TH.md` ข้อ 7.3
++- กติกาใหม่ (PvP ทั้งหมด): จังหวะศึกตามเลเวล (Lv.100: HP −20% ความโกรธเร็วขึ้น 25 วิ) / ฮีลสกิลที่ Lv.8 115% / **การเติบโตของสกิลรายคลาส** `PVP_SKILL_GROWTH` (ไอเดียเจ้าของ: คูณส่วนที่สกิลโตจากระดับหายาก+เลเวลสกิล) + โค้ดถูกลงต่อ tick แบบผลเหมือนเดิมทุกบิต (`separate()` ในลาน, จุดยืนประชิดในเลน)
++- ผ่าน: ต้นทุน MAX เทียบ b47d051 เลน +1.5% ดวล −5% ตะลุมบอน −14% (รอบ 4 +35–40%); 14 ทีมหลุด 25–75 เหลือ 4 ช่อง (รอบ 4: 11); burst/balanced MAX ≤ 74; ไม่มีทีมไร้พ่าย; หมดเวลา < 5%; PvE ไม่ขยับ
++- ไม่ผ่าน: กรณีเจ้าของ (ทีมถึกยังชนะทีมต้าน 0–10%), bruiserDark เลน NOW 78, mageAoe ดวล NOW 86, support เลน MAX 24, antiheal ดวล MID30 17, ทีมผสมตระกูลหลุด 1 จุด 3 ช่อง
++- คำตอบเรื่องการเติบโตของสกิล: ได้ผลกับคลาสที่สกิลเป็นพลังหลักที่ระดับกลาง–สูง (burst, ทีมสมดุล, สายมืด, แทงก์, K018) แต่ใช้ไม่ได้ตอนต้นเกม (ระดับหายาก 1 เลเวลสกิล 1 แทบไม่มีส่วนที่โต: K096, ซัพพอร์ต/อัญเชิญตอนต้น) และกับคลาสที่ปัญหาไม่ใช่สกิล (K101)
++- ยังไม่ได้วัด: ศึกกิลด์ 14 ทีม, สนามนักปรับทีม, ต้นทุนบนเครื่องจริง 1 คอร์
++
+ ### 8.5 ข้อคิดที่ได้ (กันทำผิดซ้ำ)
+ - ทีมทดสอบ 14 ทีมส่วนใหญ่เป็นสายเดียวล้วน ทีมครบบทบาทชนะพวกนี้เป็นธรรมชาติ อย่าตีความว่า "ตระกูลนั้นแรงเกิน" โดยไม่ดูสนามทีมสุ่มผสมและสนามนักจัดทีมประกอบ
+ - ค่าเฉลี่ยทีมสุ่มซ่อนปัญหาระดับทีม เพราะผู้เล่นเลือกทีม ไม่ได้สุ่ม ต้องดูทั้งสามมาตรวัด
+diff --git a/fateknight/docs/BALANCE_AUDIT_TH.md b/fateknight/docs/BALANCE_AUDIT_TH.md
+index 7dd662d..a7bd7db 100644
+--- a/fateknight/docs/BALANCE_AUDIT_TH.md
++++ b/fateknight/docs/BALANCE_AUDIT_TH.md
+@@ -1338,3 +1338,148 @@ npm run audit-meta -- --owner --stage max                         # กรณี
+ npm run audit-cost -- --stage max                                 # ต้นทุน (เธรดเดียว)
+ npm run audit-fit -- --from current --rounds 1 --n 1000 --gain 0  # อัตราชนะรายคลาส ไม่ขยับค่าปรับ
+ ```
++
++## รอบ 5
++
++"ก่อน" = รอบ 4 (commit `e601414` บนกิ่งนี้ = `e91c0b1` ของ worktree รอบ 4) "หลัง" = ท้ายรอบนี้ ทีม ระดับ และ seed ชุดเดิมทั้งสองฝั่ง ตัวเลขทุกตัวในส่วนนี้วัดจริงในเครื่องนี้ (4 คอร์) เว้นแต่บอกว่าไม่ได้วัด
++กติกาแบบภาษาคน: `docs/BALANCE_RULES_TH.md` ข้อ 7.3
++
++### สรุปเป้า
++
++| เป้า | ผล |
++|---|---|
++| ต้นทุน MAX ไม่เกิน +15% ของ b47d051 (เลน ดวล ตะลุมบอน) | **ผ่าน**: เลน +1.5% ดวล −5% ตะลุมบอน −14% (รอบ 4: +40/+35/+40% วัดในเครื่องเดียวกัน) |
++| กรณีเจ้าของ: ทีมถึกดูดเลือด +10 ชนะ 20–50% | **ไม่ผ่าน**: ทีมถึกชนะทีมต้าน 0–10% ที่ MAX (รอบ 4: 0–13%) |
++| 14 ทีม ทุกช่อง 25–75% ที่ NOW/MID30/MAX เลน+ดวล | ไม่ผ่าน 4 ช่อง (รอบ 4: 11 ช่อง): bruiserDark เลน NOW 78, mageAoe ดวล NOW 86, support เลน MAX 24, antiheal ดวล MID30 17 |
++| ไม่มีทีมไร้พ่าย | ผ่าน ทุกช่อง |
++| หมดเวลา < 5% | ผ่าน (มากสุด ดวล NOW 4.8%) |
++| ทีมผสม: ตระกูล 45–55% | เกือบ: 3 ช่องหลุด 1 จุด (martial ดวล NOW 44, assassin เลน MAX 44, holy ดวล MAX 56) รอบ 4 หลุด 0 ช่อง ±2 จุดคือเสียงรบกวนที่ n=4,000 |
++| PvE ไม่ขยับ | ผ่าน (pin หอคอย/ภารกิจ/คุ้มกัน/ศึกทดสอบ PvE ไม่ขยับ) |
++
++### สิ่งที่เปลี่ยน และวัดทีละข้อ
++
++| อะไร | ที่ไหน | ผล (วัดแยก) |
++|---|---|---|
++| แยกตัวกัน (separation) ในลานอ่านตำแหน่งจาก array แบน | `field.ts separate()` | ผลจำลองเหมือนเดิมทุกบิต (pin ทุกตัวไม่ขยับ, audit-pvp MAX เหมือนเดิมทุกตัวอักษร) ดวล MAX 37.1 → 32.7 ms ตะลุมบอน 438 → 330 ms (รอบเดียว) |
++| ลำดับจุดยืนประชิดในเลนไม่สร้าง array ทุก tick | `battle.ts tick() / chooseSpot()` | ผลเหมือนเดิมทุกบิต รวมกับข้อบน (กติการอบ 4): เลน 48.1 → 44.2 ms ดวล 37.1 → 34.5 ตะลุมบอน 438 → 327 |
++| ความโกรธเริ่มเร็วขึ้นตามเลเวล (25 วิ ที่ Lv.100) | `PVP_RULES.pull` | 14 ทีม MAX n=4: ศึกเลน 41.6 → 38.4 วิ ดวล 45.1 → 43.6 ทีมเกือบไม่ขยับ (±3) แต่ support เลน 30 → 25 |
++| HP ลดตามเลเวล 20% ที่ Lv.100 (โล่สกิล/ฟื้น HP คิดจาก HP เดิม) | `PVP_RULES.tempo` | n=4 MAX ที่ 0.15/0.25: เลน 41.6 → 39.1/36.9 วิ ดวล 45.1 → 41.7/39.6; bruiserTank เลน 25 → 26/34, support เลน 30 → 26/21, mageAoe ดวล 38 → 53/52 |
++| ทั้งสองข้อรวม (ค่าที่ใช้) | | เลน MAX 41.6 → 34.4 วิ ดวล 45.1 → 39.1 (n=4) support เลน MAX 30 → 19 (ก่อนชดเชยด้วยการเติบโตของสกิล) |
++| ฮีลจากสกิลที่ Lv.8 100% → 115% | `PVP_RULES.mend.healLo` | ที่ 1.25 (n=4): support NOW 23/22 → 33/34 balanced ดวล NOW 30 → 43 ราคา: ทีมผสม NOW ฮีลเลอร์ K034 K039 ขึ้นเป็น 60–61 จึงใช้ 1.15 |
++| การเติบโตของสกิลรายคลาส | `PVP_SKILL_GROWTH` | ตารางข้างล่าง |
++
++ลองแล้วไม่ใช้: สัตว์อัญเชิญที่ Lv.8 ×1.05 (อัญเชิญ NOW 25 → 40 แต่ MID30 เลนไม่ขยับ 22 → 23 และทีมผสม NOW ผู้อัญเชิญหลุด 60+), HP ขั้นต่ำแนวหลังทีมไม่มีแนวหน้า 0.6 → 0.45 (mageAoe ดวล NOW 84 → 82 ไม่พอ), ดูดเลือดที่ Lv.8 0.4 → 0.3 + K034 โต +50% (ไม่ขยับเกินเสียงรบกวน), น้ำหนักเกราะแรงขึ้น / โล่สกิล ×0.9 / ดูดเลือดเพดาน 0.5 / cover 0.5 สำหรับกรณีเจ้าของ (ข้างล่าง)
++
++### ไอเดียของเจ้าของ: ปรับอัตราการเติบโตของสกิล
++
++สกิลใน PvP แรงขึ้นตามการเลี้ยงได้ 2 ทาง: ระดับหายาก (+5% ต่อขั้น ระดับ 7 = +35%) และเลเวลสกิล (+2.5% ต่อเลเวล เลเวล 5 = +10% มีเฉพาะ 6 ตระกูลแรก) ส่วนเลเวลอัศวินทำให้สกิลแรงขึ้นผ่านค่าพลัง (ซึ่ง `PVP_TUNE` คุมอยู่แล้ว) จึงทำตัวคูณใหม่ `PVP_SKILL_GROWTH` = คูณ "ส่วนที่โต" ของสองทางแรก ด้วย 1 + g (เฉพาะ PvP ไม่แตะ HP ค่าพลัง หรือการตีปกติ)
++ทำให้ขนาดของคันโยกขึ้นกับระดับการเลี้ยง: g = +1 ที่ MAX (ระดับ 7 เลเวลสกิล 5) ≈ สกิลแรงขึ้น 26–37%, MID30 (ระดับ 3 เลเวลสกิล 3) ≈ 13–18%, NOW (ระดับ 1 เลเวลสกิล 1) ≈ 5%
++
++วัดทีละกลุ่ม (14 ทีม n=4 ±8 จุด, กติการอบ 4 ไม่มีข้ออื่น; ตัวเลข = ทีมเป้าหมาย เลน/ดวล):
++
++| กลุ่ม (g) | MID30 | MAX | ผลข้างเคียง |
++|---|---|---|---|
++| สายมืด K041 K042 K043 K044 K050 (+1) | 52/37 → 71/54 | 48/24 → 58/38 | balanced MAX 82 → 77 |
++| ซัพพอร์ต K031 K034 K037 K038 K039 (+1) | 34/46 → 34/47 | 30/33 → 34/38 | balanced MAX เลน 82 → 87 (K031 อยู่ในทีมสมดุล) |
++| ตัดฮีล K065 K049 K106 K087 (+1) | 22/18 → 25/20 | 31/42 → 39/44 | — |
++| อัญเชิญ K111 K113 K114 K116 K120 (+1) | 28/38 → 32/39 | 57/65 → 70/81 | ช่วยผิดระดับ: อ่อนที่ MID แต่แรงขึ้นมากที่ MAX |
++| burst K177 K176 K002 K004 K132 (−1) | 79/71 → 66/64 | 87/75 → 67/65 | balanced MAX 82 → 87 (เสียคู่ปราบ) |
++| balanced K003 K001 K021 K064 K031 (−1) | 74/61 → 66/56 | 82/79 → 54/52 | แทงก์/เวทหมู่/ซัพพอร์ตที่ใช้คลาสเดียวกันอ่อนลงด้วย |
++| K096 (−1) | ไม่ขยับ | ไม่ขยับ | ปัญหาของ K096 อยู่ที่ NOW ซึ่งไม่มีส่วนที่โต |
++
++รายตัว (MAX, −1 ทีละตัว): burst ขยับมากสุดจาก K004 (เลน 87 → 82) K132 (→ 81) K177 (ดวล 75 → 69 แต่ตัดฮีลตกเพราะ K177 อยู่ในทีมนั้นด้วย) K176 และ K002 แทบไม่ขยับ (K176 ไม่มีต้นไม้สกิล ดาเมจหลักมาจากการตีปกติ); ทีมสมดุลขยับจาก K001 (82/79 → 75/72 ไม่กระทบทีมอื่น) K031 (ซัพพอร์ตตกด้วย) K003 (แทงก์ตกด้วย) K064 (เวทหมู่ตกด้วย) จึงเลือก K001 ตัวเดียว
++
++ในทีมผสม (n=4,000 ต่อโหมด รวมสองโหมด ก่อน → หลัง): K018 MAX 59 → 54 (ได้ผล), K101 MAX 39 → 41 MID 40 → 42 (ได้นิดเดียว), K096 NOW 65 → 64 (ไม่ได้ผล), แทงก์ K011/K015 ที่ g = +0.7 ขึ้นเป็น 60–66 ที่ MAX ในรอบลอง จึงตัดออกจากตาราง
++
++**สรุปคำตอบให้เจ้าของ**: ได้ผลจริงกับคลาสที่ "สกิลคือพลังหลัก" และที่ระดับกลาง–สูง (burst, ทีมสมดุล, สายมืด, แทงก์, K018) ใช้แทนการลด/เพิ่ม HP-พลังโจมตีได้ในกรณีเหล่านี้ และไม่ทำให้ทีมผสมเพี้ยน (อาชีพหลุด 40–60 ที่ MAX ลดจาก 9 เหลือ 4) แต่**ใช้ไม่ได้**กับ (1) ปัญหาตอนต้นเกม เพราะระดับหายากต่ำ + เลเวลสกิล 1 แทบไม่มีส่วนที่โต (K096 แรงตอนต้น, ซัพพอร์ต/อัญเชิญอ่อนตอนต้น, mageAoe ดวล NOW) (2) คลาสที่ปัญหาไม่ใช่สกิล (K101 ยั่วยุแต่ศัตรูไม่โดน, ทีมซัพพอร์ตไม่มีดาเมจ) (3) อัญเชิญ ซึ่งอ่อนที่ MID แต่การเติบโตไปแรงที่ MAX ตรงข้ามกับที่ต้องการ กรณีพวกนี้ยังต้องใช้ `PVP_TUNE` (ตามเลเวล) หรือแก้กติกา/ชุดท่า
++
++### ทีมทดสอบ 14 ทีม (`npm run audit-pvp -- --stage now|mid30|max --modes lane,duel --n 12`, 2,184 ศึกต่อโหมดต่อระดับ ±6 จุดต่อทีม; ก่อน = รอบ 4 วัดซ้ำในเครื่องนี้ n=12; ตัวหนา = นอก 25–75)
++
++| ทีม | เลน NOW | เลน MID30 | เลน MAX | ดวล NOW | ดวล MID30 | ดวล MAX |
++|---|---|---|---|---|---|---|
++| bruiserTank | 33 → 31 | 30 → 34 | 28 → 32 | 58 → 56 | 51 → 50 | 54 → 58 |
++| bruiserDark | 74 → **78** | 57 → 65 | 48 → 58 | 60 → 65 | 41 → 54 | **23** → 31 |
++| bruiserMix | 68 → 71 | 61 → 68 | 39 → 56 | 35 → 38 | 34 → 42 | 39 → 54 |
++| bruiserGuard | 37 → 35 | 41 → 43 | 45 → 55 | 56 → 55 | 68 → 69 | 62 → 63 |
++| burst | 73 → 71 | **76** → 68 | **83** → 73 | 57 → 55 | 68 → 60 | 74 → 59 |
++| assassin | 68 → 66 | 74 → 70 | 54 → 45 | 56 → 56 | 57 → 57 | 45 → 44 |
++| mageAoe | 73 → 71 | 40 → 38 | 63 → 56 | **87 → 86** | 53 → 56 | 46 → 48 |
++| control | 46 → 45 | 52 → 50 | 47 → 44 | 52 → 48 | 55 → 53 | 53 → 45 |
++| dot | 53 → 50 | 50 → 49 | 42 → 37 | 61 → 58 | 61 → 55 | 53 → 46 |
++| summoner | 32 → 30 | 27 → 27 | 59 → 54 | 40 → 39 | 34 → 32 | 67 → 65 |
++| support | **20** → 26 | 32 → 37 | 30 → **24** | **21** → 25 | 46 → 45 | 32 → 33 |
++| ranged | 36 → 34 | 58 → 52 | 49 → 52 | 51 → 49 | 55 → 49 | 37 → 33 |
++| antiheal | 39 → 41 | **23** → 26 | 33 → 39 | 32 → 30 | **14 → 17** | 37 → 49 |
++| balanced | 49 → 51 | **78** → 73 | **79** → 74 | 34 → 39 | 63 → 61 | **79** → 72 |
++
++หมดเวลา (เลน/ดวล) NOW 3.3/4.8% → 3.6/4.8%, MID30 2.8/3.6% → 1.9/2.8%, MAX 1.3/1.6% → 0.5/0% • ศึกเฉลี่ย MAX เลน 41.7 → 35.1 วิ ดวล 45.1 → 39.4 • ฝ่ายบุก 49–52% • ไม่มีทีมไร้พ่าย
++ทีมที่ชนะหรือแพ้ไม่ถึง 2 คู่ (หลัง): เลน NOW bruiserDark (แพ้แค่ 1 คู่), ดวล NOW mageAoe (แพ้แค่ 1 คู่) — รอบ 4 มี 6 ช่อง
++
++### ทีมผสม (`npm run audit-coverage -- --stage now|mid|max --n 4000`, ก่อน = รอบ 4 วัดซ้ำในเครื่องนี้)
++
++| ระดับ | ตระกูล เลน / ดวล | อาชีพนอก 40–60 (รวม 2 โหมด) | SD อาชีพ | ศึกเฉลี่ย เลน/ดวล |
++|---|---|---|---|---|
++| NOW | 45..52 / 45..55 → 45..52 / 44..55 | 4 → 8 (K020 34, K096 64, K057 62, K108 62, K039 61, K034 60, K129 60, K152 60) | 4.1 → 4.5 | 47.0/52.6 → 47.4/52.5 |
++| MID | 46..53 / 46..56 → 46..54 / 47..55 | 10 → 7 (K061 38, K020 39, K073 39, K024 61, K028 63, K096 63, K031 65) | 4.8 → 4.7 | 44.1/48.4 → 42.5/47.0 |
++| MAX | 45..55 / 46..55 → 44..55 / 47..56 | 9 → 4 (K093 38, K035 60, K015 61, K037 61) | 4.8 → 4.5 | 39.9/44.2 → 31.4/36.3 |
++
++ที่ NOW อาชีพหลุดเพิ่มจากฮีลที่ Lv.8 115% (ฮีลเลอร์ K034 K039 ขึ้น 2–3 จุด) — ±5 จุดต่ออาชีพคือเสียงรบกวนที่ n=4,000 ตัวเลขใกล้ 60 จึงแกว่งเข้าออกได้
++
++### กรณีของเจ้าของ
++
++ค้นหาเต็ม (`npm run audit-meta -- --owner --stage max`, หลังรอบนี้ ทีมต้านถูกค้นหาใหม่ 200 ศึกต่อช่อง): ทีมต้านชนะทีมถึก 98–100% ทุกช่อง (สายยิง K022 K023 K024 K019 K002, เวท K155 K062 K046 K009* K115*, นักฆ่า K075 K080 K078 K072 K109, ซัพพอร์ต K108 K066 K042 K024 K067) — วัดกับชุดกติการะหว่างรอบ (จังหวะศึก + ตารางการเติบโตชุดแรก ยังไม่มีแทงก์ +0.7 และฮีล 115%) ไม่ได้รันค้นหาเต็มซ้ำบนชุดสุดท้าย (~14 นาที) ใช้ทีมต้านตายตัวด้านล่างแทน
++
++ทีมต้านตายตัวชุดเดียวกันทั้งก่อน/หลัง (`npm run audit-meta -- --owner-fixed --reps 20`, 40 ศึกต่อช่อง ±15, % ที่ทีมถึกชนะ; คอลัมน์ = สายยิง/เวท/นักฆ่า/ซัพพอร์ต):
++
++| ระดับ | ทีมถึก | รอบ 4 | รอบ 5 |
++|---|---|---|---|
++| MAX | bruiserTank | 0/0/0/0 | 0/0/0/0 |
++| MAX | bruiserGuard | 13/0/0/0 | 10/0/0/0 |
++| MAX | tankySearch | 0/0/0/0 | 5/0/0/0 |
++| MID10 | bruiserTank | 0/0/0/0 | 0/0/0/0 |
++| MID10 | bruiserGuard | 13/0/0/0 | 28/5/0/0 |
++| MID10 | tankySearch | 8/60/0/0 | 3/78/0/3 |
++
++(MID10 ใช้ทีมต้านจากตารางรอบ 4) ลองเพิ่มแทงก์ด้วยการเติบโตของสกิล +1, โล่สกิล ×0.9, น้ำหนักเกราะ 600/80%, ดูดเลือดเพดาน 0.5 + ไม่ลดในช่วงชี้ขาด, cover 0.5: ขยับได้แค่ช่องสายยิง (bruiserGuard สูงสุด 55%) ช่องเวท/นักฆ่า/ซัพพอร์ตยังอยู่ 0–10% → **ไม่ผ่าน** เหตุผลเดิมของรอบ 4: ทีมต้านถูกค้นหามาให้ชนะทีมถึกโดยเฉพาะ ส่วนทีมถึกเป็นทีมตายตัว ทุกกติกาที่ดันทีมถึกพอจะชนะ 20% ทำให้แทงก์/ผู้พิทักษ์ครองทีมผสม (K011 K015 ขึ้นเป็น 60–66 แค่ที่ +0.7)
++
++### ต้นทุนการจำลอง (`npm run audit-cost -- --stage max|now`, เธรดเดียว ดีสุดของ 3 ซ้ำ รันสลับกับ b47d051 3 รอบ ใช้ค่าดีสุดของแต่ละฝั่ง; ms ต่อศึก)
++
++| ระดับ / โหมด | b47d051 | รอบ 4 | หลัง | หลังเทียบ b47d051 | วินาทีจำลอง b47 / รอบ 4 / หลัง |
++|---|---|---|---|---|---|
++| MAX เลน | 32.9 | 48.1 | 33.4 | +1.5% | 30.5 / 41.5 / 32.7 |
++| MAX ดวล | 28.0 | 37.1 | 26.6 | −5% | 32.0 / 48.0 / 38.6 |
++| MAX ตะลุมบอน 8 ฝ่าย | 316 | 438 | 272 | −14% | 60.0 / 70.2 / 63.3 |
++| NOW เลน | 71.8 | — | 64.6 | −10% | 45.4 / — / 47.4 |
++| NOW ดวล | 46.0 | — | 47.6 | +4% | 49.5 / — / 52.0 |
++| NOW ตะลุมบอน | 523 | — | 542 | +4% | 73.7 / — / 75.5 |
++
++(NOW รันสลับ 1 รอบ; รอบ 4 วัดสลับกับ b47d051 2 รอบในเครื่องนี้ได้ +40/+35/+40%) ครึ่งหนึ่งของที่ลดมาจากโค้ดที่ถูกลงต่อ tick (ผลเหมือนเดิมทุกบิต: เลน −8% ดวล −7% ตะลุมบอน −25% บนกติการอบ 4) อีกครึ่งจากศึกที่สั้นลง (จังหวะศึกตามเลเวล) ราคาที่แลก: support เลน MAX 30 → 24 (ชดเชยบางส่วนด้วยการเติบโตของสกิล)
++
++### Pin ที่ขยับ (ตั้งใจ: กติกา PvP ใหม่ ชุดเดียวกับรอบ 4)
++
++- `tests/arenaRegression.test.ts` spar • `tests/hubRegression.test.ts` pvp, spar • `tests/brawlPins.test.ts` tourney-1300-1250, tourney-1700-1900, tourney-900-1000 • `tests/isoQuestPins.test.ts` duel-20, duel-40
++- ผลชนะ/แพ้ของทุก pin เหมือนเดิม ขยับแค่เวลา/แฮช pin ของ PvE ไม่ขยับ
++- `tests/pvpRound2.test.ts` (ค่าปรับรายคลาส) วัดโดยปิดจังหวะศึกชั่วคราว; `tests/pvpRound3.test.ts` (HP อุปกรณ์ตามเลเวล) หักจังหวะศึกที่ Lv.100 ออกก่อนเทียบ
++- เทสต์ใหม่ `tests/pvpRound5.test.ts` (6 ข้อ): HP ตามจังหวะศึก Lv.100/Lv.8, ความโกรธเร็วขึ้นและ PvE ไม่โดน, ตารางการเติบโตอยู่ใน ±1, ตัวคูณสกิลใน PvP เท่านั้น (หอคอยใช้สกิลตามที่เขียน), อัศวินธรรมดาเลเวลสกิล 1 ไม่มีอะไรให้คูณ, หน้าคู่มืออัศวินแสดงค่า
++
++เทสต์: game `npx tsc --noEmit` ผ่าน, `npx vitest run --testTimeout=120000` 721 ผ่าน + 1 ข้าม (เดิม 715 + 1); server `npx tsc --noEmit` ผ่าน, 164 ผ่าน
++
++### ที่ไม่ผ่าน / ไม่ได้วัด
++
++- กรณีเจ้าของ (ข้างบน)
++- 14 ทีม 4 ช่อง: bruiserDark เลน NOW 78 (รอบ 4 74; ±6 จุด), mageAoe ดวล NOW 86 (เหมือนรอบ 4), support เลน MAX 24 (ราคาของจังหวะศึก), antiheal ดวล MID30 17 (ทีมตัวบางไม่มีแนวหน้าที่ระดับกลาง การเติบโตของสกิลขยับได้แค่ 1–2 จุด)
++- อัญเชิญเลน MID30 27 (ไม่ขยับ), K096 ที่ NOW 64, K101 ที่ MAX 41
++- ทีมผสม NOW อาชีพหลุด 8 (เป้าเดิม ≤ 6)
++- ไม่ได้วัด: ศึกกิลด์ 14 ทีม (`--modes guild3`), สนามนักปรับทีมเลน/ดวล, ศึกชิงจ้าวทีมผสม, ภาพหน้าจอ (ไม่มีภาพใหม่ กติกาใหม่ไม่มีเหตุการณ์บนจอใหม่ นอกจากคำ "เดือดดาล" ขึ้นเร็วขึ้นในศึกระดับสูง), ต้นทุนบนเครื่องจริง 1 คอร์ (วัดในเครื่อง 4 คอร์ เธรดเดียว)
++
++### วิธีวัดซ้ำ (ตัวอย่างเล็ก)
++
++```
++cd fateknight/game
++npm run audit-pvp -- --stage max --modes lane,duel --n 4          # 14 ทีม (~30 วิ; รายงานใช้ --n 12)
++npm run audit-coverage -- --stage max --n 1000                    # ทีมผสม (รายงานใช้ --n 4000)
++npm run audit-meta -- --owner-fixed --reps 5                      # กรณีเจ้าของ ทีมต้านตายตัว (~1 นาที)
++npm run audit-cost -- --stage max                                 # ต้นทุน (เธรดเดียว เทียบกับ b47d051 ต้องรันสลับในเครื่องเดียวกัน)
++npm run audit-pvp -- --stage max --modes lane,duel --n 4 --growth g.json   # ลองตารางการเติบโตของสกิลอื่น (JSON {"K001":-1,...})
++npm run audit-pvp -- --stage max --modes lane,duel --n 4 --set tempo.hp=0,pull.rage=0   # ปิดจังหวะศึก
++```
+diff --git a/fateknight/docs/BALANCE_RULES_TH.md b/fateknight/docs/BALANCE_RULES_TH.md
+index cbf3f17..cd46d01 100644
+--- a/fateknight/docs/BALANCE_RULES_TH.md
++++ b/fateknight/docs/BALANCE_RULES_TH.md
+@@ -148,6 +148,34 @@
+ 
+ โค้ด: `CAPS.critDmg`, `HEFT`, `critMul()`, `PVP_RULES.creature / lsLv / mend.healLo / rage / spill / squadBoons`, `ARCH.ranged.hpFloor`, `PVP_KIT`, `PVP_MODE_TUNE`, `teamOf()`, `applyPvpRules(s, parties, field)` ใน `battle.ts`; `squad` ใน `game/src/core/field/guildwar.ts`; ข้อความ `pvpLines()` และ `pvpToolsText()`
+ 
++### 7.3 กติกาที่เพิ่มในรอบ 5 (PvP ทั้งหมด หอคอย/ภารกิจไม่ได้)
++
++รอบ 5 มีสองเรื่อง: ให้ศึกระดับสูงสั้นลง (เครื่องเซิร์ฟเวอร์มี 1 คอร์ และต้องจำลองทุกศึกซ้ำ) และลองไอเดียของเจ้าของ "ปรับอัตราการเติบโตของสกิล" ให้คลาสที่อ่อน/แรงเกิน
++
++| กติกา | ทำอะไร | ทำไม | บนจอ |
++|---|---|---|---|
++| **จังหวะศึกตามเลเวล** | ศึกของอัศวิน Lv.100: HP สูงสุดทุกตัวลด 20% (โล่จากสกิลและฟื้น HP ยังคิดจาก HP ก่อนลด) และความโกรธ (เดือดดาล) เริ่มเร็วขึ้น 25 วินาที ไล่จากไม่มีเลยที่ Lv.8 ตามเลเวลเฉลี่ยของอัศวินในศึก | รอบ 4 ทำให้ศึกระดับสูงยาวขึ้น (ดวล 37 → 48 วินาที) ต้นทุนจำลองเกิน 40% | หน้ากติกา "เครื่องมือประจำสาย" |
++| **ฮีลจากสกิลที่เลเวลต่ำ** | ฮีลจากสกิลนับ 115% ที่ Lv.8 (เดิม 100%) ไล่ลงเป็น 80% ที่ Lv.100 เหมือนเดิม | ทีมซัพพอร์ตระดับต่ำชนะแค่ 18–22% | หน้าข้อมูลอัศวิน (ตัวที่ฮีล) |
++| **การเติบโตของสกิลรายคลาส** | สกิลและท่าไม้ตายแรงขึ้นตามระดับหายาก (+5% ต่อขั้น) และเลเวลสกิล (+2.5% ต่อเลเวล) ใน PvP ส่วนที่ "โตขึ้น" นี้คูณด้วย 1 + ค่าของคลาส (+1 = โตเป็นสองเท่า, −1 = ไม่โตเลย) HP ค่าพลัง และการตีปกติไม่เปลี่ยน | ไอเดียของเจ้าของ: คลาสที่อ่อนให้สกิลโตเร็วขึ้น คลาสที่แรงให้โตช้าลง | หน้าข้อมูลอัศวิน "การเติบโตของสกิล PvP" |
++
++การเติบโตของสกิล (ค่าที่ใช้):
++
++| คลาส | ค่า | ทำไม |
++|---|---|---|
++| สายมืดดูดเลือด K041 K042 K043 K044 K050 | +100% | ทีมดูดเลือดมืดระดับสูงสุดชนะแค่ 23% |
++| ทีมตัดฮีล K065 K049 K106 K087 | +100% | ตัดฮีลระดับสูงสุดตกเหลือ 33–37% |
++| ซัพพอร์ต K037 / K038 | +50% / +100% | ซัพพอร์ตระดับสูง ~30% |
++| แทงก์ K012 K088 K175 K020 | +70% | แนวหน้าทีมถึกที่ระดับสูงยังต่ำ |
++| ผู้อัญเชิญ K111 K113 K114 K116 | +50% | อัญเชิญระดับกลางชนะ 27% (ช่วยได้น้อย ดูข้อจำกัดล่าง) |
++| อัศวินวิญญาณ K101 | +100% | อ่อนที่ระดับสูง (ค่าปรับติดเพดานแล้ว) |
++| K004 K132 / K002 | −100% / −50% | ทีมดาเมจระเบิดเลนระดับสูงสุดชนะ 83–87% |
++| K001 | −100% | ดาบของทีมสมดุล (ทีมสมดุลระดับสูงสุด 79%) |
++| K018 อัศวินกระจก | −100% | แรงที่ระดับสูง |
++
++ข้อจำกัดของการเติบโตของสกิล (วัดแล้ว): อัศวินระดับหายากต่ำที่เลเวลสกิล 1 แทบไม่มีส่วนที่ "โต" (ระดับหายาก 1 = +5%) จึง**ช่วยหรือกดคลาสที่ระดับต่ำไม่ได้** (เช่น K096 ที่แรงตอนต้นเกม, ผู้อัญเชิญที่อ่อนตอนต้นเกม) และไม่ช่วยคลาสที่ปัญหาไม่ได้อยู่ที่สกิล (K101 ขึ้นแค่ ~1 จุด เพราะปัญหาคือนักทะลวง/นักฆ่าไม่โดนยั่วยุ; ทีมซัพพอร์ตที่ไม่มีดาเมจ)
++
++โค้ด: `PVP_RULES.tempo / pull / mend.healLo`, `PVP_SKILL_GROWTH`, `pvpGrowthOf()`, `applyPvpRules()` ใน `battle.ts`; `scaleDef` / `lvMul` ใน `skilltree.ts`; ข้อความใน `pvpLines()` และ `pvpToolsText()`
++
+ ## 8. อะไรชนะอะไร (วัดจริง รอบ 3 + สรุปหลังรอบ 4)
+ 
+ ตัวเลขคือ % ที่ทีมแถวซ้ายชนะทีมคอลัมน์ ในดวลลานประลองระดับ MAX (ทีมทดสอบ 14 ทีม 32 ไฟต์ต่อคู่ สลับฝ่ายบุก ±17 จุด; `npm run audit-pvp -- --stage max --modes duel --n 16`) ตัวเลขในวงเล็บหลังชื่อทีม = % ชนะรวมกับทั้ง 13 ทีม
+@@ -177,6 +205,8 @@
+ เลน MAX: ดาเมจระเบิด 87 → 84, ทีมสมดุล 80 → 78, แนวหน้า 18–34 → 27–49, ซัพพอร์ต 13 → 30 • ระดับ NOW: ดูดเลือดมืด/ผสม 81/80 → 75/68, สายยิง 29/37 → 37/51, ซัพพอร์ต 19/19 → 21/20 (เลน/ดวล)
+ ทีมผสม: ตระกูล 45–55% ทุกระดับ อาชีพนอก 40–60% (รวม 2 โหมด) 4 / 6 / 6 ตัวที่ NOW / MID / MAX (ตัวเลขทั้งหมด: `BALANCE_AUDIT_TH.md` รอบ 4)
+ 
++**หลังรอบ 5** (14 ทีม n=12): ดาเมจระเบิด เลน/ดวล MAX 83/74 → 73/59, ทีมสมดุล MAX 79/79 → 74/72, ดูดเลือดมืด MAX 48/23 → 58/31, ดูดเลือดผสม MAX 39/39 → 56/54, ตัดฮีล MAX 33/37 → 39/49, ซัพพอร์ต NOW 20/21 → 26/25 แต่ เลน MAX 30 → 24 • ยังหลุด: ดูดเลือดมืด เลน NOW 78, เวทหมู่ ดวล NOW 86, ตัดฮีล ดวล MID30 17 • ศึกระดับสูงสั้นลง (เลน 42 → 35 วิ ดวล 45 → 39 วิ) (ตัวเลขทั้งหมด: `BALANCE_AUDIT_TH.md` รอบ 5)
++
+ ## 9. สายอัญเชิญ (ทุกโหมด)
+ 
+ - เรียกสัตว์ตัวเดิมซ้ำขณะที่ตัวเก่ายังอยู่: **ต่อเวลาให้ตัวเดิม** บาดแผลยังอยู่ (เดิมได้ตัวใหม่เลือดเต็มทุกครั้ง)
 -- 
 2.43.0
 
