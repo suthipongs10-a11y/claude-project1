@@ -290,4 +290,24 @@ async function owner() {
   if (o) writeFileSync(o, JSON.stringify(out));
 }
 
-if (isMainThread) void (process.argv.includes('--owner') ? owner() : meta());
+/**
+ * The owner's case without the searches (minutes instead of a quarter hour): the tanky teams against fixed style
+ * teams, by default the counters `--owner --stage max` found in round 5 (docs/BALANCE_AUDIT_TH.md "รอบ 5").
+ *   npm run audit-meta -- --owner-fixed [--stage max] [--mode lane] [--reps 20] [--counters "K022 K023 ...;K155 ..."]
+ * `*` after a class: it wears life-steal gear. Prints the tanky team's win rate (the owner's target: 20-50%).
+ */
+async function ownerFixed() {
+  const stage = arg('stage', 'max'), mode = arg('mode', 'lane') as Mode, reps = Number(arg('reps', '20'));
+  const parse = (x: string, id: string): T => { const w = x.trim().split(/\s+/); return { id, ids: w.map(c => c.replace('*', '')), ls: w.some(c => c.endsWith('*')) }; };
+  const tanks: T[] = ['K012* K088* K003* K175* K020*', 'K012* K003* K020* K011* K017*', 'K020* K011* K158* K015 K115*'].map((x, i) => parse(x, ['bruiserTank', 'bruiserGuard', 'tankySearch'][i]));
+  const cs = arg('counters', 'K022 K023 K024 K019 K002;K155 K062 K046 K009* K115*;K075 K080 K078 K072 K109;K108 K066 K042 K024 K067').split(';').map((x, i) => parse(x, `c${i}`));
+  console.log(`# Owner's case, fixed teams — stage ${stage}, mode ${mode}, ${reps * 2} games a cell (tanky team's win %)\n`);
+  console.log(`| tanky \\ vs | ${cs.map(desc).join(' | ')} |\n|---|${cs.map(() => '---|').join('')}`);
+  for (const t of tanks) {
+    const per: number[] = [];
+    for (let k = 0; k < cs.length; k++) per.push((await vsField(mode, stage, [t], [cs[k]], reps, `ownerfix|${stage}|${mode}|${t.id}|${k}`))[0]);
+    console.log(`| ${t.id} (${desc(t)}) | ${per.map(x => `${pc(x)}%`).join(' | ')} |`);
+  }
+}
+
+if (isMainThread) void (process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());
