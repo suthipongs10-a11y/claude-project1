@@ -19,6 +19,7 @@ import { createBrawl, brawlPlaces } from '../src/core/field/brawl';
 import { fieldTick } from '../src/core/field/field';
 import { DT } from '../src/core/battle';
 import { Rng, seedState } from '../src/core/rng';
+import { writeFileSync } from 'node:fs';
 
 const STAGES: Record<string, Stage> = { max: MAX, leg10: LEG10, mid30: MID, now: NOW };
 interface Job { mode: Mode | 'brawl'; a: string; b: string; stage: string; seed: number; four?: string[] }
@@ -59,6 +60,7 @@ async function main() {
     jobs.push({ mode: 'brawl', a: '', b: '', stage, seed: g, four });
   }
   const t0 = Date.now();
+  const summary: Record<string, unknown> = { stage, n: N };
   const rs = await runPool<Job, Res>(jobs, 4);
   console.log(`# PvP matrix — stage ${stage}, ${rs.length} fights, ${((Date.now() - t0) / 1000).toFixed(0)} s\n`);
   for (const mode of modes) {
@@ -90,6 +92,10 @@ async function main() {
     console.log(`time-outs decided by damage dealt (HP shares within the margin): ${m.filter(x => x.by === 'dmg').length}; true ties (HP and damage equal, defender wins): ${m.filter(x => x.by === 'tie').length}`);
     const lose = ids.map(a => [a, ids.filter(b => b !== a && (() => { const f = m.filter(x => (x.a0 === a && x.b0 === b) || (x.a0 === b && x.b0 === a)); return f.filter(x => (x.a0 === a) === x.aWin).length / f.length < 0.5; })()).length] as const);
     console.log(`losing matchups per team: ${lose.map(([a, n]) => `${a} ${n}`).join(', ')}`);
+    const winM = ids.map(a => [a, ids.filter(b => b !== a && (() => { const f = m.filter(x => (x.a0 === a && x.b0 === b) || (x.a0 === b && x.b0 === a)); return f.filter(x => (x.a0 === a) === x.aWin).length / f.length > 0.5; })()).length] as const);
+    console.log(`winning matchups per team (> 50%): ${winM.map(([a, n]) => `${a} ${n}`).join(', ')}`);
+    summary[mode] = { rate: Object.fromEntries(rows), lose: Object.fromEntries(lose), win: Object.fromEntries(winM), timeouts: tos.length / all, attacker: m.filter(x => x.aWin).length / all, ties: m.filter(x => x.by === 'tie').length,
+      cells: Object.fromEntries(ids.map(a => [a, Object.fromEntries(ids.filter(b => b !== a).map(b => { const f = m.filter(x => (x.a0 === a && x.b0 === b) || (x.a0 === b && x.b0 === a)); return [b, f.filter(x => (x.a0 === a) === x.aWin).length / f.length]; }))])) };
     console.log(`time-outs with both sides still >=95% HP: ${full.length} (${Math.round(100 * full.length / Math.max(1, tos.length))}% of time-outs); exact HP-share ties (defender wins): ${tie.length}; mean HP share at a time-out: winner ${(100 * tos.reduce((s, x) => s + Math.max(x.a, x.b), 0) / Math.max(1, tos.length)).toFixed(0)}%, loser ${(100 * tos.reduce((s, x) => s + Math.min(x.a, x.b), 0) / Math.max(1, tos.length)).toFixed(0)}%`);
     const und = ids.filter(a => ids.every(b => a === b || (() => { const f = m.filter(x => (x.a0 === a && x.b0 === b) || (x.a0 === b && x.b0 === a)); return f.filter(x => (x.a0 === a) === x.aWin).length / f.length >= 0.5; })()));
     console.log(`teams with no losing matchup (>=50% vs every other): ${und.join(', ') || 'none'}`);
@@ -107,5 +113,7 @@ async function main() {
     }
     console.log(`time-outs ${Math.round(100 * br.filter(x => x.time).length / br.length)}%`);
   }
+  const o = arg('out', '');
+  if (o) writeFileSync(o, JSON.stringify(summary));
 }
 if (isMainThread) void main();

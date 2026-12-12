@@ -97,7 +97,7 @@ function compute(): Record<string, string> {
 // (F5_BOSS, F10_BOSS) and the two climbs, which pass through boss floors, changed; every other entry is unchanged
 // re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md) and again with round 2 (family tools, spell riders,
 // per-class PvP tuning): only the PvP / spar fights moved
-const GOLDEN: Record<string, string> = {"tower:F1_A:a1":"win/645/1b0c9920","tower:F3_B:b3":"win/1015/fe708903","tower:F5_BOSS:a5":"win/2119/2a0096a1","tower:W6_A:b16":"win/1020/b5341653","tower:F10_BOSS:b10":"win/1425/9efab7fa","tower:H8_A:a28":"win/1088/cd83e512","tower:F10_BOSS:a50":"win/2403/c27d735d","quest":"win/1011/2a152463","spar":"loss/2372/4c82aea3","pvp":"loss/1891/e1e0c8b3","climb:0":"7/5/26ee0744","climb:10":"18/5/631467d6"};
+const GOLDEN: Record<string, string> = {"tower:F1_A:a1":"win/645/1b0c9920","tower:F3_B:b3":"win/1015/fe708903","tower:F5_BOSS:a5":"win/2119/2a0096a1","tower:W6_A:b16":"win/1020/b5341653","tower:F10_BOSS:b10":"win/1425/9efab7fa","tower:H8_A:a28":"win/1088/cd83e512","tower:F10_BOSS:a50":"win/2403/c27d735d","quest":"win/1011/2a152463","spar":"loss/3352/8569a897","pvp":"loss/2412/a4108012","climb:0":"7/5/26ee0744","climb:10":"18/5/631467d6"};
 
 describe('hub features leave every fight and climb unchanged', () => {
   it('fights and whole climbs match the digests captured before the change', () => {

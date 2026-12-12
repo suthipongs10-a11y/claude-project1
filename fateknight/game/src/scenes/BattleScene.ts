@@ -1299,6 +1299,22 @@ export class BattleScene extends Phaser.Scene {
         audio.play('heavy', 0, 0.5);
         break;
       }
+      case 'gearHp':
+        // PvP (battle.ts PVP_RULES.gearHp): at low levels the HP a knight's gear adds counts in part, said at the start
+        for (const [i, id] of e.units.entries()) { const w = this.views.get(id); if (w) this.float(w, `HP อุปกรณ์ ${e.pct[i]}%`, '#ffd27a', 13); }
+        break;
+      case 'cover':
+        // PvP (battle.ts PVP_RULES.cover): back-liners behind a melee team-mate cast softer, said at the start
+        for (const id of e.units) { const w = this.views.get(id); if (w) this.float(w, `เวทแนวหลัง -${e.pct}%`, '#c9b8ff', 13); }
+        break;
+      case 'repel':
+        if (!v) return;
+        // PvP: a back-liner's repel (battle.ts ARCH.repel) throws the melee foes at it back: a frost ring and its word
+        this.vfx.shock(this.dx(v), this.dy(v) - 18, 0xbfeaff, 44, 320);
+        this.vfx.ring(this.dx(v), this.dy(v), 0xbfeaff, 46, 360);
+        this.float(v, 'ผลักถอย!', '#bfeaff', 16);
+        audio.play('heavy', 0, 0.5);
+        break;
       case 'strip':
         if (!v) return;
         this.kit.endGuard(v.unit.id);

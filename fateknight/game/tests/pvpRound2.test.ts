@@ -131,7 +131,7 @@ describe('PvP archer, breaker and damage-dealer tools', () => {
     expect(pve.maxHp).toBeLessThan(arc.maxHp);
   });
 
-  it('melee damage dealers are breakers: not dragged by a taunt, more HP', () => {
+  it('melee damage dealers are breakers: not dragged by a taunt (round 3: a Tank\'s taunt still drags them), more HP', () => {
     const s = spar(['K116'], ['K001', 'K003']);
     const brk = unit(s, 'K001', 'e'), tank = unit(s, 'K003', 'e'), golem = unit(s, 'K116', 'p');
     expect(brk.arch).toBe('breaker');
@@ -139,7 +139,15 @@ describe('PvP archer, breaker and damage-dealer tools', () => {
     for (const u of s.units) { u.x = golem.x; u.y = golem.y; u.target = undefined; }
     applySkillNow(s, golem.id, 'SK_GOLEM_01');
     expect(tank.target).toBe(golem.id);
-    expect(brk.target).not.toBe(golem.id);
+    // K116 is a Tank: its taunt drags the breaker too (ARCH.breaker.tank)
+    expect(brk.target === golem.id).toBe(ARCH.breaker.tank);
+    // K018 (guardian, role Control) taunts as well, but a breaker shrugs it off
+    const m = spar(['K018'], ['K001', 'K003']);
+    const b2 = unit(m, 'K001', 'e'), t2 = unit(m, 'K003', 'e'), mir = unit(m, 'K018', 'p');
+    for (const u of m.units) { u.x = mir.x; u.y = mir.y; u.target = undefined; }
+    applySkillNow(m, mir.id, 'SK_MIRROR_01');
+    expect(t2.target).toBe(mir.id);
+    expect(b2.target).not.toBe(mir.id);
     const pve = createBattle(team(['K001']), ENCOUNTERS[0], 1, 'pve-brk');
     const p = pve.units.find(u => u.defId === 'K001')!;
     expect(brk.maxHp).toBeGreaterThan(p.maxHp);

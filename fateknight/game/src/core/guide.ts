@@ -5,7 +5,7 @@
 import { CLASSES, MINIONS, SKILLS, type BuffId, type Effect, type Role, type SkillDef, type StatKey, type StatusId, type TargetShape } from './data';
 import { PATHS, type FatePath } from './fate';
 import { SYNERGIES } from './synergy';
-import { ARCH, CREATURE_RULES, PVP_TUNE_LV, pvpKitOf, SPELL_RIDER } from './battle';
+import { ARCH, CREATURE_RULES, PVP_RULES, PVP_TUNE_LV, pvpKitOf, SPELL_RIDER } from './battle';
 
 export const ROLE_INFO: Record<Role, { th: string; desc: string }> = {
   DPS: { th: 'โจมตี', desc: 'ทำดาเมจเป็นหลัก ฆ่าศัตรูให้เร็วที่สุด' },
@@ -202,13 +202,23 @@ const pc = (x: number) => `${Math.round(x * 100)}%`;
 export function pvpLines(classId: string): string[] {
   const c = CLASSES[classId], k = pvpKitOf(classId, c.range === 'melee'), out: string[] = [];
   if (k.arch === 'assassin') out.push(`นักฆ่า: ไม่โดนยั่วยุ ไล่ล่าแนวหลัง พุ่งเงา 1 ครั้ง ตีเป้า HP ต่ำกว่า ${pc(ARCH.assassin.below)} แรงขึ้น ${pc(ARCH.assassin.execute)} ตีโล่แรงขึ้น ${pc(ARCH.assassin.barrier)} HP +${pc(ARCH.assassin.hp)}`);
-  if (k.arch === 'ranged') out.push(`นักยิง: ยิงจากไกลแรงขึ้น ${pc(ARCH.ranged.far)} ถอยหนีศัตรูประชิด ยิงนักรบประชิดที่เข้ามาใกล้ให้ช้าลง HP ไม่ต่ำกว่า ${pc(ARCH.ranged.hpFloor)} ของค่าเฉลี่ยในศึก`);
-  if (k.arch === 'breaker') out.push(`นักรบทะลวง: ไม่โดนยั่วยุ ทะลุการลดดาเมจของบัฟป้องกัน ${pc(ARCH.breaker.guard)} ตีโล่แรงขึ้น ${pc(ARCH.breaker.barrier)} HP +${pc(ARCH.breaker.hp)}`);
+  if (k.arch === 'ranged') out.push(`นักยิง: ${ARCH.ranged.far ? `ยิงจากไกลแรงขึ้น ${pc(ARCH.ranged.far)} ` : ''}ถอยหนีศัตรูประชิด ยิงนักรบประชิดที่เข้ามาใกล้ให้ช้าลง HP ไม่ต่ำกว่า ${pc(ARCH.ranged.hpFloor)} ของค่าเฉลี่ยในศึก`);
+  if (k.arch === 'breaker') out.push(`นักรบทะลวง: ${ARCH.breaker.free ? (ARCH.breaker.tank ? 'ไม่โดนยั่วยุ (ยกเว้นยั่วยุของแทงก์) ' : 'ไม่โดนยั่วยุ ') : ''}${ARCH.breaker.guard ? `ทะลุการลดดาเมจของบัฟป้องกัน ${pc(ARCH.breaker.guard)} ` : ''}ตีโล่แรงขึ้น ${pc(ARCH.breaker.barrier)} HP +${pc(ARCH.breaker.hp)}`);
+  const sks = [...c.skills.map(id => SKILLS[id])];
+  if (ARCH.breaker.free && ARCH.breaker.tank && c.role === 'Tank' && sks.some(sk => sk?.effects.some(e => e.kind === 'taunt'))) out.push('ยั่วยุของแทงก์ลากนักรบทะลวงได้ด้วย (นักฆ่ายังไม่โดน)');
+  if (sks.some(sk => sk?.effects.some(e => e.kind === 'buff' && e.buff === 'reflect'))) out.push(`กระจกสะท้อน: สะท้อนได้ไม่เกิน ${pc(PVP_RULES.reflectCap)} ของ HP สูงสุดผู้ถือต่อครั้ง (หอคอย 10%)`);
   if (k.dps) out.push(`หลังเริ่มท่าไม้ตาย ${ARCH.opening.sec} วินาที เจาะเกราะ/ต้านเวทเพิ่ม ${pc(ARCH.opening.pen)}`);
   if (k.rider === 'elemental') out.push(`ท่าเวทติดหนาวเหน็บ ครบ ${SPELL_RIDER.elemental.stacks} ชั้นแช่แข็ง ${SPELL_RIDER.elemental.freeze} วินาที`);
   if (k.rider === 'arcane') out.push(`ท่าเวทตีโล่แรงขึ้น ${pc(SPELL_RIDER.arcane.bonus)} และทลายโล่ที่เหลือ ${pc(SPELL_RIDER.arcane.burn)}`);
   if (k.rider === 'cosmic') out.push(`ท่าเวททำให้ช้าลง ${+(SPELL_RIDER.cosmic.slow * STATUS_SEC).toFixed(2)} วินาที`);
   if (k.rider === 'holy') out.push(`ท่าเวททำให้มึน ${+(SPELL_RIDER.holy.stun * STATUS_SEC).toFixed(2)} วินาที`);
+  const rp = ARCH.repel;
+  if (k.back && (rp.knock || rp.chill || rp.freeze || rp.barrier)) out.push(`แนวหลัง ผลักถอย: นักรบประชิดตีโดนครั้งแรก (แล้วทุก ${rp.gap} วินาที) ผลักนักรบประชิดรอบตัวถอยไป${rp.chill ? ` หนาวเหน็บ ${rp.chill} วินาที` : ''}${rp.freeze ? ` แช่แข็ง ${rp.freeze} วินาที` : ''}${rp.barrier ? ` และได้โล่ ${pc(rp.barrier)} ของ HP` : ''}`);
+  if (k.back && rp.hpFloor && k.arch !== 'ranged') out.push(`แนวหลัง: ถ้าทีมไม่มีแนวหน้า (ไม่มีอัศวินที่ยั่วยุ) HP ไม่ต่ำกว่า ${pc(rp.hpFloor)} ของค่าเฉลี่ย HP อัศวินในศึก`);
+  if (k.back && PVP_RULES.cover) out.push(`แนวหลังที่ทีมมีนักรบประชิด: ดาเมจเวทลดลง ${pc(PVP_RULES.cover)} (ทีมแนวหลังล้วนไม่ลด)`);
+  if (k.offHand) out.push('ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) ส่วนเกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ');
+  const G = PVP_RULES.gearHp;
+  if (G.lo !== 1 || G.hi !== 1) out.push(`HP ที่อุปกรณ์และโบนัสเพิ่มจากตัวอัศวิน นับ ${pc(G.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${pc(G.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`);
   const t = k.tune, sg = (x: number) => `${x > 0 ? '+' : ''}${pc(x)}`;
   if (t) out.push(`ค่าปรับสมดุล PvP (HP พลังโจมตี และพลังรักษา): Lv.${PVP_TUNE_LV[0]} ${sg(t[0])} ถึง Lv.${PVP_TUNE_LV[1]} ${sg(t[1])}`);
   return out;

@@ -88,7 +88,28 @@ export const PVP_RULES = {
   poisonStacks: 5,
   /** creatures called in a PvP fight: max HP and attack scale (the tower and quests keep 1) */
   creature: { hp: 0.7, atk: 0.7 },
+  /** healing and barriers from skills in a PvP fight are worth this share (life steal, regeneration and start
+   *  barriers are not skills) */
+  mend: { heal: 0.8, barrier: 0.6 },
+  /** an area blow that catches several knights: each one takes `per` less for every other knight caught, never less
+   *  than `min` of the blow (creatures caught do not count) */
+  area: { per: 0.2, min: 0.4 },
+  /** a knight's blows and ailments are sized by the stronger of its physical and magic attack (armour or resist
+   *  still by the blow's own type): kits that strike with the attack their stats do not raise (Raven, Mist) */
+  strongHand: true,
+  /** the max HP a knight carries beyond its own body (gear, Fate, synergy, research: everything in its bonus) counts
+   *  at `lo` of its value at Lv.8 or lower, rising straight to `hi` at Lv.100 (PVP_TUNE_LV): at low levels a
+   *  heavy-armour set nearly doubles a thin body, while attack gear adds a tenth */
+  gearHp: { lo: 0.5, hi: 1 },
+  /** a back-liner (a knight that does not fight in melee) whose team starts with a melee knight in it: its magic
+   *  blows deal this share less (spells cast from behind a wall of blades; a team of back-liners alone keeps them) */
+  cover: 0.3,
+  /** a reflect buff (กระจกสะท้อน) bounces back at most this share of its holder's max HP per hit (the tower: 10%) */
+  reflectCap: 0.05,
 };
+/** the attack a unit's blow of `type` is sized by (PVP_RULES.strongHand in PvP for knights) */
+const atkFor = (s: BattleState, u: Unit, type: 'physical' | 'magic') =>
+  s.dealt && PVP_RULES.strongHand && u.knightUuid && !u.minion ? Math.max(u.patk, u.matk) : type === 'physical' ? u.patk : u.matk;
 /**
  * PvP caps (applyPvpRules; the tower and quests have none, their numbers stay as they were). `def`: the most armour /
  * resist a blow is reduced by, before penetration and sunder: 100 / (100 + 250) = at least 28.6% of every blow gets
@@ -104,17 +125,28 @@ export const CAPS = { def: 250, evade: 0.45, lifesteal: 0.35, regen: 0.05, thorn
  * ranged family (archers): blows from beyond `farDist` +`far`; in the lane they step back from a melee foe within
  *   `step` (the iso field's back line already keeps its distance).
  */
+/** a breaker that a taunt does not drag (ARCH.breaker.free); `by`: the taunting knight (a Tank's taunt still drags
+ *  it when ARCH.breaker.tank) */
+export const untaunted = (u: Unit, by?: Unit) => u.arch === 'breaker' && ARCH.breaker.free && !(by && ARCH.breaker.tank && CLASSES[by.defId]?.role === 'Tank' && !by.minion);
 export const ARCH = {
   assassin: { diveAt: 1.5, execute: 0.3, below: 0.4, barrier: 0.5, hp: 0.3 },
   /** `pin`: a blow on an enemy melee knight within `pinDist` slows it (status slow, `pin` turns), once every `pinGap` s;
    *  `hpFloor`: an archer's max HP is raised to at least this share of the fight's mean knight max HP (the thin bodies of
    *  low levels, where gear and Fate add little HP) */
-  ranged: { far: 0.2, farDist: 110, step: 70, pin: 0.5, pinDist: 130, pinGap: 5, hpFloor: 0.8 },
+  ranged: { far: 0, farDist: 110, step: 70, pin: 0.5, pinDist: 130, pinGap: 5, hpFloor: 0.8 },
   /** melee damage dealers (role DPS / Hybrid, not assassins): blows ignore `guard` of a damage-reduction buff and hit a
-   *  barrier `barrier` harder; a taunt does not drag them and they do not seek out taunting foes; `hp` max HP added */
-  breaker: { guard: 0.5, barrier: 0.3, hp: 0.3 },
+   *  barrier `barrier` harder; a taunt does not drag them (`free`; when `tank`, a Tank-role knight's taunt still does)
+   *  and they do not seek out taunting foes; `hp` max HP added */
+  breaker: { guard: 0, barrier: 0.3, hp: 0.3, free: true, tank: false },
   /** every damage dealer (role DPS): for `sec` s after its ultimate starts, its blows ignore `pen` more armour / resist */
   opening: { sec: 4, pen: 0.3 },
+  /** every back-liner (a knight that does not fight in melee): the first blow an enemy melee knight lands on it, and
+   *  then at most one every `gap` s, sets off its repel (ผลักถอย): each enemy melee knight within `radius` is thrown back
+   *  (`knock`), chilled for `chill` s (slowed, PvP spell-rider frost) and, when `freeze` > 0, frozen that long (hard
+   *  control: the PvP diminishing returns count it); the back-liner gains a barrier of `barrier` of its max HP.
+   *  `hpFloor`: in a team with no front-liner (no knight that taunts) every back-liner's max HP is raised to at least
+   *  this share of the fight's mean knight max HP */
+  repel: { gap: 8, radius: 70, knock: 250, chill: 2, freeze: 0, barrier: 0.08, hpFloor: 0.6 },
 };
 /**
  * PvP spell riders by family (docs/BALANCE_RULES_TH.md "เครื่องมือสายเวท"): a knight of the family that lands a skill's
@@ -136,32 +168,32 @@ export type RiderId = keyof typeof SPELL_RIDER;
  * PvP per-class fine tuning (applyPvpRules): a share added to (or, when negative, taken from) max HP, attack (physical
  * and magic) and WIS (heals, shields) together, in PvP only: `[at Lv.8 or lower, at Lv.100]`, straight between the two
  * by the knight's level (`PVP_TUNE_LV`). Fitted on the mixed field of scripts/auditCoverage.ts at the now / mid / max
- * stages (docs/BALANCE_AUDIT_TH.md "รอบ 2"); shown on the knight guide.
+ * stages inside ±25% (docs/BALANCE_AUDIT_TH.md "รอบ 3", scripts/auditFit.ts); shown on the knight guide.
  */
 export const PVP_TUNE: Record<string, [lo: number, hi: number]> = {
-  K001: [0.16, 0.1], K002: [-0.17, -0.37], K003: [-0.32, -0.4], K004: [0.09, 0.13], K005: [-0.01, -0.21], K006: [0.51, 0.35], K007: [-0.01, -0.16], K008: [-0.19, -0.33],
-  K009: [0.01, -0.21], K010: [0.13, 0.02], K011: [-0.27, -0.34], K012: [0.22, -0.1], K013: [-0.09, 0.32], K014: [-0.1, 0.12], K015: [-0.31, -0.4], K016: [-0.26, -0.39],
-  K017: [-0.19, -0.41], K018: [-0.21, -0.45], K019: [-0.32, -0.38], K020: [0.52, 0.26], K021: [0.16, 0.05], K022: [0.12, -0.2], K023: [0.2, 0.11], K024: [-0.28, -0.41],
-  K025: [-0.18, -0.43], K026: [0.05, -0.09], K027: [-0.03, -0.03], K028: [-0.4, -0.45], K029: [0.41, 0.12], K030: [0.26, 0.55], K031: [0.07, -0.15], K032: [0.04, -0.11],
-  K033: [0.55, 0.17], K034: [-0.18, -0.06], K035: [-0.35, -0.42], K036: [-0.07, -0.26], K037: [-0.18, -0.39], K038: [-0.01, -0.12], K039: [-0.18, -0.22], K040: [-0.23, -0.32],
-  K041: [0.02, -0.07], K042: [0.2, 0], K043: [0.09, -0.06], K044: [0.08, -0.02], K045: [0.3, 0.26], K046: [-0.34, -0.34], K047: [-0.28, -0.42], K048: [0.13, -0.14],
-  K049: [0.16, 0.1], K050: [0.04, 0.01], K051: [0.03, -0.01], K052: [0.31, -0.07], K053: [-0.04, -0.17], K054: [0.24, 0.26], K055: [0.02, -0.09], K056: [-0.02, -0.3],
-  K057: [-0.45, -0.45], K058: [-0.11, -0.13], K059: [-0.31, -0.45], K060: [0.29, 0.15], K061: [0.44, 0.55], K062: [-0.23, -0.11], K063: [-0.04, 0.29], K064: [-0.15, -0.17],
-  K065: [0.24, -0.02], K066: [0.04, -0.26], K067: [-0.15, -0.04], K068: [0.16, 0.13], K069: [0.65, 0.42], K070: [-0.01, 0.06], K071: [0.08, 0.14], K072: [0.05, 0.26],
-  K073: [0.23, 1], K074: [-0.23, -0.17], K075: [-0.01, 0.02], K076: [0.02, 0.37], K077: [0.97, 1], K078: [-0.1, -0.16], K079: [0.15, 0.35], K080: [0.2, 0.98],
-  K081: [0.04, -0.03], K082: [0.04, -0.01], K083: [-0.25, -0.25], K084: [-0.03, -0], K085: [0.33, 0.23], K086: [0.07, -0.07], K087: [0.28, 0.15], K088: [0.45, 0.67],
-  K089: [0.1, 0.26], K090: [0.23, 0.28], K091: [0.11, 0.37], K092: [-0.01, -0.04], K093: [0.16, 0.15], K094: [0.2, 0.47], K095: [0.14, 0.12], K096: [-0.38, -0.36],
-  K097: [0.23, 0.48], K098: [-0.01, -0.01], K099: [0.05, 0.07], K100: [0.14, 0.06], K101: [0.61, 1], K102: [-0.33, -0.35], K103: [-0.06, -0.01], K104: [-0.01, -0.17],
-  K105: [0.36, 0.47], K106: [-0.24, -0.18], K107: [0.24, 0.14], K108: [-0.12, 0.1], K109: [0.49, 0.89], K110: [0.18, -0.16], K111: [-0.16, -0.12], K112: [-0.12, 0.02],
-  K113: [0.1, -0.04], K114: [-0.23, -0.21], K115: [0.15, 0.45], K116: [-0.31, -0.16], K117: [0.29, 0.2], K118: [-0.04, 0.14], K119: [0.28, 0.54], K120: [-0.28, -0.35],
-  K121: [-0.01, -0.17], K122: [0.24, 0.68], K123: [0.18, 0.19], K124: [0.08, 0.18], K125: [0.33, 0.46], K126: [0.08, 0.37], K127: [0.3, 0.39], K128: [-0.01, -0.2],
-  K129: [0.7, 0.91], K130: [-0.12, -0.1], K131: [0.25, 0.27], K132: [0.28, 0.35], K133: [0.32, 0.28], K134: [0.19, 0.6], K135: [-0.01, 0.07], K136: [0.05, 0.57],
-  K137: [0.21, 0.35], K138: [-0.18, -0.2], K139: [-0.42, 0.05], K140: [0.23, -0.09], K141: [-0.16, -0.09], K142: [-0.1, -0.2], K143: [-0.32, -0.32], K144: [0.29, 0.41],
-  K145: [0.25, 0.06], K146: [0.26, 0.66], K147: [0.04, 0.01], K148: [-0.21, -0], K149: [-0.32, -0.39], K150: [0.18, 0.02], K151: [-0.09, 0.01], K152: [0.05, 0.27],
-  K153: [0.22, 0.24], K154: [0, -0.02], K155: [-0.19, -0.25], K156: [-0.36, -0.42], K157: [0.1, 0.09], K158: [-0.26, -0.14], K159: [0.24, 0.02], K160: [-0.12, 0.54],
-  K161: [0.07, 0.26], K162: [-0.15, -0.02], K163: [-0.09, -0.22], K164: [-0.42, -0.44], K165: [-0.23, -0.21], K166: [-0.21, 0.07], K167: [-0.17, 0.11], K168: [0.21, 0.97],
-  K169: [0.32, 0.21], K170: [-0.22, -0.14], K171: [0.14, 0.18], K172: [-0.27, -0.45], K173: [-0.29, -0.03], K174: [-0.17, -0.31], K175: [0.14, 0.48], K176: [0.24, 0.37],
-  K177: [0.06, 0], K178: [-0.14, -0.14], K179: [0.21, 0.81], K180: [-0.4, -0.29],
+  K001: [0.1, 0.02], K002: [-0.1, -0.24], K003: [0.02, -0.25], K004: [0.07, 0.18], K005: [-0.12, -0.25], K006: [0.07, 0.06], K007: [-0.05, -0.23], K008: [-0.11, -0.25],
+  K009: [-0.04, -0.25], K010: [0.03, -0.1], K011: [-0.16, -0.25], K012: [0.23, -0.16], K013: [-0.08, 0.21], K014: [-0.1, 0.14], K015: [-0.07, -0.25], K016: [-0.18, -0.25],
+  K017: [-0.04, -0.25], K018: [0.01, -0.25], K019: [0.06, -0.25], K020: [0.25, 0.25], K021: [0.15, 0.1], K022: [0.11, -0.2], K023: [0.1, -0.08], K024: [-0.25, -0.25],
+  K025: [-0.19, -0.25], K026: [-0.12, -0.25], K027: [-0.03, -0.11], K028: [-0.25, -0.25], K029: [0.02, -0.18], K030: [0.22, 0.16], K031: [-0.01, -0.25], K032: [-0.01, -0.11],
+  K033: [0.2, -0.08], K034: [-0.25, -0.2], K035: [-0.18, -0.25], K036: [-0.06, -0.2], K037: [-0.12, -0.25], K038: [0.16, -0.06], K039: [-0.07, -0.25], K040: [-0.19, -0.24],
+  K041: [0.06, -0.01], K042: [0.11, -0.05], K043: [-0.02, -0.15], K044: [0, -0.17], K045: [-0.11, -0.02], K046: [-0.17, -0.23], K047: [-0.07, -0.25], K048: [-0.07, -0.25],
+  K049: [0.12, 0.13], K050: [-0.02, -0.06], K051: [0, 0.01], K052: [-0.05, -0.13], K053: [-0.16, -0.21], K054: [0.25, 0.25], K055: [-0.01, -0.13], K056: [0.21, -0.22],
+  K057: [-0.25, -0.25], K058: [-0.02, -0.09], K059: [-0.16, -0.25], K060: [0.07, 0.05], K061: [0.2, 0.25], K062: [-0.06, 0.04], K063: [0.24, 0.25], K064: [-0.01, -0.02],
+  K065: [-0.11, -0.17], K066: [-0.2, -0.25], K067: [0.11, 0.2], K068: [0.08, 0.08], K069: [0.16, 0.19], K070: [0.11, 0.12], K071: [0.08, 0.02], K072: [0.08, 0.12],
+  K073: [0.25, 0.25], K074: [-0.04, -0.01], K075: [0.07, 0.02], K076: [0.07, 0.25], K077: [0.23, 0.25], K078: [0.05, -0.09], K079: [0.17, 0.24], K080: [0.1, 0.25],
+  K081: [0.07, 0.03], K082: [0.01, -0.16], K083: [-0.19, -0.1], K084: [-0.08, -0.07], K085: [0.01, 0.1], K086: [0.02, -0.07], K087: [0.23, 0.25], K088: [0.25, 0.25],
+  K089: [0.25, 0.25], K090: [0.2, 0.21], K091: [-0.08, 0.22], K092: [0.01, -0.13], K093: [0.09, 0.09], K094: [0.2, 0.25], K095: [0.08, 0.08], K096: [-0.25, -0.25],
+  K097: [0.04, 0.25], K098: [-0.01, -0.08], K099: [-0.12, -0.05], K100: [0.13, 0.11], K101: [0.25, 0.25], K102: [-0.14, -0.11], K103: [0.16, 0.16], K104: [-0.06, -0.1],
+  K105: [0.22, 0.25], K106: [-0.2, -0.08], K107: [0.1, -0.05], K108: [-0.02, 0.08], K109: [0.25, 0.25], K110: [-0.05, -0.25], K111: [-0.07, -0.04], K112: [-0.09, 0.02],
+  K113: [-0.02, -0.08], K114: [-0.16, -0.01], K115: [-0.1, 0.01], K116: [-0.25, -0.19], K117: [0.25, 0.2], K118: [-0.07, 0.11], K119: [0.15, 0.23], K120: [-0.16, -0.25],
+  K121: [-0.01, -0.21], K122: [0.25, 0.25], K123: [0.03, 0.21], K124: [0.03, 0.07], K125: [0.19, 0.25], K126: [0.05, 0.24], K127: [0.23, 0.25], K128: [0.04, 0],
+  K129: [0.15, 0.25], K130: [-0.06, -0.07], K131: [0.25, 0.23], K132: [0.22, 0.25], K133: [-0.04, -0.11], K134: [-0.15, 0.18], K135: [0.14, 0.16], K136: [-0.02, 0.25],
+  K137: [0.01, 0.16], K138: [-0.07, -0.06], K139: [-0.25, 0.02], K140: [0.15, -0.12], K141: [0.04, -0.08], K142: [-0.11, -0.22], K143: [-0.16, -0.1], K144: [0.25, 0.25],
+  K145: [0.19, 0.01], K146: [0.25, 0.25], K147: [-0.06, -0.05], K148: [-0.09, 0], K149: [-0.05, -0.19], K150: [0.2, 0.12], K151: [-0.06, -0.02], K152: [0.16, 0.24],
+  K153: [0.25, 0.25], K154: [-0.13, -0.08], K155: [-0.07, -0.14], K156: [-0.24, -0.2], K157: [0.05, 0.05], K158: [-0.14, -0.14], K159: [0.04, -0.06], K160: [-0.12, 0.25],
+  K161: [0.07, 0.14], K162: [-0.04, -0.05], K163: [-0.1, -0.21], K164: [-0.25, -0.25], K165: [-0.25, -0.22], K166: [-0.19, 0.04], K167: [-0.08, 0.05], K168: [0.25, 0.25],
+  K169: [0, -0.13], K170: [-0.01, -0.07], K171: [0.14, 0.21], K172: [-0.08, -0.21], K173: [-0.18, 0.05], K174: [-0.14, -0.15], K175: [0.08, 0.25], K176: [0.15, 0.23],
+  K177: [0.03, -0.08], K178: [-0.04, -0.05], K179: [0.25, 0.25], K180: [-0.25, -0.19],
 };
 export const PVP_TUNE_LV = [8, 100] as const;
 /** a class's tuning share at a level (0 when it has none) */
@@ -317,6 +349,10 @@ export interface Unit {
   ultAt?: number;
   /** PvP: when this unit's crystal shell last grew (PVP_RULES.crystalCd) */
   crystalAt?: number;
+  /** PvP: a back-liner's repel (ARCH.repel): set on every back-liner, `at` = when it last went off */
+  repel?: { at?: number };
+  /** PvP: a back-liner behind a melee team-mate (PVP_RULES.cover) */
+  covered?: boolean;
   /** an assassin's shadow dive is spent (once per fight) */
   dove?: boolean;
   barrier: number;
@@ -366,6 +402,8 @@ export interface BattleState {
   /** PvP (mirror) only: sudden death steps reached (PVP_RULES.sd), and the damage each side has dealt (HP and
    *  barrier, minions and damage over time included) for the time-out tiebreak */
   sd?: number;
+  /** PvP: what the fight's setup changed that the scenes say at the first tick (gear HP cut, covered back-liners) */
+  startEv?: BattleEvent[];
   dealt?: Partial<Record<Side, number>>;
 }
 
@@ -403,8 +441,12 @@ export type BattleEvent =
   /** a wind-up in progress was lost */
   | { t: 'interrupt'; unit: string }
   | { t: 'taunt'; unit: string; targets: string[] }
+  | { t: 'gearHp'; units: string[]; pct: number[] }
+  | { t: 'cover'; units: string[]; pct: number }
   /** leap from (fromX, fromY) to beside the target (wyvern dive) */
   | { t: 'dive'; unit: string; target: string; fromX: number; fromY: number; toX: number; toY: number }
+  /** PvP: a back-liner's repel went off (ARCH.repel): `pushed` = the melee foes it threw back */
+  | { t: 'repel'; unit: string; pushed: string[]; barrier: number }
   | { t: 'summon'; unit: string; owner: string; minion: string }
   /** a legend (Effect 'legend') performed its move for `unit` on `targets` (presentation draws it and lets it go) */
   | { t: 'legend'; unit: string; legend: LegendId; targets: string[] }
@@ -856,7 +898,7 @@ export function lanePick(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   if (!primary) {
     // nearest, but spread out: each ally already on a target makes it 30px "further"
     const load = (e: Unit) => s.units.filter(a => a.alive && a.side === u.side && a.melee && a.id !== u.id && a.target === e.id).length;
-    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0) - (e.taunt && u.arch !== 'breaker' ? 60 : 0) - (e.lure ?? 0);
+    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0) - (e.taunt && !untaunted(u) ? 60 : 0) - (e.lure ?? 0);
     primary = enemies.slice().sort((a, b) => score(a) - score(b) || a.id.localeCompare(b.id))[0];
   }
   if (sk.target === 'enemy_line2') {
@@ -1085,12 +1127,25 @@ export const sdDrain = (s: BattleState) => (s.sd ? Math.max(0, 1 - PVP_RULES.sdD
  * damage tally of the time-out tiebreak starts.
  */
 /** a class's PvP tools (applyPvpRules; the knight guide shows them): archetype, damage-dealer opening, spell rider, tuning */
-export function pvpKitOf(classId: string, melee: boolean): { arch?: Unit['arch']; dps: boolean; rider?: RiderId; tune?: [number, number] } {
+export function pvpKitOf(classId: string, melee: boolean): { arch?: Unit['arch']; dps: boolean; rider?: RiderId; tune?: [number, number]; back?: boolean; offHand?: boolean } {
   const c = CLASSES[classId];
   if (!c) return { dps: false };
-  const arch = c.family === 'assassin' ? 'assassin' as const : c.family === 'ranged' && !melee ? 'ranged' as const
-    : melee && (c.role === 'DPS' || c.role === 'Hybrid') ? 'breaker' as const : undefined;
-  return { arch, dps: c.role === 'DPS', rider: c.family in SPELL_RIDER ? c.family as RiderId : undefined, tune: PVP_TUNE[classId] };
+  // the assassin's hunt is for its melee blades: an assassin-family tank holds the line, a ranged one stays behind
+  const arch = c.family === 'assassin' && melee && c.role !== 'Tank' && c.role !== 'Support' ? 'assassin' as const
+    : c.family === 'ranged' && !melee ? 'ranged' as const
+    // every melee knight that does not hold the line (no taunt: not a tank, not of the guardian family) fights its way in
+    : melee && (c.role === 'DPS' || c.role === 'Hybrid' || ((c.role === 'Control' || c.role === 'Support') && c.family !== 'guardian')) ? 'breaker' as const : undefined;
+  return { arch, dps: c.role === 'DPS', rider: c.family in SPELL_RIDER ? c.family as RiderId : undefined, tune: PVP_TUNE[classId],
+    back: !melee, offHand: PVP_RULES.strongHand && offHanded(classId) };
+}
+
+/** a class whose blows (skills or basic attack) are of the type its stats raise less (PVP_RULES.strongHand helps it):
+ *  by the class's base STR against INT */
+export function offHanded(classId: string): boolean {
+  const c = CLASSES[classId];
+  const phys = c.base.STR >= c.base.INT;
+  const basic = SKILLS[c.basic ?? (c.range === 'melee' ? 'BASIC_MELEE' : 'BASIC_RANGED')];
+  return [...c.skills.map(id => SKILLS[id]), basic].some(sk => sk?.effects.some(e => e.kind === 'damage' && (e.type === 'physical') !== phys));
 }
 
 export function applyPvpRules(s: BattleState, parties: PartyMember[][] = []) {
@@ -1099,11 +1154,30 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = []) {
     // each knight's level (the tuning table goes by level); a knight not found counts as Lv.100
     const lv = new Map<string, number>();
     for (const p of parties) for (const m of p) lv.set(m.knight.uuid, m.knight.level);
+    // gear HP: what a knight's bonus adds to its body's max HP counts at PVP_RULES.gearHp by level
+    const G = PVP_RULES.gearHp;
+    const kn = new Map<string, KnightInstance>();
+    for (const p of parties) for (const m of p) kn.set(m.knight.uuid, m.knight);
+    const gear = { t: 'gearHp' as const, units: [] as string[], pct: [] as number[] };
+    if (G.lo !== 1 || G.hi !== 1) for (const u of s.units) {
+      const k = !u.minion && u.knightUuid ? kn.get(u.knightUuid) : undefined;
+      if (!k) continue;
+      const [a, b] = PVP_TUNE_LV, x = Math.max(0, Math.min(1, (k.level - a) / (b - a)));
+      const body = Math.floor(derive(k).maxHp * TUNE.hpScale);
+      const share = G.lo + (G.hi - G.lo) * x;
+      if (u.maxHp <= body) continue;
+      const cut = Math.floor((u.maxHp - body) * (1 - share));
+      if (cut <= 0) continue;
+      u.maxHp = Math.max(1, u.maxHp - cut); u.hp = Math.max(1, Math.min(u.maxHp, u.hp - cut));
+      gear.units.push(u.id); gear.pct.push(Math.round(100 * share));
+    }
+    if (gear.units.length) (s.startEv ??= []).push(gear);
     for (const u of s.units) {
       const kit = u.minion || u.boss ? undefined : pvpKitOf(u.defId, u.melee);
       if (kit?.arch) u.arch = kit.arch;
       if (kit?.dps) u.dps = true;
       if (kit?.rider) u.rider = kit.rider;
+      if (kit && !u.melee && repelOn()) u.repel = {};
       const tune = kit?.tune ? pvpTuneAt(u.defId, lv.get(u.knightUuid ?? '') ?? PVP_TUNE_LV[1]) : 0;
       const hp = (u.arch === 'assassin' ? ARCH.assassin.hp : u.arch === 'breaker' ? ARCH.breaker.hp : 0) + tune;
       if (hp) { const add = Math.floor(u.maxHp * hp); u.maxHp = Math.max(1, u.maxHp + add); u.hp = Math.max(1, u.hp + add); }
@@ -1113,8 +1187,15 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = []) {
     // archers: no thinner than ARCH.ranged.hpFloor of the fight's mean knight
     const ks = s.units.filter(u => !u.minion && !u.boss);
     const mean = ks.reduce((n, u) => n + u.maxHp, 0) / Math.max(1, ks.length);
-    for (const u of ks) if (u.arch === 'ranged' && u.maxHp < mean * ARCH.ranged.hpFloor) {
-      const add = Math.floor(mean * ARCH.ranged.hpFloor) - u.maxHp;
+    // a team with no front-liner (no knight that taunts): its back-liners stand at ARCH.repel.hpFloor of the mean
+    const open = new Set(ks.filter(u => !ks.some(f => f.side === u.side && f.taunt)).map(u => u.side));
+    const cover = ks.filter(u => PVP_RULES.cover && !u.melee && ks.some(f => f.side === u.side && f.melee));
+    for (const u of cover) u.covered = true;
+    if (cover.length) (s.startEv ??= []).push({ t: 'cover', units: cover.map(u => u.id), pct: Math.round(100 * PVP_RULES.cover) });
+    for (const u of ks) {
+      const floor = Math.max(u.arch === 'ranged' ? ARCH.ranged.hpFloor : 0, !u.melee && open.has(u.side) ? ARCH.repel.hpFloor : 0);
+      if (u.maxHp >= mean * floor) continue;
+      const add = Math.floor(mean * floor) - u.maxHp;
       u.maxHp += add; u.hp += add;
     }
   }
@@ -1133,6 +1214,7 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = []) {
 /** the sudden death clock of a PvP fight, once per tick: `clock` = seconds of fight, `start` = when the rage starts */
 export function suddenDeath(s: BattleState, clock: number, start: number, ev: BattleEvent[]) {
   if (!s.mirror || !s.dealt) return;
+  if (s.startEv) { ev.push(...s.startEv); s.startEv = undefined; }
   const step = clock > start ? Math.floor((clock - start) / 10 + 1) : 0;
   if (step <= (s.sd ?? 0)) return;
   const before = sdHeal(s);
@@ -1256,7 +1338,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     const chance = Math.min(1, Math.max(0.6, 0.92 + (src.dex - tgt.agi) * 0.005));
     if (!rng.chance(chance * (1 - tgt.mod.evade))) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   }
-  const atk = (e.type === 'physical' ? src.patk : src.matk) * (has(src, 'weaken') ? 0.8 : 1) * (has(src, 'fear') ? 0.75 : 1) * (1 + buffPct(src, 'atk'));
+  const atk = atkFor(s, src, e.type) * (has(src, 'weaken') ? 0.8 : 1) * (has(src, 'fear') ? 0.75 : 1) * (1 + buffPct(src, 'atk'));
   const def = defence(s, src, tgt, e.type, e.ignoreArmor ?? 0);
   const crit = rng.chance(src.crit + (e.markCrit && has(tgt, 'mark') ? e.markCrit : 0));
   let mods = rageMul(s, src) * (0.95 + rng.next() * 0.1);
@@ -1296,6 +1378,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     if (tgt.barrier > 0) mods *= 1 + ARCH.assassin.barrier;
   } else if (src.arch === 'ranged' && dist(src, tgt) > ARCH.ranged.farDist) mods *= 1 + ARCH.ranged.far;
   else if (src.arch === 'breaker' && tgt.barrier > 0) mods *= 1 + ARCH.breaker.barrier;
+  if (src.covered && e.type === 'magic') mods *= 1 - PVP_RULES.cover;
   const spell = src.rider && e.type === 'magic' && sk.id !== src.basic;
   if (spell && src.rider === 'arcane' && tgt.barrier > 0) mods *= 1 + SPELL_RIDER.arcane.bonus;
   if (src.mod.lowHpDmg && src.hp < src.maxHp * 0.5) mods *= 1 + src.mod.lowHpDmg;
@@ -1342,6 +1425,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   }
   if (tgt.hp > 0 && src.side !== tgt.side) {
     if (spell) spellRider(s, src, tgt, ev);
+    // a back-liner's repel: a melee knight's blow sets it off
+    if (tgt.repel && src.melee && !src.minion && (tgt.repel.at === undefined || s.time - tgt.repel.at >= ARCH.repel.gap)) repel(s, tgt, ev);
     // pinning shot: an archer's blow slows an enemy melee knight closing in
     if (src.arch === 'ranged' && tgt.melee && !tgt.minion && dist(src, tgt) <= ARCH.ranged.pinDist && (src.pinAt === undefined || s.time - src.pinAt >= ARCH.ranged.pinGap)) {
       src.pinAt = s.time;
@@ -1377,7 +1462,7 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // กระจกสะท้อน (reflect buff): any hit bounces back, capped at 10% of the holder's max HP per hit
   const rf = buffPct(tgt, 'reflect');
   if (rf && src.alive && src.side !== tgt.side && raw > 0) {
-    const back = Math.min(Math.floor(raw * rf), Math.floor(tgt.maxHp * 0.1));
+    const back = Math.min(Math.floor(raw * rf), Math.floor(tgt.maxHp * (s.dealt ? PVP_RULES.reflectCap : 0.1)));
     if (back > 0) {
       const soak = Math.min(src.barrier, back);
       src.barrier -= soak;
@@ -1390,6 +1475,28 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
     }
   }
   vigil(s, src, tgt, ev);
+}
+
+/** ARCH.repel has any effect */
+const repelOn = () => { const W = ARCH.repel; return W.knock > 0 || W.chill > 0 || W.freeze > 0 || W.barrier > 0; };
+/** PvP: a back-liner's repel (ARCH.repel) answers a melee blow */
+function repel(s: BattleState, u: Unit, ev: BattleEvent[]) {
+  const W = ARCH.repel;
+  u.repel!.at = s.time;
+  const pushed: string[] = [];
+  for (const f of enemyKnightsOf(s, u.side)) {
+    if (!f.melee || dist(u, f) > W.radius + f.bw) continue;
+    pushed.push(f.id);
+    if (W.knock) geo.knock(u, f, W.knock);
+    if (W.chill) addStatus(f, 'chill', W.chill / STATUS_SEC, 1, 0, ev, false, u.side);
+    if (W.freeze) {
+      addStatus(f, 'freeze', W.freeze / STATUS_SEC, 1, 0, ev, false, u.side);
+      if (has(f, 'freeze') && f.action && !f.action.resolved) { f.action = undefined; ev.push({ t: 'interrupt', unit: f.id }); }
+    }
+  }
+  const amt = W.barrier ? Math.floor(u.maxHp * W.barrier * barrierMul(s, u)) : 0;
+  if (amt > 0) { u.barrier += amt; ev.push({ t: 'barrier', unit: u.id, amount: amt, total: u.barrier }); }
+  ev.push({ t: 'repel', unit: u.id, pushed, barrier: amt });
 }
 
 /** a PvP spell rider (SPELL_RIDER) after a skill's magic blow landed on `tgt` */
@@ -1448,6 +1555,10 @@ function counter(s: BattleState, w: Unit, src: Unit, pct: number, ev: BattleEven
 
 /** Apply a skill's effects to the given targets (at impact / projectile arrival). */
 export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: Unit[], ev: BattleEvent[], hostileOnly = false) {
+  // PvP: an area move loses PVP_RULES.area.per of its blows and of its ailments' time for every other knight it catches
+  const A = PVP_RULES.area;
+  const caught = s.dealt && A.per && targets.length > 1 ? targets.filter(t => !t.minion && t.side !== u.side).length : 1;
+  const fall = caught > 1 ? Math.max(A.min, 1 - A.per * (caught - 1)) : 1;
   for (const e of sk.effects) {
     if (!u.alive && e.kind !== 'damage' && e.kind !== 'status') break;
     switch (e.kind) {
@@ -1458,17 +1569,19 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         ev.push({ t: 'selfcost', unit: u.id, amount: take, hp: u.hp });
         break;
       }
-      case 'damage':
-        for (let n = 0; n < (e.hits ?? 1); n++) for (const t of targets) if (t.alive && u.alive) hit(s, rng, u, t, sk, e, ev);
+      case 'damage': {
+        const ee = fall < 1 ? { ...e, coef: e.coef * fall } : e;
+        for (let n = 0; n < (e.hits ?? 1); n++) for (const t of targets) if (t.alive && u.alive) hit(s, rng, u, t, sk, ee, ev);
         break;
+      }
       case 'status':
         for (const t of targets) {
           if (!t.alive || (e.chance !== undefined && !rng.chance(e.chance))) continue;
           // หายนะ (doom): the delayed blow is sized (after armour) when it is laid
           const pow = e.status === 'doom'
-            ? Math.floor(u.patk * (e.coef ?? 1) * 100 / (100 + (s.dealt ? Math.min(t.armor, CAPS.def) : t.armor)))
-            : Math.floor(u.patk * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1) * (e.coef ?? 1));
-          addStatus(t, e.status, e.turns, e.stacks ?? 1, pow, ev, u.boss, s.dealt ? u.side : undefined);
+            ? Math.floor(atkFor(s, u, 'physical') * (e.coef ?? 1) * 100 / (100 + (s.dealt ? Math.min(t.armor, CAPS.def) : t.armor)))
+            : Math.floor(atkFor(s, u, 'physical') * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1) * (e.coef ?? 1));
+          addStatus(t, e.status, e.turns * (t.side !== u.side ? fall : 1), e.stacks ?? 1, pow, ev, u.boss, s.dealt ? u.side : undefined);
           // ผนึกเวท (silence): a skill being wound up is lost
           if (e.status === 'silence' && has(t, 'silence') && t.action && !t.action.resolved && t.action.skill !== t.basic && !t.action.pattern) {
             t.action = undefined; ev.push({ t: 'interrupt', unit: t.id });
@@ -1499,7 +1612,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly) break;
         const pulled: string[] = [];
         for (const f of enemiesOf(s, u.side)) {
-          if (!f.melee || dist(u, f) > e.radius || f.arch === 'assassin' || f.arch === 'breaker') continue;
+          if (!f.melee || dist(u, f) > e.radius || f.arch === 'assassin' || untaunted(f, u)) continue;
           f.target = u.id; f.spot = undefined;
           pulled.push(f.id);
         }
@@ -1555,7 +1668,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly && e.to) break;
         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive) continue;
-          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(s, t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk)), t.maxHp - t.hp);
+          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(s, t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * (s.dealt ? PVP_RULES.mend.heal : 1)), t.maxHp - t.hp);
           t.hp += real;
           u.tally.heal += real;
           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });
@@ -1565,7 +1678,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly && e.to) break;
         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive) continue;
-          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * barrierMul(s, t));
+          const amt = Math.floor((e.ofCaster ? u.maxHp : t.maxHp) * e.pctMaxHp * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * barrierMul(s, t) * (s.dealt ? PVP_RULES.mend.barrier : 1));
           t.barrier += amt;
           ev.push({ t: 'barrier', unit: t.id, amount: amt, total: t.barrier });
         }

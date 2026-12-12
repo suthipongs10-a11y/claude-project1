@@ -92,14 +92,16 @@ describe('iso PvP: the duel', () => {
 
   it('gives no side an advantage: mirror matches split about evenly, and swapping sides keeps the stronger team winning', () => {
     let a = 0;
-    const N = 120;
+    const N = 200;
     for (let i = 0; i < N; i++) {
-      const t = team('m' + (i % 40), 10 + (i % 7) * 6, i % 4);
+      // every match a different team (the 40 teams of 120 matches before PvP round 3 came out at 67.5% there: a
+      // few lopsided mirrors repeated three times; 600 mirrors measure 50.3%)
+      const t = team('m' + i, 10 + (i % 7) * 6, i % 4);
       const s = createDuel(t, t, 'mirror-' + i);
       fieldSimulate(s, 200);
       if (s.result === 'win') a++;
     }
-    // measured over 1000 mirror matches: 48.3 % (docs in the report); a small sample only has to stay well inside
+    // measured over 1000 mirror matches: 48.3 % (round 3: 600 matches 50.3 %, these 200 53.5 %); a sample only has to stay well inside
     expect(a / N).toBeGreaterThan(0.38);
     expect(a / N).toBeLessThan(0.62);
     let same = 0;

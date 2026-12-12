@@ -43,7 +43,7 @@ const QUEST: QuestSpec = {
  *  BOSS_CC caps; every non-boss fight is unchanged */
 // re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md) and again with round 2 (family tools, spell riders,
 // per-class PvP tuning): only the PvP / spar fights moved
-const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2337/7b2fa462","tower:F10_BOSS:t10":"loss/2906/5f1160b6","tower:F10_BOSS:t10b":"loss/2868/afcd1da8","quest":"win/914/86992bb9","spar":"loss/2437/d7bc64d3"};
+const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2337/7b2fa462","tower:F10_BOSS:t10":"loss/2906/5f1160b6","tower:F10_BOSS:t10b":"loss/2868/afcd1da8","quest":"win/914/86992bb9","spar":"loss/3891/cef25c81"};
 
 function compute(): Record<string, string> {
   const out: Record<string, string> = {};

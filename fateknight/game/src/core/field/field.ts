@@ -19,6 +19,7 @@ import {
   DT, PVP_RULES, hpPct, preyOf, shadowDive, STATUS_SEC, addStatus, chooseSkill, pvpVerdict, suddenDeath, dismiss, flyProjectiles, foeUnit, has, hpShare, isHostile, knightUnit, knights, lanePick, living,
   moveSpeed, phaseCheck, resolveAction, skillOf, startAction, stir, upkeep, withGeo,
   type BattleEvent, type BattleState, type Geo, type PartyMember, type Side, type Unit,
+  untaunted,
 } from '../battle';
 import { CLASSES, ENEMIES, type SkillDef, type StatusId } from '../data';
 import { Rng, seedState } from '../rng';
@@ -262,7 +263,7 @@ function engage(s: BattleState, u: Unit): Unit | undefined {
   for (const e of s.units) {
     if (!e.alive || e.side === u.side) continue;
     const d = fdist(u, e);
-    let sc = d + (load.get(e.id) ?? 0) * (u.melee ? 26 : 8) - (e.taunt && u.arch !== 'breaker' ? 60 : 0) - (e.lure ?? 0) * (u.raid ?? 1);
+    let sc = d + (load.get(e.id) ?? 0) * (u.melee ? 26 : 8) - (e.taunt && !untaunted(u) ? 60 : 0) - (e.lure ?? 0) * (u.raid ?? 1);
     // a tank stands between its team and what comes at it
     if (u.role === 'tank') sc = Math.hypot(e.x - cx, e.y - cy) * 0.8 + d * 0.4 - (e.target && e.target !== u.id ? 25 : 0);
     // the current foe is kept unless another is clearly better (no dithering)

@@ -40,6 +40,9 @@ export const ALL_TEAMS = [...BRUISERS, ...ARCHETYPES];
 /** the bruiserTank five with parts of the sustain taken away (what does the life steal itself add?) */
 export const ABLATIONS: TeamDef[] = [
   { id: 'tankNoLs', th: 'แทงก์ 5 ตัวเดิม ไม่มีดูดเลือดเลย', ids: ['K012', 'K088', 'K003', 'K175', 'K020'], plans: all('noLs') },
+  { id: 'darkDps', th: 'สายมืด 5 ตัวเดิม ใส่ของสายดาเมจ', ids: ['K043', 'K042', 'K044', 'K041', 'K050'] },
+  { id: 'darkNoLs', th: 'สายมืด 5 ตัวเดิม ของถึกไม่มีดูดเลือด', ids: ['K043', 'K042', 'K044', 'K041', 'K050'], plans: all('noLs') },
+  { id: 'martialLs', th: 'นักรบประชิด 5 ตัว (ไม่ใช่สายมืด) + ดูดเลือด', ids: ['K001', 'K004', 'K002', 'K177', 'K176'], plans: all('bruiser') },
   { id: 'tankNoSustain', th: 'แทงก์ 5 ตัวเดิม ไม่มีดูดเลือดและไม่มีฟื้น HP', ids: ['K012', 'K088', 'K003', 'K175', 'K020'], plans: all('noSustain') },
 ];
 /** the summoner five with one knight swapped for a knight of the same role from another family (what carries it?) */

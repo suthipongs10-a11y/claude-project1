@@ -7,7 +7,7 @@
  * Every number in the text is read from the game's own constants, so the guide cannot drift from the rules.
  */
 import { ARENA } from '../core/arena';
-import { ARCH, PVP_RULES, SPELL_RIDER, STATUS_SEC, PVP_TUNE } from '../core/battle';
+import { ARCH, PVP_RULES, SPELL_RIDER, STATUS_SEC, PVP_TUNE, PVP_TUNE_LV } from '../core/battle';
 import { PITY_EPIC, PITY_LEGEND, SUMMON_COST } from '../core/meta';
 import { POWER_BANDS } from '../core/powerCheck';
 import { STEPS, type Goto } from '../game/guideSteps';
@@ -43,13 +43,19 @@ export function pvpToolsText(): string {
   const p = (x: number) => `${Math.round(x * 100)}%`, sec = (turns: number) => `${+(turns * STATUS_SEC).toFixed(2)} วินาที`;
   const a = ARCH.assassin, r = ARCH.ranged, b = ARCH.breaker, o = ARCH.opening, sr = SPELL_RIDER;
   return [
-    `นักฆ่า: ไม่โดนยั่วยุ ไล่ล่าแนวหลัง พุ่งเงาเข้าหาเป้า 1 ครั้งต่อศึก ตีแรงขึ้น ${p(a.execute)} ใส่เป้า HP ต่ำกว่า ${p(a.below)} และ ${p(a.barrier)} ใส่เป้าที่มีโล่ HP +${p(a.hp)}`,
-    `สายยิง: ยิงจากไกลแรงขึ้น ${p(r.far)} ถอยหนีศัตรูประชิด ยิงโดนนักรบประชิดที่เข้ามาใกล้ทำให้ช้าลง (ทุก ${r.pinGap} วินาที) HP อย่างน้อย ${p(r.hpFloor)} ของค่าเฉลี่ยอัศวินในศึก`,
-    `นักรบประชิดสายดาเมจ: ไม่โดนยั่วยุ ทะลุการลดดาเมจของบัฟป้องกัน ${p(b.guard)} ตีโล่แรงขึ้น ${p(b.barrier)} HP +${p(b.hp)}`,
+    `นักฆ่า (ตีประชิด ไม่ใช่แทงก์/ซัพพอร์ต): ไม่โดนยั่วยุ ไล่ล่าแนวหลัง พุ่งเงาเข้าหาเป้า 1 ครั้งต่อศึก ตีแรงขึ้น ${p(a.execute)} ใส่เป้า HP ต่ำกว่า ${p(a.below)} และ ${p(a.barrier)} ใส่เป้าที่มีโล่ HP +${p(a.hp)}`,
+    `สายยิง: ${r.far ? `ยิงจากไกลแรงขึ้น ${p(r.far)} ` : ''}ถอยหนีศัตรูประชิด ยิงโดนนักรบประชิดที่เข้ามาใกล้ทำให้ช้าลง (ทุก ${r.pinGap} วินาที) HP อย่างน้อย ${p(r.hpFloor)} ของค่าเฉลี่ยอัศวินในศึก`,
+    `นักรบประชิดที่ไม่ยืนแนว (ดาเมจ ไฮบริด และควบคุม/ซัพพอร์ตที่ไม่ใช่ผู้พิทักษ์): ${b.free ? (b.tank ? 'ไม่โดนยั่วยุ ยกเว้นยั่วยุของแทงก์ ' : 'ไม่โดนยั่วยุ ') : ''}${b.guard ? `ทะลุการลดดาเมจของบัฟป้องกัน ${p(b.guard)} ` : ''}ตีโล่แรงขึ้น ${p(b.barrier)} HP +${p(b.hp)}`,
     `สายดาเมจทุกตัว: ${o.sec} วินาทีหลังเริ่มท่าไม้ตาย เจาะเกราะ/ต้านเวทเพิ่ม ${p(o.pen)}`,
     `ท่าเวท (ไม่ใช่ตีปกติ): ธาตุ ติดหนาวเหน็บ (ช้าลง ชั้นละ ${sec(sr.elemental.chill)}) ครบ ${sr.elemental.stacks} ชั้นแช่แข็ง ${sr.elemental.freeze} วินาที • อาคม ตีโล่แรงขึ้น ${p(sr.arcane.bonus)} และทลายโล่ที่เหลือ ${p(sr.arcane.burn)} • จักรวาล ช้าลง ${sec(sr.cosmic.slow)} • ศักดิ์สิทธิ์ มึน ${sec(sr.holy.stun)}`,
     `สัตว์อัญเชิญ HP ×${PVP_RULES.creature.hp} พลังโจมตี ×${PVP_RULES.creature.atk} • ดูดเลือดในช่วงชี้ขาดลดลง ${p(PVP_RULES.sdDrain)} ต่อช่วง`,
-    `${Object.keys(PVP_TUNE).length} คลาสมีค่าปรับ HP/พลังโจมตีเฉพาะ PvP (ดูที่หน้าข้อมูลคลาส)`,
+    `แนวหลัง (อัศวินที่ไม่ได้ตีประชิด): ผลักถอย เมื่อนักรบประชิดตีโดนครั้งแรกและทุก ${ARCH.repel.gap} วินาทีต่อจากนั้น นักรบประชิดรอบตัวถูกผลักไป หนาวเหน็บ ${ARCH.repel.chill} วินาที แช่แข็ง ${ARCH.repel.freeze} วินาที (นับเป็นการควบคุม) และได้โล่ ${p(ARCH.repel.barrier)} ของ HP • ทีมที่ไม่มีแนวหน้า (ไม่มีอัศวินที่ยั่วยุ): แนวหลังมี HP ไม่ต่ำกว่า ${p(ARCH.repel.hpFloor)} ของค่าเฉลี่ยอัศวินในศึก`,
+    `กระจกสะท้อนสะท้อนได้ไม่เกิน ${p(PVP_RULES.reflectCap)} ของ HP สูงสุดผู้ถือต่อครั้ง`,
+    `แนวหลังในทีมที่มีนักรบประชิด: ดาเมจเวท -${p(PVP_RULES.cover)} (ทีมแนวหลังล้วนไม่ลด)`,
+    `HP ที่ได้จากอุปกรณ์ เส้นทางโชคชะตา และโบนัสอื่น (ส่วนที่เกินตัวอัศวินเอง) นับ ${p(PVP_RULES.gearHp.lo)} ที่ Lv.${PVP_TUNE_LV[0]} เพิ่มเป็น ${p(PVP_RULES.gearHp.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`,
+    `ท่าโจมตีหมู่: โดนอัศวินหลายคนพร้อมกัน แต่ละคนรับดาเมจน้อยลง ${p(PVP_RULES.area.per)} ต่ออัศวินที่โดนเพิ่ม 1 คน (ไม่ต่ำกว่า ${p(PVP_RULES.area.min)}) • ฮีลจากสกิล ×${PVP_RULES.mend.heal} โล่จากสกิล ×${PVP_RULES.mend.barrier}`,
+    'ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) เกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ',
+    `${Object.keys(PVP_TUNE).length} คลาสมีค่าปรับ HP/พลังโจมตีเฉพาะ PvP ไม่เกิน ±25% (ดูที่หน้าข้อมูลคลาส)`,
     'ตัดฮีล (ต้องสาป/เน่าเปื่อย) ลดโล่ที่ได้รับด้วย • ทะลวงเกราะและกระแสรูนเจาะต้านเวท • แช่แข็งนับเป็นการควบคุมเหมือนมึน',
   ].join(' • ');
 }

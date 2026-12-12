@@ -1126,6 +1126,20 @@ export class IsoBattleScene extends Phaser.Scene {
         break;
       }
       case 'resist': { const v = this.views.get(e.unit); if (v) this.say(v, 'resist', 'ต้านทาน', '#bfe8ff'); break; }
+      case 'gearHp':
+        // PvP (battle.ts PVP_RULES.gearHp): at low levels the HP a knight's gear adds counts in part, said at the start
+        for (const [i, id] of e.units.entries()) { const w = this.views.get(id); if (w && !w.cart && this.loud(id)) this.say(w, 'gearHp', `HP อุปกรณ์ ${e.pct[i]}%`, '#ffd27a'); }
+        break;
+      case 'cover':
+        // PvP (battle.ts PVP_RULES.cover): back-liners behind a melee team-mate cast softer, said at the start
+        for (const id of e.units) { const w = this.views.get(id); if (w && !w.cart && this.loud(id)) this.say(w, 'cover', `เวทแนวหลัง -${e.pct}%`, '#c9b8ff'); }
+        break;
+      case 'repel': {
+        // PvP: a back-liner's repel (battle.ts ARCH.repel) throws the melee foes at it back
+        const v = this.views.get(e.unit);
+        if (v && !v.cart && this.loud(e.unit)) { const [x, y] = this.feet(v); this.vfx.shock(x, y - v.h * 0.4, 0xbfeaff, 30, 320); this.vfx.ring(x, y, 0xbfeaff, 40, 360); this.say(v, 'repel', 'ผลักถอย!', '#bfeaff'); }
+        break;
+      }
       case 'strip': {
         // a barrier knocked away or burnt down (strip skills, the arcane PvP rider)
         const v = this.views.get(e.unit);

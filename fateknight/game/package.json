@@ -31,7 +31,9 @@
     "audit-kit": "vite build --ssr scripts/auditKit.ts --outDir .audit/auditKit --emptyOutDir --logLevel warn && node .audit/auditKit/auditKit.js",
     "audit-gear": "vite build --ssr scripts/auditGear.ts --outDir .audit/auditGear --emptyOutDir --logLevel warn && node .audit/auditGear/auditGear.js",
     "audit-brawlmix": "vite build --ssr scripts/auditBrawlMix.ts --outDir .audit/auditBrawlMix --emptyOutDir --logLevel warn && node .audit/auditBrawlMix/auditBrawlMix.js",
-    "audit-range": "vite build --ssr scripts/auditRange.ts --outDir .audit/auditRange --emptyOutDir --logLevel warn && node .audit/auditRange/auditRange.js"
+    "audit-range": "vite build --ssr scripts/auditRange.ts --outDir .audit/auditRange --emptyOutDir --logLevel warn && node .audit/auditRange/auditRange.js",
+    "audit-meta": "vite build --ssr scripts/auditMeta.ts --outDir .audit/auditMeta --emptyOutDir --logLevel warn && node .audit/auditMeta/auditMeta.js",
+    "audit-fit": "vite build --ssr scripts/auditFit.ts --outDir .audit/auditFit --emptyOutDir --logLevel warn && node .audit/auditFit/auditFit.js"
   },
   "dependencies": {
     "@fontsource/anuphan": "^5.3.1",
