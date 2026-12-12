@@ -211,6 +211,40 @@ export const PVP_TUNE: Record<string, [lo: number, hi: number]> = {
   K169: [0, -0.13], K170: [-0.01, -0.07], K171: [0.14, 0.21], K172: [-0.08, -0.21], K173: [-0.18, 0.05], K174: [-0.14, -0.15], K175: [0.08, 0.25], K176: [0.15, 0.23],
   K177: [0.03, -0.08], K178: [-0.04, -0.05], K179: [0.25, 0.25], K180: [-0.25, -0.19],
 };
+/** a PvP kit edit: the effects of a skill (its skill-tree variant included) as they stand in PvP */
+type KitEdit = (fx: Effect[]) => Effect[];
+/** set a number field on every effect of `kind` (optionally only those matching `when`) */
+const setFx = <K extends Effect['kind']>(kind: K, patch: Partial<Extract<Effect, { kind: K }>>, when: (e: Extract<Effect, { kind: K }>) => boolean = () => true): KitEdit =>
+  fx => fx.map(e => (e.kind === kind && when(e as Extract<Effect, { kind: K }>) ? { ...e, ...patch } as Effect : e));
+const both = (...fs: KitEdit[]): KitEdit => fx => fs.reduce((a, f) => f(a), fx);
+/**
+ * PvP kit fixes (docs/BALANCE_AUDIT_TH.md "รอบ 4"): skills of the classes the tuning table had pinned at its cap, changed
+ * in PvP only (the tower and quests keep the skills as written; the skill page shows the written numbers). Weak kits
+ * get the part of their skill that PvP blunted back; strong ones lose the part that let them carry any team.
+ */
+export const PVP_KIT: Record<string, Record<string, KitEdit>> = {
+  // Raven Knight: a support whose damage is small; its marks and war cries are the kit
+  K077: { SK_SCOUT_01: both(setFx('status', { turns: 3 }), setFx('buff', { pct: 0.2 })), SK_SCOUT_U: both(setFx('status', { turns: 3 }), setFx('buff', { pct: 0.22 })) },
+  // Ghost Knight: blades and assassins ignore its taunt, so the veil itself must hold
+  K101: { SK_PHANTOM_01: both(setFx('buff', { charges: 3 }, b => b.buff === 'phase'), setFx('buff', { pct: 0.35 }, b => b.buff === 'guard')) },
+  // Hollow Knight: the shell it raises at its ultimate covers its team too
+  K109: { SK_HOLLOW_U: fx => [...fx, { kind: 'barrier', pctMaxHp: 0.08, ofCaster: true }] },
+  // Bard Knight: the marching song quickens and emboldens (energy is worth little when gauges are full)
+  K168: { SK_BARD_01: fx => [...setFx('haste', { sec: 1 })(fx), { kind: 'buff', buff: 'atk', pct: 0.12, turns: 3 }] },
+  // Infinity Knight: its return quickens the team more
+  K179: { SK_INFINITY_U: setFx('haste', { sec: 2 }) },
+  // Mirror Knight: the hall of mirrors shines weaker on the others than on the knight itself
+  K018: { SK_MIRROR_U: setFx('buff', { pct: 0.15 }, b => b.buff === 'reflect') },
+  // Serpent Knight: the bind slows and poisons, no longer stuns the whole enemy team
+  K096: { SK_COIL_U: fx => fx.filter(e => !(e.kind === 'status' && e.status === 'stun')) },
+  // Nature Knight: a shorter root and a smaller bloom at its ultimate
+  K057: { SK_ROOT_U: both(setFx('status', { turns: 0.25 }, x => x.status === 'stun'), setFx('heal', { coef: 0.6 }), setFx('buff', { pct: 0.01 }, b => b.buff === 'regen')) },
+  // Crystal Knight: the fortress shell is thinner on the team
+  K059: { SK_PRISM_U: both(setFx('barrier', { pctMaxHp: 0.07 }), setFx('buff', { pct: 0.03 }, b => b.buff === 'crystal')) },
+};
+/** PvP tuning by arena kind, added to PVP_TUNE: `[lane, field]` (the field: the iso duel / tournament, the brawl, the
+ *  guild battle). Dive blades that leap at the weakest foe live in the lane and die on the open field */
+export const PVP_MODE_TUNE: Record<string, [lane: number, field: number]> = { K157: [-0.05, 0.1], K176: [-0.08, 0.1] };
 export const PVP_TUNE_LV = [8, 100] as const;
 /** a class's tuning share at a level (0 when it has none) */
 export function pvpTuneAt(classId: string, level: number): number {
@@ -1167,7 +1201,7 @@ export function offHanded(classId: string): boolean {
   return [...c.skills.map(id => SKILLS[id]), basic].some(sk => sk?.effects.some(e => e.kind === 'damage' && (e.type === 'physical') !== phys));
 }
 
-export function applyPvpRules(s: BattleState, parties: PartyMember[][] = []) {
+export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], field = false) {
   // the family tools and their HP once per fight (a second call only re-applies the caps)
   if (!s.dealt) {
     // each knight's level (the tuning table goes by level); a knight not found counts as Lv.100
@@ -1196,11 +1230,17 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = []) {
       if (kit?.arch) u.arch = kit.arch;
       if (kit?.dps) u.dps = true;
       if (kit?.rider) u.rider = kit.rider;
+      const fix = kit && PVP_KIT[u.defId];
+      if (fix) {
+        const sv = { ...(u.sv ?? {}) };
+        for (const [id, f] of Object.entries(fix)) { const b = skillOf(u, id); if (b) sv[id] = { ...b, effects: f(b.effects) }; }
+        u.sv = sv;
+      }
       if (kit) { const [a, b] = PVP_TUNE_LV; u.lvX = Math.max(0, Math.min(1, ((lv.get(u.knightUuid ?? '') ?? b) - a) / (b - a))); }
       const L = PVP_RULES.lsLv;
       if (kit && u.mod.lifesteal && (L.lo !== 1 || L.hi !== 1)) u.mod.lifesteal *= L.lo + (L.hi - L.lo) * u.lvX!;
       if (kit && !u.melee && repelOn()) u.repel = {};
-      const tune = kit?.tune ? pvpTuneAt(u.defId, lv.get(u.knightUuid ?? '') ?? PVP_TUNE_LV[1]) : 0;
+      const tune = (kit?.tune ? pvpTuneAt(u.defId, lv.get(u.knightUuid ?? '') ?? PVP_TUNE_LV[1]) : 0) + (kit ? PVP_MODE_TUNE[u.defId]?.[field ? 1 : 0] ?? 0 : 0);
       const hp = (u.arch === 'assassin' ? ARCH.assassin.hp : u.arch === 'breaker' ? ARCH.breaker.hp : 0) + tune;
       if (hp) { const add = Math.floor(u.maxHp * hp); u.maxHp = Math.max(1, u.maxHp + add); u.hp = Math.max(1, u.hp + add); }
       // attack: physical, magic and WIS (heals and shields) alike
