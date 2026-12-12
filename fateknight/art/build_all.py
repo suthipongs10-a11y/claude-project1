@@ -97,7 +97,7 @@ BEASTS = _beasts()
 
 
 def main_only(keys):
-    """rebuild just these sheets (enemies, minions, beasts, bosses) into the existing manifest:
+    """rebuild just these sheets (knights as knight_<id>_base, enemies, minions, beasts, bosses) into the existing manifest:
     python3 art/build_all.py --only e_gray_wolf,b_grayfang [--preview]"""
     path = os.path.join(OUT, 'sprites.json')
     with open(path) as fh:
@@ -106,7 +106,11 @@ def main_only(keys):
     old_faces = {k: v['faces'] for k, v in manifest.items() if 'faces' in v}
     done = []
     for key in keys:
-        if key in ENEMIES or key in MINION_SPECS:
+        if key.startswith('knight_'):
+            kk = key[len('knight_'):-len('_base')]
+            f, cell, sd = build_humanoid(kk, KNIGHTS[kk], extra=KNIGHT_ANIMS)
+            im = save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], KNIGHTS[kk], sd)
+        elif key in ENEMIES or key in MINION_SPECS:
             spec = ENEMIES.get(key) or MINION_SPECS[key]
             f, cell, sd = build_humanoid(key, spec)
             im = save(key, f, cell, manifest, [round(cell * 0.42), cell - 10], spec, sd)

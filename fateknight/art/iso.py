@@ -270,13 +270,17 @@ class IsoRig(Rig):
 
     def draw(self, pose: dict):
         s, S = self.s, self.S
-        cv = ProjCanvas(self.cell, self.cell, band=s.sleek, rimc=GLOW[s.rim][0] if s.rim else None)
+        cv = ProjCanvas(self.cell, self.cell, band=s.sleek or s.ornate, rimc=GLOW[s.rim][0] if s.rim else None)
         self.cv = cv
         wf, legw, armw, paul = BUILD[s.build]
         if s.paul is not None:
             paul = s.paul
         k = wf
         x0, y0 = self.x0, self.y0
+        if s.rest_fh and abs(pose['fh'][0] - s.rest_fh[0]) < 1.5 and abs(pose['fh'][1] - s.rest_fh[1]) < 2.5:
+            # a staff planted well forward (clear of the body in profile) would cross the chest in a 3/4 view:
+            # at rest the hand stays at the flank instead
+            pose = dict(pose, fh=(7 + pose['fh'][0] - s.rest_fh[0], 8 + pose['fh'][1] - s.rest_fh[1]))
         lean = pose['lean']
         hip = (x0 + pose['dx'] * S, y0 - HIP_Y * S + (pose['drop'] + pose['dy']) * S)
         if s.mount:
@@ -394,6 +398,12 @@ class IsoRig(Rig):
             wf_, wb_ = SHW * 0.55, SHW * 0.2
         elif s.offhand in SHIELDS:
             wf_ = SHW * 0.95
+        self.tall_up = 0.0
+        if s.weapon == 'scalestaff':
+            # a tall staff held upright is carried out at the flank, clear of the body, and its cross-beam
+            # turns across the view (see _arm); as it tips into a strike it comes back to the sagittal plane
+            self.tall_up = max(0.0, min(1.0, 1.4 - abs(pose['wa'] + 93) / 22))
+            wf_ = wf_ + (SHW * 1.75 - wf_) * self.tall_up
         wf_, wb_ = wf_ * S, wb_ * S
         self._arm(op, cv, shp, hand_f, SHW * S, wf_, True, armw, limb_ramp, pose, paul, T, hand_b, wb_)
         self._arm(op, cv, shp, hand_b, -SHW * S, wb_, False, armw, limb_ramp, pose, paul, T, hand_f, wf_)
@@ -405,6 +415,10 @@ class IsoRig(Rig):
             op(10000, lambda: self._wisps(cv, self.pj(hip, 0), pose))
         if s.orbit:
             op(10001, lambda: self._orbit(cv, self.pj(T(0, 8), 0), pose))
+        if s.sigil:
+            op(-9000, lambda: self._sigil_bg(cv, self.pj(T(-0.5, 11), 0), pose))
+        if s.sparks:
+            op(10002, lambda: self._sparks(cv, self.pj(hip, 0), pose))
 
         for _, _, fn in sorted(ops, key=lambda o: (o[0], o[1])):
             fn()
@@ -507,7 +521,8 @@ class IsoRig(Rig):
                 op(d_hand + wsep, lambda: self._side(cv, self.plane(hand, wh), self._weapon, cv, s.weapon, hand,
                                                      pose['wa'], pose, 0, tgt))
             elif st != 'shield':
-                op(d_hand - wsep, lambda: self._side(cv, self.plane(hand, wh), self._weapon, cv, s.weapon, hand,
+                pl = self.face_plane(hand, wh) if getattr(self, 'tall_up', 0) > 0.5 else self.plane(hand, wh)
+                op(d_hand - wsep, lambda: self._side(cv, pl, self._weapon, cv, s.weapon, hand,
                                                      pose['wa'], pose))
             if s.weapon == 'fist':
                 op(d_hand + 2 * wsep, lambda: self._side(cv, self.plane(hand, wh), self._fist, cv, hand, pose['wa'], pose))
@@ -675,6 +690,13 @@ class IsoRig(Rig):
         im, d = cv.new()
         if self._panel(d, frings, -50, 50, -6.5, 1.5, grow=0.1):
             cv.add(im, ramp_a)
+        if s.ornate:
+            im, d = cv.new()   # seam between the fauld lames
+            self._band(d, frings, -2.6, grow=0.2)
+            cv.add(im, None, flat=ramp_a[0])
+            im, d = cv.new()   # gilded fauld hem
+            self._band(d, frings, -6.0, grow=0.3)
+            cv.add(im, RAMPS[s.trim], rim=False)
         if s.skirt:
             self._skirt_iso(cv, T3, k, pose)
         # body: the far / side faces one shade down, the facing panel lit
@@ -699,6 +721,15 @@ class IsoRig(Rig):
             im, d = cv.new()
             self._band(d, rings, 14.6, -55, 55, grow=0.2)
             cv.add(im, RAMPS[s.trim], rim=False)
+        if s.ornate:
+            im, d = cv.new()   # mail at the waist, under the breastplate
+            self._band(d, rings, 2.6, grow=0.3, width=max(2, int(2 * S)))
+            cv.add(im, None, flat=ramp_a[0])
+            if self.front and self.vis(0):
+                x, y = P(*self._surf(rings, 0, 11.5, 0.4))
+                im, d = cv.new(); d.point([(x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)], fill=1)
+                cv.add(im, None, flat=RAMPS[s.trim][2])
+                im, d = cv.new(); d.point([(x, y)], fill=1); cv.add(im, None, flat=RAMPS[s.trim][3])
         if s.ribs and self.front:
             im, d = cv.new()
             for u in (6.5, 9, 11.5):
@@ -863,6 +894,11 @@ class IsoRig(Rig):
         ramp = RAMPS[s.cape_cloth or s.cloth]
         cv.add(im, ramp, darken=1 if self.front else 0, sep=True)
         cv.tex = None
+        if s.cape_trim:
+            im, d = cv.new()
+            hem = [(q[0], q[1] - 1) for q in grid[-1]]
+            d.line([P(*q) for q in [grid[-3][0], grid[-2][0]] + hem + [grid[-2][-1], grid[-3][-1]]], fill=1, width=1)
+            cv.add(im, RAMPS[s.trim], darken=1 if self.front else 0, rim=False)
         if not self.front:
             im, d = cv.new()
             for c in (2, 4):

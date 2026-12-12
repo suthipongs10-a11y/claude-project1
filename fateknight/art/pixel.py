@@ -46,6 +46,8 @@ RAMPS: dict[str, list[str]] = {
     'steel_w':   ['#26242b', '#4d4950', '#86808a', '#d2cbcc'],   # warm steel plate
     'pale':      ['#3e3430', '#7d6a5e', '#bea893', '#efe0c8'],   # cream-white plate (shield knight)
     'cream':     ['#4a4034', '#8a7c66', '#cbbd9f', '#f2e8d2'],   # robes / sashes
+    'champagne': ['#4b2f17', '#9c6f3a', '#deb679', '#fff2cc'],   # pale-gold ceremonial plate (order knight)
+    'parchment': ['#523c22', '#9a7b4b', '#d8bd88', '#f6e7bd'],   # warm cream cape with a gold cast
     'white_w':   ['#5e5246', '#a8977f', '#e2d5bc', '#fff8ea'],   # warm white tabard
     'olive':     ['#171b10', '#2c3520', '#47562f', '#6c7d45'],   # ranger leathers
     'rust_cl':   ['#2a1210', '#5a2a1c', '#94452c', '#c66a40'],   # rust-orange hood / mantle
@@ -135,6 +137,7 @@ class Canvas:
         self.w, self.h = w, h
         self.parts: list[Part] = []
         self.overlay: list[tuple[np.ndarray, tuple[int, int, int]]] = []
+        self.underlay: list[tuple[np.ndarray, tuple[int, int, int]]] = []
         self.band = band          # sleek rigs: every shaded part gets 3-tone form shading
         self.rimc = rimc          # coloured back-light along the trailing edge of the silhouette
         self.tex: str | None = None  # texture applied to parts added while set
@@ -158,6 +161,13 @@ class Canvas:
         m = np.array(im, dtype=bool)
         if m.any():
             self.overlay.append((m, hex2rgb(color)))
+
+    def add_underlay(self, im: Image.Image, color: str):
+        """Unoutlined pixels that show only where nothing else is drawn (halos and sigils standing behind
+        the body: thin light lines with no dark outline of their own)."""
+        m = np.array(im, dtype=bool)
+        if m.any():
+            self.underlay.append((m, hex2rgb(color)))
 
     # ---- render ---------------------------------------------------------
     def render(self, outline=True, rim_light=True) -> Image.Image:
@@ -197,6 +207,12 @@ class Canvas:
             edge = dil & ~alpha
             rgb[edge] = OUTLINE
             alpha |= edge
+        if self.underlay:
+            body = alpha.copy()
+            for m, c in self.underlay:
+                mm = m & ~body
+                rgb[mm] = c
+                alpha |= mm
         for m, c in self.overlay:
             rgb[m] = c
             alpha |= m

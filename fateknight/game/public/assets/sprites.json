@@ -45088,10 +45088,10 @@
   "faces": {
    "f": {
     "file": "sprites/knight_k172_base_f.webp",
-    "cell": 96,
+    "cell": 104,
     "pivot": [
-     48,
-     81
+     52,
+     82
     ],
     "yaw": 36.0,
     "tilt": 0.36,
@@ -45181,7 +45181,7 @@
     "file": "sprites/knight_k172_base_b.webp",
     "cell": 96,
     "pivot": [
-     48,
+     42,
      86
     ],
     "yaw": 144.0,

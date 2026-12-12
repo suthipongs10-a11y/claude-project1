@@ -781,10 +781,13 @@ KNIGHTS = {
                  spike_ramp='abyss_v', wisps='magenta', wisp_shape='shard', eyes='red', glow='magenta',
                  smear='violet'),
     # K172 Ordriel: pale-gold plate, haloed great helm, a cross-staff of judgement, teal order tabard.
-    'k172': Spec(armor='pale', helm_ramp='pale', trim='gold', cloth='cream', helm='great', halo='gold',
-                 halo_shape='sun', weapon='crossstaff', haft='gold', style='staff', build='heavy', cape_len=4,
-                 tabard=True, tab_cloth='teal_dk', tab_len=15, tab_trim=True, emblem='sun', pauldron='layered',
-                 paul=5.5, glow='gold', smear='gold'),
+    # (card-detail pass: champagne plate, T-visor armet with a comb, the scales of judgement on a tall staff,
+    # a gold-hemmed parchment cape, the halo behind the head and the card's hexagon sigil and twinkles)
+    'k172': Spec(armor='champagne', trim='gold_lt', under='gold', cloth='parchment', helm='armet', tslit=True,
+                 halo='gold', halo_shape='sun', halo_back=True, weapon='scalestaff', haft='bronze', style='staff',
+                 build='heavy', cape_len=6, cape_trim=True, tabard=True, tab_cloth='teal_dk', tab_len=15,
+                 tab_trim=True, emblem='order', pauldron='layered', paul=5.5, ornate=True, sigil='gold',
+                 sparks='gold', rest_fh=(13, 6), glow='gold', smear='gold'),
     # K173 Genevra: laurel-crowned genesis maiden, cream and green robes, a seed-of-life orb staff.
     'k173': Spec(armor='white_w', trim='gold', cloth='forest', hood='white_w', helm='hood', face='skin', crown=True,
                  weapon='orbstaff', style='staff', build='light', cape_len=4, tattered=True, skirt='robe',

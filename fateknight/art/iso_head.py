@@ -230,16 +230,24 @@ def _halo(h: Head, put):
 
     def draw():
         if s.halo_shape == 'sun':
+            # halo_back: a wide thin ring round the whole head with four long ticks, hidden by the head
+            # in the front view (it stands behind it)
+            hb = s.halo_back
+            lay = cv.add_underlay if hb else cv.add_overlay
+            ox, oy, hr = (0.0, 2.5, 10.5) if hb else (0, 0, 7)
             im, d = cv.new()
             for i in range(12):
+                if hb and i % 3:
+                    continue
                 t = i * math.pi / 6
-                r1 = 12 if i % 2 else 9.5
-                d.line([P(*at(6 * math.cos(t), 6 * math.sin(t))), P(*at(r1 * math.cos(t), r1 * math.sin(t)))], fill=1, width=1)
-            cv.add_overlay(im, g[0])
+                r0 = hr + 1.5 if hb else 6
+                r1 = hr + 4.5 if hb else (12 if i % 2 else 9.5)
+                d.line([P(*at(ox + r0 * math.cos(t), oy + r0 * math.sin(t))), P(*at(ox + r1 * math.cos(t), oy + r1 * math.sin(t)))], fill=1, width=1)
+            lay(im, g[0])
             im, d = cv.new()
-            ring = [at(7 * math.cos(t), 7 * math.sin(t)) for t in [i * math.pi / 12 for i in range(25)]]
+            ring = [at(ox + hr * math.cos(t), oy + hr * math.sin(t)) for t in [i * math.pi / 12 for i in range(25)]]
             d.line([P(*q) for q in ring], fill=1, width=1)
-            cv.add_overlay(im, g[1])
+            lay(im, g[1])
         elif s.halo_shape == 'moon':
             im, d = cv.new()
             outer = [at(9 * math.cos(t), 9 * math.sin(t)) for t in [math.pi * (0.55 + i * 0.05) for i in range(19)]]
@@ -385,6 +393,11 @@ def _armet(h: Head, put):
     # the visor's pointed front: a darker lower lame under the slit
     vis = h.vis_range(-60, 60)
     h.slit(rings, -2.6, -1.4, -55, 55)
+    if s.tslit:
+        # T visor: a taller eye slit, a slot down the face and a low gilded comb over the crown
+        h.ridge(rings, 0, -1.4, 4.6, flat=DARK, grow=0.5)
+        comb = [(x, 0.0, y) for x, y in ((-6, -6), (-4, -10), (-1, -12), (3, -11), (5, -8), (4, -6))]
+        im, d = h.cv.new(); poly(d, [h.H(*q) for q in comb]); h.cv.add(im, tr, sep=True)
     if s.grill:
         h.dots(rings, [(12, 1), (-12, 1), (12, 3), (-12, 3), (26, 2), (-26, 2)], grow=0.9)
     return rings, [(-16, -2), (16, -2)]

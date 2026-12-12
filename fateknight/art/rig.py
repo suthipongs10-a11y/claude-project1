@@ -43,9 +43,9 @@ WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornbla
         'maul': 21, 'orbstaff': 21, 'sceptre': 17,
         'lance': 31, 'greathammer': 22, 'flail': 17, 'fist': 6, 'axe': 25, 'morningstar': 18,
         'longbow': 6, 'rifle': 16, 'cannon': 12, 'ballista': 11, 'javelin': 23, 'chainsickle': 18,
-        'banner': 24, 'crystalstaff': 22, 'crossstaff': 17, 'censer': 6}
+        'banner': 24, 'crystalstaff': 22, 'crossstaff': 17, 'censer': 6, 'scalestaff': 30}
 # pole weapons that carry a glowing head (orb) instead of a charged edge
-STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff', 'banner', 'crystalstaff', 'hourglass')
+STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff', 'banner', 'crystalstaff', 'hourglass', 'scalestaff')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
 HORNS = {
     'back': [(0, -6), (3, -7), (0, -9), (-4, -11), (-9, -12), (-5, -9.5), (-3, -7.5)],
@@ -161,6 +161,14 @@ class Spec:
     # ---- cosmic-family parts ----
     starry: bool = False             # star-flecked cape / skirt / tabard cloth
     halo_shape: str = 'thorn'        # thorn | sun (rayed disc) | moon (crescent) for `halo`
+    # ---- card-detail pass (all optional: a knight redrawn closer to its card art) ----
+    halo_back: bool = False          # sun halo stands behind the head (never drawn across the helm)
+    tslit: bool = False              # armet: a T-shaped visor slit and a low gilded comb
+    ornate: bool = False             # gilded gorget, chest jewel, plate seams and a gilded fauld hem
+    cape_trim: bool = False          # gilded hem on the cape
+    sigil: str | None = None         # glow key of a faint hexagon sigil standing behind the body
+    sparks: str | None = None        # glow key of a few twinkles drifting round the body
+    rest_fh: tuple | None = None     # front-hand rest position (a tall staff planted clear of the body)
     orbit: str | None = None         # glow key of a tilted orbit ring around the body with a circling mote
     # ---- mounted-family parts ----
     mount: str | None = None         # horse | pegasus | unicorn | nightmare | chariot | griffin | raptor | mammoth | serpent
@@ -229,6 +237,8 @@ def base_pose(spec: Spec) -> dict:
     if spec.caster:
         # rune caster: mace held up behind the shoulder so its head shows above the tablet
         p.update(bh=(-9, 1), wa=-112)
+    if spec.rest_fh:
+        p.update(fh=spec.rest_fh)
     return p
 
 
@@ -262,7 +272,7 @@ class Rig:
 
     def draw(self, pose: dict) -> 'Image':
         s, S = self.s, self.S
-        cv = Canvas(self.cell, self.cell, band=s.sleek, rimc=GLOW[s.rim][0] if s.rim else None)
+        cv = Canvas(self.cell, self.cell, band=s.sleek or s.ornate, rimc=GLOW[s.rim][0] if s.rim else None)
         wf, legw, armw, paul = BUILD[s.build]
         if s.paul is not None:
             paul = s.paul
@@ -298,6 +308,8 @@ class Rig:
         # ---------------- mount (under the rider) ----------------
         if s.mount:
             self._mount(cv, (hip[0] + 1 * S, y0 + pose['dy'] * S), pose)
+        if s.sigil:
+            self._sigil_bg(cv, T(-0.5, 11), pose)
 
         # ---------------- wings (behind everything but the smear) ----------------
         if s.wings:
@@ -326,6 +338,17 @@ class Rig:
             cv.tex = 'stars' if s.starry else None
             cv.add(im, RAMPS[s.cape_cloth or s.cloth], darken=1)
             cv.tex = None
+            if s.cape_trim:
+                im, d = cv.new()
+                d.line([P(*T(-8, 4)), P(hip[0] - (11 + sw + ext) * S + 1, bottom - 1), P(hip[0] - (5 + sw * 0.5) * S - 1, bottom)],
+                       fill=1, width=1)
+                cv.add(im, RAMPS[s.trim], darken=1, rim=False)
+                im, d = cv.new()   # folds
+                for f in (0.35, 0.7):
+                    xa = T(-6, 12)[0] + (T(-1, 13)[0] - T(-6, 12)[0]) * f
+                    xb = hip[0] - (11 + sw + ext) * S + ((6 + sw * 0.5 + ext) * S) * f
+                    d.line([P(xa - 2 * S, T(-6, 9)[1]), P(xb, bottom - 3 * S)], fill=1, width=1)
+                cv.add(im, None, flat=RAMPS[s.cape_cloth or s.cloth][0])
         if s.scarf and s.mantle:
             # scarf tail streaming back from the neck; length follows the cape swing
             sw = pose['cape']
@@ -524,6 +547,22 @@ class Rig:
             im, d = cv.new()
             poly(d, [T(-6 * k, 1), T(6 * k, 1), T(7 * k, -5), T(2, -7), T(-6 * k, -6)])
             cv.add(im, ramp_a, darken=0)
+            if s.ornate:
+                tr = RAMPS[s.trim]
+                im, d = cv.new()   # plate seams: under the breastplate, between the fauld lames
+                d.line([P(*T(-5.5 * k, 5.5)), P(*T(5.2 * k, 5.5))], fill=1, width=1)
+                d.line([P(*T(-5.8 * k, -2.5)), P(*T(6.3 * k, -2))], fill=1, width=1)
+                d.line([P(*T(-5.2 * k, 3)), P(*T(4.8 * k, 3))], fill=1, width=max(2, int(2 * S)))   # mail at the waist
+                cv.add(im, None, flat=ramp_a[0])
+                im, d = cv.new()   # gilded gorget and fauld hem
+                d.line([P(*T(-3.6 * k, 14)), P(*T(3.2 * k, 14))], fill=1, width=1)
+                d.line([P(*T(-5.8 * k, -5.5)), P(*T(2, -6.4)), P(*T(6.6 * k, -4.6))], fill=1, width=1)
+                cv.add(im, tr, rim=False)
+                im, d = cv.new()   # chest jewel
+                x, y = P(*T(3.4 * k, 11))
+                d.point([(x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)], fill=1)
+                cv.add(im, None, flat=tr[2])
+                im, d = cv.new(); d.point([(x, y)], fill=1); cv.add(im, None, flat=tr[3])
             cv.tex = 'stars' if s.starry else None
             if s.skirt:
                 self._skirt(cv, T, k, ankles)
@@ -575,7 +614,51 @@ class Rig:
             self._wisps(cv, hip, pose)
         if s.orbit:
             self._orbit(cv, T(0, 8), pose)
+        if s.sparks:
+            self._sparks(cv, hip, pose)
         return cv.render()
+
+    def _sigil_bg(self, cv: Canvas, c, pose):
+        """A faint hexagon sigil standing behind the body (the order knight's card): thin unlit lines that
+        only show past the silhouette. Gone once the knight has fallen."""
+        if pose.get('dropw'):
+            return
+        S = self.S
+        g = GLOW[self.s.sigil]
+        ph = pose.get('ph', 0)
+        dim = tuple(int(int(g[0][i:i + 2], 16) * 0.62) for i in (1, 3, 5))
+        dimc = '#%02x%02x%02x' % dim
+        hexp = lambda r: [polar(c, -90 + 60 * i, r * S) for i in range(7)]
+        im, d = cv.new()
+        d.line([P(*q) for q in hexp(27)], fill=1, width=1)
+        cv.add_underlay(im, dimc)
+        im, d = cv.new()   # a small node on every corner, one lit in turn
+        pts = hexp(27)[:6]
+        for q in pts:
+            x, y = P(*q); d.point([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1), (x, y)], fill=1)
+        cv.add_underlay(im, g[0])
+        im, d = cv.new()
+        x, y = P(*pts[int(ph) % 6]); d.point([(x, y)], fill=1)
+        cv.add_underlay(im, g[2])
+
+    def _sparks(self, cv: Canvas, hip, pose):
+        """A few four-point twinkles blinking round the body, each on its own beat."""
+        if pose.get('dropw'):
+            return
+        S = self.S
+        g = GLOW[self.s.sparks]
+        ph = int(pose.get('ph', 0))
+        im1, d1 = cv.new(); im2, d2 = cv.new()
+        for k, (bx, by) in enumerate(((-17, -27), (16, -34), (-14, -3), (19, -9), (-5, -43))):
+            st = (ph + k * 2) % 6          # 0..5: off, dot, plus, big plus, plus, dot
+            if st == 0:
+                continue
+            x = int(round(hip[0] + bx * S)); y = int(round(hip[1] + by * S))
+            arm = (0, 0, 1, 2, 1, 0)[st]
+            for i in range(1, arm + 1):
+                d1.point([(x - i, y), (x + i, y), (x, y - i), (x, y + i)], fill=1)
+            d2.point([(x, y)], fill=1)
+        cv.add_overlay(im1, g[1]); cv.add_overlay(im2, g[2])
 
     def _orbit(self, cv: Canvas, c, pose):
         """Tilted orbit ring around the knight with a bright mote running along it (cosmic family)."""
@@ -703,6 +786,12 @@ class Rig:
             d.line([(x - 1, y), (x + 1, y)], fill=1)
         elif kind == 'sun':
             d.point([(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1), (x, y - 1), (x - 1, y + 1), (x + 2, y), (x + 1, y + 2)], fill=1)
+        elif kind == 'order':
+            # the order's mark: a ring with a centre dot on a vertical line
+            d.ellipse([x - 2, y - 2, x + 2, y + 2], outline=1)
+            d.point([(x, y)], fill=1)
+            d.line([(x, y + 3), (x, y + 6)], fill=1)
+            d.point([(x - 1, y + 4), (x + 1, y + 4)], fill=1)
         elif kind == 'rune':
             d.line([(x - 1, y - 1), (x + 1, y + 1)], fill=1)
             d.line([(x + 1, y - 1), (x - 1, y + 1)], fill=1)
@@ -1707,6 +1796,46 @@ class Rig:
             cv.add(im, RAMPS['gold_lt'], darken=darken, rim=False)
             if pose['orb'] > 0 or pose.get('charge'):
                 im, d = cv.new(); disc(d, c, 1.3 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
+        elif kind == 'scalestaff':
+            # tall staff of judgement: a gilded pole from the floor to above the head, a cross-beam with a
+            # scale pan hanging from each end (the pans hang straight down whatever the staff's angle), a jewel
+            # where beam and pole cross and a diamond finial
+            g = GLOW[self.s.glow]
+            hr = RAMPS[self.s.haft or 'gold']
+            im, d = cv.new()
+            d.line([P(*at(-22, 0)), P(*at(31, 0))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, hr, darken=darken)
+            im, d = cv.new()
+            for a in (-19, -8, 9, 20):
+                d.line([P(*at(a, -1.6)), P(*at(a, 1.6))], fill=1, width=max(2, int(2 * S)))
+            cv.add(im, RAMPS['gold_lt'], darken=darken, sep=not darken)
+            im, d = cv.new()
+            d.line([P(*at(27, -5.5)), P(*at(27, 5.5))], fill=1, width=max(2, int(1.6 * S)))
+            poly(d, [at(30, -2), at(35, 0), at(30, 2), at(28.5, 0)])
+            cv.add(im, RAMPS['gold_lt'], darken=darken, sep=not darken)
+            for sg in (-1, 1):
+                e = at(27, sg * 5.5)
+                ex, ey = P(*e)
+                if pose.get('dropw'):   # fallen: the pans lie on the floor beside the beam
+                    im, d = cv.new()
+                    d.polygon([(ex - 3, ey - 1), (ex + 3, ey - 1), (ex + 2, ey + 1), (ex - 2, ey + 1)], fill=1)
+                    cv.add(im, RAMPS['gold_lt'], darken=darken)
+                    continue
+                im, d = cv.new()
+                d.line([(ex, ey + 1), (ex - 2, ey + 5)], fill=1, width=1)
+                d.line([(ex, ey + 1), (ex + 2, ey + 5)], fill=1, width=1)
+                cv.add(im, None, flat=hr[2] if not darken else hr[1])
+                im, d = cv.new()
+                d.polygon([(ex - 3, ey + 5), (ex + 3, ey + 5), (ex + 2, ey + 7), (ex - 2, ey + 7)], fill=1)
+                cv.add(im, RAMPS['gold_lt'], darken=darken)
+            c = at(27, 0)
+            im, d = cv.new(); disc(d, c, (1.2 + pose['orb'] * 0.5) * S); cv.add_overlay(im, g[1])
+            if pose['orb'] >= 1.5 or pose.get('charge'):
+                im, d = cv.new()
+                for a_ in range(0, 360, 45):
+                    d.point(P(*polar(c, a_, 4 * S)), fill=1)
+                cv.add_overlay(im, g[2])
+            im, d = cv.new(); d.point(P(*c), fill=1); cv.add_overlay(im, g[2])
         elif kind == 'censer':
             # thurible: a chain hanging straight down from the hand, a pierced gold censer, incense smoke
             sw = pose['cape'] * 0.6
@@ -2120,17 +2249,23 @@ class Rig:
             # rayed sun disc standing behind the head (solar knight)
             g = GLOW[s.halo]
             im, d = cv.new()
+            # halo_back: a wide thin ring round the whole head with four long ticks (the card's halo)
+            hx, hy, hr = (-0.5, -0.5, 10.5) if s.halo_back else (-4, -2, 7)
             for i in range(12):
+                if s.halo_back and i % 3:
+                    continue
                 a = i * math.pi / 6
-                q0 = (-4 + 6 * math.cos(a), -2 + 6 * math.sin(a))
-                q1 = (-4 + (12 if i % 2 else 9.5) * math.cos(a), -2 + (12 if i % 2 else 9.5) * math.sin(a))
+                r0 = hr + 1.5 if s.halo_back else 6
+                r1 = hr + 4.5 if s.halo_back else (12 if i % 2 else 9.5)
+                q0 = (hx + r0 * math.cos(a), hy + r0 * math.sin(a))
+                q1 = (hx + r1 * math.cos(a), hy + r1 * math.sin(a))
                 d.line([P(*q) for q in sc([q0, q1])], fill=1, width=1)
-            cv.add_overlay(im, g[0])
+            (cv.add_underlay if s.halo_back else cv.add_overlay)(im, g[0])
             im, d = cv.new()
-            ring = [(-4 + 7 * math.cos(a), -2 + 7 * math.sin(a)) for a in [i * math.pi / 12 for i in range(25)]]
+            ring = [(hx + hr * math.cos(a), hy + hr * math.sin(a)) for a in [i * math.pi / 12 for i in range(25)]]
             for a_, b_ in zip(ring, ring[1:]):
                 d.line([P(*q) for q in sc([a_, b_])], fill=1, width=1)
-            cv.add_overlay(im, g[1])
+            (cv.add_underlay if s.halo_back else cv.add_overlay)(im, g[1])
         elif s.halo and s.halo_shape == 'moon':
             # pale crescent moon hanging behind the head (lunar knight)
             g = GLOW[s.halo]
@@ -2307,6 +2442,10 @@ class Rig:
                 for a, b, t in CRESTS[s.crest]:
                     poly(d, sc([a, t, b]))
                 cv.add(im, RAMPS[s.crest_ramp or s.armor], sep=False)
+            if s.tslit:   # low gilded comb along the crown
+                im, d = cv.new()
+                poly(d, sc([(-6, -6), (-4, -10), (-1, -12), (3, -11), (5, -8), (4, -6)]))
+                cv.add(im, RAMPS[s.trim])
             im, d = cv.new()
             poly(d, sc([(-6, -5), (-4, -8), (2, -8), (5, -6), (6, -3), (9, 1), (6, 5), (-5, 7), (-7, 2)]))
             cv.add(im, ra, sep=True)
@@ -2319,6 +2458,9 @@ class Rig:
             if s.grill:
                 for x, y in ((4, 1), (6, 1), (4, 3), (6, 3)):
                     d.point(P(*sc([(x, y)])[0]), fill=1)
+            if s.tslit:
+                d.line([P(*p) for p in sc([(1, -2), (8, -2)])], fill=1, width=max(2, int(2 * S)))
+                d.line([P(*p) for p in sc([(5, -2), (5, 5)])], fill=1, width=max(2, int(2 * S)))
             cv.add(im, None, flat=DARK)
             eyes = [(4, -2), (6, -2)]
         elif s.helm == 'block':
