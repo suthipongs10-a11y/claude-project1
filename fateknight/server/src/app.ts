@@ -1,6 +1,8 @@
 import Fastify, { LogController, type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
+import { registerSupport } from './support.js';
+import { registerAdminApi } from './adminApi.js';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import type { Config } from './config.js';
@@ -45,17 +47,20 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   const ipHashOf = (req: Parameters<typeof clientIp>[0]) => hashIp(cfg.secret, clientIp(req, cfg));
   const limited = new Map<string, number>();
   await app.register(cookie);
+  // Google's sign-in button: its script, the frame it draws the button in, and its calls back to Google
+  const gsi = cfg.googleClientId ? ['https://accounts.google.com/gsi/'] : [];
   await app.register(helmet, {
     contentSecurityPolicy: {
       useDefaults: false,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'"], // the UI sets inline style attributes
+        scriptSrc: ["'self'", ...(gsi.length ? ['https://accounts.google.com/gsi/client'] : [])],
+        styleSrc: ["'self'", "'unsafe-inline'", ...(gsi.length ? ['https://accounts.google.com/gsi/style'] : [])], // the UI sets inline style attributes
+        frameSrc: gsi.length ? gsi : ["'none'"],
         imgSrc: ["'self'", 'data:', 'blob:'],
         fontSrc: ["'self'", 'data:'],
         mediaSrc: ["'self'", 'data:', 'blob:'],
-        connectSrc: ["'self'", ...cfg.allowedOrigins],
+        connectSrc: ["'self'", ...cfg.allowedOrigins, ...gsi],
         workerSrc: ["'self'", 'blob:'],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
@@ -64,6 +69,8 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
       },
     },
     crossOriginEmbedderPolicy: false,
+    // Google's sign-in opens a popup that must be able to answer this page
+    crossOriginOpenerPolicy: { policy: gsi.length ? 'same-origin-allow-popups' : 'same-origin' },
     hsts: { maxAge: 31_536_000, includeSubDomains: false, preload: false },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   });
@@ -139,6 +146,8 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   });
 
   registerAuth(app, db, cfg);
+  registerSupport(app, db);
+  registerAdminApi(app, db, cfg);
   registerSave(app, db, cfg);
   registerState(app, db, cfg, engine, ipHashOf as never);
   registerSocial(app, db, ipHashOf as never);

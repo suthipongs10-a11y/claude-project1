@@ -269,11 +269,16 @@ export class Cloud {
   }
 
   /** take over the account behind a code; this device's save is kept as a backup, then the page reloads */
-  async redeemTransferCode(code: string): Promise<void> {
+  redeemTransferCode(code: string): Promise<void> {
+    return this.takeSession(() => this.call<{ accountId: string; token: string }>('POST', '/auth/transfer/redeem', { code }, false));
+  }
+
+  /** this device moves to another account (a redeemed code, a Google sign-in): same steps as above */
+  async takeSession(get: () => Promise<{ accountId: string; token: string }>): Promise<void> {
     const prev = { ...this.st };
     this.frozen = true; // no uploads of this device's save into the account we are moving to
     try {
-      const s = await this.call<{ accountId: string; token: string }>('POST', '/auth/transfer/redeem', { code }, false);
+      const s = await get();
       this.st = { token: s.token, accountId: s.accountId, rev: 0, dirty: false };
       this.persist();
       const server = await this.call<ServerSave>('GET', '/save');

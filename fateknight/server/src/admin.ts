@@ -14,6 +14,8 @@
  *   chat-reports [--hours H] [--limit N]       chat-log <account> [n]
  *   guild <guild-id>                  a guild: row, members, requests, recent log, the castle
  *   guild-rename <guild-id> "<name>" [TAG]     guild-disband <guild-id> "<reason>"
+ *   grant-admin <account>             let this account open the web admin panel (/admin.html)   revoke-admin <account>   admins
+ *   support [account]                 messages to the team: threads, or one account's thread   support-reply <account> "<text>"
  * Output is JSON (pipe through `jq` to read it comfortably).
  */
 import Database from 'better-sqlite3';
@@ -22,9 +24,11 @@ import { loadConfig } from './config.js';
 import { migrate } from './db.js';
 import { accountInfo, ban, banIp, ledger, signals, unban, unbanIp } from './adminOps.js';
 import { chatDelete, chatLog, chatMute, chatReports, chatUnmute } from './social.js';
+import { admins, setAdmin, supportThreads } from './adminApi.js';
+import { addMessage, cleanBody, thread } from './support.js';
 import { adminGuildDisband, adminGuildInfo, adminGuildRename } from './guild.js';
 
-const USAGE = 'usage: admin ban <account> "<reason>" [--ip] | unban <account> [note] | ban-ip <hash> "<reason>" | unban-ip <hash> | account <account> | ledger <account> [n] | signals [--account A] [--kind K] [--hours H] [--limit N] | chat-mute <account> <minutes> "<reason>" | chat-unmute <account> | chat-delete <id> [--all] | chat-reports [--hours H] [--limit N] | chat-log <account> [n] | guild <id> | guild-rename <id> "<name>" [TAG] | guild-disband <id> "<reason>"';
+const USAGE = 'usage: admin ban <account> "<reason>" [--ip] | unban <account> [note] | ban-ip <hash> "<reason>" | unban-ip <hash> | account <account> | ledger <account> [n] | grant-admin <account> | revoke-admin <account> | admins | support [account] | support-reply <account> "<text>" | signals [--account A] [--kind K] [--hours H] [--limit N] | chat-mute <account> <minutes> "<reason>" | chat-unmute <account> | chat-delete <id> [--all] | chat-reports [--hours H] [--limit N] | chat-log <account> [n] | guild <id> | guild-rename <id> "<name>" [TAG] | guild-disband <id> "<reason>"';
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -59,6 +63,15 @@ export function runAdmin(argv: string[], db: Database.Database): unknown {
     case 'guild': if (!(Number(a[0]) > 0)) throw new Error(USAGE); return adminGuildInfo(db, Number(a[0]));
     case 'guild-rename': if (!(Number(a[0]) > 0) || !a[1]) throw new Error(USAGE); return adminGuildRename(db, Number(a[0]), a[1], a[2]);
     case 'guild-disband': if (!(Number(a[0]) > 0) || !a[1]) throw new Error(USAGE); return adminGuildDisband(db, Number(a[0]), a[1]);
+    case 'grant-admin': if (!a[0]) throw new Error(USAGE); return setAdmin(db, a[0], true);
+    case 'revoke-admin': if (!a[0]) throw new Error(USAGE); return setAdmin(db, a[0], false);
+    case 'admins': return admins(db);
+    case 'support': return a[0] ? thread(db, a[0], 200) : supportThreads(db);
+    case 'support-reply': {
+      const body = cleanBody(a[1]);
+      if (!a[0] || !body) throw new Error(USAGE);
+      return addMessage(db, a[0], 'out', body, 'cli');
+    }
     default: throw new Error(USAGE);
   }
 }

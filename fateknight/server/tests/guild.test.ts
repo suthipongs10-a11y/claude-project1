@@ -69,7 +69,7 @@ describe('guilds', () => {
     const t = (w.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'guild%'").all() as { name: string }[]).map(r => r.name).sort();
     expect(t).toEqual(['guild_castle', 'guild_castle_hall', 'guild_chat', 'guild_cooldowns', 'guild_log', 'guild_members', 'guild_requests', 'guild_stipends',
       'guild_war_battles', 'guild_war_dues', 'guild_war_entries', 'guild_war_snaps', 'guild_wars', 'guilds']);
-    expect(w.db.pragma('user_version', { simple: true })).toBe(9);
+    expect(w.db.pragma('user_version', { simple: true })).toBe(10);
   });
 
   it('names and tags: shape, the word filter, unique ignoring case', async () => {

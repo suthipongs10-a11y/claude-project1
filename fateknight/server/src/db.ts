@@ -539,6 +539,31 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX guild_chat_guild ON guild_chat(guild_id, id);
   CREATE INDEX guild_chat_account ON guild_chat(account_id, ts);
   `,
+  // 10: Google sign-in details, admin accounts and their action log, messages to the team
+  `
+  ALTER TABLE accounts ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE identities ADD COLUMN email TEXT;      -- the provider's verified email (shown to admins and to the owner of the account)
+  ALTER TABLE identities ADD COLUMN name TEXT;
+  CREATE TABLE support_messages (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    ts          INTEGER NOT NULL,
+    dir         TEXT NOT NULL CHECK (dir IN ('in', 'out')),   -- in: from the player; out: the team's reply
+    body        TEXT NOT NULL,
+    seen        INTEGER NOT NULL DEFAULT 0,       -- in: an admin opened it; out: the player opened it
+    admin_id    TEXT                              -- who replied (out only)
+  );
+  CREATE INDEX support_account ON support_messages(account_id, id);
+  CREATE INDEX support_unseen ON support_messages(dir, seen, id);
+  CREATE TABLE admin_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts          INTEGER NOT NULL,
+    admin_id    TEXT NOT NULL,
+    action      TEXT NOT NULL,
+    target      TEXT,
+    detail      TEXT
+  );
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

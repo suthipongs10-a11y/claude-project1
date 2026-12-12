@@ -18,3 +18,12 @@
 .net-update { position: fixed; z-index: 10000; left: 50%; top: 10px; transform: translateX(-50%); max-width: calc(100vw - 24px);
   padding: 10px 18px; font-size: 15px; font-weight: 600; color: #1a1205; background: var(--gold, #e8c26a); border: 0; border-radius: 999px;
   box-shadow: 0 4px 18px #000a; cursor: pointer; }
+/* account block: Google button, messages to the team */
+.net-chip[data-mail]::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 6px var(--red); }
+.net-gbtn { min-height: 44px; margin: 6px 0; color-scheme: light; }
+.net-thread { max-height: 38vh; overflow-y: auto; margin: 8px 0; padding: 6px; background: #050a1a; border: 1px solid var(--line); border-radius: 3px; }
+.net-m { margin: 6px 0; padding: 6px 8px; border-radius: 4px; font-size: 13px; }
+.net-m p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.net-m.in { background: #10203c; margin-left: 12%; }
+.net-m.out { background: #2a2110; margin-right: 12%; border-left: 2px solid var(--gold); }
+.net-msg { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; background: #050a1a; color: var(--text); border: 1px solid var(--line); border-radius: 3px; resize: vertical; }

@@ -48,6 +48,12 @@ export interface Config {
   ledgerKeepDays: number;
   /** how long a command's answer is kept for replay to a client retrying with the same Idempotency-Key */
   idempotencyKeepHours: number;
+  /** Google sign-in: the OAuth client id of the site (public, not a secret). Empty = Google sign-in is off */
+  googleClientId: string;
+  /** Google emails that become admins when they sign in (lower case). Admins can also be named with the admin CLI */
+  adminEmails: string[];
+  /** test seam: where Google's public keys come from */
+  googleKeys?: import('./google.js').KeyFetcher;
 }
 
 /** release.json written by deploy/shared-host/pack.sh into the release root (one level above server/) */
@@ -98,5 +104,7 @@ export function loadConfig(e: NodeJS.ProcessEnv = process.env): Config {
     publicFallbackDirs: e.PUBLIC_FALLBACK_DIRS === undefined ? undefined : e.PUBLIC_FALLBACK_DIRS.split(':').map(s => s.trim()).filter(Boolean).map(d => resolve(d)),
     ledgerKeepDays: num(e.LEDGER_KEEP_DAYS, 90),
     idempotencyKeepHours: Math.max(1, num(e.IDEMPOTENCY_KEEP_HOURS, 6)),
+    googleClientId: (e.GOOGLE_CLIENT_ID || '').trim(),
+    adminEmails: (e.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean),
   };
 }

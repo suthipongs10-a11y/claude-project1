@@ -5,10 +5,9 @@
  * session token (HttpOnly cookie for same-origin play, bearer token for a client hosted elsewhere).
  * A one-time transfer code moves the account to another device.
  *
- * Seam for later login methods (email / Google / LINE): implement a LoginProvider, register it in
- * PROVIDERS, and it gets POST /api/v1/auth/login/:provider (sign in or create) and
- * POST /api/v1/auth/link/:provider (attach to the current guest account) for free — see
- * findOrCreateByIdentity / linkIdentity below and the `identities` table.
+ * Google sign-in (when GOOGLE_CLIENT_ID is set) goes through POST /api/v1/auth/login/google: it attaches Google
+ * to the guest account that is playing, or signs in to the account already attached to that Google user.
+ * Other login methods (email / LINE): implement a LoginProvider and register it in PROVIDERS.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from './config.js';
@@ -16,21 +15,22 @@ import type { DB } from './db.js';
 import { hashIp, hashToken, hashTransferCode, newAccountId, newToken, newTransferCode, normaliseTransferCode } from './tokens.js';
 import { signal } from './ledger.js';
 import { clientIp } from './net.js';
+import { fetchGoogleKeys, verifyGoogleIdToken } from './google.js';
 
 export const COOKIE = 'fk_sid';
 const DAY = 86_400_000;
 
-export interface Account { id: string; kind: string; created_at: number; last_seen: number; banned: number }
+export interface Account { id: string; kind: string; created_at: number; last_seen: number; banned: number; is_admin: number }
 
 declare module 'fastify' {
   interface FastifyRequest { account?: Account; sessionHash?: string; authVia?: 'bearer' | 'cookie' }
 }
 
-/** a third-party login method (not implemented in stage 1) */
+/** a third-party login method */
 export interface LoginProvider {
   id: 'email' | 'google' | 'line' | string;
   /** verify the client's proof (ID token, magic-link code, ...) and return the provider's stable subject */
-  verify(body: unknown): Promise<{ subject: string } | { error: string }>;
+  verify(body: unknown): Promise<{ subject: string; email?: string; name?: string } | { error: string }>;
 }
 export const PROVIDERS: Record<string, LoginProvider> = {};
 
@@ -55,8 +55,9 @@ export function findOrCreateByIdentity(db: DB, provider: string, subject: string
   linkIdentity(db, id, provider, subject, now);
   return id;
 }
-export function linkIdentity(db: DB, accountId: string, provider: string, subject: string, now = Date.now()) {
-  db.prepare('INSERT INTO identities (provider, subject, account_id, created_at) VALUES (?, ?, ?, ?)').run(provider, subject, accountId, now);
+export function linkIdentity(db: DB, accountId: string, provider: string, subject: string, now = Date.now(), who: { email?: string; name?: string } = {}) {
+  db.prepare('INSERT INTO identities (provider, subject, account_id, created_at, email, name) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(provider, subject, accountId, now, who.email ?? null, who.name ?? null);
   db.prepare("UPDATE accounts SET kind = 'linked' WHERE id = ?").run(accountId);
 }
 
@@ -101,11 +102,38 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
       qTouch.run(now, now + cfg.sessionDays * DAY, h);
       qSeen.run(now, row.id);
     }
-    req.account = { id: row.id, kind: row.kind, created_at: row.created_at, last_seen: row.last_seen, banned: row.banned };
+    req.account = { id: row.id, kind: row.kind, created_at: row.created_at, last_seen: row.last_seen, banned: row.banned, is_admin: row.is_admin };
     req.sessionHash = h;
     req.authVia = t.via;
   };
   app.decorate('requireAccount', requireAccount);
+  /** preHandler for the admin panel: a signed-in account marked as admin (ADMIN_EMAILS, or the admin CLI) */
+  const requireAdmin = async (req: FastifyRequest, reply: FastifyReply) => {
+    await requireAccount(req, reply);
+    if (reply.sent) return;
+    if (!req.account?.is_admin) return reply.code(403).send({ error: 'forbidden', message: 'admin only' });
+  };
+  app.decorate('requireAdmin', requireAdmin);
+  /** the account behind the request's session, if it has a live one (login may or may not come with one) */
+  const sessionAccount = (req: FastifyRequest): Account | undefined => {
+    const t = tokenOf(req);
+    if (!t || t.token.length > 200) return undefined;
+    const row = qSession.get(hashToken(t.token)) as (Account & { expires_at: number }) | undefined;
+    return row && row.expires_at >= Date.now() && !row.banned ? row : undefined;
+  };
+
+  const providers: Record<string, LoginProvider> = { ...PROVIDERS };
+  if (cfg.googleClientId) {
+    providers.google = {
+      id: 'google',
+      verify: body => verifyGoogleIdToken((body as { credential?: unknown } | null)?.credential, cfg.googleClientId, cfg.googleKeys ?? fetchGoogleKeys),
+    };
+  }
+  /** what the page needs to offer sign-in (public values only) */
+  app.get('/api/v1/auth/config', async (_req, reply) => {
+    reply.header('cache-control', 'no-store');
+    return { google: cfg.googleClientId || null };
+  });
 
   const ipKey = (req: FastifyRequest) => clientIp(req, cfg);
 
@@ -126,9 +154,11 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
   app.get('/api/v1/me', { preHandler: requireAccount }, async req => {
     const a = req.account!;
     const save = db.prepare('SELECT rev, updated_at FROM saves WHERE account_id = ?').get(a.id) as { rev: number; updated_at: number } | undefined;
-    const ids = db.prepare('SELECT provider FROM identities WHERE account_id = ?').all(a.id) as { provider: string }[];
+    const ids = db.prepare('SELECT provider, email, name FROM identities WHERE account_id = ?').all(a.id) as { provider: string; email: string | null; name: string | null }[];
+    const unread = (db.prepare("SELECT COUNT(*) AS n FROM support_messages WHERE account_id = ? AND dir = 'out' AND seen = 0").get(a.id) as { n: number }).n;
     const online = db.prepare('SELECT rev, origin FROM profiles WHERE account_id = ?').get(a.id) as { rev: number; origin: string } | undefined;
-    return { accountId: a.id, kind: a.kind, createdAt: a.created_at, providers: ids.map(i => i.provider), save: save ? { rev: save.rev, updatedAt: save.updated_at } : null,
+    return { accountId: a.id, kind: a.kind, createdAt: a.created_at, providers: ids.map(i => i.provider), email: ids.find(i => i.email)?.email ?? null,
+      isAdmin: !!a.is_admin, supportUnread: unread, save: save ? { rev: save.rev, updatedAt: save.updated_at } : null,
       online: online ? { rev: online.rev, origin: online.origin } : null };
   });
 
@@ -177,29 +207,62 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     return { accountId: result.accountId, token: result.token, expiresAt: result.expiresAt };
   });
 
-  // ---- third-party login seam (no providers registered in stage 1)
-  app.post('/api/v1/auth/login/:provider', async (req, reply) => {
-    const p = PROVIDERS[(req.params as { provider: string }).provider];
+  // ---- third-party login (Google). One call covers the three cases a player can be in:
+  //  - playing as a guest, this Google user is new here   -> Google is attached to the guest account ("linked")
+  //  - this Google user already has an account            -> sign in to it ("switched"; asks first when another account is playing)
+  //  - no session at all, new Google user                  -> a new account ("created")
+  app.post('/api/v1/auth/login/:provider', {
+    config: { rateLimit: { max: 20, timeWindow: '15 minutes', keyGenerator: ipKey } },
+    schema: { body: { type: 'object', properties: { credential: { type: 'string', maxLength: 4096 }, switch: { type: 'boolean' } } } },
+  }, async (req, reply) => {
+    const p = providers[(req.params as { provider: string }).provider];
     if (!p) return reply.code(404).send({ error: 'provider_disabled', message: 'login method not available yet' });
     const r = await p.verify(req.body);
     if ('error' in r) return reply.code(401).send({ error: 'login_failed', message: r.error });
-    const id = findOrCreateByIdentity(db, p.id, r.subject);
-    const s = issueSession(db, cfg, id);
+    const now = Date.now();
+    const cur = sessionAccount(req);
+    const admin = !!r.email && cfg.adminEmails.includes(r.email);
+    const touch = (accountId: string) => {
+      db.prepare('UPDATE identities SET email = ?, name = ? WHERE provider = ? AND subject = ?').run(r.email ?? null, r.name ?? null, p.id, r.subject);
+      if (admin) db.prepare('UPDATE accounts SET is_admin = 1 WHERE id = ?').run(accountId);
+    };
+    const owner = db.prepare('SELECT a.id, a.banned FROM identities i JOIN accounts a ON a.id = i.account_id WHERE i.provider = ? AND i.subject = ?')
+      .get(p.id, r.subject) as { id: string; banned: number } | undefined;
+    if (owner) {
+      if (owner.banned) return reply.code(403).send({ error: 'forbidden', message: 'account disabled' });
+      touch(owner.id);
+      if (cur?.id === owner.id) return { status: 'same', accountId: owner.id };
+      if (cur && !(req.body as { switch?: boolean }).switch) {
+        return reply.code(409).send({ error: 'has_account', message: 'บัญชี Google นี้มีข้อมูลเกมอยู่แล้ว' });
+      }
+      const s = issueSession(db, cfg, owner.id, now);
+      sendSession(reply, cfg, s);
+      req.log.info({ account: owner.id, provider: p.id }, 'signed in');
+      return { status: 'switched', accountId: owner.id, token: s.token, expiresAt: s.expiresAt };
+    }
+    if (cur) {
+      if (db.prepare('SELECT 1 FROM identities WHERE account_id = ? AND provider = ?').get(cur.id, p.id)) {
+        return reply.code(409).send({ error: 'already_linked', message: 'บัญชีนี้ผูกกับ Google อีกบัญชีหนึ่งอยู่แล้ว' });
+      }
+      linkIdentity(db, cur.id, p.id, r.subject, now, r);
+      touch(cur.id);
+      req.log.info({ account: cur.id, provider: p.id }, 'identity linked');
+      return { status: 'linked', accountId: cur.id };
+    }
+    const id = createAccount(db, now, hashIp(cfg.secret, clientIp(req, cfg)));
+    linkIdentity(db, id, p.id, r.subject, now, r);
+    touch(id);
+    const s = issueSession(db, cfg, id, now);
     sendSession(reply, cfg, s);
-    return { accountId: id, token: s.token, expiresAt: s.expiresAt };
-  });
-  app.post('/api/v1/auth/link/:provider', { preHandler: requireAccount }, async (req, reply) => {
-    const p = PROVIDERS[(req.params as { provider: string }).provider];
-    if (!p) return reply.code(404).send({ error: 'provider_disabled', message: 'login method not available yet' });
-    const r = await p.verify(req.body);
-    if ('error' in r) return reply.code(401).send({ error: 'login_failed', message: r.error });
-    try { linkIdentity(db, req.account!.id, p.id, r.subject); } catch { return reply.code(409).send({ error: 'already_linked' }); }
-    return { ok: true };
+    return reply.code(201).send({ status: 'created', accountId: id, token: s.token, expiresAt: s.expiresAt });
   });
 
-  return { requireAccount, ipKey };
+  return { requireAccount, requireAdmin, ipKey };
 }
 
 declare module 'fastify' {
-  interface FastifyInstance { requireAccount: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown> }
+  interface FastifyInstance {
+    requireAccount: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+    requireAdmin: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+  }
 }

@@ -39,7 +39,8 @@ export default defineConfig(({ command, mode }) => {
     base: './',
     define: { __SHEET_VER__: JSON.stringify(sheetVer), __ART_VER__: JSON.stringify(artVer), __TESTER__: JSON.stringify(tester) },
     plugins: [cssArtVer],
-    build: { outDir: 'dist', assetsInlineLimit: 0, chunkSizeWarningLimit: 4000 },
+    // admin.html: the owner's admin panel, its own small page (src/admin/main.ts)
+    build: { outDir: 'dist', assetsInlineLimit: 0, chunkSizeWarningLimit: 4000, rollupOptions: { input: { index: 'index.html', admin: 'admin.html' } } },
     test: { include: ['tests/**/*.test.ts'] },
   } as any;
 });

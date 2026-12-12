@@ -7,6 +7,7 @@ import { getAuthority, getCloud, goOnlineFrom, offlineFallback } from './index';
 import type { NetStatus } from './cloud';
 import { ApiError } from './cloud';
 import type { AuthStatus } from './authority';
+import { accountSection, supportUnread } from './account';
 
 export interface ModalHost {
   openModal(build: () => HTMLElement, closable?: boolean): void;
@@ -39,6 +40,8 @@ export const STATUS_TH: Record<NetStatus, string> = {
 };
 
 let chip: HTMLElement | undefined;
+/** a dot on the chip when the team has answered (asked once per page load) */
+const flagUnread = (c: HTMLElement) => { void supportUnread().then(n => { if (n > 0) c.dataset.mail = '1'; }); };
 
 /** online mode (server-owned profile) */
 export const AUTH_TH: Record<AuthStatus, string> = {
@@ -59,6 +62,7 @@ export function netBadge(host: ModalHost): HTMLElement | null {
       const paint = (s: AuthStatus) => { chip!.dataset.s = AUTH_DOT[s]; label.textContent = AUTH_TH[s]; };
       paint(a.status);
       a.onStatus(paint);
+      flagUnread(chip);
     }
     return chip;
   }
@@ -77,6 +81,7 @@ export function netBadge(host: ModalHost): HTMLElement | null {
     const paint = (s: NetStatus) => { chip!.dataset.s = s; label.textContent = STATUS_TH[s]; };
     paint(c.status);
     c.onStatus(paint);
+    flagUnread(chip);
   }
   return chip;
 }
@@ -129,6 +134,7 @@ export function openTransfer(host: ModalHost) {
       el('p.dim', {}, 'ความคืบหน้าบนเครื่องนี้จะถูกแทนด้วยเซฟของบัญชีที่ย้ายมา (เซฟเดิมของเครื่องนี้ถูกเก็บสำรองไว้ กู้คืนได้ด้านล่าง)'),
       el('div.row', {}, input, el('button.primary', { disabled: busy, onclick: redeem }, 'ย้ายมาเครื่องนี้'))),
     msg ? el('p.red', {}, msg) : null,
+    accountSection(host, rerender),
     el('div.net-sec', {},
       el('h3', {}, '3) โหมดออนไลน์ (เซิร์ฟเวอร์เก็บข้อมูล)'),
       el('p.dim', {}, 'ย้ายเซฟนี้ขึ้นเซิร์ฟเวอร์ได้ครั้งเดียว จากนั้นการอัญเชิญ ตีบวก การต่อสู้ และรางวัล จะคำนวณบนเซิร์ฟเวอร์ทั้งหมด '
@@ -164,6 +170,7 @@ export function openOnline(host: ModalHost) {
         onclick: () => { void a.call<{ code: string; expiresAt: number }>('POST', '/auth/transfer').then(c => { code = c; rerender(); }, () => { msg = 'สร้างรหัสไม่สำเร็จ'; rerender(); }); },
       }, 'สร้างรหัส')),
     msg ? el('p.dim', {}, msg) : null,
+    accountSection(host, rerender, { redeem: true }),
   );
   host.openModal(build);
 }
