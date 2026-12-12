@@ -1473,7 +1473,8 @@ export function lethal(s: BattleState, tgt: Unit, ev: BattleEvent[], killer?: Un
 
 /**
  * The armour (physical) or resist (magic) a blow from `src` meets on `tgt`: in PvP counted up to CAPS.def, then cut by
- * penetration (armour: the skill's ignoreArmor + armour penetration; resist: resist penetration; at most 80%), by
+ * penetration (armour: the skill's ignoreArmor + armour penetration; resist: resist penetration; at most 80%, in PvP
+ * at most PVP_RULES.penCap on a front-liner), by
  * แยกเกราะ (sunder: -25% while it lasts) and in PvP by the sudden death. `bare`: a counter blow (vigil), which only
  * ever met armour and sunder.
  */
