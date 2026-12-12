@@ -628,53 +628,53 @@ KNIGHTS = {
     # K141 Ferrik: bright riveted steel slab-plate, block helm with a red visor slit, a huge greatsword.
     'k141': Spec(armor='chrome', helm_ramp='chrome', trim='steel', cloth='red', helm='block', weapon='greatsword',
                  blade='chrome', style='melee2h', build='heavy', cape=False, tabard=True, tab_cloth='red', tab_len=15,
-                 emblem='cross', pauldron='block', paul=6.5, eyes='red', glow='ice', smear='ice'),
+                 emblem='cross', pauldron='block', paul=6.5, eyes='red', glow='ice', smear='ice', ornate=True, sparks='ice', crack='ice'),
     # K142 Brenna: copper boiler armour, grilled bucket helm, twin smokestacks, a piston hammer.
     'k142': Spec(armor='copper', helm_ramp='copper', trim='brass', cloth='leather', helm='bucket', grill=True,
                  weapon='greathammer', haft='iron_dark', style='melee2h', build='heavy', cape=False,
                  stacks='iron_dark', core='orange', pauldron='round', paul=6.5, eyes='orange', glow='orange',
-                 smear='fire'),
+                 smear='fire', ornate=True, sparks='orange', sigil='gold', sigil_shape='ring'),
     # K143 Tickerin: slim brass clockwork body, sallet helm, a cog turning on the back, a winding-key staff.
     'k143': Spec(armor='brass', helm_ramp='brass', trim='copper', cloth='navy_cl', helm='sallet', weapon='keystaff',
                  haft='brass', style='staff', build='light', cape=False, gear='gold_lt', tabard=True,
-                 tab_cloth='navy_cl', tab_len=15, emblem='sun', eyes='gold', glow='gold', smear='gold'),
+                 tab_cloth='navy_cl', tab_len=15, emblem='sun', eyes='gold', glow='gold', smear='gold', ornate=True, sparks='gold', flank=True),
     # K144 Cyren: dark gunmetal cyber plate, ridged crest helm, teal circuit traces and data motes, claws.
     'k144': Spec(armor='gunmetal', helm_ramp='gunmetal', trim='teal_dk', cloth='gunmetal', helm='crest', crest='ridge',
                  crest_ramp='gunmetal', weapon='fist', claws=True, style='melee1h', build='light', sleek=True,
                  rim='teal', circuit='teal', wisps='teal', wisp_shape='pixel', cape=False, skirt='tattered',
                  skirt_cloth='gunmetal', skirt_len=0.7, pauldron='spiked', spike_ramp='gunmetal', eyes='teal',
-                 glow='teal', smear='teal'),
+                 glow='teal', smear='teal', ornate=True, sparks='teal'),
     # K145 Veltron: violet-grey plate, finned crest helm, a magenta plasma blade.
     'k145': Spec(armor='steel_w', helm_ramp='steel_w', trim='violet_br', cloth='violet', helm='crest', crest='fins',
                  crest_ramp='steel_w', weapon='runeblade', blade='violet_br', style='melee1h', sleek=True,
                  rim='magenta', circuit='magenta', tattered=True, cape_len=3, cape_cloth='violet', skirt='tattered',
                  skirt_cloth='violet', skirt_len=0.6, pauldron='spiked', spike_ramp='steel_w', eyes='magenta',
-                 glow='magenta', smear='violet'),
+                 glow='magenta', smear='violet', ornate=True, sparks='magenta'),
     # K146 Gantor: a walking fortress of gold-trimmed iron, block helm, glowing heart core, huge gauntlets.
     'k146': Spec(armor='steel_w', helm_ramp='steel_w', trim='gold', cloth='navy_cl', helm='block', weapon='fist',
                  style='melee1h', build='heavy', cape=False, core='orange', tabard=True, tab_cloth='navy_cl',
-                 tab_len=15, emblem='cross', pauldron='block', paul=7.5, eyes='orange', glow='orange', smear='gold'),
+                 tab_len=15, emblem='cross', pauldron='block', paul=7.5, eyes='orange', glow='orange', smear='gold', ornate=True, sparks='orange', sigil='orange'),
     # K147 Authek: bronze automaton frame, round brim hat with lens eyes, a sword and a brass target shield.
     'k147': Spec(armor='bronze', helm_ramp='bronze', trim='brass', cloth='navy_cl', helm='hat', hood='bronze', face='bronze', weapon='sword',
                  blade='steel_lt', offhand='round', shield_face='bronze', shield_rim='brass', style='shield',
                  build='light', cape=False, tabard=True, tab_cloth='navy_cl', tab_len=15, emblem='sun', eyes='gold',
-                 glow='gold', smear='gold'),
+                 glow='gold', smear='gold', ornate=True, sparks='gold'),
     # K148 Naella: pearl-white plate with teal circuit traces, ponytailed sallet, a nano-crystal staff.
     'k148': Spec(armor='pale', helm_ramp='pale', trim='teal_dk', cloth='cream', helm='sallet', plume='white_w',
                  plume_shape='back', weapon='crystalstaff', style='staff', build='light', cape=False, skirt='tattered',
                  skirt_cloth='cream', skirt_len=0.9, circuit='teal', wisps='teal', wisp_shape='pixel', glow='teal',
-                 smear='teal'),
+                 smear='teal', ornate=True, sparks='teal', flank=True),
     # K149 Qorin: abyss-violet spiked plate, ridged crest helm, ice-blue quantum cubes, a crystal spear.
     'k149': Spec(armor='abyss', helm_ramp='abyss', trim='ice', cloth='abyss', helm='crest', crest='ridge',
                  crest_ramp='abyss', weapon='spear', blade='ice', style='melee2h', sleek=True, rim='ice',
                  circuit='ice', wisps='ice', wisp_shape='pixel', tattered=True, cape_len=3, skirt='tattered',
                  skirt_cloth='abyss', skirt_len=0.7, pauldron='spiked', spike_ramp='abyss', eyes='ice', glow='ice',
-                 smear='ice'),
+                 smear='ice', ornate=True, sparks='ice', crack='ice'),
     # K150 Omevrax: black war-machine plate, horned helm, a blazing omega core, red tabard, a reactor mace.
     'k150': Spec(armor='iron_dark', helm_ramp='iron_dark', trim='lava', cloth='red', helm='horned', horns='iron_dark',
                  weapon='morningstar', haft='iron_dark', style='melee1h', build='heavy', sleek=True, rim='orange',
                  core='orange', cape=False, tabard=True, tab_cloth='red', tab_len=15, tab_trim=True,
-                 pauldron='spiked', spike_ramp='iron_dark', paul=6.5, eyes='orange', glow='orange', smear='fire'),
+                 pauldron='spiked', spike_ramp='iron_dark', paul=6.5, eyes='orange', glow='orange', smear='fire', ornate=True, sparks='orange', helm_horns='iron_dark'),
     # ---- Cosmic family (K151-K160)
     # K151 Solvan: solar crimson-copper plate, great helm with a rayed sun halo, a sword and a sun shield.
     'k151': Spec(armor='sun_red', helm_ramp='sun_red', trim='gold_lt', cloth='blood', helm='armet', tslit=True, halo='gold',
