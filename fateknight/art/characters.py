@@ -29,7 +29,7 @@ KNIGHTS = {
     'k042': Spec(armor='crimson', trim='gold', cloth='blood', helm='crest', crest='fins', crest_ramp='crimson',
                  weapon='darkblade', offhand='sigil', style='melee1h', cape=False, skirt='tattered',
                  skirt_cloth='crimson', skirt_len=0.62, tabard=True, tab_len=12, tab_trim=True, emblem='cross',
-                 pauldron='spiked', spike_ramp='crimson', glow='red', smear='blood'),
+                 pauldron='spiked', spike_ramp='crimson', glow='red', smear='blood', sparks='red', sigil='red', sigil_shape='ring'),
     # P2 additions
     # K004 Vesper: dark violet-steel armet, purple scarf, tattered hip cloth, two curved sabres.
     'k004': Spec(armor='gunmetal', trim='steel', cloth='violet_br', helm='armet',
@@ -62,7 +62,7 @@ KNIGHTS = {
                  crest_ramp='dark_plate', eyes='teal', weapon='greatsword', blade='steel_w', style='melee2h',
                  build='heavy', cape=False, skirt='tattered', skirt_cloth='cloth_dk', skirt_len=0.7,
                  tabard=True, tab_len=12, tab_trim=True, emblem='cross', pauldron='spiked',
-                 spike_ramp='dark_plate', paul=5.5, wisps='teal', glow='teal', smear='teal'),
+                 spike_ramp='dark_plate', paul=5.5, wisps='teal', glow='teal', smear='teal', sparks='teal'),
     # ---- Martial family (K002, K005-K010): plate knights, one signature weapon each.
     # K002 Brannoc: dark iron plate with gold edges, bucket helm, tattered amber cape, cross tabard, greatsword.
     'k002': Spec(armor='gunmetal', trim='gold', cloth='ochre', helm='bucket', weapon='greatsword', blade='steel_lt',
@@ -218,41 +218,41 @@ KNIGHTS = {
     'k041': Spec(armor='iron_dark', helm_ramp='iron_dark', trim='steel', cloth='stone', helm='bucket', grill=True,
                  weapon='cleaver', blade='iron_dark', style='melee1h', build='heavy', cape_len=4, tattered=True,
                  skirt='tattered', skirt_cloth='cloth_dk', skirt_len=0.6, pauldron='layered', paul=5,
-                 glow='abyss', smear='violet'),
+                 glow='abyss', smear='violet', cape_trim=True, sparks='purple'),
     # K044 Ravena: crimson plate, crested helm with a long red ponytail, twin curved gold-hilted sabres.
     'k044': Spec(armor='crimson', trim='gold', cloth='blood', helm='armet', plume='red', plume_shape='back', weapon='sabre', offweapon='sabre', blade='crimson', style='melee1h',
                  build='light', cape=False, skirt='jag', skirt_cloth='crimson', skirt_len=0.5, pauldron='layered',
-                 glow='red', smear='blood'),
+                 glow='red', smear='blood', ornate=True, sparks='red'),
     # K045 Omeris: plague-beak hood, black long coat trimmed gold, doom spear and a burning sigil.
     'k045': Spec(armor='iron_dark', trim='gold', cloth='cloth_dk', hood='cloth_dk', helm='hood', face='gunmetal',
                  weapon='spear', haft='bronze', offhand='sigil', style='melee1h', cape_len=3, skirt='robe',
                  skirt_cloth='cloth_dk', skirt_len=0.95, tabard=True, tab_cloth='cloth_dk', tab_len=15, tab_trim=True,
-                 emblem='cross', mantle='cloth_dk', glow='orange', smear='fire'),
+                 emblem='cross', mantle='cloth_dk', glow='orange', smear='fire', ornate=True, cape_trim=True, sparks='orange', sigil='orange'),
     # K046 Nyxara: violet hooded robe trimmed gold, a void orb cradled at the chest.
     'k046': Spec(armor='abyss_v', trim='gold', cloth='violet', hood='violet', helm='hood', weapon='orbstaff',
                  style='staff', build='light', cape_len=4, tattered=True, skirt='robe', skirt_cloth='violet',
                  skirt_len=1.0, tabard=True, tab_cloth='abyss_v', tab_len=15, tab_trim=True, emblem='cross',
-                 mantle='violet', glow='abyss', smear='violet'),
+                 mantle='violet', glow='abyss', smear='violet', cape_trim=True, sparks='purple', sigil='purple', sigil_shape='ring'),
     # K047 Malrec: bronze-dark plate, horned great helm, olive rags, war horn and a cracked kite shield.
     'k047': Spec(armor='rust_dk', helm_ramp='rust_dk', trim='bronze', cloth='moss_cl', helm='horned', weapon='horn',
                  offhand='kite', shield_face='rust_dk', shield_rim='bronze', emblem='crack', style='shield',
                  build='heavy', cape_len=3, tattered=True, skirt='tattered', skirt_cloth='moss_cl', skirt_len=0.6,
-                 pauldron='layered', paul=5.5, glow='gold', smear='gold'),
+                 pauldron='layered', paul=5.5, glow='gold', smear='gold', sparks='gold'),
     # K048 Tavrin: steel plate, bucket helm under a thorned gold halo, sword and a torn cream banner.
     'k048': Spec(armor='steel', trim='gold', cloth='rust_cl', helm='bucket', halo='gold', weapon='sword',
                  blade='steel_w', offweapon='banner', pennant='cream', haft='bronze', style='melee1h', cape_len=2,
                  tattered=True, tabard=True, tab_cloth='cream', tab_len=15, emblem='cross', pauldron='layered',
-                 glow='gold', smear='gold'),
+                 glow='gold', smear='gold', halo_back=True, ornate=True, sparks='gold'),
     # K049 Vesna: lavender tattered plate, finned crest, cream scarf, hooked cursed sabre with green hexes.
     'k049': Spec(armor='lilac', trim='steel_lt', cloth='violet', helm='crest', crest='fins', crest_ramp='lilac',
                  eyes='green', weapon='sabre', blade='steel_lt', style='melee1h', build='light', cape=False,
                  mantle='cream', scarf=True, skirt='tattered', skirt_cloth='violet', skirt_len=0.75,
-                 pauldron='spiked', spike_ramp='lilac', glow='green', smear='green'),
+                 pauldron='spiked', spike_ramp='lilac', glow='green', smear='green', sparks='green'),
     # K050 Garmund: hooded executioner over heavy riveted pauldrons, cream tabard, great headsman's axe.
     'k050': Spec(armor='rust_dk', trim='bronze', cloth='cloth_dk', hood='cloth_dk', helm='hood', face='iron_dark',
                  weapon='axe', blade='steel_lt', haft='wood', style='melee2h', build='heavy', cape_len=3,
                  tabard=True, tab_cloth='cream', tab_len=14, emblem='cross', pauldron='block', paul=6,
-                 glow='red', smear='blood'),
+                 glow='red', smear='blood', sparks='red'),
     # ---- Arcane family (K061, K063, K065-K070)
     # K061 Sorel: steel plate, plumed navy tricorn over a steel face, navy coat with gold fleurs, blue-lit sword.
     'k061': Spec(armor='steel', trim='gold', cloth='navy', hood='navy', helm='hat', face='steel_lt', weapon='sword',
