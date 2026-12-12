@@ -5,7 +5,7 @@
 import { CLASSES, MINIONS, SKILLS, type BuffId, type Effect, type Role, type SkillDef, type StatKey, type StatusId, type TargetShape } from './data';
 import { PATHS, type FatePath } from './fate';
 import { SYNERGIES } from './synergy';
-import { ARCH, CAPS, CREATURE_RULES, HEFT, PVP_KIT, PVP_MODE_TUNE, PVP_RULES, PVP_TUNE_LV, pvpKitOf, SPELL_RIDER } from './battle';
+import { ARCH, CAPS, CREATURE_RULES, HEFT, PVP_KIT, PVP_MODE_TUNE, PVP_RULES, PVP_TUNE_LV, pvpGrowthOf, pvpKitOf, SPELL_RIDER } from './battle';
 
 export const ROLE_INFO: Record<Role, { th: string; desc: string }> = {
   DPS: { th: 'โจมตี', desc: 'ทำดาเมจเป็นหลัก ฆ่าศัตรูให้เร็วที่สุด' },
@@ -230,6 +230,8 @@ export function pvpLines(classId: string): string[] {
   const mt = PVP_MODE_TUNE[classId];
   if (mt) out.push(`ค่าปรับตามสนาม: เลน ${mt[0] > 0 ? '+' : ''}${pc(mt[0])} ลานประลอง/ตะลุมบอน/กิลด์ ${mt[1] > 0 ? '+' : ''}${pc(mt[1])}`);
   const t = k.tune, sg = (x: number) => `${x > 0 ? '+' : ''}${pc(x)}`;
+  const gr = pvpGrowthOf(classId);
+  if (gr) out.push(`การเติบโตของสกิล PvP ${sg(gr)}: ส่วนที่สกิลและท่าไม้ตายแรงขึ้นจากระดับหายากและเลเวลสกิล ${gr > 0 ? 'มากขึ้น' : 'น้อยลง'} ${pc(Math.abs(gr))} (HP และค่าพลังไม่เปลี่ยน)`);
   if (t) out.push(`ค่าปรับสมดุล PvP (HP พลังโจมตี และพลังรักษา): Lv.${PVP_TUNE_LV[0]} ${sg(t[0])} ถึง Lv.${PVP_TUNE_LV[1]} ${sg(t[1])}`);
   return out;
 }

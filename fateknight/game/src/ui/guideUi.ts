@@ -7,7 +7,7 @@
  * Every number in the text is read from the game's own constants, so the guide cannot drift from the rules.
  */
 import { ARENA } from '../core/arena';
-import { ARCH, CAPS, HEFT, PVP_KIT, PVP_RULES, SPELL_RIDER, STATUS_SEC, PVP_TUNE, PVP_TUNE_LV } from '../core/battle';
+import { ARCH, CAPS, HEFT, PVP_KIT, PVP_RULES, SPELL_RIDER, STATUS_SEC, PVP_TUNE, PVP_TUNE_LV, PVP_SKILL_GROWTH } from '../core/battle';
 import { PITY_EPIC, PITY_LEGEND, SUMMON_COST } from '../core/meta';
 import { POWER_BANDS } from '../core/powerCheck';
 import { STEPS, type Goto } from '../game/guideSteps';
@@ -59,6 +59,8 @@ export function pvpToolsText(): string {
     `ท่าโจมตีหมู่: โดนอัศวินหลายคนพร้อมกัน แต่ละคนรับดาเมจน้อยลง ${p(PVP_RULES.area.per)} ต่ออัศวินที่โดนเพิ่ม 1 คน (ไม่ต่ำกว่า ${p(PVP_RULES.area.min)}) • ฮีลจากสกิล ×${PVP_RULES.mend.healLo} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ×${PVP_RULES.mend.heal} ที่ Lv.${PVP_TUNE_LV[1]} โล่จากสกิล ×${PVP_RULES.mend.barrier} • คริติคอลแรงขึ้นจากอุปกรณ์และโบนัสไม่เกิน +${p(CAPS.critDmg)}`,
     'ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) เกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ',
     `${Object.keys(PVP_TUNE).length} คลาสมีค่าปรับ HP/พลังโจมตีเฉพาะ PvP ไม่เกิน ±25% (ดูที่หน้าข้อมูลคลาส)`,
+    `${Object.keys(PVP_SKILL_GROWTH).length} คลาสมีการเติบโตของสกิลเฉพาะ PvP: ส่วนที่สกิลแรงขึ้นจากระดับหายากและเลเวลสกิลมากขึ้นหรือน้อยลง (ดูที่หน้าข้อมูลคลาส)`,
+    `จังหวะศึกตามเลเวล: ศึกของอัศวิน Lv.${PVP_TUNE_LV[1]} HP สูงสุดลดลง ${p(PVP_RULES.tempo.hp)} (โล่จากสกิลและฟื้น HP คิดจาก HP ก่อนลด) และความโกรธเริ่มเร็วขึ้น ${PVP_RULES.pull.rage} วินาที${PVP_RULES.pull.sd ? ` ช่วงชี้ขาดเร็วขึ้น ${PVP_RULES.pull.sd} วินาที` : ''} ไล่จากไม่มีเลยที่ Lv.${PVP_TUNE_LV[0]} ตามเลเวลเฉลี่ยของอัศวินในศึก`,
     'ตัดฮีล (ต้องสาป/เน่าเปื่อย) ลดโล่ที่ได้รับด้วย • ทะลวงเกราะและกระแสรูนเจาะต้านเวท • แช่แข็งนับเป็นการควบคุมเหมือนมึน',
   ].join(' • ');
 }

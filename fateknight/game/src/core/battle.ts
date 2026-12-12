@@ -92,7 +92,7 @@ export const PVP_RULES = {
   /** healing and barriers from skills in a PvP fight are worth this share (life steal, regeneration and start
    *  barriers are not skills); a healer at Lv.8 or lower heals at `healLo`, straight to `heal` at Lv.100 (thin
    *  low-level bodies die before a cut heal matters) */
-  mend: { heal: 0.8, barrier: 0.6, healLo: 1 },
+  mend: { heal: 0.8, barrier: 0.6, healLo: 1.15 },
   /** an area blow that catches several knights: each one takes `per` less for every other knight caught, never less
    *  than `min` of the blow (creatures caught do not count) */
   area: { per: 0.2, min: 0.4 },
@@ -122,11 +122,11 @@ export const PVP_RULES = {
   /** the PvP clock by level: the rage (`rage`) and the sudden death (`sd`) start this many seconds sooner in a fight of
    *  Lv.100 knights, straight from none at Lv.8 by the fight's mean knight level (top-end fights ran 45-48 s, and the
    *  server re-runs every fight on one core) */
-  pull: { rage: 0, sd: 0 },
+  pull: { rage: 25, sd: 0 },
   /** the PvP tempo by level: every knight's max HP is cut by `hp` of itself in a fight of Lv.100 knights (straight from
    *  none at Lv.8 by the fight's mean knight level); skill barriers and regeneration are sized as before the cut
    *  (`keep`), so only blows and heals land relatively harder: the same fight, shorter */
-  tempo: { hp: 0, keep: true },
+  tempo: { hp: 0.2, keep: true },
 };
 /** the share a PvP skill heal of `u` is worth (PVP_RULES.mend, by the healer's level) */
 const mendHeal = (u: Unit) => { const M = PVP_RULES.mend; return M.healLo + (M.heal - M.healLo) * (u.lvX ?? 1); };
@@ -270,7 +270,18 @@ export const PVP_TUNE_LV = [8, 100] as const;
  * `1 + g` times as large (g = +0.5: half again; g = -0.5: half of it). Nothing else changes: the knight's HP, stats and
  * basic attack stay; a Common knight at skill level 1 has no growth to scale. The tower and quests keep growth as it is.
  */
-export const PVP_SKILL_GROWTH: Record<string, number> = {};
+export const PVP_SKILL_GROWTH: Record<string, number> = {
+  // weak at the top end: the dark life-steal blades, the anti-heal kits, two healers, the tanks of the tanky teams,
+  // three summoners, the Ghost Knight
+  K041: 1, K042: 1, K043: 1, K044: 1, K050: 1,
+  K065: 1, K049: 1, K106: 1, K087: 1,
+  K037: 0.5, K038: 1,
+  K012: 0.7, K088: 0.7, K175: 0.7, K020: 0.7,
+  K111: 0.5, K113: 0.5, K114: 0.5, K116: 0.5,
+  K101: 1,
+  // strong: the burst blades whose openings carry their team, the balanced team's sword, the Mirror Knight
+  K004: -1, K132: -1, K002: -0.5, K001: -1, K018: -1,
+};
 /** a class's PvP skill growth factor `g` (PVP_SKILL_GROWTH; 0 when it has none) */
 export const pvpGrowthOf = (classId: string) => PVP_SKILL_GROWTH[classId] ?? 0;
 /** a class's tuning share at a level (0 when it has none) */
