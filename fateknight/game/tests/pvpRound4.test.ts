@@ -43,7 +43,26 @@ describe('PvP heft', () => {
   });
 });
 
+describe('PvP crit damage cap', () => {
+  it('gear crit damage counts up to CAPS.critDmg in PvP; the tower keeps all of it', () => {
+    const m = team(['K002'], 'cd', 100);
+    m[0].bonus!.critDmg = CAPS.critDmg + 0.5;
+    const u = unit(createSpar(m, team(['K003'], 'cd2', 100), 'cd'), 'K002', 'p');
+    expect(u.mod.critDmg).toBeCloseTo(CAPS.critDmg);
+    const p = createBattle(m, ENCOUNTERS[0], 1, 'pve-cd').units.find(x => x.defId === 'K002')!;
+    expect(p.mod.critDmg).toBeGreaterThan(CAPS.critDmg);
+  });
+});
+
 describe('PvP level-scaled tools', () => {
+  it('skill heals are worth PVP_RULES.mend.healLo at Lv.8 and mend.heal at Lv.100', () => {
+    const M = PVP_RULES.mend;
+    expect(M.healLo).toBeGreaterThanOrEqual(M.heal);
+    const lo = unit(spar(['K031'], ['K003'], 'mh', 8), 'K031', 'p'), hi = unit(spar(['K031'], ['K003'], 'mh', 100), 'K031', 'p');
+    expect(lo.lvX).toBe(0);
+    expect(hi.lvX).toBe(1);
+  });
+
   it('gear life steal counts at PVP_RULES.lsLv by level (and never above the cap)', () => {
     const L = PVP_RULES.lsLv;
     for (const lv of [8, 100]) {

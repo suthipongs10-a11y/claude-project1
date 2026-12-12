@@ -90,8 +90,9 @@ export const PVP_RULES = {
    *  at Lv.8 or lower calls them at `lo` of both, straight between by its level */
   creature: { hp: 0.7, atk: 0.7, lo: 0.9 },
   /** healing and barriers from skills in a PvP fight are worth this share (life steal, regeneration and start
-   *  barriers are not skills) */
-  mend: { heal: 0.8, barrier: 0.6 },
+   *  barriers are not skills); a healer at Lv.8 or lower heals at `healLo`, straight to `heal` at Lv.100 (thin
+   *  low-level bodies die before a cut heal matters) */
+  mend: { heal: 0.8, barrier: 0.6, healLo: 1 },
   /** an area blow that catches several knights: each one takes `per` less for every other knight caught, never less
    *  than `min` of the blow (creatures caught do not count) */
   area: { per: 0.2, min: 0.4 },
@@ -109,7 +110,7 @@ export const PVP_RULES = {
   reflectCap: 0.05,
   /** life steal a knight carries (gear, Fate, synergy: its bonus, not its skills' drain) counts at `lo` of its value
    *  at Lv.8 or lower, rising straight to `hi` at Lv.100 (then CAPS.lifesteal) */
-  lsLv: { lo: 0.6, hi: 1 },
+  lsLv: { lo: 0.4, hi: 1 },
   /** the lane's rage in PvP: damage +`step` every 10 s from 45 s, up to +`max` (the tower: +10% up to +50%) */
   rage: { step: 0.2, max: 1 },
   /** an energy boon that overfills an ally's ultimate gauge: each point that does not fit becomes a barrier of this
@@ -119,6 +120,8 @@ export const PVP_RULES = {
    *  caster's own squad of five, not every knight of the guild (three healers had each healed fifteen) */
   squadBoons: true,
 };
+/** the share a PvP skill heal of `u` is worth (PVP_RULES.mend, by the healer's level) */
+const mendHeal = (u: Unit) => { const M = PVP_RULES.mend; return M.healLo + (M.heal - M.healLo) * (u.lvX ?? 1); };
 /** the attack a unit's blow of `type` is sized by (PVP_RULES.strongHand in PvP for knights) */
 const atkFor = (s: BattleState, u: Unit, type: 'physical' | 'magic') =>
   s.dealt && PVP_RULES.strongHand && u.knightUuid && !u.minion ? Math.max(u.patk, u.matk) : type === 'physical' ? u.patk : u.matk;
@@ -127,9 +130,10 @@ const atkFor = (s: BattleState, u: Unit, type: 'physical' | 'magic') =>
  * resist a blow is reduced by, before penetration and sunder: 100 / (100 + 250) = at least 28.6% of every blow gets
  * through (the top tanks had ~600, 14%). The rest sit above what any build reaches today (docs/BALANCE_RULES_TH.md,
  * tests/pvpRules.test.ts), so they only guard against future stacking: dodge chance, life steal, regeneration per
- * second (gear / Fate / synergy and skill buffs together), melee reflect.
+ * second (gear / Fate / synergy and skill buffs together), melee reflect. `critDmg`: the critical-hit damage a knight's
+ * gear, Fate and synergy add (a crit deals 150% + this); top-end damage gear reached +140%, where a crit tripled a blow.
  */
-export const CAPS = { def: 250, evade: 0.45, lifesteal: 0.35, regen: 0.05, thorns: 0.4 };
+export const CAPS = { def: 250, evade: 0.45, lifesteal: 0.35, regen: 0.05, thorns: 0.4, critDmg: 1 };
 /**
  * PvP heft (น้ำหนักเกราะ): armour (against a physical blow) or resist (against a magic one) beyond CAPS.def no longer cuts
  * the blow, but it blunts a critical hit: the crit's bonus over a plain hit is `(defence - CAPS.def) / per` smaller,
@@ -152,7 +156,7 @@ export const ARCH = {
   /** `pin`: a blow on an enemy melee knight within `pinDist` slows it (status slow, `pin` turns), once every `pinGap` s;
    *  `hpFloor`: an archer's max HP is raised to at least this share of the fight's mean knight max HP (the thin bodies of
    *  low levels, where gear and Fate add little HP) */
-  ranged: { far: 0, farDist: 110, step: 70, pin: 0.5, pinDist: 130, pinGap: 5, hpFloor: 0.9 },
+  ranged: { far: 0, farDist: 110, step: 70, pin: 0.5, pinDist: 130, pinGap: 5, hpFloor: 1 },
   /** melee damage dealers (role DPS / Hybrid, not assassins): blows ignore `guard` of a damage-reduction buff and hit a
    *  barrier `barrier` harder; a taunt does not drag them (`free`; when `tank`, a Tank-role knight's taunt still does)
    *  and they do not seek out taunting foes; `hp` max HP added */
@@ -208,12 +212,12 @@ export const PVP_TUNE: Record<string, [lo: number, hi: number]> = {
   K105: [0.25, 0.25], K106: [-0.17, -0.04], K107: [0.05, -0.02], K108: [-0.02, 0.05], K109: [0.07, 0.11], K110: [-0.04, -0.24], K111: [-0.11, -0.04], K112: [-0.06, -0.01],
   K113: [-0.02, -0.06], K114: [-0.17, -0.05], K115: [-0.08, 0], K116: [-0.21, -0.21], K117: [0.15, 0.2], K118: [-0.08, 0.06], K119: [0.06, 0.19], K120: [-0.22, -0.25],
   K121: [0, -0.1], K122: [0.2, 0.2], K123: [0.02, 0.11], K124: [0.03, 0.05], K125: [0.18, 0.25], K126: [0.04, 0.14], K127: [0.23, 0.23], K129: [0.14, 0.25],
-  K130: [-0.05, -0.08], K131: [0.2, 0.21], K132: [0.25, 0.25], K133: [-0.02, -0.06], K134: [-0.11, 0.1], K135: [0.15, 0.07], K136: [0.04, 0.25], K137: [0.02, 0.23],
+  K130: [-0.05, -0.08], K131: [0.2, 0.21], K132: [0.25, 0.12], K133: [-0.02, -0.06], K134: [-0.11, 0.1], K135: [0.15, 0.07], K136: [0.04, 0.25], K137: [0.02, 0.23],
   K138: [-0.02, -0.07], K139: [-0.25, -0.02], K140: [0.1, -0.07], K141: [0.06, -0.01], K142: [-0.1, -0.21], K143: [-0.08, -0.11], K144: [0.25, 0.25], K145: [0.12, 0.02],
   K146: [0.23, 0.25], K147: [-0.02, -0.07], K148: [-0.14, 0.01], K149: [-0.04, -0.1], K150: [0.17, 0.09], K151: [-0.03, -0.02], K152: [0.12, 0.19], K153: [0.23, 0.25],
   K154: [-0.08, -0.1], K155: [-0.06, -0.11], K156: [-0.15, -0.15], K157: [0.03, 0], K158: [-0.1, -0.12], K159: [0.07, -0.05], K160: [-0.08, 0.15], K161: [0.02, 0.08],
   K162: [-0.01, -0.02], K163: [-0.13, -0.16], K164: [-0.25, -0.25], K165: [-0.25, -0.25], K166: [-0.16, -0.03], K167: [-0.03, 0.02], K168: [0.18, 0.25], K169: [0.01, -0.08],
-  K170: [-0.02, -0.01], K171: [0.16, 0.16], K172: [-0.04, -0.14], K173: [-0.13, -0.03], K174: [-0.1, -0.1], K175: [0.06, 0.25], K176: [0.16, 0.25], K177: [0.01, -0.04],
+  K170: [-0.02, -0.01], K171: [0.16, 0.16], K172: [-0.04, -0.14], K173: [-0.13, -0.03], K174: [-0.1, -0.1], K175: [0.06, 0.25], K176: [0.16, 0.1], K177: [0.01, -0.04],
   K178: [-0.01, -0.03], K179: [0.25, 0.25], K180: [-0.13, -0.14],
 };
 /** a PvP kit edit: the effects of a skill (its skill-tree variant included) as they stand in PvP */
@@ -1281,6 +1285,7 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
     u.mod.evade = Math.min(CAPS.evade, u.mod.evade);
     u.mod.lifesteal = Math.min(CAPS.lifesteal, u.mod.lifesteal);
     u.mod.regen = Math.min(CAPS.regen, u.mod.regen);
+    u.mod.critDmg = Math.min(CAPS.critDmg, u.mod.critDmg);
     if (u.mod.thorns) u.mod.thorns = Math.min(CAPS.thorns, u.mod.thorns);
   }
   s.dealt = {};
@@ -1755,7 +1760,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly && e.to) break;
         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive) continue;
-          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(s, t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * (s.dealt ? PVP_RULES.mend.heal : 1)), t.maxHp - t.hp);
+          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(s, t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * (s.dealt ? mendHeal(u) : 1)), t.maxHp - t.hp);
           t.hp += real;
           u.tally.heal += real;
           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });

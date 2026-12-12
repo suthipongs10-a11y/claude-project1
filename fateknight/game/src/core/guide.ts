@@ -220,6 +220,9 @@ export function pvpLines(classId: string): string[] {
   const G = PVP_RULES.gearHp;
   if (G.lo !== 1 || G.hi !== 1) out.push(`HP ที่อุปกรณ์และโบนัสเพิ่มจากตัวอัศวิน นับ ${pc(G.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${pc(G.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`);
   if (HEFT.per && (c.role === 'Tank' || c.family === 'guardian' || c.role === 'Support')) out.push(`น้ำหนักเกราะ: เกราะ/ต้านเวทส่วนที่เกิน ${CAPS.def} ลดแรงคริติคอลที่โดน (ทุก ${HEFT.per} ลด 100% สูงสุด ${pc(HEFT.max)})`);
+  if (CAPS.critDmg < 9 && c.role === 'DPS') out.push(`คริติคอลแรงขึ้นจากอุปกรณ์และโบนัสได้ไม่เกิน +${pc(CAPS.critDmg)} (คริติคอลตีได้ไม่เกิน ${pc(1.5 + CAPS.critDmg)})`);
+  const M = PVP_RULES.mend;
+  if (M.healLo !== M.heal && sks.some(sk => sk?.effects.some(e => e.kind === 'heal'))) out.push(`ฮีลจากสกิล นับ ${pc(M.healLo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${pc(M.heal)} ที่ Lv.${PVP_TUNE_LV[1]}`);
   const L = PVP_RULES.lsLv;
   if ((L.lo !== 1 || L.hi !== 1) && c.range === 'melee') out.push(`ดูดเลือดจากอุปกรณ์และโบนัส นับ ${pc(L.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${pc(L.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`);
   if (sks.some(sk => sk?.effects.some(e => e.kind === 'energy')) && PVP_RULES.spill) out.push(`พลังท่าไม้ตายที่ให้เพื่อนแต่ล้นเกจ กลายเป็นโล่ ${+(100 * PVP_RULES.spill).toFixed(1)}% ของ HP ต่อแต้มที่ล้น`);
