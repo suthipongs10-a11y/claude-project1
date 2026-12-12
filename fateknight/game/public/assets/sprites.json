@@ -33069,10 +33069,10 @@
   "faces": {
    "f": {
     "file": "sprites/knight_k129_base_f.webp",
-    "cell": 96,
+    "cell": 104,
     "pivot": [
-     48,
-     70
+     52,
+     78
     ],
     "yaw": 36.0,
     "tilt": 0.36,
