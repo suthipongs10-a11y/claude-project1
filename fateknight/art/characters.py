@@ -677,55 +677,55 @@ KNIGHTS = {
                  pauldron='spiked', spike_ramp='iron_dark', paul=6.5, eyes='orange', glow='orange', smear='fire'),
     # ---- Cosmic family (K151-K160)
     # K151 Solvan: solar crimson-copper plate, great helm with a rayed sun halo, a sword and a sun shield.
-    'k151': Spec(armor='sun_red', helm_ramp='sun_red', trim='gold_lt', cloth='blood', helm='great', halo='gold',
+    'k151': Spec(armor='sun_red', helm_ramp='sun_red', trim='gold_lt', cloth='blood', helm='armet', tslit=True, halo='gold',
                  halo_shape='sun', weapon='sword', blade='gold_lt', offhand='round', shield_face='gold',
                  shield_rim='gold_lt', emblem='sun', style='shield', build='heavy', cape_len=4, tattered=True,
                  tabard=True, tab_cloth='blood', tab_len=14, tab_trim=True, pauldron='layered', paul=5.5,
-                 glow='gold', smear='gold'),
+                 glow='gold', smear='gold', halo_back=True, ornate=True, cape_trim=True, sparks='gold'),
     # K152 Selune: silver plate under star-flecked night-blue robes, a crescent moon behind the helm, a moon staff.
     'k152': Spec(armor='steel_w', helm_ramp='steel_w', trim='gold', cloth='cosmos', helm='horned', horns='steel_w',
                  halo='moon', halo_shape='moon', weapon='crescent', haft='gold', style='staff', build='light',
                  starry=True, cape_len=4, tattered=True, skirt='robe', skirt_cloth='cosmos', skirt_len=1.0,
-                 tabard=True, tab_cloth='cosmos', tab_len=15, glow='moon', smear='ice'),
+                 tabard=True, tab_cloth='cosmos', tab_len=15, glow='moon', smear='ice', ornate=True, cape_trim=True, sparks='moon', sigil='moon', sigil_shape='ring', flank=True),
     # K153 Arystar: hooded star-blade, violet starry cloak, a long sword and thrown stars.
-    'k153': Spec(armor='steel_w', trim='gold', cloth='nebula', hood='lilac', helm='hood', face='skin_sh',
+    'k153': Spec(armor='steel_w', trim='gold', cloth='nebula', helm='hood', hood='stone',
                  weapon='sword', blade='steel_lt', style='melee1h', build='light', starry=True, cape_len=4,
                  tattered=True, skirt='tattered', skirt_cloth='nebula', skirt_len=0.8, eyes='gold', glow='gold',
-                 smear='gold'),
+                 smear='gold', cape_trim=True, sparks='moon'),
     # K154 Eclyra: half gold, half shadow plate, sun-rayed helm, a sword and an eclipse kite shield.
-    'k154': Spec(armor='pale', helm_ramp='obsidian', trim='gold', cloth='cream', cape_cloth='abyss_v', helm='great',
+    'k154': Spec(armor='pale', helm_ramp='obsidian', trim='gold', cloth='cream', cape_cloth='abyss_v', helm='armet', tslit=True,
                  halo='gold', halo_shape='sun', weapon='sword', blade='steel_w', offhand='kite', shield_face='pale',
                  shield_rim='gold', emblem='sun', style='shield', cape_len=4, tattered=True, skirt='tattered',
                  skirt_cloth='cream', skirt_len=0.6, pauldron='spiked', spike_ramp='obsidian', glow='abyss',
-                 smear='gold'),
+                 smear='gold', halo_back=True, ornate=True, cape_trim=True, sparks='gold'),
     # K155 Meridan: astral plate in plum star robes, an armillary orb staff, a constellation orbit.
     'k155': Spec(armor='steel_w', helm_ramp='steel_w', trim='gold', cloth='violet', helm='kettle', face='skin',
                  weapon='orbstaff', style='staff', starry=True, cape_len=3, tattered=True, tabard=True,
-                 tab_cloth='violet', tab_len=15, tab_trim=True, orbit='gold', glow='gold', smear='gold'),
+                 tab_cloth='violet', tab_len=15, tab_trim=True, orbit='gold', glow='gold', smear='gold', ornate=True, cape_trim=True, sparks='gold', flank=True),
     # K156 Nevissa: rose-lilac plate, swirling nebula robes, a censer of star smoke.
     'k156': Spec(armor='lilac', helm_ramp='lilac', trim='gold', cloth='nebula', cape_cloth='abyss_v', helm='winged',
                  weapon='censer', style='staff', build='light', starry=True, cape_len=5, tattered=True, skirt='robe',
-                 skirt_cloth='nebula', skirt_len=1.0, wisps='abyss', glow='abyss', smear='violet'),
+                 skirt_cloth='nebula', skirt_len=1.0, wisps='abyss', glow='abyss', smear='violet', cape_trim=True, sparks='magenta'),
     # K157 Castron: silver comet lancer, crested helm, a red streaming cloak, a long spear.
     'k157': Spec(armor='steel_w', helm_ramp='steel_w', trim='gold', cloth='red', helm='crest', crest='fins',
                  crest_ramp='steel_w', weapon='spear', blade='steel_lt', style='melee2h', build='light', sleek=True,
                  rim='ice', cape_len=6, tattered=True, scarf=True, mantle='red', pauldron='spiked',
-                 spike_ramp='steel_w', glow='ice', smear='ice'),
+                 spike_ramp='steel_w', glow='ice', smear='ice', ornate=True, sparks='ice', crack='ice'),
     # K158 Galenna: crowned galaxy guardian, violet starry robes, a sword and a spiral-galaxy shield.
     'k158': Spec(armor='steel_w', helm_ramp='steel_w', trim='gold', cloth='nebula', helm='great', crown=True,
                  weapon='sword', blade='steel_w', offhand='kite', shield_face='nebula', shield_rim='gold',
                  emblem='sun', style='shield', build='heavy', starry=True, cape_len=4, tabard=True,
                  tab_cloth='cosmos', tab_len=15, tab_trim=True, skirt='robe', skirt_cloth='nebula', skirt_len=0.8,
-                 pauldron='layered', paul=5.5, orbit='purple', glow='purple', smear='violet'),
+                 pauldron='layered', paul=5.5, orbit='purple', glow='purple', smear='violet', ornate=True, cape_trim=True, sparks='purple'),
     # K159 Vorthek: hulking void-black plate, hooded great helm, a gravity flail ringed by an orange accretion orbit.
     'k159': Spec(armor='iron_dark', helm_ramp='iron_dark', trim='bronze', cloth='rust_dk', helm='great',
                  weapon='gravorb', style='melee1h', build='heavy', cape_len=3, tattered=True, tabard=True,
                  tab_cloth='rust_dk', tab_len=15, emblem='rune', pauldron='spiked', spike_ramp='iron_dark', paul=6.5,
-                 orbit='orange', eyes='orange', glow='orange', smear='fire'),
+                 orbit='orange', eyes='orange', glow='orange', smear='fire', ornate=True, sparks='orange'),
     # K160 Eterna: pale timeworn plate, moss-green hood and cloak, an hourglass staff, green time wisps.
     'k160': Spec(armor='steel_w', trim='gold', cloth='moss_cl', hood='moss_cl', helm='hood', face='skin_sh',
                  weapon='hourglass', haft='gold', style='staff', cape_len=4, tattered=True, tabard=True,
-                 tab_cloth='forest', tab_len=15, emblem='sun', wisps='green', glow='green', smear='green'),
+                 tab_cloth='forest', tab_len=15, emblem='sun', wisps='green', glow='green', smear='green', ornate=True, cape_trim=True, sparks='green', sigil='green', sigil_shape='clock', flank=True),
     # ---- Strategic family (K161-K170)
     # K161 Lucan: steel commander, red-plumed great helm, navy fleur cape with a red sash, a sword.
     'k161': Spec(armor='steel_lt', trim='gold_lt', cloth='navy_cl', helm='armet', tslit=True, plume='red', plume_shape='curl',
