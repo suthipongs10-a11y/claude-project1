@@ -1,6 +1,7 @@
 /**
  * One audit fight in detail (balance fix diagnostics): per knight damage dealt / taken / healed, when it fell, time
  * spent controlled, and the fight's end. `npm run audit-fight -- --a assassin --b balanced --stage max --mode duel --seeds 3`
+ * (`--a` / `--b`: an audit team id or a class list such as "K012* K088* K003", `*` = on life-steal gear)
  */
 import { team, MAX, LEG10, MID, NOW, applySets, type Stage } from './auditLib';
 import { teamById } from './auditTeams';
@@ -15,7 +16,9 @@ const arg = (k: string, d: string) => { const i = process.argv.indexOf(`--${k}`)
 applySets(arg('set', ''), arg('rules', ''));
 const A = arg('a', 'assassin'), B = arg('b', 'balanced'), st = STAGES[arg('stage', 'max')], mode = arg('mode', 'duel');
 for (let seed = 0; seed < Number(arg('seeds', '1')); seed++) {
-  const ta = teamById(A), tb = teamById(B);
+  // an audit team id, or a list of classes ("K012* K088 ..."; `*`: on life-steal gear)
+  const parse = (x: string) => (/^K\d/.test(x) ? { ids: x.split(/\s+/).map(c => c.replace('*', '')), plans: x.split(/\s+/).map(c => (c.endsWith('*') ? 'bruiser' as const : undefined)) } : teamById(x));
+  const ta = parse(A), tb = parse(B);
   const pa = team(ta.ids, st, ta.plans, 'a', A), pb = team(tb.ids, st, tb.plans, 'b', B);
   const sd = `audit|${mode}|${A}|${B}|${seed}`;
   const s: BattleState = mode === 'lane' ? createPvp(snapOf(pa), snapOf(pb), sd) : createIsoPvp(snapOf(pa), snapOf(pb), sd);
