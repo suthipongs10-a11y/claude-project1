@@ -76,3 +76,6 @@
   .mk-price { grid-column: 1 / -1; grid-auto-flow: column; justify-content: space-between; align-items: center; }
   .mk-att .card { width: 100%; }
 }
+.mk-gate { border: 1px solid #e0a84a88; background: #e0a84a14; border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-size: 13px; }
+.mk-gate ul { margin: 4px 0 4px 18px; padding: 0; }
+.mk-cap { font-size: 12px; margin: 4px 0; }

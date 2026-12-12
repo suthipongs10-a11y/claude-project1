@@ -14,7 +14,7 @@ describe('mailbox', () => {
     const admin = await s.player();
     s.db.prepare('UPDATE accounts SET is_admin = 1 WHERE id = ?').run(admin.accountId);
     const pl = await s.player();
-    const send = (body: unknown, h = admin.h) => s.app.inject({ method: 'POST', url: '/api/v1/admin/mail', headers: h, payload: body });
+    const send = (body: Record<string, unknown>, h = admin.h) => s.app.inject({ method: 'POST', url: '/api/v1/admin/mail', headers: h, payload: body });
     // not an admin: refused
     expect((await send({ to: pl.accountId, title: 'x', body: 'y' }, pl.h)).statusCode).toBe(403);
     // summon currency may be attached by the team, but not a key outside the list

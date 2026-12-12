@@ -5,7 +5,10 @@
  */
 import type { DB } from './db.js';
 import { mailHousekeeping } from './mail.js';
+import { marketHousekeeping } from './market.js';
 
 export function economyHousekeeping(db: DB, now: number) {
-  return { mail: mailHousekeeping(db, now) };
+  // listings first: what they hand back arrives as fresh mail
+  const market = marketHousekeeping(db, now);
+  return { market, mail: mailHousekeeping(db, now) };
 }

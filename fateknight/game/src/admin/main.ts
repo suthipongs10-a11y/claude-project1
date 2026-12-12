@@ -41,8 +41,8 @@ const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); ret
 
 const root = document.getElementById('adm')!;
 const view = el('main');
-type Tab = 'overview' | 'accounts' | 'support' | 'log';
-const TABS: [Tab, string][] = [['overview', 'ภาพรวม'], ['accounts', 'บัญชีผู้เล่น'], ['support', 'ข้อความจากผู้เล่น'], ['log', 'บันทึกผู้ดูแล']];
+type Tab = 'overview' | 'accounts' | 'support' | 'market' | 'log';
+const TABS: [Tab, string][] = [['overview', 'ภาพรวม'], ['accounts', 'บัญชีผู้เล่น'], ['support', 'ข้อความจากผู้เล่น'], ['market', 'ตลาด/จ้าง'], ['log', 'บันทึกผู้ดูแล']];
 let tab: Tab = 'overview';
 const nav = el('nav');
 function shell() {
@@ -56,7 +56,7 @@ const fail = (e: unknown) => {
   if (f.status === 403) return show(el('p.red', {}, 'บัญชีที่เข้าสู่ระบบอยู่ไม่ใช่ผู้ดูแล'), el('p.dim', {}, 'ผู้ดูแลกำหนดได้ด้วยตัวแปร ADMIN_EMAILS บนเครื่อง หรือคำสั่ง grant-admin ของเครื่องมือ admin'));
   show(el('p.red', {}, f.message || 'เกิดข้อผิดพลาด'));
 };
-function go(t: Tab) { tab = t; shell(); show(el('p.dim', {}, 'กำลังโหลด…')); ({ overview, accounts, support, log })[t]().catch(fail); }
+function go(t: Tab) { tab = t; shell(); show(el('p.dim', {}, 'กำลังโหลด…')); ({ overview, accounts, support, market, log })[t]().catch(fail); }
 
 async function overview() {
   const o = await api<Record<string, number | string | boolean>>('GET', '/admin/overview');
@@ -145,6 +145,67 @@ async function log() {
     el('tr', {}, ...['เวลา', 'ผู้ดูแล', 'การกระทำ', 'บัญชีเป้าหมาย', 'รายละเอียด'].map(h => el('th', {}, h))),
     ...r.rows.map(x => el('tr', {}, el('td', {}, when(x.ts)), el('td.dim', {}, x.admin_id.slice(0, 10) + '…'), el('td', {}, x.action), el('td.dim', {}, x.target ? x.target.slice(0, 12) + '…' : '—'), el('td', {}, x.detail ?? '')))))
     : el('p.dim', {}, 'ยังไม่มีบันทึก'));
+}
+
+// ------------------------------------------------------------------ ตลาด/จ้าง (server/src/market.ts, hire.ts, mail.ts)
+type Row = Record<string, unknown>;
+const short = (v: unknown) => (typeof v === 'string' ? v.slice(0, 10) + '…' : '—');
+const who = (r: Row, k: string) => el('span', { title: String(r[k] ?? '') }, String(r[`${k}_name`] ?? '—'), el('span.dim', {}, ` ${short(r[k])}`));
+function table(head: string[], rows: Node[]): HTMLElement {
+  return rows.length ? el('div.scroll', {}, el('table', {}, el('tr', {}, ...head.map(x => el('th', {}, x))), ...rows)) : el('p.dim', {}, 'ไม่มีรายการ');
+}
+function cancelBtn(path: string, label = 'ยกเลิก (คืนของ)') {
+  return el('button.bad', { onclick: () => {
+    const reason = prompt('เหตุผล (ผู้เล่นจะเห็นในจดหมายคืนของ)');
+    if (reason === null) return;
+    api('POST', path, { reason: reason.trim() }).then(() => go('market'), e => alert((e as Fail).message));
+  } }, label);
+}
+function mailForm(): HTMLElement {
+  const to = el('input', { placeholder: 'รหัสบัญชี หรือ all = ทุกบัญชีออนไลน์', size: 36 }) as HTMLInputElement;
+  const title = el('input', { placeholder: 'หัวเรื่อง', size: 36, maxLength: 120 }) as HTMLInputElement;
+  const body = el('textarea', { rows: 3, maxLength: 2000, placeholder: 'ข้อความ' }) as HTMLTextAreaElement;
+  const keys = ['gold', 'shards', 'crystals', 'expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals', 'oreRare', 'oreStar', 'smithCharm', 'arenaCoin'];
+  const nums = keys.map(k => [k, el('input', { type: 'number', min: 0, placeholder: k, style: 'width:110px' }) as HTMLInputElement] as const);
+  const out = el('span.dim');
+  return el('div', {}, el('div.row', {}, to, title), body, el('div.row', {}, ...nums.map(([, i]) => i)),
+    el('p.dim', {}, 'ของที่แนบคือของที่สร้างขึ้นใหม่ (faucet) — ถูกบันทึกใน ledger และ admin_log ทุกครั้ง'),
+    el('div.row', {}, el('button.on', { onclick: () => {
+      const res: Record<string, number> = {};
+      for (const [k, i] of nums) { const n = Math.floor(Number(i.value)); if (n > 0) res[k] = n; }
+      const target = to.value.trim();
+      if (!target || !title.value.trim()) { out.textContent = 'ต้องมีผู้รับและหัวเรื่อง'; return; }
+      if (!confirm(`ส่งจดหมาย "${title.value.trim()}" ถึง ${target === 'all' ? 'ทุกบัญชีออนไลน์' : target}${Object.keys(res).length ? ` พร้อมของ ${JSON.stringify(res)}` : ''}?`)) return;
+      api<{ sent: number }>('POST', '/admin/mail', { to: target, title: title.value.trim(), body: body.value, res }).then(r => { out.textContent = `ส่งแล้ว ${r.sent} ฉบับ`; }, e => { out.textContent = (e as Fail).message; });
+    } }, 'ส่งจดหมายระบบ'), out));
+}
+async function market() {
+  const r = await api<{ trades: Row[]; listings: Row[]; orders?: Row[]; hires?: Row[]; signals: Row[]; sinks: Row; faucets: Row }>('GET', '/admin/market');
+  show(
+    el('h2', {}, 'ซื้อขายล่าสุด'),
+    table(['เวลา', 'ที่มา', 'ผู้ขาย', 'ผู้ซื้อ', 'ของ', 'จำนวน', 'ราคา/ชิ้น', 'รวม', 'ค่าธรรมเนียม', 'IP เดียวกัน'], r.trades.map(t => el('tr', {},
+      el('td', {}, when(t.ts as number)), el('td', {}, `${t.src} #${t.ref}`), el('td', {}, who(t, 'seller')), el('td', {}, who(t, 'buyer')), el('td', {}, String(t.name)),
+      el('td', {}, String(t.qty)), el('td', {}, String(t.unit_price)), el('td', {}, String(t.total)), el('td', {}, String(t.fee)), el('td', {}, t.same_ip ? el('span.tag.r', {}, 'ใช่') : '')))),
+    el('h2', {}, 'ประกาศขายที่เปิดอยู่'),
+    table(['#', 'ผู้ขาย', 'ของ', 'เหลือ', 'ราคา/ชิ้น', 'หมดเวลา', ''], r.listings.map(l => el('tr', {},
+      el('td', {}, String(l.id)), el('td', {}, who(l, 'seller')), el('td', {}, String(l.name)), el('td', {}, `${l.qty}/${l.qty0}`), el('td', {}, String(l.unit_price)),
+      el('td', {}, when(l.expires_at as number)), el('td', {}, cancelBtn(`/admin/market/listing/${l.id}/cancel`))))),
+    r.orders ? el('h2', {}, 'ประกาศรับซื้อที่เปิดอยู่') : null,
+    r.orders ? table(['#', 'ผู้ซื้อ', 'ต้องการ', 'เหลือ', 'ราคา/ชิ้น', 'หมดเวลา', ''], r.orders.map(o => el('tr', {},
+      el('td', {}, String(o.id)), el('td', {}, who(o, 'buyer')), el('td', {}, String(o.name)), el('td', {}, `${o.qty}/${o.qty0}`), el('td', {}, String(o.unit_price)),
+      el('td', {}, when(o.expires_at as number)), el('td', {}, cancelBtn(`/admin/market/order/${o.id}/cancel`, 'ยกเลิก (คืน Gold)')))))
+      : null,
+    r.hires ? el('h2', {}, 'งานรับจ้างล่าสุด') : null,
+    r.hires ? table(['#', 'สถานะ', 'ผู้ว่าจ้าง', 'นักรับจ้าง', 'ภารกิจ', 'ค่าจ้าง', 'มัดจำ', 'อัปเดต', ''], r.hires.map(j => el('tr', {},
+      el('td', {}, String(j.id)), el('td', {}, String(j.status)), el('td', {}, who(j, 'owner')), el('td', {}, j.fighter ? who(j, 'fighter') : '—'), el('td', {}, `${j.rank} ${j.title}`),
+      el('td', {}, String(j.wage)), el('td', {}, String(j.deposit ?? '—')), el('td', {}, when(j.updated_at as number)),
+      el('td', {}, j.status === 'open' || j.status === 'taken' ? cancelBtn(`/admin/market/hire/${j.id}/cancel`, 'ยกเลิก (คืนเงิน + ใบภารกิจ)') : null))))
+      : null,
+    el('h2', {}, 'สัญญาณผิดปกติ (บันทึกอย่างเดียว ไม่ได้บล็อก)'),
+    table(['เวลา', 'บัญชี', 'ชนิด', 'รายละเอียด'], r.signals.map(x => el('tr', {}, el('td', {}, when(x.ts as number)), el('td.dim', {}, short(x.account_id)), el('td', {}, String(x.kind)), el('td', {}, String(x.detail ?? '')))) ),
+    el('h2', {}, 'ออกจากระบบ (sinks) / เข้าสู่ระบบ (faucets)'),
+    el('pre', {}, JSON.stringify({ sinks: r.sinks, faucets: r.faucets }, null, 2)),
+    el('h2', {}, 'ส่งจดหมายระบบ'), mailForm());
 }
 
 go('overview');

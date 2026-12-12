@@ -50,9 +50,11 @@ export interface OrderView {
 export interface MarketInfo { fee: { pct: number; min: number }; maxOpen: number; hours: number; maxPrice: number; tradableRes: string[] }
 export interface BoardQuery { cat?: string; q?: string; sort?: 'price' | 'new'; page?: number }
 const qs = (o: BoardQuery) => Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
-export const fetchListings = (o: BoardQuery) => get<{ rows: ListingView[]; total: number; page: number; per: number; info: MarketInfo }>(`/market/listings?${qs(o)}`);
-export const fetchOrders = (o: BoardQuery) => get<{ rows: OrderView[]; total: number; page: number; per: number; info: MarketInfo }>(`/market/orders?${qs(o)}`);
-export const fetchMine = () => get<{ listings: ListingView[]; orders: OrderView[]; info: MarketInfo; trades: { ts: number; side: 'sold' | 'bought'; name: string; qty: number; price: number; fee: number }[] }>('/market/mine');
+/** server/src/guard.ts guardView: the trade gate and today's room under the daily caps */
+export interface GuardView { gate: { ok: boolean; missing: string[]; need: { ageHours: number; floor: number; battles: number } }; goldIn: number; goldInMax: number; pairMax: number }
+export const fetchListings = (o: BoardQuery) => get<{ rows: ListingView[]; total: number; page: number; per: number; info: MarketInfo; guard?: GuardView }>(`/market/listings?${qs(o)}`);
+export const fetchOrders = (o: BoardQuery) => get<{ rows: OrderView[]; total: number; page: number; per: number; info: MarketInfo; guard?: GuardView }>(`/market/orders?${qs(o)}`);
+export const fetchMine = () => get<{ listings: ListingView[]; orders: OrderView[]; info: MarketInfo; guard?: GuardView; trades: { ts: number; side: 'sold' | 'bought'; name: string; qty: number; price: number; fee: number }[] }>('/market/mine');
 
 // ------------------------------------------------------------------ hire board
 export interface MercCard { name: string; ok: number; fail: number; abandoned: number; posted: number }

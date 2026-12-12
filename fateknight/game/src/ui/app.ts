@@ -76,7 +76,7 @@ import { gatePower, guardClimb, guardNode, nodePower } from './powerUi';
 import { fightCard, sweepRow } from './summaryUi';
 import { guideButton } from './guideUi';
 import { boardButton, mountChatDock } from './socialUi';
-import { mailButton } from './marketUi';
+import { mailButton, marketButton } from './marketUi';
 import { summarizeFight, type FightSummary } from '../game/battleSummary';
 import { initIsoUi, isoFromLink, isoResultPanel, isoTrialButton } from './isoUi';
 import { isoTrialBattle } from '../game/isoTrial';
@@ -690,6 +690,7 @@ export class App {
       ),
       guideButton(this),
       boardButton(this),
+      marketButton(this),
       mailButton(this),
       netBadge(this),
       this.audioCtl(),

@@ -45,7 +45,9 @@ export function ledgerOf(db: DB, account: string, limit = 50, beforeId = Number.
 
 // ------------------------------------------------------------------ abuse signals (log only)
 export type SignalKind = 'battle_mismatch' | 'battle_too_fast' | 'impossible_sequence' | 'bad_args' | 'idempotency_conflict'
-  | 'flood' | 'rate_limited' | 'accounts_per_ip' | 'import_rejected' | 'import_soft' | 'out_of_sync';
+  | 'flood' | 'rate_limited' | 'accounts_per_ip' | 'import_rejected' | 'import_soft' | 'out_of_sync'
+  // the player economy (src/market.ts, src/hire.ts): recorded for the admin page, never blocking
+  | 'market_pair' | 'market_price' | 'market_same_ip' | 'hire_pair' | 'hire_same_ip';
 export function signal(db: DB, kind: SignalKind, o: { account?: string; ipHash?: string; detail?: unknown } = {}) {
   db.prepare('INSERT INTO signals (ts, account_id, ip_hash, kind, detail) VALUES (?, ?, ?, ?, ?)')
     .run(Date.now(), o.account ?? null, o.ipHash ?? null, kind, o.detail === undefined ? null : JSON.stringify(o.detail).slice(0, 2000));

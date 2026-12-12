@@ -591,6 +591,72 @@ export const MIGRATIONS: string[] = [
     assets      TEXT NOT NULL                    -- JSON {res, items, stones, rarityStones} (items: count only)
   );
   `,
+  // 12: ตลาดกลาง (src/market.ts): sell listings (the goods sit in an escrow hold) and the trade log the admin page and the
+  // abuse signals read. Additive only.
+  `
+  CREATE TABLE market_listings (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    seller      TEXT NOT NULL,
+    hold_id     TEXT NOT NULL,                   -- holds.id: what is still for sale
+    kind        TEXT NOT NULL,                   -- item | res | stone | rstone
+    key         TEXT NOT NULL,                   -- item base id / resource key / stone family / rarity
+    cat         TEXT NOT NULL,                   -- filter: gear slot | res | stone | rstone
+    name        TEXT NOT NULL,                   -- display + search (server-made)
+    item        TEXT,                            -- JSON item (gear): what the buyer gets
+    qty         INTEGER NOT NULL,                -- units left
+    qty0        INTEGER NOT NULL,
+    unit_price  INTEGER NOT NULL,                -- Gold per unit
+    created_at  INTEGER NOT NULL,
+    expires_at  INTEGER NOT NULL,
+    status      TEXT NOT NULL,                   -- open | sold | cancelled | expired
+    closed_at   INTEGER,
+    seller_ip   TEXT
+  );
+  CREATE INDEX market_listings_open ON market_listings(status, cat, unit_price);
+  CREATE INDEX market_listings_seller ON market_listings(seller, status);
+  CREATE INDEX market_listings_due ON market_listings(expires_at) WHERE status = 'open';
+  CREATE TABLE market_trades (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts          INTEGER NOT NULL,
+    src         TEXT NOT NULL,                   -- listing | order
+    ref         INTEGER NOT NULL,
+    seller      TEXT NOT NULL,
+    buyer       TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    key         TEXT NOT NULL,
+    pkey        TEXT NOT NULL,                   -- what the price-median signal compares within
+    name        TEXT NOT NULL,
+    qty         INTEGER NOT NULL,
+    unit_price  INTEGER NOT NULL,
+    total       INTEGER NOT NULL,
+    fee         INTEGER NOT NULL,
+    seller_ip   TEXT,
+    buyer_ip    TEXT
+  );
+  CREATE INDEX market_trades_ts ON market_trades(ts);
+  CREATE INDEX market_trades_pair ON market_trades(seller, buyer, ts);
+  CREATE INDEX market_trades_buyer ON market_trades(buyer, ts);
+  CREATE INDEX market_trades_pkey ON market_trades(pkey, id);
+  `,
+  // 13: กันปั๊มทองหลายไอดี (src/guard.ts): who has passed the trade gate (kept, so pruning the ledger never locks anyone
+  // out again) and every player-to-player value move, for the rolling 24 h caps
+  `
+  CREATE TABLE econ_gate (
+    account_id  TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    passed_at   INTEGER NOT NULL
+  );
+  CREATE TABLE econ_flows (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts      INTEGER NOT NULL,
+    kind    TEXT NOT NULL,                       -- listing | order | hire
+    ref     INTEGER NOT NULL,
+    payer   TEXT NOT NULL,
+    payee   TEXT NOT NULL,
+    gold    INTEGER NOT NULL                     -- net Gold the payee received (0 = goods only / notice)
+  );
+  CREATE INDEX econ_flows_payee ON econ_flows(payee, ts);
+  CREATE INDEX econ_flows_payer ON econ_flows(payer, ts);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {
