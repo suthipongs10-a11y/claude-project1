@@ -40,7 +40,7 @@ KNIGHTS = {
     'k019': Spec(armor='cream', trim='gold', under='steel_w', cloth='cream', hood='cream', helm='hood',
                  face='skin', weapon='keystaff', style='staff', offhand='ward', build='light',
                  skirt='robe', skirt_cloth='cream', skirt_len=1.0, tabard=True, tab_cloth='teal_dk',
-                 tab_len=14, tab_trim=True, emblem='cross', mantle='cream', paul=0, glow='teal', smear='teal'),
+                 tab_len=14, tab_trim=True, emblem='cross', mantle='cream', paul=0, glow='teal', smear='teal', sparks='teal', sigil='teal', sigil_shape='ring'),
     # K022 Dagmar: barred armet, rust mantle and tabard with a cross, tattered cloak, crossbow, quiver.
     'k022': Spec(armor='steel_w', trim='gold', cloth='rust_cl', helm='armet', grill=True, weapon='crossbow',
                  style='bow', build='normal', mantle='rust_cl', tabard=True, tab_len=11, tab_trim=True,
@@ -97,45 +97,45 @@ KNIGHTS = {
     'k011': Spec(armor='steel_w', trim='gold', cloth='forest', helm='armet', grill=True, plume='white', plume_shape='curl',
                  weapon='sword', offhand='kite', shield_face='steel', shield_rim='bronze', style='shield',
                  cape_len=3, tabard=True, tab_len=13, tab_trim=True, emblem='cross', pauldron='layered',
-                 glow='green', smear='green'),
+                 glow='green', smear='green', ornate=True, cape_trim=True, sparks='green', sigil='green'),
     # K012 Dunhald: towering dark iron plate, bucket helm, torn red tabard, castle-wall shield, spiked morningstar.
     'k012': Spec(armor='iron_dark', helm_ramp='gunmetal', trim='bronze', cloth='crimson', helm='bucket', weapon='morningstar',
                  offhand='castle', shield_face='rust_dk', shield_rim='iron_dark', style='shield', build='heavy',
                  cape=False, tabard=True, tab_len=12, tab_trim=True, tattered=True, pauldron='block', paul=6,
-                 glow='orange', smear='orange'),
+                 glow='orange', smear='orange', sparks='orange', sigil='orange', sigil_shape='ring'),
     # K013 Maera: dark steel over a shadowed face, red ponytail, crimson tabard, two-handed bearded axe.
     'k013': Spec(armor='gunmetal', trim='bronze', cloth='crimson', helm='kettle', face='skin_sh', plume='blood',
                  plume_shape='back', weapon='axe', blade='steel_w', haft='bronze', style='melee2h', cape=False,
-                 tabard=True, tab_len=13, tab_trim=True, tattered=True, pauldron='layered', glow='cyan', smear='steel'),
+                 tabard=True, tab_len=13, tab_trim=True, tattered=True, pauldron='layered', glow='cyan', smear='steel', ornate=True, sparks='ice'),
     # K014 Corvin: iron scale coat, navy tabard with a gold cross, bronze round shield, spear with a gold pennant.
     'k014': Spec(armor='iron_dark', helm_ramp='steel', trim='gold', cloth='navy', helm='armet', weapon='spear',
                  pennant='ochre', offhand='round', shield_face='bronze', shield_rim='gold', style='shield',
                  cape=False, tabard=True, tab_len=14, tab_trim=True, emblem='cross', skirt='tattered',
-                 skirt_cloth='navy_cl', skirt_len=0.6, pauldron='layered', glow='cyan', smear='ice'),
+                 skirt_cloth='navy_cl', skirt_len=0.6, pauldron='layered', glow='cyan', smear='ice', sparks='cyan'),
     # K015 Brigit: spiky bronze plate, bucket helm, red scarf and tower tabard, war hammer raised to build walls.
     'k015': Spec(armor='rust', helm_ramp='bronze', trim='gold', cloth='blood', helm='bucket', weapon='warhammer',
                  style='melee1h', cape=False, mantle='blood', scarf=True, tabard=True, tab_cloth='crimson', tab_len=13,
-                 tab_trim=True, emblem='sun', pauldron='spiked', spike_ramp='bronze', glow='orange', smear='orange'),
+                 tab_trim=True, emblem='sun', pauldron='spiked', spike_ramp='bronze', glow='orange', smear='orange', ornate=True, sparks='orange'),
     # K016 Isolde: gilded steel, armet with a pink plume, royal purple cape, longsword, navy round shield with a fleur.
     'k016': Spec(armor='steel_w', trim='gold', cloth='purple', helm='armet', plume='rose', plume_shape='up',
                  weapon='sword', offhand='round', shield_face='navy', shield_rim='gold', emblem='fleur',
                  style='shield', build='light', cape_len=5, tabard=True, tab_cloth='violet', tab_len=13, tab_trim=True,
-                 pauldron='round', glow='purple', smear='violet'),
+                 pauldron='round', glow='purple', smear='violet', ornate=True, cape_trim=True, sparks='purple'),
     # K017 Roderic: olive hooded cloak over rusted scale, tall plank door shield, short spear.
     'k017': Spec(armor='rust_dk', trim='bronze', cloth='olive', hood='olive', helm='hood', face='iron_dark',
                  weapon='spear', offhand='door', shield_face='wood', shield_rim='iron_dark', style='shield',
                  build='heavy', tattered=True, cape_len=3, mantle='olive', tabard=True, tab_cloth='moss_cl',
-                 tab_len=12, pauldron='layered', glow='green', smear='green'),
+                 tab_len=12, pauldron='layered', glow='green', smear='green', cape_trim=True, sparks='green'),
     # K018 Seren: silver plate, armet with flowing white hair, lavender tabard, sword, octagonal mirror shield.
     'k018': Spec(armor='steel_w', trim='steel_lt', cloth='violet', helm='armet', plume='white_w', plume_shape='back',
                  weapon='sword', offhand='mirror', shield_face='steel_lt', shield_rim='steel_w', style='shield',
                  build='light', cape=False, tabard=True, tab_len=14, tab_trim=True, skirt='tattered',
-                 skirt_cloth='violet', skirt_len=0.55, pauldron='layered', glow='purple', smear='violet'),
+                 skirt_cloth='violet', skirt_len=0.55, pauldron='layered', glow='purple', smear='violet', ornate=True, sparks='purple', sigil='purple'),
     # K020 Vardek: blood-red hood over dark plate, tattered red cape, glowing red greatsword.
     'k020': Spec(armor='dark_plate', trim='rust', cloth='blood', hood='crimson', helm='hood', face='iron_dark', eyes='red',
                  weapon='greatsword', blade='ember', style='melee2h', build='heavy', tattered=True, cape_len=4,
                  mantle='crimson', tabard=True, tab_cloth='blood', tab_len=12, emblem='cross', pauldron='layered',
-                 paul=5.5, glow='red', smear='blood'),
+                 paul=5.5, glow='red', smear='blood', cape_trim=True, sparks='red', sigil='red', sigil_shape='ring', crack='red'),
     # ---- Ranged family (K023-K030): bows, thrown spears, siege bows and black-powder arms.
     # K023 Sylva: bright steel, armet with a golden ponytail, long navy skirt and cross tabard, tall longbow.
     'k023': Spec(armor='steel_w', trim='gold', cloth='navy', helm='armet', plume='gold_lt', plume_shape='back',
