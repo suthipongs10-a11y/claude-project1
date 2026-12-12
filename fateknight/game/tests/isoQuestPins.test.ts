@@ -66,7 +66,7 @@ export function pinRuns(): Record<string, string> {
  *  in PvP): duel-40 moved (still a loss) */
 const PINNED: Record<string, string> = {
   'trial-6': 'win/4767/8b1aeac7', 'trial-10': 'loss/7926/e8c5363a', 'trial-24': 'win/4732/699cb987', 'trial-45': 'loss/10678/b800de91',
-  'duel-20': 'win/2266/c5ab96d1', 'duel-40': 'loss/3565/3bc0990d',
+  'duel-20': 'win/2880/a9d67b64', 'duel-40': 'loss/3061/a8004ac',
   'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/2131/6222e305', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'loss/1741/12d6504e',
   'quest-escort-0': 'win/1210/a3e8673c', 'quest-escort-3': 'loss/2128/5f62b6a8', 'quest-hold-0': 'win/2323/6e374a7c', 'quest-hold-3': 'win/4048/7a281c54',
   'quest-restrict-0': 'win/1194/63927432', 'quest-restrict-3': 'win/2038/ad4f6923', 'quest-twin-0': 'win/1855/cc4c69c0', 'quest-twin-3': 'loss/2324/12341cb1',
