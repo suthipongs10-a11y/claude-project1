@@ -848,7 +848,7 @@ class IsoRig(Rig):
         rings = [(8.5, SHW + 2.2, 5.6 * k, 0.1), (12, SHW + 2.6, 5.4 * k, 0.1), (15.5, 5.0 * k, 3.6 * k, -0.3),
                  (16.3, 3.2, 2.6, -0.3)]
         im, d = cv.new(); self._stack(d, rings)
-        cv.tex = 'fur' if s.shaggy else None
+        cv.tex = 'fur' if s.shaggy or s.mantle in ('fur', 'pelt', 'ermine') else None
         cv.add(im, RAMPS[s.mantle], sep=True)
         cv.tex = None
         im, d = cv.new()

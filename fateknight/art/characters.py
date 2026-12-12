@@ -780,7 +780,7 @@ KNIGHTS = {
                  cape_len=4, skirt='tattered', skirt_cloth='abyss_v', skirt_len=0.6, pauldron='spiked',
                  spike_ramp='abyss_v', wisps='magenta', wisp_shape='shard', eyes='red', glow='magenta',
                  smear='violet',
-                 ornate=True, cape_trim=True, sparks='magenta'),
+                 ornate=True, cape_trim=True, sparks='magenta', helm_horns='abyss_v', crack='magenta'),
     # K172 Ordriel: pale-gold plate, haloed great helm, a cross-staff of judgement, teal order tabard.
     # (card-detail pass: champagne plate, T-visor armet with a comb, the scales of judgement on a tall staff,
     # a gold-hemmed parchment cape, the halo behind the head and the card's hexagon sigil and twinkles)
@@ -799,7 +799,7 @@ KNIGHTS = {
     'k174': Spec(armor='rust', helm_ramp='rust', trim='bronze', cloth='blood', helm='great', crown=True,
                  weapon='bellstaff', haft='bronze', style='staff', cape_len=5, tattered=True, skirt='tattered', skirt_cloth='blood',
                  skirt_len=0.7, pauldron='spiked', spike_ramp='rust', eyes='red', glow='red', smear='blood',
-                 ornate=True, sparks='red', sigil='red', sigil_shape='clock', rest_fh=(13, 6)),
+                 ornate=True, sparks='red', sigil='red', sigil_shape='clock', rest_fh=(13, 6), mantle='blood'),
     # K175 Primara: primordial brute in a shaggy fur cloak, flame-plumed bucket helm, a stone axe.
     'k175': Spec(armor='bronze', helm_ramp='iron_dark', trim='bone', cloth='pelt', shaggy=True, helm='bucket', plume='red',
                  plume_shape='up', weapon='greataxe', blade='stone', style='melee2h', build='heavy', cape_len=6,
@@ -814,15 +814,15 @@ KNIGHTS = {
     # K177 Rhegon: god-slayer in scarred iron, red scarf, a cracked violet-lit greatsword, crystal shards.
     'k177': Spec(armor='iron_dark', helm_ramp='iron_dark', trim='bronze', cloth='red', helm='great', grill=True,
                  weapon='greatsword', blade='stone', style='melee2h', build='heavy', cape_len=3, tattered=True,
-                 tabard=True, tab_cloth='red', tab_len=15, emblem='cross', mantle='red', scarf=True,
+                 tabard=True, tab_cloth='red', tab_len=15, emblem='crown', mantle='red', scarf=True,
                  pauldron='layered', paul=6, wisps='purple', wisp_shape='shard', glow='purple', smear='violet',
-                 ornate=True, sparks='purple'),
+                 ornate=True, sparks='purple', crack='purple'),
     # K178 Braxor: world-breaker in spiked rust-red plate, horned block helm, a giant stone hammer, lava cracks.
     'k178': Spec(armor='drake_red', helm_ramp='drake_red', trim='lava', cloth='blood', helm='horned', horns='iron_dark',
                  weapon='greathammer', haft='iron_dark', style='melee2h', build='heavy', cape=False, tabard=True,
                  tab_cloth='blood', tab_len=15, emblem='cross', pauldron='spiked', spike_ramp='iron_dark', paul=7,
                  rim='orange', eyes='orange', glow='orange', smear='fire',
-                 ornate=True, sparks='orange'),
+                 ornate=True, sparks='orange', helm_horns='iron_dark', crack='orange'),
     # K179 Infinel: pearl-lilac plate, an infinity-ring staff, flowing lilac ribbons, violet motes.
     'k179': Spec(armor='lilac', helm_ramp='white_w', trim='violet_br', cloth='lilac', helm='hair', hair='lilac', blind='violet_br', face='skin', weapon='infinitystaff',
                  haft='white_w', style='staff', build='light', cape_len=5, tattered=True, skirt='robe',
@@ -834,7 +834,7 @@ KNIGHTS = {
     'k180': Spec(armor='gold', helm_ramp='gold', trim='gold_lt', cloth='navy_cl', cape_cloth='navy_cl', helm='great',
                  crown=True, halo='gold', halo_shape='sun', weapon='sword', blade='steel_w', offhand='kite',
                  shield_face='navy_cl', shield_rim='gold_lt', emblem='sun', style='shield', build='heavy',
-                 cape_len=5, mantle='fur', tabard=True, tab_cloth='navy_cl', tab_len=15, tab_trim=True,
+                 cape_len=5, mantle='ermine', tabard=True, tab_cloth='navy_cl', tab_len=15, tab_trim=True,
                  pauldron='layered', paul=5.5, glow='gold', smear='gold',
                  halo_back=True, ornate=True, cape_trim=True, sparks='gold'),
     # ---- Dragon family (K081-K090): upright armoured knights in dragon-themed plate (same rig and scale

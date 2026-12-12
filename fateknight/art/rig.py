@@ -48,6 +48,8 @@ WLEN = {'sword': 22, 'shortsword': 15, 'broken': 12, 'greatsword': 29, 'thornbla
 STAFFS = ('staff', 'crook', 'keystaff', 'crescent', 'orbstaff', 'banner', 'crystalstaff', 'hourglass', 'scalestaff', 'bellstaff', 'infinitystaff')
 # staffs that stand from the floor to above the head (carried at the flank in the 3/4 views)
 TALL = ('scalestaff', 'bellstaff', 'infinitystaff')
+# mantle ramps drawn as tufted fur collars
+FURS = ('fur', 'pelt', 'ermine')
 # dragon horn shapes in head space (x forward, y down): (near horn, far horn offset)
 HORNS = {
     'back': [(0, -6), (3, -7), (0, -9), (-4, -11), (-9, -12), (-5, -9.5), (-3, -7.5)],
@@ -175,6 +177,8 @@ class Spec:
     hair: str | None = None          # helm='hair': bare head with long hair of this ramp falling down the back
     laurel: bool = False             # helm='hair': a gilded laurel band round the brow
     blind: str | None = None         # helm='hair': a cloth band of this ramp across the eyes
+    helm_horns: str | None = None    # helm='horned': horn ramp (defaults to bone)
+    crack: str | None = None         # glow key of a lit crack running through the weapon (greatsword / greathammer / spear)
     flank: bool = False              # 3/4 views: an upright staff is carried at the flank, clear of the face
     rest_fh: tuple | None = None     # front-hand rest position (a tall staff planted clear of the body)
     orbit: str | None = None         # glow key of a tilted orbit ring around the body with a circling mote
@@ -585,7 +589,7 @@ class Rig:
             if s.mantle:
                 im, d = cv.new()
                 poly(d, [T(-6.5 * k, 15.5), T(3.5 * k, 16), T(6 * k, 12), T(4 * k, 8.5), T(-1, 8), T(-7 * k, 9.5)])
-                cv.tex = 'fur' if s.shaggy else None
+                cv.tex = 'fur' if s.shaggy or s.mantle in FURS else None
                 cv.add(im, RAMPS[s.mantle], sep=True)
                 cv.tex = None
                 if s.emblem and not s.tabard:
@@ -802,6 +806,9 @@ class Rig:
             d.line([(x - 1, y), (x + 1, y)], fill=1)
         elif kind == 'sun':
             d.point([(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1), (x, y - 1), (x - 1, y + 1), (x + 2, y), (x + 1, y + 2)], fill=1)
+        elif kind == 'crown':
+            d.line([(x - 2, y + 1), (x + 2, y + 1)], fill=1)
+            d.point([(x - 2, y), (x, y), (x + 2, y), (x - 2, y - 1), (x, y - 1), (x + 2, y - 1), (x, y - 2)], fill=1)
         elif kind == 'order':
             # the order's mark: a ring with a centre dot on a vertical line
             d.ellipse([x - 2, y - 2, x + 2, y + 2], outline=1)
@@ -1350,6 +1357,10 @@ class Rig:
             im, d = cv.new()
             d.line([P(*at(4, 2.2)), P(*at(25, 1))], fill=1, width=1)
             cv.add_overlay(im, GLOW['red' if not self.s.blade else self.s.glow][0])
+            if self.s.crack and not pose.get('dropw'):
+                im, d = cv.new()
+                d.line([P(*at(a_, b_)) for a_, b_ in ((5, -1), (9, 1), (12, -1.5), (16, 1), (19, -1), (23, 1), (27, 0))], fill=1, width=1)
+                cv.add_overlay(im, GLOW[self.s.crack][1 if not darken else 0])
         elif kind == 'thornblade':
             blade(30, 3, 'bronze_gr', guard=6, grip=7, guard_ramp='thorn', jag=True)
             im, d = cv.new()
@@ -1514,6 +1525,11 @@ class Rig:
                 for b_ in (-4, 0, 4):
                     poly(d, [at(20, b_ - 1), at(25 + (b_ == 0) * 2, b_ - 0.3), at(26.5 + (b_ == 0) * 2, b_), at(20, b_ + 1)])
             cv.add(im, RAMPS[hr], darken=darken, sep=not darken)
+            if kind == 'spear':
+                if self.s.crack and not pose.get('dropw'):
+                    im, d = cv.new()
+                    d.line([P(*at(a_, b_)) for a_, b_ in ((22, 0), (26, -1), (28, 0.5), (31, 0))], fill=1, width=1)
+                    cv.add_overlay(im, GLOW[self.s.crack][1 if not darken else 0])
             if pose.get('charge') or pose['orb'] > 1:
                 im, d = cv.new(); disc(d, at(24, 0), 1.2 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
         elif kind == 'cleaver':
@@ -1638,6 +1654,10 @@ class Rig:
             d.line([P(*at(20.5, -6.5)), P(*at(20.5, 7.5))], fill=1, width=max(1, int(1.5 * S)))
             poly(d, [at(17, 8), at(19, 8), at(18, 12)])
             cv.add(im, RAMPS[self.s.trim], darken=darken, rim=False)
+            if self.s.crack and not pose.get('dropw'):
+                im, d = cv.new()
+                d.line([P(*at(a_, b_)) for a_, b_ in ((14, -5), (17, -2), (16, 1), (19, 3), (18, 6), (22, 7))], fill=1, width=1)
+                cv.add_overlay(im, GLOW[self.s.crack][1 if not darken else 0])
             if pose.get('charge') or pose['orb'] > 0.5:
                 im, d = cv.new(); disc(d, at(18, 0.5), 1.6 * S); cv.add_overlay(im, GLOW[self.s.glow][1])
         elif kind == 'flail':
@@ -2382,7 +2402,7 @@ class Rig:
                 im, d = cv.new()
                 poly(d, sc([(0, -6), (4, -6), (8, -11), (8, -17), (6, -12)]))
                 poly(d, sc([(-5, -5), (-2, -6), (-6, -11), (-8, -15), (-8, -9)]))
-                cv.add(im, RAMPS['bone'])
+                cv.add(im, RAMPS[s.helm_horns or 'bone'])
             if s.helm == 'thorn':
                 im, d = cv.new()
                 for (a, b, t) in [((-5, -6), (-2, -7), (-5, -13)), ((-1, -7), (2, -7), (1, -14)),

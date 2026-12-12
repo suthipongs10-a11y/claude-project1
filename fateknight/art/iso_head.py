@@ -364,7 +364,7 @@ def _horns(h: Head, which):
         dep = h.depth_of(pts3)
         if (dep < 0) == (which < 0):
             im, d = cv.new(); poly(d, [h.H(*q) for q in pts3])
-            cv.add(im, RAMPS['bone'], darken=1 if dep < 0 else 0, sep=dep >= 0)
+            cv.add(im, RAMPS[h.s.helm_horns or 'bone'], darken=1 if dep < 0 else 0, sep=dep >= 0)
 
 
 def _bucket(h: Head, put):
