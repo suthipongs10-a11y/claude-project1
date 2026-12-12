@@ -37,7 +37,7 @@ function seedProfile(i: number) {
     p.res.oreRare = 30; p.res.oreStar = 15; p.res.smithCharm = 8;
     p.stones = Object.fromEntries(FAMS.map(f => [f, 10]));
     p.rarityStones = { 4: 5, 5: 2 };
-    for (let k = 0; k < 8; k++) p.items.push(ITEMS.rollItem(new RNG.Rng(RNG.seedState(`eco${i}-${k}`)), `eco${i}x${k}`, 3 + (k % 5), 'normal', ITEMS.SLOTS[k % ITEMS.SLOTS.length], 1 + (k % 4)));
+    for (let k = 0; k < 8; k++) p.items.push(ITEMS.rollItem(new RNG.Rng(RNG.seedState(`eco${i}-${k}`)), `eco${i}x${k}`, 3 + (k % 5), 'normal', ITEMS.SLOTS[k % ITEMS.SLOTS.length], (1 + (k % 4)) as 1 | 2 | 3 | 4));
     for (let g = 0; g < 3; g++) for (const w of Q.giftEscort(p, Date.now())) {
       w.spec.mods = []; w.spec.cond = {};
       if ((i + g) % 2) { w.spec.hp = 0.05; w.spec.atk = 0.05; } else { w.spec.hp = 3; w.spec.atk = 3; w.spec.field!.hp = 0.05; }
