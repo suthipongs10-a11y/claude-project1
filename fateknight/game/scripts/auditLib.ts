@@ -23,7 +23,7 @@ import { createIsoPvp } from '../src/core/isoPvp';
 import { fieldTick, type FieldState } from '../src/core/field/field';
 import { createBrawl, brawlPlaces } from '../src/core/field/brawl';
 import { createGuildBattle, gwWinner, gwPrefix } from '../src/core/field/guildwar';
-import { DT, hpShare, PVP_RULES, CAPS, HEFT, CREATURE_RULES, ARCH, SPELL_RIDER, PVP_TUNE, PVP_SKILL_GROWTH } from '../src/core/battle';
+import { DT, hpShare, PVP_RULES, CAPS, HEFT, CREATURE_RULES, ARCH, SPELL_RIDER, PVP_TUNE, PVP_SKILL_GROWTH, PVP_MODE_TUNE } from '../src/core/battle';
 import { readFileSync } from 'node:fs';
 
 export type Plan = 'bruiser' | 'tank' | 'dps' | 'caster' | 'support'
@@ -252,11 +252,11 @@ export function applySets(sets: string, rules = '') {
   }
   for (const kv of sets.split(',').filter(Boolean)) {
     const [k0, v] = kv.split('=');
-    const roots: Record<string, unknown> = { heft: HEFT, caps: CAPS, cre: CREATURE_RULES, skill: SKILLS, minion: MINIONS, arch: ARCH, rider: SPELL_RIDER, sg: PVP_SKILL_GROWTH };
+    const roots: Record<string, unknown> = { heft: HEFT, caps: CAPS, cre: CREATURE_RULES, skill: SKILLS, minion: MINIONS, arch: ARCH, rider: SPELL_RIDER, sg: PVP_SKILL_GROWTH, tune: PVP_TUNE, mt: PVP_MODE_TUNE };
     const pre = Object.keys(roots).find(r => k0.startsWith(r + '.')) ?? '';
     const path = (pre ? k0.slice(pre.length + 1) : k0).split('.');
     let o = (pre ? roots[pre] : PVP_RULES) as Record<string, unknown>;
-    for (const p of path.slice(0, -1)) o = o[p] as Record<string, unknown>;
+    for (const p of path.slice(0, -1)) o = (o[p] ??= pre === 'mt' ? [0, 0] : {}) as Record<string, unknown>;
     o[path[path.length - 1]] = v === 'true' ? true : v === 'false' ? false : Number(v);
   }
 }

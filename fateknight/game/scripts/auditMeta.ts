@@ -310,4 +310,63 @@ async function ownerFixed() {
   }
 }
 
-if (isMainThread) void (process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());
+/**
+ * Round 7: is any team overpowered? A hill-climbing search from several starting families for the 5-knight team that
+ * wins most against the 14 audit teams AND a mixed field (random teams of five, gear by role).
+ *   npm run audit-meta -- --op --stage now|mid30|max [--mode lane|duel] [--starts free:a,bruiser:b,...]
+ *                         [--n0 40] [--rounds 8] [--muts 10] [--field 24] [--final 4] [--out file.json]
+ * Each start draws `n0` teams of its family (free = any five; a STYLES key or tanky = that style), scores them
+ * against the search field (the 14 audit teams + `field` mixed teams, one game a side each), then climbs `rounds`
+ * times from the best: `muts` mutations (one member swapped for any other class, or the life-steal plan toggled), the
+ * best of them kept when it scores higher. The best team of each start is then measured afresh: the 14 audit teams
+ * `final` games a side each, and 60 NEW mixed teams (not the search field) one game a side each.
+ */
+async function opSearch() {
+  const stage = arg('stage', 'max'), mode = arg('mode', 'lane') as Mode;
+  const starts = arg('starts', 'free:a,free:b,bruiser:c,tanky:d,mage:e,assassin:f,ranged:g,support:h').split(',').map(x => x.split(':'));
+  const n0 = Number(arg('n0', '40')), rounds = Number(arg('rounds', '8')), nm = Number(arg('muts', '10')), nf = Number(arg('field', '24')), fin = Number(arg('final', '4'));
+  const t0 = Date.now();
+  const audit: T[] = ALL_TEAMS.map(t => ({ id: t.id, ids: t.ids, ls: !!t.plans?.includes('bruiser') }));
+  const rf = new Rng(seedState(`opfield|${stage}`));
+  const mixed: T[] = Array.from({ length: nf }, (_, i) => ({ id: `mx${i}`, ids: drawFree(rf), ls: false }));
+  const fresh: T[] = Array.from({ length: 60 }, (_, i) => ({ id: `fx${i}`, ids: drawFree(rf), ls: false }));
+  const field = [...audit, ...mixed];
+  const mut = (r: Rng, t: T, tag: string): T => {
+    if (r.next() < 0.15 && t.ids.some(lsAble)) return { id: tag, ids: t.ids, ls: !t.ls };
+    const ids = t.ids.slice(), pool = SUMMON_POOL.filter(c => !ids.includes(c));
+    ids[Math.floor(r.next() * 5)] = pool[Math.floor(r.next() * pool.length)];
+    return { id: tag, ids, ls: t.ls };
+  };
+  const results: { start: string; team: T; vsAudit: number; nA: number; vsMixed: number; nM: number; lose: string[]; per: number[] }[] = [];
+  for (const [fam, sd] of starts) {
+    const r = new Rng(seedState(`op|${stage}|${mode}|${fam}|${sd}`));
+    const cands: T[] = Array.from({ length: n0 }, (_, i) => fam === 'free' ? { id: `c${i}`, ids: drawFree(r), ls: r.next() < 0.33 } : drawStyle(r, fam, `c${i}`));
+    const w0 = await vsField(mode, stage, cands, field, 1, `op|${stage}|${mode}|${fam}${sd}|0`);
+    let bi = w0.indexOf(Math.max(...w0)), best = cands[bi], bw = w0[bi];
+    for (let k = 0; k < rounds; k++) {
+      const muts = Array.from({ length: nm }, (_, i) => mut(r, best, `m${k}.${i}`));
+      const wm = await vsField(mode, stage, muts, field, 1, `op|${stage}|${mode}|${fam}${sd}|${k + 1}`);
+      // the incumbent is re-scored on the same seeds, so a lucky first score does not freeze the climb
+      const [wb] = await vsField(mode, stage, [best], field, 1, `op|${stage}|${mode}|${fam}${sd}|${k + 1}`);
+      bw = (bw + wb) / 2;
+      const i = wm.indexOf(Math.max(...wm));
+      if (wm[i] > bw) { best = muts[i]; bw = wm[i]; }
+    }
+    const each: number[] = [];
+    for (const a of audit) each.push((await vsField(mode, stage, [best], [a], fin, `opfin|${stage}|${mode}|${a.id}`))[0]);
+    const [vm] = await vsField(mode, stage, [best], fresh, 1, `opfin|${stage}|${mode}|fresh`);
+    const vA = each.reduce((x, y) => x + y, 0) / each.length;
+    const lose = audit.filter((_, k) => each[k] < 0.5).map(a => a.id);
+    results.push({ start: `${fam}:${sd}`, team: best, vsAudit: vA, nA: audit.length * fin * 2, vsMixed: vm, nM: fresh.length * 2, lose, per: each });
+    console.error(`${fam}:${sd} ${desc(best)} audit ${pc(vA)} mixed ${pc(vm)} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  }
+  results.sort((a, b) => (b.vsAudit + b.vsMixed) - (a.vsAudit + a.vsMixed));
+  console.log(`# OP search — stage ${stage}, mode ${mode}: ${starts.length} starts x (${n0} + ${rounds} x ${nm}) candidates, search field 14 audit + ${nf} mixed (1 game a side)\n`);
+  console.log(`| start | team (* = life-steal plan) | make-up | vs 14 audit (n) | ± | vs 60 new mixed (n) | ± | audit teams it loses to (<50%) |\n|---|---|---|---|---|---|---|---|`);
+  for (const x of results) console.log(`| ${x.start} | ${desc(x.team)} | ${comp(x.team)} | ${pc(x.vsAudit)}% (${x.nA}) | ${ci(x.vsAudit, x.nA)} | ${pc(x.vsMixed)}% (${x.nM}) | ${ci(x.vsMixed, x.nM)} | ${x.lose.map(id => `${id} ${pc(x.per[audit.findIndex(a => a.id === id)])}`).join(', ') || '—'} |`);
+  console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  const o = arg('out', '');
+  if (o) writeFileSync(o, JSON.stringify({ stage, mode, results: results.map(x => ({ ...x, team: desc(x.team), ids: x.team.ids, ls: x.team.ls })) }));
+}
+
+if (isMainThread) void (process.argv.includes('--op') ? opSearch() : process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());

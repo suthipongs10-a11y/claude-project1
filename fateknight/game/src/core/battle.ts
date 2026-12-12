@@ -143,6 +143,19 @@ export const PVP_RULES = {
   bulk: 0,
   /** a front-liner's blows: `per` more damage every 10 s of the fight, at most `max` */
   grind: { per: 0, max: 0 },
+  /** round 7, front-liners (knights that taunt) of a team that starts with at least `min` of them (0 = off):
+   *  `firm`: an enemy taunt does not drag them, they do not seek out taunting foes and a lane charge of theirs is not
+   *  blocked (the assassin counter's taunting tank had drawn every blow into its barrier); with `pets`, a creature's
+   *  taunt neither (the mage counter's taunting dolls soaked a third of their blows); with `seek`, they also stop
+   *  preferring a taunting foe when they choose whom to fight (without it only a taunt's pull is shrugged off);
+   *  `field`: in the iso field modes too (else the lane only) */
+  firm: { min: 3, pets: true, seek: true, field: false },
+  /** `smash`: their blows hit a barrier `lane` (the iso field: `field`) harder (only what the barrier soaks: the HP
+   *  behind it takes the blow as it was) */
+  smash: { lane: 2, field: 0, min: 3 },
+  /** `aim`: their physical blows meet at most `evade` of the target's dodge and land at least `hit` of the time
+   *  before dodge (the plain roll: 0.92 + 0.005 per point of DEX over the target's AGI, 0.6-1) */
+  aim: { evade: 0.2, hit: 0, min: 3 },
 };
 /** the share a PvP skill heal of `u` is worth (PVP_RULES.mend, by the healer's level) */
 const mendHeal = (u: Unit) => { const M = PVP_RULES.mend; return M.healLo + (M.heal - M.healLo) * (u.lvX ?? 1); };
@@ -174,7 +187,7 @@ export const HEFT = { per: 1000, max: 0.5 };
  */
 /** a breaker that a taunt does not drag (ARCH.breaker.free); `by`: the taunting knight (a Tank's taunt still drags
  *  it when ARCH.breaker.tank) */
-export const untaunted = (u: Unit, by?: Unit) => u.arch === 'breaker' && ARCH.breaker.free && !(by && ARCH.breaker.tank && CLASSES[by.defId]?.role === 'Tank' && !by.minion);
+export const untaunted = (u: Unit, by?: Unit, drag = false) => (!!u.firm && (drag || PVP_RULES.firm.seek) && (PVP_RULES.firm.pets || !by?.minion)) || u.arch === 'breaker' && ARCH.breaker.free && !(by && ARCH.breaker.tank && CLASSES[by.defId]?.role === 'Tank' && !by.minion);
 export const ARCH = {
   assassin: { diveAt: 1.5, execute: 0.3, below: 0.4, barrier: 0.5, hp: 0.3 },
   /** `pin`: a blow on an enemy melee knight within `pinDist` slows it (status slow, `pin` turns), once every `pinGap` s;
@@ -287,12 +300,11 @@ export const PVP_TUNE_LV = [8, 100] as const;
  * basic attack stay; a Common knight at skill level 1 has no growth to scale. The tower and quests keep growth as it is.
  */
 export const PVP_SKILL_GROWTH: Record<string, number> = {
-  // weak at the top end: the dark life-steal blades, the anti-heal kits, two healers, the tanks of the tanky teams,
-  // three summoners, the Ghost Knight
+  // weak at the top end: the dark life-steal blades, the anti-heal kits, two healers, three summoners, the Ghost Knight
+  // (round 7: the tanks of the tanky teams, +0.7 since round 5, are back to 0: PVP_RULES.firm / smash / aim instead)
   K041: 1, K042: 1, K043: 1, K044: 1, K050: 1,
   K065: 1, K049: 1, K106: 1, K087: 1,
   K037: 0.5, K038: 1,
-  K012: 0.7, K088: 0.7, K175: 0.7, K020: 0.7,
   K111: 0.5, K113: 0.5, K114: 0.5, K116: 0.5,
   K101: 1,
   // strong: the burst blades whose openings carry their team, the balanced team's sword, the Mirror Knight
@@ -466,6 +478,10 @@ export interface Unit {
   /** PvP: the damage share a front-liner's blows gain (PVP_RULES.wall, PVP_RULES.bulk), and whether it grinds (grind) */
   wall?: number;
   grind?: boolean;
+  /** PvP round 7 front-liner rules (PVP_RULES.firm / smash / aim) that apply to this unit */
+  firm?: boolean;
+  smash?: number;
+  aim?: boolean;
   /** an assassin's shadow dive is spent (once per fight) */
   dove?: boolean;
   barrier: number;
@@ -1022,7 +1038,7 @@ export function lanePick(s: BattleState, u: Unit, sk: SkillDef): Unit[] {
   if (!primary) {
     // nearest, but spread out: each ally already on a target makes it 30px "further"
     const load = (e: Unit) => s.units.filter(a => a.alive && a.side === u.side && a.melee && a.id !== u.id && a.target === e.id).length;
-    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0) - (e.taunt && !untaunted(u) ? 60 : 0) - (e.lure ?? 0);
+    const score = (e: Unit) => dist(u, e) + load(e) * 30 + (e.slot >= 2 ? 15 : 0) - (e.taunt && !untaunted(u, e) ? 60 : 0) - (e.lure ?? 0);
     primary = enemies.slice().sort((a, b) => score(a) - score(b) || a.id.localeCompare(b.id))[0];
   }
   if (sk.target === 'enemy_line2') {
@@ -1352,6 +1368,10 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
       if (w) u.wall = w;
       if (u.taunt && (R.ward.res || R.ward.cap)) u.ward = true;
       if (u.taunt && R.grind.per) u.grind = true;
+      if (u.taunt && R.firm.min && fronts >= R.firm.min && (!field || R.firm.field)) u.firm = true;
+      const sm = field ? R.smash.field : R.smash.lane;
+      if (u.taunt && sm && fronts >= R.smash.min) u.smash = sm;
+      if (u.taunt && (R.aim.evade < 1 || R.aim.hit) && fronts >= R.aim.min) u.aim = true;
     }
     if (cover.length) (s.startEv ??= []).push({ t: 'cover', units: cover.map(u => u.id), pct: Math.round(100 * PVP_RULES.cover) });
     for (const u of ks) {
@@ -1522,8 +1542,9 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // ทรายบังตา (blind): a third of the blinded unit's blows (spells too) go wide
   if (has(src, 'blind') && !rng.chance(0.67)) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   if (e.type === 'physical') {
-    const chance = Math.min(1, Math.max(0.6, 0.92 + (src.dex - tgt.agi) * 0.005));
-    if (!rng.chance(chance * (1 - tgt.mod.evade))) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
+    let chance = Math.min(1, Math.max(0.6, 0.92 + (src.dex - tgt.agi) * 0.005)), evade = tgt.mod.evade;
+    if (src.aim) { chance = Math.max(chance, PVP_RULES.aim.hit); evade = Math.min(evade, PVP_RULES.aim.evade); }
+    if (!rng.chance(chance * (1 - evade))) { ev.push({ t: 'miss', unit: tgt.id, source: src.id }); return; }
   }
   const atk = atkFor(s, src, e.type) * (has(src, 'weaken') ? 0.8 : 1) * (has(src, 'fear') ? 0.75 : 1) * (1 + buffPct(src, 'atk'));
   const def = defence(s, src, tgt, e.type, e.ignoreArmor ?? 0);
@@ -1590,9 +1611,14 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // ghost shot: its share of the hit passes through guard buffs and barriers
   const dr = buffPct(tgt, 'guard') * (1 - ghost) * (src.arch === 'breaker' ? 1 - ARCH.breaker.guard : 1);
   if (dr) raw = Math.max(1, Math.floor(raw * (1 - Math.min(0.75, dr))));
-  const absorbed = Math.min(tgt.barrier, Math.floor(raw * (1 - ghost)));
+  let absorbed = Math.min(tgt.barrier, Math.floor(raw * (1 - ghost))), dmg = raw - absorbed;
+  if (src.smash && absorbed > 0) {
+    // PvP smash (PVP_RULES.smash): the barrier takes the blow `x` harder, the HP behind it what the barrier did not stop
+    const bm = 1 + src.smash;
+    absorbed = Math.min(tgt.barrier, Math.floor(raw * (1 - ghost) * bm));
+    dmg = Math.max(0, raw - Math.ceil(absorbed / bm));
+  }
   tgt.barrier -= absorbed;
-  const dmg = raw - absorbed;
   credit(s, src.side, absorbed + Math.min(dmg, Math.max(0, tgt.hp)));
   tgt.hp -= dmg;
   took(tgt, dmg);
@@ -1801,7 +1827,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly) break;
         const pulled: string[] = [];
         for (const f of enemiesOf(s, u.side)) {
-          if (!f.melee || dist(u, f) > e.radius || f.arch === 'assassin' || untaunted(f, u)) continue;
+          if (!f.melee || dist(u, f) > e.radius || f.arch === 'assassin' || untaunted(f, u, true)) continue;
           f.target = u.id; f.spot = undefined;
           pulled.push(f.id);
         }
@@ -2152,7 +2178,7 @@ export function resolveAction(s: BattleState, rng: Rng, u: Unit, ev: BattleEvent
   }
   // lane charge: the nearest shield-bearer still on its feet throws itself into the path
   let blocked: Unit | undefined;
-  if (sk.lane && isHostile(sk) && u.arch !== 'assassin') {
+  if (sk.lane && isHostile(sk) && u.arch !== 'assassin' && !u.firm) {
     blocked = enemyKnightsOf(s, u.side).filter(k => k.taunt && !has(k, 'stun') && !has(k, 'stagger') && !has(k, 'freeze'))
       .sort((x, y) => dist(u, x) - dist(u, y) || x.id.localeCompare(y.id))[0];
     if (blocked) {
