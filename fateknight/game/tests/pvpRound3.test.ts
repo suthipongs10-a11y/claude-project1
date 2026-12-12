@@ -136,8 +136,8 @@ describe('PvP gear HP by level', () => {
       const pve = createBattle(geared(lv), ENCOUNTERS[0], 1, 'gh-pve');
       const u = unit(s, 'K012', 'p'), q = pve.units.find(x => x.defId === 'K012')!;
       const body = Math.floor(derive(P[1].knight).maxHp * TUNE.hpScale);
-      // the PvP tools (tuning, breaker HP) come after the cut: undo them by the ratio to compare
-      const extra = 1 + pvpTuneAt('K012', lv);
+      // the PvP tools (tuning, breaker HP, round 5's tempo by level) come after the cut: undo them by the ratio to compare
+      const extra = (1 + pvpTuneAt('K012', lv)) * (lv >= 100 ? 1 - PVP_RULES.tempo.hp : 1);
       expect(Math.abs(u.maxHp / extra - (body + (q.maxHp - body) * share))).toBeLessThanOrEqual(3 + q.maxHp * 0.01);
       if (share < 1) {
         const ev: BattleEvent[] = [];

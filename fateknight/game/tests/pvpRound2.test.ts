@@ -197,8 +197,10 @@ describe('PvP creatures, poison, drain and tuning', () => {
   });
 
   it('the per-class tuning applies in PvP only, by level, and the knight guide shows it', () => {
-    const had = { ...PVP_TUNE };
+    const had = { ...PVP_TUNE }, tempo = PVP_RULES.tempo.hp;
     try {
+      // round 5's tempo cuts max HP by level after the tuning: measured without it
+      PVP_RULES.tempo.hp = 0;
       for (const k of Object.keys(PVP_TUNE)) delete PVP_TUNE[k];
       const base = unit(spar(['K003'], ['K001']), 'K003', 'p');
       PVP_TUNE.K003 = [0.3, -0.1];
@@ -221,6 +223,7 @@ describe('PvP creatures, poison, drain and tuning', () => {
     } finally {
       for (const k of Object.keys(PVP_TUNE)) delete PVP_TUNE[k];
       Object.assign(PVP_TUNE, had);
+      PVP_RULES.tempo.hp = tempo;
     }
   });
 
