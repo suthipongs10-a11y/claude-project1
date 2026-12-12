@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-d4cfebedb635-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `536e5704f595a2d612c0d7847eb9f604a1b8d41fdb8fd22cc14bd9735603d88d`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `d4cfebedb635`
+- `fateknight-532e3d77ae5e-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `d57f307c16d87e706fa039faff210c2f9fa3d8551b4c2eb984f25c9e388d4bc8`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `532e3d77ae5e`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-d4cfebedb635-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/d4cfebedb635/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-532e3d77ae5e-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/532e3d77ae5e/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
-4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":9`)
+4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":10`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"d4cfebedb635"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"532e3d77ae5e"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -32,6 +32,8 @@ COOKIE_SECURE=true
 TRUST_LOCAL_PROXY=true
 VERIFY_WORKERS=1
 SERVER_SECRET=<สุ่มบนเครื่อง ห้ามส่งออกนอกเครื่อง ห้ามเปลี่ยนหลังมีผู้เล่น>
+GOOGLE_CLIENT_ID=<ไม่บังคับ: Client ID จาก Google Cloud ของเจ้าของ ไม่ใช่ค่าลับ>
+ADMIN_EMAILS=<ไม่บังคับ: อีเมล Google ของผู้ดูแล คั่นด้วยจุลภาค>
 ```
 - รับ `true` / `1` / `yes` / `on`
 - IP ผู้เล่น: เมื่อคำขอมาจาก 127.0.0.1 แอปอ่าน `X-Real-IP` ก่อน ถ้าไม่มีใช้ **ตัวสุดท้าย** ของ `X-Forwarded-For` แนะนำให้ nginx ตั้ง `proxy_set_header X-Real-IP $remote_addr;`
@@ -72,6 +74,20 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น 532e3d77ae5e
+- sha256 ของไฟล์ flat: `d57f307c16d87e706fa039faff210c2f9fa3d8551b4c2eb984f25c9e388d4bc8`
+- **มี migration ใหม่ 1 ขั้น** (`"from":9,"to":10`): เพิ่มคอลัมน์ `accounts.is_admin`, `identities.email`, `identities.name` และตาราง `support_messages`, `admin_log` เป็นแบบเพิ่มอย่างเดียว รุ่นเก่ายังใช้ฐานข้อมูลนี้ได้ถ้าต้องถอยกลับ
+- ค่า sim เท่าเดิม (`sim:059b670a731ae157`) กติกาการต่อสู้ไม่เปลี่ยน
+- **ตัวแปรแวดล้อมใหม่ 2 ตัว (ไม่บังคับ ไม่ใช่ค่าลับ)** ใน `/etc/fateknight/env`:
+  - `GOOGLE_CLIENT_ID` = Client ID ของ OAuth แบบ Web application ที่เจ้าของสร้างใน Google Cloud (Authorized JavaScript origins = `https://fateknight.com`) ถ้าไม่ตั้ง ปุ่ม Google จะไม่ขึ้น เกมเล่นแบบผู้เยี่ยมชมได้ตามเดิม
+  - `ADMIN_EMAILS` = อีเมล Google ของผู้ดูแล คั่นด้วยจุลภาค บัญชีที่เข้าสู่ระบบด้วยอีเมลนี้จะได้สิทธิ์ผู้ดูแลเอง
+- ถ้าตั้ง `GOOGLE_CLIENT_ID`: เซิร์ฟเวอร์ต้องออก HTTPS ไปที่ `www.googleapis.com` ได้ (ดึงกุญแจสาธารณะของ Google มาตรวจการเข้าสู่ระบบ) ถ้า unit จำกัดเครือข่ายขาออกไว้ต้องอนุญาตปลายทางนี้
+- เมื่อเปิด Google แอปจะส่ง CSP ที่อนุญาต `accounts.google.com` และ `Cross-Origin-Opener-Policy: same-origin-allow-popups` เอง nginx/Cloudflare ไม่ต้องเพิ่ม header และอย่าเขียนทับ
+- หน้าผู้ดูแล: `https://fateknight.com/admin.html` (ต้องเข้าสู่ระบบด้วยบัญชีที่เป็นผู้ดูแล ทุกคำสั่งตรวจสิทธิ์ที่เซิร์ฟเวอร์และบันทึกลง `admin_log`)
+- คำสั่งใหม่ของ `node dist/admin.js`: `grant-admin <รหัสบัญชี>`, `revoke-admin <รหัสบัญชี>`, `admins`, `support [รหัสบัญชี]`, `support-reply <รหัสบัญชี> "<ข้อความ>"`
+- ซ้อมอัปเดตจาก d4cfebedb635 บนเครื่องจำลองผ่าน: sha256 ok, สำรอง, migrate 9→10, health ตอบ `532e3d77ae5e`, บิลด์ผู้เล่นไม่มีทางลัดทดสอบ
+- รวมรุ่น `d4cfebedb635` (ภาพ pixel ใหม่) ไว้แล้ว ลงข้ามได้
 
 ## รุ่น d4cfebedb635
 - เปลี่ยนเฉพาะภาพ: ตัวอัศวินแบบ pixel ทั้ง 180 ตัว (K001–K180) ปรับให้ใกล้ภาพการ์ดขึ้น มีขอบเกราะ ประกายออร่า วงเวทหลังตัว และรูปหน้าในแถบ portrait ใหม่
