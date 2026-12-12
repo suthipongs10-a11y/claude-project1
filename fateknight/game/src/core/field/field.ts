@@ -630,7 +630,9 @@ function step(s: FieldState, ev: FieldEvent[]) {
 function duelEnd(s: FieldState, ev: BattleEvent[]) {
   const pv = s.pvp;
   if (!pv) return;
-  const a = knights(s, 'p').length, b = knights(s, 'e').length;
+  // (counted in place: this runs every tick)
+  let a = 0, b = 0;
+  for (const u of s.units) if (u.alive && !u.minion) { if (u.side === 'p') a++; else if (u.side === 'e') b++; }
   if (a && b && s.time < pv.limit) return;
   pv.end = a && b ? 'time' : 'ko';
   s.result = pvpVerdict(s);

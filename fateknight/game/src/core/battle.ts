@@ -2127,14 +2127,17 @@ export function upkeep(s: BattleState, u: Unit, ev: BattleEvent[], prevTime: num
   // timers
   u.atkCd = Math.max(0, u.atkCd - DT);
   if (u.buffs?.length) {
-    for (const b of u.buffs) b.time -= DT;
-    u.buffs = u.buffs.filter(b => {
+    let out = false;
+    for (const b of u.buffs) if ((b.time -= DT) <= 0) out = true;
+    // (a new array only when something ran out: this runs for every unit every tick)
+    if (out) u.buffs = u.buffs.filter(b => {
       if (b.time > 0) return true;
       ev.push({ t: 'buff', unit: u.id, buff: b.id, on: false, pct: 0 });
       return false;
     });
   }
-  for (const k of Object.keys(u.cd)) u.cd[k] = Math.max(0, u.cd[k] - DT);
+  const cd = u.cd;
+  for (const k in cd) if (cd[k] !== 0) cd[k] = Math.max(0, cd[k] - DT);
   u.energy = Math.min(100, u.energy + 3 * DT * (1 + u.mod.energy));
   let regen = u.mod.regen + buffPct(u, 'regen');
   if (s.dealt && regen > CAPS.regen) regen = CAPS.regen;
@@ -2183,7 +2186,7 @@ export function upkeep(s: BattleState, u: Unit, ev: BattleEvent[], prevTime: num
   }
   if (!u.alive) return false;
   let doom = 0, doomBy: Side | undefined;
-  u.statuses = u.statuses.filter(st => {
+  if (u.statuses.some(st => st.time <= 0)) u.statuses = u.statuses.filter(st => {
     if (st.time > 0) return true;
     if (st.id === 'doom') { doom += st.power; doomBy = st.src; }
     ev.push({ t: 'status', unit: u.id, status: st.id, on: false, stacks: 0 });

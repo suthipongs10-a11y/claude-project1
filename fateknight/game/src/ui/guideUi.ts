@@ -7,7 +7,7 @@
  * Every number in the text is read from the game's own constants, so the guide cannot drift from the rules.
  */
 import { ARENA } from '../core/arena';
-import { ARCH, PVP_RULES, SPELL_RIDER, STATUS_SEC, PVP_TUNE, PVP_TUNE_LV } from '../core/battle';
+import { ARCH, CAPS, HEFT, PVP_KIT, PVP_RULES, SPELL_RIDER, STATUS_SEC, PVP_TUNE, PVP_TUNE_LV } from '../core/battle';
 import { PITY_EPIC, PITY_LEGEND, SUMMON_COST } from '../core/meta';
 import { POWER_BANDS } from '../core/powerCheck';
 import { STEPS, type Goto } from '../game/guideSteps';
@@ -48,7 +48,10 @@ export function pvpToolsText(): string {
     `นักรบประชิดที่ไม่ยืนแนว (ดาเมจ ไฮบริด และควบคุม/ซัพพอร์ตที่ไม่ใช่ผู้พิทักษ์): ${b.free ? (b.tank ? 'ไม่โดนยั่วยุ ยกเว้นยั่วยุของแทงก์ ' : 'ไม่โดนยั่วยุ ') : ''}${b.guard ? `ทะลุการลดดาเมจของบัฟป้องกัน ${p(b.guard)} ` : ''}ตีโล่แรงขึ้น ${p(b.barrier)} HP +${p(b.hp)}`,
     `สายดาเมจทุกตัว: ${o.sec} วินาทีหลังเริ่มท่าไม้ตาย เจาะเกราะ/ต้านเวทเพิ่ม ${p(o.pen)}`,
     `ท่าเวท (ไม่ใช่ตีปกติ): ธาตุ ติดหนาวเหน็บ (ช้าลง ชั้นละ ${sec(sr.elemental.chill)}) ครบ ${sr.elemental.stacks} ชั้นแช่แข็ง ${sr.elemental.freeze} วินาที • อาคม ตีโล่แรงขึ้น ${p(sr.arcane.bonus)} และทลายโล่ที่เหลือ ${p(sr.arcane.burn)} • จักรวาล ช้าลง ${sec(sr.cosmic.slow)} • ศักดิ์สิทธิ์ มึน ${sec(sr.holy.stun)}`,
-    `สัตว์อัญเชิญ HP ×${PVP_RULES.creature.hp} พลังโจมตี ×${PVP_RULES.creature.atk} • ดูดเลือดในช่วงชี้ขาดลดลง ${p(PVP_RULES.sdDrain)} ต่อช่วง`,
+    `สัตว์อัญเชิญ HP และพลังโจมตี ×${PVP_RULES.creature.lo} ที่ Lv.${PVP_TUNE_LV[0]} ลดเป็น ×${PVP_RULES.creature.hp} ที่ Lv.${PVP_TUNE_LV[1]} • ดูดเลือดในช่วงชี้ขาดลดลง ${p(PVP_RULES.sdDrain)} ต่อช่วง • ดูดเลือดจากอุปกรณ์และโบนัสนับ ${p(PVP_RULES.lsLv.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${p(PVP_RULES.lsLv.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`,
+    `น้ำหนักเกราะ: เกราะ (กับดาเมจกายภาพ) หรือต้านเวท (กับดาเมจเวท) ส่วนที่เกิน ${CAPS.def} ไม่ลดดาเมจแล้ว แต่ลดแรงคริติคอลที่โดน ทุก ${HEFT.per} ที่เกินลดโบนัสคริติคอลลง 100% สูงสุด ${p(HEFT.max)} (ถึงได้เฉพาะชุดเกราะหนักระดับสูง)`,
+    `เลน: หลัง 45 วินาที ดาเมจเพิ่ม ${p(PVP_RULES.rage.step)} ทุก 10 วินาที สูงสุด +${p(PVP_RULES.rage.max)} • พลังท่าไม้ตายที่ให้เพื่อนแต่ล้นเกจ กลายเป็นโล่ ${+(100 * PVP_RULES.spill).toFixed(1)}% ของ HP ต่อแต้มที่ล้น • ศึกกิลด์: สกิลที่ให้ทั้งทีม (ฮีล โล่ เร่ง บัฟ) ถึงเฉพาะหมู่ของผู้ใช้ 5 คน`,
+    `${Object.keys(PVP_KIT).length} คลาสมีสกิลที่ปรับเฉพาะ PvP (ดูที่หน้าข้อมูลคลาส)`,
     `แนวหลัง (อัศวินที่ไม่ได้ตีประชิด): ผลักถอย เมื่อนักรบประชิดตีโดนครั้งแรกและทุก ${ARCH.repel.gap} วินาทีต่อจากนั้น นักรบประชิดรอบตัวถูกผลักไป หนาวเหน็บ ${ARCH.repel.chill} วินาที แช่แข็ง ${ARCH.repel.freeze} วินาที (นับเป็นการควบคุม) และได้โล่ ${p(ARCH.repel.barrier)} ของ HP • ทีมที่ไม่มีแนวหน้า (ไม่มีอัศวินที่ยั่วยุ): แนวหลังมี HP ไม่ต่ำกว่า ${p(ARCH.repel.hpFloor)} ของค่าเฉลี่ยอัศวินในศึก`,
     `กระจกสะท้อนสะท้อนได้ไม่เกิน ${p(PVP_RULES.reflectCap)} ของ HP สูงสุดผู้ถือต่อครั้ง`,
     `แนวหลังในทีมที่มีนักรบประชิด: ดาเมจเวท -${p(PVP_RULES.cover)} (ทีมแนวหลังล้วนไม่ลด)`,

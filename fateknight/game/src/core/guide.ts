@@ -5,7 +5,7 @@
 import { CLASSES, MINIONS, SKILLS, type BuffId, type Effect, type Role, type SkillDef, type StatKey, type StatusId, type TargetShape } from './data';
 import { PATHS, type FatePath } from './fate';
 import { SYNERGIES } from './synergy';
-import { ARCH, CREATURE_RULES, PVP_RULES, PVP_TUNE_LV, pvpKitOf, SPELL_RIDER } from './battle';
+import { ARCH, CAPS, CREATURE_RULES, HEFT, PVP_KIT, PVP_MODE_TUNE, PVP_RULES, PVP_TUNE_LV, pvpKitOf, SPELL_RIDER } from './battle';
 
 export const ROLE_INFO: Record<Role, { th: string; desc: string }> = {
   DPS: { th: 'โจมตี', desc: 'ทำดาเมจเป็นหลัก ฆ่าศัตรูให้เร็วที่สุด' },
@@ -219,6 +219,13 @@ export function pvpLines(classId: string): string[] {
   if (k.offHand) out.push('ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) ส่วนเกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ');
   const G = PVP_RULES.gearHp;
   if (G.lo !== 1 || G.hi !== 1) out.push(`HP ที่อุปกรณ์และโบนัสเพิ่มจากตัวอัศวิน นับ ${pc(G.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${pc(G.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`);
+  if (HEFT.per && (c.role === 'Tank' || c.family === 'guardian' || c.role === 'Support')) out.push(`น้ำหนักเกราะ: เกราะ/ต้านเวทส่วนที่เกิน ${CAPS.def} ลดแรงคริติคอลที่โดน (ทุก ${HEFT.per} ลด 100% สูงสุด ${pc(HEFT.max)})`);
+  const L = PVP_RULES.lsLv;
+  if ((L.lo !== 1 || L.hi !== 1) && c.range === 'melee') out.push(`ดูดเลือดจากอุปกรณ์และโบนัส นับ ${pc(L.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${pc(L.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`);
+  if (sks.some(sk => sk?.effects.some(e => e.kind === 'energy')) && PVP_RULES.spill) out.push(`พลังท่าไม้ตายที่ให้เพื่อนแต่ล้นเกจ กลายเป็นโล่ ${+(100 * PVP_RULES.spill).toFixed(1)}% ของ HP ต่อแต้มที่ล้น`);
+  if (PVP_KIT[classId]) out.push('สกิลปรับเฉพาะ PvP: ' + Object.keys(PVP_KIT[classId]).map(id => SKILLS[id]?.name ?? id).join(', ') + ' (ดูหน้ากติกาสมดุล)');
+  const mt = PVP_MODE_TUNE[classId];
+  if (mt) out.push(`ค่าปรับตามสนาม: เลน ${mt[0] > 0 ? '+' : ''}${pc(mt[0])} ลานประลอง/ตะลุมบอน/กิลด์ ${mt[1] > 0 ? '+' : ''}${pc(mt[1])}`);
   const t = k.tune, sg = (x: number) => `${x > 0 ? '+' : ''}${pc(x)}`;
   if (t) out.push(`ค่าปรับสมดุล PvP (HP พลังโจมตี และพลังรักษา): Lv.${PVP_TUNE_LV[0]} ${sg(t[0])} ถึง Lv.${PVP_TUNE_LV[1]} ${sg(t[1])}`);
   return out;
