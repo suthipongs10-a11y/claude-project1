@@ -965,35 +965,48 @@ function walk(u: Unit, gx: number, gy: number, mul: number) {
   face(u, dx, dy);
 }
 
+/** separate()'s scratch: the living units' positions, widths and sides packed flat (the pair loop below reads these
+ *  instead of the unit objects; results are the same to the bit, it only touches memory less) */
+let SEP_X = new Float64Array(64), SEP_Y = new Float64Array(64), SEP_W = new Float64Array(64), SEP_I = new Int32Array(64);
+const SEP_SIDE: string[] = [];
+const SEP_U: Unit[] = [];
 /** bodies keep apart (a boss does not budge; a unit swinging or holding gives less) */
 function separate(s: BattleState) {
   const us = s.units;
   const n = us.length;
+  if (SEP_X.length < n) { const c = n * 2; SEP_X = new Float64Array(c); SEP_Y = new Float64Array(c); SEP_W = new Float64Array(c); SEP_I = new Int32Array(c); }
+  const X = SEP_X, Y = SEP_Y, W = SEP_W, I = SEP_I;
+  let m = 0;
   for (let i = 0; i < n; i++) {
     const a = us[i];
     if (!a.alive) continue;
-    for (let j = i + 1; j < n; j++) {
-      const b = us[j];
-      if (!b.alive) continue;
-      const min = (a.bw + b.bw) * (a.side === b.side ? 0.95 : 0.85);
-      const dx = b.x - a.x, dy = b.y - a.y;
+    X[m] = a.x; Y[m] = a.y; W[m] = a.bw; I[m] = i; SEP_SIDE[m] = a.side; SEP_U[m] = a; m++;
+  }
+  const hold = (x: Unit) => x.boss || x.fixed ? 0 : x.action || x.holding ? 0.35 : 1;
+  for (let p = 0; p < m; p++) {
+    const sa = SEP_SIDE[p], wa0 = W[p];
+    for (let q = p + 1; q < m; q++) {
+      const min = (wa0 + W[q]) * (sa === SEP_SIDE[q] ? 0.95 : 0.85);
+      const dx = X[q] - X[p], dy = Y[q] - Y[p];
       if (dx >= min || dx <= -min || dy >= min || dy <= -min) continue;
       let d2 = dx * dx + dy * dy;
       if (d2 >= min * min) continue;
+      const i = I[p], j = I[q];
       let ux: number, uy: number;
       if (d2 < 1e-6) { const k = (i * 7 + j * 13) % 8 / 8 * Math.PI * 2; ux = Math.cos(k); uy = Math.sin(k); d2 = 0; }
       else { const d = Math.sqrt(d2); ux = dx / d; uy = dy / d; }
       const over = min - Math.sqrt(d2);
-      const hold = (x: Unit) => x.boss || x.fixed ? 0 : x.action || x.holding ? 0.35 : 1;
+      const a = SEP_U[p], b = SEP_U[q];
       let wa = hold(a), wb = hold(b);
       if (!wa && !wb) { wa = 0.1; wb = 0.1; }
       const tot = wa + wb;
       const push = over * 0.45;
       a.x -= ux * push * wa / tot; a.y -= uy * push * wa / tot;
       b.x += ux * push * wb / tot; b.y += uy * push * wb / tot;
+      X[p] = a.x; Y[p] = a.y; X[q] = b.x; Y[q] = b.y;
     }
   }
-  for (const u of us) if (u.alive) { u.x = clampF(u.x); u.y = clampF(u.y); }
+  for (let p = 0; p < m; p++) { const u = SEP_U[p]; u.x = clampF(u.x); u.y = clampF(u.y); SEP_U[p] = undefined as unknown as Unit; }
 }
 
 /** clear fallen foes' bodies once nothing in flight or in hand refers to them (keeps the unit list short) */
