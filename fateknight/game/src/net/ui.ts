@@ -7,7 +7,7 @@ import { getAuthority, getCloud, goOnlineFrom, offlineFallback } from './index';
 import type { NetStatus } from './cloud';
 import { ApiError } from './cloud';
 import type { AuthStatus } from './authority';
-import { accountSection, onlineCount, supportUnread } from './account';
+import { accountSection, googleLinked, onlineCount, supportUnread } from './account';
 
 export interface ModalHost {
   openModal(build: () => HTMLElement, closable?: boolean): void;
@@ -51,6 +51,19 @@ export const AUTH_TH: Record<AuthStatus, string> = {
   error: 'ออนไลน์ • มีปัญหา (แตะเพื่อซิงก์)',
 };
 const AUTH_DOT: Record<AuthStatus, NetStatus> = { online: 'synced', busy: 'saving', offline: 'offline', error: 'error' };
+
+let acct: HTMLElement | undefined;
+/** "เข้าสู่ระบบ" / "บัญชี" button for the top bar: opens the account dialog (Google sign-in, transfer code, messages
+ *  to the team); null without a server */
+export function accountButton(host: ModalHost): HTMLElement | null {
+  if (!getAuthority() && !getCloud()) return null;
+  if (!acct) {
+    const label = el('span', {}, 'บัญชี');
+    acct = el('button.net-acct', { title: 'บัญชี: เข้าสู่ระบบด้วย Google • ย้ายเครื่อง • ติดต่อทีมงาน', onclick: () => (getAuthority() ? openOnline(host) : openTransfer(host)) }, '👤 ', label);
+    void googleLinked().then(l => { if (l === false) label.textContent = 'เข้าสู่ระบบ'; });
+  }
+  return acct;
+}
 
 let crowd: HTMLElement | undefined;
 /** "players online" chip for the top bar (one element, asked once a minute while the page is visible); null without a server */
@@ -139,6 +152,7 @@ export function openTransfer(host: ModalHost) {
   const build = () => el('div.net-dlg', {},
     el('h2', {}, 'ย้ายเครื่อง'),
     el('p.dim', {}, `สถานะ: ${STATUS_TH[c.status]}${c.rev ? ` • เซฟออนไลน์ครั้งที่ ${c.rev}` : ''}`),
+    accountSection(host, rerender),
     el('div.net-sec', {},
       el('h3', {}, '1) เครื่องเก่า: สร้างรหัสย้ายเครื่อง'),
       el('p.dim', {}, 'รหัสใช้ได้ครั้งเดียว ภายใน 24 ชั่วโมง อย่าบอกรหัสนี้กับใคร — ใครมีรหัสก็เข้าบัญชีนี้ได้'),
@@ -152,7 +166,6 @@ export function openTransfer(host: ModalHost) {
       el('p.dim', {}, 'ความคืบหน้าบนเครื่องนี้จะถูกแทนด้วยเซฟของบัญชีที่ย้ายมา (เซฟเดิมของเครื่องนี้ถูกเก็บสำรองไว้ กู้คืนได้ด้านล่าง)'),
       el('div.row', {}, input, el('button.primary', { disabled: busy, onclick: redeem }, 'ย้ายมาเครื่องนี้'))),
     msg ? el('p.red', {}, msg) : null,
-    accountSection(host, rerender),
     el('div.net-sec', {},
       el('h3', {}, '3) โหมดออนไลน์ (เซิร์ฟเวอร์เก็บข้อมูล)'),
       el('p.dim', {}, 'ย้ายเซฟนี้ขึ้นเซิร์ฟเวอร์ได้ครั้งเดียว จากนั้นการอัญเชิญ ตีบวก การต่อสู้ และรางวัล จะคำนวณบนเซิร์ฟเวอร์ทั้งหมด '
@@ -181,6 +194,7 @@ export function openOnline(host: ModalHost) {
     el('p.dim', {}, `สถานะ: ${AUTH_TH[a.status]} • ข้อมูลรุ่นที่ ${a.rev}`),
     el('p.dim', {}, 'ทุกการเปลี่ยนแปลงคำนวณบนเซิร์ฟเวอร์ ถ้าไม่มีอินเทอร์เน็ต ทำรายการไม่ได้ (เปิดเกมตอนออฟไลน์จะได้เล่นเซฟในเครื่อง ซึ่งแยกกัน)'),
     el('div.row', {}, el('button', { onclick: () => { void a.resync().then(ok => { msg = ok ? 'ซิงก์ข้อมูลจากเซิร์ฟเวอร์แล้ว' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'; rerender(); }); } }, 'ซิงก์ใหม่')),
+    accountSection(host, rerender, { redeem: true }),
     el('div.net-sec', {},
       el('h3', {}, 'ย้ายเครื่อง: สร้างรหัส'),
       el('p.dim', {}, 'ใส่รหัสนี้ในเครื่องใหม่ (เมนูออนไลน์ → ย้ายมาเครื่องนี้) ใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง อย่าบอกใคร'),
@@ -188,7 +202,6 @@ export function openOnline(host: ModalHost) {
         onclick: () => { void a.call<{ code: string; expiresAt: number }>('POST', '/auth/transfer').then(c => { code = c; rerender(); }, () => { msg = 'สร้างรหัสไม่สำเร็จ'; rerender(); }); },
       }, 'สร้างรหัส')),
     msg ? el('p.dim', {}, msg) : null,
-    accountSection(host, rerender, { redeem: true }),
   );
   host.openModal(build);
 }
