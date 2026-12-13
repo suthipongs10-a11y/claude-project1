@@ -58,13 +58,22 @@ export const fetchListings = (o: BoardQuery) => get<{ rows: ListingView[]; total
 export const fetchOrders = (o: BoardQuery) => get<{ rows: OrderView[]; total: number; page: number; per: number; info: MarketInfo; guard?: GuardView }>(`/market/orders?${qs(o)}`);
 export const fetchMine = () => get<{ listings: ListingView[]; orders: OrderView[]; info: MarketInfo; guard?: GuardView; trades: { ts: number; side: 'sold' | 'bought'; name: string; qty: number; price: number; fee: number }[] }>('/market/mine');
 
-// ------------------------------------------------------------------ hire board (server/src/hire.ts)
+// ------------------------------------------------------------------ ป้ายประกาศจักรวรรดิ (hire board, server/src/hire.ts)
 export interface MercCard { name: string; ok: number; fail: number; abandoned: number; rate: number }
+export interface HireReq { floor: number; jobs: number; rate: number; allowNew: boolean }
+export interface PosterCard { posted: number; done: number }
+export interface HireBlock { until: number; why: string }
 export interface JobView {
   id: number; title: string; rank: string; tier: string; wage: number; deposit: number; net: number;
   status: 'open' | 'taken' | 'fighting' | 'won' | 'lost' | 'cancelled' | 'expired';
   owner: string; mine: boolean; taker: MercCard | null; myJob: boolean; deadline: number | null; expiresAt: number; createdAt: number;
   writ: PublicWrit; result: string | null;
+  mystery: boolean; depPct: number; lossToOwner: number; req: HireReq; poster: PosterCard;
 }
-export interface HireInfo { fee: { pct: number; min: number }; depositPct: number; minutes: number; maxPosts: number; maxWage: number }
-export const fetchHire = () => get<{ now: number; open: JobView[]; mine: JobView[]; active: JobView | null; me: MercCard; info: HireInfo; guard?: GuardView }>('/hire');
+export interface HireInfo {
+  fee: { pct: number; min: number }; depositPct: number; minutes: number; maxPosts: number; maxWage: number;
+  depositLevels: number[]; mysteryDepositPct: number; lossShare: number; minWage: Record<string, number>; minWageMystery: number;
+  req: { floorOver: number; jobs: number[]; rate: number[]; newBelow: number };
+  merc: { cooldownH: number; strikes: number; strikeDays: number; blockH: number }; poster: { cancels: number; hours: number; cooldownH: number };
+}
+export const fetchHire = () => get<{ now: number; open: JobView[]; mine: JobView[]; active: JobView | null; me: MercCard; info: HireInfo; guard?: GuardView; block: HireBlock | null; postBlock: HireBlock | null; floor: number; floorMax: number; poster: PosterCard }>('/hire');

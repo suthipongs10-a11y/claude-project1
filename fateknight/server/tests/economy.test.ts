@@ -42,6 +42,12 @@ function seedProfile(i: number) {
       w.spec.mods = []; w.spec.cond = {};
       if ((i + g) % 2) { w.spec.hp = 0.05; w.spec.atk = 0.05; } else { w.spec.hp = 3; w.spec.atk = 3; w.spec.field!.hp = 0.05; }
     }
+    // mystery writs (tower drops): posted as mystery jobs (fixed 5% deposit, a loss returns it whole)
+    for (let g = 0; g < 3; g++) {
+      const w = Q.grantWrit(p, Q.mysteryWrit(p, `eco-m${i}`, g + 1, 'boss', Date.now()));
+      if (!w) continue;
+      if ((i + g) % 2) { w.spec.hp = 0.05; w.spec.atk = 0.05; } else { w.spec.hp = 4; w.spec.atk = 4; if (w.spec.ward) w.spec.ward.hp = 0.05; }
+    }
   };
 }
 
@@ -87,6 +93,11 @@ describe('economy conservation (random operations)', () => {
     const count: Record<string, number> = {};
     const okc: Record<string, number> = {};
     const did = (op: string, ok: boolean) => { count[op] = (count[op] ?? 0) + 1; if (ok) okc[op] = (okc[op] ?? 0) + 1; };
+    // a wage (now and then under the rank's minimum: refused), any deposit level, sometimes requirements
+    const postArgs = (writId: string) => ({
+      writId, wage: r.chance(0.1) ? r.int(1, 400) : r.int(400, 5000), deposit: pick([5, 25, 50, 100]),
+      ...(r.chance(0.3) ? { minFloor: r.int(0, 30), minJobs: pick([0, 3]), minRate: pick([0, 50]), allowNew: r.chance(0.7) } : {}),
+    });
     const openIds = (table: string, col?: string, me?: string) => s.db.prepare(`SELECT id FROM ${table} WHERE status = 'open'${col ? ` AND ${col} = ?` : ''}`).pluck().all(...(col ? [me] : [])) as number[];
 
     for (let step = 0; step < STEPS; step++) {
@@ -146,10 +157,11 @@ describe('economy conservation (random operations)', () => {
         const sub = r.int(0, 5);
         if (sub === 5) {
           // the whole flow in one go: a posts, another takes, fights to the end
-          const w = Q.questSave(p).held.find(x => x.status === 'accepted' && x.owner === p.seed);
+          const own = Q.questSave(p).held.filter(x => x.status === 'accepted' && x.owner === p.seed);
+          const w = own.length ? pick(own) : undefined;
           const m = pick(acc.filter(x => x !== a));
           if (w) {
-            const post = await a.cmd('hirePost', { writId: w.id, wage: r.int(1, 5000) });
+            const post = await a.cmd('hirePost', postArgs(w.id));
             did('hire post', post.body.ok);
             const take = post.body.ok ? await m.cmd('hireTake', { id: post.body.ret.job }) : undefined;
             if (take) did('hire take', take.body.ok);
@@ -162,15 +174,17 @@ describe('economy conservation (random operations)', () => {
             }
           }
         } else if (sub === 0) {
-          const w = Q.questSave(p).held.find(x => x.status === 'accepted' && x.owner === p.seed);
-          if (w) did('hire post', (await a.cmd('hirePost', { writId: w.id, wage: r.int(1, 5000) })).body.ok);
+          const own = Q.questSave(p).held.filter(x => x.status === 'accepted' && x.owner === p.seed);
+          const w = own.length ? pick(own) : undefined;
+          if (w) did('hire post', (await a.cmd('hirePost', postArgs(w.id))).body.ok);
         } else if (sub === 1 || sub === 2) {
           if (sub === 1) {
             const ids = s.db.prepare("SELECT id FROM hire_jobs WHERE status = 'open' AND owner != ?").pluck().all(a.accountId) as number[];
             if (ids.length) did('hire take', (await a.cmd('hireTake', { id: pick(ids) })).body.ok);
           }
           const j = s.db.prepare("SELECT id FROM hire_jobs WHERE status = 'taken' AND fighter = ?").pluck().get(a.accountId) as number | undefined;
-          if (j && (sub === 2 || r.chance(0.7))) {
+          if (j && r.chance(0.15)) did('hire abandon', (await a.cmd('hireAbandon', { id: j })).body.ok);
+          else if (j && (sub === 2 || r.chance(0.7))) {
             const st = await a.cmd('hireStart', { id: j, sheet: a.server().formation });
             did('hire start', st.body.ok);
             if (st.body.ok && r.chance(0.85)) {
@@ -204,6 +218,10 @@ describe('economy conservation (random operations)', () => {
         // the daily caps and hourly rates would soon refuse everything: move recorded activity a couple of days back
         s.db.exec(`UPDATE econ_flows SET ts = ts - 172800000; UPDATE market_trades SET ts = ts - 172800000;
           UPDATE market_listings SET created_at = created_at - 7200000; UPDATE market_orders SET created_at = created_at - 7200000`);
+        // the hire cooldowns too (events written by housekeeping carry its later clock)
+        s.db.prepare('UPDATE hire_events SET ts = MIN(ts, ?) - 172800000').run(Date.now());
+        // now and then an account's Gold-in room nearly used up: deposit Gold to it overflows to the sink
+        if (r.chance(0.3)) s.db.prepare("INSERT INTO econ_flows (ts, kind, ref, payer, payee, gold) VALUES (?, 'listing', 0, 'x', ?, ?)").run(Date.now(), pick(acc).accountId, 19_900);
       }
       if (step % 250 === 249) {
         const b = books(s.db);
@@ -225,8 +243,14 @@ describe('economy conservation (random operations)', () => {
     expect(acc.map(a => a.server().roster.map(k => k.uuid).sort().join())).toEqual(knights0);
     expect(acc.map(a => [a.server().res.shards, a.server().res.crystals].join())).toEqual(summon0);
     // the run really exercised the paths (successful operations of each kind)
-    for (const op of ['sell item', 'sell stack', 'buy', 'cancel listing', 'order stack', 'fill stack', 'cancel order', 'claim all', 'hire post', 'hire take', 'hire start', 'hire finish', 'hire won', 'hire lost', 'admin mail', 'housekeeping'])
+    for (const op of ['sell item', 'sell stack', 'buy', 'cancel listing', 'order stack', 'fill stack', 'cancel order', 'claim all', 'hire post', 'hire take', 'hire start', 'hire finish', 'hire won', 'hire lost', 'hire abandon', 'admin mail', 'housekeeping'])
       expect(okc[op] ?? 0, op).toBeGreaterThan(0);
+    // the new deposit paths really ran: loss compensations / forfeits to posters, mystery jobs posted and fought
+    const ev = s.db.prepare('SELECT kind, COUNT(*) AS n FROM hire_events GROUP BY kind').all() as { kind: string; n: number }[];
+    console.log('hire events:', JSON.stringify(ev), 'mystery jobs:', s.db.prepare('SELECT status, COUNT(*) AS n FROM hire_jobs WHERE mystery = 1 GROUP BY status').all(),
+      'over-cap sink:', s.db.prepare("SELECT assets FROM sinks WHERE name = 'hire_forfeit_over_cap'").pluck().get());
+    for (const k of ['loss_comp', 'abandon']) expect(ev.find(e => e.kind === k)?.n ?? 0, k).toBeGreaterThan(0);
+    expect((s.db.prepare("SELECT COUNT(*) FROM hire_jobs WHERE mystery = 1 AND status IN ('won', 'lost')").pluck().get() as number)).toBeGreaterThan(0);
     const sinks = s.db.prepare('SELECT name FROM sinks').pluck().all() as string[];
     expect(sinks).toEqual(expect.arrayContaining(['market_fee', 'mail_expired']));
     console.log('economy ops (tried / ok):', JSON.stringify(Object.fromEntries(Object.keys(count).sort().map(k => [k, `${count[k]}/${okc[k] ?? 0}`]))));

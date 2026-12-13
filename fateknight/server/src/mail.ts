@@ -47,7 +47,7 @@ const viewOf = (r: MailRow): MailView => {
   const w = r.writ ? JSON.parse(r.writ) as Writ : undefined;
   return {
     id: r.id, ts: r.ts, kind: r.kind, title: r.title, body: r.body, assets: r.assets ? JSON.parse(r.assets) as Assets : null,
-    writ: w ? { title: w.title, rank: w.rank, attemptsLeft: w.attemptsLeft, expiresAt: w.expiresAt } : null,
+    writ: w ? { title: Q.writTitle(w), rank: Q.writRank(w), attemptsLeft: w.attemptsLeft, expiresAt: w.expiresAt } : null,
     read: !!r.read_at, claimed: !!r.claimed_at, expiresAt: r.expires_at,
   };
 };
@@ -84,7 +84,7 @@ function claimInto(db: DB, account: string, p: Profile, rows: MailRow[], now: nu
     }
     if (r.writ) {
       const w = JSON.parse(r.writ) as Writ;
-      if (!q.held.some(h => h.id === w.id)) { q.held.push(w); writs.push(w.title); }
+      if (!q.held.some(h => h.id === w.id)) { q.held.push(w); writs.push(Q.writTitle(w)); }
     }
     const c = db.prepare('UPDATE mail SET claimed_at = ?, read_at = COALESCE(read_at, ?) WHERE id = ? AND account_id = ? AND claimed_at IS NULL AND expired_at IS NULL').run(now, now, r.id, account);
     if (c.changes !== 1) throw new Error('mail claimed twice');

@@ -15,7 +15,7 @@ const setup = async () => { const s = await makeServer({}, { global: 100_000, cm
 
 const mats = (p: Profile) => { p.res.gold = 200_000; p.res.ore = 500; p.res.oreRare = 20; p.res.oreStar = 10; p.res.smithCharm = 2; };
 const at = (id: string, plus: number) => {
-  const it = ITEMS.rollItem(new RNG.Rng(RNG.seedState(id)), id, 25, 'boss', 'armor', 3);
+  const it = ITEMS.rollItem(new RNG.Rng(RNG.seedState(id)), id, 25, 'boss', 'armor', 0);
   it.plus = plus;
   return it;
 };

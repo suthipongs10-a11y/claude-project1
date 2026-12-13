@@ -36,7 +36,7 @@ import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraini
 import { finishTraining } from '../game/training';
 import { initQuestUi, questDot, setQuestMode, showQuestReport, viewQuests } from './questUi';
 import { STRETCHES } from '../game/stretches';
-import { dropQuestBattle, finishQuest, questSave } from '../game/quests';
+import { dropQuestBattle, finishQuest, MYSTERY, questSave } from '../game/quests';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
 import { initStonesUi, rarityStoneGain, stoneButton, stoneChip, stoneGain } from './stonesUi';
 import { boonRow, initEventUi, nodeArt, nodeHint, showEvent } from './eventUi';
@@ -2374,7 +2374,8 @@ export class App {
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
       farmNote(rep),
       rep.token ? h('div.cyan', {}, `⚔ ได้ตราประลอง +1 (${p.train.tokens}/5) — ใช้ที่ลานฝึก`) : null,
-      ...(rep.writs ?? []).map(w => h('div.gold.q-writline' + (w.tier === 'empire' || w.rank === 'A' || w.rank === 'S' || w.rank === 'SS' ? '.hot' : ''), {}, h('img', { src: `${ART}${w.source.startsWith('drop:') ? 'writ_found' : w.tier === 'empire' ? 'writ_empire' : 'writ_city'}.webp`, alt: '' }),
+      ...(rep.writs ?? []).map(w => w.mystery ? h('div.gold.q-writline.hot.q-mysteryline', {}, h('img', { src: `${ART}writ_found.webp`, alt: '' }),
+        h('span', {}, `พบ${MYSTERY.title}! ${MYSTERY.lore} — อยู่ในแฟ้มภารกิจ (หน้าภารกิจ)`)) : h('div.gold.q-writline' + (w.tier === 'empire' || w.rank === 'A' || w.rank === 'S' || w.rank === 'SS' ? '.hot' : ''), {}, h('img', { src: `${ART}${w.source.startsWith('drop:') ? 'writ_found' : w.tier === 'empire' ? 'writ_empire' : 'writ_city'}.webp`, alt: '' }),
         h('span', {}, `พบใบภารกิจ${w.tier === 'empire' ? 'จักรวรรดิ' : 'เมือง'} ระดับ ${w.rank}: "${w.title}" — อยู่ในแฟ้มภารกิจ (หน้าภารกิจ)`))),
       ...rep.levelUps.map(s => h('div.green', {}, `▲ ${s}`)),
       ...rep.items.map(it => this.itemCard(it)),
