@@ -64262,7 +64262,7 @@
   "file": "sprites/b_new21.webp",
   "cell": 216,
   "pivot": [
-   120,
+   112,
    204
   ],
   "anims": {
@@ -64370,10 +64370,10 @@
  },
  "b_new22": {
   "file": "sprites/b_new22.webp",
-  "cell": 224,
+  "cell": 216,
   "pivot": [
-   122,
-   212
+   101,
+   204
   ],
   "anims": {
    "idle": {
@@ -64482,7 +64482,7 @@
   "file": "sprites/b_new23.webp",
   "cell": 216,
   "pivot": [
-   130,
+   123,
    204
   ],
   "anims": {
@@ -64590,10 +64590,10 @@
  },
  "b_new24": {
   "file": "sprites/b_new24.webp",
-  "cell": 216,
+  "cell": 240,
   "pivot": [
-   126,
-   204
+   120,
+   228
   ],
   "anims": {
    "idle": {
@@ -64700,10 +64700,10 @@
  },
  "b_new25": {
   "file": "sprites/b_new25.webp",
-  "cell": 216,
+  "cell": 248,
   "pivot": [
-   114,
-   204
+   138,
+   236
   ],
   "anims": {
    "idle": {
@@ -64810,10 +64810,10 @@
  },
  "b_new26": {
   "file": "sprites/b_new26.webp",
-  "cell": 224,
+  "cell": 216,
   "pivot": [
-   128,
-   212
+   100,
+   204
   ],
   "anims": {
    "idle": {
@@ -64920,10 +64920,10 @@
  },
  "b_new27": {
   "file": "sprites/b_new27.webp",
-  "cell": 224,
+  "cell": 216,
   "pivot": [
-   118,
-   212
+   111,
+   204
   ],
   "anims": {
    "idle": {
@@ -65032,7 +65032,7 @@
   "file": "sprites/b_new28.webp",
   "cell": 216,
   "pivot": [
-   121,
+   113,
    204
   ],
   "anims": {
@@ -65140,10 +65140,10 @@
  },
  "b_new29": {
   "file": "sprites/b_new29.webp",
-  "cell": 232,
+  "cell": 216,
   "pivot": [
-   126,
-   220
+   116,
+   204
   ],
   "anims": {
    "idle": {
@@ -65250,10 +65250,10 @@
  },
  "b_new30": {
   "file": "sprites/b_new30.webp",
-  "cell": 224,
+  "cell": 216,
   "pivot": [
-   124,
-   212
+   116,
+   204
   ],
   "anims": {
    "idle": {

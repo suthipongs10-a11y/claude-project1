@@ -136,7 +136,7 @@ def cut_parts(sp: np.ndarray, rig: dict):
         f = q.get('fill', 'band')
         if f:
             ys, xs = np.nonzero(q['mask'])
-            reach = max(np.ptp(ys), np.ptp(xs)) if f == 'all' else (f if isinstance(f, int) else max(3, int(0.16 * max(np.ptp(ys), np.ptp(xs)))))
+            reach = max(np.ptp(ys), np.ptp(xs)) if f == 'all' else (f if isinstance(f, int) else min(7, max(3, int(0.16 * max(np.ptp(ys), np.ptp(xs))))))
             near = q['mask']
             if f != 'all':      # only the end next to the joint is painted in
                 jy, jx = q['pivot'][1], q['pivot'][0]
