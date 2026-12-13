@@ -230,10 +230,12 @@ class AudioEngine {
         this.noise(t, 0.15, 0.18 * v, 'bandpass', 900, 2600, { q: 2, a: 0.04 });
         break;
       case 'bow':
+        if (this.sample('bow', t, 0.55 * v, r(0.92, 1.12))) break;
         this.tone('triangle', r(480, 560), 200, t, 0.12, 0.18 * v);
         this.noise(t + 0.02, 0.16, 0.14 * v, 'bandpass', 3000, 1200, { q: 3, a: 0.03 });
         break;
       case 'magic':
+        if (this.sample('magic', t, 0.45 * v, r(0.9, 1.15), 0.3)) break;
         for (let i = 0; i < 3; i++) this.tone('sine', 660 * (1 + i * 0.5), 990 * (1 + i * 0.5), t + i * 0.04, 0.22, 0.07 * v, { verb: 0.8 });
         this.noise(t, 0.25, 0.06 * v, 'bandpass', 4000, 7000, { q: 4, a: 0.05 });
         break;
@@ -244,6 +246,7 @@ class AudioEngine {
         for (let i = 0; i < 4; i++) this.tone('sine', r(180, 320), r(400, 700), t + i * 0.05, 0.06, 0.12 * v);
         break;
       case 'heal':
+        if (this.sample('heal', t, 0.4 * v, 1, 0.2)) break;
         [523, 659, 784].forEach((f, i) => this.tone('triangle', f, f * 1.01, t + i * 0.06, 0.3, 0.07 * v, { a: 0.02, verb: 0.7 }));
         break;
       case 'barrier':
@@ -479,10 +482,10 @@ class AudioEngine {
 }
 
 /** recordings in public/assets/sfx: name -> number of takes (`<name><1..n>.mp3`); sources and licences in fateknight/CREDITS.md */
-const RECORDED: Record<string, number> = { clash: 10, blade: 10, swish: 13, bite: 3 };
+const RECORDED: Record<string, number> = { clash: 10, blade: 10, swish: 13, bite: 3, bow: 1, magic: 2, heal: 8 };
 
 const GAP: Partial<Record<Sfx, number>> = {
-  slash: 0.05, clash: 0.07, hit: 0.045, bite: 0.05, bow: 0.06, magic: 0.08, holy: 0.15, poison: 0.12, heal: 0.12, barrier: 0.15,
+  slash: 0.05, clash: 0.07, hit: 0.045, bite: 0.05, bow: 0.06, magic: 0.08, holy: 0.15, poison: 0.12, heal: 0.3, barrier: 0.15,
   sm_rune: 0.05, sm_flip: 0.025, sm_thunder: 0.08, sm_glint: 0.1,
   miss: 0.08, death: 0.1, boom: 0.12, ultimate: 0.3, telegraph: 0.3, phase: 1, click: 0.03, step: 0.05, crit: 0.06, heavy: 0.07,
 };

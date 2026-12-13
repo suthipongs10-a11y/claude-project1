@@ -8,6 +8,9 @@
 | `blade1..10.mp3` | 20 Sword Sound Effects (Attacks and Clashes) — sword.1..10 | StarNinjas | CC0 1.0 | (หน้าเดียวกัน) |
 | `swish1..13.mp3` | Swishes Sound Pack — swish-1..13 | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack |
 | `bite1..3.mp3` | RPG Sound Pack — NPC/beetle/bite-small*.wav | artisticdude | CC0 1.0 | https://opengameart.org/content/rpg-sound-pack |
+| `bow1.mp3` | Battle Sound Effects — Bow.wav (ชุดนี้ให้เลือกหลายสัญญาอนุญาต เราใช้ตาม CC0) | artisticdude | CC0 1.0 | https://opengameart.org/content/battle-sound-effects |
+| `magic1..2.mp3` | 80 CC0 RPG SFX — spell_01, spell_02 | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |
+| `heal1..8.mp3` | Cure Magic — Cure1..8 (ตัดให้ยาวไม่เกิน 1.4 วินาที พร้อมเฟดท้าย) | Someoneman | CC0 1.0 | https://opengameart.org/content/cure-magic |
 
 การแปลง: ตัดความเงียบหัวท้าย ปรับความดังให้เท่ากัน รวมเป็นโมโน 44.1 kHz แล้วเข้ารหัส MP3 (ffmpeg) ไม่ได้แก้เนื้อเสียง
 
