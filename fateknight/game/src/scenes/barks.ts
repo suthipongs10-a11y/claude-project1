@@ -1,4 +1,5 @@
 import { ENEMIES, MINIONS, ROSTER_SKILL_TH } from '../core/data';
+import { MOB_SKILL_TH } from '../core/mobs';
 
 /** what a big boss's phase brings besides its move, for the phase banner (core/data.ts EnemyDef.phases `leech` /
  *  `call`, HANDOFF 9.8): '' when nothing */
@@ -228,6 +229,8 @@ export const SKILL_TH: Record<string, string> = {
 };
 // the owner's painted bosses, mini bosses and chiefs (core/roster.ts): their move names come with their data
 Object.assign(SKILL_TH, ROSTER_SKILL_TH);
+// the regular foes' family moves (core/mobs.ts)
+Object.assign(SKILL_TH, MOB_SKILL_TH);
 
 export type BarkKey = 'start' | 'attack' | 'guard' | 'heal' | 'thanks' | 'low' | 'kill' | 'allyDown' | 'warn' | 'crit'
   | 'deathsdoor' | 'win' | 'bossTaunt' | 'bossPhase' | 'bossHurt' | 'buff';

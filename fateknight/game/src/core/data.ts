@@ -3,6 +3,7 @@
  * locale keys later. All numbers are baseline hypotheses for playtesting.
  */
 import { buildRoster } from './roster';
+import { MOB_SKILLS } from './mobs';
 export type StatKey = 'STR' | 'VIT' | 'DEF' | 'AGI' | 'INT' | 'WIS' | 'DEX' | 'LUK';
 export type Role = 'DPS' | 'Tank' | 'Support' | 'Control' | 'Summon' | 'Hybrid';
 export type DamageType = 'physical' | 'magic';
@@ -2592,6 +2593,8 @@ export const ENCOUNTERS: EncounterDef[] = [
 // ---- the owner's painted creatures (core/roster.ts, HANDOFF 9.14): bosses, mini bosses, floor chiefs, retinue minions
 const ROSTER = buildRoster(ENRAGE_AT);
 Object.assign(SKILLS, ROSTER.skills);
+// the moves of the regular tower foes (core/mobs.ts, HANDOFF 9.15)
+Object.assign(SKILLS, MOB_SKILLS);
 Object.assign(MINIONS, ROSTER.minions);
 Object.assign(ENEMIES, ROSTER.enemies);
 ENCOUNTERS.push(...ROSTER.encounters);

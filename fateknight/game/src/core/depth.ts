@@ -34,11 +34,14 @@ export const DEPTH_CURVE: [floor: number, hp: number, atk: number, def: number][
  * starting with floors 41-50 (index 0), flat inside the stretch and flat past the last. Fitted with `npm run depth`
  * (owner party, Lv.100, owner gear) on the eighth floor of each stretch so the win rate falls smoothly whatever the zone
  * (the old curve left the hollows hard and the crypt easy): 78 ~98% (a sixth of its HP lost), 98 ~95%, 118 ~87%,
- * 133 ~70%, 148 ~50%, 168 ~25%, 188 ~8%. Bosses keep DEPTH_CURVE and BOSS_DEPTH.
+ * 133 ~70%, 148 ~50%, 168 ~25%, 188 ~8%. Bosses keep DEPTH_CURVE and BOSS_DEPTH. Refitted for the regular-foe skills of
+ * core/mobs.ts (HANDOFF 9.15) together with NORMAL_TILT; blocks 0-2 keep their old effective HP/attack (v^0.76 / v^1.24).
+ *
+ * The tilt of each block between toughness and threat: HP = v / T, attack = v * T (v = NORMAL_BLOCK). 1 keeps the two
+ * equal; a larger T makes the foes squishier and harder-hitting (fewer fights lost to the 150 s limit, more to a wipe).
  */
-/** how the block value splits: HP = v^S, attack = v^(2-S) (a smaller S makes the floors bite harder than they are tanky, fewer time-outs) */
-export const NORMAL_SPLIT = 0.76;
-export const NORMAL_BLOCK: number[] = [1, 1.8, 4.4, 5.2, 3.55, 3.2, 2.5, 2.45, 2.22, 2.03, 1.72, 1.69, 1.29, 1.215, 1.12, 0.97, 1.1, 1.01, 1.01, 1.01];
+export const NORMAL_TILT: number[] = [1, 1.15, 1.43, 1.9, 1.9, 2.0, 1.4, 1.4, 1.4, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5];
+export const NORMAL_BLOCK: number[] = [1, 1.8, 4.4, 4.0, 2.6, 2.45, 2.4, 2.1, 1.95, 1.768, 1.47, 1.391, 1.164, 1.24, 1.058, 1.09, 1.05, 1.0, 1.0, 1.0];
 function curve(floor: number, T: [number, number, number, number][] = DEPTH_CURVE): [number, number, number] {
   if (floor <= T[0][0]) return [T[0][1], T[0][2], T[0][3]];
   for (let i = 1; i < T.length; i++) {
@@ -52,7 +55,7 @@ function curve(floor: number, T: [number, number, number, number][] = DEPTH_CURV
 }
 export function depthScale(floor: number, kind: 'boss' | 'normal' = 'boss'): { hp: number; atk: number; def: number } {
   if (floor <= DEPTH_FROM) return { hp: 1, atk: 1, def: 1 };
-  if (kind === 'normal') { const v = NORMAL_BLOCK[Math.min(NORMAL_BLOCK.length - 1, Math.max(0, Math.floor((floor - 41) / 10)))]; return { hp: Math.pow(v, NORMAL_SPLIT), atk: Math.pow(v, 2 - NORMAL_SPLIT), def: 1 }; }
+  if (kind === 'normal') { const b = Math.min(NORMAL_BLOCK.length - 1, Math.max(0, Math.floor((floor - 41) / 10))), v = NORMAL_BLOCK[b], t = NORMAL_TILT[Math.min(b, NORMAL_TILT.length - 1)]; return { hp: v / t, atk: v * t, def: 1 }; }
   const [hp, atk, def] = curve(floor);
   return { hp, atk, def };
 }

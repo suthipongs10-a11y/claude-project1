@@ -15,7 +15,8 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { cpus } from 'node:os';
 import { writeFileSync } from 'node:fs';
 import { BOSS_WALL, createBattle, emptyBonus, enemyStatFactor, REPEAT, simulate, TUNE, type PartyMember } from '../src/core/battle';
-import { BOSS_DEPTH, CHIEF, CROWD, DEPTH_CURVE, NORMAL_BLOCK, RETINUE_STEPS, WARD_STEPS } from '../src/core/depth';
+import { BOSS_DEPTH, CHIEF, CROWD, DEPTH_CURVE, NORMAL_BLOCK, NORMAL_TILT, RETINUE_STEPS, WARD_STEPS } from '../src/core/depth';
+import { MOB_DEEP, MOB_FAMILIES, MOB_STAGGER, MOB_STEPS } from '../src/core/mobs';
 import { CLASSES, ENCOUNTERS, ENEMIES, MINIONS, type EncounterDef } from '../src/core/data';
 import { rollKnight, type SkillProg } from '../src/core/knight';
 import { Rng, seedState } from '../src/core/rng';
@@ -124,7 +125,7 @@ function applySets(sets: string[]) {
   for (const kv of sets) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
-    let o: Record<string, unknown> = ({ DEPTH_CURVE, NORMAL_BLOCK, CHIEF, CROWD, BOSS_DEPTH, RETINUE_STEPS, WARD_STEPS, BOSS_WALL, REPEAT, TUNE, ENEMY: ENEMIES, MINION: MINIONS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
+    let o: Record<string, unknown> = ({ DEPTH_CURVE, NORMAL_BLOCK, NORMAL_TILT, MOB_DEEP, MOB_FAMILIES, MOB_STEPS, MOB_STAGGER, CHIEF, CROWD, BOSS_DEPTH, RETINUE_STEPS, WARD_STEPS, BOSS_WALL, REPEAT, TUNE, ENEMY: ENEMIES, MINION: MINIONS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
     for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
   }
@@ -144,8 +145,12 @@ function trace(kind: Kind, f: number, level: number, gear: GearSpec | null, tm: 
   const row = (u: (typeof s.units)[number]) => `${u.side}${u.slot} ${u.defId.padEnd(18)} hp ${String(u.maxHp).padStart(7)} patk ${String(u.patk).padStart(5)} matk ${String(u.matk).padStart(5)} arm ${String(u.armor).padStart(4)} res ${String(u.resist).padStart(4)} spd ${u.speed}`;
   console.log(`--- ${kind} floor ${f} tier ${tier} (enemy stat factor x${enemyStatFactor(tier).toFixed(2)})`);
   for (const u of s.units) console.log(row(u));
-  simulate(s, 240);
+  const ev = simulate(s, 240);
   console.log(`result ${s.result} in ${s.time.toFixed(1)} s`);
+  // the moves each foe really made (casts per skill), to see whether a kit is used and how often
+  const casts: Record<string, number> = {};
+  for (const e of ev) if (e.t === 'cast' && e.unit.startsWith('e')) casts[`${e.unit} ${s.units.find(u => u.id === e.unit)!.defId}: ${e.skill}`] = (casts[`${e.unit} ${s.units.find(u => u.id === e.unit)!.defId}: ${e.skill}`] ?? 0) + 1;
+  for (const [k, n] of Object.entries(casts).sort()) console.log(`  cast ${k} x${n}`);
   for (const u of s.units) console.log(`${u.side}${u.slot} ${u.defId.padEnd(18)} dealt ${String(Math.round(u.tally.dmg)).padStart(8)} healed ${String(Math.round(u.tally.heal)).padStart(7)} hp left ${Math.max(0, Math.round(u.hp))}/${u.maxHp} ${u.alive ? '' : 'DEAD'}`);
 }
 async function main() {
