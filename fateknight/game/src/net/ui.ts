@@ -32,11 +32,11 @@ function el(tag: string, attrs: Record<string, unknown> = {}, ...kids: Kid[]): H
 
 export const STATUS_TH: Record<NetStatus, string> = {
   connecting: 'กำลังเชื่อมต่อ…',
-  synced: 'ออนไลน์ • บันทึกแล้ว',
-  pending: 'ออนไลน์ • รอบันทึก',
-  saving: 'ออนไลน์ • กำลังบันทึก…',
-  offline: 'ออฟไลน์',
-  error: 'ออนไลน์ • บันทึกไม่สำเร็จ',
+  synced: 'เซฟในเครื่อง • สำรองแล้ว',
+  pending: 'เซฟในเครื่อง • รอสำรอง',
+  saving: 'เซฟในเครื่อง • กำลังสำรอง…',
+  offline: 'เซฟในเครื่อง • ออฟไลน์',
+  error: 'เซฟในเครื่อง • สำรองไม่สำเร็จ',
 };
 
 let chip: HTMLElement | undefined;
@@ -95,7 +95,7 @@ export function netBadge(host: ModalHost): HTMLElement | null {
   if (!chip) {
     const dot = el('i');
     const label = el('span');
-    chip = el('button.net-chip', { title: 'บันทึกออนไลน์ • แตะเพื่อย้ายเครื่อง', onclick: () => openTransfer(host) }, dot, label);
+    chip = el('button.net-chip', { title: 'เล่นด้วยเซฟในเครื่อง (สำรองขึ้นเซิร์ฟเวอร์) • แตะเพื่อย้ายขึ้นเล่นออนไลน์หรือย้ายเครื่อง', onclick: () => openTransfer(host) }, dot, label);
     const paint = (s: NetStatus) => { chip!.dataset.s = s; label.textContent = STATUS_TH[s]; };
     paint(c.status);
     c.onStatus(paint);

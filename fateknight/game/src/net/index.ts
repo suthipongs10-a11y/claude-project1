@@ -26,6 +26,9 @@ export const ONLINE_PROFILE_KEY = 'fateknight_online_v1';
 /** set while this device's account has an online profile: without a connection the game plays offline instead */
 export const ONLINE_FLAG_KEY = 'fateknight_online_flag';
 
+/** this tab already tried to start a new player online (never loops on a failing server) */
+const AUTO_ONLINE_KEY = 'fateknight_auto_online';
+
 export function apiRoot(): string | undefined {
   const env = import.meta.env?.VITE_API_BASE;
   if (env) return env.replace(/\/+$/, '') + '/api/v1';
@@ -102,6 +105,8 @@ export async function bootCloud(waitMs = 4000): Promise<void> {
       if (localStorage.getItem(ONLINE_FLAG_KEY)) { offlineFallback = true; return; } // never sync the offline save into it
     }
   }
+  // a brand-new player (no save on this device yet) starts straight in online mode, see below
+  const fresh = !localStorage.getItem(PROFILE_KEY);
   const c: Cloud = cloud = new Cloud(api, {
     fetch: (...a) => fetch(...a), storage: localStorage, profileKey: PROFILE_KEY, reload: () => location.reload(),
     // at boot (nothing started yet) reload once by itself; once the game runs, ask with the banner
@@ -113,6 +118,13 @@ export async function bootCloud(waitMs = 4000): Promise<void> {
   addEventListener('pagehide', () => void c.flush());
   addEventListener('online', () => void c.flush());
   await Promise.race([c.boot(), new Promise(r => setTimeout(r, waitMs))]);
+  // New player: no local save, and the account the server just gave (or already had) holds no save either. Start a
+  // server-owned profile at once, so the market, mail, ภาคี and the arena work without the player moving up by hand.
+  // Tried once per tab; on any failure the game carries on with a local save as before.
+  if (fresh && !localStorage.getItem(PROFILE_KEY) && c.status === 'synced' && !sessionStorage.getItem(AUTO_ONLINE_KEY)) {
+    sessionStorage.setItem(AUTO_ONLINE_KEY, '1');
+    if (!(await goOnlineFrom('new'))) return new Promise<void>(() => {}); // the page reloads into online mode
+  }
   c.gameRunning = true; // a slow boot that finishes later must not swap the save under the running game
 }
 
