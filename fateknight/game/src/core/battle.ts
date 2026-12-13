@@ -10,6 +10,7 @@ import { derive, type KnightInstance } from './knight';
 import { skillVariants, scaleDef, lvMul } from './skilltree';
 import { Rng, seedState, type RngState } from './rng';
 import { bossDepth, chiefMul, CROWD, depthScale, retinueFor, wardFor, type Ward } from './depth';
+import { mobKit, MOB_OPEN } from './mobs';
 
 export const DT = 1 / 60;
 export const FIGHT_LIMIT = 150; // seconds
@@ -457,6 +458,11 @@ export interface Unit {
   rebirth?: { hp: number; sec: number; heal: number; skill: string; name: string };
   /** an egg (rebirth): seconds left, no actions, no movement; break it before it hatches into its heal and move */
   egg?: { time: number; heal: number; skill: string; name: string };
+  /** a regular tower foe with a telegraphed move (core/mobs.ts): the stun / fear it lays is short and never chains on one knight,
+   *  as a boss's is (BOSS_CC) */
+  mobCc?: boolean;
+  /** a regular tower foe's cooldown scale by skill id (core/mobs.ts MOB_STEPS): unset = 1 */
+  cdMul?: Record<string, number>;
   /** burning aura (EnemyDef.aura): `t` = seconds to the next pulse */
   aura?: { radius: number; every: number; status: StatusId; turns: number; coef: number; t: number };
   /** skill-tree variants of this knight's skill / ultimate (core/skilltree.ts), keyed by the class skill id;
@@ -938,6 +944,8 @@ export function foeUnit(eid: string, slot: number, floor: number, id = `e${slot}
   const dp = deep ? depthScale(deep, e.boss || bossFight ? 'boss' : 'normal') : NO_DEPTH;
   const ch = deep && e.chief ? chiefMul(deep) : NO_DEPTH;
   const bd = deep && isBigBoss(e) ? bossDepth(deep) : NO_DEPTH;
+  // a regular foe of a tower fight (not a boss fight) fights with its family's moves for the floor (core/mobs.ts)
+  const kit = deep && !e.boss && !e.chief && !bossFight ? mobKit(e.id, e.skills, deep, slot) : undefined;
   const hp = Math.floor(e.hp * fac * TUNE.hpScale * (e.boss ? TUNE.bossHp : TUNE.enemyHp) * rep.hp * dp.hp * ch.hp * bd.hp * pw.hp);
   const atk = Math.floor(e.atk * fac * TUNE.enemyAtk * (e.boss ? TUNE.bossAtk : 1) * rep.atk * dp.atk * ch.atk * bd.atk * pw.atk);
   const armor = Math.floor(e.armor * dp.def * ch.def), resist = Math.floor(e.resist * dp.def * ch.def);
@@ -945,9 +953,12 @@ export function foeUnit(eid: string, slot: number, floor: number, id = `e${slot}
     id, side: 'e', slot, defId: e.id, name: e.chief ? e.nameTh : e.name, sprite: e.sprite, boss: !!e.boss,
     melee: e.range === 'melee', reach: e.range === 'melee' ? (e.boss ? 34 : 24) : 230, bw: e.bodyW ?? (e.boss ? 20 : 10),
     maxHp: hp, hp, patk: atk, matk: atk, armor, resist, speed: e.speed, dex: e.dex, agi: e.agi,
-    basic: e.basic, skills: [...e.skills],
+    basic: e.basic, skills: kit ? [...kit.skills] : [...e.skills],
     ...(e.look ? { look: { ...e.look } } : {}),
-    pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2, i: 0 } : undefined,
+    pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2, i: 0 }
+      : kit?.pattern ? { ...kit.pattern, next: kit.pattern.first, i: 0 } : undefined,
+    ...(kit ? { cdMul: kit.cdMul, ...(kit.pattern ? { mobCc: true } : {}),
+      cd: Object.fromEntries(kit.fresh.map(id => [id, SKILLS[id].cooldown * COOLDOWN_SEC * (kit.cdMul[id] ?? 1) * MOB_OPEN])) } : {}),
     phases: e.phases?.map(x => ({ ...x })), healer: !!e.healer,
     ...(e.twin ? { twin: true } : {}),
     ...(e.rebirth ? { rebirth: { ...e.rebirth } } : {}),
@@ -1927,7 +1938,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
           const pow = e.status === 'doom'
             ? Math.floor(atkFor(s, u, 'physical') * (e.coef ?? 1) * 100 / (100 + (s.dealt ? Math.min(t.armor, CAPS.def) : t.armor)))
             : Math.floor(atkFor(s, u, 'physical') * 0.25 * (e.status === 'burn' ? 1 + (u.mod.burnDmg ?? 0) : 1) * (e.coef ?? 1));
-          addStatus(t, e.status, e.turns * (t.side !== u.side ? fall : 1), e.stacks ?? 1, pow, ev, u.boss, s.dealt ? u.side : undefined);
+          addStatus(t, e.status, e.turns * (t.side !== u.side ? fall : 1), e.stacks ?? 1, pow, ev, u.boss || !!u.mobCc, s.dealt ? u.side : undefined);
           // ผนึกเวท (silence): a skill being wound up is lost
           if (e.status === 'silence' && has(t, 'silence') && t.action && !t.action.resolved && t.action.skill !== t.basic && !t.action.pattern) {
             t.action = undefined; ev.push({ t: 'interrupt', unit: t.id });
@@ -2280,7 +2291,7 @@ export function startAction(s: BattleState, u: Unit, skillId: string, targets: U
     }
   }
   else if (skillId === u.basic) u.atkCd = atkInterval(u);
-  else if (sk.cooldown > 0) u.cd[skillId] = sk.cooldown * COOLDOWN_SEC * (1 - u.mod.cdr);
+  else if (sk.cooldown > 0) u.cd[skillId] = sk.cooldown * COOLDOWN_SEC * (1 - u.mod.cdr) * (u.cdMul?.[skillId] ?? 1);
   if (isPattern) {
     const area = areaOf(sk);
     ev.push({ t: 'telegraph', unit: u.id, skill: skillId, target: targets[0].id, dur: windup,

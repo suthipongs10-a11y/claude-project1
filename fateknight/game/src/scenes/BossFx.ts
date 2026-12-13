@@ -542,7 +542,7 @@ export class BossFx {
         }
         return true;
       case 'HK_HELLFIRE_RING': case 'PX_SOLAR_FLARE': case 'VL_CRIMSON_NOVA': case 'FA_HALO_OF_RUIN': case 'MD_COIL_LASH': case 'DR_GRAVE_GRASP': case 'BK_GRAVE_QUAKE': case 'BD_TAIL_SLAM':
-      case 'BW_MIREQUAKE': case 'GF_GALE_SLAM': case 'BM_MAGMA_SLAM': case 'MD_FROST_COIL': case 'FA_THUNDER_PILLAR': case 'BD_BLACKFIRE_NOVA': case 'E_CHIEF_SLAM': {
+      case 'BW_MIREQUAKE': case 'GF_GALE_SLAM': case 'BM_MAGMA_SLAM': case 'MD_FROST_COIL': case 'FA_THUNDER_PILLAR': case 'BD_BLACKFIRE_NOVA': case 'E_CHIEF_SLAM': case 'MS_QUAKE_STOMP': {
         const r = skill === 'BD_TAIL_SLAM' ? 115 : skill === 'DR_GRAVE_GRASP' || skill === 'BK_GRAVE_QUAKE' || skill === 'FA_HALO_OF_RUIN' ? 105 : 100;
         this.ring(c.x, c.y, r + 10, (r + 10) / 1.6, p.a, 420);
         this.xpop('shock', c.x, c.y, (r + 10) * 2, p.a, 420, { sy: 1 / 1.6, depth: FLOOR + 1, from: 0.2 });
@@ -552,7 +552,7 @@ export class BossFx {
         if (skill === 'VL_CRIMSON_NOVA') for (const t of ts) this.drain(t, c, p.a, 3);
         if (skill === 'MD_COIL_LASH') this.xpop('crescent', c.x, c.y - 10, 150, p.a, 340, { sy: 0.5, spin: c.face * 2.4 });
         if (skill === 'DR_GRAVE_GRASP') for (const t of ts) this.sprout('spear', t.x, t.y, 12, 5, 3, p.a, 0, 300, 1.6);
-        if (skill === 'BK_GRAVE_QUAKE' || skill === 'BD_TAIL_SLAM' || skill === 'BW_MIREQUAKE' || skill === 'BM_MAGMA_SLAM' || skill === 'E_CHIEF_SLAM') { this.xpop('crack', c.x, c.y, 170, p.b, 520, { sy: 0.4, depth: FLOOR + 0.8, from: 0.5 }); this.chips(c.x + c.face * 30, c.y, 0x8a7a6a, 8, 'chip'); }
+        if (skill === 'BK_GRAVE_QUAKE' || skill === 'BD_TAIL_SLAM' || skill === 'BW_MIREQUAKE' || skill === 'BM_MAGMA_SLAM' || skill === 'E_CHIEF_SLAM' || skill === 'MS_QUAKE_STOMP') { this.xpop('crack', c.x, c.y, 170, p.b, 520, { sy: 0.4, depth: FLOOR + 0.8, from: 0.5 }); this.chips(c.x + c.face * 30, c.y, 0x8a7a6a, 8, 'chip'); }
         for (const t of ts) this.xpop('ring', t.x, t.y, 34, p.b, 300, { sy: 0.4, depth: FLOOR + 1 });
         return true;
       }

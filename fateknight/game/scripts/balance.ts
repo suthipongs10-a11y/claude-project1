@@ -52,6 +52,7 @@ import { applyAwakening } from '../src/core/awakening';
 import { createSpar, sparWinner } from '../src/core/spar';
 import { stretchOf } from '../src/game/stretches';
 import { depthEncounter } from '../src/game/depth';
+import { MOB_DEEP, MOB_FAMILIES, MOB_STEPS } from '../src/core/mobs';
 import { stageEncounter, TRIAL_STAGES, trialFamilies } from '../src/core/trials';
 import { branchesAt, hasTree, TREE_NODES, type SkillProg } from '../src/core/skilltree';
 import * as ITEMS from '../src/core/items';
@@ -241,7 +242,7 @@ function applySets(sets: string[]) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
     if (parts[0] === 'TREE') { (TREE_NODES[parts[1]] ??= {})[parts[2] as 's3'] = v.split('/') as [string, string]; continue; }
-    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS, CLASS: CLASSES, TIER: ITEMS.TIER_CURVE, CRE: CREATURE_RULES, CAPS, MINION: MINIONS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
+    let o: Record<string, unknown> = ({ TUNE, BREAK, FLOOR_SCALE, STONE, TWIN, REPEAT, ENEMY: ENEMIES, SKILL: SKILLS, CLASS: CLASSES, TIER: ITEMS.TIER_CURVE, CRE: CREATURE_RULES, CAPS, MINION: MINIONS, MOB_DEEP, MOB_FAMILIES, MOB_STEPS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
     for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
   }
@@ -527,11 +528,11 @@ async function reportFloors() {
     for (const [l, ids] of Object.entries(st.enc)) for (const enc of ids) {
       const f = base + Number(l);
       rows.push({ key: `${enc}@${f}`, f, enc });
-      specs.push({ key: `${enc}@${f}`, job: { team: { classes: 'nat', level: f, rarity: 'nat' }, enc, floor: f } });
+      specs.push({ key: `${enc}@${f}`, job: { team: { classes: 'nat', level: Math.max(1, Math.round(f * GEAR_LVL)), rarity: 'nat' }, enc, floor: f, tower: true } });
     }
   }
   const m = await batch(specs);
-  console.log('\n## Regular floors (natural mix, level = floor, full HP, no gear)\n\n| floor | encounter | win | ttk |\n|---|---|---|---|');
+  console.log(`\n## Regular floors (natural mix, level = floor x ${GEAR_LVL}, full HP, no gear)\n\n| floor | encounter | win | ttk |\n|---|---|---|---|`);
   for (const r of rows) { const a = m.get(r.key)!; console.log(`| ${r.f} | ${r.enc} | ${pct(a.win)} | ${sec(a.ttk)} |`); }
   OUT.floors = Object.fromEntries(m);
 }
@@ -873,6 +874,7 @@ async function main() {
   const ji = args.indexOf('--json');
   args.forEach((a, i) => { if (a === '--set') SETS.push(args[i + 1]); });
   const li = args.indexOf('--level'); if (li >= 0) LEVEL = Number(args[li + 1]);
+  const gi = args.indexOf('--glvl'); if (gi >= 0) GEAR_LVL = Number(args[gi + 1]);
   const ri = args.indexOf('--rarity'); if (ri >= 0) RARITY = args[ri + 1] === 'nat' ? 'nat' : Number(args[ri + 1]);
   const setVals = new Set(args.filter((_, i) => ['--set', '--level', '--rarity', '--floor', '--fam', '--from', '--cands', '--only', '--l10', '--l40', '--codes', '--fk', '--glvl', '--gq'].includes(args[i - 1])));
   const what = args.find(a => !a.startsWith('--') && !setVals.has(a) && !(ni >= 0 && a === args[ni + 1]) && !(ji >= 0 && a === args[ji + 1])) ?? 'ref';
@@ -894,7 +896,6 @@ async function main() {
   if (all || what === 'control') { const ci = args.indexOf('--cands'); if (ci >= 0) CANDS = args[ci + 1].split(','); await reportControl(); }
   if (all || what === 'deep') await reportDeep();
   if (all || what === 'gear') {
-    const gi = args.indexOf('--glvl'); if (gi >= 0) GEAR_LVL = Number(args[gi + 1]);
     const qi = args.indexOf('--gq'); if (qi >= 0) GEAR_Q = args[qi + 1].split(':').map(Number);
     await reportGear();
   }
