@@ -235,7 +235,7 @@ export function pvpLines(classId: string): string[] {
   if (sks.some(sk => sk?.effects.some(e => e.kind === 'energy')) && PVP_RULES.spill) out.push(`พลังท่าไม้ตายที่ให้เพื่อนแต่ล้นเกจ กลายเป็นโล่ ${+(100 * PVP_RULES.spill).toFixed(1)}% ของ HP ต่อแต้มที่ล้น`);
   if (PVP_KIT[classId]) out.push('สกิลปรับเฉพาะ PvP: ' + Object.keys(PVP_KIT[classId]).map(id => SKILLS[id]?.name ?? id).join(', ') + ' (ดูหน้ากติกาสมดุล)');
   const mt = PVP_MODE_TUNE[classId];
-  if (mt) out.push(`ค่าปรับตามสนาม: เลน ${mt[0] > 0 ? '+' : ''}${pc(mt[0])} ลานประลอง/ตะลุมบอน/กิลด์ ${mt[1] > 0 ? '+' : ''}${pc(mt[1])}`);
+  if (mt) out.push(`ค่าปรับตามสนาม: เลน ${mt[0] > 0 ? '+' : ''}${pc(mt[0])} ลานประลอง/ตะลุมบอน/ภาคี ${mt[1] > 0 ? '+' : ''}${pc(mt[1])}`);
   const t = k.tune, sg = (x: number) => `${x > 0 ? '+' : ''}${pc(x)}`;
   const gr = pvpGrowthOf(classId);
   if (gr) out.push(`การเติบโตของสกิล PvP ${sg(gr)}: ส่วนที่สกิลและท่าไม้ตายแรงขึ้นจากระดับหายากและเลเวลสกิล ${gr > 0 ? 'มากขึ้น' : 'น้อยลง'} ${pc(Math.abs(gr))} (HP และค่าพลังไม่เปลี่ยน)`);

@@ -1,5 +1,5 @@
 /**
- * กิลด์ (guilds) and ศึกชิงปราสาท (the castle war). Pure rules shared by the server (server/src/guild.ts, the only place
+ * ภาคี (guilds) and ศึกชิงปราสาท (the castle war). Pure rules shared by the server (server/src/guild.ts, the only place
  * real guilds and wars exist: they are online only) and the client (ui/guildUi.ts: the screens, and the offline
  * practice war). Docs: docs/GUILD_TH.md.
  *
@@ -29,7 +29,7 @@ import { Rng, seedState } from './rng';
 
 // ------------------------------------------------------------------ guilds
 export const GUILD = {
-  th: 'กิลด์',
+  th: 'ภาคี',
   name: { min: 3, max: 16 },
   tag: { min: 2, max: 4 },
   /** founding a guild: gold (about 2-3 climbs' worth of tower gold around floors 10-15) and the highest floor reached */
@@ -46,7 +46,7 @@ export const GUILD = {
   chat: { maxLen: 160, gapMs: 3000, per5min: 20, keep: 200 },
 };
 export type GuildRole = 'leader' | 'officer' | 'member';
-export const ROLE_TH: Record<GuildRole, string> = { leader: 'หัวหน้ากิลด์', officer: 'รองหัวหน้า', member: 'สมาชิก' };
+export const ROLE_TH: Record<GuildRole, string> = { leader: 'หัวหน้าภาคี', officer: 'รองหัวหน้า', member: 'สมาชิก' };
 
 /** emblem palette: crest shapes x field colours x trim colours (indexes are what is stored) */
 export const EMBLEM_CRESTS: Crest[] = ['lion', 'eagle', 'sword', 'tower', 'sun', 'moon', 'star', 'crown', 'key', 'axe', 'wave', 'flame'];
@@ -66,9 +66,9 @@ export const emblemHouse = (e: Emblem): House => ({ c1: EMBLEM_FIELDS[e.c1] ?? E
 export function nameShape(raw: string): string | undefined {
   const n = raw.normalize('NFC').replace(/\s+/g, ' ').trim();
   const len = [...n].length;
-  if (len < GUILD.name.min || len > GUILD.name.max) return `ชื่อกิลด์ ${GUILD.name.min}-${GUILD.name.max} ตัวอักษร`;
-  if (!/^[\p{L}\p{M}\p{N} ._-]+$/u.test(n)) return 'ชื่อกิลด์ใช้ได้เฉพาะตัวอักษร ตัวเลข เว้นวรรค . _ -';
-  if (!/[\p{L}]/u.test(n)) return 'ชื่อกิลด์ต้องมีตัวอักษร';
+  if (len < GUILD.name.min || len > GUILD.name.max) return `ชื่อภาคี ${GUILD.name.min}-${GUILD.name.max} ตัวอักษร`;
+  if (!/^[\p{L}\p{M}\p{N} ._-]+$/u.test(n)) return 'ชื่อภาคีใช้ได้เฉพาะตัวอักษร ตัวเลข เว้นวรรค . _ -';
+  if (!/[\p{L}]/u.test(n)) return 'ชื่อภาคีต้องมีตัวอักษร';
   return undefined;
 }
 export const nameKey = (n: string) => n.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -364,7 +364,7 @@ export function warMatchInit(d: WarDraw, b: WarBattle, mineGid?: number, youPub?
 export function roundName(R: number, r: number): string {
   if (r >= R) return 'ศึกป้องกันปราสาท';
   const left = R - r;
-  return left === 1 ? 'รอบชิงชนะเลิศ' : left === 2 ? 'รอบรองชนะเลิศ' : `รอบ ${2 ** left} กิลด์`;
+  return left === 1 ? 'รอบชิงชนะเลิศ' : left === 2 ? 'รอบรองชนะเลิศ' : `รอบ ${2 ** left} ภาคี`;
 }
 
 // ------------------------------------------------------------------ the practice war (offline and online: nothing is saved)
@@ -382,7 +382,7 @@ export function practiceMatch(mine: { name: string; snap: ArenaSnap }, k: number
   const team = (key: string, mult: number, nm: string) => { const b = botAtPower(`${seedKey}|pw|${k}|${key}`, p * mult); return { name: nm, power: b.snap.power, snap: b.snap }; };
   const em = (): Emblem => ({ s: Math.floor(r.next() * EMBLEM_CRESTS.length), c1: Math.floor(r.next() * EMBLEM_FIELDS.length), c2: Math.floor(r.next() * EMBLEM_TRIMS.length) });
   return {
-    title: 'ศึกซ้อม (ไม่มีรางวัล)', sub: 'ทีมคุณ + พันธมิตร 2 ทีม ปะทะกิลด์จำลอง', seed: `${seedKey}|practice|${k}`, practice: true,
+    title: 'ศึกซ้อม (ไม่มีรางวัล)', sub: 'ทีมคุณ + พันธมิตร 2 ทีม ปะทะภาคีจำลอง', seed: `${seedKey}|practice|${k}`, practice: true,
     a: { name: PRACTICE_NAMES[ia], tag: PRACTICE_TAGS[ia], emblem: em(), mine: true, squads: [
       { name: mine.name, power: mine.snap.power, snap: mine.snap, you: true }, team('a1', 1, 'พันธมิตร 1'), team('a2', 1, 'พันธมิตร 2')] },
     b: { name: PRACTICE_NAMES[ib], tag: PRACTICE_TAGS[ib], emblem: em(), squads: [team('b0', 1.1, 'ทัพหน้า'), team('b1', 1, 'ทัพกลาง'), team('b2', 0.9, 'ทัพหลัง')] },
@@ -391,5 +391,5 @@ export function practiceMatch(mine: { name: string; snap: ArenaSnap }, k: number
 /** generated war teams (tests, tester tools): a guild of `n` teams around `rating` */
 export function botGuild(key: string, gid: number, n: number, rating: number): WarGuild {
   const teams = Array.from({ length: n }, (_, i) => { const snap = botSnap(`${key}|${i}`, rating); return { pub: `b:${gid}:${i}`, name: `ทีม ${i + 1}`, power: snap.power, snap }; });
-  return { gid, name: `กิลด์ ${gid}`, tag: `G${gid}`.slice(0, 4), emblem: { s: gid % 12, c1: gid % 12, c2: gid % 8 }, power: guildPower(teams), teams };
+  return { gid, name: `ภาคี ${gid}`, tag: `G${gid}`.slice(0, 4), emblem: { s: gid % 12, c1: gid % 12, c2: gid % 8 }, power: guildPower(teams), teams };
 }

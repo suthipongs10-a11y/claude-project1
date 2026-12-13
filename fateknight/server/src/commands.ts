@@ -219,7 +219,7 @@ export const COMMANDS: Record<string, CmdDef> = {
   ...BRAWL_COMMANDS,
   // กวาดชั้น (src/sweep.ts): a whole cleared block, every fight run by the server
   ...SWEEP_COMMANDS,
-  // กิลด์ and ศึกชิงปราสาท (src/guild.ts)
+  // ภาคี and ศึกชิงปราสาท (src/guild.ts)
   ...GUILD_COMMANDS,
   // กล่องจดหมาย (src/mail.ts)
   ...MAIL_COMMANDS,

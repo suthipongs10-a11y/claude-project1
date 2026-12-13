@@ -1,5 +1,5 @@
 /**
- * กิลด์ and ศึกชิงปราสาท online (src/guild.ts, rules in game/src/core/guildWar.ts) through the real command engine with a
+ * ภาคี and ศึกชิงปราสาท online (src/guild.ts, rules in game/src/core/guildWar.ts) through the real command engine with a
  * controllable clock: founding (gold, floor, name filter, uniqueness), every command's permission matrix, requests,
  * the leave cooldown, leader succession, bans, and the war: sign-up -> lock (snapshots) -> bracket -> castle battle ->
  * castle changes hands -> stipend -> the next war, with the edge cases (no / one guild, byes, members gone after the
@@ -54,7 +54,7 @@ type Pl = ReturnType<W['join']>;
 async function guild(w: W, tag: string, n: number, floor = 20): Promise<Pl[]> {
   const ps = Array.from({ length: n }, (_, i) => w.join(`${tag}${i % 3}`, floor));
   w.at(w.now + 1);
-  const r = await ps[0].cmd('guildCreate', { name: `กิลด์ ${tag}`, tag, emblem, open: true });
+  const r = await ps[0].cmd('guildCreate', { name: `ภาคี ${tag}`, tag, emblem, open: true });
   expect(r.ret.msg ?? r.msg).toContain(tag);
   const gid = r.ret.view!.guild!.gid;
   for (const p of ps.slice(1)) { w.at(w.now + 1); expect((await p.cmd('guildJoin', { gid })).ok).toBe(true); }
@@ -77,7 +77,7 @@ describe('guilds', () => {
     expect(checkName('a'.repeat(17)).ok).toBe(false);
     expect(checkName('อัศวินทอง').ok).toBe(true);
     expect(checkName('Knights of Dawn').ok).toBe(true);
-    expect(checkName('กิลด์เหี้ยม').ok).toBe(false); // a masked word inside
+    expect(checkName('ภาคีเหี้ยม').ok).toBe(false); // a masked word inside
     expect(checkName('fuck squad').ok).toBe(false);
     expect(checkName('<b>bold</b>').ok).toBe(false);
     expect(checkName('🔥🔥🔥').ok).toBe(false);
@@ -90,12 +90,12 @@ describe('guilds', () => {
     const w = world();
     const a = w.join('a'), b = w.join('b'), c = w.join('c');
     expect((await a.cmd('guildCreate', { name: 'Dawn Riders', tag: 'DAWN', emblem, open: false })).ok).toBe(true);
-    expect((await b.cmd('guildCreate', { name: 'dawn  riders', tag: 'DR', emblem, open: false })).ret.msg).toBe('ชื่อกิลด์นี้มีผู้ใช้แล้ว');
+    expect((await b.cmd('guildCreate', { name: 'dawn  riders', tag: 'DR', emblem, open: false })).ret.msg).toBe('ชื่อภาคีนี้มีผู้ใช้แล้ว');
     expect((await b.cmd('guildCreate', { name: 'Dusk Riders', tag: 'dawn', emblem, open: false })).ret.msg).toBe('ตราย่อนี้มีผู้ใช้แล้ว');
     expect((await b.cmd('guildCreate', { name: 'Dusk Riders', tag: 'DUSK', emblem: { s: 99, c1: 0, c2: 0 }, open: false })).error).toBe('bad_args');
     expect((await b.cmd('guildCreate', { name: 'Dusk Riders', tag: 'DUSK', emblem, open: false })).ok).toBe(true);
     // one guild per account
-    expect((await a.cmd('guildCreate', { name: 'Second', tag: 'SEC', emblem, open: false })).ret.msg).toBe('อยู่ในกิลด์อยู่แล้ว');
+    expect((await a.cmd('guildCreate', { name: 'Second', tag: 'SEC', emblem, open: false })).ret.msg).toBe('อยู่ในภาคีอยู่แล้ว');
     // a disbanded guild's name is free again
     await b.cmd('guildLeave');
     w.at(w.now + 25 * H);
@@ -151,8 +151,8 @@ describe('guilds', () => {
     // promote / demote / transfer / disband: leader only
     expect((await O.cmd('guildRole', { pub: Mb.pub(), role: 'officer' })).ok).toBe(false);
     expect((await O.cmd('guildTransfer', { pub: Mb.pub() })).ok).toBe(false);
-    expect((await O.cmd('guildDisband', { confirm: 'กิลด์ PM' })).ok).toBe(false);
-    expect((await Mb.cmd('guildDisband', { confirm: 'กิลด์ PM' })).ok).toBe(false);
+    expect((await O.cmd('guildDisband', { confirm: 'ภาคี PM' })).ok).toBe(false);
+    expect((await Mb.cmd('guildDisband', { confirm: 'ภาคี PM' })).ok).toBe(false);
     // requests: officers and the leader answer; members cannot
     await L.cmd('guildSettings', { open: false });
     const app = w.join('applicant');
@@ -170,7 +170,7 @@ describe('guilds', () => {
     expect((await Mb.cmd('guildLeave')).ret.msg).toMatch(/โอนตำแหน่ง/);
     // disband with members needs the name typed
     expect((await Mb.cmd('guildDisband', { confirm: 'wrong' })).ok).toBe(false);
-    expect((await Mb.cmd('guildDisband', { confirm: 'กิลด์ pm' })).ok).toBe(true);
+    expect((await Mb.cmd('guildDisband', { confirm: 'ภาคี pm' })).ok).toBe(true);
     expect((await L.cmd('guildHome')).ret.view!.guild).toBeUndefined();
   }, 60_000);
 
@@ -196,12 +196,12 @@ describe('guilds', () => {
     const other = await guild(w, 'OT', 1);
     const og = await gidOf(other[0]);
     expect((await A.cmd('guildLeave')).ok).toBe(true);
-    expect((await A.cmd('guildJoin', { gid: og })).ret.msg).toMatch(/เพิ่งออกจากกิลด์/);
-    expect((await A.cmd('guildCreate', { name: 'New Start', tag: 'NEW', emblem, open: true })).ret.msg).toMatch(/เพิ่งออกจากกิลด์/);
+    expect((await A.cmd('guildJoin', { gid: og })).ret.msg).toMatch(/เพิ่งออกจากภาคี/);
+    expect((await A.cmd('guildCreate', { name: 'New Start', tag: 'NEW', emblem, open: true })).ret.msg).toMatch(/เพิ่งออกจากภาคี/);
     w.at(w.now + 24 * H + MIN);
     expect((await A.cmd('guildJoin', { gid: og })).ok).toBe(true);
     expect((await other[0].cmd('guildKick', { pub: A.pub() })).ok).toBe(true);
-    expect((await A.cmd('guildJoin', { gid: await gidOf(L) })).ret.msg).toMatch(/เพิ่งออกจากกิลด์/);
+    expect((await A.cmd('guildJoin', { gid: await gidOf(L) })).ret.msg).toMatch(/เพิ่งออกจากภาคี/);
   }, 60_000);
 
   it('a leader unseen 14 days hands over to the most senior active officer, else member', async () => {
@@ -272,7 +272,7 @@ describe('the castle war', () => {
     for (const p of all) expect((await p.cmd('warRegister', { sheet: p.sheet() })).ok).toBe(true);
     // re-registering replaces (no new row); an outsider cannot register
     expect((await g1[0].cmd('warRegister', { sheet: g1[0].sheet() })).ret.msg).toMatch(/เปลี่ยนทีม/);
-    expect((await w.join('nobody').cmd('warRegister', { sheet: g1[0].sheet() })).ret.msg).toMatch(/ต้องอยู่ในกิลด์/);
+    expect((await w.join('nobody').cmd('warRegister', { sheet: g1[0].sheet() })).ret.msg).toMatch(/ต้องอยู่ในภาคี/);
     let v = (await g1[0].cmd('guildHome')).ret.view!;
     expect(v.war.state).toBe('open');
     expect(v.war.qualified).toBe(3); // DDD has 2 teams: not enough

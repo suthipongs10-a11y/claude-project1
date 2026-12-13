@@ -1,4 +1,4 @@
-/* กิลด์ & ศึกชิงปราสาท (ui/guildUi.ts): the arena form, the bracket, the chat, the castle banner at the tower front */
+/* ภาคี & ศึกชิงปราสาท (ui/guildUi.ts): the arena form, the bracket, the chat, the castle banner at the tower front */
 .gd { display: grid; gap: 8px; }
 .gd > .ar-tabs { flex-wrap: wrap; }
 .gd-em { display: inline-block; vertical-align: middle; flex: none; }

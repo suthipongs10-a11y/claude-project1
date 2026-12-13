@@ -1,5 +1,5 @@
 /**
- * กิลด์ and ศึกชิงปราสาท online (rules and numbers: game/src/core/guildWar.ts; docs/GUILD_TH.md). Guilds exist only here.
+ * ภาคี and ศึกชิงปราสาท online (rules and numbers: game/src/core/guildWar.ts; docs/GUILD_TH.md). Guilds exist only here.
  * Migration 9: guilds, members, join requests, leave cooldowns, the guild log, the war (entries, draws, battles, dues),
  * the castle and its hall, stipends, the guild chat.
  *
@@ -115,7 +115,7 @@ function disbandRow(db: DB, gid: number, now: number, why: string) {
   if (c?.guild_id === gid) {
     db.prepare("UPDATE guild_castle SET guild_id = NULL, since = ?, how = 'vacant' WHERE id = 1").run(now);
     const g = guildRow(db, gid);
-    if (g) postSystem(db, `🏰 กิลด์ ${g.name} [${g.tag}] ถูกยุบ — ปราสาทว่างลง`, now);
+    if (g) postSystem(db, `🏰 ภาคี ${g.name} [${g.tag}] ถูกยุบ — ปราสาทว่างลง`, now);
   }
   log(db, gid, 'disband', null, { why }, now);
 }
@@ -190,7 +190,7 @@ export function warLock(db: DB, wid: number, now: number): boolean {
       const mem = memberOf(db, e.account_id);
       let why: string | undefined;
       let snap: ArenaSnap | undefined;
-      if (!g || !mem || mem.guild_id !== e.guild_id) why = 'ไม่ได้อยู่ในกิลด์นี้ตอนปิดรับสมัคร';
+      if (!g || !mem || mem.guild_id !== e.guild_id) why = 'ไม่ได้อยู่ในภาคีนี้ตอนปิดรับสมัคร';
       else {
         const row = loadRow(db, e.account_id);
         if (!row) why = 'ไม่มีโปรไฟล์';
@@ -278,9 +278,9 @@ export function warSettle(db: DB, wid: number, now: number): boolean {
         db.prepare('INSERT OR IGNORE INTO guild_castle_hall (wid, guild_id, name, tag, emblem, at, how) VALUES (?, ?, ?, ?, ?, ?, ?)').run(wid, gid, g.name, g.tag, g.emblem, m.endAt, how);
         if (how === 'taken' || how === 'walkover') db.prepare('UPDATE guilds SET castles = castles + 1 WHERE id = ?').run(gid);
         if (now - m.endAt < WAR.heraldHours * H) {
-          postSystem(db, how === 'held' ? `🏰 กิลด์ ${g.name} [${g.tag}] ป้องกันปราสาทไว้ได้ใน${WAR.th}!`
-            : how === 'kept' ? `🏰 ${WAR.th}: ไม่มีผู้ท้าชิง — กิลด์ ${g.name} [${g.tag}] ครองปราสาทต่อ`
-            : how === 'walkover' ? `🏰 กิลด์ ${g.name} [${g.tag}] ยึดปราสาทที่ว่างอยู่โดยไม่มีผู้ท้าชิง` : `🏰 กิลด์ ${g.name} [${g.tag}] ยึดปราสาทได้ใน${WAR.th}! ธงของกิลด์โบกสะบัดหน้าหอคอยแล้ว`, now);
+          postSystem(db, how === 'held' ? `🏰 ภาคี ${g.name} [${g.tag}] ป้องกันปราสาทไว้ได้ใน${WAR.th}!`
+            : how === 'kept' ? `🏰 ${WAR.th}: ไม่มีผู้ท้าชิง — ภาคี ${g.name} [${g.tag}] ครองปราสาทต่อ`
+            : how === 'walkover' ? `🏰 ภาคี ${g.name} [${g.tag}] ยึดปราสาทที่ว่างอยู่โดยไม่มีผู้ท้าชิง` : `🏰 ภาคี ${g.name} [${g.tag}] ยึดปราสาทได้ใน${WAR.th}! ธงของภาคีโบกสะบัดหน้าหอคอยแล้ว`, now);
         }
       } else if (now - m.endAt < WAR.heraldHours * H && before?.guild_id) postSystem(db, `🏰 ${WAR.th}: ปราสาทว่างลง`, now);
     }
@@ -430,7 +430,7 @@ function warCard(db: DB, wid: number, now: number, mine?: MemberRow, myPub?: str
 export function guildViewOf(db: DB, account: string, p: Profile, now: number): GW.GuildView {
   const mem = memberOf(db, account);
   const cd = cooldownOf(db, account, now);
-  const why = p.stats.highestFloor < GUILD.minFloor ? `ตั้งหรือเข้ากิลด์ได้เมื่อผ่านหอคอยชั้น ${GUILD.minFloor}` : cd ? 'เพิ่งออกจากกิลด์ — รอครบ 24 ชั่วโมงก่อน' : undefined;
+  const why = p.stats.highestFloor < GUILD.minFloor ? `ตั้งหรือเข้าภาคีได้เมื่อผ่านหอคอยชั้น ${GUILD.minFloor}` : cd ? 'เพิ่งออกจากภาคี — รอครบ 24 ชั่วโมงก่อน' : undefined;
   const castle = castleView(db);
   const myPub = pubOf(db, account);
   let guild: GW.GuildView['guild'];
@@ -475,15 +475,15 @@ const done = (x: CmdCtx, p: Profile, out: GW.GuildRet, extra?: Pick<GW.GuildView
   ({ ok: true, ret: { ...out, view: { ...guildViewOf(x.db, x.account, p, x.now), ...(extra ?? {}) } } satisfies GW.GuildRet });
 const need = (x: CmdCtx, roles: Role[]): { m: MemberRow } | { err: Outcome } => {
   const m = memberOf(x.db, x.account);
-  if (!m) return { err: no('ยังไม่ได้อยู่ในกิลด์') };
-  if (!roles.includes(m.role)) return { err: no(roles.length === 1 ? 'เฉพาะหัวหน้ากิลด์' : 'เฉพาะหัวหน้าและรองหัวหน้า') };
+  if (!m) return { err: no('ยังไม่ได้อยู่ในภาคี') };
+  if (!roles.includes(m.role)) return { err: no(roles.length === 1 ? 'เฉพาะหัวหน้าภาคี' : 'เฉพาะหัวหน้าและรองหัวหน้า') };
   return { m };
 };
 function joinBlock(db: DB, account: string, p: Profile, now: number): string | undefined {
-  if (p.stats.highestFloor < GUILD.minFloor) return `เข้ากิลด์ได้เมื่อผ่านหอคอยชั้น ${GUILD.minFloor}`;
-  if (memberOf(db, account)) return 'อยู่ในกิลด์อยู่แล้ว';
+  if (p.stats.highestFloor < GUILD.minFloor) return `เข้าภาคีได้เมื่อผ่านหอคอยชั้น ${GUILD.minFloor}`;
+  if (memberOf(db, account)) return 'อยู่ในภาคีอยู่แล้ว';
   const cd = cooldownOf(db, account, now);
-  if (cd) return `เพิ่งออกจากกิลด์ — เข้ากิลด์ใหม่ได้อีก ${Math.ceil((cd - now) / H)} ชั่วโมง`;
+  if (cd) return `เพิ่งออกจากภาคี — เข้าภาคีใหม่ได้อีก ${Math.ceil((cd - now) / H)} ชั่วโมง`;
   return undefined;
 }
 function addMember(db: DB, gid: number, account: string, role: Role, p: Profile | undefined, now: number) {
@@ -525,13 +525,13 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
     run: (p, a: { name: string; tag: string; emblem: GW.Emblem; open: boolean }, x) => {
       const { db, now } = x;
       const why = joinBlock(db, x.account, p, now);
-      if (why) return no(why.replace('เข้ากิลด์ได้', 'ตั้งกิลด์ได้'));
+      if (why) return no(why.replace('เข้าภาคีได้', 'ตั้งภาคีได้'));
       if (p.res.gold < GUILD.createGold) return no(`Gold ไม่พอ (ต้องใช้ ${GUILD.createGold.toLocaleString('en-US')})`);
       const n = checkName(a.name);
       if (!n.ok) return no(n.why);
       const t = checkTag(a.tag);
       if (!t.ok) return no(t.why);
-      if (db.prepare('SELECT 1 FROM guilds WHERE name_key = ?').get(GW.nameKey(n.name))) return no('ชื่อกิลด์นี้มีผู้ใช้แล้ว');
+      if (db.prepare('SELECT 1 FROM guilds WHERE name_key = ?').get(GW.nameKey(n.name))) return no('ชื่อภาคีนี้มีผู้ใช้แล้ว');
       if (db.prepare('SELECT 1 FROM guilds WHERE tag_key = ?').get(t.tag)) return no('ตราย่อนี้มีผู้ใช้แล้ว');
       p.res.gold -= GUILD.createGold;
       const info = db.prepare('INSERT INTO guilds (name, name_key, tag, tag_key, emblem, open, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
@@ -539,7 +539,7 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
       const gid = Number(info.lastInsertRowid);
       addMember(db, gid, x.account, 'leader', p, now);
       log(db, gid, 'create', x.account, { name: n.name, tag: t.tag, gold: GUILD.createGold }, now);
-      return { ...done(x, p, { ok: true, msg: `ก่อตั้งกิลด์ ${n.name} [${t.tag}] แล้ว!` }), note: `guild create #${gid} ${t.tag} gold=-${GUILD.createGold}` };
+      return { ...done(x, p, { ok: true, msg: `ก่อตั้งภาคี ${n.name} [${t.tag}] แล้ว!` }), note: `guild create #${gid} ${t.tag} gold=-${GUILD.createGold}` };
     },
   },
   guildJoin: {
@@ -549,20 +549,20 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
       const why = joinBlock(db, x.account, p, now);
       if (why) return no(why);
       const g = liveGuild(db, a.gid);
-      if (!g) return no('ไม่พบกิลด์นี้');
+      if (!g) return no('ไม่พบภาคีนี้');
       fixLeader(db, g.id, now);
-      if (countMembers(db, g.id) >= GUILD.maxMembers) return no(`กิลด์เต็มแล้ว (${GUILD.maxMembers} คน)`);
-      if (g.open) { addMember(db, g.id, x.account, 'member', p, now); return done(x, p, { ok: true, msg: `เข้าร่วมกิลด์ ${g.name} แล้ว!` }); }
-      if (db.prepare('SELECT 1 FROM guild_requests WHERE guild_id = ? AND account_id = ?').get(g.id, x.account)) return no('ส่งคำขอไปแล้ว — รอหัวหน้ากิลด์ตอบ');
+      if (countMembers(db, g.id) >= GUILD.maxMembers) return no(`ภาคีเต็มแล้ว (${GUILD.maxMembers} คน)`);
+      if (g.open) { addMember(db, g.id, x.account, 'member', p, now); return done(x, p, { ok: true, msg: `เข้าร่วมภาคี ${g.name} แล้ว!` }); }
+      if (db.prepare('SELECT 1 FROM guild_requests WHERE guild_id = ? AND account_id = ?').get(g.id, x.account)) return no('ส่งคำขอไปแล้ว — รอหัวหน้าภาคีตอบ');
       const open = (db.prepare('SELECT COUNT(*) n FROM guild_requests WHERE account_id = ?').get(x.account) as { n: number }).n;
-      if (open >= GUILD.requests.open) return no(`ส่งคำขอค้างไว้ได้ไม่เกิน ${GUILD.requests.open} กิลด์`);
+      if (open >= GUILD.requests.open) return no(`ส่งคำขอค้างไว้ได้ไม่เกิน ${GUILD.requests.open} ภาคี`);
       const hour = (db.prepare("SELECT COUNT(*) n FROM guild_log WHERE kind = 'request' AND account_id = ? AND ts > ?").get(x.account, now - H) as { n: number }).n;
       if (hour >= GUILD.requests.perHour) return no('ส่งคำขอถี่เกินไป ลองใหม่ภายหลัง');
       const waiting = (db.prepare('SELECT COUNT(*) n FROM guild_requests WHERE guild_id = ?').get(g.id) as { n: number }).n;
-      if (waiting >= GUILD.requests.perGuild) return no('กิลด์นี้มีคำขอรออยู่มากแล้ว ลองใหม่ภายหลัง');
+      if (waiting >= GUILD.requests.perGuild) return no('ภาคีนี้มีคำขอรออยู่มากแล้ว ลองใหม่ภายหลัง');
       db.prepare('INSERT INTO guild_requests (guild_id, account_id, at) VALUES (?, ?, ?)').run(g.id, x.account, now);
       log(db, g.id, 'request', x.account, undefined, now);
-      return done(x, p, { ok: true, msg: `ส่งคำขอเข้ากิลด์ ${g.name} แล้ว` });
+      return done(x, p, { ok: true, msg: `ส่งคำขอเข้าภาคี ${g.name} แล้ว` });
     },
   },
   guildCancel: {
@@ -581,29 +581,29 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
       const acc = requesterByPub(db, r.m.guild_id, a.pub);
       if (!acc) return no('ไม่พบคำขอนี้');
       if (!a.accept) { db.prepare('DELETE FROM guild_requests WHERE guild_id = ? AND account_id = ?').run(r.m.guild_id, acc); log(db, r.m.guild_id, 'reject', acc, { by: x.account }, now); return done(x, p, { ok: true, msg: 'ปฏิเสธคำขอแล้ว' }); }
-      if (countMembers(db, r.m.guild_id) >= GUILD.maxMembers) return no(`กิลด์เต็มแล้ว (${GUILD.maxMembers} คน)`);
+      if (countMembers(db, r.m.guild_id) >= GUILD.maxMembers) return no(`ภาคีเต็มแล้ว (${GUILD.maxMembers} คน)`);
       const row = loadRow(db, acc);
       const prof = row ? (JSON.parse(row.data) as Profile) : undefined;
       const why = prof ? joinBlock(db, acc, prof, now) : 'ผู้เล่นนี้ไม่มีโปรไฟล์ออนไลน์';
       if (why) { db.prepare('DELETE FROM guild_requests WHERE guild_id = ? AND account_id = ?').run(r.m.guild_id, acc); return no(`รับไม่ได้: ${why}`); }
       if (db.prepare('SELECT banned FROM accounts WHERE id = ?').pluck().get(acc)) return no('บัญชีนี้ถูกระงับ');
       addMember(db, r.m.guild_id, acc, 'member', prof, now);
-      return done(x, p, { ok: true, msg: `รับ ${nameOf(db, acc)} เข้ากิลด์แล้ว` });
+      return done(x, p, { ok: true, msg: `รับ ${nameOf(db, acc)} เข้าภาคีแล้ว` });
     },
   },
   guildLeave: {
     args: obj({}),
     run: (p, _a, x) => {
       const m = memberOf(x.db, x.account);
-      if (!m) return no('ยังไม่ได้อยู่ในกิลด์');
+      if (!m) return no('ยังไม่ได้อยู่ในภาคี');
       if (m.role === 'leader') {
-        if (countMembers(x.db, m.guild_id) > 1) return no('หัวหน้ากิลด์ต้องโอนตำแหน่งก่อนออก (หรือยุบกิลด์)');
+        if (countMembers(x.db, m.guild_id) > 1) return no('หัวหน้าภาคีต้องโอนตำแหน่งก่อนออก (หรือยุบภาคี)');
         disbandRow(x.db, m.guild_id, x.now, 'leader left alone');
         setCooldown(x.db, x.account, x.now);
-        return done(x, p, { ok: true, msg: 'ออกจากกิลด์และยุบกิลด์แล้ว' });
+        return done(x, p, { ok: true, msg: 'ออกจากภาคีและยุบภาคีแล้ว' });
       }
       removeMember(x.db, m, x.now, 'leave');
-      return done(x, p, { ok: true, msg: `ออกจากกิลด์แล้ว — เข้ากิลด์ใหม่ได้หลัง ${GUILD.leaveCooldownH} ชั่วโมง` });
+      return done(x, p, { ok: true, msg: `ออกจากภาคีแล้ว — เข้าภาคีใหม่ได้หลัง ${GUILD.leaveCooldownH} ชั่วโมง` });
     },
   },
   guildKick: {
@@ -613,10 +613,10 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
       if ('err' in r) return r.err;
       const t = memberByPub(x.db, r.m.guild_id, a.pub);
       if (!t) return no('ไม่พบสมาชิกนี้');
-      if (t.account_id === x.account) return no('ใช้ "ออกจากกิลด์" แทน');
+      if (t.account_id === x.account) return no('ใช้ "ออกจากภาคี" แทน');
       if (t.role === 'leader' || (t.role === 'officer' && r.m.role !== 'leader')) return no('ไม่มีสิทธิ์เชิญสมาชิกคนนี้ออก');
       removeMember(x.db, t, x.now, 'kick', x.account);
-      return done(x, p, { ok: true, msg: `เชิญ ${nameOf(x.db, t.account_id)} ออกจากกิลด์แล้ว` });
+      return done(x, p, { ok: true, msg: `เชิญ ${nameOf(x.db, t.account_id)} ออกจากภาคีแล้ว` });
     },
   },
   guildRole: {
@@ -645,7 +645,7 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
       x.db.prepare("UPDATE guild_members SET role = 'leader' WHERE account_id = ?").run(t.account_id);
       x.db.prepare('UPDATE guild_members SET role = ? WHERE account_id = ?').run(officers < GUILD.maxOfficers ? 'officer' : 'member', x.account);
       log(x.db, r.m.guild_id, 'transfer', t.account_id, { from: x.account }, x.now);
-      return done(x, p, { ok: true, msg: `โอนหัวหน้ากิลด์ให้ ${nameOf(x.db, t.account_id)} แล้ว` });
+      return done(x, p, { ok: true, msg: `โอนหัวหน้าภาคีให้ ${nameOf(x.db, t.account_id)} แล้ว` });
     },
   },
   guildDisband: {
@@ -654,10 +654,10 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
       const r = need(x, ['leader']);
       if ('err' in r) return r.err;
       const g = guildRow(x.db, r.m.guild_id)!;
-      if (countMembers(x.db, g.id) > 1 && GW.nameKey(a.confirm) !== g.name_key) return no('พิมพ์ชื่อกิลด์ให้ตรงเพื่อยืนยันการยุบ');
+      if (countMembers(x.db, g.id) > 1 && GW.nameKey(a.confirm) !== g.name_key) return no('พิมพ์ชื่อภาคีให้ตรงเพื่อยืนยันการยุบ');
       disbandRow(x.db, g.id, x.now, 'leader');
       setCooldown(x.db, x.account, x.now);
-      return done(x, p, { ok: true, msg: `ยุบกิลด์ ${g.name} แล้ว` });
+      return done(x, p, { ok: true, msg: `ยุบภาคี ${g.name} แล้ว` });
     },
   },
   guildSettings: {
@@ -665,7 +665,7 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
     run: (p, a: { notice?: string; open?: boolean; emblem?: GW.Emblem }, x) => {
       const r = need(x, ['leader', 'officer']);
       if ('err' in r) return r.err;
-      if ((a.open !== undefined || a.emblem) && r.m.role !== 'leader') return no('เฉพาะหัวหน้ากิลด์');
+      if ((a.open !== undefined || a.emblem) && r.m.role !== 'leader') return no('เฉพาะหัวหน้าภาคี');
       const { db, now } = x;
       if (a.notice !== undefined) {
         const t = a.notice.trim() ? cleanText(a.notice, GUILD.noticeMax) : { ok: true, text: '' };
@@ -684,7 +684,7 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
     args: obj({ gid: gidArg }), mayNoop: true,
     run: (_p, a: { gid: number }, x) => {
       const g = liveGuild(x.db, a.gid);
-      if (!g) return no('ไม่พบกิลด์นี้');
+      if (!g) return no('ไม่พบภาคีนี้');
       const titles = new Set(castleMembers(x.db));
       const members = membersOf(x.db, g.id).map(m => { const pub = pubOf(x.db, m.account_id); return { pub, name: nameOf(x.db, m.account_id), role: m.role, floor: highestFloor(x.db, m.account_id), power: m.power, seen: 0, joined: m.joined_at, ...(titles.has(pub) ? { title: WAR.title } : {}) }; });
       return { ok: true, ret: { ok: true, guild: { ...brief(x.db, g, castleRow(x.db)?.guild_id), notice: g.notice }, members } satisfies GW.GuildRet };
@@ -696,7 +696,7 @@ export const GUILD_COMMANDS: Record<string, CmdDef> = {
     run: (p, a: { sheet: Sheet }, x) => {
       const { db, now } = x;
       const m = memberOf(db, x.account);
-      if (!m) return no('ต้องอยู่ในกิลด์ก่อนลงทะเบียน');
+      if (!m) return no('ต้องอยู่ในภาคีก่อนลงทะเบียน');
       const wid = GW.focusWar(now), meta = GW.warMeta(wid);
       const st = GW.warState(meta, now);
       if (st !== 'open') return no(st === 'upcoming' ? 'ยังไม่เปิดลงทะเบียน (เปิด 24 ชั่วโมงก่อนศึก)' : 'ปิดลงทะเบียนแล้ว');
@@ -742,7 +742,7 @@ export function registerGuildChat(app: FastifyInstance, db: DB) {
   }, async (req, reply) => {
     reply.header('cache-control', 'no-store');
     const m = memberOf(db, req.account!.id);
-    if (!m) return reply.code(403).send({ error: 'no_guild', message: 'ยังไม่ได้อยู่ในกิลด์' });
+    if (!m) return reply.code(403).send({ error: 'no_guild', message: 'ยังไม่ได้อยู่ในภาคี' });
     const since = (req.query as { since?: number }).since ?? 0;
     const cols = 'id, ts, account_id, pub, name, text';
     const rows = (since > 0 ? db.prepare(`SELECT ${cols} FROM guild_chat WHERE guild_id = ? AND id > ? AND deleted_at IS NULL ORDER BY id LIMIT 50`).all(m.guild_id, since)
@@ -766,7 +766,7 @@ export function postGuildChat(db: DB, account: string, raw: unknown, cid: string
   { ok: true; msg: { id: number; t: number; from: string; name: string; text: string; mine: true } } | { ok: false; code: number; error: string; message: string } {
   const C = GUILD.chat;
   const m = memberOf(db, account);
-  if (!m) return { ok: false, code: 403, error: 'no_guild', message: 'ยังไม่ได้อยู่ในกิลด์' };
+  if (!m) return { ok: false, code: 403, error: 'no_guild', message: 'ยังไม่ได้อยู่ในภาคี' };
   const mute = db.prepare('SELECT 1 FROM chat_mutes WHERE account_id = ? AND until > ?').get(account, now);
   if (mute) return { ok: false, code: 403, error: 'muted', message: 'ถูกปิดการแชทชั่วคราว' };
   if (cid) {

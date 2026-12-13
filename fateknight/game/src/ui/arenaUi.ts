@@ -78,7 +78,7 @@ function formSwitch(host: ArenaHost): HTMLElement {
   return K.h('div.ar-forms', {}, b('lane', 'แบบแถว (เดิม)', 'สองแถวปะทะกันด้านข้าง'), b('iso', 'แบบลาน (ใหม่)', 'ลานประลองกลาดิเอเตอร์ เดินอิสระ'),
     b('tourney', (hasArt(ICON.tourney) ? '' : '♛ ') + 'งานประลองของราชา', 'แข่งแพ้คัดออก ชิงฉายาและธงหน้าหอคอย'),
     b('brawl', (hasArt(ICON.brawl) ? '' : '⚔ ') + 'ศึกตะลุมบอน', 'หลายทีมในโคลอสเซียม ทุกทีมเป็นศัตรู'),
-    b('guild', (hasArt(ICON.guild) ? '' : '🏰 ') + 'กิลด์ & ศึกชิงปราสาท', 'รวมกิลด์ สู้ชิงปราสาท พุธ/อาทิตย์ 21:00'));
+    b('guild', (hasArt(ICON.guild) ? '' : '🏰 ') + 'ภาคี & ศึกชิงปราสาท', 'รวมภาคี สู้ชิงปราสาท พุธ/อาทิตย์ 21:00'));
 }
 export const setArenaMode = (m: Mode) => { S.mode = m; S.stale = true; };
 

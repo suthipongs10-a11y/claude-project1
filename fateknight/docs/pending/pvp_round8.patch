@@ -1,0 +1,622 @@
+diff --git a/fateknight/HANDOFF_TH.md b/fateknight/HANDOFF_TH.md
+index e3bb5f4..f5850ab 100644
+--- a/fateknight/HANDOFF_TH.md
++++ b/fateknight/HANDOFF_TH.md
+@@ -250,6 +250,16 @@ health ต้องตอบ "version":"<เลขรุ่น>"
+ - pin PvP ที่ re-pin: arenaRegression spar, hubRegression spar/pvp, isoQuestPins duel-20/40 (ผลแพ้ชนะเท่าเดิม) • game 732 ผ่าน + 1 ข้าม, server 177 ผ่าน
+ - ยังไม่ได้วัด: ค้นหาทีมแก้ทางทีมถึกใหม่ (`--owner` เต็ม), ศึกกิลด์, เครื่องจริง 1 คอร์
+ 
++### 8.9 รอบ 8: แกนเวท+ฮีลเลเวลต่ำ + ทีมถึกกับทีมเวท (ทำบน worktree ของ subagent ต่อจาก `73e526d` — ตรวจ `git log` หา "PvP balance round 8")
++ตัวเลขเต็มใน `BALANCE_AUDIT_TH.md` "รอบ 8" กติกาภาษาคนใน `BALANCE_RULES_TH.md` ข้อ 7.6
++- สาเหตุที่แกน K064 K102 K070 K174 ชนะ 97–100%: ทีมไม่มีนักรบประชิดเลยไม่ต้องจ่ายราคาของ "คุ้มกันแนวหลัง" (ใส่ K003 ตัวเดียวตกเหลือ 73%) ส่วนดาเมจหมู่/ฮีล/HP ขั้นต่ำ ปิดทีละอย่างแล้วไม่ขยับ
++- กติกาใหม่ (PvP): **แนวหลังไร้คนคุ้มกัน** ทีมไม่มีนักรบประชิด ตัวที่ไม่ใช่สายดาเมจตีเวท/ฮีลจากสกิล −60% ที่ Lv.8 หมดที่ Lv.30 (`PVP_RULES.unguarded`); ในลานเท่านั้น ทีมแนวหน้า ≥ 3: **ไม่หลงยั่วยุของสัตว์อัญเชิญ** (`petFree`) และ **ขบวนโล่กันเวท** เวทหมู่ −30% (`huddle`)
++- ผล: แกนดวล NOW 97/100 → 64/72, แกนเลน 90/98 → 21/52, mageAoe ดวล NOW 76 → 46 • ทีมถึกกับทีมเวทแก้ทาง ดวล MAX 0/2 → 20/18 (MID10 และเลนไม่ขยับ)
++- **ยังไม่ผ่าน**: ค้นหา `--op` ใหม่ยังเจอทีมแบบอื่น 98/97 (ดวล นักฆ่า K071* K080* K079* K099 K098*) และ 99/98 (เลน ทีมผู้พิทักษ์ K018* K151* K063 K132* K093*); ช่องค้าง summoner เลน MID30 18, support เลน MAX 24, antiheal ดวล MID30 19 และ bruiserGuard เลน MAX ชนะทีมสายยิง/นักฆ่าแก้ทาง 100/89 ไม่ได้แก้; หมดเวลาดวล NOW 5.3%; bruiserDark เลน NOW 73 → 77
++- 14 ทีม นอก 25–75 ยัง 4 ช่อง • ไม่มีทีมไร้พ่าย • ทีมผสม: ตระกูลเท่าเดิม อาชีพหลุด NOW/MID/MAX 5/6/6 (รอบ 7: 6/6/6) • ต้นทุน MAX เลน/ดวล −4%, ตะลุมบอน +5.1% (เกินเส้น 0.1 อยู่ในเสียงรบกวน) • PvE ไม่ขยับ • pin ที่ re-pin: isoQuestPins duel-40 (ยังแพ้) • game 740 ผ่าน + 1 ข้าม, server 208 ผ่าน
++- คู่นักฆ่า K071+K075 ระดับกลาง: วัดอย่างเดียว ดวล K158* K071* K075* K058* K053 ชนะ 14 ทีม 93% ชนะทีมค้นเจอด้วยกัน 93% — งานรอบหน้า
++- ยังไม่ได้วัด: `--op` ที่ MID/MAX, `--owner` เต็ม, ศึกกิลด์, เครื่องจริง 1 คอร์
++
+ ### 8.5 ข้อคิดที่ได้ (กันทำผิดซ้ำ)
+ - ทีมทดสอบ 14 ทีมส่วนใหญ่เป็นสายเดียวล้วน ทีมครบบทบาทชนะพวกนี้เป็นธรรมชาติ อย่าตีความว่า "ตระกูลนั้นแรงเกิน" โดยไม่ดูสนามทีมสุ่มผสมและสนามนักจัดทีมประกอบ
+ - ค่าเฉลี่ยทีมสุ่มซ่อนปัญหาระดับทีม เพราะผู้เล่นเลือกทีม ไม่ได้สุ่ม ต้องดูทั้งสามมาตรวัด
+diff --git a/fateknight/docs/BALANCE_AUDIT_TH.md b/fateknight/docs/BALANCE_AUDIT_TH.md
+index 558aafa..53aff12 100644
+--- a/fateknight/docs/BALANCE_AUDIT_TH.md
++++ b/fateknight/docs/BALANCE_AUDIT_TH.md
+@@ -1788,3 +1788,187 @@ npm run audit-meta -- --op --stage now --mode duel --starts mage:d --n0 12 --rou
+ npm run audit-meta -- --rr "K064 K102 K070 K174 K139;K073* K034 K080* K074* K076*" --stage now --mode duel --reps 4
+ npm run audit-fight -- --a "K012* K003* K020* K011* K017*" --b "K075 K080 K078 K072 K109" --stage max --mode lane --seeds 2
+ ```
++
++## รอบ 8
++
++โจทย์ (เรียงตามความสำคัญ): (1) แก้แกนเวท+ฮีลเลเวลต่ำ (ดวล K064 K102 K070 K174 + ตัวที่ห้า 97–99%, เลน K064 K046 K179 K172 K089 90%) ที่สาเหตุ เป้า: ค้นหาใหม่ด้วย `--op` ที่ดวล/เลน NOW ไม่เจอทีมเกิน ~85% ทั้ง 14 ทีมและทีมผสม (2) ทีมถึกกับทีมเวทแก้ทาง 0–6% → เป้า 20–50 (3) ช่องค้าง: summoner เลน MID30 18, support เลน MAX 24, antiheal ดวล MID30 19, bruiserGuard เลน MAX กับทีมแก้ทาง, อาชีพนอกเส้นที่ MAX (4) วัดคู่นักฆ่า K071+K075 ระดับกลาง (วัดอย่างเดียว)
++"ก่อน" = commit `73e526d` (ท้ายรอบ 7 บนกิ่ง สำเนาไว้ในเครื่องเดียวกัน) "หลัง" = ท้ายรอบนี้ ทีม ระดับ seed ชุดเดิม กติกาภาษาคน: `docs/BALANCE_RULES_TH.md` ข้อ 7.6
++
++### สรุป
++
++| เรื่อง | ผล |
++|---|---|
++| (1) แกนเวท+ฮีล NOW | แกนเอง **ผ่าน**: ดวล 97/100 → 64/72, เลน 90/98 → 21/52 (ตารางล่าง) แต่เป้า `--op` **ไม่ผ่าน**: ค้นใหม่ยังเจอทีมแบบอื่น 88–98% (ดวล) และ 82–99% (เลน) |
++| (2) ทีมถึก vs ทีมเวทแก้ทาง | **ผ่านบางส่วน**: ดวล MAX 0/2 → 20/18 (bruiserTank/bruiserGuard) ส่วน MID10 ดวล 0/0 → 0/4 เลนไม่ขยับ (0/6) tankySearch 0 → 4 |
++| (3) ช่องค้าง | ไม่ได้แก้: summoner เลน MID30 18, support เลน MAX 24, antiheal ดวล MID30 19 เท่าเดิม; bruiserGuard เลน MAX ชนะทีมสายยิง/นักฆ่าแก้ทาง 100/89 (reps 50) ยังไม่แก้ |
++| 14 ทีม ไม่มีทีมไร้พ่าย | ผ่าน ทุกระดับทุกโหมด |
++| 14 ทีม ช่องนอก 25–75 ≤ 4 | ผ่าน (4 → 4): หาย mageAoe ดวล NOW 76 → 46; ใหม่ bruiserDark เลน NOW 73 → 77; ค้าง summoner เลน MID30 18, antiheal ดวล MID30 19, support เลน MAX 24 |
++| หมดเวลา ≤ 5% | **พลาดนิดเดียว**: ดวล NOW 106 → 115 จาก 2,184 (4.9 → 5.3%) ที่อื่น 0–3% |
++| ฝ่ายบุกชนะ 48–52 | ผ่าน 49–52 |
++| ทีมผสม ตระกูล ~44–56 | ผ่าน (เท่าเดิม) |
++| อาชีพนอก 40–60 ไม่มากกว่ารอบ 7 | ผ่าน: NOW 6 → 5, MID 6 → 6, MAX 6 → 6 |
++| ต้นทุน MAX ≤ +5% | เลน −4.3% ดวล −4.5% ผ่าน; ตะลุมบอน +5.1% **เกิน 0.1 จุด** (อยู่ในช่วงแกว่งของฝั่งก่อน 193–219 ms) |
++| PvE ไม่ขยับ | ผ่าน: pin หอคอย/ภารกิจ/คุ้มกัน/ศึกทดสอบไม่ขยับ ขยับเฉพาะ `isoQuestPins` duel-40 (ดวล PvP Lv.40 ยังแพ้เหมือนเดิม) |
++
++### (1) หาสาเหตุ: ปิดทีละกลไก (แกน K064 K102 K070 K174 K089 ดวล NOW, `--eval` 112 ศึกกับ 14 ทีม ±3–6)
++
++| ลอง | ผล |
++|---|---|
++| HP ขั้นต่ำ 0 / ปิดผลักถอย / ฮีลลด (`mend.healLo` 0.8, 0.4) / ดาเมจหมู่ลดตามเป้าแรงขึ้น (`area.per` 0.3, `area.min` 0.2) / ปิดอมตะของ K070 / ย่อความกลัวของ K174 | ยัง 96–99% ทุกอย่าง |
++| เปลี่ยนตัวใดตัวหนึ่งออก | 89–96% |
++| **ใส่นักรบประชิด K003 แทนตัวที่ห้า** | **73/90** และถ้าปิดการคุ้มกันแนวหลัง (`cover=0`) กลับเป็น 91/98 |
++
++สรุป: ทีมที่ไม่มีนักรบประชิดเลยไม่ต้องจ่ายราคาของกติกา "คุ้มกันแนวหลัง" (แนวหลังโดนเวทเบาลง 30% เฉพาะทีมที่มีนักรบประชิด) และผู้ฮีล/ผู้ควบคุมของแกนนี้หนา (HP K070 965, K089 992, K174 877 เทียบกับทีมเวทหมู่ 550–640) ฮีล ~1,900 ต่อศึก และกลัว ~10 วิ → แก้ด้วยกติกา "แนวหลังไร้คนคุ้มกัน" (ข้อ 7.6) ลดเฉพาะตัวที่ไม่ใช่สายดาเมจ เพราะลดทุกตัวแล้วทีมเวทหมู่พังก่อน
++
++### (1) ก่อน → หลัง: ทีมเวท+ฮีล (`npm run audit-meta -- --eval "ทีม;ทีม" --stage now --mode duel|lane`; 14 ทีม × 8 ศึก = 112 ศึก ±2–9, ทีมผสมใหม่ 60 ทีม × 2 ศึก = 120 ศึก ±0–9)
++
++| ทีม | สนาม | ก่อน 14 ทีม / ผสม | หลัง 14 ทีม / ผสม |
++|---|---|---|---|
++| K064 K102 K070 K174 K089 | ดวล | 97 / 100 | 64 / 72 |
++| K064 K102 K070 K174 K139 | ดวล | 99 / 98 | 70 / 78 |
++| K064 K046 K179 K172 K089 | ดวล | 93 / 97 | 37 / 62 |
++| K064 K046 K120 K172 K108 | ดวล | — | 78 / 86 |
++| K064 K035 K046 K155 K062 (mageAoe) | ดวล | 72 / 83 | 47 / 67 |
++| K064 K046 K179 K172 K089 | เลน | 90 / 98 | 21 / 52 |
++| K064 K046 K120 K172 K108 | เลน | 87 / 96 | 54 / 67 |
++| K064 K102 K070 K174 K089 | เลน | 96 / 98 | 36 / 67 |
++| K064 K102 K070 K174 K139 | เลน | — | 33 / 69 |
++| K064 K035 K046 K155 K062 (mageAoe) | เลน | — | 31 / 57 |
++
++### (1) ค้นหาทีมแรงเกินใหม่ (`npm run audit-meta -- --op --stage now --mode duel|lane` ค่าเริ่มต้น 8 จุดเริ่ม; ตัวเลข = 14 ทีม 112 ศึก ±9 / ทีมผสม 120 ศึก ±9)
++
++| จุดเริ่ม | ดวล ก่อน | ดวล หลัง | เลน ก่อน | เลน หลัง |
++|---|---|---|---|---|
++| free:a | K070 K083 K025 K112 K173 91/98 | K179 K120 K165 K162 K173 93/96 | K012* K024 K116* K093* K153* 84/84 | เดิม 88/84 |
++| free:b | K089 K149 K024 K063 K120 98/100 | K106 K149 K003* K114 K120 91/98 | K059* K141* K093* K091 K105* 84/84 | K059 K013 K093 K091 K105 85/84 |
++| bruiser:c | K162* K147* K035 K112 K143 87/87 | K057 K068* K118* K086* K144* 88/88 | K094 K165 K099 K016 K093 83/76 | เดิม 83/76 |
++| tanky:d | K170 K143 K111 K165 K109 88/95 | K170* K143 K073* K108 K096 90/93 | K018* K114 K014* K016 K082* 91/81 | K018* K151* K063 K132* K093* **99/98** |
++| mage:e | K173 K179 K165 K174 K160 **100/99** | K156 K164 K120 K112 K103* 89/97 | K039 K035 K046 K038 K112 94/98 | K064 K138 K046 K077 K102 82/88 |
++| assassin:f | K071* K080* K079* K099 K098* 97/96 | เดิม **98/97** | K047* K076* K071* K160 K124* 97/93 | K167* K076* K071* K143 K082* 96/92 |
++| ranged:g | K116 K103 K148 K021 K094 84/87 | K024 K103 K111 K021 K094 89/97 | K023 K164 K114 K106 K108 84/93 | K112 K174 K179 K008 K151 94/87 |
++| support:h | K038 K115 K031 K065 K034 92/96 | K091 K152 K053 K065 K069 89/98 | K077 K046 K179 K120 K070 **98/98** | K050* K099 K065* K124* K093* 85/88 |
++
++- ทีมสูงสุด: ดวล 100/99 → 98/97, เลน 98/98 → 99/98 — **เป้า ≤ ~85% ไม่ผ่าน** ทีมเวท/ฮีลไม่มีนักรบประชิดหลุดจากอันดับต้น แต่ไต่เขาเจอทีมแบบอื่นขึ้นมาแทน (นักฆ่า K071* K080* K079* K099 K098* ซึ่งมีตั้งแต่ก่อน, ทีมผู้พิทักษ์ K018* K151* K063 K132* K093*)
++- ทีมอันดับต้นของ "ก่อน" ภายใต้กติกาใหม่ (`--eval`, ดวล): K173 K179 K165 K174 K160 100/99 → 55/45; K089 K149 K024 K063 K120 98/100 → 47/46; K070 K083 K025 K112 K173 91/98 → 38/36; K038 K115 K031 K065 K034 (มีนักรบประชิด ไม่โดนกติกา) 92/96 → 95/98
++- ให้ทีมที่ค้นเจอหลังแก้สู้กันเอง (`--rr`, 8 ศึกต่อคู่ ±35 ต่อคู่): ดวล ไม่มีทีมเด่นเกิน 75% เฉลี่ย (สูงสุด K179 K120… 75%, แกนเวท+ฮีล 19% ต่ำสุด); เลน ทีมนักฆ่า K167* K076* K071* K143 K082* เด่น 88% เฉลี่ย แกนเลน 31% และ K093 อยู่ใน 4 จาก 8 ทีม (ยังไม่แก้ งานรอบหน้า)
++
++### (2) ทีมถึก vs ทีมแก้ทาง (`npm run audit-meta -- --owner-fixed --stage max|mid10 --mode lane|duel --reps 25`: 50 ศึกต่อช่อง ±14; % ที่ทีมถึกชนะ สายยิง/เวท/นักฆ่า/ซัพพอร์ต)
++
++| ระดับ / สนาม | bruiserTank | bruiserGuard | tankySearch |
++|---|---|---|---|
++| MAX ดวล | 12/0/2/0 → 12/**20**/2/0 | 28/2/0/0 → 28/**18**/0/0 | 50/0/96/2 → 50/4/96/2 |
++| MAX เลน | 24/0/34/0 → เท่าเดิม | 100/6/86/40 → เท่าเดิม | 90/0/82/2 → เท่าเดิม |
++| MID10 ดวล | 0/0/0/0 → เท่าเดิม | 20/0/0/0 → 20/4/0/0 | 34/0/88/0 → 34/4/88/0 |
++| MID10 เลน | 8/0/4/0 → เท่าเดิม | 74/2/8/0 → เท่าเดิม | 44/0/82/2 → เท่าเดิม |
++
++เฉลี่ย 48 ช่อง 21.3 → 22.3 MAX เลน reps 50 (100 ศึกต่อช่อง ±10) หลัง: bruiserTank 31/0/43/0, bruiserGuard 100/6/89/45, tankySearch 88/0/79/2 — ก่อน: ตรงกันทุกช่อง (เลนไม่มีกลไกใหม่ที่ระดับนี้) → bruiserGuard 100/89 กับสายยิง/นักฆ่าเป็นของจริง ไม่ใช่ตัวอย่างน้อย
++
++ทำไม (ดวล MAX ด้วย `audit-fight`): ตุ๊กตายั่วยุของ K115 รับดาเมจของทีมถึกไปราว 1 ใน 3 และเวทหมู่ของ K155/K046 โดนแนวหน้าทั้ง 5 ตัวพร้อมกัน → แก้ด้วย "แนวหน้าไม่หลงสัตว์อัญเชิญ" + "ขบวนโล่กันเวท" (ลานเท่านั้น) ช่องเวทในเลนแก้ไม่ได้ด้วยกลไกนี้ (ขบวนโล่ในเลน 40% ช่องยัง 0)
++
++### ลองแล้วไม่ใช้ (14 ทีม `audit-pvp --n 4` ±17 ต่อช่อง; แกน = `--eval`; กรณีเจ้าของ reps 10 ±22)
++
++| ลอง (`--set`) | แกนดวล | แกนเลน | mageAoe NOW | ทำไมไม่ใช้ |
++|---|---|---|---|---|
++| ลดเวทแนวหลังทุกตัวของทีมไม่มีนักรบประชิด 30% | 79–86 / 78–88 | 31–55 | 5–6 | ทีมเวทหมู่พัง |
++| เหมือนบนแต่ลดเฉพาะดาเมจ 30% / 45% | 90/98 / 75–84 | — | 6 / 0–1 | ทีมเวทหมู่พัง |
++| 20% (เลนครึ่ง) / + ลดฮีล | 81–93 / 79–87 | — | 31–35 | แกนยังสูง |
++| 30% เลน 1/3 + ลดฮีล | 50–79 | — | 5 | ทีมเวทหมู่พัง |
++| 15% เลนครึ่ง ฮีล ×2 | ~91 | — | 38/46 | แกนยังสูง |
++| 30% + `mend.healLo` 0.5 | — | — | 11 | ทีมเวทหมู่พัง |
++| 30% + คืนค่าปรับรอบ 6 ของสมาชิก mageAoe / ดัน +5% | — | — | 21/28 / 54/71 | ต้องไล่ปรับรายอาชีพ ขยับ MID30 ด้วย |
++| เฉพาะตัวไม่ใช่สายดาเมจ 40% ฮีล ×1 | 84–90 | — | 58/75 | แกนยังสูง |
++| … 60% ฮีล ×0.5 | 78/84 | — | 48/67 | ใกล้ แต่แกนยังสูง |
++| … 80% ฮีล ×0.5 / ×1 | 64/63 / 19–46 | — | 45 | เกิน |
++| … 60% ฮีล ×1 เลนครึ่ง / เลน ¾ | — | 53/70/76 / 38/61/46 | เลน 40 | แกนเลนยังสูง |
++| **ที่ใช้: เฉพาะตัวไม่ใช่สายดาเมจ 60% ฮีล ×1 ทุกสนาม หมดที่ Lv.30** | 64/72 | 21/52 | 46 ดวล / 33 เลน | |
++| `mend.healLo` 1.0 / 0.9 ทั้งเกม | ทีม op ไม่ลด | — | — | support ตก 15–26 |
++| `creature.lo` 1.1 / 1.25 (summoner MID30) | — | — | — | summoner ดวล NOW ขึ้น 68–78 เลน MID30 แค่ 23–26 |
++| `tune.K043` ลดที่ Lv.8 (bruiserDark เลน NOW) | — | — | — | n=4 ไม่ชัด |
++| ไม่หลงสัตว์อัญเชิญในลานอย่างเดียว | — | — | — | MAX ดวล 15/15 MID10 0/0 (ใช้ร่วมกับขบวนโล่) |
++| ขบวนโล่ลาน 50% | — | — | — | reps 25: 24/12 ไม่ดีกว่า 30% (20/18) |
++| ขบวนโล่เลน 40% | — | — | — | ช่องเวทเลนยัง 0 |
++| bruiserGuard เลน: `smash.lane=1` / `firm.seek=false` / `aim.evade=0.3` / `firm.pets=false` | — | — | — | ช่องนักฆ่า 85 → 60 / 15 / 60 / ไม่ขยับ แต่ช่องสายยิงยัง 100 และช่องทีมถึกอื่นลงตาม |
++
++### 14 ทีม ก่อน → หลัง (`npm run audit-pvp -- --stage now|mid30|max --modes lane,duel --n 12`: 2,184 ศึกต่อโหมดต่อระดับ ±5–6 ต่อทีม; % ชนะรวม)
++
++| ทีม | เลน NOW | ดวล NOW | เลน MID30 | ดวล MID30 | เลน MAX | ดวล MAX |
++|---|---|---|---|---|---|---|
++| bruiserTank | 58 → 63 | 55 → 60 | 46 → 46 | 51 → 52 | 52 → 52 | 67 → 70 |
++| bruiserDark | 73 → **77** | 60 → 64 | 64 → 64 | 48 → 48 | 61 → 61 | 34 → 34 |
++| bruiserMix | 61 → 61 | 36 → 36 | 64 → 64 | 40 → 40 | 50 → 50 | 51 → 51 |
++| bruiserGuard | 50 → 52 | 55 → 60 | 62 → 62 | 70 → 70 | 71 → 71 | 71 → 71 |
++| burst | 70 → 70 | 54 → 58 | 66 → 66 | 60 → 60 | 71 → 71 | 59 → 59 |
++| assassin | 69 → 70 | 58 → 58 | 72 → 72 | 58 → 58 | 41 → 41 | 43 → 43 |
++| mageAoe | 56 → 33 | **76** → 46 | 36 → 36 | 49 → 48 | 56 → 56 | 47 → 45 |
++| control | 41 → 41 | 52 → 49 | 44 → 44 | 54 → 54 | 40 → 40 | 47 → 47 |
++| dot | 47 → 47 | 56 → 57 | 48 → 48 | 54 → 54 | 33 → 33 | 39 → 38 |
++| summoner | 33 → 33 | 54 → 54 | **18 → 18** | 38 → 38 | 45 → 45 | 66 → 67 |
++| support | 25 → 26 | 27 → 31 | 37 → 37 | 46 → 46 | **24 → 24** | 33 → 33 |
++| ranged | 29 → 34 | 49 → 50 | 46 → 46 | 51 → 51 | 46 → 46 | 28 → 28 |
++| antiheal | 45 → 45 | 31 → 36 | 28 → 28 | **19 → 19** | 40 → 40 | 46 → 45 |
++| balanced | 44 → 48 | 37 → 41 | 68 → 68 | 62 → 62 | 69 → 69 | 70 → 70 |
++| หมดเวลา | 3% → 3% | 4.9 → **5.3%** | 2% | 2% | 0% | 0% |
++| ฝ่ายบุกชนะ | 51 → 51 | 52 → 52 | 50 → 50 | 51 → 50 | 49 → 49 | 50 → 50 |
++
++ตัวหนา = นอก 25–75 (4 → 4) • ไม่มีทีมไร้พ่าย • เลนระดับกลาง/สูงไม่ขยับเลย (กติกาใหม่ในเลนมีแค่ "แนวหลังไร้คนคุ้มกัน" ที่หมดที่ Lv.30) ดวล MID30/MAX ขยับ ≤ 3 จุด (กลไกลาน) • bruiserDark เลน NOW 73 → 77 เพราะช่องกับ mageAoe 13 → 63 (mageAoe มี K062 สายควบคุมที่โดนกติกา) • ศึกเฉลี่ย MAX เลน 35.3 วิ ดวล 39.5 → 39.6 วิ
++
++### (4) คู่นักฆ่า K071+K075 ระดับกลาง (`--eval --stage mid30`, 112 / 120 ศึก ±9; ไม่ได้แก้)
++
++| ทีม | เลน 14 ทีม / ผสม | ดวล 14 ทีม / ผสม |
++|---|---|---|
++| K077 K033* K079* K071* K075* | 95 / 88 | 68 / 69 |
++| K009 K162 K071 K075 K168 | 80 / 86 | 74 / 74 |
++| K158* K071* K075* K058* K053 | 54 / 50 | 93 / 78 |
++
++สู้กับทีมค้นเจอของรอบ 7 ระดับ MID30 (`--rr` reps 4): เลน K077… เฉลี่ย 65% (K102 K180… 70%) ดวล K158* K071* K075* K058* K053 เฉลี่ย 93% (เด่นชัด) → ยังแรงเฉพาะในดวลเมื่ออยู่กับ K158/K058 งานรอบหน้า
++
++### ทีมผสม
++
++`npm run audit-coverage -- --stage S --n 4000 --tag r2` (4,000 ศึกต่อโหมด รวม 2 โหมด ±3 ต่ออาชีพ ทศนิยม 1 ตำแหน่ง ก่อน/หลังรันในเครื่องเดียวกัน seed เดิม)
++
++| | ก่อน (ท้ายรอบ 7) | หลัง |
++|---|---|---|
++| อาชีพนอก 40–60 NOW | 6: K057 62.1, K039 61.6, K108 61.2, K034 60.8, K152 60.5, K020 37.4 | 5: K057 61.9, K039 61.8, K034 60.8, K108 60.5, K020 37.4 |
++| MID | 6: K031 65.0, K028 63.0, K024 61.2, K096 60.1, K020 38.2, K061 38.0 | 6: K031 65.0, K028 63.0, K024 61.0, K108 60.2, K061 38.0, K020 37.9 |
++| MAX | 6: K015 62.5, K011 60.6, K008 60.5, K017 60.4, K035 60.2, K093 37.2 | 6: K015 62.5, K011 60.9, K008 60.7, K017 60.6, K035 60.2, K093 37.7 |
++| ตระกูลนอก 45–55 (เลน/ดวล) | NOW holy 51/55, martial 47/44 • MID ranged 52/55, holy 53/55 • MAX assassin 44/49, guardian 56/55, holy 51/55 | เท่าเดิมทุกตัว |
++
++ไม่มากกว่ารอบ 7 ทุกระดับ (NOW 6 → 5) ทุกตัวขยับ ≤ 0.7 จุด อยู่ในเสียงรบกวน ±3
++
++### ต้นทุน
++
++`npm run audit-cost -- --stage max|now` (เธรดเดียว ดีสุดของ 3 ซ้ำ รันสลับกับสำเนาของ `73e526d` 3 รอบในเครื่องเดียวกัน ใช้ค่าดีสุดของแต่ละฝั่ง; ms ต่อศึก)
++
++| | MAX ก่อน | MAX หลัง | NOW ก่อน | NOW หลัง |
++|---|---|---|---|---|
++| เลน | 25.23 | 24.15 (−4.3%) | 43.22 | 42.99 (−0.5%) |
++| ดวล | 19.69 | 18.80 (−4.5%) | 28.13 | 27.56 (−2.0%) |
++| ตะลุมบอน 8 ฝ่าย | 193.27 | 203.14 (**+5.1%**) | 313.70 | 306.16 (−2.4%) |
++
++ตะลุมบอน MAX เกินเส้น +5% ไป 0.1 จุด แต่ค่าของฝั่งก่อนเองแกว่ง 193–219 ใน 3 รอบ (ศึกจำลอง 62.7 → 63.2 วิ) จึงอยู่ในเสียงรบกวน — ตามกฎต้องนับว่า "เกินเล็กน้อย"
++
++### pin และการทดสอบ
++
++- pin ที่ขยับ (ตั้งใจ, PvP ล้วน): `isoQuestPins` duel-40 (`loss/3061/a8004ac` → `loss/3365/4fe67ad9` ยังแพ้) — pin อื่นทั้งหมดรวม `arenaRegression` และ `hubRegression` ไม่ขยับ • pin หอคอย/ภารกิจ/คุ้มกันไม่ขยับ
++- `tests/pvpRound8.test.ts` ใหม่ 8 เทสต์: ธง unguarded ติดเฉพาะตัวไม่ใช่สายดาเมจในทีมไม่มีนักรบประชิด ลดตามเลเวล หมดที่ Lv.30 ไม่ติดใน PvE; ลดทั้งดาเมจและฮีล; petFree/huddle ติดเฉพาะลาน ทีมแนวหน้า ≥ 3; `untaunted()` กับสัตว์อัญเชิญ; ขบวนโล่ลดเฉพาะเวทหมู่; ข้อความในคู่มือ
++- `npx tsc --noEmit` สะอาดทั้ง game และ server; game vitest 740 ผ่าน + 1 ข้าม; server 208 ผ่าน
++
++### ที่พลาด / ยังไม่ได้วัด
++
++- เป้า `--op` ≤ ~85% ไม่ผ่าน (ดวล 98/97, เลน 99/98)
++- ทีมถึก vs ทีมเวทแก้ทาง ผ่านแค่ดวล MAX (20/18) MID10 ดวล 0–4 เลน 0–6
++- summoner เลน MID30 18, support เลน MAX 24, antiheal ดวล MID30 19, bruiserGuard เลน MAX 100/89 กับทีมแก้ทาง ไม่ได้แก้
++- หมดเวลาดวล NOW 5.3% (เกิน 5% เล็กน้อย); bruiserDark เลน NOW 77
++- ทีม K064 K046 K120 K172 K108 ยังชนะดวล NOW 78/86 (ผู้อัญเชิญ K120 กับ K108)
++- ไม่ได้วัด: ค้นหา `--op` ที่ MID/MAX, ค้นหาทีมแก้ทางทีมถึกใหม่ (`--owner` เต็ม), ศึกกิลด์, ศึกชิงจ้าว, เครื่องจริง 1 คอร์, ภาพหน้าจอข้อความใหม่ในเกม
++
++### คำสั่งรันซ้ำแบบเล็ก (ใน `fateknight/game`)
++
++```
++npm run audit-meta -- --eval "K064 K102 K070 K174 K089;K064 K102 K070 K174 K139" --stage now --mode duel
++npm run audit-meta -- --eval "K064 K102 K070 K174 K089;K064 K102 K070 K174 K139" --stage now --mode duel --set unguarded.lo=0   # ใกล้เคียงก่อน (ปิดแค่กติกาแนวหลังไร้คนคุ้มกัน สองกลไกลานยังเปิด)
++npm run audit-meta -- --owner-fixed --stage max --mode duel --reps 10
++npm run audit-meta -- --owner-fixed --stage max --mode duel --reps 10 --set petFree.field=false,huddle.field=0   # ก่อน (ปิดสองกลไกลาน)
++npm run audit-pvp -- --stage now --modes lane,duel --n 4
++npm run audit-meta -- --op --stage now --mode duel --starts mage:e,assassin:f --n0 12 --rounds 3 --muts 6
++```
+diff --git a/fateknight/docs/BALANCE_RULES_TH.md b/fateknight/docs/BALANCE_RULES_TH.md
+index 94a0f79..a0857da 100644
+--- a/fateknight/docs/BALANCE_RULES_TH.md
++++ b/fateknight/docs/BALANCE_RULES_TH.md
+@@ -1,4 +1,4 @@
+-# กติกาสมดุลการต่อสู้ (ฉบับหลังแก้ รอบ 6)
++# กติกาสมดุลการต่อสู้ (ฉบับหลังแก้ รอบ 8)
+ 
+ เอกสารนี้อธิบายกติกาที่ใช้จริงในเกมหลังการแก้สมดุล (ดูตัวเลขก่อน/หลังใน `docs/BALANCE_AUDIT_TH.md` หัวข้อ "หลังแก้" "รอบ 2" ถึง "รอบ 6")
+ ทุกข้อเป็นตัวเลขในโค้ดที่เปลี่ยนได้ที่เดียว ใส่ตำแหน่งไว้ท้ายแต่ละข้อ
+@@ -221,6 +221,32 @@
+ 
+ โค้ด: `PVP_RULES.firm / smash / aim`, `untaunted()`, `hit()` และ `applyPvpRules()` ใน `battle.ts`; ข้อความใน `pvpLines()` (`guide.ts`) และ `frontLineText()` (`ui/guideUi.ts`)
+ 
++### 7.6 กติกาที่เพิ่มในรอบ 8 (PvP ทั้งหมด หอคอย/ภารกิจไม่ได้)
++
++รอบ 7 ทิ้งไว้ว่าทีมเวท+ฮีลเลเวลต่ำ (K064 K102 K070 K174 + ตัวที่ห้า) ชนะ 14 ทีมและทีมผสม 97–100% ในดวลระดับต้น รอบนี้วัดทีละกลไกแล้วพบว่าสาเหตุ**ไม่ใช่**ดาเมจหมู่ ฮีล หรือ HP ขั้นต่ำ (ปิดทีละอย่างแล้วยังชนะ 96–99%) แต่คือ **ทีมที่ไม่มีนักรบประชิดเลยไม่โดนกติกา "คุ้มกันแนวหลัง"** (−30% ดาเมจเวทที่แนวหลังโดนเมื่อทีมมีนักรบประชิด) ใส่นักรบประชิด K003 ลงไปตัวเดียว ทีมนี้ตกเหลือ 73% ทันที ทีมนี้แข็งกว่าทีมเวทหมู่เพราะผู้ฮีลและผู้ควบคุมของมันหนาและตีแรงด้วย (HP 880–990 เทียบกับ 550–640 ของทีมเวทหมู่)
++
++| กติกา | ทำอะไร | ทำไม | บนจอ |
++|---|---|---|---|
++| **แนวหลังไร้คนคุ้มกัน** (ทุกสนาม เลเวลต่ำ) | ทีมที่ไม่มีนักรบประชิดเลย: อัศวินที่**ไม่ใช่สายดาเมจ** (ผู้ฮีล ผู้ควบคุม ผู้อัญเชิญ) ตีเวทเบาลง 60% และฮีลจากสกิลลดลง 60% ที่ Lv.8 ลดลงเรื่อย ๆ จนไม่ลดเลยที่ Lv.30 สายดาเมจไม่โดน | ผู้ฮีล/ผู้ควบคุมที่หนาของทีมนี้ทั้งตีแรงและฮีลมาก แต่ไม่ต้องจ่ายราคาที่ทีมทั่วไปจ่าย (ต้องมีนักรบประชิดถึงจะได้การคุ้มกัน) | หน้ากติกา "เครื่องมือประจำสาย" และหน้าข้อมูลอัศวินแนวหลังที่ไม่ใช่สายดาเมจ |
++| **แนวหน้าไม่หลงสัตว์อัญเชิญ** (เฉพาะลาน) | แนวหน้าของทีมที่มีแนวหน้า ≥ 3 ตัว: ยั่วยุของ**สัตว์อัญเชิญ**ลากไม่ได้ในลาน (ยั่วยุของอัศวินยังลากได้เหมือนเดิม) | ตุ๊กตายั่วยุของทีมเวทแก้ทางรับดาเมจทีมถึกไปราว 1 ใน 3 ในดวล | หน้ากติกาและหน้าข้อมูลอัศวินแนวหน้า |
++| **ขบวนโล่กันเวท** (เฉพาะลาน) | แนวหน้าของทีมเดียวกันนี้โดนท่าเวทที่โดนหลายตัวพร้อมกันเบาลง 30% (ท่าเวทเป้าเดียวโดนเท่าเดิม) | ทีมถึกแพ้ทีมเวทแก้ทาง 0–2% ในดวลเพราะเวทหมู่โดนทุกตัวพร้อมกัน | เหมือนข้างบน |
++
++ผล (ตัวเลขทั้งหมดใน `BALANCE_AUDIT_TH.md` รอบ 8):
++- ทีมเวท+ฮีลเลเวลต่ำ ดวล NOW: ชนะ 14 ทีม/ทีมผสม 97/100 → 64/72 (ตัวที่ห้า K139: 99/98 → 70/78) เลน: ทีมแกน K064 K046 K179 K172 K089 90/98 → ราว 21–54/52–67
++- ทีมเวทหมู่ (มี K062 ผู้ควบคุม) ดวล NOW 76 → 46 เลน NOW 56 → 33
++- ทีมถึกกับทีมเวทแก้ทาง ดวล MAX: 0/2 → 20/18% (bruiserTank/bruiserGuard) ระดับกลาง +10 ยัง 0–4% เลนไม่เปลี่ยน
++- แต่ค้นหาทีมแรงเกินใหม่ (`--op`) ยังเจอทีมแบบอื่นที่ชนะ 85–99% ทั้งดวลและเลน NOW (นักฆ่า K071* K080* K079* K099 K098*, ทีมผู้พิทักษ์ K018* K151* K063 K132* K093*) จึง**ยังไม่ผ่านเป้า**ข้อนี้
++
++ลองแล้วไม่ใช้ (ค่าลองซ้ำได้ด้วย `--set`):
++- ลดดาเมจเวทของแนวหลัง**ทุกตัว**ในทีมไม่มีนักรบประชิด (`open`): ทีมเวทหมู่พังเหลือ 0–6% ก่อนที่ทีมเวท+ฮีลจะลงต่ำกว่า 80%
++- ลดเฉพาะดาเมจ ไม่ลดฮีล หรือลด 40%: ทีมเวท+ฮีลยัง 84–90%; ลด 80%: ลงเหลือ 19–46% เกินไป
++- ลดเฉพาะในดวล หรือลดในเลนครึ่งเดียว: ทีมแกนในเลนยังชนะ 70–76%
++- ลดฮีลทั้งเกม (`mend.healLo`): ทีมแรงเกินไม่ลด ทีมซัพพอร์ตตกเหลือ 15–26%
++- ขบวนโล่ 50% ในลาน: ไม่ดีกว่า 30% (24/12) ขบวนโล่ในเลน: ช่องเวทในเลนยัง 0
++- ทีมป้อมปราการ (bruiserGuard) ชนะทีมสายยิง/นักฆ่าแก้ทาง 100/89% ในเลน MAX: ลองปิดตีโล่แรง / ปิดไม่หลงยั่วยุ / ผ่อนตีแม่น แล้วช่องนักฆ่าลงแต่ช่องสายยิงยัง 100 และทีมถึกทุกช่องลงตาม จึงไม่แก้
++
++โค้ด: `PVP_RULES.unguarded / petFree / huddle`, `untaunted()`, `hit()` (ตัวแปร `areaHit`), `applyEffects()` และ `applyPvpRules()` ใน `battle.ts`; ข้อความใน `pvpLines()` (`guide.ts`), `pvpToolsText()` และ `frontLineText()` (`ui/guideUi.ts`)
++
+ ## 8. อะไรชนะอะไร (วัดจริง รอบ 3 + สรุปหลังรอบ 4)
+ 
+ ตัวเลขคือ % ที่ทีมแถวซ้ายชนะทีมคอลัมน์ ในดวลลานประลองระดับ MAX (ทีมทดสอบ 14 ทีม 32 ไฟต์ต่อคู่ สลับฝ่ายบุก ±17 จุด; `npm run audit-pvp -- --stage max --modes duel --n 16`) ตัวเลขในวงเล็บหลังชื่อทีม = % ชนะรวมกับทั้ง 13 ทีม
+@@ -256,6 +282,8 @@
+ 
+ **หลังรอบ 7** (14 ทีม n=12): ทีมถึกขยับขึ้นในเลน (bruiserTank เลน NOW/MAX 35/42 → 58/52, bruiserGuard เลน MAX 57 → 71) ดวลเท่าเดิม • ดูดเลือดมืดเลน NOW 78 → 73, เวทหมู่ดวล NOW 86 → 76 • อัญเชิญเลน MID30 27 → 18 (ทีมถึกชนะอัญเชิญได้แล้ว) • กรณีเจ้าของ: เฉลี่ย 7.8 → 21.3% (ตัวเลขทั้งหมด: `BALANCE_AUDIT_TH.md` รอบ 7)
+ 
++**หลังรอบ 8** (14 ทีม n=12): เวทหมู่ เลน/ดวล NOW 56/76 → 33/46 • ดูดเลือดมืดเลน NOW 73 → 77 (ช่องใหม่ที่หลุด) • ระดับกลาง/สูงขยับ ≤ 3 จุด • ทีมเวท+ฮีลไม่มีนักรบประชิด ดวล NOW 97 → 64 • ทีมถึกกับทีมเวทแก้ทาง ดวล MAX 0–2 → 18–20% (ตัวเลขทั้งหมด: `BALANCE_AUDIT_TH.md` รอบ 8)
++
+ ## 9. สายอัญเชิญ (ทุกโหมด)
+ 
+ - เรียกสัตว์ตัวเดิมซ้ำขณะที่ตัวเก่ายังอยู่: **ต่อเวลาให้ตัวเดิม** บาดแผลยังอยู่ (เดิมได้ตัวใหม่เลือดเต็มทุกครั้ง)
+diff --git a/fateknight/game/scripts/auditCoverage.ts b/fateknight/game/scripts/auditCoverage.ts
+index d69f059..58b2ae2 100644
+--- a/fateknight/game/scripts/auditCoverage.ts
++++ b/fateknight/game/scripts/auditCoverage.ts
+@@ -84,6 +84,9 @@ async function main() {
+   console.log(`\nclasses outside 40-60% in any mode: ${out(0.4, 0.6).length} (${out(0.4, 0.6).map(c => `${c} ${modes.map(md => p(rate(cls[md].get(c)))).join('/')}`).join(', ')})`);
+   const famOut = [...fam[modes[0]].keys()].filter(f => modes.some(md => { const x = rate(fam[md].get(f)); return x < 0.45 || x > 0.55; }));
+   console.log(`families outside 45-55% in any mode: ${famOut.length} (${famOut.map(f => `${f} ${modes.map(md => p(rate(fam[md].get(f)))).join('/')}`).join(', ')})`);
++  // round 8: the pooled rate with one decimal (a class at 60.4 rounds to 60 in the table)
++  const pooled = ids.filter(c => both(cls, c) < 0.4 || both(cls, c) > 0.6);
++  console.log(`classes outside 40-60% pooled (both modes): ${pooled.length} (${pooled.map(c => `${c} ${(100 * both(cls, c)).toFixed(1)}`).join(', ')})`);
+   console.log(`\n## all classes\n\n${th}`);
+   for (const c of ids) console.log(line(c));
+   summary.cls = dump(cls); summary.fam = dump(fam); summary.role = dump(role);
+diff --git a/fateknight/game/scripts/auditMeta.ts b/fateknight/game/scripts/auditMeta.ts
+index ad6ec91..a90c57f 100644
+--- a/fateknight/game/scripts/auditMeta.ts
++++ b/fateknight/game/scripts/auditMeta.ts
+@@ -386,4 +386,28 @@ async function roundRobin() {
+   ts.forEach((t, i) => { const row = m[i].filter(x => !Number.isNaN(x)); console.log(`| ${i + 1} | ${desc(t)} | ${m[i].map(x => (Number.isNaN(x) ? '—' : pc(x))).join(' | ')} | ${pc(row.reduce((a, b) => a + b, 0) / row.length)}% |`); });
+ }
+ 
+-if (isMainThread) void (process.argv.includes('--rr') ? roundRobin() : process.argv.includes('--op') ? opSearch() : process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());
++/**
++ * Round 8: given teams measured the way --op measures its finalists: the 14 audit teams `final` games a side each and
++ * the same 60 new mixed teams (`mreps` games a side each).
++ *   npm run audit-meta -- --eval "K064 K102 K070 K174 K089;K012* ..." [--stage now] [--mode duel] [--final 4] [--mreps 1]
++ */
++async function evalTeams() {
++  const stage = arg('stage', 'max'), mode = arg('mode', 'lane') as Mode, fin = Number(arg('final', '4')), mr = Number(arg('mreps', '1'));
++  const nf = Number(arg('field', '24'));
++  const ts: T[] = arg('eval', '').split(';').filter(Boolean).map((x, i) => { const w = x.trim().split(/\s+/); return { id: `t${i}`, ids: w.map(c => c.replace('*', '')), ls: w.some(c => c.endsWith('*')) }; });
++  const audit: T[] = ALL_TEAMS.map(t => ({ id: t.id, ids: t.ids, ls: !!t.plans?.includes('bruiser') }));
++  const rf = new Rng(seedState(`opfield|${stage}`));
++  Array.from({ length: nf }, () => drawFree(rf));
++  const fresh: T[] = Array.from({ length: 60 }, (_, i) => ({ id: `fx${i}`, ids: drawFree(rf), ls: false }));
++  console.log(`# eval — stage ${stage}, mode ${mode}: 14 audit x ${fin * 2} games, 60 new mixed x ${mr * 2} games\n`);
++  console.log(`| team | vs 14 audit (n) | ± | vs 60 mixed (n) | ± | audit teams it loses to (<50%) / per team |\n|---|---|---|---|---|---|`);
++  for (const t of ts) {
++    const each: number[] = [];
++    for (const a of audit) each.push((await vsField(mode, stage, [t], [a], fin, `opfin|${stage}|${mode}|${a.id}`))[0]);
++    const [vm] = await vsField(mode, stage, [t], fresh, mr, `opfin|${stage}|${mode}|fresh`);
++    const vA = each.reduce((x, y) => x + y, 0) / each.length, nA = audit.length * fin * 2, nM = 60 * mr * 2;
++    console.log(`| ${desc(t)} | ${pc(vA)}% (${nA}) | ${ci(vA, nA)} | ${pc(vm)}% (${nM}) | ${ci(vm, nM)} | ${audit.map((a, k) => `${a.id} ${pc(each[k])}`).join(', ')} |`);
++  }
++}
++
++if (isMainThread) void (process.argv.includes('--eval') ? evalTeams() : process.argv.includes('--rr') ? roundRobin() : process.argv.includes('--op') ? opSearch() : process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());
+diff --git a/fateknight/game/src/core/battle.ts b/fateknight/game/src/core/battle.ts
+index 1b726a7..66e0ab4 100644
+--- a/fateknight/game/src/core/battle.ts
++++ b/fateknight/game/src/core/battle.ts
+@@ -150,12 +150,23 @@ export const PVP_RULES = {
+    *  preferring a taunting foe when they choose whom to fight (without it only a taunt's pull is shrugged off);
+    *  `field`: in the iso field modes too (else the lane only) */
+   firm: { min: 3, pets: true, seek: true, field: false },
++  /** round 8: on the iso field (where `firm` is off) the same front-liners shrug off a creature's taunt (`field`: the mage
++   *  counter's taunting dolls had soaked a third of the tanky team's blows in the duel) */
++  petFree: { field: true },
++  /** round 8, the huddled shield wall (ขบวนโล่กันเวท): those front-liners take `lane` (the iso field: `field`) less from a
++   *  magic area blow that catches more than one knight (bunched on the open field they ate every spell together) */
++  huddle: { lane: 0, field: 0.3, min: 3 },
+   /** `smash`: their blows hit a barrier `lane` (the iso field: `field`) harder (only what the barrier soaks: the HP
+    *  behind it takes the blow as it was) */
+   smash: { lane: 2, field: 0, min: 3 },
+   /** `aim`: their physical blows meet at most `evade` of the target's dodge and land at least `hit` of the time
+    *  before dodge (the plain roll: 0.92 + 0.005 per point of DEX over the target's AGI, 0.6-1) */
+   aim: { evade: 0.2, hit: 0, min: 3 },
++  /** round 8, the unguarded back line (แนวหลังไร้คนคุ้มกัน): in a team with no melee knight at all, every knight that is
++   *  not a damage dealer (role DPS) — healers, controllers, summoners — casts its magic blows `lo` weaker and its skill heals
++   *  `lo` x `heal` weaker at Lv.8 or lower, less and less up to none at Lv.`to` (the early mage + healer cores had won
++   *  95-99% of their duels: their thick healers and controllers struck as hard as the mages and nothing could reach them) */
++  unguarded: { lo: 0.6, heal: 1, to: 30 },
+ };
+ /** the share a PvP skill heal of `u` is worth (PVP_RULES.mend, by the healer's level) */
+ const mendHeal = (u: Unit) => { const M = PVP_RULES.mend; return M.healLo + (M.heal - M.healLo) * (u.lvX ?? 1); };
+@@ -187,7 +198,7 @@ export const HEFT = { per: 1000, max: 0.5 };
+  */
+ /** a breaker that a taunt does not drag (ARCH.breaker.free); `by`: the taunting knight (a Tank's taunt still drags
+  *  it when ARCH.breaker.tank) */
+-export const untaunted = (u: Unit, by?: Unit, drag = false) => (!!u.firm && (drag || PVP_RULES.firm.seek) && (PVP_RULES.firm.pets || !by?.minion)) || u.arch === 'breaker' && ARCH.breaker.free && !(by && ARCH.breaker.tank && CLASSES[by.defId]?.role === 'Tank' && !by.minion);
++export const untaunted = (u: Unit, by?: Unit, drag = false) => (!!u.firmPets && !!by?.minion) || (!!u.firm && (drag || PVP_RULES.firm.seek) && (PVP_RULES.firm.pets || !by?.minion)) || u.arch === 'breaker' && ARCH.breaker.free && !(by && ARCH.breaker.tank && CLASSES[by.defId]?.role === 'Tank' && !by.minion);
+ export const ARCH = {
+   assassin: { diveAt: 1.5, execute: 0.3, below: 0.4, barrier: 0.5, hp: 0.3 },
+   /** `pin`: a blow on an enemy melee knight within `pinDist` slows it (status slow, `pin` turns), once every `pinGap` s;
+@@ -474,6 +485,9 @@ export interface Unit {
+   lvX?: number;
+   /** PvP: a back-liner behind a melee team-mate (PVP_RULES.cover) */
+   covered?: boolean;
++  /** PvP round 8: share its magic blows (and, times PVP_RULES.unguarded.heal, its skill heals) lose: a non-DPS knight of a
++   *  team with no melee knight (PVP_RULES.unguarded) */
++  alone?: number;
+   /** PvP: a front-liner's resist rule (PVP_RULES.ward) applies */
+   ward?: boolean;
+   /** PvP: the damage share a front-liner's blows gain (PVP_RULES.wall, PVP_RULES.bulk), and whether it grinds (grind) */
+@@ -481,6 +495,10 @@ export interface Unit {
+   grind?: boolean;
+   /** PvP round 7 front-liner rules (PVP_RULES.firm / smash / aim) that apply to this unit */
+   firm?: boolean;
++  /** PvP round 8: share an area magic blow loses on this front-liner (PVP_RULES.huddle) */
++  huddle?: number;
++  /** PvP round 8: only a creature's taunt is shrugged off (PVP_RULES.petFree, the iso field) */
++  firmPets?: boolean;
+   smash?: number;
+   aim?: boolean;
+   /** an assassin's shadow dive is spent (once per fight) */
+@@ -1359,6 +1377,14 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
+     const open = new Set(ks.filter(u => !ks.some(f => f.side === u.side && f.taunt)).map(u => u.side));
+     const cover = ks.filter(u => PVP_RULES.cover && !u.melee && ks.some(f => f.side === u.side && f.melee));
+     for (const u of cover) u.covered = true;
++    // the unguarded back line (PVP_RULES.unguarded): non-DPS knights of a team with no melee knight, by level
++    const U = PVP_RULES.unguarded;
++    if (U.lo) for (const u of ks) {
++      if (u.melee || u.lvX === undefined || CLASSES[u.defId]?.role === 'DPS' || ks.some(f => f.side === u.side && f.melee)) continue;
++      const [a0, b0] = PVP_TUNE_LV, lvl = a0 + (b0 - a0) * u.lvX, x = Math.max(0, Math.min(1, (lvl - a0) / (U.to - a0)));
++      const b = U.lo * (1 - x);
++      if (b > 0) u.alone = b;
++    }
+     // front-liners: resist (PVP_RULES.ward), the phalanx (wall), defences into blows (bulk), the grind
+     const R = PVP_RULES;
+     for (const u of ks) {
+@@ -1370,6 +1396,9 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
+       if (u.taunt && (R.ward.res || R.ward.cap)) u.ward = true;
+       if (u.taunt && R.grind.per) u.grind = true;
+       if (u.taunt && R.firm.min && fronts >= R.firm.min && (!field || R.firm.field)) u.firm = true;
++      else if (u.taunt && R.firm.min && fronts >= R.firm.min && field && R.petFree.field) u.firmPets = true;
++      const hu = field ? R.huddle.field : R.huddle.lane;
++      if (u.taunt && hu && fronts >= R.huddle.min) u.huddle = hu;
+       const sm = field ? R.smash.field : R.smash.lane;
+       if (u.taunt && sm && fronts >= R.smash.min) u.smash = sm;
+       if (u.taunt && (R.aim.evade < 1 || R.aim.hit) && fronts >= R.aim.min) u.aim = true;
+@@ -1588,6 +1617,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
+   } else if (src.arch === 'ranged' && dist(src, tgt) > ARCH.ranged.farDist) mods *= 1 + ARCH.ranged.far;
+   else if (src.arch === 'breaker' && tgt.barrier > 0) mods *= 1 + ARCH.breaker.barrier;
+   if (src.covered && e.type === 'magic') mods *= 1 - PVP_RULES.cover;
++  if (src.alone && e.type === 'magic') mods *= 1 - src.alone;
++  if (tgt.huddle && areaHit && e.type === 'magic') mods *= 1 - tgt.huddle;
+   if (src.wall) mods *= 1 + src.wall;
+   if (src.grind) { const R = PVP_RULES.grind; mods *= 1 + Math.min(R.max, R.per * Math.floor(s.time / 10)); }
+   const spell = src.rider && e.type === 'magic' && sk.id !== src.basic;
+@@ -1769,6 +1800,8 @@ function counter(s: BattleState, w: Unit, src: Unit, pct: number, ev: BattleEven
+   lethal(s, src, ev, w);
+ }
+ 
++/** set while applyEffects deals an area move's blows that caught more than one enemy knight (PVP_RULES.huddle) */
++let areaHit = false;
+ /** Apply a skill's effects to the given targets (at impact / projectile arrival). */
+ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: Unit[], ev: BattleEvent[], hostileOnly = false) {
+   // PvP: an area move loses PVP_RULES.area.per of its blows and of its ailments' time for every other knight it catches
+@@ -1787,7 +1820,9 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
+       }
+       case 'damage': {
+         const ee = fall < 1 ? { ...e, coef: e.coef * fall } : e;
++        areaHit = caught > 1;
+         for (let n = 0; n < (e.hits ?? 1); n++) for (const t of targets) if (t.alive && u.alive) hit(s, rng, u, t, sk, ee, ev);
++        areaHit = false;
+         break;
+       }
+       case 'status':
+@@ -1889,7 +1924,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
+         if (hostileOnly && e.to) break;
+         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
+           if (!t.alive) continue;
+-          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(s, t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * (s.dealt ? mendHeal(u) : 1)), t.maxHp - t.hp);
++          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(s, t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * (s.dealt ? mendHeal(u) * (u.alone ? 1 - u.alone * PVP_RULES.unguarded.heal : 1) : 1)), t.maxHp - t.hp);
+           t.hp += real;
+           u.tally.heal += real;
+           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });
+diff --git a/fateknight/game/src/core/guide.ts b/fateknight/game/src/core/guide.ts
+index 8767401..d3b34cc 100644
+--- a/fateknight/game/src/core/guide.ts
++++ b/fateknight/game/src/core/guide.ts
+@@ -216,6 +216,8 @@ export function pvpLines(classId: string): string[] {
+   if (k.back && (rp.knock || rp.chill || rp.freeze || rp.barrier)) out.push(`แนวหลัง ผลักถอย: นักรบประชิดตีโดนครั้งแรก (แล้วทุก ${rp.gap} วินาที) ผลักนักรบประชิดรอบตัวถอยไป${rp.chill ? ` หนาวเหน็บ ${rp.chill} วินาที` : ''}${rp.freeze ? ` แช่แข็ง ${rp.freeze} วินาที` : ''}${rp.barrier ? ` และได้โล่ ${pc(rp.barrier)} ของ HP` : ''}`);
+   if (k.back && rp.hpFloor && k.arch !== 'ranged') out.push(`แนวหลัง: ถ้าทีมไม่มีแนวหน้า (ไม่มีอัศวินที่ยั่วยุ) HP ไม่ต่ำกว่า ${pc(rp.hpFloor)} ของค่าเฉลี่ย HP อัศวินในศึก`);
+   if (k.back && PVP_RULES.cover) out.push(`แนวหลังที่ทีมมีนักรบประชิด: ดาเมจเวทลดลง ${pc(PVP_RULES.cover)} (ทีมแนวหลังล้วนไม่ลด)`);
++  const U = PVP_RULES.unguarded;
++  if (k.back && U.lo && c.role !== 'DPS') out.push(`ทีมที่ไม่มีนักรบประชิดเลย: ดาเมจเวท${U.heal ? 'และฮีลจากสกิล' : ''}ลดลง ${pc(U.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ลดลงเรื่อย ๆ จนไม่ลดเลยที่ Lv.${U.to} (สายดาเมจไม่โดน)`);
+   if (k.offHand) out.push('ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) ส่วนเกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ');
+   const G = PVP_RULES.gearHp;
+   if (G.lo !== 1 || G.hi !== 1) out.push(`HP ที่อุปกรณ์และโบนัสเพิ่มจากตัวอัศวิน นับ ${pc(G.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${pc(G.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`);
+@@ -225,6 +227,8 @@ export function pvpLines(classId: string): string[] {
+   if (front && (R.wall.lane || R.wall.field)) out.push(`ขบวนโล่: ทีมที่มีแนวหน้าตั้งแต่ ${R.wall.min} ตัว ตีแรงขึ้น เลน ${pc(R.wall.lane)} ลาน ${pc(R.wall.field)} ต่อแนวหน้า 1 ตัวตั้งแต่ตัวที่ ${R.wall.min}`);
+   if (front && R.firm.min) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.firm.min} ตัว: ไม่โดนยั่วยุของศัตรูลาก${R.firm.seek ? ' ไม่วิ่งเข้าหาตัวที่ยั่วยุก่อน' : ''}${R.firm.pets ? ' (รวมสัตว์อัญเชิญ)' : ''} และท่าพุ่งไม่โดนแนวหน้าศัตรูขวาง${R.firm.field ? '' : ' (เฉพาะเลน)'}`);
+   if (front && (R.smash.lane || R.smash.field)) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.smash.min} ตัว: ตีโล่แรงขึ้น เลน ${pc(R.smash.lane)} ลาน ${pc(R.smash.field)} (เฉพาะส่วนที่โล่รับ)`);
++  if (front && R.petFree.field && !R.firm.field) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.firm.min} ตัว: ในลานไม่โดนยั่วยุของสัตว์อัญเชิญลาก`);
++  if (front && (R.huddle.lane || R.huddle.field)) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.huddle.min} ตัว: โดนเวทหมู่ (ท่าเวทที่โดนหลายตัวพร้อมกัน) เบาลง${R.huddle.lane ? ` เลน ${pc(R.huddle.lane)}` : ''}${R.huddle.field ? ` ลาน ${pc(R.huddle.field)}` : ''}`);
+   if (front && (R.aim.evade < 1 || R.aim.hit)) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.aim.min} ตัว: การตีกายภาพเจอการหลบหลีกของเป้าได้ไม่เกิน ${pc(R.aim.evade)}${R.aim.hit ? ` และเข้าเป้าอย่างน้อย ${pc(R.aim.hit)}` : ''}`);
+   if (HEFT.per && (c.role === 'Tank' || c.family === 'guardian' || c.role === 'Support')) out.push(`น้ำหนักเกราะ: เกราะ/ต้านเวทส่วนที่เกิน ${CAPS.def} ลดแรงคริติคอลที่โดน (ทุก ${HEFT.per} ลด 100% สูงสุด ${pc(HEFT.max)})`);
+   if (CAPS.critDmg < 9 && c.role === 'DPS') out.push(`คริติคอลแรงขึ้นจากอุปกรณ์และโบนัสได้ไม่เกิน +${pc(CAPS.critDmg)} (คริติคอลตีได้ไม่เกิน ${pc(1.5 + CAPS.critDmg)})`);
+diff --git a/fateknight/game/src/ui/guideUi.ts b/fateknight/game/src/ui/guideUi.ts
+index df03514..c2122b5 100644
+--- a/fateknight/game/src/ui/guideUi.ts
++++ b/fateknight/game/src/ui/guideUi.ts
+@@ -55,6 +55,7 @@ export function pvpToolsText(): string {
+     `แนวหลัง (อัศวินที่ไม่ได้ตีประชิด): ผลักถอย เมื่อนักรบประชิดตีโดนครั้งแรกและทุก ${ARCH.repel.gap} วินาทีต่อจากนั้น นักรบประชิดรอบตัวถูกผลักไป หนาวเหน็บ ${ARCH.repel.chill} วินาที แช่แข็ง ${ARCH.repel.freeze} วินาที (นับเป็นการควบคุม) และได้โล่ ${p(ARCH.repel.barrier)} ของ HP • ทีมที่ไม่มีแนวหน้า (ไม่มีอัศวินที่ยั่วยุ): แนวหลังมี HP ไม่ต่ำกว่า ${p(ARCH.repel.hpFloor)} ของค่าเฉลี่ยอัศวินในศึก`,
+     `กระจกสะท้อนสะท้อนได้ไม่เกิน ${p(PVP_RULES.reflectCap)} ของ HP สูงสุดผู้ถือต่อครั้ง`,
+     `แนวหลังในทีมที่มีนักรบประชิด: ดาเมจเวท -${p(PVP_RULES.cover)} (ทีมแนวหลังล้วนไม่ลด)`,
++    ...(PVP_RULES.unguarded.lo ? [`ทีมที่ไม่มีนักรบประชิดเลย: อัศวินที่ไม่ใช่สายดาเมจ (ผู้ฮีล ผู้ควบคุม ผู้อัญเชิญ ฯลฯ) ดาเมจเวท${PVP_RULES.unguarded.heal ? 'และฮีลจากสกิล' : ''} -${p(PVP_RULES.unguarded.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ลดลงเรื่อย ๆ จนไม่ลดเลยที่ Lv.${PVP_RULES.unguarded.to} (สายดาเมจไม่โดน)`] : []),
+     `HP ที่ได้จากอุปกรณ์ เส้นทางโชคชะตา และโบนัสอื่น (ส่วนที่เกินตัวอัศวินเอง) นับ ${p(PVP_RULES.gearHp.lo)} ที่ Lv.${PVP_TUNE_LV[0]} เพิ่มเป็น ${p(PVP_RULES.gearHp.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`,
+     `ท่าโจมตีหมู่: โดนอัศวินหลายคนพร้อมกัน แต่ละคนรับดาเมจน้อยลง ${p(PVP_RULES.area.per)} ต่ออัศวินที่โดนเพิ่ม 1 คน (ไม่ต่ำกว่า ${p(PVP_RULES.area.min)}) • ฮีลจากสกิล ×${PVP_RULES.mend.healLo} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ×${PVP_RULES.mend.heal} ที่ Lv.${PVP_TUNE_LV[1]} โล่จากสกิล ×${PVP_RULES.mend.barrier} • คริติคอลแรงขึ้นจากอุปกรณ์และโบนัสไม่เกิน +${p(CAPS.critDmg)}`,
+     'ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) เกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ',
+@@ -74,6 +75,8 @@ function frontLineText(): string[] {
+   if (R.wall.lane || R.wall.field) out.push(`ขบวนโล่: ทีมที่มีแนวหน้าตั้งแต่ ${R.wall.min} ตัว ${R.wall.all ? 'ทุกตัว' : 'แนวหน้า'}ตีแรงขึ้น เลน ${p(R.wall.lane)} ลาน ${p(R.wall.field)} ต่อแนวหน้า 1 ตัวตั้งแต่ตัวที่ ${R.wall.min}`);
+   if (R.firm.min) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.firm.min} ตัว: แนวหน้าไม่โดนยั่วยุของศัตรูลาก${R.firm.seek ? ' ไม่วิ่งเข้าหาตัวที่ยั่วยุก่อน' : ''}${R.firm.pets ? ' (รวมสัตว์อัญเชิญ)' : ''} ท่าพุ่งไม่โดนขวาง${R.firm.field ? '' : ' (เฉพาะเลน)'}`);
+   if (R.smash.lane || R.smash.field) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.smash.min} ตัว: แนวหน้าตีโล่แรงขึ้น เลน ${p(R.smash.lane)} ลาน ${p(R.smash.field)} (เฉพาะส่วนที่โล่รับ เลือดหลังโล่โดนเท่าเดิม)`);
++  if (R.petFree.field && !R.firm.field) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.firm.min} ตัว: ในลานแนวหน้าไม่โดนยั่วยุของสัตว์อัญเชิญลาก`);
++  if (R.huddle.lane || R.huddle.field) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.huddle.min} ตัว: แนวหน้าโดนเวทหมู่ (ท่าเวทที่โดนหลายตัวพร้อมกัน) เบาลง${R.huddle.lane ? ` เลน ${p(R.huddle.lane)}` : ''}${R.huddle.field ? ` ลาน ${p(R.huddle.field)}` : ''}`);
+   if (R.aim.evade < 1 || R.aim.hit) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.aim.min} ตัว: การตีกายภาพของแนวหน้าเจอการหลบหลีกของเป้าได้ไม่เกิน ${p(R.aim.evade)}${R.aim.hit ? ` และเข้าเป้าอย่างน้อย ${p(R.aim.hit)}` : ''}`);
+   return out;
+ }
+diff --git a/fateknight/game/tests/isoQuestPins.test.ts b/fateknight/game/tests/isoQuestPins.test.ts
+index 0084b00..ee3c8cb 100644
+--- a/fateknight/game/tests/isoQuestPins.test.ts
++++ b/fateknight/game/tests/isoQuestPins.test.ts
+@@ -63,10 +63,11 @@ export function pinRuns(): Record<string, string> {
+  *  PvP balance rules (docs/BALANCE_RULES_TH.md): the PvP duels (duel-20 / 40: sudden death, margin, caps, control DR, ultimate gap, archetype tools; round 2: spell riders, breakers, per-class tuning)
+  *  and the summoner fights (trial-6, quest-boss-3 / escort-3 / hunt-3: a creature renewed, a legend at most every
+  *  15 s, the shade's barrier 20%); every other PvE pin stayed byte-identical. Round 6 (front-liner penetration cap
+- *  in PvP): duel-40 moved (still a loss) */
++ *  in PvP): duel-40 moved (still a loss). Round 8 (front-liners on the iso field shrug off creature taunts and take
++ *  less from area magic): duel-40 moved again (still a loss) */
+ const PINNED: Record<string, string> = {
+   'trial-6': 'win/4767/8b1aeac7', 'trial-10': 'loss/7926/e8c5363a', 'trial-24': 'win/4732/699cb987', 'trial-45': 'loss/10678/b800de91',
+-  'duel-20': 'win/2880/a9d67b64', 'duel-40': 'loss/3061/a8004ac',
++  'duel-20': 'win/2880/a9d67b64', 'duel-40': 'loss/3365/4fe67ad9',
+   'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/2131/6222e305', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'loss/1741/12d6504e',
+   'quest-escort-0': 'win/1210/a3e8673c', 'quest-escort-3': 'loss/2128/5f62b6a8', 'quest-hold-0': 'win/2323/6e374a7c', 'quest-hold-3': 'win/4048/7a281c54',
+   'quest-restrict-0': 'win/1194/63927432', 'quest-restrict-3': 'win/2038/ad4f6923', 'quest-twin-0': 'win/1855/cc4c69c0', 'quest-twin-3': 'loss/2324/12341cb1',
+diff --git a/fateknight/game/tests/pvpRound8.test.ts b/fateknight/game/tests/pvpRound8.test.ts
+new file mode 100644
+index 0000000..cf4df33
+--- /dev/null
++++ b/fateknight/game/tests/pvpRound8.test.ts
+@@ -0,0 +1,122 @@
++/**
++ * PvP balance round 8 (docs/BALANCE_RULES_TH.md 7.6, docs/BALANCE_AUDIT_TH.md "รอบ 8"):
++ *  - unguarded (PVP_RULES.unguarded): in a team with no melee knight, every knight that is not a damage dealer (role DPS)
++ *    casts magic and heals weaker at low levels, none from Lv.30 (the early mage + healer cores)
++ *  - petFree (PVP_RULES.petFree): on the iso field the front-liners of a team with three or more shrug off creature taunts
++ *  - huddle (PVP_RULES.huddle): on the iso field the same front-liners take less from a magic area blow
++ * The tower and quests have none of them.
++ */
++import { describe, expect, it } from 'vitest';
++import { createBattle, emptyBonus, PVP_RULES, untaunted, applyEffects, type BattleState, type PartyMember } from '../src/core/battle';
++import { ENCOUNTERS, SKILLS, type SkillDef } from '../src/core/data';
++import { createDuel } from '../src/core/field/duel';
++import { rollKnight } from '../src/core/knight';
++import { Rng, seedState } from '../src/core/rng';
++import { createSpar } from '../src/core/spar';
++import { pvpLines } from '../src/core/guide';
++
++function team(ids: string[], seed = 'r8', level = 8): PartyMember[] {
++  const r = new Rng(seedState(seed));
++  return ids.map((c, slot) => ({ knight: rollKnight(r, c, `u${slot}`, 1, level), slot, bonus: emptyBonus() }));
++}
++const unit = (s: BattleState, defId: string, side: 'p' | 'e' = 'p') => s.units.find(u => u.defId === defId && u.side === side && !u.minion)!;
++// the early mage + healer core: K064 / K102 DPS, K070 / K089 Support, K174 Control, all five ranged
++const CORE = ['K064', 'K102', 'K070', 'K174', 'K089'];
++const MELEE5 = ['K177', 'K176', 'K002', 'K004', 'K132'];
++const FRONT5 = ['K012', 'K088', 'K003', 'K175', 'K020'];
++
++describe('the unguarded back line', () => {
++  it('reaches the non-DPS knights of a team with no melee knight, by level, in the lane and on the field', () => {
++    for (const s of [createSpar(team(CORE), team(MELEE5, 'b'), 'u1'), createDuel(team(CORE), team(MELEE5, 'b'), 'u1d') as BattleState]) {
++      for (const c of ['K070', 'K089', 'K174']) expect(unit(s, c).alone).toBeCloseTo(PVP_RULES.unguarded.lo, 5);
++      for (const c of ['K064', 'K102']) expect(unit(s, c).alone).toBeFalsy();
++      for (const u of s.units.filter(x => x.side === 'e')) expect(u.alone).toBeFalsy();
++    }
++    // halfway to Lv.to: half of it; from Lv.to: none
++    const mid = Math.round((8 + PVP_RULES.unguarded.to) / 2);
++    const sm = createSpar(team(CORE, 'r8', mid), team(MELEE5, 'b', mid), 'u2');
++    expect(unit(sm, 'K070').alone).toBeCloseTo(PVP_RULES.unguarded.lo * (1 - (mid - 8) / (PVP_RULES.unguarded.to - 8)), 5);
++    const s30 = createSpar(team(CORE, 'r8', PVP_RULES.unguarded.to), team(MELEE5, 'b', PVP_RULES.unguarded.to), 'u3');
++    for (const u of s30.units) expect(u.alone).toBeFalsy();
++  });
++
++  it('does not reach a team with a melee knight in it, nor the tower', () => {
++    const s = createSpar(team(['K064', 'K102', 'K070', 'K174', 'K003']), team(MELEE5, 'b'), 'u4');
++    for (const u of s.units) expect(u.alone).toBeFalsy();
++    const p = createBattle(team(CORE), ENCOUNTERS[0], 1, 'u5');
++    for (const u of p.units) expect(u.alone).toBeFalsy();
++  });
++
++  it('cuts its magic blows and its skill heals by the share', () => {
++    const run = (lo: number) => {
++      const old = { ...PVP_RULES.unguarded };
++      PVP_RULES.unguarded.lo = lo;
++      try {
++        const s = createSpar(team(CORE), team(MELEE5, 'b'), 'u6');
++        const me = unit(s, 'K174'), foe = unit(s, 'K177', 'e'), mate = unit(s, 'K064');
++        const hp0 = foe.hp;
++        const bolt: SkillDef = { ...SKILLS.SK_APOCALYPSE_01, effects: [{ kind: 'damage', coef: 1, type: 'magic' }] };
++        applyEffects(s, new Rng(seedState('x')), me, bolt, [foe], []);
++        const healer = unit(s, 'K070');
++        mate.hp = 1;
++        const mend: SkillDef = { ...SKILLS.SK_FATE_01, effects: [{ kind: 'heal', coef: 1 }] };
++        applyEffects(s, new Rng(seedState('y')), healer, mend, [mate], []);
++        return { dmg: hp0 - foe.hp, heal: mate.hp - 1 };
++      } finally { Object.assign(PVP_RULES.unguarded, old); }
++    };
++    const full = run(0), cut = run(0.6);
++    expect(cut.dmg).toBeLessThan(full.dmg * 0.5);
++    expect(cut.dmg).toBeGreaterThan(full.dmg * 0.3);
++    expect(cut.heal).toBeLessThan(full.heal * 0.5);
++  });
++});
++
++describe('front-liners on the iso field', () => {
++  it('petFree and huddle are set on the front-liners of a team of three or more, in the duel only', () => {
++    const d = createDuel(team(FRONT5, 'r8', 60), team(['K115', 'K155', 'K062', 'K046', 'K009'], 'b', 60), 'f1') as BattleState;
++    for (const c of FRONT5) { const u = unit(d, c); expect(u.firmPets).toBe(PVP_RULES.petFree.field); expect(u.huddle ?? 0).toBe(PVP_RULES.huddle.field); }
++    for (const u of d.units.filter(x => x.side === 'e')) { expect(u.firmPets).toBeFalsy(); expect(u.huddle).toBeFalsy(); }
++    const s = createSpar(team(FRONT5, 'r8', 60), team(['K001'], 'b', 60), 'f2');
++    for (const c of FRONT5) { expect(unit(s, c).firmPets).toBeFalsy(); expect(unit(s, c).huddle ?? 0).toBe(PVP_RULES.huddle.lane); }
++    const p = createBattle(team(FRONT5, 'r8', 60), ENCOUNTERS[0], 1, 'f3');
++    for (const u of p.units) { expect(u.firmPets).toBeFalsy(); expect(u.huddle).toBeFalsy(); }
++  });
++
++  it('a pet-free front-liner shrugs off a creature taunt, not a knight taunt', () => {
++    const d = createDuel(team(FRONT5, 'r8', 60), team(['K003', 'K001'], 'b', 60), 'f4') as BattleState;
++    const me = unit(d, 'K012'), them = unit(d, 'K003', 'e');
++    expect(me.firm).toBeFalsy();
++    expect(untaunted(me, them, true)).toBe(false);
++    expect(untaunted(me, { ...them, minion: { owner: them.id } } as never, true)).toBe(true);
++  });
++
++  it('a huddled front-liner takes less from a magic area blow, not from a single-target one', () => {
++    const blow = (huddle: number, many: boolean) => {
++      const d = createDuel(team(['K155', 'K062', 'K046'], 'b', 60), team(FRONT5, 'r8', 60), 'f5') as BattleState;
++      const src = unit(d, 'K155'), foes = d.units.filter(u => u.side === 'e' && !u.minion);
++      for (const f of foes) f.huddle = huddle || undefined;
++      const tgt = many ? foes : [foes[0]];
++      const hp0 = foes[0].hp;
++      applyEffects(d, new Rng(seedState('z')), src, { ...SKILLS.SK_ARC_01, effects: [{ kind: 'damage', coef: 1, type: 'magic' }] }, tgt, []);
++      return hp0 - foes[0].hp;
++    };
++    expect(blow(0.3, true)).toBeLessThan(blow(0, true) * 0.8);
++    expect(blow(0.3, false)).toBe(blow(0, false));
++  });
++});
++
++describe('what round 8 ships', () => {
++  it('the three rules are on', () => {
++    expect(PVP_RULES.unguarded.lo).toBeGreaterThan(0);
++    expect(PVP_RULES.unguarded.to).toBeGreaterThan(8);
++    expect(PVP_RULES.petFree.field).toBe(true);
++    expect(PVP_RULES.huddle.field).toBeGreaterThan(0);
++  });
++
++  it('the guide names them where a player can see them', () => {
++    expect(pvpLines('K070').some(l => l.includes('ไม่มีนักรบประชิด'))).toBe(true);
++    expect(pvpLines('K064').some(l => l.includes('ไม่มีนักรบประชิดเลย'))).toBe(false);
++    expect(pvpLines('K003').some(l => l.includes('สัตว์อัญเชิญ'))).toBe(true);
++    expect(pvpLines('K003').some(l => l.includes('เวทหมู่'))).toBe(true);
++  });
++});

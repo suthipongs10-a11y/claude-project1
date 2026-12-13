@@ -1,5 +1,5 @@
 /**
- * กิลด์ and ศึกชิงปราสาท (the fifth form of the อารีน่า tab, ui/arenaUi.ts formSwitch), and the castle banner at the
+ * ภาคี and ศึกชิงปราสาท (the fifth form of the อารีน่า tab, ui/arenaUi.ts formSwitch), and the castle banner at the
  * tower front. Online only: every call is a server command (server/src/guild.ts, rules in core/guildWar.ts); offline
  * the screen explains that and offers the practice war (ศึกซ้อม: the player's team and two generated allies against a
  * generated guild, nothing saved, no reward, no injury). The fights are shown in the iso scene (app.ts launchGuildWar).
@@ -35,7 +35,7 @@ const S: { mode: Mode; view?: GuildView; at: number; list?: GW.GuildBrief[]; q: 
 type GuildView = GW.GuildView;
 export const guildEnter = () => { S.stale = true; };
 const now = () => Date.now();
-const offline = (): GW.GuildRet => ({ ok: false, msg: 'กิลด์ใช้ได้เฉพาะเมื่อเล่นออนไลน์' });
+const offline = (): GW.GuildRet => ({ ok: false, msg: 'ภาคีใช้ได้เฉพาะเมื่อเล่นออนไลน์' });
 
 function call(host: GuildHost, cmd: string, args: Record<string, unknown>, then?: (r: GW.GuildRet) => void) {
   S.busy = true;
@@ -94,22 +94,22 @@ export function guildView(host: GuildHost): HTMLElement {
   if (S.stale && !S.busy) queueMicrotask(() => refresh(host));
   ensureTicker(host);
   const v = S.view;
-  if (!v) return K.h('div.dim.ar-wait', {}, 'กำลังเปิดหอกิลด์…');
+  if (!v) return K.h('div.dim.ar-wait', {}, 'กำลังเปิดหอภาคี…');
   const tab = (m: Mode, label: string) => K.h('button.ar-st' + (S.mode === m ? '.on' : ''), { onclick: () => { S.mode = m; if (m === 'list') call(host, 'guildList', { q: S.q }); else S.stale = true; host.render(); } }, label);
   const inG = !!v.guild;
   if (!inG && S.mode === 'chat') S.mode = 'home';
   const body = S.mode === 'war' ? warView(host, v) : S.mode === 'chat' && inG ? chatView(host) : S.mode === 'hall' ? hallView(v) : S.mode === 'list' ? listView(host, v) : inG ? myGuildView(host, v) : noGuildView(host, v);
   return K.h('div.ia.gd', {},
-    K.h('div.sub-tabs.ar-tabs', {}, tab('home', 'กิลด์'), tab('war', GW.WAR.th), inG ? tab('chat', 'แชท') : null, tab('list', 'รายชื่อ'), tab('hall', 'ทำเนียบ')),
+    K.h('div.sub-tabs.ar-tabs', {}, tab('home', 'ภาคี'), tab('war', GW.WAR.th), inG ? tab('chat', 'แชท') : null, tab('list', 'รายชื่อ'), tab('hall', 'ทำเนียบ')),
     castleStrip(host, v), body);
 }
 
 function offlineView(host: GuildHost): HTMLElement {
   return K.h('div.ia.gd', {},
     K.h('div.panel', {},
-      K.h('h3', {}, 'กิลด์และ' + GW.WAR.th),
-      K.h('p', {}, 'กิลด์เป็นระบบออนไลน์: สร้างหรือเข้าร่วมกิลด์ ลงทะเบียนทีม แล้วสู้ชิงปราสาททุกวันพุธและอาทิตย์ 21:00 น. (เวลาไทย) — เข้าสู่ระบบออนไลน์เพื่อใช้งาน'),
-      K.h('p.dim', {}, 'ระหว่างนี้ลองศึกซ้อมได้: ทีมของคุณกับพันธมิตรจำลอง 2 ทีม ปะทะกิลด์จำลอง 3 ทีม ไม่มีรางวัล ไม่บาดเจ็บ ไม่บันทึกผล')),
+      K.h('h3', {}, 'ภาคีและ' + GW.WAR.th),
+      K.h('p', {}, 'ภาคีเป็นระบบออนไลน์: สร้างหรือเข้าร่วมภาคี ลงทะเบียนทีม แล้วสู้ชิงปราสาททุกวันพุธและอาทิตย์ 21:00 น. (เวลาไทย) — เข้าสู่ระบบออนไลน์เพื่อใช้งาน'),
+      K.h('p.dim', {}, 'ระหว่างนี้ลองศึกซ้อมได้: ทีมของคุณกับพันธมิตรจำลอง 2 ทีม ปะทะภาคีจำลอง 3 ทีม ไม่มีรางวัล ไม่บาดเจ็บ ไม่บันทึกผล')),
     practicePanel(host));
 }
 
@@ -133,7 +133,7 @@ function castleStrip(host: GuildHost, v: GuildView): HTMLElement {
   return K.h('div.gd-castle', { onclick: () => proclaim(host, v, false) },
     K.h('span.gd-ci', {}, '🏰'),
     c.gid ? K.h('span', {}, 'ปราสาท: ', gname({ name: c.name!, tag: c.tag!, emblem: c.emblem }, 20), c.since ? K.h('span.dim', {}, ` ตั้งแต่ ${when(c.since)}`) : null)
-      : K.h('span.dim', {}, 'ปราสาทว่าง — กิลด์แรกที่ชนะศึกจะได้ครอง'),
+      : K.h('span.dim', {}, 'ปราสาทว่าง — ภาคีแรกที่ชนะศึกจะได้ครอง'),
     K.h('span.gd-next', {}, warLine(v.war)));
 }
 function warLine(w: GW.WarCard): HTMLElement {
@@ -150,10 +150,10 @@ const draft: { name: string; tag: string; emblem: GW.Emblem; open: boolean } = {
 function noGuildView(host: GuildHost, v: GuildView): HTMLElement {
   return K.h('div.gd-home', {},
     K.h('div.panel', {},
-      K.h('h3', {}, 'ยังไม่มีกิลด์'),
-      K.h('p.dim', {}, `เข้าร่วมกิลด์จากรายชื่อ หรือก่อตั้งกิลด์ของคุณเอง (ผ่านหอคอยชั้น ${GW.GUILD.minFloor} • ${GW.GUILD.createGold.toLocaleString('en-US')} Gold) • กิลด์ละไม่เกิน ${GW.GUILD.maxMembers} คน`),
-      v.cooldownUntil && v.cooldownUntil > now() ? K.h('div.red', {}, 'เพิ่งออกจากกิลด์ — เข้ากิลด์ใหม่ได้ใน ', cd(v.cooldownUntil)) : null,
-      K.h('div.row', {}, K.h('button', { onclick: () => { S.mode = 'list'; call(host, 'guildList', { q: S.q }); } }, '🔎 หากิลด์เข้าร่วม'))),
+      K.h('h3', {}, 'ยังไม่มีภาคี'),
+      K.h('p.dim', {}, `เข้าร่วมภาคีจากรายชื่อ หรือก่อตั้งภาคีของคุณเอง (ผ่านหอคอยชั้น ${GW.GUILD.minFloor} • ${GW.GUILD.createGold.toLocaleString('en-US')} Gold) • ภาคีละไม่เกิน ${GW.GUILD.maxMembers} คน`),
+      v.cooldownUntil && v.cooldownUntil > now() ? K.h('div.red', {}, 'เพิ่งออกจากภาคี — เข้าภาคีใหม่ได้ใน ', cd(v.cooldownUntil)) : null,
+      K.h('div.row', {}, K.h('button', { onclick: () => { S.mode = 'list'; call(host, 'guildList', { q: S.q }); } }, '🔎 หาภาคีเข้าร่วม'))),
     foundPanel(host, v));
 }
 function emblemPicker(e: GW.Emblem, onPick: (e: GW.Emblem) => void): HTMLElement {
@@ -172,8 +172,8 @@ function foundPanel(host: GuildHost, v: GuildView): HTMLElement {
     oninput: (e: Event) => { draft[key] = (e.target as HTMLInputElement).value; } });
   const gold = p.res.gold >= GW.GUILD.createGold;
   return K.h('div.panel.gd-found', {},
-    K.h('h3', {}, 'ก่อตั้งกิลด์'),
-    K.h('label.gd-f', {}, K.h('span', {}, `ชื่อกิลด์ (${GW.GUILD.name.min}–${GW.GUILD.name.max} ตัว)`), input('name', 'เช่น อัศวินรุ่งอรุณ', GW.GUILD.name.max)),
+    K.h('h3', {}, 'ก่อตั้งภาคี'),
+    K.h('label.gd-f', {}, K.h('span', {}, `ชื่อภาคี (${GW.GUILD.name.min}–${GW.GUILD.name.max} ตัว)`), input('name', 'เช่น อัศวินรุ่งอรุณ', GW.GUILD.name.max)),
     K.h('label.gd-f', {}, K.h('span', {}, `ตัวย่อ (${GW.GUILD.tag.min}–${GW.GUILD.tag.max} ตัว A–Z 0–9)`), input('tag', 'เช่น DAWN', GW.GUILD.tag.max)),
     emblemPicker(draft.emblem, e => { draft.emblem = e; host.render(); }),
     K.h('label.gd-chk', {}, K.h('input', { type: 'checkbox', checked: draft.open, onchange: (e: Event) => { draft.open = (e.target as HTMLInputElement).checked; } }), ' เปิดรับสมาชิกทันที (ไม่ต้องอนุมัติ)'),
@@ -189,13 +189,13 @@ function listView(host: GuildHost, v: GuildView): HTMLElement {
     K.h('div.row.gd-search', {},
       K.h('input.gd-in', { value: S.q, placeholder: 'ค้นหาชื่อหรือตัวย่อ', onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') search(); }, oninput: (e: Event) => { S.q = (e.target as HTMLInputElement).value; } }),
       K.h('button', { onclick: search }, 'ค้นหา')),
-    !list ? K.h('div.dim', {}, 'กำลังโหลด…') : !list.length ? K.h('div.panel.dim', {}, 'ไม่พบกิลด์') :
+    !list ? K.h('div.dim', {}, 'กำลังโหลด…') : !list.length ? K.h('div.panel.dim', {}, 'ไม่พบภาคี') :
       K.h('div.gd-rows', {}, ...list.map(g => {
         const asked = v.asked.includes(g.gid), mine = v.guild?.gid === g.gid;
         return K.h('div.gd-row' + (g.holds ? '.holds' : ''), {},
           K.h('span.gd-rn', { onclick: () => info(host, g.gid) }, gname(g, 26), g.holds ? K.h('span.gd-hold', {}, '🏰 ครองปราสาท') : null),
           K.h('span.gd-rs.dim', {}, `${g.members}/${GW.GUILD.maxMembers} คน • ชนะ ${g.wins} แพ้ ${g.losses}${g.castles ? ` • ครองปราสาท ${g.castles} ครั้ง` : ''}${g.power ? ` • ⚔ ${g.power.toLocaleString('en-US')}` : ''}`),
-          K.h('span.gd-ra', {}, mine ? K.h('span.tag.ok', {}, 'กิลด์ของคุณ') : v.guild ? null
+          K.h('span.gd-ra', {}, mine ? K.h('span.tag.ok', {}, 'ภาคีของคุณ') : v.guild ? null
             : asked ? K.h('button.ar-mini', { onclick: () => call(host, 'guildCancel', { gid: g.gid }) }, 'ยกเลิกคำขอ')
             : K.h('button.ar-mini.primary', { disabled: g.members >= GW.GUILD.maxMembers, onclick: () => call(host, 'guildJoin', { gid: g.gid }, r => { if (r.ok && r.view?.guild) S.mode = 'home'; host.render(); }) }, g.open ? 'เข้าร่วม' : 'ขอเข้าร่วม')));
       })));
@@ -224,8 +224,8 @@ function myGuildView(host: GuildHost, v: GuildView): HTMLElement {
     const b: HTMLElement[] = [];
     if (lead && m.role === 'member') b.push(K.h('button.ar-mini', { onclick: () => call(host, 'guildRole', { pub: m.pub, role: 'officer' }) }, 'แต่งตั้งรอง'));
     if (lead && m.role === 'officer') b.push(K.h('button.ar-mini', { onclick: () => call(host, 'guildRole', { pub: m.pub, role: 'member' }) }, 'ปลดรอง'));
-    if (lead) b.push(K.h('button.ar-mini', { onclick: () => host.confirm(`โอนหัวหน้ากิลด์ให้ ${m.name}?`, () => call(host, 'guildTransfer', { pub: m.pub })) }, 'โอนหัวหน้า'));
-    if ((lead && m.role !== 'leader') || (off && m.role === 'member')) b.push(K.h('button.ar-mini.danger', { onclick: () => host.confirm(`เชิญ ${m.name} ออกจากกิลด์?`, () => call(host, 'guildKick', { pub: m.pub })) }, 'เชิญออก'));
+    if (lead) b.push(K.h('button.ar-mini', { onclick: () => host.confirm(`โอนหัวหน้าภาคีให้ ${m.name}?`, () => call(host, 'guildTransfer', { pub: m.pub })) }, 'โอนหัวหน้า'));
+    if ((lead && m.role !== 'leader') || (off && m.role === 'member')) b.push(K.h('button.ar-mini.danger', { onclick: () => host.confirm(`เชิญ ${m.name} ออกจากภาคี?`, () => call(host, 'guildKick', { pub: m.pub })) }, 'เชิญออก'));
     return b.length ? K.h('div.gd-acts', {}, ...b) : null;
   };
   return K.h('div.gd-home', {},
@@ -236,7 +236,7 @@ function myGuildView(host: GuildHost, v: GuildView): HTMLElement {
         K.h('div.dim', {}, `${g.members}/${GW.GUILD.maxMembers} คน • ชนะ ${g.wins} แพ้ ${g.losses} • ครองปราสาท ${g.castles} ครั้ง • ${g.open ? 'เปิดรับสมาชิก' : 'ต้องขออนุมัติ'}`),
         K.h('div', {}, 'ตำแหน่งของคุณ: ', K.h('b', {}, GW.ROLE_TH[g.role])))),
     K.h('div.panel.gd-noticebox', {},
-      K.h('h4', {}, 'ประกาศกิลด์'),
+      K.h('h4', {}, 'ประกาศภาคี'),
       K.h('p.gd-notice', {}, g.notice || K.h('span.dim', {}, '— ยังไม่มีประกาศ —')),
       lead || off ? K.h('button.ar-mini', { onclick: () => editNotice(host, g.notice) }, '✎ แก้ประกาศ') : null),
     g.requests?.length ? K.h('div.panel', {}, K.h('h4', {}, `คำขอเข้าร่วม (${g.requests.length})`),
@@ -251,25 +251,25 @@ function myGuildView(host: GuildHost, v: GuildView): HTMLElement {
         actions(m))))),
     lead ? settingsPanel(host, g) : null,
     K.h('div.row.gd-leave', {},
-      K.h('button.danger', { onclick: () => host.confirm(lead && g.members > 1 ? 'หัวหน้ากิลด์ต้องโอนตำแหน่งก่อนออก (หรือยุบกิลด์)' : `ออกจากกิลด์ ${g.name}? เข้ากิลด์ใหม่ได้หลัง ${GW.GUILD.leaveCooldownH} ชั่วโมง`, () => call(host, 'guildLeave', {})) }, 'ออกจากกิลด์'),
-      lead ? K.h('button.danger', { onclick: () => disband(host, g.name, g.members) }, 'ยุบกิลด์') : null));
+      K.h('button.danger', { onclick: () => host.confirm(lead && g.members > 1 ? 'หัวหน้าภาคีต้องโอนตำแหน่งก่อนออก (หรือยุบภาคี)' : `ออกจากภาคี ${g.name}? เข้าภาคีใหม่ได้หลัง ${GW.GUILD.leaveCooldownH} ชั่วโมง`, () => call(host, 'guildLeave', {})) }, 'ออกจากภาคี'),
+      lead ? K.h('button.danger', { onclick: () => disband(host, g.name, g.members) }, 'ยุบภาคี') : null));
 }
 function settingsPanel(host: GuildHost, g: NonNullable<GuildView['guild']>): HTMLElement {
   const em = { ...g.emblem };
   return K.h('div.panel.gd-set', {},
-    K.h('h4', {}, 'ตั้งค่ากิลด์ (หัวหน้า)'),
+    K.h('h4', {}, 'ตั้งค่าภาคี (หัวหน้า)'),
     K.h('label.gd-chk', {}, K.h('input', { type: 'checkbox', checked: g.open, onchange: (e: Event) => call(host, 'guildSettings', { open: (e.target as HTMLInputElement).checked }) }), ' เปิดรับสมาชิกทันที (ไม่ต้องอนุมัติ)'),
     K.h('button.ar-mini', { onclick: () => {
       let cur = em;
-      const build = (): HTMLElement => K.h('div', {}, K.h('h3', {}, 'เปลี่ยนตรากิลด์'), emblemPicker(cur, e => { cur = e; host.openModal(build); }),
+      const build = (): HTMLElement => K.h('div', {}, K.h('h3', {}, 'เปลี่ยนตราภาคี'), emblemPicker(cur, e => { cur = e; host.openModal(build); }),
         K.h('div.row', { style: 'justify-content:center;margin-top:10px' }, K.h('button', { onclick: () => host.closeModal() }, 'ยกเลิก'),
           K.h('button.primary', { onclick: () => { host.closeModal(); call(host, 'guildSettings', { emblem: cur }); } }, 'บันทึก')));
       host.openModal(build);
-    } }, '🛡 เปลี่ยนตรากิลด์'));
+    } }, '🛡 เปลี่ยนตราภาคี'));
 }
 function editNotice(host: GuildHost, cur: string) {
   let text = cur;
-  host.openModal(() => K.h('div', {}, K.h('h3', {}, 'ประกาศกิลด์'),
+  host.openModal(() => K.h('div', {}, K.h('h3', {}, 'ประกาศภาคี'),
     K.h('textarea.gd-ta', { maxlength: String(GW.GUILD.noticeMax), oninput: (e: Event) => { text = (e.target as HTMLTextAreaElement).value; } }, cur),
     K.h('div.dim', {}, `ไม่เกิน ${GW.GUILD.noticeMax} ตัวอักษร • คำไม่สุภาพและลิงก์ถูกกรองออก`),
     K.h('div.row', { style: 'justify-content:center;margin-top:10px' }, K.h('button', { onclick: () => host.closeModal() }, 'ยกเลิก'),
@@ -277,11 +277,11 @@ function editNotice(host: GuildHost, cur: string) {
 }
 function disband(host: GuildHost, name: string, n: number) {
   let typed = '';
-  host.openModal(() => K.h('div', {}, K.h('h3', {}, 'ยุบกิลด์'),
-    K.h('p', {}, n > 1 ? `สมาชิก ${n} คนจะออกจากกิลด์ทั้งหมด พิมพ์ชื่อกิลด์ "${name}" เพื่อยืนยัน` : 'คุณเป็นสมาชิกคนเดียว — ยืนยันการยุบกิลด์?'),
+  host.openModal(() => K.h('div', {}, K.h('h3', {}, 'ยุบภาคี'),
+    K.h('p', {}, n > 1 ? `สมาชิก ${n} คนจะออกจากภาคีทั้งหมด พิมพ์ชื่อภาคี "${name}" เพื่อยืนยัน` : 'คุณเป็นสมาชิกคนเดียว — ยืนยันการยุบภาคี?'),
     n > 1 ? K.h('input.gd-in', { oninput: (e: Event) => { typed = (e.target as HTMLInputElement).value; } }) : null,
     K.h('div.row', { style: 'justify-content:center;margin-top:10px' }, K.h('button', { onclick: () => host.closeModal() }, 'ยกเลิก'),
-      K.h('button.danger', { onclick: () => { host.closeModal(); call(host, 'guildDisband', { confirm: n > 1 ? typed : name }, r => { if (r.ok) { S.mode = 'home'; S.list = undefined; } host.render(); }); } }, 'ยุบกิลด์'))));
+      K.h('button.danger', { onclick: () => { host.closeModal(); call(host, 'guildDisband', { confirm: n > 1 ? typed : name }, r => { if (r.ok) { S.mode = 'home'; S.list = undefined; } host.render(); }); } }, 'ยุบภาคี'))));
 }
 
 // ------------------------------------------------------------------ the war
@@ -297,12 +297,12 @@ function rules(): HTMLElement {
   const W = GW.WAR, R = W.reward;
   return K.h('ul.ia-rules', {},
     K.h('li', {}, `ทุกวันพุธและอาทิตย์ 21:00 น. (เวลาไทย) • เปิดลงทะเบียน ${W.openH} ชม.ก่อน ปิด ${W.lockMin} นาทีก่อนเริ่ม`),
-    K.h('li', {}, `สมาชิกแต่ละคนลงทะเบียนทีม 5 คนได้ 1 ทีม • กิลด์ต้องมีอย่างน้อย ${W.minTeams} ทีมจึงได้ลงศึก • ทีมถูกบันทึกตอนปิดลงทะเบียน (อัศวินที่บาดเจ็บตอนนั้นลงไม่ได้)`),
-    K.h('li', {}, `แต่ละศึก กิลด์ส่ง ${W.squads} ทีมลงสนามเป็นพันธมิตรกัน ปะทะอีกกิลด์ — ผู้เล่นดูอย่างเดียว • สกิลช่วยเหลือมีผลกับทุกทีมในกิลด์เดียวกัน ไม่ข้ามไปฝั่งศัตรู`),
-    K.h('li', {}, `แพ้คัดออก (กิลด์ที่แข็งที่สุดได้บายก่อน) • ผู้ชนะสายท้าชิงกับเจ้าของปราสาท • ไม่มีเจ้าของ: ผู้ชนะสายได้ปราสาท • รอบคัดใช้ทีมหมุนเวียน ศึกตัดสินใช้ 3 ทีมแข็งที่สุด`),
+    K.h('li', {}, `สมาชิกแต่ละคนลงทะเบียนทีม 5 คนได้ 1 ทีม • ภาคีต้องมีอย่างน้อย ${W.minTeams} ทีมจึงได้ลงศึก • ทีมถูกบันทึกตอนปิดลงทะเบียน (อัศวินที่บาดเจ็บตอนนั้นลงไม่ได้)`),
+    K.h('li', {}, `แต่ละศึก ภาคีส่ง ${W.squads} ทีมลงสนามเป็นพันธมิตรกัน ปะทะอีกภาคี — ผู้เล่นดูอย่างเดียว • สกิลช่วยเหลือมีผลกับทุกทีมในภาคีเดียวกัน ไม่ข้ามไปฝั่งศัตรู`),
+    K.h('li', {}, `แพ้คัดออก (ภาคีที่แข็งที่สุดได้บายก่อน) • ผู้ชนะสายท้าชิงกับเจ้าของปราสาท • ไม่มีเจ้าของ: ผู้ชนะสายได้ปราสาท • รอบคัดใช้ทีมหมุนเวียน ศึกตัดสินใช้ 3 ทีมแข็งที่สุด`),
     K.h('li', {}, `ศึกละไม่เกิน ${GUILD_FIELD.limit} วินาที วงลานบีบเข้า ทุกทีมคลั่งเลือดและเข้าช่วงชี้ขาด (เกราะ ฮีลและโล่อ่อนลงเรื่อย ๆ) • หมดเวลาตัดสินด้วยพลังชีวิตที่เหลือ`),
     K.h('li', {}, 'ไม่มีใครตาย อัศวินที่ล้มบาดเจ็บ (ครั้งเดียวต่อศึก) ต้องรักษาที่ค่าย'),
-    K.h('li', {}, `รางวัล (สมาชิกกิลด์ที่ได้ลงศึก): ${R.part} เหรียญอารีน่า + ${R.perWin} ต่อศึกที่ชนะ • เจ้าของปราสาท +${R.hold.coin} และฉายา “${W.title}” • เบี้ยเลี้ยงรายวันของสมาชิกกิลด์เจ้าปราสาท ${R.stipend.coin} เหรียญ + Gold เมื่อเข้าเกมวันนั้น • ไม่มีการเดิมพัน`));
+    K.h('li', {}, `รางวัล (สมาชิกภาคีที่ได้ลงศึก): ${R.part} เหรียญอารีน่า + ${R.perWin} ต่อศึกที่ชนะ • เจ้าของปราสาท +${R.hold.coin} และฉายา “${W.title}” • เบี้ยเลี้ยงรายวันของสมาชิกภาคีเจ้าปราสาท ${R.stipend.coin} เหรียญ + Gold เมื่อเข้าเกมวันนั้น • ไม่มีการเดิมพัน`));
 }
 
 function warView(host: GuildHost, v: GuildView): HTMLElement {
@@ -311,9 +311,9 @@ function warView(host: GuildHost, v: GuildView): HTMLElement {
     K.h('div.panel.gd-wcard.s-' + w.state, {},
       K.h('h3', {}, `${GW.WAR.th} • ${when(w.startAt)}`),
       K.h('div.gd-wl', {}, warLine(w)),
-      w.state === 'open' || w.state === 'upcoming' ? K.h('div.dim', {}, `กิลด์ที่ทีมครบแล้ว: ${w.qualified ?? 0}`) : null,
+      w.state === 'open' || w.state === 'upcoming' ? K.h('div.dim', {}, `ภาคีที่ทีมครบแล้ว: ${w.qualified ?? 0}`) : null,
       g && (w.state === 'open' || w.state === 'upcoming') ? teamsPanel(host, v) : null,
-      !g ? K.h('div.dim', {}, 'เข้าร่วมกิลด์ก่อนจึงลงทะเบียนได้') : null),
+      !g ? K.h('div.dim', {}, 'เข้าร่วมภาคีก่อนจึงลงทะเบียนได้') : null),
     w.draw ? bracketPanel(host, w) : null,
     v.last?.draw?.guilds.length ? K.h('div.panel', {}, K.h('h3', {}, `ศึกครั้งก่อน • ${when(v.last.startAt)}`), v.last.castle ? castleResult(v.last.castle) : null, bracketPanel(host, v.last, true)) : null,
     K.h('div.panel', {}, K.h('h3', {}, 'กติกา'), rules()),
@@ -349,7 +349,7 @@ function teamsPanel(host: GuildHost, v: GuildView): HTMLElement {
   const why = isoSheetBlock(p, sheet);
   const open = w.state === 'open';
   return K.h('div.gd-teams', {},
-    K.h('h4', {}, `ทีมของกิลด์ที่ลงทะเบียน (${w.myTeams?.length ?? 0})`),
+    K.h('h4', {}, `ทีมของภาคีที่ลงทะเบียน (${w.myTeams?.length ?? 0})`),
     w.myTeams?.length ? K.h('div.gd-trows', {}, ...w.myTeams.map(t => K.h('div.gd-trow' + (t.you ? '.you' : ''), {}, K.h('b', {}, t.name), K.h('span.dim', {}, ` ⚔ ${t.power.toLocaleString('en-US')}`), t.you ? K.h('span.tag.ok', {}, 'คุณ') : null)))
       : K.h('div.dim', {}, 'ยังไม่มีทีมลงทะเบียน'),
     K.h('h4', {}, w.registered ? 'ทีมของคุณ (เปลี่ยนได้จนปิดลงทะเบียน)' : 'ทีมของคุณ'),
@@ -402,10 +402,10 @@ function bracketPanel(host: GuildHost, w: GW.WarCard, nested = false): HTMLEleme
   if (d.holder !== undefined) {
     const bw = R ? (() => { const last = rounds[R - 1]?.[0]; if (!last) return undefined; const [a, b] = last; if (a === null) return b; if (b === null) return a; const x = find(R - 1, 0); return x ? (x.w === 0 ? a : b) : undefined; })() : d.slots[0];
     cols.push(K.h('div.gd-bc', {}, K.h('div.gd-bh', {}, '🏰 ศึกป้องกันปราสาท'), cell(R, 0, bw, d.holder, true)));
-  } else if (d.size === 1) cols.push(K.h('div.gd-bc', {}, K.h('div.gd-bh', {}, 'กิลด์เดียว'), K.h('div.gd-bb', {}, K.h('div.gd-bs.won', {}, G(d.slots[0])?.name ?? ''))));
+  } else if (d.size === 1) cols.push(K.h('div.gd-bc', {}, K.h('div.gd-bh', {}, 'ภาคีเดียว'), K.h('div.gd-bb', {}, K.h('div.gd-bs.won', {}, G(d.slots[0])?.name ?? ''))));
   return K.h(nested ? 'div.gd-bracket' : 'div.panel.gd-bracket', {},
-    K.h('h4', {}, `สายการแข่ง • ${d.guilds.length} กิลด์`, w.state !== 'finished' && d.nextAt ? K.h('span.dim', {}, ' • ผลรอบถัดไปใน ', cd(d.nextAt)) : null),
-    d.guilds.length ? K.h('div.gd-bscroll', {}, K.h('div.gd-bcols', {}, ...cols)) : K.h('div.dim', {}, 'ไม่มีกิลด์ที่ทีมครบ'));
+    K.h('h4', {}, `สายการแข่ง • ${d.guilds.length} ภาคี`, w.state !== 'finished' && d.nextAt ? K.h('span.dim', {}, ' • ผลรอบถัดไปใน ', cd(d.nextAt)) : null),
+    d.guilds.length ? K.h('div.gd-bscroll', {}, K.h('div.gd-bcols', {}, ...cols)) : K.h('div.dim', {}, 'ไม่มีภาคีที่ทีมครบ'));
 }
 
 function hallView(v: GuildView): HTMLElement {
@@ -413,7 +413,7 @@ function hallView(v: GuildView): HTMLElement {
   return K.h('div.panel.gd-hall', {},
     K.h('h3', {}, 'ทำเนียบเจ้าครองปราสาท'),
     v.hall.length ? K.h('div.gd-rows', {}, ...v.hall.map(r => K.h('div.gd-row', {}, gname(r, 26), K.h('span.dim', {}, `${when(r.at)} • ${how[r.how] ?? r.how}`))))
-      : K.h('div.dim', {}, 'ยังไม่มีกิลด์ใดครองปราสาท'));
+      : K.h('div.dim', {}, 'ยังไม่มีภาคีใดครองปราสาท'));
 }
 
 // ------------------------------------------------------------------ guild chat (polled while open)
@@ -446,14 +446,14 @@ function chatView(host: GuildHost): HTMLElement {
       if (box) { box.replaceChildren(...S.chat.map(msgEl)); box.scrollTop = box.scrollHeight; }
     });
   };
-  const inp = K.h('input.gd-in', { maxlength: String(GW.GUILD.chat.maxLen), placeholder: 'พิมพ์ข้อความถึงสมาชิกกิลด์', onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') send(e.target as HTMLInputElement); } }) as HTMLInputElement;
+  const inp = K.h('input.gd-in', { maxlength: String(GW.GUILD.chat.maxLen), placeholder: 'พิมพ์ข้อความถึงสมาชิกภาคี', onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') send(e.target as HTMLInputElement); } }) as HTMLInputElement;
   const box = K.h('div.gd-msgs', {}, ...S.chat.map(msgEl));
   requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
   return K.h('div.panel.gd-chat', {},
     S.chatWhy ? K.h('div.red', {}, S.chatWhy) : null,
     box,
     K.h('div.row.gd-send', {}, inp, K.h('button.primary', { onclick: () => send(inp) }, 'ส่ง')),
-    K.h('div.dim', {}, `เห็นเฉพาะสมาชิกกิลด์ • ไม่เกิน ${GW.GUILD.chat.maxLen} ตัวอักษร • คำไม่สุภาพและลิงก์ถูกกรอง`));
+    K.h('div.dim', {}, `เห็นเฉพาะสมาชิกภาคี • ไม่เกิน ${GW.GUILD.chat.maxLen} ตัวอักษร • คำไม่สุภาพและลิงก์ถูกกรอง`));
 }
 
 // ------------------------------------------------------------------ the tower front: the castle holder's banner, the proclamation
@@ -504,10 +504,10 @@ function proclaim(host: GuildHost, v: GuildView, auto: boolean) {
       emblemEl(c.emblem, 120),
       K.h('div.dc-text', {},
         K.h('p.dc-lead', {}, 'ประชาชนแห่งนครจงรับรู้:'),
-        K.h('div.dc-name', {}, `${c.name} [${c.tag}]`, v.guild?.gid === c.gid ? K.h('span.tag.ok', {}, 'กิลด์ของคุณ') : null),
+        K.h('div.dc-name', {}, `${c.name} [${c.tag}]`, v.guild?.gid === c.gid ? K.h('span.tag.ok', {}, 'ภาคีของคุณ') : null),
         K.h('p', {}, c.how === 'held' ? 'ป้องกันปราสาทไว้ได้อย่างองอาจ' : c.how === 'walkover' ? 'เข้าครองปราสาทโดยไม่มีผู้ใดท้าชิง' : 'ยึดปราสาทได้ในศึกชิงปราสาท', c.since ? ` เมื่อ ${when(c.since)}` : ''),
         K.h('p', {}, 'สมาชิกทุกคนได้รับฉายา ', K.h('span.gd-title', {}, GW.WAR.title), ' และเบี้ยเลี้ยงรายวัน'),
-        K.h('p.dc-flag', {}, 'ธงของกิลด์จะโบกสะบัดหน้าหอคอยวิญญาณ จนกว่าจะมีผู้ยึดปราสาทได้'))) : K.h('p', {}, 'ปราสาทยังว่างอยู่ — ศึกครั้งหน้า ', when(v.war.startAt)),
+        K.h('p.dc-flag', {}, 'ธงของภาคีจะโบกสะบัดหน้าหอคอยวิญญาณ จนกว่าจะมีผู้ยึดปราสาทได้'))) : K.h('p', {}, 'ปราสาทยังว่างอยู่ — ศึกครั้งหน้า ', when(v.war.startAt)),
     K.h('div.row', { style: 'justify-content:center;margin-top:12px;flex-wrap:wrap' },
       K.h('button.primary', { onclick: () => host.closeModal() }, auto ? 'รับทราบ!' : 'ปิด'),
       K.h('button', { onclick: () => { host.closeModal(); host.setTab('arena'); openGuild(host); } }, GW.WAR.th))));

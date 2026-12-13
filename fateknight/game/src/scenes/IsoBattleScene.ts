@@ -2146,7 +2146,7 @@ export class IsoBattleScene extends Phaser.Scene {
     const g = this.add.graphics();
     g.fillStyle(0x04060e, 0.84).fillRect(0, cy - 56, W, 112);
     g.fillStyle(c.hex, 1).fillRect(0, cy - 56, W, 3).fillRect(0, cy + 53, W, 3);
-    const mine = al.mine ? ' (กิลด์ของคุณ)' : '';
+    const mine = al.mine ? ' (ภาคีของคุณ)' : '';
     const t = this.add.text(W / 2, cy - 16, `🏆 [${al.tag}] ${al.name} ชนะ!${mine}`, { fontFamily: FONT, fontSize: '38px', fontStyle: '700', color: c.css, stroke: '#04060e', strokeThickness: 7 }).setOrigin(0.5);
     const how = this.st.field.ended === 'time' ? 'หมดเวลา — ตัดสินด้วยพลังชีวิตที่เหลือ' : 'อีกฝ่ายล้มทั้งหมด';
     const what = gw.practice ? 'ศึกซ้อม: ไม่มีรางวัล ไม่มีบาดเจ็บ' : gw.castle ? 'ศึกตัดสินปราสาท • ผู้ที่ล้มบาดเจ็บ ไม่มีใครตาย' : 'ผู้ที่ล้มบาดเจ็บ ไม่มีใครตาย';
