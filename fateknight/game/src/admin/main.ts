@@ -41,8 +41,8 @@ const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); ret
 
 const root = document.getElementById('adm')!;
 const view = el('main');
-type Tab = 'overview' | 'accounts' | 'support' | 'market' | 'log';
-const TABS: [Tab, string][] = [['overview', 'ภาพรวม'], ['accounts', 'บัญชีผู้เล่น'], ['support', 'ข้อความจากผู้เล่น'], ['market', 'ตลาด/จ้าง'], ['log', 'บันทึกผู้ดูแล']];
+type Tab = 'overview' | 'accounts' | 'support' | 'market' | 'farm' | 'log';
+const TABS: [Tab, string][] = [['overview', 'ภาพรวม'], ['accounts', 'บัญชีผู้เล่น'], ['support', 'ข้อความจากผู้เล่น'], ['market', 'ตลาด/จ้าง'], ['farm', 'ฟาร์มหอคอย'], ['log', 'บันทึกผู้ดูแล']];
 let tab: Tab = 'overview';
 const nav = el('nav');
 function shell() {
@@ -56,7 +56,7 @@ const fail = (e: unknown) => {
   if (f.status === 403) return show(el('p.red', {}, 'บัญชีที่เข้าสู่ระบบอยู่ไม่ใช่ผู้ดูแล'), el('p.dim', {}, 'ผู้ดูแลกำหนดได้ด้วยตัวแปร ADMIN_EMAILS บนเครื่อง หรือคำสั่ง grant-admin ของเครื่องมือ admin'));
   show(el('p.red', {}, f.message || 'เกิดข้อผิดพลาด'));
 };
-function go(t: Tab) { tab = t; shell(); show(el('p.dim', {}, 'กำลังโหลด…')); ({ overview, accounts, support, market, log })[t]().catch(fail); }
+function go(t: Tab) { tab = t; shell(); show(el('p.dim', {}, 'กำลังโหลด…')); ({ overview, accounts, support, market, farm, log })[t]().catch(fail); }
 
 async function overview() {
   const o = await api<Record<string, number | string | boolean>>('GET', '/admin/overview');
@@ -202,10 +202,29 @@ async function market() {
       el('td', {}, j.status === 'open' || j.status === 'taken' ? cancelBtn(`/admin/market/hire/${j.id}/cancel`, 'ยกเลิก (คืนเงิน + ใบภารกิจ)') : null))))
       : null,
     el('h2', {}, 'สัญญาณผิดปกติ (บันทึกอย่างเดียว ไม่ได้บล็อก)'),
-    table(['เวลา', 'บัญชี', 'ชนิด', 'รายละเอียด'], r.signals.map(x => el('tr', {}, el('td', {}, when(x.ts as number)), el('td.dim', {}, short(x.account_id)), el('td', {}, String(x.kind)), el('td', {}, String(x.detail ?? '')))) ),
+    table(['เวลา', 'บัญชี', 'ชนิด', 'รายละเอียด'], r.signals.map(x => el('tr', {}, el('td', {}, when(x.ts as number)), el('td.dim', {}, short(x.account_id)), el('td', {}, signalName(x.kind)), el('td', {}, String(x.detail ?? '')))) ),
     el('h2', {}, 'ออกจากระบบ (sinks) / เข้าสู่ระบบ (faucets)'),
     el('pre', {}, JSON.stringify({ sinks: r.sinks, faucets: r.faucets }, null, 2)),
     el('h2', {}, 'ส่งจดหมายระบบ'), mailForm());
+}
+
+/** Thai names of the abuse signals the admin page shows (server/src/ledger.ts SignalKind) */
+const SIGNAL_TH: Record<string, string> = {
+  battle_too_fast: 'ศึกจบเร็วผิดปกติ (ไม่ได้รับรางวัล)',
+  farm_heavy: 'ฟาร์มหนัก — สู้ในหอคอยเกิน 300 ศึกในวันเดียว',
+  farm_marathon: 'ฟาร์มมาราธอน — สู้ในหอคอยไม่เว้นเกิน 10 นาทีต่อเนื่อง 6 ชั่วโมง',
+  market_pair: 'ตลาด: ซื้อขายกับคู่เดิมบ่อย', market_price: 'ตลาด: ราคาผิดปกติ', market_same_ip: 'ตลาด: ซื้อขายระหว่างบัญชี IP เดียวกัน',
+  hire_pair: 'รับจ้าง: จ้างกับคู่เดิมบ่อย', hire_same_ip: 'รับจ้าง: ว่าจ้างระหว่างบัญชี IP เดียวกัน',
+};
+const signalName = (k: unknown) => SIGNAL_TH[String(k)] ?? String(k);
+async function farm() {
+  const r = await api<{ signals: Row[] }>('GET', '/admin/farm');
+  show(
+    el('h2', {}, 'สัญญาณฟาร์มหอคอย (บันทึกอย่างเดียว ไม่ได้ระงับบัญชีอัตโนมัติ)'),
+    el('p.dim', {}, 'ฟาร์มหนัก = เกิน 300 ศึกต่อวัน (วันเริ่ม 06:00) • ฟาร์มมาราธอน = มีศึกทุกช่วง 10 นาทีต่อเนื่อง 6 ชั่วโมง • ศึกจบเร็วผิดปกติ = เร็วกว่า 4 เท่าของเวลาจริง ศึกนั้นไม่จ่ายรางวัล'),
+    table(['เวลา', 'บัญชี', 'ชนิด', 'รายละเอียด'], r.signals.map(x => el('tr', {}, el('td', {}, when(x.ts as number)),
+      el('td', {}, x.account_id ? el('a.click', { onclick: () => { account(x.account_id as string).catch(fail); } }, String(x.name ?? short(x.account_id))) : '—'),
+      el('td', {}, signalName(x.kind)), el('td.dim', {}, String(x.detail ?? ''))))));
 }
 
 go('overview');

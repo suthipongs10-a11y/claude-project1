@@ -842,9 +842,10 @@ export function droppedWrit(p: Profile, runSeed: string, floor: number, node: st
   return asEscort(ctx, makeWrit(ctx, r, tier, rank, `d-${runSeed}-f${floor}-${node}`, now, now + DROP_DAYS * 864e5, key), `${p.seed}|${key}`, FIELD_WRIT.drop);
 }
 /** a won tower node may drop a writ (tower.ts finishBattle / eventChoose); undefined = none or the file is full */
-export function towerDrop(p: Profile, runSeed: string, floor: number, node: keyof typeof DROP_CHANCE, now: number): Writ | undefined {
+/** `lootShare` < 1 cuts the chance of a repeat-farmed fight (game/farm.ts); the same single roll is compared */
+export function towerDrop(p: Profile, runSeed: string, floor: number, node: keyof typeof DROP_CHANCE, now: number, lootShare = 1): Writ | undefined {
   const r = new Rng(seedState(`${runSeed}|writdrop|f${floor}|${node}`));
-  if (!r.chance(DROP_CHANCE[node])) return undefined;
+  if (!r.chance(DROP_CHANCE[node] * lootShare)) return undefined;
   if (liveWrits(questSave(p)).length >= HELD_CAP) return undefined;
   return grantWrit(p, droppedWrit(p, runSeed, floor, node, now));
 }

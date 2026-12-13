@@ -203,6 +203,11 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
     const hires = named(db.prepare('SELECT id, status, owner, fighter, rank, title, wage, deposit, result, created_at, updated_at, owner_ip = fighter_ip AS same_ip FROM hire_jobs ORDER BY updated_at DESC LIMIT 100').all() as Record<string, unknown>[], 'owner', 'fighter');
     return { trades, listings, orders, hires, signals, sinks: books('sinks'), faucets: books('faucets') };
   });
+  // ---- ฟาร์มหอคอย: the bot-farming signals (src/farmWatch.ts) and the too-fast fights, newest first, with the account's name
+  app.get('/api/v1/admin/farm', pre, async () => {
+    const rows = db.prepare("SELECT id, ts, account_id, kind, detail FROM signals WHERE kind IN ('farm_heavy', 'farm_marathon', 'battle_too_fast') ORDER BY id DESC LIMIT 200").all() as Record<string, unknown>[];
+    return { signals: rows.map(r => ({ ...r, name: r.account_id ? nameOf(db, r.account_id as string) : null })) };
+  });
   const cancelBody = { schema: { body: { type: 'object', properties: { reason: { type: 'string', maxLength: 300 } } } } };
   app.post('/api/v1/admin/market/listing/:n/cancel', { ...pre, ...cancelBody }, async (req, reply) => {
     const n = Number((req.params as { n: string }).n);

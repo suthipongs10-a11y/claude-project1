@@ -37,6 +37,8 @@ export interface CmdCtx {
   signal: (kind: SignalKind, detail: unknown) => void;
   /** what the command's `pre` step returned (run outside the transaction) */
   pre?: unknown;
+  /** battle-finish commands: the fight was settled sooner than a person could watch it (engine.ts MAX_SPEED); the tower pays nothing for it */
+  tooFast?: boolean;
   /** HMAC of the request's IP (the market's same-IP signal) */
   ipHash?: string;
 }
@@ -170,7 +172,7 @@ export const COMMANDS: Record<string, CmdDef> = {
   },
   closeEvent: { args: none, guard: p => needRun(p) ?? (!p.run!.event ? 'ไม่มีเหตุการณ์' : undefined), run: p => { T.closeEvent(p); return { ok: true, ret: undefined }; } },
   retreat: { args: obj({ useSeal: bool }), guard: atMap, run: (p, a: { useSeal: boolean }) => ({ ok: true, ret: T.retreat(p, a.useSeal) }) },
-  battleFinish: { args: obj({ claim }), finish: 'tower', run: finishWith('tower', p => T.finishBattle(p)) },
+  battleFinish: { args: obj({ claim }), finish: 'tower', run: finishWith('tower', (p, x) => T.finishBattle(p, { noReward: x.tooFast, now: x.now })) },
   closeRun: { args: none, guard: p => (!p.run ? 'ไม่ได้อยู่ในหอคอย' : !p.run.done ? 'การปีนยังไม่จบ' : undefined), run: p => ({ ok: true, ret: T.closeRun(p) }) },
 
   // quests

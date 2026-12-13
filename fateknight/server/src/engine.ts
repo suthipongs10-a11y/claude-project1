@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { DB } from './db.js';
 import { noteProgress } from './social.js';
+import { noteTowerFights } from './farmWatch.js';
 import { anyBattle, COMMANDS, DURING_BATTLE, DURING_RUN, pendingBattle, type CmdCtx, type Outcome } from './commands.js';
 
 /** a refused command's outcome, thrown to roll its savepoint back */
@@ -155,6 +156,7 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
     // ---- battle results come from the server's own run of the battle
     let extra: Record<string, unknown> = {};
     let note: string | undefined;
+    let tooFast = false;
     if (def.finish) {
       const s = pendingBattle(p, def.finish);
       if (!s || !final || JSON.stringify(s) !== initialJson) return finishOutcome(false, { ok: false, msg: 'ไม่มีการต่อสู้ที่รอผลอยู่' });
@@ -162,16 +164,17 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
       const claim = (args as { claim?: Claim }).claim;
       const diffs = claim ? compare(claim, server) : [];
       const started = db.prepare('SELECT started_at FROM battles WHERE account_id = ? AND kind = ?').get(inp.account, def.finish) as { started_at: number } | undefined;
-      const tooFast = !!claim && !!started && now - started.started_at < (server.time * 1000) / MAX_SPEED;
+      tooFast = !!claim && !!started && now - started.started_at < (server.time * 1000) / MAX_SPEED;
       if (diffs.length) signal(db, 'battle_mismatch', { account: inp.account, ipHash: inp.ipHash, detail: { cmd: inp.cmd, diffs, server: { result: server.result, time: server.time } } });
       if (tooFast) signal(db, 'battle_too_fast', { account: inp.account, ipHash: inp.ipHash, detail: { cmd: inp.cmd, ms: now - started!.started_at, gameSeconds: server.time } });
       db.prepare('DELETE FROM battles WHERE account_id = ? AND kind = ?').run(inp.account, def.finish);
       extra = { verify: { match: !diffs.length, result: server.result, time: server.time, ...(diffs.length ? { diffs } : {}) } };
       note = diffs.length ? `battle mismatch: ${diffs.join('; ')}` : `verified ${server.result} ${server.time}s`;
+      if (tooFast && def.finish === 'tower') note += ' — too fast: no reward';
     }
 
     // the command runs in a savepoint: a refusal also undoes what it wrote outside the profile (arena tables)
-    const ctx: CmdCtx = { now, final, db, account: inp.account, pre, ipHash: inp.ipHash, signal: (kind, detail) => signal(db, kind, { account: inp.account, ipHash: inp.ipHash, detail }) };
+    const ctx: CmdCtx = { now, final, tooFast, db, account: inp.account, pre, ipHash: inp.ipHash, signal: (kind, detail) => signal(db, kind, { account: inp.account, ipHash: inp.ipHash, detail }) };
     let out: Outcome;
     try {
       const floorBefore = p.run?.battle?.floor;
@@ -187,6 +190,9 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
     }
     if (!out.ok) return finishOutcome(false, out.ret, extra, note);
     if (out.note) note = out.note;
+    // tower bot-farming flags (src/farmWatch.ts): every settled tower fight, manual or swept
+    if (def.finish === 'tower') noteTowerFights(db, inp.account, inp.ipHash, 1, now);
+    else if (inp.cmd === 'sweepRun') noteTowerFights(db, inp.account, inp.ipHash, (out.ret as { fights?: unknown[] } | undefined)?.fights?.length ?? 0, now);
     // a battle the command opened: remember when, for the too-fast signal
     const opened = anyBattle(p);
     if (opened && pendingBattle(p, opened) && !(busy === opened)) {

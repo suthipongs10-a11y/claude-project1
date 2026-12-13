@@ -4,6 +4,7 @@
  * the UI saves after each call. No real-time timers anywhere (GDD ch.18).
  */
 import type { SweepSave } from './sweep';
+import { farmClean, type FarmSave } from './farm';
 import { applySynergies } from '../core/synergy';
 import { emptyBonus, type Bonus, type BattleState, type GearFx, type PartyMember } from '../core/battle';
 import { applyAwakening } from '../core/awakening';
@@ -97,6 +98,8 @@ export interface Profile {
   arena?: ArenaSave;
   /** กวาดชั้น: today's sweep count and the last one's time (game/sweep.ts; created on first use) */
   sweep?: SweepSave;
+  /** repeat-farming counter of the 06:00-Thai day (game/farm.ts; created on the first repeat win, so old saves need nothing) */
+  farm?: FarmSave;
 }
 
 /** the training grounds part of the save (game/training.ts owns the rules) */
@@ -741,6 +744,7 @@ export const clearRetroStoneGrants = () => { retroStoneGrants = []; retroRarityS
 export let retroRarityStoneGrants: number[] = [];
 /** fill fields added after a save was written (boss cores); returns family stones paid retroactively */
 export function migrateProfile(p: Profile): string[] {
+  farmClean(p);
   p.res.bossCore ??= 0;
   if (p.run) p.run.loot.bossCore ??= 0;
   // refine ores and charms (saves from before the refine system)

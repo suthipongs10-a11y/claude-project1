@@ -33,7 +33,7 @@ import * as F from './fixtures.js';
 const require_fixtures = () => F;
 
 describe('tower battle through commands', () => {
-  it('start -> node -> battle issued by the server -> honest report verified -> rewards from the server', async () => {
+  it('start -> node -> battle issued by the server -> honest report verified; an instant report advances the run but pays nothing', async () => {
     const { player, db } = await setup();
     const pl = await player({ profile: strong(8) });
     expect((await pl.cmd('startRun', { base: 0 })).body.ok).toBe(true);
@@ -52,7 +52,8 @@ describe('tower battle through commands', () => {
     expect(fin.body.ret.won).toBe(claim.result === 'win');
     const sp = pl.server();
     expect(sp.run!.battle).toBeUndefined();
-    if (claim.result === 'win') expect(sp.run!.loot.gold).toBeGreaterThan(0);
+    // reported far faster than the fight could be watched: the run goes on, the fight pays nothing (src/engine.ts tooFast)
+    if (claim.result === 'win') { expect(sp.run!.loot.gold).toBe(0); expect(sp.run!.floor).toBe(2); expect(fin.body.ret.tooFast).toBe(true); }
     const row = ledgerRows(db, pl.accountId).find(r => r.cmd === 'battleFinish')!;
     expect(row.note).toMatch(/^verified/);
     // reported far faster than the fight could be watched

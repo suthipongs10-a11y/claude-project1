@@ -168,6 +168,7 @@ health ต้องตอบ "version":"<เลขรุ่น>"
 | `TESTER_TH.md` | ทางลัดบิลด์ทดสอบ |
 | `ONLINE_ROADMAP_TH.md`, `SERVER_STAGE2_TH.md` | แผนออนไลน์ 9 ขั้น และเซิร์ฟเวอร์ผู้ตัดสิน |
 | `EGGPACT_HOST_ANSWERS_TH.md`, `../deploy/shared-host/README_TH.md`, `../releases/HANDOVER_TH.md` | การลงบนเครื่อง EggPact, env, nginx/Cloudflare, ประวัติรุ่น |
+| `FARM_TH.md` | ตัวจำกัดการฟาร์มซ้ำชั้นเดิม + สัญญาณกันบอทในหอคอย (สำหรับเจ้าของ) |
 | `ARENA_DESIGN_TH.md`, `GUILD_TH.md`, `HUB_FEATURES_TH.md`, `QUESTS_HIRE_DESIGN_TH.md`, `ISO_QUEST_TH.md`, `REFINE_DESIGN_TH.md` | ออกแบบระบบ: อารีน่า กิลด์/ศึกชิงปราสาท หน้าฐาน (กวาดชั้น คู่มือ กระดานอันดับ แชทโลก) ภารกิจ ตีบวก |
 | `BALANCE_AUDIT_TH.md` | รายงานตรวจบาลานซ์ + ผลก่อน/หลังของทุกรอบ ("หลังแก้", "รอบ 2", "รอบ 3", …) |
 | `BALANCE_RULES_TH.md` | กติกา PvP ที่ใช้จริงตอนนี้ ภาษาคนเล่น + ตาราง "อะไรชนะอะไร" |
@@ -303,6 +304,18 @@ health ต้องตอบ "version":"<เลขรุ่น>"
 - migration ใหม่ 11–15 • ไม่แตะโอกาสอัญเชิญ/pity • ไม่มี dependency ใหม่
 - เทสต์: `server/tests/mail|market|orders|hire|guard|economy.test.ts` (economy = สุ่ม 3000 คำสั่งแล้วตรวจสมดุลบัญชีทุกทรัพย์สิน)
 - **รอเจ้าของตัดสิน**: อัศวินและหินวิญญาณ/Soul Crystal ซื้อขายได้ไหม (ตอนนี้ไม่ได้), Legacy Soul/เหรียญอารีน่า (ตอนนี้ไม่ได้ เหตุผลใน docs), ค่าเพดานใน `GUARD`
+
+## 9.3 ตัวจำกัดการฟาร์มซ้ำชั้นเดิม + กันบอทในหอคอย (งานบนกิ่ง worktree ของ subagent — ตรวจ `git log` หา "Tower: repeat-farming limiter")
+
+คำอธิบายสำหรับเจ้าของอยู่ใน `docs/FARM_TH.md` ส่วนนี้สำหรับคนแก้โค้ด
+
+- **กติกา**: ศึกหอคอยที่ไม่ใช่บอส (ปกติ/ชั้นยอด รวมศึกในการกวาดชั้น) บนชั้นที่ ≤ `stats.highestFloor` ของบัญชี ณ ตอนจ่ายรางวัล = "ศึกซ้ำ" นับเฉพาะที่ชนะ ต่อวัน 06:00 เวลาไทย (`arenaDay` ตัวเดียวกับกวาดชั้น) ศึกซ้ำที่ k = n+1: k 1–30 ของ 100% EXP 100% • 31–60 ของ 50% EXP 100% • 61–100 ของ 20% EXP 50% • ≥101 ของ 5% EXP 20% บอส (kind บอส ชั้น 5/10) และชั้นที่สูงกว่า highestFloor จ่ายเต็มและไม่นับ
+- **"ของ"** = gold, shards, ore, expCrystals (คูณแล้วปัดลง โบนัสวิจัยคิดก่อนตัด), โอกาสของดรอป (คูณโอกาส ใช้ลูกสุ่มเดิมลูกเดียว ลำดับ RNG ที่ 100% ไม่เปลี่ยน), โอกาสใบภารกิจ (`towerDrop(..., lootShare)`), ตราประลอง (ไม่ได้เมื่อของ < 100%) • **EXP** = EXP ทีม • ไม่เปลี่ยน: ตัวนับงานรายวัน, ของจาก `refineDrops` (แร่หายากของศัตรูชั้นยอดชั้น ≥ 11 ยังเต็ม)
+- **ที่อยู่ของโค้ด**: ตาราง `FARM.steps` + `farmShare(k)` + `farmLeft(p, now)` + `farmCount` + `farmNext` + `isRepeat` + `farmBump` + `farmClean` ใน `game/src/game/farm.ts` • ตัวนับ `Profile.farm?: {day, n}` (optional, `migrateProfile` ล้างค่าเสีย; เซิร์ฟเวอร์ไม่มี schema ของฟิลด์นี้เหมือน `sweep`) • จุดจ่าย `finishBattle(p, { noReward?, now? })` ใน `game/src/game/tower.ts` (กติกาไม่อ่านนาฬิกา: `now` ส่งมาจากผู้เรียก; ถ้าไม่ส่งใช้ `questNow()` เหมือนจุดอื่นในไฟล์) • `sweepSettle(p, r, final, now)` ส่ง `now` ของการกวาด • `BattleReport.farm` / `.tooFast` ส่งถึงไคลเอนต์ผ่านค่าที่เซิร์ฟเวอร์ตอบ (`ret`)
+- **เวลาต่อสู้ขั้นต่ำ** (`server/src/engine.ts`): ศึกที่ส่งผลเร็วกว่า `เวลาจำลอง / MAX_SPEED (4)` เท่าเดิมทุกประการ → คำสั่งสำเร็จ การปีนเดินต่อ แต่ `finishBattle` ถูกเรียกด้วย `noReward` (ไม่มีของ/อุปกรณ์/EXP/ตรา/ใบภารกิจ/รางวัลพิชิตครั้งแรก/ตัวนับงาน และไม่เพิ่มตัวนับฟาร์ม) และยังขึ้นสัญญาณ `battle_too_fast` • ไคลเอนต์ x3 สูงสุดจึงไม่มีทางโดน (เทสต์ `server/tests/farm.test.ts`) • การกวาดชั้นไม่ผ่านด่านนี้ (เซิร์ฟเวอร์เล่นเอง)
+- **สัญญาณแอดมิน** (`server/src/farmWatch.ts`, เก็บในหน่วยความจำ ไม่มี migration — รีสตาร์ทแล้วแค่ช้าลง): `farm_heavy` = นับศึกที่จบแล้วทุกศึก (แพ้/ชนะ/ซ้ำหรือไม่/กวาดชั้น) เกิน 300 ต่อวัน 06:00 ครั้งเดียวต่อบัญชีต่อวัน • `farm_marathon` = มีศึกในทุกช่วง 10 นาทีติดต่อกัน 6 ชั่วโมง ครั้งเดียวต่อบัญชีต่อวัน • ค่าอยู่ใน `FARM_WATCH` • หน้าแอดมินแท็บ "ฟาร์มหอคอย" (`/api/v1/admin/farm`, ป้ายไทยใน `game/src/admin/main.ts` `SIGNAL_TH`) ไม่มีการแบนอัตโนมัติ
+- **UI**: บรรทัดสถานะใต้ประตูหอคอย (`farmRow` ใน `game/src/ui/summaryUi.ts`) และบรรทัดในหน้าผลศึก/สรุปการกวาด (`farmNote`)
+- เทสต์: `game/tests/farm.test.ts`, `server/tests/farm.test.ts`; `server/tests/battle.test.ts` ข้อแรกเปลี่ยนให้ตรวจว่ารายงานทันทีไม่ได้รางวัล
 
 ## 10. งานค้างและเรื่องที่รอเจ้าของ
 

@@ -73,7 +73,7 @@ import { ARENA, createPvp, type MatchInit } from '../core/arena';
 import './hub.css';
 import { initHubUi } from './hubKit';
 import { gatePower, guardClimb, guardNode, nodePower } from './powerUi';
-import { fightCard, sweepRow } from './summaryUi';
+import { farmNote, farmRow, fightCard, sweepRow } from './summaryUi';
 import { guideButton } from './guideUi';
 import { boardButton, mountChatDock } from './socialUi';
 import { mailButton, marketButton } from './marketUi';
@@ -838,6 +838,7 @@ export class App {
               h('button.primary.big.plate', { 'data-guide': 'climb', disabled: !ready, onclick: () => guardClimb(this, base, () => this.exec('startRun', { base }, () => startRun(p, base), e => { this.act(e); if (!e) this.showHub(); })) }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
               isoTrialButton(this),
               h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
+            farmRow(p),
             sweepRow(this, base),
           ),
         ),
@@ -2337,6 +2338,7 @@ export class App {
         ...(['oreRare', 'oreStar', 'smithCharm'] as const).map(k => (l[k] ? h('span.amt.rf-gain', { title: `${RES_NAME[k]} — ใช้ตีบวก` }, res(k, 18), h('b', {}, `${RES_NAME[k]} +${l[k]}`)) : null)),
         rep.runOver === 'cleared' ? null : h('span.dim', {}, '(ยังไม่ได้นำกลับฐาน)')) : h('div.red', {}, 'ของที่ยังไม่ได้นำกลับฐานสูญหายทั้งหมด • ของในคลังปลอดภัย'),
       rep.exp ? h('div', {}, `EXP +${rep.exp} ต่อคน`) : null,
+      farmNote(rep),
       rep.token ? h('div.cyan', {}, `⚔ ได้ตราประลอง +1 (${p.train.tokens}/5) — ใช้ที่ลานฝึก`) : null,
       ...(rep.writs ?? []).map(w => h('div.gold.q-writline' + (w.tier === 'empire' || w.rank === 'A' || w.rank === 'S' || w.rank === 'SS' ? '.hot' : ''), {}, h('img', { src: `${ART}${w.source.startsWith('drop:') ? 'writ_found' : w.tier === 'empire' ? 'writ_empire' : 'writ_city'}.webp`, alt: '' }),
         h('span', {}, `พบใบภารกิจ${w.tier === 'empire' ? 'จักรวรรดิ' : 'เมือง'} ระดับ ${w.rank}: "${w.title}" — อยู่ในแฟ้มภารกิจ (หน้าภารกิจ)`))),

@@ -6,6 +6,8 @@
 import { CLASSES } from '../core/data';
 import type { Loot } from '../core/meta';
 import { combine, MVP_WEIGHTS, type FightSummary, type KnightLine, type Totals } from '../game/battleSummary';
+import { farmLeft, farmNext } from '../game/farm';
+import type { Profile } from '../game/profile';
 import { runFight, STOP_TH, SWEEP, sweepAsync, sweepBlock, sweepsLeft, type SweepResult } from '../game/sweep';
 import { SEGMENT, type BattleReport } from '../game/tower';
 import { artOr, fmt, idleSprite, K, type Child, type HubHost, type ResKey } from './hubKit';
@@ -64,6 +66,20 @@ const LOOT_KEYS: ResKey[] = ['gold', 'shards', 'expCrystals', 'ore', 'crystals',
 function lootRow(l: Loot): HTMLElement {
   const parts = LOOT_KEYS.filter(k => (l as unknown as Record<string, number>)[k] > 0).map(k => K.amt(k, fmt((l as unknown as Record<string, number>)[k])));
   return K.h('div.loot', {}, parts.length ? 'ได้: ' : 'ไม่ได้ของ', ...parts);
+}
+
+/** repeat-farming state under the tower gate (game/farm.ts): today's payout share for floors already beaten */
+export function farmRow(p: Profile, now = Date.now()): HTMLElement {
+  const nx = farmNext(p, now);
+  return K.h('div.dim.farm-row', { style: 'margin-top:6px' }, nx.loot >= 1 && nx.exp >= 1
+    ? `รางวัลชั้นที่ผ่านแล้ววันนี้: เต็ม (เหลือ ${farmLeft(p, now)} ศึก)`
+    : `รางวัลชั้นที่ผ่านแล้ววันนี้เหลือ ${Math.round(nx.loot * 100)}% • EXP ${Math.round(nx.exp * 100)}% (รีเซ็ต 06:00)`);
+}
+
+/** the line a result card shows when a fight paid less (or nothing) */
+export function farmNote(rep: { farm?: { loot: number; exp: number }; tooFast?: boolean }): HTMLElement | null {
+  if (rep.tooFast) return K.h('div.red', {}, 'ศึกจบเร็วผิดปกติ ไม่ได้รับรางวัล');
+  return rep.farm ? K.h('div.dim', {}, `รางวัลลดลงเพราะฟาร์มชั้นที่ผ่านแล้วซ้ำวันนี้ (ของ ${Math.round(rep.farm.loot * 100)}% • EXP ${Math.round(rep.farm.exp * 100)}%)`) : null;
 }
 
 /** the sweep row under the tower gate: the button, today's count, and why not */
@@ -132,6 +148,7 @@ export function showSweepResult(host: HubHost, r: SweepResult) {
     mvpView(t.rows, t.mvp),
     t.rows.length ? rowsView(t.rows, t.mvp, fallen) : null,
     lootRow(t.loot),
+    farmNote({ farm: r.reports.find(x => x.farm)?.farm, tooFast: r.reports.some(x => x.tooFast) }),
     t.exp ? K.h('div', {}, `EXP รวม +${fmt(t.exp)} ต่อคน (รวมทุกศึกที่รอด)`) : null,
     ...t.levelUps.map(s => K.h('div.green', {}, `▲ ${s}`)),
     items.length ? K.h('details.sw-items', {}, K.h('summary', {}, `อุปกรณ์ ${items.length} ชิ้น`), K.h('div.grid', {}, ...items.map(it => host.itemCard(it)))) : null,

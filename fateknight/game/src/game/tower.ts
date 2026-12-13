@@ -18,6 +18,7 @@ import { applyBoons, ensureHp, eventCtx, eventDef, markSeen, memberKnight, pickE
 import type { KnightRec } from './profile';
 import { bump } from './profile';
 import { empireFromBoss, questNow, towerDrop, type Writ } from './quests';
+import { farmBump, farmShare, farmCount, isRepeat } from './farm';
 export { EVENTS, choiceLock } from './events';
 export type { EventChoice, EventDef };
 
@@ -310,10 +311,22 @@ export interface BattleReport {
   rstone?: number;
   /** ใบภารกิจ found by this win (game/quests.ts: big-boss empire writs, random tower drops) */
   writs?: Writ[];
+  /** a repeat fight paid less (game/farm.ts): the shares of loot and EXP it paid, and which repeat of the day it was */
+  farm?: { loot: number; exp: number; k: number };
+  /** the server found the fight over faster than a person could watch it: it advanced the run but paid nothing */
+  tooFast?: boolean;
+}
+
+/** how a fight is settled: the callers that know the clock / the server's verdict pass it in (the rules read no clock) */
+export interface FinishOpts {
+  /** pay nothing (no loot, gear, EXP, token, writ, first-clear, task tallies) and leave the farm counter alone; the run still advances */
+  noReward?: boolean;
+  /** ms epoch deciding the 06:00-Thai day of the farm counter (default: the tower clock, questNow) */
+  now?: number;
 }
 
 /** settle a finished battle into the run + profile (atomic for each Fallen, GDD ch.14) */
-export function finishBattle(p: Profile): BattleReport {
+export function finishBattle(p: Profile, opts: FinishOpts = {}): BattleReport {
   const run = p.run!;
   const b = run.battle!;
   const s = b.state;
@@ -347,55 +360,70 @@ export function finishBattle(p: Profile): BattleReport {
   }
 
   if (won) {
-    rep.token = earnToken(p); // ลานฝึก: every tower win earns a training token (capped)
-    const r = rng(p);
-    const l = battleLoot(floor, kind);
-    l.shards = Math.round(l.shards * (1 + 0.1 * (p.research.soul_echo ?? 0)));
-    const bossId = s.units.find(u => u.side === 'e' && u.boss)?.defId;
-    p.stats.bossFirst ??= {};
-    // deeper stretches reuse bosses for now: each depth pays its own first-clear reward
-    const firstKey = bossId && floor > SEGMENT ? `${bossId}@${floor}` : bossId;
-    if (bossKilled && firstKey && !p.stats.bossFirst[firstKey]) {
-      l.crystals += 1; l.fateStones += 1; p.stats.bossFirst[firstKey] = true; rep.firstClear = true;
-      if (bossId === 'B_THORN_KNIGHT') p.stats.bossFirstClear = true;
-    }
-    // every big boss (floor 10, 20, ...) leaves a core for divine fusion; banked like the rest of the run loot
-    if (bossKilled && floor % 10 === 0) l.bossCore += 1;
-    // refine ores / charm (core/refine.ts): their own stream (run seed + floor), so the item drops stay as they were
-    refineDrops(l, run.seed, floor, kind, bossKilled && floor % 10 === 0, !!rep.firstClear);
-    // หินตระกูล (stones.ts): every big-boss floor's first clear gives one; later clears a small chance.
-    // A big-boss win ends the run as cleared, so the stone goes straight to the save.
-    if (bossKilled && floor % 10 === 0 && firstKey) rep.stone = rep.firstClear ? bossFirstStone(p, firstKey) : bossRepeatStone(p, run.seed, floor);
-    // หินระดับ (rarityStones.ts): the floor-40 big boss's first clear, once per save, straight to the save too
-    if (bossKilled && rep.firstClear && firstKey) rep.rstone = bossRarityStone(p, firstKey);
-    // ภารกิจ (quests.ts): counters for personal tasks; empire writs from big bosses; random writ drops
-    bump(p, 'win');
-    if (kind === 'elite' || kind === 'boss') bump(p, 'elite');
-    if (bossKilled) bump(p, 'boss');
-    const writs = [
-      bossKilled && floor % 10 === 0 && bossId ? empireFromBoss(p, bossId, run.seed, floor, questNow()) : undefined,
-      towerDrop(p, run.seed, floor, kind === 'boss' ? 'boss' : kind === 'elite' ? 'elite' : 'battle', questNow()),
-    ].filter((w): w is Writ => !!w);
-    if (writs.length) rep.writs = writs;
-    rep.loot = l;
-    for (const key of Object.keys(l) as (keyof Loot)[]) run.loot[key] = (run.loot[key] ?? 0) + l[key];
-    if (r.chance(itemDropChance(kind))) {
-      const it = rollItem(r, nextId(p, 'i'), floor, kind === 'boss' ? 'boss' : kind === 'elite' ? 'elite' : 'normal', undefined, undefined, runLootOpts(p));
-      run.items.push(it);
-      rep.items.push(it);
-    }
-    commitRng(p, r);
-    // EXP split between surviving participants
     const alive = run.members.filter(m => !m.fallen);
-    const team = Math.round(battleExp(floor, kind) * (1 + 0.1 * (p.research.fallen_lessons ?? 0)));
-    rep.exp = alive.length ? Math.floor(team / alive.length) : 0;
-    for (const m of alive) {
-      const k = runKnight(p, m.uuid);
-      if (!k) continue;
-      const up = grantExp(k, rep.exp);
-      if (up) rep.levelUps.push(`${k.name} → Lv.${k.level}`);
-      // short breather between floors
-      if (m.hp !== undefined && m.maxHp) m.hp = Math.min(m.maxHp, m.hp + Math.floor(m.maxHp * 0.35));
+    if (opts.noReward) {
+      // a fight finished faster than a person could watch it: the run goes on, nothing is paid and nothing is counted
+      rep.tooFast = true;
+      rep.token = false;
+      for (const m of alive) if (m.hp !== undefined && m.maxHp) m.hp = Math.min(m.maxHp, m.hp + Math.floor(m.maxHp * 0.35));
+    } else {
+      // repeat farming (game/farm.ts): a floor already beaten, not a boss, pays less the more of them were won today
+      const now = opts.now ?? questNow();
+      const repeat = isRepeat(p, floor, kind);
+      const k = farmCount(p, now) + 1;
+      const share = repeat ? farmShare(k) : { loot: 1, exp: 1 };
+      if (share.loot < 1 || share.exp < 1) rep.farm = { ...share, k };
+      if (repeat) farmBump(p, now);
+      rep.token = share.loot >= 1 ? earnToken(p) : false; // ลานฝึก: every full-pay tower win earns a training token (capped)
+      const r = rng(p);
+      const l = battleLoot(floor, kind);
+      l.shards = Math.round(l.shards * (1 + 0.1 * (p.research.soul_echo ?? 0)));
+      if (share.loot < 1) for (const key of ['gold', 'shards', 'ore', 'expCrystals'] as const) l[key] = Math.floor(l[key] * share.loot);
+      const bossId = s.units.find(u => u.side === 'e' && u.boss)?.defId;
+      p.stats.bossFirst ??= {};
+      // deeper stretches reuse bosses for now: each depth pays its own first-clear reward
+      const firstKey = bossId && floor > SEGMENT ? `${bossId}@${floor}` : bossId;
+      if (bossKilled && firstKey && !p.stats.bossFirst[firstKey]) {
+        l.crystals += 1; l.fateStones += 1; p.stats.bossFirst[firstKey] = true; rep.firstClear = true;
+        if (bossId === 'B_THORN_KNIGHT') p.stats.bossFirstClear = true;
+      }
+      // every big boss (floor 10, 20, ...) leaves a core for divine fusion; banked like the rest of the run loot
+      if (bossKilled && floor % 10 === 0) l.bossCore += 1;
+      // refine ores / charm (core/refine.ts): their own stream (run seed + floor), so the item drops stay as they were
+      refineDrops(l, run.seed, floor, kind, bossKilled && floor % 10 === 0, !!rep.firstClear);
+      // หินตระกูล (stones.ts): every big-boss floor's first clear gives one; later clears a small chance.
+      // A big-boss win ends the run as cleared, so the stone goes straight to the save.
+      if (bossKilled && floor % 10 === 0 && firstKey) rep.stone = rep.firstClear ? bossFirstStone(p, firstKey) : bossRepeatStone(p, run.seed, floor);
+      // หินระดับ (rarityStones.ts): the floor-40 big boss's first clear, once per save, straight to the save too
+      if (bossKilled && rep.firstClear && firstKey) rep.rstone = bossRarityStone(p, firstKey);
+      // ภารกิจ (quests.ts): counters for personal tasks; empire writs from big bosses; random writ drops
+      bump(p, 'win');
+      if (kind === 'elite' || kind === 'boss') bump(p, 'elite');
+      if (bossKilled) bump(p, 'boss');
+      const writs = [
+        bossKilled && floor % 10 === 0 && bossId ? empireFromBoss(p, bossId, run.seed, floor, questNow()) : undefined,
+        towerDrop(p, run.seed, floor, kind === 'boss' ? 'boss' : kind === 'elite' ? 'elite' : 'battle', questNow(), share.loot),
+      ].filter((w): w is Writ => !!w);
+      if (writs.length) rep.writs = writs;
+      rep.loot = l;
+      for (const key of Object.keys(l) as (keyof Loot)[]) run.loot[key] = (run.loot[key] ?? 0) + l[key];
+      if (r.chance(itemDropChance(kind) * share.loot)) {
+        const it = rollItem(r, nextId(p, 'i'), floor, kind === 'boss' ? 'boss' : kind === 'elite' ? 'elite' : 'normal', undefined, undefined, runLootOpts(p));
+        run.items.push(it);
+        rep.items.push(it);
+      }
+      commitRng(p, r);
+      // EXP split between surviving participants
+      const team = Math.floor(Math.round(battleExp(floor, kind) * (1 + 0.1 * (p.research.fallen_lessons ?? 0))) * share.exp);
+      rep.exp = alive.length ? Math.floor(team / alive.length) : 0;
+      for (const m of alive) {
+        const k = runKnight(p, m.uuid);
+        if (!k) continue;
+        const up = grantExp(k, rep.exp);
+        if (up) rep.levelUps.push(`${k.name} → Lv.${k.level}`);
+        // short breather between floors
+        if (m.hp !== undefined && m.maxHp) m.hp = Math.min(m.maxHp, m.hp + Math.floor(m.maxHp * 0.35));
+      }
     }
     // recovery node: the fallen's gear returns to the stash
     if (b.node.kind === 'recovery') {

@@ -125,12 +125,12 @@ export function sweepNext(p: Profile, r: SweepResult): BattleState | undefined {
 }
 
 /** settle the fight sweepNext opened with its finished state (the real finishBattle); false = the sweep stops */
-export function sweepSettle(p: Profile, r: SweepResult, final: BattleState): boolean {
+export function sweepSettle(p: Profile, r: SweepResult, final: BattleState, now?: number): boolean {
   const run = p.run!;
   const b = run.battle!;
   b.state = final;
   const sum = summarizeFight(final, b.floor, b.node.kind);
-  const rep = finishBattle(p);
+  const rep = finishBattle(p, { now }); // `now` decides the farm counter's day (game/farm.ts); undefined = the tower clock
   r.fights.push(sum);
   r.reports.push(rep);
   if (rep.runOver === 'wiped') { r.stop = 'wiped'; return false; }
@@ -153,7 +153,7 @@ export const runFight = (s: BattleState): BattleState => { simulate(s); return s
 export function sweepSync(p: Profile, base: number, now: number, fight: (s: BattleState) => BattleState): SweepResult {
   const r = sweepBegin(p, base, now);
   if (!r.ok) return r;
-  for (let s = sweepNext(p, r); s; s = sweepSettle(p, r, fight(s)) ? sweepNext(p, r) : undefined) { /* one fight per turn */ }
+  for (let s = sweepNext(p, r); s; s = sweepSettle(p, r, fight(s), now) ? sweepNext(p, r) : undefined) { /* one fight per turn */ }
   return sweepEnd(p, r);
 }
 
@@ -161,6 +161,6 @@ export function sweepSync(p: Profile, base: number, now: number, fight: (s: Batt
 export async function sweepAsync(p: Profile, base: number, now: number, fight: (s: BattleState) => Promise<BattleState>): Promise<SweepResult> {
   const r = sweepBegin(p, base, now);
   if (!r.ok) return r;
-  for (let s = sweepNext(p, r); s; s = sweepSettle(p, r, await fight(s)) ? sweepNext(p, r) : undefined) { /* one fight per turn */ }
+  for (let s = sweepNext(p, r); s; s = sweepSettle(p, r, await fight(s), now) ? sweepNext(p, r) : undefined) { /* one fight per turn */ }
   return sweepEnd(p, r);
 }
