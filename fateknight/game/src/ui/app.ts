@@ -56,7 +56,7 @@ import { whoCanUseEl } from './whoCanUse';
 import { teamPowerEl, teamsRow } from './teamsUi';
 import { knightPower, teamPower } from '../game/teams';
 import portraitAtlas from './portraits.json';
-import { ensureFaces, ensureSheets, releaseSheets } from '../scenes/sheets';
+import { bossCallSheets, ensureFaces, ensureSheets, releaseSheets } from '../scenes/sheets';
 import { creatureSheets } from '../scenes/Creatures';
 import { floorBossFaces } from './bossFace';
 import { describeItem, itemPlain, tierRoman } from '../core/itemDesc';
@@ -388,6 +388,8 @@ export class App {
     // or the newcomers are drawn as the engine's missing-texture box
     const waves = (d.state as { quest?: { spec?: { waves?: (string | null)[][] } } } | undefined)?.quest?.spec?.waves;
     for (const id of waves?.flat() ?? []) { const s = id ? ENEMIES[id]?.sprite : undefined; if (s) need.push(s); }
+    // the beasts a big boss calls at its phases, in this wave or a later one (scenes/sheets.ts, HANDOFF 9.8)
+    need.push(...bossCallSheets([...(d.state?.units ?? []) as Unit[], ...(waves?.flat() ?? []).map(id => (id ? ENEMIES[id] : undefined))]));
     // the iso arena draws units from the front and from behind (facing sheets, scenes/sheets.ts)
     if (key === 'iso') for (const k of [...need]) need.push(`${k}@f`, `${k}@b`);
     const seq = ++this.sceneSeq;

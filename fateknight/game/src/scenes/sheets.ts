@@ -24,9 +24,17 @@ const SPRITES = { ...manifest, ...creatures } as unknown as Record<string, Entry
 
 const LOOP = new Set(['idle', 'walk', 'victory', 'fall']);
 /** always in memory: effects and the minions a skill can call in mid-fight (side sheets only). The summoner
- *  family's creatures (tiered) are not: a fight loads the ones its summoners can call (scenes/Creatures.ts) */
-const CORE = new Set(['fx', 'fxl', ...Object.values(MINIONS).filter(m => !m.tier).map(m => m.sprite)]);
+ *  family's creatures (tiered) are not: a fight loads the ones its summoners can call (scenes/Creatures.ts), and
+ *  a big boss's called beasts (MinionDef.byBoss) load with its fight (ui/app.ts switchScene) */
+const CORE = new Set(['fx', 'fxl', ...Object.values(MINIONS).filter(m => !m.tier && !m.byBoss).map(m => m.sprite)]);
 export const isCoreSheet = (key: string) => CORE.has(key);
+/** the beasts the big bosses among these foes call at their phases (core/data.ts EnemyDef.phases `call`,
+ *  MinionDef.byBoss; HANDOFF 9.8): loaded with the fight (ui/app.ts switchScene), by unit or by enemy id */
+export function bossCallSheets(foes: readonly ({ phases?: { call?: { minion: string } }[] } | undefined)[]): string[] {
+  const out = new Set<string>();
+  for (const f of foes) for (const ph of f?.phases ?? []) if (ph.call && MINIONS[ph.call.minion]) out.add(MINIONS[ph.call.minion].sprite);
+  return [...out];
+}
 /** unit sheets (textures, facing sheets included) kept before old ones are released */
 const KEEP = 24;
 

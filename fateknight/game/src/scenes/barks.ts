@@ -1,3 +1,15 @@
+import { ENEMIES, MINIONS } from '../core/data';
+
+/** what a big boss's phase brings besides its move, for the phase banner (core/data.ts EnemyDef.phases `leech` /
+ *  `call`, HANDOFF 9.8): '' when nothing */
+export function surgeLine(defId: string, phase: string): string {
+  const ph = ENEMIES[defId]?.phases?.find(p => p.name === phase);
+  const out: string[] = [];
+  if (ph?.leech) out.push(`ดูดเลือด ${Math.round(ph.leech * 100)}%`);
+  if (ph?.call) out.push(`เรียก${MINIONS[ph.call.minion]?.nameTh ?? 'สมุน'} ${ph.call.n} ตัว`);
+  return out.join(' • ');
+}
+
 /** Battle presentation text: Thai skill names for callouts, and the short lines units shout to each other. */
 
 export const SKILL_TH: Record<string, string> = {
@@ -207,6 +219,9 @@ export const SKILL_TH: Record<string, string> = {
   PX_FLAME_DIVE: 'พุ่งเพลิง', PX_FIRE_RAIN: 'ฝนไฟ', PX_WING_BLAZE: 'ปีกเพลิงกวาด', PX_SOLAR_FLARE: 'เปลวสุริยะ', PX_SUPERNOVA: 'ซูเปอร์โนวา', PX_REBIRTH: 'ฟื้นจากเถ้าถ่าน',
   BD_CLAW_REND: 'กรงเล็บฉีก', BD_SHADOW_BREATH: 'ลมหายใจเพลิงดำ', BD_SHADOW_BREATH_BACK: 'ลมหายใจกวาดแถวหลัง', BD_TAIL_SLAM: 'หางฟาดพสุธา', BD_WING_GUST: 'ปีกพายุ', BD_ENRAGE: 'มังกรคลั่ง', BD_CATACLYSM: 'มหันตภัยเพลิงดำ',
   TK_THORN_RING: 'วงหนามผุด',TK_RUSTED_GUARD: 'การ์ดสนิม', TK_BRIAR_BLEED: 'หนามโลหิต',
+  // enrage moves (every big boss below 30% HP)
+  BW_WRATH_ROOTS: 'พงไพรพิโรธ', GF_ALPHA_MAUL: 'จ่าฝูงอาละวาด', BM_HELLSTORM: 'ฝนอุกกาบาตนรก', CF_FORECLOSURE: 'ทวงวิญญาณ',
+  MD_STONE_BLIZZARD: 'พายุศิลาเยือกแข็ง', BK_OSSUARY: 'สุสานกระดูกปะทุ', FA_JUDGEMENT: 'อสนีพิพากษา', BD_SKYFALL: 'มังกรถล่มฟ้า',
 };
 
 export type BarkKey = 'start' | 'attack' | 'guard' | 'heal' | 'thanks' | 'low' | 'kill' | 'allyDown' | 'warn' | 'crit'

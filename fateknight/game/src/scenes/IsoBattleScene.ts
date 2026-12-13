@@ -20,7 +20,7 @@ import { COL, Vfx } from './Vfx';
 import type { KitFx, SkillDef } from '../core/data';
 import { SigFx, TRAVEL_MS, type SigPos } from './sig/SigFx';
 import { KNIGHT_SIG, sigOf } from './sig/table';
-import { SKILL_TH } from './barks';
+import { SKILL_TH, surgeLine } from './barks';
 import { facingAnim, type Facing } from './isoFacing';
 import { sheetMeta } from './sheets';
 import { LEGEND_COL, LEGEND_TH, LegendShow, crApply, crAttach, crDestroy, crDismiss, crForm, crStrike, isCreature, legendOf, type CrBody } from './Creatures';
@@ -798,13 +798,15 @@ export class IsoBattleScene extends Phaser.Scene {
       if (v.cr) crApply(v.cr, v.spr, now / 1000, u.moving && !v.dead, v.scale, (v.spr.flipX ? -1 : 1));
       v.shadow.setPosition(x, y).setDepth(-400);
       v.ring.setPosition(x, y).setDepth(-399);
+      // an enraged boss: its red foot ring throbs (presentation only, from Unit.enraged)
+      if (v.boss && u.enraged && !v.dead) v.ring.setTint(0xff2a1a).setAlpha(0.65 + 0.35 * Math.sin(now / 90));
       v.aura?.update(now / 1000, { x: v.spr.x, y: v.spr.y, h: v.h, depth: v.spr.depth, visible: !v.dead && v.spr.visible });
       if (v.cart) { this.syncCart(v, u, x, y, now); continue; }
       if (v.dead) continue;
       // a hit flashes a foe white for a blink; a knight reddens (it stays readable while it is being hit)
       const flash = now < v.flashUntil;
       if (flash && !v.knight && v.side === 'e' && !v.boss) v.spr.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
-      else v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(flash ? 0xff9a8a : v.on.has('freeze') ? 0x8fd8ff : v.elite ? 0xffe8c0 : 0xffffff);
+      else v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(flash ? 0xff9a8a : v.on.has('freeze') ? 0x8fd8ff : v.elite ? 0xffe8c0 : v.boss && u.enraged ? 0xffb4a4 : 0xffffff);
       // freeze (PvP spell rider): the body holds its pose while the status lasts
       if (v.on.has('freeze') !== v.spr.anims.isPaused) { if (v.on.has('freeze')) v.spr.anims.pause(); else v.spr.anims.resume(); }
       // animation
@@ -1312,7 +1314,15 @@ export class IsoBattleScene extends Phaser.Scene {
         if (e.boss) this.banner(ENEMIES[u.defId]?.nameTh ?? u.name, 'บอส', '#ff8a7a', bossFaceKey(this, u));
         break;
       }
-      case 'phase': this.banner(e.name, 'บอสเปลี่ยนท่า!', '#ffb070'); audio.play('phase'); break;
+      case 'phase': {
+        // enrage (a big boss's last phase): its Thai name and how much harder it hits; the red ring pulses from then on
+        const pu = this.unit(e.unit), u = e.enrage ? pu : undefined;
+        const surge = pu ? surgeLine(pu.defId, e.name) : '';
+        if (u) { this.banner(`${ENEMIES[u.defId]?.nameTh ?? u.name} คลั่ง!`, `${e.name} — พลังโจมตี +${e.enrage}% ท่าถี่ขึ้น${surge ? ` • ${surge}` : ''}`, '#ff6a5a', bossFaceKey(this, u)); this.cameras.main.flash(240, 255, 40, 30); }
+        else this.banner(e.name, surge ? `บอสเปลี่ยนท่า! • ${surge}` : 'บอสเปลี่ยนท่า!', '#ffb070');
+        audio.play('phase');
+        break;
+      }
       case 'rage':
         // a brawl's bloodlust: called out when it starts and when it peaks
         if (this.brawl && (e.pct <= 15 || e.pct >= 150)) { this.banner(`คลั่งเลือด +${e.pct}%`, e.pct >= 150 ? 'ถึงขีดสุดแล้ว' : 'ทุกทีมตีแรงขึ้นเรื่อย ๆ', '#ff7a6a'); audio.play('phase', 0, 0.5); }

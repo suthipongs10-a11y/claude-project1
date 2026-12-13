@@ -420,7 +420,10 @@ export interface Unit {
   pattern?: { skill: string; every: number; first: number; next: number; cycle?: string[]; i: number; queue?: string;
     /** seconds silence / fear have already held the coming move back (capped by BREAK.holdMax) */
     held?: number };
-  phases?: { at: number; skill: string; hasten: number; name: string; cycle?: string[] }[];
+  phases?: { at: number; skill: string; hasten: number; name: string; cycle?: string[]; enrage?: number; leech?: number;
+    call?: { minion: string; n: number; hp: number; atk: number; sec: number } }[];
+  /** enraged boss (EnemyDef.phases `enrage`): the attack share it gained, kept for the rest of the fight */
+  enraged?: number;
   healer?: boolean;
   /** seconds this knight still shrugs off a boss's stun / fear (BOSS_CC.immune) */
   ccImm?: number;
@@ -581,7 +584,7 @@ export type BattleEvent =
   | { t: 'rage'; pct: number }
   /** PvP sudden death reached step `step` (PVP_RULES.sd): armour / resist and healing / barriers at `def` / `heal` % */
   | { t: 'sudden'; step: number; def: number; heal: number }
-  | { t: 'phase'; unit: string; name: string }
+  | { t: 'phase'; unit: string; name: string; enrage?: number }
   | { t: 'buff'; unit: string; buff: BuffId; on: boolean; pct: number }
   /** a ward on `unit` blocked a debuff */
   | { t: 'ward'; unit: string; status: StatusId }
@@ -847,7 +850,21 @@ export const REPEAT: Record<string, { hp?: number; atk?: number }> = {
 /** HP / attack multipliers of an enemy at this floor (1 unless it is a boss met again) */
 export function repeatScale(enemyId: string, floor: number): { hp: number; atk: number } {
   const r = floor > REPEAT_FROM && ENEMIES[enemyId]?.boss ? REPEAT[enemyId] : undefined;
-  return { hp: r?.hp ?? 1, atk: r?.atk ?? 1 };
+  const w = bossWall(enemyId, floor);
+  return { hp: (r?.hp ?? 1) * w.hp, atk: (r?.atk ?? 1) * w.atk };
+}
+/**
+ * The deep big bosses are a wall (HANDOFF 9.8): past REPEAT_FROM every big boss (one that enrages, EnemyDef.phases
+ * `enrage`) carries these HP / attack multipliers on top of REPEAT, rising with the floor it stands on (legends at
+ * 50-80, the first four bosses again at 90-120). Tuned so an on-level party with Lv.5 skills (picks taken) and fair
+ * gear wins about 30-50% there; a party with neither has little chance.
+ */
+export const BOSS_WALL: Record<string, { hp: number; atk: number }> = {
+  B_MEDUSA: { hp: 3.0, atk: 2.9 }, B_BONE_KING: { hp: 2.8, atk: 2.6 }, B_FALLEN_ANGEL: { hp: 3.4, atk: 3.3 }, B_BLACK_DRAGON: { hp: 3.6, atk: 3.4 },
+  B_BRIAR_WARDEN: { hp: 3.4, atk: 3.2 }, B_GRAYFANG: { hp: 3.6, atk: 3.4 }, B_BROODMOTHER: { hp: 3.4, atk: 3.2 }, B_CONTRACT_FIEND: { hp: 3.2, atk: 3.0 },
+};
+export function bossWall(enemyId: string, floor: number): { hp: number; atk: number } {
+  return (floor > REPEAT_FROM && BOSS_WALL[enemyId]) || { hp: 1, atk: 1 };
 }
 
 function baseUnit(partial: Partial<Unit> & Pick<Unit, 'id' | 'side' | 'slot'>): Unit {
@@ -2394,6 +2411,7 @@ export function stir(s: BattleState, u: Unit, ev: BattleEvent[]): boolean {
         const ph = u.phases.shift()!;
         u.pattern.every *= ph.hasten;
         if (ph.cycle?.length) { u.pattern.cycle = [...ph.cycle]; u.pattern.i = 0; u.pattern.skill = ph.cycle[0]; }
+        bossSurge(s, u, ph, ev);
       }
       u.pattern.queue = eg.skill; u.pattern.next = Math.min(u.pattern.next, s.time + 0.3);
     }
@@ -2419,8 +2437,25 @@ export function phaseCheck(s: BattleState, u: Unit, ev: BattleEvent[]) {
     u.pattern.every *= ph.hasten;
     if (ph.cycle?.length) { u.pattern.cycle = [...ph.cycle]; u.pattern.i = 0; u.pattern.skill = ph.cycle[0]; }
     u.pattern.next = Math.min(u.pattern.next, s.time + 0.3);
-    ev.push({ t: 'phase', unit: u.id, name: ph.name });
+    ev.push({ t: 'phase', unit: u.id, name: ph.name, ...(ph.enrage ? { enrage: Math.round(ph.enrage * 100) } : {}) });
+    bossSurge(s, u, ph, ev);
   }
+}
+/** what a big boss's phase brings besides its move (EnemyDef.phases; HANDOFF 9.8): the enrage, life drain on its
+ *  blows, and a call of minions of its zone (they fall with it: the fight ends when no enemy knight stands) */
+function bossSurge(s: BattleState, u: Unit, ph: NonNullable<Unit['phases']>[number], ev: BattleEvent[]) {
+  if (ph.enrage) enrageBoss(u, ph.enrage);
+  if (ph.leech) u.mod.lifesteal = Math.max(u.mod.lifesteal, ph.leech);
+  if (ph.call) for (let i = 0; i < ph.call.n; i++)
+    summon(s, u, { kind: 'summon', minion: ph.call.minion, hpPct: ph.call.hp, atkPct: ph.call.atk, sec: ph.call.sec }, ev);
+}
+/** a big boss enrages (its last phase, EnemyDef.phases `enrage`): attack up for the rest of the fight. Once per boss
+ *  (the phase is spent); the hit cap (BOSS_CC.hitCap) still bounds every blow */
+function enrageBoss(u: Unit, pct: number) {
+  if (u.enraged) return;
+  u.enraged = pct;
+  u.patk = Math.max(1, Math.floor(u.patk * (1 + pct)));
+  u.matk = Math.max(1, Math.floor(u.matk * (1 + pct)));
 }
 
 /** projectiles in flight land on their targets (shared by every battle mode) */

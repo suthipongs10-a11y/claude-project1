@@ -26,6 +26,10 @@ const CAP = 70;
 type Pal = { a: number; b: number };
 /** the boss's colours per move family (a = main, b = accent) */
 function palOf(skill: string): Pal {
+  // enrage moves (core/data.ts ENRAGE_AT) that leave their boss's usual colours for their element
+  if (skill === 'GF_ALPHA_MAUL') return { a: 0xff3048, b: 0xffb0a0 };
+  if (skill === 'MD_STONE_BLIZZARD') return { a: 0x9ae0ff, b: 0xe8f8ff };
+  if (skill === 'FA_JUDGEMENT') return { a: 0xbfe8ff, b: 0xffe8a0 };
   if (skill === 'TK_BRIAR_BLEED' || skill === 'GF_BLOOD_MOON') return { a: 0xff3048, b: 0xffb0a0 };
   if (skill.startsWith('TK_') || skill.startsWith('E_THORN')) return { a: 0x6adf4a, b: 0xd8ff90 };
   if (skill.startsWith('BW_')) return { a: 0x8cf070, b: 0x4a9a30 };
@@ -80,6 +84,9 @@ const ART: Record<string, string[]> = {
 };
 
 const SHADE: Record<string, string> = { '#': '#8a8a8a', o: '#ffffff', '+': '#d4d4d4' };
+
+/** every big boss's enrage move (core/data.ts, the phase at ENRAGE_AT): a red crown of rays over the boss through the wind-up */
+export const ENRAGE_MOVES = new Set(['BW_WRATH_ROOTS', 'GF_ALPHA_MAUL', 'BM_HELLSTORM', 'CF_FORECLOSURE', 'MD_STONE_BLIZZARD', 'BK_OSSUARY', 'FA_JUDGEMENT', 'BD_SKYFALL']);
 
 export interface BossHost {
   pos(id: string): FxUnit | undefined;
@@ -293,10 +300,20 @@ export class BossFx {
         this.marker((x0 + x1) / 2, (y0 + y1) / 2 - 2, Math.max(44, (x1 - x0) / 2 + pad), Math.max(20, (y1 - y0) / 2 + pad * 0.7), p, ms, e.area === 'all');
       }
       if (e.skill === 'GG_ROCK_FALL') for (const t of ts) this.shadow(t.x, t.y, ms);
+      // meteors: a burning rock over every knight, its shadow growing until it lands
+      if (e.skill === 'BM_HELLSTORM') for (const t of ts) this.shadow(t.x, t.y, ms, 0xff7a2a);
     }
     // a moon rises over the lunar moves, a contract seal turns over the fiend
     if (e.skill === 'GF_BLOOD_MOON' || e.skill === 'MT_ECLIPSE' || e.skill === 'MT_MOON_STUN') this.moon(b, p.a, ms, e.skill === 'MT_ECLIPSE');
-    if (e.skill === 'CF_DEBT' || e.skill === 'CF_FINAL_CLAUSE') this.seal(b, p, ms);
+    if (e.skill === 'CF_DEBT' || e.skill === 'CF_FINAL_CLAUSE' || e.skill === 'CF_FORECLOSURE') this.seal(b, p, ms);
+    if (ENRAGE_MOVES.has(e.skill)) {
+      // the enrage move: a red crown of rays swells over the boss; lightning marks its first target
+      this.charge('rays', b.x, b.y - (b.boss ? 96 : 60), 0xff3a2a, ms, 80);
+      if (e.skill === 'MD_STONE_BLIZZARD') this.charge('spark', b.x + b.face * 8, b.y - (b.boss ? 74 : 46), p.a, ms, 40);
+      if (e.skill === 'FA_JUDGEMENT') { const t = this.host.pos(e.target); if (t) this.hopMark(t, p.a, ms); }
+      if (e.skill === 'BD_SKYFALL' || e.skill === 'BW_WRATH_ROOTS' || e.skill === 'BK_OSSUARY' || e.skill === 'GF_ALPHA_MAUL')
+        this.charge('sigil_c', b.x, b.y, p.a, ms, 2 * ((e.radius ?? 120) + 10), 1 / 1.6, FLOOR + 0.5);
+    }
     // legend bosses: a wind-up piece on the boss that grows over the wind-up (the floor marker is the timer)
     const head = b.y - (b.boss ? 74 : 46);
     if (e.skill === 'MD_PETRIFY_GAZE' || e.skill === 'MD_GORGON_GLARE') this.charge('spark', b.x + b.face * 8, head, p.b, ms, e.skill === 'MD_GORGON_GLARE' ? 44 : 30);
@@ -353,14 +370,14 @@ export class BossFx {
   }
 
   /** a rock's shadow darkening and growing on the floor until the rock lands */
-  private shadow(x: number, y: number, ms: number) {
+  private shadow(x: number, y: number, ms: number, rock = 0xb8b0a0) {
     const g = this.gfx(FLOOR);
     g.fillStyle(0x0d0a12, 0.55).fillEllipse(0, 0, 30, 11).setPosition(x, y).setScale(0.2).setAlpha(0.3);
     this.tw.add({ targets: g, scale: 1, alpha: 1, duration: ms, ease: 'Quad.easeIn', onComplete: () => this.tw.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() }) });
     // the rock itself falls in the last moments and lands with the move
     const fall = Math.min(260, ms * 0.3);
     this.after(ms - fall, () => {
-      const r = this.spr('rock', x, y - 150, 0xb8b0a0, y + 1);
+      const r = this.spr('rock', x, y - 150, rock, y + 1);
       if (!r) return;
       r.setScale(1.6).setOrigin(0.5, 1).setAngle((x * 7) % 40 - 20).setData('gy', y + 2);
       this.rocks.push(r);
@@ -581,6 +598,59 @@ export class BossFx {
         this.xpop('ring', c.x, c.y, 120, p.a, 460, { sy: 0.4, depth: FLOOR + 1 });
         this.xpop(skill === 'BD_ENRAGE' ? 'rays' : 'shock', c.x, c.y - 50, 110, p.b, 420, { spin: 0.4 });
         return true;
+      // ---------------------------------------------------------------- enrage moves (below 30% HP)
+      case 'BW_WRATH_ROOTS': case 'GF_ALPHA_MAUL': case 'BK_OSSUARY': case 'BD_SKYFALL': {
+        const r = skill === 'BD_SKYFALL' ? 130 : skill === 'GF_ALPHA_MAUL' ? 120 : 125;
+        this.ring(c.x, c.y, r + 10, (r + 10) / 1.6, p.a, 460);
+        this.ring(c.x, c.y, r * 0.7, r * 0.7 / 1.6, p.b, 340, 0.4);
+        this.xpop('shock', c.x, c.y, (r + 10) * 2, p.a, 460, { sy: 1 / 1.6, depth: FLOOR + 1, from: 0.2 });
+        this.xpop('crack', c.x, c.y, r * 1.6, p.b, 560, { sy: 0.4, depth: FLOOR + 0.8, from: 0.5 });
+        if (skill === 'BW_WRATH_ROOTS') { this.sprout('thorn', c.x, c.y, r * 0.85, r * 0.85 / 1.6, 16, p.a, 0, 380, 2.6); this.sprout('thorn', c.x, c.y, r * 0.5, r * 0.5 / 1.6, 10, p.b, 80, 320, 2); }
+        if (skill === 'BK_OSSUARY') { this.sprout('spear', c.x, c.y, r * 0.85, r * 0.85 / 1.6, 14, p.a, 0, 380, 2.2); this.xpop('sigil_c', c.x, c.y, r * 2, p.b, 600, { sy: 0.4, depth: FLOOR + 0.5, from: 0.6, spin: 1 }); }
+        if (skill === 'BD_SKYFALL') { this.tongues(c.x, c.y, r * 0.8, r * 0.8 / 1.6, 16, p.b, 36); this.xpop('rays', c.x, c.y - 60, 180, p.a, 460, { spin: 0.5 }); }
+        if (skill === 'GF_ALPHA_MAUL') this.waves(c.x + c.face * 30, c.y - 64, c.face, p.a, 3, 120);
+        this.chips(c.x + c.face * 30, c.y, 0x8a7a6a, 8, 'chip');
+        this.chips(c.x - c.face * 20, c.y, 0x6a5a4a, 4, 'rock');
+        for (const t of ts) {
+          this.xpop('ring', t.x, t.y, 36, p.b, 320, { sy: 0.4, depth: FLOOR + 1 });
+          if (skill === 'BW_WRATH_ROOTS') this.sprout('thorn', t.x, t.y, 12, 5, 3, p.b, 60, 300, 1.8);
+          if (skill === 'BK_OSSUARY') this.sprout('spear', t.x, t.y, 12, 5, 3, p.a, 40, 320, 1.8);
+          if (skill === 'GF_ALPHA_MAUL') this.crescent(t.x, mid(t), p.a, c.face, 1.6, 0);
+        }
+        return true;
+      }
+      case 'BM_HELLSTORM':
+        // the meteors were dropped by the telegraph (shadows) and land now
+        this.landRocks();
+        for (const [i, t] of ts.entries()) {
+          this.xpop('shock', t.x, t.y, 70, p.a, 360, { sy: 0.42, depth: FLOOR + 1, delay: i * 30 });
+          this.tongues(t.x, t.y, 20, 8, 6, i % 2 ? p.b : p.a, 28, 40 + i * 30);
+          this.chips(t.x, t.y, 0x6a3a2a, 4, 'chip');
+        }
+        return true;
+      case 'CF_FORECLOSURE':
+        this.xpop('sigil_c', c.x, c.y, 200, p.b, 700, { sy: 0.4, depth: FLOOR + 0.5, from: 0.5, spin: -1 });
+        for (const [i, t] of ts.entries()) {
+          this.pillar(t.x, t.y, i % 2 ? p.a : p.b, 22, 150, i * 60);
+          this.fly('mote', t.x, t.y - 30, c.x, c.y - 44, p.b, 14, 420, 200 + i * 60);
+        }
+        return true;
+      case 'MD_STONE_BLIZZARD':
+        this.xpop('rays', c.x + c.face * 8, c.y - 74, 110, p.b, 420, { spin: 0.4 });
+        for (const [i, t] of ts.entries()) {
+          for (let k = 0; k < 4; k++) this.fly('mote', t.x - 50 + k * 22, t.y - 170, t.x + (k - 1.5) * 6, mid(t), k % 2 ? p.b : p.a, 12, 300, i * 40 + k * 50);
+          this.xpop('crack', t.x, t.y, 60, p.a, 560, { sy: 0.45, depth: FLOOR + 0.8, from: 0.6, delay: 200 });
+          this.xpop('spark', t.x, mid(t), 34, p.b, 300, { delay: 220 + i * 30 });
+          this.xpop('ring', t.x, t.y, 38, p.a, 320, { sy: 0.4, depth: FLOOR + 1, delay: 200 });
+        }
+        return true;
+      case 'FA_JUDGEMENT':
+        for (const t of ts) {
+          this.bolt(t.x, t.y - 180, t.x, mid(t), p.a);
+          this.xpop('shock', t.x, t.y, 70, p.a, 320, { sy: 0.42, depth: FLOOR + 1 });
+          this.xpop('spark', t.x, mid(t), 40, p.b, 260);
+        }
+        return true;
       case 'VL_BAT_SWARM': case 'FA_FEATHER_STORM':
         for (const [i, t] of ts.entries()) for (let k = 0; k < 2; k++) {
           const key = skill === 'VL_BAT_SWARM' ? 'bat' : 'feather';
@@ -590,6 +660,21 @@ export class BossFx {
         return true;
     }
     return false;
+  }
+
+  /** a jagged bolt of lightning from the sky (thin vector line, white core) that flashes and fades */
+  private bolt(ax: number, ay: number, bx: number, by: number, col: number) {
+    const g = this.gfx(TOP);
+    const n = 7, pts: [number, number][] = [];
+    for (let i = 0; i <= n; i++) {
+      const k = i / n, j = i === 0 || i === n ? 0 : ((i * 37 + Math.round(bx)) % 17) - 8;
+      pts.push([ax + (bx - ax) * k + j, ay + (by - ay) * k]);
+    }
+    for (const [w, c, a] of [[4, col, 0.6], [2, 0xffffff, 0.95]] as [number, number, number][]) {
+      g.lineStyle(w, c, a);
+      for (let i = 0; i < n; i++) g.lineBetween(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+    }
+    this.tw.add({ targets: g, alpha: 0, duration: 220, delay: 120, onComplete: () => g.destroy() });
   }
 
   /** life (motes) pulled from a knight back into the boss */
