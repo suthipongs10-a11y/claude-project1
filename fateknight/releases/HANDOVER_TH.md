@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-12ae57a9b9b3-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `d76b1c9deda8a11115447d87e8fa8ec83de7cff719c99645c1b6f8b981bc115c`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `12ae57a9b9b3`
+- `fateknight-df915633d3d4-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `d2c02f093666ad218c7a702320577c8d6f34ee07f7714cbfceb1baa6a4083043`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `df915633d3d4`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-12ae57a9b9b3-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/12ae57a9b9b3/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-df915633d3d4-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/df915633d3d4/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"12ae57a9b9b3"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"df915633d3d4"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -74,6 +74,14 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น df915633d3d4
+
+- รวมทุกอย่างของรุ่น 12ae57a9b9b3 และเพิ่ม: เพดานเลเวล 120, ทองอัปสกิลแพงขึ้น, หัวหน้าฝูงตั้งแต่ชั้น 41, บอสใหญ่มีลูกน้อง 2-6 ตัว + ต้านเวท/สะท้อนดาเมจ/กันรุม, ชั้น 100 ขึ้นไปยากขึ้นมาก
+- ไม่มี migration ใหม่ (ขั้น 16); sim `e9487c01feeb74c0`
+- ซ้อมอัปเดตบนเครื่องจำลองผ่าน: sha256 ok, health ตอบ `df915633d3d4`
+- ไฟล์ใหญ่ขึ้นราว 9 MB เพราะมีสไปรต์บอสใหม่ 20 ตัว (ยังไม่ได้ใช้ในเกม)
+- หลังลงให้ผู้เล่นรีเฟรชหน้าเกม
 
 ## รุ่น 12ae57a9b9b3
 
