@@ -45,7 +45,7 @@ import { rarityStoneName } from '../game/rarityStones';
 import { previewBattle, previewSkillId, type PreviewWhich } from '../core/preview';
 import { skillOf, type PartyMember } from '../core/battle';
 import { towerSky } from './towerSky';
-import { accountButton, netBadge, onlineBadge } from '../net/ui';
+import { netBadge, onlineBadge } from '../net/ui';
 import { bindGame, getAuthority } from '../net';
 import { battleClaim } from '../net/authority';
 import { hasArt, itemImg } from './forgeArt';
@@ -695,7 +695,6 @@ export class App {
       mailButton(this),
       onlineBadge(),
       netBadge(this),
-      accountButton(this),
       this.audioCtl(),
     );
     let body: HTMLElement;

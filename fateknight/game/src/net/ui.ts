@@ -7,7 +7,7 @@ import { getAuthority, getCloud, goOnlineFrom, offlineFallback } from './index';
 import type { NetStatus } from './cloud';
 import { ApiError } from './cloud';
 import type { AuthStatus } from './authority';
-import { accountSection, googleLinked, onlineCount, supportUnread } from './account';
+import { accountSection, onlineCount, supportUnread } from './account';
 
 export interface ModalHost {
   openModal(build: () => HTMLElement, closable?: boolean): void;
@@ -32,11 +32,11 @@ function el(tag: string, attrs: Record<string, unknown> = {}, ...kids: Kid[]): H
 
 export const STATUS_TH: Record<NetStatus, string> = {
   connecting: 'กำลังเชื่อมต่อ…',
-  synced: 'เซฟในเครื่อง • สำรองแล้ว',
-  pending: 'เซฟในเครื่อง • รอสำรอง',
-  saving: 'เซฟในเครื่อง • กำลังสำรอง…',
-  offline: 'เซฟในเครื่อง • ออฟไลน์',
-  error: 'เซฟในเครื่อง • สำรองไม่สำเร็จ',
+  synced: 'บัญชีผู้เล่น • สำรองแล้ว',
+  pending: 'บัญชีผู้เล่น • รอสำรอง',
+  saving: 'บัญชีผู้เล่น • กำลังสำรอง…',
+  offline: 'บัญชีผู้เล่น • ออฟไลน์',
+  error: 'บัญชีผู้เล่น • สำรองไม่สำเร็จ',
 };
 
 let chip: HTMLElement | undefined;
@@ -45,25 +45,12 @@ const flagUnread = (c: HTMLElement) => { void supportUnread().then(n => { if (n 
 
 /** online mode (server-owned profile) */
 export const AUTH_TH: Record<AuthStatus, string> = {
-  online: 'ออนไลน์ • เซิร์ฟเวอร์',
-  busy: 'ออนไลน์ • กำลังส่งคำสั่ง…',
-  offline: 'ออฟไลน์ • ทำรายการไม่ได้',
-  error: 'ออนไลน์ • มีปัญหา (แตะเพื่อซิงก์)',
+  online: 'บัญชีผู้เล่น • ออนไลน์',
+  busy: 'บัญชีผู้เล่น • กำลังส่งคำสั่ง…',
+  offline: 'บัญชีผู้เล่น • ออฟไลน์ ทำรายการไม่ได้',
+  error: 'บัญชีผู้เล่น • มีปัญหา (แตะเพื่อซิงก์)',
 };
 const AUTH_DOT: Record<AuthStatus, NetStatus> = { online: 'synced', busy: 'saving', offline: 'offline', error: 'error' };
-
-let acct: HTMLElement | undefined;
-/** "เข้าสู่ระบบ" / "บัญชี" button for the top bar: opens the account dialog (Google sign-in, transfer code, messages
- *  to the team); null without a server */
-export function accountButton(host: ModalHost): HTMLElement | null {
-  if (!getAuthority() && !getCloud()) return null;
-  if (!acct) {
-    const label = el('span', {}, 'บัญชี');
-    acct = el('button.net-acct', { title: 'บัญชี: เข้าสู่ระบบด้วย Google • ย้ายเครื่อง • ติดต่อทีมงาน', onclick: () => (getAuthority() ? openOnline(host) : openTransfer(host)) }, '👤 ', label);
-    void googleLinked().then(l => { if (l === false) label.textContent = 'เข้าสู่ระบบ'; });
-  }
-  return acct;
-}
 
 let crowd: HTMLElement | undefined;
 /** "players online" chip for the top bar (one element, asked once a minute while the page is visible); null without a server */
@@ -89,7 +76,7 @@ export function netBadge(host: ModalHost): HTMLElement | null {
   if (a) {
     if (!chip) {
       const label = el('span');
-      chip = el('button.net-chip', { title: 'โปรไฟล์ออนไลน์ (เซิร์ฟเวอร์เป็นผู้เก็บข้อมูล)', onclick: () => openOnline(host) }, el('i'), label);
+      chip = el('button.net-chip', { title: 'บัญชีผู้เล่น: เข้าสู่ระบบด้วย Google • ย้ายเครื่อง • ติดต่อทีมงาน (เล่นออนไลน์ เซิร์ฟเวอร์เป็นผู้เก็บข้อมูล)', onclick: () => openOnline(host) }, el('i'), el('em', {}, '👤'), label);
       const paint = (s: AuthStatus) => { chip!.dataset.s = AUTH_DOT[s]; label.textContent = AUTH_TH[s]; };
       paint(a.status);
       a.onStatus(paint);
@@ -108,7 +95,7 @@ export function netBadge(host: ModalHost): HTMLElement | null {
   if (!chip) {
     const dot = el('i');
     const label = el('span');
-    chip = el('button.net-chip', { title: 'เล่นด้วยเซฟในเครื่อง (สำรองขึ้นเซิร์ฟเวอร์) • แตะเพื่อย้ายขึ้นเล่นออนไลน์หรือย้ายเครื่อง', onclick: () => openTransfer(host) }, dot, label);
+    chip = el('button.net-chip', { title: 'บัญชีผู้เล่น: เข้าสู่ระบบด้วย Google • ย้ายเครื่อง • ย้ายขึ้นเล่นออนไลน์ • ติดต่อทีมงาน (ตอนนี้เล่นด้วยเซฟในเครื่องที่สำรองขึ้นเซิร์ฟเวอร์)', onclick: () => openTransfer(host) }, dot, el('em', {}, '👤'), label);
     const paint = (s: NetStatus) => { chip!.dataset.s = s; label.textContent = STATUS_TH[s]; };
     paint(c.status);
     c.onStatus(paint);
@@ -150,8 +137,8 @@ export function openTransfer(host: ModalHost) {
     c.redeemTransferCode(v).catch(fail); // success reloads the page
   };
   const build = () => el('div.net-dlg', {},
-    el('h2', {}, 'ย้ายเครื่อง'),
-    el('p.dim', {}, `สถานะ: ${STATUS_TH[c.status]}${c.rev ? ` • เซฟออนไลน์ครั้งที่ ${c.rev}` : ''}`),
+    el('h2', {}, 'บัญชีผู้เล่น'),
+    el('p.dim', {}, `สถานะ: ${STATUS_TH[c.status].replace("บัญชีผู้เล่น • ", "เซฟในเครื่อง • ")}${c.rev ? ` • เซฟออนไลน์ครั้งที่ ${c.rev}` : ''}`),
     accountSection(host, rerender),
     el('div.net-sec', {},
       el('h3', {}, '1) เครื่องเก่า: สร้างรหัสย้ายเครื่อง'),
@@ -190,14 +177,14 @@ export function openOnline(host: ModalHost) {
   let msg = '';
   const rerender = () => host.openModal(build);
   const build = () => el('div.net-dlg', {},
-    el('h2', {}, 'โปรไฟล์ออนไลน์'),
-    el('p.dim', {}, `สถานะ: ${AUTH_TH[a.status]} • ข้อมูลรุ่นที่ ${a.rev}`),
+    el('h2', {}, 'บัญชีผู้เล่น'),
+    el('p.dim', {}, `สถานะ: ${AUTH_TH[a.status].replace("บัญชีผู้เล่น • ", "")} • ข้อมูลรุ่นที่ ${a.rev}`),
     el('p.dim', {}, 'ทุกการเปลี่ยนแปลงคำนวณบนเซิร์ฟเวอร์ ถ้าไม่มีอินเทอร์เน็ต ทำรายการไม่ได้ (เปิดเกมตอนออฟไลน์จะได้เล่นเซฟในเครื่อง ซึ่งแยกกัน)'),
     el('div.row', {}, el('button', { onclick: () => { void a.resync().then(ok => { msg = ok ? 'ซิงก์ข้อมูลจากเซิร์ฟเวอร์แล้ว' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'; rerender(); }); } }, 'ซิงก์ใหม่')),
     accountSection(host, rerender, { redeem: true }),
     el('div.net-sec', {},
       el('h3', {}, 'ย้ายเครื่อง: สร้างรหัส'),
-      el('p.dim', {}, 'ใส่รหัสนี้ในเครื่องใหม่ (เมนูออนไลน์ → ย้ายมาเครื่องนี้) ใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง อย่าบอกใคร'),
+      el('p.dim', {}, 'ใส่รหัสนี้ในเครื่องใหม่ (ปุ่ม "บัญชีผู้เล่น" → ใส่รหัสย้ายเครื่อง) ใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง อย่าบอกใคร'),
       code ? el('b.net-big', {}, code.code) : el('button.primary', {
         onclick: () => { void a.call<{ code: string; expiresAt: number }>('POST', '/auth/transfer').then(c => { code = c; rerender(); }, () => { msg = 'สร้างรหัสไม่สำเร็จ'; rerender(); }); },
       }, 'สร้างรหัส')),

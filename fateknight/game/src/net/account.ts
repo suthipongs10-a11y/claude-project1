@@ -79,11 +79,6 @@ export async function supportUnread(): Promise<number> {
   try { me = await apiCall<Me>('GET', '/me'); return me.supportUnread ?? 0; } catch { return 0; }
 }
 
-/** is this account signed in with Google? (undefined: could not ask) */
-export async function googleLinked(): Promise<boolean | undefined> {
-  try { me = await apiCall<Me>('GET', '/me'); return me.providers.includes('google'); } catch { return undefined; }
-}
-
 /** players online right now (the server counts accounts that pinged in the last minutes); undefined when unknown */
 export async function onlineCount(): Promise<number | undefined> {
   try { const n = (await apiCall<{ online: number }>('GET', '/presence')).online; return typeof n === 'number' ? n : undefined; } catch { return undefined; }

@@ -33,6 +33,4 @@
 .net-crowd i { width: 8px; height: 8px; border-radius: 50%; background: var(--steel); }
 .net-crowd[data-s=on] i { background: var(--green); box-shadow: 0 0 6px var(--green); }
 .net-crowd b { color: var(--text); font-variant-numeric: tabular-nums; }
-/* account button (top bar) */
-.fk .net-acct { display: inline-flex; align-items: center; gap: 4px; padding: 2px 12px; min-height: 32px; font-size: 12.5px; white-space: nowrap; border-radius: 999px; }
-@media (max-width: 700px) { .net-acct span { display: none; } }
+.net-chip em { font-style: normal; }
