@@ -76,7 +76,8 @@ const PINNED: Record<string, string> = {
   'tourney-900-1000': 'loss/1916/12864a48', 'tourney-1300-1250': 'win/1933/b0f28df', 'tourney-1700-1900': 'loss/964/a5328678',
   // Re-pinned for the boss enrage (HANDOFF 9.8): only fights with a big boss pushed below 30% HP moved: the floor-30 boss trial
   // (Imp Broodmother); the duels, tournament matches and escorts are unchanged.
-  trial: 'win/12046/afb9a136',
+// re-pinned for the tower depth change (HANDOFF 9.12): every big boss gained a signature slam / spell in its move cycle, so fights against it replay differently (the PvE trial against that boss); no PvP, arena, duel, tourney or brawl digest moved
+  trial: 'win/11838/52e17acf',
 };
 
 describe('older field fights are byte-identical after the free-for-all', () => {

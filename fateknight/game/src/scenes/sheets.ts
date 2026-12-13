@@ -10,7 +10,7 @@
  * and register their animations as `<key>@f:<anim>` / `<key>@b:<anim>`. The side sheet stays `<key>`.
  */
 import type Phaser from 'phaser';
-import { MINIONS } from '../core/data';
+import { ENEMIES, MINIONS } from '../core/data';
 import manifest from '../../public/assets/sprites.json';
 // summoner creatures and legends (art/summon_beasts.py) keep their own manifest, merged in here
 import creatures from '../../public/assets/creatures.json';
@@ -30,9 +30,11 @@ const CORE = new Set(['fx', 'fxl', ...Object.values(MINIONS).filter(m => !m.tier
 export const isCoreSheet = (key: string) => CORE.has(key);
 /** the beasts the big bosses among these foes call at their phases (core/data.ts EnemyDef.phases `call`,
  *  MinionDef.byBoss; HANDOFF 9.8): loaded with the fight (ui/app.ts switchScene), by unit or by enemy id */
-export function bossCallSheets(foes: readonly ({ phases?: { call?: { minion: string } }[] } | undefined)[]): string[] {
+export function bossCallSheets(foes: readonly ({ defId?: string; phases?: { call?: { minion: string } }[]; retinue?: { minion: string }[] } | undefined)[]): string[] {
   const out = new Set<string>();
   for (const f of foes) for (const ph of f?.phases ?? []) if (ph.call && MINIONS[ph.call.minion]) out.add(MINIONS[ph.call.minion].sprite);
+  // a big boss's standing retinue (EnemyDef.retinue, core/depth.ts): standing beside it from the first second
+  for (const f of foes) for (const r of f?.retinue ?? (f?.defId ? ENEMIES[f.defId]?.retinue : undefined) ?? []) if (MINIONS[r.minion]) out.add(MINIONS[r.minion].sprite);
   return [...out];
 }
 /** unit sheets (textures, facing sheets included) kept before old ones are released */

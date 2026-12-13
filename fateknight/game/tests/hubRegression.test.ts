@@ -108,7 +108,8 @@ function compute(): Record<string, string> {
 // Re-pinned for the boss enrage (HANDOFF 9.8): only fights with a big boss pushed below 30% HP moved: the Briar Warden
 // fights (b10; a50 also carries the deep big-boss wall, battle.ts BOSS_WALL, as it stands past floor 40). The spar,
 // pvp, quest, the other tower fights and both climbs are unchanged.
-const GOLDEN: Record<string, string> = {"tower:F1_A:a1":"win/645/1b0c9920","tower:F3_B:b3":"win/1015/fe708903","tower:F5_BOSS:a5":"win/2119/2a0096a1","tower:W6_A:b16":"win/1020/b5341653","tower:F10_BOSS:b10":"win/1654/878dbb71","tower:H8_A:a28":"win/1088/cd83e512","tower:F10_BOSS:a50":"loss/2206/52399d4e","quest":"win/1011/2a152463","spar":"loss/2885/34d82a05","pvp":"loss/2461/69cc748d","climb:0":"7/5/b86126c3","climb:10":"18/5/631467d6"};
+// re-pinned for the tower depth change (HANDOFF 9.12): every big boss gained a signature slam / spell in its move cycle, so fights against it replay differently (tower:F10_BOSS b10 / a50 and climb:10, which fights it; pvp unchanged); climb:10 also plays floor-10 depth rules (retinue 2, BOSS_DEPTH) through tower.ts nodeBattle; no PvP, arena, duel, tourney or brawl digest moved
+const GOLDEN: Record<string, string> = {"tower:F1_A:a1":"win/645/1b0c9920","tower:F3_B:b3":"win/1015/fe708903","tower:F5_BOSS:a5":"win/2119/2a0096a1","tower:W6_A:b16":"win/1020/b5341653","tower:F10_BOSS:b10":"win/1654/c7d535f3","tower:H8_A:a28":"win/1088/cd83e512","tower:F10_BOSS:a50":"loss/2157/5cbc4115","quest":"win/1011/2a152463","spar":"loss/2885/34d82a05","pvp":"loss/2461/69cc748d","climb:0":"7/5/b86126c3","climb:10":"18/5/4593aee6"};
 
 describe('hub features leave every fight and climb unchanged', () => {
   it('fights and whole climbs match the digests captured before the change', () => {

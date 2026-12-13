@@ -14,6 +14,7 @@ import { earnToken } from './training';
 import { STRETCHES, stretchCycle, stretchOf, type BossPreview } from './stretches';
 import { bossFirstStone, bossRepeatStone } from './stones';
 import { bossRarityStone } from './rarityStones';
+import { depthEncounter } from './depth';
 import { applyBoons, ensureHp, eventCtx, eventDef, markSeen, memberKnight, pickEvent, type EventChoice, type EventDef } from './events';
 import type { KnightRec } from './profile';
 import { bump } from './profile';
@@ -211,7 +212,8 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
  * Pure: chooseNode stores what this returns; the power check (game/powerGate.ts) reads it without storing it.
  */
 export function nodeBattle(p: Profile, run: RunState, node: MapNode): BattleState {
-  const enc = ENCOUNTERS.find(e => e.id === node.enc)!;
+  // the depth rules (game/depth.ts): chiefs past floor 40, every big boss's retinue and ward; `run.floor` is the floor, not the elite tier
+  const enc = depthEncounter(ENCOUNTERS.find(e => e.id === node.enc)!, run.floor, node.kind, `${run.seed}-f${run.floor}-${node.kind}`);
   const party = run.members.filter(m => !m.fallen && runKnight(p, m.uuid)).map(m => {
     const k = runKnight(p, m.uuid)!;
     return { knight: k, slot: m.slot, hp: m.hp, deathsDoorUsed: m.ddUsed, bonus: bonusFor(p, k), gearFx: gearFxFor(p, k) };

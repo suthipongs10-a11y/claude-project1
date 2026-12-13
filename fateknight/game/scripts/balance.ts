@@ -51,6 +51,7 @@ import { applySynergies } from '../src/core/synergy';
 import { applyAwakening } from '../src/core/awakening';
 import { createSpar, sparWinner } from '../src/core/spar';
 import { stretchOf } from '../src/game/stretches';
+import { depthEncounter } from '../src/game/depth';
 import { stageEncounter, TRIAL_STAGES, trialFamilies } from '../src/core/trials';
 import { branchesAt, hasTree, TREE_NODES, type SkillProg } from '../src/core/skilltree';
 import * as ITEMS from '../src/core/items';
@@ -79,6 +80,8 @@ interface TeamSpec {
 interface Job { team: TeamSpec; enc: string; floor: number; seed: string; vs?: TeamSpec;
   /** with `vs`: an arena fight (core/arena.ts createPvp: snapshots, 90 s limit) instead of a camp spar */
   pvp?: boolean;
+  /** run the fight the way tower.ts nodeBattle does: floor depth rules (retinue, wards, chiefs) via game/depth.ts */
+  tower?: boolean;
   /** class id whose own output (damage + healing) is reported as Res.own */
   focus?: string }
 interface Res { win: boolean; time: number; bossLeft: number; breaks?: number; held?: number;
@@ -179,7 +182,8 @@ function run(j: Job): Res {
     simulate(s);
     return { win: sparWinner(s) === (swap ? 'B' : 'A'), time: s.time, bossLeft: 0 };
   }
-  const enc = ENCOUNTERS.find(e => e.id === j.enc)!;
+  const enc0 = ENCOUNTERS.find(e => e.id === j.enc)!;
+  const enc = j.tower ? depthEncounter(enc0, j.floor, 'boss', `fight-${j.seed}`) : enc0;
   const s = createBattle(buildTeam(j.team, j.seed), enc, j.floor, `fight-${j.seed}`);
   const ev = simulate(s);
   const bossIds = new Set(s.units.filter(u => u.boss).map(u => u.id));
@@ -542,8 +546,8 @@ async function reportTower(from = 5, top = 100) {
     const st = stretchOf(f);
     const enc = f % 10 === 5 ? st.miniBoss : st.bigBoss;
     pts.push({ f, enc });
-    specs.push({ key: `nat F${f}`, job: { team: { classes: 'nat', level: f, rarity: 'nat' }, enc, floor: f } });
-    specs.push({ key: `ref F${f}`, job: { team: { classes: REF, level: f, rarity: 'nat' }, enc, floor: f } });
+    specs.push({ key: `nat F${f}`, job: { team: { classes: 'nat', level: f, rarity: 'nat' }, enc, floor: f, tower: true } });
+    specs.push({ key: `ref F${f}`, job: { team: { classes: REF, level: f, rarity: 'nat' }, enc, floor: f, tower: true } });
   }
   const m = await batch(specs);
   console.log(`\n## Tower bosses at level = floor (no gear, n=${N})\n\n| floor | kind | boss | natural mix | ref party |\n|---|---|---|---|---|`);

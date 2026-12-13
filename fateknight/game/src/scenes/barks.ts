@@ -219,6 +219,9 @@ export const SKILL_TH: Record<string, string> = {
   PX_FLAME_DIVE: 'พุ่งเพลิง', PX_FIRE_RAIN: 'ฝนไฟ', PX_WING_BLAZE: 'ปีกเพลิงกวาด', PX_SOLAR_FLARE: 'เปลวสุริยะ', PX_SUPERNOVA: 'ซูเปอร์โนวา', PX_REBIRTH: 'ฟื้นจากเถ้าถ่าน',
   BD_CLAW_REND: 'กรงเล็บฉีก', BD_SHADOW_BREATH: 'ลมหายใจเพลิงดำ', BD_SHADOW_BREATH_BACK: 'ลมหายใจกวาดแถวหลัง', BD_TAIL_SLAM: 'หางฟาดพสุธา', BD_WING_GUST: 'ปีกพายุ', BD_ENRAGE: 'มังกรคลั่ง', BD_CATACLYSM: 'มหันตภัยเพลิงดำ',
   TK_THORN_RING: 'วงหนามผุด',TK_RUSTED_GUARD: 'การ์ดสนิม', TK_BRIAR_BLEED: 'หนามโลหิต',
+  // depth signature moves (core/depth.ts: every big boss slams or casts its element on a cycle) and the floor chiefs' slam
+  BW_MIREQUAKE: 'ธรณีโคลนสะเทือน', GF_GALE_SLAM: 'ลมกรดกระแทกพื้น', BM_MAGMA_SLAM: 'หมัดลาวาทุบดิน', MD_FROST_COIL: 'ขดน้ำแข็งรัดพสุธา',
+  FA_THUNDER_PILLAR: 'เสาอสนีฟาดพื้น', BD_BLACKFIRE_NOVA: 'ระเบิดเพลิงดำ', CF_THUNDER_WRIT: 'ฟ้าผ่าตามสัญญา', BK_GRAVE_TIDE: 'คลื่นหลุมศพ', E_CHIEF_SLAM: 'หัวหน้าฝูงกระแทก',
   // enrage moves (every big boss below 30% HP)
   BW_WRATH_ROOTS: 'พงไพรพิโรธ', GF_ALPHA_MAUL: 'จ่าฝูงอาละวาด', BM_HELLSTORM: 'ฝนอุกกาบาตนรก', CF_FORECLOSURE: 'ทวงวิญญาณ',
   MD_STONE_BLIZZARD: 'พายุศิลาเยือกแข็ง', BK_OSSUARY: 'สุสานกระดูกปะทุ', FA_JUDGEMENT: 'อสนีพิพากษา', BD_SKYFALL: 'มังกรถล่มฟ้า',

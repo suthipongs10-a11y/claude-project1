@@ -442,9 +442,20 @@ export class BattleScene extends Phaser.Scene {
       if (u.knightUuid && !u.minion && CLASSES[u.defId]) v.aura = new KnightAura(this, this.world, asFamily(CLASSES[u.defId].family), u.rarity ?? 0, 1, u.slot * 1.3 + (u.side === 'p' ? 0 : 0.7));
       if (tier) v.cr = crAttach(this, this.world, u.sprite);
       this.views.set(u.id, v);
+      // a floor chief (EnemyDef.look): the same sprite drawn bigger and tinted; drawing only
+      if (u.look) v.spr.setScale(u.look.scale);
+      this.resetTint(v);
       this.play(v, 'walk');
       return v;
     }
+  }
+
+  /** back to the unit's resting tint: none, or a chief's own colour */
+  private resetTint(v: View) {
+    const t = v.unit.look?.tint;
+    v.baseTint = t;
+    if (t === undefined) v.spr.clearTint();
+    else v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(t);
   }
 
   // ------------------------------------------------------------------ family FX kits
@@ -832,7 +843,7 @@ export class BattleScene extends Phaser.Scene {
       if (stone !== !!v.stone) {
         v.stone = stone;
         if (stone) { v.spr.anims.pause(); v.baseTint = 0x9a98a8; v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(v.baseTint); }
-        else { v.spr.anims.resume(); v.baseTint = undefined; v.spr.clearTint(); }
+        else { v.spr.anims.resume(); this.resetTint(v); }
       }
       if (stone) { if (!u.boss) this.drawBars(u, v.sx, v.sy); continue; }
       // freeze (PvP spell rider): the body stops in its pose, tinted ice-blue, until the status ends
@@ -840,14 +851,14 @@ export class BattleScene extends Phaser.Scene {
       if (frozen !== !!v.frozen) {
         v.frozen = frozen;
         if (frozen) { v.spr.anims.pause(); v.baseTint = 0x8fd8ff; v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(v.baseTint); }
-        else { v.spr.anims.resume(); v.baseTint = undefined; v.spr.clearTint(); }
+        else { v.spr.anims.resume(); this.resetTint(v); }
       }
       // phoenix egg: the body curls up still, ember-dark, until it hatches (the egg flames come from the gimmick)
       const egg = !!(u.egg && u.egg.time > 0);
       if (egg !== !!v.egged) {
         v.egged = egg;
         if (egg) { this.play(v, 'hit'); v.spr.anims.pause(); v.baseTint = 0xc0602a; v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(v.baseTint); }
-        else { v.spr.anims.resume(); v.baseTint = undefined; v.spr.clearTint(); }
+        else { v.spr.anims.resume(); this.resetTint(v); }
       }
       if (egg) { v.egg?.setPosition(Math.round(u.x), Math.round(u.y + 4)); continue; }
       if (!u.action && this.st.time >= v.lockUntil) {
@@ -1012,7 +1023,7 @@ export class BattleScene extends Phaser.Scene {
         v.tele?.stop();
         v.tele = this.vfx.telegraph(this.dx(v), this.dy(v), v.unit.boss ? this.bossCol(v.unit) : FOE_COL[v.unit.defId] ?? COL.red, e.dur * 1000, v.unit.boss ? 1 : 0.6, bossSigilKey(v.unit.defId));
         v.baseTint = 0xff8a7a; v.spr.setTint(v.baseTint);
-        this.time.delayedCall(e.dur * 1000 / this.speed, () => { v.baseTint = undefined; v.spr.clearTint(); });
+        this.time.delayedCall(e.dur * 1000 / this.speed, () => { this.resetTint(v); });
         break;
       }
       case 'dash':
@@ -1648,7 +1659,7 @@ export class BattleScene extends Phaser.Scene {
   private die(v: View) {
     v.dead = true;
     v.tele?.stop(); v.tele = undefined;
-    if (v.egged) { v.egged = false; v.baseTint = undefined; v.spr.clearTint(); }
+    if (v.egged) { v.egged = false; this.resetTint(v); }
     v.egg?.destroy(); v.egg = undefined;
     v.act = undefined; v.leapArc = undefined;
     this.tweens.killTweensOf(v);

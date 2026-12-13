@@ -45,7 +45,8 @@ const QUEST: QuestSpec = {
 // per-class PvP tuning): only the PvP / spar fights moved
 // Re-pinned for the boss enrage (HANDOFF 9.8): only fights with a big boss pushed below 30% HP moved (the two floor-10
 // Briar Warden fights: enrage, its wolves and drain); the spar, the quest and the other tower fights are unchanged.
-const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2337/7b2fa462","tower:F10_BOSS:t10":"loss/2378/d6a42272","tower:F10_BOSS:t10b":"loss/2962/c4645334","quest":"win/914/86992bb9","spar":"loss/4049/1f05c066"};
+// re-pinned for the tower depth change (HANDOFF 9.12): every big boss gained a signature slam / spell in its move cycle, so fights against it replay differently (tower:F10_BOSS t10 / t10b); no PvP, arena, duel, tourney or brawl digest moved
+const GOLDEN: Record<string, string> = {"tower:F1_A:t1":"win/530/e1635958","tower:F5_BOSS:t5":"win/2337/7b2fa462","tower:F10_BOSS:t10":"loss/3500/c5a8ce58","tower:F10_BOSS:t10b":"loss/2920/43654ae7","quest":"win/914/86992bb9","spar":"loss/4049/1f05c066"};
 
 function compute(): Record<string, string> {
   const out: Record<string, string> = {};

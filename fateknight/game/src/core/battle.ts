@@ -5,10 +5,11 @@
  * state. The presentation feeds elapsed time (it may slow time for hit-stop / ultimates) and
  * consumes events; it never mutates battle state. Same seed + same ticks => same fight.
  */
-import { ENEMIES, SKILLS, CLASSES, MINIONS, type BuffId, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey, type LegendId } from './data';
+import { ENEMIES, SKILLS, CLASSES, MINIONS, isBigBoss, type BuffId, type EncounterDef, type SkillDef, type StatusId, type Effect, type StatKey, type LegendId } from './data';
 import { derive, type KnightInstance } from './knight';
 import { skillVariants, scaleDef, lvMul } from './skilltree';
 import { Rng, seedState, type RngState } from './rng';
+import { bossDepth, chiefMul, CROWD, depthScale, retinueFor, wardFor, type Ward } from './depth';
 
 export const DT = 1 / 60;
 export const FIGHT_LIMIT = 150; // seconds
@@ -432,6 +433,13 @@ export interface Unit {
   ccDr?: { n: number; t: number };
   /** a boss's largest blow on a knight (BOSS_CC.hitCap x refHp of its floor; set when the battle is created) */
   hitCap?: number;
+  /** big boss ward (core/depth.ts wardFor, set by createBattle in a tower fight): magic resistance, damage reflect and
+   *  the crowd rule; `seen` = when each attacker last hit it (battle time) */
+  depthWard?: Ward & { seen: Record<string, number> };
+  /** most minions this boss may have alive at once (its retinue rule, core/depth.ts retinueFor) */
+  retCap?: number;
+  /** drawing only: scale and tint of a floor chief's sprite (EnemyDef.look) */
+  look?: { scale: number; tint?: number };
   statuses: Status[];
   /** boons (optional: battles saved before buffs existed have none) */
   buffs?: Buff[];
@@ -461,7 +469,7 @@ export interface Unit {
   lure?: number;
   /** a temporary minion: who called it and how long it stays. Minions are not knights: they never
    *  count for a wipe, carry no knightUuid (no EXP / career / loot) and leave when the time runs out */
-  minion?: { owner: string; time: number };
+  minion?: { owner: string; time: number; ret?: boolean };
   /** a knight a legend (phoenix) brought back this fight: it cannot be brought back again */
   revived?: boolean;
   /** when this summoner's last legend came (battle time; CREATURE_RULES.legendGap) */
@@ -917,19 +925,26 @@ export function knightUnit(m: PartyMember): Unit {
   });
 }
 
+const NO_DEPTH = { hp: 1, atk: 1, def: 1 };
 /** a foe's battle unit at floor `floor` (shared by every battle mode; `id` defaults to the lane's e<slot>) */
-export function foeUnit(eid: string, slot: number, floor: number, id = `e${slot}`): Unit {
+export function foeUnit(eid: string, slot: number, floor: number, id = `e${slot}`, deep?: number): Unit {
   // onboarding curve: the first floors forgive a fresh 3-knight roster
   const fac = enemyStatFactor(floor) * (floor <= 1 ? 0.72 : floor === 2 ? 0.82 : floor === 3 ? 0.92 : 1);
   const e = ENEMIES[eid];
   const rep = repeatScale(eid, floor);
-  const hp = Math.floor(e.hp * fac * TUNE.hpScale * (e.boss ? TUNE.bossHp : TUNE.enemyHp) * rep.hp);
-  const atk = Math.floor(e.atk * fac * TUNE.enemyAtk * (e.boss ? TUNE.bossAtk : 1) * rep.atk);
+  // a tower fight past floor 40 (EncounterDef.deep = the floor): the depth scale, a chief's step, a big boss's depth curve
+  const dp = deep ? depthScale(deep) : NO_DEPTH;
+  const ch = deep && e.chief ? chiefMul(deep) : NO_DEPTH;
+  const bd = deep && isBigBoss(e) ? bossDepth(deep) : NO_DEPTH;
+  const hp = Math.floor(e.hp * fac * TUNE.hpScale * (e.boss ? TUNE.bossHp : TUNE.enemyHp) * rep.hp * dp.hp * ch.hp * bd.hp);
+  const atk = Math.floor(e.atk * fac * TUNE.enemyAtk * (e.boss ? TUNE.bossAtk : 1) * rep.atk * dp.atk * ch.atk * bd.atk);
+  const armor = Math.floor(e.armor * dp.def * ch.def), resist = Math.floor(e.resist * dp.def * ch.def);
   return baseUnit({
-    id, side: 'e', slot, defId: e.id, name: e.name, sprite: e.sprite, boss: !!e.boss,
+    id, side: 'e', slot, defId: e.id, name: e.chief ? e.nameTh : e.name, sprite: e.sprite, boss: !!e.boss,
     melee: e.range === 'melee', reach: e.range === 'melee' ? (e.boss ? 34 : 24) : 230, bw: e.bodyW ?? (e.boss ? 20 : 10),
-    maxHp: hp, hp, patk: atk, matk: atk, armor: e.armor, resist: e.resist, speed: e.speed, dex: e.dex, agi: e.agi,
+    maxHp: hp, hp, patk: atk, matk: atk, armor, resist, speed: e.speed, dex: e.dex, agi: e.agi,
     basic: e.basic, skills: [...e.skills],
+    ...(e.look ? { look: { ...e.look } } : {}),
     pattern: e.pattern ? { ...e.pattern, every: e.pattern.every * COOLDOWN_SEC, first: e.pattern.first * 2, next: e.pattern.first * 2, i: 0 } : undefined,
     phases: e.phases?.map(x => ({ ...x })), healer: !!e.healer,
     ...(e.twin ? { twin: true } : {}),
@@ -944,10 +959,38 @@ export function createBattle(party: PartyMember[], enc: EncounterDef, floor: num
   for (const m of party) units.push(knightUnit(m));
   enc.slots.forEach((eid, slot) => {
     if (!eid) return;
-    units.push(foeUnit(eid, slot, floor));
+    units.push(foeUnit(eid, slot, floor, undefined, enc.deep));
   });
-  return { version: 2, rng: seedState(seed), floor, time: 0, units, projectiles: [], nextPid: 1, rage: 0, phase: 'fight' };
+  const s: BattleState = { version: 2, rng: seedState(seed), floor, time: 0, units, projectiles: [], nextPid: 1, rage: 0, phase: 'fight' };
+  if (enc.deep) depthSetup(s, enc.deep);
+  return s;
 }
+
+/**
+ * A tower fight's depth rules (EncounterDef.deep = the floor, core/depth.ts): every big boss gets its ward and its
+ * retinue (the first `retinueFor(floor).start` minions of EnemyDef.retinue, standing beside it from the first tick).
+ */
+function depthSetup(s: BattleState, floor: number) {
+  const R = retinueFor(floor);
+  for (const u of s.units.slice()) {
+    const def = ENEMIES[u.defId];
+    if (u.side !== 'e' || !u.boss || !isBigBoss(def)) continue;
+    u.depthWard = { ...wardFor(floor), seen: {} };
+    u.retCap = R.cap;
+    const list = def.retinue ?? [];
+    for (let i = 0; i < R.start && list.length; i++) {
+      const r = list[i % list.length];
+      const m = summon(s, u, { kind: 'summon', minion: r.minion, hpPct: r.hp, atkPct: r.atk, sec: RETINUE_SEC }, [], true);
+      m.minion!.ret = true;
+      // a row of bodyguards in front of the boss (the first, a guard, in the middle), not one on top of another
+      const dy = [0, -22, 22, -44, 44, -66][i] ?? 0;
+      m.y = m.homeY = Math.min(ARENA.maxY, Math.max(ARENA.minY, u.y + dy));
+      m.x = m.homeX = Math.min(ARENA.maxX, Math.max(ARENA.minX, u.x + u.face * (22 + (i % 2) * 10)));
+    }
+  }
+}
+/** a retinue minion stays for the whole fight */
+const RETINUE_SEC = 9999;
 
 // ------------------------------------------------------------------ helpers
 const byId = (s: BattleState, id: string) => s.units.find(u => u.id === id)!;
@@ -1256,6 +1299,11 @@ function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>,
   // minions and great beasts together: at most CREATURE_TEAM of the team's at once (the oldest makes room)
   const beasts = tier === 'A' || tier === 'B' ? s.units.filter(m => m.alive && m.side === u.side && m.minion && BEAST_TIER.has(MINIONS[m.defId]?.tier ?? '')) : [];
   if (free) { /* a tool's call (summonNow): no room is made */ }
+  else if (u.retCap) {
+    // a big boss in a tower fight: its minions together never pass its retinue cap; the oldest called one makes room
+    const all = s.units.filter(m => m.alive && m.minion?.owner === u.id);
+    if (all.length >= u.retCap) dismiss(s, all.find(m => !m.minion!.ret) ?? all[0], ev);
+  }
   else if (mine.length >= def.max && CREATURE_RULES.renew && BEAST_TIER.has(tier ?? '')) {
     // the caller's own creature of this tier is still up: it stays, wounds and all, for the new call's time
     const old = mine.find(m => m.defId === def.id && m.minion!.time < e.sec) ?? mine.find(m => m.defId === def.id);
@@ -1645,6 +1693,17 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   let raw = Math.max(1, Math.floor((atk * e.coef * 100) / (100 + def) * (crit ? critMul(s, src, tgt, e.type) : 1) * mods));
   // เพลิงพิพากษา: a share of the hit again as true damage (after armour, so armour never reduces it)
   if (src.mod.trueDmg) raw += Math.floor(raw * src.mod.trueDmg);
+  // big boss ward (core/depth.ts): a share of magic shrugged off, and the crowd rule (fewer blows land the more attackers surround it)
+  const dw = tgt.depthWard;
+  if (dw && src.side !== tgt.side) {
+    if (e.type === 'magic' && dw.mres) raw = Math.max(1, Math.floor(raw * (1 - dw.mres)));
+    if (dw.crowd) {
+      dw.seen[src.id] = s.time;
+      let n = 0;
+      for (const k in dw.seen) if (s.time - dw.seen[k] <= CROWD.window) n++; else delete dw.seen[k];
+      if (n > CROWD.free) raw = Math.max(1, Math.floor(raw * (1 - Math.min(CROWD.max, dw.crowd * (n - CROWD.free)))));
+    }
+  }
   // no single boss blow fells a healthy knight (BOSS_CC.hitCap)
   if (src.boss && !tgt.boss && tgt.side !== src.side) raw = Math.min(raw, Math.max(1, src.hitCap ?? 0, Math.floor(tgt.maxHp * BOSS_CC.hitCap)));
   // เกล็ดโบราณ / ปราการขุนเขา: damage reduction (capped at 75%, GDD ch.11)
@@ -1712,6 +1771,20 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   // หนามสะท้อน: melee blows (incl. what a barrier soaked) bounce back; never crits, never reflected again
   if (tgt.mod.thorns && src.melee && src.alive && src.side !== tgt.side && raw > 0) {
     const back = Math.floor(raw * tgt.mod.thorns);
+    if (back > 0) {
+      const soak = Math.min(src.barrier, back);
+      src.barrier -= soak;
+      credit(s, tgt.side, soak + Math.min(back - soak, Math.max(0, src.hp)));
+      src.hp -= back - soak;
+      took(src, back - soak);
+      tgt.tally.dmg += back - soak;
+      ev.push({ t: 'damage', unit: src.id, source: tgt.id, amount: back - soak, absorbed: soak, crit: false, hp: Math.max(0, src.hp), reflect: true });
+      lethal(s, src, ev, tgt);
+    }
+  }
+  // big boss ward reflect (core/depth.ts): a share of every blow bounces back, at most `cap` of the attacker's max HP per blow
+  if (dw?.reflect && src.alive && src.side !== tgt.side && raw > 0) {
+    const back = Math.min(Math.floor(raw * dw.reflect), Math.floor(src.maxHp * dw.cap));
     if (back > 0) {
       const soak = Math.min(src.barrier, back);
       src.barrier -= soak;
@@ -2446,8 +2519,12 @@ export function phaseCheck(s: BattleState, u: Unit, ev: BattleEvent[]) {
 function bossSurge(s: BattleState, u: Unit, ph: NonNullable<Unit['phases']>[number], ev: BattleEvent[]) {
   if (ph.enrage) enrageBoss(u, ph.enrage);
   if (ph.leech) u.mod.lifesteal = Math.max(u.mod.lifesteal, ph.leech);
-  if (ph.call) for (let i = 0; i < ph.call.n; i++)
-    summon(s, u, { kind: 'summon', minion: ph.call.minion, hpPct: ph.call.hp, atkPct: ph.call.atk, sec: ph.call.sec }, ev);
+  if (ph.call) {
+    // a boss with a retinue rule calls only into the room it has (its cap, core/depth.ts); others call all `n`
+    const room = u.retCap ? Math.max(0, u.retCap - s.units.filter(m => m.alive && m.minion?.owner === u.id).length) : ph.call.n;
+    for (let i = 0; i < Math.min(ph.call.n, room); i++)
+      summon(s, u, { kind: 'summon', minion: ph.call.minion, hpPct: ph.call.hp, atkPct: ph.call.atk, sec: ph.call.sec }, ev);
+  }
 }
 /** a big boss enrages (its last phase, EnemyDef.phases `enrage`): attack up for the rest of the fight. Once per boss
  *  (the phase is spent); the hit cap (BOSS_CC.hitCap) still bounds every blow */

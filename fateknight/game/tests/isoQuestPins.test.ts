@@ -73,9 +73,10 @@ export function pinRuns(): Record<string, string> {
 const PINNED: Record<string, string> = {
   // Re-pinned for the boss enrage (HANDOFF 9.8): only fights with a big boss pushed below 30% HP moved: trial-10 (the floor-10 big boss)
   // and quest-boss-3 (a big-boss writ). The iso duel and every other pin are unchanged.
-  'trial-6': 'win/4767/8b1aeac7', 'trial-10': 'loss/7926/fea08eb4', 'trial-24': 'win/4732/699cb987', 'trial-45': 'loss/10678/b800de91',
+// re-pinned for the tower depth change (HANDOFF 9.12): every big boss gained a signature slam / spell in its move cycle, so fights against it replay differently (trial-10 and quest-boss-3 face that boss); no PvP, arena, duel, tourney or brawl digest moved
+  'trial-6': 'win/4767/8b1aeac7', 'trial-10': 'loss/8200/a1666246', 'trial-24': 'win/4732/699cb987', 'trial-45': 'loss/10678/b800de91',
   'duel-20': 'win/2880/a9d67b64', 'duel-40': 'loss/3365/4fe67ad9',
-  'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/2443/edd0f4bc', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'loss/2026/e23add79',
+  'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/2443/edd0f4bc', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'loss/2026/9ad4f90c',
   'quest-escort-0': 'win/1210/a3e8673c', 'quest-escort-3': 'loss/2128/cb86d95', 'quest-hold-0': 'win/2323/6e374a7c', 'quest-hold-3': 'win/4048/806202d5',
   'quest-restrict-0': 'win/1302/96d26289', 'quest-restrict-3': 'loss/2719/650eaf07', 'quest-twin-0': 'win/1855/cc4c69c0', 'quest-twin-3': 'loss/2324/cf50fb86',
   'quest-duel-0': 'loss/995/182df36b', 'quest-duel-3': 'loss/1046/64399b98', 'quest-ritual-0': 'win/1217/b8e89755', 'quest-ritual-3': 'loss/1140/c83cad79',

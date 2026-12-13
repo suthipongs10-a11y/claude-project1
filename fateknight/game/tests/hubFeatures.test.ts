@@ -204,8 +204,10 @@ describe('sweep (game/sweep.ts)', () => {
     // found by searching seeded natural-mix teams (5 random classes, Lv20, rarity 1) the sweep accepts at block 1-10.
     // (re-picked with the boss kits: the old team d0-20-12 now leaves the floor-5 boss with different HP and clears
     // the block; d1-20-33 falls on floor 8 both before and after the kits)
-    const p = newProfile('d1-20-33');
-    const r0 = rng(p), cr = new Rng(seedState('clsd1-20-33'));
+    // (re-picked again with the tower depth rules (HANDOFF 9.12: floor-10 retinue + signature slam): d1-20-33 now
+    // clears the block; d0-20-26 falls in the same way, searched the same way)
+    const p = newProfile('d0-20-26');
+    const r0 = rng(p), cr = new Rng(seedState('clsd0-20-26'));
     const ids = Array.from({ length: 5 }, () => cr.pick(SUMMON_POOL));
     p.roster = []; p.formation = [null, null, null, null, null];
     ids.forEach((c, i) => { const k = toRec(p, rollKnight(r0, c, nextId(p, 'k'), 1, 20)); p.roster.push(k); p.formation[i] = k.uuid; });

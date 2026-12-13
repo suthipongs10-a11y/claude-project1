@@ -241,7 +241,8 @@ describe('boss drain and calls: data', () => {
 
   it('the called beasts load with the fight that can call them (in memory before the call, not at boot)', () => {
     for (const m of Object.values(MINIONS)) if (m.byBoss) {
-      const callers = Object.values(ENEMIES).filter(e => e.phases?.some(p => p.call?.minion === m.id));
+      // (a minion is called at a phase, or stands in the boss's retinue from the start: core/depth.ts, HANDOFF 9.12)
+      const callers = Object.values(ENEMIES).filter(e => e.phases?.some(p => p.call?.minion === m.id) || e.retinue?.some(r => r.minion === m.id));
       expect(callers.length, m.id).toBeGreaterThan(0);
     }
     for (const [id, enc, floor] of BIG) {
