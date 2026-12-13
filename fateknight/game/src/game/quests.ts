@@ -63,13 +63,22 @@ export const TIER_SEAL: Record<WritTier | 'personal', string> = { personal: 'que
  * D 90% / C 75% / B 60% / A 40% / S 20% / SS 5-10%. Modifiers and conditions are paid for out of the same
  * budget (the foes get weaker by 1 + cost), so a rank keeps its odds whatever it rolled.
  */
-export const RANK_MUL = [1.56, 1.86, 2.09, 2.42, 3.08, 3.96];
+/** S and SS as fitted, before the owner's order below (kept for the record and the balance scripts) */
+export const RANK_MUL_FIT = [1.56, 1.86, 2.09, 2.42, 3.08, 3.96];
+/**
+ * Owner's order (13 Dec): S writs were being cleared too early, so nobody would hire help. S foes are twice as
+ * strong as fitted (x2), SS half as strong again (x1.5) and never below S x 1.1 so SS stays the harder rank.
+ * These two ranks are now meant for a party well above its floor, or a hired one; D..A keep their fitted odds.
+ */
+export const RANK_HARD = [1, 1, 1, 1, 2, 1.5];
+const hard = (fit: number[]) => { const m = fit.map((x, i) => Math.round(x * RANK_HARD[i] * 100) / 100); m[5] = Math.max(m[5], Math.round(m[4] * 1.1 * 100) / 100); return m; };
+export const RANK_MUL = hard(RANK_MUL_FIT);
 /**
  * The iso escort's own rank curve (type 'guard', core/field/escort.ts): D..A as RANK_MUL; a field fight compounds the
  * foes' strength over its waves (no rest between them), so S / SS rise less steeply to keep their odds
  * (`npm run iso-quest-balance`).
  */
-export const GUARD_RANK_MUL = [1.56, 1.86, 2.09, 2.42, 2.0, 2.2];
+export const GUARD_RANK_MUL = hard([1.56, 1.86, 2.09, 2.42, 2.0, 2.2]);
 /** per mission type (fitted the same way: waves, wards and duels are not the same fight as one encounter) */
 export const TYPE_MUL: Record<MissionType, number> = { hunt: 0.8, boss: 0.47, escort: 0.95, hold: 0.5, restrict: 1, twin: 0.48, duel: 0.22, ritual: 0.95, cart: 0.5, guard: 1.05 };
 /** foe strength grows with (floor / 20) ^ FLOOR_TILT on top of the floor's own scaling (fitted with the rest) */

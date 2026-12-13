@@ -50,7 +50,7 @@ import { bindGame, getAuthority } from '../net';
 import { battleClaim } from '../net/authority';
 import { hasArt, itemImg } from './forgeArt';
 import { gainsSince, playGains } from './gainFx';
-import { charmUseful, failText, glowTier, plusMulOf, REFINE, refineCost, safeCap, type RefineOre } from '../core/refine';
+import { charmUseful, failText, glowTier, plusMulOf, REFINE, refineCost, refineStep, safeCap, type RefineOre } from '../core/refine';
 import { itemDescEl, powerEl, QCSS } from './itemUi';
 import { whoCanUseEl } from './whoCanUse';
 import { teamPowerEl, teamsRow } from './teamsUi';
@@ -1778,7 +1778,7 @@ export class App {
     if (!sel) return h('div.panel.anvil.idle', {},
       h('h3', {}, 'ทั่งตีเหล็ก'),
       forgeStage({ qc: QCSS[0], caption: 'เลือกอุปกรณ์จากคลัง แล้วช่างจะวางลงบนทั่งให้' }),
-      h('div.fq-facts', {}, h('div', {}, h('b', {}, 'ตีบวก'), ` +1 ถึง +${safeCap()} สำเร็จ 100% • สูงสุด +${PLUS_CAP} • ยิ่งสูงยิ่งเสี่ยง`), this.refineOdds()));
+      h('div.fq-facts', {}, h('div', {}, h('b', {}, 'ตีบวก'), ` ของธรรมดาตีถึง +${safeCap()} สำเร็จ 100% • ของระดับสูงขึ้นปลอดภัยน้อยลงและติดยากขึ้น • สูงสุด +${PLUS_CAP}`), this.refineOdds()));
     const fx = this.liveShow(this.forgeFx, sel.id);
     const gone = !item(p, sel.id); // destroyed by this attempt (its show is still playing)
     const T = fx ? showTimes(fx.show) : undefined;
@@ -1826,7 +1826,7 @@ export class App {
       salvWhy ? h('div.dim', { style: 'text-align:center;font-size:12px;margin-top:4px' }, `ย่อยสลายไม่ได้: ${salvWhy}`) : null,
       h('div.fq-facts' + later, { style: t },
         h('div', {}, `พลังค่าพื้นฐาน ×${plusMulOf(sel.plus).toFixed(2)}${sel.plus < PLUS_CAP ? ` ➜ ×${plusMulOf(sel.plus + 1).toFixed(2)}` : ''}`),
-        this.refineOdds(sel.plus)),
+        this.refineOdds(sel.plus, sel.quality)),
     );
   }
 
@@ -1835,7 +1835,7 @@ export class App {
     const p = this.p;
     const c = refineCost(sel);
     if (!c) return h('div.fg-cost.gold' + later, { style: t }, `ตีบวกสูงสุดแล้ว (+${PLUS_CAP})`);
-    const useful = charmUseful(sel.plus);
+    const useful = charmUseful(sel.plus, sel.quality);
     if (!useful) this.refineCharm = false;
     const charm = useful && this.refineCharm;
     const short = refineShort(p, sel, charm);
@@ -1846,7 +1846,7 @@ export class App {
       h('div.rf-head', {},
         h('span.rf-step', {}, h('b' + plusCls(sel.plus), {}, `+${sel.plus}`), ' ➜ ', h('b' + plusCls(sel.plus + 1), {}, `+${sel.plus + 1}`)),
         h(`span.rf-pct.${tone}`, {}, `โอกาสสำเร็จ ${pct}%`)),
-      h(`div.rf-fail.${tone}`, {}, failText(sel.plus, charm)),
+      h(`div.rf-fail.${tone}`, {}, failText(sel.plus, charm, sel.quality)),
       h('div.fg-cost', {}, costHave('gold', c.gold, p.res.gold), costHave(c.ore as ResKey, c.oreN, p.res[c.ore as RefineOre] ?? 0), charm ? costHave('smithCharm', 1, charms) : null),
       useful ? h('label.rf-charm' + (charms ? '' : '.none'), {},
         h('input', { type: 'checkbox', checked: charm, disabled: !charms, onchange: (e: Event) => { this.refineCharm = (e.target as HTMLInputElement).checked; this.render(); } }),
@@ -1859,11 +1859,12 @@ export class App {
   }
 
   /** the odds ladder, the current step highlighted */
-  private refineOdds(plus = -1): HTMLElement {
-    const safe = safeCap();
+  private refineOdds(plus = -1, quality = 0): HTMLElement {
+    const safe = safeCap(quality);
     return h('div.rf-odds', {},
-      h('span.c100' + (plus >= 0 && plus < safe ? '.on' : ''), {}, `+1–+${safe} 100%`),
-      ...REFINE.steps.slice(safe).map(s => h(`span.${chanceTone(s.chance)}` + (plus === s.to - 1 ? '.on' : ''), {},
+      h('span.rf-key', {}, `${QUALITY_TH[quality]}:`),
+      h('span.c100' + (plus >= 0 && plus < safe ? '.on' : ''), {}, safe > 1 ? `+1–+${safe} 100%` : `+${safe} 100%`),
+      ...REFINE.steps.slice(safe).map(st => refineStep(st.to - 1, quality)!).map(s => h(`span.${chanceTone(s.chance)}` + (plus === s.to - 1 ? '.on' : ''), {},
         `+${s.to} ${Math.round(s.chance * 100)}%${s.fail === 'downgrade' ? '↓' : s.fail === 'destroy' ? '✖' : ''}`)),
       REFINE.steps.some(s => s.fail === 'downgrade') ? h('span.rf-key', {}, '↓ ตีไม่ติดแล้วลด 1 ขั้น') : null,
       REFINE.steps.some(s => s.fail === 'destroy') ? h('span.rf-key', {}, '✖ ตีไม่ติดแล้วไอเทมแตก') : null);
@@ -1874,7 +1875,7 @@ export class App {
     if (this.forgeFx && this.liveShow(this.forgeFx, this.forgeFx.id)) return; // still hammering: ignore double taps
     const c = refineCost(sel);
     if (!c) return;
-    const charm = this.refineCharm && charmUseful(sel.plus);
+    const charm = this.refineCharm && charmUseful(sel.plus, sel.quality);
     const go = () => {
       const before = itemLines(sel);
       const ghost: Item = JSON.parse(JSON.stringify(sel));
@@ -1900,7 +1901,7 @@ export class App {
     this.openModal(() => h('div.rf-confirm', {},
       h('h2', {}, `ตีบวก ${sel.name} +${sel.plus} ➜ +${sel.plus + 1}?`),
       h(`div.rf-pct.big.${tone}`, {}, `โอกาสสำเร็จ ${Math.round(c.chance * 100)}%`),
-      h(`div.rf-fail.${tone}`, {}, failText(sel.plus, charm)),
+      h(`div.rf-fail.${tone}`, {}, failText(sel.plus, charm, sel.quality)),
       h('div.fg-cost', {}, costHave('gold', c.gold, this.p.res.gold), costHave(c.ore as ResKey, c.oreN, this.p.res[c.ore as RefineOre] ?? 0), charm ? costHave('smithCharm', 1, this.p.res.smithCharm ?? 0) : null),
       h('div.dim', { style: 'text-align:center;margin-bottom:8px' }, 'แร่และ Gold ถูกใช้ทุกครั้ง ไม่ว่าจะสำเร็จหรือไม่'),
       h('div.row', { style: 'justify-content:center' },

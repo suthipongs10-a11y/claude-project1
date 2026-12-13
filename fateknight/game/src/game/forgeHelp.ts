@@ -88,7 +88,7 @@ export function refineShort(p: Profile, it: Item, charm = false): string[] {
   if (p.res.gold < c.gold) out.push(`Gold ไม่พอ — มี ${f(p.res.gold)} ต้องการ ${f(c.gold)} (ขาด ${f(c.gold - p.res.gold)})`);
   const have = p.res[c.ore] ?? 0;
   if (have < c.oreN) out.push(`${REFINE_ORE_TH[c.ore]}ไม่พอ — มี ${f(have)} ต้องการ ${f(c.oreN)} (ขาด ${f(c.oreN - have)})`);
-  if (charm && charmUseful(it.plus) && (p.res.smithCharm ?? 0) < 1) out.push('ไม่มียันต์ช่างตีเหล็ก');
+  if (charm && charmUseful(it.plus, it.quality) && (p.res.smithCharm ?? 0) < 1) out.push('ไม่มียันต์ช่างตีเหล็ก');
   return out;
 }
 /** refine: why the button is off (undefined = ready); same checks as profile.refineBlock */

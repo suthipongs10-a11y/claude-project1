@@ -19,7 +19,7 @@ function rich(seed = 'refine'): Profile {
   Object.assign(p.res, { gold: 1_000_000_000, ore: 100_000, oreRare: 100_000, oreStar: 100_000, smithCharm: 1000 });
   return p;
 }
-function addItem(p: Profile, plus: number, slot: Item['slot'] = 'main', quality: Quality = 3): Item {
+function addItem(p: Profile, plus: number, slot: Item['slot'] = 'main', quality: Quality = 0): Item {
   const it = rollItem(new Rng(seedState(`${p.seed}-${p.uid}`)), nextId(p, 'i'), 25, 'boss', slot, quality);
   it.plus = plus;
   p.items.push(it);
@@ -57,7 +57,8 @@ describe('refine table', () => {
     for (let tier = 1; tier <= 8; tier++) for (let plus = 0; plus < 5; plus++) {
       const n = plus + 1;
       const c = refineCost({ plus, tier, quality: 4 })!;
-      expect(c).toMatchObject({ gold: Math.round(80 * Math.pow(1.45, n) * tier), ore: 'ore', oreN: n * 2 * tier, chance: 1 });
+      expect(c).toMatchObject({ gold: Math.round(80 * Math.pow(1.45, n) * tier), ore: 'ore', oreN: n * 2 * tier });
+      expect(refineCost({ plus, tier, quality: 0 })!.chance).toBe(1);
     }
   });
 
@@ -312,5 +313,32 @@ describe('sources and saves', () => {
     expect(its.every(i => i.plus === 5 && i.quality === 3 && item(p, i.id))).toBe(true);
     expect(p.res).toMatchObject({ gold: gold + GIFT_REFINE.gold, oreRare: GIFT_REFINE.oreRare, oreStar: GIFT_REFINE.oreStar, smithCharm: GIFT_REFINE.smithCharm });
     expect(enhanceReason(p, its[0])).toBeUndefined();
+  });
+});
+
+describe('rarer gear is harder to refine', () => {
+  test('the safe level drops with quality: +5, +4, +3, +2, +1, +1', () => {
+    expect([0, 1, 2, 3, 4, 5].map(q => safeCap(q))).toEqual([5, 4, 3, 2, 1, 1]);
+    for (let q = 0; q <= 5; q++) for (let plus = 0; plus < 10; plus++) {
+      const c = refineCost({ plus, tier: 2, quality: q as Quality })!.chance;
+      if (plus < safeCap(q)) expect(c).toBe(1); else expect(c).toBeLessThan(1);
+    }
+  });
+
+  test('common gear keeps the old table; every rarer quality is never easier at any level, and harder to +10', () => {
+    expect([5, 6, 7, 8, 9].map(plus => refineCost({ plus, tier: 1, quality: 0 })!.chance)).toEqual([0.8, 0.65, 0.5, 0.35, 0.2]);
+    for (let q = 1; q <= 5; q++) for (let plus = 0; plus < 10; plus++)
+      expect(refineCost({ plus, tier: 1, quality: q as Quality })!.chance).toBeLessThanOrEqual(refineCost({ plus, tier: 1, quality: (q - 1) as Quality })!.chance);
+    expect([0, 1, 2, 3, 4, 5].map(q => refineCost({ plus: 9, tier: 1, quality: q as Quality })!.chance)).toEqual([0.2, 0.15, 0.12, 0.1, 0.08, 0.08]);
+  });
+
+  test('a risky level below +6 costs what it always did and a failure there only spends the materials', () => {
+    const p = rich('early-risk');
+    const it = addItem(p, 2, 'main', 5);
+    expect(refineCost(it)).toMatchObject({ ore: 'ore', chance: 0.65, fail: 'keep' });
+    expect(charmUseful(2, 5)).toBe(false);
+    let fails = 0;
+    for (let i = 0; i < 200; i++) { it.plus = 2; const r = enhance(p, it.id).refine!; if (!r.success) { fails++; expect(it.plus).toBe(2); } else expect(it.plus).toBe(3); p.res.gold = 1e9; p.res.ore = 1e6; }
+    expect(fails).toBeGreaterThan(30);
   });
 });

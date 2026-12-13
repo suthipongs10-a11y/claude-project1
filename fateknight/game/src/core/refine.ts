@@ -58,6 +58,15 @@ export const REFINE = {
     { to: 9, chance: 0.35, ore: 'oreStar', oreN: 1, orePerTier: false, gold: 950, qGold: 0.1, fail: 'downgrade', bonus: 0.12 },
     { to: 10, chance: 0.2, ore: 'oreStar', oreN: 2, orePerTier: false, gold: 1100, qGold: 0.1, fail: 'downgrade', bonus: 0.12 },
   ] as RefineStep[],
+  /**
+   * Better gear is harder to refine (Ragnarok style). safeByQuality[quality] is the last level that never fails:
+   * ธรรมดา +5, เวทมนตร์ +4, หายาก +3, มหากาพย์ +2, ตำนาน +1, ทิพย์ +1. Every level above it is a roll, and
+   * risk[k - 1] is the chance of the k-th level above the safe one. Common gear reads steps[] itself (safe +5,
+   * +6 80% ... +10 20%: the same numbers as the first five of risk); rarer gear starts rolling earlier and so reaches +10 further down
+   * this list. Cost, ore, bonus and what a failure does stay those of the level (steps[]).
+   */
+  safeByQuality: [5, 4, 3, 2, 1, 1],
+  risk: [0.8, 0.65, 0.5, 0.35, 0.2, 0.15, 0.12, 0.1, 0.08, 0.06],
   /** the charm can be ticked from this attempted level on (and only where a failure would cost a level or the item) */
   charmFrom: 6,
   /** name glow tiers (presentation only): +7 and +10 */
@@ -90,11 +99,23 @@ export const REFINE = {
 
 export const REFINE_ORE_TH: Record<RefineRes, string> = { ore: 'แร่เหล็กกล้า', oreRare: 'แร่โอริเดียน', oreStar: 'แร่ดาวตก', smithCharm: 'ยันต์ช่างตีเหล็ก' };
 
-/** the highest level reached without any risk (the run of 100% steps from +0: +5 by default) */
-export const safeCap = () => { let n = 0; while (n < REFINE.cap && REFINE.steps[n].chance >= 1) n++; return n; };
+/** the highest level an item of this quality reaches without any risk (+5 for common gear, lower for rarer gear) */
+export const safeCap = (quality = 0) => REFINE.safeByQuality[Math.max(0, Math.min(REFINE.safeByQuality.length - 1, quality))];
 
-/** the attempt from `plus` to plus + 1 (undefined at the cap) */
-export const refineStep = (plus: number): RefineStep | undefined => (plus >= 0 && plus < REFINE.cap ? REFINE.steps[plus] : undefined);
+/** success chance of the attempt to level `to` for this quality (1 up to the quality's safe level) */
+export function refineChance(to: number, quality = 0): number {
+  if (quality <= 0) return REFINE.steps[to - 1].chance; // common gear: the table itself
+  const k = to - safeCap(quality);
+  return k <= 0 ? 1 : REFINE.risk[Math.min(REFINE.risk.length, k) - 1];
+}
+
+/** the attempt from `plus` to plus + 1 for an item of this quality (undefined at the cap) */
+export function refineStep(plus: number, quality = 0): RefineStep | undefined {
+  if (!(plus >= 0 && plus < REFINE.cap)) return undefined;
+  const s = REFINE.steps[plus];
+  const chance = refineChance(s.to, quality);
+  return chance === s.chance ? s : { ...s, chance };
+}
 
 /** base-stat multiplier of an item at `plus` (1 + the sum of the levels' bonuses; +0..+5 = 1 + 0.1 x plus exactly) */
 export function plusMulOf(plus: number): number {
@@ -106,7 +127,7 @@ export function plusMulOf(plus: number): number {
 
 export interface RefineCost { gold: number; ore: RefineOre; oreN: number; chance: number; fail: RefineFail }
 export function refineCost(it: Pick<Item, 'plus' | 'tier' | 'quality'>): RefineCost | undefined {
-  const s = refineStep(it.plus);
+  const s = refineStep(it.plus, it.quality);
   if (!s) return undefined;
   return {
     gold: Math.round(s.gold * it.tier * (1 + s.qGold * it.quality)),
@@ -118,24 +139,24 @@ export function refineCost(it: Pick<Item, 'plus' | 'tier' | 'quality'>): RefineC
 }
 
 /** can a charm matter on this attempt (a failure would cost a level or the item)? */
-export const charmUseful = (plus: number) => {
-  const s = refineStep(plus);
+export const charmUseful = (plus: number, quality = 0) => {
+  const s = refineStep(plus, quality);
   return !!s && s.to >= REFINE.charmFrom && s.chance < 1 && s.fail !== 'keep';
 };
 
 /** the level after a failed attempt from `plus` (undefined = destroyed) */
-export function failedLevel(plus: number, charm: boolean): number | undefined {
-  const s = refineStep(plus)!;
-  if (charm && charmUseful(plus)) return plus;
+export function failedLevel(plus: number, charm: boolean, quality = 0): number | undefined {
+  const s = refineStep(plus, quality)!;
+  if (charm && charmUseful(plus, quality)) return plus;
   return s.fail === 'keep' ? plus : s.fail === 'downgrade' ? Math.max(0, plus - 1) : undefined;
 }
 
 /** plain Thai: what a failure does at this attempt */
-export function failText(plus: number, charm = false): string {
-  const s = refineStep(plus);
+export function failText(plus: number, charm = false, quality = 0): string {
+  const s = refineStep(plus, quality);
   if (!s || s.chance >= 1) return 'สำเร็จแน่นอน ไม่มีล้มเหลว';
-  const after = failedLevel(plus, charm);
-  if (charm && charmUseful(plus)) return `ถ้าตีไม่ติด: ยันต์คุ้มครอง ไอเทมคงอยู่ที่ +${plus} (เสียแร่ Gold และยันต์)`;
+  const after = failedLevel(plus, charm, quality);
+  if (charm && charmUseful(plus, quality)) return `ถ้าตีไม่ติด: ยันต์คุ้มครอง ไอเทมคงอยู่ที่ +${plus} (เสียแร่ Gold และยันต์)`;
   if (after === undefined) return 'ถ้าตีไม่ติด: ไอเทมแตกหายไปถาวร! (เสียแร่และ Gold ด้วย)';
   if (after < plus) return `ถ้าตีไม่ติด: ระดับลดลงเหลือ +${after} (เสียแร่และ Gold)`;
   return `ถ้าตีไม่ติด: ไอเทมคงเดิมที่ +${plus} เสียแค่แร่และ Gold`;
@@ -155,10 +176,10 @@ export function expectedRefine(from: number, to: number, charms: boolean, it: Pi
   for (let iter = 0; iter < 20000; iter++) {
     const next: V[] = Array.from({ length: REFINE.cap + 1 }, zero);
     for (let k = 0; k < to; k++) {
-      const s = refineStep(k)!;
+      const s = refineStep(k, it.quality)!;
       const c = refineCost({ plus: k, ...it })!;
-      const useCharm = charms && charmUseful(k);
-      const fl = failedLevel(k, useCharm);
+      const useCharm = charms && charmUseful(k, it.quality);
+      const fl = failedLevel(k, useCharm, it.quality);
       const win = E[k + 1], lose = fl === undefined ? zero() : E[fl];
       const v = next[k];
       v.attempts = 1 + s.chance * win.attempts + (1 - s.chance) * lose.attempts;

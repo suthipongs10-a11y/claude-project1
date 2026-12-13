@@ -207,7 +207,7 @@ const guestNeed = (c: EvCtx) => (c.run.guest ? 'มีผู้ร่วมท�
 /** the weapon a ghost smith would work on: lowest + among weapons the living roster members wear (only within the
  *  safe refine levels: a free +1 never skips a roll that could fail) */
 function smithTarget(c: EvCtx): Item | undefined {
-  const its = partyKnights(c).map(k => (k.gear.main ? c.p.items.find(i => i.id === k.gear.main) : undefined)).filter((i): i is Item => !!i && i.plus < safeCap());
+  const its = partyKnights(c).map(k => (k.gear.main ? c.p.items.find(i => i.id === k.gear.main) : undefined)).filter((i): i is Item => !!i && i.plus < safeCap(i.quality));
   return its.sort((a, b) => a.plus - b.plus || b.quality - a.quality)[0];
 }
 /** an equipped item with affixes: its lowest affix can be re-rolled */

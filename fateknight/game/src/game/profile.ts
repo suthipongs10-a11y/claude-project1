@@ -458,21 +458,21 @@ export function refineBlock(p: Profile, it: Item | undefined, charm = false): st
   if (!c) return `ตีบวกสูงสุดแล้ว (+${PLUS_CAP})`;
   if (p.res.gold < c.gold) return `Gold ไม่พอ (มี ${p.res.gold} ต้องใช้ ${c.gold})`;
   if ((p.res[c.ore] ?? 0) < c.oreN) return `${REFINE_ORE_TH[c.ore]}ไม่พอ (มี ${p.res[c.ore] ?? 0} ต้องใช้ ${c.oreN})`;
-  if (charm && charmUseful(it.plus) && (p.res.smithCharm ?? 0) < 1) return 'ไม่มียันต์ช่างตีเหล็ก';
+  if (charm && charmUseful(it.plus, it.quality) && (p.res.smithCharm ?? 0) < 1) return 'ไม่มียันต์ช่างตีเหล็ก';
   return undefined;
 }
 
 /**
  * ตีบวก one attempt (core/refine.ts has the table). Ore and gold are spent whatever happens; a charm is
- * spent only where it can matter (charmUseful). 100% steps draw no random number, so +1..+5 leave the
- * profile RNG exactly as before the refine system. Online the server runs this with a fresh CSPRNG state.
+ * spent only where it can matter (charmUseful). 100% steps (up to the quality's safe level, core/refine.ts
+ * safeCap) draw no random number. Online the server runs this with a fresh CSPRNG state.
  */
 export function enhance(p: Profile, itemId: string, charm = false): RefineResult {
   const it = item(p, itemId);
   const why = refineBlock(p, it, charm);
   if (why || !it) return fail(why ?? 'ไม่พบไอเทม');
   const c = refineCost(it)!;
-  const useCharm = charm && charmUseful(it.plus);
+  const useCharm = charm && charmUseful(it.plus, it.quality);
   p.res.gold -= c.gold;
   p.res[c.ore] -= c.oreN;
   if (useCharm) p.res.smithCharm--;
@@ -489,8 +489,8 @@ export function enhance(p: Profile, itemId: string, charm = false): RefineResult
     it.plus = from + 1;
     return { ok: true, msg: `ตีบวก +${it.plus} สำเร็จ!`, refine: { ...base, after: it.plus, success, outcome: 'success' } };
   }
-  const after = failedLevel(from, useCharm);
-  const step = refineStep(from)!;
+  const after = failedLevel(from, useCharm, it.quality);
+  const step = refineStep(from, it.quality)!;
   if (after === undefined) {
     // destroyed: off whoever wore it, out of the stash
     const who = equippedBy(p, itemId);
