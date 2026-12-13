@@ -19,7 +19,35 @@ function show(msg: string, stack?: string) {
 
 export function installErrorBox() {
   window.addEventListener('error', e => { if (e.message) show(e.message, e.error?.stack); });
-  // the graphics context being dropped (low memory on a phone) also looks like a freeze
-  window.addEventListener('webglcontextlost', () => show('webglcontextlost: หน่วยความจำกราฟิกถูกระบบดึงคืน'), true);
+  watchGraphics();
   window.addEventListener('unhandledrejection', e => { const r = e.reason; show(String(r?.message ?? r), r?.stack); });
+}
+
+const GL_WAIT_MS = 4000;       // how long the browser gets to hand the graphics context back
+const GL_RELOAD_GAP_MS = 120e3; // never reload by itself more often than this
+const GL_KEY = 'fk-gl-reload';
+
+/**
+ * The browser can take the graphics context away (GPU memory pressure, a driver reset, a long stay in the
+ * background). When it gives it back the engine redraws everything by itself and the player sees nothing. When
+ * it does not, the scenes stay black: the page then reloads once (progress is saved; a fight resumes where its
+ * saved state is), and only if that already happened a moment ago does the error box ask the player to do it.
+ */
+function watchGraphics() {
+  let lost = false;
+  let timer = 0;
+  const giveUp = () => {
+    if (!lost) return;
+    if (document.hidden) return; // judged when the player is back (visibilitychange below)
+    let last = 0;
+    try { last = Number(sessionStorage.getItem(GL_KEY)) || 0; } catch { /* private mode */ }
+    if (Date.now() - last > GL_RELOAD_GAP_MS) {
+      try { sessionStorage.setItem(GL_KEY, String(Date.now())); } catch { /* reload anyway */ }
+      location.reload();
+    } else show('webglcontextlost: หน่วยความจำกราฟิกถูกระบบดึงคืนและไม่คืนกลับ — กดรีเฟรชหน้า (F5) ถ้ายังเป็นอีกให้ปิดแท็บอื่นที่ใช้กราฟิกหนัก');
+  };
+  const arm = () => { window.clearTimeout(timer); timer = window.setTimeout(giveUp, GL_WAIT_MS); };
+  window.addEventListener('webglcontextlost', () => { lost = true; arm(); }, true);
+  window.addEventListener('webglcontextrestored', () => { lost = false; window.clearTimeout(timer); }, true);
+  document.addEventListener('visibilitychange', () => { if (lost && !document.hidden) arm(); });
 }
