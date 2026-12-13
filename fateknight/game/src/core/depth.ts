@@ -40,8 +40,13 @@ export const DEPTH_CURVE: [floor: number, hp: number, atk: number, def: number][
  * The tilt of each block between toughness and threat: HP = v / T, attack = v * T (v = NORMAL_BLOCK). 1 keeps the two
  * equal; a larger T makes the foes squishier and harder-hitting (fewer fights lost to the 150 s limit, more to a wipe).
  */
+/** the last floor with a flat stretch value (the eighth floor of block 3); see depthScale */
+export const NORMAL_GLIDE_FROM = 78;
 export const NORMAL_TILT: number[] = [1, 1.15, 1.43, 1.9, 1.9, 2.0, 1.4, 1.4, 1.4, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5];
-export const NORMAL_BLOCK: number[] = [1, 1.8, 4.4, 4.0, 2.6, 2.45, 2.4, 2.1, 1.95, 1.768, 1.47, 1.391, 1.164, 1.24, 1.058, 1.09, 1.05, 1.0, 1.0, 1.0];
+export const NORMAL_BLOCK: number[] = [1, 1.8, 4.4, 4.0, 2.6, 2.45, 2.4, 2.1, 1.95, 1.6, 1.47, 1.34, 1.164, 1.17, 1.058, 1.09, 1.05, 1.0, 1.0, 1.0];
+/** extra scale on the first seven floors of a stretch (index as NORMAL_BLOCK): where a stretch's packs before its eighth floor are light, those
+ *  floors would otherwise be easier than the floors before them */
+export const NORMAL_EARLY: number[] = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.1, 1.1, 1, 1.05, 1, 1, 1, 1];
 function curve(floor: number, T: [number, number, number, number][] = DEPTH_CURVE): [number, number, number] {
   if (floor <= T[0][0]) return [T[0][1], T[0][2], T[0][3]];
   for (let i = 1; i < T.length; i++) {
@@ -55,7 +60,18 @@ function curve(floor: number, T: [number, number, number, number][] = DEPTH_CURV
 }
 export function depthScale(floor: number, kind: 'boss' | 'normal' = 'boss'): { hp: number; atk: number; def: number } {
   if (floor <= DEPTH_FROM) return { hp: 1, atk: 1, def: 1 };
-  if (kind === 'normal') { const b = Math.min(NORMAL_BLOCK.length - 1, Math.max(0, Math.floor((floor - 41) / 10))), v = NORMAL_BLOCK[b], t = NORMAL_TILT[Math.min(b, NORMAL_TILT.length - 1)]; return { hp: v / t, atk: v * t, def: 1 }; }
+  if (kind === 'normal') {
+    const at = (b: number) => { const i = Math.min(NORMAL_BLOCK.length - 1, Math.max(0, b)), v = NORMAL_BLOCK[i], t = NORMAL_TILT[Math.min(i, NORMAL_TILT.length - 1)]; return { hp: v / t, atk: v * t }; };
+    const b = Math.floor((floor - 41) / 10);
+    // up to floor 78 each stretch is flat (as fitted and pinned). Past it the block values are anchors on the eighth floor of
+    // their stretch and the floors between glide from one anchor to the next: a flat step made the first floors of a stretch
+    // easier than the last floors of the one before (161 was won 80% of the time, 148 only 55%)
+    if (floor <= NORMAL_GLIDE_FROM) { const x = at(b); return { hp: x.hp, atk: x.atk, def: 1 }; }
+    const k = Math.floor((floor - NORMAL_GLIDE_FROM - 1) / 10), w = (floor - NORMAL_GLIDE_FROM - k * 10) / 10;
+    const lo = at(3 + k), hi = at(4 + k);
+    const early = (floor - 1) % 10 < 7 ? NORMAL_EARLY[Math.min(NORMAL_EARLY.length - 1, b)] ?? 1 : 1;
+    return { hp: Math.pow(lo.hp, 1 - w) * Math.pow(hi.hp, w) * early, atk: Math.pow(lo.atk, 1 - w) * Math.pow(hi.atk, w) * early, def: 1 };
+  }
   const [hp, atk, def] = curve(floor);
   return { hp, atk, def };
 }
