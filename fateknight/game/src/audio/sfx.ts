@@ -4,7 +4,7 @@
  * melee hits, ranged, magic, heals, ultimates, boss telegraphs/phases, UI, summon reveal, stingers, ambient music.
  */
 export type Sfx =
-  | 'slash' | 'heavy' | 'bite' | 'hit' | 'crit' | 'miss' | 'bow' | 'magic' | 'holy' | 'poison' | 'heal' | 'barrier'
+  | 'slash' | 'clash' | 'heavy' | 'bite' | 'hit' | 'crit' | 'miss' | 'bow' | 'magic' | 'holy' | 'poison' | 'heal' | 'barrier'
   | 'dash' | 'death' | 'ultimate' | 'boom' | 'telegraph' | 'phase' | 'click' | 'summon' | 'legend' | 'win' | 'loss' | 'step'
   // summoning altar cinematic (SummonScene); `p` = tier 0..2, rune index, rarity or length in seconds where noted
   | 'sm_gather' | 'sm_absorb' | 'sm_charge' | 'sm_rune' | 'sm_pillar' | 'sm_wind' | 'sm_thunder' | 'sm_spot' | 'sm_fall'
@@ -153,10 +153,22 @@ class AudioEngine {
     const r = (a: number, b: number) => a + Math.random() * (b - a);
     const v = vol;
     switch (id) {
-      case 'slash':
-        this.noise(t, 0.12, 0.35 * v, 'bandpass', r(2600, 3400), 900, { q: 1.4 });
-        this.tone('triangle', r(1700, 2100), 900, t, 0.05, 0.05 * v);
+      case 'slash': // the blade through the air: a short whoosh that sweeps up, then down
+        this.noise(t, 0.11, 0.3 * v, 'bandpass', r(900, 1300), r(3800, 5200), { q: 1.8, a: 0.03 });
+        this.noise(t + 0.05, 0.09, 0.16 * v, 'highpass', 5200, 2600, { a: 0.02 });
         break;
+      case 'clash': { // steel on steel (p = weight 0..1: a heavier blow rings lower and longer)
+        // a struck blade is a stiff bar: its overtones are not harmonic, which is what makes it sound like metal and not a note
+        const base = r(2300, 3100) * (1 - 0.38 * p), ring = (0.16 + 0.22 * p) * r(0.85, 1.2);
+        const bar = [1, 1.47, 2.09, 2.56, 3.39, 4.12];
+        bar.forEach((k, i) => this.tone(i % 2 ? 'triangle' : 'sine', base * k * r(0.985, 1.015), base * k * 0.985, t, ring / (1 + i * 0.35), (0.13 / (1 + i * 0.45)) * v,
+          { a: 0.001, verb: 0.35, detune: r(-18, 18) }));
+        // the bite of the edges meeting, and the scrape as they slide off
+        this.noise(t, 0.025, 0.5 * v, 'highpass', 6500, 4000, { a: 0.001 });
+        this.noise(t + 0.012, 0.07 + 0.05 * p, 0.2 * v, 'bandpass', r(5200, 7400), r(3000, 3800), { q: 5 });
+        if (p > 0.5) this.tone('sine', 170, 60, t, 0.12, 0.3 * v); // the weight behind a heavy blow
+        break;
+      }
       case 'heavy':
         this.noise(t, 0.2, 0.45 * v, 'bandpass', 1800, 300, { q: 1 });
         this.tone('sine', 140, 45, t, 0.25, 0.5 * v);
@@ -427,7 +439,7 @@ class AudioEngine {
 }
 
 const GAP: Partial<Record<Sfx, number>> = {
-  slash: 0.05, hit: 0.045, bite: 0.05, bow: 0.06, magic: 0.08, holy: 0.15, poison: 0.12, heal: 0.12, barrier: 0.15,
+  slash: 0.05, clash: 0.055, hit: 0.045, bite: 0.05, bow: 0.06, magic: 0.08, holy: 0.15, poison: 0.12, heal: 0.12, barrier: 0.15,
   sm_rune: 0.05, sm_flip: 0.025, sm_thunder: 0.08, sm_glint: 0.1,
   miss: 0.08, death: 0.1, boom: 0.12, ultimate: 0.3, telegraph: 0.3, phase: 1, click: 0.03, step: 0.05, crit: 0.06, heavy: 0.07,
 };
