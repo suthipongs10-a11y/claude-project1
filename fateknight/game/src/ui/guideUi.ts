@@ -55,6 +55,7 @@ export function pvpToolsText(): string {
     `แนวหลัง (อัศวินที่ไม่ได้ตีประชิด): ผลักถอย เมื่อนักรบประชิดตีโดนครั้งแรกและทุก ${ARCH.repel.gap} วินาทีต่อจากนั้น นักรบประชิดรอบตัวถูกผลักไป หนาวเหน็บ ${ARCH.repel.chill} วินาที แช่แข็ง ${ARCH.repel.freeze} วินาที (นับเป็นการควบคุม) และได้โล่ ${p(ARCH.repel.barrier)} ของ HP • ทีมที่ไม่มีแนวหน้า (ไม่มีอัศวินที่ยั่วยุ): แนวหลังมี HP ไม่ต่ำกว่า ${p(ARCH.repel.hpFloor)} ของค่าเฉลี่ยอัศวินในศึก`,
     `กระจกสะท้อนสะท้อนได้ไม่เกิน ${p(PVP_RULES.reflectCap)} ของ HP สูงสุดผู้ถือต่อครั้ง`,
     `แนวหลังในทีมที่มีนักรบประชิด: ดาเมจเวท -${p(PVP_RULES.cover)} (ทีมแนวหลังล้วนไม่ลด)`,
+    ...(PVP_RULES.unguarded.lo ? [`ทีมที่ไม่มีนักรบประชิดเลย: อัศวินที่ไม่ใช่สายดาเมจ (ผู้ฮีล ผู้ควบคุม ผู้อัญเชิญ ฯลฯ) ดาเมจเวท${PVP_RULES.unguarded.heal ? 'และฮีลจากสกิล' : ''} -${p(PVP_RULES.unguarded.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ลดลงเรื่อย ๆ จนไม่ลดเลยที่ Lv.${PVP_RULES.unguarded.to} (สายดาเมจไม่โดน)`] : []),
     `HP ที่ได้จากอุปกรณ์ เส้นทางโชคชะตา และโบนัสอื่น (ส่วนที่เกินตัวอัศวินเอง) นับ ${p(PVP_RULES.gearHp.lo)} ที่ Lv.${PVP_TUNE_LV[0]} เพิ่มเป็น ${p(PVP_RULES.gearHp.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`,
     `ท่าโจมตีหมู่: โดนอัศวินหลายคนพร้อมกัน แต่ละคนรับดาเมจน้อยลง ${p(PVP_RULES.area.per)} ต่ออัศวินที่โดนเพิ่ม 1 คน (ไม่ต่ำกว่า ${p(PVP_RULES.area.min)}) • ฮีลจากสกิล ×${PVP_RULES.mend.healLo} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ×${PVP_RULES.mend.heal} ที่ Lv.${PVP_TUNE_LV[1]} โล่จากสกิล ×${PVP_RULES.mend.barrier} • คริติคอลแรงขึ้นจากอุปกรณ์และโบนัสไม่เกิน +${p(CAPS.critDmg)}`,
     'ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) เกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ',
@@ -74,6 +75,8 @@ function frontLineText(): string[] {
   if (R.wall.lane || R.wall.field) out.push(`ขบวนโล่: ทีมที่มีแนวหน้าตั้งแต่ ${R.wall.min} ตัว ${R.wall.all ? 'ทุกตัว' : 'แนวหน้า'}ตีแรงขึ้น เลน ${p(R.wall.lane)} ลาน ${p(R.wall.field)} ต่อแนวหน้า 1 ตัวตั้งแต่ตัวที่ ${R.wall.min}`);
   if (R.firm.min) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.firm.min} ตัว: แนวหน้าไม่โดนยั่วยุของศัตรูลาก${R.firm.seek ? ' ไม่วิ่งเข้าหาตัวที่ยั่วยุก่อน' : ''}${R.firm.pets ? ' (รวมสัตว์อัญเชิญ)' : ''} ท่าพุ่งไม่โดนขวาง${R.firm.field ? '' : ' (เฉพาะเลน)'}`);
   if (R.smash.lane || R.smash.field) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.smash.min} ตัว: แนวหน้าตีโล่แรงขึ้น เลน ${p(R.smash.lane)} ลาน ${p(R.smash.field)} (เฉพาะส่วนที่โล่รับ เลือดหลังโล่โดนเท่าเดิม)`);
+  if (R.petFree.field && !R.firm.field) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.firm.min} ตัว: ในลานแนวหน้าไม่โดนยั่วยุของสัตว์อัญเชิญลาก`);
+  if (R.huddle.lane || R.huddle.field) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.huddle.min} ตัว: แนวหน้าโดนเวทหมู่ (ท่าเวทที่โดนหลายตัวพร้อมกัน) เบาลง${R.huddle.lane ? ` เลน ${p(R.huddle.lane)}` : ''}${R.huddle.field ? ` ลาน ${p(R.huddle.field)}` : ''}`);
   if (R.aim.evade < 1 || R.aim.hit) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.aim.min} ตัว: การตีกายภาพของแนวหน้าเจอการหลบหลีกของเป้าได้ไม่เกิน ${p(R.aim.evade)}${R.aim.hit ? ` และเข้าเป้าอย่างน้อย ${p(R.aim.hit)}` : ''}`);
   return out;
 }

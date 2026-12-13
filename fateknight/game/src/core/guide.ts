@@ -216,6 +216,8 @@ export function pvpLines(classId: string): string[] {
   if (k.back && (rp.knock || rp.chill || rp.freeze || rp.barrier)) out.push(`แนวหลัง ผลักถอย: นักรบประชิดตีโดนครั้งแรก (แล้วทุก ${rp.gap} วินาที) ผลักนักรบประชิดรอบตัวถอยไป${rp.chill ? ` หนาวเหน็บ ${rp.chill} วินาที` : ''}${rp.freeze ? ` แช่แข็ง ${rp.freeze} วินาที` : ''}${rp.barrier ? ` และได้โล่ ${pc(rp.barrier)} ของ HP` : ''}`);
   if (k.back && rp.hpFloor && k.arch !== 'ranged') out.push(`แนวหลัง: ถ้าทีมไม่มีแนวหน้า (ไม่มีอัศวินที่ยั่วยุ) HP ไม่ต่ำกว่า ${pc(rp.hpFloor)} ของค่าเฉลี่ย HP อัศวินในศึก`);
   if (k.back && PVP_RULES.cover) out.push(`แนวหลังที่ทีมมีนักรบประชิด: ดาเมจเวทลดลง ${pc(PVP_RULES.cover)} (ทีมแนวหลังล้วนไม่ลด)`);
+  const U = PVP_RULES.unguarded;
+  if (k.back && U.lo && c.role !== 'DPS') out.push(`ทีมที่ไม่มีนักรบประชิดเลย: ดาเมจเวท${U.heal ? 'และฮีลจากสกิล' : ''}ลดลง ${pc(U.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ลดลงเรื่อย ๆ จนไม่ลดเลยที่ Lv.${U.to} (สายดาเมจไม่โดน)`);
   if (k.offHand) out.push('ตีและติดสถานะด้วยพลังโจมตีด้านที่สูงกว่า (กายหรือเวท) ส่วนเกราะ/ต้านเวทของเป้ายังนับตามชนิดดาเมจ');
   const G = PVP_RULES.gearHp;
   if (G.lo !== 1 || G.hi !== 1) out.push(`HP ที่อุปกรณ์และโบนัสเพิ่มจากตัวอัศวิน นับ ${pc(G.lo)} ที่ Lv.${PVP_TUNE_LV[0]} ถึง ${pc(G.hi)} ที่ Lv.${PVP_TUNE_LV[1]}`);
@@ -225,6 +227,8 @@ export function pvpLines(classId: string): string[] {
   if (front && (R.wall.lane || R.wall.field)) out.push(`ขบวนโล่: ทีมที่มีแนวหน้าตั้งแต่ ${R.wall.min} ตัว ตีแรงขึ้น เลน ${pc(R.wall.lane)} ลาน ${pc(R.wall.field)} ต่อแนวหน้า 1 ตัวตั้งแต่ตัวที่ ${R.wall.min}`);
   if (front && R.firm.min) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.firm.min} ตัว: ไม่โดนยั่วยุของศัตรูลาก${R.firm.seek ? ' ไม่วิ่งเข้าหาตัวที่ยั่วยุก่อน' : ''}${R.firm.pets ? ' (รวมสัตว์อัญเชิญ)' : ''} และท่าพุ่งไม่โดนแนวหน้าศัตรูขวาง${R.firm.field ? '' : ' (เฉพาะเลน)'}`);
   if (front && (R.smash.lane || R.smash.field)) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.smash.min} ตัว: ตีโล่แรงขึ้น เลน ${pc(R.smash.lane)} ลาน ${pc(R.smash.field)} (เฉพาะส่วนที่โล่รับ)`);
+  if (front && R.petFree.field && !R.firm.field) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.firm.min} ตัว: ในลานไม่โดนยั่วยุของสัตว์อัญเชิญลาก`);
+  if (front && (R.huddle.lane || R.huddle.field)) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.huddle.min} ตัว: โดนเวทหมู่ (ท่าเวทที่โดนหลายตัวพร้อมกัน) เบาลง${R.huddle.lane ? ` เลน ${pc(R.huddle.lane)}` : ''}${R.huddle.field ? ` ลาน ${pc(R.huddle.field)}` : ''}`);
   if (front && (R.aim.evade < 1 || R.aim.hit)) out.push(`ทีมที่มีแนวหน้าตั้งแต่ ${R.aim.min} ตัว: การตีกายภาพเจอการหลบหลีกของเป้าได้ไม่เกิน ${pc(R.aim.evade)}${R.aim.hit ? ` และเข้าเป้าอย่างน้อย ${pc(R.aim.hit)}` : ''}`);
   if (HEFT.per && (c.role === 'Tank' || c.family === 'guardian' || c.role === 'Support')) out.push(`น้ำหนักเกราะ: เกราะ/ต้านเวทส่วนที่เกิน ${CAPS.def} ลดแรงคริติคอลที่โดน (ทุก ${HEFT.per} ลด 100% สูงสุด ${pc(HEFT.max)})`);
   if (CAPS.critDmg < 9 && c.role === 'DPS') out.push(`คริติคอลแรงขึ้นจากอุปกรณ์และโบนัสได้ไม่เกิน +${pc(CAPS.critDmg)} (คริติคอลตีได้ไม่เกิน ${pc(1.5 + CAPS.critDmg)})`);

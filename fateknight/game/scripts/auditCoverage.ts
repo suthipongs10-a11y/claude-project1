@@ -84,6 +84,9 @@ async function main() {
   console.log(`\nclasses outside 40-60% in any mode: ${out(0.4, 0.6).length} (${out(0.4, 0.6).map(c => `${c} ${modes.map(md => p(rate(cls[md].get(c)))).join('/')}`).join(', ')})`);
   const famOut = [...fam[modes[0]].keys()].filter(f => modes.some(md => { const x = rate(fam[md].get(f)); return x < 0.45 || x > 0.55; }));
   console.log(`families outside 45-55% in any mode: ${famOut.length} (${famOut.map(f => `${f} ${modes.map(md => p(rate(fam[md].get(f)))).join('/')}`).join(', ')})`);
+  // round 8: the pooled rate with one decimal (a class at 60.4 rounds to 60 in the table)
+  const pooled = ids.filter(c => both(cls, c) < 0.4 || both(cls, c) > 0.6);
+  console.log(`classes outside 40-60% pooled (both modes): ${pooled.length} (${pooled.map(c => `${c} ${(100 * both(cls, c)).toFixed(1)}`).join(', ')})`);
   console.log(`\n## all classes\n\n${th}`);
   for (const c of ids) console.log(line(c));
   summary.cls = dump(cls); summary.fam = dump(fam); summary.role = dump(role);

@@ -386,4 +386,28 @@ async function roundRobin() {
   ts.forEach((t, i) => { const row = m[i].filter(x => !Number.isNaN(x)); console.log(`| ${i + 1} | ${desc(t)} | ${m[i].map(x => (Number.isNaN(x) ? '—' : pc(x))).join(' | ')} | ${pc(row.reduce((a, b) => a + b, 0) / row.length)}% |`); });
 }
 
-if (isMainThread) void (process.argv.includes('--rr') ? roundRobin() : process.argv.includes('--op') ? opSearch() : process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());
+/**
+ * Round 8: given teams measured the way --op measures its finalists: the 14 audit teams `final` games a side each and
+ * the same 60 new mixed teams (`mreps` games a side each).
+ *   npm run audit-meta -- --eval "K064 K102 K070 K174 K089;K012* ..." [--stage now] [--mode duel] [--final 4] [--mreps 1]
+ */
+async function evalTeams() {
+  const stage = arg('stage', 'max'), mode = arg('mode', 'lane') as Mode, fin = Number(arg('final', '4')), mr = Number(arg('mreps', '1'));
+  const nf = Number(arg('field', '24'));
+  const ts: T[] = arg('eval', '').split(';').filter(Boolean).map((x, i) => { const w = x.trim().split(/\s+/); return { id: `t${i}`, ids: w.map(c => c.replace('*', '')), ls: w.some(c => c.endsWith('*')) }; });
+  const audit: T[] = ALL_TEAMS.map(t => ({ id: t.id, ids: t.ids, ls: !!t.plans?.includes('bruiser') }));
+  const rf = new Rng(seedState(`opfield|${stage}`));
+  Array.from({ length: nf }, () => drawFree(rf));
+  const fresh: T[] = Array.from({ length: 60 }, (_, i) => ({ id: `fx${i}`, ids: drawFree(rf), ls: false }));
+  console.log(`# eval — stage ${stage}, mode ${mode}: 14 audit x ${fin * 2} games, 60 new mixed x ${mr * 2} games\n`);
+  console.log(`| team | vs 14 audit (n) | ± | vs 60 mixed (n) | ± | audit teams it loses to (<50%) / per team |\n|---|---|---|---|---|---|`);
+  for (const t of ts) {
+    const each: number[] = [];
+    for (const a of audit) each.push((await vsField(mode, stage, [t], [a], fin, `opfin|${stage}|${mode}|${a.id}`))[0]);
+    const [vm] = await vsField(mode, stage, [t], fresh, mr, `opfin|${stage}|${mode}|fresh`);
+    const vA = each.reduce((x, y) => x + y, 0) / each.length, nA = audit.length * fin * 2, nM = 60 * mr * 2;
+    console.log(`| ${desc(t)} | ${pc(vA)}% (${nA}) | ${ci(vA, nA)} | ${pc(vm)}% (${nM}) | ${ci(vm, nM)} | ${audit.map((a, k) => `${a.id} ${pc(each[k])}`).join(', ')} |`);
+  }
+}
+
+if (isMainThread) void (process.argv.includes('--eval') ? evalTeams() : process.argv.includes('--rr') ? roundRobin() : process.argv.includes('--op') ? opSearch() : process.argv.includes('--owner-fixed') ? ownerFixed() : process.argv.includes('--owner') ? owner() : meta());

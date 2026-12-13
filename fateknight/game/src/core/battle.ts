@@ -150,12 +150,23 @@ export const PVP_RULES = {
    *  preferring a taunting foe when they choose whom to fight (without it only a taunt's pull is shrugged off);
    *  `field`: in the iso field modes too (else the lane only) */
   firm: { min: 3, pets: true, seek: true, field: false },
+  /** round 8: on the iso field (where `firm` is off) the same front-liners shrug off a creature's taunt (`field`: the mage
+   *  counter's taunting dolls had soaked a third of the tanky team's blows in the duel) */
+  petFree: { field: true },
+  /** round 8, the huddled shield wall (ขบวนโล่กันเวท): those front-liners take `lane` (the iso field: `field`) less from a
+   *  magic area blow that catches more than one knight (bunched on the open field they ate every spell together) */
+  huddle: { lane: 0, field: 0.3, min: 3 },
   /** `smash`: their blows hit a barrier `lane` (the iso field: `field`) harder (only what the barrier soaks: the HP
    *  behind it takes the blow as it was) */
   smash: { lane: 2, field: 0, min: 3 },
   /** `aim`: their physical blows meet at most `evade` of the target's dodge and land at least `hit` of the time
    *  before dodge (the plain roll: 0.92 + 0.005 per point of DEX over the target's AGI, 0.6-1) */
   aim: { evade: 0.2, hit: 0, min: 3 },
+  /** round 8, the unguarded back line (แนวหลังไร้คนคุ้มกัน): in a team with no melee knight at all, every knight that is
+   *  not a damage dealer (role DPS) — healers, controllers, summoners — casts its magic blows `lo` weaker and its skill heals
+   *  `lo` x `heal` weaker at Lv.8 or lower, less and less up to none at Lv.`to` (the early mage + healer cores had won
+   *  95-99% of their duels: their thick healers and controllers struck as hard as the mages and nothing could reach them) */
+  unguarded: { lo: 0.6, heal: 1, to: 30 },
 };
 /** the share a PvP skill heal of `u` is worth (PVP_RULES.mend, by the healer's level) */
 const mendHeal = (u: Unit) => { const M = PVP_RULES.mend; return M.healLo + (M.heal - M.healLo) * (u.lvX ?? 1); };
@@ -187,7 +198,7 @@ export const HEFT = { per: 1000, max: 0.5 };
  */
 /** a breaker that a taunt does not drag (ARCH.breaker.free); `by`: the taunting knight (a Tank's taunt still drags
  *  it when ARCH.breaker.tank) */
-export const untaunted = (u: Unit, by?: Unit, drag = false) => (!!u.firm && (drag || PVP_RULES.firm.seek) && (PVP_RULES.firm.pets || !by?.minion)) || u.arch === 'breaker' && ARCH.breaker.free && !(by && ARCH.breaker.tank && CLASSES[by.defId]?.role === 'Tank' && !by.minion);
+export const untaunted = (u: Unit, by?: Unit, drag = false) => (!!u.firmPets && !!by?.minion) || (!!u.firm && (drag || PVP_RULES.firm.seek) && (PVP_RULES.firm.pets || !by?.minion)) || u.arch === 'breaker' && ARCH.breaker.free && !(by && ARCH.breaker.tank && CLASSES[by.defId]?.role === 'Tank' && !by.minion);
 export const ARCH = {
   assassin: { diveAt: 1.5, execute: 0.3, below: 0.4, barrier: 0.5, hp: 0.3 },
   /** `pin`: a blow on an enemy melee knight within `pinDist` slows it (status slow, `pin` turns), once every `pinGap` s;
@@ -474,6 +485,9 @@ export interface Unit {
   lvX?: number;
   /** PvP: a back-liner behind a melee team-mate (PVP_RULES.cover) */
   covered?: boolean;
+  /** PvP round 8: share its magic blows (and, times PVP_RULES.unguarded.heal, its skill heals) lose: a non-DPS knight of a
+   *  team with no melee knight (PVP_RULES.unguarded) */
+  alone?: number;
   /** PvP: a front-liner's resist rule (PVP_RULES.ward) applies */
   ward?: boolean;
   /** PvP: the damage share a front-liner's blows gain (PVP_RULES.wall, PVP_RULES.bulk), and whether it grinds (grind) */
@@ -481,6 +495,10 @@ export interface Unit {
   grind?: boolean;
   /** PvP round 7 front-liner rules (PVP_RULES.firm / smash / aim) that apply to this unit */
   firm?: boolean;
+  /** PvP round 8: share an area magic blow loses on this front-liner (PVP_RULES.huddle) */
+  huddle?: number;
+  /** PvP round 8: only a creature's taunt is shrugged off (PVP_RULES.petFree, the iso field) */
+  firmPets?: boolean;
   smash?: number;
   aim?: boolean;
   /** an assassin's shadow dive is spent (once per fight) */
@@ -1359,6 +1377,14 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
     const open = new Set(ks.filter(u => !ks.some(f => f.side === u.side && f.taunt)).map(u => u.side));
     const cover = ks.filter(u => PVP_RULES.cover && !u.melee && ks.some(f => f.side === u.side && f.melee));
     for (const u of cover) u.covered = true;
+    // the unguarded back line (PVP_RULES.unguarded): non-DPS knights of a team with no melee knight, by level
+    const U = PVP_RULES.unguarded;
+    if (U.lo) for (const u of ks) {
+      if (u.melee || u.lvX === undefined || CLASSES[u.defId]?.role === 'DPS' || ks.some(f => f.side === u.side && f.melee)) continue;
+      const [a0, b0] = PVP_TUNE_LV, lvl = a0 + (b0 - a0) * u.lvX, x = Math.max(0, Math.min(1, (lvl - a0) / (U.to - a0)));
+      const b = U.lo * (1 - x);
+      if (b > 0) u.alone = b;
+    }
     // front-liners: resist (PVP_RULES.ward), the phalanx (wall), defences into blows (bulk), the grind
     const R = PVP_RULES;
     for (const u of ks) {
@@ -1370,6 +1396,9 @@ export function applyPvpRules(s: BattleState, parties: PartyMember[][] = [], fie
       if (u.taunt && (R.ward.res || R.ward.cap)) u.ward = true;
       if (u.taunt && R.grind.per) u.grind = true;
       if (u.taunt && R.firm.min && fronts >= R.firm.min && (!field || R.firm.field)) u.firm = true;
+      else if (u.taunt && R.firm.min && fronts >= R.firm.min && field && R.petFree.field) u.firmPets = true;
+      const hu = field ? R.huddle.field : R.huddle.lane;
+      if (u.taunt && hu && fronts >= R.huddle.min) u.huddle = hu;
       const sm = field ? R.smash.field : R.smash.lane;
       if (u.taunt && sm && fronts >= R.smash.min) u.smash = sm;
       if (u.taunt && (R.aim.evade < 1 || R.aim.hit) && fronts >= R.aim.min) u.aim = true;
@@ -1588,6 +1617,8 @@ function hit(s: BattleState, rng: Rng, src: Unit, tgt0: Unit, sk: SkillDef, e: E
   } else if (src.arch === 'ranged' && dist(src, tgt) > ARCH.ranged.farDist) mods *= 1 + ARCH.ranged.far;
   else if (src.arch === 'breaker' && tgt.barrier > 0) mods *= 1 + ARCH.breaker.barrier;
   if (src.covered && e.type === 'magic') mods *= 1 - PVP_RULES.cover;
+  if (src.alone && e.type === 'magic') mods *= 1 - src.alone;
+  if (tgt.huddle && areaHit && e.type === 'magic') mods *= 1 - tgt.huddle;
   if (src.wall) mods *= 1 + src.wall;
   if (src.grind) { const R = PVP_RULES.grind; mods *= 1 + Math.min(R.max, R.per * Math.floor(s.time / 10)); }
   const spell = src.rider && e.type === 'magic' && sk.id !== src.basic;
@@ -1769,6 +1800,8 @@ function counter(s: BattleState, w: Unit, src: Unit, pct: number, ev: BattleEven
   lethal(s, src, ev, w);
 }
 
+/** set while applyEffects deals an area move's blows that caught more than one enemy knight (PVP_RULES.huddle) */
+let areaHit = false;
 /** Apply a skill's effects to the given targets (at impact / projectile arrival). */
 export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, targets: Unit[], ev: BattleEvent[], hostileOnly = false) {
   // PvP: an area move loses PVP_RULES.area.per of its blows and of its ailments' time for every other knight it catches
@@ -1787,7 +1820,9 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
       }
       case 'damage': {
         const ee = fall < 1 ? { ...e, coef: e.coef * fall } : e;
+        areaHit = caught > 1;
         for (let n = 0; n < (e.hits ?? 1); n++) for (const t of targets) if (t.alive && u.alive) hit(s, rng, u, t, sk, ee, ev);
+        areaHit = false;
         break;
       }
       case 'status':
@@ -1889,7 +1924,7 @@ export function applyEffects(s: BattleState, rng: Rng, u: Unit, sk: SkillDef, ta
         if (hostileOnly && e.to) break;
         for (const t of e.to ? pickTargets(s, u, { ...sk, target: e.to }) : targets) {
           if (!t.alive) continue;
-          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(s, t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * (s.dealt ? mendHeal(u) : 1)), t.maxHp - t.hp);
+          const real = Math.min(Math.floor((u.healer ? u.matk * 1.6 : 10 + 2 * u.wis) * e.coef * (1 + u.mod.heal) * healMul(s, t) * (1 + (u.mod.skill ?? 0)) * ultMul(u, sk) * (s.dealt ? mendHeal(u) * (u.alone ? 1 - u.alone * PVP_RULES.unguarded.heal : 1) : 1)), t.maxHp - t.hp);
           t.hp += real;
           u.tally.heal += real;
           ev.push({ t: 'heal', unit: t.id, amount: real, hp: t.hp });
