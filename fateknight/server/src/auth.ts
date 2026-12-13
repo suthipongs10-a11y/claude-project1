@@ -75,6 +75,9 @@ export function sendSession(reply: FastifyReply, cfg: Config, s: { token: string
   });
 }
 
+/** how long after its last ping an account still counts as online */
+export const PRESENCE_MS = 150_000;
+
 export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
   const qSession = db.prepare(
     'SELECT s.token_hash, s.last_used, s.expires_at, a.* FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ?');
@@ -149,6 +152,18 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     const s = issueSession(db, cfg, id);
     sendSession(reply, cfg, s);
     return reply.code(201).send({ accountId: id, token: s.token, expiresAt: s.expiresAt });
+  });
+
+  // who is playing right now: each open game page pings once a minute; an account counts for PRESENCE_MS after
+  // its last ping. Kept in memory only (a restart starts the count again; pages re-ping within a minute).
+  const seen = new Map<string, number>();
+  app.get('/api/v1/presence', { preHandler: requireAccount }, async (req, reply) => {
+    const now = Date.now();
+    seen.set(req.account!.id, now);
+    let online = 0;
+    for (const [id, t] of seen) { if (t < now - PRESENCE_MS) seen.delete(id); else online++; }
+    reply.header('cache-control', 'no-store');
+    return { online };
   });
 
   app.get('/api/v1/me', { preHandler: requireAccount }, async req => {

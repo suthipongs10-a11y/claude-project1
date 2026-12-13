@@ -27,3 +27,9 @@
 .net-m.in { background: #10203c; margin-left: 12%; }
 .net-m.out { background: #2a2110; margin-right: 12%; border-left: 2px solid var(--gold); }
 .net-msg { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; background: #050a1a; color: var(--text); border: 1px solid var(--line); border-radius: 3px; resize: vertical; }
+/* players online right now (top bar) */
+.fk .net-crowd { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; min-height: 32px; font-size: 12px; color: var(--dim);
+  background: #0b1228cc; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.net-crowd i { width: 8px; height: 8px; border-radius: 50%; background: var(--steel); }
+.net-crowd[data-s=on] i { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.net-crowd b { color: var(--text); font-variant-numeric: tabular-nums; }

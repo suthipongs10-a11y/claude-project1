@@ -79,6 +79,11 @@ export async function supportUnread(): Promise<number> {
   try { me = await apiCall<Me>('GET', '/me'); return me.supportUnread ?? 0; } catch { return 0; }
 }
 
+/** players online right now (the server counts accounts that pinged in the last minutes); undefined when unknown */
+export async function onlineCount(): Promise<number | undefined> {
+  try { const n = (await apiCall<{ online: number }>('GET', '/presence')).online; return typeof n === 'number' ? n : undefined; } catch { return undefined; }
+}
+
 /** the block shown inside the online dialogs; `rerender` redraws the dialog that holds it */
 export function accountSection(host: ModalHost, rerender: () => void, opts: { redeem?: boolean } = {}): HTMLElement {
   const box = el('div.net-sec');

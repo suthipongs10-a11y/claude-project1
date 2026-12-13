@@ -7,7 +7,7 @@ import { getAuthority, getCloud, goOnlineFrom, offlineFallback } from './index';
 import type { NetStatus } from './cloud';
 import { ApiError } from './cloud';
 import type { AuthStatus } from './authority';
-import { accountSection, supportUnread } from './account';
+import { accountSection, onlineCount, supportUnread } from './account';
 
 export interface ModalHost {
   openModal(build: () => HTMLElement, closable?: boolean): void;
@@ -51,6 +51,24 @@ export const AUTH_TH: Record<AuthStatus, string> = {
   error: 'ออนไลน์ • มีปัญหา (แตะเพื่อซิงก์)',
 };
 const AUTH_DOT: Record<AuthStatus, NetStatus> = { online: 'synced', busy: 'saving', offline: 'offline', error: 'error' };
+
+let crowd: HTMLElement | undefined;
+/** "players online" chip for the top bar (one element, asked once a minute while the page is visible); null without a server */
+export function onlineBadge(): HTMLElement | null {
+  if (!getAuthority() && !getCloud()) return null;
+  if (!crowd) {
+    const label = el('b', {}, '–');
+    const c = crowd = el('span.net-crowd', { title: 'จำนวนผู้เล่นที่ออนไลน์อยู่ตอนนี้' }, el('i'), 'ออนไลน์ ', label);
+    const ask = () => {
+      if (document.visibilityState === 'hidden') return;
+      void onlineCount().then(n => { label.textContent = n === undefined ? '–' : n.toLocaleString('en-US'); c.dataset.s = n === undefined ? 'off' : 'on'; });
+    };
+    ask();
+    setInterval(ask, 60_000);
+    document.addEventListener('visibilitychange', ask);
+  }
+  return crowd;
+}
 
 /** the status chip (one element, moved into each re-rendered top bar); null when offline-only build */
 export function netBadge(host: ModalHost): HTMLElement | null {
