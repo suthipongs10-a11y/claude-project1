@@ -29,8 +29,17 @@ export const DEPTH_FROM = 40;
 export const DEPTH_CURVE: [floor: number, hp: number, atk: number, def: number][] = [
   [40, 1, 1, 1], [60, 1, 1, 1], [80, 1, 1, 1], [100, 1.8, 1.8, 1], [120, 2.2, 2.2, 1], [150, 1.25, 1.25, 1], [190, 1, 1, 1], [400, 1, 1, 1],
 ];
-function curve(floor: number): [number, number, number] {
-  const T = DEPTH_CURVE;
+/**
+ * The depth scale of the regular foes and the chiefs (HANDOFF 9.14): one HP and attack multiplier per 10-floor stretch,
+ * starting with floors 41-50 (index 0), flat inside the stretch and flat past the last. Fitted with `npm run depth`
+ * (owner party, Lv.100, owner gear) on the eighth floor of each stretch so the win rate falls smoothly whatever the zone
+ * (the old curve left the hollows hard and the crypt easy): 78 ~98% (a sixth of its HP lost), 98 ~95%, 118 ~87%,
+ * 133 ~70%, 148 ~50%, 168 ~25%, 188 ~8%. Bosses keep DEPTH_CURVE and BOSS_DEPTH.
+ */
+/** how the block value splits: HP = v^S, attack = v^(2-S) (a smaller S makes the floors bite harder than they are tanky, fewer time-outs) */
+export const NORMAL_SPLIT = 0.76;
+export const NORMAL_BLOCK: number[] = [1, 1.8, 4.4, 5.2, 3.55, 3.2, 2.5, 2.45, 2.22, 2.03, 1.72, 1.69, 1.29, 1.215, 1.12, 0.97, 1.1, 1.01, 1.01, 1.01];
+function curve(floor: number, T: [number, number, number, number][] = DEPTH_CURVE): [number, number, number] {
   if (floor <= T[0][0]) return [T[0][1], T[0][2], T[0][3]];
   for (let i = 1; i < T.length; i++) {
     if (floor <= T[i][0]) {
@@ -41,8 +50,9 @@ function curve(floor: number): [number, number, number] {
   const l = T[T.length - 1];
   return [l[1], l[2], l[3]];
 }
-export function depthScale(floor: number): { hp: number; atk: number; def: number } {
+export function depthScale(floor: number, kind: 'boss' | 'normal' = 'boss'): { hp: number; atk: number; def: number } {
   if (floor <= DEPTH_FROM) return { hp: 1, atk: 1, def: 1 };
+  if (kind === 'normal') { const v = NORMAL_BLOCK[Math.min(NORMAL_BLOCK.length - 1, Math.max(0, Math.floor((floor - 41) / 10)))]; return { hp: Math.pow(v, NORMAL_SPLIT), atk: Math.pow(v, 2 - NORMAL_SPLIT), def: 1 }; }
   const [hp, atk, def] = curve(floor);
   return { hp, atk, def };
 }
@@ -53,7 +63,7 @@ export function depthScale(floor: number): { hp: number; atk: number; def: numbe
  * owner-like party (Lv.100, skills Lv.5, fair gear) meets HANDOFF 9.12's targets; floors up to 80 stay as BOSS_WALL tuned them.
  */
 export const BOSS_DEPTH: [floor: number, hp: number, atk: number][] = [
-  [10, 0.97, 0.97], [20, 0.93, 0.93], [30, 0.85, 0.85], [40, 0.9, 0.9], [80, 1, 1], [100, 0.57, 0.57], [120, 0.3, 0.3], [150, 0.52, 0.52], [190, 0.47, 0.47], [400, 0.47, 0.47],
+  [10, 0.97, 0.97], [20, 0.98, 0.98], [30, 0.9, 0.9], [40, 0.9, 0.9], [80, 1, 1], [100, 0.57, 0.57], [120, 0.3, 0.3], [150, 0.52, 0.52], [190, 0.47, 0.47], [400, 0.47, 0.47],
 ];
 export function bossDepth(floor: number): { hp: number; atk: number } {
   const T = BOSS_DEPTH;

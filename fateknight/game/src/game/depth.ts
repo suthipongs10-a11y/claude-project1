@@ -4,27 +4,31 @@
  * fight carries `deep` (the floor), which switches on the depth rules of core/depth.ts inside createBattle: the
  * depth scale, a chief's stat steps and every big boss's retinue and ward. Pure: same arguments, same encounter.
  */
-import { CHIEFS, ENEMIES, type EncounterDef, type ChiefSpec, type Zone } from '../core/data';
+import { CHIEFS, ENEMIES, type EncounterDef, type ChiefSpec } from '../core/data';
+import { CHIEF_RING } from '../core/roster';
 import { chiefCount } from '../core/depth';
 import { Rng, seedState } from '../core/rng';
 import type { NodeKind } from '../core/meta';
-import { stretchOf } from './stretches';
 
-/** the chiefs of floor `floor` in the zone it lies in: `count` distinct ones (the zone's rows again if it has fewer) */
+/** which 20-floor band a floor lies in for the chiefs (floors 41-60 are band 0) */
+export const chiefBand = (floor: number) => Math.max(0, Math.floor((floor - 41) / 20));
+/**
+ * The four creatures of a band: the chief ring (core/rosterNames.ts CHIEF_RING, 16 creatures) read four at a time, the
+ * start moving on by one every fourth band so the sets differ on the second lap too. Bands 0-3 show all 16 once.
+ */
+export function chiefSet(floor: number): ChiefSpec[] {
+  const b = chiefBand(floor);
+  const at = (b * 4 + Math.floor(b / 4)) % CHIEF_RING.length;
+  return [0, 1, 2, 3].map(i => CHIEFS.find(c => c.n === CHIEF_RING[(at + i) % CHIEF_RING.length])!);
+}
+/** the chiefs of floor `floor`: `count` distinct ones out of the band's four, picked by a seeded shuffle */
 export function chiefsFor(floor: number, seed: string): ChiefSpec[] {
   const n = chiefCount(floor);
   if (!n) return [];
-  const zone = stretchOf(floor).id as Zone;
-  const pool = CHIEFS.filter(c => c.zone === zone);
-  if (!pool.length) return [];
+  const pool = chiefSet(floor);
   const r = new Rng(seedState(`chief-${seed}-${floor}`));
-  const bag: ChiefSpec[] = [];
-  while (bag.length < n) {
-    const round = pool.slice();
-    for (let i = round.length - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [round[i], round[j]] = [round[j], round[i]]; }
-    bag.push(...round);
-  }
-  return bag.slice(0, n);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, n);
 }
 
 /** a regular foe's weight when a chief needs its place: the weakest (lowest base HP) goes first */

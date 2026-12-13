@@ -5,6 +5,8 @@
  * calls beasts of its zone (or its own brood) at a threshold, harder the deeper it stands. Knight-vs-knight fights
  * never meet any of it.
  */
+import { CREATURES } from '../src/core/rosterNames';
+import { bigId } from '../src/core/roster';
 import { describe, expect, it } from 'vitest';
 import { BOSS_WALL, bossWall, createBattle, emptyBonus, lethal, simulate, tick, type BattleEvent, type BattleState, type PartyMember, type Unit } from '../src/core/battle';
 import { ENCOUNTERS, ENEMIES, ENRAGE_AT, MINIONS, SKILLS, type StatusId } from '../src/core/data';
@@ -77,7 +79,7 @@ describe('boss enrage: data', () => {
   });
 
   it('no mini-boss or regular foe enrages', () => {
-    const big = new Set(BIG.map(b => b[0]));
+    const big = new Set([...BIG.map(b => b[0]), ...CREATURES.filter(c => c.role === 'big').map(c => bigId(c.n))]);
     for (const e of Object.values(ENEMIES)) if (!big.has(e.id)) expect(e.phases?.some(p => p.enrage) ?? false, e.id).toBe(false);
   });
 });

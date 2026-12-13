@@ -806,7 +806,9 @@ export class IsoBattleScene extends Phaser.Scene {
       // a hit flashes a foe white for a blink; a knight reddens (it stays readable while it is being hit)
       const flash = now < v.flashUntil;
       if (flash && !v.knight && v.side === 'e' && !v.boss) v.spr.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
-      else v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(flash ? 0xff9a8a : v.on.has('freeze') ? 0x8fd8ff : v.elite ? 0xffe8c0 : v.boss && u.enraged ? 0xffb4a4 : 0xffffff);
+      // the painted bosses (core/roster.ts) have no back sheet: facing away, the front art is darkened the way the old back sheets were
+      else v.spr.setTintMode(Phaser.TintModes.MULTIPLY).setTint(flash ? 0xff9a8a : v.on.has('freeze') ? 0x8fd8ff : v.elite ? 0xffe8c0 : v.boss && u.enraged ? 0xffb4a4
+        : v.sheet.startsWith('b_new') && (u.dir === 'NE' || u.dir === 'NW') ? 0x808aa6 : 0xffffff);
       // freeze (PvP spell rider): the body holds its pose while the status lasts
       if (v.on.has('freeze') !== v.spr.anims.isPaused) { if (v.on.has('freeze')) v.spr.anims.pause(); else v.spr.anims.resume(); }
       // animation

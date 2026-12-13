@@ -11,7 +11,9 @@ import { baseKey, faceAnim, faceKey, faceMeta, hasFace, isCoreSheet, registerAni
 type Anim = { row: number; frames: number; fps: number };
 type Block = { file: string; cell: number; pivot: [number, number]; anims: Record<string, Anim> };
 const M = manifest as unknown as Record<string, Block & { faces?: Record<'f' | 'b', Block & { yaw: number; tilt: number }> }>;
-const UNITS = Object.keys(M).filter(k => M[k].anims.idle && k !== 'fx' && k !== 'fxl');
+// the owner's painted bosses (b_new01-60, core/roster.ts) are one sheet each, no front / back facing sheets: tinted when facing away
+const PAINTED = (k: string) => /^b_new\d\d$/.test(k);
+const UNITS = Object.keys(M).filter(k => M[k].anims.idle && k !== 'fx' && k !== 'fxl' && !PAINTED(k));
 const SPR = new URL('../public/assets/', import.meta.url);
 
 /** width/height of a lossless (VP8L) or lossy (VP8 / VP8X) webp, read from its header */

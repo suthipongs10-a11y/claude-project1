@@ -267,9 +267,11 @@ describe('legend bosses: placement', () => {
       const st = stretchOf(f), base = STRETCHES[Math.floor((f - 1) / 10)];
       expect([st.miniBoss, st.bigBoss, st.floors[4], st.floors[9]], `floor ${f}`).toEqual([base.miniBoss, base.bigBoss, base.floors[4], base.floors[9]]);
     }
-    // the cycle goes on: classic again on 81-120, the legends again on 121-160
-    expect(stretchOf(85).miniBoss).toBe(STRETCHES[0].miniBoss);
-    expect(legendEnc(160).id).toBe(legendEnc(80).id);
+    // past floor 80 the owner's painted bosses take over (game/stretches.ts, core/roster.ts); the older eight come round again from floor 225 / 390
+    expect(stretchOf(85).miniBoss).not.toBe(STRETCHES[0].miniBoss);
+    expect(stretchOf(225).miniBoss).toBe(STRETCHES[0].miniBoss);
+    expect(stretchOf(390).bigBoss).toBe(STRETCHES[0].bigBoss);
+    expect(stretchOf(460).bigBoss).toBe(LEGENDS[3].bigBoss);
     // the stretch's regular floors are the old ones
     expect(stretchOf(47).enc).toBe(STRETCHES[0].enc);
   });

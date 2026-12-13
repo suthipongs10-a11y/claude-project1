@@ -2,6 +2,7 @@
  * Prototype content (GDD appendix C, ch.13). IDs are stable; display names go through
  * locale keys later. All numbers are baseline hypotheses for playtesting.
  */
+import { buildRoster } from './roster';
 export type StatKey = 'STR' | 'VIT' | 'DEF' | 'AGI' | 'INT' | 'WIS' | 'DEX' | 'LUK';
 export type Role = 'DPS' | 'Tank' | 'Support' | 'Control' | 'Summon' | 'Hybrid';
 export type DamageType = 'physical' | 'magic';
@@ -2234,13 +2235,15 @@ export interface EnemyDef {
   retinue?: { minion: string; hp: number; atk: number }[];
   /** floor chief (ENEMIES entries built from CHIEFS): drawn this much larger and tinted; core/depth.ts chiefMul steps its stats */
   chief?: boolean;
+  /** calibration trim of the owner's painted bosses (core/rosterTune.ts): multiplies the boss's HP / attack at every floor */
+  pw?: { hp: number; atk: number };
   /** drawing only (never read by the simulation): sprite scale over the sheet's size, and a tint */
   look?: { scale: number; tint?: number };
 }
 
 /** the five elements of the big bosses' signature moves (HANDOFF 9.12) */
-export type Element = 'fire' | 'ice' | 'wind' | 'water' | 'lightning';
-export const ELEMENT_TH: Record<Element, string> = { fire: 'ไฟ', ice: 'น้ำแข็ง', wind: 'ลม', water: 'น้ำ', lightning: 'สายฟ้า' };
+export type Element = 'fire' | 'ice' | 'wind' | 'water' | 'lightning' | 'earth' | 'dark' | 'nature';
+export const ELEMENT_TH: Record<Element, string> = { fire: 'ไฟ', ice: 'น้ำแข็ง', wind: 'ลม', water: 'น้ำ', lightning: 'สายฟ้า', earth: 'ดิน', dark: 'ความมืด', nature: 'ธรรมชาติ' };
 /** a boss that enrages (its last phase carries `enrage`): the ones the depth rules apply to */
 export const isBigBoss = (e: EnemyDef | undefined) => !!e?.boss && !!e.phases?.some(p => p.enrage);
 
@@ -2402,25 +2405,9 @@ export const ENEMIES: Record<string, EnemyDef> = {
  * foe of its own: nothing else reads these rows.
  */
 export type Zone = 'woods' | 'wilds' | 'hollows' | 'crypt';
-export interface ChiefSpec { id: string; zone: Zone; base: string; name: string; nameTh: string; scale: number; tint: number; skills: string[] }
-export const CHIEFS: ChiefSpec[] = [
-  { id: 'CH_THORN_WARDEN', zone: 'woods', base: 'E_THORN_SENTINEL', name: 'Chief Thorn Sentinel', nameTh: 'หัวหน้าทหารยามหนาม', scale: 1.6, tint: 0xb8ffb0, skills: ['E_CHIEF_SLAM', 'E_ROOT_SLAM'] },
-  { id: 'CH_BRIAR_ALPHA', zone: 'woods', base: 'E_BRIAR_WOLF', name: 'Chief Briar Wolf', nameTh: 'หัวหน้าหมาป่าหนามพิษ', scale: 1.7, tint: 0xffd0a0, skills: ['E_REND', 'E_CHIEF_SLAM'] },
-  { id: 'CH_SPORE_ELDER', zone: 'woods', base: 'E_SPORE_SHAMAN', name: 'Chief Spore Shaman', nameTh: 'หัวหน้าหมอผีสปอร์', scale: 1.5, tint: 0xd8ff9a, skills: ['E_SPORE_CLOUD'] },
-  { id: 'CH_TUSK_WARLORD', zone: 'wilds', base: 'E_TUSK_BOAR', name: 'Chief Tusk Boar', nameTh: 'หัวหน้าหมูป่างาเหล็ก', scale: 1.6, tint: 0xffc89a, skills: ['E_TUSK_RUSH', 'E_CHIEF_SLAM'] },
-  { id: 'CH_GRAY_ALPHA', zone: 'wilds', base: 'E_GRAY_WOLF', name: 'Chief Gray Wolf', nameTh: 'หัวหน้าหมาป่าเขี้ยวเทา', scale: 1.7, tint: 0xc8d8ff, skills: ['E_PACK_BITE', 'E_WAR_HOWL'] },
-  { id: 'CH_MOON_ELDER', zone: 'wilds', base: 'E_MOON_HOWLER', name: 'Chief Moon Howler', nameTh: 'หัวหน้าหมอผีหอนจันทร์', scale: 1.5, tint: 0xb8c8ff, skills: ['E_WAR_HOWL'] },
-  { id: 'CH_ASH_BULWARK', zone: 'hollows', base: 'E_ASH_GUARD', name: 'Chief Ash Guard', nameTh: 'หัวหน้าองครักษ์หินภูเขาไฟ', scale: 1.6, tint: 0xff9a7a, skills: ['E_SLAG_SLAM', 'E_CHIEF_SLAM'] },
-  { id: 'CH_HELL_ALPHA', zone: 'hollows', base: 'E_HELLHOUND', name: 'Chief Hellhound', nameTh: 'หัวหน้าหมานรก', scale: 1.7, tint: 0xff8a5a, skills: ['E_FLAME_BITE', 'E_CHIEF_SLAM'] },
-  { id: 'CH_CINDER_HIGH', zone: 'hollows', base: 'E_ASH_CULTIST', name: 'Chief Ash Cultist', nameTh: 'หัวหน้าสาวกเถ้าถ่าน', scale: 1.5, tint: 0xffb070, skills: ['E_CINDER_RAIN'] },
-  { id: 'CH_GHOUL_BRUTE', zone: 'crypt', base: 'E_GHOUL', name: 'Chief Ghoul', nameTh: 'หัวหน้ากูลสุสาน', scale: 1.6, tint: 0xb0ffd8, skills: ['E_ROT_CLAW', 'E_CHIEF_SLAM'] },
-  { id: 'CH_SHADE_ALPHA', zone: 'crypt', base: 'E_SHADE_WOLF', name: 'Chief Shade Wolf', nameTh: 'หัวหน้าหมาป่าเงา', scale: 1.7, tint: 0xb0a0ff, skills: ['E_SHADE_BITE', 'E_CHIEF_SLAM'] },
-  { id: 'CH_MOON_PRIEST', zone: 'crypt', base: 'E_MOON_ACOLYTE', name: 'Chief Moon Acolyte', nameTh: 'หัวหน้าสาวกจันทร์เงา', scale: 1.5, tint: 0xa0c8ff, skills: ['E_MOON_MEND'] },
-];
-for (const c of CHIEFS) {
-  const b = ENEMIES[c.base];
-  ENEMIES[c.id] = { ...b, id: c.id, name: c.name, nameTh: c.nameTh, skills: [...c.skills], chief: true, look: { scale: c.scale, tint: c.tint }, bodyW: Math.round((b.bodyW ?? 10) * c.scale) };
-}
+/** a floor chief (core/roster.ts builds the ENEMIES entries from the owner's art; game/depth.ts places them by band of floors) */
+export interface ChiefSpec { id: string; n: number; name: string; nameTh: string; scale: number; skills: string[] }
+export let CHIEFS: ChiefSpec[] = [];
 
 /** temporary allies called by a skill (stats come from the summoner, see battle.ts summon) */
 export interface MinionDef { id: string; name: string; nameTh: string; sprite: string; basic: string; speed: number; agi: number; bodyW: number; max: number;
@@ -2442,7 +2429,9 @@ export interface MinionDef { id: string; name: string; nameTh: string; sprite: s
   /** damage reduction it carries for its whole stay */
   guard?: number;
   /** armour / resist as a share of the summoner's (default 0.7) */
-  tough?: number }
+  tough?: number;
+  /** drawing only: sprite scale over the sheet's size (the painted creatures of core/roster.ts) */
+  look?: { scale: number } }
 export const MINIONS: Record<string, MinionDef> = {
   M_BONE_SERVANT: { id: 'M_BONE_SERVANT', name: 'Bone Servant', nameTh: 'ทาสกระดูก', sprite: 'e_bone_guard', basic: 'BASIC_MELEE', speed: 60, agi: 10, bodyW: 12, max: 1 },
   M_SPIRIT: { id: 'M_SPIRIT', name: 'Bound Spirit', nameTh: 'วิญญาณพันธะ', sprite: 'minion_spirit', basic: 'BASIC_MELEE', speed: 66, agi: 12, bodyW: 11, max: 1 },
@@ -2599,3 +2588,15 @@ export const ENCOUNTERS: EncounterDef[] = [
   { id: 'L75_BOSS', slots: ['B_PHOENIX', 'E_SHADE_WOLF', null, 'E_CRYPT_ARCHER', null] },
   { id: 'L80_BOSS', slots: ['B_BLACK_DRAGON', null, null, 'E_ASH_CULTIST', null] },
 ];
+
+// ---- the owner's painted creatures (core/roster.ts, HANDOFF 9.14): bosses, mini bosses, floor chiefs, retinue minions
+const ROSTER = buildRoster(ENRAGE_AT);
+Object.assign(SKILLS, ROSTER.skills);
+Object.assign(MINIONS, ROSTER.minions);
+Object.assign(ENEMIES, ROSTER.enemies);
+ENCOUNTERS.push(...ROSTER.encounters);
+CHIEFS = ROSTER.chiefs;
+/** Thai names of the roster's moves (scenes/barks.ts SKILL_TH merges them) */
+export const ROSTER_SKILL_TH = ROSTER.skillTh;
+/** per creature number: the ids of its moves in kit order */
+export const ROSTER_KITS = ROSTER.kits;

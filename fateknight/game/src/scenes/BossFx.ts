@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { AreaKind } from '../core/battle';
+import { ENEMIES, ROSTER_KITS } from '../core/data';
 import type { FxUnit } from './SkillFx';
 import { crispKey, crispScale, type CrispName } from './CrispTex';
 
@@ -25,7 +26,14 @@ const CAP = 70;
 
 type Pal = { a: number; b: number };
 /** the boss's colours per move family (a = main, b = accent) */
+const EL_PAL: Record<string, Pal> = {
+  fire: { a: 0xff7a2a, b: 0xffd060 }, ice: { a: 0x9ae0ff, b: 0xe8f8ff }, wind: { a: 0xa8f0c8, b: 0xe8fff4 }, water: { a: 0x4aa8ff, b: 0xa8e0ff },
+  lightning: { a: 0xffe060, b: 0xfffbd0 }, earth: { a: 0xc89a60, b: 0xf0d8a0 }, dark: { a: 0xa060ff, b: 0xe0c8ff }, nature: { a: 0x6adf4a, b: 0xd8ff90 },
+};
 function palOf(skill: string): Pal {
+  // the owner's painted bosses (core/roster.ts, ids N<creature>_<slot>): the colours of their element
+  const rn = /^N(\d\d)_/.exec(skill);
+  if (rn) return EL_PAL[ENEMIES[`B_N${rn[1]}`]?.element ?? 'fire'];
   // enrage moves (core/data.ts ENRAGE_AT) that leave their boss's usual colours for their element
   if (skill === 'GF_ALPHA_MAUL') return { a: 0xff3048, b: 0xffb0a0 };
   if (skill === 'MD_STONE_BLIZZARD') return { a: 0x9ae0ff, b: 0xe8f8ff };
@@ -86,7 +94,9 @@ const ART: Record<string, string[]> = {
 const SHADE: Record<string, string> = { '#': '#8a8a8a', o: '#ffffff', '+': '#d4d4d4' };
 
 /** every big boss's enrage move (core/data.ts, the phase at ENRAGE_AT): a red crown of rays over the boss through the wind-up */
-export const ENRAGE_MOVES = new Set(['BW_WRATH_ROOTS', 'GF_ALPHA_MAUL', 'BM_HELLSTORM', 'CF_FORECLOSURE', 'MD_STONE_BLIZZARD', 'BK_OSSUARY', 'FA_JUDGEMENT', 'BD_SKYFALL']);
+export const ENRAGE_MOVES = new Set(['BW_WRATH_ROOTS', 'GF_ALPHA_MAUL', 'BM_HELLSTORM', 'CF_FORECLOSURE', 'MD_STONE_BLIZZARD', 'BK_OSSUARY', 'FA_JUDGEMENT', 'BD_SKYFALL',
+  // the painted big bosses: the last move of each kit (core/roster.ts)
+  ...Object.values(ROSTER_KITS).filter(k => k.length === 7).map(k => k[6])]);
 
 export interface BossHost {
   pos(id: string): FxUnit | undefined;
