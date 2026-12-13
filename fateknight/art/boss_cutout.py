@@ -44,7 +44,7 @@ DEFAULT_PREVIEW = '/tmp/claude-0/s/541197090187/scratchpad/newboss'
 
 # figures painted facing left (1-based, per sheet file stem); the engine's sprites all face right
 FLIPS = {'sheet01': [2, 7], 'sheet02': [2, 7], 'sheet03': [7]}
-BEASTS = {'sheet01': [2, 9], 'sheet02': [2, 7], 'sheet03': [2, 7, 9], 'sheet04': [2, 4, 5, 7]}
+BEASTS = {'sheet01': [2, 9], 'sheet02': [2, 7], 'sheet03': [2, 7, 9], 'sheet04': [2, 4, 5, 7], 'sheet05': [2, 7, 10]}
 
 
 # ------------------------------------------------------------------------------------------------ labelling
