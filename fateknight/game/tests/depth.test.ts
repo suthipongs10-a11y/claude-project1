@@ -141,18 +141,18 @@ describe('floor chiefs', () => {
     for (const f of [101, 150, 190, 400]) expect(chiefCount(f)).toBe(4);
   });
 
-  it('a normal fight past floor 40 holds exactly that many chiefs, each bigger and from existing art', () => {
+  it('a normal fight past floor 40 holds exactly that many chiefs, from the painted art (core/roster.ts)', () => {
     for (const floor of [41, 45, 63, 77, 99, 125, 188]) {
       const e = stretchOf(floor).enc['1'] ? enc(Object.values(stretchOf(floor).enc)[0][0]) : enc('F1_A');
       const out = depthEncounter(e, floor, 'normal', `s${floor}`);
       const chiefs = out.slots.filter(id => id && ENEMIES[id].chief);
       expect(chiefs.length, `floor ${floor}`).toBe(chiefCount(floor));
-      // a zone holds 3 kinds of chief: the fourth of a floor repeats one
-      expect(new Set(chiefs).size).toBe(Math.min(chiefs.length, 3));
+      // the band's four creatures: a floor never repeats one (core/rosterNames.ts CHIEF_RING)
+      expect(new Set(chiefs).size).toBe(chiefs.length);
       expect(out.slots.filter(Boolean).length).toBeGreaterThanOrEqual(e.slots.filter(Boolean).length);
       for (const id of chiefs) {
         const def = ENEMIES[id!];
-        expect(def.look!.scale).toBeGreaterThan(1);
+        expect(def.look!.scale).toBeGreaterThan(0);
         expect(def.nameTh).toMatch(/^หัวหน้า/);
         expect((manifest as Record<string, unknown>)[def.sprite], def.sprite).toBeTruthy();
       }
@@ -166,7 +166,7 @@ describe('floor chiefs', () => {
   it('floors 1-40 and boss floors get none; the zone has chiefs to give and strength steps up every 5 floors', () => {
     expect(depthEncounter(enc('F1_A'), 30, 'normal', 's').slots.some(id => id && ENEMIES[id].chief)).toBe(false);
     expect(depthEncounter(enc('W5_BOSS'), 55, 'boss', 's').slots.some(id => id && ENEMIES[id].chief)).toBe(false);
-    for (const z of ['woods', 'wilds', 'hollows', 'crypt']) expect(CHIEFS.filter(c => c.zone === z).length).toBeGreaterThanOrEqual(3);
+    expect(CHIEFS.length).toBe(16);
     expect(chiefsFor(30, 's')).toEqual([]);
     expect(chiefMul(46).hp).toBeGreaterThan(chiefMul(45).hp);
     expect(chiefMul(46).atk).toBeGreaterThan(chiefMul(45).atk);

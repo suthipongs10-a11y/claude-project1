@@ -1,4 +1,4 @@
-import { ENEMIES, MINIONS } from '../core/data';
+import { ENEMIES, MINIONS, ROSTER_SKILL_TH } from '../core/data';
 
 /** what a big boss's phase brings besides its move, for the phase banner (core/data.ts EnemyDef.phases `leech` /
  *  `call`, HANDOFF 9.8): '' when nothing */
@@ -226,6 +226,8 @@ export const SKILL_TH: Record<string, string> = {
   BW_WRATH_ROOTS: 'พงไพรพิโรธ', GF_ALPHA_MAUL: 'จ่าฝูงอาละวาด', BM_HELLSTORM: 'ฝนอุกกาบาตนรก', CF_FORECLOSURE: 'ทวงวิญญาณ',
   MD_STONE_BLIZZARD: 'พายุศิลาเยือกแข็ง', BK_OSSUARY: 'สุสานกระดูกปะทุ', FA_JUDGEMENT: 'อสนีพิพากษา', BD_SKYFALL: 'มังกรถล่มฟ้า',
 };
+// the owner's painted bosses, mini bosses and chiefs (core/roster.ts): their move names come with their data
+Object.assign(SKILL_TH, ROSTER_SKILL_TH);
 
 export type BarkKey = 'start' | 'attack' | 'guard' | 'heal' | 'thanks' | 'low' | 'kill' | 'allyDown' | 'warn' | 'crit'
   | 'deathsdoor' | 'win' | 'bossTaunt' | 'bossPhase' | 'bossHurt' | 'buff';

@@ -5,6 +5,9 @@
  * (stats come from the absolute floor, core/battle.ts enemyStatFactor).
  */
 
+import { ELEMENT_TH, ENEMIES, ROSTER_KITS, ROSTER_SKILL_TH, SKILLS } from '../core/data';
+import { ARCH, BIG_ORDER, MINI_ORDER, bigEnc, bigId, creature, miniEnc } from '../core/roster';
+
 /** what the climb screen shows about the boss ahead */
 export interface BossPreview { name: string; moves: string[]; counter: string }
 
@@ -115,11 +118,86 @@ export const stretchIndex = (f: number) => Math.floor((Math.max(1, f) - 1) / 10)
 export const stretchCycle = (f: number) => Math.floor(stretchIndex(f) / STRETCHES.length);
 /** the legend set on floor f (every odd pass round the tower: floors 41-80, 121-160, ...), if any */
 export const legendOf = (f: number): LegendDef | undefined => (stretchCycle(f) % 2 === 1 ? LEGENDS[stretchIndex(f) % STRETCHES.length] : undefined);
+/**
+ * Past floor 80 the boss floors hold the owner's painted creatures (core/roster.ts, HANDOFF 9.14): mini bosses on floors
+ * 85, 95, ... (14 of them, then the 8 older mini bosses again), big bosses on floors 90, 100, ... (30 of them, the
+ * grandest last on floor 380, then the 8 older big bosses again). A sequence is the 8 older bosses (the four
+ * stretches, then the four legends) followed by the new ones, read by `stretchIndex % length`; floors 10-80 are
+ * unchanged. The zone, its regular foes and its arenas stay those of the stretch.
+ */
+export interface BossSlot { enc: string; preview: BossPreview; floor: string }
+const OLD_BIG: BossSlot[] = [...STRETCHES.map(s => ({ enc: s.bigBoss, preview: s.big, floor: s.floors[9] })),
+  ...LEGENDS.map(l => ({ enc: l.bigBoss, preview: l.big, floor: l.bigFloor }))];
+const OLD_MINI: BossSlot[] = [...STRETCHES.map(s => ({ enc: s.miniBoss, preview: s.mini, floor: s.floors[4] })),
+  ...LEGENDS.map(l => ({ enc: l.miniBoss, preview: l.mini, floor: l.miniFloor }))];
+
+const SHAPE_TH: Record<string, string> = { enemy_front: 'ตีแนวหน้า', enemy_back: 'โจมตีแนวหลัง', enemy_around: 'ทุบรอบตัว', enemy_all: 'โจมตีทั้งทีม',
+  enemy_row_front: 'กวาดแนวหน้า', enemy_row_back: 'กวาดแนวหลัง', enemy_any_lowest: 'ตามล่าคนเลือดน้อย', enemy_line2: 'ตีสองแถว', self: 'ร่ายเสริมตัวเอง' };
+const STATUS_PREVIEW: Record<string, string> = { stun: 'มึน', slow: 'ช้าลง', burn: 'ไหม้', poison: 'พิษ', chill: 'หนาวเหน็บ', freeze: 'แช่แข็ง', weaken: 'อ่อนแรง',
+  curse: 'ถูกสาป', sunder: 'เกราะแตก', silence: 'ปิดปาก', doom: 'ตราประหาร' };
+/** the line the climb screen shows for one of a roster boss's moves, built from the move itself so it never drifts */
+function moveLine(id: string): string {
+  const sk = SKILLS[id];
+  const th = ROSTER_SKILL_TH[id];
+  const fx = new Set<string>();
+  let note = '';
+  for (const e of sk.effects) {
+    if (e.kind === 'status') fx.add(STATUS_PREVIEW[e.status] ?? e.status);
+    else if (e.kind === 'summon') note = 'เรียกบริวาร';
+    else if (e.kind === 'pledge') note = 'ผูกพันธะ ทุบโล่ให้แตกก่อนหมดเวลา';
+    else if (e.kind === 'barrier' || (e.kind === 'buff' && e.buff === 'guard')) note = 'ยกโล่';
+    else if (e.kind === 'buff' && e.buff === 'reflect') note = 'สะท้อนดาเมจ';
+    else if (e.kind === 'rally') note = 'ปลุกใจพวก';
+    else if (e.kind === 'pull') note = 'ลากเข้าหา';
+    else if (e.kind === 'strip') note = 'ปัดโล่ทิ้ง';
+    else if (e.kind === 'damage' && e.drain) note = 'ดูดเลือด';
+  }
+  const tele = sk.tele ? ` ⚠${sk.tele} วิ` : '';
+  const chain = sk.chain ? ` ${sk.chain.n} ครั้ง` : '';
+  return `${sk.name} (${th})${tele} ${SHAPE_TH[sk.target] ?? ''}${chain}${note ? ` • ${note}` : ''}${fx.size ? ` • ${[...fx].join(' / ')}` : ''}`;
+}
+function rosterPreview(n: number): BossPreview {
+  const c = creature(n);
+  const kit = ROSTER_KITS[n];
+  const e = ENEMIES[bigId(n)];
+  const el = e.element ? `ธาตุ${ELEMENT_TH[e.element]} ` : '';
+  const moves = (c.role === 'big' ? kit.slice(1, 3).concat(kit.slice(3, 5)) : kit.slice(1, 3)).map(moveLine);
+  if (c.role === 'big') moves.push(`${moveLine(kit[6])} • ท่าสุดท้าย ตอนเลือดต่ำกว่า 30%`);
+  else moves.push(`${moveLine(kit[3])} • ตอนเลือดเหลือครึ่ง`);
+  moves[0] = el + moves[0];
+  return { name: `${c.pEn} — ${c.kTh} ${c.pTh}`, moves,
+    counter: c.role === 'big' ? ARCH[c.arch].counter : 'มินิบอสตัวเดียว: เรียกบริวารตอนเลือดเหลือครึ่ง — เก็บบริวารแล้วรวมดาเมจใส่ตัวมัน' };
+}
+const bigSlot = (n: number, zone: string): BossSlot => ({ enc: bigEnc(n), preview: rosterPreview(n), floor: `${zone} X — บอส ${creature(n).pEn}` });
+const miniSlot = (n: number, zone: string): BossSlot => ({ enc: miniEnc(n), preview: rosterPreview(n), floor: `${zone} V — มินิบอส ${creature(n).pEn}` });
+/** the boss slots of stretch index i (>= 8) in the zone of stretch i % 4 */
+export const bigSlotAt = (i: number): BossSlot => {
+  const k = i % (OLD_BIG.length + BIG_ORDER.length);
+  return k < OLD_BIG.length ? OLD_BIG[k] : bigSlot(BIG_ORDER[k - OLD_BIG.length], STRETCHES[i % STRETCHES.length].zone);
+};
+export const miniSlotAt = (i: number): BossSlot => {
+  const k = i % (OLD_MINI.length + MINI_ORDER.length);
+  return k < OLD_MINI.length ? OLD_MINI[k] : miniSlot(MINI_ORDER[k - OLD_MINI.length], STRETCHES[i % STRETCHES.length].zone);
+};
+
 const LEGEND_VIEW = new Map<number, StretchDef>();
-/** the stretch holding floor f: its zone and foes, with the legend bosses in place on a legend pass */
+const ROSTER_VIEW = new Map<number, StretchDef>();
+/** the stretch holding floor f: its zone and foes, with the legend bosses in place on a legend pass and the painted bosses past floor 80 */
 export const stretchOf = (f: number): StretchDef => {
-  const i = stretchIndex(f) % STRETCHES.length;
+  const idx = stretchIndex(f);
+  const i = idx % STRETCHES.length;
   const st = STRETCHES[i];
+  if (idx >= STRETCHES.length * 2) {
+    let v = ROSTER_VIEW.get(idx);
+    if (!v) {
+      const b = bigSlotAt(idx), m = miniSlotAt(idx);
+      const floors = st.floors.slice();
+      floors[4] = m.floor; floors[9] = b.floor;
+      v = { ...st, floors, miniBoss: m.enc, bigBoss: b.enc, mini: m.preview, big: b.preview };
+      ROSTER_VIEW.set(idx, v);
+    }
+    return v;
+  }
   const lg = legendOf(f);
   if (!lg) return st;
   let v = LEGEND_VIEW.get(i);

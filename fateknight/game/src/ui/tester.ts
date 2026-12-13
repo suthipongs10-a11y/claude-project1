@@ -43,6 +43,7 @@ import { benchBrawl, benchDuel, benchIso, benchLane } from './fxBench';
 import { galleryFromLink, galleryOne, skillGallery, stopGallery } from './skillGallery';
 import { creatureGallery, creaturesFromLink, type GalleryTier } from './creatureGallery';
 import type { PreviewWhich } from '../core/preview';
+import { chooseNode, floorNodes, startRun } from '../game/tower';
 
 /** what the tester code needs from App that App keeps private */
 export interface TesterBits {
@@ -61,6 +62,20 @@ export function installTester(app: App, bits: TesterBits) {
     skillGallery(fam?: string, from = 0) { return skillGallery(app, fam, from); },
     galleryOne(classId: string, which: PreviewWhich = 'skill') { return galleryOne(app, classId, which); },
     stopGallery() { stopGallery(); },
+    /** `__app.towerStage(floor, 'normal' | 'boss' | 'view')`: put the current formation on `floor` of a tower run with that node chosen (the battle is made, not shown:
+     *  adjust `__app.p.run.battle.state`, then `__app.launchBattle()`). Returns 'ok' or the reason it could not */
+    towerStage(floor: number, kind: 'normal' | 'boss' | 'view' = 'normal'): string {
+      const p = app.p;
+      p.run = undefined;
+      p.stats.highestFloor = Math.max(p.stats.highestFloor, floor + 10);
+      const base = Math.floor((floor - 1) / 10) * 10;
+      const err = startRun(p, base);
+      if (err) return err;
+      p.run!.floor = floor;
+      if (kind === 'view') return 'ok'; // the climb screen of that floor (boss preview and faces), no node chosen
+      const i = floorNodes(p.run!).findIndex(n => (kind === 'boss' ? n.kind === 'boss' : n.kind === 'battle'));
+      return chooseNode(p, i) ?? 'ok';
+    },
     /** fights between named knights, as replays (ui/fxBench.ts) */
     benchLane(a: string[], b: string[], seed?: string) { benchLane(app, a, b, seed); },
     benchBrawl(teams: string[][], seed?: string) { benchBrawl(app, teams, seed); },

@@ -8,7 +8,7 @@ The owner's concept sheets are one painted image, ten figures on a plain light b
   2. turns each into the game's pixel look (downscale to a boss-sized cell, reduced palette, dark outline),
   3. animates the cut-out by transforming it (row / column displacement fields: lean, squash, rise, tilt; the feet
      stay on the pivot line), writing the same animation rows and manifest fields the hand-rigged bosses have,
-  4. writes  game/public/assets/sprites/b_new<NN>.webp  (+ b_new<NN>_b.webp, the darkened back facing sheet; the front
+  4. writes  game/public/assets/sprites/b_new<NN>.webp  (no back sheet any more: the iso arena tints the front figure for a unit walking away, scenes/IsoBattleScene.ts; the front
      facing sheet is the side sheet itself), art/boss_cutout_manifest.json (entries in the shape of sprites.json),
      art/boss_src/new/card_new<NN>.png (512 px portrait / card crop) and, in the preview folder, a contact sheet per
      boss plus a comparison of the idle frames with b_medusa and b_black_dragon at true scale.
@@ -678,23 +678,18 @@ def main(argv: list[str]):
         sp = pixelize(crop, mask, n in flips)
         beast = n in beasts
         frames, cell, pivot = build_frames(sp, beast)
-        back = darken_back(frames)
         side = assemble(frames, cell)
         print(f'  {key}: sprite {sp.shape[1]}x{sp.shape[0]}, cell {cell}, pivot {pivot}, flip={n in flips}, beast={beast}')
         contact_sheet(frames, cell, os.path.join(opt['preview'], f'{key}_contact.png'), f'{key}  cell {cell}  pivot {pivot}')
         card(crop, mask).save(os.path.join(SRC_NEW, f'card_{key[2:]}.png'))
         if opt['write']:
             save_sheet(side, os.path.join(SPRITES, f'{key}.webp'))
-            save_sheet(assemble(back, cell), os.path.join(SPRITES, f'{key}_b.webp'))
             anims = anim_meta(cell, sp.shape[0])
             fa = {k: dict(v) for k, v in anims.items()}
             manifest[key] = {
                 'file': f'sprites/{key}.webp', 'cell': cell, 'pivot': pivot, 'anims': anims,
-                'faces': {
-                    'f': {'file': f'sprites/{key}.webp', 'cell': cell, 'pivot': list(pivot), 'yaw': YAW['f'], 'tilt': TILT, 'anims': fa},
-                    'b': {'file': f'sprites/{key}_b.webp', 'cell': cell, 'pivot': list(pivot), 'yaw': YAW['b'], 'tilt': TILT,
-                          'anims': {k: dict(v) for k, v in anims.items()}}}}
-            for f in (f'{key}.webp', f'{key}_b.webp'):
+                'faces': {}}
+            for f in (f'{key}.webp',):
                 print(f'    {f}: {os.path.getsize(os.path.join(SPRITES, f)) // 1024} KB')
         idles.append((key, Image.fromarray(frames['idle'][0]), tuple(pivot)))
     if opt['write']:

@@ -840,7 +840,7 @@ export class App {
             h('div.dim', {}, `แต่ละชั้นเลือกเส้นทาง • ชั้น ${base + 5} มินิบอส + แคมป์ (กลับฐานฟรี) • ชั้น ${top} บอสใหญ่ — ชนะแล้วเปิดช่วงถัดไป หอคอยไม่มีชั้นสุดท้าย ยิ่งสูงศัตรูยิ่งแกร่งและของยิ่งดี • ตายแล้วตายเลย (ประตูมรณะช่วยได้ 1 ครั้งต่อการปีน) • ของที่หาได้จะเข้าคลังเมื่อกลับฐานเท่านั้น`),
             ready < 5 && p.res.shards >= 100 ? h('div.gold.tip', { onclick: () => this.setTab('summon') },
               `💡 ทีมยังไม่เต็ม 5 ตำแหน่ง — มีหินวิญญาณ `, res('shards', 16), `${p.res.shards} อัญเชิญได้ ${Math.floor(p.res.shards / 100)} ครั้ง (แตะเพื่อไปอัญเชิญ) แล้วฝึกด้วยคริสตัล EXP ก่อนปีน`) : null,
-            p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ชั้น ${c.floor}, เหลือ ${c.runsLeft} run)`).join(', ')}`) : null,
+            p.caches.length ? h('div.cyan', { style: 'margin-top:6px' }, `✝ อุปกรณ์ผู้ล่วงลับรอกู้: ${p.caches.map(c => `${c.owner} (${c.items.length} ชิ้น, ล้มที่ชั้น ${c.floor}, เหลืออีก ${c.runsLeft} การปีน)`).join(', ')} — เลือกเส้นทาง ✝ กู้ของผู้ล่วงลับ ในการปีนแบบปกติ (สู้ต่อเนื่องไม่มีเส้นทางนี้) • ดูกติกาเต็มที่คู่มือ`) : null,
             gatePower(this, base),
             h('div.gate-go', {},
               h('button.primary.big.plate', { 'data-guide': 'climb', disabled: !ready, onclick: () => guardClimb(this, base, () => this.exec('startRun', { base }, () => startRun(p, base), e => { this.act(e); if (!e) this.showHub(); })) }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
@@ -2186,7 +2186,7 @@ export class App {
           h('div.tomb-ep', {}, `ล่วงลับที่ชั้น ${f.floor}`, h('br'), `โดย ${f.cause}`),
           h('div.tomb-dim', {}, `การปีนครั้งที่ ${f.run} • ร่วมรบ ${f.career.encounters} • สังหาร ${f.career.kills} • ดาเมจ ${f.career.dmg}`),
           h('div.tomb-leg', {}, amt('legacy', `+${f.legacy}`, 16)),
-          f.cacheId ? h('div.tomb-cache', {}, p.caches.some(c => c.id === f.cacheId) ? 'อุปกรณ์รอกู้อยู่ในหอคอย' : 'อุปกรณ์ถูกกู้/หมดอายุแล้ว') : null,
+          f.cacheId ? h('div.tomb-cache', {}, (c => c ? `อุปกรณ์ ${c.items.length} ชิ้นรอกู้ในหอคอย • เหลืออีก ${c.runsLeft} การปีน` : 'อุปกรณ์ถูกกู้/หมดอายุแล้ว')(p.caches.find(c => c.id === f.cacheId))) : null,
         ))) : h('div.dim.empty-note', {}, 'ยังไม่มีผู้ล่วงลับ ขอให้เป็นเช่นนั้นไปนาน ๆ'),
       ),
     );

@@ -49,7 +49,8 @@ describe('repeat scaling (bosses met again past the written stretches)', () => {
   });
 
   it('createBattle applies it on top of the floor scaling, to the boss only', () => {
-    for (const f of [REPEAT_FROM + 10, 90]) {
+    // (floors 90 and up hold the painted bosses, which carry their own calibration trim: tests/roster.test.ts)
+    for (const f of [REPEAT_FROM + 10, 80]) {
       const id = stretchOf(f).bigBoss;
       const s = createBattle(team(['K001'], 'rep', f), enc(id), f, 'rep');
       const b = s.units.find(u => u.boss)!;

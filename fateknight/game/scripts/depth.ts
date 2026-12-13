@@ -15,7 +15,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { cpus } from 'node:os';
 import { writeFileSync } from 'node:fs';
 import { BOSS_WALL, createBattle, emptyBonus, enemyStatFactor, REPEAT, simulate, TUNE, type PartyMember } from '../src/core/battle';
-import { BOSS_DEPTH, CHIEF, CROWD, DEPTH_CURVE, RETINUE_STEPS, WARD_STEPS } from '../src/core/depth';
+import { BOSS_DEPTH, CHIEF, CROWD, DEPTH_CURVE, NORMAL_BLOCK, RETINUE_STEPS, WARD_STEPS } from '../src/core/depth';
 import { CLASSES, ENCOUNTERS, ENEMIES, MINIONS, type EncounterDef } from '../src/core/data';
 import { rollKnight, type SkillProg } from '../src/core/knight';
 import { Rng, seedState } from '../src/core/rng';
@@ -28,7 +28,7 @@ import { depthEncounter } from '../src/game/depth';
 type Kind = 'normal' | 'elite' | 'mini' | 'big';
 interface GearSpec { q: number; plus: number; floor: number; slots: number; set?: boolean }
 interface Job { kind: Kind; floor: number; level: number; gear: GearSpec | null; team: 'owner' | 'ref'; seed: string }
-interface Res { win: boolean; time: number; left: number; dead: number; power: number; foe: number }
+interface Res { out: boolean; win: boolean; time: number; left: number; dead: number; power: number; foe: number }
 
 const GEARS: Record<string, GearSpec | null> = {
   none: null,
@@ -99,7 +99,7 @@ function run(j: Job): Res {
   simulate(s, 240);
   const ps = s.units.filter(u => u.side === 'p' && !u.minion);
   const left = ps.reduce((a, u) => a + Math.max(0, u.hp), 0) / ps.reduce((a, u) => a + u.maxHp, 0);
-  return { win: s.result === 'win', time: s.time, left, dead: ps.filter(u => !u.alive).length, power, foe };
+  return { out: s.result !== 'win' && s.time >= 149.5, win: s.result === 'win', time: s.time, left, dead: ps.filter(u => !u.alive).length, power, foe };
 }
 async function runAll(jobs: Job[]): Promise<Res[]> {
   const n = Math.max(1, Math.min(Number(process.env.BAL_WORKERS) || cpus().length, 8));
@@ -124,7 +124,7 @@ function applySets(sets: string[]) {
   for (const kv of sets) {
     const [path, v] = kv.split('=');
     const parts = path.split('.');
-    let o: Record<string, unknown> = ({ DEPTH_CURVE, CHIEF, CROWD, BOSS_DEPTH, RETINUE_STEPS, WARD_STEPS, BOSS_WALL, REPEAT, TUNE, ENEMY: ENEMIES, MINION: MINIONS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
+    let o: Record<string, unknown> = ({ DEPTH_CURVE, NORMAL_BLOCK, CHIEF, CROWD, BOSS_DEPTH, RETINUE_STEPS, WARD_STEPS, BOSS_WALL, REPEAT, TUNE, ENEMY: ENEMIES, MINION: MINIONS } as Record<string, unknown>)[parts[0]] as Record<string, unknown>;
     for (const k of parts.slice(1, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
     o[parts[parts.length - 1]] = Number(v);
   }
@@ -172,14 +172,14 @@ async function main() {
   const t0 = Date.now();
   const rs = await runAll(jobs);
   console.log(`# depth: team ${tm} Lv.${level} gear ${gearName}, n=${N}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-  console.log('| kind | floor | win | fight time | HP left (all) | knights down | party power | foe power |\n|---|---|---|---|---|---|---|---|');
+  console.log('| kind | floor | win | fight time | HP left (all) | knights down | party power | foe power | time-outs |\n|---|---|---|---|---|---|---|---|---|');
   let i = 0;
   for (const kind of ['normal', 'elite', 'mini', 'big'] as Kind[]) for (const f of spec[kind] ?? []) {
     const x = rs.slice(i, i + N); i += N;
     const avg = (g: (r: Res) => number) => x.reduce((a, r) => a + g(r), 0) / x.length;
     const wins = x.filter(r => r.win);
     const tw = wins.length ? wins.reduce((a, r) => a + r.time, 0) / wins.length : NaN;
-    console.log(`| ${kind} | ${f} | ${pct(wins.length / x.length)} | ${Number.isFinite(tw) ? tw.toFixed(0) + 's' : '-'} | ${pct(avg(r => r.left))} | ${avg(r => r.dead).toFixed(1)} | ${Math.round(avg(r => r.power))} | ${Math.round(avg(r => r.foe))} |`);
+    console.log(`| ${kind} | ${f} | ${pct(wins.length / x.length)} | ${Number.isFinite(tw) ? tw.toFixed(0) + 's' : '-'} | ${pct(avg(r => r.left))} | ${avg(r => r.dead).toFixed(1)} | ${Math.round(avg(r => r.power))} | ${Math.round(avg(r => r.foe))} | ${x.length - wins.length ? Math.round((100 * x.filter(r => r.out).length) / (x.length - wins.length)) + '% of losses' : '-'} |`);
   }
   if (args.includes('--json')) writeFileSync(arg('--json', 'depth.json'), JSON.stringify(rs));
 }

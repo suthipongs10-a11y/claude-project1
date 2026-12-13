@@ -926,18 +926,20 @@ export function knightUnit(m: PartyMember): Unit {
 }
 
 const NO_DEPTH = { hp: 1, atk: 1, def: 1 };
+const NO_PW = { hp: 1, atk: 1 };
 /** a foe's battle unit at floor `floor` (shared by every battle mode; `id` defaults to the lane's e<slot>) */
-export function foeUnit(eid: string, slot: number, floor: number, id = `e${slot}`, deep?: number): Unit {
+export function foeUnit(eid: string, slot: number, floor: number, id = `e${slot}`, deep?: number, bossFight = false): Unit {
   // onboarding curve: the first floors forgive a fresh 3-knight roster
   const fac = enemyStatFactor(floor) * (floor <= 1 ? 0.72 : floor === 2 ? 0.82 : floor === 3 ? 0.92 : 1);
   const e = ENEMIES[eid];
   const rep = repeatScale(eid, floor);
+  const pw = e.pw ?? NO_PW;
   // a tower fight past floor 40 (EncounterDef.deep = the floor): the depth scale, a chief's step, a big boss's depth curve
-  const dp = deep ? depthScale(deep) : NO_DEPTH;
+  const dp = deep ? depthScale(deep, e.boss || bossFight ? 'boss' : 'normal') : NO_DEPTH;
   const ch = deep && e.chief ? chiefMul(deep) : NO_DEPTH;
   const bd = deep && isBigBoss(e) ? bossDepth(deep) : NO_DEPTH;
-  const hp = Math.floor(e.hp * fac * TUNE.hpScale * (e.boss ? TUNE.bossHp : TUNE.enemyHp) * rep.hp * dp.hp * ch.hp * bd.hp);
-  const atk = Math.floor(e.atk * fac * TUNE.enemyAtk * (e.boss ? TUNE.bossAtk : 1) * rep.atk * dp.atk * ch.atk * bd.atk);
+  const hp = Math.floor(e.hp * fac * TUNE.hpScale * (e.boss ? TUNE.bossHp : TUNE.enemyHp) * rep.hp * dp.hp * ch.hp * bd.hp * pw.hp);
+  const atk = Math.floor(e.atk * fac * TUNE.enemyAtk * (e.boss ? TUNE.bossAtk : 1) * rep.atk * dp.atk * ch.atk * bd.atk * pw.atk);
   const armor = Math.floor(e.armor * dp.def * ch.def), resist = Math.floor(e.resist * dp.def * ch.def);
   return baseUnit({
     id, side: 'e', slot, defId: e.id, name: e.chief ? e.nameTh : e.name, sprite: e.sprite, boss: !!e.boss,
@@ -956,10 +958,12 @@ export function foeUnit(eid: string, slot: number, floor: number, id = `e${slot}
 
 export function createBattle(party: PartyMember[], enc: EncounterDef, floor: number, seed: number | string): BattleState {
   const units: Unit[] = [];
+  // a boss fight's escort keeps the boss's depth curve; only the regular floors use the stretch-by-stretch NORMAL_BLOCK (core/depth.ts)
+  const bossFight = enc.slots.some(x => !!x && !!ENEMIES[x].boss);
   for (const m of party) units.push(knightUnit(m));
   enc.slots.forEach((eid, slot) => {
     if (!eid) return;
-    units.push(foeUnit(eid, slot, floor, undefined, enc.deep));
+    units.push(foeUnit(eid, slot, floor, undefined, enc.deep, bossFight));
   });
   const s: BattleState = { version: 2, rng: seedState(seed), floor, time: 0, units, projectiles: [], nextPid: 1, rage: 0, phase: 'fight' };
   if (enc.deep) depthSetup(s, enc.deep);
@@ -1327,6 +1331,7 @@ function summon(s: BattleState, u: Unit, e: Extract<Effect, { kind: 'summon' }>,
     basic: def.basic, skills: def.skills ? [...def.skills] : [], ddCharges: 0, minion: { owner: u.id, time: e.sec },
     ...(def.skills ? { cd: Object.fromEntries(def.skills.map(id => [id, def.first ?? 1])) } : {}),
     ...(def.taunt && (CREATURE_RULES.taunt || !tier) ? { taunt: true } : {}),
+    ...(def.look ? { look: { ...def.look } } : {}),
     ...(u.squad ? { squad: u.squad } : {}),
   });
   if (def.guard) m.buffs = [{ id: 'guard', time: e.sec, pct: def.guard }];
