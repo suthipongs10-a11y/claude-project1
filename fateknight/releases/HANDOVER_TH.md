@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-a48ce8109c7c-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `5e8aaaf0b3e45e54fc720dc12b5ef4429e9e1d6c3fe8c7727b249a7ce2e1cc50`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `a48ce8109c7c`
+- `fateknight-50543d3178ff-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `0bbd997c0677a450abaf696bca6df9022a48fbf06a1156c16cc0b3d7837e3a6d`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `50543d3178ff`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-a48ce8109c7c-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/a48ce8109c7c/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-50543d3178ff-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/50543d3178ff/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"a48ce8109c7c"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"50543d3178ff"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -74,6 +74,12 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น 50543d3178ff
+
+- เพิ่มจากรุ่น `a48ce8109c7c`: ระบบกันบอทฟาร์มหอคอย — รางวัลของศึกซ้ำบนชั้นที่ผ่านแล้วลดตามจำนวนต่อวัน, ศึกที่ส่งผลเร็วกว่า x4 ไม่ได้รางวัล, สัญญาณ `farm_heavy` / `farm_marathon` และแท็บ "ฟาร์มหอคอย" ในหน้าผู้ดูแล (รายละเอียด `docs/FARM_TH.md`)
+- ไม่มี migration ใหม่ (ตัวนับอยู่ในโปรไฟล์; ตัวจับฟาร์มยาวอยู่ในหน่วยความจำ) ไม่มีตัวแปรแวดล้อมใหม่ กติกาการต่อสู้ไม่เปลี่ยน
+- ซ้อมอัปเดตบนเครื่องจำลองผ่าน: sha256 ok, health ตอบ `50543d3178ff`
 
 ## รุ่น a48ce8109c7c
 
