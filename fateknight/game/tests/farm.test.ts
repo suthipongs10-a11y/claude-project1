@@ -193,7 +193,7 @@ describe('payout at k = 30, 31, 61, 101', () => {
   });
 });
 
-describe('sweep fights are counted', () => {
+describe('sweep fights are exempt (sweeps have their own daily limit)', () => {
   const IDS = ['K003', 'K001', 'K031', 'K021', 'K062'];
   function strong(seed: string): Profile {
     const p = newProfile(seed);
@@ -204,24 +204,19 @@ describe('sweep fights are counted', () => {
     p.stats.highestFloor = 10;
     return p;
   }
-  it('a sweep advances the counter once per won non-boss fight (6 of its 8), on the sweep clock\'s day', () => {
+  it('a sweep does not advance the counter', () => {
     const p = strong('sw-farm');
     const r = sweepSync(p, 0, NOW, runFight);
     expect(r.stop).toBe('cleared');
     expect(r.fights).toHaveLength(8);
-    expect(p.farm).toEqual({ day: DAY, n: 6 });
+    expect(p.farm).toBeUndefined();
   });
-  it('a sweep deep into the day pays reduced loot on its repeat fights, full on its bosses', () => {
+  it('a sweep deep into the day still pays in full and leaves the counter alone', () => {
     const full = strong('sw-farm2'), cut = strong('sw-farm2');
     cut.farm = { day: DAY, n: 100 };
     const a = sweepSync(full, 0, NOW, runFight), b = sweepSync(cut, 0, NOW, runFight);
-    b.reports.forEach((x, i) => {
-      if (x.farm) expect(x.loot.gold).toBe(Math.floor(a.reports[i].loot.gold * 0.05));
-      else expect(x.loot.gold).toBe(a.reports[i].loot.gold); // the bosses
-    });
-    expect(b.reports.filter(x => x.farm)).toHaveLength(6);
-    expect(b.reports.filter(x => !x.farm)).toHaveLength(2);
-    expect(cut.farm?.n).toBe(106);
+    b.reports.forEach((x, i) => { expect(x.farm).toBeUndefined(); expect(x.loot.gold).toBe(a.reports[i].loot.gold); });
+    expect(cut.farm?.n).toBe(100);
   });
 });
 

@@ -141,13 +141,13 @@ describe('minimum fight time', () => {
     expect(MAX_SPEED).toBeGreaterThan(3);
   });
 
-  it('a sweep is exempt (the server plays it) and pays the normal repeat rules', async () => {
+  it('a sweep is exempt from both the time check and the repeat counter', async () => {
     const w = world();
     const a = w.join('sweep');
     const r = await a.cmd('sweepRun', { base: 0 });
     expect(r.body.ok).toBe(true);
     expect(r.body.ret.reports.some((x: { tooFast?: boolean }) => x.tooFast)).toBe(false);
-    expect(a.prof().farm).toEqual({ day: DAY, n: 6 });
+    expect(a.prof().farm).toBeUndefined();
     expect(signalsOf(w.db, a.account, 'battle_too_fast')).toHaveLength(0);
   });
 });

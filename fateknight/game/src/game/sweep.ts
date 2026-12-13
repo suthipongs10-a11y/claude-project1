@@ -130,7 +130,7 @@ export function sweepSettle(p: Profile, r: SweepResult, final: BattleState, now?
   const b = run.battle!;
   b.state = final;
   const sum = summarizeFight(final, b.floor, b.node.kind);
-  const rep = finishBattle(p, { now }); // `now` decides the farm counter's day (game/farm.ts); undefined = the tower clock
+  const rep = finishBattle(p, { now, sweep: true }); // `now` decides the farm counter's day (game/farm.ts); undefined = the tower clock
   r.fights.push(sum);
   r.reports.push(rep);
   if (rep.runOver === 'wiped') { r.stop = 'wiped'; return false; }

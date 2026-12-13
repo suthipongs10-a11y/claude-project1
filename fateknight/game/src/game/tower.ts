@@ -321,6 +321,8 @@ export interface BattleReport {
 export interface FinishOpts {
   /** pay nothing (no loot, gear, EXP, token, writ, first-clear, task tallies) and leave the farm counter alone; the run still advances */
   noReward?: boolean;
+  /** a sweep's fight (game/sweep.ts): sweeps have their own daily limit, so their fights pay in full and are not counted as repeats */
+  sweep?: boolean;
   /** ms epoch deciding the 06:00-Thai day of the farm counter (default: the tower clock, questNow) */
   now?: number;
 }
@@ -369,7 +371,7 @@ export function finishBattle(p: Profile, opts: FinishOpts = {}): BattleReport {
     } else {
       // repeat farming (game/farm.ts): a floor already beaten, not a boss, pays less the more of them were won today
       const now = opts.now ?? questNow();
-      const repeat = isRepeat(p, floor, kind);
+      const repeat = !opts.sweep && isRepeat(p, floor, kind);
       const k = farmCount(p, now) + 1;
       const share = repeat ? farmShare(k) : { loot: 1, exp: 1 };
       if (share.loot < 1 || share.exp < 1) rep.farm = { ...share, k };

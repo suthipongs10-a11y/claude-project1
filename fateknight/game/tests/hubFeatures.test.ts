@@ -167,7 +167,8 @@ describe('sweep (game/sweep.ts)', () => {
     expect(r.passed.length).toBe(2);
     expect(a.run).toBeUndefined();
     delete a.sweep;
-    expect(JSON.stringify(a)).toBe(JSON.stringify(b)); // same rewards, drops, EXP, counters: the same code path
+    delete b.farm; // the hand-played climb counts its 6 repeat fights (game/farm.ts); a sweep is exempt, the rest is the same code path
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b)); // same rewards, drops, EXP, counters
     expect(a.stats.clears).toBe(1);
   });
   it('counts sweeps per day and keeps a cooldown', () => {
