@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
 import { advance, skillOf, type BattleEvent, type BattleState, type Unit } from '../core/battle';
 import { timeoutText } from '../core/arena';
-import { SKILLS, type KitFx, type SkillDef, type SkillMotion } from '../core/data';
+import { ENEMIES, SKILLS, type KitFx, type SkillDef, type SkillMotion } from '../core/data';
 import { CLASSES } from '../core/data';
 import { isQuestBattle, questAdvance, questGoal } from '../core/questBattle';
 import { QUALITY_COL } from '../core/items';
@@ -34,7 +34,7 @@ import { SigFx, TRAVEL_MS, type SigPos } from './sig/SigFx';
 import { KNIGHT_SIG, sigOf } from './sig/table';
 import { emblemTex, emblemUrl, skillEmblems } from './branchMap';
 import { LEGEND_COL, LEGEND_TH, LegendShow, crApply, crAttach, crDestroy, crDismiss, crForm, crStrike, creatureTier, isCreature, legendOf, type CrBody } from './Creatures';
-import { BARKS, pick, SKILL_TH, ULT_SHOUT, type BarkKey } from './barks';
+import { BARKS, pick, SKILL_TH, surgeLine, ULT_SHOUT, type BarkKey } from './barks';
 import { BattleHud } from './BattleHud';
 import { placeLabel, spreadTargets, type Rect } from './layout';
 import { UI_FONT_STACK } from '../ui/font';
@@ -87,6 +87,8 @@ interface View {
   /** phoenix egg (core/battle.ts rebirth): frozen ember-dark, with its flame ring */
   egged?: boolean;
   egg?: Phaser.GameObjects.Image;
+  /** enraged boss (Unit.enraged): red flame tongues rising behind the body, a pulsing ring at the feet, embers */
+  rage?: { body: Phaser.GameObjects.Image; ring: Phaser.GameObjects.Image; t: number };
   /** walk cadence (presentation only): last sim position / time, smoothed ground speed (px/s), last walk frame */
   gait?: { x: number; y: number; t: number; v: number; f: number };
   /** a summoner creature's look (scenes/Creatures.ts) */
@@ -154,7 +156,8 @@ const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEA
   B_LUNAR_FANG: 0xd8e4ff, B_UMBRAL_FANG: 0x9a6aff, B_CONTRACT_FIEND: 0xff3a6a,
   // legend bosses (floors 45-80) and their summons
   B_HEADLESS_KNIGHT: 0x6aff9a, B_MEDUSA: 0x8ae070, B_DEATH_REAPER: 0xc8dcf0, B_BONE_KING: 0xa070ff, B_VAMPIRE_LORD: 0xff2a48,
-  B_FALLEN_ANGEL: 0xb070ff, B_PHOENIX: 0xff8a2a, B_BLACK_DRAGON: 0xa060ff, M_SKELETON: 0xece0c0, M_THRALL: 0xff5a6a };
+  B_FALLEN_ANGEL: 0xb070ff, B_PHOENIX: 0xff8a2a, B_BLACK_DRAGON: 0xa060ff, M_SKELETON: 0xece0c0, M_THRALL: 0xff5a6a,
+  M_BRIAR_WOLF: 0xff8a3a, M_THORN_BEAST: 0x9ad070, M_GHOUL: 0x9ac87a, M_HELLHOUND: 0xff5a1a, M_SHADE_WOLF: 0x8a7aff };
 const DMG_CHARS = '0123456789+-!', DMG_ROWS = ['white', 'crit', 'hurt', 'heal'];
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 /** a knight (ours, or an arena opponent's) rather than a tower monster or a summoned creature */
@@ -401,7 +404,7 @@ export class BattleScene extends Phaser.Scene {
 
   private reset() {
     this.legends?.clear();
-    for (const v of this.views.values()) { if (v.cr) crDestroy(v.cr); v.spr.destroy(); v.callout?.destroy(); v.circle?.box.destroy(); v.gear?.glow?.destroy(); v.gear?.hand?.destroy(); v.gear?.ring?.destroy(); v.gear?.body?.destroy(); v.aura?.destroy(); }
+    for (const v of this.views.values()) { if (v.cr) crDestroy(v.cr); v.spr.destroy(); v.callout?.destroy(); v.circle?.box.destroy(); v.gear?.glow?.destroy(); v.gear?.hand?.destroy(); v.gear?.ring?.destroy(); v.gear?.body?.destroy(); v.aura?.destroy(); v.rage?.body.destroy(); v.rage?.ring.destroy(); }
     this.views.clear();
     for (const p of this.projs) p.done();
     this.vfx.clear();
@@ -700,6 +703,31 @@ export class BattleScene extends Phaser.Scene {
     };
   }
 
+  /** an enraged boss's aura (presentation only, while Unit.enraged): crisp flame tongues rising behind the body,
+   *  a pulsing ring on the floor and embers drifting up, all in rage red */
+  private drawRage(v: View) {
+    const u = v.unit;
+    if (!u.boss || !u.enraged) return;
+    if (!v.rage) {
+      const img = (key: string) => { const o = this.add.image(0, 0, key).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff3a2a).setTintMode(Phaser.TintModes.OVERLAY); this.world.add(o); return o; };
+      v.rage = { body: img('x_auraring'), ring: img('x_ring'), t: 0 };
+    }
+    const r = v.rage, vis = !v.dead && v.spr.visible && !(u.egg && u.egg.time > 0);
+    r.body.setVisible(vis); r.ring.setVisible(vis);
+    if (!vis) return;
+    const t = this.time.now / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 5.5);
+    const x = v.spr.x, feet = v.spr.y, d = v.spr.depth, w = Math.max(60, u.bw * 3.4);
+    r.body.setOrigin(0.5, 1).setPosition(x, feet + 4).setDisplaySize(w, w * 0.95 + pulse * 10).setAlpha(0.55 + pulse * 0.3).setDepth(d - 0.04);
+    r.ring.setPosition(x, feet).setDisplaySize(w * 1.25, w * 0.42).setAlpha(0.5 + pulse * 0.35).setDepth(d - 0.05);
+    if (this.time.now < r.t) return;
+    r.t = this.time.now + 110;
+    const px = x + (Math.random() - 0.5) * w * 0.8, py = feet - 6 - Math.random() * 30;
+    const m = this.add.image(px, py, 'x_tongue').setBlendMode(Phaser.BlendModes.ADD).setTint(Math.random() < 0.5 ? 0xff3a2a : 0xffa040)
+      .setTintMode(Phaser.TintModes.OVERLAY).setDisplaySize(5, 10).setAlpha(0.95).setDepth(d + 0.02);
+    this.world.add(m);
+    this.tweens.add({ targets: m, y: py - 40 - Math.random() * 30, alpha: 0, duration: 700, onComplete: () => m.destroy() });
+  }
+
   private drawGear(v: View) {
     const gr = v.gear, g = v.unit.gearFx;
     if (!gr || !g) return;
@@ -790,6 +818,7 @@ export class BattleScene extends Phaser.Scene {
       if (v.cr) crApply(v.cr, v.spr, this.time.now / 1000, u.moving && !v.dead, 1, u.face);
       this.drawCircle(v);
       this.drawGear(v);
+      this.drawRage(v);
       v.aura?.update(this.time.now / 1000, { x: v.spr.x, y: v.spr.y, h: u.boss ? 68 : 44, depth: v.spr.depth,
         visible: !v.dead && v.spr.visible && !u.buffs?.some(b => b.id === 'stone') && !(u.egg && u.egg.time > 0) });
       v.tele?.follow(this.dx(v) + v.ox, this.dy(v));
@@ -1402,7 +1431,13 @@ export class BattleScene extends Phaser.Scene {
         if (v) {
           audio.play('phase');
           this.say(v, pick(BARKS.bossPhase), true);
-          this.banner(`${v.unit.name}: ${e.name}`, 'บอสเข้าสู่ช่วงใหม่ — ท่าโจมตีถี่ขึ้น');
+          // enrage (the big boss's last phase): its Thai name, how much harder it hits; the aura comes from drawRage
+          const surge = surgeLine(v.unit.defId, e.name);
+          if (e.enrage) {
+            this.banner(`${ENEMIES[v.unit.defId]?.nameTh ?? v.unit.name} คลั่ง!`, `${e.name} — พลังโจมตี +${e.enrage}% ท่าถี่ขึ้น${surge ? ` • ${surge}` : ''} ระวังท่าใหญ่!`);
+            this.cameras.main.flash(260, 255, 40, 30);
+            this.vfx.auraRing(this.dx(v), this.dy(v), 0xff3a2a, 96, 90, 1600);
+          } else this.banner(`${v.unit.name}: ${e.name}`, `บอสเข้าสู่ช่วงใหม่ — ท่าโจมตีถี่ขึ้น${surge ? ` • ${surge}` : ''}`);
           this.slowUntil = this.time.now + 700;
           // the boss's own colour (the woods bosses keep their poison green)
           const c = this.bossCol(v.unit);

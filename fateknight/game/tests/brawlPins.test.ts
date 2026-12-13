@@ -74,7 +74,9 @@ const PINNED: Record<string, string> = {
   // K165 at Lv45, K093 / K078 / K108 / K173 at Lv55): tourney-1300-1250 and tourney-1700-1900 moved (same results);
   // the Lv5 / Lv10 bots of tourney-900-1000 and every fight here with level-1 skills stay
   'tourney-900-1000': 'loss/1916/12864a48', 'tourney-1300-1250': 'win/1933/b0f28df', 'tourney-1700-1900': 'loss/964/a5328678',
-  trial: 'win/11844/d6ea803',
+  // Re-pinned for the boss enrage (HANDOFF 9.8): only fights with a big boss pushed below 30% HP moved: the floor-30 boss trial
+  // (Imp Broodmother); the duels, tournament matches and escorts are unchanged.
+  trial: 'win/12046/afb9a136',
 };
 
 describe('older field fights are byte-identical after the free-for-all', () => {

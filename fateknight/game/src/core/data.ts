@@ -2129,7 +2129,39 @@ export const SKILLS: Record<string, SkillDef> = {
   /** signature (phase 30%): the sky goes black and the whole field burns */
   BD_CATACLYSM: { id: 'BD_CATACLYSM', name: 'Blackfire Cataclysm', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 2.0, pose: 'roar',
     effects: [{ kind: 'damage', coef: 1.1, type: 'magic' }, { kind: 'status', status: 'burn', turns: 3, stacks: 1, coef: 0.45 }] },
+
+  // ---- enrage below 30% HP (every big boss: its last phase, EnemyDef.phases `enrage`): one big telegraphed move the
+  // moment it enrages, then the move joins the rotation. Stomps hit everyone close around the boss with a short stun
+  // (BOSS_CC still caps it and the knight shrugs off the next one); cataclysms fall on the whole party in the boss's
+  // own element. HANDOFF_TH.md 9.8 has the table.
+  // Briar Warden (floor 10): the thicket erupts around it, roots bind and poison
+  BW_WRATH_ROOTS: { id: 'BW_WRATH_ROOTS', name: 'Wrath of the Thicket', target: 'enemy_around', radius: 125, cooldown: 0, anim: 'power', fx: 'poison', anyRange: true, tele: 1.7, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.4 }, { kind: 'status', status: 'poison', turns: 3, stacks: 2 }] },
+  // Grayfang (floor 20): the pack lord rears and slams down among the front, armour torn
+  GF_ALPHA_MAUL: { id: 'GF_ALPHA_MAUL', name: 'Alpha Rampage', target: 'enemy_around', radius: 120, cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true, tele: 1.6, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.5, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4 }, { kind: 'status', status: 'sunder', turns: 2 }, { kind: 'push', px: 26 }] },
+  // Imp Broodmother (floor 30): meteors of hellfire rain on the whole party
+  BM_HELLSTORM: { id: 'BM_HELLSTORM', name: 'Hellstorm', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'dark', anyRange: true, tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.9, type: 'magic' }, { kind: 'status', status: 'burn', turns: 3, stacks: 1 }] },
+  // Contract Fiend (floor 40): every soul is called in, cursed and frightened
+  CF_FORECLOSURE: { id: 'CF_FORECLOSURE', name: 'Soul Foreclosure', target: 'enemy_all', cooldown: 0, anim: 'power', fx: 'dark', anyRange: true, tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }, { kind: 'status', status: 'curse', turns: 3 }, { kind: 'status', status: 'fear', turns: 0.34, chance: 0.5 }] },
+  // Sythera (floor 50): a freezing storm of stone dust; frost slows, some knights freeze solid for a moment
+  MD_STONE_BLIZZARD: { id: 'MD_STONE_BLIZZARD', name: 'Petrifying Blizzard', target: 'enemy_all', cooldown: 0, anim: 'cast', fx: 'rune', anyRange: true, tele: 2.0, pose: 'roar',
+    effects: [{ kind: 'damage', coef: 0.85, type: 'magic' }, { kind: 'status', status: 'chill', turns: 1, stacks: 1 }, { kind: 'status', status: 'freeze', turns: 0.34, chance: 0.4 }] },
+  // Osseus (floor 60): the crypt floor bursts into bone spears around the king
+  BK_OSSUARY: { id: 'BK_OSSUARY', name: 'Ossuary Eruption', target: 'enemy_around', radius: 125, cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true, tele: 1.7, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.4, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4 }, { kind: 'status', status: 'weaken', turns: 2 }, { kind: 'push', px: 24 }] },
+  // Nephariel (floor 70): heaven's lightning leaps from knight to knight; the shock may paralyse
+  FA_JUDGEMENT: { id: 'FA_JUDGEMENT', name: 'Wrath of Heaven', target: 'enemy_any_lowest', cooldown: 0, anim: 'cast', fx: 'holy', anyRange: true, tele: 2.0, pose: 'roar', chain: { n: 5, gap: 0.3 },
+    effects: [{ kind: 'damage', coef: 1.0, type: 'magic' }, { kind: 'status', status: 'stun', turns: 0.34, chance: 0.5 }] },
+  // Vorthrax (floor 80): the dragon takes to the air and crashes down in black fire
+  BD_SKYFALL: { id: 'BD_SKYFALL', name: 'Skyfall', target: 'enemy_around', radius: 130, cooldown: 0, anim: 'power', fx: 'heavy', anyRange: true, tele: 1.8, pose: 'stomp',
+    effects: [{ kind: 'damage', coef: 1.5, type: 'physical' }, { kind: 'status', status: 'stun', turns: 0.4 }, { kind: 'status', status: 'burn', turns: 2, stacks: 1, coef: 0.45 }, { kind: 'push', px: 32 }] },
 };
+
+/** every big boss enrages below this share of its HP (its last phase carries `enrage`) */
+export const ENRAGE_AT = 0.3;
 
 export interface EnemyDef {
   id: string;
@@ -2148,7 +2180,15 @@ export interface EnemyDef {
   /** HP thresholds (fraction) that trigger a phase: one-off skill + faster pattern (GDD ch.13: phases at 60/30%) */
   phases?: { at: number; skill: string; hasten: number; name: string;
     /** the phase also swaps the move rotation (starting from its first move after the phase move) */
-    cycle?: string[] }[];
+    cycle?: string[];
+    /** enrage (every big boss, its last phase at ENRAGE_AT): attack up by this share for the rest of the fight
+     *  (core/battle.ts phaseCheck), shown with a banner and an aura */
+    enrage?: number;
+    /** life drain: the boss's blows heal it by this share of the damage from this phase on (capped at its max HP) */
+    leech?: number;
+    /** a call: `n` minions (MINIONS id) with these shares of the boss's HP / attack, for `sec` seconds; they fall
+     *  with the boss (the fight ends when no enemy knight stands) */
+    call?: { minion: string; n: number; hp: number; atk: number; sec: number } }[];
   /** enemy heals scale off attack instead of WIS */
   healer?: boolean;
   /** half body width in world px (default 10, bosses 20): sizes standing spots and spacing */
@@ -2193,8 +2233,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   B_BRIAR_WARDEN: { id: 'B_BRIAR_WARDEN', name: 'Briar Warden', nameTh: 'ผู้พิทักษ์พงหนาม', hp: 560, atk: 44, armor: 26, speed: 62, dex: 13, agi: 9, resist: 22,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_briar_warden', boss: true,
     pattern: { skill: 'BW_BRIAR_CLEAVE', every: 3, first: 3, cycle: ['BW_BRIAR_CLEAVE', 'BW_ROOT_SNARE', 'BW_THORN_LANCE', 'BW_GRASP'] },
-    phases: [{ at: 0.6, skill: 'BW_BRIAR_BLOOM', hasten: 0.85, name: 'พงหนามบานสะพรั่ง' },
-      { at: 0.3, skill: 'BW_BRIAR_BLOOM', hasten: 0.8, name: 'ป่าคลั่ง', cycle: ['BW_GRASP', 'BW_BRIAR_CLEAVE', 'BW_ROOT_SNARE', 'BW_GRASP', 'BW_THORN_LANCE'] }] },
+    phases: [{ at: 0.6, skill: 'BW_BRIAR_BLOOM', hasten: 0.85, name: 'พงหนามบานสะพรั่ง', call: { minion: 'M_BRIAR_WOLF', n: 2, hp: 0.015, atk: 0.1, sec: 40 } },
+      { at: ENRAGE_AT, skill: 'BW_WRATH_ROOTS', hasten: 0.95, name: 'ป่าคลั่ง', enrage: 0.2, leech: 0.05, cycle: ['BW_BRIAR_CLEAVE', 'BW_ROOT_SNARE', 'BW_GRASP', 'BW_THORN_LANCE', 'BW_WRATH_ROOTS'] }] },
 
   // floors 11-20: Grayfang Wilds
   E_GRAY_WOLF: { id: 'E_GRAY_WOLF', name: 'Gray Wolf', nameTh: 'หมาป่าเขี้ยวเทา', hp: 95, atk: 28, armor: 7, speed: 80, dex: 14, agi: 18, resist: 6,
@@ -2212,7 +2252,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   B_GRAYFANG: { id: 'B_GRAYFANG', name: 'Grayfang', nameTh: 'จ่าฝูงเขี้ยวเทา', hp: 640, atk: 63, armor: 22, speed: 70, dex: 15, agi: 14, resist: 18,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_grayfang', boss: true, bodyW: 30,
     pattern: { skill: 'GF_POUNCE', every: 3, first: 3, cycle: ['GF_POUNCE', 'GF_REND', 'GF_HOWL', 'GF_TERROR_HOWL'] },
-    phases: [{ at: 0.6, skill: 'GF_CALL_PACK', hasten: 0.9, name: 'เรียกฝูง' }, { at: 0.3, skill: 'GF_BLOOD_MOON', hasten: 0.85, name: 'จันทร์เลือด' }] },
+    phases: [{ at: 0.6, skill: 'GF_CALL_PACK', hasten: 0.9, name: 'เรียกฝูง' },
+      { at: ENRAGE_AT, skill: 'GF_ALPHA_MAUL', hasten: 0.85, name: 'จันทร์เลือด', enrage: 0.3, leech: 0.35, call: { minion: 'M_WOLF_PUP', n: 2, hp: 0.06, atk: 0.45, sec: 40 }, cycle: ['GF_REND', 'GF_POUNCE', 'GF_BLOOD_MOON', 'GF_TERROR_HOWL', 'GF_ALPHA_MAUL'] }] },
 
   // floors 21-30: Ember Hollows
   E_IMP: { id: 'E_IMP', name: 'Ember Imp', nameTh: 'อิมป์ถ่านเพลิง', hp: 75, atk: 26, armor: 5, speed: 82, dex: 14, agi: 20, resist: 10,
@@ -2231,7 +2272,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_broodmother', boss: true, bodyW: 24,
     pattern: { skill: 'BM_SPAWN', every: 3, first: 2, cycle: ['BM_SPAWN', 'BM_HELLFIRE', 'BM_DETONATE', 'BM_INFERNAL_ROAR', 'BM_HELLFIRE'] },
     phases: [{ at: 0.5, skill: 'BM_CLUTCH', hasten: 0.85, name: 'ฟักไข่ทั้งรัง', cycle: ['BM_DETONATE', 'BM_HELLFIRE', 'BM_INFERNAL_ROAR', 'BM_SPAWN'] },
-      { at: 0.25, skill: 'BM_SPAWN', hasten: 0.9, name: 'รังคลั่ง' }] },
+      { at: ENRAGE_AT, skill: 'BM_HELLSTORM', hasten: 0.9, name: 'รังคลั่ง', enrage: 0.3, leech: 0.3, cycle: ['BM_SPAWN', 'BM_DETONATE', 'BM_HELLFIRE', 'BM_INFERNAL_ROAR', 'BM_HELLSTORM'] }] },
 
   // floors 31-40: Moonlit Crypt
   E_GHOUL: { id: 'E_GHOUL', name: 'Ghoul', nameTh: 'กูลสุสาน', hp: 125, atk: 27, armor: 10, speed: 66, dex: 11, agi: 12, resist: 10,
@@ -2253,7 +2294,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   B_CONTRACT_FIEND: { id: 'B_CONTRACT_FIEND', name: 'Contract Fiend', nameTh: 'ปีศาจพันธสัญญา', hp: 720, atk: 94, armor: 22, speed: 58, dex: 13, agi: 9, resist: 26,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_contract_fiend', boss: true, bodyW: 24,
     pattern: { skill: 'CF_SOUL_LASH', every: 3, first: 2, cycle: ['CF_SOUL_LASH', 'CF_CONTRACT', 'CF_HELLBRAND', 'CF_DEBT'] },
-    phases: [{ at: 0.4, skill: 'CF_FINAL_CLAUSE', hasten: 0.85, name: 'ข้อสัญญาสุดท้าย' }] },
+    phases: [{ at: 0.4, skill: 'CF_FINAL_CLAUSE', hasten: 0.85, name: 'ข้อสัญญาสุดท้าย' },
+      { at: ENRAGE_AT, skill: 'CF_FORECLOSURE', hasten: 0.9, name: 'ทวงวิญญาณ', enrage: 0.3, leech: 0.35, call: { minion: 'M_GHOUL', n: 2, hp: 0.045, atk: 0.33, sec: 40 }, cycle: ['CF_SOUL_LASH', 'CF_CONTRACT', 'CF_DEBT', 'CF_HELLBRAND', 'CF_FORECLOSURE'] }] },
 
   // ---- legend bosses (floors 45-80, game/stretches.ts LEGENDS): each stands where an old boss was met again, at
   // about the same strength (core/battle.ts REPEAT tunes them), in rising menace up to the Black Dragon
@@ -2264,8 +2306,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   B_MEDUSA: { id: 'B_MEDUSA', name: 'Sythera the Medusa', nameTh: 'เมดูซ่าไซเธร่า', hp: 620, atk: 42, armor: 22, speed: 62, dex: 14, agi: 10, resist: 26,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_medusa', boss: true, bodyW: 26,
     pattern: { skill: 'MD_SERPENT_BITE', every: 3, first: 3, cycle: ['MD_SERPENT_BITE', 'MD_VENOM_SPIT', 'MD_PETRIFY_GAZE', 'MD_COIL_LASH'] },
-    phases: [{ at: 0.6, skill: 'MD_GORGON_GLARE', hasten: 0.85, name: 'เนตรกอร์กอน' },
-      { at: 0.3, skill: 'MD_GORGON_GLARE', hasten: 0.85, name: 'สวนหินมรณะ', cycle: ['MD_PETRIFY_GAZE', 'MD_SERPENT_BITE', 'MD_COIL_LASH', 'MD_VENOM_SPIT'] }] },
+    phases: [{ at: 0.6, skill: 'MD_GORGON_GLARE', hasten: 0.85, name: 'เนตรกอร์กอน', leech: 0.15, call: { minion: 'M_THORN_BEAST', n: 2, hp: 0.05, atk: 0.35, sec: 40 } },
+      { at: ENRAGE_AT, skill: 'MD_STONE_BLIZZARD', hasten: 0.85, name: 'สวนหินมรณะ', enrage: 0.3, leech: 0.3, call: { minion: 'M_THORN_BEAST', n: 2, hp: 0.05, atk: 0.35, sec: 40 }, cycle: ['MD_PETRIFY_GAZE', 'MD_SERPENT_BITE', 'MD_COIL_LASH', 'MD_VENOM_SPIT', 'MD_STONE_BLIZZARD'] }] },
   B_DEATH_REAPER: { id: 'B_DEATH_REAPER', name: 'Thanareth the Pale Reaper', nameTh: 'ธานาเรธ ยมทูตเคียวซีด', hp: 640, atk: 90, armor: 24, speed: 60, dex: 13, agi: 10, resist: 22,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_death_reaper', boss: true, undead: true, bodyW: 22,
     pattern: { skill: 'DR_SCYTHE_SWEEP', every: 1.9, first: 3, cycle: ['DR_SCYTHE_SWEEP', 'DR_SOUL_HARVEST', 'DR_SCYTHE_SWEEP', 'DR_GRAVE_GRASP', 'DR_SCYTHE_SWEEP', 'DR_DEATH_KNELL'] },
@@ -2273,8 +2315,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   B_BONE_KING: { id: 'B_BONE_KING', name: 'Osseus the Bone King', nameTh: 'ราชากระดูกออสเซียส', hp: 700, atk: 80, armor: 28, speed: 60, dex: 13, agi: 8, resist: 22,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_bone_king', boss: true, undead: true, bodyW: 26,
     pattern: { skill: 'BK_BONE_CLEAVE', every: 3, first: 3, cycle: ['BK_BONE_CLEAVE', 'BK_RAISE_DEAD', 'BK_BONE_SPEAR', 'BK_GRAVE_QUAKE', 'BK_REASSEMBLE'] },
-    phases: [{ at: 0.6, skill: 'BK_BONE_THRONE', hasten: 0.9, name: 'บัลลังก์กระดูก' },
-      { at: 0.3, skill: 'BK_REASSEMBLE', hasten: 0.85, name: 'สังขารไม่รู้ดับ', cycle: ['BK_RAISE_DEAD', 'BK_BONE_CLEAVE', 'BK_GRAVE_QUAKE', 'BK_REASSEMBLE', 'BK_BONE_SPEAR'] }] },
+    phases: [{ at: 0.6, skill: 'BK_BONE_THRONE', hasten: 0.9, name: 'บัลลังก์กระดูก', leech: 0.15, call: { minion: 'M_SKELETON', n: 2, hp: 0.05, atk: 0.35, sec: 40 } },
+      { at: ENRAGE_AT, skill: 'BK_OSSUARY', hasten: 0.85, name: 'สังขารไม่รู้ดับ', enrage: 0.3, leech: 0.3, call: { minion: 'M_SKELETON', n: 2, hp: 0.05, atk: 0.35, sec: 40 }, cycle: ['BK_RAISE_DEAD', 'BK_BONE_CLEAVE', 'BK_REASSEMBLE', 'BK_BONE_SPEAR', 'BK_OSSUARY'] }] },
   B_VAMPIRE_LORD: { id: 'B_VAMPIRE_LORD', name: 'Count Valcarne', nameTh: 'เคานต์วัลคาร์น', hp: 600, atk: 78, armor: 24, speed: 66, dex: 15, agi: 14, resist: 24,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_vampire_lord', boss: true, undead: true, bodyW: 22,
     pattern: { skill: 'VL_BLOOD_FANG', every: 3, first: 3, cycle: ['VL_BLOOD_FANG', 'VL_BAT_SWARM', 'VL_MIST_FORM', 'VL_CRIMSON_NOVA'] },
@@ -2282,7 +2324,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   B_FALLEN_ANGEL: { id: 'B_FALLEN_ANGEL', name: 'Nephariel the Fallen', nameTh: 'เนฟาเรียล เทวทูตตกสวรรค์', hp: 660, atk: 76, armor: 24, speed: 60, dex: 14, agi: 10, resist: 28,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_fallen_angel', boss: true, bodyW: 24,
     pattern: { skill: 'FA_RUIN_BLADE', every: 3, first: 2, cycle: ['FA_RUIN_BLADE', 'FA_BLACK_PILLARS', 'FA_FEATHER_STORM', 'FA_HALO_OF_RUIN', 'FA_BLACK_PILLARS'] },
-    phases: [{ at: 0.5, skill: 'FA_HEAVEN_FALL', hasten: 0.85, name: 'สวรรค์ล่ม' }, { at: 0.25, skill: 'FA_HALO_OF_RUIN', hasten: 0.9, name: 'ปีกหักคลั่ง' }] },
+    phases: [{ at: 0.5, skill: 'FA_HEAVEN_FALL', hasten: 0.85, name: 'สวรรค์ล่ม', leech: 0.15, call: { minion: 'M_HELLHOUND', n: 2, hp: 0.05, atk: 0.35, sec: 40 } },
+      { at: ENRAGE_AT, skill: 'FA_JUDGEMENT', hasten: 0.9, name: 'ปีกหักคลั่ง', enrage: 0.3, leech: 0.3, call: { minion: 'M_HELLHOUND', n: 2, hp: 0.05, atk: 0.35, sec: 40 }, cycle: ['FA_RUIN_BLADE', 'FA_BLACK_PILLARS', 'FA_HALO_OF_RUIN', 'FA_FEATHER_STORM', 'FA_JUDGEMENT'] }] },
   B_PHOENIX: { id: 'B_PHOENIX', name: 'Solmara the Phoenix', nameTh: 'ฟีนิกซ์โซลมาร่า', hp: 560, atk: 60, armor: 18, speed: 76, dex: 15, agi: 16, resist: 24,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_phoenix', boss: true, bodyW: 28,
     aura: { radius: 60, every: 3, status: 'burn', turns: 0.67, coef: 0.15 },
@@ -2292,7 +2335,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   B_BLACK_DRAGON: { id: 'B_BLACK_DRAGON', name: 'Vorthrax the Black Dragon', nameTh: 'มังกรดำวอร์ธแรกซ์', hp: 760, atk: 105, armor: 30, speed: 58, dex: 14, agi: 9, resist: 28,
     range: 'melee', skills: [], basic: 'BASIC_MELEE', sprite: 'b_black_dragon', boss: true, bodyW: 34,
     pattern: { skill: 'BD_CLAW_REND', every: 3, first: 2, cycle: ['BD_CLAW_REND', 'BD_SHADOW_BREATH', 'BD_TAIL_SLAM', 'BD_WING_GUST', 'BD_SHADOW_BREATH_BACK'] },
-    phases: [{ at: 0.6, skill: 'BD_ENRAGE', hasten: 0.85, name: 'โทสะมังกรดำ' }, { at: 0.3, skill: 'BD_CATACLYSM', hasten: 0.85, name: 'มหันตภัยเพลิงดำ' }] },
+    phases: [{ at: 0.6, skill: 'BD_ENRAGE', hasten: 0.85, name: 'โทสะมังกรดำ', leech: 0.15, call: { minion: 'M_SHADE_WOLF', n: 2, hp: 0.05, atk: 0.35, sec: 40 } },
+      { at: ENRAGE_AT, skill: 'BD_SKYFALL', hasten: 0.85, name: 'มหันตภัยเพลิงดำ', enrage: 0.3, leech: 0.35, call: { minion: 'M_SHADE_WOLF', n: 2, hp: 0.05, atk: 0.35, sec: 40 }, cycle: ['BD_CLAW_REND', 'BD_SHADOW_BREATH', 'BD_TAIL_SLAM', 'BD_CATACLYSM', 'BD_SHADOW_BREATH_BACK', 'BD_SKYFALL'] }] },
 };
 
 /** temporary allies called by a skill (stats come from the summoner, see battle.ts summon) */
@@ -2302,6 +2346,9 @@ export interface MinionDef { id: string; name: string; nameTh: string; sprite: s
   /** summoner creatures: A minion, B great beast, S a legend's brood. A tiered minion only makes room among its own
    *  tier (its summoner's `max`, the team's two; S three) */
   tier?: 'A' | 'B' | 'S';
+  /** called only by a big boss's phase (EnemyDef.phases `call`): its sheet loads with that fight (ui/app.ts
+   *  switchScene) instead of staying in memory with the other plain minions (scenes/sheets.ts CORE) */
+  byBoss?: boolean;
   /** shoots from this far (world px) instead of fighting in melee */
   reach?: number;
   /** its own moves (first used `first` seconds after it is called) */
@@ -2359,6 +2406,12 @@ export const MINIONS: Record<string, MinionDef> = {
   M_PACT_IMP: { id: 'M_PACT_IMP', name: 'Pact Imp', nameTh: 'อิมป์พันธสัญญา', sprite: 'minion_imp', basic: 'BASIC_MELEE', speed: 80, agi: 16, bodyW: 10, max: 2, teamMax: 3 },
   M_BROOD_IMP: { id: 'M_BROOD_IMP', name: 'Brood Imp', nameTh: 'ลูกอิมป์', sprite: 'minion_brood_imp', basic: 'BASIC_MELEE', speed: 86, agi: 18, bodyW: 9, max: 5, teamMax: 5 },
   M_SKELETON: { id: 'M_SKELETON', name: 'Risen Skeleton', nameTh: 'โครงกระดูกคืนชีพ', sprite: 'e_bone_guard', basic: 'BASIC_MELEE', speed: 60, agi: 10, bodyW: 12, max: 4, teamMax: 4 },
+  // big-boss calls (EnemyDef.phases `call`, HANDOFF 9.8): beasts of the boss's zone, drawn with the zone's enemy art
+  M_BRIAR_WOLF: { id: 'M_BRIAR_WOLF', name: 'Briar Wolf', nameTh: 'หมาป่าหนามพิษ', sprite: 'e_briar_wolf', basic: 'BASIC_MELEE', speed: 78, agi: 18, bodyW: 15, max: 4, teamMax: 4, byBoss: true },
+  M_THORN_BEAST: { id: 'M_THORN_BEAST', name: 'Stone Thorn Beast', nameTh: 'อสูรหนามศิลา', sprite: 'e_thorn_beast', basic: 'BASIC_MELEE', speed: 70, agi: 14, bodyW: 15, max: 4, teamMax: 4, byBoss: true },
+  M_GHOUL: { id: 'M_GHOUL', name: 'Debt Ghoul', nameTh: 'กูลทวงหนี้', sprite: 'e_ghoul', basic: 'BASIC_MELEE', speed: 66, agi: 12, bodyW: 13, max: 4, teamMax: 4, byBoss: true },
+  M_HELLHOUND: { id: 'M_HELLHOUND', name: 'Fallen Hound', nameTh: 'หมานรกตกสวรรค์', sprite: 'e_hellhound', basic: 'BASIC_MELEE', speed: 80, agi: 16, bodyW: 15, max: 4, teamMax: 4, byBoss: true },
+  M_SHADE_WOLF: { id: 'M_SHADE_WOLF', name: 'Dragon Shade', nameTh: 'หมาป่าเงามังกร', sprite: 'e_shade_wolf', basic: 'BASIC_MELEE', speed: 84, agi: 22, bodyW: 15, max: 4, teamMax: 4, byBoss: true },
   M_THRALL: { id: 'M_THRALL', name: 'Blood Thrall', nameTh: 'หุ่นเชิดโลหิต', sprite: 'minion_puppet', basic: 'BASIC_MELEE', speed: 74, agi: 14, bodyW: 11, max: 2, teamMax: 3 },
 };
 

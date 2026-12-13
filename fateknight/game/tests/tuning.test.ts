@@ -4,7 +4,7 @@
  * Win rates themselves live in the opt-in harness: `npm run balance -- tower` / `gimmick`.
  */
 import { describe, expect, it } from 'vitest';
-import { createBattle, emptyBonus, enemyStatFactor, REPEAT, REPEAT_FROM, repeatScale, tick, TUNE, TWIN, type BattleEvent, type BattleState, type PartyMember } from '../src/core/battle';
+import { bossWall, createBattle, emptyBonus, enemyStatFactor, REPEAT, REPEAT_FROM, repeatScale, tick, TUNE, TWIN, type BattleEvent, type BattleState, type PartyMember } from '../src/core/battle';
 import { ENCOUNTERS, ENEMIES } from '../src/core/data';
 import { rollKnight } from '../src/core/knight';
 import { Rng, seedState } from '../src/core/rng';
@@ -29,7 +29,9 @@ describe('repeat scaling (bosses met again past the written stretches)', () => {
     const ids = bossIds();
     expect(new Set(Object.keys(REPEAT))).toEqual(new Set(ids));
     for (const id of ids) {
-      const r = repeatScale(id, REPEAT_FROM + 10);
+      // the REPEAT share alone: the big bosses' deep wall (BOSS_WALL, HANDOFF 9.8) comes on top of it by design
+      const w = bossWall(id, REPEAT_FROM + 10), r0 = repeatScale(id, REPEAT_FROM + 10);
+      const r = { hp: r0.hp / w.hp, atk: r0.atk / w.atk };
       expect(r.hp, id).toBeGreaterThan(0.5);
       expect(r.atk, id).toBeGreaterThan(0.5);
       expect(r.hp, id).toBeLessThan(2);
