@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { edit, ledgerRows, makeServer, signalsOf } from './helpers.js';
 import { COMMANDS } from '../src/commands.js';
-import { ITEMS, P, RNG, ST } from '../src/shared.js';
+import { ITEMS, KN, P, RNG, SKT, ST } from '../src/shared.js';
 import type { Profile } from '../src/shared.js';
 
 let close: (() => Promise<unknown>) | undefined;
@@ -144,6 +144,35 @@ describe('commands: happy path, refusal, ledger', () => {
     expect((await pl.cmd('learn', { uuid: k3, node: 'nope' })).body.ok).toBe(false);
     expect((await pl.cmd('retire', { uuid: k1 })).body.ok).toBe(true);
     expect(pl.server().roster.map(k => k.uuid)).not.toContain(k1);
+  });
+
+  it('skill levels and branches for a knight of the families opened last (K061-K180): upgrade, pick, reset', async () => {
+    const { player } = await setup();
+    // one knight of each of the twelve later families, and a summoner whose Legendary ultimate is another skill
+    const ids = ['K061', 'K075', 'K081', 'K092', 'K101', 'K111', 'K121', 'K131', 'K141', 'K151', 'K161', 'K180'];
+    const pl = await player({ profile: p => {
+      rich(p); p.rosterCap = 40; p.res.gold = 200_000; p.res.fateStones = 40; p.res.bossCore = 40;
+      ids.forEach((id, i) => p.roster.push(P.toRec(p, KN.rollKnight(new RNG.Rng(RNG.seedState(`late${i}`)), id, `late${i}`, id === 'K111' ? 4 : 2, 12))));
+    } });
+    for (const [i, id] of ids.entries()) {
+      const uuid = `late${i}`;
+      for (const t of ['s', 'u'] as const) {
+        expect((await pl.cmd('skillUpgrade', { uuid, track: t })).body.ok, `${id} ${t} lv2`).toBe(true);
+        expect((await pl.cmd('skillUpgrade', { uuid, track: t })).body.ok, `${id} ${t} lv3`).toBe(true);
+        expect((await pl.cmd('skillUpgrade', { uuid, track: t })).body.ok, `${id} ${t} lv4 before the pick`).toBe(false);
+        expect((await pl.cmd('skillPick', { uuid, track: t, node: 3, branch: t === 's' ? 'A' : 'B' })).body.ok, `${id} ${t} pick 3`).toBe(true);
+        expect((await pl.cmd('skillUpgrade', { uuid, track: t })).body.ok, `${id} ${t} lv4`).toBe(true);
+        expect((await pl.cmd('skillUpgrade', { uuid, track: t })).body.ok, `${id} ${t} lv5`).toBe(true);
+        expect((await pl.cmd('skillPick', { uuid, track: t, node: 5, branch: 'B' })).body.ok, `${id} ${t} pick 5`).toBe(true);
+      }
+      const k = P.knight(pl.server(), uuid)!;
+      expect(k.sk, id).toEqual({ s: { lv: 5, b3: 'A', b5: 'B' }, u: { lv: 5, b3: 'B', b5: 'B' } });
+      // the server's battle uses the branched skills (the Legendary summoner's legend ultimate included)
+      const vars = SKT.skillVariants(id, k.sk)!;
+      expect(Object.keys(vars).length, id).toBe(id === 'K111' ? 3 : 2);
+      expect((await pl.cmd('skillReset', { uuid })).body.ok, `${id} reset`).toBe(true);
+      expect(P.knight(pl.server(), uuid)!.sk, id).toEqual({ s: { lv: 5 }, u: { lv: 5 } });
+    }
   });
 
   it('every command in the table rejects bad or extra arguments before touching state', async () => {
