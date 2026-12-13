@@ -64,15 +64,20 @@ export function pinRuns(): Record<string, string> {
  *  and the summoner fights (trial-6, quest-boss-3 / escort-3 / hunt-3: a creature renewed, a legend at most every
  *  15 s, the shade's barrier 20%); every other PvE pin stayed byte-identical. Round 6 (front-liner penetration cap
  *  in PvP): duel-40 moved (still a loss). Round 8 (front-liners on the iso field shrug off creature taunts and take
- *  less from area magic): duel-40 moved again (still a loss) */
+ *  less from area magic): duel-40 moved again (still a loss).
+ * Re-pinned for the harder quest team conditions (HANDOFF_TH 9.9): all nine rank-A lane entries (quest-*-3) and quest-restrict-0 moved because `genSpec` now draws a writ's
+ *  conditions on a stream of its own (new kinds, counts per rank) and a condition no longer divides the foes' strength.
+ *  Nothing in the engine moved: this same code, fed the specs the generator made before (the `spec` objects of the
+ *  commit before this change), reproduces every old digest byte for byte, and every rank-D spec except restrict's own
+ *  team condition is identical old and new. The trial, duel and lane pins did not move */
 const PINNED: Record<string, string> = {
   'trial-6': 'win/4767/8b1aeac7', 'trial-10': 'loss/7926/e8c5363a', 'trial-24': 'win/4732/699cb987', 'trial-45': 'loss/10678/b800de91',
   'duel-20': 'win/2880/a9d67b64', 'duel-40': 'loss/3365/4fe67ad9',
-  'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/2131/6222e305', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'loss/1741/12d6504e',
-  'quest-escort-0': 'win/1210/a3e8673c', 'quest-escort-3': 'loss/2128/5f62b6a8', 'quest-hold-0': 'win/2323/6e374a7c', 'quest-hold-3': 'win/4048/7a281c54',
-  'quest-restrict-0': 'win/1194/63927432', 'quest-restrict-3': 'win/2038/ad4f6923', 'quest-twin-0': 'win/1855/cc4c69c0', 'quest-twin-3': 'loss/2324/12341cb1',
-  'quest-duel-0': 'loss/995/182df36b', 'quest-duel-3': 'loss/967/9738d6d6', 'quest-ritual-0': 'win/1217/b8e89755', 'quest-ritual-3': 'loss/1140/17864a9f',
-  'quest-cart-0': 'win/2767/58184c95', 'quest-cart-3': 'win/3901/86047017',
+  'quest-hunt-0': 'win/2470/f6f984ec', 'quest-hunt-3': 'win/2443/edd0f4bc', 'quest-boss-0': 'win/1462/844495f6', 'quest-boss-3': 'loss/2041/16d15976',
+  'quest-escort-0': 'win/1210/a3e8673c', 'quest-escort-3': 'loss/2128/cb86d95', 'quest-hold-0': 'win/2323/6e374a7c', 'quest-hold-3': 'win/4048/806202d5',
+  'quest-restrict-0': 'win/1302/96d26289', 'quest-restrict-3': 'loss/2719/650eaf07', 'quest-twin-0': 'win/1855/cc4c69c0', 'quest-twin-3': 'loss/2324/cf50fb86',
+  'quest-duel-0': 'loss/995/182df36b', 'quest-duel-3': 'loss/1046/64399b98', 'quest-ritual-0': 'win/1217/b8e89755', 'quest-ritual-3': 'loss/1140/c83cad79',
+  'quest-cart-0': 'win/2767/58184c95', 'quest-cart-3': 'win/3901/4644957b',
   lane: 'win/1128/41bc805',
 };
 

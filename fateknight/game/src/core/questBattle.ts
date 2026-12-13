@@ -16,7 +16,10 @@
  * Quest battles never kill anyone for good: game/quests.ts turns a knight who fell here into 'injured'.
  */
 import { addBuff, addStatus, createBattle, DT, FIGHT_LIMIT, lethal, tick, took, type BattleEvent, type BattleState, type PartyMember, type Unit } from './battle';
-import { CLASSES, ENEMIES, SKILLS } from './data';
+import { CLASSES, ENEMIES, SKILLS, type Role } from './data';
+import { DEX_FAMILIES } from './dex';
+import { ROLE_INFO } from './guide';
+import { RARITY_TH } from './knight';
 import { rollKnight } from './knight';
 import { Rng, seedState, type RngState } from './rng';
 import { fieldTick, type FieldEvent, type FoeMul } from './field/field';
@@ -104,6 +107,12 @@ export interface Conditions {
   maxKnights?: number;
   /** only knights of these families */
   families?: string[];
+  /** only knights of this one family (harder than the list; never together with `families`) */
+  family?: string;
+  /** only knights whose class has one of these roles (CLASSES[].role): the defence line = Tank, the attackers = DPS / Hybrid */
+  roles?: Role[];
+  /** only melee or only ranged knights (CLASSES[].range) */
+  rangeOnly?: 'melee' | 'ranged';
   /** only knights of this summon rarity or lower */
   rarityMax?: number;
   /** no knight whose skills heal allies */
@@ -111,8 +120,13 @@ export interface Conditions {
   /** every knight fights at this level (gear and Fate still count) */
   fixedLevel?: number;
 }
-/** what each condition adds to the difficulty (as ModDef.cost) */
-export const COND_COST = { noDeaths: 0.22, timeLimit: 0.2, maxKnights: 0.25, families: 0.12, rarityMax: 0.1, noHealer: 0.1, fixedLevel: 0 };
+/** the defence line and the attackers, as the writ generator names them (game/quests.ts) */
+export const ROLES_DEFENCE: Role[] = ['Tank'];
+export const ROLES_ATTACK: Role[] = ['DPS', 'Hybrid'];
+export const famTh = (f: string) => DEX_FAMILIES.find(([x]) => x === f)?.[1] ?? f;
+export const RANGE_TH = { melee: 'ระยะประชิด', ranged: 'ระยะไกล' } as const;
+/** "ป้องกัน" / "โจมตี (รวมไฮบริด)", for "เฉพาะสาย…" */
+export const rolesTh = (roles: Role[]) => roles.includes('DPS') && roles.includes('Hybrid') && roles.length === 2 ? `${ROLE_INFO.DPS.th} (รวมไฮบริด)` : roles.map(r => ROLE_INFO[r].th).join('/');
 
 export interface WardSpec {
   /** class whose look and kit the ward borrows */
@@ -195,18 +209,27 @@ export function isHealer(classId: string): boolean {
 }
 
 export interface TeamKnight { classId: string; rarity: number; level: number }
+/** why this one knight may not go on the quest (undefined = may): every per-knight condition, none about the party size */
+export function knightBlock(c: Conditions, k: TeamKnight): string | undefined {
+  const cl = CLASSES[k.classId];
+  const nm = cl?.nameTh ?? k.classId;
+  if (c.families?.length && !c.families.includes(cl?.family ?? '')) return `เฉพาะอัศวินตระกูล ${c.families.map(famTh).join(', ')} — ${nm} ไม่ใช่`;
+  if (c.family && cl?.family !== c.family) return `เฉพาะอัศวินตระกูล${famTh(c.family)}เท่านั้น — ${nm} เป็นตระกูล${famTh(cl?.family ?? '')}`;
+  if (c.roles?.length && !(cl && c.roles.includes(cl.role))) return `เฉพาะสาย${rolesTh(c.roles)} — ${nm} เป็นสาย${cl ? ROLE_INFO[cl.role].th : '?'}`;
+  if (c.rangeOnly && cl?.range !== c.rangeOnly) return `เฉพาะ${RANGE_TH[c.rangeOnly]} — ${nm} เป็น${RANGE_TH[cl?.range ?? 'melee']}`;
+  if (c.rarityMax !== undefined && k.rarity > c.rarityMax) return `ระดับสูงกว่าที่ภารกิจกำหนด (ไม่เกินระดับ${RARITY_TH[c.rarityMax]})`;
+  if (c.noHealer && isHealer(k.classId)) return `ภารกิจนี้ห้ามมีผู้รักษา — ${nm} รักษาได้`;
+  return undefined;
+}
 /** why this team may not take the quest (undefined = it may). `n` counts knights only (the ward is extra) */
 export function teamBlock(spec: QuestSpec, team: TeamKnight[]): string | undefined {
-  const c = spec.cond;
   if (!team.length) return 'ยังไม่ได้จัดทีม';
   const cap = maxTeam(spec);
   if (team.length > cap) return `ภารกิจนี้ลงสนามได้ไม่เกิน ${cap} คน`;
-  if (c.families?.length) {
-    const bad = team.find(k => !c.families!.includes(CLASSES[k.classId]?.family ?? ''));
-    if (bad) return `เฉพาะอัศวินตระกูลที่กำหนด — ${CLASSES[bad.classId]?.nameTh ?? bad.classId} ไม่ใช่`;
+  for (const k of team) {
+    const why = knightBlock(spec.cond, k);
+    if (why) return why;
   }
-  if (c.rarityMax !== undefined && team.some(k => k.rarity > c.rarityMax!)) return 'มีอัศวินระดับสูงกว่าที่ภารกิจกำหนด';
-  if (c.noHealer && team.some(k => isHealer(k.classId))) return 'ภารกิจนี้ห้ามมีผู้รักษา';
   return undefined;
 }
 /** most knights this quest takes */

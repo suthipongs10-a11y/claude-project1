@@ -25,7 +25,7 @@
  * generated exactly as before. Its reward is rolled from the same table as any writ of its tier and rank; a won
  * escort adds a small bonus by the cart's HP left (ESCORT_BONUS). The same injury rules apply in both forms.
  */
-import { MISSIONS, MODS, MOD_IDS, COND_COST, createQuestBattle, isHealer, maxTeam, teamBlock, type Conditions, type MissionType, type ModId, type QuestBattle, type QuestSpec } from '../core/questBattle';
+import { MISSIONS, MODS, MOD_IDS, ROLES_ATTACK, ROLES_DEFENCE, RANGE_TH, famTh, rolesTh, createQuestBattle, isHealer, knightBlock, maxTeam, teamBlock, type Conditions, type TeamKnight, type MissionType, type ModId, type QuestBattle, type QuestSpec } from '../core/questBattle';
 import { ESCORT, escortPlan, type CargoKind, type EscortBackdrop, type EscortMode } from '../core/field/escort';
 import type { PartyMember } from '../core/battle';
 import { CLASSES, ENCOUNTERS, ENEMIES } from '../core/data';
@@ -60,8 +60,9 @@ export const TIER_SEAL: Record<WritTier | 'personal', string> = { personal: 'que
 /**
  * Quest-local foe strength per rank (HP and attack both, on top of the floor's own scaling). Fitted with
  * `npm run quest-balance` so a natural-mix party at level = highest floor wins about
- * D 90% / C 75% / B 60% / A 40% / S 20% / SS 5-10%. Modifiers and conditions are paid for out of the same
- * budget (the foes get weaker by 1 + cost), so a rank keeps its odds whatever it rolled.
+ * D 90% / C 75% / B 60% / A 40% / S 20% / SS 5-10% for a party with no condition. Modifiers are paid for out of
+ * the same budget (the foes get weaker by 1 + cost). Team conditions are NOT: since the owner's order (13 Dec) a
+ * condition makes the quest harder and the foes keep their strength (rewards never depended on it).
  */
 /** S and SS as fitted, before the owner's order below (kept for the record and the balance scripts) */
 export const RANK_MUL_FIT = [1.56, 1.86, 2.09, 2.42, 3.08, 3.96];
@@ -286,11 +287,17 @@ export interface GenCtx {
   floor: number;
   /** families the owner has a fit knight in (family-restricted writs draw from these first) */
   families: string[];
+  /** the owner's fit knights (class, rarity, level): a condition is only generated if a full legal party exists in it.
+   *  Absent (tests, balance scripts) = only "some class could satisfy it" is checked */
+  roster?: TeamKnight[];
+  /** mystery writs: no conditions at all */
+  bare?: boolean;
 }
 export function genCtx(p: Profile): GenCtx {
   const by = new Map<string, number>();
   for (const k of p.roster) if (canFight(k)) { const f = CLASSES[k.classId]?.family; if (f) by.set(f, (by.get(f) ?? 0) + 1); }
-  return { seed: p.seed, floor: p.stats.highestFloor, families: [...by.keys()].sort() };
+  const roster = p.roster.filter(canFight).map(k => ({ classId: k.classId, rarity: k.rarity, level: k.level }));
+  return { seed: p.seed, floor: p.stats.highestFloor, families: [...by.keys()].sort(), roster };
 }
 
 /** the stat floor a quest is fought at (never the forgiving first floors) */
@@ -305,7 +312,6 @@ const ZONE_FOES: Record<string, ZoneFoes> = {
 };
 const encSlots = (id: string) => [...(ENCOUNTERS.find(e => e.id === id)?.slots ?? [null, null, null, null, null])];
 const bossIn = (enc: string) => encSlots(enc).find(id => id && ENEMIES[id]?.boss) ?? undefined;
-const famTh = (f: string) => DEX_FAMILIES.find(([x]) => x === f)?.[1] ?? f;
 
 const CHAMPION_TITLES = ['ผู้กระหายเลือด', 'ผู้ไม่รู้จักตาย', 'ผู้กลืนวิญญาณ', 'ผู้คลั่งพายุ', 'ผู้ถูกสาปนิรันดร์', 'ผู้กินเหล็ก'];
 const WARDS = [
@@ -343,40 +349,128 @@ function pickMods(r: Rng, rank: number, n: number): ModId[] {
   return out;
 }
 
-/** modifiers and extra conditions per rank: D none ... SS three modifiers and two conditions */
+/** modifiers per rank: D none ... SS three modifiers */
 const MOD_COUNT = [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [3, 3]];
-const COND_ODDS = [[0, 0], [0, 0], [0.3, 0], [0.6, 0], [1, 0.25], [1, 0.8]];
+/**
+ * Conditions per rank [min, max] (D 0; C 0-1; B 1; A 1-2; S 2-3; SS 3): the extra one beyond the minimum comes half
+ * the time. A restrict writ always carries one team condition of its own, counted in these.
+ */
+export const COND_COUNT: readonly (readonly [number, number])[] = [[0, 0], [0, 1], [1, 1], [1, 2], [2, 3], [3, 3]];
+export const COND_EXTRA = 0.5;
 
-function addCond(r: Rng, c: Conditions, type: MissionType, ctx: GenCtx, kinds: ('noDeaths' | 'timeLimit' | 'maxKnights' | 'team')[]) {
-  const pool = kinds.filter(k => !(k === 'timeLimit' && (type === 'hold' || type === 'cart' || type === 'ritual' || type === 'guard' || c.timeLimit))
-    && !(k === 'maxKnights' && (type === 'duel' || c.maxKnights)) && !(k === 'noDeaths' && (type === 'duel' || c.noDeaths)));
-  if (!pool.length) return;
-  const k = r.pick(pool);
-  if (k === 'noDeaths') c.noDeaths = true;
-  else if (k === 'timeLimit') c.timeLimit = type === 'hunt' ? 150 : type === 'boss' || type === 'twin' ? 90 : 75;
-  else if (k === 'maxKnights') c.maxKnights = type === 'escort' ? 3 : r.chance(0.5) ? 3 : 4;
-  else teamCond(r, c, ctx);
+type CondKind = 'noDeaths' | 'timeLimit' | 'maxKnights' | 'families' | 'family' | 'roles' | 'range' | 'rarity' | 'noHealer' | 'level';
+/** draw weights of the kinds; a kind already on the writ, or one that contradicts it, is not offered again */
+const COND_W: Record<CondKind, number> = { noDeaths: 1, timeLimit: 1, maxKnights: 1, families: 1, family: 1, roles: 1.2, range: 1, rarity: 0.7, noHealer: 0.7, level: 0.7 };
+const COND_KINDS = Object.keys(COND_W) as CondKind[];
+const TEAM_KINDS: CondKind[] = ['families', 'family', 'roles', 'range', 'rarity', 'noHealer', 'level'];
+/** a single-family condition is a rank A matter and up */
+const FAMILY_MIN_RANK = 3;
+
+function condOpen(k: CondKind, type: MissionType, rank: number, c: Conditions): boolean {
+  switch (k) {
+    case 'noDeaths': return type !== 'duel' && !c.noDeaths;
+    case 'timeLimit': return !(type === 'hold' || type === 'cart' || type === 'ritual' || type === 'guard') && !c.timeLimit;
+    case 'maxKnights': return type !== 'duel' && !c.maxKnights;
+    case 'families': return !c.families && !c.family;
+    case 'family': return rank >= FAMILY_MIN_RANK && !c.families && !c.family;
+    case 'roles': return !c.roles;
+    case 'range': return !c.rangeOnly;
+    case 'rarity': return c.rarityMax === undefined;
+    case 'noHealer': return !c.noHealer;
+    case 'level': return !c.fixedLevel;
+  }
 }
 
-function teamCond(r: Rng, c: Conditions, ctx: GenCtx) {
-  const kind = r.pick(['families', 'families', 'rarity', 'noHealer', 'level'] as const);
-  if (kind === 'families') {
-    const all = DEX_FAMILIES.map(([f]) => f).filter(f => f !== 'none');
-    // families the owner can field first (so a small roster can still take it), topped up to two from all
-    const pool = [...ctx.families];
-    const fams: string[] = [];
-    const want = pool.length >= 3 ? 3 : 2;
-    while (fams.length < want && pool.length) fams.push(pool.splice(Math.floor(r.next() * pool.length), 1)[0]);
-    const rest = all.filter(f => !fams.includes(f));
-    while (fams.length < 2 && rest.length) fams.push(rest.splice(Math.floor(r.next() * rest.length), 1)[0]);
-    c.families = fams.sort();
-  } else if (kind === 'rarity') c.rarityMax = ctx.floor >= 30 ? 3 : 2;
-  else if (kind === 'noHealer') c.noHealer = true;
-  else c.fixedLevel = Math.max(1, Math.round(questFloor(ctx.floor) * 0.9));
+/** how many knights fit the per-knight conditions of `c` (static: classes that could, when the owner's roster is unknown) */
+const fitCount = (c: Conditions, ctx: GenCtx) => (ctx.roster?.length ? ctx.roster : Object.keys(CLASSES).map(classId => ({ classId, rarity: 0, level: 1 }))).filter(k => !knightBlock(c, k)).length;
+/** a full legal party exists: enough knights pass ALL conditions to fill min(party size, roster) */
+/** knights that must pass every condition for a writ to be generated with them */
+export const FEASIBLE_MIN = 2;
+function feasible(spec: QuestSpec, c: Conditions, ctx: GenCtx): boolean {
+  const fit = fitCount(c, ctx);
+  if (!fit) return false;
+  // the owner wants conditions to bite: a writ is fair as long as SOME party can go (two knights, or one where the
+  // mission takes one); it does not have to be a full one. Going short-handed is part of the difficulty
+  return !ctx.roster?.length || fit >= Math.min(FEASIBLE_MIN, maxTeam({ ...spec, cond: c }), ctx.roster.length);
 }
 
-const condCost = (c: Conditions) => (c.noDeaths ? COND_COST.noDeaths : 0) + (c.timeLimit ? COND_COST.timeLimit : 0) + (c.maxKnights ? COND_COST.maxKnights * (5 - c.maxKnights) / 2 : 0)
-  + (c.families ? COND_COST.families : 0) + (c.rarityMax !== undefined ? COND_COST.rarityMax : 0) + (c.noHealer ? COND_COST.noHealer : 0);
+/** one condition of a kind, drawn on the condition stream (undefined = none can be made from this roster) */
+function drawCond(cr: Rng, k: CondKind, type: MissionType, rank: number, c: Conditions, spec: QuestSpec, ctx: GenCtx): Conditions | undefined {
+  switch (k) {
+    case 'noDeaths': return { noDeaths: true };
+    case 'timeLimit': return { timeLimit: type === 'hunt' ? 150 : type === 'boss' || type === 'twin' ? 90 : 75 };
+    case 'maxKnights': {
+      // an escort keeps 3; two knights only for the harder ranks and for kinds that do not lean on a ward, a cart or a convoy
+      const two = rank >= 4 && type !== 'escort' && type !== 'guard' && type !== 'cart';
+      return { maxKnights: type === 'escort' ? 3 : cr.pick(two ? [2, 3, 4] : [3, 4]) };
+    }
+    case 'families': {
+      const all = DEX_FAMILIES.map(([f]) => f).filter(f => f !== 'none');
+      // families the owner can field first (so a small roster can still take it), topped up to two from all
+      const pool = [...ctx.families];
+      const fams: string[] = [];
+      const want = pool.length >= 3 ? 3 : 2;
+      while (fams.length < want && pool.length) fams.push(pool.splice(Math.floor(cr.next() * pool.length), 1)[0]);
+      const rest = all.filter(f => !fams.includes(f));
+      while (fams.length < 2 && rest.length) fams.push(rest.splice(Math.floor(cr.next() * rest.length), 1)[0]);
+      return { families: fams.sort() };
+    }
+    case 'family': {
+      // only a family the owner can fill a party from
+      const need = Math.min(maxTeam({ ...spec, cond: c }), ctx.roster?.length ?? 5);
+      const pool = ctx.families.filter(f => !ctx.roster?.length || ctx.roster.filter(x => CLASSES[x.classId]?.family === f).length >= need);
+      return pool.length ? { family: cr.pick(pool) } : undefined;
+    }
+    case 'roles': return { roles: cr.chance(0.5) ? [...ROLES_DEFENCE] : [...ROLES_ATTACK] };
+    case 'range': return { rangeOnly: cr.chance(0.5) ? 'melee' : 'ranged' };
+    case 'rarity': return { rarityMax: ctx.floor >= 30 ? 3 : 2 };
+    case 'noHealer': return { noHealer: true };
+    case 'level': return { fixedLevel: Math.max(1, Math.round(questFloor(ctx.floor) * 0.9)) };
+  }
+}
+
+/**
+ * The conditions of a writ, drawn on a stream of their own (derived from the writ stream's state, which it does not
+ * advance, so the rewards rolled after stay as the structure of the writ decides). Each one is kept only if the owner's
+ * roster can still field a full legal party under all of them; a kind that cannot is dropped from the draw and another
+ * is tried (bounded: each kind once), and when none fits the slot stays empty. Kinds that contradict each other
+ * (a list of families with a single family) are never both offered; a contradiction through classes (defence line + ranged only)
+ * fails `feasible` like any other.
+ */
+function genConds(from: Rng, ctx: GenCtx, spec: QuestSpec, rank: number): Conditions {
+  const cond: Conditions = {};
+  if (ctx.bare) return cond;
+  const cr = new Rng(seedState(`${from.state.join(',')}|cond`));
+  const type = spec.type;
+  const [lo, hi] = COND_COUNT[rank];
+  let want = lo + (hi > lo && cr.chance(COND_EXTRA) ? 1 : 0);
+  if (type === 'restrict') want = Math.max(want, 1);
+  let c: Conditions = {};
+  for (let i = 0; i < want; i++) {
+    // a restrict writ's first condition is always about who may go
+    const kinds = (type === 'restrict' && i === 0 ? TEAM_KINDS : COND_KINDS).filter(k => condOpen(k, type, rank, c));
+    while (kinds.length) {
+      let t = cr.next() * kinds.reduce((a, k) => a + COND_W[k], 0), j = 0;
+      for (; j < kinds.length - 1; j++) { t -= COND_W[kinds[j]]; if (t < 0) break; }
+      const patch = drawCond(cr, kinds.splice(j, 1)[0], type, rank, c, spec, ctx);
+      if (!patch) continue;
+      const next = { ...c, ...patch };
+      if (feasible(spec, next, ctx)) { c = next; break; }
+    }
+  }
+  return Object.assign(cond, c);
+}
+
+/** the name of a restrict writ, from the team condition it carries */
+function restrictTitle(c: Conditions): string {
+  if (c.families) return `บททดสอบแห่ง${c.families.map(famTh).join('-')}`;
+  if (c.family) return `บททดสอบแห่ง${famTh(c.family)}`;
+  if (c.roles) return c.roles.includes('Tank') ? 'ศึกแนวป้องกัน' : 'ศึกสายโจมตี';
+  if (c.rangeOnly) return c.rangeOnly === 'melee' ? 'ศึกประชิดตัว' : 'ศึกพลยิงไกล';
+  if (c.rarityMax !== undefined) return 'ศึกของคนธรรมดา';
+  if (c.noHealer) return 'ศึกไร้ผู้รักษา';
+  return 'ศึกเสมอภาค';
+}
 
 /** one writ's battle (pure: the same stream gives the same quest) */
 export function genSpec(r: Rng, ctx: GenCtx, type: MissionType, rank: number, empire: boolean, zoneAt?: StretchDef): { spec: QuestSpec; title: string; lore: string } {
@@ -430,8 +524,6 @@ export function genSpec(r: Rng, ctx: GenCtx, type: MissionType, rank: number, em
     }
     case 'restrict': {
       spec.waves.push(regular());
-      teamCond(r, cond, ctx);
-      title = cond.families ? `บททดสอบแห่ง${cond.families.map(famTh).join('-')}` : cond.rarityMax !== undefined ? 'ศึกของคนธรรมดา' : cond.noHealer ? 'ศึกไร้ผู้รักษา' : 'ศึกเสมอภาค';
       lore = 'สมาคมนักรบต้องการพิสูจน์ว่าฝีมือสำคัญกว่าโชค — จัดทีมตามเงื่อนไขเท่านั้น';
       break;
     }
@@ -483,11 +575,10 @@ export function genSpec(r: Rng, ctx: GenCtx, type: MissionType, rank: number, em
       break;
     }
   }
-  const [c0, c1] = COND_ODDS[rank];
-  const kinds: ('noDeaths' | 'timeLimit' | 'maxKnights' | 'team')[] = ['noDeaths', 'timeLimit', 'maxKnights', 'team'];
-  if (r.chance(c0)) addCond(r, cond, type, ctx, kinds);
-  if (r.chance(c1)) addCond(r, cond, type, ctx, kinds);
-  const cost = mods.reduce((a, m) => a * (1 + MODS[m].cost), 1) * (1 + condCost(cond));
+  Object.assign(cond, genConds(r, ctx, spec, rank));
+  if (type === 'restrict') title = restrictTitle(cond);
+  // modifiers are paid for out of the foes' strength; conditions are not (they only make the quest harder)
+  const cost = mods.reduce((a, m) => a * (1 + MODS[m].cost), 1);
   // deeper floors give the party more tools than the foes gain (skills, gear, Fate): a mild floor tilt keeps a rank's odds level
   const tilt = Math.pow(questFloor(ctx.floor) / 20, FLOOR_TILT);
   const m = (type === 'guard' ? GUARD_RANK_MUL : RANK_MUL)[rank] * TYPE_MUL[type] * tilt / cost;
@@ -875,8 +966,7 @@ export function towerDrop(p: Profile, runSeed: string, floor: number, node: keyo
  * for every account (it never reads the finder's strength); the fight is ABSOLUTE like any tower drop (DROP_FLOOR of
  * that rank); the zone is drawn on a stream of its own, uniform over the zones, so the place says nothing about the
  * rank; the mission kind is drawn from one list for every rank (MYSTERY.types) and the writ carries no conditions
- * (their cost is folded into the foes' strength, the same budget genSpec uses), so the kind and the party size say
- * nothing either. Its reward is the true rank's reward × MYSTERY.rewardMul on Gold and materials; the summon currency
+ * (GenCtx.bare), so the kind and the party size say nothing either. Its reward is the true rank's reward × MYSTERY.rewardMul on Gold and materials; the summon currency
  * (Soul Crystal), items and stones are what that rank's writ gives, never multiplied.
  * The game's ranks run D..SS; mystery writs never roll D (the table starts at C, as specified).
  */
@@ -909,19 +999,12 @@ export function mysteryWrit(p: Profile, runSeed: string, floor: number, node: st
   const rank = mysteryRank(r.next());
   const ri = rankIx(rank);
   const tier: WritTier = ri >= 3 ? 'empire' : 'city';
-  const ctx = { ...genCtx(p), floor: DROP_FLOOR[rank] };
+  const ctx = { ...genCtx(p), floor: DROP_FLOOR[rank], bare: true };
   const zones = STRETCHES.filter(z => ZONE_FOES[z.id]);
   const zr = new Rng(seedState(`${p.seed}|${key}|zone`));
   const zone = zones[zr.int(0, zones.length - 1)];
   const type = MYSTERY.types[zr.int(0, MYSTERY.types.length - 1)];
   const w = makeWrit(ctx, r, tier, rank, `m-${runSeed}-f${floor}-${node}`, now, now + DROP_DAYS * 864e5, `drop:${key}`, type, zone);
-  // no conditions: their cost goes back into the foes (genSpec divides the foes' strength by 1 + cost)
-  const c = condCost(w.spec.cond);
-  if (c) {
-    w.spec.hp = Math.round(w.spec.hp * (1 + c) * 1000) / 1000;
-    w.spec.atk = Math.round(w.spec.atk * (1 + c) * 1000) / 1000;
-  }
-  w.spec.cond = {};
   w.reward = mysteryReward(w.reward);
   w.attemptsLeft = MYSTERY.attempts;
   w.mystery = {};
@@ -1183,6 +1266,9 @@ export function condLines(c: Conditions): string[] {
   if (c.timeLimit) out.push(`ต้องชนะภายใน ${c.timeLimit} วิ`);
   if (c.maxKnights) out.push(`ลงสนามได้ไม่เกิน ${c.maxKnights} คน`);
   if (c.families) out.push(`เฉพาะตระกูล ${c.families.map(famTh).join(', ')}`);
+  if (c.family) out.push(`เฉพาะตระกูล${famTh(c.family)}เท่านั้น`);
+  if (c.roles) out.push(`เฉพาะสาย${rolesTh(c.roles)}`);
+  if (c.rangeOnly) out.push(`เฉพาะ${RANGE_TH[c.rangeOnly]}`);
   if (c.rarityMax !== undefined) out.push(`เฉพาะอัศวินระดับ${RARITY_TH[c.rarityMax]}หรือต่ำกว่า`);
   if (c.noHealer) out.push('ห้ามมีผู้รักษา');
   if (c.fixedLevel) out.push(`ทุกคนสู้ที่ Lv.${c.fixedLevel}`);

@@ -240,7 +240,7 @@ const goldMail = async (s: S, pl: Pl, kind = 'hire_deposit') => (await mail(s, p
 const mysteryOwner = (mode: 'easy' | 'deadly') => (p: Profile) => {
   strong(p);
   const w = Q.grantWrit(p, Q.mysteryWrit(p, 'run-m', 7, 'boss', Date.now()))!;
-  if (mode === 'easy') { w.spec.hp = 0.05; w.spec.atk = 0.05; } else { w.spec.hp = 4; w.spec.atk = 4; if (w.spec.ward) w.spec.ward.hp = 0.05; }
+  if (mode === 'easy') { w.spec.hp = 0.05; w.spec.atk = 0.05; } else { w.spec.hp = 60; w.spec.atk = 60; if (w.spec.ward) w.spec.ward.hp = 0.05; }
 };
 const mysteryOf = (pl: Pl) => Q.questSave(pl.server()).held.find(w => w.mystery)!;
 /** the age the events need to be pushed back so the next take is not on a cooldown */
