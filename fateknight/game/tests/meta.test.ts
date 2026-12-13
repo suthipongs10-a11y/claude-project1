@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { simulate } from '../src/core/battle';
-import { canLearn, fatePoints } from '../src/core/fate';
+import { canLearn, fatePoints, FATE_NODES } from '../src/core/fate';
 import { refineCost } from '../src/core/refine';
-import { expToNext, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, summonOne, type Pity } from '../src/core/meta';
+import { expToNext, grantExp, LEVEL_CAP, trainGold, PITY_EPIC, PITY_LEGEND, RARITY_ODDS, summonOne, type Pity } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
 import { retireMany, barracksNext, bonusFor, expandBarracks, enhance, equip, freeItems, learn, newProfile, summon, train, type Profile } from '../src/game/profile';
 import { canChangeGear, choiceLock, chooseNode, closeEvent, closeRun, closeShop, eventChoose, EVENTS, finishBattle, floorName, floorNodes, leaveShop, maxStartBase, retreat, retreatPreview, shopBuy, startRun } from '../src/game/tower';
@@ -97,6 +97,33 @@ describe('progression', () => {
     const lv = k.level;
     expect(train(p, k.uuid).ok).toBe(true);
     expect(k.level).toBeGreaterThan(lv);
+  });
+  test('level cap 120: reachable, not passable; late EXP and training gold climb steeply; Lv.1-100 curve unchanged', () => {
+    expect(LEVEL_CAP).toBe(120);
+    const p = newProfile('cap120');
+    const k = p.roster[0];
+    for (let i = 0; i < 400 && k.level < LEVEL_CAP; i++) grantExp(k, expToNext(k.level));
+    expect(k.level).toBe(120);
+    expect(grantExp(k, 10_000_000)).toBe(0);
+    expect(k.level).toBe(120);
+    expect(k.xp).toBe(0);
+    p.res.expCrystals = 5; p.res.gold = 10_000_000;
+    expect(train(p, k.uuid).ok).toBe(false);
+    expect(p.res.expCrystals).toBe(5);
+    // fate points continue to 25 and the tree has enough nodes to spend them
+    expect(fatePoints(100)).toBe(21);
+    expect(fatePoints(120)).toBe(25);
+    expect(FATE_NODES.reduce((n, x) => n + x.cost, 0)).toBeGreaterThanOrEqual(25);
+    // unchanged below the old cap
+    expect(expToNext(99)).toBe(Math.round(35 + 12 * 99 + 2 * 99 * 99));
+    expect(trainGold(99)).toBe(20 + 10 * 99);
+    expect(trainGold(50)).toBe(520);
+    // 101-120 are clearly slower and dearer than 90-100, and keep rising every level
+    expect(expToNext(100)).toBeGreaterThan(2.5 * expToNext(99));
+    expect(trainGold(100)).toBeGreaterThan(2.5 * trainGold(99));
+    for (let L = 100; L < 119; L++) { expect(expToNext(L + 1)).toBeGreaterThan(expToNext(L)); expect(trainGold(L + 1)).toBeGreaterThan(trainGold(L)); }
+    const sum = (a: number, b: number) => { let n = 0; for (let L = a; L < b; L++) n += expToNext(L); return n; };
+    expect(sum(100, 120)).toBeGreaterThan(20 * sum(90, 100));
   });
   test('fate tree gating and bonus', () => {
     expect(fatePoints(1)).toBe(1);

@@ -45,8 +45,20 @@ export function summonOne(rng: Rng, pity: Pity, uuid: string, pool: readonly str
 }
 
 // ------------------------------------------------------------------ EXP / levels
-export const LEVEL_CAP = 100; // the tower has no top floor; past the cap, gear and Fate carry the climb
-export const expToNext = (L: number) => Math.round(35 + 12 * L + 2 * L * L);
+export const LEVEL_CAP = 120; // the tower has no top floor; past the cap, gear and Fate carry the climb
+/** Lv.1-100 stay on the original curve; Lv.101-120 are the "late" levels with a steeper price (see expToNext, trainGold) */
+export const LEVEL_SOFT = 100;
+const expBase = (L: number) => 35 + 12 * L + 2 * L * L;
+/** late-level multipliers, built by repeated multiplication (no Math.pow: the same bits in every engine) */
+const lateTable = (first: number, ratio: number): number[] => {
+  const t: number[] = [1];
+  let m = first;
+  for (let i = 1; i <= LEVEL_CAP - LEVEL_SOFT; i++) { t.push(m); m *= ratio; }
+  return t;
+};
+/** EXP to leave level L: Lv.1-100 as before; the step 100->101 costs x3 the base and each later step x1.18 more (119->120: ~x70) */
+const EXP_LATE = lateTable(3, 1.18);
+export const expToNext = (L: number) => Math.round(expBase(L) * (L >= LEVEL_SOFT ? EXP_LATE[L - LEVEL_SOFT + 1] ?? EXP_LATE[EXP_LATE.length - 1] : 1));
 /** team EXP of a battle on floor F (split between surviving participants) */
 export const battleExp = (F: number, kind: NodeKind) => Math.round((35 + 12 * F + 2 * F * F) * (kind === 'boss' ? 2.5 : kind === 'elite' ? 1.5 : 1) * EXP_TUNE);
 /** P1: runs are only 5 floors, so battle EXP is scaled up to keep leveling moving between Training sessions */
@@ -67,7 +79,9 @@ export function grantExp(k: KnightInstance, xp: number): number {
 
 /** Training Ground: 1 EXP Crystal (500 EXP) + gold */
 export const CRYSTAL_EXP = 500;
-export const trainGold = (L: number) => 20 + 10 * L;
+/** gold per training of a level-L knight: 20 + 10L up to Lv.100; the training that leaves Lv.100+ is x3 at 100 growing x1.10 a level */
+const GOLD_LATE = lateTable(3, 1.1);
+export const trainGold = (L: number) => Math.round((20 + 10 * L) * (L >= LEVEL_SOFT ? GOLD_LATE[L - LEVEL_SOFT + 1] ?? GOLD_LATE[GOLD_LATE.length - 1] : 1));
 /** mentor bonus: a knight 15+ levels above in the roster gives +20% */
 export const MENTOR_GAP = 15;
 

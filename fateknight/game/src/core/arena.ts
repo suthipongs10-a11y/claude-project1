@@ -264,7 +264,9 @@ export function arenaName(seed: string): string {
 // ------------------------------------------------------------------ generated teams
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 /** generated team's level at a rating */
-export const botLevel = (rating: number) => clamp(Math.round(ARENA.bots.level0 + (rating - 1000) / ARENA.bots.levelPer), 1, LEVEL_CAP);
+/** generated teams stop at Lv.100 (the PvP tuning tables end there) even though knights can reach LEVEL_CAP */
+export const BOT_LEVEL_MAX = 100;
+export const botLevel = (rating: number) => clamp(Math.round(ARENA.bots.level0 + (rating - 1000) / ARENA.bots.levelPer), 1, Math.min(BOT_LEVEL_MAX, LEVEL_CAP));
 
 /**
  * A generated defence team for `key` at `rating`: deterministic (same key + rating = same team), scaled by rating

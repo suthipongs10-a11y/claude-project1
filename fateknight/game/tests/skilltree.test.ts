@@ -370,6 +370,13 @@ describe('Skill tree: profile', () => {
     expect(old.roster[0].sk).toEqual({ s: { lv: 5, b5: 'B' }, u: { lv: 2 } });
   });
 
+  it('skill upgrade gold prices (gold sink): 2000 / 6000 / 18000 / 50000, materials unchanged', () => {
+    expect([2, 3, 4, 5].map(l => SKILL_COST[l].gold)).toEqual([2000, 6000, 18000, 50000]);
+    expect([2, 3, 4, 5].map(l => SKILL_COST[l].fateStones)).toEqual([1, 2, 3, undefined]);
+    expect([2, 3, 4, 5].map(l => SKILL_COST[l].bossCore)).toEqual([undefined, undefined, 1, 2]);
+    expect(SKILL_COST[5].familyStone).toBe(1);
+  });
+
   it('upgrade costs, the branch gate at Lv3 / Lv5, reset (first free, then gold, levels kept), no changes mid-run', () => {
     const p = rich();
     const k = toRec(p, rollKnight(new Rng(seedState('up')), 'K003', 'up1', 1, 5));
