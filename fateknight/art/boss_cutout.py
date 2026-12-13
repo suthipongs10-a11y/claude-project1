@@ -259,7 +259,7 @@ def _mode_filter(idx: np.ndarray, sil: np.ndarray, passes: int = 2) -> np.ndarra
     return idx
 
 
-def pixelize(rgb: np.ndarray, mask: np.ndarray, flip: bool):
+def pixelize(rgb: np.ndarray, mask: np.ndarray, flip: bool, outline: bool = True):
     """painted cut-out -> pixel sprite (H, W, 4) uint8 with binary alpha, outline included"""
     if flip:
         rgb, mask = rgb[:, ::-1], mask[:, ::-1]
@@ -289,7 +289,7 @@ def pixelize(rgb: np.ndarray, mask: np.ndarray, flip: bool):
     out = np.zeros((th, tw, 4), np.uint8)
     out[..., :3] = np.where(sil[..., None], q, 0).astype(np.uint8)
     out[..., 3] = sil * 255
-    return add_outline(out)
+    return add_outline(out) if outline else out
 
 
 def _nb4(m: np.ndarray) -> np.ndarray:
@@ -414,10 +414,12 @@ def _smooth(x, lo, hi):
     return t * t * (3 - 2 * t)
 
 
-def render(sp: np.ndarray, p: dict, sc: float, canvas: tuple[int, int], pivot: tuple[int, int], beast: bool, split: float) -> np.ndarray:
+def render(sp: np.ndarray, p: dict, sc: float, canvas: tuple[int, int], pivot: tuple[int, int], beast: bool, split: float,
+           fig: tuple[int, int] | None = None) -> np.ndarray:
     """one frame: the sprite transformed by `p`, drawn on a (ch, cw) canvas with the feet at `pivot`. Inverse mapping with
     nearest sampling (hard pixels, no resampling blur); the feet row stays on the pivot line."""
-    H, W = sp.shape[:2]
+    AH, AW = sp.shape[:2]
+    H, W = fig or (AH, AW)        # the figure's own size drives the bend; `sp` may carry empty margins (art/boss_puppet.py)
     ch, cw = canvas
     px, py = pivot
     Y, X = np.mgrid[0:ch, 0:cw].astype(np.float32)
@@ -438,9 +440,9 @@ def render(sp: np.ndarray, p: dict, sc: float, canvas: tuple[int, int], pivot: t
     hs = split * H
     v = np.where(v <= hs, v, hs + (v - hs) / sy)
     u = u / sx
-    col = np.rint(u + (W - 1) / 2).astype(np.int64)
-    row = np.rint((H - 1) - v).astype(np.int64)
-    ok = (col >= 0) & (col < W) & (row >= 0) & (row < H)
+    col = np.rint(u + (AW - 1) / 2).astype(np.int64)
+    row = np.rint((AH - 1) - v).astype(np.int64)
+    ok = (col >= 0) & (col < AW) & (row >= 0) & (row < AH)
     if p.get('sink'):
         ok &= (Y <= py)
     out = np.zeros((ch, cw, 4), np.uint8)
@@ -474,6 +476,12 @@ def build_frames(sp: np.ndarray, beast: bool):
         ps = frames_for(name, beast)
         assert len(ps) == n, name
         raw[name] = [render(sp, p, sc, (ch, cw), pivot, beast, split) for p in ps]
+    return pack_cells(raw, pivot)
+
+
+def pack_cells(raw: dict, pivot: tuple[int, int]):
+    """frames drawn on one big canvas -> the same frames cut to the smallest common square cell, (cell, pivot)"""
+    ch, cw = next(iter(raw.values()))[0].shape[:2]
     # union box of everything drawn, relative to the pivot
     acc = np.zeros((ch, cw), bool)
     for fs in raw.values():

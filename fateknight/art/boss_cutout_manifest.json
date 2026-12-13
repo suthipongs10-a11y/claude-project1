@@ -3,7 +3,7 @@
   "file": "sprites/b_new01.webp",
   "cell": 216,
   "pivot": [
-   131,
+   125,
    204
   ],
   "anims": {
@@ -111,10 +111,10 @@
  },
  "b_new02": {
   "file": "sprites/b_new02.webp",
-  "cell": 256,
+  "cell": 240,
   "pivot": [
-   146,
-   244
+   132,
+   228
   ],
   "anims": {
    "idle": {
@@ -223,7 +223,7 @@
   "file": "sprites/b_new03.webp",
   "cell": 216,
   "pivot": [
-   120,
+   99,
    204
   ],
   "anims": {
@@ -333,7 +333,7 @@
   "file": "sprites/b_new04.webp",
   "cell": 264,
   "pivot": [
-   142,
+   116,
    252
   ],
   "anims": {
@@ -441,10 +441,10 @@
  },
  "b_new05": {
   "file": "sprites/b_new05.webp",
-  "cell": 216,
+  "cell": 272,
   "pivot": [
-   114,
-   204
+   128,
+   260
   ],
   "anims": {
    "idle": {
@@ -553,7 +553,7 @@
   "file": "sprites/b_new06.webp",
   "cell": 216,
   "pivot": [
-   124,
+   120,
    204
   ],
   "anims": {
@@ -661,10 +661,10 @@
  },
  "b_new07": {
   "file": "sprites/b_new07.webp",
-  "cell": 232,
+  "cell": 216,
   "pivot": [
-   130,
-   220
+   120,
+   204
   ],
   "anims": {
    "idle": {
@@ -773,7 +773,7 @@
   "file": "sprites/b_new08.webp",
   "cell": 216,
   "pivot": [
-   116,
+   94,
    204
   ],
   "anims": {
@@ -883,7 +883,7 @@
   "file": "sprites/b_new09.webp",
   "cell": 256,
   "pivot": [
-   127,
+   126,
    244
   ],
   "anims": {
@@ -991,10 +991,10 @@
  },
  "b_new10": {
   "file": "sprites/b_new10.webp",
-  "cell": 216,
+  "cell": 248,
   "pivot": [
-   120,
-   204
+   132,
+   236
   ],
   "anims": {
    "idle": {
@@ -1101,226 +1101,6 @@
  },
  "b_new11": {
   "file": "sprites/b_new11.webp",
-  "cell": 224,
-  "pivot": [
-   134,
-   212
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 67.0,
-    "plant": [
-     0,
-     2,
-     4,
-     6
-    ],
-    "hz": [
-     0.7,
-     1.0
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 5,
-    "fps": 10,
-    "contact": 1
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
-   },
-   "cast": {
-    "row": 8,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "ult": {
-    "row": 9,
-    "frames": 6,
-    "fps": 8
-   },
-   "victory": {
-    "row": 10,
-    "frames": 4,
-    "fps": 6
-   },
-   "stomp": {
-    "row": 11,
-    "frames": 7,
-    "fps": 10,
-    "contact": 3
-   },
-   "roar": {
-    "row": 12,
-    "frames": 6,
-    "fps": 10,
-    "contact": 3
-   },
-   "howl": {
-    "row": 13,
-    "frames": 6,
-    "fps": 10,
-    "contact": 2
-   },
-   "charge": {
-    "row": 14,
-    "frames": 4,
-    "fps": 10
-   }
-  },
-  "faces": {}
- },
- "b_new12": {
-  "file": "sprites/b_new12.webp",
-  "cell": 256,
-  "pivot": [
-   142,
-   244
-  ],
-  "anims": {
-   "idle": {
-    "row": 0,
-    "frames": 6,
-    "fps": 6
-   },
-   "walk": {
-    "row": 1,
-    "frames": 8,
-    "fps": 12,
-    "stride": 67.0,
-    "plant": [
-     0,
-     2,
-     4,
-     6
-    ],
-    "hz": [
-     0.7,
-     1.0
-    ]
-   },
-   "attack": {
-    "row": 2,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "hit": {
-    "row": 3,
-    "frames": 4,
-    "fps": 12
-   },
-   "guard": {
-    "row": 4,
-    "frames": 5,
-    "fps": 10,
-    "contact": 1
-   },
-   "death": {
-    "row": 5,
-    "frames": 6,
-    "fps": 8
-   },
-   "attack2": {
-    "row": 6,
-    "frames": 6,
-    "fps": 12,
-    "contact": 2
-   },
-   "skill": {
-    "row": 7,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4,
-    "air": [
-     1,
-     2,
-     3
-    ]
-   },
-   "cast": {
-    "row": 8,
-    "frames": 8,
-    "fps": 12,
-    "contact": 4
-   },
-   "ult": {
-    "row": 9,
-    "frames": 6,
-    "fps": 8
-   },
-   "victory": {
-    "row": 10,
-    "frames": 4,
-    "fps": 6
-   },
-   "stomp": {
-    "row": 11,
-    "frames": 7,
-    "fps": 10,
-    "contact": 3
-   },
-   "roar": {
-    "row": 12,
-    "frames": 6,
-    "fps": 10,
-    "contact": 3
-   },
-   "howl": {
-    "row": 13,
-    "frames": 6,
-    "fps": 10,
-    "contact": 2
-   },
-   "charge": {
-    "row": 14,
-    "frames": 4,
-    "fps": 10
-   }
-  },
-  "faces": {}
- },
- "b_new13": {
-  "file": "sprites/b_new13.webp",
   "cell": 216,
   "pivot": [
    122,
@@ -1429,12 +1209,232 @@
   },
   "faces": {}
  },
+ "b_new12": {
+  "file": "sprites/b_new12.webp",
+  "cell": 240,
+  "pivot": [
+   131,
+   228
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {}
+ },
+ "b_new13": {
+  "file": "sprites/b_new13.webp",
+  "cell": 216,
+  "pivot": [
+   118,
+   204
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {}
+ },
  "b_new14": {
   "file": "sprites/b_new14.webp",
-  "cell": 224,
+  "cell": 240,
   "pivot": [
-   113,
-   212
+   94,
+   228
   ],
   "anims": {
    "idle": {
@@ -1543,7 +1543,7 @@
   "file": "sprites/b_new15.webp",
   "cell": 216,
   "pivot": [
-   108,
+   113,
    204
   ],
   "anims": {
@@ -1653,7 +1653,7 @@
   "file": "sprites/b_new16.webp",
   "cell": 216,
   "pivot": [
-   136,
+   128,
    204
   ],
   "anims": {
@@ -1761,10 +1761,10 @@
  },
  "b_new17": {
   "file": "sprites/b_new17.webp",
-  "cell": 264,
+  "cell": 240,
   "pivot": [
-   144,
-   252
+   131,
+   228
   ],
   "anims": {
    "idle": {
@@ -1871,10 +1871,10 @@
  },
  "b_new18": {
   "file": "sprites/b_new18.webp",
-  "cell": 224,
+  "cell": 216,
   "pivot": [
-   126,
-   212
+   88,
+   204
   ],
   "anims": {
    "idle": {
@@ -1983,7 +1983,7 @@
   "file": "sprites/b_new19.webp",
   "cell": 224,
   "pivot": [
-   123,
+   112,
    212
   ],
   "anims": {
@@ -2093,7 +2093,7 @@
   "file": "sprites/b_new20.webp",
   "cell": 216,
   "pivot": [
-   120,
+   115,
    204
   ],
   "anims": {
