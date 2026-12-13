@@ -384,6 +384,10 @@ export class App {
     const need = [...[...(d.party ?? []), ...(d.state?.units ?? [])].map(u => u.sprite), ...(d.sheets ?? [])];
     // the creatures and legends the fight's summoners can call (loaded with the fight, scenes/Creatures.ts)
     if (d.state?.units) need.push(...creatureSheets(d.state.units as Unit[]));
+    // a quest's later waves walk in mid-fight (core/questBattle.ts): their sheets must be in memory by then,
+    // or the newcomers are drawn as the engine's missing-texture box
+    const waves = (d.state as { quest?: { spec?: { waves?: (string | null)[][] } } } | undefined)?.quest?.spec?.waves;
+    for (const id of waves?.flat() ?? []) { const s = id ? ENEMIES[id]?.sprite : undefined; if (s) need.push(s); }
     // the iso arena draws units from the front and from behind (facing sheets, scenes/sheets.ts)
     if (key === 'iso') for (const k of [...need]) need.push(`${k}@f`, `${k}@b`);
     const seq = ++this.sceneSeq;
