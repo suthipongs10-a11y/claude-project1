@@ -1168,7 +1168,7 @@ export class BattleScene extends Phaser.Scene {
         if (e.absorbed) this.kit.pulse(u.id);
         // steel: a melee blade or shield blow rings on armour and weapons (claws, fangs, spells and arrows do not)
         const steel = !!src && src.unit.melee && !!sk && (sk.fx === 'slash' || sk.fx === 'heavy' || sk.fx === 'shield');
-        if (steel) audio.play('clash', 0, e.absorbed ? 1 : e.crit ? 0.95 : 0.75, sk?.ultimate || e.heavy ? 1 : e.crit ? 0.55 : Math.random() * 0.35);
+        if (steel) audio.play('clash', 0, e.absorbed ? 1 : e.crit ? 0.95 : 0.75, sk?.ultimate || e.heavy ? 1 : e.crit || e.absorbed ? 0.55 : Math.random() * 0.35);
         audio.play(sk?.ultimate ? 'boom' : e.crit ? 'crit' : 'hit', 0, (sk?.ultimate ? 0.8 : e.heavy ? 1 : 0.7) * (steel ? 0.6 : 1));
         this.number(v, e.amount, e.crit ? 'crit' : u.side === 'p' ? 'hurt' : 'white', { big: !!e.heavy || !!sk?.ultimate, dir: dir || (Math.random() < 0.5 ? -1 : 1) });
         if (e.absorbed) this.number(v, e.absorbed, 'white', { tint: 0x7ff3ff, small: true, dir: 0 });

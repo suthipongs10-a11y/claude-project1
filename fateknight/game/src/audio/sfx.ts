@@ -28,6 +28,8 @@ class AudioEngine {
   private musicTimer?: number;
   private step = 0;
   prefs: Prefs = { sfx: 0.7, music: 0.4, muted: false };
+  /** recorded sounds (public/assets/sfx, see CREDITS.md), decoded once; a sound with no recording (or before it is loaded) is synthesised */
+  private rec = new Map<string, AudioBuffer[]>();
 
   constructor() {
     try { Object.assign(this.prefs, JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}')); } catch { /* defaults */ }
@@ -63,7 +65,38 @@ class AudioEngine {
     const wet = ctx.createGain(); wet.gain.value = 0.22;
     this.verb.connect(wet).connect(this.master);
     this.applyPrefs();
+    this.loadRecordings();
     if (this.wanted !== 'off') this.music(this.wanted);
+  }
+
+  private loadRecordings() {
+    const ctx = this.ctx!;
+    for (const [name, n] of Object.entries(RECORDED)) {
+      const list: AudioBuffer[] = [];
+      this.rec.set(name, list);
+      for (let i = 1; i <= n; i++) {
+        void fetch(`/assets/sfx/${name}${i}.mp3`)
+          .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+          .then(b => ctx.decodeAudioData(b))
+          .then(buf => { list.push(buf); })
+          .catch(() => { /* this take stays synthesised */ });
+      }
+    }
+  }
+
+  /** one random take of a recording, a little faster or slower each time so repeats do not sound stamped; false = none loaded */
+  private sample(name: string, t: number, vol: number, rate = 1, verb = 0): boolean {
+    const list = this.rec.get(name);
+    if (!list?.length) return false;
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = list[Math.floor(Math.random() * list.length)];
+    src.playbackRate.value = rate * (0.94 + Math.random() * 0.12);
+    const g = ctx.createGain(); g.gain.value = vol;
+    src.connect(g).connect(this.sfxBus!);
+    if (verb) { const w = ctx.createGain(); w.gain.value = verb; g.connect(w).connect(this.verb!); }
+    src.start(t);
+    return true;
   }
 
   private applyPrefs() {
@@ -154,10 +187,16 @@ class AudioEngine {
     const v = vol;
     switch (id) {
       case 'slash': // the blade through the air: a short whoosh that sweeps up, then down
+        if (this.sample('swish', t, 0.5 * v)) break;
         this.noise(t, 0.11, 0.3 * v, 'bandpass', r(900, 1300), r(3800, 5200), { q: 1.8, a: 0.03 });
         this.noise(t + 0.05, 0.09, 0.16 * v, 'highpass', 5200, 2600, { a: 0.02 });
         break;
       case 'clash': { // steel on steel (p = weight 0..1: a heavier blow rings lower and longer)
+        // recorded: a block, a critical or a heavy blow is blade on blade; a plain cut is the blade biting
+        if (this.sample(p >= 0.5 || Math.random() < 0.35 ? 'clash' : 'blade', t, (0.5 + 0.25 * p) * v, 1 - 0.14 * p, 0.25)) {
+          if (p > 0.5) this.tone('sine', 170, 60, t, 0.12, 0.3 * v);
+          break;
+        }
         // a struck blade is a stiff bar: its overtones are not harmonic, which is what makes it sound like metal and not a note
         const base = r(2300, 3100) * (1 - 0.38 * p), ring = (0.16 + 0.22 * p) * r(0.85, 1.2);
         const bar = [1, 1.47, 2.09, 2.56, 3.39, 4.12];
@@ -174,6 +213,7 @@ class AudioEngine {
         this.tone('sine', 140, 45, t, 0.25, 0.5 * v);
         break;
       case 'bite':
+        if (this.sample('bite', t, 0.6 * v)) break;
         this.noise(t, 0.09, 0.35 * v, 'highpass', 1500, 2500);
         this.tone('sawtooth', 220, 90, t, 0.08, 0.12 * v);
         break;
@@ -438,8 +478,11 @@ class AudioEngine {
   }
 }
 
+/** recordings in public/assets/sfx: name -> number of takes (`<name><1..n>.mp3`); sources and licences in fateknight/CREDITS.md */
+const RECORDED: Record<string, number> = { clash: 10, blade: 10, swish: 13, bite: 3 };
+
 const GAP: Partial<Record<Sfx, number>> = {
-  slash: 0.05, clash: 0.055, hit: 0.045, bite: 0.05, bow: 0.06, magic: 0.08, holy: 0.15, poison: 0.12, heal: 0.12, barrier: 0.15,
+  slash: 0.05, clash: 0.07, hit: 0.045, bite: 0.05, bow: 0.06, magic: 0.08, holy: 0.15, poison: 0.12, heal: 0.12, barrier: 0.15,
   sm_rune: 0.05, sm_flip: 0.025, sm_thunder: 0.08, sm_glint: 0.1,
   miss: 0.08, death: 0.1, boom: 0.12, ultimate: 0.3, telegraph: 0.3, phase: 1, click: 0.03, step: 0.05, crit: 0.06, heavy: 0.07,
 };

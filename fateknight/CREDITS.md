@@ -1,0 +1,14 @@
+# FATEKNIGHT — เครดิตของที่นำมาใช้ / third-party credits
+
+ไฟล์เสียงใน `game/public/assets/sfx/` มาจากชุดเสียงฟรีต่อไปนี้ (ดาวน์โหลด 13 ธ.ค. 2026) ทุกชุดเป็น CC0 1.0 (สาธารณสมบัติ ไม่บังคับให้เครดิต แต่เราให้เครดิตในคู่มือในเกม หัวข้อ "เครดิตเสียง")
+
+| ไฟล์ในเกม | ชุดต้นทาง | ผู้สร้าง | สัญญาอนุญาต | ที่มา |
+|---|---|---|---|---|
+| `clash1..10.mp3` | 20 Sword Sound Effects (Attacks and Clashes) — sword_clash.1..10 | StarNinjas | CC0 1.0 | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes |
+| `blade1..10.mp3` | 20 Sword Sound Effects (Attacks and Clashes) — sword.1..10 | StarNinjas | CC0 1.0 | (หน้าเดียวกัน) |
+| `swish1..13.mp3` | Swishes Sound Pack — swish-1..13 | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack |
+| `bite1..3.mp3` | RPG Sound Pack — NPC/beetle/bite-small*.wav | artisticdude | CC0 1.0 | https://opengameart.org/content/rpg-sound-pack |
+
+การแปลง: ตัดความเงียบหัวท้าย ปรับความดังให้เท่ากัน รวมเป็นโมโน 44.1 kHz แล้วเข้ารหัส MP3 (ffmpeg) ไม่ได้แก้เนื้อเสียง
+
+วิธีเพิ่มเสียงใหม่: ใช้ได้เฉพาะไฟล์ที่สัญญาอนุญาตให้ใช้เชิงพาณิชย์ (CC0 หรือ CC-BY) → วางไฟล์ `<ชื่อ><ลำดับ>.mp3` ใน `game/public/assets/sfx/` → เพิ่มใน `RECORDED` ของ `game/src/audio/sfx.ts` และเรียก `this.sample('<ชื่อ>', ...)` ในเสียงที่ต้องการ → เพิ่มแถวในตารางนี้และในคู่มือ (`game/src/ui/guideUi.ts` หัวข้อ "เครดิตเสียง") ถ้าเป็น CC-BY ต้องใส่ชื่อผู้สร้างตามที่เขากำหนด
