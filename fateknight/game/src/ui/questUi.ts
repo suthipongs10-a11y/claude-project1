@@ -6,7 +6,7 @@
 import './quests.css';
 import { CLASSES } from '../core/data';
 import type { Item } from '../core/items';
-import { FORM_TH, formOf, MISSIONS, MODS, maxTeam, teamBlock, type QuestSpec } from '../core/questBattle';
+import { FORM_TH, formOf, knightBlock, MISSIONS, MODS, maxTeam, type QuestSpec } from '../core/questBattle';
 import { canFight, knight, type KnightRec, type Profile, type Resources, type Result } from '../game/profile';
 import {
   abandonWrit, acceptBlock, acceptWrit, autoQuestTeam, CHESTS, CITY_ACCEPTS, claimChest, claimTask, claimWrit, condLines, foeLines, HELD_CAP,
@@ -213,20 +213,29 @@ function showParty(host: QuestHost, writId: string, hire?: { job: number; pub: P
   if (!q.team.some(Boolean)) q.team = p.formation.map((u, i) => (i === spec.ward?.slot ? null : u));
   if (questBlock(stand, p, w.id, q.team, questNow())) autoQuestTeam(p, w);
   const pick = (slot: number) => {
-    const fit = (k: KnightRec) => teamBlock({ ...spec, cond: { ...spec.cond, maxKnights: undefined } }, [{ classId: k.classId, rarity: k.rarity, level: k.level }]);
+    // why a knight may not go on this writ (the conditions about who may go; the party size is shown apart)
+    const fit = (k: KnightRec) => knightBlock(spec.cond, { classId: k.classId, rarity: k.rarity, level: k.level });
     const list = p.roster.slice().sort((a, b) => +!!fit(a) - +!!fit(b) || b.level - a.level || b.rarity - a.rarity);
+    const okN = list.filter(k => canFight(k) && !fit(k)).length;
     host.openModal(() => K.h('div', {},
       K.h('h2', {}, `ตำแหน่ง ${slot + 1} ${slot < 2 ? '(แนวหน้า)' : '(แนวหลัง)'}`),
+      condLines(spec.cond).length ? K.h('div.q-pickconds', {}, K.h('div.q-conds', {}, ...condLines(spec.cond).map(c => K.h('span.q-cond', {}, '⚑ ', c))),
+        K.h('div.dim', {}, `อัศวินที่เข้าเงื่อนไขและพร้อมรบ ${okN}/${list.length} คน • คนที่ไม่เข้าเงื่อนไขเป็นสีเทา กดเลือกไม่ได้`)) : null,
       K.h('div.grid', {},
         K.h('div.card.empty', { onclick: () => { q.team[slot] = null; showParty(host, writId, hire); } }, '— ว่าง —'),
-        ...list.map(k => host.knightCard(k, () => {
-          const bad = !canFight(k) ? 'บาดเจ็บสาหัส ต้องรักษาก่อน' : fit(k);
-          if (bad) return host.toast(bad, true);
-          const prev = q.team.indexOf(k.uuid);
-          if (prev >= 0) q.team[prev] = q.team[slot];
-          q.team[slot] = k.uuid;
-          showParty(host, writId, hire);
-        }, fit(k) ? K.h('div.red', {}, fit(k)!) : null)))));
+        ...list.map(k => {
+          const why = fit(k);
+          const el = host.knightCard(k, () => {
+            const bad = why ?? (!canFight(k) ? 'บาดเจ็บสาหัส ต้องรักษาก่อน' : undefined);
+            if (bad) return host.toast(bad, true);
+            const prev = q.team.indexOf(k.uuid);
+            if (prev >= 0) q.team[prev] = q.team[slot];
+            q.team[slot] = k.uuid;
+            showParty(host, writId, hire);
+          }, why ? K.h('div.red.q-why', {}, '✖ ', why) : null);
+          if (why) el.classList.add('q-blocked');
+          return el;
+        }))));
   };
   const slot = (i: number) => {
     if (spec.ward?.slot === i) return K.h('div.card.q-wardslot', {}, K.h('div', {}, '⛨ ', K.h('b', {}, spec.ward.name)), K.h('div.dim', {}, spec.ward.fights ? 'ผู้ร่วมทาง (สู้ด้วย)' : 'ไม่สู้ — ต้องปกป้อง'));

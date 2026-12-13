@@ -26,7 +26,7 @@ import { Rng, seedState } from '../src/core/rng';
 import { applySynergies } from '../src/core/synergy';
 import * as ITEMS from '../src/core/items';
 import { bandOf, checkPowers, sidePower } from '../src/core/powerCheck';
-import { createQuestBattle, isFieldQuest, isHealer, maxTeam, questSimulate, type MissionType, type QuestSpec } from '../src/core/questBattle';
+import { createQuestBattle, isFieldQuest, knightBlock, maxTeam, questSimulate, type MissionType, type QuestSpec } from '../src/core/questBattle';
 import { ESCORT, escortFoePower, cartLeft } from '../src/core/field/escort';
 import { genSpec, GUARD_RANK_MUL, RANKS, RANK_MUL, TYPE_MUL } from '../src/game/quests';
 import { questStateCheck } from '../src/game/powerGate';
@@ -65,7 +65,7 @@ function gearUp(b: ReturnType<typeof emptyBonus>, classId: string, q: number, pl
 /** a party that obeys the writ's team rules: natural mix at `level` (rank runs), or any strength (band runs) */
 function partyFor(spec: QuestSpec, j: Job, r: Rng): PartyMember[] {
   const c = spec.cond;
-  let pool = SUMMON_POOL.filter(id => (!c.families || c.families.includes(CLASSES[id].family)) && (!c.noHealer || !isHealer(id)));
+  let pool = SUMMON_POOL.filter(id => !knightBlock(c, { classId: id, rarity: 0, level: 1 }));
   if (!pool.length) pool = SUMMON_POOL;
   const n = maxTeam(spec);
   const ids = Array.from({ length: n }, () => r.pick(pool));

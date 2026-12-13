@@ -77,6 +77,9 @@
 .q-mod i { font-style: normal; color: #ff9a6a; width: 14px; text-align: center; }
 .q-mod b { white-space: nowrap; color: #ffb48a; }
 .q-conds { display: flex; flex-wrap: wrap; gap: 4px; }
+.q-pickconds { margin: 4px 0 8px; }
+.card.q-blocked { opacity: .45; filter: grayscale(.85); cursor: not-allowed; }
+.card.q-blocked .q-why { font-weight: 600; }
 .q-cond { padding: 2px 8px; border-radius: 10px; background: #1a2c4a; color: #cfe4ff; font-size: 12.5px; }
 .q-meta { font-size: 11.5px; }
 /* the battle form of a writ: แบบแถว (lane) / แบบลาน (iso field) */

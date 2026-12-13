@@ -63,7 +63,10 @@ export function brawlPinRuns(): Record<string, string> {
 /** taken from the code as it was before the free-for-all (commit 06339d4). Re-pinned on purpose with the summoner
  *  creatures (docs/SUMMON_BEASTS_TH.md): only tourney-1300-1250, the one match with a summoner knight, moved */
 const PINNED: Record<string, string> = {
-  'escort-convoy-0': 'win/6398/babbd53a', 'escort-convoy-3': 'loss/5471/1872d36a', 'escort-hold-0': 'win/4357/2c0d339', 'escort-hold-3': 'loss/5623/96347fb8',
+  'escort-convoy-0': 'win/6398/babbd53a', 'escort-convoy-3': 'loss/5227/e4ca1a1d', 'escort-hold-0': 'win/4357/2c0d339', 'escort-hold-3': 'loss/5623/b7cbcf15',
+  // escort-convoy-3 / escort-hold-3 re-pinned for the harder quest team conditions (HANDOFF_TH 9.9): their rank-A specs
+  // got other conditions (convoy: dropped noDeaths, gained 'attackers only', foes no longer weakened; hold: a fixed level 18).
+  // The same code fed the old specs reproduces the old digests byte for byte; the rank-D escorts and everything else did not move
   // re-pinned with the PvP balance rules (docs/BALANCE_RULES_TH.md) and again with round 2 (family tools, spell riders,
   // per-class PvP tuning): only the PvP / spar fights moved. Round 6 (front-liner penetration cap): tourney-1300-1250
   // moved (still a win). Skill trees for all 18 families: arena bots of level 12+ carry skill levels and picks

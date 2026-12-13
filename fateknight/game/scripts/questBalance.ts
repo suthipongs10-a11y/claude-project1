@@ -19,12 +19,12 @@ import { rollKnight } from '../src/core/knight';
 import { RARITY_ODDS, SUMMON_POOL } from '../src/core/meta';
 import { Rng, seedState } from '../src/core/rng';
 import { applySynergies } from '../src/core/synergy';
-import { createQuestBattle, isHealer, maxTeam, questSimulate, type MissionType } from '../src/core/questBattle';
+import { createQuestBattle, knightBlock, maxTeam, questSimulate, type MissionType } from '../src/core/questBattle';
 import { DROP_FLOOR, genSpec, RANK_MUL, RANKS, TYPE_MUL, type Rank } from '../src/game/quests';
 
 const TYPES: MissionType[] = ['hunt', 'boss', 'escort', 'hold', 'restrict', 'twin', 'duel', 'ritual', 'cart'];
 interface Job { floor: number; level: number; rank: number; type: MissionType; seed: string; sets: string[] }
-interface Res { win: boolean; time: number; why: string }
+interface Res { win: boolean; time: number; why: string; conds: string[]; nopool?: boolean }
 
 function natRarity(r: Rng): number {
   let x = r.next() * 100;
@@ -47,8 +47,9 @@ function run(j: Job): Res {
   const fams = [...new Set(SUMMON_POOL.map(c => CLASSES[c].family))];
   const { spec } = genSpec(r, { seed: j.seed, floor: j.floor, families: fams }, j.type, j.rank, j.rank >= 3);
   const c = spec.cond;
-  let pool = SUMMON_POOL.filter(id => (!c.families || c.families.includes(CLASSES[id].family)) && (!c.noHealer || !isHealer(id)));
-  if (!pool.length) pool = SUMMON_POOL;
+  let pool = SUMMON_POOL.filter(id => !knightBlock(c, { classId: id, rarity: 0, level: 1 }));
+  const nopool = !pool.length;
+  if (nopool) pool = SUMMON_POOL;
   const n = maxTeam(spec);
   const ids = Array.from({ length: n }, () => r.pick(pool));
   const melee = ids.filter(id => CLASSES[id].range === 'melee'), ranged = ids.filter(id => CLASSES[id].range !== 'melee');
@@ -68,7 +69,7 @@ function run(j: Job): Res {
   for (const m of party) applySynergies(m.bonus!, cls);
   const s = createQuestBattle(spec, party, j.seed);
   questSimulate(s);
-  return { win: !!s.quest.done?.won, time: s.time, why: s.quest.done?.why ?? '' };
+  return { win: !!s.quest.done?.won, time: s.time, why: s.quest.done?.why ?? '', conds: Object.keys(spec.cond), nopool };
 }
 
 async function runAll(jobs: Job[]): Promise<Res[]> {
@@ -117,6 +118,11 @@ async function main() {
   console.log('\nwin % per rank (all types)      ' + RANKS.join('     '));
   for (const floor of floors) console.log(`floor ${String(floor).padEnd(3)}                    ${RANKS.map((_, ri) => String(pct(by(j => regular(j) && j.floor === floor && j.rank === ri))).padStart(3) + '%').join('  ')}`);
   console.log(`all floors                   ${RANKS.map((_, ri) => String(pct(by(j => regular(j) && j.rank === ri))).padStart(3) + '%').join('  ')}`);
+  const regs = (ri: number) => by(j => regular(j) && j.rank === ri);
+  console.log('conditions per writ        ' + RANKS.map((_, ri) => (regs(ri).reduce((a, x) => a + x.conds.length, 0) / Math.max(1, regs(ri).length)).toFixed(2).padStart(5)).join(' '));
+  const kinds = new Map<string, number>();
+  for (const x of res) for (const k of x.conds) kinds.set(k, (kinds.get(k) ?? 0) + 1);
+  console.log('condition kinds: ' + [...kinds.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' | ') + `   (parties with no legal class in the summon pool: ${res.filter(x => x.nopool).length})`);
   console.log('\nwin % per type x rank (all floors)');
   for (const t of TYPES) console.log(`${t.padEnd(9)} ${RANKS.map((_, ri) => String(pct(by(j => regular(j) && j.type === t && j.rank === ri))).padStart(4)).join(' ')}   avg ${Math.round(by(j => regular(j) && j.type === t).reduce((a, x) => a + x.time, 0) / Math.max(1, by(j => regular(j) && j.type === t).length))} s`);
   if (drop) {
