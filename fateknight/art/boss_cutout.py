@@ -43,8 +43,8 @@ MANIFEST = os.path.join(HERE, 'boss_cutout_manifest.json')
 DEFAULT_PREVIEW = '/tmp/claude-0/s/541197090187/scratchpad/newboss'
 
 # figures painted facing left (1-based, per sheet file stem); the engine's sprites all face right
-FLIPS = {'sheet01': [2, 7], 'sheet02': [2, 7]}
-BEASTS = {'sheet01': [2, 9], 'sheet02': [2, 7]}
+FLIPS = {'sheet01': [2, 7], 'sheet02': [2, 7], 'sheet03': [7]}
+BEASTS = {'sheet01': [2, 9], 'sheet02': [2, 7], 'sheet03': [2, 7, 9]}
 
 
 # ------------------------------------------------------------------------------------------------ labelling
