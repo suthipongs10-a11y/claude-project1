@@ -22,7 +22,10 @@
  *           Lv1 (paired time-to-kill over seeds both won), the win-rate change and the knight's own output change;
  *           plus the staged-preview numbers (damage + heal + barrier of one skill cast and one ultimate cast, Lv5
  *           combo ÷ Lv1). The first 60 knights give the yardstick (distribution of each knight's best combo); a
- *           combination of a later knight is flagged when it is beyond the yardstick's maximum.
+ *           combination of a later knight is flagged when it is beyond the yardstick's maximum. Also per node
+ *           the pair gap (mean speed-up of the builds taking A minus those taking B), flagged past the first 60's
+ *           largest gap. With 6 seeds a build's speed-up carries several points of noise (a knight's Lv5 with no
+ *           pick already spans -7% … +14% over the first 60): re-run flagged knights with --only and --seeds 24.
  */
 import { writeFileSync } from 'node:fs';
 import { applySkillNow } from '../src/core/battle';
@@ -202,7 +205,9 @@ async function yard(ids: string[]) {
         const own = mean(c.map(x => x.own)) / Math.max(1e-9, mean(l1.map(x => x.own))) - 1;
         const dWin = mean(c.map(x => (x.win ? 1 : 0))) - mean(l1.map(x => (x.win ? 1 : 0)));
         const p = prog(code);
-        const pv = (previewValue(id, p, 'skill') + previewValue(id, p, 'ult')) / Math.max(1e-9, pv1) - 1;
+        // a kit whose casts deal / heal / shield almost nothing at Lv1 (a minion call, a pure self-guard) has no
+        // meaningful preview ratio
+        const pv = pv1 < 50 ? NaN : (previewValue(id, p, 'skill') + previewValue(id, p, 'ult')) / pv1 - 1;
         rows.push({ id, fk, code, speed, dWin, own, pv });
       }
     }
@@ -232,6 +237,18 @@ async function yard(ids: string[]) {
       if (Number.isFinite(v) && (v > hi || v < lo)) flags.push(`${r.id} ${r.fk} ${r.code} ${m} ${pc(v)} (K001–K060 range ${pc(lo)} … ${pc(hi)})`);
     }
   }
+  // pair balance: per node, the mean speed-up of the builds taking A minus those taking B (same other picks
+  // averaged in); a pair far apart has one branch that is simply better
+  const gaps: { id: string; fk: string; node: string; gap: number }[] = [];
+  for (const id of ids) for (const [fk] of FIGHTS) ['s3', 's5', 'u3', 'u5'].forEach((node, n) => {
+    const rr = rows.filter(r => r.id === id && r.fk === fk && r.code !== 'L5' && Number.isFinite(r.speed));
+    const a = rr.filter(r => r.code[n] === 'A').map(r => r.speed), b = rr.filter(r => r.code[n] === 'B').map(r => r.speed);
+    if (a.length && b.length) gaps.push({ id, fk, node, gap: mean(a) - mean(b) });
+  });
+  const gOld = gaps.filter(g => g.id <= 'K060').map(g => Math.abs(g.gap)), gNew = gaps.filter(g => g.id > 'K060').map(g => Math.abs(g.gap));
+  console.log(`\n### node pair gap |speed-up of A builds − B builds|\n- K001–K060 (${gOld.length}): ${stat(gOld)}\n- K061+ (${gNew.length}): ${stat(gNew)}`);
+  const gMax = q(gOld, 1);
+  for (const g of gaps.filter(x => x.id > 'K060' && Number.isFinite(gMax) && Math.abs(x.gap) > gMax)) flags.push(`${g.id} ${g.fk} node ${g.node} pair gap ${pc(g.gap)} (K001–K060 max ${pc(gMax)})`);
   console.log(`\n## flagged builds of K061+ outside the K001–K060 range (${flags.length})\n${flags.map(x => `- ${x}`).join('\n') || '- none'}`);
   // per-knight summary (best / worst combo by team speed-up at each fight)
   console.log('\n## per knight: best combo (speed-up) and range over combos, F10 / F40\n\n| knight | role | F10 best | F10 range | F40 best | F40 range | own range | preview range |\n|---|---|---|---|---|---|---|---|');
@@ -243,7 +260,7 @@ async function yard(ids: string[]) {
       return `${best.code} ${pc(best.speed)} | ${pc(Math.min(...sp))} … ${pc(Math.max(...sp))}`;
     };
     const rr = rows.filter(r => r.id === id && r.code !== 'L5');
-    console.log(`| ${id} | ${CLASSES[id].role} | ${part('F10')} | ${part('F40')} | ${pc(Math.min(...rr.map(r => r.own)))} … ${pc(Math.max(...rr.map(r => r.own)))} | ${pc(Math.min(...rr.map(r => r.pv)))} … ${pc(Math.max(...rr.map(r => r.pv)))} |`);
+    console.log(`| ${id} | ${CLASSES[id].role} | ${part('F10')} | ${part('F40')} | ${pc(Math.min(...rr.map(r => r.own)))} … ${pc(Math.max(...rr.map(r => r.own)))} | ${pc(q(rr.map(r => r.pv), 0))} … ${pc(q(rr.map(r => r.pv), 1))} |`);
   }
   const out = arg('out', '');
   if (out) writeFileSync(out, JSON.stringify({ seeds: S, rows, lim }, null, 1));
