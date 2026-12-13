@@ -43,8 +43,8 @@ MANIFEST = os.path.join(HERE, 'boss_cutout_manifest.json')
 DEFAULT_PREVIEW = '/tmp/claude-0/s/541197090187/scratchpad/newboss'
 
 # figures painted facing left (1-based, per sheet file stem); the engine's sprites all face right
-FLIPS = {'sheet01': [2, 7]}
-BEASTS = {'sheet01': [2, 9]}
+FLIPS = {'sheet01': [2, 7], 'sheet02': [2, 7]}
+BEASTS = {'sheet01': [2, 9], 'sheet02': [2, 7]}
 
 
 # ------------------------------------------------------------------------------------------------ labelling
@@ -127,10 +127,28 @@ def split_figures(solid: np.ndarray, expect: int = 10, cols: int = 5):
     """-> list of (x0, y0, x1, y1, mask-crop) in reading order. The `expect` largest components are the figures;
     smaller pieces (a floating weapon head, a stray fringe) join the figure whose box they touch or sit within
     ~24 px of, specks and orphans are dropped."""
-    lab, n = label(solid, conn8=True)
-    areas = np.bincount(lab.ravel())
-    areas[0] = 0
-    order = [int(i) for i in np.argsort(areas)[::-1] if areas[i] > 4000]
+    solid = solid.copy()
+    for _ in range(expect):
+        lab, n = label(solid, conn8=True)
+        areas = np.bincount(lab.ravel())
+        areas[0] = 0
+        order = [int(i) for i in np.argsort(areas)[::-1] if areas[i] > 4000]
+        if len(order) >= expect:
+            break
+        # two neighbours touch (a claw over a foot): cut the widest component at its thinnest column near the middle
+        wide, wi = 0, None
+        for i in order:
+            xs = np.nonzero((lab == i).any(axis=0))[0]
+            if xs.max() - xs.min() > wide:
+                wide, wi = xs.max() - xs.min(), i
+        if wi is None or wide < solid.shape[1] / cols * 1.15:
+            break
+        m = lab == wi
+        xs = np.nonzero(m.any(axis=0))[0]
+        lo, hi = int(xs.min() + wide * 0.3), int(xs.min() + wide * 0.7)
+        cut = lo + int(np.argmin(m[:, lo:hi].sum(axis=0)))
+        solid[:, cut - 1:cut + 2] &= ~m[:, cut - 1:cut + 2]
+        print(f'  split a merged pair at x={cut}')
     big = order[:expect]
     if len(big) < expect:
         print(f'  warning: found {len(big)} figures, expected {expect}')

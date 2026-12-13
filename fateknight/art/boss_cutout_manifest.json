@@ -3328,5 +3328,3335 @@
     }
    }
   }
+ },
+ "b_new11": {
+  "file": "sprites/b_new11.webp",
+  "cell": 224,
+  "pivot": [
+   134,
+   212
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new11.webp",
+    "cell": 224,
+    "pivot": [
+     134,
+     212
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new11_b.webp",
+    "cell": 224,
+    "pivot": [
+     134,
+     212
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_new12": {
+  "file": "sprites/b_new12.webp",
+  "cell": 256,
+  "pivot": [
+   142,
+   244
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new12.webp",
+    "cell": 256,
+    "pivot": [
+     142,
+     244
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new12_b.webp",
+    "cell": 256,
+    "pivot": [
+     142,
+     244
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_new13": {
+  "file": "sprites/b_new13.webp",
+  "cell": 216,
+  "pivot": [
+   122,
+   204
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new13.webp",
+    "cell": 216,
+    "pivot": [
+     122,
+     204
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new13_b.webp",
+    "cell": 216,
+    "pivot": [
+     122,
+     204
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_new14": {
+  "file": "sprites/b_new14.webp",
+  "cell": 224,
+  "pivot": [
+   113,
+   212
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new14.webp",
+    "cell": 224,
+    "pivot": [
+     113,
+     212
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new14_b.webp",
+    "cell": 224,
+    "pivot": [
+     113,
+     212
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_new15": {
+  "file": "sprites/b_new15.webp",
+  "cell": 216,
+  "pivot": [
+   108,
+   204
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new15.webp",
+    "cell": 216,
+    "pivot": [
+     108,
+     204
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new15_b.webp",
+    "cell": 216,
+    "pivot": [
+     108,
+     204
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_new16": {
+  "file": "sprites/b_new16.webp",
+  "cell": 216,
+  "pivot": [
+   136,
+   204
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new16.webp",
+    "cell": 216,
+    "pivot": [
+     136,
+     204
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new16_b.webp",
+    "cell": 216,
+    "pivot": [
+     136,
+     204
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_new17": {
+  "file": "sprites/b_new17.webp",
+  "cell": 264,
+  "pivot": [
+   144,
+   252
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new17.webp",
+    "cell": 264,
+    "pivot": [
+     144,
+     252
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new17_b.webp",
+    "cell": 264,
+    "pivot": [
+     144,
+     252
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_new18": {
+  "file": "sprites/b_new18.webp",
+  "cell": 224,
+  "pivot": [
+   126,
+   212
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new18.webp",
+    "cell": 224,
+    "pivot": [
+     126,
+     212
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new18_b.webp",
+    "cell": 224,
+    "pivot": [
+     126,
+     212
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_new19": {
+  "file": "sprites/b_new19.webp",
+  "cell": 224,
+  "pivot": [
+   123,
+   212
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new19.webp",
+    "cell": 224,
+    "pivot": [
+     123,
+     212
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new19_b.webp",
+    "cell": 224,
+    "pivot": [
+     123,
+     212
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_new20": {
+  "file": "sprites/b_new20.webp",
+  "cell": 216,
+  "pivot": [
+   120,
+   204
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 67.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.7,
+     1.0
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 5,
+    "fps": 10,
+    "contact": 1
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "cast": {
+    "row": 8,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4
+   },
+   "ult": {
+    "row": 9,
+    "frames": 6,
+    "fps": 8
+   },
+   "victory": {
+    "row": 10,
+    "frames": 4,
+    "fps": 6
+   },
+   "stomp": {
+    "row": 11,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "roar": {
+    "row": 12,
+    "frames": 6,
+    "fps": 10,
+    "contact": 3
+   },
+   "howl": {
+    "row": 13,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "charge": {
+    "row": 14,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_new20.webp",
+    "cell": 216,
+    "pivot": [
+     120,
+     204
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_new20_b.webp",
+    "cell": 216,
+    "pivot": [
+     120,
+     204
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 67.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.7,
+       1.0
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "contact": 1
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "cast": {
+      "row": 8,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4
+     },
+     "ult": {
+      "row": 9,
+      "frames": 6,
+      "fps": 8
+     },
+     "victory": {
+      "row": 10,
+      "frames": 4,
+      "fps": 6
+     },
+     "stomp": {
+      "row": 11,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "roar": {
+      "row": 12,
+      "frames": 6,
+      "fps": 10,
+      "contact": 3
+     },
+     "howl": {
+      "row": 13,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "charge": {
+      "row": 14,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
  }
 }
