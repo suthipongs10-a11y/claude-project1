@@ -110,7 +110,8 @@ function confirmSweep(host: HubHost, base: number) {
       K.h('button.primary', { onclick: () => void runSweep(host, base) }, '⟳ เริ่มกวาด'))));
 }
 
-const frame = () => new Promise<void>(r => requestAnimationFrame(() => setTimeout(r, 0)));
+// a hidden tab gets no animation frame: the timer lets the sweep go on there
+const frame = () => new Promise<void>(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 60); });
 
 async function runSweep(host: HubHost, base: number) {
   let n = 0;

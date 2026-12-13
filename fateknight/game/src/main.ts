@@ -10,6 +10,7 @@ import './ui/pwa'; // home-screen app: safe areas, compact landscape layout (aft
 import { bootCloud } from './net';
 import { installErrorBox } from './errorBox';
 import { installArtVer } from './artVer';
+import { keepRunningInBackground } from './background';
 
 installErrorBox();
 installArtVer(); // before any image or texture is requested
@@ -34,6 +35,7 @@ async function start() {
     scene: [BootScene, HubScene, BattleScene, SummonScene, IsoBattleScene],
   });
   (window as unknown as { __fk: Phaser.Game }).__fk = game;
+  keepRunningInBackground(game); // a hidden tab keeps fighting and climbing (src/background.ts)
   game.events.once('assets-ready', () => new App(game).start());
 }
 
