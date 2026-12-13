@@ -7,6 +7,7 @@
  * Every number in the text is read from the game's own constants, so the guide cannot drift from the rules.
  */
 import { ARENA } from '../core/arena';
+import { COLOSSEUM } from '../core/colosseum';
 import { ARCH, CAPS, HEFT, PVP_KIT, PVP_RULES, SPELL_RIDER, STATUS_SEC, PVP_TUNE, PVP_TUNE_LV, PVP_SKILL_GROWTH } from '../core/battle';
 import { PITY_EPIC, PITY_LEGEND, SUMMON_COST } from '../core/meta';
 import { POWER_BANDS } from '../core/powerCheck';
@@ -33,6 +34,8 @@ const HOWTO: { q: string; a: string; go?: Goto }[] = [
     go: { tab: 'quest', target: 'tab-quest', tip: 'แท็บภารกิจ' } },
   { q: 'อารีน่า', a: `เปิดเมื่อผ่านหอคอยชั้น ${ARENA.unlockFloor} • ใช้ตั๋วท้าทีมป้องกันของผู้เล่นอื่น • ไม่มีใครบาดเจ็บหรือตาย`,
     go: { tab: 'arena', target: 'tab-arena', tip: 'แท็บอารีน่า' } },
+  { q: 'สนามโคลอสเซียม', a: `อารีน่า > สนามโคลอสเซียม: ส่งอัศวิน 1 คนลงสนามพร้อมนักสู้อีก ${COLOSSEUM.size - 1} คน สู้บอสสุดโหดตัวเดียว • ค่าเข้าเป็น Gold = ${COLOSSEUM.fee} เท่าของทองหนึ่งการรบที่ชั้นสูงสุดของคุณ (ดูตัวเลขจริงในหน้าสนาม) วันละ ${COLOSSEUM.perDay} ครั้ง ไม่ใช้ตั๋วอารีน่า • ใครยังยืนอยู่ตอนจบ (บอสตายหรือหมด ${COLOSSEUM.fight.limit} วินาที) คือผู้รอด • รางวัลตายตัวตามผล ไม่มีเดิมพันหรือสุ่ม • ล้มแล้วบาดเจ็บ ไม่ตายถาวร`,
+    go: { tab: 'arena', target: 'tab-arena', tip: 'แท็บอารีน่า > สนามโคลอสเซียม' } },
   { q: 'กระดานอันดับหอคอย', a: 'ปุ่ม 🏆 ด้านบน: อันดับชั้นสูงสุด (ออนไลน์นับเฉพาะชั้นที่ชนะบนเซิร์ฟเวอร์ ออฟไลน์เป็นตัวอย่างจำลอง)',
     go: { target: 'board', tip: 'เปิดกระดานอันดับ' } },
   { q: 'แชทโลก', a: 'ปุ่มแชทมุมจอ: ใช้ได้เมื่อเชื่อมต่อเซิร์ฟเวอร์ • ส่งข้อความได้เมื่อผ่านชั้น 5', go: { target: 'chat', tip: 'เปิด/ปิดแชท' } },

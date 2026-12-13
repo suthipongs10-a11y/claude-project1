@@ -18,6 +18,7 @@ import { ARENA_COMMANDS } from './arena.js';
 import { ISO_COMMANDS } from './isoArena.js';
 import { TOURNEY_COMMANDS } from './tourney.js';
 import { BRAWL_COMMANDS } from './brawl.js';
+import { COLOSSEUM_COMMANDS } from './colosseum.js';
 import { SWEEP_COMMANDS } from './sweep.js';
 import { GUILD_COMMANDS } from './guild.js';
 import { MAIL_COMMANDS } from './mail.js';
@@ -220,6 +221,8 @@ export const COMMANDS: Record<string, CmdDef> = {
   ...TOURNEY_COMMANDS,
   // ศึกตะลุมบอน (src/brawl.ts)
   ...BRAWL_COMMANDS,
+  // สนามโคลอสเซียม (src/colosseum.ts)
+  ...COLOSSEUM_COMMANDS,
   // กวาดชั้น (src/sweep.ts): a whole cleared block, every fight run by the server
   ...SWEEP_COMMANDS,
   // ภาคี and ศึกชิงปราสาท (src/guild.ts)

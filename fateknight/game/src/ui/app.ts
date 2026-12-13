@@ -86,6 +86,8 @@ import { createIsoPvp, ISO_PVP, type IsoMatchInit } from '../core/isoPvp';
 import { isoArenaFightEnded } from './isoArenaUi';
 import { brawlFightEnded } from './brawlUi';
 import { createGrandMelee, GRAND_MELEE, type BrawlMatchInit } from '../core/brawl';
+import { colosseumFightEnded } from './colosseumUi';
+import { bossOf, COLOSSEUM, createColosseum, type ColoMatchInit } from '../core/colosseum';
 import { tourneyWatched, towerFront } from './tourneyUi';
 import { castleFront, guildFightEnded } from './guildUi';
 import { warMatchState, type WarMatchInit } from '../core/guildWar';
@@ -330,7 +332,7 @@ export class App {
   private afterResync() {
     if (!this.root.classList.contains('hidden')) { this.closeModal(); this.render(); return; }
     // a battle screen whose fight the server has already settled (or never had): back to the hub
-    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight && !this.isoPvp && !this.tourneyFight && !this.brawlFight) this.showHub();
+    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight && !this.isoPvp && !this.tourneyFight && !this.brawlFight && !this.coloFight) this.showHub();
   }
 
   toast(msg: string, bad = false) {
@@ -495,6 +497,23 @@ export class App {
     this.root.classList.add('hidden');
     this.switchScene('iso', init);
   }
+  /** สนามโคลอสเซียม: a fight (or a replay) in the iso scene; the fight lives on the screen only, the save
+   *  (offline p.arena.colosseum / the server) keeps the one it came from (ui/colosseumUi.ts) */
+  private coloFight?: { m: ColoMatchInit; replay: boolean; st: FieldState };
+  launchColosseum(m: ColoMatchInit, replay: boolean) {
+    const st = createColosseum(m);
+    this.coloFight = { m, replay, st };
+    const bossName = ENEMIES[bossOf(m.seed)]?.nameTh ?? 'บอส';
+    const init: IsoInit = {
+      state: st, title: COLOSSEUM.th, sub: replay ? `${m.gladiators.length} นักสู้ • ภาพย้อนหลัง` : `${m.gladiators.length} นักสู้ สู้บอสตัวเดียว • ใครยืนอยู่ตอนจบคือผู้รอด`,
+      colo: { gladiators: m.gladiators.map(g => ({ name: g.name, kind: g.kind, power: g.power })), bossName, replay },
+    };
+    this.tab = 'arena';
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('iso', init);
+  }
   /** ศึกชิงปราสาท: a stored battle (replay) or a practice in the iso scene; nothing is reported (ui/guildUi.ts) */
   private guildFight?: { m: WarMatchInit; st: FieldState };
   launchGuildWar(m: WarMatchInit) {
@@ -534,6 +553,14 @@ export class App {
       this.tab = 'arena';
       this.showHub();
       brawlFightEnded(this, f.m, f.replay, f.st);
+      return;
+    }
+    if (this.coloFight) {
+      const f = this.coloFight;
+      this.coloFight = undefined;
+      this.tab = 'arena';
+      this.showHub();
+      colosseumFightEnded(this, f.m, f.replay, f.st);
       return;
     }
     if (this.isoPvp) {

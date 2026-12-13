@@ -17,6 +17,7 @@ import { arenaHousekeeping } from './arena.js';
 import { isoHousekeeping } from './isoArena.js';
 import { tourneyHousekeeping } from './tourney.js';
 import { brawlHousekeeping } from './brawl.js';
+import { colosseumHousekeeping } from './colosseum.js';
 import { guildHousekeeping } from './guild.js';
 import { socialHousekeeping } from './social.js';
 
@@ -67,6 +68,7 @@ if (prune && cfg.ledgerKeepDays > 0) {
     console.log(JSON.stringify({ msg: 'iso arena housekeeping', ...isoHousekeeping(live, Date.now()) }));
     console.log(JSON.stringify({ msg: 'tourney housekeeping', ...tourneyHousekeeping(live, Date.now()) }));
     console.log(JSON.stringify({ msg: 'brawl housekeeping', ...brawlHousekeeping(live, Date.now()) }));
+    console.log(JSON.stringify({ msg: 'colosseum housekeeping', ...colosseumHousekeeping(live, Date.now()) }));
     console.log(JSON.stringify({ msg: 'guild housekeeping', ...guildHousekeeping(live, Date.now()) }));
     // world chat: the newest 500 messages / 7 days, reports 30 days, ended mutes (src/social.ts)
     console.log(JSON.stringify({ msg: 'chat housekeeping', ...socialHousekeeping(live, Date.now()) }));

@@ -25,6 +25,7 @@ import { fmtLeft } from './questUi';
 import { initIsoArenaUi, isoArenaEnter, isoArenaView, type IsoArenaHost } from './isoArenaUi';
 import { initTourneyUi, setOpenTourneyForm, titleFor, tourneyEnter, tourneyView, type TourneyHost } from './tourneyUi';
 import { brawlEnter, brawlView, initBrawlUi, type BrawlHost } from './brawlUi';
+import { colosseumEnter, colosseumView, initColosseumUi, type ColosseumHost } from './colosseumUi';
 import { guildEnter, guildView, initGuildUi, setOpenGuildForm, type GuildHost } from './guildUi';
 
 type Child = Node | string | number | false | null | undefined;
@@ -51,7 +52,7 @@ export interface ArenaHost {
 }
 
 let K: ArenaKit;
-export const initArenaUi = (kit: ArenaKit) => { K = kit; initIsoArenaUi(kit); initTourneyUi(kit); initBrawlUi(kit); initGuildUi(kit); };
+export const initArenaUi = (kit: ArenaKit) => { K = kit; initIsoArenaUi(kit); initTourneyUi(kit); initBrawlUi(kit); initColosseumUi(kit); initGuildUi(kit); };
 const ART = '/ui-art/';
 type Mode = 'home' | 'opps' | 'defence' | 'log' | 'board' | 'shop';
 /** what the screen last heard (refreshed on entering the tab and after every call) */
@@ -60,24 +61,25 @@ const S: {
   busy: boolean; stale: boolean; defSheet?: Sheet;
 } = { mode: 'home', busy: false, stale: true };
 /** entering the tab: fetch everything again */
-export const arenaEnter = () => { S.stale = true; S.mode = 'home'; isoArenaEnter(); tourneyEnter(); brawlEnter(); guildEnter(); };
+export const arenaEnter = () => { S.stale = true; S.mode = 'home'; isoArenaEnter(); tourneyEnter(); brawlEnter(); colosseumEnter(); guildEnter(); };
 
 // ------------------------------------------------------------------ the two forms: lane (the original) and field (ลานประลองกลาดิเอเตอร์, ui/isoArenaUi.ts)
 // the third: งานประลองของราชา (ui/tourneyUi.ts); the fourth: ศึกตะลุมบอน (ui/brawlUi.ts)
-type Form = 'lane' | 'iso' | 'tourney' | 'brawl' | 'guild';
+type Form = 'lane' | 'iso' | 'tourney' | 'brawl' | 'colo' | 'guild';
 const FORM_KEY = 'fk-arena-form';
-let form: Form = (() => { try { const f = localStorage.getItem(FORM_KEY); return f === 'iso' || f === 'tourney' || f === 'brawl' || f === 'guild' ? f : 'lane'; } catch { return 'lane'; } })();
+let form: Form = (() => { try { const f = localStorage.getItem(FORM_KEY); return f === 'iso' || f === 'tourney' || f === 'brawl' || f === 'colo' || f === 'guild' ? f : 'lane'; } catch { return 'lane'; } })();
 export const setArenaForm = (f: Form) => { form = f; try { localStorage.setItem(FORM_KEY, f); } catch { /* private mode */ } };
 setOpenTourneyForm(() => setArenaForm('tourney'));
 setOpenGuildForm(() => setArenaForm('guild'));
 function formSwitch(host: ArenaHost): HTMLElement {
-  const ICON: Record<Form, string> = { lane: 'arena_mode_lane', iso: 'arena_mode_field', tourney: 'arena_mode_tourney', brawl: 'arena_mode_brawl', guild: 'arena_mode_guild' };
+  const ICON: Record<Form, string> = { lane: 'arena_mode_lane', iso: 'arena_mode_field', tourney: 'arena_mode_tourney', brawl: 'arena_mode_brawl', colo: 'arena_mode_colo', guild: 'arena_mode_guild' };
   const b = (f: Form, label: string, sub: string) => K.h('button.ar-form' + (form === f ? '.on' : '') + (hasArt(ICON[f]) ? '.painted' : ''), { onclick: () => { if (form !== f) { setArenaForm(f); arenaEnter(); host.render(); } } },
     hasArt(ICON[f]) ? K.h('img.ar-fi', { src: `/ui-art/${ICON[f]}.webp`, alt: '' }) : null,
     K.h('b', {}, label), K.h('span', {}, sub));
   return K.h('div.ar-forms', {}, b('lane', 'แบบแถว (เดิม)', 'สองแถวปะทะกันด้านข้าง'), b('iso', 'แบบลาน (ใหม่)', 'ลานประลองกลาดิเอเตอร์ เดินอิสระ'),
     b('tourney', (hasArt(ICON.tourney) ? '' : '♛ ') + 'งานประลองของราชา', 'แข่งแพ้คัดออก ชิงฉายาและธงหน้าหอคอย'),
     b('brawl', (hasArt(ICON.brawl) ? '' : '⚔ ') + 'ศึกตะลุมบอน', 'หลายทีมในโคลอสเซียม ทุกทีมเป็นศัตรู'),
+    b('colo', (hasArt(ICON.colo) ? '' : '🦁 ') + 'สนามโคลอสเซียม', 'อัศวินคนเดียว สิบนักสู้ สู้บอสสุดโหด'),
     b('guild', (hasArt(ICON.guild) ? '' : '🏰 ') + 'ภาคี & ศึกชิงปราสาท', 'รวมภาคี สู้ชิงปราสาท พุธ/อาทิตย์ 21:00'));
 }
 export const setArenaMode = (m: Mode) => { S.mode = m; S.stale = true; };
@@ -159,6 +161,7 @@ export function viewArena(host: ArenaHost): HTMLElement {
   if (form === 'iso') return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), isoArenaView(host as IsoArenaHost));
   if (form === 'tourney') return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), tourneyView(host as TourneyHost));
   if (form === 'guild') return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), guildView(host as GuildHost));
+  if (form === 'colo') return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), colosseumView(host as ColosseumHost));
   if (form === 'brawl') return K.h('div.page.arena', {}, K.banner('อารีน่า'), formSwitch(host), brawlView(host as BrawlHost));
   const body = S.mode === 'opps' ? oppsView(host, v) : S.mode === 'defence' ? defenceView(host, v) : S.mode === 'log' ? logView(host)
     : S.mode === 'board' ? boardView(host) : S.mode === 'shop' ? shopView(host, v) : homeView(host, v);

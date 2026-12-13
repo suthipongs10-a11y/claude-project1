@@ -30,6 +30,7 @@ import { addStones, isStoneFamily, seededFamily, stoneName } from './stones';
 import type { IsoSave } from './isoArena';
 import type { TourneySave } from './tourney';
 import type { BrawlSave } from './brawl';
+import type { ColosseumSave } from './colosseum';
 
 // ------------------------------------------------------------------ team helpers (both modes)
 export type Sheet = (string | null)[];
@@ -151,6 +152,8 @@ export interface ArenaSave {
   tourney?: TourneySave;
   /** ศึกตะลุมบอน offline (game/brawl.ts): today's count, the pending brawl, the log */
   brawl?: BrawlSave;
+  /** สนามโคลอสเซียม offline (game/colosseum.ts): today's count, the pending fight, the log */
+  colosseum?: ColosseumSave;
 }
 
 /** FNV-1a over a snapshot (dedup key in `snaps`) */

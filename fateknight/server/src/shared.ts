@@ -19,6 +19,8 @@ export * as GI from '../../game/src/game/isoArena';
 export * as IP from '../../game/src/core/isoPvp';
 export * as GB from '../../game/src/game/brawl';
 export * as BR from '../../game/src/core/brawl';
+export * as GC from '../../game/src/game/colosseum';
+export * as CO from '../../game/src/core/colosseum';
 export * as GT from '../../game/src/game/tourney';
 export * as TN from '../../game/src/core/tourney';
 export * as GW from '../../game/src/core/guildWar';

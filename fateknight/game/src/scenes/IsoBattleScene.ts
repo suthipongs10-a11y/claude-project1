@@ -70,6 +70,8 @@ export interface IsoInit {
     tourney?: { round: string; royal: boolean; final: boolean } };
   /** a brawl (ศึกตะลุมบอน, ui/brawlUi.ts): the teams in the order the fight has them (team 0 = the player's, side 'p') */
   brawl?: { teams: { name: string; kind: 'you' | 'player' | 'bot'; power: number }[]; replay?: boolean };
+  /** the colosseum (สนามโคลอสเซียม, ui/colosseumUi.ts): ten gladiators on side 'p' (g0 = the player's) against one boss; `bossName` for the intro */
+  colo?: { gladiators: { name: string; kind: 'you' | 'player' | 'bot'; power: number }[]; bossName: string; replay?: boolean };
   /** a guild war battle (ui/guildUi.ts): the two alliances, side A = 'p', side B = 'f1'; `mine` = the player's guild */
   guild?: { a: GwSide; b: GwSide; replay?: boolean; practice?: boolean; castle?: boolean };
 }
@@ -218,6 +220,9 @@ export class IsoBattleScene extends Phaser.Scene {
   private pvp = false;
   /** a brawl: each side's colour and team index; the name tags, the standings plate */
   private brawl = false;
+  /** the colosseum: the name tags (one per gladiator, by unit id) */
+  private colo = false;
+  private ctags: { id: string; t: Phaser.GameObjects.Text; y: number }[] = [];
   private bcol = new Map<Side, TeamCol & { ix: number }>();
   /** guild war: the init, the side the player's guild is on (a brawl: 'p') */
   private gw?: NonNullable<IsoInit['guild']>;
@@ -241,6 +246,8 @@ export class IsoBattleScene extends Phaser.Scene {
     this.brawl = (!!data.brawl || !!this.gw) && !!data.state.field.brawl;
     this.mySide = this.gw ? (this.gw.b.mine ? 'f1' : this.gw.a.mine ? 'p' : 'none' as Side) : 'p';
     this.pvp = !!data.pvp || this.brawl;
+    this.colo = !!data.colo && !this.pvp;
+    this.ctags = [];
     this.tug = undefined;
     this.bcol.clear(); this.tags = []; this.stand = undefined; this.ringWarned = false;
     if (this.gw) data.state.field.brawl!.sides.forEach((sd, ix) => this.bcol.set(sd, { ...GW_COLS[ix][0], ix }));
@@ -283,7 +290,7 @@ export class IsoBattleScene extends Phaser.Scene {
     if (this.esc) return this.esc.quest.spec.field?.backdrop === 'gate' ? 'iso_city_square' : 'iso_escort_road';
     const t = this.init0.pvp?.tourney;
     if (t) return t.final ? 'iso_colosseum_final' : 'iso_colosseum_royal';
-    return this.pvp ? 'iso_colosseum_night' : 'iso_trial_hall';
+    return this.pvp || this.colo ? 'iso_colosseum_night' : 'iso_trial_hall';
   }
 
   preload() {
@@ -334,8 +341,8 @@ export class IsoBattleScene extends Phaser.Scene {
     }, 8000);
 
     const cargoId = this.esc?.escort.cargo;
-    this.hud = new BattleHud(this, this.ui, this.st, { title: this.init0.title, sub: this.init0.sub, ...(this.pvp || this.esc ? { safe: true, fallenWord: 'บาดเจ็บ' } : {}),
-      ...(cargoId ? { skip: (u: Unit) => u.id === cargoId } : {}),
+    this.hud = new BattleHud(this, this.ui, this.st, { title: this.init0.title, sub: this.init0.sub, ...(this.pvp || this.esc || this.colo ? { safe: true, fallenWord: 'บาดเจ็บ' } : {}),
+      ...(cargoId ? { skip: (u: Unit) => u.id === cargoId } : this.colo ? { skip: (u: Unit) => u.id !== 'g0' } : {}),
       onPause: () => this.togglePause(), onSpeed: n => this.setSpeed(n) });
     this.buildPlates();
     this.input.keyboard?.on('keydown-SPACE', () => this.togglePause());
@@ -349,6 +356,7 @@ export class IsoBattleScene extends Phaser.Scene {
     audio.music('battle');
     for (const u of this.st.units) if (u.alive) this.view(u);
     this.banner(this.init0.title, this.init0.sub, '#f6dc94');
+    if (this.init0.colo) this.banner(this.init0.colo.bossName, 'บอสสุดโหดถูกปล่อยลงสนาม — ทั้งสิบรวมกันสู้!', '#ff9a8a');
     if (this.esc) this.banner(this.goal(), this.esc.escort.mode === 'convoy' ? 'ศัตรูจะซุ่มโจมตีจากข้างทาง' : `ศัตรูบุก ${this.st.field.waves.length} ระลอก`, '#ffe9a0');
     this.fighting = false;
     this.time.delayedCall(900, () => { this.fighting = true; });
@@ -402,6 +410,7 @@ export class IsoBattleScene extends Phaser.Scene {
         if (this.esc) { this.questResult(); this.time.delayedCall(3400, () => this.leave()); return; }
         if (this.gw) this.gwBanner();
         else if (this.brawl) this.brawlBanner();
+        else if (this.colo) this.coloBanner();
         else if (this.pvp) this.winnerBanner();
         else this.banner(win ? 'ชนะ! เคลียร์ทุกคลื่น' : f.ended === 'time' ? 'หมดเวลา' : 'ทีมล้มทั้งหมด', `ล้มศัตรู ${f.kills}/${f.total} • ${Math.floor(this.st.time)} วินาที`, win ? '#ffe9a0' : '#ff8a8a');
         this.time.delayedCall(this.pvp ? 3200 : 2600, () => this.leave());
@@ -442,7 +451,7 @@ export class IsoBattleScene extends Phaser.Scene {
       return;
     }
     if (this.esc) return this.buildEscortFloor();
-    if (this.pvp) return this.buildColosseum();
+    if (this.pvp || this.colo) return this.buildColosseum();
     const key = 'iso_floor';
     if (!this.textures.exists(key)) {
       const W = 1280, H = 720, k = 2;
@@ -838,7 +847,7 @@ export class IsoBattleScene extends Phaser.Scene {
       bars.fillStyle(fill, 1).fillRect(bx, by, Math.max(pct > 0 ? 0.5 : 0, w * pct), hh);
       if (this.pvp) bars.lineStyle(0.5, this.tlo(v.side), 1).strokeRect(bx - 1, by - 1, w + 2, hh + 2);
       // a brawl: the player's own knights carry a gold chevron over the bar (found at a glance in the crowd)
-      if (this.brawl && (this.gw ? this.squadYou(u) : v.side === 'p') && knight) bars.fillStyle(0xffe080, 1).fillTriangle(x - 2.5, by - 4.5, x + 2.5, by - 4.5, x, by - 1.5).lineStyle(0.5, 0x2a1a06, 1).strokeTriangle(x - 2.5, by - 4.5, x + 2.5, by - 4.5, x, by - 1.5);
+      if (((this.brawl && (this.gw ? this.squadYou(u) : v.side === 'p')) || (this.colo && u.id === 'g0')) && knight) bars.fillStyle(0xffe080, 1).fillTriangle(x - 2.5, by - 4.5, x + 2.5, by - 4.5, x, by - 1.5).lineStyle(0.5, 0x2a1a06, 1).strokeTriangle(x - 2.5, by - 4.5, x + 2.5, by - 4.5, x, by - 1.5);
       if (u.barrier > 0) bars.fillStyle(0x7ff3ff, 1).fillRect(bx, by + hh - 0.5, Math.min(w, w * u.barrier / u.maxHp), 0.5);
       if (v.elite) bars.lineStyle(0.5, 0xffd060, 1).strokeRect(bx - 1, by - 1, w + 2, hh + 2);
       if (knight && u.energy >= 100) bars.fillStyle(0xffd860, 1).fillRect(bx, by + hh + 0.5, w, 0.75);
@@ -925,6 +934,7 @@ export class IsoBattleScene extends Phaser.Scene {
     const now = this.time.now;
     if (this.esc) this.drawRoute(g, now);
     if (this.brawl) this.drawRing(g);
+    if (this.colo) this.drawYou(g, now);
     // ground zones: a foe's are hazards (red rim), a knight's are the team's (gold rim)
     for (const z of this.st.field.zones) this.drawZone(g, z, now);
     for (const u of this.st.units) {
@@ -1185,7 +1195,7 @@ export class IsoBattleScene extends Phaser.Scene {
         if (v?.knight) {
           // PvP: a knight down is injured, not dead; the ring in its team's colour
           if (this.pvp) this.burst('ring', v.x, v.y, this.tc(v.side), 26, 420, 1);
-          this.say(v, 'down', this.pvp && (!this.brawl || v.side === this.mySide) ? 'ล้ม! (บาดเจ็บ)' : 'ล้ม!', this.brawl ? this.tcss(v.side) : this.pvp ? (v.side === 'p' ? '#ffd27a' : '#ff8a96') : '#ff6a6a', !this.brawl || v.side === this.mySide);
+          this.say(v, 'down', (this.pvp && (!this.brawl || v.side === this.mySide)) || (this.colo && v.id === 'g0') ? 'ล้ม! (บาดเจ็บ)' : 'ล้ม!', this.brawl ? this.tcss(v.side) : this.pvp ? (v.side === 'p' ? '#ffd27a' : '#ff8a96') : '#ff6a6a', !this.brawl || v.side === this.mySide);
           audio.play('death');
         }
         if (v?.boss) { this.cameras.main.shake(220, 0.008); audio.play('boom'); }
@@ -1689,6 +1699,7 @@ export class IsoBattleScene extends Phaser.Scene {
   // ------------------------------------------------------------------ plates and banners (UI camera, 1280x720)
   private buildPlates() {
     if (this.gw) return this.buildGwStandings();
+    if (this.colo) return this.buildColoPlates();
     if (this.brawl) return this.buildStandings();
     if (this.pvp) return this.buildTug();
     if (this.esc) return this.buildQuestPlates();
@@ -1705,6 +1716,7 @@ export class IsoBattleScene extends Phaser.Scene {
 
   private updatePlates() {
     if (this.gw) return this.updateGwStandings();
+    if (this.colo) return this.updateColoPlates();
     if (this.brawl) return this.updateStandings();
     if (this.pvp) return this.updateTug();
     if (this.esc) return this.updateQuestPlates();
@@ -1925,8 +1937,92 @@ export class IsoBattleScene extends Phaser.Scene {
   /** the result is already fixed by the seed: run it to the end now and hand over */
   private skip() {
     if (this.leaving) return;
-    if (!this.init0.pvp?.replay && !this.init0.brawl?.replay && !this.init0.guild?.replay && this.st.phase !== 'done') fieldSimulate(this.st, FIELD.limit + 10);
+    if (!this.init0.pvp?.replay && !this.init0.brawl?.replay && !this.init0.guild?.replay && !this.init0.colo?.replay && this.st.phase !== 'done') fieldSimulate(this.st, FIELD.limit + 10);
     this.leave();
+  }
+
+  // ------------------------------------------------------------------ colosseum: name tags, the player's mark, plates, result
+  /** the player's gladiator: a gold ring pulsing under its feet (found at a glance among ten) */
+  private drawYou(g: Phaser.GameObjects.Graphics, now: number) {
+    const u = this.st.units.find(x => x.id === 'g0');
+    const v = u && u.alive ? this.views.get(u.id) : undefined;
+    if (!v) return;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 240);
+    g.lineStyle(1.5, 0x2a1a06, 0.8).strokeEllipse(v.x, v.y, 27, 13.5);
+    g.lineStyle(1.25, 0xffe080, 0.7 + 0.3 * pulse).strokeEllipse(v.x, v.y, 25, 12.5);
+  }
+
+  /** a name tag over every gladiator (the owner's name; the player's gold with a star), the boss plate, the survivors count, the skip button */
+  private buildColoPlates() {
+    const W = this.scale.width, H = this.scale.height, gl = this.init0.colo!.gladiators;
+    this.plate = this.add.graphics();
+    this.ui.add(this.plate);
+    const st = (col: string, size: number) => ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: '700', color: col, stroke: '#04060e', strokeThickness: 4 });
+    gl.forEach((g, i) => {
+      const you = i === 0;
+      const t = this.add.text(0, 0, you ? `★ ${g.name} (คุณ)` : g.name, { ...st(you ? '#ffe080' : g.kind === 'player' ? '#bfe0ff' : '#e6e0d0', you ? 17 : 13), ...(you ? { backgroundColor: '#1a1208d0', padding: { x: 6, y: 2 } } : {}) })
+        .setOrigin(0.5, 1).setVisible(false);
+      this.ui.add(t);
+      this.ctags.push({ id: `g${i}`, t, y: 0 });
+    });
+    this.waveT = this.add.text(22, H - 80, '', st('#f6dc94', 24));
+    this.killT = this.add.text(22, H - 48, '', { fontFamily: FONT, fontSize: '20px', color: '#ece6d6', stroke: '#04060e', strokeThickness: 4 });
+    const label = this.init0.colo!.replay ? '✕ ออกจากภาพย้อนหลัง' : '⏭ ข้ามไปดูผล';
+    const skip = this.add.text(W - 14, 56 + 92, label, { fontFamily: FONT, fontSize: '18px', color: '#f0e6c8', backgroundColor: '#141d38', padding: { x: 10, y: 6 } })
+      .setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    skip.on('pointerdown', () => this.skip());
+    this.ui.add([this.waveT, this.killT, skip]);
+  }
+
+  private updateColoPlates() {
+    const n = this.init0.colo!.gladiators.length;
+    let up = 0;
+    for (const u of this.st.units) if (u.alive && u.side === 'p' && !u.minion) up++;
+    const me = this.st.units.find(u => u.id === 'g0');
+    const wave = `ยังยืนอยู่ ${up} / ${n} • ${Math.floor(this.st.time)} วิ`;
+    if (wave !== this.waveS) { this.waveS = wave; this.waveT.setText(wave); }
+    const kills = me?.alive ? '★ อัศวินของคุณยังสู้อยู่' : '★ อัศวินของคุณล้มแล้ว (บาดเจ็บ ไม่ตายถาวร)';
+    if (kills !== this.killS) { this.killS = kills; this.killT.setText(kills); this.killT.setColor(me?.alive ? '#ffe080' : '#ff9a8a'); }
+    const g = this.plate.clear();
+    const H = this.scale.height;
+    g.fillStyle(0x04060e, 0.72).fillRoundedRect(10, H - 86, 460, 78, 6);
+    g.lineStyle(1, 0xc79a3e, 0.6).strokeRoundedRect(10, H - 86, 460, 78, 6);
+    // (the boss's own card is in the top HUD)
+    // the name tags: over each standing gladiator's head, pushed apart so they never overlap
+    const placed: { x: number; y: number; w: number; h: number }[] = [];
+    const want = this.ctags.map(tag => {
+      const v = this.views.get(tag.id), u = this.st.units.find(x => x.id === tag.id);
+      return { tag, ok: !!v && !v.dead && !!u?.alive, x: v ? v.x * ZOOM : 0, y: v ? (v.y - v.h - 12) * ZOOM : 0 };
+    }).sort((a, b) => b.y - a.y);
+    for (const w of want) {
+      const t = w.tag.t;
+      if (!w.ok || this.st.phase === 'done') { t.setVisible(false); continue; }
+      const tw = t.width, th = t.height;
+      let y = w.y;
+      for (let guard = 0; guard < 8; guard++) {
+        const hit = placed.find(p => Math.abs(p.x - w.x) < (p.w + tw) / 2 + 4 && Math.abs(p.y - y) < (p.h + th) / 2);
+        if (!hit) break;
+        y = hit.y - (hit.h + th) / 2 - 1;
+      }
+      y = Math.max(th + 120, y);
+      w.tag.y = w.tag.y ? w.tag.y + (y - w.tag.y) * 0.25 : y;
+      const x = Math.max(tw / 2 + 4, Math.min(this.scale.width - tw / 2 - 4, w.x));
+      t.setVisible(true).setPosition(Math.round(x), Math.round(w.tag.y));
+      placed.push({ x, y: w.tag.y - th / 2, w: tw, h: th });
+    }
+  }
+
+  /** the colosseum's end: did the player's knight survive, did the boss fall, how many are standing */
+  private coloBanner() {
+    for (const tg of this.ctags) tg.t.setVisible(false);
+    const me = this.st.units.find(u => u.id === 'g0');
+    const win = this.st.result === 'win';
+    let up = 0;
+    for (const u of this.st.units) if (u.alive && u.side === 'p' && !u.minion) up++;
+    const n = this.init0.colo!.gladiators.length;
+    this.bannerQ = [];
+    if (me?.alive) this.banner(win ? 'คุณรอด และโค่นบอสได้!' : 'คุณรอดชีวิต!', `รอด ${up} จาก ${n} • ${Math.floor(this.st.time)} วินาที`, win ? '#ffe9a0' : '#bfe8a0');
+    else this.banner('อัศวินของคุณล้ม', `บาดเจ็บ ไม่ตายถาวร • รอด ${up} จาก ${n}`, '#ff8a8a');
   }
 
   // ------------------------------------------------------------------ brawl: starts, pennants, name tags, standings, ring, result

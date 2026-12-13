@@ -738,6 +738,43 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX hire_events_fighter ON hire_events(fighter, ts);
   CREATE INDEX hire_events_owner ON hire_events(owner, kind, ts);
   `,
+  // 17: สนามโคลอสเซียม (src/colosseum.ts): the fights (one knight each against a boss) and the ten gladiators of each (every
+  // knight frozen in arena_snaps). The entry fee is Gold, taken when the fight is entered. Additive only.
+  `
+  CREATE TABLE colosseum_matches (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    day         INTEGER NOT NULL,                 -- arena day (the daily limit counts these)
+    seed        TEXT NOT NULL,                    -- server CSPRNG
+    status      TEXT NOT NULL,                    -- pending | done | abandoned
+    fee         INTEGER NOT NULL,                 -- Gold taken at entry
+    survived    INTEGER,                          -- the player's knight was standing at the end
+    boss_killed INTEGER,
+    survivors   INTEGER,
+    coin        INTEGER,
+    gold        INTEGER,
+    injured     TEXT,                             -- JSON uuids of the player's knights left injured
+    end_kind    TEXT,                             -- boss | wipe | time
+    boss        TEXT,                             -- the boss's enemy id
+    started_at  INTEGER NOT NULL,
+    ended_at    INTEGER,
+    verify_ms   INTEGER
+  );
+  CREATE INDEX colosseum_matches_account ON colosseum_matches(account_id, day);
+  CREATE INDEX colosseum_matches_pending ON colosseum_matches(status, started_at);
+  CREATE TABLE colosseum_gladiators (
+    match_id    INTEGER NOT NULL REFERENCES colosseum_matches(id) ON DELETE CASCADE,
+    ix          INTEGER NOT NULL,                 -- 0 = the player's knight
+    kind        TEXT NOT NULL,                    -- you | player | bot
+    name        TEXT NOT NULL,
+    power       INTEGER NOT NULL,
+    hash        TEXT NOT NULL,                    -- arena_snaps (a one-knight snapshot)
+    account_id  TEXT,                             -- a real player's knight: its owner (never hurt: a frozen snapshot)
+    rating      INTEGER,
+    PRIMARY KEY (match_id, ix)
+  );
+  CREATE INDEX colosseum_gladiators_hash ON colosseum_gladiators(hash);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {
