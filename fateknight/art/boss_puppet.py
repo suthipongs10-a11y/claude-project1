@@ -141,7 +141,8 @@ def cut_parts(sp: np.ndarray, rig: dict):
             if f != 'all':      # only the end next to the joint is painted in
                 jy, jx = q['pivot'][1], q['pivot'][0]
                 Y, X = np.mgrid[0:sp.shape[0], 0:sp.shape[1]]
-                near = near & ((Y - jy) ** 2 + (X - jx) ** 2 <= (reach * 2.2) ** 2)
+                if not (isinstance(f, int) and f > 7):
+                    near = near & ((Y - jy) ** 2 + (X - jx) ** 2 <= (reach * 2.2) ** 2)
             body = paint_in(body, near, reach)
     return body, parts
 
