@@ -47,16 +47,18 @@ function freshMembers(p: Profile): RunMember[] {
  * The block starting at `base` checked against the formation as it stands, at full HP: every regular encounter
  * a floor may roll (local floors 1-3 and 6-8) and both bosses. HP lost along the way is not counted here; the
  * sweep checks again, with the real HP, before every fight.
+ * `chain` (สู้ต่อเนื่อง, game/chain.ts): the block as a chain climb fights it: floors 4 and 9 are fights too and every foe is
+ * built stronger, exactly as the run builds them (the fake run below carries the flag to nodeBattle).
  */
-export function blockCheck(p: Profile, base: number): BlockCheck {
+export function blockCheck(p: Profile, base: number, chain = false): BlockCheck {
   const members = freshMembers(p);
   if (!members.length) return { fights: [] };
   const st = stretchOf(base + 1);
   const fights: BlockFight[] = [];
   for (let l = 1; l <= TOP_FLOOR; l++) {
     const floor = base + l;
-    const run = { seed: 'check', floor, base, map: [], members, loot: undefined as never, items: [], log: [], boons: [] } as unknown as RunState;
-    const encs = l === CAMP_FLOOR ? [st.miniBoss] : l === TOP_FLOOR ? [st.bigBoss] : l === 4 || l === 9 ? [] : st.enc[l] ?? [];
+    const run = { seed: 'check', floor, base, map: [], members, loot: undefined as never, items: [], log: [], boons: [], ...(chain ? { chain: true } : {}) } as unknown as RunState;
+    const encs = l === CAMP_FLOOR ? [st.miniBoss] : l === TOP_FLOOR ? [st.bigBoss] : !chain && (l === 4 || l === 9) ? [] : st.enc[l] ?? [];
     const kind = l === CAMP_FLOOR || l === TOP_FLOOR ? 'boss' : 'battle';
     for (const enc of encs) fights.push({ floor, kind, enc, check: checkBattle(nodeBattle(p, run, { kind, enc })) });
   }

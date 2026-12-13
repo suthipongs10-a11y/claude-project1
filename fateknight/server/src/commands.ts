@@ -152,7 +152,8 @@ export const COMMANDS: Record<string, CmdDef> = {
   research: { args: obj({ id }), run: (p, a: { id: string }) => res(P.research(p, a.id)) },
 
   // tower
-  startRun: { args: obj({ base: int(0, 1_000_000) }), run: (p, a: { base: number }) => err(T.startRun(p, a.base)) },
+  // สู้ต่อเนื่อง: the optional `chain` flag starts the one-fight-per-floor climb (game/chain.ts); its foes are built by the shared rules
+  startRun: { args: obj({ base: int(0, 1_000_000), chain: bool }, ['chain']), run: (p, a: { base: number; chain?: boolean }) => err(T.startRun(p, a.base, !!a.chain)) },
   chooseNode: {
     args: obj({ idx: int(0, 9) }), guard: p => atMap(p) ?? (p.run!.shop && !p.run!.shop.closed && p.run!.shop.floor === p.run!.floor ? 'ร้านค้ายังเปิดอยู่' : undefined),
     run: (p, a: { idx: number }) => err(T.chooseNode(p, a.idx)),

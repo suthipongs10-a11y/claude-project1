@@ -19,6 +19,7 @@ import type { KnightRec } from './profile';
 import { bump } from './profile';
 import { empireFromBoss, questNow, towerDrop, type Writ } from './quests';
 import { farmBump, farmShare, farmCount, isRepeat } from './farm';
+import { chainScale } from './chain';
 export { EVENTS, choiceLock } from './events';
 export type { EventChoice, EventDef };
 
@@ -95,6 +96,8 @@ export interface RunState {
   flags?: Record<string, number>;
   /** a knight travelling with the party for this run only (events.ts) */
   guest?: KnightRec;
+  /** สู้ต่อเนื่อง (chain.ts): one fight per floor, nothing else; its foes are built stronger (nodeBattle). Absent on a normal run */
+  chain?: boolean;
 }
 
 /** a run member's knight: the roster knight, or the run's guest */
@@ -132,7 +135,22 @@ export function genMap(r: Rng, p: Profile, base = 0): MapNode[][] {
   return map;
 }
 
-export function startRun(p: Profile, base = 0): string | undefined {
+/**
+ * The map of a สู้ต่อเนื่อง climb: exactly one node per floor and every node a fight. Floors 1-4 and 6-9 a regular
+ * encounter of the stretch (the one the floor would roll as a regular fight; no elites), floor 5 the mini-boss, floor 10
+ * the big boss. No shop, event, rest or recovery nodes.
+ */
+export function chainMap(r: Rng, base = 0): MapNode[][] {
+  const st = stretchOf(base + 1);
+  return Array.from({ length: TOP_FLOOR }, (_, i): MapNode[] => {
+    const l = i + 1;
+    if (l === CAMP_FLOOR) return [{ kind: 'boss', enc: st.miniBoss }];
+    if (l === TOP_FLOOR) return [{ kind: 'boss', enc: st.bigBoss }];
+    return [{ kind: 'battle', enc: r.pick(st.enc[l]) }];
+  });
+}
+
+export function startRun(p: Profile, base = 0, chain = false): string | undefined {
   if (p.run) return 'กำลังปีนหอคอยอยู่';
   if (base < 0 || base % SEGMENT !== 0) return 'ชั้นเริ่มต้นไม่ถูกต้อง';
   if (base > maxStartBase(p)) return `ต้องชนะบอสชั้น ${base} ก่อน`;
@@ -144,10 +162,10 @@ export function startRun(p: Profile, base = 0): string | undefined {
   if (!members.length) return 'จัดทีมอย่างน้อย 1 คนที่พร้อมรบ';
   const r = rng(p);
   const seed = `${p.seed}-run${p.stats.runs}`;
-  const map = genMap(r, p, base);
+  const map = chain ? chainMap(r, base) : genMap(r, p, base);
   commitRng(p, r);
   p.stats.runs++;
-  p.run = { seed, floor: base + 1, base, map, members, loot: emptyLoot(), items: [], log: [] };
+  p.run = { seed, floor: base + 1, base, map, members, loot: emptyLoot(), items: [], log: [], ...(chain ? { chain: true } : {}) };
   return undefined;
 }
 
@@ -204,7 +222,8 @@ export function nodeBattle(p: Profile, run: RunState, node: MapNode): BattleStat
   for (const x of party) { applySynergies(x.bonus, fams); applyBoons(run, x.bonus, bigBoss); }
   // elites/recovery guards fight at a deeper stat tier (+4 floors ~ +20% stats)
   const tier = node.kind === 'elite' || node.kind === 'recovery' ? run.floor + 4 : run.floor;
-  return createBattle(party, enc, tier, `${run.seed}-f${run.floor}-${node.kind}`);
+  const s = createBattle(party, enc, tier, `${run.seed}-f${run.floor}-${node.kind}`);
+  return run.chain ? chainScale(s) : s; // สู้ต่อเนื่อง: the foes are stronger (chain.ts); the power bars read this same battle
 }
 
 /** party-aware loot: half of the weapon drops pick among the kinds the living climbers can wield */

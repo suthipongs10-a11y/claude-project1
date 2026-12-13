@@ -8,6 +8,7 @@ import { BAND_TH, needsConfirm, POWER_BANDS, ARENA_BANDS, checkPowers, type Powe
 import { blockCheck, nodeCheck, questCheck, type BlockFight } from '../game/powerGate';
 import type { Profile } from '../game/profile';
 import { fmt, K, type HubHost } from './hubKit';
+import { chainEnemyLine } from '../game/chain';
 
 /** the scale of the bar: ratio 0 .. MAX fills it */
 const MAX = 2.2;
@@ -79,6 +80,27 @@ export function guardClimb(host: HubHost, base: number, go: () => void) {
   const f = blockCheck(host.p, base).first;
   if (f && needsConfirm(f.check)) return redConfirm(host, f.check, `ศึกแรก • ${fightName(f)}`, go);
   go();
+}
+
+/**
+ * สู้ต่อเนื่อง: the confirm the player must accept before the chain starts. The bars inside are the chain climb's own
+ * numbers (blockCheck with chain = true: the first fight and the hardest fight as that climb builds them), so the
+ * player confirms on true figures. The dialog states the foes' extra strength (chainEnemyLine) and the bars include it.
+ */
+export function chainConfirm(host: HubHost, base: number, go: () => void) {
+  const bc = blockCheck(host.p, base, true);
+  const red = needsConfirm(bc.first?.check) || needsConfirm(bc.worst?.check);
+  host.openModal(() => K.h('div.pw-confirm.chain-confirm', {},
+    K.h('h2', {}, 'สู้ต่อเนื่อง'),
+    K.h('p', {}, 'ทีมจะสู้ทีละชั้นต่อกันไปโดยไม่หยุด โหมดนี้ไม่มีพ่อค้า ไม่มีเหตุการณ์ และไม่มีจุดพัก มีแต่การต่อสู้เท่านั้น'),
+    K.h('p', {}, 'อัศวินที่ล้มจะตายถาวรเหมือนการปีนปกติ และเพราะไม่มีช่วงพักระหว่างชั้น ความเสี่ยงจึงสูงกว่า • คุณหยุดได้ทุกครั้งระหว่างศึก'),
+    K.h('p.chain-foes', {}, chainEnemyLine()),
+    bc.first ? powerBar(bc.first.check, `ศึกแรก • ${fightName(bc.first)}`) : null,
+    bc.worst && bc.worst !== bc.first ? powerBar(bc.worst.check, `ศึกที่ยากที่สุด • ${fightName(bc.worst)}`) : null,
+    red ? K.h('p.red', {}, '⚠ มีศึกที่เสี่ยงสูง — อัศวินอาจตายถาวร') : null,
+    K.h('div.row', {},
+      K.h('button', { onclick: () => host.closeModal() }, 'ยกเลิก'),
+      K.h(`button.${red ? 'danger' : 'primary'}`, { onclick: () => { host.closeModal(); go(); } }, 'ยืนยัน เริ่มสู้ต่อเนื่อง'))));
 }
 
 /** the quest party sheet (information only: quests injure, never kill) */

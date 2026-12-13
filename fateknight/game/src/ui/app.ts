@@ -72,7 +72,9 @@ import { ARENA, createPvp, type MatchInit } from '../core/arena';
 // hub features (docs/HUB_FEATURES_TH.md): power bar, summary card + sweep, guide, board + chat
 import './hub.css';
 import { initHubUi } from './hubKit';
-import { gatePower, guardClimb, guardNode, nodePower } from './powerUi';
+import { chainConfirm, gatePower, guardClimb, guardNode, nodePower } from './powerUi';
+import { nodeCheck } from '../game/powerGate';
+import { CHAIN, CHAIN_STOP_TH, chainStop, type ChainStop } from '../game/chain';
 import { farmNote, farmRow, fightCard, sweepRow } from './summaryUi';
 import { guideButton } from './guideUi';
 import { boardButton, mountChatDock } from './socialUi';
@@ -836,6 +838,7 @@ export class App {
             gatePower(this, base),
             h('div.gate-go', {},
               h('button.primary.big.plate', { 'data-guide': 'climb', disabled: !ready, onclick: () => guardClimb(this, base, () => this.exec('startRun', { base }, () => startRun(p, base), e => { this.act(e); if (!e) this.showHub(); })) }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
+              h('button.big.plate.chain-btn', { disabled: !ready, onclick: () => chainConfirm(this, base, () => this.startChain(base)) }, 'สู้ต่อเนื่อง'),
               isoTrialButton(this),
               h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
             farmRow(p),
@@ -2216,7 +2219,9 @@ export class App {
         h('h3', {}, `♛ บอสข้างหน้า: ${bp.name}`),
         ...bp.moves.map(m => h('div', {}, '• ' + m)),
         h('div.cyan', { style: 'margin-top:6px' }, '💡 ' + bp.counter)))(bossPreview(run.floor), floorBossFaces(run.floor)) : null,
-      h('div.panel', {}, h('h3', {}, 'เลือกเส้นทาง'),
+      h('div.panel', {}, h('h3', {}, run.chain ? 'สู้ต่อเนื่อง' : 'เลือกเส้นทาง'),
+        run.chain ? h('div.row', { style: 'margin-bottom:8px' },
+          h('button.primary.big', { onclick: () => guardNode(this, 0, () => { this.chainAuto = true; this.pickNode(0); }) }, `สู้ต่อเนื่องต่อ → ชั้น ${run.floor}`)) : null,
         h('div.nodes', {}, ...nodes.map((n, i) => h(`button.nodec.${n.kind}`, { onclick: () => guardNode(this, i, () => this.pickNode(i)) },
           h('img.hex', { src: `${ART}${nodeArt(n) ?? NODE_IMG[n.kind] ?? 'node_battle'}.webp`, alt: NODE_TH[n.kind].icon }), h('div.nn', {}, NODE_TH[n.kind].name), h('div.nd', {}, NODE_TH[n.kind].desc),
           n.kind === 'recovery' ? h('div.cyan', {}, `ของ ${p.caches.find(c => c.id === n.cacheId)?.owner ?? ''}`) : null, nodeHint(n), nodePower(this, i))))),
@@ -2227,6 +2232,21 @@ export class App {
         h('button.danger', { onclick: () => this.confirmRetreat() }, 'ถอนตัวกลับฐาน'),
         h('span.dim', {}, run.camp ? '⛺ อยู่ที่แคมป์ — ถอนตัวฟรี' : p.res.recallSeals ? `มี Recall Seal ${p.res.recallSeals} — ถอนได้โดยไม่เสียของ` : 'ไม่มี Recall Seal — ถอนตัวจะเสียของที่ยังไม่ได้นำกลับฐาน 30%')),
     );
+  }
+
+  /** สู้ต่อเนื่อง (game/chain.ts): the confirmed start: open the climb with the chain flag, then the first fight at once */
+  private chainAuto = false;
+  private chainTimer?: number;
+  private stopChainTimer() { if (this.chainTimer !== undefined) { clearInterval(this.chainTimer); this.chainTimer = undefined; } }
+  startChain(base: number) {
+    const p = this.p;
+    this.exec('startRun', { base, chain: true }, () => startRun(p, base, true), e => {
+      if (e) return this.act(e);
+      this.chainAuto = true;
+      this.save();
+      this.render();
+      this.pickNode(0);
+    });
   }
 
   pickNode(i: number) {
@@ -2314,6 +2334,8 @@ export class App {
   }
 
   endRun() {
+    this.chainAuto = false;
+    this.stopChainTimer();
     this.exec('closeRun', {}, () => closeRun(this.p), relief => {
       this.save();
       this.tab = 'tower';
@@ -2328,6 +2350,13 @@ export class App {
     const p = this.p;
     const l = rep.loot;
     const fight = this.fight;
+    // สู้ต่อเนื่อง: after a won fight the next floor opens by itself unless something needs the player's say
+    const run = p.run;
+    const chain = !!run?.chain && !rep.runOver;
+    const stop: ChainStop | undefined = chain ? chainStop(run, rep) ?? (nodeCheck(p, 0)?.band === 'red' ? 'risk' : undefined) : undefined;
+    const auto = chain && this.chainAuto && !stop;
+    const go = () => { this.report = undefined; this.fight = undefined; this.closeModal(); this.pickNode(0); };
+    const pause = () => { this.chainAuto = false; this.report = undefined; this.fight = undefined; this.closeModal(); this.render(); };
     this.openModal(() => h('div.loot-report', {},
       fight ? fightCard(fight, rep) : null,
       // with the card on top a plain win needs no second title; boss clears, the camp and a wipe keep theirs
@@ -2351,12 +2380,33 @@ export class App {
       ...rep.fallen.map(f => h('div.red', {}, `✝ ${f.name} ล่วงลับ • `, res('legacy', 16), `Legacy Soul +${f.legacy}${f.cache ? ` • อุปกรณ์ ${f.cache} ชิ้นรอกู้ในหอคอย` : ''}`)),
       rep.camp ? h('div.cyan', {}, '⛺ แคมป์: ฟื้น HP เพิ่ม 25% • จะกลับฐานฟรี (ของเข้าคลังทั้งหมด) หรือปีนต่อสู่ชั้น 6–10 ก็ได้') : null,
       rep.runOver === 'cleared' ? h('div.green', {}, 'ของทั้งหมดถูกนำเข้าคลังแล้ว • ผู้รอดชีวิตที่ HP ต่ำอาจบาดเจ็บ — รักษาได้ที่ค่ายอัศวิน') : null,
-      h('div.row', { style: 'margin-top:12px' },
+      chain && stop && stop !== 'camp' ? h('div.cyan.chain-stop', {}, CHAIN_STOP_TH[stop]) : null,
+      chain ? h('div.chain-next', {}, h('div.dim', {}, `ศึกถัดไป • ชั้น ${run?.floor}`), nodePower(this, 0)) : null,
+      auto ? h('div.chain-count.gold', { style: 'margin-top:8px;text-align:center;font-weight:700' }, `ไปชั้นถัดไปใน ${CHAIN.countdownSec}…`) : null,
+      chain
+        ? h('div.row', { style: 'margin-top:12px' },
+          auto
+            ? h('button.primary.big', { onclick: () => go() }, 'ไปต่อเลย')
+            : h('button.primary.big', { onclick: () => guardNode(this, 0, () => { this.chainAuto = true; go(); }) }, `สู้ต่อเนื่องต่อ → ชั้น ${run?.floor}`),
+          h('button.big', { onclick: () => pause() }, 'หยุดพักก่อน'),
+          !auto ? (rep.camp
+            ? h('button.big', { onclick: () => this.exec('retreat', { useSeal: false }, () => retreat(p, false), m => { this.report = undefined; this.fight = undefined; this.closeModal(); this.toast(m); this.endRun(); }) }, 'กลับค่าย (ฟรี)')
+            : h('button.big', { onclick: () => { this.report = undefined; this.fight = undefined; this.closeModal(); this.confirmRetreat(); } }, 'กลับค่าย…')) : null)
+        : h('div.row', { style: 'margin-top:12px' },
         rep.runOver ? h('button.primary.big', { onclick: () => { this.report = undefined; this.fight = undefined; this.closeModal(); this.endRun(); } }, 'กลับค่าย')
           : h('button.primary.big', { onclick: () => { this.report = undefined; this.fight = undefined; this.closeModal(); this.render(); } }, `ไปต่อ → ชั้น ${p.run?.floor}`),
         rep.camp ? h('button.big', { onclick: () => this.exec('retreat', { useSeal: false }, () => retreat(p, false), m => { this.report = undefined; this.fight = undefined; this.closeModal(); this.toast(m); this.endRun(); }) }, 'กลับค่าย (ฟรี)')
           : rep.runOver ? null : h('button.big', { onclick: () => { this.report = undefined; this.fight = undefined; this.closeModal(); this.confirmRetreat(); } }, 'กลับค่าย…')),
     ), false);
+    if (auto) {
+      let n = CHAIN.countdownSec;
+      this.chainTimer = window.setInterval(() => {
+        n--;
+        if (n <= 0) return go();
+        const el = this.modal?.querySelector('.chain-count');
+        if (el) el.textContent = `ไปชั้นถัดไปใน ${n}…`;
+      }, 1000);
+    }
   }
 
   // ------------------------------------------------------------------ modal plumbing
@@ -2376,6 +2426,7 @@ export class App {
     document.body.append(bg);
   }
   closeModal() {
+    this.stopChainTimer();
     const was = !!this.modal;
     this.modal?.remove();
     this.modal = undefined;
