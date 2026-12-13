@@ -174,6 +174,17 @@ class AudioEngine {
   }
 
   // ------------------------------------------------------------------ sfx
+  /** a spell going off: the recording of its element when there is one (fire, ice, lightning, water, wind, earth, nature), else the plain magic sound */
+  spell(element: string | undefined, delay = 0, vol = 1) {
+    const ctx = this.ctx;
+    if (!ctx || this.prefs.muted || ctx.state !== 'running') return;
+    if (!element || !this.rec.get(element)?.length) return this.play('magic', delay, vol);
+    const now = ctx.currentTime + delay;
+    if (now - (this.last.get('magic') ?? -1) < (GAP.magic ?? 0.08)) return;
+    this.last.set('magic', now);
+    this.sample(element, now + 0.005, 0.42 * vol, 0.95 + Math.random() * 0.15, 0.2);
+  }
+
   /** play a sound; `delay` in seconds. Each id is rate-limited so big fights don't turn into noise. */
   play(id: Sfx, delay = 0, vol = 1, p = 0) {
     const ctx = this.ctx;
@@ -482,7 +493,10 @@ class AudioEngine {
 }
 
 /** recordings in public/assets/sfx: name -> number of takes (`<name><1..n>.mp3`); sources and licences in fateknight/CREDITS.md */
-const RECORDED: Record<string, number> = { clash: 10, blade: 10, swish: 13, bite: 3, bow: 1, magic: 2, heal: 8 };
+const RECORDED: Record<string, number> = {
+  clash: 10, blade: 10, swish: 13, bite: 3, bow: 1, magic: 2, heal: 8,
+  fire: 5, ice: 5, lightning: 5, water: 3, wind: 3, earth: 3, nature: 3, // spell impacts by element (AudioEngine.spell)
+};
 
 const GAP: Partial<Record<Sfx, number>> = {
   slash: 0.05, clash: 0.07, hit: 0.045, bite: 0.05, bow: 0.06, magic: 0.08, holy: 0.15, poison: 0.12, heal: 0.3, barrier: 0.15,

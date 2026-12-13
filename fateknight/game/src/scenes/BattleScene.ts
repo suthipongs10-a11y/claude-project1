@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
+import { isSpell, spellElement } from './spellElement';
 import { advance, skillOf, type BattleEvent, type BattleState, type Unit } from '../core/battle';
 import { timeoutText } from '../core/arena';
 import { ENEMIES, SKILLS, type KitFx, type SkillDef, type SkillMotion } from '../core/data';
@@ -955,7 +956,10 @@ export class BattleScene extends Phaser.Scene {
         const sk = skillOf(v.unit, e.skill);
         const u = v.unit;
         this.windUp(v, e);
-        if (e.ultimate) audio.play('ultimate');
+        // a spell sounds like its element (fire, ice, lightning ...) when it has one; an ultimate keeps its sting on top
+        const el = isSpell(sk) ? spellElement(u, sk) : undefined;
+        if (e.ultimate) { audio.play('ultimate'); if (el) audio.spell(el, 0.12, 0.8); }
+        else if (el) audio.spell(el, 0, 0.7);
         else if (sk.fx === 'rune') audio.play('magic', 0, 0.6);
         else if (sk.fx === 'holy') audio.play('holy', 0, 0.6);
         const kk = this.kitOf(u, e.skill);
@@ -1064,7 +1068,7 @@ export class BattleScene extends Phaser.Scene {
           if (sk.target.startsWith('enemy') && v.unit.melee) {
             if (!done?.leap) this.nudge(v, v.unit.face * 8, 0, 60, 220);
             this.afterimage(v, 2);
-            audio.play(sk.fx === 'rune' || sk.fx === 'dark' ? 'magic' : 'heavy', 0, 0.9);
+            if (sk.fx === 'rune') audio.spell(spellElement(v.unit, sk), 0, 0.9); else audio.play(sk.fx === 'dark' ? 'magic' : 'heavy', 0, 0.9);
           }
           break;
         }
@@ -1115,7 +1119,7 @@ export class BattleScene extends Phaser.Scene {
         const runeBasic = e.skill === 'BASIC_RANGED' && RUNE_BASIC.has(v.unit.sprite);
         const kind = sk.fx === 'rune' ? 'rune' : sk.fx === 'poison' ? 'poison' : sk.fx === 'holy' || e.skill === 'SK_BOW_01' || runeBasic ? 'gold' : 'arrow';
         const from: [number, number] = [this.dx(v) + v.unit.face * 12, this.dy(v) - 30];
-        audio.play(kind === 'rune' || runeBasic ? 'magic' : kind === 'poison' ? 'poison' : 'bow', 0, 0.7);
+        if (kind === 'rune' || runeBasic) audio.spell(spellElement(v.unit, sk), 0, 0.7); else audio.play(kind === 'poison' ? 'poison' : 'bow', 0, 0.7);
         this.nudge(v, -v.unit.face * 3, 0, 50, 180);
         this.vfx.flare(from[0], from[1], runeBasic ? 0xffc850 : skillCol(e.skill) ?? COL.steel, e.skill.startsWith('BASIC') ? 0.22 : 0.35, 140);
         const kp = this.kitOf(v.unit, e.skill);
