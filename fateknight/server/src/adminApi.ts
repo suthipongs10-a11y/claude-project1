@@ -200,7 +200,7 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
     const orders = named(db.prepare("SELECT id, buyer, kind, key, name, qty, qty0, unit_price, created_at, expires_at FROM market_orders WHERE status = 'open' ORDER BY id DESC LIMIT 100").all() as Record<string, unknown>[], 'buyer');
     const signals = db.prepare("SELECT id, ts, account_id, kind, detail FROM signals WHERE kind LIKE 'market_%' OR kind LIKE 'hire_%' ORDER BY id DESC LIMIT 100").all();
     const books = (t: string) => Object.fromEntries((db.prepare(`SELECT name, assets FROM ${t}`).all() as { name: string; assets: string }[]).map(r => [r.name, JSON.parse(r.assets)]));
-    const hires = named(db.prepare('SELECT id, status, owner, fighter, rank, title, wage, deposit, result, created_at, updated_at, owner_ip = fighter_ip AS same_ip FROM hire_jobs ORDER BY updated_at DESC LIMIT 100').all() as Record<string, unknown>[], 'owner', 'fighter');
+    const hires = named(db.prepare('SELECT id, status, owner, fighter, rank, mystery, title, wage, deposit, dep_pct, result, created_at, updated_at, owner_ip = fighter_ip AS same_ip FROM hire_jobs ORDER BY updated_at DESC LIMIT 100').all() as Record<string, unknown>[], 'owner', 'fighter');
     return { trades, listings, orders, hires, signals, sinks: books('sinks'), faucets: books('faucets') };
   });
   // ---- ฟาร์มหอคอย: the bot-farming signals (src/farmWatch.ts) and the too-fast fights, newest first, with the account's name

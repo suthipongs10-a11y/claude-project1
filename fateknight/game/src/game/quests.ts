@@ -153,12 +153,18 @@ export interface Writ {
   points: number;
   /** account that fought it last (offline: the owner) */
   fighter?: string;
+  /**
+   * ใบภารกิจปริศนา (MYSTERY): contents unknown until the fight starts. `seen` is set when its first fight starts
+   * (startQuest / the hire board's start): from then on its rank, foes and title may be shown, the reward still not
+   * until it is won. `sealed` marks a copy whose reward was blanked for the client (writView), never the real writ.
+   */
+  mystery?: { seen?: boolean; sealed?: boolean };
 }
 /** what a non-owner may see of a writ: everything but the reward */
 export type PublicWrit = Omit<Writ, 'reward'>;
 export function publicWrit(w: Writ): PublicWrit {
   const { reward: _hidden, ...pub } = w;
-  return JSON.parse(JSON.stringify(pub)) as PublicWrit;
+  return mysteryMask(JSON.parse(JSON.stringify(pub)) as PublicWrit);
 }
 /** the writ as `viewer` may see it: the owner sees the reward, everyone else does not */
 export function writFor(w: Writ, viewer: string): Writ | PublicWrit {
@@ -364,9 +370,10 @@ const condCost = (c: Conditions) => (c.noDeaths ? COND_COST.noDeaths : 0) + (c.t
   + (c.families ? COND_COST.families : 0) + (c.rarityMax !== undefined ? COND_COST.rarityMax : 0) + (c.noHealer ? COND_COST.noHealer : 0);
 
 /** one writ's battle (pure: the same stream gives the same quest) */
-export function genSpec(r: Rng, ctx: GenCtx, type: MissionType, rank: number, empire: boolean): { spec: QuestSpec; title: string; lore: string } {
+export function genSpec(r: Rng, ctx: GenCtx, type: MissionType, rank: number, empire: boolean, zoneAt?: StretchDef): { spec: QuestSpec; title: string; lore: string } {
   const F = questFloor(ctx.floor);
-  const zone = pickZone(r, ctx.floor);
+  // a mystery writ names its place before anything else is known: its zone is drawn apart from the rank (mysteryWrit)
+  const zone = zoneAt ?? pickZone(r, ctx.floor);
   const zf = ZONE_FOES[zone.id] ?? ZONE_FOES.woods;
   const regular = () => encSlots(r.pick([...(zone.enc[6] ?? []), ...(zone.enc[7] ?? []), ...(zone.enc[8] ?? []), ...(zone.enc[9] ?? [])]));
   const cond: Conditions = {};
@@ -588,10 +595,10 @@ function asEscort(ctx: GenCtx, w: Writ, key: string, chance: number): Writ {
 /** the highest city rank open at this floor */
 export const cityTop = (floor: number) => Math.min(4, RANK_FLOOR.filter(f => floor >= f).length - 1);
 
-export function makeWrit(ctx: GenCtx, r: Rng, tier: WritTier, rank: Rank, id: string, issuedAt: number, expiresAt: number, source: string, type?: MissionType): Writ {
+export function makeWrit(ctx: GenCtx, r: Rng, tier: WritTier, rank: Rank, id: string, issuedAt: number, expiresAt: number, source: string, type?: MissionType, zoneAt?: StretchDef): Writ {
   const ri = rankIx(rank);
   const mt = type ?? r.pick(tier === 'empire' ? EMPIRE_TYPES : CITY_TYPES);
-  const g = genSpec(r, ctx, mt, ri, tier === 'empire');
+  const g = genSpec(r, ctx, mt, ri, tier === 'empire', zoneAt);
   return {
     id, tier, rank, type: mt, title: g.title, lore: g.lore, spec: g.spec,
     reward: rollReward(r, tier, rank, ctx.floor, id),
@@ -847,8 +854,120 @@ export function towerDrop(p: Profile, runSeed: string, floor: number, node: keyo
   const r = new Rng(seedState(`${runSeed}|writdrop|f${floor}|${node}`));
   if (!r.chance(DROP_CHANCE[node] * lootShare)) return undefined;
   if (liveWrits(questSave(p)).length >= HELD_CAP) return undefined;
-  return grantWrit(p, droppedWrit(p, runSeed, floor, node, now));
+  // MYSTERY.share of the drops are mystery writs: decided on a stream of its own, so the drop roll above and the
+  // ordinary drop (droppedWrit) are exactly what they were
+  return grantWrit(p, isMysteryDrop(runSeed, floor, node) ? mysteryWrit(p, runSeed, floor, node, now) : droppedWrit(p, runSeed, floor, node, now));
 }
+
+// ------------------------------------------------------------------ ใบภารกิจปริศนา (mystery writs)
+/**
+ * A writ whose contents are unknown until its fight starts. Only the place, the party size, the time left and the
+ * attempts left are shown before that. The true writ is an ordinary one: its rank comes from MYSTERY.rankOdds, the same
+ * for every account (it never reads the finder's strength); the fight is ABSOLUTE like any tower drop (DROP_FLOOR of
+ * that rank); the zone is drawn on a stream of its own, uniform over the zones, so the place says nothing about the
+ * rank; the mission kind is drawn from one list for every rank (MYSTERY.types) and the writ carries no conditions
+ * (their cost is folded into the foes' strength, the same budget genSpec uses), so the kind and the party size say
+ * nothing either. Its reward is the true rank's reward × MYSTERY.rewardMul on Gold and materials; the summon currency
+ * (Soul Crystal), items and stones are what that rank's writ gives, never multiplied.
+ * The game's ranks run D..SS; mystery writs never roll D (the table starts at C, as specified).
+ */
+export const MYSTERY = {
+  /** share of tower writ drops that are mystery writs */
+  share: 0.15,
+  /** the true rank, in percent (the same for every account) */
+  rankOdds: { C: 35, B: 25, A: 20, S: 13, SS: 7 } as Partial<Record<Rank, number>>,
+  rewardMul: 1.25,
+  attempts: 2,
+  /** one list for every rank (no duel / restrict: those exist only on city writs and would tell C/B from the rest) */
+  types: ['boss', 'twin', 'hold', 'ritual', 'escort', 'hunt', 'cart'] as MissionType[],
+  title: 'ใบภารกิจปริศนา',
+  lore: 'ไม่มีใครรู้ว่าข้างในคืออะไร — อาจเป็นงานธรรมดา หรือระดับ SS',
+} as const;
+export function mysteryRank(x: number): Rank {
+  const ranks = RANKS.filter(r => MYSTERY.rankOdds[r]);
+  const tot = ranks.reduce((a, r) => a + (MYSTERY.rankOdds[r] ?? 0), 0);
+  let t = x * tot;
+  for (const r of ranks) { t -= MYSTERY.rankOdds[r] ?? 0; if (t < 0) return r; }
+  return ranks[ranks.length - 1];
+}
+/** is the drop of (run, floor, node) a mystery writ: its own stream, never the drop roll's */
+export const isMysteryDrop = (runSeed: string, floor: number, node: string) =>
+  new Rng(seedState(`${runSeed}|writdrop|f${floor}|${node}|mystery`)).chance(MYSTERY.share);
+/** the mystery writ a drop would be (pure: account, run seed, floor, node) */
+export function mysteryWrit(p: Profile, runSeed: string, floor: number, node: string, now: number): Writ {
+  const key = `mystery:${runSeed}-f${floor}-${node}`;
+  const r = new Rng(seedState(`${p.seed}|${key}`));
+  const rank = mysteryRank(r.next());
+  const ri = rankIx(rank);
+  const tier: WritTier = ri >= 3 ? 'empire' : 'city';
+  const ctx = { ...genCtx(p), floor: DROP_FLOOR[rank] };
+  const zones = STRETCHES.filter(z => ZONE_FOES[z.id]);
+  const zr = new Rng(seedState(`${p.seed}|${key}|zone`));
+  const zone = zones[zr.int(0, zones.length - 1)];
+  const type = MYSTERY.types[zr.int(0, MYSTERY.types.length - 1)];
+  const w = makeWrit(ctx, r, tier, rank, `m-${runSeed}-f${floor}-${node}`, now, now + DROP_DAYS * 864e5, `drop:${key}`, type, zone);
+  // no conditions: their cost goes back into the foes (genSpec divides the foes' strength by 1 + cost)
+  const c = condCost(w.spec.cond);
+  if (c) {
+    w.spec.hp = Math.round(w.spec.hp * (1 + c) * 1000) / 1000;
+    w.spec.atk = Math.round(w.spec.atk * (1 + c) * 1000) / 1000;
+  }
+  w.spec.cond = {};
+  w.reward = mysteryReward(w.reward);
+  w.attemptsLeft = MYSTERY.attempts;
+  w.mystery = {};
+  return w;
+}
+/** the true rank's reward × MYSTERY.rewardMul on Gold and materials; Soul Crystal, items and stones as they were */
+export function mysteryReward(rw: WritReward): WritReward {
+  const m = (n: number | undefined) => Math.round((n ?? 0) * MYSTERY.rewardMul);
+  const out: WritReward = { ...rw, gold: round5(rw.gold * MYSTERY.rewardMul), ore: m(rw.ore), expCrystals: m(rw.expCrystals), fateStones: m(rw.fateStones), bossCore: m(rw.bossCore) };
+  if (rw.oreRare) out.oreRare = m(rw.oreRare);
+  if (rw.oreStar) out.oreStar = m(rw.oreStar);
+  if (rw.smithCharm) out.smithCharm = m(rw.smithCharm);
+  return out;
+}
+/** a mystery writ whose fight has not started yet: nothing but the place, party size, times and attempts may be shown */
+export const mysteryHidden = (w: Pick<Writ, 'mystery'>) => !!w.mystery && !w.mystery.seen;
+/** a mystery writ whose reward must stay hidden (not yet won) */
+export const mysterySealed = (w: Pick<Writ, 'mystery' | 'status'>) => !!w.mystery && w.status !== 'done' && w.status !== 'claimed';
+const blankReward = (): WritReward => ({ gold: 0, ore: 0, crystals: 0, expCrystals: 0, fateStones: 0, bossCore: 0, items: [], stones: [] });
+/** the place a writ names (the zone of its fight) */
+export const writPlace = (w: Pick<Writ, 'spec'>) => STRETCHES.find(z => z.id === w.spec.zone)?.zone ?? '';
+/**
+ * The parts of a writ that may be shown while its contents are hidden. Everything else is replaced: the rank by '?',
+ * the title and lore by the mystery's own, the fight by a stub holding only the mission kind, the zone, the ward's
+ * place in the line (it takes a slot: the party size) and nothing that grows with the rank.
+ */
+function mysteryStub<T extends PublicWrit>(w: T): T {
+  const s = w.spec;
+  const ward = s.ward ? { classId: s.ward.classId, name: s.ward.name, slot: s.ward.slot, fights: s.ward.fights, level: 0, rarity: 0, hp: 0, lure: 0 } : undefined;
+  return {
+    ...w, rank: '?' as Rank, tier: 'empire', title: MYSTERY.title, lore: MYSTERY.lore, points: 0,
+    spec: { type: s.type, zone: s.zone, tier: 0, hp: 0, atk: 0, waves: [], mods: [], cond: {}, ...(ward ? { ward } : {}) },
+  };
+}
+/** hide what a mystery writ may not show yet (a no-op on any other writ); the reward is handled by writView */
+export function mysteryMask<T extends PublicWrit>(w: T): T {
+  return w.mystery && mysteryHidden(w) ? mysteryStub(w) : w;
+}
+/**
+ * The writ as the client may hold it (server/src/view.ts sends this for every held writ; the offline UI shows the same):
+ * a mystery writ before its fight is a stub, after it the real writ with its reward blanked until it is won. Any other
+ * writ is returned as it is (the same object).
+ */
+export function writView(w: Writ): Writ {
+  if (!w.mystery) return w;
+  const hidden = mysteryHidden(w), sealed = mysterySealed(w);
+  if (!hidden && !sealed) return w;
+  const c = JSON.parse(JSON.stringify(w)) as Writ;
+  const out = hidden ? mysteryStub(c) : c;
+  if (sealed) { out.reward = blankReward(); out.mystery = { ...out.mystery, sealed: true }; }
+  return out;
+}
+/** the title a writ may be named by in logs, toasts and mail (a hidden mystery writ by the mystery's own) */
+export const writTitle = (w: Pick<Writ, 'title' | 'mystery'>) => (mysteryHidden(w) ? MYSTERY.title : w.title);
+export const writRank = (w: Pick<Writ, 'rank' | 'mystery'>) => (mysteryHidden(w) ? '?' : w.rank);
 
 // ------------------------------------------------------------------ fighting
 export const writOf = (p: Profile, id: string) => questSave(p).held.find(w => w.id === id);
@@ -902,6 +1021,8 @@ export function startQuest(owner: Profile, fighter: Profile, writId: string, now
   fq.n++;
   const state = createQuestBattle(w.spec, party, `${w.owner}|${w.id}|${fighter.seed}|${fq.n}`);
   w.fighter = fighter.seed;
+  // a mystery writ's contents are known from its first fight on (its foes are on the field anyway)
+  if (w.mystery) w.mystery.seen = true;
   fq.battle = { writ: w.id, state, a: party.map(m => m.knight.uuid), fighter: fighter.seed };
   return { ok: true };
 }
@@ -921,7 +1042,7 @@ export interface QuestReport {
   /** an iso escort: the cart's HP left (share) and the grade a win earned */
   cart?: { name: string; left: number; grade?: EscortGrade };
   /** a hired fight (server/src/hire.ts): what the mercenary was paid (only on a server-verified win) and the deposit back */
-  hire?: { wage: number; fee: number; net: number; deposit: number };
+  hire?: { wage: number; fee: number; net: number; deposit: number; depositLost?: number };
 }
 
 /** EXP a won quest gives the fighter's team (shared): half a tower battle at the quest's floor, a bit more by rank */

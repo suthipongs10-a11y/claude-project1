@@ -47,7 +47,7 @@ export function ledgerOf(db: DB, account: string, limit = 50, beforeId = Number.
 export type SignalKind = 'battle_mismatch' | 'battle_too_fast' | 'impossible_sequence' | 'bad_args' | 'idempotency_conflict'
   | 'flood' | 'rate_limited' | 'accounts_per_ip' | 'import_rejected' | 'import_soft' | 'out_of_sync'
   // the player economy (src/market.ts, src/hire.ts): recorded for the admin page, never blocking
-  | 'market_pair' | 'market_price' | 'market_same_ip' | 'hire_pair' | 'hire_same_ip'
+  | 'market_pair' | 'market_price' | 'market_same_ip' | 'hire_pair' | 'hire_same_ip' | 'hire_forfeit_pair'
   // tower bot-farming flags (src/farmWatch.ts): recorded for the admin page, never blocking
   | 'farm_heavy' | 'farm_marathon';
 export function signal(db: DB, kind: SignalKind, o: { account?: string; ipHash?: string; detail?: unknown } = {}) {

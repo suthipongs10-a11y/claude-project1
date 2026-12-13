@@ -17,7 +17,7 @@ import { bossRarityStone } from './rarityStones';
 import { applyBoons, ensureHp, eventCtx, eventDef, markSeen, memberKnight, pickEvent, type EventChoice, type EventDef } from './events';
 import type { KnightRec } from './profile';
 import { bump } from './profile';
-import { empireFromBoss, questNow, towerDrop, type Writ } from './quests';
+import { empireFromBoss, questNow, towerDrop, writRank, writTitle, type Writ } from './quests';
 import { farmBump, farmShare, farmCount, isRepeat } from './farm';
 import { chainScale } from './chain';
 export { EVENTS, choiceLock } from './events';
@@ -303,11 +303,11 @@ export function eventChoose(p: Profile, idx: number): string {
   markSeen(p, ev.id);
   bump(p, 'event');
   const found = towerDrop(p, run.seed, run.floor, 'event', questNow());
-  run.log.push(`ชั้น ${run.floor}: ${ev.title} — ${msg}${found ? ` • พบใบภารกิจ "${found.title}" (${found.rank})` : ''}`);
+  run.log.push(`ชั้น ${run.floor}: ${ev.title} — ${msg}${found ? ` • พบใบภารกิจ "${writTitle(found)}" (${writRank(found)})` : ''}`);
   run.event = undefined;
   run.camp = false; run.gearOk = false;
   run.floor++;
-  return found ? `${msg} • พบใบภารกิจ "${found.title}" (ระดับ ${found.rank})` : msg;
+  return found ? `${msg} • พบใบภารกิจ "${writTitle(found)}" (ระดับ ${writRank(found)})` : msg;
 }
 
 // ------------------------------------------------------------------ battle result

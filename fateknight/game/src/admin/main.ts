@@ -195,10 +195,10 @@ async function market() {
       el('td', {}, String(o.id)), el('td', {}, who(o, 'buyer')), el('td', {}, String(o.name)), el('td', {}, `${o.qty}/${o.qty0}`), el('td', {}, String(o.unit_price)),
       el('td', {}, when(o.expires_at as number)), el('td', {}, cancelBtn(`/admin/market/order/${o.id}/cancel`, 'ยกเลิก (คืน Gold)')))))
       : null,
-    r.hires ? el('h2', {}, 'งานรับจ้างล่าสุด') : null,
-    r.hires ? table(['#', 'สถานะ', 'ผู้ว่าจ้าง', 'นักรับจ้าง', 'ภารกิจ', 'ค่าจ้าง', 'มัดจำ', 'อัปเดต', ''], r.hires.map(j => el('tr', {},
-      el('td', {}, String(j.id)), el('td', {}, String(j.status)), el('td', {}, who(j, 'owner')), el('td', {}, j.fighter ? who(j, 'fighter') : '—'), el('td', {}, `${j.rank} ${j.title}`),
-      el('td', {}, String(j.wage)), el('td', {}, String(j.deposit ?? '—')), el('td', {}, when(j.updated_at as number)),
+    r.hires ? el('h2', {}, 'ป้ายประกาศจักรวรรดิ: งานจ้างล่าสุด') : null,
+    r.hires ? table(['#', 'สถานะ', 'ผู้ว่าจ้าง', 'นักรับจ้าง', 'ภารกิจ', 'ค่าจ้าง', 'เงินประกัน', 'อัปเดต', ''], r.hires.map(j => el('tr', {},
+      el('td', {}, String(j.id)), el('td', {}, String(j.status)), el('td', {}, who(j, 'owner')), el('td', {}, j.fighter ? who(j, 'fighter') : '—'), el('td', {}, `${j.rank}${j.mystery ? ' (ปริศนา)' : ''} ${j.title}`),
+      el('td', {}, String(j.wage)), el('td', {}, `${j.deposit ?? '—'}${j.dep_pct ? ` (${j.dep_pct}%)` : ''}`), el('td', {}, when(j.updated_at as number)),
       el('td', {}, j.status === 'open' || j.status === 'taken' ? cancelBtn(`/admin/market/hire/${j.id}/cancel`, 'ยกเลิก (คืนเงิน + ใบภารกิจ)') : null))))
       : null,
     el('h2', {}, 'สัญญาณผิดปกติ (บันทึกอย่างเดียว ไม่ได้บล็อก)'),
@@ -215,6 +215,7 @@ const SIGNAL_TH: Record<string, string> = {
   farm_marathon: 'ฟาร์มมาราธอน — สู้ในหอคอยไม่เว้นเกิน 10 นาทีต่อเนื่อง 6 ชั่วโมง',
   market_pair: 'ตลาด: ซื้อขายกับคู่เดิมบ่อย', market_price: 'ตลาด: ราคาผิดปกติ', market_same_ip: 'ตลาด: ซื้อขายระหว่างบัญชี IP เดียวกัน',
   hire_pair: 'รับจ้าง: จ้างกับคู่เดิมบ่อย', hire_same_ip: 'รับจ้าง: ว่าจ้างระหว่างบัญชี IP เดียวกัน',
+  hire_forfeit_pair: 'ป้ายประกาศ: คู่เดิมเสียเงินประกันให้กัน 2 ครั้งขึ้นไปใน 7 วัน (สละงาน/ไม่เริ่ม/แพ้)',
 };
 const signalName = (k: unknown) => SIGNAL_TH[String(k)] ?? String(k);
 async function farm() {

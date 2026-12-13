@@ -720,6 +720,24 @@ export const MIGRATIONS: string[] = [
     abandoned   INTEGER NOT NULL DEFAULT 0
   );
   `,
+  // 16: ป้ายประกาศจักรวรรดิ (src/hire.ts): requirements, the guarantee deposit level, mystery jobs, and the events the
+  // cooldowns / signals count (an abandoned job re-opens and forgets its fighter, so they are kept here)
+  `
+  ALTER TABLE hire_jobs ADD COLUMN mystery INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE hire_jobs ADD COLUMN dep_pct INTEGER NOT NULL DEFAULT 5;   -- the guarantee deposit, % of the wage
+  ALTER TABLE hire_jobs ADD COLUMN req TEXT;                             -- JSON {floor, jobs, rate, allowNew}
+  CREATE TABLE hire_events (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts       INTEGER NOT NULL,
+    kind     TEXT NOT NULL,          -- abandon | no_start | timeout | loss_comp | cancel
+    job      INTEGER NOT NULL,
+    owner    TEXT NOT NULL,
+    fighter  TEXT,
+    gold     INTEGER NOT NULL DEFAULT 0  -- Gold that reached the owner (deposit share), after the caps
+  );
+  CREATE INDEX hire_events_fighter ON hire_events(fighter, ts);
+  CREATE INDEX hire_events_owner ON hire_events(owner, kind, ts);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {
