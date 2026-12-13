@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-e695c539adab-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `d2cef7eadb7ccd495578bbb72ab0688630634ded6d09a86e3109c4f2a1bdaa9c`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `e695c539adab`
+- `fateknight-ed03196e99a1-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `590948dee844108522249c9145005441c516227a8e9ae987638d988ca2ea2ba7`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `ed03196e99a1`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-e695c539adab-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/e695c539adab/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-ed03196e99a1-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/ed03196e99a1/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"e695c539adab"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"ed03196e99a1"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -74,6 +74,13 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น ed03196e99a1
+
+- เพิ่มจากรุ่น `e695c539adab`: บาลานซ์ PvP รอบ 8 (กติกาการต่อสู้ PvP เปลี่ยน หน้าเกมที่เปิดค้างต้องรีเฟรช 1 ครั้ง); ผู้เล่นใหม่ที่ยังไม่มีเซฟในเครื่องเริ่มในโหมดออนไลน์ (เซิร์ฟเวอร์ถือโปรไฟล์) อัตโนมัติ; ป้ายสถานะของโหมดสำรองเซฟเปลี่ยนคำ
+- ไม่มี migration ใหม่ (ขั้น 15) ไม่มีตัวแปรแวดล้อมใหม่
+- รวมรุ่นก่อนหน้าทั้งหมดที่ยังไม่ได้ลง ลงข้ามได้
+- ซ้อมอัปเดตบนเครื่องจำลองผ่าน: sha256 ok, health ตอบ `ed03196e99a1`, บิลด์ผู้เล่นไม่มีทางลัดทดสอบ
 
 ## รุ่น e695c539adab
 
