@@ -50,13 +50,16 @@ describe('refine table', () => {
     expect(REFINE.steps.slice(5).map(s => s.oreN)).toEqual([1, 2, 3, 1, 2]);
     // gold grows with quality above +5 (not below: the old price stays)
     expect(refineCost({ tier: 3, quality: 5, plus: 6 })!.gold).toBeGreaterThan(refineCost({ tier: 3, quality: 0, plus: 6 })!.gold);
-    expect(refineCost({ tier: 3, quality: 5, plus: 2 })!.gold).toBe(refineCost({ tier: 3, quality: 0, plus: 2 })!.gold);
+    expect(refineCost({ tier: 3, quality: 5, plus: 2 })!.gold).toBeGreaterThan(refineCost({ tier: 3, quality: 0, plus: 2 })!.gold);
+    // the owner's order: rarer gear and higher levels cost clearly more gold
+    expect(refineCost({ tier: 1, quality: 0, plus: 9 })!.gold).toBe(7000);
+    expect(refineCost({ tier: 1, quality: 5, plus: 9 })!.gold).toBe(21000);
   });
 
   test('+1..+5 cost exactly what the old enhancement cost', () => {
     for (let tier = 1; tier <= 8; tier++) for (let plus = 0; plus < 5; plus++) {
       const n = plus + 1;
-      const c = refineCost({ plus, tier, quality: 4 })!;
+      const c = refineCost({ plus, tier, quality: 0 })!;
       expect(c).toMatchObject({ gold: Math.round(80 * Math.pow(1.45, n) * tier), ore: 'ore', oreN: n * 2 * tier });
       expect(refineCost({ plus, tier, quality: 0 })!.chance).toBe(1);
     }

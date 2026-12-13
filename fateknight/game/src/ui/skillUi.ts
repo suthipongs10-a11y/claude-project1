@@ -15,6 +15,7 @@ import {
 } from '../core/skilltree';
 import { DEX_FAMILIES } from '../core/dex';
 import { bonusFor, skillBlock, skillPick, skillReset, skillUpgrade, type KnightRec, type Profile, type Resources, type Result } from '../game/profile';
+import { stoneName, stonesOf } from '../game/stones';
 import { emblemOf, emblemUrl, EMBLEM_SIZE } from '../scenes/branchMap';
 import { ico } from './icons';
 import './skills.css';
@@ -145,6 +146,7 @@ function treePanel(host: SkillHost, k: KnightRec, which: PreviewWhich, back: () 
   const tr = trackOf(k, t);
   const block = skillBlock(p, k, t);
   const c = SKILL_COST[tr.lv + 1];
+  const fam = CLASSES[k.classId]?.family ?? '';
   const pips = h('span.sk-pips', {}, ...Array.from({ length: SKILL_LV_MAX }, (_, i) => h('i' + (i < tr.lv ? '.on' : '') + (i === 2 || i === 4 ? '.node' : ''), {})));
   const up = tr.lv >= SKILL_LV_MAX ? h('span.gold', {}, 'เลเวลสูงสุด')
     : h('div.sk-up', {},
@@ -152,6 +154,7 @@ function treePanel(host: SkillHost, k: KnightRec, which: PreviewWhich, back: () 
       K.cost('gold', c.gold, p.res.gold),
       c.fateStones ? K.cost('fateStones', c.fateStones, p.res.fateStones) : null,
       c.bossCore ? K.cost('bossCore', c.bossCore, p.res.bossCore) : null,
+      c.familyStone ? h('span.sk-fstone' + (stonesOf(p, fam) >= c.familyStone ? '' : '.bad'), {}, `${stoneName(fam)} ${stonesOf(p, fam)}/${c.familyStone}`) : null,
       block && block !== 'เลือกทางแยกก่อน' ? h('span.dim', {}, block) : null);
   const nodes = BRANCH_LEVELS.map(node => {
     const pair = branchesAt(k.classId, t, node)!;

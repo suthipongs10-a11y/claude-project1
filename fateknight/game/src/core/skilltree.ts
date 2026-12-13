@@ -12,7 +12,8 @@
  * in TREE_ROLE / TREE_NODES) with Thai names per knight (TREE_NAMES). The two branches of one node are tuned to the same power budget with the balance
  * harness (`npm run balance -- skills`).
  *
- * Price (SKILL_COST, per track): Lv2 120 gold, Lv3 300, Lv4 700 + 1 Fate Stone, Lv5 1200 + 1 boss core. A pick
+ * Price (SKILL_COST, per track; raised on the owner's order, 13 Dec): Lv2 400 gold + 1 Fate Stone, Lv3 1200 + 2,
+ * Lv4 3000 + 3 + 1 boss core, Lv5 8000 + 2 boss cores + 1 stone of the knight's own family. A pick
  * is required before the next level. Branch reset at the camp (game/profile.ts skillReset): levels stay, every
  * pick is cleared and can be chosen again at once; the first reset is free, then 100 + 50 gold per pick cleared.
  *
@@ -40,8 +41,10 @@ export const TREE_FAMILIES: string[] = DEX_FAMILIES.map(([f]) => f);
 export const hasTree = (classId: string) => TREE_FAMILIES.includes(CLASSES[classId]?.family ?? '');
 
 /** upgrade price to reach level `lv` (index = target level) */
-export const SKILL_COST: Record<number, { gold: number; fateStones?: number; bossCore?: number }> = {
-  2: { gold: 120 }, 3: { gold: 300 }, 4: { gold: 700, fateStones: 1 }, 5: { gold: 1200, bossCore: 1 },
+export const SKILL_COST: Record<number, { gold: number; fateStones?: number; bossCore?: number; familyStone?: number }> = {
+  2: { gold: 400, fateStones: 1 }, 3: { gold: 1200, fateStones: 2 }, 4: { gold: 3000, fateStones: 3, bossCore: 1 },
+  // the last level takes a stone of the knight's own family (หินตระกูล, game/stones.ts) and nothing can stand in for it
+  5: { gold: 8000, bossCore: 2, familyStone: 1 },
 };
 /** branch reset at the camp: the first one free, then gold per branch pick cleared (levels are kept) */
 export const resetCost = (picks: number, resets: number) => (resets === 0 ? 0 : 100 + 50 * picks);

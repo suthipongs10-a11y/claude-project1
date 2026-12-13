@@ -383,11 +383,21 @@ describe('Skill tree: profile', () => {
     expect(skillPick(p, k.uuid, 's', 5, 'A').ok).toBe(false); // not Lv5 yet
     expect(skillPick(p, k.uuid, 's', 3, 'B').ok).toBe(true);
     expect(skillPick(p, k.uuid, 's', 3, 'A').ok).toBe(false); // already picked
+    p.res.gold = 1e6; p.res.fateStones = 20; p.res.bossCore = 20;
     const fs = p.res.fateStones, core = p.res.bossCore;
     expect(skillUpgrade(p, k.uuid, 's').ok).toBe(true);
-    expect(p.res.fateStones).toBe(fs - 1);
+    expect(p.res.fateStones).toBe(fs - SKILL_COST[4].fateStones!);
+    expect(p.res.bossCore).toBe(core - SKILL_COST[4].bossCore!);
+    // the last level takes a stone of the knight's own family: no stone, or another family's, is refused
+    const fam = CLASSES.K003.family!;
+    p.stones = { [fam === 'dark' ? 'holy' : 'dark']: 5 };
+    const before = JSON.stringify(p.res);
+    expect(skillUpgrade(p, k.uuid, 's').ok).toBe(false);
+    expect(JSON.stringify(p.res)).toBe(before);
+    p.stones[fam] = 1;
     expect(skillUpgrade(p, k.uuid, 's').ok).toBe(true);
-    expect(p.res.bossCore).toBe(core - 1);
+    expect(p.stones[fam]).toBeUndefined();
+    expect(p.res.bossCore).toBe(core - SKILL_COST[4].bossCore! - SKILL_COST[5].bossCore!);
     expect(skillUpgrade(p, k.uuid, 's').ok).toBe(false); // max
     expect(skillPick(p, k.uuid, 's', 5, 'A').ok).toBe(true);
     const battle = createBattle([{ knight: k, slot: 0 }], ENCOUNTERS.find(e => e.id === 'F10_BOSS')!, 10, 'y');

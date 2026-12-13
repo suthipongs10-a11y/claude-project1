@@ -151,7 +151,8 @@ describe('commands: happy path, refusal, ledger', () => {
     // one knight of each of the twelve later families, and a summoner whose Legendary ultimate is another skill
     const ids = ['K061', 'K075', 'K081', 'K092', 'K101', 'K111', 'K121', 'K131', 'K141', 'K151', 'K161', 'K180'];
     const pl = await player({ profile: p => {
-      rich(p); p.rosterCap = 40; p.res.gold = 200_000; p.res.fateStones = 40; p.res.bossCore = 40;
+      rich(p); p.rosterCap = 40; p.res.gold = 2_000_000; p.res.fateStones = 400; p.res.bossCore = 400;
+      for (const f of ST.stoneFamilies()) p.stones[f.id] = 4;
       ids.forEach((id, i) => p.roster.push(P.toRec(p, KN.rollKnight(new RNG.Rng(RNG.seedState(`late${i}`)), id, `late${i}`, id === 'K111' ? 4 : 2, 12))));
     } });
     for (const [i, id] of ids.entries()) {

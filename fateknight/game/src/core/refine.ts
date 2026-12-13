@@ -44,7 +44,8 @@ export interface RefineStep {
 
 /** the old (pre-refine) gold curve: 80 x 1.45^n per tier. Kept bit-for-bit for +1..+5 */
 const oldGold = (n: number) => 80 * Math.pow(1.45, n);
-const safe = (to: number): RefineStep => ({ to, chance: 1, ore: 'ore', oreN: 2 * to, orePerTier: true, gold: oldGold(to), qGold: 0, fail: 'keep', bonus: 0.1 });
+/** +1..+5: the old gold for common gear; rarer gear pays more (qGold, the owner's order of 13 Dec: gold came in too fast) */
+const safe = (to: number): RefineStep => ({ to, chance: 1, ore: 'ore', oreN: 2 * to, orePerTier: true, gold: oldGold(to), qGold: 0.3, fail: 'keep', bonus: 0.1 });
 
 export const REFINE = {
   /** highest refine level */
@@ -52,11 +53,11 @@ export const REFINE = {
   /** steps[n - 1] is the attempt from +(n-1) to +n */
   steps: [
     safe(1), safe(2), safe(3), safe(4), safe(5),
-    { to: 6, chance: 0.8, ore: 'oreRare', oreN: 1, orePerTier: false, gold: 600, qGold: 0.1, fail: 'keep', bonus: 0.12 },
-    { to: 7, chance: 0.65, ore: 'oreRare', oreN: 2, orePerTier: false, gold: 700, qGold: 0.1, fail: 'keep', bonus: 0.12 },
-    { to: 8, chance: 0.5, ore: 'oreRare', oreN: 3, orePerTier: false, gold: 800, qGold: 0.1, fail: 'downgrade', bonus: 0.12 },
-    { to: 9, chance: 0.35, ore: 'oreStar', oreN: 1, orePerTier: false, gold: 950, qGold: 0.1, fail: 'downgrade', bonus: 0.12 },
-    { to: 10, chance: 0.2, ore: 'oreStar', oreN: 2, orePerTier: false, gold: 1100, qGold: 0.1, fail: 'downgrade', bonus: 0.12 },
+    { to: 6, chance: 0.8, ore: 'oreRare', oreN: 1, orePerTier: false, gold: 1200, qGold: 0.4, fail: 'keep', bonus: 0.12 },
+    { to: 7, chance: 0.65, ore: 'oreRare', oreN: 2, orePerTier: false, gold: 1800, qGold: 0.4, fail: 'keep', bonus: 0.12 },
+    { to: 8, chance: 0.5, ore: 'oreRare', oreN: 3, orePerTier: false, gold: 2800, qGold: 0.4, fail: 'downgrade', bonus: 0.12 },
+    { to: 9, chance: 0.35, ore: 'oreStar', oreN: 1, orePerTier: false, gold: 4500, qGold: 0.4, fail: 'downgrade', bonus: 0.12 },
+    { to: 10, chance: 0.2, ore: 'oreStar', oreN: 2, orePerTier: false, gold: 7000, qGold: 0.4, fail: 'downgrade', bonus: 0.12 },
   ] as RefineStep[],
   /**
    * Better gear is harder to refine (Ragnarok style). safeByQuality[quality] is the last level that never fails:

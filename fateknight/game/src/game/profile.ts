@@ -643,6 +643,9 @@ export function skillUpgrade(p: Profile, uuid: string, t: TrackKey): Result {
   if (p.res.gold < c.gold) return fail(`Gold ไม่พอ (ต้องใช้ ${c.gold})`);
   if ((c.fateStones ?? 0) > p.res.fateStones) return fail(`Fate Stone ไม่พอ (ต้องใช้ ${c.fateStones})`);
   if ((c.bossCore ?? 0) > p.res.bossCore) return fail(`แกนบอสไม่พอ (ต้องใช้ ${c.bossCore})`);
+  const fam = CLASSES[k.classId]?.family ?? '';
+  if ((c.familyStone ?? 0) > stonesOf(p, fam)) return fail(`${stoneName(fam)}ไม่พอ (ต้องใช้ ${c.familyStone})`);
+  if (c.familyStone) { p.stones[fam] -= c.familyStone; if (p.stones[fam] <= 0) delete p.stones[fam]; }
   p.res.gold -= c.gold;
   p.res.fateStones -= c.fateStones ?? 0;
   p.res.bossCore -= c.bossCore ?? 0;
