@@ -42,7 +42,7 @@ function addBook(db: DB, table: 'sinks' | 'faucets', name: string, a: Assets) {
 /** value leaves circulation (never the escrow's 'fees' sink, which keeps its older resources-only shape) */
 export const toSink = (db: DB, name: 'market_fee' | 'hire_fee' | 'mail_expired' | 'hire_forfeit_over_cap', a: Assets) => addBook(db, 'sinks', name, a);
 /** value enters circulation from outside any profile */
-export const fromFaucet = (db: DB, name: 'admin_mail' | 'quest_reward', a: Assets) => addBook(db, 'faucets', name, a);
+export const fromFaucet = (db: DB, name: 'admin_mail' | 'quest_reward' | 'shop_order', a: Assets) => addBook(db, 'faucets', name, a);
 
 /** the economy's fee: 5% of a gold amount, rounded down, at least 1 (never more than the amount itself) */
 export const FEE = { pct: 0.05, min: 1 } as const;

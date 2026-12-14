@@ -1,0 +1,106 @@
+/**
+ * ร้านค้า: the product catalogue, shared by the client (what the shop shows) and the server (what an order grants).
+ * Pure data and pure functions, like the other core files: no clock, no randomness, no DOM.
+ *
+ * NO PRICE HERE IS FINAL. Every `price` is a placeholder (`PRICES_FINAL` is false) until the owner decides; the
+ * shop shows it as a draft and the server records the price of the moment on each order, so changing a number
+ * here never rewrites an old order.
+ *
+ * Hard rules for what a product may contain (checked by `contentsOk`, by tests, and again by the server when it
+ * grants):
+ *  - only the resources in SHOP_RES. Never `shards` (หินวิญญาณ: the owner said they are not for sale), never
+ *    `crystals`, never `legacy`, arena coins, bosses' cores or fate stones.
+ *  - no knights, no finished gear, nothing that touches the summon odds or the pity counters.
+ *  - no items at all (an item has no "bound to the buyer" flag, so an item bought here could be listed on the
+ *    player market). Only fungible resources, and gold, which the market never trades.
+ */
+import { arenaDay } from './arena';
+
+/** the only resource keys a product may grant */
+export const SHOP_RES = ['gold', 'expCrystals', 'ore', 'oreRare', 'smithCharm', 'recallSeals'] as const;
+export type ShopRes = (typeof SHOP_RES)[number];
+export type Bundle = Partial<Record<ShopRes, number>>;
+
+export type ProductId = 'monthly_pass' | 'starter_pack';
+export interface Product {
+  id: ProductId;
+  /** Thai name and description shown in the shop */
+  th: string;
+  desc: string;
+  /** a pass gives a daily claim for `days` days; a pack is a single grant */
+  kind: 'pass' | 'pack';
+  /** price in whole baht: a PLACEHOLDER */
+  price: number;
+  currency: 'THB';
+  /** granted once when the order is paid */
+  grant: Bundle;
+  /** pass only: the daily claim, the days one purchase adds, and the most days that may be stacked */
+  daily?: Bundle;
+  days?: number;
+  maxDays?: number;
+  /** 'once': one per account for ever; 'stack': may be bought again while active (the cap above applies) */
+  limit: 'once' | 'stack';
+}
+
+export const PRICES_FINAL = false;
+export const SHOP_CURRENCY = 'THB';
+
+export const PRODUCTS: readonly Product[] = [
+  {
+    id: 'monthly_pass', kind: 'pass', th: 'บัตรรายเดือน',
+    desc: 'ใช้ได้ 30 วัน รับของประจำวันได้วันละครั้ง (รีเซ็ตเวลา 06:00 เหมือนภารกิจรายวัน) และได้ของก้อนเล็กทันทีที่ซื้อ ซื้อซ้ำตอนบัตรยังไม่หมดจะต่ออายุอีก 30 วัน (สะสมได้สูงสุด 90 วัน)',
+    price: 99, currency: 'THB',
+    grant: { gold: 3000, ore: 30, expCrystals: 3 },
+    daily: { gold: 1000, ore: 10, expCrystals: 1 },
+    days: 30, maxDays: 90, limit: 'stack',
+  },
+  {
+    id: 'starter_pack', kind: 'pack', th: 'แพ็กเริ่มต้น',
+    desc: 'ซื้อได้ครั้งเดียวต่อบัญชี ได้ Gold วัสดุตีบวก และของใช้สิ้นเปลืองทันที (ไม่มีอัศวิน ไม่มีอุปกรณ์สำเร็จรูป ไม่เกี่ยวกับโอกาสอัญเชิญ)',
+    price: 49, currency: 'THB',
+    grant: { gold: 5000, ore: 60, oreRare: 5, expCrystals: 10, smithCharm: 1, recallSeals: 3 },
+    limit: 'once',
+  },
+];
+
+export const productOf = (id: string): Product | undefined => PRODUCTS.find(p => p.id === id);
+
+/** a bundle that only uses allowed keys and whole positive amounts */
+export function bundleOk(b: Bundle | undefined): boolean {
+  if (!b) return true;
+  return Object.entries(b).every(([k, n]) => (SHOP_RES as readonly string[]).includes(k) && Number.isInteger(n) && (n as number) > 0 && (n as number) <= 1_000_000);
+}
+/** a product that obeys the rules at the top of this file */
+export const contentsOk = (p: Product): boolean =>
+  bundleOk(p.grant) && bundleOk(p.daily) && Number.isInteger(p.price) && p.price > 0
+  && (p.kind === 'pass' ? !!p.daily && !!p.days && !!p.maxDays && p.maxDays >= p.days : !p.daily && !p.days);
+
+/** a short Thai line for a bundle: "Gold 1,000 • แร่ 10" */
+export const RES_TH: Record<ShopRes, string> = { gold: 'Gold', expCrystals: 'EXP Crystal', ore: 'แร่เหล็กกล้า', oreRare: 'แร่โอริเดียน', smithCharm: 'ยันต์ช่างตีเหล็ก', recallSeals: 'Recall Seal' };
+export const bundleLine = (b: Bundle): string =>
+  SHOP_RES.filter(k => b[k]).map(k => `${RES_TH[k]} ${(b[k] as number).toLocaleString('en-US')}`).join(' • ');
+
+// ------------------------------------------------------------------ the monthly pass
+export const DAY_MS = 86_400_000;
+/** the game's day (06:00 Thai): the same boundary the quests, the arena and the sweep use */
+export const shopDay = arenaDay;
+
+/** what the server stores for a pass: when it started, when it ends, and the last game day claimed */
+export interface PassState { startAt: number; endAt: number; lastClaimDay: number }
+
+/** the pass's days still ahead at `now` (rounded up: part of a day counts) */
+export const passDaysLeft = (s: PassState | undefined | null, now: number): number => (s && s.endAt > now ? Math.ceil((s.endAt - now) / DAY_MS) : 0);
+export const passActive = (s: PassState | undefined | null, now: number): boolean => !!s && s.endAt > now;
+/** can today's reward be claimed (the pass is running and no claim yet on this game day) */
+export const passClaimable = (s: PassState | undefined | null, now: number): boolean => passActive(s, now) && s!.lastClaimDay < shopDay(now);
+
+/**
+ * The end of a pass after buying `p` at `now`: from `now` if there is none running, else from the current end.
+ * Always the full `days`: a purchase that would pass the cap is refused (passCanStack), never cut short.
+ */
+export function passExtend(s: PassState | undefined | null, p: Product, now: number): number {
+  const from = s && s.endAt > now ? s.endAt : now;
+  return from + (p.days ?? 0) * DAY_MS;
+}
+/** may one more purchase be added: the full extra days must fit inside `maxDays` from now (so at most 60 days left to buy again) */
+export const passCanStack = (s: PassState | undefined | null, p: Product, now: number): boolean => passExtend(s, p, now) <= now + (p.maxDays ?? 0) * DAY_MS;

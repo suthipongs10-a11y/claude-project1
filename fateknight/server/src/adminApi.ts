@@ -14,6 +14,7 @@ import { ADMIN_MAIL_RES, adminSendMail } from './mail.js';
 import { adminCancelListing } from './market.js';
 import { adminCancelOrder } from './orders.js';
 import { adminCancelJob } from './hire.js';
+import { cancelOrder, completeOrder, listOrders, orderById, orderView, refundOrder, SHOP_PROVIDERS } from './shop.js';
 
 const DAY = 86_400_000;
 const ACC = /^a_[A-Za-z0-9_-]{4,80}$/;
@@ -237,6 +238,43 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
       logAdmin(db, req.account!.id, 'hire_cancel_job', undefined, { job: n, reason });
       return r;
     } catch (e) { return reply.code(400).send({ error: 'bad_request', message: (e as Error).message }); }
+  });
+
+  // ---- ร้านค้า (src/shop.ts): the orders ledger. Completing an order here is the TEST provider only (no real payment exists)
+  app.get('/api/v1/admin/shop/orders', {
+    ...pre, schema: { querystring: { type: 'object', properties: {
+      status: { type: 'string', enum: ['created', 'paid', 'granted', 'refunded', 'cancelled', 'failed'] }, account: { type: 'string', maxLength: 100 },
+      limit: { type: 'integer', minimum: 1, maximum: 200 }, offset: { type: 'integer', minimum: 0, maximum: 1_000_000 } } } },
+  }, async req => {
+    const q = req.query as { status?: string; account?: string; limit?: number; offset?: number };
+    const r = listOrders(db, q);
+    return { total: r.total, rows: r.rows.map(o => ({ ...orderView(o), account: o.account_id, name: nameOf(db, o.account_id), providerRef: o.provider_ref, markedBy: o.marked_by, note: o.note, updatedAt: o.updated_at })) };
+  });
+  const orderId = (req: { params: unknown }) => Number((req.params as { n: string }).n);
+  app.post('/api/v1/admin/shop/orders/:n/test-complete', pre, async (req, reply) => {
+    const id = orderId(req);
+    const adapter = SHOP_PROVIDERS.test;
+    const v = adapter.verify({ orderId: id }, { db, adminId: req.account!.id });
+    if ('reject' in v) return reply.code(400).send({ error: 'bad_request', message: v.reject });
+    const r = completeOrder(db, v, { provider: adapter.id, by: `admin:${req.account!.id}` });
+    logAdmin(db, req.account!.id, 'shop_test_complete', v.accountId, { order: id, ok: r.ok, already: r.already, status: r.status, error: r.error });
+    if (!r.ok && !r.already) return reply.code(400).send({ error: 'bad_request', message: r.error ?? 'not completed', status: r.status });
+    return r;
+  });
+  app.post('/api/v1/admin/shop/orders/:n/refund', { ...pre, ...cancelBody }, async (req, reply) => {
+    const id = orderId(req);
+    const reason = ((req.body as { reason?: string } | null)?.reason ?? '').trim();
+    const r = refundOrder(db, id, { by: `admin:${req.account!.id}`, reason });
+    logAdmin(db, req.account!.id, 'shop_refund', orderById(db, id)?.account_id, { order: id, reason, ok: r.ok, already: r.already });
+    if (!r.ok) return reply.code(400).send({ error: 'bad_request', message: r.error });
+    return r;
+  });
+  app.post('/api/v1/admin/shop/orders/:n/cancel', pre, async (req, reply) => {
+    const id = orderId(req);
+    const r = cancelOrder(db, id, { by: `admin:${req.account!.id}` });
+    logAdmin(db, req.account!.id, 'shop_cancel', orderById(db, id)?.account_id, { order: id, ok: r.ok });
+    if (!r.ok) return reply.code(400).send({ error: 'bad_request', message: r.error });
+    return r;
   });
 
   app.get('/api/v1/admin/log', pre, async () => ({ rows: db.prepare('SELECT id, ts, admin_id, action, target, detail FROM admin_log ORDER BY id DESC LIMIT 200').all() }));

@@ -784,6 +784,54 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE colosseum_matches ADD COLUMN items TEXT;               -- JSON: the item rewards paid (p.res keys)
   ALTER TABLE arena_players     ADD COLUMN colo_tier INTEGER NOT NULL DEFAULT 1;  -- highest tier unlocked (1..5)
   `,
+  // 19: ร้านค้า (src/shop.ts): the orders ledger and what an order leaves behind. No real payment exists yet: an order is
+  // completed only by an admin test grant (src/shop.ts completeOrder). Additive only; no foreign key to accounts, so an
+  // order stays on record whatever happens to the account.
+  //  shop_orders        one row per purchase attempt. status: created | paid | granted | refunded | cancelled | failed.
+  //                     (provider, provider_ref) is UNIQUE: one provider reference completes at most one order.
+  //  shop_grants        one row per order that has been granted. order_id is the PRIMARY KEY, so even a bug in the status
+  //                     logic cannot grant an order twice.
+  //  shop_entitlements  what a player holds: the monthly pass (start, end, last game day claimed) and the once-only packs.
+  `
+  CREATE TABLE shop_orders (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id   TEXT NOT NULL,
+    product_id   TEXT NOT NULL,
+    price        INTEGER NOT NULL,                 -- the price of the moment, in whole units of currency
+    currency     TEXT NOT NULL,
+    status       TEXT NOT NULL CHECK (status IN ('created', 'paid', 'granted', 'refunded', 'cancelled', 'failed')),
+    provider     TEXT NOT NULL,                    -- 'test' (admin only) until a real provider is connected
+    provider_ref TEXT,                             -- set when the provider reports payment
+    created_at   INTEGER NOT NULL,
+    updated_at   INTEGER NOT NULL,
+    paid_at      INTEGER,
+    granted_at   INTEGER,
+    refunded_at  INTEGER,
+    closed_at    INTEGER,                          -- cancelled / failed
+    marked_by    TEXT,                             -- who or what made the last status change: admin:<id> | provider:<name> | player | system
+    note         TEXT,
+    contents     TEXT                              -- JSON of what the order granted (the catalogue of that day)
+  );
+  CREATE UNIQUE INDEX shop_orders_ref ON shop_orders(provider, provider_ref);
+  CREATE INDEX shop_orders_account ON shop_orders(account_id, id DESC);
+  CREATE INDEX shop_orders_status ON shop_orders(status, id DESC);
+  CREATE TABLE shop_grants (
+    order_id   INTEGER PRIMARY KEY REFERENCES shop_orders(id),
+    account_id TEXT NOT NULL,
+    ts         INTEGER NOT NULL
+  );
+  CREATE TABLE shop_entitlements (
+    account_id     TEXT NOT NULL,
+    product_id     TEXT NOT NULL,
+    start_at       INTEGER NOT NULL,
+    end_at         INTEGER NOT NULL,               -- a once-only pack: 0 (it never runs out)
+    last_claim_day INTEGER NOT NULL DEFAULT 0,     -- the game day (06:00 Thai) of the last daily claim
+    order_id       INTEGER NOT NULL,               -- the latest order behind it
+    revoked_at     INTEGER,                        -- a refund ended it
+    updated_at     INTEGER NOT NULL,
+    PRIMARY KEY (account_id, product_id)
+  );
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

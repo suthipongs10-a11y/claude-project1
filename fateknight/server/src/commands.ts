@@ -24,6 +24,7 @@ import { GUILD_COMMANDS } from './guild.js';
 import { MAIL_COMMANDS } from './mail.js';
 import { MARKET_COMMANDS } from './market.js';
 import { ORDER_COMMANDS } from './orders.js';
+import { SHOP_COMMANDS } from './shop.js';
 import { HIRE_COMMANDS, hireFinish } from './hire.js';
 import { battleClaim } from './schema.js';
 
@@ -42,6 +43,8 @@ export interface CmdCtx {
   tooFast?: boolean;
   /** HMAC of the request's IP (the market's same-IP signal) */
   ipHash?: string;
+  /** the shop takes orders from every player (Config.shopOpen) */
+  shopOpen?: boolean;
 }
 /** what a `pre` step may use: runs before the transaction (e.g. re-simulating an arena fight on the worker pool) */
 export interface PreCtx { db: DB; account: string; now: number; verify: (s: BattleState) => Promise<BattleState> }
@@ -233,6 +236,8 @@ export const COMMANDS: Record<string, CmdDef> = {
   ...MARKET_COMMANDS,
   ...ORDER_COMMANDS,
   ...HIRE_COMMANDS,
+  // ร้านค้า (src/shop.ts)
+  ...SHOP_COMMANDS,
 };
 
 /** during a climb the UI shows only the run screen: these are the only commands it can send */

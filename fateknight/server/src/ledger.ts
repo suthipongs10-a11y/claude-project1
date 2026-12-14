@@ -49,7 +49,9 @@ export type SignalKind = 'battle_mismatch' | 'battle_too_fast' | 'impossible_seq
   // the player economy (src/market.ts, src/hire.ts): recorded for the admin page, never blocking
   | 'market_pair' | 'market_price' | 'market_same_ip' | 'hire_pair' | 'hire_same_ip' | 'hire_forfeit_pair'
   // tower bot-farming flags (src/farmWatch.ts): recorded for the admin page, never blocking
-  | 'farm_heavy' | 'farm_marathon';
+  | 'farm_heavy' | 'farm_marathon'
+  // the shop (src/shop.ts): a provider report that did not match its order
+  | 'shop_reject';
 export function signal(db: DB, kind: SignalKind, o: { account?: string; ipHash?: string; detail?: unknown } = {}) {
   db.prepare('INSERT INTO signals (ts, account_id, ip_hash, kind, detail) VALUES (?, ?, ?, ?, ?)')
     .run(Date.now(), o.account ?? null, o.ipHash ?? null, kind, o.detail === undefined ? null : JSON.stringify(o.detail).slice(0, 2000));

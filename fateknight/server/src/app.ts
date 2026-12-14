@@ -7,6 +7,7 @@ import { registerMail } from './mail.js';
 import { economyHousekeeping } from './economy.js';
 import { registerMarket } from './market.js';
 import { registerOrders } from './orders.js';
+import { registerShop } from './shop.js';
 import { registerHire } from './hire.js';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -122,7 +123,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   // battle verification: worker threads in production (dist/verifyWorker.js), inline in tests
   const pool = cfg.verifyWorkers > 0 ? new Pool(new URL('./verifyWorker.js', import.meta.url), cfg.verifyWorkers, { maxQueue: 200, timeoutMs: 5000 }) : undefined;
   if (pool) app.addHook('onClose', async () => pool.close());
-  const engine: Engine = { db, verify: pool ? (s: BattleState) => pool.run<BattleState>(s) : async (s: BattleState) => runToEnd(s) };
+  const engine: Engine = { db, shopOpen: cfg.shopOpen, verify: pool ? (s: BattleState) => pool.run<BattleState>(s) : async (s: BattleState) => runToEnd(s) };
   app.get('/api/v1/health', async (_req, reply) => {
     let dbOk = false;
     try { dbOk = (db.prepare('SELECT 1 AS ok').get() as { ok: number }).ok === 1; } catch { /* reported below */ }
@@ -155,6 +156,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   registerMail(app, db);
   registerMarket(app, db, now => economyHousekeeping(db, now));
   registerOrders(app, db, now => economyHousekeeping(db, now));
+  registerShop(app, db, cfg.shopOpen);
   registerHire(app, db, now => economyHousekeeping(db, now));
   registerAdminApi(app, db, cfg);
   registerSave(app, db, cfg);

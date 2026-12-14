@@ -41,8 +41,8 @@ const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); ret
 
 const root = document.getElementById('adm')!;
 const view = el('main');
-type Tab = 'overview' | 'accounts' | 'support' | 'market' | 'farm' | 'log';
-const TABS: [Tab, string][] = [['overview', 'ภาพรวม'], ['accounts', 'บัญชีผู้เล่น'], ['support', 'ข้อความจากผู้เล่น'], ['market', 'ตลาด/จ้าง'], ['farm', 'ฟาร์มหอคอย'], ['log', 'บันทึกผู้ดูแล']];
+type Tab = 'overview' | 'accounts' | 'support' | 'market' | 'shop' | 'farm' | 'log';
+const TABS: [Tab, string][] = [['overview', 'ภาพรวม'], ['accounts', 'บัญชีผู้เล่น'], ['support', 'ข้อความจากผู้เล่น'], ['market', 'ตลาด/จ้าง'], ['shop', 'ใบสั่งซื้อ'], ['farm', 'ฟาร์มหอคอย'], ['log', 'บันทึกผู้ดูแล']];
 let tab: Tab = 'overview';
 const nav = el('nav');
 function shell() {
@@ -56,7 +56,7 @@ const fail = (e: unknown) => {
   if (f.status === 403) return show(el('p.red', {}, 'บัญชีที่เข้าสู่ระบบอยู่ไม่ใช่ผู้ดูแล'), el('p.dim', {}, 'ผู้ดูแลกำหนดได้ด้วยตัวแปร ADMIN_EMAILS บนเครื่อง หรือคำสั่ง grant-admin ของเครื่องมือ admin'));
   show(el('p.red', {}, f.message || 'เกิดข้อผิดพลาด'));
 };
-function go(t: Tab) { tab = t; shell(); show(el('p.dim', {}, 'กำลังโหลด…')); ({ overview, accounts, support, market, farm, log })[t]().catch(fail); }
+function go(t: Tab) { tab = t; shell(); show(el('p.dim', {}, 'กำลังโหลด…')); ({ overview, accounts, support, market, shop, farm, log })[t]().catch(fail); }
 
 async function overview() {
   const o = await api<Record<string, number | string | boolean>>('GET', '/admin/overview');
@@ -206,6 +206,37 @@ async function market() {
     el('h2', {}, 'ออกจากระบบ (sinks) / เข้าสู่ระบบ (faucets)'),
     el('pre', {}, JSON.stringify({ sinks: r.sinks, faucets: r.faucets }, null, 2)),
     el('h2', {}, 'ส่งจดหมายระบบ'), mailForm());
+}
+
+// ------------------------------------------------------------------ ใบสั่งซื้อ (server/src/shop.ts): the shop's orders ledger
+const ORDER_TH: Record<string, string> = { created: 'รอชำระเงิน', paid: 'ชำระแล้ว', granted: 'มอบของแล้ว', refunded: 'คืนเงินแล้ว', cancelled: 'ยกเลิก', failed: 'มอบของไม่สำเร็จ' };
+const PRODUCT_TH: Record<string, string> = { monthly_pass: 'บัตรรายเดือน', starter_pack: 'แพ็กเริ่มต้น' };
+let orderFilter = '';
+async function shop() {
+  const r = await api<{ total: number; rows: Row[] }>('GET', `/admin/shop/orders?limit=100${orderFilter ? `&status=${orderFilter}` : ''}`);
+  const act = (o: Row, path: string, label: string, cls: string, ask: string, withReason = false) => el(`button.${cls}`, { onclick: () => {
+    if (!confirm(ask)) return;
+    const reason = withReason ? prompt('เหตุผล (บันทึกไว้ในประวัติ)') : '';
+    if (reason === null) return;
+    api('POST', `/admin/shop/orders/${o.id}/${path}`, withReason ? { reason: (reason ?? '').trim() } : {}).then(() => go('shop'), e => alert((e as Fail).message));
+  } }, label);
+  const filter = el('select', { onchange: (e: Event) => { orderFilter = (e.target as HTMLSelectElement).value; go('shop'); } },
+    el('option', { value: '' }, 'ทุกสถานะ'), ...Object.entries(ORDER_TH).map(([k, v]) => el('option', { value: k, selected: orderFilter === k }, v)));
+  show(
+    el('h2', {}, 'ใบสั่งซื้อของร้านค้า'),
+    el('p.dim', {}, 'ยังไม่มีระบบชำระเงินจริง: ใบสั่งซื้อทำให้สำเร็จได้ด้วย "ทดสอบสำเร็จ" ของผู้ดูแลเท่านั้น (ให้ของเข้าบัญชีผู้เล่นโดยไม่ตัดเงิน และบันทึกใน ledger กับ admin_log)'),
+    el('p.red', {}, 'การคืนเงิน: ระบบนี้ "บันทึก" การคืน ยุติสิทธิ์ (บัตรรายเดือนหมด / แพ็กถูกใช้ไปแล้ว) แต่ "ไม่ดึงของที่ผู้เล่นได้ไปแล้วคืน" เพราะอาจถูกใช้ไปหมดแล้ว และไม่ทำให้ทรัพยากรติดลบ — ส่วนเงินจริงต้องคืนที่ผู้ให้บริการชำระเงินเอง'),
+    el('div.row', {}, filter, el('span.dim', {}, `ทั้งหมด ${r.total} รายการ`)),
+    table(['#', 'เวลา', 'ผู้เล่น', 'สินค้า', 'ราคา', 'สถานะ', 'ผู้ให้บริการ / อ้างอิง', 'ทำล่าสุดโดย', 'หมายเหตุ', ''], r.rows.map(o => el('tr', {},
+      el('td', {}, String(o.id)), el('td', {}, when(o.createdAt as number)),
+      el('td', {}, el('a.click', { onclick: () => { account(o.account as string).catch(fail); } }, String(o.name ?? short(o.account)))),
+      el('td', {}, PRODUCT_TH[o.product as string] ?? String(o.product)), el('td', {}, `${o.price} ${o.currency}`),
+      el('td', {}, el(`span.tag${o.status === 'granted' ? '.g' : o.status === 'failed' ? '.r' : '.y'}`, {}, ORDER_TH[o.status as string] ?? String(o.status))),
+      el('td.dim', {}, `${o.provider}${o.providerRef ? ` • ${o.providerRef}` : ''}`), el('td.dim', {}, o.markedBy ? String(o.markedBy).slice(0, 18) : '—'), el('td.dim', {}, String(o.note ?? '')),
+      el('td', {},
+        o.status === 'created' && o.test ? act(o, 'test-complete', 'ทดสอบสำเร็จ', 'on', `ให้ของจากใบสั่งซื้อ #${o.id} เข้าบัญชีผู้เล่น (ทดสอบ ไม่ตัดเงินจริง)?`) : null,
+        o.status === 'created' ? act(o, 'cancel', 'ยกเลิก', 'bad', `ยกเลิกใบสั่งซื้อ #${o.id}?`) : null,
+        o.status === 'granted' || (o.status === 'failed' && o.paidAt) ? act(o, 'refund', 'คืนเงิน', 'bad', `บันทึกการคืนเงินของ #${o.id} และยุติสิทธิ์? ของที่ได้ไปแล้วจะไม่ถูกดึงคืน`, true) : null)))));
 }
 
 /** Thai names of the abuse signals the admin page shows (server/src/ledger.ts SignalKind) */

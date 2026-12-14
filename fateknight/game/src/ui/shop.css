@@ -1,0 +1,29 @@
+/* ร้านค้า (ui/shopUi.ts): the same panels, gold edges and tags as the market and the guild screens */
+.shop { display: grid; gap: 8px; width: min(780px, 86vw); max-width: 100%; box-sizing: border-box; }
+.shop > * { min-width: 0; }
+.shop-draft { padding: 6px 10px; border: 1px dashed #ffb04a; border-radius: 6px; background: #2a1c06; color: #ffd493; font-weight: 700; font-size: 13.5px; }
+.shop-soon { padding: 6px 10px; border: 1px solid #6ad4e855; border-radius: 6px; background: #0a1a26; color: #b9e9f3; font-size: 13.5px; }
+.shop-warn { padding: 6px 10px; border: 1px solid #f0c86088; border-radius: 6px; background: #2a1e0a99; color: #ffe08a; font-size: 13px; }
+.shop-warn.test { border-color: #5fd38a88; background: #0a2a1699; color: #b9f0cf; }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; margin: 6px 0; }
+.shop-card { display: grid; gap: 6px; align-content: start; padding: 10px 12px; border: 1px solid #c79a3e88; border-radius: 8px; background: linear-gradient(180deg, #1a1408dd, #0b1226dd); box-shadow: 0 0 10px #f0c86018; }
+.shop-card.owned { opacity: .8; }
+.shop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.shop-head h3 { margin: 0; color: #fff0c8; }
+.shop-price { color: #ffe08a; font-weight: 700; font-size: 17px; }
+.shop-price.draft i { font-size: 11.5px; font-weight: 400; color: #ffb04a; }
+.shop-desc { font-size: 13px; line-height: 1.5; color: #d8d2c0; }
+.shop-sub { font-size: 12.5px; color: #c9cfdf; margin-top: 2px; }
+.shop-bundle { display: flex; flex-wrap: wrap; gap: 6px; }
+.shop-state { padding: 4px 8px; border-radius: 4px; background: #0a2a1699; color: #b9f0cf; font-size: 13px; }
+.shop-claim { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.shop-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+.shop-buy { min-width: 120px; min-height: 36px; }
+.shop-buy[disabled] { opacity: .55; cursor: not-allowed; }
+.shop-buy.test { border-color: #5fd38a; color: #b9f0cf; }
+.shop-orders { display: grid; gap: 4px; }
+.shop-order { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 5px 8px; border: 1px solid #ffffff18; border-radius: 6px; background: #0b1226cc; font-size: 13px; }
+.shop-order .dim { margin-left: auto; }
+.shop-legal { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
+.shop-legal a { color: #9ad0ff; }
+.shop-btn .hub-ico { filter: none; }

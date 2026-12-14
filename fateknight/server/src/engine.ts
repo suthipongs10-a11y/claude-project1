@@ -35,6 +35,8 @@ export interface Engine {
   /** runs a pending battle to its end (worker pool in production, inline in tests) */
   verify: (s: BattleState) => Promise<BattleState>;
   now?: () => number;
+  /** the shop takes orders from every player (Config.shopOpen); admins may always place test orders */
+  shopOpen?: boolean;
 }
 export interface CmdInput { account: string; ipHash?: string; cmd: string; args: unknown; baseRev: number; key: string }
 export interface CmdAnswer { status: number; body: Record<string, unknown>; replay?: boolean }
@@ -174,7 +176,7 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
     }
 
     // the command runs in a savepoint: a refusal also undoes what it wrote outside the profile (arena tables)
-    const ctx: CmdCtx = { now, final, tooFast, db, account: inp.account, pre, ipHash: inp.ipHash, signal: (kind, detail) => signal(db, kind, { account: inp.account, ipHash: inp.ipHash, detail }) };
+    const ctx: CmdCtx = { now, final, tooFast, db, account: inp.account, pre, ipHash: inp.ipHash, shopOpen: e.shopOpen, signal: (kind, detail) => signal(db, kind, { account: inp.account, ipHash: inp.ipHash, detail }) };
     let out: Outcome;
     try {
       const floorBefore = p.run?.battle?.floor;

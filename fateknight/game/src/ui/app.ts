@@ -79,6 +79,7 @@ import { farmNote, farmRow, fightCard, sweepRow } from './summaryUi';
 import { guideButton } from './guideUi';
 import { boardButton, mountChatDock } from './socialUi';
 import { mailButton, marketButton } from './marketUi';
+import { shopButton } from './shopUi';
 import { summarizeFight, type FightSummary } from '../game/battleSummary';
 import { initIsoUi, isoFromLink, isoResultPanel, isoTrialButton } from './isoUi';
 import { isoTrialBattle } from '../game/isoTrial';
@@ -727,6 +728,7 @@ export class App {
       guideButton(this),
       boardButton(this),
       marketButton(this),
+      shopButton(this),
       mailButton(this),
       onlineBadge(),
       netBadge(this),

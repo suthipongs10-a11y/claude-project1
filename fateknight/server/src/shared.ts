@@ -29,6 +29,7 @@ export * as FF from '../../game/src/core/field/field';
 export * as B from '../../game/src/core/battle';
 export * as QB from '../../game/src/core/questBattle';
 export * as META from '../../game/src/core/meta';
+export * as SHOP from '../../game/src/core/shop';
 export * as ITEMS from '../../game/src/core/items';
 export * as REF from '../../game/src/core/refine';
 export * as KN from '../../game/src/core/knight';

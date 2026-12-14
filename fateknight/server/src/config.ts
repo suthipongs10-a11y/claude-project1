@@ -52,6 +52,9 @@ export interface Config {
   googleClientId: string;
   /** Google emails that become admins when they sign in (lower case). Admins can also be named with the admin CLI */
   adminEmails: string[];
+  /** the shop (src/shop.ts) takes orders from every player. Off by default: no payment provider is connected, so only admins
+   *  (test orders) can create one. Turn on only together with a real provider adapter */
+  shopOpen: boolean;
   /** test seam: where Google's public keys come from */
   googleKeys?: import('./google.js').KeyFetcher;
 }
@@ -105,6 +108,7 @@ export function loadConfig(e: NodeJS.ProcessEnv = process.env): Config {
     ledgerKeepDays: num(e.LEDGER_KEEP_DAYS, 90),
     idempotencyKeepHours: Math.max(1, num(e.IDEMPOTENCY_KEEP_HOURS, 6)),
     googleClientId: (e.GOOGLE_CLIENT_ID || '').trim(),
+    shopOpen: bool(e.SHOP_OPEN, false),
     adminEmails: (e.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean),
   };
 }

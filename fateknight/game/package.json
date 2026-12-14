@@ -13,6 +13,7 @@
     "power-calib": "vite build --ssr scripts/powerCalib.ts --outDir .pcalib --emptyOutDir --logLevel warn && node .pcalib/powerCalib.js",
     "art": "python3 ../art/build_all.py && python3 ../art/glow.py && python3 ../art/vfx_import.py",
     "deploy": "npm run build && node scripts/deploy-cf.mjs dist",
+    "shop-income": "vite build --ssr scripts/shopIncome.ts --outDir .audit/shopIncome --emptyOutDir --logLevel warn && node .audit/shopIncome/shopIncome.js",
     "boss-kits": "vite build --ssr scripts/bossKits.ts --outDir .bosskits --emptyOutDir --logLevel warn && node .bosskits/bossKits.js",
     "depth": "vite build --ssr scripts/depth.ts --outDir .depth --emptyOutDir --logLevel warn && node .depth/depth.js",
     "iso-balance": "vite build --ssr scripts/isoBalance.ts --outDir .isobalance --emptyOutDir --logLevel warn && node .isobalance/isoBalance.js",
