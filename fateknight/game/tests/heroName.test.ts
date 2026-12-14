@@ -21,3 +21,15 @@ describe('heroName', () => {
     expect(heroName('K136', 'Aldric the Grey')).toBe('Zhen Wei the Grey');
   });
 });
+
+describe('dexOf', () => {
+  it('reads the book without writing the profile', async () => {
+    const { dexOf, newProfile } = await import('../src/game/profile');
+    const p = newProfile('dex-read');
+    delete p.dex;
+    const before = JSON.stringify(p);
+    const d = dexOf(p);
+    expect(JSON.stringify(p)).toBe(before);
+    for (const k of p.roster) expect(d[k.classId]).toBeGreaterThanOrEqual(k.rarity);
+  });
+});

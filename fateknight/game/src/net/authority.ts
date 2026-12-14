@@ -274,11 +274,13 @@ export class Authority {
     const a = split(p), b = split(this.view);
     if (a.main === b.main && a.quests === b.quests) return 'ok';
     // a fight on screen keeps its live state, the quest team sheet stays; everything else goes back to the server's copy
+    let parts = '';
     if (a.main !== b.main) {
       // which top-level parts differ: the first thing to read when a screen turns out not to be routed online
       const pv = p as unknown as Obj, vv = this.view as unknown as Obj;
       const keys = [...new Set([...Object.keys(pv), ...Object.keys(vv)])].filter(k => k !== 'quests' && canon(pv[k]) !== canon(vv[k]));
-      console.warn('[fk] local change reverted:', keys.join(', '));
+      parts = keys.join(', ');
+      console.warn('[fk] local change reverted:', parts);
     }
     const v = structuredClone(this.view);
     if (v.run?.battle && p.run?.battle) v.run.battle.state = p.run.battle.state;
@@ -286,7 +288,7 @@ export class Authority {
     if (v.train?.battle && p.train?.battle) v.train.battle.state = p.train.battle.state;
     if (v.quests && p.quests?.team) v.quests.team = p.quests.team;
     patchInPlace(p, v);
-    if (a.main !== b.main) { this.d.notify(NET_TH.notOnline, true); this.d.changed(); return 'reverted'; }
+    if (a.main !== b.main) { this.d.notify(parts ? `${NET_TH.notOnline} (${parts})` : NET_TH.notOnline, true); this.d.changed(); return 'reverted'; }
     void this.resync();
     return 'resync';
   }

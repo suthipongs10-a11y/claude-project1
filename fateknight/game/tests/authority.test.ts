@@ -96,7 +96,8 @@ describe('Authority', () => {
     p.quests = { ...(p.quests ?? {}), team: ['a', null, null, null, null] } as never; // a local choice: kept
     expect(h.auth.guard()).toBe('reverted');
     expect(p.res.gold).toBe(fresh().res.gold);
-    expect(h.notes).toEqual([NET_TH.notOnline]);
+    expect(h.notes.length).toBe(1);
+    expect(h.notes[0].startsWith(NET_TH.notOnline)).toBe(true);
   });
 
   it('a change made behind the server while a command is out is reverted when the command completes', async () => {
@@ -107,7 +108,8 @@ describe('Authority', () => {
     await h.auth.run('summon', { n: 1 });
     await new Promise(r => setTimeout(r, 0));
     expect(p.res.gold).toBe(gold);
-    expect(h.notes).toEqual([NET_TH.notOnline]);
+    expect(h.notes.length).toBe(1);
+    expect(h.notes[0].startsWith(NET_TH.notOnline)).toBe(true);
   });
 
   it('one command at a time', async () => {

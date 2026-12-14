@@ -336,11 +336,19 @@ export function dexMark(p: Profile, classId: string, rarity: number) {
   const d = (p.dex ??= {});
   if (d[classId] === undefined || d[classId] < rarity) d[classId] = rarity;
 }
-/** the collection book, topped up from everyone currently or formerly in the roster (covers old saves and starters) */
-export function dexOf(p: Profile): Record<string, number> {
+/** record everyone currently or formerly in the roster in the stored book (old saves, starters); the same result however often it runs */
+export function dexSync(p: Profile) {
   for (const k of p.roster) dexMark(p, k.classId, k.rarity);
   for (const f of p.fallen) dexMark(p, f.classId, f.rarity);
-  return p.dex!;
+}
+/**
+ * The collection book as shown: the stored one topped up from the roster and the fallen. It only reads: a screen
+ * that wrote the profile while drawing would be a change the server never made (net/authority.ts guard).
+ */
+export function dexOf(p: Profile): Record<string, number> {
+  const d: Record<string, number> = { ...(p.dex ?? {}) };
+  for (const k of [...p.roster, ...p.fallen]) if (d[k.classId] === undefined || d[k.classId] < k.rarity) d[k.classId] = k.rarity;
+  return d;
 }
 
 /** Knight Barracks building (GDD ch.21): each level adds roster slots; gold 250xN^2 + ore 20xN, gated by tower progress */
@@ -789,6 +797,7 @@ export const clearRetroStoneGrants = () => { retroStoneGrants = []; retroRarityS
 export let retroRarityStoneGrants: number[] = [];
 /** fill fields added after a save was written (boss cores); returns family stones paid retroactively */
 export function migrateProfile(p: Profile): string[] {
+  dexSync(p);
   farmClean(p);
   loginClean(p);
   passClean(p);
