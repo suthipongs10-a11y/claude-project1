@@ -18,6 +18,10 @@ export interface Gain { key: string; n: number; from: number; name: string; img?
 
 const MAX_POPS = 6;
 let prev: Snap | undefined;
+type Stage = (gains: Gain[], top: HTMLElement, icon: (k: string, size: number) => HTMLElement) => void;
+let stage: Stage | undefined;
+/** the next gains are played by `fn` instead of the usual pops (undefined = back to the usual pops) */
+export const gainStage = (fn: Stage | undefined) => { stage = fn; };
 
 function snap(p: Profile): Snap {
   const n = new Map<string, number>();
@@ -60,6 +64,8 @@ const el = (cls: string, ...kids: (Node | string)[]) => { const d = document.cre
  */
 export function playGains(gains: Gain[], top: HTMLElement, icon: (k: string, size: number) => HTMLElement) {
   if (!gains.length) return;
+  // a chest is waiting on screen for exactly these gains: it plays them itself (ui/chestFx.ts)
+  if (stage) { const s = stage; stage = undefined; return s(gains, top, icon); }
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // stones and gear first: the good things lead
   const order = [...gains].sort((a, b) => Number(!!b.img) - Number(!!a.img));
@@ -79,23 +85,24 @@ export function playGains(gains: Gain[], top: HTMLElement, icon: (k: string, siz
   const total = 1500 + show.length * 110;
   window.setTimeout(() => layer.remove(), total + 200);
 
-  // the header counters run from the old value to the new one as the pops arrive
-  for (const g of gains) {
-    if (!g.key.startsWith('res:')) continue;
-    const chip = top.querySelector<HTMLElement>(`[data-res="${g.key.slice(4)}"] b`);
-    if (!chip) continue;
-    const to = g.from + g.n;
-    if (reduce) continue;
-    chip.textContent = String(g.from);
-    const t0 = performance.now() + 750, dur = 650;
-    const step = (now: number) => {
-      if (!chip.isConnected) return;                      // the header was redrawn: it already shows the final value
-      const k = Math.min(1, Math.max(0, (now - t0) / dur));
-      chip.textContent = String(Math.round(g.from + (to - g.from) * (1 - (1 - k) * (1 - k))));
-      if (k === 0) return void requestAnimationFrame(step);
-      chip.parentElement?.classList.add('gain-bump');
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
+  if (!reduce) for (const g of gains) countUp(top, g, 750);
+}
+
+/** the header counter of a gained resource runs from the old value to the new one, starting after `delay` ms */
+export function countUp(top: HTMLElement, g: Gain, delay: number) {
+  if (!g.key.startsWith('res:')) return;
+  const chip = top.querySelector<HTMLElement>(`[data-res="${g.key.slice(4)}"] b`);
+  if (!chip) return;
+  const to = g.from + g.n;
+  chip.textContent = String(g.from);
+  const t0 = performance.now() + delay, dur = 650;
+  const step = (now: number) => {
+    if (!chip.isConnected) return;                      // the header was redrawn: it already shows the final value
+    const k = Math.min(1, Math.max(0, (now - t0) / dur));
+    chip.textContent = String(Math.round(g.from + (to - g.from) * (1 - (1 - k) * (1 - k))));
+    if (k === 0) return void requestAnimationFrame(step);
+    chip.parentElement?.classList.add('gain-bump');
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }

@@ -27,6 +27,7 @@ import { initTourneyUi, setOpenTourneyForm, titleFor, tourneyEnter, tourneyView,
 import { brawlEnter, brawlView, initBrawlUi, type BrawlHost } from './brawlUi';
 import { colosseumEnter, colosseumView, initColosseumUi, type ColosseumHost } from './colosseumUi';
 import { guildEnter, guildView, initGuildUi, setOpenGuildForm, type GuildHost } from './guildUi';
+import { chestArm, chestCancel } from './chestFx';
 
 type Child = Node | string | number | false | null | undefined;
 type ResKey = keyof Resources;
@@ -216,7 +217,7 @@ function homeView(host: ArenaHost, v: ArenaView): HTMLElement {
         K.h('div.ar-chesticon', {}, v.chestClaimed ? '✔' : '🎁'),
         K.h('div.dim', {}, v.chestClaimed ? 'รับแล้ว — หีบใหม่ 06:00' : v.fightsToday ? `ลีก${L.th}` : 'ประลอง 1 ครั้งวันนี้เพื่อเปิด'),
         K.h('button' + (v.fightsToday && !v.chestClaimed ? '.primary' : ''), { disabled: v.chestClaimed || !v.fightsToday,
-          onclick: () => call(host, 'arenaDaily', {}, () => arenaDaily(p, now()), r => { if (r.ok && r.got) gotModal(host, r.msg ?? '', r.got); else host.render(); }) }, 'เปิดหีบ')),
+          onclick: () => { chestArm('หีบประจำวัน', `${ART}chest_weekly.webp`); call(host, 'arenaDaily', {}, () => arenaDaily(p, now()), r => { if (!r.ok) chestCancel(); host.render(); }); } }, 'เปิดหีบ')),
       K.h('div.panel.ar-defbox', {},
         K.h('h3', {}, 'ทีมป้องกัน'),
         faces(v.defence.faces, 30),

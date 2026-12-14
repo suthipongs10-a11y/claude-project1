@@ -20,6 +20,7 @@ import { rarityStoneImg, stoneImg } from './forgeArt';
 import { questPower } from './powerUi';
 import { econOnline, fetchHire, type HireInfo, type HireReq, type JobView, type MercCard } from '../net/market';
 import { guardNote } from './marketUi';
+import { chestArm, chestCancel } from './chestFx';
 
 type Child = Node | string | number | false | null | undefined;
 type ResKey = keyof Resources;
@@ -320,7 +321,7 @@ function personalView(host: QuestHost, v: { daily: TaskView[]; weekly: TaskView[
           const got = !!q.weekly?.chest.includes(i), ready = !got && pts >= c.pts;
           return K.h('button.q-chest' + (got ? '.got' : ready ? '.ready' : ''), {
             style: `left:${(c.pts / top) * 100}%`, title: c.name,
-            onclick: () => host.exec('questChest', { i }, () => claimChest(host.p, i)), disabled: !ready,
+            onclick: () => { chestArm(c.name, `${ART}chest_weekly.webp`); host.exec('questChest', { i }, () => claimChest(host.p, i), r => { if (!r.ok) chestCancel(); host.act(r.ok ? undefined : r); }); }, disabled: !ready,
             ariaLabel: `${c.name} (${c.pts} แต้ม)${got ? ' รับแล้ว' : ready ? ' เปิดได้' : ''}`,
           }, pic('chest_weekly'), got ? K.h('b', {}, '✓') : null, K.h('span', {}, `${c.pts}`));
         })),
