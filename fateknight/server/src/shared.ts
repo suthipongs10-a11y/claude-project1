@@ -34,6 +34,7 @@ export * as QB from '../../game/src/core/questBattle';
 export * as META from '../../game/src/core/meta';
 export * as SHOP from '../../game/src/core/shop';
 export * as ITEMS from '../../game/src/core/items';
+export * as MF from '../../game/src/core/marketFloor';
 export * as REF from '../../game/src/core/refine';
 export * as KN from '../../game/src/core/knight';
 export * as FATE from '../../game/src/core/fate';

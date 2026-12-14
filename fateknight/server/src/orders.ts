@@ -24,7 +24,7 @@ import { BD, ITEMS, P } from './shared.js';
 import type { Item, Profile } from './shared.js';
 import { nameOf } from './social.js';
 import { capRefusal, gateRefusal, guardView } from './guard.js';
-import { closeHold, describe, floorOf, heldAssets, MARKET, MARKET_CATS, marketInfo, postedLastHour, recordTrade, setHeld, setMineOrders, specOf, tradesLastHour, type Good, type GoodKind } from './market.js';
+import { closeHold, describe, floorPrice, floorOf, heldAssets, MARKET, MARKET_CATS, marketInfo, postedLastHour, recordTrade, setHeld, setMineOrders, specOf, tradesLastHour, type Good, type GoodKind } from './market.js';
 
 const H = 3_600_000, DAY = 86_400_000;
 /** gear orders ask for at most this many pieces (each one is a separate item) */
@@ -99,6 +99,8 @@ export const ORDER_COMMANDS: Record<string, CmdDef> = {
       const good = a.kind === 'item' ? wantedItem(a.key, minQ, minT) : describe(a.kind, a.key);
       if (!good) return no(a.kind === 'item' ? 'ไม่รู้จักชนิดอุปกรณ์นี้' : a.kind === 'res' ? 'ทรัพยากรนี้ซื้อขายในตลาดไม่ได้' : 'ไม่รู้จักหินชนิดนี้');
       if (a.kind === 'item' && a.qty > ORDER_MAX_ITEMS) return no(`รับซื้ออุปกรณ์ได้ครั้งละไม่เกิน ${ORDER_MAX_ITEMS} ชิ้น`);
+      const floor = floorPrice(a.kind, good.key, a.kind === 'item' ? { quality: minQ, tier: minT, plus: 0 } : undefined);
+      if (a.price < floor) return no(`ราคาต่ำกว่าราคาขั้นต่ำของตลาด (${fmt(floor)} Gold ต่อชิ้น)`);
       const total = a.qty * a.price;
       if (total > MARKET.maxTotal) return no('ราคารวมสูงเกินไป');
       const t = takeAssets(p, { res: { gold: total } });
@@ -131,6 +133,8 @@ export const ORDER_COMMANDS: Record<string, CmdDef> = {
         const it = p.items.find(i => i.id === a.itemId);
         if (!it) return no('ไม่พบอุปกรณ์ชิ้นนี้');
         if (!itemFits(r, it)) return no('อุปกรณ์ชิ้นนี้ไม่ตรงกับที่ต้องการ');
+        // a better piece than the order asked for may not go for less than its own floor
+        if (r.unit_price < floorPrice('item', r.key, it)) return no(`ราคารับซื้อนี้ต่ำกว่าราคาขั้นต่ำของชิ้นนี้ (${fmt(floorPrice('item', r.key, it))} Gold)`);
         spec = { items: [a.itemId] };
       } else spec = specOf(r.kind, r.key, a.qty);
       const total = a.qty * r.unit_price, fee = feeOf(total), net = total - fee;

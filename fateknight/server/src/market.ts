@@ -25,11 +25,14 @@ import { emptyAssets, feeOf, FEE, gold, isBanned, toSink } from './econ.js';
 import { sendMail } from './mail.js';
 import { signal, writeLedger } from './ledger.js';
 import { id, int, obj, oneOf } from './schema.js';
-import { BD, ITEMS, RS, ST } from './shared.js';
+import { BD, ITEMS, MF, RS, ST } from './shared.js';
 import type { Item, Profile } from './shared.js';
 import { nameOf } from './social.js';
 import { capRefusal, gateRefusal, guardView, GUARD, recordFlow, sameIp } from './guard.js';
 
+/** the price floor (game core/marketFloor.ts) is always on; tests of other market rules, written with small prices, switch it off */
+export const priceFloor = { on: true };
+export const floorPrice = (kind: GoodKind, key: string, item?: { quality: number; tier: number; plus: number }) => (priceFloor.on ? MF.minPrice(kind, key, item) : 1);
 export const MARKET = {
   hours: 72, maxOpen: 20, maxPrice: 100_000_000, maxQty: 1_000_000, maxTotal: 100_000_000_000, perPage: 20,
   /** new listings / orders an account may post per hour, buys / fills per hour (the per-minute command bucket is the outer fence) */
@@ -190,6 +193,8 @@ export const MARKET_COMMANDS: Record<string, CmdDef> = {
         spec = specOf(a.kind, good.key, a.qty);
       }
       if (!good) return no('ไม่รู้จักสินค้า');
+      const floor = floorPrice(good.kind, good.key, good.item);
+      if (a.price < floor) return no(`ราคาต่ำกว่าราคาขั้นต่ำของตลาด (${fmt(floor)} Gold${good.kind === 'item' ? '' : ' ต่อชิ้น'})`);
       const t = takeAssets(p, spec);
       if (!t.ok) return no(t.error.startsWith('bound') ? `มีของที่ขายได้ไม่พอ — ${BD.BOUND_NOTE}` : t.error.startsWith('insufficient') ? 'มีของไม่พอ' : t.error.includes('equipped') ? 'ถอดอุปกรณ์ออกจากอัศวินก่อนลงขาย' : `ลงขายไม่ได้ (${t.error})`);
       const holdId = insertHold(db, x.account, 'market:listing', t.a, now);
@@ -274,7 +279,7 @@ export function adminCancelListing(db: DB, lid: number, reason: string, now = Da
 }
 
 // ------------------------------------------------------------------ routes (reads)
-export const marketInfo = () => ({ fee: { ...FEE }, maxOpen: MARKET.maxOpen, hours: MARKET.hours, maxPrice: MARKET.maxPrice, tradableRes: [...TRADABLE_RES] });
+export const marketInfo = () => ({ floor: { res: { ...MF.RES_FLOOR }, stone: MF.FAMILY_STONE_FLOOR, rstone: { ...MF.RARITY_STONE_FLOOR } }, fee: { ...FEE }, maxOpen: MARKET.maxOpen, hours: MARKET.hours, maxPrice: MARKET.maxPrice, tradableRes: [...TRADABLE_RES] });
 const CAT_RE = new RegExp(`^(${MARKET_CATS.join('|')})$`);
 export function boardWhere(q: { cat?: string; q?: string }, now: number): { where: string; args: unknown[] } {
   const where = ["l.status = 'open'", 'l.expires_at > ?', 'a.banned = 0'];

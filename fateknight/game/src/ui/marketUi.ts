@@ -9,6 +9,7 @@
 import './market.css';
 import * as ITEMS from '../core/items';
 import type { Item } from '../core/items';
+import { minPrice } from '../core/marketFloor';
 import { equippedBy } from '../game/profile';
 import { stoneFamilies, stoneName, stonesOf } from '../game/stones';
 import { freeOf } from '../game/bound';
@@ -313,6 +314,8 @@ function newListingView(host: HubHost): HTMLElement {
   }
   const chosen = sellS.kind === 'item' ? !!free.find(i => i.id === sellS.itemId) : stackHave(p, sellS.kind, sellS.key) > 0;
   const max = sellS.kind === 'item' ? 1 : stackHave(p, sellS.kind, sellS.key);
+  const sellFloor = chosen ? minPrice(sellS.kind, sellS.key, sellS.kind === 'item' ? free.find(i => i.id === sellS.itemId) : undefined) : 1;
+  if (chosen && sellS.price < sellFloor) sellS.price = sellFloor;
   const total = sellS.qty * sellS.price;
   const fee = Math.min(total, Math.max(1, Math.floor(total * (info?.fee.pct ?? 0.05))));
   const num = (label: string, v: number, lo: number, hi: number, set: (n: number) => void) => K.h('label', {}, label,
@@ -323,7 +326,8 @@ function newListingView(host: HubHost): HTMLElement {
     picker,
     chosen ? K.h('div.mk-form', {},
       sellS.kind === 'item' ? null : num(`จำนวน (มี ${fmt(max)})`, sellS.qty, 1, max, n => { sellS.qty = n; }),
-      num(sellS.kind === 'item' ? 'ราคา (Gold)' : 'ราคาต่อชิ้น (Gold)', sellS.price, 1, info?.maxPrice ?? 100_000_000, n => { sellS.price = n; }),
+      num(sellS.kind === 'item' ? 'ราคา (Gold)' : 'ราคาต่อชิ้น (Gold)', sellS.price, sellFloor, info?.maxPrice ?? 100_000_000, n => { sellS.price = n; }),
+      K.h('div.dim', {}, `ราคาขั้นต่ำของตลาด: ${fmt(sellFloor)} Gold${sellS.kind === 'item' ? '' : ' ต่อชิ้น'}`),
       K.h('div.mk-sum', {}, 'ถ้าขายหมด ได้รับ ', K.h('b', {}, `${fmt(total - fee)} Gold`), ` (ราคารวม ${fmt(total)} − ค่าธรรมเนียม ${fmt(fee)}) • ของจะถูกเก็บไว้ในตลาดจนขายได้ ยกเลิกได้ตลอด`),
       K.h('div.row', {},
         K.h('button.primary.big', { disabled: mk.busy, onclick: () => {
@@ -443,6 +447,8 @@ function newOrderView(host: HubHost): HTMLElement {
   const chosen = ordS.kind === 'item' ? !!baseDef(ordS.key) : !!ordS.key;
   const maxQ = ordS.kind === 'item' ? 20 : 1_000_000;
   ordS.qty = Math.min(ordS.qty, maxQ);
+  const ordFloor = chosen ? minPrice(ordS.kind, ordS.key, ordS.kind === 'item' ? { quality: ordS.minQuality, tier: ordS.minTier, plus: 0 } : undefined) : 1;
+  if (chosen && ordS.price < ordFloor) ordS.price = ordFloor;
   const total = ordS.qty * ordS.price;
   const num = (label: string, v: number, lo: number, hi: number, set: (n: number) => void) => K.h('label', {}, label,
     K.h('input', { type: 'number', min: lo, max: hi, value: v, inputMode: 'numeric', onchange: (e: Event) => { set(Math.max(lo, Math.min(hi, Math.floor(Number((e.target as HTMLInputElement).value) || lo)))); re(); } }));
@@ -453,7 +459,8 @@ function newOrderView(host: HubHost): HTMLElement {
     picker,
     chosen ? K.h('div.mk-form', {},
       num(`จำนวนที่ต้องการ${ordS.kind === 'item' ? ' (สูงสุด 20 ชิ้น)' : ''}`, ordS.qty, 1, maxQ, n => { ordS.qty = n; }),
-      num('ราคาต่อชิ้น (Gold)', ordS.price, 1, info?.maxPrice ?? 100_000_000, n => { ordS.price = n; }),
+      num('ราคาต่อชิ้น (Gold)', ordS.price, ordFloor, info?.maxPrice ?? 100_000_000, n => { ordS.price = n; }),
+      K.h('div.dim', {}, `ราคาขั้นต่ำของตลาด: ${fmt(ordFloor)} Gold ต่อชิ้น`),
       K.h('div.mk-sum', {}, 'กัน Gold ไว้ ', K.h('b', {}, `${fmt(total)} Gold`), ` • คุณมี ${fmt(p.res.gold)}`, total > p.res.gold ? K.h('span.red', {}, ' — Gold ไม่พอ') : ''),
       K.h('div.row', {},
         K.h('button.primary.big', { disabled: mk.busy || total > p.res.gold, onclick: () => {

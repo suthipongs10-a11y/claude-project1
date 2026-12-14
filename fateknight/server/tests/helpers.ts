@@ -1,9 +1,11 @@
 import { buildApp } from '../src/app.js';
 import { loadConfig, type Config } from '../src/config.js';
+import { priceFloor } from '../src/market.js';
 import type { DB } from '../src/db.js';
 import type { Profile } from '../src/shared.js';
 
 export async function makeServer(over: Partial<Config> = {}, rate: Partial<Config['rate']> = {}) {
+  priceFloor.on = false; // tests of other market rules use small prices; tests/marketFloor.test.ts turns it on
   const base = loadConfig({ NODE_ENV: 'test', PUBLIC_DIR: '' });
   const cfg: Config = { ...base, ...over, rate: { ...base.rate, ...rate } };
   const { app, db } = await buildApp(cfg);
