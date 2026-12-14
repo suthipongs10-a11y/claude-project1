@@ -28,4 +28,6 @@
 /* the frame's drop shadow used to filter the whole hero, which re-blurs the animated sky every frame;
    cast it from the (static) frame image only */
 .hero-tower { filter: none; }
-.hero-tower .ht-frame { filter: drop-shadow(0 10px 22px #000c); }
+/* the painted frame runs to the very edge of its file (the crest at the top is cut by the canvas): a metal trim
+   around it closes the edge, so it reads as a framed panel instead of a cropped picture */
+.hero-tower .ht-frame { filter: drop-shadow(0 10px 22px #000c); box-shadow: 0 0 0 2px #0a0f20, 0 0 0 4px #c79a3e, 0 0 0 5px #6b4a14, 0 0 0 7px #070b18; border-radius: 2px; }
