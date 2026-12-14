@@ -1,5 +1,6 @@
 /**
- * ร้านค้า: the orders ledger, the monthly pass and the starter pack (migration 19; the catalogue is game/src/core/shop.ts).
+ * ร้านค้า: the orders ledger, the monthly pass, the starter pack, the Battle Pass premium and the rarity-stone pack (migration 19;
+ * the catalogue is game/src/core/shop.ts; the Battle Pass itself is src/pass.ts, migration 21).
  *
  * NO REAL MONEY MOVES HERE and no payment provider is connected. The only way an order is completed today is an admin
  * test grant (provider 'test'). The design does not assume which provider the owner will use: a provider is an adapter
@@ -28,7 +29,8 @@ import type { CmdDef, Outcome } from './commands.js';
 import { emptyAssets, fromFaucet } from './econ.js';
 import { signal, snap, writeLedger } from './ledger.js';
 import { none, obj, oneOf } from './schema.js';
-import { SHOP, BD } from './shared.js';
+import { SHOP, BD, RS, PS } from './shared.js';
+import { grantPremium, premiumRow, resyncProfile, revokePremium, syncPass } from './pass.js';
 import type { Profile } from './shared.js';
 import { loadRow, normalise, saveProfile } from './store.js';
 
@@ -119,6 +121,29 @@ function creditBundle(p: Profile, b: Partial<Record<string, number>>) {
   }
 }
 
+// ------------------------------------------------------------------ season-limited products
+const dayOf = (ms: number) => SHOP.shopDay(ms);
+const seasonOf = (ms: number) => SHOP.shopSeasonOfDay(dayOf(ms));
+/**
+ * Why a season-limited product cannot be bought at `now` (undefined = it can):
+ *  - battle_pass (premium of the Battle Pass): one per account per 28-day arena season, and not when fewer than
+ *    SHOP.PASS_BUY_MIN_DAYS game days of the season remain counting today (it would buy almost nothing). A refund does NOT free the
+ *    season again (the purchase stays used, as a refunded starter pack does).
+ *  - stone_pack: one per account per season, by the day of the last purchase; a refund does not free it either.
+ */
+export function seasonBlock(db: DB, account: string, product: SHOP.Product, ent: EntRow | undefined, now: number): string | undefined {
+  if (product.limit !== 'season') return undefined;
+  const season = seasonOf(now);
+  if (product.kind === 'season') {
+    if (premiumRow(db, account, season)) return `มี${product.th}ของฤดูกาลนี้แล้ว (ซื้อได้ 1 ครั้งต่อฤดูกาล)`;
+    const left = PS.passDaysLeft(season, dayOf(now));
+    if (left < SHOP.PASS_BUY_MIN_DAYS) return `ฤดูกาลนี้เหลืออีก ${left} วัน — ซื้อ${product.th}ไม่ได้เมื่อเหลือไม่ถึง ${SHOP.PASS_BUY_MIN_DAYS} วัน (รอฤดูกาลหน้า)`;
+    return undefined;
+  }
+  if (ent && seasonOf(ent.start_at) === season) return `${product.th}ซื้อได้ 1 ครั้งต่อฤดูกาล (28 วัน) — ฤดูกาลนี้ซื้อไปแล้ว ซื้อใหม่ได้ฤดูกาลหน้า`;
+  return undefined;
+}
+
 // ------------------------------------------------------------------ placing an order
 export type OrderResult = { ok: true; order: OrderView; reused: boolean; msg: string } | { ok: false; msg: string; needLink?: boolean };
 
@@ -142,6 +167,8 @@ export function createOrder(db: DB, o: { account: string; productId: string; now
   }
   const ent = entOf(db, o.account, product.id);
   if (product.limit === 'once' && ent) return { ok: false, msg: `${product.th}ซื้อได้ครั้งเดียวต่อบัญชี — คุณมีแล้ว` };
+  const seasonWhy = seasonBlock(db, o.account, product, ent, o.now);
+  if (seasonWhy) return { ok: false, msg: seasonWhy };
   if (product.kind === 'pass' && !SHOP.passCanStack(passState(ent), product, o.now)) {
     return { ok: false, msg: `บัตรสะสมได้สูงสุด ${product.maxDays} วัน — ซื้อเพิ่มได้เมื่อเหลือไม่เกิน ${(product.maxDays ?? 0) - (product.days ?? 0)} วัน` };
   }
@@ -231,6 +258,8 @@ function grantOrder(db: DB, order: OrderRow, product: SHOP.Product, o: { provide
   };
   const ent = entOf(db, order.account_id, product.id);
   if (product.limit === 'once' && ent) return fail('already owned');
+  const seasonWhy = seasonBlock(db, order.account_id, product, ent, now);
+  if (seasonWhy) return fail(product.kind === 'season' ? 'season premium already owned or too late in the season' : 'already bought this season');
   if (product.kind === 'pass' && !SHOP.passCanStack(passState(ent), product, now)) return fail('pass stack is full');
   const row = loadRow(db, order.account_id);
   if (!row) return fail('no online profile');
@@ -239,9 +268,27 @@ function grantOrder(db: DB, order: OrderRow, product: SHOP.Product, o: { provide
   const before = snap(p);
   const bundle = cleanBundle(product.grant);
   creditBundle(p, bundle);
+  // the rarity-stone pack: ordinary rarity stones, account-bound (game/bound.ts), booked in the faucet like the resources
+  const stones: Record<string, number> = {};
+  for (const [r, n] of Object.entries(product.rarityStones ?? {})) {
+    if (!RS.isRarityStone(Number(r)) || !Number.isInteger(n) || (n as number) <= 0) throw new Error(`shop: bad rarity stone ${r}=${n}`);
+    RS.addRarityStones(p, Number(r), n as number);
+    BD.addBound(p, 'rarityStones', Number(r), n as number);
+    stones[r] = n as number;
+  }
+  // the Battle Pass premium: a row in pass_premium for THIS season; the profile's pass part is settled from the tables
+  if (product.kind === 'season') {
+    if (!grantPremium(db, order.account_id, seasonOf(now), order.id, now)) return fail('season premium already owned');
+    syncPass(p, db, order.account_id, now);
+  }
   const rev = saveProfile(db, order.account_id, row.rev, p, now);
 
-  if (product.kind === 'pass') {
+  if (product.limit === 'season') {
+    // one row per product: start_at says which season it was last bought in (seasonBlock reads it)
+    db.prepare(`INSERT INTO shop_entitlements (account_id, product_id, start_at, end_at, last_claim_day, order_id, revoked_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, NULL, ?)
+      ON CONFLICT (account_id, product_id) DO UPDATE SET start_at = ?, end_at = ?, order_id = ?, revoked_at = NULL, updated_at = ?`)
+      .run(order.account_id, product.id, now, product.kind === 'season' ? PS.passSeasonEnd(seasonOf(now)) : 0, order.id, now, now, product.kind === 'season' ? PS.passSeasonEnd(seasonOf(now)) : 0, order.id, now);
+  } else if (product.kind === 'pass') {
     const end = SHOP.passExtend(passState(ent), product, now);
     const active = ent && ent.end_at > now;
     db.prepare(`INSERT INTO shop_entitlements (account_id, product_id, start_at, end_at, last_claim_day, order_id, revoked_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, NULL, ?)
@@ -252,13 +299,14 @@ function grantOrder(db: DB, order: OrderRow, product: SHOP.Product, o: { provide
       .run(order.account_id, product.id, now, order.id, now);
   }
   db.prepare('INSERT INTO shop_grants (order_id, account_id, ts) VALUES (?, ?, ?)').run(order.id, order.account_id, now);
-  fromFaucet(db, 'shop_order', bundleAssets(bundle));
-  const line = SHOP.bundleLine(product.grant);
+  fromFaucet(db, 'shop_order', { ...bundleAssets(bundle), rarityStones: stones });
+  const line = [SHOP.bundleLine(product.grant), ...Object.entries(stones).map(([r, n]) => `${RS.rarityStoneName(Number(r))} ${n} (bound)`),
+    ...(product.kind === 'season' ? [`premium of season ${seasonOf(now)}`] : [])].filter(Boolean).join(' • ');
   writeLedger(db, { account: order.account_id, cmd: 'shop:grant', args: { order: order.id, product: product.id }, ok: true, revBefore: row.rev, revAfter: rev,
     before, after: snap(p), ref: `shop:order:${order.id}`, ts: now,
     note: `shop order #${order.id} ${product.id} (${o.provider} ref ${reference}, by ${o.by}) granted: ${line}` });
   db.prepare("UPDATE shop_orders SET status = 'granted', granted_at = ?, updated_at = ?, contents = ?, marked_by = ? WHERE id = ?")
-    .run(now, now, JSON.stringify({ grant: bundle, daily: product.daily ?? null, days: product.days ?? null }), o.by, order.id);
+    .run(now, now, JSON.stringify({ grant: bundle, daily: product.daily ?? null, days: product.days ?? null, ...(Object.keys(stones).length ? { rarityStones: stones } : {}), ...(product.kind === 'season' ? { season: seasonOf(now) } : {}) }), o.by, order.id);
   return { ok: true };
 }
 
@@ -287,9 +335,12 @@ export function refundOrder(db: DB, id: number, o: { by: string; reason?: string
         const end = Math.min(ent.end_at, Math.max(now, cut));
         db.prepare('UPDATE shop_entitlements SET end_at = ?, revoked_at = ?, updated_at = ? WHERE account_id = ? AND product_id = ?')
           .run(end, end <= now ? now : null, now, order.account_id, order.product_id);
-      } else if (ent) {
+      } else if (ent && (product.limit !== 'season' || ent.order_id === order.id)) {
+        // a once-only pack stays used up; a season-limited product stays used for its season (no second purchase to refund again)
         db.prepare('UPDATE shop_entitlements SET revoked_at = ?, updated_at = ? WHERE account_id = ? AND product_id = ?').run(now, now, order.account_id, order.product_id);
       }
+      // the Battle Pass premium ends; claimed rewards are not taken back, unclaimed premium levels can no longer be claimed
+      if (product.kind === 'season' && revokePremium(db, order.id, now)) resyncProfile(db, order.account_id, now);
     }
     db.prepare("UPDATE shop_orders SET status = 'refunded', refunded_at = ?, updated_at = ?, marked_by = ?, note = ? WHERE id = ?")
       .run(now, now, o.by, reason ? `refunded: ${reason}` : 'refunded', order.id);
@@ -336,6 +387,9 @@ export function shopView(db: DB, account: string, now: number, open: boolean) {
     pricesFinal: SHOP.PRICES_FINAL,
     pass: state ? { ...state, active: SHOP.passActive(state, now), daysLeft: SHOP.passDaysLeft(state, now), claimable: SHOP.passClaimable(state, now), canStack: SHOP.passCanStack(state, SHOP.productOf('monthly_pass')!, now) } : null,
     owned, used, orders,
+    season: { id: seasonOf(now), daysLeft: PS.passDaysLeft(seasonOf(now), dayOf(now)), endsAt: PS.passSeasonEnd(seasonOf(now)), buyMinDays: SHOP.PASS_BUY_MIN_DAYS },
+    // season-limited products already bought in this season (a refund does not free them)
+    seasonUsed: SHOP.PRODUCTS.filter(pr => pr.limit === 'season' && (pr.kind === 'season' ? !!premiumRow(db, account, seasonOf(now)) : seasonOf(entOf(db, account, pr.id)?.start_at ?? 0) === seasonOf(now) && !!entOf(db, account, pr.id))).map(pr => pr.id),
   };
 }
 

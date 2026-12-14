@@ -11,24 +11,31 @@
  *  - only the resources in SHOP_RES. Never `shards` (หินวิญญาณ: the owner said they are not for sale), never
  *    `crystals`, never `legacy`, arena coins, bosses' cores or fate stones.
  *  - no knights, no finished gear, nothing that touches the summon odds or the pity counters.
- *  - no items at all (an item has no "bound to the buyer" flag, so an item bought here could be listed on the
- *    player market). Only fungible resources, and gold, which the market never trades.
+ *  - no items at all. Only fungible resources, and gold, which the market never trades.
+ *  - the ONE exception to "no stones": the stone_pack carries one ordinary rarity stone (Epic .. Divine, game/rarityStones.ts)
+ *    of each tier, granted account-bound (game/bound.ts), once per arena season. Never shards, crystals, knights, gear,
+ *    family stones or the Battle Pass's family-pick stones in a purchasable bundle.
+ *  - the Battle Pass premium (`battle_pass`, kind 'season') carries NO bundle: it only unlocks the premium row of the
+ *    pass table (game/pass.ts), whose own content rules are checked by game/tests/pass.test.ts.
  */
-import { arenaDay } from './arena';
+import { ARENA, arenaDay } from './arena';
 
 /** the only resource keys a product may grant */
 export const SHOP_RES = ['gold', 'expCrystals', 'ore', 'oreRare', 'smithCharm', 'recallSeals'] as const;
 export type ShopRes = (typeof SHOP_RES)[number];
 export type Bundle = Partial<Record<ShopRes, number>>;
 
-export type ProductId = 'monthly_pass' | 'starter_pack';
+export type ProductId = 'monthly_pass' | 'starter_pack' | 'battle_pass' | 'stone_pack';
+
+/** the rarity stones a product may carry: Epic .. Divine (= game/rarityStones.ts RSTONE_RARITIES; a test keeps them equal) */
+export const SHOP_RSTONES = [3, 4, 5, 6] as const;
 export interface Product {
   id: ProductId;
   /** Thai name and description shown in the shop */
   th: string;
   desc: string;
-  /** a pass gives a daily claim for `days` days; a pack is a single grant */
-  kind: 'pass' | 'pack';
+  /** a pass gives a daily claim for `days` days; a pack is a single grant; a season product unlocks a row of the Battle Pass for one arena season */
+  kind: 'pass' | 'pack' | 'season';
   /** price in whole baht: a PLACEHOLDER */
   price: number;
   currency: 'THB';
@@ -38,11 +45,16 @@ export interface Product {
   daily?: Bundle;
   days?: number;
   maxDays?: number;
-  /** 'once': one per account for ever; 'stack': may be bought again while active (the cap above applies) */
-  limit: 'once' | 'stack';
+  /** 'once': one per account for ever; 'stack': may be bought again while active (the cap above applies);
+   *  'season': one per account per 28-day arena season (a refund does not free it) */
+  limit: 'once' | 'stack' | 'season';
+  /** rarity -> count of ordinary rarity stones granted (account-bound); only the stone_pack */
+  rarityStones?: Partial<Record<number, number>>;
 }
 
 export const PRICES_FINAL = false;
+/** the Battle Pass premium is refused when fewer than this many game days of the season remain (counting today) */
+export const PASS_BUY_MIN_DAYS = 3;
 export const SHOP_CURRENCY = 'THB';
 
 export const PRODUCTS: readonly Product[] = [
@@ -57,9 +69,19 @@ export const PRODUCTS: readonly Product[] = [
   {
     id: 'starter_pack', kind: 'pack', th: 'แพ็กเริ่มต้น',
     desc: 'ซื้อได้ครั้งเดียวต่อบัญชี ได้ Gold วัสดุตีบวก และของใช้สิ้นเปลืองทันที (ไม่มีอัศวิน ไม่มีอุปกรณ์สำเร็จรูป ไม่เกี่ยวกับโอกาสอัญเชิญ)',
-    price: 49, currency: 'THB',
+    price: 35, currency: 'THB',
     grant: { gold: 5000, ore: 60, oreRare: 5, expCrystals: 10, smithCharm: 1, recallSeals: 3 },
     limit: 'once',
+  },
+  {
+    id: 'battle_pass', kind: 'season', th: 'บัตรศึก พรีเมียม',
+    desc: `ปลดแถวพรีเมียมของบัตรศึกฤดูกาลนี้ (28 ด่าน 28 วัน เท่ากับฤดูกาลอารีน่า) ได้ทั้งของเล็ก ๆ ต่อด่าน หินวิญญาณเพิ่ม และหินเลือกตระกูล: ด่าน 21 ระดับเทพนิยาย ด่าน 28 ระดับเทพ — เลือกตระกูลเองได้ ซื้อได้ 1 ครั้งต่อฤดูกาล และซื้อไม่ได้เมื่อเหลือไม่ถึง ${PASS_BUY_MIN_DAYS} วัน (นับวันนี้) • ซื้อช้าก็รับย้อนหลังได้ทุกด่านที่ถึงแล้ว (กดรับเอง) • ไม่เกี่ยวกับโอกาสอัญเชิญและรอบการันตี`,
+    price: 179, currency: 'THB', grant: {}, limit: 'season',
+  },
+  {
+    id: 'stone_pack', kind: 'pack', th: 'แพ็กหินระดับ',
+    desc: 'หินระดับ 4 ก้อน: มหากาพย์ ตำนาน เทพนิยาย และเทพ อย่างละ 1 ก้อน (หินใช้อัญเชิญ 1 ครั้ง ได้ระดับนั้นแน่นอน ไม่นับและไม่รีเซ็ตรอบการันตี) • ซื้อได้ 1 ครั้งต่อฤดูกาล (28 วัน) ต่อบัญชี • เป็นของผูกบัญชี ลงขายในตลาดไม่ได้',
+    price: 299, currency: 'THB', grant: {}, rarityStones: { 3: 1, 4: 1, 5: 1, 6: 1 }, limit: 'season',
   },
 ];
 
@@ -72,13 +94,24 @@ export function bundleOk(b: Bundle | undefined): boolean {
 }
 /** a product that obeys the rules at the top of this file */
 export const contentsOk = (p: Product): boolean =>
-  bundleOk(p.grant) && bundleOk(p.daily) && Number.isInteger(p.price) && p.price > 0
-  && (p.kind === 'pass' ? !!p.daily && !!p.days && !!p.maxDays && p.maxDays >= p.days : !p.daily && !p.days);
+  bundleOk(p.grant) && bundleOk(p.daily) && Number.isInteger(p.price) && p.price > 0 && rstonesOk(p)
+  && (p.kind === 'pass' ? !!p.daily && !!p.days && !!p.maxDays && p.maxDays >= p.days : !p.daily && !p.days)
+  && (p.kind === 'season' ? Object.keys(p.grant).length === 0 && !p.rarityStones && p.limit === 'season' : true)
+  && (p.limit === 'season' ? p.kind !== 'pass' : true);
+
+/** rarity stones in a product: only the stone_pack, one of each tier Epic .. Divine at most, whole counts */
+export function rstonesOk(p: Pick<Product, 'id' | 'rarityStones'>): boolean {
+  if (!p.rarityStones) return true;
+  if (p.id !== 'stone_pack') return false;
+  return Object.entries(p.rarityStones).every(([r, n]) => (SHOP_RSTONES as readonly number[]).includes(Number(r)) && n === 1);
+}
 
 /** a short Thai line for a bundle: "Gold 1,000 • แร่ 10" */
 export const RES_TH: Record<ShopRes, string> = { gold: 'Gold', expCrystals: 'EXP Crystal', ore: 'แร่เหล็กกล้า', oreRare: 'แร่โอริเดียน', smithCharm: 'ยันต์ช่างตีเหล็ก', recallSeals: 'Recall Seal' };
 export const bundleLine = (b: Bundle): string =>
   SHOP_RES.filter(k => b[k]).map(k => `${RES_TH[k]} ${(b[k] as number).toLocaleString('en-US')}`).join(' • ');
+/** the 28-day arena season of a game day, numbered like core/arena.ts seasonOf (1 = the season that began on the epoch): the unit of the season-limited products and the pass */
+export const shopSeasonOfDay = (day: number): number => Math.floor((day - ARENA.season.epochDay) / ARENA.season.days) + 1;
 
 // ------------------------------------------------------------------ the monthly pass
 export const DAY_MS = 86_400_000;

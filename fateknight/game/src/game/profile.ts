@@ -6,6 +6,8 @@
 import type { SweepSave } from './sweep';
 import { farmClean, type FarmSave } from './farm';
 import { loginClean, type LoginSave } from './login';
+import { passClean, type PassSave } from './pass';
+import { isPickRarity, normalizePickStones, pickFamilyOk, pickStoneName, pickStonePull, pickStonesOf, spendPickStone } from './pickStones';
 import { applySynergies } from '../core/synergy';
 import { emptyBonus, type Bonus, type BattleState, type GearFx, type PartyMember } from '../core/battle';
 import { applyAwakening } from '../core/awakening';
@@ -106,6 +108,10 @@ export interface Profile {
   farm?: FarmSave;
   /** รางวัลล็อกอินรายวัน: claims this 28-day cycle and the last claimed game day (game/login.ts; created on the first claim) */
   login?: LoginSave;
+  /** บัตรศึก (Battle Pass): points, claimed levels and today's tally per season (game/pass.ts; online the server's tables are the truth) */
+  pass?: PassSave;
+  /** หินเลือกตระกูล: rarity ("5" Mythic, "6" Divine) -> stones owned; from the pass only, never tradeable (game/pickStones.ts) */
+  pickStones?: Record<string, number>;
 }
 
 /** the training grounds part of the save (game/training.ts owns the rules) */
@@ -296,6 +302,26 @@ export function summonRarityStone(p: Profile, rarity: number): { res: Result; go
   if (p.roster.length + 1 > p.rosterCap) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
   spendRarityStone(p, rarity);
   const res = rarityStonePull(p.seed, rarity, nextId(p, 'k'));
+  p.stats.summons++;
+  p.roster.push(toRec(p, res.knight));
+  dexMark(p, res.knight.classId, res.knight.rarity);
+  const free = p.formation.indexOf(null);
+  if (free >= 0) p.formation[free] = res.knight.uuid;
+  return { res: ok(), got: [res] };
+}
+
+/**
+ * หินเลือกตระกูล: one summon of exactly `rarity` (Mythic or Divine) in the family the player picks, class uniform over
+ * that family. Outside the pity system: counters and the profile RNG are left as they were (game/pickStones.ts).
+ */
+export function summonPickStone(p: Profile, rarity: number, family: string): { res: Result; got: SummonResult[] } {
+  if (!isPickRarity(rarity)) return { res: fail('ไม่พบหินเลือกตระกูลนี้'), got: [] };
+  if (!pickFamilyOk(family)) return { res: fail('เลือกตระกูลที่ต้องการ'), got: [] };
+  if (p.run) return { res: fail('อัญเชิญระหว่างปีนหอคอยไม่ได้'), got: [] };
+  if (pickStonesOf(p, rarity) < 1) return { res: fail(`ไม่มี${pickStoneName(rarity)}`), got: [] };
+  if (p.roster.length + 1 > p.rosterCap) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  spendPickStone(p, rarity);
+  const res = pickStonePull(p.seed, rarity, family, nextId(p, 'k'));
   p.stats.summons++;
   p.roster.push(toRec(p, res.knight));
   dexMark(p, res.knight.classId, res.knight.rarity);
@@ -755,6 +781,8 @@ export let retroRarityStoneGrants: number[] = [];
 export function migrateProfile(p: Profile): string[] {
   farmClean(p);
   loginClean(p);
+  passClean(p);
+  normalizePickStones(p);
   p.res.bossCore ??= 0;
   if (p.run) p.run.loot.bossCore ??= 0;
   // refine ores and charms (saves from before the refine system)

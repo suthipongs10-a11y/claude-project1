@@ -18,6 +18,7 @@
 import { battleLoot } from '../src/core/meta';
 import { dailyReward, fightReward } from '../src/core/arena';
 import { DAILY } from '../src/game/quests';
+import { PASS, PASS_FREE, PASS_PREMIUM, PASS_SHARDS_CAP, passTotals } from '../src/game/pass';
 import { PRODUCTS, SHOP_RES, bundleLine, type Bundle } from '../src/core/shop';
 
 type Inc = Record<string, number>;
@@ -60,6 +61,8 @@ for (const F of levels) {
       const month = add(add({}, p.daily as Inc, 30), p.grant as Inc);
       console.log(row(`${p.id} 30 days in all`, month));
       console.log(row('income x 30 days, light', Object.fromEntries(Object.entries(light(F)).map(([k, v]) => [k, v * 30]))));
+    } else if (p.kind === 'season' || p.rarityStones) {
+      console.log(`${p.id}: no resources in its grant (${p.kind === 'season' ? 'premium row of the Battle Pass, see below' : 'one each of the four rarity stones, account-bound'})`);
     } else {
       console.log(row(`${p.id} (once)`, p.grant as Inc));
       const days = (i: Inc) => cols.filter(c => p.grant[c]).map(c => `${c} = ${((p.grant[c]! / (i[c] || 1))).toFixed(1)} days`).join(', ');
@@ -70,3 +73,25 @@ for (const F of levels) {
 }
 console.log('\ncontents:');
 for (const p of PRODUCTS) console.log(`${p.id}: grant [${bundleLine(p.grant)}]${p.daily ? ` daily [${bundleLine(p.daily)}]` : ''}`);
+
+// ---- Battle Pass: what each row pays in a whole season against 28 days of a light player's income ----
+// Method: the free row and the premium row are summed from PASS_FREE / PASS_PREMIUM (passTotals); the income is the 'light'
+// player's day above (15 regular + 4 elite + 1 boss fights, the daily tasks and the arena) times the 28 days of a season.
+// A light day is the generous yardstick (an ordinary player does at least that on the days they play at all).
+console.log(`\n== Battle Pass, ${PASS.days} days; shards cap free ${PASS_SHARDS_CAP.f} / premium ${PASS_SHARDS_CAP.p} ==`);
+const passRes = (lane: 'f' | 'p'): Inc => passTotals(lane).res;
+const gold = (rows: readonly { gold: number }[]) => rows.reduce((n, r) => n + r.gold, 0);
+for (const F of levels) {
+  const season = add({}, light(F), PASS.days);
+  console.log(`-- Lv.${F}: ${PASS.days} days of light income`);
+  console.log(row('income x 28 days, light', season));
+  const free = passRes('f'), prem = passRes('p');
+  console.log(row('pass free row (all 28 levels)', free));
+  console.log(row('pass premium row (all 28 levels)', prem));
+  const pct = (a: Inc) => cols.filter(c => a[c] && season[c]).map(c => `${c} ${((a[c]! / season[c]) * 100).toFixed(1)}%`).join(', ');
+  console.log(`    free row as a share of the season's light income: ${pct(free)}`);
+  console.log(`    premium row as a share of it:                     ${pct(prem)}`);
+  console.log(`    premium / free: ${cols.filter(c => free[c] && prem[c]).map(c => `${c} x${(prem[c]! / free[c]!).toFixed(1)}`).join(', ')} (gold ${gold(PASS_PREMIUM)} vs ${gold(PASS_FREE)})`);
+}
+const pk = passTotals('p').pick, rs = passTotals('f').rarity;
+console.log(`rarity stones (free): ${JSON.stringify(rs)}; family-pick stones (premium): ${JSON.stringify(pk)}; none of them is in the income above (the comparison is for the resources)`);

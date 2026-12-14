@@ -46,6 +46,9 @@ export interface ShopView {
   owned: string[];
   used: string[];
   orders: OrderView[];
+  /** the 28-day arena season now, the days left (counting today), and the products already bought in it (a refund does not free them) */
+  season: { id: number; daysLeft: number; endsAt: number; buyMinDays: number };
+  seasonUsed: string[];
 }
 export const fetchShop = () => call<ShopView>('GET', '/shop');
 /** admin only: complete a TEST order (no real payment; the server refuses anyone who is not an admin) */

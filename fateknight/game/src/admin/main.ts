@@ -210,7 +210,7 @@ async function market() {
 
 // ------------------------------------------------------------------ ใบสั่งซื้อ (server/src/shop.ts): the shop's orders ledger
 const ORDER_TH: Record<string, string> = { created: 'รอชำระเงิน', paid: 'ชำระแล้ว', granted: 'มอบของแล้ว', refunded: 'คืนเงินแล้ว', cancelled: 'ยกเลิก', failed: 'มอบของไม่สำเร็จ' };
-const PRODUCT_TH: Record<string, string> = { monthly_pass: 'บัตรรายเดือน', starter_pack: 'แพ็กเริ่มต้น' };
+const PRODUCT_TH: Record<string, string> = { monthly_pass: 'บัตรรายเดือน', starter_pack: 'แพ็กเริ่มต้น', battle_pass: 'บัตรศึก พรีเมียม', stone_pack: 'แพ็กหินระดับ' };
 let orderFilter = '';
 async function shop() {
   const r = await api<{ total: number; rows: Row[] }>('GET', `/admin/shop/orders?limit=100${orderFilter ? `&status=${orderFilter}` : ''}`);

@@ -22,7 +22,7 @@ import {
   autoEquip, dexOf, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
   fuse, fusionBlock, fusionCost, gearFxFor, salvageMany, salvageValue, salvageStarChance, type RefineResult, type RefineRoll,
   newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
-  summonStone, retroStoneGrants, clearRetroStoneGrants, summonRarityStone, retroRarityStoneGrants,
+  summonStone, summonPickStone, retroStoneGrants, clearRetroStoneGrants, summonRarityStone, retroRarityStoneGrants,
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
 import {
@@ -36,7 +36,7 @@ import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraini
 import { finishTraining } from '../game/training';
 import { initQuestUi, questDot, setQuestMode, showQuestReport, viewQuests } from './questUi';
 import { STRETCHES } from '../game/stretches';
-import { dropQuestBattle, finishQuest, MYSTERY, questSave } from '../game/quests';
+import { dropQuestBattle, finishQuest, MYSTERY, questNow, questSave } from '../game/quests';
 import { initSkillUi, refKnight, skillBadge, skillsView } from './skillUi';
 import { initStonesUi, rarityStoneGain, stoneButton, stoneChip, stoneGain } from './stonesUi';
 import { boonRow, initEventUi, nodeArt, nodeHint, showEvent } from './eventUi';
@@ -78,6 +78,8 @@ import { CHAIN, CHAIN_STOP_TH, chainStop, type ChainStop } from '../game/chain';
 import { farmNote, farmRow, fightCard, sweepRow } from './summaryUi';
 import { guideButton } from './guideUi';
 import { loginButton, maybeAutoLogin } from './loginUi';
+import { passButton } from './passUi';
+import { passRecord } from '../game/pass';
 import { boardButton, mountChatDock } from './socialUi';
 import { mailButton, marketButton } from './marketUi';
 import { shopButton } from './shopUi';
@@ -318,16 +320,21 @@ export class App {
    */
   exec<T>(cmd: string, args: Record<string, unknown>, local: () => T, then: (r: T) => void = r => this.act(r as Result | string | undefined)): void {
     const a = getAuthority();
-    if (!a) return then(local());
+    if (!a) { const r = local(); this.passCount(cmd, r); return then(r); }
     void a.run(cmd, args).then(r => { if (r) then(r.ret as T); });
   }
 
   /** the same as exec, awaited (async UI flows) */
   async call<T>(cmd: string, args: Record<string, unknown>, local: () => T): Promise<T | undefined> {
     const a = getAuthority();
-    if (!a) return local();
+    if (!a) { const r = local(); this.passCount(cmd, r); return r; }
     const r = await a.run(cmd, args);
     return r ? (r.ret as T) : undefined;
+  }
+
+  /** บัตรศึก, offline save: count the pass points of a command that just ran locally (online the server counts them) */
+  passCount(cmd: string, ret: unknown) {
+    if (passRecord(this.p, cmd, ret, questNow()) > 0) this.save();
   }
 
   /** the server's copy replaced the screen's (resync or a reverted local change): show whatever is current */
@@ -733,6 +740,7 @@ export class App {
       shopButton(this),
       mailButton(this),
       loginButton(this),
+      passButton(this),
       onlineBadge(),
       netBadge(this),
       this.audioCtl(),
@@ -1042,6 +1050,26 @@ export class App {
   async rarityStoneSummon(rarity: number): Promise<void> {
     if (this.smOv) return;
     const out = await this.call('summonRarityStone', { rarity }, () => summonRarityStone(this.p, rarity));
+    if (!out) return;
+    const { res, got } = out;
+    if (!res.ok) return this.toast(res.msg, true);
+    this.lastSummon = got;
+    this.save();
+    this.closeModal();
+    const pulls = this.pullsOf(got).map(x => ({ ...x, rstone: true }));
+    if (!this.summonScene()) {
+      const ready = new Promise<void>(r => this.game.events.once('summon-ready', () => r()));
+      this.tab = 'summon';
+      this.showHub();
+      await ready;
+    }
+    this.playSummon(pulls, -1);
+  }
+
+  /** หินเลือกตระกูล: use one stone of `rarity` on `family` (decided and saved first), then the normal ceremony of that rarity */
+  async pickStoneSummon(rarity: number, family: string): Promise<void> {
+    if (this.smOv) return;
+    const out = await this.call('summonPickStone', { rarity, family }, () => summonPickStone(this.p, rarity, family));
     if (!out) return;
     const { res, got } = out;
     if (!res.ok) return this.toast(res.msg, true);

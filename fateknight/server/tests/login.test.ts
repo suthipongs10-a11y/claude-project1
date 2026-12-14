@@ -44,8 +44,8 @@ function world() {
 describe('migration 20', () => {
   it('is migration number 20, additive: the table with the one-claim-per-day key', () => {
     const w = world();
-    expect(MIGRATIONS.length).toBe(20);
-    expect(w.db.pragma('user_version', { simple: true })).toBe(20);
+    expect(MIGRATIONS.length).toBeGreaterThanOrEqual(20);
+    expect(w.db.pragma('user_version', { simple: true })).toBeGreaterThanOrEqual(20);
     const cols = (w.db.prepare("SELECT name, pk FROM pragma_table_info('login_claims')").all() as { name: string; pk: number }[]);
     expect(cols.map(c => c.name)).toEqual(['account_id', 'day', 'cycle', 'n', 'ts']);
     expect(cols.filter(c => c.pk).map(c => c.name)).toEqual(['account_id', 'day']);

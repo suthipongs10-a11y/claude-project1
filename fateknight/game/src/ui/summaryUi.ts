@@ -8,6 +8,8 @@ import type { Loot } from '../core/meta';
 import { combine, MVP_WEIGHTS, type FightSummary, type KnightLine, type Totals } from '../game/battleSummary';
 import { farmLeft, farmNext } from '../game/farm';
 import type { Profile } from '../game/profile';
+import { passRecord } from '../game/pass';
+import { questNow } from '../game/quests';
 import { runFight, STOP_TH, SWEEP, sweepAsync, sweepBlock, sweepsLeft, type SweepResult } from '../game/sweep';
 import { SEGMENT, type BattleReport } from '../game/tower';
 import { artOr, fmt, idleSprite, K, type Child, type HubHost, type ResKey } from './hubKit';
@@ -127,6 +129,7 @@ async function runSweep(host: HubHost, base: number) {
       await frame();
       return runFight(s);
     });
+    passRecord(host.p, 'sweepRun', r, questNow()); // บัตรศึก (offline save): the won fights count
     host.save();
   }
   host.closeModal();

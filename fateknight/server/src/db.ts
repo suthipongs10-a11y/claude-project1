@@ -846,6 +846,39 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX login_claims_cycle ON login_claims(account_id, cycle);
   `,
+  // 21: บัตรศึก / Battle Pass (src/pass.ts): the server's own count of pass points (one row per account, game day and source:
+  // the primary key plus the per-day cap in code is the "small daily cap" rule), the claimed levels (the primary key is the
+  // "a level of a row is paid once" rule) and the premium of a season (one row per account and season; a refund sets
+  // revoked_at). p.pass in the profile is overwritten from these tables before and after every pass command. Additive only.
+  `
+  CREATE TABLE pass_days (
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    day         INTEGER NOT NULL,        -- arena day (06:00 Thai)
+    season      INTEGER NOT NULL,        -- the 28-day arena season the day belongs to (1 = the epoch's)
+    src         TEXT NOT NULL CHECK (src IN ('tower', 'arena', 'quest', 'login')),
+    n           INTEGER NOT NULL,        -- events counted that day (never above the source's cap)
+    pts         INTEGER NOT NULL,        -- points they paid
+    PRIMARY KEY (account_id, day, src)
+  );
+  CREATE INDEX pass_days_season ON pass_days(account_id, season);
+  CREATE TABLE pass_claims (
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    season      INTEGER NOT NULL,
+    level       INTEGER NOT NULL CHECK (level BETWEEN 1 AND 28),
+    lane        TEXT NOT NULL CHECK (lane IN ('f', 'p')),   -- free / premium row
+    ts          INTEGER NOT NULL,
+    PRIMARY KEY (account_id, season, level, lane)
+  );
+  CREATE TABLE pass_premium (
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    season      INTEGER NOT NULL,
+    order_id    INTEGER NOT NULL,        -- the shop order behind it (shop_orders.id)
+    created_at  INTEGER NOT NULL,
+    revoked_at  INTEGER,                 -- a refund ended it
+    PRIMARY KEY (account_id, season)
+  );
+  CREATE INDEX pass_premium_order ON pass_premium(order_id);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

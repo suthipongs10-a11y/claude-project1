@@ -1,0 +1,65 @@
+/* บัตรศึก (Battle Pass, src/ui/passUi.ts) */
+.pp-box { width: 100%; min-width: min(690px, 88vw); }
+.pp-head { padding-right: 40px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.pp-head h2 { margin: 0; }
+.pp-prem { padding: 3px 10px; border: 1px solid #5a6688; border-radius: 12px; font-size: 12.5px; color: #b9c1d6; }
+.pp-prem.on { border-color: #f0c860; color: #f6dc94; background: #2a1d0a88; }
+.fk button.pp-prem.buy { min-height: 30px; border-color: #f0c860; color: #f6dc94; background: linear-gradient(#3a2a0e, #1a1206); box-shadow: 0 0 10px #f0c86055; cursor: pointer; }
+.pp-prem i { font-size: 11px; opacity: .8; }
+.pp-seasons { display: flex; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+.fk .pp-seasons button { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
+.fk .pp-seasons button.on { border-color: var(--cyan); box-shadow: 0 0 8px #7ff3ff55; }
+.pp-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; margin-bottom: 4px; }
+.pp-prog { position: relative; flex: 1 1 100%; height: 9px; border-radius: 5px; background: #0a0e1c; border: 1px solid #3a4768; overflow: hidden; }
+.pp-prog > i:first-child { display: block; height: 100%; background: linear-gradient(90deg, #c79a3e, #f6dc94); }
+.pp-mark { position: absolute; top: 0; bottom: 0; width: 1px; background: #fff6; }
+.pp-today { font-size: 12.5px; margin-left: auto; }
+.pp-today summary { cursor: pointer; color: #9fe8ff; }
+.pp-src { display: grid; grid-template-columns: auto auto auto; gap: 2px 10px; padding: 4px 0; }
+.pp-src > div { display: contents; }
+.pp-srcnote { grid-column: 1 / -1; font-size: 11.5px; }
+.pp-chs { display: flex; gap: 4px; margin: 4px 0; }
+.fk button.pp-ch { flex: 1; min-height: 30px; padding: 0 6px; font-size: 12.5px; white-space: nowrap; }
+.fk button.pp-ch.on { border-color: #f0c860; box-shadow: 0 0 8px #f0c86066; }
+.fk button.pp-ch.shut { opacity: .7; }
+.pp-grid { display: flex; flex-direction: column; gap: 4px; }
+.pp-row { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 4px; align-items: stretch; }
+.pp-rowh { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border-radius: 6px; background: #12182c; color: #b9c1d6; writing-mode: horizontal-tb; text-align: center; }
+.pp-row.prem .pp-rowh { color: #f6dc94; background: #2a2110; }
+.fk button.pp-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-height: 84px; height: auto; padding: 4px 2px;
+  border: 1px solid #3a4768; border-radius: 7px; background: linear-gradient(#18203c, #0b1024); font: inherit; font-size: 11px; color: inherit; overflow: hidden; }
+.pp-lv { font-size: 11px; color: #b9c1d6; line-height: 1; }
+.pp-rw { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 5px; }
+.pp-rw .pp-chip:first-child { flex-basis: 100%; justify-content: center; }
+.pp-chip { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; line-height: 1.1; }
+.pp-chip b { color: #f6dc94; font-weight: 600; }
+.pp-chip.stone { flex-basis: 100%; justify-content: center; }
+.pp-chip.stone b { color: #fff; white-space: nowrap; font-size: 10.5px; }
+.fk button.pp-cell.prem { background: linear-gradient(#251d10, #100b05); border-color: #6a5528; }
+.fk button.pp-cell.ms { border-color: #c79a3e; }
+.fk button.pp-cell.ms .pp-lv { color: var(--gold); font-weight: 700; }
+.fk button.pp-cell.ready { border-color: #f0c860; box-shadow: 0 0 12px #f0c86088, inset 0 0 10px #f0c86033; animation: pplpulse 1.4s ease-in-out infinite; cursor: pointer; }
+.fk button.pp-cell.done { opacity: .5; border-color: #3d6a48; background: linear-gradient(#142a1c, #0a1610); }
+.fk button.pp-cell.far, .fk button.pp-cell.closed { opacity: .8; }
+.fk button.pp-cell.noprem { opacity: .72; filter: saturate(.6); }
+.pp-tick { position: absolute; top: 1px; right: 4px; color: #6fe08a; font-size: 13px; font-weight: 700; }
+.pp-lock { position: absolute; top: 1px; right: 3px; font-size: 11px; opacity: .85; }
+@keyframes pplpulse { 50% { box-shadow: 0 0 18px #f0c860cc, inset 0 0 12px #f0c86055; } }
+.pp-got { margin-top: 6px; padding: 4px 10px; border: 1px solid #6fe08a88; border-radius: 10px; background: #12301c88; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pp-gotrw { display: flex; flex-wrap: wrap; gap: 3px 10px; }
+.pp-foot { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.fk button.pp-all { flex: none; min-width: 130px; font-size: 15px; }
+.pp-note { font-size: 11.5px; line-height: 1.4; }
+.fk .hub-topbtn.pass-btn.has { border-color: #f0c860; box-shadow: 0 0 10px #f0c86088; }
+.hub-topbtn.pass-btn .dot { background: #f0c030; color: #2a1a00; box-shadow: 0 0 6px #f0c860; }
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  .pp-box { min-width: 0; }
+  .pp-head h2 { font-size: 16px; }
+  .pp-row { grid-template-columns: 38px repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .fk button.pp-cell { min-height: 62px; padding: 2px 1px; gap: 1px; }
+  .pp-chip { font-size: 10px; } .pp-lv { font-size: 10px; } .pp-chip.stone b { font-size: 9px; }
+  .pp-rowh { font-size: 10.5px; }
+  .pp-note { font-size: 10.5px; }
+  .fk button.pp-all { min-height: 32px; font-size: 14px; min-width: 110px; }
+  .fk button.pp-ch { min-height: 26px; font-size: 11.5px; }
+}

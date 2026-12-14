@@ -17,6 +17,7 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { DB } from './db.js';
 import { noteProgress } from './social.js';
 import { noteTowerFights } from './farmWatch.js';
+import { notePass } from './pass.js';
 import { anyBattle, COMMANDS, DURING_BATTLE, DURING_RUN, pendingBattle, type CmdCtx, type Outcome } from './commands.js';
 
 /** a refused command's outcome, thrown to roll its savepoint back */
@@ -184,6 +185,7 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
         const o = def.run(p, args, ctx);
         if (!o.ok) throw new Refused(o);
         noteProgress(db, inp.account, inp.cmd, floorBefore, o.ret, p, now); // tower board (src/social.ts)
+        notePass(db, inp.account, inp.cmd, o.ret, p, now); // บัตรศึก: points of verified play (src/pass.ts)
         return o;
       })();
     } catch (x) {

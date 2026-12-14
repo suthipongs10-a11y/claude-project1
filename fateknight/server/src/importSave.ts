@@ -214,6 +214,10 @@ export function checkImport(data: unknown, schema: number): ImportResult {
   if (p.arena) { delete p.arena; out.notes.push('offline arena record not carried over (the online arena starts at 1000)'); }
   // the daily login calendar is kept by the server (table login_claims): a save's own counter is not carried over
   delete p.login;
+  // the Battle Pass is counted by the server (tables pass_days / pass_claims / pass_premium); a save's own points, claims and
+  // family-pick stones cannot be proven and are not carried over
+  delete p.pass;
+  delete p.pickStones;
   const oldSeed = p.seed;
   p.seed = newSecretSeed();
   p.rng = freshRng();

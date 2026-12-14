@@ -31,7 +31,7 @@ const DAY = 86_400_000;
 describe('catalogue', () => {
   it('only allowed resources, no shards / crystals, no items, whole positive numbers, prices marked as drafts', () => {
     expect(SHOP.PRICES_FINAL).toBe(false);
-    expect(SHOP.PRODUCTS.map(p => p.id).sort()).toEqual(['monthly_pass', 'starter_pack']);
+    expect(SHOP.PRODUCTS.map(p => p.id).sort()).toEqual(['battle_pass', 'monthly_pass', 'starter_pack', 'stone_pack']);
     for (const p of SHOP.PRODUCTS) {
       expect(SHOP.contentsOk(p), p.id).toBe(true);
       for (const b of [p.grant, p.daily ?? {}]) for (const k of Object.keys(b)) {
@@ -75,7 +75,7 @@ describe('migration 19', () => {
     expect(s.db.pragma('user_version', { simple: true })).toBeGreaterThanOrEqual(19);
     const t = (s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'shop%'").all() as { name: string }[]).map(r => r.name).sort();
     expect(t).toEqual(['shop_entitlements', 'shop_grants', 'shop_orders']);
-    const ins = (ref: string | null) => s.db.prepare("INSERT INTO shop_orders (account_id, product_id, price, currency, status, provider, provider_ref, created_at, updated_at) VALUES ('a', 'starter_pack', 49, 'THB', 'created', 'test', ?, 1, 1)").run(ref);
+    const ins = (ref: string | null) => s.db.prepare("INSERT INTO shop_orders (account_id, product_id, price, currency, status, provider, provider_ref, created_at, updated_at) VALUES ('a', 'starter_pack', 35, 'THB', 'created', 'test', ?, 1, 1)").run(ref);
     ins(null); ins(null); // unpaid orders have no reference yet
     ins('R-1');
     expect(() => ins('R-1')).toThrow(/UNIQUE/);
@@ -279,7 +279,7 @@ describe('completing an order (admin test grant)', () => {
     const a = await s.order(p, 'starter_pack');
     expect((await s.testComplete(admin, a.id)).statusCode).toBe(200);
     // a second pack order that slipped in before the first was paid (made directly: the command would refuse it)
-    const ins = s.db.prepare("INSERT INTO shop_orders (account_id, product_id, price, currency, status, provider, created_at, updated_at) VALUES (?, 'starter_pack', 49, 'THB', 'created', 'test', 1, 1)").run(p.accountId);
+    const ins = s.db.prepare("INSERT INTO shop_orders (account_id, product_id, price, currency, status, provider, created_at, updated_at) VALUES (?, 'starter_pack', 35, 'THB', 'created', 'test', 1, 1)").run(p.accountId);
     const b = Number(ins.lastInsertRowid);
     const r = await s.testComplete(admin, b);
     expect(r.statusCode).toBe(400);

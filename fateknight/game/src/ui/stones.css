@@ -86,3 +86,8 @@
   .st-rgrid .stonei { width: 38px !important; height: 38px !important; }
   .fk button.st-tab { padding: 4px 10px; font-size: 13px; }
 }
+
+/* หินเลือกตระกูล (family-pick stone): the rarity stone's picture in a ring of its rarity colour */
+.pkicon { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid var(--rc, #ffb040); box-shadow: 0 0 8px var(--rc, #ffb040), inset 0 0 6px #0008; background: radial-gradient(#2a1d3a, #0b0816); }
+.fk button.st-tile.sel { border-color: var(--cyan); box-shadow: 0 0 12px #7ff3ff77; }

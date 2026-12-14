@@ -21,6 +21,7 @@ import { BRAWL_COMMANDS } from './brawl.js';
 import { COLOSSEUM_COMMANDS } from './colosseum.js';
 import { SWEEP_COMMANDS } from './sweep.js';
 import { LOGIN_COMMANDS } from './login.js';
+import { PASS_COMMANDS } from './pass.js';
 import { GUILD_COMMANDS } from './guild.js';
 import { MAIL_COMMANDS } from './mail.js';
 import { MARKET_COMMANDS } from './market.js';
@@ -114,6 +115,8 @@ export const COMMANDS: Record<string, CmdDef> = {
   summon: { args: obj({ n: oneOf(1, 10) }), run: (p, a: { n: 1 | 10 }) => pulls(P.summon(p, a.n)) },
   summonStone: { args: obj({ family: id }), run: (p, a: { family: string }) => pulls(P.summonStone(p, a.family)) },
   summonRarityStone: { args: obj({ rarity: int(0, 7) }), run: (p, a: { rarity: number }) => pulls(P.summonRarityStone(p, a.rarity)) },
+  // หินเลือกตระกูล (game/pickStones.ts): from the Battle Pass only, never tradeable
+  summonPickStone: { args: obj({ rarity: oneOf(5, 6), family: id }), run: (p, a: { rarity: number; family: string }) => pulls(P.summonPickStone(p, a.rarity, a.family)) },
   exchangeStones: { args: obj({ give: arr(id, 3, 3), target: id }), run: (p, a: { give: string[]; target: string }) => res(ST.exchangeStones(p, a.give, a.target)) },
   // barracks / infirmary / training ground
   expandBarracks: { args: none, run: p => res(P.expandBarracks(p)) },
@@ -231,6 +234,8 @@ export const COMMANDS: Record<string, CmdDef> = {
   ...SWEEP_COMMANDS,
   // รางวัลล็อกอินรายวัน (src/login.ts)
   ...LOGIN_COMMANDS,
+  // บัตรศึก (src/pass.ts)
+  ...PASS_COMMANDS,
   // ภาคี and ศึกชิงปราสาท (src/guild.ts)
   ...GUILD_COMMANDS,
   // กล่องจดหมาย (src/mail.ts)

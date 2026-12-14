@@ -10,6 +10,8 @@
  */
 import './shop.css';
 import { PRICES_FINAL, PRODUCTS, type Bundle, type Product } from '../core/shop';
+import { rarityStoneName } from '../game/rarityStones';
+import { RARITY_TH } from '../core/knight';
 import { adminTestComplete, fetchShop, shopOnline, type OrderStatus, type OrderView, type ShopView } from '../net/shop';
 import { getAuthority } from '../net';
 import { K, type HubHost, type ResKey } from './hubKit';
@@ -29,6 +31,8 @@ export function shopButton(host: HubHost): HTMLElement {
 }
 
 const ready = (host: HubHost) => host.online && shopOnline();
+/** from the pass's own card in the shop: the pass window (imported late: passUi imports this file for its upsell) */
+async function openPassFromShop(host: HubHost) { const m = await import('./passUi'); void m.openPass(host); }
 export async function openShop(host: HubHost) {
   host.openModal(() => shopPanel(host));
   if (ready(host)) await load(host);
@@ -79,6 +83,8 @@ function buyButton(host: HubHost, v: ShopView, p: Product): HTMLElement {
   if (!v.admin) return K.h('button.shop-buy', { disabled: true, title: 'ยังซื้อไม่ได้ในตอนนี้' }, 'เร็ว ๆ นี้');
   const why = !v.linked ? 'ต้องเข้าสู่ระบบด้วย Google ก่อน (กดป้ายบัญชีผู้เล่นมุมบน)'
     : p.limit === 'once' && v.used.includes(p.id) ? 'ซื้อได้ครั้งเดียวต่อบัญชี — มีแล้ว'
+      : p.limit === 'season' && v.seasonUsed.includes(p.id) ? 'ฤดูกาลนี้ซื้อไปแล้ว (1 ครั้งต่อฤดูกาล)'
+        : p.kind === 'season' && v.season.daysLeft < v.season.buyMinDays ? `เหลือไม่ถึง ${v.season.buyMinDays} วัน — ซื้อไม่ได้ รอฤดูกาลหน้า`
       : p.kind === 'pass' && v.pass && !v.pass.canStack ? `สะสมได้สูงสุด ${p.maxDays} วัน` : '';
   return K.h('button.shop-buy.test', { disabled: shop.busy || !!why, title: why || 'ทดสอบซื้อ: ไม่มีการตัดเงินจริง ผู้ดูแลเท่านั้น', onclick: () => void testBuy(host, p) }, 'ทดสอบซื้อ');
 }
@@ -90,7 +96,10 @@ function productCard(host: HubHost, v: ShopView, p: Product): HTMLElement {
   return K.h('div.shop-card' + (owned ? '.owned' : ''), {},
     K.h('div.shop-head', {}, K.h('h3', {}, p.th), priceTag(p)),
     K.h('div.shop-desc', {}, p.desc),
-    K.h('div.shop-sub', {}, isPass ? 'ได้ทันทีที่ซื้อ' : 'ได้ทันทีที่ซื้อ'), bundleEl(p.grant),
+    Object.keys(p.grant).length || p.rarityStones ? K.h('div.shop-sub', {}, 'ได้ทันทีที่ซื้อ') : null,
+    Object.keys(p.grant).length ? bundleEl(p.grant) : null,
+    p.rarityStones ? K.h('div.shop-bundle', {}, ...Object.keys(p.rarityStones).map(r => K.h('span.mk-res', { title: rarityStoneName(Number(r)) }, `หินระดับ${RARITY_TH[Number(r)]} ×${p.rarityStones![Number(r)]}`))) : null,
+    p.kind === 'season' ? K.h('div.shop-foot', {}, K.h('button', { onclick: () => void openPassFromShop(host) }, 'ดูบัตรศึก (รางวัลทั้ง 28 ด่าน)')) : null,
     p.daily ? K.h('div.shop-sub', {}, `ของประจำวัน (รับได้วันละครั้ง ต่อเนื่อง ${p.days} วัน)`) : null,
     p.daily ? bundleEl(p.daily) : null,
     pass?.active ? K.h('div.shop-state', {}, `บัตรใช้งานอยู่ — เหลือ ${pass.daysLeft} วัน (หมด ${dateTh(pass.endAt)}, อีก ${leftTh(pass.endAt - v.now)})`) : null,
@@ -98,6 +107,7 @@ function productCard(host: HubHost, v: ShopView, p: Product): HTMLElement {
       K.h('button.primary', { disabled: shop.busy || !pass.claimable, onclick: () => void claim(host) }, pass.claimable ? 'รับของประจำวัน' : 'วันนี้รับแล้ว'),
       pass.claimable ? null : K.h('span.dim', {}, 'รับใหม่ได้ตั้งแต่ 06:00')) : null,
     owned ? K.h('div.shop-state', {}, 'คุณมีแพ็กนี้แล้ว (ซื้อได้ครั้งเดียวต่อบัญชี)') : null,
+    p.limit === 'season' && v.seasonUsed.includes(p.id) ? K.h('div.shop-state', {}, `ซื้อแล้วในฤดูกาลนี้ (เหลือ ${v.season.daysLeft} วัน) — ซื้อใหม่ได้ฤดูกาลหน้า`) : null,
     K.h('div.shop-foot', {}, buyButton(host, v, p)));
 }
 
@@ -123,7 +133,7 @@ function shopPanel(host: HubHost): HTMLElement {
   return K.h('div.shop', {},
     K.h('h2', {}, 'ร้านค้า'),
     PRICES_FINAL ? null : K.h('div.shop-draft', {}, 'ราคาและของในร้านเป็นตัวเลขชั่วคราว ยังไม่ใช่ราคาจริง'),
-    K.h('div.dim', {}, 'ร้านนี้ขายเฉพาะของอำนวยความสะดวก (Gold วัสดุตีบวก และของใช้สิ้นเปลือง) ไม่ขายหินวิญญาณ ไม่ขายอัศวิน ไม่ขายอุปกรณ์สำเร็จรูป และไม่เกี่ยวกับโอกาสอัญเชิญ • ของที่ซื้อเป็นของผูกบัญชี ใช้ได้ตามปกติแต่ลงขายในตลาดไม่ได้'),
+    K.h('div.dim', {}, 'ร้านนี้ขายของอำนวยความสะดวก (Gold วัสดุตีบวก ของใช้สิ้นเปลือง) บัตรศึก พรีเมียม และแพ็กหินระดับ — ไม่ขายหินวิญญาณ ไม่ขายอัศวิน ไม่ขายอุปกรณ์สำเร็จรูป และไม่เปลี่ยนโอกาสอัญเชิญหรือรอบการันตี (หินระดับ 1 ก้อน = อัญเชิญ 1 ครั้งที่ระดับนั้นแน่นอน) • ของที่ซื้อเป็นของผูกบัญชี ใช้ได้ตามปกติแต่ลงขายในตลาดไม่ได้'),
     shop.err ? K.h('div.red', {}, shop.err) : null,
     !v ? K.h('div.dim', {}, shop.err ? '' : 'กำลังโหลด…') : K.h('div', {},
       v.open || v.admin ? null : K.h('div.shop-soon', {}, 'ยังไม่เปิดให้ซื้อ — เร็ว ๆ นี้ (ตอนนี้ดูรายการได้อย่างเดียว)'),
