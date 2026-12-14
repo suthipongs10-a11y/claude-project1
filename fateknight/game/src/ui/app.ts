@@ -2324,6 +2324,12 @@ export class App {
 
   pickNode(i: number) {
     const p = this.p;
+    // something of this floor is still open (its window was lost to a reload or a resync): go back to it instead of
+    // sending a choice the server must refuse, which would leave the player with no way forward
+    const run = p.run;
+    if (run?.battle) return this.launchBattle();
+    if (run?.event) return this.showEvent();
+    if (run?.shop && !run.shop.closed && run.shop.floor === run.floor) return this.showShop();
     this.exec('chooseNode', { idx: i }, () => chooseNode(p, i), err => this.afterNode(err));
   }
 
