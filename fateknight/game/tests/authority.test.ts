@@ -100,6 +100,19 @@ describe('Authority', () => {
     expect(h.notes[0].startsWith(NET_TH.notOnline)).toBe(true);
   });
 
+  it('the same data with its keys in another order is not a local change', () => {
+    const h = harness([]);
+    const p = fresh();
+    start(h, p);
+    const res = p.res as unknown as Record<string, number>;
+    const keys = Object.keys(res).reverse();
+    const copy = { ...res };
+    for (const k of Object.keys(res)) delete res[k];
+    for (const k of keys) res[k] = copy[k];
+    expect(h.auth.guard()).toBe('ok');
+    expect(h.notes).toEqual([]);
+  });
+
   it('a change made behind the server while a command is out is reverted when the command completes', async () => {
     const p = fresh();
     const h = harness([b => { p.res.gold += 5; return { status: 200, body: { ok: true, rev: b.baseRev + 1, ret: null } }; }]);

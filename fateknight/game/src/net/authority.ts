@@ -103,12 +103,35 @@ export function patchInPlace(dst: unknown, src: unknown): unknown {
 }
 
 /** the parts the guard compares: battle states advance locally while a fight plays, and the quest team sheet is a local choice */
-const canon = (p: unknown) => JSON.stringify(p, (k, v) => (k === 'state' && isObj(v) && 'phase' in v ? undefined : v));
+// Keys are sorted: the same data with its keys in another order is not a change. (The server rebuilds some parts from
+// its tables, e.g. the pass counters of the day, in whatever order the rows come; patchInPlace keeps the order the
+// screen's copy already had, so an order-sensitive comparison called that a local change and reverted it.)
+const canon = (p: unknown) => JSON.stringify(p, (k, v) => {
+  if (k === 'state' && isObj(v) && 'phase' in v) return undefined;
+  if (!isObj(v)) return v;
+  const o: Obj = {};
+  for (const key of Object.keys(v).sort()) o[key] = v[key];
+  return o;
+});
 const split = (p: Profile) => {
   const { quests, ...rest } = p as Profile & Obj;
   const q = isObj(quests) ? { ...quests, team: undefined } : quests;
   return { main: canon(rest), quests: canon(q) };
 };
+
+/** where two values first differ, as a path ("pass.today.tower"): shown with the revert message so a screenshot names the spot */
+function firstDiff(a: unknown, b: unknown, path: string, depth = 0): string {
+  if (depth >= 4) return path;
+  if (isObj(a) && isObj(b)) {
+    for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) if (canon(a[k]) !== canon(b[k])) return firstDiff(a[k], b[k], `${path}.${k}`, depth + 1);
+    return path;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return `${path}[${a.length}/${b.length}]`;
+    for (let i = 0; i < a.length; i++) if (canon(a[i]) !== canon(b[i])) return firstDiff(a[i], b[i], `${path}.${i}`, depth + 1);
+  }
+  return path;
+}
 
 export class Authority {
   status: AuthStatus = 'online';
@@ -279,7 +302,7 @@ export class Authority {
       // which top-level parts differ: the first thing to read when a screen turns out not to be routed online
       const pv = p as unknown as Obj, vv = this.view as unknown as Obj;
       const keys = [...new Set([...Object.keys(pv), ...Object.keys(vv)])].filter(k => k !== 'quests' && canon(pv[k]) !== canon(vv[k]));
-      parts = keys.join(', ');
+      parts = keys.map(k => firstDiff(pv[k], vv[k], k)).join(', ');
       console.warn('[fk] local change reverted:', parts);
     }
     const v = structuredClone(this.view);
