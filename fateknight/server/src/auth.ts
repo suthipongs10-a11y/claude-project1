@@ -174,7 +174,9 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     const online = db.prepare('SELECT rev, origin FROM profiles WHERE account_id = ?').get(a.id) as { rev: number; origin: string } | undefined;
     return { accountId: a.id, kind: a.kind, createdAt: a.created_at, providers: ids.map(i => i.provider), email: ids.find(i => i.email)?.email ?? null,
       isAdmin: !!a.is_admin, supportUnread: unread, save: save ? { rev: save.rev, updatedAt: save.updated_at } : null,
-      online: online ? { rev: online.rev, origin: online.origin } : null };
+      online: online ? { rev: online.rev, origin: online.origin } : null,
+      // what the client may offer before an account has an online profile: never guessed from failures
+      mode: { onlineOnly: cfg.onlineOnly, allowImport: cfg.allowImport } };
   });
 
   app.post('/api/v1/auth/logout', { preHandler: requireAccount }, async (req, reply) => {

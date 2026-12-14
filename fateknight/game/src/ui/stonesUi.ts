@@ -30,6 +30,8 @@ export interface StoneHost {
   closeModal(): void;
   confirm(text: string, yes: () => void): void;
   act(r: Result | string | undefined, okMsg?: string): void;
+  /** change the profile: offline `local()` runs here; online the server runs the same game function as command `cmd` (app.ts exec) */
+  exec<T>(cmd: string, args: Record<string, unknown>, local: () => T, then?: (r: T) => void): void;
   toast(msg: string, bad?: boolean): void;
   render(): void;
   /** use one stone of the family: summon + ceremony (app.ts) */
@@ -259,9 +261,10 @@ export function showExchange(host: StoneHost) {
         h('button.primary', {
           disabled: !!why,
           onclick: () => host.confirm(`แลก ${give.map(x => stoneName(x)).join(', ')} (รวม ${STONE_EXCHANGE_IN} ก้อน) เป็น${stoneName(target!)} 1 ก้อน? — ย้อนกลับไม่ได้`, () => {
-            const r = exchangeStones(host.p, give, target!);
-            host.act(r);
-            if (r.ok) showStones(host, 'fam');
+            host.exec('exchangeStones', { give: [...give], target: target! }, () => exchangeStones(host.p, give, target!), r => {
+              host.act(r);
+              if (r.ok) showStones(host, 'fam');
+            });
           }),
         }, 'แลก'),
         h('button', { onclick: () => showStones(host, 'fam') }, 'กลับ')));

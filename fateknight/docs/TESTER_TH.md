@@ -47,7 +47,7 @@
   ใส่ระดับความหายากต่อท้ายรหัสได้ เช่น `'K051@6'` (0-7, ค่าเริ่มต้น 3) ใช้ดูออร่ารอบตัวตามระดับ (`docs/SKILL_FX_SIGNATURES_TH.md`)
 - `__app.debugSky({ season, weather, time, event })`, `__app.debugSky({ at: '2026-12-25T20:00' })`, `__app.debugSky(null)`
 
-ส่วนที่ไม่ใช่ทางลัดยังอยู่ในทุกบิลด์ (Playwright ใช้): `__app.p`, `__app.game`, `__app.setTab`, `__app.pickNode`, `__app.closeModal`, `__app.launchIso`
+ส่วนที่ไม่ใช่ทางลัด (Playwright ใช้) อยู่ในบิลด์ทดสอบและบิลด์ที่ไม่มี API เท่านั้น — บิลด์เซิร์ฟเวอร์สำหรับผู้เล่นไม่เปิด `__app`/`__fk`: `__app.p`, `__app.game`, `__app.setTab`, `__app.pickNode`, `__app.closeModal`, `__app.launchIso`
 
 ## เซฟเก่าจากช่วงที่ลิงก์ยังเปิดอยู่
 

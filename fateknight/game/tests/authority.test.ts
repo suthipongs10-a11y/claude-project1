@@ -20,7 +20,7 @@ function harness(answers: ((body: { cmd: string; baseRev: number }, key: string)
   }) as typeof globalThis.fetch;
   let p: Profile | undefined;
   const auth = new Authority('https://api.test/api/v1', {
-    fetch, token: () => 't', profile: () => p, notify: m => notes.push(m), changed: () => changed++, retryMs: [0, 0], newKey: () => 'key-' + calls.length,
+    fetch, token: () => 't', profile: () => p, notify: m => notes.push(m), changed: () => changed++, retryMs: [0, 0], recoverMs: 3_600_000, newKey: () => 'key-' + calls.length,
   });
   return { auth, calls, notes, get changed() { return changed; }, setProfile: (x: Profile) => { p = x; } };
 }
@@ -99,6 +99,17 @@ describe('Authority', () => {
     expect(h.notes).toEqual([NET_TH.notOnline]);
   });
 
+  it('a change made behind the server while a command is out is reverted when the command completes', async () => {
+    const p = fresh();
+    const h = harness([b => { p.res.gold += 5; return { status: 200, body: { ok: true, rev: b.baseRev + 1, ret: null } }; }]);
+    start(h, p);
+    const gold = p.res.gold;
+    await h.auth.run('summon', { n: 1 });
+    await new Promise(r => setTimeout(r, 0));
+    expect(p.res.gold).toBe(gold);
+    expect(h.notes).toEqual([NET_TH.notOnline]);
+  });
+
   it('one command at a time', async () => {
     let release!: () => void;
     const gate = new Promise<void>(r => { release = r; });
@@ -146,5 +157,70 @@ describe('version skew (a new release went live while this page was open)', () =
     auth.adopt({ rev: 3, serverTime: 0, profile: structuredClone(p) });
     await auth.run('summon', { n: 1 });
     expect('x-fk-build' in headers).toBe(false);
+  });
+});
+
+describe('link lost and recovery (online-only: the visible "ขาดการเชื่อมต่อ" state)', () => {
+  /** a server that can be switched off; answers GET /state with the given profile, GET /health with ok */
+  function link(server: Profile) {
+    let up = true, status = 200;
+    const seen: string[] = [];
+    const fetch = (async (url: string, init: RequestInit = {}) => {
+      const path = url.replace('https://api.test/api/v1', '');
+      seen.push(`${init.method} ${path}`);
+      if (!up) throw new TypeError('network down');
+      const body = path === '/state' ? { rev: 9, serverTime: 1, profile: structuredClone(server) } : path === '/health' ? { ok: true } : {};
+      return { ok: status < 400, status, json: async () => body } as Response;
+    }) as typeof globalThis.fetch;
+    const p = fresh();
+    let expired = 0, changed = 0;
+    const auth = new Authority('https://api.test/api/v1', {
+      fetch, token: () => 't', profile: () => p, notify: () => {}, changed: () => changed++, retryMs: [], recoverMs: 5, expired: () => expired++,
+    });
+    auth.adopt({ rev: 3, serverTime: 0, profile: structuredClone(p) });
+    return { auth, p, seen, setUp: (v: boolean) => { up = v; }, setStatus: (v: number) => { status = v; }, get expired() { return expired; }, get changed() { return changed; } };
+  }
+  const until = async (f: () => boolean) => { for (let i = 0; i < 200 && !f(); i++) await new Promise(r => setTimeout(r, 5)); expect(f()).toBe(true); };
+
+  it('a failed probe marks the link lost; when the server answers again the state is fetched and the status is online', async () => {
+    const server = fresh();
+    server.res.gold = 4242;
+    const l = link(server);
+    const states: string[] = [];
+    l.auth.onStatus(s => states.push(s));
+    l.setUp(false);
+    await l.auth.probe();
+    expect(l.auth.status).toBe('offline');
+    expect(l.auth.linkLost).toBe(true);
+    l.setUp(true);
+    await until(() => l.auth.status === 'online');
+    expect(l.auth.linkLost).toBe(false);
+    expect(l.p.res.gold).toBe(4242); // the server's profile is back under the UI
+    expect(l.auth.rev).toBe(9);
+    expect(states).toEqual(['offline', 'online']);
+    l.auth.stop();
+  });
+
+  it('keeps asking while the server stays away, and a probe on a healthy link changes nothing', async () => {
+    const l = link(fresh());
+    await l.auth.probe();
+    expect(l.auth.status).toBe('online');
+    l.setUp(false);
+    await l.auth.probe();
+    const before = l.seen.length;
+    await until(() => l.seen.length >= before + 2); // at least two failed resync tries
+    expect(l.auth.status).toBe('offline');
+    l.auth.stop();
+  });
+
+  it('an invalid session stops the retries and tells the page (the page blocks)', async () => {
+    const l = link(fresh());
+    l.setStatus(401);
+    expect(await l.auth.resync()).toBe(false);
+    expect(l.expired).toBe(1);
+    const n = l.seen.length;
+    await new Promise(r => setTimeout(r, 40));
+    expect(l.seen.length).toBe(n); // no automatic retry
+    expect(l.auth.linkLost).toBe(false);
   });
 });

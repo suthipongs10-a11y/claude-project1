@@ -548,6 +548,7 @@ export function tourneyGift(host: TourneyHost): string {
 }
 /** debug: `__app.tourneyWarp('next' | 'end' | 'off')` (offline) */
 export function debugWarp(host: TourneyHost, step: 'next' | 'end' | 'off') {
+  if (host.online) return { now: 'online: the server owns the clock' }; // never touches an online profile
   const r = tourneyWarp(host.p, step, Date.now());
   S.view = r.view; S.at = Date.now(); S.edge = r.view ? nextEdge(r.view) : 0;
   host.save(); refresh(host, true); host.render();

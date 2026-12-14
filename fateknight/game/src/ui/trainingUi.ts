@@ -13,7 +13,7 @@ import {
 } from '../core/trials';
 import { bonusFor, canFight, knight, type KnightRec, type Profile, type Resources, type Result } from '../game/profile';
 import {
-  clearedOf, setSheet, sheetFromFormation, sheetKnights, sparBlock, sparPreview, SPAR_LOSE_SHARE, SPAR_WIN_SHARE, startSpar, startTrial, TOKEN_CAP,
+  clearedOf, setSheet, sheetAfter, sheetFromFormation, sheetKnights, sparBlock, sparPreview, SPAR_LOSE_SHARE, SPAR_WIN_SHARE, startSpar, startTrial, TOKEN_CAP,
   trialBlock, type TrainingReport,
 } from '../game/training';
 import { awaken, awakenBlock, awakenMaterials } from '../game/awaken';
@@ -35,6 +35,10 @@ export interface Kit {
 /** what the training UI needs from the app */
 export interface Host {
   p: Profile;
+  /** the profile runs on the server (every change below is a command) */
+  readonly online: boolean;
+  /** change the profile: offline `local()` runs here; online the server runs the same game function as command `cmd` (app.ts exec) */
+  exec<T>(cmd: string, args: Record<string, unknown>, local: () => T, then?: (r: T) => void): void;
   knightCard(k: KnightRec, onclick?: () => void, extra?: Child): HTMLElement;
   toast(msg: string, bad?: boolean): void;
   act(r: Result | string | undefined, okMsg?: string): void;
@@ -64,6 +68,15 @@ export function awakenBadge(k: { awaken?: number }, cls = ''): HTMLElement | nul
 const tokenChip = (p: Profile) => K.h('span.tk-chip', { title: 'ตราประลอง: +1 ทุกครั้งที่ชนะการต่อสู้ในหอคอย (เก็บได้สูงสุด 5)' },
   K.h('img', { src: '/ui-art/node_battle.webp', alt: '' }), 'ตราประลอง ', K.h('b', {}, `${p.train.tokens}/${TOKEN_CAP}`));
 
+/**
+ * Change a team sheet. Offline `edit` runs on the profile right here; online the sheet it would produce is computed on a
+ * scratch copy and sent as one `trainSheet` command (the server owns the profile).
+ */
+function editSheet(host: Host, sheet: Sheet, edit: (q: Profile) => Result | void) {
+  const slots = host.online ? sheetAfter(host.p, sheet, edit) : [];
+  host.exec<Result>('trainSheet', { sheet, slots }, () => edit(host.p) ?? { ok: true as const }, r => host.act(r));
+}
+
 function pickInto(host: Host, sheet: Sheet, slot: number) {
   const p = host.p;
   const t = p.train;
@@ -81,10 +94,10 @@ function pickInto(host: Host, sheet: Sheet, slot: number) {
   host.openModal(() => K.h('div', {},
     K.h('h2', {}, `${SHEET_TH[sheet]} • ตำแหน่ง ${slot + 1} ${slot < 2 ? '(แนวหน้า)' : '(แนวหลัง)'}`),
     K.h('div.grid', {},
-      K.h('div.card.empty', { onclick: () => { host.closeModal(); host.act(setSheet(p, sheet, slot, null)); } }, '— ว่าง —'),
+      K.h('div.card.empty', { onclick: () => { host.closeModal(); editSheet(host, sheet, q => setSheet(q, sheet, slot, null)); } }, '— ว่าง —'),
       ...list.map(k => host.knightCard(k, () => {
         if (!canFight(k)) return host.toast('อัศวินบาดเจ็บสาหัส ต้องรักษาก่อน', true);
-        host.closeModal(); host.act(setSheet(p, sheet, slot, k.uuid));
+        host.closeModal(); editSheet(host, sheet, q => setSheet(q, sheet, slot, k.uuid));
       }, where(k.uuid))))));
 }
 
@@ -132,8 +145,8 @@ function sparView(host: Host): HTMLElement {
     sheetView(host, s),
     synRow(ids(s)),
     K.h('div.row', { style: 'margin-top:8px' },
-      K.h('button', { onclick: () => { sheetFromFormation(p, s); host.act(undefined); } }, 'ใช้ทัพหอคอย'),
-      K.h('button', { onclick: () => { p.train[s] = [null, null, null, null, null]; host.act(undefined); } }, 'ล้างทีม'),
+      K.h('button', { onclick: () => editSheet(host, s, q => { sheetFromFormation(q, s); }) }, 'ใช้ทัพหอคอย'),
+      K.h('button', { onclick: () => editSheet(host, s, q => { q.train[s] = [null, null, null, null, null]; }) }, 'ล้างทีม'),
       K.h('span.dim', {}, `ถ้าชนะ +${pv[side].win} EXP/คน • แพ้/เสมอ +${pv[side].lose}`)));
   return K.h('div', {},
     K.h('div.panel', {},
@@ -145,8 +158,8 @@ function sparView(host: Host): HTMLElement {
         K.h('div', {}, K.h('b', {}, 'ตราประลอง'), ` +1 ทุกครั้งที่ชนะการต่อสู้ในหอคอย เก็บได้สูงสุด ${TOKEN_CAP} • ระดับการประลอง = เลเวลเฉลี่ย (ไม่เกินชั้นสูงสุดที่เคยไปถึง) ตอนนี้ Lv.${pv.level}`))),
     K.h('div.tr-vs', {}, team('sparA', 'a'), K.h('div.tr-x', {}, 'VS'), team('sparB', 'b')),
     K.h('div.tr-go', {},
-      K.h('button.primary.big', { disabled: !!realWhy, title: realWhy ?? '', onclick: () => { const r = startSpar(p); if (!r.ok) return host.act(r); host.launchTraining(); } }, 'ประลอง (ใช้ตรา 1 • ได้ EXP)'),
-      K.h('button.big', { disabled: !!freeWhy, title: freeWhy ?? '', onclick: () => { const r = startSpar(p, true); if (!r.ok) return host.act(r); host.launchTraining(); } }, 'ซ้อมเปล่า (ฟรี • ไม่ได้ EXP)'),
+      K.h('button.primary.big', { disabled: !!realWhy, title: realWhy ?? '', onclick: () => host.exec('sparStart', { practice: false }, () => startSpar(p), r => { if (!r.ok) return host.act(r); host.launchTraining(); }) }, 'ประลอง (ใช้ตรา 1 • ได้ EXP)'),
+      K.h('button.big', { disabled: !!freeWhy, title: freeWhy ?? '', onclick: () => host.exec('sparStart', { practice: true }, () => startSpar(p, true), r => { if (!r.ok) return host.act(r); host.launchTraining(); }) }, 'ซ้อมเปล่า (ฟรี • ไม่ได้ EXP)'),
       realWhy ? K.h('div.why', {}, realWhy) : null));
 }
 
@@ -197,7 +210,7 @@ function trialView(host: Host): HTMLElement {
       locked ? K.h('span.dim.tr-lk', {}, `🔒 ผ่านด่าน ${n - 1} ก่อน`)
         : K.h('button' + (next ? '.primary' : ''), {
           disabled: !!why, title: why ?? '',
-          onclick: () => { const r = startTrial(p, fam.id, n); if (!r.ok) return host.act(r); host.launchTraining(); },
+          onclick: () => host.exec('trialStart', { family: fam.id, n }, () => startTrial(p, fam.id, n), r => { if (!r.ok) return host.act(r); host.launchTraining(); }),
         }, done ? 'ท้าซ้ำ (ตรา 1)' : 'ท้าทาย (ฟรี)'));
   };
   const firstOpen = Math.min(TRIAL_STAGES.length, cleared + 1);
@@ -206,7 +219,8 @@ function trialView(host: Host): HTMLElement {
     K.h('div.panel', {},
       K.h('h3', {}, 'ทดสอบประจำตระกูล'),
       K.h('div.fgroup.tr-fams', {}, ...fams.map(f => K.fchip(f.id === fam.id, [`${f.icon} ${f.name} `, K.h('span.dim', {}, `${clearedOf(p, f.id)}/${TRIAL_STAGES.length}`)],
-        () => { ui.fam = f.id; p.train.trialFamily = f.id; host.act(undefined); }))),
+        // the family on screen is a view choice; offline it is also remembered in the save (online the server sets it when a trial starts)
+        () => { ui.fam = f.id; if (!host.online) p.train.trialFamily = f.id; host.act(undefined); }))),
       K.h('div.tr-rules', {},
         K.h('div', {}, K.h('b', {}, 'กติกา'), ` ทีมไม่เกิน ${TEAM_MAX} คน ต้องเป็นตระกูล${fam.name}อย่างน้อย ${TRIAL_MIN_FAMILY} คน • ไม่มีใครตายหรือบาดเจ็บ • ด่านใหม่ท้าได้ฟรี ด่านที่ผ่านแล้วท้าซ้ำใช้ตราประลอง 1`),
         K.h('div', {}, K.h('b', {}, 'รางวัล'), ` ผ่านครั้งแรก: Fate Stone (ด่านคู่ และด่าน ${CREST_STAGES.join(', ')}) + EXP Crystal • ทุกครั้งที่ชนะ: Gold และ EXP ครึ่งหนึ่งของชั้นหอคอยระดับเดียวกัน`),
@@ -217,8 +231,8 @@ function trialView(host: Host): HTMLElement {
         sheetView(host, 'trialTeam'),
         synRow(team.map(k => k.classId)),
         K.h('div.row', { style: 'margin-top:8px' },
-          K.h('button', { onclick: () => { autoTrialTeam(p, fam.id); host.act(undefined); } }, '⚡ จัดทีมอัตโนมัติ'),
-          K.h('button', { onclick: () => { p.train.trialTeam = [null, null, null, null, null]; host.act(undefined); } }, 'ล้างทีม')),
+          K.h('button', { onclick: () => editSheet(host, 'trialTeam', q => { autoTrialTeam(q, fam.id); }) }, '⚡ จัดทีมอัตโนมัติ'),
+          K.h('button', { onclick: () => editSheet(host, 'trialTeam', q => { q.train.trialTeam = [null, null, null, null, null]; }) }, 'ล้างทีม')),
         why && cleared < TRIAL_STAGES.length ? K.h('div.why', {}, why) : null),
       K.h('div.panel.tr-ladder', {},
         K.h('h3', {}, `บันไดทดสอบ ${cleared}/${TRIAL_STAGES.length}`),
@@ -305,7 +319,7 @@ export function awakenView(host: Host, k: KnightRec): HTMLElement {
       sel && ui.awAsk && !why ? h('div.aw-ask', {},
         h('div', {}, `${k.name} ดูดซับ ${sel.name} (${RARITY_TH[sel.rarity]} Lv.${sel.level}) เพื่อตื่นพลัง ✦${step.star}? ${sel.name} จะหายไปถาวร อุปกรณ์ของเขากลับเข้าคลัง`),
         h('div.row', { style: 'margin-top:6px' },
-          h('button.danger', { onclick: () => { ui.awSel = undefined; ui.awAsk = false; host.act(awaken(p, k.uuid, sel.uuid)); } }, 'ยืนยันตื่นพลัง'),
+          h('button.danger', { onclick: () => { ui.awSel = undefined; ui.awAsk = false; host.exec('awaken', { uuid: k.uuid, mat: sel.uuid }, () => awaken(p, k.uuid, sel.uuid)); } }, 'ยืนยันตื่นพลัง'),
           h('button', { onclick: () => { ui.awAsk = false; host.render(); } }, 'ยกเลิก')))
         : h('div.row', { style: 'margin-top:10px' },
           h('button.primary', { disabled: !sel || !!why, title: why ?? '', onclick: () => { ui.awAsk = true; host.render(); } },

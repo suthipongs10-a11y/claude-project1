@@ -123,6 +123,7 @@ export const COMMANDS: Record<string, CmdDef> = {
   retire: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.retire(p, a.uuid)) },
   retireMany: { args: obj({ uuids: arr(uuid, 40, 1) }), run: (p, a: { uuids: string[] }) => res(P.retireMany(p, a.uuids)) },
   train: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.train(p, a.uuid)) },
+  knightLock: { args: obj({ uuid, locked: bool }), run: (p, a: { uuid: string; locked: boolean }) => res(P.setLocked(p, a.uuid, a.locked)) },
   heal: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.heal(p, a.uuid)) },
   setFormation: { args: obj({ slot: int(0, 4), uuid: nullable(uuid) }), run: (p, a: { slot: number; uuid: string | null }) => res(P.setFormation(p, a.slot, a.uuid)) },
   // saved teams (game/teams.ts): the name is cleaned by the game function; only its owner ever sees it
@@ -250,7 +251,7 @@ export const COMMANDS: Record<string, CmdDef> = {
 
 /** during a climb the UI shows only the run screen: these are the only commands it can send */
 export const DURING_RUN = new Set(['chooseNode', 'shopBuy', 'closeShop', 'leaveShop', 'eventChoose', 'closeEvent', 'retreat', 'battleFinish', 'closeRun',
-  'equip', 'unequip', 'autoEquip', 'learn', 'skillUpgrade', 'skillPick', 'skillReset']);
+  'equip', 'unequip', 'autoEquip', 'learn', 'skillUpgrade', 'skillPick', 'skillReset', 'knightLock']);
 
 /** commands allowed while a battle of that kind is pending (everything else waits for the result) */
 export const DURING_BATTLE: Record<BattleKind, string[]> = {

@@ -75,6 +75,16 @@ export function setSheet(p: Profile, sheet: Sheet, slot: number, uuid: string | 
 }
 
 /** copy the tower formation into a sheet (spar team A or the trial team) */
+/**
+ * The sheet `sheet` as it would be after `edit` ran on a scratch copy of the three team sheets (the profile itself is
+ * not touched). Online, the training screen sends this as one `trainSheet` command: the server rebuilds the sheet slot
+ * by slot with setSheet, which ends in the same state as `edit` did here.
+ */
+export function sheetAfter(p: Profile, sheet: Sheet, edit: (q: Profile) => unknown): (string | null)[] {
+  const q = { ...p, train: { ...p.train, sparA: [...p.train.sparA], sparB: [...p.train.sparB], trialTeam: [...p.train.trialTeam] } } as Profile;
+  edit(q);
+  return Array.from({ length: TEAM_MAX }, (_, i) => q.train[sheet][i] ?? null);
+}
 export function sheetFromFormation(p: Profile, sheet: Sheet) {
   const t = p.train;
   t[sheet] = p.formation.map(u => (u && knight(p, u) ? u : null));

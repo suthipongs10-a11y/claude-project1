@@ -7,7 +7,7 @@ import { HubScene } from './scenes/HubScene';
 import { SummonScene } from './scenes/SummonScene';
 import { App } from './ui/app';
 import './ui/pwa'; // home-screen app: safe areas, compact landscape layout (after ui.css so its overrides win)
-import { bootCloud } from './net';
+import { apiRoot, bootCloud } from './net';
 import { installErrorBox } from './errorBox';
 import { installArtVer } from './artVer';
 import { keepRunningInBackground } from './background';
@@ -34,7 +34,8 @@ async function start() {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [BootScene, HubScene, BattleScene, SummonScene, IsoBattleScene],
   });
-  (window as unknown as { __fk: Phaser.Game }).__fk = game;
+  // the game handle for tests: tester builds and builds without a server only (a player's server build exposes none)
+  if (__TESTER__ || !apiRoot()) (window as unknown as { __fk: Phaser.Game }).__fk = game;
   keepRunningInBackground(game); // a hidden tab keeps fighting and climbing (src/background.ts)
   game.events.once('assets-ready', () => new App(game).start());
 }

@@ -50,6 +50,8 @@ export function registerSave(app: FastifyInstance, db: DB, cfg: Config) {
       },
     },
   }, async (req, reply) => {
+    // closed beta: the server owns every profile, a device never uploads a save (the client does not send this in that mode)
+    if (cfg.onlineOnly) return reply.code(403).send({ error: 'online_only', message: 'this server is online-only: saves are not uploaded, changes go through /api/v1/cmd' });
     const { baseRev, schema, data } = req.body as { baseRev: number; schema: number; data: Record<string, unknown> };
     // stage 2: once an account is server-authoritative, a whole-save upload can never replace it
     if (qOnline.get(req.account!.id)) return reply.code(409).send({ error: 'authoritative', message: 'this account is played online: changes go through /api/v1/cmd' });

@@ -41,6 +41,10 @@ export interface AuthDeps {
   build?: string;
   /** the server runs another release: ask the player to reload (net/update.ts) */
   outdated?: () => void;
+  /** the session is no longer valid (401): nothing can be sent any more, the page must block until a reload */
+  expired?: () => void;
+  /** how long to wait before asking the server again while the link is down (default 4000 ms) */
+  recoverMs?: number;
 }
 
 /** messages for the error states (Thai, shown as toasts) */
@@ -114,14 +118,46 @@ export class Authority {
   private view?: Profile;
   private inflight = 0;
   private listeners = new Set<(s: AuthStatus) => void>();
+  /** set when a reload is the only way forward (another release is live, or the session is gone): no more automatic retries */
+  private halted = false;
+  private recoverT?: ReturnType<typeof setTimeout>;
 
   constructor(readonly api: string, private d: AuthDeps) {}
 
   get busy() { return this.inflight > 0; }
+  /** the server cannot be reached right now (the UI shows "ขาดการเชื่อมต่อ"; commands fail until it answers again) */
+  get linkLost() { return !this.halted && (this.status === 'offline' || this.status === 'error'); }
   /** a copy of the server's view (tests / diagnostics) */
   serverView(): Profile | undefined { return this.view && structuredClone(this.view); }
   onStatus(fn: (s: AuthStatus) => void) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
-  private set(s: AuthStatus) { if (s !== this.status) { this.status = s; for (const f of this.listeners) f(s); } }
+  private set(s: AuthStatus) {
+    if (s === 'online' || s === 'busy') { clearTimeout(this.recoverT); this.recoverT = undefined; }
+    if (s !== this.status) { this.status = s; for (const f of this.listeners) f(s); }
+    if ((s === 'offline' || s === 'error') && !this.halted) this.scheduleRecover();
+  }
+
+  /** while the link is down, ask for the state again every few seconds: the first answer puts the server's profile back under the UI */
+  private scheduleRecover() {
+    if (this.recoverT || this.halted) return;
+    this.recoverT = setTimeout(async () => {
+      this.recoverT = undefined;
+      if (this.halted || this.status === 'online') return;
+      if (this.inflight) return this.scheduleRecover();
+      if (!(await this.resync())) this.scheduleRecover();
+    }, this.d.recoverMs ?? 4000);
+  }
+
+  /** a cheap reachability check for an idle page (GET /health): a failed fetch marks the link lost, which starts the recovery */
+  async probe(): Promise<void> {
+    if (this.inflight || this.halted || this.status !== 'online') return;
+    try { await this.call('GET', '/health'); } catch (e) { if (e instanceof NetFail && e.kind === 'offline') this.set('offline'); }
+  }
+
+  /** stop the automatic recovery (page teardown, tests) */
+  stop() { this.halted = true; clearTimeout(this.recoverT); this.recoverT = undefined; }
+
+  /** the session is gone: tell the page, which blocks until a reload */
+  private lost() { this.halted = true; this.set('error'); this.d.expired?.(); }
 
   async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
     const ctl = new AbortController();
@@ -165,7 +201,8 @@ export class Authority {
       this.d.changed();
       return true;
     } catch (e) {
-      if (e instanceof NetFail && e.kind === 'outdated') { this.set('error'); this.d.outdated?.(); return false; }
+      if (e instanceof NetFail && e.kind === 'outdated') { this.halted = true; this.set('error'); this.d.outdated?.(); return false; }
+      if (e instanceof NetFail && e.kind === 'auth') { this.lost(); return false; }
       this.set(e instanceof NetFail && e.kind === 'offline' ? 'offline' : 'error');
       return false;
     }
@@ -197,11 +234,15 @@ export class Authority {
           break;
         }
       }
-    } finally { this.inflight--; }
+    } finally {
+      this.inflight--;
+      // a change made behind the server's back while the command was out is only noticed at the next save otherwise
+      if (!this.inflight) queueMicrotask(() => { this.guard(); });
+    }
     // another release is live: nothing was applied; the reload picks up the new client and the server's state
-    if (f.kind === 'outdated') { this.set('error'); this.d.outdated?.(); return undefined; }
+    if (f.kind === 'outdated') { this.halted = true; this.set('error'); this.d.outdated?.(); return undefined; }
     if (f.kind === 'offline') { this.set('offline'); this.d.notify(NET_TH.offline, true); return undefined; }
-    if (f.kind === 'auth') { this.set('error'); this.d.notify(NET_TH.auth, true); return undefined; }
+    if (f.kind === 'auth') { this.d.notify(NET_TH.auth, true); this.lost(); return undefined; }
     if (f.kind === 'rate') { this.set('online'); this.d.notify(NET_TH.rate, true); return undefined; }
     if (f.kind === 'busy') { this.set('online'); this.d.notify(NET_TH.busy, true); return undefined; }
     this.d.notify(f.kind === 'out_of_sync' ? NET_TH.outOfSync : NET_TH.rejected, true);

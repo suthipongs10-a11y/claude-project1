@@ -31,6 +31,8 @@ export interface SkillHost {
   p: Profile;
   toast(msg: string, bad?: boolean): void;
   act(r: Result | string | undefined, okMsg?: string): void;
+  /** change the profile: offline `local()` runs here; online the server runs the same game function as command `cmd` (app.ts exec) */
+  exec<T>(cmd: string, args: Record<string, unknown>, local: () => T, then?: (r: T) => void): void;
   render(): void;
   /** play a preview of `which` for this battle member; `back` reopens the page afterwards */
   previewSkill(member: PartyMember, which: PreviewWhich, back: () => void): void;
@@ -136,7 +138,7 @@ function branchCard(host: SkillHost, k: KnightRec, which: PreviewWhich, node: Tr
     h('ul.sk-lines.br-lines', {}, ...lines.map(l => h('li' + (l.fresh ? '.fresh' : ''), {}, l.text, l.num ? h('span.sk-num', {}, l.num) : null))),
     h('div.sk-foot', {},
       h('button.sk-pv', { onclick: () => host.previewSkill(hm, which, back) }, '▶ ดูตัวอย่าง'),
-      state === 'pick' ? h('button.primary', { onclick: () => host.act(skillPick(host.p, k.uuid, t, node, b)) }, 'เลือกทางนี้') : null));
+      state === 'pick' ? h('button.primary', { onclick: () => host.exec('skillPick', { uuid: k.uuid, track: t, node, branch: b }, () => skillPick(host.p, k.uuid, t, node, b)) }, 'เลือกทางนี้') : null));
 }
 
 /** level, upgrade button and the two branch nodes under one skill card */
@@ -150,7 +152,7 @@ function treePanel(host: SkillHost, k: KnightRec, which: PreviewWhich, back: () 
   const pips = h('span.sk-pips', {}, ...Array.from({ length: SKILL_LV_MAX }, (_, i) => h('i' + (i < tr.lv ? '.on' : '') + (i === 2 || i === 4 ? '.node' : ''), {})));
   const up = tr.lv >= SKILL_LV_MAX ? h('span.gold', {}, 'เลเวลสูงสุด')
     : h('div.sk-up', {},
-      h('button.primary', { disabled: !!block, title: block ?? '', onclick: () => host.act(skillUpgrade(p, k.uuid, t)) }, `อัปเป็น Lv.${tr.lv + 1}`),
+      h('button.primary', { disabled: !!block, title: block ?? '', onclick: () => host.exec('skillUpgrade', { uuid: k.uuid, track: t }, () => skillUpgrade(p, k.uuid, t)) }, `อัปเป็น Lv.${tr.lv + 1}`),
       K.cost('gold', c.gold, p.res.gold),
       c.fateStones ? K.cost('fateStones', c.fateStones, p.res.fateStones) : null,
       c.bossCore ? K.cost('bossCore', c.bossCore, p.res.bossCore) : null,
@@ -207,7 +209,7 @@ export function skillsView(host: SkillHost, k: KnightInstance, back: () => void,
       skillCard(host, m, 'skill', ss, back, rec && tree ? treePanel(host, rec, 'skill', back) : undefined),
       skillCard(host, m, 'ult', us, back, rec && tree ? treePanel(host, rec, 'ult', back) : undefined)),
     rec && tree && n ? h('div.sk-reset', {},
-      h('button', { onclick: () => host.act(skillReset(host.p, rec.uuid)) }, 'รีเซ็ตทางแยกทั้งหมด'),
+      h('button', { onclick: () => host.exec('skillReset', { uuid: rec.uuid }, () => skillReset(host.p, rec.uuid)) }, 'รีเซ็ตทางแยกทั้งหมด'),
       rc ? K.cost('gold', rc, host.p.res.gold) : h('span.green', {}, 'ครั้งแรกฟรี'),
       h('span.dim', {}, ' • เลเวลสกิลคงเดิม เลือกทางแยกใหม่ได้ทันที')) : null);
 }

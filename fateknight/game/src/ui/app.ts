@@ -21,7 +21,7 @@ import { DEX, DEX_FAMILIES, type DexEntry } from '../core/dex';
 import {
   autoEquip, dexOf, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
   fuse, fusionBlock, fusionCost, gearFxFor, salvageMany, salvageValue, salvageStarChance, type RefineResult, type RefineRoll,
-  newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, summon, train, unequip, wipeSave,
+  newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, setLocked, summon, train, unequip, wipeSave,
   summonStone, summonPickStone, retroStoneGrants, clearRetroStoneGrants, summonRarityStone, retroRarityStoneGrants,
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
@@ -46,7 +46,7 @@ import { previewBattle, previewSkillId, type PreviewWhich } from '../core/previe
 import { skillOf, type PartyMember } from '../core/battle';
 import { towerSky } from './towerSky';
 import { netBadge, onlineBadge } from '../net/ui';
-import { bindGame, getAuthority } from '../net';
+import { apiRoot, bindGame, getAuthority } from '../net';
 import { battleClaim } from '../net/authority';
 import { hasArt, itemImg } from './forgeArt';
 import { gainsSince, playGains } from './gainFx';
@@ -290,7 +290,8 @@ export class App {
     game.events.on('summon-tap', (n: 1 | 10, idx: number) => this.doSummon(n, idx));
     game.events.on('summon-reveal', (pulls: SummonPull[]) => this.showReveal(pulls));
     game.events.on('summon-deity', (ds: { name: string; title: string; col: number }[]) => this.showDeities(ds));
-    (window as unknown as { __app: App }).__app = this;
+    // the console handle (tests drive the UI through it): tester builds, and builds without a server. A server build for players has none
+    if (__TESTER__ || !apiRoot()) (window as unknown as { __app: App }).__app = this;
     mountChatDock(this);
     // UI click sound for every button
     this.root.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button')) audio.play('click'); }, true);
@@ -703,11 +704,16 @@ export class App {
   }
 
   private onTrainingDone() {
-    const rep = finishTraining(this.p);
-    this.save();
-    this.tab = 'train';
-    this.showHub();
-    if (rep) showTrainingReport(this, rep);
+    const b = this.p.train.battle;
+    if (!b) return;
+    // online: the server re-runs the fight from the state it issued and pays from its own result
+    this.exec('trainingFinish', { claim: this.online ? battleClaim(b.state) : {} }, () => finishTraining(this.p), rep => {
+      this.save();
+      this.tab = 'train';
+      this.showHub();
+      if (rep) showTrainingReport(this, rep);
+    });
+    if (this.online) this.retryLater(() => this.onTrainingDone(), () => !!this.p.train.battle);
   }
 
   // ------------------------------------------------------------------ render root
@@ -757,7 +763,7 @@ export class App {
           h('img', { src: `${ART}${icon}.webp`, alt: '' }), h('span', {}, label),
           id === 'barracks' && upKnights ? h('span.dot', {}, upKnights) : null,
           id === 'quest' && qDot ? h('span.dot.qd', {}, qDot) : null)));
-      body = this.tab === 'arena' ? viewArena(this) : this.tab === 'quest' ? viewQuests(this) :this.tab === 'train' ? (this.online ? h('div.dim', { style: 'padding:24px' }, 'ลานฝึกยังไม่เปิดในโหมดออนไลน์ — กำลังย้ายมาเร็ว ๆ นี้') : viewTraining(this)) : this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
+      body = this.tab === 'arena' ? viewArena(this) : this.tab === 'quest' ? viewQuests(this) :this.tab === 'train' ? viewTraining(this) : this.tab === 'tower' ? this.viewTower() : this.tab === 'summon' ? this.viewSummon() : this.tab === 'barracks' ? this.viewBarracks()
         : this.tab === 'smith' ? this.viewSmith() : this.tab === 'dex' ? this.viewDex() : this.viewFallen();
     }
     this.root.dataset.scene = inRun ? 'run' : this.tab;
@@ -904,7 +910,8 @@ export class App {
       h('div.panel', {},
         h('h3', {}, 'คู่มือย่อ'),
         h('div.dim', {}, '1) อัญเชิญอัศวินเพิ่มที่แท็บอัญเชิญ  2) ฝึกเลเวล ใส่อุปกรณ์ และลงแต้ม Fate ที่แท็บค่ายอัศวิน  3) ตีบวกอาวุธที่แท็บช่างตีเหล็ก  4) ผู้ล่วงลับให้ Legacy Soul ใช้วิจัยที่แท็บสุสาน'),
-        h('div.row', { style: 'margin-top:8px' }, h('button.danger', { onclick: () => this.confirm('ลบเซฟทั้งหมดและเริ่มใหม่?', () => { wipeSave(); this.p = newProfile(); this.save(); this.showHub(); }) }, 'เริ่มเกมใหม่')),
+        // wiping the save exists only in a build without a server: an online profile belongs to the server and is never reset from the page
+        this.online ? null : h('div.row', { style: 'margin-top:8px' }, h('button.danger', { onclick: () => this.confirm('ลบเซฟทั้งหมดและเริ่มใหม่?', () => { wipeSave(); this.p = newProfile(); this.save(); this.showHub(); }) }, 'เริ่มเกมใหม่')),
       ),
     );
   }
@@ -1437,7 +1444,7 @@ export class App {
           h('div.row', {},
             h('button.primary', { disabled: k.level >= LEVEL_CAP, onclick: () => this.exec('train', { uuid }, () => train(p, uuid)) }, 'ฝึก (', res('expCrystals', 16), '1 + ', res('gold', 16), `${gold})${mentorBonus(p, k) ? ' +20% ครูฝึก' : ''}`),
             k.life !== 'healthy' ? h('button.heal-btn', { onclick: () => { audio.play('heal', 0, 0.6); this.exec('heal', { uuid }, () => heal(p, uuid)); } }, h('span.heal-plus', {}, '✚'), 'รักษา (', res('gold', 16), `${healCost(k)})`) : null,
-            h('button', { onclick: () => { k.locked = !k.locked; this.act(undefined); } }, k.locked ? '🔓 ปลดล็อก' : '🔒 ล็อก'),
+            h('button', { onclick: () => this.exec('knightLock', { uuid, locked: !k.locked }, () => setLocked(p, uuid, !k.locked), () => this.act(undefined)) }, k.locked ? '🔓 ปลดล็อก' : '🔒 ล็อก'),
             h('button.danger', { onclick: () => this.confirm(`ปลดประจำการ ${k.name}? (ไม่ได้ Legacy Soul)`, () => { this.closeModal(); this.exec('retire', { uuid }, () => retire(p, uuid)); }) }, 'ปลดประจำการ'),
           ),
         ),

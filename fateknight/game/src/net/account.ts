@@ -2,7 +2,7 @@
  * The account part of the online dialog: who is playing (guest or Google), "Sign in with Google",
  * the move-device code box for a device that is already online, and "ติดต่อทีมงาน" (messages to the team).
  */
-import { apiRoot, getCloud } from './index';
+import { apiRoot } from './index';
 import { ApiError, STATE_KEY } from './cloud';
 import type { ModalHost } from './ui';
 
@@ -48,11 +48,8 @@ const errText = (e: unknown, fallback: string) => {
   return m && /[฀-๿]/.test(m) ? m : fallback;
 };
 
-/** this device now plays `s`'s account: keep what was here as a backup where there is one, then reload */
+/** this device now plays `s`'s account (a Google sign-in, a transfer code): the next load asks the server which profile it has */
 export async function adoptSession(s: { accountId: string; token: string }): Promise<void> {
-  const c = getCloud();
-  if (c) return c.takeSession(async () => s);
-  // online mode: the next load asks the server which profile this account has
   localStorage.setItem(STATE_KEY, JSON.stringify({ token: s.token, accountId: s.accountId, rev: 0, dirty: false, takeover: true }));
   location.reload();
 }

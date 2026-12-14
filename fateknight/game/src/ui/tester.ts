@@ -65,6 +65,7 @@ export function installTester(app: App, bits: TesterBits) {
     /** `__app.towerStage(floor, 'normal' | 'boss' | 'view')`: put the current formation on `floor` of a tower run with that node chosen (the battle is made, not shown:
      *  adjust `__app.p.run.battle.state`, then `__app.launchBattle()`). Returns 'ok' or the reason it could not */
     towerStage(floor: number, kind: 'normal' | 'boss' | 'view' = 'normal'): string {
+      if (app.online) return 'ใช้ได้เฉพาะโหมดออฟไลน์';
       const p = app.p;
       p.run = undefined;
       p.stats.highestFloor = Math.max(p.stats.highestFloor, floor + 10);
@@ -102,6 +103,13 @@ export function installTester(app: App, bits: TesterBits) {
 function testerGift(app: App, bits: TesterBits) {
   const u = new URL(location.href), g = u.searchParams.get('gift');
   if (!g) return;
+  // an online profile belongs to the server: a gift link never touches it (the link is dropped, nothing is granted)
+  if (app.online) {
+    u.searchParams.delete('gift');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+    setTimeout(() => app.toast('ลิงก์ทดสอบใช้ได้เฉพาะโหมดออฟไลน์ (บัญชีออนไลน์เซิร์ฟเวอร์เป็นผู้เก็บข้อมูล)', true), 1200);
+    return;
+  }
   const p = app.p;
   let msg = '';
   if (g === 'soul10000') { p.res.shards += 10000; msg = 'ได้รับหินวิญญาณ 10,000 (ลิงก์ทดสอบ)'; }

@@ -369,6 +369,14 @@ export function expandBarracks(p: Profile): Result {
   return ok(`ขยายค่ายเป็นระดับ ${n.next.level} — รับอัศวินได้ ${n.next.cap} คน`);
 }
 
+/** lock / unlock a knight (the 🔒 button): a locked knight cannot be retired and cannot be an awakening material */
+export function setLocked(p: Profile, uuid: string, locked: boolean): Result {
+  const k = knight(p, uuid);
+  if (!k) return fail('ไม่พบอัศวิน');
+  k.locked = locked;
+  return ok();
+}
+
 /** retire: small reward, separate from the Fallen (never gives legacy) */
 export function retire(p: Profile, uuid: string): Result {
   const k = knight(p, uuid);

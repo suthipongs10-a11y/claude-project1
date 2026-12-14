@@ -31,6 +31,9 @@ export interface Config {
   /** accept POST /state/import (a save made on the player's own device). Off in production unless ALLOW_IMPORT is set:
    *  the game is online-only there, and an imported save is the one way to start with things the server never issued */
   allowImport: boolean;
+  /** closed-beta mode: the server owns every profile, so the stage-1 whole-save upload (PUT /save) is refused with `online_only`.
+   *  Default ON in production, off in development and tests so the stage-1 code and its tests keep working (env ONLINE_ONLY). */
+  onlineOnly: boolean;
   /** battle worker threads (0 = verify on the main thread; tests, tiny boxes) */
   verifyWorkers: number;
   /** session lifetime in days (sliding: refreshed on use) */
@@ -100,6 +103,7 @@ export function loadConfig(e: NodeJS.ProcessEnv = process.env): Config {
     },
     accountsPerIpDay: num(e.SIGNAL_ACCOUNTS_PER_IP_DAY, 5),
     allowImport: bool(e.ALLOW_IMPORT, env !== 'production'),
+    onlineOnly: bool(e.ONLINE_ONLY, env === 'production'),
     verifyWorkers: num(e.VERIFY_WORKERS, env === 'test' ? 0 : 1),
     sessionDays: num(e.SESSION_DAYS, 400),
     transferCodeHours: num(e.TRANSFER_CODE_HOURS, 24),
