@@ -90,6 +90,9 @@ def _beasts():
         ('b_medusa', 'naga', bb.MEDUSA, 2.3, 224, 120, 212),
         ('b_phoenix', 'phoenix', bb.PHOENIX, 2.1, 240, 128, 226),
         ('b_black_dragon', 'dragon', bb.BLACK_DRAGON, 2.4, 288, 140, 274),
+        # the Fire Dragon and the Ice Dragon: the black dragon's rig, their own palettes and optional parts (tower floors 480 / 490, Colosseum tiers 5 / 4)
+        ('b_fire_dragon', 'dragon', bb.FIRE_DRAGON, 2.4, 288, 140, 274),
+        ('b_ice_dragon', 'dragon', bb.ICE_DRAGON, 2.4, 288, 140, 274),
     ]
 
 

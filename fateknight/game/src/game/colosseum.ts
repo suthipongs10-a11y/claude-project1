@@ -9,19 +9,20 @@
  * would let a client look at the outcome and walk away from a bad one).
  */
 import { ARENA, arenaDay, dayStart, type ArenaSnap } from '../core/arena';
-import { COLOSSEUM, botGladiator, coloBots, coloFee, coloInjured, coloResult, createColosseum, bossOf, type ColoLogRow, type ColoMatchInit, type ColoRet, type ColoView,
+import { COLO_ITEMS, COLO_TIERS, COLOSSEUM, botGladiator, coloBots, coloFee, coloInjured, coloResult, coloSimulate, createColosseum, bossOf, tierOf, type ColoLogRow, type ColoMatchInit, type ColoRet, type ColoView,
   type ColoResult, type GladiatorKind } from '../core/colosseum';
-import { fieldSimulate } from '../core/field/field';
 import { arenaNormalize, arenaSave, arenaUnlocked, teamSnap } from './arena';
 import { applyInjuries, isoSheetBlock } from './isoArena';
 import { knight, type Profile } from './profile';
 
 type SnapRef = { h: string } | { bot: string; r: number };
 export interface ColoGladiatorRef { name: string; kind: GladiatorKind; power: number; ref: SnapRef }
-interface ColoPending { id: string; seed: string; t: number; fee: number; gladiators: ColoGladiatorRef[] }
+interface ColoPending { id: string; seed: string; t: number; fee: number; tier: number; gladiators: ColoGladiatorRef[] }
 interface ColoEntry extends ColoLogRow { seed: string; gladiators: ColoGladiatorRef[] }
 export interface ColosseumSave {
   day: number; fightsToday: number; fights: number;
+  /** the highest tier this save may enter (1..5); surviving a tier opens the next */
+  tierOpen?: number;
   pending?: ColoPending;
   log: ColoEntry[];
   snaps: Record<string, ArenaSnap>;
@@ -59,16 +60,16 @@ function matchOf(c: ColosseumSave, m: ColoPending, replay = false): ColoMatchIni
   const gl = m.gladiators.map(g => ({ g, snap: resolve(c, g.ref) }));
   if (gl.some(x => !x.snap)) return undefined;
   return { id: m.id, seed: m.seed, gladiators: gl.map(({ g, snap }) => ({ name: g.name, kind: g.kind, power: g.power, snap: snap!, ...('r' in g.ref ? { rating: g.ref.r } : {}) })),
-    ...(replay ? { replay: true } : {}) };
+    tier: m.tier, ...(replay ? { replay: true } : {}) };
 }
 
 export function colosseumView(p: Profile, now: number): ColoView {
   const c = colosseumSave(p);
   const pm = c.pending && matchOf(c, c.pending);
-  return { unlocked: arenaUnlocked(p), name: arenaSave(p).name, fightsToday: c.fightsToday, dayEndsAt: dayStart((c.day || arenaDay(now)) + 1), ...(pm ? { pending: pm } : {}) };
+  return { unlocked: arenaUnlocked(p), tierOpen: c.tierOpen ?? 1, name: arenaSave(p).name, fightsToday: c.fightsToday, dayEndsAt: dayStart((c.day || arenaDay(now)) + 1), ...(pm ? { pending: pm } : {}) };
 }
 const withView = (p: Profile, now: number, r: ColoRet): ColoRet => ({ ...r, view: colosseumView(p, now) });
-export const lockedColoView = (now: number): ColoView => ({ unlocked: false, name: '', fightsToday: 0, dayEndsAt: dayStart(arenaDay(now) + 1) });
+export const lockedColoView = (now: number): ColoView => ({ unlocked: false, tierOpen: 1, name: '', fightsToday: 0, dayEndsAt: dayStart(arenaDay(now) + 1) });
 
 export function colosseumHome(p: Profile, now: number): ColoRet {
   if (!arenaUnlocked(p)) return { ok: true, view: lockedColoView(now) };
@@ -77,9 +78,10 @@ export function colosseumHome(p: Profile, now: number): ColoRet {
 }
 
 /** why this entry may not start (shared by both modes; undefined = fine). `gold` is the fee the profile must hold */
-export function colosseumBlock(p: Profile, o: { knight: unknown; pending: boolean; fightsToday: number; fee: number }): string | undefined {
+export function colosseumBlock(p: Profile, o: { knight: unknown; pending: boolean; fightsToday: number; fee: number; tier?: number; tierOpen?: number }): string | undefined {
   if (p.run) return 'กำลังปีนหอคอยอยู่';
   if (o.pending) return 'มีศึกในสนามโคลอสเซียมที่ยังไม่จบ';
+  if (o.tier !== undefined && (!Number.isInteger(o.tier) || o.tier < 1 || o.tier > COLO_TIERS || o.tier > (o.tierOpen ?? 1))) return 'ยังไม่ได้ปลดล็อกด่านนี้ — รอดชีวิตจากด่านก่อนหน้าก่อน';
   if (o.fightsToday >= COLOSSEUM.perDay) return coloLimitMsg();
   if (typeof o.knight !== 'string' || !knight(p, o.knight)) return 'ไม่พบอัศวินที่เลือก';
   const why = isoSheetBlock(p, [o.knight, null, null, null, null]);
@@ -88,11 +90,12 @@ export function colosseumBlock(p: Profile, o: { knight: unknown; pending: boolea
   return undefined;
 }
 
-export function colosseumStart(p: Profile, knightUuid: string, now: number): ColoRet {
+export function colosseumStart(p: Profile, knightUuid: string, now: number, tierIn: unknown = 1): ColoRet {
   if (!arenaUnlocked(p)) return no(coloLockMsg());
   const c = normalize(p, now);
-  const fee = coloFee(p.stats.highestFloor);
-  const why = colosseumBlock(p, { knight: knightUuid, pending: !!c.pending, fightsToday: c.fightsToday, fee });
+  const tier = typeof tierIn === 'number' ? tierIn : 1;
+  const fee = coloFee(p.stats.highestFloor, tierOf(tier));
+  const why = colosseumBlock(p, { knight: knightUuid, pending: !!c.pending, fightsToday: c.fightsToday, fee, tier, tierOpen: c.tierOpen ?? 1 });
   if (why) return no(why);
   const mine = teamSnap(p, [knightUuid, null, null, null, null]);
   const seed = `${p.seed}|colo|${c.fights + 1}`;
@@ -100,7 +103,7 @@ export function colosseumStart(p: Profile, knightUuid: string, now: number): Col
   p.res.gold -= fee;
   c.fights++; c.fightsToday++;
   c.pending = {
-    id: `c${c.fights}`, seed, t: now, fee,
+    id: `c${c.fights}`, seed, t: now, fee, tier,
     gladiators: [{ name: arenaSave(p).name, kind: 'you', power: mine.power, ref: keep(c, mine) },
       ...bots.map(x => ({ name: x.name, kind: 'bot' as const, power: x.snap.power, ref: { bot: x.key, r: x.rating } }))],
   };
@@ -114,11 +117,14 @@ function settle(p: Profile, c: ColosseumSave, m: ColoPending, final: ReturnType<
     result = coloResult(matchOf(c, m)!, final, p.stats.highestFloor);
     p.res.arenaCoin = (p.res.arenaCoin ?? 0) + result.reward.arenaCoin;
     p.res.gold += result.reward.gold;
+    for (const k of COLO_ITEMS) if (result.reward.items[k]) p.res[k] = (p.res[k] ?? 0) + result.reward.items[k]!;
+    const mt = m.tier ?? 1;
+    if (result.survived && mt < COLO_TIERS && (c.tierOpen ?? 1) < mt + 1) c.tierOpen = mt + 1;
     result.injured = applyInjuries(p, coloInjured(final));
   }
   c.pending = undefined;
-  c.log.unshift({ id: m.id, t: m.t, survived: result?.survived ?? false, bossKilled: result?.bossKilled ?? false, survivors: result?.survivors ?? 0,
-    coin: result?.reward.arenaCoin ?? 0, gold: result?.reward.gold ?? 0, fee: m.fee, injured: (result?.injured.length ?? 0) > 0, boss: bossOf(m.seed),
+  c.log.unshift({ id: m.id, t: m.t, tier: m.tier, rank: result?.rows[0].rank ?? 0, score: result?.rows[0].score ?? 0, items: result?.reward.items ?? {}, survived: result?.survived ?? false, bossKilled: result?.bossKilled ?? false, survivors: result?.survivors ?? 0,
+    coin: result?.reward.arenaCoin ?? 0, gold: result?.reward.gold ?? 0, fee: m.fee, injured: (result?.injured.length ?? 0) > 0, boss: bossOf(m.seed, m.tier),
     seed: m.seed, gladiators: m.gladiators, ...(final ? {} : { abandoned: true }) });
   c.log = c.log.slice(0, COLOSSEUM.logKeep);
   const used = new Set<string>();
@@ -134,7 +140,7 @@ export function colosseumFinish(p: Profile, id: string, now: number): ColoRet {
   const init = matchOf(c, m);
   if (!init) { c.pending = undefined; return no('ข้อมูลศึกเสีย — ยกเลิกแล้ว'); }
   const s = createColosseum(init);
-  fieldSimulate(s, COLOSSEUM.fight.limit + 5);
+  coloSimulate(s, COLOSSEUM.fight.limit + 5);
   const result = settle(p, c, m, s)!;
   return withView(p, now, { ok: true, result, msg: result.survived ? (result.bossKilled ? 'โค่นบอสแล้ว และคุณรอด!' : 'คุณรอดชีวิต!') : 'อัศวินล้มในสนาม — บาดเจ็บ ไม่ตายถาวร' });
 }
@@ -149,7 +155,7 @@ export function colosseumReplay(p: Profile, id: string, now: number): ColoRet {
   const e = c.log.find(x => x.id === id);
   if (!e) return no('ไม่พบบันทึกนี้');
   if (e.abandoned) return no('ศึกนี้ไม่ได้สู้จริง (หมดเวลา) — ไม่มีภาพย้อนหลัง');
-  const match = matchOf(c, { id: e.id, seed: e.seed, t: e.t, fee: e.fee, gladiators: e.gladiators }, true);
+  const match = matchOf(c, { id: e.id, seed: e.seed, t: e.t, fee: e.fee, tier: e.tier ?? 1, gladiators: e.gladiators }, true);
   if (!match) return no('ข้อมูลของบันทึกนี้ไม่อยู่แล้ว');
   return { ok: true, match };
 }

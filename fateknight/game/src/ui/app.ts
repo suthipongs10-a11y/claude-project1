@@ -503,7 +503,7 @@ export class App {
   launchColosseum(m: ColoMatchInit, replay: boolean) {
     const st = createColosseum(m);
     this.coloFight = { m, replay, st };
-    const bossName = ENEMIES[bossOf(m.seed)]?.nameTh ?? 'บอส';
+    const bossName = ENEMIES[bossOf(m.seed, m.tier)]?.nameTh ?? 'บอส';
     const init: IsoInit = {
       state: st, title: COLOSSEUM.th, sub: replay ? `${m.gladiators.length} นักสู้ • ภาพย้อนหลัง` : `${m.gladiators.length} นักสู้ สู้บอสตัวเดียว • ใครยืนอยู่ตอนจบคือผู้รอด`,
       colo: { gladiators: m.gladiators.map(g => ({ name: g.name, kind: g.kind, power: g.power })), bossName, replay },

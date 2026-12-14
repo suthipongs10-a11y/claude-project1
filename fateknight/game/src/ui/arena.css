@@ -209,3 +209,13 @@ span.ar-badge i { position: relative; font: 700 calc(1em) var(--serif); font-sty
 .bw-table td { padding: 4px; text-align: left; border-bottom: 1px solid #ffffff12; }
 .bw-table tr.you td { background: #f0c86018; }
 .bw-table tr.you td:first-child { box-shadow: inset 3px 0 0 #f0c860; }
+
+/* Colosseum survival tiers and the role-score result card (ui/colosseumUi.ts) */
+.co-tiers { display: grid; gap: 6px; margin: 8px 0; }
+.co-tier { cursor: pointer; padding: 8px 28px; border: 1px solid transparent; }
+.co-tier.on { border-color: #ffd27a; background: rgba(255, 210, 122, 0.08); }
+.co-tier.locked { opacity: 0.5; }
+.co-res { max-width: 760px; }
+.co-table { width: 100%; font-size: 12px; }
+.co-table td, .co-table th { padding: 2px 5px; text-align: left; vertical-align: top; }
+.co-table tr.out td { opacity: 0.7; }

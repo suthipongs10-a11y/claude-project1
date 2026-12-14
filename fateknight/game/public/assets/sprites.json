@@ -68657,5 +68657,563 @@
    }
   },
   "faces": {}
+ },
+ "b_fire_dragon": {
+  "file": "sprites/b_fire_dragon.webp",
+  "cell": 288,
+  "pivot": [
+   140,
+   274
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 64.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.75,
+     1.05
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "victory": {
+    "row": 8,
+    "frames": 4,
+    "fps": 6
+   },
+   "howl": {
+    "row": 9,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "stomp": {
+    "row": 10,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "charge": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_fire_dragon_f.webp",
+    "cell": 288,
+    "pivot": [
+     144,
+     261
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 64.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.75,
+       1.05
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 4,
+      "fps": 10
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "victory": {
+      "row": 8,
+      "frames": 4,
+      "fps": 6
+     },
+     "howl": {
+      "row": 9,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "stomp": {
+      "row": 10,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "charge": {
+      "row": 11,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_fire_dragon_b.webp",
+    "cell": 288,
+    "pivot": [
+     159,
+     239
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 64.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.75,
+       1.05
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 4,
+      "fps": 10
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "victory": {
+      "row": 8,
+      "frames": 4,
+      "fps": 6
+     },
+     "howl": {
+      "row": 9,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "stomp": {
+      "row": 10,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "charge": {
+      "row": 11,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
+ },
+ "b_ice_dragon": {
+  "file": "sprites/b_ice_dragon.webp",
+  "cell": 288,
+  "pivot": [
+   140,
+   274
+  ],
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 6,
+    "fps": 6
+   },
+   "walk": {
+    "row": 1,
+    "frames": 8,
+    "fps": 12,
+    "stride": 64.0,
+    "plant": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "hz": [
+     0.75,
+     1.05
+    ]
+   },
+   "attack": {
+    "row": 2,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "hit": {
+    "row": 3,
+    "frames": 4,
+    "fps": 12
+   },
+   "guard": {
+    "row": 4,
+    "frames": 4,
+    "fps": 10
+   },
+   "death": {
+    "row": 5,
+    "frames": 6,
+    "fps": 8
+   },
+   "attack2": {
+    "row": 6,
+    "frames": 6,
+    "fps": 12,
+    "contact": 2
+   },
+   "skill": {
+    "row": 7,
+    "frames": 8,
+    "fps": 12,
+    "contact": 4,
+    "air": [
+     1,
+     2,
+     3
+    ]
+   },
+   "victory": {
+    "row": 8,
+    "frames": 4,
+    "fps": 6
+   },
+   "howl": {
+    "row": 9,
+    "frames": 6,
+    "fps": 10,
+    "contact": 2
+   },
+   "stomp": {
+    "row": 10,
+    "frames": 7,
+    "fps": 10,
+    "contact": 3
+   },
+   "charge": {
+    "row": 11,
+    "frames": 4,
+    "fps": 10
+   }
+  },
+  "faces": {
+   "f": {
+    "file": "sprites/b_ice_dragon_f.webp",
+    "cell": 288,
+    "pivot": [
+     144,
+     261
+    ],
+    "yaw": 42.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 64.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.75,
+       1.05
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 4,
+      "fps": 10
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "victory": {
+      "row": 8,
+      "frames": 4,
+      "fps": 6
+     },
+     "howl": {
+      "row": 9,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "stomp": {
+      "row": 10,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "charge": {
+      "row": 11,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   },
+   "b": {
+    "file": "sprites/b_ice_dragon_b.webp",
+    "cell": 288,
+    "pivot": [
+     159,
+     239
+    ],
+    "yaw": 138.0,
+    "tilt": 0.36,
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 6
+     },
+     "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "stride": 64.0,
+      "plant": [
+       0,
+       2,
+       4,
+       6
+      ],
+      "hz": [
+       0.75,
+       1.05
+      ]
+     },
+     "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "hit": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12
+     },
+     "guard": {
+      "row": 4,
+      "frames": 4,
+      "fps": 10
+     },
+     "death": {
+      "row": 5,
+      "frames": 6,
+      "fps": 8
+     },
+     "attack2": {
+      "row": 6,
+      "frames": 6,
+      "fps": 12,
+      "contact": 2
+     },
+     "skill": {
+      "row": 7,
+      "frames": 8,
+      "fps": 12,
+      "contact": 4,
+      "air": [
+       1,
+       2,
+       3
+      ]
+     },
+     "victory": {
+      "row": 8,
+      "frames": 4,
+      "fps": 6
+     },
+     "howl": {
+      "row": 9,
+      "frames": 6,
+      "fps": 10,
+      "contact": 2
+     },
+     "stomp": {
+      "row": 10,
+      "frames": 7,
+      "fps": 10,
+      "contact": 3
+     },
+     "charge": {
+      "row": 11,
+      "frames": 4,
+      "fps": 10
+     }
+    }
+   }
+  }
  }
 }

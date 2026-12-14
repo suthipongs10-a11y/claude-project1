@@ -16,6 +16,7 @@ import { crispKey, crispScale, type CrispName } from './CrispTex';
 import { FxKit, KIT_PAL, asFamily, loadKits, type KitFamily, type KitLook, type KitPos } from './FxKit';
 import { kitVar } from './kitVar';
 import { KnightAura } from './KnightAura';
+import { DRAGON_AURA, DragonAura } from './DragonAura';
 import { COL, Vfx } from './Vfx';
 import type { KitFx, SkillDef } from '../core/data';
 import { SigFx, TRAVEL_MS, type SigPos } from './sig/SigFx';
@@ -71,7 +72,7 @@ export interface IsoInit {
   /** a brawl (ศึกตะลุมบอน, ui/brawlUi.ts): the teams in the order the fight has them (team 0 = the player's, side 'p') */
   brawl?: { teams: { name: string; kind: 'you' | 'player' | 'bot'; power: number }[]; replay?: boolean };
   /** the colosseum (สนามโคลอสเซียม, ui/colosseumUi.ts): ten gladiators on side 'p' (g0 = the player's) against one boss; `bossName` for the intro */
-  colo?: { gladiators: { name: string; kind: 'you' | 'player' | 'bot'; power: number }[]; bossName: string; replay?: boolean };
+  colo?: { gladiators: { name: string; kind: 'you' | 'player' | 'bot' | 'guild'; power: number }[]; bossName: string; replay?: boolean };
   /** a guild war battle (ui/guildUi.ts): the two alliances, side A = 'p', side B = 'f1'; `mine` = the player's guild */
   guild?: { a: GwSide; b: GwSide; replay?: boolean; practice?: boolean; castle?: boolean };
 }
@@ -116,7 +117,7 @@ const BIND_STATUS = new Set(['stun', 'slow', 'curse', 'stagger', 'weaken', 'mark
 interface View {
   id: string;
   /** the orbiting light motes every knight wears (KnightAura.ts) */
-  aura?: KnightAura;
+  aura?: KnightAura | DragonAura;
   spr: Phaser.GameObjects.Sprite;
   shadow: Phaser.GameObjects.Image;
   ring: Phaser.GameObjects.Image;
@@ -733,6 +734,8 @@ export class IsoBattleScene extends Phaser.Scene {
       if (!other || this.st.units.filter(x => x.alive && !x.minion).length <= 22)
         v.aura = new KnightAura(this, this.world, asFamily(CLASSES[u.defId].family), u.rarity ?? 0, ISO_BODY, (u.x * 0.37 + u.y * 0.21) % 6.28, other, true);
     }
+    // the Fire / Ice Dragon's embers or frost (DragonAura.ts: drawing only)
+    if (u.boss && DRAGON_AURA[u.defId]) v.aura = new DragonAura(this, this.world, DRAGON_AURA[u.defId], ISO_BODY * (v.scale || 1) * 1.6, (u.x * 0.37) % 6.28, true);
     this.views.set(u.id, v);
     this.playAnim(v, u, 'idle', true);
     return v;

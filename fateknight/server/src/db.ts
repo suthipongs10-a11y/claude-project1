@@ -775,6 +775,15 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX colosseum_gladiators_hash ON colosseum_gladiators(hash);
   `,
+  // 18: Colosseum survival tiers (src/colosseum.ts): the tier of each fight, the player's role score / rank / the items paid, and
+  // the highest tier an account has unlocked. Additive only (new columns with defaults, nothing dropped or rewritten).
+  `
+  ALTER TABLE colosseum_matches ADD COLUMN tier  INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE colosseum_matches ADD COLUMN score INTEGER;
+  ALTER TABLE colosseum_matches ADD COLUMN rank  INTEGER;
+  ALTER TABLE colosseum_matches ADD COLUMN items TEXT;               -- JSON: the item rewards paid (p.res keys)
+  ALTER TABLE arena_players     ADD COLUMN colo_tier INTEGER NOT NULL DEFAULT 1;  -- highest tier unlocked (1..5)
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

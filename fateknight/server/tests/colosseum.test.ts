@@ -45,11 +45,14 @@ function world() {
 const truth = (m: CO.ColoMatchInit) => summarize(runToEnd(CO.createColosseum(m)));
 
 describe('online colosseum', () => {
-  it('migration 17 adds its own tables; locked below the arena floor without creating anything or charging', async () => {
+  it('migrations 17 and 18 add its tables and columns; locked below the arena floor without creating anything or charging', async () => {
     const w = world();
     const t = (w.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'colosseum_%'").all() as { name: string }[]).map(r => r.name).sort();
     expect(t).toEqual(['colosseum_gladiators', 'colosseum_matches']);
-    expect(w.db.pragma('user_version', { simple: true })).toBeGreaterThanOrEqual(17);
+    expect(w.db.pragma('user_version', { simple: true })).toBeGreaterThanOrEqual(18);
+    const cols = (tbl: string) => (w.db.prepare(`PRAGMA table_info(${tbl})`).all() as { name: string }[]).map(c => c.name);
+    expect(cols('colosseum_matches')).toEqual(expect.arrayContaining(['tier', 'score', 'rank', 'items']));
+    expect(cols('arena_players')).toContain('colo_tier');
     const low = w.join('low', 4);
     const h = await low.cmd('colosseumHome');
     expect(h.ok).toBe(true);
@@ -77,6 +80,7 @@ describe('online colosseum', () => {
     expect(m.gladiators[0].snap.m).toHaveLength(1);
     expect(m.gladiators.every(g => g.snap.m.length === 1)).toBe(true);
     expect(m.gladiators.filter(g => g.kind === 'player')).toHaveLength(2);
+    expect(m.tier).toBe(1);
     expect(m.gladiators.filter(g => g.kind === 'bot')).toHaveLength(7);
     // the fee is gold, taken once, now; nothing else moved
     expect(a.prof().res.gold).toBe(p0.res.gold - fee);
@@ -96,9 +100,14 @@ describe('online colosseum', () => {
     expect(signalsOf(w.db, a.account, 'battle_mismatch')).toHaveLength(0);
     expect(signalsOf(w.db, a.account, 'battle_too_fast')).toHaveLength(0);
     expect(r.survived).toBe(t.units.find(u => u.id === 'g0')!.alive);
-    expect(r.reward).toEqual(CO.coloReward({ survived: r.survived, bossKilled: r.bossKilled, top: r.top === 0 }, p0.stats.highestFloor));
+    expect(r.tier).toBe(1);
+    expect(r.reward).toEqual(CO.coloReward({ survived: r.survived, bossKilled: r.bossKilled, rank: r.rows[0].rank }, p0.stats.highestFloor, 1));
+    // role scores come from the server's own run: all ten rows ranked, and a fallen knight is paid nothing
+    expect(r.rows.map(x => x.rank).sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    if (!r.survived) expect(r.reward).toMatchObject({ gold: 0, arenaCoin: 0, items: {} });
     const p1 = a.prof();
     expect(p1.res.arenaCoin).toBe(p0.res.arenaCoin + r.reward.arenaCoin);
+    for (const k of CO.COLO_ITEMS) expect(p1.res[k] ?? 0).toBe((p0.res[k] ?? 0) + (r.reward.items[k] ?? 0));
     expect(p1.res.gold).toBe(p0.res.gold - fee + r.reward.gold);
     expect(p1.res.gold).toBeGreaterThanOrEqual(0);
     expect(p1.res.shards).toBe(p0.res.shards);
@@ -116,7 +125,7 @@ describe('online colosseum', () => {
     const led = ledgerRows(w.db, a.account).find(r2 => r2.cmd === 'colosseumFinish')!;
     expect(String(led.note)).toContain(`gold=${r.reward.gold}`);
     const log = (await a.cmd('colosseumLog')).ret.rows!;
-    expect(log[0]).toMatchObject({ id: m.id, survived: r.survived, bossKilled: r.bossKilled, survivors: r.survivors, fee, coin: r.reward.arenaCoin, gold: r.reward.gold });
+    expect(log[0]).toMatchObject({ id: m.id, survived: r.survived, bossKilled: r.bossKilled, survivors: r.survivors, fee, coin: r.reward.arenaCoin, gold: r.reward.gold, tier: 1, rank: r.rows[0].rank, score: r.rows[0].score, items: r.reward.items });
     const rep = (await a.cmd('colosseumReplay', { id: m.id })).ret.match!;
     expect(truth(rep)).toEqual(t);
     expect((await a.cmd('colosseumFinish', { id: m.id })).ok).toBe(false);
@@ -201,4 +210,63 @@ describe('online colosseum', () => {
     expect(colosseumHousekeeping(w.db, w.now).matches).toBe(CO.COLOSSEUM.perDay + 2);
     expect((w.db.prepare('SELECT COUNT(*) n FROM colosseum_gladiators').get() as { n: number }).n).toBe(0);
   }, 180_000);
+
+  it('tiers: only tier 1 is open; a locked tier is refused without a charge; surviving a tier opens the next (once, on the server)', async () => {
+    const w = world();
+    const a = w.join('tiers');
+    const gold = a.prof().res.gold;
+    expect((await a.cmd('colosseumHome')).ret.view!.tierOpen).toBe(1);
+    for (const t of [2, 3, 4, 5]) expect((await a.cmd('colosseumEnter', { knight: a.knight(), tier: t })).ok).toBe(false);
+    expect((await a.cmd('colosseumEnter', { knight: a.knight(), tier: 9 })).ok).toBeFalsy();
+    expect(a.prof().res.gold).toBe(gold);
+    expect(w.db.prepare('SELECT COUNT(*) n FROM colosseum_matches').get()).toEqual({ n: 0 });
+    // open tier 2 and 5 are still locked
+    w.db.prepare('UPDATE arena_players SET colo_tier = 2 WHERE account_id = ?').run(a.account);
+    expect((await a.cmd('colosseumEnter', { knight: a.knight(), tier: 3 })).ok).toBe(false);
+    const fee2 = CO.coloFee(a.prof().stats.highestFloor, 2);
+    const st = await a.cmd('colosseumEnter', { knight: a.knight(), tier: 2 });
+    expect(st.ok, st.ret.msg).toBe(true);
+    expect(st.ret.match!.tier).toBe(2);
+    expect(a.prof().res.gold).toBe(gold - fee2);
+    w.at(w.now + 3 * MIN);
+    const fin = await a.cmd('colosseumFinish', { id: st.ret.match!.id });
+    const r = fin.ret.result!;
+    expect(r.tier).toBe(2);
+    expect(fin.ret.view!.tierOpen).toBe(r.survived ? 3 : 2);
+    expect(a.prof().res.gold).toBe(gold - fee2 + r.reward.gold);
+    // the tier-4 / tier-5 fights are the dragons
+    for (const [t, boss] of [[4, 'B_ICE_DRAGON'], [5, 'B_FIRE_DRAGON']] as const) {
+      w.db.prepare('UPDATE arena_players SET colo_tier = 5 WHERE account_id = ?').run(a.account);
+      edit(w.db, a.account, p => { for (const k of p.roster) k.life = 'healthy'; p.res.gold = 1_000_000; });
+      w.at(w.now + 864e5);
+      const s = await a.cmd('colosseumEnter', { knight: a.knight(), tier: t });
+      expect(s.ok, s.ret.msg).toBe(true);
+      expect(CO.createColosseum(s.ret.match!).units.some(u => u.side === 'e' && u.defId === boss)).toBe(true);
+      w.at(w.now + 3 * MIN);
+      expect((await a.cmd('colosseumFinish', { id: s.ret.match!.id })).ok).toBe(true);
+    }
+  }, 240_000);
+
+  it('the player\'s own ภาคี members come first, then other players, then bots', async () => {
+    const w = world();
+    const mates = ['m1', 'm2'].map(s => w.join(s));
+    const strangers = ['s1', 's2', 's3'].map(s => w.join(s));
+    for (const o of [...mates, ...strangers]) expect((await o.cmd('arenaHome')).ok).toBe(true);
+    const a = w.join('guilded');
+    expect((await a.cmd('arenaHome')).ok).toBe(true);
+    w.db.prepare("INSERT INTO guilds (id, name, name_key, tag, tag_key, emblem, created_at) VALUES (1, 'ภาคีทดสอบ', 'g1', 'TST', 'tst', '{}', 0)").run();
+    for (const x of [a, ...mates]) w.db.prepare("INSERT INTO guild_members (account_id, guild_id, role, joined_at) VALUES (?, 1, 'member', 0)").run(x.account);
+    const st = await a.cmd('colosseumEnter', { knight: a.knight() });
+    expect(st.ok, st.ret.msg).toBe(true);
+    const kinds = st.ret.match!.gladiators.map(g => g.kind);
+    expect(kinds.filter(k => k === 'guild')).toHaveLength(2);
+    expect(kinds.filter(k => k === 'player')).toHaveLength(3);
+    expect(kinds.slice(1, 3)).toEqual(['guild', 'guild']);
+    expect(kinds.filter(k => k === 'bot')).toHaveLength(4);
+    // a player without a guild gets no guild gladiators
+    const b = w.join('lone');
+    expect((await b.cmd('arenaHome')).ok).toBe(true);
+    const sb = await b.cmd('colosseumEnter', { knight: b.knight() });
+    expect(sb.ret.match!.gladiators.some(g => g.kind === 'guild')).toBe(false);
+  }, 120_000);
 });

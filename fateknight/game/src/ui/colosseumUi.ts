@@ -8,7 +8,7 @@
  */
 import { ARENA } from '../core/arena';
 import type { BattleState } from '../core/battle';
-import { COLOSSEUM, coloFee, coloReward, type ColoLogRow, type ColoMatchInit, type ColoResult, type ColoRet, type ColoView } from '../core/colosseum';
+import { COLO_ITEMS, COLO_TIERS, COLOSSEUM, bossOf, coloFee, coloReward, type ColoItem, type Items, type ColoLogRow, type ColoMatchInit, type ColoResult, type ColoRet, type ColoView } from '../core/colosseum';
 import { ENEMIES } from '../core/data';
 import { strongestSheet } from '../game/arena';
 import { colosseumFinish, colosseumHome, colosseumLog, colosseumReplay, colosseumStart } from '../game/colosseum';
@@ -28,7 +28,11 @@ export interface ColosseumHost extends ArenaHost {
 let K: ArenaKit;
 export const initColosseumUi = (kit: ArenaKit) => { K = kit; };
 type Mode = 'home' | 'log';
-const S: { mode: Mode; view?: ColoView; rows?: ColoLogRow[]; busy: boolean; stale: boolean } = { mode: 'home', busy: false, stale: true };
+const S: { mode: Mode; view?: ColoView; rows?: ColoLogRow[]; busy: boolean; stale: boolean; tier: number } = { mode: 'home', busy: false, stale: true, tier: 1 };
+
+const ITEM_TH: Record<ColoItem, string> = { fateStones: 'หินชะตา', bossCore: 'แก่นจ้าวหนาม', oreRare: 'แร่โอริเดียน', oreStar: 'แร่ดาวตก', smithCharm: 'ยันต์ช่างตีเหล็ก' };
+export const itemsLine = (it: Items): string => COLO_ITEMS.filter(k => it[k]).map(k => `${ITEM_TH[k]} ×${it[k]}`).join(' · ');
+const ROLE_TH: Record<string, string> = { Tank: 'แทงค์', Support: 'ซัพพอร์ต', Control: 'คุม', DPS: 'ดาเมจ', Hybrid: 'ผสม', Summon: 'อัญเชิญ' };
 export const colosseumEnter = () => { S.stale = true; S.mode = 'home'; };
 const now = () => Date.now();
 
@@ -75,38 +79,45 @@ export function colosseumView(host: ColosseumHost): HTMLElement {
   return K.h('div.ia.bw.co', {}, K.h('div.sub-tabs.ar-tabs', {}, tab('home', COLOSSEUM.th), tab('log', 'บันทึก')), S.mode === 'log' ? logView(host) : homeView(host, v));
 }
 
-function rules(p: Profile): HTMLElement {
-  const f = p.stats.highestFloor, R = COLOSSEUM.reward;
-  const live = coloReward({ survived: true, bossKilled: false, top: false }, f), kill = coloReward({ survived: true, bossKilled: true, top: false }, f);
-  const top = coloReward({ survived: false, bossKilled: false, top: true }, f), fall = coloReward({ survived: false, bossKilled: false, top: false }, f);
-  const row = (label: string, r: { arenaCoin: number; gold: number }) => K.h('li', {}, `${label}: `, r.gold ? K.amt('gold', `+${r.gold.toLocaleString('en-US')}`, 16) : null, ' ', K.amt('arenaCoin', `+${r.arenaCoin}`, 16));
+function tierCard(host: ColosseumHost, v: ColoView, t: number): HTMLElement {
+  const p = host.p, f = p.stats.highestFloor, td = COLOSSEUM.tiers[t - 1], open = t <= v.tierOpen;
+  const live = coloReward({ survived: true, bossKilled: false, rank: 0 }, f, t), kill = coloReward({ survived: true, bossKilled: true, rank: 0 }, f, t);
+  const boss = t === 4 ? ENEMIES[bossOf('', 4)]?.nameTh : t === 5 ? ENEMIES[bossOf('', 5)]?.nameTh : 'บอสสุ่มจากสิบกว่าตัว';
+  const line = (label: string, r: typeof live) => K.h('div.dim', {}, `${label}: `, K.amt('gold', `+${r.gold.toLocaleString('en-US')}`, 14), ' ', K.amt('arenaCoin', `+${r.arenaCoin}`, 14), ` ${itemsLine(r.items)}`);
+  return K.h('div.panel.co-tier' + (S.tier === t ? '.on' : '') + (open ? '' : '.locked'), { onclick: () => { if (open) { S.tier = t; host.render(); } else host.toast('รอดชีวิตจากด่านก่อนหน้าก่อน จึงจะปลดล็อกด่านนี้', true); } },
+    K.h('div', {}, K.h('b', {}, `ด่าน ${t} · ${td.th}`), ' ', open ? K.h('span.ia-tag', {}, `ค่าเข้า ${coloFee(f, t).toLocaleString('en-US')} ทอง`) : K.h('span.red', {}, '🔒 ยังไม่ปลดล็อก')),
+    K.h('div.dim', {}, `บอส: ${boss}`),
+    line('รอดชีวิต', live), line('รอดและบอสตาย', kill));
+}
+
+function rules(host: ColosseumHost, v: ColoView): HTMLElement {
+  const bonus = COLOSSEUM.rankBonus.map((b, i) => `อันดับ ${i + 1} +${Math.round(b.gold * 100)}% ของค่าเข้า +${b.coin} เหรียญ`).join(' • ');
   return K.h('ul.ia-rules', {},
-    K.h('li', {}, `ส่งอัศวิน `, K.h('b', {}, '1 คน'), ` ลงสนามพร้อมนักสู้อีก ${COLOSSEUM.size - 1} คน (อัศวินของผู้เล่นอื่นและนักสู้จำลอง พลังราว ${Math.round(COLOSSEUM.spread[0] * 100)}–${Math.round(COLOSSEUM.spread[1] * 100)}% ของคุณ) — ทั้งสิบฝ่ายเดียวกัน สู้บอสสุดโหดหนึ่งตัว • `, K.h('b', {}, 'ผู้เล่นดูอย่างเดียว')),
-    K.h('li', {}, K.h('b', {}, 'รอด'), ' = อัศวินของคุณยังยืนอยู่ตอนจบ: บอสตาย หรือหมด ', `${COLOSSEUM.fight.limit} วินาที`, ' (ถ้านักสู้ล้มหมดก่อนก็จบเลย)'),
-    K.h('li', {}, K.h('b', {}, 'ล้มแล้วบาดเจ็บ ไม่ตายถาวร'), ' — รักษาที่ค่ายด้วย Gold ก่อนลงสนามอีก'),
-    row('รอดชีวิต', live),
-    row(`รอดและบอสตาย (เพิ่ม ${R.boss.coin} เหรียญ)`, kill),
-    row('ทำดาเมจสูงสุดในสิบคน (เสริมให้ แม้ล้ม)', top),
-    row('ล้ม (ปลอบใจ)', fall),
-    K.h('li', {}, `รางวัลตายตัวตามผลเท่านั้น ไม่มีเดิมพัน ไม่มีสุ่ม • วันละ ${COLOSSEUM.perDay} ครั้ง ไม่ใช้ตั๋วอารีน่า`));
+    K.h('li', {}, `ส่งอัศวิน `, K.h('b', {}, '1 คน'), ` ลงสนามพร้อมนักสู้อีก ${COLOSSEUM.size - 1} คน พลังราว ${Math.round(COLOSSEUM.spread[0] * 100)}–${Math.round(COLOSSEUM.spread[1] * 100)}% ของคุณ — ทั้งสิบฝ่ายเดียวกันสู้บอสสุดโหดตัวเดียว • `, K.h('b', {}, 'ผู้เล่นดูอย่างเดียว')),
+    K.h('li', {}, K.h('b', {}, 'เพื่อนในภาคีมาก่อน'), ': ระบบเลือกอัศวินของสมาชิกภาคีเดียวกันที่พลังอยู่ในช่วง มาเป็นนักสู้ก่อน แล้วค่อยผู้เล่นอื่น และนักสู้จำลองเติมที่เหลือ (ยังไม่ใช่ห้องเรียลไทม์ — เป็นอัศวินที่เซฟไว้)'),
+    K.h('li', {}, K.h('b', {}, 'รอด'), ' = อัศวินของคุณยังยืนอยู่ตอนจบ: บอสตาย หรือหมด ', `${COLOSSEUM.fight.limit} วินาที`, ' • ', K.h('b', {}, 'ล้มก่อนจบ = ไม่ได้อะไรเลย เสียค่าเข้า'), ' อัศวินบาดเจ็บ (ไม่ตายถาวร) รักษาที่ค่ายด้วย Gold'),
+    K.h('li', {}, `ผู้รอดที่ได้คะแนนบทบาทอันดับ 1-3 ได้โบนัสเพิ่ม: ${bonus}`),
+    K.h('li', {}, `รอดจากด่านไหน ปลดล็อกด่านถัดไป (ตอนนี้เปิดถึงด่าน ${v.tierOpen} จาก ${COLO_TIERS}) • รางวัลตายตัวตามผล ด่าน และอันดับ ไม่มีเดิมพัน ไม่มีสุ่ม • วันละ ${COLOSSEUM.perDay} ครั้ง ไม่ใช้ตั๋วอารีน่า`));
 }
 
 function homeView(host: ColosseumHost, v: ColoView): HTMLElement {
   const p = host.p;
   const pend = v.pending;
   const left = Math.max(0, COLOSSEUM.perDay - v.fightsToday);
-  const fee = coloFee(p.stats.highestFloor);
+  if (S.tier > v.tierOpen) S.tier = v.tierOpen;
+  const fee = coloFee(p.stats.highestFloor, S.tier);
   return K.h('div.ar-home', {},
     K.h('div.panel.bw-me', {},
       K.h('div', {}, K.h('b', {}, v.name), ' ', K.h('span.ia-tag', {}, COLOSSEUM.th)),
-      K.h('div.bw-stat', {}, K.h('span', {}, 'ค่าเข้า ', K.amt('gold', fee.toLocaleString('en-US'), 18)), K.h('span', {}, `วันนี้เหลือ `, K.h('b', {}, `${left}/${COLOSSEUM.perDay}`), ' ครั้ง'),
+      K.h('div.bw-stat', {}, K.h('span', {}, `ด่าน ${S.tier} · ค่าเข้า `, K.amt('gold', fee.toLocaleString('en-US'), 18)), K.h('span', {}, `วันนี้เหลือ `, K.h('b', {}, `${left}/${COLOSSEUM.perDay}`), ' ครั้ง'),
         K.h('span.dim', {}, `รอบใหม่ใน ${fmtLeft(v.dayEndsAt - now())}`))),
     pend ? K.h('div.panel.ar-pend', {},
       K.h('div', {}, `⚔ ศึกในสนามโคลอสเซียมยังไม่จบ`, K.h('div.dim', {}, `ส่งผลภายใน ${ARENA.pendingMin} นาทีหลังเริ่ม มิฉะนั้นนับว่าสละสิทธิ์ (เสียค่าเข้า ไม่ได้รางวัล)`)),
       K.h('div.row', {},
         K.h('button.primary', { onclick: () => host.launchColosseum(pend, false) }, 'ดูการต่อสู้'),
         K.h('button', { onclick: () => finish(host, pend.id, undefined) }, 'ข้ามไปดูผล'))) : null,
-    K.h('div.panel', {}, K.h('h3', {}, `กติกา${COLOSSEUM.th}`), rules(p)),
+    K.h('div.panel', {}, K.h('h3', {}, `กติกา${COLOSSEUM.th}`), rules(host, v)),
+    K.h('div.co-tiers', {}, ...COLOSSEUM.tiers.map((_, i) => tierCard(host, v, i + 1))),
     pend ? null : knightPanel(host, left, fee));
 }
 
@@ -137,7 +148,7 @@ function knightPanel(host: ColosseumHost, left: number, fee: number): HTMLElemen
 
 function start(host: ColosseumHost, uuid: string) {
   const p = host.p;
-  call(host, 'colosseumEnter', { knight: uuid }, () => colosseumStart(p, uuid, now()), r => {
+  call(host, 'colosseumEnter', { knight: uuid, tier: S.tier }, () => colosseumStart(p, uuid, now(), S.tier), r => {
     if (!r.ok || !r.match) return host.render();
     host.closeModal();
     host.launchColosseum(r.match, false);
@@ -161,19 +172,26 @@ function finish(host: ColosseumHost, id: string, s: BattleState | undefined) {
 export function resultPanel(host: ColosseumHost, r: ColoResult) {
   const head = r.survived ? (r.bossKilled ? 'รอดชีวิต และโค่นบอสได้!' : 'รอดชีวิต!') : 'อัศวินของคุณล้มในสนาม';
   const sub = r.end === 'boss' ? `${r.boss.name} ล้มแล้ว • ${Math.round(r.time)} วินาที` : r.end === 'time' ? `หมดเวลา ${COLOSSEUM.fight.limit} วินาที — ผู้ที่ยังยืนอยู่คือผู้รอด` : `นักสู้ล้มครบทั้งสนาม • ${Math.round(r.time)} วินาที`;
-  const rp = r.reward.parts;
-  host.openModal(() => K.h(`div.ar-result.bw-res.${r.survived ? 'win' : 'loss'}`, {},
+  const rp = r.reward.parts, me = r.rows[0];
+  const sorted = r.rows.slice().sort((a, b) => a.rank - b.rank);
+  const got = [rp.survive ? 'รอด' : '', rp.boss ? 'บอสตาย' : '', rp.rank ? `อันดับ ${rp.rank}` : ''].filter(Boolean).join(' + ');
+  host.openModal(() => K.h(`div.ar-result.bw-res.co-res.${r.survived ? 'win' : 'loss'}`, {},
     K.h('h2.ar-rh', {}, head),
-    K.h('div.dim', {}, `บอส: ${r.boss.name} • ${sub}`),
-    K.h('div', {}, `รอดชีวิต `, K.h('b', {}, `${r.survivors} จาก ${r.n}`), ' คน • ดาเมจสูงสุด: ', K.h('b', {}, r.rows[r.top].name + (r.top === 0 ? ' (คุณ)' : ''))),
-    K.h('table.bw-table', {},
-      K.h('tr', {}, K.h('th', {}, 'นักสู้'), K.h('th', {}, 'ดาเมจ'), K.h('th', {}, 'ผล')),
-      ...r.rows.map(row => K.h('tr' + (row.ix === 0 ? '.you' : ''), {},
-        K.h('td', {}, row.ix === 0 ? K.h('b', {}, `${row.name} (คุณ)`) : row.name, row.kind === 'player' ? K.h('span.dim', {}, ' • ผู้เล่น') : '', row.ix === r.top ? ' 🗡' : ''),
-        K.h('td', {}, row.dmg.toLocaleString('en-US')),
+    K.h('div.dim', {}, `ด่าน ${r.tier} · บอส: ${r.boss.name} • ${sub}`),
+    K.h('div', {}, `รอดชีวิต `, K.h('b', {}, `${r.survivors} จาก ${r.n}`), ' คน • คะแนนของคุณ ', K.h('b', {}, `${me.score}`), ` (${ROLE_TH[me.role] ?? me.role}) อันดับ `, K.h('b', {}, `${me.rank}`)),
+    K.h('table.bw-table.co-table', {},
+      K.h('tr', {}, K.h('th', {}, '#'), K.h('th', {}, 'นักสู้'), K.h('th', {}, 'บทบาท'), K.h('th', {}, 'คะแนน'), K.h('th', {}, 'เหตุผล'), K.h('th', {}, 'ผล')),
+      ...sorted.map(row => K.h('tr' + (row.ix === 0 ? '.you' : '') + (row.alive ? '' : '.out'), {},
+        K.h('td', {}, `${row.rank}`),
+        K.h('td', {}, row.ix === 0 ? K.h('b', {}, `${row.name} (คุณ)`) : row.name, row.kind === 'guild' ? K.h('span.dim', {}, ' • ภาคี') : row.kind === 'player' ? K.h('span.dim', {}, ' • ผู้เล่น') : ''),
+        K.h('td', {}, ROLE_TH[row.role] ?? row.role),
+        K.h('td', {}, K.h('b', {}, `${row.score}`)),
+        K.h('td.dim', {}, row.reason),
         K.h('td.dim', {}, row.alive ? `รอด • HP ${Math.round(row.hp * 100)}%` : `ล้มที่ ${Math.round(row.out ?? 0)} วิ`)))),
-    K.h('div.dim', {}, `ค่าเข้า ${r.fee.toLocaleString('en-US')} Gold • ได้: ${[rp.survive ? 'รอด' : '', rp.boss ? 'บอสตาย' : '', rp.top ? 'ดาเมจสูงสุด' : '', rp.fallen ? 'ปลอบใจ' : ''].filter(Boolean).join(' + ')}`),
+    K.h('div.dim', {}, `ค่าเข้า ${r.fee.toLocaleString('en-US')} Gold • ${got ? 'ได้: ' + got : 'ล้มก่อนจบ ไม่ได้รางวัล'}`),
     K.h('div.ar-rew', {}, r.reward.arenaCoin ? K.amt('arenaCoin', `+${r.reward.arenaCoin}`, 22) : null, r.reward.gold ? K.amt('gold', `+${r.reward.gold.toLocaleString('en-US')}`, 22) : null),
+    itemsLine(r.reward.items) ? K.h('div', {}, itemsLine(r.reward.items)) : null,
+    r.survived && r.tier < COLO_TIERS ? K.h('div.dim', {}, `ปลดล็อกด่าน ${r.tier + 1} แล้ว`) : null,
     r.injured.length ? K.h('div.ia-inj', {}, K.h('b', {}, `บาดเจ็บ (ไม่ตายถาวร): `), r.injured.map(x => x.name).join(', '), K.h('div.dim', {}, 'รักษาที่ค่ายก่อนลงสนามอีกครั้ง')) : K.h('div.dim', {}, 'ไม่มีใครบาดเจ็บ'),
     K.h('div.row', { style: 'justify-content:center;margin-top:10px;flex-wrap:wrap' },
       K.h('button', { onclick: () => { host.closeModal(); S.mode = 'log'; S.stale = true; host.render(); } }, 'บันทึก'),
@@ -189,10 +207,10 @@ function logView(host: ColosseumHost): HTMLElement {
   const when = (t: number) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return K.h('div.ar-log', {}, K.h('div.dim', {}, `เก็บล่าสุด ${COLOSSEUM.logKeep} รายการ`),
     ...rows.map(r => K.h(`div.ar-lrow.${r.survived ? 'win' : 'loss'}`, {},
-      K.h('span.ar-kind', {}, `⚔ ${ENEMIES[r.boss]?.nameTh ?? 'บอส'}`),
+      K.h('span.ar-kind', {}, `⚔ ด่าน ${r.tier} ${ENEMIES[r.boss]?.nameTh ?? 'บอส'}`),
       K.h('span.ar-res', {}, r.abandoned ? 'สละสิทธิ์' : r.survived ? (r.bossKilled ? 'รอด • บอสตาย' : 'รอด') : 'ล้ม'),
-      K.h('div.ar-who', {}, r.abandoned ? null : K.h('span.dim', {}, `รอด ${r.survivors}/${COLOSSEUM.size}`)),
-      K.h('span.dim.ar-when', {}, when(r.t), ` • ค่าเข้า ${r.fee.toLocaleString('en-US')}`, r.gold ? ` • +${r.gold.toLocaleString('en-US')} ทอง` : '', r.coin ? ` • +${r.coin} เหรียญ` : '', r.injured ? ' • บาดเจ็บ' : ''),
+      K.h('div.ar-who', {}, r.abandoned ? null : K.h('span.dim', {}, `รอด ${r.survivors}/${COLOSSEUM.size} • อันดับ ${r.rank} คะแนน ${r.score}`)),
+      K.h('span.dim.ar-when', {}, when(r.t), ` • ค่าเข้า ${r.fee.toLocaleString('en-US')}`, r.gold ? ` • +${r.gold.toLocaleString('en-US')} ทอง` : '', r.coin ? ` • +${r.coin} เหรียญ` : '', itemsLine(r.items) ? ` • ${itemsLine(r.items)}` : '', r.injured ? ' • บาดเจ็บ' : ''),
       K.h('div.ar-lact', {}, r.abandoned ? K.h('span.dim', {}, 'หมดเวลา') :
         K.h('button.ar-mini', { onclick: () => call(host, 'colosseumReplay', { id: r.id }, () => colosseumReplay(p, r.id, now()), x => { if (x.ok && x.match) host.launchColosseum(x.match, true); else host.render(); }) }, '▶ ดูย้อนหลัง')))));
 }

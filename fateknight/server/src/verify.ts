@@ -4,7 +4,7 @@
  * automatic (no player input reaches the sim), so the outcome depends on nothing the client sends; the
  * client's claim is only compared, for the abuse signals. Rewards always come from the server's run.
  */
-import { B, FF, QB } from './shared.js';
+import { B, CO, FF, QB } from './shared.js';
 import type { BattleState } from './shared.js';
 
 export type BattleKind = 'tower' | 'quest' | 'training';
@@ -29,8 +29,10 @@ export function runToEnd(initial: BattleState): BattleState {
   // an iso field fight (the PvP duel, core/field/duel.ts) runs on the field's own tick; a quest fought on the field
   // (the escort, core/field/escort.ts) is a quest first: questTick runs the field's tick inside its own rules
   const field = FF.isField(s);
+  // a Colosseum fight keeps the role-score bookkeeping (CO.coloTick = the field's tick + counters that only write s.colo)
+  const colo = field && !!(s as { colo?: unknown }).colo;
   for (let i = 0; i < MAX_TICKS && s.phase !== 'done'; i++) {
-    if (quest) QB.questTick(s); else if (field) FF.fieldTick(s as never); else B.tick(s);
+    if (quest) QB.questTick(s); else if (colo) CO.coloTick(s as never); else if (field) FF.fieldTick(s as never); else B.tick(s);
   }
   if (s.phase !== 'done') throw new Error('battle did not end');
   return s;

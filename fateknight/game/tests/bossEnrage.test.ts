@@ -79,7 +79,7 @@ describe('boss enrage: data', () => {
   });
 
   it('no mini-boss or regular foe enrages', () => {
-    const big = new Set([...BIG.map(b => b[0]), ...CREATURES.filter(c => c.role === 'big').map(c => bigId(c.n))]);
+    const big = new Set(['B_FIRE_DRAGON', 'B_ICE_DRAGON', ...BIG.map(b => b[0]), ...CREATURES.filter(c => c.role === 'big').map(c => bigId(c.n))]);
     for (const e of Object.values(ENEMIES)) if (!big.has(e.id)) expect(e.phases?.some(p => p.enrage) ?? false, e.id).toBe(false);
   });
 });

@@ -3,6 +3,7 @@
  * locale keys later. All numbers are baseline hypotheses for playtesting.
  */
 import { buildRoster } from './roster';
+import { buildDragons } from './dragons';
 import { MOB_SKILLS } from './mobs';
 export type StatKey = 'STR' | 'VIT' | 'DEF' | 'AGI' | 'INT' | 'WIS' | 'DEX' | 'LUK';
 export type Role = 'DPS' | 'Tank' | 'Support' | 'Control' | 'Summon' | 'Hybrid';
@@ -2599,7 +2600,15 @@ Object.assign(MINIONS, ROSTER.minions);
 Object.assign(ENEMIES, ROSTER.enemies);
 ENCOUNTERS.push(...ROSTER.encounters);
 CHIEFS = ROSTER.chiefs;
+// the Fire Dragon and the Ice Dragon (core/dragons.ts): deep tower floors and the top Colosseum tiers
+const DRG = buildDragons(ENRAGE_AT, { fire: RET.hollows, ice: RET.wilds });
+Object.assign(SKILLS, DRG.skills);
+Object.assign(ENEMIES, DRG.enemies);
+ENCOUNTERS.push(...DRG.encounters);
+/** move ids of each dragon in kit order (strike, run-down, stomp, two casts, phase move, enrage move) */
+export const DRAGON_KITS = DRG.kits;
 /** Thai names of the roster's moves (scenes/barks.ts SKILL_TH merges them) */
 export const ROSTER_SKILL_TH = ROSTER.skillTh;
+Object.assign(ROSTER_SKILL_TH, DRG.skillTh);
 /** per creature number: the ids of its moves in kit order */
 export const ROSTER_KITS = ROSTER.kits;

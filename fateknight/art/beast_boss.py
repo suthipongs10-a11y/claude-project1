@@ -46,6 +46,21 @@ UMBRAL = dict(body=['#0c0a14', '#1e1a2e', '#342c4c', '#54487a'], dark=['#060408'
 BLACK_DRAGON = dict(body=['#0a080e', '#1a1424', '#2e2440', '#4a3a64'], dark=['#060408', '#0e0a14', '#1a1426', '#2a2040'],
                     pale=['#241a30', '#43325a', '#6a5288', '#9a80b8'], horn=['#1e1a24', '#3e3848', '#6a6278', '#a89cb8'],
                     mem=['#120a1c', '#2a1440', '#44206a', '#6a3a98'], eye=GLOW['abyss'][1], breath=GLOW['abyss'][2])
+# Fire Dragon / Ice Dragon: the black dragon's rig with their own palettes and the optional parts below
+#   spines   taller dorsal spines along the back and neck (ramp)          frill  a fan of spines behind the jaw (ramp)
+#   antlers  branching horns swept back from the brow (ramp)              tailglow  a lit tip on the tail spade (colour)
+#   maw      the open mouth glows in this colour at any jaw opening       (all absent on the black dragon: it is drawn as before)
+FIRE_DRAGON = dict(body=['#2a0806', '#661408', '#b8300c', '#ee6418'], dark=['#140403', '#2c0905', '#521208', '#7e1c0a'],
+                   pale=['#6a2208', '#b8501a', '#f08a2c', '#ffd070'], horn=['#2a1810', '#5a3a22', '#a07a48', '#e6cc90'],
+                   mem=['#340806', '#7a1608', '#c43a0c', '#ff8424'], eye=GLOW['orange'][2], breath=GLOW['orange'][2],
+                   spines=['#5a1206', '#b8300c', '#ff7a1c', '#ffd868'], frill=['#4a0e06', '#a02a0a', '#e85a14', '#ffb040'],
+                   tailglow='#ff9a30', maw='#ffb040')
+ICE_DRAGON = dict(body=['#12243a', '#2a5078', '#5a92c0', '#9ad0ee'], dark=['#08142a', '#14304c', '#2a5478', '#4a7ca8'],
+                  pale=['#5a88aa', '#9ccae4', '#d4eefa', '#ffffff'], horn=['#3e5e80', '#7eaccc', '#c4e2f4', '#f6fcff'],
+                  mem=['#162a48', '#366494', '#78b2dc', '#c4eafa'], eye=GLOW['ice'][2], breath=GLOW['ice'][2],
+                  spines=['#3a6a96', '#78b4de', '#c0e8fa', '#ffffff'], antlers=['#3e5e80', '#86b6d6', '#cce8f8', '#ffffff'],
+                  tailglow='#a8ecff', maw='#a8ecff')
+
 # phoenix: body = flame plumage, dark = deep red under-feathers, pale = golden breast / coverts, horn = beak / talons
 PHOENIX = dict(body=['#6a1a08', '#c0441a', '#ff8a2a', '#ffd060'], dark=['#3a0a06', '#7a1a0c', '#b8341a', '#ff6a2a'],
                pale=['#a8541a', '#ffa030', '#ffd870', '#fff4c0'], horn=['#5a3a10', '#a8781e', '#e8c040', '#fff0a0'],
@@ -336,6 +351,12 @@ class Beast:
             a = tail[i]
             poly(d, self.L([(a[0] - 2.4, a[1] - 3.2 + i * 0.6), (a[0] + 1.6, a[1] - 3.6 + i * 0.6), (a[0] - 1.6, a[1] - 7.5 + i * 0.9)]))
         cv.add(im, pal['dark'], darken=1)
+        if pal.get('tailglow'):
+            im, d = cv.new()
+            er = 2.6 * K
+            ex, ey = self.M(e[0] - 3, e[1] + 0.5)
+            d.ellipse([ex - er, ey - er, ex + er, ey + er], fill=1)
+            cv.add_overlay(im, pal['tailglow'])
         hips = [body([(-11, 3)])[0], body([(10, 4)])[0]]
         self._legs(cv, p, hips, 9.0, 9.5, 7.6, 4.0, near=False)
         # torso: a heavy barrel, scale plated
@@ -358,6 +379,11 @@ class Beast:
         for x0, y0, h in ((-14, -5, 4), (-9, -9, 5), (-3, -11.5, 6), (3, -13, 6.5), (9, -13, 6), (14, -11, 5)):
             poly(d, self.L(body([(x0 - 2.2, y0 + 1), (x0 + 2.2, y0 + 0.6), (x0 - 1.4, y0 - h)])))
         cv.add(im, pal['horn'], darken=1)
+        if pal.get('spines'):
+            im, d = cv.new()
+            for x0, y0, h in ((-12, -7, 7), (-7, -10.5, 9), (-1, -12.5, 10), (5, -13.5, 10.5), (11, -12.5, 9), (16, -9.5, 7)):
+                poly(d, self.L(body([(x0 - 1.8, y0 + 1.4), (x0 + 1.8, y0 + 1.0), (x0 + 0.2, y0 - h)])))
+            cv.add(im, pal['spines'], darken=0)
         self._legs(cv, p, hips, 9.0, 9.5, 8.2, 4.4, near=True)
         # claws on the near forepaw
         im, d = cv.new()
@@ -386,10 +412,10 @@ class Beast:
         im, d = cv.new()
         poly(d, self.L(hs([(0, 2), (6, 3 + jaw * 2.5), (14, 4 + jaw * 5.5), (16, 5.5 + jaw * 6), (12, 7 + jaw * 5), (2, 6)])))
         cv.add(im, pal['body'], darken=1)
-        if jaw > 0.45:
+        if jaw > (0.2 if pal.get('maw') else 0.45):
             im, d = cv.new()
             poly(d, self.L(hs([(3, 2.6), (14, 2.4 + jaw * 2.2), (12, 4 + jaw * 4.6), (4, 4.6)])))
-            cv.add_overlay(im, pal['breath'] if jaw > 0.8 else pal['eye'])
+            cv.add_overlay(im, pal['breath'] if jaw > 0.8 else pal['maw'] if pal.get('maw') else pal['eye'])
         im, d = cv.new()
         poly(d, self.L(hs([(-4, -3), (2, -6), (9, -5), (15, -2.6), (18, -1), (18.5, 1.6), (12, 2.6), (2, 3.4), (-4, 2.5)])))
         cv.add(im, pal['body'])
@@ -402,6 +428,23 @@ class Beast:
         taper(d, self.L(hs([(3, -5), (-1, -9), (-4, -11)])), 2.2 * K, 0.5 * K)
         poly(d, self.L(hs([(14, -2.2), (16, -5.5), (16.5, -1.6)])))
         cv.add(im, pal['horn'], sep=True)
+        if pal.get('frill'):
+            # a fan of spines behind the jaw
+            im, d = cv.new()
+            for a0, ln in ((-30, 9), (-10, 11), (10, 11), (30, 9)):
+                ra = math.radians(a0 + 195)
+                b0 = hs([(1, -1)])[0]
+                poly(d, self.L([(b0[0] + math.cos(ra + 0.35) * 2.2, b0[1] + math.sin(ra + 0.35) * 2.2), (b0[0] + math.cos(ra - 0.35) * 2.2, b0[1] + math.sin(ra - 0.35) * 2.2),
+                                (b0[0] + math.cos(ra) * ln, b0[1] + math.sin(ra) * ln)]))
+            cv.add(im, pal['frill'], darken=0)
+        if pal.get('antlers'):
+            # branching antlers swept back from the brow
+            im, d = cv.new()
+            taper(d, self.L(hs([(2, -5), (-3, -9), (-9, -12), (-15, -12)])), 2.4 * K, 0.6 * K)
+            taper(d, self.L(hs([(-4, -9.6), (-6, -14), (-5, -17.5)])), 1.7 * K, 0.55 * K)
+            taper(d, self.L(hs([(-9, -11.8), (-12, -15.5), (-13, -19)])), 1.5 * K, 0.55 * K)
+            taper(d, self.L(hs([(0, -5.5), (-3, -12), (-1, -16)])), 1.7 * K, 0.55 * K)
+            cv.add(im, pal['antlers'], sep=True)
         im, d = cv.new()
         for x0 in (7, 10.5, 13.5):
             poly(d, self.L(hs([(x0, 2.6), (x0 + 0.8, 5 + jaw * 1.5), (x0 + 1.6, 2.6)])))

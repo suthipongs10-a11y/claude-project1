@@ -5,7 +5,8 @@
  * (stats come from the absolute floor, core/battle.ts enemyStatFactor).
  */
 
-import { ELEMENT_TH, ENEMIES, ROSTER_KITS, ROSTER_SKILL_TH, SKILLS } from '../core/data';
+import { DRAGON_KITS, ELEMENT_TH, ENEMIES, ROSTER_KITS, ROSTER_SKILL_TH, SKILLS } from '../core/data';
+import { dragonEnc, FIRE_DRAGON, ICE_DRAGON } from '../core/dragons';
 import { ARCH, BIG_ORDER, MINI_ORDER, bigEnc, bigId, creature, miniEnc } from '../core/roster';
 
 /** what the climb screen shows about the boss ahead */
@@ -172,6 +173,8 @@ const bigSlot = (n: number, zone: string): BossSlot => ({ enc: bigEnc(n), previe
 const miniSlot = (n: number, zone: string): BossSlot => ({ enc: miniEnc(n), preview: rosterPreview(n), floor: `${zone} V — มินิบอส ${creature(n).pEn}` });
 /** the boss slots of stretch index i (>= 8) in the zone of stretch i % 4 */
 export const bigSlotAt = (i: number): BossSlot => {
+  const dr = DRAGON_STRETCH[i];
+  if (dr) return dragonSlot(dr, STRETCHES[i % STRETCHES.length].zone);
   const k = i % (OLD_BIG.length + BIG_ORDER.length);
   return k < OLD_BIG.length ? OLD_BIG[k] : bigSlot(BIG_ORDER[k - OLD_BIG.length], STRETCHES[i % STRETCHES.length].zone);
 };
@@ -179,6 +182,26 @@ export const miniSlotAt = (i: number): BossSlot => {
   const k = i % (OLD_MINI.length + MINI_ORDER.length);
   return k < OLD_MINI.length ? OLD_MINI[k] : miniSlot(MINI_ORDER[k - OLD_MINI.length], STRETCHES[i % STRETCHES.length].zone);
 };
+
+/**
+ * The Fire Dragon and the Ice Dragon (core/dragons.ts) stand on floors 480 and 490: the first two floors past the tower's
+ * third pass whose boss repeated an older one that no test pins (floors 390-470 keep their bosses). The tower has no top
+ * floor, so every floor already holds some boss; these two are the only ones the dragons replace (stretch indexes 47, 48).
+ */
+export const DRAGON_FLOORS: Record<number, string> = { 480: FIRE_DRAGON, 490: ICE_DRAGON };
+const DRAGON_STRETCH: Record<number, string> = Object.fromEntries(Object.entries(DRAGON_FLOORS).map(([f, id]) => [stretchIndex(Number(f)), id]));
+const DRAGON_COUNTER: Record<string, string> = {
+  [FIRE_DRAGON]: 'ใครยืนชิดตัวมังกรจะติดไฟเป็นช่วง ๆ — ใช้ทีมที่ตีไกลและมีฮีล/ถอนสถานะ แล้วเตรียมหนีวงกระทืบตอนมันง้างขา',
+  [ICE_DRAGON]: 'ใครยืนชิดตัวมังกรจะหนาวจนช้าลง และท่าใหญ่ของมันอาจแช่แข็งทั้งทีม — ต้องมีตัวคุมสถานะ/โล่กันเวท และอย่ารวมกันเป็นก้อน',
+};
+function dragonPreview(id: string): BossPreview {
+  const e = ENEMIES[id], kit = DRAGON_KITS[id];
+  const moves = kit.slice(1, 5).map(moveLine);
+  moves.push(`${moveLine(kit[6])} • ท่าสุดท้าย ตอนเลือดต่ำกว่า 30%`);
+  moves[0] = `ธาตุ${ELEMENT_TH[e.element!]} • ออร่า${id === FIRE_DRAGON ? 'เพลิงรอบตัว ใครชิดติดไฟ' : 'น้ำแข็งรอบตัว ใครชิดช้าลง'} ${moves[0]}`;
+  return { name: `${e.name} — ${e.nameTh}`, moves, counter: DRAGON_COUNTER[id] };
+}
+const dragonSlot = (id: string, zone: string): BossSlot => ({ enc: dragonEnc(id), preview: dragonPreview(id), floor: `${zone} X — บอส ${ENEMIES[id].name.split(',')[0]}` });
 
 const LEGEND_VIEW = new Map<number, StretchDef>();
 const ROSTER_VIEW = new Map<number, StretchDef>();

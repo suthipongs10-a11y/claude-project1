@@ -30,6 +30,7 @@ import { BossFx } from './BossFx';
 import { FxKit, KIT_PAL, asFamily, loadKits, type KitFamily, type KitLook, type KitPos } from './FxKit';
 import { kitVar } from './kitVar';
 import { KnightAura } from './KnightAura';
+import { DRAGON_AURA, DragonAura } from './DragonAura';
 import { BranchFx } from './BranchFx';
 import { SigFx, TRAVEL_MS, type SigPos } from './sig/SigFx';
 import { KNIGHT_SIG, sigOf } from './sig/table';
@@ -53,7 +54,7 @@ const FONT = UI_FONT_STACK;
 interface View {
   unit: Unit;
   /** the orbiting light motes every knight wears (KnightAura.ts) */
-  aura?: KnightAura;
+  aura?: KnightAura | DragonAura;
   spr: Phaser.GameObjects.Sprite;
   anim: string;
   lockUntil: number; // sim time until which a one-shot anim (hit) keeps playing
@@ -157,7 +158,7 @@ const FOE_COL: Record<string, number> = { E_HOLLOW_SQUIRE: 0xff5a4a, E_THORN_BEA
   B_LUNAR_FANG: 0xd8e4ff, B_UMBRAL_FANG: 0x9a6aff, B_CONTRACT_FIEND: 0xff3a6a,
   // legend bosses (floors 45-80) and their summons
   B_HEADLESS_KNIGHT: 0x6aff9a, B_MEDUSA: 0x8ae070, B_DEATH_REAPER: 0xc8dcf0, B_BONE_KING: 0xa070ff, B_VAMPIRE_LORD: 0xff2a48,
-  B_FALLEN_ANGEL: 0xb070ff, B_PHOENIX: 0xff8a2a, B_BLACK_DRAGON: 0xa060ff, M_SKELETON: 0xece0c0, M_THRALL: 0xff5a6a,
+  B_FALLEN_ANGEL: 0xb070ff, B_PHOENIX: 0xff8a2a, B_BLACK_DRAGON: 0xa060ff, B_FIRE_DRAGON: 0xff6a1a, B_ICE_DRAGON: 0x7ad8ff, M_SKELETON: 0xece0c0, M_THRALL: 0xff5a6a,
   M_BRIAR_WOLF: 0xff8a3a, M_THORN_BEAST: 0x9ad070, M_GHOUL: 0x9ac87a, M_HELLHOUND: 0xff5a1a, M_SHADE_WOLF: 0x8a7aff };
 const DMG_CHARS = '0123456789+-!', DMG_ROWS = ['white', 'crit', 'hurt', 'heal'];
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
@@ -441,6 +442,8 @@ export class BattleScene extends Phaser.Scene {
       this.spawnGear(v);
       // every knight (either side of a mirror fight; never a summon or a foe) wears its family's orbiting motes
       if (u.knightUuid && !u.minion && CLASSES[u.defId]) v.aura = new KnightAura(this, this.world, asFamily(CLASSES[u.defId].family), u.rarity ?? 0, 1, u.slot * 1.3 + (u.side === 'p' ? 0 : 0.7));
+      // the Fire / Ice Dragon's embers or frost (DragonAura.ts: drawing only; the burn and chill are core's own aura)
+      if (u.boss && DRAGON_AURA[u.defId]) v.aura = new DragonAura(this, this.world, DRAGON_AURA[u.defId], 1, u.slot * 1.3);
       if (tier) v.cr = crAttach(this, this.world, u.sprite);
       this.views.set(u.id, v);
       // a floor chief (EnemyDef.look): the same sprite drawn bigger and tinted; drawing only

@@ -40,6 +40,8 @@ export interface PlayerRow {
   week: number; shop: string; def_sheet: string | null; def_hash: string | null; power: number;
   opps: string; opp_seq: number; season_claim: string | null; fights: number;
   created_at: number; updated_at: number;
+  /** highest Colosseum tier unlocked (migration 18) */
+  colo_tier?: number;
 }
 export interface MatchRow {
   id: number; attacker: string; defender: string; def_account: string | null; def_name: string;
