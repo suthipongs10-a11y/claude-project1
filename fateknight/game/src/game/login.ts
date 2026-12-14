@@ -1,26 +1,25 @@
 /**
- * รางวัลล็อกอินรายวัน (daily login rewards): free for everyone, nothing is sold here. A 28-day calendar per
- * "month"; one claim per game day; CUMULATIVE, not a streak: missing a day never resets anything, the player
- * simply reaches fewer calendar days before the month turns over.
+ * รางวัลล็อกอินรายวัน (daily login rewards): free for everyone, nothing is sold here. Every player has a calendar
+ * of their own: claim number n pays calendar day n (1..28); after the 28th claim the next claim starts a new
+ * round at day 1. One claim per game day; CUMULATIVE, not a streak: missing days costs nothing, there is no
+ * month boundary and no expiry, so a player who starts mid-season or skips days still reaches day 28 after 28
+ * claims in all.
  *
- * Day and month (no time zone anywhere, everything is a day number):
- *  - the day is the arena day (core/arena.ts arenaDay: turns at 06:00 Thai, the same roll-over the arena, the
- *    sweep counter, the farm limiter and the quest boards use)
- *  - the month ("รอบ") is 28 arena days counted from ARENA.season.epochDay (a Monday, 2026-01-05), i.e. exactly the
- *    arena's 28-day seasons: cycle = floor((arenaDay - epochDay) / 28). A new cycle starts the day counter at 0.
- *  - the calendar day paid by a claim is "claims so far this cycle + 1" (1..28). A cycle has 28 game days, one
- *    claim per day at most, so day 28 can be reached only by claiming on every one of the 28 days.
+ * Day (no time zone anywhere, everything is a day number): the arena day (core/arena.ts arenaDay: turns at 06:00
+ * Thai, the same roll-over the arena, the sweep counter, the farm limiter and the quest boards use).
  *
  * Rewards are a table (LOGIN_REWARDS): gold, ore, EXP crystals, arena tickets and a few soul shards on ordinary
  * days; days 7 / 14 / 21 / 28 are milestones. Rarity stones (game/rarityStones.ts, หินระดับ) exist only for Epic
  * (3), Legendary (4 = ตำนาน), Mythic (5) and Divine (6): so day 21 pays the one tier below Legendary (Epic) and day
- * 28 pays ONE Legendary stone. Both go through the ordinary `grantRarityStone` (once per key) so a stone behaves
- * exactly as every other one; summon odds and pity are not touched.
+ * 28 pays ONE Legendary stone, once per round (grant key `login:r<round>:<day>`). They go through the ordinary
+ * `grantRarityStone` (and are account-bound, game/bound.ts); summon odds and pity are not touched.
  *
- * State: `p.login = { cycle, n, last }` (n claims this cycle, last = arena day of the latest claim). Online the
- * server keeps the same facts in table login_claims (one row per account and arena day) and overwrites p.login
- * from it before each command, so an edited or imported save cannot jump ahead (server/src/login.ts).
- * Pure: no clock here, callers pass `now`.
+ * State: `p.login = { cycle, n, last }`: `cycle` is the round number (0 = the first round), `n` the claims made in
+ * that round (1..28; 28 means the round is complete and the next claim opens round + 1), `last` the arena day of
+ * the latest claim. Saves written by the first version (cycle = the arena season) carry over as they are: their n
+ * is their position in the first round and no stone is paid twice (the old grant keys differ from the new ones).
+ * Online the server keeps one row per claim in login_claims and rebuilds p.login from the number of rows
+ * (server/src/login.ts). Pure: no clock here, callers pass `now`.
  */
 import { ARENA, arenaDay, dayStart } from '../core/arena';
 import { RARITY_TH } from '../core/knight';
@@ -29,11 +28,9 @@ import type { Profile, Resources } from './profile';
 import { grantRarityStone, isRarityStone, rarityStoneName } from './rarityStones';
 
 export const LOGIN = {
-  /** calendar days per month (cycle) */
+  /** calendar days (claims) per round */
   days: 28,
-  /** cycle 0 starts on this arena day: the arena's own epoch (Monday 2026-01-05), so a login month = an arena season */
-  epochDay: ARENA.season.epochDay,
-  /** milestone days (a better reward; the last one ends the month) */
+  /** milestone days (a better reward; the last one ends the round) */
   milestones: [7, 14, 21, 28] as readonly number[],
   /** arena tickets a claim may lift the purse to (the arena's own ceiling) */
   ticketMax: ARENA.tickets.max,
@@ -85,43 +82,37 @@ export function loginTotals(): { res: Record<(typeof LOGIN_RES_KEYS)[number], nu
 
 // ------------------------------------------------------------------ state
 export interface LoginSave { cycle: number; n: number; last: number }
-/** the cycle ("month") number of a game day / of a moment */
-export const loginCycleOfDay = (day: number) => Math.floor((day - LOGIN.epochDay) / LOGIN.days);
-export const loginCycle = (now: number) => loginCycleOfDay(arenaDay(now));
-/** when the cycle holding `now` ends (the start of the next one's first day), ms epoch */
-export const loginCycleEnd = (now: number) => dayStart(LOGIN.epochDay + (loginCycle(now) + 1) * LOGIN.days);
 
-/** a save's login counter as it stands for the cycle holding `now`: a counter of an older cycle counts as nothing */
-export function loginProgress(p: Pick<Profile, 'login'>, now: number): { n: number; last: number } {
-  const l = p.login, c = loginCycle(now);
-  if (!l || l.cycle !== c) return { n: 0, last: l?.last ?? 0 };
-  return { n: Math.max(0, Math.min(LOGIN.days, Math.floor(l.n))), last: l.last };
+/** where the next claim lands: a complete round (n = 28) hands over to the next round at day 1 */
+function position(p: Pick<Profile, 'login'>): { round: number; n: number; last: number } {
+  const l = p.login;
+  if (!l) return { round: 0, n: 0, last: 0 };
+  const n = Math.max(0, Math.min(LOGIN.days, Math.floor(l.n)));
+  return n >= LOGIN.days ? { round: l.cycle + 1, n: 0, last: l.last } : { round: l.cycle, n, last: l.last };
 }
 
 export interface LoginView {
-  /** the cycle number and the game day */
-  cycle: number; day: number;
-  /** calendar days claimed this cycle (cells 1..n are claimed) */
+  /** the round number (0 = first) the next claim belongs to, and the game day */
+  round: number; day: number;
+  /** claims made in the round on screen (cells 1..n are claimed; a round finished today still shows 28) */
   n: number;
   /** today's claim is done */
   claimedToday: boolean;
-  /** a claim would work now (not claimed today, cycle not complete) */
+  /** a claim would work now (not claimed today) */
   canClaim: boolean;
-  /** the calendar day the next claim pays (0 when the month is complete) */
+  /** the calendar day the next claim pays (1..28) */
   next: number;
   reward?: LoginReward;
-  /** game days left in this cycle counting today, and when it ends / when today ends */
-  daysLeft: number; cycleEndsAt: number; dayEndsAt: number;
+  /** when today ends */
+  dayEndsAt: number;
 }
 export function loginView(p: Pick<Profile, 'login'>, now: number): LoginView {
-  const day = arenaDay(now), cycle = loginCycle(now), { n, last } = loginProgress(p, now);
-  const claimedToday = last === day;
-  const done = n >= LOGIN.days;
-  const next = done ? 0 : n + 1;
+  const day = arenaDay(now), pos = position(p), claimedToday = pos.last === day;
+  const finishedToday = claimedToday && (p.login?.n ?? 0) >= LOGIN.days;
+  const next = pos.n + 1;
   return {
-    cycle, day, n, claimedToday, canClaim: !claimedToday && !done && last <= day, next,
-    ...(next ? { reward: loginReward(next) } : {}),
-    daysLeft: LOGIN.epochDay + (cycle + 1) * LOGIN.days - day, cycleEndsAt: loginCycleEnd(now), dayEndsAt: dayStart(day + 1),
+    round: pos.round, day, n: finishedToday ? LOGIN.days : pos.n, claimedToday, canClaim: !claimedToday && pos.last <= day, next,
+    reward: loginReward(next), dayEndsAt: dayStart(day + 1),
   };
 }
 
@@ -131,14 +122,13 @@ export function loginBlock(p: Pick<Profile, 'login' | 'run' | 'roster'>, now: nu
   if (p.run) return 'กำลังปีนหอคอยอยู่ — กลับฐานก่อนค่อยรับรางวัล';
   const v = loginView(p, now);
   if (v.claimedToday) return 'วันนี้รับรางวัลล็อกอินไปแล้ว — มาใหม่ตอน 06:00';
-  if (!v.next) return 'รับครบ 28 วันของรอบนี้แล้ว — รอบใหม่เริ่มตอน 06:00 ของวันแรกของรอบ';
   if (v.day < (p.login?.last ?? 0)) return 'เวลาเครื่องย้อนหลัง — รอให้ถึงวันใหม่';
   return undefined;
 }
 
 /**
  * Claim today's reward: pays calendar day n + 1, counts it and remembers today. Refuses (changes nothing) when
- * there is nothing to claim. The rarity stone, if any, is granted once per (cycle, day) key.
+ * there is nothing to claim. The rarity stone, if any, is granted once per (round, day) key.
  */
 export function loginClaim(p: Profile, now: number): LoginRet {
   const why = loginBlock(p, now);
@@ -150,8 +140,8 @@ export function loginClaim(p: Profile, now: number): LoginRet {
     p.res[k] = k === 'arenaTicket' ? Math.min(Math.max(p.res.arenaTicket ?? 0, LOGIN.ticketMax), (p.res.arenaTicket ?? 0) + add) : (p.res[k] ?? 0) + add;
   }
   // a login stone is account-bound (game/bound.ts): used like any other, never sellable on the player market
-  if (r.rarityStone !== undefined && isRarityStone(r.rarityStone) && grantRarityStone(p, r.rarityStone, `login:${v.cycle}:${d}`)) addBound(p, 'rarityStones', r.rarityStone, 1);
-  p.login = { cycle: v.cycle, n: d, last: v.day };
+  if (r.rarityStone !== undefined && isRarityStone(r.rarityStone) && grantRarityStone(p, r.rarityStone, `login:r${v.round}:${d}`)) addBound(p, 'rarityStones', r.rarityStone, 1);
+  p.login = { cycle: v.round, n: d, last: v.day };
   const after = loginView(p, now);
   return { ok: true, msg: `รับรางวัลล็อกอินวันที่ ${d}: ${rewardText(r)}`, day: d, reward: r, view: after };
 }

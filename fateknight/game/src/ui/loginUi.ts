@@ -65,19 +65,19 @@ export async function openLogin(host: HubHost) {
         K.h('div.lg-rw', {}, ...chips(r, ms ? 14 : 13)),
         state === 'done' ? K.h('span.lg-tick', {}, '✓') : null);
     };
-    const why = host.p.run ? 'กลับฐานก่อนค่อยรับรางวัล' : v.claimedToday ? 'วันนี้รับแล้ว — มาใหม่ตอน 06:00' : !v.next ? 'รับครบทั้งรอบแล้ว' : '';
+    const why = host.p.run ? 'กลับฐานก่อนค่อยรับรางวัล' : v.claimedToday ? 'วันนี้รับแล้ว — มาใหม่ตอน 06:00' : '';
     return K.h('div.lg-box', {},
       K.h('h2', {}, '🎁 รางวัลล็อกอินรายวัน'),
-      K.h('div.dim.lg-sub', {}, `ฟรีสำหรับทุกคน • รับได้วันละ 1 ครั้ง (เปลี่ยนวันตอน 06:00) • ไม่ต้องรับติดกัน ขาดวันไหนก็ไม่รีเซ็ต แค่ได้ถึงวันที่น้อยลงในรอบนี้`),
-      K.h('div.lg-bar', {}, K.h('b', {}, `รับแล้ว ${v.n}/${LOGIN.days} วัน`), K.h('span.dim', {}, `รอบนี้เหลืออีก ${v.daysLeft} วัน (รวมวันนี้)`),
+      K.h('div.dim.lg-sub', {}, `ฟรีสำหรับทุกคน • รับได้วันละ 1 ครั้ง (เปลี่ยนวันตอน 06:00) • ปฏิทินเป็นของคุณเอง ไม่ต้องรับติดกัน ขาดวันไหนก็ไม่เสียอะไร ไม่มีหมดอายุ`),
+      K.h('div.lg-bar', {}, K.h('b', {}, `รับแล้ว ${v.n}/${LOGIN.days} วัน`), K.h('span.dim', {}, `รอบที่ ${v.round + 1} • รับครบ ${LOGIN.days} ครั้งแล้วเริ่มรอบใหม่`),
         K.h('div.lg-prog', {}, K.h('i', { style: `width:${Math.round(100 * v.n / LOGIN.days)}%` }))),
       K.h('div.lg-main', {},
         K.h('div.lg-grid', {}, ...Array.from({ length: LOGIN.days }, (_, i) => cell(i + 1))),
         K.h('div.lg-side', {},
           got?.ok ? K.h('div.lg-got', {}, K.h('b', {}, `ได้รับ (วันที่ ${got.day})`), K.h('div.lg-gotrw', {}, ...chips(got.reward!, 18))) : null,
-          v.next && v.reward ? K.h('div.lg-next', {}, K.h('span.dim', {}, `วันที่ ${v.next}${v.canClaim ? ' (วันนี้)' : ' (พรุ่งนี้)'}`), K.h('div.lg-nextrw', {}, ...chips(v.reward, 16))) : K.h('div.dim.lg-next', {}, 'ครบทั้งรอบแล้ว • รอบใหม่เริ่มตอน 06:00 ของวันแรกของรอบ'),
+          v.reward ? K.h('div.lg-next', {}, K.h('span.dim', {}, `วันที่ ${v.next}${v.canClaim ? ' (วันนี้)' : ' (พรุ่งนี้)'}`), K.h('div.lg-nextrw', {}, ...chips(v.reward, 16))) : null,
           K.h('button.primary.lg-claim', { disabled: !v.canClaim || busy || !!host.p.run, title: why || undefined, onclick: () => void claim() }, v.canClaim ? 'รับรางวัล' : why || 'รับรางวัล'),
-          K.h('div.dim.lg-note', {}, `วันที่ 21 ได้หินระดับ${RARITY_TH[3]} 1 ก้อน • วันที่ 28 ได้หินระดับ${RARITY_TH[4]} 1 ก้อน (อัญเชิญอัศวินระดับนั้นแน่นอน 1 คน ไม่นับรอบการันตี) • หินจากล็อกอินเป็นของผูกบัญชี ลงขายในตลาดไม่ได้ • ครบรอบแล้วเริ่มนับใหม่`))));
+          K.h('div.dim.lg-note', {}, `วันที่ 21 ได้หินระดับ${RARITY_TH[3]} 1 ก้อน • วันที่ 28 ได้หินระดับ${RARITY_TH[4]} 1 ก้อน (อัญเชิญอัศวินระดับนั้นแน่นอน 1 คน ไม่นับรอบการันตี) • หินจากล็อกอินเป็นของผูกบัญชี ลงขายในตลาดไม่ได้ • รับครบ 28 ครั้ง ได้หินระดับตำนาน แล้วเริ่มรอบใหม่ที่วันที่ 1 (ได้หินซ้ำทุกรอบ)`))));
   };
   host.openModal(build);
 }

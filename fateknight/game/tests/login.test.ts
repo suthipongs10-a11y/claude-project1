@@ -8,12 +8,12 @@ import { RARITY_TH } from '../src/core/knight';
 import { battleLoot, SUMMON_COST } from '../src/core/meta';
 import { migrateProfile, newProfile, summonRarityStone, type Profile } from '../src/game/profile';
 import {
-  isMilestone, LOGIN, LOGIN_REWARDS, loginBlock, loginClaim, loginClean, loginCycle, loginCycleEnd, loginTotals, loginView,
+  isMilestone, LOGIN, LOGIN_REWARDS, loginBlock, loginClaim, loginClean, loginTotals, loginView,
 } from '../src/game/login';
 import { RSTONE_RARITIES, rarityStonesOf } from '../src/game/rarityStones';
 
-/** the first game day of a login month, 06:00 Thai */
-const monthStart = (k: number) => dayStart(LOGIN.epochDay + k * LOGIN.days);
+/** 06:00 Thai of an arbitrary game day (the calendar is per player: any start day will do) */
+const monthStart = (k: number) => dayStart(ARENA.season.epochDay + k * 28 + 9); // 9 days into a season: a mid-season start
 const DAY = 864e5;
 const fresh = () => newProfile('login-test');
 
@@ -39,16 +39,12 @@ describe('the calendar', () => {
     for (const r of LOGIN_REWARDS) if (r.rarityStone !== undefined) expect(RSTONE_RARITIES).toContain(r.rarityStone);
   });
 
-  test('month = 28 arena days from the arena epoch (the arena season); day = the 06:00 Thai arena day', () => {
-    expect(LOGIN.days).toBe(ARENA.season.days);
-    expect(LOGIN.epochDay).toBe(ARENA.season.epochDay);
+  test('the day is the 06:00 Thai arena day; there is no month any more', () => {
+    expect(LOGIN.days).toBe(28);
+    expect(Object.keys(LOGIN)).not.toContain('epochDay');
     const t = monthStart(5);
-    expect(loginCycle(t)).toBe(5);
-    expect(loginCycle(t - 1)).toBe(4); // one millisecond before 06:00 Thai on the first day: still the last day of the month before
-    expect(loginCycle(t + 28 * DAY - 1)).toBe(5);
-    expect(loginCycle(t + 28 * DAY)).toBe(6);
-    expect(loginCycleEnd(t + 3 * DAY)).toBe(t + 28 * DAY);
-    expect(arenaDay(t)).toBe(LOGIN.epochDay + 5 * 28);
+    expect(arenaDay(t)).toBe(ARENA.season.epochDay + 5 * 28 + 9);
+    expect(arenaDay(t - 1)).toBe(arenaDay(t) - 1);
   });
 });
 
@@ -83,76 +79,88 @@ describe('budget against normal play', () => {
 
 describe('claiming', () => {
   test('one claim per game day; the next game day (06:00 Thai) pays the next calendar day', () => {
-    const p = fresh(), t0 = monthStart(3) + 3 * 36e5; // 09:00 Thai, first day of month 3
+    const p = fresh(), t0 = monthStart(3) + 3 * 36e5; // 09:00 Thai
     const g0 = p.res.gold;
     const r = loginClaim(p, t0);
     expect(r).toMatchObject({ ok: true, day: 1 });
     expect(p.res.gold).toBe(g0 + LOGIN_REWARDS[0].gold);
-    expect(p.login).toEqual({ cycle: 3, n: 1, last: arenaDay(t0) });
-    // the same day, any time: refused, nothing changes
+    expect(p.login).toEqual({ cycle: 0, n: 1, last: arenaDay(t0) });
     const snap = JSON.stringify(p);
     for (const dt of [0, 1000, 5 * 36e5, DAY - 3 * 36e5 - 1]) {
       expect(loginClaim(p, t0 + dt).ok).toBe(false);
       expect(JSON.stringify(p)).toBe(snap);
     }
-    // 05:59:59.999 Thai next day is still the same game day, 06:00:00.000 is the next
     const next = monthStart(3) + DAY;
     expect(loginClaim(p, next - 1).ok).toBe(false);
     expect(loginClaim(p, next)).toMatchObject({ ok: true, day: 2 });
     expect(p.res.gold).toBe(g0 + LOGIN_REWARDS[0].gold + LOGIN_REWARDS[1].gold);
   });
 
-  test('cumulative, not a streak: missed days cost nothing but the days', () => {
+  test('cumulative, not a streak: missed days cost nothing', () => {
     const p = fresh(), t = monthStart(2);
     for (const d of [0, 1, 5, 6, 19]) expect(loginClaim(p, t + d * DAY + 7 * 36e5).ok).toBe(true);
     expect(p.login!.n).toBe(5);
-    expect(loginView(p, t + 19 * DAY).claimedToday).toBe(true);
-    // calendar day 6 is what the next claim pays, whenever it is made
     expect(loginView(p, t + 24 * DAY).next).toBe(6);
     const g = p.res.gold;
     expect(loginClaim(p, t + 24 * DAY)).toMatchObject({ ok: true, day: 6 });
     expect(p.res.gold - g).toBe(LOGIN_REWARDS[5].gold);
   });
 
-  test('a full month: day 28 only after 28 claims, pays one Legendary stone, then it waits for the next month', () => {
+  test('a mid-season start with missed days still reaches day 28 after 28 claims, however long that takes; the stone is not lost', () => {
     const p = fresh(), t = monthStart(7);
-    let stones = 0;
-    for (let d = 0; d < 28; d++) {
-      const r = loginClaim(p, t + d * DAY);
-      expect(r, `day ${d + 1}`).toMatchObject({ ok: true, day: d + 1 });
-      if (d === 20) expect(rarityStonesOf(p, 3)).toBe(1);
-      if (d === 26) expect(rarityStonesOf(p, 4)).toBe(0);
-      stones = rarityStonesOf(p, 4);
+    let day = 0;
+    for (let c = 1; c <= 28; c++) {
+      day += c % 5 === 0 ? 3 : 1; // gaps, and a run that crosses several season boundaries (a 28-day season is shorter than this)
+      expect(loginClaim(p, t + day * DAY), `claim ${c}`).toMatchObject({ ok: true, day: c });
     }
-    expect(stones).toBe(1);
+    expect(day).toBeGreaterThan(28);
     expect(rarityStonesOf(p, 3)).toBe(1);
-    expect(loginView(p, t + 27 * DAY)).toMatchObject({ n: 28, next: 0, canClaim: false, claimedToday: true });
-    expect(loginBlock(p, t + 28 * DAY - 1)).toMatch(/วันนี้รับ/);
-    // the whole month is exactly the totals
+    expect(rarityStonesOf(p, 4)).toBe(1);
     expect(p.res.gold - fresh().res.gold).toBe(loginTotals().res.gold);
     expect(p.res.shards - fresh().res.shards).toBe(200);
-    // next month: counter back to nothing, day 1 pays again
-    expect(loginView(p, t + 28 * DAY)).toMatchObject({ n: 0, next: 1, canClaim: true });
-    expect(loginClaim(p, t + 28 * DAY)).toMatchObject({ ok: true, day: 1 });
-    expect(p.login).toEqual({ cycle: 8, n: 1, last: arenaDay(t + 28 * DAY) });
+    expect(p.login).toEqual({ cycle: 0, n: 28, last: arenaDay(t + day * DAY) });
+    expect(loginView(p, t + day * DAY)).toMatchObject({ n: 28, claimedToday: true, canClaim: false, next: 1, round: 1 });
+    expect(loginBlock(p, t + day * DAY + 1)).toMatch(/วันนี้รับ/);
   });
 
-  test('missing days means the month ends short: the stone is only for 28 claims', () => {
+  test('the round turns over: day 1 again, the day-21 and day-28 stones pay again, each exactly once per round', () => {
+    const p = fresh(), t = monthStart(4);
+    for (let d = 0; d < 28; d++) loginClaim(p, t + d * DAY);
+    expect(loginClaim(p, t + 28 * DAY)).toMatchObject({ ok: true, day: 1 }); // the next game day starts round 1
+    expect(p.login).toEqual({ cycle: 1, n: 1, last: arenaDay(t + 28 * DAY) });
+    for (let d = 29; d < 56; d++) loginClaim(p, t + d * DAY);
+    expect(p.login).toMatchObject({ cycle: 1, n: 28 });
+    expect(p.rarityStones).toEqual({ 3: 2, 4: 2 });
+    expect(Object.keys(p.rarityStoneGrants).sort()).toEqual(['login:r0:21', 'login:r0:28', 'login:r1:21', 'login:r1:28']);
+    // a repeat of today's claim pays nothing more
+    expect(loginClaim(p, t + 55 * DAY).ok).toBe(false);
+    expect(p.rarityStones).toEqual({ 3: 2, 4: 2 });
+  });
+
+  test('carry-over of a save from the first version: its n is its position, nothing is paid twice', () => {
     const p = fresh(), t = monthStart(1);
-    for (let d = 0; d < 27; d++) loginClaim(p, t + d * DAY + (d % 3) * 36e5); // every day but the last
-    expect(p.login!.n).toBe(27);
-    expect(rarityStonesOf(p, 4)).toBe(0);
-    expect(loginClaim(p, t + 28 * DAY).day).toBe(1); // the new month, not day 28
-    expect(rarityStonesOf(p, 4)).toBe(0);
+    // the old scheme: cycle = the arena season (12), 20 claims, day 21 not yet paid; an old stone grant key stays harmless
+    p.login = { cycle: 12, n: 20, last: arenaDay(t) - 1 };
+    expect(loginView(p, t)).toMatchObject({ n: 20, next: 21, canClaim: true });
+    const r = loginClaim(p, t);
+    expect(r).toMatchObject({ ok: true, day: 21 });
+    expect(rarityStonesOf(p, 3)).toBe(1);
+    // an old complete month hands over to a new round
     const q = fresh();
-    for (let d = 0; d < 28; d += 2) loginClaim(q, t + d * DAY);
-    expect(q.login!.n).toBe(14);
+    q.login = { cycle: 12, n: 28, last: arenaDay(t) - 1 };
+    expect(loginView(q, t)).toMatchObject({ n: 0, next: 1, canClaim: true, round: 13 });
+    expect(loginClaim(q, t).day).toBe(1);
+    expect(rarityStonesOf(q, 4)).toBe(0);
+    // an old counter left over from months ago still counts (no expiry)
+    const o = fresh();
+    o.login = { cycle: 3, n: 5, last: 20_000 };
+    expect(loginClaim(o, t).day).toBe(6);
   });
 
   test('not during a climb; a clock set back pays nothing; junk counters are cleaned', () => {
     const p = fresh(), t = monthStart(1);
     loginClaim(p, t + 3 * DAY);
-    expect(loginClaim(p, t + 1 * DAY).ok).toBe(false); // the device clock went back
+    expect(loginClaim(p, t + 1 * DAY).ok).toBe(false);
     expect(loginBlock({ ...p, run: {} as never }, t + 5 * DAY)).toMatch(/กลับฐาน/);
     const q = fresh() as Profile;
     (q as { login?: unknown }).login = { cycle: 'x', n: 999, last: -3 };
@@ -176,7 +184,7 @@ describe('the stones it pays are ordinary stones', () => {
     const p = fresh(), t = monthStart(4);
     for (let d = 0; d < 28; d++) loginClaim(p, t + d * DAY);
     expect(p.rarityStones).toEqual({ 3: 1, 4: 1 });
-    expect(Object.keys(p.rarityStoneGrants)).toEqual(['login:4:21', 'login:4:28']);
+    expect(Object.keys(p.rarityStoneGrants)).toEqual(['login:r0:21', 'login:r0:28']);
     const pity = JSON.stringify(p.pity), rng = JSON.stringify(p.rng), n0 = p.roster.length;
     const r = summonRarityStone(p, 4);
     expect(r.res.ok).toBe(true);

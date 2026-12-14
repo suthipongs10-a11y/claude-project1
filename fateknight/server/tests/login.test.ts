@@ -16,8 +16,8 @@ import { runToEnd } from '../src/verify.js';
 import { ledgerRows } from './helpers.js';
 
 const DAY = 86_400_000;
-/** 09:00 Thai on the first game day of login month 40 (far from today: nothing here depends on the real clock) */
-const M = A.dayStart(LG.LOGIN.epochDay + 40 * 28);
+/** 09:00 Thai on a game day 9 days into arena season 40 (far from today: nothing here depends on the real clock) */
+const M = A.dayStart(A.ARENA.season.epochDay + 40 * 28 + 9);
 const T0 = M + 3 * 3_600_000;
 
 function world() {
@@ -70,11 +70,11 @@ describe('claiming online', () => {
     const g = LG.LOGIN_REWARDS[0];
     expect(pl.prof().res.gold).toBe(before.gold + g.gold);
     expect(pl.prof().res.ore).toBe(before.ore + (g.ore ?? 0));
-    expect(pl.prof().login).toEqual({ cycle: LG.loginCycle(T0), n: 1, last: A.arenaDay(T0) });
-    expect(pl.rows()).toEqual([{ day: A.arenaDay(T0), cycle: LG.loginCycle(T0), n: 1 }]);
+    expect(pl.prof().login).toEqual({ cycle: 0, n: 1, last: A.arenaDay(T0) });
+    expect(pl.rows()).toEqual([{ day: A.arenaDay(T0), cycle: 0, n: 1 }]);
     const led = ledgerRows(w.db, pl.account).filter(l => l.cmd === 'loginClaim');
     expect(led).toHaveLength(1);
-    expect(String(led[0].note)).toContain('login cycle=');
+    expect(String(led[0].note)).toContain('login round=');
     expect(String(led[0].note)).toContain('day=1');
     expect(JSON.parse(String(led[0].res_before)).res.gold).toBe(before.gold);
     expect(JSON.parse(String(led[0].res_after)).res.gold).toBe(before.gold + g.gold);
@@ -126,7 +126,7 @@ describe('claiming online', () => {
 
   it('an edited save cannot jump ahead: the counter is the table\'s', async () => {
     const w = world(), pl = w.join();
-    pl.edit(p => { p.login = { cycle: LG.loginCycle(T0), n: 27, last: 0 }; });
+    pl.edit(p => { p.login = { cycle: 0, n: 27, last: 0 }; });
     const r = await pl.cmd('loginClaim');
     expect(r.body.ok).toBe(true);
     expect(r.body.ret.day).toBe(1);
@@ -146,30 +146,54 @@ describe('claiming online', () => {
     expect(pl.rows().map(x => x.n)).toEqual([1, 2]);
   });
 
-  it('cumulative: skipped days do not reset anything; a full month pays the Legendary stone once; the next month starts over', async () => {
+  it('cumulative, per player: skipped days lose nothing, 28 claims across season boundaries pay the stones once, the next claim opens round 1', async () => {
     const w = world(), pl = w.join('linked');
     // 5 claims spread over 20 days
     for (const d of [0, 1, 7, 8, 19]) { w.at(M + d * DAY + 7 * 3_600_000); expect((await pl.cmd('loginClaim')).body.ok).toBe(true); }
     expect(pl.rows().map(x => x.n)).toEqual([1, 2, 3, 4, 5]);
-    // the other 23 days of the month: 28 claims in all would need all days; claim the rest from day 20 on, to count 5 + 8
-    for (let d = 20; d < 28; d++) { w.at(M + d * DAY); expect((await pl.cmd('loginClaim')).body.ok).toBe(true); }
-    expect(pl.prof().login!.n).toBe(13);
-    expect(pl.prof().rarityStones ?? {}).toEqual({}); // day 13 of the calendar: no stone yet
-    // a full month for a second player
+    // a second player claims every other day: 28 claims take 55 days, two season boundaries in between
     const full = w.join();
-    for (let d = 0; d < 28; d++) { w.at(M + d * DAY); expect((await full.cmd('loginClaim')).body.ok, `day ${d + 1}`).toBe(true); }
+    for (let c = 0; c < 28; c++) { w.at(M + 2 * c * DAY); expect((await full.cmd('loginClaim')).body.ok, `claim ${c + 1}`).toBe(true); }
+    expect(full.rows().map(x => x.n)).toEqual(Array.from({ length: 28 }, (_, i) => i + 1));
     expect(full.prof().rarityStones).toEqual({ 3: 1, 4: 1 });
-    // all claimed: the 29th claim of the same month cannot exist (there is no 29th day), the next month's first day pays day 1
-    w.at(M + 28 * DAY);
+    expect(full.prof().login).toMatchObject({ cycle: 0, n: 28 });
+    // the same game day again: refused; the next game day opens round 1 at day 1 and pays no stone
+    expect((await full.cmd('loginClaim')).body.ok).toBe(false);
+    w.at(M + 2 * 27 * DAY + DAY);
     const nm = await full.cmd('loginClaim');
     expect(nm.body.ret.day).toBe(1);
     expect(full.prof().rarityStones).toEqual({ 3: 1, 4: 1 });
-    // the whole month is exactly the table, recorded in the faucet book (2 players: 13-day player + the full one)
+    expect(full.rows().at(-1)).toMatchObject({ n: 1, cycle: 1 });
+    // round 1 pays its own stones, once each
+    for (let c = 1; c < 28; c++) { w.at(M + (2 * 27 + 1 + c) * DAY); expect((await full.cmd('loginClaim')).body.ok).toBe(true); }
+    expect(full.prof().rarityStones).toEqual({ 3: 2, 4: 2 });
+    expect(Object.keys(full.prof().rarityStoneGrants).sort()).toEqual(['login:r0:21', 'login:r0:28', 'login:r1:21', 'login:r1:28']);
+    // faucet book: 2 rounds + the 5-claim player
     const faucet = JSON.parse((w.db.prepare("SELECT assets FROM faucets WHERE name = 'login_reward'").get() as { assets: string }).assets);
     const tot = LG.loginTotals();
-    const thirteen = LG.LOGIN_REWARDS.slice(0, 13).reduce((s, r) => s + r.gold, 0);
-    expect(faucet.res.gold).toBe(thirteen + tot.res.gold + LG.LOGIN_REWARDS[0].gold);
-    expect(faucet.rarityStones).toEqual({ 3: 1, 4: 1 });
+    expect(faucet.res.gold).toBe(2 * tot.res.gold + LG.LOGIN_REWARDS.slice(0, 5).reduce((s, r) => s + r.gold, 0));
+    expect(faucet.rarityStones).toEqual({ 3: 2, 4: 2 });
+  });
+
+  it('carry-over: rows written by the first version (cycle = the arena season) are plain claims; nothing is paid twice or lost', async () => {
+    const w = world(), pl = w.join();
+    const d0 = A.arenaDay(T0);
+    // 20 claims of the old scheme across two old seasons (12 and 13), the last one yesterday, old stone keys already in the save
+    for (let i = 0; i < 20; i++) w.db.prepare('INSERT INTO login_claims (account_id, day, cycle, n, ts) VALUES (?, ?, ?, ?, 0)').run(pl.account, d0 - 21 + i, i < 8 ? 12 : 13, i < 8 ? i + 1 : i - 7);
+    pl.edit(p => { p.login = { cycle: 13, n: 12, last: d0 - 2 }; p.rarityStoneGrants = { 'login:12:21': 3 }; });
+    const home = await pl.cmd('loginHome');
+    expect(home.body.ret.view).toMatchObject({ n: 20, next: 21, canClaim: true, round: 0 });
+    const r = await pl.cmd('loginClaim');
+    expect(r.body.ret.day).toBe(21);
+    expect(pl.prof().rarityStones).toEqual({ 3: 1 }); // day 21 of round 0, once
+    expect(pl.prof().login).toEqual({ cycle: 0, n: 21, last: d0 });
+    expect(pl.rows().at(-1)).toMatchObject({ n: 21, cycle: 0 });
+    // an old complete month (28 rows) hands over to round 1
+    const q = w.join();
+    for (let i = 0; i < 28; i++) w.db.prepare('INSERT INTO login_claims (account_id, day, cycle, n, ts) VALUES (?, ?, 12, ?, 0)').run(q.account, d0 - 40 + i, i + 1);
+    const hq = await q.cmd('loginHome');
+    expect(hq.body.ret.view).toMatchObject({ n: 0, next: 1, round: 1, canClaim: true });
+    expect((await q.cmd('loginClaim')).body.ret.day).toBe(1);
   });
 
   it('the stone from the calendar summons like any stone: Legendary, pity and the summon RNG untouched', async () => {
