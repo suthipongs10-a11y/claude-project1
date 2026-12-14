@@ -25,7 +25,7 @@ import { emptyAssets, feeOf, FEE, gold, isBanned, toSink } from './econ.js';
 import { sendMail } from './mail.js';
 import { signal, writeLedger } from './ledger.js';
 import { id, int, obj, oneOf } from './schema.js';
-import { ITEMS, RS, ST } from './shared.js';
+import { BD, ITEMS, RS, ST } from './shared.js';
 import type { Item, Profile } from './shared.js';
 import { nameOf } from './social.js';
 import { capRefusal, gateRefusal, guardView, GUARD, recordFlow, sameIp } from './guard.js';
@@ -191,7 +191,7 @@ export const MARKET_COMMANDS: Record<string, CmdDef> = {
       }
       if (!good) return no('ไม่รู้จักสินค้า');
       const t = takeAssets(p, spec);
-      if (!t.ok) return no(t.error.startsWith('insufficient') ? 'มีของไม่พอ' : t.error.includes('equipped') ? 'ถอดอุปกรณ์ออกจากอัศวินก่อนลงขาย' : `ลงขายไม่ได้ (${t.error})`);
+      if (!t.ok) return no(t.error.startsWith('bound') ? `มีของที่ขายได้ไม่พอ — ${BD.BOUND_NOTE}` : t.error.startsWith('insufficient') ? 'มีของไม่พอ' : t.error.includes('equipped') ? 'ถอดอุปกรณ์ออกจากอัศวินก่อนลงขาย' : `ลงขายไม่ได้ (${t.error})`);
       const holdId = insertHold(db, x.account, 'market:listing', t.a, now);
       const item = good.kind === 'item' ? t.a.items[0] : undefined;
       const info = db.prepare(`INSERT INTO market_listings (seller, hold_id, kind, key, cat, name, item, qty, qty0, unit_price, created_at, expires_at, status, seller_ip)

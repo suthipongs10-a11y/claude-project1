@@ -10,6 +10,7 @@ export * as Q from '../../game/src/game/quests';
 export * as TR from '../../game/src/game/training';
 export * as ST from '../../game/src/game/stones';
 export * as RS from '../../game/src/game/rarityStones';
+export * as BD from '../../game/src/game/bound';
 export * as AW from '../../game/src/game/awaken';
 export * as SW from '../../game/src/game/sweep';
 export * as TM from '../../game/src/game/teams';

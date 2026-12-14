@@ -20,7 +20,7 @@ import { feeOf, FEE, gold, isBanned, toSink } from './econ.js';
 import { sendMail } from './mail.js';
 import { writeLedger } from './ledger.js';
 import { id, int, obj, oneOf } from './schema.js';
-import { ITEMS, P } from './shared.js';
+import { BD, ITEMS, P } from './shared.js';
 import type { Item, Profile } from './shared.js';
 import { nameOf } from './social.js';
 import { capRefusal, gateRefusal, guardView } from './guard.js';
@@ -137,7 +137,7 @@ export const ORDER_COMMANDS: Record<string, CmdDef> = {
       const cap = capRefusal(db, { payer: r.buyer, payee: x.account, gold: net, now, meIs: 'payee' });
       if (cap) return no(cap);
       const t = takeAssets(p, spec);
-      if (!t.ok) return no(t.error.startsWith('insufficient') ? 'มีของไม่พอ' : t.error.includes('equipped') ? 'ถอดอุปกรณ์ออกจากอัศวินก่อนขาย' : `ขายไม่ได้ (${t.error})`);
+      if (!t.ok) return no(t.error.startsWith('bound') ? `มีของที่ขายได้ไม่พอ — ${BD.BOUND_NOTE}` : t.error.startsWith('insufficient') ? 'มีของไม่พอ' : t.error.includes('equipped') ? 'ถอดอุปกรณ์ออกจากอัศวินก่อนขาย' : `ขายไม่ได้ (${t.error})`);
       const held = heldAssets(db, r.hold_id);
       takeGold(held, total);
       const left = r.qty - a.qty;

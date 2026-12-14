@@ -14,7 +14,7 @@
 import { randomBytes } from 'node:crypto';
 import type { DB } from './db.js';
 import { snap, writeLedger } from './ledger.js';
-import { P, RS, ST } from './shared.js';
+import { BD, P, RS, ST } from './shared.js';
 import type { Item, Profile } from './shared.js';
 import { loadRow, saveProfile } from './store.js';
 
@@ -49,6 +49,7 @@ export function takeAssets(p: Profile, spec: AssetSpec): Taken {
   for (const [k, n] of Object.entries(spec.res ?? {})) {
     if (!HOLDABLE_RES.includes(k) || !isCount(n)) return { ok: false, error: `bad amount ${k}` };
     if (((p.res as unknown as Record<string, number>)[k] ?? 0) < n) return { ok: false, error: `insufficient ${k}` };
+    if (BD.freeOf(p, 'res', k) < n) return { ok: false, error: `bound ${k}` };
     a.res[k] = n;
   }
   for (const [f, n] of Object.entries(spec.stones ?? {})) {
@@ -59,6 +60,7 @@ export function takeAssets(p: Profile, spec: AssetSpec): Taken {
   for (const [r, n] of Object.entries(spec.rarityStones ?? {})) {
     if (!RS.isRarityStone(Number(r)) || !isCount(n)) return { ok: false, error: `bad rarity stone ${r}` };
     if (RS.rarityStonesOf(p, Number(r)) < n) return { ok: false, error: `insufficient rarity stone ${r}` };
+    if (BD.freeOf(p, 'rarityStones', r) < n) return { ok: false, error: `bound rarity stone ${r}` };
     a.rarityStones[r] = n;
   }
   const ids = [...new Set(spec.items ?? [])];

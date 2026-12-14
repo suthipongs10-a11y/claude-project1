@@ -27,6 +27,7 @@ import type { RunState } from './tower';
 import type { QuestSave } from './quests';
 import type { ArenaSave } from './arena';
 import { familyPool, isStoneFamily, retroStones, stoneName, stonesOf } from './stones';
+import { clampBound, type Bound } from './bound';
 import { isRarityStone, normalizeRarityStones, rarityStoneName, rarityStonePull, rarityStonesOf, retroRarityStones, spendRarityStone } from './rarityStones';
 
 export interface KnightRec extends KnightInstance {
@@ -88,6 +89,8 @@ export interface Profile {
   stoneGrants: Record<string, string>;
   /** หินระดับ: rarity index ("3".."7") -> stones owned (game/rarityStones.ts) */
   rarityStones: Record<string, number>;
+  /** account-bound part of the balances: never sellable (game/bound.ts) */
+  bound?: Bound;
   /** once-only rarity-stone rewards already paid: source key -> rarity given (game/rarityStones.ts) */
   rarityStoneGrants: Record<string, number>;
   /** tower events met lately, oldest first (game/events.ts: they weigh less in the next maps) */
@@ -783,6 +786,7 @@ export function migrateProfile(p: Profile): string[] {
   if (!p.stoneGrants || typeof p.stoneGrants !== 'object') p.stoneGrants = {};
   // rarity stones: same idea (the floor-40 big boss cleared before they existed pays once)
   normalizeRarityStones(p);
+  clampBound(p);
   retroRarityStoneGrants = retroRarityStones(p);
   return retroStones(p);
 }

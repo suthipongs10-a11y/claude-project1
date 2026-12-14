@@ -3,7 +3,7 @@ import { edit, ledgerRows, makeServer, signalsOf } from './helpers.js';
 import { marketHousekeeping, MARKET, TRADABLE_RES } from '../src/market.js';
 import { feeOf } from '../src/econ.js';
 import { ban } from '../src/adminOps.js';
-import { ITEMS, RNG, ST } from '../src/shared.js';
+import { BD, ITEMS, RNG, ST } from '../src/shared.js';
 import type { Profile } from '../src/shared.js';
 
 let close: (() => Promise<unknown>) | undefined;
@@ -230,5 +230,25 @@ describe('market: abuse signals (recorded, never blocking)', () => {
     const lid2 = (await a.cmd('marketSell', { kind: 'res', key: 'ore', qty: 1, price: 99 })).body.ret.listing;
     expect((await c.cmd('marketBuy', { id: lid2, qty: 1 })).body.ok).toBe(true);
     expect(signalsOf(s.db, c.accountId, 'market_price')).toHaveLength(1);
+  });
+});
+
+describe('account-bound goods (game/bound.ts)', () => {
+  it('the bound part of a balance cannot be listed; the free part can', async () => {
+    const s = await setup();
+    const a = await s.player({ profile: p => { rich(p); BD.addBound(p, 'res', 'ore', 70); BD.addBound(p, 'rarityStones', 4, 1); } });
+    const sell = (args: Record<string, unknown>) => a.cmd('marketSell', args);
+    const no = await sell({ kind: 'res', key: 'ore', qty: 31, price: 5 });
+    expect(no.body.ok).toBe(false);
+    expect(no.body.msg).toContain('ผูกบัญชี');
+    expect((await sell({ kind: 'rstone', key: '4', qty: 2, price: 300 })).body.ok).toBe(false);
+    expect(a.server().res.ore).toBe(100);
+    expect((await sell({ kind: 'res', key: 'ore', qty: 30, price: 5 })).body.ok).toBe(true);
+    expect((await sell({ kind: 'rstone', key: '4', qty: 1, price: 300 })).body.ok).toBe(true);
+    // everything left is bound now
+    expect((await sell({ kind: 'res', key: 'ore', qty: 1, price: 5 })).body.ok).toBe(false);
+    expect((await sell({ kind: 'rstone', key: '4', qty: 1, price: 300 })).body.ok).toBe(false);
+    expect(a.server().res.ore).toBe(70);
+    expect(a.server().bound).toEqual({ res: { ore: 70 }, rarityStones: { 4: 1 } });
   });
 });

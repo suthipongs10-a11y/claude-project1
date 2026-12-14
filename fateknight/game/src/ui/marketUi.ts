@@ -11,7 +11,8 @@ import * as ITEMS from '../core/items';
 import type { Item } from '../core/items';
 import { equippedBy } from '../game/profile';
 import { stoneFamilies, stoneName, stonesOf } from '../game/stones';
-import { rarityStoneArt, rarityStoneName, rarityStonesOf, RSTONE_COL, RSTONE_RARITIES } from '../game/rarityStones';
+import { freeOf } from '../game/bound';
+import { rarityStoneArt, rarityStoneName, RSTONE_COL, RSTONE_RARITIES } from '../game/rarityStones';
 import { econOnline, fetchListings, fetchMail, fetchMailCount, fetchMine, fetchOrders, type Assets, type GoodKind, type GuardView, type ListingView, type MailView, type MarketInfo, type OrderView } from '../net/market';
 import { itemImg, rarityStoneImg, stoneImg } from './forgeArt';
 import { QCSS } from './itemUi';
@@ -282,9 +283,10 @@ function buyListingView(host: HubHost, l: ListingView): HTMLElement {
 /** ลงขาย: pick a good, then quantity and price */
 const sellS: { kind: GoodKind; key: string; itemId: string; qty: number; price: number } = { kind: 'item', key: '', itemId: '', qty: 1, price: 100 };
 function stackHave(p: HubHost['p'], kind: GoodKind, key: string): number {
-  if (kind === 'res') return (p.res as unknown as Record<string, number>)[key] ?? 0;
+  // account-bound goods (game/bound.ts) are never sellable: only the free part counts here
+  if (kind === 'res') return freeOf(p, 'res', key);
   if (kind === 'stone') return stonesOf(p, key);
-  if (kind === 'rstone') return rarityStonesOf(p, Number(key));
+  if (kind === 'rstone') return freeOf(p, 'rarityStones', key);
   return 0;
 }
 function newListingView(host: HubHost): HTMLElement {
