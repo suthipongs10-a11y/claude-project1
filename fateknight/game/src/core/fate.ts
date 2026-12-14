@@ -59,7 +59,8 @@ export const FATE_NODES: FateNode[] = [
   N('doo3', 'doom', 2, 'ดูดวิญญาณ', 'ดูดเลือด 8% ของดาเมจ', add('lifesteal', 0.08)),
   N('doo4', 'doom', 3, 'สัญญามรณะ', 'ดาเมจ +30% เมื่อมีเพื่อนล้ม', add('vengeance', 0.3)),
 ];
-export const FATE_BY_ID = Object.fromEntries(FATE_NODES.map(n => [n.id, n]));
+/** no prototype: an id such as 'constructor' sent by a client finds nothing */
+export const FATE_BY_ID: Record<string, FateNode> = Object.assign(Object.create(null), Object.fromEntries(FATE_NODES.map(n => [n.id, n])));
 
 export const fatePoints = (level: number) => 1 + Math.floor(level / 5);
 export const fateSpent = (owned: string[]) => owned.reduce((s, id) => s + (FATE_BY_ID[id]?.cost ?? 0), 0);

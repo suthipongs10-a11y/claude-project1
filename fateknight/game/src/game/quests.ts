@@ -1090,6 +1090,8 @@ export function questBlock(owner: Profile, fighter: Profile, writId: string, she
   if (fighter.run) return 'กำลังปีนหอคอยอยู่ — กลับฐานก่อน';
   if (fighter.train.battle) return 'มีการต่อสู้ในลานฝึกค้างอยู่';
   if (questSave(fighter).battle) return 'มีภารกิจที่กำลังต่อสู้ค้างอยู่';
+  const named = sheet.filter(u => !!u);
+  if (new Set(named).size !== named.length) return 'อัศวินซ้ำในทีม';
   const team = sheetKnights(fighter, sheet, w.spec);
   if (!team.length) {
     const open = { ...w.spec, cond: { ...w.spec.cond, maxKnights: undefined } };

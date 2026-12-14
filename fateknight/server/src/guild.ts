@@ -24,7 +24,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { CmdCtx, CmdDef, Outcome } from './commands.js';
 import type { DB } from './db.js';
-import { arr, bool, id, int, nullable, obj, type Check } from './schema.js';
+import { arr, bool, freeText, id, int, nullable, obj, type Check } from './schema.js';
 import { A, GA, GI, GT, GW, TM } from './shared.js';
 import type { ArenaSnap, BattleState, Profile, Sheet } from './shared.js';
 import { getSnap, putSnap } from './arena.js';
@@ -467,7 +467,7 @@ function requestPower(db: DB, account: string): number {
 }
 
 // ------------------------------------------------------------------ commands
-const textArg = (max: number): Check => (v, path) => (typeof v === 'string' && v.length <= max * 4 ? undefined : `${path}: expected a text up to ${max} characters`);
+const textArg = (max: number): Check => freeText(max * 4);
 const emblemArg: Check = obj({ s: int(0, GW.EMBLEM_CRESTS.length - 1), c1: int(0, GW.EMBLEM_FIELDS.length - 1), c2: int(0, GW.EMBLEM_TRIMS.length - 1) });
 const gidArg = int(1, 1e9);
 const sheet5: Check = arr(nullable(id), 5, 5);

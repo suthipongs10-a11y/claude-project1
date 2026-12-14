@@ -9,7 +9,7 @@ const ID = /^[A-Za-z0-9_\-:|.@/#+,]{1,160}$/;
 
 /** names that reach Object.prototype through a plain-object lookup (p.stones[f], FATE_BY_ID[id], ...) */
 const PROTO = /^(__proto__|constructor|prototype|hasOwnProperty|toString|valueOf)$/;
-export const id: Check = (v, path) => (typeof v === 'string' && ID.test(v) && !PROTO.test(v) ? undefined : `${path}: expected an id`);
+export const id: Check = (v, path) => (typeof v === 'string' && ID.test(v) && !PROTO.test(v) && !(v in Object.prototype) ? undefined : `${path}: expected an id`);
 export const int = (min: number, max: number): Check => (v, path) =>
   (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? undefined : `${path}: expected an integer in [${min}, ${max}]`);
 export const num = (min: number, max: number): Check => (v, path) =>
@@ -26,7 +26,7 @@ export const arr = (c: Check, max: number, min = 0): Check => (v, path) => {
 export const obj = (shape: Record<string, Check>, optional: string[] = []): Check => (v, path) => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return `${path}: expected an object`;
   const o = v as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (!(k in shape)) return `${path}.${k}: unknown field`;
+  for (const k of Object.keys(o)) if (!Object.hasOwn(shape, k)) return `${path}.${k}: unknown field`;
   for (const [k, c] of Object.entries(shape)) {
     if (o[k] === undefined) { if (optional.includes(k)) continue; return `${path}.${k}: required`; }
     const e = c(o[k], `${path}.${k}`);
@@ -35,6 +35,15 @@ export const obj = (shape: Record<string, Check>, optional: string[] = []): Chec
   return undefined;
 };
 export const none = obj({});
+
+/**
+ * Free text a player types (a name, a notice). It may not hold the account's public alias: command args are
+ * un-aliased before they run (view.ts), so an alias inside stored text would turn into the secret seed and be
+ * shown to other players.
+ */
+const ALIAS = /pub-[A-Za-z0-9_-]{16}/;
+export const freeText = (maxChars: number): Check => (v, path) =>
+  (typeof v === 'string' && v.length <= maxChars && !ALIAS.test(v) ? undefined : `${path}: expected a text up to ${maxChars} characters`);
 
 /** what a client reports about the end of a fight (verify.ts Claim): compared with the server's run, never trusted */
 export const battleClaim: Check = obj({

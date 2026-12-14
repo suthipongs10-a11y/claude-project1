@@ -142,6 +142,13 @@ describe('commands: happy path, refusal, ledger', () => {
     expect((await pl.cmd('heal', { uuid: k3 })).body.ok).toBe(false); // not injured
     expect((await pl.cmd('research', { id: 'sword_memory' })).body.ok).toBe(true);
     expect((await pl.cmd('learn', { uuid: k3, node: 'nope' })).body.ok).toBe(false);
+    // names that live on Object.prototype are not nodes (they used to pass as a free, broken node)
+    for (const node of ['__defineGetter__', 'toLocaleString', 'isPrototypeOf']) expect((await pl.cmd('learn', { uuid: k3, node })).body.ok ?? false).toBe(false);
+    expect(P.knight(pl.server(), k3)!.fate.some(n => n.startsWith('__') || n === 'toLocaleString')).toBe(false);
+    // free text may not carry the account's alias (it would be stored as the secret seed)
+    const alias = (await pl.state()).profile.seed as string;
+    expect(alias.startsWith('pub-')).toBe(true);
+    expect((await pl.cmd('teamSave', { idx: 1, name: alias })).status).toBe(400);
     expect((await pl.cmd('retire', { uuid: k1 })).body.ok).toBe(true);
     expect(pl.server().roster.map(k => k.uuid)).not.toContain(k1);
   });

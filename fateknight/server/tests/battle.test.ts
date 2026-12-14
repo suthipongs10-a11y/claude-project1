@@ -207,6 +207,11 @@ describe('iso escort quests (แบบลาน) through commands', () => {
     const ws = escorts(pl.server());
     expect(ws.map(w => w.spec.field!.mode).sort()).toEqual(['convoy', 'hold']);
     for (const w of ws) {
+      // one knight cannot fill every slot
+      const one = pl.server().formation.find(u => u)!;
+      const dup = await pl.cmd('questStart', { writId: w.id, sheet: [one, one, one, one, one] });
+      expect(dup.body.ok).toBe(false);
+      expect(pl.server().quests!.battle).toBeUndefined();
       expect((await pl.cmd('questStart', { writId: w.id, sheet: pl.server().formation })).body.ok).toBe(true);
       const qb = pl.server().quests!.battle!;
       expect(qb.state.field).toBeDefined();

@@ -10,7 +10,7 @@
  */
 import { AW, B, ITEMS, P, Q, ST, T, TM, TR } from './shared.js';
 import type { BattleState, Profile, Result } from './shared.js';
-import { arr, bool, either, id, int, none, nullable, obj, oneOf, type Check } from './schema.js';
+import { arr, bool, either, freeText, id, int, none, nullable, obj, oneOf, type Check } from './schema.js';
 import type { BattleKind, Claim } from './verify.js';
 import type { DB } from './db.js';
 import type { SignalKind } from './ledger.js';
@@ -95,7 +95,7 @@ const atMap = (p: Profile) => needRun(p) ?? (p.run!.event ? 'มีเหตุ�
 const gearOk = (p: Profile) => (p.run && !T.canChangeGear(p.run) ? 'เปลี่ยนอุปกรณ์ได้เฉพาะที่แคมป์ จุดพัก หรือร้านค้า' : undefined);
 
 const uuid = id;
-const teamNameArg: Check = (v, path) => (typeof v === 'string' && v.length <= 64 ? undefined : `${path}: expected a short text`);
+const teamNameArg: Check = freeText(64);
 const sheet5 = arr(nullable(id), 5, 5);
 const claim = battleClaim;
 
