@@ -54,24 +54,31 @@ export const rarityStoneIcon = (rarity: number, size = 40) =>
 
 /** the highest rarity stone owned (undefined = none) */
 const topRarity = (p: Profile) => [...RSTONE_RARITIES].reverse().find(r => rarityStonesOf(p, r) > 0);
-/** the icon that stands for the player's stones: the best rarity stone, else the most-owned family stone */
-const leadIcon = (p: Profile, size: number) => {
-  const r = topRarity(p);
-  return r !== undefined ? rarityStoneIcon(r, size) : stoneIcon(totalStones(p) ? ordered(p)[0].f.id : 'holy', size);
+/** family stones and rarity stones are counted apart everywhere: one mixed total hid which kind was left */
+const famIcon = (p: Profile, size: number) => stoneIcon(totalStones(p) ? ordered(p)[0].f.id : 'holy', size);
+const kindParts = (p: Profile, size: number, short: boolean) => {
+  const nf = totalStones(p), nr = totalRarityStones(p), top = topRarity(p);
+  return [
+    nf ? h('span.st-kind', {}, famIcon(p, size), h('b', {}, short ? `${nf}` : `ตระกูล ${nf}`)) : null,
+    nr && top !== undefined ? h('span.st-kind', { style: `color:${RSTONE_COL[top]}` }, rarityStoneIcon(top, size), h('b', {}, short ? `${nr}` : `ระดับ ${nr}`)) : null,
+  ];
 };
+/** every rarity stone held, by tier ("ตำนาน 1, มหากาพย์ 2") */
+const rarityList = (p: Profile) => [...RSTONE_RARITIES].reverse().filter(r => rarityStonesOf(p, r) > 0).map(r => `${RARITY_TH[r]} ${rarityStonesOf(p, r)}`).join(', ');
+const kindTitle = (p: Profile) => `หินตระกูล ${totalStones(p)} ก้อน • หินระดับ ${totalRarityStones(p)} ก้อน${totalRarityStones(p) ? ` (${rarityList(p)})` : ''} — แตะเพื่อดูทั้งหมด`;
 
-/** the top bar: one compact chip with the total of both kinds, only once the player owns a stone */
+/** the top bar: one chip with the two kinds counted apart, only once the player owns a stone */
 export function stoneChip(host: StoneHost): HTMLElement | null {
-  const p = host.p, nf = totalStones(p), nr = totalRarityStones(p);
-  if (!nf && !nr) return null;
-  return h('button.chip.st-chip', { title: `หินตระกูล ${nf} • หินระดับ ${nr} — แตะเพื่อดูทั้งหมด`, onclick: () => showStones(host) }, leadIcon(p, 20), h('b', {}, nf + nr));
+  const p = host.p;
+  if (!totalStones(p) && !totalRarityStones(p)) return null;
+  return h('button.chip.st-chip', { title: kindTitle(p), onclick: () => showStones(host, 'auto') }, ...kindParts(p, 20, true));
 }
 
 /** the summon tab's entry: a button that opens the stone screen */
 export function stoneButton(host: StoneHost): HTMLElement {
-  const n = totalStones(host.p) + totalRarityStones(host.p);
-  return h('button.st-open' + (n ? '.has' : ''), { title: 'อัญเชิญด้วยหินตระกูล / หินระดับ', onclick: () => showStones(host) },
-    leadIcon(host.p, 18), h('span', {}, `หินพิเศษ ${n}`));
+  const p = host.p, n = totalStones(p) + totalRarityStones(p);
+  return h('button.st-open' + (n ? '.has' : ''), { title: n ? kindTitle(p) : 'อัญเชิญด้วยหินตระกูล / หินระดับ', onclick: () => showStones(host, 'auto') },
+    ...(n ? [h('span', {}, 'หิน'), ...kindParts(p, 18, false)] : [famIcon(p, 18), h('span', {}, 'หินพิเศษ 0')]));
 }
 
 /** the two-way switch at the top of the stone screen */
@@ -93,10 +100,16 @@ const sourcesLine = () => h('div.st-src.dim', {},
   `ได้จาก: ผ่านด่าน ${STONE_TRIAL_STAGE} ของทดสอบประจำตระกูลครั้งแรก (หินตระกูลนั้น) • พิชิตบอสใหญ่แต่ละชั้น (10, 20, 30 …) ครั้งแรก (สุ่มตระกูล) • ชนะบอสใหญ่ซ้ำ มีโอกาส ${Math.round(STONE_BOSS_REPEAT_CHANCE * 100)}%`);
 
 /** the stone screen: two sections, หินตระกูล (18 families) and หินระดับ (5 rarities) */
-export function showStones(host: StoneHost, open?: 'fam' | 'rar') {
-  if (open) section = open;
+export function showStones(host: StoneHost, open?: 'fam' | 'rar' | 'auto') {
+  if (open && open !== 'auto') section = open;
   // first visit: the section the player has stones of (family first)
   section ??= !totalStones(host.p) && totalRarityStones(host.p) ? 'rar' : 'fam';
+  // from the hub buttons: never land on a section that is empty while the other one has stones
+  if (open === 'auto') {
+    const nf = totalStones(host.p), nr = totalRarityStones(host.p);
+    if (section === 'rar' && !nr && nf) section = 'fam';
+    else if (section === 'fam' && !nf && nr) section = 'rar';
+  }
   host.openModal(() => section === 'rar' ? rarityView(host) : familyView(host));
 }
 

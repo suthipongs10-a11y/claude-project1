@@ -9,6 +9,8 @@
 
 /* summon tab entry */
 .fk button.st-open { display: inline-flex; align-items: center; gap: 4px; }
+.fk .st-kind { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.fk .st-chip .st-kind + .st-kind, .fk .st-open .st-kind + .st-kind { margin-left: 5px; padding-left: 5px; border-left: 1px solid #fff3; }
 .fk button.st-open.has { border-color: #b98aff; box-shadow: 0 0 10px #b98aff55; }
 
 .st-box h2 { margin-bottom: 4px; }
