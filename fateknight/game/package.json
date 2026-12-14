@@ -37,6 +37,7 @@
     "audit-range": "vite build --ssr scripts/auditRange.ts --outDir .audit/auditRange --emptyOutDir --logLevel warn && node .audit/auditRange/auditRange.js",
     "audit-meta": "vite build --ssr scripts/auditMeta.ts --outDir .audit/auditMeta --emptyOutDir --logLevel warn && node .audit/auditMeta/auditMeta.js",
     "audit-fit": "vite build --ssr scripts/auditFit.ts --outDir .audit/auditFit --emptyOutDir --logLevel warn && node .audit/auditFit/auditFit.js",
+    "power-study": "vite build --ssr scripts/powerStudy.ts --outDir .audit/powerStudy --emptyOutDir --logLevel warn && node .audit/powerStudy/powerStudy.js",
     "audit-tree": "vite build --ssr scripts/auditTree.ts --outDir .audit/auditTree --emptyOutDir --logLevel warn && node .audit/auditTree/auditTree.js"
   },
   "dependencies": {
