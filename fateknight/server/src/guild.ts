@@ -290,12 +290,18 @@ export function warSettle(db: DB, wid: number, now: number): boolean {
       db.prepare('UPDATE guilds SET war_w = war_w + 1 WHERE id = ?').run(w);
       db.prepare('UPDATE guilds SET war_l = war_l + 1 WHERE id = ?').run(l);
     }
-    // dues: rewards to the current members of each guild that fought; injuries to the owners of the fallen knights
+    // dues: rewards to the members of each guild that fought who were there before the lock; injuries to the owners of the fallen knights
     const due = new Map<string, { gid: number | null; wins: number; holds: number; fought: number; injured: string[] }>();
     d.guilds.forEach((g, gi) => {
       const rec = GW.guildRecord(res, gi);
       if (!rec.fought || !liveGuild(db, g.gid)) return;
-      for (const mem of membersOf(db, g.gid)) due.set(mem.account_id, { gid: g.gid, wins: rec.wins, holds: gid === g.gid ? 1 : 0, fought: 1, injured: [] });
+      // only those who were in the guild when registration closed (or put a team in): joining a winning guild
+      // while the war is on pays nothing
+      const entered = new Set((db.prepare('SELECT account_id FROM guild_war_entries WHERE wid = ? AND guild_id = ?').all(wid, g.gid) as { account_id: string }[]).map(e => e.account_id));
+      for (const mem of membersOf(db, g.gid)) {
+        if (mem.joined_at >= m.lockAt && !entered.has(mem.account_id)) continue;
+        due.set(mem.account_id, { gid: g.gid, wins: rec.wins, holds: gid === g.gid ? 1 : 0, fought: 1, injured: [] });
+      }
     });
     for (const b of res) {
       const add = (g: number, l: number[], fallen: string[][]) => l.forEach((ti, j) => {

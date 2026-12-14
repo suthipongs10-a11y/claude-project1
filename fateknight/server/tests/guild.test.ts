@@ -300,6 +300,10 @@ describe('the castle war', () => {
     w.at(M.startAt + MIN);
     const t2 = await guildWarTick(w.db, w.now, w.verify);
     expect(t2.fought).toBe(2); // the semi-final (one bye) and the final
+    // someone who joins a guild after registration closed gets nothing from this war
+    const late = w.join('latecomer');
+    const g1id = (w.db.prepare('SELECT guild_id FROM guild_members WHERE account_id = ?').get(g1[0].account) as { guild_id: number }).guild_id;
+    w.db.prepare("INSERT INTO guild_members (account_id, guild_id, role, joined_at, power) VALUES (?, ?, 'member', ?, 0)").run(late.account, g1id, w.now);
     expect(t2.settled).toEqual([]);
     expect((await g1[0].cmd('warReplay', { wid: WID, r: 0, i: 0 })).ret.msg ?? '').toMatch(/ยังดู|ไม่พบ/);
     // the end: the castle goes to the bracket winner
@@ -308,6 +312,9 @@ describe('the castle war', () => {
     const t3 = await guildWarTick(w.db, w.now, w.verify);
     expect(t3.settled).toEqual([WID]);
     expect((await guildWarTick(w.db, w.now, w.verify)).settled).toEqual([]); // settled once
+    const dueOf = (acc: string) => w.db.prepare('SELECT 1 FROM guild_war_dues WHERE wid = ? AND account_id = ?').get(WID, acc);
+    expect(dueOf(g1[0].account)).toBeDefined();
+    expect(dueOf(late.account)).toBeUndefined();
     v = (await g1[0].cmd('guildHome')).ret.view!;
     expect(v.paid!.length).toBeGreaterThanOrEqual(1);
     const fin = v.last ?? v.war;
