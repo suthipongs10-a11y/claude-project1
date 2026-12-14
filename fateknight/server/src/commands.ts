@@ -20,6 +20,7 @@ import { TOURNEY_COMMANDS } from './tourney.js';
 import { BRAWL_COMMANDS } from './brawl.js';
 import { COLOSSEUM_COMMANDS } from './colosseum.js';
 import { SWEEP_COMMANDS } from './sweep.js';
+import { LOGIN_COMMANDS } from './login.js';
 import { GUILD_COMMANDS } from './guild.js';
 import { MAIL_COMMANDS } from './mail.js';
 import { MARKET_COMMANDS } from './market.js';
@@ -228,6 +229,8 @@ export const COMMANDS: Record<string, CmdDef> = {
   ...COLOSSEUM_COMMANDS,
   // กวาดชั้น (src/sweep.ts): a whole cleared block, every fight run by the server
   ...SWEEP_COMMANDS,
+  // รางวัลล็อกอินรายวัน (src/login.ts)
+  ...LOGIN_COMMANDS,
   // ภาคี and ศึกชิงปราสาท (src/guild.ts)
   ...GUILD_COMMANDS,
   // กล่องจดหมาย (src/mail.ts)

@@ -77,6 +77,7 @@ import { nodeCheck } from '../game/powerGate';
 import { CHAIN, CHAIN_STOP_TH, chainStop, type ChainStop } from '../game/chain';
 import { farmNote, farmRow, fightCard, sweepRow } from './summaryUi';
 import { guideButton } from './guideUi';
+import { loginButton, maybeAutoLogin } from './loginUi';
 import { boardButton, mountChatDock } from './socialUi';
 import { mailButton, marketButton } from './marketUi';
 import { shopButton } from './shopUi';
@@ -415,6 +416,7 @@ export class App {
     audio.music('hub');
     this.root.classList.remove('hidden');
     this.render();
+    queueMicrotask(() => maybeAutoLogin(this)); // รางวัลล็อกอินรายวัน: once per game day while a claim waits
   }
 
   launchBattle() {
@@ -730,6 +732,7 @@ export class App {
       marketButton(this),
       shopButton(this),
       mailButton(this),
+      loginButton(this),
       onlineBadge(),
       netBadge(this),
       this.audioCtl(),

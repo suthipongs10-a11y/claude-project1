@@ -13,6 +13,7 @@ export * as RS from '../../game/src/game/rarityStones';
 export * as BD from '../../game/src/game/bound';
 export * as AW from '../../game/src/game/awaken';
 export * as SW from '../../game/src/game/sweep';
+export * as LG from '../../game/src/game/login';
 export * as TM from '../../game/src/game/teams';
 export * as GA from '../../game/src/game/arena';
 export * as A from '../../game/src/core/arena';

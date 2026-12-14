@@ -69,7 +69,7 @@ export function idleSprite(sprite: string, size = 96): HTMLElement {
 
 /** small persistent UI settings of the hub features (this device only; never part of the save) */
 const UI_KEY = 'fateknight_hub_ui_v1';
-export interface HubUiPrefs { guideDone?: string[]; guideSkip?: boolean; guideSeen?: boolean; chatOpen?: boolean; blocked?: string[]; chatSeen?: number }
+export interface HubUiPrefs { guideDone?: string[]; guideSkip?: boolean; guideSeen?: boolean; chatOpen?: boolean; blocked?: string[]; chatSeen?: number; loginDay?: number }
 export function uiPrefs(): HubUiPrefs {
   try { return JSON.parse(localStorage.getItem(UI_KEY) || '{}') as HubUiPrefs; } catch { return {}; }
 }

@@ -1,0 +1,51 @@
+/* รางวัลล็อกอินรายวัน (src/ui/loginUi.ts) */
+.lg-box { width: 100%; min-width: min(700px, 84vw); }
+.lg-box h2 { margin: 0 0 2px; }
+.lg-sub { font-size: 12.5px; margin-bottom: 6px; }
+.lg-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
+.lg-prog { flex: 1; min-width: 110px; height: 8px; border-radius: 5px; background: #0a0e1c; border: 1px solid #3a4768; overflow: hidden; }
+.lg-prog i { display: block; height: 100%; background: linear-gradient(90deg, #c79a3e, #f6dc94); }
+.lg-main { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 12px; align-items: start; }
+.lg-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.lg-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 76px; padding: 4px 2px;
+  border: 1px solid #3a4768; border-radius: 7px; background: linear-gradient(#18203c, #0b1024); font-size: 11px; overflow: hidden; }
+.lg-d { font-size: 11px; color: #b9c1d6; line-height: 1; }
+.lg-rw { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 6px; }
+.lg-rw .lg-chip:first-child { flex-basis: 100%; justify-content: center; }
+.lg-chip { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; line-height: 1.1; }
+.lg-chip b { color: #f6dc94; font-weight: 600; }
+.lg-chip.stone { flex-basis: 100%; justify-content: center; }
+.lg-chip.stone b { color: #fff; white-space: nowrap; }
+.lg-cell.done { opacity: .55; border-color: #3d6a48; background: linear-gradient(#142a1c, #0a1610); }
+.lg-tick { position: absolute; top: 1px; right: 4px; color: #6fe08a; font-size: 13px; font-weight: 700; }
+.lg-cell.today { border-color: #f0c860; box-shadow: 0 0 12px #f0c86088, inset 0 0 10px #f0c86033; animation: lgpulse 1.4s ease-in-out infinite; }
+.lg-cell.today .lg-d { color: #f6dc94; font-weight: 700; }
+.lg-cell.future { opacity: .9; }
+.lg-cell.ms { border-color: #c79a3e; background: linear-gradient(#2a2110, #120d05); }
+.lg-cell.ms .lg-d { color: var(--gold); font-weight: 700; }
+.lg-cell.stone { box-shadow: inset 0 0 14px #f0a04055; }
+.lg-cell.ms.done { opacity: .6; }
+@keyframes lgpulse { 50% { box-shadow: 0 0 18px #f0c860cc, inset 0 0 12px #f0c86055; } }
+.lg-side { display: flex; flex-direction: column; gap: 8px; }
+.lg-got { padding: 5px 10px; border: 1px solid #6fe08a88; border-radius: 10px; background: #12301c88; }
+.lg-gotrw, .lg-nextrw { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 3px; }
+.lg-next { font-size: 13px; }
+.fk button.lg-claim { width: 100%; font-size: 17px; }
+.lg-note { font-size: 11.5px; line-height: 1.45; }
+.fk .hub-topbtn.login-btn.has { border-color: #f0c860; box-shadow: 0 0 10px #f0c86088; }
+.hub-topbtn.login-btn .dot { background: #f0c030; color: #2a1a00; box-shadow: 0 0 6px #f0c860; }
+@media (max-width: 640px) and (orientation: portrait) {
+  .lg-main { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  .lg-box { min-width: 0; }
+  .lg-box h2 { font-size: 17px; }
+  .lg-sub { display: none; }
+  .lg-main { grid-template-columns: minmax(0, 1fr) 170px; gap: 8px; }
+  .lg-cell { min-height: 56px; padding: 2px 1px; gap: 2px; }
+  .lg-chip { font-size: 10px; }
+  .lg-d { font-size: 10px; }
+  .lg-note { font-size: 10.5px; }
+  .fk button.lg-claim { min-height: 34px; font-size: 15px; }
+  .lg-bar { margin-bottom: 4px; }
+}

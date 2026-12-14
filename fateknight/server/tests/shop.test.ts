@@ -71,8 +71,8 @@ describe('catalogue', () => {
 describe('migration 19', () => {
   it('the tables exist, the ledger is migration 19 and the reference is unique', async () => {
     const s = await setup();
-    expect(MIGRATIONS.length).toBe(19);
-    expect(s.db.pragma('user_version', { simple: true })).toBe(19);
+    expect(MIGRATIONS.length).toBeGreaterThanOrEqual(19);
+    expect(s.db.pragma('user_version', { simple: true })).toBeGreaterThanOrEqual(19);
     const t = (s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'shop%'").all() as { name: string }[]).map(r => r.name).sort();
     expect(t).toEqual(['shop_entitlements', 'shop_grants', 'shop_orders']);
     const ins = (ref: string | null) => s.db.prepare("INSERT INTO shop_orders (account_id, product_id, price, currency, status, provider, provider_ref, created_at, updated_at) VALUES ('a', 'starter_pack', 49, 'THB', 'created', 'test', ?, 1, 1)").run(ref);

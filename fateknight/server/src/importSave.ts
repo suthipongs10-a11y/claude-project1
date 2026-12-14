@@ -212,6 +212,8 @@ export function checkImport(data: unknown, schema: number): ImportResult {
   q.battle = undefined;
   // the offline arena (rating, log, generated ladder) has nothing the online arena can use: it starts fresh
   if (p.arena) { delete p.arena; out.notes.push('offline arena record not carried over (the online arena starts at 1000)'); }
+  // the daily login calendar is kept by the server (table login_claims): a save's own counter is not carried over
+  delete p.login;
   const oldSeed = p.seed;
   p.seed = newSecretSeed();
   p.rng = freshRng();

@@ -5,6 +5,7 @@
  */
 import type { SweepSave } from './sweep';
 import { farmClean, type FarmSave } from './farm';
+import { loginClean, type LoginSave } from './login';
 import { applySynergies } from '../core/synergy';
 import { emptyBonus, type Bonus, type BattleState, type GearFx, type PartyMember } from '../core/battle';
 import { applyAwakening } from '../core/awakening';
@@ -103,6 +104,8 @@ export interface Profile {
   sweep?: SweepSave;
   /** repeat-farming counter of the 06:00-Thai day (game/farm.ts; created on the first repeat win, so old saves need nothing) */
   farm?: FarmSave;
+  /** รางวัลล็อกอินรายวัน: claims this 28-day cycle and the last claimed game day (game/login.ts; created on the first claim) */
+  login?: LoginSave;
 }
 
 /** the training grounds part of the save (game/training.ts owns the rules) */
@@ -751,6 +754,7 @@ export let retroRarityStoneGrants: number[] = [];
 /** fill fields added after a save was written (boss cores); returns family stones paid retroactively */
 export function migrateProfile(p: Profile): string[] {
   farmClean(p);
+  loginClean(p);
   p.res.bossCore ??= 0;
   if (p.run) p.run.loot.bossCore ??= 0;
   // refine ores and charms (saves from before the refine system)

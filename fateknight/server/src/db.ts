@@ -832,6 +832,20 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (account_id, product_id)
   );
   `,
+  // 20: รางวัลล็อกอินรายวัน (src/login.ts): one row per account and game day claimed. The primary key is the "one claim
+  // per game day" rule itself (a replay, a double tap or a rolled-back profile cannot pay a day twice) and `n` is the
+  // calendar day (1..28) it paid, which the server counts to know how far the account is in the month. Additive only.
+  `
+  CREATE TABLE login_claims (
+    account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    day         INTEGER NOT NULL,        -- arena day (06:00 Thai) the claim was made
+    cycle       INTEGER NOT NULL,        -- the 28-day month it belongs to (core/arena season epoch)
+    n           INTEGER NOT NULL,        -- calendar day paid (1..28)
+    ts          INTEGER NOT NULL,
+    PRIMARY KEY (account_id, day)
+  );
+  CREATE INDEX login_claims_cycle ON login_claims(account_id, cycle);
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {
