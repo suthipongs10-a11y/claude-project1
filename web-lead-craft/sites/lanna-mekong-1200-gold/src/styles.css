@@ -504,6 +504,20 @@ html[data-lang='en'] [data-t]:not([lang='en']) { display: none; }
 }
 .reg-card-cta:hover { background: var(--gold-light); color: var(--forest-deep); }
 #regForm { scroll-margin-top: 96px; }
+/* ---------- about Pua ---------- */
+.pua { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; }
+.pua-card { background: var(--paper); border-radius: var(--r); padding: 26px; box-shadow: var(--shadow-s); border-top: 3px solid var(--gold); }
+.pua-card:first-child { grid-row: span 2; }
+.pua-card h3 { margin: 0 0 10px; }
+.pua-card p { margin: 0 0 12px; font-size: 0.97rem; }
+.pua-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 0.95rem; }
+.pua-card li { position: relative; padding-left: 20px; }
+.pua-card li::before { content: ""; position: absolute; left: 3px; top: 0.72em; width: 7px; height: 7px; transform: rotate(45deg); background: var(--gold); }
+.pua-card li b { color: var(--ink); }
+@media (max-width: 820px) { .pua { grid-template-columns: minmax(0, 1fr); } .pua-card:first-child { grid-row: auto; } }
+.rwgps-qr { flex: none; display: block; width: 116px; padding: 6px; border-radius: var(--r); background: #fff; color: #10180F; line-height: 0; }
+.rwgps-qr svg { display: block; width: 100%; height: auto; }
+@media (max-width: 640px) { .rwgps-qr { width: 132px; margin-inline: auto; } }
 /* the organiser's Ride with GPS route, under the overview map */
 .rwgps {
   display: flex; align-items: center; gap: 18px; margin: 22px 0 6px; padding: 18px 20px;
