@@ -84,7 +84,7 @@ import { boardButton, mountChatDock } from './socialUi';
 import { mailButton, marketButton } from './marketUi';
 import { shopButton } from './shopUi';
 import { summarizeFight, type FightSummary } from '../game/battleSummary';
-import { initIsoUi, isoFromLink, isoResultPanel, isoTrialButton } from './isoUi';
+import { initIsoUi, isoFromLink, isoResultPanel } from './isoUi';
 import { isoTrialBattle } from '../game/isoTrial';
 import { createIsoPvp, ISO_PVP, type IsoMatchInit } from '../core/isoPvp';
 import { isoArenaFightEnded } from './isoArenaUi';
@@ -885,7 +885,6 @@ export class App {
             h('div.gate-go', {},
               h('button.primary.big.plate', { 'data-guide': 'climb', disabled: !ready, onclick: () => guardClimb(this, base, () => this.exec('startRun', { base }, () => startRun(p, base), e => { this.act(e); if (!e) this.showHub(); })) }, `ปีนชั้น ${base + 1}–${top} (${ready} อัศวิน)`),
               h('button.big.plate.chain-btn', { disabled: !ready, onclick: () => chainConfirm(this, base, () => this.startChain(base)) }, 'สู้ต่อเนื่อง'),
-              isoTrialButton(this),
               h('span.dim', {}, `สถิติ: ปีน ${p.stats.runs} ครั้ง • พิชิต ${p.stats.clears} • ล้มทั้งทีม ${p.stats.wipes}`)),
             farmRow(p),
             sweepRow(this, base),

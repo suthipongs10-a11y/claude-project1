@@ -1,3 +1,4 @@
+import { isSpell, spellElement } from './spellElement';
 import Phaser from 'phaser';
 import { audio } from '../audio/sfx';
 import { hpShare, skillOf, type Side, type Unit } from '../core/battle';
@@ -1108,20 +1109,19 @@ export class IsoBattleScene extends Phaser.Scene {
           if (!mine && !big) break;
           this.number(v, e.amount, e.dot || v.side === this.mySide ? 'hurt' : e.crit ? 'crit' : 'white', big, !big, '', !big);
           if (!e.dot && (big || v.side === this.mySide)) this.burst('spark', v.x, v.y - v.h * 0.5, this.tc(v.side), e.crit ? 14 : 9, 140, 0);
-          if (e.crit || e.heavy) audio.play(e.crit ? 'crit' : 'heavy', 0, 0.5);
-          else if (mine && Math.random() < 0.2) audio.play('hit', 0, 0.35);
+          if (mine || big) this.hitSound(e, mine ? 0.8 : 0.5);
           break;
         }
         // PvP: blows on side A in red (your team hurting), on side B in white (yours landing)
         const row = e.dot ? 'hurt' : this.pvp ? (v.side === 'p' ? 'hurt' : e.crit ? 'crit' : 'white') : knight ? 'hurt' : e.crit ? 'crit' : 'white';
         this.number(v, e.amount, row, e.crit || !!e.heavy, !knight && !e.crit && !e.heavy);
         if (!e.dot) this.burst('spark', v.x, v.y - v.h * 0.5, knight ? 0xff6a5a : 0xfff0c0, e.crit ? 14 : 9, 140, 0);
-        if (e.crit || e.heavy) audio.play(e.crit ? 'crit' : 'heavy', 0, 0.5);
-        else if (Math.random() < 0.3) audio.play('hit', 0, 0.35);
+        this.hitSound(e, 0.85);
         break;
       }
       case 'heal': {
         const v = this.views.get(e.unit), u = this.unit(e.unit);
+        if (v && u && e.amount >= u.maxHp * 0.03 && this.loud(e.unit) && !v.cart) this.snd('heal', 0.6, undefined, 160);
         if (v && u && e.amount >= u.maxHp * 0.03 && this.loud(e.unit) && !v.cart) { const [x, y] = this.feet(v); this.vfx.pillar(x, y, COL.heal, 7, 30, 460); this.burst('ring', x, y, COL.heal, 16, 380, 1); }
         if (v && u && v.knight && e.amount >= u.maxHp * 0.03 && (!this.brawl || v.side === this.mySide)) this.number(v, e.amount, 'heal', false, true, '+', this.brawl);
         break;
@@ -1175,6 +1175,7 @@ export class IsoBattleScene extends Phaser.Scene {
       }
       case 'barrier': {
         const v = this.views.get(e.unit);
+        if (v && !v.cart && this.loud(e.unit)) this.snd('barrier', 0.7, undefined, 160);
         if (v && !v.cart && this.loud(e.unit)) { const [x, y] = this.feet(v); this.vfx.shock(x, y - v.h * 0.5, COL.holy, 14, 340); }
         break;
       }
@@ -1188,7 +1189,7 @@ export class IsoBattleScene extends Phaser.Scene {
         if (e.t === 'intercept') { this.say(by, 'icpt', 'รับแทน!', '#7ff3ff'); if (v && v !== by) { const [dx, dy] = this.dirTo(v, by); this.nudge(by, dx * 3, dy * 3, 50, 200); } }
         break;
       }
-      case 'miss': { const v = this.views.get(e.unit); if (v && v.knight && (!this.brawl || v.side === this.mySide)) this.say(v, 'miss', 'หลบ', '#d8e0f0'); break; }
+      case 'miss': { const v = this.views.get(e.unit); if (v && v.knight && (!this.brawl || v.side === this.mySide)) { this.say(v, 'miss', 'หลบ', '#d8e0f0'); this.snd('miss', 0.8, undefined, 120); } break; }
       case 'deathsdoor': { const v = this.views.get(e.unit); if (v) this.say(v, 'dd', 'ประตูมรณะ!', '#ffd060', true); break; }
       case 'undying': { const v = this.views.get(e.unit); if (v) this.say(v, 'ud', 'ไม่ยอมล้ม!', '#ffb0a0', true); break; }
       case 'break': if (e.pct >= 100) { const v = this.views.get(e.unit); if (v) this.say(v, 'brk', 'แตก!', '#fff0a0', true); } break;
@@ -1219,6 +1220,13 @@ export class IsoBattleScene extends Phaser.Scene {
         if (!u || !v) break;
         const sk = skillOf(u, e.skill);
         this.isoWindUp(v, u, e);
+        // a spell sounds like its element when it has one (scenes/spellElement.ts), as in the lane scene
+        const el = sk && isSpell(sk) ? spellElement(u, sk) : undefined;
+        if (this.loud(e.unit) && e.skill !== u.basic) {
+          if (el) this.sndSpell(el, e.ultimate ? 0.8 : 0.7, e.ultimate ? 0.12 : 0);
+          else if (sk?.fx === 'rune') this.snd('magic', 0.6, undefined, 120);
+          else if (sk?.fx === 'holy') this.snd('holy', 0.6, undefined, 120);
+        }
         // a summoner's legend forms over the ultimate's wind-up (scenes/Creatures.ts)
         const lg = e.ultimate ? legendOf(sk) : undefined;
         if (lg && !this.lite(u)) {
@@ -1244,6 +1252,13 @@ export class IsoBattleScene extends Phaser.Scene {
       case 'strike': {
         const u = this.unit(e.unit), sg = this.sigSkill(u, e.skill), sv = this.views.get(e.unit);
         if (u && sv) this.isoStrike(sv, u, e);
+        if (u && sv && this.loud(e.unit)) {
+          // the weapon's own sound: a blade, a bow, fangs, a thrown spell
+          const sk = skillOf(u, e.skill), enemy = this.pvp || this.brawl ? sv.side !== this.mySide : !sv.knight;
+          const vol = enemy ? 0.6 : 0.85;
+          if (sk && !u.melee) { if (sk.fx === 'rune') { const el = spellElement(u, sk); if (el) this.sndSpell(el, vol * 0.8); else this.snd('magic', vol * 0.7, undefined, 110); } else this.snd(sk.fx === 'poison' ? 'poison' : 'bow', vol * 0.8, undefined, 90); }
+          else if (sk) this.snd(sk.fx === 'bite' ? 'bite' : sk.fx === 'heavy' || sk.fx === 'dark' ? 'heavy' : sk.fx === 'poison' ? 'poison' : sk.fx === 'holy' ? 'holy' : sk.fx === 'shield' ? 'barrier' : 'slash', vol, undefined, 80);
+        }
         if (sv?.cr) crStrike(this, sv.cr);
         if (!u || !sg) break;
         if (sg.kind === 'attack' && u.melee) this.sig.travel(u.defId, e.skill, u.id, e.targets, this.lite(u));
@@ -1394,6 +1409,31 @@ export class IsoBattleScene extends Phaser.Scene {
    * Full effects for this event? Everything that touches the player's side (all of a trial / escort, both teams of a
    * duel); in a brawl the other teams' fights keep their light form so forty knights never bury the floor.
    */
+  /**
+   * A battle sound with a per-name gap: ten to forty units trade blows at once here, so the same sound never stacks
+   * on itself (the lane scene needs no gap: five a side). Presentation only.
+   */
+  private sndAt = new Map<string, number>();
+  private snd(name: Parameters<typeof audio.play>[0], vol = 1, variant?: number, gap = 70) {
+    const now = this.time.now;
+    if (now - (this.sndAt.get(name) ?? -1e9) < gap) return;
+    this.sndAt.set(name, now);
+    audio.play(name, 0, vol, variant);
+  }
+  private sndSpell(el: NonNullable<ReturnType<typeof spellElement>>, vol: number, delay = 0) {
+    const now = this.time.now, k = `spell:${el}`;
+    if (now - (this.sndAt.get(k) ?? -1e9) < 120) return;
+    this.sndAt.set(k, now);
+    audio.spell(el, delay, vol);
+  }
+  /** the blow's own sound, as in the lane scene: steel rings on steel, then the hit / crit / ultimate thud */
+  private hitSound(e: { crit?: boolean; heavy?: boolean; absorbed?: number | boolean; skill?: string; source?: string; dot?: unknown }, vol = 1) {
+    if (e.dot) return;
+    const src = e.source ? this.unit(e.source) : undefined, sk = src && e.skill ? skillOf(src, e.skill) : undefined;
+    const steel = !!src && src.melee && !!sk && (sk.fx === 'slash' || sk.fx === 'heavy' || sk.fx === 'shield');
+    if (steel) this.snd('clash', (e.absorbed ? 1 : e.crit ? 0.95 : 0.75) * vol, sk?.ultimate || e.heavy ? 1 : e.crit || e.absorbed ? 0.55 : Math.random() * 0.35, 60);
+    this.snd(sk?.ultimate ? 'boom' : e.crit ? 'crit' : e.heavy ? 'heavy' : 'hit', (sk?.ultimate ? 0.8 : e.heavy ? 0.9 : 0.6) * (steel ? 0.6 : 1) * vol, undefined, e.crit || e.heavy || sk?.ultimate ? 50 : 90);
+  }
   private loud(...ids: (string | undefined)[]) {
     if (!this.brawl) return true;
     return ids.some(id => !!id && this.unit(id)?.side === this.mySide);
