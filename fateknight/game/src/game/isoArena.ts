@@ -165,6 +165,11 @@ function pickOpps(p: Profile, a: IsoSave) {
 export function isoOpponents(p: Profile, refresh: boolean, now: number): IsoRet {
   if (!arenaUnlocked(p)) return no(lockMsg());
   const a = normalize(p, now);
+  if (refresh && a.opps.length) {
+    // a new list is never free here: free lists would let a script draw until the weakest opponents come up
+    if (p.res.gold < ARENA.refresh.gold) return no(`Gold ไม่พอ (ต้องใช้ ${ARENA.refresh.gold})`);
+    p.res.gold -= ARENA.refresh.gold;
+  }
   if (refresh || !a.opps.length) pickOpps(p, a);
   return withView(p, now, { ok: true, opps: a.opps.map(o => oppCard(p, a, o)) });
 }

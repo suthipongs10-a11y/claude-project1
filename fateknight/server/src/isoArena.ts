@@ -193,6 +193,10 @@ export const ISO_COMMANDS: Record<string, CmdDef> = {
   isoOpponents: {
     args: obj({ refresh: bool }), mayNoop: true,
     run: withRow((p, a: { refresh: boolean }, x, c) => {
+      if (a.refresh && JSON.parse(c.r.opps).length > 0) {
+        if (p.res.gold < A.ARENA.refresh.gold) return no(`Gold ไม่พอ (ต้องใช้ ${A.ARENA.refresh.gold})`);
+        p.res.gold -= A.ARENA.refresh.gold;
+      }
       if (a.refresh || JSON.parse(c.r.opps).length === 0) pickOpps(x.db, c.r);
       let opps = (JSON.parse(c.r.opps) as OppRef[]).map(o => oppCard(x.db, c.r, o));
       if (opps.some(o => !o)) { pickOpps(x.db, c.r); opps = (JSON.parse(c.r.opps) as OppRef[]).map(o => oppCard(x.db, c.r, o)); }

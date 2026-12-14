@@ -94,6 +94,15 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
   const early = replay();
   if (early) return early;
 
+  // a stale view is turned away before the slow steps (the re-simulation, a command's `pre`): requests fired in a
+  // burst on one revision must not each cost a battle's worth of CPU. The transaction below checks again.
+  {
+    const cur = loadRow(db, inp.account);
+    if (cur && inp.baseRev !== cur.rev) {
+      signal(db, 'out_of_sync', { account: inp.account, ipHash: inp.ipHash, detail: { cmd: inp.cmd, baseRev: inp.baseRev, rev: cur.rev } });
+      return { status: 409, body: { error: 'out_of_sync', message: 'the profile changed since this view: resync', rev: cur.rev } };
+    }
+  }
   // ---- battle verification (outside the transaction)
   let final: BattleState | undefined;
   let initialJson: string | undefined;

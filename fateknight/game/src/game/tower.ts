@@ -163,7 +163,11 @@ export function startRun(p: Profile, base = 0, chain = false): string | undefine
   if (!members.length) return 'จัดทีมอย่างน้อย 1 คนที่พร้อมรบ';
   const r = rng(p);
   const seed = `${p.seed}-run${p.stats.runs}`;
-  const map = chain ? chainMap(r, base) : genMap(r, p, base);
+  // A run left before its first floor was played comes back with the same map: starting and leaving
+  // over and over must not be a free way to draw maps until a favourite event shows up.
+  const held = p.mapHold && p.mapHold.base === base && p.mapHold.chain === chain ? p.mapHold.map : undefined;
+  const map = held ?? (chain ? chainMap(r, base) : genMap(r, p, base));
+  p.mapHold = { base, chain, map: structuredClone(map) };
   commitRng(p, r);
   p.stats.runs++;
   p.run = { seed, floor: base + 1, base, map, members, loot: emptyLoot(), items: [], log: [], ...(chain ? { chain: true } : {}) };
@@ -543,6 +547,7 @@ export function retreat(p: Profile, useSeal: boolean): string {
 function endRun(p: Profile, how: 'cleared' | 'retreated' | 'wiped') {
   const run = p.run!;
   run.done = how;
+  if (how === 'wiped' || run.floor > (run.base ?? 0) + 1) delete p.mapHold; // something was played: the next run draws a new map
   if (how !== 'wiped') {
     for (const key of Object.keys(run.loot) as (keyof Loot)[]) {
       const map: Record<keyof Loot, keyof Profile['res']> = { gold: 'gold', shards: 'shards', crystals: 'crystals', expCrystals: 'expCrystals', ore: 'ore', fateStones: 'fateStones', bossCore: 'bossCore',

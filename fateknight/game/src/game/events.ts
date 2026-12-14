@@ -608,8 +608,8 @@ export const EVENTS: EventDef[] = [
   { id: 'imperial_courier', title: 'ม้าเร็วจักรวรรดิ', cat: 'jackpot', weight: 2, minFloor: 3,
     text: 'ม้าเร็วของจักรวรรดิล้มลงกลางบันไดหอคอย ผู้ส่งสารบาดเจ็บหนัก ในย่ามมีใบภารกิจประทับตราทองที่ยังไม่มีผู้รับ',
     choices: [
-      { label: 'รับใบภารกิจจักรวรรดิ', preview: 'ใบภารกิจจักรวรรดิ 1 ใบ (ระดับ A–SS) เข้าแฟ้มภารกิจทันที • ทุกคนเสีย HP 5% ระหว่างแบกเขาออกมา',
-        apply: c => { hurtAll(c.run, 0.05); const w = empireFromEvent(c.p, c.run.seed, c.F, questNow()); return w ? `ได้ใบภารกิจจักรวรรดิ "${w.title}" (ระดับ ${w.rank})` : 'ตราประทับแตกเสียแล้ว ใบภารกิจใช้ไม่ได้'; } },
+      { label: 'รับใบภารกิจจักรวรรดิ', preview: 'ใบภารกิจจักรวรรดิ 1 ใบ (ระดับ A–SS) เข้าแฟ้มภารกิจทันที (รับได้วันละ 1 ใบ) • ทุกคนเสีย HP 5% ระหว่างแบกเขาออกมา',
+        apply: c => { hurtAll(c.run, 0.05); const w = empireFromEvent(c.p, c.run.seed, c.F, questNow()); return w ? `ได้ใบภารกิจจักรวรรดิ "${w.title}" (ระดับ ${w.rank})` : 'วันนี้รับใบภารกิจจากม้าเร็วไปแล้ว หรือแฟ้มรับไม่ได้ — ใบนี้ใช้ไม่ได้'; } },
       { label: 'รักษาผู้ส่งสาร', preview: c => `เขาตอบแทน ${G(c, 1)} Gold`, apply: c => { addGold(c, G(c, 1)); return `ผู้ส่งสารมอบถุงเงิน ${G(c, 1)} Gold แล้วควบม้าต่อไป`; } },
     ] },
   { id: 'gold_crow', title: 'อีกาทองคำ', cat: 'jackpot', weight: 3,

@@ -126,7 +126,7 @@ function oppsView(host: IsoArenaHost, v: IsoView): HTMLElement {
   const BAND = { below: 'ต่ำกว่า', near: 'สูสี', above: 'สูงกว่า' } as const;
   return K.h('div.ar-opps', {},
     K.h('div.ar-bar', {}, tickets(p),
-      K.h('button', { disabled: S.busy, onclick: () => call(host, 'isoOpponents', { refresh: true }, () => isoOpponents(p, true, now())) }, '↻ รายชื่อใหม่'),
+      K.h('button', { disabled: S.busy, onclick: () => call(host, 'isoOpponents', { refresh: true }, () => isoOpponents(p, true, now())) }, '↻ รายชื่อใหม่ ', K.amt('gold', ARENA.refresh.gold, 16)),
       K.h('span.dim', {}, `คู่ประลองจากกระดานเดียวกับแบบแถว จับคู่ตามคะแนนลาน • ท้าคนเดิมได้วันละ ${ARENA.pairPerDay} ครั้ง`)),
     v.pending ? K.h('div.panel.dim', {}, 'มีการประลองที่ยังไม่จบ — กลับไปหน้าลานประลองเพื่อดูผล') : null,
     S.opps ? K.h('div.ar-cards', {}, ...S.opps.map(o => K.h(`div.panel.ar-opp.ar-b${o.band}`, { style: `--lc:${LEAGUES[o.league].col}` },

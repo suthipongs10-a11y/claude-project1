@@ -213,6 +213,8 @@ export interface QuestSave {
   merc: MercStats;
   /** big bosses whose first clear already gave an empire writ */
   empireBoss: Record<string, boolean>;
+  /** the day (UTC+7) the tower's imperial courier last handed over a writ: one a day */
+  courierDay?: number;
   /** the quest team sheet (5 slots like the formation) */
   team: (string | null)[];
   battle?: QuestBattleRec;
@@ -912,7 +914,11 @@ export function empireFromBoss(p: Profile, bossId: string, runSeed: string, floo
 }
 /** the tower event 'imperial_courier' (events.ts) */
 export function empireFromEvent(p: Profile, runSeed: string, floor: number, now: number): Writ | undefined {
-  return grantWrit(p, empireWrit(genCtx(p), `event:courier@${runSeed}-${floor}`, now));
+  const q = questSave(p), day = Math.floor((now + 7 * 3_600_000) / 86_400_000);
+  if (q.courierDay === day) return undefined; // one courier writ a day: the event cannot be farmed by hunting for it
+  const w = grantWrit(p, empireWrit(genCtx(p), `event:courier@${runSeed}-${floor}`, now));
+  if (w) q.courierDay = day;
+  return w;
 }
 
 // ------------------------------------------------------------------ tower drops (absolute rank)

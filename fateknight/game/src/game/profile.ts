@@ -84,6 +84,8 @@ export interface Profile {
     /** cumulative counters of normal play (bump; game/quests.ts personal tasks read them) */
     tally?: Record<string, number> };
   run?: RunState;
+  /** the map of a run that was left before anything on it was played: the next run from the same floor gets it again (tower.ts startRun) */
+  mapHold?: { base: number; chain: boolean; map: RunState['map'] };
   /** ลานฝึก: camp sparring + family trials (game/training.ts) */
   train: TrainingState;
   /** หินตระกูล: family id -> stones owned (game/stones.ts) */
