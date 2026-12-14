@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-ea929c6776f6-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `30683f4aea215b6c91d360c5be2dbfecfad003bf1aff3a16fa3b2f7db9d277a4`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `ea929c6776f6`
+- `fateknight-e6479f9c30f7-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `cdd400a2286ef72eb610f0b8d8ff90df1c455138144db9d14617feb82c58f60e`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `e6479f9c30f7`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-ea929c6776f6-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/ea929c6776f6/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-e6479f9c30f7-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/e6479f9c30f7/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"ea929c6776f6"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"e6479f9c30f7"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -74,6 +74,13 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น e6479f9c30f7
+- มีอะไรใหม่: โคลอสเซียมโหมดเอาตัวรอด 5 ด่าน + คะแนนตามบทบาท, มังกรเพลิง/มังกรน้ำแข็ง, รางวัลล็อกอินรายวัน, ร้านค้า (สมุดคำสั่งซื้อ + บัตรรายเดือน + แพ็กเริ่มต้น; ผู้เล่นยังซื้อไม่ได้ ไม่มีการรับเงินจริง), ของผูกบัญชีที่ลงขายในตลาดไม่ได้, ปุ่มหินแยกนับหินตระกูล/หินระดับ
+- **migration 17 → 20** (18 คอลัมน์ใหม่ของโคลอสเซียม, 19 ตารางร้านค้า `shop_orders` `shop_grants` `shop_entitlements`, 20 ตาราง `login_claims`) เพิ่มอย่างเดียว ไม่ลบหรือแก้ของเดิม ซ้อมอัปเดตจากรุ่น `ea929c6776f6` ผ่าน (`migrations applied from 17 to 20`, health ok) — สำรองฐานข้อมูลก่อนตามขั้นตอนปกติ
+- ค่า sim เปลี่ยน (`aa93419e10a2f399`): หน้าเกมรุ่นเก่าที่เปิดค้างจะถูกขอให้รีเฟรช 1 ครั้ง
+- ตัวแปร env ใหม่ (ไม่บังคับ): `SHOP_OPEN` — **ไม่ต้องตั้ง** ค่าเริ่มต้นคือปิดร้านสำหรับผู้เล่น ตัวแปรอื่นไม่เปลี่ยน `SERVER_SECRET` ห้ามแตะ
+- รุ่นก่อนหน้า `ea929c6776f6` ถูกแทนแล้ว
 
 ## รุ่น ea929c6776f6
 - ต่อจาก 3949ec8c1418: ภาพตัวใหม่ `b_new41..60` ขยับเป็นข้อต่อครบ 60 ตัว (เปลี่ยนเฉพาะไฟล์ภาพและ `sprites.json`) ไม่มี migration เพิ่มจากรุ่น 3949ec8c1418
