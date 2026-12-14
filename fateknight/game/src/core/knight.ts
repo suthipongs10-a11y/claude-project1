@@ -72,6 +72,11 @@ const NAMES_B = ['of Veyr', 'the Grey', 'Ashborn', 'Oathkept', 'the Quiet', 'Dus
 export function heroName(classId: string, name: string): string {
   const hero = CLASSES[classId]?.hero;
   if (!hero) return name;
+  // the epithet is the tail of the rolled name. A hero name of several words ("Zhen Wei") must come out the same
+  // however many times a name passes through here, and a name that grew on earlier passes is cut back.
+  const ep = NAMES_B.find(e => name.endsWith(` ${e}`));
+  if (ep) return `${hero} ${ep}`;
+  if (name === hero || name.startsWith(`${hero} `)) return name;
   const i = name.indexOf(' ');
   return i < 0 ? hero : hero + name.slice(i);
 }
