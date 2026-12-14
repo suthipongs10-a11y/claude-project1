@@ -392,7 +392,8 @@ export const ARENA_COMMANDS: Record<string, CmdDef> = {
     }),
   },
   arenaFinish: {
-    args: obj({ id, claim: battleClaim }, ['claim']),
+    // the claim is required: the too-fast signal cannot be skipped by leaving it out
+    args: obj({ id, claim: battleClaim }),
     // the server's own run of the stored match (worker pool, outside the transaction)
     pre: async (x: PreCtx, a: { id: string }): Promise<FinishPre> => {
       const mid = Number(a.id) || 0;
@@ -404,14 +405,14 @@ export const ARENA_COMMANDS: Record<string, CmdDef> = {
       const final = await x.verify(A.createPvp(att, def, m.seed));
       return { id: mid, final, ms: performance.now() - t0 };
     },
-    run: withRow((p, a: { id: string; claim?: Claim }, x, r) => {
+    run: withRow((p, a: { id: string; claim: Claim }, x, r) => {
       const pre = x.pre as FinishPre | undefined;
       const m = x.db.prepare("SELECT * FROM arena_matches WHERE id = ? AND attacker = ? AND status = 'pending'").get(Number(a.id) || 0, x.account) as MatchRow | undefined;
       if (!m || !pre || pre.id !== m.id || !pre.final) return no('ไม่มีการประลองที่รอผลอยู่');
       const server = summarize(pre.final);
-      const diffs = a.claim ? compare(a.claim, server) : [];
+      const diffs = compare(a.claim, server);
       if (diffs.length) x.signal('battle_mismatch', { cmd: 'arenaFinish', match: m.id, diffs, server: { result: server.result, time: server.time } });
-      const tooFast = !!a.claim && x.now - m.started_at < (server.time * 1000) / ARENA_MAX_SPEED;
+      const tooFast = x.now - m.started_at < (server.time * 1000) / ARENA_MAX_SPEED;
       if (tooFast) x.signal('battle_too_fast', { cmd: 'arenaFinish', match: m.id, ms: x.now - m.started_at, gameSeconds: server.time });
       const result = settle(x.db, r, p, m, pre.final, x.now, Math.round(pre.ms ?? 0));
       const note = `arena #${m.id} vs ${m.defender} ${result.won ? 'win' : 'loss'} ${result.end} ${server.time}s ${result.delta >= 0 ? '+' : ''}${result.delta}`

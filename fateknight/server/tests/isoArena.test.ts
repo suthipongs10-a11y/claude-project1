@@ -41,6 +41,7 @@ function world() {
   return { db, join, at: (t: number) => { now = t; }, get now() { return now; } };
 }
 const truth = (m: IP.IsoMatchInit) => summarize(runToEnd(IP.createIsoPvp(m.att, m.def, m.seed)));
+const claimOf = (m: IP.IsoMatchInit) => { const t = truth(m); return { result: t.result, time: t.time, units: t.units }; };
 
 describe('online iso arena', () => {
   it('migration 6 adds its own tables; locked below the arena floor without creating anything', async () => {
@@ -98,7 +99,7 @@ describe('online iso arena', () => {
     const rep = (await a.cmd('isoReplay', { id: m.id })).ret.match!;
     expect(truth(rep)).toEqual(t);
     // a second report of the same fight is refused
-    expect((await a.cmd('isoFinish', { id: m.id })).ok).toBe(false);
+    expect((await a.cmd('isoFinish', { id: m.id, claim: claimOf(m) })).ok).toBe(false);
   }, 60_000);
 
   it('a forged claim changes nothing: the server result stands and the mismatch is signalled', async () => {
@@ -140,7 +141,7 @@ describe('online iso arena', () => {
       expect(s.ok, s.ret.msg).toBe(true);
       w.at(w.now + 2 * MIN);
       // healed between fights so the next one may start
-      const f = await a.cmd('isoFinish', { id: s.ret.match!.id });
+      const f = await a.cmd('isoFinish', { id: s.ret.match!.id, claim: claimOf(s.ret.match!) });
       for (const x of f.ret.result!.injured) await a.cmd('heal', { uuid: x.uuid });
     }
     const v = (await a.cmd('isoHome')).ret.view!;

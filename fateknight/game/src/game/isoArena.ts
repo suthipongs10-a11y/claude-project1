@@ -6,7 +6,8 @@
  * mode it runs in.
  *
  * Unlike the lane arena a fight here writes the attacker's knights: one that went down is injured (never killed),
- * and the wager (arena coins) is taken at the start and paid back doubled on a win.
+ * and the wager (arena coins) is taken at the start and paid back doubled on a win. A fight abandoned (never reported) is a
+ * lost one in every way, injuries included: it is run from its snapshots and seed and the knights it would have hurt are hurt.
  */
 import { applyDelta, ARENA, arenaDay, arenaName, botSnap, dayStart, ladder, leagueIx, ratingDeltas, seasonEnd, seasonOf, snapFaces, softReset, type ArenaSnap, type LadderBot, type OppCard } from '../core/arena';
 import { fieldSimulate } from '../core/field/field';
@@ -98,7 +99,7 @@ function normalize(p: Profile, now: number): IsoSave {
     a.best = leagueNow(p, a);
   }
   if (a.day !== day) { a.day = day; a.fightsToday = 0; a.wagersToday = 0; a.pairs = {}; a.opps = []; }
-  if (a.pending && now - a.pending.t > ARENA.pendingMin * 6e4) settle(p, a, a.pending, undefined);
+  if (a.pending && now - a.pending.t > ARENA.pendingMin * 6e4) abandon(p, a, a.pending);
   return a;
 }
 
@@ -198,8 +199,16 @@ export function isoStart(p: Profile, opp: string, sheet: Sheet, stake: number, n
   return withView(p, now, { ok: true, match: matchOf(p, a, a.pending) });
 }
 
-/** settle the pending fight: `final` = run to its end (undefined = abandoned: a loss, no injuries, the stake lost) */
-function settle(p: Profile, a: IsoSave, m: IsoPending, final: BattleState | undefined): IsoFightResult {
+/** a stale pending fight: the real fight is run from its snapshots and seed (as `isoFinish` runs it); a win there still counts as a loss, only its injuries are used */
+function abandon(p: Profile, a: IsoSave, m: IsoPending): void {
+  const att = resolve(a, m.att), def = resolve(a, m.def);
+  let real: BattleState | undefined;
+  if (att && def) { const s = createIsoPvp(att, def, m.seed); fieldSimulate(s, ISO_PVP.fight.limit + 5); real = s; }
+  settle(p, a, m, undefined, real);
+}
+
+/** settle the pending fight: `final` = run to its end; undefined = abandoned (a loss, the stake lost), with `real` = that fight's real end, whose injuries are applied */
+function settle(p: Profile, a: IsoSave, m: IsoPending, final: BattleState | undefined, real?: BattleState): IsoFightResult {
   const won = !!final && final.result === 'win';
   const d = ratingDeltas(m.ratingA, m.ratingD, won);
   const before = a.rating, lb = leagueNow(p, a);
@@ -209,7 +218,7 @@ function settle(p: Profile, a: IsoSave, m: IsoPending, final: BattleState | unde
   const payout = stakePayout(m.stake, won);
   p.res.arenaCoin = (p.res.arenaCoin ?? 0) + reward.arenaCoin + payout;
   p.res.gold += reward.gold;
-  const injured = final ? applyInjuries(p, attackerFallen(final)) : [];
+  const injured = final || real ? applyInjuries(p, attackerFallen((final ?? real)!)) : [];
   a.pending = undefined;
   a.best = Math.max(a.best, leagueNow(p, a));
   a.log.unshift({ id: m.id, t: m.t, opp: { id: m.opp.id, name: m.opp.name, rating: m.ratingD, league: leagueIx(m.ratingD) }, won, delta: a.rating - before,

@@ -255,13 +255,20 @@ describe('colosseum: the offline flow', () => {
     expect(no.msg).toContain(String(COLOSSEUM.perDay));
     expect(p.res.gold).toBe(gold);
     expect(colosseumHome(p, T0 + 10_000).view!.fightsToday).toBe(COLOSSEUM.perDay);
-    expect(colosseumStart(p, knight, T0 + DAY).ok).toBe(true);
-    // an abandoned fight (never reported) is settled when stale: the fee is gone, no reward, no injury
+    const pend = colosseumStart(p, knight, T0 + DAY).match!;
+    // an abandoned fight (never reported) is settled when stale: the fee is gone, no reward, and the knight is hurt exactly
+    // as the real fight (run from its snapshots and seed, as colosseumFinish runs it) would have hurt it
+    const real = createColosseum(pend);
+    coloSimulate(real, COLOSSEUM.fight.limit + 5);
+    const hurt = coloInjured(real);
     const coin = p.res.arenaCoin, g1 = p.res.gold;
     const log = colosseumLog(p, T0 + 2 * DAY).rows!;
-    expect(log[0]).toMatchObject({ abandoned: true, survived: false, coin: 0, gold: 0 });
+    expect(log[0]).toMatchObject({ abandoned: true, survived: false, coin: 0, gold: 0, injured: hurt.length > 0 });
     expect(p.res.arenaCoin).toBe(coin);
     expect(p.res.gold).toBe(g1);
+    expect(p.roster.filter(k => k.life === 'injured').map(k => k.uuid).sort()).toEqual([...hurt].sort());
+    for (const k of p.roster) k.life = 'healthy';
+    colosseumLog(p, T0 + 2 * DAY + 1000);
     expect(p.roster.every(k => k.life === 'healthy')).toBe(true);
     // hurt knight / wrong knight / a climb in progress / no gold
     const q = player('colo-block');

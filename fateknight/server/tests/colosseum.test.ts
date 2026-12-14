@@ -43,6 +43,7 @@ function world() {
   return { db, join, at: (t: number) => { now = t; }, get now() { return now; } };
 }
 const truth = (m: CO.ColoMatchInit) => summarize(runToEnd(CO.createColosseum(m)));
+const claimOf = (m: CO.ColoMatchInit) => { const t = truth(m); return { result: t.result, time: t.time, units: t.units }; };
 
 describe('online colosseum', () => {
   it('migrations 17 and 18 add its tables and columns; locked below the arena floor without creating anything or charging', async () => {
@@ -128,7 +129,7 @@ describe('online colosseum', () => {
     expect(log[0]).toMatchObject({ id: m.id, survived: r.survived, bossKilled: r.bossKilled, survivors: r.survivors, fee, coin: r.reward.arenaCoin, gold: r.reward.gold, tier: 1, rank: r.rows[0].rank, score: r.rows[0].score, items: r.reward.items });
     const rep = (await a.cmd('colosseumReplay', { id: m.id })).ret.match!;
     expect(truth(rep)).toEqual(t);
-    expect((await a.cmd('colosseumFinish', { id: m.id })).ok).toBe(false);
+    expect((await a.cmd('colosseumFinish', { id: m.id, claim: claimOf(m) })).ok).toBe(false);
     expect(a.prof().res.gold).toBe(p1.res.gold);
   }, 120_000);
 
@@ -170,15 +171,15 @@ describe('online colosseum', () => {
     expect(w.db.prepare('SELECT COUNT(*) n FROM colosseum_matches').get()).toEqual({ n: 0 });
   });
 
-  it(`allows ${CO.COLOSSEUM.perDay} entries a day; a wrong id is refused; a stale fight is abandoned (fee forfeited, nothing paid, no injury); housekeeping`, async () => {
+  it(`allows ${CO.COLOSSEUM.perDay} entries a day; a wrong id is refused; a stale fight is abandoned (fee forfeited, nothing paid); housekeeping`, async () => {
     const w = world();
     const a = w.join('limit');
-    expect((await a.cmd('colosseumFinish', { id: '999' })).ok).toBe(false);
+    expect((await a.cmd('colosseumFinish', { id: '999', claim: { result: 'loss' } })).ok).toBe(false);
     for (let i = 0; i < CO.COLOSSEUM.perDay; i++) {
       const s = await a.cmd('colosseumEnter', { knight: a.knight() });
       expect(s.ok, s.ret.msg).toBe(true);
       w.at(w.now + 3 * MIN);
-      expect((await a.cmd('colosseumFinish', { id: s.ret.match!.id })).ok).toBe(true);
+      expect((await a.cmd('colosseumFinish', { id: s.ret.match!.id, claim: claimOf(s.ret.match!) })).ok).toBe(true);
       edit(w.db, a.account, p => { for (const k of p.roster) if (k.life === 'injured') k.life = 'healthy'; });
     }
     const gold = a.prof().res.gold;
@@ -193,18 +194,19 @@ describe('online colosseum', () => {
     const fee = CO.coloFee(a.prof().stats.highestFloor);
     expect(a.prof().res.gold).toBe(gold - fee);
     w.at(w.now + 864e5);
-    expect(colosseumHousekeeping(w.db, w.now)).toEqual({ abandoned: 1, matches: 0 });
+    expect(colosseumHousekeeping(w.db, w.now)).toMatchObject({ abandoned: 1, matches: 0 });
     const log = (await a.cmd('colosseumLog')).ret.rows!;
     expect(log[0]).toMatchObject({ id: s.ret.match!.id, abandoned: true, survived: false, coin: 0, gold: 0, fee });
     expect(a.prof().res.gold).toBe(gold - fee);
-    expect(a.prof().roster.every(k => k.life === 'healthy')).toBe(true);
+    // its injuries (the real fight's) are tested in tests/abandonInjury.test.ts
     expect((await a.cmd('colosseumReplay', { id: s.ret.match!.id })).ok).toBe(false);
     // a fight reported after the window is refused too (the server settles it as abandoned instead)
     w.at(w.now + 1);
+    edit(w.db, a.account, p => { for (const k of p.roster) k.life = 'healthy'; }); // the abandoned fight above hurt the knight, as the real fight would have
     const late = await a.cmd('colosseumEnter', { knight: a.knight() });
     expect(late.ok).toBe(true);
     w.at(w.now + (A.ARENA.pendingMin + 1) * MIN);
-    expect((await a.cmd('colosseumFinish', { id: late.ret.match!.id })).ok).toBe(false);
+    expect((await a.cmd('colosseumFinish', { id: late.ret.match!.id, claim: claimOf(late.ret.match!) })).ok).toBe(false);
     // old fights are pruned with their gladiators
     w.at(w.now + 40 * 864e5);
     expect(colosseumHousekeeping(w.db, w.now).matches).toBe(CO.COLOSSEUM.perDay + 2);
@@ -229,7 +231,7 @@ describe('online colosseum', () => {
     expect(st.ret.match!.tier).toBe(2);
     expect(a.prof().res.gold).toBe(gold - fee2);
     w.at(w.now + 3 * MIN);
-    const fin = await a.cmd('colosseumFinish', { id: st.ret.match!.id });
+    const fin = await a.cmd('colosseumFinish', { id: st.ret.match!.id, claim: claimOf(st.ret.match!) });
     const r = fin.ret.result!;
     expect(r.tier).toBe(2);
     expect(fin.ret.view!.tierOpen).toBe(r.survived ? 3 : 2);
@@ -243,7 +245,7 @@ describe('online colosseum', () => {
       expect(s.ok, s.ret.msg).toBe(true);
       expect(CO.createColosseum(s.ret.match!).units.some(u => u.side === 'e' && u.defId === boss)).toBe(true);
       w.at(w.now + 3 * MIN);
-      expect((await a.cmd('colosseumFinish', { id: s.ret.match!.id })).ok).toBe(true);
+      expect((await a.cmd('colosseumFinish', { id: s.ret.match!.id, claim: claimOf(s.ret.match!) })).ok).toBe(true);
     }
   }, 240_000);
 

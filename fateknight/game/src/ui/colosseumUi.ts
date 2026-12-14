@@ -8,7 +8,7 @@
  */
 import { ARENA } from '../core/arena';
 import type { BattleState } from '../core/battle';
-import { COLO_ITEMS, COLO_TIERS, COLOSSEUM, bossOf, coloFee, coloReward, type ColoItem, type Items, type ColoLogRow, type ColoMatchInit, type ColoResult, type ColoRet, type ColoView } from '../core/colosseum';
+import { COLO_ITEMS, COLO_TIERS, COLOSSEUM, bossOf, coloFee, coloReward, coloSimulate, createColosseum, type ColoItem, type Items, type ColoLogRow, type ColoMatchInit, type ColoResult, type ColoRet, type ColoView } from '../core/colosseum';
 import { ENEMIES } from '../core/data';
 import { strongestSheet } from '../game/arena';
 import { colosseumFinish, colosseumHome, colosseumLog, colosseumReplay, colosseumStart } from '../game/colosseum';
@@ -112,10 +112,10 @@ function homeView(host: ColosseumHost, v: ColoView): HTMLElement {
       K.h('div.bw-stat', {}, K.h('span', {}, `ด่าน ${S.tier} · ค่าเข้า `, K.amt('gold', fee.toLocaleString('en-US'), 18)), K.h('span', {}, `วันนี้เหลือ `, K.h('b', {}, `${left}/${COLOSSEUM.perDay}`), ' ครั้ง'),
         K.h('span.dim', {}, `รอบใหม่ใน ${fmtLeft(v.dayEndsAt - now())}`))),
     pend ? K.h('div.panel.ar-pend', {},
-      K.h('div', {}, `⚔ ศึกในสนามโคลอสเซียมยังไม่จบ`, K.h('div.dim', {}, `ส่งผลภายใน ${ARENA.pendingMin} นาทีหลังเริ่ม มิฉะนั้นนับว่าสละสิทธิ์ (เสียค่าเข้า ไม่ได้รางวัล)`)),
+      K.h('div', {}, `⚔ ศึกในสนามโคลอสเซียมยังไม่จบ`, K.h('div.dim', {}, `ส่งผลภายใน ${ARENA.pendingMin} นาทีหลังเริ่ม มิฉะนั้นนับว่าสละสิทธิ์ (เสียค่าเข้า ไม่ได้รางวัล และอัศวินบาดเจ็บเท่ากับสู้แพ้)`)),
       K.h('div.row', {},
         K.h('button.primary', { onclick: () => host.launchColosseum(pend, false) }, 'ดูการต่อสู้'),
-        K.h('button', { onclick: () => finish(host, pend.id, undefined) }, 'ข้ามไปดูผล'))) : null,
+        K.h('button', { onclick: () => skipToResult(host, pend) }, 'ข้ามไปดูผล'))) : null,
     K.h('div.panel', {}, K.h('h3', {}, `กติกา${COLOSSEUM.th}`), rules(host, v)),
     K.h('div.co-tiers', {}, ...COLOSSEUM.tiers.map((_, i) => tierCard(host, v, i + 1))),
     pend ? null : knightPanel(host, left, fee));
@@ -158,6 +158,12 @@ function start(host: ColosseumHost, uuid: string) {
 /** the fight scene ended (app.ts): report it (re-run by the server / the offline game) and show the result */
 export function colosseumFightEnded(host: ColosseumHost, m: ColoMatchInit, replay: boolean, s: BattleState) {
   if (replay) { S.mode = 'log'; S.stale = true; host.render(); return; }
+  finish(host, m.id, s);
+}
+/** the skip button: online the fight is run here too (headless, as the offline game runs it) so its report carries a claim like a watched one; the server runs it again either way */
+function skipToResult(host: ColosseumHost, m: ColoMatchInit) {
+  let s: BattleState | undefined;
+  if (host.online) { const f = createColosseum(m); coloSimulate(f, COLOSSEUM.fight.limit + 5); s = f; }
   finish(host, m.id, s);
 }
 function finish(host: ColosseumHost, id: string, s: BattleState | undefined) {
@@ -211,6 +217,6 @@ function logView(host: ColosseumHost): HTMLElement {
       K.h('span.ar-res', {}, r.abandoned ? 'สละสิทธิ์' : r.survived ? (r.bossKilled ? 'รอด • บอสตาย' : 'รอด') : 'ล้ม'),
       K.h('div.ar-who', {}, r.abandoned ? null : K.h('span.dim', {}, `รอด ${r.survivors}/${COLOSSEUM.size} • อันดับ ${r.rank} คะแนน ${r.score}`)),
       K.h('span.dim.ar-when', {}, when(r.t), ` • ค่าเข้า ${r.fee.toLocaleString('en-US')}`, r.gold ? ` • +${r.gold.toLocaleString('en-US')} ทอง` : '', r.coin ? ` • +${r.coin} เหรียญ` : '', itemsLine(r.items) ? ` • ${itemsLine(r.items)}` : '', r.injured ? ' • บาดเจ็บ' : ''),
-      K.h('div.ar-lact', {}, r.abandoned ? K.h('span.dim', {}, 'หมดเวลา') :
+      K.h('div.ar-lact', {}, r.abandoned ? K.h('span.dim', {}, r.injured ? 'ทิ้งศึก — บาดเจ็บเท่าสู้แพ้' : 'หมดเวลา') :
         K.h('button.ar-mini', { onclick: () => call(host, 'colosseumReplay', { id: r.id }, () => colosseumReplay(p, r.id, now()), x => { if (x.ok && x.match) host.launchColosseum(x.match, true); else host.render(); }) }, '▶ ดูย้อนหลัง')))));
 }

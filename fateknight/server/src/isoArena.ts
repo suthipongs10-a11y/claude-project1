@@ -9,6 +9,10 @@
  * defender snapshots + the server's seed) on the worker pool and settles with that: rating, reward, the wager (taken
  * when the fight started, paid back doubled on a win) and the injuries of the attacker's knights that went down. A
  * claim is only compared, for the abuse signals. The defender is a frozen snapshot: its owner's knights are never hurt.
+ *
+ * A fight left pending past ARENA.pendingMin is settled as abandoned: a loss for the rating, the wager lost, nothing paid,
+ * and the attacker's knights the REAL fight hurts are hurt (src/abandon.ts: the server runs the stored fight; a win there is
+ * still paid nothing). Abandoning a fight the client saw it would lose dodges nothing.
  */
 import { randomBytes } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
@@ -19,6 +23,7 @@ import { A, GA, GI, IP } from './shared.js';
 import type { ArenaSnap, BattleState, OppCard, Profile, Sheet } from './shared.js';
 import { arenaRow, getSnap, putSnap, LADDER_SEED, type PlayerRow } from './arena.js';
 import { compare, summarize, type Claim } from './verify.js';
+import { abandonLedger, abandonNote, lateFinal, settleOffline, simulateInline, simulateLate, type LatePre } from './abandon.js';
 
 const { ARENA } = A;
 const { ISO_PVP } = IP;
@@ -57,7 +62,7 @@ function saveIso(db: DB, r: IsoRow, now: number) {
 }
 
 /** the player's row brought up to now (created on first use); the lane arena's row first (name, tickets) */
-function isoRow(db: DB, account: string, p: Profile, now: number): { lane: PlayerRow; r: IsoRow } | undefined {
+function isoRow(db: DB, account: string, p: Profile, now: number, pre?: unknown): { lane: PlayerRow; r: IsoRow } | undefined {
   const lane = arenaRow(db, account, p, now);
   if (!lane) return undefined;
   let r = loadIso(db, account);
@@ -71,8 +76,7 @@ function isoRow(db: DB, account: string, p: Profile, now: number): { lane: Playe
     r.season = season; r.best = A.leagueIx(r.rating); r.opps = '[]';
   }
   if (r.day !== day) { r.day = day; r.fights_today = 0; r.wagers_today = 0; r.opps = '[]'; }
-  const late = db.prepare("SELECT * FROM iso_pvp_matches WHERE attacker = ? AND status = 'pending' AND started_at < ?").all(account, now - ARENA.pendingMin * 6e4) as IsoMatchRow[];
-  for (const m of late) settle(db, r, undefined, m, undefined, now);
+  for (const m of lateRows(db, account, now)) abandonLate(db, r, p, m, now, pre);
   saveIso(db, r, now);
   return { lane, r };
 }
@@ -81,7 +85,11 @@ const leagueNow = (db: DB, r: IsoRow) => A.leagueIx(r.rating, rankOf(db, r.seaso
 const capOf = (db: DB, p: Profile, r: IsoRow) => IP.wagerCap({ league: leagueNow(db, r), highestFloor: p.stats.highestFloor, coins: p.res.arenaCoin ?? 0, wagersToday: r.wagers_today });
 
 // ------------------------------------------------------------------ settling
-export function settle(db: DB, r: IsoRow, p: Profile | undefined, m: IsoMatchRow, final: BattleState | undefined, now: number, verifyMs?: number): IP.IsoFightResult {
+/**
+ * `final` = the fight run to its end (a reported one). `final` undefined = abandoned: a loss, the stake lost, nothing paid,
+ * and with `real` (the stored fight run to its end by the server, whoever won) the attacker's knights it hurt are hurt.
+ */
+export function settle(db: DB, r: IsoRow, p: Profile | undefined, m: IsoMatchRow, final: BattleState | undefined, now: number, verifyMs?: number, real?: BattleState): IP.IsoFightResult {
   const won = !!final && final.result === 'win';
   const d = A.ratingDeltas(m.rating_a, m.rating_d, won);
   const before = r.rating, lb = leagueNow(db, r);
@@ -95,7 +103,7 @@ export function settle(db: DB, r: IsoRow, p: Profile | undefined, m: IsoMatchRow
   const reward = final && p ? IP.isoReward(won, p.stats.highestFloor) : { arenaCoin: 0, gold: 0 };
   const payout = p ? IP.stakePayout(m.stake, won) : 0;
   if (p) { p.res.arenaCoin = (p.res.arenaCoin ?? 0) + reward.arenaCoin + payout; p.res.gold += reward.gold; }
-  const injured = final && p ? GI.applyInjuries(p, IP.attackerFallen(final)) : [];
+  const injured = p && (final || real) ? GI.applyInjuries(p, IP.attackerFallen((final ?? real)!)) : [];
   r.best = Math.max(r.best, leagueNow(db, r));
   db.prepare('UPDATE iso_pvp_matches SET status = ?, won = ?, delta_a = ?, injured = ?, end_kind = ?, ended_at = ?, verify_ms = ? WHERE id = ?')
     .run(final ? 'done' : 'abandoned', won ? 1 : 0, r.rating - before, JSON.stringify(injured.map(x => x.uuid)), final?.pvp?.end ?? 'time', now, verifyMs ?? null, m.id);
@@ -108,6 +116,22 @@ export function settle(db: DB, r: IsoRow, p: Profile | undefined, m: IsoMatchRow
     before, after: r.rating, delta: r.rating - before, leagueBefore: lb, leagueAfter: leagueNow(db, r), reward,
     opp: { name: m.def_name, delta: defDelta }, stake: m.stake, payout, injured,
   };
+}
+
+const lateRows = (db: DB, account: string, now: number) =>
+  db.prepare("SELECT * FROM iso_pvp_matches WHERE attacker = ? AND status = 'pending' AND started_at < ?").all(account, now - ARENA.pendingMin * 6e4) as IsoMatchRow[];
+/** the stored fight, ready to run (undefined when a team snapshot is gone) */
+const fightOf = (db: DB, m: IsoMatchRow): BattleState | undefined => {
+  const att = getSnap(db, m.att_hash), def = getSnap(db, m.def_hash);
+  return att && def ? IP.createIsoPvp(att, def, m.seed) : undefined;
+};
+const hurtOf = (db: DB, id: number) => JSON.parse((db.prepare('SELECT injured FROM iso_pvp_matches WHERE id = ?').get(id) as { injured: string }).injured) as string[];
+
+/** settle a stale fight as abandoned on the player's profile `p`: the real fight's injuries land, once (the row leaves 'pending' in the same transaction) */
+function abandonLate(db: DB, r: IsoRow, p: Profile, m: IsoMatchRow, now: number, pre?: unknown) {
+  const { final: real, ms } = lateFinal(pre, m.id, () => fightOf(db, m));
+  settle(db, r, p, m, undefined, now, Math.round(ms), real);
+  abandonLedger(db, m.attacker, 'isoAbandon', now, abandonNote('iso', m.id, !!real, hurtOf(db, m.id), ms, ` stake=${m.stake}${real ? ` real=${real.result}` : ''}`));
 }
 
 // ------------------------------------------------------------------ views
@@ -168,7 +192,7 @@ function pickOpps(db: DB, r: IsoRow) {
 // ------------------------------------------------------------------ commands
 type Ctx = { lane: PlayerRow; r: IsoRow };
 const withRow = <T>(f: (p: Profile, a: T, x: CmdCtx, c: Ctx) => Outcome) => (p: Profile, a: T, x: CmdCtx): Outcome => {
-  const c = isoRow(x.db, x.account, p, x.now);
+  const c = isoRow(x.db, x.account, p, x.now, x.pre);
   if (!c) return no(lockMsg());
   return f(p, a, x, c);
 };
@@ -177,21 +201,23 @@ const done = (x: CmdCtx, p: Profile, c: Ctx, out: IP.IsoRet, note?: string): Out
   return { ok: true, ret: { ...out, view: view(x.db, p, c.lane, c.r) }, ...(note ? { note } : {}) };
 };
 const sheet5: Check = arr(nullable(id), 5, 5);
-interface FinishPre { id: number; final?: BattleState; ms?: number }
+interface FinishPre extends LatePre { id: number; final?: BattleState; ms?: number }
+/** every command of this mode settles a stale fight first: its real fight is run on the worker pool beforehand */
+const latePre = async (x: PreCtx): Promise<LatePre> => ({ late: await simulateLate(x, lateRows(x.db, x.account, x.now), m => fightOf(x.db, m)) });
 /** client speeds go up to x3 here; a result sooner than this is not a person watching */
 const MAX_SPEED = 4;
 
 export const ISO_COMMANDS: Record<string, CmdDef> = {
   isoHome: {
-    args: none, mayNoop: true,
+    args: none, mayNoop: true, pre: latePre,
     run: (p, _a, x) => {
-      const c = isoRow(x.db, x.account, p, x.now);
+      const c = isoRow(x.db, x.account, p, x.now, x.pre);
       if (!c) return { ok: true, ret: { ok: true, view: GI.lockedIsoView(x.now) } satisfies IP.IsoRet };
       return done(x, p, c, { ok: true });
     },
   },
   isoOpponents: {
-    args: obj({ refresh: bool }), mayNoop: true,
+    args: obj({ refresh: bool }), mayNoop: true, pre: latePre,
     run: withRow((p, a: { refresh: boolean }, x, c) => {
       if (a.refresh && JSON.parse(c.r.opps).length > 0) {
         if (p.res.gold < A.ARENA.refresh.gold) return no(`Gold ไม่พอ (ต้องใช้ ${A.ARENA.refresh.gold})`);
@@ -204,7 +230,7 @@ export const ISO_COMMANDS: Record<string, CmdDef> = {
     }),
   },
   isoStart: {
-    args: obj({ opp: id, sheet: sheet5, stake: int(0, 100_000) }, ['stake']),
+    args: obj({ opp: id, sheet: sheet5, stake: int(0, 100_000) }, ['stake']), pre: latePre,
     run: withRow((p, a: { opp: string; sheet: Sheet; stake?: number }, x, c) => {
       const { db } = x;
       if (p.run) return no('กำลังปีนหอคอยอยู่');
@@ -238,25 +264,27 @@ export const ISO_COMMANDS: Record<string, CmdDef> = {
     }),
   },
   isoFinish: {
-    args: obj({ id, claim: battleClaim }, ['claim']),
+    // the claim is required: the too-fast signal cannot be skipped by leaving it out
+    args: obj({ id, claim: battleClaim }),
     pre: async (x: PreCtx, a: { id: string }): Promise<FinishPre> => {
       const mid = Number(a.id) || 0;
       const m = x.db.prepare("SELECT * FROM iso_pvp_matches WHERE id = ? AND attacker = ? AND status = 'pending'").get(mid, x.account) as IsoMatchRow | undefined;
-      if (!m || x.now - m.started_at > ARENA.pendingMin * 6e4) return { id: mid };
-      const att = getSnap(x.db, m.att_hash), def = getSnap(x.db, m.def_hash);
-      if (!att || !def) return { id: mid };
+      const late = await simulateLate(x, lateRows(x.db, x.account, x.now), l => fightOf(x.db, l));
+      if (!m || x.now - m.started_at > ARENA.pendingMin * 6e4) return { id: mid, late };
+      const fight = fightOf(x.db, m);
+      if (!fight) return { id: mid, late };
       const t0 = performance.now();
-      const final = await x.verify(IP.createIsoPvp(att, def, m.seed));
-      return { id: mid, final, ms: performance.now() - t0 };
+      const final = await x.verify(fight);
+      return { id: mid, final, ms: performance.now() - t0, late };
     },
-    run: withRow((p, a: { id: string; claim?: Claim }, x, c) => {
+    run: withRow((p, a: { id: string; claim: Claim }, x, c) => {
       const pre = x.pre as FinishPre | undefined;
       const m = x.db.prepare("SELECT * FROM iso_pvp_matches WHERE id = ? AND attacker = ? AND status = 'pending'").get(Number(a.id) || 0, x.account) as IsoMatchRow | undefined;
       if (!m || !pre || pre.id !== m.id || !pre.final) return no('ไม่มีการประลองที่รอผลอยู่');
       const server = summarize(pre.final);
-      const diffs = a.claim ? compare(a.claim, server) : [];
+      const diffs = compare(a.claim, server);
       if (diffs.length) x.signal('battle_mismatch', { cmd: 'isoFinish', match: m.id, diffs, server: { result: server.result, time: server.time } });
-      if (a.claim && x.now - m.started_at < (server.time * 1000) / MAX_SPEED) x.signal('battle_too_fast', { cmd: 'isoFinish', match: m.id, ms: x.now - m.started_at, gameSeconds: server.time });
+      if (x.now - m.started_at < (server.time * 1000) / MAX_SPEED) x.signal('battle_too_fast', { cmd: 'isoFinish', match: m.id, ms: x.now - m.started_at, gameSeconds: server.time });
       const result = settle(x.db, c.r, p, m, pre.final, x.now, Math.round(pre.ms ?? 0));
       const note = `iso #${m.id} vs ${m.defender} ${result.won ? 'win' : 'loss'} ${result.end} ${server.time}s ${result.delta >= 0 ? '+' : ''}${result.delta} stake=${m.stake} payout=${result.payout}`
         + ` injured=${result.injured.length} verify=${Math.round(pre.ms ?? 0)}ms${diffs.length ? ` mismatch: ${diffs.join('; ')}` : ''}`;
@@ -264,7 +292,7 @@ export const ISO_COMMANDS: Record<string, CmdDef> = {
     }),
   },
   isoLog: {
-    args: none, mayNoop: true,
+    args: none, mayNoop: true, pre: latePre,
     run: withRow((p, _a, x, c) => {
       const ms = x.db.prepare("SELECT * FROM iso_pvp_matches WHERE attacker = ? AND status != 'pending' ORDER BY started_at DESC LIMIT ?").all(x.account, ISO_PVP.logKeep) as IsoMatchRow[];
       const rows: IP.IsoLogRow[] = ms.map(m => ({ id: String(m.id), t: m.started_at, opp: { id: m.defender, name: m.def_name, rating: m.rating_d, league: A.leagueIx(m.rating_d) },
@@ -273,7 +301,7 @@ export const ISO_COMMANDS: Record<string, CmdDef> = {
     }),
   },
   isoReplay: {
-    args: obj({ id }), mayNoop: true,
+    args: obj({ id }), mayNoop: true, pre: latePre,
     run: withRow((p, a: { id: string }, x, c) => {
       const m = x.db.prepare('SELECT * FROM iso_pvp_matches WHERE id = ? AND attacker = ?').get(Number(a.id) || 0, x.account) as IsoMatchRow | undefined;
       if (!m) return no('ไม่พบบันทึกนี้');
@@ -285,17 +313,30 @@ export const ISO_COMMANDS: Record<string, CmdDef> = {
   },
 };
 
-/** housekeeping (daily backup job): abandoned fights of players who never came back, old finished matches */
-export function isoHousekeeping(db: DB, now: number, keepDays = 35): { abandoned: number; matches: number } {
-  return db.transaction(() => {
-    const late = db.prepare("SELECT * FROM iso_pvp_matches WHERE status = 'pending' AND started_at < ?").all(now - ARENA.pendingMin * 6e4) as IsoMatchRow[];
-    for (const m of late) {
+/**
+ * housekeeping (daily backup job, its own process): abandoned fights of players who never came back (the real fight of each is
+ * run here, outside any transaction, then settled in one short write transaction that also writes the injuries onto the
+ * player's stored profile), old finished matches. `ms` = the time the real fights took, in all.
+ */
+export function isoHousekeeping(db: DB, now: number, keepDays = 35): { abandoned: number; matches: number; injured: number; ms: number } {
+  const late = db.prepare("SELECT * FROM iso_pvp_matches WHERE status = 'pending' AND started_at < ?").all(now - ARENA.pendingMin * 6e4) as IsoMatchRow[];
+  let injured = 0, ms = 0;
+  for (const m of late) {
+    const sim = simulateInline(() => fightOf(db, m));
+    ms += sim.ms;
+    settleOffline(db, m.attacker, now, 'isoAbandon', p => {
+      if (!db.prepare("SELECT 1 FROM iso_pvp_matches WHERE id = ? AND status = 'pending'").get(m.id)) return undefined;
       const r = loadIso(db, m.attacker);
-      if (!r) { db.prepare("UPDATE iso_pvp_matches SET status = 'abandoned', won = 0, ended_at = ? WHERE id = ?").run(now, m.id); continue; }
-      settle(db, r, undefined, m, undefined, now);
+      if (!r) { db.prepare("UPDATE iso_pvp_matches SET status = 'abandoned', won = 0, ended_at = ? WHERE id = ?").run(now, m.id); return abandonNote('iso', m.id, false, [], sim.ms, ' no rating row'); }
+      settle(db, r, p, m, undefined, now, Math.round(sim.ms), sim.final);
       saveIso(db, r, now);
-    }
+      const hurt = hurtOf(db, m.id);
+      injured += hurt.length;
+      return abandonNote('iso', m.id, !!sim.final, hurt, sim.ms, ` stake=${m.stake} housekeeping${p ? '' : ' (no profile)'}`);
+    });
+  }
+  return db.transaction(() => {
     const matches = db.prepare("DELETE FROM iso_pvp_matches WHERE status != 'pending' AND started_at < ?").run(now - keepDays * 864e5).changes;
-    return { abandoned: late.length, matches };
+    return { abandoned: late.length, matches, injured, ms: Math.round(ms) };
   })();
 }

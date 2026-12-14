@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { botSnap, partyOfSnap } from '../src/core/arena';
 import { DT, type PartyMember, type Side } from '../src/core/battle';
-import { brawlReward, brawlTable, createGrandMelee, GRAND_MELEE } from '../src/core/brawl';
+import { brawlInjured, brawlReward, brawlTable, createGrandMelee, GRAND_MELEE } from '../src/core/brawl';
 import { BRAWL, brawlPlaces, brawlSlots, createBrawl } from '../src/core/field/brawl';
 import { brawlOrder, FIELD, fieldSimulate, fieldTick, type FieldEvent, type FieldState } from '../src/core/field/field';
 import { rollKnight } from '../src/core/knight';
@@ -209,12 +209,21 @@ describe('grand melee: rewards and the offline flow', () => {
     expect(no.ok).toBe(false);
     expect(no.msg).toContain(String(GRAND_MELEE.perDay));
     expect(brawlHome(p, T0 + 10_000).view!.fightsToday).toBe(GRAND_MELEE.perDay);
-    expect(brawlStart(p, sheet, 4, T0 + DAY).ok).toBe(true);
-    // an abandoned brawl (never reported) settles as last place with no reward once it is stale
+    const pend = brawlStart(p, sheet, 4, T0 + DAY).match!;
+    // an abandoned brawl (never reported) settles as last place with no reward once it is stale; the knights the real fight
+    // hurts are hurt (the fight is run from its snapshots and seed, as brawlFinish runs it)
+    const real = createGrandMelee(pend);
+    fieldSimulate(real, GRAND_MELEE.fight.limit + 5);
+    const hurt = brawlInjured(real);
+    expect(hurt.length).toBeGreaterThan(0);
     const coin = p.res.arenaCoin;
     const log = brawlLog(p, T0 + 2 * DAY).rows!;
-    expect(log[0]).toMatchObject({ abandoned: true, place: 4, coin: 0 });
+    expect(log[0]).toMatchObject({ abandoned: true, place: 4, coin: 0, injured: hurt.length });
     expect(p.res.arenaCoin).toBe(coin);
+    expect(p.roster.filter(k => k.life === 'injured').map(k => k.uuid).sort()).toEqual([...hurt].sort());
+    // once: healed, the next look at the log does not hurt them again
+    for (const k of p.roster) k.life = 'healthy';
+    brawlLog(p, T0 + 2 * DAY + 1000);
     expect(p.roster.every(k => k.life === 'healthy')).toBe(true);
   }, 120_000);
 

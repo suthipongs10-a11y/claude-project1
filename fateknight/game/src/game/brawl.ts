@@ -5,7 +5,7 @@
  * function returns the BrawlRet shape the server's brawl commands return (server/src/brawl.ts), so ui/brawlUi.ts does not
  * care which mode it runs in.
  *
- * A brawl writes the player's knights: one that went down is injured (never killed, game/isoArena.ts applyInjuries).
+ * A brawl writes the player's knights: one that went down is injured (never killed, game/isoArena.ts applyInjuries); an abandoned one injures the same knights as fighting it would.
  */
 import { ARENA, arenaDay, arenaName, botSnap, dayStart, type ArenaSnap } from '../core/arena';
 import { botAtPower, brawlInjured, brawlResult, brawlSizeOk, brawlTargets, createGrandMelee, GRAND_MELEE, type BrawlKind, type BrawlLogRow,
@@ -54,7 +54,7 @@ function normalize(p: Profile, now: number): BrawlSave {
   const b = brawlSave(p);
   const day = arenaDay(now);
   if (b.day !== day) { b.day = day; b.fightsToday = 0; }
-  if (b.pending && now - b.pending.t > ARENA.pendingMin * 6e4) settle(p, b, b.pending, undefined);
+  if (b.pending && now - b.pending.t > ARENA.pendingMin * 6e4) abandon(p, b, b.pending);
   return b;
 }
 
@@ -122,18 +122,31 @@ export function brawlStart(p: Profile, sheet: Sheet, n: number, now: number): Br
   return withView(p, now, { ok: true, match: matchOf(b, b.pending)! });
 }
 
-/** settle the pending brawl: `final` = run to its end (undefined = abandoned: last place, no reward, no injuries) */
-function settle(p: Profile, b: BrawlSave, m: BrawlPending, final: ReturnType<typeof createGrandMelee> | undefined): BrawlResult | undefined {
+/**
+ * A pending brawl left past ARENA.pendingMin is settled as abandoned: last place, no reward, but the knights the real fight
+ * would have hurt ARE hurt (so abandoning a brawl the player saw coming as a loss dodges nothing). The real fight is run
+ * from its snapshots and seed, the same as `brawlFinish` runs it; only its injury list is used.
+ */
+function abandon(p: Profile, b: BrawlSave, m: BrawlPending): void {
+  const init = matchOf(b, m);
+  let real: ReturnType<typeof createGrandMelee> | undefined;
+  if (init) { real = createGrandMelee(init); fieldSimulate(real, GRAND_MELEE.fight.limit + 5); }
+  settle(p, b, m, undefined, real);
+}
+
+/** settle the pending brawl: `final` = run to its end; undefined = abandoned (last place, no reward), with `real` = that brawl's real end, whose injuries are applied */
+function settle(p: Profile, b: BrawlSave, m: BrawlPending, final: ReturnType<typeof createGrandMelee> | undefined, real?: ReturnType<typeof createGrandMelee>): BrawlResult | undefined {
   let result: BrawlResult | undefined;
+  let hurt = 0;
   if (final) {
     result = brawlResult(m, final, p.stats.highestFloor);
     p.res.arenaCoin = (p.res.arenaCoin ?? 0) + result.reward.arenaCoin;
     p.res.gold += result.reward.gold;
     result.injured = applyInjuries(p, brawlInjured(final));
-  }
+  } else if (real) hurt = applyInjuries(p, brawlInjured(real)).length;
   b.pending = undefined;
   b.log.unshift({ id: m.id, t: m.t, n: m.teams.length, place: result?.place ?? m.teams.length, coin: result?.reward.arenaCoin ?? 0, gold: result?.reward.gold ?? 0,
-    injured: result?.injured.length ?? 0, winner: result ? result.table[0].name : '', seed: m.seed, teams: m.teams, ...(final ? {} : { abandoned: true }) });
+    injured: result?.injured.length ?? hurt, winner: result ? result.table[0].name : '', seed: m.seed, teams: m.teams, ...(final ? {} : { abandoned: true }) });
   b.log = b.log.slice(0, GRAND_MELEE.logKeep);
   const used = new Set<string>();
   for (const e of b.log) for (const t of e.teams) if ('h' in t.ref) used.add(t.ref.h);

@@ -9,8 +9,8 @@
  * kept in `S`; nothing here writes the profile itself.
  */
 import './arena.css';
-import { ARENA, LEAGUES, nextLeague, SHOP, type ArenaView, type BoardRow, type FightResult, type LogRow, type MatchInit, type OppCard, type ShopDef, timeoutText } from '../core/arena';
-import type { BattleState } from '../core/battle';
+import { ARENA, createPvp, LEAGUES, nextLeague, SHOP, type ArenaView, type BoardRow, type FightResult, type LogRow, type MatchInit, type OppCard, type ShopDef, timeoutText } from '../core/arena';
+import { simulate, type BattleState } from '../core/battle';
 import { CLASSES } from '../core/data';
 import {
   arenaBoard, arenaDaily, arenaFinish, arenaHome, arenaLog, arenaOpponents, arenaRename, arenaReplay, arenaSeasonClaim, arenaSetDefence, arenaShop,
@@ -206,7 +206,7 @@ function homeView(host: ArenaHost, v: ArenaView): HTMLElement {
       K.h('div', {}, '⚔ การประลองกับ ', K.h('b', {}, pend.d.name), ' ยังไม่จบ', K.h('div.dim', {}, `ส่งผลภายใน ${ARENA.pendingMin} นาทีหลังเริ่ม มิฉะนั้นนับเป็นแพ้`)),
       K.h('div.row', {},
         K.h('button.primary', { onclick: () => host.launchArena(pend, false) }, 'ดูการต่อสู้'),
-        K.h('button', { onclick: () => finish(host, pend.id, undefined) }, 'ข้ามไปดูผล'))) : null,
+        K.h('button', { onclick: () => skipToResult(host, pend) }, 'ข้ามไปดูผล'))) : null,
     v.seasonClaim ? K.h('div.panel.ar-claim', {},
       leagueBadge(v.seasonClaim.league, 40),
       K.h('div', {}, K.h('b', {}, `รางวัลฤดูกาลที่ ${v.seasonClaim.season}`), K.h('div.dim', {}, `ลีกสูงสุด: ${LEAGUES[v.seasonClaim.league].th}`)),
@@ -317,6 +317,12 @@ function start(host: ArenaHost, o: OppCard | undefined, sheet: Sheet, revenge?: 
 /** the fight scene ended (app.ts): report it (the server / the offline game re-runs it) and show the result */
 export function arenaFightEnded(host: ArenaHost, m: MatchInit, replay: boolean, s: BattleState) {
   if (replay) { setArenaMode('log'); host.render(); return; }
+  finish(host, m.id, s);
+}
+/** the skip button: online the fight is run here too (headless, as the offline game runs it) so its report carries a claim like a watched one; the server runs it again either way */
+function skipToResult(host: ArenaHost, m: MatchInit) {
+  let s: BattleState | undefined;
+  if (host.online) { s = createPvp(m.att, m.def, m.seed); simulate(s, ARENA.fight.limit + 5); }
   finish(host, m.id, s);
 }
 function finish(host: ArenaHost, id: string, s: BattleState | undefined) {

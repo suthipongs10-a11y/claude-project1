@@ -8,7 +8,8 @@
  */
 import { ARENA, LEAGUES, nextLeague, timeoutText, type OppCard } from '../core/arena';
 import type { BattleState } from '../core/battle';
-import { ISO_PVP, type IsoFightResult, type IsoLogRow, type IsoMatchInit, type IsoView } from '../core/isoPvp';
+import { fieldSimulate } from '../core/field/field';
+import { createIsoPvp, ISO_PVP, type IsoFightResult, type IsoLogRow, type IsoMatchInit, type IsoView } from '../core/isoPvp';
 import { cleanSheet, strongestSheet, type Sheet } from '../game/arena';
 import { isoFinish, isoHome, isoLog, isoOpponents, isoReplay, isoSheetBlock, isoStart } from '../game/isoArena';
 import { healCost, knight, type KnightRec, type Profile } from '../game/profile';
@@ -111,10 +112,10 @@ function homeView(host: IsoArenaHost, v: IsoView): HTMLElement {
         K.h('div', {}, K.amt('arenaCoin', (p.res.arenaCoin ?? 0).toLocaleString('en-US'), 18)))),
     pend ? K.h('div.panel.ar-pend', {},
       K.h('div', {}, '⚔ การประลองกับ ', K.h('b', {}, pend.d.name), ' ยังไม่จบ', pend.stake ? ` • เดิมพัน ${pend.stake}` : '',
-        K.h('div.dim', {}, `ส่งผลภายใน ${ARENA.pendingMin} นาทีหลังเริ่ม มิฉะนั้นนับเป็นแพ้`)),
+        K.h('div.dim', {}, `ส่งผลภายใน ${ARENA.pendingMin} นาทีหลังเริ่ม มิฉะนั้นนับเป็นแพ้ และอัศวินที่จะล้มในศึกนี้จะบาดเจ็บเท่ากับสู้จริง (ทิ้งแล้วบาดเจ็บเท่ากับสู้แพ้)`)),
       K.h('div.row', {},
         K.h('button.primary', { onclick: () => host.launchIsoPvp(pend, false) }, 'ดูการต่อสู้'),
-        K.h('button', { onclick: () => finish(host, pend.id, undefined) }, 'ข้ามไปดูผล'))) : null,
+        K.h('button', { onclick: () => skipToResult(host, pend) }, 'ข้ามไปดูผล'))) : null,
     K.h('div.panel', {}, K.h('h3', {}, `กติกา${ISO_PVP.th}`), rules(v)),
     K.h('div.ar-cta', {},
       K.h('button.primary.big.ar-fight', { disabled: !!pend, onclick: () => { setMode('opps'); host.render(); } }, '⚔ ท้าประลองในลาน'),
@@ -208,6 +209,12 @@ export function isoArenaFightEnded(host: IsoArenaHost, m: IsoMatchInit, replay: 
   if (replay) { setMode('log'); host.render(); return; }
   finish(host, m.id, s);
 }
+/** the skip button: online the fight is run here too (headless, as the offline game runs it) so its report carries a claim like a watched one; the server runs it again either way */
+function skipToResult(host: IsoArenaHost, m: IsoMatchInit) {
+  let s: BattleState | undefined;
+  if (host.online) { const f = createIsoPvp(m.att, m.def, m.seed); fieldSimulate(f, ISO_PVP.fight.limit + 5); s = f; }
+  finish(host, m.id, s);
+}
 function finish(host: IsoArenaHost, id: string, s: BattleState | undefined) {
   const p = host.p;
   call(host, 'isoFinish', { id, ...(host.online && s ? { claim: battleClaim(s) } : {}) }, () => isoFinish(p, id, now()), r => {
@@ -255,6 +262,6 @@ function logView(host: IsoArenaHost): HTMLElement {
       K.h('div.ar-who', {}, leagueBadge(r.opp.league, 22), K.h('b', {}, r.opp.name), K.h('span.dim', {}, ` ${r.opp.rating}`)),
       K.h(`span.ar-delta.${r.delta >= 0 ? 'up' : 'down'}`, {}, signed(r.delta)),
       K.h('span.dim.ar-when', {}, when(r.t), r.stake ? ` • เดิมพัน ${r.stake}` : '', r.injured ? ` • บาดเจ็บ ${r.injured}` : ''),
-      K.h('div.ar-lact', {}, r.abandoned ? K.h('span.dim', {}, 'ไม่ได้สู้ (หมดเวลา)') :
+      K.h('div.ar-lact', {}, r.abandoned ? K.h('span.dim', {}, r.injured ? 'ทิ้งศึก — บาดเจ็บเท่าสู้แพ้' : 'ไม่ได้สู้ (หมดเวลา)') :
         K.h('button.ar-mini', { onclick: () => call(host, 'isoReplay', { id: r.id }, () => isoReplay(p, r.id, now()), x => { if (x.ok && x.match) host.launchIsoPvp(x.match, true); else host.render(); }) }, '▶ ดูย้อนหลัง')))));
 }

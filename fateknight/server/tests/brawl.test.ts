@@ -42,6 +42,7 @@ function world() {
   return { db, join, at: (t: number) => { now = t; }, get now() { return now; } };
 }
 const truth = (m: BR.BrawlMatchInit) => summarize(runToEnd(BR.createGrandMelee(m)));
+const claimOf = (m: BR.BrawlMatchInit) => { const t = truth(m); return { result: t.result, time: t.time, units: t.units }; };
 
 describe('online grand melee', () => {
   it('migration 8 adds its own tables; locked below the arena floor without creating anything', async () => {
@@ -102,7 +103,7 @@ describe('online grand melee', () => {
     expect(log[0]).toMatchObject({ id: m.id, n: 6, place: r.place, coin: r.reward.arenaCoin, injured: r.injured.length });
     const rep = (await a.cmd('brawlReplay', { id: m.id })).ret.match!;
     expect(truth(rep)).toEqual(t);
-    expect((await a.cmd('brawlFinish', { id: m.id })).ok).toBe(false);
+    expect((await a.cmd('brawlFinish', { id: m.id, claim: claimOf(m) })).ok).toBe(false);
   }, 120_000);
 
   it('a tampered claim changes nothing: the server placing stands and the mismatch is signalled; too fast is signalled', async () => {
@@ -123,15 +124,15 @@ describe('online grand melee', () => {
     expect(signalsOf(w.db, a.account, 'battle_too_fast')).toHaveLength(1);
   }, 60_000);
 
-  it(`allows ${BR.GRAND_MELEE.perDay} brawls a day; a wrong id is refused; a stale one is abandoned (last place, nothing paid); housekeeping`, async () => {
+  it(`allows ${BR.GRAND_MELEE.perDay} brawls a day; a wrong id is refused; a stale one is abandoned (last place, nothing paid, the real fight's injuries); housekeeping`, async () => {
     const w = world();
     const a = w.join('limit');
-    expect((await a.cmd('brawlFinish', { id: '999' })).ok).toBe(false);
+    expect((await a.cmd('brawlFinish', { id: '999', claim: { result: 'loss' } })).ok).toBe(false);
     for (let i = 0; i < BR.GRAND_MELEE.perDay; i++) {
       const s = await a.cmd('brawlStart', { sheet: a.sheet(), n: 4 });
       expect(s.ok, s.ret.msg).toBe(true);
       w.at(w.now + 3 * MIN);
-      expect((await a.cmd('brawlFinish', { id: s.ret.match!.id })).ok).toBe(true);
+      expect((await a.cmd('brawlFinish', { id: s.ret.match!.id, claim: claimOf(s.ret.match!) })).ok).toBe(true);
       edit(w.db, a.account, p => { for (const k of p.roster) if (k.life === 'injured') k.life = 'healthy'; });
     }
     const no = await a.cmd('brawlStart', { sheet: a.sheet(), n: 4 });
@@ -144,7 +145,7 @@ describe('online grand melee', () => {
     expect(s.ret.match!.teams).toHaveLength(8);
     const coin = a.prof().res.arenaCoin;
     w.at(w.now + 864e5);
-    expect(brawlHousekeeping(w.db, w.now)).toEqual({ abandoned: 1, matches: 0 });
+    expect(brawlHousekeeping(w.db, w.now)).toMatchObject({ abandoned: 1, matches: 0 }); // its injuries: tests/abandonInjury.test.ts
     const log = (await a.cmd('brawlLog')).ret.rows!;
     expect(log[0]).toMatchObject({ id: s.ret.match!.id, abandoned: true, place: 8, coin: 0 });
     expect(a.prof().res.arenaCoin).toBe(coin);

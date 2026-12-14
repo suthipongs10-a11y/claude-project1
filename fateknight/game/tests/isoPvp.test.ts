@@ -252,18 +252,49 @@ describe('iso PvP: the offline form', () => {
     expect(p.res.arenaCoin).toBe(0);
   }, 60_000);
 
-  it('an abandoned fight is a loss: the stake is lost, nobody is injured', () => {
+  it('an abandoned fight is a loss: the stake is lost, and the knights the real fight hurts are hurt', () => {
     const { p, sheet } = player('off-6');
     isoHome(p, T0);
     const opps = isoOpponents(p, false, T0).opps!;
     const coins = p.res.arenaCoin;
-    isoStart(p, opps[1].id, sheet, 10, T0);
+    const m = isoStart(p, opps[1].id, sheet, 10, T0).match!;
+    const real = createIsoPvp(m.att, m.def, m.seed);
+    fieldSimulate(real, ISO_PVP.fight.limit + 5);
+    const hurt = attackerFallen(real);
     isoHome(p, T0 + (ARENA.pendingMin + 1) * MIN);
     const a = isoSave(p);
     expect(a.pending).toBeUndefined();
-    expect(a.log[0]).toMatchObject({ abandoned: true, won: false, stake: 10, injured: 0 });
+    expect(a.log[0]).toMatchObject({ abandoned: true, won: false, stake: 10, injured: hurt.length });
     expect(p.res.arenaCoin).toBe(coins - 10);
+    expect(p.roster.filter(k => k.life === 'injured').map(k => k.uuid).sort()).toEqual([...hurt].sort());
+    // once: healed, the next look does not hurt them again
+    for (const k of p.roster) k.life = 'healthy';
+    isoHome(p, T0 + (ARENA.pendingMin + 2) * MIN);
     expect(p.roster.every(k => k.life === 'healthy')).toBe(true);
+  });
+
+  it('an abandoned fight the real run would have WON pays nothing (no reward, no payout) and counts as a loss, but its injuries land', () => {
+    const { p, sheet } = player('off-win');
+    isoHome(p, T0);
+    const opps = isoOpponents(p, false, T0).opps!;
+    let found = false;
+    for (let i = 0; i < opps.length && !found; i++) {
+      const coins = p.res.arenaCoin, gold = p.res.gold, rating = isoSave(p).rating;
+      const m = isoStart(p, opps[i].id, sheet, 10, T0 + i * 1000).match!;
+      const real = createIsoPvp(m.att, m.def, m.seed);
+      fieldSimulate(real, ISO_PVP.fight.limit + 5);
+      if (real.result !== 'win') { isoFinish(p, m.id, T0 + i * 1000 + 500); for (const k of p.roster) k.life = 'healthy'; continue; }
+      found = true;
+      const hurt = attackerFallen(real);
+      isoHome(p, T0 + i * 1000 + (ARENA.pendingMin + 1) * MIN);
+      const a = isoSave(p);
+      expect(a.log[0]).toMatchObject({ abandoned: true, won: false, stake: 10, injured: hurt.length });
+      expect(p.res.arenaCoin).toBe(coins - 10);
+      expect(p.res.gold).toBe(gold);
+      expect(a.rating).toBeLessThan(rating);
+      expect(p.roster.filter(k => k.life === 'injured').map(k => k.uuid).sort()).toEqual([...hurt].sort());
+    }
+    expect(found).toBe(true);
   });
 
   it('keeps its own rating and leaves the lane arena save alone, sharing only tickets', () => {

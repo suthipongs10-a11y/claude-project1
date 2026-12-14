@@ -12,6 +12,10 @@
  * the server's seed) on the worker pool and settles with that: the placing, its reward and the injuries of the
  * player's knights that went down. A claim is only compared, for the abuse signals. The other teams are frozen
  * snapshots: their owners' knights are never hurt.
+ *
+ * A brawl left pending past ARENA.pendingMin is settled as abandoned: last place, nothing paid, the ticket spent, but the
+ * knights the REAL fight hurts are hurt (src/abandon.ts: the server runs the stored brawl; abandoning one the client saw
+ * it would lose dodges nothing).
  */
 import { randomBytes } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
@@ -22,6 +26,7 @@ import { A, BR, GA, GB, GI, RNG } from './shared.js';
 import type { ArenaSnap, BattleState, Profile, Sheet } from './shared.js';
 import { arenaRow, getSnap, putSnap, LADDER_SEED, type PlayerRow } from './arena.js';
 import { compare, summarize, type Claim } from './verify.js';
+import { abandonLedger, abandonNote, lateFinal, settleOffline, simulateInline, simulateLate, type LatePre } from './abandon.js';
 
 const { ARENA } = A;
 const { GRAND_MELEE } = BR;
@@ -53,27 +58,45 @@ function matchInit(db: DB, m: BrawlMatchRow, replay = false): BR.BrawlMatchInit 
 }
 
 // ------------------------------------------------------------------ settling
-export function settle(db: DB, p: Profile | undefined, m: BrawlMatchRow, final: BattleState | undefined, now: number, verifyMs?: number): BR.BrawlResult | undefined {
+/**
+ * `final` = the brawl run to its end (a reported one): placing, reward, injuries. `final` undefined = abandoned: last place,
+ * nothing paid, and with `real` (the stored brawl run to its end by the server) the knights it hurt are hurt.
+ */
+export function settle(db: DB, p: Profile | undefined, m: BrawlMatchRow, final: BattleState | undefined, now: number, verifyMs?: number, real?: BattleState): BR.BrawlResult | undefined {
   let result: BR.BrawlResult | undefined;
+  let hurt: string[] = [];
   if (final && p) {
     const teams = teamsOf(db, m.id);
     result = BR.brawlResult({ teams }, final as never, p.stats.highestFloor);
     p.res.arenaCoin = (p.res.arenaCoin ?? 0) + result.reward.arenaCoin;
     p.res.gold += result.reward.gold;
     result.injured = GI.applyInjuries(p, BR.brawlInjured(final));
-  }
+    hurt = result.injured.map(x => x.uuid);
+  } else if (!final && real && p) hurt = GI.applyInjuries(p, BR.brawlInjured(real)).map(x => x.uuid);
   db.prepare('UPDATE brawl_matches SET status = ?, place = ?, coin = ?, gold = ?, injured = ?, end_kind = ?, winner = ?, ended_at = ?, verify_ms = ? WHERE id = ?')
-    .run(result ? 'done' : 'abandoned', result?.place ?? m.n, result?.reward.arenaCoin ?? 0, result?.reward.gold ?? 0, JSON.stringify((result?.injured ?? []).map(x => x.uuid)),
+    .run(result ? 'done' : 'abandoned', result?.place ?? m.n, result?.reward.arenaCoin ?? 0, result?.reward.gold ?? 0, JSON.stringify(hurt),
       result?.end ?? null, result?.table[0].name ?? null, now, verifyMs ?? null, m.id);
   return result;
 }
 
+const lateRows = (db: DB, account: string, now: number) =>
+  db.prepare("SELECT * FROM brawl_matches WHERE account_id = ? AND status = 'pending' AND started_at < ?").all(account, now - ARENA.pendingMin * 6e4) as BrawlMatchRow[];
+/** the stored brawl, ready to run (undefined when a team snapshot is gone) */
+const fightOf = (db: DB, m: BrawlMatchRow): BattleState | undefined => { const init = matchInit(db, m); return init ? BR.createGrandMelee(init) : undefined; };
+
+/** settle a stale brawl as abandoned on the player's profile `p`: the real fight's injuries land, once (the row leaves 'pending' in the same transaction) */
+function abandonLate(db: DB, p: Profile, m: BrawlMatchRow, now: number, pre?: unknown) {
+  const { final: real, ms } = lateFinal(pre, m.id, () => fightOf(db, m));
+  settle(db, p, m, undefined, now, Math.round(ms), real);
+  const hurt = JSON.parse((db.prepare('SELECT injured FROM brawl_matches WHERE id = ?').get(m.id) as { injured: string }).injured) as string[];
+  abandonLedger(db, m.account_id, 'brawlAbandon', now, abandonNote('brawl', m.id, !!real, hurt, ms, ` n=${m.n}`));
+}
+
 /** the player's row brought up to now (the arena's first: name, tickets); late pending brawls settled as abandoned */
-function brawlRow(db: DB, account: string, p: Profile, now: number): PlayerRow | undefined {
+function brawlRow(db: DB, account: string, p: Profile, now: number, pre?: unknown): PlayerRow | undefined {
   const lane = arenaRow(db, account, p, now);
   if (!lane) return undefined;
-  const late = db.prepare("SELECT * FROM brawl_matches WHERE account_id = ? AND status = 'pending' AND started_at < ?").all(account, now - ARENA.pendingMin * 6e4) as BrawlMatchRow[];
-  for (const m of late) settle(db, undefined, m, undefined, now);
+  for (const m of lateRows(db, account, now)) abandonLate(db, p, m, now, pre);
   return lane;
 }
 
@@ -105,27 +128,29 @@ function people(db: DB, account: string, power: number, max: number): { account:
 
 // ------------------------------------------------------------------ commands
 const withRow = <T>(f: (p: Profile, a: T, x: CmdCtx, lane: PlayerRow) => Outcome) => (p: Profile, a: T, x: CmdCtx): Outcome => {
-  const lane = brawlRow(x.db, x.account, p, x.now);
+  const lane = brawlRow(x.db, x.account, p, x.now, x.pre);
   if (!lane) return no(GB.brawlLockMsg());
   return f(p, a, x, lane);
 };
 const done = (x: CmdCtx, lane: PlayerRow, out: BR.BrawlRet, note?: string): Outcome => ({ ok: true, ret: { ...out, view: view(x.db, lane, x.now) }, ...(note ? { note } : {}) });
 const sheet5: Check = arr(nullable(id), 5, 5);
-interface FinishPre { id: number; final?: BattleState; ms?: number }
+interface FinishPre extends LatePre { id: number; final?: BattleState; ms?: number }
+/** every command of this mode settles a stale brawl first: its real fight is run on the worker pool beforehand */
+const latePre = async (x: PreCtx): Promise<LatePre> => ({ late: await simulateLate(x, lateRows(x.db, x.account, x.now), m => fightOf(x.db, m)) });
 /** client speeds go up to x3; a result sooner than this is not a person watching */
 const MAX_SPEED = 4;
 
 export const BRAWL_COMMANDS: Record<string, CmdDef> = {
   brawlHome: {
-    args: none, mayNoop: true,
+    args: none, mayNoop: true, pre: latePre,
     run: (p, _a, x) => {
-      const lane = brawlRow(x.db, x.account, p, x.now);
+      const lane = brawlRow(x.db, x.account, p, x.now, x.pre);
       if (!lane) return { ok: true, ret: { ok: true, view: GB.lockedBrawlView(x.now) } satisfies BR.BrawlRet };
       return done(x, lane, { ok: true });
     },
   },
   brawlStart: {
-    args: obj({ sheet: sheet5, n: oneOf(...GRAND_MELEE.sizes) }),
+    args: obj({ sheet: sheet5, n: oneOf(...GRAND_MELEE.sizes) }), pre: latePre,
     run: withRow((p, a: { sheet: Sheet; n: number }, x, lane) => {
       const { db } = x;
       const day = A.arenaDay(x.now);
@@ -152,25 +177,27 @@ export const BRAWL_COMMANDS: Record<string, CmdDef> = {
     }),
   },
   brawlFinish: {
-    args: obj({ id, claim: battleClaim }, ['claim']),
+    // the claim is required: the too-fast signal cannot be skipped by leaving it out
+    args: obj({ id, claim: battleClaim }),
     pre: async (x: PreCtx, a: { id: string }): Promise<FinishPre> => {
       const mid = Number(a.id) || 0;
       const m = x.db.prepare("SELECT * FROM brawl_matches WHERE id = ? AND account_id = ? AND status = 'pending'").get(mid, x.account) as BrawlMatchRow | undefined;
-      if (!m || x.now - m.started_at > ARENA.pendingMin * 6e4) return { id: mid };
-      const init = matchInit(x.db, m);
-      if (!init) return { id: mid };
+      const late = await simulateLate(x, lateRows(x.db, x.account, x.now), l => fightOf(x.db, l));
+      if (!m || x.now - m.started_at > ARENA.pendingMin * 6e4) return { id: mid, late };
+      const fight = fightOf(x.db, m);
+      if (!fight) return { id: mid, late };
       const t0 = performance.now();
-      const final = await x.verify(BR.createGrandMelee(init));
-      return { id: mid, final, ms: performance.now() - t0 };
+      const final = await x.verify(fight);
+      return { id: mid, final, ms: performance.now() - t0, late };
     },
-    run: withRow((p, a: { id: string; claim?: Claim }, x, lane) => {
+    run: withRow((p, a: { id: string; claim: Claim }, x, lane) => {
       const pre = x.pre as FinishPre | undefined;
       const m = x.db.prepare("SELECT * FROM brawl_matches WHERE id = ? AND account_id = ? AND status = 'pending'").get(Number(a.id) || 0, x.account) as BrawlMatchRow | undefined;
       if (!m || !pre || pre.id !== m.id || !pre.final) return no('ไม่มีศึกตะลุมบอนที่รอผลอยู่');
       const server = summarize(pre.final);
-      const diffs = a.claim ? compare(a.claim, server) : [];
+      const diffs = compare(a.claim, server);
       if (diffs.length) x.signal('battle_mismatch', { cmd: 'brawlFinish', match: m.id, diffs, server: { result: server.result, time: server.time } });
-      if (a.claim && x.now - m.started_at < (server.time * 1000) / MAX_SPEED) x.signal('battle_too_fast', { cmd: 'brawlFinish', match: m.id, ms: x.now - m.started_at, gameSeconds: server.time });
+      if (x.now - m.started_at < (server.time * 1000) / MAX_SPEED) x.signal('battle_too_fast', { cmd: 'brawlFinish', match: m.id, ms: x.now - m.started_at, gameSeconds: server.time });
       const result = settle(x.db, p, m, pre.final, x.now, Math.round(pre.ms ?? 0))!;
       const note = `brawl #${m.id} n=${m.n} place=${result.place} ${result.end} ${server.time}s coin=${result.reward.arenaCoin} gold=${result.reward.gold}`
         + ` injured=${result.injured.length} verify=${Math.round(pre.ms ?? 0)}ms${diffs.length ? ` mismatch: ${diffs.join('; ')}` : ''}`;
@@ -178,7 +205,7 @@ export const BRAWL_COMMANDS: Record<string, CmdDef> = {
     }),
   },
   brawlLog: {
-    args: none, mayNoop: true,
+    args: none, mayNoop: true, pre: latePre,
     run: withRow((_p, _a, x, lane) => {
       const ms = x.db.prepare("SELECT * FROM brawl_matches WHERE account_id = ? AND status != 'pending' ORDER BY started_at DESC, id DESC LIMIT ?").all(x.account, GRAND_MELEE.logKeep) as BrawlMatchRow[];
       const rows: BR.BrawlLogRow[] = ms.map(m => ({ id: String(m.id), t: m.started_at, n: m.n, place: m.place ?? m.n, coin: m.coin ?? 0, gold: m.gold ?? 0,
@@ -187,7 +214,7 @@ export const BRAWL_COMMANDS: Record<string, CmdDef> = {
     }),
   },
   brawlReplay: {
-    args: obj({ id }), mayNoop: true,
+    args: obj({ id }), mayNoop: true, pre: latePre,
     run: withRow((_p, a: { id: string }, x, lane) => {
       const m = x.db.prepare('SELECT * FROM brawl_matches WHERE id = ? AND account_id = ?').get(Number(a.id) || 0, x.account) as BrawlMatchRow | undefined;
       if (!m) return no('ไม่พบบันทึกนี้');
@@ -199,14 +226,29 @@ export const BRAWL_COMMANDS: Record<string, CmdDef> = {
   },
 };
 
-/** housekeeping (daily backup job): abandoned brawls of players who never came back, old finished brawls */
-export function brawlHousekeeping(db: DB, now: number, keepDays = 35): { abandoned: number; matches: number } {
+/**
+ * housekeeping (daily backup job, its own process): abandoned brawls of players who never came back (the real fight of each
+ * is run here, outside any transaction, then settled in one short write transaction that also writes the injuries onto the
+ * player's stored profile), old finished brawls. `ms` = the time the real fights took, in all.
+ */
+export function brawlHousekeeping(db: DB, now: number, keepDays = 35): { abandoned: number; matches: number; injured: number; ms: number } {
+  const late = db.prepare("SELECT * FROM brawl_matches WHERE status = 'pending' AND started_at < ?").all(now - ARENA.pendingMin * 6e4) as BrawlMatchRow[];
+  let injured = 0, ms = 0;
+  for (const m of late) {
+    const sim = simulateInline(() => fightOf(db, m));
+    ms += sim.ms;
+    settleOffline(db, m.account_id, now, 'brawlAbandon', p => {
+      if (!db.prepare("SELECT 1 FROM brawl_matches WHERE id = ? AND status = 'pending'").get(m.id)) return undefined;
+      settle(db, p, m, undefined, now, Math.round(sim.ms), sim.final);
+      const hurt = JSON.parse((db.prepare('SELECT injured FROM brawl_matches WHERE id = ?').get(m.id) as { injured: string }).injured) as string[];
+      injured += hurt.length;
+      return abandonNote('brawl', m.id, !!sim.final, hurt, sim.ms, ` n=${m.n} housekeeping${p ? '' : ' (no profile)'}`);
+    });
+  }
   return db.transaction(() => {
-    const late = db.prepare("SELECT * FROM brawl_matches WHERE status = 'pending' AND started_at < ?").all(now - ARENA.pendingMin * 6e4) as BrawlMatchRow[];
-    for (const m of late) settle(db, undefined, m, undefined, now);
     const old = "SELECT id FROM brawl_matches WHERE status != 'pending' AND started_at < ?";
     db.prepare(`DELETE FROM brawl_teams WHERE match_id IN (${old})`).run(now - keepDays * 864e5);
     const matches = db.prepare("DELETE FROM brawl_matches WHERE status != 'pending' AND started_at < ?").run(now - keepDays * 864e5).changes;
-    return { abandoned: late.length, matches };
+    return { abandoned: late.length, matches, injured, ms: Math.round(ms) };
   })();
 }

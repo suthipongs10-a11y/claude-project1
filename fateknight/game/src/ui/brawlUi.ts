@@ -8,7 +8,8 @@
  */
 import { ARENA } from '../core/arena';
 import type { BattleState } from '../core/battle';
-import { brawlReward, GRAND_MELEE, type BrawlLogRow, type BrawlMatchInit, type BrawlResult, type BrawlView } from '../core/brawl';
+import { fieldSimulate } from '../core/field/field';
+import { brawlReward, createGrandMelee, GRAND_MELEE, type BrawlLogRow, type BrawlMatchInit, type BrawlResult, type BrawlView } from '../core/brawl';
 import { cleanSheet, strongestSheet, type Sheet } from '../game/arena';
 import { brawlFinish, brawlHome, brawlLog, brawlReplay, brawlStart } from '../game/brawl';
 import { isoSheetBlock } from '../game/isoArena';
@@ -96,10 +97,10 @@ function homeView(host: BrawlHost, v: BrawlView): HTMLElement {
       K.h('div.bw-stat', {}, tickets(p), K.h('span', {}, `วันนี้เหลือ `, K.h('b', {}, `${left}/${GRAND_MELEE.perDay}`), ' ศึก'),
         K.h('span.dim', {}, `รอบใหม่ใน ${fmtLeft(v.dayEndsAt - now())}`))),
     pend ? K.h('div.panel.ar-pend', {},
-      K.h('div', {}, `⚔ ศึกตะลุมบอน ${pend.teams.length} ทีมยังไม่จบ`, K.h('div.dim', {}, `ส่งผลภายใน ${ARENA.pendingMin} นาทีหลังเริ่ม มิฉะนั้นนับเป็นที่สุดท้าย`)),
+      K.h('div', {}, `⚔ ศึกตะลุมบอน ${pend.teams.length} ทีมยังไม่จบ`, K.h('div.dim', {}, `ส่งผลภายใน ${ARENA.pendingMin} นาทีหลังเริ่ม มิฉะนั้นนับเป็นที่สุดท้าย และอัศวินที่จะล้มในศึกนี้จะบาดเจ็บเท่ากับสู้จริง (ทิ้งแล้วบาดเจ็บเท่ากับสู้แพ้)`)),
       K.h('div.row', {},
         K.h('button.primary', { onclick: () => host.launchBrawl(pend, false) }, 'ดูการต่อสู้'),
-        K.h('button', { onclick: () => finish(host, pend.id, undefined) }, 'ข้ามไปดูผล'))) : null,
+        K.h('button', { onclick: () => skipToResult(host, pend) }, 'ข้ามไปดูผล'))) : null,
     K.h('div.panel', {}, K.h('h3', {}, `กติกา${GRAND_MELEE.th}`), rules()),
     pend ? null : teamPanel(host, left));
 }
@@ -157,6 +158,12 @@ export function brawlFightEnded(host: BrawlHost, m: BrawlMatchInit, replay: bool
   if (replay) { S.mode = 'log'; S.stale = true; host.render(); return; }
   finish(host, m.id, s);
 }
+/** the skip button: online the fight is run here too (headless, as the offline game runs it) so its report carries a claim like a watched one; the server runs it again either way */
+function skipToResult(host: BrawlHost, m: BrawlMatchInit) {
+  let s: BattleState | undefined;
+  if (host.online) { const f = createGrandMelee(m); fieldSimulate(f, GRAND_MELEE.fight.limit + 5); s = f; }
+  finish(host, m.id, s);
+}
 function finish(host: BrawlHost, id: string, s: BattleState | undefined) {
   const p = host.p;
   call(host, 'brawlFinish', { id, ...(host.online && s ? { claim: battleClaim(s) } : {}) }, () => brawlFinish(p, id, now()), r => {
@@ -198,6 +205,6 @@ function logView(host: BrawlHost): HTMLElement {
       K.h('span.ar-res', {}, r.abandoned ? 'ไม่ได้สู้' : PLACE_TH(r.place)),
       K.h('div.ar-who', {}, r.winner ? K.h('span.dim', {}, `ผู้ชนะ: ${r.winner}`) : null),
       K.h('span.dim.ar-when', {}, when(r.t), r.coin ? ` • +${r.coin} เหรียญ` : '', r.injured ? ` • บาดเจ็บ ${r.injured}` : ''),
-      K.h('div.ar-lact', {}, r.abandoned ? K.h('span.dim', {}, 'หมดเวลา') :
+      K.h('div.ar-lact', {}, r.abandoned ? K.h('span.dim', {}, r.injured ? 'ทิ้งศึก — บาดเจ็บเท่าสู้แพ้' : 'หมดเวลา') :
         K.h('button.ar-mini', { onclick: () => call(host, 'brawlReplay', { id: r.id }, () => brawlReplay(p, r.id, now()), x => { if (x.ok && x.match) host.launchBrawl(x.match, true); else host.render(); }) }, '▶ ดูย้อนหลัง')))));
 }

@@ -170,9 +170,9 @@ describe('arena commands', () => {
     expect(a.prof().res.arenaTicket).toBe(t);
     expect(w.db.prepare('SELECT COUNT(*) n FROM arena_matches').get()).toEqual({ n: 1 });
     w.at(w.now + 3 * MIN);
-    const f1 = await a.cmd('arenaFinish', { id: one.ret.match!.id }, 'fin-key-0000001');
+    const f1 = await a.cmd('arenaFinish', { id: one.ret.match!.id, claim: honest(one.ret.match!) }, 'fin-key-0000001');
     const verifiedOnce = w.verified.length;
-    const f2 = await runCommand(w.e, { account: acc, cmd: 'arenaFinish', args: { id: one.ret.match!.id }, baseRev: f1.rev - 1, key: 'fin-key-0000001' });
+    const f2 = await runCommand(w.e, { account: acc, cmd: 'arenaFinish', args: { id: one.ret.match!.id, claim: honest(one.ret.match!) }, baseRev: f1.rev - 1, key: 'fin-key-0000001' });
     expect(f2.replay).toBe(true);
     expect((f2.body as { ret: ArenaRet }).ret.result).toEqual(f1.ret.result);
     expect(w.verified.length).toBe(verifiedOnce);
@@ -230,7 +230,7 @@ describe('arena commands', () => {
       const st = await a.cmd('arenaStart', { opp: bPub, sheet: a.sheet() });
       expect(st.ok).toBe(true);
       w.at(w.now + 3 * MIN);
-      await a.cmd('arenaFinish', { id: st.ret.match!.id });
+      await a.cmd('arenaFinish', { id: st.ret.match!.id, claim: honest(st.ret.match!) });
     }
     const third = await a.cmd('arenaStart', { opp: bPub, sheet: a.sheet() });
     expect(third.ok).toBe(false);
@@ -247,7 +247,7 @@ describe('arena commands', () => {
     expect(rv.ok).toBe(true);
     expect(rv.ret.match!.revenge).toBe(true);
     w.at(w.now + 3 * MIN);
-    await b.cmd('arenaFinish', { id: rv.ret.match!.id });
+    await b.cmd('arenaFinish', { id: rv.ret.match!.id, claim: honest(rv.ret.match!) });
     expect((await b.cmd('arenaLog')).ret.rows!.find(x => x.id === lost.id)!.revenged).toBe(true);
     expect((await b.cmd('arenaStart', { revenge: lost.id, sheet: b.sheet() })).ok).toBe(false);
     // a new day: the limit is back
@@ -270,7 +270,7 @@ describe('arena commands', () => {
     expect(sx.ret.match!.d.rating).toBe(1000);
     expect(sy.ret.match!.d.rating).toBe(1000);
     w.at(w.now + 3 * MIN);
-    const [fx, fy] = await Promise.all([x.cmd('arenaFinish', { id: sx.ret.match!.id }), y.cmd('arenaFinish', { id: sy.ret.match!.id })]);
+    const [fx, fy] = await Promise.all([x.cmd('arenaFinish', { id: sx.ret.match!.id, claim: honest(sx.ret.match!) }), y.cmd('arenaFinish', { id: sy.ret.match!.id, claim: honest(sy.ret.match!) })]);
     expect(fx.ok && fy.ok).toBe(true);
     const dRating = (w.db.prepare('SELECT rating FROM arena_players WHERE account_id = ?').get(d.account) as { rating: number }).rating;
     const dd = (w.db.prepare('SELECT delta_d FROM arena_matches ORDER BY id').all() as { delta_d: number }[]).map(r => r.delta_d);
