@@ -586,6 +586,8 @@ export function setForFloor(floor: number, roll: number): SetId {
 export interface RollOpts {
   /** main-hand kinds the party can wield: half of the weapon drops pick among these (party-aware loot) */
   kinds?: readonly WeaponKind[];
+  /** lower the result: tiers taken off the floor's tier (never below I) and quality grades taken off (never below common), forced quality included */
+  down?: { tier: number; quality: number };
 }
 /** share of weapon drops that respect RollOpts.kinds */
 export const SMART_WEAPON = 0.5;
@@ -604,9 +606,9 @@ export function rollItem(rng: Rng, id: string, floor: number, source: LootSource
     if (rng.next() < SMART_WEAPON && mine.length) pool = mine;
   }
   const b = rng.pick(pool);
-  const tier = Math.min(8, 1 + Math.floor((floor - 1) / 10));
+  const tier = Math.max(1, Math.min(8, 1 + Math.floor((floor - 1) / 10)) - (opts?.down?.tier ?? 0));
   const rolled = qualityFromRoll(rng.next(), source, floor);
-  const quality = forceQ ?? rolled;
+  const quality = Math.max(0, (forceQ ?? rolled) - (opts?.down?.quality ?? 0)) as Quality;
   const it: Item = { id, slot: b.slot, kind: b.kind, name: '', tier, quality, base: {}, affixes: [], plus: 0 };
   const sc = SET_CHANCE[source];
   if (sc && quality >= 1 && slot !== 'main') {

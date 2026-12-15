@@ -30,6 +30,7 @@ import { applySynergies } from '../core/synergy';
 import { bonusFor, knight, nextId, toRec, type KnightRec, type Profile } from './profile';
 import { grantStone, seededFamily, stoneName } from './stones';
 import { empireFromEvent, questNow } from './quests';
+import { FARM_SIDE, sideCut, type SideStep } from './farm';
 import { stretchOf, type StretchDef } from './stretches';
 import type { MapNode, RunMember, RunState } from './tower';
 
@@ -80,7 +81,7 @@ export const CAT_TH: Record<EventCat, string> = {
 };
 
 /** everything a choice needs: the save, the run, the floor (absolute and within the stretch) and its zone */
-export interface EvCtx { p: Profile; run: RunState; F: number; l: number; st: StretchDef; tier: number }
+export interface EvCtx { p: Profile; run: RunState; F: number; l: number; st: StretchDef; tier: number; /** set on a floor already beaten (farm.ts sideCut) */ cut?: SideStep }
 type Txt = string | ((c: EvCtx) => string);
 
 export interface EventChoice {
@@ -167,8 +168,18 @@ function addBoon(c: EvCtx, id: string): string {
   return `${d.curse ? 'คำสาป' : 'พร'} "${d.name}" (${d.desc})`;
 }
 const boonLine = (id: string) => `${BOONS[id].curse ? 'คำสาป' : 'พร'} "${BOONS[id].name}": ${BOONS[id].desc} จนจบการปีน`;
-function giveItem(c: EvCtx, r: Rng, source: LootSource, q?: Quality): Item {
-  const it = rollItem(r, nextId(c.p, 'i'), c.F, source, undefined, q);
+/**
+ * An event's item. On a floor already beaten (c.cut) it is lower grade and, unless it was paid for, may not be
+ * there at all: the miss leaves a little ore and a placeholder that is not added to the run. The miss roll has
+ * its own stream, so the event's main stream is the same on a first visit and a revisit.
+ */
+function giveItem(c: EvCtx, r: Rng, source: LootSource, q?: Quality, paid = false): Item {
+  const cut = c.cut;
+  if (cut && !paid && !new Rng(seedState(`${c.run.seed}-evgear${c.F}-${c.run.items.length}`)).chance(cut.gear)) {
+    c.run.loot.ore += FARM_SIDE.missOre;
+    return { id: '', slot: 'main', name: `เศษแร่ ${FARM_SIDE.missOre} ก้อน (ชั้นนี้เคยผ่านแล้ว ของดีถูกเก็บไปก่อน)`, tier: 1, quality: 0, base: {}, affixes: [], plus: 0 };
+  }
+  const it = rollItem(r, nextId(c.p, 'i'), c.F, source, undefined, q, cut ? { down: { tier: cut.tier, quality: cut.quality } } : undefined);
   c.run.items.push(it);
   return it;
 }
@@ -475,7 +486,7 @@ export const EVENTS: EventDef[] = [
     choices: [
       { label: c => `ซื้อกล่อง (${mysteryPrice(c)} Gold)`, need: c => (c.p.res.gold >= mysteryPrice(c) ? undefined : `Gold ในคลังไม่พอ (มี ${c.p.res.gold} ต้องใช้ ${mysteryPrice(c)})`),
         preview: c => `Gold ในคลัง −${mysteryPrice(c)} • ได้อุปกรณ์ 1 ชิ้น: ธรรมดา 25% • เวทมนตร์ 50% • หายาก 22% • มหากาพย์ 3%`,
-        apply: (c, r) => { c.p.res.gold -= mysteryPrice(c); const it = giveItem(c, r, 'elite'); return `เปิดกล่องได้ ${it.name} (${QUALITY_TH[it.quality]})`; } },
+        apply: (c, r) => { c.p.res.gold -= mysteryPrice(c); const it = giveItem(c, r, 'elite', undefined, true); return `เปิดกล่องได้ ${it.name} (${QUALITY_TH[it.quality]})`; } },
       { label: c => `ซื้อยาบำรุง (${G(c, 0.4)} Gold)`, need: goldNeed(0.4), preview: c => `Gold ในคลัง −${G(c, 0.4)} • ทีมฟื้น HP 40%`,
         apply: c => { pay(c, G(c, 0.4)); healAll(c.run, 0.4); return 'ยาขมปี๋แต่ได้ผล'; } },
       LEAVE('พ่อค้าแบกกล่องเดินต่อไป', 'ไม่ซื้อ'),
@@ -672,11 +683,11 @@ export function pickEvent(x: number, p: Profile, base: number, l: number, party:
 }
 
 // ------------------------------------------------------------------ resolving
-export function eventCtx(p: Profile): EvCtx {
+export function eventCtx(p: Profile, now: number = questNow()): EvCtx {
   const run = p.run!;
   const F = run.event?.floor ?? run.floor;
   const st = stretchOf(F);
-  return { p, run, F, l: ((F - 1) % 10) + 1, st, tier: Math.min(8, 1 + Math.floor((F - 1) / 10)) };
+  return { p, run, F, l: ((F - 1) % 10) + 1, st, tier: Math.min(8, 1 + Math.floor((F - 1) / 10)), cut: sideCut(p, F, now) };
 }
 /** why choice i of the open event is locked (undefined = it can be picked) */
 export function choiceLock(p: Profile, i: number): string | undefined {

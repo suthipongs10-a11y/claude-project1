@@ -74,6 +74,8 @@ import { chainConfirm, gatePower, guardClimb, guardNode, nodePower } from './pow
 import { nodeCheck } from '../game/powerGate';
 import { CHAIN, CHAIN_STOP_TH, chainStop, type ChainStop } from '../game/chain';
 import { farmNote, farmRow, fightCard, sweepRow } from './summaryUi';
+import { sideCut } from '../game/farm';
+import { sideNote } from './eventUi';
 import { guideButton } from './guideUi';
 import { loginButton, maybeAutoLogin } from './loginUi';
 import { passButton } from './passUi';
@@ -2355,6 +2357,7 @@ export class App {
       return h('div', {},
         h('h2', {}, 'พ่อค้าวิญญาณ'),
         h('div.dim', {}, 'จ่ายด้วย Gold ในคลัง (มี ', res('gold', 14), `${p.res.gold}) • ของที่ซื้อเข้าคลังทันที`),
+        (() => { const cut = sideCut(p, shop.floor, questNow()); return cut ? h('div.dim', { style: 'margin-top:4px' }, sideNote(cut, 'shop')) : null; })(),
         h('div.grid', { style: 'margin:8px 0' }, ...shop.stock.map((it, i) => it
           ? this.itemCard(it, undefined, (() => {
             const who = p.run!.members.filter(m => !m.fallen).map(m => knight(p, m.uuid)).filter((k): k is KnightRec => !!k && canEquip(k.classId, it));

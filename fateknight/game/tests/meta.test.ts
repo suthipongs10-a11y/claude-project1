@@ -114,8 +114,15 @@ describe('progression', () => {
     expect(fatePoints(100)).toBe(21);
     expect(fatePoints(120)).toBe(25);
     expect(FATE_NODES.reduce((n, x) => n + x.cost, 0)).toBeGreaterThanOrEqual(25);
-    // unchanged below the old cap
-    expect(expToNext(99)).toBe(Math.round(35 + 12 * 99 + 2 * 99 * 99));
+    // unchanged below Lv.50
+    expect(expToNext(49)).toBe(35 + 12 * 49 + 2 * 49 * 49);
+    // wider bars from Lv.50: +10%, then +20% more, +30%, +40%, +50% every 10 levels
+    const base = (L: number) => 35 + 12 * L + 2 * L * L;
+    expect(expToNext(50)).toBe(Math.round(base(50) * 1.1));
+    expect(expToNext(60)).toBe(Math.round(base(60) * 1.1 * 1.2));
+    expect(expToNext(75)).toBe(Math.round(base(75) * 1.1 * 1.2 * 1.3));
+    expect(expToNext(99)).toBe(Math.round(base(99) * 1.1 * 1.2 * 1.3 * 1.4 * 1.5));
+    for (let L = 1; L < 119; L++) expect(expToNext(L + 1)).toBeGreaterThan(expToNext(L));
     expect(trainGold(99)).toBe(20 + 10 * 99);
     expect(trainGold(50)).toBe(520);
     // 101-120 are clearly slower and dearer than 90-100, and keep rising every level

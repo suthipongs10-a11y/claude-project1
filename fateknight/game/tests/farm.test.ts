@@ -273,3 +273,74 @@ describe('noReward option', () => {
     expect(p.stats.highestFloor).toBe(10);
   });
 });
+
+describe('events and the wandering merchant on a beaten floor (FARM_SIDE)', () => {
+  const side = async () => import('../src/game/farm');
+  /** the merchant's stock on floor 35 for a save whose best floor is `hi`, with n repeat wins today */
+  function stock(hi: number, n: number) {
+    setQuestClock(() => NOW);
+    const p = newProfile('side-shop');
+    p.stats.highestFloor = hi;
+    p.farm = { day: DAY, n };
+    startRun(p);
+    const run = p.run!;
+    run.floor = 35; run.base = 30;
+    run.map[4] = [{ kind: 'shop' }];
+    chooseNode(p, 0);
+    return run.shop!.stock;
+  }
+  it('table: a revisit is weaker at once and weaker with the day\'s repeats; a first visit is untouched', async () => {
+    const { sideCut, FARM_SIDE } = await side();
+    const p = newProfile('side-t');
+    p.stats.highestFloor = 20;
+    expect(sideCut(p, 21, NOW)).toBeUndefined();
+    expect(sideCut(p, 20, NOW)).toMatchObject({ gear: 0.6, tier: 1, quality: 1 });
+    p.farm = { day: DAY, n: 30 };
+    expect(sideCut(p, 5, NOW)).toMatchObject({ gear: 0.35, tier: 1, quality: 2 });
+    p.farm = { day: DAY, n: 100 };
+    expect(sideCut(p, 5, NOW)).toMatchObject({ gear: 0.05, tier: 2, quality: 4 });
+    p.farm = { day: DAY - 1, n: 500 }; // yesterday's count is gone
+    expect(sideCut(p, 5, NOW)).toMatchObject({ gear: 0.6 });
+    for (let i = 1; i < FARM_SIDE.steps.length; i++) {
+      expect(FARM_SIDE.steps[i].gear).toBeLessThan(FARM_SIDE.steps[i - 1].gear);
+      expect(FARM_SIDE.steps[i].quality).toBeGreaterThan(FARM_SIDE.steps[i - 1].quality);
+    }
+  });
+  it('merchant: same items, lower tier and quality on a beaten floor; lower again after many repeats', () => {
+    const first = stock(34, 0), again = stock(35, 0), late = stock(35, 100);
+    expect(first.map(i => i.tier)).toEqual([4, 4, 4]);
+    expect(again.map(i => i.tier)).toEqual([3, 3, 3]);
+    expect(late.map(i => i.tier)).toEqual([2, 2, 2]);
+    first.forEach((it, i) => {
+      expect(again[i].quality).toBe(Math.max(0, it.quality - 1));
+      expect(late[i].quality).toBe(0);
+      expect(again[i].slot).toBe(it.slot);
+    });
+  });
+  it('event gear: always there on a first visit, rarer and lower on a beaten floor; the paid box never misses', async () => {
+    const { eventCtx, EVENTS } = await import('../src/game/events') as unknown as { eventCtx: typeof import('../src/game/events').eventCtx; EVENTS: import('../src/game/events').EventDef[] };
+    const { Rng, seedState } = await import('../src/core/rng');
+    const gearChoice = EVENTS.flatMap(e => e.choices.map(c => ({ e, c }))).find(x => typeof x.c.preview === 'string' && x.c.preview.includes('งัดด้วยกำลัง') || x.c.label === 'งัดด้วยกำลัง')!;
+    expect(gearChoice).toBeTruthy();
+    const run1 = (hi: number, n: number, seed: string) => {
+      const p = newProfile(seed);
+      p.stats.highestFloor = hi; p.farm = { day: DAY, n };
+      startRun(p);
+      p.run!.floor = 35; p.run!.base = 30;
+      p.run!.event = { id: gearChoice.e.id, floor: 35 };
+      gearChoice.c.apply(eventCtx(p, NOW), new Rng(seedState('x')));
+      return p.run!;
+    };
+    let got = 0, low = 0;
+    for (let i = 0; i < 200; i++) {
+      expect(run1(34, 0, `ev${i}`).items.length).toBe(1);
+      const r = run1(35, 100, `ev${i}`);
+      got += r.items.length;
+      if (!r.items.length) expect(r.loot.ore).toBeGreaterThan(0);
+      else { expect(r.items[0].tier).toBe(2); expect(r.items[0].quality).toBe(0); }
+      low += run1(35, 0, `ev${i}`).items.length;
+    }
+    expect(got).toBeLessThan(30);           // 5%
+    expect(low).toBeGreaterThan(90); expect(low).toBeLessThan(150); // 60%
+  });
+});

@@ -6,6 +6,7 @@
  */
 import './events.css';
 import type { Profile, Result } from '../game/profile';
+import type { SideStep } from '../game/farm';
 import { CAT_TH, chainHint, choiceLock, eventCtx, eventDef, runBoons, txt, type BoonDef } from '../game/events';
 import { closeEvent, eventChoose, type MapNode, type RunState } from '../game/tower';
 
@@ -26,6 +27,11 @@ export interface EventHost {
 const ART = '/ui-art/';
 /** where event gold goes: paid from the banked treasury, won into this climb's unbanked loot (lost on a wipe) */
 export const GOLD_NOTE = 'Gold ที่จ่ายหักจากคลังทันที • Gold ที่ได้เข้ากองของรอบนี้ — เสียหมดถ้าล้มทั้งทีม';
+
+/** what a beaten floor does to an event's item / the merchant's stock (game/farm.ts FARM_SIDE) */
+export const sideNote = (cut: SideStep, where: 'event' | 'shop') => where === 'event'
+  ? `ชั้นนี้เคยผ่านแล้ว: โอกาสได้อุปกรณ์จากเหตุการณ์ ${Math.round(cut.gear * 100)}% • คุณภาพต่ำลง ${cut.quality} ขั้น ระดับต่ำลง ${cut.tier} ขั้น (ยิ่งเล่นซ้ำในวันเดียวกันยิ่งลด)`
+  : `ชั้นนี้เคยผ่านแล้ว: ของที่พ่อค้านำมาคุณภาพต่ำลง ${cut.quality} ขั้น ระดับต่ำลง ${cut.tier} ขั้นจากครั้งแรก (ยิ่งเล่นซ้ำในวันเดียวกันยิ่งลด)`;
 
 /** the event dialog of the node the party stands on */
 export function showEvent(host: EventHost) {
@@ -57,6 +63,7 @@ export function showEvent(host: EventHost) {
           why ? h('div.ev-why', {}, `🔒 ${why}`) : null);
         })),
         wins ? h('div.ev-note', {}, GOLD_NOTE) : null,
+        c.cut && previews.some(t => t.includes('อุปกรณ์') || t.includes('กล่อง') || t.includes('หีบ')) ? h('div.ev-note', {}, sideNote(c.cut, 'event')) : null,
         runBoons(p.run!).length ? h('div.ev-now', {}, h('span.dim', {}, 'ติดตัวอยู่: '), ...runBoons(p.run!).map(b => chip(b))) : null,
         h('div.row', { style: 'margin-top:10px' },
           h('button', { onclick: () => host.exec('closeEvent', {}, () => closeEvent(p), () => { host.closeModal(); host.act(undefined); }) }, '← กลับไปเลือกทาง'))),

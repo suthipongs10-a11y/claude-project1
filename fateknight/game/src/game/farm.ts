@@ -60,3 +60,28 @@ export function farmClean(p: Profile) {
   if (o && typeof o === 'object' && Number.isFinite(day) && Number.isFinite(n) && day >= 0 && n >= 0) p.farm = { day, n: Math.min(n, 1_000_000) };
   else delete p.farm;
 }
+
+// ------------------------------------------------------------------ events and the wandering merchant on a beaten floor
+/**
+ * Gear from tower events and the wandering merchant's stock on a floor the account has already beaten
+ * (floor <= stats.highestFloor). The first visit of a floor is untouched. A revisit is weaker at once and
+ * weaker again the more repeat fights were won today (the same counter as FARM.steps, reset at 06:00 Thai).
+ * `gear` = chance that an event's free item is really given (a miss leaves a little ore);
+ * `tier` / `quality` = grades taken off the item (event items and all three merchant items).
+ */
+export interface SideStep { upTo: number; gear: number; tier: number; quality: number }
+export const FARM_SIDE: { steps: SideStep[]; missOre: number } = {
+  steps: [
+    { upTo: 30, gear: 0.6, tier: 1, quality: 1 },
+    { upTo: 60, gear: 0.35, tier: 1, quality: 2 },
+    { upTo: 100, gear: 0.15, tier: 2, quality: 3 },
+    { upTo: Number.POSITIVE_INFINITY, gear: 0.05, tier: 2, quality: 4 },
+  ],
+  missOre: 1,
+};
+/** the cut for an event / merchant on this floor right now; undefined on a first visit */
+export function sideCut(p: Profile, floor: number, now: number): SideStep | undefined {
+  if (floor > p.stats.highestFloor) return undefined;
+  const k = farmCount(p, now) + 1;
+  return FARM_SIDE.steps.find(s => k <= s.upTo) ?? FARM_SIDE.steps[FARM_SIDE.steps.length - 1];
+}

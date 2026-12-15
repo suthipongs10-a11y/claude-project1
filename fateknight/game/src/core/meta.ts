@@ -56,9 +56,24 @@ const lateTable = (first: number, ratio: number): number[] => {
   for (let i = 1; i <= LEVEL_CAP - LEVEL_SOFT; i++) { t.push(m); m *= ratio; }
   return t;
 };
-/** EXP to leave level L: Lv.1-100 as before; the step 100->101 costs x3 the base and each later step x1.18 more (119->120: ~x70) */
+/**
+ * Wider EXP bars from Lv.50: every 10 levels the bar grows again, by a rate that itself grows
+ * (Lv.50-59 +10%, 60-69 +20% more, 70-79 +30% more, 80-89 +40%, 90-99 +50%; cumulative x1.10, x1.32, x1.716,
+ * x2.4024, x3.6036). Lv.100+ keep the 90s factor under the late table below. Built by repeated multiplication.
+ */
+export const EXP_BAND = { from: 50, every: 10, first: 0.1, add: 0.1 } as const;
+const bandTable = (): number[] => {
+  const t: number[] = [];
+  let m = 1;
+  for (let b = 0; EXP_BAND.from + b * EXP_BAND.every < LEVEL_SOFT; b++) { m *= 1 + EXP_BAND.first + EXP_BAND.add * b; t.push(m); }
+  return t;
+};
+const EXP_BANDS = bandTable();
+/** the band factor of level L (1 below Lv.50) */
+export const expBand = (L: number): number => (L < EXP_BAND.from ? 1 : EXP_BANDS[Math.min(EXP_BANDS.length - 1, Math.floor((L - EXP_BAND.from) / EXP_BAND.every))]);
+/** EXP to leave level L: Lv.1-49 the base curve; Lv.50+ times the band factor; the step 100->101 costs x3 more and each later step x1.18 more */
 const EXP_LATE = lateTable(3, 1.18);
-export const expToNext = (L: number) => Math.round(expBase(L) * (L >= LEVEL_SOFT ? EXP_LATE[L - LEVEL_SOFT + 1] ?? EXP_LATE[EXP_LATE.length - 1] : 1));
+export const expToNext = (L: number) => Math.round(expBase(L) * expBand(L) * (L >= LEVEL_SOFT ? EXP_LATE[L - LEVEL_SOFT + 1] ?? EXP_LATE[EXP_LATE.length - 1] : 1));
 /** team EXP of a battle on floor F (split between surviving participants) */
 export const battleExp = (F: number, kind: NodeKind) => Math.round((35 + 12 * F + 2 * F * F) * (kind === 'boss' ? 2.5 : kind === 'elite' ? 1.5 : 1) * EXP_TUNE);
 /** P1: runs are only 5 floors, so battle EXP is scaled up to keep leveling moving between Training sessions */
