@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-140c9849d95e-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `9b2b1c49e327fec9803f1992fe3a7c608831685d48e45f36c753cffbc9dcda91`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `140c9849d95e`
+- `fateknight-c23256a40130-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `27e6f6e2832c12c20b95fc13cae3c71a3d4f360465f7694e0cc94edc6a7dc647`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `c23256a40130`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-140c9849d95e-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/140c9849d95e/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-c23256a40130-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/c23256a40130/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"140c9849d95e"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"c23256a40130"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -74,6 +74,11 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น c23256a40130 — แก้หินในหน้าต่าง "หิน" ใช้ไม่ได้บนแท็บอัญเชิญ
+- sha256 `27e6f6e2832c12c20b95fc13cae3c71a3d4f360465f7694e0cc94edc6a7dc647` • **ไม่มี migration ใหม่** (ยังอยู่ที่ 24) • ไม่มีตัวแปรใหม่ • sim `3c94da477ee5b4b1` เท่าเดิม
+- แก้ฝั่งหน้าเกมอย่างเดียว: การกดในหน้าต่างหินทะลุไปโดนหินบนแท่นอัญเชิญด้านหลัง กลายเป็นอัญเชิญธรรมดา หินไม่ถูกใช้
+- ซ้อมอัปจากรุ่น 140c9849d95e ในโฟลเดอร์จำลอง: health ok, player build clean
 
 ## รุ่น 140c9849d95e — แก้อารีน่าค้างที่ "กำลังเปิดประตู…" + ส่งอุปกรณ์ทางจดหมายผู้ดูแล/คูปอง (ใช้รุ่นนี้แทน 19ec68324086)
 - sha256 `9b2b1c49e327fec9803f1992fe3a7c608831685d48e45f36c753cffbc9dcda91` • **migration ถึง 24** (24 = เพิ่มคอลัมน์ `coupons.items` อย่างเดียว) ตอนลงจะขึ้น `"to":24` โดย `from` เป็นเลขที่เครื่องอยู่ตอนนี้ (21, 22 หรือ 23) รวมทุกรุ่นก่อนหน้าแล้ว
