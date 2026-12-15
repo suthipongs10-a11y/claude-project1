@@ -72,9 +72,9 @@ export function farmClean(p: Profile) {
 export interface SideStep { upTo: number; gear: number; tier: number; quality: number }
 export const FARM_SIDE: { steps: SideStep[]; missOre: number } = {
   steps: [
-    { upTo: 30, gear: 0.6, tier: 1, quality: 1 },
-    { upTo: 60, gear: 0.35, tier: 1, quality: 2 },
-    { upTo: 100, gear: 0.15, tier: 2, quality: 3 },
+    { upTo: 10, gear: 0.6, tier: 1, quality: 1 },
+    { upTo: 20, gear: 0.35, tier: 1, quality: 2 },
+    { upTo: 30, gear: 0.15, tier: 2, quality: 3 },
     { upTo: Number.POSITIVE_INFINITY, gear: 0.05, tier: 2, quality: 4 },
   ],
   missOre: 1,

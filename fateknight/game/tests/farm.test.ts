@@ -295,8 +295,14 @@ describe('events and the wandering merchant on a beaten floor (FARM_SIDE)', () =
     p.stats.highestFloor = 20;
     expect(sideCut(p, 21, NOW)).toBeUndefined();
     expect(sideCut(p, 20, NOW)).toMatchObject({ gear: 0.6, tier: 1, quality: 1 });
-    p.farm = { day: DAY, n: 30 };
+    p.farm = { day: DAY, n: 9 };
+    expect(sideCut(p, 5, NOW)).toMatchObject({ gear: 0.6 });
+    p.farm = { day: DAY, n: 10 };
     expect(sideCut(p, 5, NOW)).toMatchObject({ gear: 0.35, tier: 1, quality: 2 });
+    p.farm = { day: DAY, n: 20 };
+    expect(sideCut(p, 5, NOW)).toMatchObject({ gear: 0.15, tier: 2, quality: 3 });
+    p.farm = { day: DAY, n: 30 };
+    expect(sideCut(p, 5, NOW)).toMatchObject({ gear: 0.05, tier: 2, quality: 4 });
     p.farm = { day: DAY, n: 100 };
     expect(sideCut(p, 5, NOW)).toMatchObject({ gear: 0.05, tier: 2, quality: 4 });
     p.farm = { day: DAY - 1, n: 500 }; // yesterday's count is gone
