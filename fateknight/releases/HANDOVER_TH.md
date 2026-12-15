@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-234ce497f580-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `0c7028a6ce8c40bdbbb317453da8f3e2b76bf99b5cc2567bacdeb5afbe68fdc0`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `234ce497f580`
+- `fateknight-44dcddc08e9d-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `ea080925d0314db3ff1b9ce8ea18f374c0846c16c358144eda0fd8db4363df9d`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `44dcddc08e9d`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-234ce497f580-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/234ce497f580/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-44dcddc08e9d-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/44dcddc08e9d/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"234ce497f580"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"44dcddc08e9d"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -74,6 +74,13 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น 44dcddc08e9d — โปรไฟล์ผู้เล่น แชทบนจอ ประกาศปราบบอส แก้แชทบนมือถือ (ใช้รุ่นนี้แทน 234ce497f580)
+- sha256 `ea080925d0314db3ff1b9ce8ea18f374c0846c16c358144eda0fd8db4363df9d` • **migration 21 → 22** (เพิ่มคอลัมน์อย่างเดียว: `accounts.display_name/name_key/avatar/name_set_at`, `chat_messages.parts/avatar`) ตอนลงต้องขึ้น `"from":21,"to":22` • sim `67a1c6c57846ff80`
+- ชื่อผู้เล่นตั้งได้ครั้งเดียว + รูปโปรไฟล์จากอัศวินที่บัญชีเคยได้ (endpoint `/api/v1/profile…`); แชทโลกขึ้นบนหน้าหลัก; ประกาศเมื่อผ่านบอสใหญ่ชั้นที่หาร 10 ลงตัวครั้งแรก; มือถือ: พิมพ์แล้วจอไม่ซูม กรอบแชทอยู่เหนือคีย์บอร์ด
+- แชทตอนปิดกรอบเปลี่ยนจากถามทุก 30 วิ เป็นทุก 8 วิ ต่อผู้เล่นที่เปิดเกมอยู่ (คำขออ่านเบา ๆ 1 ครั้ง) ถ้าเครื่องรับไม่ไหวแจ้งกลับ ปรับค่าเดียวได้
+- ยังไม่มีคำสั่งผู้ดูแลสำหรับล้างชื่อที่ไม่เหมาะสม: ตอนนี้ต้องแก้ตรงในตาราง `accounts` (ตั้ง `display_name`, `name_key`, `name_set_at` เป็น NULL)
+- ตรวจเองก่อนแพ็ก: เกม 1014 ผ่าน + 1 ข้าม, เซิร์ฟเวอร์ 356 ผ่าน, ซ้อมอัปเดต `from 21 to 22` สุขภาพผ่าน, เปิดหน้าโปรไฟล์และเลือกรูปกับเซิร์ฟเวอร์โหมด production ขนาดจอมือถือ; ยังไม่ได้ลองบน iPhone จริง และยังไม่ได้ปีนถึงบอสชั้น 10 จริงเพื่อดูประกาศ
 
 ## รุ่น 234ce497f580 — ตีบวกได้จากหน้าอัศวิน (ใช้รุ่นนี้แทน f1531054761f)
 - sha256 `0c7028a6ce8c40bdbbb317453da8f3e2b76bf99b5cc2567bacdeb5afbe68fdc0` • migration ไม่เพิ่ม (ยังเป็น 21) • sim `67a1c6c57846ff80`
