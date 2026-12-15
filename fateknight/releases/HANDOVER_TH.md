@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-9cb50618c795-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `9ea3f5f468ff386799521faabcf36aa6c75eee693e89df3d047fb85d4028ac43`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `9cb50618c795`
+- `fateknight-19ec68324086-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `3c1da7e222c6ab87ce35956dbd44bf93f5cdd8254dd337caa18430d203eee187`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `19ec68324086`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-9cb50618c795-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/9cb50618c795/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-19ec68324086-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/19ec68324086/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"9cb50618c795"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"19ec68324086"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -74,6 +74,12 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น 19ec68324086 — หน้าผู้ดูแล: คูปอง น่าสงสัย สถานะเซิร์ฟเวอร์ ผู้เล่นกลับมา (ใช้รุ่นนี้แทน 9cb50618c795)
+- sha256 `3c1da7e222c6ab87ce35956dbd44bf93f5cdd8254dd337caa18430d203eee187` • **migration 22 → 23** (เพิ่มตารางอย่างเดียว: `coupons`, `coupon_redeems`, `activity_days`) ตอนลงต้องขึ้น `"from":22,"to":23` (หรือ `"from":21` ถ้าเครื่องยังไม่เคยลง 44dcddc08e9d) รวมทุกรุ่นก่อนหน้าแล้ว
+- ตัวแปรใหม่ (ไม่บังคับ): `BACKUP_DIR` = โฟลเดอร์ที่งานสำรองข้อมูลเขียนไฟล์ ถ้าไม่ตั้งจะมองที่ `<DATA_DIR>/backups` ใช้แค่แสดงเวลาสำรองล่าสุดในหน้าผู้ดูแล ถ้าโฟลเดอร์สำรองจริงอยู่ที่อื่น ช่วยตั้งชื่อตัวแปรนี้ให้ชี้ไป
+- endpoint ใหม่: `/api/v1/admin/{coupons,suspects,status,retention}`, `/api/v1/admin/ip/:hash/ban|unban`, `/api/v1/admin/accounts/:id/clear-name`, และของผู้เล่น `POST /api/v1/coupon/redeem`
+- ตรวจเองก่อนแพ็ก: เกม 1018 ผ่าน + 1 ข้าม, เซิร์ฟเวอร์ 370 ผ่าน, ซ้อมอัปเดต `from 22 to 23` สุขภาพผ่าน, เปิดแท็บใหม่ของหน้าผู้ดูแลในเบราว์เซอร์กับเซิร์ฟเวอร์จำลองแล้ว ยังไม่ได้กดสร้างคูปอง/ระงับ IP/ล้างชื่อในเบราว์เซอร์ (มีแต่เทสต์ API) และยังไม่ได้เปิดกล่องกรอกโค้ดในเกม
 
 ## รุ่น 9cb50618c795 — เรทของจากเหตุการณ์/พ่อค้าเร่บนชั้นซ้ำ แยกสองตารางตามความเร็วการเล่น (ใช้รุ่นนี้แทน be0e85e86911)
 - sha256 `9ea3f5f468ff386799521faabcf36aa6c75eee693e89df3d047fb85d4028ac43` • ไม่มี migration ใหม่ (ยังเป็น 22) รวมทุกอย่างของ be0e85e86911, 7e0479d209d0 และ 44dcddc08e9d แล้ว ลงรุ่นนี้รุ่นเดียวได้
