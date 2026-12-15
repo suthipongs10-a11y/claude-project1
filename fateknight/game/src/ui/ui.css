@@ -971,3 +971,6 @@ button.heal-btn:disabled { animation: none; opacity: .6; }
 button.heal-all { margin: 8px 0 0 8px; }
 @keyframes healpulse { 0%, 100% { box-shadow: 0 0 0 1px #0b2a18 inset, 0 0 5px rgba(88, 224, 138, .4); filter: brightness(1); } 50% { box-shadow: 0 0 0 1px #0b2a18 inset, 0 0 14px 3px rgba(88, 224, 138, .95); filter: brightness(1.25); } }
 @media (prefers-reduced-motion: reduce) { button.heal-btn { animation: none; } }
+/* the anvil in a window, opened from a knight's gear (app.ts anvilModal) */
+.anvil-win .anvil { position: static; max-width: 440px; margin: 0 auto; max-height: none; overflow: visible; }
+.anvil-win .anvil .fstage { max-width: 320px; margin-left: auto; margin-right: auto; }

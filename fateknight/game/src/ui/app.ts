@@ -1544,7 +1544,11 @@ export class App {
         // the gear grid is narrow on phones: no roll ranges here (the picker and the smith show them)
         const card = this.itemCard(it, () => this.pickItem(k, slot, backTo), h('div', {},
           better ? h('div.upnote', {}, `⬆ มีของดีกว่า ${better} ชิ้น — แตะเพื่อเปลี่ยน`) : null,
-          h('button', { style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); this.exec('unequip', { uuid: k.uuid, slot }, () => unequip(p, k.uuid, slot)); } }, 'ถอด')), undefined, false);
+          h('div.row', { style: 'margin-top:4px;gap:6px;flex-wrap:wrap' },
+            // refine right here, on the piece this knight wears (the smith and anvil come up in a window)
+            p.run ? null : h('button.primary', { onclick: (e: Event) => { e.stopPropagation(); this.anvilModal(it.id, backTo ?? (() => this.openModal(() => this.knightView(k.uuid)))); } },
+              it.plus < PLUS_CAP ? `⚒ ตีบวก +${it.plus + 1}` : `⚒ +${it.plus} สูงสุด`),
+            h('button', { onclick: (e: Event) => { e.stopPropagation(); this.exec('unequip', { uuid: k.uuid, slot }, () => unequip(p, k.uuid, slot)); } }, 'ถอด'))), undefined, false);
         if (better) card.classList.add('hasup');
         return card;
       }
@@ -1840,8 +1844,20 @@ export class App {
       note ? h('div.who', {}, note) : who ? h('div.who', {}, `ใส่โดย ${who.name.split(' ')[0]}`) : h('div.who.free', {}, `${SLOT_TH[it.slot]} • ${QUALITY_TH[it.quality]}`));
   }
 
-  /** the selected item on the anvil: stats, refine odds / failure / cost / charm, refine / salvage (+ the strike show) */
-  anvilPanel(sel?: Item): HTMLElement {
+  /** the anvil in a window, for one piece (opened from a knight's gear): the same panel and strike show as the smith tab */
+  anvilModal(id: string, back: () => void) {
+    const again = () => this.anvilModal(id, back);
+    this.openModal(() => {
+      const sel = this.smithItem(id);
+      return h('div.anvil-win', {},
+        sel ? this.anvilPanel(sel, again) : h('div.dim', { style: 'text-align:center;margin:16px 0' }, 'ชิ้นนี้ไม่อยู่แล้ว'),
+        h('div.row', { style: 'justify-content:center;margin-top:8px' }, h('button', { onclick: back }, '← กลับไปหน้าอัศวิน')));
+    });
+  }
+
+  /** the selected item on the anvil: stats, refine odds / failure / cost / charm, refine / salvage (+ the strike show).
+   *  `inWin` = the panel sits in a window (anvilModal): it reopens that window after a confirm step */
+  anvilPanel(sel?: Item, inWin?: () => void): HTMLElement {
     const p = this.p;
     if (!sel) return h('div.panel.anvil.idle', {},
       h('h3', {}, 'ทั่งตีเหล็ก'),
@@ -1889,7 +1905,7 @@ export class App {
       gone ? null : whoCanUseEl(this, sel, (sp, size) => portrait(sp, 1, size), () => this.render()),
       gone ? null : this.refineBox(sel, later, t),
       gone ? null : h('div.fg-btns' + later, { style: t },
-        sel.plus < PLUS_CAP ? h('button.primary.big', { disabled: !!enhanceReason(p, sel, this.refineCharm) || !!fx, onclick: () => this.doEnhance(sel) }, `⚒ ตีบวก +${sel.plus + 1}`) : null,
+        sel.plus < PLUS_CAP ? h('button.primary.big', { disabled: !!enhanceReason(p, sel, this.refineCharm) || !!fx, onclick: () => this.doEnhance(sel, inWin) }, `⚒ ตีบวก +${sel.plus + 1}`) : null,
         h('button.danger', { disabled: !!who || !!fx, title: salvWhy, onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => this.exec('salvage', { itemId: sel.id }, () => salvage(p, sel.id), r => { if (r.ok) this.smithSel = undefined; this.act(r); })) }, 'ย่อยสลาย')),
       salvWhy ? h('div.dim', { style: 'text-align:center;font-size:12px;margin-top:4px' }, `ย่อยสลายไม่ได้: ${salvWhy}`) : null,
       h('div.fq-facts' + later, { style: t },
@@ -1939,7 +1955,7 @@ export class App {
   }
 
   /** one refine attempt (a confirm step first when it can fail), then replay the strikes on the result */
-  doEnhance(sel: Item) {
+  doEnhance(sel: Item, inWin?: () => void) {
     if (this.forgeFx && this.liveShow(this.forgeFx, this.forgeFx.id)) return; // still hammering: ignore double taps
     const c = refineCost(sel);
     if (!c) return;
@@ -1973,12 +1989,14 @@ export class App {
       h('div.fg-cost', {}, costHave('gold', c.gold, this.p.res.gold), costHave(c.ore as ResKey, c.oreN, this.p.res[c.ore as RefineOre] ?? 0), charm ? costHave('smithCharm', 1, this.p.res.smithCharm ?? 0) : null),
       h('div.dim', { style: 'text-align:center;margin-bottom:8px' }, 'แร่และ Gold ถูกใช้ทุกครั้ง ไม่ว่าจะสำเร็จหรือไม่'),
       h('div.row', { style: 'justify-content:center' },
-        h('button.primary', { onclick: () => { this.closeModal(); go(); } }, '⚒ ตีเลย'),
-        h('button', { onclick: () => this.closeModal() }, 'ยกเลิก'))));
+        h('button.primary', { onclick: () => { if (inWin) inWin(); else this.closeModal(); go(); } }, '⚒ ตีเลย'),
+        h('button', { onclick: () => (inWin ? inWin() : this.closeModal()) }, 'ยกเลิก'))));
   }
 
   /** a show starts: bring the whole stage into view (short landscape screens scroll it; nothing moves when it is already visible) */
   private forgeIntoView() {
+    const win = this.modal?.querySelector<HTMLElement>('.anvil-win .fstage');
+    if (win) return win.scrollIntoView({ block: 'center', behavior: 'smooth' });
     const st = this.root.querySelector<HTMLElement>('.smith .fstage');
     const body = this.root.querySelector<HTMLElement>('.body');
     if (!st || !body) return;
@@ -2002,6 +2020,7 @@ export class App {
     if (this.forgeFx.ghost && this.smithSel === this.forgeFx.id) this.smithSel = undefined; // destroyed: the anvil is empty now
     this.forgeFx = undefined;
     if (this.tab === 'smith' && !this.p.run) this.render();
+    else if (this.modal) this.refreshModal?.();
   }
 
   /** fusion: main piece + 2 materials -> the rule, progress, reasons, preview, cost and the show */
