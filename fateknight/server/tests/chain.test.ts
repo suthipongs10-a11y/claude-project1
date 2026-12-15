@@ -141,7 +141,7 @@ describe('a chain climb on the server', () => {
     await w.cmd('chooseNode', { idx: 0 });
     const { fin } = await w.play();
     expect(fin.body.ok).toBe(true);
-    expect(w.prof().farm).toEqual({ day: A.arenaDay(T0), n: 1 });
+    expect(w.prof().farm).toMatchObject({ day: A.arenaDay(T0), n: 1 });
   });
   it('while a chain climb is open the sweep and everything off the run screen are refused', async () => {
     const w = world();

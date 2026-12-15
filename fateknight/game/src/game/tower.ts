@@ -207,7 +207,7 @@ export function chooseNode(p: Profile, idx: number): string | undefined {
       // a floor already beaten: the merchant brings lower-grade stock, lower still after many repeats today (farm.ts sideCut)
       const cut = sideCut(p, run.floor, questNow());
       const shopOpts = cut ? { ...runLootOpts(p), down: { tier: cut.tier, quality: cut.quality } } : runLootOpts(p);
-      run.shop = { floor: run.floor, stock: [0, 1, 2].map(() => rollItem(r, nextId(p, 'i'), run.floor, 'shop', undefined, undefined, shopOpts)) };
+      run.shop = { floor: run.floor, stock: cut?.noShop ? [] : [0, 1, 2].map(() => rollItem(r, nextId(p, 'i'), run.floor, 'shop', undefined, undefined, shopOpts)) };
       return undefined;
     }
   }

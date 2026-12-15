@@ -30,7 +30,7 @@ import { applySynergies } from '../core/synergy';
 import { bonusFor, knight, nextId, toRec, type KnightRec, type Profile } from './profile';
 import { grantStone, seededFamily, stoneName } from './stones';
 import { empireFromEvent, questNow } from './quests';
-import { FARM_SIDE, sideCut, type SideStep } from './farm';
+import { FARM_SIDE, sideCut, type SideCut } from './farm';
 import { stretchOf, type StretchDef } from './stretches';
 import type { MapNode, RunMember, RunState } from './tower';
 
@@ -81,7 +81,7 @@ export const CAT_TH: Record<EventCat, string> = {
 };
 
 /** everything a choice needs: the save, the run, the floor (absolute and within the stretch) and its zone */
-export interface EvCtx { p: Profile; run: RunState; F: number; l: number; st: StretchDef; tier: number; /** set on a floor already beaten (farm.ts sideCut) */ cut?: SideStep }
+export interface EvCtx { p: Profile; run: RunState; F: number; l: number; st: StretchDef; tier: number; /** set on a floor already beaten (farm.ts sideCut) */ cut?: SideCut }
 type Txt = string | ((c: EvCtx) => string);
 
 export interface EventChoice {

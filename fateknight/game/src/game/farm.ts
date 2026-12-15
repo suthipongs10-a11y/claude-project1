@@ -23,7 +23,8 @@ export const FARM: { steps: FarmStep[] } = {
   ],
 };
 
-export interface FarmSave { day: number; n: number }
+/** `fast` = repeat wins of the day settled sooner than FARM_PACE.gapMs after the one before; `at` = when the last one was settled */
+export interface FarmSave { day: number; n: number; fast?: number; at?: number }
 export interface FarmShare { loot: number; exp: number }
 
 /** payout shares of repeat fight number k (1 = the first repeat of the day) */
@@ -44,10 +45,25 @@ export const farmNext = (p: Profile, now: number): FarmShare => farmShare(farmCo
 /** is a fight of this kind on this floor a repeat for this account right now (before the win is settled)? */
 export const isRepeat = (p: Profile, floor: number, kind: NodeKind | 'recovery'): boolean => kind !== 'boss' && floor <= p.stats.highestFloor;
 
+/**
+ * Pace of the day's repeat wins. A win settled less than `gapMs` after the previous repeat win is a "fast" one
+ * (skipping or automating fight after fight); a hand-played climb with events, shops and gear changes in between
+ * is slower. The day counts as fast-farmed once at least `minFast` wins were fast AND they are at least `share`
+ * of all the day's repeats. Only FARM_SIDE (event gear, merchant) reads it; FARM.steps do not.
+ */
+export const FARM_PACE = { gapMs: 20_000, minFast: 10, share: 0.5 } as const;
+export const farmFast = (p: Profile, now: number): boolean => {
+  const n = farmCount(p, now), f = p.farm && p.farm.day === arenaDay(now) ? Math.max(0, Math.floor(p.farm.fast ?? 0)) : 0;
+  return f >= FARM_PACE.minFast && f >= n * FARM_PACE.share;
+};
+
 /** count one settled repeat win (a new day starts at 0) */
 export function farmBump(p: Profile, now: number) {
   const day = arenaDay(now);
   if (!p.farm || p.farm.day !== day) p.farm = { day, n: 0 };
+  const gap = p.farm.at === undefined ? Number.POSITIVE_INFINITY : now - p.farm.at;
+  if (gap >= 0 && gap < FARM_PACE.gapMs) p.farm.fast = (p.farm.fast ?? 0) + 1;
+  p.farm.at = now;
   p.farm.n++;
 }
 
@@ -57,7 +73,12 @@ export function farmClean(p: Profile) {
   if (f === undefined) return;
   const o = f as Partial<FarmSave> | null;
   const day = Math.floor(Number(o?.day)), n = Math.floor(Number(o?.n));
-  if (o && typeof o === 'object' && Number.isFinite(day) && Number.isFinite(n) && day >= 0 && n >= 0) p.farm = { day, n: Math.min(n, 1_000_000) };
+  if (o && typeof o === 'object' && Number.isFinite(day) && Number.isFinite(n) && day >= 0 && n >= 0) {
+    const nn = Math.min(n, 1_000_000), fast = Math.floor(Number(o.fast)), at = Math.floor(Number(o.at));
+    p.farm = { day, n: nn };
+    if (Number.isFinite(fast) && fast > 0) p.farm.fast = Math.min(fast, nn);
+    if (Number.isFinite(at) && at > 0) p.farm.at = at;
+  }
   else delete p.farm;
 }
 
@@ -66,22 +87,35 @@ export function farmClean(p: Profile) {
  * Gear from tower events and the wandering merchant's stock on a floor the account has already beaten
  * (floor <= stats.highestFloor). The first visit of a floor is untouched. A revisit is weaker at once and
  * weaker again the more repeat fights were won today (the same counter as FARM.steps, reset at 06:00 Thai).
+ * Two tables by pace (farmFast): `slow` for a day played by hand, `fast` for fight after fight in quick succession.
  * `gear` = chance that an event's free item is really given (a miss leaves a little ore);
- * `tier` / `quality` = grades taken off the item (event items and all three merchant items).
+ * `tier` / `quality` = grades taken off the item (never below tier I / common);
+ * `noShop` = the merchant has nothing left to sell.
  */
-export interface SideStep { upTo: number; gear: number; tier: number; quality: number }
-export const FARM_SIDE: { steps: SideStep[]; missOre: number } = {
-  steps: [
-    { upTo: 10, gear: 0.6, tier: 1, quality: 1 },
-    { upTo: 20, gear: 0.35, tier: 1, quality: 2 },
-    { upTo: 30, gear: 0.15, tier: 2, quality: 3 },
-    { upTo: Number.POSITIVE_INFINITY, gear: 0.05, tier: 2, quality: 4 },
+export interface SideStep { upTo: number; gear: number; tier: number; quality: number; noShop?: boolean }
+export const FARM_SIDE: { slow: SideStep[]; fast: SideStep[]; missOre: number } = {
+  slow: [
+    { upTo: 30, gear: 0.6, tier: 0, quality: 0 },
+    { upTo: 60, gear: 0.5, tier: 1, quality: 1 },
+    { upTo: 100, gear: 0.35, tier: 1, quality: 1 },
+    { upTo: Number.POSITIVE_INFINITY, gear: 0.15, tier: 2, quality: 2 },
+  ],
+  fast: [
+    { upTo: 10, gear: 0.6, tier: 0, quality: 0 },
+    { upTo: 20, gear: 0.55, tier: 0, quality: 0 },
+    { upTo: 30, gear: 0.5, tier: 1, quality: 1 },
+    { upTo: 40, gear: 0.4, tier: 1, quality: 1 },
+    { upTo: 50, gear: 0.2, tier: 2, quality: 2 },
+    { upTo: 99, gear: 0.1, tier: 3, quality: 3 },
+    { upTo: Number.POSITIVE_INFINITY, gear: 0.02, tier: 3, quality: 3, noShop: true },
   ],
   missOre: 1,
 };
+export type SideCut = SideStep & { fast: boolean };
 /** the cut for an event / merchant on this floor right now; undefined on a first visit */
-export function sideCut(p: Profile, floor: number, now: number): SideStep | undefined {
+export function sideCut(p: Profile, floor: number, now: number): SideCut | undefined {
   if (floor > p.stats.highestFloor) return undefined;
-  const k = farmCount(p, now) + 1;
-  return FARM_SIDE.steps.find(s => k <= s.upTo) ?? FARM_SIDE.steps[FARM_SIDE.steps.length - 1];
+  const k = farmCount(p, now) + 1, fast = farmFast(p, now);
+  const steps = fast ? FARM_SIDE.fast : FARM_SIDE.slow;
+  return { ...(steps.find(s => k <= s.upTo) ?? steps[steps.length - 1]), fast };
 }

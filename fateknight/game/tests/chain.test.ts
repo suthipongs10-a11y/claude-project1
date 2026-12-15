@@ -212,12 +212,12 @@ describe('rewards, farm counter and rules are the normal ones', () => {
   it('a repeat fight in a chain run counts toward the daily limiter and pays less past 30', () => {
     const { p, rep } = fought('lim', 2, true, 30);
     expect(rep.farm).toMatchObject({ loot: 0.5, exp: 1, k: 31 });
-    expect(p.farm).toEqual({ day: DAY, n: 31 });
+    expect(p.farm).toMatchObject({ day: DAY, n: 31 });
   });
   it('a boss pays in full and is not counted, as always', () => {
     const { p, rep } = fought('bos', 5, true, 40);
     expect(rep.farm).toBeUndefined();
-    expect(p.farm).toEqual({ day: DAY, n: 40 });
+    expect(p.farm).toMatchObject({ day: DAY, n: 40 });
   });
   it('a fight lost ends the climb as wiped (permadeath rules are the normal finishBattle)', () => {
     const p = save('lost');

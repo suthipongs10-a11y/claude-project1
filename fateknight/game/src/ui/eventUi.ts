@@ -6,7 +6,7 @@
  */
 import './events.css';
 import type { Profile, Result } from '../game/profile';
-import type { SideStep } from '../game/farm';
+import type { SideCut } from '../game/farm';
 import { CAT_TH, chainHint, choiceLock, eventCtx, eventDef, runBoons, txt, type BoonDef } from '../game/events';
 import { closeEvent, eventChoose, type MapNode, type RunState } from '../game/tower';
 
@@ -29,9 +29,14 @@ const ART = '/ui-art/';
 export const GOLD_NOTE = 'Gold ที่จ่ายหักจากคลังทันที • Gold ที่ได้เข้ากองของรอบนี้ — เสียหมดถ้าล้มทั้งทีม';
 
 /** what a beaten floor does to an event's item / the merchant's stock (game/farm.ts FARM_SIDE) */
-export const sideNote = (cut: SideStep, where: 'event' | 'shop') => where === 'event'
-  ? `ชั้นนี้เคยผ่านแล้ว: โอกาสได้อุปกรณ์จากเหตุการณ์ ${Math.round(cut.gear * 100)}% • คุณภาพต่ำลง ${cut.quality} ขั้น ระดับต่ำลง ${cut.tier} ขั้น (ยิ่งเล่นซ้ำในวันเดียวกันยิ่งลด)`
-  : `ชั้นนี้เคยผ่านแล้ว: ของที่พ่อค้านำมาคุณภาพต่ำลง ${cut.quality} ขั้น ระดับต่ำลง ${cut.tier} ขั้นจากครั้งแรก (ยิ่งเล่นซ้ำในวันเดียวกันยิ่งลด)`;
+export function sideNote(cut: SideCut, where: 'event' | 'shop'): string {
+  const grade = cut.quality || cut.tier ? `คุณภาพต่ำลง ${cut.quality} ขั้น ระดับต่ำลง ${cut.tier} ขั้น` : 'คุณภาพและระดับเท่าครั้งแรก';
+  const pace = cut.fast ? ' • วันนี้เล่นซ้ำเร็วต่อเนื่อง จึงลดเร็วกว่าปกติ' : '';
+  if (where === 'shop') return cut.noShop
+    ? `ชั้นนี้เคยผ่านแล้ว และวันนี้เล่นซ้ำมากแล้ว: พ่อค้าไม่มีของเหลือขาย (เริ่มนับใหม่ 06:00)`
+    : `ชั้นนี้เคยผ่านแล้ว: ของที่พ่อค้านำมา ${grade} (ยิ่งเล่นซ้ำในวันเดียวกันยิ่งลด)${pace}`;
+  return `ชั้นนี้เคยผ่านแล้ว: โอกาสได้อุปกรณ์จากเหตุการณ์ ${Math.round(cut.gear * 100)}% • ${grade} (ยิ่งเล่นซ้ำในวันเดียวกันยิ่งลด)${pace}`;
+}
 
 /** the event dialog of the node the party stands on */
 export function showEvent(host: EventHost) {

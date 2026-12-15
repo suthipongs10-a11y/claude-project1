@@ -67,21 +67,21 @@ describe('repeat-farm counter through commands', () => {
     expect(first.fin.body.ok).toBe(true);
     expect(first.fin.body.ret.farm).toBeUndefined();
     expect(first.fin.body.ret.loot.gold).toBeGreaterThan(0);
-    expect(a.prof().farm).toEqual({ day: DAY, n: 1 });
+    expect(a.prof().farm).toMatchObject({ day: DAY, n: 1 });
     // other commands do not disturb it
     expect((await a.cmd('closeRun')).status).toBe(200);
-    expect(a.prof().farm).toEqual({ day: DAY, n: 1 });
+    expect(a.prof().farm).toMatchObject({ day: DAY, n: 1 });
     // jump to repeat number 31
     a.edit(p => { p.farm = { day: DAY, n: 30 }; });
     const cut = await a.fightAt(slow);
     expect(cut.fin.body.ret.farm).toMatchObject({ loot: 0.5, exp: 1, k: 31 });
     expect(cut.fin.body.ret.loot.gold).toBe(Math.floor(first.fin.body.ret.loot.gold * 0.5));
-    expect(a.prof().farm).toEqual({ day: DAY, n: 31 });
+    expect(a.prof().farm).toMatchObject({ day: DAY, n: 31 });
     // the next Thai day starts again at full pay
     w.at(T0 + 24 * 3_600_000);
     const next = await a.fightAt(slow);
     expect(next.fin.body.ret.farm).toBeUndefined();
-    expect(a.prof().farm).toEqual({ day: DAY + 1, n: 1 });
+    expect(a.prof().farm).toMatchObject({ day: DAY + 1, n: 1 });
   });
 
   it('a fight on a floor above the highest one is not a repeat (bosses: game/tests/farm.test.ts)', async () => {
