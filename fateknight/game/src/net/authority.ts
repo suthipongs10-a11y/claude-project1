@@ -140,6 +140,9 @@ export class Authority {
   /** the last profile the server sent (client view) */
   private view?: Profile;
   private inflight = 0;
+  /** commands out or waiting (signature = name + arguments), and the end of the queue */
+  private pending: string[] = [];
+  private tail: Promise<void> = Promise.resolve();
   private listeners = new Set<(s: AuthStatus) => void>();
   /** set when a reload is the only way forward (another release is live, or the session is gone): no more automatic retries */
   private halted = false;
@@ -236,7 +239,26 @@ export class Authority {
    * undefined after a failure the user has already been told about (offline, rejected, out of sync -> resynced).
    */
   async run(cmd: string, args: Obj = {}): Promise<CmdReply | undefined> {
-    if (this.inflight) { this.d.notify(NET_TH.wait); return undefined; }
+    // One command on the wire at a time. A second, DIFFERENT command waits its turn (screens load side by side: the
+    // arena tab asks for several views at once, and a dropped one used to leave its screen on "loading" for good).
+    // The SAME command with the same arguments while one is out or queued is a double press: refused as before.
+    const sig = `${cmd}|${JSON.stringify(args)}`;
+    if (this.pending.includes(sig)) { this.d.notify(NET_TH.wait); return undefined; }
+    this.pending.push(sig);
+    const turn = this.tail;
+    let done!: () => void;
+    this.tail = new Promise<void>(r => { done = r; });
+    try {
+      await turn;
+      return await this.send(cmd, args);
+    } finally {
+      this.pending.splice(this.pending.indexOf(sig), 1);
+      done();
+    }
+  }
+
+  private async send(cmd: string, args: Obj): Promise<CmdReply | undefined> {
+    if (this.halted) return undefined;
     this.inflight++;
     this.set('busy');
     const key = this.d.newKey?.() ?? crypto.randomUUID();

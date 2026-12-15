@@ -6,6 +6,7 @@
  * Every call returns the ColoRet shape offline (game/colosseum.ts, run here) and online (server/src/colosseum.ts). The fight
  * itself is shown in the iso scene (app.ts launchColosseum); nothing here writes the profile itself.
  */
+import { onExecFail } from './execFail';
 import { ARENA } from '../core/arena';
 import type { BattleState } from '../core/battle';
 import { COLO_ITEMS, COLO_TIERS, COLOSSEUM, bossOf, coloFee, coloReward, coloSimulate, createColosseum, type ColoItem, type Items, type ColoLogRow, type ColoMatchInit, type ColoResult, type ColoRet, type ColoView } from '../core/colosseum';
@@ -47,6 +48,8 @@ function chosen(p: Profile): string | undefined {
 }
 const keepKnight = (u: string) => { try { localStorage.setItem(KNIGHT_KEY, u); } catch { /* private mode */ } };
 
+// no answer from the server: the next draw asks again instead of waiting for ever
+onExecFail(() => { S.busy = false; S.stale = true; });
 function call(host: ColosseumHost, cmd: string, args: Record<string, unknown>, local: () => ColoRet, then?: (r: ColoRet) => void) {
   S.busy = true;
   host.exec<ColoRet>(cmd, args, local, r => {

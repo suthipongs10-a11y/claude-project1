@@ -924,6 +924,10 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (account_id, day)
   ) WITHOUT ROWID;
   `,
+  // 24: coupons may carry items (rolled fresh for each redeemer: mail.ts GiftItem). Additive only.
+  `
+  ALTER TABLE coupons ADD COLUMN items TEXT NOT NULL DEFAULT '[]';   -- JSON [{floor, quality, slot?}]
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

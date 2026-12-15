@@ -6,6 +6,7 @@
  * Every call returns the IsoRet shape offline (game/isoArena.ts, run here) and online (server/src/isoArena.ts).
  * The fight itself is shown in the iso scene (app.ts launchIsoPvp); nothing here writes the profile itself.
  */
+import { onExecFail } from './execFail';
 import { ARENA, LEAGUES, nextLeague, timeoutText, type OppCard } from '../core/arena';
 import type { BattleState } from '../core/battle';
 import { fieldSimulate } from '../core/field/field';
@@ -47,6 +48,8 @@ function attackSheet(p: Profile): Sheet {
 const keepSheet = (s: Sheet) => { try { localStorage.setItem(SHEET_KEY, JSON.stringify(s)); } catch { /* private mode */ } };
 
 type Ret = import('../core/isoPvp').IsoRet;
+// no answer from the server: the next draw asks again instead of waiting for ever
+onExecFail(() => { S.busy = false; S.stale = true; });
 function call(host: IsoArenaHost, cmd: string, args: Record<string, unknown>, local: () => Ret, then?: (r: Ret) => void) {
   S.busy = true;
   host.exec<Ret>(cmd, args, local, r => {

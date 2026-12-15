@@ -18,7 +18,7 @@ import type { Config } from './config.js';
 import type { DB } from './db.js';
 import { clientIp } from './net.js';
 import { signal } from './ledger.js';
-import { cleanMailRes, deliverSystemMail } from './mail.js';
+import { cleanGiftItems, cleanMailRes, deliverSystemMail, type GiftItem } from './mail.js';
 
 const DAY = 86_400_000;
 export const COUPON = { codeMin: 4, codeMax: 24, tryPerMin: 5, guessEvery: 5, guessWindowMs: 600_000 } as const;
@@ -37,11 +37,11 @@ export function randomCode(len = 10): string {
 }
 
 export interface CouponRow {
-  id: number; code: string; title: string; body: string; res: string; max_uses: number; used: number; starts_at: number | null; expires_at: number | null;
+  id: number; code: string; title: string; body: string; res: string; items: string; max_uses: number; used: number; starts_at: number | null; expires_at: number | null;
   new_accounts_days: number | null; enabled: number; created_by: string; created_at: number;
 }
 export interface CouponInput {
-  code?: string; title: string; body?: string; res: Record<string, number>; maxUses?: number; startsAt?: number | null; expiresAt?: number | null;
+  code?: string; title: string; body?: string; res?: Record<string, number>; items?: unknown; maxUses?: number; startsAt?: number | null; expiresAt?: number | null;
   newAccountsDays?: number | null; enabled?: boolean;
 }
 
@@ -49,14 +49,15 @@ export function createCoupon(db: DB, adminId: string, i: CouponInput, now = Date
   const code = i.code === undefined || i.code === '' ? randomCode() : normaliseCode(i.code);
   if (!validCode(code)) throw new Error(`โค้ดต้องเป็น A-Z หรือ 0-9 ยาว ${COUPON.codeMin}-${COUPON.codeMax} ตัว`);
   const res = cleanMailRes(i.res);
-  if (!Object.keys(res).length) throw new Error('คูปองต้องมีของแนบอย่างน้อย 1 อย่าง');
+  const items = cleanGiftItems(i.items);
+  if (!Object.keys(res).length && !items.length) throw new Error('คูปองต้องมีของแนบอย่างน้อย 1 อย่าง');
   const title = i.title.trim(), body = (i.body ?? '').trim();
   if (!title) throw new Error('ต้องมีหัวเรื่อง');
   if (i.startsAt && i.expiresAt && i.expiresAt <= i.startsAt) throw new Error('เวลาหมดอายุต้องหลังเวลาเริ่ม');
   if (db.prepare('SELECT 1 FROM coupons WHERE code = ?').get(code)) throw new Error('มีโค้ดนี้อยู่แล้ว');
-  const r = db.prepare(`INSERT INTO coupons (code, title, body, res, max_uses, starts_at, expires_at, new_accounts_days, enabled, created_by, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(code, title.slice(0, 120), body.slice(0, 1000), JSON.stringify(res), i.maxUses ?? 0, i.startsAt ?? null, i.expiresAt ?? null, i.newAccountsDays ?? null, i.enabled === false ? 0 : 1, adminId, now);
+  const r = db.prepare(`INSERT INTO coupons (code, title, body, res, items, max_uses, starts_at, expires_at, new_accounts_days, enabled, created_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(code, title.slice(0, 120), body.slice(0, 1000), JSON.stringify(res), JSON.stringify(items), i.maxUses ?? 0, i.startsAt ?? null, i.expiresAt ?? null, i.newAccountsDays ?? null, i.enabled === false ? 0 : 1, adminId, now);
   return db.prepare('SELECT * FROM coupons WHERE id = ?').get(Number(r.lastInsertRowid)) as CouponRow;
 }
 export const listCoupons = (db: DB) => db.prepare('SELECT * FROM coupons ORDER BY id DESC LIMIT 500').all() as CouponRow[];
@@ -80,7 +81,7 @@ export function redeemCoupon(db: DB, account: { id: string; created_at: number }
     if (!db.prepare('SELECT 1 FROM profiles WHERE account_id = ?').get(account.id)) return refuse('no_profile', 'ใช้โค้ดได้กับบัญชีที่เล่นออนไลน์บนเซิร์ฟเวอร์เท่านั้น', 409);
     if (db.prepare('UPDATE coupons SET used = used + 1 WHERE id = ? AND (max_uses = 0 OR used < max_uses)').run(c.id).changes !== 1) return refuse();
     db.prepare('INSERT INTO coupon_redeems (coupon_id, account_id, ts, ip_hash) VALUES (?, ?, ?, ?)').run(c.id, account.id, now, ipHash);
-    deliverSystemMail(db, [account.id], { title: c.title, body: c.body, res: JSON.parse(c.res) as Record<string, number>, ref: `coupon:${c.id}`, ledgerCmd: 'coupon:redeem', faucet: 'coupon', label: `coupon ${c.code}` }, now);
+    deliverSystemMail(db, [account.id], { title: c.title, body: c.body, res: JSON.parse(c.res) as Record<string, number>, items: JSON.parse(c.items || '[]') as GiftItem[], ref: `coupon:${c.id}`, ledgerCmd: 'coupon:redeem', faucet: 'coupon', label: `coupon ${c.code}` }, now);
     return { ok: true, title: c.title };
   })();
 }

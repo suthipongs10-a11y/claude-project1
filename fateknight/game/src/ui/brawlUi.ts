@@ -6,6 +6,7 @@
  * Every call returns the BrawlRet shape offline (game/brawl.ts, run here) and online (server/src/brawl.ts). The fight
  * itself is shown in the iso scene (app.ts launchBrawl); nothing here writes the profile itself.
  */
+import { onExecFail } from './execFail';
 import { ARENA } from '../core/arena';
 import type { BattleState } from '../core/battle';
 import { fieldSimulate } from '../core/field/field';
@@ -43,6 +44,8 @@ function teamSheet(p: Profile): Sheet {
 const keepSheet = (s: Sheet) => { try { localStorage.setItem(SHEET_KEY, JSON.stringify(s)); } catch { /* private mode */ } };
 
 type Ret = import('../core/brawl').BrawlRet;
+// no answer from the server: the next draw asks again instead of waiting for ever
+onExecFail(() => { S.busy = false; S.stale = true; });
 function call(host: BrawlHost, cmd: string, args: Record<string, unknown>, local: () => Ret, then?: (r: Ret) => void) {
   S.busy = true;
   host.exec<Ret>(cmd, args, local, r => {

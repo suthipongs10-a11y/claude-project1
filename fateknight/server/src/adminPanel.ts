@@ -118,19 +118,20 @@ export function registerAdminPanel(app: FastifyInstance, db: DB, cfg: Config, d:
   const intOrNull = { type: ['integer', 'null'], minimum: 0, maximum: 4_102_444_800_000 } as const;
 
   // ---- coupons
-  const couponView = (c: ReturnType<typeof listCoupons>[number]) => ({ id: c.id, code: c.code, title: c.title, body: c.body, res: JSON.parse(c.res) as Record<string, number>,
+  const couponView = (c: ReturnType<typeof listCoupons>[number]) => ({ id: c.id, code: c.code, title: c.title, body: c.body, res: JSON.parse(c.res) as Record<string, number>, items: JSON.parse(c.items || '[]') as unknown[],
     maxUses: c.max_uses, used: c.used, startsAt: c.starts_at, expiresAt: c.expires_at, newAccountsDays: c.new_accounts_days, enabled: !!c.enabled, createdBy: c.created_by, createdAt: c.created_at });
   app.get('/api/v1/admin/coupons', pre, async () => ({ rows: listCoupons(db).map(couponView), resKeys: ADMIN_MAIL_RES }));
   app.post('/api/v1/admin/coupons', {
     ...pre, schema: { body: { type: 'object', required: ['title', 'res'], additionalProperties: false, properties: {
       code: { type: 'string', maxLength: 40 }, title: { type: 'string', minLength: 1, maxLength: 120 }, body: { type: 'string', maxLength: 1000 },
       res: { type: 'object', additionalProperties: { type: 'integer', minimum: 0, maximum: 1_000_000_000 } },
+      items: { type: 'array', maxItems: 5, items: { type: 'object', required: ['floor', 'quality'], additionalProperties: false, properties: { floor: { type: 'integer', minimum: 1, maximum: 80 }, quality: { type: 'integer', minimum: 0, maximum: 5 }, slot: { type: 'string', maxLength: 10 } } } },
       maxUses: { type: 'integer', minimum: 0, maximum: 10_000_000 }, startsAt: intOrNull, expiresAt: intOrNull,
       newAccountsDays: { type: ['integer', 'null'], minimum: 1, maximum: 3650 }, enabled: { type: 'boolean' } } } },
   }, async (req, reply) => {
     try {
       const c = createCoupon(db, req.account!.id, req.body as never);
-      d.logAdmin(db, req.account!.id, 'coupon_create', undefined, { id: c.id, code: c.code, res: JSON.parse(c.res), maxUses: c.max_uses, startsAt: c.starts_at, expiresAt: c.expires_at, newAccountsDays: c.new_accounts_days });
+      d.logAdmin(db, req.account!.id, 'coupon_create', undefined, { id: c.id, code: c.code, res: JSON.parse(c.res), items: JSON.parse(c.items || '[]'), maxUses: c.max_uses, startsAt: c.starts_at, expiresAt: c.expires_at, newAccountsDays: c.new_accounts_days });
       return reply.code(201).send({ ok: true, coupon: couponView(c) });
     } catch (e) { return reply.code(400).send(bad((e as Error).message)); }
   });

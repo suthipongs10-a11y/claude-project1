@@ -8,6 +8,7 @@
  * commands, server/src/arena.ts), so this file does not care which mode it is in. What the screen last heard is
  * kept in `S`; nothing here writes the profile itself.
  */
+import { onExecFail } from './execFail';
 import './arena.css';
 import { ARENA, createPvp, LEAGUES, nextLeague, SHOP, type ArenaView, type BoardRow, type FightResult, type LogRow, type MatchInit, type OppCard, type ShopDef, timeoutText } from '../core/arena';
 import { simulate, type BattleState } from '../core/battle';
@@ -98,6 +99,8 @@ const keepSheet = (s: Sheet) => { try { localStorage.setItem(SHEET_KEY, JSON.str
 // ------------------------------------------------------------------ calls
 const now = () => Date.now();
 /** run an arena call (offline here, online on the server), keep what it returned, then `then` */
+// no answer from the server: the next draw asks again instead of waiting for ever
+onExecFail(() => { S.busy = false; S.stale = true; });
 function call(host: ArenaHost, cmd: string, args: Record<string, unknown>, local: () => ArenaRet, then?: (r: ArenaRet) => void) {
   S.busy = true;
   host.exec<ArenaRet>(cmd, args, local, r => {

@@ -186,6 +186,55 @@ describe('coupons', () => {
   });
 });
 
+describe('gear attached to system mail and coupons', () => {
+  it('admin mail: each recipient gets a freshly rolled item of the asked tier, quality and slot; claimed into the profile', async () => {
+    const s = await setup();
+    const admin = await adminOf(s);
+    const a = await s.player({ ip: '10.3.0.1' }), b = await s.player({ ip: '10.3.0.2' });
+    const bad = (items: unknown) => post(s, admin.h, '/api/v1/admin/mail', { to: a.accountId, title: 't', body: '', items });
+    expect((await bad([{ floor: 0, quality: 1 }])).statusCode).toBe(400);
+    expect((await bad([{ floor: 10, quality: 6 }])).statusCode).toBe(400);
+    expect((await bad([{ floor: 10, quality: 1, slot: 'wings' }])).statusCode).toBe(400);
+    expect((await bad(Array.from({ length: 6 }, () => ({ floor: 10, quality: 1 })))).statusCode).toBe(400);
+    expect((await post(s, a.h, '/api/v1/admin/mail', { to: a.accountId, title: 't', body: '', items: [{ floor: 10, quality: 1 }] })).statusCode).toBe(403);
+    const r = await post(s, admin.h, '/api/v1/admin/mail', { to: 'all', title: 'ของขวัญ', body: '', res: { gold: 10 }, items: [{ floor: 35, quality: 3, slot: 'ring' }, { floor: 12, quality: 0 }] });
+    expect(r.statusCode).toBe(201);
+    const names: string[] = [];
+    for (const pl of [a, b]) {
+      const box = (await s.app.inject({ url: '/api/v1/mail', headers: pl.h })).json().mail;
+      expect(box).toHaveLength(1);
+      const its = box[0].assets.items;
+      expect(its).toHaveLength(2);
+      expect(its[0]).toMatchObject({ slot: 'ring', tier: 4, quality: 3 });
+      expect(its[1]).toMatchObject({ tier: 2, quality: 0 });
+      names.push(JSON.stringify(its.map((i: { affixes: unknown }) => i.affixes)));
+      const n0 = pl.server().items.length;
+      expect((await pl.cmd('mailClaim', { id: box[0].id })).body.ok).toBe(true);
+      const mine = pl.server().items;
+      expect(mine.length).toBe(n0 + 2);
+      expect(new Set(mine.map(i => i.id)).size).toBe(mine.length); // fresh ids of the profile
+      expect(mine.some(i => i.slot === 'ring' && i.tier === 4 && i.quality === 3)).toBe(true);
+    }
+    expect(names[0]).not.toBe(names[1]); // each recipient has their own roll
+    const faucet = JSON.parse((s.db.prepare("SELECT assets FROM faucets WHERE name = 'admin_mail'").get() as { assets: string }).assets);
+    expect(faucet.items).toBeGreaterThanOrEqual(4);
+    expect(ledgerRows(s.db, a.accountId).some(l => l.cmd === 'admin:mail' && String(l.note).includes('items'))).toBe(true);
+  });
+  it('coupon: gear only is allowed, and the redeemer gets the item', async () => {
+    const s = await setup();
+    const admin = await adminOf(s);
+    const made = await post(s, admin.h, '/api/v1/admin/coupons', { code: 'GEAR01', title: 'ดาบของขวัญ', items: [{ floor: 20, quality: 2, slot: 'main' }], res: {}, maxUses: 1 });
+    expect(made.statusCode).toBe(201);
+    expect(made.json().coupon.items).toEqual([{ floor: 20, quality: 2, slot: 'main' }]);
+    const pl = await s.player({ ip: '10.3.1.1' });
+    expect((await post(s, pl.h, '/api/v1/coupon/redeem', { code: 'gear01' }, '10.3.1.1')).statusCode).toBe(200);
+    const box = (await s.app.inject({ url: '/api/v1/mail', headers: pl.h })).json().mail;
+    expect(box[0].assets.items[0]).toMatchObject({ slot: 'main', tier: 2, quality: 2 });
+    expect((await pl.cmd('mailClaim', { id: box[0].id })).body.ok).toBe(true);
+    expect(pl.server().items.some(i => i.slot === 'main' && i.tier === 2 && i.quality === 2)).toBe(true);
+  });
+});
+
 describe('suspicious tab', () => {
   it('lists IP groups of 3+ accounts, bans and unbans the hash, never an admin\'s own', async () => {
     const s = await setup();
@@ -270,7 +319,7 @@ describe('server status', () => {
     const s = await setup();
     const admin = await adminOf(s);
     const r = (await s.app.inject({ url: '/api/v1/admin/status', headers: admin.h })).json();
-    expect(r).toMatchObject({ node: process.version, db: { schemaVersion: 23 }, verify: { workers: 0 } });
+    expect(r).toMatchObject({ node: process.version, db: { schemaVersion: 24 }, verify: { workers: 0 } });
     expect(Object.keys(r).sort()).toEqual(expect.arrayContaining(['uptimeS', 'memory', 'db', 'verify', 'signals24h', 'online5m', 'presence', 'activeToday', 'version', 'node']));
     expect(r.memory.rss).toBeGreaterThan(0);
     expect(r.db.pageCount).toBeGreaterThan(0);

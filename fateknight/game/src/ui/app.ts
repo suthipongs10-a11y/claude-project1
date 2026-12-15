@@ -75,6 +75,7 @@ import { nodeCheck } from '../game/powerGate';
 import { CHAIN, CHAIN_STOP_TH, chainStop, type ChainStop } from '../game/chain';
 import { farmNote, farmRow, fightCard, sweepRow } from './summaryUi';
 import { sideCut } from '../game/farm';
+import { execFailed } from './execFail';
 import { sideNote } from './eventUi';
 import { guideButton } from './guideUi';
 import { loginButton, maybeAutoLogin } from './loginUi';
@@ -305,7 +306,7 @@ export class App {
   exec<T>(cmd: string, args: Record<string, unknown>, local: () => T, then: (r: T) => void = r => this.act(r as Result | string | undefined)): void {
     const a = getAuthority();
     if (!a) { const r = local(); this.passCount(cmd, r); return then(r); }
-    void a.run(cmd, args).then(r => { if (r) then(r.ret as T); });
+    void a.run(cmd, args).then(r => { if (r) then(r.ret as T); else execFailed(); });
   }
 
   /** the same as exec, awaited (async UI flows) */

@@ -137,6 +137,28 @@ describe('Authority', () => {
     release();
     expect((await a)?.ok).toBe(true);
   });
+
+  it('a different command waits its turn instead of being dropped; both are answered, in order', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>(r => { release = r; });
+    const h = harness([]);
+    start(h, fresh());
+    const sent: string[] = [];
+    let live = 0, most = 0;
+    (h.auth as unknown as { call: (m: string, u: string, b: { cmd: string }) => Promise<unknown> }).call = async (_m, _u, b) => {
+      sent.push(b.cmd); live++; most = Math.max(most, live);
+      await gate; live--;
+      return { ok: true, rev: 4, ret: b.cmd };
+    };
+    const a = h.auth.run('arenaHome'), b = h.auth.run('isoHome'), c = h.auth.run('isoHome');
+    expect(await c).toBeUndefined(); // the same command again is a double press
+    release();
+    expect((await a)?.ret).toBe('arenaHome');
+    expect((await b)?.ret).toBe('isoHome');
+    expect(sent).toEqual(['arenaHome', 'isoHome']);
+    expect(most).toBe(1);
+    expect((await h.auth.run('isoHome'))?.ret).toBe('isoHome'); // free again afterwards
+  });
 });
 
 describe('version skew (a new release went live while this page was open)', () => {

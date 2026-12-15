@@ -13,6 +13,7 @@
  * Every call returns the TRet shape offline and online. Offline the matches are worked out a few at a time
  * (`budget`), the view says `busy` until they are done and this module asks again.
  */
+import { onExecFail } from './execFail';
 import './tourney.css';
 import type { ResKey } from './hubKit';
 import { CLASSES } from '../core/data';
@@ -56,6 +57,8 @@ const vnow = () => (S.view ? S.view.now + (Date.now() - S.at) : Date.now());
 
 // ------------------------------------------------------------------ talking to the game / the server
 const busyFight = (p: Profile) => !!(p.run || p.quests?.battle || p.train?.battle);
+// no answer from the server: the next draw asks again instead of waiting for ever
+onExecFail(() => { S.busy = false; });
 function call(host: TourneyHost, cmd: string, args: Record<string, unknown>, local: () => TRet, then?: (r: TRet) => void) {
   S.busy = true;
   host.exec<TRet>(cmd, args, local, r => {

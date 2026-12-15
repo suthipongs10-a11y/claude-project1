@@ -217,6 +217,28 @@ function cancelBtn(path: string, label = 'ยกเลิก (คืนของ
     api('POST', path, { reason: reason.trim() }).then(() => go('market'), e => alert((e as Fail).message));
   } }, label);
 }
+// ------------------------------------------------------------------ gear attached to a mail or a coupon (server: mail.ts GiftItem)
+interface GiftItem { floor: number; quality: number; slot?: string }
+const GIFT_SLOTS: [string, string][] = [['', 'สุ่มช่อง'], ['main', 'อาวุธหลัก'], ['off', 'มือรอง'], ['head', 'หมวก'], ['armor', 'เกราะ'], ['boots', 'รองเท้า'], ['ring', 'แหวน']];
+const GIFT_QUALITY = ['ธรรมดา', 'เวทมนตร์', 'หายาก', 'มหากาพย์', 'ตำนาน', 'ทิพย์'];
+const giftLine = (g: GiftItem[]) => g.map(x => `${GIFT_SLOTS.find(s => s[0] === (x.slot ?? ''))?.[1] ?? x.slot} ระดับ ${Math.min(8, 1 + Math.floor((x.floor - 1) / 10))} ${GIFT_QUALITY[x.quality]}`).join(', ');
+/** up to 5 rows of slot / floor / quality; read() gives what the server takes */
+function giftPicker(): { node: HTMLElement; read: () => GiftItem[] } {
+  const rows: { slot: HTMLSelectElement; floor: HTMLInputElement; q: HTMLSelectElement; row: HTMLElement }[] = [];
+  const list = el('div');
+  const add = el('button', { onclick: () => {
+    if (rows.length >= 5) return;
+    const slot = el('select', {}, ...GIFT_SLOTS.map(([v, n]) => el('option', { value: v }, n))) as HTMLSelectElement;
+    const floor = el('input', { type: 'number', min: 1, max: 80, value: '10', style: 'width:80px', title: 'ชั้นหอคอยที่ของชิ้นนี้เทียบเท่า (ทุก 10 ชั้น = 1 ระดับ)' }) as HTMLInputElement;
+    const q = el('select', {}, ...GIFT_QUALITY.map((n, i) => el('option', { value: String(i) }, n))) as HTMLSelectElement;
+    const r = { slot, floor, q, row: el('div.row') };
+    r.row.append(el('span.dim', {}, 'อุปกรณ์'), slot, el('span.dim', {}, 'เทียบชั้น'), floor, el('span.dim', {}, 'คุณภาพ'), q,
+      el('button', { onclick: () => { rows.splice(rows.indexOf(r), 1); r.row.remove(); } }, 'ลบ'));
+    rows.push(r); list.append(r.row);
+  } }, '+ แนบอุปกรณ์ (สูงสุด 5 ชิ้น)');
+  return { node: el('div', {}, list, el('div.row', {}, add, el('span.dim', {}, 'ผู้รับแต่ละคนได้ของที่สุ่มค่าเสริมใหม่ของตัวเอง ตามช่อง ระดับ และคุณภาพที่เลือก'))),
+    read: () => rows.map(r => ({ floor: Math.min(80, Math.max(1, Math.floor(Number(r.floor.value)) || 1)), quality: Number(r.q.value), ...(r.slot.value ? { slot: r.slot.value } : {}) })) };
+}
 function mailForm(prefill = ''): HTMLElement {
   const to = el('input', { placeholder: 'รหัสบัญชี หรือ all = ทุกบัญชีออนไลน์', size: 36, value: prefill }) as HTMLInputElement;
   const title = el('input', { placeholder: 'หัวเรื่อง', size: 36, maxLength: 120 }) as HTMLInputElement;
@@ -224,15 +246,17 @@ function mailForm(prefill = ''): HTMLElement {
   const keys = ['gold', 'shards', 'crystals', 'expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals', 'oreRare', 'oreStar', 'smithCharm', 'arenaCoin'];
   const nums = keys.map(k => [k, el('input', { type: 'number', min: 0, placeholder: k, style: 'width:110px' }) as HTMLInputElement] as const);
   const out = el('span.dim');
-  return el('div', {}, el('div.row', {}, to, title), body, el('div.row', {}, ...nums.map(([, i]) => i)),
+  const gifts = giftPicker();
+  return el('div', {}, el('div.row', {}, to, title), body, el('div.row', {}, ...nums.map(([, i]) => i)), gifts.node,
     el('p.dim', {}, 'ของที่แนบคือของที่สร้างขึ้นใหม่ (faucet) — ถูกบันทึกใน ledger และ admin_log ทุกครั้ง'),
     el('div.row', {}, el('button.on', { onclick: () => {
       const res: Record<string, number> = {};
       for (const [k, i] of nums) { const n = Math.floor(Number(i.value)); if (n > 0) res[k] = n; }
       const target = to.value.trim();
       if (!target || !title.value.trim()) { out.textContent = 'ต้องมีผู้รับและหัวเรื่อง'; return; }
-      if (!confirm(`ส่งจดหมาย "${title.value.trim()}" ถึง ${target === 'all' ? 'ทุกบัญชีออนไลน์' : target}${Object.keys(res).length ? ` พร้อมของ ${JSON.stringify(res)}` : ''}?`)) return;
-      api<{ sent: number }>('POST', '/admin/mail', { to: target, title: title.value.trim(), body: body.value, res }).then(r => { out.textContent = `ส่งแล้ว ${r.sent} ฉบับ`; }, e => { out.textContent = (e as Fail).message; });
+      const items = gifts.read();
+      if (!confirm(`ส่งจดหมาย "${title.value.trim()}" ถึง ${target === 'all' ? 'ทุกบัญชีออนไลน์' : target}${Object.keys(res).length ? ` พร้อมของ ${JSON.stringify(res)}` : ''}${items.length ? ` พร้อมอุปกรณ์ ${giftLine(items)}` : ''}?`)) return;
+      api<{ sent: number }>('POST', '/admin/mail', { to: target, title: title.value.trim(), body: body.value, res, items }).then(r => { out.textContent = `ส่งแล้ว ${r.sent} ฉบับ`; }, e => { out.textContent = (e as Fail).message; });
     } }, 'ส่งจดหมายระบบ'), out));
 }
 async function market() {
@@ -342,7 +366,7 @@ async function suspects() {
 }
 
 // ------------------------------------------------------------------ คูปอง (server/src/coupons.ts)
-interface Coupon { id: number; code: string; title: string; body: string; res: Record<string, number>; maxUses: number; used: number; startsAt: number | null; expiresAt: number | null; newAccountsDays: number | null; enabled: boolean; createdAt: number }
+interface Coupon { id: number; code: string; title: string; body: string; res: Record<string, number>; items?: GiftItem[]; maxUses: number; used: number; startsAt: number | null; expiresAt: number | null; newAccountsDays: number | null; enabled: boolean; createdAt: number }
 const resLine = (r: Record<string, number>) => Object.entries(r).map(([k, n]) => `${RES_NAME[k] ?? k} ${n.toLocaleString('en-US')}`).join(', ');
 const dtLocal = (v: string) => (v ? new Date(v).getTime() : null);
 function couponForm(keys: readonly string[]): HTMLElement {
@@ -355,16 +379,18 @@ function couponForm(keys: readonly string[]): HTMLElement {
   const ends = el('input', { type: 'datetime-local' }) as HTMLInputElement;
   const young = el('input', { type: 'number', min: 1, placeholder: 'วัน', style: 'width:80px' }) as HTMLInputElement;
   const out = el('span.dim');
-  return el('div', {}, el('div.row', {}, code, title), body, el('div.row', {}, ...nums.map(([, i]) => i)),
+  const gifts = giftPicker();
+  return el('div', {}, el('div.row', {}, code, title), body, el('div.row', {}, ...nums.map(([, i]) => i)), gifts.node,
     el('div.row', {}, el('span.dim', {}, 'ใช้ได้กี่ครั้ง (0 = ไม่จำกัด)'), maxUses, el('span.dim', {}, 'เริ่ม'), starts, el('span.dim', {}, 'หมดอายุ'), ends, el('span.dim', {}, 'เฉพาะบัญชีอายุไม่เกิน'), young),
     el('p.dim', {}, 'ทุกบัญชีใช้ได้โค้ดละ 1 ครั้งเสมอ • ของจะเข้าจดหมายระบบให้ผู้เล่นกดรับ • บันทึกใน ledger (faucet coupon) และ admin_log'),
     el('div.row', {}, el('button.on', { onclick: () => {
       const res: Record<string, number> = {};
       for (const [k, i] of nums) { const n = Math.floor(Number(i.value)); if (n > 0) res[k] = n; }
-      if (!title.value.trim() || !Object.keys(res).length) { out.textContent = 'ต้องมีหัวเรื่องและของแนบอย่างน้อย 1 อย่าง'; return; }
-      const payload = { code: code.value.trim(), title: title.value.trim(), body: body.value, res, maxUses: Math.max(0, Math.floor(Number(maxUses.value)) || 0),
+      const items = gifts.read();
+      if (!title.value.trim() || (!Object.keys(res).length && !items.length)) { out.textContent = 'ต้องมีหัวเรื่องและของแนบอย่างน้อย 1 อย่าง'; return; }
+      const payload = { code: code.value.trim(), title: title.value.trim(), body: body.value, res, items, maxUses: Math.max(0, Math.floor(Number(maxUses.value)) || 0),
         startsAt: dtLocal(starts.value), expiresAt: dtLocal(ends.value), newAccountsDays: young.value ? Math.floor(Number(young.value)) : null };
-      if (!confirm(`สร้างคูปอง "${payload.title}" ของแนบ ${resLine(res)}?`)) return;
+      if (!confirm(`สร้างคูปอง "${payload.title}" ของแนบ ${[resLine(res), giftLine(items)].filter(Boolean).join(' + ')}?`)) return;
       api<{ coupon: Coupon }>('POST', '/admin/coupons', payload).then(r => { out.textContent = `สร้างแล้ว: ${r.coupon.code}`; go('coupons'); }, e => { out.textContent = (e as Fail).message; });
     } }, 'สร้างคูปอง'), out));
 }
@@ -379,7 +405,7 @@ async function coupons() {
   show(
     el('h2', {}, 'คูปองทั้งหมด'),
     table(['โค้ด', 'หัวเรื่อง', 'ของแนบ', 'ใช้แล้ว', 'ช่วงเวลา', 'เฉพาะบัญชีใหม่', 'สถานะ', ''], r.rows.map(c => el('tr', {},
-      el('td', {}, el('span.code.small', {}, c.code)), el('td', {}, c.title), el('td', {}, resLine(c.res)), el('td', {}, `${c.used}${c.maxUses ? ` / ${c.maxUses}` : ' (ไม่จำกัด)'}`),
+      el('td', {}, el('span.code.small', {}, c.code)), el('td', {}, c.title), el('td', {}, [resLine(c.res), giftLine(c.items ?? [])].filter(Boolean).join(' + ')), el('td', {}, `${c.used}${c.maxUses ? ` / ${c.maxUses}` : ' (ไม่จำกัด)'}`),
       el('td.dim', {}, c.startsAt || c.expiresAt ? `${c.startsAt ? when(c.startsAt) : '…'} – ${c.expiresAt ? when(c.expiresAt) : '…'}` : 'ไม่จำกัด'),
       el('td', {}, c.newAccountsDays ? `อายุไม่เกิน ${c.newAccountsDays} วัน` : '—'),
       el('td', {}, c.enabled ? el('span.tag.g', {}, 'เปิด') : el('span.tag.r', {}, 'ปิด')),

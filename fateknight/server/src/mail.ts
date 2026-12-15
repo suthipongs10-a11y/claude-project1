@@ -17,8 +17,8 @@ import { credit, type Assets } from './escrow.js';
 import { emptyAssets, fromFaucet, isEmptyAssets, isResKey, toSink } from './econ.js';
 import { writeLedger } from './ledger.js';
 import { int, none, obj } from './schema.js';
-import { Q } from './shared.js';
-import type { Profile, Writ } from './shared.js';
+import { ITEMS, Q, RNG } from './shared.js';
+import type { Item, Profile, Writ } from './shared.js';
 
 export const MAIL = { days: 30, listMax: 100, claimAllMax: 50, keepClaimedDays: 7 } as const;
 const DAY = 86_400_000;
@@ -159,7 +159,7 @@ export function mailHousekeeping(db: DB, now: number): number {
 // ------------------------------------------------------------------ the team's system mail
 /** resources the team may attach to a system mail (a faucet: written to the 'admin_mail' faucet and the ledger) */
 export const ADMIN_MAIL_RES = ['gold', 'shards', 'crystals', 'expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals', 'oreRare', 'oreStar', 'smithCharm', 'arenaCoin'] as const;
-export interface AdminMail { to: string | 'all'; title: string; body: string; res?: Record<string, number> }
+export interface AdminMail { to: string | 'all'; title: string; body: string; res?: Record<string, number>; items?: unknown }
 /** validate an attachment against ADMIN_MAIL_RES (shared by admin mail and coupons) */
 export function cleanMailRes(input: Record<string, number> | undefined): Record<string, number> {
   const res: Record<string, number> = {};
@@ -170,30 +170,52 @@ export function cleanMailRes(input: Record<string, number> | undefined): Record<
   }
   return res;
 }
+/** an item the team attaches: rolled fresh for every recipient (tier from `floor`, the quality as asked, the slot when given) */
+export interface GiftItem { floor: number; quality: number; slot?: string }
+export const GIFT_ITEMS = { max: 5, floorMax: 80 } as const;
+export function cleanGiftItems(input: unknown): GiftItem[] {
+  if (input === undefined || input === null) return [];
+  if (!Array.isArray(input) || input.length > GIFT_ITEMS.max) throw new Error(`แนบอุปกรณ์ได้ไม่เกิน ${GIFT_ITEMS.max} ชิ้น`);
+  return input.map((x: Partial<GiftItem>) => {
+    const floor = Number(x?.floor), quality = Number(x?.quality);
+    if (!Number.isInteger(floor) || floor < 1 || floor > GIFT_ITEMS.floorMax) throw new Error('ชั้นของอุปกรณ์ต้องอยู่ระหว่าง 1 ถึง 80');
+    if (!Number.isInteger(quality) || quality < 0 || quality > 5) throw new Error('คุณภาพอุปกรณ์ไม่ถูกต้อง');
+    if (x.slot !== undefined && x.slot !== '' && !(ITEMS.SLOTS as string[]).includes(x.slot)) throw new Error('ช่องอุปกรณ์ไม่ถูกต้อง');
+    return { floor, quality, ...(x.slot ? { slot: x.slot } : {}) };
+  });
+}
+/** the item of one recipient: its own stream (mail ref + account + position + time), so no two recipients share a roll */
+const rollGift = (g: GiftItem, seed: string): Item =>
+  ITEMS.rollItem(new RNG.Rng(RNG.seedState(seed)), 'gift', g.floor, 'boss', g.slot as ITEMS.Slot | undefined, g.quality as ITEMS.Quality);
+
 /**
- * The one path a team-made grant takes to a mailbox (system mail and coupons): a 'system' mail with the resources attached,
- * a ledger row per account naming the faucet, and the faucet's book. Call inside the caller's transaction.
+ * The one path a team-made grant takes to a mailbox (system mail and coupons): a 'system' mail with the resources and
+ * items attached, a ledger row per account naming the faucet, and the faucet's book. Call inside the caller's transaction.
+ * Items get their real ids when the mail is claimed (escrow gives every incoming item a fresh id of the profile).
  */
-export function deliverSystemMail(db: DB, accounts: string[], m: { title: string; body: string; res: Record<string, number>; ref: string; ledgerCmd: string; faucet: 'admin_mail' | 'coupon'; label: string }, now: number): Assets {
+export function deliverSystemMail(db: DB, accounts: string[], m: { title: string; body: string; res: Record<string, number>; items?: GiftItem[]; ref: string; ledgerCmd: string; faucet: 'admin_mail' | 'coupon'; label: string }, now: number): Assets {
   const total = emptyAssets();
+  const gifts = m.items ?? [];
   for (const acc of accounts) {
-    const a: Assets = { ...emptyAssets(), res: { ...m.res } };
+    const a: Assets = { ...emptyAssets(), res: { ...m.res }, items: gifts.map((g, i) => rollGift(g, `gift|${m.ref}|${acc}|${i}|${now}`)) };
     const id = sendMail(db, acc, { kind: 'system', title: m.title, body: m.body, assets: a, ref: m.ref }, now);
     for (const [k, n] of Object.entries(m.res)) total.res[k] = (total.res[k] ?? 0) + n;
-    if (Object.keys(m.res).length) writeLedger(db, { account: acc, cmd: m.ledgerCmd, ok: true, ref: `mail:${id}`, ts: now, args: { res: m.res },
-      note: `faucet ${m.faucet} (${m.label}): ${assetsLine(a)}` });
+    total.items.push(...a.items);
+    if (Object.keys(m.res).length || a.items.length) writeLedger(db, { account: acc, cmd: m.ledgerCmd, ok: true, ref: `mail:${id}`, ts: now, args: { res: m.res, ...(gifts.length ? { items: gifts } : {}) },
+      note: `faucet ${m.faucet} (${m.label}): ${assetsLine(a)}${a.items.length ? ` • items ${a.items.map(it => `${it.name} T${it.tier} Q${it.quality}`).join(', ')}` : ''}` });
   }
   fromFaucet(db, m.faucet, total);
   return total;
 }
 export function adminSendMail(db: DB, adminId: string, m: AdminMail, now = Date.now()): { sent: number; faucet: Assets } {
   const res = cleanMailRes(m.res);
+  const items = cleanGiftItems(m.items);
   return db.transaction(() => {
     const to = m.to === 'all'
       ? (db.prepare('SELECT p.account_id AS id FROM profiles p JOIN accounts a ON a.id = p.account_id WHERE a.banned = 0').pluck().all() as string[])
       : (db.prepare('SELECT account_id FROM profiles WHERE account_id = ?').pluck().all(m.to) as string[]);
     if (!to.length) throw new Error(m.to === 'all' ? 'no online profiles' : 'this account has no online profile');
-    const total = deliverSystemMail(db, to, { title: m.title, body: m.body, res, ref: `admin:${adminId}`, ledgerCmd: 'admin:mail', faucet: 'admin_mail', label: `system mail from ${adminId}` }, now);
+    const total = deliverSystemMail(db, to, { title: m.title, body: m.body, res, items, ref: `admin:${adminId}`, ledgerCmd: 'admin:mail', faucet: 'admin_mail', label: `system mail from ${adminId}` }, now);
     return { sent: to.length, faucet: total };
   })();
 }
