@@ -3,7 +3,7 @@
  * root-only, written by deploy/install.sh). Nothing secret has a default in production.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 export interface Config {
   env: 'production' | 'development' | 'test';
@@ -47,6 +47,8 @@ export interface Config {
    * during and after a deploy. undefined = find them next to the live release (releases/<id>/public).
    */
   publicFallbackDirs?: string[];
+  /** where the nightly backup job writes (BACKUP_DIR, else <dataDir>/backups); the admin status page shows the newest file's time */
+  backupDir: string;
   /** ledger + abuse-signal rows older than this many days are removed by the daily backup job (0 = keep all) */
   ledgerKeepDays: number;
   /** how long a command's answer is kept for replay to a client retrying with the same Idempotency-Key */
@@ -109,6 +111,7 @@ export function loadConfig(e: NodeJS.ProcessEnv = process.env): Config {
     transferCodeHours: num(e.TRANSFER_CODE_HOURS, 24),
     version: e.APP_VERSION || releaseId(readRelease(e.RELEASE_FILE ? resolve(e.RELEASE_FILE) : undefined)) || 'dev',
     publicFallbackDirs: e.PUBLIC_FALLBACK_DIRS === undefined ? undefined : e.PUBLIC_FALLBACK_DIRS.split(':').map(s => s.trim()).filter(Boolean).map(d => resolve(d)),
+    backupDir: resolve(e.BACKUP_DIR || join(resolve(e.DATA_DIR || './data'), 'backups')),
     ledgerKeepDays: num(e.LEDGER_KEEP_DAYS, 90),
     idempotencyKeepHours: Math.max(1, num(e.IDEMPOTENCY_KEEP_HOURS, 6)),
     googleClientId: (e.GOOGLE_CLIENT_ID || '').trim(),

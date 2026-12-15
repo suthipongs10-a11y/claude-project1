@@ -15,7 +15,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import type { DB } from './db.js';
-import { P, CLASSES } from './shared.js';
+import { A, P, CLASSES } from './shared.js';
 import type { Profile } from './shared.js';
 import { cleanText } from './chatText.js';
 import { loadRow } from './store.js';
@@ -82,6 +82,21 @@ export function setDisplayName(db: DB, account: string, raw: unknown, now: numbe
     } catch { return { ok: false, code: 409, error: 'name_taken', message: 'ชื่อนี้มีผู้ใช้แล้ว' }; }
     db.prepare('UPDATE arena_players SET name = ?, updated_at = ? WHERE account_id = ?').run(c.name, now, account);
     return { ok: true, card: profileOf(db, account) };
+  })();
+}
+
+/**
+ * Admin: take the name away so the player can choose again (setDisplayName allows it once more). The arena row goes back to the
+ * generated name it would have had without a typed one (the same rule as arena.ts: the random name, or the rename-N name).
+ */
+export function clearDisplayName(db: DB, account: string, now: number): { ok: true; was: string } | { ok: false; message: string } {
+  return db.transaction((): { ok: true; was: string } | { ok: false; message: string } => {
+    const was = displayNameOf(db, account);
+    if (!was) return { ok: false, message: 'บัญชีนี้ยังไม่ได้ตั้งชื่อ' };
+    db.prepare('UPDATE accounts SET display_name = NULL, name_key = NULL, name_set_at = NULL WHERE id = ?').run(account);
+    const r = db.prepare('SELECT pub, renames FROM arena_players WHERE account_id = ?').get(account) as { pub: string; renames: number } | undefined;
+    if (r) db.prepare('UPDATE arena_players SET name = ?, updated_at = ? WHERE account_id = ?').run(A.arenaName(r.renames > 0 ? `${r.pub}|rename|${r.renames}` : r.pub), now, account);
+    return { ok: true, was };
   })();
 }
 

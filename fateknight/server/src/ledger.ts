@@ -51,7 +51,9 @@ export type SignalKind = 'battle_mismatch' | 'battle_too_fast' | 'impossible_seq
   // tower bot-farming flags (src/farmWatch.ts): recorded for the admin page, never blocking
   | 'farm_heavy' | 'farm_marathon'
   // the shop (src/shop.ts): a provider report that did not match its order
-  | 'shop_reject';
+  | 'shop_reject'
+  // gift codes (src/coupons.ts): several wrong codes in a row from one account
+  | 'coupon_guess';
 export function signal(db: DB, kind: SignalKind, o: { account?: string; ipHash?: string; detail?: unknown } = {}) {
   db.prepare('INSERT INTO signals (ts, account_id, ip_hash, kind, detail) VALUES (?, ?, ?, ?, ?)')
     .run(Date.now(), o.account ?? null, o.ipHash ?? null, kind, o.detail === undefined ? null : JSON.stringify(o.detail).slice(0, 2000));

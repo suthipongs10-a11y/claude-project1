@@ -16,6 +16,9 @@
 .mk-mailbox { display: grid; gap: 8px; min-width: min(640px, 86vw); }
 .mk-mtop { gap: 6px; }
 .mk-mlist { display: grid; gap: 6px; }
+.mk-coupon { display: grid; gap: 4px; padding: 8px 10px; border: 1px dashed #ffffff30; border-radius: 6px; }
+.mk-coupon input { flex: 1 1 160px; min-width: 0; font-size: 16px; text-transform: uppercase; }
+.mk-coupon .ok { color: #7fe0a0; }
 .mk-mail { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid #ffffff18; border-radius: 6px; background: #0b1226cc; }
 .mk-mail.att { border-color: #f0c86088; background: linear-gradient(90deg, #2a1e0a99, #0b1226cc); box-shadow: 0 0 8px #f0c86022; }
 .mk-mail.got { opacity: .72; }

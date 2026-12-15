@@ -16,6 +16,7 @@ import { hashIp, hashToken, hashTransferCode, newAccountId, newToken, newTransfe
 import { signal } from './ledger.js';
 import { clientIp } from './net.js';
 import { fetchGoogleKeys, verifyGoogleIdToken } from './google.js';
+import { A } from './shared.js';
 
 export const COOKIE = 'fk_sid';
 const DAY = 86_400_000;
@@ -83,6 +84,18 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     'SELECT s.token_hash, s.last_used, s.expires_at, a.* FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ?');
   const qTouch = db.prepare('UPDATE sessions SET last_used = ?, expires_at = ? WHERE token_hash = ?');
   const qSeen = db.prepare('UPDATE accounts SET last_seen = ? WHERE id = ?');
+  // one row per account and game day it made an authenticated request (activity_days, the returning-players report):
+  // an in-memory guard keeps it to one INSERT OR IGNORE per account per day per process
+  const qActive = db.prepare('INSERT OR IGNORE INTO activity_days (account_id, day) VALUES (?, ?)');
+  const activeToday = new Set<string>();
+  let activeDay = -1;
+  const markActive = (id: string, now: number) => {
+    const day = A.arenaDay(now);
+    if (day !== activeDay) { activeToday.clear(); activeDay = day; }
+    if (activeToday.has(id)) return;
+    activeToday.add(id);
+    qActive.run(id, day);
+  };
 
   /** preHandler for routes that need a signed-in account */
   const requireAccount = async (req: FastifyRequest, reply: FastifyReply) => {
@@ -105,6 +118,7 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
       qTouch.run(now, now + cfg.sessionDays * DAY, h);
       qSeen.run(now, row.id);
     }
+    markActive(row.id, now);
     req.account = { id: row.id, kind: row.kind, created_at: row.created_at, last_seen: row.last_seen, banned: row.banned, is_admin: row.is_admin };
     req.sessionHash = h;
     req.authVia = t.via;
@@ -274,7 +288,9 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     return reply.code(201).send({ status: 'created', accountId: id, token: s.token, expiresAt: s.expiresAt });
   });
 
-  return { requireAccount, requireAdmin, ipKey };
+  /** accounts that pinged within PRESENCE_MS (in memory) */
+  const presenceCount = () => { const now = Date.now(); let n = 0; for (const t of seen.values()) if (t >= now - PRESENCE_MS) n++; return n; };
+  return { requireAccount, requireAdmin, ipKey, presenceCount };
 }
 
 declare module 'fastify' {

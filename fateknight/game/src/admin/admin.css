@@ -32,3 +32,6 @@ tr.click:hover { background: #16223f; }
 .m.in { background: #10203c; margin-right: 12%; } .m.out { background: #2a2110; margin-left: 12%; border-left: 2px solid var(--gold); }
 pre { background: #050a1a; border: 1px solid var(--line); border-radius: 4px; padding: 8px; overflow: auto; max-height: 40vh; font-size: 12px; }
 .code { font: 600 22px monospace; letter-spacing: .1em; color: var(--cyan); user-select: all; }
+.code.small { font-size: 13px; letter-spacing: 0; word-break: break-all; }
+.bar { display: inline-block; height: 10px; background: var(--cyan); border-radius: 2px; vertical-align: middle; }
+td.wrap { white-space: normal; min-width: 260px; max-width: 480px; line-height: 1.7; }

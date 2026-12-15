@@ -6,7 +6,9 @@
 import type { FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
 import type { DB } from './db.js';
-import { accountInfo, ban, unban } from './adminOps.js';
+import { accountInfo, ban, ledger, unban } from './adminOps.js';
+import { registerAdminPanel, type PanelDeps } from './adminPanel.js';
+import { loadRow } from './store.js';
 import { addMessage, cleanBody, thread } from './support.js';
 import { nameOf } from './social.js';
 import { hashTransferCode, newTransferCode, normaliseTransferCode } from './tokens.js';
@@ -44,7 +46,7 @@ export function supportThreads(db: DB, limit = 100) {
     { account: string; last_id: number; last_ts: number; n: number; unread: number; last_dir: string; last_body: string }[];
 }
 
-export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
+export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config, x: Pick<PanelDeps, 'verifyStats' | 'presenceCount' | 'onNameChange' | 'startedAt' | 'ipHashOf'>) {
   const pre = { preHandler: app.requireAdmin };
   const idOf = (req: { params: unknown }) => {
     const id = (req.params as { id: string }).id;
@@ -106,7 +108,15 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
     const identities = db.prepare('SELECT provider, email, name, created_at FROM identities WHERE account_id = ?').all(id);
     const sessions = (db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE account_id = ? AND expires_at > ?').get(id, Date.now()) as { n: number }).n;
     const isAdmin = !!(db.prepare('SELECT is_admin FROM accounts WHERE id = ?').get(id) as { is_admin: number }).is_admin;
-    return { ...accountInfo(db, id), name: nameOf(db, id), identities, sessions, isAdmin, support: thread(db, id, 100) };
+    const info = accountInfo(db, id);
+    const row = loadRow(db, id);
+    const res = row ? (JSON.parse(row.data) as { res?: Record<string, number> }).res ?? {} : null;
+    const display = db.prepare('SELECT display_name, name_set_at FROM accounts WHERE id = ?').get(id) as { display_name: string | null; name_set_at: number | null };
+    const recentSignals = db.prepare('SELECT id, ts, kind, detail FROM signals WHERE account_id = ? ORDER BY id DESC LIMIT 50').all(id);
+    const recentLedger = ledger(db, id, 50).map(l => ({ id: l.id, ts: l.ts, cmd: l.cmd, ok: !!l.ok, args: l.args, revBefore: l.rev_before, revAfter: l.rev_after,
+      resBefore: l.res_before, resAfter: l.res_after, itemsIn: l.items_in, itemsOut: l.items_out, ref: l.ref, note: l.note }));
+    return { ...info, name: nameOf(db, id), displayName: display.display_name, nameSetAt: display.name_set_at, resources: res, highestFloor: (info.profile as { highest_floor?: number } | null)?.highest_floor ?? null,
+      identities, sessions, isAdmin, support: thread(db, id, 100), recentSignals, recentLedger };
   });
 
   app.post('/api/v1/admin/accounts/:id/ban', {
@@ -276,6 +286,8 @@ export function registerAdminApi(app: FastifyInstance, db: DB, cfg: Config) {
     if (!r.ok) return reply.code(400).send({ error: 'bad_request', message: r.error });
     return r;
   });
+
+  registerAdminPanel(app, db, cfg, { ...x, logAdmin, accountId: idOf });
 
   app.get('/api/v1/admin/log', pre, async () => ({ rows: db.prepare('SELECT id, ts, admin_id, action, target, detail FROM admin_log ORDER BY id DESC LIMIT 200').all() }));
 }

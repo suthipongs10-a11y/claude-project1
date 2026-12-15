@@ -4,6 +4,7 @@ import cors from '@fastify/cors';
 import { registerSupport } from './support.js';
 import { registerAdminApi } from './adminApi.js';
 import { registerMail } from './mail.js';
+import { registerCoupons } from './coupons.js';
 import { economyHousekeeping } from './economy.js';
 import { registerMarket } from './market.js';
 import { registerOrders } from './orders.js';
@@ -125,11 +126,12 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   const pool = cfg.verifyWorkers > 0 ? new Pool(new URL('./verifyWorker.js', import.meta.url), cfg.verifyWorkers, { maxQueue: 200, timeoutMs: 5000 }) : undefined;
   if (pool) app.addHook('onClose', async () => pool.close());
   const engine: Engine = { db, shopOpen: cfg.shopOpen, verify: pool ? (s: BattleState) => pool.run<BattleState>(s) : async (s: BattleState) => runToEnd(s) };
+  const verifyStats = () => (pool ? { workers: pool.size, queued: pool.queued, ...pool.stats } : { workers: 0 });
   app.get('/api/v1/health', async (_req, reply) => {
     let dbOk = false;
     try { dbOk = (db.prepare('SELECT 1 AS ok').get() as { ok: number }).ok === 1; } catch { /* reported below */ }
     reply.header('cache-control', 'no-store');
-    const verify = pool ? { workers: pool.size, queued: pool.queued, ...pool.stats } : { workers: 0 };
+    const verify = verifyStats();
     return reply.code(dbOk ? 200 : 503).send({ ok: dbOk, version: cfg.version, build: client?.build ?? null, uptimeS: Math.round((Date.now() - started) / 1000), verify });
   });
   /** server clock, so time-based features (tower sky schedule, events) cannot be changed with the device clock */
@@ -152,14 +154,15 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
     return reply.code(409).send({ error: 'client_outdated', message: 'มีเวอร์ชันใหม่ — แตะเพื่อโหลดใหม่', build: client.build });
   });
 
-  registerAuth(app, db, cfg);
+  const { presenceCount } = registerAuth(app, db, cfg);
   registerSupport(app, db);
   registerMail(app, db);
   registerMarket(app, db, now => economyHousekeeping(db, now));
   registerOrders(app, db, now => economyHousekeeping(db, now));
   registerShop(app, db, cfg.shopOpen);
   registerHire(app, db, now => economyHousekeeping(db, now));
-  registerAdminApi(app, db, cfg);
+  registerAdminApi(app, db, cfg, { verifyStats, presenceCount, onNameChange: () => dropBoardCache(db), startedAt: started, ipHashOf: ipHashOf as never });
+  registerCoupons(app, db, cfg, ipHashOf as never);
   registerSave(app, db, cfg);
   registerState(app, db, cfg, engine, ipHashOf as never);
   registerSocial(app, db, ipHashOf as never);

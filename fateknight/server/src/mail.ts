@@ -160,27 +160,40 @@ export function mailHousekeeping(db: DB, now: number): number {
 /** resources the team may attach to a system mail (a faucet: written to the 'admin_mail' faucet and the ledger) */
 export const ADMIN_MAIL_RES = ['gold', 'shards', 'crystals', 'expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals', 'oreRare', 'oreStar', 'smithCharm', 'arenaCoin'] as const;
 export interface AdminMail { to: string | 'all'; title: string; body: string; res?: Record<string, number> }
-export function adminSendMail(db: DB, adminId: string, m: AdminMail, now = Date.now()): { sent: number; faucet: Assets } {
+/** validate an attachment against ADMIN_MAIL_RES (shared by admin mail and coupons) */
+export function cleanMailRes(input: Record<string, number> | undefined): Record<string, number> {
   const res: Record<string, number> = {};
-  for (const [k, n] of Object.entries(m.res ?? {})) {
+  for (const [k, n] of Object.entries(input ?? {})) {
     if (!(ADMIN_MAIL_RES as readonly string[]).includes(k)) throw new Error(`cannot attach ${k}`);
     if (!Number.isInteger(n) || n < 0 || n > 1e9) throw new Error(`bad amount ${k}`);
     if (n) res[k] = n;
   }
+  return res;
+}
+/**
+ * The one path a team-made grant takes to a mailbox (system mail and coupons): a 'system' mail with the resources attached,
+ * a ledger row per account naming the faucet, and the faucet's book. Call inside the caller's transaction.
+ */
+export function deliverSystemMail(db: DB, accounts: string[], m: { title: string; body: string; res: Record<string, number>; ref: string; ledgerCmd: string; faucet: 'admin_mail' | 'coupon'; label: string }, now: number): Assets {
+  const total = emptyAssets();
+  for (const acc of accounts) {
+    const a: Assets = { ...emptyAssets(), res: { ...m.res } };
+    const id = sendMail(db, acc, { kind: 'system', title: m.title, body: m.body, assets: a, ref: m.ref }, now);
+    for (const [k, n] of Object.entries(m.res)) total.res[k] = (total.res[k] ?? 0) + n;
+    if (Object.keys(m.res).length) writeLedger(db, { account: acc, cmd: m.ledgerCmd, ok: true, ref: `mail:${id}`, ts: now, args: { res: m.res },
+      note: `faucet ${m.faucet} (${m.label}): ${assetsLine(a)}` });
+  }
+  fromFaucet(db, m.faucet, total);
+  return total;
+}
+export function adminSendMail(db: DB, adminId: string, m: AdminMail, now = Date.now()): { sent: number; faucet: Assets } {
+  const res = cleanMailRes(m.res);
   return db.transaction(() => {
     const to = m.to === 'all'
       ? (db.prepare('SELECT p.account_id AS id FROM profiles p JOIN accounts a ON a.id = p.account_id WHERE a.banned = 0').pluck().all() as string[])
       : (db.prepare('SELECT account_id FROM profiles WHERE account_id = ?').pluck().all(m.to) as string[]);
     if (!to.length) throw new Error(m.to === 'all' ? 'no online profiles' : 'this account has no online profile');
-    const total = emptyAssets();
-    for (const acc of to) {
-      const a: Assets = { ...emptyAssets(), res: { ...res } };
-      const id = sendMail(db, acc, { kind: 'system', title: m.title, body: m.body, assets: a, ref: `admin:${adminId}` }, now);
-      for (const [k, n] of Object.entries(res)) total.res[k] = (total.res[k] ?? 0) + n;
-      if (Object.keys(res).length) writeLedger(db, { account: acc, cmd: 'admin:mail', ok: true, ref: `mail:${id}`, ts: now, args: { res },
-        note: `faucet admin_mail (system mail from ${adminId}): ${assetsLine(a)}` });
-    }
-    fromFaucet(db, 'admin_mail', total);
+    const total = deliverSystemMail(db, to, { title: m.title, body: m.body, res, ref: `admin:${adminId}`, ledgerCmd: 'admin:mail', faucet: 'admin_mail', label: `system mail from ${adminId}` }, now);
     return { sent: to.length, faucet: total };
   })();
 }

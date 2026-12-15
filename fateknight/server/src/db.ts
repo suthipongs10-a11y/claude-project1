@@ -892,6 +892,38 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE chat_messages ADD COLUMN parts TEXT;
   ALTER TABLE chat_messages ADD COLUMN avatar TEXT;
   `,
+  // 23: คูปอง / activity (src/coupons.ts, src/adminPanel.ts): gift codes the owner makes (the reward is system mail, claimed from the
+  // mailbox like any other) and one row per account and game day an account was seen (the returning-players report).
+  // coupon_redeems' primary key is the "once per account" rule itself. Additive only.
+  `
+  CREATE TABLE coupons (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    code        TEXT NOT NULL UNIQUE,          -- A-Z0-9, 4-24, stored upper-case
+    title       TEXT NOT NULL,
+    body        TEXT NOT NULL DEFAULT '',
+    res         TEXT NOT NULL DEFAULT '{}',    -- JSON {resKey: n}, keys limited to ADMIN_MAIL_RES
+    max_uses    INTEGER NOT NULL DEFAULT 0,    -- 0 = unlimited
+    used        INTEGER NOT NULL DEFAULT 0,
+    starts_at   INTEGER,
+    expires_at  INTEGER,
+    new_accounts_days INTEGER,                 -- only accounts younger than this many days
+    enabled     INTEGER NOT NULL DEFAULT 1,
+    created_by  TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+  );
+  CREATE TABLE coupon_redeems (
+    coupon_id   INTEGER NOT NULL REFERENCES coupons(id),
+    account_id  TEXT NOT NULL,
+    ts          INTEGER NOT NULL,
+    ip_hash     TEXT,
+    PRIMARY KEY (coupon_id, account_id)
+  );
+  CREATE TABLE activity_days (
+    account_id  TEXT NOT NULL,
+    day         INTEGER NOT NULL,              -- arena day (06:00 Thai)
+    PRIMARY KEY (account_id, day)
+  ) WITHOUT ROWID;
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

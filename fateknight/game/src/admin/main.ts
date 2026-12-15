@@ -41,8 +41,8 @@ const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); ret
 
 const root = document.getElementById('adm')!;
 const view = el('main');
-type Tab = 'overview' | 'accounts' | 'support' | 'market' | 'shop' | 'farm' | 'log';
-const TABS: [Tab, string][] = [['overview', 'ภาพรวม'], ['accounts', 'บัญชีผู้เล่น'], ['support', 'ข้อความจากผู้เล่น'], ['market', 'ตลาด/จ้าง'], ['shop', 'ใบสั่งซื้อ'], ['farm', 'ฟาร์มหอคอย'], ['log', 'บันทึกผู้ดูแล']];
+type Tab = 'overview' | 'accounts' | 'support' | 'suspects' | 'coupons' | 'returning' | 'market' | 'shop' | 'farm' | 'log';
+const TABS: [Tab, string][] = [['overview', 'ภาพรวม'], ['accounts', 'บัญชีผู้เล่น'], ['support', 'ข้อความจากผู้เล่น'], ['suspects', 'น่าสงสัย'], ['coupons', 'คูปอง'], ['returning', 'ผู้เล่นกลับมา'], ['market', 'ตลาด/จ้าง'], ['shop', 'ใบสั่งซื้อ'], ['farm', 'ฟาร์มหอคอย'], ['log', 'บันทึกผู้ดูแล']];
 let tab: Tab = 'overview';
 const nav = el('nav');
 function shell() {
@@ -56,8 +56,15 @@ const fail = (e: unknown) => {
   if (f.status === 403) return show(el('p.red', {}, 'บัญชีที่เข้าสู่ระบบอยู่ไม่ใช่ผู้ดูแล'), el('p.dim', {}, 'ผู้ดูแลกำหนดได้ด้วยตัวแปร ADMIN_EMAILS บนเครื่อง หรือคำสั่ง grant-admin ของเครื่องมือ admin'));
   show(el('p.red', {}, f.message || 'เกิดข้อผิดพลาด'));
 };
-function go(t: Tab) { tab = t; shell(); show(el('p.dim', {}, 'กำลังโหลด…')); ({ overview, accounts, support, market, shop, farm, log })[t]().catch(fail); }
+function go(t: Tab) { tab = t; shell(); show(el('p.dim', {}, 'กำลังโหลด…')); ({ overview, accounts, support, suspects, coupons, returning, market, shop, farm, log })[t]().catch(fail); }
 
+const MB = (n: number | null | undefined) => (n == null ? '—' : `${(n / 1_048_576).toLocaleString('en-US', { maximumFractionDigits: 1 })} MB`);
+const dur = (sec: number) => { const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60); return `${d ? `${d} วัน ` : ''}${h || d ? `${h} ชม. ` : ''}${m} นาที`; };
+interface Status {
+  now: number; version: string; node: string; uptimeS: number; memory: { rss: number; heapUsed: number; heapTotal: number };
+  db: { fileBytes: number | null; walBytes: number | null; pageSize: number; pageCount: number; freePages: number; schemaVersion: number };
+  verify: Record<string, unknown>; signals24h: Record<string, number>; online5m: number; presence: number; activeToday: number; backup?: { newest: number | null; file: string | null };
+}
 async function overview() {
   const o = await api<Record<string, number | string | boolean>>('GET', '/admin/overview');
   const card = (label: string, v: unknown) => el('div.card', {}, el('b', {}, String(v)), el('span.dim', {}, label));
@@ -65,7 +72,23 @@ async function overview() {
     card('บัญชีทั้งหมด', o.accounts), card('ผูก Google แล้ว', o.linked), card('มีโปรไฟล์ออนไลน์', o.online),
     card('เล่นใน 24 ชม.', o.active24h), card('เล่นใน 7 วัน', o.active7d), card('บัญชีใหม่ 24 ชม.', o.new24h),
     card('ถูกระงับ', o.banned), card('ข้อความรอตอบ', o.supportWaiting)),
-  el('p.dim', {}, `รุ่นที่ลงอยู่: ${o.version} • Google login: ${o.googleOn ? 'เปิด' : 'ปิด (ยังไม่ได้ตั้ง GOOGLE_CLIENT_ID)'}`));
+  el('p.dim', {}, `รุ่นที่ลงอยู่: ${o.version} • Google login: ${o.googleOn ? 'เปิด' : 'ปิด (ยังไม่ได้ตั้ง GOOGLE_CLIENT_ID)'}`),
+  el('h2', {}, 'สถานะเซิร์ฟเวอร์'));
+  const box = el('div', {}, el('p.dim', {}, 'กำลังโหลด…'));
+  view.append(box);
+  api<Status>('GET', '/admin/status').then(st => {
+    const free = st.db.pageCount ? Math.round(st.db.freePages * 100 / st.db.pageCount) : 0;
+    box.replaceChildren(
+      el('div.cards', {},
+        card('เปิดมานาน', dur(st.uptimeS)), card('Node', st.node), card('หน่วยความจำ (rss)', MB(st.memory.rss)), card('heap ที่ใช้ / ทั้งหมด', `${MB(st.memory.heapUsed)} / ${MB(st.memory.heapTotal)}`),
+        card('ไฟล์ฐานข้อมูล', MB(st.db.fileBytes)), card('ไฟล์ WAL', MB(st.db.walBytes)), card('หน้าว่างในฐานข้อมูล', `${st.db.freePages.toLocaleString('en-US')} / ${st.db.pageCount.toLocaleString('en-US')} (${free}%)`),
+        card('เวอร์ชันสคีมา', st.db.schemaVersion), card('เปิดเกมอยู่ตอนนี้', st.presence), card('เล่นวันนี้ (นับจากคำขอ)', st.activeToday), card('เห็นใน 5 นาที (last_seen)', st.online5m),
+        card('สำรองข้อมูลล่าสุด', st.backup ? (st.backup.newest ? when(st.backup.newest) : 'ยังไม่มีไฟล์') : 'ไม่ทราบที่เก็บ')),
+      el('p.dim', {}, 'last_seen ถูกเขียนอย่างมากชั่วโมงละครั้งต่อเครื่อง ตัวเลข "5 นาที" จึงต่ำกว่าจริง — ดู "เปิดเกมอยู่ตอนนี้" (หน้าเกมที่ส่งสัญญาณใน 2.5 นาที เก็บในหน่วยความจำ รีสตาร์ทแล้วเริ่มนับใหม่)'),
+      el('h2', {}, 'ตัวตรวจศึก (worker pool)'), el('pre', {}, JSON.stringify(st.verify, null, 2)),
+      el('h2', {}, 'สัญญาณผิดปกติใน 24 ชม.'),
+      Object.keys(st.signals24h).length ? table(['ชนิด', 'จำนวน'], Object.entries(st.signals24h).map(([k, n]) => el('tr', {}, el('td', {}, signalName(k)), el('td', {}, n)))) : el('p.dim', {}, 'ไม่มี'));
+  }, e => box.replaceChildren(el('p.red', {}, (e as Fail).message)));
 }
 
 interface AccRow { id: string; kind: string; created_at: number; last_seen: number; banned: number; is_admin: number; email: string | null; floor: number | null; name: string }
@@ -102,16 +125,29 @@ function replyBox(id: string, done: () => void) {
   } }, 'ส่งคำตอบ'), err));
 }
 
+interface AccDetail {
+  account: { id: string; kind: string; created_at: number; last_seen: number; banned: number; ban_reason: string | null; ip_hash: string | null };
+  name: string; displayName: string | null; nameSetAt: number | null; isAdmin: boolean; sessions: number; resources: Record<string, number> | null; highestFloor: number | null;
+  identities: { provider: string; email: string | null; name: string | null; created_at: number }[]; profile: Record<string, unknown> | null; commands: unknown; signals: unknown[];
+  sameIp: { id: string; created_at: number; banned: number }[]; ipBanned: boolean; support: Msg[];
+  recentSignals: { id: number; ts: number; kind: string; detail: string | null }[];
+  recentLedger: { id: number; ts: number; cmd: string; ok: boolean; revBefore: number | null; revAfter: number | null; resBefore: string | null; resAfter: string | null; ref: string | null; note: string | null }[];
+}
+const RES_NAME: Record<string, string> = { gold: 'Gold', shards: 'หินวิญญาณ', crystals: 'Soul Crystal', expCrystals: 'EXP Crystal', ore: 'แร่', recallSeals: 'Recall Seal', fateStones: 'Fate Stone',
+  bossCore: 'แก่นจ้าวหนาม', oreRare: 'แร่โอริเดียน', oreStar: 'แร่ดาวตก', smithCharm: 'ยันต์ช่างตีเหล็ก', arenaCoin: 'เหรียญอารีน่า', arenaTicket: 'ตั๋วอารีน่า', legacy: 'Legacy Soul' };
 async function account(id: string) {
-  const a = await api<{ account: { id: string; kind: string; created_at: number; last_seen: number; banned: number; ban_reason: string | null }; name: string; isAdmin: boolean; sessions: number;
-    identities: { provider: string; email: string | null; name: string | null; created_at: number }[]; profile: Record<string, unknown> | null; commands: unknown; signals: unknown[]; sameIp: unknown[]; ipBanned: boolean; support: Msg[] }>('GET', `/admin/accounts/${id}`);
+  const a = await api<AccDetail>('GET', `/admin/accounts/${id}`);
   await api('GET', `/admin/support/${id}`).catch(() => undefined); // opening the account marks its messages as read
   const again = () => { account(id).catch(fail); };
   const act = (path: string, body: unknown, ok: (r: unknown) => void = again) => { api('POST', `/admin/accounts/${id}/${path}`, body).then(ok, e => alert((e as Fail).message)); };
   const codeOut = el('div');
+  const ip = a.account.ip_hash;
+  const sendBox = el('div'); // the system-mail form, opened with this account's id filled in
   show(el('div.row', {}, el('button', { onclick: () => go('accounts') }, '← รายชื่อบัญชี')),
     el('h2', {}, a.name, ' ', a.account.banned ? el('span.tag.r', {}, 'ระงับ') : el('span.tag.g', {}, 'ปกติ'), a.isAdmin ? el('span.tag.y', {}, 'ผู้ดูแล') : null),
     el('p.dim', {}, `รหัสบัญชี ${a.account.id}`),
+    el('p', {}, a.displayName ? `ชื่อที่ผู้เล่นตั้งเอง: ${a.displayName} (ตั้งเมื่อ ${when(a.nameSetAt)})` : 'ยังไม่ได้ตั้งชื่อเอง (ใช้ชื่อสุ่มของอารีน่า)', ' ',
+      a.displayName ? el('button.bad', { onclick: () => { if (confirm(`ล้างชื่อ "${a.displayName}"? ผู้เล่นจะตั้งชื่อใหม่ได้อีกครั้ง และชื่อนี้จะว่างให้คนอื่นใช้`)) act('clear-name', {}); } }, 'ล้างชื่อ') : null),
     el('p', {}, a.identities.length ? `Google: ${a.identities.map(i => `${i.email ?? '(ไม่มีอีเมล)'}${i.name ? ` (${i.name})` : ''}`).join(', ')}` : 'ผู้เยี่ยมชม (ไม่ได้ผูก Google)'),
     el('p.dim', {}, `สร้าง ${when(a.account.created_at)} • เล่นล่าสุด ${when(a.account.last_seen)} • อุปกรณ์ที่เข้าสู่ระบบอยู่ ${a.sessions}`),
     a.account.banned ? el('p.red', {}, `เหตุผลที่ระงับ: ${a.account.ban_reason ?? '—'}`) : null,
@@ -123,10 +159,30 @@ async function account(id: string) {
       el('button', { onclick: () => {
         if (!confirm('สร้างรหัสย้ายเครื่องให้บัญชีนี้? ใครได้รหัสไปจะเข้าบัญชีนี้ได้ ส่งให้เจ้าของบัญชีเท่านั้น')) return;
         act('transfer', {}, r => { const c = r as { code: string; expiresAt: number }; codeOut.replaceChildren(el('span.code', {}, c.code), el('span.dim', {}, ` ใช้ได้ครั้งเดียว หมดอายุ ${when(c.expiresAt)}`)); });
-      } }, 'สร้างรหัสย้ายเครื่อง')),
-    codeOut,
+      } }, 'สร้างรหัสย้ายเครื่อง'),
+      a.resources ? el('button.on', { onclick: () => { sendBox.replaceChildren(mailForm(id)); sendBox.scrollIntoView({ block: 'nearest' }); } }, 'ส่งของ/จดหมาย') : el('span.dim', {}, 'ยังไม่มีโปรไฟล์ออนไลน์ ส่งจดหมายไม่ได้')),
+    codeOut, sendBox,
+    el('h2', {}, 'ทรัพยากรและความคืบหน้า'),
+    el('p', {}, `ชั้นสูงสุดที่ผ่าน: ${a.highestFloor ?? '—'}`),
+    a.resources ? el('div.cards', {}, ...Object.entries(a.resources).map(([k, n]) => el('div.card', {}, el('b', {}, Number(n).toLocaleString('en-US')), el('span.dim', {}, RES_NAME[k] ?? k)))) : el('p.dim', {}, 'ไม่มีโปรไฟล์ออนไลน์'),
+    el('h2', {}, 'รหัส IP (แฮช) และบัญชีอื่นที่ใช้ IP เดียวกัน'),
+    ip ? el('div.row', {}, el('span.code.small', {}, ip), a.ipBanned ? el('span.tag.r', {}, 'IP ถูกระงับ') : null,
+      a.ipBanned ? el('button', { onclick: () => ipAct(ip, 'unban', {}, again) }, 'ปลดระงับ IP')
+        : el('button.bad', { onclick: () => { const reason = prompt('เหตุผลที่ระงับ IP นี้ (ทุกบัญชีที่ใช้ IP นี้จะเข้าเกมไม่ได้)'); if (reason?.trim()) ipAct(ip, 'ban', { reason: reason.trim() }, again); } }, 'ระงับ IP'))
+      : el('p.dim', {}, 'ไม่มีข้อมูล IP'),
+    a.sameIp.length ? table(['บัญชี', 'สร้างเมื่อ', 'สถานะ'], a.sameIp.map(o => el('tr.click', { onclick: () => { account(o.id).catch(fail); } }, el('td.dim', {}, o.id), el('td', {}, when(o.created_at)), el('td', {}, o.banned ? el('span.tag.r', {}, 'ระงับ') : el('span.tag.g', {}, 'ปกติ')))))
+      : el('p.dim', {}, 'ไม่มีบัญชีอื่นบน IP นี้'),
     el('h2', {}, 'ข้อความกับทีมงาน'), threadView(a.support), replyBox(id, again),
-    el('h2', {}, 'ข้อมูลเกม'), el('pre', {}, JSON.stringify({ profile: a.profile, commands: a.commands, signals: a.signals, sameIp: a.sameIp, ipBanned: a.ipBanned }, null, 2)));
+    el('h2', {}, 'สัญญาณผิดปกติล่าสุด (50)'),
+    table(['เวลา', 'ชนิด', 'รายละเอียด'], a.recentSignals.map(x => el('tr', {}, el('td', {}, when(x.ts)), el('td', {}, signalName(x.kind)), el('td.dim', {}, x.detail ?? '')))),
+    el('h2', {}, 'ledger ล่าสุด (50)'),
+    table(['เวลา', 'คำสั่ง', 'ผล', 'rev', 'ก่อน → หลัง', 'หมายเหตุ'], a.recentLedger.map(l => el('tr', {}, el('td', {}, when(l.ts)), el('td', {}, l.cmd), el('td', {}, l.ok ? el('span.tag.g', {}, 'ok') : el('span.tag.r', {}, 'ปฏิเสธ')),
+      el('td.dim', {}, l.revBefore == null ? '—' : `${l.revBefore}→${l.revAfter ?? '—'}`), el('td.dim', {}, l.resAfter ? `${l.resBefore ?? ''} → ${l.resAfter}` : ''), el('td.dim', {}, l.note ?? l.ref ?? '')))),
+    el('h2', {}, 'ข้อมูลดิบ'), el('pre', {}, JSON.stringify({ profile: a.profile, commands: a.commands, signals: a.signals }, null, 2)));
+}
+/** ban / unban one IP hash (only hashes exist: the server never stores a raw IP) */
+function ipAct(hash: string, what: 'ban' | 'unban', body: unknown, done: () => void) {
+  api('POST', `/admin/ip/${hash}/${what}`, body).then(done, e => alert((e as Fail).message));
 }
 
 async function support() {
@@ -161,8 +217,8 @@ function cancelBtn(path: string, label = 'ยกเลิก (คืนของ
     api('POST', path, { reason: reason.trim() }).then(() => go('market'), e => alert((e as Fail).message));
   } }, label);
 }
-function mailForm(): HTMLElement {
-  const to = el('input', { placeholder: 'รหัสบัญชี หรือ all = ทุกบัญชีออนไลน์', size: 36 }) as HTMLInputElement;
+function mailForm(prefill = ''): HTMLElement {
+  const to = el('input', { placeholder: 'รหัสบัญชี หรือ all = ทุกบัญชีออนไลน์', size: 36, value: prefill }) as HTMLInputElement;
   const title = el('input', { placeholder: 'หัวเรื่อง', size: 36, maxLength: 120 }) as HTMLInputElement;
   const body = el('textarea', { rows: 3, maxLength: 2000, placeholder: 'ข้อความ' }) as HTMLTextAreaElement;
   const keys = ['gold', 'shards', 'crystals', 'expCrystals', 'ore', 'fateStones', 'bossCore', 'recallSeals', 'oreRare', 'oreStar', 'smithCharm', 'arenaCoin'];
@@ -242,6 +298,8 @@ async function shop() {
 /** Thai names of the abuse signals the admin page shows (server/src/ledger.ts SignalKind) */
 const SIGNAL_TH: Record<string, string> = {
   battle_too_fast: 'ศึกจบเร็วผิดปกติ (ไม่ได้รับรางวัล)',
+  coupon_guess: 'คูปอง: ใส่โค้ดผิดหลายครั้งติดกัน (เดาโค้ด?)',
+  accounts_per_ip: 'สร้างบัญชีใหม่หลายบัญชีจาก IP เดียวใน 24 ชม.', rate_limited: 'ยิงคำขอถี่เกินกำหนด',
   farm_heavy: 'ฟาร์มหนัก — สู้ในหอคอยเกิน 300 ศึกในวันเดียว',
   farm_marathon: 'ฟาร์มมาราธอน — สู้ในหอคอยไม่เว้นเกิน 10 นาทีต่อเนื่อง 6 ชั่วโมง',
   market_pair: 'ตลาด: ซื้อขายกับคู่เดิมบ่อย', market_price: 'ตลาด: ราคาผิดปกติ', market_same_ip: 'ตลาด: ซื้อขายระหว่างบัญชี IP เดียวกัน',
@@ -257,6 +315,108 @@ async function farm() {
     table(['เวลา', 'บัญชี', 'ชนิด', 'รายละเอียด'], r.signals.map(x => el('tr', {}, el('td', {}, when(x.ts as number)),
       el('td', {}, x.account_id ? el('a.click', { onclick: () => { account(x.account_id as string).catch(fail); } }, String(x.name ?? short(x.account_id))) : '—'),
       el('td', {}, signalName(x.kind)), el('td.dim', {}, String(x.detail ?? ''))))));
+}
+
+// ------------------------------------------------------------------ น่าสงสัย (server/src/adminPanel.ts suspects)
+interface IpGroup { ipHash: string; accounts: number; newest: number; banned: number; ipBanned: boolean; list: { id: string; name: string; banned: number; createdAt: number }[] }
+interface SusAcc { id: string; name: string; banned: boolean; n24: number; n7: number; kinds: Record<string, { n24: number; n7: number }> }
+async function suspects() {
+  const r = await api<{ groups: IpGroup[]; accounts: SusAcc[] }>('GET', '/admin/suspects');
+  show(
+    el('h2', {}, 'IP ที่มีหลายบัญชี (ตั้งแต่ 3 บัญชีขึ้นไป)'),
+    el('p.dim', {}, 'ระบบเก็บเฉพาะแฮชของ IP ไม่เก็บ IP จริง • บ้านเดียวกัน โรงเรียน หรือเครือข่ายมือถือก็ใช้ IP ร่วมกันได้ ดูประกอบกับสัญญาณก่อนระงับ'),
+    table(['รหัส IP (แฮช)', 'จำนวนบัญชี', 'ถูกระงับ', 'บัญชีใหม่สุด', 'บัญชี (สูงสุด 10)', ''], r.groups.map(g => el('tr', {},
+      el('td.dim', {}, g.ipHash), el('td', {}, g.accounts), el('td', {}, g.banned), el('td', {}, when(g.newest)),
+      el('td.wrap', {}, ...g.list.flatMap(a => [el('a.click', { onclick: () => { account(a.id).catch(fail); } }, a.name), a.banned ? el('span.tag.r', {}, 'ระงับ') : null, ' '])),
+      el('td', {}, g.ipBanned ? el('span.tag.r', {}, 'IP ถูกระงับ') : null,
+        g.ipBanned ? el('button', { onclick: () => ipAct(g.ipHash, 'unban', {}, () => go('suspects')) }, 'ปลดระงับ IP')
+          : el('button.bad', { onclick: () => {
+            const reason = prompt(`เหตุผลที่ระงับ IP นี้ (${g.accounts} บัญชีบน IP นี้จะเข้าเกมไม่ได้)`);
+            if (reason?.trim()) ipAct(g.ipHash, 'ban', { reason: reason.trim() }, () => go('suspects'));
+          } }, 'ระงับ IP'))))),
+    el('h2', {}, 'บัญชีที่มีสัญญาณผิดปกติมากสุด'),
+    table(['บัญชี', '24 ชม.', '7 วัน', 'แยกตามชนิด (24 ชม. / 7 วัน)', 'สถานะ'], r.accounts.map(a => el('tr.click', { onclick: () => { account(a.id).catch(fail); } },
+      el('td', {}, a.name, el('span.dim', {}, ` ${short(a.id)}`)), el('td', {}, a.n24), el('td', {}, a.n7),
+      el('td', {}, Object.entries(a.kinds).map(([k, v]) => `${signalName(k)}: ${v.n24} / ${v.n7}`).join(' • ')),
+      el('td', {}, a.banned ? el('span.tag.r', {}, 'ระงับ') : el('span.tag.g', {}, 'ปกติ'))))));
+}
+
+// ------------------------------------------------------------------ คูปอง (server/src/coupons.ts)
+interface Coupon { id: number; code: string; title: string; body: string; res: Record<string, number>; maxUses: number; used: number; startsAt: number | null; expiresAt: number | null; newAccountsDays: number | null; enabled: boolean; createdAt: number }
+const resLine = (r: Record<string, number>) => Object.entries(r).map(([k, n]) => `${RES_NAME[k] ?? k} ${n.toLocaleString('en-US')}`).join(', ');
+const dtLocal = (v: string) => (v ? new Date(v).getTime() : null);
+function couponForm(keys: readonly string[]): HTMLElement {
+  const code = el('input', { placeholder: 'โค้ด A-Z 0-9 (4-24 ตัว) เว้นว่าง = สุ่ม', size: 28, maxLength: 24 }) as HTMLInputElement;
+  const title = el('input', { placeholder: 'หัวเรื่องจดหมาย', size: 30, maxLength: 120 }) as HTMLInputElement;
+  const body = el('textarea', { rows: 2, maxLength: 1000, placeholder: 'ข้อความในจดหมาย' }) as HTMLTextAreaElement;
+  const nums = keys.map(k => [k, el('input', { type: 'number', min: 0, placeholder: k, style: 'width:110px' }) as HTMLInputElement] as const);
+  const maxUses = el('input', { type: 'number', min: 0, value: '0', style: 'width:90px' }) as HTMLInputElement;
+  const starts = el('input', { type: 'datetime-local' }) as HTMLInputElement;
+  const ends = el('input', { type: 'datetime-local' }) as HTMLInputElement;
+  const young = el('input', { type: 'number', min: 1, placeholder: 'วัน', style: 'width:80px' }) as HTMLInputElement;
+  const out = el('span.dim');
+  return el('div', {}, el('div.row', {}, code, title), body, el('div.row', {}, ...nums.map(([, i]) => i)),
+    el('div.row', {}, el('span.dim', {}, 'ใช้ได้กี่ครั้ง (0 = ไม่จำกัด)'), maxUses, el('span.dim', {}, 'เริ่ม'), starts, el('span.dim', {}, 'หมดอายุ'), ends, el('span.dim', {}, 'เฉพาะบัญชีอายุไม่เกิน'), young),
+    el('p.dim', {}, 'ทุกบัญชีใช้ได้โค้ดละ 1 ครั้งเสมอ • ของจะเข้าจดหมายระบบให้ผู้เล่นกดรับ • บันทึกใน ledger (faucet coupon) และ admin_log'),
+    el('div.row', {}, el('button.on', { onclick: () => {
+      const res: Record<string, number> = {};
+      for (const [k, i] of nums) { const n = Math.floor(Number(i.value)); if (n > 0) res[k] = n; }
+      if (!title.value.trim() || !Object.keys(res).length) { out.textContent = 'ต้องมีหัวเรื่องและของแนบอย่างน้อย 1 อย่าง'; return; }
+      const payload = { code: code.value.trim(), title: title.value.trim(), body: body.value, res, maxUses: Math.max(0, Math.floor(Number(maxUses.value)) || 0),
+        startsAt: dtLocal(starts.value), expiresAt: dtLocal(ends.value), newAccountsDays: young.value ? Math.floor(Number(young.value)) : null };
+      if (!confirm(`สร้างคูปอง "${payload.title}" ของแนบ ${resLine(res)}?`)) return;
+      api<{ coupon: Coupon }>('POST', '/admin/coupons', payload).then(r => { out.textContent = `สร้างแล้ว: ${r.coupon.code}`; go('coupons'); }, e => { out.textContent = (e as Fail).message; });
+    } }, 'สร้างคูปอง'), out));
+}
+async function coupons() {
+  const r = await api<{ rows: Coupon[]; resKeys: string[] }>('GET', '/admin/coupons');
+  const detail = el('div');
+  const redeems = (c: Coupon) => api<{ rows: { account: string; name: string; ts: number; ipHash: string | null }[] }>('GET', `/admin/coupons/${c.id}/redeems`).then(x => {
+    detail.replaceChildren(el('h2', {}, `ผู้ใช้โค้ด ${c.code} (${x.rows.length})`),
+      table(['เวลา', 'ผู้เล่น', 'รหัส IP (แฮช)'], x.rows.map(o => el('tr', {}, el('td', {}, when(o.ts)),
+        el('td', {}, el('a.click', { onclick: () => { account(o.account).catch(fail); } }, o.name), el('span.dim', {}, ` ${short(o.account)}`)), el('td.dim', {}, o.ipHash ?? '—')))));
+  }, e => alert((e as Fail).message));
+  show(
+    el('h2', {}, 'คูปองทั้งหมด'),
+    table(['โค้ด', 'หัวเรื่อง', 'ของแนบ', 'ใช้แล้ว', 'ช่วงเวลา', 'เฉพาะบัญชีใหม่', 'สถานะ', ''], r.rows.map(c => el('tr', {},
+      el('td', {}, el('span.code.small', {}, c.code)), el('td', {}, c.title), el('td', {}, resLine(c.res)), el('td', {}, `${c.used}${c.maxUses ? ` / ${c.maxUses}` : ' (ไม่จำกัด)'}`),
+      el('td.dim', {}, c.startsAt || c.expiresAt ? `${c.startsAt ? when(c.startsAt) : '…'} – ${c.expiresAt ? when(c.expiresAt) : '…'}` : 'ไม่จำกัด'),
+      el('td', {}, c.newAccountsDays ? `อายุไม่เกิน ${c.newAccountsDays} วัน` : '—'),
+      el('td', {}, c.enabled ? el('span.tag.g', {}, 'เปิด') : el('span.tag.r', {}, 'ปิด')),
+      el('td', {}, el('button', { onclick: () => { void redeems(c); } }, 'ดูผู้ใช้'),
+        el(c.enabled ? 'button.bad' : 'button', { onclick: () => {
+          if (!confirm(`${c.enabled ? 'ปิด' : 'เปิด'}คูปอง ${c.code}?`)) return;
+          api('POST', `/admin/coupons/${c.id}/${c.enabled ? 'disable' : 'enable'}`, {}).then(() => go('coupons'), e => alert((e as Fail).message));
+        } }, c.enabled ? 'ปิด' : 'เปิด'))))),
+    detail,
+    el('h2', {}, 'สร้างคูปองใหม่'), couponForm(r.resKeys));
+}
+
+// ------------------------------------------------------------------ ผู้เล่นกลับมา (server/src/adminPanel.ts retention)
+interface Retention {
+  date: string; days: number; trackedSince: string | null; dau: { day: number; date: string; n: number }[];
+  cohorts: { day: number; date: string; size: number; d1: number | null; d3: number | null; d7: number | null; d14: number | null }[];
+  regulars: { id: string; name: string; days: number; lastDate: string; floor: number | null }[];
+}
+let retDays = 30;
+async function returning() {
+  const r = await api<Retention>('GET', `/admin/retention?days=${retDays}`);
+  const sel = el('select', { onchange: (e: Event) => { retDays = Number((e.target as HTMLSelectElement).value); go('returning'); } },
+    ...[7, 14, 30, 60, 90].map(n => el('option', { value: n, selected: n === retDays }, `${n} วัน`))) as HTMLSelectElement;
+  const max = Math.max(1, ...r.dau.map(d => d.n));
+  const pct = (n: number | null, size: number) => (n === null ? el('span.dim', {}, 'ยังไม่ถึงวัน') : el('span', {}, `${n} `, el('span.dim', {}, `(${size ? Math.round(n * 100 / size) : 0}%)`)));
+  show(
+    el('div.row', {}, el('span.dim', {}, 'ย้อนหลัง'), sel, el('span.dim', {}, `วันนี้ (เริ่ม 06:00) = ${r.date} • ${r.trackedSince ? `เริ่มนับกิจกรรมตั้งแต่ ${r.trackedSince}` : 'ยังไม่มีข้อมูลกิจกรรม'}`)),
+    el('p.dim', {}, 'นับจากคำขอที่ล็อกอินแล้ว 1 แถวต่อบัญชีต่อวัน (วันเริ่ม 06:00 เวลาไทย) • ข้อมูลก่อนวันที่เริ่มนับจะว่าง ไม่ใช่ศูนย์จริง'),
+    el('h2', {}, 'ผู้เล่นต่อวัน (DAU)'),
+    el('div.scroll', {}, el('table', {}, el('tr', {}, el('th', {}, 'วัน'), el('th', {}, 'บัญชีที่เล่น'), el('th', {}, '')),
+      ...[...r.dau].reverse().map(d => el('tr', {}, el('td', {}, d.date), el('td', {}, d.n), el('td', {}, el('span.bar', { style: `width:${Math.round(d.n * 220 / max)}px` })))))),
+    el('h2', {}, 'กลุ่มผู้สมัครรายวัน — กลับมาเล่นในวันที่ 1 / 3 / 7 / 14 หลังวันสมัคร'),
+    table(['วันที่สมัคร', 'จำนวนที่สมัคร', 'วันที่ 1', 'วันที่ 3', 'วันที่ 7', 'วันที่ 14'], r.cohorts.map(c => el('tr', {}, el('td', {}, c.date), el('td', {}, c.size),
+      el('td', {}, pct(c.d1, c.size)), el('td', {}, pct(c.d3, c.size)), el('td', {}, pct(c.d7, c.size)), el('td', {}, pct(c.d14, c.size))))),
+    el('h2', {}, 'กลับมาเล่นซ้ำ — เล่นอย่างน้อย 3 วันใน 7 วันล่าสุด'),
+    table(['ผู้เล่น', 'เล่นกี่วัน (ใน 7 วัน)', 'ล่าสุด', 'ชั้นสูงสุด'], r.regulars.map(p => el('tr.click', { onclick: () => { account(p.id).catch(fail); } },
+      el('td', {}, p.name, el('span.dim', {}, ` ${short(p.id)}`)), el('td', {}, p.days), el('td', {}, p.lastDate), el('td', {}, p.floor ?? '—')))));
 }
 
 go('overview');

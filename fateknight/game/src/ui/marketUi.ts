@@ -14,6 +14,7 @@ import { equippedBy } from '../game/profile';
 import { stoneFamilies, stoneName, stonesOf } from '../game/stones';
 import { freeOf } from '../game/bound';
 import { rarityStoneArt, rarityStoneName, RSTONE_COL, RSTONE_RARITIES } from '../game/rarityStones';
+import { redeemCoupon } from '../net/social';
 import { econOnline, fetchListings, fetchMail, fetchMailCount, fetchMine, fetchOrders, type Assets, type GoodKind, type GuardView, type ListingView, type MailView, type MarketInfo, type OrderView } from '../net/market';
 import { itemImg, rarityStoneImg, stoneImg } from './forgeArt';
 import { QCSS } from './itemUi';
@@ -84,6 +85,7 @@ const KIND_IC: Record<string, string> = { system: '📜', market_sold: '💰', m
 
 export async function openMail(host: HubHost) {
   let list: MailView[] | undefined, err = '', busy = false;
+  let code = '', couponMsg = '', couponErr = '', couponBusy = false;
   const load = async () => {
     const r = await fetchMail();
     if (r.ok && r.body) { list = r.body.mail; err = ''; } else { err = r.body?.message ?? 'โหลดกล่องจดหมายไม่สำเร็จ (ออฟไลน์?)'; list = list ?? []; }
@@ -100,6 +102,26 @@ export async function openMail(host: HubHost) {
     if (r) host.act(r as never);
     await load();
   };
+  /** the gift-code box: the server answers and mails the reward, so the list is simply reloaded (no profile write here) */
+  const redeem = async () => {
+    const c = code.trim();
+    if (couponBusy || !c) return;
+    couponBusy = true; couponMsg = ''; couponErr = '';
+    host.openModal(view);
+    const r = await redeemCoupon(c);
+    couponBusy = false;
+    if (r.ok && r.body) { couponMsg = r.body.message; code = ''; } else couponErr = r.body?.message ?? (r.status === 0 ? 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้' : 'ใช้โค้ดนี้ไม่ได้');
+    if (r.ok) await load(); else if (open()) host.openModal(view);
+  };
+  const couponBox = () => K.h('div.mk-coupon', {},
+    K.h('b', {}, 'กรอกโค้ดของขวัญ'),
+    K.h('div.row', {},
+      K.h('input', { type: 'text', value: code, maxLength: 40, placeholder: 'โค้ดของขวัญ', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, disabled: couponBusy,
+        oninput: (e: Event) => { code = (e.target as HTMLInputElement).value; },
+        onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') void redeem(); } }),
+      K.h('button.primary', { disabled: couponBusy, onclick: () => void redeem() }, 'ใช้โค้ด')),
+    couponMsg ? K.h('div.ok', {}, couponMsg) : null,
+    couponErr ? K.h('div.red', {}, couponErr) : null);
   const now = () => Date.now();
   const card = (m: MailView) => {
     const left = m.expiresAt - now();
@@ -121,6 +143,7 @@ export async function openMail(host: HubHost) {
       K.h('h2', {}, 'กล่องจดหมาย'),
       K.h('div.dim', {}, 'ของที่ซื้อจากตลาด เงินที่ขายได้ ค่าจ้าง ของที่คืนจากการยกเลิก และจดหมายจากทีมงาน มาที่นี่ทั้งหมด • จดหมายอยู่ได้ 30 วัน'),
       err ? K.h('div.red', {}, err) : null,
+      couponBox(),
       K.h('div.row.mk-mtop', {},
         K.h('button.primary', { disabled: busy || !waiting, onclick: () => void claim('mailClaimAll', {}) }, `รับทั้งหมด${waiting ? ` (${waiting})` : ''}`),
         K.h('button', { disabled: busy, onclick: () => void load() }, '↻ โหลดใหม่')),

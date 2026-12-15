@@ -49,6 +49,9 @@ export const chatPeek = () => req<{ now: number; last: number }>('GET', '/chat?p
 export const chatPost = (text: string, cid: string) => req<{ ok: true; msg: ChatMsg; until?: number }>('POST', '/chat', { text, cid });
 export const chatReport = (id: number, reason: string) => req<{ ok: true; message: string }>('POST', '/chat/report', { id, reason });
 
+/** a gift code (server/src/coupons.ts): the reward arrives as system mail; nothing here touches the profile */
+export const redeemCoupon = (code: string) => req<{ ok: true; message: string; title: string }>('POST', '/coupon/redeem', { code });
+
 /** the player's own profile (server/src/profile.ts): the name (set once) and the picture; kept on the account, never in the game profile */
 export interface ProfileCard { name: string | null; avatar: string | null; canRename: boolean }
 export interface ProfileReply extends ProfileCard { owned: string[]; rules: { min: number; max: number } }
