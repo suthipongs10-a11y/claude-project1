@@ -217,3 +217,12 @@ span.chat-ico { font-size: 20px; line-height: 1; }
   .bd-at { display: none; }
   .podium { min-height: 180px; gap: 4px; }
 }
+
+/* ---- phones: typing must not zoom the page, and the open chat follows the part of the screen the keyboard leaves ----
+   iOS zooms into any field whose text is under 16px and does not zoom back; --vvt / --vvh are the visual viewport's
+   top and height (socialUi.ts keeps them current), so the send button stays above the keyboard. */
+@media (pointer: coarse) {
+  .fk input, .fk select, .fk textarea, .chat-dock input { font-size: 16px; }
+  .chat-dock.open { top: calc(var(--vvt, 0px) + 6px + var(--sat, 0px)); bottom: auto; height: calc(var(--vvh, 100dvh) - 12px - var(--sat, 0px) - var(--sab, 0px)); max-width: calc(100vw - 16px); }
+  .chat-dock.open.kb { height: calc(var(--vvh, 100dvh) - 12px); top: calc(var(--vvt, 0px) + 6px); }
+}

@@ -96,6 +96,7 @@ export function mountChatDock(host: HubHost) {
   dock = K.h('div.chat-dock.fk', { 'data-guide': 'chat' });
   document.body.append(dock);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(0); });
+  trackViewport();
   drawDock();
   schedule(500);
 }
@@ -171,6 +172,24 @@ async function report(m: ChatMsg) {
   const r = await chatReport(m.id, '');
   H.toast(r.body?.message ?? (r.ok ? 'ส่งรายงานแล้ว' : 'รายงานไม่สำเร็จ'), !r.ok);
   drawDock();
+}
+
+/** keep --vvt / --vvh at the visual viewport (the part the on-screen keyboard leaves): hub.css sizes the open chat from them */
+function trackViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const set = () => {
+    const st = document.documentElement.style;
+    st.setProperty('--vvt', `${Math.round(vv.offsetTop)}px`);
+    st.setProperty('--vvh', `${Math.round(vv.height)}px`);
+    dock?.classList.toggle('kb', window.innerHeight - vv.height > 120);
+    // the keyboard may have scrolled the page under the fixed chat: the newest lines stay in view
+    const list = dock?.querySelector('.chat-list');
+    if (list && dock?.classList.contains('kb')) list.scrollTop = list.scrollHeight;
+  };
+  vv.addEventListener('resize', set);
+  vv.addEventListener('scroll', set);
+  set();
 }
 
 function drawDock(scroll = false) {
