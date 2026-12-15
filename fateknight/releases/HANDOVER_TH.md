@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-f1531054761f-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `79079d40f50368682aa26c79a06797adbb2109fa48ad5e3c13c0e5022e5f9979`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `f1531054761f`
+- `fateknight-234ce497f580-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `0c7028a6ce8c40bdbbb317453da8f3e2b76bf99b5cc2567bacdeb5afbe68fdc0`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `234ce497f580`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-f1531054761f-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/f1531054761f/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-234ce497f580-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/234ce497f580/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"f1531054761f"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"234ce497f580"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -74,6 +74,11 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น 234ce497f580 — ตีบวกได้จากหน้าอัศวิน (ใช้รุ่นนี้แทน f1531054761f)
+- sha256 `0c7028a6ce8c40bdbbb317453da8f3e2b76bf99b5cc2567bacdeb5afbe68fdc0` • migration ไม่เพิ่ม (ยังเป็น 21) • sim `67a1c6c57846ff80`
+- = `f1531054761f` + หน้าจออย่างเดียว: ปุ่ม "⚒ ตีบวก" บนอุปกรณ์ที่อัศวินสวมอยู่ เปิดหน้าต่างช่างตีเหล็กกับทั่ง (ใช้คำสั่ง `enhance` เดิมของเซิร์ฟเวอร์ โอกาสและราคาไม่เปลี่ยน)
+- ตรวจเองก่อนแพ็ก: เกม 1010 ผ่าน + 1 ข้าม, ซ้อมอัปเดตสุขภาพผ่าน, กดดูในเบราว์เซอร์แบบออฟไลน์ทั้งจอคอมและจอมือถือ; ยังไม่ได้กดในโหมดออนไลน์ และยังไม่ได้ลองขั้นที่มีโอกาสพลาด (หน้ายืนยัน) ในหน้าต่างนี้
 
 ## รุ่น f1531054761f — แก้ข้อความ "ยังไม่เปิดในโหมดออนไลน์ (pass)" (ใช้รุ่นนี้แทน 8c1e598822aa)
 - sha256 `79079d40f50368682aa26c79a06797adbb2109fa48ad5e3c13c0e5022e5f9979` • migration ไม่เพิ่ม (ยังเป็น 21) • sim `67a1c6c57846ff80`
