@@ -401,13 +401,19 @@ export function tourneyWatched(host: TourneyHost, m: TMatchInit) { S.mode = 'bra
 
 // ------------------------------------------------------------------ the standard (tower front, champion lists, the proclamation)
 type StdSize = 'tower' | 'mini' | 'big' | 'side';
+/** the figure under a standard: the champion's profile picture (as that knight's idle art) when they set one, else their lead knight */
+function standardKnight(c: Champion | undefined): HTMLElement | null {
+  const av = (c as { avatar?: string } | undefined)?.avatar;
+  const cls = av && CLASSES[av] ? av : c?.lead && CLASSES[c.lead.classId] ? c.lead.classId : undefined;
+  return cls ? idleSprite(CLASSES[cls].sprite, 96) : null;
+}
 /** the standard of a champion (or the empty one of a tier): painted pole + cloth, the title on the ribbon, the lead knight, the name on the plinth */
 export function standardEl(c: Champion | undefined, tier: Tier, size: StdSize, extra?: { empty?: string; foot?: string }): HTMLElement {
   if (hasArt('tourney_banner_champion')) return standardArt(c, tier, size, extra);
   const pole = document.createElement('canvas'), cloth = document.createElement('canvas');
   pole.className = 'std-pole'; cloth.className = 'std-cloth-cv';
   const house: House = c?.house ?? { c1: '#1a2140', c2: '#6a6450', crest: 'crown' };
-  const knightEl = c?.lead && CLASSES[c.lead.classId] ? idleSprite(CLASSES[c.lead.classId].sprite, 96) : null;
+  const knightEl = standardKnight(c);
   const el = K.h(`div.std.std-${size}.std-${tier}` + (c ? '' : '.empty'), { style: `--c1:${house.c1};--c2:${house.c2};--rib:${STD.ribbonY * 100}%;--plinth:${STD.plinthTop * 100}%`, title: c ? `${c.name} • ${c.title}` : '' },
     pole,
     K.h('div.std-cloth', {}, cloth,
@@ -436,7 +442,7 @@ export function standardEl(c: Champion | undefined, tier: Tier, size: StdSize, e
 const BANNER = { panel: { l: 0.30, r: 0.70, t: 0.295, b: 0.53 }, band: { t: 0.545, b: 0.635 }, plaque: { t: 0.79, b: 0.905 } };
 function standardArt(c: Champion | undefined, tier: Tier, size: StdSize, extra?: { empty?: string; foot?: string }): HTMLElement {
   const house: House = c?.house ?? { c1: '#1a2140', c2: '#6a6450', crest: 'crown' };
-  const knightEl = c?.lead && CLASSES[c.lead.classId] ? idleSprite(CLASSES[c.lead.classId].sprite, 96) : null;
+  const knightEl = standardKnight(c);
   const P = BANNER.panel, B = BANNER.band, Q = BANNER.plaque;
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
   const panel = K.h('div.sa-panel', { style: `left:${pct(P.l)};right:${pct(1 - P.r)};top:${pct(P.t)};bottom:${pct(1 - P.b)}` },

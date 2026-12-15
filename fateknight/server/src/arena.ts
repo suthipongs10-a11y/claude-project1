@@ -25,6 +25,7 @@ import { A, GA } from './shared.js';
 import type { ArenaRet, ArenaSnap, ArenaView, BattleState, BoardRow, FightResult, LogRow, MatchInit, OppCard, Profile, Sheet } from './shared.js';
 import { compare, summarize, type Claim } from './verify.js';
 import { titleOf, titlesByPub } from './tourney.js';
+import { displayNameOf } from './profile.js';
 
 const { ARENA } = A;
 /** the server-wide generated ladder's seed (the same for every player; offline saves use their own seed) */
@@ -141,7 +142,7 @@ export function arenaRow(db: DB, account: string, p: Profile, now: number): Play
     if (!unlocked(p)) return undefined;
     const pub = 'p:' + randomBytes(9).toString('base64url');
     db.prepare(`INSERT INTO arena_players (account_id, pub, name, rating, season, day, week, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`)
-      .run(account, pub, A.arenaName(pub), ARENA.rating.start, A.seasonOf(now), A.arenaWeek(now), now, now);
+      .run(account, pub, displayNameOf(db, account) ?? A.arenaName(pub), ARENA.rating.start, A.seasonOf(now), A.arenaWeek(now), now, now);
     r = loadPlayer(db, account)!;
     refreshAutoDefence(db, p, r, now);
   }
@@ -310,6 +311,7 @@ export const ARENA_COMMANDS: Record<string, CmdDef> = {
   arenaRename: {
     args: none,
     run: withRow((p, _a, x, r) => {
+      if (displayNameOf(x.db, x.account)) return no('คุณตั้งชื่อผู้เล่นเองแล้ว — ชื่อในอารีน่าใช้ชื่อนั้น');
       if (r.renames >= GA.RENAME_MAX) return no(`เปลี่ยนชื่อได้ ${GA.RENAME_MAX} ครั้ง`);
       r.renames++;
       r.name = A.arenaName(`${r.pub}|rename|${r.renames}`);

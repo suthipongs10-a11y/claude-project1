@@ -26,6 +26,7 @@ import { A, GA, GI, GT, GW, TN } from './shared.js';
 import type { ArenaSnap, BattleState, Profile, Sheet } from './shared.js';
 import { arenaRow, getSnap, putSnap } from './arena.js';
 import { postSystem } from './social.js';
+import { avatarOf } from './profile.js';
 
 const { TOURNEY } = TN;
 type Tier = TN.Tier;
@@ -191,7 +192,11 @@ export function tourneyViewOf(db: DB, account: string, p: Profile, now: number):
   const cards = TN.TIERS.map(tier => card(db, account, TN.tidOf(tier, TN.focusN(tier, now)), now, titles));
   const open = db.prepare('SELECT tid FROM tourney_entries WHERE account_id = ? AND settled_at IS NOT NULL AND claimed_at IS NULL AND place IS NOT NULL ORDER BY tid').all(account) as { tid: string }[];
   for (const { tid } of open) if (!cards.some(c => c.tid === tid)) cards.unshift(card(db, account, tid, now, titles));
-  const mark = (c: TN.Champion, acc: string | null): TN.Champion => ({ ...c, ...(acc === account ? { you: true as const } : {}) });
+  // a champion who set a profile picture stands under the banner as that knight (client: ui/tourneyUi.ts standardEl)
+  const mark = (c: TN.Champion, acc: string | null): TN.Champion => {
+    const av = acc ? avatarOf(db, acc) : undefined;
+    return { ...c, ...(acc === account ? { you: true as const } : {}), ...(av ? { avatar: av } : {}) };
+  };
   const champs = TN.TIERS.map(tier => db.prepare('SELECT data, account_id FROM tourney_champions WHERE tier = ? ORDER BY n DESC LIMIT 1').get(tier) as { data: string; account_id: string | null } | undefined)
     .filter((r): r is { data: string; account_id: string | null } => !!r).map(r => mark(JSON.parse(r.data) as TN.Champion, r.account_id));
   const hall = (db.prepare('SELECT data, account_id FROM tourney_champions ORDER BY at DESC LIMIT ?').all(TOURNEY.hallKeep) as { data: string; account_id: string | null }[])

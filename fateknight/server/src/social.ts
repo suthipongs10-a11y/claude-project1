@@ -25,9 +25,10 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { DB } from './db.js';
-import { A } from './shared.js';
+import { A, T } from './shared.js';
 import type { Profile } from './shared.js';
 import { cleanText, CHAT_MAX_LEN } from './chatText.js';
+import { avatarOf, displayNameOf } from './profile.js';
 import { loadRow } from './store.js';
 import { titleOf, titlesByPub } from './tourney.js';
 
@@ -42,8 +43,10 @@ export const BOARD = { top: 50, cacheMs: 60_000 } as const;
 
 export interface BoardKnight { classId: string; rarity: number; level: number; name: string }
 /** `title`: the tournament title the player holds (งานประลองของราชา, server/src/tourney.ts) */
-export interface TowerRow { rank: number; id: string; name: string; floor: number; at: number; league?: number; knight?: BoardKnight; you?: true; title?: string }
-export interface ChatMsg { id: number; t: number; from: string; name: string; league?: number; text: string; sys?: true; mine?: true; title?: string }
+export interface TowerRow { rank: number; id: string; name: string; floor: number; at: number; league?: number; knight?: BoardKnight; you?: true; title?: string; /** the profile picture (a knight class id) */ avatar?: string }
+/** a piece of a structured system line: k = plain | who (the player, orange) | boss (green) | floor (blue); the client builds text nodes from them */
+export interface ChatPart { k: 'plain' | 'who' | 'boss' | 'floor'; t: string }
+export interface ChatMsg { id: number; t: number; from: string; name: string; league?: number; text: string; sys?: true; mine?: true; title?: string; avatar?: string; parts?: ChatPart[] }
 
 // ------------------------------------------------------------------ identity shown to other players
 /** the public id: the arena's if the player has one, else a hash of the account (account ids are never shown) */
@@ -51,8 +54,10 @@ export function pubOf(db: DB, account: string): string {
   const a = db.prepare('SELECT pub FROM arena_players WHERE account_id = ?').get(account) as { pub: string } | undefined;
   return a?.pub ?? 't:' + createHash('sha256').update('tower|' + account).digest('base64url').slice(0, 16);
 }
-/** the display name: the arena's generated name (no typed names anywhere), else one generated the same way */
+/** the name shown to other players: the one the player set (src/profile.ts), else the arena's generated name, else one generated the same way */
 export function nameOf(db: DB, account: string): string {
+  const own = displayNameOf(db, account);
+  if (own) return own;
   const a = db.prepare('SELECT name FROM arena_players WHERE account_id = ?').get(account) as { name: string } | undefined;
   return a?.name ?? A.arenaName('acct|' + account);
 }
@@ -69,6 +74,7 @@ export function strongestKnight(p: Profile): BoardKnight | undefined {
 }
 
 // ------------------------------------------------------------------ board
+const avatarField = (db: DB, account: string): { avatar?: string } => { const a = avatarOf(db, account); return a ? { avatar: a } : {}; };
 const cache = new WeakMap<DB, { at: number; rows: TowerRow[] }>();
 let lastSystem = new WeakMap<DB, number>();
 
@@ -89,6 +95,8 @@ export function noteProgress(db: DB, account: string, cmd: string, floorBefore: 
   if (!floor) return;
   const row = db.prepare('SELECT floor FROM tower_board WHERE account_id = ?').get(account) as { floor: number } | undefined;
   if (row && row.floor >= floor) return;
+  // the first time past a big boss (every 10th floor): the board row only ever moves up, so each floor is announced once per account
+  for (const f of bossFloorsWon(cmd, floorBefore, ret).filter(f => f > (row?.floor ?? 0))) postBossAnnouncement(db, account, f, now);
   const top = (db.prepare('SELECT MAX(floor) AS f FROM tower_board').get() as { f: number | null }).f ?? 0;
   const k = strongestKnight(p);
   db.prepare(`INSERT INTO tower_board (account_id, pub, floor, reached_at, knight, updated_at) VALUES (?, ?, ?, ?, ?, ?)
@@ -102,6 +110,25 @@ export function noteProgress(db: DB, account: string, cmd: string, floorBefore: 
   }
 }
 
+/** the won floors of this command that end a stretch (a multiple of 10: the big boss), lowest first */
+export function bossFloorsWon(cmd: string, floorBefore: number | undefined, ret: unknown): number[] {
+  const fs = cmd === 'sweepRun' ? ((ret as { fights?: { floor: number; won: boolean }[] } | undefined)?.fights ?? []).filter(f => f.won).map(f => f.floor)
+    : cmd === 'battleFinish' && (ret as { won?: boolean } | undefined)?.won && floorBefore ? [floorBefore] : [];
+  return [...new Set(fs)].filter(f => f > 0 && f % T.SEGMENT === 0).sort((a, b) => a - b);
+}
+/** "ชื่อบอส" as the tower names it, Thai part only ("Briar Warden — ผู้พิทักษ์พงหนาม" -> "ผู้พิทักษ์พงหนาม") */
+export function bossNameTh(floor: number): string {
+  const n = T.bossPreview(floor).name;
+  const i = n.indexOf('—');
+  return (i >= 0 ? n.slice(i + 1) : n).trim();
+}
+export function postBossAnnouncement(db: DB, account: string, floor: number, now: number) {
+  postSystem(db, [{ k: 'plain', t: '⚔ ' }, { k: 'who', t: nameOf(db, account) }, { k: 'plain', t: ' ปราบ ' }, { k: 'boss', t: bossNameTh(floor) },
+    { k: 'plain', t: ' ที่ ' }, { k: 'floor', t: `ชั้น ${floor}` }, { k: 'plain', t: ' ได้แล้ว!' }], now);
+}
+
+export function dropBoardCache(db: DB) { cache.delete(db); }
+
 export function boardTop(db: DB, now: number): TowerRow[] {
   const c = cache.get(db);
   if (c && now - c.at < BOARD.cacheMs) return c.rows;
@@ -110,7 +137,7 @@ export function boardTop(db: DB, now: number): TowerRow[] {
     { account_id: string; pub: string; floor: number; reached_at: number; knight: string | null }[])
     .map((r, i): TowerRow => {
       const lg = leagueOfAccount(db, r.account_id);
-      return { rank: i + 1, id: r.pub, name: nameOf(db, r.account_id), floor: r.floor, at: r.reached_at, ...(lg !== undefined ? { league: lg } : {}), ...(r.knight ? { knight: JSON.parse(r.knight) as BoardKnight } : {}), ...titleOf(titles, r.pub) };
+      return { rank: i + 1, id: r.pub, name: nameOf(db, r.account_id), floor: r.floor, at: r.reached_at, ...(lg !== undefined ? { league: lg } : {}), ...(r.knight ? { knight: JSON.parse(r.knight) as BoardKnight } : {}), ...avatarField(db, r.account_id), ...titleOf(titles, r.pub) };
     });
   cache.set(db, { at: now, rows });
   return rows;
@@ -122,12 +149,15 @@ export function boardMe(db: DB, account: string): TowerRow | undefined {
   const above = (db.prepare('SELECT COUNT(*) AS n FROM tower_board WHERE floor > ? OR (floor = ? AND (reached_at < ? OR (reached_at = ? AND pub < ?)))')
     .get(r.floor, r.floor, r.reached_at, r.reached_at, r.pub) as { n: number }).n;
   const lg = leagueOfAccount(db, account);
-  return { rank: above + 1, id: r.pub, name: nameOf(db, account), floor: r.floor, at: r.reached_at, you: true, ...(lg !== undefined ? { league: lg } : {}), ...(r.knight ? { knight: JSON.parse(r.knight) as BoardKnight } : {}), ...titleOf(titlesByPub(db), r.pub) };
+  return { rank: above + 1, id: r.pub, name: nameOf(db, account), floor: r.floor, at: r.reached_at, you: true, ...(lg !== undefined ? { league: lg } : {}), ...(r.knight ? { knight: JSON.parse(r.knight) as BoardKnight } : {}), ...avatarField(db, account), ...titleOf(titlesByPub(db), r.pub) };
 }
 
 // ------------------------------------------------------------------ chat
-export function postSystem(db: DB, text: string, now: number) {
-  db.prepare("INSERT INTO chat_messages (ts, account_id, pub, name, text, kind) VALUES (?, NULL, 'sys', 'ประกาศ', ?, 'system')").run(now, text.slice(0, CHAT.maxLen));
+/** a server line: plain text, or structured parts (the text stored beside them is their plain join, for the admin log and old clients) */
+export function postSystem(db: DB, what: string | ChatPart[], now: number) {
+  const parts = typeof what === 'string' ? undefined : what;
+  const text = (typeof what === 'string' ? what : what.map(x => x.t).join('')).slice(0, CHAT.maxLen);
+  db.prepare("INSERT INTO chat_messages (ts, account_id, pub, name, text, kind, parts) VALUES (?, NULL, 'sys', 'ประกาศ', ?, 'system', ?)").run(now, text, parts ? JSON.stringify(parts) : null);
 }
 
 /** may this account post now? (undefined = yes) */
@@ -141,19 +171,22 @@ export function postBlock(db: DB, account: string, now: number): { code: number;
   return undefined;
 }
 
-const toMsg = (r: { id: number; ts: number; account_id: string | null; pub: string | null; name: string; league: number | null; text: string; kind: string }, me: string, titles?: Map<string, string[]>): ChatMsg => ({
+type MsgRow = { id: number; ts: number; account_id: string | null; pub: string | null; name: string; league: number | null; text: string; kind: string; parts: string | null; avatar: string | null };
+const MSG_COLS = 'id, ts, account_id, pub, name, league, text, kind, parts, avatar';
+const toMsg = (r: MsgRow, me: string, titles?: Map<string, string[]>): ChatMsg => ({
   id: r.id, t: r.ts, from: r.pub ?? '?', name: r.name, text: r.text, ...(titles && r.pub ? titleOf(titles, r.pub) : {}),
+  ...(r.avatar ? { avatar: r.avatar } : {}), ...(r.parts ? { parts: JSON.parse(r.parts) as ChatPart[] } : {}),
   ...(r.league !== null ? { league: r.league } : {}), ...(r.kind === 'system' ? { sys: true as const } : {}), ...(r.account_id === me ? { mine: true as const } : {}),
 });
 
 export function readChat(db: DB, account: string, since: number, dt: number, now: number) {
-  const cols = 'id, ts, account_id, pub, name, league, text, kind';
+  const cols = MSG_COLS;
   const rows = since > 0
     ? db.prepare(`SELECT ${cols} FROM chat_messages WHERE id > ? AND deleted_at IS NULL ORDER BY id LIMIT ?`).all(since, CHAT.page)
     : (db.prepare(`SELECT ${cols} FROM chat_messages WHERE deleted_at IS NULL ORDER BY id DESC LIMIT ?`).all(CHAT.first) as unknown[]).reverse();
   const del = dt > 0 ? (db.prepare('SELECT id FROM chat_messages WHERE deleted_at > ? ORDER BY deleted_at LIMIT 100').all(dt) as { id: number }[]).map(r => r.id) : [];
   const titles = titlesByPub(db);
-  const msgs = (rows as Parameters<typeof toMsg>[0][]).map(r => toMsg(r, account, titles));
+  const msgs = (rows as MsgRow[]).map(r => toMsg(r, account, titles));
   const last = msgs.length ? msgs[msgs.length - 1].id : since;
   return { now, last, msgs, del };
 }
@@ -163,7 +196,7 @@ export function postChat(db: DB, account: string, raw: unknown, cid: string | un
   const block = postBlock(db, account, now);
   if (block) return { ok: false, ...block };
   if (cid) {
-    const dup = db.prepare('SELECT id, ts, account_id, pub, name, league, text, kind FROM chat_messages WHERE account_id = ? AND cid = ?').get(account, cid) as Parameters<typeof toMsg>[0] | undefined;
+    const dup = db.prepare(`SELECT ${MSG_COLS} FROM chat_messages WHERE account_id = ? AND cid = ?`).get(account, cid) as MsgRow | undefined;
     if (dup) return { ok: true, msg: toMsg(dup, account) };
   }
   const c = cleanText(raw, CHAT.maxLen);
@@ -172,9 +205,9 @@ export function postChat(db: DB, account: string, raw: unknown, cid: string | un
   if (recent[0] && now - recent[0].ts < CHAT.gapMs) return { ok: false, code: 429, error: 'rate_limited', message: `ส่งได้ทุก ${CHAT.gapMs / 1000} วินาที` };
   if (recent.length >= CHAT.per5min) return { ok: false, code: 429, error: 'rate_limited', message: `ส่งได้ไม่เกิน ${CHAT.per5min} ข้อความใน 5 นาที` };
   if (recent.filter(r => r.text === c.text).length >= CHAT.sameText5min) return { ok: false, code: 429, error: 'repeat', message: 'ข้อความซ้ำเกินไป' };
-  const info = db.prepare('INSERT INTO chat_messages (ts, account_id, pub, name, league, text, kind, cid, ip_hash) VALUES (?, ?, ?, ?, ?, ?, \'player\', ?, ?)')
-    .run(now, account, pubOf(db, account), nameOf(db, account), leagueOfAccount(db, account) ?? null, c.text, cid ?? null, ipHash ?? null);
-  const r = db.prepare('SELECT id, ts, account_id, pub, name, league, text, kind FROM chat_messages WHERE id = ?').get(info.lastInsertRowid) as Parameters<typeof toMsg>[0];
+  const info = db.prepare('INSERT INTO chat_messages (ts, account_id, pub, name, league, text, kind, cid, ip_hash, avatar) VALUES (?, ?, ?, ?, ?, ?, \'player\', ?, ?, ?)')
+    .run(now, account, pubOf(db, account), nameOf(db, account), leagueOfAccount(db, account) ?? null, c.text, cid ?? null, ipHash ?? null, avatarOf(db, account) ?? null);
+  const r = db.prepare(`SELECT ${MSG_COLS} FROM chat_messages WHERE id = ?`).get(info.lastInsertRowid) as MsgRow;
   return { ok: true, msg: toMsg(r, account) };
 }
 

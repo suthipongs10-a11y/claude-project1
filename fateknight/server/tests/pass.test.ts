@@ -59,8 +59,8 @@ function world(start = T(0)) {
 describe('migration 21', () => {
   it('is migration number 21, additive: three tables with the paid-once keys', () => {
     const w = world();
-    expect(MIGRATIONS.length).toBe(21);
-    expect(w.db.pragma('user_version', { simple: true })).toBe(21);
+    expect(MIGRATIONS.length).toBeGreaterThanOrEqual(21);
+    expect(w.db.pragma('user_version', { simple: true })).toBeGreaterThanOrEqual(21);
     const pk = (t: string) => (w.db.prepare(`SELECT name, pk FROM pragma_table_info('${t}')`).all() as { name: string; pk: number }[]).filter(c => c.pk).map(c => c.name);
     expect(pk('pass_days')).toEqual(['account_id', 'day', 'src']);
     expect(pk('pass_claims')).toEqual(['account_id', 'season', 'level', 'lane']);

@@ -19,6 +19,7 @@ import {
 import { canFight, knight, type KnightRec, type Profile, type Resources } from '../game/profile';
 import { stoneFamilies, stoneName } from '../game/stones';
 import { battleClaim } from '../net/authority';
+import { profileCard } from '../net/social';
 import { arenaPower } from './powerUi';
 import { hasArt, stoneImg } from './forgeArt';
 import { fmtLeft } from './questUi';
@@ -194,7 +195,7 @@ function homeView(host: ArenaHost, v: ArenaView): HTMLElement {
       leagueBadge(v.league, 64),
       K.h('div.ar-mid', {},
         K.h('div.ar-name', {}, K.h('b', {}, v.name), titleFor(true),
-          K.h('button.ar-mini', { title: 'สุ่มชื่อใหม่ (ไม่มีการพิมพ์ชื่อเอง)', onclick: () => call(host, 'arenaRename', {}, () => arenaRename(p, now())) }, '↻ ชื่อ')),
+          profileCard()?.name ? null : K.h('button.ar-mini', { title: 'สุ่มชื่อใหม่ (ตั้งชื่อเองได้ที่ปุ่มโปรไฟล์ ครั้งเดียว)', onclick: () => call(host, 'arenaRename', {}, () => arenaRename(p, now())) }, '↻ ชื่อ')),
         K.h('div.ar-league', {}, `ลีก${L.th}`, v.best > v.league ? K.h('span.dim', {}, ` • สูงสุดฤดูกาลนี้: ${LEAGUES[v.best].th}`) : null),
         K.h('div.ar-rating', {}, K.h('span.ar-big', {}, v.rating), K.h('span.dim', {}, ' คะแนน'),
           K.h('span.ar-rank', {}, `อันดับ ${v.rank.toLocaleString('en-US')}/${v.total.toLocaleString('en-US')}`)),

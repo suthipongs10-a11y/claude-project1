@@ -879,6 +879,19 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX pass_premium_order ON pass_premium(order_id);
   `,
+  // 22: โปรไฟล์ผู้เล่น (src/profile.ts): the display name (set once, unique ignoring case and look-alike forms) and the
+  // avatar (a knight class id) live on the ACCOUNT, never in the game profile. chat_messages gains the avatar at post
+  // time and `parts`, the structured pieces of a system line (the boss announcement: name / boss / floor colours).
+  // Additive only: old rows keep NULLs.
+  `
+  ALTER TABLE accounts ADD COLUMN display_name TEXT;
+  ALTER TABLE accounts ADD COLUMN name_key TEXT;
+  ALTER TABLE accounts ADD COLUMN avatar TEXT;
+  ALTER TABLE accounts ADD COLUMN name_set_at INTEGER;
+  CREATE UNIQUE INDEX accounts_name_key ON accounts(name_key) WHERE name_key IS NOT NULL;
+  ALTER TABLE chat_messages ADD COLUMN parts TEXT;
+  ALTER TABLE chat_messages ADD COLUMN avatar TEXT;
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

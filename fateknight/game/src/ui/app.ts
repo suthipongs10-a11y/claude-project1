@@ -2,7 +2,6 @@
  * Citadel + tower UI (HTML overlay above the Phaser canvas). Owns the Profile, saves after every
  * action, and switches the Phaser side between the hub backdrop and live battles.
  */
-import { ver } from '../artVer';
 import { activeSynergies, SYNERGIES } from '../core/synergy';
 import { audio } from '../audio/sfx';
 import Phaser from 'phaser';
@@ -29,7 +28,6 @@ import {
   chooseNode, closeRun, finishBattle, runKnight, floorName, floorNodes, localFloor, maxStartBase, SEGMENT, leaveShop, NODE_TH, retreat, canChangeGear, closeShop, retreatPreview, SEAL_PRICE, shopBuy, shopPrice,
   startRun, TOP_FLOOR, CAMP_FLOOR, bossPreview, zoneName, arenaFor, type BattleReport,
 } from '../game/tower';
-import { SPRITES } from '../scenes/BootScene';
 import type { BattleInit } from '../scenes/BattleScene';
 import { tierOf, type SummonIdleState, type SummonPull, type SummonScene } from '../scenes/SummonScene';
 import { awakenBadge, awakenView, initTrainingUi, showTrainingReport, viewTraining } from './trainingUi';
@@ -55,7 +53,7 @@ import { itemDescEl, powerEl, QCSS } from './itemUi';
 import { whoCanUseEl } from './whoCanUse';
 import { teamPowerEl, teamsRow } from './teamsUi';
 import { knightPower, teamPower } from '../game/teams';
-import portraitAtlas from './portraits.json';
+import { portraitEl } from './portrait';
 import { bossCallSheets, ensureFaces, ensureSheets, releaseSheets } from '../scenes/sheets';
 import { creatureSheets } from '../scenes/Creatures';
 import { floorBossFaces } from './bossFace';
@@ -81,6 +79,7 @@ import { loginButton, maybeAutoLogin } from './loginUi';
 import { passButton } from './passUi';
 import { passRecord } from '../game/pass';
 import { boardButton, mountChatDock } from './socialUi';
+import { profileButton } from './profileUi';
 import { mailButton, marketButton } from './marketUi';
 import { shopButton } from './shopUi';
 import { summarizeFight, type FightSummary } from '../game/battleSummary';
@@ -158,25 +157,7 @@ function h(tag: string, attrs: Record<string, unknown> = {}, ...kids: Child[]): 
   return el;
 }
 
-const PORTRAITS = portraitAtlas as { cell: number; cols: number; index: Record<string, number> };
-
-function portrait(sprite: string, scale = 1, size = 48): HTMLElement {
-  const m = SPRITES[sprite];
-  const s = (size / m.cell) * scale;
-  // crop around the body: the sprite cell has empty margins, so zoom in a little
-  const zoom = 1.6;
-  const px = m.cell * s * zoom;
-  // one small atlas holds every 96 px unit's idle frame (art/portrait_atlas.py): a list of 180 knights
-  // must not make the browser decode 180 full sheets
-  const at = PORTRAITS.index[sprite];
-  const [file, cols, col, row] = at !== undefined && m.cell === PORTRAITS.cell
-    ? ['portraits.webp', PORTRAITS.cols, at % PORTRAITS.cols, Math.floor(at / PORTRAITS.cols)]
-    : [m.file, Math.max(...Object.values(m.anims).map(a => a.frames)), 0, m.anims.idle.row];
-  return h('div.portrait', {
-    style: `width:${size}px;height:${size}px;background-image:url(${ver(`assets/${file}`)});background-size:${cols * px}px auto;` +
-      `background-position:${-(col * px + m.pivot[0] * s * zoom - size / 2)}px ${-(row * px + (m.pivot[1] - 34) * s * zoom - size / 2)}px`,
-  });
-}
+function portrait(sprite: string, scale = 1, size = 48): HTMLElement { return portraitEl(sprite, scale, size); }
 
 /** small resource icon (replaces the old emoji labels) */
 function res(k: ResKey, size = 18): HTMLElement {
@@ -741,6 +722,7 @@ export class App {
         stoneChip(this),
       ),
       guideButton(this),
+      profileButton(this),
       boardButton(this),
       marketButton(this),
       shopButton(this),

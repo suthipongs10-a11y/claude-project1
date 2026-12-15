@@ -18,7 +18,8 @@ import { registerSave } from './save.js';
 import { registerStatic, type StaticInfo } from './static.js';
 import { clientIp } from './net.js';
 import { registerState } from './state.js';
-import { registerSocial, socialHousekeeping } from './social.js';
+import { dropBoardCache, registerSocial, socialHousekeeping } from './social.js';
+import { registerProfile } from './profile.js';
 import { Pool } from './pool.js';
 import { tourneyTick } from './tourney.js';
 import { guildWarTick, registerGuildChat } from './guild.js';
@@ -162,6 +163,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
   registerSave(app, db, cfg);
   registerState(app, db, cfg, engine, ipHashOf as never);
   registerSocial(app, db, ipHashOf as never);
+  registerProfile(app, db, () => dropBoardCache(db));
   registerGuildChat(app, db);
   client = await registerStatic(app, cfg.publicDir, cfg.publicFallbackDirs);
 

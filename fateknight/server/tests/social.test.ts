@@ -181,7 +181,7 @@ describe('tower board', () => {
     noteProgress(w.db, b.account, 'sweepRun', undefined, won(20), b.p, T0 + 1);
     noteProgress(w.db, a.account, 'sweepRun', undefined, won(30), a.p, T0 + 2); // within 10 minutes: no line
     noteProgress(w.db, b.account, 'sweepRun', undefined, won(40), b.p, T0 + CHAT.systemGapMs + 1);
-    const sys = readChat(w.db, a.account, 0, 0, T0).msgs.filter(m => m.sys);
+    const sys = readChat(w.db, a.account, 0, 0, T0).msgs.filter(m => m.sys && !m.parts); // (the boss lines have their own tests, tests/profile.test.ts)
     expect(sys.map(m => m.text)).toEqual([`⚑ ${nameOf(w.db, b.account)} ขึ้นอันดับ 1 หอคอย — ชั้น 20`, `⚑ ${nameOf(w.db, b.account)} ขึ้นอันดับ 1 หอคอย — ชั้น 40`]);
     expect(reportChat(w.db, a.account, sys[0].id, '', T0).code).toBe(404);
   });

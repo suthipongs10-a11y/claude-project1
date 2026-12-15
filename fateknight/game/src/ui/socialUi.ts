@@ -17,12 +17,15 @@
 import { LEAGUES } from '../core/arena';
 import { offlineBoard } from '../game/towerBoard';
 import { CLASSES } from '../core/data';
-import { chatPeek, chatPost, chatRead, chatReport, fetchBoard, socialOnline, type BoardReply, type ChatMsg, type TowerRow } from '../net/social';
+import { chatPost, chatRead, chatReport, fetchBoard, socialOnline, type BoardReply, type ChatMsg, type TowerRow } from '../net/social';
 import { leagueBadge } from './arenaUi';
 import { artOr, idleSprite, K, setUiPrefs, uiPrefs, type HubHost } from './hubKit';
 import { titleFor } from './tourneyUi';
+import { avatarEl } from './portrait';
+import { FEED, feedAdd, feedDrop, feedPrune, partsOf, type FeedLine } from './chatFeed';
 
-export const CHAT_POLL = { open: 5_000, closed: 30_000 } as const;
+/** closed: the dock also feeds the on-screen lines, so it asks for new messages (a cheap `since` read) about as often as a line lives */
+export const CHAT_POLL = { open: 5_000, closed: 8_000 } as const;
 const CHAT_MAX = 200;
 
 // ------------------------------------------------------------------ board
@@ -33,9 +36,15 @@ export function boardButton(host: HubHost): HTMLElement {
 
 const when = (t: number) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
 
+/** the figure on a podium step: the player's profile picture (as that knight's idle art) when one is set, else the strongest knight */
+function podiumKnight(r: TowerRow | undefined, place: number): HTMLElement {
+  const cls = r?.avatar && CLASSES[r.avatar] ? r.avatar : r?.knight && CLASSES[r.knight.classId] ? r.knight.classId : undefined;
+  return cls ? idleSprite(CLASSES[cls].sprite, place === 1 ? 112 : 92) : K.h('div.pd-empty', {}, '—');
+}
+
 function podium(rows: TowerRow[]): HTMLElement {
   const spot = (r: TowerRow | undefined, place: 1 | 2 | 3) => K.h(`div.pd-spot.pd-${place}`, {},
-    r?.knight && CLASSES[r.knight.classId] ? idleSprite(CLASSES[r.knight.classId].sprite, place === 1 ? 112 : 92) : K.h('div.pd-empty', {}, '—'),
+    podiumKnight(r, place),
     K.h('div.pd-step', {},
       artOr(`board_trophy_${place}`, 'pd-trophy', String(place)),
       K.h('b.pd-name', { title: r?.name ?? '' }, r?.name ?? 'ว่าง'),
@@ -49,7 +58,7 @@ function rowEl(r: TowerRow): HTMLElement {
   return K.h('div.bd-row' + (r.you ? '.you' : ''), {},
     K.h('span.bd-rank', {}, `#${r.rank}`),
     r.league !== undefined ? leagueBadge(r.league, 20) : K.h('span.bd-nolg'),
-    K.h('span.bd-name', {}, r.name, r.you ? K.h('span.tag.ok', {}, 'คุณ') : null, titleFor(r.you, r.title)),
+    K.h('span.bd-name', {}, r.avatar ? avatarEl(r.avatar, 22) : null, r.name, r.you ? K.h('span.tag.ok', {}, 'คุณ') : null, titleFor(r.you, r.title)),
     K.h('span.bd-floor', {}, `ชั้น ${r.floor}`),
     K.h('span.bd-at.dim', {}, when(r.at)));
 }
@@ -78,9 +87,13 @@ interface ChatState {
   open: boolean; since: number; dt: number; msgs: ChatMsg[]; last: number; seen: number;
   canPost?: boolean; why?: string; err?: string; sending?: boolean; timer?: ReturnType<typeof setTimeout>;
   menu?: number; draft: string;
+  /** the on-screen lines (closed dock only) */
+  feed: FeedLine[];
 }
-const S: ChatState = { open: false, since: 0, dt: 0, msgs: [], last: 0, seen: 0, draft: '' };
+const S: ChatState = { open: false, since: 0, dt: 0, msgs: [], last: 0, seen: 0, draft: '', feed: [] };
 let dock: HTMLElement | undefined;
+let feedBox: HTMLElement | undefined;
+const feedEls = new Map<number, HTMLElement>();
 let H: HubHost;
 
 const blocked = () => new Set(uiPrefs().blocked ?? []);
@@ -94,7 +107,9 @@ export function mountChatDock(host: HubHost) {
   S.seen = prefs.chatSeen ?? 0;
   S.open = !!prefs.chatOpen && socialOnline();
   dock = K.h('div.chat-dock.fk', { 'data-guide': 'chat' });
-  document.body.append(dock);
+  feedBox = K.h('div.chat-feed.fk', { 'aria-live': 'off' });
+  document.body.append(dock, feedBox);
+  setInterval(tickFeed, 1_000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(0); });
   trackViewport();
   drawDock();
@@ -124,8 +139,17 @@ async function poll() {
     } else { S.err = r.status === 0 ? 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้' : r.body?.message ?? 'โหลดแชทไม่สำเร็จ'; drawDock(); }
     schedule(CHAT_POLL.open);
   } else {
-    const r = await chatPeek();
-    if (r.ok && r.body) { S.last = r.body.last; drawDock(); }
+    // closed: new messages only (`since`), for the unread dot and the on-screen lines
+    const r = await chatRead(S.since, S.dt);
+    if (r.ok && r.body && !S.open) {
+      const b = r.body;
+      if (b.me) { S.canPost = b.me.canPost; S.why = b.me.why; }
+      S.since = b.last; S.last = Math.max(S.last, b.last); S.dt = b.now;
+      S.feed = feedDrop(S.feed, b.del);
+      S.feed = feedAdd(S.feed, b.msgs, { now: Date.now(), serverNow: b.now, blocked: blocked() });
+      drawFeed();
+      drawDock();
+    }
     schedule(CHAT_POLL.closed);
   }
 }
@@ -135,8 +159,9 @@ function markSeen() { if (S.last > S.seen) { S.seen = S.last; setUiPrefs({ chatS
 function toggle(open: boolean) {
   S.open = open;
   setUiPrefs({ chatOpen: open });
-  if (open) { S.since = 0; S.dt = 0; markSeen(); }
+  if (open) { S.since = 0; S.dt = 0; S.feed = []; markSeen(); }
   drawDock();
+  drawFeed();
   if (open) schedule(0); else schedule(CHAT_POLL.closed);
 }
 
@@ -152,19 +177,55 @@ async function send(input: HTMLInputElement) {
 }
 
 function msgEl(m: ChatMsg): HTMLElement {
-  if (m.sys) return K.h('div.cm.sys', {}, K.h('span.cm-t', {}, hhmm(m.t)), K.h('span.cm-text', {}, m.text));
+  if (m.sys) return K.h('div.cm.sys', {}, K.h('span.cm-t', {}, hhmm(m.t)), K.h('span.cm-text', {}, ...partSpans(m)));
   const actions = S.menu === m.id && !m.mine ? K.h('div.cm-menu', {},
     K.h('button', { onclick: () => void report(m) }, '⚑ รายงาน'),
     K.h('button', { onclick: () => { setUiPrefs({ blocked: [...blocked(), m.from] }); S.menu = undefined; H.toast(`บล็อก ${m.name} แล้ว (เฉพาะเครื่องนี้)`); drawDock(); } }, '⊘ บล็อก'),
     K.h('button', { onclick: () => { S.menu = undefined; drawDock(); } }, 'ปิด')) : null;
   return K.h('div.cm' + (m.mine ? '.mine' : ''), {},
     K.h('div.cm-h', {},
+      m.avatar ? avatarEl(m.avatar, 22) : null,
       m.league !== undefined ? leagueBadge(m.league, 16) : null,
       K.h('button.cm-name', { title: m.mine ? '' : 'รายงาน / บล็อก', style: m.league !== undefined ? `--lc:${LEAGUES[m.league]?.col ?? '#ccc'}` : '', onclick: () => { if (!m.mine) { S.menu = S.menu === m.id ? undefined : m.id; drawDock(); } } }, m.name),
       titleFor(m.mine, m.title),
       K.h('span.cm-t', {}, hhmm(m.t))),
     K.h('div.cm-text', {}, m.text), // a text node: whatever was typed is never parsed as HTML
     actions);
+}
+
+/** the pieces of a system line as coloured spans: text nodes only (textContent), whatever the server sent */
+function partSpans(m: ChatMsg): HTMLElement[] {
+  return partsOf(m).map(x => { const e = document.createElement('span'); e.className = `cp-${/^(who|boss|floor)$/.test(x.k) ? x.k : 'plain'}`; e.textContent = x.t; return e; });
+}
+
+// ------------------------------------------------------------------ on-screen lines
+/** a line: avatar, coloured name, text (a structured system line keeps its colours); tapping any line opens the chat */
+function feedLine(m: ChatMsg): HTMLElement {
+  const lc = m.league !== undefined ? LEAGUES[m.league]?.col : undefined;
+  const e = m.sys
+    ? K.h('div.cf-line.sys', {}, K.h('span.cf-text', {}, ...partSpans(m)))
+    : K.h('div.cf-line', {}, m.avatar ? avatarEl(m.avatar, 20) : avatarEl(undefined, 20),
+      K.h('span.cf-text', {}, K.h('b.cf-name', { style: lc ? `--lc:${lc}` : '' }, m.name), ' ', m.text)); // text nodes: never parsed as HTML
+  e.addEventListener('click', () => toggle(true));
+  return e;
+}
+
+function drawFeed() {
+  if (!feedBox) return;
+  const live = S.open ? [] : S.feed;
+  const ids = new Set(live.map(l => l.msg.id));
+  for (const [id, el] of feedEls) if (!ids.has(id)) { el.remove(); feedEls.delete(id); }
+  for (const l of live) {
+    if (feedEls.has(l.msg.id)) continue;
+    const el = feedLine(l.msg);
+    el.style.setProperty('--ttl', `${FEED.ttl}ms`);
+    feedEls.set(l.msg.id, el);
+    feedBox.append(el);
+  }
+}
+function tickFeed() {
+  const kept = feedPrune(S.feed, Date.now());
+  if (kept !== S.feed) { S.feed = kept; drawFeed(); }
 }
 
 async function report(m: ChatMsg) {
