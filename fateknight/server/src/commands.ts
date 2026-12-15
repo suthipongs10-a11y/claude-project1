@@ -112,11 +112,11 @@ function finishWith(kind: BattleKind, settle: (p: Profile, x: CmdCtx) => unknown
 // ------------------------------------------------------------------ the table
 export const COMMANDS: Record<string, CmdDef> = {
   // summoning hall
-  summon: { args: obj({ n: oneOf(1, 10) }), run: (p, a: { n: 1 | 10 }) => pulls(P.summon(p, a.n)) },
-  summonStone: { args: obj({ family: id }), run: (p, a: { family: string }) => pulls(P.summonStone(p, a.family)) },
-  summonRarityStone: { args: obj({ rarity: int(0, 7) }), run: (p, a: { rarity: number }) => pulls(P.summonRarityStone(p, a.rarity)) },
+  summon: { args: obj({ n: oneOf(1, 10) }), run: (p, a: { n: 1 | 10 }, x) => pulls(P.summon(p, a.n, x.now)) },
+  summonStone: { args: obj({ family: id }), run: (p, a: { family: string }, x) => pulls(P.summonStone(p, a.family, x.now)) },
+  summonRarityStone: { args: obj({ rarity: int(0, 7) }), run: (p, a: { rarity: number }, x) => pulls(P.summonRarityStone(p, a.rarity, x.now)) },
   // หินเลือกตระกูล (game/pickStones.ts): from the Battle Pass only, never tradeable
-  summonPickStone: { args: obj({ rarity: oneOf(5, 6), family: id }), run: (p, a: { rarity: number; family: string }) => pulls(P.summonPickStone(p, a.rarity, a.family)) },
+  summonPickStone: { args: obj({ rarity: oneOf(5, 6), family: id }), run: (p, a: { rarity: number; family: string }, x) => pulls(P.summonPickStone(p, a.rarity, a.family, x.now)) },
   exchangeStones: { args: obj({ give: arr(id, 3, 3), target: id }), run: (p, a: { give: string[]; target: string }) => res(ST.exchangeStones(p, a.give, a.target)) },
   // barracks / infirmary / training ground
   expandBarracks: { args: none, run: p => res(P.expandBarracks(p)) },

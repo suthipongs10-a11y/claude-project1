@@ -26,6 +26,8 @@
  */
 import { ARENA, arenaDay, dayStart } from '../core/arena';
 import { addBound, type BoundKind } from './bound';
+import { addCampSlots } from './camp';
+import { CAMP } from '../core/shop';
 import type { Profile, Resources } from './profile';
 import { addPickStone, pickStoneName } from './pickStones';
 import { grantRarityStone, rarityStoneName } from './rarityStones';
@@ -82,6 +84,8 @@ export interface PassReward {
   rarityStone?: number;
   /** one family-pick stone of this rarity (premium row: 5 Mythic at level 21, 6 Divine at level 28) */
   pickStone?: number;
+  /** premium row only: permanent knight-camp slots (game/camp.ts addCampSlots), once per season at PASS_CAMP_LEVEL */
+  campSlots?: number;
 }
 export const PASS_RES_KEYS = ['gold', 'ore', 'expCrystals', 'arenaTicket', 'shards', 'oreRare', 'smithCharm', 'recallSeals'] as const;
 /** the keys of a reward the player market could list: bound on arrival (gold, shards and tickets cannot be traded anyway) */
@@ -90,6 +94,8 @@ export const PASS_BOUND_RES = ['ore', 'expCrystals', 'oreRare', 'smithCharm', 'r
 export const PASS_SHARDS_CAP = { f: 200, p: 300 } as const;
 export const PASS_RARITY: Record<number, number> = { 7: 3, 14: 4 };
 export const PASS_PICK: Record<number, number> = { 21: 5, 28: 6 };
+/** the premium level that pays +CAMP.step permanent camp slots (one level of one row is paid once per season: pass_claims) */
+export const PASS_CAMP_LEVEL = 10;
 
 // level -> [gold, ore, expCrystals, arenaTicket, shards, oreRare, smithCharm, recallSeals]
 type Row = [number, number, number, number, number, number, number, number];
@@ -113,6 +119,7 @@ const mk = (row: Row, level: number, lane: PassLane): PassReward => {
     ...(oreRare ? { oreRare } : {}), ...(smithCharm ? { smithCharm } : {}), ...(recallSeals ? { recallSeals } : {}),
     ...(lane === 'f' && PASS_RARITY[level] ? { rarityStone: PASS_RARITY[level] } : {}),
     ...(lane === 'p' && PASS_PICK[level] ? { pickStone: PASS_PICK[level] } : {}),
+    ...(lane === 'p' && level === PASS_CAMP_LEVEL ? { campSlots: CAMP.step } : {}),
   };
 };
 export const PASS_FREE: readonly PassReward[] = FREE.map((r, i) => mk(r, i + 1, 'f'));
@@ -141,6 +148,7 @@ export function passRewardText(r: PassReward): string {
   for (const k of PASS_RES_KEYS) if (r[k]) out.push(`${RES_LINE_TH[k]} ${k === 'gold' ? r[k]!.toLocaleString('en-US') : r[k]}`);
   if (r.rarityStone !== undefined) out.push(`${rarityStoneName(r.rarityStone)} 1 ก้อน`);
   if (r.pickStone !== undefined) out.push(`${pickStoneName(r.pickStone)} 1 ก้อน (เลือกตระกูลเอง)`);
+  if (r.campSlots) out.push(`ช่องค่ายอัศวินถาวร +${r.campSlots}`);
   return out.join(' • ');
 }
 
@@ -284,6 +292,8 @@ function apply(p: Profile, c: PassClaimable, r: PassReward) {
   }
   if (r.rarityStone !== undefined && grantRarityStone(p, r.rarityStone, `pass:${c.season}:${c.level}`)) addBound(p, 'rarityStones', r.rarityStone, 1);
   if (r.pickStone !== undefined) addPickStone(p, r.pickStone, 1);
+  // permanent camp slots: clamped at the camp's ceiling (a season that pays them past it simply adds nothing)
+  if (r.campSlots) addCampSlots(p, r.campSlots);
 }
 
 /** claim one level of one row. Refuses (changing nothing) when it cannot be claimed. */

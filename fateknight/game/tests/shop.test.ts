@@ -4,9 +4,9 @@ import { arenaDay, ARENA } from '../src/core/arena';
 import { RSTONE_RARITIES } from '../src/game/rarityStones';
 
 describe('shop catalogue (core/shop.ts)', () => {
-  it('has the four products, with the owner-approved prices still marked as not final', () => {
-    expect(PRODUCTS.map(p => p.id)).toEqual(['monthly_pass', 'starter_pack', 'battle_pass', 'stone_pack']);
-    expect(Object.fromEntries(PRODUCTS.map(p => [p.id, p.price]))).toEqual({ monthly_pass: 99, starter_pack: 35, battle_pass: 179, stone_pack: 299 });
+  it('has the five products, with the owner-approved prices still marked as not final', () => {
+    expect(PRODUCTS.map(p => p.id)).toEqual(['monthly_pass', 'starter_pack', 'battle_pass', 'stone_pack', 'camp_slots']);
+    expect(Object.fromEntries(PRODUCTS.map(p => [p.id, p.price]))).toEqual({ monthly_pass: 99, starter_pack: 35, battle_pass: 179, stone_pack: 299, camp_slots: 19 });
     expect(PRICES_FINAL).toBe(false);
     for (const p of PRODUCTS) { expect(contentsOk(p), p.id).toBe(true); expect(p.currency).toBe('THB'); }
   });

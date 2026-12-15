@@ -18,6 +18,7 @@ import type { DB } from './db.js';
 import { noteProgress } from './social.js';
 import { noteTowerFights } from './farmWatch.js';
 import { notePass } from './pass.js';
+import { mirrorCampPass } from './shop.js';
 import { anyBattle, COMMANDS, DURING_BATTLE, DURING_RUN, pendingBattle, type CmdCtx, type Outcome } from './commands.js';
 
 /** a refused command's outcome, thrown to roll its savepoint back */
@@ -131,6 +132,7 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
     }
     const p = JSON.parse(row.data) as Profile;
     normalise(p, now);
+    mirrorCampPass(p, db, inp.account, now);
     const beforeView = viewJson(p, inp.account);
     const before = snap(p);
     const plain = def.mayNoop ? JSON.stringify({ ...p, rng: 0 }) : undefined;
@@ -221,6 +223,7 @@ export function currentView(db: DB, account: string, now = Date.now()): { rev: n
   if (!row) return undefined;
   const p = JSON.parse(row.data) as Profile;
   normalise(p, now);
+  mirrorCampPass(p, db, account, now);
   return { rev: row.rev, view: viewJson(p, account) };
 }
 

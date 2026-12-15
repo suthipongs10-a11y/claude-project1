@@ -27,7 +27,7 @@ import { CLASSES } from '../core/data';
 import { heroName } from '../core/knight';
 import { GIFT_ARENA, giftArena } from '../game/arena';
 import { giftCamp } from '../game/campGift';
-import { GIFT_REFINE, giftRefine, saveProfile } from '../game/profile';
+import { campExtraOf, GIFT_REFINE, giftRefine, saveProfile } from '../game/profile';
 import { giftEscort, giftQuests, questNow } from '../game/quests';
 import { addRarityStones, RSTONE_RARITIES } from '../game/rarityStones';
 import { addStones, stoneFamilies } from '../game/stones';
@@ -114,7 +114,7 @@ function testerGift(app: App, bits: TesterBits) {
   let msg = '';
   if (g === 'soul10000') { p.res.shards += 10000; msg = 'ได้รับหินวิญญาณ 10,000 (ลิงก์ทดสอบ)'; }
   else if (g === 'campfull') { const ks = giftCamp(p); app.tab = 'barracks'; msg = `ได้รับอัศวินทดสอบ ${ks.length} คน หลายตระกูลหลายระดับ (บางคนบาดเจ็บ) ไว้ดูลานค่าย (ลิงก์ทดสอบ)`; }
-  else if (g === 'camp40') { p.rosterCap = Math.max(p.rosterCap, 40); msg = 'ขยายค่ายอัศวินเป็น 40 ช่อง (ลิงก์ทดสอบ)'; }
+  else if (g === 'camp40') { p.rosterCap = Math.max(p.rosterCap, 40 + campExtraOf(p)); msg = 'ขยายค่ายอัศวินเป็น 40 ช่อง (ลิงก์ทดสอบ)'; }
   else if (g === 'rstones') { for (const r of RSTONE_RARITIES) addRarityStones(p, r, 1); msg = 'ได้รับหินระดับทุกระดับ ระดับละ 1 ก้อน (ลิงก์ทดสอบ)'; }
   else if (g === 'stones') { for (const f of stoneFamilies()) addStones(p, f.id, 2); msg = 'ได้รับหินตระกูลทุกตระกูล ตระกูลละ 2 ก้อน (ลิงก์ทดสอบ)'; }
   else if (g === 'refine') {

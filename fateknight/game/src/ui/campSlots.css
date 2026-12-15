@@ -1,0 +1,20 @@
+/* ช่องค่ายซื้อเพิ่ม + หน้าต่างปลดประจำการ (ui/campUi.ts) */
+.camp-line { font-size: 13.5px; color: #d8d2c0; }
+.camp-line b { color: #ffe08a; }
+.camp-buy { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; padding: 6px 8px; border: 1px solid #c79a3e66; border-radius: 6px; background: #1a140899; font-size: 13px; }
+.camp-buy .shop-price { font-size: 15px; }
+.camp-buy button { min-height: 32px; }
+.rt { display: grid; gap: 8px; width: min(640px, 86vw); max-width: 100%; box-sizing: border-box; }
+.rt > * { min-width: 0; }
+.rt h2 { margin: 0; }
+.rt-need { padding: 6px 10px; border: 1px solid #6ad4e855; border-radius: 6px; background: #0a1a26; color: #b9e9f3; font-size: 13.5px; }
+.rt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-list { display: grid; gap: 4px; max-height: 42vh; overflow: auto; padding-right: 2px; }
+.rt-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid #ffffff18; border-radius: 6px; background: #0b1226cc; font-size: 13px; cursor: pointer; }
+.rt-row.on { border-color: #ffb04a; background: #2a1c0699; }
+.rt-row input { width: 18px; height: 18px; flex: none; }
+.rt-row .rt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rt-row .rt-rw { flex: none; display: inline-flex; gap: 6px; align-items: center; color: #d8d2c0; }
+.rt-sum { padding: 6px 10px; border: 1px solid #c79a3e88; border-radius: 6px; background: #1a1408dd; font-size: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rt-warn { color: #ffb04a; font-size: 13px; }
+.rt-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }

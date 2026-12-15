@@ -5,7 +5,7 @@
  */
 import './stones.css';
 import { CLASSES } from '../core/data';
-import type { Profile, Result } from '../game/profile';
+import { campCap, type Profile, type Result } from '../game/profile';
 import {
   exchangeBlock, exchangeStones, familyPool, STONE_BOSS_REPEAT_CHANCE, STONE_EXCHANGE_IN, STONE_RULE, STONE_TRIAL_STAGE, stoneFamilies, stoneName, stonesOf,
   totalStones,
@@ -104,8 +104,8 @@ function sectionTabs(host: StoneHost, on: 'fam' | 'rar' | 'pick') {
 
 /** why no stone summon can happen right now (undefined = it can) */
 function blockedWhy(p: Profile) {
-  const free = p.rosterCap - p.roster.length;
-  return p.run ? 'ใช้ได้เมื่อกลับฐาน (ระหว่างปีนหอคอยอัญเชิญไม่ได้)' : free < 1 ? `ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) — ปลดประจำการหรือขยายค่ายก่อน` : undefined;
+  const cap = campCap(p, Date.now()), free = cap - p.roster.length;
+  return p.run ? 'ใช้ได้เมื่อกลับฐาน (ระหว่างปีนหอคอยอัญเชิญไม่ได้)' : free < 1 ? `ค่ายอัศวินเต็ม (${p.roster.length}/${cap}) — ปลดประจำการหรือขยายค่ายก่อน` : undefined;
 }
 
 const sourcesLine = () => h('div.st-src.dim', {},

@@ -20,7 +20,7 @@ import { DEX, DEX_FAMILIES, type DexEntry } from '../core/dex';
 import {
   autoEquip, dexOf, barracksLevel, barracksNext, expandBarracks, bonusFor, canFight, gearUpgrades, upgradeCount, enhance, equip, equippedBy, fateFree, heal, healCost, item, knight, learn, loadProfile, mentorBonus,
   fuse, fusionBlock, fusionCost, gearFxFor, salvageMany, salvageValue, salvageStarChance, type RefineResult, type RefineRoll,
-  newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, setLocked, summon, train, unequip, wipeSave,
+  campCap, campSplit, newProfile, research, respec, retire, retireMany, retireReward, salvage, saveProfile, setFormation, setLocked, summon, train, unequip, wipeSave,
   summonStone, summonPickStone, retroStoneGrants, clearRetroStoneGrants, summonRarityStone, retroRarityStoneGrants,
   type KnightRec, type Profile, type Resources, type Result,
 } from '../game/profile';
@@ -85,6 +85,7 @@ import { boardButton, mountChatDock } from './socialUi';
 import { profileButton } from './profileUi';
 import { mailButton, marketButton } from './marketUi';
 import { shopButton } from './shopUi';
+import { campBuyBox, campLine, openRetireWindow } from './campUi';
 import { summarizeFight, type FightSummary } from '../game/battleSummary';
 import { initIsoUi, isoFromLink, isoResultPanel } from './isoUi';
 import { isoTrialBattle } from '../game/isoTrial';
@@ -944,7 +945,7 @@ export class App {
   /** what the altar can offer right now: stones on screen and whether x1 / x10 are possible */
   summonIdle(): SummonIdleState {
     const p = this.p;
-    const free = p.rosterCap - p.roster.length;
+    const free = campCap(p, Date.now()) - p.roster.length;
     return {
       stones: Math.min(10, Math.floor(p.res.shards / SUMMON_COST)),
       oneOk: p.res.shards >= SUMMON_COST && free >= 1,
@@ -955,9 +956,9 @@ export class App {
   /** why a summon button is greyed out (undefined = available) */
   private summonWhy(n: 1 | 10): string | undefined {
     const p = this.p;
-    const cost = SUMMON_COST * n, free = p.rosterCap - p.roster.length;
+    const cap = campCap(p, Date.now()), cost = SUMMON_COST * n, free = cap - p.roster.length;
     if (p.res.shards < cost) return n === 1 ? `หินวิญญาณไม่พอ (มี ${p.res.shards} ต้องใช้ ${cost}) — ได้จากการต่อสู้ในหอคอย` : `x10 ต้องใช้หินวิญญาณ ${cost} (มี ${p.res.shards})`;
-    if (free < n) return free <= 0 ? `ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) — ปลดประจำการก่อน` : `x10 ต้องมีที่ว่างในค่าย 10 ช่อง (ว่าง ${free})`;
+    if (free < n) return free <= 0 ? `ค่ายอัศวินเต็ม (${p.roster.length}/${cap}) — ปลดประจำการก่อน` : `x10 ต้องมีที่ว่างในค่าย 10 ช่อง (ว่าง ${free})`;
     return undefined;
   }
 
@@ -965,6 +966,7 @@ export class App {
   viewSummon(): HTMLElement {
     const p = this.p;
     const w1 = this.summonWhy(1), w10 = this.summonWhy(10);
+    const cap = campCap(p, Date.now());
     return h('div.sm-hud', {},
       h('button.sm-odds', { onclick: () => this.showOdds(), title: 'อัตราออกและการันตี' }, '📜 อัตราออก • การันตี'),
       h('div.sm-strip', {},
@@ -972,7 +974,7 @@ export class App {
           h('b.cyan', {}, res('shards', 18), `หินวิญญาณ ${p.res.shards}`),
           h('span.dim', {}, ` • แตะหิน 1 ก้อน = อัญเชิญ 1 ครั้ง (${SUMMON_COST}) • แตะคริสตัลกลาง = อัญเชิญ 10 ครั้ง (${SUMMON_COST * 10})`)),
         h('div.sm-line', {},
-          h('span', {}, `ค่ายอัศวิน ${p.roster.length}/${p.rosterCap}`),
+          h('span', { title: campLine(p, Date.now()) }, `ค่ายอัศวิน ${p.roster.length}/${cap}`),
           h('span.dim', {}, ` • การันตีมหากาพย์ขึ้นไปใน `), h('b.gold', {}, PITY_EPIC + 1 - p.pity.sinceEpic),
           h('span.dim', {}, ` ครั้ง • ตำนานขึ้นไปใน `), h('b.gold', {}, PITY_LEGEND + 1 - p.pity.sinceLegend), h('span.dim', {}, ' ครั้ง')),
         w1 || w10 ? h('div.sm-line.sm-why', {}, w1 ?? w10) : null,
@@ -981,7 +983,9 @@ export class App {
           h('button.primary', { 'data-guide': 'summon-1', disabled: !!w1, title: w1 ?? `อัญเชิญ 1 ครั้ง (${SUMMON_COST})`, onclick: () => this.doSummon(1, 0) }, res('shards', 18), h('span.sm-long', {}, 'อัญเชิญ '), 'x1'),
           h('button.primary', { disabled: !!w10, title: w10 ?? `อัญเชิญ 10 ครั้ง (${SUMMON_COST * 10})`, onclick: () => this.doSummon(10, -1) }, res('shards', 18), h('span.sm-long', {}, 'อัญเชิญ '), 'x10'),
           stoneButton(this),
-          p.rosterCap - p.roster.length < 10 ? h('button.steel.sm-camp', { title: 'เพิ่มที่ว่างในค่ายอัศวิน', onclick: () => this.setTab('barracks') }, 'ขยายค่าย') : null),
+          // the camp is full, or x10 has no room: retire knights right here (a window over the altar, no tab change)
+          cap - p.roster.length < 10 ? h('button.danger.sm-camp', { title: p.run ? 'ปลดประจำการระหว่างปีนหอคอยไม่ได้' : 'ปลดประจำการอัศวินที่ไม่ใช้เพื่อเพิ่มที่ว่าง', disabled: !!p.run, onclick: () => openRetireWindow(this) }, 'ปลดประจำการ') : null,
+          cap - p.roster.length < 10 ? h('button.steel.sm-camp', { title: 'เพิ่มที่ว่างในค่ายอัศวิน', onclick: () => this.setTab('barracks') }, 'ขยายค่าย') : null),
       ));
   }
 
@@ -1300,13 +1304,15 @@ export class App {
       : f.sort === 'role' ? (a, b) => ROLES.indexOf(CLASSES[a.classId].role) - ROLES.indexOf(CLASSES[b.classId].role) || byLv(a, b) : byLv);
     const chip = (on: boolean, label: Child | Child[], pick: () => void, cls = '') => fchip(on, label, () => { pick(); this.render(); }, cls);
     const rars = [...new Set(p.roster.map(k => k.rarity))].sort((a, b) => a - b);
-    const cap = p.rosterCap, n = p.roster.length;
+    const cap = campCap(p, Date.now()), n = p.roster.length;
     return h('div.page', {},
       banner('ค่ายอัศวิน'),
       campView(this.campHost).mount(p),
       h('div.panel.bk-head', {},
         h('div.bk-cap', {},
           h('h3', {}, `ค่ายอัศวิน ระดับ ${barracksLevel(p)} • ${n}/${cap} คน`),
+          h('div.camp-line', {}, campLine(p, Date.now())),
+          campBuyBox(this),
           h('div.bk-beds', { title: `${n}/${cap}` }, ...Array.from({ length: cap }, (_, i) => h('i' + (i < n ? '.on' : '')))),
           h('div.dim', {}, 'แตะที่อัศวินเพื่อฝึก ใส่อุปกรณ์ ลงแต้ม Fate รักษา หรือปลดประจำการ'),
           this.healAllBtn()),
@@ -1372,13 +1378,13 @@ export class App {
   expandBox(): HTMLElement {
     const p = this.p;
     const n = barracksNext(p);
-    if (!n) return h('div.bk-exp.max', {}, h('div.bk-t', {}, 'ขยายเต็มที่แล้ว'), h('div.dim', {}, `ค่ายระดับสูงสุด • รับอัศวินได้ ${p.rosterCap} คน`));
+    if (!n) return h('div.bk-exp.max', {}, h('div.bk-t', {}, 'ขยายเต็มที่แล้ว'), h('div.dim', {}, `ค่ายระดับสูงสุด • รับอัศวินได้ ${campSplit(p, Date.now()).free} คน (ไม่รวมช่องที่ซื้อเพิ่ม)`));
     const nx = n.next;
     const floorOk = p.stats.highestFloor >= nx.floor;
     return h('div.bk-exp' + (n.why ? '.no' : '.yes'), {},
       h('div.bk-t', {}, `ขยายค่าย → ระดับ ${nx.level}`),
       h('div.bk-row', {}, h('span.dim', {}, 'ราคา'), cost('gold', nx.gold, p.res.gold), cost('ore', nx.ore, p.res.ore)),
-      h('div.bk-row', {}, h('span.dim', {}, 'รับอัศวินได้'), h('span', {}, `${p.rosterCap} → `, h('b.gold', {}, nx.cap), ' คน')),
+      h('div.bk-row', {}, h('span.dim', {}, 'รับอัศวินได้'), h('span', {}, `${campSplit(p, Date.now()).free} → `, h('b.gold', {}, nx.cap), ' คน (ช่องฟรีของค่าย)')),
       h('div.bk-row' + (floorOk ? '.green' : '.red'), {}, floorOk ? '✓ ' : '🔒 ', `ต้องผ่านหอคอยชั้น ${nx.floor}`),
       h('button.primary', { disabled: !!n.why, title: n.why ?? '', onclick: () => this.exec('expandBarracks', {}, () => expandBarracks(p)) }, 'ขยายค่าย'),
       n.why ? h('div.why', {}, n.why) : null);

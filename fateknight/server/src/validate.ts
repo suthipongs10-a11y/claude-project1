@@ -63,6 +63,9 @@ export function validateProfile(data: unknown, schema: number): ValidationError[
     }
   }
   need(isInt(data.rosterCap) && (data.rosterCap as number) >= 0 && (data.rosterCap as number) <= LIMITS.roster, 'data.rosterCap', `integer in [0, ${LIMITS.roster}]`);
+  // ช่องค่ายซื้อเพิ่ม: only the server's own shop grants raise these (a client-made profile is refused on import, importSave.ts)
+  if (data.campExtra !== undefined) need(isInt(data.campExtra) && (data.campExtra as number) >= 0 && (data.campExtra as number) <= 60 && (data.campExtra as number) % 5 === 0, 'data.campExtra', 'multiple of 5 in [0, 60]');
+  if (data.campPassUntil !== undefined) need(isInt(data.campPassUntil) && (data.campPassUntil as number) > 0 && (data.campPassUntil as number) <= 1e15, 'data.campPassUntil', 'positive integer ms');
   need(Array.isArray(data.formation) && (data.formation as unknown[]).length <= 16, 'data.formation', 'array of at most 16 slots');
   if (!isObj(data.stats)) errs.push({ path: 'data.stats', msg: 'must be an object' });
   else {

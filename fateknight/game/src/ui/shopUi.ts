@@ -45,7 +45,12 @@ async function load(host: HubHost) {
 }
 
 /** "฿99" with the draft mark while the prices are placeholders */
-const priceTag = (p: Product) => K.h('span.shop-price' + (PRICES_FINAL ? '' : '.draft'), { title: PRICES_FINAL ? '' : 'ราคาชั่วคราว ยังไม่ใช่ราคาจริง' }, `฿${fmt(p.price)}`, PRICES_FINAL ? null : K.h('i', {}, ' (ราคาชั่วคราว)'));
+const priceTag = (p: Product, v?: ShopView) => {
+  // the camp slots' price climbs with the purchases already made (core/shop.ts CAMP.ladder): the server's next price
+  if (p.kind === 'slots' && v?.camp && v.camp.nextPrice === null) return K.h('span.shop-price', {}, 'ซื้อครบแล้ว');
+  const price = p.kind === 'slots' && v?.camp?.nextPrice ? v.camp.nextPrice : p.price;
+  return K.h('span.shop-price' + (PRICES_FINAL ? '' : '.draft'), { title: PRICES_FINAL ? '' : 'ราคาชั่วคราว ยังไม่ใช่ราคาจริง' }, `฿${fmt(price)}`, PRICES_FINAL ? null : K.h('i', {}, ' (ราคาชั่วคราว)'));
+};
 
 function bundleEl(b: Bundle): HTMLElement {
   return K.h('div.shop-bundle', {}, ...Object.entries(b).filter(([, n]) => n).map(([k, n]) =>
@@ -83,6 +88,7 @@ function buyButton(host: HubHost, v: ShopView, p: Product): HTMLElement {
   if (!v.admin) return K.h('button.shop-buy', { disabled: true, title: 'ยังซื้อไม่ได้ในตอนนี้' }, 'เร็ว ๆ นี้');
   const why = !v.linked ? 'ต้องเข้าสู่ระบบด้วย Google ก่อน (กดป้ายบัญชีผู้เล่นมุมบน)'
     : p.limit === 'once' && v.used.includes(p.id) ? 'ซื้อได้ครั้งเดียวต่อบัญชี — มีแล้ว'
+      : p.kind === 'slots' && v.camp?.nextPrice === null ? (v.camp.why ?? 'ซื้อเพิ่มไม่ได้')
       : p.limit === 'season' && v.seasonUsed.includes(p.id) ? 'ฤดูกาลนี้ซื้อไปแล้ว (1 ครั้งต่อฤดูกาล)'
         : p.kind === 'season' && v.season.daysLeft < v.season.buyMinDays ? `เหลือไม่ถึง ${v.season.buyMinDays} วัน — ซื้อไม่ได้ รอฤดูกาลหน้า`
       : p.kind === 'pass' && v.pass && !v.pass.canStack ? `สะสมได้สูงสุด ${p.maxDays} วัน` : '';
@@ -94,9 +100,11 @@ function productCard(host: HubHost, v: ShopView, p: Product): HTMLElement {
   const owned = p.limit === 'once' && v.used.includes(p.id);
   const pass = isPass ? v.pass : null;
   return K.h('div.shop-card' + (owned ? '.owned' : ''), {},
-    K.h('div.shop-head', {}, K.h('h3', {}, p.th), priceTag(p)),
+    K.h('div.shop-head', {}, K.h('h3', {}, p.th), priceTag(p, v)),
     K.h('div.shop-desc', {}, p.desc),
-    Object.keys(p.grant).length || p.rarityStones ? K.h('div.shop-sub', {}, 'ได้ทันทีที่ซื้อ') : null,
+    Object.keys(p.grant).length || p.rarityStones || p.campSlots ? K.h('div.shop-sub', {}, 'ได้ทันทีที่ซื้อ') : null,
+    p.campSlots ? K.h('div.shop-bundle', {}, K.h('span.mk-res', { title: 'ช่องค่ายอัศวินถาวร' }, `ช่องค่ายอัศวิน +${p.campSlots}`)) : null,
+    p.kind === 'slots' && v.camp ? K.h('div.shop-state', {}, `ช่องค่ายที่ซื้อ/ได้รับแล้ว ${v.camp.extra}/${v.camp.max} (ซื้อไปแล้ว ${v.camp.bought} ครั้ง)`) : null,
     Object.keys(p.grant).length ? bundleEl(p.grant) : null,
     p.rarityStones ? K.h('div.shop-bundle', {}, ...Object.keys(p.rarityStones).map(r => K.h('span.mk-res', { title: rarityStoneName(Number(r)) }, `หินระดับ${RARITY_TH[Number(r)]} ×${p.rarityStones![Number(r)]}`))) : null,
     p.kind === 'season' ? K.h('div.shop-foot', {}, K.h('button', { onclick: () => void openPassFromShop(host) }, 'ดูบัตรศึก (รางวัลทั้ง 28 ด่าน)')) : null,
@@ -133,7 +141,7 @@ function shopPanel(host: HubHost): HTMLElement {
   return K.h('div.shop', {},
     K.h('h2', {}, 'ร้านค้า'),
     PRICES_FINAL ? null : K.h('div.shop-draft', {}, 'ราคาและของในร้านเป็นตัวเลขชั่วคราว ยังไม่ใช่ราคาจริง'),
-    K.h('div.dim', {}, 'ร้านนี้ขายของอำนวยความสะดวก (Gold วัสดุตีบวก ของใช้สิ้นเปลือง) บัตรศึก พรีเมียม และแพ็กหินระดับ — ไม่ขายหินวิญญาณ ไม่ขายอัศวิน ไม่ขายอุปกรณ์สำเร็จรูป และไม่เปลี่ยนโอกาสอัญเชิญหรือรอบการันตี (หินระดับ 1 ก้อน = อัญเชิญ 1 ครั้งที่ระดับนั้นแน่นอน) • ของที่ซื้อเป็นของผูกบัญชี ใช้ได้ตามปกติแต่ลงขายในตลาดไม่ได้'),
+    K.h('div.dim', {}, 'ร้านนี้ขายของอำนวยความสะดวก (Gold วัสดุตีบวก ของใช้สิ้นเปลือง) บัตรศึก พรีเมียม แพ็กหินระดับ และช่องค่ายอัศวิน — ไม่ขายหินวิญญาณ ไม่ขายอัศวิน ไม่ขายอุปกรณ์สำเร็จรูป และไม่เปลี่ยนโอกาสอัญเชิญหรือรอบการันตี (หินระดับ 1 ก้อน = อัญเชิญ 1 ครั้งที่ระดับนั้นแน่นอน) • ของที่ซื้อเป็นของผูกบัญชี ใช้ได้ตามปกติแต่ลงขายในตลาดไม่ได้'),
     shop.err ? K.h('div.red', {}, shop.err) : null,
     !v ? K.h('div.dim', {}, shop.err ? '' : 'กำลังโหลด…') : K.h('div', {},
       v.open || v.admin ? null : K.h('div.shop-soon', {}, 'ยังไม่เปิดให้ซื้อ — เร็ว ๆ นี้ (ตอนนี้ดูรายการได้อย่างเดียว)'),

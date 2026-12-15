@@ -1,5 +1,5 @@
 /**
- * ร้านค้า: the orders ledger, the monthly pass, the starter pack, the Battle Pass premium and the rarity-stone pack (migration 19;
+ * ร้านค้า: the orders ledger, the monthly pass, the starter pack, the Battle Pass premium, the rarity-stone pack and the camp slots (migration 19;
  * the catalogue is game/src/core/shop.ts; the Battle Pass itself is src/pass.ts, migration 21).
  *
  * NO REAL MONEY MOVES HERE and no payment provider is connected. The only way an order is completed today is an admin
@@ -29,7 +29,7 @@ import type { CmdDef, Outcome } from './commands.js';
 import { emptyAssets, fromFaucet } from './econ.js';
 import { signal, snap, writeLedger } from './ledger.js';
 import { none, obj, oneOf } from './schema.js';
-import { SHOP, BD, RS, PS } from './shared.js';
+import { SHOP, BD, RS, PS, P } from './shared.js';
 import { grantPremium, premiumRow, resyncProfile, revokePremium, syncPass } from './pass.js';
 import type { Profile } from './shared.js';
 import { loadRow, normalise, saveProfile } from './store.js';
@@ -94,6 +94,46 @@ export const orderById = (db: DB, id: number) => db.prepare('SELECT * FROM shop_
 const entOf = (db: DB, account: string, product: string) =>
   db.prepare('SELECT * FROM shop_entitlements WHERE account_id = ? AND product_id = ?').get(account, product) as EntRow | undefined;
 const passState = (e: EntRow | undefined): SHOP.PassState | undefined => (e ? { startAt: e.start_at, endAt: e.end_at, lastClaimDay: e.last_claim_day } : undefined);
+/** camp_slots purchases already made (a refunded one still counts: the rung is not given back, the slots are not taken back) */
+export const campBought = (db: DB, account: string): number =>
+  (db.prepare("SELECT COUNT(*) AS n FROM shop_orders WHERE account_id = ? AND product_id = 'camp_slots' AND status IN ('granted', 'refunded')").get(account) as { n: number }).n;
+/** the permanent camp slots an account holds, read from its stored profile (0 when it has none yet) */
+export function campExtraOfAccount(db: DB, account: string): number {
+  const row = loadRow(db, account);
+  return row ? P.campExtraOf(JSON.parse(row.data) as Profile) : 0;
+}
+/**
+ * The next camp_slots purchase of an account: its price from the ladder, or why there is none. The ceiling is the account's
+ * campExtra (bought + starter pack + Battle Pass), so a free slot also shortens the ladder.
+ */
+export function campOffer(db: DB, account: string): { price: number; bought: number; extra: number } | { why: string; bought: number; extra: number } {
+  const bought = campBought(db, account), extra = campExtraOfAccount(db, account);
+  if (extra + SHOP.CAMP.step > SHOP.CAMP.extraMax) return { why: `ช่องค่ายที่ซื้อ/ได้รับครบ ${SHOP.CAMP.extraMax} ช่องแล้ว (ค่ายรับได้สูงสุด ${SHOP.CAMP.hardMax} คน) — ซื้อเพิ่มไม่ได้`, bought, extra };
+  const price = SHOP.campSlotPrice(bought);
+  if (price === undefined) return { why: 'ซื้อช่องค่ายครบจำนวนครั้งที่ร้านกำหนดแล้ว', bought, extra };
+  return { price, bought, extra };
+}
+/**
+ * Make `p.campPassUntil` say what the entitlement table says (in memory only; the caller decides whether to save).
+ * The engine calls it after every normalise, so a pass bought before this field existed, or changed by a refund, is
+ * always right in the profile the game functions see.
+ */
+export function mirrorCampPass(p: Profile, db: DB, account: string, now: number): void {
+  const ent = entOf(db, account, 'monthly_pass');
+  const until = ent && ent.end_at > now ? ent.end_at : undefined;
+  if (p.campPassUntil === until) return;
+  if (until === undefined) delete p.campPassUntil; else p.campPassUntil = until;
+}
+/** copy the monthly pass's end into the stored profile (the camp lends +10 slots while it runs); saves only when it differs */
+export function syncCampPass(db: DB, account: string, now: number): void {
+  const row = loadRow(db, account);
+  if (!row) return;
+  const p = JSON.parse(row.data) as Profile;
+  normalise(p, now);
+  const before = JSON.stringify(p);
+  mirrorCampPass(p, db, account, now);
+  if (JSON.stringify(p) !== before) saveProfile(db, account, row.rev, p, now);
+}
 /** a Google identity is attached (a guest account is tied to one browser and can be lost) */
 export const isLinked = (db: DB, account: string) => !!db.prepare("SELECT 1 FROM identities WHERE account_id = ? AND provider = 'google'").get(account);
 export const isAdminAccount = (db: DB, account: string) => !!db.prepare('SELECT 1 FROM accounts WHERE id = ? AND is_admin = 1').get(account);
@@ -173,8 +213,15 @@ export function createOrder(db: DB, o: { account: string; productId: string; now
     return { ok: false, msg: `บัตรสะสมได้สูงสุด ${product.maxDays} วัน — ซื้อเพิ่มได้เมื่อเหลือไม่เกิน ${(product.maxDays ?? 0) - (product.days ?? 0)} วัน` };
   }
   return db.transaction((): OrderResult => {
+    // the camp slots' price depends on how many were bought already (SHOP.CAMP.ladder); every other product has one price
+    let price = product.price;
+    if (product.kind === 'slots') {
+      const offer = campOffer(db, o.account);
+      if ('why' in offer) return { ok: false, msg: offer.why };
+      price = offer.price;
+    }
     const open = db.prepare("SELECT * FROM shop_orders WHERE account_id = ? AND product_id = ? AND status = 'created' ORDER BY id DESC LIMIT 1").get(o.account, product.id) as OrderRow | undefined;
-    if (open && open.price === product.price && open.currency === product.currency) {
+    if (open && open.price === price && open.currency === product.currency) {
       return { ok: true, reused: true, order: orderView(open), msg: 'มีรายการสั่งซื้อที่ยังไม่ชำระอยู่แล้ว' };
     }
     const recent = (db.prepare('SELECT COUNT(*) AS n FROM shop_orders WHERE account_id = ? AND created_at > ?').get(o.account, o.now - HOUR) as { n: number }).n;
@@ -182,7 +229,7 @@ export function createOrder(db: DB, o: { account: string; productId: string; now
     // an old open order at a price that is no longer the catalogue's: closed, a fresh one made
     if (open) db.prepare("UPDATE shop_orders SET status = 'cancelled', closed_at = ?, updated_at = ?, marked_by = 'system', note = 'price changed' WHERE id = ? AND status = 'created'").run(o.now, o.now, open.id);
     const r = db.prepare(`INSERT INTO shop_orders (account_id, product_id, price, currency, status, provider, created_at, updated_at, marked_by)
-      VALUES (?, ?, ?, ?, 'created', ?, ?, ?, 'player')`).run(o.account, product.id, product.price, product.currency, ACTIVE_PROVIDER, o.now, o.now);
+      VALUES (?, ?, ?, ?, 'created', ?, ?, ?, 'player')`).run(o.account, product.id, price, product.currency, ACTIVE_PROVIDER, o.now, o.now);
     return { ok: true, reused: false, order: orderView(orderById(db, Number(r.lastInsertRowid))!), msg: 'สร้างรายการสั่งซื้อแล้ว' };
   })();
 }
@@ -265,9 +312,16 @@ function grantOrder(db: DB, order: OrderRow, product: SHOP.Product, o: { provide
   if (!row) return fail('no online profile');
   const p = JSON.parse(row.data) as Profile;
   normalise(p, now);
+  // the camp slots product: refused (paid but not granted: a refund) when the permanent ceiling would be passed
+  if (product.kind === 'slots' && P.campExtraOf(p) + (product.campSlots ?? 0) > SHOP.CAMP.extraMax) return fail('camp slots ceiling reached');
   const before = snap(p);
   const bundle = cleanBundle(product.grant);
   creditBundle(p, bundle);
+  // permanent camp slots (camp_slots, starter_pack): the one function that raises them, so the ceiling is never passed
+  const slots = product.campSlots ? P.addCampSlots(p, product.campSlots) : 0;
+  // the monthly pass: the profile learns when it ends (the camp lends +10 slots until then); the entitlement row below is the truth
+  const passEnd = product.kind === 'pass' ? SHOP.passExtend(passState(ent), product, now) : undefined;
+  if (passEnd !== undefined) p.campPassUntil = passEnd;
   // the rarity-stone pack: ordinary rarity stones, account-bound (game/bound.ts), booked in the faucet like the resources
   const stones: Record<string, number> = {};
   for (const [r, n] of Object.entries(product.rarityStones ?? {})) {
@@ -288,6 +342,8 @@ function grantOrder(db: DB, order: OrderRow, product: SHOP.Product, o: { provide
     db.prepare(`INSERT INTO shop_entitlements (account_id, product_id, start_at, end_at, last_claim_day, order_id, revoked_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, NULL, ?)
       ON CONFLICT (account_id, product_id) DO UPDATE SET start_at = ?, end_at = ?, order_id = ?, revoked_at = NULL, updated_at = ?`)
       .run(order.account_id, product.id, now, product.kind === 'season' ? PS.passSeasonEnd(seasonOf(now)) : 0, order.id, now, now, product.kind === 'season' ? PS.passSeasonEnd(seasonOf(now)) : 0, order.id, now);
+  } else if (product.kind === 'slots') {
+    // no entitlement row: every purchase is its own order (counted from shop_orders for the price ladder)
   } else if (product.kind === 'pass') {
     const end = SHOP.passExtend(passState(ent), product, now);
     const active = ent && ent.end_at > now;
@@ -300,13 +356,13 @@ function grantOrder(db: DB, order: OrderRow, product: SHOP.Product, o: { provide
   }
   db.prepare('INSERT INTO shop_grants (order_id, account_id, ts) VALUES (?, ?, ?)').run(order.id, order.account_id, now);
   fromFaucet(db, 'shop_order', { ...bundleAssets(bundle), rarityStones: stones });
-  const line = [SHOP.bundleLine(product.grant), ...Object.entries(stones).map(([r, n]) => `${RS.rarityStoneName(Number(r))} ${n} (bound)`),
+  const line = [SHOP.bundleLine(product.grant), ...(slots > 0 ? [`camp slots +${slots}`] : []), ...Object.entries(stones).map(([r, n]) => `${RS.rarityStoneName(Number(r))} ${n} (bound)`),
     ...(product.kind === 'season' ? [`premium of season ${seasonOf(now)}`] : [])].filter(Boolean).join(' • ');
   writeLedger(db, { account: order.account_id, cmd: 'shop:grant', args: { order: order.id, product: product.id }, ok: true, revBefore: row.rev, revAfter: rev,
     before, after: snap(p), ref: `shop:order:${order.id}`, ts: now,
     note: `shop order #${order.id} ${product.id} (${o.provider} ref ${reference}, by ${o.by}) granted: ${line}` });
   db.prepare("UPDATE shop_orders SET status = 'granted', granted_at = ?, updated_at = ?, contents = ?, marked_by = ? WHERE id = ?")
-    .run(now, now, JSON.stringify({ grant: bundle, daily: product.daily ?? null, days: product.days ?? null, ...(Object.keys(stones).length ? { rarityStones: stones } : {}), ...(product.kind === 'season' ? { season: seasonOf(now) } : {}) }), o.by, order.id);
+    .run(now, now, JSON.stringify({ grant: bundle, daily: product.daily ?? null, days: product.days ?? null, ...(slots > 0 ? { campSlots: slots } : {}), ...(Object.keys(stones).length ? { rarityStones: stones } : {}), ...(product.kind === 'season' ? { season: seasonOf(now) } : {}) }), o.by, order.id);
   return { ok: true };
 }
 
@@ -339,13 +395,15 @@ export function refundOrder(db: DB, id: number, o: { by: string; reason?: string
         // a once-only pack stays used up; a season-limited product stays used for its season (no second purchase to refund again)
         db.prepare('UPDATE shop_entitlements SET revoked_at = ?, updated_at = ? WHERE account_id = ? AND product_id = ?').run(now, now, order.account_id, order.product_id);
       }
+      // the monthly pass: the profile's copy of its end follows the entitlement (the lent camp slots end with it; nobody is removed)
+      if (product.kind === 'pass') syncCampPass(db, order.account_id, now);
       // the Battle Pass premium ends; claimed rewards are not taken back, unclaimed premium levels can no longer be claimed
       if (product.kind === 'season' && revokePremium(db, order.id, now)) resyncProfile(db, order.account_id, now);
     }
     db.prepare("UPDATE shop_orders SET status = 'refunded', refunded_at = ?, updated_at = ?, marked_by = ?, note = ? WHERE id = ?")
       .run(now, now, o.by, reason ? `refunded: ${reason}` : 'refunded', order.id);
     writeLedger(db, { account: order.account_id, cmd: 'shop:refund', args: { order: order.id, product: order.product_id }, ok: true, ref: `shop:order:${order.id}`, ts: now,
-      note: `shop order #${order.id} ${order.product_id} refunded by ${o.by}${reason ? ` (${reason})` : ''}: entitlement ended; resources already granted are not taken back` });
+      note: `shop order #${order.id} ${order.product_id} refunded by ${o.by}${reason ? ` (${reason})` : ''}: entitlement ended; resources, camp slots and knights already granted are not taken back` });
     return { ok: true, order: orderView(orderById(db, id)!) };
   })();
 }
@@ -375,6 +433,11 @@ export function listOrders(db: DB, f: { status?: string; account?: string; limit
 }
 
 // ------------------------------------------------------------------ the player's view
+/** the camp's numbers for the shop: slots held, purchases made, the next price (null when there is none) and why not */
+function campView(db: DB, account: string) {
+  const offer = campOffer(db, account);
+  return { extra: offer.extra, bought: offer.bought, max: SHOP.CAMP.extraMax, nextPrice: 'price' in offer ? offer.price : null, ...('why' in offer ? { why: offer.why } : {}) };
+}
 export function shopView(db: DB, account: string, now: number, open: boolean) {
   const admin = isAdminAccount(db, account);
   const pass = entOf(db, account, 'monthly_pass');
@@ -387,6 +450,7 @@ export function shopView(db: DB, account: string, now: number, open: boolean) {
     pricesFinal: SHOP.PRICES_FINAL,
     pass: state ? { ...state, active: SHOP.passActive(state, now), daysLeft: SHOP.passDaysLeft(state, now), claimable: SHOP.passClaimable(state, now), canStack: SHOP.passCanStack(state, SHOP.productOf('monthly_pass')!, now) } : null,
     owned, used, orders,
+    camp: campView(db, account),
     season: { id: seasonOf(now), daysLeft: PS.passDaysLeft(seasonOf(now), dayOf(now)), endsAt: PS.passSeasonEnd(seasonOf(now)), buyMinDays: SHOP.PASS_BUY_MIN_DAYS },
     // season-limited products already bought in this season (a refund does not free them)
     seasonUsed: SHOP.PRODUCTS.filter(pr => pr.limit === 'season' && (pr.kind === 'season' ? !!premiumRow(db, account, seasonOf(now)) : seasonOf(entOf(db, account, pr.id)?.start_at ?? 0) === seasonOf(now) && !!entOf(db, account, pr.id))).map(pr => pr.id),

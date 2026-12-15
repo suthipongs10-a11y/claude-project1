@@ -22,7 +22,7 @@ describe('pass tables', () => {
   test('soul stones within the owner caps: free <= 200, premium <= 300; only whitelisted keys; no crystals, knights or gear', () => {
     for (const [lane, rows] of [['f', PASS_FREE], ['p', PASS_PREMIUM]] as const) {
       expect(passTotals(lane).res.shards).toBeLessThanOrEqual(PASS_SHARDS_CAP[lane]);
-      for (const r of rows) for (const k of Object.keys(r)) expect([...PASS_RES_KEYS, 'rarityStone', 'pickStone']).toContain(k);
+      for (const r of rows) for (const k of Object.keys(r)) expect([...PASS_RES_KEYS, 'rarityStone', 'pickStone', 'campSlots']).toContain(k);
     }
     expect(passTotals('f').res.shards).toBe(200); expect(passTotals('p').res.shards).toBe(300);
     expect(PASS_RES_KEYS).not.toContain('crystals' as never);

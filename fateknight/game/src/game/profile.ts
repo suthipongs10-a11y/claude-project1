@@ -25,6 +25,8 @@ import {
   type Career, type Pity, type SummonResult,
 } from '../core/meta';
 import { Rng, seedState, type RngState } from '../core/rng';
+import { campCap, campExtraOf, normalizeCamp } from './camp';
+export { addCampSlots, campCap, campExtraOf, campPassActive, campSplit, normalizeCamp } from './camp';
 import { hasTree, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, type Branch, type Node, type TrackKey } from '../core/skilltree';
 import type { RunState } from './tower';
 import type { QuestSave } from './quests';
@@ -69,7 +71,13 @@ export interface Profile {
   uid: number;
   res: Resources;
   roster: KnightRec[];
+  /** the camp's PERMANENT capacity: the barracks level's cap + campExtra (see addCampSlots, campCap) */
   rosterCap: number;
+  /** ช่องค่ายซื้อเพิ่ม: permanent slots from a granted shop order / the starter pack / the Battle Pass (multiple of 5, 0..60).
+   *  Raised only by addCampSlots, on the server; a client-made profile can never carry it (server importSave / validate) */
+  campExtra?: number;
+  /** ms epoch the monthly pass ends, mirrored into the profile by the server when the pass is bought or refunded (+10 lent slots while it runs) */
+  campPassUntil?: number;
   /** collection book: best rarity ever obtained per class id */
   dex?: Record<string, number>;
   items: Item[];
@@ -243,12 +251,13 @@ export function partyFromFormation(p: Profile): PartyMember[] {
 }
 
 // ------------------------------------------------------------------ summoning hall
-export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[] } {
+export function summon(p: Profile, n: 1 | 10, now: number = Date.now()): { res: Result; got: SummonResult[] } {
   const cost = SUMMON_COST * n;
   if (p.res.shards < cost) return { res: fail(`หินวิญญาณไม่พอ (ต้องใช้ ${cost})`), got: [] };
-  if (p.roster.length + n > p.rosterCap) {
-    const free = p.rosterCap - p.roster.length;
-    return { res: fail(free > 0 ? `อัญเชิญ x${n} ต้องมีที่ว่าง ${n} ช่อง (ว่าง ${free}/${p.rosterCap}) — อัญเชิญทีละ 1 หรือปลดประจำการก่อน` : `ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  const cap = campCap(p, now);
+  if (p.roster.length + n > cap) {
+    const free = cap - p.roster.length;
+    return { res: fail(free > 0 ? `อัญเชิญ x${n} ต้องมีที่ว่าง ${n} ช่อง (ว่าง ${free}/${cap}) — อัญเชิญทีละ 1 หรือปลดประจำการก่อน` : `ค่ายอัศวินเต็ม (${p.roster.length}/${cap}) ปลดประจำการก่อน`), got: [] };
   }
   p.res.shards -= cost; // one transaction for x10
   const r = rng(p);
@@ -274,11 +283,11 @@ export function summon(p: Profile, n: 1 | 10): { res: Result; got: SummonResult[
  * หินตระกูล: one summon guaranteed to be of `family` (uniform over its classes). Rarity is rolled with the
  * normal odds and the normal pity counters advance / trigger exactly as for a normal pull.
  */
-export function summonStone(p: Profile, family: string): { res: Result; got: SummonResult[] } {
+export function summonStone(p: Profile, family: string, now: number = Date.now()): { res: Result; got: SummonResult[] } {
   if (!isStoneFamily(family)) return { res: fail('ไม่พบตระกูลนี้'), got: [] };
   if (p.run) return { res: fail('อัญเชิญระหว่างปีนหอคอยไม่ได้'), got: [] };
   if (stonesOf(p, family) < 1) return { res: fail(`ไม่มี${stoneName(family)}`), got: [] };
-  if (p.roster.length + 1 > p.rosterCap) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  if (p.roster.length + 1 > campCap(p, now)) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${campCap(p, now)}) ปลดประจำการก่อน`), got: [] };
   p.stones[family]--;
   if (p.stones[family] <= 0) delete p.stones[family];
   const r = rng(p);
@@ -297,11 +306,11 @@ export function summonStone(p: Profile, family: string): { res: Result; got: Sum
  * หินระดับ: one summon of exactly `rarity`, class uniform over the whole pool. Outside the pity system:
  * the pity counters and the profile RNG are left as they were (game/rarityStones.ts).
  */
-export function summonRarityStone(p: Profile, rarity: number): { res: Result; got: SummonResult[] } {
+export function summonRarityStone(p: Profile, rarity: number, now: number = Date.now()): { res: Result; got: SummonResult[] } {
   if (!isRarityStone(rarity)) return { res: fail('ไม่พบหินระดับนี้'), got: [] };
   if (p.run) return { res: fail('อัญเชิญระหว่างปีนหอคอยไม่ได้'), got: [] };
   if (rarityStonesOf(p, rarity) < 1) return { res: fail(`ไม่มี${rarityStoneName(rarity)}`), got: [] };
-  if (p.roster.length + 1 > p.rosterCap) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  if (p.roster.length + 1 > campCap(p, now)) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${campCap(p, now)}) ปลดประจำการก่อน`), got: [] };
   spendRarityStone(p, rarity);
   const res = rarityStonePull(p.seed, rarity, nextId(p, 'k'));
   p.stats.summons++;
@@ -316,12 +325,12 @@ export function summonRarityStone(p: Profile, rarity: number): { res: Result; go
  * หินเลือกตระกูล: one summon of exactly `rarity` (Mythic or Divine) in the family the player picks, class uniform over
  * that family. Outside the pity system: counters and the profile RNG are left as they were (game/pickStones.ts).
  */
-export function summonPickStone(p: Profile, rarity: number, family: string): { res: Result; got: SummonResult[] } {
+export function summonPickStone(p: Profile, rarity: number, family: string, now: number = Date.now()): { res: Result; got: SummonResult[] } {
   if (!isPickRarity(rarity)) return { res: fail('ไม่พบหินเลือกตระกูลนี้'), got: [] };
   if (!pickFamilyOk(family)) return { res: fail('เลือกตระกูลที่ต้องการ'), got: [] };
   if (p.run) return { res: fail('อัญเชิญระหว่างปีนหอคอยไม่ได้'), got: [] };
   if (pickStonesOf(p, rarity) < 1) return { res: fail(`ไม่มี${pickStoneName(rarity)}`), got: [] };
-  if (p.roster.length + 1 > p.rosterCap) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${p.rosterCap}) ปลดประจำการก่อน`), got: [] };
+  if (p.roster.length + 1 > campCap(p, now)) return { res: fail(`ค่ายอัศวินเต็ม (${p.roster.length}/${campCap(p, now)}) ปลดประจำการก่อน`), got: [] };
   spendPickStone(p, rarity);
   const res = pickStonePull(p.seed, rarity, family, nextId(p, 'k'));
   p.stats.summons++;
@@ -360,7 +369,8 @@ export const BARRACKS: BarracksLevel[] = [
   { level: 4, cap: 32, gold: 4000, ore: 80, floor: 20 },
   { level: 5, cap: 40, gold: 6250, ore: 100, floor: 40 },
 ];
-export const barracksLevel = (p: Profile) => BARRACKS.filter(b => b.cap <= p.rosterCap).length || 1;
+/** the barracks level: bought slots do not count (rosterCap = the level's cap + campExtra) */
+export const barracksLevel = (p: Profile) => BARRACKS.filter(b => b.cap <= p.rosterCap - campExtraOf(p)).length || 1;
 /** the next level and why it cannot be bought yet (`why` undefined = can buy); undefined = already max */
 export function barracksNext(p: Profile): { next: BarracksLevel; why?: string } | undefined {
   const next = BARRACKS[barracksLevel(p)];
@@ -375,7 +385,7 @@ export function expandBarracks(p: Profile): Result {
   if (!n) return fail('ค่ายอัศวินขยายเต็มที่แล้ว');
   if (n.why) return fail(n.why);
   p.res.gold -= n.next.gold; p.res.ore -= n.next.ore;
-  p.rosterCap = n.next.cap;
+  p.rosterCap = n.next.cap + campExtraOf(p);
   return ok(`ขยายค่ายเป็นระดับ ${n.next.level} — รับอัศวินได้ ${n.next.cap} คน`);
 }
 
@@ -404,7 +414,8 @@ export function retire(p: Profile, uuid: string): Result {
 // ------------------------------------------------------------------ training ground / infirmary
 export const retireReward = (k: KnightRec) => ({ gold: 30 + 25 * k.rarity, shards: 10 + 10 * k.rarity });
 /** retire several at once: all or nothing */
-export function retireMany(p: Profile, uuids: string[]): Result {
+export function retireMany(p: Profile, ids: string[]): Result {
+  const uuids = [...new Set(ids)];
   if (!uuids.length) return fail('ยังไม่ได้เลือกอัศวิน');
   if (p.run) return fail('ปลดประจำการระหว่างปีนหอคอยไม่ได้');
   const ks = uuids.map(u => knight(p, u));
@@ -797,6 +808,7 @@ export const clearRetroStoneGrants = () => { retroStoneGrants = []; retroRarityS
 export let retroRarityStoneGrants: number[] = [];
 /** fill fields added after a save was written (boss cores); returns family stones paid retroactively */
 export function migrateProfile(p: Profile): string[] {
+  normalizeCamp(p);
   dexSync(p);
   farmClean(p);
   loginClean(p);
