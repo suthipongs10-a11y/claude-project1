@@ -300,7 +300,7 @@ export class SummonScene extends Phaser.Scene {
     this.crystalRing = L(this.add.image(AX, CRYSTAL_Y + 44, 'g_ring').setBlendMode(ADD).setTint(0x7ff3ff).setScale(0.28, 0.06).setAlpha(0.5).setDepth(D.crystal - 1));
     this.crystal = L(this.add.image(AX, CRYSTAL_Y, 'sm_crystal').setScale(1.5).setDepth(D.crystal));
     this.crystal.setInteractive(new Phaser.Geom.Rectangle(-10, -10, this.crystal.width + 20, this.crystal.height + 20), Phaser.Geom.Rectangle.Contains);
-    this.crystal.on('pointerdown', () => this.tap(10, -1));
+    this.crystal.on('pointerdown', (ptr: Phaser.Input.Pointer) => this.tap(10, -1, ptr));
     this.crystal.on('pointerover', () => { if (this.phase === 'idle') this.crystalGlow.setScale(1.5); });
     this.crystal.on('pointerout', () => this.crystalGlow.setScale(1.2));
     // a few dust motes in the moonlight
@@ -361,7 +361,7 @@ export class SummonScene extends Phaser.Scene {
       const { spr, glow } = this.makeStone();
       spr.setInteractive(new Phaser.Geom.Rectangle(-8, -8, spr.width + 16, spr.height + 16), Phaser.Geom.Rectangle.Contains);
       const idx = i;
-      spr.on('pointerdown', () => this.tap(1, idx));
+      spr.on('pointerdown', (ptr: Phaser.Input.Pointer) => this.tap(1, idx, ptr));
       spr.on('pointerover', () => { if (this.phase === 'idle' && this.idle.oneOk) glow.setScale(0.5).setAlpha(1); });
       spr.on('pointerout', () => glow.setScale(0.35).setAlpha(0.7));
       this.stones.push({ spr, glow, a: (i / n) * Math.PI * 2 });
@@ -375,8 +375,19 @@ export class SummonScene extends Phaser.Scene {
     this.placeStones();
   }
 
-  private tap(n: 1 | 10, idx: number) {
-    if (this.phase !== 'idle') return;
+  /**
+   * Phaser also hit-tests presses that land on the page over the canvas (its window listeners), which is how the
+   * altar is reached under the hub layer. A press on anything else drawn over it (a window, a button, a toast)
+   * is not a press on the altar: without this a tile in the stone window used the altar stone under it, a normal
+   * summon instead of the stone the player chose.
+   */
+  private onAltar(ptr: Phaser.Input.Pointer) {
+    const t = ptr.event?.target as HTMLElement | null;
+    return !t || t === this.game.canvas || !!t.classList?.contains('sm-mode');
+  }
+
+  private tap(n: 1 | 10, idx: number, ptr: Phaser.Input.Pointer) {
+    if (this.phase !== 'idle' || !this.onAltar(ptr)) return;
     this.game.events.emit('summon-tap', n, idx);
   }
 
