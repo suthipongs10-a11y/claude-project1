@@ -102,12 +102,21 @@ export function campExtraOfAccount(db: DB, account: string): number {
   const row = loadRow(db, account);
   return row ? P.campExtraOf(JSON.parse(row.data) as Profile) : 0;
 }
+/** the account's camp is the collector's (180): read from the stored profile */
+export function campIsFull(db: DB, account: string): boolean {
+  const row = loadRow(db, account);
+  return !!row && !!(JSON.parse(row.data) as Profile).campFull;
+}
+/** baht already paid for camp_slots orders that are granted and not refunded (the collector pack's discount) */
+export const campSpent = (db: DB, account: string): number =>
+  (db.prepare("SELECT COALESCE(SUM(price), 0) AS n FROM shop_orders WHERE account_id = ? AND product_id = 'camp_slots' AND status = 'granted'").get(account) as { n: number }).n;
 /**
  * The next camp_slots purchase of an account: its price from the ladder, or why there is none. The ceiling is the account's
  * campExtra (bought + starter pack + Battle Pass), so a free slot also shortens the ladder.
  */
 export function campOffer(db: DB, account: string): { price: number; bought: number; extra: number } | { why: string; bought: number; extra: number } {
   const bought = campBought(db, account), extra = campExtraOfAccount(db, account);
+  if (campIsFull(db, account)) return { why: `ค่ายอยู่ที่ ${SHOP.CAMP.fullCap} ช่องสูงสุดแล้ว (ค่ายนักสะสม) — ซื้อช่องเพิ่มไม่ได้`, bought, extra };
   if (extra + SHOP.CAMP.step > SHOP.CAMP.extraMax) return { why: `ช่องค่ายที่ซื้อ/ได้รับครบ ${SHOP.CAMP.extraMax} ช่องแล้ว (ค่ายรับได้สูงสุด ${SHOP.CAMP.hardMax} คน) — ซื้อเพิ่มไม่ได้`, bought, extra };
   const price = SHOP.campSlotPrice(bought);
   if (price === undefined) return { why: 'ซื้อช่องค่ายครบจำนวนครั้งที่ร้านกำหนดแล้ว', bought, extra };
@@ -219,6 +228,9 @@ export function createOrder(db: DB, o: { account: string; productId: string; now
       const offer = campOffer(db, o.account);
       if ('why' in offer) return { ok: false, msg: offer.why };
       price = offer.price;
+    } else if (product.id === 'camp_collector') {
+      if (campIsFull(db, o.account)) return { ok: false, msg: 'ค่ายอยู่ที่ช่องสูงสุดแล้ว — คุณมีค่ายนักสะสมแล้ว' };
+      price = SHOP.collectorPrice(campSpent(db, o.account));
     }
     const open = db.prepare("SELECT * FROM shop_orders WHERE account_id = ? AND product_id = ? AND status = 'created' ORDER BY id DESC LIMIT 1").get(o.account, product.id) as OrderRow | undefined;
     if (open && open.price === price && open.currency === product.currency) {
@@ -313,12 +325,15 @@ function grantOrder(db: DB, order: OrderRow, product: SHOP.Product, o: { provide
   const p = JSON.parse(row.data) as Profile;
   normalise(p, now);
   // the camp slots product: refused (paid but not granted: a refund) when the permanent ceiling would be passed
-  if (product.kind === 'slots' && P.campExtraOf(p) + (product.campSlots ?? 0) > SHOP.CAMP.extraMax) return fail('camp slots ceiling reached');
+  if (product.kind === 'slots' && (p.campFull || P.campExtraOf(p) + (product.campSlots ?? 0) > SHOP.CAMP.extraMax)) return fail('camp slots ceiling reached');
+  if (product.campFull && p.campFull) return fail('camp already at the maximum');
   const before = snap(p);
   const bundle = cleanBundle(product.grant);
   creditBundle(p, bundle);
   // permanent camp slots (camp_slots, starter_pack): the one function that raises them, so the ceiling is never passed
   const slots = product.campSlots ? P.addCampSlots(p, product.campSlots) : 0;
+  // the collector pack: the camp becomes 180 slots (the one writer of campFull)
+  const full = product.campFull ? P.grantCampFull(p) : false;
   // the monthly pass: the profile learns when it ends (the camp lends +10 slots until then); the entitlement row below is the truth
   const passEnd = product.kind === 'pass' ? SHOP.passExtend(passState(ent), product, now) : undefined;
   if (passEnd !== undefined) p.campPassUntil = passEnd;
@@ -356,13 +371,13 @@ function grantOrder(db: DB, order: OrderRow, product: SHOP.Product, o: { provide
   }
   db.prepare('INSERT INTO shop_grants (order_id, account_id, ts) VALUES (?, ?, ?)').run(order.id, order.account_id, now);
   fromFaucet(db, 'shop_order', { ...bundleAssets(bundle), rarityStones: stones });
-  const line = [SHOP.bundleLine(product.grant), ...(slots > 0 ? [`camp slots +${slots}`] : []), ...Object.entries(stones).map(([r, n]) => `${RS.rarityStoneName(Number(r))} ${n} (bound)`),
+  const line = [SHOP.bundleLine(product.grant), ...(slots > 0 ? [`camp slots +${slots}`] : []), ...(full ? [`camp full ${SHOP.CAMP.fullCap}`] : []), ...Object.entries(stones).map(([r, n]) => `${RS.rarityStoneName(Number(r))} ${n} (bound)`),
     ...(product.kind === 'season' ? [`premium of season ${seasonOf(now)}`] : [])].filter(Boolean).join(' • ');
   writeLedger(db, { account: order.account_id, cmd: 'shop:grant', args: { order: order.id, product: product.id }, ok: true, revBefore: row.rev, revAfter: rev,
     before, after: snap(p), ref: `shop:order:${order.id}`, ts: now,
     note: `shop order #${order.id} ${product.id} (${o.provider} ref ${reference}, by ${o.by}) granted: ${line}` });
   db.prepare("UPDATE shop_orders SET status = 'granted', granted_at = ?, updated_at = ?, contents = ?, marked_by = ? WHERE id = ?")
-    .run(now, now, JSON.stringify({ grant: bundle, daily: product.daily ?? null, days: product.days ?? null, ...(slots > 0 ? { campSlots: slots } : {}), ...(Object.keys(stones).length ? { rarityStones: stones } : {}), ...(product.kind === 'season' ? { season: seasonOf(now) } : {}) }), o.by, order.id);
+    .run(now, now, JSON.stringify({ grant: bundle, daily: product.daily ?? null, days: product.days ?? null, ...(slots > 0 ? { campSlots: slots } : {}), ...(full ? { campFull: SHOP.CAMP.fullCap } : {}), ...(Object.keys(stones).length ? { rarityStones: stones } : {}), ...(product.kind === 'season' ? { season: seasonOf(now) } : {}) }), o.by, order.id);
   return { ok: true };
 }
 
@@ -436,7 +451,12 @@ export function listOrders(db: DB, f: { status?: string; account?: string; limit
 /** the camp's numbers for the shop: slots held, purchases made, the next price (null when there is none) and why not */
 function campView(db: DB, account: string) {
   const offer = campOffer(db, account);
-  return { extra: offer.extra, bought: offer.bought, max: SHOP.CAMP.extraMax, nextPrice: 'price' in offer ? offer.price : null, ...('why' in offer ? { why: offer.why } : {}) };
+  const full = campIsFull(db, account);
+  return {
+    extra: offer.extra, bought: offer.bought, max: SHOP.CAMP.extraMax, nextPrice: 'price' in offer ? offer.price : null, ...('why' in offer ? { why: offer.why } : {}),
+    // ค่ายนักสะสม: owned, or the price for THIS account (discounted by the camp_slots it already paid for)
+    full, fullCap: SHOP.CAMP.fullCap, collectorPrice: full ? null : SHOP.collectorPrice(campSpent(db, account)),
+  };
 }
 export function shopView(db: DB, account: string, now: number, open: boolean) {
   const admin = isAdminAccount(db, account);

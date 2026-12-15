@@ -26,7 +26,7 @@ import {
 } from '../core/meta';
 import { Rng, seedState, type RngState } from '../core/rng';
 import { campCap, campExtraOf, normalizeCamp } from './camp';
-export { addCampSlots, campCap, campExtraOf, campPassActive, campSplit, normalizeCamp } from './camp';
+export { addCampSlots, grantCampFull, campCap, campExtraOf, campPassActive, campSplit, normalizeCamp } from './camp';
 import { hasTree, picksOf, resetCost, SKILL_COST, SKILL_LV_MAX, trackOf, type Branch, type Node, type TrackKey } from '../core/skilltree';
 import type { RunState } from './tower';
 import type { QuestSave } from './quests';
@@ -78,6 +78,8 @@ export interface Profile {
   campExtra?: number;
   /** ms epoch the monthly pass ends, mirrored into the profile by the server when the pass is bought or refunded (+10 lent slots while it runs) */
   campPassUntil?: number;
+  /** ค่ายนักสะสม: set only by the server's camp_collector grant (game/camp.ts grantCampFull). The FREE barracks cap the camp had (12..40); while set rosterCap is 180 and the camp has no other source of slots */
+  campFull?: number;
   /** collection book: best rarity ever obtained per class id */
   dex?: Record<string, number>;
   items: Item[];
@@ -370,9 +372,10 @@ export const BARRACKS: BarracksLevel[] = [
   { level: 5, cap: 40, gold: 6250, ore: 100, floor: 40 },
 ];
 /** the barracks level: bought slots do not count (rosterCap = the level's cap + campExtra) */
-export const barracksLevel = (p: Profile) => BARRACKS.filter(b => b.cap <= p.rosterCap - campExtraOf(p)).length || 1;
+export const barracksLevel = (p: Profile) => BARRACKS.filter(b => b.cap <= (p.campFull ?? p.rosterCap - campExtraOf(p))).length || 1;
 /** the next level and why it cannot be bought yet (`why` undefined = can buy); undefined = already max */
 export function barracksNext(p: Profile): { next: BarracksLevel; why?: string } | undefined {
+  if (p.campFull) return undefined; // the collector's camp is at its maximum: no level adds anything
   const next = BARRACKS[barracksLevel(p)];
   if (!next) return undefined;
   const why = p.stats.highestFloor < next.floor ? `ต้องผ่านหอคอยชั้น ${next.floor} ก่อน (สูงสุดตอนนี้ชั้น ${p.stats.highestFloor})`
@@ -382,7 +385,7 @@ export function barracksNext(p: Profile): { next: BarracksLevel; why?: string } 
 }
 export function expandBarracks(p: Profile): Result {
   const n = barracksNext(p);
-  if (!n) return fail('ค่ายอัศวินขยายเต็มที่แล้ว');
+  if (!n) return fail(p.campFull ? `ค่ายอยู่ที่ ${p.rosterCap} ช่องสูงสุดแล้ว (ค่ายนักสะสม) — ไม่ต้องขยายอีก` : 'ค่ายอัศวินขยายเต็มที่แล้ว');
   if (n.why) return fail(n.why);
   p.res.gold -= n.next.gold; p.res.ore -= n.next.ore;
   p.rosterCap = n.next.cap + campExtraOf(p);

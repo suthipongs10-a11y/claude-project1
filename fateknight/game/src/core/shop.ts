@@ -28,7 +28,7 @@ export const SHOP_RES = ['gold', 'expCrystals', 'ore', 'oreRare', 'smithCharm', 
 export type ShopRes = (typeof SHOP_RES)[number];
 export type Bundle = Partial<Record<ShopRes, number>>;
 
-export type ProductId = 'monthly_pass' | 'starter_pack' | 'battle_pass' | 'stone_pack' | 'camp_slots';
+export type ProductId = 'monthly_pass' | 'starter_pack' | 'battle_pass' | 'stone_pack' | 'camp_slots' | 'camp_collector';
 
 /**
  * ช่องค่ายซื้อเพิ่ม (the camp's paid capacity, on top of the free barracks levels 12 -> 40 in game/profile.ts BARRACKS).
@@ -38,6 +38,10 @@ export type ProductId = 'monthly_pass' | 'starter_pack' | 'battle_pass' | 'stone
  */
 export const CAMP = {
   step: 5, extraMax: 60, hardMax: 100, passTemp: 10,
+  /** ค่ายนักสะสม (camp_collector): the camp's capacity once the pack is owned, one slot for each of the 180 classes. It is also the ceiling then. */
+  fullCap: 180, collectorPrice: 399, collectorFloor: 199,
+  /** the free barracks cap a `campFull` profile remembers lies between these (BARRACKS level 1 and 5) */
+  freeMin: 12, freeMax: 40,
   /** TEMPORARY price ladder in baht by how many camp_slots purchases the account already made (a refund does not give a rung back) */
   ladder: [19, 19, 29, 29, 39, 39, 49, 49, 59, 59, 69, 69] as readonly number[],
 } as const;
@@ -72,7 +76,15 @@ export interface Product {
   rarityStones?: Partial<Record<number, number>>;
   /** permanent knight-camp slots granted with the order (always CAMP.step): only camp_slots and starter_pack */
   campSlots?: number;
+  /** camp_collector only: the camp's permanent capacity becomes CAMP.fullCap (game/camp.ts grantCampFull) */
+  campFull?: boolean;
 }
+
+/**
+ * The price of camp_collector for an account that already paid `spent` baht for camp_slots orders that were granted and not
+ * refunded: the pack's price less that spend, never under the floor.
+ */
+export const collectorPrice = (spent: number): number => Math.max(CAMP.collectorFloor, CAMP.collectorPrice - Math.max(0, Math.floor(spent) || 0));
 
 export const PRICES_FINAL = false;
 /** the Battle Pass premium is refused when fewer than this many game days of the season remain (counting today) */
@@ -111,6 +123,11 @@ export const PRODUCTS: readonly Product[] = [
     desc: `เพิ่มช่องค่ายอัศวินถาวร +${CAMP.step} ช่อง (ไม่มีวันหมดอายุ) ซื้อซ้ำได้จนช่องที่ซื้อ/ได้รับรวมครบ ${CAMP.extraMax} ช่อง (ค่ายรับได้สูงสุด ${CAMP.hardMax} คน) • ราคาขึ้นตามจำนวนครั้งที่ซื้อ • เป็นของผูกบัญชี ซื้อขายในตลาดไม่ได้ • ไม่เกี่ยวกับโอกาสอัญเชิญและรอบการันตี • คืนเงินแล้วช่องที่ได้ไปแล้วไม่ถูกเอาคืน`,
     price: CAMP.ladder[0], currency: 'THB', grant: {}, campSlots: CAMP.step, limit: 'cap',
   },
+  {
+    id: 'camp_collector', kind: 'pack', th: 'ค่ายนักสะสม',
+    desc: `ขยายค่ายอัศวินเป็น ${CAMP.fullCap} ช่องถาวร (หนึ่งช่องต่อหนึ่งคลาส) ซื้อได้ครั้งเดียวต่อบัญชี ไม่ต้องซื้อช่อง +5 มาก่อน • ถ้าเคยซื้อช่องค่าย +5 จะได้ส่วนลดเท่ากับเงินที่จ่ายไปแล้ว (ราคาต่ำสุด ฿${CAMP.collectorFloor}) • ซื้อแล้วค่ายมีแค่ ${CAMP.fullCap} ช่อง ช่องค่าย +5 รางวัลบัตรศึก/แพ็กเริ่มต้น และช่องยืมของบัตรรายเดือนไม่เพิ่มอีก • เป็นของผูกบัญชี ซื้อขายไม่ได้ • ไม่เกี่ยวกับโอกาสอัญเชิญและรอบการันตี • คืนเงินแล้วช่องที่ได้ไปแล้วไม่ถูกเอาคืน`,
+    price: CAMP.collectorPrice, currency: 'THB', grant: {}, campFull: true, limit: 'once',
+  },
 ];
 
 export const productOf = (id: string): Product | undefined => PRODUCTS.find(p => p.id === id);
@@ -122,11 +139,17 @@ export function bundleOk(b: Bundle | undefined): boolean {
 }
 /** a product that obeys the rules at the top of this file */
 export const contentsOk = (p: Product): boolean =>
-  bundleOk(p.grant) && bundleOk(p.daily) && Number.isInteger(p.price) && p.price > 0 && rstonesOk(p) && campSlotsOk(p)
+  bundleOk(p.grant) && bundleOk(p.daily) && Number.isInteger(p.price) && p.price > 0 && rstonesOk(p) && campSlotsOk(p) && campFullOk(p)
   && (p.kind === 'slots' ? p.id === 'camp_slots' && p.limit === 'cap' && Object.keys(p.grant).length === 0 && !p.rarityStones && !p.daily && !p.days : p.limit !== 'cap')
   && (p.kind === 'pass' ? !!p.daily && !!p.days && !!p.maxDays && p.maxDays >= p.days : !p.daily && !p.days)
   && (p.kind === 'season' ? Object.keys(p.grant).length === 0 && !p.rarityStones && p.limit === 'season' : true)
   && (p.limit === 'season' ? p.kind !== 'pass' : true);
+
+/** camp_full only in camp_collector, which carries nothing else (no resources, stones, slots) and is once per account */
+export function campFullOk(p: Pick<Product, 'id' | 'campFull' | 'grant' | 'rarityStones' | 'campSlots' | 'limit' | 'kind' | 'daily'>): boolean {
+  if (p.id === 'camp_collector') return p.campFull === true && p.limit === 'once' && p.kind === 'pack' && Object.keys(p.grant).length === 0 && !p.rarityStones && p.campSlots === undefined && !p.daily;
+  return p.campFull === undefined;
+}
 
 /** camp slots in a product: only camp_slots and starter_pack, exactly one step (and camp_slots must carry them) */
 export function campSlotsOk(p: Pick<Product, 'id' | 'campSlots'>): boolean {

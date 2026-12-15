@@ -16,6 +16,7 @@ import { openShop } from './shopUi';
 /** the camp numbers in one Thai line: "ช่องค่าย 31/52 (ฟรี 40 + ซื้อเพิ่ม 10 + บัตรรายเดือน 2)" */
 export function campLine(p: Profile, now: number): string {
   const s = campSplit(p, now);
+  if (s.full) return `ช่องค่าย ${p.roster.length}/${s.total} (ค่ายนักสะสม)`;
   return `ช่องค่าย ${p.roster.length}/${s.total} (ฟรี ${s.free} + ซื้อเพิ่ม ${s.bought} + บัตรรายเดือน ${s.pass})`;
 }
 
@@ -38,13 +39,16 @@ export function campBuyBox(host: HubHost): HTMLElement | null {
   const v = offer;
   if (!v?.camp) return K.h('div.camp-buy.dim', {}, 'ช่องค่ายซื้อเพิ่ม: กำลังโหลดราคา…');
   const c = v.camp;
-  if (c.nextPrice === null) return K.h('div.camp-buy', {}, K.h('span', {}, `ช่องค่ายที่ซื้อ/ได้รับ ${c.extra}/${c.max}`), K.h('span.dim', {}, c.why ?? 'ซื้อเพิ่มไม่ได้'));
-  return K.h('div.camp-buy', {},
-    K.h('span', {}, `ซื้อช่องค่ายถาวร +${CAMP.step} (ซื้อ/ได้รับแล้ว ${c.extra}/${c.max})`),
-    K.h('span.shop-price' + (PRICES_FINAL ? '' : '.draft'), { title: PRICES_FINAL ? '' : 'ราคาชั่วคราว ยังไม่ใช่ราคาจริง' }, `฿${c.nextPrice}`, PRICES_FINAL ? null : K.h('i', {}, ' (ราคาชั่วคราว)')),
-    // the shop's own rule: a player's buy button is closed ("เร็ว ๆ นี้"); an admin goes to the shop's "ทดสอบซื้อ"
-    v.admin ? K.h('button', { onclick: () => { offerAt = 0; void openShop(host); } }, 'ไปที่ร้านค้า (ทดสอบซื้อ)')
-      : K.h('button', { disabled: true, title: 'ยังซื้อไม่ได้ในตอนนี้' }, 'เร็ว ๆ นี้'));
+  if (c.full) return K.h('div.camp-buy', {}, K.h('span', {}, `ค่ายนักสะสม: ค่ายอัศวิน ${c.fullCap} ช่อง (สูงสุดแล้ว)`));
+  const draft = (n: number) => K.h('span.shop-price' + (PRICES_FINAL ? '' : '.draft'), { title: PRICES_FINAL ? '' : 'ราคาชั่วคราว ยังไม่ใช่ราคาจริง' }, `฿${n}`, PRICES_FINAL ? null : K.h('i', {}, ' (ราคาชั่วคราว)'));
+  // the shop's own rule: a player's buy button is closed ("เร็ว ๆ นี้"); an admin goes to the shop's "ทดสอบซื้อ"
+  const btn = () => v.admin ? K.h('button', { onclick: () => { offerAt = 0; void openShop(host); } }, 'ไปที่ร้านค้า (ทดสอบซื้อ)')
+    : K.h('button', { disabled: true, title: 'ยังซื้อไม่ได้ในตอนนี้' }, 'เร็ว ๆ นี้');
+  return K.h('div', {},
+    c.nextPrice === null ? K.h('div.camp-buy', {}, K.h('span', {}, `ช่องค่ายที่ซื้อ/ได้รับ ${c.extra}/${c.max}`), K.h('span.dim', {}, c.why ?? 'ซื้อเพิ่มไม่ได้')) : K.h('div.camp-buy', {},
+      K.h('span', {}, `ซื้อช่องค่ายถาวร +${CAMP.step} (ซื้อ/ได้รับแล้ว ${c.extra}/${c.max})`), draft(c.nextPrice), btn()),
+    c.collectorPrice !== null ? K.h('div.camp-buy', {},
+      K.h('span', {}, `ค่ายนักสะสม: ขยายเป็น ${c.fullCap} ช่องทันที (ซื้อครั้งเดียว${c.collectorPrice < CAMP.collectorPrice ? ' • หักส่วนลดจากช่อง +5 ที่ซื้อแล้ว' : ''})`), draft(c.collectorPrice), btn()) : null);
 }
 
 // ------------------------------------------------------------------ the retire window

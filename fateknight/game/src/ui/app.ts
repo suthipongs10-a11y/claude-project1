@@ -1378,6 +1378,7 @@ export class App {
   expandBox(): HTMLElement {
     const p = this.p;
     const n = barracksNext(p);
+    if (p.campFull) return h('div.bk-exp.max', {}, h('div.bk-t', {}, 'ค่ายนักสะสม'), h('div.dim', {}, `ค่ายรับอัศวินได้ ${p.rosterCap} คน (สูงสุด) • ระดับค่ายฟรีที่ไปถึง: ${barracksLevel(p)}`));
     if (!n) return h('div.bk-exp.max', {}, h('div.bk-t', {}, 'ขยายเต็มที่แล้ว'), h('div.dim', {}, `ค่ายระดับสูงสุด • รับอัศวินได้ ${campSplit(p, Date.now()).free} คน (ไม่รวมช่องที่ซื้อเพิ่ม)`));
     const nx = n.next;
     const floorOk = p.stats.highestFloor >= nx.floor;

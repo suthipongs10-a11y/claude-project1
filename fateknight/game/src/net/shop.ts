@@ -50,7 +50,7 @@ export interface ShopView {
   season: { id: number; daysLeft: number; endsAt: number; buyMinDays: number };
   seasonUsed: string[];
   /** ช่องค่ายซื้อเพิ่ม: the permanent slots held (bought + starter pack + pass), the ceiling, the next price (null = none) and why not */
-  camp: { extra: number; bought: number; max: number; nextPrice: number | null; why?: string };
+  camp: { extra: number; bought: number; max: number; nextPrice: number | null; why?: string; full: boolean; fullCap: number; collectorPrice: number | null };
 }
 export const fetchShop = () => call<ShopView>('GET', '/shop');
 /** admin only: complete a TEST order (no real payment; the server refuses anyone who is not an admin) */

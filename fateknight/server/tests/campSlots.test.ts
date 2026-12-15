@@ -12,7 +12,7 @@ import { campBought, campOffer, completeOrder, createOrder, orderById, refundOrd
 import { describe as describeGood } from '../src/market.js';
 import { checkImport } from '../src/importSave.js';
 import { validateProfile } from '../src/validate.js';
-import { A, P, PS } from '../src/shared.js';
+import { A, P, PS, SHOP } from '../src/shared.js';
 import type { Profile } from '../src/shared.js';
 import { runToEnd } from '../src/verify.js';
 import { makeServer } from './helpers.js';
@@ -122,7 +122,7 @@ describe('camp_slots: the price ladder and the ceiling', () => {
   });
   it('the shop view tells the next price, the slots held and, when none is left, why', () => {
     const w = world(), pl = w.join();
-    expect(shopView(w.db, pl.account, w.now, true).camp).toEqual({ extra: 0, bought: 0, max: 60, nextPrice: 19 });
+    expect(shopView(w.db, pl.account, w.now, true).camp).toEqual({ extra: 0, bought: 0, max: 60, nextPrice: 19, full: false, fullCap: 180, collectorPrice: 399 });
     pl.buy('camp_slots'); pl.buy('camp_slots'); pl.buy('camp_slots');
     expect(shopView(w.db, pl.account, w.now, true).camp).toMatchObject({ extra: 15, bought: 3, nextPrice: 29 });
     pl.edit(p => { P.addCampSlots(p, 60); });
@@ -263,6 +263,110 @@ describe('normalise on the server', () => {
     const once = JSON.stringify(p);
     normalise(p as never, 2);
     expect(JSON.stringify(p)).toBe(once);
+  });
+});
+
+describe('ค่ายนักสะสม (camp_collector)', () => {
+  const hr = 2 * 3_600_000;
+  it('price 399; discount by granted camp_slots spend, floor 199; a refunded camp_slots order does not count', () => {
+    const w = world(), pl = w.join();
+    expect(shopView(w.db, pl.account, w.now, true).camp.collectorPrice).toBe(399);
+    const a = pl.buy('camp_slots', w.now), b = pl.buy('camp_slots', w.now + hr), c = pl.buy('camp_slots', w.now + 2 * hr);
+    expect([a.price, b.price, c.price]).toEqual([19, 19, 29]);
+    expect(shopView(w.db, pl.account, w.now, true).camp.collectorPrice).toBe(399 - 67);
+    refundOrder(w.db, b.id!, { by: 'admin:t', now: w.now });
+    expect(shopView(w.db, pl.account, w.now, true).camp.collectorPrice).toBe(399 - 48);
+    const o = createOrder(w.db, { account: pl.account, productId: 'camp_collector', now: w.now + 3 * hr, open: true });
+    expect(o.ok && orderById(w.db, o.order.id)!.price).toBe(351);
+    // the floor: lots of spending never goes under 199
+    const w2 = world(), p2 = w2.join();
+    for (let i = 0; i < 12; i++) p2.buy('camp_slots', w2.now + i * hr);
+    expect(shopView(w2.db, p2.account, w2.now, true).camp.collectorPrice).toBe(199);
+    expect(SHOP.collectorPrice(10_000)).toBe(199);
+  });
+  it.each([[12, 0], [40, 0], [24, 60], [40, 60]])('grant from barracks %i + campExtra %i: capacity 180, free level kept, once per account, a refund does not free it', (free, extra) => {
+    const w = world(), pl = w.join();
+    pl.edit(p => { p.rosterCap = free + extra; p.campExtra = extra; });
+    const level = P.barracksLevel(pl.prof());
+    const b = pl.buy('camp_collector');
+    expect(b.done!.ok).toBe(true);
+    const p = pl.prof();
+    expect([p.rosterCap, p.campFull, P.barracksLevel(p), P.campCap(p, w.now)]).toEqual([180, free, level, 180]);
+    expect(JSON.parse(orderById(w.db, b.id!)!.contents!).campFull).toBe(180);
+    // the same order again, a new order, and a refund then a new order: still once
+    expect(completeOrder(w.db, { reference: `ref-${b.id}`, productId: 'camp_collector', accountId: pl.account, amount: b.price!, currency: 'THB', orderId: b.id }, { provider: 'test', by: 'x', now: w.now }).already).toBe(true);
+    expect(grants(w.db, b.id!)).toBe(1);
+    expect(pl.buy('camp_collector', w.now + hr).created.ok).toBe(false);
+    refundOrder(w.db, b.id!, { by: 'admin:t', now: w.now });
+    expect(pl.prof().rosterCap).toBe(180);
+    expect(pl.buy('camp_collector', w.now + 2 * hr).created.ok).toBe(false);
+  });
+  it('after it: camp_slots refused, the starter pack and the premium reward add 0 without failing, the pass lends nothing, the 181st is refused', async () => {
+    const w = world(T(8)), pl = w.join();
+    expect(pl.buy('camp_collector').done!.ok).toBe(true);
+    const slots = pl.buy('camp_slots', w.now + hr);
+    expect(slots.created.ok).toBe(false);
+    expect((slots.created as { msg: string }).msg).toMatch(/180 ช่องสูงสุดแล้ว/);
+    expect(shopView(w.db, pl.account, w.now, true).camp).toMatchObject({ full: true, nextPrice: null, collectorPrice: null });
+    // an order for slots made before the pack and paid after: paid but not granted
+    const w2 = world(), p2 = w2.join();
+    const o = createOrder(w2.db, { account: p2.account, productId: 'camp_slots', now: w2.now, open: true });
+    p2.buy('camp_collector', w2.now + hr);
+    const late = completeOrder(w2.db, { reference: 'late', productId: 'camp_slots', accountId: p2.account, amount: 19, currency: 'THB', orderId: (o as { order: { id: number } }).order.id }, { provider: 'test', by: 'x', now: w2.now + 2 * hr });
+    expect(late.ok).toBe(false);
+    // the starter pack still grants everything else and adds 0 slots
+    const gold = pl.prof().res.gold;
+    const sp = pl.buy('starter_pack', w.now + 2 * hr);
+    expect(sp.done!.ok).toBe(true);
+    expect([pl.prof().res.gold, pl.prof().rosterCap, pl.prof().campExtra ?? 0]).toEqual([gold + 5000, 180, 0]);
+    // the premium level 10 claim succeeds and adds 0
+    expect(pl.buy('battle_pass', w.now + 3 * hr).done!.ok).toBe(true);
+    w.db.prepare("INSERT OR REPLACE INTO pass_days (account_id, day, season, src, n, pts) VALUES (?, ?, ?, 'tower', 1, ?)").run(pl.account, D0, S0, 60 * 12);
+    expect((await pl.cmd('passClaim', { season: S0, level: PS.PASS_CAMP_LEVEL, lane: 'p' })).body.ok).toBe(true);
+    expect([pl.prof().rosterCap, pl.prof().campExtra ?? 0]).toEqual([180, 0]);
+    // the monthly pass lends nothing; summons run to 180 and the 181st is refused
+    expect(pl.buy('monthly_pass', w.now + 4 * hr).done!.ok).toBe(true);
+    expect(P.campCap(pl.prof(), w.now)).toBe(180);
+    pl.edit(p => { p.res.shards = 1e6; while (p.roster.length < 179) p.roster.push({ ...p.roster[0], uuid: `f${p.roster.length}`, locked: false }); });
+    expect((await pl.cmd('summon', { n: 1 })).body.ok).toBe(true);
+    const over = await pl.cmd('summon', { n: 1 });
+    expect(over.body.ok).toBe(false);
+    expect(pl.prof().roster).toHaveLength(180);
+    // expanding the barracks is refused and costs nothing
+    pl.edit(p => { p.res.gold = 1e6; p.res.ore = 1e4; p.stats.highestFloor = 40; });
+    const g0 = pl.prof().res.gold;
+    expect((await pl.cmd('expandBarracks')).body.ok).toBe(false);
+    expect(pl.prof().res.gold).toBe(g0);
+  });
+  it('an imported save with campFull is refused; the shape check bounds it; normalise is idempotent', () => {
+    const save = () => { const p = JSON.parse(JSON.stringify(veteran('fk-cs2', 18))) as Profile; p.stats.runs = 6; p.stats.clears = 1; return p; };
+    const bad = save(); bad.campFull = 40; bad.rosterCap = 180;
+    const r = checkImport(bad, 1);
+    expect(r.ok).toBe(false);
+    expect(r.errors.join(' | ')).toMatch(/campFull/);
+    const base = JSON.parse(JSON.stringify(newServerProfile())) as Record<string, unknown>;
+    const errs = (o: Record<string, unknown>) => validateProfile({ ...base, ...o }, 1).map(e => e.path);
+    expect(errs({ campFull: 24 })).toEqual([]);
+    for (const x of [0, 11, 41, 180, 1.5, '40']) expect(errs({ campFull: x }), String(x)).toContain('data.campFull');
+    const p = newServerProfile(); p.rosterCap = 24; P.grantCampFull(p); normalise(p, 1);
+    const once = JSON.stringify(p);
+    normalise(p, 2);
+    expect(JSON.stringify(p)).toBe(once);
+  });
+  it('the admin test purchase works over HTTP and the shop view carries the price for the account', async () => {
+    const s = await makeServer({ shopOpen: true }, { global: 100_000, cmdPerMin: 100_000 });
+    const admin = await s.player();
+    linkIdentity(s.db, admin.accountId, 'google', `sub-${admin.accountId}`);
+    s.db.prepare('UPDATE accounts SET is_admin = 1 WHERE id = ?').run(admin.accountId);
+    const o = await admin.cmd('shopOrder', { product: 'camp_collector' });
+    expect(o.body.ret.order.price).toBe(399);
+    const done = await s.app.inject({ method: 'POST', url: `/api/v1/admin/shop/orders/${o.body.ret.order.id}/test-complete`, headers: admin.h });
+    expect(done.json()).toMatchObject({ ok: true, status: 'granted' });
+    expect(admin.server().rosterCap).toBe(180);
+    const view = (await s.app.inject({ url: '/api/v1/shop', headers: admin.h })).json();
+    expect(view.camp).toMatchObject({ full: true, collectorPrice: null });
+    expect(view.used).toContain('camp_collector');
+    await s.app.close();
   });
 });
 

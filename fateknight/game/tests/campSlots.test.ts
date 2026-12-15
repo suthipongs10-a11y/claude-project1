@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { dayStart } from '../src/core/arena';
-import { CAMP, CAMP_MAX_PURCHASES, PRODUCTS, campSlotPrice, contentsOk, productOf } from '../src/core/shop';
+import { CAMP, CAMP_MAX_PURCHASES, PRODUCTS, campSlotPrice, collectorPrice, contentsOk, productOf } from '../src/core/shop';
 import {
-  BARRACKS, addCampSlots, barracksLevel, campCap, campExtraOf, campPassActive, campSplit, expandBarracks, migrateProfile, newProfile, retireMany,
+  BARRACKS, addCampSlots, grantCampFull, barracksLevel, campCap, campExtraOf, campPassActive, campSplit, expandBarracks, migrateProfile, newProfile, retireMany,
   summon, summonPickStone, summonRarityStone, summonStone,
 } from '../src/game/profile';
 import { PASS_CAMP_LEVEL, PASS_PREMIUM, PASS_FREE, passClaim, passRewardText, passSeasonStart } from '../src/game/pass';
@@ -96,9 +96,9 @@ describe('the monthly pass lends 10 slots while it runs', () => {
     expect(campCap(p, NOW + DAY - 1)).toBe(22);
     expect(campCap(p, NOW + DAY)).toBe(12);
     expect(campCap(p, NOW + 30 * DAY)).toBe(12);
-    expect(campSplit(p, NOW)).toEqual({ total: 22, free: 12, bought: 0, pass: 10 });
+    expect(campSplit(p, NOW)).toEqual({ total: 22, free: 12, bought: 0, pass: 10, full: false });
     addCampSlots(p, 30); // 12 + 30 = 42
-    expect(campSplit(p, NOW)).toEqual({ total: 52, free: 12, bought: 30, pass: 10 });
+    expect(campSplit(p, NOW)).toEqual({ total: 52, free: 12, bought: 30, pass: 10, full: false });
     p.rosterCap = 95; p.campExtra = 55;
     expect(campCap(p, NOW)).toBe(100); // 95 + 10 stops at the ceiling
     p.rosterCap = 100; p.campExtra = 60;
@@ -208,5 +208,81 @@ describe('retireMany', () => {
     const r = retireMany(p, [k.uuid, k.uuid]);
     expect(r.ok).toBe(true);
     expect(p.res.gold - gold).toBe(30 + 25 * k.rarity);
+  });
+});
+
+describe('ค่ายนักสะสม (camp_collector): the camp becomes 180', () => {
+  const NOW = 1_800_000_000_000;
+  test('the product: once per account, nothing else inside, price 399 with a discount that stops at 199', () => {
+    const c = productOf('camp_collector')!;
+    expect(c).toMatchObject({ kind: 'pack', limit: 'once', campFull: true, grant: {}, price: 399 });
+    expect(contentsOk(c)).toBe(true);
+    expect(c.campSlots).toBeUndefined();
+    expect(PRODUCTS.filter(p => p.campFull).map(p => p.id)).toEqual(['camp_collector']);
+    expect(contentsOk({ ...productOf('starter_pack')!, campFull: true })).toBe(false);
+    expect(contentsOk({ ...c, grant: { gold: 1 } })).toBe(false);
+    expect(contentsOk({ ...c, campSlots: 5 })).toBe(false);
+    expect(contentsOk({ ...c, campFull: undefined })).toBe(false);
+    expect(contentsOk({ ...c, limit: 'stack' as never })).toBe(false);
+    expect(CAMP.fullCap).toBe(180);
+    expect([0, 19, 38, 100, 200, 250, 400, 9999].map(collectorPrice)).toEqual([399, 380, 361, 299, 199, 199, 199, 199]);
+    expect(collectorPrice(-5)).toBe(399);
+  });
+  test.each([
+    ['level 1, none bought', 12, 0, 1], ['level 5, none bought', 40, 0, 5], ['level 3 + 60 bought', 24, 60, 3], ['level 5 + 60 bought', 40, 60, 5],
+  ])('capacity 180 after the grant from %s, and the free level is remembered', (_n, free, extra, level) => {
+    const p = newProfile('col-' + _n);
+    p.rosterCap = free + extra; p.campExtra = extra;
+    expect(barracksLevel(p)).toBe(level);
+    expect(grantCampFull(p)).toBe(true);
+    expect([p.rosterCap, p.campFull, barracksLevel(p), campCap(p, NOW)]).toEqual([180, free, level, 180]);
+    expect(campSplit(p, NOW)).toMatchObject({ total: 180, free, full: true });
+    expect(grantCampFull(p)).toBe(false); // once
+    expect(p.rosterCap).toBe(180);
+  });
+  test('after it: the +5 sources add 0 without failing, the pass lends nothing, the barracks is not expanded, summons stop at 180', () => {
+    const p = newProfile('col-after');
+    p.res.gold = 1e6; p.res.ore = 1e4; p.stats.highestFloor = 40; p.res.shards = 1e7;
+    grantCampFull(p);
+    expect(addCampSlots(p, 5)).toBe(0);
+    expect([p.campExtra ?? 0, p.rosterCap]).toEqual([0, 180]);
+    p.campPassUntil = NOW + DAY;
+    expect(campCap(p, NOW)).toBe(180);
+    expect(campSplit(p, NOW).pass).toBe(0);
+    const gold = p.res.gold;
+    const r = expandBarracks(p);
+    expect(r.ok).toBe(false);
+    expect(r.msg).toMatch(/สูงสุดแล้ว/);
+    expect([p.res.gold, p.rosterCap, barracksLevel(p)]).toEqual([gold, 180, 1]);
+    while (p.roster.length < 180) expect(summon(p, 1, NOW).res.ok).toBe(true);
+    const r181 = summon(p, 1, NOW);
+    expect(r181.res.ok).toBe(false);
+    expect(r181.res.msg).toContain('(180/180)');
+    // the premium level-10 reward still counts as claimed and adds nothing
+    const S = 40;
+    p.pass = { day: 0, today: {}, s: { [S]: { pts: 60 * 12, f: [], p: [], prem: true } } };
+    const c = passClaim(p, { season: S, level: PASS_CAMP_LEVEL, lane: 'p' }, dayStart(passSeasonStart(S) + 8) + 9 * H);
+    expect(c.ok).toBe(true);
+    expect([p.campExtra ?? 0, p.rosterCap]).toEqual([0, 180]);
+  });
+  test('x10 fits up to 180 and not past it', () => {
+    const p = newProfile('col-x10'); p.res.shards = 1e7; grantCampFull(p);
+    for (let i = 0; i < 17; i++) expect(summon(p, 10, NOW).res.ok).toBe(true); // 3 + 170 = 173
+    expect(summon(p, 10, NOW).res.ok).toBe(false);
+    for (let i = 0; i < 7; i++) expect(summon(p, 1, NOW).res.ok).toBe(true);
+    expect(p.roster).toHaveLength(180);
+  });
+  test('normalise: idempotent, a damaged campFull is cut or dropped, rosterCap follows', () => {
+    const p = newProfile('col-norm');
+    p.rosterCap = 24; grantCampFull(p); migrateProfile(p);
+    const once = JSON.stringify(p);
+    migrateProfile(p); migrateProfile(p);
+    expect(JSON.stringify(p)).toBe(once);
+    p.campFull = 99; p.rosterCap = 50; migrateProfile(p);
+    expect([p.campFull, p.rosterCap]).toEqual([40, 180]);
+    p.campFull = 3; migrateProfile(p);
+    expect(p.campFull).toBe(12);
+    p.campFull = 'x' as never; migrateProfile(p);
+    expect(p.campFull).toBeUndefined();
   });
 });

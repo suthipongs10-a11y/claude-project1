@@ -31,7 +31,7 @@ const DAY = 86_400_000;
 describe('catalogue', () => {
   it('only allowed resources, no shards / crystals, no items, whole positive numbers, prices marked as drafts', () => {
     expect(SHOP.PRICES_FINAL).toBe(false);
-    expect(SHOP.PRODUCTS.map(p => p.id).sort()).toEqual(['battle_pass', 'camp_slots', 'monthly_pass', 'starter_pack', 'stone_pack']);
+    expect(SHOP.PRODUCTS.map(p => p.id).sort()).toEqual(['battle_pass', 'camp_collector', 'camp_slots', 'monthly_pass', 'starter_pack', 'stone_pack']);
     for (const p of SHOP.PRODUCTS) {
       expect(SHOP.contentsOk(p), p.id).toBe(true);
       for (const b of [p.grant, p.daily ?? {}]) for (const k of Object.keys(b)) {

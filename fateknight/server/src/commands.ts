@@ -121,7 +121,7 @@ export const COMMANDS: Record<string, CmdDef> = {
   // barracks / infirmary / training ground
   expandBarracks: { args: none, run: p => res(P.expandBarracks(p)) },
   retire: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.retire(p, a.uuid)) },
-  retireMany: { args: obj({ uuids: arr(uuid, 40, 1) }), run: (p, a: { uuids: string[] }) => res(P.retireMany(p, a.uuids)) },
+  retireMany: { args: obj({ uuids: arr(uuid, 180, 1) }), run: (p, a: { uuids: string[] }) => res(P.retireMany(p, a.uuids)) },
   train: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.train(p, a.uuid)) },
   knightLock: { args: obj({ uuid, locked: bool }), run: (p, a: { uuid: string; locked: boolean }) => res(P.setLocked(p, a.uuid, a.locked)) },
   heal: { args: obj({ uuid }), run: (p, a: { uuid: string }) => res(P.heal(p, a.uuid)) },

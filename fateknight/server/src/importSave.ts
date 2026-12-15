@@ -150,6 +150,7 @@ export function checkImport(data: unknown, schema: number): ImportResult {
   // ---- barracks and knights
   // bought camp slots and the monthly pass's lent slots are granted by the server's shop only: an imported save carries none
   if ((p.campExtra ?? 0) !== 0) errs.push('campExtra: camp slots cannot be imported');
+  if (p.campFull !== undefined) errs.push('campFull: the collector camp cannot be imported');
   if (p.campPassUntil !== undefined) errs.push('campPassUntil: cannot be imported');
   if (!P.BARRACKS.some(b => b.cap === p.rosterCap)) errs.push(`rosterCap ${p.rosterCap} is not a barracks size`);
   if (p.roster.length > p.rosterCap) errs.push('more knights than barracks space');

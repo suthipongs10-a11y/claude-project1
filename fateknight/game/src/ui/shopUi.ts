@@ -48,7 +48,8 @@ async function load(host: HubHost) {
 const priceTag = (p: Product, v?: ShopView) => {
   // the camp slots' price climbs with the purchases already made (core/shop.ts CAMP.ladder): the server's next price
   if (p.kind === 'slots' && v?.camp && v.camp.nextPrice === null) return K.h('span.shop-price', {}, 'ซื้อครบแล้ว');
-  const price = p.kind === 'slots' && v?.camp?.nextPrice ? v.camp.nextPrice : p.price;
+  if (p.id === 'camp_collector' && v?.camp && v.camp.collectorPrice === null) return K.h('span.shop-price', {}, 'ซื้อแล้ว');
+  const price = p.kind === 'slots' && v?.camp?.nextPrice ? v.camp.nextPrice : p.id === 'camp_collector' && v?.camp?.collectorPrice ? v.camp.collectorPrice : p.price;
   return K.h('span.shop-price' + (PRICES_FINAL ? '' : '.draft'), { title: PRICES_FINAL ? '' : 'ราคาชั่วคราว ยังไม่ใช่ราคาจริง' }, `฿${fmt(price)}`, PRICES_FINAL ? null : K.h('i', {}, ' (ราคาชั่วคราว)'));
 };
 
@@ -104,6 +105,8 @@ function productCard(host: HubHost, v: ShopView, p: Product): HTMLElement {
     K.h('div.shop-desc', {}, p.desc),
     Object.keys(p.grant).length || p.rarityStones || p.campSlots ? K.h('div.shop-sub', {}, 'ได้ทันทีที่ซื้อ') : null,
     p.campSlots ? K.h('div.shop-bundle', {}, K.h('span.mk-res', { title: 'ช่องค่ายอัศวินถาวร' }, `ช่องค่ายอัศวิน +${p.campSlots}`)) : null,
+    p.campFull ? K.h('div.shop-sub', {}, 'ได้ทันทีที่ซื้อ: ค่ายอัศวิน 180 ช่องถาวร') : null,
+    p.id === 'camp_collector' && v.camp && v.camp.collectorPrice !== null && v.camp.collectorPrice < p.price ? K.h('div.shop-state', {}, `ส่วนลดจากช่องค่าย +5 ที่เคยซื้อ: ราคาของบัญชีนี้ ฿${fmt(v.camp.collectorPrice)} (ราคาเต็ม ฿${fmt(p.price)})`) : null,
     p.kind === 'slots' && v.camp ? K.h('div.shop-state', {}, `ช่องค่ายที่ซื้อ/ได้รับแล้ว ${v.camp.extra}/${v.camp.max} (ซื้อไปแล้ว ${v.camp.bought} ครั้ง)`) : null,
     Object.keys(p.grant).length ? bundleEl(p.grant) : null,
     p.rarityStones ? K.h('div.shop-bundle', {}, ...Object.keys(p.rarityStones).map(r => K.h('span.mk-res', { title: rarityStoneName(Number(r)) }, `หินระดับ${RARITY_TH[Number(r)]} ×${p.rarityStones![Number(r)]}`))) : null,
