@@ -12,9 +12,9 @@
 | เรื่อง | ค่า |
 |---|---|
 | กิ่ง | `claude/dreamy-ride-9od0sq` (push ครบ working tree สะอาด) |
-| รุ่นล่าสุดที่แพ็ก | **`bf5d71b0974c`** sha256 `b2ac94038e1d1b2311cc5981105f8b52d33e441bcf5da6b4656d199f15147dd4` อยู่ใน `releases/` • migration 24 • sim `f22d7bbcbdffa0e8` |
+| รุ่นล่าสุดที่แพ็ก | **`af5aadf4d572`** (16 ธ.ค.) sha256 `a01aaaffbe6aa02f40372a2af73b7a30a42aea76307446ef8339fd17f7f6de00` อยู่ใน `releases/` • migration 24 • sim `f22d7bbcbdffa0e8` เท่าเดิม • = `bf5d71b0974c` + แก้กล่องแดงตอนคำสั่งถูกปฏิเสธ (9.29) • **ยังไม่ยืนยันว่าลงบนเว็บ** |
 | รุ่นที่ยืนยันว่าลงบนเว็บ | **`bf5d71b0974c`** (เจ้าของแจ้ง "ลงแล้ว" 15 ธ.ค. หลังเขียนหัวข้อนี้; ยังไม่ได้รับผลทดลองเล่นของรุ่นนี้) ก่อนหน้านั้น `140c9849d95e` |
-| เทสต์ ณ รุ่นล่าสุด | game 91 ไฟล์ 1041 ผ่าน + 1 ข้าม • server 41 ไฟล์ 399 ผ่าน • `tsc --noEmit` สะอาดทั้งคู่ (`game/tests/isoQuestPins.test.ts` หมดเวลาเป็นครั้งคราวตอนรันรวม รันเดี่ยวผ่าน) |
+| เทสต์ ณ รุ่นล่าสุด | game 91 ไฟล์ 1042 ผ่าน + 1 ข้าม • server 41 ไฟล์ 399 ผ่าน • `tsc --noEmit` สะอาดทั้งคู่ (`game/tests/isoQuestPins.test.ts` หมดเวลาเป็นครั้งคราวตอนรันรวม รันเดี่ยวผ่าน) |
 | ผู้เล่น | มีแต่เจ้าของ (8 บัญชีบนเครื่อง 1 ผูก Google) บัญชีเจ้าของเป็นผู้ดูแลแล้ว Google login เปิด |
 | หน้าผู้ดูแล | `https://fateknight.com/admin.html` (ตั้งผู้ดูแล: `node dist/admin.js grant-admin <account>` บนเครื่องเกม โดยแชต EggPact ใน `/opt/fateknight/current` ผู้ใช้ `fateknight` พร้อม env ของ service) |
 
