@@ -49,6 +49,16 @@ describe('patchInPlace', () => {
 describe('Authority', () => {
   const start = (h: ReturnType<typeof harness>, p: Profile, rev = 3) => { h.setProfile(p); h.auth.adopt({ rev, serverTime: 0, profile: structuredClone(p) }); };
 
+  it('a refused command tells the player why and never reaches the screen callback', async () => {
+    // retreat answers a string; the refusal is an object. Handing it to the callback crashed the toast on the live site.
+    const h = harness([b => ({ status: 200, body: { ok: false, rev: b.baseRev, ret: { ok: false, msg: 'มีเหตุการณ์ค้างอยู่' }, msg: 'มีเหตุการณ์ค้างอยู่', refused: true } })]);
+    start(h, fresh());
+    expect(await h.auth.run('retreat', { useSeal: false })).toBeUndefined();
+    expect(h.notes).toEqual(['มีเหตุการณ์ค้างอยู่']);
+    expect(h.auth.rev).toBe(3);
+    expect(h.auth.status).toBe('online');
+  });
+
   it('applies the server delta in place and tracks the revision', async () => {
     const h = harness([b => ({ status: 200, body: { ok: true, rev: b.baseRev + 1, ret: { ok: true, msg: 'ok' }, delta: { set: { res: { ...fresh().res, gold: 1 } }, del: [] } } })]);
     const p = fresh();

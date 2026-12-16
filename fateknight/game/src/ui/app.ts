@@ -331,6 +331,9 @@ export class App {
   }
 
   toast(msg: string, bad = false) {
+    // a caller handed over something that is not text (a refusal object where a message was expected): never crash on it
+    if (typeof msg !== 'string') { const m = (msg as { msg?: unknown } | undefined)?.msg; msg = typeof m === 'string' ? m : ''; bad = true; }
+    if (!msg) return;
     // a writ found on a tower event (game/tower.ts adds "พบใบภารกิจ" to the message): the courier's scroll beside it
     const writ = !bad && msg.includes('พบใบภารกิจ');
     const t = h('div.toast.fk' + (bad ? '.bad' : '') + (writ ? '.q-writtoast' : ''), {}, writ ? h('img', { src: `${ART}writ_found.webp`, alt: '' }) : null, msg);

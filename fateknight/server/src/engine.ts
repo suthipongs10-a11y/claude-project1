@@ -157,7 +157,9 @@ export async function runCommand(e: Engine, inp: CmdInput): Promise<CmdAnswer> {
     };
     const impossible = (why: string) => {
       signal(db, 'impossible_sequence', { account: inp.account, ipHash: inp.ipHash, detail: { cmd: inp.cmd, why } });
-      return finishOutcome(false, { ok: false, msg: why }, {}, `guard: ${why}`);
+      // `refused`: the screen asked for something its state no longer allows. The client shows `msg` and does not hand
+      // `ret` to the screen's callback, which expects the command's own answer (a string, a report), not this shape.
+      return finishOutcome(false, { ok: false, msg: why }, { refused: true }, `guard: ${why}`);
     };
 
     // ---- the offline UI's own preconditions

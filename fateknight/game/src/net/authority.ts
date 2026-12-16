@@ -21,6 +21,8 @@ export interface CmdReply {
   ok: boolean; rev: number; ret: unknown; msg?: string;
   delta?: { set: Record<string, unknown>; del: string[] };
   verify?: { match: boolean };
+  /** the server's precondition said no (wrong moment for this command): `ret` is not the command's own answer */
+  refused?: boolean;
 }
 export interface StateReply { rev: number; serverTime: number; profile: Profile }
 
@@ -271,6 +273,8 @@ export class Authority {
           const r = await this.call<CmdReply>('POST', '/cmd', body, { 'idempotency-key': key });
           this.apply(r);
           this.set('online');
+          // refused before the game function ran: tell the player why; the caller's callback never sees this answer
+          if (r.refused) { this.d.notify(r.msg ?? NET_TH.rejected, true); return undefined; }
           return r;
         } catch (e) {
           f = e instanceof NetFail ? e : new NetFail('offline');

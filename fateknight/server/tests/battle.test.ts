@@ -44,6 +44,8 @@ describe('tower battle through commands', () => {
     // nothing else may happen while the battle is pending
     const busy = await pl.cmd('summon', { n: 1 });
     expect(busy.body.ok).toBe(false);
+    expect(busy.body.refused).toBe(true); // the client shows msg and keeps this away from the screen's callback
+    expect(busy.body.msg).toBe('มีการต่อสู้ค้างอยู่ — รอผลก่อน');
     expect(signalsOf(db, pl.accountId, 'impossible_sequence')).toHaveLength(1);
     const claim = honest(battle.state);
     const fin = await pl.cmd('battleFinish', { claim });
