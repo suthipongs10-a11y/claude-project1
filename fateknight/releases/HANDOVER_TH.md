@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-af5aadf4d572-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `a01aaaffbe6aa02f40372a2af73b7a30a42aea76307446ef8339fd17f7f6de00`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `af5aadf4d572`
+- `fateknight-da1e34ac386e-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `ed335e1a913eb145c0d44545a569e34873e7f577e410521dc9b4a5e1b6fbdd8b`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `da1e34ac386e`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-af5aadf4d572-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/af5aadf4d572/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-da1e34ac386e-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/da1e34ac386e/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"af5aadf4d572"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"da1e34ac386e"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -452,3 +452,9 @@ journalctl -u fateknight -n 50 --no-pager
 - ต่อจาก `bf5d71b0974c` • ไม่มี migration ใหม่ (from 24 to 24) • ไม่มีตัวแปรแวดล้อมใหม่ • sim เท่าเดิม `f22d7bbcbdffa0e8` (หน้าเกมที่เปิดค้างไม่ต้องรีเฟรชเพราะกติกา แต่ต้องรีเฟรชเพื่อได้ตัวแก้)
 - แก้กล่องแดง `e.includes is not a function`: คำสั่งที่เซิร์ฟเวอร์ปฏิเสธเพราะผิดจังหวะ (เช่น กดกลับฐาน/ถอนตัวตอนเซิร์ฟเวอร์ไม่รับ) ตอนนี้ขึ้นข้อความเหตุผลแทนการพัง
 - ซ้อมอัปเดตจาก `bf5d71b0974c` ผ่าน (sha256 → สำรอง → migrate 24→24 → health ตอบ `af5aadf4d572`) • เกม 1042 ผ่าน + 1 ข้าม, เซิร์ฟเวอร์ 399 ผ่าน
+
+## รุ่น da1e34ac386e (17 ธ.ค. 2026)
+- sha256 `ed335e1a913eb145c0d44545a569e34873e7f577e410521dc9b4a5e1b6fbdd8b`
+- รวม `af5aadf4d572` ไว้แล้ว (ลงข้ามได้) • ต่อจาก `bf5d71b0974c` ไม่มี migration ใหม่ (from 24 to 24) • ไม่มีตัวแปรแวดล้อมใหม่ • sim เท่าเดิม `f22d7bbcbdffa0e8`
+- โปรไฟล์กับบัญชีผู้เล่นรวมเป็นหน้าต่างเดียว ปุ่มเดียวบนแถบบน (แก้เฉพาะหน้าเกม เซิร์ฟเวอร์เท่ากับ `af5aadf4d572`)
+- ซ้อมอัปเดตจาก `af5aadf4d572` ผ่าน (health ตอบ `da1e34ac386e`) • เกม 1042 ผ่าน + 1 ข้าม; ชุดเซิร์ฟเวอร์ไม่ได้รันซ้ำ (ไม่ได้แตะเซิร์ฟเวอร์ ผ่าน 399 ที่ `af5aadf4d572`)
