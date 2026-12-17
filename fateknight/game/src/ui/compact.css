@@ -66,8 +66,6 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
   .audio { flex: none; }
   .fk .audio .mute { min-height: 32px; min-width: 36px; padding: 0 6px; font-size: 14px; }
   .audio .vol { display: none; }
-  .fk .net-chip { min-height: 28px; padding: 0 8px; flex: none; }
-  .net-chip span { display: none; }
 
   /* tab rail */
   .tabs { flex-direction: column; justify-content: flex-start; gap: 0; width: 64px; padding: calc(2px + var(--sat)) 0 calc(2px + var(--sab));

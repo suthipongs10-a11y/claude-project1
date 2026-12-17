@@ -1,12 +1,4 @@
 /* online status chip + "ย้ายเครื่อง" dialog (only rendered when the online layer is on) */
-.fk .net-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; min-height: 32px; font-size: 12px; color: var(--dim);
-  background: #0b1228cc; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
-.net-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--steel); box-shadow: 0 0 6px currentColor; }
-.net-chip[data-s=synced] i { background: var(--green); color: var(--green); }
-.net-chip[data-s=pending] i, .net-chip[data-s=saving] i, .net-chip[data-s=connecting] i { background: var(--gold); color: var(--gold); }
-.net-chip[data-s=offline] i { background: var(--steel); color: transparent; }
-.net-chip[data-s=error] i { background: var(--red); color: var(--red); }
-@media (max-width: 700px) { .net-chip span { display: none; } .fk .net-chip { padding: 2px 8px; } }
 .net-dlg h3 { margin: 0 0 4px; font-size: 15px; color: var(--gold); }
 .net-sec { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 .net-show { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -19,7 +11,6 @@
   padding: 10px 18px; font-size: 15px; font-weight: 600; color: #1a1205; background: var(--gold, #e8c26a); border: 0; border-radius: 999px;
   box-shadow: 0 4px 18px #000a; cursor: pointer; }
 /* account block: Google button, messages to the team */
-.net-chip[data-mail]::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 6px var(--red); }
 .net-gbtn { min-height: 44px; margin: 6px 0; color-scheme: light; }
 .net-thread { max-height: 38vh; overflow-y: auto; margin: 8px 0; padding: 6px; background: #050a1a; border: 1px solid var(--line); border-radius: 3px; }
 .net-m { margin: 6px 0; padding: 6px 8px; border-radius: 4px; font-size: 13px; }
@@ -33,7 +24,6 @@
 .net-crowd i { width: 8px; height: 8px; border-radius: 50%; background: var(--steel); }
 .net-crowd[data-s=on] i { background: var(--green); box-shadow: 0 0 6px var(--green); }
 .net-crowd b { color: var(--text); font-variant-numeric: tabular-nums; }
-.net-chip em { font-style: normal; }
 /* online-only gate: a blocking full-screen notice / choice before the game starts, and the "link lost" strip (net/gate.ts) */
 .net-gate { position: fixed; inset: 0; z-index: 20000; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;
   background: #070b18; color: var(--text, #ece6d6); font-family: var(--fk-font, sans-serif); }

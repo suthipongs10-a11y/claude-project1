@@ -1,18 +1,36 @@
 /**
  * The player's profile (server/src/profile.ts): a profile picture (any knight class in the collection book, changed
- * freely) and a display name that can be set ONCE. A top-bar button opens the panel. Online only: the offline build
- * has no other players, so the button is not drawn there.
+ * freely) and a display name that can be set ONCE, and under them the account (net/ui.ts accountPanel: Google sign-in,
+ * move to another device, messages to the team, link status). ONE top-bar button opens the one window; its dot shows
+ * the state of the link. Online only: the offline build has no other players and no account, so no button there.
  *
  * Nothing here touches the game profile: the picture and the name live on the account and travel by their own HTTP
  * endpoints (net/social.ts fetchProfile / setProfileName / setProfileAvatar); the panel keeps its own copy of the card.
  */
 import { CLASSES } from '../core/data';
+import { getAuthority } from '../net/index';
+import type { AuthStatus } from '../net/authority';
+import { supportUnread } from '../net/account';
+import { AUTH_TH, accountPanel, authDot, resetAccountPanel } from '../net/ui';
 import { fetchProfile, profileCard, setProfileAvatar, setProfileName, socialOnline, type ProfileReply } from '../net/social';
 import { K, type HubHost } from './hubKit';
+import type { ModalHost } from '../net/ui';
 import { avatarEl } from './portrait';
 
-interface PS { data?: ProfileReply; err: string; busy: boolean; draft: string; confirming: boolean; filter: string }
-const S: PS = { err: '', busy: false, draft: '', confirming: false, filter: '' };
+interface PS { data?: ProfileReply; err: string; busy: boolean; draft: string; confirming: boolean; filter: string; picking: boolean }
+const S: PS = { err: '', busy: false, draft: '', confirming: false, filter: '', picking: false };
+/** the link to the server and "the team has answered", shown on every drawn button */
+let link: AuthStatus | undefined;
+let mail = false;
+let watching = false;
+function watch() {
+  const a = getAuthority();
+  if (watching || !a) return;
+  watching = true;
+  link = a.status;
+  a.onStatus(s => { link = s; paintButtons(); });
+  void supportUnread().then(n => { if (n > 0) { mail = true; paintButtons(); } });
+}
 let loading = false;
 
 /** ask the server for the card once per page (and after changes); the top-bar buttons already drawn are updated in place */
@@ -31,22 +49,29 @@ function paintButtons() {
 }
 function fillButton(b: HTMLElement, c: { name: string | null; avatar: string | null } | undefined) {
   b.replaceChildren(
-    K.h('span.hub-ico', {}, c?.avatar && CLASSES[c.avatar] ? avatarEl(c.avatar, 26) : '🙂'),
-    K.h('span.hub-toplabel', {}, c?.name ?? 'โปรไฟล์'));
-  b.title = c?.name ? `โปรไฟล์ของคุณ: ${c.name}` : 'โปรไฟล์: รูปและชื่อผู้เล่น';
+    K.h('span.hub-ico', {}, c?.avatar && CLASSES[c.avatar] ? avatarEl(c.avatar, 26) : '👤'),
+    K.h('span.hub-toplabel', {}, c?.name ?? 'โปรไฟล์'),
+    ...(link ? [K.h('i.pf-dot')] : []));
+  if (link) b.dataset.s = authDot(link); else delete b.dataset.s;
+  if (mail) b.dataset.mail = '1'; else delete b.dataset.mail;
+  b.title = `${c?.name ? `โปรไฟล์ของคุณ: ${c.name}` : 'โปรไฟล์และบัญชี'} • รูปและชื่อ • เข้าสู่ระบบด้วย Google • ย้ายเครื่อง • ติดต่อทีมงาน${link ? ` • ${AUTH_TH[link]}` : ''}`;
 }
 
 /** the top-bar button (null in the offline build) */
-export function profileButton(host: HubHost): HTMLElement | null {
+export function profileButton(host: HubHost & ModalHost): HTMLElement | null {
   if (!socialOnline()) return null;
+  watch();
   const b = K.h('button.hub-topbtn.pf-btn', { 'data-guide': 'profile', onclick: () => openProfile(host) });
   fillButton(b, S.data ?? profileCard());
   if (!S.data) void load();
   return b;
 }
 
-export function openProfile(host: HubHost) {
-  S.err = ''; S.confirming = false; S.filter = '';
+export function openProfile(host: HubHost & ModalHost) {
+  S.err = ''; S.confirming = false; S.filter = ''; S.picking = false;
+  resetAccountPanel();
+  mail = false; // the thread is in this window
+  paintButtons();
   const draw = () => host.openModal(view);
   const reload = async () => { await load(); draw(); };
   const pick = async (classId: string) => {
@@ -85,30 +110,35 @@ export function openProfile(host: HubHost) {
         : K.h('div.row.pf-row', {}, input, cnt, ok));
   };
 
+  const account = () => accountPanel(host, draw);
+  const close = () => K.h('div.row', { style: 'margin-top:10px' }, K.h('button', { onclick: () => host.closeModal() }, 'ปิด'));
   const view = (): HTMLElement => {
     const d = S.data;
     if (!d) {
+      // the card did not load: the account half (sign-in, resync, the team) must still be reachable
       if (!loading && !S.err) void reload();
-      return K.h('div.profile', {}, K.h('h2', {}, 'โปรไฟล์'), S.err ? K.h('div.red', {}, S.err) : K.h('div.dim', {}, 'กำลังโหลด…'),
-        S.err ? K.h('div.row', {}, K.h('button', { onclick: () => { S.err = ''; void reload(); } }, 'ลองใหม่'), K.h('button', { onclick: () => host.closeModal() }, 'ปิด')) : null);
+      return K.h('div.profile', {}, K.h('h2', {}, 'โปรไฟล์และบัญชี'), S.err ? K.h('div.red', {}, S.err) : K.h('div.dim', {}, 'กำลังโหลด…'),
+        S.err ? K.h('div.row', {}, K.h('button', { onclick: () => { S.err = ''; void reload(); } }, 'ลองใหม่')) : null,
+        account(), close());
     }
     const q = S.filter.trim().toLowerCase();
     const owned = d.owned.filter(id => CLASSES[id]).filter(id => !q || CLASSES[id].nameTh.toLowerCase().includes(q) || id.toLowerCase().includes(q));
     return K.h('div.profile', {},
-      K.h('h2', {}, 'โปรไฟล์'),
+      K.h('h2', {}, 'โปรไฟล์และบัญชี'),
       K.h('div.pf-head', {},
-        avatarEl(d.avatar, 72),
+        K.h('button.pf-face', { title: 'เปลี่ยนรูปโปรไฟล์', 'aria-label': 'เปลี่ยนรูปโปรไฟล์', onclick: () => { S.picking = !S.picking; draw(); } }, avatarEl(d.avatar, 72)),
         K.h('div.pf-id', {},
           K.h('b.pf-name', {}, d.name ?? 'ยังไม่ได้ตั้งชื่อ'),
           K.h('div.dim', {}, d.name ? 'ชื่อนี้ตั้งแล้ว เปลี่ยนไม่ได้' : 'ตอนนี้คนอื่นเห็นชื่อสุ่มของคุณ'),
-          K.h('div.dim', {}, d.avatar && CLASSES[d.avatar] ? `รูป: ${CLASSES[d.avatar].nameTh}` : 'ยังไม่ได้เลือกรูป'))),
+          K.h('button.pf-pick', { onclick: () => { S.picking = !S.picking; draw(); } }, S.picking ? 'ซ่อนรายการรูป' : d.avatar && CLASSES[d.avatar] ? 'เปลี่ยนรูปโปรไฟล์' : 'เลือกรูปโปรไฟล์'))),
       S.err ? K.h('div.red.pf-err', {}, S.err) : null,
+      S.picking ? K.h('div.pf-pickbox', {},
+        K.h('div.dim', {}, `เลือกจากอัศวินที่เคยมีในสมุดสะสม (${d.owned.length} ตระกูล) • เปลี่ยนได้ทุกเมื่อ • รูปแสดงในแชท กระดานอันดับ และธงแชมป์`),
+        d.owned.length > 12 ? K.h('input.pf-search', { type: 'search', placeholder: 'ค้นหาชื่ออัศวิน', value: S.filter, oninput: (e: Event) => { S.filter = (e.target as HTMLInputElement).value; fillGrid(); } }) : null,
+        grid(owned, d.avatar, id => void pick(id))) : null,
       d.canRename ? nameForm(d) : null,
-      K.h('h3', {}, 'รูปโปรไฟล์'),
-      K.h('div.dim', {}, `เลือกจากอัศวินที่เคยมีในสมุดสะสม (${d.owned.length} ตระกูล) • เปลี่ยนได้ทุกเมื่อ • รูปแสดงในแชท กระดานอันดับ และธงแชมป์`),
-      d.owned.length > 12 ? K.h('input.pf-search', { type: 'search', placeholder: 'ค้นหาชื่ออัศวิน', value: S.filter, oninput: (e: Event) => { S.filter = (e.target as HTMLInputElement).value; fillGrid(); } }) : null,
-      grid(owned, d.avatar, id => void pick(id)),
-      K.h('div.row', { style: 'margin-top:8px' }, K.h('button', { onclick: () => host.closeModal() }, 'ปิด')));
+      account(),
+      close());
   };
   function fillGrid() {
     const g = document.querySelector('.pf-grid');

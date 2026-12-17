@@ -87,7 +87,7 @@ async function testBuy(host: HubHost, p: Product) {
 
 function buyButton(host: HubHost, v: ShopView, p: Product): HTMLElement {
   if (!v.admin) return K.h('button.shop-buy', { disabled: true, title: 'ยังซื้อไม่ได้ในตอนนี้' }, 'เร็ว ๆ นี้');
-  const why = !v.linked ? 'ต้องเข้าสู่ระบบด้วย Google ก่อน (กดป้ายบัญชีผู้เล่นมุมบน)'
+  const why = !v.linked ? 'ต้องเข้าสู่ระบบด้วย Google ก่อน (แตะรูปโปรไฟล์บนแถบบน)'
     : p.limit === 'once' && v.used.includes(p.id) ? 'ซื้อได้ครั้งเดียวต่อบัญชี — มีแล้ว'
       : p.kind === 'slots' && v.camp?.nextPrice === null ? (v.camp.why ?? 'ซื้อเพิ่มไม่ได้')
       : p.limit === 'season' && v.seasonUsed.includes(p.id) ? 'ฤดูกาลนี้ซื้อไปแล้ว (1 ครั้งต่อฤดูกาล)'
@@ -138,7 +138,7 @@ function shopPanel(host: HubHost): HTMLElement {
       K.h('div.panel.mk-off', {},
         K.h('h3', {}, 'ร้านค้าใช้ได้เมื่อเล่นออนไลน์เท่านั้น'),
         K.h('div', {}, 'การซื้อและบัตรรายเดือนผูกกับบัญชีบนเซิร์ฟเวอร์ ตอนนี้คุณเล่นแบบออฟไลน์หรือแบบสำรองเซฟขึ้นเซิร์ฟเวอร์ จึงเปิดร้านค้าไม่ได้'),
-        K.h('div.dim', {}, 'กดป้ายบัญชีผู้เล่นบนแถบบน แล้วเลือก "ย้ายเซฟนี้ขึ้นออนไลน์"')));
+        K.h('div.dim', {}, 'แตะรูปโปรไฟล์บนแถบบน แล้วเลือก "ย้ายเซฟนี้ขึ้นออนไลน์"')));
   }
   const v = shop.view;
   return K.h('div.shop', {},
