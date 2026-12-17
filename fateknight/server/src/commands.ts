@@ -15,6 +15,7 @@ import type { BattleKind, Claim } from './verify.js';
 import type { DB } from './db.js';
 import type { SignalKind } from './ledger.js';
 import { ARENA_COMMANDS } from './arena.js';
+import { ROOM_COMMANDS } from './rooms.js';
 import { ISO_COMMANDS } from './isoArena.js';
 import { TOURNEY_COMMANDS } from './tourney.js';
 import { BRAWL_COMMANDS } from './brawl.js';
@@ -224,6 +225,7 @@ export const COMMANDS: Record<string, CmdDef> = {
 
   // arena (src/arena.ts)
   ...ARENA_COMMANDS,
+  ...ROOM_COMMANDS,
   ...ISO_COMMANDS,
   // งานประลองของราชา (src/tourney.ts)
   ...TOURNEY_COMMANDS,

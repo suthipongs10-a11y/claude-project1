@@ -19,7 +19,7 @@ export interface SheetMeta {
 /** every sheet: units, effects, and the summoner family's creatures / legends (their own manifest, scenes/Creatures.ts) */
 export const SPRITES = { ...manifest, ...creatures } as unknown as Record<string, SheetMeta>;
 
-const BATTLE_BG = ['battle_hall', 'battle_deep', 'battle_top', 'battle_throne', 'battle_arena', 'fx_clouds', 'fx_mist'];
+const BATTLE_BG = ['battle_hall', 'battle_deep', 'battle_top', 'battle_throne', 'battle_arena', 'battle_colosseum', 'fx_clouds', 'fx_mist'];
 
 export class BootScene extends Phaser.Scene {
   constructor() {

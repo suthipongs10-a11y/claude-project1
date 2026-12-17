@@ -62,6 +62,8 @@ import { countUp, forgeStage, showTimes, strikesForRefine, type ForgeShow, type 
 import { autoFuseMats, enhanceReason, fuseMatCount, fuseNeedText, fuseReason, fuseScan, refineShort, shortLines, tierTh, type FuseScan } from '../game/forgeHelp';
 
 import { arenaEnter, arenaFightEnded, initArenaUi, viewArena } from './arenaUi';
+import { roomFightEnded } from './roomUi';
+import { attackerOf, roomFight, type RoomReplay } from '../core/duelRoom';
 import { arenaUnlocked } from '../game/arena';
 import { campKick, campView, type CampHost } from './camp';
 import { installTester } from './tester';
@@ -327,7 +329,7 @@ export class App {
   private afterResync() {
     if (!this.root.classList.contains('hidden')) { this.closeModal(); this.render(); return; }
     // a battle screen whose fight the server has already settled (or never had): back to the hub
-    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight && !this.isoPvp && !this.tourneyFight && !this.brawlFight && !this.coloFight) this.showHub();
+    if (!this.p.run?.battle && !this.p.quests?.battle && !this.p.train.battle && !this.arenaFight && !this.roomFight && !this.isoPvp && !this.tourneyFight && !this.brawlFight && !this.coloFight) this.showHub();
   }
 
   toast(msg: string, bad = false) {
@@ -593,6 +595,18 @@ export class App {
     this.root.classList.add('hidden');
     this.switchScene('battle', init);
   }
+  /** ห้องประลอง: watch a stored room fight (the server ran it; nothing is reported at the end) */
+  private roomFight?: RoomReplay;
+  launchRoom(r: RoomReplay) {
+    const state = roomFight(r.a, r.b, r.seed, r.ix);
+    const left = attackerOf(r.seed, r.ix) === 'a' ? [r.an, r.bn] : [r.bn, r.an];
+    this.roomFight = r;
+    this.tab = 'arena';
+    this.save();
+    this.closeModal();
+    this.root.classList.add('hidden');
+    this.switchScene('battle', { state, safe: true, bg: 'battle_colosseum', title: `${left[0]} ปะทะ ${left[1]}`, sub: `ห้องประลอง #${r.room}${r.of > 1 ? ` • คู่ที่ ${r.ix + 1}/${r.of}` : ''} • ภาพย้อนหลัง` });
+  }
   private onArenaDone() {
     const f = this.arenaFight!;
     this.arenaFight = undefined;
@@ -602,6 +616,7 @@ export class App {
   }
 
   private onBattleDone() {
+    if (this.roomFight) { this.roomFight = undefined; this.tab = 'arena'; this.showHub(); return roomFightEnded(this); }
     if (this.arenaFight) return this.onArenaDone();
     if (this.p.quests?.battle) return this.onQuestDone();
     if (this.p.train.battle) return this.onTrainingDone();

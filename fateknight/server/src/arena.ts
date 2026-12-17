@@ -521,7 +521,8 @@ export function arenaHousekeeping(db: DB, now: number, keepDays = 35): { abandon
       AND hash NOT IN (SELECT att_hash FROM arena_matches) AND hash NOT IN (SELECT def_hash FROM arena_matches)
       AND hash NOT IN (SELECT att_hash FROM iso_pvp_matches) AND hash NOT IN (SELECT def_hash FROM iso_pvp_matches)
       AND hash NOT IN (SELECT snap_hash FROM tourney_entries) AND hash NOT IN (SELECT hash FROM brawl_teams) AND hash NOT IN (SELECT hash FROM colosseum_gladiators)
-      AND hash NOT IN (SELECT hash FROM guild_war_snaps) AND hash NOT IN (SELECT h FROM guild_war_entries WHERE h IS NOT NULL)`).run(now - 864e5).changes;
+      AND hash NOT IN (SELECT hash FROM guild_war_snaps) AND hash NOT IN (SELECT h FROM guild_war_entries WHERE h IS NOT NULL)
+      AND hash NOT IN (SELECT snap_hash FROM duel_room_seats)`).run(now - 864e5).changes;
     return { abandoned: late.length, matches, snaps };
   })();
 }

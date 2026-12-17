@@ -928,6 +928,47 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE coupons ADD COLUMN items TEXT NOT NULL DEFAULT '[]';   -- JSON [{floor, quality, slot?}]
   `,
+  // 25: ห้องประลอง (src/rooms.ts): rooms players open themselves (size, power ceiling, Gold stake). A seat keeps the
+  //     player's frozen team (arena_snaps) and the escrow hold of the stake; duel_room_uses counts fights per arena day.
+  `
+  CREATE TABLE duel_rooms (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    code        TEXT NOT NULL UNIQUE,
+    public      INTEGER NOT NULL,
+    size        INTEGER NOT NULL,                -- players a side
+    cap         INTEGER NOT NULL,                -- team power ceiling (0 = none)
+    stake       INTEGER NOT NULL,                -- Gold each player puts in
+    owner       TEXT NOT NULL,
+    status      TEXT NOT NULL,                   -- open | done | cancelled | expired
+    seed        TEXT,                            -- drawn by the server when the last seat is taken
+    created_at  INTEGER NOT NULL,
+    expires_at  INTEGER NOT NULL,
+    closed_at   INTEGER,
+    result      TEXT                             -- JSON: winner, fights, Gold per account
+  );
+  CREATE INDEX duel_rooms_status ON duel_rooms(status, id DESC);
+  CREATE TABLE duel_room_seats (
+    room_id     INTEGER NOT NULL,
+    side        TEXT NOT NULL,                   -- a | b
+    seat        INTEGER NOT NULL,
+    account_id  TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    snap_hash   TEXT NOT NULL,
+    power       INTEGER NOT NULL,
+    ip_hash     TEXT,
+    hold_id     TEXT,                            -- the stake's escrow hold (NULL in a friendly room)
+    joined_at   INTEGER NOT NULL,
+    PRIMARY KEY (room_id, side, seat),
+    UNIQUE (room_id, account_id)
+  );
+  CREATE INDEX duel_room_seats_account ON duel_room_seats(account_id, room_id);
+  CREATE TABLE duel_room_uses (
+    account_id  TEXT NOT NULL,
+    day         INTEGER NOT NULL,
+    n           INTEGER NOT NULL,
+    PRIMARY KEY (account_id, day)
+  );
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

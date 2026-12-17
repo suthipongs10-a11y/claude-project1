@@ -40,7 +40,7 @@ function addBook(db: DB, table: 'sinks' | 'faucets', name: string, a: Assets) {
   db.prepare(`INSERT OR REPLACE INTO ${table} (name, assets) VALUES (?, ?)`).run(name, JSON.stringify(b));
 }
 /** value leaves circulation (never the escrow's 'fees' sink, which keeps its older resources-only shape) */
-export const toSink = (db: DB, name: 'market_fee' | 'hire_fee' | 'mail_expired' | 'hire_forfeit_over_cap', a: Assets) => addBook(db, 'sinks', name, a);
+export const toSink = (db: DB, name: 'market_fee' | 'hire_fee' | 'mail_expired' | 'hire_forfeit_over_cap' | 'room_fee' | 'room_forfeit_over_cap', a: Assets) => addBook(db, 'sinks', name, a);
 /** value enters circulation from outside any profile */
 export const fromFaucet = (db: DB, name: 'admin_mail' | 'coupon' | 'quest_reward' | 'shop_order' | 'login_reward' | 'pass_reward', a: Assets) => addBook(db, 'faucets', name, a);
 

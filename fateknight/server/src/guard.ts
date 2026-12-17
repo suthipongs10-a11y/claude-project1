@@ -79,7 +79,7 @@ export function capRefusal(db: DB, t: { payer: string; payee: string; gold: numb
   return null;
 }
 /** record a player-to-player value move (counts toward the caps above) */
-export function recordFlow(db: DB, f: { kind: 'listing' | 'order' | 'hire'; ref: number; payer: string; payee: string; gold: number }, now: number) {
+export function recordFlow(db: DB, f: { kind: 'listing' | 'order' | 'hire' | 'room'; ref: number; payer: string; payee: string; gold: number }, now: number) {
   db.prepare('INSERT INTO econ_flows (ts, kind, ref, payer, payee, gold) VALUES (?, ?, ?, ?, ?, ?)').run(now, f.kind, f.ref, f.payer, f.payee, f.gold);
 }
 

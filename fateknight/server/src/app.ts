@@ -25,6 +25,7 @@ import { Pool } from './pool.js';
 import { tourneyTick } from './tourney.js';
 import { guildWarTick, registerGuildChat } from './guild.js';
 import { runToEnd } from './verify.js';
+import { roomsHousekeeping } from './rooms.js';
 import { hashIp } from './tokens.js';
 import { signal } from './ledger.js';
 import type { Engine } from './engine.js';
@@ -181,6 +182,7 @@ export async function buildApp(cfg: Config, db: DB = openDb(cfg.env === 'test' ?
     db.prepare('DELETE FROM transfer_codes WHERE expires_at < ?').run(now - 7 * 86_400_000);
     db.prepare('DELETE FROM idempotency WHERE created_at < ?').run(now - cfg.idempotencyKeepHours * 3_600_000);
     economyHousekeeping(db, now); // expired mail / listings / orders / hire jobs (src/econ.ts)
+    roomsHousekeeping(db, now); // duel rooms nobody filled: closed, stakes back by mail (src/rooms.ts)
   };
   const timer = setInterval(sweep, 900_000);
   timer.unref();
