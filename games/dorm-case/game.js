@@ -42,7 +42,7 @@ function nextDay(){const rent=300+(S.trust>=60?300:S.trust>=40?150:0);let inc=re
 function pick(i){const n=N[S.node](S),c=n.choices[i];let r=typeof c.r==='function'?c.r(S):c.r;const d=apply(r[1]),nx=r[2];
   S.last={title:n.title,text:r[0],delta:d};
   if(nx&&nx.end)return finish({id:nx.end});
-  if(nx==='back'||S.after==='accuse'){S.phase='accuse';S.tab='file'}
+  if(nx==='back'||S.after==='accuse'){S.acc=null;S.phase='accuse';S.tab='file'}
   else if(S.after==='sleep')S.phase='sleep';else{S.phase='play';S.scene=K.home||'ext'}
   S.node=null;save();render()}
 function talk(w){const st=stage(w);S.scene=P[w].scene;modal={who:w,st};render()}
@@ -60,7 +60,16 @@ function manage(k){S.scene=K.home||'ext';
   else if(k==='meal')spend('ทำกับข้าวเลี้ยงผู้เช่า','คุณยืมครัวป้าศรีทำแกงหม้อใหญ่ ตั้งโต๊ะที่ลานหอ คนที่ไม่เคยคุยกันได้นั่งกินข้าวด้วยกัน และมีคนเริ่มเรียกชื่อคุณ',apply({money:-400,trust:8}));
   else if(k==='rent')spend('ตามเก็บค่าเช่าค้าง','คุณเคาะประตูทีละห้อง ได้เงินมาบ้าง แต่ไม่มีใครยิ้มให้',apply({money:1500,trust:-6}));
   else spend('ทำตัวเงียบๆ หนึ่งช่วง',K.lowText,apply({heat:-12,trust:2}))}
-function accuse(w){const r=K.accuse(S,w);if(r.node){enter(r.node,'accuse');save();render()}else finish({id:r.end,who:r.who})}
+function accuse(w){S.acc=w;const r=K.accuse(S,w);if(r.node){enter(r.node,'accuse');save();render()}else finish({id:r.end,who:r.who})}
+function verdict(e){const t=K.truth,a=S.acc,n=w=>P[w].name,h=K.cnt(S,'hand'),b=K.cnt(S,'boss'),why=(K.why||{})[e.id]||'';
+  if(!a)return['bad','ยังไม่ได้ชี้ตัวใคร','คดีจบก่อนที่คุณจะได้ชี้ตัว '+why];
+  if(a===t.boss){
+    if(K.good.includes(e.id))return['ok','ชี้ถูกตัว',`${n(t.boss)}คือ${t.bossRole} ส่วน${n(t.hand)}คือ${t.handRole} คุณมีหลักฐานพอเอาผิดได้ทั้งคู่`];
+    if(b<4)return['half','ชี้ถูกตัว แต่หลักฐานไม่พอ',`${n(a)}คือ${t.bossRole}จริง แต่คุณมีหลักฐานที่ชี้ถึงเขาแค่ ${b} ชิ้น ต้องมีอย่างน้อย 4 ชิ้น`];
+    return['half','ชี้ถูกตัว แต่เอาผิดไม่สำเร็จ',`${n(a)}คือ${t.bossRole}จริง และหลักฐานของคุณก็พอ ${why}`]}
+  if(a===t.hand)return h>=4?['half','ชี้ถูกครึ่งเดียว',`${n(a)}คือ${t.handRole}จริง แต่ยังมี${t.bossRole}อยู่เบื้องหลัง และคุณไม่ได้ชี้ตัวเขา`]
+    :['half','ชี้ถูกคน แต่หลักฐานไม่พอ',`${n(a)}คือ${t.handRole}จริง แต่คุณมีหลักฐานที่ชี้ถึงเขาแค่ ${h} ชิ้น ต้องมีอย่างน้อย 4 ชิ้น และยังมี${t.bossRole}อยู่เบื้องหลังอีกคน`];
+  return['bad','ชี้ผิดตัว',`${n(a)}ไม่ใช่คนทำ คนผิดตัวจริงยังลอยนวล`]}
 function finish(e){SFX.play(K.good.includes(e.id)?'win':'lose');S.end=e;S.phase='end';S.node=null;ends(e.id);save();render()}
 function grade(){const sc=S.trust+S.cond+Math.max(-20,Math.min(40,S.money/150));return sc>=150?'หอในฝันของซอยนี้':sc>=105?'หอที่พออยู่ได้':'หอที่ใกล้ร้าง'}
 // ---------- render ----------
@@ -92,8 +101,8 @@ function render(){
   else if(S.phase==='sleep')m=card(S.last,'',1)+`<div class="btns"><button class="act primary" data-a="sleep">รอให้เช้า</button></div>`;
   else if(S.phase==='end'){const e=S.end,E=K.ENDS[e.id],found=ends();
     const txt=e.id==='goat'?K.GOAT[e.who]+K.goatTail:E[1],good=K.good.includes(e.id),nxt=ORDER[ORDER.indexOf(K.id)+1];
-    const epi=K.epi?K.epi(S,e):'';
-    m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><p>${txt}${epi}</p>
+    const epi=K.epi?K.epi(S,e):'',V=verdict(e);
+    m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><div class="verdict ${V[0]}"><b>ผลการชี้ตัว: ${V[1]}</b><span>${V[2]}</span></div><p>${txt}${epi}</p>
      <p class="delta">หอของคุณ: ${grade()} · หลักฐาน ${S.clues.length}/${TOTAL} · ตอนจบที่เจอแล้ว ${found.length}/${Object.keys(K.ENDS).length}</p></div>
      ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:good?'':`<p class="empty">${K.hintEnd}</p>`}
      ${good&&nxt?`<div class="btns" style="margin-bottom:8px"><button class="act primary" data-a="season" data-id="${nxt}">เล่น${CASES[nxt].season}: ${CASES[nxt].title}</button></div>`:''}

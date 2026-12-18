@@ -13,7 +13,8 @@ const run=async(name,want,setup,clicks)=>{await p.goto(URL);await p.evaluate(()=
   for(const t of clicks){const l=p.locator('button:not([disabled])',{hasText:t}).first();if(!await l.count()){console.log(name,'MISSING',t);break}await l.click();await p.waitForTimeout(20)}
   const t=await p.locator('.endtitle').count()?(await p.locator('.endtitle').textContent()).trim():'(no ending)';
   const body=(await p.locator('.card').first().textContent()).length;const ok=t.includes(want);if(!ok)bad++;
-  console.log((ok?'ok  ':'FAIL')+' '+name.padEnd(10),'→',t,'| text chars',body)};
+  const v=await p.locator('.verdict').count()?(await p.locator('.verdict').textContent()).trim():'(no verdict)';
+  console.log((ok?'ok  ':'FAIL')+' '+name.padEnd(10),'→',t,'| text chars',body,'\n      ',v)};
 const ALL='all';const HAND=await (async()=>{await p.goto(URL);return p.evaluate(()=>Object.keys(CASES.s2.C).filter(k=>CASES.s2.C[k].hand))})();
 await run('best','สหกรณ์คืน',{clues:ALL,set:{trust:60}},['ครูประเสริฐ','เปิดหลักฐานกลางที่ประชุม']);
 await run('tears','น้ำตาครู',{clues:ALL,set:{trust:40}},['ครูประเสริฐ','เปิดหลักฐานกลางที่ประชุม']);
