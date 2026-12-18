@@ -4,10 +4,11 @@
 const INPAGE=()=>{
   // วิธีเล่นไม่ขึ้นเองในการทดสอบ ยกเว้นหน้าที่เปิดด้วย ?tut=1 (ห้ามเขียน localStorage ตรงนี้: การเขียนตอนเริ่มหน้าทำให้ค่าที่หน้าก่อนเขียนหายเป็นบางครั้ง)
   if(!/[?&]tut=1/.test(location.search))window.__noTut=1;
-  // __chat(k) ตอบไลน์กลุ่มคืนนี้ผ่านปุ่มจริง: เรื่องร้องเรียนตอบด้วย k (ถ้ากดไม่ได้ใช้ ไกล่เกลี่ย หรือปุ่มแรก) ข้อความส่วนตัวตอบตาม window.__dmGo ('wait' ค่าเริ่มต้น) แล้วปิดโทรศัพท์
+  // __chat(k) ตอบไลน์กลุ่มคืนนี้ผ่านปุ่มจริง: เรื่องร้องเรียนตอบด้วย k (ถ้ากดไม่ได้ใช้ ไกล่เกลี่ย หรือปุ่มแรก) ข้อความส่วนตัวตอบตาม window.__dmGo ('wait' ค่าเริ่มต้น) แชตส่วนตัวตอบข้อ window.__pmI (0) แล้วปิดโทรศัพท์
   window.__chat=k=>{if(!window.__game||__game.S.phase!=='chat')return false;const qa=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
-    for(let n=0;n<6&&__game.S.phase==='chat';n++){const q=qa('[data-a=qans]');if(q.length){(q.find(b=>b.dataset.k===k)||q.find(b=>b.dataset.k==='mediate')||q[0]).click();continue}
+    for(let n=0;n<8&&__game.S.phase==='chat';n++){const q=qa('[data-a=qans]');if(q.length){(q.find(b=>b.dataset.k===k)||q.find(b=>b.dataset.k==='mediate')||q[0]).click();continue}
       const d=qa('[data-a=dmans]');if(d.length){const o=CASE.arcs[__game.S.chat.dm].beats[0].opts,i=o.findIndex(x=>x.go===(window.__dmGo||'wait'));d[i>=0?i:0].click();continue}
+      const pm=qa('[data-a=pmans]');if(pm.length){(pm[window.__pmI||0]||pm[0]).click();continue}
       const c=qa('[data-a=chatdone]')[0];if(c){c.click();continue}break}return true};
   const tabFile=()=>document.querySelector('[data-tab=file]')?.click();
   window.__opts=k=>{tabFile();const b=document.querySelector(`[data-a=slot][data-k=${k}]`);if(!b)return[];b.click();

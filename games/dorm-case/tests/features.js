@@ -45,10 +45,12 @@ for(const id of ['s1','s2']){
   ok(s1.talk[L.w]>=(typeof L.next==='number'?L.next:L.i+1),id+' lie '+L.id+' did not advance');ok(s1.heat<=st.heat+6*L.got.length,id+' lie cost heat');
   await set({slot:0,phase:'play'},'file');ok(await p.locator('.clue.lie').count()===1,id+' broken lie not shown in file');
  }
- // ทุกหลักฐานต้องมีทางได้มาโดยไม่ต้องจับโกหก (คำถาม กดดัน สถานที่ ฉากเหตุการณ์ กล้อง)
+ // ทุกหลักฐานต้องมีทางได้มาโดยไม่ต้องจับโกหก (คำถาม กดดัน สถานที่ ฉากเหตุการณ์ กล้อง ข้อความที่ถูกยกเลิก)
  const reach=await p.evaluate(()=>{const K=CASE,src=new Set(),add=c=>[].concat(c||[]).forEach(x=>src.add(x));
   Object.values(K.T).forEach(a=>a.forEach(st=>{st.g&&add(st.g[2]&&st.g[2].clue);st.p&&add(st.p[2]&&st.p[2].clue)}));
   K.PLACES.forEach(pl=>pl.steps.forEach(st=>add((Array.isArray(st)?st:st.r)[0])));(K.cam||[]).forEach(x=>add(x.clue));
+  // ข้อความที่ถูกยกเลิกในไลน์กลุ่ม (ถามต่อวันรุ่งขึ้น) และแชตส่วนตัว ก็เป็นทางได้มา
+  ((K.chat||{}).del||[]).forEach(x=>add(x.fx&&x.fx.clue));((K.chat||{}).pm||[]).forEach(x=>x.opts.forEach(o=>Array.isArray(o.r)&&add(o.r[1]&&o.r[1].clue)));
   const all=Object.keys(K.C);
   for(const trust of [0,100])for(const heat of [0,80])for(const cl of [[],all])for(const flags of [{},{stash:'safe',morSmash:0,riderSour:1,parcel:1}]){
    const S={day:5,slot:1,trust,heat,money:5000,cond:50,clues:cl,flags,talk:{},place:{}};

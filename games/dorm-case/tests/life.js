@@ -39,7 +39,7 @@ for(const id of ['s1','s2']){
    for(let d=1;d<=6;d++){Object.assign(S,{day:d,slot:3,phase:'dusk',node:null,money:3000,trust:50,heat:30,cond:50});__game.render();const u0=S.chatUsed.length;
      document.querySelector('[data-a=dusk]').click();if(S.phase!=='chat'){out.bad.push('day '+d+' no chat phase '+S.phase);continue}
      const c=S.chat,used=S.chatUsed.slice(u0);out.n+=c.ms.length;
-     if(c.ms.length<3||c.ms.length>5)out.bad.push('day '+d+' lines '+c.ms.length);
+     const nm=c.ms.filter(m=>m[0]!=='del').length;if(nm<3||nm>5)out.bad.push('day '+d+' lines '+nm);
      // แต่ละบรรทัดมาจากแม่แบบที่เงื่อนไขเป็นจริงตอนนี้
      Q.lines.filter(x=>used.includes(x.id)).forEach(x=>{if(x.when){let v;try{v=x.when(S)}catch(e){v=false}if(!v)out.bad.push('day '+d+' template '+x.id+' when false')}});
      const sh=document.querySelector('.chat').getBoundingClientRect();if(sh.width>480)out.bad.push('chat wider than column');
@@ -50,7 +50,10 @@ for(const id of ['s1','s2']){
          out.fx.push(k);if(fx.money&&!lbl.includes(Math.abs(fx.money).toLocaleString()))out.bad.push(q.id+' label lacks money '+lbl)}
        else{const x=[...document.querySelectorAll('[data-a=qans]')].find(x=>!x.disabled);x&&x.click()}}
      const dm=[...document.querySelectorAll('[data-a=dmans]')];if(dm.length)dm[dm.length-1].click();
-     document.querySelector('[data-a=chatdone]')?.click();if(S.phase==='chat')out.bad.push('day '+d+' chat did not close')}
+     document.querySelector('[data-a=chatdone]')?.click();
+     // แชตส่วนตัว (บางคืน) ขึ้นหลังปิดกลุ่ม: ตอบข้อแรกแล้วปิดโทรศัพท์
+     if(S.phase==='chat'&&S.chat.pvOpen){document.querySelector('[data-a=pmans]')?.click();document.querySelector('[data-a=chatdone]')?.click()}
+     if(S.phase==='chat')out.bad.push('day '+d+' chat did not close')}
    const all=S.chatUsed;out.dup=all.filter((x,i)=>all.indexOf(x)!==i);out.log=S.chatLog.length;out.lines=Q.lines.length;out.quarrels=Q.quarrels.length;return out});
  ok(!ch.bad.length,id+' chat '+ch.bad.slice(0,5).join(' | '));
  ok(!ch.dup.length,id+' chat repeats '+ch.dup.join(','));

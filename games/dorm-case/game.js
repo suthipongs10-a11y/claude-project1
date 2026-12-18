@@ -33,7 +33,9 @@ const fresh=()=>({v:2,day:1,slot:0,...K.start,...(K.carry?K.carry(endsOf):{}),cl
   // เมล็ดสุ่ม (seed) และสถานะ (rs) อยู่ในเซฟ โหลดใหม่ไม่สุ่มซ้ำ · วันนี้ · ทางเลือกที่เลือกในฉาก · ถามดีกี่ครั้งต่อคน
   seed:0,rs:0,today:newToday(),hist:{},gentle:{},
   // แชตกลุ่ม: ของคืนนี้ บันทึกย้อนหลัง แม่แบบที่ใช้แล้ว ทำเป็นไม่เห็นไปกี่ครั้ง · เหตุสุ่มตอนเช้า ผลที่ค้างจ่าย · เรื่องส่วนตัว รางวัล
-  chat:null,chatLog:[],chatUsed:[],ign:0,ev:null,evUsed:[],due:[],arc:{},arcR:{},ally:0});
+  chat:null,chatLog:[],chatUsed:[],ign:0,ev:null,evUsed:[],due:[],arc:{},arcR:{},ally:0,
+  // แชตส่วนตัวที่มาแล้วและบันทึก · ข้อความที่ถูกยกเลิก {id:{d,r?,no?}} · คืนที่คนร้ายพิมพ์ไม่เหมือนเดิม [{d,w,t}]
+  pmUsed:[],pmLog:[],del:{},tells:[]});
 function seeded(o){o.seed=newSeed();o.rs=o.seed;return o}
 // mulberry32 เดินสถานะใน S.rs
 function rnd(){let t=(S.rs=(S.rs+0x6D2B79F5)>>>0);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}
@@ -83,10 +85,13 @@ function nextDay(){const R=S.arcR||{},nm=w=>P[w]?P[w].name:'';const rent=300+(S.
   if(S.trust<=10)return finish({id:'empty'});
   // กล้องหน้าหอ: ทุกคืนหลังติดตั้ง เอนจินเปิดภาพของคืนนั้นจาก K.cam
   let cam=null;if(S.pw.cam&&K.cam){const x=K.cam.find(c=>c.day===S.day);if(x){const d=x.clue?apply({clue:x.clue}):'';cam={text:x.text,delta:d}}}
+  // ข้อความที่ถูกยกเลิกเมื่อคืน: กล้องหน้าหอเห็นจอ หรือมีคนแคปไว้
+  const dl=[];(((K.chat||{}).del)||[]).forEach(x=>{const s=S.del[x.id],A=x.alt;if(!s||s.r||s.d!==S.day||!A)return;
+    if(A.by==='cam'?S.pw.cam:(here(A.by)&&(!A.when||safe(()=>A.when(S))))){s.r=A.by==='cam'?'cam':'shot';dl.push({by:A.by,text:A.text,delta:apply(x.fx||{})})}});
   S.day++;S.slot=0;S.scene=K.home||'ext';S.today=newToday();
   // ผลที่ผัดไว้มาถึง
   const due=[];S.due=(S.due||[]).filter(x=>{if(x.day>S.day)return true;due.push({t:x.t,text:x.text,delta:apply(x.fx)});return false});
-  S.last={title:'คืนผ่านไป',text:'',delta:notes.join(' · '),cam,due};
+  S.last={title:'คืนผ่านไป',text:'',delta:notes.join(' · '),cam,due,dl};
   drawEvent();
   const m=K.morning[S.day],e=m?null:evNow();if(m)enter(m,'play');else if(e)enter(e,'play');else S.phase='play';save();render()}
 function logDay(){S.dlog=(S.dlog||[]).filter(x=>x.d!==S.day);S.dlog.push({d:S.day,t:S.trust,h:S.heat,n:S.clues.length})}
@@ -201,20 +206,66 @@ function ruleLine(){const r=K.ruled||{},sn=(S.pw.snoop||0)+(S.pw.caught||0),th=O
 const QK=['mediate','fine','ignore','stir'],QL={mediate:'ไกล่เกลี่ย',fine:'ปรับเงินตามกฎหอ',ignore:'ทำเป็นไม่เห็น',stir:'ปั่นต่อ ถามว่าใครรู้อะไรอีก'};
 const QFX={mediate:{money:-200,trust:4},fine:{money:250,trust:-2},ignore:{},stir:{heat:4,trust:-1}},IGN=2;
 const qfx=(q,k)=>({...QFX[k],...((q.fx||{})[k]||{})});
-function who(w){if(P[w])return {name:P[w].name,img:'img/'+w+'.png'};const x=((K.chat||{}).extra||{})[w];return x?{name:x.name,ini:x.ini||x.name[0]}:{name:w,ini:w[0]}}
+let BK=null;// สมุดคดีอ่านไลน์ของซีซันอื่นได้: BK คือไฟล์คดีที่กำลังแสดง
+function who(w){const KK=BK||K;if(KK.P[w])return {name:KK.P[w].name,img:'img/'+w+'.png'};const x=((KK.chat||{}).extra||{})[w];return x?{name:x.name,ini:x.ini||x.name[0]}:{name:w,ini:w[0]}}
 const here=w=>!P[w]||!P[w].show||safe(()=>P[w].show(S));
 const tmLines=x=>x.m?x.m:[[x.w,x.t]];
-function chatOk(x){if(S.chatUsed.includes(x.id))return false;if(!tmLines(x).every(l=>here(l[0])))return false;return !x.when||safe(()=>x.when(S))}
+// tier: ข้อความที่ขึ้นเฉพาะเมื่อ K.chat.tier(S) เท่ากับค่านี้ (คนร้ายพิมพ์เปลี่ยนไปตามความคืบหน้าของคุณ)
+function chatOk(x){if(S.chatUsed.includes(x.id))return false;if(x.tier!=null&&!(K.chat.tier&&safe(()=>K.chat.tier(S)===x.tier)))return false;if(!tmLines(x).every(l=>here(l[0])))return false;return !x.when||safe(()=>x.when(S))}
 const txt=t=>typeof t==='function'?t(S):t;
 function clock(){S.chat.mm=(S.chat.mm||0)+1+(rnd()*7|0);const m=40+S.chat.mm,h=20+Math.floor(m/60);return h+':'+String(m%60).padStart(2,'0')}
 function openChat(){const Q=K.chat;if(!Q){enter(K.night[S.day],'sleep');return}
   S.chat={d:S.day,ms:[],mm:0,q:null,qa:null,dm:null,da:null};
   const pool=shuffle(Q.lines.filter(chatOk)).sort((a,b)=>(b.pri||0)-(a.pri||0)),want=3+(rnd()*3|0);let n=0;
-  for(const x of pool){const L=tmLines(x);if(n>=want)break;if(n+L.length>5&&n>=3)continue;if(n+L.length>5)continue;
-    S.chatUsed.push(x.id);L.forEach(l=>S.chat.ms.push([l[0],txt(l[1]),clock()]));n+=L.length}
+  let tn=0;// ข้อความของคนร้ายตามระดับ คืนละไม่เกินหนึ่ง ไม่ให้พูดบ่อยกว่าคนอื่นจนเป็นหลักฐานในตัว
+  for(const x of pool){const L=tmLines(x);if(n>=want)break;if(n+L.length>5&&n>=3)continue;if(n+L.length>5)continue;if(x.tell&&tn++)continue;
+    S.chatUsed.push(x.id);L.forEach(l=>S.chat.ms.push(x.read?['read',l[0],clock()]:[l[0],txt(l[1]),clock()]));n+=L.length;
+    if(x.tell&&x.tier)S.tells.push({d:S.day,w:x.w||L[0][0],t:x.tier})}
+  // ข้อความที่ถูกยกเลิก: คืนละไม่เกินหนึ่ง ขึ้นเมื่อเงื่อนไขผ่าน ถามต่อได้วันรุ่งขึ้น
+  const dl=(Q.del||[]).find(x=>!S.del[x.id]&&here(x.w)&&(!x.when||safe(()=>x.when(S))));if(dl){S.del[dl.id]={d:S.day};S.chat.ms.push(['del',dl.w,clock(),dl.id])}
   const qs=shuffle((Q.quarrels||[]).filter(chatOk));if(qs.length&&rnd()<.75){S.chat.q=qs[0].id;S.chatUsed.push(qs[0].id);S.chat.qt=qs[0].m.map(()=>clock())}
   const dm=arcDM();if(dm){S.chat.dm=dm;S.chat.dt=clock();S.arc[dm]={...(S.arc[dm]||{b:0}),m:1,d:S.day};arcBook(dm)}
+  const pv=pmPick();if(pv){S.chat.pv=pv.id;S.chat.pvm=pv.m.map(txt);S.pmUsed.push(pv.id)}
   S.phase='chat';SFX.play('ring')}
+// ---------- แชตส่วนตัว: K.chat.pm=[{id, w, pri?, kind, when?(S), m:[text...], opts:[{l, r:[text,fx]|S=>[...], s?, later?, off?}]}] ----------
+// คืนที่มีแชตส่วนตัวมาจากเมล็ดของเซฟด้วยตัวสุ่มแยก (ไม่กินตัวสุ่มของแชตกลุ่ม) PMN คืนจากคืนที่ 2 ถึงคืนก่อนวันสุดท้าย คืนที่ไม่มีใครเข้าเงื่อนไขก็เงียบ
+// ?norand=1 ไม่มีแชตส่วนตัว ยกเว้นใส่ ?pm=all (ทุกคืน ใช้ในการทดสอบ)
+const PMN=4,PMALL=QS.get('pm')==='all';
+const hrng=s=>()=>{let t=(s=(s+0x6D2B79F5)>>>0);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+function pmNights(){const Q=K.chat;if(!Q||!Q.pm)return [];const a=[];for(let d=2;d<K.days;d++)a.push(d);if(PMALL)return a;if(NORAND)return [];
+  const r=hrng((S.seed^0x51ED27)>>>0);for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,PMN).sort((x,y)=>x-y)}
+const pmOf=id=>(((K.chat||{}).pm)||[]).find(x=>x.id===id);
+const pmOk=x=>!S.pmUsed.includes(x.id)&&here(x.w)&&(!x.when||safe(()=>x.when(S)));
+function pmPick(){if(!pmNights().includes(S.day))return null;const c=K.chat.pm.filter(x=>pmOk(x)&&x.w!==(S.chat&&S.chat.dm));if(!c.length)return null;
+  const top=Math.max(...c.map(x=>x.pri||0)),t=c.filter(x=>(x.pri||0)===top),r=hrng((S.seed+S.day*7919)>>>0);return t[r()*t.length|0]}
+const pmTm=i=>'22:'+String(4+i*3).padStart(2,'0');
+function pmAns(i){const c=S.chat;if(!c||!c.pvOpen||c.pa)return;const x=pmOf(c.pv),o=x&&x.opts[i];if(!o||(o.off&&o.off(S)))return;
+  const r=typeof o.r==='function'?o.r(S):o.r,d=apply(r[1]||{}),n=c.pvm.length;
+  if(o.later)S.due.push({day:Math.min(K.days,S.day+o.later.d),t:o.later.t,text:o.later.text,fx:o.later.fx});
+  S.hist['p_'+x.id]=i;c.pa={i,ms:[['me',o.l,pmTm(n)],[x.w,r[0],pmTm(n+1)]],delta:d};SFX.play((r[1]||{}).trust<0?'bad':'talk');save();render()}
+function pmHead(w){const p=who(w),KK=BK||K;return `<div class="chathead pmhead">${p.img?`<img src="${p.img}" alt="" width="34" height="34">`:`<i class="ini">${p.ini}</i>`}<div><b>${p.name}</b><span>แชตส่วนตัว${KK.P[w]?' · '+KK.P[w].room:''}</span></div></div>`}
+function renderPM(){const c=S.chat,x=pmOf(c.pv);
+  let h=`<div class="chat pm">`+pmHead(x.w)+`<div class="msgs">`+c.pvm.map((t,i)=>bubble([x.w,t,pmTm(i)])).join('');let ask='';
+  if(c.pa)h+=c.pa.ms.map(m=>bubble(m)).join('')+`<p class="delta chatd">${c.pa.delta||'ไม่เปลี่ยนค่าใด'}</p>`;
+  else ask=`<h3>ตอบ${who(x.w).name} (ไม่ใช้ช่วงเวลา)</h3><div class="btns">`+x.opts.map((o,i)=>{const off=o.off&&o.off(S);return `<button class="act" data-a="pmans" data-i="${i}" ${off?'disabled':''}>${o.l}<small class="fx">${choiceLbl({},o)}</small></button>`}).join('')+`</div>`;
+  return h+`</div></div>`+ask+(c.pa?`<div class="btns"><button class="act primary" data-a="chatdone">ปิดโทรศัพท์ เข้านอน</button></div>`:'')}
+// ---------- ข้อความที่ถูกยกเลิก: K.chat.del=[{id, w, when?(S), t, q, trust, clue?:[...], ok, okc?, bad?, fx?, alt?:{by:'cam'|w, when?(S), text}}] ----------
+// วันรุ่งขึ้นถามคนนั้นได้ (ไม่ใช้ช่วงเวลา): ถามตรงๆ เมื่อความไว้ใจถึง trust หรือยื่นหลักฐานที่อยู่ใน clue ยื่นผิดชิ้นเขาไม่พูดเรื่องนี้อีก
+// alt: ถ้าติดกล้องหน้าหอไว้ (by:'cam') หรือมีคนแคปหน้าจอไว้ (by:ชื่อคน ที่ when ผ่าน) เช้าวันรุ่งขึ้นได้รู้เอง
+const delOf=id=>(((K.chat||{}).del)||[]).find(x=>x.id===id);
+function delFor(w){return (((K.chat||{}).del)||[]).find(x=>{const s=S.del[x.id];return x.w===w&&s&&s.d===S.day-1&&!s.r&&!s.no})}
+const DELBAD=-2;
+function delAsk(w){const x=delFor(w);if(!x||S.phase!=='play')return;S.scene=P[w].scene;modal={del:x.id};render()}
+function delDone(x,via,text){const s=S.del[x.id];s.r=via;const d=apply(x.fx||{});S.today.del=x.id;SFX.play('paper');
+  S.last={title:'ข้อความที่'+who(x.w).name+'ยกเลิก',text,delta:d};S.tab='dorm';modal=null;sheet=null;save();render()}
+function delTalk(){const x=modal&&modal.del&&delOf(modal.del);if(!x||!delFor(x.w)||S.trust<x.trust)return;delDone(x,'talk',x.ok+' “'+x.t+'”')}
+function delShow(c){const x=modal&&modal.del&&delOf(modal.del);if(!x||!delFor(x.w)||!has(c))return;
+  if((x.clue||[]).includes(c))return delDone(x,'clue','คุณยื่น “'+C[c].t+'” ให้ดู '+(x.okc||x.ok)+' “'+x.t+'”');
+  S.del[x.id].no=1;const d=apply({trust:DELBAD});SFX.play('bad');S.last={title:'ข้อความที่'+who(x.w).name+'ยกเลิก',text:'คุณยื่น “'+C[c].t+'” ให้ดู '+(x.bad||who(x.w).name+'มองมันแล้วหัวเราะแห้งๆ “ไม่เกี่ยวกันเลย พิมพ์ผิดกลุ่มเฉยๆ” แล้วไม่พูดเรื่องนี้อีก'),delta:d};S.tab='dorm';modal=null;sheet=null;save();render()}
+function delLbl(x){return fxLbl(x.fx)||'ไม่เปลี่ยนค่าใด'}
+// ตอนจบ: บอกคืนที่คนร้ายพิมพ์ไม่เหมือนเดิม เฉพาะเมื่อตอนจบเปิดเผยตัวคนนั้นแล้ว (ตอนจบดีเปิดทั้งสองคน ชี้ถูกคนเปิดคนที่ถูกชี้)
+function tellNight(e){const t=K.truth;if(!t||!(S.tells||[]).length||!e)return 0;const a=S.acc,rv=K.good.includes(e.id)?[t.boss,t.hand]:a&&a===t.boss?[t.boss]:a&&a===t.hand?[t.hand]:[];
+  const ts=S.tells.filter(x=>rv.includes(x.w));if(!ts.length)return 0;return (ts.find(x=>x.t===2)||ts[0]).d}
 const qOf=id=>((K.chat||{}).quarrels||[]).find(q=>q.id===id);
 function qWhy(k){if(k==='mediate'&&S.money<200)return 'เงินไม่พอ';if(k==='ignore'&&S.ign>=IGN)return 'ทำเป็นไม่เห็นมา '+IGN+' ครั้งแล้ว ทุกคนรู้ทัน';if(k==='stir'&&!K.hint)return '-';return ''}
 function gossip(t){const G=(K.chat||{}).gossip||{},a=t?(G[t.kind]||(t.kind==='talk'?['ไปถาม{name}ดูสิ ช่วงนี้ทำตัวแปลกๆ เหมือนมีเรื่องไม่อยากพูด']:['เมื่อคืนมีคนเห็นไฟฉายแถว{name} ใครไปทำอะไรตรงนั้น'])):(G.none||['ไม่มีใครรู้อะไรเพิ่ม ทุกคนพิมพ์แค่ว่า “ง่วงแล้ว”']);
@@ -225,11 +276,15 @@ function qAns(k){const q=qOf(S.chat&&S.chat.q);if(!q||S.chat.qa||qWhy(k))return;
     ms.push([sp,gossip(t),clock()])}
   S.chat.qa={k,ms,delta:apply(fx)};S.hist['q_'+q.id]=k;SFX.play(fx.trust<0?'bad':'talk');save();render()}
 function chatDone(){const c=S.chat;if(!c)return;const q=qOf(c.q);if(q&&!c.qa)return;if(c.dm&&!c.da&&arcBeat(c.dm,1))return;
+  if(c.pv&&!pmOf(c.pv))c.pv=null;if(c.pv&&!c.pvOpen){c.pvOpen=1;SFX.play('ring');save();render();return}if(c.pv&&!c.pa)return;
+  if(c.pv){const x=pmOf(c.pv);S.pmLog.push({d:c.d,w:x.w,ms:[...c.pvm.map((t,i)=>[x.w,t,pmTm(i)]),...c.pa.ms]})}
   const log={d:c.d,ms:c.ms.slice()};if(q){log.ms.push(['sys','มีเรื่องถึงเจ้าของหอ'],...q.m.map((l,i)=>[l[0],l[1],(c.qt||[])[i]||'']),...c.qa.ms)}
   if(c.da)log.ms.push(['sys','ข้อความส่วนตัวจาก'+who(c.dm).name],[c.dm,txt(K.arcs[c.dm].beats[0].say),c.dt||''],...c.da.ms);S.chatLog.push(log);S.chat=null;if(K.night[S.day])enter(K.night[S.day],'sleep');else S.phase='sleep';save();render()}
-function bubble(m,dark){if(m[0]==='me')return `<div class="msg me"><p>${m[1]}</p><time>${m[2]||''}</time></div>`;if(m[0]==='sys')return `<div class="msg sys">${m[1]}</div>`;
+function bubble(m,dark){if(m[0]==='del'){const s=!BK&&S.del&&S.del[m[3]],x=s&&s.r&&delOf(m[3]),t=m[4]||(x&&x.t);return `<div class="msg sys del">${who(m[1]).name} ยกเลิกข้อความ${m[2]?' · '+m[2]:''}${t?`<em>ที่จริงพิมพ์ว่า “${t}”</em>`:''}</div>`}
+  if(m[0]==='read')return `<div class="msg sys read">${who(m[1]).name} อ่านแล้ว ไม่ได้ตอบ</div>`;
+  if(m[0]==='me')return `<div class="msg me"><p>${m[1]}</p><time>${m[2]||''}</time></div>`;if(m[0]==='sys')return `<div class="msg sys">${m[1]}</div>`;
   const p=who(m[0]);return `<div class="msg">${p.img?`<img src="${p.img}" alt="" width="32" height="32">`:`<i class="ini">${p.ini}</i>`}<div><b>${p.name}</b><p>${m[1]}</p></div><time>${m[2]||''}</time></div>`}
-function renderChat(){const c=S.chat,Q=K.chat,q=qOf(c.q);let h=`<div class="chat"><div class="chathead"><b>${Q.group||'ไลน์กลุ่มหอ'}</b><span>วันที่ ${c.d} · ${c.ms.length+(q?q.m.length:0)} ข้อความใหม่</span></div><div class="msgs">`+c.ms.map(m=>bubble(m)).join('');
+function renderChat(){const c=S.chat,Q=K.chat,q=qOf(c.q);if(c.pv&&!pmOf(c.pv))c.pv=null;if(c.pvOpen&&c.pv)return renderPM();let h=`<div class="chat"><div class="chathead"><b>${Q.group||'ไลน์กลุ่มหอ'}</b><span>วันที่ ${c.d} · ${c.ms.length+(q?q.m.length:0)} ข้อความใหม่</span></div><div class="msgs">`+c.ms.map(m=>bubble(m)).join('');
   let ask='';
   if(q){h+=bubble(['sys','มีเรื่องถึงเจ้าของหอ'])+q.m.map((l,i)=>bubble([l[0],l[1],(c.qt||[])[i]||''])).join('');
     if(c.qa)h+=c.qa.ms.map(m=>bubble(m)).join('')+`<p class="delta chatd">${c.qa.delta||'ไม่เปลี่ยนค่าใด'}</p>`;
@@ -240,7 +295,7 @@ function renderChat(){const c=S.chat,Q=K.chat,q=qOf(c.q);let h=`<div class="chat
     else ask+=`<h3>ตอบ${who(c.dm).name} (ไม่ใช้ช่วงเวลา)</h3><div class="btns">`+b.opts.map((o,i)=>`<button class="act" data-a="dmans" data-i="${i}">${o.l}<small class="fx">${arcOptLbl(o)}</small></button>`).join('')+`</div>`}
   h+=`</div></div>`;
   const done=(!q||c.qa)&&(!c.dm||c.da);
-  return h+ask+(done?`<div class="btns"><button class="act primary" data-a="chatdone">ปิดโทรศัพท์ เข้านอน</button></div>`:'')}
+  return h+ask+(done?`<div class="btns"><button class="act primary" data-a="chatdone">${c.pv?'มีข้อความส่วนตัวจาก'+who(pmOf(c.pv).w).name+'<small>เปิดอ่าน · ไม่ใช้ช่วงเวลา</small>':'ปิดโทรศัพท์ เข้านอน'}</button></div>`:'')}
 // ---------- เรื่องส่วนตัวของผู้เช่า: K.arcs={w:{t, beats:[{when?(S), say, opts:[{l, r:[text,fx], go:'next'|'fail'|'wait'}]}], reward:{kind,n?,text}, win, fail, idle}} ----------
 // บีตแรกมาเป็นข้อความส่วนตัวในไลน์ตอนค่ำ (ไม่ใช้ช่วง) บีตต่อไปกดที่แถวของคนนั้นในแท็บผู้คน (ไม่ใช้ช่วงเวลาเช่นกัน) วันละหนึ่งบีตต่อคน
 const ARCK={calm:'ความไว้ใจไม่ลดตอนค่ำเพราะคดียังไม่คลี่',stand:'ยืนข้างคุณตอนเผชิญหน้า เกณฑ์ความไว้ใจลดลง 5',bail:'ออกบิลให้หนึ่งครั้ง',tip:'บอกทางให้หนึ่งครั้ง',rent:'ค่าเช่าเข้าเพิ่มคืนละ 150',fix:'สภาพหอทรุดคืนละ 1 แทน 4'};
@@ -293,7 +348,10 @@ function slotRows(e){const s=S.sub;if(!s||!CO())return '';const good=K.good.incl
   return `<div class="slots">`+SK.map((k,i)=>`<div class="sl ${sc.m[i]?'ok':'no'}"><i>${sc.m[i]?'ถูก':'ผิด'}</i><span><b>${LBL[k]}</b> ${slotText(k,s[k])}${!sc.m[i]&&good?`<em>ที่จริง: ${slotText(k,sc.t[k])}</em>`:''}</span></div>`).join('')+`<p class="delta">สรุปถูก ${sc.n} จาก 4 ช่อง${good||sc.n===4?'':' · ช่องที่ผิดต้องหาเอาเองในรอบหน้า'}</p></div>`}
 function finish(e){SFX.play(K.good.includes(e.id)?'win':'lose');S.end=e;S.phase='end';S.node=null;ends(e.id);
   if(e.id==='goat'&&e.who){const g=LS.get(SAVE+'_goats',[]);if(!g.includes(e.who)){g.push(e.who);LS.set(SAVE+'_goats',g)}}
-  logDay();memSave();achCheck(e);save();render()}
+  logDay();memSave();chatKeep();achCheck(e);save();render()}
+// เก็บไลน์ของรอบที่จบแล้วไว้ให้สมุดคดีเปิดอ่านซ้ำ ข้อความที่ถูกยกเลิกเก็บคำที่รู้แล้วไปด้วย
+function chatKeep(){if(!K.chat||!S.chatLog.length)return;const bake=l=>({...l,ms:l.ms.map(m=>m[0]==='del'?[m[0],m[1],m[2],m[3],(S.del[m[3]]&&S.del[m[3]].r&&delOf(m[3])||{}).t||'']:m)});
+  LS.set(SAVE+'_lastchat',{log:S.chatLog.map(bake),pm:S.pmLog,end:S.end&&S.end.id})}
 function grade(){const sc=S.trust+S.cond+Math.max(-20,Math.min(40,S.money/150));return sc>=150?'หอในฝันของซอยนี้':sc>=105?'หอที่พออยู่ได้':'หอที่ใกล้ร้าง'}
 // ---------- ความสำเร็จ: เก็บใน dormcase_ach = {id: caseId} ----------
 const ACH=[
@@ -405,7 +463,8 @@ const DON=()=>window.DONATE&&window.DONATE.qr?window.DONATE:null;
 const donBtn=()=>DON()?`<button class="act" data-a="sheet" data-s="donate">เลี้ยงกาแฟคนทำเกม<small>เปิดคิวอาร์โค้ด</small></button>`:'';
 // ---------- render ----------
 function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`+camCard(l)}
-function camCard(l){return l&&l.cam?`<div class="card dark cam"><h2>กล้องหน้าหอ เมื่อคืน</h2><p>${l.cam.text}</p>${l.cam.delta?`<p class="delta">${l.cam.delta}</p>`:''}</div>`:''}
+function camCard(l){return (l&&l.cam?`<div class="card dark cam"><h2>กล้องหน้าหอ เมื่อคืน</h2><p>${l.cam.text}</p>${l.cam.delta?`<p class="delta">${l.cam.delta}</p>`:''}</div>`:'')+
+  ((l&&l.dl)||[]).map(x=>`<div class="card dark cam"><h2>${x.by==='cam'?'กล้องหน้าหอเห็นจอโทรศัพท์':'ภาพหน้าจอจาก'+who(x.by).name}</h2><p>${x.text}</p>${x.delta?`<p class="delta">${x.delta}</p>`:''}</div>`).join('')}
 function face(w,size){return `<img src="img/${w}.png" alt="${P[w].name}" width="${size}" height="${size}">`}
 function isNight(){if(S.phase==='node'&&S.node){const n=NODE(S.node)(S);if(n.night)return true;if(S.after==='play')return false}
   return ['intro','dusk','chat','sleep','accuse','end'].includes(S.phase)||S.slot===2}
@@ -429,8 +488,12 @@ function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.classNa
       Object.keys(P).filter(w=>threatWhy(w)!==null).map(w=>{const why=threatWhy(w);return `<button class="act" data-a="threat" data-w="${w}" ${why?'disabled':''}>${P[w].name} · ${P[w].room}<small>${why||(S.pw.threat[w]?'เคยขู่แล้ว':'บังคับให้เล่าเรื่องที่ยังเก็บไว้')}</small></button>`}).join('')}
   else if(sheet.kind==='cam'){h='ติดกล้องวงจรปิดหน้าหอ';
     body=`<p class="risk">ครั้งเดียว · −${CAMCOST.toLocaleString()} บาท · ใช้หนึ่งช่วง · ผู้เช่าไม่ชอบถูกถ่าย ความไว้ใจ −5 · ทุกเช้าจะได้ดูภาพของเมื่อคืน · เหตุการณ์กลางดึกทำให้ถูกจับตาน้อยลง 2</p><button class="act primary" data-a="camok">ติดกล้อง</button>`}
-  else if(sheet.kind==='chatlog'){h='อ่านย้อนหลัง · '+(K.chat.group||'ไลน์กลุ่มหอ');
-    body=S.chatLog.slice().reverse().map(l=>`<div class="chat log"><div class="chathead"><b>คืนวันที่ ${l.d}</b></div><div class="msgs">${l.ms.map(m=>bubble(m)).join('')}</div></div>`).join('')}
+  else if(sheet.kind==='chatlog'||sheet.kind==='oldlog'){const old=sheet.kind==='oldlog',KK=old?CASES[sheet.id]:K,L=old?LS.get(KK.save+'_lastchat',{}):{log:S.chatLog,pm:S.pmLog};BK=old?KK:null;
+    h=(old?'รอบล่าสุด · ':'อ่านย้อนหลัง · ')+(KK.chat.group||'ไลน์กลุ่มหอ');
+    body=(L.log||[]).slice().reverse().map(l=>`<div class="chat log"><div class="chathead"><b>คืนวันที่ ${l.d}</b></div><div class="msgs">${l.ms.map(m=>bubble(m)).join('')}</div></div>`).join('')+
+     ((L.pm||[]).length?`<h3>แชตส่วนตัว (${L.pm.length})</h3>`+L.pm.slice().reverse().map(l=>`<div class="chat log pm">${pmHead(l.w).replace('แชตส่วนตัว','คืนวันที่ '+l.d)}<div class="msgs">${l.ms.map(m=>bubble(m)).join('')}</div></div>`).join(''):'');BK=null}
+  else if(sheet.kind==='delclue'){h='ยื่นหลักฐานให้ดู';const x=modal&&modal.del&&delOf(modal.del);
+    body=`<p class="empty">เลือกหลักฐานที่ทำให้${x?P[x.w].name:''}ต้องยอมบอกว่าพิมพ์อะไร ถ้าไม่เกี่ยว เขาจะไม่พูดเรื่องนี้อีก</p>`+S.clues.map(c=>`<button class="act" data-a="delopt" data-c="${c}">${C[c].t}<small>${KN[C[c].k]}</small></button>`).join('')}
   else if(sheet.kind==='port')body=portBody(),h='ย้ายเครื่อง / สำรองเซฟ';
   else if(sheet.kind==='donate'){h='เลี้ยงกาแฟคนทำเกม';const D=window.DONATE||{};body=`<div class="donate"><img src="${D.qr}" alt="คิวอาร์โค้ดสำหรับเลี้ยงกาแฟ" width="220" height="220"><p>${D.note||'ขอบคุณที่เล่นมาถึงตรงนี้ ทุกแก้วช่วยให้มีคดีต่อไป'}</p></div>`}
   el.className='on';el.innerHTML=`<div class="sheetbg" data-a="close"></div><div class="sheetbox" role="dialog" aria-label="${h}"><div class="sheethead"><h3>${h}</h3><button class="x" data-a="close">ปิด</button></div><div class="btns">${body}</div></div>`}
@@ -464,12 +527,16 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
   else if(S.phase==='sleep')m=card(S.last,'',1)+`<div class="btns"><button class="act primary" data-a="sleep">รอให้เช้า</button></div>`;
   else if(S.phase==='end'){const e=S.end,E=K.ENDS[e.id],found=ends();
     const txt=e.id==='goat'?K.GOAT[e.who]+K.goatTail:E[1],good=K.good.includes(e.id),nxt=ORDER[ORDER.indexOf(K.id)+1];
-    const epi=(K.epi?K.epi(S,e):'')+ruleLine()+arcLines(),V=verdict(e);
+    const epi=(K.epi?K.epi(S,e):'')+ruleLine()+arcLines(),V=verdict(e),tn=tellNight(e);
     m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><div class="verdict ${V[0]}"><b>ผลการชี้ตัว: ${V[1]}</b><span>${V[2]}</span>${slotRows(e)}</div><p>${txt}${epi}</p>
      <p class="delta">หอของคุณ: ${grade()} · หลักฐาน ${S.clues.length}/${TOTAL} · ตอนจบที่เจอแล้ว ${found.length}/${Object.keys(K.ENDS).length}</p></div>
+     ${tn?`<p class="tellhint">ลองย้อนอ่านไลน์กลุ่มคืนวันที่ ${tn} ตอนนั้นมีคนพิมพ์ไม่เหมือนเดิมแล้ว</p>`:''}
      ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:good?'':`<p class="empty">${K.hintEnd}</p>`}
      ${good&&nxt?`<div class="btns" style="margin-bottom:8px"><button class="act primary" data-a="season" data-id="${nxt}">เล่น${CASES[nxt].season}: ${CASES[nxt].title}</button></div>`:''}
-     <div class="btns"><button class="act" data-a="share">ภาพสรุปไปแชร์</button><button class="act" data-a="copy">คัดลอกผลไปแชร์</button><button class="act" data-a="book">สมุดคดี</button><button class="act ${good&&nxt?'':'primary'}" data-a="restart">เล่นอีกรอบ</button>${donBtn()}</div><div class="toast" id="toast"></div>`}
+     <div class="btns"><button class="act" data-a="share">ภาพสรุปไปแชร์</button><button class="act" data-a="copy">คัดลอกผลไปแชร์</button><button class="act" data-a="book">สมุดคดี</button>${S.chatLog.length?`<button class="act" data-a="sheet" data-s="chatlog">อ่านไลน์กลุ่มย้อนหลัง<small>${S.chatLog.length} คืน${S.pmLog.length?' · แชตส่วนตัว '+S.pmLog.length:''}</small></button>`:''}<button class="act ${good&&nxt?'':'primary'}" data-a="restart">เล่นอีกรอบ</button>${donBtn()}</div><div class="toast" id="toast"></div>`}
+  else if(modal&&modal.del){const x=delOf(modal.del),w=x.w,lo=S.trust<x.trust;
+    m=`<div class="talk">${face(w,96)}<div class="card" style="flex:1;margin:0"><span class="stampmark">ข้อความที่ลบ</span><h2>${P[w].name}</h2><p>คุณถามว่า “เมื่อคืนพิมพ์อะไรในกลุ่มแล้วลบ” ${x.q}</p></div></div>
+    <h3>คุณจะถามต่ออย่างไร (ไม่ใช้ช่วงเวลา)</h3><div class="btns"><button class="act" data-a="deltalk" ${lo?'disabled':''}>ถามตรงๆ ว่าพิมพ์อะไร<small class="fx">${lo?'ต้องไว้ใจ '+x.trust+' ขึ้นไป · ตอนนี้ '+S.trust:delLbl(x)}</small></button>${(x.clue||[]).length?`<button class="act" data-a="sheet" data-s="delclue" ${S.clues.length?'':'disabled'}>ยื่นหลักฐานให้ดู<small class="fx">${S.clues.length?'ถูกชิ้น: '+delLbl(x)+' · ผิดชิ้น: ไว้ใจ '+sgn(DELBAD)+' และเขาไม่พูดเรื่องนี้อีก':'ยังไม่มีหลักฐาน'}</small></button>`:''}<button class="act" data-a="back">ไว้ก่อน<small class="fx">ไม่ใช้ช่วงเวลา · ถามได้ถึงสิ้นวันนี้</small></button></div>`}
   else if(modal&&modal.arc){const w=modal.arc,x=arcBeat(w);
     m=x?`<div class="talk">${face(w,96)}<div class="card" style="flex:1;margin:0"><span class="stampmark">เรื่องส่วนตัว</span><h2>${P[w].name}</h2><p>${txt(x.bt.say)}</p></div></div>
     <h3>คุณจะพูดอย่างไร (ไม่ใช้ช่วงเวลา)</h3><div class="btns">${x.bt.opts.map((o,i)=>`<button class="act" data-a="arcopt" data-i="${i}">${o.l}<small class="fx">${arcOptLbl(o)}</small></button>`).join('')}<button class="act" data-a="back">ยังไม่ใช่ตอนนี้<small class="fx">ไม่ใช้ช่วงเวลา</small></button></div>`:''}
@@ -494,7 +561,7 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
     const row=w=>{const p=P[w];if(p.show&&!p.show(S))return'';const st=stage(w),done=!st;let why='';
       if(done)why='เล่าหมดแล้ว';else if(p.avail&&!p.avail(S))why=p.lock(S);else if(st.until&&S.day>st.until)why=st.gone;else if(!anyOf(st.need))why='ยังไม่มีเรื่องจะถามเพิ่ม';else if(st.cond&&!st.cond(S))why=st.lock;else if(S.trust<25&&gated(w))why='ไม่ยอมคุยด้วย';
       const hw=K.hint&&K.hint.who===w?hintWhy():null;
-      return `<div class="person">${face(w,72)}<div class="info"><b>${p.name} · ${p.room}</b><span>${p.role}</span><span style="color:var(--lamp)">${why}${S.pw.threat[w]?(why?' · ':'')+'ถูกคุณขู่ ไม่ยอมคุยดีๆ':''}</span>${hw!==null?`<span>${K.hint.label||'เปิดไพ่'} ${hintCost().toLocaleString()} บาท · วันละครั้ง${hw&&hw!=='-'?' · '+hw:''}</span>`:''}</div><div style="display:grid;gap:6px"><button data-a="talk" data-w="${w}" ${why||!play?'disabled':''}>${p.phone?'โทร':'คุย'}</button>${hw!==null?`<button data-a="hint" ${hw?'disabled':''}>ดูดวง</button>`:''}${arcBeat(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="arc" data-w="${w}" ${play?'':'disabled'}>เรื่องส่วนตัว</button>`:''}</div></div>`};
+      return `<div class="person">${face(w,72)}<div class="info"><b>${p.name} · ${p.room}</b><span>${p.role}</span><span style="color:var(--lamp)">${why}${S.pw.threat[w]?(why?' · ':'')+'ถูกคุณขู่ ไม่ยอมคุยดีๆ':''}</span>${hw!==null?`<span>${K.hint.label||'เปิดไพ่'} ${hintCost().toLocaleString()} บาท · วันละครั้ง${hw&&hw!=='-'?' · '+hw:''}</span>`:''}</div><div style="display:grid;gap:6px"><button data-a="talk" data-w="${w}" ${why||!play?'disabled':''}>${p.phone?'โทร':'คุย'}</button>${hw!==null?`<button data-a="hint" ${hw?'disabled':''}>ดูดวง</button>`:''}${arcBeat(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="arc" data-w="${w}" ${play?'':'disabled'}>เรื่องส่วนตัว</button>`:''}${delFor(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="delq" data-w="${w}" ${play?'':'disabled'}>ถามเรื่องที่ลบ</button>`:''}</div></div>`};
     const ks=Object.keys(P);
     m=(S.trust<25?`<div class="card"><h2>ไม่มีใครอยากคุยด้วย</h2><p>ความไว้ใจต่ำกว่า 25 ผู้เช่าปิดประตูใส่คุณ ถ้าตกถึง 10 ตอนสิ้นวัน ป้าจะให้คุณออก ลองทำกับข้าวเลี้ยงผู้เช่าหรือซ่อมแซมหอ</p></div>`:'')+
       `<h3>ผู้ต้องสงสัย</h3>`+ks.filter(w=>P[w].kind==='s').map(row).join('')+`<h3>พยาน</h3>`+ks.filter(w=>P[w].kind==='w').map(row).join('')}
@@ -510,7 +577,7 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
     fresh_clues=[]}
   $('main').innerHTML=m;fitChat();renderSheet();paint();SFX.ambient({night:ng,heat:S.heat,open:(K.open||['ext','park','shop']).includes(S.scene),on:inGame,tense:S.phase==='node'&&ng});
 }
-const STILL=new Set(['slot','opt','close','sheet','lie','mute','forget','qans','dmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
+const STILL=new Set(['slot','opt','close','sheet','lie','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
 document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled)return;const d=b.dataset;SFX.unlock();
   if(d.a==='mute'){b.textContent=SFX.toggle()?'เสียง: ปิด':'เสียง: เปิด';return}
   SFX.play('click');
@@ -539,7 +606,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
    case'slot':sheet={kind:'slot',k:d.k};render();break;
    case'opt':S.concl[sheet.k]=d.v;sheet=null;save();render();break;
    case'close':sheet=null;render();break;
-   case'sheet':sheet={kind:d.s};render();break;
+   case'sheet':sheet={kind:d.s,id:d.id};render();break;
+   case'pmans':pmAns(+d.i);break;case'delq':delAsk(d.w);break;case'deltalk':delTalk();break;case'delopt':delShow(d.c);break;
    case'snoop':snoop(d.w);break;case'threat':threaten(d.w);break;case'camok':cam();break;
    case'review':review();break;case'submit':submit();break;
    case'ins':inspect(d.id);break;case'hint':hint();break;case'mg':manage(d.k);break;case'acc':accuse(d.w);break;
@@ -558,7 +626,7 @@ function revive(s){const f=fresh(),o=Object.assign(f,s);o.talk={...f.talk,...(s.
   o.concl={...fresh().concl,...(s.concl||{})};const pw=s.pw||{};o.pw={...fresh().pw,...pw,threat:{...(pw.threat||{})}};o.used={...fresh().used,...(s.used||{})};
   o.broke=Array.isArray(s.broke)?s.broke.slice():[];o.dlog=Array.isArray(s.dlog)?s.dlog:[];
   o.clues=(s.clues||[]).filter(c=>C[c]);if(o.node&&!NODE(o.node)){o.node=null;o.phase='play'}
-  o.today={...newToday(),...(s.today||{})};['hist','gentle','arc','arcR'].forEach(k=>o[k]={...(s[k]||{})});['chatLog','chatUsed','evUsed','due'].forEach(k=>o[k]=Array.isArray(s[k])?s[k].slice():[]);
+  o.today={...newToday(),...(s.today||{})};['hist','gentle','arc','arcR'].forEach(k=>o[k]={...(s[k]||{})});['chatLog','chatUsed','evUsed','due','pmUsed','pmLog','tells'].forEach(k=>o[k]=Array.isArray(s[k])?s[k].slice():[]);o.del={...(s.del||{})};
   if(s.seed==null){seeded(o)}if(o.phase==='chat'&&!o.chat)o.phase='dusk';return o}
 function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=revive(s)}catch(e){}}
 function renderMenu(){$('chip').textContent='เลือกซีซัน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
@@ -573,10 +641,11 @@ function renderBook(){$('chip').textContent='สมุดคดี';$('pips').in
   $('main').innerHTML=`<div class="btns" style="margin-bottom:10px"><button class="act" data-a="bookback" style="justify-content:center">กลับ</button></div>`+
    ORDER.map(id=>{const c=CASES[id],f=endsOf(c.save),gs=LS.get(c.save+'_goats',[]),hints=c.endHints||{};
     return `<h3>${c.season} · ${c.title} · ตอนจบ ${f.length}/${Object.keys(c.ENDS).length}</h3><div class="ends">`+Object.keys(c.ENDS).map(k=>`<div class="endc ${f.includes(k)?'on':''}"><b>${f.includes(k)?c.ENDS[k][0]:'???'}</b><span>${f.includes(k)?(c.good.includes(k)?'ตอนจบดี':k==='goat'?'ชี้ผิดตัวแล้ว '+gs.filter(w=>c.GOAT[w]).length+' จาก '+Object.keys(c.GOAT).length+' คน':'เจอแล้ว'):(hints[k]||'ยังไม่เคยเจอ')}</span></div>`).join('')+`</div>`+
-     ((c.ach||[]).length?`<div class="achs">${c.ach.map(a=>ach({...a,key:c.id+'_'+a.id})).join('')}</div>`:'')+arcBookRows(c)}).join('')+
+     ((c.ach||[]).length?`<div class="achs">${c.ach.map(a=>ach({...a,key:c.id+'_'+a.id})).join('')}</div>`:'')+arcBookRows(c)+
+     (c.chat&&LS.get(c.save+'_lastchat',null)?`<div class="btns" style="margin-top:8px"><button class="act" data-a="sheet" data-s="oldlog" data-id="${id}">อ่านไลน์กลุ่มรอบล่าสุด<small>รอบที่จบไปแล้ว · อ่านซ้ำหาสิ่งที่พลาด</small></button></div>`:'')}).join('')+
    `<h3>ความสำเร็จ ${ACH.filter(a=>got[a.id]).length}/${ACH.length}</h3><div class="achs">${ACH.map(a=>ach({...a,key:a.id})).join('')}</div>`;paint()}
 function start(d){try{if(d&&d.v===2&&d._case){load(d._case);S=revive(d);delete S._case}else restore()}catch(e){}render()}
-window.__game={get S(){return S},render:()=>render(),node:id=>NODE(id)&&NODE(id)(S),evIds:()=>Object.keys(RN),hintTarget:()=>K.hint?hintTarget():null,score:c=>CO()?score(c||S.concl):null,lies:allLies,mem,shareCard,achAll,ACH};
+window.__game={get S(){return S},pmNights,pmPick,pmOf,delOf,delFor,tellNight,tier:()=>K.chat&&K.chat.tier?K.chat.tier(S):null,render:()=>render(),node:id=>NODE(id)&&NODE(id)(S),evIds:()=>Object.keys(RN),hintTarget:()=>K.hint?hintTarget():null,score:c=>CO()?score(c||S.concl):null,lies:allLies,mem,shareCard,achAll,ACH};
 $('mute').textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';
 window.claude?.hot?.snapshot?.(()=>({...S,_case:K.id}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
