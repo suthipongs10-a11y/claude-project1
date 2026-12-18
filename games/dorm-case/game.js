@@ -1,0 +1,131 @@
+// เอนจินเกม: อ่านเนื้อหาจาก window.CASE (ไฟล์คดี) ซีซันใหม่ = ไฟล์คดีใหม่
+(function(){
+const K=window.CASE,{P,C,T,PLACES,N}=K,SLOTS=['เช้า','บ่าย','ค่ำ'],SAVE='dormcase2',TOTAL=Object.keys(C).length;
+const KN={obj:'วัตถุพยาน',doc:'เอกสาร',say:'คำให้การ'};
+const fresh=()=>({v:2,day:1,slot:0,...K.start,clues:[],talk:Object.fromEntries(Object.keys(P).map(k=>[k,0])),place:{},flags:{},tab:'dorm',phase:'intro',last:null,end:null,node:null,after:null,scene:'ext',seen:0});
+let S=fresh(),modal=null,fresh_clues=[];
+const $=id=>document.getElementById(id),clamp=v=>Math.max(0,Math.min(100,v));
+const has=c=>S.clues.includes(c),anyOf=a=>!a||a.some(has);
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function ends(add){let a=[];try{a=JSON.parse(localStorage.getItem(SAVE+'_ends')||'[]');if(add&&!a.includes(add)){a.push(add);localStorage.setItem(SAVE+'_ends',JSON.stringify(a))}}catch(e){}return a}
+function apply(e){e=e||{};let out=[];const sg=n=>(n>0?'+':'')+n;
+  if(e.money){S.money+=e.money;out.push('เงิน '+sg(e.money))}
+  if(e.trust){S.trust=clamp(S.trust+e.trust);out.push('ความไว้ใจ '+sg(e.trust))}
+  if(e.cond){S.cond=clamp(S.cond+e.cond);out.push('สภาพหอ '+sg(e.cond))}
+  if(e.heat){S.heat=clamp(S.heat+e.heat);out.push('ถูกจับตา '+sg(e.heat));if(e.heat>=8)shake()}
+  [].concat(e.clue||[]).forEach(c=>{if(!has(c)){S.clues.push(c);fresh_clues.push(c);out.push('ได้'+KN[C[c].k]+': '+C[c].t);if(C[c].boss){S.heat=clamp(S.heat+6);out.push('ถูกจับตา +6')}}});
+  if(e.flag){const [k,v]=e.flag.split(':');S.flags[k]=v||1}
+  if(e.lose){const n=S.heat>=50?2:S.heat>=20?1:0,lost=S.clues.filter(c=>C[c].carry).slice(0,n);
+    if(lost.length){S.clues=S.clues.filter(c=>!lost.includes(c));S.flags.lostNames=lost.map(c=>'“'+C[c].t+'”').join(' และ ')}}
+  return out.join(' · ')}
+function shake(){const el=$('scene');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+function stage(w){const a=T[w];let i=S.talk[w];while(a[i]&&a[i].lock===''&&a[i].cond&&!a[i].cond(S))i=++S.talk[w];return a[i]}
+function enter(id,after){S.node=id;S.after=after;S.phase='node';const n=N[id](S);if(n.bg)S.scene=n.bg}
+function spend(title,text,delta){S.last={title,text,delta};S.slot++;modal=null;
+  if(S.slot>=3){if(S.day<K.days)S.phase='dusk';else{S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:'ป้ารอคำตอบอยู่ปลายสาย คุณต้องชี้ตัวเดี๋ยวนี้',delta:''}}}
+  save();render()}
+function nextDay(){let inc=600,notes=['ค่าเช่ารายวันเข้า +600'];
+  if(S.cond<40){inc-=400;notes.push('หอทรุดโทรม เสียค่าซ่อมจุกจิก −400')}
+  if(S.day>=3){S.trust=clamp(S.trust-3);notes.push('คดียังไม่คลี่ ผู้เช่าเริ่มกังวล ความไว้ใจ −3')}
+  S.money+=inc;if(S.money<0){S.trust=clamp(S.trust-8);notes.push('ค้างค่าไฟ ความไว้ใจ −8')}
+  S.day++;S.slot=0;S.scene='ext';S.last={title:'คืนผ่านไป',text:'',delta:notes.join(' · ')};
+  const m=K.morning[S.day];if(m)enter(m,'play');else S.phase='play';save();render()}
+function pick(i){const n=N[S.node](S),c=n.choices[i];let r=typeof c.r==='function'?c.r(S):c.r;const d=apply(r[1]),nx=r[2];
+  S.last={title:n.title,text:r[0],delta:d};
+  if(nx&&nx.end)return finish({id:nx.end});
+  if(nx==='back'||S.after==='accuse'){S.phase='accuse';S.tab='file'}
+  else if(S.after==='sleep')S.phase='sleep';else{S.phase='play';S.scene='ext'}
+  S.node=null;save();render()}
+function talk(w){const st=stage(w);S.scene=P[w].scene;modal={who:w,st};render()}
+function answer(k){const {who,st}=modal,c=st[k],fx={...c[2]};if(k==='p')fx.heat=(fx.heat||0)+2;const d=apply(fx);
+  if(!fx.stay)S.talk[who]++;spend((P[who].phone?'โทรหา':'คุยกับ')+P[who].name,c[1],d)}
+function stepOf(pl){const n=S.place[pl.id]||0,st=pl.steps[n];if(!st)return null;return Array.isArray(st)?{r:st}:st}
+function inspect(id){const pl=PLACES.find(p=>p.id===id),st=stepOf(pl);S.place[id]=(S.place[id]||0)+1;S.scene=pl.scene;spend('ตรวจ'+pl.name,st.r[1],apply({clue:st.r[0]}))}
+function manage(k){S.scene='ext';
+  if(k==='fix')spend('ซ่อมแซมหอ','คุณเปลี่ยนหลอดไฟทางเดิน อุดรอยรั่วบนดาดฟ้า และทาสีราวบันไดใหม่',apply({money:-800,cond:12,trust:4}));
+  else if(k==='rent')spend('ตามเก็บค่าเช่าค้าง','คุณเคาะประตูทีละห้อง ได้เงินมาบ้าง แต่ไม่มีใครยิ้มให้',apply({money:1500,trust:-6}));
+  else spend('ทำตัวเงียบๆ หนึ่งช่วง','คุณกวาดลานหอ รดต้นไม้ ทักทายผู้เช่า ไม่ถามอะไรใครเลย สายตาที่จ้องมาจากรถเก๋งขาวค่อยๆ เลิกสนใจ',apply({heat:-12,trust:2}))}
+function accuse(w){const r=K.accuse(S,w);if(r.node){enter(r.node,'accuse');save();render()}else finish({id:r.end,who:r.who})}
+function finish(e){S.end=e;S.phase='end';S.node=null;ends(e.id);save();render()}
+function grade(){const sc=S.trust+S.cond+Math.max(-20,Math.min(40,S.money/150));return sc>=150?'หอในฝันของซอยนี้':sc>=105?'หอที่พออยู่ได้':'หอที่ใกล้ร้าง'}
+// ---------- render ----------
+function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`}
+function face(w,size){return `<img src="img/${w}.png" alt="${P[w].name}" width="${size}" height="${size}">`}
+function isNight(){if(S.phase==='node'&&S.node){const n=N[S.node](S);if(n.night)return true;if(S.after==='play')return false}
+  return ['intro','dusk','sleep','accuse','end'].includes(S.phase)||S.slot===2}
+function render(){
+  const inGame=!['intro','end'].includes(S.phase),ng=isNight();
+  $('chip').textContent=S.phase==='intro'?'คืนก่อนวันแรก':S.phase==='end'?'ปิดคดี':`วันที่ ${S.day}/${K.days} · ${S.phase==='node'&&S.after==='play'?'เช้า':['dusk','sleep','accuse'].includes(S.phase)||(S.phase==='node'&&ng)?'ดึก':SLOTS[Math.min(S.slot,2)]}`;
+  $('pips').innerHTML=inGame?[0,1,2].map(i=>`<i class="${i<S.slot?'used':''}"></i>`).join(''):'';
+  $('stats').innerHTML=`<div class="stat"><span>เงิน</span><b>${S.money.toLocaleString()}</b></div>
+   <div class="stat"><span>ความไว้ใจ</span><b>${S.trust}</b><div class="bar ${S.trust<25?'low':''}"><i style="width:${S.trust}%"></i></div></div>
+   <div class="stat"><span>สภาพหอ</span><b>${S.cond}</b><div class="bar ${S.cond<40?'low':''}"><i style="width:${S.cond}%"></i></div></div>
+   <div class="stat"><span>ถูกจับตา</span><b>${S.heat}</b><div class="bar heat ${S.heat>=50?'hot':''}"><i style="width:${S.heat}%"></i></div></div>`;
+  const tabs=(S.phase==='play'||S.phase==='accuse')&&!modal;
+  $('nav').style.display=tabs?'':'none';
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));
+  if(S.tab==='file'&&tabs)S.seen=S.clues.length;
+  $('nbadge').innerHTML=S.clues.length>S.seen?`<span class="badge">${S.clues.length-S.seen}</span>`:'';
+  const play=S.phase==='play';let m='';
+  if(S.phase==='intro')m=`<div class="card"><span class="stampmark">ลับ</span><h2>${K.intro[0]}</h2>${K.intro.slice(1).map(p=>`<p>${p}</p>`).join('')}</div><div class="btns"><button class="act primary" data-a="start">รับกุญแจหอ</button></div>`;
+  else if(S.phase==='node'){const n=N[S.node](S);
+    m=(S.after==='play'&&S.last&&S.last.title==='คืนผ่านไป'?`<p class="delta" style="color:var(--dim);margin:0 0 8px">${S.last.delta}</p>`:'')+
+     (n.who?`<div class="talk">${face(n.who,96)}<div class="card ${n.night?'dark':''}" style="flex:1;margin:0"><span class="stampmark">${n.stamp||''}</span><h2>${n.title}</h2><p>${n.text}</p></div></div>`:card({title:n.title,text:n.text},n.stamp,n.night))+
+     `<div class="btns">${n.choices.map((c,i)=>{const off=c.off&&c.off(S);return `<button class="act" data-a="pick" data-i="${i}" ${off?'disabled':''}>${c.l}${off||c.s?`<small>${off||c.s}</small>`:''}</button>`}).join('')}</div>`}
+  else if(S.phase==='dusk')m=card(S.last)+`<div class="btns"><button class="act primary" data-a="dusk">ปิดไฟออฟฟิศ กลับห้อง</button></div>`;
+  else if(S.phase==='sleep')m=card(S.last,'',1)+`<div class="btns"><button class="act primary" data-a="sleep">รอให้เช้า</button></div>`;
+  else if(S.phase==='end'){const e=S.end,E=K.ENDS[e.id],found=ends();
+    const txt=e.id==='goat'?K.GOAT[e.who]+' ส่วนคนที่อยู่เบื้องหลังจริงๆ ยังแวะมาหอทุกค่ำ':E[1];
+    const epi=(e.id==='best'||e.id==='quiet')?(has('chomConf')?' ลุงชมให้การเป็นพยานปากสำคัญ ป้าไม่เอาเรื่องแก และให้ผ่อนคืนเดือนละสองพัน':' ส่วนลุงชมถูกดำเนินคดีในฐานะผู้ร่วมมือ เพราะไม่มีใครเคยได้ฟังเรื่องจากปากแก'):'';
+    m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><p>${txt}${epi}</p>
+     <p class="delta">หอของคุณ: ${grade()} · หลักฐาน ${S.clues.length}/${TOTAL} · ตอนจบที่เจอแล้ว ${found.length}/${Object.keys(K.ENDS).length}</p></div>
+     ${(e.id==='best'||e.id==='quiet')?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:`<p class="empty">ยังมีตอนจบที่ดีกว่านี้ ลองดูว่าเงินไปอยู่กับใคร</p>`}
+     <div class="btns"><button class="act" data-a="copy">คัดลอกผลไปแชร์</button><button class="act primary" data-a="restart">เล่นอีกรอบ</button></div><div class="toast" id="toast"></div>`}
+  else if(modal){const {who,st}=modal;m=`<div class="talk">${face(who,96)}<div class="card" style="flex:1;margin:0"><h2>${P[who].name}</h2><p>${st.say}</p></div></div>
+    <h3>คุณจะพูดอย่างไร</h3><div class="btns">${st.g?`<button class="act" data-a="ans" data-k="g">${st.g[0]}<small>ถามดี</small></button>`:''}${st.p?`<button class="act" data-a="ans" data-k="p">${st.p[0]}<small>กดดัน · ถูกจับตา +2</small></button>`:''}<button class="act" data-a="back">ยังไม่คุยตอนนี้</button></div>`}
+  else if(S.tab==='dorm'){
+    m=card(S.last)+`<h3>ตรวจสถานที่ (ใช้หนึ่งช่วงเวลา)</h3><div class="btns">`+PLACES.map(p=>{const n=S.place[p.id]||0,st=stepOf(p),done=!st,gone=st&&st.gone&&st.gone(S),lock=!anyOf(p.need)||(st&&!anyOf(st.need));
+      return `<button class="act" data-a="ins" data-id="${p.id}" ${done||gone||lock||!play?'disabled':''}>${p.name}<small>${done?'ตรวจครบแล้ว':gone?gone:!anyOf(p.need)?p.hint:lock?st.hint:n?'ดูให้ละเอียดขึ้น':''}</small></button>`}).join('')+`</div>
+     <h3>ดูแลหอ (ใช้หนึ่งช่วงเวลา)</h3><div class="btns">
+     <button class="act" data-a="mg" data-k="fix" ${S.money<800||!play?'disabled':''}>ซ่อมแซมหอ<small>−800 · สภาพหอ +12</small></button>
+     <button class="act" data-a="mg" data-k="rent" ${!play?'disabled':''}>ตามเก็บค่าเช่าค้าง<small>+1,500 · ความไว้ใจ −6</small></button>
+     <button class="act" data-a="mg" data-k="low" ${!play||S.heat<10?'disabled':''}>ทำตัวเงียบๆ หนึ่งช่วง<small>ถูกจับตา −12</small></button></div>`}
+  else if(S.tab==='people'){
+    const row=w=>{const p=P[w];if(p.show&&!p.show(S))return'';const st=stage(w),done=!st;let why='';
+      if(done)why='เล่าหมดแล้ว';else if(p.avail&&!p.avail(S))why=p.lock(S);else if(st.until&&S.day>st.until)why=st.gone;else if(!anyOf(st.need))why='ยังไม่มีเรื่องจะถามเพิ่ม';else if(st.cond&&!st.cond(S))why=st.lock;else if(S.trust<25&&p.kind==='s'&&w!=='wit'&&w!=='hong')why='ไม่ยอมคุยด้วย';
+      return `<div class="person">${face(w,72)}<div class="info"><b>${p.name} · ${p.room}</b><span>${p.role}</span><span style="color:var(--lamp)">${why}</span></div><button data-a="talk" data-w="${w}" ${why||!play?'disabled':''}>${p.phone?'โทร':'คุย'}</button></div>`};
+    const ks=Object.keys(P);
+    m=(S.trust<25?`<div class="card"><h2>ไม่มีใครอยากคุยด้วย</h2><p>ความไว้ใจต่ำกว่า 25 ผู้เช่าปิดประตูใส่คุณ ลองซ่อมแซมหอก่อน</p></div>`:'')+
+      `<h3>ผู้ต้องสงสัย</h3>`+ks.filter(w=>P[w].kind==='s').map(row).join('')+`<h3>พยาน</h3>`+ks.filter(w=>P[w].kind==='w').map(row).join('')}
+  else if(S.tab==='file'){
+    const can=S.day>=4||S.phase==='accuse';
+    const grp=k=>{const a=S.clues.filter(c=>C[c].k===k);return a.length?`<h3>${KN[k]} (${a.length})</h3>`+a.map(c=>`<div class="clue ${C[c].boss?'boss':C[c].hand?'hand':''} ${fresh_clues.includes(c)?'new':''}"><b>${C[c].t}</b>${C[c].d}</div>`).join(''):''};
+    m=(S.phase==='accuse'?card(S.last,'คืนสุดท้าย',1):'')+`<div class="tagrow"><span>หลักฐาน ${S.clues.length}/${TOTAL}</span><span><i style="background:var(--lamp)"></i>ชี้ตัวคนลงมือ ${K.cnt(S,'hand')}</span><span><i style="background:var(--stamp)"></i>ชี้ไปไกลกว่านั้น ${K.cnt(S,'boss')}</span></div>`+
+     (S.clues.length?grp('obj')+grp('doc')+grp('say'):`<p class="empty">ยังไม่มีหลักฐาน เริ่มจากห้องสำนักงานที่เงินหาย</p>`)+
+     `<h3>ชี้ตัว</h3>`+(can?`<p class="empty">เลือกคนที่คุณจะบอกป้าว่าต้องรับผิดชอบเรื่องนี้ ต้องมีหลักฐานแถบสีอย่างน้อย 4 ชิ้นจึงจะยันอยู่</p><div class="btns">${K.suspects.filter(w=>!P[w].show||P[w].show(S)).map(w=>`<button class="act danger" data-a="acc" data-w="${w}">${P[w].name} · ${P[w].room}</button>`).join('')}</div>`:`<p class="empty">ชี้ตัวได้ตั้งแต่วันที่ 4 เป็นต้นไป</p>`);
+    fresh_clues=[]}
+  $('main').innerHTML=m;paint();
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(d.tab){S.tab=d.tab;modal=null;if(d.tab==='dorm'&&S.phase==='play')S.scene=S.scene||'ext';render();return}
+  switch(d.a){
+   case'start':S.phase='play';S.last={title:'วันแรกที่หอจันทร์แรม',text:'ตึกสามชั้น ผู้เช่าสี่ห้อง ยามหนึ่งคน และตู้เซฟที่ว่างเปล่า เลือกสิ่งที่จะทำจากแถบด้านล่าง',delta:''};save();render();break;
+   case'pick':pick(+d.i);break;
+   case'dusk':enter(K.night[S.day],'sleep');save();render();break;
+   case'sleep':nextDay();break;
+   case'talk':talk(d.w);break;case'ans':answer(d.k);break;case'back':modal=null;render();break;
+   case'ins':inspect(d.id);break;case'mg':manage(d.k);break;case'acc':accuse(d.w);break;
+   case'restart':S=fresh();modal=null;save();render();break;
+   case'copy':{const t=`${K.title} ${K.season}: ฉันได้ตอนจบ “${K.ENDS[S.end.id][0]}” หอของฉันคือ${grade()} เก็บหลักฐานได้ ${S.clues.length}/${TOTAL}`;
+     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('toast').textContent='คัดลอกแล้ว',()=>$('toast').textContent=t);break}
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+const g=$('cv').getContext('2d');let tick=0;
+function paint(){window.drawScene(g,S.phase==='intro'||S.phase==='end'?'ext':S.scene,tick,isNight(),S.slot)}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{tick++;paint()},110);
+function start(d){try{const s=(d&&d.v===2)?d:JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=Object.assign(fresh(),s)}catch(e){}render()}
+window.__game={get S(){return S}};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+})();

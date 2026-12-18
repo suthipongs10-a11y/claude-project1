@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>คดีหอจันทร์แรม</title>
-<meta name="claude:search" content="เกมสืบสวนผสมบริหารหอพักภาษาไทย เล่นจบใน 10 นาที ผู้เล่นเป็นผู้ดูแลหอคนใหม่ มีเวลา 5 วัน วันละ 3 ช่วง เพื่อคุยกับผู้เช่า ตรวจสถานที่ ดูแลหอ แล้วชี้ตัวคนที่เอาเงินค่าเช่าไปจากตู้เซฟ ภาพพิกเซลอาร์ตโทนกลางคืน มีหลายตอนจบ Thai detective dorm management text sim.">
+<meta name="claude:search" content="เกมสืบสวนผสมบริหารหอพักภาษาไทย เล่นจบใน 20 ถึง 30 นาที ผู้เล่นเป็นผู้ดูแลหอคนใหม่ มีเวลา 7 วัน วันละ 3 ช่วง เพื่อคุยกับผู้เช่า ตรวจสถานที่ ดูแลหอ แล้วชี้ตัวคนที่เอาเงินค่าเช่าไปจากตู้เซฟ ภาพพิกเซลอาร์ตโทนกลางคืน มีหลายตอนจบ Thai detective dorm management text sim.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chonburi&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Thai+Looped:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -30,12 +30,12 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 .pips{position:absolute;right:8px;top:8px;display:flex;gap:5px}
 .pips i{width:12px;height:12px;border:2px solid var(--lamp);background:var(--lamp);display:block}
 .pips i.used{background:transparent;opacity:.5}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-width:0}
 .stat span{display:block;font-size:12px;color:var(--dim)}
-.stat b{font-family:var(--mono);font-weight:500;font-size:17px;font-variant-numeric:tabular-nums}
+.stat b{font-family:var(--mono);font-weight:500;font-size:15px;font-variant-numeric:tabular-nums}
 .bar{height:4px;background:#0a1319;margin-top:4px}.bar i{display:block;height:100%;background:var(--moss)}
-.bar.low i{background:var(--stamp)}
+.bar.low i{background:var(--stamp)}.bar.heat i{background:var(--lamp)}.bar.heat.hot i{background:var(--stamp)}
 .card{background:var(--paper);color:var(--ink);border-radius:4px;padding:14px 16px;margin-bottom:10px;position:relative}
 .card h2{font-family:var(--display);font-weight:400;font-size:18px;margin:0 0 6px;color:var(--stamp)}
 .card p{margin:0 0 8px}.card p:last-child{margin-bottom:0}
@@ -60,10 +60,15 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 .talk{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
 .talk img{width:96px;height:96px}
 .clue{background:var(--paper);color:var(--ink);padding:8px 12px;border-left:5px solid var(--stamp);margin-bottom:6px;border-radius:2px;font-size:15px}
-.clue b{display:block}.clue.key{border-left-color:var(--lamp)}
+.clue{border-left-color:#9a917c}.clue b{display:block}.clue.hand{border-left-color:var(--lamp)}.clue.boss{border-left-color:var(--stamp)}.clue.new{animation:pop .5s}@keyframes pop{from{transform:translateX(-8px);opacity:.3}}
+.tagrow{display:flex;gap:12px;font-size:12.5px;color:var(--dim);flex-wrap:wrap}.tagrow i{display:inline-block;width:10px;height:10px;margin-right:5px}
+.scene.shake{animation:shake .45s}@keyframes shake{20%{transform:translate(-3px,1px)}40%{transform:translate(3px,-1px)}60%{transform:translate(-2px,0)}80%{transform:translate(2px,1px)}}
+.card.dark{background:#0a1016;color:var(--paper);border:1px solid var(--stamp)}.card.dark h2{color:var(--lamp)}.card.dark .delta{color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.scene.shake,.clue.new{animation:none}}
 .empty{color:var(--dim);font-size:14px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#0a1319;border-top:2px solid var(--lamp)}
 nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.badge{font-family:var(--mono);font-size:11px;background:var(--stamp);color:#fff;border-radius:8px;padding:0 6px;margin-left:4px}
 nav button{background:none;border:0;color:var(--dim);padding:14px 4px 16px;font-size:15px}
 nav button[aria-current=true]{color:var(--lamp);font-weight:600;box-shadow:inset 0 3px 0 var(--lamp)}
 .stampmark{position:absolute;right:12px;top:10px;border:3px solid var(--stamp);color:var(--stamp);font-family:var(--display);padding:0 8px;transform:rotate(8deg);font-size:14px;opacity:.85}
@@ -73,266 +78,17 @@ nav button[aria-current=true]{color:var(--lamp);font-weight:600;box-shadow:inset
 </head>
 <body>
 <div id="app">
-  <header><h1>คดีหอจันทร์แรม</h1><small>ห้าวันก่อนป้าแจ้งความ</small></header>
-  <div class="scene"><canvas id="cv" width="160" height="96" aria-label="ภาพหอพักจันทร์แรม"></canvas>
+  <header><h1>คดีหอจันทร์แรม</h1><small>ซีซัน 1 · เจ็ดวันก่อนป้าแจ้งความ</small></header>
+  <div class="scene" id="scene"><canvas id="cv" width="160" height="96" aria-label="ภาพฉากในเกม"></canvas>
     <div class="chip" id="chip"></div><div class="pips" id="pips"></div></div>
   <div class="stats" id="stats"></div>
   <main id="main"></main>
 </div>
 <nav id="nav"><div>
-  <button data-tab="dorm">หอพัก</button><button data-tab="people">ผู้ต้องสงสัย</button><button data-tab="file">แฟ้มคดี</button>
+  <button data-tab="dorm">หอพัก</button><button data-tab="people">ผู้คน</button><button data-tab="file">แฟ้มคดี<span id="nbadge"></span></button>
 </div></nav>
-<script>
-const SLOTS=['เช้า','บ่าย','ค่ำ'], DAYS=5;
-const P={
- mint:{name:'มิ้นท์',room:'ห้อง 201',role:'นักศึกษาพยาบาล ค้างค่าเช่าสองเดือน'},
- ton:{name:'ต้น',room:'ห้อง 202',role:'สตรีมเมอร์ นอนเช้าทุกวัน'},
- sri:{name:'ป้าศรี',room:'ห้อง 301',role:'แม่ค้าข้าวแกง ถือพวงกุญแจสำรอง'},
- keng:{name:'คุณเก่ง',room:'ห้อง 302',role:'เซลส์ มีข่าวว่าติดหนี้บอล'},
- chom:{name:'ลุงชม',room:'ป้อมยาม',role:'ยามกะดึก อยู่กับหอมายี่สิบปี'}
-};
-const CLUES={
- safe:{t:'ตู้เซฟไม่มีรอยงัด',d:'ตัวล็อกสมบูรณ์ คนที่เปิดรู้รหัส'},
- code:{t:'รหัสเซฟจดไว้หลังปฏิทิน',d:'ป้าจดรหัสไว้ในออฟฟิศ ใครเข้าออฟฟิศได้ก็เห็นได้'},
- cctv:{t:'กล้องวงจรปิดดับ 02:10–02:40',d:'ภาพหายไปสามสิบนาทีพอดี ก่อนและหลังไม่มีใครเดินผ่านหน้าออฟฟิศ'},
- breaker:{t:'เบรกเกอร์ชั้นหนึ่งถูกสับด้วยมือ',d:'ห้องไฟล็อกจากด้านนอก คนที่เข้าได้ต้องมีกุญแจ: ลุงชม หรือพวงสำรองของป้าศรี',key:1},
- mud:{t:'รอยบูทยางเปื้อนโคลนหน้าออฟฟิศ',d:'ฝนตกตอนตีสอง รอยเดินมาจากทางห้องปั๊มน้ำหลังตึก'},
- mintAlibi:{t:'บัตรลงเวรของมิ้นท์',d:'อยู่เวรดึกที่โรงพยาบาล 20:00–08:00 มีลายเซ็นหัวหน้าเวร'},
- kengAlibi:{t:'ใบเสร็จร้านดูบอลของคุณเก่ง',d:'เปิดโต๊ะ 01:50 เช็กบิล 03:10 ห่างจากหอสิบกิโล'},
- tonClip:{t:'คลิปไลฟ์ย้อนหลังของต้น',d:'02:10 ไฟในห้องดับ กล้องจับภาพนอกหน้าต่าง: คนใส่เสื้อกันฝนสีเหลืองเดินจากห้องปั๊มน้ำไปทางออฟฟิศ',key:1},
- sriKeys:{t:'พวงกุญแจสำรองถูกยืมไป',d:'ป้าศรีบอกว่าคืนนั้นลุงชมมายืมพวงสำรอง อ้างว่าจะซ่อมปั๊มน้ำ แล้วเอามาคืนตอนเช้า',key:1},
- pump:{t:'ปั๊มน้ำไม่ได้เสีย',d:'สมุดซ่อมไม่มีบันทึกคืนนั้น ฝุ่นบนฝาปั๊มไม่ถูกแตะมาหลายเดือน',key:1},
- raincoat:{t:'เสื้อกันฝนเหลืองในป้อมยาม',d:'แขวนหลังประตู ยังชื้นและมีคราบโคลนที่ชาย',key:1},
- bill:{t:'ค่าผ่าตัดหลานลุงชม 41,500 บาท',d:'ครบกำหนดเช้าวันหลังเงินหาย และจ่ายเป็นเงินสดครบทั้งก้อน เงินในเซฟหายไป 42,000',key:1}
-};
-const KEY=Object.keys(CLUES).filter(k=>CLUES[k].key);
-// บทสนทนา: แต่ละขั้นมีทางเลือก g(ถามดี) / p(กดดัน)
-const TALK={
- mint:[
-  {say:'“หนูค้างค่าเช่าจริงค่ะ แต่หนูไม่ได้เอาเงินไปนะคะ”',
-   g:['ถามว่าคืนนั้นอยู่ที่ไหน','“หนูอยู่เวรดึกที่โรงพยาบาลค่ะ กลับมาก็เช้าแล้ว” เธอดูโล่งใจที่มีคนถามดีๆ',{trust:3}],
-   p:['“ค้างสองเดือน ใครก็สงสัย”','เธอน้ำตาคลอ “หนูอยู่เวรค่ะ…” แล้วปิดประตูเบาๆ',{trust:-5}]},
-  {say:'“มีอะไรอีกไหมคะ หนูต้องอ่านหนังสือสอบ”',
-   g:['ขอดูบัตรลงเวร','เธอยื่นบัตรให้ดู มีลายเซ็นหัวหน้าเวรครบ',{trust:2,clue:'mintAlibi'}],
-   p:['“เอาหลักฐานมาดูเดี๋ยวนี้”','“ไปถามโรงพยาบาลเองสิคะ” เธอไม่ยอมให้ดู',{trust:-4,stay:1}]},
-  {say:'“ตอนหนูกลับมาเช้า เห็นบูทยางของลุงชมตากอยู่ เปื้อนโคลนเต็มเลยค่ะ ทั้งที่ลุงบอกว่านั่งป้อมทั้งคืน”',
-   g:['ขอบคุณที่บอก','คุณจดเรื่องรองเท้าบูทลงสมุด',{trust:2,clue:'mud'}]}
- ],
- ton:[
-  {say:'“ผมไลฟ์ถึงตีสามครับพี่ ไม่ได้ออกจากห้องเลย”',
-   g:['ถามเรื่องไลฟ์คืนนั้น','“ตีสองสิบไฟดับแป๊บนึง คนดูแซวกันใหญ่ เดี๋ยวผมหาคลิปย้อนหลังให้”',{trust:3}],
-   p:['“นอนดึกทุกคืน น่าสงสัยนะ”','“โห พี่ กล่าวหากันเลยเหรอ” เขาใส่หูฟังกลับ',{trust:-5}]},
-  {say:'“คลิปยังอยู่ในเครื่องครับ”',
-   g:['ขอดูคลิปด้วยกัน','เขาเลื่อนไปที่ 02:10 ไฟดับ แล้วมีเงาคนใส่เสื้อกันฝนสีเหลืองเดินผ่านนอกหน้าต่าง',{trust:2,clue:'tonClip'}],
-   p:['“ส่งคลิปมาเลย”','เขาโยนมือถือให้ดูอย่างไม่เต็มใจ ภาพชัดพอ: เสื้อกันฝนสีเหลือง',{trust:-3,clue:'tonClip'}]},
-  {say:'“คนในคลิปเดินไม่รีบเลยพี่ เหมือนคนรู้ทางดี”',g:['พยักหน้า','ไม่มีอะไรเพิ่มจากต้นแล้ว',{}]}
- ],
- sri:[
-  {say:'“ป้าอยู่ที่นี่สิบสองปี ถือกุญแจแทนเจ้าของมาตลอด จะมาสงสัยป้าเหรอ”',
-   g:['ขอคำแนะนำในฐานะคนเก่าแก่','“พูดจาแบบนี้ป้าก็อยากช่วย คืนนั้นกุญแจไม่ได้อยู่กับป้าหรอก”',{trust:4}],
-   p:['“ป้าถือกุญแจ ป้าก็เข้าได้”','“ปากแบบนี้ดูแลหอไม่รอดหรอกหนู” ป้าหันไปคนแกงต่อ',{trust:-6}]},
-  {say:'“จะถามอะไรก็ถามมา ป้ายุ่ง”',
-   g:['ถามว่าคืนนั้นกุญแจอยู่กับใคร','“ลุงชมมายืมตอนสี่ทุ่ม บอกจะซ่อมปั๊มน้ำ เอามาคืนตอนป้าตั้งร้านเช้า”',{trust:2,clue:'sriKeys'}],
-   p:['“บอกมาว่าใครเอากุญแจไป”','“ป้าไม่คุยกับคนไม่มีมารยาท”',{trust:-3,stay:1}]},
-  {say:'“ลุงชมแกเป็นคนดีนะ ช่วงนี้แกเครียดเรื่องหลานเข้าโรงพยาบาล”',g:['รับฟัง','ป้าตักแกงใส่ถุงให้คุณหนึ่งถุง',{trust:1}]}
- ],
- keng:[
-  {say:'“ผมรีบครับ มีอะไรว่ามา”',
-   g:['ถามสารทุกข์','“งานขายช่วงนี้เงียบครับ ก็แค่นั้น” เขาเลี่ยงสายตา',{trust:2}],
-   p:['“ได้ข่าวว่าติดหนี้บอล”','“ใครบอก! …โอเค ผมติดจริง แต่ผมไม่ได้ขโมย”',{trust:-3}]},
-  {say:'“ผมไม่อยากพูดเรื่องคืนนั้น”',
-   g:['ขอร้องให้เล่า','“ไว้วันหลังนะครับ” เขาเดินหนี',{trust:1,stay:1}],
-   p:['“ไม่มีพยาน คุณคือผู้ต้องสงสัยอันดับหนึ่ง”','เขาควักใบเสร็จยับๆ ออกมา “ผมอยู่ร้านดูบอลถึงตีสาม พอใจหรือยัง”',{trust:-2,clue:'kengAlibi'}]},
-  {say:'“ผมยืมเงินป้าศรีไปโปะหนี้แล้ว อย่าบอกใครนะครับ”',g:['รับปาก','เขาถอนใจโล่งอก',{trust:2}]}
- ],
- chom:[
-  {say:'“ลุงนั่งป้อมทั้งคืนครับ ไม่เห็นใครเข้าออกเลย”',
-   g:['ขอบคุณที่ดูแลหอ','“ลุงอยู่กับคุณป้ามายี่สิบปี หอนี้ก็เหมือนบ้านลุง” มือแกสั่นนิดหน่อยตอนรินน้ำ',{trust:3}],
-   p:['“ไม่เห็นใคร แล้วเงินหายได้ยังไง”','“ลุง…อาจเผลอหลับไปแป๊บหนึ่ง” แกไม่สบตา',{trust:-2}]},
-  {need:['sriKeys','tonClip'],say:'“มีอะไรให้ลุงช่วยครับ”',
-   g:['ถามถึงหลานที่ป่วย','“ผ่าตัดไปแล้วครับ สี่หมื่นกว่า…ลุงหามาได้ทันพอดี” แกเงียบไปนาน',{trust:1,clue:'bill'}],
-   p:['“คืนนั้นลุงยืมกุญแจไปทำอะไร”','“ซ่อมปั๊มน้ำครับ” แกตอบเร็วเกินไป เหงื่อซึมที่ขมับ',{trust:-2}]},
-  {say:'“หลานลุงออกจากโรงพยาบาลพรุ่งนี้แล้วครับ”',g:['ถามเรื่องค่าผ่าตัด','“สี่หมื่นหนึ่งพันห้า จ่ายสดครับ” แกก้มหน้า',{clue:'bill'}]}
- ]
-};
-const PLACES=[
- {id:'office',name:'ห้องสำนักงาน',steps:[['safe','ตู้เซฟปิดสนิท ไม่มีรอยงัดสักรอย'],['code','คุณพลิกปฏิทินบนผนัง ด้านหลังมีตัวเลขหกหลักลายมือป้า']]},
- {id:'cctv',name:'เครื่องบันทึกกล้อง',steps:[['cctv','คุณกรอภาพคืนเกิดเหตุ จอมืดไปสามสิบนาทีเต็ม']]},
- {id:'breaker',name:'ห้องไฟชั้นหนึ่ง',need:['cctv'],hint:'ต้องรู้ก่อนว่าไฟดับ',steps:[['breaker','คันโยกเบรกเกอร์มีรอยนิ้วมือบนฝุ่น มีคนสับลงแล้วยกขึ้น']]},
- {id:'walk',name:'ทางเดินหน้าออฟฟิศ',steps:[['mud','ที่ขอบพื้นปูนมีรอยโคลนแห้งรูปพื้นรองเท้าบูท']]},
- {id:'pump',name:'ห้องปั๊มน้ำ',need:['sriKeys','tonClip'],hint:'ยังไม่มีเหตุให้ไปดู',steps:[['pump','ปั๊มเดินปกติ สมุดซ่อมหน้าสุดท้ายลงวันที่เมื่อสี่เดือนก่อน']]},
- {id:'booth',name:'ป้อมยาม (ตอนลุงชมไปซื้อข้าว)',need:['tonClip'],hint:'ยังไม่รู้ว่าต้องหาอะไร',steps:[['raincoat','หลังประตูป้อมมีเสื้อกันฝนสีเหลืองแขวนอยู่ จับดูยังชื้น']]}
-];
-const EVENTS={
- 2:{t:'น้ำไม่ไหลทั้งตึก',d:'หกโมงเช้า ผู้เช่ามายืนเคาะประตูออฟฟิศกันเป็นแถว',c:[
-   ['เรียกช่างด่วน','ช่างมาในชั่วโมงเดียว ทุกคนได้อาบน้ำไปทำงานทัน',{money:-1200,cond:8,trust:6}],
-   ['ซ่อมเองกับลุงชม','ลุงชมไขวาล์วอยู่ห้านาทีน้ำก็มา “ปั๊มตัวนี้ไม่เคยเสียเลยครับ ปีกว่าแล้ว”',{cond:3,trust:2}],
-   ['บอกให้รอถึงเย็น','เสียงบ่นดังไปถึงซอยข้างๆ',{trust:-8}]]},
- 3:{t:'เสียงดังตอนตีสอง',d:'มิ้นท์มาฟ้องว่าต้นไลฟ์เสียงดังจนเธอนอนไม่ได้',c:[
-   ['ซื้อแผ่นซับเสียงให้ห้องต้น','ทั้งคู่พอใจ ต้นถึงกับพูดชมหอในไลฟ์',{money:-600,trust:6,cond:3}],
-   ['เรียกต้นมาตักเตือน','ต้นรับปากแบบขอไปที มิ้นท์ยังไม่ค่อยเชื่อ',{trust:1}],
-   ['ไม่ยุ่ง เรื่องของผู้เช่า','มิ้นท์เดินจากไปเงียบๆ',{trust:-5}]]},
- 4:{t:'มีคนมาขอดูห้องว่าง',d:'เขาถามว่า “ได้ข่าวว่าหอนี้เงินหาย จริงไหมครับ”',c:[
-   ['เล่าความจริง','',{special:'honest'}],
-   ['บอกว่าเป็นแค่ข่าวลือ','เขาวางมัดจำทันที ป้าศรีที่ยืนฟังอยู่ส่ายหน้า',{money:2000,trust:-6}]]},
- 5:{t:'วันสุดท้าย',d:'ป้าโทรมาแต่เช้า “คืนนี้ถ้ายังไม่รู้ ป้าแจ้งความ แล้วขายหอ” ส่วนคุณเก่งมาขอผ่อนค่าเช่าเดือนนี้',c:[
-   ['ให้คุณเก่งผ่อน','“ขอบคุณจริงๆ ครับ” ข่าวไปถึงผู้เช่าคนอื่นภายในบ่าย',{money:-1000,trust:5}],
-   ['เก็บเต็มจำนวน','เขาจ่าย แต่หน้าตึงไปทั้งวัน',{money:1000,trust:-5}]]}
-};
-const fresh=()=>({day:1,slot:0,money:3000,trust:50,cond:50,clues:[],talk:{mint:0,ton:0,sri:0,keng:0,chom:0},place:{},tab:'dorm',phase:'intro',last:null,end:null,evDone:{}});
-let S=fresh(), modal=null;
-const $=id=>document.getElementById(id), clamp=v=>Math.max(0,Math.min(100,v));
-const has=c=>S.clues.includes(c), anyOf=a=>!a||a.some(has);
-function save(){try{localStorage.setItem('dormcase1',JSON.stringify(S))}catch(e){}}
-function apply(e){let out=[];
-  if(e.money){S.money+=e.money;out.push('เงิน '+(e.money>0?'+':'')+e.money)}
-  if(e.trust){S.trust=clamp(S.trust+e.trust);out.push('ความไว้ใจ '+(e.trust>0?'+':'')+e.trust)}
-  if(e.cond){S.cond=clamp(S.cond+e.cond);out.push('สภาพหอ '+(e.cond>0?'+':'')+e.cond)}
-  if(e.clue&&!has(e.clue)){S.clues.push(e.clue);out.push('หลักฐานใหม่: '+CLUES[e.clue].t)}
-  return out.join(' · ')}
-function spend(title,text,delta){S.last={title,text,delta};S.slot++;modal=null;
-  if(S.slot>=3)S.phase='night';save();render()}
-function nextDay(){
-  let inc=600,notes=['ค่าเช่ารายวันเข้า +600'];
-  if(S.cond<40){inc-=400;notes.push('หอทรุดโทรม ต้องจ่ายค่าซ่อมจุกจิก −400')}
-  S.money+=inc; if(S.money<0){S.trust=clamp(S.trust-8);notes.push('ค้างค่าไฟ ผู้เช่าเริ่มไม่มั่นใจ ความไว้ใจ −8')}
-  if(S.day>=DAYS){S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:'ป้ารอคำตอบอยู่ปลายสาย คุณต้องชี้ตัวเดี๋ยวนี้',delta:notes.join(' · ')}}
-  else{S.day++;S.slot=0;S.phase='event';S.last={title:'คืนผ่านไป',text:'',delta:notes.join(' · ')}}
-  save();render()}
-function doEvent(i){const ev=EVENTS[S.day],c=ev.c[i];let text=c[1],e=c[2];
-  if(e.special==='honest'){ if(S.cond>=55){e={money:2000,trust:3};text='เขามองทางเดินที่สะอาดและไฟที่ติดครบทุกดวง “พูดตรงดีครับ ผมเอาห้องนี้”'}
-    else{e={trust:3};text='เขามองฝ้าที่มีคราบน้ำแล้วยิ้มแห้งๆ “ขอคิดดูก่อนนะครับ” ผู้เช่าเก่าชอบที่คุณไม่โกหก'}}
-  const d=apply(e);S.evDone[S.day]=1;S.phase='play';S.last={title:ev.t,text,delta:d};save();render()}
-function talk(who){const st=TALK[who][Math.min(S.talk[who],TALK[who].length-1)];modal={who,st};render()}
-function answer(k){const {who,st}=modal,c=st[k];const d=apply(c[2]);
-  if(!c[2].stay&&S.talk[who]<TALK[who].length)S.talk[who]++;
-  spend('คุยกับ'+P[who].name,c[1],d)}
-function inspect(id){const pl=PLACES.find(p=>p.id===id),n=S.place[id]||0,st=pl.steps[n];
-  S.place[id]=n+1;spend('ตรวจ'+pl.name,st[1],apply({clue:st[0]}))}
-function manage(k){
-  if(k==='fix')spend('ซ่อมแซมหอ','คุณเปลี่ยนหลอดไฟทางเดิน อุดรอยรั่วบนดาดฟ้า และทาสีราวบันไดใหม่',apply({money:-800,cond:12,trust:4}));
-  else spend('ตามเก็บค่าเช่าค้าง','คุณเคาะประตูทีละห้อง ได้เงินมาบ้าง แต่ไม่มีใครยิ้มให้',apply({money:1500,trust:-6}))}
-function accuse(who){
-  const k=KEY.filter(has).length; let e={who,k};
-  if(who!=='chom'){e.type='wrong'} else if(k<4){e.type='weak'} else {S.phase='verdict';S.end=e;save();render();return}
-  finish(e)}
-function finish(e){S.end=e;S.phase='end';save();render()}
-function grade(){const sc=S.trust+S.cond+Math.max(-20,Math.min(40,S.money/150));
-  return sc>=150?'หอในฝันของซอยนี้':sc>=105?'หอที่พออยู่ได้':'หอที่ใกล้ร้าง'}
-const ENDS={
- mercy:['เจ้าของหอใจพระ','ลุงชมทรุดลงนั่ง สารภาพทั้งน้ำตาว่าเอาเงินไปจ่ายค่าผ่าตัดหลาน คุณไม่แจ้งความ ให้แกผ่อนคืนเดือนละสองพัน เช้าวันรุ่งขึ้นป้าศรีตั้งกล่องรับบริจาคหน้าร้านข้าวแกง ผู้เช่าทุกห้องหย่อนเงินลงไป'],
- police:['เจ้าของหอมือเฉียบ','หลักฐานครบจนลุงชมไม่เถียงสักคำ ตำรวจมารับตัวตอนสามทุ่ม ป้าชมว่าคุณเก่งกว่าที่คิด แต่ป้อมยามที่ว่างเปล่าทำให้หอเงียบลงไปถนัดตา'],
- weak:['รู้ทั้งรู้ แต่พิสูจน์ไม่ได้','คุณชี้ไปที่ลุงชม แกปฏิเสธเสียงสั่น และคุณมีหลักฐานไม่พอจะยัน ป้าแจ้งความตามกำหนด คดีค้างอยู่ที่โรงพักไปอีกหลายเดือน'],
- wrong:['แพะรับบาป','']
-};
-const WRONG={
- mint:'มิ้นท์ยื่นบัตรลงเวรให้ป้าดูทั้งน้ำตา เธออยู่โรงพยาบาลทั้งคืน สัปดาห์ต่อมาห้อง 201 ว่าง',
- ton:'ต้นเปิดคลิปไลฟ์สามชั่วโมงให้ทุกคนดู เขาไม่ได้ลุกจากเก้าอี้เลย แล้วเขาก็เล่าเรื่องนี้ให้คนดูสองพันคนฟัง',
- sri:'ป้าศรีวางทัพพีลง “สิบสองปีนะหนู” เช้าวันต่อมาร้านข้าวแกงหน้าหอไม่เปิดอีกเลย',
- keng:'คุณเก่งโยนใบเสร็จร้านดูบอลลงบนโต๊ะ เขาอยู่ห่างไปสิบกิโลตอนเกิดเหตุ แล้วเขาก็ย้ายออกโดยไม่จ่ายเดือนสุดท้าย'
-};
-// ---------- render ----------
-function h(s,...v){return s.reduce((a,x,i)=>a+x+(v[i]??''),'')}
-function card(l,stamp){if(!l)return'';return `<div class="card">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`}
-function render(){
-  const playing=['play','night','event','accuse','verdict'].includes(S.phase);
-  $('chip').textContent=S.phase==='intro'?'คืนก่อนวันแรก':S.phase==='end'?'ปิดคดี':`วันที่ ${S.day}/${DAYS} · ${S.phase==='night'||S.phase==='accuse'||S.phase==='verdict'?'ดึก':SLOTS[S.slot]}`;
-  $('pips').innerHTML=playing?[0,1,2].map(i=>`<i class="${i<S.slot?'used':''}" title="ช่วงเวลา"></i>`).join(''):'';
-  $('stats').innerHTML=`<div class="stat"><span>เงินกองกลาง</span><b>${S.money.toLocaleString()} ฿</b></div>
-   <div class="stat"><span>ความไว้ใจ</span><b>${S.trust}</b><div class="bar ${S.trust<25?'low':''}"><i style="width:${S.trust}%"></i></div></div>
-   <div class="stat"><span>สภาพหอ</span><b>${S.cond}</b><div class="bar ${S.cond<40?'low':''}"><i style="width:${S.cond}%"></i></div></div>`;
-  $('nav').style.display=(S.phase==='play'||S.phase==='accuse')?'':'none';
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));
-  let m='';
-  if(S.phase==='intro') m=`<div class="card"><span class="stampmark">ลับ</span><h2>เงินค่าเช่าหายไป 42,000 บาท</h2>
-    <p>ป้าของคุณเป็นเจ้าของหอจันทร์แรม เมื่อคืนเงินค่าเช่าทั้งเดือนหายจากตู้เซฟในออฟฟิศ ป้าไม่อยากให้ผู้เช่าแตกตื่น จึงเรียกคุณมาเป็นผู้ดูแลหอคนใหม่</p>
-    <p>คุณมีห้าวัน วันละสามช่วงเวลา จะคุยกับผู้เช่า ตรวจสถานที่ หรือดูแลหอก็ได้ ช่วงละหนึ่งอย่าง ถ้าผู้เช่าไม่ไว้ใจ เขาจะไม่ยอมคุยด้วย</p>
-    <p>คืนวันที่ห้า คุณต้องบอกป้าว่าใครเอาไป</p></div>
-    <div class="btns"><button class="act primary" data-a="start">รับกุญแจหอ</button></div>`;
-  else if(S.phase==='event'){const ev=EVENTS[S.day];m=card(S.last)+`<div class="card"><span class="stampmark">เช้าวันที่ ${S.day}</span><h2>${ev.t}</h2><p>${ev.d}</p></div>
-    <div class="btns">${ev.c.map((c,i)=>`<button class="act" data-a="ev" data-i="${i}">${c[0]}</button>`).join('')}</div>`}
-  else if(S.phase==='night') m=card(S.last)+`<div class="btns"><button class="act primary" data-a="sleep">${S.day>=DAYS?'โทรหาป้า':'ปิดไฟออฟฟิศ เข้านอน'}</button></div>`;
-  else if(S.phase==='verdict') m=`<div class="talk"><img src="img/chom.png" alt="ลุงชม" width="96" height="96"><div class="card" style="flex:1;margin:0"><h2>ลุงชม</h2><p>คุณวางหลักฐานทีละชิ้นบนโต๊ะป้อมยาม ลุงชมมองเสื้อกันฝนสีเหลืองอยู่นาน “หลานลุงจะไม่รอดถ้าไม่ได้ผ่าเช้านั้นครับ ลุงตั้งใจจะทยอยคืน…”</p></div></div>
-    <h3>คุณจะบอกป้าว่าอย่างไร</h3><div class="btns"><button class="act" data-a="fin" data-t="mercy">ขอป้าไม่แจ้งความ ให้ลุงผ่อนคืน</button><button class="act" data-a="fin" data-t="police">ส่งหลักฐานทั้งหมดให้ตำรวจ</button></div>`;
-  else if(S.phase==='end'){const e=S.end,E=ENDS[e.type];const txt=e.type==='wrong'?WRONG[e.who]+' ส่วนคนที่เอาเงินไปจริงๆ ยังเดินตรวจหออยู่ทุกคืน':E[1];
-    m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><p>${txt}</p>
-     <p class="delta">หอของคุณ: ${grade()} · หลักฐาน ${S.clues.length}/12 · ใช้เวลา ${S.day} วัน</p></div>
-     <div class="btns"><button class="act" data-a="copy">คัดลอกผลไปแชร์</button><button class="act primary" data-a="restart">เล่นอีกรอบ</button></div><div class="toast" id="toast"></div>`}
-  else if(modal){const {who,st}=modal;m=`<div class="talk"><img src="img/${who}.png" alt="${P[who].name}" width="96" height="96"><div class="card" style="flex:1;margin:0"><h2>${P[who].name}</h2><p>${st.say}</p></div></div>
-    <h3>คุณจะพูดอย่างไร</h3><div class="btns">${st.g?`<button class="act" data-a="ans" data-k="g">${st.g[0]}<small>ถามดี</small></button>`:''}${st.p?`<button class="act" data-a="ans" data-k="p">${st.p[0]}<small>กดดัน</small></button>`:''}<button class="act" data-a="back">ยังไม่คุยตอนนี้</button></div>`}
-  else if(S.tab==='dorm'){
-    m=card(S.last)+`<h3>ตรวจสถานที่ (ใช้หนึ่งช่วงเวลา)</h3><div class="btns">`+PLACES.map(p=>{const n=S.place[p.id]||0,done=n>=p.steps.length,lock=!anyOf(p.need);
-      return `<button class="act" data-a="ins" data-id="${p.id}" ${done||lock||S.phase!=='play'?'disabled':''}>${p.name}<small>${done?'ตรวจครบแล้ว':lock?p.hint:n?'ดูให้ละเอียดขึ้น':''}</small></button>`}).join('')+`</div>
-     <h3>ดูแลหอ (ใช้หนึ่งช่วงเวลา)</h3><div class="btns">
-     <button class="act" data-a="mg" data-k="fix" ${S.money<800||S.phase!=='play'?'disabled':''}>ซ่อมแซมหอ<small>−800 ฿ · สภาพหอ +12</small></button>
-     <button class="act" data-a="mg" data-k="rent" ${S.phase!=='play'?'disabled':''}>ตามเก็บค่าเช่าค้าง<small>+1,500 ฿ · ความไว้ใจ −6</small></button></div>`}
-  else if(S.tab==='people'){
-    m=(S.trust<25?`<div class="card"><h2>ไม่มีใครอยากคุยด้วย</h2><p>ความไว้ใจต่ำกว่า 25 ผู้เช่าปิดประตูใส่คุณ ลองซ่อมแซมหอก่อน</p></div>`:'')+Object.keys(P).map(w=>{const p=P[w],i=S.talk[w],st=TALK[w][i];
-      const done=i>=TALK[w].length,lock=st&&!anyOf(st.need),off=done||lock||S.trust<25||S.phase!=='play';
-      return `<div class="person"><img src="img/${w}.png" alt="" width="72" height="72"><div class="info"><b>${p.name} · ${p.room}</b><span>${p.role}</span><span>${done?'เล่าหมดแล้ว':lock?'ยังไม่มีเรื่องจะถามเพิ่ม':''}</span></div><button data-a="talk" data-w="${w}" ${off?'disabled':''}>คุย</button></div>`}).join('')}
-  else if(S.tab==='file'){
-    const k=KEY.filter(has).length, can=S.day>=3||S.phase==='accuse';
-    m=(S.phase==='accuse'?card(S.last,'คืนสุดท้าย'):'')+`<h3>หลักฐาน ${S.clues.length}/12</h3>`+(S.clues.length?S.clues.map(c=>`<div class="clue ${CLUES[c].key?'key':''}"><b>${CLUES[c].t}</b>${CLUES[c].d}</div>`).join(''):`<p class="empty">ยังไม่มีหลักฐาน เริ่มจากห้องสำนักงานที่เงินหาย</p>`)+
-     `<h3>ชี้ตัวคนเอาเงินไป</h3>`+(can?`<p class="empty">ชี้แล้วเกมจบทันที หลักฐานแถบสีเหลืองคือชิ้นที่ใช้ยันตัวคนร้ายได้ ตอนนี้มี ${k} ชิ้น</p><div class="btns">${Object.keys(P).map(w=>`<button class="act danger" data-a="acc" data-w="${w}">${P[w].name} · ${P[w].room}</button>`).join('')}</div>`:`<p class="empty">ชี้ตัวได้ตั้งแต่วันที่ 3 เป็นต้นไป</p>`)}
-  $('main').innerHTML=m; drawScene();
-}
-document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(d.tab){S.tab=d.tab;modal=null;render();return}
-  switch(d.a){
-   case'start':S.phase='play';S.last={title:'วันแรกที่หอจันทร์แรม',text:'ตึกสามชั้น ผู้เช่าสี่ห้อง ยามหนึ่งคน และตู้เซฟที่ว่างเปล่า เลือกสิ่งที่จะทำจากแถบด้านล่าง',delta:''};save();render();break;
-   case'ev':doEvent(+d.i);break; case'sleep':nextDay();break;
-   case'talk':talk(d.w);break; case'ans':answer(d.k);break; case'back':modal=null;render();break;
-   case'ins':inspect(d.id);break; case'mg':manage(d.k);break;
-   case'acc':accuse(d.w);break; case'fin':finish({...S.end,type:d.t});break;
-   case'restart':S=fresh();modal=null;save();render();break;
-   case'copy':{const t=`คดีหอจันทร์แรม: ฉันได้ตอนจบ “${ENDS[S.end.type][0]}” หอของฉันคือ${grade()} เก็บหลักฐานได้ ${S.clues.length}/12`;
-     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('toast').textContent='คัดลอกแล้ว',()=>$('toast').textContent=t);break}
-  }
-  window.scrollTo({top:0,behavior:'smooth'});
-});
-// ---------- pixel scene ----------
-const cv=$('cv'),g=cv.getContext('2d');let tick=0;
-const rain=Array.from({length:40},()=>[Math.random()*160,Math.random()*96]);
-function drawScene(){
-  const night=S.phase==='intro'||S.phase==='night'||S.phase==='accuse'||S.phase==='verdict'||S.phase==='end'||S.slot===2;
-  const noon=!night&&S.slot===1;
-  const sky=night?['#0b1430','#1f2a52']:noon?['#6fb7d8','#f4d9a0']:['#f3a66b','#f7dfb3'];
-  const gr=g.createLinearGradient(0,0,0,70);gr.addColorStop(0,sky[0]);gr.addColorStop(1,sky[1]);g.fillStyle=gr;g.fillRect(0,0,160,96);
-  if(night){g.fillStyle='#f6edc7';g.beginPath();g.arc(132,16,7,0,7);g.fill();g.fillStyle=sky[0];g.beginPath();g.arc(135,14,6,0,7);g.fill();
-    g.fillStyle='#cfd8ff';[[12,8],[40,14],[70,6],[98,20],[150,34],[24,28]].forEach(([x,y],i)=>{if((tick+i*7)%40>4)g.fillRect(x,y,1,1)})}
-  else{g.fillStyle=noon?'#fff6c9':'#ffe2a8';g.beginPath();g.arc(noon?128:22,noon?14:30,7,0,7);g.fill();
-    g.fillStyle='rgba(255,255,255,.75)';const cx=(tick/3)%200-30;g.fillRect(cx,12,18,4);g.fillRect(cx+4,9,10,3);g.fillRect(cx+70,22,14,3)}
-  // ตึกหลัง
-  g.fillStyle=night?'#111b33':'#b9a58c';g.fillRect(0,48,30,30);g.fillRect(130,40,30,38);
-  // หอพัก
-  g.fillStyle=night?'#3a3140':'#d8c3a0';g.fillRect(34,22,84,56);
-  g.fillStyle=night?'#2a2330':'#b89f7c';g.fillRect(32,20,88,3);g.fillRect(34,40,84,1);g.fillRect(34,58,84,1);
-  g.fillStyle='#8e2f25';g.fillRect(60,12,32,8);g.fillStyle='#f2d38a';g.fillRect(63,15,26,2); // ป้ายหอ
-  const lit=night?[1,1,0,1,0,1,1,0]:[0,0,0,0,0,0,0,0];
-  for(let r=0;r<2;r++)for(let c=0;c<4;c++){const x=40+c*20,y=26+r*18,on=lit[r*4+c]&&!((tick+r*13+c*29)%97<3);
-    g.fillStyle=on?'#f2a541':night?'#17202f':'#5d7f93';g.fillRect(x,y,12,10);
-    g.fillStyle=night?'#2a2330':'#a58c6c';g.fillRect(x+5,y,1,10);g.fillRect(x-1,y+10,14,1);
-    if(on&&r*4+c===1){g.fillStyle='#7ad0e8';g.fillRect(x+7,y+5,4,3)}}
-  // ชั้นล่าง: ออฟฟิศ
-  g.fillStyle=night?'#f2c66b':'#6d8796';g.fillRect(40,62,22,12);g.fillStyle='#3b2a1c';g.fillRect(70,62,10,16);g.fillStyle='#d9a441';g.fillRect(78,70,1,1);
-  g.fillStyle=night?'#17202f':'#5d7f93';g.fillRect(88,62,24,10);
-  // ป้อมยาม
-  g.fillStyle=night?'#22324a':'#7d94a6';g.fillRect(124,62,16,16);g.fillStyle='#8e2f25';g.fillRect(122,59,20,3);
-  g.fillStyle=night?'#f2a541':'#cfe3ee';g.fillRect(127,65,10,6);g.fillStyle='#1b2740';g.fillRect(130,67,4,4);
-  // พื้นและเสาไฟ
-  g.fillStyle=night?'#1a2029':'#8c7f70';g.fillRect(0,78,160,18);g.fillStyle=night?'#262e3a':'#a3968a';g.fillRect(0,78,160,2);
-  g.fillStyle='#20262e';g.fillRect(18,44,2,34);g.fillRect(18,44,8,2);
-  if(night){g.fillStyle='#f2a541';g.fillRect(24,46,3,2);const lg=g.createRadialGradient(25,50,1,25,60,30);lg.addColorStop(0,'rgba(242,165,65,.45)');lg.addColorStop(1,'rgba(242,165,65,0)');g.fillStyle=lg;g.fillRect(0,40,60,56);
-    g.fillStyle='rgba(180,200,255,.5)';rain.forEach(p=>{g.fillRect(p[0],p[1],1,3)})}
-  // มอเตอร์ไซค์
-  g.fillStyle='#11161c';g.fillRect(96,80,10,3);g.fillRect(95,83,3,3);g.fillRect(104,83,3,3);
-}
-const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-if(!still)setInterval(()=>{tick++;rain.forEach(p=>{p[1]+=4;p[0]-=1;if(p[1]>96){p[1]=-3;p[0]=Math.random()*170}});drawScene()},110);
-// ---------- boot ----------
-function start(d){try{const s=(d&&d.day)?d:JSON.parse(localStorage.getItem('dormcase1')||'null');if(s&&s.day)S=Object.assign(fresh(),s)}catch(e){}render()}
-window.claude?.hot?.snapshot?.(()=>S);
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-</script>
+<script src="scenes.js"></script>
+<script src="case1.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
