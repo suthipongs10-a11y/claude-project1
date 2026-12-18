@@ -74,7 +74,8 @@ describe('refine table', () => {
     for (let n = 0; n <= 5; n++) {
       it.plus = n;
       const b = emptyBonus(); addItemBonus(b, it);
-      for (const [k, v] of Object.entries(it.base)) expect(b.stats[k as 'STR']).toBe(v! * (1 + 0.1 * n));
+      // the multiplier, or 1 a level where that is more (a small base stat must not look untouched)
+      for (const [k, v] of Object.entries(it.base)) expect(b.stats[k as 'STR']).toBe(n ? Math.max(v! * (1 + 0.1 * n), v! + n) : v!);
       expect(plusMul(it)).toBe(1 + 0.1 * n);
     }
     it.plus = 10;

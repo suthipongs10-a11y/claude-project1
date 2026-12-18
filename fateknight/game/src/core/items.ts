@@ -400,10 +400,11 @@ export const SLOT_POWERS: Record<Slot, PowerId[]> = {
 };
 export interface ItemPower { id: PowerId; lvl: 1 | 2 }
 export const powerValue = (pw: ItemPower) => POWERS[pw.id].values[pw.lvl - 1];
-/** name (II at level 2) + description + guide line of an item's power, for the UI */
-export function powerText(pw: ItemPower): { name: string; desc: string; guide: string } {
+/** name (II at level 2) + description + guide line of an item's power, for the UI; `mul` = the wearing item's
+ *  accMul (a refined accessory's power is stronger) */
+export function powerText(pw: ItemPower, mul = 1): { name: string; desc: string; guide: string } {
   const d = POWERS[pw.id];
-  return { name: `${d.name}${pw.lvl === 2 ? ' II' : ''}`, desc: d.desc(powerValue(pw)), guide: d.guide };
+  return { name: `${d.name}${pw.lvl === 2 ? ' II' : ''}`, desc: d.desc(mul === 1 ? powerValue(pw) : powerValue(pw) * mul), guide: d.guide };
 }
 
 // ------------------------------------------------------------------ sets
@@ -627,6 +628,32 @@ export function rollItem(rng: Rng, id: string, floor: number, source: LootSource
 /** refine: +10% base per level to +5 (unchanged), more per level above (core/refine.ts REFINE.steps[].bonus) */
 export const plusMul = (it: Item) => plusMulOf(it.plus);
 
+/**
+ * What refining gives beyond the base multiplier (owner's order, Dec 2026: a +2 ring showed the same numbers as +1).
+ *  - every slot: a base stat grows by at least 1 a level (INT 3 is 4 at +1, 5 at +2), where x1.1 a level would have
+ *    left a small number looking untouched for levels
+ *  - accessories (the ring slot): most of their strength is in the blue lines and the power, which refining never
+ *    touched, so those grow too, ACC_REFINE.perPlus of the rolled value a level. Affix values are rounded to one
+ *    decimal here, once, so the screen and the engine use the same number.
+ * An item at +0 is exactly what it was.
+ */
+export const ACC_REFINE = { slots: ['ring'] as Slot[], perPlus: 0.04 } as const;
+export const isAccessory = (it: Pick<Item, 'slot'>) => ACC_REFINE.slots.includes(it.slot);
+/** multiplier on an accessory's affixes and power (1 for other slots and at +0) */
+export const accMul = (it: Pick<Item, 'slot' | 'plus'>) => (it.plus > 0 && isAccessory(it) ? 1 + ACC_REFINE.perPlus * it.plus : 1);
+/** a base stat of `it` as the engine uses it (not floored; the screens floor it) */
+export function baseValue(it: Item, v: number): number {
+  const x = v * plusMul(it);
+  return it.plus > 0 && v > 0 ? Math.max(x, v + it.plus) : x;
+}
+/** an affix of `it` as the engine and the screens use it */
+export function affixValue(it: Item, a: Affix): number {
+  const m = accMul(it);
+  return m === 1 ? a.value : Math.round(a.value * m * 10) / 10;
+}
+/** the power of `it` as the engine uses it */
+export const itemPowerValue = (it: Item) => { const m = accMul(it), v = powerValue(it.power!); return m === 1 ? v : v * m; };
+
 /** base value per quality (salvage pays half); fused qualities stay far below their fusion cost, so no profit loop */
 const QUALITY_VALUE = [30, 70, 110, 160, 220, 300];
 export function itemValue(it: Item): number {
@@ -653,32 +680,31 @@ function capBonus(b: Bonus) {
 }
 
 export function addItemBonus(b: Bonus, it: Item) {
-  const m = plusMul(it);
   const rec = b as unknown as Record<string, number>;
-  for (const [k, v] of Object.entries(it.base)) b.stats[k as StatKey] = (b.stats[k as StatKey] ?? 0) + v! * m;
+  for (const [k, v] of Object.entries(it.base)) b.stats[k as StatKey] = (b.stats[k as StatKey] ?? 0) + baseValue(it, v!);
   for (const a of it.affixes) {
-    if (a.key.length === 3 && a.key === a.key.toUpperCase()) b.stats[a.key as StatKey] = (b.stats[a.key as StatKey] ?? 0) + a.value;
-    else rec[a.key] = (rec[a.key] ?? 0) + a.value / 100;
+    const v = affixValue(it, a);
+    if (a.key.length === 3 && a.key === a.key.toUpperCase()) b.stats[a.key as StatKey] = (b.stats[a.key as StatKey] ?? 0) + v;
+    else rec[a.key] = (rec[a.key] ?? 0) + v / 100;
   }
   if (it.power) {
-    const f = POWERS[it.power.id].field;
-    rec[f] = (rec[f] ?? 0) + powerValue(it.power);
+    const f = POWERS[it.power.id].field, pv = itemPowerValue(it);
+    rec[f] = (rec[f] ?? 0) + pv;
     // ทะลวงเกราะ pierces magic resistance by the same share (docs/BALANCE_RULES_TH.md: magic had no answer to resist)
-    if (it.power.id === 'sunder') b.resPen = (b.resPen ?? 0) + powerValue(it.power);
+    if (it.power.id === 'sunder') b.resPen = (b.resPen ?? 0) + pv;
   }
   capBonus(b);
 }
 
 /** rough power of an item, for "is this an upgrade?" hints and auto-equip */
 export function itemScore(it: Item, classId?: string): number {
-  const m = plusMul(it);
   const c = classId ? CLASSES[classId] : undefined;
   // with a class, stats count by how much that class uses them: main x1.5, secondary x1, other x0.4
   const w = (k: string) => !c ? 1 : c.primary.includes(k as StatKey) ? 1.5 : c.secondary.includes(k as StatKey) ? 1 : 0.4;
   let v = 0;
-  for (const [k, x] of Object.entries(it.base)) v += x! * m * w(k);
-  for (const a of it.affixes) v += a.value;
-  if (it.power) v += POWER_SCORE[it.power.lvl] * it.tier;
+  for (const [k, x] of Object.entries(it.base)) v += baseValue(it, x!) * w(k);
+  for (const a of it.affixes) v += affixValue(it, a);
+  if (it.power) v += POWER_SCORE[it.power.lvl] * it.tier * accMul(it);
   // a small nudge so of two equal pieces the set piece wins
   if (it.set) v += 1 * it.tier;
   return v + it.tier * 0.01;
@@ -686,8 +712,7 @@ export function itemScore(it: Item, classId?: string): number {
 
 /** short Thai description lines (plain; the UI uses core/itemDesc.ts) */
 export function itemLines(it: Item): string[] {
-  const m = plusMul(it);
-  const out = Object.entries(it.base).map(([k, v]) => `${k} +${Math.floor(v! * m)}`);
-  for (const a of it.affixes) out.push(`${AFFIX_TH[a.key]?.th ?? a.key} +${a.value}${AFFIX_TH[a.key]?.pct ? '%' : ''}`);
+  const out = Object.entries(it.base).map(([k, v]) => `${k} +${Math.floor(baseValue(it, v!))}`);
+  for (const a of it.affixes) out.push(`${AFFIX_TH[a.key]?.th ?? a.key} +${affixValue(it, a)}${AFFIX_TH[a.key]?.pct ? '%' : ''}`);
   return out;
 }

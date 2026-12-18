@@ -35,13 +35,14 @@ export function baseLineEl(l: StatLine): HTMLElement {
 /** "+7% คริติคอล (4–8) ★" */
 export function affixLineEl(l: StatLine, ranges = true): HTMLElement {
   return el('div', 'id-l id-aff', el('b', '', fmtStat(l)), ` ${l.label}`,
+    l.enh ? el('span', 'id-enh', ` (+${l.enh})`) : null,
     ranges && l.range ? el('span', 'id-rng', ` (${l.range[0]}–${l.range[1]})`) : null,
     l.max ? el('span', 'id-max', ' ★') : null);
 }
 /** the special power block; `guide` adds the 💡 line */
-export function powerEl(pw: ItemPower | ItemDesc['power'] | undefined, guide = false): HTMLElement | null {
+export function powerEl(pw: ItemPower | ItemDesc['power'] | undefined, guide = false, mul = 1): HTMLElement | null {
   if (!pw) return null;
-  const t = 'desc' in pw ? pw : { ...powerText(pw), lvl: pw.lvl };
+  const t = 'desc' in pw ? pw : { ...powerText(pw, mul), lvl: pw.lvl };
   const box = el('div', `id-pow${t.lvl === 2 ? ' lv2' : ''}`, el('div', 'id-pn', `✦ ${t.name}`), el('div', 'id-pd', t.desc),
     guide ? el('div', 'id-pg', `💡 ${t.guide}`) : null);
   box.title = t.guide;

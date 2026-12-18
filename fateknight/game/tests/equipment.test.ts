@@ -29,9 +29,16 @@ describe('old saves (items rolled before the expansion)', () => {
     for (const o of OLD) {
       const b = emptyBonus();
       addItemBonus(b, structuredClone(o.item));
+      // refined pieces changed on purpose in Dec 2026 (a base stat gains at least 1 a level; a ring's affixes and
+      // power grow with its level: tests/accessoryRefine.test.ts). Everything else is bit for bit what it was.
+      const small = Object.values(o.item.base).some(v => v! * (1 + 0.1 * Math.min(5, o.item.plus)) < v! + o.item.plus);
+      if (o.item.plus > 0 && (o.item.slot === 'ring' || small)) { expect(itemScore(o.item), o.item.id).toBeGreaterThanOrEqual(o.score); continue; }
       expect(nonZero(b), o.item.id).toEqual(o.bonus);
       expect(itemScore(o.item), o.item.id).toBeCloseTo(o.score, 9);
     }
+    // the rule above must not swallow the fixture: most old items are still checked exactly
+    const exact = OLD.filter(o => !(o.item.plus > 0 && (o.item.slot === 'ring' || Object.values(o.item.base).some(v => v! * (1 + 0.1 * Math.min(5, o.item.plus)) < v! + o.item.plus))));
+    expect(exact.length).toBeGreaterThan(OLD.length * 0.6);
   });
   test('loading a save keeps items rolled before the tier curve exactly as they were', () => {
     const p = newProfile('old-curve');

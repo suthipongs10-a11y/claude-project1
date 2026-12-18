@@ -73,7 +73,10 @@ const PINNED: Record<string, string> = {
   // (core/arena.ts botSnap), and now so do the bots' K061-K180 knights (K113 / K151 / K144 at Lv25, K125 ... at Lv23,
   // K165 at Lv45, K093 / K078 / K108 / K173 at Lv55): tourney-1300-1250 and tourney-1700-1900 moved (same results);
   // the Lv5 / Lv10 bots of tourney-900-1000 and every fight here with level-1 skills stay
-  'tourney-900-1000': 'loss/1916/12864a48', 'tourney-1300-1250': 'win/1933/b0f28df', 'tourney-1700-1900': 'loss/964/a5328678',
+  // Re-pinned for the accessory refine rule (HANDOFF 9.33: a refined item's base stat gains at least +1 per level, a
+  // refined ring also raises its affixes and blessing): arena bots wear refined gear from rating 1100, so
+  // tourney-1300-1250 and tourney-1700-1900 moved (same results); the +0 bots of tourney-900-1000, the escorts and the trial stay
+  'tourney-900-1000': 'loss/1916/12864a48', 'tourney-1300-1250': 'win/1981/560b95a', 'tourney-1700-1900': 'loss/1019/f871f87d',
   // Re-pinned for the boss enrage (HANDOFF 9.8): only fights with a big boss pushed below 30% HP moved: the floor-30 boss trial
   // (Imp Broodmother); the duels, tournament matches and escorts are unchanged.
 // re-pinned for the tower depth change (HANDOFF 9.12): every big boss gained a signature slam / spell in its move cycle, so fights against it replay differently (the PvE trial against that boss); no PvP, arena, duel, tourney or brawl digest moved

@@ -10,7 +10,7 @@
  *   power        legendary / divine special power: name, description, guide line
  *   set          set name, pieces worn / total, each bonus tier on or off
  */
-import { AFFIX_TH, atTier, itemTypeTh, plusMul, powerText, QUALITY_TH, setInfo, type Item } from './items';
+import { accMul, affixValue, AFFIX_TH, atTier, baseValue, itemTypeTh, powerText, QUALITY_TH, setInfo, type Item } from './items';
 
 export interface StatLine {
   /** stat or affix key (STR, critAdd, ...) */
@@ -20,7 +20,7 @@ export interface StatLine {
   /** total value shown (base lines include enhancement) */
   value: number;
   pct: boolean;
-  /** base lines: the part of `value` that comes from enhancement */
+  /** the part of `value` that comes from enhancement (base lines; affix lines of a refined accessory) */
   enh?: number;
   /** affix lines: the roll range at this item's tier */
   range?: [number, number];
@@ -52,15 +52,15 @@ export const fmtStat = (l: Pick<StatLine, 'value' | 'pct'>) => `${l.value < 0 ? 
  * pass the real count where the wearer is known so the active bonus tiers light up.
  */
 export function describeItem(it: Item, setWorn?: number, setTier?: number): ItemDesc {
-  const m = plusMul(it);
   const base: StatLine[] = Object.entries(it.base).map(([k, v]) => {
-    const value = Math.floor(v! * m);
+    const value = Math.floor(baseValue(it, v!));
     return { key: k, label: k, value, pct: false, enh: value - v! };
   });
   const affixes: StatLine[] = it.affixes.map(a => {
     const d = AFFIX_TH[a.key];
     const range: [number, number] | undefined = d ? [atTier(d.min, it.tier, !!d.pct), atTier(d.max, it.tier, !!d.pct)] : undefined;
-    return { key: a.key, label: d?.th ?? a.key, value: a.value, pct: !!d?.pct, range, max: !!range && a.value >= range[1] };
+    const value = affixValue(it, a), enh = Math.round((value - a.value) * 10) / 10;
+    return { key: a.key, label: d?.th ?? a.key, value, pct: !!d?.pct, ...(enh ? { enh } : {}), range, max: !!range && a.value >= range[1] };
   });
   const typeTh = itemTypeTh(it);
   const tierTh = `Tier ${tierRoman(it.tier)}`;
@@ -68,7 +68,7 @@ export function describeItem(it: Item, setWorn?: number, setTier?: number): Item
     name: it.name, plus: it.plus, quality: it.quality, qualityTh: QUALITY_TH[it.quality],
     meta: `${QUALITY_TH[it.quality]} • ${typeTh} • ${tierTh}`, typeTh, tierTh, base, affixes,
   };
-  if (it.power) { const t = powerText(it.power); out.power = { ...t, lvl: it.power.lvl }; }
+  if (it.power) { const t = powerText(it.power, accMul(it)); out.power = { ...t, lvl: it.power.lvl }; }
   const s = setInfo(it, setWorn, setTier);
   if (s) out.set = s;
   return out;
@@ -93,7 +93,7 @@ export function compareItems(it: Item, cur: Item | undefined): StatDelta[] {
   const out: StatDelta[] = [];
   for (const k of keys) {
     const x = a.get(k), y = b.get(k);
-    const delta = (x?.value ?? 0) - (y?.value ?? 0);
+    const delta = Math.round(((x?.value ?? 0) - (y?.value ?? 0)) * 10) / 10;
     if (delta) out.push({ key: k, label: (x ?? y)!.label, pct: (x ?? y)!.pct, delta });
   }
   return out.sort((p, q) => Math.sign(q.delta) - Math.sign(p.delta));

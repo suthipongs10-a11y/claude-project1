@@ -18,10 +18,10 @@ describe('item description (structured lines for the one renderer)', () => {
   });
   test('base lines carry the enhancement share; affix lines carry the tier range and the max marker', () => {
     const d = describeItem(sword);
-    // +2 = x1.2: STR 10 -> 12 (2 from enhancement), DEX 4 -> 4 (floor 4.8 = 4, nothing shown)
+    // +2 = x1.2: STR 10 -> 12 (2 from enhancement), DEX 4 -> 6 (x1.2 would be 4.8; a level always gives at least 1)
     expect(d.base).toEqual([
       { key: 'STR', label: 'STR', value: 12, pct: false, enh: 2 },
-      { key: 'DEX', label: 'DEX', value: 4, pct: false, enh: 0 },
+      { key: 'DEX', label: 'DEX', value: 6, pct: false, enh: 2 },
     ]);
     const crit = d.affixes[0];
     expect(crit).toMatchObject({ key: 'critAdd', label: AFFIX_TH.critAdd.th, value: 4, pct: true });
@@ -49,6 +49,7 @@ describe('item description (structured lines for the one renderer)', () => {
     const d = compareItems(sword, cur);
     expect(d).toEqual([
       { key: 'STR', label: 'STR', pct: false, delta: 2 },
+      { key: 'DEX', label: 'DEX', pct: false, delta: 2 },
       { key: 'critAdd', label: AFFIX_TH.critAdd.th, pct: true, delta: 4 },
       { key: 'VIT', label: 'VIT', pct: false, delta: 4 },
       { key: 'atkPct', label: AFFIX_TH.atkPct.th, pct: true, delta: -6 },

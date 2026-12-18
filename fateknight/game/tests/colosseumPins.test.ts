@@ -39,12 +39,15 @@ export function coloPinRuns(): Record<string, string> {
   return out;
 }
 
+// Re-pinned for the accessory refine rule (HANDOFF 9.33): generated gladiators of power 1500+ wear refined gear, whose
+// base stats / ring affixes / ring blessing changed, and the boss scales with their power; both p500 fights (+0 gear) did not move.
+// Two single seeds flipped from a clear to a time-out; over 120 fights per band the home-tier rates did not move (see 9.33)
 const PINNED: Record<string, string> = {
   'p500-1-B_N09': 'time/loss/7201/2d5c999b', 'p500-2-B_MEDUSA': 'time/loss/7201/86b47202',
-  'p1500-1-B_MEDUSA': 'time/loss/7201/198d5d59', 'p1500-2-B_N28': 'wipe/loss/6632/d2b5c2c7',
-  'p3000-1-B_N48': 'clear/win/6370/4b39b29', 'p3000-2-B_N08': 'wipe/loss/6136/686a9dca',
-  'p6000-1-B_ICE_DRAGON': 'clear/win/6920/3329b67', 'p6000-2-B_ICE_DRAGON': 'time/loss/7201/22145ea5',
-  'p15000-1-B_FIRE_DRAGON': 'wipe/loss/2832/55534b04', 'p15000-2-B_FIRE_DRAGON': 'wipe/loss/6720/37be9d3b',
+  'p1500-1-B_MEDUSA': 'time/loss/7201/13468de8', 'p1500-2-B_N28': 'time/loss/7201/34a795f9',
+  'p3000-1-B_N48': 'time/loss/7201/3ee50ce3', 'p3000-2-B_N08': 'wipe/loss/5926/8f4d5164',
+  'p6000-1-B_ICE_DRAGON': 'time/loss/7201/603b1e7c', 'p6000-2-B_ICE_DRAGON': 'time/loss/7201/acfcebcf',
+  'p15000-1-B_FIRE_DRAGON': 'wipe/loss/2832/7f88ee8a', 'p15000-2-B_FIRE_DRAGON': 'wipe/loss/7018/eb23d979',
 };
 
 describe('colosseum fights are byte-identical run to run', () => {

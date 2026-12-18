@@ -9,7 +9,7 @@ import './ui.css';
 import type { BattleState, Unit } from '../core/battle';
 import { CLASSES, ENEMIES, type StatKey } from '../core/data';
 import { canLearn, FATE_NODES, fatePoints, pathInvested, PATHS, respecCost } from '../core/fate';
-import { AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, itemLines, itemScore, itemTypeTh, PLUS_CAP, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, SETS, setCounts, type Item, type ItemPower, type Slot } from '../core/items';
+import { accMul, isAccessory, AFFIX_COUNT, canEquip, CLASS_WEAPON, TWO_HANDED, itemLines, itemScore, itemTypeTh, PLUS_CAP, powerText, QUALITY_MAX, QUALITY_TH, SLOT_POWERS, SLOT_TH, SLOTS, SETS, setCounts, type Item, type ItemPower, type Slot } from '../core/items';
 import type { Role } from '../core/data';
 import { classGuide, ROLE_INFO, STAT_INFO, statWeight } from '../core/guide';
 import { SKILL_TH } from '../scenes/barks';
@@ -139,7 +139,7 @@ const RES_NAME: Record<ResKey, string> = { gold: 'Gold', shards: 'หินว�
 /** tint class of a refine icon while it is a stand-in */
 const RES_TINT: Partial<Record<ResKey, string>> = { oreRare: '.t-rare', oreStar: '.t-star', smithCharm: '.t-charm', arenaCoin: '.t-acoin', arenaTicket: '.t-aticket' };
 /** the special power block of an item (gold name, warm description; red edge at divine) */
-const powerLine = (pw: ItemPower | undefined, _q: number, guide = false) => powerEl(pw, guide);
+const powerLine = (pw: ItemPower | undefined, _q: number, guide = false, mul = 1) => powerEl(pw, guide, mul);
 const NODE_IMG: Record<string, string> = { battle: 'node_battle', elite: 'node_elite', boss: 'node_boss', rest: 'node_rest', event: 'node_event', shop: 'node_shop', recovery: 'node_treasure' };
 const ROLES: Role[] = ['Tank', 'DPS', 'Support', 'Control', 'Summon', 'Hybrid'];
 const STAT_TH: Record<StatKey, string> = { STR: 'STR', VIT: 'VIT', DEF: 'DEF', AGI: 'AGI', INT: 'INT', WIS: 'WIS', DEX: 'DEX', LUK: 'LUK' };
@@ -1879,14 +1879,15 @@ export class App {
     const who = gone ? undefined : equippedBy(p, sel.id);
     const desc = describeItem(sel);
     const lines = [...desc.base, ...desc.affixes];
-    const num = (l?: string) => Number(/(-?\d+)%?$/.exec(l ?? '')?.[1] ?? NaN);
+    const num = (l?: string) => Number(/(-?\d+(?:\.\d+)?)%?$/.exec(l ?? '')?.[1] ?? NaN);
+    const r1 = (n: number) => Math.round(n * 10) / 10;
     // during the show the values stay at their old numbers, then count to the new ones on the reveal
     const stats = h('div.fg-stats', {}, ...lines.map((l, i) => {
       const isBase = i < desc.base.length;
-      const d = fx ? l.value - num(fx.before[i]) : 0;
+      const d = fx ? r1(l.value - num(fx.before[i])) : 0;
       const v = h('span', {}, `+${l.value}${l.pct ? '%' : ''}`);
-      if (fx && d) countUp(v, num(fx.before[i]), l.value, fx.show.t0 + T!.reveal, 650, n => `${n < 0 ? '' : '+'}${n}${l.pct ? '%' : ''}`);
-      const tail = isBase ? (l.enh ? h('span.id-enh', {}, `(+${l.enh})`) : null) : l.range ? h('span.id-rng', {}, `(${l.range[0]}–${l.range[1]})`) : null;
+      if (fx && d) countUp(v, num(fx.before[i]) * 10, l.value * 10, fx.show.t0 + T!.reveal, 650, n => `${n < 0 ? '' : '+'}${n / 10}${l.pct ? '%' : ''}`);
+      const tail = l.enh ? h('span.id-enh', {}, `(+${l.enh})`) : !isBase && l.range ? h('span.id-rng', {}, `(${l.range[0]}–${l.range[1]})`) : null;
       return h('div' + (isBase ? '.fs-base' : '.fs-aff') + (d > 0 ? '.upd' : ''), { style: t }, h('span', {}, l.label, tail, l.max ? h('span.id-max', {}, '★') : null),
         h('b', {}, d > 0 ? h('span.chg.upv.fx-up', { style: t }, h('i', {}, '▲'), `+${d}`) : d < 0 ? h('span.chg.dnv.fx-up', { style: t }, h('i', {}, '▼'), `${d}`) : null, v));
     }));
@@ -1910,7 +1911,7 @@ export class App {
       h('div.dim', { style: 'text-align:center' }, h(`span.qn.q${sel.quality}`, {}, QUALITY_TH[sel.quality]), ` • ${itemTypeTh(sel)} • Tier ${tierRoman(sel.tier)}`, who ? ` • ใส่โดย ${who.name}` : ''),
       result,
       gone ? null : stats,
-      gone ? null : powerLine(sel.power, sel.quality, true),
+      gone ? null : powerLine(sel.power, sel.quality, true, accMul(sel)),
       gone ? null : whoCanUseEl(this, sel, (sp, size) => portrait(sp, 1, size), () => this.render()),
       gone ? null : this.refineBox(sel, later, t),
       gone ? null : h('div.fg-btns' + later, { style: t },
@@ -1918,7 +1919,8 @@ export class App {
         h('button.danger', { disabled: !!who || !!fx, title: salvWhy, onclick: () => this.confirm(`ย่อยสลาย ${sel.name}?`, () => this.exec('salvage', { itemId: sel.id }, () => salvage(p, sel.id), r => { if (r.ok) this.smithSel = undefined; this.act(r); })) }, 'ย่อยสลาย')),
       salvWhy ? h('div.dim', { style: 'text-align:center;font-size:12px;margin-top:4px' }, `ย่อยสลายไม่ได้: ${salvWhy}`) : null,
       h('div.fq-facts' + later, { style: t },
-        h('div', {}, `พลังค่าพื้นฐาน ×${plusMulOf(sel.plus).toFixed(2)}${sel.plus < PLUS_CAP ? ` ➜ ×${plusMulOf(sel.plus + 1).toFixed(2)}` : ''}`),
+        h('div', {}, `พลังค่าพื้นฐาน ×${plusMulOf(sel.plus).toFixed(2)}${sel.plus < PLUS_CAP ? ` ➜ ×${plusMulOf(sel.plus + 1).toFixed(2)}` : ''} (อย่างน้อย +1 ต่อระดับ)`),
+        isAccessory(sel) ? h('div', {}, `เครื่องประดับ: ค่าเสริมและพร ×${accMul(sel).toFixed(2)}${sel.plus < PLUS_CAP ? ` ➜ ×${accMul({ slot: sel.slot, plus: sel.plus + 1 }).toFixed(2)}` : ''}`) : null,
         this.refineOdds(sel.plus, sel.quality)),
     );
   }
@@ -2060,12 +2062,12 @@ export class App {
     const nBase = desc.base.length;
     const stats = h('div.fg-stats', {}, ...[...desc.base, ...desc.affixes].map((l, i) => {
       const fresh = fx && i >= nBase + fx.affBefore;
-      const tail = i < nBase ? (l.enh ? h('span.id-enh', {}, `(+${l.enh})`) : null) : l.range ? h('span.id-rng', {}, `(${l.range[0]}–${l.range[1]})`) : null;
+      const tail = l.enh ? h('span.id-enh', {}, `(+${l.enh})`) : i >= nBase && l.range ? h('span.id-rng', {}, `(${l.range[0]}–${l.range[1]})`) : null;
       return h('div' + (i < nBase ? '.fs-base' : '.fs-aff') + (fresh ? '.upd.fu-new' : ''), { style: t }, h('span', {}, fresh ? '✦ ' : '', l.label, tail, l.max ? h('span.id-max', {}, '★') : null),
         h('b', {}, `+${l.value}${l.pct ? '%' : ''}`));
     }));
     const powerNew = fx && sel.power && (!fx.powerBefore || fx.powerBefore.lvl !== sel.power.lvl);
-    const pl = powerLine(sel.power, sel.quality, true);
+    const pl = powerLine(sel.power, sel.quality, true, accMul(sel));
     if (pl && powerNew) { pl.classList.add('fu-new'); pl.setAttribute('style', t); }
     // during the show the name colour and quality stay the old ones until the reveal
     const full = `${sel.name}${sel.plus ? ` +${sel.plus}` : ''}`, oq = sel.quality - 1;
@@ -2110,7 +2112,7 @@ export class App {
       gain.push(h('div.fu-pd', {}, h('b.id-pn', { style: 'color:var(--id-pow)' }, `✦ พลังพิเศษ${ids.length > 1 ? ` (สุ่ม 1 ใน ${ids.length})` : ''}`)),
         ...ids.map(id => powerEl({ id, lvl: 1 })!));
     }
-    if (nq === 5 && sel.power) gain.push(powerEl({ ...sel.power, lvl: 2 })!);
+    if (nq === 5 && sel.power) gain.push(powerEl({ ...sel.power, lvl: 2 }, false, accMul(sel))!);
     const why = fuseReason(p, sel.id, this.fuseMats);
     const short = shortLines(p.res, c);
     return h('div.panel.anvil.fuse', {}, ...head,
