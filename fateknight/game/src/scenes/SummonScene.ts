@@ -3,7 +3,9 @@ import { audio } from '../audio/sfx';
 import { SPRITES } from './BootScene';
 import { faceKey, sheetMeta } from './sheets';
 import { Vfx } from './Vfx';
-import { KIT_PAL } from './FxKit';
+import { KIT_PAL, asFamily } from './FxKit';
+import { KnightAura } from './KnightAura';
+import { CLASSES } from '../core/data';
 import { DEITY, DEITY_FAMILIES, pickDeities, type DeityFamily, type DeityView } from './deities';
 
 /**
@@ -171,6 +173,8 @@ export class SummonScene extends Phaser.Scene {
   private seq: Phaser.GameObjects.GameObject[] = [];
   private timers: Timer[] = [];
   private knight?: Phaser.GameObjects.Sprite;
+  /** Legendary and above: the aura the knight will wear in battle (KnightAura.ts), lit once its colours have burnt in */
+  private kAura?: KnightAura;
   private aura?: Phaser.GameObjects.Container;
   private kShadow?: Img;
   private kGlow?: Img;
@@ -406,6 +410,11 @@ export class SummonScene extends Phaser.Scene {
     const k = dt / 1000;
     this.ambT += k;
     const T = this.ambT;
+    if (this.kAura) {
+      const kn = this.knight;
+      if (!kn || !kn.active) { this.kAura.destroy(); this.kAura = undefined; }
+      else this.kAura.update(T, { x: kn.x, y: kn.y, h: 52 * KS, depth: kn.depth, visible: kn.visible && kn.alpha >= 0.99 });
+    }
     if (this.phase === 'idle') {
       this.orbitT += k;
       this.placeStones();
@@ -1145,6 +1154,8 @@ export class SummonScene extends Phaser.Scene {
     if (anim === 'idle') k.play(`${tex}:idle`);
     else this.knightFrame(k, p, 'kneel', frame);
     this.knight = k;
+    this.kAura?.destroy();
+    this.kAura = p.rarity >= 4 && CLASSES[p.classId] ? new KnightAura(this, this.layer, asFamily(CLASSES[p.classId].family), p.rarity) : undefined;
     return k;
   }
   private knightFrame(k: Phaser.GameObjects.Sprite, p: SummonPull, anim: 'kneel' | 'rise', i: number) {
