@@ -1,8 +1,14 @@
-// เอนจินเกม: อ่านเนื้อหาจาก window.CASE (ไฟล์คดี) ซีซันใหม่ = ไฟล์คดีใหม่
+// เอนจินเกม: อ่านเนื้อหาจาก window.CASES[id] (ไฟล์คดี caseN.js) ซีซันใหม่ = ไฟล์คดีใหม่ ดู SEASONS.md
 (function(){
-const K=window.CASE,{P,C,T,PLACES,N}=K,SLOTS=['เช้า','บ่าย','ค่ำ'],SAVE='dormcase2',TOTAL=Object.keys(C).length;
+const CASES=window.CASES,ORDER=Object.keys(CASES),SLOTS=['เช้า','บ่าย','ค่ำ'];
+let K,P,C,T,PLACES,N,SAVE,TOTAL,menu=false;
+function load(id){K=CASES[id]||CASES[ORDER[0]];({P,C,T,PLACES,N}=K);SAVE=K.save;TOTAL=Object.keys(C).length;window.CASE=K;
+  document.querySelector('h1').textContent=K.title;try{localStorage.setItem('dormcase_cur',K.id)}catch(e){}}
+function endsOf(key){try{return JSON.parse(localStorage.getItem(key+'_ends')||'[]')}catch(e){return[]}}
+let cur=ORDER[0];try{cur=localStorage.getItem('dormcase_cur')||cur}catch(e){}
+load(cur);
 const KN={obj:'วัตถุพยาน',doc:'เอกสาร',say:'คำให้การ'};
-const fresh=()=>({v:2,day:1,slot:0,...K.start,clues:[],talk:Object.fromEntries(Object.keys(P).map(k=>[k,0])),place:{},flags:{},tab:'dorm',phase:'intro',last:null,end:null,node:null,after:null,scene:'ext',seen:0});
+const fresh=()=>({v:2,day:1,slot:0,...K.start,...(K.carry?K.carry(endsOf):{}),clues:[],talk:Object.fromEntries(Object.keys(P).map(k=>[k,0])),place:{},flags:{},tab:'dorm',phase:'intro',last:null,end:null,node:null,after:null,scene:K.home||'ext',seen:0});
 let S=fresh(),modal=null,fresh_clues=[];
 const $=id=>document.getElementById(id),clamp=v=>Math.max(0,Math.min(100,v));
 const has=c=>S.clues.includes(c),anyOf=a=>!a||a.some(has);
@@ -23,7 +29,7 @@ function shake(){const el=$('scene');el.classList.remove('shake');void el.offset
 function stage(w){const a=T[w];let i=S.talk[w];while(a[i]&&a[i].lock===''&&a[i].cond&&!a[i].cond(S))i=++S.talk[w];return a[i]}
 function enter(id,after){S.node=id;S.after=after;S.phase='node';const n=N[id](S);if(n.bg)S.scene=n.bg;if(n.sfx)SFX.play(n.sfx)}
 function spend(title,text,delta){S.last={title,text,delta};S.slot++;modal=null;
-  if(S.slot>=3){if(S.day<K.days)S.phase='dusk';else{S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:'ป้ารอคำตอบอยู่ปลายสาย คุณต้องชี้ตัวเดี๋ยวนี้',delta:''}}}
+  if(S.slot>=3){if(S.day<K.days)S.phase='dusk';else{S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:K.deadline,delta:''}}}
   save();render()}
 function nextDay(){const rent=300+(S.trust>=60?300:S.trust>=40?150:0);let inc=rent-300,notes=['ค่าเช่าเข้า +'+rent,'ค่าน้ำค่าไฟ −300'];
   S.cond=clamp(S.cond-4);notes.push('ตึกเก่าทรุดลง สภาพหอ −4');
@@ -31,16 +37,16 @@ function nextDay(){const rent=300+(S.trust>=60?300:S.trust>=40?150:0);let inc=re
   if(S.day>=3){S.trust=clamp(S.trust-2);notes.push('คดียังไม่คลี่ ผู้เช่ากังวล ความไว้ใจ −2')}
   S.money+=inc;if(S.money<0){S.trust=clamp(S.trust-5);notes.push('เงินติดลบ ค้างค่าไฟ ความไว้ใจ −5')}
   if(S.trust<=10)return finish({id:'empty'});
-  S.day++;S.slot=0;S.scene='ext';S.last={title:'คืนผ่านไป',text:'',delta:notes.join(' · ')};
+  S.day++;S.slot=0;S.scene=K.home||'ext';S.last={title:'คืนผ่านไป',text:'',delta:notes.join(' · ')};
   const m=K.morning[S.day];if(m)enter(m,'play');else S.phase='play';save();render()}
 function pick(i){const n=N[S.node](S),c=n.choices[i];let r=typeof c.r==='function'?c.r(S):c.r;const d=apply(r[1]),nx=r[2];
   S.last={title:n.title,text:r[0],delta:d};
   if(nx&&nx.end)return finish({id:nx.end});
   if(nx==='back'||S.after==='accuse'){S.phase='accuse';S.tab='file'}
-  else if(S.after==='sleep')S.phase='sleep';else{S.phase='play';S.scene='ext'}
+  else if(S.after==='sleep')S.phase='sleep';else{S.phase='play';S.scene=K.home||'ext'}
   S.node=null;save();render()}
 function talk(w){const st=stage(w);S.scene=P[w].scene;modal={who:w,st};render()}
-const GATE=45,gated=w=>P[w].kind==='s'&&!P[w].avail&&w!=='hong';
+const GATE=45,gated=w=>P[w].kind==='s'&&!P[w].outsider;
 function answer(k){const {who,st}=modal,c=st[k];let fx={...c[2]},text=c[1];
   if(k==='p')fx.heat=(fx.heat||0)+3;
   if(k==='g'){if(fx.trust>0)fx.trust=Math.ceil(fx.trust/2);
@@ -49,13 +55,13 @@ function answer(k){const {who,st}=modal,c=st[k];let fx={...c[2]},text=c[1];
   SFX.play(P[who].phone?'ring':'talk');spend((P[who].phone?'โทรหา':'คุยกับ')+P[who].name,text,d)}
 function stepOf(pl){const n=S.place[pl.id]||0,st=pl.steps[n];if(!st)return null;return Array.isArray(st)?{r:st}:st}
 function inspect(id){SFX.play('search');const pl=PLACES.find(p=>p.id===id),st=stepOf(pl);S.place[id]=(S.place[id]||0)+1;S.scene=pl.scene;spend('ตรวจ'+pl.name,st.r[1],apply({clue:st.r[0]}))}
-function manage(k){S.scene='ext';
+function manage(k){S.scene=K.home||'ext';
   if(k==='fix')spend('ซ่อมแซมหอ','คุณเปลี่ยนหลอดไฟทางเดิน อุดรอยรั่วบนดาดฟ้า และทาสีราวบันไดใหม่',apply({money:-800,cond:12,trust:3}));
   else if(k==='meal')spend('ทำกับข้าวเลี้ยงผู้เช่า','คุณยืมครัวป้าศรีทำแกงหม้อใหญ่ ตั้งโต๊ะที่ลานหอ คนที่ไม่เคยคุยกันได้นั่งกินข้าวด้วยกัน และมีคนเริ่มเรียกชื่อคุณ',apply({money:-400,trust:8}));
   else if(k==='rent')spend('ตามเก็บค่าเช่าค้าง','คุณเคาะประตูทีละห้อง ได้เงินมาบ้าง แต่ไม่มีใครยิ้มให้',apply({money:1500,trust:-6}));
-  else spend('ทำตัวเงียบๆ หนึ่งช่วง','คุณกวาดลานหอ รดต้นไม้ ทักทายผู้เช่า ไม่ถามอะไรใครเลย สายตาที่จ้องมาจากรถเก๋งขาวค่อยๆ เลิกสนใจ',apply({heat:-12,trust:2}))}
+  else spend('ทำตัวเงียบๆ หนึ่งช่วง',K.lowText,apply({heat:-12,trust:2}))}
 function accuse(w){const r=K.accuse(S,w);if(r.node){enter(r.node,'accuse');save();render()}else finish({id:r.end,who:r.who})}
-function finish(e){SFX.play(e.id==='best'||e.id==='quiet'?'win':'lose');S.end=e;S.phase='end';S.node=null;ends(e.id);save();render()}
+function finish(e){SFX.play(K.good.includes(e.id)?'win':'lose');S.end=e;S.phase='end';S.node=null;ends(e.id);save();render()}
 function grade(){const sc=S.trust+S.cond+Math.max(-20,Math.min(40,S.money/150));return sc>=150?'หอในฝันของซอยนี้':sc>=105?'หอที่พออยู่ได้':'หอที่ใกล้ร้าง'}
 // ---------- render ----------
 function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`}
@@ -63,6 +69,7 @@ function face(w,size){return `<img src="img/${w}.png" alt="${P[w].name}" width="
 function isNight(){if(S.phase==='node'&&S.node){const n=N[S.node](S);if(n.night)return true;if(S.after==='play')return false}
   return ['intro','dusk','sleep','accuse','end'].includes(S.phase)||S.slot===2}
 function render(){
+  if(menu)return renderMenu();
   const inGame=!['intro','end'].includes(S.phase),ng=isNight();
   $('chip').textContent=S.phase==='intro'?'คืนก่อนวันแรก':S.phase==='end'?'ปิดคดี':`วันที่ ${S.day}/${K.days} · ${S.phase==='node'&&S.after==='play'?'เช้า':['dusk','sleep','accuse'].includes(S.phase)||(S.phase==='node'&&ng)?'ดึก':SLOTS[Math.min(S.slot,2)]}`;
   $('pips').innerHTML=inGame?[0,1,2].map(i=>`<i class="${i<S.slot?'used':''}"></i>`).join(''):'';
@@ -76,7 +83,7 @@ function render(){
   if(S.tab==='file'&&tabs)S.seen=S.clues.length;
   $('nbadge').innerHTML=S.clues.length>S.seen?`<span class="badge">${S.clues.length-S.seen}</span>`:'';
   const play=S.phase==='play';let m='';
-  if(S.phase==='intro')m=`<div class="card"><span class="stampmark">ลับ</span><h2>${K.intro[0]}</h2>${K.intro.slice(1).map(p=>`<p>${p}</p>`).join('')}</div><div class="btns"><button class="act primary" data-a="start">รับกุญแจหอ</button></div>`;
+  if(S.phase==='intro')m=`<div class="card"><span class="stampmark">ลับ</span><h2>${K.intro[0]}</h2>${K.intro.slice(1).map(p=>`<p>${p}</p>`).join('')}</div><div class="btns"><button class="act primary" data-a="start">${K.startLabel}</button>${ORDER.length>1?`<button class="act" data-a="menu" style="justify-content:center">เลือกซีซัน</button>`:''}</div>`;
   else if(S.phase==='node'){const n=N[S.node](S);
     m=(S.after==='play'&&S.last&&S.last.title==='คืนผ่านไป'?`<p class="delta" style="color:var(--dim);margin:0 0 8px">${S.last.delta}</p>`:'')+
      (n.who?`<div class="talk">${face(n.who,96)}<div class="card ${n.night?'dark':''}" style="flex:1;margin:0"><span class="stampmark">${n.stamp||''}</span><h2>${n.title}</h2><p>${n.text}</p></div></div>`:card({title:n.title,text:n.text},n.stamp,n.night))+
@@ -84,12 +91,13 @@ function render(){
   else if(S.phase==='dusk')m=card(S.last)+`<div class="btns"><button class="act primary" data-a="dusk">ปิดไฟออฟฟิศ กลับห้อง</button></div>`;
   else if(S.phase==='sleep')m=card(S.last,'',1)+`<div class="btns"><button class="act primary" data-a="sleep">รอให้เช้า</button></div>`;
   else if(S.phase==='end'){const e=S.end,E=K.ENDS[e.id],found=ends();
-    const txt=e.id==='goat'?K.GOAT[e.who]+' ส่วนคนที่อยู่เบื้องหลังจริงๆ ยังแวะมาหอทุกค่ำ':E[1];
-    const epi=(e.id==='best'||e.id==='quiet')?(has('chomConf')?' ลุงชมให้การเป็นพยานปากสำคัญ ป้าไม่เอาเรื่องแก และให้ผ่อนคืนเดือนละสองพัน':' ส่วนลุงชมถูกดำเนินคดีในฐานะผู้ร่วมมือ เพราะไม่มีใครเคยได้ฟังเรื่องจากปากแก'):'';
+    const txt=e.id==='goat'?K.GOAT[e.who]+K.goatTail:E[1],good=K.good.includes(e.id),nxt=ORDER[ORDER.indexOf(K.id)+1];
+    const epi=K.epi?K.epi(S,e):'';
     m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><p>${txt}${epi}</p>
      <p class="delta">หอของคุณ: ${grade()} · หลักฐาน ${S.clues.length}/${TOTAL} · ตอนจบที่เจอแล้ว ${found.length}/${Object.keys(K.ENDS).length}</p></div>
-     ${(e.id==='best'||e.id==='quiet')?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:`<p class="empty">ยังมีตอนจบที่ดีกว่านี้ ลองดูว่าเงินไปอยู่กับใคร</p>`}
-     <div class="btns"><button class="act" data-a="copy">คัดลอกผลไปแชร์</button><button class="act primary" data-a="restart">เล่นอีกรอบ</button></div><div class="toast" id="toast"></div>`}
+     ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:good?'':`<p class="empty">${K.hintEnd}</p>`}
+     ${good&&nxt?`<div class="btns" style="margin-bottom:8px"><button class="act primary" data-a="season" data-id="${nxt}">เล่น${CASES[nxt].season}: ${CASES[nxt].title}</button></div>`:''}
+     <div class="btns"><button class="act" data-a="copy">คัดลอกผลไปแชร์</button><button class="act ${good&&nxt?'':'primary'}" data-a="restart">เล่นอีกรอบ</button></div><div class="toast" id="toast"></div>`}
   else if(modal){const {who,st}=modal;m=`<div class="talk">${face(who,96)}<div class="card" style="flex:1;margin:0"><h2>${P[who].name}</h2><p>${st.say}</p></div></div>
     <h3>คุณจะพูดอย่างไร</h3><div class="btns">${st.g?`<button class="act" data-a="ans" data-k="g">${st.g[0]}<small>${st.g[2]&&st.g[2].clue&&gated(who)&&S.trust<GATE?'ความไว้ใจไม่ถึง '+GATE+' อาจโดนเลี่ยง':'ถามดี'}</small></button>`:''}${st.p?`<button class="act" data-a="ans" data-k="p">${st.p[0]}<small>กดดัน · ถูกจับตา +3</small></button>`:''}<button class="act" data-a="back">ยังไม่คุยตอนนี้</button></div>`}
   else if(S.tab==='dorm'){
@@ -102,7 +110,7 @@ function render(){
      <button class="act" data-a="mg" data-k="low" ${!play||S.heat<10?'disabled':''}>ทำตัวเงียบๆ หนึ่งช่วง<small>ถูกจับตา −12</small></button></div>`}
   else if(S.tab==='people'){
     const row=w=>{const p=P[w];if(p.show&&!p.show(S))return'';const st=stage(w),done=!st;let why='';
-      if(done)why='เล่าหมดแล้ว';else if(p.avail&&!p.avail(S))why=p.lock(S);else if(st.until&&S.day>st.until)why=st.gone;else if(!anyOf(st.need))why='ยังไม่มีเรื่องจะถามเพิ่ม';else if(st.cond&&!st.cond(S))why=st.lock;else if(S.trust<25&&p.kind==='s'&&w!=='wit'&&w!=='hong')why='ไม่ยอมคุยด้วย';
+      if(done)why='เล่าหมดแล้ว';else if(p.avail&&!p.avail(S))why=p.lock(S);else if(st.until&&S.day>st.until)why=st.gone;else if(!anyOf(st.need))why='ยังไม่มีเรื่องจะถามเพิ่ม';else if(st.cond&&!st.cond(S))why=st.lock;else if(S.trust<25&&gated(w))why='ไม่ยอมคุยด้วย';
       return `<div class="person">${face(w,72)}<div class="info"><b>${p.name} · ${p.room}</b><span>${p.role}</span><span style="color:var(--lamp)">${why}</span></div><button data-a="talk" data-w="${w}" ${why||!play?'disabled':''}>${p.phone?'โทร':'คุย'}</button></div>`};
     const ks=Object.keys(P);
     m=(S.trust<25?`<div class="card"><h2>ไม่มีใครอยากคุยด้วย</h2><p>ความไว้ใจต่ำกว่า 25 ผู้เช่าปิดประตูใส่คุณ ถ้าตกถึง 10 ตอนสิ้นวัน ป้าจะให้คุณออก ลองทำกับข้าวเลี้ยงผู้เช่าหรือซ่อมแซมหอ</p></div>`:'')+
@@ -110,18 +118,20 @@ function render(){
   else if(S.tab==='file'){
     const can=S.day>=4||S.phase==='accuse';
     const grp=k=>{const a=S.clues.filter(c=>C[c].k===k);return a.length?`<h3>${KN[k]} (${a.length})</h3>`+a.map(c=>`<div class="clue ${C[c].boss?'boss':C[c].hand?'hand':''} ${fresh_clues.includes(c)?'new':''}"><b>${C[c].t}</b>${C[c].d}</div>`).join(''):''};
-    m=(S.phase==='accuse'?card(S.last,'คืนสุดท้าย',1):'')+`<div class="tagrow"><span>หลักฐาน ${S.clues.length}/${TOTAL}</span><span><i style="background:var(--lamp)"></i>ชี้ตัวคนลงมือ ${K.cnt(S,'hand')}</span><span><i style="background:var(--stamp)"></i>ชี้ไปไกลกว่านั้น ${K.cnt(S,'boss')}</span></div>`+
-     (S.clues.length?grp('obj')+grp('doc')+grp('say'):`<p class="empty">ยังไม่มีหลักฐาน เริ่มจากห้องสำนักงานที่เงินหาย</p>`)+
-     `<h3>ชี้ตัว</h3>`+(can?`<p class="empty">เลือกคนที่คุณจะบอกป้าว่าต้องรับผิดชอบเรื่องนี้ ต้องมีหลักฐานแถบสีอย่างน้อย 4 ชิ้นจึงจะยันอยู่</p><div class="btns">${K.suspects.filter(w=>!P[w].show||P[w].show(S)).map(w=>`<button class="act danger" data-a="acc" data-w="${w}">${P[w].name} · ${P[w].room}</button>`).join('')}</div>`:`<p class="empty">ชี้ตัวได้ตั้งแต่วันที่ 4 เป็นต้นไป</p>`);
+    m=(S.phase==='accuse'?card(S.last,'คืนสุดท้าย',1):'')+`<div class="tagrow"><span>หลักฐาน ${S.clues.length}/${TOTAL}</span><span><i style="background:var(--lamp)"></i>${K.tags.hand} ${K.cnt(S,'hand')}</span><span><i style="background:var(--stamp)"></i>${K.tags.boss} ${K.cnt(S,'boss')}</span></div>`+
+     (S.clues.length?grp('obj')+grp('doc')+grp('say'):`<p class="empty">${K.emptyFile}</p>`)+
+     `<h3>ชี้ตัว</h3>`+(can?`<p class="empty">${K.accuseHint}</p><div class="btns">${K.suspects.filter(w=>!P[w].show||P[w].show(S)).map(w=>`<button class="act danger" data-a="acc" data-w="${w}">${P[w].name} · ${P[w].room}</button>`).join('')}</div>`:`<p class="empty">ชี้ตัวได้ตั้งแต่วันที่ 4 เป็นต้นไป</p>`);
     fresh_clues=[]}
-  $('main').innerHTML=m;paint();SFX.ambient({night:ng,heat:S.heat,open:['ext','park','shop'].includes(S.scene),on:inGame,tense:S.phase==='node'&&ng});
+  $('main').innerHTML=m;paint();SFX.ambient({night:ng,heat:S.heat,open:(K.open||['ext','park','shop']).includes(S.scene),on:inGame,tense:S.phase==='node'&&ng});
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;SFX.unlock();
   if(d.a==='mute'){b.textContent=SFX.toggle()?'เสียง: ปิด':'เสียง: เปิด';return}
   SFX.play('click');
   if(d.tab){S.tab=d.tab;modal=null;if(d.tab==='dorm'&&S.phase==='play')S.scene=S.scene||'ext';render();return}
   switch(d.a){
-   case'start':S.phase='play';S.last={title:'วันแรกที่หอจันทร์แรม',text:'ตึกสามชั้น ผู้เช่าสี่ห้อง ยามหนึ่งคน และตู้เซฟที่ว่างเปล่า เลือกสิ่งที่จะทำจากแถบด้านล่าง',delta:''};save();render();break;
+   case'start':S.phase='play';S.last={title:K.first[0],text:K.first[1],delta:''};save();render();break;
+   case'menu':menu=true;render();break;
+   case'season':menu=false;load(d.id);modal=null;S=fresh();restore();render();break;
    case'pick':pick(+d.i);break;
    case'dusk':enter(K.night[S.day],'sleep');save();render();break;
    case'sleep':nextDay();break;
@@ -134,11 +144,16 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   window.scrollTo({top:0,behavior:'smooth'});
 });
 const g=$('cv').getContext('2d');let tick=0;
-function paint(){window.drawScene(g,S.phase==='intro'||S.phase==='end'?'ext':S.scene,tick,isNight(),S.slot)}
+function paint(){window.drawScene(g,menu||S.phase==='intro'||S.phase==='end'?(K.home||'ext'):S.scene,tick,isNight(),S.slot)}
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{tick++;paint()},110);
-function start(d){try{const s=(d&&d.v===2)?d:JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=Object.assign(fresh(),s)}catch(e){}render()}
+function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=Object.assign(fresh(),s)}catch(e){}}
+function renderMenu(){$('chip').textContent='เลือกซีซัน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';
+  $('main').innerHTML=ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x));
+    return `<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>${c.blurb}</p><p class="delta">ตอนจบที่เจอแล้ว ${f.length}/${Object.keys(c.ENDS).length}${prev&&!pg?' · แนะนำให้ปิดคดี'+prev.season+'ก่อน เรื่องต่อกัน':''}</p></div>
+    <div class="btns" style="margin-bottom:14px"><button class="act ${id===K.id?'primary':''}" data-a="season" data-id="${id}" style="justify-content:center">${id===K.id?'เล่นต่อ':'เปิดแฟ้มนี้'}</button></div>`}).join('');paint()}
+function start(d){try{if(d&&d.v===2&&d._case){load(d._case);S=Object.assign(fresh(),d);delete S._case}else restore()}catch(e){}render()}
 window.__game={get S(){return S}};
 $('mute').textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';
-window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.snapshot?.(()=>({...S,_case:K.id}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 })();

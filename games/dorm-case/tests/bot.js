@@ -1,0 +1,55 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+process.cwd()+'/index.html');
+const N=+process.argv[2]||200;
+for(const mode of ['smart','naive','random']){
+ const res=await p.evaluate(({mode,N})=>{
+  const R=a=>a[Math.random()*a.length|0],q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
+  const out=[];
+  for(let n=0;n<N;n++){
+   q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem('dormcase2');location.hash='';}
+   let steps=0,use={talk:0,ins:0,fix:0,rent:0,low:0,meal:0},minT=100,maxH=0;
+   while(steps++<800){S=__game.S;minT=Math.min(minT,S.trust);maxH=Math.max(maxH,S.heat);
+    if(S.phase==='end')break;
+    if(S.phase==='intro'){q('[data-a=start]')[0].click();continue}
+    if(S.phase==='dusk'){q('[data-a=dusk]')[0].click();continue}
+    if(S.phase==='sleep'){q('[data-a=sleep]')[0].click();continue}
+    if(S.phase==='node'){const c=q('[data-a=pick]');let pick=R(c);
+      if(mode!=='random'){if(S.node==='f_wit')pick=S.trust>=55?c[0]:c[c.length-1];if(S.node==='f_chom')pick=c[0]}
+      pick.click();continue}
+    const boss=CASE.cnt(S,'boss'),hand=CASE.cnt(S,'hand');
+    if(S.phase==='accuse'){document.querySelector('[data-tab=file]').click();const a=q('[data-a=acc]');
+      let w=mode==='random'?null:boss>=4?'wit':hand>=4?'chom':null;(a.find(x=>x.dataset.w===w)||R(a)).click();continue}
+    const ans=q('[data-a=ans]');
+    if(ans.length){const g=ans.find(x=>x.dataset.k==='g'),pr=ans.find(x=>x.dataset.k==='p');let c;
+      if(mode==='smart'){const dodge=g&&g.textContent.includes('อาจโดนเลี่ยง');const w=document.querySelector('.talk img').alt;
+        c=(pr&&(dodge||['คุณเก่ง','เจ๊หงส์'].includes(w)&&S.talk[w==='คุณเก่ง'?'keng':'hong']===1))?pr:(g||pr)}
+      else c=(g&&(!pr||Math.random()<(mode==='naive'?.7:.5)))?g:pr;
+      c.click();use.talk++;continue}
+    // choose action
+    const go=(tab,sel)=>{document.querySelector(`[data-tab=${tab}]`).click();return q(sel)};
+    if(mode==='random'&&S.day>=4&&Math.random()<.03){R(go('file','[data-a=acc]')).click();continue}
+    let done=false;
+    if(mode==='smart'){
+      const mg=k=>{const x=go('dorm',`[data-k=${k}]`)[0];if(x){x.click();use[k]++;return true}};
+      if(S.money<500&&S.trust>32)done=mg('rent');
+      else if(S.cond<42&&S.money>=800)done=mg('fix');
+      else if(S.trust<46&&S.money>=400)done=mg('meal');
+      else if(S.heat>=45&&Math.random()<.5)done=mg('low');
+    }
+    if(done)continue;
+    const t=go('people','[data-a=talk]'),i=go('dorm','[data-a=ins]'),m=q('[data-a=mg]');
+    let pool=mode==='random'?[...t,...i,...m]:[...t,...i];if(!pool.length)pool=m;
+    const c=R(pool);
+    if(c.dataset.a==='talk'){document.querySelector('[data-tab=people]').click();q(`[data-a=talk][data-w=${c.dataset.w}]`)[0].click()}
+    else{document.querySelector('[data-tab=dorm]').click();const x=c.dataset.a==='ins'?q(`[data-a=ins][data-id=${c.dataset.id}]`)[0]:q(`[data-a=mg][data-k=${c.dataset.k}]`)[0];x.click();use[c.dataset.a==='ins'?'ins':c.dataset.k]++}
+   }
+   S=__game.S;out.push({end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use});
+  }
+  return out},{mode,N});
+ const avg=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(1);const ends={};res.forEach(r=>ends[r.end]=(ends[r.end]||0)+1);
+ console.log(mode,JSON.stringify(ends));
+ console.log('  avg',['day','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal'].map(k=>k+'='+avg(k)).join(' '));
+ console.log('  money<0:',res.filter(r=>r.money<0).length,'trust<25 ever:',res.filter(r=>r.minT<25).length);
+}
+console.log('errors',errs.slice(0,5));await b.close()})()
