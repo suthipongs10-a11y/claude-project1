@@ -1,4 +1,4 @@
-// node tests/features.js [โฟลเดอร์ภาพ]  ทดสอบฟีเจอร์ใหม่ทั้งสองซีซัน
+// node tests/features.js [โฟลเดอร์ภาพ]  ทดสอบฟีเจอร์ใหม่ทุกซีซัน
 // (a) ทบทวนกับป้า (b) จับโกหกทุกข้อ และทุกหลักฐานยังมีทางได้มาโดยไม่ต้องจับโกหก (c) อำนาจเจ้าของหอ
 // (d) ความจำข้ามรอบ (e) ความสำเร็จได้ครั้งเดียว (f) ภาพสรุปไปแชร์ 1080x1350 ไม่ว่างและไม่มีชื่อคนร้าย
 const {INPAGE,TRUE}=require('./lib');
@@ -11,7 +11,7 @@ const boot=async(id,keep)=>{await p.goto(URL);await p.evaluate(([id,keep])=>{if(
 // ตั้งสถานะในเกมโดยตรงแล้วให้วาดใหม่ผ่านการกดแท็บ
 const set=(o,tab)=>p.evaluate(([o,tab])=>{const S=__game.S;for(const k in o)S[k]=o[k];document.querySelector(`[data-tab=${tab||'dorm'}]`).click()},[o,tab]);
 const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__game.S)));
-for(const id of ['s1','s2']){
+for(const id of ['s1','s2','s3']){
  console.log('== '+id);
  // ---------- (a) ทบทวนกับป้า ----------
  await boot(id);
@@ -51,8 +51,10 @@ for(const id of ['s1','s2']){
   K.PLACES.forEach(pl=>pl.steps.forEach(st=>add((Array.isArray(st)?st:st.r)[0])));(K.cam||[]).forEach(x=>add(x.clue));
   // ข้อความที่ถูกยกเลิกในไลน์กลุ่ม (ถามต่อวันรุ่งขึ้น) และแชตส่วนตัว ก็เป็นทางได้มา
   ((K.chat||{}).del||[]).forEach(x=>add(x.fx&&x.fx.clue));((K.chat||{}).pm||[]).forEach(x=>x.opts.forEach(o=>Array.isArray(o.r)&&add(o.r[1]&&o.r[1].clue)));
+  // ตรวจซ้ำของที่ถือไว้ (ใช้หนึ่งช่วง ไม่ใช่การจับโกหก) ก็เป็นทางได้มา
+  Object.values(K.C).forEach(c=>c.re&&add(c.re.fx&&c.re.fx.clue));
   const all=Object.keys(K.C);
-  for(const trust of [0,100])for(const heat of [0,80])for(const cl of [[],all])for(const flags of [{},{stash:'safe',morSmash:0,riderSour:1,parcel:1}]){
+  for(const trust of [0,100])for(const heat of [0,80])for(const cl of [[],all])for(const flags of [{},{stash:'safe',morSmash:0,riderSour:1,parcel:1},{duen:'hide',meen1:1,natKnow:1},{duen:'safe',meen1:1,meen2:1,meen3:1}]){
    const S={day:5,slot:1,trust,heat,money:5000,cond:50,clues:cl,flags,talk:{},place:{}};
    Object.keys(K.N).forEach(n=>{let o;try{o=K.N[n](S)}catch(e){return}(o.choices||[]).forEach(c=>{try{const r=typeof c.r==='function'?c.r(S):c.r;add(r[1]&&r[1].clue)}catch(e){}})})}
   return all.filter(c=>!src.has(c))});

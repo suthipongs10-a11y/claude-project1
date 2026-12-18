@@ -13,7 +13,7 @@ const boot=async(id,q='',pg=p)=>{await pg.goto(URL+q);await pg.evaluate(id=>{loc
 // ในหน้าเว็บ: คำที่ป้ายห้ามเอ่ย (id และชื่อของหลักฐานทุกชิ้น)
 const WORDS=()=>{const C=CASE.C;return Object.keys(C).flatMap(k=>[k,C[k].t]).filter(w=>w&&w.length>=4)};
 
-for(const id of ['s1','s2']){
+for(const id of ['s1','s2','s3']){
  console.log('== '+id);
  // ---------- ข้อมูล ----------
  await boot(id,'?norand=1');
@@ -92,12 +92,12 @@ for(const id of ['s1','s2']){
   const setup=async(extra)=>{await boot(id,'?norand=1');return p.evaluate(({D,extra})=>{const S=__game.S,C=CASE.C,x=CASE.chat.del.find(y=>y.id===D.id);
     // หาสถานะที่เงื่อนไขผ่าน: วันที่ 3 ถึง 5 มีหลักฐานแถบสีบางส่วน
     const ks=Object.keys(C),hand=ks.filter(k=>C[k].hand),boss=ks.filter(k=>C[k].boss);let found=null;
-    for(const d of [3,4,2,5])for(const nh of [2,3,1,0])for(const nb of [0,2,3]){const st={day:d,heat:25,clues:[...hand.slice(0,nh),...boss.slice(0,nb)]};Object.assign(S,st);S.talk.ton=1;S.talk.keng=1;
-      if(!found&&x.when(S))found={d,nh,nb}}
+    const f0={...S.flags};for(const fl of [{},{meen1:1}])for(const d of [3,4,2,5])for(const nh of [2,3,1,0])for(const nb of [0,2,3]){const st={day:d,heat:25,clues:[...hand.slice(0,nh),...boss.slice(0,nb)]};Object.assign(S,st);S.flags={...f0,...fl};S.talk.ton=1;S.talk.keng=1;
+      if(!found&&x.when(S))found={d,nh,nb,fl}}
     if(!found)return {err:'no state'};
     // ลบข้อความอื่นออกจากรอบนี้ ให้ข้อนี้ขึ้น
     CASE.chat.del.forEach(y=>{if(y.id!==D.id)S.del[y.id]={d:0,r:'x'}});
-    Object.assign(S,{day:found.d,slot:3,phase:'dusk',node:null,money:3000,trust:40,heat:25,cond:50,clues:[...hand.slice(0,found.nh),...boss.slice(0,found.nb)]},extra||{});
+    Object.assign(S,{day:found.d,slot:3,phase:'dusk',node:null,money:3000,trust:40,heat:25,cond:50,clues:[...hand.slice(0,found.nh),...boss.slice(0,found.nb)]},extra||{});S.flags={...f0,...found.fl};
     __game.render();document.querySelector('[data-a=dusk]').click();const line=S.chat.ms.find(m=>m[0]==='del');
     const txt=document.querySelector('.msg.del')?.textContent||'';__chat('mediate');
     // คืนผ่านไป
@@ -193,7 +193,7 @@ for(const id of ['s1','s2']){
  ok(bk.btn&&bk.msgs>=1,id+' case book re-reads last chat '+JSON.stringify(bk));
 
  // ---------- เซฟจากรุ่นก่อน: กลางแชตกลุ่ม และกลางวัน ----------
- for(const k of ['chat','play']){await p.goto(URL);await p.evaluate(({id,s})=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);localStorage.setItem(id==='s1'?'dormcase2':'dormcase_s2',JSON.stringify(s))},{id,s:OLD[id][k]});await p.reload();
+ for(const k of OLD[id]?['chat','play']:[]){await p.goto(URL);await p.evaluate(({id,s})=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);localStorage.setItem(({s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'})[id],JSON.stringify(s))},{id,s:OLD[id][k]});await p.reload();
   const o=await p.evaluate(()=>{const S=__game.S,q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);const ph0=S.phase,d0=S.day;let g=0;
     while(g++<400&&S.phase!=='end'){if(S.phase==='chat'){__chat('mediate');continue}if(S.phase==='node'){q('[data-a=pick]')[0].click();continue}if(S.phase==='dusk'){q('[data-a=dusk]')[0].click();continue}if(S.phase==='sleep'){q('[data-a=sleep]')[0].click();continue}
       if(S.phase==='accuse'){__fill({doer:CASE.suspects[0],boss:'none'});__submit();continue}
@@ -204,7 +204,7 @@ for(const id of ['s1','s2']){
 
 // ---------- ขนาดจอ: ปุ่มตอบแชตส่วนตัวและไลน์กลุ่มอยู่ในจอ ----------
 for(const [W,H] of [[360,740],[420,800]]){const pg=await mk({viewport:{width:W,height:H}});
- for(const id of ['s1','s2']){await boot(id,'?norand=1&pm=all',pg);
+ for(const id of ['s1','s2','s3']){await boot(id,'?norand=1&pm=all',pg);
   const fit=await pg.evaluate(()=>{const S=__game.S,C=CASE.C,hb=Object.keys(C).filter(k=>C[k].hand||C[k].boss);const out=[];
     for(let d=2;d<=6;d++){Object.assign(S,{day:d,slot:3,phase:'dusk',node:null,money:3000,trust:60,heat:48});S.clues=hb.slice(0,d);S.talk.ton=1;S.talk.keng=1;__game.render();document.querySelector('[data-a=dusk]').click();
       const btm=s=>Math.max(...[...document.querySelectorAll(s)].map(b=>b.getBoundingClientRect().bottom));

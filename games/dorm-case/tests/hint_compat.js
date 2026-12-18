@@ -9,11 +9,11 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0;const fail=m=>{bad++;console.log('FAIL',m)};
 const URL='file://'+process.cwd()+'/index.html',G=+process.argv[2]||20;
 const q=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled).length,s);
-for(const id of ['s1','s2']){
+for(const id of ['s1','s2','s3']){
  // ---------- เซฟเก่า ----------
- for(const [name,save] of [['real',JSON.stringify(OLD[id])],['bare',null]]){
+ for(const [name,save] of [...(OLD[id]?[['real',JSON.stringify(OLD[id])]]:[]),['bare',null]]){
   await p.goto(URL);
-  await p.evaluate(([id,save])=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);const key=id==='s1'?'dormcase2':'dormcase_s2';
+  await p.evaluate(([id,save])=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);const key=({s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'})[id];
     // bare: เซฟเก่าแบบขั้นต่ำ ไม่มี talk flags place และมีหลักฐานที่ไม่รู้จัก
     localStorage.setItem(key,save||JSON.stringify({v:2,day:2,slot:1,money:900,trust:50,cond:50,heat:10,clues:['zzzGone'],tab:'people',phase:'play',last:null,end:null,node:null,after:null,scene:'ext',seen:0}))},[id,save]);
   await p.reload();
@@ -36,8 +36,8 @@ for(const id of ['s1','s2']){
   console.log(`ok   ${id} old save (${name}) โหลดได้ เล่นต่อถึงวันที่ ${st.day} phase ${st.ph} talk.mor=${st.talk.mor}`);
  }
  // ---------- เซฟก่อนเพิ่มแบบฟอร์มสรุปคดี: เล่นต่อจนจบ ----------
- for(const [ph,save] of Object.entries(PRE[id])){
-  await p.goto(URL);await p.evaluate(([id,save])=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);localStorage.setItem(id==='s1'?'dormcase2':'dormcase_s2',save)},[id,JSON.stringify(save)]);
+ for(const [ph,save] of Object.entries(PRE[id]||{})){
+  await p.goto(URL);await p.evaluate(([id,save])=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);localStorage.setItem(({s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'})[id],save)},[id,JSON.stringify(save)]);
   await p.reload();const before=errs.length;
   const r=await p.evaluate(()=>{const R=a=>a[Math.random()*a.length|0],qa=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled),S=()=>__game.S;const ph0=S().phase,c0=S().clues.length;
    for(let i=0;i<400&&S().phase!=='end';i++){const s=S();

@@ -138,6 +138,15 @@ body.phone #scene{display:none}
 .iab button{background:none;border:1px solid var(--line);color:var(--dim);padding:3px 10px;flex:none}
 textarea.code{width:100%;min-height:76px;font-family:var(--mono);font-size:12px;background:#0a1319;color:var(--paper);border:1px solid var(--line);border-radius:4px;padding:8px;word-break:break-all;resize:vertical}
 .donate{text-align:center;padding:6px 0}.donate img{width:220px;height:220px;max-width:100%;object-fit:contain;background:#fff;border-radius:4px;image-rendering:auto}.donate p{margin:10px 0 0}
+/* ช่องว่างของหลักฐาน กระดานเทียบคำให้การ ตรวจซ้ำ */
+.gapf{font-size:12.5px;color:var(--dim);margin:4px 0 2px;display:flex;flex-wrap:wrap;gap:4px 10px}.gapf span{color:var(--lamp)}.gapf span.ok{color:var(--moss)}
+.verdict span.gap{margin-top:6px;font-size:13px;color:#5d5340;border-top:1px dashed #b9ab8c;padding-top:6px}
+.board{display:grid;gap:3px;align-items:stretch;margin:4px 0 6px}.board>b{font-size:12px;color:var(--lamp);text-align:center;font-weight:600;overflow-wrap:anywhere}.board>i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--dim);align-self:center}
+.bc{background:var(--paper);color:var(--ink);border:1px solid #b9ab8c;padding:4px 5px;font-size:12px;line-height:1.35;text-align:left;min-width:0;overflow-wrap:anywhere}
+.bc.on{outline:3px solid var(--lamp);outline-offset:-1px}.bc.off{background:#25323b;color:var(--dim);border-color:var(--line)}.bc:disabled{opacity:1;cursor:default}
+.bc.br{background:#d9cfb8}.bc.br s{display:block;text-decoration-thickness:2px;color:#6a604c}.bc em{display:block;font-style:normal;color:var(--stamp);font-weight:600;margin-top:2px}
+.reb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:6px;background:none;border:1px dashed #8a7d63;color:var(--ink);padding:4px 8px;font-size:13px}.reb small{color:#5d5340;font-size:12px}.reb:disabled{opacity:.6;cursor:not-allowed}
+.clue em.ok{color:#3d7d63}
 </style>
 </head>
 <body>
@@ -157,9 +166,11 @@ textarea.code{width:100%;min-height:76px;font-family:var(--mono);font-size:12px;
 <script src="scenes.js"></script>
 <script src="case1.js"></script>
 <script src="case2.js"></script>
+<script src="case3.js"></script>
 <script src="events.js"></script>
 <script src="life1.js"></script>
 <script src="life2.js"></script>
+<script src="life3.js"></script>
 <script src="config.js"></script>
 <script src="game.js"></script>
 </body>

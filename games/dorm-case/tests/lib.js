@@ -20,5 +20,5 @@ const INPAGE=()=>{
   window.__submit=()=>{tabFile();const b=document.querySelector('[data-a=submit]');if(!b||b.disabled)return false;b.click();return true};
 };
 // คำตอบที่ถูกของแต่ละซีซัน (ไว้ทดสอบเท่านั้น)
-const TRUE={s1:{doer:'chom',method:'cut',motive:'bill',boss:'wit'},s2:{doer:'thana',method:'watch',motive:'bribe',boss:'kru'}};
+const TRUE={s1:{doer:'chom',method:'cut',motive:'bill',boss:'wit'},s2:{doer:'thana',method:'watch',motive:'bribe',boss:'kru'},s3:{doer:'duen',method:'staged',motive:'ledger',boss:'nat'}};
 module.exports={INPAGE,TRUE};

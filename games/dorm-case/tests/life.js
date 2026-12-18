@@ -10,7 +10,7 @@ const boot=async(id,q='',pg=p)=>{await pg.goto(URL+q);await pg.evaluate(id=>{loc
   if(await pg.evaluate(()=>__game.S.phase)!=='intro')throw new Error('boot: save not cleared');await pg.click('[data-a=start]')};
 const snap=pg=>pg.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dormcase'))o[k]=localStorage.getItem(k)}return o});
 
-for(const id of ['s1','s2']){
+for(const id of ['s1','s2','s3']){
  // ---------- 1. ป้ายผลบนปุ่มทุกฉาก ----------
  await boot(id,'?norand=1');
  const lab=await p.evaluate(()=>{const S=__game.S,C=CASE.C,bad=[],noS=[];let n=0;

@@ -1,4 +1,4 @@
-// node tests/bot.js [games=200] [season=s1]  บอตสี่แบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
+// node tests/bot.js [games=200] [season=s1|s2|s3]  บอตสี่แบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
 // ความจำข้ามรอบสะสมระหว่างเกมเหมือนผู้เล่นจริง ตั้ง NOMEM=1 เพื่อล้างความจำทุกเกม
 // hint = แบบ smart ที่จ่ายแม่หมอเปิดไพ่วันเว้นวัน แล้วทำตามคำทำนายจนกว่าเป้าจะหมด
 // ปิดคดีด้วยแบบฟอร์มสรุปคดี: smart/naive/hint เลือกคำที่ถูกเมื่อหลักฐานเปิดให้เลือก random สุ่มทุกช่อง
@@ -11,7 +11,7 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const N=+process.argv[2]||200,season=process.argv[3]||'s1';
 // ผู้ร้ายจริงของแต่ละซีซัน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
-const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'}}[season],TF=FORM[season];
+const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'}}[season],TF=FORM[season];
 await p.addInitScript(id=>{try{localStorage.setItem('dormcase_cur',id)}catch(e){}},season);
 await p.goto('file://'+process.cwd()+'/index.html'+(process.env.Q||''));
 if(await p.evaluate(()=>CASE.id)!==season)throw new Error('season not loaded: '+season);
@@ -19,15 +19,15 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
  const res=await p.evaluate(({mode,N,TRUTH,TF,NOMEM,ARCP})=>{
   const modal=()=>!!document.querySelector('.talk'),R=a=>a[Math.random()*a.length|0],q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
   const key=name=>Object.keys(CASE.P).find(k=>CASE.P[k].name===name);
-  const out=[];
+  const out=[],HASRE=Object.values(CASE.C).some(c=>c.re);
   for(let n=0;n<N;n++){
    if(NOMEM)localStorage.removeItem(CASE.save+'_mem');q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem(CASE.save);location.hash='';}
-   let steps=0,use={pm:0,arc:0,talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
+   let steps=0,use={board:0,re:0,pm:0,arc:0,talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
    // แบบฟอร์ม: smart รู้คำตอบ แต่เลือกได้เฉพาะคำที่หลักฐานเปิดไว้แล้ว
    const conclude=(boss,hand)=>{let f;
      if(mode==='random'){f={};for(const k of ['doer','method','motive','boss'])f[k]=R(__opts(k))}
      else{const o=k=>__opts(k).includes(TF[k])?TF[k]:'?';
-       f=boss>=4?{doer:TRUTH.hand,method:o('method'),motive:o('motive'),boss:TRUTH.boss}:hand>=4?{doer:TRUTH.hand,boss:'none'}:{doer:R(__opts('doer')),boss:'none'}}
+       f=boss>=4?{doer:TF.doer,method:o('method'),motive:o('motive'),boss:TRUTH.boss}:hand>=4?{doer:TRUTH.hand,boss:'none'}:{doer:R(__opts('doer')),boss:'none'}}
      __fill(f);return __submit()};
    while(steps++<800){S=__game.S;minT=Math.min(minT,S.trust);maxH=Math.max(maxH,S.heat);
     if(S.phase==='end')break;
@@ -47,7 +47,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
       const ar=Object.keys(CASE.arcs).find(k=>CASE.P[k].name===w),opts=ar?CASE.arcs[ar].beats[(S.arc[ar]||{b:0}).b].opts:[],i=opts.findIndex(x=>x.go==='next');
       ((mode==='smart'||mode==='hint')&&i>=0?o[i]:R(o)).click();use.arc++;continue}
     if(S.phase==='node'){const c=q('[data-a=pick]');let pick=R(c);
-      if(mode!=='random'){if(S.node==='f_'+TRUTH.boss)pick=S.trust>=55?c[0]:c[c.length-1];else if(S.node.startsWith('f_'))pick=c[0]}
+      if(mode!=='random'){if(S.node==='f_'+TRUTH.boss){const need=/เถียงไม่ได้/.test(c[0].textContent)&&!['duenTest','ledger'].some(x=>S.clues.includes(x));pick=S.trust>=55&&!need?c[0]:c[c.length-1]}else if(S.node.startsWith('f_'))pick=c[0]}
       pick.click();continue}
     const boss=CASE.cnt(S,'boss'),hand=CASE.cnt(S,'hand');
     if(S.phase==='accuse'){if(!conclude(boss,hand))document.querySelector('[data-a=submit]')?.click();continue}
@@ -71,6 +71,11 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     if(mode==='random'&&Math.random()<.06){const sb=R(go('dorm','[data-a=sheet]'));if(sb){sb.click();const o=q('#sheet [data-a=snoop],#sheet [data-a=threat],#sheet [data-a=camok]');
       if(o.length){const x=R(o);use[x.dataset.a==='camok'?'cam':x.dataset.a]++;x.click();continue}q('#sheet [data-a=close]')[0]?.click()}}
     if(mode==='smart'&&S.slot===0&&S.heat<30&&Math.random()<.12){const sb=go('dorm','[data-a=sheet][data-s=snoop]')[0];if(sb){sb.click();const o=q('#sheet [data-a=snoop]');if(o.length){R(o).click();use.snoop++;continue}q('#sheet [data-a=close]')[0]?.click()}}
+    // กระดานคำให้การและตรวจซ้ำ (มีเฉพาะซีซันที่มี): smart/hint ใช้เมื่อถือหลักฐานที่ค้านได้ random สุ่มกดบ้าง naive ไม่ใช้
+    if(mode!=='naive'&&CASE.board&&Math.random()<(mode==='random'?.04:.5)){const B=CASE.board,L=B.lies.find(l=>!S.brd.includes(l.id)&&[].concat(B.rows[l.who].from).some(c=>S.clues.includes(c))&&(mode==='random'||[].concat(l.clue).some(c=>S.clues.includes(c))));
+      const sb=L&&go('file','[data-a=sheet][data-s=board]')[0];if(sb){sb.click();const cell=q(`[data-a=bcell][data-w=${L.who}][data-t="${L.at}"]`)[0];if(cell){cell.click();const o=q('[data-a=bopt]');
+        const x=mode==='random'?R(o):o.find(b=>[].concat(L.clue).includes(b.dataset.c));if(x){x.click();use.board=(use.board||0)+1;continue}}q('#sheet [data-a=close]')[0]?.click()}}
+    if(mode!=='naive'&&HASRE&&Math.random()<(mode==='random'?.05:.5)){const rb=go('file','[data-a=recheck]')[0];if(rb){rb.click();use.re=(use.re||0)+1;continue}}
     let done=false;
     if(mode==='hint'){const hb=go('people','[data-a=hint]')[0];if(hb&&S.money>=900&&S.day%2){hb.click();use.hint++;continue}
       const t=S.flags.hintTo;if(t&&S.day-S.flags.hintDay<=1){const ib=go('dorm',`[data-a=ins][data-id=${t}]`)[0];if(ib){ib.click();use.ins++;continue}
@@ -96,7 +101,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
   return out},{mode,N,TRUTH,TF,NOMEM:!!process.env.NOMEM,ARCP:process.env.ARCP!=null?+process.env.ARCP:.5});
  const avg=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(1);const ends={};res.forEach(r=>ends[r.end]=(ends[r.end]||0)+1);
  console.log(mode,JSON.stringify(ends));
- console.log('  avg',['day','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal','hint','lie','broke','memo','snoop','threat','cam','sub','arc','arcs','ev','chat','pm'].map(k=>k+'='+avg(k)).join(' '));
+ console.log('  avg',['day','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal','hint','lie','broke','memo','snoop','threat','cam','sub','arc','arcs','ev','chat','pm','board','re'].map(k=>k+'='+avg(k)).join(' '));
  if(process.env.CLUES){const f={};res.forEach(r=>r.cl.forEach(c=>f[c]=(f[c]||0)+1));console.log('  clue %',Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([c,v])=>c+':'+Math.round(v*100/res.length)).join(' '))}
  console.log('  money<0:',res.filter(r=>r.money<0).length,'trust<25 ever:',res.filter(r=>r.minT<25).length);
 }
