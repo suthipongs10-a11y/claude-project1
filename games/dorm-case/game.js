@@ -1,4 +1,4 @@
-// เอนจินเกม: อ่านเนื้อหาจาก window.CASES[id] (ไฟล์คดี caseN.js) ซีซันใหม่ = ไฟล์คดีใหม่ ดู SEASONS.md
+// เอนจินเกม: อ่านเนื้อหาจาก window.CASES[id] (ไฟล์คดี caseN.js) ตอนใหม่ = ไฟล์คดีใหม่ ดู SEASONS.md
 (function(){
 const CASES=window.CASES,ORDER=Object.keys(CASES),SLOTS=['เช้า','บ่าย','ค่ำ'];
 let K,P,C,T,PLACES,N,SAVE,TOTAL,menu=false,book=false,RN={};
@@ -26,7 +26,7 @@ const KN={obj:'วัตถุพยาน',doc:'เอกสาร',say:'คำ
 const QS=new URLSearchParams(location.search),QSEED=QS.has('seed')?(+QS.get('seed')>>>0):null,NORAND=QS.get('norand')==='1';
 const newSeed=()=>QSEED!=null?QSEED:(Math.random()*4294967296)>>>0;
 // สิ่งที่ผู้เล่นทำในวันนี้ แชตกลุ่มตอนค่ำอ่านจากตรงนี้ ล้างทุกเช้า
-const newToday=()=>({pr:[],g:[],ins:[],clues:[],mg:{},caught:0,snoop:0,threat:null,cam:0,hint:0,lie:0});
+const newToday=()=>({pr:[],g:[],ins:[],clues:[],mg:{},mgp:[],caught:0,snoop:0,threat:null,cam:0,hint:0,lie:0});
 const fresh=()=>({v:2,day:1,slot:0,...K.start,...(K.carry?K.carry(endsOf):{}),clues:[],talk:Object.fromEntries(Object.keys(P).map(k=>[k,0])),place:{},flags:{},tab:'dorm',phase:'intro',last:null,end:null,node:null,after:null,scene:K.home||'ext',seen:0,
   // ร่างสรุปคดี ผลที่ยื่น วันที่ทบทวนล่าสุด คำโกหกที่หักล้างแล้ว อำนาจเจ้าของหอที่ใช้ การกดดันและการซื้อไพ่ บันทึกรายวัน
   concl:{doer:null,method:'?',motive:'?',boss:null},sub:null,rev:0,broke:[],pw:{snoop:0,caught:0,threat:{},cam:0},used:{pr:0,hint:0,memo:0},dlog:[],
@@ -37,7 +37,9 @@ const fresh=()=>({v:2,day:1,slot:0,...K.start,...(K.carry?K.carry(endsOf):{}),cl
   // แชตส่วนตัวที่มาแล้วและบันทึก · ข้อความที่ถูกยกเลิก {id:{d,r?,no?}} · คืนที่คนร้ายพิมพ์ไม่เหมือนเดิม [{d,w,t}]
   pmUsed:[],pmLog:[],del:{},tells:[],
   // กระดานเทียบคำให้การ: ช่องที่หักล้างแล้ว · หลักฐานที่ตรวจซ้ำแล้ว
-  brd:[],re:[]});
+  brd:[],re:[],
+  // มินิเกม: ผลของแต่ละอัน {id:{n,r,h}} · อันที่กำลังเล่น {id,a,n}
+  mgs:{},mga:null});
 function seeded(o){o.seed=newSeed();o.rs=o.seed;return o}
 // mulberry32 เดินสถานะใน S.rs
 function rnd(){let t=(S.rs=(S.rs+0x6D2B79F5)>>>0);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}
@@ -46,7 +48,9 @@ const safe=f=>{try{return !!f()}catch(e){return false}};
 let S=seeded(fresh()),modal=null,sheet=null,fresh_clues=[],bookFrom=null;
 const $=id=>document.getElementById(id),clamp=v=>Math.max(0,Math.min(100,v));
 const has=c=>S.clues.includes(c),anyOf=a=>!a||a.some(has);
-function save(){LS.set(SAVE,S)}
+// ของจริงในแฟ้ม (docs.js): หลักฐานที่ได้มาในการกระทำนี้และมี doc จะแสดงในการ์ดผลด้วย
+let docsNow=[];
+function save(){if(docsNow.length&&S.last){S.last.docs=[...new Set([...(S.last.docs||[]),...docsNow])]}docsNow=[];LS.set(SAVE,S)}
 function ends(add){const a=endsOf(SAVE);if(add&&!a.includes(add)){a.push(add);LS.set(SAVE+'_ends',a)}return a}
 function apply(e){e=e||{};let out=[];const sg=n=>(n>0?'+':'')+n;
   if(e.money){S.money+=e.money;out.push('เงิน '+sg(e.money))}
@@ -54,7 +58,7 @@ function apply(e){e=e||{};let out=[];const sg=n=>(n>0?'+':'')+n;
   if(e.cond){S.cond=clamp(S.cond+e.cond);out.push('สภาพหอ '+sg(e.cond))}
   if(e.heat){S.heat=clamp(S.heat+e.heat);out.push('ถูกจับตา '+sg(e.heat));if(e.heat>=8){shake();SFX.play('sting')}}
   if(e.money<0)SFX.play('coin');if(e.trust<=-4)SFX.play('bad');
-  [].concat(e.clue||[]).forEach(c=>{if(C[c]&&!has(c)){S.clues.push(c);fresh_clues.push(c);if(S.today)S.today.clues.push(c);SFX.play('clue');out.push('ได้'+KN[C[c].k]+': '+C[c].t);if(C[c].boss){S.heat=clamp(S.heat+6);out.push('ถูกจับตา +6')}}});
+  [].concat(e.clue||[]).forEach(c=>{if(C[c]&&!has(c)){S.clues.push(c);fresh_clues.push(c);if(C[c].doc)docsNow.push(c);if(S.today)S.today.clues.push(c);SFX.play('clue');out.push('ได้'+KN[C[c].k]+': '+C[c].t);if(C[c].boss){S.heat=clamp(S.heat+6);out.push('ถูกจับตา +6')}}});
   if(e.flag){const [k,v]=e.flag.split(':');S.flags[k]=v||1}
   if(e.lose){const n=S.heat>=50?2:S.heat>=20?1:0,lost=S.clues.filter(c=>C[c].carry).slice(0,n);
     if(lost.length){S.clues=S.clues.filter(c=>!lost.includes(c));S.flags.lostNames=lost.map(c=>'“'+C[c].t+'”').join(' และ ')}}
@@ -73,7 +77,7 @@ function choiceLbl(n,c){const off=c.off&&c.off(S);if(off)return off;const o=[];
 function shake(){const el=$('scene');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
 function stage(w){const a=T[w];if(S.talk[w]==null)S.talk[w]=0;let i=S.talk[w];while(a[i]&&a[i].lock===''&&a[i].cond&&!a[i].cond(S))i=++S.talk[w];return a[i]}
 function enter(id,after){S.node=id;S.after=after;S.phase='node';const n=NODE(id)(S);if(n.bg)S.scene=n.bg;if(n.sfx)SFX.play(n.sfx)}
-function spend(title,text,delta){S.last={title,text,delta};S.slot++;modal=null;sheet=null;
+function spend(title,text,delta){({text,delta}=mgNote(text,delta));S.last={title,text,delta};S.slot++;modal=null;sheet=null;
   if(S.slot>=3){if(S.day<K.days)S.phase='dusk';else{S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:K.deadline,delta:''}}}
   save();render()}
 function nextDay(){const R=S.arcR||{},nm=w=>P[w]?P[w].name:'';const rent=300+(S.trust>=60?300:S.trust>=40?150:0)+(R.rent?150:0);let inc=rent-300,notes=['ค่าเช่าเข้า +'+rent+(R.rent?' ('+nm(R.rent)+'พาเพื่อนมาเช่า +150)':''),'ค่าน้ำค่าไฟ −300'];
@@ -124,7 +128,7 @@ const dodge=w=>P[w].name+'ยิ้มสุภาพแล้วเปลี่
 // ผู้เช่าที่ถูกขู่ไม่ยอมคุยดีๆ อีก ถ้าขั้นนั้นไม่มีทางกดดัน เอนจินสร้าง "พูดห้วนๆ" จากคำถามดี
 const gfx=f=>{f={...(f||{})};if(f.trust>0)f.trust=Math.ceil(f.trust/2);return f},pfx=f=>({...(f||{}),heat:((f&&f.heat)||0)+3}),talkLbl=(k,f)=>[k,fxLbl(f)].filter(Boolean).join(' · ');
 const harsh=st=>st.p||(st.g&&['พูดห้วนๆ: '+st.g[0],st.g[1],(({trust,...o})=>({...o,trust:(trust<0?trust:0)-2}))(st.g[2]||{})]);
-function answer(k){const {who,st}=modal;let c=k==='h'?harsh(st):k==='m'?[st.memo.label,...st.memo.r]:st[k],fx={...c[2]},text=c[1];
+function answer(k){const {who,st}=modal;if(mgGate({k:'talk',w:who,i:modal.i,a:k}))return;let c=k==='h'?harsh(st):k==='m'?[st.memo.label,...st.memo.r]:st[k],fx={...c[2]},text=c[1];
   if(k==='p'||k==='h'){fx.heat=(fx.heat||0)+3;S.used.pr++;S.today.pr.push(who)}
   if(k==='g'||k==='m'){if(fx.trust>0)fx.trust=Math.ceil(fx.trust/2);
     if(fx.clue&&gated(who)&&S.trust<GATE){fx={stay:1};text=dodge(who)}else{S.today.g.push(who);S.gentle[who]=(S.gentle[who]||0)+1}}
@@ -156,18 +160,63 @@ function boardSheet(){const B=BD(),ws=Object.keys(B.rows),x=sheet.cell;
 // ---------- ตรวจซ้ำ: C[c].re={need?:[clue...](มีอย่างน้อยหนึ่ง), cond?(S), hint, text, fx, planted?} ใช้หนึ่งช่วง ครั้งเดียวต่อชิ้น ----------
 // ปุ่มขึ้นบนหลักฐานทุกชิ้นที่มี re ทั้งของจริงและของที่ถูกวาง จึงไม่บอกล่วงหน้าว่าชิ้นไหนถูกวาง เก็บใน S.re
 function reWhy(c){const R=C[c].re;if(S.phase!=='play')return '-';if(!anyOf(R.need)||(R.cond&&!safe(()=>R.cond(S))))return R.hint||'ยังไม่มีอะไรให้เทียบ';return ''}
-function recheck(c){const R=C[c]&&C[c].re;if(!R||!has(c)||S.re.includes(c)||reWhy(c))return;S.re.push(c);S.today.re=c;SFX.play('search');spend('ตรวจซ้ำ: '+C[c].t,R.text,apply(R.fx))}
+function recheck(c){const R=C[c]&&C[c].re;if(!R||!has(c)||S.re.includes(c)||reWhy(c))return;if(mgGate({k:'re',c}))return;S.re.push(c);S.today.re=c;SFX.play('search');spend('ตรวจซ้ำ: '+C[c].t,R.text,apply(R.fx))}
 const reTag=c=>{const R=C[c].re;if(!R)return '';if(S.re.includes(c))return `<em class="${R.planted?'':'ok'}">${R.planted?'ตรวจซ้ำแล้ว: ของชิ้นนี้ถูกวางไว้':'ตรวจซ้ำแล้ว'}</em>`;
   const w=reWhy(c);return `<button class="reb" data-a="recheck" data-c="${c}" ${w?'disabled':''}>ตรวจซ้ำ<small>${w&&w!=='-'?w:'ใช้หนึ่งช่วง'}</small></button>`};
+// ---------- มินิเกม (minigames.js): K.mg=[{id, type, at, title, intro?, cfg?, win?, fail?, skip?}] ----------
+// at: {ins:placeId, step?} | {talk:who, stage, a?:['g','p']} | {re:clue} ขึ้นแทนการกระทำเดิมเมื่อผู้เล่นกดปุ่มนั้น
+// ชนะ: ได้ผลของการกระทำเดิม + win.fx · ข้าม: ได้ผลเดิม + skip.fx (ราคาบนปุ่ม) · พลาด: fail.fx เสียหนึ่งช่วง การกระทำเดิมยังอยู่ ลองใหม่หรือข้ามได้ช่วงหลัง
+// ?nomg=1 ข้ามทุกอันอัตโนมัติ (จ่ายราคาข้าม) สำหรับบอต · เมล็ดของแต่ละรอบมาจาก S.seed + id + ครั้งที่เล่น โหลดใหม่ได้ด่านเดิม
+const NOMG=QS.get('nomg')==='1';
+const MGDEF={
+ lock:{win:{t:'ไม่มีใครเห็นคุณ',fx:{heat:-2}},fail:{fx:{heat:5}},skip:{l:'ไม่สะเดาะ ไปขอกุญแจตรงๆ',t:'คุณไปขอกุญแจตรงๆ คนรู้ว่าคุณเข้าไปค้น',fx:{trust:-3}}},
+ tear:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'เก็บเศษกระดาษไปให้ต้นสแกนต่อในคอม',t:'ต้นสแกนแล้วต่อภาพให้ในคอม ระหว่างนั้นเพื่อนในไลฟ์ของเขาเห็นกระดาษไปด้วย',fx:{heat:4}}},
+ cctv:{win:{t:'',fx:{}},fail:{fx:{heat:3}},skip:{l:'กรอดูเร็วๆ ทั้งคืนแบบไม่ละเอียด',t:'คุณกรอทั้งคืนจนเจอเอง แต่นั่งหน้าจอนานจนมีคนเห็น',fx:{heat:4}}},
+ safe:{win:{t:'',fx:{}},fail:{fx:{heat:4}},skip:{l:'ลองทุกรหัสที่นึกออกจนเปิดได้',t:'คุณกดรหัสไปเรื่อยจนเครื่องยอม เสียงปี๊ดดังไปทั้งชั้น',fx:{heat:5}}},
+ talk:{win:{t:'เขาพูดออกมาเองโดยไม่ต้องบังคับ',fx:{trust:2}},fail:{fx:{trust:-2}},skip:{l:'ถามตรงๆ ไม่ดูจังหวะ',t:'คุณถามตรงๆ จนได้คำตอบ แต่คนที่ได้ยินมองคุณไม่เหมือนเดิม',fx:{trust:-3}}}};
+const mgHook=id=>(K.mg||[]).find(h=>h.id===id);
+// ข้อความและผลของแต่ละทางในมินิเกม: ค่าตั้งต้นตามแบบ ทับด้วย h.win / h.fail / h.skip ของคดี
+function mgOut(h){const D=MGDEF[h.type],o={};['win','fail','skip'].forEach(k=>o[k]={...D[k],...(h[k]||{}),fx:{...D[k].fx,...((h[k]||{}).fx||{})}});
+  o.win.l=(o.win.fx.clue?'อาจเจอของเพิ่ม':'ได้สิ่งที่มาหา')+(fxLbl(o.win.fx)?' · '+fxLbl(o.win.fx):'');
+  o.fail.l='เสียช่วงนี้ไป'+(fxLbl(o.fail.fx)?' · '+fxLbl(o.fail.fx):'')+' · ลองใหม่หรือข้ามได้ช่วงหลัง';o.skip.c=(fxLbl(o.skip.fx)||'ไม่เปลี่ยนค่าใด')+' · ได้สิ่งที่มาหา';return o}
+function mgFor(a){return (K.mg||[]).find(h=>{const t=h.at||{};
+  if(a.k==='ins')return t.ins===a.id&&(t.step==null||t.step===(S.place[a.id]||0));
+  if(a.k==='re')return t.re===a.c;
+  if(a.k==='talk'){if(t.talk!==a.w||t.stage!==a.i)return false;const k=a.a==='h'?'p':a.a;if(t.a&&!t.a.includes(k))return false;
+    // ขึ้นเฉพาะเมื่อคำตอบนั้นจะได้หลักฐานจริง (ไม่ใช่ถูกเลี่ยงเพราะความไว้ใจไม่ถึง)
+    const st=T[a.w][a.i],c=k==='p'?harsh(st):k==='g'?st.g:null,fx=c&&c[2]||{};if(!fx.clue||fx.stay)return false;if(k==='g'&&gated(a.w)&&S.trust<GATE)return false;return true}
+  return false})}
+let MGBY=false,MGNOTE=null,MGC=null;
+function mgGate(a){if(MGBY||!window.MG||!K.mg||S.phase!=='play')return false;const h=mgFor(a);if(!h)return false;
+  S.mga={id:h.id,a,n:(S.mgs[h.id]||{}).n||0};modal=null;sheet=null;S.phase='mg';S.today.mgp=S.today.mgp||[];
+  S.scene=a.k==='ins'?PLACES.find(p=>p.id===a.id).scene:a.k==='talk'?P[a.w].scene:S.scene;
+  if(NOMG){mgDone('skip');return true}SFX.play('sting');save();render();return true}
+// ข้อความของมินิเกมนำหน้าผลของการกระทำเดิม ค่าที่เปลี่ยนจากมินิเกมคิดหลังการกระทำเดิม (ราคาข้ามไม่ทำให้คำตอบถูกเลี่ยง)
+function mgNote(text,delta){if(!MGNOTE)return {text,delta};const x=MGNOTE;MGNOTE=null;const d=apply(x.fx);return {text:[x.t,text].filter(Boolean).join(' '),delta:[delta,d].filter(Boolean).join(' · ')}}
+function mgDone(r){const A=S.mga;if(!A)return;const h=mgHook(A.id);S.mga=null;S.phase='play';MGC=null;if(!h){save();render();return}
+  const rec={...(S.mgs[h.id]||{})};rec.n=(rec.n||0)+1;rec.r=r;rec.h=[...(rec.h||[]),r];S.mgs[h.id]=rec;(S.today.mgp=S.today.mgp||[]).push([h.id,r]);
+  const o=mgOut(h);
+  if(r==='fail'){SFX.play('bad');spend(h.title,o.fail.t||'',apply(o.fail.fx));return}
+  const x=r==='win'?o.win:o.skip;MGNOTE={t:r==='skip'?'ข้าม'+((h.cfg&&h.cfg.kind)||MG.NAMES[h.type])+': '+(x.t||''):[(h.cfg&&h.cfg.winText)||'',x.t||''].filter(Boolean).join(' '),fx:x.fx};MGBY=true;
+  try{const a=A.a;if(a.k==='ins')inspect(a.id);else if(a.k==='re')recheck(a.c);else{const st=stage(a.w);if(st&&S.talk[a.w]===a.i){modal={who:a.w,st,i:a.i};answer(a.a)}else spend(h.title,'','')}}
+  finally{MGBY=false;if(MGNOTE){MGNOTE=null}}}
+function mgSpec(h,A){const o=mgOut(h),lvl=S.heat>=50?2:S.heat>=25?1:0,w=(h.cfg&&h.cfg.who)||(A.a.k==='talk'?A.a.w:null);
+  let hs=2166136261;for(const ch of h.id){hs^=ch.charCodeAt(0);hs=Math.imul(hs,16777619)}
+  return {id:h.id,type:h.type,title:h.title,intro:h.intro,cfg:h.cfg||{},lvl,seed:(hs^S.seed^Math.imul(A.n+1,0x9E3779B1))>>>0,
+    risk:'สำเร็จ: '+o.win.l+' · พลาด: '+o.fail.l,skip:{l:'ข้าม: '+o.skip.l,c:o.skip.c},win:{c:o.win.l},fail:{c:o.fail.l},
+    who:w&&P[w]?{name:P[w].name,img:'img/'+w+'.png'}:null,held:S.clues.map(c=>({id:c,t:C[c].t,d:C[c].d}))}}
+function mgMount(){const A=S.mga,h=mgHook(A.id),key=A.id+':'+A.n;if(MGC&&MGC.key===key&&MGC.el.isConnected)return;
+  $('main').innerHTML='<div id="mgbox"></div>';const el=$('mgbox');
+  MGC=window.MG.mount(el,mgSpec(h,A),{done:r=>mgDone(r),sfx:n=>SFX.play(n),scene:(g,id,t,night)=>window.drawScene(g,id,t,night,2)});MGC.key=key;MGC.el=el}
 // ---------- ความจำข้ามรอบ: <save>_mem = {clues,best,runs} ----------
 function mem(){const m=LS.get(SAVE+'_mem',null);return m&&Array.isArray(m.clues)?m:{clues:[],best:0,runs:0}}
 function memSave(){const m=mem(),set=new Set(m.clues.filter(c=>C[c]));S.clues.forEach(c=>set.add(c));
   LS.set(SAVE+'_mem',{clues:[...set],best:Math.max(m.best||0,S.sub?S.sub.n:0),runs:(m.runs||0)+1})}
 function memoOn(st){const M=st&&st.memo;return !!(M&&!has(M.clue)&&mem().clues.includes(M.clue)&&(!M.until||S.day<=M.until))}
 function stepOf(pl){const n=S.place[pl.id]||0,st=pl.steps[n];if(!st)return null;return Array.isArray(st)?{r:st}:st}
-function inspect(id){SFX.play('search');const pl=PLACES.find(p=>p.id===id),st=stepOf(pl);S.place[id]=(S.place[id]||0)+1;S.today.ins.push(id);S.scene=pl.scene;
+function inspect(id){if(mgGate({k:'ins',id}))return;SFX.play('search');const pl=PLACES.find(p=>p.id===id),st=stepOf(pl);S.place[id]=(S.place[id]||0)+1;S.today.ins.push(id);S.scene=pl.scene;
   // ขั้นที่มี then: เปิดฉากเหตุการณ์ต่อทันที ช่วงเวลาถูกใช้ตอนเลือกในฉากนั้น (after:'place')
-  if(st.then&&NODE(st.then)){S.last={title:'ตรวจ'+pl.name,text:st.r[1],delta:apply({clue:st.r[0]}),chain:1};modal=null;sheet=null;enter(st.then,'place');save();render();return}
+  if(st.then&&NODE(st.then)){const x=mgNote(st.r[1],apply({clue:st.r[0]}));S.last={title:'ตรวจ'+pl.name,text:x.text,delta:x.delta,chain:1};modal=null;sheet=null;enter(st.then,'place');save();render();return}
   spend('ตรวจ'+pl.name,st.r[1],apply({clue:st.r[0]}))}
 function slotUp(){S.slot++;if(S.slot>=3){if(S.day<K.days)S.phase='dusk';else{S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:K.deadline,delta:''}}}}
 // ดูดวงจ่ายเงิน: K.hint={who,cost:number|S=>number,read(S,t),label?} ชี้ไปที่คนหรือสถานที่ที่ยังให้หลักฐานใหม่ได้ วันละครั้ง
@@ -236,7 +285,7 @@ function ruleLine(){const r=K.ruled||{},sn=(S.pw.snoop||0)+(S.pw.caught||0),th=O
 const QK=['mediate','fine','ignore','stir'],QL={mediate:'ไกล่เกลี่ย',fine:'ปรับเงินตามกฎหอ',ignore:'ทำเป็นไม่เห็น',stir:'ปั่นต่อ ถามว่าใครรู้อะไรอีก'};
 const QFX={mediate:{money:-200,trust:4},fine:{money:250,trust:-2},ignore:{},stir:{heat:4,trust:-1}},IGN=2;
 const qfx=(q,k)=>({...QFX[k],...((q.fx||{})[k]||{})});
-let BK=null;// สมุดคดีอ่านไลน์ของซีซันอื่นได้: BK คือไฟล์คดีที่กำลังแสดง
+let BK=null;// สมุดคดีอ่านไลน์ของตอนอื่นได้: BK คือไฟล์คดีที่กำลังแสดง
 function who(w){const KK=BK||K;if(KK.P[w])return {name:KK.P[w].name,img:'img/'+w+'.png'};const x=((KK.chat||{}).extra||{})[w];return x?{name:x.name,ini:x.ini||x.name[0]}:{name:w,ini:w[0]}}
 const here=w=>!P[w]||!P[w].show||safe(()=>P[w].show(S));
 const tmLines=x=>x.m?x.m:[[x.w,x.t]];
@@ -398,11 +447,11 @@ const ACH=[
  {id:'keys',t:'กุญแจอยู่ในพวง',d:'ปิดคดีได้ดีโดยไม่ค้นห้องและไม่ขู่ผู้เช่า',f:x=>x.good&&!S.pw.snoop&&!S.pw.caught&&!Object.keys(S.pw.threat).length},
  {id:'early',t:'ไม่รอวันสุดท้าย',d:'ยื่นสรุปและปิดคดีได้ดีก่อนวันที่ 7',f:x=>x.good&&S.sub&&S.sub.day<7},
  {id:'cards',t:'ไม่ง้อไพ่',d:'ปิดคดีได้ดีโดยไม่ซื้อคำทำนาย',f:x=>x.good&&!S.used.hint},
- {id:'liar',t:'ไม่มีคำโกหกรอด',d:'หักล้างคำโกหกได้ครบทุกข้อของซีซันในรอบเดียว',f:x=>x.lies.length&&x.lies.every(l=>S.broke.includes(l.id))},
+ {id:'liar',t:'ไม่มีคำโกหกรอด',d:'หักล้างคำโกหกได้ครบทุกข้อของตอนในรอบเดียว',f:x=>x.lies.length&&x.lies.every(l=>S.broke.includes(l.id))},
  {id:'loved',t:'หอในใจคน',d:'จบเรื่องด้วยความไว้ใจ 80 ขึ้นไป',f:x=>S.trust>=80&&x.e.id!=='empty'},
- {id:'full',t:'แฟ้มเต็ม',d:'เคยถือหลักฐานครบทุกชิ้นของซีซัน (นับรวมทุกรอบ)',f:x=>Object.keys(C).every(c=>x.mem.includes(c))},
+ {id:'full',t:'แฟ้มเต็ม',d:'เคยถือหลักฐานครบทุกชิ้นของตอน (นับรวมทุกรอบ)',f:x=>Object.keys(C).every(c=>x.mem.includes(c))},
  {id:'goats',t:'แพะครบคอก',d:'เคยเห็นตอนจบชี้ผิดตัวของทุกคน',f:x=>Object.keys(K.GOAT).every(w=>x.goats.includes(w))},
- {id:'both',t:'สองแฟ้มปิดสนิท',d:'ปิดคดีได้ดีครบทุกซีซัน',f:()=>ORDER.every(id=>endsOf(CASES[id].save).some(x=>CASES[id].good.includes(x)))}];
+ {id:'both',t:'สองแฟ้มปิดสนิท',d:'ปิดคดีได้ดีครบทุกตอน',f:()=>ORDER.every(id=>endsOf(CASES[id].save).some(x=>CASES[id].good.includes(x)))}];
 const achAll=()=>LS.get('dormcase_ach',{});
 function achCheck(e){const got=achAll(),x={e,good:K.good.includes(e.id),n:S.sub?S.sub.n:0,lies:allLies(),mem:mem().clues,goats:LS.get(SAVE+'_goats',[])},neu=[];
   [...ACH.map(a=>({...a,key:a.id})),...(K.ach||[]).map(a=>({...a,key:K.id+'_'+a.id,f:y=>a.test(S,e,y.good)}))].forEach(a=>{if(!got[a.key]&&a.f(x)){got[a.key]=K.id;neu.push(a)}});
@@ -485,7 +534,7 @@ function applyImport(o){dcKeys().forEach(k=>localStorage.removeItem(k));Object.e
 let PU={code:'',msg:'',input:'',pend:null};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function portBody(){const n=PU.pend?Object.keys(PU.pend).length:0;
-  return `<p class="risk">รหัสนี้เก็บเซฟทุกซีซัน ตอนจบ ความจำ ความสำเร็จ และการตั้งค่า คัดลอกไปวางในเครื่องใหม่ที่หน้านี้</p>
+  return `<p class="risk">รหัสนี้เก็บเซฟทุกตอน ตอนจบ ความจำ ความสำเร็จ และการตั้งค่า คัดลอกไปวางในเครื่องใหม่ที่หน้านี้</p>
   <textarea id="pcode" class="code" readonly aria-label="รหัสเซฟของเครื่องนี้">${esc(PU.code||'กำลังสร้างรหัส')}</textarea>
   <button class="act" data-a="pcopy" ${PU.code?'':'disabled'}>คัดลอกรหัส<small>${PU.code.length?PU.code.length.toLocaleString()+' ตัวอักษร':''}</small></button>
   <h3>นำเข้าจากเครื่องอื่น</h3><textarea id="pin" class="code" placeholder="วางรหัสที่ขึ้นต้นด้วย DC1" aria-label="วางรหัสเซฟ">${esc(PU.input)}</textarea>
@@ -500,7 +549,9 @@ function iabTip(){if(!IAB||LS.get('dormcase_iab',0))return '';const how=IAB==='L
 const DON=()=>window.DONATE&&window.DONATE.qr?window.DONATE:null;
 const donBtn=()=>DON()?`<button class="act" data-a="sheet" data-s="donate">เลี้ยงกาแฟคนทำเกม<small>เปิดคิวอาร์โค้ด</small></button>`:'';
 // ---------- render ----------
-function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`+camCard(l)}
+function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${docHtml(l.docs)}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`+camCard(l)}
+// ของจริงของหลักฐานที่เพิ่งได้ (docs.js)
+const docHtml=a=>window.DOCS?(a||[]).filter(c=>C[c]&&C[c].doc).map(c=>window.DOCS.render(C[c].doc)).join(''):'';
 function camCard(l){return (l&&l.cam?`<div class="card dark cam"><h2>กล้องหน้าหอ เมื่อคืน</h2><p>${l.cam.text}</p>${l.cam.delta?`<p class="delta">${l.cam.delta}</p>`:''}</div>`:'')+
   ((l&&l.dl)||[]).map(x=>`<div class="card dark cam"><h2>${x.by==='cam'?'กล้องหน้าหอเห็นจอโทรศัพท์':'ภาพหน้าจอจาก'+who(x.by).name}</h2><p>${x.text}</p>${x.delta?`<p class="delta">${x.delta}</p>`:''}</div>`).join('')}
 function face(w,size){return `<img src="img/${w}.png" alt="${P[w].name}" width="${size}" height="${size}">`}
@@ -555,8 +606,9 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));
   if(S.tab==='file'&&tabs)S.seen=S.clues.length;
   $('nbadge').innerHTML=S.clues.length>S.seen?`<span class="badge">${S.clues.length-S.seen}</span>`:'';
+  if(S.phase==='mg'){if(S.mga&&mgHook(S.mga.id)&&window.MG){mgMount();renderSheet();paint();SFX.ambient({night:ng,heat:S.heat,open:false,on:true,tense:true});return}S.phase='play';S.mga=null}
   const play=S.phase==='play';let m='';
-  if(S.phase==='intro')m=iabTip()+`<div class="card"><span class="stampmark">ลับ</span><h2>${K.intro[0]}</h2>${K.intro.slice(1).map(p=>`<p>${p}</p>`).join('')}${mem().clues.length?`<p class="deja">${K.deja||'คุณรู้สึกเหมือนเคยยืนอยู่ตรงนี้มาก่อน บางประตูคุณจำได้ว่าต้องเคาะ บางคำคุณจำได้ว่าต้องถาม'}</p>`:''}</div><div class="btns"><button class="act primary" data-a="start">${K.startLabel}</button>${ORDER.length>1?`<button class="act" data-a="menu" style="justify-content:center">เลือกซีซัน</button>`:''}</div>`;
+  if(S.phase==='intro')m=iabTip()+`<div class="card"><span class="stampmark">ลับ</span><h2>${K.intro[0]}</h2>${K.intro.slice(1).map(p=>`<p>${p}</p>`).join('')}${mem().clues.length?`<p class="deja">${K.deja||'คุณรู้สึกเหมือนเคยยืนอยู่ตรงนี้มาก่อน บางประตูคุณจำได้ว่าต้องเคาะ บางคำคุณจำได้ว่าต้องถาม'}</p>`:''}</div><div class="btns"><button class="act primary" data-a="start">${K.startLabel}</button>${ORDER.length>1?`<button class="act" data-a="menu" style="justify-content:center">เลือกตอน</button>`:''}</div>`;
   else if(S.phase==='node'){const n=NODE(S.node)(S);
     m=(S.after==='play'&&S.last&&S.last.title==='คืนผ่านไป'?`<p class="delta" style="color:var(--dim);margin:0 0 8px">${S.last.delta}</p>`+camCard(S.last):'')+(S.last&&S.last.chain?card(S.last,'',n.night):'')+
      (n.who?`<div class="talk">${face(n.who,96)}<div class="card ${n.night?'dark':''}" style="flex:1;margin:0"><span class="stampmark">${n.stamp||''}</span><h2>${n.title}</h2><p>${n.text}</p></div></div>`:card({title:n.title,text:n.text},n.stamp,n.night))+
@@ -606,7 +658,7 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
       `<h3>ผู้ต้องสงสัย</h3>`+ks.filter(w=>P[w].kind==='s').map(row).join('')+`<h3>พยาน</h3>`+ks.filter(w=>P[w].kind==='w').map(row).join('')}
   else if(S.tab==='file'){
     const can=canAccuse(),bl=allLies().filter(l=>S.broke.includes(l.id)),strike=new Set(bl.map(l=>l.L.stmt).filter(Boolean));
-    const grp=k=>{const a=S.clues.filter(c=>C[c].k===k);return a.length?`<h3>${KN[k]} (${a.length})</h3>`+a.map(c=>`<div class="clue ${C[c].boss?'boss':C[c].hand?'hand':''} ${fresh_clues.includes(c)?'new':''} ${strike.has(c)?'broken':''}"><b>${C[c].t}</b>${C[c].d}${strike.has(c)?'<em>หักล้างแล้ว</em>':''}${reTag(c)}</div>`).join(''):''};
+    const grp=k=>{const a=S.clues.filter(c=>C[c].k===k);return a.length?`<h3>${KN[k]} (${a.length})</h3>`+a.map(c=>`<div class="clue ${C[c].boss?'boss':C[c].hand?'hand':''} ${fresh_clues.includes(c)?'new':''} ${strike.has(c)?'broken':''}"><b>${C[c].t}</b>${docHtml([c])}${C[c].d}${strike.has(c)?'<em>หักล้างแล้ว</em>':''}${reTag(c)}</div>`).join(''):''};
     const old=mem().clues.filter(c=>C[c]&&!has(c));
     m=(S.phase==='accuse'?card(S.last,'คืนสุดท้าย',1):'')+`<div class="tagrow"><span>หลักฐาน ${S.clues.length}/${TOTAL}</span><span><i style="background:var(--lamp)"></i>${K.tags.hand} ${K.cnt(S,'hand')}/${NEED('hand')}</span><span><i style="background:var(--stamp)"></i>${K.tags.boss} ${K.cnt(S,'boss')}/${NEED('boss')}</span></div>`+gapFile()+
      (S.clues.length?grp('obj')+grp('doc')+grp('say'):`<p class="empty">${K.emptyFile}</p>`)+
@@ -618,7 +670,7 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
   $('main').innerHTML=m;fitChat();renderSheet();paint();SFX.ambient({night:ng,heat:S.heat,open:(K.open||['ext','park','shop']).includes(S.scene),on:inGame,tense:S.phase==='node'&&ng});
 }
 const STILL=new Set(['slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
-document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled)return;const d=b.dataset;SFX.unlock();
+document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox'))return;const d=b.dataset;SFX.unlock();
   if(d.a==='mute'){b.textContent=SFX.toggle()?'เสียง: ปิด':'เสียง: เปิด';return}
   SFX.play('click');
   if(d.tab){S.tab=d.tab;modal=null;sheet=null;if(d.tab==='dorm'&&S.phase==='play')S.scene=S.scene||'ext';render();return}
@@ -669,9 +721,10 @@ function revive(s){const f=fresh(),o=Object.assign(f,s);o.talk={...f.talk,...(s.
   o.broke=Array.isArray(s.broke)?s.broke.slice():[];o.dlog=Array.isArray(s.dlog)?s.dlog:[];
   o.clues=(s.clues||[]).filter(c=>C[c]);if(o.node&&!NODE(o.node)){o.node=null;o.phase='play'}
   o.today={...newToday(),...(s.today||{})};['hist','gentle','arc','arcR'].forEach(k=>o[k]={...(s[k]||{})});['chatLog','chatUsed','evUsed','due','pmUsed','pmLog','tells','brd','re'].forEach(k=>o[k]=Array.isArray(s[k])?s[k].slice():[]);o.del={...(s.del||{})};
+  o.mgs={...(s.mgs||{})};o.mga=s.mga&&s.mga.id&&mgHook(s.mga.id)?{...s.mga}:null;if(o.phase==='mg'&&!o.mga)o.phase='play';
   if(s.seed==null){seeded(o)}if(o.phase==='chat'&&!o.chat)o.phase='dusk';return o}
 function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=revive(s)}catch(e){}}
-function renderMenu(){$('chip').textContent='เลือกซีซัน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
+function renderMenu(){$('chip').textContent='เลือกตอน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
   $('main').innerHTML=iabTip()+`<div class="btns" style="margin-bottom:12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn()}</div>`+ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
     return `<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>${c.blurb}</p><p class="delta">ตอนจบที่เจอแล้ว ${f.length}/${Object.keys(c.ENDS).length}${prev&&!pg&&!c.standalone?' · แนะนำให้ปิดคดี'+prev.season+' ก่อน เรื่องต่อกัน':''}${c.standalone&&!f.length?' · คดีใหม่ เริ่มได้เลย':''}${mm&&mm.clues&&mm.clues.length?' · จำหลักฐานจากรอบก่อนได้ '+mm.clues.length+' ชิ้น':''}</p></div>
     <div class="btns" style="margin-bottom:14px"><button class="act ${id===K.id?'primary':''}" data-a="season" data-id="${id}" style="justify-content:center">${id===K.id?'เล่นต่อ':'เปิดแฟ้มนี้'}</button>${mm&&mm.clues&&mm.clues.length?`<button class="act" data-a="forget" data-id="${id}">ล้างความจำ${c.season}<small>รอบหน้าเริ่มเหมือนไม่เคยเล่น</small></button>`:''}</div>`}).join('');paint()}
@@ -687,6 +740,10 @@ function renderBook(){$('chip').textContent='สมุดคดี';$('pips').in
      (c.chat&&LS.get(c.save+'_lastchat',null)?`<div class="btns" style="margin-top:8px"><button class="act" data-a="sheet" data-s="oldlog" data-id="${id}">อ่านไลน์กลุ่มรอบล่าสุด<small>รอบที่จบไปแล้ว · อ่านซ้ำหาสิ่งที่พลาด</small></button></div>`:'')}).join('')+
    `<h3>ความสำเร็จ ${ACH.filter(a=>got[a.id]).length}/${ACH.length}</h3><div class="achs">${ACH.map(a=>ach({...a,key:a.id})).join('')}</div>`;paint()}
 function start(d){try{if(d&&d.v===2&&d._case){load(d._case);S=revive(d);delete S._case}else restore()}catch(e){}render()}
+window.__mg={open:()=>S.mga?{id:S.mga.id,type:(mgHook(S.mga.id)||{}).type,n:S.mga.n}:null,solve:k=>MGC&&MGC.solve(k),fail:k=>MGC&&MGC.fail(k),skip:()=>MGC&&MGC.skip(),ok:()=>MGC&&MGC.ok(),ctl:()=>MGC,state:()=>MGC&&MGC.state(),hooks:()=>(K.mg||[]).map(h=>({id:h.id,type:h.type,at:h.at})),out:id=>mgOut(mgHook(id)),nomg:NOMG,lbl:fx=>fxLbl(fx),
+  // ทดสอบเท่านั้น: ทำการกระทำที่ผูกกับมินิเกมนี้ (ตรวจสถานที่ คุยแล้วเลือกคำตอบ หรือตรวจซ้ำ) เหมือนกดปุ่มเอง
+  go:id=>{const h=mgHook(id),t=h&&h.at;if(!t||S.phase!=='play')return false;if(t.ins){inspect(t.ins);return true}if(t.re){recheck(t.re);return true}
+    const st=stage(t.talk);if(!st)return false;modal={who:t.talk,st,i:S.talk[t.talk]};const k=t.a&&!t.a.includes('g')?(st.p?'p':'h'):'g';answer(k);return true}};
 window.__game={get S(){return S},pmNights,pmPick,pmOf,delOf,delFor,tellNight,tier:()=>K.chat&&K.chat.tier?K.chat.tier(S):null,render:()=>render(),node:id=>NODE(id)&&NODE(id)(S),evIds:()=>Object.keys(RN),hintTarget:()=>K.hint?hintTarget():null,gap:s=>gapLine(s),need:NEED,score:c=>CO()?score(c||S.concl):null,lies:allLies,mem,shareCard,achAll,ACH};
 $('mute').textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';
 window.claude?.hot?.snapshot?.(()=>({...S,_case:K.id}));

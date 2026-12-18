@@ -1,4 +1,4 @@
-// บิลและแขกไม่ได้รับเชิญตอนเช้า ใช้ร่วมทุกซีซัน ดู SEASONS.md หัวข้อ "เหตุสุ่มตอนเช้า"
+// บิลและแขกไม่ได้รับเชิญตอนเช้า ใช้ร่วมทุกตอน ดู SEASONS.md หัวข้อ "เหตุสุ่มตอนเช้า"
 // {id, kind:'bill'|'visit', only?:caseId, days?:[min,max], when?(S), title, text, who?, bg?, choices:[{l, s?, r:[text,fx] | S=>[...], later?:{d,t,text,fx}}]}
 // later = ผลที่ผัดไว้ มาถึงตอนเช้าอีก d วัน เอนจินเขียนบนปุ่มให้เอง
 window.DORM_EVENTS=[

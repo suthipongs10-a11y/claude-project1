@@ -53,6 +53,8 @@ for(const id of ['s1','s2','s3']){
   ((K.chat||{}).del||[]).forEach(x=>add(x.fx&&x.fx.clue));((K.chat||{}).pm||[]).forEach(x=>x.opts.forEach(o=>Array.isArray(o.r)&&add(o.r[1]&&o.r[1].clue)));
   // ตรวจซ้ำของที่ถือไว้ (ใช้หนึ่งช่วง ไม่ใช่การจับโกหก) ก็เป็นทางได้มา
   Object.values(K.C).forEach(c=>c.re&&add(c.re.fx&&c.re.fx.clue));
+  // ชนะมินิเกม (หลักฐานเสริม ไม่จำเป็นต่อตอนจบ) ก็เป็นทางได้มา
+  (K.mg||[]).forEach(h=>add(h.win&&h.win.fx&&h.win.fx.clue));
   const all=Object.keys(K.C);
   for(const trust of [0,100])for(const heat of [0,80])for(const cl of [[],all])for(const flags of [{},{stash:'safe',morSmash:0,riderSour:1,parcel:1},{duen:'hide',meen1:1,natKnow:1},{duen:'safe',meen1:1,meen2:1,meen3:1}]){
    const S={day:5,slot:1,trust,heat,money:5000,cond:50,clues:cl,flags,talk:{},place:{}};

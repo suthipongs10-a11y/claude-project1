@@ -16,7 +16,9 @@ const SP=process.argv[2];const errs=[];p.on('pageerror',e=>errs.push(e.message))
 await p.goto('file://'+process.cwd()+'/index.html?norand=1&seed=1');await p.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s3')});await p.reload();let n=0,k=0,miss=0;
 const st=()=>p.evaluate(()=>{const S=__game.S;return{d:S.day,s:S.slot,t:S.trust,h:S.heat,m:S.money,c:S.cond,b:CASE.cnt(S,'boss'),hd:CASE.cnt(S,'hand'),n:S.clues.length,last:S.last&&S.last.delta}});
 const fmt=x=>`ไว้ใจ ${x.t} จับตา ${x.h} เงิน ${x.m} สภาพ ${x.c} | boss ${x.b} hand ${x.hd} หลักฐาน ${x.n}`;
-const c=async t=>{const l=p.locator('button:not([disabled])',{hasText:t}).first();if(!await l.count()){miss++;console.log('   MISSING',String(t),JSON.stringify(await st()));return false}await l.click();await p.waitForTimeout(30);return true};
+// มินิเกมที่ขึ้นระหว่างทาง: เล่นให้ชนะผ่านตัวควบคุมของเกม (กดปุ่มจริงในกล่องมินิเกม) เส้นทางจึงเหมือนเดิมทุกครั้ง
+const MGS=[];const mg=async()=>{const o=await p.evaluate(()=>window.__mg&&__mg.open());if(!o)return;MGS.push(o.id+':'+o.type);await p.evaluate(()=>__mg.solve());await p.waitForTimeout(30)};
+const c=async t=>{const l=p.locator('button:not([disabled])',{hasText:t}).first();if(!await l.count()){miss++;console.log('   MISSING',String(t),JSON.stringify(await st()));return false}await l.click();await p.waitForTimeout(30);await mg();return true};
 const shot=async nm=>{if(!SP)return;await p.waitForTimeout(150);await p.screenshot({path:`${SP}/${nm||'r'+(++n)}.png`})};
 const tab=async t=>{await p.locator(`[data-tab=${t}]`).click({timeout:2000}).catch(()=>{})};
 const cl=async sel=>{const l=p.locator(sel).first();if(!await l.count()||await l.isDisabled()){miss++;console.log('   MISSING',sel,JSON.stringify(await st()));return false}await l.click();await p.waitForTimeout(30);return true};
@@ -43,4 +45,4 @@ const fill=await p.evaluate(t=>__fill(t),TRUE.s3);if(fill.length){miss++;console
 console.log('คะแนนร่าง',await p.evaluate(()=>__game.score().n));if(!await p.evaluate(()=>__submit())){miss++;console.log('ยื่นไม่ได้')}
 await shot('final');await c('เปิดหลักฐานกลางงานปันผลใหญ่');await p.waitForTimeout(100);if(SP)await p.screenshot({path:`${SP}/end.png`,fullPage:true});
 const end=await p.locator('.endtitle').count()?await p.locator('.endtitle').textContent():'(ไม่ถึงตอนจบ)';
-const sub=await p.evaluate(()=>__game.S.sub);console.log('ตอนจบ:',end,'| สรุปถูก',sub&&sub.n,'/4 | ปุ่มที่หาไม่เจอ',miss,'| errors',errs);await b.close();process.exit(end==='ไฟติดที่จันทร์แรม'&&sub&&sub.n===4&&!miss&&!errs.length?0:1)})();
+const sub=await p.evaluate(()=>__game.S.sub);console.log('มินิเกมที่เล่นชนะ:',MGS.join(' '));console.log('ตอนจบ:',end,'| สรุปถูก',sub&&sub.n,'/4 | ปุ่มที่หาไม่เจอ',miss,'| errors',errs);await b.close();process.exit(end==='ไฟติดที่จันทร์แรม'&&sub&&sub.n===4&&!miss&&!errs.length?0:1)})();

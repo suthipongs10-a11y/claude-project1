@@ -7,7 +7,8 @@ const OLD={
 const {INPAGE}=require('./lib'),PRE=require('./old_saves.json');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0;const fail=m=>{bad++;console.log('FAIL',m)};
-const URL='file://'+process.cwd()+'/index.html',G=+process.argv[2]||20;
+// ?nomg=1: มินิเกมข้ามอัตโนมัติ (จ่ายราคาข้าม) ให้ผู้เล่นสุ่มไม่ค้างหน้ามินิเกม มินิเกมเองทดสอบใน tests/mini.js
+const URL='file://'+process.cwd()+'/index.html?nomg=1',G=+process.argv[2]||20;
 const q=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled).length,s);
 for(const id of ['s1','s2','s3']){
  // ---------- เซฟเก่า ----------

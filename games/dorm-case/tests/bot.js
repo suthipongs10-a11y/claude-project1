@@ -10,7 +10,7 @@ const {INPAGE,TRUE:FORM}=require('./lib');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const N=+process.argv[2]||200,season=process.argv[3]||'s1';
-// ผู้ร้ายจริงของแต่ละซีซัน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
+// ผู้ร้ายจริงของแต่ละตอน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
 const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'}}[season],TF=FORM[season];
 await p.addInitScript(id=>{try{localStorage.setItem('dormcase_cur',id)}catch(e){}},season);
 await p.goto('file://'+process.cwd()+'/index.html'+(process.env.Q||''));
@@ -34,6 +34,8 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     if(S.phase==='intro'){q('[data-a=start]')[0].click();continue}
     if(S.phase==='dusk'){q('[data-a=dusk]')[0].click();continue}
     if(S.phase==='sleep'){q('[data-a=sleep]')[0].click();continue}
+    // มินิเกม (เมื่อไม่ได้ใส่ ?nomg=1): random สุ่มชนะ พลาด ข้าม แบบอื่นจ่ายราคาข้ามเหมือน ?nomg=1
+    if(S.phase==='mg'){const r=mode==='random'?R(['solve','fail','skip']):'skip';__mg[r]();if(__game.S.phase==='mg')__mg.ok();continue}
     if(S.phase==='chat'){const qa=q('[data-a=qans]'),da=q('[data-a=dmans]'),cd=q('[data-a=chatdone]');
       if(qa.length){const k=x=>qa.find(b=>b.dataset.k===x);(mode==='smart'||mode==='hint'?(S.money>=600&&k('mediate'))||(S.trust>=40&&k('fine'))||k('ignore')||k('mediate')||qa[0]:R(qa)).click();continue}
       if(da.length){const o=CASE.arcs[S.chat.dm].beats[0].opts,i=o.findIndex(x=>x.go==='next');(mode==='smart'||mode==='hint')&&i>=0?da[i].click():R(da).click();continue}
