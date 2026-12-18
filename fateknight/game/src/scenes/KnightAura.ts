@@ -15,12 +15,26 @@ import { KIT_PAL, type KitFamily } from './kitPal';
  *   4 .. 5   5 .. 6      yes    3 (half in the rarity colour: the old Legendary+ sparks, now pooled)
  *   6 .. 7   6 .. 7      yes    4                   3 .. 4 motes
  *
+ * Legendary and above (rarity 4..7) also wear the prestige aura, which no lower knight has, so a high knight is
+ * recognised at a glance on either side of the field: a ring of light on the ground under the feet in the rarity
+ * colour, rings of energy bursting outward from it, thin beams of light shooting up out of it, and from Mythic up
+ * tongues of energy rising behind the body. Each tier adds to the one below:
+ *
+ *   rarity      ground ring  burst rings  beams  rising energy
+ *   4 Legendary yes          1            3      -
+ *   5 Mythic    yes          2            4      yes
+ *   6 Divine    yes          2            5      yes (taller), white inner ring
+ *   7 Primordial yes         3            7      yes (tallest), white inner ring
+ *
  * Cheap by construction: a fixed pool of images per knight made once, moved every frame (no Graphics redraw, no
  * per-frame allocation). `quiet` (another team in a crowded brawl) keeps only two ring motes.
  */
 const RING = [3, 3, 4, 4, 5, 6, 6, 7];
 const FEET = [2, 2, 2, 3, 3, 3, 4, 4];
 const RING2 = [0, 0, 0, 0, 0, 0, 3, 4];
+/** the prestige aura (rarity 4+): burst rings and beams per rarity */
+const BURST = [0, 0, 0, 0, 1, 2, 2, 3];
+const BEAMS = [0, 0, 0, 0, 3, 4, 5, 7];
 /** rarity colours (the --r0..--r7 UI colours) */
 const RARITY_COL = [0xb9b4c4, 0x7cd98a, 0x6aa8ff, 0xc07cff, 0xffb040, 0xff5a8a, 0xfff2a0, 0x7ff3ff];
 const ADD = Phaser.BlendModes.ADD;
@@ -40,6 +54,12 @@ export class KnightAura {
   private tails: Mote[] = [];
   private ring2: Mote[] = [];
   private feet: Mote[] = [];
+  /** rarity 4+ only: the ground ring (and a white inner one), the bursting rings, the beams, the rising energy */
+  private ground: Phaser.GameObjects.Image[] = [];
+  private burst: Phaser.GameObjects.Image[] = [];
+  private beams: Mote[] = [];
+  private flame?: Phaser.GameObjects.Image;
+  private pool?: Phaser.GameObjects.Image;
   private readonly spd: number;
   private readonly bright: number;
 
@@ -59,6 +79,22 @@ export class KnightAura {
       layer.add(img);
       return { img, ph, base: crispScale(scene, tex, px * body * (lightFloor ? 1.8 : 1)), a };
     };
+    if (r >= 4) {
+      const col = RARITY_COL[r];
+      const raw = (tex: 'ring' | 'shock' | 'soft' | 'pillar' | 'auraring', tint: number) => {
+        const img = scene.add.image(0, 0, crispKey(tex)).setBlendMode(ADD).setTintMode(Phaser.TintModes.OVERLAY).setTint(tint).setVisible(false);
+        layer.add(img);
+        return img;
+      };
+      this.pool = raw('soft', col);
+      this.ground.push(raw('ring', col));
+      if (!quiet) {
+        if (r >= 6) this.ground.push(raw('ring', 0xffffff));
+        for (let i = 0; i < BURST[r]; i++) this.burst.push(raw('shock', col));
+        for (let i = 0; i < BEAMS[r]; i++) this.beams.push({ img: raw('pillar', i % 3 === 2 ? 0xffffff : col).setOrigin(0.5, 1), ph: seed * 0.61 + i / BEAMS[r], base: 1, a: 1 });
+        if (r >= 5) this.flame = raw('auraring', col).setOrigin(0.5, 1);
+      }
+    }
     const nRing = quiet ? Math.min(2, RING[r]) : RING[r];
     const size = 4.8 + r * 0.25;
     for (let i = 0; i < nRing; i++) {
@@ -74,7 +110,8 @@ export class KnightAura {
   /** move the motes for time `t` (seconds) around a body standing at `p` */
   update(t: number, p: AuraPlace) {
     const all = [this.ring, this.tails, this.ring2, this.feet];
-    if (!p.visible) { for (const g of all) for (const m of g) m.img.setVisible(false); return; }
+    if (!p.visible) { for (const g of all) for (const m of g) m.img.setVisible(false); this.hidePrestige(); return; }
+    this.drawPrestige(t, p);
     // the orbit follows the body's drawn height (lane knight 44 px: 13 x 3.6), so it clears the silhouette in iso too
     const rx = p.h * 0.3, ry = p.h * 0.082, cy = p.y - p.h * 0.42;
     const orbit = (m: Mote, a: number, ox: number, oy: number, rx0: number, ry0: number, tilt: number, aMul: number) => {
@@ -98,11 +135,53 @@ export class KnightAura {
     }
   }
 
+  private hidePrestige() {
+    for (const i of this.ground) i.setVisible(false);
+    for (const i of this.burst) i.setVisible(false);
+    for (const m of this.beams) m.img.setVisible(false);
+    this.flame?.setVisible(false);
+    this.pool?.setVisible(false);
+  }
+  /** the Legendary+ aura: everything hangs off an ellipse of light on the ground under the feet */
+  private drawPrestige(t: number, p: AuraPlace) {
+    if (!this.ground.length) return;
+    const r = this.rarity, tier = r - 4;
+    // wider than the rune seal every unit stands on, so the ring of light reads as its own thing
+    const W = p.h * (1.3 + tier * 0.1), H = W * 0.3, under = p.depth - 0.03;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.1 + this.spd * 7);
+    this.pool?.setVisible(true).setPosition(p.x, p.y).setDisplaySize(W * 1.05, H * 1.05).setAlpha(0.3 + tier * 0.05 + 0.12 * pulse).setDepth(under - 0.01);
+    this.ground[0].setVisible(true).setPosition(p.x, p.y).setDisplaySize(W, H).setAlpha(0.85 + 0.15 * pulse).setDepth(under);
+    this.ground[1]?.setVisible(true).setPosition(p.x, p.y).setDisplaySize(W * 0.7, H * 0.7).setAlpha(0.55 + 0.4 * (1 - pulse)).setDepth(under);
+    // energy bursting outward: each wave grows from the feet past the ground ring and fades
+    const n = this.burst.length;
+    for (let i = 0; i < n; i++) {
+      const q = t / 1.4 + i / n, k = q - Math.floor(q), s = 0.35 + k * (1.1 + tier * 0.1);
+      this.burst[i].setVisible(true).setPosition(p.x, p.y).setDisplaySize(W * s, H * s).setAlpha((1 - k) * 0.9).setDepth(under);
+    }
+    // beams shooting up out of the ring: thin, fast, each at its own place on the ellipse
+    for (let i = 0; i < this.beams.length; i++) {
+      const m = this.beams[i], period = 0.7 + (i % 4) * 0.12;
+      const q = t / period + m.ph, k = q - Math.floor(q), cyc = Math.floor(q);
+      const a = cyc * 2.39996 + i * 1.3, bx = Math.cos(a) * W * 0.42, by = Math.sin(a) * H * 0.42;
+      const len = p.h * (0.5 + tier * 0.08) * (0.5 + 0.5 * Math.sin(k * Math.PI));
+      m.img.setVisible(true).setPosition(p.x + bx, p.y + by - k * p.h * (0.9 + tier * 0.12)).setDisplaySize(Math.max(2, p.h * 0.06), len)
+        .setAlpha(Math.min(1, Math.sin(k * Math.PI) * 1.2)).setDepth(p.depth + (by > 0 ? 0.02 : -0.02));
+    }
+    this.flame?.setVisible(true).setPosition(p.x, p.y + H * 0.25).setDisplaySize(W * 0.9, p.h * (0.85 + tier * 0.14) * (0.93 + 0.07 * Math.sin(t * 9)))
+      .setAlpha(Math.min(1, 0.6 + tier * 0.08 + 0.15 * pulse)).setDepth(p.depth - 0.025);
+  }
+
   /** how many images this aura owns (performance report) */
-  get size() { return this.ring.length + this.tails.length + this.ring2.length + this.feet.length; }
+  get size() { return this.ring.length + this.tails.length + this.ring2.length + this.feet.length + this.ground.length + this.burst.length + this.beams.length + (this.flame ? 1 : 0) + (this.pool ? 1 : 0); }
 
   destroy() {
     for (const g of [this.ring, this.tails, this.ring2, this.feet]) for (const m of g) m.img.destroy();
     this.ring = []; this.tails = []; this.ring2 = []; this.feet = [];
+    for (const i of this.ground) i.destroy();
+    for (const i of this.burst) i.destroy();
+    for (const m of this.beams) m.img.destroy();
+    this.flame?.destroy();
+    this.pool?.destroy();
+    this.ground = []; this.burst = []; this.beams = []; this.flame = undefined; this.pool = undefined;
   }
 }
