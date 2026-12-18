@@ -17,7 +17,7 @@ await run('burn',{clues:['shopcam','billPayer','contract','ledger','key303'],set
 await run('reach',{clues:['shopcam']},['คุณวิทย์']);
 await run('hand',{clues:'hand'},['ลุงชม','รับคำสารภาพ']);
 await run('handback',{clues:'hand'},['ลุงชม','กลับไปดูแฟ้ม','มิ้นท์']);
-for(const w of ['มิ้นท์','ต้น','ป้าศรี','คุณเก่ง','ลุงชม'])await run('goat',{clues:[]},[w]);
+for(const w of ['มิ้นท์','ต้น','ป้าศรี','คุณเก่ง','ลุงชม','แม่หมอจันทร์เพ็ญ','บิ๊ก','ช่างเล็ก'])await run('goat',{clues:[]},[w]);
 await run('goatH',{clues:[],set:{flags:{hong:1}}},['เจ๊หงส์']);
 // empty: trust low at night
 await p.goto('file://'+process.cwd()+'/index.html');await p.evaluate(()=>localStorage.clear());await p.reload();await p.click('[data-a=start]');

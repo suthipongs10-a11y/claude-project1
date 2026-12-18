@@ -1,13 +1,14 @@
 // node tests/route_s2.js [โฟลเดอร์ภาพ]  เส้นทางที่ผู้เล่นตามเบาะแสจนถึงตอนจบดีที่สุดของซีซัน 2
-// แต่ละวัน: [ทางเลือกเช้า, ช่วงที่ 1, 2, 3, ทางเลือกกลางดึก]  ช่วง: ['talk',คน,ปุ่ม] | ['ins',ปุ่ม]
+// แต่ละวัน: [ทางเลือกเช้า, ช่วงที่ 1, 2, 3, ทางเลือกกลางดึก]  ช่วง: ['talk',คน,ปุ่ม] | ['ins',ปุ่ม] | ['hint']
+// ทางเลือกเช้าหรือกลางดึกเป็นอาร์เรย์ได้ ถ้ามีฉากเหตุการณ์ต่อท้าย (เช่น พัสดุไม่มีชื่อผู้ส่ง)
 const ROUTE=[
  [null,['ins','ห้อง 303'],['ins','ตู้รับค่าเช่า'],['talk','kru','ขอบคุณ แล้วถามว่าช่วยอะไรได้บ้าง'],'สับไฟบันได'],
  ['ตั้งโต๊ะน้ำชา',['talk','aoy','ขอดูภาพคืนแพรหาย'],['talk','ton','ฝากแฟลชไดรฟ์'],['talk','ton','นั่งดูด้วยกัน'],'เก็บใบปลิว'],
- ['ขอดูใบยึด',['talk','sri','บอกว่ายังไม่เชื่อ'],['talk','sri','ถามว่าช่วงนี้ใคร'],['ins','ซ่อมแซมหอ'],'ซ่อนของไว้ใต้หม้อแกง'],
+ ['ขอดูใบยึด',['talk','sri','บอกว่ายังไม่เชื่อ'],['talk','sri','ถามว่าช่วงนี้ใคร'],['ins','ซ่อมแซมหอ'],['ซ่อนของไว้ใต้หม้อแกง','เผารูปทิ้ง']],
  ['คืนซองอย่างสุภาพ',['talk','ton','ฟังด้วยกัน'],['talk','phum','ซื้อไอติม'],['talk','chom','ถามว่าคืนนั้นเห็นอะไร'],'ส่องดูปากซอย'],
  [/ลดค่าเช่าให้|ช่วยป้าเก็บใบปลิว/,['talk','chom','ผมไม่ได้มาเอาตัวเธอ'],['ins','ดาดฟ้า'],['talk','prae','นั่งลงห่างๆ'],'เคาะปลุกทุกห้อง'],
  [/เลี้ยงข้าวทุกคน|ยืนรับฟัง/,['talk','prae','บอกว่าไฟล์ส่วนใหญ่'],['talk','ton','ส่งรหัสให้ต้น'],['ins','ตามเก็บค่าเช่า'],'รับปิ่นโต'],
- ['ช่วยแม่ค้าทำป้าย',['talk','sri','ถามว่าป้ารู้จัก'],['ins','ทำตัวเงียบ'],['ins','ทำตัวเงียบ'],null]
+ ['ช่วยแม่ค้าทำป้าย',['talk','sri','ถามว่าป้ารู้จัก'],['hint'],['ins','ทำตัวเงียบ'],null]
 ];
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:1});
 const SP=process.argv[2];const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
@@ -20,12 +21,13 @@ const shot=async()=>{if(!SP)return;await p.waitForTimeout(150);await p.screensho
 const tab=async t=>{await p.locator(`[data-tab=${t}]`).click({timeout:2000}).catch(()=>{})};
 await c('เปิดแฟ้มใหม่');
 for(const [d,day] of ROUTE.entries()){
-  if(day[0]){await c(day[0]);console.log(`วันที่ ${d+1} เช้า: ${day[0]}  → ${fmt(await st())}`)}
+  if(day[0]){for(const t of [].concat(day[0]))await c(t);console.log(`วันที่ ${d+1} เช้า: ${day[0]}  → ${fmt(await st())}`)}
   for(const a of day.slice(1,4)){
-    if(a[0]==='talk'){await tab('people');await p.locator(`[data-w=${a[1]}]`).click({timeout:2000}).catch(()=>{});await c(a[2])}else{await tab('dorm');await c(a[1])}
-    const x=await st();console.log(`  ${String(++k).padStart(2)}. ${(a[0]==='talk'?a[1]+': '+a[2]:a[1]).padEnd(34)} ${fmt(x)}  [${x.last||''}]`);
+    if(a[0]==='talk'){await tab('people');await p.locator(`[data-a=talk][data-w=${a[1]}]`).click({timeout:2000}).catch(()=>{});await c(a[2])}
+    else if(a[0]==='hint'){await tab('people');await c('ดูดวง')}else{await tab('dorm');await c(a[1])}
+    const x=await st();console.log(`  ${String(++k).padStart(2)}. ${(a[0]==='talk'?a[1]+': '+a[2]:a[0]==='hint'?'ดูดวง: '+(await p.evaluate(()=>__game.S.flags.hintTo)):a[1]).padEnd(34)} ${fmt(x)}  [${x.last||''}]`);
     if(['ห้อง 303','ดาดฟ้า'].includes(a[1])||a[1]==='prae')await shot()}
-  if(day[4]){await c('ปิดไฟออฟฟิศ');await shot();await c(day[4]);console.log(`  กลางดึก: ${day[4]} → ${fmt(await st())}`);await c('รอให้เช้า')}
+  if(day[4]){await c('ปิดไฟออฟฟิศ');await shot();for(const t of [].concat(day[4]))await c(t);console.log(`  กลางดึก: ${day[4]} → ${fmt(await st())}`);await c('รอให้เช้า')}
 }
 await tab('file');if(SP)await p.screenshot({path:`${SP}/file.png`,fullPage:true});
 console.log('ก่อนชี้ตัว',fmt(await st()));

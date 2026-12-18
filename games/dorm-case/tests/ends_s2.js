@@ -24,7 +24,7 @@ await run('room302','ห้อง 302',{clues:['ghost14','deadLoan','blankForms'
 await run('reach','เอื้อมไม่ถึง',{clues:['ghost14','voice']},['ครูประเสริฐ']);
 await run('shield','แค่โล่',{clues:'hand'},['หมวดธนา','ยื่นเรื่องร้องเรียน']);
 await run('shieldBack','แพะรับบาป',{clues:[...HAND,'teeThreat']},['หมวดธนา','กลับไปดูแฟ้ม','เฮียตี๋']);
-for(const w of ['นุ่น','คุณนายบุญเรือน','เฮียตี๋','หมวดธนา'])await run('goat '+w,'แพะรับบาป',{clues:['teeThreat']},[w]);
+for(const w of ['นุ่น','คุณนายบุญเรือน','เฮียตี๋','หมวดธนา','แม่หมอจันทร์เพ็ญ','บิ๊ก','ตาหมาน'])await run('goat '+w,'แพะรับบาป',{clues:['teeThreat']},[w]);
 // led: แพรถูกพบแล้ว แต่ถูกจับตาสูง คืนที่ 4 หมวดค้นดาดฟ้า
 await run('led','พาเขาไปถึงเธอ',{clues:['praeFound','chomHide'],set:{day:4,slot:3,phase:'node',node:'n4',after:'sleep',heat:65,flags:{}}},['วิ่งขึ้นไปพาแพรหนีเอง']);
 // empty: ความไว้ใจต่ำตอนเข้านอน

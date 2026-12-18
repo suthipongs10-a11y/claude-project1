@@ -14,7 +14,9 @@ await c('เชิญออกไป');await talk('ton','นั่งดูเ�
 await c('ติดไฟทางเดิน');await talk('aoy','ซื้อของ');await talk('aoy','ขอดูภาพ');await ins('ลานจอดรถ');await shot();await night('ฝากป้าศรี');
 await c('เล่าความจริง');await talk('hong','ชวนคุย');await talk('hong','ถ้าป้ารู้');await talk('sri','ขอกุญแจ');await night('ดึงแกเข้าห้อง');
 await c(/ออกรถ|ซื้อถังใหม่/);await ins('ห้อง 303');await shot();await ins('ห้องปั๊มน้ำ');await shot();await talk('wit','ขอบคุณ');await night('ล็อกห้อง 303');
-await c('ให้คุณเก่งผ่อน');await ins('ซ่อมแซมหอ');await ins('ทำตัวเงียบ');await ins('ทำตัวเงียบ');
+await c('ให้คุณเก่งผ่อน');
+// วันสุดท้าย: เงินเหลือไม่พอซ่อมหอ จึงเก็บค่าเช่า แล้วจ่ายแม่หมอเปิดไพ่หนึ่งครั้ง
+await ins('ตามเก็บค่าเช่า');await tab('people');await c('ดูดวง');console.log('ดูดวงชี้ไปที่',await p.evaluate(()=>__game.S.flags.hintTo));await ins('ทำตัวเงียบ');
 await tab('file');await p.screenshot({path:`${SP}/file.png`,fullPage:true});
 console.log(JSON.stringify(await p.evaluate(()=>{const S=__game.S;return{day:S.day,phase:S.phase,trust:S.trust,heat:S.heat,money:S.money,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand')}})));
 await c('คุณวิทย์');await shot();await c('เรียกผู้เช่าทุกห้อง');await p.waitForTimeout(100);await p.screenshot({path:`${SP}/end.png`,fullPage:true});
