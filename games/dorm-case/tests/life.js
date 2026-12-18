@@ -10,7 +10,7 @@ const boot=async(id,q='',pg=p)=>{await pg.goto(URL+q);await pg.evaluate(id=>{loc
   if(await pg.evaluate(()=>__game.S.phase)!=='intro')throw new Error('boot: save not cleared');await pg.click('[data-a=start]')};
 const snap=pg=>pg.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dormcase'))o[k]=localStorage.getItem(k)}return o});
 
-for(const id of ['s1','s2','s3']){
+for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
  // ---------- 1. ป้ายผลบนปุ่มทุกฉาก ----------
  await boot(id,'?norand=1');
  const lab=await p.evaluate(()=>{const S=__game.S,C=CASE.C,bad=[],noS=[];let n=0;
@@ -114,9 +114,9 @@ for(const id of ['s1','s2','s3']){
      __game.render();const lbl=document.querySelectorAll('[data-a=pick]')[i].querySelector('small').textContent;document.querySelectorAll('[data-a=pick]')[i].click();
      const c=n.choices[i],due=S.due.slice(),m0=S.money;
      for(let k=0;k<c.later.d;k++){Object.assign(S,{slot:3,phase:'sleep',node:null});__game.render();document.querySelector('[data-tab=dorm]').click();const mb=S.money;document.querySelector('[data-a=sleep]').click()}
-     got={nid,lbl,d:c.later.d,due:due.length,arrived:(S.last.due||[]).map(x=>x.t),want:c.later.t,left:S.due.length};break}
+     got={clock:!!CASE.clock,nid,lbl,d:c.later.d,due:due.length,arrived:(S.last.due||[]).map(x=>x.t),want:c.later.t,left:S.due.length};break}
    return got});
- ok(late&&late.due===1&&late.arrived.includes(late.want)&&late.left===0&&late.lbl.includes('อีก '+late.d+' วัน'),id+' delayed bill '+JSON.stringify(late));
+ ok(late&&late.due===1&&late.arrived.includes(late.want)&&late.left===0&&late.lbl.includes(late.clock?'ราว '+late.d*12+' ชม. ต่อมา':'อีก '+late.d+' วัน'),id+' delayed bill '+JSON.stringify(late));
  console.log(`ok  (5) ${id} เหตุสุ่ม เมล็ด 42: ${e1} · บิลผัด ${late&&late.nid} มาถึงหลัง ${late&&late.d} วัน`);
 }
 

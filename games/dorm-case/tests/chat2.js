@@ -13,7 +13,7 @@ const boot=async(id,q='',pg=p)=>{await pg.goto(URL+q);await pg.evaluate(id=>{loc
 // ในหน้าเว็บ: คำที่ป้ายห้ามเอ่ย (id และชื่อของหลักฐานทุกชิ้น)
 const WORDS=()=>{const C=CASE.C;return Object.keys(C).flatMap(k=>[k,C[k].t]).filter(w=>w&&w.length>=4)};
 
-for(const id of ['s1','s2','s3']){
+for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
  console.log('== '+id);
  // ---------- ข้อมูล ----------
  await boot(id,'?norand=1');
@@ -38,9 +38,10 @@ for(const id of ['s1','s2','s3']){
  const nightsOf=async q=>{await boot(id,q);return p.evaluate(()=>__game.pmNights())};
  const n1=await nightsOf('?seed=5'),n2=await nightsOf('?seed=5'),others=[];for(const s of [6,7,8,9])others.push((await nightsOf('?seed='+s)).join(','));
  ok(n1.join()===n2.join()&&n1.length===4&&n1.every(d=>d>=2&&d<=6),id+' pm nights from seed '+n1);
- ok(others.some(x=>x!==n1.join()),id+' pm nights differ by seed '+[n1.join(),...others].join(' / '));
+ // ตอนที่มีคืนให้เลือกไม่เกินสี่คืน (ตอน 4 มีหกช่วง) ทุกเมล็ดได้ครบทุกคืนเหมือนกัน
+ const allN=await p.evaluate(()=>CASE.days-2);ok(allN<=4||others.some(x=>x!==n1.join()),id+' pm nights differ by seed '+[n1.join(),...others].join(' / '));
  ok((await nightsOf('?norand=1&seed=5')).length===0,id+' norand gives no pm nights');
- ok((await nightsOf('?norand=1&pm=all')).length===5,id+' pm=all scripts every night');
+ ok((await nightsOf('?norand=1&pm=all')).length===allN,id+' pm=all scripts every night');
  // เซฟแล้วโหลดใหม่ คืนเดิม
  await boot(id,'?seed=5');await p.evaluate(()=>{__game.S.day=3;localStorage.setItem(CASE.save,JSON.stringify(__game.S))});await p.goto(URL+'?seed=77');
  ok((await p.evaluate(()=>__game.pmNights())).join()===n1.join(),id+' pm nights survive reload with another ?seed');
@@ -82,7 +83,7 @@ for(const id of ['s1','s2','s3']){
  ok(nr===0,id+' norand pm count '+nr);
  // pm=all: ทุกคืนที่มีคนเข้าเงื่อนไข
  await boot(id,'?norand=1&pm=all');
- const pa=await p.evaluate(()=>{const S=__game.S;let n=0;for(let d=2;d<=6;d++){Object.assign(S,{day:d,slot:3,phase:'dusk',node:null,money:3000,trust:60,heat:50});__game.render();document.querySelector('[data-a=dusk]').click();if(S.chat.pv)n++;__chat('mediate');}return n});
+ const pa=await p.evaluate(()=>{const S=__game.S;let n=0;for(let d=2;d<=Math.min(6,CASE.days-1);d++){Object.assign(S,{day:d,slot:3,phase:'dusk',node:null,money:3000,trust:60,heat:50});__game.render();document.querySelector('[data-a=dusk]').click();if(S.chat.pv)n++;__chat('mediate');}return n});
  ok(pa>=4,id+' pm=all nearly every night (a night can have nobody eligible) '+pa);
 
  // ---------- B. ข้อความที่ถูกยกเลิก ----------
@@ -176,12 +177,14 @@ for(const id of ['s1','s2','s3']){
    while(S.phase==='node'&&g++<4){const b=[...document.querySelectorAll('[data-a=pick]')].find(x=>!x.disabled);b.click()}
    const h=document.querySelector('.tellhint');return {end:S.end&&S.end.id,tell:h?h.textContent:'',log:!!document.querySelector('[data-a=sheet][data-s=chatlog]')}},{f,pre,id})};
  const all=await p.evaluate(()=>Object.keys(CASE.C)),T=TRUE[id];
- let e=await endWith(T,{clues:all});ok(['best','quiet'].includes(e.end)&&/คืนวันที่ 5/.test(e.tell)&&e.log,id+' good ending points to night '+JSON.stringify(e));
+ // ชื่อรอบไลน์ที่ตอนจบชี้: วันละรอบ “คืนวันที่ n” หรือตอนนาฬิกาชั่วโมง “รอบ อา. 20:00”
+ const NL=await p.evaluate(()=>{const Q=CASE.clock,D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];return [4,5].map(d=>{if(!Q)return 'คืนวันที่ '+d;const hr=d*(Q.block||12);return 'รอบ '+D[(Q.start.dow+Math.floor((Q.start.h+hr)/24))%7]+' '+String((Q.start.h+hr)%24).padStart(2,'0')+':00'})});
+ let e=await endWith(T,{clues:all});ok(['best','quiet'].includes(e.end)&&e.tell.includes(NL[1])&&e.log,id+' good ending points to night '+JSON.stringify(e));
  const other=await p.evaluate(()=>CASE.suspects.find(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand));
- e=await endWith({doer:other,boss:'none'},{clues:all});ok(e.end==='goat'&&!e.tell,id+' goat ending has no pointer '+JSON.stringify(e));
+ e=await endWith({doer:other,boss:'none'},{clues:all});ok(['goat','frame'].includes(e.end)&&!e.tell,id+' goat ending has no pointer '+JSON.stringify(e));
  const tru=await p.evaluate(()=>CASE.truth);
- e=await endWith({doer:tru.boss,boss:'none'},{clues:[]});ok(e.end!=='goat'&&/คืนวันที่ 5/.test(e.tell),id+' boss named without evidence: pointer to boss night '+JSON.stringify(e));
- e=await endWith({doer:tru.hand,boss:'none'},{clues:all});ok(/คืนวันที่ 4/.test(e.tell),id+' hand named: pointer only to hand night '+JSON.stringify(e));
+ e=await endWith({doer:tru.boss,boss:'none'},{clues:[]});ok(e.end!=='goat'&&e.tell.includes(NL[1]),id+' boss named without evidence: pointer to boss night '+JSON.stringify(e));
+ e=await endWith({doer:tru.hand,boss:'none'},{clues:all});ok(e.tell.includes(NL[0]),id+' hand named: pointer only to hand night '+JSON.stringify(e));
  // empty: ไม่ได้ชี้ใคร
  await boot(id,'?norand=1');const em=await p.evaluate(()=>{const S=__game.S;S.tells=[{d:3,w:CASE.truth.boss,t:2}];S.chatLog=[{d:2,ms:[['ton','x','20:41'],['del','ton','20:44','none']]}];S.pmLog=[{d:2,w:'ton',ms:[['ton','y','22:04'],['me','z','22:07']]}];Object.assign(S,{trust:5,slot:3,phase:'sleep',day:3});__game.render();document.querySelector('[data-a=sleep]').click();return {end:S.end&&S.end.id,tell:!!document.querySelector('.tellhint')}});
  ok(em.end==='empty'&&!em.tell,id+' empty ending no pointer '+JSON.stringify(em));
@@ -204,9 +207,9 @@ for(const id of ['s1','s2','s3']){
 
 // ---------- ขนาดจอ: ปุ่มตอบแชตส่วนตัวและไลน์กลุ่มอยู่ในจอ ----------
 for(const [W,H] of [[360,740],[420,800]]){const pg=await mk({viewport:{width:W,height:H}});
- for(const id of ['s1','s2','s3']){await boot(id,'?norand=1&pm=all',pg);
+ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){await boot(id,'?norand=1&pm=all',pg);
   const fit=await pg.evaluate(()=>{const S=__game.S,C=CASE.C,hb=Object.keys(C).filter(k=>C[k].hand||C[k].boss);const out=[];
-    for(let d=2;d<=6;d++){Object.assign(S,{day:d,slot:3,phase:'dusk',node:null,money:3000,trust:60,heat:48});S.clues=hb.slice(0,d);S.talk.ton=1;S.talk.keng=1;__game.render();document.querySelector('[data-a=dusk]').click();
+    for(let d=2;d<=Math.min(6,CASE.days-1);d++){Object.assign(S,{day:d,slot:3,phase:'dusk',node:null,money:3000,trust:60,heat:48});S.clues=hb.slice(0,d);S.talk.ton=1;S.talk.keng=1;__game.render();document.querySelector('[data-a=dusk]').click();
       const btm=s=>Math.max(...[...document.querySelectorAll(s)].map(b=>b.getBoundingClientRect().bottom));
       const qb=document.querySelectorAll('[data-a=qans]').length?btm('[data-a=qans]'):0;document.querySelector('[data-a=qans]:not([disabled])')?.click();const dm=[...document.querySelectorAll('[data-a=dmans]')];if(dm.length)dm[dm.length-1].click();
       const cd=btm('[data-a=chatdone]');document.querySelector('[data-a=chatdone]').click();

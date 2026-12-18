@@ -206,6 +206,23 @@ textarea.code{width:100%;min-height:76px;font-family:var(--mono);font-size:12px;
 .doc.news{background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px 12px;max-width:340px;font-family:var(--body)}.dnh{display:flex;gap:8px;align-items:center}.dnh i{width:30px;height:30px;border-radius:50%;background:#2f5d8a;color:#fff;font-style:normal;display:flex;align-items:center;justify-content:center;font-weight:600}.dnh b{display:block;font-size:13px}.dnh span{font-size:11.5px;color:#777}
 .doc.news h5{font-size:15px;line-height:1.35;margin:6px 0}.dcap{font-size:12px;color:#666;background:#eee;padding:20px 8px 4px;border-radius:4px;margin:4px 0!important}.dmeta2{font-size:11.5px;color:#777;border-top:1px solid #eee;padding-top:3px;margin-top:4px!important}
 .clue .doc+.dcap2,.card .doc+.dcap2{font-size:13px;color:#5d5340}
+/* นาฬิกาชั่วโมง (ตอนที่ 4): นับถอยหลังบนฉาก แถบเวลาเหนือค่าสี่ค่า หน้าจอสายเรียกเข้า แผนที่ที่ซ่อน */
+.pips .cd{background:rgba(14,26,34,.85);border:1px solid var(--lamp);color:var(--lamp);font-family:var(--mono);font-size:13px;padding:2px 8px;border-radius:3px}
+.pips .cd.hot{border-color:var(--stamp);color:#fff;background:var(--stamp)}
+.hud{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px}
+.hudtop{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:12.5px;color:var(--dim)}.hudtop b{font-family:var(--mono);color:var(--lamp);font-size:14px}.hudtop .tired{color:var(--stamp)}
+.hudbar{position:relative;height:8px;background:#0b141a;border-radius:4px;margin-top:5px}.hudbar em{position:absolute;left:0;top:0;bottom:0;background:var(--lamp);border-radius:4px}
+.hudbar i{position:absolute;top:-3px;width:3px;height:14px;background:var(--paper);margin-left:-1px}.hudbar i.done{background:var(--moss)}.hudbar i.miss{background:var(--stamp)}
+.chat.call{background:#120c0c;border-color:#6a2f2a}.chat.call .chathead{background:#3a1715;justify-content:flex-start;align-items:center}.chat.call .chathead div{display:grid}.chat.call .chathead b{color:#ffd9cf}.chat.call .chathead span{color:#d59a8f}
+.callhead .ring{width:30px;height:30px;border-radius:50%;background:#cf4a32;flex:none;box-shadow:0 0 0 4px rgba(207,74,50,.3);animation:ring 1.2s infinite}
+@keyframes ring{50%{box-shadow:0 0 0 9px rgba(207,74,50,0)}}
+@media (prefers-reduced-motion:reduce){.callhead .ring{animation:none}}
+.chat.call h2{font-family:var(--display);font-weight:400;color:#ffd9cf;font-size:19px;margin:2px 0 0}.chat.call .calltext{margin:0;color:#e9d6cf;font-size:14.5px}
+.chat.call .msg b{color:#d59a8f}.chat.call .msg .ini{background:#4a1f1b}.chat.call .msg p{background:#f3dcd4}
+.msg.sys.bg{background:none;border:1px dashed #6a2f2a;color:#e0b4a8;font-style:italic;border-radius:4px;max-width:96%;text-align:left;padding:4px 8px}
+.mapc{display:grid;gap:8px}.mapk{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px;display:grid;gap:3px}.mapk b{color:var(--lamp)}.mapk span{font-size:13.5px;color:var(--paper)}
+.mapk .feat{color:var(--moss);font-size:12.5px}.mapk.x{opacity:.55}.mapk.x b{text-decoration:line-through}
+.maprow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.maprow .act{min-width:0}
 </style>
 </head>
 <body>
@@ -226,10 +243,12 @@ textarea.code{width:100%;min-height:76px;font-family:var(--mono);font-size:12px;
 <script src="case1.js"></script>
 <script src="case2.js"></script>
 <script src="case3.js"></script>
+<script src="case4.js"></script>
 <script src="events.js"></script>
 <script src="life1.js"></script>
 <script src="life2.js"></script>
 <script src="life3.js"></script>
+<script src="life4.js"></script>
 <script src="config.js"></script>
 <script src="docs.js"></script>
 <script src="minigames.js"></script>

@@ -5,10 +5,10 @@ let K,P,C,T,PLACES,N,SAVE,TOTAL,menu=false,book=false,RN={};
 const NODE=id=>N[id]||RN[id];
 // ---------- บิลและแขกไม่ได้รับเชิญตอนเช้า: window.DORM_EVENTS (events.js) รวมกับ K.events ----------
 const EVP=.5;
-function evPool(){return [...(window.DORM_EVENTS||[]),...((K&&K.events)||[])].filter(e=>!e.only||e.only===K.id)}
+function evPool(){return [...(window.DORM_EVENTS||[]),...((K&&K.events)||[])].filter(e=>(!e.only||e.only===K.id)&&!(K.evSkip||[]).includes(e.id))}
 function evNode(e,S){const who=e.who&&P[e.who]&&(!P[e.who].show||P[e.who].show(S))?e.who:null;let ch=(typeof e.choices==='function'?e.choices(S):e.choices).slice();
   const R=S.arcR||{};if(e.kind==='bill'&&R.bail&&!R.bailUsed)ch.push({l:'ให้'+P[R.bail].name+'ช่วยออกบิลนี้',s:'ไม่เสียเงิน · ใช้ได้ครั้งเดียว',bail:1,r:[P[R.bail].name+'ยื่นเงินให้ช่างโดยไม่ให้คุณควักกระเป๋า “คราวก่อนพี่ช่วยผม คราวนี้ผมบ้าง”',{}]});
-  return {stamp:e.stamp||'เช้า',title:e.title,text:typeof e.text==='function'?e.text(S):e.text,who,bg:e.bg,sfx:e.sfx,choices:ch}}
+  return {stamp:CK()?clockStr(S.hr):e.stamp||'เช้า',title:e.title,text:typeof e.text==='function'?e.text(S):e.text,who,bg:e.bg,sfx:e.sfx,choices:ch}}
 function buildRN(){RN={};evPool().forEach(e=>{RN['r_'+e.id]=S=>evNode(e,S)})}
 function drawEvent(){S.ev=null;if(NORAND||S.day<2)return;const pool0=evPool();if(!pool0.length||rnd()>=EVP)return;
   const pool=pool0.filter(e=>!S.evUsed.includes(e.id)&&(!e.when||safe(()=>e.when(S)))&&(!e.days||(S.day>=e.days[0]&&S.day<=e.days[1])));
@@ -39,7 +39,9 @@ const fresh=()=>({v:2,day:1,slot:0,...K.start,...(K.carry?K.carry(endsOf):{}),cl
   // กระดานเทียบคำให้การ: ช่องที่หักล้างแล้ว · หลักฐานที่ตรวจซ้ำแล้ว
   brd:[],re:[],
   // มินิเกม: ผลของแต่ละอัน {id:{n,r,h}} · อันที่กำลังเล่น {id,a,n}
-  mgs:{},mga:null});
+  mgs:{},mga:null,
+  // นาฬิกาชั่วโมง (เฉพาะตอนที่มี K.clock): ชั่วโมงที่ผ่านไป ตื่นมากี่ชั่วโมง สายที่รับหรือพลาดแล้ว {id:{t,miss?,seen?}} เส้นตายที่เลื่อน แผนที่: ที่ที่ตัดออกเอง ที่ที่ไปแล้ว
+  hr:0,awake:(K.clock&&K.clock.awake)||0,calls:{},hmax:null,mapX:[],mapTry:[]});
 function seeded(o){o.seed=newSeed();o.rs=o.seed;return o}
 // mulberry32 เดินสถานะใน S.rs
 function rnd(){let t=(S.rs=(S.rs+0x6D2B79F5)>>>0);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}
@@ -60,24 +62,87 @@ function apply(e){e=e||{};let out=[];const sg=n=>(n>0?'+':'')+n;
   if(e.money<0)SFX.play('coin');if(e.trust<=-4)SFX.play('bad');
   [].concat(e.clue||[]).forEach(c=>{if(C[c]&&!has(c)){S.clues.push(c);fresh_clues.push(c);if(C[c].doc)docsNow.push(c);if(S.today)S.today.clues.push(c);SFX.play('clue');out.push('ได้'+KN[C[c].k]+': '+C[c].t);if(C[c].boss){S.heat=clamp(S.heat+6);out.push('ถูกจับตา +6')}}});
   if(e.flag){const [k,v]=e.flag.split(':');S.flags[k]=v||1}
+  if(e.hmax&&CK()){S.hmax=hmax()+e.hmax;out.push('เส้นตาย '+sg(e.hmax)+' ชม.')}
   if(e.lose){const n=S.heat>=50?2:S.heat>=20?1:0,lost=S.clues.filter(c=>C[c].carry).slice(0,n);
     if(lost.length){S.clues=S.clues.filter(c=>!lost.includes(c));S.flags.lostNames=lost.map(c=>'“'+C[c].t+'”').join(' และ ')}}
   return out.join(' · ')}
 // ---------- ป้ายผลบนปุ่ม: ค่าที่เปลี่ยนแน่นอน ไม่บอกหลักฐาน ----------
 const sgn=n=>(n>0?'+':'−')+Math.abs(n).toLocaleString();
-function fxLbl(e){e=e||{};const o=[];if(e.money)o.push('เงิน '+sgn(e.money));if(e.trust)o.push('ไว้ใจ '+sgn(e.trust));if(e.cond)o.push('สภาพหอ '+sgn(e.cond));if(e.heat)o.push('ถูกจับตา '+sgn(e.heat));return o.join(' · ')}
+function fxLbl(e){e=e||{};const o=[];if(e.money)o.push('เงิน '+sgn(e.money));if(e.trust)o.push('ไว้ใจ '+sgn(e.trust));if(e.cond)o.push('สภาพหอ '+sgn(e.cond));if(e.heat)o.push('ถูกจับตา '+sgn(e.heat));if(e.hmax)o.push('เส้นตาย '+sgn(e.hmax)+' ชม.');return o.join(' · ')}
 // s ในข้อมูลฉาก: ข้อความกำกับ แทนค่าปัจจุบันด้วย {trust} {heat} {cond} {money} และ {ally} (คนที่ยืนข้างคุณ)
 const subS=t=>String(t).replace(/\{(\w+)\}/g,(m,k)=>k==='ally'?(S.ally?' +'+S.ally+' จากคนที่ยืนข้างคุณ':''):S[k]!=null?(+S[k]).toLocaleString():m);
+const laterLbl=d=>CK()?'ราว '+d*BLK()+' ชม. ต่อมา: ':'อีก '+d+' วัน: ';
 function choiceLbl(n,c){const off=c.off&&c.off(S);if(off)return off;const o=[];
   if(typeof c.r!=='function'){const t=fxLbl(camAdj(n,c.r[1]||{}));if(t)o.push(t)}
   else if(!c.s){try{const t=fxLbl(camAdj(n,c.r(S)[1]||{}));if(t)o.push(t)}catch(e){}}
   if(c.s)o.push(subS(c.s));
-  if(c.later)o.push('อีก '+c.later.d+' วัน: '+(fxLbl(c.later.fx)||c.later.t));
+  if(c.later)o.push(laterLbl(c.later.d)+(fxLbl(c.later.fx)||c.later.t));
+  if(CK()&&c.h)o.unshift(hLbl(c.h,c.nos));
   return o.join(' · ')||'ไม่เปลี่ยนค่าใด'}
 function shake(){const el=$('scene');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
 function stage(w){const a=T[w];if(S.talk[w]==null)S.talk[w]=0;let i=S.talk[w];while(a[i]&&a[i].lock===''&&a[i].cond&&!a[i].cond(S))i=++S.talk[w];return a[i]}
 function enter(id,after){S.node=id;S.after=after;S.phase='node';const n=NODE(id)(S);if(n.bg)S.scene=n.bg;if(n.sfx)SFX.play(n.sfx)}
-function spend(title,text,delta){({text,delta}=mgNote(text,delta));S.last={title,text,delta};S.slot++;modal=null;sheet=null;
+// ---------- นาฬิกาชั่วโมง: ตอนที่มี K.clock={hours, block, start:{dow,h}, awake, calls:[{id,at,node,miss?,when?(S)}], out?(S), canAccuse?(S), accuseWhy, duskLabel, tut} ----------
+// แทนวันละสามช่วง: ทุกการกระทำกินชั่วโมงตามป้ายบนปุ่ม S.day คือช่วงสิบสองชั่วโมง (ครบช่วงแล้วไลน์กลุ่มเด้ง) S.slot คิดจากเวลาบนนาฬิกา (เช้า บ่าย ค่ำ)
+// สายตามเวลา: ครบชั่วโมงของสายเมื่อไหร่ สายเข้าหลังการกระทำนั้นจบ ถ้าการกระทำนั้นอยู่ในที่ไม่มีสัญญาณ (off) สายนั้นพลาดและเปิดฉาก miss แทน
+// อ่อนล้า: ตื่นเกิน 18 ชั่วโมง ทุกการกระทำกินเวลาเพิ่ม 1 ชั่วโมง เกิน 30 เพิ่ม 2 และถามดีไม่ได้ความไว้ใจ นอนหลับหายล้า แต่สายถัดไปจะปลุกคุณ
+const CK=()=>K.clock||null,DOW=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const hmax=()=>S.hmax!=null?S.hmax:CK().hours,BLK=()=>CK().block||12;
+const lhour=hr=>(CK().start.h+hr)%24,lday=hr=>(CK().start.dow+Math.floor((CK().start.h+hr)/24))%7;
+const clockStr=hr=>DOW[lday(hr)]+' '+String(lhour(hr)).padStart(2,'0')+':00';
+const slotOf=hr=>{const h=lhour(hr);return h>=6&&h<12?0:h>=12&&h<19?1:2};
+const tired=()=>!CK()?0:(S.awake||0)>=30?2:(S.awake||0)>=18?1:0;
+let HC=null;// ราคาเป็นชั่วโมงของการกระทำที่กำลังทำ {h,off}
+const costH=(h,off)=>{HC={h:h+tired(),off:!!off}};
+const callOf=id=>(CK().calls||[]).find(c=>c.id===id);
+const callOn=c=>!c.when||safe(()=>c.when(S));
+function nextCall(){return (CK().calls||[]).filter(c=>!S.calls[c.id]&&c.at>S.hr&&c.at<hmax()&&callOn(c)).sort((a,b)=>a.at-b.at)[0]||null}
+// ป้ายเวลาบนปุ่ม: ใช้กี่ชั่วโมง (รวมอ่อนล้า) และถ้าไปที่ไม่มีสัญญาณแล้วสายเข้าระหว่างนั้น บอกว่าจะพลาดสายไหน
+function hLbl(h,off){if(!CK())return '';const n=h+tired(),c=nextCall();let t='ใช้ '+n+' ชม.'+(tired()?' (อ่อนล้า +'+tired()+')':'');
+  if(off)t+=c&&c.at<=S.hr+n?' · ไม่มีสัญญาณ จะพลาด'+(c.what||'สาย')+'ชั่วโมงที่ '+c.at:' · ไม่มีสัญญาณ';
+  if(S.hr+n>=hmax())t+=' · ถึงเส้นตาย';return t}
+const tu=(h,off)=>CK()?hLbl(h,off):'ใช้หนึ่งช่วง';
+function pass(h,off){const from=S.hr;S.hr=Math.min(hmax(),S.hr+Math.max(0,h));S.awake=(S.awake||0)+(S.hr-from);
+  if(off)(CK().calls||[]).forEach(c=>{if(c.at>from&&c.at<=S.hr&&!S.calls[c.id]&&callOn(c))S.calls[c.id]={t:c.at,miss:1}});
+  S.slot=slotOf(S.hr)}
+// หลังเวลาเดิน: เส้นตาย > สายที่พลาด > สายที่ถึงเวลา > ครบช่วงสิบสองชั่วโมง (ไลน์กลุ่ม) > เล่นต่อ
+function flow(){const Q=CK();S.node=null;
+  if(S.hr>=hmax()){const o=Q.out&&Q.out(S);if(o&&o.end)return finish({id:o.end});if(o&&o.node&&NODE(o.node)){enter(o.node,'accuse');return}
+    S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:K.deadline,delta:''};return}
+  const ms=Object.keys(S.calls).find(id=>S.calls[id].miss&&!S.calls[id].seen&&callOf(id));
+  if(ms){S.calls[ms].seen=1;const c=callOf(ms);if(c.miss&&NODE(c.miss)){if(S.last)S.last.chain=1;enter(c.miss,'flow');return}}
+  const c=(Q.calls||[]).filter(c=>!S.calls[c.id]&&c.at<=S.hr&&callOn(c)).sort((a,b)=>a.at-b.at)[0];
+  if(c){S.calls[c.id]={t:S.hr};if(S.last)S.last.chain=1;enter(c.node,'flow');return}
+  if(Math.floor(S.hr/BLK())+1>S.day&&S.day<K.days){S.phase='dusk';return}
+  S.phase='play';S.scene=K.home||'ext'}
+// นอน: เต็มอิ่มหกชั่วโมงหรืองีบสองชั่วโมง สายที่จะเข้าก่อนตื่นปลุกคุณขึ้นมาก่อน (ได้นอนเท่าที่ถึงสาย)
+const RESTS={full:{h:6,l:'นอนเต็มอิ่ม',cut:99},nap:{h:2,l:'งีบสั้นๆ',cut:8}};
+function restH(k){const r=RESTS[k],c=nextCall();return Math.max(1,c&&c.at<S.hr+r.h?c.at-S.hr:r.h)}
+function restLbl(k){const r=RESTS[k],n=restH(k),c=nextCall();return 'ใช้ '+n+' ชม.'+(n<r.h?' · '+(c.what||'สาย')+'ชั่วโมงที่ '+c.at+' จะปลุกคุณ':'')+' · '+(k==='full'&&n>=r.h?'หายล้า':'ความล้าลดลง '+Math.min(S.awake||0,n*(k==='full'?5:4))+' ชม.')}
+function rest(k){if(!CK()||S.phase!=='play')return;const r=RESTS[k],n=restH(k),cut=k==='full'&&n>=r.h?(S.awake||0):Math.min(S.awake||0,n*(k==='full'?5:4));
+  const left=Math.max(0,(S.awake||0)-cut);S.scene=K.home||'ext';SFX.play('paper');S.today.rest=k;S.rested=1;
+  // pass() บวกชั่วโมงที่นอนเข้าไปในความล้า จึงหักออกก่อน ตื่นมาเหลือ left พอดี
+  S.awake=left-n;HC={h:n,off:0};spend(r.l+' '+n+' ชั่วโมง',(K.clock.restText||{})[k]||'คุณเอนหลังบนโซฟาในออฟฟิศ โทรศัพท์วางบนอก เปิดเสียงดังสุด','ตื่นมาแล้วนับใหม่ เหลือความล้า '+left+' ชม.')}
+// ทางเลือกเฉพาะตอน: K.acts=[{id, l, s?(S), h, off?, when?(S), why?(S), node? | r?(S)=>[text,fx]}] ปุ่มในแท็บหอพัก
+const actOf=id=>(K.acts||[]).find(a=>a.id===id);
+function actWhy(a){if(S.phase!=='play')return '-';if(a.why){const w=safe(()=>a.why(S))&&a.why(S);if(w)return w}return ''}
+function act(id){const a=actOf(id);if(!a||actWhy(a)||(a.when&&!safe(()=>a.when(S))))return;costH(a.h||1,a.off);
+  if(a.node&&NODE(a.node)){const h=HC;HC=null;S.last=null;pass(h.h,h.off);modal=null;sheet=null;enter(a.node,'flow');save();render();return}
+  const r=a.r(S);spend(a.t||a.l,r[0],apply(r[1]))}
+// แผนที่ที่ซ่อน: K.map={title,intro,from:[clue],hr,off?,scene,cand:[{id,name,feat:[...],d}],feat:{k:text},ok,found(S)=>nodeId,wrong(S,id)=>[text,fx]}
+const MP=()=>K.map||null,mapOn=()=>!!(MP()&&anyOf(MP().from)&&!(MP().done&&safe(()=>MP().done(S))));
+function mapWhy(id){if(S.phase!=='play')return '-';if(S.mapTry.includes(id)&&id!==MP().ok)return 'ไปมาแล้ว ไม่มีใคร';return ''}
+function mapGo(id){const M=MP();if(!M||mapWhy(id)||!mapOn())return;const c=M.cand.find(x=>x.id===id);if(!c)return;if(!S.mapTry.includes(id))S.mapTry.push(id);costH(M.hr||3,M.off);SFX.play('steps');
+  if(id===M.ok){const h=HC;HC=null;pass(h.h,h.off);S.last=null;modal=null;sheet=null;S.scene=M.scene||S.scene;enter(M.found(S),'flow');save();render();return}
+  const r=M.wrong(S,id);S.scene=c.scene||S.scene;spend('ไปที่'+c.name,r[0],apply(r[1]))}
+function mapSheet(){const M=MP(),F=M.feat||{};
+  return `<p class="empty">${M.intro}</p><div class="mapc">`+M.cand.map((c,i)=>{const x=S.mapX.includes(c.id),w=mapWhy(c.id);
+    return `<div class="mapk ${x?'x':''}"><b>${i+1}. ${c.name}</b><span>${c.d}</span><span class="feat">${c.feat.map(f=>F[f]||f).join(' · ')}</span><div class="maprow"><button class="act" data-a="mapx" data-id="${c.id}">${x?'เอากลับมาคิด':'ตัดออก'}<small>จดไว้เอง · ไม่ใช้เวลา</small></button><button class="act danger" data-a="mapgo" data-id="${c.id}" ${w?'disabled':''}>ไปที่นี่<small>${w&&w!=='-'?w:hLbl(M.hr||3,M.off)}</small></button></div></div>`}).join('')+`</div>`}
+// ป้ายรอบของไลน์กลุ่ม: ตอนนาฬิกาชั่วโมงใช้เวลาจริงตอนครบช่วง (KK = ไฟล์คดีของบันทึกนั้น)
+function dLbl(d,night,KK){KK=KK||K;const Q=KK.clock;if(!Q)return (night?'คืนวันที่ ':'วันที่ ')+d;const hr=d*(Q.block||12),h=(Q.start.h+hr)%24,w=(Q.start.dow+Math.floor((Q.start.h+hr)/24))%7;return DOW[w]+' '+String(h).padStart(2,'0')+':00'}
+function spend(title,text,delta){({text,delta}=mgNote(text,delta));S.last={title,text,delta};modal=null;sheet=null;
+  if(CK()){const h=HC||{h:1+tired(),off:0};HC=null;const c0=S.hr;pass(h.h,h.off);S.last.hr=[c0,S.hr];flow();save();render();return}
+  S.slot++;
   if(S.slot>=3){if(S.day<K.days)S.phase='dusk';else{S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:K.deadline,delta:''}}}
   save();render()}
 function nextDay(){const R=S.arcR||{},nm=w=>P[w]?P[w].name:'';const rent=300+(S.trust>=60?300:S.trust>=40?150:0)+(R.rent?150:0);let inc=rent-300,notes=['ค่าเช่าเข้า +'+rent+(R.rent?' ('+nm(R.rent)+'พาเพื่อนมาเช่า +150)':''),'ค่าน้ำค่าไฟ −300'];
@@ -94,19 +159,21 @@ function nextDay(){const R=S.arcR||{},nm=w=>P[w]?P[w].name:'';const rent=300+(S.
   // ข้อความที่ถูกยกเลิกเมื่อคืน: กล้องหน้าหอเห็นจอ หรือมีคนแคปไว้
   const dl=[];(((K.chat||{}).del)||[]).forEach(x=>{const s=S.del[x.id],A=x.alt;if(!s||s.r||s.d!==S.day||!A)return;
     if(A.by==='cam'?S.pw.cam:(here(A.by)&&(!A.when||safe(()=>A.when(S))))){s.r=A.by==='cam'?'cam':'shot';dl.push({by:A.by,text:A.text,delta:apply(x.fx||{})})}});
-  S.day++;S.slot=0;S.scene=K.home||'ext';S.today=newToday();
+  S.day++;S.slot=CK()?slotOf(S.hr):0;S.scene=K.home||'ext';S.today=newToday();
   // ผลที่ผัดไว้มาถึง
   const due=[];S.due=(S.due||[]).filter(x=>{if(x.day>S.day)return true;due.push({t:x.t,text:x.text,delta:apply(x.fx)});return false});
-  S.last={title:'คืนผ่านไป',text:'',delta:notes.join(' · '),cam,due,dl};
+  S.last={title:CK()?'ครึ่งวันผ่านไป':'คืนผ่านไป',text:'',delta:notes.join(' · '),cam,due,dl,roll:1};
   drawEvent();
-  const m=K.morning[S.day],e=m?null:evNow();if(m)enter(m,'play');else if(e)enter(e,'play');else S.phase='play';save();render()}
+  const m=K.morning[S.day],e=m?null:evNow();if(m)enter(m,'play');else if(e)enter(e,'play');else if(CK())flow();else S.phase='play';save();render()}
 function logDay(){S.dlog=(S.dlog||[]).filter(x=>x.d!==S.day);S.dlog.push({d:S.day,t:S.trust,h:S.heat,n:S.clues.length})}
 // กล้องหน้าหอลดค่าถูกจับตาจากเหตุการณ์กลางดึกลง 2
 const camAdj=(n,fx)=>S.pw.cam&&n.night&&S.after==='sleep'&&fx.heat>0?{...fx,heat:Math.max(0,fx.heat-2)}:fx;
 function pick(i){const n=NODE(S.node)(S),c=n.choices[i];if(!c||(c.off&&c.off(S)))return;let r=typeof c.r==='function'?c.r(S):c.r;let fx=camAdj(n,r[1]||{});
   S.hist[S.node]=i;S.hist['t_'+S.node]=n.title;
+  // ชั่วโมงของทางเลือกในฉาก (c.h) เดินก่อนผล ป้ายบนปุ่มบอกไว้แล้ว
+  let hh=null;if(CK()&&c.h){const c0=S.hr;pass(c.h+tired(),c.nos);hh=[c0,S.hr]}
   const d=apply(fx),nx=r[2];
-  S.last={title:n.title,text:r[0],delta:d};
+  S.last={title:n.title,text:r[0],delta:d};if(hh)S.last.hr=hh;
   // ผัดไว้ก่อน: later:{d,t,text,fx} มาถึงตอนเช้าอีก d วัน
   if(c.later)S.due.push({day:Math.min(K.days,S.day+c.later.d),t:c.later.t,text:c.later.text,fx:c.later.fx});
   if(c.bail){S.arcR.bailUsed=1}
@@ -118,9 +185,12 @@ function pick(i){const n=NODE(S.node)(S),c=n.choices[i];if(!c||(c.off&&c.off(S))
   if(!nn&&nx!=='back'&&S.after==='play')nn=evNow();
   if(nn&&NODE(nn)){S.last.chain=1;enter(nn,S.after);save();render();return}
   if(nx==='back'||S.after==='accuse'){S.acc=null;S.phase='accuse';S.tab='file'}
-  else if(S.after==='sleep')S.phase='sleep';else{S.phase='play';S.scene=K.home||'ext'}
+  else if(S.after==='sleep'){if(CK()){S.node=null;nextDay();return}S.phase='sleep'}
+  else if(CK()&&!fromPlace){flow();save();render();return}
+  else{S.phase='play';S.scene=K.home||'ext'}
   S.node=null;if(fromPlace&&S.phase==='play')slotUp();save();render()}
 function talk(w){const st=stage(w);S.scene=P[w].scene;modal={who:w,st,i:S.talk[w]};render()}
+const tH=w=>P[w].hr||1,pH=pl=>pl.hr||2,MH={fix:2,meal:2,rent:1,low:2};
 const GATE=45,gated=w=>P[w].kind==='s'&&!P[w].outsider;
 // ขั้นถัดไปหลังเลือก: 'stay' อยู่ขั้นเดิม ตัวเลข = กระโดดไปขั้นนั้น ไม่ระบุ = ขั้นถัดไป
 function adv(w,next){if(next==='stay')return;if(typeof next==='number')S.talk[w]=next;else S.talk[w]++}
@@ -134,20 +204,20 @@ function answer(k){const {who,st}=modal;if(mgGate({k:'talk',w:who,i:modal.i,a:k}
     if(fx.clue&&gated(who)&&S.trust<GATE){fx={stay:1};text=dodge(who)}else{S.today.g.push(who);S.gentle[who]=(S.gentle[who]||0)+1}}
   if(k==='m'&&!fx.stay)S.used.memo++;
   const d=apply(fx);if(!fx.stay)adv(who,k==='m'?c[3]:undefined);
-  SFX.play(P[who].phone?'ring':'talk');spend((P[who].phone?'โทรหา':'คุยกับ')+P[who].name,text,d)}
+  costH(tH(who),P[who].off);SFX.play(P[who].phone?'ring':'talk');spend((P[who].phone?'โทรหา':'คุยกับ')+P[who].name,text,d)}
 // ---------- จับโกหก: ขั้นที่มี lie:{id?,clue,t,stmt?,ok:[text,fx,next],bad:[text,fx]} ----------
 const lieId=(w,i,L)=>L.id||w+'.'+i;
 function lieOpen(){const {who,st,i}=modal;return st&&st.lie&&!S.broke.includes(lieId(who,i,st.lie))}
 function present(c){const {who,st,i}=modal,L=st.lie,ok=[].concat(L.clue).includes(c);let text,d;
   if(ok){d=apply(L.ok[1]);S.broke.push(lieId(who,i,L));S.today.lie=1;adv(who,L.ok[2]);text=L.ok[0];SFX.play('sting')}
   else{d=apply({...(L.bad[1]||{}),stay:1});text=L.bad[0];SFX.play('talk')}
-  spend('ยื่นหลักฐานแย้ง'+P[who].name,'คุณยื่น “'+C[c].t+'” ให้ดู '+text,d)}
+  costH(tH(who),P[who].off);spend('ยื่นหลักฐานแย้ง'+P[who].name,'คุณยื่น “'+C[c].t+'” ให้ดู '+text,d)}
 function allLies(){const out=[];Object.keys(T).forEach(w=>T[w].forEach((st,i)=>st.lie&&out.push({w,i,id:lieId(w,i,st.lie),L:st.lie})));return out}
 // ---------- กระดานเทียบคำให้การ: K.board={title?, intro?, miss?, times:[...], rows:{w:{from:clue, cells:{time:text}}}, lies:[{id, who, at, clue:[...], fix, ok:[text,fx], bad?:[text,fx]}]} ----------
 // แถวของแต่ละคนเปิดเมื่อถือหลักฐาน from (คำให้การของคืนนั้น) แตะช่องที่คิดว่าไม่จริง แล้วยื่นหลักฐานที่ค้าน ใช้หนึ่งช่วงทุกครั้ง ถูกได้ ok ผิดได้ bad หรือ miss
 const BD=()=>K.board||null,bRow=w=>{const r=BD().rows[w];return !!(r&&has(r.from))},bLie=(w,at)=>BD().lies.find(l=>l.who===w&&l.at===at);
 function boardTry(c){const B=BD(),x=sheet&&sheet.cell;if(!B||!x||S.phase!=='play'||!has(c)||!bRow(x.w))return;const L=bLie(x.w,x.at),nm=P[x.w].name;
-  if(L&&S.brd.includes(L.id))return;S.today.brd=1;const head='คุณวาง “'+C[c].t+'” ไว้ข้างช่อง '+x.at+' ของ'+nm+' ';
+  if(L&&S.brd.includes(L.id))return;S.today.brd=1;costH(1);const head='คุณวาง “'+C[c].t+'” ไว้ข้างช่อง '+x.at+' ของ'+nm+' ';
   if(L&&[].concat(L.clue).includes(c)){S.brd.push(L.id);SFX.play('sting');spend('เทียบคำให้การ: '+nm,head+L.ok[0],apply(L.ok[1]))}
   else{const bad=(L&&L.bad)||[B.miss||'สองอย่างนี้ไม่ได้ขัดกันจริง คุณนั่งจ้องกระดานจนหมดช่วง',{}];SFX.play('talk');spend('เทียบคำให้การ: '+nm,head+bad[0],apply(bad[1]))}}
 function boardSheet(){const B=BD(),ws=Object.keys(B.rows),x=sheet.cell;
@@ -155,14 +225,14 @@ function boardSheet(){const B=BD(),ws=Object.keys(B.rows),x=sheet.cell;
    B.times.map(t=>`<i>${t}</i>`+ws.map(w=>{const on=bRow(w),tx=on?(B.rows[w].cells[t]||'ไม่ได้พูดถึง'):'ยังไม่ได้ให้การ',L=bLie(w,t),br=L&&S.brd.includes(L.id),sel=x&&x.w===w&&x.at===t;
     return `<button class="bc ${br?'br':''} ${sel?'on':''} ${on?'':'off'}" data-a="bcell" data-w="${w}" data-t="${t}" ${on&&!br&&B.rows[w].cells[t]?'':'disabled'}>${br?`<s>${tx}</s><em>${L.fix}</em>`:tx}</button>`}).join('')).join('')+`</div>`;
   if(!x)return b+`<p class="empty">หักล้างแล้ว ${S.brd.length} จาก ${B.lies.length} ช่อง</p>`;
-  b+=`<p class="risk">ช่องที่เลือก: ${P[x.w].name} เวลา ${x.at} “${B.rows[x.w].cells[x.at]}” เลือกหลักฐานที่ขัดกับช่องนี้ · ใช้หนึ่งช่วง · ถ้าไม่ขัดกันจริง เสียช่วงเปล่า</p>`;
+  b+=`<p class="risk">ช่องที่เลือก: ${P[x.w].name} เวลา ${x.at} “${B.rows[x.w].cells[x.at]}” เลือกหลักฐานที่ขัดกับช่องนี้ · ${tu(1)} · ถ้าไม่ขัดกันจริง ${CK()?'เสียเวลาเปล่า':'เสียช่วงเปล่า'}</p>`;
   return b+(S.phase!=='play'?`<p class="empty">ตอนนี้อ่านได้อย่างเดียว</p>`:S.clues.map(c=>`<button class="act" data-a="bopt" data-c="${c}">${C[c].t}<small>${KN[C[c].k]}</small></button>`).join(''))}
 // ---------- ตรวจซ้ำ: C[c].re={need?:[clue...](มีอย่างน้อยหนึ่ง), cond?(S), hint, text, fx, planted?} ใช้หนึ่งช่วง ครั้งเดียวต่อชิ้น ----------
 // ปุ่มขึ้นบนหลักฐานทุกชิ้นที่มี re ทั้งของจริงและของที่ถูกวาง จึงไม่บอกล่วงหน้าว่าชิ้นไหนถูกวาง เก็บใน S.re
 function reWhy(c){const R=C[c].re;if(S.phase!=='play')return '-';if(!anyOf(R.need)||(R.cond&&!safe(()=>R.cond(S))))return R.hint||'ยังไม่มีอะไรให้เทียบ';return ''}
-function recheck(c){const R=C[c]&&C[c].re;if(!R||!has(c)||S.re.includes(c)||reWhy(c))return;if(mgGate({k:'re',c}))return;S.re.push(c);S.today.re=c;SFX.play('search');spend('ตรวจซ้ำ: '+C[c].t,R.text,apply(R.fx))}
+function recheck(c){const R=C[c]&&C[c].re;if(!R||!has(c)||S.re.includes(c)||reWhy(c))return;if(mgGate({k:'re',c}))return;S.re.push(c);S.today.re=c;SFX.play('search');costH(1);spend('ตรวจซ้ำ: '+C[c].t,R.text,apply(R.fx))}
 const reTag=c=>{const R=C[c].re;if(!R)return '';if(S.re.includes(c))return `<em class="${R.planted?'':'ok'}">${R.planted?'ตรวจซ้ำแล้ว: ของชิ้นนี้ถูกวางไว้':'ตรวจซ้ำแล้ว'}</em>`;
-  const w=reWhy(c);return `<button class="reb" data-a="recheck" data-c="${c}" ${w?'disabled':''}>ตรวจซ้ำ<small>${w&&w!=='-'?w:'ใช้หนึ่งช่วง'}</small></button>`};
+  const w=reWhy(c);return `<button class="reb" data-a="recheck" data-c="${c}" ${w?'disabled':''}>ตรวจซ้ำ<small>${w&&w!=='-'?w:tu(1)}</small></button>`};
 // ---------- มินิเกม (minigames.js): K.mg=[{id, type, at, title, intro?, cfg?, win?, fail?, skip?}] ----------
 // at: {ins:placeId, step?} | {talk:who, stage, a?:['g','p']} | {re:clue} ขึ้นแทนการกระทำเดิมเมื่อผู้เล่นกดปุ่มนั้น
 // ชนะ: ได้ผลของการกระทำเดิม + win.fx · ข้าม: ได้ผลเดิม + skip.fx (ราคาบนปุ่ม) · พลาด: fail.fx เสียหนึ่งช่วง การกระทำเดิมยังอยู่ ลองใหม่หรือข้ามได้ช่วงหลัง
@@ -178,7 +248,9 @@ const mgHook=id=>(K.mg||[]).find(h=>h.id===id);
 // ข้อความและผลของแต่ละทางในมินิเกม: ค่าตั้งต้นตามแบบ ทับด้วย h.win / h.fail / h.skip ของคดี
 function mgOut(h){const D=MGDEF[h.type],o={};['win','fail','skip'].forEach(k=>o[k]={...D[k],...(h[k]||{}),fx:{...D[k].fx,...((h[k]||{}).fx||{})}});
   o.win.l=(o.win.fx.clue?'อาจเจอของเพิ่ม':'ได้สิ่งที่มาหา')+(fxLbl(o.win.fx)?' · '+fxLbl(o.win.fx):'');
-  o.fail.l='เสียช่วงนี้ไป'+(fxLbl(o.fail.fx)?' · '+fxLbl(o.fail.fx):'')+' · ลองใหม่หรือข้ามได้ช่วงหลัง';o.skip.c=(fxLbl(o.skip.fx)||'ไม่เปลี่ยนค่าใด')+' · ได้สิ่งที่มาหา';return o}
+  o.fail.l=(CK()?'เสียเวลาของการกระทำนี้ ('+mgHL(h)+')':'เสียช่วงนี้ไป')+(fxLbl(o.fail.fx)?' · '+fxLbl(o.fail.fx):'')+(CK()?' · ลองใหม่หรือข้ามได้ทีหลัง':' · ลองใหม่หรือข้ามได้ช่วงหลัง');o.skip.c=(fxLbl(o.skip.fx)||'ไม่เปลี่ยนค่าใด')+' · ได้สิ่งที่มาหา';return o}
+// ชั่วโมงของการกระทำที่มินิเกมนี้ติดอยู่ (ตอนนาฬิกาชั่วโมง) ใช้บอกบนปุ่มพลาด
+function mgHL(h){const t=h.at||{};if(t.ins){const pl=PLACES.find(x=>x.id===t.ins)||{};return hLbl(pl.hr||2,pl.off)}if(t.talk&&P[t.talk])return hLbl(P[t.talk].hr||1,P[t.talk].off);return hLbl(1)}
 function mgFor(a){return (K.mg||[]).find(h=>{const t=h.at||{};
   if(a.k==='ins')return t.ins===a.id&&(t.step==null||t.step===(S.place[a.id]||0));
   if(a.k==='re')return t.re===a.c;
@@ -196,11 +268,11 @@ function mgNote(text,delta){if(!MGNOTE)return {text,delta};const x=MGNOTE;MGNOTE
 function mgDone(r){const A=S.mga;if(!A)return;const h=mgHook(A.id);S.mga=null;S.phase='play';MGC=null;if(!h){save();render();return}
   const rec={...(S.mgs[h.id]||{})};rec.n=(rec.n||0)+1;rec.r=r;rec.h=[...(rec.h||[]),r];S.mgs[h.id]=rec;(S.today.mgp=S.today.mgp||[]).push([h.id,r]);
   const o=mgOut(h);
-  if(r==='fail'){SFX.play('bad');spend(h.title,o.fail.t||'',apply(o.fail.fx));return}
+  if(r==='fail'){SFX.play('bad');const a=A.a;if(a.k==='ins'){const pl=PLACES.find(p=>p.id===a.id);costH(pH(pl),pl.off)}else if(a.k==='talk')costH(tH(a.w),P[a.w].off);else costH(1);spend(h.title,o.fail.t||'',apply(o.fail.fx));return}
   const x=r==='win'?o.win:o.skip;MGNOTE={t:r==='skip'?'ข้าม'+((h.cfg&&h.cfg.kind)||MG.NAMES[h.type])+': '+(x.t||''):[(h.cfg&&h.cfg.winText)||'',x.t||''].filter(Boolean).join(' '),fx:x.fx};MGBY=true;
   try{const a=A.a;if(a.k==='ins')inspect(a.id);else if(a.k==='re')recheck(a.c);else{const st=stage(a.w);if(st&&S.talk[a.w]===a.i){modal={who:a.w,st,i:a.i};answer(a.a)}else spend(h.title,'','')}}
   finally{MGBY=false;if(MGNOTE){MGNOTE=null}}}
-function mgSpec(h,A){const o=mgOut(h),lvl=S.heat>=50?2:S.heat>=25?1:0,w=(h.cfg&&h.cfg.who)||(A.a.k==='talk'?A.a.w:null);
+function mgSpec(h,A){const o=mgOut(h),lvl=Math.min(2,(S.heat>=50?2:S.heat>=25?1:0)+(tired()?1:0)),w=(h.cfg&&h.cfg.who)||(A.a.k==='talk'?A.a.w:null);
   let hs=2166136261;for(const ch of h.id){hs^=ch.charCodeAt(0);hs=Math.imul(hs,16777619)}
   return {id:h.id,type:h.type,title:h.title,intro:h.intro,cfg:h.cfg||{},lvl,seed:(hs^S.seed^Math.imul(A.n+1,0x9E3779B1))>>>0,
     risk:'สำเร็จ: '+o.win.l+' · พลาด: '+o.fail.l,skip:{l:'ข้าม: '+o.skip.l,c:o.skip.c},win:{c:o.win.l},fail:{c:o.fail.l},
@@ -216,9 +288,9 @@ function memoOn(st){const M=st&&st.memo;return !!(M&&!has(M.clue)&&mem().clues.i
 function stepOf(pl){const n=S.place[pl.id]||0,st=pl.steps[n];if(!st)return null;return Array.isArray(st)?{r:st}:st}
 function inspect(id){if(mgGate({k:'ins',id}))return;SFX.play('search');const pl=PLACES.find(p=>p.id===id),st=stepOf(pl);S.place[id]=(S.place[id]||0)+1;S.today.ins.push(id);S.scene=pl.scene;
   // ขั้นที่มี then: เปิดฉากเหตุการณ์ต่อทันที ช่วงเวลาถูกใช้ตอนเลือกในฉากนั้น (after:'place')
-  if(st.then&&NODE(st.then)){const x=mgNote(st.r[1],apply({clue:st.r[0]}));S.last={title:'ตรวจ'+pl.name,text:x.text,delta:x.delta,chain:1};modal=null;sheet=null;enter(st.then,'place');save();render();return}
-  spend('ตรวจ'+pl.name,st.r[1],apply({clue:st.r[0]}))}
-function slotUp(){S.slot++;if(S.slot>=3){if(S.day<K.days)S.phase='dusk';else{S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:K.deadline,delta:''}}}}
+  if(st.then&&NODE(st.then)){const x=mgNote(st.r[1],apply({clue:st.r[0]}));S.last={title:'ตรวจ'+pl.name,text:x.text,delta:x.delta,chain:1};S.ph={h:pH(pl)+tired(),off:!!pl.off};modal=null;sheet=null;enter(st.then,'place');save();render();return}
+  costH(pH(pl),pl.off);spend('ตรวจ'+pl.name,st.r[1],apply({clue:st.r[0]}))}
+function slotUp(){if(CK()){const h=S.ph||{h:2,off:0};S.ph=null;pass(h.h,h.off);flow();return}S.slot++;if(S.slot>=3){if(S.day<K.days)S.phase='dusk';else{S.phase='accuse';S.tab='file';S.last={title:'หมดเวลา',text:K.deadline,delta:''}}}}
 // ดูดวงจ่ายเงิน: K.hint={who,cost:number|S=>number,read(S,t),label?} ชี้ไปที่คนหรือสถานที่ที่ยังให้หลักฐานใหม่ได้ วันละครั้ง
 const hintCost=()=>{const c=K.hint.cost;return typeof c==='function'?c(S):c};
 function cluesOf(st,w){const g=st.g&&st.g[2]&&st.g[2].clue,p=st.p&&st.p[2]&&st.p[2].clue;
@@ -244,11 +316,11 @@ function hintTarget(){let best=null,top=-Infinity;const m=opens(),w=c=>C[c]&&!ha
       if((st.until&&S.day>st.until)||!anyOf(st.need)||(st.cond&&!st.cond(S)))break;
       const cs=cluesOf(st,w);if(cs.length){add('talk',w,p.name,cs,d);break}}});
   return best}
-function hintWhy(){const h=K.hint,p=P[h.who];if(S.phase!=='play')return'-';if(+S.flags.hintDay===S.day)return 'วันนี้เปิดไพ่ไปแล้ว พรุ่งนี้ค่อยมาใหม่';
-  if(S.day>=K.days&&S.slot>=2)return 'คืนนี้ต้องชี้ตัวแล้ว ไพ่ช่วยอะไรไม่ได้';if(p.avail&&!p.avail(S))return p.lock(S);if(S.money<hintCost())return 'เงินไม่พอค่าครู';if(!hintTarget())return 'ไพ่ไม่มีอะไรจะบอกแล้ว';return ''}
-function hint(){if(hintWhy())return;const t=hintTarget(),cost=hintCost();S.flags.hintDay=S.day;S.flags.hintTo=t.id;S.used.hint++;S.today.hint=1;
+function hintWhy(){const h=K.hint,p=P[h.who];if(S.phase!=='play')return'-';if(+S.flags.hintDay===S.day)return CK()?'ครึ่งวันนี้เปิดไพ่ไปแล้ว รอไลน์กลุ่มรอบหน้า':'วันนี้เปิดไพ่ไปแล้ว พรุ่งนี้ค่อยมาใหม่';
+  if(CK()?S.hr>=hmax()-1:S.day>=K.days&&S.slot>=2)return 'คืนนี้ต้องชี้ตัวแล้ว ไพ่ช่วยอะไรไม่ได้';if(p.avail&&!p.avail(S))return p.lock(S);if(S.money<hintCost())return 'เงินไม่พอค่าครู';if(!hintTarget())return 'ไพ่ไม่มีอะไรจะบอกแล้ว';return ''}
+function hint(){if(hintWhy())return;const t=hintTarget(),cost=hintCost();S.flags.hintDay=S.day;S.flags.hintTo=t.id;S.used.hint++;S.today.hint=1;costH(K.hint.hr||1);
   SFX.play('paper');S.scene=P[K.hint.who].scene;S.tab='dorm';spend(K.hint.title||('ให้'+P[K.hint.who].name+'เปิดไพ่'),K.hint.read(S,t),apply({money:-cost}))}
-function manage(k){S.scene=K.home||'ext';S.today.mg[k]=1;
+function manage(k){S.scene=K.home||'ext';S.today.mg[k]=1;costH(MH[k]);
   if(k==='fix')spend('ซ่อมแซมหอ','คุณเปลี่ยนหลอดไฟทางเดิน อุดรอยรั่วบนดาดฟ้า และทาสีราวบันไดใหม่',apply({money:-800,cond:12,trust:3}));
   else if(k==='meal')spend('ทำกับข้าวเลี้ยงผู้เช่า','คุณยืมครัวป้าศรีทำแกงหม้อใหญ่ ตั้งโต๊ะที่ลานหอ คนที่ไม่เคยคุยกันได้นั่งกินข้าวด้วยกัน และมีคนเริ่มเรียกชื่อคุณ',apply({money:-400,trust:8}));
   else if(k==='rent')spend('ตามเก็บค่าเช่าค้าง','คุณเคาะประตูทีละห้อง ได้เงินมาบ้าง แต่ไม่มีใครยิ้มให้',apply({money:1500,trust:-6}));
@@ -259,7 +331,7 @@ function snoopWho(){return Object.keys(K.snoop||{}).filter(w=>P[w]&&(!P[w].show|
 function snoopNext(w){return (K.snoop[w]||[]).map(x=>typeof x==='string'?{c:x}:x).find(x=>C[x.c]&&!has(x.c)&&anyOf(x.need))}
 function snoopRisk(){return S.slot===2?'ช่วงค่ำทุกคนอยู่ห้อง':S.heat>=30?'มีคนจับตาคุณอยู่ (ถูกจับตา '+S.heat+')':''}
 function snoop(w){const x=snoopNext(w);if(!x||S.phase!=='play')return;const p=P[w],why=snoopRisk();S.scene=p.scene||'corr';
-  if(why){S.pw.caught++;S.today.caught=1;SFX.play('bad');
+  costH(1);if(why){S.pw.caught++;S.today.caught=1;SFX.play('bad');
     spend('ค้น'+p.room,`คุณไขกุญแจสำรองเข้า${p.room} ยังไม่ทันเปิดลิ้นชัก ${p.name}ก็ยืนอยู่ที่ประตู ${why} ไม่มีใครต้องพูดอะไร ข่าวไปถึงทุกห้องก่อนมืด`,apply({trust:-12,heat:6}))}
   else{S.pw.snoop++;S.today.snoop=1;SFX.play('search');
     spend('ค้น'+p.room,`คุณไขกุญแจสำรองเข้า${p.room}ตอน${p.name}ไม่อยู่ ค้นอยู่สิบนาที แล้ววางทุกอย่างคืนที่เดิม ไม่มีใครเห็น ยกเว้นคุณเอง`,apply({trust:-3,clue:x.c}))}}
@@ -269,10 +341,10 @@ function threatWhy(w){const p=P[w];if(!gated(w)||(p.show&&!p.show(S)))return nul
   if(!c||[].concat(c).every(has))return 'ขู่ไปก็ไม่ได้อะไรเพิ่ม';return ''}
 function threaten(w){if(threatWhy(w)!==''||S.phase!=='play')return;const st=stage(w),p=P[w],g=st.g,same=st.p&&st.p[2]&&String(st.p[2].clue)===String(g[2].clue);
   const fx={...g[2]};if(fx.trust>0)delete fx.trust;fx.trust=(fx.trust||0)-10;delete fx.stay;
-  S.talk[w]++;S.pw.threat[w]=1;S.today.threat=w;S.scene=p.scene||'corr';SFX.play('knock');
+  S.talk[w]++;S.pw.threat[w]=1;S.today.threat=w;S.scene=p.scene||'corr';SFX.play('knock');costH(1);
   spend('ขู่'+p.name,`คุณยืนขวางประตู${p.room} บอก${p.name}ว่าเดือนหน้าจะไม่ต่อสัญญาถ้ายังไม่พูด ประตูห้องอื่นแง้มฟัง `+(same?st.p[1]:g[1]),apply(fx))}
 function camWhy(){if(!K.cam)return null;if(S.pw.cam)return 'ติดแล้วตั้งแต่วันที่ '+S.pw.cam;if(S.phase!=='play')return '-';if(S.money<CAMCOST)return 'เงินไม่พอ';return ''}
-function cam(){if(camWhy())return;S.pw.cam=S.day;S.today.cam=1;SFX.play('coin');
+function cam(){if(camWhy())return;S.pw.cam=S.day;S.today.cam=1;SFX.play('coin');costH(2);
   spend('ติดกล้องวงจรปิดหน้าหอ','ช่างเดินสายกล้องตัวเล็กไว้เหนือประตูหน้าหอ เลนส์หันไปทางบันไดกับปากซอย ผู้เช่าที่เดินผ่านเงยหน้ามองมันแล้วรีบเดินต่อ',apply({money:-CAMCOST,trust:-5}))}
 // แถวบอกช่องว่างของหลักฐานในแฟ้ม ไม่บอกชื่อคน ไม่บอกที่ บอกแค่ว่าฝั่งไหนยังขาดกี่ชิ้น
 function gapFile(){const row=side=>{const n=K.cnt(S,side),need=NEED(side);return `<span class="${n>=need?'ok':''}">${K.tags[side]}: ${n>=need?'พอยื่นแล้ว':'ยังขาด '+(need-n)+' ชิ้น'}</span>`};
@@ -287,12 +359,13 @@ const QFX={mediate:{money:-200,trust:4},fine:{money:250,trust:-2},ignore:{},stir
 const qfx=(q,k)=>({...QFX[k],...((q.fx||{})[k]||{})});
 let BK=null;// สมุดคดีอ่านไลน์ของตอนอื่นได้: BK คือไฟล์คดีที่กำลังแสดง
 function who(w){const KK=BK||K;if(KK.P[w])return {name:KK.P[w].name,img:'img/'+w+'.png'};const x=((KK.chat||{}).extra||{})[w];return x?{name:x.name,ini:x.ini||x.name[0]}:{name:w,ini:w[0]}}
-const here=w=>!P[w]||!P[w].show||safe(()=>P[w].show(S));
+// inChat: คนที่อยู่ในไลน์กลุ่มตั้งแต่ต้น แม้ยังไม่ขึ้นในแท็บผู้คน (ตอน 4 โจ้คือรถตู้รับจ้างในกลุ่มหอ)
+const here=w=>!P[w]||!P[w].show||P[w].inChat||safe(()=>P[w].show(S));
 const tmLines=x=>x.m?x.m:[[x.w,x.t]];
 // tier: ข้อความที่ขึ้นเฉพาะเมื่อ K.chat.tier(S) เท่ากับค่านี้ (คนร้ายพิมพ์เปลี่ยนไปตามความคืบหน้าของคุณ)
 function chatOk(x){if(S.chatUsed.includes(x.id))return false;if(x.tier!=null&&!(K.chat.tier&&safe(()=>K.chat.tier(S)===x.tier)))return false;if(!tmLines(x).every(l=>here(l[0])))return false;return !x.when||safe(()=>x.when(S))}
 const txt=t=>typeof t==='function'?t(S):t;
-function clock(){S.chat.mm=(S.chat.mm||0)+1+(rnd()*7|0);const m=40+S.chat.mm,h=20+Math.floor(m/60);return h+':'+String(m%60).padStart(2,'0')}
+function clock(){S.chat.mm=(S.chat.mm||0)+1+(rnd()*7|0);const m=(CK()?5:40)+S.chat.mm,h=((CK()?lhour(S.chat.d*BLK()):20)+Math.floor(m/60))%24;return h+':'+String(m%60).padStart(2,'0')}
 function openChat(){const Q=K.chat;if(!Q){enter(K.night[S.day],'sleep');return}
   S.chat={d:S.day,ms:[],mm:0,q:null,qa:null,dm:null,da:null};
   const pool=shuffle(Q.lines.filter(chatOk)).sort((a,b)=>(b.pri||0)-(a.pri||0)),want=3+(rnd()*3|0);let n=0;
@@ -317,7 +390,7 @@ const pmOf=id=>(((K.chat||{}).pm)||[]).find(x=>x.id===id);
 const pmOk=x=>!S.pmUsed.includes(x.id)&&here(x.w)&&(!x.when||safe(()=>x.when(S)));
 function pmPick(){if(!pmNights().includes(S.day))return null;const c=K.chat.pm.filter(x=>pmOk(x)&&x.w!==(S.chat&&S.chat.dm));if(!c.length)return null;
   const top=Math.max(...c.map(x=>x.pri||0)),t=c.filter(x=>(x.pri||0)===top),r=hrng((S.seed+S.day*7919)>>>0);return t[r()*t.length|0]}
-const pmTm=i=>'22:'+String(4+i*3).padStart(2,'0');
+const pmTm=i=>(CK()?String((lhour(S.day*BLK())+1)%24).padStart(2,'0'):'22')+':'+String(4+i*3).padStart(2,'0');
 function pmAns(i){const c=S.chat;if(!c||!c.pvOpen||c.pa)return;const x=pmOf(c.pv),o=x&&x.opts[i];if(!o||(o.off&&o.off(S)))return;
   const r=typeof o.r==='function'?o.r(S):o.r,d=apply(r[1]||{}),n=c.pvm.length;
   if(o.later)S.due.push({day:Math.min(K.days,S.day+o.later.d),t:o.later.t,text:o.later.text,fx:o.later.fx});
@@ -358,12 +431,12 @@ function chatDone(){const c=S.chat;if(!c)return;const q=qOf(c.q);if(q&&!c.qa)ret
   if(c.pv&&!pmOf(c.pv))c.pv=null;if(c.pv&&!c.pvOpen){c.pvOpen=1;SFX.play('ring');save();render();return}if(c.pv&&!c.pa)return;
   if(c.pv){const x=pmOf(c.pv);S.pmLog.push({d:c.d,w:x.w,ms:[...c.pvm.map((t,i)=>[x.w,t,pmTm(i)]),...c.pa.ms]})}
   const log={d:c.d,ms:c.ms.slice()};if(q){log.ms.push(['sys','มีเรื่องถึงเจ้าของหอ'],...q.m.map((l,i)=>[l[0],l[1],(c.qt||[])[i]||'']),...c.qa.ms)}
-  if(c.da)log.ms.push(['sys','ข้อความส่วนตัวจาก'+who(c.dm).name],[c.dm,txt(K.arcs[c.dm].beats[0].say),c.dt||''],...c.da.ms);S.chatLog.push(log);S.chat=null;if(K.night[S.day])enter(K.night[S.day],'sleep');else S.phase='sleep';save();render()}
+  if(c.da)log.ms.push(['sys','ข้อความส่วนตัวจาก'+who(c.dm).name],[c.dm,txt(K.arcs[c.dm].beats[0].say),c.dt||''],...c.da.ms);S.chatLog.push(log);S.chat=null;if(K.night[S.day])enter(K.night[S.day],'sleep');else if(CK())return nextDay();else S.phase='sleep';save();render()}
 function bubble(m,dark){if(m[0]==='del'){const s=!BK&&S.del&&S.del[m[3]],x=s&&s.r&&delOf(m[3]),t=m[4]||(x&&x.t);return `<div class="msg sys del">${who(m[1]).name} ยกเลิกข้อความ${m[2]?' · '+m[2]:''}${t?`<em>ที่จริงพิมพ์ว่า “${t}”</em>`:''}</div>`}
   if(m[0]==='read')return `<div class="msg sys read">${who(m[1]).name} อ่านแล้ว ไม่ได้ตอบ</div>`;
   if(m[0]==='me')return `<div class="msg me"><p>${m[1]}</p><time>${m[2]||''}</time></div>`;if(m[0]==='sys')return `<div class="msg sys">${m[1]}</div>`;
   const p=who(m[0]);return `<div class="msg">${p.img?`<img src="${p.img}" alt="" width="32" height="32">`:`<i class="ini">${p.ini}</i>`}<div><b>${p.name}</b><p>${m[1]}</p></div><time>${m[2]||''}</time></div>`}
-function renderChat(){const c=S.chat,Q=K.chat,q=qOf(c.q);if(c.pv&&!pmOf(c.pv))c.pv=null;if(c.pvOpen&&c.pv)return renderPM();let h=`<div class="chat"><div class="chathead"><b>${Q.group||'ไลน์กลุ่มหอ'}</b><span>วันที่ ${c.d} · ${c.ms.length+(q?q.m.length:0)} ข้อความใหม่</span></div><div class="msgs">`+c.ms.map(m=>bubble(m)).join('');
+function renderChat(){const c=S.chat,Q=K.chat,q=qOf(c.q);if(c.pv&&!pmOf(c.pv))c.pv=null;if(c.pvOpen&&c.pv)return renderPM();let h=`<div class="chat"><div class="chathead"><b>${Q.group||'ไลน์กลุ่มหอ'}</b><span>${dLbl(c.d)} · ${c.ms.length+(q?q.m.length:0)} ข้อความใหม่</span></div><div class="msgs">`+c.ms.map(m=>bubble(m)).join('');
   let ask='';
   if(q){h+=bubble(['sys','มีเรื่องถึงเจ้าของหอ'])+q.m.map((l,i)=>bubble([l[0],l[1],(c.qt||[])[i]||''])).join('');
     if(c.qa)h+=c.qa.ms.map(m=>bubble(m)).join('')+`<p class="delta chatd">${c.qa.delta||'ไม่เปลี่ยนค่าใด'}</p>`;
@@ -401,16 +474,17 @@ function optsOf(k){if(k==='doer')return sus().map(w=>({v:w,t:P[w].name}));if(k==
 function slotText(k,v){if(v==null)return '';if(k==='doer'||k==='boss')return v==='none'?'ไม่มีใคร':P[v]?P[v].name:'';if(v==='?')return 'ยังไม่รู้';const o=(CO()[k]||[]).find(o=>o.id===v);return o?o.t:'ยังไม่รู้'}
 // ประโยคทางเลือก (alt) ใช้ตัดสินเมื่อช่องคนลงมือตรงกับของมันเท่านั้น ไม่งั้นเทียบกับประโยคหลัก
 function score(c){let best=null;const ts=[CO().truth,...(CO().alt||[])],own=ts.filter(t=>t.doer===c.doer);(own.length?own:[ts[0]]).forEach(t=>{const m=SK.map(k=>c[k]!=null&&c[k]===t[k]),n=m.filter(Boolean).length;if(!best||n>best.n)best={n,m,t}});return best}
-const canAccuse=()=>S.day>=4||S.phase==='accuse';
-function submitWhy(){if(!canAccuse())return 'ยื่นได้ตั้งแต่วันที่ 4';if(!['play','accuse'].includes(S.phase))return '-';if(!S.concl.doer)return 'ยังไม่ได้เลือกคนลงมือ';if(!S.concl.boss)return 'ยังไม่ได้เลือกคนเบื้องหลัง';return ''}
+const canAccuse=()=>S.phase==='accuse'||(CK()?!!(CK().canAccuse&&safe(()=>CK().canAccuse(S))):S.day>=4);
+function submitWhy(){if(!canAccuse())return CK()?CK().accuseWhy||'ยังยื่นไม่ได้':'ยื่นได้ตั้งแต่วันที่ 4';if(!['play','accuse'].includes(S.phase))return '-';if(!S.concl.doer)return 'ยังไม่ได้เลือกคนลงมือ';if(!S.concl.boss)return 'ยังไม่ได้เลือกคนเบื้องหลัง';return ''}
 function submit(){if(submitWhy())return;const c={...S.concl},sc=score(c),eff=c.boss!=='none'?c.boss:c.doer;
   S.sub={...c,n:sc.n,m:sc.m,day:S.day};const wrong=sc.m.filter(x=>!x).length;
   if(eff===CO().truth.boss&&wrong){S.trust=clamp(S.trust-8*wrong);SFX.play('bad');
     S.last={title:'เรื่องเล่าที่มีรู',text:'คนที่ฟังสรุปของคุณซุบซิบกัน บางช่องไม่ตรงกับที่พวกเขารู้ เขาเริ่มไม่แน่ใจว่าจะยืนข้างคุณ',delta:'ช่องที่ผิด '+wrong+' ช่อง · ความไว้ใจ −'+8*wrong,chain:1}}
   else S.last=null;
   accuse(eff)}
-function reviewWhy(){if(S.phase!=='play')return '-';if(S.day<4)return 'ทบทวนได้ตั้งแต่วันที่ 4';if(S.rev===S.day)return 'วันนี้ทบทวนไปแล้ว พรุ่งนี้ค่อยโทรใหม่';return ''}
-function review(){if(reviewWhy())return;S.rev=S.day;const n=score(S.concl).n;SFX.play('ring');
+function reviewWhy(){if(S.phase!=='play')return '-';if(CK()){if(S.hr<(CK().review||36))return 'ทบทวนได้ตั้งแต่ชั่วโมงที่ '+(CK().review||36);if(S.rev===S.day)return 'ครึ่งวันนี้ทบทวนไปแล้ว รอไลน์กลุ่มรอบหน้าค่อยโทรใหม่';return ''}
+  if(S.day<4)return 'ทบทวนได้ตั้งแต่วันที่ 4';if(S.rev===S.day)return 'วันนี้ทบทวนไปแล้ว พรุ่งนี้ค่อยโทรใหม่';return ''}
+function review(){if(reviewWhy())return;S.rev=S.day;const n=score(S.concl).n;SFX.play('ring');costH(1);
   spend('ทบทวนกับป้า',(K.concl.review||'คุณโทรหาป้า อ่านร่างสรุปให้ฟังทีละช่อง ป้าเงียบไปนาน แล้วพูดแค่ว่า')+` “ถูก ${n} จาก 4 ช่อง ที่เหลือหนูไปหาเอาเอง”`,'')}
 function accuse(w){S.acc=w;const r=K.accuse(S,w);if(r.node){enter(r.node,'accuse');save();render()}else finish({id:r.end,who:r.who})}
 // ---------- หลักฐานพอหรือยัง: K.need={boss,hand} (ค่าเริ่มต้น 4) · K.gapHints={boss:[{c:[...],t}],hand:[...]} ทิศทางที่ไม่บอกชื่อ ----------
@@ -485,7 +559,7 @@ async function shareCard(){try{await document.fonts.ready}catch(e){}
   yy=text('ผลการชี้ตัว: '+V[1],130,yy+20,44,'#22303a',{max:820});
   const rows=[sc!=null?'สรุปคดีถูก '+sc+' จาก 4 ช่อง':'ยังไม่ได้ยื่นสรุปคดี','หลักฐาน '+S.clues.length+' จาก '+TOTAL,'หอของคุณ: '+grade()];
   y=y+530;rows.forEach(r=>{y=text(r,130,y,42,'#efe4cc')+6});
-  text('เจ็ดวันของคุณ',130,y+30,30,'#8fa5b0');
+  text(CK()?CK().hours+' ชั่วโมงของคุณ':'เจ็ดวันของคุณ',130,y+30,30,'#8fa5b0');
   for(let i=0;i<K.days;i++){g.fillStyle=dayColor(i);g.fillRect(130+i*118,y+52,96,96);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(130+i*118,y+132,96,16)}
   text('คุณจะปิดคดีนี้ได้ดีกว่านี้ไหม',540,1272,32,'#8fa5b0',{align:'center'});
   return {cv,drawn}}
@@ -501,13 +575,15 @@ const TUT=[
  {sel:'#main h3',t:'ตรวจสถานที่',d:'ในแท็บหอพัก กดสถานที่เพื่อหาหลักฐาน ข้างล่างคืองานดูแลหอ ใช้เมื่อเงินหรือความไว้ใจเริ่มตก'},
  {sel:'[data-tab=file]',t:'แฟ้มคดี',d:'หลักฐานทั้งหมดอยู่ที่นี่ พร้อมแบบฟอร์มสรุปคดี เติมช่องว่างแล้วยื่นได้ตั้งแต่วันที่ 4'}];
 let tut=null;
+// ตอนที่ใช้นาฬิกาชั่วโมง ขั้นที่สองและขั้นสุดท้ายของการสอนเล่าเรื่องเวลาแทน
+const tutAt=i=>!CK()?TUT[i]:i===1?{sel:'#stats .hud',alt:'#scene',t:'นาฬิกานับถอยหลัง',d:CK().tut||''}:i===4&&CK().fileTut?{...TUT[4],d:CK().fileTut}:TUT[i];
 function returning(){return ORDER.some(id=>{const c=CASES[id],m=LS.get(c.save+'_mem',null),s=LS.get(c.save,null);return endsOf(c.save).length||(m&&m.runs)||(s&&s.v===2&&(s.day>1||s.slot>0||(s.clues||[]).length))})}
 function tutStart(){tut=0;renderTut()}
 function tutEnd(){tut=null;LS.set('dormcase_tut',1);renderTut()}
 const shown=el=>el&&el.getClientRects().length&&el.getBoundingClientRect().width>0;
 function renderTut(){let el=$('tut');if(tut==null){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='tut';document.body.appendChild(el)}
-  const st=TUT[tut];let t=document.querySelector(st.sel);if(!shown(t))t=st.alt?document.querySelector(st.alt):null;if(!shown(t))t=null;
+  const st=tutAt(tut);let t=document.querySelector(st.sel);if(!shown(t))t=st.alt?document.querySelector(st.alt):null;if(!shown(t))t=null;
   if(t&&getComputedStyle(t.closest('nav')||t).position!=='fixed')t.scrollIntoView({block:'center'});
   const W=innerWidth,H=innerHeight,bw=Math.min(448,W-24),bl=(W-bw)/2;let hole='',top=(H-170)/2;
   if(t){const r=t.getBoundingClientRect(),pd=6;hole=`<div class="tuthole" style="left:${r.left-pd}px;top:${r.top-pd}px;width:${r.width+pd*2}px;height:${r.height+pd*2}px"></div>`;
@@ -562,7 +638,7 @@ function concl(){const c=S.concl,sl=k=>{const t=slotText(k,c[k]);return `<button
   return `<h3>สรุปคดี</h3><div class="card concl"><p class="sent">${sl('doer')} ทำ ${sl('method')} เพราะ ${sl('motive')} คนอยู่เบื้องหลังคือ ${sl('boss')}</p>
    <p class="delta">คำในช่องวิธีและแรงจูงใจมาจากหลักฐานที่คุณมี ยิ่งเก็บมาก ยิ่งมีคำให้เลือก</p></div>
    <p class="empty">${K.accuseHint} ถ้าคนที่คุณชี้ถูก แต่ช่องอื่นผิด ช่องที่ผิดแต่ละช่องทำให้ความไว้ใจ −8 ก่อนเผชิญหน้า เพราะไม่มีใครยืนข้างเรื่องเล่าที่มีรู</p>
-   <div class="btns">${S.phase==='accuse'?'':`<button class="act" data-a="review" ${rw?'disabled':''}>ทบทวนกับป้า<small>${rw&&rw!=='-'?rw:'ใช้หนึ่งช่วง · บอกแค่ว่าถูกกี่ช่อง'}</small></button>`}
+   <div class="btns">${S.phase==='accuse'?'':`<button class="act" data-a="review" ${rw?'disabled':''}>ทบทวนกับป้า<small>${rw&&rw!=='-'?rw:tu(1)+' · บอกแค่ว่าถูกกี่ช่อง'}</small></button>`}
    <button class="act danger" data-a="submit" ${sw?'disabled':''}>ยื่นสรุปคดี${sw&&sw!=='-'?`<small style="color:#fff">${sw}</small>`:''}</button></div>`}
 function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.className='';return}let h='',body='';
   if(sheet.kind==='slot'){const k=sheet.k,o=optsOf(k),hid=k==='method'||k==='motive'?(CO()[k]||[]).filter(x=>!anyOf(x.from)).length:0;
@@ -571,33 +647,48 @@ function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.classNa
     body=`<p class="empty">${L&&L.t?'คำพูดที่จะหักล้าง: '+L.t+' ':''}เลือกหลักฐานที่ขัดกับคำพูดนี้ ถ้าไม่ตรง เขาจะสบายใจขึ้น</p>`+S.clues.map(c=>`<button class="act" data-a="lieopt" data-c="${c}">${C[c].t}<small>${KN[C[c].k]}</small></button>`).join('')}
   else if(sheet.kind==='snoop'){const why=snoopRisk();h='ใช้กุญแจสำรองค้นห้อง';
     body=`<p class="risk ${why?'bad':''}">${why?'ตอนนี้จะถูกจับได้: '+why+' · ไม่ได้อะไร · ความไว้ใจ −12 · ถูกจับตา +6':'ตอนนี้ไม่มีใครเห็น · ความไว้ใจ −3 เพราะคุณรู้ว่าทำอะไรลงไป · ช่วงค่ำหรือถูกจับตาตั้งแต่ 30 จะถูกจับได้'}</p>`+
-      snoopWho().map(w=>{const x=snoopNext(w);return `<button class="act" data-a="snoop" data-w="${w}" ${x?'':'disabled'}>${P[w].name} · ${P[w].room}<small>${x?'ใช้หนึ่งช่วง':'ไม่มีอะไรให้ค้นแล้ว'}</small></button>`}).join('')}
+      snoopWho().map(w=>{const x=snoopNext(w);return `<button class="act" data-a="snoop" data-w="${w}" ${x?'':'disabled'}>${P[w].name} · ${P[w].room}<small>${x?tu(1):'ไม่มีอะไรให้ค้นแล้ว'}</small></button>`}).join('')}
   else if(sheet.kind==='threat'){h='ขู่ไม่ต่อสัญญา';
-    body=`<p class="risk bad">ความไว้ใจทั้งตึก −10 · คนที่ถูกขู่จะไม่ยอมคุยดีๆ กับคุณอีก เหลือแต่กดดัน · ใช้หนึ่งช่วง</p>`+
+    body=`<p class="risk bad">ความไว้ใจทั้งตึก −10 · คนที่ถูกขู่จะไม่ยอมคุยดีๆ กับคุณอีก เหลือแต่กดดัน · ${tu(1)}</p>`+
       Object.keys(P).filter(w=>threatWhy(w)!==null).map(w=>{const why=threatWhy(w);return `<button class="act" data-a="threat" data-w="${w}" ${why?'disabled':''}>${P[w].name} · ${P[w].room}<small>${why||(S.pw.threat[w]?'เคยขู่แล้ว':'บังคับให้เล่าเรื่องที่ยังเก็บไว้')}</small></button>`}).join('')}
   else if(sheet.kind==='cam'){h='ติดกล้องวงจรปิดหน้าหอ';
-    body=`<p class="risk">ครั้งเดียว · −${CAMCOST.toLocaleString()} บาท · ใช้หนึ่งช่วง · ผู้เช่าไม่ชอบถูกถ่าย ความไว้ใจ −5 · ทุกเช้าจะได้ดูภาพของเมื่อคืน · เหตุการณ์กลางดึกทำให้ถูกจับตาน้อยลง 2</p><button class="act primary" data-a="camok">ติดกล้อง</button>`}
+    body=`<p class="risk">ครั้งเดียว · −${CAMCOST.toLocaleString()} บาท · ${tu(2)} · ผู้เช่าไม่ชอบถูกถ่าย ความไว้ใจ −5 · ทุกเช้าจะได้ดูภาพของเมื่อคืน · เหตุการณ์กลางดึกทำให้ถูกจับตาน้อยลง 2</p><button class="act primary" data-a="camok">ติดกล้อง</button>`}
   else if(sheet.kind==='chatlog'||sheet.kind==='oldlog'){const old=sheet.kind==='oldlog',KK=old?CASES[sheet.id]:K,L=old?LS.get(KK.save+'_lastchat',{}):{log:S.chatLog,pm:S.pmLog};BK=old?KK:null;
     h=(old?'รอบล่าสุด · ':'อ่านย้อนหลัง · ')+(KK.chat.group||'ไลน์กลุ่มหอ');
-    body=(L.log||[]).slice().reverse().map(l=>`<div class="chat log"><div class="chathead"><b>คืนวันที่ ${l.d}</b></div><div class="msgs">${l.ms.map(m=>bubble(m)).join('')}</div></div>`).join('')+
-     ((L.pm||[]).length?`<h3>แชตส่วนตัว (${L.pm.length})</h3>`+L.pm.slice().reverse().map(l=>`<div class="chat log pm">${pmHead(l.w).replace('แชตส่วนตัว','คืนวันที่ '+l.d)}<div class="msgs">${l.ms.map(m=>bubble(m)).join('')}</div></div>`).join(''):'');BK=null}
+    body=(L.log||[]).slice().reverse().map(l=>`<div class="chat log"><div class="chathead"><b>${dLbl(l.d,1,KK)}</b></div><div class="msgs">${l.ms.map(m=>bubble(m)).join('')}</div></div>`).join('')+
+     ((L.pm||[]).length?`<h3>แชตส่วนตัว (${L.pm.length})</h3>`+L.pm.slice().reverse().map(l=>`<div class="chat log pm">${pmHead(l.w).replace('แชตส่วนตัว',dLbl(l.d,1,KK))}<div class="msgs">${l.ms.map(m=>bubble(m)).join('')}</div></div>`).join(''):'');BK=null}
   else if(sheet.kind==='delclue'){h='ยื่นหลักฐานให้ดู';const x=modal&&modal.del&&delOf(modal.del);
     body=`<p class="empty">เลือกหลักฐานที่ทำให้${x?P[x.w].name:''}ต้องยอมบอกว่าพิมพ์อะไร ถ้าไม่เกี่ยว เขาจะไม่พูดเรื่องนี้อีก</p>`+S.clues.map(c=>`<button class="act" data-a="delopt" data-c="${c}">${C[c].t}<small>${KN[C[c].k]}</small></button>`).join('')}
+  else if(sheet.kind==='map'&&MP()){h=MP().title;body=mapSheet()}
   else if(sheet.kind==='board'&&BD()){h=BD().title||'กระดานเทียบคำให้การ';body=boardSheet()}
   else if(sheet.kind==='port')body=portBody(),h='ย้ายเครื่อง / สำรองเซฟ';
   else if(sheet.kind==='donate'){h='เลี้ยงกาแฟคนทำเกม';const D=window.DONATE||{};body=`<div class="donate"><img src="${D.qr}" alt="คิวอาร์โค้ดสำหรับเลี้ยงกาแฟ" width="220" height="220"><p>${D.note||'ขอบคุณที่เล่นมาถึงตรงนี้ ทุกแก้วช่วยให้มีคดีต่อไป'}</p></div>`}
+  if(CK())body=body.replace(/ไม่ใช้ช่วงเวลา/g,'ไม่ใช้เวลา');
   el.className='on';el.innerHTML=`<div class="sheetbg" data-a="close"></div><div class="sheetbox" role="dialog" aria-label="${h}"><div class="sheethead"><h3>${h}</h3><button class="x" data-a="close">ปิด</button></div><div class="btns">${body}</div></div>`}
 // ไลน์กลุ่มต้องจบในจอเดียว: กรอบข้อความสูงเท่าที่เหลือหลังปุ่มตอบ แล้วเลื่อนไปข้อความล่าสุด
-function fitChat(){const ms=document.querySelector('#main .chat .msgs');if(!ms)return;ms.style.maxHeight='none';const other=document.documentElement.scrollHeight-ms.offsetHeight;
+function fitChat(){const ms=document.querySelector('#main .chat:not(.call) .msgs');if(!ms)return;ms.style.maxHeight='none';const other=document.documentElement.scrollHeight-ms.offsetHeight;
   ms.style.maxHeight=Math.max(170,innerHeight-other-6)+'px';ms.scrollTop=ms.scrollHeight}
 addEventListener('resize',()=>{if(S&&S.phase==='chat')fitChat()});
+// แถบนับถอยหลัง: ชั่วโมงที่ผ่านไปบนเส้นเวลา หมุดคือเวลาสายที่นัดไว้ และความล้า
+function hud(){const H=hmax(),c=nextCall(),t=tired(),pc=x=>Math.min(100,x*100/H).toFixed(1);
+  const ticks=(CK().calls||[]).filter(x=>x.at<H&&(S.calls[x.id]||callOn(x))).map(x=>`<i class="${S.calls[x.id]?(S.calls[x.id].miss?'miss':'done'):''}" style="left:${pc(x.at)}%"></i>`).join('');
+  return `<div class="hud"><div class="hudtop"><b>${clockStr(S.hr)}</b><span>${c?(c.what||'สาย')+'ถัดไป ชม.ที่ '+c.at+' (อีก '+(c.at-S.hr)+' ชม.)':'ไม่มีสายนัดแล้ว'}</span><span class="${t?'tired':''}">ตื่นมา ${S.awake||0} ชม.${t===2?' · หมดแรง':t?' · อ่อนล้า':''}</span></div><div class="hudbar"><em style="width:${pc(S.hr)}%"></em>${ticks}</div></div>`}
+// ปุ่มที่กินชั่วโมง: ต่อท้ายป้ายเดิมด้วยเวลา (ตอนที่ไม่ใช้นาฬิกาชั่วโมงไม่เปลี่ยนอะไร)
+const hx=(h,off)=>CK()?' · '+hLbl(h,off):'';
+function acts(){const A=(K.acts||[]).filter(a=>!a.when||safe(()=>a.when(S)));if(!A.length)return '';
+  return `<h3>${K.actsTitle||'ทางเลือกของคดี'}</h3><div class="btns">`+A.map(a=>{const w=actWhy(a);return `<button class="act" data-a="act" data-id="${a.id}" ${w?'disabled':''}>${a.l}<small>${w&&w!=='-'?w:[a.s?subS(typeof a.s==='function'?a.s(S):a.s):'',hLbl(a.h||1,a.off)].filter(Boolean).join(' · ')}</small></button>`}).join('')+`</div>`}
+function callHtml(n){const L=n.lines||[],ln=l=>l[0]==='bg'?`<div class="msg sys bg">${l[1]}</div>`:l[0]==='me'?`<div class="msg me"><p>${l[1]}</p></div>`:l[0]==='sys'?`<div class="msg sys">${l[1]}</div>`:
+   `<div class="msg">${P[l[0]]?`<img src="img/${l[0]}.png" alt="" width="32" height="32">`:`<i class="ini">${(n.ini||'?')}</i>`}<div><b>${P[l[0]]?P[l[0]].name:(n.caller||'ไม่แสดงหมายเลข')}</b><p>${l[1]}</p></div></div>`;
+  return `<div class="chat call"><div class="chathead callhead"><i class="ring"></i><div><b>${n.caller||'ไม่แสดงหมายเลข'}</b><span>${n.stamp||''}${n.call===2?' · ข้อความเสียงที่ไม่ได้รับ':' · สายเรียกเข้า'}</span></div></div><div class="msgs"><h2>${n.title}</h2>${n.text?`<p class="calltext">${n.text}</p>`:''}${L.map(ln).join('')}</div></div>`}
 function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
   if(book)return renderBook();
   if(menu)return renderMenu();
   const inGame=!['intro','end'].includes(S.phase),ng=isNight();
-  $('chip').textContent=S.phase==='intro'?'คืนก่อนวันแรก':S.phase==='end'?'ปิดคดี':`วันที่ ${S.day}/${K.days} · ${S.phase==='node'&&S.after==='play'?'เช้า':['dusk','chat','sleep','accuse'].includes(S.phase)||(S.phase==='node'&&ng)?'ดึก':SLOTS[Math.min(S.slot,2)]}`;
-  $('pips').innerHTML=inGame?[0,1,2].map(i=>`<i class="${i<S.slot?'used':''}"></i>`).join(''):'';
-  $('stats').innerHTML=`<div class="stat"><span>เงิน</span><b>${S.money.toLocaleString()}</b></div>
+  if(CK()){$('chip').textContent=S.phase==='intro'?'ก่อนสายแรก':S.phase==='end'?'ปิดคดี':clockStr(S.hr);const left=Math.max(0,hmax()-S.hr);
+    $('pips').innerHTML=inGame?`<span class="cd ${left<=12?'hot':''}">เหลือ ${left} ชม.</span>`:''}
+  else{$('chip').textContent=S.phase==='intro'?'คืนก่อนวันแรก':S.phase==='end'?'ปิดคดี':`วันที่ ${S.day}/${K.days} · ${S.phase==='node'&&S.after==='play'?'เช้า':['dusk','chat','sleep','accuse'].includes(S.phase)||(S.phase==='node'&&ng)?'ดึก':SLOTS[Math.min(S.slot,2)]}`;
+  $('pips').innerHTML=inGame?[0,1,2].map(i=>`<i class="${i<S.slot?'used':''}"></i>`).join(''):''}
+  $('stats').innerHTML=(CK()&&inGame?hud():'')+`<div class="stat"><span>เงิน</span><b>${S.money.toLocaleString()}</b></div>
    <div class="stat"><span>ความไว้ใจ</span><b>${S.trust}</b><div class="bar ${S.trust<25?'low':''}"><i style="width:${S.trust}%"></i></div></div>
    <div class="stat"><span>สภาพหอ</span><b>${S.cond}</b><div class="bar ${S.cond<40?'low':''}"><i style="width:${S.cond}%"></i></div></div>
    <div class="stat"><span>ถูกจับตา</span><b>${S.heat}</b><div class="bar heat ${S.heat>=50?'hot':''}"><i style="width:${S.heat}%"></i></div></div>`;
@@ -610,10 +701,10 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
   const play=S.phase==='play';let m='';
   if(S.phase==='intro')m=iabTip()+`<div class="card"><span class="stampmark">ลับ</span><h2>${K.intro[0]}</h2>${K.intro.slice(1).map(p=>`<p>${p}</p>`).join('')}${mem().clues.length?`<p class="deja">${K.deja||'คุณรู้สึกเหมือนเคยยืนอยู่ตรงนี้มาก่อน บางประตูคุณจำได้ว่าต้องเคาะ บางคำคุณจำได้ว่าต้องถาม'}</p>`:''}</div><div class="btns"><button class="act primary" data-a="start">${K.startLabel}</button>${ORDER.length>1?`<button class="act" data-a="menu" style="justify-content:center">เลือกตอน</button>`:''}</div>`;
   else if(S.phase==='node'){const n=NODE(S.node)(S);
-    m=(S.after==='play'&&S.last&&S.last.title==='คืนผ่านไป'?`<p class="delta" style="color:var(--dim);margin:0 0 8px">${S.last.delta}</p>`+camCard(S.last):'')+(S.last&&S.last.chain?card(S.last,'',n.night):'')+
-     (n.who?`<div class="talk">${face(n.who,96)}<div class="card ${n.night?'dark':''}" style="flex:1;margin:0"><span class="stampmark">${n.stamp||''}</span><h2>${n.title}</h2><p>${n.text}</p></div></div>`:card({title:n.title,text:n.text},n.stamp,n.night))+
-     `<div class="btns">${n.choices.map((c,i)=>{const off=c.off&&c.off(S);return `<button class="act" data-a="pick" data-i="${i}" ${off?'disabled':''}>${c.l}<small class="fx">${choiceLbl(n,c)}</small></button>`}).join('')}</div>`}
-  else if(S.phase==='dusk')m=card(S.last)+`<div class="btns"><button class="act primary" data-a="dusk">ปิดไฟออฟฟิศ กลับห้อง</button></div>`;
+    m=(S.after==='play'&&S.last&&(S.last.roll||S.last.title==='คืนผ่านไป')?`<p class="delta" style="color:var(--dim);margin:0 0 8px">${S.last.delta}</p>`+camCard(S.last):'')+(S.last&&S.last.chain?card(S.last,'',n.night):'')+
+     (n.call?callHtml(n):n.who?`<div class="talk">${face(n.who,96)}<div class="card ${n.night?'dark':''}" style="flex:1;margin:0"><span class="stampmark">${n.stamp||''}</span><h2>${n.title}</h2><p>${n.text}</p></div></div>`:card({title:n.title,text:n.text},n.stamp,n.night))+
+     (n.call?`<h3>${n.ask||'คุณจะพูดอย่างไร (สายยังไม่วาง)'}</h3>`:'')+`<div class="btns">${n.choices.map((c,i)=>{const off=c.off&&c.off(S);return `<button class="act" data-a="pick" data-i="${i}" ${off?'disabled':''}>${c.l}<small class="fx">${choiceLbl(n,c)}</small></button>`}).join('')}</div>`}
+  else if(S.phase==='dusk')m=card(S.last)+`<div class="btns"><button class="act primary" data-a="dusk">${CK()?CK().duskLabel||'เปิดไลน์กลุ่มหอ':'ปิดไฟออฟฟิศ กลับห้อง'}</button></div>`;
   else if(S.phase==='chat'&&S.chat)m=renderChat();
   else if(S.phase==='sleep')m=card(S.last,'',1)+`<div class="btns"><button class="act primary" data-a="sleep">รอให้เช้า</button></div>`;
   else if(S.phase==='end'){const e=S.end,E=K.ENDS[e.id],found=ends();
@@ -621,7 +712,7 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
     const epi=(K.epi?K.epi(S,e):'')+ruleLine()+arcLines(),V=verdict(e),tn=tellNight(e);
     m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><div class="verdict ${V[0]}"><b>ผลการชี้ตัว: ${V[1]}</b><span>${V[2]}</span>${V[3]?`<span class="gap">${V[3]}</span>`:''}${slotRows(e)}</div><p>${txt}${epi}</p>
      <p class="delta">หอของคุณ: ${grade()} · หลักฐาน ${S.clues.length}/${TOTAL} · ตอนจบที่เจอแล้ว ${found.length}/${Object.keys(K.ENDS).length}</p></div>
-     ${tn?`<p class="tellhint">ลองย้อนอ่านไลน์กลุ่มคืนวันที่ ${tn} ตอนนั้นมีคนพิมพ์ไม่เหมือนเดิมแล้ว</p>`:''}
+     ${tn?`<p class="tellhint">ลองย้อนอ่านไลน์กลุ่ม${CK()?'รอบ '+dLbl(tn,1):'คืนวันที่ '+tn} ตอนนั้นมีคนพิมพ์ไม่เหมือนเดิมแล้ว</p>`:''}
      ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:good?'':`<p class="empty">${K.hintEnd}</p>`}
      ${good&&nxt?`<div class="btns" style="margin-bottom:8px"><button class="act primary" data-a="season" data-id="${nxt}">เล่น${CASES[nxt].season}: ${CASES[nxt].title}</button></div>`:''}
      <div class="btns"><button class="act" data-a="share">ภาพสรุปไปแชร์</button><button class="act" data-a="copy">คัดลอกผลไปแชร์</button><button class="act" data-a="book">สมุดคดี</button>${S.chatLog.length?`<button class="act" data-a="sheet" data-s="chatlog">อ่านไลน์กลุ่มย้อนหลัง<small>${S.chatLog.length} คืน${S.pmLog.length?' · แชตส่วนตัว '+S.pmLog.length:''}</small></button>`:''}<button class="act ${good&&nxt?'':'primary'}" data-a="restart">เล่นอีกรอบ</button>${donBtn()}</div><div class="toast" id="toast"></div>`}
@@ -631,28 +722,29 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
   else if(modal&&modal.arc){const w=modal.arc,x=arcBeat(w);
     m=x?`<div class="talk">${face(w,96)}<div class="card" style="flex:1;margin:0"><span class="stampmark">เรื่องส่วนตัว</span><h2>${P[w].name}</h2><p>${txt(x.bt.say)}</p></div></div>
     <h3>คุณจะพูดอย่างไร (ไม่ใช้ช่วงเวลา)</h3><div class="btns">${x.bt.opts.map((o,i)=>`<button class="act" data-a="arcopt" data-i="${i}">${o.l}<small class="fx">${arcOptLbl(o)}</small></button>`).join('')}<button class="act" data-a="back">ยังไม่ใช่ตอนนี้<small class="fx">ไม่ใช้ช่วงเวลา</small></button></div>`:''}
-  else if(modal){const {who,st}=modal,thr=S.pw.threat[who],dg=st.g&&st.g[2]&&st.g[2].clue&&gated(who)&&S.trust<GATE,hp=thr&&!st.p&&st.g;
+  else if(modal){const {who,st}=modal,tl=CK()?hLbl(tH(who),P[who].off)+' · ':'',thr=S.pw.threat[who],dg=st.g&&st.g[2]&&st.g[2].clue&&gated(who)&&S.trust<GATE,hp=thr&&!st.p&&st.g;
     m=`<div class="talk">${face(who,96)}<div class="card" style="flex:1;margin:0"><h2>${P[who].name}</h2><p>${st.say}</p></div></div>
-    <h3>คุณจะพูดอย่างไร (ใช้หนึ่งช่วงเวลา)</h3><div class="btns">${st.g?`<button class="act" data-a="ans" data-k="g" ${thr?'disabled':''}>${st.g[0]}<small class="fx">${thr?'ไม่ยอมคุยดีๆ กับคุณแล้ว':dg?'ต้องไว้ใจ '+GATE+' ขึ้นไป · ตอนนี้ '+S.trust:talkLbl('ถามดี',gfx(st.g[2]))}</small></button>`:''}${st.p?`<button class="act" data-a="ans" data-k="p">${st.p[0]}<small class="fx">${talkLbl('กดดัน',pfx(st.p[2]))}</small></button>`:''}${hp?`<button class="act" data-a="ans" data-k="h">${harsh(st)[0]}<small class="fx">${talkLbl('กดดัน',pfx(harsh(st)[2]))}</small></button>`:''}${lieOpen()?`<button class="act" data-a="lie" ${S.clues.length?'':'disabled'}>ยื่นหลักฐานแย้ง<small class="fx">${S.clues.length?'ผิดชิ้น: '+(fxLbl(st.lie.bad[1])?'เสียความไว้ใจ ('+fxLbl(st.lie.bad[1])+')':'เขาสบายใจขึ้น'):'ยังไม่มีหลักฐาน'}</small></button>`:''}${memoOn(st)?`<button class="act memo" data-a="ans" data-k="m">${st.memo.label}<small class="fx">${talkLbl('ลางสังหรณ์',gfx(st.memo.r[1]))}</small></button>`:''}<button class="act" data-a="back">ยังไม่คุยตอนนี้<small class="fx">ไม่ใช้ช่วงเวลา</small></button></div>`}
+    <h3>คุณจะพูดอย่างไร (${CK()?hLbl(tH(who),P[who].off):'ใช้หนึ่งช่วงเวลา'})</h3><div class="btns">${st.g?`<button class="act" data-a="ans" data-k="g" ${thr?'disabled':''}>${st.g[0]}<small class="fx">${thr?'ไม่ยอมคุยดีๆ กับคุณแล้ว':dg?'ต้องไว้ใจ '+GATE+' ขึ้นไป · ตอนนี้ '+S.trust:tl+talkLbl('ถามดี',gfx(st.g[2]))}</small></button>`:''}${st.p?`<button class="act" data-a="ans" data-k="p">${st.p[0]}<small class="fx">${tl+talkLbl('กดดัน',pfx(st.p[2]))}</small></button>`:''}${hp?`<button class="act" data-a="ans" data-k="h">${harsh(st)[0]}<small class="fx">${tl+talkLbl('กดดัน',pfx(harsh(st)[2]))}</small></button>`:''}${lieOpen()?`<button class="act" data-a="lie" ${S.clues.length?'':'disabled'}>ยื่นหลักฐานแย้ง<small class="fx">${S.clues.length?tl+'ผิดชิ้น: '+(fxLbl(st.lie.bad[1])?'เสียความไว้ใจ ('+fxLbl(st.lie.bad[1])+')':'เขาสบายใจขึ้น'):'ยังไม่มีหลักฐาน'}</small></button>`:''}${memoOn(st)?`<button class="act memo" data-a="ans" data-k="m">${st.memo.label}<small class="fx">${tl+talkLbl('ลางสังหรณ์',gfx(st.memo.r[1]))}</small></button>`:''}<button class="act" data-a="back">ยังไม่คุยตอนนี้<small class="fx">ไม่ใช้ช่วงเวลา</small></button></div>`}
   else if(S.tab==='dorm'){const pw=K.snoop||K.cam,cw=camWhy();
-    m=card(S.last)+`<h3>ตรวจสถานที่ (ใช้หนึ่งช่วงเวลา)</h3><div class="btns">`+PLACES.map(p=>{const n=S.place[p.id]||0,st=stepOf(p),done=!st,gone=st&&st.gone&&st.gone(S),lock=!anyOf(p.need)||(st&&!anyOf(st.need));
-      return `<button class="act" data-a="ins" data-id="${p.id}" ${done||gone||lock||!play?'disabled':''}>${p.name}<small>${done?'ตรวจครบแล้ว':gone?gone:!anyOf(p.need)?p.hint:lock?st.hint:n?'ดูให้ละเอียดขึ้น':''}</small></button>`}).join('')+`</div>
-     <h3>ดูแลหอ (ใช้หนึ่งช่วงเวลา)</h3><div class="btns">
-     <button class="act" data-a="mg" data-k="fix" ${S.money<800||!play?'disabled':''}>ซ่อมแซมหอ<small>−800 · สภาพหอ +12 · ไว้ใจ +3</small></button>
-     <button class="act" data-a="mg" data-k="meal" ${S.money<400||!play?'disabled':''}>ทำกับข้าวเลี้ยงผู้เช่า<small>−400 · ความไว้ใจ +8</small></button>
-     <button class="act" data-a="mg" data-k="rent" ${!play?'disabled':''}>ตามเก็บค่าเช่าค้าง<small>+1,500 · ความไว้ใจ −6</small></button>
-     <button class="act" data-a="mg" data-k="low" ${!play||S.heat<10?'disabled':''}>ทำตัวเงียบๆ หนึ่งช่วง<small>ถูกจับตา −12 · ไว้ใจ +2</small></button></div>`+
+    m=card(S.last)+(mapOn()?`<div class="btns"><button class="act primary" data-a="map">${MP().title}<small>ดูที่ที่เป็นไปได้ · ไม่ใช้เวลาจนกว่าจะเลือกไป</small></button></div>`:'')+`<h3>ตรวจสถานที่ (${CK()?'เวลาบนปุ่ม':'ใช้หนึ่งช่วงเวลา'})</h3><div class="btns">`+PLACES.map(p=>{const n=S.place[p.id]||0,st=stepOf(p),done=!st,gone=st&&st.gone&&st.gone(S),lock=!anyOf(p.need)||(st&&!anyOf(st.need));
+      return `<button class="act" data-a="ins" data-id="${p.id}" ${done||gone||lock||!play?'disabled':''}>${p.name}<small>${done?'ตรวจครบแล้ว':gone?gone:!anyOf(p.need)?p.hint:lock?st.hint:(n?'ดูให้ละเอียดขึ้น':'')+(CK()?(n?' · ':'')+hLbl(pH(p),p.off):'')}</small></button>`}).join('')+`</div>
+     `+acts()+`<h3>ดูแลหอ (${CK()?'เวลาบนปุ่ม':'ใช้หนึ่งช่วงเวลา'})</h3><div class="btns">
+     <button class="act" data-a="mg" data-k="fix" ${S.money<800||!play?'disabled':''}>ซ่อมแซมหอ<small>−800 · สภาพหอ +12 · ไว้ใจ +3${hx(MH.fix)}</small></button>
+     <button class="act" data-a="mg" data-k="meal" ${S.money<400||!play?'disabled':''}>ทำกับข้าวเลี้ยงผู้เช่า<small>−400 · ความไว้ใจ +8${hx(MH.meal)}</small></button>
+     <button class="act" data-a="mg" data-k="rent" ${!play?'disabled':''}>ตามเก็บค่าเช่าค้าง<small>+1,500 · ความไว้ใจ −6${hx(MH.rent)}</small></button>
+     <button class="act" data-a="mg" data-k="low" ${!play||S.heat<10?'disabled':''}>${CK()?'ทำตัวเงียบๆ สักพัก':'ทำตัวเงียบๆ หนึ่งช่วง'}<small>ถูกจับตา −12 · ไว้ใจ +2${hx(MH.low)}</small></button></div>`+
+     (CK()?`<h3>พักผ่อน (สายที่นัดไว้จะปลุกคุณเสมอ)</h3><div class="btns">`+Object.keys(RESTS).map(k=>`<button class="act" data-a="rest" data-k="${k}" ${!play?'disabled':''}>${RESTS[k].l}<small>${restLbl(k)}</small></button>`).join('')+`</div>`:'')+
      (K.chat?`<h3>${K.chat.group||'ไลน์กลุ่มหอ'}</h3><div class="btns"><button class="act" data-a="sheet" data-s="chatlog" ${S.chatLog.length?'':'disabled'}>อ่านย้อนหลัง<small>${S.chatLog.length?S.chatLog.length+' คืน · ไม่ใช้ช่วงเวลา':'แชตกลุ่มเริ่มคืนนี้'}</small></button></div>`:'')+
      (pw?`<h3>อำนาจเจ้าของหอ (มีราคาที่ต้องจ่าย)</h3><div class="btns">`+
-      (K.snoop?`<button class="act" data-a="sheet" data-s="snoop" ${!play||!snoopWho().some(snoopNext)?'disabled':''}>ใช้กุญแจสำรองค้นห้อง<small>${snoopRisk()?'ตอนนี้จะถูกจับได้':'ไว้ใจ −3 ถ้าไม่มีใครเห็น'}</small></button>`:'')+
-      `<button class="act" data-a="sheet" data-s="threat" ${!play?'disabled':''}>ขู่ไม่ต่อสัญญา<small>ไว้ใจทั้งตึก −10</small></button>`+
-      (K.cam?`<button class="act" data-a="sheet" data-s="cam" ${cw?'disabled':''}>ติดกล้องวงจรปิดหน้าหอ<small>${cw&&cw!=='-'?cw:'−1,500 · ไว้ใจ −5 · ครั้งเดียว'}</small></button>`:'')+`</div>`:'')+
+      (K.snoop?`<button class="act" data-a="sheet" data-s="snoop" ${!play||!snoopWho().some(snoopNext)?'disabled':''}>ใช้กุญแจสำรองค้นห้อง<small>${snoopRisk()?'ตอนนี้จะถูกจับได้':'ไว้ใจ −3 ถ้าไม่มีใครเห็น'}${hx(1)}</small></button>`:'')+
+      `<button class="act" data-a="sheet" data-s="threat" ${!play?'disabled':''}>ขู่ไม่ต่อสัญญา<small>ไว้ใจทั้งตึก −10${hx(1)}</small></button>`+
+      (K.cam?`<button class="act" data-a="sheet" data-s="cam" ${cw?'disabled':''}>ติดกล้องวงจรปิดหน้าหอ<small>${cw&&cw!=='-'?cw:'−1,500 · ไว้ใจ −5 · ครั้งเดียว'+hx(2)}</small></button>`:'')+`</div>`:'')+
      `<div class="btns" style="margin-top:14px"><button class="act" data-a="howto">วิธีเล่น<small>ดูการสอนห้าขั้นอีกครั้ง · ไม่ใช้ช่วงเวลา</small></button></div>`}
   else if(S.tab==='people'){
     const row=w=>{const p=P[w];if(p.show&&!p.show(S))return'';const st=stage(w),done=!st;let why='';
       if(done)why='เล่าหมดแล้ว';else if(p.avail&&!p.avail(S))why=p.lock(S);else if(st.until&&S.day>st.until)why=st.gone;else if(!anyOf(st.need))why='ยังไม่มีเรื่องจะถามเพิ่ม';else if(st.cond&&!st.cond(S))why=st.lock;else if(S.trust<25&&gated(w))why='ไม่ยอมคุยด้วย';
       const hw=K.hint&&K.hint.who===w?hintWhy():null;
-      return `<div class="person">${face(w,72)}<div class="info"><b>${p.name} · ${p.room}</b><span>${p.role}</span><span style="color:var(--lamp)">${why}${S.pw.threat[w]?(why?' · ':'')+'ถูกคุณขู่ ไม่ยอมคุยดีๆ':''}</span>${hw!==null?`<span>${K.hint.label||'เปิดไพ่'} ${hintCost().toLocaleString()} บาท · วันละครั้ง${hw&&hw!=='-'?' · '+hw:''}</span>`:''}</div><div style="display:grid;gap:6px"><button data-a="talk" data-w="${w}" ${why||!play?'disabled':''}>${p.phone?'โทร':'คุย'}</button>${hw!==null?`<button data-a="hint" ${hw?'disabled':''}>ดูดวง</button>`:''}${arcBeat(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="arc" data-w="${w}" ${play?'':'disabled'}>เรื่องส่วนตัว</button>`:''}${delFor(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="delq" data-w="${w}" ${play?'':'disabled'}>ถามเรื่องที่ลบ</button>`:''}</div></div>`};
+      return `<div class="person">${face(w,72)}<div class="info"><b>${p.name} · ${p.room}</b><span>${p.role}</span><span style="color:var(--lamp)">${why}${S.pw.threat[w]?(why?' · ':'')+'ถูกคุณขู่ ไม่ยอมคุยดีๆ':''}</span>${CK()&&!why?`<span>คุยครั้งละ ${tH(w)+tired()} ชม.${p.off?' · ไม่มีสัญญาณ':''}</span>`:''}${hw!==null?`<span>${K.hint.label||'เปิดไพ่'} ${hintCost().toLocaleString()} บาท · ${CK()?'ครึ่งวันละครั้ง'+hx(K.hint.hr||1):'วันละครั้ง'}${hw&&hw!=='-'?' · '+hw:''}</span>`:''}</div><div style="display:grid;gap:6px"><button data-a="talk" data-w="${w}" ${why||!play?'disabled':''}>${p.phone?'โทร':'คุย'}</button>${hw!==null?`<button data-a="hint" ${hw?'disabled':''}>ดูดวง</button>`:''}${arcBeat(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="arc" data-w="${w}" ${play?'':'disabled'}>เรื่องส่วนตัว</button>`:''}${delFor(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="delq" data-w="${w}" ${play?'':'disabled'}>ถามเรื่องที่ลบ</button>`:''}</div></div>`};
     const ks=Object.keys(P);
     m=(S.trust<25?`<div class="card"><h2>ไม่มีใครอยากคุยด้วย</h2><p>ความไว้ใจต่ำกว่า 25 ผู้เช่าปิดประตูใส่คุณ ถ้าตกถึง 10 ตอนสิ้นวัน ป้าจะให้คุณออก ลองทำกับข้าวเลี้ยงผู้เช่าหรือซ่อมแซมหอ</p></div>`:'')+
       `<h3>ผู้ต้องสงสัย</h3>`+ks.filter(w=>P[w].kind==='s').map(row).join('')+`<h3>พยาน</h3>`+ks.filter(w=>P[w].kind==='w').map(row).join('')}
@@ -662,20 +754,22 @@ function render(){document.body.classList.toggle('phone',S.phase==='chat'&&!!S.c
     const old=mem().clues.filter(c=>C[c]&&!has(c));
     m=(S.phase==='accuse'?card(S.last,'คืนสุดท้าย',1):'')+`<div class="tagrow"><span>หลักฐาน ${S.clues.length}/${TOTAL}</span><span><i style="background:var(--lamp)"></i>${K.tags.hand} ${K.cnt(S,'hand')}/${NEED('hand')}</span><span><i style="background:var(--stamp)"></i>${K.tags.boss} ${K.cnt(S,'boss')}/${NEED('boss')}</span></div>`+gapFile()+
      (S.clues.length?grp('obj')+grp('doc')+grp('say'):`<p class="empty">${K.emptyFile}</p>`)+
+     (mapOn()?`<h3>ที่ซ่อน</h3><div class="btns"><button class="act" data-a="map">${MP().title}<small>ไปแล้ว ${S.mapTry.length} ที่ · ตัดออกเอง ${S.mapX.length} ที่</small></button></div>`:'')+
      (BD()&&Object.keys(BD().rows).some(bRow)?`<h3>เทียบคำให้การ</h3><div class="btns"><button class="act" data-a="sheet" data-s="board">${BD().title||'กระดานเทียบคำให้การ'}<small>ให้การแล้ว ${Object.keys(BD().rows).filter(bRow).length}/${Object.keys(BD().rows).length} คน · หักล้าง ${S.brd.length}/${BD().lies.length} ช่อง</small></button></div>`:'')+
      (bl.length?`<h3>คำโกหกที่หักล้างแล้ว (${bl.length})</h3>`+bl.map(l=>`<div class="clue lie"><b><s>${l.L.t||P[l.w].name}</s></b>${P[l.w].name} · หักล้างแล้ว</div>`).join(''):'')+
      (old.length?`<h3>เคยรู้ในรอบก่อน (${old.length}) ไม่นับเป็นหลักฐาน</h3>`+old.map(c=>`<div class="clue mem"><b>${C[c].t}</b>เคยรู้ในรอบก่อน รอบนี้ยังต้องหาใหม่</div>`).join(''):'')+
      (CO()?concl():`<h3>ชี้ตัว</h3>`+(can?`<p class="empty">${K.accuseHint}</p><div class="btns">${sus().map(w=>`<button class="act danger" data-a="acc" data-w="${w}">${P[w].name} · ${P[w].room}</button>`).join('')}</div>`:`<p class="empty">ชี้ตัวได้ตั้งแต่วันที่ 4 เป็นต้นไป</p>`));
     fresh_clues=[]}
+  if(CK())m=m.replace(/ไม่ใช้ช่วงเวลา/g,'ไม่ใช้เวลา');
   $('main').innerHTML=m;fitChat();renderSheet();paint();SFX.ambient({night:ng,heat:S.heat,open:(K.open||['ext','park','shop']).includes(S.scene),on:inGame,tense:S.phase==='node'&&ng});
 }
-const STILL=new Set(['slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
+const STILL=new Set(['map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
 document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox'))return;const d=b.dataset;SFX.unlock();
   if(d.a==='mute'){b.textContent=SFX.toggle()?'เสียง: ปิด':'เสียง: เปิด';return}
   SFX.play('click');
   if(d.tab){S.tab=d.tab;modal=null;sheet=null;if(d.tab==='dorm'&&S.phase==='play')S.scene=S.scene||'ext';render();return}
   switch(d.a){
-   case'start':S.phase='play';S.last={title:K.first[0],text:K.first[1],delta:''};save();render();if(!LS.get('dormcase_tut',0)&&!returning()&&!window.__noTut)tutStart();break;
+   case'start':S.phase='play';if(CK())S.slot=slotOf(S.hr);S.last={title:K.first[0],text:K.first[1],delta:''};if(K.firstNode&&NODE(K.firstNode)){S.last.chain=1;enter(K.firstNode,CK()?'flow':'play')}save();render();if(!LS.get('dormcase_tut',0)&&!returning()&&!window.__noTut)tutStart();break;
    case'menu':menu=true;book=false;sheet=null;render();break;
    case'tutnext':if(tut!=null){if(tut<TUT.length-1){tut++;renderTut()}else tutEnd()}break;case'tutskip':tutEnd();break;
    case'howto':menu=false;book=false;sheet=null;render();tutStart();break;
@@ -704,7 +798,10 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
    case'bopt':boardTry(d.c);break;case'recheck':recheck(d.c);break;
    case'snoop':snoop(d.w);break;case'threat':threaten(d.w);break;case'camok':cam();break;
    case'review':review();break;case'submit':submit();break;
-   case'ins':inspect(d.id);break;case'hint':hint();break;case'mg':manage(d.k);break;case'acc':accuse(d.w);break;
+   case'ins':inspect(d.id);break;case'rest':rest(d.k);break;case'act':act(d.id);break;
+   case'map':if(mapOn()){S.scene=MP().scene||S.scene;sheet={kind:'map'};render()}break;
+   case'mapx':{const i=S.mapX.indexOf(d.id);if(i<0)S.mapX.push(d.id);else S.mapX.splice(i,1);save();renderSheet();break}
+   case'mapgo':mapGo(d.id);break;case'hint':hint();break;case'mg':manage(d.k);break;case'acc':accuse(d.w);break;
    case'restart':S=seeded(fresh());modal=null;sheet=null;save();render();break;
    case'share':share();break;
    case'copy':{const sc=S.sub&&CO()?` สรุปถูก ${score(S.sub).n}/4`:'',t=`${K.title} ${K.season}: ฉันได้ตอนจบ “${K.ENDS[S.end.id][0]}” หอของฉันคือ${grade()} เก็บหลักฐานได้ ${S.clues.length}/${TOTAL}${sc}`;
@@ -720,8 +817,8 @@ function revive(s){const f=fresh(),o=Object.assign(f,s);o.talk={...f.talk,...(s.
   o.concl={...fresh().concl,...(s.concl||{})};const pw=s.pw||{};o.pw={...fresh().pw,...pw,threat:{...(pw.threat||{})}};o.used={...fresh().used,...(s.used||{})};
   o.broke=Array.isArray(s.broke)?s.broke.slice():[];o.dlog=Array.isArray(s.dlog)?s.dlog:[];
   o.clues=(s.clues||[]).filter(c=>C[c]);if(o.node&&!NODE(o.node)){o.node=null;o.phase='play'}
-  o.today={...newToday(),...(s.today||{})};['hist','gentle','arc','arcR'].forEach(k=>o[k]={...(s[k]||{})});['chatLog','chatUsed','evUsed','due','pmUsed','pmLog','tells','brd','re'].forEach(k=>o[k]=Array.isArray(s[k])?s[k].slice():[]);o.del={...(s.del||{})};
-  o.mgs={...(s.mgs||{})};o.mga=s.mga&&s.mga.id&&mgHook(s.mga.id)?{...s.mga}:null;if(o.phase==='mg'&&!o.mga)o.phase='play';
+  o.today={...newToday(),...(s.today||{})};['hist','gentle','arc','arcR'].forEach(k=>o[k]={...(s[k]||{})});['chatLog','chatUsed','evUsed','due','pmUsed','pmLog','tells','brd','re','mapX','mapTry'].forEach(k=>o[k]=Array.isArray(s[k])?s[k].slice():[]);o.del={...(s.del||{})};
+  o.mgs={...(s.mgs||{})};o.calls={...(s.calls||{})};if(typeof o.hr!=='number')o.hr=0;o.mga=s.mga&&s.mga.id&&mgHook(s.mga.id)?{...s.mga}:null;if(o.phase==='mg'&&!o.mga)o.phase='play';
   if(s.seed==null){seeded(o)}if(o.phase==='chat'&&!o.chat)o.phase='dusk';return o}
 function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=revive(s)}catch(e){}}
 function renderMenu(){$('chip').textContent='เลือกตอน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();

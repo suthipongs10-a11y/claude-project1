@@ -24,9 +24,9 @@
 ## ทดสอบ (รันจากโฟลเดอร์นี้)
 
 ```
-node tests/route_s1.js   node tests/route_s2.js   node tests/route_s3.js
-node tests/ends_s1.js    node tests/ends_s2.js    node tests/ends_s3.js
-node tests/features.js   node tests/life.js       node tests/chat2.js   node tests/s3.js
+node tests/route_s1.js   node tests/route_s2.js   node tests/route_s3.js   node tests/route_s4.js
+node tests/ends_s1.js    node tests/ends_s2.js    node tests/ends_s3.js    node tests/ends_s4.js
+node tests/features.js   node tests/life.js       node tests/chat2.js   node tests/s3.js   node tests/s4.js
 node tests/hint_compat.js 30   node tests/mini.js
 node tests/bot.js 150 <ตอน>     # ผลแกว่งราว ±10 เกมต่อ 150 ใส่ Q='?nomg=1' ให้บอตข้ามมินิเกม
 ```
@@ -53,7 +53,7 @@ cd <โฟลเดอร์ชั่วคราว> && CLOUDFLARE_API_TOKEN=du
 | 1 | คดีหอจันทร์แรม | ใครทำแบบคลาสสิก คนในเป็นคนร้าย | แฟ้มหลักฐาน ชี้ตัว | ขึ้นลิงก์แล้ว |
 | 2 | คืนที่แพรหายไป | คนหาย ผู้มีอำนาจปกปิด | สรุปคดีเติมคำ จับโกหก | ขึ้นลิงก์แล้ว |
 | 3 | ไฟดับที่จันทร์แรม | ห้องปิดตาย พยานเล่าไม่ตรงกัน คนช่วยเราหักหลัง | กระดานเทียบคำให้การ ตรวจของจัดฉาก | สร้างเสร็จ รอตรวจและขึ้นลิงก์ |
-| 4 | 72 ชั่วโมง | ลักพาตัวเรียกค่าไถ่ นับถอยหลัง | เวลาเดินเป็นชั่วโมง ต่อรองทางโทรศัพท์ | ยังไม่เริ่ม |
+| 4 | 72 ชั่วโมง | ลักพาตัวเรียกค่าไถ่ นับถอยหลัง | เวลาเดินเป็นชั่วโมง ต่อรองทางโทรศัพท์ แผนที่ที่ซ่อน | สร้างเสร็จ รอตรวจและขึ้นลิงก์ |
 | 5 | น้ำท่วมซอย | วงปิด ทุกคนมีส่วนคนละชิ้น | ออกจากหอไม่ได้ ผู้ต้องสงสัยลดลงทีละคน | ยังไม่เริ่ม |
 | 6 | รู้ตัวแต่จับไม่ได้ | เห็นคนร้ายตั้งแต่ฉากแรก ต้องพิสูจน์ | คนร้ายตอบโต้ทุกครั้งที่เราเข้าใกล้ | ยังไม่เริ่ม |
 | 7 | วางกับดัก | ซ้อนแผน เราเป็นฝ่ายล่อ | วางแผน เลือกทีม ดูแผนเดินจริง แก้สด | ยังไม่เริ่ม |

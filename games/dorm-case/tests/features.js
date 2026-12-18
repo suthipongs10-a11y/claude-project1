@@ -11,7 +11,7 @@ const boot=async(id,keep)=>{await p.goto(URL);await p.evaluate(([id,keep])=>{if(
 // ตั้งสถานะในเกมโดยตรงแล้วให้วาดใหม่ผ่านการกดแท็บ
 const set=(o,tab)=>p.evaluate(([o,tab])=>{const S=__game.S;for(const k in o)S[k]=o[k];document.querySelector(`[data-tab=${tab||'dorm'}]`).click()},[o,tab]);
 const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__game.S)));
-for(const id of ['s1','s2','s3']){
+for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  console.log('== '+id);
  // ---------- (a) ทบทวนกับป้า ----------
  await boot(id);

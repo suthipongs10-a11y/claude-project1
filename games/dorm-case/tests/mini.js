@@ -1,4 +1,4 @@
-// node tests/mini.js [s1,s2,s3] [SHOTS=โฟลเดอร์]  ทดสอบมินิเกมห้าแบบ ของจริงในแฟ้ม และคำว่า "ตอน"
+// node tests/mini.js [s1,s2,s3,s4] [SHOTS=โฟลเดอร์]  ทดสอบมินิเกมห้าแบบ ของจริงในแฟ้ม และคำว่า "ตอน"
 // 1) ทุกมินิเกมของทุกตอน: ชนะได้ (ปุ่มจริง) พลาดได้ ข้ามได้ ได้หลักฐานของการกระทำเดิมเมื่อชนะหรือข้าม ไม่ได้เมื่อพลาด
 // 2) ราคาที่เขียนบนปุ่มตรงกับค่าที่เปลี่ยนจริง (ชนะเทียบกับข้าม และพลาดเทียบก่อนเล่น)
 // 3) โหลดหน้าใหม่กลางมินิเกม ได้ด่านเดิม (เมล็ดจากเซฟ) · พลาดแล้วไม่ตัน: ขั้นเดิมยังอยู่ เล่นใหม่ได้ด่านใหม่ และข้ามได้หลักฐาน
@@ -6,7 +6,7 @@
 // 5) ของจริงในแฟ้มทุกชิ้นไม่ล้นจอ 360 · ไม่มีคำว่า ซีซั่น/ซีซัน บนหน้าจอหลัก
 // SHOTS=dir เก็บภาพมินิเกม (เริ่ม กลาง ชนะ พลาด) และของจริงในแฟ้มทุกแบบ ที่กว้าง 360x740 และ 420x800
 const {INPAGE}=require('./lib');const {chromium}=require('playwright');const fs=require('fs');
-const EPS=(process.argv[2]||'s1,s2,s3').split(','),SHOTS=process.env.SHOTS||'';
+const EPS=(process.argv[2]||'s1,s2,s3,s4').split(','),SHOTS=process.env.SHOTS||'';
 const KEY={s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'};
 (async()=>{const b=await chromium.launch();let bad=0,pass=0;const errs=[];
 const fail=m=>{bad++;console.log('FAIL',m)},ok=m=>{pass++;console.log('ok  ',m)};
@@ -29,7 +29,7 @@ const setup=id=>p.evaluate(id=>{const S=__game.S,K=CASE,h=K.mg.find(x=>x.id===id
     const k=t.a&&!t.a.includes('g')?'p':'g',c=k==='p'?(st.p||st.g):st.g;target=c[2].clue}
   need=need.concat((h.cfg&&h.cfg.from)||[]);
   const T=[].concat(target||[]);S.clues=[...new Set(need)].filter(c=>!T.includes(c)&&K.C[c]);__game.render();return {target:T,type:h.type,need:S.clues.slice()}},id);
-const snap=()=>p.evaluate(()=>{const S=__game.S;return {trust:S.trust,heat:S.heat,money:S.money,slot:S.slot,clues:S.clues.slice(),place:{...S.place},talk:{...S.talk},phase:S.phase,mgs:JSON.parse(JSON.stringify(S.mgs))}});
+const snap=()=>p.evaluate(()=>{const S=__game.S;return {trust:S.trust,heat:S.heat,money:S.money,slot:S.slot,hr:S.hr,clock:!!CASE.clock,clues:S.clues.slice(),place:{...S.place},talk:{...S.talk},phase:S.phase,mgs:JSON.parse(JSON.stringify(S.mgs))}});
 const core=st=>{const o={...st};delete o.left;delete o.pos;delete o.inZone;return JSON.stringify(o)};
 const open=id=>p.evaluate(id=>{__mg.go(id);return __mg.open()},id);
 for(const ep of EPS){
@@ -82,7 +82,9 @@ for(const ep of EPS){
   await shot(`${ep}_${h.id}_4fail`);
   await p.click('#mgbox [data-m=ok]');const aF=await snap();
   for(const k of ['trust','heat','money']){const want=fxv(out.fail.fx,k),got=aF[k]-f0[k];if(want!==got)fail(`${tag} ${k}: fail changed ${got} but label says ${want}`)}
-  if(aF.slot!==f0.slot+1)fail(tag+' fail did not use one slot');
+  // ตอนนาฬิกาชั่วโมง: พลาดแล้วใช้ชั่วโมงตามป้ายปุ่ม (ไม่ใช่หนึ่งช่วง)
+  if(f0.clock){const m=/ใช้ (\d+) ชม\./.exec(fc.c||'');if(!m||aF.hr-f0.hr!==+m[1])fail(tag+' fail used '+(aF.hr-f0.hr)+' hours but label says '+(fc.c||''))}
+  else if(aF.slot!==f0.slot+1)fail(tag+' fail did not use one slot');
   if(s.target.some(c=>aF.clues.includes(c)))fail(tag+' fail still gave the clue');
   if(JSON.stringify(aF.place)!==JSON.stringify(f0.place)||JSON.stringify(aF.talk)!==JSON.stringify(f0.talk))fail(tag+' fail advanced the step');
   const o2=await open(h.id);

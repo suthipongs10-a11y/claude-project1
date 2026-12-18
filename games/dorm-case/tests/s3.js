@@ -63,7 +63,7 @@ for(const R of RE){
 console.log(`ok   (c) ตรวจซ้ำ ${RE.length} ชิ้น (ถูกวาง ${RE.filter(x=>x.planted).map(x=>x.c)}): ต้องมีของเทียบ ใช้หนึ่งช่วง ครั้งเดียว ติดป้าย`);
 
 // ---------- (d) หลักฐานที่ขาด ทุกซีซัน ----------
-for(const id of ['s1','s2','s3']){await boot(id);
+for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){await boot(id);
  const r=await p.evaluate(()=>{const S=__game.S,C=CASE.C,ks=Object.keys(C),boss=ks.filter(k=>C[k].boss),hand=ks.filter(k=>C[k].hand);
   Object.assign(S,{day:3,slot:0,phase:'play',clues:[boss[0]]});document.querySelector('[data-tab=file]').click();
   const f=document.querySelector('.gapf')?.textContent||'',g=__game.gap('boss'),gh=__game.gap('hand'),names=[CASE.truth.boss,CASE.truth.hand].map(w=>CASE.P[w].name);

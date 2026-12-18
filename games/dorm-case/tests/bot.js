@@ -1,4 +1,4 @@
-// node tests/bot.js [games=200] [season=s1|s2|s3]  บอตสี่แบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
+// node tests/bot.js [games=200] [season=s1|s2|s3|s4]  บอตสี่แบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
 // ความจำข้ามรอบสะสมระหว่างเกมเหมือนผู้เล่นจริง ตั้ง NOMEM=1 เพื่อล้างความจำทุกเกม
 // hint = แบบ smart ที่จ่ายแม่หมอเปิดไพ่วันเว้นวัน แล้วทำตามคำทำนายจนกว่าเป้าจะหมด
 // ปิดคดีด้วยแบบฟอร์มสรุปคดี: smart/naive/hint เลือกคำที่ถูกเมื่อหลักฐานเปิดให้เลือก random สุ่มทุกช่อง
@@ -11,7 +11,7 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const N=+process.argv[2]||200,season=process.argv[3]||'s1';
 // ผู้ร้ายจริงของแต่ละตอน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
-const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'}}[season],TF=FORM[season];
+const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'},s4:{boss:'wira',hand:'jo'}}[season],TF=FORM[season];
 await p.addInitScript(id=>{try{localStorage.setItem('dormcase_cur',id)}catch(e){}},season);
 await p.goto('file://'+process.cwd()+'/index.html'+(process.env.Q||''));
 if(await p.evaluate(()=>CASE.id)!==season)throw new Error('season not loaded: '+season);
@@ -48,6 +48,16 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     if(modal()&&q('[data-a=arcopt]').length){const o=q('[data-a=arcopt]'),w=document.querySelector('.talk img')?.alt;
       const ar=Object.keys(CASE.arcs).find(k=>CASE.P[k].name===w),opts=ar?CASE.arcs[ar].beats[(S.arc[ar]||{b:0}).b].opts:[],i=opts.findIndex(x=>x.go==='next');
       ((mode==='smart'||mode==='hint')&&i>=0?o[i]:R(o)).click();use.arc++;continue}
+    // ตอนนาฬิกาชั่วโมง (ตอนที่ 4): smart/hint ไม่เลือกทางที่ปิดคดีกลางคัน ไม่ยั่วคนร้าย และไม่บอกฝั่งเสี่ยว่าจะแจ้งตำรวจ ที่ซ่อนเลือกเรียกตำรวจก่อน
+    if(S.phase==='node'&&CASE.clock){const c=q('[data-a=pick]'),sm=mode==='smart'||mode==='hint',lb=b=>(b.querySelector('small')||{}).textContent||'';let pick=R(c);
+      if(sm){const safe=c.filter(b=>!/ปิดคดีตอนนี้|ยั่ว|ฝั่งเสี่ยกิมจะรู้|ทนายจะเป็นคนจัดการ/.test(lb(b))&&!/ถอยกลับ|ส่งเรื่องให้ทนาย/.test(b.textContent));
+        if(S.node==='x_hide')pick=safe[0]||c[0];
+        else if(S.node==='f_'+TRUTH.boss){const pub=c[0],send=c.find(b=>/ส่งแฟ้ม/.test(b.textContent));pick=(S.trust+(S.ally||0)>=55&&!/ยังไม่มี/.test(lb(pub)))||!send?pub:send}
+        else if(S.node.startsWith('f_'))pick=c[0];
+        else if(safe.length)pick=R(safe)}
+      else if(mode==='naive'&&S.node.startsWith('f_'))pick=c[0];
+      else if(mode==='naive'&&S.node==='x_hide'&&/ถอยกลับ/.test(pick.textContent))pick=c[0];
+      pick.click();use.node=(use.node||0)+1;continue}
     if(S.phase==='node'){const c=q('[data-a=pick]');let pick=R(c);
       if(mode!=='random'){if(S.node==='f_'+TRUTH.boss){const need=/เถียงไม่ได้/.test(c[0].textContent)&&!['duenTest','ledger'].some(x=>S.clues.includes(x));pick=S.trust>=55&&!need?c[0]:c[c.length-1]}else if(S.node.startsWith('f_'))pick=c[0]}
       pick.click();continue}
@@ -79,6 +89,20 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
         const x=mode==='random'?R(o):o.find(b=>[].concat(L.clue).includes(b.dataset.c));if(x){x.click();use.board=(use.board||0)+1;continue}}q('#sheet [data-a=close]')[0]?.click()}}
     if(mode!=='naive'&&HASRE&&Math.random()<(mode==='random'?.05:.5)){const rb=go('file','[data-a=recheck]')[0];if(rb){rb.click();use.re=(use.re||0)+1;continue}}
     let done=false;
+    // นาฬิกาชั่วโมง: นอน แจ้งตำรวจ และไปที่ซ่อนตามแผนที่
+    if(CASE.clock){const sm=mode==='smart'||mode==='hint',aw=S.awake||0;
+      const rest=k=>{const x=go('dorm',`[data-a=rest][data-k=${k}]`)[0];if(x){x.click();use.rest=(use.rest||0)+1;return true}};
+      if(sm&&aw>=22&&rest('full'))continue;if(mode==='naive'&&aw>=32&&rest(Math.random()<.5?'full':'nap'))continue;
+      const md=go('dorm','[data-a=act][data-id=mod]')[0];
+      if(md&&((sm&&S.hr>=12&&!/เสี่ยง/.test(md.textContent))||(mode==='naive'&&Math.random()<.04)||(mode==='random'&&Math.random()<.03))){md.click();use.mod=(use.mod||0)+1;continue}
+      const mb=go('dorm','[data-a=map]')[0];
+      if(mb){const M=CASE.map,F=new Set(),direct=[];S.clues.forEach(c=>{const f=M.facts[c];if(f&&M.cand.some(x=>x.id===f))direct.push(f);else if(f)F.add(f)});
+        const left=M.cand.filter(x=>!(S.mapTry||[]).includes(x.id)||x.id===M.ok).filter(x=>direct.length?direct.includes(x.id):[...F].every(f=>x.feat.includes(f)));
+        const hl=(S.hmax||CASE.clock.hours)-S.hr;let tgt=null;
+        if(sm&&(left.length===1||(left.length<=2&&hl<14)||(left.length<=3&&hl<8)))tgt=R(left);
+        else if(mode==='naive'&&Math.random()<.15)tgt=R(M.cand.filter(x=>!(S.mapTry||[]).includes(x.id)||x.id===M.ok));
+        else if(mode==='random'&&Math.random()<.05)tgt=R(M.cand);
+        if(tgt){mb.click();const g=q(`[data-a=mapgo][data-id=${tgt.id}]`)[0];if(g){g.click();use.map=(use.map||0)+1;continue}q('#sheet [data-a=close]')[0]?.click()}}}
     if(mode==='hint'){const hb=go('people','[data-a=hint]')[0];if(hb&&S.money>=900&&S.day%2){hb.click();use.hint++;continue}
       const t=S.flags.hintTo;if(t&&S.day-S.flags.hintDay<=1){const ib=go('dorm',`[data-a=ins][data-id=${t}]`)[0];if(ib){ib.click();use.ins++;continue}
         const tb=go('people',`[data-a=talk][data-w=${t}]`)[0];if(tb){tb.click();continue}}}
@@ -92,18 +116,20 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     if(done)continue;
     if((mode==='smart'||mode==='hint')&&Math.random()<ARCP){const ab=go('people','[data-a=arc]')[0];if(ab){ab.click();continue}}
     const t=go('people','[data-a=talk]'),i=go('dorm','[data-a=ins]'),m=q('[data-a=mg]');
-    const ab=mode==='random'?go('people','[data-a=arc]'):[];let pool=mode==='random'?[...t,...i,...m,...ab]:[...t,...i];if(!pool.length)pool=m;
+    const ab=mode==='random'?go('people','[data-a=arc]'):[];let pool=mode==='random'?[...t,...i,...m,...ab,...(CASE.clock?go('dorm','[data-a=rest]'):[])]:[...t,...i];if(!pool.length)pool=m;if(!pool.length&&CASE.clock)pool=go('dorm','[data-a=rest]');
     const c=R(pool);
     if(c.dataset.a==='arc'){document.querySelector('[data-tab=people]').click();q(`[data-a=arc][data-w=${c.dataset.w}]`)[0]?.click()}
     else if(c.dataset.a==='talk'){document.querySelector('[data-tab=people]').click();q(`[data-a=talk][data-w=${c.dataset.w}]`)[0].click()}
+    else if(c.dataset.a==='rest'){document.querySelector('[data-tab=dorm]').click();q(`[data-a=rest][data-k=${c.dataset.k}]`)[0]?.click()}
     else{document.querySelector('[data-tab=dorm]').click();const x=c.dataset.a==='ins'?q(`[data-a=ins][data-id=${c.dataset.id}]`)[0]:q(`[data-a=mg][data-k=${c.dataset.k}]`)[0];x.click();use[c.dataset.a==='ins'?'ins':c.dataset.k]++}
    }
-   S=__game.S;out.push({end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length});
+   S=__game.S;out.push({end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,hr:S.hr||0,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),fl:{...S.flags},rhr:S.flags.rescuedAt||null,sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length});
   }
   return out},{mode,N,TRUTH,TF,NOMEM:!!process.env.NOMEM,ARCP:process.env.ARCP!=null?+process.env.ARCP:.5});
  const avg=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(1);const ends={};res.forEach(r=>ends[r.end]=(ends[r.end]||0)+1);
  console.log(mode,JSON.stringify(ends));
- console.log('  avg',['day','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal','hint','lie','broke','memo','snoop','threat','cam','sub','arc','arcs','ev','chat','pm','board','re'].map(k=>k+'='+avg(k)).join(' '));
+ console.log('  avg',['day','hr','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal','hint','lie','broke','memo','snoop','threat','cam','sub','arc','arcs','ev','chat','pm','board','re'].map(k=>k+'='+avg(k)).join(' '));
+ if(process.env.FLAGS){const f={};res.forEach(r=>process.env.FLAGS.split(',').forEach(k=>{const v=k+'='+(r.fl[k]??'-');f[v]=(f[v]||0)+1}));console.log('  flags',JSON.stringify(f))}
  if(process.env.CLUES){const f={};res.forEach(r=>r.cl.forEach(c=>f[c]=(f[c]||0)+1));console.log('  clue %',Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([c,v])=>c+':'+Math.round(v*100/res.length)).join(' '))}
  console.log('  money<0:',res.filter(r=>r.money<0).length,'trust<25 ever:',res.filter(r=>r.minT<25).length);
 }

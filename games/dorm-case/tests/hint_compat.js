@@ -10,7 +10,7 @@ const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0;const fail=m=>
 // ?nomg=1: มินิเกมข้ามอัตโนมัติ (จ่ายราคาข้าม) ให้ผู้เล่นสุ่มไม่ค้างหน้ามินิเกม มินิเกมเองทดสอบใน tests/mini.js
 const URL='file://'+process.cwd()+'/index.html?nomg=1',G=+process.argv[2]||20;
 const q=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled).length,s);
-for(const id of ['s1','s2','s3']){
+for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  // ---------- เซฟเก่า ----------
  for(const [name,save] of [...(OLD[id]?[['real',JSON.stringify(OLD[id])]]:[]),['bare',null]]){
   await p.goto(URL);
