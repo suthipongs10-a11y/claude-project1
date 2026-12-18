@@ -1,13 +1,19 @@
+// node tests/bot.js [games=200] [season=s1]  บอตสามแบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const N=+process.argv[2]||200,season=process.argv[3]||'s1';
+// ผู้ร้ายจริงของแต่ละซีซัน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
+const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'}}[season];
+await p.addInitScript(id=>{try{localStorage.setItem('dormcase_cur',id)}catch(e){}},season);
 await p.goto('file://'+process.cwd()+'/index.html');
-const N=+process.argv[2]||200;
+if(await p.evaluate(()=>CASE.id)!==season)throw new Error('season not loaded: '+season);
 for(const mode of ['smart','naive','random']){
- const res=await p.evaluate(({mode,N})=>{
+ const res=await p.evaluate(({mode,N,TRUTH})=>{
   const R=a=>a[Math.random()*a.length|0],q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
+  const key=name=>Object.keys(CASE.P).find(k=>CASE.P[k].name===name);
   const out=[];
   for(let n=0;n<N;n++){
-   q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem('dormcase2');location.hash='';}
+   q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem(CASE.save);location.hash='';}
    let steps=0,use={talk:0,ins:0,fix:0,rent:0,low:0,meal:0},minT=100,maxH=0;
    while(steps++<800){S=__game.S;minT=Math.min(minT,S.trust);maxH=Math.max(maxH,S.heat);
     if(S.phase==='end')break;
@@ -15,15 +21,16 @@ for(const mode of ['smart','naive','random']){
     if(S.phase==='dusk'){q('[data-a=dusk]')[0].click();continue}
     if(S.phase==='sleep'){q('[data-a=sleep]')[0].click();continue}
     if(S.phase==='node'){const c=q('[data-a=pick]');let pick=R(c);
-      if(mode!=='random'){if(S.node==='f_wit')pick=S.trust>=55?c[0]:c[c.length-1];if(S.node==='f_chom')pick=c[0]}
+      if(mode!=='random'){if(S.node==='f_'+TRUTH.boss)pick=S.trust>=55?c[0]:c[c.length-1];else if(S.node.startsWith('f_'))pick=c[0]}
       pick.click();continue}
     const boss=CASE.cnt(S,'boss'),hand=CASE.cnt(S,'hand');
     if(S.phase==='accuse'){document.querySelector('[data-tab=file]').click();const a=q('[data-a=acc]');
-      let w=mode==='random'?null:boss>=4?'wit':hand>=4?'chom':null;(a.find(x=>x.dataset.w===w)||R(a)).click();continue}
+      let w=mode==='random'?null:boss>=4?TRUTH.boss:hand>=4?TRUTH.hand:null;(a.find(x=>x.dataset.w===w)||R(a)).click();continue}
     const ans=q('[data-a=ans]');
     if(ans.length){const g=ans.find(x=>x.dataset.k==='g'),pr=ans.find(x=>x.dataset.k==='p');let c;
-      if(mode==='smart'){const dodge=g&&g.textContent.includes('อาจโดนเลี่ยง');const w=document.querySelector('.talk img').alt;
-        c=(pr&&(dodge||['คุณเก่ง','เจ๊หงส์'].includes(w)&&S.talk[w==='คุณเก่ง'?'keng':'hong']===1))?pr:(g||pr)}
+      if(mode==='smart'){const w=key(document.querySelector('.talk img').alt),st=CASE.T[w][S.talk[w]]||{},gf=st.g?st.g[2]:{},pf=st.p?st.p[2]:{};
+        const dodge=g&&g.textContent.includes('อาจโดนเลี่ยง');
+        c=pr&&(dodge||(!gf.clue&&gf.stay&&pf.clue))?pr:(g||pr)}
       else c=(g&&(!pr||Math.random()<(mode==='naive'?.7:.5)))?g:pr;
       c.click();use.talk++;continue}
     // choose action
@@ -44,12 +51,13 @@ for(const mode of ['smart','naive','random']){
     if(c.dataset.a==='talk'){document.querySelector('[data-tab=people]').click();q(`[data-a=talk][data-w=${c.dataset.w}]`)[0].click()}
     else{document.querySelector('[data-tab=dorm]').click();const x=c.dataset.a==='ins'?q(`[data-a=ins][data-id=${c.dataset.id}]`)[0]:q(`[data-a=mg][data-k=${c.dataset.k}]`)[0];x.click();use[c.dataset.a==='ins'?'ins':c.dataset.k]++}
    }
-   S=__game.S;out.push({end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use});
+   S=__game.S;out.push({end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice()});
   }
-  return out},{mode,N});
+  return out},{mode,N,TRUTH});
  const avg=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(1);const ends={};res.forEach(r=>ends[r.end]=(ends[r.end]||0)+1);
  console.log(mode,JSON.stringify(ends));
  console.log('  avg',['day','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal'].map(k=>k+'='+avg(k)).join(' '));
+ if(process.env.CLUES){const f={};res.forEach(r=>r.cl.forEach(c=>f[c]=(f[c]||0)+1));console.log('  clue %',Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([c,v])=>c+':'+Math.round(v*100/res.length)).join(' '))}
  console.log('  money<0:',res.filter(r=>r.money<0).length,'trust<25 ever:',res.filter(r=>r.minT<25).length);
 }
 console.log('errors',errs.slice(0,5));await b.close()})()

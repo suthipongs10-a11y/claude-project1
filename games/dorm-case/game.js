@@ -149,7 +149,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{tick
 function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=Object.assign(fresh(),s)}catch(e){}}
 function renderMenu(){$('chip').textContent='เลือกซีซัน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';
   $('main').innerHTML=ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x));
-    return `<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>${c.blurb}</p><p class="delta">ตอนจบที่เจอแล้ว ${f.length}/${Object.keys(c.ENDS).length}${prev&&!pg?' · แนะนำให้ปิดคดี'+prev.season+'ก่อน เรื่องต่อกัน':''}</p></div>
+    return `<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>${c.blurb}</p><p class="delta">ตอนจบที่เจอแล้ว ${f.length}/${Object.keys(c.ENDS).length}${prev&&!pg?' · แนะนำให้ปิดคดี'+prev.season+' ก่อน เรื่องต่อกัน':''}</p></div>
     <div class="btns" style="margin-bottom:14px"><button class="act ${id===K.id?'primary':''}" data-a="season" data-id="${id}" style="justify-content:center">${id===K.id?'เล่นต่อ':'เปิดแฟ้มนี้'}</button></div>`}).join('');paint()}
 function start(d){try{if(d&&d.v===2&&d._case){load(d._case);S=Object.assign(fresh(),d);delete S._case}else restore()}catch(e){}render()}
 window.__game={get S(){return S}};
