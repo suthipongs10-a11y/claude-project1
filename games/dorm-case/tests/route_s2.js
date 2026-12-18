@@ -10,10 +10,10 @@ const ROUTE=[
  [/เลี้ยงข้าวทุกคน|ยืนรับฟัง/,['talk','prae','บอกว่าไฟล์ส่วนใหญ่'],['talk','ton','ส่งรหัสให้ต้น'],['ins','ตามเก็บค่าเช่า'],'รับปิ่นโต'],
  ['ช่วยแม่ค้าทำป้าย',['talk','sri','ถามว่าป้ารู้จัก'],['hint'],['ins','ทำตัวเงียบ'],null]
 ];
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:1});
+const {INPAGE,TRUE}=require('./lib');
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:1});await p.addInitScript(INPAGE);
 const SP=process.argv[2];const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
-await p.addInitScript(()=>{try{localStorage.setItem('dormcase_cur','s2')}catch(e){}});
-await p.goto('file://'+process.cwd()+'/index.html');let n=0,k=0,miss=0;
+await p.goto('file://'+process.cwd()+'/index.html');await p.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s2')});await p.reload();let n=0,k=0,miss=0;
 const st=()=>p.evaluate(()=>{const S=__game.S;return{d:S.day,s:S.slot,t:S.trust,h:S.heat,m:S.money,c:S.cond,b:CASE.cnt(S,'boss'),hd:CASE.cnt(S,'hand'),n:S.clues.length,last:S.last&&S.last.delta}});
 const fmt=x=>`ไว้ใจ ${x.t} จับตา ${x.h} เงิน ${x.m} สภาพ ${x.c} | boss ${x.b} hand ${x.hd} หลักฐาน ${x.n}`;
 const c=async t=>{const l=p.locator('button:not([disabled])',{hasText:t}).first();if(!await l.count()){miss++;console.log('   MISSING',String(t),JSON.stringify(await st()));return false}await l.click();await p.waitForTimeout(30);return true};
@@ -31,6 +31,8 @@ for(const [d,day] of ROUTE.entries()){
 }
 await tab('file');if(SP)await p.screenshot({path:`${SP}/file.png`,fullPage:true});
 console.log('ก่อนชี้ตัว',fmt(await st()));
-await c('ครูประเสริฐ');await shot();await c('เปิดหลักฐานกลางที่ประชุม');await p.waitForTimeout(100);if(SP)await p.screenshot({path:`${SP}/end.png`,fullPage:true});
+const fill=await p.evaluate(t=>__fill(t),TRUE.s2);if(fill.length){miss++;console.log('ช่องที่เลือกไม่ได้',fill)}
+console.log('คะแนนร่าง',await p.evaluate(()=>__game.score().n));if(!await p.evaluate(()=>__submit())){miss++;console.log('ยื่นไม่ได้')}
+await shot();await c('เปิดหลักฐานกลางที่ประชุม');await p.waitForTimeout(100);if(SP)await p.screenshot({path:`${SP}/end.png`,fullPage:true});
 const end=await p.locator('.endtitle').count()?await p.locator('.endtitle').textContent():'(ไม่ถึงตอนจบ)';
-console.log('ตอนจบ:',end,'| ปุ่มที่หาไม่เจอ',miss,'| errors',errs);await b.close();process.exit(end==='ตลาดจันทร์แรมได้สหกรณ์คืน'&&!miss&&!errs.length?0:1)})()
+const sub=await p.evaluate(()=>__game.S.sub);console.log('ตอนจบ:',end,'| สรุปถูก',sub&&sub.n,'/4 | ปุ่มที่หาไม่เจอ',miss,'| errors',errs);await b.close();process.exit(end==='ตลาดจันทร์แรมได้สหกรณ์คืน'&&sub&&sub.n===4&&!miss&&!errs.length?0:1)})()

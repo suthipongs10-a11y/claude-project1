@@ -76,6 +76,28 @@ nav button[aria-current=true]{color:var(--lamp);font-weight:600;box-shadow:inset
 .verdict{border-left:4px solid var(--stamp);background:rgba(0,0,0,.07);padding:8px 10px;margin:0 0 10px;font-size:14px;line-height:1.5}.verdict b{display:block;color:var(--stamp)}.verdict span{display:block}.verdict.ok{border-color:var(--moss)}.verdict.ok b{color:var(--moss)}.verdict.half{border-color:#a8741a}.verdict.half b{color:#8a5d10}
 .endtitle{font-family:var(--display);font-size:26px;color:var(--stamp);margin:0 0 6px;line-height:1.3;text-wrap:balance}
 .toast{font-size:13px;color:var(--moss);min-height:20px;margin-top:6px}
+/* สรุปคดี: ประโยคที่มีช่องให้เลือก */
+.concl .sent{font-size:17px;line-height:2.1;margin:0 0 6px}
+.slotb{display:inline;font:inherit;font-weight:600;background:#fff8e6;color:var(--ink);border:2px solid var(--stamp);border-radius:4px;padding:2px 8px;margin:0 2px;line-height:1.5;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-align:left}
+.slotb.blank{border-style:dashed;color:#8a7d63;font-weight:400}
+.act.on{border-color:var(--lamp);box-shadow:inset 4px 0 0 var(--lamp)}
+.act.memo{border-style:dashed;border-color:var(--moss)}
+/* แผ่นเลือกจากด้านล่าง อยู่ในคอลัมน์ 480 */
+#sheet{position:fixed;inset:0;z-index:20;display:none}#sheet.on{display:block}
+.sheetbg{position:absolute;inset:0;background:rgba(5,10,14,.62)}
+.sheetbox{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;max-height:78vh;overflow:auto;background:#0f1d26;border-top:2px solid var(--lamp);border-radius:8px 8px 0 0;padding:4px 16px 22px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0f1d26;padding:8px 0 6px}
+.sheethead h3{margin:0;font-size:15px;color:var(--lamp)}
+.sheetbox .x{background:none;border:1px solid var(--line);color:var(--dim);padding:4px 12px}
+.risk{font-size:13.5px;color:var(--paper);background:var(--panel);border-left:4px solid var(--moss);padding:6px 10px;margin:0}.risk.bad{border-left-color:var(--stamp)}
+.clue.mem{opacity:.5;border-left-style:dashed;background:#d9cfb8}.clue.broken b{text-decoration:line-through}.clue em,.slots em{display:block;font-style:normal;font-size:12.5px;color:var(--stamp);font-weight:600}
+.clue.lie{border-left-color:var(--ink)}.clue.lie s{text-decoration-thickness:2px}
+.deja{font-style:italic;color:#5d5340;border-top:1px dashed #b9ab8c;padding-top:8px}
+.card.cam{border-color:var(--moss)}.card.cam h2{color:var(--moss);font-size:15px}
+.slots{margin-top:8px;display:grid;gap:4px}.sl{display:flex;gap:8px;align-items:flex-start}.sl i{font-style:normal;font-size:12px;font-weight:600;flex:none;width:34px;text-align:center;border-radius:3px;color:#fff;background:var(--stamp);margin-top:2px}.sl.ok i{background:var(--moss)}.sl b{display:inline;color:inherit;margin-right:4px}.slots p{margin:4px 0 0}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:6px}.endc{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-width:0}.endc b{display:block;font-family:var(--display);font-weight:400;color:var(--dim)}.endc.on b{color:var(--lamp)}.endc span{display:block;font-size:12.5px;color:var(--dim)}
+.achs{display:grid;gap:6px;margin-top:6px}.ach{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px;opacity:.55}.ach.on{opacity:1;border-color:var(--moss)}.ach b{display:block}.ach span{display:block;font-size:13px;color:var(--dim)}.ach i{font-style:normal;font-size:12px;color:var(--moss)}
+.achtoast{position:fixed;left:50%;top:12px;transform:translate(-50%,-80px);z-index:30;max-width:440px;width:calc(100% - 32px);background:#0a1319;border:2px solid var(--moss);color:var(--paper);padding:10px 14px;border-radius:4px;font-size:14px;transition:transform .3s;pointer-events:none}.achtoast.on{transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -89,6 +111,8 @@ nav button[aria-current=true]{color:var(--lamp);font-weight:600;box-shadow:inset
 <nav id="nav"><div>
   <button data-tab="dorm">หอพัก</button><button data-tab="people">ผู้คน</button><button data-tab="file">แฟ้มคดี<span id="nbadge"></span></button>
 </div></nav>
+<div id="sheet"></div>
+<div id="achtoast" class="achtoast" role="status" aria-live="polite"></div>
 <script src="sfx.js"></script>
 <script src="scenes.js"></script>
 <script src="case1.js"></script>

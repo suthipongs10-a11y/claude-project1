@@ -1,21 +1,31 @@
 // node tests/bot.js [games=200] [season=s1]  บอตสี่แบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
+// ความจำข้ามรอบสะสมระหว่างเกมเหมือนผู้เล่นจริง ตั้ง NOMEM=1 เพื่อล้างความจำทุกเกม
 // hint = แบบ smart ที่จ่ายแม่หมอเปิดไพ่วันเว้นวัน แล้วทำตามคำทำนายจนกว่าเป้าจะหมด
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();
+// ปิดคดีด้วยแบบฟอร์มสรุปคดี: smart/naive/hint เลือกคำที่ถูกเมื่อหลักฐานเปิดให้เลือก random สุ่มทุกช่อง
+// smart/hint จับโกหกเมื่อมีหลักฐานที่ตรง และใช้ลางสังหรณ์ smart ค้นห้องบ้างเมื่อไม่เสี่ยง random สุ่มใช้คำโกหกและอำนาจเจ้าของหอด้วย
+const {INPAGE,TRUE:FORM}=require('./lib');
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const N=+process.argv[2]||200,season=process.argv[3]||'s1';
 // ผู้ร้ายจริงของแต่ละซีซัน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
-const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'}}[season];
+const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'}}[season],TF=FORM[season];
 await p.addInitScript(id=>{try{localStorage.setItem('dormcase_cur',id)}catch(e){}},season);
 await p.goto('file://'+process.cwd()+'/index.html');
 if(await p.evaluate(()=>CASE.id)!==season)throw new Error('season not loaded: '+season);
 for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
- const res=await p.evaluate(({mode,N,TRUTH})=>{
+ const res=await p.evaluate(({mode,N,TRUTH,TF,NOMEM})=>{
   const R=a=>a[Math.random()*a.length|0],q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
   const key=name=>Object.keys(CASE.P).find(k=>CASE.P[k].name===name);
   const out=[];
   for(let n=0;n<N;n++){
-   q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem(CASE.save);location.hash='';}
-   let steps=0,use={talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0},minT=100,maxH=0;
+   if(NOMEM)localStorage.removeItem(CASE.save+'_mem');q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem(CASE.save);location.hash='';}
+   let steps=0,use={talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
+   // แบบฟอร์ม: smart รู้คำตอบ แต่เลือกได้เฉพาะคำที่หลักฐานเปิดไว้แล้ว
+   const conclude=(boss,hand)=>{let f;
+     if(mode==='random'){f={};for(const k of ['doer','method','motive','boss'])f[k]=R(__opts(k))}
+     else{const o=k=>__opts(k).includes(TF[k])?TF[k]:'?';
+       f=boss>=4?{doer:TRUTH.hand,method:o('method'),motive:o('motive'),boss:TRUTH.boss}:hand>=4?{doer:TRUTH.hand,boss:'none'}:{doer:R(__opts('doer')),boss:'none'}}
+     __fill(f);return __submit()};
    while(steps++<800){S=__game.S;minT=Math.min(minT,S.trust);maxH=Math.max(maxH,S.heat);
     if(S.phase==='end')break;
     if(S.phase==='intro'){q('[data-a=start]')[0].click();continue}
@@ -25,18 +35,27 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
       if(mode!=='random'){if(S.node==='f_'+TRUTH.boss)pick=S.trust>=55?c[0]:c[c.length-1];else if(S.node.startsWith('f_'))pick=c[0]}
       pick.click();continue}
     const boss=CASE.cnt(S,'boss'),hand=CASE.cnt(S,'hand');
-    if(S.phase==='accuse'){document.querySelector('[data-tab=file]').click();const a=q('[data-a=acc]');
-      let w=mode==='random'?null:boss>=4?TRUTH.boss:hand>=4?TRUTH.hand:null;(a.find(x=>x.dataset.w===w)||R(a)).click();continue}
+    if(S.phase==='accuse'){if(!conclude(boss,hand))document.querySelector('[data-a=submit]')?.click();continue}
     const ans=q('[data-a=ans]');
-    if(ans.length){const g=ans.find(x=>x.dataset.k==='g'),pr=ans.find(x=>x.dataset.k==='p');let c;
-      if(mode==='smart'||mode==='hint'){const w=key(document.querySelector('.talk img').alt),st=CASE.T[w][S.talk[w]]||{},gf=st.g?st.g[2]:{},pf=st.p?st.p[2]:{};
+    if(ans.length){const g=ans.find(x=>x.dataset.k==='g'),pr=ans.find(x=>x.dataset.k==='p')||ans.find(x=>x.dataset.k==='h'),mm=ans.find(x=>x.dataset.k==='m'),lb=q('[data-a=lie]')[0];let c;
+      const w=key(document.querySelector('.talk img').alt),st=CASE.T[w][S.talk[w]]||{};
+      if(lb){const right=[].concat(st.lie.clue).find(x=>S.clues.includes(x));
+        if((mode!=='random'&&mode!=='naive'&&right)||(mode==='random'&&Math.random()<.25)){const n0=__game.S.broke.length;lb.click();const o=q('[data-a=lieopt]');
+          (o.find(x=>mode!=='random'&&x.dataset.c===right)||R(o)).click();use.lie++;if(__game.S.broke.length>n0)use.broke++;use.talk++;continue}}
+      if(mm&&mode!=='random'&&mode!=='naive'){mm.click();use.memo++;use.talk++;continue}
+      if(mode==='smart'||mode==='hint'){const gf=st.g?st.g[2]:{},pf=st.p?st.p[2]:{};
         const dodge=g&&g.textContent.includes('อาจโดนเลี่ยง');
         c=pr&&(dodge||(!gf.clue&&gf.stay&&pf.clue))?pr:(g||pr)}
       else c=(g&&(!pr||Math.random()<(mode==='naive'?.7:.5)))?g:pr;
+      if(!c)c=R(ans);
       c.click();use.talk++;continue}
     // choose action
     const go=(tab,sel)=>{document.querySelector(`[data-tab=${tab}]`).click();return q(sel)};
-    if(mode==='random'&&S.day>=4&&Math.random()<.03){R(go('file','[data-a=acc]')).click();continue}
+    if(mode==='random'&&S.day>=4&&Math.random()<.03){if(conclude(boss,hand))continue}
+    // อำนาจเจ้าของหอ: random สุ่มเปิดแผ่นแล้วเลือกสักอย่าง smart ค้นห้องบ้างเมื่อไม่มีใครเห็น
+    if(mode==='random'&&Math.random()<.06){const sb=R(go('dorm','[data-a=sheet]'));if(sb){sb.click();const o=q('#sheet [data-a=snoop],#sheet [data-a=threat],#sheet [data-a=camok]');
+      if(o.length){const x=R(o);use[x.dataset.a==='camok'?'cam':x.dataset.a]++;x.click();continue}q('#sheet [data-a=close]')[0]?.click()}}
+    if(mode==='smart'&&S.slot===0&&S.heat<30&&Math.random()<.12){const sb=go('dorm','[data-a=sheet][data-s=snoop]')[0];if(sb){sb.click();const o=q('#sheet [data-a=snoop]');if(o.length){R(o).click();use.snoop++;continue}q('#sheet [data-a=close]')[0]?.click()}}
     let done=false;
     if(mode==='hint'){const hb=go('people','[data-a=hint]')[0];if(hb&&S.money>=900&&S.day%2){hb.click();use.hint++;continue}
       const t=S.flags.hintTo;if(t&&S.day-S.flags.hintDay<=1){const ib=go('dorm',`[data-a=ins][data-id=${t}]`)[0];if(ib){ib.click();use.ins++;continue}
@@ -55,12 +74,12 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     if(c.dataset.a==='talk'){document.querySelector('[data-tab=people]').click();q(`[data-a=talk][data-w=${c.dataset.w}]`)[0].click()}
     else{document.querySelector('[data-tab=dorm]').click();const x=c.dataset.a==='ins'?q(`[data-a=ins][data-id=${c.dataset.id}]`)[0]:q(`[data-a=mg][data-k=${c.dataset.k}]`)[0];x.click();use[c.dataset.a==='ins'?'ins':c.dataset.k]++}
    }
-   S=__game.S;out.push({end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice()});
+   S=__game.S;out.push({end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),sub:S.sub?S.sub.n:-1});
   }
-  return out},{mode,N,TRUTH});
+  return out},{mode,N,TRUTH,TF,NOMEM:!!process.env.NOMEM});
  const avg=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(1);const ends={};res.forEach(r=>ends[r.end]=(ends[r.end]||0)+1);
  console.log(mode,JSON.stringify(ends));
- console.log('  avg',['day','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal','hint'].map(k=>k+'='+avg(k)).join(' '));
+ console.log('  avg',['day','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal','hint','lie','broke','memo','snoop','threat','cam','sub'].map(k=>k+'='+avg(k)).join(' '));
  if(process.env.CLUES){const f={};res.forEach(r=>r.cl.forEach(c=>f[c]=(f[c]||0)+1));console.log('  clue %',Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([c,v])=>c+':'+Math.round(v*100/res.length)).join(' '))}
  console.log('  money<0:',res.filter(r=>r.money<0).length,'trust<25 ever:',res.filter(r=>r.minT<25).length);
 }

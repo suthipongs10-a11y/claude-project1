@@ -3,7 +3,9 @@
 // 2) ดูดวงต้องหักเงินตามราคา ใช้หนึ่งช่วงเวลา ได้วันละครั้ง และต้องชี้ไปที่คนหรือสถานที่ที่ยังให้หลักฐานใหม่ได้เสมอ
 const OLD={
  "s1": {"v": 2, "day": 1, "slot": 3, "money": 1600, "trust": 52, "cond": 46, "heat": 0, "clues": ["safe", "cctv"], "talk": {"mint": 0, "ton": 0, "sri": 0, "keng": 0, "chom": 0, "wit": 0, "hong": 0, "phum": 0, "aoy": 0, "prae": 0}, "place": {"office": 1, "cctv": 1}, "flags": {}, "tab": "dorm", "phase": "node", "last": {"title": "ทำกับข้าวเลี้ยงผู้เช่า", "text": "คุณยืมครัวป้าศรีทำแกงหม้อใหญ่ ตั้งโต๊ะที่ลานหอ คนที่ไม่เคยคุยกันได้นั่งกินข้าวด้วยกัน และมีคนเริ่มเรียกชื่อคุณ", "delta": "เงิน -400 · ความไว้ใจ +8"}, "end": null, "node": "n1", "after": "sleep", "scene": "corr", "seen": 0}, "s2": {"v": 2, "day": 1, "slot": 3, "money": 2100, "trust": 58, "cond": 50, "heat": 0, "clues": ["phone", "drive"], "talk": {"kru": 0, "noon": 0, "boon": 0, "thana": 0, "tee": 0, "sri": 0, "chom": 0, "ton": 0, "phum": 0, "aoy": 0, "prae": 0}, "place": {"r303": 1, "rentbox": 1}, "flags": {}, "tab": "dorm", "phase": "node", "last": {"title": "ทำกับข้าวเลี้ยงผู้เช่า", "text": "คุณยืมครัวป้าศรีทำแกงหม้อใหญ่ ตั้งโต๊ะที่ลานหอ คนที่ไม่เคยคุยกันได้นั่งกินข้าวด้วยกัน และมีคนเริ่มเรียกชื่อคุณ", "delta": "เงิน -400 · ความไว้ใจ +8"}, "end": null, "node": "n1", "after": "sleep", "scene": "stair", "seen": 0}};
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();
+// 3) เซฟจริงจากก่อนเพิ่มแบบฟอร์มสรุปคดี จับโกหก อำนาจเจ้าของหอ และความจำ (tests/old_saves.json ช่วงเล่น ฉากเหตุการณ์ คืนชี้ตัว) ต้องเล่นต่อจนจบได้
+const {INPAGE}=require('./lib'),PRE=require('./old_saves.json');
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0;const fail=m=>{bad++;console.log('FAIL',m)};
 const URL='file://'+process.cwd()+'/index.html',G=+process.argv[2]||20;
 const q=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled).length,s);
@@ -32,6 +34,22 @@ for(const id of ['s1','s2']){
   if(errs.length>before)fail(id+' '+name+' page errors '+errs.slice(before));
   console.log(`ok   ${id} old save (${name}) โหลดได้ เล่นต่อถึงวันที่ ${st.day} phase ${st.ph} talk.mor=${st.talk.mor}`);
  }
+ // ---------- เซฟก่อนเพิ่มแบบฟอร์มสรุปคดี: เล่นต่อจนจบ ----------
+ for(const [ph,save] of Object.entries(PRE[id])){
+  await p.goto(URL);await p.evaluate(([id,save])=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);localStorage.setItem(id==='s1'?'dormcase2':'dormcase_s2',save)},[id,JSON.stringify(save)]);
+  await p.reload();const before=errs.length;
+  const r=await p.evaluate(()=>{const R=a=>a[Math.random()*a.length|0],qa=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled),S=()=>__game.S;const ph0=S().phase,c0=S().clues.length;
+   for(let i=0;i<400&&S().phase!=='end';i++){const s=S();
+    if(s.phase==='node'){R(qa('[data-a=pick]')).click();continue}if(s.phase==='dusk'){qa('[data-a=dusk]')[0].click();continue}if(s.phase==='sleep'){qa('[data-a=sleep]')[0].click();continue}
+    if(s.phase==='accuse'||(s.day>=6&&Math.random()<.2)){__fill({doer:R(__opts('doer')),boss:R(__opts('boss'))});if(__submit())continue}
+    if(qa('[data-a=ans]').length){R(qa('[data-a=ans]')).click();continue}
+    document.querySelector('[data-tab=dorm]').click();const m=qa('[data-a=mg],[data-a=ins]');document.querySelector('[data-tab=people]').click();const t=qa('[data-a=talk]');const c=R([...m,...t]);
+    if(c.dataset.a==='talk')c.click();else{document.querySelector('[data-tab=dorm]').click();qa(c.dataset.a==='ins'?`[data-a=ins][data-id=${c.dataset.id}]`:`[data-a=mg][data-k=${c.dataset.k}]`)[0].click()}}
+   return {ph0,c0,end:S().end&&S().end.id,slots:document.querySelectorAll('.slots .sl').length,sub:!!S().sub}});
+  if(!r.end)fail(id+' pre-form save ('+ph+') never ended');if(errs.length>before)fail(id+' pre-form save ('+ph+') errors '+errs.slice(before));
+  if(r.end&&r.end!=='empty'&&!(r.sub&&r.slots===4)&&r.end!=='led')fail(id+' pre-form save ('+ph+') ended without slot marks '+JSON.stringify(r));
+  console.log(`ok   ${id} เซฟก่อนแบบฟอร์ม (${ph}, หลักฐาน ${r.c0}) เล่นต่อจนจบ: ${r.end} ช่องสรุป ${r.slots}`);
+ }
  // ---------- ดูดวง ----------
  await p.goto(URL);await p.evaluate(id=>{localStorage.clear();localStorage.setItem('dormcase_cur',id)},id);await p.reload();
  const res=await p.evaluate(async G=>{
@@ -51,7 +69,7 @@ for(const id of ['s1','s2']){
     if(s.phase==='node'){R(qa('[data-a=pick]')).click();continue}
     if(s.phase==='dusk'){qa('[data-a=dusk]')[0].click();continue}
     if(s.phase==='sleep'){qa('[data-a=sleep]')[0].click();continue}
-    if(s.phase==='accuse'){go('file');R(qa('[data-a=acc]')).click();continue}
+    if(s.phase==='accuse'){const f={};for(const k of ['doer','method','motive','boss'])f[k]=R(__opts(k));__fill(f);__submit();continue}
     if(qa('[data-a=ans]').length){R(qa('[data-a=ans]')).click();continue}
     go('people');const hb=document.querySelector('[data-a=hint]');
     if(hb&&!hb.disabled&&Math.random()<.7){

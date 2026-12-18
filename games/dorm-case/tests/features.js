@@ -1,0 +1,135 @@
+// node tests/features.js [โฟลเดอร์ภาพ]  ทดสอบฟีเจอร์ใหม่ทั้งสองซีซัน
+// (a) ทบทวนกับป้า (b) จับโกหกทุกข้อ และทุกหลักฐานยังมีทางได้มาโดยไม่ต้องจับโกหก (c) อำนาจเจ้าของหอ
+// (d) ความจำข้ามรอบ (e) ความสำเร็จได้ครั้งเดียว (f) ภาพสรุปไปแชร์ 1080x1350 ไม่ว่างและไม่มีชื่อคนร้าย
+const {INPAGE,TRUE}=require('./lib');
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:1});await p.addInitScript(INPAGE);
+const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0,good=0;const SP=process.argv[2];
+const ok=(c,m)=>{if(c)good++;else{bad++;console.log('FAIL',m)}};
+const URL='file://'+process.cwd()+'/index.html';
+const boot=async(id,keep)=>{await p.goto(URL);await p.evaluate(([id,keep])=>{if(!keep)localStorage.clear();localStorage.setItem('dormcase_cur',id)},[id,keep]);await p.reload();
+  await p.evaluate(()=>{document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click()})};
+// ตั้งสถานะในเกมโดยตรงแล้วให้วาดใหม่ผ่านการกดแท็บ
+const set=(o,tab)=>p.evaluate(([o,tab])=>{const S=__game.S;for(const k in o)S[k]=o[k];document.querySelector(`[data-tab=${tab||'dorm'}]`).click()},[o,tab]);
+const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__game.S)));
+for(const id of ['s1','s2']){
+ console.log('== '+id);
+ // ---------- (a) ทบทวนกับป้า ----------
+ await boot(id);
+ const all=await p.evaluate(()=>Object.keys(CASE.C));
+ await set({day:3,slot:0,phase:'play',clues:all},'file');
+ ok(await p.locator('[data-a=review]').isDisabled(),id+' review should be locked before day 4');
+ await set({day:4,slot:0,phase:'play',clues:all},'file');
+ const T=TRUE[id],two={doer:T.doer,method:'?',motive:'?',boss:T.boss};
+ await p.evaluate(f=>__fill(f),two);
+ await p.reload();await p.click('[data-tab=file]');
+ ok((await S()).concl.boss===T.boss,id+' draft not kept after reload');
+ await p.click('[data-a=review]');let s=await S();
+ ok(s.last.text.includes('ถูก 2 จาก 4'),id+' review count wrong: '+s.last.text);ok(s.slot===1,id+' review did not use a slot');
+ await p.click('[data-tab=file]');ok(await p.locator('[data-a=review]').isDisabled(),id+' review allowed twice in a day');
+ await p.evaluate(f=>__fill(f),T);ok(await p.evaluate(()=>__game.score().n)===4,id+' full draft not 4');
+ await set({day:5,slot:0},'file');await p.click('[data-a=review]');s=await S();ok(s.last.text.includes('ถูก 4 จาก 4'),id+' second-day review wrong: '+s.last.text);
+ console.log('ok   (a) ทบทวนกับป้า: ถูก 2 จาก 4 → ถูก 4 จาก 4 · วันละครั้ง · ร่างอยู่หลังโหลดใหม่');
+ // ---------- (b) จับโกหก ----------
+ const lies=await p.evaluate(()=>__game.lies().map(l=>({w:l.w,i:l.i,id:l.id,clue:[].concat(l.L.clue),got:[].concat(l.L.ok[1].clue||[]),next:l.L.ok[2]})));
+ for(const L of lies){
+  const prep=async()=>{await boot(id);await p.evaluate(L=>{const S=__game.S,P=CASE.P[L.w];const keep=Object.keys(CASE.C).filter(c=>!L.got.includes(c));
+    S.clues=keep;S.trust=60;S.heat=0;S.day=5;S.phase='play';S.talk[L.w]=L.i;S.flags={hong:1};
+    S.slot=[0,1,2].find(x=>!P.avail||P.avail({...S,slot:x}));document.querySelector('[data-tab=people]').click();document.querySelector(`[data-a=talk][data-w=${L.w}]`).click()},L)};
+  await prep();let st=await S();
+  const lb=p.locator('[data-a=lie]');ok(await lb.count()===1,id+' lie button missing for '+L.id);if(!await lb.count())continue;
+  const wrong=await p.evaluate(L=>__game.S.clues.find(c=>!L.clue.includes(c)),L);
+  await lb.click();await p.click(`[data-a=lieopt][data-c=${wrong}]`);let s1=await S();
+  ok(!s1.broke.includes(L.id)&&s1.talk[L.w]===L.i&&s1.slot===st.slot+1,id+' wrong clue broke '+L.id);
+  await prep();st=await S();await p.click('[data-a=lie]');await p.click(`[data-a=lieopt][data-c=${L.clue[0]}]`);s1=await S();
+  ok(s1.broke.includes(L.id),id+' right clue did not break '+L.id);ok(L.got.every(c=>s1.clues.includes(c)),id+' lie '+L.id+' gave no clue');
+  ok(s1.talk[L.w]>=(typeof L.next==='number'?L.next:L.i+1),id+' lie '+L.id+' did not advance');ok(s1.heat<=st.heat+6*L.got.length,id+' lie cost heat');
+  await set({slot:0,phase:'play'},'file');ok(await p.locator('.clue.lie').count()===1,id+' broken lie not shown in file');
+ }
+ // ทุกหลักฐานต้องมีทางได้มาโดยไม่ต้องจับโกหก (คำถาม กดดัน สถานที่ ฉากเหตุการณ์ กล้อง)
+ const reach=await p.evaluate(()=>{const K=CASE,src=new Set(),add=c=>[].concat(c||[]).forEach(x=>src.add(x));
+  Object.values(K.T).forEach(a=>a.forEach(st=>{st.g&&add(st.g[2]&&st.g[2].clue);st.p&&add(st.p[2]&&st.p[2].clue)}));
+  K.PLACES.forEach(pl=>pl.steps.forEach(st=>add((Array.isArray(st)?st:st.r)[0])));(K.cam||[]).forEach(x=>add(x.clue));
+  const all=Object.keys(K.C);
+  for(const trust of [0,100])for(const heat of [0,80])for(const cl of [[],all])for(const flags of [{},{stash:'safe',morSmash:0,riderSour:1,parcel:1}]){
+   const S={day:5,slot:1,trust,heat,money:5000,cond:50,clues:cl,flags,talk:{},place:{}};
+   Object.keys(K.N).forEach(n=>{let o;try{o=K.N[n](S)}catch(e){return}(o.choices||[]).forEach(c=>{try{const r=typeof c.r==='function'?c.r(S):c.r;add(r[1]&&r[1].clue)}catch(e){}})})}
+  return all.filter(c=>!src.has(c))});
+ ok(!reach.length,id+' clues with no non-lie route: '+reach.join(','));
+ console.log(`ok   (b) จับโกหก ${lies.length} ข้อ: หลักฐานผิดไม่หักล้าง หลักฐานถูกหักล้างและได้หลักฐาน · หลักฐานที่ไม่มีทางอื่น: ${reach.length}`);
+ // ---------- (c) อำนาจเจ้าของหอ ----------
+ const sn=await p.evaluate(()=>Object.keys(CASE.snoop)[0]);const first=await p.evaluate(w=>[].concat(CASE.snoop[w][0]).map(x=>x.c||x)[0],sn);
+ for(const [name,slot,heat,caught] of [['quiet',0,0,false],['evening',2,0,true],['watched',0,30,true]]){
+  await boot(id);await set({day:2,slot,heat,trust:50,phase:'play',clues:[]});
+  await p.click('[data-a=sheet][data-s=snoop]');const risk=await p.locator('#sheet .risk').textContent();
+  ok(caught===risk.includes('ตอนนี้จะถูกจับได้'),id+' snoop risk text wrong '+name+': '+risk);
+  await p.click(`[data-a=snoop][data-w=${sn}]`);const s2=await S();
+  if(caught)ok(!s2.clues.includes(first)&&s2.trust===38&&s2.heat===heat+6&&s2.pw.caught===1,id+' snoop caught branch '+name+' '+JSON.stringify([s2.trust,s2.heat,s2.clues]));
+  else ok(s2.clues.includes(first)&&s2.trust===47&&s2.pw.snoop===1,id+' snoop quiet branch '+JSON.stringify([s2.trust,s2.clues]));
+ }
+ // ขู่ไม่ต่อสัญญา: หาผู้เช่าที่บังคับได้ตอนนี้
+ await boot(id);await set({day:2,slot:1,heat:0,trust:30,phase:'play'});
+ // เลื่อนผู้เช่าคนแรกที่มีคำถามดีที่ให้หลักฐานโดยไม่ติดเงื่อนไข ไปไว้ที่ขั้นนั้น
+ await p.evaluate(()=>{for(const w in CASE.P){const P=CASE.P[w];if(P.kind!=='s'||P.outsider||(P.avail&&!P.avail(__game.S)))continue;const i=CASE.T[w].findIndex(st=>st.g&&st.g[2]&&st.g[2].clue&&!st.need);if(i>=0){__game.S.talk[w]=i;break}}});
+ await p.click('[data-a=sheet][data-s=threat]');const tw=await p.evaluate(()=>{const b=document.querySelector('#sheet [data-a=threat]:not([disabled])');return b&&b.dataset.w});
+ ok(!!tw,id+' no tenant can be threatened at start');
+ if(tw){const before=await S();await p.click(`[data-a=threat][data-w=${tw}]`);const s3=await S();const gc=await p.evaluate(([w,i])=>[].concat(CASE.T[w][i].g[2].clue),[tw,before.talk[tw]]);
+  ok(gc.every(c=>s3.clues.includes(c)),id+' threat gave no clue');ok(s3.trust<=before.trust-10,id+' threat trust '+before.trust+'->'+s3.trust);ok(s3.pw.threat[tw]===1,id+' threat not recorded');
+  await set({slot:1,trust:60},'people');await p.click(`[data-a=talk][data-w=${tw}]`).catch(()=>{});
+  if(await p.locator('[data-a=ans][data-k=g]').count())ok(await p.locator('[data-a=ans][data-k=g]').isDisabled(),id+' threatened tenant still talks gently');
+  ok(await p.locator('[data-a=ans][data-k=p],[data-a=ans][data-k=h]').count()>0,id+' threatened tenant has no pressure option');
+  console.log(`ok   (c) ขู่ ${tw}: ได้ ${gc} ความไว้ใจ ${before.trust}→${s3.trust} คุยดีไม่ได้แล้ว`)}
+ // กล้อง: หักเงิน ลดความไว้ใจ เปิดภาพตอนเช้า และลดค่าถูกจับตาจากเหตุการณ์กลางดึก
+ await boot(id);await set({day:2,slot:2,heat:0,trust:50,money:3000,phase:'play',clues:[]});
+ await p.click('[data-a=sheet][data-s=cam]');await p.click('[data-a=camok]');let c1=await S();
+ ok(c1.money===1500&&c1.trust===45&&c1.pw.cam===2,id+' cam cost '+JSON.stringify([c1.money,c1.trust,c1.pw.cam]));
+ const camEntry=await p.evaluate(()=>CASE.cam.find(x=>x.day===2));
+ await p.click('[data-a=dusk]');const nightHeat=await p.evaluate(()=>{const n=CASE.N[CASE.night[2]](__game.S);let best=-1,bi=0;n.choices.forEach((c,i)=>{if(c.off&&c.off(__game.S))return;const r=typeof c.r==='function'?c.r(__game.S):c.r;const h=(r[1]||{}).heat||0;if(h>best){best=h;bi=i}});return {bi,best}});
+ const h0=(await S()).heat;await p.click(`[data-a=pick][data-i="${nightHeat.bi}"]`);const h1=(await S()).heat;
+ if(nightHeat.best>0)ok(h1-h0===Math.max(0,nightHeat.best-2)||h1-h0===Math.max(0,nightHeat.best-2)+6,id+' cam did not lower night heat '+nightHeat.best+' -> '+(h1-h0));
+ while((await S()).phase==='node')await p.locator('[data-a=pick]:not([disabled])').first().click();
+ await p.click('[data-a=sleep]');const camTxt=await p.locator('.cam').count()?await p.locator('.cam').first().textContent():'';
+ ok(camTxt.includes(camEntry.text.slice(0,12)),id+' cam reveal not shown');if(camEntry.clue)ok((await S()).clues.includes(camEntry.clue),id+' cam clue not given');
+ if(SP&&id==='s1')await p.screenshot({path:SP+'/cam_morning.png'});
+ console.log(`ok   (c) ค้นห้อง ${sn}: ไม่มีใครเห็น/ค่ำ/ถูกจับตา 30 · กล้อง: −1,500 ไว้ใจ −5 กลางดึก ${nightHeat.best}→${h1-h0} ภาพเช้าวันที่ 3 ${camEntry.clue||'ไม่มีหลักฐาน'}`);
+ // บทส่งท้ายบอกวิธีดูแลหอ
+ await set({pw:{snoop:1,caught:0,threat:{},cam:0},day:7,slot:3,phase:'accuse',clues:[]},'file');await p.evaluate(()=>{__fill({doer:CASE.suspects.find(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand),boss:'none'});__submit()});
+ const endTxt=await p.locator('.card').first().textContent(),rule=await p.evaluate(()=>CASE.ruled.snoop);ok(endTxt.includes(rule.trim().slice(0,20)),id+' epilogue lacks snoop line');
+ // ---------- (d) ความจำข้ามรอบ ----------
+ await boot(id);const memo=await p.evaluate(()=>{for(const w in CASE.T){const i=CASE.T[w].findIndex(st=>st.memo&&!st.need&&!st.cond);if(i>=0)return {w,i,clue:CASE.T[w][i].memo.clue,next:CASE.T[w][i].memo.r[2]}}});
+ const openMemo=async()=>{await set({day:2,slot:1,trust:60,phase:'play',clues:[]});await p.evaluate(m=>{const S=__game.S;S.talk[m.w]=m.i;document.querySelector('[data-tab=people]').click();document.querySelector(`[data-a=talk][data-w=${m.w}]`).click()},memo)};
+ await openMemo();ok(await p.locator('[data-a=ans][data-k=m]').count()===0,id+' memo visible on first run');
+ await set({day:7,slot:3,phase:'accuse',clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');await p.evaluate(()=>{__fill({doer:CASE.suspects.find(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand),boss:'none'});__submit()});
+ const M=await p.evaluate(()=>__game.mem());ok(M.clues.includes(memo.clue)&&M.runs===1,id+' memory not stored');
+ await p.click('[data-a=restart]');ok(await p.locator('.deja').count()===1,id+' intro lacks deja line');await p.click('[data-a=start]');
+ await p.click('[data-tab=file]');ok(await p.locator('.clue.mem').count()>0,id+' file lacks remembered rows');
+ ok(await p.evaluate(()=>CASE.cnt(__game.S,'boss')+__game.S.clues.length)===0,id+' remembered clues counted as evidence');
+ await openMemo();const mb=p.locator('[data-a=ans][data-k=m]');ok(await mb.count()===1,id+' memo missing on second run ('+memo.w+')');
+ if(await mb.count()){await mb.click();const s4=await S();ok(s4.clues.includes(memo.clue),id+' memo gave no clue');ok(s4.talk[memo.w]>=(typeof memo.next==='number'?memo.next:memo.i+1),id+' memo did not jump');}
+ await p.evaluate(()=>document.querySelector('[data-tab=people]').click());await p.evaluate(()=>{});
+ await p.goto(URL);await p.evaluate(()=>{});await p.evaluate(()=>{document.querySelector('[data-a=menu]')?.click()});
+ if(!await p.locator('[data-a=forget]').count()){await p.evaluate(id=>{const S=__game.S;S.phase='intro';document.querySelector('[data-tab=dorm]').click()},id);await p.evaluate(()=>document.querySelector('[data-a=menu]')?.click())}
+ ok(await p.locator(`[data-a=forget][data-id=${id}]`).count()===1,id+' forget button missing');await p.click(`[data-a=forget][data-id=${id}]`);
+ ok(await p.evaluate(id=>!localStorage.getItem(CASES[id].save+'_mem'),id),id+' memory not cleared');
+ await p.click(`[data-a=season][data-id=${id}]`);await p.evaluate(()=>{document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click()});
+ await openMemo();ok(await p.locator('[data-a=ans][data-k=m]').count()===0,id+' memo still visible after clearing');
+ console.log(`ok   (d) ความจำ: ลางสังหรณ์ที่ ${memo.w} โผล่รอบสอง ได้ ${memo.clue} ล้างความจำแล้วหายไป`);
+ // ---------- (e) ความสำเร็จ ----------
+ await boot(id);await p.evaluate(()=>localStorage.removeItem('dormcase_ach'));
+ const win=async()=>{await boot(id,true);await set({day:6,slot:1,trust:70,heat:0,phase:'play',clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
+   await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click()};
+ await win();const a1=await p.evaluate(()=>__game.achAll());ok(a1.clean&&a1.early&&a1.cards,id+' achievements not earned '+JSON.stringify(a1));
+ await p.waitForTimeout(200);ok((await p.locator('#achtoast').getAttribute('class')).includes('on'),id+' no toast');
+ await p.waitForTimeout(3200*Object.keys(a1).length);
+ await p.evaluate(()=>{document.getElementById('achtoast').textContent=''});await win();const a2=await p.evaluate(()=>__game.achAll());
+ await p.waitForTimeout(300);ok(JSON.stringify(a1)===JSON.stringify(a2)&&(await p.locator('#achtoast').textContent())==='',id+' achievement fired twice');
+ console.log('ok   (e) ความสำเร็จรอบแรก',Object.keys(a1).join(','),'· รอบสองไม่ซ้ำ');
+ // ---------- (f) ภาพสรุปไปแชร์ ----------
+ const card=await p.evaluate(async()=>{const {cv,drawn}=await __game.shareCard(),g=cv.getContext('2d'),d=g.getImageData(0,0,cv.width,cv.height).data;let lit=0;const cols=new Set();
+   for(let i=0;i<d.length;i+=4*97){const k=d[i]<<16|d[i+1]<<8|d[i+2];cols.add(k);if(k!==0x0e1a22)lit++}
+   const T=CASE.truth,names=[T.boss,T.hand].map(w=>CASE.P[w].name);
+   return {w:cv.width,h:cv.height,lit,samples:Math.floor(d.length/4/97),cols:cols.size,bad:drawn.filter(t=>names.some(n=>t.includes(n))),drawn,png:cv.toDataURL('image/png')}});
+ ok(card.w===1080&&card.h===1350,id+' card size');ok(card.lit/card.samples>.25&&card.cols>8,id+' card looks blank '+card.lit+'/'+card.samples);ok(!card.bad.length,id+' card names culprit: '+card.bad);
+ if(SP)require('fs').writeFileSync(`${SP}/share_${id}.png`,Buffer.from(card.png.split(',')[1],'base64'));
+ console.log(`ok   (f) ภาพแชร์ ${card.w}x${card.h} พิกเซลที่ไม่ใช่พื้น ${Math.round(card.lit*100/card.samples)}% สี ${card.cols} ข้อความ ${card.drawn.length} บรรทัด ไม่มีชื่อคนร้าย`);
+}
+console.log('errors',errs.slice(0,5),'pass',good,'fail',bad);await b.close();process.exit(bad||errs.length?1:0)})()
