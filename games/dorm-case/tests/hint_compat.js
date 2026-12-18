@@ -22,6 +22,7 @@ for(const id of ['s1','s2']){
     if(S.ph==='node')await p.locator('[data-a=pick]:not([disabled])').first().click();
     else if(S.ph==='sleep')await p.locator('[data-a=sleep]').click();
     else if(S.ph==='dusk')await p.locator('[data-a=dusk]').click();
+    else if(S.ph==='chat')await p.evaluate(()=>__chat());
     else if(S.ph==='play'){await p.click('[data-tab=people]');
       const w=await p.evaluate(()=>['mor','rider','lock','junk'].find(w=>{const b=document.querySelector(`[data-a=talk][data-w=${w}]`);return b&&!b.disabled}));
       if(w){await p.click(`[data-a=talk][data-w=${w}]`);await p.locator('[data-a=ans]').first().click()}
@@ -40,7 +41,7 @@ for(const id of ['s1','s2']){
   await p.reload();const before=errs.length;
   const r=await p.evaluate(()=>{const R=a=>a[Math.random()*a.length|0],qa=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled),S=()=>__game.S;const ph0=S().phase,c0=S().clues.length;
    for(let i=0;i<400&&S().phase!=='end';i++){const s=S();
-    if(s.phase==='node'){R(qa('[data-a=pick]')).click();continue}if(s.phase==='dusk'){qa('[data-a=dusk]')[0].click();continue}if(s.phase==='sleep'){qa('[data-a=sleep]')[0].click();continue}
+    if(s.phase==='node'){R(qa('[data-a=pick]')).click();continue}if(s.phase==='dusk'){qa('[data-a=dusk]')[0].click();continue}if(s.phase==='chat'){__chat(R(['mediate','fine','ignore','stir']));continue}if(s.phase==='sleep'){qa('[data-a=sleep]')[0].click();continue}
     if(s.phase==='accuse'||(s.day>=6&&Math.random()<.2)){__fill({doer:R(__opts('doer')),boss:R(__opts('boss'))});if(__submit())continue}
     if(qa('[data-a=ans]').length){R(qa('[data-a=ans]')).click();continue}
     document.querySelector('[data-tab=dorm]').click();const m=qa('[data-a=mg],[data-a=ins]');document.querySelector('[data-tab=people]').click();const t=qa('[data-a=talk]');const c=R([...m,...t]);
@@ -67,7 +68,7 @@ for(const id of ['s1','s2']){
    document.querySelector('[data-a=start]')?.click();
    for(let steps=0;steps<500&&S().phase!=='end';steps++){const s=S();
     if(s.phase==='node'){R(qa('[data-a=pick]')).click();continue}
-    if(s.phase==='dusk'){qa('[data-a=dusk]')[0].click();continue}
+    if(s.phase==='dusk'){qa('[data-a=dusk]')[0].click();continue}if(s.phase==='chat'){__chat(R(['mediate','fine','ignore','stir']));continue}
     if(s.phase==='sleep'){qa('[data-a=sleep]')[0].click();continue}
     if(s.phase==='accuse'){const f={};for(const k of ['doer','method','motive','boss'])f[k]=R(__opts(k));__fill(f);__submit();continue}
     if(qa('[data-a=ans]').length){R(qa('[data-a=ans]')).click();continue}

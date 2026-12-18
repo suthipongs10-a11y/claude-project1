@@ -1,14 +1,16 @@
-// node tests/route_s1.js [โฟลเดอร์ภาพ]  เส้นทางที่ผู้เล่นตามเบาะแสจนถึงตอนจบดีที่สุดของซีซัน 1 แล้วยื่นสรุปคดีที่ถูกครบสี่ช่อง
+// node tests/route_s1.js [โฟลเดอร์ภาพ]  เปิดด้วย ?norand=1&seed=1 (ไม่มีบิลหรือแขกสุ่ม แชตกลุ่มเหมือนเดิมทุกครั้ง)
+//  เส้นทางที่ผู้เล่นตามเบาะแสจนถึงตอนจบดีที่สุดของซีซัน 1 แล้วยื่นสรุปคดีที่ถูกครบสี่ช่อง
 const {INPAGE,TRUE}=require('./lib');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:1});await p.addInitScript(INPAGE);
 const SP=process.argv[2];const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
-await p.goto('file://'+process.cwd()+'/index.html');await p.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s1')});await p.reload();let n=0,miss=0;
+await p.goto('file://'+process.cwd()+'/index.html?norand=1&seed=1');await p.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s1')});await p.reload();let n=0,miss=0;
 const c=async t=>{const l=p.locator('button:not([disabled])',{hasText:t}).first();if(!await l.count()){miss++;console.log('MISSING',t,JSON.stringify(await p.evaluate(()=>({d:__game.S.day,s:__game.S.slot,ph:__game.S.phase,node:__game.S.node}))));return}await l.click();await p.waitForTimeout(60)};
 const shot=async()=>{if(!SP)return;await p.waitForTimeout(250);await p.screenshot({path:`${SP}/s${++n}.png`})};
 const tab=async t=>{await p.click(`[data-tab=${t}]`);await p.waitForTimeout(40)};
 const talk=async(w,t)=>{await tab('people');await p.locator(`[data-w=${w}]`).click();await p.waitForTimeout(60);if(n<9&&['wit','aoy','prae'].includes(w))await shot();await c(t)};
 const ins=async t=>{await tab('dorm');await c(t)};
-const night=async t=>{await c('ปิดไฟออฟฟิศ');await shot();await c(t);await c('รอให้เช้า')};
+// ไลน์กลุ่มตอนค่ำ: ตอบเรื่องร้องเรียนด้วย Q (ค่าเริ่มต้นไกล่เกลี่ย) แล้วปิดโทรศัพท์ ก่อนเหตุการณ์กลางดึก
+const night=async(t,Q)=>{await c('ปิดไฟออฟฟิศ');await shot();await p.evaluate(k=>__chat(k),Q||'mediate');await c(t);await c('รอให้เช้า')};
 await c('รับกุญแจหอ');
 await ins('ห้องสำนักงาน');await shot();await ins('เครื่องบันทึกกล้อง');await talk('ton','ถามเรื่องไลฟ์');await night('ขึ้นไปดู');
 await c('เรียกช่างด่วน');await talk('ton','ขอดูคลิป');await talk('sri','ขอคำแนะนำ');await talk('sri','ถามว่าคืนนั้น');await night('เก็บไว้เป็นหลักฐาน');

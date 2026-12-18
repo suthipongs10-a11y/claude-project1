@@ -83,7 +83,7 @@ for(const id of ['s1','s2']){
  await p.click('[data-a=sheet][data-s=cam]');await p.click('[data-a=camok]');let c1=await S();
  ok(c1.money===1500&&c1.trust===45&&c1.pw.cam===2,id+' cam cost '+JSON.stringify([c1.money,c1.trust,c1.pw.cam]));
  const camEntry=await p.evaluate(()=>CASE.cam.find(x=>x.day===2));
- await p.click('[data-a=dusk]');const nightHeat=await p.evaluate(()=>{const n=CASE.N[CASE.night[2]](__game.S);let best=-1,bi=0;n.choices.forEach((c,i)=>{if(c.off&&c.off(__game.S))return;const r=typeof c.r==='function'?c.r(__game.S):c.r;const h=(r[1]||{}).heat||0;if(h>best){best=h;bi=i}});return {bi,best}});
+ await p.click('[data-a=dusk]');await p.evaluate(()=>__chat('ignore'));const nightHeat=await p.evaluate(()=>{const n=CASE.N[CASE.night[2]](__game.S);let best=-1,bi=0;n.choices.forEach((c,i)=>{if(c.off&&c.off(__game.S))return;const r=typeof c.r==='function'?c.r(__game.S):c.r;const h=(r[1]||{}).heat||0;if(h>best){best=h;bi=i}});return {bi,best}});
  const h0=(await S()).heat;await p.click(`[data-a=pick][data-i="${nightHeat.bi}"]`);const h1=(await S()).heat;
  if(nightHeat.best>0)ok(h1-h0===Math.max(0,nightHeat.best-2)||h1-h0===Math.max(0,nightHeat.best-2)+6,id+' cam did not lower night heat '+nightHeat.best+' -> '+(h1-h0));
  while((await S()).phase==='node')await p.locator('[data-a=pick]:not([disabled])').first().click();
