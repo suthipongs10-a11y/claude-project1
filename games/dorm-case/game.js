@@ -697,7 +697,28 @@ function iabTip(){if(!IAB||LS.get('dormcase_iab',0))return '';const how=IAB==='L
   return `<div class="iab" role="note"><span>เปิดอยู่ในแอป ${IAB} เซฟและการแชร์จะทำงานดีกว่าในเบราว์เซอร์ของเครื่อง ${how}</span><button data-a="iabx">ปิด</button></div>`}
 // ---------- เลี้ยงกาแฟ: แสดงเฉพาะเมื่อ config.js ตั้ง window.DONATE={qr,note} ----------
 const DON=()=>window.DONATE&&window.DONATE.qr?window.DONATE:null;
-const donBtn=()=>DON()?`<button class="act" data-a="sheet" data-s="donate">เลี้ยงกาแฟทีมงาน<small>ค่าขนม ชา กาแฟ · เปิดคิวอาร์พร้อมเพย์</small></button>`:'';
+// w = ที่ที่กด (menu / end) ใช้นับสถิติแยกที่
+const donBtn=w=>DON()?`<button class="act" data-a="sheet" data-s="donate" data-w="${w||''}">เลี้ยงกาแฟทีมงาน<small>ค่าขนม ชา กาแฟ · เปิดคิวอาร์พร้อมเพย์</small></button>`:'';
+const stat=(e,d)=>{try{window.dcStat&&window.dcStat(e,d)}catch(x){}};// stats.js ส่งเฉพาะบนลิงก์จริง
+// หน้าตอนจบ: การ์ดตอนต่อไป (ตอนสุดท้ายที่มีอยู่: บอกว่ามีตอนต่อไปกำลังเขียน)
+function nextCard(id,good){if(!id)return `<div class="card nextc"><span class="stampmark">ตอนต่อไป</span><h2>ตอนต่อไปกำลังเขียนอยู่</h2><p>คดีของหอจันทร์แรมยังไม่จบ ทีมงานกำลังเขียนตอนต่อไปทีละตอน${DON()?' ค่ากาแฟที่เลี้ยงทีมงานคือเวลาที่ใช้เขียนตอนเหล่านั้น':''} ระหว่างรอ ลองเก็บตอนจบที่ยังไม่เจอในสมุดคดีได้</p></div>`;
+  const c=CASES[id],note=!good&&!c.standalone?'เรื่องต่อจากตอนนี้ เล่นต่อได้เลย หรือกลับมาปิดคดีนี้ให้ดีกว่าเดิมก่อนก็ได้':'';
+  return `<div class="card nextc"><span class="stampmark">ตอนต่อไป</span><p class="delta">${c.season}</p><h2>${c.title}</h2><p>${c.blurb}</p>${note?`<p class="delta">${note}</p>`:''}</div>
+  <div class="btns" style="margin-bottom:12px"><button class="act primary big" data-a="season" data-id="${id}" data-next="1">เล่น${c.season}<small>${c.title} · เปิดแฟ้มตอนต่อไป</small></button></div>`}
+// บรรทัดก่อนปุ่มเลี้ยงกาแฟบนหน้าตอนจบ
+const donLine=(good,last)=>last?'ถ้าอยากให้ตอนต่อไปมาเร็วขึ้น เลี้ยงกาแฟทีมงานได้ตรงนี้':good?'ถ้าคดีนี้ทำให้คุณลุ้นจนจบ เลี้ยงกาแฟทีมงานสักแก้วได้ ทุกแก้วกลายเป็นคดีตอนต่อไป':'ชอบหอจันทร์แรมไหม ถ้าชอบ เลี้ยงกาแฟทีมงานได้ตามสะดวก ทุกแก้วกลายเป็นคดีตอนต่อไป';
+// หน้าแรกของตอนที่ยังไม่เริ่ม: ภาพฉากอยู่บนสุด ตามด้วยประโยคเปิดคดีและปุ่มเริ่มปุ่มเดียว เรื่องเต็มและปุ่มรองอยู่ใต้ปุ่ม
+function introHtml(){const I=K.intro||[];
+  return `<div class="card hook"><span class="stampmark">${K.season}</span><h2>${I[0]||K.title}</h2><p>${K.blurb||''}</p></div>`+
+   `<div class="btns"><button class="act primary big" data-a="start">${K.startLabel}<small>เริ่มคดี · เซฟให้อัตโนมัติ เล่นต่อทีหลังได้</small></button></div>`+
+   iabTip()+`<div class="card" style="margin-top:12px"><span class="stampmark">ลับ</span><h2>เรื่องก่อนวันแรก</h2>${I.slice(1).map(p=>`<p>${p}</p>`).join('')}${mem().clues.length?`<p class="deja">${K.deja||'คุณรู้สึกเหมือนเคยยืนอยู่ตรงนี้มาก่อน บางประตูคุณจำได้ว่าต้องเคาะ บางคำคุณจำได้ว่าต้องถาม'}</p>`:''}</div>`+
+   (ORDER.length>1?`<div class="btns"><button class="act" data-a="menu">เลือกตอน<small>ดูทุกตอน สมุดคดี และวิธีเล่น</small></button></div>`:'')}
+// เปิดหน้ามาแล้วมีเกมค้างอยู่: บอกว่าค้างที่ไหน แล้วให้กดเล่นต่อปุ่มเดียว
+let welcome=false;
+function renderWelcome(){document.body.classList.remove('phone');$('chip').textContent='เล่นค้างไว้';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';
+  $('main').innerHTML=`<div class="card hook"><span class="stampmark">${K.season}</span><h2>${K.title}</h2><p>${CK()?'ผ่านไป '+S.hr+' ชั่วโมง':'วันที่ '+S.day+' จาก '+K.days} · หลักฐาน ${S.clues.length}/${TOTAL}</p></div>
+   <div class="btns"><button class="act primary big" data-a="resume">เล่นต่อ<small>กลับไปตรงที่ค้างไว้</small></button></div>${iabTip()}
+   <div class="btns" style="margin-top:10px"><button class="act" data-a="menu">เลือกตอนอื่น<small>เซฟนี้ยังอยู่ กลับมาเล่นต่อได้</small></button></div>`;renderSheet();paint()}
 // ---------- render ----------
 function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${docHtml(l.docs)}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`+camCard(l)}
 // ของจริงของหลักฐานที่เพิ่งได้ (docs.js)
@@ -738,7 +759,7 @@ function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.classNa
   else if(sheet.kind==='chain'&&CH()){h=CH().title;body=chainSheet()}
   else if(K.sheets&&K.sheets[sheet.kind]){const X=K.sheets[sheet.kind];h=typeof X.title==='function'?X.title(S,sheet):X.title;body=X.body(S,sheet,{play:S.phase==='play',fxLbl,tu})}
   else if(sheet.kind==='port')body=portBody(),h='ย้ายเครื่อง / สำรองเซฟ';
-  else if(sheet.kind==='donate'){h='เลี้ยงกาแฟทีมงาน';const D=window.DONATE||{};body=`<div class="donate"><img src="${D.qr}" alt="คิวอาร์โค้ดพร้อมเพย์สำหรับเลี้ยงกาแฟทีมงาน"><p>${D.note||'ขอบคุณที่เล่นมาถึงตรงนี้ ทุกแก้วช่วยให้มีคดีต่อไป'}</p><p class="empty">สแกนจากอีกเครื่อง หรือบันทึกรูปแล้วเปิดในแอปธนาคาร เลือกสแกนจากรูปภาพ</p><a class="act" href="${D.qr}" download="chanraem-coffee-qr.png">บันทึกรูปคิวอาร์</a></div>`}
+  else if(sheet.kind==='donate'){h='เลี้ยงกาแฟทีมงาน';const D=window.DONATE||{};body=`<div class="donate" data-w="${sheet.w||''}"><img src="${D.qr}" alt="คิวอาร์โค้ดพร้อมเพย์สำหรับเลี้ยงกาแฟทีมงาน"><p>${D.note||'ขอบคุณที่เล่นมาถึงตรงนี้ ทุกแก้วช่วยให้มีคดีต่อไป'}</p><p class="empty">สแกนจากอีกเครื่อง หรือบันทึกรูปแล้วเปิดในแอปธนาคาร เลือกสแกนจากรูปภาพ</p><a class="act" href="${D.qr}" download="chanraem-coffee-qr.png">บันทึกรูปคิวอาร์</a></div>`}
   if(CK())body=body.replace(/ไม่ใช้ช่วงเวลา/g,'ไม่ใช้เวลา');
   el.className='on';el.innerHTML=`<div class="sheetbg" data-a="close"></div><div class="sheetbox" role="dialog" aria-label="${h}"><div class="sheethead"><h3>${h}</h3><button class="x" data-a="close">ปิด</button></div><div class="btns">${body}</div></div>`}
 // ไลน์กลุ่มต้องจบในจอเดียว: กรอบข้อความสูงเท่าที่เหลือหลังปุ่มตอบ แล้วเลื่อนไปข้อความล่าสุด
@@ -756,7 +777,7 @@ function acts(){const A=(K.acts||[]).filter(a=>!a.when||safe(()=>a.when(S)));if(
 function callHtml(n){const L=n.lines||[],ln=l=>l[0]==='bg'?`<div class="msg sys bg">${l[1]}</div>`:l[0]==='me'?`<div class="msg me"><p>${l[1]}</p></div>`:l[0]==='sys'?`<div class="msg sys">${l[1]}</div>`:
    `<div class="msg">${P[l[0]]?`<img src="img/${l[0]}.png" alt="" width="32" height="32">`:`<i class="ini">${(n.ini||'?')}</i>`}<div><b>${P[l[0]]?P[l[0]].name:(n.caller||'ไม่แสดงหมายเลข')}</b><p>${l[1]}</p></div></div>`;
   return `<div class="chat call"><div class="chathead callhead"><i class="ring"></i><div><b>${n.caller||'ไม่แสดงหมายเลข'}</b><span>${n.stamp||''}${n.call===2?' · ข้อความเสียงที่ไม่ได้รับ':' · สายเรียกเข้า'}</span></div></div><div class="msgs"><h2>${n.title}</h2>${n.text?`<p class="calltext">${n.text}</p>`:''}${L.map(ln).join('')}</div></div>`}
-function render(){if(EP)return renderLoad();if(!S)return;document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
+function render(){if(EP)return renderLoad();if(!S)return;if(welcome&&!book&&!menu)return renderWelcome();document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
   if(book)return renderBook();
   if(menu)return renderMenu();
   const inGame=!['intro','end'].includes(S.phase),ng=isNight();
@@ -764,7 +785,7 @@ function render(){if(EP)return renderLoad();if(!S)return;document.body.classList
     $('pips').innerHTML=inGame?`<span class="cd ${left<=12?'hot':''}">เหลือ ${left} ชม.</span>`:''}
   else{$('chip').textContent=S.phase==='intro'?'คืนก่อนวันแรก':S.phase==='end'?'ปิดคดี':`วันที่ ${S.day}/${K.days} · ${S.phase==='node'&&S.after==='play'?'เช้า':['dusk','chat','sleep','accuse'].includes(S.phase)||(S.phase==='node'&&ng)?'ดึก':SLOTS[Math.min(S.slot,2)]}`;
   $('pips').innerHTML=inGame?[0,1,2].map(i=>`<i class="${i<S.slot?'used':''}"></i>`).join(''):''}
-  $('stats').innerHTML=(CK()&&inGame?hud():'')+(K.hudx&&inGame?K.hudx(S):'')+`<div class="stat"><span>เงิน</span><b>${S.money.toLocaleString()}</b></div>
+  $('stats').innerHTML=S.phase==='intro'?'':(CK()&&inGame?hud():'')+(K.hudx&&inGame?K.hudx(S):'')+`<div class="stat"><span>เงิน</span><b>${S.money.toLocaleString()}</b></div>
    <div class="stat"><span>ความไว้ใจ</span><b>${S.trust}</b><div class="bar ${S.trust<25?'low':''}"><i style="width:${S.trust}%"></i></div></div>
    <div class="stat"><span>สภาพหอ</span><b>${S.cond}</b><div class="bar ${S.cond<40?'low':''}"><i style="width:${S.cond}%"></i></div></div>
    <div class="stat"><span>ถูกจับตา</span><b>${S.heat}</b><div class="bar heat ${S.heat>=50?'hot':''}"><i style="width:${S.heat}%"></i></div></div>`;
@@ -775,7 +796,7 @@ function render(){if(EP)return renderLoad();if(!S)return;document.body.classList
   $('nbadge').innerHTML=S.clues.length>S.seen?`<span class="badge">${S.clues.length-S.seen}</span>`:'';
   if(S.phase==='mg'){if(S.mga&&mgHook(S.mga.id)&&window.MG){mgMount();renderSheet();paint();SFX.ambient({night:ng,heat:S.heat,open:false,on:true,tense:true});return}S.phase=S.node&&NODE(S.node)?'node':'play';S.mga=null}
   const play=S.phase==='play';let m='';
-  if(S.phase==='intro')m=iabTip()+`<div class="card"><span class="stampmark">ลับ</span><h2>${K.intro[0]}</h2>${K.intro.slice(1).map(p=>`<p>${p}</p>`).join('')}${mem().clues.length?`<p class="deja">${K.deja||'คุณรู้สึกเหมือนเคยยืนอยู่ตรงนี้มาก่อน บางประตูคุณจำได้ว่าต้องเคาะ บางคำคุณจำได้ว่าต้องถาม'}</p>`:''}</div><div class="btns"><button class="act primary" data-a="start">${K.startLabel}</button>${ORDER.length>1?`<button class="act" data-a="menu" style="justify-content:center">เลือกตอน</button>`:''}</div>`;
+  if(S.phase==='intro')m=introHtml();
   else if(S.phase==='node'){const n=NODE(S.node)(S);
     m=(S.after==='play'&&S.last&&(S.last.roll||S.last.title==='คืนผ่านไป')?`<p class="delta" style="color:var(--dim);margin:0 0 8px">${S.last.delta}</p>`+camCard(S.last):'')+(S.last&&S.last.chain?card(S.last,'',n.night):'')+
      (n.call?callHtml(n):n.who?`<div class="talk">${face(n.who,96)}<div class="card ${n.night?'dark':''}" style="flex:1;margin:0"><span class="stampmark">${n.stamp||''}</span><h2>${n.title}</h2><p>${n.text}</p></div></div>`:card({title:n.title,text:n.text},n.stamp,n.night))+
@@ -789,9 +810,12 @@ function render(){if(EP)return renderLoad();if(!S)return;document.body.classList
     m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><div class="verdict ${V[0]}"><b>ผลการชี้ตัว: ${V[1]}</b><span>${V[2]}</span>${V[3]?`<span class="gap">${V[3]}</span>`:''}${slotRows(e)}</div><p>${txt}${epi}</p>
      <p class="delta">หอของคุณ: ${grade()} · หลักฐาน ${S.clues.length}/${TOTAL} · ตอนจบที่เจอแล้ว ${found.length}/${Object.keys(K.ENDS).length}</p></div>
      ${tn?`<p class="tellhint">ลองย้อนอ่านไลน์กลุ่ม${CK()?'รอบ '+dLbl(tn,1):'คืนวันที่ '+tn} ตอนนั้นมีคนพิมพ์ไม่เหมือนเดิมแล้ว</p>`:''}
-     ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:good?'':`<p class="empty">${K.hintEnd}</p>`}
-     ${good&&nxt?`<div class="btns" style="margin-bottom:8px"><button class="act primary" data-a="season" data-id="${nxt}">เล่น${CASES[nxt].season}: ${CASES[nxt].title}</button></div>`:''}
-     <div class="btns"><button class="act" data-a="share">ภาพสรุปไปแชร์</button><button class="act" data-a="copy">คัดลอกผลไปแชร์</button><button class="act" data-a="book">สมุดคดี</button>${S.chatLog.length?`<button class="act" data-a="sheet" data-s="chatlog">อ่านไลน์กลุ่มย้อนหลัง<small>${S.chatLog.length} คืน${S.pmLog.length?' · แชตส่วนตัว '+S.pmLog.length:''}</small></button>`:''}<button class="act ${good&&nxt?'':'primary'}" data-a="restart">เล่นอีกรอบ</button>${donBtn()}</div><div class="toast" id="toast"></div>`}
+     ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:''}
+     ${nextCard(nxt,good)}
+     ${good?'':`<p class="empty">${K.hintEnd}</p><div class="btns" style="margin-bottom:12px"><button class="act ${nxt?'':'primary'}" data-a="restart">เล่นตอนนี้อีกรอบ<small>เริ่มใหม่ตั้งแต่วันแรก ตอนจบที่เจอแล้วยังอยู่ในสมุดคดี</small></button></div>`}
+     <div class="btns"><button class="act" data-a="share">ภาพสรุปไปแชร์<small>ภาพไม่มีชื่อคนร้าย</small></button><button class="act" data-a="copy">คัดลอกผลไปแชร์<small>ข้อความสั้นไว้วางในแชต</small></button></div>
+     ${DON()?`<p class="lead">${donLine(good,!nxt)}</p><div class="btns">${donBtn('end')}</div>`:''}
+     <div class="btns" style="margin-top:12px"><button class="act" data-a="book">สมุดคดี<small>ตอนจบและความสำเร็จ</small></button>${S.chatLog.length?`<button class="act" data-a="sheet" data-s="chatlog">อ่านไลน์กลุ่มย้อนหลัง<small>${S.chatLog.length} คืน${S.pmLog.length?' · แชตส่วนตัว '+S.pmLog.length:''}</small></button>`:''}${good?`<button class="act ${nxt?'':'primary'}" data-a="restart">เล่นตอนนี้อีกรอบ<small>เริ่มใหม่ตั้งแต่วันแรก</small></button>`:''}<button class="act" data-a="menu">เลือกตอนอื่น<small>ดูทุกตอน</small></button></div><div class="toast" id="toast"></div>`}
   else if(modal&&modal.del){const x=delOf(modal.del),w=x.w,lo=S.trust<x.trust;
     m=`<div class="talk">${face(w,96)}<div class="card" style="flex:1;margin:0"><span class="stampmark">ข้อความที่ลบ</span><h2>${P[w].name}</h2><p>คุณถามว่า “เมื่อคืนพิมพ์อะไรในกลุ่มแล้วลบ” ${x.q}</p></div></div>
     <h3>คุณจะถามต่ออย่างไร (ไม่ใช้ช่วงเวลา)</h3><div class="btns"><button class="act" data-a="deltalk" ${lo?'disabled':''}>ถามตรงๆ ว่าพิมพ์อะไร<small class="fx">${lo?'ต้องไว้ใจ '+x.trust+' ขึ้นไป · ตอนนี้ '+S.trust:delLbl(x)}</small></button>${(x.clue||[]).length?`<button class="act" data-a="sheet" data-s="delclue" ${S.clues.length?'':'disabled'}>ยื่นหลักฐานให้ดู<small class="fx">${S.clues.length?'ถูกชิ้น: '+delLbl(x)+' · ผิดชิ้น: ไว้ใจ '+sgn(DELBAD)+' และเขาไม่พูดเรื่องนี้อีก':'ยังไม่มีหลักฐาน'}</small></button>`:''}<button class="act" data-a="back">ไว้ก่อน<small class="fx">ไม่ใช้ช่วงเวลา · ถามได้ถึงสิ้นวันนี้</small></button></div>`}
@@ -849,10 +873,11 @@ function kx(d){if(!K.ui||!S)return;const api={apply:e=>apply(e),fxLbl,sheet:o=>{
 const STILL=new Set(['kx','chsel','chpick','map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
 document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox'))return;const d=b.dataset;SFX.unlock();
   if(d.a==='mute'){b.textContent=SFX.toggle()?'เสียง: ปิด':'เสียง: เปิด';return}
-  SFX.play('click');
+  SFX.play('click');if(d.a!=='iabx')welcome=false;
   if(d.tab){S.tab=d.tab;modal=null;sheet=null;if(d.tab==='dorm'&&S.phase==='play')S.scene=S.scene||'ext';render();return}
   switch(d.a){
-   case'start':S.phase='play';if(CK())S.slot=slotOf(S.hr);S.last={title:K.first[0],text:K.first[1],delta:''};if(K.firstNode&&NODE(K.firstNode)){S.last.chain=1;enter(K.firstNode,CK()?'flow':'play')}save();render();if(!LS.get('dormcase_tut',0)&&!returning()&&!window.__noTut)tutStart();break;
+   case'resume':stat('first','r.'+K.id);render();break;
+   case'start':stat('first',K.id);S.phase='play';if(CK())S.slot=slotOf(S.hr);S.last={title:K.first[0],text:K.first[1],delta:''};if(K.firstNode&&NODE(K.firstNode)){S.last.chain=1;enter(K.firstNode,CK()?'flow':'play')}save();render();if(!LS.get('dormcase_tut',0)&&!returning()&&!window.__noTut)tutStart();break;
    case'menu':EP=null;menu=true;book=false;sheet=null;render();break;
    case'tutnext':if(tut!=null){if(tut<TUT.length-1){tut++;renderTut()}else tutEnd()}break;case'tutskip':tutEnd();break;
    case'howto':menu=false;book=false;sheet=null;render();tutStart();break;
@@ -864,7 +889,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
    case'book':bookFrom=menu?'menu':'game';book=true;render();break;
    case'bookback':book=false;menu=bookFrom==='menu';render();break;
    case'forget':try{localStorage.removeItem(CASES[d.id].save+'_mem')}catch(e){}render();break;
-   case'season':{const id=d.id;ensure(id,()=>{menu=false;book=false;load(id);modal=null;sheet=null;S=seeded(fresh());restore();render()});break}
+   case'season':{const id=d.id;if(d.next)stat('next',id);ensure(id,()=>{menu=false;book=false;load(id);modal=null;sheet=null;S=seeded(fresh());restore();render()});break}
    case'epretry':if(EP){const x=EP;EP=null;ensure(x.id,x.ok,x.n+1)}break;
    case'pick':pick(+d.i);break;
    case'dusk':openChat();save();render();break;
@@ -876,7 +901,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
    case'slot':sheet={kind:'slot',k:d.k};render();break;
    case'opt':S.concl[sheet.k]=d.v;sheet=null;save();render();break;
    case'close':sheet=null;render();break;
-   case'sheet':if(d.s==='oldlog'&&!ready(d.id)){const id=d.id;ensure(id,()=>{sheet={kind:'oldlog',id};render()});break}sheet={kind:d.s,id:d.id};render();break;
+   case'sheet':if(d.s==='oldlog'&&!ready(d.id)){const id=d.id;ensure(id,()=>{sheet={kind:'oldlog',id};render()});break}sheet={kind:d.s,id:d.id,w:d.w};render();break;
    case'pmans':pmAns(+d.i);break;case'delq':delAsk(d.w);break;case'deltalk':delTalk();break;case'delopt':delShow(d.c);break;
    case'bcell':if(sheet&&sheet.kind==='board'){sheet.cell={w:d.w,at:d.t};renderSheet();const bx=document.querySelector('.sheetbox .risk');if(bx)bx.scrollIntoView({block:'nearest'})}break;
    case'bopt':boardTry(d.c);break;
@@ -897,7 +922,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
   if(!STILL.has(d.a))window.scrollTo({top:0,behavior:'smooth'});
 });
 const g=$('cv').getContext('2d');g.setTransform(2,0,0,2,0,0);let tick=0;
-function paint(){if(!S||!K)return;window.drawScene(g,book||menu||S.phase==='intro'||S.phase==='end'?(K.home||'ext'):S.scene,tick,isNight(),S.slot)}
+function paint(){if(!S||!K)return;window.drawScene(g,book||menu||welcome||S.phase==='intro'||S.phase==='end'?(K.home||'ext'):S.scene,tick,isNight(),S.slot)}
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{tick++;paint()},110);
 // เซฟเก่าอาจไม่มีตัวละคร หลักฐาน หรือช่องข้อมูลใหม่: เติมค่าเริ่มต้นและตัดหลักฐานที่ไม่รู้จักทิ้ง
 function revive(s){const f=fresh(),o=Object.assign(f,s);o.talk={...f.talk,...(s.talk||{})};o.flags={...(s.flags||{})};o.place={...(s.place||{})};
@@ -910,7 +935,7 @@ function revive(s){const f=fresh(),o=Object.assign(f,s);o.talk={...f.talk,...(s.
   if(s.seed==null){seeded(o)}if(o.phase==='chat'&&!o.chat)o.phase='dusk';return o}
 function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=revive(s)}catch(e){}}
 function renderMenu(){$('chip').textContent='เลือกตอน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
-  $('main').innerHTML=iabTip()+`<div class="btns" style="margin-bottom:12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn()}</div>`+ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
+  $('main').innerHTML=iabTip()+`<div class="btns" style="margin-bottom:12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn('menu')}</div>`+ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
     return `<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>${c.blurb}</p><p class="delta">ตอนจบที่เจอแล้ว ${f.length}/${Object.keys(c.ENDS).length}${prev&&!pg&&!c.standalone?' · แนะนำให้ปิดคดี'+prev.season+' ก่อน เรื่องต่อกัน':''}${c.standalone&&!f.length?' · คดีใหม่ เริ่มได้เลย':''}${mm&&mm.clues&&mm.clues.length?' · จำหลักฐานจากรอบก่อนได้ '+mm.clues.length+' ชิ้น':''}</p></div>
     <div class="btns" style="margin-bottom:14px"><button class="act ${id===K.id?'primary':''}" data-a="season" data-id="${id}" style="justify-content:center">${id===K.id?'เล่นต่อ':'เปิดแฟ้มนี้'}</button>${mm&&mm.clues&&mm.clues.length?`<button class="act" data-a="forget" data-id="${id}">ล้างความจำ${c.season}<small>รอบหน้าเริ่มเหมือนไม่เคยเล่น</small></button>`:''}</div>`}).join('');paint()}
 function arcBookRows(c){if(!c.arcs)return '';const a=LS.get(c.save+'_arcs',{}),ks=Object.keys(c.arcs);
@@ -924,9 +949,10 @@ function renderBook(){$('chip').textContent='สมุดคดี';$('pips').in
      ((c.ach||[]).length?`<div class="achs">${c.ach.map(a=>ach({...a,key:c.id+'_'+a.id})).join('')}</div>`:'')+arcBookRows(c)+
      (c.chat&&LS.get(c.save+'_lastchat',null)?`<div class="btns" style="margin-top:8px"><button class="act" data-a="sheet" data-s="oldlog" data-id="${id}">อ่านไลน์กลุ่มรอบล่าสุด<small>รอบที่จบไปแล้ว · อ่านซ้ำหาสิ่งที่พลาด</small></button></div>`:'')}).join('')+
    `<h3>ความสำเร็จ ${ACH.filter(a=>got[a.id]).length}/${ACH.length}</h3><div class="achs">${ACH.map(a=>ach({...a,key:a.id})).join('')}</div>`;paint()}
-function start(d){if(BOOT)return ensure(BOOT,()=>{load(BOOT);S=seeded(fresh());restore();render()});
+const wel=()=>{welcome=!!(S&&!['intro','end'].includes(S.phase)&&!window.__noWelcome)};
+function start(d){if(BOOT)return ensure(BOOT,()=>{load(BOOT);S=seeded(fresh());restore();wel();render()});
   if(d&&d.v===2&&d._case&&d._case!==K.id&&!ready(d._case))return ensure(d._case,()=>start(d));
-  try{if(d&&d.v===2&&d._case){load(d._case);S=revive(d);delete S._case}else restore()}catch(e){}render()}
+  try{if(d&&d.v===2&&d._case){load(d._case);S=revive(d);delete S._case}else{restore();wel()}}catch(e){}render()}
 window.__mg={open:()=>S.mga?{id:S.mga.id,type:(mgHook(S.mga.id)||{}).type,n:S.mga.n}:null,solve:k=>MGC&&MGC.solve(k),fail:k=>MGC&&MGC.fail(k),skip:()=>MGC&&MGC.skip(),ok:()=>MGC&&MGC.ok(),ctl:()=>MGC,state:()=>MGC&&MGC.state(),hooks:()=>(K.mg||[]).map(h=>({id:h.id,type:h.type,at:h.at})),out:id=>mgOut(mgHook(id)),nomg:NOMG,lbl:fx=>fxLbl(fx),
   // ทดสอบเท่านั้น: ทำการกระทำที่ผูกกับมินิเกมนี้ (ตรวจสถานที่ คุยแล้วเลือกคำตอบ หรือตรวจซ้ำ) เหมือนกดปุ่มเอง
   go:id=>{const h=mgHook(id),t=h&&h.at;if(t&&t.pick){if(S.phase!=='node'||S.node!==t.pick)return false;const i=NODE(S.node)(S).choices.findIndex(c=>c.mg===id&&!(c.off&&c.off(S)));if(i<0)return false;pick(i);return true}if(!t||S.phase!=='play')return false;if(t.ins){inspect(t.ins);return true}if(t.re){recheck(t.re);return true}

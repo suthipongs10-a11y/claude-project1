@@ -4,6 +4,8 @@
 const INPAGE=()=>{
   // วิธีเล่นไม่ขึ้นเองในการทดสอบ ยกเว้นหน้าที่เปิดด้วย ?tut=1 (ห้ามเขียน localStorage ตรงนี้: การเขียนตอนเริ่มหน้าทำให้ค่าที่หน้าก่อนเขียนหายเป็นบางครั้ง)
   if(!/[?&]tut=1/.test(location.search))window.__noTut=1;
+  // หน้า "เล่นต่อ" ตอนเปิดหน้าที่มีเกมค้าง: ชุดทดสอบเดิมโหลดหน้าใหม่กลางเกมแล้วเล่นต่อทันที จึงปิดไว้ (tests/funnel.js ทดสอบหน้านี้โดยไม่ใช้ INPAGE)
+  window.__noWelcome=1;
   // __chat(k) ตอบไลน์กลุ่มคืนนี้ผ่านปุ่มจริง: เรื่องร้องเรียนตอบด้วย k (ถ้ากดไม่ได้ใช้ ไกล่เกลี่ย หรือปุ่มแรก) ข้อความส่วนตัวตอบตาม window.__dmGo ('wait' ค่าเริ่มต้น) แชตส่วนตัวตอบข้อ window.__pmI (0) แล้วปิดโทรศัพท์
   window.__chat=k=>{if(!window.__game||__game.S.phase!=='chat')return false;const qa=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
     for(let n=0;n<8&&__game.S.phase==='chat';n++){const q=qa('[data-a=qans]');if(q.length){(q.find(b=>b.dataset.k===k)||q.find(b=>b.dataset.k==='mediate')||q[0]).click();continue}
