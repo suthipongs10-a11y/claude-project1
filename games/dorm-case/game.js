@@ -149,7 +149,8 @@ function act(id){const a=actOf(id);if(!a||actWhy(a)||(a.when&&!safe(()=>a.when(S
   const aT=a.t||(typeof a.l==='function'?a.l(S):a.l);(S.today.acts=S.today.acts||[]).push(id);
   if(a.free){const r=a.r(S);S.last={title:aT,text:r[0],delta:apply(r[1])};save();render();return}
   costH(a.h||1,a.off);
-  if(a.node&&NODE(a.node)){const h=HC;HC=null;S.last=null;pass(h.h,h.off);modal=null;sheet=null;enter(a.node,'flow');save();render();return}
+  // a.slot (ไม่ใช้นาฬิกาชั่วโมง): ฉากของการกระทำนี้ใช้หนึ่งช่วงเมื่อจบทั้งชุด เหมือนฉากที่เปิดจากการตรวจสถานที่ (ตอนที่ 8 อ่านสมุดเวร)
+  if(a.node&&NODE(a.node)){const h=HC;HC=null;S.last=null;if(CK())pass(h.h,h.off);modal=null;sheet=null;enter(a.node,a.slot&&!CK()?'place':'flow');save();render();return}
   const r=a.r(S);spend(aT,r[0],apply(r[1]))}
 // แผนที่ที่ซ่อน: K.map={title,intro,from:[clue],hr,off?,scene,cand:[{id,name,feat:[...],d}],feat:{k:text},ok,found(S)=>nodeId,wrong(S,id)=>[text,fx]}
 const MP=()=>K.map||null,mapOn=()=>!!(MP()&&anyOf(MP().from)&&!(MP().done&&safe(()=>MP().done(S))));
@@ -773,11 +774,14 @@ function hud(){const H=hmax(),c=nextCall(),t=tired(),pc=x=>Math.min(100,x*100/H)
 // ปุ่มที่กินชั่วโมง: ต่อท้ายป้ายเดิมด้วยเวลา (ตอนที่ไม่ใช้นาฬิกาชั่วโมงไม่เปลี่ยนอะไร)
 const hx=(h,off)=>CK()?' · '+hLbl(h,off):'';
 function acts(){const A=(K.acts||[]).filter(a=>!a.when||safe(()=>a.when(S)));if(!A.length)return '';
-  return `<h3>${K.actsTitle||'ทางเลือกของคดี'}</h3><div class="btns">`+A.map(a=>{const w=actWhy(a);const l=typeof a.l==='function'?a.l(S):a.l;return `<button class="act ${a.free?'memo':''}" data-a="act" data-id="${a.id}" ${w?'disabled':''}>${l}<small>${w&&w!=='-'?w:[a.s?subS(typeof a.s==='function'?a.s(S):a.s):'',a.free?'ไม่ใช้ช่วงเวลา':CK()?hLbl(a.h||1,a.off):'ใช้หนึ่งช่วง'].filter(Boolean).join(' · ')}</small></button>`}).join('')+`</div>`}
+  return `<h3>${K.actsTitle||'ทางเลือกของคดี'}</h3><div class="btns">`+A.map(a=>{const w=actWhy(a);const l=typeof a.l==='function'?a.l(S):a.l;return `<button class="act ${a.free?'memo':''}" data-a="act" data-id="${a.id}" ${w?'disabled':''}>${l}<small>${w&&w!=='-'?w:[a.s?subS(typeof a.s==='function'?a.s(S):a.s):'',a.free||(a.node&&!a.slot&&!CK())?'ไม่ใช้ช่วงเวลา':CK()?hLbl(a.h||1,a.off):'ใช้หนึ่งช่วง'].filter(Boolean).join(' · ')}</small></button>`}).join('')+`</div>`}
 function callHtml(n){const L=n.lines||[],ln=l=>l[0]==='bg'?`<div class="msg sys bg">${l[1]}</div>`:l[0]==='me'?`<div class="msg me"><p>${l[1]}</p></div>`:l[0]==='sys'?`<div class="msg sys">${l[1]}</div>`:
    `<div class="msg">${P[l[0]]?`<img src="img/${l[0]}.png" alt="" width="32" height="32">`:`<i class="ini">${(n.ini||'?')}</i>`}<div><b>${P[l[0]]?P[l[0]].name:(n.caller||'ไม่แสดงหมายเลข')}</b><p>${l[1]}</p></div></div>`;
   return `<div class="chat call"><div class="chathead callhead"><i class="ring"></i><div><b>${n.caller||'ไม่แสดงหมายเลข'}</b><span>${n.stamp||''}${n.call===2?' · ข้อความเสียงที่ไม่ได้รับ':' · สายเรียกเข้า'}</span></div></div><div class="msgs"><h2>${n.title}</h2>${n.text?`<p class="calltext">${n.text}</p>`:''}${L.map(ln).join('')}</div></div>`}
 function render(){if(EP)return renderLoad();if(!S)return;if(welcome&&!book&&!menu)return renderWelcome();document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
+  // ฉากที่มี skin/hud/chip/pips (ตอนที่ 8 ฉากในอดีต): ใส่คลาส skin-<ชื่อ> ที่ body แทนแถบค่าด้วย hud ป้ายมุมภาพด้วย chip และจุดช่วงเวลาด้วย pips [ใช้แล้ว, ทั้งหมด]
+  const PN=(S.phase==='node'||S.phase==='mg')&&S.node&&NODE(S.node)&&!book&&!menu?(()=>{try{return NODE(S.node)(S)}catch(e){return null}})():null,SKN=PN&&PN.skin?'skin-'+PN.skin:'';
+  [...document.body.classList].forEach(c=>{if(c.startsWith('skin-')&&c!==SKN)document.body.classList.remove(c)});if(SKN)document.body.classList.add(SKN);
   if(book)return renderBook();
   if(menu)return renderMenu();
   const inGame=!['intro','end'].includes(S.phase),ng=isNight();
@@ -785,7 +789,8 @@ function render(){if(EP)return renderLoad();if(!S)return;if(welcome&&!book&&!men
     $('pips').innerHTML=inGame?`<span class="cd ${left<=12?'hot':''}">เหลือ ${left} ชม.</span>`:''}
   else{$('chip').textContent=S.phase==='intro'?'คืนก่อนวันแรก':S.phase==='end'?'ปิดคดี':`วันที่ ${S.day}/${K.days} · ${S.phase==='node'&&S.after==='play'?'เช้า':['dusk','chat','sleep','accuse'].includes(S.phase)||(S.phase==='node'&&ng)?'ดึก':SLOTS[Math.min(S.slot,2)]}`;
   $('pips').innerHTML=inGame?[0,1,2].map(i=>`<i class="${i<S.slot?'used':''}"></i>`).join(''):''}
-  $('stats').innerHTML=S.phase==='intro'?'':(CK()&&inGame?hud():'')+(K.hudx&&inGame?K.hudx(S):'')+`<div class="stat"><span>เงิน</span><b>${S.money.toLocaleString()}</b></div>
+  if(PN&&PN.chip)$('chip').textContent=PN.chip;if(PN&&PN.pips)$('pips').innerHTML=Array.from({length:PN.pips[1]},(_,i)=>`<i class="${i<PN.pips[0]?'used':''}"></i>`).join('');
+  $('stats').innerHTML=S.phase==='intro'?'':PN&&PN.hud!=null?PN.hud:(CK()&&inGame?hud():'')+(K.hudx&&inGame?K.hudx(S):'')+`<div class="stat"><span>เงิน</span><b>${S.money.toLocaleString()}</b></div>
    <div class="stat"><span>ความไว้ใจ</span><b>${S.trust}</b><div class="bar ${S.trust<25?'low':''}"><i style="width:${S.trust}%"></i></div></div>
    <div class="stat"><span>สภาพหอ</span><b>${S.cond}</b><div class="bar ${S.cond<40?'low':''}"><i style="width:${S.cond}%"></i></div></div>
    <div class="stat"><span>ถูกจับตา</span><b>${S.heat}</b><div class="bar heat ${S.heat>=50?'hot':''}"><i style="width:${S.heat}%"></i></div></div>`;

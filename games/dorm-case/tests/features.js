@@ -139,7 +139,7 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
  // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ได้มาจากแฟ้มอย่างเดียว
  const GOODF={s6:{mukTurn:1},s7:{pukTurn:1}}[id]||{},GOODS={s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
- const win=async()=>{await boot(id,true);await set({day:6,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},...JSON.parse(JSON.stringify(GOODS)),clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
+ const win=async()=>{await boot(id,true);const ex=await p.evaluate(()=>({day:Math.min(6,(CASE.earlyDay||7)-1),...(CASE.chain?{chain:CASE.chain.acts.map(a=>a.id)}:{})}));await set({...ex,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},...JSON.parse(JSON.stringify(GOODS)),clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
    await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click()};
  await win();const a1=await p.evaluate(()=>__game.achAll());ok(a1.clean&&a1.early&&a1.cards,id+' achievements not earned '+JSON.stringify(a1));
  await p.waitForTimeout(200);ok((await p.locator('#achtoast').getAttribute('class')).includes('on'),id+' no toast');
