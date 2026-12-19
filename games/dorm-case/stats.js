@@ -10,5 +10,6 @@
   if(ref===location.hostname)ref='';
   var ua=navigator.userAgent||'';if(/\bLine\//.test(ua))ref='line-app';else if(/FBAN|FBAV|FB_IAB/.test(ua))ref='facebook-app';else if(/TikTok|musical_ly/i.test(ua))ref='tiktok-app';
   hit('visit',ref||'direct');
+  document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;if(t.closest('[data-s=donate]'))hit('don','open');else if(t.closest('.donate a'))hit('don','save')},true);
   setInterval(function(){try{var G=window.__game,S=G&&G.S;if(!S)return;var ep=L.getItem('dormcase_cur')||'s1';
     if(S.phase&&S.phase!=='intro')hit('start',ep);if(S.end)hit('end',ep+'.'+(S.end.id||S.end))}catch(e){}},3000)})();
