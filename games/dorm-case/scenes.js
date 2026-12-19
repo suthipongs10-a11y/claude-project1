@@ -489,13 +489,13 @@ S.station=(t,night)=>{
   R(0,88,160,8,'#0a0e12');
 };
 // ฉากหลังแบบภาพ (โฟลเดอร์ bg/) ถ้าโหลดได้จะใช้แทนฉากที่วาดด้วยโค้ด แล้ววาดฝน ฝุ่น และแสงกลางคืนทับ
-const BGID=['band','blackout','booth','cinema','clinic','coop','corr','ext','gold','laundry','lot','market','office','park','r303','r404','roof','shop','stair','station','tank','under','util'],BG={},OUT={ext:1,blackout:1,booth:1,park:1,market:1,roof:1,stair:1,under:1,lot:1,tank:1,shop:1};
+const BGID=['band','blackout','booth','cinema','clinic','coop','corr','ext','gold','laundry','lot','market','office','park','r303','r404','roof','shop','stair','station','tank','under','util','flood','lobby','store','shelter','rooftarp','stairw','kitchen','gen'],BG={},OUT={flood:1,rooftarp:1,gen:1,ext:1,blackout:1,booth:1,park:1,market:1,roof:1,stair:1,under:1,lot:1,tank:1,shop:1};
 if(typeof Image!=='undefined'&&location.protocol!=='file:'&&!/[?&]nobg=1/.test(location.search))BGID.forEach(k=>{const im=new Image();im.src='bg/'+k+'.png';BG[k]=im});
 function bgfx(k,t,night){
   if(OUT[k]){if(night||k==='blackout'||k==='under')drawRain(t,.28)}
   else dust.forEach((p,i)=>{const x=(p[0]+Math.sin(t/15+p[2])*4)%160,y=(p[1]+t/9+i*3)%96;R(x,y,1,1,'rgba(255,240,210,.22)')});
   if(night&&k!=='blackout')R(0,0,160,96,'rgba(8,12,40,.26)');
   const f=.035+.03*Math.sin(t/7)+(Math.sin(t/1.3)>.96?.05:0);R(0,0,160,96,`rgba(255,196,110,${f.toFixed(3)})`)}
-window.drawScene=function(ctx,id,t,night,slot){g=ctx;const k=S[id]?id:'ext',im=BG[k];
-  if(im&&im.complete&&im.naturalWidth){g.imageSmoothingEnabled=false;g.drawImage(im,0,0,160,96);bgfx(k,t,night)}else S[k](t,night,slot)};
+window.drawScene=function(ctx,id,t,night,slot){g=ctx;const k=S[id]||BG[id]?id:'ext',im=BG[k];
+  if(im&&im.complete&&im.naturalWidth){g.imageSmoothingEnabled=false;g.drawImage(im,0,0,160,96);bgfx(k,t,night)}else (S[k]||S.ext)(t,night,slot)};
 })();

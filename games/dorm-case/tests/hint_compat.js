@@ -10,11 +10,11 @@ const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0;const fail=m=>
 // ?nomg=1: มินิเกมข้ามอัตโนมัติ (จ่ายราคาข้าม) ให้ผู้เล่นสุ่มไม่ค้างหน้ามินิเกม มินิเกมเองทดสอบใน tests/mini.js
 const URL='file://'+process.cwd()+'/index.html?nomg=1',G=+process.argv[2]||20;
 const q=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled).length,s);
-for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
+for(const id of (process.env.EPS||'s1,s2,s3,s5').split(',')){
  // ---------- เซฟเก่า ----------
  for(const [name,save] of [...(OLD[id]?[['real',JSON.stringify(OLD[id])]]:[]),['bare',null]]){
   await p.goto(URL);
-  await p.evaluate(([id,save])=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);const key=({s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'})[id];
+  await p.evaluate(([id,save])=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);const key=(({s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'})[id]||CASES[id].save);
     // bare: เซฟเก่าแบบขั้นต่ำ ไม่มี talk flags place และมีหลักฐานที่ไม่รู้จัก
     localStorage.setItem(key,save||JSON.stringify({v:2,day:2,slot:1,money:900,trust:50,cond:50,heat:10,clues:['zzzGone'],tab:'people',phase:'play',last:null,end:null,node:null,after:null,scene:'ext',seen:0}))},[id,save]);
   await p.reload();
@@ -27,7 +27,7 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
     else if(S.ph==='play'){await p.click('[data-tab=people]');
       const w=await p.evaluate(()=>['mor','rider','lock','junk'].find(w=>{const b=document.querySelector(`[data-a=talk][data-w=${w}]`);return b&&!b.disabled}));
       if(w){await p.click(`[data-a=talk][data-w=${w}]`);await p.locator('[data-a=ans]').first().click()}
-      else{await p.click('[data-tab=dorm]');await p.locator('[data-a=mg][data-k=rent]').click()}}
+      else{await p.click('[data-tab=dorm]');await p.locator('[data-a=mg][data-k=rent]:not([disabled]),[data-a=ins]:not([disabled])').first().click()}}
     else break}
   const st=await p.evaluate(()=>({talk:__game.S.talk,clues:__game.S.clues,day:__game.S.day,ph:__game.S.phase,flags:__game.S.flags}));
   const keys=Object.keys(await p.evaluate(()=>CASE.P));
@@ -38,7 +38,7 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  }
  // ---------- เซฟก่อนเพิ่มแบบฟอร์มสรุปคดี: เล่นต่อจนจบ ----------
  for(const [ph,save] of Object.entries(PRE[id]||{})){
-  await p.goto(URL);await p.evaluate(([id,save])=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);localStorage.setItem(({s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'})[id],save)},[id,JSON.stringify(save)]);
+  await p.goto(URL);await p.evaluate(([id,save])=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);localStorage.setItem((({s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'})[id]||CASES[id].save),save)},[id,JSON.stringify(save)]);
   await p.reload();const before=errs.length;
   const r=await p.evaluate(()=>{const R=a=>a[Math.random()*a.length|0],qa=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled),S=()=>__game.S;const ph0=S().phase,c0=S().clues.length;
    for(let i=0;i<400&&S().phase!=='end';i++){const s=S();
@@ -98,6 +98,7 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
    }}
   // เงินไม่พอ: ปุ่มต้องปิด
   document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click();
+  if(S().phase==='node')qa('[data-a=pick]')[0].click();
   S().slot=1;S().money=50;go('people');const hb=document.querySelector('[data-a=hint]');
   if(!hb||!hb.disabled||!/เงินไม่พอ/.test(hb.closest('.person').textContent))out.problems.push('hint not blocked when broke');
   return out},G);

@@ -4,7 +4,8 @@
 (function(){
 const e=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // ช่องสุดท้ายที่สั้น (ยอดเงิน) ชิดขวาไม่ตัดบรรทัด ช่องแรกที่สั้น (เวลา วันที่) ไม่ตัดบรรทัด ช่องยาวตัดบรรทัดตามปกติ
-const rows=a=>(a||[]).map(r=>`<tr>${r.map((x,i)=>`<td${i===r.length-1&&r.length>1&&String(x).length<=16?' class="n"':i===0&&r.length>1&&String(x).length<=8?' class="s"':''}>${e(x)}</td>`).join('')}</tr>`).join('');
+// คอลัมน์แรกแคบ (s) ได้เฉพาะเมื่อทุกแถวสั้น ไม่งั้นแถวสั้นแถวเดียวบีบคอลัมน์จนข้อความยาวตกบรรทัดทีละตัว
+const rows=a=>{const sh=(a||[]).every(r=>r.length<2||String(r[0]).length<=8);return (a||[]).map(r=>`<tr>${r.map((x,i)=>`<td${i===r.length-1&&r.length>1&&String(x).length<=16?' class="n"':i===0&&r.length>1&&sh?' class="s"':''}>${e(x)}</td>`).join('')}</tr>`).join('')};
 const T={
  // สลิปโอนเงินในแอปธนาคาร
  slip:d=>`<div class="doc slip"><div class="dsh"><b>${e(d.bank||'ธนาคารรวมใจ')}</b><span>${e(d.date||'')} ${e(d.time||'')}</span></div>

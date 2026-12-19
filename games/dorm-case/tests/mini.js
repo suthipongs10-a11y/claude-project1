@@ -1,4 +1,4 @@
-// node tests/mini.js [s1,s2,s3,s4] [SHOTS=โฟลเดอร์]  ทดสอบมินิเกมห้าแบบ ของจริงในแฟ้ม และคำว่า "ตอน"
+// node tests/mini.js [s1,s2,s3,s4,s5] [SHOTS=โฟลเดอร์]  ทดสอบมินิเกมห้าแบบ ของจริงในแฟ้ม และคำว่า "ตอน"
 // 1) ทุกมินิเกมของทุกตอน: ชนะได้ (ปุ่มจริง) พลาดได้ ข้ามได้ ได้หลักฐานของการกระทำเดิมเมื่อชนะหรือข้าม ไม่ได้เมื่อพลาด
 // 2) ราคาที่เขียนบนปุ่มตรงกับค่าที่เปลี่ยนจริง (ชนะเทียบกับข้าม และพลาดเทียบก่อนเล่น)
 // 3) โหลดหน้าใหม่กลางมินิเกม ได้ด่านเดิม (เมล็ดจากเซฟ) · พลาดแล้วไม่ตัน: ขั้นเดิมยังอยู่ เล่นใหม่ได้ด่านใหม่ และข้ามได้หลักฐาน
@@ -6,7 +6,7 @@
 // 5) ของจริงในแฟ้มทุกชิ้นไม่ล้นจอ 360 · ไม่มีคำว่า ซีซั่น/ซีซัน บนหน้าจอหลัก
 // SHOTS=dir เก็บภาพมินิเกม (เริ่ม กลาง ชนะ พลาด) และของจริงในแฟ้มทุกแบบ ที่กว้าง 360x740 และ 420x800
 const {INPAGE}=require('./lib');const {chromium}=require('playwright');const fs=require('fs');
-const EPS=(process.argv[2]||'s1,s2,s3,s4').split(','),SHOTS=process.env.SHOTS||'';
+const EPS=(process.argv[2]||'s1,s2,s3,s4,s5').split(','),SHOTS=process.env.SHOTS||'';
 const KEY={s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'};
 (async()=>{const b=await chromium.launch();let bad=0,pass=0;const errs=[];
 const fail=m=>{bad++;console.log('FAIL',m)},ok=m=>{pass++;console.log('ok  ',m)};

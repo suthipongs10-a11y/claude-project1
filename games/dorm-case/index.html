@@ -209,6 +209,19 @@ textarea.code{width:100%;min-height:76px;font-family:var(--mono);font-size:12px;
 /* นาฬิกาชั่วโมง (ตอนที่ 4): นับถอยหลังบนฉาก แถบเวลาเหนือค่าสี่ค่า หน้าจอสายเรียกเข้า แผนที่ที่ซ่อน */
 .pips .cd{background:rgba(14,26,34,.85);border:1px solid var(--lamp);color:var(--lamp);font-family:var(--mono);font-size:13px;padding:2px 8px;border-radius:3px}
 .pips .cd.hot{border-color:var(--stamp);color:#fff;background:var(--stamp)}
+.loading{color:var(--dim);animation:blink 1.2s infinite}@keyframes blink{50%{opacity:.4}}
+.stk{display:grid;gap:4px}.stkrow{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--dim);align-items:baseline}.stkrow b{font-family:var(--mono);color:var(--paper);font-size:14px;font-weight:500}.stkrow .lo b{color:var(--stamp)}.stkrow .lvl b{color:#7fb7d6}
+.gauge{position:relative;height:9px;background:#0b141a;border-radius:4px;overflow:hidden}.gauge em{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#2c5f7d,#4f8fb3)}.gauge i{position:absolute;top:0;bottom:0;width:2px;background:rgba(239,228,204,.55)}
+.stknote{font-size:12px;color:var(--dim)}
+.floors{display:grid;gap:3px;margin:0 0 10px}.floors>h3{margin:2px 0 4px}.flr{position:relative;display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;overflow:hidden;min-width:0}
+.flr b{font-size:12.5px;color:var(--lamp);position:relative}.flr span{font-size:12.5px;color:var(--paper);position:relative;min-width:0;overflow-wrap:anywhere}.flr em{display:block;font-style:normal;font-size:12px;color:var(--dim)}
+.flr .wet{position:absolute;left:0;right:0;bottom:0;background:rgba(63,120,155,.45)}.flr.soon{border-color:var(--lamp)}.flr.soon em{color:var(--lamp)}.flr.gone{border-color:#2c5f7d}.flr.gone span,.flr.gone b{color:#9fc3d8}.flr.you{box-shadow:inset 4px 0 0 var(--lamp)}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px;margin:4px 0 8px}.sus{display:grid;grid-template-columns:28px 1fr;gap:1px 6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 6px;min-width:0}
+.sus img{grid-row:span 2;image-rendering:pixelated;border-radius:2px}.sus b{font-size:12px;color:var(--paper);font-weight:600;overflow-wrap:anywhere;line-height:1.2}.sus em{font-style:normal;font-size:11px;color:var(--dim);line-height:1.2}
+.sus.in{border-color:var(--stamp)}.sus.in em{color:var(--stamp)}.sus.clear{opacity:.6}.sus.clear em{color:var(--moss)}.sus.near{border-color:var(--lamp)}.sus.near em{color:var(--lamp)}
+.chain{display:grid;gap:6px;margin:4px 0}.chl{display:grid;grid-template-columns:46px 1fr;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px 8px;min-width:0}.chl>i{font-style:normal;font-family:var(--mono);font-size:13px;color:var(--dim);align-self:start;padding-top:2px}
+.chl b{display:block;color:var(--lamp);font-size:14px}.chl span{display:block;font-size:13.5px;color:var(--paper);margin-bottom:4px}.chl.ok{border-color:var(--moss)}.chl.ok>i{color:var(--moss)}.chl.on{border-color:var(--lamp)}.chl .act{width:100%}
+.chh{margin:10px 0 4px;font-size:13px;color:var(--lamp);font-weight:600}.chips{display:flex;flex-wrap:wrap;gap:5px}.chip2{background:var(--paper);color:var(--ink);border:2px solid #b9ab8c;border-radius:14px;padding:4px 10px;font-size:13px;text-align:left;max-width:100%;overflow-wrap:anywhere}.chip2.on{background:var(--lamp);border-color:var(--lamp);font-weight:600}
 .hud{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px}
 .hudtop{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:12.5px;color:var(--dim)}.hudtop b{font-family:var(--mono);color:var(--lamp);font-size:14px}.hudtop .tired{color:var(--stamp)}
 .hudbar{position:relative;height:8px;background:#0b141a;border-radius:4px;margin-top:5px}.hudbar em{position:absolute;left:0;top:0;bottom:0;background:var(--lamp);border-radius:4px}
@@ -240,15 +253,8 @@ textarea.code{width:100%;min-height:76px;font-family:var(--mono);font-size:12px;
 <div id="achtoast" class="achtoast" role="status" aria-live="polite"></div>
 <script src="sfx.js"></script>
 <script src="scenes.js"></script>
-<script src="case1.js"></script>
-<script src="case2.js"></script>
-<script src="case3.js"></script>
-<script src="case4.js"></script>
+<script src="episodes.js"></script>
 <script src="events.js"></script>
-<script src="life1.js"></script>
-<script src="life2.js"></script>
-<script src="life3.js"></script>
-<script src="life4.js"></script>
 <script src="config.js"></script>
 <script src="docs.js"></script>
 <script src="minigames.js"></script>

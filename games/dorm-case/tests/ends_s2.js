@@ -18,7 +18,7 @@ const run=async(name,want,setup,form,clicks,form2)=>{await p.goto(URL);await p.e
   const body=(await p.locator('.card').first().textContent()).length;const ok=t.includes(want);if(!ok)bad++;
   const v=await p.locator('.verdict').count()?(await p.locator('.verdict').innerText()).replace(/\s+/g,' ').trim():'(no verdict)';
   console.log((ok?'ok  ':'FAIL')+' '+name.padEnd(10),'→',t,'| text chars',body,'\n      ',v)};
-const ALL='all';const HAND=await (async()=>{await p.goto(URL);return p.evaluate(()=>Object.keys(CASES.s2.C).filter(k=>CASES.s2.C[k].hand))})();
+const ALL='all';const HAND=await (async()=>{await p.goto(URL);await p.evaluate(()=>localStorage.setItem('dormcase_cur','s2'));await p.reload();return p.evaluate(()=>Object.keys(CASES.s2.C).filter(k=>CASES.s2.C[k].hand))})();
 const T=TRUE.s2,none=w=>({doer:w,boss:'none'});
 await run('best','สหกรณ์คืน',{clues:ALL,set:{trust:60}},T,['เปิดหลักฐานกลางที่ประชุม']);
 await run('bestAlt','สหกรณ์คืน',{clues:ALL,set:{trust:60}},{doer:'kru',method:'forms',motive:'son',boss:'none'},['เปิดหลักฐานกลางที่ประชุม']);

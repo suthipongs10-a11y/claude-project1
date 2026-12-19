@@ -19,7 +19,7 @@ const run=async(name,want,setup,form,clicks,form2,clicks2)=>{await p.goto(URL);a
   const body=(await p.locator('.card').first().textContent()).length;const ok=t.includes(want);if(!ok)bad++;
   const v=await p.locator('.verdict').count()?(await p.locator('.verdict').innerText()).replace(/\s+/g,' ').trim():'(no verdict)';
   console.log((ok?'ok  ':'FAIL')+' '+name.padEnd(12),'→',t,'| text chars',body,'\n      ',v)};
-const ALL='all';const HAND=await (async()=>{await p.goto(URL);return p.evaluate(()=>Object.keys(CASES.s3.C).filter(k=>CASES.s3.C[k].hand))})();
+const ALL='all';const HAND=await (async()=>{await p.goto(URL);await p.evaluate(()=>localStorage.setItem('dormcase_cur','s3'));await p.reload();return p.evaluate(()=>Object.keys(CASES.s3.C).filter(k=>CASES.s3.C[k].hand))})();
 const T=TRUE.s3,none=w=>({doer:w,boss:'none'});
 const BOSS4=['koratNews','morNat','natAsks','rxLog','hatch','wetInk','sisterId'];
 await run('best','ไฟติด',{clues:ALL,set:{trust:60}},T,['เปิดหลักฐานกลางงาน']);
