@@ -71,7 +71,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){await boot(id);
   S.clues=[...boss,...hand];document.querySelector('[data-tab=file]').click();const f2=document.querySelector('.gapf')?.textContent||'';
   return {f,f2,g,gh,need:__game.need('boss'),leak:names.filter(n=>(f+g+gh).includes(n)),gh0:__game.gap('hand'),hasHints:!!CASE.gapHints}});
  ok(r.hasHints,id+' gapHints missing');ok(/ยังขาด/.test(r.f)&&/ยังขาดอีก \d+ ชิ้น/.test(r.g)&&r.gh,id+' gap line missing '+JSON.stringify(r));
- ok(!r.leak.length,id+' gap text names culprit '+r.leak);ok(/พอยื่นแล้ว/.test(r.f2)&&r.gh0==='',id+' full evidence still shows gap '+r.f2);
+ ok(!r.leak.length,id+' gap text names culprit '+r.leak);ok(/ครบแล้ว|พอยื่นแล้ว/.test(r.f2)&&r.gh0==='',id+' full evidence still shows gap '+r.f2);
  if(SP)await p.screenshot({path:`${SP}/t_gap_${id}.png`});
  // ตอนจบที่หลักฐานไม่พอต้องบอกฝั่งที่ขาด
  await p.evaluate(()=>{const S=__game.S,C=CASE.C,ks=Object.keys(C);Object.assign(S,{day:7,slot:3,phase:'accuse',clues:ks.filter(k=>C[k].hand).slice(0,1)});document.querySelector('[data-tab=file]').click()});

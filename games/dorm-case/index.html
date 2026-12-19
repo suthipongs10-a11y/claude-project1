@@ -158,6 +158,16 @@ textarea.code{width:100%;min-height:76px;font-family:var(--mono);font-size:12px;
 .donate{text-align:center;padding:6px 0}.donate img{width:260px;height:auto;max-width:100%;display:block;margin:0 auto;background:#fff;border-radius:4px;image-rendering:auto}.donate p{margin:10px 0 0}.donate a.act{display:block;margin-top:10px;text-decoration:none;text-align:center}
 /* ช่องว่างของหลักฐาน กระดานเทียบคำให้การ ตรวจซ้ำ */
 .gapf{font-size:12.5px;color:var(--dim);margin:4px 0 2px;display:flex;flex-wrap:wrap;gap:4px 10px}.gapf span{color:var(--lamp)}.gapf span.ok{color:var(--moss)}
+/* ความคืบหน้าหลักฐานสองฝั่ง (game.js pgRows pgMini pgWarn nudge) */
+i.hand{background:var(--lamp)}i.boss{background:var(--stamp)}
+.gapf.pg{display:block;margin:6px 0 4px}.gapf.pg p{margin:0 0 2px}
+.pgr{display:grid;grid-template-columns:minmax(0,max-content) minmax(36px,1fr) auto auto;align-items:center;gap:8px;margin:3px 0;font-size:13px}
+.gapf .pgt{color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pgt i,.pgmini i{display:inline-block;width:9px;height:9px;margin-right:5px}
+.gapf .pgb{height:6px;background:#0a1319;border:1px solid var(--line)}.pgb i{display:block;height:100%;background:var(--lamp)}
+.pgr b{font-family:var(--mono);font-weight:500;color:var(--paper)}.pgr em{font-style:normal;color:var(--lamp);white-space:nowrap}.pgr.ok em{color:var(--moss)}.pgr.ok .pgb i{background:var(--moss)}
+.pgmini{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 14px;font-size:11.5px;line-height:1.4;color:var(--dim);margin-top:-2px}.pgmini span{white-space:nowrap}.pgmini span.ok{color:var(--moss)}
+.pgwarn{margin:8px 0}.pgwarn small{color:var(--dim)}
+.card.nudge{border-left:4px solid var(--moss)}
 .verdict span.gap{margin-top:6px;font-size:13px;color:#5d5340;border-top:1px dashed #b9ab8c;padding-top:6px}
 .board{display:grid;gap:3px;align-items:stretch;margin:4px 0 6px}.board>b{font-size:12px;color:var(--lamp);text-align:center;font-weight:600;overflow-wrap:anywhere}.board>i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--dim);align-self:center}
 .bc{background:var(--paper);color:var(--ink);border:1px solid #b9ab8c;padding:4px 5px;font-size:12px;line-height:1.35;text-align:left;min-width:0;overflow-wrap:anywhere}
