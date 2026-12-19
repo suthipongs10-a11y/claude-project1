@@ -286,6 +286,28 @@ i.hand{background:var(--lamp)}i.boss{background:var(--stamp)}
 .runsteps i.ok{border-color:var(--moss);color:var(--moss)}.runsteps i.mid{border-color:var(--lamp);color:var(--lamp)}.runsteps i.bad{border-color:var(--stamp);color:var(--stamp)}.runsteps i.now{background:#1d2b33;color:var(--paper);box-shadow:inset 0 -2px 0 var(--lamp)}
 .runcd{height:4px;background:#1d2b33;border-radius:2px;overflow:hidden}.runcd em{display:block;height:100%;width:100%;background:var(--stamp);transform-origin:left;animation:runcd 20s linear forwards}
 @keyframes runcd{to{transform:scaleX(0)}}@media (prefers-reduced-motion:reduce){.runcd em{animation:none}}
+/* ตอนที่ 9: ถอดรหัสจดหมาย โต๊ะจดหมาย กระดานทายเหตุ และมาตรสารวัตรสงสัยคุณ */
+.ckey{background:#f6f1e2;color:#1d1d1d;border-radius:3px;padding:8px 10px;font-size:13.5px;line-height:1.5;display:grid;gap:6px;overflow-wrap:anywhere}.ckey p{margin:0}.ckey table{width:100%;border-collapse:collapse;font-size:12.5px}.ckey td{border-bottom:1px dotted #bbb;padding:2px 4px}
+.ckey .cfold{background:#0f1d26;color:var(--paper)}.ckey .cfold small{color:var(--dim)}.ckey .fl{background:#e2d9be;color:#b8ad90}.ckey .fl b{color:#1d1d1d;background:#ffe9a8}.ckey .mono{font-family:var(--mono);font-size:13px}
+.ccode{margin:0;font-family:var(--mono);font-size:16px;color:var(--lamp);text-align:center;letter-spacing:.5px;overflow-wrap:anywhere}
+.cans{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.cans i{flex:1 1 60px;min-height:40px;border:2px solid var(--lamp);border-radius:4px;background:#0a1319;font-style:normal;display:flex;align-items:center;justify-content:center;color:var(--paper);font-size:15px;padding:0 4px;text-align:center}
+.cgrid{display:grid;gap:4px;align-items:stretch}.cgrid .chd,.crow .chd{font-size:11.5px;color:var(--dim);align-self:center;text-align:center;font-family:var(--mono)}
+.mg .ctok{min-height:44px;padding:4px 6px;justify-content:center;flex-direction:column;gap:0;font-size:14px;text-align:center;min-width:0;line-height:1.25}.ctok i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--dim)}.ctok.on{background:var(--lamp);color:var(--ink)}.ctok.on i{color:var(--ink)}
+.crows{display:grid;gap:5px}.crow{display:grid;grid-template-columns:40px 1fr;gap:6px;align-items:start}.crow>div{display:flex;flex-wrap:wrap;gap:4px}.crow .ctok{min-width:44px}
+.cchips{display:flex;flex-wrap:wrap;gap:5px}.cchips .ctok{min-width:64px}
+.crow2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.crow2 .act{justify-content:center;flex-direction:column;gap:0}.crow2 .act small{text-align:center;max-width:none}
+.chint{display:grid;gap:5px}.chtxt{margin:0;background:#163a2c;color:#d8efe4;border-radius:4px;padding:6px 8px;font-size:13.5px}.chtxt b{color:var(--lamp);margin-right:4px}
+.susm{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;font-size:12.5px;color:var(--dim)}.susm .gauge em{background:linear-gradient(90deg,#7a6a2c,#cf4a32)}.susm b{font-family:var(--mono);color:var(--paper)}.susm.hot b{color:var(--stamp)}
+.dpart{display:grid;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;margin:5px 0;min-width:0}.dpart b{color:var(--lamp);font-size:13.5px}.dpart span{font-size:13.5px;color:var(--paper);overflow-wrap:anywhere}
+.dpart.ok{border-color:var(--moss)}.dpart.ok b{color:var(--moss)}.dpart.on{border-color:var(--lamp)}.dpart .dim{color:var(--dim);font-size:12.5px}
+.predn{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;margin:6px 0;display:grid;gap:2px;font-size:13px}.predn b{color:var(--lamp)}.predn .ok{color:var(--moss)}.predn .bad{color:var(--stamp)}
+.pcast{border-left:4px solid #8a5cc0!important}.pcast h2{color:#b58cf0!important}.pcast .cm{font-size:13px;color:var(--dim);margin:2px 0;padding-left:8px;border-left:2px solid var(--line)}
+.doc.letter{background:#fbfaf6;padding:12px 14px 12px 24px;font-family:var(--mono);font-size:13px;line-height:1.65;color:#111;box-shadow:0 2px 6px rgba(0,0,0,.25);max-width:330px;position:relative;
+  background-image:linear-gradient(90deg,transparent 0 46px,rgba(40,40,40,.55) 46px 47px,transparent 47px),repeating-linear-gradient(#fbfaf6 0 22px,#e3ecf4 22px 23px)}
+.doc.letter p{margin:0}.doc.letter .dlh{font-family:var(--body);font-size:11px;color:#6a8aa8;border-bottom:1px solid #9ab;text-align:left;font-weight:500}.doc.letter .lnum{margin-top:6px!important;font-weight:600;letter-spacing:1px}.doc.letter .lsch{font-family:var(--body);font-style:italic;color:#7a2b1f;font-size:12.5px}
+.doc.letter i.dot{position:absolute;right:10px;bottom:8px;width:5px;height:5px;border-radius:50%;background:#222}
+.doc.env{background:#f3ecd8;border:1px solid #c8b98e;padding:12px 14px;max-width:320px;font-size:13px;display:grid;gap:4px;box-shadow:0 2px 6px rgba(0,0,0,.2)}.doc.env b{font-size:15px}.doc.env .stampbox{justify-self:end;width:46px;height:54px;border:2px dashed #b8a98a;color:#a09070;font-size:10.5px;display:flex;align-items:center;justify-content:center;text-align:center}
+.doc.env .eback{border-top:1px dashed #b8a98a;padding-top:4px;color:#5d5340;font-size:12.5px}
 /* หน้าแรก หน้าเล่นต่อ และหน้าตอนจบ: ปุ่มหลักใหญ่ ข้อความเล็กใต้ชื่อปุ่ม */
 .stats:empty{display:none}
 .act.big{flex-direction:column;gap:2px;font-size:18px;min-height:60px;padding:10px 14px}

@@ -1,5 +1,5 @@
 // node tests/progress.js [โฟลเดอร์ภาพ]  ความคืบหน้าหลักฐานสองฝั่งระหว่างเล่น (game.js pgRows pgMini pgTick pgWarn nudge)
-// (a) ตัวนับในแฟ้มและแถบเล็กใต้ค่าต่างๆ ตรงกับ CASE.cnt ตลอดการเล่นตามสคริปต์ ตอน 1 2 3 7 และบรรทัดผลบอกตัวนับเมื่อได้หลักฐานที่นับฝั่ง
+// (a) ตัวนับในแฟ้มและแถบเล็กใต้ค่าต่างๆ ตรงกับ CASE.cnt ตลอดการเล่นตามสคริปต์ ตอน 1 2 3 7 9 และบรรทัดผลบอกตัวนับเมื่อได้หลักฐานที่นับฝั่ง
 // (b) ส่วนใหม่ไม่บอกชื่อตัวการ/คนลงมือ (ยกเว้นที่อยู่ในชื่อฝั่งของตอนเอง) และไม่บอกชื่อหลักฐานที่ยังไม่ได้
 // (c) การ์ดป้าขึ้นครั้งเดียวเช้าวันกลางเรื่องเมื่อหลักฐานบาง ไม่ขึ้นเมื่อไม่บาง โหลดหน้าใหม่ไม่ขึ้นซ้ำ เซฟเก่าที่ไม่มี ngd โหลดได้
 // (d) คำเตือนก่อนยื่นเมื่อฝั่งไหนยังไม่ครบ ปุ่มยังกดได้ (e) จอ 360px ไม่ล้น ปุ่มหลักเลื่อนลงไม่เกินหนึ่งบรรทัดเทียบกับ ?noprog=1
@@ -44,7 +44,7 @@ const step=async()=>{const ph=await p.evaluate(()=>__game.S.phase);
 
 // ---------- (a)(b) ตัวนับตลอดการเล่น ----------
 const RUN={};
-for(const id of ['s1','s2','s3','s7']){await boot(id);rot=0;let ticks=0,gains=0,steps=0,last=-1;
+for(const id of ['s1','s2','s3','s7','s9']){await boot(id);rot=0;let ticks=0,gains=0,steps=0,last=-1;
   for(;steps<140;steps++){const before=await p.evaluate(()=>__game.S.clues.slice());const what=await step();await p.waitForTimeout(15);
     const st=await p.evaluate(()=>({ph:__game.S.phase,day:__game.S.day,n:__game.S.clues.length}));if(['end','accuse'].includes(st.ph))break;
     await check(id,'step'+steps+'/'+what);
@@ -63,7 +63,7 @@ for(const id of ['s1','s2','s3','s7']){await boot(id);rot=0;let ticks=0,gains=0,
 const toDay=async d=>{for(let i=0;i<60;i++){const s=await p.evaluate(()=>({d:__game.S.day,ph:__game.S.phase}));if(s.d>=d&&s.ph!=='chat'&&s.ph!=='dusk'&&s.ph!=='sleep')return;
   if(s.ph==='play'){await p.evaluate(()=>{const S=__game.S;S.slot=2;document.querySelector('[data-tab=dorm]').click()});const cl=await p.evaluate(()=>{const b=[...document.querySelectorAll('[data-a=mg]')].find(b=>!b.disabled);b&&b.click();return !!b});if(!cl)await step()}else await step();await p.waitForTimeout(15)}};
 const NG={};
-for(const id of ['s1','s2','s3','s4','s5','s6','s7']){const MID={s5:3}[id]||4;
+for(const id of ['s1','s2','s3','s4','s5','s6','s7','s9']){const MID={s5:3}[id]||4;
   // บาง: ไม่มีหลักฐานเลย
   await boot(id);await p.evaluate(m=>{const S=__game.S;S.day=m-1;if(S.hr!=null&&CASE.clock)S.hr=(m-1)*12-1;S.clues=[];S.trust=70;S.money=5000},MID);await toDay(MID);
   let r=await p.evaluate(()=>({d:__game.S.day,ng:__game.S.ngd,card:!!document.querySelector('.card.nudge'),txt:document.querySelector('.card.nudge')?.textContent||'',last:!!(__game.S.last&&__game.S.last.ng)}));
@@ -86,8 +86,8 @@ for(const [day,want] of [[3,true],[5,false]]){await boot('s1');
 console.log('ok   (c) เซฟเก่าไม่มี ngd โหลดได้ (วันที่ 3 ขึ้นการ์ดวันที่ 4, วันที่ 5 ไม่ขึ้น)');
 
 // ---------- (d) คำเตือนก่อนยื่น ----------
-for(const id of ['s1','s2','s3','s7']){await boot(id);
-  const AD={s7:6}[id]||4;await p.evaluate(d=>{const S=__game.S;S.day=d;S.clues=[];document.querySelector('[data-tab=file]').click()},AD);
+for(const id of ['s1','s2','s3','s7','s9']){await boot(id);
+  const AD={s7:6,s9:6}[id]||4;await p.evaluate(d=>{const S=__game.S;S.day=d;S.clues=[];document.querySelector('[data-tab=file]').click()},AD);
   await p.evaluate(t=>__fill(t),TRUE[id]);await tab('file');
   let r=await p.evaluate(()=>({w:document.querySelector('.pgwarn')?.textContent||'',dis:document.querySelector('[data-a=submit]')?.disabled}));
   ok(/มี 0 จาก \d+ ชิ้น ยื่นตอนนี้จะจบแบบเอื้อมไม่ถึง/.test(r.w)&&r.dis===false,`${id} warn missing or blocks ${JSON.stringify(r)}`);await leak(id,'warn');
@@ -102,7 +102,7 @@ for(const id of ['s1','s2','s3','s7']){await boot(id);
 const lay=async(id,q)=>{await boot(id,q);await p.evaluate(()=>{const S=__game.S,C=CASE.C;S.clues=Object.keys(C).filter(k=>C[k].hand).slice(0,1);S.last=null;document.querySelector('[data-tab=dorm]').click()});
   return p.evaluate(()=>{const b=[...document.querySelectorAll('#main [data-a=ins]')][0],m=document.querySelector('.pgmini');
     return {y:b?b.getBoundingClientRect().top+scrollY:null,sw:document.documentElement.scrollWidth,mh:m?m.getBoundingClientRect().height:0,mo:m?m.scrollWidth>m.clientWidth+1:false}})};
-for(const id of ['s1','s2','s3','s4','s5','s6','s7']){const off=await lay(id,'&noprog=1'),on=await lay(id,'');
+for(const id of ['s1','s2','s3','s4','s5','s6','s7','s9']){const off=await lay(id,'&noprog=1'),on=await lay(id,'');
   ok(on.sw<=360&&!on.mo,`${id} overflow at 360 ${JSON.stringify(on)}`);ok(on.y!=null&&on.y-off.y<=24&&on.y>=off.y,`${id} first place button moved ${on.y-off.y}px`);
   if(id==='s1')await shot('main_s1');
   await tab('file');const f=await p.evaluate(()=>({sw:document.documentElement.scrollWidth,rows:[...document.querySelectorAll('.pgr')].map(r=>r.scrollWidth<=r.clientWidth+1)}));

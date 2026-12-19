@@ -24,13 +24,14 @@
 ## ทดสอบ (รันจากโฟลเดอร์นี้)
 
 ```
-node tests/route_s1.js   node tests/route_s2.js   node tests/route_s3.js   node tests/route_s4.js   node tests/route_s5.js   node tests/route_s6.js - silent|told|plain   node tests/route_s7.js - clean|turned   node tests/route_s8.js - office|stair
-node tests/ends_s1.js    node tests/ends_s2.js    node tests/ends_s3.js    node tests/ends_s4.js    node tests/ends_s5.js    node tests/ends_s6.js    node tests/ends_s7.js    node tests/ends_s8.js
-node tests/features.js   node tests/life.js       node tests/chat2.js   node tests/s3.js   node tests/s4.js   node tests/s5.js   node tests/s6.js   node tests/s7.js   node tests/s8.js
+node tests/route_s1.js   node tests/route_s2.js   node tests/route_s3.js   node tests/route_s4.js   node tests/route_s5.js   node tests/route_s6.js - silent|told|plain   node tests/route_s7.js - clean|turned   node tests/route_s8.js - office|stair   node tests/route_s9.js - plain|rec
+node tests/ends_s1.js    node tests/ends_s2.js    node tests/ends_s3.js    node tests/ends_s4.js    node tests/ends_s5.js    node tests/ends_s6.js    node tests/ends_s7.js    node tests/ends_s8.js    node tests/ends_s9.js
+node tests/features.js   node tests/life.js       node tests/chat2.js   node tests/s3.js   node tests/s4.js   node tests/s5.js   node tests/s6.js   node tests/s7.js   node tests/s8.js   node tests/s9.js
 node tests/funnel.js     # หน้าแรกกดเริ่มในจอแรก หน้าเล่นต่อ การ์ดตอนต่อไป ปุ่มกาแฟ และสิ่งที่ stats.js ส่ง (SHOTS=<โฟลเดอร์> เก็บภาพ)
 node tests/manifest.js   # episodes.js ตรงกับไฟล์ตอน (แก้ไฟล์ตอนแล้วรัน --write)
 node tests/hint_compat.js 30   node tests/mini.js   node tests/mini.js s6,s7   EPS=s5,s6,s7 node tests/life.js   EPS=s7 node tests/chat2.js   EPS=s7 node tests/features.js   EPS=s7 node tests/life.js
 EPS=s8 node tests/features.js   EPS=s8 node tests/chat2.js   EPS=s8 node tests/life.js   node tests/mini.js s8
+node tests/route_s9.js - plain|rec   node tests/ends_s9.js   node tests/s9.js   EPS=s9 node tests/features.js   EPS=s9 node tests/chat2.js   EPS=s9 node tests/life.js   EPS=s9 node tests/hint_compat.js 30   node tests/mini.js s9
 node tests/bot.js 150 <ตอน>     # ผลแกว่งราว ±10 ถึง ±20 เกมต่อ 150 ใส่ Q='?nomg=1' ให้บอตข้ามมินิเกม
 ```
 
@@ -61,7 +62,7 @@ cd <โฟลเดอร์ชั่วคราว> && CLOUDFLARE_API_TOKEN=du
 | 6 | รู้ตัวแต่จับไม่ได้ | เห็นคนร้ายตั้งแต่ฉากแรก ต้องพิสูจน์ | คนร้ายตอบโต้ทุกคืนตามค่า “เขารู้” การ์ดเช้า “เมื่อคืนอาจารย์ภาคินทำอะไร” อ่านเขาออกแล้วเห็นท่าคืนนี้และตั้งรับก่อน ตรวจแบบเงียบ เลือกบอกตำรวจหรือเงียบ สรุปห้าช่อง | ขึ้นลิงก์แล้ว |
 | 7 | วางกับดัก | ซ้อนแผน เราเป็นฝ่ายล่อ | วางแผน เลือกทีม ดูแผนเดินจริง แก้สด (กระดานแผนหกขั้น สี่บทบาท หนอนในทีม ระแวงของเสี่ย) | ขึ้นลิงก์แล้ว |
 | 8 | คดีเก่า 20 ปี | สองเส้นเวลา | เล่นสลับอดีตกับปัจจุบัน (สมุดเวรห้าหน้า เล่นเป็นลุงเพิ่มปี 2549 วันละหน้า ของปัจจุบันเพิ่มตัวเลือกในอดีต อ่านซ้ำเห็นทางที่ข้าม กระดานเส้นเวลาเก้าหมุด) | ขึ้นลิงก์แล้ว |
-| 9 | คนเลียนแบบ | คนร้ายส่งสารท้าทาย ก่อเหตุเป็นชุด | ถอดรหัสจดหมาย ทายเหตุครั้งต่อไป | ยังไม่เริ่ม |
+| 9 | คนเลียนแบบ | คนร้ายส่งสารท้าทาย ก่อเหตุเป็นชุด | ถอดรหัสจดหมาย ทายเหตุครั้งต่อไป (จดหมายเจ็ดฉบับ ถอดรหัสหกแบบ โต๊ะจดหมาย กระดานทายคดี ที่ ช่วง คนเฝ้า สารวัตรสงสัยคุณ คนเขียนเปลี่ยนวิธีเมื่อทายถูกบ่อย) | ขึ้นลิงก์แล้ว |
 | 10 | เจ้าของหอคือผู้ต้องหา | ผู้บริสุทธิ์ถูกใส่ความ | พันธมิตรจากตอนก่อนกลับมาตามที่เราเคยทำกับเขา | ยังไม่เริ่ม |
 
 ตอนที่ 11–13 วางไว้เป็นตอนพิเศษสำหรับผู้สนับสนุน (ยังไม่เริ่ม ยังไม่มีระบบล็อก ตอนที่มีอยู่ตอนนี้เล่นฟรีทั้งหมด)

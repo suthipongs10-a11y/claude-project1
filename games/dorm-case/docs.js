@@ -31,5 +31,9 @@ const T={
   ${d.cap?`<p class="dcap">${e(d.cap)}</p>`:''}<p class="dmeta2">${e(d.meta||'')}</p></div>`};
 // แชตย้อนหลังในโทรศัพท์ของคนอื่น อ่านอย่างเดียว (ตอนที่ 6): {w, name, sub, ms:[['w'|'me'|'day', text, time]]} 'w' คือฝั่งเจ้าของรูป 'me' คือเจ้าของโทรศัพท์ 'day' คือป้ายวันที่
 T.chat=d=>`<div class="doc dchat"><div class="dch"><img src="img/${e(d.w)}.png" alt="" width="34" height="34"><div><b>${e(d.name)}</b><span>${e(d.sub||'')}</span></div></div><div class="dcm">${(d.ms||[]).map(m=>m[0]==='day'?`<div class="msg sys">${e(m[1])}</div>`:m[0]==='me'?`<div class="msg me"><p>${e(m[1])}</p><time>${e(m[2]||'')}</time></div>`:`<div class="msg"><img src="img/${e(d.w)}.png" alt="" width="32" height="32"><div><p class="${/^\[/.test(m[1])?'dvn':''}">${e(m[1])}</p></div><time>${e(m[2]||'')}</time></div>`).join('')}</div>${d.foot?`<p class="dft">${e(d.foot)}</p>`:''}</div>`;
+// จดหมายพิมพ์ดีดที่ถ่ายเอกสารมา (ตอนที่ 9): {head?, lines:[...], num, sch?, line:1 มีเส้นดำจากเครื่องถ่าย, dot:1 จุดดำมุมล่าง}
+T.letter=d=>`<div class="doc letter" style="${d.line?'':'background-image:repeating-linear-gradient(#fbfaf6 0 22px,#e3ecf4 22px 23px)'}">${d.head?`<p class="dlh">${e(d.head)}</p>`:''}${(d.lines||[]).map(l=>`<p>${e(l)}</p>`).join('')}${d.sch?`<p class="lsch">${e(d.sch)}</p>`:''}${d.num?`<p class="lnum">${e(d.num)}</p>`:''}${d.dot?'<i class="dot"></i>':''}</div>`;
+// ซองจดหมาย หน้าและหลัง: {to, from?, stamp?:ข้อความในช่องแสตมป์, back?, note?}
+T.env=d=>`<div class="doc env"><span class="stampbox">${e(d.stamp||'ไม่มีแสตมป์ ไม่มีตรา')}</span><b>${e(d.to)}</b>${d.from?`<span>${e(d.from)}</span>`:''}${d.back?`<p class="eback">ด้านหลัง: ${e(d.back)}</p>`:''}${d.note?`<p class="dnote">${e(d.note)}</p>`:''}</div>`;
 window.DOCS={tpls:Object.keys(T),render(d){const f=d&&T[d.tpl];return f?f(d):''}};
 })();

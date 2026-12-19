@@ -68,6 +68,8 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
     r.cur={i,o,is:o==='break'?[{k:'crack',t:''},{k:'trap',t:''}]:o==='wobble'?[{k:'cold',t:''}]:[],c:o==='wobble'?X.SD[id].cons[0].id:null,w:Object.values(X.CAND).flat()[0]};
     let nd;try{nd=K.N['r'+(i+1)](S)}catch(e){return}(nd.choices||[]).forEach(c=>{try{const S2=JSON.parse(JSON.stringify(S));X.R(S2).cur=r.cur;S2.mgs={talk7:{r:'win'},safe7:{r:'win'}};const v=typeof c.r==='function'?c.r(S2):c.r;add(v&&v[1]&&v[1].clue)}catch(e){}})}))};
   runScan();
+  // ตอนที่ 9: ของจากคืนที่ทายถูก (จับได้คาที่ ขวางทัน ได้ร่องรอย) ไล่ทุกคืนทั้งสองแบบเลขท้าย
+  if(K.scan)K.scan(add,all);
   for(const trust of [0,100])for(const heat of [0,80])for(const cl of [[],all])for(const flags of [{},{stash:'safe',morSmash:0,riderSour:1,parcel:1},{duen:'hide',meen1:1,natKnow:1},{duen:'safe',meen1:1,meen2:1,meen3:1}]){
    const S={day:5,slot:1,trust,heat,money:5000,cond:50,clues:cl,flags,talk:{},place:{}};
    actScan({...S,flags:{...flags,maiExposed:1,maiTurned:1}});

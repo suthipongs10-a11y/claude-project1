@@ -607,8 +607,37 @@ S.wat=(t,night,slot)=>{const s=sky(night,slot);if(night){moon(30,12,s[0]);stars(
   R(20,66,40,4,'#7a5a32');R(22,70,3,6,'#5d4426');R(54,70,3,6,'#5d4426');R(34,58,7,8,'#e8e8e8');R(35,54,5,5,'#d8b48a');R(35,53,5,2,'#d8d8d8');
   R(0,78,160,18,night?'#14222a':'#4a6a72');for(let x=0;x<160;x+=12)R((x+t/4)%160,82+((x/12)%3)*4,6,1,'rgba(220,240,255,.35)');
   if(night){R(70,60,2,8,'#d9b06a');R(70,58,2,2,'#f2a541');glow(71,58,10,'rgba(255,190,90,.6)')}};
+// ตอนที่ 9 ที่ทำการไปรษณีย์ปากซอย: เคาน์เตอร์ ตู้ไปรษณีย์แดง ชั้นพัสดุ
+S.post=(t,night)=>{grad(0,96,night?'#1a1c22':'#c8c0a8',night?'#0c0d10':'#8a826c');
+  R(0,0,160,10,night?'#2a1a18':'#b83a2a');g.fillStyle='#f4e8c8';g.font='5px monospace';g.fillText('ไปรษณีย์',58,7);
+  for(let c=0;c<3;c++)for(let r=0;r<4;r++){R(8+c*16,14+r*12,14,10,'#6a5a44');R(10+c*16,16+r*12,10,6,['#c8a070','#a88a5a','#d8c098','#8a7050'][(c+r)%4])}
+  R(60,52,92,6,'#5d4426');R(60,58,92,28,'#4a3a28');R(80,40,20,12,'#e8e0d0');R(82,43,14,1,'#3a3140');R(82,46,10,1,'#3a3140');R(118,44,10,8,'#2a3a4a');
+  R(132,20,18,32,'#b8281e');R(134,24,14,3,'#1a1a1a');R(136,30,10,1,'#f4e8c8');R(130,52,22,3,'#7a1a14');
+  R(0,86,160,10,'#3a3028');if(night)glow(90,30,50,'rgba(255,210,140,.25)')};
+// ร้านถ่ายเอกสารของเฮียเล้ง: เครื่องถ่ายเอกสารเก่าห้องหลัง แสงเขียวเลื่อนผ่าน กองกระดาษ
+S.copy=(t,night)=>{grad(0,96,night?'#141a18':'#6a7a70',night?'#080a09':'#3a4440');
+  R(0,0,160,8,'#2a3430');for(let i=0;i<6;i++)R(6+i*26,12,20,26,'#d8d4c4');for(let i=0;i<6;i++)R(8+i*26,16,16,1,'#8a8a80');
+  R(40,50,70,30,'#c8c4b4');R(44,46,62,6,'#a8a498');R(46,54,58,3,'#3a3a3a');const sx=46+((t*2)%58);R(sx,53,3,5,'#9affc8');glow(sx+1,55,14,'rgba(140,255,190,.55)');
+  R(112,58,26,22,'#e8e4d8');R(114,60,22,1,'#b0b0a8');R(114,64,22,1,'#b0b0a8');R(70,49,1,28,'rgba(40,40,40,.6)');
+  R(8,62,24,20,'#5d4426');for(let i=0;i<5;i++)R(10,60-i*3,20,3,i%2?'#f4f0e4':'#e8e4d6');R(0,82,160,14,'#2a2420');
+  if(night){R(150,20,4,10,'#f2d04a');glow(152,24,20,'rgba(255,200,110,.4)')}};
+// ห้อง 204 ของปอ: ไมค์ตั้งโต๊ะ ไฟแดง ON AIR กระดานคดีเก่าเต็มด้ายแดง
+S.r204=(t,night)=>{grad(0,96,night?'#1a1420':'#5a4a5a',night?'#0a080e':'#2e2430');
+  R(8,8,70,44,'#c8b088');for(let i=0;i<7;i++)R(12+(i%4)*16,12+Math.floor(i/4)*20,12,14,['#f4f0e4','#e8dcc0','#d8d0b8'][i%3]);
+  g.strokeStyle='#cf3a32';g.lineWidth=1;g.beginPath();g.moveTo(18,18);g.lineTo(50,38);g.lineTo(66,18);g.lineTo(34,38);g.stroke();
+  R(96,10,40,12,'#2a1a1a');R(98,12,36,8,t%40<28?'#e8352a':'#6a1a18');g.fillStyle='#fff0e0';g.font='5px monospace';g.fillText('ON AIR',104,18);
+  R(84,60,72,6,'#3a2e28');R(90,66,4,20,'#2a201c');R(146,66,4,20,'#2a201c');R(110,44,4,16,'#4a4a4a');R(106,36,12,10,'#2a2a2a');R(108,38,8,6,'#5a5a5a');
+  R(124,50,24,10,'#1a1a20');R(126,52,20,6,'#3a6a8a');for(let i=0;i<8;i++)R(127+i*2,57-((t+i*3)%5),1,(t+i*3)%5,'#9ad8ff');
+  R(0,86,160,10,'#241c20');if(night)glow(116,16,30,'rgba(255,60,40,.3)')};
+// แถวตู้จดหมายชั้นล่าง: ตู้เหล็กสามแถว ห้าช่อง ช่องหนึ่งมีซองโผล่
+S.mailrow=(t,night)=>{grad(0,96,night?'#181c20':'#8a9098',night?'#0a0c0e':'#4a5058');
+  for(let r=0;r<3;r++)for(let c=0;c<5;c++){const x=20+c*24,y=14+r*20;R(x,y,22,18,'#6a7480');R(x+2,y+2,18,4,'#3a4048');R(x+8,y+10,6,2,'#c8ccd0');
+    g.fillStyle='#e8ecf0';g.font='4px monospace';g.fillText(String((3-r)*100+c+1),x+4,y+16)}
+  R(70,36,12,4,'#f4f0e4');R(70,36,12,1,'#b0a890');
+  R(0,76,160,20,'#3a3430');R(140,40,14,36,'#5d4426');if(night){R(80,0,2,8,'#20262e');R(77,8,8,3,'#f2d04a');glow(81,12,40,'rgba(255,210,130,.35)')}
+  if(t%90<6)R(72,37,8,2,'#fff')};
 // ฉากหลังแบบภาพ (โฟลเดอร์ bg/) ถ้าโหลดได้จะใช้แทนฉากที่วาดด้วยโค้ด แล้ววาดฝน ฝุ่น และแสงกลางคืนทับ
-const BGID=['band','blackout','booth','cinema','clinic','coop','corr','ext','gold','laundry','lot','market','office','park','r303','r404','roof','shop','stair','station','tank','under','util','flood','lobby','store','shelter','rooftarp','stairw','kitchen','gen','study','carpark','hall','ledge','faculty','oatoff','landoff','r104','nuanh','ext06','oldoff','archive','wat'],BG={},OUT={wat:1,nuanh:1,ledge:1,flood:1,rooftarp:1,gen:1,ext:1,blackout:1,booth:1,park:1,market:1,roof:1,stair:1,under:1,lot:1,tank:1,shop:1};
+const BGID=['band','blackout','booth','cinema','clinic','coop','corr','ext','gold','laundry','lot','market','office','park','r303','r404','roof','shop','stair','station','tank','under','util','flood','lobby','store','shelter','rooftarp','stairw','kitchen','gen','study','carpark','hall','ledge','faculty','oatoff','landoff','r104','nuanh','ext06','oldoff','archive','wat','post','copy','r204','mailrow'],BG={},OUT={wat:1,nuanh:1,ledge:1,flood:1,rooftarp:1,gen:1,ext:1,blackout:1,booth:1,park:1,market:1,roof:1,stair:1,under:1,lot:1,tank:1,shop:1};
 if(typeof Image!=='undefined'&&location.protocol!=='file:'&&!/[?&]nobg=1/.test(location.search))BGID.forEach(k=>{const im=new Image();im.src='bg/'+k+'.png';BG[k]=im});
 function bgfx(k,t,night){
   if(OUT[k]){if(night||k==='blackout'||k==='under')drawRain(t,.28)}

@@ -1,6 +1,6 @@
 // มินิเกมห้าแบบ ใช้ได้ทุกตอน: เอนจิน (game.js) เรียก MG.mount(el, spec, env) ดู SEASONS.md หัวข้อ "มินิเกม"
 // spec = {type, title, intro?, cfg, seed, lvl(0-2 ตามค่าถูกจับตา), risk, skip:{l,c}, win:{c}, fail:{c}, who?, held:[{id,t,d}]}
-// env = {done(r) r='win'|'fail'|'skip', sfx(name), scene(ctx,id,t,night)}
+// env = {done(r,info) r='win'|'fail'|'skip' info=ข้อมูลเสริมของแบบนั้น (ถอดรหัส: {hints}), sfx(name), scene(ctx,id,t,night)} · sp.hl ป้ายราคาคำใบ้ (ถอดรหัส)
 // คืนตัวควบคุม {solve(stay), fail(stay), skip(), ok(), state()} ไว้ให้การทดสอบเล่นผ่านปุ่มจริง
 // เวลาทุกอย่างคูณด้วย window.__mgT (ค่าเริ่มต้น 1) ให้การทดสอบเร่งเวลาได้
 (function(){
@@ -28,8 +28,8 @@ function base(el,sp,env){const c={over:null,stopped:false,el,
     env.sfx(r==='win'?'clue':'bad');
     box.innerHTML=`<div class="mgres ${r}"><b>${r==='win'?'สำเร็จ':'พลาด'}</b>${extra||''}<p>${esc(r==='win'?((sp.cfg&&sp.cfg.winText)||WIN[sp.type]):((sp.cfg&&sp.cfg.failText)||FAIL[sp.type]))}</p><button class="act primary" data-m="ok">ไปต่อ<small>${esc(r==='win'?sp.win.c:sp.fail.c)}</small></button></div>`;
     const el2=el.querySelector('.mg');if(el2)el2.classList.add('done')},
-  ok(){if(c.over&&!c.sent){c.sent=1;env.done(c.over)}},
-  skip(){if(c.over||c.sent)return;c.stopped=true;c.sent=1;env.done('skip')}};
+  ok(){if(c.over&&!c.sent){c.sent=1;env.done(c.over,c.info?c.info():null)}},
+  skip(){if(c.over||c.sent)return;c.stopped=true;c.sent=1;env.done('skip',c.info?c.info():null)}};
   el.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;const m=b.dataset.m;if(m==='skip')return c.skip();if(m==='ok')return c.ok();c.act&&c.act(m,b)});
   // วนเฟรม: หยุดเมื่อจบหรือกล่องหลุดจากหน้า
   c.loop=f=>{let last=now();const step=()=>{if(c.stopped||!el.isConnected)return;const t=now(),dt=Math.min(100,t-last)*TS();last=t;f(dt);requestAnimationFrame(step)};requestAnimationFrame(step)};
@@ -204,6 +204,46 @@ function talk(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},beats=cf.be
   c.fail=stay=>{while(!c.over)press(seq[i]==='p'?'e':'p');if(!stay)c.ok()};
   return c}
 
-const TYPES={lock,tear,cctv,safe,talk};
+// ---------- f) ถอดรหัสจดหมาย (ตอนที่ 9): กุญแจอยู่บนจอ แตะคำตามลำดับ ผิดได้ไม่กี่ครั้ง คำใบ้สามขั้น ขั้นละราคาเล็กๆ ----------
+// cfg: {kind, key:HTML กุญแจ, fold?:HTML ตอนพับ, msg:ข้อความรหัส, toks:[{k,t,n?}], grid?:{cols,rowL?,colL?} (ปุ่มคำเรียงเป็นตาราง) | rows?:[[k...]] (ปุ่มคำเรียงเป็นแถวพร้อมป้าย rowL)
+//   ans:[k...] ตามลำดับ, tries, hints:[t1,t2,t3], hfx:[fx...] ราคาของคำใบ้แต่ละขั้น (เอนจินคิดตอนจบ ป้ายมาจาก sp.hl), done?:ข้อความเมื่อถอดได้}
+// ไม่มีช่องพิมพ์ แตะอย่างเดียว · ไม่มีเวลาจำกัด · ตัวควบคุมบอกจำนวนคำใบ้ที่ใช้ให้เอนจิน (c.info)
+function cipher(el,sp,env){const cf=sp.cfg||{},L=sp.lvl,toks=cf.toks||[],ans=cf.ans||[],n=ans.length,tries0=Math.max(1,(cf.tries||3)-(L>=2?1:0)),H=cf.hints||[],HL=sp.hl||[];
+  const T=k=>(toks.find(x=>x.k===k)||{t:k}).t;
+  let cur=[],tries=tries0,hints=0,log=[],fold=false,msg='';const c=base(el,sp,env);c.info=()=>({hints});
+  const btn=x=>`<button class="act ctok" data-m="t" data-k="${esc(x.k)}">${x.n!=null?`<i>${esc(x.n)}</i>`:''}${esc(x.t)}</button>`;
+  const tokHtml=()=>{if(cf.grid){const G=cf.grid,cols=G.cols||4;let h=`<div class="cgrid" style="grid-template-columns:${G.rowL?'auto ':''}repeat(${cols},minmax(0,1fr))">`;
+      if(G.colL)h+=(G.rowL?'<span></span>':'')+G.colL.map(x=>`<span class="chd">${esc(x)}</span>`).join('');
+      for(let r=0;r*cols<toks.length;r++){if(G.rowL)h+=`<span class="chd">${esc(G.rowL[r]||'')}</span>`;h+=toks.slice(r*cols,r*cols+cols).map(btn).join('')}return h+'</div>'}
+    if(cf.rows)return `<div class="crows">${cf.rows.map((row,i)=>`<div class="crow"><span class="chd">${esc((cf.rowL||[])[i]||'')}</span><div>${row.map(k=>btn(toks.find(x=>x.k===k)||{k,t:k})).join('')}</div></div>`).join('')}</div>`;
+    return `<div class="cchips">${toks.map(btn).join('')}</div>`};
+  shell(el,sp,`<div class="ckey"></div><p class="ccode">${esc(cf.msg||'')}</p><div class="cans" aria-live="polite"></div><div class="ctoks">${tokHtml()}</div>
+   <div class="crow2"><button class="act" data-m="del">ลบคำท้าย<small>ไม่เสียอะไร</small></button><button class="act primary" data-m="try">ลองคำตอบ<small>ผิดเสียโอกาสหนึ่งครั้ง</small></button></div>
+   <p class="mgmsg" aria-live="polite"></p><div class="mglog"></div><div class="chint"></div>`);
+  const kb=el.querySelector('.ckey'),ab=el.querySelector('.cans'),mm=el.querySelector('.mgmsg'),lg=el.querySelector('.mglog'),hb=el.querySelector('.chint');
+  function ui(){kb.innerHTML=(fold&&cf.fold?cf.fold:cf.key||'')+(cf.fold?`<button class="act cfold" data-m="fold">${fold?'คลี่กระดาษออก':'พับกระดาษตามรอยพับ'}<small>ไม่เสียอะไร</small></button>`:'');
+    ab.innerHTML=`<span class="mglbl">คำตอบ ${cur.length}/${n} คำ · ผิดได้อีก ${tries} ครั้ง</span>`+[...Array(n)].map((_,i)=>`<i>${cur[i]!=null?esc(T(cur[i])):''}</i>`).join('');
+    el.querySelectorAll('[data-m=t]').forEach(b=>{b.disabled=!!c.over||cur.length>=n||cur.includes(b.dataset.k);b.classList.toggle('on',cur.includes(b.dataset.k))});
+    const d=el.querySelector('[data-m=del]'),t=el.querySelector('[data-m=try]');if(d)d.disabled=!!c.over||!cur.length;if(t)t.disabled=!!c.over||cur.length<n;
+    mm.textContent=msg;lg.innerHTML=log.map(x=>`<p>${esc(x)}</p>`).join('');
+    hb.innerHTML=H.slice(0,hints).map((h,i)=>`<p class="chtxt"><b>คำใบ้ ${i+1}</b> ${esc(h)}</p>`).join('')+(hints<H.length&&!c.over?`<button class="act" data-m="h">ขอคำใบ้ขั้นที่ ${hints+1}/${H.length}<small>${esc(HL[hints]||'ไม่เสียอะไร')}</small></button>`:'')}
+  c.act=(m,b)=>{if(c.over)return;msg='';
+    if(m==='fold'){fold=!fold;env.sfx('paper');return ui()}
+    if(m==='h'){if(hints<H.length){hints++;env.sfx('paper')}return ui()}
+    if(m==='t'){const k=b.dataset.k;if(cur.length<n&&!cur.includes(k)){cur.push(k);env.sfx('click')}return ui()}
+    if(m==='del'){cur.pop();return ui()}
+    if(m==='try'){if(cur.length<n)return;if(cur.every((k,i)=>k===ans[i])){ui();return c.end('win',`<p class="mgok">ถอดได้: ${esc(ans.map(T).join(' · '))}</p>${cf.done?`<p>${esc(cf.done)}</p>`:''}`)}
+      const hit=cur.filter((k,i)=>k===ans[i]).length;tries--;log.push(cur.map(T).join(' ')+' · ไม่ใช่ ถูกตำแหน่ง '+hit+' คำ');cur=[];env.sfx('bad');msg='ยังไม่ใช่ ลองดูกุญแจอีกครั้ง';
+      if(tries<=0){ui();return c.end('fail')}return ui()}};
+  ui();
+  const tap=k=>{const b=el.querySelector(`[data-m=t][data-k="${k}"]`);if(b)c.act('t',b)};
+  c.state=()=>({type:'cipher',cur:cur.slice(),tries,hints,n,fold,over:c.over});
+  c.solve=stay=>{while(cur.length)c.act('del');ans.forEach(tap);c.act('try');if(!stay)c.ok()};
+  c.fail=stay=>{let g=0;while(!c.over&&g++<20){while(cur.length)c.act('del');const w=toks.map(x=>x.k).filter(k=>!ans.includes(k)).slice(0,n);
+      if(w.length<n)w.push(...ans.slice().reverse().filter(k=>!w.includes(k)).slice(0,n-w.length));w.forEach(tap);c.act('try')}if(!c.over)c.end('fail');if(!stay)c.ok()};
+  return c}
+NAMES.cipher='ถอดรหัสจดหมาย';INSTR.cipher='อ่านกุญแจด้านบน แตะคำตามลำดับให้ครบ แล้วกด “ลองคำตอบ” ผิดได้ไม่กี่ครั้ง ติดตรงไหนขอคำใบ้ได้ทีละขั้น';
+WIN.cipher='ตัวอักษรเรียงเป็นประโยคที่อ่านออก';FAIL.cipher='คุณวนอยู่กับกุญแจจนตาลาย ต้องพักไว้ก่อน';
+const TYPES={lock,tear,cctv,safe,talk,cipher};
 window.MG={NAMES,INSTR,TYPES,mount(el,sp,env){return TYPES[sp.type](el,sp,env)}};
 })();

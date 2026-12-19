@@ -54,7 +54,7 @@ for(const ep of EPS){
   const pre0=await p.evaluate(()=>__mg.state());
   const mid=await p.evaluate(()=>{const st0=JSON.stringify(__mg.state()),box=document.getElementById('mgbox'),q=s=>box.querySelector(s);const t=__mg.state().type;
     if(t==='lock')q('[data-m=push]').click();else if(t==='tear'){const a=box.querySelectorAll('.mgpc');a[0].click();a[1].click()}else if(t==='cctv')q('[data-m=next]').click();
-    else if(t==='safe')q('[data-m=k][data-k="1"]').click();else q('[data-m=a][data-k=w]').click();return st0!==JSON.stringify(__mg.state())});
+    else if(t==='safe')q('[data-m=k][data-k="1"]').click();else if(t==='cipher')q('[data-m=t]').click();else q('[data-m=a][data-k=w]').click();return st0!==JSON.stringify(__mg.state())});
   if(!mid)fail(tag+' tapping a control changed nothing');
   await shot(`${ep}_${h.id}_2mid`);
   // โหลดใหม่กลางเกม: ยังอยู่ในมินิเกมเดิม ด่านเดิม
