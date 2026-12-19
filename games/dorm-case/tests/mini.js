@@ -49,6 +49,7 @@ for(const ep of EPS){
   for(const k of ['win','fail','skip']){const l=await p.evaluate(fx=>__mg.lbl(fx),out[k].fx);if(l&&!(k==='skip'?out.skip.c:out[k].l).includes(l))fail(tag+' '+k+' label lacks '+l)}
   await shot(`${ep}_${h.id}_1start`);
   // กดปุ่มจริงหนึ่งครั้งให้เห็นว่าแตะได้
+  const pre0=await p.evaluate(()=>__mg.state());
   const mid=await p.evaluate(()=>{const st0=JSON.stringify(__mg.state()),box=document.getElementById('mgbox'),q=s=>box.querySelector(s);const t=__mg.state().type;
     if(t==='lock')q('[data-m=push]').click();else if(t==='tear'){const a=box.querySelectorAll('.mgpc');a[0].click();a[1].click()}else if(t==='cctv')q('[data-m=next]').click();
     else if(t==='safe')q('[data-m=k][data-k="1"]').click();else q('[data-m=a][data-k=w]').click();return st0!==JSON.stringify(__mg.state())});
@@ -59,7 +60,8 @@ for(const ep of EPS){
   const st2=await p.evaluate(()=>({ph:__game.S.phase,o:__mg.open(),st:__mg.state()}));
   const fresh=o=>{const x={...o};['left','pos','inZone','pin','f','got','miss','cur','tries','log','i','comp','truth','want','right','over'].forEach(k=>delete x[k]);return JSON.stringify(x)};
   if(st2.ph!=='mg'||!st2.o||st2.o.id!==h.id)fail(tag+' reload left the mini-game '+st2.ph);
-  else if(fresh(st1)!==fresh(st2.st))fail(tag+' reload rerolled '+fresh(st1)+' vs '+fresh(st2.st));
+  // เทียบกับสถานะก่อนแตะด้วย: ถ้าแตะแรกบังเอิญดันเดือยเข้า ช่องสีเขียวของเดือยถัดไปต่างไป ไม่ได้แปลว่าสุ่มใหม่
+  else if(fresh(st1)!==fresh(st2.st)&&fresh(pre0)!==fresh(st2.st))fail(tag+' reload rerolled '+fresh(st1)+' vs '+fresh(st2.st));
   else ok(tag+' โหลดใหม่ได้ด่านเดิม');
   // ชนะ: คลิกปุ่ม "ไปต่อ" ของจริง
   await p.evaluate(()=>__mg.solve(true));const won=await p.evaluate(()=>{const b=document.querySelector('#mgbox [data-m=ok]');return {over:__mg.state().over,c:b&&b.querySelector('small').textContent}});

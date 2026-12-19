@@ -1,4 +1,4 @@
-// node tests/bot.js [games=200] [season=s1|s2|s3|s4|s5]  บอตสี่แบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
+// node tests/bot.js [games=200] [season=s1|s2|s3|s4|s5|s6]  บอตสี่แบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
 // ความจำข้ามรอบสะสมระหว่างเกมเหมือนผู้เล่นจริง ตั้ง NOMEM=1 เพื่อล้างความจำทุกเกม
 // hint = แบบ smart ที่จ่ายแม่หมอเปิดไพ่วันเว้นวัน แล้วทำตามคำทำนายจนกว่าเป้าจะหมด
 // ปิดคดีด้วยแบบฟอร์มสรุปคดี: smart/naive/hint เลือกคำที่ถูกเมื่อหลักฐานเปิดให้เลือก random สุ่มทุกช่อง
@@ -11,7 +11,7 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const N=+process.argv[2]||200,season=process.argv[3]||'s1';
 // ผู้ร้ายจริงของแต่ละตอน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
-const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'},s4:{boss:'wira',hand:'jo'},s5:{boss:'lamduan',hand:'moo'}}[season],TF=FORM[season];
+const TRUTH={s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'},s4:{boss:'wira',hand:'jo'},s5:{boss:'lamduan',hand:'moo'},s6:{boss:'pakin',hand:'tle'}}[season],TF=FORM[season];
 await p.addInitScript(id=>{try{localStorage.setItem('dormcase_cur',id)}catch(e){}},season);
 await p.goto('file://'+process.cwd()+'/index.html'+(process.env.Q||''));
 if(await p.evaluate(()=>CASE.id)!==season)throw new Error('season not loaded: '+season);
@@ -19,13 +19,17 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
  const res=await p.evaluate(({mode,N,TRUTH,TF,NOMEM,ARCP})=>{
   const modal=()=>!!document.querySelector('.talk'),R=a=>a[Math.random()*a.length|0],q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
   const key=name=>Object.keys(CASE.P).find(k=>CASE.P[k].name===name);
-  const out=[],HASRE=Object.values(CASE.C).some(c=>c.re);
+  const out=[],HASRE=Object.values(CASE.C).some(c=>c.re),S5=CASE.id==='s5'&&!!CASE.stocks,S6=CASE.id==='s6';
+  // ตอนที่ 6: ท่าของเขาที่ตั้งรับได้ด้วยปุ่มในแท็บหอพัก (smart/hint เห็นประกาศเมื่ออ่านเขาออกครบสอง และตั้งรับบ้าง)
+  const PRE6={charm:'post',turn:'post',tidy:'shot203',complain:'callaunt',retract:'warnjam',scare:'warntle',letter:'modlog',pull:'muktea',fac:'shotfac',car:'shotcar'};
   for(let n=0;n<N;n++){
    if(NOMEM)localStorage.removeItem(CASE.save+'_mem');q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem(CASE.save);location.hash='';}
    let steps=0,chT={},use={chain:0,board:0,re:0,pm:0,arc:0,talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
    // แบบฟอร์ม: smart รู้คำตอบ แต่เลือกได้เฉพาะคำที่หลักฐานเปิดไว้แล้ว
    const conclude=(boss,hand)=>{let f;
-     if(mode==='random'){f={};for(const k of ['doer','method','motive','boss'])f[k]=R(__opts(k))}
+     const KS=CASE.concl.keys||['doer','method','motive','boss'];
+     if(mode==='random'){f={};for(const k of KS)f[k]=R(__opts(k))}
+     else if(!KS.includes('doer')){const o=k=>__opts(k).includes(TF[k])?TF[k]:'?';f=boss>=4?Object.fromEntries(KS.map(k=>[k,k==='boss'?TRUTH.boss:o(k)])):hand>=4?{boss:TRUTH.hand}:{boss:R(__opts('boss'))}}
      else{const o=k=>__opts(k).includes(TF[k])?TF[k]:'?';
        f=boss>=4?{doer:TF.doer,method:o('method'),motive:o('motive'),boss:TRUTH.boss}:hand>=4?{doer:TRUTH.hand,boss:'none'}:{doer:R(__opts('doer')),boss:'none'}}
      __fill(f);return __submit()};
@@ -61,7 +65,13 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     // ตอนที่ 5: ไฟดับกลางห้องโถง smart/hint เปิดทั้งห้าชิ้นเมื่อกระดานครบและคนพร้อมฟัง ไม่งั้นปิดแฟ้มเงียบๆ เมื่อโยงได้สามชิ้น naive เปิดเสมอ
     if(S.phase==='node'&&S.node==='f_lam'){const c=q('[data-a=pick]'),hd=CASE.cnt(S,'hand');let pick=mode==='random'?R(c):mode==='naive'?c[0]:(S.chain.length>=5&&S.trust+(S.ally||0)>=65)?c[0]:(S.chain.length>=3&&hd>=4)?c[1]:c[0];pick.click();use.node=(use.node||0)+1;continue}
     // ตอนที่ 5: smart/hint ไม่ปล่อยคนลงเรือที่บอกไว้ว่าอาจไม่กลับมา
-    if(S.phase==='node'&&CASE.stocks&&(mode==='smart'||mode==='hint')&&!S.node.startsWith('f_')){const c=q('[data-a=pick]'),lb=b=>(b.querySelector('small')||{}).textContent||'';const safe=c.filter(b=>!/ไม่กลับมา/.test(lb(b)));R(safe.length?safe:c).click();continue}
+    if(S.phase==='node'&&S5&&(mode==='smart'||mode==='hint')&&!S.node.startsWith('f_')){const c=q('[data-a=pick]'),lb=b=>(b.querySelector('small')||{}).textContent||'';const safe=c.filter(b=>!/ไม่กลับมา/.test(lb(b)));R(safe.length?safe:c).click();continue}
+    // ตอนที่ 6: ห้องบรรยาย smart/hint เดินลงไปเมื่อครบ ส่งแฟ้มเงียบเมื่อมีข้อมูลของฝ้ายแต่ยังไม่ครบ naive เดินลงไปเสมอ · กลางคืน smart/hint ไม่รับซองเงินและไม่ขึ้นดาดฟ้าคนเดียว
+    if(S6&&S.phase==='node'){const c=q('[data-a=pick]'),sm=mode==='smart'||mode==='hint',lb=b=>(b.querySelector('small')||{}).textContent||'';let pick=R(c);
+      if(S.node==='f_pakin'){const hd=CASE.cnt(S,'hand'),bs=CASE.cnt(S,'boss'),raw=S.clues.includes('rawData');
+        pick=mode==='random'?R(c):mode==='naive'?c[0]:(raw&&hd>=4&&S.flags.mukTurn&&S.trust+(S.ally||0)>=55)?c[0]:(raw&&bs>=4&&hd>=3)?c[1]:c[0]}
+      else if(sm){const safe=c.filter(b=>!/จบที่นี่|ไม่มีพยาน/.test(lb(b)));pick=R(safe.length?safe:c)}
+      pick.click();use.node=(use.node||0)+1;continue}
     if(S.phase==='node'){const c=q('[data-a=pick]');let pick=R(c);
       if(mode!=='random'){if(S.node==='f_'+TRUTH.boss){const need=/เถียงไม่ได้/.test(c[0].textContent)&&!['duenTest','ledger'].some(x=>S.clues.includes(x));pick=S.trust>=55&&!need?c[0]:c[c.length-1]}else if(S.node.startsWith('f_'))pick=c[0]}
       pick.click();continue}
@@ -92,6 +102,10 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
       const sb=L&&go('file','[data-a=sheet][data-s=board]')[0];if(sb){sb.click();const cell=q(`[data-a=bcell][data-w=${L.who}][data-t="${L.at}"]`)[0];if(cell){cell.click();const o=q('[data-a=bopt]');
         const x=mode==='random'?R(o):o.find(b=>[].concat(L.clue).includes(b.dataset.c));if(x){x.click();use.board=(use.board||0)+1;continue}}q('#sheet [data-a=close]')[0]?.click()}}
     if(mode!=='naive'&&HASRE&&Math.random()<(mode==='random'?.05:.5)){const rb=go('file','[data-a=recheck]')[0];if(rb){rb.click();use.re=(use.re||0)+1;continue}}
+    if(S6&&(mode==='smart'||mode==='hint')){const f=CASE.foe(S),k=f.next||(S.day===1?CASE.firstMove(S):null);
+      if(k&&CASE.readOf(S)>=2&&!CASE.moves[k].pre(S)&&Math.random()<.7){let x=null;if(PRE6[k])x=go('dorm',`[data-a=act][data-id=${PRE6[k]}]`)[0];
+        else if(k==='study')x=go('dorm','[data-a=ins][data-id=study]')[0];else if(k==='hunt')x=go('dorm','[data-a=ins][data-id=lockers]')[0];
+        if(x){x.click();use.pre=(use.pre||0)+1;continue}}}
     let done=false;
     // นาฬิกาชั่วโมง: นอน แจ้งตำรวจ และไปที่ซ่อนตามแผนที่
     if(CASE.clock){const sm=mode==='smart'||mode==='hint',aw=S.awake||0;
@@ -108,7 +122,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
         else if(mode==='random'&&Math.random()<.05)tgt=R(M.cand);
         if(tgt){mb.click();const g=q(`[data-a=mapgo][data-id=${tgt.id}]`)[0];if(g){g.click();use.map=(use.map||0)+1;continue}q('#sheet [data-a=close]')[0]?.click()}}}
     // ตอนที่ 5: ดูแลของกลางศูนย์พักพิงแทนค่าเช่า smart/hint ดูตัวเลขบนแถบ naive กดงานศูนย์บ้างแบบสุ่ม random รวมงานศูนย์ไว้ในกอง
-    if(CASE.stocks&&mode!=='random'){const sm=mode==='smart'||mode==='hint',A=id=>{const x=go('dorm',`[data-a=act][data-id=${id}]`)[0];if(x){x.click();use[id]=(use[id]||0)+1;return true}};
+    if(S5&&mode!=='random'){const sm=mode==='smart'||mode==='hint',A=id=>{const x=go('dorm',`[data-a=act][data-id=${id}]`)[0];if(x){x.click();use[id]=(use[id]||0)+1;return true}};
       const st=S.stk,nl=Math.min(2,CASE.days-S.day);
       if(sm){if(A('body'))continue;
         if(S.plan.ration==='full'&&S.day<CASE.days&&(st.food<6*nl||st.water<5*nl)&&A('ration'))continue;
@@ -138,9 +152,9 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     if((mode==='smart'||mode==='hint')&&Math.random()<ARCP){const ab=go('people','[data-a=arc]')[0];if(ab){ab.click();continue}}
     const t=go('people','[data-a=talk]'),i=go('dorm','[data-a=ins]'),m=q('[data-a=mg]');
     // ตอนที่ 5: smart/hint เห็นป้ายเตือนน้ำบนปุ่มสถานที่ จึงไปที่ที่จะจมก่อน และแบ่งเวลาระหว่างถามคนกับตรวจที่ครึ่งต่อครึ่ง
-    if(CASE.stocks&&(mode==='smart'||mode==='hint')&&i.length){const wn=i.filter(b=>/น้ำจะท่วมมิด/.test(b.textContent));const pk=wn.length&&Math.random()<.7?R(wn):(!t.length||Math.random()<.5)?R(i):null;
+    if(S5&&(mode==='smart'||mode==='hint')&&i.length){const wn=i.filter(b=>/น้ำจะท่วมมิด/.test(b.textContent));const pk=wn.length&&Math.random()<.7?R(wn):(!t.length||Math.random()<.5)?R(i):null;
       if(pk){document.querySelector('[data-tab=dorm]').click();q(`[data-a=ins][data-id=${pk.dataset.id}]`)[0]?.click();use.ins++;continue}}
-    const ab=mode==='random'?go('people','[data-a=arc]'):[];let pool=mode==='random'?[...t,...i,...m,...ab,...(CASE.clock?go('dorm','[data-a=rest]'):[]),...(CASE.stocks?go('dorm','[data-a=act]'):[])]:[...t,...i];if(!pool.length)pool=m;if(!pool.length&&CASE.clock)pool=go('dorm','[data-a=rest]');
+    const ab=mode==='random'?go('people','[data-a=arc]'):[];let pool=mode==='random'?[...t,...i,...m,...ab,...(CASE.clock?go('dorm','[data-a=rest]'):[]),...(S5||S6?go('dorm','[data-a=act]'):[])]:[...t,...i];if(!pool.length)pool=m;if(!pool.length&&CASE.clock)pool=go('dorm','[data-a=rest]');
     const c=R(pool);
     if(c.dataset.a==='arc'){document.querySelector('[data-tab=people]').click();q(`[data-a=arc][data-w=${c.dataset.w}]`)[0]?.click()}
     else if(c.dataset.a==='talk'){document.querySelector('[data-tab=people]').click();q(`[data-a=talk][data-w=${c.dataset.w}]`)[0].click()}
@@ -148,12 +162,12 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     else if(c.dataset.a==='rest'){document.querySelector('[data-tab=dorm]').click();q(`[data-a=rest][data-k=${c.dataset.k}]`)[0]?.click()}
     else{document.querySelector('[data-tab=dorm]').click();const x=c.dataset.a==='ins'?q(`[data-a=ins][data-id=${c.dataset.id}]`)[0]:q(`[data-a=mg][data-k=${c.dataset.k}]`)[0];x.click();use[c.dataset.a==='ins'?'ins':c.dataset.k]++}
    }
-   S=__game.S;out.push({chl:(S.chain||[]).length,end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,hr:S.hr||0,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),fl:{...S.flags},rhr:S.flags.rescuedAt||null,sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length});
+   S=__game.S;out.push({pk:(S.stk&&S.stk.pk)||0,pre:use.pre||0,chl:(S.chain||[]).length,end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,hr:S.hr||0,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),fl:{...S.flags},rhr:S.flags.rescuedAt||null,sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length});
   }
   return out},{mode,N,TRUTH,TF,NOMEM:!!process.env.NOMEM,ARCP:process.env.ARCP!=null?+process.env.ARCP:.5});
  const avg=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(1);const ends={};res.forEach(r=>ends[r.end]=(ends[r.end]||0)+1);
  console.log(mode,JSON.stringify(ends));
- console.log('  avg',['day','hr','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal','hint','lie','broke','memo','snoop','threat','cam','sub','arc','arcs','ev','chat','pm','board','re','chain','chl'].map(k=>k+'='+avg(k)).join(' '));
+ console.log('  avg',['day','hr','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal','hint','lie','broke','memo','snoop','threat','cam','sub','arc','arcs','ev','chat','pm','board','re','chain','chl','pre','pk'].map(k=>k+'='+avg(k)).join(' '));
  if(process.env.FLAGS){const f={};res.forEach(r=>process.env.FLAGS.split(',').forEach(k=>{const v=k+'='+(r.fl[k]??'-');f[v]=(f[v]||0)+1}));console.log('  flags',JSON.stringify(f))}
  if(process.env.CLUES){const f={};res.forEach(r=>r.cl.forEach(c=>f[c]=(f[c]||0)+1));console.log('  clue %',Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([c,v])=>c+':'+Math.round(v*100/res.length)).join(' '))}
  console.log('  money<0:',res.filter(r=>r.money<0).length,'trust<25 ever:',res.filter(r=>r.minT<25).length);

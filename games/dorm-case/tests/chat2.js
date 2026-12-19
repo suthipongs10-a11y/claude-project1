@@ -172,14 +172,18 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
  console.log(`ok  (C) ${id} ระดับ ${tr} · ข้อความตามระดับ ${JSON.stringify(tl.seen)} · ตัวหลอก ${tl.decoy}`);
 
  // ---------- C. ตอนจบชี้คืนที่คนร้ายพิมพ์ไม่เหมือนเดิม เฉพาะเมื่อเปิดเผยความจริง ----------
- const endWith=async(f,pre)=>{await boot(id,'?norand=1');return p.evaluate(({f,pre,id})=>{const S=__game.S,t=CASE.truth;S.tells=[{d:3,w:t.boss,t:1},{d:5,w:t.boss,t:2},{d:4,w:t.hand,t:2}];S.chatLog=[{d:3,ms:[['ton','x','20:41']]}];
+ const endWith=async(f,pre)=>{await boot(id,'?norand=1');return p.evaluate(({f,pre,id})=>{const S=__game.S,t=CASE.truth;
+   // แบบฟอร์มที่ไม่มีช่องคนลงมือ (ตอนที่ 6): ชื่อที่ชี้อยู่ช่อง boss
+   if(f.doer&&!(CASE.concl.keys||['doer']).includes('doer'))f=f.boss==='none'?{boss:f.doer}:{...f,boss:f.boss};S.tells=[{d:3,w:t.boss,t:1},{d:5,w:t.boss,t:2},{d:4,w:t.hand,t:2}];S.chatLog=[{d:3,ms:[['ton','x','20:41']]}];
    Object.assign(S,{day:7,slot:3,phase:'accuse',tab:'file',trust:70,heat:10},pre);__game.render();__fill(f);__submit();let g=0;
    while(S.phase==='node'&&g++<4){const b=[...document.querySelectorAll('[data-a=pick]')].find(x=>!x.disabled);b.click()}
    const h=document.querySelector('.tellhint');return {end:S.end&&S.end.id,tell:h?h.textContent:'',log:!!document.querySelector('[data-a=sheet][data-s=chatlog]')}},{f,pre,id})};
  const all=await p.evaluate(()=>Object.keys(CASE.C)),T=TRUE[id];
  // ชื่อรอบไลน์ที่ตอนจบชี้: วันละรอบ “คืนวันที่ n” หรือตอนนาฬิกาชั่วโมง “รอบ อา. 20:00”
  const NL=await p.evaluate(()=>{const Q=CASE.clock,D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];return [4,5].map(d=>{if(!Q)return 'คืนวันที่ '+d;const hr=d*(Q.block||12);return 'รอบ '+D[(Q.start.dow+Math.floor((Q.start.h+hr)/24))%7]+' '+String((Q.start.h+hr)%24).padStart(2,'0')+':00'})});
- let e=await endWith(T,{clues:all});ok(['best','quiet'].includes(e.end)&&e.tell.includes(NL[1])&&e.log,id+' good ending points to night '+JSON.stringify(e));
+ // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
+ const GOOD={s6:{flags:{mukTurn:1}}}[id]||{};
+ let e=await endWith(T,{clues:all,...GOOD});ok(['best','quiet'].includes(e.end)&&e.tell.includes(NL[1])&&e.log,id+' good ending points to night '+JSON.stringify(e));
  const other=await p.evaluate(()=>CASE.suspects.find(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand));
  e=await endWith({doer:other,boss:'none'},{clues:all});ok(['goat','frame'].includes(e.end)&&!e.tell,id+' goat ending has no pointer '+JSON.stringify(e));
  const tru=await p.evaluate(()=>CASE.truth);

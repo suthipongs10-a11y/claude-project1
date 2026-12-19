@@ -6,7 +6,8 @@ out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png'}
 files = {}
-for root, _, names in os.walk(src):
+for root, dirs, names in os.walk(src):
+    dirs[:] = [d for d in dirs if d != 'tests']  # tests are not part of the deployed game
     for n in names:
         ext = os.path.splitext(n)[1]
         if ext in TYPES:

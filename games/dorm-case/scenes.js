@@ -489,7 +489,7 @@ S.station=(t,night)=>{
   R(0,88,160,8,'#0a0e12');
 };
 // ฉากหลังแบบภาพ (โฟลเดอร์ bg/) ถ้าโหลดได้จะใช้แทนฉากที่วาดด้วยโค้ด แล้ววาดฝน ฝุ่น และแสงกลางคืนทับ
-const BGID=['band','blackout','booth','cinema','clinic','coop','corr','ext','gold','laundry','lot','market','office','park','r303','r404','roof','shop','stair','station','tank','under','util','flood','lobby','store','shelter','rooftarp','stairw','kitchen','gen'],BG={},OUT={flood:1,rooftarp:1,gen:1,ext:1,blackout:1,booth:1,park:1,market:1,roof:1,stair:1,under:1,lot:1,tank:1,shop:1};
+const BGID=['band','blackout','booth','cinema','clinic','coop','corr','ext','gold','laundry','lot','market','office','park','r303','r404','roof','shop','stair','station','tank','under','util','flood','lobby','store','shelter','rooftarp','stairw','kitchen','gen','study','carpark','hall','ledge','faculty'],BG={},OUT={ledge:1,flood:1,rooftarp:1,gen:1,ext:1,blackout:1,booth:1,park:1,market:1,roof:1,stair:1,under:1,lot:1,tank:1,shop:1};
 if(typeof Image!=='undefined'&&location.protocol!=='file:'&&!/[?&]nobg=1/.test(location.search))BGID.forEach(k=>{const im=new Image();im.src='bg/'+k+'.png';BG[k]=im});
 function bgfx(k,t,night){
   if(OUT[k]){if(night||k==='blackout'||k==='under')drawRain(t,.28)}

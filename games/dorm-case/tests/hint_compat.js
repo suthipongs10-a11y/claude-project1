@@ -98,7 +98,8 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5').split(',')){
    }}
   // เงินไม่พอ: ปุ่มต้องปิด
   document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click();
-  if(S().phase==='node')qa('[data-a=pick]')[0].click();
+  // ฉากเปิดบางตอนมีหลายฉากต่อกัน (ตอนที่ 6 มีสาม)
+  for(let i=0;i<5&&S().phase==='node';i++)qa('[data-a=pick]')[0].click();
   S().slot=1;S().money=50;go('people');const hb=document.querySelector('[data-a=hint]');
   if(!hb||!hb.disabled||!/เงินไม่พอ/.test(hb.closest('.person').textContent))out.problems.push('hint not blocked when broke');
   return out},G);

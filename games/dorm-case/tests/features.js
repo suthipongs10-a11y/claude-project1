@@ -16,18 +16,20 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  // ---------- (a) ทบทวนกับป้า ----------
  await boot(id);
  const all=await p.evaluate(()=>Object.keys(CASE.C));
- await set({day:3,slot:0,phase:'play',clues:all},'file');
- ok(await p.locator('[data-a=review]').isDisabled(),id+' review should be locked before day 4');
- await set({day:4,slot:0,phase:'play',clues:all},'file');
- const T=TRUE[id],two={doer:T.doer,method:'?',motive:'?',boss:T.boss};
+ // วันที่ทบทวนได้ = วันแรกที่ยื่นได้ (ตอนที่ 6 คือวันที่ 5) จำนวนช่องตามแบบฟอร์มของตอน
+ const AD=await p.evaluate(()=>CASE.accuseDay||4),KS=await p.evaluate(()=>(CASE.concl.keys||['doer','method','motive','boss'])),NS=KS.length;
+ await set({day:AD-1,slot:0,phase:'play',clues:all},'file');
+ ok(await p.locator('[data-a=review]').isDisabled(),id+' review should be locked before day '+AD);
+ await set({day:AD,slot:0,phase:'play',clues:all},'file');
+ const T=TRUE[id],two=Object.fromEntries(KS.map((k,i)=>[k,i===0||(KS[0]==='boss'?i===1:k==='boss')?T[k]:'?']));
  await p.evaluate(f=>__fill(f),two);
  await p.reload();await p.click('[data-tab=file]');
  ok((await S()).concl.boss===T.boss,id+' draft not kept after reload');
  await p.click('[data-a=review]');let s=await S();
- ok(s.last.text.includes('ถูก 2 จาก 4'),id+' review count wrong: '+s.last.text);ok(s.slot===1,id+' review did not use a slot');
+ ok(s.last.text.includes('ถูก 2 จาก '+NS),id+' review count wrong: '+s.last.text);ok(s.slot===1,id+' review did not use a slot');
  await p.click('[data-tab=file]');ok(await p.locator('[data-a=review]').isDisabled(),id+' review allowed twice in a day');
- await p.evaluate(f=>__fill(f),T);ok(await p.evaluate(()=>__game.score().n)===4,id+' full draft not 4');
- await set({day:5,slot:0},'file');await p.click('[data-a=review]');s=await S();ok(s.last.text.includes('ถูก 4 จาก 4'),id+' second-day review wrong: '+s.last.text);
+ await p.evaluate(f=>__fill(f),T);ok(await p.evaluate(()=>__game.score().n)===NS,id+' full draft not '+NS);
+ await set({day:AD+1,slot:0},'file');await p.click('[data-a=review]');s=await S();ok(s.last.text.includes('ถูก '+NS+' จาก '+NS),id+' second-day review wrong: '+s.last.text);
  console.log('ok   (a) ทบทวนกับป้า: ถูก 2 จาก 4 → ถูก 4 จาก 4 · วันละครั้ง · ร่างอยู่หลังโหลดใหม่');
  // ---------- (b) จับโกหก ----------
  const lies=await p.evaluate(()=>__game.lies().map(l=>({w:l.w,i:l.i,id:l.id,clue:[].concat(l.L.clue),got:[].concat(l.L.ok[1].clue||[]),next:l.L.ok[2]})));
@@ -102,6 +104,7 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  const endTxt=await p.locator('.card').first().textContent(),rule=await p.evaluate(()=>CASE.ruled.snoop);ok(endTxt.includes(rule.trim().slice(0,20)),id+' epilogue lacks snoop line');
  // ---------- (d) ความจำข้ามรอบ ----------
  await boot(id);const memo=await p.evaluate(()=>{for(const w in CASE.T){const i=CASE.T[w].findIndex(st=>st.memo&&!st.need&&!st.cond);if(i>=0)return {w,i,clue:CASE.T[w][i].memo.clue,next:CASE.T[w][i].memo.r[2]}}});
+ if(!memo)console.log('--   (d) ตอนนี้ไม่มีความจำข้ามรอบ ข้าม');else{
  const openMemo=async()=>{await set({day:2,slot:1,trust:60,phase:'play',clues:[]});await p.evaluate(m=>{const S=__game.S;S.talk[m.w]=m.i;document.querySelector('[data-tab=people]').click();document.querySelector(`[data-a=talk][data-w=${m.w}]`).click()},memo)};
  await openMemo();ok(await p.locator('[data-a=ans][data-k=m]').count()===0,id+' memo visible on first run');
  await set({day:7,slot:3,phase:'accuse',clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');await p.evaluate(()=>{__fill({doer:CASE.suspects.find(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand),boss:'none'});__submit()});
@@ -119,9 +122,12 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  await p.click(`[data-a=season][data-id=${id}]`);await p.evaluate(()=>{document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click()});
  await openMemo();ok(await p.locator('[data-a=ans][data-k=m]').count()===0,id+' memo still visible after clearing');
  console.log(`ok   (d) ความจำ: ลางสังหรณ์ที่ ${memo.w} โผล่รอบสอง ได้ ${memo.clue} ล้างความจำแล้วหายไป`);
+ }
  // ---------- (e) ความสำเร็จ ----------
  await boot(id);await p.evaluate(()=>localStorage.removeItem('dormcase_ach'));
- const win=async()=>{await boot(id,true);await set({day:6,slot:1,trust:70,heat:0,phase:'play',clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
+ // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
+ const GOODF={s6:{mukTurn:1}}[id]||{};
+ const win=async()=>{await boot(id,true);await set({day:6,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
    await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click()};
  await win();const a1=await p.evaluate(()=>__game.achAll());ok(a1.clean&&a1.early&&a1.cards,id+' achievements not earned '+JSON.stringify(a1));
  await p.waitForTimeout(200);ok((await p.locator('#achtoast').getAttribute('class')).includes('on'),id+' no toast');

@@ -29,5 +29,7 @@ const T={
  // ข่าวท้องถิ่นในเพจข่าว
  news:d=>`<div class="doc news"><div class="dnh"><i>${e((d.src||'ข่าว')[0])}</i><div><b>${e(d.src)}</b><span>${e(d.date||'')}</span></div></div><h5>${e(d.head)}</h5>${(d.body||[]).map(p=>`<p>${e(p)}</p>`).join('')}
   ${d.cap?`<p class="dcap">${e(d.cap)}</p>`:''}<p class="dmeta2">${e(d.meta||'')}</p></div>`};
+// แชตย้อนหลังในโทรศัพท์ของคนอื่น อ่านอย่างเดียว (ตอนที่ 6): {w, name, sub, ms:[['w'|'me'|'day', text, time]]} 'w' คือฝั่งเจ้าของรูป 'me' คือเจ้าของโทรศัพท์ 'day' คือป้ายวันที่
+T.chat=d=>`<div class="doc dchat"><div class="dch"><img src="img/${e(d.w)}.png" alt="" width="34" height="34"><div><b>${e(d.name)}</b><span>${e(d.sub||'')}</span></div></div><div class="dcm">${(d.ms||[]).map(m=>m[0]==='day'?`<div class="msg sys">${e(m[1])}</div>`:m[0]==='me'?`<div class="msg me"><p>${e(m[1])}</p><time>${e(m[2]||'')}</time></div>`:`<div class="msg"><img src="img/${e(d.w)}.png" alt="" width="32" height="32"><div><p class="${/^\[/.test(m[1])?'dvn':''}">${e(m[1])}</p></div><time>${e(m[2]||'')}</time></div>`).join('')}</div>${d.foot?`<p class="dft">${e(d.foot)}</p>`:''}</div>`;
 window.DOCS={tpls:Object.keys(T),render(d){const f=d&&T[d.tpl];return f?f(d):''}};
 })();
