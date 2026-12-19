@@ -162,7 +162,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
  console.log('ok  (6b) คำแนะนำเปิดในเบราว์เซอร์ ขึ้นใน LINE และ Facebook ไม่ขึ้นใน Chrome');}
 
 // ---------- 7. ปุ่มเลี้ยงกาแฟ ----------
-{await p.goto(URL);await p.evaluate(()=>{__game.S.phase='intro';__game.render();document.querySelector('[data-a=menu]').click()});ok(!(await p.locator('#main').innerText()).includes('เลี้ยงกาแฟ'),'donate hidden by default');
+{await p.goto(URL);await p.evaluate(()=>{window.DONATE=null;__game.S.phase='intro';__game.render();document.querySelector('[data-a=menu]').click()});ok(!(await p.locator('#main').innerText()).includes('เลี้ยงกาแฟ'),'donate hidden by default');
  const d=await mk();await d.addInitScript(()=>{window.DONATE={qr:'img/chom.png',note:'ทดสอบ'}});await d.goto(URL);await d.evaluate(()=>document.querySelector('[data-a=menu]').click());
  ok((await d.locator('#main').innerText()).includes('เลี้ยงกาแฟ'),'donate shown when set');await d.click('[data-a=sheet][data-s=donate]');ok(await d.locator('#sheet img').count()===1,'donate sheet has QR');
  console.log('ok  (7) ปุ่มเลี้ยงกาแฟ ซ่อนเมื่อไม่ได้ตั้ง แสดงเมื่อตั้ง DONATE');}

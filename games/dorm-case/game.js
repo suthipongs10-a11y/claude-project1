@@ -679,7 +679,7 @@ function iabTip(){if(!IAB||LS.get('dormcase_iab',0))return '';const how=IAB==='L
   return `<div class="iab" role="note"><span>เปิดอยู่ในแอป ${IAB} เซฟและการแชร์จะทำงานดีกว่าในเบราว์เซอร์ของเครื่อง ${how}</span><button data-a="iabx">ปิด</button></div>`}
 // ---------- เลี้ยงกาแฟ: แสดงเฉพาะเมื่อ config.js ตั้ง window.DONATE={qr,note} ----------
 const DON=()=>window.DONATE&&window.DONATE.qr?window.DONATE:null;
-const donBtn=()=>DON()?`<button class="act" data-a="sheet" data-s="donate">เลี้ยงกาแฟคนทำเกม<small>เปิดคิวอาร์โค้ด</small></button>`:'';
+const donBtn=()=>DON()?`<button class="act" data-a="sheet" data-s="donate">เลี้ยงกาแฟทีมงาน<small>ค่าขนม ชา กาแฟ · เปิดคิวอาร์พร้อมเพย์</small></button>`:'';
 // ---------- render ----------
 function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${docHtml(l.docs)}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`+camCard(l)}
 // ของจริงของหลักฐานที่เพิ่งได้ (docs.js)
@@ -719,7 +719,7 @@ function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.classNa
   else if(sheet.kind==='board'&&BD()){h=BD().title||'กระดานเทียบคำให้การ';body=boardSheet()}
   else if(sheet.kind==='chain'&&CH()){h=CH().title;body=chainSheet()}
   else if(sheet.kind==='port')body=portBody(),h='ย้ายเครื่อง / สำรองเซฟ';
-  else if(sheet.kind==='donate'){h='เลี้ยงกาแฟคนทำเกม';const D=window.DONATE||{};body=`<div class="donate"><img src="${D.qr}" alt="คิวอาร์โค้ดสำหรับเลี้ยงกาแฟ" width="220" height="220"><p>${D.note||'ขอบคุณที่เล่นมาถึงตรงนี้ ทุกแก้วช่วยให้มีคดีต่อไป'}</p></div>`}
+  else if(sheet.kind==='donate'){h='เลี้ยงกาแฟทีมงาน';const D=window.DONATE||{};body=`<div class="donate"><img src="${D.qr}" alt="คิวอาร์โค้ดพร้อมเพย์สำหรับเลี้ยงกาแฟทีมงาน"><p>${D.note||'ขอบคุณที่เล่นมาถึงตรงนี้ ทุกแก้วช่วยให้มีคดีต่อไป'}</p><p class="empty">สแกนจากอีกเครื่อง หรือบันทึกรูปแล้วเปิดในแอปธนาคาร เลือกสแกนจากรูปภาพ</p><a class="act" href="${D.qr}" download="chanraem-coffee-qr.png">บันทึกรูปคิวอาร์</a></div>`}
   if(CK())body=body.replace(/ไม่ใช้ช่วงเวลา/g,'ไม่ใช้เวลา');
   el.className='on';el.innerHTML=`<div class="sheetbg" data-a="close"></div><div class="sheetbox" role="dialog" aria-label="${h}"><div class="sheethead"><h3>${h}</h3><button class="x" data-a="close">ปิด</button></div><div class="btns">${body}</div></div>`}
 // ไลน์กลุ่มต้องจบในจอเดียว: กรอบข้อความสูงเท่าที่เหลือหลังปุ่มตอบ แล้วเลื่อนไปข้อความล่าสุด
