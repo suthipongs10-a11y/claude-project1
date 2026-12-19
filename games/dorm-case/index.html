@@ -243,6 +243,22 @@ textarea.code{width:100%;min-height:76px;font-family:var(--mono);font-size:12px;
 .dcm .msg p.dvn{background:#d9e4f5;font-style:italic}.doc.dchat .dft{color:#9fb3d6;font-size:12px;padding:0 10px 8px;margin:0}
 .card.foe{border-left:4px solid var(--stamp)}.card.foe h2{color:var(--stamp);font-size:15px}
 .card.foep h3{margin:0 0 4px;font-size:14px;color:var(--stamp)}.card.foep p{margin:2px 0;font-size:13.5px}.card.foep p.nxt{color:var(--ink);font-weight:700;border-top:1px dashed var(--stamp);padding-top:4px;margin-top:4px}
+/* ตอนที่ 7: กระดานแผนและแถบคืนวันศุกร์ */
+.prole{display:grid;gap:1px;margin:8px 0 3px;border-top:1px dashed var(--line);padding-top:6px}.prole b{color:var(--lamp);font-size:14px}.prole span{font-size:12.5px;color:var(--dim)}
+.pcand{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px;margin:4px 0;min-width:0}
+.pcand img{image-rendering:pixelated;border-radius:3px;background:#1d2b33}.pcand>div{min-width:0}.pcand b{display:block;color:var(--paper);font-size:14px}.pcand span{display:block;font-size:12.5px;color:var(--paper);overflow-wrap:anywhere}
+.pcand .wk{color:var(--dim);font-size:12px}.pcand.on{border-color:var(--lamp)}.pcand .chip2{white-space:nowrap}.pcand .chip2:disabled,.chip2:disabled{opacity:.5}
+.loy{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:500;color:#7fb7d6;margin-left:4px}.loy.lo{color:var(--stamp)}.loy.hi{color:var(--moss)}
+.rdy{display:inline-block!important;font-size:12px!important;font-weight:700;border-radius:3px;padding:0 6px;margin:2px 0 3px!important}.rdy.clean{background:var(--moss);color:#0b141a!important}.rdy.wobble{background:var(--lamp);color:#0b141a!important}.rdy.break{background:var(--stamp);color:#fff!important}
+.chl .dim{color:var(--dim)!important;font-size:12px!important}.chl.mid{border-color:var(--lamp)}.chl.bad{border-color:var(--stamp)}.chl.bad>i{color:var(--stamp)}
+.risk{font-size:13.5px;background:var(--panel);border-left:4px solid var(--lamp);padding:6px 8px;margin:10px 0}.risk.bad{border-left-color:var(--stamp)}
+.runbar{background:#0b141a;border:1px solid var(--line);border-radius:4px;padding:6px 8px;margin:8px 0;display:grid;gap:5px}
+.runtop{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:12.5px;color:var(--dim)}.runtop b{color:var(--lamp);font-size:13.5px}.runtop span.on{color:var(--moss);font-weight:700}
+.runsteps{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}.runsteps i{font-style:normal;font-family:var(--mono);font-size:12px;text-align:center;border:1px solid var(--line);border-radius:3px;padding:2px 0;color:var(--dim);min-width:0}
+.runsteps i em{display:block;font-family:var(--body,inherit);font-style:normal;font-size:10px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 1px}
+.runsteps i.ok{border-color:var(--moss);color:var(--moss)}.runsteps i.mid{border-color:var(--lamp);color:var(--lamp)}.runsteps i.bad{border-color:var(--stamp);color:var(--stamp)}.runsteps i.now{background:#1d2b33;color:var(--paper);box-shadow:inset 0 -2px 0 var(--lamp)}
+.runcd{height:4px;background:#1d2b33;border-radius:2px;overflow:hidden}.runcd em{display:block;height:100%;width:100%;background:var(--stamp);transform-origin:left;animation:runcd 20s linear forwards}
+@keyframes runcd{to{transform:scaleX(0)}}@media (prefers-reduced-motion:reduce){.runcd em{animation:none}}
 </style>
 </head>
 <body>

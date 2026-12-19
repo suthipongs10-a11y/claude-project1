@@ -22,14 +22,16 @@ const setup=id=>p.evaluate(id=>{const S=__game.S,K=CASE,h=K.mg.find(x=>x.id===id
   Object.assign(S,{phase:'play',day:3,slot:0,trust:60,heat:10,money:3000,cond:60,mga:null,mgs:{},tab:'dorm'});S.today={...S.today,ins:[],g:[],pr:[],mgp:[]};
   let need=[],target=null;
   if(t.ins){const pl=K.PLACES.find(x=>x.id===t.ins),st=pl.steps[t.step||0];S.place[t.ins]=t.step||0;need=first(pl.need).concat(Array.isArray(st)?[]:first(st.need));target=(Array.isArray(st)?st:st.r)[0]}
+  // มินิเกมในฉาก (at.pick): ตั้งฉากด้วย at.prep ของคดี หลักฐานที่ได้คือ at.gives
+  else if(t.pick){t.prep(S);target=t.gives||null}
   else if(t.re){need=[t.re].concat(first(K.C[t.re].re.need));target=K.C[t.re].re.fx&&K.C[t.re].re.fx.clue;S.re=S.re.filter(c=>c!==t.re)}
   else{S.talk[t.talk]=t.stage;const st=K.T[t.talk][t.stage];
     // ขั้นที่เปิดเฉพาะบางวัน (เช่นก่อนตำรวจยึดเครื่อง) เลือกวันแรกที่ขั้นนั้นเปิด
     if(st.cond&&!st.cond(S))for(let d=1;d<=K.days;d++){S.day=d;if(st.cond(S))break}
     const k=t.a&&!t.a.includes('g')?'p':'g',c=k==='p'?(st.p||st.g):st.g;target=c[2].clue}
   need=need.concat((h.cfg&&h.cfg.from)||[]);
-  const T=[].concat(target||[]);S.clues=[...new Set(need)].filter(c=>!T.includes(c)&&K.C[c]);__game.render();return {target:T,type:h.type,need:S.clues.slice()}},id);
-const snap=()=>p.evaluate(()=>{const S=__game.S;return {trust:S.trust,heat:S.heat,money:S.money,slot:S.slot,hr:S.hr,clock:!!CASE.clock,clues:S.clues.slice(),place:{...S.place},talk:{...S.talk},phase:S.phase,mgs:JSON.parse(JSON.stringify(S.mgs))}});
+  const T=[].concat(target||[]);S.clues=[...new Set(need)].filter(c=>!T.includes(c)&&K.C[c]);__game.render();return {target:T,type:h.type,need:S.clues.slice(),pick:!!t.pick}},id);
+const snap=()=>p.evaluate(()=>{const S=__game.S;return {trust:S.trust,heat:S.heat,money:S.money,slot:S.slot,hr:S.hr,clock:!!CASE.clock,clues:S.clues.slice(),place:{...S.place},talk:{...S.talk},phase:S.phase,node:S.node,mgs:JSON.parse(JSON.stringify(S.mgs))}});
 const core=st=>{const o={...st};delete o.left;delete o.pos;delete o.inZone;return JSON.stringify(o)};
 const open=id=>p.evaluate(id=>{__mg.go(id);return __mg.open()},id);
 for(const ep of EPS){
@@ -86,12 +88,15 @@ for(const ep of EPS){
   for(const k of ['trust','heat','money']){const want=fxv(out.fail.fx,k),got=aF[k]-f0[k];if(want!==got)fail(`${tag} ${k}: fail changed ${got} but label says ${want}`)}
   // ตอนนาฬิกาชั่วโมง: พลาดแล้วใช้ชั่วโมงตามป้ายปุ่ม (ไม่ใช่หนึ่งช่วง)
   if(f0.clock){const m=/ใช้ (\d+) ชม\./.exec(fc.c||'');if(!m||aF.hr-f0.hr!==+m[1])fail(tag+' fail used '+(aF.hr-f0.hr)+' hours but label says '+(fc.c||''))}
+  else if(s.pick){if(aF.slot!==f0.slot)fail(tag+' scene fail used a slot');if(aF.phase!=='node'||aF.node===f0.node)fail(tag+' scene fail did not move the scene on '+aF.phase+' '+aF.node)}
   else if(aF.slot!==f0.slot+1)fail(tag+' fail did not use one slot');
   if(s.target.some(c=>aF.clues.includes(c)))fail(tag+' fail still gave the clue');
   if(JSON.stringify(aF.place)!==JSON.stringify(f0.place)||JSON.stringify(aF.talk)!==JSON.stringify(f0.talk))fail(tag+' fail advanced the step');
-  const o2=await open(h.id);
+  // มินิเกมในฉาก: พลาดแล้วฉากเดินต่อ เล่นซ้ำไม่ได้ (ป้ายพลาดบอกไว้แล้ว)
+  if(s.pick){const o3=await p.evaluate(id=>__mg.open(),h.id);if(o3)fail(tag+' scene mini-game reopened after fail');else ok(tag+' ชนะ ข้าม พลาด ราคาตรงป้าย พลาดแล้วฉากเดินต่อโดยไม่ได้ '+s.target.join('+'))}
+  else{const o2=await open(h.id);
   if(!o2||o2.id!==h.id||o2.n!==1)fail(tag+' retry did not reopen with a new round '+JSON.stringify(o2));
-  else{await p.click('#mgbox [data-m=skip]');const aR=await snap();if(!has(aR,s.target))fail(tag+' retry skip did not give clue');else ok(tag+' ชนะ ข้าม พลาด ราคาตรงป้าย พลาดแล้วยังเล่นใหม่และได้ '+(s.target.join('+')||'ผล'))}
+  else{await p.click('#mgbox [data-m=skip]');const aR=await snap();if(!has(aR,s.target))fail(tag+' retry skip did not give clue');else ok(tag+' ชนะ ข้าม พลาด ราคาตรงป้าย พลาดแล้วยังเล่นใหม่และได้ '+(s.target.join('+')||'ผล'))}}
   // ---------- ?nomg=1 ----------
   if(W===360){await boot(ep,'&nomg=1');s=await setup(h.id);const n0=await snap();await p.evaluate(id=>__mg.go(id),h.id);const n1=await snap();
    if(n1.phase==='mg'||!has(n1,s.target)||(n1.mgs[h.id]||{}).r!=='skip')fail(tag+' nomg did not auto-skip');

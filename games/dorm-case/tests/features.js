@@ -36,6 +36,8 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  for(const L of lies){
   const prep=async()=>{await boot(id);await p.evaluate(L=>{const S=__game.S,P=CASE.P[L.w];const keep=Object.keys(CASE.C).filter(c=>!L.got.includes(c));
     S.clues=keep;S.trust=60;S.heat=0;S.day=5;S.phase='play';S.talk[L.w]=L.i;S.flags={hong:1};
+    // ขั้นที่มีเงื่อนไขเป็นธง (ตอนที่ 7: น้ำหวานต้องตกลงเข้าทีมก่อน) ตั้งธงที่เงื่อนไขอ่านโดยไม่มี ! นำหน้า
+    const cd=CASE.T[L.w][L.i].cond;if(cd)[...String(cd).matchAll(/(^|[^!])fl\(S,'(\w+)'\)/g)].forEach(m=>S.flags[m[2]]=1);
     S.slot=[0,1,2].find(x=>!P.avail||P.avail({...S,slot:x}));document.querySelector('[data-tab=people]').click();document.querySelector(`[data-a=talk][data-w=${L.w}]`).click()},L)};
   await prep();let st=await S();
   const lb=p.locator('[data-a=lie]');ok(await lb.count()===1,id+' lie button missing for '+L.id);if(!await lb.count())continue;
@@ -58,8 +60,17 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
   // ชนะมินิเกม (หลักฐานเสริม ไม่จำเป็นต่อตอนจบ) ก็เป็นทางได้มา
   (K.mg||[]).forEach(h=>add(h.win&&h.win.fx&&h.win.fx.clue));
   const all=Object.keys(K.C);
+  // ปุ่มงานในแท็บหอ (acts) ก็เป็นทางได้มา
+  const actScan=S=>(K.acts||[]).forEach(a=>{try{const r=typeof a.r==='function'?a.r(S):a.r;add(r&&r[1]&&r[1].clue)}catch(e){}});
+  // ตอนที่ 7: ของบนบันทึกได้จากคืนที่แผนเดินจริง ไล่ทุกขั้นด้วยผลทั้งสามแบบ (ตามแผน สะดุด พัง)
+  const runScan=()=>{const X=K.plan;if(!X||!X.RUN)return;X.RUN.forEach((id,i)=>['clean','wobble','break'].forEach(o=>{
+    const S={day:5,slot:3,trust:60,heat:0,money:5000,cond:50,clues:all.slice(),flags:{},talk:{},place:{},stk:{},mgs:{}};const r=X.R(S);
+    r.cur={i,o,is:o==='break'?[{k:'crack',t:''},{k:'trap',t:''}]:o==='wobble'?[{k:'cold',t:''}]:[],c:o==='wobble'?X.SD[id].cons[0].id:null,w:Object.values(X.CAND).flat()[0]};
+    let nd;try{nd=K.N['r'+(i+1)](S)}catch(e){return}(nd.choices||[]).forEach(c=>{try{const S2=JSON.parse(JSON.stringify(S));X.R(S2).cur=r.cur;S2.mgs={talk7:{r:'win'},safe7:{r:'win'}};const v=typeof c.r==='function'?c.r(S2):c.r;add(v&&v[1]&&v[1].clue)}catch(e){}})}))};
+  runScan();
   for(const trust of [0,100])for(const heat of [0,80])for(const cl of [[],all])for(const flags of [{},{stash:'safe',morSmash:0,riderSour:1,parcel:1},{duen:'hide',meen1:1,natKnow:1},{duen:'safe',meen1:1,meen2:1,meen3:1}]){
    const S={day:5,slot:1,trust,heat,money:5000,cond:50,clues:cl,flags,talk:{},place:{}};
+   actScan({...S,flags:{...flags,maiExposed:1,maiTurned:1}});
    Object.keys(K.N).forEach(n=>{let o;try{o=K.N[n](S)}catch(e){return}(o.choices||[]).forEach(c=>{try{const r=typeof c.r==='function'?c.r(S):c.r;add(r[1]&&r[1].clue)}catch(e){}})})}
   return all.filter(c=>!src.has(c))});
  ok(!reach.length,id+' clues with no non-lie route: '+reach.join(','));
@@ -126,8 +137,9 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  // ---------- (e) ความสำเร็จ ----------
  await boot(id);await p.evaluate(()=>localStorage.removeItem('dormcase_ach'));
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
- const GOODF={s6:{mukTurn:1}}[id]||{};
- const win=async()=>{await boot(id,true);await set({day:6,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
+ // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ได้มาจากแฟ้มอย่างเดียว
+ const GOODF={s6:{mukTurn:1},s7:{pukTurn:1}}[id]||{},GOODS={s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
+ const win=async()=>{await boot(id,true);await set({day:6,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},...JSON.parse(JSON.stringify(GOODS)),clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
    await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click()};
  await win();const a1=await p.evaluate(()=>__game.achAll());ok(a1.clean&&a1.early&&a1.cards,id+' achievements not earned '+JSON.stringify(a1));
  await p.waitForTimeout(200);ok((await p.locator('#achtoast').getAttribute('class')).includes('on'),id+' no toast');

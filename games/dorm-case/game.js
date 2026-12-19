@@ -196,12 +196,15 @@ function nextDay(){const R=S.arcR||{},nm=w=>P[w]?P[w].name:'';let notes=[];
 function logDay(){S.dlog=(S.dlog||[]).filter(x=>x.d!==S.day);S.dlog.push({d:S.day,t:S.trust,h:S.heat,n:S.clues.length})}
 // กล้องหน้าหอลดค่าถูกจับตาจากเหตุการณ์กลางดึกลง 2
 const camAdj=(n,fx)=>S.pw.cam&&n.night&&S.after==='sleep'&&fx.heat>0?{...fx,heat:Math.max(0,fx.heat-2)}:fx;
-function pick(i){const n=NODE(S.node)(S),c=n.choices[i];if(!c||(c.off&&c.off(S)))return;let r=typeof c.r==='function'?c.r(S):c.r;let fx=camAdj(n,r[1]||{});
+function pick(i){const n=NODE(S.node)(S),c=n.choices[i];if(!c||(c.off&&c.off(S)))return;
+  // ทางเลือกที่มี mg:id เปิดมินิเกมก่อน (K.mg ที่ at:{pick:nodeId}) ผลของมินิเกมอยู่ใน S.mgs[id].r ให้ c.r(S) อ่านได้ (ตอนที่ 7)
+  if(c.mg&&mgGate({k:'pick',mg:c.mg,i,node:S.node}))return;
+  let r=typeof c.r==='function'?c.r(S):c.r;let fx=camAdj(n,r[1]||{});
   S.hist[S.node]=i;S.hist['t_'+S.node]=n.title;
   // ชั่วโมงของทางเลือกในฉาก (c.h) เดินก่อนผล ป้ายบนปุ่มบอกไว้แล้ว
   let hh=null;if(CK()&&c.h){const c0=S.hr;pass(c.h+tired(),c.nos);hh=[c0,S.hr]}
-  const d=apply(fx),nx=r[2];
-  S.last={title:n.title,text:r[0],delta:d};if(hh)S.last.hr=hh;
+  const d0=apply(fx),nx=r[2],mn=mgNote(r[0],d0),d=mn.delta;
+  S.last={title:n.title,text:mn.text,delta:d};if(hh)S.last.hr=hh;
   // ผัดไว้ก่อน: later:{d,t,text,fx} มาถึงตอนเช้าอีก d วัน
   if(c.later)S.due.push({day:Math.min(K.days,S.day+c.later.d),t:c.later.t,text:c.later.text,fx:c.later.fx});
   if(c.bail){S.arcR.bailUsed=1}
@@ -301,26 +304,32 @@ const mgHook=id=>(K.mg||[]).find(h=>h.id===id);
 // ข้อความและผลของแต่ละทางในมินิเกม: ค่าตั้งต้นตามแบบ ทับด้วย h.win / h.fail / h.skip ของคดี
 function mgOut(h){const D=MGDEF[h.type],o={};['win','fail','skip'].forEach(k=>o[k]={...D[k],...(h[k]||{}),fx:{...D[k].fx,...((h[k]||{}).fx||{})}});
   o.win.l=(o.win.fx.clue?'อาจเจอของเพิ่ม':'ได้สิ่งที่มาหา')+(fxLbl(o.win.fx)?' · '+fxLbl(o.win.fx):'');
-  o.fail.l=(CK()?'เสียเวลาของการกระทำนี้ ('+mgHL(h)+')':'เสียช่วงนี้ไป')+(fxLbl(o.fail.fx)?' · '+fxLbl(o.fail.fx):'')+(CK()?' · ลองใหม่หรือข้ามได้ทีหลัง':' · ลองใหม่หรือข้ามได้ช่วงหลัง');o.skip.c=(fxLbl(o.skip.fx)||'ไม่เปลี่ยนค่าใด')+' · ได้สิ่งที่มาหา';return o}
+  o.fail.l=(CK()?'เสียเวลาของการกระทำนี้ ('+mgHL(h)+')':'เสียช่วงนี้ไป')+(fxLbl(o.fail.fx)?' · '+fxLbl(o.fail.fx):'')+(CK()?' · ลองใหม่หรือข้ามได้ทีหลัง':' · ลองใหม่หรือข้ามได้ช่วงหลัง');o.skip.c=(fxLbl(o.skip.fx)||'ไม่เปลี่ยนค่าใด')+' · ได้สิ่งที่มาหา';
+  // มินิเกมในฉาก (at.pick) เล่นได้ครั้งเดียว พลาดแล้วฉากเดินต่อตามที่พลาด ไม่เสียช่วงเวลา
+  if(h.at&&h.at.pick){o.win.l=(h.win&&h.win.l)||'ฉากนี้เป็นไปตามแผน'+(fxLbl(o.win.fx)?' · '+fxLbl(o.win.fx):'');o.fail.l=(h.fail&&h.fail.l)||'ฉากนี้สะดุด เล่นซ้ำไม่ได้'+(fxLbl(o.fail.fx)?' · '+fxLbl(o.fail.fx):'');o.skip.c=(fxLbl(o.skip.fx)||'ไม่เปลี่ยนค่าใด')+' · ฉากเดินต่อ'}
+  return o}
 // ชั่วโมงของการกระทำที่มินิเกมนี้ติดอยู่ (ตอนนาฬิกาชั่วโมง) ใช้บอกบนปุ่มพลาด
 function mgHL(h){const t=h.at||{};if(t.ins){const pl=PLACES.find(x=>x.id===t.ins)||{};return hLbl(pl.hr||2,pl.off)}if(t.talk&&P[t.talk])return hLbl(P[t.talk].hr||1,P[t.talk].off);return hLbl(1)}
 function mgFor(a){return (K.mg||[]).find(h=>{const t=h.at||{};
   if(a.k==='ins')return t.ins===a.id&&(t.step==null||t.step===(S.place[a.id]||0));
   if(a.k==='re')return t.re===a.c;
+  if(a.k==='pick')return h.id===a.mg&&t.pick===a.node;
   if(a.k==='talk'){if(t.talk!==a.w||t.stage!==a.i)return false;const k=a.a==='h'?'p':a.a;if(t.a&&!t.a.includes(k))return false;
     // ขึ้นเฉพาะเมื่อคำตอบนั้นจะได้หลักฐานจริง (ไม่ใช่ถูกเลี่ยงเพราะความไว้ใจไม่ถึง)
     const st=T[a.w][a.i],c=k==='p'?harsh(st):k==='g'?st.g:null,fx=c&&c[2]||{};if(!fx.clue||fx.stay)return false;if(k==='g'&&gated(a.w)&&S.trust<GATE)return false;return true}
   return false})}
 let MGBY=false,MGNOTE=null,MGC=null;
-function mgGate(a){if(MGBY||!window.MG||!K.mg||S.phase!=='play')return false;const h=mgFor(a);if(!h)return false;
+function mgGate(a){if(MGBY||!window.MG||!K.mg||S.phase!==(a.k==='pick'?'node':'play'))return false;const h=mgFor(a);if(!h)return false;
   S.mga={id:h.id,a,n:(S.mgs[h.id]||{}).n||0};modal=null;sheet=null;S.phase='mg';S.today.mgp=S.today.mgp||[];
   S.scene=a.k==='ins'?PLACES.find(p=>p.id===a.id).scene:a.k==='talk'?P[a.w].scene:S.scene;
   if(NOMG){mgDone('skip');return true}SFX.play('sting');save();render();return true}
 // ข้อความของมินิเกมนำหน้าผลของการกระทำเดิม ค่าที่เปลี่ยนจากมินิเกมคิดหลังการกระทำเดิม (ราคาข้ามไม่ทำให้คำตอบถูกเลี่ยง)
 function mgNote(text,delta){if(!MGNOTE)return {text,delta};const x=MGNOTE;MGNOTE=null;const d=apply(x.fx);return {text:[x.t,text].filter(Boolean).join(' '),delta:[delta,d].filter(Boolean).join(' · ')}}
-function mgDone(r){const A=S.mga;if(!A)return;const h=mgHook(A.id);S.mga=null;S.phase='play';MGC=null;if(!h){save();render();return}
+function mgDone(r){const A=S.mga;if(!A)return;const h=mgHook(A.id),pk=A.a.k==='pick';S.mga=null;S.phase=pk&&S.node?'node':'play';MGC=null;if(!h){save();render();return}
   const rec={...(S.mgs[h.id]||{})};rec.n=(rec.n||0)+1;rec.r=r;rec.h=[...(rec.h||[]),r];S.mgs[h.id]=rec;(S.today.mgp=S.today.mgp||[]).push([h.id,r]);
   const o=mgOut(h);
+  if(pk){const x=o[r]||o.fail;MGNOTE={t:r==='skip'?'ข้าม'+((h.cfg&&h.cfg.kind)||MG.NAMES[h.type])+': '+(x.t||''):r==='win'?[(h.cfg&&h.cfg.winText)||'',x.t||''].filter(Boolean).join(' '):(x.t||''),fx:x.fx};MGBY=true;if(r==='fail')SFX.play('bad');
+    try{if(S.node===A.a.node)pick(A.a.i);else{save();render()}}finally{MGBY=false;MGNOTE=null}return}
   if(r==='fail'){SFX.play('bad');const a=A.a;if(a.k==='ins'){const pl=PLACES.find(p=>p.id===a.id);costH(pH(pl),pl.off)}else if(a.k==='talk')costH(tH(a.w),P[a.w].off);else costH(1);spend(h.title,o.fail.t||'',apply(o.fail.fx));return}
   const x=r==='win'?o.win:o.skip;MGNOTE={t:r==='skip'?'ข้าม'+((h.cfg&&h.cfg.kind)||MG.NAMES[h.type])+': '+(x.t||''):[(h.cfg&&h.cfg.winText)||'',x.t||''].filter(Boolean).join(' '),fx:x.fx};MGBY=true;
   try{const a=A.a;if(a.k==='ins')inspect(a.id,a.q);else if(a.k==='re')recheck(a.c);else{const st=stage(a.w);if(st&&S.talk[a.w]===a.i){modal={who:a.w,st,i:a.i};answer(a.a)}else spend(h.title,'','')}}
@@ -696,7 +705,7 @@ const docHtml=a=>window.DOCS?(a||[]).filter(c=>C[c]&&C[c].doc).map(c=>window.DOC
 function camCard(l){return ((l&&l.xc)||[]).map(x=>`<div class="card dark foe"><h2>${x.h}</h2><p>${x.text}</p>${x.delta?`<p class="delta">${x.delta}</p>`:''}</div>`).join('')+(l&&l.cam?`<div class="card dark cam"><h2>${camL().h}</h2><p>${l.cam.text}</p>${l.cam.delta?`<p class="delta">${l.cam.delta}</p>`:''}</div>`:'')+
   ((l&&l.dl)||[]).map(x=>`<div class="card dark cam"><h2>${x.by==='cam'?'กล้องหน้าหอเห็นจอโทรศัพท์':'ภาพหน้าจอจาก'+who(x.by).name}</h2><p>${x.text}</p>${x.delta?`<p class="delta">${x.delta}</p>`:''}</div>`).join('')}
 function face(w,size){return `<img src="img/${w}.png" alt="${P[w].name}" width="${size}" height="${size}">`}
-function isNight(){if(S.phase==='node'&&S.node){const n=NODE(S.node)(S);if(n.night)return true;if(S.after==='play')return false}
+function isNight(){if((S.phase==='node'||S.phase==='mg')&&S.node){const n=NODE(S.node)(S);if(n.night)return true;if(S.after==='play')return false}
   return ['intro','dusk','chat','sleep','accuse','end'].includes(S.phase)||S.slot===2}
 function concl(){const c=S.concl,sl=k=>{const t=slotText(k,c[k]);return `<button class="slotb ${t?'':'blank'}" data-a="slot" data-k="${k}">${t||LB(k)}</button>`};
   const sw=submitWhy(),rw=reviewWhy();
@@ -727,6 +736,7 @@ function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.classNa
   else if(sheet.kind==='map'&&MP()){h=MP().title;body=mapSheet()}
   else if(sheet.kind==='board'&&BD()){h=BD().title||'กระดานเทียบคำให้การ';body=boardSheet()}
   else if(sheet.kind==='chain'&&CH()){h=CH().title;body=chainSheet()}
+  else if(K.sheets&&K.sheets[sheet.kind]){const X=K.sheets[sheet.kind];h=typeof X.title==='function'?X.title(S,sheet):X.title;body=X.body(S,sheet,{play:S.phase==='play',fxLbl,tu})}
   else if(sheet.kind==='port')body=portBody(),h='ย้ายเครื่อง / สำรองเซฟ';
   else if(sheet.kind==='donate'){h='เลี้ยงกาแฟทีมงาน';const D=window.DONATE||{};body=`<div class="donate"><img src="${D.qr}" alt="คิวอาร์โค้ดพร้อมเพย์สำหรับเลี้ยงกาแฟทีมงาน"><p>${D.note||'ขอบคุณที่เล่นมาถึงตรงนี้ ทุกแก้วช่วยให้มีคดีต่อไป'}</p><p class="empty">สแกนจากอีกเครื่อง หรือบันทึกรูปแล้วเปิดในแอปธนาคาร เลือกสแกนจากรูปภาพ</p><a class="act" href="${D.qr}" download="chanraem-coffee-qr.png">บันทึกรูปคิวอาร์</a></div>`}
   if(CK())body=body.replace(/ไม่ใช้ช่วงเวลา/g,'ไม่ใช้เวลา');
@@ -763,13 +773,13 @@ function render(){if(EP)return renderLoad();if(!S)return;document.body.classList
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));
   if(S.tab==='file'&&tabs)S.seen=S.clues.length;
   $('nbadge').innerHTML=S.clues.length>S.seen?`<span class="badge">${S.clues.length-S.seen}</span>`:'';
-  if(S.phase==='mg'){if(S.mga&&mgHook(S.mga.id)&&window.MG){mgMount();renderSheet();paint();SFX.ambient({night:ng,heat:S.heat,open:false,on:true,tense:true});return}S.phase='play';S.mga=null}
+  if(S.phase==='mg'){if(S.mga&&mgHook(S.mga.id)&&window.MG){mgMount();renderSheet();paint();SFX.ambient({night:ng,heat:S.heat,open:false,on:true,tense:true});return}S.phase=S.node&&NODE(S.node)?'node':'play';S.mga=null}
   const play=S.phase==='play';let m='';
   if(S.phase==='intro')m=iabTip()+`<div class="card"><span class="stampmark">ลับ</span><h2>${K.intro[0]}</h2>${K.intro.slice(1).map(p=>`<p>${p}</p>`).join('')}${mem().clues.length?`<p class="deja">${K.deja||'คุณรู้สึกเหมือนเคยยืนอยู่ตรงนี้มาก่อน บางประตูคุณจำได้ว่าต้องเคาะ บางคำคุณจำได้ว่าต้องถาม'}</p>`:''}</div><div class="btns"><button class="act primary" data-a="start">${K.startLabel}</button>${ORDER.length>1?`<button class="act" data-a="menu" style="justify-content:center">เลือกตอน</button>`:''}</div>`;
   else if(S.phase==='node'){const n=NODE(S.node)(S);
     m=(S.after==='play'&&S.last&&(S.last.roll||S.last.title==='คืนผ่านไป')?`<p class="delta" style="color:var(--dim);margin:0 0 8px">${S.last.delta}</p>`+camCard(S.last):'')+(S.last&&S.last.chain?card(S.last,'',n.night):'')+
      (n.call?callHtml(n):n.who?`<div class="talk">${face(n.who,96)}<div class="card ${n.night?'dark':''}" style="flex:1;margin:0"><span class="stampmark">${n.stamp||''}</span><h2>${n.title}</h2><p>${n.text}</p></div></div>`:card({title:n.title,text:n.text},n.stamp,n.night))+
-     (n.call?`<h3>${n.ask||'คุณจะพูดอย่างไร (สายยังไม่วาง)'}</h3>`:'')+`<div class="btns">${n.choices.map((c,i)=>{const off=c.off&&c.off(S);return `<button class="act" data-a="pick" data-i="${i}" ${off?'disabled':''}>${c.l}<small class="fx">${choiceLbl(n,c)}</small></button>`}).join('')}</div>`}
+     (n.html?n.html:'')+(n.call?`<h3>${n.ask||'คุณจะพูดอย่างไร (สายยังไม่วาง)'}</h3>`:'')+`<div class="btns">${n.choices.map((c,i)=>{const off=c.off&&c.off(S);return `<button class="act" data-a="pick" data-i="${i}" ${off?'disabled':''}>${c.l}<small class="fx">${choiceLbl(n,c)}</small></button>`}).join('')}</div>`}
   else if(S.phase==='dusk')m=card(S.last)+`<div class="btns"><button class="act primary" data-a="dusk">${CK()?CK().duskLabel||'เปิดไลน์กลุ่มหอ':K.duskLabel||'ปิดไฟออฟฟิศ กลับห้อง'}</button></div>`;
   else if(S.phase==='chat'&&S.chat)m=renderChat();
   else if(S.phase==='sleep')m=card(S.last,'',1)+`<div class="btns"><button class="act primary" data-a="sleep">รอให้เช้า</button></div>`;
@@ -831,7 +841,12 @@ function render(){if(EP)return renderLoad();if(!S)return;document.body.classList
   if(CK())m=m.replace(/ไม่ใช้ช่วงเวลา/g,'ไม่ใช้เวลา');
   $('main').innerHTML=m;fitChat();renderSheet();paint();SFX.ambient({night:ng,heat:S.heat,open:(K.open||['ext','park','shop']).includes(S.scene),on:inGame,tense:S.phase==='node'&&ng});
 }
-const STILL=new Set(['chsel','chpick','map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
+// ปุ่มในแผ่นของคดี (data-a="kx"): K.ui(S,data,sheet,api) คืน 'sheet' วาดแผ่นใหม่ที่ตำแหน่งเดิม หรือ true วาดทั้งจอ (ตอนที่ 7)
+// api.spend(title,text,fx) ใช้หนึ่งช่วงเหมือนการกระทำอื่น · api.sheet(o) เปลี่ยนแผ่นที่เปิดอยู่
+function kx(d){if(!K.ui||!S)return;const api={apply:e=>apply(e),fxLbl,sheet:o=>{sheet=o},spend:(t,x,fx)=>{costH(1);spend(t,x,apply(fx))},done:0};
+  const r=K.ui(S,{...d},sheet,api);if(!r)return;if(r==='spent')return;save();
+  if(r==='sheet'&&sheet){const bx=document.querySelector('.sheetbox'),y=bx?bx.scrollTop:0;renderSheet();const b2=document.querySelector('.sheetbox');if(b2)b2.scrollTop=y}else render()}
+const STILL=new Set(['kx','chsel','chpick','map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
 document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox'))return;const d=b.dataset;SFX.unlock();
   if(d.a==='mute'){b.textContent=SFX.toggle()?'เสียง: ปิด':'เสียง: เปิด';return}
   SFX.play('click');
@@ -867,7 +882,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
    case'bopt':boardTry(d.c);break;
    case'chsel':if(sheet&&sheet.kind==='chain'){sheet={kind:'chain',a:d.id};renderSheet();const bx=document.querySelector('.sheetbox .chh');if(bx)bx.scrollIntoView({block:'nearest'})}break;
    case'chpick':if(sheet&&sheet.kind==='chain'&&sheet.a){sheet[d.k]=sheet[d.k]===d.v?null:d.v;const y=document.querySelector('.sheetbox').scrollTop;renderSheet();document.querySelector('.sheetbox').scrollTop=y}break;
-   case'chgo':chainTry();break;case'recheck':recheck(d.c);break;
+   case'chgo':chainTry();break;case'kx':kx(d);break;case'recheck':recheck(d.c);break;
    case'snoop':snoop(d.w);break;case'threat':threaten(d.w);break;case'camok':cam();break;
    case'review':review();break;case'submit':submit();break;
    case'ins':inspect(d.id);break;case'insq':inspect(d.id,1);break;case'rest':rest(d.k);break;case'act':act(d.id);break;
@@ -914,7 +929,7 @@ function start(d){if(BOOT)return ensure(BOOT,()=>{load(BOOT);S=seeded(fresh());r
   try{if(d&&d.v===2&&d._case){load(d._case);S=revive(d);delete S._case}else restore()}catch(e){}render()}
 window.__mg={open:()=>S.mga?{id:S.mga.id,type:(mgHook(S.mga.id)||{}).type,n:S.mga.n}:null,solve:k=>MGC&&MGC.solve(k),fail:k=>MGC&&MGC.fail(k),skip:()=>MGC&&MGC.skip(),ok:()=>MGC&&MGC.ok(),ctl:()=>MGC,state:()=>MGC&&MGC.state(),hooks:()=>(K.mg||[]).map(h=>({id:h.id,type:h.type,at:h.at})),out:id=>mgOut(mgHook(id)),nomg:NOMG,lbl:fx=>fxLbl(fx),
   // ทดสอบเท่านั้น: ทำการกระทำที่ผูกกับมินิเกมนี้ (ตรวจสถานที่ คุยแล้วเลือกคำตอบ หรือตรวจซ้ำ) เหมือนกดปุ่มเอง
-  go:id=>{const h=mgHook(id),t=h&&h.at;if(!t||S.phase!=='play')return false;if(t.ins){inspect(t.ins);return true}if(t.re){recheck(t.re);return true}
+  go:id=>{const h=mgHook(id),t=h&&h.at;if(t&&t.pick){if(S.phase!=='node'||S.node!==t.pick)return false;const i=NODE(S.node)(S).choices.findIndex(c=>c.mg===id&&!(c.off&&c.off(S)));if(i<0)return false;pick(i);return true}if(!t||S.phase!=='play')return false;if(t.ins){inspect(t.ins);return true}if(t.re){recheck(t.re);return true}
     const st=stage(t.talk);if(!st)return false;modal={who:t.talk,st,i:S.talk[t.talk]};const k=t.a&&!t.a.includes('g')?(st.p?'p':'h'):'g';answer(k);return true}};
 window.__game={get S(){return S},pmNights,pmPick,pmOf,delOf,delFor,tellNight,tier:()=>K.chat&&K.chat.tier?K.chat.tier(S):null,render:()=>render(),node:id=>NODE(id)&&NODE(id)(S),evIds:()=>Object.keys(RN),hintTarget:()=>K.hint?hintTarget():null,gap:s=>gapLine(s),need:NEED,score:c=>CO()?score(c||S.concl):null,lies:allLies,mem,shareCard,achAll,ACH};
 $('mute').textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';

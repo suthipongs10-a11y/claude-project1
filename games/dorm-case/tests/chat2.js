@@ -20,7 +20,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
  const data=await p.evaluate(()=>{const Q=CASE.chat,C=CASE.C,t=CASE.truth,key=c=>C[c]&&(C[c].boss||C[c].hand);
    const kinds={};Q.pm.forEach(x=>kinds[x.kind]=(kinds[x.kind]||0)+1);
    const tl=w=>[0,1,2].map(k=>Q.lines.filter(x=>x.w===w&&x.tier===k).length);
-   const dels=Q.del.map(x=>({id:x.id,w:x.w,clue:x.fx&&x.fx.clue,key:!!key(x.fx&&x.fx.clue),inForm:!!(x.fx&&x.fx.clue)&&['method','motive'].some(k=>CASE.concl[k].some(o=>o.from.includes(x.fx.clue))),alt:x.alt&&x.alt.by,gate:x.trust,cl:(x.clue||[]).length}));
+   const dels=Q.del.map(x=>({id:x.id,w:x.w,clue:x.fx&&x.fx.clue,key:!!key(x.fx&&x.fx.clue),inForm:!!(x.fx&&x.fx.clue)&&(CASE.concl.keys||['method','motive']).some(k=>Array.isArray(CASE.concl[k])&&CASE.concl[k].some(o=>(o.from||[]).includes(x.fx.clue))),alt:x.alt&&x.alt.by,gate:x.trust,cl:(x.clue||[]).length}));
    const decoy=Q.lines.filter(x=>x.decoy);
    return {pm:Q.pm.length,kinds,opts:Q.pm.every(x=>x.opts.length>=2&&x.opts.length<=3),dels,boss:tl(t.boss),hand:tl(t.hand),decoy:decoy.length,decoyW:[...new Set(decoy.map(x=>x.w))],
      decoyCul:decoy.some(x=>x.w===t.boss||x.w===t.hand),decoyRead:decoy.filter(x=>x.read).length,culRead:Q.lines.filter(x=>x.tell&&x.read).length,pmCl:Q.pm.filter(x=>x.opts.some(o=>Array.isArray(o.r)&&o.r[1]&&o.r[1].clue)).map(x=>x.id)}});
@@ -93,7 +93,10 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
   const setup=async(extra)=>{await boot(id,'?norand=1');return p.evaluate(({D,extra})=>{const S=__game.S,C=CASE.C,x=CASE.chat.del.find(y=>y.id===D.id);
     // หาสถานะที่เงื่อนไขผ่าน: วันที่ 3 ถึง 5 มีหลักฐานแถบสีบางส่วน
     const ks=Object.keys(C),hand=ks.filter(k=>C[k].hand),boss=ks.filter(k=>C[k].boss);let found=null;
-    const f0={...S.flags};for(const fl of [{},{meen1:1}])for(const d of [3,4,2,5])for(const nh of [2,3,1,0])for(const nb of [0,2,3]){const st={day:d,heat:25,clues:[...hand.slice(0,nh),...boss.slice(0,nb)]};Object.assign(S,st);S.flags={...f0,...fl};S.talk.ton=1;S.talk.keng=1;
+    const f0={...S.flags};
+    // ธงที่เงื่อนไขข้อนี้ต้องการ (เช่น คนนั้นอยู่ในทีมแล้ว ตอนที่ 7) อ่านจาก fl(S,'...') ที่ไม่มี ! นำหน้าในเงื่อนไข
+    const need=Object.fromEntries([...String(x.when).matchAll(/(^|[^!])fl\(S,'(\w+)'\)/g)].map(m=>[m[2],1]));
+    for(const fl of [{},{meen1:1},...(Object.keys(need).length?[need]:[])])for(const d of [3,4,2,5])for(const nh of [2,3,1,0])for(const nb of [0,2,3]){const st={day:d,heat:25,clues:[...hand.slice(0,nh),...boss.slice(0,nb)]};Object.assign(S,st);S.flags={...f0,...fl};S.talk.ton=1;S.talk.keng=1;
       if(!found&&x.when(S))found={d,nh,nb,fl}}
     if(!found)return {err:'no state'};
     // ลบข้อความอื่นออกจากรอบนี้ ให้ข้อนี้ขึ้น
@@ -120,7 +123,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
   ok((g2.fx.trust||0)===g2.dt&&String(g2.got)===String(g2.fx.clue||''),id+' '+D.id+' effect equals label '+JSON.stringify({dt:g2.dt,got:g2.got,fx:g2.fx}));
   ok(await row()==='none',id+' '+D.id+' button gone after asking');
   // ข้อที่ผูกคดี: คำในแบบฟอร์มเปิดหลังได้หลักฐาน (ไม่เปิดก่อน)
-  if(D.inForm){const f=await p.evaluate(c=>{const k=['method','motive'].find(k=>CASE.concl[k].some(o=>o.from.includes(c))),o=CASE.concl[k].find(o=>o.from.includes(c));
+  if(D.inForm){const f=await p.evaluate(c=>{const k=(CASE.concl.keys||['method','motive']).find(k=>Array.isArray(CASE.concl[k])&&CASE.concl[k].some(o=>(o.from||[]).includes(c))),o=CASE.concl[k].find(o=>(o.from||[]).includes(c));
       const S=__game.S,keep=S.clues.slice();S.clues=[c];__game.render();const on=__opts(k).includes(o.id);S.clues=[];__game.render();const off=__opts(k).includes(o.id);S.clues=keep;__game.render();return {k,o:o.id,on,off}},D.clue);
     ok(f.on&&!f.off,id+' '+D.clue+' opens form word '+JSON.stringify(f))}
   // ยื่นหลักฐานผิดชิ้น: ไว้ใจ −2 แล้วปิดเรื่องนี้ · ถูกชิ้น: ได้ผล
@@ -182,9 +185,11 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
  // ชื่อรอบไลน์ที่ตอนจบชี้: วันละรอบ “คืนวันที่ n” หรือตอนนาฬิกาชั่วโมง “รอบ อา. 20:00”
  const NL=await p.evaluate(()=>{const Q=CASE.clock,D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];return [4,5].map(d=>{if(!Q)return 'คืนวันที่ '+d;const hr=d*(Q.block||12);return 'รอบ '+D[(Q.start.dow+Math.floor((Q.start.h+hr)/24))%7]+' '+String((Q.start.h+hr)%24).padStart(2,'0')+':00'})});
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
- const GOOD={s6:{flags:{mukTurn:1}}}[id]||{};
+ // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ใช่จากแฟ้มอย่างเดียว
+ const GOOD={s6:{flags:{mukTurn:1}},s7:{flags:{pukTurn:1},op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
  let e=await endWith(T,{clues:all,...GOOD});ok(['best','quiet'].includes(e.end)&&e.tell.includes(NL[1])&&e.log,id+' good ending points to night '+JSON.stringify(e));
- const other=await p.evaluate(()=>CASE.suspects.find(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand));
+ // คนบริสุทธิ์ที่ตอนจบเป็นแพะ (ตอนที่ 7 ทนายวีระมีตอนจบของตัวเอง จึงเลือกคนที่มีข้อความแพะก่อน)
+ const other=await p.evaluate(()=>{const c=CASE.suspects.filter(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand);return c.find(w=>(CASE.GOAT||{})[w])||c[0]});
  e=await endWith({doer:other,boss:'none'},{clues:all});ok(['goat','frame'].includes(e.end)&&!e.tell,id+' goat ending has no pointer '+JSON.stringify(e));
  const tru=await p.evaluate(()=>CASE.truth);
  e=await endWith({doer:tru.boss,boss:'none'},{clues:[]});ok(e.end!=='goat'&&e.tell.includes(NL[1]),id+' boss named without evidence: pointer to boss night '+JSON.stringify(e));
