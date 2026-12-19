@@ -809,7 +809,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
   }
   if(!STILL.has(d.a))window.scrollTo({top:0,behavior:'smooth'});
 });
-const g=$('cv').getContext('2d');let tick=0;
+const g=$('cv').getContext('2d');g.setTransform(2,0,0,2,0,0);let tick=0;
 function paint(){window.drawScene(g,book||menu||S.phase==='intro'||S.phase==='end'?(K.home||'ext'):S.scene,tick,isNight(),S.slot)}
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{tick++;paint()},110);
 // เซฟเก่าอาจไม่มีตัวละคร หลักฐาน หรือช่องข้อมูลใหม่: เติมค่าเริ่มต้นและตัดหลักฐานที่ไม่รู้จักทิ้ง
