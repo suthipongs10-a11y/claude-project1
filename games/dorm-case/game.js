@@ -75,7 +75,7 @@ function apply(e){e=e||{};let out=[];const sg=n=>(n>0?'+':'')+n;
   if(e.cond){S.cond=clamp(S.cond+e.cond);out.push('สภาพหอ '+sg(e.cond))}
   if(e.heat){S.heat=clamp(S.heat+e.heat);out.push('ถูกจับตา '+sg(e.heat));if(e.heat>=8){shake();SFX.play('sting')}}
   if(e.money<0)SFX.play('coin');if(e.trust<=-4)SFX.play('bad');
-  [].concat(e.clue||[]).forEach(c=>{if(C[c]&&!has(c)){S.clues.push(c);fresh_clues.push(c);if(C[c].doc)docsNow.push(c);if(S.today)S.today.clues.push(c);SFX.play('clue');out.push('ได้'+KN[C[c].k]+': '+C[c].t);if(C[c].boss){S.heat=clamp(S.heat+6);out.push('ถูกจับตา +6')}}});
+  [].concat(e.clue||[]).forEach(c=>{if(C[c]&&!has(c)){S.clues.push(c);fresh_clues.push(c);if(C[c].doc)docsNow.push(c);if(S.today)S.today.clues.push(c);SFX.play('clue');out.push('ได้'+KN[C[c].k]+': '+C[c].t+pgTick(c));if(C[c].boss){S.heat=clamp(S.heat+6);out.push('ถูกจับตา +6')}}});
   if(e.stk&&S.stk)Object.keys(e.stk).forEach(k=>{const v=e.stk[k];if(!v)return;S.stk[k]=Math.max(0,(S.stk[k]||0)+v);const mx=((K.stocks||{}).max||{})[k];if(mx!=null)S.stk[k]=Math.min(mx,S.stk[k]);out.push(stkN(k)+' '+sg(v))});
   if(e.flag){const [k,v]=e.flag.split(':');S.flags[k]=v||1}
   if(e.hmax&&CK()){S.hmax=hmax()+e.hmax;out.push('เส้นตาย '+sg(e.hmax)+' ชม.')}
@@ -191,6 +191,7 @@ function nextDay(){const R=S.arcR||{},nm=w=>P[w]?P[w].name:'';let notes=[];
   // ผลที่ผัดไว้มาถึง
   const due=[];S.due=(S.due||[]).filter(x=>{if(x.day>S.day)return true;due.push({t:x.t,text:x.text,delta:apply(x.fx)});return false});
   S.last={title:CK()?'ครึ่งวันผ่านไป':'คืนผ่านไป',text:'',delta:notes.join(' · '),cam,due,dl,roll:1,xc:(nx&&nx.cards)||null};
+  nudge();
   drawEvent();
   const m=K.morning[S.day],e=m?null:evNow();if(m)enter(m,'play');else if(e)enter(e,'play');else if(CK())flow();else S.phase='play';save();render()}
 function logDay(){S.dlog=(S.dlog||[]).filter(x=>x.d!==S.day);S.dlog.push({d:S.day,t:S.trust,h:S.heat,n:S.clues.length})}
@@ -414,7 +415,7 @@ function camWhy(){if(!K.cam)return null;if(S.pw.cam)return 'ติดแล้�
 function cam(){if(camWhy())return;S.pw.cam=S.day;S.today.cam=1;SFX.play('coin');costH(2);
   spend(camL().l,camL().t,apply({money:-CAMCOST,trust:-5}))}
 // แถวบอกช่องว่างของหลักฐานในแฟ้ม ไม่บอกชื่อคน ไม่บอกที่ บอกแค่ว่าฝั่งไหนยังขาดกี่ชิ้น
-function gapFile(){const row=side=>{const n=K.cnt(S,side),need=NEED(side);return `<span class="${n>=need?'ok':''}">${K.tags[side]}: ${n>=need?'พอยื่นแล้ว':'ยังขาด '+(need-n)+' ชิ้น'}</span>`};
+function gapFile(){if(SIDES().length)return `<div class="gapf pg"><p>จะยื่นชื่อใคร หลักฐานแถบสีของฝั่งนั้นต้องพอ</p>${pgRows()}</div>`;const row=side=>{const n=K.cnt(S,side),need=NEED(side);return `<span class="${n>=need?'ok':''}">${K.tags[side]}: ${n>=need?'พอยื่นแล้ว':'ยังขาด '+(need-n)+' ชิ้น'}</span>`};
   return `<p class="gapf">จะยื่นชื่อใคร หลักฐานแถบสีของฝั่งนั้นต้องพอ ${row('hand')} ${row('boss')}</p>`}
 function ruleLine(){const r=K.ruled||{},sn=(S.pw.snoop||0)+(S.pw.caught||0),th=Object.keys(S.pw.threat||{}).length;
   return sn&&th?(r.both||''):sn?(r.snoop||''):th?(r.threat||''):''}
@@ -567,6 +568,25 @@ const NEED=k=>((K.need||{})[k])||4;
 function gapTips(side){const a=((K.gapHints||{})[side]||[]).filter(x=>[].concat(x.c||[]).some(c=>C[c]&&!has(c))).slice(0,2).map(x=>x.t);
   return a.length?a.join(' · '):'ลองกลับไปที่สถานที่ที่ยังตรวจไม่ครบ และคนที่ยังเล่าไม่หมด'}
 function gapLine(side){const n=K.cnt(S,side),need=NEED(side);return n>=need?'':`หลักฐาน${K.tags[side]}ยังขาดอีก ${need-n} ชิ้น รอบหน้าลองทางนี้: ${gapTips(side)}`}
+// ---------- ความคืบหน้าหลักฐานสองฝั่งระหว่างเล่น: แถวในแฟ้ม แถบเล็กใต้ค่าต่างๆ ตัวนับในผลที่ได้หลักฐาน การ์ดป้ากลางเรื่อง คำเตือนก่อนยื่น ----------
+// ใช้ชื่อฝั่งของตอน (K.tags) และเกณฑ์ (NEED) เท่านั้น ไม่บอกชื่อคน ไม่บอกชื่อหลักฐานที่ยังไม่ได้ · ตอนที่ไม่มี K.tags หรือ K.cnt ไม่แสดงอะไร · ?noprog=1 ปิดทั้งหมด (ไว้เทียบในการทดสอบ)
+const PGOFF=/[?&]noprog=1/.test(location.search);
+const SIDES=()=>PGOFF||!K||!K.tags||typeof K.cnt!=='function'?[]:['hand','boss'].filter(k=>K.tags[k]);
+const pgN=k=>K.cnt(S,k),pgShort=()=>SIDES().filter(k=>pgN(k)<NEED(k)),pgThin=()=>SIDES().filter(k=>pgN(k)<NEED(k)/2);
+const pgTick=c=>SIDES().filter(k=>C[c][k]).map(k=>' · '+K.tags[k]+' '+pgN(k)+'/'+NEED(k)).join('');
+function pgRows(){return SIDES().map(k=>{const n=pgN(k),need=NEED(k),ok=n>=need;
+  return `<div class="pgr ${ok?'ok':''}" data-side="${k}"><span class="pgt"><i class="${k}"></i>${K.tags[k]}</span><span class="pgb"><i style="width:${Math.min(100,Math.round(n/need*100))}%"></i></span><b>${n}/${need}</b><em>${ok?'ครบแล้ว':'ยังขาด '+(need-n)+' ชิ้น'}</em></div>`}).join('')}
+function pgMini(){const s=SIDES();return s.length?`<div class="pgmini">`+s.map(k=>{const n=pgN(k),need=NEED(k);return `<span class="${n>=need?'ok':''}" data-side="${k}"><i class="${k}"></i>${K.tags[k]} ${n}/${need}</span>`}).join('')+`</div>`:''}
+function pgWarn(){const a=pgShort();return a.length?`<p class="risk bad pgwarn">${a.map(k=>`หลักฐาน${K.tags[k]} มี ${pgN(k)} จาก ${NEED(k)} ชิ้น ยื่นตอนนี้จะจบแบบเอื้อมไม่ถึง`).join('<br>')}<br><small>เป็นแค่คำเตือน ยังกดยื่นได้</small></p>`:''}
+// การ์ดป้ากลางเรื่อง: ครั้งเดียวต่อรอบ เช้าวันกลางเรื่อง (K.nudgeDay หรือ วันที่ ครึ่งหนึ่งของ K.days บวกหนึ่ง: 7 วัน = วันที่ 4) ถ้าฝั่งไหนมีไม่ถึงครึ่งของเกณฑ์
+// S.ngd = วันที่ตัดสินแล้ว (เซฟเก่าไม่มีค่านี้ก็โหลดได้ และวันเลยไปแล้วจึงไม่ขึ้นซ้ำ) · K.nudgeBy=[หัวการ์ด, คำนำ] ใช้แทนคำของป้าได้
+const NGBY={_:['ป้าโทรมาตอนเช้า','ป้าเจ้าของหอโทรมาถามว่าคดีไปถึงไหนแล้ว คุณอ่านแฟ้มให้ฟัง ป้าเงียบไปครู่หนึ่ง'],
+  s4:['ป้าโทรมาระหว่างรอสาย','ป้าเจ้าของหอโทรมาถามว่าเรื่องไปถึงไหนแล้ว คุณอ่านแฟ้มให้ฟังเร็วๆ ป้าเงียบไปครู่หนึ่ง'],
+  s5:['วิทยุของศูนย์ดังตอนเช้า','เสียงป้าเจ้าของหอขาดเป็นช่วงๆ ผ่านวิทยุของศูนย์ ถามว่าคดีไปถึงไหนแล้ว คุณอ่านแฟ้มให้ฟัง ป้าเงียบไปครู่หนึ่ง']};
+const nudgeDay=()=>K.nudgeDay||Math.floor(K.days/2)+1;
+function nudge(){if(!S.last||S.ngd||S.day!==nudgeDay()||!SIDES().length)return;S.ngd=S.day;const th=pgThin();if(!th.length)return;
+  const by=K.nudgeBy||NGBY[K.id]||NGBY._,say=th.map(k=>`หลักฐาน${K.tags[k]}ยังมีแค่ ${pgN(k)} จาก ${NEED(k)} ชิ้น`).join(' ส่วน');
+  S.last.ng={h:by[0],text:`${by[1]} “ครึ่งทางแล้วนะหนู ${say} ยื่นไปตอนนี้ใครเขาจะยอม” แล้วป้าก็บอกทางมาสั้นๆ: ${th.map(gapTips).join(' · ')}`,delta:th.map(k=>K.tags[k]+' '+pgN(k)+'/'+NEED(k)).join(' · ')}}
 function verdict(e){const t=K.truth,a=S.acc,n=w=>P[w].name,h=K.cnt(S,'hand'),b=K.cnt(S,'boss'),why=(w=>typeof w==='function'?w(S):w)((K.why||{})[e.id])||'',NB=NEED('boss'),NH=NEED('hand');
   if(!a)return['bad','ยังไม่ได้ชี้ตัวใคร','คดีจบก่อนที่คุณจะได้ชี้ตัว '+why];
   if(a===t.boss){
@@ -723,7 +743,7 @@ function renderWelcome(){document.body.classList.remove('phone');$('chip').textC
 function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${docHtml(l.docs)}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`+camCard(l)}
 // ของจริงของหลักฐานที่เพิ่งได้ (docs.js)
 const docHtml=a=>window.DOCS?(a||[]).filter(c=>C[c]&&C[c].doc).map(c=>window.DOCS.render(C[c].doc)).join(''):'';
-function camCard(l){return ((l&&l.xc)||[]).map(x=>`<div class="card dark foe"><h2>${x.h}</h2><p>${x.text}</p>${x.delta?`<p class="delta">${x.delta}</p>`:''}</div>`).join('')+(l&&l.cam?`<div class="card dark cam"><h2>${camL().h}</h2><p>${l.cam.text}</p>${l.cam.delta?`<p class="delta">${l.cam.delta}</p>`:''}</div>`:'')+
+function camCard(l){return (l&&l.ng?`<div class="card nudge"><span class="stampmark">ครึ่งทาง</span><h2>${l.ng.h}</h2><p>${l.ng.text}</p><p class="delta">${l.ng.delta}</p></div>`:'')+((l&&l.xc)||[]).map(x=>`<div class="card dark foe"><h2>${x.h}</h2><p>${x.text}</p>${x.delta?`<p class="delta">${x.delta}</p>`:''}</div>`).join('')+(l&&l.cam?`<div class="card dark cam"><h2>${camL().h}</h2><p>${l.cam.text}</p>${l.cam.delta?`<p class="delta">${l.cam.delta}</p>`:''}</div>`:'')+
   ((l&&l.dl)||[]).map(x=>`<div class="card dark cam"><h2>${x.by==='cam'?'กล้องหน้าหอเห็นจอโทรศัพท์':'ภาพหน้าจอจาก'+who(x.by).name}</h2><p>${x.text}</p>${x.delta?`<p class="delta">${x.delta}</p>`:''}</div>`).join('')}
 function face(w,size){return `<img src="img/${w}.png" alt="${P[w].name}" width="${size}" height="${size}">`}
 function isNight(){if((S.phase==='node'||S.phase==='mg')&&S.node){const n=NODE(S.node)(S);if(n.night)return true;if(S.after==='play')return false}
@@ -733,7 +753,7 @@ function concl(){const c=S.concl,sl=k=>{const t=slotText(k,c[k]);return `<button
   return `<h3>สรุปคดี</h3><div class="card concl"><p class="sent">${CO().sent?CO().sent(sl):`${sl('doer')} ทำ ${sl('method')} เพราะ ${sl('motive')} คนอยู่เบื้องหลังคือ ${sl('boss')}`}</p>
    <p class="delta">คำในช่องวิธีและแรงจูงใจมาจากหลักฐานที่คุณมี ยิ่งเก็บมาก ยิ่งมีคำให้เลือก</p></div>
    <p class="empty">${K.accuseHint} ถ้าคนที่คุณชี้ถูก แต่ช่องอื่นผิด ช่องที่ผิดแต่ละช่องทำให้ความไว้ใจ −8 ก่อนเผชิญหน้า เพราะไม่มีใครยืนข้างเรื่องเล่าที่มีรู</p>
-   <div class="btns">${S.phase==='accuse'?'':`<button class="act" data-a="review" ${rw?'disabled':''}>ทบทวนกับป้า<small>${rw&&rw!=='-'?rw:tu(1)+' · บอกแค่ว่าถูกกี่ช่อง'}</small></button>`}
+   ${sw!=='-'&&canAccuse()?pgWarn():''}<div class="btns">${S.phase==='accuse'?'':`<button class="act" data-a="review" ${rw?'disabled':''}>ทบทวนกับป้า<small>${rw&&rw!=='-'?rw:tu(1)+' · บอกแค่ว่าถูกกี่ช่อง'}</small></button>`}
    <button class="act danger" data-a="submit" ${sw?'disabled':''}>ยื่นสรุปคดี${sw&&sw!=='-'?`<small style="color:#fff">${sw}</small>`:''}</button></div>`}
 function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.className='';return}let h='',body='';
   if(sheet.kind==='slot'){const k=sheet.k,o=optsOf(k),hid=k==='method'||k==='motive'?(CO()[k]||[]).filter(x=>!anyOf(x.from)).length:0;
@@ -788,7 +808,7 @@ function render(){if(EP)return renderLoad();if(!S)return;if(welcome&&!book&&!men
   $('stats').innerHTML=S.phase==='intro'?'':(CK()&&inGame?hud():'')+(K.hudx&&inGame?K.hudx(S):'')+`<div class="stat"><span>เงิน</span><b>${S.money.toLocaleString()}</b></div>
    <div class="stat"><span>ความไว้ใจ</span><b>${S.trust}</b><div class="bar ${S.trust<25?'low':''}"><i style="width:${S.trust}%"></i></div></div>
    <div class="stat"><span>สภาพหอ</span><b>${S.cond}</b><div class="bar ${S.cond<40?'low':''}"><i style="width:${S.cond}%"></i></div></div>
-   <div class="stat"><span>ถูกจับตา</span><b>${S.heat}</b><div class="bar heat ${S.heat>=50?'hot':''}"><i style="width:${S.heat}%"></i></div></div>`;
+   <div class="stat"><span>ถูกจับตา</span><b>${S.heat}</b><div class="bar heat ${S.heat>=50?'hot':''}"><i style="width:${S.heat}%"></i></div></div>`+(inGame&&S.phase!=='chat'?pgMini():'');
   const tabs=(S.phase==='play'||S.phase==='accuse')&&!modal;
   $('nav').style.display=tabs?'':'none';
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));
@@ -853,14 +873,14 @@ function render(){if(EP)return renderLoad();if(!S)return;if(welcome&&!book&&!men
     const can=canAccuse(),bl=allLies().filter(l=>S.broke.includes(l.id)),strike=new Set(bl.map(l=>l.L.stmt).filter(Boolean));
     const grp=k=>{const a=S.clues.filter(c=>C[c].k===k);return a.length?`<h3>${KN[k]} (${a.length})</h3>`+a.map(c=>`<div class="clue ${C[c].boss?'boss':C[c].hand?'hand':''} ${fresh_clues.includes(c)?'new':''} ${strike.has(c)?'broken':''}"><b>${C[c].t}</b>${docHtml([c])}${C[c].d}${strike.has(c)?'<em>หักล้างแล้ว</em>':''}${reTag(c)}</div>`).join(''):''};
     const old=mem().clues.filter(c=>C[c]&&!has(c));
-    m=(S.phase==='accuse'?card(S.last,'คืนสุดท้าย',1):'')+`<div class="tagrow"><span>หลักฐาน ${S.clues.length}/${TOTAL}</span><span><i style="background:var(--lamp)"></i>${K.tags.hand} ${K.cnt(S,'hand')}/${NEED('hand')}</span><span><i style="background:var(--stamp)"></i>${K.tags.boss} ${K.cnt(S,'boss')}/${NEED('boss')}</span></div>`+gapFile()+
+    m=(S.phase==='accuse'?card(S.last,'คืนสุดท้าย',1):'')+`<div class="tagrow"><span>หลักฐาน ${S.clues.length}/${TOTAL}</span>${SIDES().length?'':`<span><i style="background:var(--lamp)"></i>${K.tags.hand} ${K.cnt(S,'hand')}/${NEED('hand')}</span><span><i style="background:var(--stamp)"></i>${K.tags.boss} ${K.cnt(S,'boss')}/${NEED('boss')}</span>`}</div>`+gapFile()+
      (S.clues.length?grp('obj')+grp('doc')+grp('say'):`<p class="empty">${K.emptyFile}</p>`)+
      (mapOn()?`<h3>ที่ซ่อน</h3><div class="btns"><button class="act" data-a="map">${MP().title}<small>ไปแล้ว ${S.mapTry.length} ที่ · ตัดออกเอง ${S.mapX.length} ที่</small></button></div>`:'')+
      (BD()&&Object.keys(BD().rows).some(bRow)?`<h3>เทียบคำให้การ</h3><div class="btns"><button class="act" data-a="sheet" data-s="board">${BD().title||'กระดานเทียบคำให้การ'}<small>ให้การแล้ว ${Object.keys(BD().rows).filter(bRow).length}/${Object.keys(BD().rows).length} คน · หักล้าง ${S.brd.length}/${BD().lies.length} ช่อง</small></button></div>`:'')+
      (CH()?`<h3>${CH().title}</h3>`+chStrip()+(CH().acts.some(a=>chOpen(a)||chDone(a.id))?`<div class="btns"><button class="act" data-a="sheet" data-s="chain">เปิดกระดาน<small>โยงแล้ว ${S.chain.length}/${CH().acts.length} ชิ้น · ${S.phase==='play'?'โยงหนึ่งครั้งใช้หนึ่งช่วง':'อ่านได้อย่างเดียว'}</small></button></div>`:`<p class="empty">${CH().none||'ยังไม่มีหลักฐานพอให้เริ่มโยงชิ้นแรก'}</p>`):'')+
      (bl.length?`<h3>คำโกหกที่หักล้างแล้ว (${bl.length})</h3>`+bl.map(l=>`<div class="clue lie"><b><s>${l.L.t||P[l.w].name}</s></b>${P[l.w].name} · หักล้างแล้ว</div>`).join(''):'')+
      (old.length?`<h3>เคยรู้ในรอบก่อน (${old.length}) ไม่นับเป็นหลักฐาน</h3>`+old.map(c=>`<div class="clue mem"><b>${C[c].t}</b>เคยรู้ในรอบก่อน รอบนี้ยังต้องหาใหม่</div>`).join(''):'')+
-     (CO()?concl():`<h3>ชี้ตัว</h3>`+(can?`<p class="empty">${K.accuseHint}</p><div class="btns">${sus().map(w=>`<button class="act danger" data-a="acc" data-w="${w}">${P[w].name} · ${P[w].room}</button>`).join('')}</div>`:`<p class="empty">ชี้ตัวได้ตั้งแต่วันที่ ${AD()} เป็นต้นไป</p>`));
+     (CO()?concl():`<h3>ชี้ตัว</h3>`+(can?`<p class="empty">${K.accuseHint}</p>${pgWarn()}<div class="btns">${sus().map(w=>`<button class="act danger" data-a="acc" data-w="${w}">${P[w].name} · ${P[w].room}</button>`).join('')}</div>`:`<p class="empty">ชี้ตัวได้ตั้งแต่วันที่ ${AD()} เป็นต้นไป</p>`));
     fresh_clues=[]}
   if(CK())m=m.replace(/ไม่ใช้ช่วงเวลา/g,'ไม่ใช้เวลา');
   $('main').innerHTML=m;fitChat();renderSheet();paint();SFX.ambient({night:ng,heat:S.heat,open:(K.open||['ext','park','shop']).includes(S.scene),on:inGame,tense:S.phase==='node'&&ng});
