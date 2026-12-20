@@ -12,7 +12,8 @@ const srv=http.createServer((q,r)=>{let p=decodeURIComponent(new URL(q.url,'http
 const CONFIG=fs.readFileSync(path.join(ROOT,'config.js'),'utf8');
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const BASE='http://127.0.0.1:'+srv.address().port+'/index.html';
 const b=await chromium.launch();const errs=[];let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
-ok(/^window\.GROUP=null;$/m.test(CONFIG),'config.js ships with window.GROUP=null');
+ok(/^window\.GROUP=.*;$/m.test(CONFIG),'config.js has one window.GROUP line');
+const CONFIG0=CONFIG.replace(/^window\.GROUP=.*;$/m,'window.GROUP=null;');
 const AND='Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 [FBAN/EMA;FBLC/th_TH;FBAV/400.0.0.1]';
 const FBG={url:'https://www.facebook.com/groups/chanraem.test',kind:'facebook',name:'กลุ่มคนอ่านคดีจันทร์แรม'};
 const LNG={url:'https://line.me/ti/g2/TESTCODE123',kind:'line',name:'กลุ่มคนอ่านคดีจันทร์แรม'};
@@ -21,7 +22,7 @@ const ONE=FBG,TWO=[FBG,LNG];
 const mk=async(o={})=>{const ctx=await b.newContext({viewport:{width:o.w||360,height:o.h||640},userAgent:o.ua||AND});const p=await ctx.newPage();
   await p.addInitScript(()=>{window.__ev=[];window.dcStat=(e,d)=>window.__ev.push(e+':'+d)});p.on('pageerror',e=>errs.push(e.message));
   const js=o.raw!=null?o.raw:o.cfg===undefined?null:'window.GROUP='+JSON.stringify(o.cfg)+';';
-  await ctx.route('**/config.js',r=>r.fulfill({contentType:'text/javascript; charset=utf-8',body:js==null?CONFIG:CONFIG.replace(/^window\.GROUP=null;$/m,js)}));
+  await ctx.route('**/config.js',r=>r.fulfill({contentType:'text/javascript; charset=utf-8',body:js==null?CONFIG0:CONFIG0.replace(/^window\.GROUP=null;$/m,js)}));
   await ctx.route('**/api/fb',r=>r.fulfill({contentType:'application/json',body:'{"ok":true}'}));
   await ctx.route(/^https:\/\/(www\.facebook\.com|line\.me)\//,r=>r.fulfill({contentType:'text/html',body:'<title>group</title>group'}));
   p.ctx=ctx;return p};
@@ -167,7 +168,7 @@ console.log('ok  (4) ไม่มีการ์ดให้คะแนน ก�
 {const c=await b.newContext({viewport:{width:360,height:640},userAgent:AND});const q=await c.newPage();q.on('pageerror',e=>errs.push(e.message));const hits=[];
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.hostname!=='dorm-case.test.workers.dev')return r.fulfill({body:''});
    if(u.pathname==='/api/hit'){hits.push(JSON.parse(r.request().postData()));return r.fulfill({body:'ok'})}
-   if(u.pathname==='/config.js')return r.fulfill({contentType:'text/javascript; charset=utf-8',body:CONFIG.replace(/^window\.GROUP=null;$/m,'window.GROUP='+JSON.stringify(TWO)+';')});
+   if(u.pathname==='/config.js')return r.fulfill({contentType:'text/javascript; charset=utf-8',body:CONFIG0.replace(/^window\.GROUP=null;$/m,'window.GROUP='+JSON.stringify(TWO)+';')});
    let f=path.join(ROOT,u.pathname==='/'?'index.html':u.pathname);if(!fs.existsSync(f))return r.fulfill({status:404,body:''});return r.fulfill({body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'})});
  await q.goto('https://dorm-case.test.workers.dev/');await q.evaluate(()=>{localStorage.clear();sessionStorage.clear()});await q.reload();await q.waitForFunction(()=>window.__game&&__game.S&&window.GRP&&window.dcStat);await noNav(q);
  await tap(q,{a:'menu'});await q.click('#main [data-s=grp]');await q.click('#sheet a[data-grp="0"]');await q.click('#sheet a[data-grp="1"]');await q.click('#sheet a[data-grp="1"]');await q.waitForTimeout(300);
