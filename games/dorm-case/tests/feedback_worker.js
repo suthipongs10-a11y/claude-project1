@@ -1,6 +1,6 @@
 // node tests/feedback_worker.js  (STATS_HTML=<ไฟล์> เขียนหน้าสถิติจากข้อความตัวอย่างไว้ถ่ายภาพ)
 // ตรวจฝั่ง Worker ของข้อความจากผู้เล่น: สร้าง Worker ด้วย build_worker.py แล้วโหลด main/index.js ใน Node พร้อม Durable Object ปลอมในหน่วยความจำ
-// /api/fb ตรวจและตัดค่า · จำกัดความถี่ต่อเครื่องและต่อไอพี · ไม่เก็บไอพีจริง · หน้า /stats หนีอักขระ HTML ทุกช่อง · ลบ อ่านแล้ว ตัวกรอง · ตัวนับเดิมยังทำงาน
+// /api/fb ตรวจและตัดค่า · เหตุ grp ของกลุ่มคนเล่นและส่วน "กลุ่มคนเล่น" บนหน้าสถิติ · จำกัดความถี่ต่อเครื่องและต่อไอพี · ไม่เก็บไอพีจริง · หน้า /stats หนีอักขระ HTML ทุกช่อง · ลบ อ่านแล้ว ตัวกรอง · ตัวนับเดิมยังทำงาน
 const {execFileSync}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path'),{pathToFileURL}=require('url');
 const ROOT=path.join(__dirname,'..');let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 // ที่เก็บของ Durable Object แบบง่าย: get put delete list(prefix reverse limit) คัดลอกค่าทุกครั้งเหมือนของจริง
@@ -76,6 +76,20 @@ const K='key-test-123',form=(p,o)=>call(p,{method:'POST',headers:{'content-type'
  // ตัวนับเดิม
  for(const e of [['visit','direct'],['start','s1'],['end','s1.best'],['fb','stuck']]){const r=await call('/api/hit',{method:'POST',body:JSON.stringify({u:'hituser001',e:e[0],d:e[1]})});ok(r.status===200,'hit '+e.join(':'))}
  ok(st.m.get('c|all|fin|s1')===1&&st.m.has('f|s1|hituser001'),'finished marker f|s1|uid still written');
+ // กลุ่มคนเล่น: grp ที่.ชนิด รับได้ เหตุที่ไม่รู้จักยังถูกปฏิเสธ
+ const G=[['end.facebook',3],['end.line',1],['rate.line',2],['close.facebook',1],['menu.line',1],['menu.copy',2],['rate.copy',1],['zzz.facebook',1]];
+ for(const [d,n] of G)for(let i=0;i<n;i++){const r=await call('/api/hit',{method:'POST',body:JSON.stringify({u:'grpuser0'+i+'x',e:'grp',d})});ok(r.status===200,'hit grp:'+d)}
+ ok(st.m.get('c|2026-12-20|grp|end.facebook')===3&&st.m.get('c|2026-12-20|grp|menu.copy')===2,'grp counters stored per day');
+ {const r=await call('/api/hit',{method:'POST',body:JSON.stringify({u:'grpuser0x',e:'group',d:'end.facebook'})});ok(r.status===400,'unknown event still rejected')}
+ {const r=await call('/api/hit',{method:'POST',body:JSON.stringify({u:'grpuser0x',e:'grp',d:'<b>end.line</b>'})});ok(r.status===200&&st.m.get('c|2026-12-20|grp|bend.lineb')===1,'grp detail cleaned');st.m.delete('c|2026-12-20|grp|bend.lineb')}
+ {const h=await (await call('/stats?k='+K)).text();const sec=h.slice(h.indexOf('<h2 id=grp>'),h.indexOf('<h2>รายวัน'));
+  ok(h.includes('<div>กดเข้ากลุ่ม<b>9</b></div>'),'tile กดเข้ากลุ่ม counts joins without copies (3+1+2+1+1+1 other = 9)');
+  ok(sec.includes('กลุ่มคนเล่น')&&sec.includes('<tr><td>หน้าตอนจบ</td><td>3</td><td>1</td><td>0</td><td>0</td><td>4</td></tr>'),'group table: ending row '+sec.slice(0,400));
+  ok(sec.includes('<tr><td>หลังกดชอบ</td><td>0</td><td>2</td><td>0</td><td>1</td><td>2</td></tr>')&&sec.includes('<tr><td>ปิดเรื่องตอน 10</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>')&&sec.includes('<tr><td>เมนู</td><td>0</td><td>1</td><td>0</td><td>2</td><td>1</td></tr>'),'group table: rate, close, menu rows (copy separate)');
+  ok(sec.includes('<tr><td>ที่อื่น</td><td colspan=4></td><td>1</td></tr>'),'unknown place counted as ที่อื่น');
+  ok(h.indexOf('<h2>เลี้ยงกาแฟ</h2>')<h.indexOf('<h2 id=grp>')&&h.indexOf('<h2 id=grp>')<h.indexOf('<h2>รายวัน'),'group section after coffee, before daily');
+  ok(h.includes('<th>ข้อความ</th><th>กลุ่ม</th></tr>')&&/<td>12-20<\/td>(<td>\d+<\/td>){8}<td>9<\/td><\/tr><tr class=src><td colspan=10>/.test(h),'daily table has the group column (9 joins today)');
+  ok(h.includes('<div>เปิดคิวอาร์กาแฟ<b>')&&h.includes('<h2>เลี้ยงกาแฟ</h2>'),'coffee tile and table kept')}
  const S=[{t:'stuck',x:'ติดวันที่ 4 หากุญแจห้อง 302 ไม่เจอ',ep:'s2',day:4,r:0,u:'sampleuid01',dev:'ios',app:'facebook',sw:375},
   {t:'want',x:'อยากเล่นคดีผีในหอบ้าง\nแล้วก็อยากให้ป้ามีบทเยอะขึ้น',ep:'s9',day:7,done:1,end:'best',ends:['best','quiet'],r:4,u:'sampleuid02',dev:'android',app:'line',sw:412,c:'line: @aun.k'},
   {t:'bug',x:'<script>alert(1)</script> ปุ่มกดไม่ได้',c:'"><img src=x onerror=alert(1)>',ep:'s5',day:2,u:'sampleuid03',dev:'desktop',sw:1440},

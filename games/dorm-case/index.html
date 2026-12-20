@@ -324,6 +324,15 @@ i.hand{background:var(--lamp)}i.boss{background:var(--stamp)}
 .fbnote,.fbctx{font-size:12.5px;color:var(--dim)}.fbctx{border-left:3px solid var(--line);padding-left:8px}
 .fbmsg{font-size:13.5px;color:var(--moss);min-height:0}.fbmsg:empty{display:none}.fbmsg.bad{color:#ff9b85}.fbok{font-family:var(--display);font-size:19px;color:var(--moss)}
 .card.fbend{border-left:5px solid var(--moss);margin-top:12px}.card.fbend .fbsub{font-size:13.5px;color:#5d5340}.card.fbend .fbr{background:#fff8e6;color:var(--ink);border-color:#b9ab8c}.card.fbend .fbr.on{background:var(--lamp);border-color:var(--lamp)}.card.fbend .fbmsg{color:#3d7d63;margin-top:6px}.card.fbend .fbmsg.bad{color:var(--stamp)}.card.fbend .btns{margin-top:8px}
+/* กลุ่มคนเล่น (group.js): การ์ดหน้าตอนจบ ในการ์ดปิดเรื่อง หลังให้คะแนน และแผ่นในเมนู · ลิงก์เป็นปุ่ม .act */
+a.act{text-decoration:none;color:var(--paper)}a.act:hover{border-color:var(--lamp)}
+.card.grpend{border-left:5px solid var(--moss);margin-top:12px}.card.grpend .btns{margin-top:8px}
+.grpname{font-size:13.5px}.card .grpname{color:#5d5340}.grphelp{font-size:13px;margin:8px 0 6px!important}.card .grphelp{color:#5d5340}.sheetbox .grphelp{color:var(--dim)}
+.grpclose{margin-top:10px}.grpclose .btns{margin-top:6px}.grprate{margin-top:10px}.grprate .btns{margin-top:6px}
+.grpq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;color:var(--dim);margin:12px 0}.card .grpq{margin:12px 0 0}.grpq>span:first-child{flex:1 0 auto;white-space:nowrap}.grpqa{display:flex;gap:6px;flex:none;margin-left:auto}.card .grpq{color:#5d5340}
+.grpmini{display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:4px;color:var(--paper);background:var(--panel);text-decoration:none;font-size:14px}
+.grpx{display:grid;gap:8px}.grpx p{margin:0}.grpintro{font-size:14.5px;color:var(--paper)}.grpnote{font-size:13px;color:var(--moss)}.sheetbox .grpname{color:var(--dim)}.sheetbox .grpname b{color:var(--paper)}
+.act.done small{color:var(--moss)}
 </style>
 </head>
 <body>
@@ -348,6 +357,7 @@ i.hand{background:var(--lamp)}i.boss{background:var(--stamp)}
 <script src="docs.js"></script>
 <script src="minigames.js"></script>
 <script src="feedback.js"></script>
+<script src="group.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

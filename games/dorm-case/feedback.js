@@ -71,16 +71,18 @@
   function go(){if(st.busy||why()||!ON)return;st.busy=1;st.err='';redraw();var t=st.t;
     send(payload(t,st.r,st.x,st.c)).then(function(o){st.busy=0;if(o.ok){st.sent=1;stat(t)}else st.err=o.why||'net';redraw();
       var m=$('fbmsg');if(m&&st.err)m.scrollIntoView({block:'nearest'})})}
+  // หน้าขอบคุณหลังแตะ ชอบ / ชอบมาก: ชวนเข้ากลุ่มคนเล่น (group.js ตัดสินว่าจอนี้ชวนไปแล้วหรือยัง)
+  var grpRate=function(ep){try{return window.GRP?GRP.rateHtml(ep):''}catch(e){return ''}};
   // ---------- การ์ดตอนจบ: ให้คะแนนแตะเดียว ส่งทันที ตอนละครั้งต่อเครื่อง (dormcase_fbr) ----------
   function endCard(){if(!ON)return '';var ep=(window.CASE||{}).id;if(!ep)return '';var got=endR[ep];
     if(got)return '<div class="card fbend done" id="fbend"><h2>ขอบคุณครับ อยากเล่าเพิ่มไหม</h2><p>ได้รับคะแนนของคุณแล้ว: <b>'+RATES[got-1]+'</b> ถ้ามีตรงไหนที่ชอบ ติด หรืออยากให้มีในตอนต่อไป เล่าให้ฟังได้</p>'+
-      '<div class="btns"><button class="act" data-a="sheet" data-s="fb" data-w="end">เล่าเพิ่มให้ทีมงานฟัง<small>เปิดแผ่นส่งข้อความ ใส่คะแนนนี้ไว้ให้แล้ว</small></button></div></div>';
+      '<div class="btns"><button class="act" data-a="sheet" data-s="fb" data-w="end">เล่าเพิ่มให้ทีมงานฟัง<small>เปิดแผ่นส่งข้อความ ใส่คะแนนนี้ไว้ให้แล้ว</small></button></div>'+grpRate(ep)+'</div>';
     if(LSg('dormcase_fbr',{})[ep])return '';
     return '<div class="card fbend" id="fbend"><h2>ตอนนี้เป็นยังไงบ้าง</h2><p class="fbsub">แตะหนึ่งข้อ ส่งถึงทีมงานทันที ไม่มีชื่อคุณ</p>'+rateBtns(0,'data-fbe')+
       '<p class="fbmsg'+(endErr?' bad':'')+'" role="status" aria-live="polite">'+(endBusy?'กำลังส่ง':endErr?esc(WHY[endErr]||WHY.net)+' แตะอีกครั้งได้':'')+'</p></div>'}
   function endRate(r){var ep=(window.CASE||{}).id;if(endBusy||!ep||!ON)return;endBusy=1;endErr='';var c=$('fbend');if(c)c.outerHTML=endCard();
     document.querySelectorAll('#fbend [data-fbe]').forEach(function(b){b.disabled=true;b.classList.toggle('on',+b.dataset.fbe===r)});
-    send(payload('rating',r,'','')).then(function(o){endBusy=0;if(o.ok){endR[ep]=r;var m=LSg('dormcase_fbr',{});m[ep]=r;LSs('dormcase_fbr',m);stat('rating')}else endErr=o.why||'net';
+    send(payload('rating',r,'','')).then(function(o){endBusy=0;if(o.ok){endR[ep]=r;var m=LSg('dormcase_fbr',{});m[ep]=r;LSs('dormcase_fbr',m);stat('rating');try{window.GRP&&GRP.afterRate(ep,r)}catch(x){}}else endErr=o.why||'net';
       var c=$('fbend');if(c)c.outerHTML=endCard()})}
   function menuBtn(){return ON?'<button class="act" data-a="sheet" data-s="fb" data-w="menu">ส่งข้อความถึงทีมงาน<small>คำถาม ความเห็น ติดตรงไหน อยากเล่นแนวไหน · ทีมงานอ่านทุกข้อความ</small></button>':
     '<button class="act" data-fboff="1" disabled>ส่งข้อความถึงทีมงาน<small>ใช้ได้เมื่อเปิดเกมจากลิงก์ dorm-case.tanakonp99.workers.dev</small></button>'}
