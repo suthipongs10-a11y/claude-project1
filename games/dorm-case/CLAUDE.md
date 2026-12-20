@@ -40,8 +40,8 @@ node tests/bot.js 150 <ตอน>     # ผลแกว่งราว ±10 ถ�
 ## ขึ้นลิงก์
 
 ```
-python3 build_worker.py <โฟลเดอร์ชั่วคราว>
-cd <โฟลเดอร์ชั่วคราว> && CLOUDFLARE_API_TOKEN=dummy CLOUDFLARE_ACCOUNT_ID=1685a510e8ddc1d1b0928469a881e2d6 npx -y wrangler@4 deploy
+python3 build_worker.py <โฟลเดอร์ชั่วคราว>     # ได้สามโฟลเดอร์ย่อย img bg main (รูปแยกเป็น Worker dorm-case-img กับ dorm-case-bg)
+for d in img bg main; do (cd <โฟลเดอร์ชั่วคราว>/$d && CLOUDFLARE_API_TOKEN=dummy CLOUDFLARE_ACCOUNT_ID=1685a510e8ddc1d1b0928469a881e2d6 npx -y wrangler@4 deploy); done
 ```
 
 ## สูตรของหนึ่งตอน

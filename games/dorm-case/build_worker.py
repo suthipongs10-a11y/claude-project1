@@ -87,10 +87,24 @@ export default{async fetch(req,env){const url=new URL(req.url);let p=url.pathnam
   if(p==='/api/hit'){try{return await fwd('/hit',300)}catch(e){return new Response('',{status:204})}}
   if(p==='/stats'){if(!env.STATS_KEY||url.searchParams.get('k')!==env.STATS_KEY)return new Response('Not found',{status:404});
     const o=await (await S().fetch('https://s/all')).json();return new Response(page(o),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}})}
+  if(p.startsWith('/img/'))return env.IMG.fetch(req);
+  if(p.startsWith('/bg/'))return env.BG.fetch(req);
   if(p==='/')p='/index.html';const f=F[p];
   if(!f)return new Response('Not found',{status:404});
-  return new Response(Uint8Array.from(atob(f[1]),c=>c.charCodeAt(0)),{headers:{'content-type':f[0],'cache-control':p.endsWith('.png')?'public,max-age=86400':'no-cache'}})}};"""
-js = "const F=" + json.dumps(files) + ";" + META + WORKER
-open(os.path.join(out, 'index.js'), 'w').write(js)
-open(os.path.join(out, 'wrangler.toml'), 'w').write('name="dorm-case"\nmain="index.js"\ncompatibility_date="2026-06-01"\nworkers_dev=true\n'
-  '[[durable_objects.bindings]]\nname="STATS"\nclass_name="Stats"\n[[migrations]]\ntag="v1"\nnew_sqlite_classes=["Stats"]\n')
+  return new Response(Uint8Array.from(atob(f[1]),c=>c.charCodeAt(0)),{headers:{'content-type':f[0],'cache-control':'no-cache'}})}};"""
+# รูปแยกเป็น Worker อีกสองตัว (dorm-case-img, dorm-case-bg) เพราะสคริปต์ตัวเดียวมีเพดานขนาด ตัวหลักเรียกผ่าน service binding
+# โฟลเดอร์ที่ได้: <out>/img <out>/bg <out>/main ขึ้นลิงก์ตามลำดับนี้ (ตัวหลักขึ้นทีหลัง)
+ASSET = """;export default{fetch(req){const f=F[new URL(req.url).pathname];if(!f)return new Response('Not found',{status:404});
+return new Response(Uint8Array.from(atob(f[1]),c=>c.charCodeAt(0)),{headers:{'content-type':f[0],'cache-control':'public,max-age=86400'}})}};"""
+def emit(name, js, extra=''):
+    d = os.path.join(out, name); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, 'index.js'), 'w').write(js)
+    wn = 'dorm-case' if name == 'main' else 'dorm-case-' + name
+    open(os.path.join(d, 'wrangler.toml'), 'w').write('name="%s"\nmain="index.js"\ncompatibility_date="2026-06-01"\nworkers_dev=%s\n' % (wn, 'true' if name == 'main' else 'false') + extra)
+for part in ('img', 'bg'):
+    sel = {k: v for k, v in files.items() if k.startswith('/' + part + '/')}
+    emit(part, "const F=" + json.dumps(sel) + ASSET)
+code = {k: v for k, v in files.items() if not k.startswith(('/img/', '/bg/'))}
+emit('main', "const F=" + json.dumps(code) + ";" + META + WORKER,
+     '[[services]]\nbinding="IMG"\nservice="dorm-case-img"\n[[services]]\nbinding="BG"\nservice="dorm-case-bg"\n'
+     '[[durable_objects.bindings]]\nname="STATS"\nclass_name="Stats"\n[[migrations]]\ntag="v1"\nnew_sqlite_classes=["Stats"]\n')
