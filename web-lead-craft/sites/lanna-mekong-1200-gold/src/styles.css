@@ -515,10 +515,9 @@ html[data-lang='en'] [data-t]:not([lang='en']) { display: none; }
 .pua-card li::before { content: ""; position: absolute; left: 3px; top: 0.72em; width: 7px; height: 7px; transform: rotate(45deg); background: var(--gold); }
 .pua-card li b { color: var(--ink); }
 @media (max-width: 820px) { .pua { grid-template-columns: minmax(0, 1fr); } .pua-card:first-child { grid-row: auto; } }
-.reg-card-qr { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: left; color: var(--on-forest-body); font-size: 0.88rem; line-height: 1.5; }
-.reg-card-qr .rwgps-qr { width: 112px; }
-.reg-card-qr b { display: block; color: var(--on-forest); font-size: 0.98rem; }
-@media (max-width: 700px) { .reg-card-qr { display: none; } }
+.reg-share { display: grid; justify-items: center; gap: 4px; margin: 4px 0 14px; }
+.reg-share .rwgps-qr { width: 132px; }
+.reg-share small { font-size: 0.8rem; color: var(--body); letter-spacing: 0.04em; }
 .reg-route.reg-route-intro { background: rgba(255,255,255,0.05); border-color: var(--line-gold); }
 .reg-route.reg-route-intro b { color: var(--on-forest); }
 .reg-route.reg-route-intro > div > span { color: var(--on-forest-body); }
