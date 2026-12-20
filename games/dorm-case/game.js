@@ -738,8 +738,10 @@ const DON=()=>window.DONATE&&window.DONATE.qr?window.DONATE:null;
 const donBtn=w=>DON()?`<button class="act" data-a="sheet" data-s="donate" data-w="${w||''}">เลี้ยงกาแฟทีมงาน<small>ค่าขนม ชา กาแฟ · เปิดคิวอาร์พร้อมเพย์</small></button>`:'';
 const stat=(e,d)=>{try{window.dcStat&&window.dcStat(e,d)}catch(x){}};// stats.js ส่งเฉพาะบนลิงก์จริง
 // หน้าตอนจบ: การ์ดตอนต่อไป (ตอนสุดท้ายที่มีอยู่: บอกว่ามีตอนต่อไปกำลังเขียน)
-// K.closing={h,t} ตอนที่ปิดเรื่องหลัก: การ์ดขอบคุณแทนการ์ด "กำลังเขียน" พร้อมปุ่มเลี้ยงกาแฟในการ์ด (ปุ่มท้ายหน้าจึงไม่ซ้ำ)
-function nextCard(id,good){if(!id&&K.closing)return `<div class="card nextc closing"><span class="stampmark">ขอบคุณ</span><h2>${K.closing.h}</h2>${[].concat(K.closing.t).map(x=>`<p>${x}</p>`).join('')}${DON()?`<div class="btns">${donBtn('end')}</div>`:''}</div>`;
+// K.closing={h,t} ตอนที่ปิดเรื่องหลัก: การ์ดขอบคุณแทนการ์ด "กำลังเขียน" พร้อมปุ่มเลี้ยงกาแฟในการ์ด (ปุ่มท้ายหน้าจึงไม่ซ้ำ) และปุ่มกลุ่มคนเล่นต่อจากปุ่มกาแฟ
+// กลุ่มคนเล่น (group.js ตั้งค่า window.GROUP ใน config.js): ไม่ได้ตั้งค่า GR() เป็น null ไม่มีอะไรขึ้น
+const GR=()=>window.GRP&&window.GRP.on?window.GRP:null;
+function nextCard(id,good){if(!id&&K.closing)return `<div class="card nextc closing"><span class="stampmark">ขอบคุณ</span><h2>${K.closing.h}</h2>${[].concat(K.closing.t).map(x=>`<p>${x}</p>`).join('')}${DON()?`<div class="btns">${donBtn('end')}</div>`:''}${GR()?GRP.closeHtml():''}</div>`;
   if(!id)return `<div class="card nextc"><span class="stampmark">ตอนต่อไป</span><h2>ตอนต่อไปกำลังเขียนอยู่</h2><p>คดีของหอจันทร์แรมยังไม่จบ ทีมงานกำลังเขียนตอนต่อไปทีละตอน${DON()?' ค่ากาแฟที่เลี้ยงทีมงานคือเวลาที่ใช้เขียนตอนเหล่านั้น':''} ระหว่างรอ ลองเก็บตอนจบที่ยังไม่เจอในสมุดคดีได้</p></div>`;
   const c=CASES[id],note=!good&&!c.standalone?'เรื่องต่อจากตอนนี้ เล่นต่อได้เลย หรือกลับมาปิดคดีนี้ให้ดีกว่าเดิมก่อนก็ได้':'';
   return `<div class="card nextc"><span class="stampmark">ตอนต่อไป</span><p class="delta">${c.season}</p><h2>${c.title}</h2><p>${c.blurb}</p>${note?`<p class="delta">${note}</p>`:''}</div>
@@ -799,6 +801,7 @@ function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.classNa
   else if(K.sheets&&K.sheets[sheet.kind]){const X=K.sheets[sheet.kind];h=typeof X.title==='function'?X.title(S,sheet):X.title;body=X.body(S,sheet,{play:S.phase==='play',fxLbl,tu})}
   else if(sheet.kind==='port')body=portBody(),h='ย้ายเครื่อง / สำรองเซฟ';
   else if(sheet.kind==='fb'&&window.FB){h=FB.title;body=FB.body(sheet)}// ข้อความถึงทีมงาน (feedback.js)
+  else if(sheet.kind==='grp'&&GR()){h=GRP.title;body=GRP.body(sheet)}// กลุ่มคนเล่น (group.js)
   else if(sheet.kind==='donate'){h='เลี้ยงกาแฟทีมงาน';const D=window.DONATE||{};body=`<div class="donate" data-w="${sheet.w||''}"><img src="${D.qr}" alt="คิวอาร์โค้ดพร้อมเพย์สำหรับเลี้ยงกาแฟทีมงาน"><p>${D.note||'ขอบคุณที่เล่นมาถึงตรงนี้ ทุกแก้วช่วยให้มีคดีต่อไป'}</p><p class="empty">สแกนจากอีกเครื่อง หรือบันทึกรูปแล้วเปิดในแอปธนาคาร เลือกสแกนจากรูปภาพ</p><a class="act" href="${D.qr}" download="chanraem-coffee-qr.png">บันทึกรูปคิวอาร์</a></div>`}
   if(CK())body=body.replace(/ไม่ใช้ช่วงเวลา/g,'ไม่ใช้เวลา');
   el.className='on';el.innerHTML=`<div class="sheetbg" data-a="close"></div><div class="sheetbox" role="dialog" aria-label="${h}"><div class="sheethead"><h3>${h}</h3><button class="x" data-a="close">ปิด</button></div><div class="btns">${body}</div></div>`}
@@ -857,9 +860,10 @@ function render(){if(EP)return renderLoad();if(!S)return;if(welcome&&!book&&!men
      ${tn?`<p class="tellhint">ลองย้อนอ่านไลน์กลุ่ม${CK()?'รอบ '+dLbl(tn,1):'คืนวันที่ '+tn} ตอนนั้นมีคนพิมพ์ไม่เหมือนเดิมแล้ว</p>`:''}
      ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:''}
      ${nextCard(nxt,good)}
+     ${GR()&&good&&!(!nxt&&K.closing)?GRP.endCard('top'):''}
      ${good?'':`<p class="empty">${K.hintEnd}</p><div class="btns" style="margin-bottom:12px"><button class="act ${nxt?'':'primary'}" data-a="restart">เล่นตอนนี้อีกรอบ<small>เริ่มใหม่ตั้งแต่วันแรก ตอนจบที่เจอแล้วยังอยู่ในสมุดคดี</small></button></div>`}
      <div class="btns"><button class="act" data-a="share">ภาพสรุปไปแชร์<small>ภาพไม่มีชื่อคนร้าย</small></button><button class="act" data-a="copy">คัดลอกผลไปแชร์<small>ข้อความสั้นไว้วางในแชต</small></button></div>
-     ${DON()&&!(!nxt&&K.closing)?`<p class="lead">${donLine(good,!nxt)}</p><div class="btns">${donBtn('end')}</div>`:''}${window.FB?FB.endCard():''}
+     ${DON()&&!(!nxt&&K.closing)?`<p class="lead">${donLine(good,!nxt)}</p><div class="btns">${donBtn('end')}</div>`:''}${window.FB?FB.endCard():''}${GR()&&!good&&!(!nxt&&K.closing)?GRP.endCard('low'):''}
      <div class="btns" style="margin-top:12px"><button class="act" data-a="book">สมุดคดี<small>ตอนจบและความสำเร็จ</small></button>${S.chatLog.length?`<button class="act" data-a="sheet" data-s="chatlog">อ่านไลน์กลุ่มย้อนหลัง<small>${S.chatLog.length} คืน${S.pmLog.length?' · แชตส่วนตัว '+S.pmLog.length:''}</small></button>`:''}${good?`<button class="act ${nxt?'':'primary'}" data-a="restart">เล่นตอนนี้อีกรอบ<small>เริ่มใหม่ตั้งแต่วันแรก</small></button>`:''}<button class="act" data-a="menu">เลือกตอนอื่น<small>ดูทุกตอน</small></button></div><div class="toast" id="toast"></div>`}
   else if(modal&&modal.del){const x=delOf(modal.del),w=x.w,lo=S.trust<x.trust;
     m=`<div class="talk">${face(w,96)}<div class="card" style="flex:1;margin:0"><span class="stampmark">ข้อความที่ลบ</span><h2>${P[w].name}</h2><p>คุณถามว่า “เมื่อคืนพิมพ์อะไรในกลุ่มแล้วลบ” ${x.q}</p></div></div>
@@ -980,7 +984,7 @@ function revive(s){const f=fresh(),o=Object.assign(f,s);o.talk={...f.talk,...(s.
   if(s.seed==null){seeded(o)}if(o.phase==='chat'&&!o.chat)o.phase='dusk';return o}
 function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=revive(s)}catch(e){}}
 function renderMenu(){$('chip').textContent='เลือกตอน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
-  $('main').innerHTML=iabTip()+`<div class="btns" style="margin-bottom:12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn('menu')}${window.FB?FB.menuBtn():''}</div>`+ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
+  $('main').innerHTML=iabTip()+`<div class="btns" style="margin-bottom:12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn('menu')}${window.FB?FB.menuBtn():''}${GR()?GRP.menuBtn():''}</div>`+ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
     return `<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>${c.blurb}</p><p class="delta">ตอนจบที่เจอแล้ว ${f.length}/${Object.keys(c.ENDS).length}${prev&&!pg&&!c.standalone?' · แนะนำให้ปิดคดี'+prev.season+' ก่อน เรื่องต่อกัน':''}${c.standalone&&!f.length?' · คดีใหม่ เริ่มได้เลย':''}${mm&&mm.clues&&mm.clues.length?' · จำหลักฐานจากรอบก่อนได้ '+mm.clues.length+' ชิ้น':''}</p></div>
     <div class="btns" style="margin-bottom:14px"><button class="act ${id===K.id?'primary':''}" data-a="season" data-id="${id}" style="justify-content:center">${id===K.id?'เล่นต่อ':'เปิดแฟ้มนี้'}</button>${mm&&mm.clues&&mm.clues.length?`<button class="act" data-a="forget" data-id="${id}">ล้างความจำ${c.season}<small>รอบหน้าเริ่มเหมือนไม่เคยเล่น</small></button>`:''}</div>`}).join('');paint()}
 function arcBookRows(c){if(!c.arcs)return '';const a=LS.get(c.save+'_arcs',{}),ks=Object.keys(c.arcs);
