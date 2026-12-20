@@ -1,9 +1,12 @@
 """Bundle the game into a single Cloudflare Worker script: python3 build_worker.py <out_dir>
 
-Routes: game files · POST /api/hit (anonymous counters) · GET /stats?k=<STATS_KEY> (private stats page)
+Routes: game files · POST /api/hit (anonymous counters) · POST /api/fb (player messages) · GET /stats?k=<STATS_KEY> (private stats page)
+· POST /stats/fb-del and /stats/fb-read (form fields k, id, f: delete a message / mark it read)
 Storage: Durable Object `Stats`, keys `c|<day>|<ev>|<detail>` (counters, day in Thai time) and `c|all|...` (all-time);
 `u|` `p|` `s|` `r|` `f|` mark a random device id once per day / ever / episode / day reached / episode finished.
-No IP address or user agent is stored."""
+Player messages: `fb|<ISO time>|<random>` (`f|` is taken by the finished markers) · rate limits `l|<day>|u|<uid>` and
+`l|<day>|i|<hash>` (lists of send times, deleted when the day changes) · `m|fbsalt` the day's random salt for hashing the IP.
+No IP address or user agent is stored (the IP only as a salted hash for one day, for rate limiting)."""
 import base64, json, os, re, sys
 
 src = os.path.dirname(os.path.abspath(__file__))
@@ -32,13 +35,50 @@ META = 'const EPN=' + json.dumps(EPN, ensure_ascii=False) + ',ENDN=' + json.dump
 WORKER = r"""
 const DAY=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10); // วันตามเวลาไทย
 const clean=(s,n)=>String(s||'').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,n);
-const J=o=>new Response(JSON.stringify(o),{headers:{'content-type':'application/json'}});
-const EVS=['visit','start','end','don','day','first','next'];
+const J=(o,s)=>new Response(JSON.stringify(o),{status:s||200,headers:{'content-type':'application/json','cache-control':'no-store'}});
+const EVS=['visit','start','end','don','day','first','next','fb'];
+// ข้อความจากผู้เล่น (feedback.js): หัวข้อ คะแนน 1-4 (0 หรือไม่ส่ง = ไม่ให้คะแนน) ข้อความ 600 ช่องติดต่อ 80 · ส่งได้ 5 ครั้งต่อ 10 นาที 20 ครั้งต่อวัน ต่อเครื่องและต่อไอพี
+const FBT=['like','stuck','want','bug','ask','other','rating'],FBD=['ios','android','desktop'],FBA=['facebook','line','messenger','other'];
+const FBL={like:'ชอบ / ไม่ชอบตรงไหน',stuck:'ติดอยู่ ไปต่อไม่ได้',want:'อยากเล่นแนวไหนต่อ',bug:'เจอข้อผิดพลาด',ask:'ถามทีมงาน',other:'อื่น ๆ',rating:'ให้คะแนนตอนจบ'},FBR=['','ไม่ชอบ','เฉย ๆ','ชอบ','ชอบมาก'];
+const LIM={win:600e3,nWin:5,nDay:20};
+const num=(v,a,b)=>{v=Math.round(Number(v));return Number.isFinite(v)?Math.min(b,Math.max(a,v)):a};
+// ตัดอักขระควบคุมและอักขระกลับทิศ/มองไม่เห็น เก็บขึ้นบรรทัดใหม่ได้เฉพาะช่องข้อความ
+const txt=(s,n,nl)=>{s=String(s==null?'':s).replace(/\r\n?/g,'\n').replace(/\t/g,' ').replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFB]/g,'');
+  s=nl?s.replace(/\n{3,}/g,'\n\n'):s.replace(/\n/g,' ');return s.trim().slice(0,n).replace(/[\uD800-\uDBFF]$/,'')};
+const FBID=/^fb\|\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z\|[a-z0-9]{4,12}$/;
+const hex=a=>[...new Uint8Array(a)].map(x=>x.toString(16).padStart(2,'0')).join('');
 export class Stats{constructor(state){this.st=state.storage}
   async inc(k){await this.st.put(k,((await this.st.get(k))||0)+1)}
   async once(k){if(await this.st.get(k))return false;await this.st.put(k,1);return true}
+  // เกลือของวัน: สุ่มใหม่ทุกวัน (เวลาไทย) แล้วลบตัวนับส่งข้อความของวันก่อน ไอพีเก็บเป็นแฮชที่ใช้ได้แค่วันเดียว
+  async ipHash(ip,day){if(!ip)return '';let s=await this.st.get('m|fbsalt');
+    if(!s||s.d!==day){s={d:day,v:hex(crypto.getRandomValues(new Uint8Array(16)))};await this.st.put('m|fbsalt',s);
+      const old=[...(await this.st.list({prefix:'l|'})).keys()].filter(k=>!k.startsWith('l|'+day+'|'));for(let i=0;i<old.length;i+=128)await this.st.delete(old.slice(i,i+128))}
+    return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s.v+'|'+ip))).slice(0,20)}
+  async fb(b,ip){const now=Date.now(),day=DAY(),uid=clean(b.u,24),t=typeof b.t==='string'?b.t:'';
+    if(uid.length<8)return [{ok:false,why:'bad'},400];if(!FBT.includes(t))return [{ok:false,why:'topic'},400];
+    const r=b.r==null||b.r===''?0:num(b.r,0,4),x=txt(b.x,600,1),c=txt(b.c,80,0);
+    if(t==='rating'?!r:(x.replace(/\s/g,'').length<3&&!r))return [{ok:false,why:'empty'},400];
+    const ih=await this.ipHash(String(ip||'').slice(0,64),day),who=['l|'+day+'|u|'+uid].concat(ih?['l|'+day+'|i|'+ih]:[]),seen=[];
+    for(const k of who){const a=((await this.st.get(k))||[]).filter(x=>typeof x==='number');seen.push(a);
+      if(a.length>=LIM.nDay||a.filter(x=>now-x<LIM.win).length>=LIM.nWin)return [{ok:false,why:'rate'},429]}
+    for(let i=0;i<who.length;i++)await this.st.put(who[i],seen[i].concat(now).slice(-LIM.nDay));
+    const en=(Array.isArray(b.ends)?b.ends:[]).map(x=>clean(x,16)).filter(Boolean).slice(0,20);
+    const m={ts:new Date(now).toISOString(),day,t,r,x,c,u:uid,ep:clean(b.ep,8),dy:num(b.day,0,99),hr:num(b.hr,0,999),go:b.go?1:0,en,dn:b.done?1:0,e:clean(b.end,16),
+      sw:num(b.sw,0,9999),dv:FBD.includes(b.dev)?b.dev:'',ap:FBA.includes(b.app)?b.app:'',rd:0};
+    const id='fb|'+m.ts+'|'+hex(crypto.getRandomValues(new Uint8Array(4)));await this.st.put(id,m);return [{ok:true},200]}
+  // สรุปข้อความสำหรับหน้าสถิติ: ใหม่สุด 200 ข้อความตามตัวกรอง (ยังไม่อ่านขึ้นก่อน) จำนวนตามหัวข้อ และคะแนน (เครื่องละหนึ่งเสียงต่อตอน ใช้ครั้งล่าสุด)
+  async fbAll(f){const all=[...(await this.st.list({prefix:'fb|',reverse:true}))].map(([id,v])=>({...v,id}));
+    const topics=Object.create(null),rate=Object.create(null),voted=Object.create(null),us=new Set();let unread=0;
+    for(const m of all){topics[m.t]=(topics[m.t]||0)+1;if(!m.rd)unread++;us.add(m.u);
+      if(m.r>=1&&m.r<=4){const k=m.u+'|'+m.ep;if(!voted[k]){voted[k]=1;for(const e of ['all',m.ep||'-']){(rate[e]=rate[e]||[0,0,0,0,0])[m.r]++}}}}
+    const pick=all.filter(m=>!f||(f==='unread'?!m.rd:m.t===f));pick.sort((a,b)=>(a.rd?1:0)-(b.rd?1:0));
+    return {n:all.length,unread,devs:us.size,topics,rate,shown:pick.length,list:pick.slice(0,200)}}
   async fetch(req){const u=new URL(req.url);let b={};
-    if(req.method==='POST'){try{b=await req.json()}catch(e){return new Response('bad',{status:400})}if(!b||typeof b!=='object')return new Response('bad',{status:400})}
+    if(req.method==='POST'){const bad=()=>u.pathname==='/fb'?J({ok:false,why:'bad'},400):new Response('bad',{status:400});try{b=await req.json()}catch(e){return bad()}if(!b||typeof b!=='object'||Array.isArray(b))return bad()}
+    if(u.pathname==='/fb'){if(req.method!=='POST')return J({ok:false,why:'bad'},405);const [o,s]=await this.fb(b,req.headers.get('x-ip'));return J(o,s)}
+    if(u.pathname==='/fbdel'||u.pathname==='/fbread'){const id=String(b.id||'');if(!FBID.test(id))return J({ok:false},400);const m=await this.st.get(id);if(!m)return J({ok:false},404);
+      if(u.pathname==='/fbdel')await this.st.delete(id);else await this.st.put(id,{...m,rd:b.v===0?0:1});return J({ok:true})}
     if(u.pathname==='/hit'){const day=DAY(),ev=clean(b.e,8),d=clean(b.d,40),uid=clean(b.u,24);
       if(!EVS.includes(ev)||uid.length<8)return new Response('bad',{status:400});
       await this.inc('c|'+day+'|'+ev+'|'+d);
@@ -50,9 +90,27 @@ export class Stats{constructor(state){this.st=state.storage}
       if(ev==='end'){const ep=d.split('.')[0];if(ep&&await this.once('f|'+ep+'|'+uid)){await this.inc('c|all|fin|'+ep);if(!(await this.st.get('m|since')))await this.st.put('m|since',day)}}
       return new Response('ok')}
     const o={};for(const [k,v] of await this.st.list({prefix:'c|'}))o[k.slice(2)]=v;
-    return J({c:o,since:(await this.st.get('m|since'))||''})}}
+    return J({c:o,since:(await this.st.get('m|since'))||'',fb:await this.fbAll(u.searchParams.get('fb')||'')})}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function page(data){const o=data.c||data,since=data.since||'',days={},all={};
+// ส่วน "ข้อความจากผู้เล่น": ทุกช่องที่ผู้เล่นพิมพ์หรือส่งมาผ่าน esc() · ตัวกรองเป็นลิงก์ ลบและอ่านแล้วเป็นฟอร์ม POST ไม่ต้องใช้ JS
+const nm=(o,k)=>o&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:k;
+const thTime=iso=>{const d=new Date(Date.parse(iso)+7*3600e3);return isNaN(d)?'':d.toISOString().slice(0,16).replace('T',' ')};
+const DVN={ios:'iOS',android:'Android',desktop:'คอมพิวเตอร์'},APN={facebook:'แอป Facebook',line:'แอป LINE',messenger:'แอป Messenger',other:'แอปอื่น'};
+function fbSec(F,key,f){F=F||{n:0,unread:0,devs:0,topics:{},rate:{},shown:0,list:[]};const q=x=>'/stats?k='+encodeURIComponent(key)+(x?'&amp;fb='+encodeURIComponent(x):'')+'#fb';
+  const tab=(x,l,n)=>`<a class="fbf${f===x?' on':''}" href="${q(x)}">${esc(l)} <b>${n||0}</b></a>`;
+  const rrow=(l,a)=>{const n=a[1]+a[2]+a[3]+a[4],av=n?(a[1]+2*a[2]+3*a[3]+4*a[4])/n:0;return `<tr><td>${esc(l)}</td>${[1,2,3,4].map(i=>`<td>${a[i]}${n?' <small>'+Math.round(a[i]*100/n)+'%</small>':''}</td>`).join('')}<td>${n}</td><td>${n?av.toFixed(2):'-'}</td></tr>`};
+  const reps=Object.keys(F.rate).filter(e=>e!=='all').sort();
+  const form=(path,m,lbl,extra)=>`<form method=post action="${path}"${extra||''}><input type=hidden name=k value="${esc(key)}"><input type=hidden name=id value="${esc(m.id)}"><input type=hidden name=f value="${esc(f)}">${path.endsWith('read')?`<input type=hidden name=v value="${m.rd?0:1}">`:''}<button>${lbl}</button></form>`;
+  const where=m=>{const en=nm(ENDN,m.ep);return [m.ep?esc(nm(EPN,m.ep)):'ไม่ทราบตอน',!m.go?'ยังไม่เริ่ม':m.hr?'ชั่วโมงที่ '+m.hr:m.dy?'วันที่ '+m.dy:'',m.dn?'จบแล้ว: '+esc(nm(en,m.e)):'',
+    (m.en||[]).length?'ตอนจบที่เคยได้ '+m.en.length+' แบบ ('+m.en.map(x=>esc(nm(en,x))).join(', ')+')':m.dn?'':'ยังไม่เคยจบตอนนี้'].filter(Boolean).join(' · ')};
+  const card=m=>`<div class="fbm${m.rd?'':' new'}"><div class=fbh><b>${esc(nm(FBL,m.t))}</b>${m.r?`<span class="fbr r${m.r}">${FBR[m.r]}</span>`:''}${m.rd?'':'<span class=fbn>ยังไม่อ่าน</span>'}<time>${thTime(m.ts)}</time></div>
+    <p class=fbw>${where(m)}</p>${m.x?`<p class=fbx>${esc(m.x)}</p>`:`<p class=fbc>ผู้เล่นกดให้คะแนนอย่างเดียว ไม่ได้พิมพ์ข้อความ ข้อมูลทั้งหมดอยู่บนการ์ดนี้แล้ว</p>`}${m.c?`<p class=fbc>ติดต่อกลับ: <b>${esc(m.c)}</b></p>`:''}
+    <div class=fbft><span>${esc(m.dv?nm(DVN,m.dv):'-')}${m.ap?' · '+esc(nm(APN,m.ap)):''}${m.sw?' · จอ '+m.sw+'px':''} · เครื่อง ${esc(String(m.u||'').slice(0,8))}</span>${form('/stats/fb-read',m,m.rd?'ทำเป็นยังไม่อ่าน':'อ่านแล้ว')}${form('/stats/fb-del',m,'ลบ',` onsubmit="return confirm('ลบข้อความนี้?')"`)}</div></div>`;
+  return `<h2 id=fb>ข้อความจากผู้เล่น</h2><p>ทั้งหมด ${F.n} ข้อความ จาก ${F.devs} เครื่อง · ยังไม่อ่าน ${F.unread}</p>
+<div class=fbfs>${tab('','ทั้งหมด',F.n)}${tab('unread','ยังไม่อ่าน',F.unread)}${FBT.map(t=>tab(t,FBL[t],F.topics[t])).join('')}</div>
+<h3 style="margin-top:12px">ชอบแค่ไหน (เครื่องละหนึ่งเสียงต่อตอน ใช้ครั้งล่าสุด)</h3><div class=w><table><tr><th>ตอน</th>${FBR.slice(1).map(x=>`<th>${x}</th>`).join('')}<th>เครื่อง</th><th>เฉลี่ย 1-4</th></tr>${rrow('ทุกตอน',F.rate.all||[0,0,0,0,0])}${reps.map(e=>rrow(nm(EPN,e),F.rate[e])).join('')}</table></div>
+<h3 style="margin-top:12px">${f?esc(f==='unread'?'ยังไม่อ่าน':FBL[f]||f)+' · ':''}ใหม่สุด ${Math.min(200,F.shown)} จาก ${F.shown} ข้อความ (ยังไม่อ่านขึ้นก่อน)</h3>${F.list.map(card).join('')||'<p>ยังไม่มีข้อความ</p>'}`}
+function page(data,key,fbf){const o=data.c||data,since=data.since||'',days={},all={};
   for(const k in o){const [day,ev,d]=k.split('|');if(day==='all'){all[ev+'|'+d]=o[k];continue}(days[day]=days[day]||{})[ev+'|'+d]=o[k]}
   const sum=(r,p)=>Object.keys(r).filter(k=>k.startsWith(p)).reduce((a,k)=>a+r[k],0),
     list=(r,p,f)=>Object.keys(r).filter(k=>k.startsWith(p)).sort((a,b)=>r[b]-r[a]).map(k=>esc(f?f(k.slice(p.length)):k.slice(p.length))+' '+r[k]).join(' · ')||'-';
@@ -65,7 +123,7 @@ function page(data){const o=data.c||data,since=data.since||'',days={},all={};
     const chip=(l,n)=>`<span class=f><small>${l}</small><b>${n}</b><small>${pc(n,st).trim()||'&nbsp;'}</small></span>`;
     return `<div class=ep><h3>${esc(epn(e))}</h3><div class=fun>${chip('เริ่ม',st)}${cps.map(c=>chip(c[0]==='h'?'ชม. '+c.slice(1):'วัน '+c,all['reach|'+e+'.'+c])).join('')}${chip('จบ',fin)}</div>
       <p>จบทั้งหมด ${runs} ครั้ง: ${list(tot,'end|'+e+'.',x=>(ENDN[e]||{})[x]||x)}</p>${nx?`<p>มาจากปุ่มตอนต่อไปบนหน้าตอนจบ ${nx} ครั้ง</p>`:''}</div>`};
-  const row=(d,r)=>`<tr><td>${d.slice(5)}</td><td>${r['uniq|']||0}</td><td>${r['new|']||0}</td><td>${sum(r,'visit|')}</td><td>${sum(r,'first|')}</td><td>${sum(r,'start|')}</td><td>${sum(r,'end|')}</td><td>${sum(r,'don|open')}</td></tr><tr class=src><td colspan=8>มาจาก ${list(r,'visit|')}</td></tr>`;
+  const row=(d,r)=>`<tr><td>${d.slice(5)}</td><td>${r['uniq|']||0}</td><td>${r['new|']||0}</td><td>${sum(r,'visit|')}</td><td>${sum(r,'first|')}</td><td>${sum(r,'start|')}</td><td>${sum(r,'end|')}</td><td>${sum(r,'don|open')}</td><td>${sum(r,'fb|')}</td></tr><tr class=src><td colspan=9>มาจาก ${list(r,'visit|')}</td></tr>`;
   const don=(a,w)=>w?tot['don|'+a+'.'+w]||0:(tot['don|'+a]||0); // ก่อนแยกที่ เก็บเป็น open / save เฉยๆ
   return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>สถิติคนเล่น</title>
 <style>body{font-family:system-ui,sans-serif;background:#0d171d;color:#e8e0cf;margin:0 auto;padding:14px;max-width:900px}h1{font-size:20px;color:#f4a742;margin:4px 0 12px}h2{font-size:15px;color:#f4a742;margin-top:24px}h3{font-size:14px;margin:0 0 8px;color:#e8e0cf}
@@ -73,20 +131,37 @@ function page(data){const o=data.c||data,since=data.since||'',days={},all={};
 .ep{background:#172730;border:1px solid #2b4250;border-radius:6px;padding:10px 12px;margin-bottom:10px}.ep p{margin:6px 0 0}.fun{display:flex;flex-wrap:wrap;gap:4px}.f{display:flex;flex-direction:column;align-items:center;min-width:52px;background:#0d171d;border-radius:4px;padding:4px 6px}.f b{font-size:17px;font-variant-numeric:tabular-nums}.f small{font-size:11px;color:#9fb3bd}
 .w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12.5px}td,th{padding:5px 4px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th{color:#9fb3bd;font-weight:500;border-bottom:1px solid #2b4250}td:first-child,th:first-child{text-align:left}
 tr.src td{text-align:left;white-space:normal;color:#9fb3bd;border-bottom:1px solid #2b4250;padding-bottom:8px;word-break:break-word}p{color:#9fb3bd;font-size:13px;line-height:1.6}
+.fbfs{display:flex;flex-wrap:wrap;gap:6px}.fbf{background:#172730;border:1px solid #2b4250;border-radius:14px;padding:3px 10px;font-size:12.5px;color:#9fb3bd;text-decoration:none}.fbf b{color:#e8e0cf}.fbf.on{border-color:#f4a742;color:#f4a742}
+td small{color:#9fb3bd}.fbm{background:#172730;border:1px solid #2b4250;border-radius:6px;padding:8px 12px;margin-bottom:8px}.fbm.new{border-color:#f4a742;box-shadow:inset 4px 0 0 #f4a742}
+.fbh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:13.5px}.fbh time{margin-left:auto;color:#9fb3bd;font-size:12px;font-variant-numeric:tabular-nums}.fbr{font-size:12px;border-radius:3px;padding:0 6px;background:#2b4250}.fbr.r1{background:#7a2b1f}.fbr.r4{background:#2f6b55}.fbn{font-size:11.5px;color:#f4a742}
+.fbm p{margin:4px 0}.fbw{font-size:12.5px}.fbx{color:#e8e0cf!important;font-size:14.5px!important;white-space:pre-wrap;overflow-wrap:anywhere;background:#0d171d;border-radius:4px;padding:6px 8px}.fbc{font-size:13px}.fbc b{color:#e8e0cf;overflow-wrap:anywhere}
+.fbft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#9fb3bd}.fbft span{flex:1 1 180px}.fbft form{margin:0}.fbft button{font:inherit;font-size:14px;background:none;border:1px solid #2b4250;color:#9fb3bd;border-radius:6px;padding:9px 16px;min-height:40px;cursor:pointer;touch-action:manipulation}
 </style>
-<h1>สถิติคนเล่น คดีหอจันทร์แรม</h1><div class=k><div>ผู้เล่นทั้งหมด<b>${all['players|']||0}</b></div><div>วันนี้ (คน)<b>${(days[DAY()]||{})['uniq|']||0}</b></div><div>เปิดเกม (ครั้ง)<b>${sum(tot,'visit|')}</b></div><div>กดปุ่มหน้าแรก<b>${sum(tot,'first|')}</b></div><div>เล่นจนจบ (ครั้ง)<b>${sum(tot,'end|')}</b></div><div>เปิดคิวอาร์กาแฟ<b>${sum(tot,'don|open')}</b></div><div>บันทึกคิวอาร์<b>${sum(tot,'don|save')}</b></div></div>
+<h1>สถิติคนเล่น คดีหอจันทร์แรม</h1><div class=k><div>ผู้เล่นทั้งหมด<b>${all['players|']||0}</b></div><div>วันนี้ (คน)<b>${(days[DAY()]||{})['uniq|']||0}</b></div><div>เปิดเกม (ครั้ง)<b>${sum(tot,'visit|')}</b></div><div>กดปุ่มหน้าแรก<b>${sum(tot,'first|')}</b></div><div>เล่นจนจบ (ครั้ง)<b>${sum(tot,'end|')}</b></div><div>เปิดคิวอาร์กาแฟ<b>${sum(tot,'don|open')}</b></div><div>บันทึกคิวอาร์<b>${sum(tot,'don|save')}</b></div><div>ข้อความยังไม่อ่าน<b>${(data.fb||{}).unread||0}</b></div></div>
+${fbSec(data.fb,key||'',fbf||'')}
 <h2>แต่ละตอน: เริ่ม → วันที่ไปถึง → จบ (นับเป็นเครื่อง)</h2>${eps.map(epCard).join('')||'<p>ยังไม่มีข้อมูล</p>'}
 <p>เริ่ม = เครื่องที่กดเริ่มตอนนั้น · วันและจบ = เครื่องที่ไปถึง${since?' (เริ่มนับตั้งแต่ '+esc(since)+' เครื่องที่เล่นก่อนหน้านั้นไม่อยู่ในช่องวันและจบ)':''} · ตอนนาฬิกาชั่วโมงแสดงเป็นชั่วโมงที่ผ่านไป · จบทั้งหมด = จำนวนรอบที่จบ (เล่นซ้ำนับทุกรอบ)</p>
 <h2>เลี้ยงกาแฟ</h2><div class=w><table><tr><th>ที่กด</th><th>เปิดคิวอาร์</th><th>บันทึกรูป</th></tr><tr><td>เมนูเลือกตอน</td><td>${don('open','menu')}</td><td>${don('save','menu')}</td></tr><tr><td>หน้าตอนจบ</td><td>${don('open','end')}</td><td>${don('save','end')}</td></tr>${don('open')||don('save')?`<tr><td>ก่อนแยกที่</td><td>${don('open')}</td><td>${don('save')}</td></tr>`:''}</table></div>
 <p>นับเป็นครั้ง (ครั้งเดียวต่อการเปิดหน้า) · บันทึกรูป = กดบันทึกรูปคิวอาร์ไปสแกนในแอปธนาคาร (เกมไม่รู้ว่าโอนจริงหรือไม่)</p>
-<h2>รายวัน (เวลาไทย)</h2><div class=w><table><tr><th>วัน</th><th>คน</th><th>ใหม่</th><th>เปิด</th><th>กดเริ่ม</th><th>เริ่มตอน</th><th>จบ</th><th>กาแฟ</th></tr>${ds.map(d=>row(d,days[d])).join('')||'<tr><td colspan=8>ยังไม่มีข้อมูล</td></tr>'}</table></div>
-<p>คน = เครื่องที่ไม่ซ้ำกันในวันนั้น (เบราว์เซอร์เดียวกันนับหนึ่ง ล้างข้อมูลหรือเปลี่ยนเบราว์เซอร์นับใหม่) · เปิด = เปิดหน้าเกม · กดเริ่ม = กดปุ่มหลักของหน้าแรก (เริ่มคดีหรือเล่นต่อ) · เริ่มตอน = รอบที่เริ่มเล่นตอนใดตอนหนึ่ง · กาแฟ = เปิดคิวอาร์ · มาจาก direct = เปิดลิงก์ตรงหรือแอปที่ไม่บอกที่มา</p>`}
+<h2>รายวัน (เวลาไทย)</h2><div class=w><table><tr><th>วัน</th><th>คน</th><th>ใหม่</th><th>เปิด</th><th>กดเริ่ม</th><th>เริ่มตอน</th><th>จบ</th><th>กาแฟ</th><th>ข้อความ</th></tr>${ds.map(d=>row(d,days[d])).join('')||'<tr><td colspan=9>ยังไม่มีข้อมูล</td></tr>'}</table></div>
+<p>คน = เครื่องที่ไม่ซ้ำกันในวันนั้น (เบราว์เซอร์เดียวกันนับหนึ่ง ล้างข้อมูลหรือเปลี่ยนเบราว์เซอร์นับใหม่) · เปิด = เปิดหน้าเกม · กดเริ่ม = กดปุ่มหลักของหน้าแรก (เริ่มคดีหรือเล่นต่อ) · เริ่มตอน = รอบที่เริ่มเล่นตอนใดตอนหนึ่ง · กาแฟ = เปิดคิวอาร์ · ข้อความ = รอบเปิดหน้าที่ส่งข้อความถึงทีมงานสำเร็จ · มาจาก direct = เปิดลิงก์ตรงหรือแอปที่ไม่บอกที่มา</p>`}
 export default{async fetch(req,env){const url=new URL(req.url);let p=url.pathname;
   const S=()=>env.STATS.get(env.STATS.idFromName('main'));
   const fwd=async(path,max)=>{if(req.method!=='POST')return new Response('',{status:405});const t=await req.text();if(t.length>max)return new Response('',{status:413});return S().fetch('https://s'+path,{method:'POST',body:t})};
   if(p==='/api/hit'){try{return await fwd('/hit',300)}catch(e){return new Response('',{status:204})}}
-  if(p==='/stats'){if(!env.STATS_KEY||url.searchParams.get('k')!==env.STATS_KEY)return new Response('Not found',{status:404});
-    const o=await (await S().fetch('https://s/all')).json();return new Response(page(o),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}})}
+  // ข้อความจากผู้เล่น: ตรวจขนาดเป็นไบต์ก่อนส่งต่อ ส่งไอพีให้ DO ไปแฮชกับเกลือของวัน (ไม่เก็บไอพีจริง)
+  if(p==='/api/fb'){if(req.method!=='POST')return J({ok:false,why:'bad'},405);
+    try{const t=await req.text();if(new TextEncoder().encode(t).length>4096)return J({ok:false,why:'big'},413);
+      const r=await S().fetch('https://s/fb',{method:'POST',body:t,headers:{'x-ip':req.headers.get('cf-connecting-ip')||''}});return J(await r.json(),r.status)}catch(e){return J({ok:false,why:'server'},503)}}
+  if(p==='/stats'||p==='/stats/fb-del'||p==='/stats/fb-read'){let k=url.searchParams.get('k'),fm=null;
+    if(req.method==='POST'){try{fm=await req.formData();k=fm.get('k')}catch(e){k=null}}
+    if(!env.STATS_KEY||k!==env.STATS_KEY)return new Response('Not found',{status:404});
+    const ff=x=>x==='unread'||FBT.includes(x)?x:'';
+    if(p!=='/stats'){if(!fm)return new Response('',{status:405});
+      await S().fetch('https://s/'+(p==='/stats/fb-del'?'fbdel':'fbread'),{method:'POST',body:JSON.stringify({id:String(fm.get('id')||''),v:fm.get('v')==='0'?0:1})});
+      const f=ff(String(fm.get('f')||''));return new Response(null,{status:303,headers:{location:'/stats?k='+encodeURIComponent(k)+(f?'&fb='+f:'')+'#fb'}})}
+    const f=ff(url.searchParams.get('fb')||'');
+    const o=await (await S().fetch('https://s/all?fb='+f)).json();return new Response(page(o,k,f),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}})}
   if(p.startsWith('/img/'))return env.IMG.fetch(req);
   if(p.startsWith('/bg/'))return env.BG.fetch(req);
   if(p==='/')p='/index.html';const f=F[p];

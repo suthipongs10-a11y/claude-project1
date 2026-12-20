@@ -315,6 +315,15 @@ i.hand{background:var(--lamp)}i.boss{background:var(--stamp)}
 .card.hook{margin-top:10px}.card.hook h2{padding-right:96px}.card.hook p:last-child{margin-bottom:0}
 .card.nextc{border-left:5px solid var(--lamp)}.card.nextc h2{padding-right:96px}
 .lead{color:var(--dim);font-size:13.5px;margin:14px 0 8px}
+/* ข้อความถึงทีมงาน (feedback.js): แผ่นในเมนู และการ์ดให้คะแนนบนหน้าตอนจบ */
+.fbx{display:grid;gap:8px}.fbx p{margin:0}.fbintro{font-size:14.5px;color:var(--paper)}.fbh{font-size:13px;color:var(--lamp);font-weight:600;margin:4px 0 -2px}.fbh small{color:var(--dim);font-weight:400}
+.fbts .chip2{min-height:40px}
+.fbrate{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fbr{min-height:44px;background:var(--panel);color:var(--paper);border:1px solid var(--line);padding:6px 2px;font-size:14px;min-width:0}.fbr.on{background:var(--lamp);border-color:var(--lamp);color:#1d1405;font-weight:600}.fbr:disabled{cursor:default;opacity:.7}.fbr.on:disabled{opacity:1}
+.fbta,.fbin{width:100%;font:inherit;font-size:16px;background:#0a1319;color:var(--paper);border:1px solid var(--line);border-radius:4px;padding:8px 10px}.fbta{min-height:112px;resize:vertical;line-height:1.5}.fbta:focus,.fbin:focus{outline:2px solid var(--lamp);outline-offset:0;border-color:var(--lamp)}
+.fbcount{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:right;margin-top:-4px!important}.fbcount.near{color:var(--lamp)}
+.fbnote,.fbctx{font-size:12.5px;color:var(--dim)}.fbctx{border-left:3px solid var(--line);padding-left:8px}
+.fbmsg{font-size:13.5px;color:var(--moss);min-height:0}.fbmsg:empty{display:none}.fbmsg.bad{color:#ff9b85}.fbok{font-family:var(--display);font-size:19px;color:var(--moss)}
+.card.fbend{border-left:5px solid var(--moss);margin-top:12px}.card.fbend .fbsub{font-size:13.5px;color:#5d5340}.card.fbend .fbr{background:#fff8e6;color:var(--ink);border-color:#b9ab8c}.card.fbend .fbr.on{background:var(--lamp);border-color:var(--lamp)}.card.fbend .fbmsg{color:#3d7d63;margin-top:6px}.card.fbend .fbmsg.bad{color:var(--stamp)}.card.fbend .btns{margin-top:8px}
 </style>
 </head>
 <body>
@@ -338,6 +347,7 @@ i.hand{background:var(--lamp)}i.boss{background:var(--stamp)}
 <script src="stats.js" defer></script>
 <script src="docs.js"></script>
 <script src="minigames.js"></script>
+<script src="feedback.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

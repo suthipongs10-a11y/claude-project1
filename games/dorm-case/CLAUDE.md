@@ -29,6 +29,8 @@ node tests/ends_s1.js    node tests/ends_s2.js    node tests/ends_s3.js    node 
 node tests/features.js   node tests/life.js       node tests/chat2.js   node tests/s3.js   node tests/s4.js   node tests/s5.js   node tests/s6.js   node tests/s7.js   node tests/s8.js   node tests/s9.js
 node tests/funnel.js     # หน้าแรกกดเริ่มในจอแรก หน้าเล่นต่อ การ์ดตอนต่อไป ปุ่มกาแฟ และสิ่งที่ stats.js ส่ง (SHOTS=<โฟลเดอร์> เก็บภาพ)
 node tests/manifest.js   # episodes.js ตรงกับไฟล์ตอน (แก้ไฟล์ตอนแล้วรัน --write)
+node tests/feedback.js   # ข้อความถึงทีมงาน: เมนู แผ่น การ์ดตอนจบ ข้อมูลที่ส่ง ที่ 360/420 (SHOTS=<โฟลเดอร์> STATS_HTML=<ไฟล์> เก็บภาพ)
+node tests/feedback_worker.js   # ฝั่ง Worker ของ /api/fb และหน้าสถิติ ด้วย DO ปลอมใน Node (STATS_HTML=<ไฟล์> เขียนหน้าตัวอย่าง)
 node tests/hint_compat.js 30   node tests/mini.js   node tests/mini.js s6,s7   EPS=s5,s6,s7 node tests/life.js   EPS=s7 node tests/chat2.js   EPS=s7 node tests/features.js   EPS=s7 node tests/life.js
 EPS=s8 node tests/features.js   EPS=s8 node tests/chat2.js   EPS=s8 node tests/life.js   node tests/mini.js s8
 node tests/route_s9.js - plain|rec   node tests/ends_s9.js   node tests/s9.js   EPS=s9 node tests/features.js   EPS=s9 node tests/chat2.js   EPS=s9 node tests/life.js   EPS=s9 node tests/hint_compat.js 30   node tests/mini.js s9
@@ -91,3 +93,11 @@ for d in img bg main; do (cd <โฟลเดอร์ชั่วคราว>/
 
 `stats.js` ส่งรหัสสุ่มของเครื่องกับเหตุไปที่ `/api/hit` (เฉพาะบนลิงก์ workers.dev ปิดด้วย `?nostat=1` ซ้ำในรอบเปิดหน้าเดียวกันไม่ส่ง): `visit` ที่มา · `start` ตอนที่เริ่ม · `day` วันในเกมที่ไปถึง เช่น `s1.3` (ตอน 4 ส่งเป็นช่วงละ 12 ชั่วโมง เช่น `s4.h24`) · `end` ตอนจบ · `first` กดปุ่มหลักของหน้าแรก (`s1` เริ่ม หรือ `r.s1` เล่นต่อ) · `next` กดไปตอนต่อไปจากหน้าตอนจบ · `don` `open.menu|open.end|save.menu|save.end` เอนจินส่ง `first` กับ `next` ผ่าน `window.dcStat`
 ตัว Worker ใน `build_worker.py` เก็บยอดรายวันใน Durable Object ชื่อ `Stats` (คีย์ `c|<วัน>|<เหตุ>|<รายละเอียด>` เดิม) และนับเครื่องที่ไปถึงแต่ละวันและจบแต่ละตอนครั้งเดียวต่อเครื่อง (`c|all|reach|…` `c|all|fin|…` เริ่มนับตั้งแต่วันที่ขึ้นลิงก์รุ่นนี้) หน้าดูสถิติอยู่ที่ `/stats?k=<รหัส>`: ตัวเลขรวม กรวยรายตอน (เริ่ม → วันที่ไปถึง → จบ) ชื่อตอนจบภาษาไทย (อ่านจาก `episodes.js` ตอนสร้าง Worker) กาแฟแยกที่กด และตารางรายวันที่อ่านบนมือถือได้ รหัสเป็น secret ของ Worker ชื่อ `STATS_KEY` ไม่อยู่ในไฟล์ใด ไม่เก็บไอพีหรือข้อมูลระบุตัว
+
+## ข้อความจากผู้เล่น
+
+- ผู้เล่นส่งได้จากปุ่ม "ส่งข้อความถึงทีมงาน" ในเมนูเลือกตอน (ต่อจากปุ่มกาแฟ) และการ์ด "ตอนนี้เป็นยังไงบ้าง" บนหน้าตอนจบ (ต่อจากปุ่มกาแฟ แตะคะแนนเดียวส่งทันที ตอนละครั้งต่อเครื่อง จำใน `dormcase_fbr` แล้วกดเล่าเพิ่มได้) โค้ดอยู่ใน `feedback.js` เอนจินเรียกแค่ `FB.menuBtn()` `FB.endCard()` `FB.body(sheet)`
+- หัวข้อ: like stuck want bug ask other (และ rating จากการ์ดตอนจบ) · คะแนน 1–4 ไม่ชอบ เฉย ๆ ชอบ ชอบมาก · ข้อความ 600 ตัว · ช่องติดต่อกลับ 80 ตัว · แนบเอง: รหัสสุ่มเครื่อง ตอน วัน/ชั่วโมง ตอนจบที่เคยได้ รอบนี้จบแบบไหน ความกว้างจอ ชนิดเครื่อง แอปที่เปิด (ไม่ส่ง user agent เต็ม)
+- ใช้ได้เฉพาะบนลิงก์ workers.dev (ทดสอบในเครื่องด้วย `?fbtest=1` บน localhost/127.0.0.1) ที่อื่นปุ่มในเมนูบอกว่าใช้ไม่ได้ `?nostat=1` ไม่ปิดระบบนี้
+- Worker: `POST /api/fb` ไม่เกิน 4 KB ตรวจและตัดค่าทุกช่อง ส่งได้ 5 ครั้งต่อ 10 นาที และ 20 ครั้งต่อวัน ต่อเครื่องและต่อไอพี (ไอพีเก็บเป็นแฮชกับเกลือที่สุ่มใหม่ทุกวัน ตัวนับวันก่อนถูกลบ) เก็บที่คีย์ `fb|<เวลา ISO>|<สุ่ม>` ใน DO `Stats` (ไม่ใช้ `f|` เพราะเป็นของเครื่องที่จบตอนแล้ว)
+- อ่านที่ `/stats?k=<รหัส>` ส่วน "ข้อความจากผู้เล่น" ใต้ตัวเลขรวม: จำนวนตามหัวข้อ (กดเพื่อกรอง `&fb=<หัวข้อ>` หรือ `&fb=unread`) ตารางชอบแค่ไหน (เครื่องละหนึ่งเสียงต่อตอน ใช้ครั้งล่าสุด) แล้วข้อความใหม่สุด 200 ข้อความ ยังไม่อ่านขึ้นก่อนและมีขอบสีส้ม แต่ละข้อความมีปุ่ม "ทำเครื่องหมายว่าอ่านแล้ว" และ "ลบ" (ฟอร์ม POST `/stats/fb-read` `/stats/fb-del` ใช้รหัสเดียวกัน ลบแล้วกู้คืนไม่ได้) ทุกช่องที่ผู้เล่นพิมพ์ผ่านการหนีอักขระ HTML
