@@ -107,7 +107,7 @@ for(const [cn,cfg] of [['one',ONE],['two',TWO]])for(const W of [360,420]){const 
   await goEp(p,'s2');await endAt(p,'empty');
   const ob={coffee:await top(p,'[data-s=donate]'),fb:await top(p,'.fbend'),card:await top(p,'.grpend[data-grpslot=low]'),book:await top(p,'[data-a=book]'),replay:await top(p,'[data-a=restart]'),next:await top(p,'[data-next]')};
   ok(ob.card>ob.fb&&ob.fb>ob.coffee&&ob.card<ob.book&&ob.card>ob.replay&&ob.card>ob.next,tag+': other ending: card after rating card, before book '+JSON.stringify(ob));
-  ok(await p.evaluate(()=>document.querySelector('#main .fbend').nextElementSibling===document.querySelector('#main .grpend')),tag+': lower card directly after the rating card');
+  ok(await p.evaluate(()=>{let n=document.querySelector('#main .fbend').nextElementSibling;if(n&&n.classList.contains('lbend'))n=n.nextElementSibling;return n===document.querySelector('#main .grpend')}),tag+': lower card directly after the rating card (or after the leaderboard card that follows it)');
   ok(await p.locator('#main [data-grpslot=top]').count()===0,tag+': no top card on other ending');checkLinks(await links(p),'end','other ending');
   await p.evaluate(()=>document.querySelector('#main .grpend').scrollIntoView({block:'center'}));await shot(p,'end_bad_'+tag);
   // ชอบ: หน้าขอบคุณชวนเข้ากลุ่ม การ์ดด้านล่างรวมเข้าไป ยังครั้งเดียว จอไม่กระโดด

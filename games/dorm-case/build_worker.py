@@ -2,10 +2,13 @@
 
 Routes: game files · POST /api/hit (anonymous counters, events in EVS incl. grp = group link taps) · POST /api/fb (player messages) · GET /stats?k=<STATS_KEY> (private stats page)
 · POST /stats/fb-del and /stats/fb-read (form fields k, id, f: delete a message / mark it read)
+· GET/POST /api/lb (leaderboard, score recomputed here from LBP) · POST /stats/lb-hide and /stats/lb-del (form fields k, id=uid, v)
 Storage: Durable Object `Stats`, keys `c|<day>|<ev>|<detail>` (counters, day in Thai time) and `c|all|...` (all-time);
 `u|` `p|` `s|` `r|` `f|` mark a random device id once per day / ever / episode / day reached / episode finished.
 Player messages: `fb|<ISO time>|<random>` (`f|` is taken by the finished markers) · rate limits `l|<day>|u|<uid>` and
 `l|<day>|i|<hash>` (lists of send times, deleted when the day changes) · `m|fbsalt` the day's random salt for hashing the IP.
+Leaderboard: `lb|<uid>` {n,s,e,t,c,h,g,bt} · `lbf|<ep>` {u,n,t} first signed entry seen with that episode's best ending ·
+limits `l|<day>|lu|<uid>` `l|<day>|li|<hash>` (update times) `l|<day>|lr|<uid>` (renames) `l|<day>|le|<uid>` (new endings accepted today).
 No IP address or user agent is stored (the IP only as a salted hash for one day, for rate limiting)."""
 import base64, json, os, re, sys
 
@@ -30,13 +33,24 @@ if m:
     for k, e in json.loads(m.group(1)).items():
         EPN[k] = e.get('season', k) + ' · ' + e.get('title', '')
         ENDN[k] = {x: v[0] for x, v in (e.get('ENDS') or {}).items()}
+# ทำเนียบนักสืบ: ตารางแต้มต่อตอนจบจาก episodes.js (tests/manifest.js สร้าง) และชื่อตำแหน่งจาก leaderboard.js ที่เดียวกับที่เกมใช้
+LBP, LBT = {}, []
+m2 = re.search(r'window\.LBPTS=(\{.*?\});\n', open(os.path.join(src, 'episodes.js'), encoding='utf-8').read())
+if m2:
+    LBP = json.loads(m2.group(1))
+m3 = re.search(r'var TITLES=(\[.*?\]);', open(os.path.join(src, 'leaderboard.js'), encoding='utf-8').read())
+if m3:
+    LBT = json.loads(m3.group(1))
+if not LBP or not LBT:
+    sys.exit('build_worker.py: LBPTS in episodes.js or TITLES in leaderboard.js not found')
+LBMETA = 'const LBP=' + json.dumps(LBP, ensure_ascii=False) + ',LBT=' + json.dumps(LBT, ensure_ascii=False) + ';'
 META = 'const EPN=' + json.dumps(EPN, ensure_ascii=False) + ',ENDN=' + json.dumps(ENDN, ensure_ascii=False) + ';'
 
 WORKER = r"""
 const DAY=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10); // วันตามเวลาไทย
 const clean=(s,n)=>String(s||'').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,n);
 const J=(o,s)=>new Response(JSON.stringify(o),{status:s||200,headers:{'content-type':'application/json','cache-control':'no-store'}});
-const EVS=['visit','start','end','don','day','first','next','fb','grp'];
+const EVS=['visit','start','end','don','day','first','next','fb','grp','lb'];
 // ข้อความจากผู้เล่น (feedback.js): หัวข้อ คะแนน 1-4 (0 หรือไม่ส่ง = ไม่ให้คะแนน) ข้อความ 600 ช่องติดต่อ 80 · ส่งได้ 5 ครั้งต่อ 10 นาที 20 ครั้งต่อวัน ต่อเครื่องและต่อไอพี
 const FBT=['like','stuck','want','bug','ask','other','rating'],FBD=['ios','android','desktop'],FBA=['facebook','line','messenger','other'];
 const FBL={like:'ชอบ / ไม่ชอบตรงไหน',stuck:'ติดอยู่ ไปต่อไม่ได้',want:'อยากเล่นแนวไหนต่อ',bug:'เจอข้อผิดพลาด',ask:'ถามทีมงาน',other:'อื่น ๆ',rating:'ให้คะแนนตอนจบ'},FBR=['','ไม่ชอบ','เฉย ๆ','ชอบ','ชอบมาก'];
@@ -47,7 +61,58 @@ const txt=(s,n,nl)=>{s=String(s==null?'':s).replace(/\r\n?/g,'\n').replace(/\t/g
   s=nl?s.replace(/\n{3,}/g,'\n\n'):s.replace(/\n/g,' ');return s.trim().slice(0,n).replace(/[\uD800-\uDBFF]$/,'')};
 const FBID=/^fb\|\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z\|[a-z0-9]{4,12}$/;
 const hex=a=>[...new Uint8Array(a)].map(x=>x.toString(16).padStart(2,'0')).join('');
-export class Stats{constructor(state){this.st=state.storage}
+// ---------- ทำเนียบนักสืบ (leaderboard.js) ----------
+// แต้มคิดที่นี่จาก LBP เสมอ ไม่เชื่อตัวเลขจากเครื่องผู้เล่น · ตอนจบดีที่สุด 50 ตอนจบดีอื่น 25 ตอนจบอื่น 10 นับแต่ละแบบครั้งเดียว
+// อัปเดตได้ 20 ครั้งต่อชั่วโมง ต่อเครื่องและต่อไอพี · รับตอนจบใหม่ไม่เกิน 25 ต่อครั้ง 60 ต่อวันต่อเครื่อง (เกินนั้นทิ้งและนับ c|<วัน>|lb|capped) · เปลี่ยนชื่อ 3 ครั้งต่อวัน
+const LBL={hr:3600e3,nHr:20,perUp:25,perDay:60,ren:3,top:50};
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const LBB=Object.fromEntries(Object.keys(LBP).map(ep=>[ep,Object.keys(LBP[ep]).find(x=>LBP[ep][x]===50)]));
+const lbTitle=s=>{let t=LBT[0][1];for(const x of LBT)if(s>=x[0])t=x[1];return t};
+const lbScore=e=>{let s=0,k=0,b=0;for(const ep of Object.keys(LBP)){const a=own(e,ep)&&Array.isArray(e[ep])?e[ep]:[];for(const x of a)if(own(LBP[ep],x)){s+=LBP[ep][x];k++}if(a.includes(LBB[ep]))b++}return {s,k,b}};
+// ตอนจบจากเครื่องผู้เล่น: เฉพาะตอนและรหัสตอนจบที่มีในตาราง ไม่ซ้ำ ที่เหลือทิ้ง
+const lbEnds=e=>{const o={};if(!e||typeof e!=='object'||Array.isArray(e))return o;
+  for(const ep of Object.keys(LBP)){const a=own(e,ep)?e[ep]:null;if(!Array.isArray(a))continue;const r=[];for(const x of a.slice(0,60))if(typeof x==='string'&&own(LBP[ep],x)&&!r.includes(x))r.push(x);if(r.length)o[ep]=r}return o};
+// ---------- ชื่อในทำเนียบ: 2–20 ตัว ไทย อังกฤษ ตัวเลข เว้นวรรค . _ - (leaderboard.js ตรวจกฎเดียวกันก่อนส่ง ยกเว้นรายการคำต้องห้าม) ----------
+const lbNorm=s=>String(s==null?'':s).replace(/[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g,'').replace(/\s+/g,' ').trim();
+const LBURL=/https?:|:\/\/|www\.|\.(com|net|org|info|biz|xyz|io|gg|ly|link|shop|site|online|club|asia|co\.th|in\.th|ac\.th|go\.th|or\.th)(?![a-z])/i;
+// คำต้องห้าม: แก้ได้ที่นี่ที่เดียว (ไม่อยู่ในไฟล์ของเกม ผู้เล่นเห็นแค่ "ชื่อนี้ใช้ไม่ได้ ลองตั้งชื่อเล่นอื่น" ไม่บอกว่าติดคำไหน)
+// เทียบแบบมีอยู่ในชื่อ (substring) หลังทำให้เป็นรูปเดียวกันทั้งสองฝั่ง: ตัวเล็ก ตัดเว้นวรรค . _ - ตัดวรรณยุกต์ ไม้ไต่คู้ การันต์
+// แทนตัวเลขและ @ ที่ใช้แทนตัวอักษร (0→o 1→i หรือ l 3→e 4→a 5→s @→a) และยุบตัวอักษรซ้ำติดกัน (fuuuck → fuck, เหี้ยยย → เหี้ย)
+// คำที่มีตัวเลข (เช่น 112 ร.10) เทียบกับรูปที่ยังเก็บตัวเลขไว้ (เลขไทยเป็นเลขอารบิก) และไม่ยุบตัวซ้ำ · ขึ้นต้นด้วย = : เทียบแบบนั้นเหมือนกัน (เช่น xxx ที่ยุบแล้วเหลือ x)
+// ขึ้นต้นด้วย w: : ต้องเป็นต้นคำ (ufa168 ufabet ติด แต่ Mufasa ไม่ติด)
+// ตั้งใจไม่ใส่เพราะชนชื่อเล่นหรือคำทั่วไป (บันทึกใน CLAUDE.md ด้วย): ไอซ์ ตู่ ป้อม แม้ว (ตัดวรรณยุกต์แล้วเป็น แมว) กู หี สัด ร่าน แม่ง ควาย โป๊ ทรง นายก พรรค หวย
+// king queen prince princess royal ice meth bet sex ass fuk hee และชื่อจริงทั่วไปอย่าง ณัฐพงษ์
+const LBBLOCK=[
+  // คำหยาบ ภาษาไทย
+  'ควย','เหี้ย','เย็ด','สัส','ไอ้สัตว์','อีสัตว์','หน้าหี','แตด','ส้นตีน','ระยำ','จัญไร','ชาติหมา','ดอกทอง','อีดอก','กะหรี่','มึง','เงี่ยน','อีควาย','ไอ้ควาย','ขี้ข้า','เสือก',
+  // คำหยาบ ภาษาอังกฤษ
+  'fuck','shit','bitch','cunt','dick','pussy','porn','asshole','bastard','whore','slut','nigger','nigga','faggot','kuy','=xxx',
+  // สถาบันพระมหากษัตริย์และราชวงศ์ (คำเรียก ราชาศัพท์ พระนาม และคำล้อที่ใช้กันในเน็ต)
+  'ในหลวง','พ่อหลวง','เจ้าฟ้า','พระราชา','ราชวงศ์','กษัตริย์','ราชินี','รัชกาล','พระองค์','เสด็จ','สถาบัน','ล้มเจ้า','ทรงเอ','ทรงพระเจริญ','ภูมิพล','วชิราลงกรณ์','สิริกิติ์','สุทิดา','พัชรกิติยาภา',
+  'ร10','ร9','112','rama10','=ramax','vajiralongkorn','bhumibol','monarchy','royalist',
+  // การเมือง: พรรค นักการเมือง คำด่าและคำขวัญทุกฝ่าย (ไม่ตัดสินฝ่าย แค่ไม่ให้ทำเนียบมีเรื่องการเมือง)
+  'เพื่อไทย','ก้าวไกล','อนาคตใหม่','พรรคประชาชน','ภูมิใจไทย','พลังประชารัฐ','รวมไทยสร้างชาติ','ประชาธิปัตย์','ไทยสร้างไทย','ชาติไทยพัฒนา','กล้าธรรม','ไทยรักษาชาติ',
+  'ทักษิณ','ยิ่งลักษณ์','แพทองธาร','อุ๊งอิ๊ง','เศรษฐา','ประยุทธ์','ประวิตร','ลุงตู่','ไอ้ตู่','ลุงป้อม','พิธา','ธนาธร','อนุทิน','อภิสิทธิ์','นายกรัฐมนตรี','รัฐประหาร','เผด็จการ',
+  'สลิ่ม','ควายแดง','สามกีบ','ด้อมส้ม','ติ่งส้ม','ชังชาติ','เสื้อแดง','เสื้อเหลือง','กปปส','นปช','คณะราษฎร','สามนิ้ว',
+  'thaksin','yingluck','paetongtarn','srettha','prayut','prayuth','prawit','thanathorn','anutin','abhisit','pheuthai','moveforward','peoplesparty',
+  // การพนันออนไลน์
+  'บาคาร่า','สล็อต','พนัน','แทงบอล','แทงหวย','หวยออนไลน์','คาสิโน','เว็บตรง','ฝากถอน','เครดิตฟรี','baccarat','slot','casino','betflix','sbobet','xbet','w:ufa','w:lsm',
+  // ยาเสพติด
+  'ยาบ้า','ยาไอซ์','ขายไอซ์','ไอซ์ขาย','ขายยา','กัญชาขาย','ขายกัญชา','เฮโรอีน','โคเคน','ยาเค','cocaine','heroin','ketamine','methamphetamine',
+  // บริการทางเพศ
+  'ไซด์ไลน์','รับงาน','ขายตัว','เด็กเอ็น','คลิปหลุด','หนังโป๊','sideline','onlyfans','escort',
+  // โฆษณาไอดีไลน์และช่องทางติดต่อ
+  'ไอดีไลน์','ไลน์ไอดี','แอดไลน์','ทักไลน์','idline','lineid','addline'];
+const lbPlain=s=>String(s).toLowerCase().replace(/[\u0E50-\u0E59]/g,c=>String(c.charCodeAt(0)-0x0E50)).replace(/[\s._-]+/g,'').replace(/[\u0E47-\u0E4E]/g,'');
+const LBSW={'0':'o','3':'e','4':'a','5':'s','@':'a'};
+const lbFold=(s,one)=>lbPlain(s).replace(/[01345@]/g,c=>c==='1'?one:LBSW[c]).replace(/(.)\1+/g,'$1');
+const LBRULES=LBBLOCK.map(t=>t.startsWith('w:')?{w:lbPlain(t.slice(2))}:t.startsWith('=')||/\d/.test(t)?{p:lbPlain(t.replace(/^=/,''))}:{f:lbFold(t,'i')});
+function lbRude(x){const p=lbPlain(x),f=[lbFold(x,'i'),lbFold(x,'l')],w=String(x).toLowerCase().split(/[^a-z\u0E00-\u0E7F]+/).filter(Boolean).map(lbPlain);
+  return LBRULES.some(r=>r.p?p.includes(r.p):r.w?w.some(t=>t.startsWith(r.w)):f.some(y=>y.includes(r.f)))}
+function lbWhy(x){if(x.length<2||x.length>20)return 'len';if(/[^\s@]+@[^\s@]+\.[^\s@]+/.test(x))return 'email';if(LBURL.test(x))return 'url';if(x.includes('@'))return 'at';
+  if((x.match(/[0-9\u0E50-\u0E59]/g)||[]).length>=6)return 'phone';if(/[^\u0E00-\u0E7FA-Za-z0-9 ._-]/.test(x))return 'chars';if(lbRude(x))return 'rude';return ''}
+const lbCmp=(a,b)=>b.s-a.s||a.t-b.t||a.c-b.c;
+export class Stats{constructor(state){this.st=state.storage;this.lbc=null}
   async inc(k){await this.st.put(k,((await this.st.get(k))||0)+1)}
   async once(k){if(await this.st.get(k))return false;await this.st.put(k,1);return true}
   // เกลือของวัน: สุ่มใหม่ทุกวัน (เวลาไทย) แล้วลบตัวนับส่งข้อความของวันก่อน ไอพีเก็บเป็นแฮชที่ใช้ได้แค่วันเดียว
@@ -75,9 +140,56 @@ export class Stats{constructor(state){this.st=state.storage}
       if(m.r>=1&&m.r<=4){const k=m.u+'|'+m.ep;if(!voted[k]){voted[k]=1;for(const e of ['all',m.ep||'-']){(rate[e]=rate[e]||[0,0,0,0,0])[m.r]++}}}}
     const pick=all.filter(m=>!f||(f==='unread'?!m.rd&&TX(m):m.t===f));pick.sort((a,b)=>(TX(a)?0:2)+(a.rd?1:0)-(TX(b)?0:2)-(b.rd?1:0));
     return {n:all.length,typed,unread,devs:us.size,topics,rate,shown:pick.length,list:pick.slice(0,200)}}
+  // ---------- ทำเนียบนักสืบ ----------
+  // ทุกรายการเรียงแล้ว (แต้มมากก่อน แต้มเท่ากัน: ถึงแต้มนั้นก่อนขึ้นก่อน) เก็บไว้ในหน่วยความจำจนกว่าจะมีการเขียน
+  async lbAll(){if(this.lbc)return this.lbc;const a=[...(await this.st.list({prefix:'lb|'}))].map(([k,v])=>({...v,u:k.slice(3)}));a.sort(lbCmp);
+    const m=Object.create(null);for(const x of a)m[x.u]=x;this.lbc={a,m};return this.lbc}
+  async lbTag(uid){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lbtag|'+uid))).slice(0,4)}
+  // คนแรกที่ได้ตอนจบดีที่สุดของแต่ละตอน: คนที่ถูกซ่อนหรือถูกลบ ส่งต่อให้คนถัดไป (เวลาที่เห็นตอนจบนั้นครั้งแรกใน bt) หรือไม่มีเลย
+  async lbFix(eps){this.lbc=null;const {a}=await this.lbAll();
+    for(const ep of eps){let w=null;for(const x of a)if(!x.h&&x.bt&&x.bt[ep]&&(!w||x.bt[ep]<w.bt[ep]))w=x;
+      if(w)await this.st.put('lbf|'+ep,{u:w.u,n:w.n,t:w.bt[ep]});else await this.st.delete('lbf|'+ep)}}
+  async lbView(uid){let {a,m}=await this.lbAll();const key=n=>String(n).toLowerCase(),fs=[];
+    for(const ep of Object.keys(LBP)){let f=await this.st.get('lbf|'+ep);if(f&&(!m[f.u]||m[f.u].h)){await this.lbFix([ep]);({a,m}=await this.lbAll());f=await this.st.get('lbf|'+ep)}fs.push([ep,f])}
+    const vis=a.filter(x=>!x.h),cnt=Object.create(null);for(const x of vis)cnt[key(x.n)]=(cnt[key(x.n)]||0)+1;
+    const tag=x=>cnt[key(x.n)]>1?x.g:'';
+    const row=x=>{const sc=lbScore(x.e||{});return {n:x.n,g:tag(x),s:x.s,ti:lbTitle(x.s),k:sc.k,b:sc.b,me:uid&&x.u===uid?1:0}};
+    const first=fs.map(([ep,f])=>{const x=f&&m[f.u];return x&&!x.h?{ep,n:x.n,g:tag(x),t:f.t,me:x.u===uid?1:0}:{ep}});
+    const x=uid&&m[uid];let me=null;if(x){const sc=lbScore(x.e||{});me={n:x.n,g:tag(x),s:x.s,ti:lbTitle(x.s),k:sc.k,b:sc.b,h:x.h?1:0,rank:x.h?0:vis.indexOf(x)+1}}
+    return {top:vis.slice(0,LBL.top).map(row),first,me,total:vis.length}}
+  async lb(b,ip){const now=Date.now(),day=DAY(),uid=clean(b.u,24);
+    if(uid.length<8||b.v!==1)return [{ok:false,why:'bad'},400];
+    const key='lb|'+uid,old=await this.st.get(key),sign=b.sign===1||b.sign===true;
+    if(!old&&!sign)return [{ok:false,why:'gone'},404];
+    const ih=await this.ipHash(String(ip||'').slice(0,64),day),who=['l|'+day+'|lu|'+uid].concat(ih?['l|'+day+'|li|'+ih]:[]),seen=[];
+    for(const k of who){const a=((await this.st.get(k))||[]).filter(x=>typeof x==='number'&&now-x<LBL.hr);seen.push(a);if(a.length>=LBL.nHr)return [{ok:false,why:'rate'},429]}
+    for(let i=0;i<who.length;i++)await this.st.put(who[i],seen[i].concat(now).slice(-LBL.nHr));
+    let n=old?old.n:'',ren=0;
+    if(sign){const nn=lbNorm(b.n),w=lbWhy(nn);if(w)return [{ok:false,why:w},400];
+      if(old&&nn!==old.n){const rk='l|'+day+'|lr|'+uid,rc=(await this.st.get(rk))||0;if(rc>=LBL.ren)return [{ok:false,why:'rename'},429];await this.st.put(rk,rc+1);ren=1}
+      n=nn}
+    // รวมกับที่เก็บไว้ เพิ่มได้อย่างเดียว ไม่ลบ · เพดานตอนจบใหม่ต่อครั้งและต่อวัน
+    const inc=lbEnds(b.e),e=old&&old.e?old.e:{},ek='l|'+day+'|le|'+uid,today=(await this.st.get(ek))||0,room=Math.max(0,Math.min(LBL.perUp,LBL.perDay-today));let added=0,capped=0;
+    for(const ep of Object.keys(LBP))for(const x of inc[ep]||[]){if((e[ep]||[]).includes(x))continue;if(added>=room){capped=1;continue}(e[ep]=e[ep]||[]).push(x);added++}
+    if(added)await this.st.put(ek,today+added);if(capped)await this.inc('c|'+day+'|lb|capped');
+    const sc=lbScore(e),bt=old&&old.bt?old.bt:{},nb=[];
+    for(const ep of Object.keys(LBP))if((e[ep]||[]).includes(LBB[ep])&&!bt[ep]){bt[ep]=now;nb.push(ep)}
+    const ent={n,s:sc.s,e,t:old?(sc.s>old.s?now:old.t):now,c:old?old.c:now,h:old&&old.h?1:0,g:old&&old.g?old.g:await this.lbTag(uid),bt};
+    await this.st.put(key,ent);this.lbc=null;
+    if(!ent.h){for(const ep of nb)if(!(await this.st.get('lbf|'+ep)))await this.st.put('lbf|'+ep,{u:uid,n,t:now});
+      if(ren)for(const ep of Object.keys(LBP)){const f=await this.st.get('lbf|'+ep);if(f&&f.u===uid)await this.st.put('lbf|'+ep,{...f,n})}}
+    return [{ok:true,added,capped,...await this.lbView(uid)},200]}
+  // หน้าสถิติ: 50 อันดับแรก (รวมที่ซ่อน) คนแรกที่ได้ตอนจบดีที่สุด และทุกชื่อที่ซ่อนอยู่
+  async lbAdmin(){const {a}=await this.lbAll(),hid=a.filter(x=>x.h),fu=new Set();for(const ep of Object.keys(LBP)){const f=await this.st.get('lbf|'+ep);if(f)fu.add(f.u)}
+    let r=0;const rank=new Map();for(const x of a)if(!x.h)rank.set(x.u,++r);
+    const pick=[...new Set([...a.slice(0,LBL.top),...a.filter(x=>fu.has(x.u)),...hid])];
+    return {n:a.length,hidden:hid.length,list:pick.map(x=>{const sc=lbScore(x.e||{});return {u:x.u,n:x.n,g:x.g,s:x.s,k:sc.k,b:sc.b,c:x.c,t:x.t,h:x.h?1:0,r:rank.get(x.u)||0,f:fu.has(x.u)?1:0}})}}
   async fetch(req){const u=new URL(req.url);let b={};
-    if(req.method==='POST'){const bad=()=>u.pathname==='/fb'?J({ok:false,why:'bad'},400):new Response('bad',{status:400});try{b=await req.json()}catch(e){return bad()}if(!b||typeof b!=='object'||Array.isArray(b))return bad()}
+    if(req.method==='POST'){const bad=()=>u.pathname==='/fb'||u.pathname==='/lb'?J({ok:false,why:'bad'},400):new Response('bad',{status:400});try{b=await req.json()}catch(e){return bad()}if(!b||typeof b!=='object'||Array.isArray(b))return bad()}
     if(u.pathname==='/fb'){if(req.method!=='POST')return J({ok:false,why:'bad'},405);const [o,s]=await this.fb(b,req.headers.get('x-ip'));return J(o,s)}
+    if(u.pathname==='/lb'){if(req.method==='POST'){const [o,s]=await this.lb(b,req.headers.get('x-ip'));return J(o,s)}return J({ok:true,...await this.lbView(clean(u.searchParams.get('u'),24))})}
+    if(u.pathname==='/lbhide'||u.pathname==='/lbdel'){const uid=clean(b.id,24),x=uid.length>=8&&await this.st.get('lb|'+uid);if(!x)return J({ok:false},404);
+      if(u.pathname==='/lbdel')await this.st.delete('lb|'+uid);else await this.st.put('lb|'+uid,{...x,h:b.v===0?0:1});await this.lbFix(Object.keys(LBP));return J({ok:true})}
     if(u.pathname==='/fbdel'||u.pathname==='/fbread'){const id=String(b.id||'');if(!FBID.test(id))return J({ok:false},400);const m=await this.st.get(id);if(!m)return J({ok:false},404);
       if(u.pathname==='/fbdel')await this.st.delete(id);else await this.st.put(id,{...m,rd:b.v===0?0:1});return J({ok:true})}
     if(u.pathname==='/hit'){const day=DAY(),ev=clean(b.e,8),d=clean(b.d,40),uid=clean(b.u,24);
@@ -91,7 +203,7 @@ export class Stats{constructor(state){this.st=state.storage}
       if(ev==='end'){const ep=d.split('.')[0];if(ep&&await this.once('f|'+ep+'|'+uid)){await this.inc('c|all|fin|'+ep);if(!(await this.st.get('m|since')))await this.st.put('m|since',day)}}
       return new Response('ok')}
     const o={};for(const [k,v] of await this.st.list({prefix:'c|'}))o[k.slice(2)]=v;
-    return J({c:o,since:(await this.st.get('m|since'))||'',fb:await this.fbAll(u.searchParams.get('fb')||'')})}}
+    return J({c:o,since:(await this.st.get('m|since'))||'',fb:await this.fbAll(u.searchParams.get('fb')||''),lb:await this.lbAdmin()})}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ส่วน "ข้อความจากผู้เล่น": ทุกช่องที่ผู้เล่นพิมพ์หรือส่งมาผ่าน esc() · ตัวกรองเป็นลิงก์ ลบและอ่านแล้วเป็นฟอร์ม POST ไม่ต้องใช้ JS
 const nm=(o,k)=>o&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:k;
@@ -114,6 +226,15 @@ function fbSec(F,key,f){F=F||{n:0,unread:0,devs:0,topics:{},rate:{},shown:0,list
 <h3 style="margin-top:12px">ชอบแค่ไหน (เครื่องละหนึ่งเสียงต่อตอน ใช้ครั้งล่าสุด)</h3><div class=w><table><tr><th>ตอน</th>${FBR.slice(1).map(x=>`<th>${x}</th>`).join('')}<th>เครื่อง</th><th>เฉลี่ย 1-4</th></tr>${rrow('ทุกตอน',F.rate.all||[0,0,0,0,0])}${reps.map(e=>rrow(nm(EPN,e),F.rate[e])).join('')}</table></div>
 <h3 style="margin-top:12px">${f?esc(f==='unread'?'ยังไม่อ่าน':FBL[f]||f)+' · ':''}ข้อความที่ผู้เล่นพิมพ์มา ${tx.length} (ยังไม่อ่านขึ้นก่อน)</h3>${tx.map(card).join('')||'<p>ยังไม่มีข้อความที่พิมพ์มา</p>'}
 ${ro.length?`<details class=fbro><summary>กดคะแนนอย่างเดียว ไม่ได้พิมพ์ ${ro.length} รายการ · แตะเพื่อเปิดดู</summary>${ro.map(mini).join('')}</details>`:''}${F.shown>200?`<p><small>แสดง 200 จาก ${F.shown} รายการ</small></p>`:''}`}
+// ส่วน "ทำเนียบนักสืบ": ชื่อทุกชื่อผ่าน esc() · ซ่อน/แสดง และลบ เป็นฟอร์ม POST ใช้รหัสเดียวกัน (ลบแล้วกู้ไม่ได้ ผู้เล่นลงชื่อใหม่ได้ ถ้าไม่อยากให้กลับมาใช้ซ่อน)
+function lbSec(L,key,tot){L=L||{n:0,hidden:0,list:[]};const n=k=>tot['lb|'+k]||0;
+  const form=(path,x,lbl,extra)=>`<form method=post action="${path}"${extra||''}><input type=hidden name=k value="${esc(key)}"><input type=hidden name=id value="${esc(x.u)}">${path.endsWith('hide')?`<input type=hidden name=v value="${x.h?0:1}">`:''}<button>${lbl}</button></form>`;
+  const tm=ms=>{const d=new Date(+ms||0);return isNaN(d)?'':thTime(d.toISOString())};
+  const row=x=>`<div class="lbo${x.h?' hid':''}"><div class=lboh><b>${x.h?'ซ่อน':x.r+'.'} ${esc(x.n)}</b>${x.f?'<span class=fbn>คนแรกที่ได้ตอนจบดีที่สุด</span>':''}<time>${tm(x.c)}</time></div>
+    <div class=fbft><span>${x.s} แต้ม · ${esc(lbTitle(x.s))} · ตอนจบ ${x.k} แบบ · ดีที่สุด ${x.b} ตอน · #${esc(x.g||'')} · เครื่อง ${esc(String(x.u||'').slice(0,8))}</span>${form('/stats/lb-hide',x,x.h?'แสดง':'ซ่อน')}${form('/stats/lb-del',x,'ลบ',` onsubmit="return confirm('ลบชื่อนี้ออกจากทำเนียบ? ผู้เล่นลงชื่อใหม่ได้ ถ้าไม่อยากให้กลับมาให้ใช้ซ่อน')"`)}</div></div>`;
+  return `<h2 id=lb>ทำเนียบนักสืบ</h2><p>ลงชื่อแล้ว ${L.n} เครื่อง · ซ่อนอยู่ ${L.hidden} · เปิดดูทำเนียบ ${n('view')} · ลงชื่อ ${n('sign')} · เปลี่ยนชื่อ ${n('rename')} · ตอนจบเกินเพดานที่ถูกตัด ${n('capped')} ครั้ง</p>
+${L.list.map(row).join('')||'<p>ยังไม่มีใครลงชื่อ</p>'}
+<p>แสดง 50 อันดับแรก (รวมชื่อที่ซ่อน) คนแรกที่ได้ตอนจบดีที่สุดของแต่ละตอน และทุกชื่อที่ซ่อนอยู่ · ลงชื่อเมื่อ = เวลาที่ลงชื่อครั้งแรก · ซ่อน = ไม่ขึ้นในทำเนียบทุกหน้า ผู้เล่นยังเห็นแต้มตัวเองพร้อมบอกว่าถูกซ่อน · ลบ = ลบรายการทิ้ง</p>`}
 function page(data,key,fbf){const o=data.c||data,since=data.since||'',days={},all={};
   for(const k in o){const [day,ev,d]=k.split('|');if(day==='all'){all[ev+'|'+d]=o[k];continue}(days[day]=days[day]||{})[ev+'|'+d]=o[k]}
   const sum=(r,p)=>Object.keys(r).filter(k=>k.startsWith(p)).reduce((a,k)=>a+r[k],0),
@@ -144,10 +265,12 @@ tr.src td{text-align:left;white-space:normal;color:#9fb3bd;border-bottom:1px sol
 td small{color:#9fb3bd}.fbm{background:#172730;border:1px solid #2b4250;border-radius:6px;padding:8px 12px;margin-bottom:8px}.fbm.new{border-color:#f4a742;box-shadow:inset 4px 0 0 #f4a742}
 .fbh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:13.5px}.fbh time{margin-left:auto;color:#9fb3bd;font-size:12px;font-variant-numeric:tabular-nums}.fbr{font-size:12px;border-radius:3px;padding:0 6px;background:#2b4250}.fbr.r1{background:#7a2b1f}.fbr.r4{background:#2f6b55}.fbn{font-size:11.5px;color:#f4a742}
 .fbm p{margin:4px 0}.fbro{margin-top:14px;background:#111e25;border:1px solid #2b4250;border-radius:6px;padding:0 12px}.fbro summary{cursor:pointer;padding:12px 0;font-size:14px;color:#e8e0cf}.fbmini{border-top:1px solid #2b4250;padding:6px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.fbmini>div{grid-column:1}.fbmini .fbw{grid-column:1;margin:0;color:#9fb3bd}.fbmini form{grid-column:2;grid-row:1/3}.fbmini time{font-size:12px;color:#9fb3bd}.fbw{font-size:12.5px}.fbx{color:#e8e0cf!important;font-size:14.5px!important;white-space:pre-wrap;overflow-wrap:anywhere;background:#0d171d;border-radius:4px;padding:6px 8px}.fbc{font-size:13px}.fbc b{color:#e8e0cf;overflow-wrap:anywhere}
+.lbo{background:#172730;border:1px solid #2b4250;border-radius:6px;padding:6px 12px;margin-bottom:6px}.lbo.hid{opacity:.7;border-style:dashed}.lboh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:13.5px;overflow-wrap:anywhere}.lboh time{margin-left:auto;color:#9fb3bd;font-size:12px}
 .fbft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#9fb3bd}.fbft span{flex:1 1 180px}.fbft form{margin:0}.fbft button{font:inherit;font-size:14px;background:none;border:1px solid #2b4250;color:#9fb3bd;border-radius:6px;padding:9px 16px;min-height:40px;cursor:pointer;touch-action:manipulation}
 </style>
 <h1>สถิติคนเล่น คดีหอจันทร์แรม</h1><div class=k><div>ผู้เล่นทั้งหมด<b>${all['players|']||0}</b></div><div>วันนี้ (คน)<b>${(days[DAY()]||{})['uniq|']||0}</b></div><div>เปิดเกม (ครั้ง)<b>${sum(tot,'visit|')}</b></div><div>กดปุ่มหน้าแรก<b>${sum(tot,'first|')}</b></div><div>เล่นจนจบ (ครั้ง)<b>${sum(tot,'end|')}</b></div><div>เปิดคิวอาร์กาแฟ<b>${sum(tot,'don|open')}</b></div><div>บันทึกคิวอาร์<b>${sum(tot,'don|save')}</b></div><div>ข้อความยังไม่อ่าน<b>${(data.fb||{}).unread||0}</b></div><div>กดเข้ากลุ่ม<b>${gj(tot)}</b></div></div>
 ${fbSec(data.fb,key||'',fbf||'')}
+${lbSec(data.lb,key||'',tot)}
 <h2>แต่ละตอน: เริ่ม → วันที่ไปถึง → จบ (นับเป็นเครื่อง)</h2>${eps.map(epCard).join('')||'<p>ยังไม่มีข้อมูล</p>'}
 <p>เริ่ม = เครื่องที่กดเริ่มตอนนั้น · วันและจบ = เครื่องที่ไปถึง${since?' (เริ่มนับตั้งแต่ '+esc(since)+' เครื่องที่เล่นก่อนหน้านั้นไม่อยู่ในช่องวันและจบ)':''} · ตอนนาฬิกาชั่วโมงแสดงเป็นชั่วโมงที่ผ่านไป · จบทั้งหมด = จำนวนรอบที่จบ (เล่นซ้ำนับทุกรอบ)</p>
 <h2>เลี้ยงกาแฟ</h2><div class=w><table><tr><th>ที่กด</th><th>เปิดคิวอาร์</th><th>บันทึกรูป</th></tr><tr><td>เมนูเลือกตอน</td><td>${don('open','menu')}</td><td>${don('save','menu')}</td></tr><tr><td>หน้าตอนจบ</td><td>${don('open','end')}</td><td>${don('save','end')}</td></tr>${don('open')||don('save')?`<tr><td>ก่อนแยกที่</td><td>${don('open')}</td><td>${don('save')}</td></tr>`:''}</table></div>
@@ -164,12 +287,18 @@ export default{async fetch(req,env){const url=new URL(req.url);let p=url.pathnam
   if(p==='/api/fb'){if(req.method!=='POST')return J({ok:false,why:'bad'},405);
     try{const t=await req.text();if(new TextEncoder().encode(t).length>4096)return J({ok:false,why:'big'},413);
       const r=await S().fetch('https://s/fb',{method:'POST',body:t,headers:{'x-ip':req.headers.get('cf-connecting-ip')||''}});return J(await r.json(),r.status)}catch(e){return J({ok:false,why:'server'},503)}}
-  if(p==='/stats'||p==='/stats/fb-del'||p==='/stats/fb-read'){let k=url.searchParams.get('k'),fm=null;
+  // ทำเนียบนักสืบ: GET ดูอันดับ (u = รหัสเครื่อง ถ้าลงชื่อแล้ว) · POST ลงชื่อหรืออัปเดตตอนจบ ไม่เกิน 4 KB
+  if(p==='/api/lb'){try{if(req.method==='GET'){const r=await S().fetch('https://s/lb?u='+encodeURIComponent(clean(url.searchParams.get('u'),24)));return J(await r.json(),r.status)}
+      if(req.method!=='POST')return J({ok:false,why:'bad'},405);const t=await req.text();if(new TextEncoder().encode(t).length>4096)return J({ok:false,why:'big'},413);
+      const r=await S().fetch('https://s/lb',{method:'POST',body:t,headers:{'x-ip':req.headers.get('cf-connecting-ip')||''}});return J(await r.json(),r.status)}catch(e){return J({ok:false,why:'server'},503)}}
+  const SP={'/stats/fb-del':'fbdel','/stats/fb-read':'fbread','/stats/lb-hide':'lbhide','/stats/lb-del':'lbdel'};
+  if(p==='/stats'||SP[p]){let k=url.searchParams.get('k'),fm=null;
     if(req.method==='POST'){try{fm=await req.formData();k=fm.get('k')}catch(e){k=null}}
     if(!env.STATS_KEY||k!==env.STATS_KEY)return new Response('Not found',{status:404});
     const ff=x=>x==='unread'||FBT.includes(x)?x:'';
     if(p!=='/stats'){if(!fm)return new Response('',{status:405});
-      await S().fetch('https://s/'+(p==='/stats/fb-del'?'fbdel':'fbread'),{method:'POST',body:JSON.stringify({id:String(fm.get('id')||''),v:fm.get('v')==='0'?0:1})});
+      await S().fetch('https://s/'+SP[p],{method:'POST',body:JSON.stringify({id:String(fm.get('id')||''),v:fm.get('v')==='0'?0:1})});
+      if(p.startsWith('/stats/lb-'))return new Response(null,{status:303,headers:{location:'/stats?k='+encodeURIComponent(k)+'#lb'}});
       const f=ff(String(fm.get('f')||''));return new Response(null,{status:303,headers:{location:'/stats?k='+encodeURIComponent(k)+(f?'&fb='+f:'')+'#fb'}})}
     const f=ff(url.searchParams.get('fb')||'');
     const o=await (await S().fetch('https://s/all?fb='+f)).json();return new Response(page(o,k,f),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}})}
@@ -191,6 +320,6 @@ for part in ('img', 'bg'):
     sel = {k: v for k, v in files.items() if k.startswith('/' + part + '/')}
     emit(part, "const F=" + json.dumps(sel) + ASSET)
 code = {k: v for k, v in files.items() if not k.startswith(('/img/', '/bg/'))}
-emit('main', "const F=" + json.dumps(code) + ";" + META + WORKER,
+emit('main', "const F=" + json.dumps(code) + ";" + META + LBMETA + WORKER,
      '[[services]]\nbinding="IMG"\nservice="dorm-case-img"\n[[services]]\nbinding="BG"\nservice="dorm-case-bg"\n'
      '[[durable_objects.bindings]]\nname="STATS"\nclass_name="Stats"\n[[migrations]]\ntag="v1"\nnew_sqlite_classes=["Stats"]\n')
