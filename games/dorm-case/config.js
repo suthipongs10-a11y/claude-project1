@@ -5,4 +5,4 @@ window.DONATE={qr:'img/qr.png',note:'ขอบคุณที่เล่นม�
 // kind: 'facebook' (กลุ่มเฟซบุ๊ก) 'line' (โอเพนแชตไลน์ มีปุ่มคัดลอกลิงก์ให้ด้วย) 'other' · name ไม่บังคับ แสดงใต้คำอธิบาย
 // ตัวอย่าง: window.GROUP={url:'https://www.facebook.com/groups/xxxx',kind:'facebook',name:'กลุ่มคนอ่านคดีจันทร์แรม'};
 // สองกลุ่ม: window.GROUP=[{url:'https://www.facebook.com/groups/xxxx',kind:'facebook',name:'กลุ่มคนอ่านคดีจันทร์แรม'},{url:'https://line.me/ti/g2/xxxx',kind:'line',name:'กลุ่มคนอ่านคดีจันทร์แรม'}];
-window.GROUP={url:'https://www.facebook.com/groups/rrstudiogame',kind:'facebook'};
+window.GROUP={url:'https://www.facebook.com/groups/rrstudiogame',kind:'facebook',name:'RR Studio Game'};

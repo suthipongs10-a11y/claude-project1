@@ -39,7 +39,7 @@
   var quiet=function(w,slot){return '<p class="grpq"'+(slot?' data-grpslot="'+slot+'"':'')+'><span>อยู่ในกลุ่มแล้ว ขอบคุณครับ</span><span class="grpqa">'+G.map(function(g,i){return '<a class="grpmini" href="'+esc(g.url)+'" target="_blank" rel="noopener" data-grp="'+i+'" data-w="'+w+'">เปิด'+KINDS[g.kind].m+'</a>'}).join('')+'</span></p>'};
   // การ์ดบนหน้าตอนจบ: slot top (ตอนจบดี ต่อจากการ์ดตอนต่อไป) หรือ low (ต่อจากการ์ดให้คะแนน หายไปเมื่อหน้าขอบคุณรับไปแล้ว)
   function endCard(slot){if(!ON)return '';slot=slot==='low'?'low':'top';if(slot==='low'&&took(ep()))return '';if(joined())return quiet('end',slot);
-    return '<div class="card grpend" id="grpend" data-grpslot="'+slot+'"><span class="stampmark">กลุ่มคนเล่น</span><h2>อยากรู้ก่อนใครว่าตอนใหม่มาเมื่อไร</h2><p>มีกลุ่มของคนเล่นหอจันทร์แรมแล้ว ในกลุ่มมี'+WHAT+'</p>'+names()+full('end')+'</div>'}
+    return '<div class="card grpend" id="grpend" data-grpslot="'+slot+'"><span class="stampmark">กลุ่มคนเล่น</span><h2>อยากรู้ก่อนใครว่าตอนใหม่มาเมื่อไร</h2><p>มีกลุ่มของทีมงานแล้ว รวมคนเล่นทุกเกมที่ทีมทำ ในกลุ่มมี'+WHAT+'</p>'+names()+full('end')+'</div>'}
   function closeHtml(){if(!ON)return '';return joined()?quiet('close'):'<div class="grpclose"><p class="grpclosep">อยากรู้ก่อนใครว่าตอนพิเศษมาเมื่อไร มาอยู่ในกลุ่มคนเล่นด้วยกัน '+WHAT+'</p>'+full('close')+'</div>'}
   // หลังแตะ ชอบ / ชอบมาก บนการ์ดให้คะแนน: ถ้าบนจอยังไม่มีการ์ดกลุ่มด้านบน ย้ายการ์ด low มาไว้ในหน้าขอบคุณ (จอไม่กระโดดเพราะการ์ดที่ลบอยู่ด้านล่าง)
   function afterRate(e,r){if(!ON||!e||r<3)return false;var m=document.getElementById('main');
@@ -47,7 +47,7 @@
     var low=m&&m.querySelector('[data-grpslot=low]');if(low)low.remove();return true}
   function rateHtml(e){if(!ON||!took(e))return '';return joined()?quiet('rate'):'<div class="grprate"><p>ขอบคุณที่ชอบครับ มาอยู่ในกลุ่มคนเล่นด้วยกันไหม '+WHAT+'</p>'+full('rate')+'</div>'}
   function menuBtn(){return ON?'<button class="act" data-a="sheet" data-s="grp" data-w="menu">กลุ่มคนเล่น<small>ข่าวตอนใหม่ โหวตเรื่องที่อยากเล่น · เปิดลิงก์กลุ่ม</small></button>':''}
-  function body(){if(!ON)return '';return '<div class="grpx" id="grpx"><p class="grpintro">กลุ่มของคนเล่นหอจันทร์แรม '+WHAT+' ทีมงานบอกข่าวตอนใหม่ในกลุ่มก่อนที่อื่น</p>'+names()+
+  function body(){if(!ON)return '';return '<div class="grpx" id="grpx"><p class="grpintro">กลุ่มของทีมงาน รวมคนเล่นทุกเกมที่ทีมทำ มี'+WHAT+' ทีมงานบอกข่าวตอนใหม่ในกลุ่มก่อนที่อื่น</p>'+names()+
     (joined()?'<p class="grpnote">คุณเคยกดเข้ากลุ่มจากเครื่องนี้แล้ว ขอบคุณครับ</p>':'')+full('menu')+'</div>'}
   var stat=function(d){try{window.dcStat&&window.dcStat('grp',d)}catch(e){}};
   function copy(t){return new Promise(function(res){var old=function(){try{var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
