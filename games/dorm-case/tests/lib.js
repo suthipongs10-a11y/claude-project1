@@ -16,11 +16,14 @@ const INPAGE=()=>{
   window.__opts=k=>{tabFile();const b=document.querySelector(`[data-a=slot][data-k=${k}]`);if(!b)return[];b.click();
     const o=[...document.querySelectorAll('[data-a=opt]')].map(x=>x.dataset.v);document.querySelector('#sheet [data-a=close]')?.click();return o};
   window.__fill=c=>{const miss=[];tabFile();
-    for(const k of ['doer','method','motive','boss','where','brk','mole','record','knew','torn','stage','leak','seventh']){if(c[k]==null)continue;const b=document.querySelector(`[data-a=slot][data-k=${k}]`);if(!b){miss.push(k);continue}b.click();
+    for(const k of ['doer','method','motive','boss','where','brk','mole','record','knew','torn','stage','leak','seventh','front','bought','ledger']){if(c[k]==null)continue;const b=document.querySelector(`[data-a=slot][data-k=${k}]`);if(!b){miss.push(k);continue}b.click();
       const o=document.querySelector(`[data-a=opt][data-v="${c[k]}"]`);if(o)o.click();else{miss.push(k+':'+c[k]);document.querySelector('#sheet [data-a=close]')?.click()}}
     return miss};
   window.__submit=()=>{tabFile();const b=document.querySelector('[data-a=submit]');if(!b||b.disabled)return false;b.click();return true};
 };
 // คำตอบที่ถูกของแต่ละซีซัน (ไว้ทดสอบเท่านั้น)
-const TRUE={s1:{doer:'chom',method:'cut',motive:'bill',boss:'wit'},s2:{doer:'thana',method:'watch',motive:'bribe',boss:'kru'},s3:{doer:'duen',method:'staged',motive:'ledger',boss:'nat'},s4:{doer:'jo',method:'hijack',motive:'folder',boss:'wira'},s5:{doer:'moo',method:'five',motive:'silence',boss:'lamduan'},s6:{boss:'pakin',method:'swap',motive:'data',where:'locker',brk:'muk'},s7:{boss:'oat',mole:'mai',method:'flood',where:'safe',record:'three'},s8:{boss:'ochit',method:'stroke',where:'board',knew:'raem',torn:'stair'},s9:{boss:'pim',stage:'por',leak:'three',where:'copy',seventh:'alarm'}};
-module.exports={INPAGE,TRUE};
+const TRUE={s1:{doer:'chom',method:'cut',motive:'bill',boss:'wit'},s2:{doer:'thana',method:'watch',motive:'bribe',boss:'kru'},s3:{doer:'duen',method:'staged',motive:'ledger',boss:'nat'},s4:{doer:'jo',method:'hijack',motive:'folder',boss:'wira'},s5:{doer:'moo',method:'five',motive:'silence',boss:'lamduan'},s6:{boss:'pakin',method:'swap',motive:'data',where:'locker',brk:'muk'},s7:{boss:'oat',mole:'mai',method:'flood',where:'safe',record:'three'},s8:{boss:'ochit',method:'stroke',where:'board',knew:'raem',torn:'stair'},s9:{boss:'pim',stage:'por',leak:'three',where:'copy',seventh:'alarm'},s10:{boss:'wira',front:'sak',leak:'router',bought:'debt',ledger:'paper'}};
+// ตอนที่ 10: สถานะที่จบดีที่สุดได้ (ป้ารับปากขึ้นให้การ กระดานครบห้าข้อ ซ้อมพยานแล้ว ทุกคนยืนข้างคุณ 80) ใช้ใน features chat2 และ route_s10
+const LO80=Object.fromEntries(['pa','sri','ton','jam','meen','mod','nuan','kaew','por','pim','korn','ek','hong'].map(w=>[w,80]));
+const BEST10=()=>({flags:{paStand:1},cc:{lo:{...LO80},bd:{k1:{w:'jam',ev:'keyRule',st:'own'},k2:{w:'sri',ev:'tinBook',st:'own'},k3:{w:'mod',ev:'oatCase',st:'own'},k4:{w:'pim',ev:'pimStmt',st:'deny'},k5:{w:'meen',ev:'realLedger',st:'deny'}},prep:{jam:1,sri:1,mod:1,pim:1,meen:1}}});
+module.exports={INPAGE,TRUE,BEST10};

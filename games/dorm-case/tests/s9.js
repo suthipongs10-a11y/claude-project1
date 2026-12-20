@@ -145,7 +145,7 @@ await boot({day:3,slot:0,cc:{sus:40}},['L1']);await p.locator('[data-a=act][data
 ok(s.cc.sus===30&&s.slot===1,'เอาทุกอย่างไปให้สารวัตรดู สงสัย 40 → '+s.cc.sus+' ใช้หนึ่งช่วง');
 await boot({day:3,slot:0,cc:{sus:10}},['L1']);ok(!(await p.locator('[data-a=act][data-id=share]').count()),'สงสัยยังน้อย ไม่มีปุ่มไปโรงพัก');
 // ---------- 8 เซฟเก่าและไฟล์เฉพาะตอน ----------
-{const q=await b.newPage();await q.addInitScript(INPAGE);const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
+{const q=await b.newPage();await q.addInitScript(INPAGE);const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d+)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
   await q.goto(URL);await q.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s9');
     localStorage.setItem('dormcase_s9',JSON.stringify({v:2,phase:'play',day:3,slot:0,money:2500,trust:55,heat:10,cond:60,clues:['L1','L2','L3a','ok1','ok3'],flags:{},talk:{por:1},place:{copy:1},seed:9}))});got.length=0;await q.reload();
   await q.waitForFunction(()=>window.__game&&__game.S);await q.locator('[data-tab=dorm]').click();

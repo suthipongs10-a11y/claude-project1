@@ -636,8 +636,43 @@ S.mailrow=(t,night)=>{grad(0,96,night?'#181c20':'#8a9098',night?'#0a0c0e':'#4a50
   R(70,36,12,4,'#f4f0e4');R(70,36,12,1,'#b0a890');
   R(0,76,160,20,'#3a3430');R(140,40,14,36,'#5d4426');if(night){R(80,0,2,8,'#20262e');R(77,8,8,3,'#f2d04a');glow(81,12,40,'rgba(255,210,130,.35)')}
   if(t%90<6)R(72,37,8,2,'#fff')};
+// ตอนที่ 10 ห้องพิจารณาคดี: บัลลังก์ไม้ ตราครุฑเป็นวงทอง คอกพยาน โต๊ะสองฝั่ง ม้านั่งผู้ฟัง
+S.court=(t,night)=>{grad(0,96,night?'#1a140e':'#6a4e34',night?'#0a0806':'#3a2a1c');
+  R(0,0,160,8,'#2a1e14');R(40,10,80,30,'#5a3c22');R(42,12,76,26,'#7a5432');R(74,4,12,12,'#d9b06a');R(77,7,6,6,'#7a5432');R(79,9,2,2,'#d9b06a');
+  for(let i=0;i<3;i++){R(52+i*20,24,14,10,'#2a2a30');R(56+i*20,18,6,6,'#d8b48a');R(56+i*20,17,6,2,'#2a2a2a')}
+  R(36,40,88,6,'#4a3220');R(6,48,30,20,'#5a3c22');R(8,50,26,4,'#7a5432');R(18,40,6,8,'#d8b48a');R(16,44,10,8,'#3a4a6a');
+  R(124,48,30,20,'#5a3c22');R(126,50,26,4,'#7a5432');R(134,42,6,6,'#d8b48a');R(132,46,10,8,'#1a1a1a');
+  for(let r=0;r<2;r++){R(4,74+r*10,152,4,'#3a2616');for(let i=0;i<10;i++)R(8+i*15,68+r*10,6,6,['#2a2420','#4a3a30','#5a4a3a'][(i+r)%3])}
+  R(70,52,20,10,'#e8e0c8');R(72,54,16,1,'#3a3140');R(72,57,12,1,'#3a3140');if(t%120<4)R(0,0,160,96,'rgba(255,240,200,.08)')};
+// ห้องขังโรงพัก: ลูกกรงเหล็ก ม้านั่งปูน หน้าต่างสูงเล็ก แสงไฟนีออนกระพริบ
+S.cell=(t,night)=>{grad(0,96,'#3a3e3a','#1a1c1a');
+  R(110,8,24,10,night?'#10162a':'#9ab8c8');for(let i=0;i<4;i++)R(112+i*6,8,1,10,'#2a2a2a');
+  R(10,64,90,8,'#6a6a62');R(10,72,90,4,'#4a4a44');R(40,56,14,8,'#c8b8a0');R(42,52,10,6,'#d8b48a');R(41,51,12,2,'#2a2420');
+  R(0,0,160,4,'#2a2c2a');const on=!(t%140<3);R(60,4,40,2,on?'#e8f0e8':'#5a6a5a');if(on)glow(80,6,40,'rgba(220,255,230,.2)');
+  for(let i=0;i<12;i++)R(4+i*13,0,3,96,'#5a5e60');R(0,30,160,3,'#5a5e60');R(0,84,160,3,'#5a5e60');R(0,86,160,10,'#2a2c2a');
+  R(120,70,10,8,'#c8c0a8');R(121,68,8,2,'#a8a088')};
+// ห้องเยี่ยมผู้ต้องหา: กระจกกั้น โทรศัพท์สองฝั่ง เก้าอี้พลาสติก
+S.visit=(t,night)=>{grad(0,96,'#8a9a98','#4a5856');
+  R(0,0,160,10,'#3a4442');R(0,56,160,6,'#6a5a48');R(0,62,160,34,'#4a3e32');
+  for(let c=0;c<3;c++){const x=10+c*52;R(x,12,44,44,'#b8d0d8');R(x+1,13,42,42,'rgba(230,245,250,.6)');R(x+20,12,2,44,'#6a7a7a');
+    R(x+6,44,4,12,'#1a1a1a');R(x+5,42,6,3,'#2a2a2a');R(x+30,30,10,14,'#3a4a6a');R(x+32,22,6,8,'#d8b48a');R(x+32,21,6,2,'#2a2420');
+    R(x+8,64,24,4,'#c84a32');R(x+10,68,2,10,'#8a3a28');R(x+28,68,2,10,'#8a3a28')}
+  R(70,58,16,6,'#e8dcc0');R(72,56,12,2,'#c8b090');if(t%90<45)glow(80,20,30,'rgba(255,255,255,.12)')};
+// ล็อบบี้ตึกสำนักงานกฎหมาย: หินอ่อน ป้ายรายชื่อชั้น ตู้จดหมายทองเหลือง ลิฟต์
+S.firm=(t,night)=>{grad(0,96,night?'#141618':'#d8d4cc',night?'#08090a':'#8a8680');
+  R(6,8,40,60,'#2a2a2e');for(let i=0;i<12;i++){R(10,12+i*4.5,32,3,i===0?'#d9b06a':'#4a4a50');R(12,13+i*4.5,20,1,'#c8c8c8')}
+  R(56,10,44,58,'#9a9690');R(58,12,19,56,'#b8b4ac');R(79,12,19,56,'#b8b4ac');R(76,4,6,4,'#cf4a32');
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){R(108+c*12,16+r*12,10,10,'#a8884a');R(110+c*12,20+r*12,6,2,'#4a3a20')}
+  R(108,16,10,10,'#d9b06a');R(0,70,160,26,night?'#2a2a2e':'#e8e4dc');for(let x=0;x<160;x+=20)R(x,70,1,26,'rgba(0,0,0,.08)');
+  if(night)glow(78,40,40,'rgba(255,220,160,.18)')};
+// ห้องประชุมกรรมการบริษัท: โต๊ะยาว เก้าอี้หนัง หน้าต่างกระจกเห็นตึกเมือง แฟ้มรายงานประชุม
+S.board=(t,night)=>{grad(0,96,night?'#10121c':'#6a7480',night?'#06070c':'#3a4048');
+  R(0,0,160,40,night?'#0c1430':'#8ab0d0');for(let i=0;i<8;i++){const h=10+(i*7)%22;R(i*20+2,40-h,14,h,night?'#1a2238':'#5a6a7a');if(night)for(let k=0;k<3;k++)if((t+i*9+k*5)%80>8)R(i*20+5+k*3,42-h+3,1,1,'#f2d38a')}
+  for(let i=0;i<9;i++)R(i*20,0,2,40,'#2a2a30');
+  R(10,56,140,10,'#4a2e1a');R(12,54,136,3,'#6a4428');for(let i=0;i<6;i++){R(18+i*22,44,12,12,'#2a1a14');R(20+i*22,46,8,8,'#3a2a20')}
+  R(60,50,14,4,'#f4f0e4');R(84,50,14,4,'#e8dcc0');R(64,49,6,1,'#cf4a32');R(0,66,160,30,'#2a201c');if(night)glow(80,60,40,'rgba(255,220,150,.15)')};
 // ฉากหลังแบบภาพ (โฟลเดอร์ bg/) ถ้าโหลดได้จะใช้แทนฉากที่วาดด้วยโค้ด แล้ววาดฝน ฝุ่น และแสงกลางคืนทับ
-const BGID=['band','blackout','booth','cinema','clinic','coop','corr','ext','gold','laundry','lot','market','office','park','r303','r404','roof','shop','stair','station','tank','under','util','flood','lobby','store','shelter','rooftarp','stairw','kitchen','gen','study','carpark','hall','ledge','faculty','oatoff','landoff','r104','nuanh','ext06','oldoff','archive','wat','post','copy','r204','mailrow'],BG={},OUT={wat:1,nuanh:1,ledge:1,flood:1,rooftarp:1,gen:1,ext:1,blackout:1,booth:1,park:1,market:1,roof:1,stair:1,under:1,lot:1,tank:1,shop:1};
+const BGID=['band','blackout','booth','cinema','clinic','coop','corr','ext','gold','laundry','lot','market','office','park','r303','r404','roof','shop','stair','station','tank','under','util','flood','lobby','store','shelter','rooftarp','stairw','kitchen','gen','study','carpark','hall','ledge','faculty','oatoff','landoff','r104','nuanh','ext06','oldoff','archive','wat','post','copy','r204','mailrow','court','cell','visit','firm','board'],BG={},OUT={wat:1,nuanh:1,ledge:1,flood:1,rooftarp:1,gen:1,ext:1,blackout:1,booth:1,park:1,market:1,roof:1,stair:1,under:1,lot:1,tank:1,shop:1};
 if(typeof Image!=='undefined'&&location.protocol!=='file:'&&!/[?&]nobg=1/.test(location.search))BGID.forEach(k=>{const im=new Image();im.src='bg/'+k+'.png';BG[k]=im});
 function bgfx(k,t,night){
   if(OUT[k]){if(night||k==='blackout'||k==='under')drawRain(t,.28)}

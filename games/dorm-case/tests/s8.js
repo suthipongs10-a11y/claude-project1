@@ -105,7 +105,7 @@ await boot('?norand=1',{day:3,slot:0,phase:'play'},['logBook','kaewStroke','phon
    S.phase='play';S.slot=0;__game.render();document.querySelector('[data-tab=dorm]').click();document.querySelector('[data-a=sheet][data-s=tl]').click();chk('board',document.querySelector('#sheet').innerText);return out},KEY);
  ok(!leak.length,'ปุ่มสมุดเวร หน้าในอดีต และกระดานไม่บอกชื่อหลักฐานแถบสีที่ยังไม่ได้ '+leak.slice(0,4).join(' | '))}
 // ---------- 7 เซฟเก่าและไฟล์เฉพาะตอน ----------
-{const q=await b.newPage();await q.addInitScript(INPAGE);const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
+{const q=await b.newPage();await q.addInitScript(INPAGE);const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d+)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
   await q.goto(URL);await q.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s8');
     localStorage.setItem('dormcase_s8',JSON.stringify({v:2,phase:'play',day:3,slot:0,money:2500,trust:55,heat:10,cond:60,clues:['logBook','nuanDeed','deedCopy'],flags:{},talk:{nuan:1},place:{store:1,archive:1},seed:9}))});got.length=0;await q.reload();
   await q.waitForFunction(()=>window.__game&&__game.S);await q.locator('[data-tab=dorm]').click();

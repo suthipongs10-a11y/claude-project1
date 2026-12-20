@@ -106,10 +106,10 @@ for(const [d,cl] of [[1,[]],[2,['padlock','wetNote','lamNight','medLog','pillPou
 ok(!unl.length,'ทุกปุ่มมีป้าย '+unl.slice(0,5).join(' '));ok(!leak.length,'ไม่มีป้ายปุ่มไหนบอกชื่อหลักฐานสำคัญ '+leak.slice(0,3).join(' | '));
 // ---------- 5 โหลดไฟล์เฉพาะตอน ----------
 const ORDER=await p.evaluate(()=>Object.keys(CASES));
-for(const id of ORDER){const q=await b.newPage();const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
+for(const id of ORDER){const q=await b.newPage();const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d+)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
   await q.goto(BASE);await q.evaluate(id=>{localStorage.clear();localStorage.setItem('dormcase_cur',id)},id);got.length=0;await q.reload();await q.waitForFunction(()=>window.CASE&&CASE.C);
   const r=await q.evaluate(id=>({id:CASE.id,stubs:Object.keys(CASES).filter(k=>k!==id&&!CASES[k].C).length,n:Object.keys(CASES).length}),id);
-  ok(r.id===id&&r.stubs===r.n-1&&got.every(g=>g.endsWith(id.slice(1)))&&!e2.length,`ตอน ${id}: โหลดเฉพาะไฟล์ของตอนนี้ (${got.join(',')}) อีก ${r.stubs} ตอนเป็นแค่รายการ`);await q.close()}
+  ok(r.id===id&&r.stubs===r.n-1&&got.every(g=>g.replace(/^(case|life)/,'')===id.slice(1))&&!e2.length,`ตอน ${id}: โหลดเฉพาะไฟล์ของตอนนี้ (${got.join(',')}) อีก ${r.stubs} ตอนเป็นแค่รายการ`);await q.close()}
 // เมนู สมุดคดี และความสำเร็จทำงานจากรายการ (ยังไม่โหลดไฟล์ตอนอื่น)
 {const q=await b.newPage();await q.addInitScript(INPAGE);const e2=[];q.on('pageerror',e=>e2.push(e.message));await q.goto(BASE);await q.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s1')});await q.reload();
   await q.waitForFunction(()=>window.__game&&__game.S);await q.locator('[data-a=menu]').first().click().catch(()=>{});const mt=await q.locator('body').innerText();

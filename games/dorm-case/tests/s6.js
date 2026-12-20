@@ -118,7 +118,7 @@ for(const [d,cl] of [[1,[]],[2,['jamShoes','routine','noteVoice']],[4,['jamShoes
     ['ช่อง 12','1710','ข้อมูลดิบ'].forEach(w=>{if(!cl.includes('momChat')&&txt.includes(w))leak.push(t+' day '+d+' shows '+w)})}}
 ok(!unl.length,'ทุกปุ่มมีป้าย '+unl.slice(0,5).join(' '));ok(!leak.length,'ไม่มีป้ายปุ่มไหนบอกชื่อหลักฐานสำคัญหรือที่ซ่อน '+leak.slice(0,3).join(' | '));
 // ---------- 7 เซฟเก่า (ไม่มีสถานะฝ่ายเขา) และไฟล์เฉพาะตอน ----------
-{const q=await b.newPage();await q.addInitScript(INPAGE);const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
+{const q=await b.newPage();await q.addInitScript(INPAGE);const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d+)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
   await q.goto(URL);await q.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s6');
     localStorage.setItem('dormcase_s6',JSON.stringify({v:2,phase:'play',day:3,slot:1,money:2500,trust:55,heat:10,cond:60,clues:['jamShoes','routine'],flags:{silent:1},talk:{jam:2},place:{},seed:9}))});got.length=0;await q.reload();
   await q.waitForFunction(()=>window.__game&&__game.S);const r=await q.evaluate(()=>({id:CASE.id,d:__game.S.day,pk:CASE.pkOf(__game.S),hud:document.querySelector('#stats').innerText.includes('เขารู้'),panel:!!document.querySelector('.foep')}));

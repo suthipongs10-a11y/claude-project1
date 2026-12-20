@@ -3,7 +3,7 @@
 // B ข้อความที่ถูกยกเลิก: ขึ้นในกลุ่ม ถามต่อได้วันรุ่งขึ้น ติดเกณฑ์ความไว้ใจหรือหลักฐาน กล้อง/ภาพหน้าจอเปิดได้เอง ข้อที่ผูกคดีเปิดคำในแบบฟอร์มเร็วขึ้น
 // C คนร้ายในกลุ่ม: ระดับเปลี่ยนตามเกณฑ์ ข้อความแต่ละระดับขึ้นเฉพาะระดับนั้น มีตัวหลอกของคนบริสุทธิ์ ตอนจบชี้คืนนั้นเฉพาะเมื่อเปิดเผยความจริง
 // และ: เซฟจากรุ่นก่อน (tests/chat2_saves.json) โหลดแล้วเล่นต่อจนจบ สมุดคดีอ่านไลน์รอบล่าสุดได้ แชตส่วนตัวพอดีจอ 360x740 และ 420
-const {INPAGE,TRUE}=require('./lib'),OLD=require('./chat2_saves.json');
+const {INPAGE,TRUE,BEST10}=require('./lib'),OLD=require('./chat2_saves.json');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
 const errs=[];let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const URL='file://'+process.cwd()+'/index.html',SP=process.argv[2];
@@ -186,7 +186,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
  const NL=await p.evaluate(()=>{const Q=CASE.clock,D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];return [4,5].map(d=>{if(!Q)return 'คืนวันที่ '+d;const hr=d*(Q.block||12);return 'รอบ '+D[(Q.start.dow+Math.floor((Q.start.h+hr)/24))%7]+' '+String((Q.start.h+hr)%24).padStart(2,'0')+':00'})});
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
  // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ใช่จากแฟ้มอย่างเดียว
- const GOOD={s6:{flags:{mukTurn:1}},s7:{flags:{pukTurn:1},op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}},s8:{flags:{kaewHeard:1,kaewLease:1,auntYes:1}},s9:{flags:{defuse:1,pimHeard:1,marshal:1,porRec:1}}}[id]||{};
+ const GOOD={s6:{flags:{mukTurn:1}},s7:{flags:{pukTurn:1},op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}},s8:{flags:{kaewHeard:1,kaewLease:1,auntYes:1}},s9:{flags:{defuse:1,pimHeard:1,marshal:1,porRec:1}},s10:BEST10()}[id]||{};
  const ch=await p.evaluate(()=>CASE.chain?CASE.chain.acts.map(a=>a.id):null);if(ch)GOOD.chain=ch;
  let e=await endWith(T,{clues:all,...GOOD});ok(['best','quiet'].includes(e.end)&&e.tell.includes(NL[1])&&e.log,id+' good ending points to night '+JSON.stringify(e));
  // คนบริสุทธิ์ที่ตอนจบเป็นแพะ (ตอนที่ 7 ทนายวีระมีตอนจบของตัวเอง จึงเลือกคนที่มีข้อความแพะก่อน)

@@ -91,7 +91,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5').split(',')){
           if(tb&&!tb.disabled){const st=K.T[t][S().talk[t]];const g=st.g&&st.g[2].clue,pk=st.p&&st.p[2].clue;
             if(g||pk){out.followed++;tb.click();const ans=document.querySelector(`[data-a=ans][data-k=${g&&!(K.P[t].kind==='s'&&!K.P[t].outsider&&S().trust<45)?'g':pk?'p':'g'}]`);ans.click();if(S().clues.length>n0)out.gained++}}}}
       continue}
-    if(hb&&hb.disabled&&s.money<(typeof H.cost==='function'?H.cost(s):H.cost)&&!/เงินไม่พอ/.test(hb.closest('.person').textContent)&&+s.flags.hintDay!==s.day&&!(s.day>=K.days&&s.slot>=2)&&(!K.P[H.who].avail||K.P[H.who].avail(s)))out.problems.push('poor but no reason shown');
+    if(hb&&hb.disabled&&s.money<(typeof H.cost==='function'?H.cost(s):H.cost)&&!/เงินไม่พอ/.test(hb.closest('.person').textContent)&&+s.flags.hintDay!==s.day&&!(s.day>=K.days&&s.slot>=(K.slotsToday?K.slotsToday(s):3)-1)&&(!K.P[H.who].avail||K.P[H.who].avail(s)))out.problems.push('poor but no reason shown');
     if(hb&&hb.disabled&&/เงินไม่พอ/.test(hb.closest('.person').textContent))out.poor++;
     const pool=[...qa('[data-a=talk]'),...(go('dorm'),qa('[data-a=ins]')),...qa('[data-a=mg]')];const c=R(pool);
     if(c.dataset.a==='talk'){go('people');qa(`[data-a=talk][data-w=${c.dataset.w}]`)[0].click()}else{go('dorm');(c.dataset.a==='ins'?qa(`[data-a=ins][data-id=${c.dataset.id}]`):qa(`[data-a=mg][data-k=${c.dataset.k}]`))[0].click()}

@@ -1,7 +1,7 @@
 // node tests/features.js [โฟลเดอร์ภาพ]  ทดสอบฟีเจอร์ใหม่ทุกซีซัน
 // (a) ทบทวนกับป้า (b) จับโกหกทุกข้อ และทุกหลักฐานยังมีทางได้มาโดยไม่ต้องจับโกหก (c) อำนาจเจ้าของหอ
 // (d) ความจำข้ามรอบ (e) ความสำเร็จได้ครั้งเดียว (f) ภาพสรุปไปแชร์ 1080x1350 ไม่ว่างและไม่มีชื่อคนร้าย
-const {INPAGE,TRUE}=require('./lib');
+const {INPAGE,TRUE,BEST10}=require('./lib');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:1});await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0,good=0;const SP=process.argv[2];
 const ok=(c,m)=>{if(c)good++;else{bad++;console.log('FAIL',m)}};
@@ -95,7 +95,8 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  ok(!!tw,id+' no tenant can be threatened at start');
  if(tw){const before=await S();await p.click(`[data-a=threat][data-w=${tw}]`);const s3=await S();const gc=await p.evaluate(([w,i])=>[].concat(CASE.T[w][i].g[2].clue),[tw,before.talk[tw]]);
   ok(gc.every(c=>s3.clues.includes(c)),id+' threat gave no clue');ok(s3.trust<=before.trust-10,id+' threat trust '+before.trust+'->'+s3.trust);ok(s3.pw.threat[tw]===1,id+' threat not recorded');
-  await set({slot:1,trust:60},'people');await p.click(`[data-a=talk][data-w=${tw}]`).catch(()=>{});
+  // ตอนที่มีวันละสองช่วง (ตอนที่ 10 หลังประกันตัว) ขู่ที่ช่วงสุดท้ายแล้วเข้าค่ำ จึงตั้งกลับเป็นกลางวันด้วย
+  await set({slot:1,trust:60,phase:'play'},'people');await p.click(`[data-a=talk][data-w=${tw}]`).catch(()=>{});
   if(await p.locator('[data-a=ans][data-k=g]').count())ok(await p.locator('[data-a=ans][data-k=g]').isDisabled(),id+' threatened tenant still talks gently');
   ok(await p.locator('[data-a=ans][data-k=p],[data-a=ans][data-k=h]').count()>0,id+' threatened tenant has no pressure option');
   console.log(`ok   (c) ขู่ ${tw}: ได้ ${gc} ความไว้ใจ ${before.trust}→${s3.trust} คุยดีไม่ได้แล้ว`)}
@@ -140,7 +141,7 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  await boot(id);await p.evaluate(()=>localStorage.removeItem('dormcase_ach'));
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
  // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ได้มาจากแฟ้มอย่างเดียว
- const GOODF={s6:{mukTurn:1},s7:{pukTurn:1}}[id]||{},GOODS={s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
+ const GOODF={s6:{mukTurn:1},s7:{pukTurn:1},s10:BEST10().flags}[id]||{},GOODS={s10:{cc:BEST10().cc},s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
  const win=async()=>{await boot(id,true);const ex=await p.evaluate(()=>({day:Math.min(6,(CASE.earlyDay||7)-1),...(CASE.chain?{chain:CASE.chain.acts.map(a=>a.id)}:{})}));await set({...ex,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},...JSON.parse(JSON.stringify(GOODS)),clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
    await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click()};
  await win();const a1=await p.evaluate(()=>__game.achAll());ok(a1.clean&&a1.early&&a1.cards,id+' achievements not earned '+JSON.stringify(a1));

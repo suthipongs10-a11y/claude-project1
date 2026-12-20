@@ -32,6 +32,7 @@ node tests/manifest.js   # episodes.js ตรงกับไฟล์ตอน (
 node tests/hint_compat.js 30   node tests/mini.js   node tests/mini.js s6,s7   EPS=s5,s6,s7 node tests/life.js   EPS=s7 node tests/chat2.js   EPS=s7 node tests/features.js   EPS=s7 node tests/life.js
 EPS=s8 node tests/features.js   EPS=s8 node tests/chat2.js   EPS=s8 node tests/life.js   node tests/mini.js s8
 node tests/route_s9.js - plain|rec   node tests/ends_s9.js   node tests/s9.js   EPS=s9 node tests/features.js   EPS=s9 node tests/chat2.js   EPS=s9 node tests/life.js   EPS=s9 node tests/hint_compat.js 30   node tests/mini.js s9
+node tests/route_s10.js - none|good|hostile   node tests/ends_s10.js   node tests/s10.js   EPS=s10 node tests/features.js   EPS=s10 node tests/chat2.js   EPS=s10 node tests/life.js   EPS=s10 node tests/hint_compat.js 30   node tests/mini.js s10
 node tests/bot.js 150 <ตอน>     # ผลแกว่งราว ±10 ถึง ±20 เกมต่อ 150 ใส่ Q='?nomg=1' ให้บอตข้ามมินิเกม
 ```
 
@@ -63,7 +64,7 @@ for d in img bg main; do (cd <โฟลเดอร์ชั่วคราว>/
 | 7 | วางกับดัก | ซ้อนแผน เราเป็นฝ่ายล่อ | วางแผน เลือกทีม ดูแผนเดินจริง แก้สด (กระดานแผนหกขั้น สี่บทบาท หนอนในทีม ระแวงของเสี่ย) | ขึ้นลิงก์แล้ว |
 | 8 | คดีเก่า 20 ปี | สองเส้นเวลา | เล่นสลับอดีตกับปัจจุบัน (สมุดเวรห้าหน้า เล่นเป็นลุงเพิ่มปี 2549 วันละหน้า ของปัจจุบันเพิ่มตัวเลือกในอดีต อ่านซ้ำเห็นทางที่ข้าม กระดานเส้นเวลาเก้าหมุด) | ขึ้นลิงก์แล้ว |
 | 9 | คนเลียนแบบ | คนร้ายส่งสารท้าทาย ก่อเหตุเป็นชุด | ถอดรหัสจดหมาย ทายเหตุครั้งต่อไป (จดหมายเจ็ดฉบับ ถอดรหัสหกแบบ โต๊ะจดหมาย กระดานทายคดี ที่ ช่วง คนเฝ้า สารวัตรสงสัยคุณ คนเขียนเปลี่ยนวิธีเมื่อทายถูกบ่อย) | ขึ้นลิงก์แล้ว |
-| 10 | เจ้าของหอคือผู้ต้องหา | ผู้บริสุทธิ์ถูกใส่ความ | พันธมิตรจากตอนก่อนกลับมาตามที่เราเคยทำกับเขา | ยังไม่เริ่ม |
+| 10 | เจ้าของหอคือผู้ต้องหา | ผู้บริสุทธิ์ถูกใส่ความ | พันธมิตรจากตอนก่อนกลับมาตามที่เราเคยทำกับเขา (ห้องขังและประกันตัว ความภักดีจากเซฟตอน 1–9 กระดานฝ่ายจำเลยห้าข้อหา ศาลสามช่วง คัดค้าน ซักค้าน ห้าคำถามถึงวีระ ไปขอโทษคนที่เคยทำร้าย ปิดเรื่องหลักด้วยการ์ดขอบคุณ) | สร้างเสร็จ รอตรวจและขึ้นลิงก์ |
 
 ตอนที่ 11–13 วางไว้เป็นตอนพิเศษสำหรับผู้สนับสนุน (ยังไม่เริ่ม ยังไม่มีระบบล็อก ตอนที่มีอยู่ตอนนี้เล่นฟรีทั้งหมด)
 

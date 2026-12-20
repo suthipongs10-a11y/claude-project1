@@ -59,7 +59,7 @@ ok(await p.evaluate(()=>CASE.id==='s2'&&__game.S.phase==='intro'),'next button l
 ok((await ev(p)).includes('next:s2'),'stat next sent');ok((await inView(p,'[data-a=start]')).ok,'s2 start above fold');
 console.log('ok  (2) ตอนจบ s1 ทุกแบบมีการ์ดตอนต่อไป เล่นอีกรอบ แชร์ กาแฟ ตามลำดับ ปุ่มไปตอน 2 โหลดได้');
 
-// ---------- 3. ตอน 7 ชี้ไปตอน 8 · ตอน 8 ชี้ไปตอน 9 · ตอน 9 (ตอนล่าสุด): บอกว่าตอนต่อไปกำลังเขียน และกาแฟช่วยให้มี · ทุกตอนเปิดเล่นได้ ----------
+// ---------- 3. ตอน 7 ชี้ไปตอน 8 · ตอน 8 ชี้ไปตอน 9 · ตอน 9 ชี้ไปตอน 10 · ตอน 10 (จบเรื่องหลัก): การ์ดขอบคุณ ตอนพิเศษกำลังเขียน ปุ่มกาแฟในการ์ด · ทุกตอนเปิดเล่นได้ ----------
 await fresh(p,'','s7');
 for(const id of ['goat','best']){await endAt(id);const o=await order();
   ok(await p.evaluate(()=>document.querySelector('.nextc')&&document.querySelector('.nextc').innerText.includes(CASES.s8.title)),'s7 '+id+': next card shows s8');
@@ -73,15 +73,24 @@ for(const id of ['goat','best']){await endAt(id);const o=await order();
   await shot(p,'end_s8_'+id+'_360',1)}
 await p.click('[data-next][data-id=s9]');await p.waitForFunction(()=>CASE.id==='s9'&&CASE.C&&__game.S.phase==='intro',null,{timeout:8000}).catch(()=>{});
 ok(await p.evaluate(()=>CASE.id==='s9'&&__game.S.phase==='intro'),'s8 next button loads s9 (lazy) and shows its first screen');
-for(const id of ['goat','best']){await endAt(id);const t=await p.locator('#main .nextc').innerText().catch(()=>'');
-  ok(t.includes('กำลังเขียน')&&t.includes('กาแฟ'),'s9 '+id+': card says more episodes are coming and coffee helps: '+t.slice(0,80));
-  ok(await p.locator('#main [data-next]').count()===0,'s9: no dead next button');const o=await order();ok(o.coffee>o.share&&o.share>o.next,'s9: card, share, coffee order '+JSON.stringify(o));
+for(const id of ['goat','best']){await endAt(id);const o=await order();
+  ok(await p.evaluate(()=>document.querySelector('.nextc')&&document.querySelector('.nextc').innerText.includes(CASES.s10.title)),'s9 '+id+': next card shows s10');
+  ok(await p.locator('#main [data-next][data-id=s10]').count()===1&&o.nextBtn>o.next,'s9 '+id+': next button opens s10 '+JSON.stringify(o));
   await shot(p,'end_s9_'+id+'_360',1)}
+await p.click('[data-next][data-id=s10]');await p.waitForFunction(()=>CASE.id==='s10'&&CASE.C&&__game.S.phase==='intro',null,{timeout:8000}).catch(()=>{});
+ok(await p.evaluate(()=>CASE.id==='s10'&&__game.S.phase==='intro'),'s9 next button loads s10 (lazy) and shows its first screen');
+// ตอนที่ 10 จบเรื่องหลัก: การ์ดขอบคุณ บอกว่าตอนพิเศษกำลังเขียน มีปุ่มเลี้ยงกาแฟในการ์ด ไม่มีปุ่มไปตอนที่ยังไม่มี
+for(const id of ['goat','best','alone']){await endAt(id);const t=await p.locator('#main .nextc').innerText().catch(()=>'');
+  ok(t.includes('ขอบคุณ')&&t.includes('ตอนพิเศษ')&&t.includes('กำลังเขียน')&&t.includes('กาแฟ'),'s10 '+id+': closing card thanks, says side stories are being written, mentions coffee: '+t.slice(0,80));
+  ok(await p.locator('#main .nextc.closing [data-s=donate]').count()===1&&await p.locator('#main [data-s=donate]').count()===1,'s10 '+id+': exactly one coffee button, inside the closing card');
+  ok(await p.locator('#main [data-next]').count()===0,'s10: no dead next button');const o=await order();ok(o.share>o.next&&o.next>o.verdict,'s10: verdict, closing card, share order '+JSON.stringify(o));
+  await shot(p,'end_s10_'+id+'_360',1)}
+await p.setViewportSize({width:420,height:800});await endAt('best');await shot(p,'end_s10_best_420',1);await p.setViewportSize({width:360,height:640});
 await p.evaluate(()=>document.querySelector('#main [data-a=menu]').click());
 ok(await p.evaluate(()=>Object.keys(CASES).every(id=>document.querySelector(`[data-a=season][data-id=${id}]`))),'menu: every episode opens (no locks)');
 ok(!/ตอนพิเศษ|ปลดล็อก|ผู้สนับสนุน/.test(await p.locator('#main').innerText()),'menu: no supporter text');
 await shot(p,'menu_360',1);await p.setViewportSize({width:420,height:800});await shot(p,'menu_420',1);await p.setViewportSize({width:360,height:640});
-console.log('ok  (3) ตอน 7 ชี้ไปตอน 8 · ตอน 8 ชี้ไปตอน 9 · ตอน 9 บอกว่าตอนต่อไปกำลังเขียน · เมนูเปิดได้ทุกตอน');
+console.log('ok  (3) ตอน 7 ชี้ไปตอน 8 · ตอน 8 ชี้ไปตอน 9 · ตอน 9 ชี้ไปตอน 10 · ตอน 10 การ์ดขอบคุณพร้อมปุ่มกาแฟ · เมนูเปิดได้ทุกตอน');
 
 // ---------- 4. ปุ่มเลี้ยงกาแฟ: เมนูและหน้าตอนจบ แผ่นคิวอาร์ ลิงก์บันทึกรูป บอกที่กด ----------
 {await p.click('#main [data-a=sheet][data-s=donate][data-w=menu]');ok(await p.locator('#sheet .donate[data-w=menu] img').count()===1&&await p.locator('#sheet .donate a[download]').count()===1,'menu coffee: QR and save link, place=menu');

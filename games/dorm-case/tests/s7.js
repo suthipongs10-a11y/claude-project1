@@ -98,7 +98,7 @@ const tab=async t=>{await p.locator(`[data-tab=${t}]`).click({timeout:2000}).cat
  const br=await p.evaluate(()=>({tr:CASE.plan.truth(__game.S,'safe'),bs:[...document.querySelectorAll('[data-a=pick]')].map(b=>b.innerText.replace(/\n/g,' / '))}));
  ok(br.tr==='break'&&!br.bs.some(t=>t.startsWith('แผนสำรอง')),'ขั้นที่พังไม่มีปุ่มแผนสำรอง มีแต่ทางด้นสด: '+br.bs.join(' | '))}
 // ---------- 6 เซฟเก่าและไฟล์เฉพาะตอน ----------
-{const q=await b.newPage();await q.addInitScript(INPAGE);const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
+{const q=await b.newPage();await q.addInitScript(INPAGE);const e2=[];q.on('pageerror',e=>e2.push(e.message));const got=[];q.on('request',x=>{const m=/\/(case|life)(\d+)\.js/.exec(x.url());if(m)got.push(m[1]+m[2])});
   await q.goto(URL);await q.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s7');
     localStorage.setItem('dormcase_s7',JSON.stringify({v:2,phase:'play',day:5,slot:2,money:2500,trust:55,heat:10,cond:60,clues:['floodForm','queueTicket'],flags:{in_ked:1},talk:{nuan:1},place:{},seed:9}))});got.length=0;await q.reload();
   await q.waitForFunction(()=>window.__game&&__game.S);
