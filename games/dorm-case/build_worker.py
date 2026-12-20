@@ -70,10 +70,11 @@ export class Stats{constructor(state){this.st=state.storage}
   // สรุปข้อความสำหรับหน้าสถิติ: ใหม่สุด 200 ข้อความตามตัวกรอง (ยังไม่อ่านขึ้นก่อน) จำนวนตามหัวข้อ และคะแนน (เครื่องละหนึ่งเสียงต่อตอน ใช้ครั้งล่าสุด)
   async fbAll(f){const all=[...(await this.st.list({prefix:'fb|',reverse:true}))].map(([id,v])=>({...v,id}));
     const topics=Object.create(null),rate=Object.create(null),voted=Object.create(null),us=new Set();let unread=0;
-    for(const m of all){topics[m.t]=(topics[m.t]||0)+1;if(!m.rd)unread++;us.add(m.u);
+    const TX=m=>!!(m.x||m.c);let typed=0;
+    for(const m of all){topics[m.t]=(topics[m.t]||0)+1;if(TX(m)){typed++;if(!m.rd)unread++}us.add(m.u);
       if(m.r>=1&&m.r<=4){const k=m.u+'|'+m.ep;if(!voted[k]){voted[k]=1;for(const e of ['all',m.ep||'-']){(rate[e]=rate[e]||[0,0,0,0,0])[m.r]++}}}}
-    const pick=all.filter(m=>!f||(f==='unread'?!m.rd:m.t===f));pick.sort((a,b)=>(a.rd?1:0)-(b.rd?1:0));
-    return {n:all.length,unread,devs:us.size,topics,rate,shown:pick.length,list:pick.slice(0,200)}}
+    const pick=all.filter(m=>!f||(f==='unread'?!m.rd&&TX(m):m.t===f));pick.sort((a,b)=>(TX(a)?0:2)+(a.rd?1:0)-(TX(b)?0:2)-(b.rd?1:0));
+    return {n:all.length,typed,unread,devs:us.size,topics,rate,shown:pick.length,list:pick.slice(0,200)}}
   async fetch(req){const u=new URL(req.url);let b={};
     if(req.method==='POST'){const bad=()=>u.pathname==='/fb'?J({ok:false,why:'bad'},400):new Response('bad',{status:400});try{b=await req.json()}catch(e){return bad()}if(!b||typeof b!=='object'||Array.isArray(b))return bad()}
     if(u.pathname==='/fb'){if(req.method!=='POST')return J({ok:false,why:'bad'},405);const [o,s]=await this.fb(b,req.headers.get('x-ip'));return J(o,s)}
@@ -106,10 +107,13 @@ function fbSec(F,key,f){F=F||{n:0,unread:0,devs:0,topics:{},rate:{},shown:0,list
   const card=m=>`<div class="fbm${m.rd?'':' new'}"><div class=fbh><b>${esc(nm(FBL,m.t))}</b>${m.r?`<span class="fbr r${m.r}">${FBR[m.r]}</span>`:''}${m.rd?'':'<span class=fbn>ยังไม่อ่าน</span>'}<time>${thTime(m.ts)}</time></div>
     <p class=fbw>${where(m)}</p>${m.x?`<p class=fbx>${esc(m.x)}</p>`:`<p class=fbc>ผู้เล่นกดให้คะแนนอย่างเดียว ไม่ได้พิมพ์ข้อความ ข้อมูลทั้งหมดอยู่บนการ์ดนี้แล้ว</p>`}${m.c?`<p class=fbc>ติดต่อกลับ: <b>${esc(m.c)}</b></p>`:''}
     <div class=fbft><span>${esc(m.dv?nm(DVN,m.dv):'-')}${m.ap?' · '+esc(nm(APN,m.ap)):''}${m.sw?' · จอ '+m.sw+'px':''} · เครื่อง ${esc(String(m.u||'').slice(0,8))}</span>${form('/stats/fb-read',m,m.rd?'ทำเป็นยังไม่อ่าน':'อ่านแล้ว')}${form('/stats/fb-del',m,'ลบ',` onsubmit="return confirm('ลบข้อความนี้?')"`)}</div></div>`;
-  return `<h2 id=fb>ข้อความจากผู้เล่น</h2><p>ทั้งหมด ${F.n} ข้อความ จาก ${F.devs} เครื่อง · ยังไม่อ่าน ${F.unread}</p>
+  const TX=m=>!!(m.x||m.c),tx=F.list.filter(TX),ro=F.list.filter(m=>!TX(m));
+  const mini=m=>`<div class=fbmini><div><span class="fbr r${m.r}">${FBR[m.r]||'-'}</span> <time>${thTime(m.ts)}</time></div><p class=fbw>${where(m)} · ${esc(m.dv?nm(DVN,m.dv):'-')}${m.ap?' · '+esc(nm(APN,m.ap)):''}</p>${form('/stats/fb-del',m,'ลบ',` onsubmit="return confirm('ลบรายการนี้?')"`)}</div>`;
+  return `<h2 id=fb>ข้อความจากผู้เล่น</h2><p>ข้อความที่พิมพ์มา ${F.typed||0} · ยังไม่อ่าน ${F.unread} · กดคะแนนอย่างเดียว ${F.n-(F.typed||0)} · จาก ${F.devs} เครื่อง</p>
 <div class=fbfs>${tab('','ทั้งหมด',F.n)}${tab('unread','ยังไม่อ่าน',F.unread)}${FBT.map(t=>tab(t,FBL[t],F.topics[t])).join('')}</div>
 <h3 style="margin-top:12px">ชอบแค่ไหน (เครื่องละหนึ่งเสียงต่อตอน ใช้ครั้งล่าสุด)</h3><div class=w><table><tr><th>ตอน</th>${FBR.slice(1).map(x=>`<th>${x}</th>`).join('')}<th>เครื่อง</th><th>เฉลี่ย 1-4</th></tr>${rrow('ทุกตอน',F.rate.all||[0,0,0,0,0])}${reps.map(e=>rrow(nm(EPN,e),F.rate[e])).join('')}</table></div>
-<h3 style="margin-top:12px">${f?esc(f==='unread'?'ยังไม่อ่าน':FBL[f]||f)+' · ':''}ใหม่สุด ${Math.min(200,F.shown)} จาก ${F.shown} ข้อความ (ยังไม่อ่านขึ้นก่อน)</h3>${F.list.map(card).join('')||'<p>ยังไม่มีข้อความ</p>'}`}
+<h3 style="margin-top:12px">${f?esc(f==='unread'?'ยังไม่อ่าน':FBL[f]||f)+' · ':''}ข้อความที่ผู้เล่นพิมพ์มา ${tx.length} (ยังไม่อ่านขึ้นก่อน)</h3>${tx.map(card).join('')||'<p>ยังไม่มีข้อความที่พิมพ์มา</p>'}
+${ro.length?`<details class=fbro><summary>กดคะแนนอย่างเดียว ไม่ได้พิมพ์ ${ro.length} รายการ · แตะเพื่อเปิดดู</summary>${ro.map(mini).join('')}</details>`:''}${F.shown>200?`<p><small>แสดง 200 จาก ${F.shown} รายการ</small></p>`:''}`}
 function page(data,key,fbf){const o=data.c||data,since=data.since||'',days={},all={};
   for(const k in o){const [day,ev,d]=k.split('|');if(day==='all'){all[ev+'|'+d]=o[k];continue}(days[day]=days[day]||{})[ev+'|'+d]=o[k]}
   const sum=(r,p)=>Object.keys(r).filter(k=>k.startsWith(p)).reduce((a,k)=>a+r[k],0),
@@ -139,7 +143,7 @@ tr.src td{text-align:left;white-space:normal;color:#9fb3bd;border-bottom:1px sol
 .fbfs{display:flex;flex-wrap:wrap;gap:6px}.fbf{background:#172730;border:1px solid #2b4250;border-radius:14px;padding:3px 10px;font-size:12.5px;color:#9fb3bd;text-decoration:none}.fbf b{color:#e8e0cf}.fbf.on{border-color:#f4a742;color:#f4a742}
 td small{color:#9fb3bd}.fbm{background:#172730;border:1px solid #2b4250;border-radius:6px;padding:8px 12px;margin-bottom:8px}.fbm.new{border-color:#f4a742;box-shadow:inset 4px 0 0 #f4a742}
 .fbh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:13.5px}.fbh time{margin-left:auto;color:#9fb3bd;font-size:12px;font-variant-numeric:tabular-nums}.fbr{font-size:12px;border-radius:3px;padding:0 6px;background:#2b4250}.fbr.r1{background:#7a2b1f}.fbr.r4{background:#2f6b55}.fbn{font-size:11.5px;color:#f4a742}
-.fbm p{margin:4px 0}.fbw{font-size:12.5px}.fbx{color:#e8e0cf!important;font-size:14.5px!important;white-space:pre-wrap;overflow-wrap:anywhere;background:#0d171d;border-radius:4px;padding:6px 8px}.fbc{font-size:13px}.fbc b{color:#e8e0cf;overflow-wrap:anywhere}
+.fbm p{margin:4px 0}.fbro{margin-top:14px;background:#111e25;border:1px solid #2b4250;border-radius:6px;padding:0 12px}.fbro summary{cursor:pointer;padding:12px 0;font-size:14px;color:#e8e0cf}.fbmini{border-top:1px solid #2b4250;padding:6px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.fbmini>div{grid-column:1}.fbmini .fbw{grid-column:1;margin:0;color:#9fb3bd}.fbmini form{grid-column:2;grid-row:1/3}.fbmini time{font-size:12px;color:#9fb3bd}.fbw{font-size:12.5px}.fbx{color:#e8e0cf!important;font-size:14.5px!important;white-space:pre-wrap;overflow-wrap:anywhere;background:#0d171d;border-radius:4px;padding:6px 8px}.fbc{font-size:13px}.fbc b{color:#e8e0cf;overflow-wrap:anywhere}
 .fbft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#9fb3bd}.fbft span{flex:1 1 180px}.fbft form{margin:0}.fbft button{font:inherit;font-size:14px;background:none;border:1px solid #2b4250;color:#9fb3bd;border-radius:6px;padding:9px 16px;min-height:40px;cursor:pointer;touch-action:manipulation}
 </style>
 <h1>สถิติคนเล่น คดีหอจันทร์แรม</h1><div class=k><div>ผู้เล่นทั้งหมด<b>${all['players|']||0}</b></div><div>วันนี้ (คน)<b>${(days[DAY()]||{})['uniq|']||0}</b></div><div>เปิดเกม (ครั้ง)<b>${sum(tot,'visit|')}</b></div><div>กดปุ่มหน้าแรก<b>${sum(tot,'first|')}</b></div><div>เล่นจนจบ (ครั้ง)<b>${sum(tot,'end|')}</b></div><div>เปิดคิวอาร์กาแฟ<b>${sum(tot,'don|open')}</b></div><div>บันทึกคิวอาร์<b>${sum(tot,'don|save')}</b></div><div>ข้อความยังไม่อ่าน<b>${(data.fb||{}).unread||0}</b></div><div>กดเข้ากลุ่ม<b>${gj(tot)}</b></div></div>

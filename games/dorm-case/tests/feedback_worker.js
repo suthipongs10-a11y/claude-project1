@@ -106,24 +106,26 @@ const K='key-test-123',form=(p,o)=>call(p,{method:'POST',headers:{'content-type'
  ok(h.includes('ชั่วโมงที่ 30'),'clock episode shows the hour');ok(h.includes('ติดต่อกลับ: <b>line: @aun.k</b>'),'contact shown');
  ok(/ทุกตอน<\/td><td>1 <small>/.test(h),'rating table overall row');
  // คะแนน: เครื่อง sampleuid02 ให้ s9 สองครั้ง (4 แล้ว 1) นับครั้งล่าสุดครั้งเดียว
+ const TY=S.filter(m=>m.x&&m.x.trim()||m.c).length,RO=S.length-TY;
  const o=await (await DO.fetch(new Request('https://s/all'))).json();ok(JSON.stringify(o.fb.rate.s9)==='[0,1,0,0,0]'&&JSON.stringify(o.fb.rate.all)==='[0,1,1,1,0]','one vote per device per episode, latest wins '+JSON.stringify(o.fb.rate));
- ok(o.fb.n===S.length&&o.fb.unread===S.length&&o.fb.topics.rating===2,'counts '+JSON.stringify({n:o.fb.n,u:o.fb.unread,t:o.fb.topics}));
+ ok(o.fb.n===S.length&&o.fb.unread===TY&&o.fb.typed===TY&&o.fb.topics.rating===2,'counts '+JSON.stringify({n:o.fb.n,u:o.fb.unread,t:o.fb.topics}));
  ok(!o.fb.list.some(m=>!m.id.startsWith('fb|')),'finished markers f|… never listed as messages');ok(o.c['all|fin|s1']===1&&o.c['2026-12-20|fb|stuck']===1,'old counters intact, fb counter counted');
  // ตัวกรอง
  h=await (await call('/stats?k='+K+'&fb=stuck')).text();ok((h.match(/class="fbm/g)||[]).length===1&&h.includes('หากุญแจห้อง 302'),'filter stuck shows one card');
- h=await (await call('/stats?k='+K+'&fb=%3Cscript%3E')).text();ok((h.match(/class="fbm/g)||[]).length===S.length&&!h.includes('<script'),'unknown filter ignored and not echoed');
+ h=await (await call('/stats?k='+K+'&fb=%3Cscript%3E')).text();ok((h.match(/class="fbm/g)||[]).length===TY&&!h.includes('<script'),'unknown filter ignored and not echoed');
  // อ่านแล้ว: ยังไม่อ่านขึ้นก่อน
  const ids=o.fb.list.map(m=>m.id),newest=ids[0];r=await form('/stats/fb-read',{k:K,id:newest,f:'',v:'1'});
  ok(r.status===303&&r.headers.get('location')==='/stats?k='+K+'#fb','read redirects back '+r.status+' '+r.headers.get('location'));ok((await st.get(newest)).rd===1,'read flag stored');
- h=await (await call('/stats?k='+K)).text();const cards=h.split('class="fbm').slice(1);ok(cards.length===S.length&&cards[cards.length-1].startsWith('"><')&&cards.slice(0,-1).every(c=>c.startsWith(' new')),'unread first, read last and not highlighted');
+ h=await (await call('/stats?k='+K)).text();const cards=h.split('class="fbm').slice(1);ok(cards.length===TY&&cards[cards.length-1].startsWith('"><')&&cards.slice(0,-1).every(c=>c.startsWith(' new')),'unread first, read last and not highlighted');
  ok(cards[cards.length-1].includes('ทำเป็นยังไม่อ่าน'),'read card offers mark unread');
  r=await form('/stats/fb-read',{k:K,id:newest,v:'0',f:'unread'});ok((await st.get(newest)).rd===0&&r.headers.get('location').endsWith('&fb=unread#fb'),'mark unread keeps filter');
- h=await (await call('/stats?k='+K+'&fb=unread')).text();ok((h.match(/class="fbm/g)||[]).length===S.length,'unread filter');
+ h=await (await call('/stats?k='+K+'&fb=unread')).text();ok((h.match(/class="fbm/g)||[]).length===TY,'unread filter');
+ ok(/<details class=fbro><summary>กดคะแนนอย่างเดียว ไม่ได้พิมพ์ /.test((await (await call('/stats?k='+K)).text()))===(RO>0),'rating-only entries folded into a details block ('+RO+')');
  // ลบ
  const bug=o.fb.list.find(m=>m.t==='bug').id;r=await form('/stats/fb-del',{k:'nope',id:bug});ok(r.status===404&&await st.get(bug),'delete with wrong key refused, message kept');
  r=await form('/stats/fb-del',{k:K,id:'c|all|players|'});ok(r.status===303&&st.m.has('c|all|players|'),'delete of a non-message key is a no-op');
  r=await form('/stats/fb-del',{k:K,id:bug,f:'bug'});ok(r.status===303&&!(await st.get(bug)),'delete removes the message');
- h=await (await call('/stats?k='+K)).text();ok(!h.includes('ปุ่มกดไม่ได้')&&(h.match(/class="fbm/g)||[]).length===S.length-1,'deleted message gone from the page');
+ h=await (await call('/stats?k='+K)).text();ok(!h.includes('ปุ่มกดไม่ได้')&&(h.match(/class="fbm/g)||[]).length===TY-1,'deleted message gone from the page');
  ok(h.includes('<form method=post action="/stats/fb-del" onsubmit=')&&h.includes('name=k value="'+K+'"'),'delete form carries the key');
  // ตัวอย่างไว้ถ่ายภาพ: ใส่ข้อความ bug กลับไปเพื่อให้เห็นตัวอย่างการหนีอักขระ
  await fb({go:1,...S[2]},nip());
