@@ -29,7 +29,9 @@
   var ep=function(){return (window.CASE||{}).id||''};
   var WHAT='ข่าวตอนใหม่ โหวตเรื่องที่อยากเล่น คุยคดีกับคนเล่นด้วยกัน';
   var names=function(){var n=[];G.forEach(function(g){if(g.name&&n.indexOf(g.name)<0)n.push(g.name)});return n.length?'<p class="grpname">ชื่อกลุ่ม: '+n.map(function(x){return '<b>'+esc(x)+'</b>'}).join(' · ')+'</p>':''};
-  var link=function(g,i,w){var k=KINDS[g.kind];return '<a class="act grpgo" href="'+esc(g.url)+'" target="_blank" rel="noopener" data-grp="'+i+'" data-w="'+w+'">'+k.l+'<small>'+k.s+'</small></a>'};
+  var FBI='<svg class="grpico" viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.413c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971H15.83c-1.491 0-1.956.93-1.956 1.886v2.264h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg>';
+  var ICO={facebook:FBI};
+  var link=function(g,i,w){var k=KINDS[g.kind],ic=ICO[g.kind]||'';return '<a class="act grpgo grp-'+g.kind+'" href="'+esc(g.url)+'" target="_blank" rel="noopener" data-grp="'+i+'" data-w="'+w+'">'+(ic?'<span class="grpl">'+ic+k.l+'</span>':k.l)+'<small>'+k.s+'</small></a>'};
   var links=function(w){return G.map(function(g,i){return link(g,i,w)}).join('')};
   // ลิงก์โอเพนแชตในเบราว์เซอร์ของแอปเฟซบุ๊กอาจเปิดไลน์ไม่ขึ้น: บอกวิธีและมีปุ่มคัดลอก
   var lineHelp=function(w){var i=-1;G.forEach(function(g,j){if(i<0&&g.kind==='line')i=j});if(i<0)return '';
