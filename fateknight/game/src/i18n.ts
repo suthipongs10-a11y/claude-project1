@@ -33,12 +33,22 @@ const seen = new Map<string, string>();
 /** load the dictionary of the chosen language; resolves at once for Thai */
 export async function loadLang(): Promise<void> {
   if (lang !== 'en') return;
-  try { dict = (await import('./i18n/en.json')).default as Record<string, string>; } catch { dict = {}; }
+  try { dict = withParts({ ...((await import('./i18n/en.json')).default as Record<string, string>) }); } catch { dict = {}; }
   if (typeof document !== 'undefined') document.documentElement.lang = 'en';
 }
 
+/** "a|b|c" lists (skill branches, move names) are shown one part at a time: each part gets its own entry */
+function withParts(d: Record<string, string>): Record<string, string> {
+  for (const k of Object.keys(d)) {
+    if (!k.includes('|')) continue;
+    const th = k.split('|'), en = d[k]!.split('|');
+    if (th.length === en.length) th.forEach((t, i) => { if (THAI.test(t) && d[t] === undefined) d[t] = en[i]!; });
+  }
+  return d;
+}
+
 /** tests: use this dictionary */
-export function setDict(d: Record<string, string>) { dict = d; pats = undefined; seen.clear(); }
+export function setDict(d: Record<string, string>) { dict = withParts(d); pats = undefined; seen.clear(); }
 
 export function setLang(l: Lang) { store()?.setItem(KEY, l); location.reload(); }
 
@@ -66,8 +76,10 @@ export function tr(s: string): string {
     if (t !== s && dict[t] !== undefined) out = s.replace(t, dict[t]!);
   }
   if (out === undefined) {
-    pats ??= Object.keys(dict).filter(k => /\{\d+\}/.test(k)).sort((a, b) => b.length - a.length).map(k => ({
-      re: new RegExp('^' + k.split(/\{\d+\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([\\s\\S]+?)') + '$'),
+    // holes may be empty and may touch ("{0}{1} กันได้ {2} ครั้ง"); keys with the most fixed text are tried first
+    const fixed = (k: string) => k.replace(/\{\d+\}/g, '').length;
+    pats ??= Object.keys(dict).filter(k => /\{\d+\}/.test(k) && THAI.test(k)).sort((a, b) => fixed(b) - fixed(a)).map(k => ({
+      re: new RegExp('^' + k.split(/\{\d+\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([\\s\\S]*?)') + '$'),
       en: dict[k]!,
       // which hole each capture group belongs to, in the key's own order
       order: [...k.matchAll(/\{(\d+)\}/g)].map(m => +m[1]!),
@@ -76,7 +88,7 @@ export function tr(s: string): string {
       const m = p.re.exec(s);
       if (!m) continue;
       const vals: string[] = [];
-      p.order.forEach((hole, g) => { vals[hole] = tr(m[g + 1]!); });
+      p.order.forEach((hole, g) => { const v = m[g + 1]!; vals[hole] = v.length > 2 ? tr(v) : v; }); // a one- or two-letter value is not a word
       out = p.en.replace(/\{(\d+)\}/g, (x, i) => vals[+i] ?? x);
       break;
     }

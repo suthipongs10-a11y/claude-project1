@@ -1,5 +1,27 @@
 {
  "ชุมชนผู้เล่น": "Player Community",
  "พูดคุยเกมนี้": "Talk about the game",
- "วงลึก {0}": "Depth {0}"
+ "วงลึก {0}": "Depth {0}",
+ "เป้าตาพร่า โจมตีพลาด 1 ใน 3": "target is blinded and misses 1 in 3 attacks",
+ " เจาะเกราะ {0}%": ", pierces {0}% of armor",
+ " แรงขึ้น {0}% กับเป้าที่ติดหมาย": ", {0}% stronger against Marked targets",
+ " ดูดเลือด {0}%": ", {0}% lifesteal",
+ " โอกาสคริติคอล +{0}% ใส่เป้าที่ติดหมาย": ", +{0}% crit chance against Marked targets",
+ " ถ้าเป้าล้ม ได้พลังอัลติ +{0}": ", if the target falls, gain +{0} ultimate power",
+ " แรงขึ้น {0}% ต่อเพื่อนที่ยืนใกล้เป้า": ", {0}% stronger per ally standing near the target",
+ " ดูดพลังท่าไม้ตายเป้า {0} มาเป็นของตัวเอง": ", absorbs {0} of the target's ultimate power for itself",
+ " แรงขึ้น {0}% ต่อเพื่อนที่ล้มไป": ", {0}% stronger per fallen ally",
+ " แรงขึ้น {0}% ต่อที่ว่างในทีม (เพื่อนล้มหรือไม่ได้มา)": ", {0}% stronger per empty team slot (ally fallen or absent)",
+ " แรงขึ้น {0}% ทุก 10 วิของการต่อสู้ (สูงสุด 3 ขั้น)": ", {0}% stronger every 10s of battle (max 3 stacks)",
+ " แรงขึ้นสูงสุด {0}% ตาม HP ที่เป้ายังเหลือ": ", up to {0}% stronger based on the target's remaining HP",
+ " แรงขึ้น {0}% ต่อสถานะผิดปกติแต่ละแบบบนเป้า (สูงสุด 3)": ", {0}% stronger per type of status ailment on the target (max 3)",
+ " แรงขึ้นสูงสุด {0}% ตามพลังท่าไม้ตายที่สะสมไว้": ", up to {0}% stronger based on stored ultimate power",
+ " แรงขึ้นสูงสุด {0}% ตาม HP ที่เป้าเสียไป": ", up to {0}% stronger based on the target's missing HP",
+ " แรงขึ้นสูงสุด {0}% ตาม HP ที่ตัวเองเสียไป": ", up to {0}% stronger based on its own missing HP",
+ " แรงขึ้น {0}% กับอันเดด": ", {0}% stronger against Undead",
+ " ทะลุโล่พลัง บัฟลดดาเมจ และผู้รับแทน": ", pierces energy shields, damage-reduction buffs and damage redirection",
+ " {0}% ของดาเมจทะลุโล่พลังและบัฟลดดาเมจ": ", {0}% of the damage ignores energy shields and damage-reduction buffs",
+ " ไม่วิ่งเข้าหาตัวที่ยั่วยุก่อน": ", doesn't charge at the taunter first",
+ "ของผู้ร่าย": " of the caster",
+ "และฮีลจากสกิล": " and healing from skills"
 }

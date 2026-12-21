@@ -33,7 +33,8 @@ const cssArtVer = {
 
 /**
  * Two languages (src/i18n.ts): wrap the Thai literals of presentation code in L(key, ...values).
- * Not core, game (shared with the server: their text must be the same in every language), admin, or i18n itself.
+ * Not core, game (shared with the server: their text must be the same in every language), admin, or i18n itself;
+ * the exception is core/guide.ts (see below).
  */
 const SRC = path.resolve(import.meta.dirname, 'src');
 const i18nWrap = {
@@ -43,7 +44,9 @@ const i18nWrap = {
     const file = id.split('?')[0]!;
     if (!file.endsWith('.ts') || !file.startsWith(SRC + path.sep) || !THAI.test(code)) return null;
     const rel = path.relative(SRC, file).split(path.sep).join('/');
-    if (/^(core|game|admin|i18n)\//.test(rel) || rel === 'i18n.ts') return null;
+    // core/guide.ts is the one core file that is wrapped: it only writes the words of the skill and class guides
+    // (never read by the battle or sent to the server), and it joins them from parts no dictionary entry can cover
+    if ((/^(core|game|admin|i18n)\//.test(rel) && rel !== 'core/guide.ts') || rel === 'i18n.ts') return null;
     const found = scan(code, file);
     if (!found.length) return null;
     // literals can sit inside the holes of a template literal: render a range with its own inner literals replaced
