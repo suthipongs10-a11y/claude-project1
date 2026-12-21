@@ -58,13 +58,18 @@ class AudioEngine {
     // Browsers keep a page silent until the visitor's first real press. Which event counts differs: a mouse press
     // counts on pointerdown, a finger only when it lifts (pointerup / touchend / click), so all of them are heard.
     const EVS = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+    // The listeners stay for good. A phone can silence the page again at any time (iOS suspends or "interrupts" the
+    // audio context when a piece of music ends, the screen locks or a call comes in) and refuses to start the next
+    // piece of music from a timer: only a press may. So every press puts back whatever should be sounding.
     const unlock = () => {
-      // everything already runs (settled since an earlier press): stop listening
-      if (this.ctx?.state === 'running' && !this.playing?.paused) { for (const e of EVS) removeEventListener(e, unlock); return; }
-      this.init(); void this.ctx?.resume();
+      if (this.ctx?.state === 'running' && !this.playing?.paused) return;
+      this.init();
+      if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => { /* next press */ });
       if (this.playing?.paused) void this.playing.play().catch(() => { /* still blocked */ });
     };
     for (const e of EVS) addEventListener(e, unlock);
+    // back from another tab or app: the context may have been suspended meanwhile
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => { /* next press */ }); });
   }
 
   private init() {
@@ -495,10 +500,12 @@ class AudioEngine {
     this.playMusic(mode);
     const a = this.playing;
     if (!a) return;
-    this.queued = 'off';
+    // nothing may have asked for music again by the time the piece ends (the hub was already shown, or the
+    // player is still reading the result): the calm hub music then follows, the game never falls silent
+    this.queued = 'hub';
     const over = () => {
       if (this.playing !== a || this.onceTimer === undefined) return;
-      const next = this.queued ?? 'off';
+      const next = this.queued ?? 'hub';
       this.endOnce();
       // a short fade when the piece is cut rather than finished
       const v0 = a.volume; let k = 0;

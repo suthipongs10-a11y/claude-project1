@@ -49,5 +49,22 @@ function watchGraphics() {
   const arm = () => { window.clearTimeout(timer); timer = window.setTimeout(giveUp, GL_WAIT_MS); };
   window.addEventListener('webglcontextlost', () => { lost = true; arm(); }, true);
   window.addEventListener('webglcontextrestored', () => { lost = false; window.clearTimeout(timer); }, true);
-  document.addEventListener('visibilitychange', () => { if (lost && !document.hidden) arm(); });
+  document.addEventListener('visibilitychange', () => { if (lost && !document.hidden) arm(); if (lost2d && !document.hidden) arm2d(); });
+
+  // The browser's whole graphics process can also restart (a driver reset, GPU memory running out): the screen
+  // flickers once, the engine gets its context back, but every 2D canvas has lost what was painted on it. The
+  // ones painted once (banners, backdrops, the textures the battle builds from a canvas) then stay empty until
+  // the page is loaded again, so the page does that by itself, once, as above.
+  let lost2d = false;
+  let timer2d = 0;
+  const reload2d = () => {
+    if (!lost2d || document.hidden) return;
+    let last = 0;
+    try { last = Number(sessionStorage.getItem(GL_KEY)) || 0; } catch { /* private mode */ }
+    if (Date.now() - last <= GL_RELOAD_GAP_MS) { lost2d = false; return; }
+    try { sessionStorage.setItem(GL_KEY, String(Date.now())); } catch { /* reload anyway */ }
+    location.reload();
+  };
+  const arm2d = () => { window.clearTimeout(timer2d); timer2d = window.setTimeout(reload2d, 1500); };
+  window.addEventListener('contextlost', () => { lost2d = true; arm2d(); }, true);
 }
