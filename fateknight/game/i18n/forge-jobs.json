@@ -14,7 +14,7 @@
   },
   "job03": {
    "forge": "j20261221-df760bfc13",
-   "state": "proposed, waiting for approval"
+   "state": "not used: translated in-session instead; owner to reject it in the Forge app"
   }
  },
  "job00": [
@@ -127,5 +127,6 @@
   "tr084",
   "tr085",
   "tr086"
- ]
+ ],
+ "_note": "tr024-tr086 were translated by in-session helpers, not Forge (owner's instruction, 21 Dec)"
 }
