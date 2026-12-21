@@ -15,7 +15,8 @@ import { audio } from '../audio/sfx';
 import { TitleFx, TITLE_ART } from './titleFx';
 
 /** community links: an empty link = no button. The owner's Facebook group goes here. */
-export const COMMUNITY = { facebook: '', facebookName: 'FATEKNIGHT Official' };
+export { COMMUNITY } from '../community';
+import { COMMUNITY, FB_ICON } from '../community';
 
 export const TITLE_TH = {
   loading: 'กำลังโหลด…',
@@ -23,15 +24,14 @@ export const TITLE_TH = {
   account: 'บัญชี / Google',
   sub: 'ศึกอัศวินแห่งหอคอยวิญญาณ',
   rotate: '⟳ หมุนมือถือเป็นแนวนอนเพื่อดูภาพเต็มจอ',
-  fb: 'คอมมูเฟสบุ๊ค',
-  fbSub: (name: string) => `กลุ่ม ${name}`,
+  fb: 'Facebook Group',
+  fbSub: 'พูดคุยเกมนี้',
   sndOn: '🔊 เสียงเปิด',
   sndOff: '🔇 เสียงปิด',
   sndTap: '🔈 แตะเพื่อเปิดเสียง',
   terms: 'ข้อตกลงการใช้งาน',
 } as const;
 
-const FB_ICON = '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#fff"/><path fill="#1877f2" d="M25 23.2l.8-5.2h-5v-3.4c0-1.4.7-2.8 2.9-2.8h2.3V7.4s-2.1-.4-4-.4c-4.1 0-6.8 2.5-6.8 7V18h-4.6v5.2h4.6V36h5.6V23.2z"/></svg>';
 
 type Kid = Node | string | null | undefined | false;
 function el(tag: string, attrs: Record<string, unknown> = {}, ...kids: Kid[]): HTMLElement {
@@ -107,7 +107,7 @@ export function showTitle(o: { online: boolean; skip?: boolean; facebook?: strin
   const acct = o.online ? el('button.tt-acct', { disabled: '', onclick: () => leave(true) }, TITLE_TH.account) as HTMLButtonElement : null;
   const fb = o.facebook ?? COMMUNITY.facebook;
   const fbBtn = fb ? el('a.tt-fb', { href: fb, target: '_blank', rel: 'noopener noreferrer' }, el('span', { html: FB_ICON, style: 'display:flex' }),
-      el('span', {}, el('b', {}, TITLE_TH.fb), el('span', {}, TITLE_TH.fbSub(COMMUNITY.facebookName)))) : null;
+      el('span', {}, el('b', {}, TITLE_TH.fb), el('span', {}, TITLE_TH.fbSub))) : null;
   if (fbBtn) root.append(fbBtn);
   root.append(
     el('div.tt-panel', {},

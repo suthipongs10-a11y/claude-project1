@@ -6,6 +6,7 @@ import './net.css';
 import { getAuthority } from './index';
 import type { AuthStatus } from './authority';
 import { accountSection, onlineCount } from './account';
+import { COMMUNITY, FB_ICON } from '../community';
 
 export interface ModalHost {
   openModal(build: () => HTMLElement, closable?: boolean): void;
@@ -71,6 +72,10 @@ export function accountPanel(host: ModalHost, rerender: () => void): HTMLElement
   if (!a) return null;
   return el('div.net-dlg', {},
     accountSection(host, rerender, { redeem: true }),
+    COMMUNITY.facebook ? el('div.net-sec', {},
+      el('h3', {}, 'ชุมชนผู้เล่น'),
+      el('a.net-fb', { href: COMMUNITY.facebook, target: '_blank', rel: 'noopener noreferrer' },
+        el('span', { innerHTML: FB_ICON }), el('span', {}, el('b', {}, 'Facebook Group'), el('span', {}, 'พูดคุยเกมนี้')))) : null,
     el('div.net-sec', {},
       el('h3', {}, 'ย้ายเครื่อง: สร้างรหัส'),
       el('p.dim', {}, 'ใส่รหัสนี้ในเครื่องใหม่ (แตะรูปโปรไฟล์บนแถบบน → ใส่รหัสย้ายเครื่อง) ใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง อย่าบอกใคร'),

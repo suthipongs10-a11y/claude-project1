@@ -44,3 +44,8 @@
   box-shadow: 0 4px 18px #000a; }
 .net-link[hidden] { display: none; }
 .net-link button { min-height: 30px; padding: 2px 12px; font: inherit; font-size: 13px; color: #1a1205; background: var(--gold, #f0c860); border: 0; border-radius: 999px; cursor: pointer; }
+.net-fb { display: inline-flex; align-items: center; gap: 9px; padding: 7px 14px 7px 9px; border-radius: 10px; background: #1877f2; color: #fff; text-decoration: none; }
+.net-fb svg { width: 28px; height: 28px; display: block; }
+.net-fb b { display: block; font-size: 14px; }
+.net-fb span span { display: block; font-size: 11px; opacity: .9; }
+.net-fb:hover { filter: brightness(1.1); }
