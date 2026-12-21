@@ -1196,6 +1196,8 @@ health ต้องตอบ "version":"<เลขรุ่น>"
 
 ตรวจแล้ว: build ทดสอบ + เซิร์ฟเวอร์ในเครื่อง โหมดไทยหน้าแรกและป้อมเหมือนเดิม • โหมด en กับพจนานุกรมทดลอง 12 คำ: หน้าแรกและแท็บที่มีคำแปลขึ้นอังกฤษ ที่ไม่มียังเป็นไทย ไม่มี page error • game 1051 ผ่าน + 1 ข้าม (แก้ `tests/onlineRouting.test.ts` ให้อ่าน `boot.ts`)
 
+สถานะ Forge (21 ธ.ค. ค่ำ): เจ้าของสั่ง "ใช้ Forge ครับ แพงก็ไม่เป็นไร" • จัด 87 ชุดเป็น 12 ใบสั่ง (`game/i18n/forge-jobs.json` = แผน, `game/i18n/jobs/job00..job11.json` = `items` ที่พร้อมวางในใบสั่ง, `system` = `game/i18n/translate-instructions.txt`, model sonnet, max_tokens 12000, ไม่ใช้ `save_to_repo`) • **ส่งใบแรกแล้ว Forge ปฏิเสธ: "repo is not in the owner's allowed list (PWA settings)"** สำหรับ `suthipongs10-a11y/claude-project1` — ยังไม่มีใบสั่งใดถูกเสนอ ยังไม่มีข้อความเกมถูกส่งออก • รอเจ้าของเพิ่ม repo นี้ในหน้าตั้งค่าของแอป Forge แล้วจึงส่ง 12 ใบใหม่
+
 งานที่เหลือ ตามลำดับ:
 1. แปล 87 ชุด → รวมเป็น `game/src/i18n/en.json` (ตรวจ: ครบทุก index, placeholder ครบชุดเดิม, จำนวนส่วนของข้อความที่คั่นด้วย `|` เท่าเดิม)
 2. ปุ่มเปลี่ยนภาษาที่หน้าแรก (และในเกม) เรียก `setLang`
