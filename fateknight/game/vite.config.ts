@@ -1,6 +1,8 @@
 import { defineConfig, loadEnv } from 'vite';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { scan, THAI } from './tools/i18nScan.mjs';
 
 // content hash of every sprite sheet: the game asks for `sheet.webp?v=<hash>`, so a phone that cached an
 // older sheet (fewer animation rows) under the same name fetches the new one instead of crashing on it
@@ -29,6 +31,37 @@ const cssArtVer = {
   },
 };
 
+/**
+ * Two languages (src/i18n.ts): wrap the Thai literals of presentation code in L(key, ...values).
+ * Not core, game (shared with the server: their text must be the same in every language), admin, or i18n itself.
+ */
+const SRC = path.resolve(import.meta.dirname, 'src');
+const i18nWrap = {
+  name: 'fk-i18n-wrap',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    const file = id.split('?')[0]!;
+    if (!file.endsWith('.ts') || !file.startsWith(SRC + path.sep) || !THAI.test(code)) return null;
+    const rel = path.relative(SRC, file).split(path.sep).join('/');
+    if (/^(core|game|admin|i18n)\//.test(rel) || rel === 'i18n.ts') return null;
+    const found = scan(code, file);
+    if (!found.length) return null;
+    // literals can sit inside the holes of a template literal: render a range with its own inner literals replaced
+    const render = (from: number, to: number): string => {
+      let out = '', at = from;
+      for (const f of found) {
+        if (f.start < at || f.end > to) continue;
+        out += code.slice(at, f.start) + `__L(${[JSON.stringify(f.key), ...f.exprs.map((e: { start: number; end: number }) => render(e.start, e.end))].join(', ')})`;
+        at = f.end;
+      }
+      return out + code.slice(at, to);
+    };
+    let up = path.relative(path.dirname(file), path.join(SRC, 'i18n')).split(path.sep).join('/');
+    if (!up.startsWith('.')) up = './' + up;
+    return { code: `import { L as __L } from ${JSON.stringify(up)};\n` + render(0, code.length), map: null };
+  },
+};
+
 // __TESTER__ (docs/TESTER_TH.md): the tester shortcuts (?gift= links, ?mode=iso, ?sky=, ?safe=, __app.debugSummon /
 // tourneyWarp / debugSky). On in `vite dev` and under vitest (both run as 'serve'), and in a build only with
 // VITE_TESTER=1 (`VITE_TESTER=1 npx vite build`). Off, the code behind it is dropped from the bundle.
@@ -38,7 +71,7 @@ export default defineConfig(({ command, mode }) => {
   return {
     base: './',
     define: { __SHEET_VER__: JSON.stringify(sheetVer), __ART_VER__: JSON.stringify(artVer), __TESTER__: JSON.stringify(tester) },
-    plugins: [cssArtVer],
+    plugins: [i18nWrap, cssArtVer],
     // admin.html: the owner's admin panel, its own small page (src/admin/main.ts)
     build: { outDir: 'dist', assetsInlineLimit: 0, chunkSizeWarningLimit: 4000, rollupOptions: { input: { index: 'index.html', admin: 'admin.html' } } },
     test: { include: ['tests/**/*.test.ts'] },

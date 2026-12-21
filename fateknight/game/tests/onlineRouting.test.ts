@@ -12,7 +12,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 const UI = new URL('../src/ui/', import.meta.url);
 const files = (readdirSync(UI) as string[]).filter(f => f.endsWith('.ts') && f !== 'tester.ts');
 const src = (f: string): string => readFileSync(new URL(f, UI), 'utf8');
-const mainRaw: string = readFileSync(new URL('../main.ts', UI), 'utf8');
+const mainRaw: string = readFileSync(new URL('../boot.ts', UI), 'utf8');
 
 /** the profile-changing functions the screens call (each has a server command) */
 const MUTATORS = [
