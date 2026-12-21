@@ -12,6 +12,7 @@
 import './title.css';
 import { ver } from '../artVer';
 import { audio } from '../audio/sfx';
+import { TitleFx, TITLE_ART } from './titleFx';
 
 /** community links: an empty link = no button. The owner's Facebook group goes here. */
 export const COMMUNITY = { facebook: '', facebookName: 'FATEKNIGHT Official' };
@@ -61,8 +62,24 @@ export function showTitle(o: { online: boolean; skip?: boolean; facebook?: strin
   let done!: (v: { openAccount: boolean }) => void;
   const entered = new Promise<{ openAccount: boolean }>(r => { done = r; });
   const root = el('div.fk-title');
-  const art = () => { root.style.backgroundImage = `url("${ver(innerHeight > innerWidth ? './assets/title/title_tall.webp' : './assets/title/title_wide.webp')}")`; };
+  // the picture and its sky effects sit in one layer that drifts slowly toward the Tower (title.css tt-push)
+  const pic = el('div.tt-art');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fx = still ? null : new TitleFx();
+  const scene = el('div.tt-scene', {}, pic, fx?.canvas);
+  if (still) scene.classList.add('still');
+  root.append(scene);
+  const art = () => {
+    const tall = innerHeight > innerWidth, a = tall ? TITLE_ART.tall : TITLE_ART.wide;
+    pic.style.backgroundImage = `url("${ver(tall ? './assets/title/title_tall.webp' : './assets/title/title_wide.webp')}")`;
+    pic.style.backgroundPosition = `${a.px * 100}% ${a.py * 100}%`;
+    const s = Math.max(innerWidth / a.w, innerHeight / a.h);
+    scene.style.transformOrigin = `${(innerWidth - a.w * s) * a.px + a.focus[0] * a.w * s}px ${(innerHeight - a.h * s) * a.py + a.focus[1] * a.h * s}px`;
+    fx?.layout(a, innerWidth, innerHeight);
+  };
   art();
+  fx?.start();
+  if (__TESTER__) (window as unknown as { __titleFx: unknown }).__titleFx = fx; // test builds: lets a script catch a strike
   addEventListener('resize', art);
   // sound: browsers keep a page silent until the first tap or key, so the button says so and any tap starts the theme
   let wasWaiting = false;
@@ -79,6 +96,7 @@ export function showTitle(o: { online: boolean; skip?: boolean; facebook?: strin
   root.append(snd);
   const leave = (openAccount: boolean) => {
     clearInterval(sndTimer);
+    setTimeout(() => fx?.stop(), 500);
     removeEventListener('resize', art);
     audio.titleMusic(false);
     root.classList.add('out');

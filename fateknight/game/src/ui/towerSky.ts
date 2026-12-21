@@ -373,8 +373,8 @@ const BULB_COLS = ['#ff4848', '#ffd24a', '#56ff86', '#fff0c8', '#5aaeff'];
 
 // ------------------------------------------------------------------ birds
 type BirdKind = 'crow' | 'bat' | 'swift';
-interface Bird { x: number; y: number; vx: number; vy: number; s: number; ph: number; rate: number; kind: BirdKind; back: boolean; bob: number }
-function drawBird(x: CanvasRenderingContext2D, b: Bird, col: string) {
+export interface Bird { x: number; y: number; vx: number; vy: number; s: number; ph: number; rate: number; kind: BirdKind; back: boolean; bob: number }
+export function drawBird(x: CanvasRenderingContext2D, b: Bird, col: string) {
   const L = 16 * b.s; // half wingspan, image px
   const f = Math.sin(b.ph);
   const dir = b.vx >= 0 ? 1 : -1;

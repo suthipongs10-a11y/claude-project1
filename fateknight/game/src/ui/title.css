@@ -1,9 +1,14 @@
 /* หน้าแรก (ui/titleScreen.ts): the key art full-bleed, the entry panel at the bottom centre, the community button top right.
    Below the online gate (net.css .net-gate, z-index 20000) so a blocking notice shows over the art. */
-.fk-title { position: fixed; inset: 0; z-index: 15000; background: #070b18 center 30% / cover no-repeat; display: flex; flex-direction: column;
+.fk-title { position: fixed; inset: 0; z-index: 15000; background: #070b18; overflow: hidden; display: flex; flex-direction: column;
   align-items: center; justify-content: flex-end; box-sizing: border-box; padding: 16px 16px max(18px, env(safe-area-inset-bottom));
   font-family: var(--fk-font, sans-serif); color: #ece6d6; transition: opacity .45s ease; }
 .fk-title::after { content: ''; position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, #05070fe6, #05070f00); pointer-events: none; }
+.fk-title .tt-scene { position: absolute; inset: 0; animation: tt-push 40s ease-in-out infinite alternate; will-change: transform; }
+.fk-title .tt-scene.still { animation: none; }
+.fk-title .tt-art { position: absolute; inset: 0; background: center / cover no-repeat; }
+.fk-title .tt-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@keyframes tt-push { from { transform: scale(1); } to { transform: scale(1.12); } }
 .fk-title.out { opacity: 0; pointer-events: none; }
 .fk-title .tt-panel { position: relative; z-index: 1; width: min(380px, 100%); box-sizing: border-box; padding: 14px 16px 12px; text-align: center;
   background: #0b1122d9; border: 1px solid #c9a24a88; border-radius: 12px; box-shadow: 0 10px 40px #000a, inset 0 0 0 1px #ffffff0d; backdrop-filter: blur(3px); }
@@ -30,7 +35,6 @@
 .fk-title .tt-snd.wait { color: #1c1204; background: linear-gradient(#ffe08a, #e2a83a); border-color: #7a5512; font-weight: 700; animation: tt-pulse 1.4s ease-in-out infinite; }
 @keyframes tt-pulse { 50% { box-shadow: 0 0 0 6px #e2a83a44, 0 4px 16px #0008; } }
 @media (orientation: portrait) {
-  .fk-title { background-position: center top; }
   .fk-title .tt-rot { display: block; }
 }
 /* phones held sideways: little height, so the two buttons share a row */
