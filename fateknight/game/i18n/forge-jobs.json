@@ -11,6 +11,10 @@
   "job02": {
    "forge": "j20261221-ab6f5fd518",
    "state": "merged"
+  },
+  "job03": {
+   "forge": "j20261221-df760bfc13",
+   "state": "proposed, waiting for approval"
   }
  },
  "job00": [
