@@ -411,7 +411,7 @@ export class App {
         .map(x => ({ slot: x.slot, sprite: CLASSES[knight(this.p, x.u!)!.classId].sprite }));
       this.switchScene('hub', { party });
     }
-    audio.music('hub');
+    audio.music(this.tab === 'summon' && !this.p.run ? 'summon' : 'hub');
     this.root.classList.remove('hidden');
     this.render();
     queueMicrotask(() => maybeAutoLogin(this)); // รางวัลล็อกอินรายวัน: once per game day while a claim waits

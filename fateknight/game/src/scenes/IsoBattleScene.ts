@@ -355,7 +355,7 @@ export class IsoBattleScene extends Phaser.Scene {
     this.carry = { acc: 0 };
     this.setSpeed(IsoBattleScene.speedPref);
     this.paused = false;
-    audio.music('battle');
+    audio.music(this.init0.colo || this.st.units.some(u => u.boss && u.side !== 'p') ? 'boss' : 'battle');
     for (const u of this.st.units) if (u.alive) this.view(u);
     this.banner(this.init0.title, this.init0.sub, '#f6dc94');
     if (this.init0.colo) this.banner(this.init0.colo.bossName, 'บอสสุดโหดถูกปล่อยลงสนาม — ทั้งสิบรวมกันสู้!', '#ff9a8a');
@@ -407,7 +407,7 @@ export class IsoBattleScene extends Phaser.Scene {
       if ((this.st.phase as string) === 'done') {
         this.fighting = false;
         const win = this.st.result === 'win';
-        audio.play(win ? 'win' : 'loss', 0.3);
+        audio.result(win);
         const f = this.st.field;
         if (this.esc) { this.questResult(); this.time.delayedCall(3400, () => this.leave()); return; }
         if (this.gw) this.gwBanner();

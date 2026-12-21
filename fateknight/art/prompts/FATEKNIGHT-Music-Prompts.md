@@ -78,7 +78,7 @@ lyrics, no spoken voice. Loops seamlessly.
 
 Style tags: `symphonic metal, dark power metal, boss battle, pipe organ, epic choir, seven-string riffs, blast beats, neoclassical lead guitar, gothic, apocalyptic, instrumental, 180 bpm, C minor`
 
-## 5. เพลงเสริม (ยังไม่มีช่องในเกม ทำเก็บไว้ได้ ถ้าต้องการให้ต่อเข้าเกมต้องสั่งเพิ่ม)
+## 5. เพลงเสริม (ต่อเข้าเกมแล้ว 21 ธ.ค.: `summon.mp3` หน้าอัญเชิญ, `victory.mp3` / `defeat.mp3` เล่นครั้งเดียวตอนจบศึก ไม่เกิน 35 วินาที)
 
 **ชนะ (`victory.mp3`, 8–12 วินาที ไม่วน)**
 ```

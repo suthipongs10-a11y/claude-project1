@@ -229,7 +229,7 @@ export class SummonScene extends Phaser.Scene {
     this.setRate(1);
     this.cameras.main.setBounds(0, 0, W, H);
     this.view(2, W / 2, H / 2);
-    audio.music('hub');
+    audio.music('summon');
 
     const L = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.layer.add(o); return o; };
     const glow = (key: string, x: number, y: number, tint: number, sx: number, sy = sx, depth: number = D.light) =>
@@ -1366,7 +1366,7 @@ export class SummonScene extends Phaser.Scene {
       this.tweens.add({ targets: st.spr, alpha: 1, duration: 600 });
       this.tweens.add({ targets: st.glow, alpha: 0.7, duration: 600 });
     }
-    audio.music('hub');
+    audio.music('summon');
   }
 
   private cleanup() {

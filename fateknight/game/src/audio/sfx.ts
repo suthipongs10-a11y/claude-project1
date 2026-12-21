@@ -10,7 +10,11 @@ export type Sfx =
   | 'sm_gather' | 'sm_absorb' | 'sm_charge' | 'sm_rune' | 'sm_pillar' | 'sm_wind' | 'sm_thunder' | 'sm_spot' | 'sm_fall'
   | 'sm_land' | 'sm_appear' | 'sm_rise' | 'sm_glint' | 'sm_reveal' | 'sm_flip' | 'sm_spirit';
 
-export type MusicMode = 'title' | 'hub' | 'battle' | 'boss' | 'off';
+export type MusicMode = 'title' | 'hub' | 'summon' | 'battle' | 'boss' | 'victory' | 'defeat' | 'off';
+/** the end-of-battle pieces: played once, never looped, and they have no synthesised stand-in (the win / loss sting is) */
+const ONCE: ReadonlySet<MusicMode> = new Set<MusicMode>(['victory', 'defeat']);
+/** how long an end-of-battle piece may run over the next screen before the screen's own music takes over */
+const ONCE_MAX_MS = 35000;
 
 // the build's map of public files -> content hash (vite.config.ts; the same map artVer.ts uses, read here directly so
 // this file keeps having no imports). Empty in dev and tests: then a file is simply tried.
@@ -41,6 +45,9 @@ class AudioEngine {
   /** the title screen holds its theme: what the game asks for meanwhile is kept in `after` (titleMusic) */
   private held = false;
   private after: MusicMode = 'off';
+  /** an end-of-battle piece is playing: the calm screen music asked for meanwhile, started when the piece is over */
+  private queued?: MusicMode;
+  private onceTimer?: number;
   private step = 0;
   prefs: Prefs = { sfx: 0.7, music: 0.4, muted: false };
   /** recorded sounds (public/assets/sfx, see CREDITS.md), decoded once; a sound with no recording (or before it is loaded) is synthesised */
@@ -464,7 +471,43 @@ class AudioEngine {
    */
   music(mode: MusicMode) {
     if (this.held) { this.after = mode; return; }
+    // the victory / defeat piece keeps playing over the screen the player lands on; anything else cuts it
+    if (this.onceTimer !== undefined && (mode === 'hub' || mode === 'summon')) { this.queued = mode; this.wanted = mode; return; }
+    this.endOnce();
     this.playMusic(mode);
+  }
+
+  /**
+   * A battle is over. With a recording (assets/music/victory.mp3 / defeat.mp3) that piece plays once, for at most
+   * ONCE_MAX_MS, then the music of the screen the player is on by then; without one, the synthesised sting as before.
+   */
+  result(win: boolean) {
+    const mode: MusicMode = win ? 'victory' : 'defeat';
+    if (this.held || this.prefs.muted || !this.track(mode)) { this.play(win ? 'win' : 'loss', 0.3); return; }
+    this.endOnce();
+    this.playMusic(mode);
+    const a = this.playing;
+    if (!a) return;
+    this.queued = 'off';
+    const over = () => {
+      if (this.playing !== a || this.onceTimer === undefined) return;
+      const next = this.queued ?? 'off';
+      this.endOnce();
+      // a short fade when the piece is cut rather than finished
+      const v0 = a.volume; let k = 0;
+      const fade = window.setInterval(() => {
+        k++;
+        if (this.playing !== a || k >= 12 || a.ended) { clearInterval(fade); if (this.playing === a) this.playMusic(next); return; }
+        a.volume = v0 * (1 - k / 12);
+      }, 100);
+    };
+    a.addEventListener('ended', over, { once: true });
+    this.onceTimer = window.setTimeout(over, ONCE_MAX_MS);
+  }
+
+  private endOnce() {
+    if (this.onceTimer !== undefined) clearTimeout(this.onceTimer);
+    this.onceTimer = undefined; this.queued = undefined;
   }
 
   /** หน้าแรก: hold the title theme until the player enters, then play what the game asked for meanwhile */
@@ -483,7 +526,7 @@ class AudioEngine {
     const path = `./assets/music/${mode}.mp3`;
     if (hasArt(path) === false) { this.tracks.set(mode, null); return null; }
     const a = new Audio();
-    a.loop = true; a.preload = 'auto';
+    a.loop = !ONCE.has(mode); a.preload = ONCE.has(mode) ? 'none' : 'auto';
     a.addEventListener('error', () => {
       this.tracks.set(mode, null);
       if (this.playing === a) { this.playing = undefined; if (this.mode === mode) { this.mode = 'off'; this.playMusic(this.wanted); } }
@@ -497,6 +540,7 @@ class AudioEngine {
     this.wanted = mode;
     if (mode === this.mode) return;
     const file = this.track(mode);
+    if (!file && ONCE.has(mode)) mode = 'off'; // no recording of an end-of-battle piece: silence, the sting plays instead
     if (!file && mode !== 'off' && !this.ctx) {
       // the synth needs the audio context (first gesture): init() comes back here. A recording that plays stops now.
       this.playing?.pause(); this.playing = undefined; this.mode = 'off';
@@ -516,7 +560,7 @@ class AudioEngine {
       return;
     }
     if (!this.ctx) return;
-    const synth = mode === 'title' ? 'hub' : mode;
+    const synth = mode === 'title' || mode === 'summon' ? 'hub' : mode;
     const bpm = synth === 'hub' ? 72 : synth === 'battle' ? 112 : 124;
     const spb = 60 / bpm / 2; // eighth notes
     let next = this.ctx.currentTime + 0.1;

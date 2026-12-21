@@ -390,7 +390,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.panelT <= 0) { this.panelT = 400; this.game.events.emit('battle-persist'); }
       if ((this.st.phase as string) === 'done') {
         this.fighting = false;
-        audio.play(this.st.result === 'win' ? 'win' : 'loss', 0.3);
+        audio.result(this.st.result === 'win');
         if (this.st.result === 'win') this.time.delayedCall(250, () => this.sayAny('p', 'win', 1));
         this.time.delayedCall(380, () => this.celebrate(this.st.result === 'win' ? 'p' : 'e'));
         // a PvP time-out: how it was settled stays on screen a moment (HP shares, the damage tiebreak)
