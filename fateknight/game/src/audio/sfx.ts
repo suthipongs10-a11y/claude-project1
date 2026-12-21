@@ -10,7 +10,16 @@ export type Sfx =
   | 'sm_gather' | 'sm_absorb' | 'sm_charge' | 'sm_rune' | 'sm_pillar' | 'sm_wind' | 'sm_thunder' | 'sm_spot' | 'sm_fall'
   | 'sm_land' | 'sm_appear' | 'sm_rise' | 'sm_glint' | 'sm_reveal' | 'sm_flip' | 'sm_spirit';
 
-export type MusicMode = 'hub' | 'battle' | 'boss' | 'off';
+export type MusicMode = 'title' | 'hub' | 'battle' | 'boss' | 'off';
+
+// the build's map of public files -> content hash (vite.config.ts; the same map artVer.ts uses, read here directly so
+// this file keeps having no imports). Empty in dev and tests: then a file is simply tried.
+declare const __ART_VER__: Record<string, string>;
+const ART: Record<string, string> = typeof __ART_VER__ !== 'undefined' ? __ART_VER__ : {};
+const artKey = (u: string) => u.replace(/^(?:\.?\/)+/, '');
+/** is `path` a file of this build: true / false, undefined when the build has no map (dev) */
+const hasArt = (path: string): boolean | undefined => (Object.keys(ART).length ? artKey(path) in ART : undefined);
+const ver = (path: string) => (ART[artKey(path)] ? `${path}?v=${ART[artKey(path)]}` : path);
 
 const PREF_KEY = 'fk_audio';
 interface Prefs { sfx: number; music: number; muted: boolean }
@@ -26,6 +35,12 @@ class AudioEngine {
   private mode: MusicMode = 'off';
   private wanted: MusicMode = 'off';
   private musicTimer?: number;
+  /** recorded music (public/assets/music/<mode>.mp3): the element once asked for, null when the file is missing or broken */
+  private tracks = new Map<MusicMode, HTMLAudioElement | null>();
+  private playing?: HTMLAudioElement;
+  /** the title screen holds its theme: what the game asks for meanwhile is kept in `after` (titleMusic) */
+  private held = false;
+  private after: MusicMode = 'off';
   private step = 0;
   prefs: Prefs = { sfx: 0.7, music: 0.4, muted: false };
   /** recorded sounds (public/assets/sfx, see CREDITS.md), decoded once; a sound with no recording (or before it is loaded) is synthesised */
@@ -33,7 +48,7 @@ class AudioEngine {
 
   constructor() {
     try { Object.assign(this.prefs, JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}')); } catch { /* defaults */ }
-    const unlock = () => { this.init(); this.ctx?.resume(); if (this.ctx?.state !== 'suspended') { removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); } };
+    const unlock = () => { this.init(); this.ctx?.resume(); if (this.playing?.paused) void this.playing.play().catch(() => { /* still blocked */ }); if (this.ctx?.state !== 'suspended') { removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); } };
     addEventListener('pointerdown', unlock);
     addEventListener('keydown', unlock);
   }
@@ -66,7 +81,7 @@ class AudioEngine {
     this.verb.connect(wet).connect(this.master);
     this.applyPrefs();
     this.loadRecordings();
-    if (this.wanted !== 'off') this.music(this.wanted);
+    if (this.wanted !== 'off') this.playMusic(this.wanted);
   }
 
   private loadRecordings() {
@@ -107,9 +122,15 @@ class AudioEngine {
     this.musicBus!.gain.setTargetAtTime(this.prefs.music * 0.5, t, 0.2);
   }
 
+  /** a recorded track is a plain media element (it may start before the audio context exists): its own volume */
+  private trackVol() {
+    if (this.playing) this.playing.volume = this.prefs.muted ? 0 : Math.max(0, Math.min(1, this.prefs.music * 0.9));
+  }
+
   setPrefs(p: Partial<Prefs>) {
     Object.assign(this.prefs, p);
     localStorage.setItem(PREF_KEY, JSON.stringify(this.prefs));
+    this.trackVol();
     this.applyPrefs();
   }
 
@@ -436,21 +457,73 @@ class AudioEngine {
   }
 
   // ------------------------------------------------------------------ music
-  /** procedural loop: drone + minor arpeggio; battle/boss add a pulse and drums */
+  /**
+   * The music of a screen. A recording at assets/music/<mode>.mp3 plays when the build has one (looped); a mode with
+   * no recording, or one that fails to load, falls back to the procedural loop (drone + minor arpeggio; battle/boss
+   * add a pulse and drums; the title uses the hub loop). Presentation only.
+   */
   music(mode: MusicMode) {
+    if (this.held) { this.after = mode; return; }
+    this.playMusic(mode);
+  }
+
+  /** หน้าแรก: hold the title theme until the player enters, then play what the game asked for meanwhile */
+  titleMusic(on: boolean) {
+    if (on) { this.held = false; this.after = this.wanted === 'title' ? 'off' : this.wanted; this.playMusic('title'); this.held = true; return; }
+    if (!this.held) return;
+    this.held = false;
+    this.playMusic(this.after);
+  }
+
+  /** the recording of `mode`: the element, null = none (use the synth). Asked for once. */
+  private track(mode: MusicMode): HTMLAudioElement | null {
+    if (mode === 'off' || typeof Audio === 'undefined') return null;
+    const have = this.tracks.get(mode);
+    if (have !== undefined) return have;
+    const path = `./assets/music/${mode}.mp3`;
+    if (hasArt(path) === false) { this.tracks.set(mode, null); return null; }
+    const a = new Audio();
+    a.loop = true; a.preload = 'auto';
+    a.addEventListener('error', () => {
+      this.tracks.set(mode, null);
+      if (this.playing === a) { this.playing = undefined; if (this.mode === mode) { this.mode = 'off'; this.playMusic(this.wanted); } }
+    });
+    a.src = ver(path);
+    this.tracks.set(mode, a);
+    return a;
+  }
+
+  private playMusic(mode: MusicMode) {
     this.wanted = mode;
-    if (!this.ctx || mode === this.mode) return;
+    if (mode === this.mode) return;
+    const file = this.track(mode);
+    if (!file && mode !== 'off' && !this.ctx) {
+      // the synth needs the audio context (first gesture): init() comes back here. A recording that plays stops now.
+      this.playing?.pause(); this.playing = undefined; this.mode = 'off';
+      return;
+    }
     this.mode = mode;
     if (this.musicTimer) clearInterval(this.musicTimer);
     this.musicTimer = undefined;
+    if (this.playing && this.playing !== file) this.playing.pause();
+    this.playing = undefined;
     if (mode === 'off') return;
-    const bpm = mode === 'hub' ? 72 : mode === 'battle' ? 112 : 124;
+    if (file) {
+      this.playing = file;
+      this.trackVol();
+      try { file.currentTime = 0; } catch { /* not loaded yet */ }
+      void file.play().catch(() => { /* no gesture yet: the unlock handler starts it */ });
+      return;
+    }
+    if (!this.ctx) return;
+    const synth = mode === 'title' ? 'hub' : mode;
+    const bpm = synth === 'hub' ? 72 : synth === 'battle' ? 112 : 124;
     const spb = 60 / bpm / 2; // eighth notes
     let next = this.ctx.currentTime + 0.1;
     this.step = 0;
     const tick = () => {
       const ctx = this.ctx!;
-      while (next < ctx.currentTime + 0.4) { this.musicStep(mode, next, spb); next += spb; this.step++; }
+      while (next < ctx.currentTime + 0.4) { this.musicStep(synth, next, spb); next += spb; this.step++; }
     };
     tick();
     this.musicTimer = window.setInterval(tick, 150);

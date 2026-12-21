@@ -1,0 +1,44 @@
+/* หน้าแรก (ui/titleScreen.ts): the key art full-bleed, the entry panel at the bottom centre, the community button top right.
+   Below the online gate (net.css .net-gate, z-index 20000) so a blocking notice shows over the art. */
+.fk-title { position: fixed; inset: 0; z-index: 15000; background: #070b18 center 30% / cover no-repeat; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end; box-sizing: border-box; padding: 16px 16px max(18px, env(safe-area-inset-bottom));
+  font-family: var(--fk-font, sans-serif); color: #ece6d6; transition: opacity .45s ease; }
+.fk-title::after { content: ''; position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, #05070fe6, #05070f00); pointer-events: none; }
+.fk-title.out { opacity: 0; pointer-events: none; }
+.fk-title .tt-panel { position: relative; z-index: 1; width: min(380px, 100%); box-sizing: border-box; padding: 14px 16px 12px; text-align: center;
+  background: #0b1122d9; border: 1px solid #c9a24a88; border-radius: 12px; box-shadow: 0 10px 40px #000a, inset 0 0 0 1px #ffffff0d; backdrop-filter: blur(3px); }
+.fk-title .tt-sub { font-size: 12px; letter-spacing: .04em; color: #a9b0c4; margin-bottom: 10px; }
+.fk-title .tt-btns { display: flex; flex-direction: column; gap: 9px; }
+.fk-title button, .fk-title a.tt-fb { font: inherit; cursor: pointer; }
+.fk-title .tt-play { min-height: 52px; font-size: 19px; font-weight: 700; letter-spacing: .06em; color: #1c1204; border: 1px solid #7a5512; border-radius: 9px;
+  background: linear-gradient(#ffe08a, #e2a83a 55%, #b9791c); box-shadow: 0 0 0 1px #fff3 inset, 0 4px 18px #e2a83a55; text-shadow: 0 1px 0 #fff6; }
+.fk-title .tt-play:disabled { filter: grayscale(.7) brightness(.75); cursor: default; box-shadow: none; }
+.fk-title .tt-play:not(:disabled):hover { filter: brightness(1.08); }
+.fk-title .tt-acct { min-height: 42px; font-size: 14px; color: #ece6d6; background: #18223fcc; border: 1px solid #5d6a94; border-radius: 9px; }
+.fk-title .tt-acct:disabled { opacity: .5; cursor: default; }
+.fk-title .tt-foot { margin-top: 9px; font-size: 11px; color: #8d94a8; }
+.fk-title .tt-foot a { color: #b9c0d6; }
+.fk-title .tt-rot { display: none; margin-top: 6px; font-size: 12px; color: #d8c690; }
+.fk-title a.tt-fb { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 9px;
+  padding: 8px 14px 8px 10px; color: #fff; text-decoration: none; background: #1877f2; border: 1px solid #8ab8ff; border-radius: 10px; box-shadow: 0 4px 16px #0008; line-height: 1.15; }
+.fk-title a.tt-fb svg { width: 30px; height: 30px; flex: none; }
+.fk-title a.tt-fb b { display: block; font-size: 15px; }
+.fk-title a.tt-fb span { display: block; font-size: 11px; opacity: .9; }
+.fk-title a.tt-fb:hover { filter: brightness(1.1); }
+@media (orientation: portrait) {
+  .fk-title { background-position: center top; }
+  .fk-title .tt-rot { display: block; }
+}
+/* phones held sideways: little height, so the two buttons share a row */
+@media (orientation: landscape) and (max-height: 480px) {
+  .fk-title { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .fk-title .tt-panel { width: min(520px, 100%); padding: 8px 12px; }
+  .fk-title .tt-sub { display: none; }
+  .fk-title .tt-btns { flex-direction: row; }
+  .fk-title .tt-play { flex: 1.4; min-height: 44px; font-size: 17px; }
+  .fk-title .tt-acct { flex: 1; min-height: 44px; font-size: 13px; }
+  .fk-title .tt-foot { margin-top: 5px; }
+  .fk-title a.tt-fb { padding: 5px 10px 5px 7px; }
+  .fk-title a.tt-fb svg { width: 24px; height: 24px; }
+  .fk-title a.tt-fb b { font-size: 13px; }
+}
