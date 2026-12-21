@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const batches = JSON.parse(readFileSync(join(root, 'i18n/forge-batch1.json'), 'utf8'));
-const THAI = /[\u0E00-\u0E7F]/;
+const THAI = /[\u0E00-\u0E3E\u0E40-\u0E7F]/; // the baht sign (U+0E3F) is a currency symbol, not Thai text
 const holes = s => [...s.matchAll(/\{(\d+)\}/g)].map(m => m[1]).sort().join(',');
 const edge = s => [s.match(/^\s*/)[0], s.match(/\s*$/)[0]];
 
