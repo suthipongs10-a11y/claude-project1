@@ -88,7 +88,7 @@ nav button[aria-current=true]{color:var(--lamp);font-weight:600;box-shadow:inset
 #sheet{position:fixed;inset:0;z-index:20;display:none}#sheet.on{display:block}
 .sheetbg{position:absolute;inset:0;background:rgba(5,10,14,.62)}
 .sheetbox{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;max-height:78vh;overflow:auto;background:#0f1d26;border-top:2px solid var(--lamp);border-radius:8px 8px 0 0;padding:4px 16px 22px}
-.sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0f1d26;padding:8px 0 6px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:3;background:#0f1d26;padding:8px 0 6px}
 .sheethead h3{margin:0;font-size:15px;color:var(--lamp)}
 .sheetbox .x{background:none;border:1px solid var(--line);color:var(--dim);padding:4px 12px}
 .risk{font-size:13.5px;color:var(--paper);background:var(--panel);border-left:4px solid var(--moss);padding:6px 10px;margin:0}.risk.bad{border-left-color:var(--stamp)}
@@ -344,6 +344,15 @@ a.act{text-decoration:none;color:var(--paper)}a.act:hover{border-color:var(--lam
 .lbrow.me{border-color:var(--lamp);box-shadow:inset 4px 0 0 var(--lamp);background:#1d3442}.lbtag{color:var(--dim);font-style:normal;font-size:12px;font-family:var(--mono)}.lbnone{color:var(--dim);font-size:13.5px}
 .card.lbend{border-left:5px solid var(--lamp);margin-top:12px}.card.lbend p{margin:4px 0}.lbplus{font-family:var(--display);font-size:22px;color:#8a5a12}.lbplus small{display:block;font-family:var(--body,inherit);font-size:13px;color:#5d5340}.card.lbend .lbplus,.card.lbend .lbplus0{padding-right:120px;min-height:30px}.lbplus0{font-size:14px;color:#5d5340}.lbtot small{display:block;color:#5d5340;font-size:12.5px}.lbrk{font-size:14px}.card.lbend .btns{margin-top:8px}
 .lbclose{margin:10px 0 0;font-size:14px}.card .lbclose .lnk{color:#8a5a12;font-size:14px}
+/* ทบทวนคดี (game.js recapBody): แผ่นสี่ส่วน ปุ่มบนสุดของแท็บแฟ้ม การ์ดเรื่องที่ผ่านมา */
+.recap{display:grid;min-width:0}.recap section{min-width:0}.recap h3{color:var(--lamp);font-size:14px;margin:14px 0 6px}.recap section:first-child h3{margin-top:4px}
+.recap .card{margin-bottom:8px;overflow-wrap:anywhere}.rcgoal ol{margin:2px 0 8px;padding-left:22px}.rcgoal li{margin:2px 0}
+.rcday{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-bottom:6px;min-width:0}.rcday h4{margin:0 0 4px;font-size:13px;color:var(--lamp);font-weight:600}
+.rcday ul{margin:0;padding-left:18px;font-size:14px;line-height:1.5}.rcday li{margin:4px 0;overflow-wrap:anywhere}.rcday li.note{list-style:none;margin-left:-18px;color:var(--dim);font-size:13px}.rcday li.line{color:#bfe8d6}.rcday li.line b{color:#8fd19e}
+.rcday .got,.rcp .got{display:block;font-size:13px;color:var(--moss)}.rcday time{font-family:var(--mono);font-size:12px;color:var(--dim);margin-right:6px}.rcday .era{font-style:normal;font-size:11.5px;color:#e0bf86;border:1px solid #7a6440;border-radius:3px;padding:0 5px;margin-right:6px;white-space:nowrap}
+.rch{margin:10px 0 2px;font-size:13px;color:var(--dim);font-weight:600}.rcp{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13.5px;line-height:1.45;min-width:0}.rcp>div{min-width:0;overflow-wrap:anywhere}
+.rcp img{width:36px;height:36px;image-rendering:pixelated;border:1px solid var(--lamp);border-radius:3px;flex:none}.rcp b{display:block}.rcp span{display:block;color:var(--dim)}
+.recap p.rk{margin:4px 0;font-size:14px;overflow-wrap:anywhere}.rcsl{color:var(--lamp)}.dimt{color:var(--dim)}.btns.rcb{margin:2px 0 10px}.card.rcback{border-left:5px solid var(--moss)}.card.rcback p{margin:0 0 6px}
 </style>
 </head>
 <body>
