@@ -1,20 +1,20 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-d07f7e8896bc-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `6ec1efb9dc805141869dc3e8c4928b0661d3f47166ca2b1d2b3e861e0d7560cc`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `d07f7e8896bc`
+- `fateknight-05b04980b7d1-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `36977adccf961cce65229282bb63a6dcfaeb34751bcec03c9536106eb6a450e5`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `05b04980b7d1`
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-d07f7e8896bc-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/d07f7e8896bc/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-05b04980b7d1-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/05b04980b7d1/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"d07f7e8896bc"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"05b04980b7d1"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -74,6 +74,10 @@ journalctl -u fateknight -n 50 --no-pager
 ค่าเริ่มต้นที่สคริปต์ใช้ (แก้ด้วยตัวแปรแวดล้อมถ้าเครื่องต่างจากนี้): `FK_ROOT=/opt/fateknight` `FK_USER=fateknight` `FK_ENV=/etc/fateknight/env` `FK_SERVICE=fateknight.service` `FK_HEALTH=http://127.0.0.1:8100/api/v1/health` `FK_KEEP=3`
 
 สถานะการทดสอบ: ผ่านในเครื่องพัฒนาด้วยโฟลเดอร์จำลอง (ลงใหม่, อัปจากขั้น 7 ไป 8, ถอยกลับเมื่อ health ไม่ผ่าน, sha256 ผิด) ยังไม่เคยรันบนเครื่องจริง และยังไม่ได้ทดสอบกับ `sudo -u` กับ `systemctl` จริง
+
+## รุ่น 05b04980b7d1 — ปุ่มเปิด/ปิดเสียงที่หน้าแรก
+- = `d07f7e8896bc` + ปุ่มเสียงมุมซ้ายบนของหน้าแรก เฉพาะฝั่งหน้าเกม ไม่มี migration ใหม่ (25) sim id เท่าเดิม
+- ไฟล์ `d07f7e8896bc` ยังเก็บไว้ในโฟลเดอร์นี้จนกว่าเจ้าของยืนยันว่ารุ่นนี้ลงแล้ว • ไฟล์ `91dc4b4dc082` ลบแล้ว (เว็บมีหน้าแรกแล้ว แปลว่าลงรุ่นที่ใหม่กว่าไปแล้ว)
 
 ## รุ่น d07f7e8896bc — เพลงประกอบจริง 7 เพลง (แทนรุ่น `e8a152efbdd4`)
 - = `e8a152efbdd4` (หน้าแรกใหม่) + ไฟล์เพลง `public/assets/music/*.mp3` 7 ไฟล์ (ราว 22 MB) ไฟล์รุ่นจึงใหญ่ขึ้นเป็นราว 104 MB
