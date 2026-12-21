@@ -8,6 +8,7 @@
  *
  * Reads are a GET (net/shop.ts); order placing and claiming are commands through host.call.
  */
+import { lang } from '../i18n';
 import './shop.css';
 import { PRICES_FINAL, PRODUCTS, type Bundle, type Product } from '../core/shop';
 import { rarityStoneName } from '../game/rarityStones';
@@ -22,8 +23,8 @@ export const STATUS_TH: Record<OrderStatus, string> = {
 };
 const shop: { view?: ShopView; err: string; busy: boolean } = { err: '', busy: false };
 const isOpen = () => !!document.querySelector('.modal .shop');
-export const TERMS_URL = './legal/terms-th.html';
-export const REFUND_URL = './legal/refund-th.html';
+export const TERMS_URL = `./legal/terms-${lang}.html`;
+export const REFUND_URL = `./legal/refund-${lang}.html`;
 
 export function shopButton(host: HubHost): HTMLElement {
   return K.h('button.hub-topbtn.shop-btn', { title: 'ร้านค้า — บัตรรายเดือนและแพ็กเริ่มต้น', onclick: () => void openShop(host) },

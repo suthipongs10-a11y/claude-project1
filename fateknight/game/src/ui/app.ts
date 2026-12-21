@@ -4,6 +4,7 @@
  */
 import { activeSynergies, SYNERGIES } from '../core/synergy';
 import { audio } from '../audio/sfx';
+import { lang, setLang } from '../i18n';
 import Phaser from 'phaser';
 import './ui.css';
 import type { BattleState, Unit } from '../core/battle';
@@ -789,7 +790,8 @@ export class App {
     return h('div.audio', {},
       h('button.mute', { title: 'เปิด/ปิดเสียง (M ระหว่างต่อสู้)', onclick: () => { audio.setPrefs({ muted: !pr.muted }); this.render(); } }, pr.muted ? '🔇' : '🔊'),
       pr.muted ? null : slider('เอฟเฟกต์', 'sfx'),
-      pr.muted ? null : slider('เพลง', 'music'));
+      pr.muted ? null : slider('เพลง', 'music'),
+      h('button.mute.langbtn', { title: 'ภาษา / Language', onclick: () => setLang(lang === 'th' ? 'en' : 'th') }, lang === 'th' ? 'EN' : 'ไทย'));
   }
 
   // ------------------------------------------------------------------ cards

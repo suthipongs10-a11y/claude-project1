@@ -17,6 +17,7 @@ import { TitleFx, TITLE_ART } from './titleFx';
 /** community links: an empty link = no button. The owner's Facebook group goes here. */
 export { COMMUNITY } from '../community';
 import { COMMUNITY, FB_ICON } from '../community';
+import { lang, setLang } from '../i18n';
 
 export const TITLE_TH = {
   loading: 'กำลังโหลด…',
@@ -94,6 +95,8 @@ export function showTitle(o: { online: boolean; skip?: boolean; facebook?: strin
   };
   const sndTimer = window.setInterval(sndLabel, 300);
   root.append(snd);
+  // the other language's own name, so a player who cannot read the current one still finds it
+  root.append(el('button.tt-lang', { title: 'ภาษา / Language', onclick: () => setLang(lang === 'th' ? 'en' : 'th') }, lang === 'th' ? '🌐 English' : '🌐 ไทย'));
   const leave = (openAccount: boolean) => {
     clearInterval(sndTimer);
     setTimeout(() => fx?.stop(), 500);
@@ -114,7 +117,7 @@ export function showTitle(o: { online: boolean; skip?: boolean; facebook?: strin
       el('div.tt-sub', {}, TITLE_TH.sub),
       el('div.tt-btns', {}, play, acct),
       el('div.tt-rot', {}, TITLE_TH.rotate),
-      el('div.tt-foot', {}, el('a', { href: './legal/terms-th.html', target: '_blank', rel: 'noopener' }, TITLE_TH.terms))));
+      el('div.tt-foot', {}, el('a', { href: `./legal/terms-${lang}.html`, target: '_blank', rel: 'noopener' }, TITLE_TH.terms))));
   document.body.append(root);
   audio.titleMusic(true);
   sndLabel();
