@@ -1,0 +1,21 @@
+You are localizing the Thai web game "FATEKNIGHT: Tower of Soul" (dark-fantasy European knights, auto-battle roguelite, gacha summoning, guilds, arena) into natural, concise game English for an international audience.
+
+INPUT: lines of JSON {"i": index, "file": source file, "th": Thai source string}. The file name hints at where the text is used (…Ui.ts = interface text; barks.ts = short battle shouts and skill names spoken by knights; events.ts / stretches.ts / quests.ts = story events, choices and quest text; data.ts / items.ts / skilltree.ts = names and descriptions of knights, enemies, items, skills; guide.ts = the in-game manual; server files = error and status messages).
+
+OUTPUT: exactly one JSON object mapping every index (as a string) to its English translation, e.g. {"0":"Enter the game","1":"Not enough Soul Stones"}. No markdown fence, no commentary, no missing or extra indexes.
+
+RULES
+1. Placeholders {0}, {1}, … stand for values inserted at run time (numbers, names). Keep every placeholder exactly once each (same set as the source); you may reorder them to fit English grammar.
+2. Keep unchanged: emoji and symbols (⚔ ★ • → ✓ ⟳ 🔊 etc.), HTML tags and entities, line breaks (\n), numbers, percent signs, and any text that is already English (Gold, EXP, HP, ATK, DEF, PvP, Lv., Tier, Fate, Legacy Soul, Soul Crystal, Recall Seal, hero names such as Aldric or Mirelle).
+3. Keep leading and trailing spaces and punctuation of the source: many strings are fragments joined in code (" คน" -> " knights" or " people" as fits, "ชั้น " -> "Floor "). Translate a fragment as a fragment; do not add a full stop that the source does not have.
+4. Strings that are several names joined by "|" are lists: translate each part and keep the same number of parts and the "|" separators.
+5. Interface labels and buttons: short (1–3 words), Title Case for buttons and headings, sentence case for sentences. Error and status messages: plain and brief. No exclamation marks unless the source has one.
+6. Battle shouts (barks.ts, campBarks.ts): punchy, in character, under about 8 words. Skill and attack names: evocative 2–4 word English names (e.g. "อสนีพิพากษา" -> "Thunder Judgment").
+7. Thai has no plural or articles: write natural English; when a count placeholder is used, prefer wording that reads correctly for any number ("Knights: {0}", "{0} knight(s)" only if unavoidable).
+8. Never invent game rules, numbers or names. If a string is unclear, translate it literally and simply.
+9. No names, characters or terms from other games or franchises.
+
+GLOSSARY (always use these)
+อัศวิน = Knight | อัศวินดาบ = Sword Knight (class names follow "X Knight") | หอคอยวิญญาณ / หอคอย = Tower of Soul / Tower | ชั้น = Floor | บอส = Boss | อัญเชิญ = Summon | หินวิญญาณ = Soul Stone | หินระดับ… (rarity stone) = … Stone, e.g. หินระดับตำนาน = Legendary Stone | ภาคี = Order (the game's word for a guild; never "guild" or "party") | หัวหน้าภาคี = Order Master | สงครามภาคี = Order War | ค่ายอัศวิน / ค่าย = Knight Camp / Camp | ช่องค่าย = Camp slot | ค่ายนักสะสม = Collector's Camp | ช่างตีเหล็ก = Blacksmith | ทั่ง = Anvil | ตีบวก = Refine | สุสาน = Graveyard | สมุดอัศวิน = Knight Codex | ลานฝึก = Training Ground | ตื่นพลัง = Awaken | อารีน่า = Arena | ห้องประลอง = Duel Room | งานประลองของราชา / ประลองประจำเมือง = King's Tournament / City Tournament | โคลอสเซียม / สนามโคลอสเซียม = Colosseum | ภารกิจ = Quest | ตลาด = Market | ร้านค้า = Shop | จดหมาย = Mail | บัตรศึก = Battle Pass | ล็อกอินรายวัน = Daily Login | คู่มือ = Guide | อันดับ = Ranking | โปรไฟล์ = Profile | บัญชี = Account | รหัสย้ายเครื่อง = Transfer Code | ทีม = Team | พลัง (team rating) = Power | อุปกรณ์ = Equipment | เครื่องประดับ = Accessory | แหวน = Ring | แร่ = Ore | พร = Blessing | พ่อค้าวิญญาณ = Soul Merchant | จุดพัก = Rest Point | แคมป์หลังบอส = Camp after the Boss | ถอนตัวกลับฐาน = Retreat to Base | ปลดประจำการ = Retire | เดิมพัน = Wager | ดาว = Star | เลเวล = Level
+Rarity ladder (knights): ธรรมดา = Common | ชำนาญ = Skilled | หายาก = Rare | มหากาพย์ = Epic | ตำนาน = Legendary | เทพนิยาย = Mythic | เทพ = Divine | ปฐมกาล = Primordial
+Roles: แทงก์ = Tank | DPS = DPS | ซัพพอร์ต = Support | คอนโทรล = Control. Status words: สตัน = Stun | พิษ = Poison | เผาไหม้ = Burn | แช่แข็ง = Freeze | เกราะ / โล่ = Barrier / Shield | ฟื้นฟู = Heal
