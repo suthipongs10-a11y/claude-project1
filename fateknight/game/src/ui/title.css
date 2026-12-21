@@ -25,6 +25,10 @@
 .fk-title a.tt-fb b { display: block; font-size: 15px; }
 .fk-title a.tt-fb span { display: block; font-size: 11px; opacity: .9; }
 .fk-title a.tt-fb:hover { filter: brightness(1.1); }
+.fk-title .tt-snd { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); min-height: 40px; padding: 6px 14px;
+  font-size: 14px; color: #ece6d6; background: #0b1122d9; border: 1px solid #c9a24a88; border-radius: 10px; box-shadow: 0 4px 16px #0008; }
+.fk-title .tt-snd.wait { color: #1c1204; background: linear-gradient(#ffe08a, #e2a83a); border-color: #7a5512; font-weight: 700; animation: tt-pulse 1.4s ease-in-out infinite; }
+@keyframes tt-pulse { 50% { box-shadow: 0 0 0 6px #e2a83a44, 0 4px 16px #0008; } }
 @media (orientation: portrait) {
   .fk-title { background-position: center top; }
   .fk-title .tt-rot { display: block; }

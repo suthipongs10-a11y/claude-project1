@@ -510,6 +510,13 @@ class AudioEngine {
     this.onceTimer = undefined; this.queued = undefined;
   }
 
+  /** music is wanted but the browser has not let it start yet (no tap or key on this page so far) */
+  get waitingForTap(): boolean {
+    if (this.prefs.muted) return false;
+    if (this.playing) return this.playing.paused;
+    return !this.ctx || this.ctx.state !== 'running';
+  }
+
   /** หน้าแรก: hold the title theme until the player enters, then play what the game asked for meanwhile */
   titleMusic(on: boolean) {
     if (on) { this.held = false; this.after = this.wanted === 'title' ? 'off' : this.wanted; this.playMusic('title'); this.held = true; return; }

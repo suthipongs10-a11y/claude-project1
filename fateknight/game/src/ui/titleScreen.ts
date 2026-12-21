@@ -5,6 +5,7 @@
  *
  *  - "เข้าสู่เกม" is enabled once the game is ready; the press is also the gesture browsers need before sound plays
  *  - "บัญชี / Google" (server builds) enters and opens the profile-and-account window, where Google sign-in lives
+ *  - the sound button (top left): on / off, and "tap to turn sound on" while the browser still blocks audio
  *  - the community button appears only when COMMUNITY.facebook holds a link
  *  - the title theme: audio.titleMusic (assets/music/title.mp3 when the file is there, else the synthesised hub loop)
  */
@@ -23,6 +24,9 @@ export const TITLE_TH = {
   rotate: '⟳ หมุนมือถือเป็นแนวนอนเพื่อดูภาพเต็มจอ',
   fb: 'คอมมูเฟสบุ๊ค',
   fbSub: (name: string) => `กลุ่ม ${name}`,
+  sndOn: '🔊 เสียงเปิด',
+  sndOff: '🔇 เสียงปิด',
+  sndTap: '🔈 แตะเพื่อเปิดเสียง',
   terms: 'ข้อตกลงการใช้งาน',
 } as const;
 
@@ -60,7 +64,21 @@ export function showTitle(o: { online: boolean; skip?: boolean; facebook?: strin
   const art = () => { root.style.backgroundImage = `url("${ver(innerHeight > innerWidth ? './assets/title/title_tall.webp' : './assets/title/title_wide.webp')}")`; };
   art();
   addEventListener('resize', art);
+  // sound: browsers keep a page silent until the first tap or key, so the button says so and any tap starts the theme
+  let wasWaiting = false;
+  const snd = el('button.tt-snd', {
+    onpointerdown: () => { wasWaiting = audio.waitingForTap; }, // read before the page-wide unlock (audio/sfx.ts) runs
+    onclick: () => { if (!wasWaiting) audio.setPrefs({ muted: !audio.prefs.muted }); sndLabel(); },
+  }) as HTMLButtonElement;
+  const sndLabel = () => {
+    const t = audio.prefs.muted ? TITLE_TH.sndOff : audio.waitingForTap ? TITLE_TH.sndTap : TITLE_TH.sndOn;
+    if (snd.textContent !== t) snd.textContent = t;
+    snd.classList.toggle('wait', !audio.prefs.muted && audio.waitingForTap);
+  };
+  const sndTimer = window.setInterval(sndLabel, 300);
+  root.append(snd);
   const leave = (openAccount: boolean) => {
+    clearInterval(sndTimer);
     removeEventListener('resize', art);
     audio.titleMusic(false);
     root.classList.add('out');
@@ -81,6 +99,7 @@ export function showTitle(o: { online: boolean; skip?: boolean; facebook?: strin
       el('div.tt-foot', {}, el('a', { href: './legal/terms-th.html', target: '_blank', rel: 'noopener' }, TITLE_TH.terms))));
   document.body.append(root);
   audio.titleMusic(true);
+  sndLabel();
   return {
     entered,
     ready() { play.disabled = false; play.textContent = TITLE_TH.play; if (acct) acct.disabled = false; },
