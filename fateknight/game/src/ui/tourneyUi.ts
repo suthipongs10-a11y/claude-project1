@@ -13,6 +13,7 @@
  * Every call returns the TRet shape offline and online. Offline the matches are worked out a few at a time
  * (`budget`), the view says `busy` until they are done and this module asks again.
  */
+import { LOCALE } from '../i18n';
 import { onExecFail } from './execFail';
 import './tourney.css';
 import type { ResKey } from './hubKit';
@@ -45,9 +46,9 @@ type Mode = 'home' | 'bracket';
 const S: { view?: TourneyView; at: number; busy: boolean; mode: Mode; tid?: string; edge: number } = { at: 0, busy: false, mode: 'home', edge: 0 };
 export const tourneyEnter = () => { S.mode = 'home'; S.at = 0; };
 const BKK = { timeZone: 'Asia/Bangkok' } as const;
-const clock = (t: number) => new Date(t).toLocaleTimeString('th-TH', { ...BKK, hour: '2-digit', minute: '2-digit' });
-const dayClock = (t: number) => new Date(t).toLocaleString('th-TH', { ...BKK, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const shortDate = (t: number) => new Date(t).toLocaleDateString('th-TH', { ...BKK, day: 'numeric', month: 'short' });
+const clock = (t: number) => new Date(t).toLocaleTimeString(LOCALE, { ...BKK, hour: '2-digit', minute: '2-digit' });
+const dayClock = (t: number) => new Date(t).toLocaleString(LOCALE, { ...BKK, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const shortDate = (t: number) => new Date(t).toLocaleDateString(LOCALE, { ...BKK, day: 'numeric', month: 'short' });
 function left(ms: number): string {
   const m = Math.max(0, Math.ceil(ms / 60000));
   const d = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60), mm = m % 60;

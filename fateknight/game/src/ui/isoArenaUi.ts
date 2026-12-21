@@ -6,6 +6,7 @@
  * Every call returns the IsoRet shape offline (game/isoArena.ts, run here) and online (server/src/isoArena.ts).
  * The fight itself is shown in the iso scene (app.ts launchIsoPvp); nothing here writes the profile itself.
  */
+import { LOCALE } from '../i18n';
 import { onExecFail } from './execFail';
 import { ARENA, LEAGUES, nextLeague, timeoutText, type OppCard } from '../core/arena';
 import type { BattleState } from '../core/battle';
@@ -257,7 +258,7 @@ function logView(host: IsoArenaHost): HTMLElement {
   const rows = S.rows;
   if (!rows) return K.h('div.dim', {}, 'กำลังโหลดบันทึก…');
   if (!rows.length) return K.h('div.panel.dim', {}, 'ยังไม่มีการประลองในลาน');
-  const when = (t: number) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (t: number) => new Date(t).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return K.h('div.ar-log', {}, K.h('div.dim', {}, `เก็บการประลองล่าสุด ${ISO_PVP.logKeep} รายการ`),
     ...rows.map(r => K.h(`div.ar-lrow.${r.won ? 'win' : 'loss'}`, {},
       K.h('span.ar-kind', {}, '⚔ ลาน'),

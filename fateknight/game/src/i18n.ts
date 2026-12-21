@@ -18,9 +18,13 @@
 export type Lang = 'th' | 'en';
 const KEY = 'fk_lang';
 const THAI = /[\u0E00-\u0E7F]/;
+/** a run of Thai words (blanks inside it kept) */
+const RUN = /[\u0E00-\u0E7F](?:[\u0E00-\u0E7F ]*[\u0E00-\u0E7F])?/g;
 const store = (): Storage | undefined => { try { return typeof localStorage !== 'undefined' ? localStorage : undefined; } catch { return undefined; } };
 
 export const lang: Lang = store()?.getItem(KEY) === 'en' ? 'en' : 'th';
+/** the locale for dates and clock times */
+export const LOCALE = lang === 'en' ? 'en-GB' : 'th-TH';
 let dict: Record<string, string> = {};
 /** template keys as patterns, longest first (built on first use) */
 let pats: { re: RegExp; en: string }[] | undefined;
@@ -76,6 +80,15 @@ export function tr(s: string): string {
       out = p.en.replace(/\{(\d+)\}/g, (x, i) => vals[+i] ?? x);
       break;
     }
+  }
+  // text joined in code from parts the dictionary knows ("ฤดูหนาว • ฟ้าแสงทอง", "⚔ วิถีดาบ 1"): each part on its own
+  if (out === undefined) {
+    const parts = s.split(/( • | · | \| |, |\n|: )/);
+    if (parts.length > 1) { const t = parts.map((x, i) => (i % 2 ? x : tr(x))).join(''); if (t !== s) out = t; }
+  }
+  if (out === undefined) {
+    const t = s.replace(RUN, m => (m.length > 2 ? dict[m] ?? m : m)); // one- and two-letter keys are abbreviations, not words
+    if (t !== s) out = t;
   }
   out ??= s;
   if (seen.size > 20000) seen.clear();

@@ -44,6 +44,11 @@ for (const [id, keys] of Object.entries(batches)) {
     done++;
   });
 }
+// keys added after the batches were cut: i18n/extra.json { thai: english }
+const extraFile = join(root, 'i18n/extra.json');
+if (existsSync(extraFile)) for (const [th, en] of Object.entries(JSON.parse(readFileSync(extraFile, 'utf8')))) {
+  if (holes(en) !== holes(th) || THAI.test(en)) bad.push(`extra: ${JSON.stringify(th)}`); else out[th] = en;
+}
 console.error(`${done}/${total} keys translated • ${missingBatches} batches without an answer • ${bad.length} refused`);
 for (const b of bad) console.error('  ' + b);
 if (!process.argv.includes('--check')) {

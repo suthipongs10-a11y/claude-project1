@@ -6,6 +6,7 @@
  * Reads are GETs (net/market.ts); every change is a command through host.call, so the server applies it to its own
  * copy of the profile and the screen is patched from its answer.
  */
+import { LOCALE } from '../i18n';
 import './market.css';
 import * as ITEMS from '../core/items';
 import type { Item } from '../core/items';
@@ -23,8 +24,8 @@ import { K, type HubHost, type ResKey } from './hubKit';
 export const RES_TH: Record<string, string> = { gold: 'Gold', shards: 'หินวิญญาณ', crystals: 'Soul Crystal', expCrystals: 'EXP Crystal', ore: 'แร่', recallSeals: 'Recall Seal',
   fateStones: 'Fate Stone', bossCore: 'แก่นจ้าวหนาม', oreRare: 'แร่โอริเดียน', oreStar: 'แร่ดาวตก', smithCharm: 'ยันต์ช่างตีเหล็ก', arenaCoin: 'เหรียญอารีน่า', arenaTicket: 'ตั๋วอารีน่า', legacy: 'Legacy Soul' };
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
-export const dateTh = (t: number) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
-export const timeTh = (t: number) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const dateTh = (t: number) => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: '2-digit' });
+export const timeTh = (t: number) => new Date(t).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 /** "2 วัน 4 ชม." / "3 ชม. 12 นาที" / "8 นาที" */
 export function leftTh(ms: number): string {
   const m = Math.max(0, Math.floor(ms / 60000));

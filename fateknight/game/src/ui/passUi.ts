@@ -7,6 +7,7 @@
  * Online the points come from the server (it counts them from verified play); the window asks `passHome` first so the profile
  * is settled from the server's tables. Offline only the free row exists (premium is a shop purchase, which needs an account).
  */
+import { LOCALE } from '../i18n';
 import { RARITY_TH } from '../core/knight';
 import {
   chapterOf, PASS, PASS_DAY_MAX, PASS_RES_KEYS, PASS_SOURCES, PASS_SOURCE_KEYS, PASS_TOTAL, passChapterOpens, passClaim, passClaimAll, passReward, passSum,
@@ -35,7 +36,7 @@ export function passButton(host: HubHost): HTMLElement {
 }
 
 /** the date a chapter opens, short ("22 ธ.ค.") */
-const openDate = (season: number, ch: number) => new Date(passChapterOpens(season, ch)).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
+const openDate = (season: number, ch: number) => new Date(passChapterOpens(season, ch)).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
 
 /** small resource chips of one reward */
 function chips(r: PassReward, size: number): HTMLElement[] {

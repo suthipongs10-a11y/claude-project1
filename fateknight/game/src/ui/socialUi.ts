@@ -14,6 +14,7 @@
  * closed for the unread badge, nothing while the page is hidden. Text is always put on screen as text, never HTML.
  * Report and block are on every message; the block list is this device's.
  */
+import { LOCALE } from '../i18n';
 import { LEAGUES } from '../core/arena';
 import { offlineBoard } from '../game/towerBoard';
 import { CLASSES } from '../core/data';
@@ -34,7 +35,7 @@ export function boardButton(host: HubHost): HTMLElement {
     K.h('span.hub-ico.trophy', {}, '🏆'), K.h('span.hub-toplabel', {}, 'อันดับ'));
 }
 
-const when = (t: number) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+const when = (t: number) => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 
 /** the figure on a podium step: the player's profile picture (as that knight's idle art) when one is set, else the strongest knight */
 function podiumKnight(r: TowerRow | undefined, place: number): HTMLElement {
@@ -97,7 +98,7 @@ const feedEls = new Map<number, HTMLElement>();
 let H: HubHost;
 
 const blocked = () => new Set(uiPrefs().blocked ?? []);
-const hhmm = (t: number) => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+const hhmm = (t: number) => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 const cid = () => Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
 
 export function mountChatDock(host: HubHost) {

@@ -2,6 +2,7 @@
  * The account part of the online dialog: who is playing (guest or Google), "Sign in with Google",
  * the move-device code box for a device that is already online, and "ติดต่อทีมงาน" (messages to the team).
  */
+import { LOCALE } from '../i18n';
 import { apiRoot } from './index';
 import { ApiError, STATE_KEY } from './cloud';
 import type { ModalHost } from './ui';
@@ -151,7 +152,7 @@ export function accountSection(host: ModalHost, rerender: () => void, opts: { re
 }
 
 interface Msg { id: number; ts: number; dir: 'in' | 'out'; body: string }
-const fmt = (t: number) => new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+const fmt = (t: number) => new Date(t).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' });
 
 /** "ติดต่อทีมงาน": the player's thread with the team */
 export function openSupport(host: ModalHost, back?: () => void) {

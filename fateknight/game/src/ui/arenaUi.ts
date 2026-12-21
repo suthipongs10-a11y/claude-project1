@@ -8,6 +8,7 @@
  * commands, server/src/arena.ts), so this file does not care which mode it is in. What the screen last heard is
  * kept in `S`; nothing here writes the profile itself.
  */
+import { LOCALE } from '../i18n';
 import { onExecFail } from './execFail';
 import './arena.css';
 import { ARENA, createPvp, LEAGUES, nextLeague, SHOP, type ArenaView, type BoardRow, type FightResult, type LogRow, type MatchInit, type OppCard, type ShopDef, timeoutText } from '../core/arena';
@@ -413,7 +414,7 @@ function logView(host: ArenaHost): HTMLElement {
   const rows = S.rows;
   if (!rows) return K.h('div.dim', {}, 'กำลังโหลดบันทึก…');
   if (!rows.length) return K.h('div.panel.dim', {}, 'ยังไม่มีการประลอง — ท้าใครสักคน หรือรอผู้ท้ามาเยือนทีมป้องกันของคุณ');
-  const when = (t: number) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (t: number) => new Date(t).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return K.h('div.ar-log', {}, K.h('div.dim', {}, `เก็บการโจมตีและการป้องกันล่าสุดอย่างละ ${ARENA.logKeep} รายการ`),
     ...rows.map(r => K.h(`div.ar-lrow.${r.won ? 'win' : 'loss'}`, {},
       K.h('span.ar-kind', {}, r.kind === 'att' ? '⚔ โจมตี' : '🛡 ป้องกัน'),

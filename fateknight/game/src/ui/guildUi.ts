@@ -4,6 +4,7 @@
  * the screen explains that and offers the practice war (ศึกซ้อม: the player's team and two generated allies against a
  * generated guild, nothing saved, no reward, no injury). The fights are shown in the iso scene (app.ts launchGuildWar).
  */
+import { LOCALE } from '../i18n';
 import './guild.css';
 import * as GW from '../core/guildWar';
 import { GUILD_FIELD } from '../core/field/guildwar';
@@ -64,7 +65,7 @@ function paidToast(host: GuildHost, v: GuildView) {
 
 // ------------------------------------------------------------------ small pieces
 const BKK = { timeZone: 'Asia/Bangkok' } as const;
-const when = (t: number) => new Date(t).toLocaleString('th-TH', { ...BKK, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const when = (t: number) => new Date(t).toLocaleString(LOCALE, { ...BKK, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const ago = (t: number) => { const m = Math.max(0, Math.floor((now() - t) / 60000)); return m < 5 ? 'ออนไลน์ล่าสุด' : m < 60 ? `${m} นาทีก่อน` : m < 1440 ? `${Math.floor(m / 60)} ชม.ก่อน` : `${Math.floor(m / 1440)} วันก่อน`; };
 const cd = (until: number) => K.h('b.gd-cd', { 'data-gcd': String(until) }, fmtLeft(until - now()));
 let ticker = 0;
@@ -431,7 +432,7 @@ function pollChat(host: GuildHost) {
     if (box) { box.replaceChildren(...S.chat.map(msgEl)); box.scrollTop = box.scrollHeight; }
   });
 }
-const msgEl = (m: GuildChatMsg) => K.h('div.gd-msg' + (m.mine ? '.mine' : ''), {}, K.h('b', {}, m.name), K.h('span.dim', {}, ` ${new Date(m.t).toLocaleTimeString('th-TH', { ...BKK, hour: '2-digit', minute: '2-digit' })}`), K.h('div', {}, m.text));
+const msgEl = (m: GuildChatMsg) => K.h('div.gd-msg' + (m.mine ? '.mine' : ''), {}, K.h('b', {}, m.name), K.h('span.dim', {}, ` ${new Date(m.t).toLocaleTimeString(LOCALE, { ...BKK, hour: '2-digit', minute: '2-digit' })}`), K.h('div', {}, m.text));
 function chatView(host: GuildHost): HTMLElement {
   if (!chatTimer) { chatTimer = window.setInterval(() => pollChat(host), 5000); queueMicrotask(() => pollChat(host)); }
   const send = (inp: HTMLInputElement) => {

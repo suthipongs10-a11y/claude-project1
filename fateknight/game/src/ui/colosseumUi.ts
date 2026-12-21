@@ -6,6 +6,7 @@
  * Every call returns the ColoRet shape offline (game/colosseum.ts, run here) and online (server/src/colosseum.ts). The fight
  * itself is shown in the iso scene (app.ts launchColosseum); nothing here writes the profile itself.
  */
+import { LOCALE } from '../i18n';
 import { onExecFail } from './execFail';
 import { ARENA } from '../core/arena';
 import type { BattleState } from '../core/battle';
@@ -213,7 +214,7 @@ function logView(host: ColosseumHost): HTMLElement {
   const rows = S.rows;
   if (!rows) return K.h('div.dim', {}, 'กำลังโหลดบันทึก…');
   if (!rows.length) return K.h('div.panel.dim', {}, 'ยังไม่เคยลงสนามโคลอสเซียม');
-  const when = (t: number) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (t: number) => new Date(t).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return K.h('div.ar-log', {}, K.h('div.dim', {}, `เก็บล่าสุด ${COLOSSEUM.logKeep} รายการ`),
     ...rows.map(r => K.h(`div.ar-lrow.${r.survived ? 'win' : 'loss'}`, {},
       K.h('span.ar-kind', {}, `⚔ ด่าน ${r.tier} ${ENEMIES[r.boss]?.nameTh ?? 'บอส'}`),
