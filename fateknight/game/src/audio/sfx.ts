@@ -55,9 +55,16 @@ class AudioEngine {
 
   constructor() {
     try { Object.assign(this.prefs, JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}')); } catch { /* defaults */ }
-    const unlock = () => { this.init(); this.ctx?.resume(); if (this.playing?.paused) void this.playing.play().catch(() => { /* still blocked */ }); if (this.ctx?.state !== 'suspended') { removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); } };
-    addEventListener('pointerdown', unlock);
-    addEventListener('keydown', unlock);
+    // Browsers keep a page silent until the visitor's first real press. Which event counts differs: a mouse press
+    // counts on pointerdown, a finger only when it lifts (pointerup / touchend / click), so all of them are heard.
+    const EVS = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+    const unlock = () => {
+      // everything already runs (settled since an earlier press): stop listening
+      if (this.ctx?.state === 'running' && !this.playing?.paused) { for (const e of EVS) removeEventListener(e, unlock); return; }
+      this.init(); void this.ctx?.resume();
+      if (this.playing?.paused) void this.playing.play().catch(() => { /* still blocked */ });
+    };
+    for (const e of EVS) addEventListener(e, unlock);
   }
 
   private init() {
