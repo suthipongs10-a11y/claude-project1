@@ -89,7 +89,7 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 .empty{color:var(--dim);font-size:14px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#0a1319;border-top:2px solid var(--lamp)}
 nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
-#mute{background:none;border:1px solid var(--line);color:var(--dim);font-size:12.5px;padding:2px 8px}
+#mute,#acct{background:none;border:1px solid var(--line);color:var(--dim);font-size:12.5px;padding:2px 8px}
 .badge{font-family:var(--mono);font-size:11px;background:var(--stamp);color:#fff;border-radius:8px;padding:0 6px;margin-left:4px}
 nav button{background:none;border:0;color:var(--dim);padding:14px 4px 16px;font-size:15px}
 nav button[aria-current=true]{color:var(--lamp);font-weight:600;box-shadow:inset 0 3px 0 var(--lamp)}
@@ -385,11 +385,21 @@ nav .sfnav{grid-template-columns:repeat(5,minmax(0,1fr))}nav .sfnav button{paddi
 .sfpick{display:grid;gap:6px;margin:8px 0}
 .sfteaser{display:block;width:100%;min-height:44px;margin:0 0 12px;padding:6px 0;background:none;border:0;color:var(--dim);font-size:14px;text-align:left}.sfteaser small{display:block;font-size:12.5px;text-decoration:underline}.sfres p,#main .clue p{margin:0 0 6px}
 #main .sfres h2{overflow-wrap:anywhere}
+/* บัญชีผู้เล่น (account.js) */
+.hbtn{display:flex;gap:6px;flex:none}#acct[hidden]{display:none}#acct.warn{border-color:var(--lamp);color:var(--lamp)}header h1{min-width:0;font-size:clamp(17px,5.4vw,26px);line-height:1.25}header{align-items:center}.hbtn button{white-space:nowrap}
+#accbox{position:fixed;inset:0;z-index:60;background:rgba(5,10,14,.82);overflow:auto;display:grid;align-items:center;justify-items:center;padding:16px}
+.accin{position:relative;width:100%;max-width:420px;background:#101f29;border:1px solid var(--lamp);border-radius:6px;padding:16px;display:grid;gap:10px;min-width:0}
+.accin h2{margin:0;padding-right:56px;color:var(--lamp);font-family:var(--display);font-size:21px}.accin p{margin:0;font-size:14.5px;overflow-wrap:anywhere}.accin form{display:grid;gap:8px;margin:0}.accin .lbtab,.accin .act,.accin .lnk{min-height:44px}.accin .lnk{text-align:left;justify-self:start}
+.accx{position:absolute;right:8px;top:8px;min-width:44px;min-height:44px;background:none;border:0;color:var(--dim);font-size:14px}
+.accshow{display:flex;gap:8px;align-items:center;min-height:40px;font-size:14px;color:var(--dim)}.accshow input{width:20px;height:20px}
+.accin .accerr{color:#ff9b85;font-size:14px}.accerr:empty{display:none}.accname{font-size:19px!important;color:var(--lamp)}
+.acccode{font-family:var(--mono);font-size:19px;text-align:center;background:#0a1319;border:1px solid var(--line);color:var(--lamp);padding:12px 6px;overflow-wrap:anywhere;user-select:all}
+.accwait{text-align:center;padding:14px 0}.accwarn{border-left:4px solid var(--stamp);background:#2a1512;color:#ffc9bb;padding:8px 12px;margin:10px 0 0;font-size:14px}
 </style>
 </head>
 <body>
 <div id="app">
-  <header><h1>คดีหอจันทร์แรม</h1><small><button id="mute" data-a="mute">เสียง: เปิด</button></small></header>
+  <header><h1>คดีหอจันทร์แรม</h1><small class="hbtn"><button id="acct" data-acct="open" hidden>เข้าสู่ระบบ</button><button id="mute" data-a="mute">เสียง: เปิด</button></small></header>
   <div class="scene" id="scene"><canvas id="cv" width="320" height="192" aria-label="ภาพฉากในเกม"></canvas>
     <div class="chip" id="chip"></div><div class="pips" id="pips"></div></div>
   <div class="stats" id="stats"></div>
@@ -400,6 +410,7 @@ nav .sfnav{grid-template-columns:repeat(5,minmax(0,1fr))}nav .sfnav button{paddi
 </div></nav>
 <div id="sheet"></div>
 <div id="achtoast" class="achtoast" role="status" aria-live="polite"></div>
+<script src="store.js"></script>
 <script src="sfx.js"></script>
 <script src="alive.js"></script>
 <script src="scenes.js"></script>
@@ -414,6 +425,7 @@ nav .sfnav{grid-template-columns:repeat(5,minmax(0,1fr))}nav .sfnav button{paddi
 <script src="leaderboard.js"></script>
 <script src="support.js"></script>
 <script src="files.js"></script>
+<script src="account.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

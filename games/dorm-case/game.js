@@ -716,7 +716,7 @@ const crc=s=>{let c,r=-1;for(let i=0;i<s.length;i++){c=(r^s.charCodeAt(i))&255;f
 const b64u=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64u=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const pipe=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
-function dcKeys(){const a=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('dormcase'))a.push(k)}return a.sort()}
+function dcKeys(){const a=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('dormcase')&&!/^dormcase_accm?$/.test(k))a.push(k)}return a.sort()}
 async function exportCode(){const o={};dcKeys().forEach(k=>o[k]=localStorage.getItem(k));let u=new TextEncoder().encode(JSON.stringify(o)),m='j';
   if(window.CompressionStream){try{u=await pipe(u,new CompressionStream('deflate-raw'));m='z'}catch(e){}}
   const b=b64u(u);return 'DC1'+m+'.'+b+'.'+crc(b)}
@@ -726,7 +726,7 @@ async function importCode(code){const x=/^DC1([jz])\.([A-Za-z0-9_-]+)\.([0-9a-f]
   let o;try{o=JSON.parse(new TextDecoder().decode(u))}catch(e){throw new Error('ข้อมูลในรหัสเสีย')}
   if(!o||typeof o!=='object'||Array.isArray(o)||!Object.keys(o).length||Object.entries(o).some(([k,v])=>!k.startsWith('dormcase')||typeof v!=='string'))throw new Error('ข้อมูลในรหัสไม่ใช่เซฟของเกมนี้');
   return o}
-function applyImport(o){dcKeys().forEach(k=>localStorage.removeItem(k));Object.entries(o).forEach(([k,v])=>localStorage.setItem(k,v));location.reload()}
+function applyImport(o){dcKeys().forEach(k=>localStorage.removeItem(k));Object.entries(o).forEach(([k,v])=>{if(!/^dormcase_accm?$/.test(k))localStorage.setItem(k,v)});location.reload()}
 let PU={code:'',msg:'',input:'',pend:null};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function portBody(){const n=PU.pend?Object.keys(PU.pend).length:0;
@@ -760,14 +760,14 @@ const donLine=(good,last)=>last?'ถ้าอยากให้ตอนต่�
 // หน้าแรกของตอนที่ยังไม่เริ่ม: ภาพฉากอยู่บนสุด ตามด้วยประโยคเปิดคดีและปุ่มเริ่มปุ่มเดียว เรื่องเต็มและปุ่มรองอยู่ใต้ปุ่ม
 function introHtml(){const I=K.intro||[];
   return `<div class="card hook"><span class="stampmark">${K.season}</span><h2>${I[0]||K.title}</h2><p>${K.blurb||''}</p></div>`+
-   `<div class="btns"><button class="act primary big" data-a="start">${K.startLabel}<small>เริ่มคดี · เซฟให้อัตโนมัติ เล่นต่อทีหลังได้</small></button></div>`+
+   `<div class="btns"><button class="act primary big" data-a="start">${K.startLabel}<small>เริ่มคดี · ${window.NOSTORE?'เบราว์เซอร์นี้เก็บเซฟไม่ได้ ดูด้านล่าง':'เซฟให้อัตโนมัติ เล่นต่อทีหลังได้'}</small></button></div>`+(window.ACC?ACC.line():'')+
    iabTip()+`<div class="card" style="margin-top:12px"><span class="stampmark">ลับ</span><h2>เรื่องก่อนวันแรก</h2>${I.slice(1).map(p=>`<p>${p}</p>`).join('')}${mem().clues.length?`<p class="deja">${K.deja||'คุณรู้สึกเหมือนเคยยืนอยู่ตรงนี้มาก่อน บางประตูคุณจำได้ว่าต้องเคาะ บางคำคุณจำได้ว่าต้องถาม'}</p>`:''}</div>`+
    (ORDER.length>1?`<div class="btns"><button class="act" data-a="menu">เลือกตอน<small>ดูทุกตอน สมุดคดี และวิธีเล่น</small></button></div>`:'')}
 // เปิดหน้ามาแล้วมีเกมค้างอยู่: บอกว่าค้างที่ไหน แล้วให้กดเล่นต่อปุ่มเดียว
 let welcome=false;
 function renderWelcome(){document.body.classList.remove('phone');$('chip').textContent='เล่นค้างไว้';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';
   $('main').innerHTML=`<div class="card hook"><span class="stampmark">${K.season}</span><h2>${K.title}</h2><p>${CK()?'ผ่านไป '+S.hr+' ชั่วโมง':'วันที่ '+S.day+' จาก '+K.days} · หลักฐาน ${S.clues.length}/${TOTAL}</p></div>
-   <div class="btns"><button class="act primary big" data-a="resume">เล่นต่อ<small>กลับไปตรงที่ค้างไว้</small></button>${rcBtn('ทบทวนเรื่องก่อนเล่นต่อ')}</div>${iabTip()}
+   <div class="btns"><button class="act primary big" data-a="resume">เล่นต่อ<small>กลับไปตรงที่ค้างไว้</small></button>${rcBtn('ทบทวนเรื่องก่อนเล่นต่อ')}</div>${window.ACC?ACC.line():''}${iabTip()}
    <div class="btns" style="margin-top:10px"><button class="act" data-a="menu">เลือกตอนอื่น<small>เซฟนี้ยังอยู่ กลับมาเล่นต่อได้</small></button></div>`;renderSheet();paint()}
 // ---------- ทบทวนคดี: แผ่นอ่านอย่างเดียว ไม่ใช้เวลาและไม่เปลี่ยนสถานะเกม (SEASONS.md หัวข้อ "ทบทวนคดี") ----------
 // เปิดจากปุ่มบนสุดของแท็บแฟ้มคดี เมนูเลือกตอน หน้าเล่นต่อ และการ์ด "เรื่องที่ผ่านมา" ที่ขึ้นหลังกดเล่นต่อเมื่อห่างไปตั้งแต่ BACKH ชั่วโมง (S.lp)
@@ -1022,7 +1022,7 @@ function kx(d){if(!K.ui||!S)return;const api={apply:e=>apply(e),fxLbl,sheet:o=>{
   const r=K.ui(S,{...d},sheet,api);if(!r)return;if(r==='spent')return;save();
   if(r==='sheet'&&sheet){const bx=document.querySelector('.sheetbox'),y=bx?bx.scrollTop:0;renderSheet();const b2=document.querySelector('.sheetbox');if(b2)b2.scrollTop=y}else render()}
 const STILL=new Set(['kx','chsel','chpick','map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
-document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox')||b.dataset.sf!=null||b.dataset.sup!=null)return;const d=b.dataset;SFX.unlock();// ปุ่ม data-sf / data-sup: files.js และ support.js ดักเอง
+document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox')||b.dataset.sf!=null||b.dataset.sup!=null||b.dataset.acct!=null)return;const d=b.dataset;SFX.unlock();// ปุ่ม data-sf / data-sup: files.js และ support.js ดักเอง
 
   if(d.a==='mute'){b.textContent=SFX.toggle()?'เสียง: ปิด':'เสียง: เปิด';return}
   // แผ่นทบทวน (และไลน์ย้อนหลังที่เปิดจากแผ่นนั้น) อ่านทับหน้าเล่นต่อและการ์ดเรื่องที่ผ่านมาได้ ปิดแล้วกลับหน้าเดิม
@@ -1093,7 +1093,7 @@ function revive(s){const f=fresh(),o=Object.assign(f,s);o.talk={...f.talk,...(s.
   if(s.seed==null){seeded(o)}if(o.phase==='chat'&&!o.chat)o.phase='dusk';return o}
 function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=revive(s)}catch(e){}}
 function renderMenu(){$('chip').textContent='เลือกตอน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
-  $('main').innerHTML=iabTip()+`<div class="btns" style="margin-bottom:12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn('menu')}${window.FB?FB.menuBtn():''}${GR()?GRP.menuBtn():''}${window.RANK?RANK.menuBtn():''}</div>`+(window.SF?SF.menuBtn():'')+ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
+  $('main').innerHTML=(window.ACC?ACC.line():'')+iabTip()+`<div class="btns" style="margin:10px 0 12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn('menu')}${window.FB?FB.menuBtn():''}${GR()?GRP.menuBtn():''}${window.RANK?RANK.menuBtn():''}</div>`+(window.SF?SF.menuBtn():'')+ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
     return `<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>${c.blurb}</p><p class="delta">ตอนจบที่เจอแล้ว ${f.length}/${Object.keys(c.ENDS).length}${prev&&!pg&&!c.standalone?' · แนะนำให้ปิดคดี'+prev.season+' ก่อน เรื่องต่อกัน':''}${c.standalone&&!f.length?' · คดีใหม่ เริ่มได้เลย':''}${mm&&mm.clues&&mm.clues.length?' · จำหลักฐานจากรอบก่อนได้ '+mm.clues.length+' ชิ้น':''}</p></div>
     <div class="btns" style="margin-bottom:14px"><button class="act ${id===K.id?'primary':''}" data-a="season" data-id="${id}" style="justify-content:center">${id===K.id?'เล่นต่อ':'เปิดแฟ้มนี้'}</button>${id===K.id&&inPlay()?rcBtn('ทบทวนคดี'):''}${mm&&mm.clues&&mm.clues.length?`<button class="act" data-a="forget" data-id="${id}">ล้างความจำ${c.season}<small>รอบหน้าเริ่มเหมือนไม่เคยเล่น</small></button>`:''}</div>`}).join('');paint()}
 function arcBookRows(c){if(!c.arcs)return '';const a=LS.get(c.save+'_arcs',{}),ks=Object.keys(c.arcs);
@@ -1115,7 +1115,9 @@ window.__mg={open:()=>S.mga?{id:S.mga.id,type:(mgHook(S.mga.id)||{}).type,n:S.mg
   // ทดสอบเท่านั้น: ทำการกระทำที่ผูกกับมินิเกมนี้ (ตรวจสถานที่ คุยแล้วเลือกคำตอบ หรือตรวจซ้ำ) เหมือนกดปุ่มเอง
   go:id=>{const h=mgHook(id),t=h&&h.at;if(t&&t.pick){if(S.phase!=='node'||S.node!==t.pick)return false;const i=NODE(S.node)(S).choices.findIndex(c=>c.mg===id&&!(c.off&&c.off(S)));if(i<0)return false;pick(i);return true}if(!t||S.phase!=='play')return false;if(t.ins){inspect(t.ins);return true}if(t.re){recheck(t.re);return true}
     const st=stage(t.talk);if(!st)return false;modal={who:t.talk,st,i:S.talk[t.talk]};const k=t.a&&!t.a.includes('g')?(st.p?'p':'h'):'g';answer(k);return true}};
-window.__game={get S(){return S},pmNights,pmPick,pmOf,delOf,delFor,tellNight,tier:()=>K.chat&&K.chat.tier?K.chat.tier(S):null,render:()=>render(),node:id=>NODE(id)&&NODE(id)(S),evIds:()=>Object.keys(RN),hintTarget:()=>K.hint?hintTarget():null,gap:s=>gapLine(s),need:NEED,score:c=>CO()?score(c||S.concl):null,lies:allLies,mem,shareCard,achAll,ACH};
+// เปิดเกมใหม่จากเซฟในที่เก็บ (account.js หลังรับเซฟจากบัญชี ในเบราว์เซอร์ที่รีโหลดแล้วตั๋วเข้าสู่ระบบหาย)
+function reboot(){let id=cur;try{id=localStorage.getItem('dormcase_cur')||id}catch(e){}if(!CASES[id])id=ORDER[0];MGC=null;EP=null;ensure(id,()=>{menu=false;book=false;modal=null;sheet=null;load(id);S=seeded(fresh());restore();wel();render()})}
+window.__game={reboot,get S(){return S},pmNights,pmPick,pmOf,delOf,delFor,tellNight,tier:()=>K.chat&&K.chat.tier?K.chat.tier(S):null,render:()=>render(),node:id=>NODE(id)&&NODE(id)(S),evIds:()=>Object.keys(RN),hintTarget:()=>K.hint?hintTarget():null,gap:s=>gapLine(s),need:NEED,score:c=>CO()?score(c||S.concl):null,lies:allLies,mem,shareCard,achAll,ACH};
 $('mute').textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';
 window.claude?.hot?.snapshot?.(()=>({...S,_case:K&&K.id}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

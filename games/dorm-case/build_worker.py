@@ -13,6 +13,9 @@ limits `l|<day>|lu|<uid>` `l|<day>|li|<hash>` (update times) `l|<day>|lr|<uid>` 
 Supporters: `sup|<code>` {c,u,st:'new'|'ok'|'no',ts,at,tm,ref,note,devs:[uid..max 5],dt,nn} · `supu|<uid>` the code that device submitted ·
 limits `l|<day>|ssu|<uid>` `l|<day>|ssi|<hash>` (submissions) `l|<day>|scu|<uid>` `l|<day>|sci|<hash>` (wrong codes) · `sf|<detail>|<uid>` marks a device
 once per secret-file event, counted in `c|all|sf|<detail>`.
+Accounts (account.js, POST /api/acc {a:'reg'|'login'|'recover'|'sync'|'logout'|'del'|'newrc',n,..}): one Durable Object of the same class per account, named
+`acc|<name>`, keys `a` {n,s,h,rs,rh,ts} (salted hashes of the client-derived key and the recovery code) `tk` [{h,ts}] (hashed session tickets, max 10)
+`ix` {key:[rev,size]} `d|<key>` {v} (saves) `fl` [times] (failed passwords). The main object keeps limits `l|<day>|a*|<iphash>` and the count `c|all|acc|reg`.
 No IP address or user agent is stored (the IP only as a salted hash for one day, for rate limiting)."""
 import base64, json, os, re, sys
 
@@ -48,7 +51,7 @@ if m3:
 if not LBP or not LBT:
     sys.exit('build_worker.py: LBPTS in episodes.js or TITLES in leaderboard.js not found')
 # ไฟล์ของแฟ้มลับและระบบผู้สนับสนุนต้องมีครบ ขาดตัวใดตัวหนึ่งไม่สร้าง (ขึ้นลิงก์แบบครึ่ง ๆ แล้วคนจ่ายเงินเปิดอ่านไม่ได้)
-missing = [f for f in ('files.js', 'sf1.js', 'support.js') if '/' + f not in files]
+missing = [f for f in ('files.js', 'sf1.js', 'support.js', 'store.js', 'account.js') if '/' + f not in files]
 if missing:
     sys.exit('build_worker.py: missing game file(s): ' + ', '.join(missing))
 LBMETA = 'const LBP=' + json.dumps(LBP, ensure_ascii=False) + ',LBT=' + json.dumps(LBT, ensure_ascii=False) + ';'
@@ -119,6 +122,13 @@ function lbRude(x){const p=lbPlain(x),f=[lbFold(x,'i'),lbFold(x,'l')],w=String(x
   return LBRULES.some(r=>r.p?p.includes(r.p):r.w?w.some(t=>t.startsWith(r.w)):f.some(y=>y.includes(r.f)))}
 function lbWhy(x){if(x.length<2||x.length>20)return 'len';if(/[^\s@]+@[^\s@]+\.[^\s@]+/.test(x))return 'email';if(LBURL.test(x))return 'url';if(x.includes('@'))return 'at';
   if((x.match(/[0-9\u0E50-\u0E59]/g)||[]).length>=6)return 'phone';if(/[^\u0E00-\u0E7FA-Za-z0-9 ._-]/.test(x))return 'chars';if(lbRude(x))return 'rude';return ''}
+// ---------- บัญชีผู้เล่น (account.js) · ชื่อ: กฎเดียวกับ okName ใน account.js ----------
+const ACN=/^[a-z0-9\u0E01-\u0E3A\u0E40-\u0E4E_.-]{3,20}$/,ACK=/^dormcase[a-z0-9_]{0,32}$/,ACX=/^dormcase_(acc|accm|iab|mute|supd|sup_ck|probe)$/;
+const ACL={keys:80,val:600e3,total:4e6,body:2e6,tk:10,life:365*864e5,win:15*60e3,fails:10,ip:{reg:[20,60],login:[60,400]}};
+const accHash=async(salt,x)=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+x)));
+const accRnd=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
+const accSame=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
+const accRc=()=>'GK-'+supNew().slice(3),accRcN=x=>{const s=String(x||'').slice(0,40).toUpperCase().replace(/[^A-Z0-9]/g,'');return s.length===14&&s.startsWith('GK')?s.slice(2):s.length===12?s:''};
 const lbCmp=(a,b)=>b.s-a.s||a.t-b.t||a.c-b.c;
 // ---------- ผู้สนับสนุน (support.js) ----------
 // รหัส JR-XXXX-XXXX-XXXX จากตัวอักษร 31 ตัว (ไม่มี 0 O 1 I L) สุ่ม 12 ตัว = ราว 59 บิต · ใช้ได้ไม่เกิน 5 เครื่อง
@@ -225,6 +235,38 @@ export class Stats{constructor(state){this.st=state.storage;this.lbc=null}
   async supAdmin(){const a=[...(await this.st.list({prefix:'sup|'})).values()],n={new:0,ok:0,no:0};for(const x of a)n[x.st]++;
     const by=k=>(p,q)=>String(q[k]).localeCompare(String(p[k])),wait=a.filter(x=>x.st==='new').sort(by('at')),done=a.filter(x=>x.st!=='new').sort(by('dt'));
     return {n,wait:wait.slice(0,200),done:done.slice(0,200),more:Math.max(0,wait.length-200)+Math.max(0,done.length-200)}}
+  // ---------- บัญชี: อ็อบเจกต์ main เก็บเพดานต่อไอพีและจำนวนบัญชี ที่เหลืออยู่ในอ็อบเจกต์ของบัญชีนั้น ----------
+  async accGate(b,ip){const L=ACL.ip[b.g],day=DAY(),now=Date.now(),ih=await this.ipHash(String(ip||'').slice(0,64),day);if(!L)return false;if(!ih)return true;
+    const k='l|'+day+'|a'+b.g[0]+'|'+ih,a=((await this.st.get(k))||[]).filter(x=>typeof x==='number');if(a.length>=L[1]||a.filter(x=>now-x<ACL.win).length>=L[0])return false;await this.st.put(k,a.concat(now));return true}
+  async accTicket(){const t=accRnd(32),h=await accHash('t',t),now=Date.now(),a=((await this.st.get('tk'))||[]).filter(x=>now-x.ts<ACL.life);a.push({h,ts:now});await this.st.put('tk',a.slice(-ACL.tk));return t}
+  async acc(b){const bad=(why,s)=>[{ok:false,why},s||400],hx=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x),now=Date.now();
+    if(b.a==='reg'){if(!hx(b.k))return bad('server');const s=accRnd(16),rs=accRnd(16),rc=accRc(),h=await accHash(s,b.k),rh=await accHash(rs,accRcN(rc));
+      if(await this.st.get('a'))return bad('taken',409);await this.st.put('a',{n:b.n,s,h,rs,rh,ts:now});return [{ok:true,t:await this.accTicket(),rc},200]}
+    const A=await this.st.get('a');if(!A)return bad(b.t?'auth':'bad',401);
+    // รหัสผ่านหรือรหัสกู้: จองครั้งที่ผิดไว้ก่อนตรวจ ถูกแล้วค่อยล้าง คำขอพร้อมกันหลายตัวจึงเดาเกินเพดานไม่ได้
+    const guard=async f=>{const fl=((await this.st.get('fl'))||[]).filter(x=>now-x<ACL.win);if(fl.length>=ACL.fails)return 'rate';fl.push(now);await this.st.put('fl',fl);if(!await f())return 'bad';await this.st.delete('fl');return ''};
+    if(b.a==='login'){const w=await guard(async()=>hx(b.k)&&accSame(await accHash(A.s,b.k),A.h));if(w)return bad(w,w==='rate'?429:401);return [{ok:true,t:await this.accTicket()},200]}
+    if(b.a==='recover'){if(!hx(b.k))return bad('server');const c=accRcN(b.rc),w=await guard(async()=>!!c&&accSame(await accHash(A.rs,c),A.rh));if(w)return bad(w,w==='rate'?429:401);
+      const s=accRnd(16),rs=accRnd(16),rc=accRc(),h=await accHash(s,b.k),rh=await accHash(rs,accRcN(rc));await this.st.put('a',{...A,s,h,rs,rh});await this.st.put('tk',[]);return [{ok:true,t:await this.accTicket(),rc},200]}
+    const th=await accHash('t',typeof b.t==='string'?b.t.slice(0,80):''),tk=(await this.st.get('tk'))||[],T=tk.find(x=>x.h===th&&now-x.ts<ACL.life);if(!T)return bad('auth',401);
+    if(b.a==='logout'){await this.st.put('tk',tk.filter(x=>x!==T));return [{ok:true},200]}
+    if(b.a==='del'||b.a==='newrc'){const w=await guard(async()=>hx(b.k)&&accSame(await accHash(A.s,b.k),A.h));if(w)return bad(w,w==='rate'?429:403);
+      if(b.a==='del'){await this.st.deleteAll();return [{ok:true},200]}
+      const rs=accRnd(16),rc=accRc(),rh=await accHash(rs,accRcN(rc));await this.st.put('a',{...A,rs,rh});return [{ok:true,rc},200]}
+    if(b.a!=='sync')return bad('bad');
+    if(!this.sy||now-this.sy[0]>60e3)this.sy=[now,0];if(++this.sy[1]>90)return bad('rate',429);
+    const have=b.have&&typeof b.have==='object'&&!Array.isArray(b.have)?b.have:{},P=Array.isArray(b.put)?b.put:[];
+    if(P.length>ACL.keys||P.some(p=>!p||typeof p.k!=='string'||!ACK.test(p.k)||ACX.test(p.k)||!(p.v===null||typeof p.v==='string')))return bad('bad');
+    if(now-T.ts>864e5){T.ts=now;await this.st.put('tk',tk)}
+    const ix={...((await this.st.get('ix'))||{})},ok2={},w={};let dirty=0;
+    for(const p of P){const c=own(ix,p.k)?ix[p.k]:null,r=c?c[0]:0;
+      if(c&&(Number(p.r)||0)!==r){const v=((await this.st.get('d|'+p.k))||{v:null}).v;if(v===p.v)ok2[p.k]=r;continue}
+      const n=p.v===null?0:new TextEncoder().encode(p.v).length;if(n>ACL.val)return bad('full',413);ix[p.k]=[r+1,n];w[p.k]=p.v;ok2[p.k]=r+1;dirty=1}
+    if(Object.keys(ix).length>ACL.keys||Object.values(ix).reduce((s,x)=>s+x[1],0)>ACL.total)return bad('full',413);
+    // เขียนทุกค่าต่อกันโดยไม่รออย่างอื่นคั่น ที่เก็บรวมเป็นครั้งเดียว: ได้ครบหรือไม่ได้เลย
+    if(dirty)await Promise.all([...Object.keys(w).map(k=>this.st.put('d|'+k,{v:w[k]})),this.st.put('ix',ix)]);
+    const ch=[];for(const k of Object.keys(ix))if(!own(ok2,k)&&(own(have,k)?Number(have[k])||0:0)!==ix[k][0])ch.push({k,r:ix[k][0],v:((await this.st.get('d|'+k))||{v:null}).v});
+    return [{ok:true,ok2,ch},200]}
   // หน้าสถิติ: 50 อันดับแรก (รวมที่ซ่อน) คนแรกที่ได้ตอนจบดีที่สุด และทุกชื่อที่ซ่อนอยู่
   async lbAdmin(){const {a}=await this.lbAll(),hid=a.filter(x=>x.h),fu=new Set();for(const ep of Object.keys(LBP)){const f=await this.st.get('lbf|'+ep);if(f)fu.add(f.u)}
     let r=0;const rank=new Map();for(const x of a)if(!x.h)rank.set(x.u,++r);
@@ -232,6 +274,9 @@ export class Stats{constructor(state){this.st=state.storage;this.lbc=null}
     return {n:a.length,hidden:hid.length,list:pick.map(x=>{const sc=lbScore(x.e||{});return {u:x.u,n:x.n,g:x.g,s:x.s,k:sc.k,b:sc.b,c:x.c,t:x.t,h:x.h?1:0,r:rank.get(x.u)||0,f:fu.has(x.u)?1:0}})}}
   async fetch(req){const u=new URL(req.url);let b={};
     if(req.method==='POST'){const bad=()=>u.pathname==='/fb'||u.pathname==='/lb'||u.pathname==='/sup'?J({ok:false,why:'bad'},400):new Response('bad',{status:400});try{b=await req.json()}catch(e){return bad()}if(!b||typeof b!=='object'||Array.isArray(b))return bad()}
+    if(u.pathname==='/accgate')return J({ok:await this.accGate(b,req.headers.get('x-ip'))});
+    if(u.pathname==='/accinc'){await this.inc('c|all|acc|'+(b.g==='del'?'del':'reg'));return J({ok:true})}
+    if(u.pathname==='/acc'){const [o,s]=await this.acc(b);return J(o,s)}
     if(u.pathname==='/fb'){if(req.method!=='POST')return J({ok:false,why:'bad'},405);const [o,s]=await this.fb(b,req.headers.get('x-ip'));return J(o,s)}
     if(u.pathname==='/lb'){if(req.method==='POST'){const [o,s]=await this.lb(b,req.headers.get('x-ip'));return J(o,s)}return J({ok:true,...await this.lbView(clean(u.searchParams.get('u'),24))})}
     if(u.pathname==='/sup'){if(req.method!=='POST')return J({ok:false,why:'bad'},405);const [o,s]=await this.sup(b,req.headers.get('x-ip'));return J(o,s)}
@@ -337,7 +382,7 @@ td small{color:#9fb3bd}.fbm{background:#172730;border:1px solid #2b4250;border-r
 .fbft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#9fb3bd}.fbft span{flex:1 1 180px}.fbft form{margin:0}.fbft button{font:inherit;font-size:14px;background:none;border:1px solid #2b4250;color:#9fb3bd;border-radius:6px;padding:9px 16px;min-height:40px;cursor:pointer;touch-action:manipulation}
 .supc{font-family:monospace;font-size:13px;color:#9fb3bd;overflow-wrap:anywhere}.supl{font-size:14.5px;color:#e8e0cf}.supl b{font-size:18px;color:#f4a742;font-variant-numeric:tabular-nums}.fbft button.sup-ok,.fbft button.sup-no{min-height:44px;color:#e8e0cf}.fbft button.sup-ok{background:#2f6b55;border-color:#2f6b55}.fbft button.sup-no{border-color:#cf4a32}.fbro .fbm{margin:0 0 8px}.supf{width:auto;min-width:240px}.supf td:last-child{padding-left:20px}
 </style>
-<h1>สถิติคนเล่น คดีหอจันทร์แรม</h1><div class=k><div>ผู้เล่นทั้งหมด<b>${all['players|']||0}</b></div><div>วันนี้ (คน)<b>${(days[DAY()]||{})['uniq|']||0}</b></div><div>เปิดเกม (ครั้ง)<b>${sum(tot,'visit|')}</b></div><div>กดปุ่มหน้าแรก<b>${sum(tot,'first|')}</b></div><div>เล่นจนจบ (ครั้ง)<b>${sum(tot,'end|')}</b></div><div>เปิดคิวอาร์กาแฟ<b>${sum(tot,'don|open')}</b></div><div>บันทึกคิวอาร์<b>${sum(tot,'don|save')}</b></div><div>ข้อความยังไม่อ่าน<b>${(data.fb||{}).unread||0}</b></div><div>กดเข้ากลุ่ม<b>${gj(tot)}</b></div></div>
+<h1>สถิติคนเล่น คดีหอจันทร์แรม</h1><div class=k><div>ผู้เล่นทั้งหมด<b>${all['players|']||0}</b></div><div>วันนี้ (คน)<b>${(days[DAY()]||{})['uniq|']||0}</b></div><div>เปิดเกม (ครั้ง)<b>${sum(tot,'visit|')}</b></div><div>กดปุ่มหน้าแรก<b>${sum(tot,'first|')}</b></div><div>เล่นจนจบ (ครั้ง)<b>${sum(tot,'end|')}</b></div><div>บัญชีผู้เล่น<b>${(all['acc|reg']||0)-(all['acc|del']||0)}</b></div><div>เปิดคิวอาร์กาแฟ<b>${sum(tot,'don|open')}</b></div><div>บันทึกคิวอาร์<b>${sum(tot,'don|save')}</b></div><div>ข้อความยังไม่อ่าน<b>${(data.fb||{}).unread||0}</b></div><div>กดเข้ากลุ่ม<b>${gj(tot)}</b></div></div>
 ${supSec(data.sup,key||'',all)}
 ${fbSec(data.fb,key||'',fbf||'')}
 ${lbSec(data.lb,key||'',tot)}
@@ -365,6 +410,16 @@ export default{async fetch(req,env){const url=new URL(req.url);let p=url.pathnam
   if(p==='/api/sup'){if(req.method!=='POST')return J({ok:false,why:'bad'},405);
     try{const t=await req.text();if(new TextEncoder().encode(t).length>1024)return J({ok:false,why:'big'},413);
       const r=await S().fetch('https://s/sup',{method:'POST',body:t,headers:{'x-ip':req.headers.get('cf-connecting-ip')||''}});return J(await r.json(),r.status)}catch(e){return J({ok:false,why:'server'},503)}}
+  // บัญชีผู้เล่น: ชื่อเป็นตัวเลือกอ็อบเจกต์ · สมัคร เข้าสู่ระบบ และกู้บัญชีผ่านเพดานต่อไอพีก่อน
+  if(p==='/api/acc'){if(req.method!=='POST')return J({ok:false,why:'bad'},405);
+    try{if(Number(req.headers.get('content-length')||0)>ACL.body)return J({ok:false,why:'full'},413);const t=await req.text();if(t.length>ACL.body)return J({ok:false,why:'full'},413);
+      let b;try{b=JSON.parse(t)}catch(e){return J({ok:false,why:'bad'},400)}if(!b||typeof b!=='object'||Array.isArray(b)||!['reg','login','recover','sync','logout','del','newrc'].includes(b.a))return J({ok:false,why:'bad'},400);
+      const n=typeof b.n==='string'?b.n.normalize('NFC').trim().toLowerCase():'';if(!ACN.test(n))return J({ok:false,why:b.a==='login'?'bad':'name'},400);b.n=n;
+      const g=b.a==='reg'?'reg':b.a==='login'||b.a==='recover'?'login':'';
+      if(g&&!(await (await S().fetch('https://s/accgate',{method:'POST',body:JSON.stringify({g}),headers:{'x-ip':req.headers.get('cf-connecting-ip')||''}})).json()).ok)return J({ok:false,why:'rate'},429);
+      const r=await env.STATS.get(env.STATS.idFromName('acc|'+n)).fetch('https://s/acc',{method:'POST',body:JSON.stringify(b)}),j=await r.json();
+      if(j.ok&&(b.a==='reg'||b.a==='del'))await S().fetch('https://s/accinc',{method:'POST',body:JSON.stringify({g:b.a})});
+      return J(j,r.status)}catch(e){return J({ok:false,why:'server'},503)}}
   const SP={'/stats/sup-set':'supset','/stats/fb-del':'fbdel','/stats/fb-read':'fbread','/stats/lb-hide':'lbhide','/stats/lb-del':'lbdel'};
   if(p==='/stats'||SP[p]){let k=url.searchParams.get('k'),fm=null;
     if(req.method==='POST'){try{fm=await req.formData();k=fm.get('k')}catch(e){k=null}}
