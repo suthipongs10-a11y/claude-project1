@@ -27,12 +27,12 @@ export function logAdmin(db: DB, adminId: string, action: string, target?: strin
 }
 
 export function setAdmin(db: DB, id: string, on: boolean) {
-  const r = db.prepare('UPDATE accounts SET is_admin = ? WHERE id = ?').run(on ? 1 : 0, id);
+  const r = db.prepare('UPDATE accounts SET is_admin = ?, admin_via = ? WHERE id = ?').run(on ? 1 : 0, on ? 'cli' : null, id);
   if (r.changes !== 1) throw new Error(`no account ${id}`);
   return { account: id, admin: on };
 }
 export const admins = (db: DB) => db.prepare(
-  "SELECT a.id, a.last_seen, (SELECT email FROM identities i WHERE i.account_id = a.id AND email IS NOT NULL LIMIT 1) AS email FROM accounts a WHERE a.is_admin = 1").all();
+  "SELECT a.id, a.last_seen, a.admin_via AS via, (SELECT email FROM identities i WHERE i.account_id = a.id AND email IS NOT NULL LIMIT 1) AS email FROM accounts a WHERE a.is_admin = 1").all();
 
 /** threads, the ones waiting for an answer first */
 export function supportThreads(db: DB, limit = 100) {

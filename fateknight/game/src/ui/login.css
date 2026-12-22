@@ -34,9 +34,6 @@
 .lg-note { font-size: 11.5px; line-height: 1.45; }
 .fk .hub-topbtn.login-btn.has { border-color: #f0c860; box-shadow: 0 0 10px #f0c86088; }
 .hub-topbtn.login-btn .dot { background: #f0c030; color: #2a1a00; box-shadow: 0 0 6px #f0c860; }
-@media (max-width: 640px) and (orientation: portrait) {
-  .lg-main { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
   .lg-box { min-width: 0; }
   .lg-box h2 { font-size: 17px; }
@@ -48,4 +45,13 @@
   .lg-note { font-size: 10.5px; }
   .fk button.lg-claim { min-height: 34px; font-size: 15px; }
   .lg-bar { margin-bottom: 4px; }
+}
+/* a phone held upright: the calendar takes the whole width, the reward and its button come first (after the block above: same weight) */
+@media (max-width: 640px) and (orientation: portrait) {
+  .lg-main { grid-template-columns: minmax(0, 1fr); }
+  .lg-side { order: -1; }
+  .lg-grid { gap: 3px; grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.55fr); }
+  .lg-chip.stone { flex-direction: column; gap: 0; }
+  .lg-cell { min-height: 62px; }
+  .lg-rw { gap: 1px 3px; }
 }

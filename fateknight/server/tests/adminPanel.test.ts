@@ -319,7 +319,7 @@ describe('server status', () => {
     const s = await setup();
     const admin = await adminOf(s);
     const r = (await s.app.inject({ url: '/api/v1/admin/status', headers: admin.h })).json();
-    expect(r).toMatchObject({ node: process.version, db: { schemaVersion: 25 }, verify: { workers: 0 } });
+    expect(r).toMatchObject({ node: process.version, db: { schemaVersion: 26 }, verify: { workers: 0 } });
     expect(Object.keys(r).sort()).toEqual(expect.arrayContaining(['uptimeS', 'memory', 'db', 'verify', 'signals24h', 'online5m', 'presence', 'activeToday', 'version', 'node']));
     expect(r.memory.rss).toBeGreaterThan(0);
     expect(r.db.pageCount).toBeGreaterThan(0);

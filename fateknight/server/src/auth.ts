@@ -24,7 +24,7 @@ const DAY = 86_400_000;
 export interface Account { id: string; kind: string; created_at: number; last_seen: number; banned: number; is_admin: number }
 
 declare module 'fastify' {
-  interface FastifyRequest { account?: Account; sessionHash?: string; authVia?: 'bearer' | 'cookie' }
+  interface FastifyRequest { account?: Account; sessionHash?: string; adminUntil?: number; authVia?: 'bearer' | 'cookie' }
 }
 
 /** a third-party login method */
@@ -69,6 +69,10 @@ function tokenOf(req: FastifyRequest): { token: string; via: 'bearer' | 'cookie'
   return c ? { token: c, via: 'cookie' } : undefined;
 }
 
+/** how long one Google confirmation opens the admin panel, and how old its token may be */
+export const ADMIN_TTL = 30 * 60_000;
+const ADMIN_FRESH = 5 * 60_000;
+
 export function sendSession(reply: FastifyReply, cfg: Config, s: { token: string; expiresAt: number }) {
   reply.setCookie(COOKIE, s.token, {
     httpOnly: true, secure: cfg.cookieSecure, sameSite: 'strict', path: '/api/',
@@ -81,7 +85,7 @@ export const PRESENCE_MS = 150_000;
 
 export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
   const qSession = db.prepare(
-    'SELECT s.token_hash, s.last_used, s.expires_at, a.* FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ?');
+    'SELECT s.token_hash, s.last_used, s.expires_at, s.admin_until, a.* FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ?');
   const qTouch = db.prepare('UPDATE sessions SET last_used = ?, expires_at = ? WHERE token_hash = ?');
   const qSeen = db.prepare('UPDATE accounts SET last_seen = ? WHERE id = ?');
   // one row per account and game day it made an authenticated request (activity_days, the returning-players report):
@@ -102,7 +106,7 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     const t = tokenOf(req);
     if (!t || t.token.length > 200) return reply.code(401).send({ error: 'unauthorized', message: 'no session' });
     const h = hashToken(t.token);
-    const row = qSession.get(h) as (Account & { token_hash: string; last_used: number; expires_at: number }) | undefined;
+    const row = qSession.get(h) as (Account & { token_hash: string; last_used: number; expires_at: number; admin_until: number | null }) | undefined;
     const now = Date.now();
     if (!row || row.expires_at < now) return reply.code(401).send({ error: 'unauthorized', message: 'session expired or unknown' });
     if (row.banned) return reply.code(403).send({ error: 'forbidden', message: 'account disabled' });
@@ -121,14 +125,33 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     markActive(row.id, now);
     req.account = { id: row.id, kind: row.kind, created_at: row.created_at, last_seen: row.last_seen, banned: row.banned, is_admin: row.is_admin };
     req.sessionHash = h;
+    req.adminUntil = row.admin_until ?? 0;
     req.authVia = t.via;
   };
   app.decorate('requireAccount', requireAccount);
-  /** preHandler for the admin panel: a signed-in account marked as admin (ADMIN_EMAILS, or the admin CLI) */
+  // A right that came from ADMIN_EMAILS ends when the email leaves the list (the list is read at start-up, so here is
+  // soon enough). Rights given with the admin CLI stay until `revoke-admin`; older rows whose email is on the list become 'email'.
+  for (const a of db.prepare(`SELECT id, admin_via FROM accounts WHERE is_admin = 1 AND (admin_via IS NULL OR admin_via = 'email')`).all() as { id: string; admin_via: string | null }[]) {
+    const listed = (db.prepare('SELECT email FROM identities WHERE account_id = ? AND email IS NOT NULL').all(a.id) as { email: string }[]).some(i => cfg.adminEmails.includes(i.email));
+    if (listed) db.prepare("UPDATE accounts SET admin_via = 'email' WHERE id = ?").run(a.id);
+    else if (a.admin_via === 'email') {
+      db.prepare('UPDATE accounts SET is_admin = 0, admin_via = NULL WHERE id = ?').run(a.id);
+      app.log.warn({ account: a.id }, 'admin right removed: email no longer in ADMIN_EMAILS');
+    }
+  }
+  /**
+   * preHandler for the admin panel: a signed-in account marked as admin (ADMIN_EMAILS, or the admin CLI) whose session
+   * confirmed with Google in the last ADMIN_TTL (POST /admin/verify). A session got any other way (a transfer code, a
+   * browser left signed in) is an ordinary player until then. Without GOOGLE_CLIENT_ID (development) there is nothing to
+   * confirm with, so the mark alone counts.
+   */
   const requireAdmin = async (req: FastifyRequest, reply: FastifyReply) => {
     await requireAccount(req, reply);
     if (reply.sent) return;
     if (!req.account?.is_admin) return reply.code(403).send({ error: 'forbidden', message: 'admin only' });
+    if (!cfg.googleClientId) return;
+    if (!req.adminUntil || req.adminUntil <= Date.now()) return reply.code(403).send({ error: 'admin_verify', message: 'ยืนยันตัวตนด้วย Google ก่อนใช้หน้าผู้ดูแล' });
+    reply.header('x-admin-until', String(req.adminUntil));
   };
   app.decorate('requireAdmin', requireAdmin);
   /** the account behind the request's session, if it has a live one (login may or may not come with one) */
@@ -255,7 +278,8 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     const admin = !!r.email && cfg.adminEmails.includes(r.email);
     const touch = (accountId: string) => {
       db.prepare('UPDATE identities SET email = ?, name = ? WHERE provider = ? AND subject = ?').run(r.email ?? null, r.name ?? null, p.id, r.subject);
-      if (admin) db.prepare('UPDATE accounts SET is_admin = 1 WHERE id = ?').run(accountId);
+      // a right given with the CLI stays a CLI one
+      if (admin) db.prepare("UPDATE accounts SET admin_via = CASE WHEN is_admin = 1 AND admin_via = 'cli' THEN 'cli' ELSE 'email' END, is_admin = 1 WHERE id = ?").run(accountId);
     };
     const owner = db.prepare('SELECT a.id, a.banned FROM identities i JOIN accounts a ON a.id = i.account_id WHERE i.provider = ? AND i.subject = ?')
       .get(p.id, r.subject) as { id: string; banned: number } | undefined;
@@ -275,6 +299,8 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
       if (db.prepare('SELECT 1 FROM identities WHERE account_id = ? AND provider = ?').get(cur.id, p.id)) {
         return reply.code(409).send({ error: 'already_linked', message: 'บัญชีนี้ผูกกับ Google อีกบัญชีหนึ่งอยู่แล้ว' });
       }
+      // whoever holds an admin's session (a leaked transfer code) must not attach a Google of their own and pass /admin/verify with it
+      if (cur.is_admin && !admin) return reply.code(409).send({ error: 'admin_link', message: 'บัญชีผู้ดูแลผูก Google ใหม่ไม่ได้ ให้ถอนสิทธิ์ผู้ดูแลก่อน' });
       linkIdentity(db, cur.id, p.id, r.subject, now, r);
       touch(cur.id);
       req.log.info({ account: cur.id, provider: p.id }, 'identity linked');
@@ -286,6 +312,34 @@ export function registerAuth(app: FastifyInstance, db: DB, cfg: Config) {
     const s = issueSession(db, cfg, id, now);
     sendSession(reply, cfg, s);
     return reply.code(201).send({ status: 'created', accountId: id, token: s.token, expiresAt: s.expiresAt });
+  });
+
+  // ---- the admin panel's second check: a fresh Google sign-in by the very Google user this account is linked to
+  app.post('/api/v1/admin/verify', {
+    preHandler: requireAccount,
+    config: { rateLimit: { max: 20, timeWindow: '15 minutes', keyGenerator: ipKey } },
+    schema: { body: { type: 'object', required: ['credential'], properties: { credential: { type: 'string', maxLength: 4096 } } } },
+  }, async (req, reply) => {
+    const id = req.account!.id;
+    if (!req.account!.is_admin) return reply.code(403).send({ error: 'forbidden', message: 'admin only' });
+    if (!cfg.googleClientId) return reply.code(404).send({ error: 'provider_disabled', message: 'login method not available yet' });
+    const r = await verifyGoogleIdToken((req.body as { credential: string }).credential, cfg.googleClientId, cfg.googleKeys ?? fetchGoogleKeys);
+    const now = Date.now();
+    const no = (why: string, message: string) => {
+      req.log.warn({ account: id, why }, 'admin verify refused');
+      return reply.code(403).send({ error: 'verify_failed', message });
+    };
+    if ('error' in r) return no(r.error, 'ยืนยันกับ Google ไม่สำเร็จ ลองใหม่อีกครั้ง');
+    if (!r.issuedAt || Math.abs(now - r.issuedAt) > ADMIN_FRESH) return no('stale token', 'การยืนยันนี้เก่าเกินไป กดปุ่ม Google ใหม่อีกครั้ง');
+    if (!db.prepare("SELECT 1 FROM identities WHERE account_id = ? AND provider = 'google' AND subject = ?").get(id, r.subject)) {
+      return no('other google user', 'บัญชี Google นี้ไม่ใช่บัญชีที่ผูกกับผู้ดูแลคนนี้');
+    }
+    const until = now + ADMIN_TTL;
+    db.transaction(() => {
+      db.prepare('UPDATE sessions SET admin_until = ? WHERE token_hash = ?').run(until, req.sessionHash);
+      db.prepare("INSERT INTO admin_log (ts, admin_id, action) VALUES (?, ?, 'verify')").run(now, id);
+    })();
+    return { ok: true, until };
   });
 
   /** accounts that pinged within PRESENCE_MS (in memory) */

@@ -7,7 +7,7 @@ import { createPublicKey, createVerify } from 'node:crypto';
 
 export interface Jwk { kid: string; kty: string; n: string; e: string; alg?: string }
 export type KeyFetcher = (fresh?: boolean) => Promise<Jwk[]>;
-export interface GoogleIdentity { subject: string; email?: string; name?: string }
+export interface GoogleIdentity { subject: string; /** when Google signed it, ms */ issuedAt?: number; email?: string; name?: string }
 
 const CERTS = 'https://www.googleapis.com/oauth2/v3/certs';
 const ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
@@ -31,7 +31,7 @@ export async function verifyGoogleIdToken(token: unknown, clientId: string, keys
   const seg = token.split('.');
   if (seg.length !== 3) return { error: 'bad token' };
   let head: { alg?: string; kid?: string };
-  let c: { iss?: string; aud?: string; exp?: number; sub?: string; email?: string; email_verified?: boolean | string; name?: string };
+  let c: { iss?: string; aud?: string; exp?: number; iat?: number; sub?: string; email?: string; email_verified?: boolean | string; name?: string };
   try { head = part(seg[0]) as typeof head; c = part(seg[1]) as typeof c; } catch { return { error: 'bad token' }; }
   if (head.alg !== 'RS256' || typeof head.kid !== 'string') return { error: 'bad token' };
   let key: Jwk | undefined;
@@ -53,6 +53,7 @@ export async function verifyGoogleIdToken(token: unknown, clientId: string, keys
   const verified = c.email_verified === true || c.email_verified === 'true';
   return {
     subject: c.sub,
+    issuedAt: typeof c.iat === 'number' ? c.iat * 1000 : undefined,
     email: verified && typeof c.email === 'string' ? c.email.toLowerCase().slice(0, 200) : undefined,
     name: typeof c.name === 'string' ? c.name.slice(0, 80) : undefined,
   };

@@ -10,7 +10,7 @@ const KEY = 'fateknight_net_v1';
 const token = (): string | undefined => { try { return JSON.parse(localStorage.getItem(KEY) || '{}').token; } catch { return undefined; } };
 
 class Fail extends Error { constructor(readonly status: number, message: string) { super(message); } }
-async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function api<T>(method: string, path: string, body?: unknown, again = true): Promise<T> {
   const h: Record<string, string> = {};
   const t = token();
   if (t) h.authorization = `Bearer ${t}`;
@@ -18,7 +18,10 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
   let r: Response;
   try { r = await fetch(API + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', credentials: 'same-origin' }); }
   catch { throw new Fail(0, 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'); }
-  const data = await r.json().catch(() => undefined) as { message?: string } | undefined;
+  const data = await r.json().catch(() => undefined) as { message?: string; error?: string } | undefined;
+  if (r.status === 403 && data?.error === 'admin_verify' && again) { await confirmGoogle(); return api<T>(method, path, body, false); }
+  const until = Number(r.headers.get('x-admin-until'));
+  if (until) lockAt(until);
   if (!r.ok) throw new Fail(r.status, data?.message ?? `error ${r.status}`);
   return data as T;
 }
@@ -35,6 +38,56 @@ function el(tag: string, attrs: Record<string, unknown> = {}, ...kids: Kid[]): H
   }
   for (const c of kids) if (c !== null && c !== undefined && c !== false) e.append(typeof c === 'number' ? String(c) : c);
   return e;
+}
+
+// ------------------------------------------------------------------ the second check: Google again, every 30 minutes (server/src/auth.ts)
+interface Gsi { initialize(o: Record<string, unknown>): void; renderButton(e: HTMLElement, o: Record<string, unknown>): void }
+const gsi = () => (window as unknown as { google?: { accounts?: { id?: Gsi } } }).google?.accounts?.id;
+let gsiLoad: Promise<void> | undefined;
+const loadGsi = () => gsiLoad ??= new Promise<void>((ok, bad) => {
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+  s.onload = () => ok();
+  s.onerror = () => { gsiLoad = undefined; bad(new Error('gsi')); };
+  document.head.append(s);
+});
+let onCred: ((credential: string) => void) | undefined;
+let inited = false;
+let asking: Promise<void> | undefined;
+let lockTimer = 0, lockTime = 0;
+/** the right ends at `until`: cover the page then, whatever is on it */
+function lockAt(until: number) {
+  if (until === lockTime) return;
+  lockTime = until;
+  clearTimeout(lockTimer);
+  lockTimer = window.setTimeout(() => void confirmGoogle().catch(() => undefined), Math.max(0, until - Date.now()));
+}
+/** a full cover with the Google button; what was typed underneath stays. Resolves once the server accepted the confirmation */
+function confirmGoogle(): Promise<void> {
+  return asking ??= new Promise<void>((ok, bad) => {
+    const slot = el('div', {}, 'กำลังโหลดปุ่ม Google…'), msg = el('p.red');
+    const cover = el('div.lock', {}, el('div.lockbox', {}, el('h2', {}, 'ยืนยันตัวตนผู้ดูแล'),
+      el('p', {}, 'กดปุ่ม Google ด้วยบัญชีที่ผูกกับผู้ดูแลคนนี้ ใช้ได้ครั้งละ 30 นาที'), slot, msg,
+      el('p', {}, el('a.dim', { href: './' }, 'กลับไปที่เกม'))));
+    const done = (e?: unknown) => { cover.remove(); asking = undefined; if (e) bad(e); else ok(); };
+    document.body.append(cover);
+    onCred = credential => {
+      msg.textContent = 'กำลังตรวจ…';
+      api<{ until: number }>('POST', '/admin/verify', { credential }, false).then(r => { lockAt(r.until); done(); },
+        (e: Fail) => { if (e.status === 401 || e.message === 'admin only') done(e); else msg.textContent = e.message; });
+    };
+    void (async () => {
+      try {
+        const { google } = await api<{ google: string | null }>('GET', '/auth/config');
+        await loadGsi();
+        const g = gsi();
+        if (!google || !g) throw new Error('gsi');
+        if (!inited) { inited = true; g.initialize({ client_id: google, callback: (r: { credential?: string }) => { if (r.credential) onCred?.(r.credential); } }); }
+        slot.replaceChildren();
+        g.renderButton(slot, { theme: 'filled_black', size: 'large', text: 'continue_with', locale: 'th' });
+      } catch { slot.textContent = 'โหลดปุ่ม Google ไม่ได้ ตรวจการเชื่อมต่อหรือตัวบล็อกโฆษณา แล้วรีเฟรชหน้านี้'; }
+    })();
+  });
 }
 const when = (t: number | null | undefined) => (t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีก่อน` : m < 1440 ? `${Math.round(m / 60)} ชม.ก่อน` : `${Math.round(m / 1440)} วันก่อน`; };

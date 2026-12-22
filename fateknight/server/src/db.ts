@@ -969,6 +969,11 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (account_id, day)
   );
   `,
+  // 26: the admin panel asks for Google again (auth.ts requireAdmin): until when a session may use it, and where the right came from
+  `
+  ALTER TABLE sessions ADD COLUMN admin_until INTEGER;   -- this session confirmed with Google; admin routes answer until then
+  ALTER TABLE accounts ADD COLUMN admin_via TEXT;        -- 'email' (ADMIN_EMAILS) | 'cli' (grant-admin) | NULL (older, unknown)
+  `,
 ];
 
 export function migrate(db: DB): { from: number; to: number } {

@@ -52,8 +52,8 @@ function world(start = T(0)) {
 const grants = (db: ReturnType<typeof world>['db'], id: number) => (db.prepare('SELECT COUNT(*) AS n FROM shop_grants WHERE order_id = ?').get(id) as { n: number }).n;
 
 describe('no migration is needed', () => {
-  it('the camp slots added no migration of their own (25 = duel rooms): purchases are counted from shop_orders, the slots live in the profile', () => {
-    expect(MIGRATIONS.length).toBe(25);
+  it('the camp slots added no migration of their own (25 = duel rooms, 26 = admin check): purchases are counted from shop_orders, the slots live in the profile', () => {
+    expect(MIGRATIONS.length).toBe(26);
   });
 });
 

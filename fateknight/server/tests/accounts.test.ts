@@ -2,6 +2,8 @@ import { generateKeyPairSync, createSign } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { makeServer } from './helpers.js';
 import { runAdmin } from '../src/admin.js';
+import Fastify from 'fastify';
+import { ADMIN_TTL, registerAuth } from '../src/auth.js';
 import { verifyGoogleIdToken, type Jwk } from '../src/google.js';
 
 let close: (() => Promise<unknown>) | undefined;
@@ -12,10 +14,11 @@ const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 20
 const jwk = { ...(publicKey.export({ format: 'jwk' }) as { n: string; e: string }), kty: 'RSA', kid: 'k1' } as Jwk;
 const keys = async () => [jwk];
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const IAT = Math.floor(Date.now() / 1000);
 function idToken(claims: Record<string, unknown> = {}, head: Record<string, unknown> = {}, key = privateKey) {
   const h = b64({ alg: 'RS256', kid: 'k1', typ: 'JWT', ...head });
   const p = b64({ iss: 'https://accounts.google.com', aud: CLIENT, sub: '1234567890', email: 'Owner@Example.com', email_verified: true,
-    name: 'Owner', exp: Math.floor(Date.now() / 1000) + 600, ...claims });
+    name: 'Owner', iat: IAT, exp: Math.floor(Date.now() / 1000) + 600, ...claims });
   return `${h}.${p}.${createSign('RSA-SHA256').update(`${h}.${p}`).sign(key).toString('base64url')}`;
 }
 const setup = async (over = {}) => {
@@ -23,12 +26,15 @@ const setup = async (over = {}) => {
   close = () => s.app.close();
   const login = (payload: Record<string, unknown>, headers: Record<string, string> = {}) =>
     s.app.inject({ method: 'POST', url: '/api/v1/auth/login/google', payload, headers: { 'x-real-ip': '10.9.9.9', ...headers } });
-  return { ...s, login };
+  const verify = (token: string, claims: Record<string, unknown> = {}) =>
+    s.app.inject({ method: 'POST', url: '/api/v1/admin/verify', headers: { ...s.auth(token), 'x-real-ip': '10.9.9.9' }, payload: { credential: idToken(claims) } });
+  const overview = async (token: string) => { const r = await s.app.inject({ url: '/api/v1/admin/overview', headers: s.auth(token) }); return r.statusCode === 200 ? 200 : r.json().error as string; };
+  return { ...s, login, verify, overview };
 };
 
 describe('Google ID token check', () => {
   it('accepts a good token and lower-cases the verified email', async () => {
-    expect(await verifyGoogleIdToken(idToken(), CLIENT, keys)).toEqual({ subject: '1234567890', email: 'owner@example.com', name: 'Owner' });
+    expect(await verifyGoogleIdToken(idToken(), CLIENT, keys)).toEqual({ subject: '1234567890', issuedAt: IAT * 1000, email: 'owner@example.com', name: 'Owner' });
   });
   it('refuses a wrong audience, issuer, expiry, algorithm, signature and an unverified email is dropped', async () => {
     expect(await verifyGoogleIdToken(idToken({ aud: 'someone-else' }), CLIENT, keys)).toEqual({ error: 'wrong audience' });
@@ -41,7 +47,7 @@ describe('Google ID token check', () => {
     const t = idToken();
     const forged = `${t.split('.')[0]}.${b64({ iss: 'accounts.google.com', aud: CLIENT, sub: '999', exp: 9e9 })}.${t.split('.')[2]}`;
     expect(await verifyGoogleIdToken(forged, CLIENT, keys)).toEqual({ error: 'bad signature' });
-    expect(await verifyGoogleIdToken(idToken({ email_verified: false }), CLIENT, keys)).toEqual({ subject: '1234567890', email: undefined, name: 'Owner' });
+    expect(await verifyGoogleIdToken(idToken({ email_verified: false }), CLIENT, keys)).toEqual({ subject: '1234567890', issuedAt: IAT * 1000, email: undefined, name: 'Owner' });
     expect(await verifyGoogleIdToken(idToken({}, { kid: 'nope' }), CLIENT, keys)).toEqual({ error: 'unknown key' });
     expect(await verifyGoogleIdToken(42, CLIENT, keys)).toEqual({ error: 'bad token' });
   });
@@ -125,6 +131,7 @@ describe('messages to the team', () => {
 
     const admin = (await s.login({ credential: idToken() })).json();
     const ah = s.auth(admin.token);
+    expect((await s.verify(admin.token)).statusCode).toBe(200);
     const threads = (await s.app.inject({ url: '/api/v1/admin/support', headers: ah })).json().threads;
     expect(threads).toHaveLength(1);
     expect(threads[0]).toMatchObject({ account: g.accountId, unread: 1, last_dir: 'in' });
@@ -164,7 +171,7 @@ describe('admin panel API', () => {
     expect((await s.app.inject({ method: 'POST', url: `/api/v1/admin/support/${g.accountId}/reply`, headers: s.auth(g.token), payload: { body: 'x' } })).statusCode).toBe(403);
   });
   it('the CLI grants and revokes admin for a guest account', async () => {
-    const s = await setup();
+    const s = await setup({ googleClientId: '' });
     const g = await s.guest();
     runAdmin(['grant-admin', g.accountId], s.db);
     expect((await s.app.inject({ url: '/api/v1/admin/overview', headers: s.auth(g.token) })).statusCode).toBe(200);
@@ -177,6 +184,7 @@ describe('admin panel API', () => {
     const s = await setup();
     const admin = (await s.login({ credential: idToken() })).json();
     const ah = s.auth(admin.token);
+    expect((await s.verify(admin.token)).statusCode).toBe(200);
     const p = await s.player();
     await s.login({ credential: idToken({ sub: '42', email: 'friend@example.com', name: 'Friend' }) }, p.h);
 
@@ -207,6 +215,69 @@ describe('admin panel API', () => {
     expect((await s.login({ credential: idToken({ sub: '42' }) })).statusCode).toBe(200);
 
     const log = (await s.app.inject({ url: '/api/v1/admin/log', headers: ah })).json().rows;
-    expect(log.map((r: { action: string }) => r.action).reverse()).toEqual(['transfer_code', 'signout', 'ban', 'unban']);
+    expect(log.map((r: { action: string }) => r.action).reverse()).toEqual(['verify', 'transfer_code', 'signout', 'ban', 'unban']);
+  });
+});
+
+describe('admin panel: Google again', () => {
+  it('opens only after a fresh confirmation, for 30 minutes, for that session alone', async () => {
+    const s = await setup();
+    const a = (await s.login({ credential: idToken() })).json();
+    expect(await s.overview(a.token)).toBe('admin_verify');
+    const v = await s.verify(a.token);
+    expect(v.json().until - Date.now()).toBeGreaterThan(ADMIN_TTL - 5000);
+    expect(ADMIN_TTL).toBe(30 * 60_000);
+    expect(await s.overview(a.token)).toBe(200);
+    // using it does not make it longer
+    expect((await s.app.inject({ url: '/api/v1/admin/overview', headers: s.auth(a.token) })).headers['x-admin-until']).toBe(String(v.json().until));
+    // another device of the same account, signed in with Google too
+    const b = (await s.login({ credential: idToken() })).json();
+    expect(await s.overview(b.token)).toBe('admin_verify');
+    s.db.prepare('UPDATE sessions SET admin_until = ? WHERE admin_until IS NOT NULL').run(Date.now() - 1);
+    expect(await s.overview(a.token)).toBe('admin_verify');
+    expect(s.db.prepare("SELECT COUNT(*) AS n FROM admin_log WHERE action = 'verify'").get()).toEqual({ n: 1 });
+  });
+  it('refuses an old token, another Google user, a bad token, and a player', async () => {
+    const s = await setup();
+    const a = (await s.login({ credential: idToken() })).json();
+    expect((await s.verify(a.token, { iat: IAT - 600 })).json().error).toBe('verify_failed');
+    expect((await s.verify(a.token, { iat: undefined })).json().error).toBe('verify_failed');
+    expect((await s.verify(a.token, { sub: '777', email: 'thief@example.com' })).json().error).toBe('verify_failed');
+    expect((await s.verify(a.token, { aud: 'x' })).json().error).toBe('verify_failed');
+    expect(await s.overview(a.token)).toBe('admin_verify');
+    const g = await s.guest();
+    expect((await s.verify(g.token)).json().error).toBe('forbidden');
+    expect((await s.app.inject({ method: 'POST', url: '/api/v1/admin/verify', payload: { credential: idToken() } })).statusCode).toBe(401);
+  });
+  it('a transfer code of the admin account gives no admin access', async () => {
+    const s = await setup();
+    const a = (await s.login({ credential: idToken() })).json();
+    await s.verify(a.token);
+    const { code } = (await s.app.inject({ method: 'POST', url: '/api/v1/auth/transfer', headers: s.auth(a.token) })).json();
+    const t = (await s.app.inject({ method: 'POST', url: '/api/v1/auth/transfer/redeem', payload: { code }, headers: { 'x-real-ip': '10.6.6.6' } })).json();
+    expect(t.accountId).toBe(a.accountId);
+    expect(await s.overview(t.token)).toBe('admin_verify');
+    expect((await s.verify(t.token, { sub: '777', email: 'thief@example.com' })).json().error).toBe('verify_failed');
+    // an admin with no Google yet: the holder of the session cannot attach their own
+    const g = await s.guest();
+    runAdmin(['grant-admin', g.accountId], s.db);
+    expect((await s.login({ credential: idToken({ sub: '777', email: 'thief@example.com' }) }, s.auth(g.token))).json().error).toBe('admin_link');
+    expect(await s.overview(g.token)).toBe('admin_verify');
+  });
+  it('the right ends when the email leaves ADMIN_EMAILS; one given with the CLI stays', async () => {
+    const s = await setup();
+    const a = (await s.login({ credential: idToken() })).json();
+    const c = (await s.login({ credential: idToken({ sub: '55', email: 'helper@example.com' }) })).json();
+    runAdmin(['grant-admin', c.accountId], s.db);
+    const old = (await s.login({ credential: idToken({ sub: '56', email: 'old@example.com' }) })).json();
+    s.db.prepare('UPDATE accounts SET is_admin = 1 WHERE id = ?').run(old.accountId); // from before admin_via
+    const via = () => Object.fromEntries((s.db.prepare('SELECT id, is_admin, admin_via FROM accounts').all() as { id: string; is_admin: number; admin_via: string | null }[]).map(r => [r.id, `${r.is_admin}${r.admin_via ?? ''}`]));
+    const restart = async (adminEmails: string[]) => { const app = Fastify(); registerAuth(app, s.db, { ...s.cfg, adminEmails }); await app.close(); };
+    expect(via()).toEqual({ [a.accountId]: '1email', [c.accountId]: '1cli', [old.accountId]: '1' });
+    await restart(['owner@example.com', 'old@example.com']);
+    expect(via()).toEqual({ [a.accountId]: '1email', [c.accountId]: '1cli', [old.accountId]: '1email' });
+    await restart([]);
+    expect(via()).toEqual({ [a.accountId]: '0', [c.accountId]: '1cli', [old.accountId]: '0' });
+    expect(await s.overview(a.token)).toBe('forbidden');
   });
 });
