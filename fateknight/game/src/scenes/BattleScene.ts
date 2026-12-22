@@ -451,6 +451,8 @@ export class BattleScene extends Phaser.Scene {
       this.views.set(u.id, v);
       // a floor chief (EnemyDef.look): the same sprite drawn bigger and tinted; drawing only
       v.spr.setScale((u.look?.scale ?? 1) * sheetScale(u.sprite));
+      // a painted boss's sheet is made for its own size on screen; as a retinue beast it is drawn at half that, and it breathes: smooth, or its lines crawl
+      if (u.look && SPRITES[u.sprite]?.res) this.textures.get(u.sprite).setFilter(Phaser.Textures.FilterMode.LINEAR);
       this.resetTint(v);
       this.play(v, 'walk');
       return v;
@@ -836,8 +838,9 @@ export class BattleScene extends Phaser.Scene {
       // and a bob, so a standing figure never freezes; drawing only
       if (u.sprite.startsWith('b_new') && u.look && !v.dead && !u.action && !u.moving) {
         const ph = (u.id.charCodeAt(u.id.length - 1) % 7) * 0.9, k = Math.sin(this.time.now / 1000 * 2.4 + ph);
-        v.spr.setScale(u.look.scale * (1 - 0.006 * k), u.look.scale * (1 + 0.016 * k)).setY(Math.round(u.y + v.oy + v.sy - 1.5 * (k + 1) / 2));
-      } else if (u.sprite.startsWith('b_new') && u.look && !v.dead) v.spr.setScale(u.look.scale);
+        const s = u.look.scale * sheetScale(u.sprite);
+        v.spr.setScale(s * (1 - 0.006 * k), s * (1 + 0.016 * k)).setY(Math.round(u.y + v.oy + v.sy - 1.5 * (k + 1) / 2));
+      } else if (u.sprite.startsWith('b_new') && u.look && !v.dead) v.spr.setScale(u.look.scale * sheetScale(u.sprite));
       // a creature: bob / hover, lunge and squash, the rise out of its circle, see-through body and rim
       if (v.cr) crApply(v.cr, v.spr, this.time.now / 1000, u.moving && !v.dead, 1, u.face);
       this.drawCircle(v);

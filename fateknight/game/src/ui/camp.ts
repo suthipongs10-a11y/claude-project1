@@ -818,8 +818,8 @@ export class CampView {
     if (img) {
       const an = m.anims[a.anim], f = this.frameOf(a);
       // a packed high detail sheet (scenes/sheets.ts): its own frame box, drawn at half size
-      const k = 1 / (m.res ?? 1), [ax, ay, fw, fh, dx, dy] = an.at ?? [0, an.row * m.cell, m.cell, m.cell, 0, 0];
-      const sx = ax + f * fw, px = (dx - m.pivot[0]) * k, py = y + (dy - m.pivot[1]) * k;
+      const k = 1 / (m.res ?? 1), [ax, ay, fw, fh, dx, dy] = an.each?.[f] ?? an.at ?? [0, an.row * m.cell, m.cell, m.cell, 0, 0];
+      const sx = an.each ? ax : ax + f * fw, px = (dx - m.pivot[0]) * k, py = y + (dy - m.pivot[1]) * k;
       c.imageSmoothingEnabled = !!m.res;
       const blit = () => {
         if (a.face === 1) c.drawImage(img, sx, ay, fw, fh, x + px, py, fw * k, fh * k);

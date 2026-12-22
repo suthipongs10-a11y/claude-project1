@@ -6,17 +6,17 @@ const readBytes = (u: URL) => readFileSync(u) as Uint8Array;
 import manifest from '../public/assets/sprites.json';
 import atlas from '../src/ui/portraits.json';
 import portraitsHd from '../src/ui/portraitsHd.json';
-import { MINIONS } from '../src/core/data';
+import { ENEMIES, MINIONS } from '../src/core/data';
 import { baseKey, faceAnim, faceKey, faceMeta, hasFace, isCoreSheet, registerAnims, sheetMeta, sheetUrl } from '../src/scenes/sheets';
 
-type Anim = { row: number; frames: number; fps: number; at?: number[]; contact?: number };
+type Anim = { row: number; frames: number; fps: number; at?: number[]; each?: number[][]; contact?: number };
 type Block = { file: string; cell: number; pivot: [number, number]; res?: number; size?: [number, number]; anims: Record<string, Anim> };
 const M = manifest as unknown as Record<string, Block & { faces?: Record<'f' | 'b', Block & { yaw: number; tilt: number }> }>;
 // the owner's painted bosses (b_new01-60, core/roster.ts) are one sheet each, no front / back facing sheets: tinted when facing away
 const PAINTED = (k: string) => /^b_new\d\d$/.test(k);
 const UNITS = Object.keys(M).filter(k => M[k].anims.idle && k !== 'fx' && k !== 'fxl' && !PAINTED(k) && !M[k].res);
 // the 180 knights: packed high detail side sheets (art/hd_puppet.py), no facing sheets
-const HD = Object.keys(M).filter(k => M[k].res);
+const HD = Object.keys(M).filter(k => M[k].res && !PAINTED(k));
 const SPR = new URL('../public/assets/', import.meta.url);
 
 /** width/height of a lossless (VP8L) or lossy (VP8 / VP8X) webp, read from its header */
@@ -137,6 +137,31 @@ describe('high detail knight sheets (art/hd_puppet.py)', () => {
         const [x, y, fw, fh, dx, dy] = a.at!;
         expect(x + fw * a.frames <= w && y + fh <= h, `${k}:${n}`).toBe(true);
         expect(dx >= 0 && dy >= 0 && dx + fw <= m.cell + 2 && dy + fh <= m.cell + 2, `${k}:${n}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('the painted bosses in high detail (art/boss_hd.py)', () => {
+  const BOSSES = Object.keys(M).filter(PAINTED);
+  test('all 60 are packed sheets made for the size they are drawn at, one screen pixel per sheet pixel', () => {
+    expect(BOSSES.length).toBe(60);
+    const look: Record<string, number> = {};
+    for (const e of Object.values(ENEMIES)) if (PAINTED(e.sprite)) look[e.sprite] = Math.max(look[e.sprite] ?? 0, e.look!.scale);
+    for (const k of BOSSES) expect(M[k].res, k).toBeCloseTo(2 * look[k], 3);
+  });
+  test('each file has the size its manifest says and holds every frame box; no texture is too large', () => {
+    for (const k of BOSSES) {
+      const m = M[k], [w, h] = webpSize(readBytes(new URL(m.file, SPR)));
+      expect([w, h], k).toEqual(m.size);
+      expect(w * h * 4, k).toBeLessThan(36e6);
+      expect(Math.max(w, h), k).toBeLessThanOrEqual(4096);
+      for (const [n, a] of Object.entries(m.anims)) {
+        expect(a.each?.length, `${k}:${n}`).toBe(a.frames);
+        for (const [x, y, fw, fh, dx, dy] of a.each!) {
+          expect(x >= 0 && y >= 0 && x + fw <= w && y + fh <= h, `${k}:${n}`).toBe(true);
+          expect(dx >= 0 && dy >= 0 && dx + fw <= m.cell && dy + fh <= m.cell, `${k}:${n}`).toBe(true);
+        }
       }
     }
   });

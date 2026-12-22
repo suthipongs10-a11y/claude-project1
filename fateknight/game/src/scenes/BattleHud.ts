@@ -144,7 +144,7 @@ function portrait(scene: Phaser.Scene, u: Unit, x: number, y: number, size: numb
     const tex = scene.textures.createCanvas(key, size, size);
     if (tex) {
       const ctx = tex.getContext();
-      ctx.imageSmoothingEnabled = art; // painted card art scales smoothly; pixel sprites stay crisp
+      ctx.imageSmoothingEnabled = art || !!SPRITES[u.sprite]?.res; // painted card art and high detail sheets scale smoothly; pixel sprites stay crisp
       if (faceLeft) { ctx.translate(size, 0); ctx.scale(-1, 1); }
       ctx.drawImage(fr.source.image as CanvasImageSource, fr.cutX + cx, fr.cutY + cy, side, side, 0, 0, size, size);
       tex.refresh();

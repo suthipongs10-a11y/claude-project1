@@ -17,9 +17,11 @@ import creatures from '../../public/assets/creatures.json';
 
 export type Facing = 'f' | 'b';
 export const FACINGS: readonly Facing[] = ['f', 'b'];
-interface AnimMeta { row: number; frames: number; fps: number; at?: [number, number, number, number, number, number] }
+type Box = [number, number, number, number, number, number];
+interface AnimMeta { row: number; frames: number; fps: number; at?: Box; each?: Box[] }
 /** `res`: sheet px per world px (2 = drawn at half scale; the high detail knights, art/hd_puppet.py). `size` + `anims.*.at`: a
- *  packed sheet, [x, y, w, h, dx, dy] = where the row starts, the size of one frame in it, and where that sits in the cell */
+ *  packed sheet, [x, y, w, h, dx, dy] = where the row starts, the size of one frame in it, and where that sits in the cell; or
+ *  `anims.*.each`: the same box for every frame on its own (the painted bosses, art/boss_hd.py) */
 export interface SheetBlock { file: string; cell: number; pivot?: [number, number]; res?: number; size?: [number, number]; anims: Record<string, AnimMeta> }
 /** scale that brings a unit's sheet to world size */
 export const sheetScale = (key: string) => 1 / (SPRITES[key]?.res ?? 1);
@@ -94,9 +96,12 @@ function addPacked(game: Phaser.Game, key: string, im: HTMLImageElement, m: Shee
   if (!t) return;
   const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
   for (const a of Object.values(m.anims).sort((p, q) => p.row - q.row)) {
-    if (!a.at) continue;
-    const [x, y, w, h, dx, dy] = a.at;
-    for (let i = 0; i < a.frames; i++) t.add(String(a.row * cols + i), 0, x + i * w, y, w, h)?.setTrim(m.cell, m.cell, dx, dy, w, h);
+    for (let i = 0; i < a.frames; i++) {
+      const b = a.each?.[i] ?? a.at;
+      if (!b) continue;
+      const [x0, y, w, h, dx, dy] = b, x = a.each ? x0 : x0 + i * w;
+      t.add(String(a.row * cols + i), 0, x, y, w, h)?.setTrim(m.cell, m.cell, dx, dy, w, h);
+    }
   }
 }
 
@@ -147,8 +152,8 @@ function drop(game: Phaser.Game, k: string) {
 export function releaseSheets(game: Phaser.Game, keep: Iterable<string>) {
   const hold = new Set(keep);
   const loaded = recent.filter(k => game.textures.exists(k) && !isCoreSheet(k));
-  // a high detail sheet is about twice the memory of an old one
-  const cost = (k: string) => (sheetMeta(k)?.res ? 2 : 1);
+  // a knight's high detail sheet is about twice the memory of an old one; a painted boss's can be ten times
+  const cost = (k: string) => { const s = sheetMeta(k)?.size; return s ? Math.max(2, Math.round(s[0] * s[1] / 1.1e6)) : 1; };
   let over = loaded.reduce((n, k) => n + cost(k), 0) - KEEP;
   for (const k of loaded) {
     if (over <= 0) break;
