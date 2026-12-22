@@ -1,20 +1,32 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-ff34695d2ea5-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `10266a081f2bd36cb79888f84e4d854430296fa1f574e31d3a8c079c8e85a929`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `ff34695d2ea5`
+- `fateknight-029793a6b460-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `6ae7c4be0a054993b0614b171e9427546a57b79df15afe052e7e95028f99be5d`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `029793a6b460`
+
+**รุ่นนี้แบ่งเป็นสองไฟล์** (`fateknight-029793a6b460-flat.tar.gz.part1` และ `.part2`) เพราะ GitHub รับไฟล์ละไม่เกิน 100 MB ต้องต่อกลับก่อนลง ในโฟลเดอร์ `releases/`:
+
+```bash
+cat fateknight-029793a6b460-flat.tar.gz.part1 fateknight-029793a6b460-flat.tar.gz.part2 > fateknight-029793a6b460-flat.tar.gz
+```
+
+```bash
+sha256sum -c fateknight-029793a6b460-flat.tar.gz.sha256
+```
+
+ขึ้น OK แล้วลงตามปกติ (`fk-update.sh` ใช้ไฟล์ที่ต่อแล้ว ขนาด 154,275,744 ไบต์)
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-ff34695d2ea5-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/ff34695d2ea5/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-029793a6b460-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/029793a6b460/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"ff34695d2ea5"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"029793a6b460"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -526,3 +538,10 @@ journalctl -u fateknight -n 50 --no-pager
 - sha256 `746ee209d701b0d2c424565fe76595b51f65deda482a8a31671760c174a5917b`
 - migration: ไม่มี (25 เท่าเดิม) • sim `aca36b0195849acd` (เปลี่ยน) ผู้เล่นที่เปิดหน้าเกมค้างไว้ต้องรีเฟรช
 - ซ้อมลงจาก `984d48b2f5a0`: sha256 ok, migrate 25→25, health ok, player build สะอาด
+
+## รุ่น 029793a6b460 (22 ธ.ค. 2026)
+- sha256 (ของไฟล์ที่ต่อแล้ว) `6ae7c4be0a054993b0614b171e9427546a57b79df15afe052e7e95028f99be5d` • แบ่งเป็น `.part1` + `.part2` วิธีต่ออยู่หัวไฟล์นี้
+- รวม `ff34695d2ea5` และรุ่นก่อนหน้าทั้งหมดไว้แล้ว (ลงข้ามได้) • migration: ไม่มี (25 เท่าเดิม) • sim `aca36b0195849acd` (เท่าเดิม) • ไม่มีตัวแปรแวดล้อมใหม่
+- ของใหม่: อัศวินภาพละเอียดครบ 180 ตัว (ต่อสู้ อัญเชิญ ค่าย โพเดียม ธงแชมป์) และออร่าแสงที่เท้าของระดับตำนานขึ้นไป • เซิร์ฟเวอร์เท่าเดิม
+- พื้นที่ดิสก์: แตกแล้วราว 194 MB
+- ซ้อมลงจาก `ff34695d2ea5` ด้วยไฟล์ที่ต่อกลับ: sha256 ok, migrate 25→25, health ok, player build สะอาด • เกม 94 ไฟล์ 1053 ผ่าน + 1 ข้าม; เซิร์ฟเวอร์ 42 ไฟล์ 414 ผ่าน
