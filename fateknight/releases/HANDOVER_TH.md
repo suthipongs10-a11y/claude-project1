@@ -1,32 +1,32 @@
 # FATEKNIGHT — ข้อความส่งต่อให้ผู้ลงระบบบนเครื่อง EggPact
 
 ## ไฟล์
-- `fateknight-09ddbc79bae1-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
-- sha256: `32d53a161ddc29c79e4357e3ab5ef9d94943756b267878c834668a26b1893f74`
-- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `09ddbc79bae1`
+- `fateknight-0b017ba9100d-flat.tar.gz` (อยู่ในโฟลเดอร์นี้ บนกิ่ง `claude/dreamy-ride-9od0sq`)
+- sha256: `b203d81b5aaf3b88c271e99f5480ed37789d88c2ecb03b4eee8f22055f0995d4`
+- เวอร์ชันที่ตรวจสุขภาพต้องตอบ: `0b017ba9100d`
 
-**รุ่นนี้แบ่งเป็นสามไฟล์** (`fateknight-09ddbc79bae1-flat.tar.gz.part1` `.part2` `.part3`) เพราะ GitHub รับไฟล์ละไม่เกิน 100 MB ต้องต่อกลับก่อนลง ในโฟลเดอร์ `releases/`:
+**รุ่นนี้แบ่งเป็นสามไฟล์** (`fateknight-0b017ba9100d-flat.tar.gz.part1` `.part2` `.part3`) เพราะ GitHub รับไฟล์ละไม่เกิน 100 MB ต้องต่อกลับก่อนลง ในโฟลเดอร์ `releases/`:
 
 ```bash
-cat fateknight-09ddbc79bae1-flat.tar.gz.part1 fateknight-09ddbc79bae1-flat.tar.gz.part2 fateknight-09ddbc79bae1-flat.tar.gz.part3 > fateknight-09ddbc79bae1-flat.tar.gz
+cat fateknight-0b017ba9100d-flat.tar.gz.part1 fateknight-0b017ba9100d-flat.tar.gz.part2 fateknight-0b017ba9100d-flat.tar.gz.part3 > fateknight-0b017ba9100d-flat.tar.gz
 ```
 
 ```bash
-sha256sum -c fateknight-09ddbc79bae1-flat.tar.gz.sha256
+sha256sum -c fateknight-0b017ba9100d-flat.tar.gz.sha256
 ```
 
-ขึ้น OK แล้วลงตามปกติ (`fk-update.sh` ใช้ไฟล์ที่ต่อแล้ว ขนาด 210,569,624 ไบต์)
+ขึ้น OK แล้วลงตามปกติ (`fk-update.sh` ใช้ไฟล์ที่ต่อแล้ว ขนาด 210,570,895 ไบต์)
 
 ## โครงสร้าง (ชั้นบนสุด ไม่มีโฟลเดอร์ครอบ)
 `dist/` (มี `index.js` `migrate.js` `backup.js` `admin.js` `verifyWorker.js`), `public/`, `node_modules/` (Linux x64, Node 22, มี better-sqlite3 แล้ว ไม่ต้องรัน `npm ci`), `package.json`, `package-lock.json`, `release.json`, `VERSION`
 
 ## ลำดับการลง
-1. ตรวจ `sha256sum -c fateknight-09ddbc79bae1-flat.tar.gz.sha256` ต้องขึ้น OK
-2. แตกไฟล์ไปที่ `/opt/fateknight/releases/09ddbc79bae1/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
+1. ตรวจ `sha256sum -c fateknight-0b017ba9100d-flat.tar.gz.sha256` ต้องขึ้น OK
+2. แตกไฟล์ไปที่ `/opt/fateknight/releases/0b017ba9100d/` (เจ้าของ root, ผู้ใช้ `fateknight` อ่านได้อย่างเดียว)
 3. ถ้ามีฐานข้อมูลอยู่แล้ว สำรองก่อน: `node dist/backup.js`
 4. ในนามผู้ใช้ `fateknight` พร้อมค่าจาก `/etc/fateknight/env`: `node dist/migrate.js` (ฐานข้อมูลใหม่จะขึ้น `"from":0,"to":15`)
 5. ชี้ `/opt/fateknight/current` ไปที่รุ่นใหม่ แล้ว restart เฉพาะ `fateknight.service`
-6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"09ddbc79bae1"`
+6. ตรวจ `curl -s http://127.0.0.1:8100/api/v1/health` ต้องได้ `"ok":true` และ `"version":"0b017ba9100d"`
 7. ไม่ผ่าน ให้ชี้ `current` กลับรุ่นเดิมแล้ว restart (migration เป็นแบบเพิ่มอย่างเดียว รุ่นเก่าใช้ฐานข้อมูลใหม่ได้)
 
 `WorkingDirectory` = โฟลเดอร์ที่แตกไฟล์ (`/opt/fateknight/current`) คำสั่งเริ่ม = `node dist/index.js`
@@ -559,3 +559,10 @@ journalctl -u fateknight -n 50 --no-pager
 - ของใหม่: ศัตรู บอสต้นเกม (ชั้น 1–80) และลูกน้องที่เรียกได้ 47 ตัวเป็นภาพละเอียด • เซิร์ฟเวอร์เท่าเดิม
 - พื้นที่ดิสก์: แตกแล้วราว 247 MB
 - ซ้อมลงจาก `6e4fd95e18fb` ด้วยไฟล์ที่ต่อกลับ: sha256 ok, migrate 25→25, health ok, player build สะอาด • เกม 94 ไฟล์ 1056 ผ่าน + 1 ข้าม; เซิร์ฟเวอร์ 42 ไฟล์ 414 ผ่าน (`isoQuestPins` หมดเวลาตอนรันพร้อมกัน รันเดี่ยวผ่าน)
+
+## รุ่น 0b017ba9100d (22 ธ.ค. 2026)
+- sha256 (ของไฟล์ที่ต่อแล้ว) `b203d81b5aaf3b88c271e99f5480ed37789d88c2ecb03b4eee8f22055f0995d4` • แบ่งเป็น `.part1` + `.part2` + `.part3` วิธีต่ออยู่หัวไฟล์นี้
+- รวม `09ddbc79bae1` และรุ่นก่อนหน้าทั้งหมดไว้แล้ว (ลงข้ามได้) • migration: ไม่มี (25 เท่าเดิม) • sim `aca36b0195849acd` (เท่าเดิม) • ไม่มีตัวแปรแวดล้อมใหม่
+- ของใหม่: ข้อความแชทโลกลอยขึ้นด้านบนจอทุกหน้ารวมในศึก มีปุ่มเปิด/ปิดในแผงแชท • เซิร์ฟเวอร์เท่าเดิม
+- พื้นที่ดิสก์: แตกแล้วราว 247 MB
+- ซ้อมลงจาก `09ddbc79bae1`: sha256 ok, migrate 25→25, health ok, player build สะอาด • เกม 94 ไฟล์ 1056 ผ่าน + 1 ข้าม; เซิร์ฟเวอร์ไม่ได้แก้ (รันเฉพาะแชทและโปรไฟล์ 35 ผ่าน)
