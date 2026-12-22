@@ -1,0 +1,120 @@
+// ชีวิตในฉาก (ALIVE.scene) และการกะพริบตาของตัวละคร (ALIVE.eyes) · พิกัดฉากเป็นพิกเซลของภาพ 320x192 · t = จังหวะละ 110 ms
+// ทุกอย่างเป็นบรรยากาศล้วน ห้ามใส่สิ่งที่อ่านเป็นหลักฐานหรือใบ้ตัวคนร้าย และไม่วาดในมินิเกม (scenes.js เรียกเฉพาะภาพหลักของหน้า)
+window.ALIVE=(function(){
+let g,im,t,night,id,cache={};
+const PI=Math.PI,R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+const hash=(a,b)=>{let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)%1000};
+const sfx=n=>{if(window.SFX&&SFX.scenic)SFX.scenic(n)};
+let last=-1;const once=(p,at,n)=>{if(t!==last&&t%p===at)sfx(n)};
+function glow(x,y,r,c,a){const q=g.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,`rgba(${c},${a.toFixed(3)})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
+const W='255,214,140',C='190,225,255',RD='255,70,60';
+const SUN={ext:1,booth:1,lot:1,nuanh:1,market:1,stair:1};// ฉากกลางแจ้งที่มีภาพกลางวัน: โคมไม่เรืองตอนกลางวัน
+const lamp=(x,y,r,c,a)=>()=>(night||!SUN[id])&&glow(x,y,r||34,c||W,(a||.16)*(1+.22*Math.sin(t/6+x)+.1*Math.sin(t/1.7+y)));
+// หลอดไฟเก่า: หรี่ลงสั้น ๆ นาน ๆ ครั้ง ไม่กะพริบถี่
+const tube=s=>()=>{const k=t/6|0,h=hash(k,s||1);if(h<26)R(0,0,320,192,'rgba(2,4,16,'+(t%6<2?.3:.14)+')')};
+const led=(x,y,c,p,w)=>()=>{if((t+x)%(p||14)<(p||14)/2){R(x,y,w||2,w||2,`rgb(${c})`);glow(x+1,y+1,6,c,.4)}};
+const pulse=(x,y,w,h,c,a,p)=>()=>R(x,y,w,h,`rgba(${c},${(a*(.5+.5*Math.sin(t/(p||9)))).toFixed(3)})`);
+const buzz=(x,y,w,h,s)=>()=>{const k=hash(t>>1,s||x);if(hash(t/22|0,x)<260&&k<420)R(x,y,w,h,'rgba(10,8,24,.5)')};
+const steam=(x,y,n,c)=>()=>{for(let i=0;i<(n||5);i++){const q=((t+i*8)%40)/40;R(x+Math.sin(t/7+i*2)*(1+q*4),y-q*24,q<.4?2:3,q<.4?2:3,`rgba(${c||'235,235,240'},${(.42*(1-q)).toFixed(3)})`)}};
+const moths=(x,y,r)=>()=>{if(!night)return;for(let i=0;i<4;i++)R(x+Math.sin(t/(3+i)+i*2)*(r||12)*(1-.12*i),y+Math.cos(t/(4.1-i*.5)+i)*(r||12)*.6,1,1,'rgba(255,244,205,.85)')};
+const drip=(x,a,b,s)=>()=>{const p=(t+(s||0))%46;if(p<9)R(x,a+(b-a)*(p/9)*(p/9),1,3,'rgba(190,220,255,.75)');else if(p<14)g.strokeStyle='rgba(190,220,255,.5)',g.beginPath(),g.ellipse(x,b+2,(p-8)*1.5,(p-8)*.5,0,0,7),g.stroke()};
+const ripple=(y0,y1,n,x0,x1)=>()=>{if(!night&&!WET[id])return;for(let i=0;i<n;i++){const k=(t+i*3)>>2,p=(t+i*3)&3,x=(x0||0)+hash(i,k)/1000*((x1||320)-(x0||0)),y=y0+hash(i+50,k)/1000*(y1-y0);R(x-p,y,p*2+1,1,`rgba(190,210,245,${.4-p*.09})`)}};
+const water=(y0,y1,a,x0,x1)=>()=>{x0=x0||0;x1=x1||320;for(let y=y0;y<y1;y+=2){const o=Math.round(Math.sin(y*.55+t*.22)*(a||1.4));if(o)g.drawImage(im,x0,y,x1-x0,2,x0+o,y,x1-x0,2)}};
+const shine=(y0,y1,x0,x1)=>()=>{for(let i=0;i<7;i++){const k=(t+i*11)/14|0,x=x0+hash(i,k)/1000*(x1-x0),y=y0+hash(i+9,k)/1000*(y1-y0);R(x,y,5+i%4*2,1,'rgba(255,240,200,'+(.32*Math.sin(((t+i*11)%14)/14*PI)).toFixed(3)+')')}};
+const sway=(x,y,w,h,a,up)=>()=>{for(let i=0;i<h;i+=3){const f=up?i/h:1-i/h,o=Math.round(Math.sin(t*.11+i*.05)*a*f);if(o)g.drawImage(im,x,y+i,w,Math.min(3,h-i),x+o,y+i,w,Math.min(3,h-i))}};
+const fan=(x,y,w,h)=>()=>{if((t>>1)&1){g.save();g.translate(x*2+w,0);g.scale(-1,1);g.drawImage(im,x,y,w,h,x,y,w,h);g.restore()}};
+const clock=(x,y,r)=>()=>{const a=new Date().getSeconds()/60*2*PI-PI/2;for(let i=0;i<r;i++)R(x+Math.cos(a)*i,y+Math.sin(a)*i,1,1,'#d5472f')};
+// ไฟเมือง: หาจุดสว่างของภาพเองครั้งเดียว แล้วให้บางดวงดับสลับกัน
+const city=(x,y,w,h,n)=>()=>{const key=id+(night?'n':'d');let P=cache[key];if(!P){P=cache[key]=[];try{const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(im,x,y,w,h,0,0,w,h);const d=q.getImageData(0,0,w,h).data,B=[];
+   for(let i=0;i<w*h;i++)if(d[i*4]+d[i*4+1]+d[i*4+2]>470)B.push(i);for(let i=0;i<n&&B.length;i++){const b=B[(i*7919+13)%B.length];P.push([x+b%w,y+(b/w|0)])}}catch(e){}}
+  if(night)P.forEach((p,i)=>{if(hash(i,(t+i*5)/34|0)<380)R(p[0],p[1],2,2,'#1b2750')})};
+const win=L=>()=>{if(!night)return;L.forEach((r,i)=>{if(hash(i+3,(t+i*31)/130|0)<240)R(r[0]-1,r[1]-1,r[2]+1,r[3]+1,'rgba(26,32,62,.84)')})};
+// เงาคนเดินผ่านหลังหน้าต่าง
+const passby=L=>()=>{if(!night)return;const n=t/170|0,p=t%170,r=L[n%L.length];if(p>34)return;g.save();g.beginPath();g.rect(r[0],r[1],r[2],r[3]);g.clip();const x=r[0]-6+(r[2]+12)*p/34,s=Math.max(3,r[3]*.3);R(x-s/2,r[1]+r[3]*.22,s,s,'rgba(48,22,16,.8)');R(x-s*.9,r[1]+r[3]*.22+s,s*1.8,r[3],'rgba(48,22,16,.8)');g.restore()};
+function catAt(x,y,d,sit,c){g.save();g.translate(Math.round(x),Math.round(y));if(d<0)g.scale(-1,1);const s=t%6<3;
+  if(sit){R(-3,-8,6,8,c);R(-1,-12,6,5,c);R(-1,-14,2,2,c);R(3,-14,2,2,c);R(-7-(t%16<8?1:0),-2,5,2,c)}
+  else{R(-6,-7,11,4,c);R(4,-10,5,5,c);R(4,-12,2,2,c);R(7,-12,2,2,c);R(-8,-11-(t%8<4?1:0),2,6,c);R(s?-6:-4,-3,2,3,c);R(s?3:1,-3,2,3,c)}
+  if(t%40>2)R(sit?3:7,sit?-10:-8,1,1,night?'#f4d64a':'#24301c');g.restore()}
+const cat=(x0,x1,y,p,c)=>()=>{const q=t%p,L=x1-x0,k=L/.9;if(q<k)catAt(x0+q*.9,y,1,0,c);else if(q<k+90)catAt(x1,y,1,1,c);else if(q<k*2+90)catAt(x1-(q-k-90)*.9,y,-1,0,c)};
+const sitcat=(x,y,c)=>()=>catAt(x,y,1,1,c);
+const birds=y=>()=>{if(night)return;const p=t%260;if(p>170)return;for(let i=0;i<4;i++){const x=-10+p*2.1-i*9,yy=y+Math.sin(p/14+i)*3+i%2*5,f=(t+i)%4<2;R(x,yy,1,1,'#26313c');R(x-2,yy-(f?1:-1),2,1,'#26313c');R(x+1,yy-(f?1:-1),2,1,'#26313c')}};
+// มอเตอร์ไซค์ผ่านหน้าหอ (หันซ้าย) k ดำ h หมวก v กระจกหมวก s เสื้อ p กางเกง r ตัวรถ g โลหะ w ไฟหน้า e ไฟท้าย
+const BK=['.........hhhh...........','........hhhhhh..........','........vvhhhh..........','........vvhhhh..........','.........hhhh...........','........sssssss.........','.......ssssssss.........','..k...sssssssss.........','..kkssss.sssssss........','..rr.....sssssss........','.wrr....ppppppp.kkkk....','.wrrr..pppppppkkkkkkee..','..rrrr.pp.rrrrrrrrrree..','..grrrrpprrrrrrrrrr.....','.kkkkrrpprrrggkkkkk.....','kkggkkrppppggkkggkk.....','kkgkggkgkkkggkkkgkgkk...','kkggkk.......kkggkk.....','.kkkk.........kkkk......'];
+const bike=(y,p,at)=>()=>{once(p,at,'bike');const q=t%p-at;if(q<0||q>70)return;const x=Math.round(330-q*6),y0=y-19-(q>>1)%2,L={k:'#0d1018',h:night?'#8f3a34':'#c24a3e',v:'#1c2836',s:night?'#33466a':'#4d74a8',p:night?'#1d2434':'#38445c',r:night?'#4a5668':'#7e8c9c',g:'#59626e',w:'#fff3c4',e:'#ff4538'};
+  if(night){const G=g.createLinearGradient(x,0,x-80,0);G.addColorStop(0,'rgba(255,236,170,.34)');G.addColorStop(1,'rgba(255,236,170,0)');g.fillStyle=G;g.beginPath();g.moveTo(x+1,y0+10);g.lineTo(x-80,y+5);g.lineTo(x-80,y-12);g.fill()}
+  BK.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(L[r[i]])R(x+i,y0+j,1,1,L[r[i]])});
+  if(night){glow(x+1,y0+11,11,'255,240,190',.6);glow(x+21,y0+11,8,RD,.5)}};
+const walkers=n=>()=>{const V=['58,38,58','40,48,84','74,44,40','44,60,58','66,58,86'];const A=[];for(let i=0;i<n;i++){const p=((t+i*97)%(300+i*40))/(300+i*40),z=i%2?p:1-p;A.push([z,i])}
+  A.sort((a,b)=>a[0]-b[0]).forEach(([z,i])=>{const zz=z*z,h=8+zz*40,y=113+zz*62,x=165+(i%2?-1:1)*(3+zz*30)+(i-2)*zz*6,w=Math.max(2,h*.26),s=Math.floor((t+i*3)/3)%2,a=Math.min(1,z*6,(1-z)*9),c=`rgba(${V[i%5]},${(.95*a).toFixed(2)})`,l=Math.max(1,w*.36);
+   R(x-w*.32,y-h,Math.max(2,w*.66),Math.max(2,h*.17),c);R(x-w/2,y-h*.82,w,h*.44,c);R(x-w*.4+(s?0:w*.1),y-h*.4,l,h*(s?.4:.34),c);R(x+w*.05,y-h*.4,l,h*(s?.34:.4),c)})};
+const cars=()=>()=>{const one=(p,at,red)=>{const q=((t+at)%p)/60;if(q>1)return;const k=red?1-q:q,z=k*k,x=60+z*280,y=(red?146:150)+z*(red?14:26),s=1+z*4,c=red?RD:'240,245,255';glow(x,y,6+z*22,c,.7);R(x-s,y,s,s,`rgb(${c})`);R(x+s*2,y,s,s,`rgb(${c})`);for(let j=0;j<5;j++)R(x-s+(j%2),y+6+j*4,s*3,1,`rgba(${c},${.3-j*.05})`)};one(150,0,0);one(210,80,1);once(150,8,'car')};
+const plane=y=>()=>{const x=t*.55%420-20;if(night&&t%12<5)R(x,y,2,2,t%24<12?'#ff6a5c':'#fff')};
+const doorshade=(x0,x1,y)=>()=>{R(x0,y,x1-x0,1,'rgba(255,214,140,.5)');const p=(t+380)%520;if(p<60){const x=x0+(x1-x0)*p/60;R(x-3,y,3,1,'#120a10');R(x+3,y,3,1,'#120a10')}};
+const flash=()=>()=>{const p=(t+300)%410;if(p===0&&t!==last)sfx('thunder');if(p<2||p===4)R(0,0,320,192,'rgba(196,212,255,'+(p===0?.26:.13)+')')};
+const flies=(x,y,w,h,n)=>()=>{if(night)for(let i=0;i<n;i++){const a=Math.sin(t/9+i*1.9);if(a>0)R(x+(Math.sin(t/31+i*2.2)*.5+.5)*w,y+(Math.cos(t/27+i*1.3)*.5+.5)*h,1,1,`rgba(214,255,130,${a.toFixed(2)})`)}};
+const drum=(x,y,r)=>()=>{for(let i=0;i<3;i++){const a=t*.5+i*2.1;R(x+Math.cos(a)*r*.55-2,y+Math.sin(a)*r*.55-2,4,4,['rgba(214,120,110,.55)','rgba(120,170,220,.55)','rgba(235,225,200,.5)'][i])}g.strokeStyle='rgba(220,240,255,.35)';g.beginPath();g.arc(x,y,r*.8,t*.5,t*.5+1);g.stroke()};
+const film=(x,y,w,h)=>()=>{R(x,y,w,h,`rgba(${hash(t>>2,5)<500?'16,40,44':'255,255,235'},${(.05+hash(t>>1,2)/7000).toFixed(3)})`);R(x+hash(t>>3,8)/1000*w,y,1,h,'rgba(20,30,30,.25)')};
+const flame=(x,y)=>()=>{const f=hash(t,1)%3;R(x-1,y-4-f,3,5+f,'#ffd56a');R(x,y-2,1,3,'#fff6cf');glow(x,y,46,'255,150,70',.2+f*.03)};
+const jit=(x,y,w,h)=>()=>{if(t&1)g.drawImage(im,x,y,w,h,x,y-1,w,h)};
+const WET={flood:1,ledge:1,rooftarp:1,gen:1};
+const EXTW=[[192,38,17,19],[170,51,11,10],[153,53,10,11],[137,59,9,8],[124,59,7,11],[107,68,8,7],[95,71,7,7],[170,73,11,16],[153,78,10,13],[137,80,9,14],[122,83,9,13],[107,87,8,11],[95,89,7,11],[299,98,10,12],[170,102,11,15],[257,103,8,11],[153,105,10,13],[122,108,9,13],[107,110,8,12],[95,112,7,11],[95,135,7,12],[107,135,8,13]];
+const F={
+ ext:[win(EXTW),passby([[192,38,17,19],[170,73,11,16],[137,80,9,14],[122,83,9,13]]),lamp(157,126,44),moths(157,126),shine(166,190,110,250),cat(6,66,131,520,'#151320'),bike(180,430,45),birds(22),ripple(164,190,9,100)],
+ ext06:[sway(94,70,18,15,1.5,1),sway(94,111,18,15,1.5,1),sway(165,110,20,16,1.7,1),sway(217,111,18,15,1.5,1),birds(18),bike(184,520,120)],
+ park:[cat(96,232,131,640,'#d08a3c'),flies(0,96,320,50,6),ripple(130,188,8)],
+ shop:[pulse(89,62,67,14,'255,250,200',.3,11),buzz(251,23,14,32),pulse(213,86,28,76,'200,235,255',.14,7),steam(170,108,4),moths(128,66,18),sitcat(66,163,'#e2dccb'),shine(178,190,80,250)],
+ market:[walkers(5),steam(60,112),steam(76,112),steam(232,112),steam(248,112),lamp(62,78,46),lamp(240,78,46),buzz(202,40,14,22),buzz(131,54,9,18,7),shine(130,188,95,230),ripple(128,188,7,90,230)],
+ booth:[lamp(55,22,44,C,.26),moths(55,24),led(184,47,RD,18),pulse(122,72,34,56,'120,190,255',.12,3),flies(200,110,110,50,5),birds(24),ripple(176,190,8)],
+ roof:[city(0,55,228,55,60),led(89,60,RD,22),led(198,64,RD,26),plane(18),birds(36),ripple(168,190,8,60,230)],
+ ledge:[city(0,62,320,44,70),sway(0,105,23,24,1.6),sway(272,105,26,24,1.6),ripple(150,190,12),flash()],
+ stair:[lamp(313,76,40),moths(306,76),cat(98,226,102,700,'#1a1626')],
+ lot:[lamp(183,76,30),lamp(237,76,30),moths(183,80),moths(237,80),birds(14),flies(0,110,30,30,3),ripple(140,190,8)],
+ under:[cars(),led(192,120,RD,30,4),led(204,120,RD,30,4),lamp(240,48,36,C,.24),lamp(164,80,24,C,.2),moths(240,50),shine(158,190,120,310)],
+ tank:[drip(224,60,118),birds(16),pulse(250,140,18,30,'255,190,120',.2)],
+ nuanh:[win([[120,50,28,24],[180,50,28,24]]),passby([[180,50,28,24],[119,103,31,30]]),lamp(168,100,36),moths(168,102),birds(14),cat(200,300,167,600,'#3a3036')],
+ wat:[flame(109,132),steam(109,126,6,'210,205,215'),flies(0,60,320,90,8),birds(12)],
+ flood:[water(174,192,2),lamp(177,105,40),lamp(177,140,34),passby([[116,26,22,17],[195,26,21,17],[193,143,23,18]]),ripple(176,190,12),flash()],
+ blackout:[pulse(156,149,16,28,'10,10,40',.45,4),lamp(187,158,26),passby([[188,82,8,16],[104,46,10,18]]),flies(0,130,320,40,4)],
+ rooftarp:[lamp(74,84,34),ripple(90,150,9,20,180),flash()],
+ gen:[ripple(110,170,12,70,250),drip(60,90,150)],
+ corr:[lamp(160,10,60),tube(3),sway(178,112,36,34,1.3),doorshade(137,182,137)],
+ office:[lamp(159,34,58),clock(117,60,8),pulse(104,100,14,18,'150,210,255',.16,5),tube(5)],
+ oatoff:[lamp(198,66,62,W,.2),city(49,59,109,45,30)],
+ oldoff:[jit(203,86,20,26),lamp(156,60,80,'255,236,180',.12)],
+ util:[lamp(96,36,52),led(146,90,RD,16),led(170,90,'255,170,60',22),led(146,121,'90,220,120',12),led(170,121,RD,26),steam(114,120,4),drip(238,60,176,20),tube(9)],
+ station:[fan(130,0,60,21),tube(11),clock(219,83,3)],
+ clinic:[pulse(198,41,29,18,'170,255,200',.3,12),lamp(127,40,48,C,.16),tube(13)],
+ coop:[clock(166,61,8)],
+ copy:[lamp(161,40,80,C,.14),tube(15),pulse(12,96,20,20,'170,230,255',.2,4),pulse(224,86,36,3,'210,255,235',.7,6)],
+ laundry:[drum(85,119,20),drum(197,119,20),tube(17),led(121,82,'90,220,120',10),led(66,82,RD,16),steam(256,100,3)],
+ kitchen:[steam(125,76,6),steam(171,95,4),steam(191,93,4),lamp(130,34,60)],
+ mailrow:[tube(19),tube(23),lamp(160,36,70,C,.12)],
+ post:[lamp(231,58,52)],
+ study:[sway(303,0,17,190,1.4,1),pulse(48,100,18,16,'150,190,255',.18,5)],
+ r104:[lamp(160,42,54),steam(222,126,2)],
+ r204:[lamp(161,38,52),sway(66,80,36,60,1.2),lamp(138,80,24)],
+ r303:[sway(168,3,37,98,2,1),led(60,88,'90,220,120',24),sway(268,48,44,72,1,1)],
+ r404:[tube(29),drip(130,30,170,9)],
+ cinema:[film(96,29,128,70)],
+ hall:[tube(31),pulse(111,52,97,46,'255,255,255',.08,6)],
+ faculty:[lamp(161,34,60),pulse(87,82,30,22,'255,255,255',.2,5),pulse(205,82,31,22,'255,255,255',.2,7)],
+ band:[lamp(107,38,40,'255,120,90',.24),lamp(159,38,40,'255,190,120',.22),lamp(211,38,40,'255,120,90',.24),led(46,81,RD,12),led(216,92,'90,220,120',9)],
+ gold:[fan(135,4,50,32),pulse(201,62,32,11,'255,210,120',.45,8),pulse(50,2,32,42,'255,120,90',.3,10),shine(80,160,10,120),shine(80,150,190,315)],
+ board:[city(38,55,244,54,60),led(88,37,RD,24),led(192,56,RD,30),lamp(160,20,70,W,.08)],
+ firm:[lamp(109,106,34),lamp(211,106,34)],
+ court:[fan(0,3,40,24),fan(279,3,40,24),lamp(29,66,22),lamp(290,66,22),clock(290,106,5)],
+ cell:[lamp(161,44,50,C,.12),tube(37),drip(60,20,168),drip(262,20,168,21)],
+ visit:[tube(41),lamp(160,14,60,C,.12)],
+ carpark:[tube(43),lamp(222,68,40,C,.14),drip(250,70,150)],
+ archive:[lamp(160,20,70,C,.12),tube(47)],
+ landoff:[tube(53)],
+ lobby:[water(120,192,1.3),lamp(147,36,58),led(224,69,RD,18),drip(100,10,140)],
+ store:[water(129,192,1.6),lamp(184,16,50),drip(204,60,126),drip(60,20,126,18)],
+ stairw:[water(147,192,1.8),shine(150,176,110,220),drip(130,20,150)],
+ shelter:[lamp(45,65,36),sway(82,50,21,36,1.3,1),sway(108,50,23,30,1.3,1),water(144,178,1.4,174,232)]
+};
+function scene(ctx,k,img,tt,n){if(!F[k])return;g=ctx;im=img;t=tt;night=n;id=k;g.save();g.scale(.5,.5);g.lineWidth=1;for(const f of F[k])f();g.restore();last=t}
+// ตำแหน่งเปลือกตาบนรูป 96x96: [กว้าง, สูง, x, y, สี, x, y, สี] คนที่ใส่แว่นดำหรือมองไม่เห็นตาไม่มีรายการ
+const EY={amnat:[6,3,32,36,'763a35',47,36,'955643'],aoy:[6,5,43,28,'9f5650',57,31,'c95130'],bai:[9,5,34,39,'b08687',53,39,'be7489'],boon:[7,3,42,30,'d8a78d',56,30,'d8a78d'],buaphan:[6,3,42,33,'c49d81',57,33,'ceac92'],chat:[6,3,39,36,'75322c',54,35,'d39772'],chit:[7,3,38,32,'ae683c',53,32,'ca987a'],chom:[8,3,39,41,'cf9880',58,40,'cf9880'],duen:[7,3,38,30,'6e4f4a',56,30,'6e4f4a'],ek:[6,3,51,33,'bb8353',61,34,'2d4650'],fai:[8,5,36,36,'d18c7a',52,36,'d18c7a'],fon:[7,4,38,29,'9f7a76',54,29,'9f7a76'],hong:[8,4,39,31,'d59783',55,31,'d59783'],iw:[8,5,31,36,'b17f6f',48,36,'b77f74'],jam:[6,3,45,33,'a16249',61,33,'965b44'],jiw:[9,5,31,36,'624c56',48,36,'624c56'],jo:[7,3,41,34,'b06e50',57,36,'d0d3d9'],kaew:[6,4,52,35,'d7bba3',66,35,'cf9068'],kamon:[8,3,34,36,'d4b498',52,36,'d4b498'],ked:[8,4,43,34,'b98e7e',58,34,'b98e7e'],keng:[6,3,39,34,'8f4f4f',54,34,'ac9097'],kim:[6,3,37,33,'ba7559',50,33,'ad6b54'],korn:[8,3,34,40,'ac6e66',54,40,'ac6e66'],kru:[6,4,43,29,'c7a587',58,29,'c7a587'],lamduan:[6,4,39,26,'d8ac8a',50,25,'d79c93'],leng:[7,3,38,34,'c78456',54,34,'c78456'],lock:[5,3,46,24,'cfa274',57,25,'cfa274'],luangta:[6,3,35,30,'d58466',51,30,'d58466'],mai:[6,3,29,30,'7a3227',43,30,'944b38'],meen:[8,5,37,33,'6e6367',55,34,'6e6367'],mint:[8,6,32,34,'93625a',48,32,'8c625a'],mod:[8,5,26,35,'a57a7c',42,33,'a57a7c'],moo:[6,3,39,32,'d77a56',54,32,'cfb894'],mor:[7,5,47,29,'d0b2a3',58,31,'d0b2a3'],nat:[7,4,39,28,'ceae96',51,28,'ceae96'],non:[7,4,37,36,'8e615d',52,36,'8e615d'],noon:[6,6,35,27,'d7b8a0',48,27,'d5b0a0'],nop:[8,6,35,37,'8c5649',51,37,'8c5649'],nuan:[6,4,41,31,'7b3d34',54,31,'cf9177'],num:[6,4,43,40,'af8475',60,39,'af8475'],oat:[6,3,32,26,'d6a682',46,25,'d6bba0'],ochit:[6,3,41,33,'c0aba1',57,33,'c0aba1'],orn:[6,4,34,32,'5a4357',45,32,'855260'],pa:[8,4,36,37,'ac7464',55,37,'ac7464'],pakin:[6,4,30,35,'af7e6f',46,34,'c99f87'],perm:[7,3,33,33,'9c573c',49,33,'c08459'],phum:[9,8,35,38,'9b7d81',54,38,'9b7d81'],pim:[6,4,45,26,'ca9493',57,27,'ae7c6d'],por:[7,3,36,40,'c88987',54,40,'c88987'],prae:[7,4,36,36,'936a6b',53,36,'b96a91'],puk:[7,4,45,32,'d6bcab',58,33,'d2a893'],raem:[6,3,39,31,'cf8d65',53,31,'d0b2a1'],rider:[6,5,34,33,'933a4d',49,33,'d7c2a8'],sai:[9,5,30,40,'d79b76',47,40,'d7a576'],sak:[6,4,44,37,'b98268',63,37,'d39b7a'],sri:[7,4,40,30,'c68562',55,30,'c68562'],tee:[7,3,39,28,'d58f7a',55,28,'d58f7a'],thana:[7,3,36,37,'d6967c',52,37,'d6967c'],tida:[7,4,37,33,'c79b81',53,33,'cd8a71'],to:[6,3,45,29,'d7c1b0',59,29,'bf8781'],ton:[7,4,41,32,'886175',57,34,'886175'],wan:[7,4,36,31,'c5a7a5',53,31,'c5a7a5'],wira:[6,3,38,34,'d59377',53,33,'d59377'],wit:[6,3,33,33,'773338',47,33,'c28366'],ynuan:[7,4,38,39,'d6ae89',54,39,'d6ae89'],ysri:[7,3,36,31,'d38d5e',52,31,'d38d5e'],ywira:[7,3,37,29,'c3856a',50,29,'d2a991']};
+return{scene,eyes:w=>EY[w],ids:Object.keys(F)};
+})();

@@ -673,12 +673,41 @@ S.board=(t,night)=>{grad(0,96,night?'#10121c':'#6a7480',night?'#06070c':'#3a4048
   R(60,50,14,4,'#f4f0e4');R(84,50,14,4,'#e8dcc0');R(64,49,6,1,'#cf4a32');R(0,66,160,30,'#2a201c');if(night)glow(80,60,40,'rgba(255,220,150,.15)')};
 // ฉากหลังแบบภาพ (โฟลเดอร์ bg/) ถ้าโหลดได้จะใช้แทนฉากที่วาดด้วยโค้ด แล้ววาดฝน ฝุ่น และแสงกลางคืนทับ
 const BGID=['band','blackout','booth','cinema','clinic','coop','corr','ext','gold','laundry','lot','market','office','park','r303','r404','roof','shop','stair','station','tank','under','util','flood','lobby','store','shelter','rooftarp','stairw','kitchen','gen','study','carpark','hall','ledge','faculty','oatoff','landoff','r104','nuanh','ext06','oldoff','archive','wat','post','copy','r204','mailrow','court','cell','visit','firm','board'],BG={},OUT={wat:1,nuanh:1,ledge:1,flood:1,rooftarp:1,gen:1,ext:1,blackout:1,booth:1,park:1,market:1,roof:1,stair:1,under:1,lot:1,tank:1,shop:1};
-if(typeof Image!=='undefined'&&location.protocol!=='file:'&&!/[?&]nobg=1/.test(location.search))BGID.forEach(k=>{const im=new Image();im.src='bg/'+k+'.png';BG[k]=im});
-function bgfx(k,t,night){
-  if(OUT[k]){if(night||k==='blackout'||k==='under')drawRain(t,.28)}
+// ภาพโหลดเมื่อฉากถูกใช้ครั้งแรก · bg/<id>_d.png = ภาพกลางวัน (tests/day_bg.py สร้าง) · โหลดพลาดหรือช้าเกินใช้ฉากวาดด้วยโค้ดแทน
+const IMGON=typeof Image!=='undefined'&&location.protocol!=='file:'&&!/[?&]nobg=1/.test(location.search);
+const DAY={ext:1,park:1,roof:1,shop:1,market:1,booth:1,lot:1,stair:1,nuanh:1,wat:1,tank:1},BRIGHT={ext06:1,tank:1},WETSC={flood:1,ledge:1,rooftarp:1,gen:1,blackout:1,under:1};
+// หน้าต่างที่เห็นฟ้าสว่างในห้อง: กลางคืนย้อมเฉพาะกระจก [x,y,w,h,ความสว่างขั้นต่ำ]
+const PANE={r303:[108,13,82,80,185],coop:[28,41,75,72,140],office:[1,29,28,94,120],oldoff:[111,11,92,99,205]};
+const okIm=im=>!!im&&im.complete&&im.naturalWidth>0;
+function get(f){let e=BG[f];if(e&&!(e.bad&&Date.now()-e.bad>15000))return e;const im=new Image();im.t0=Date.now();im.onload=()=>{if(window.onScene)window.onScene(f)};im.onerror=()=>{im.bad=Date.now();if(window.onScene)window.onScene(f)};im.src='bg/'+f+'.png';return BG[f]=im}
+const known=k=>BGID.includes(k);
+// โหลดฉากอื่นของคดีไว้ล่วงหน้าทีละภาพ หลังภาพแรกขึ้นแล้ว
+let queue=[],qb=false;function pump(){if(qb||!queue.length)return;qb=true;const im=get(queue.shift()),done=()=>{qb=false;setTimeout(pump,120)};if(im.complete)done();else{im.addEventListener('load',done);im.addEventListener('error',done)}}
+window.preScenes=ids=>{if(!IMGON)return;queue=[];[...new Set(ids)].filter(known).forEach(k=>{if(DAY[k])queue.push(k+'_d');queue.push(k)});setTimeout(pump,1500)};
+if(IMGON)get('ext');
+const pcache={};function pane(k,im){if(pcache[k])return pcache[k];const P=PANE[k],c=document.createElement('canvas');c.width=P[2];c.height=P[3];try{const q=c.getContext('2d');q.drawImage(im,P[0],P[1],P[2],P[3],0,0,P[2],P[3]);const D=q.getImageData(0,0,P[2],P[3]),d=D.data;
+  for(let i=0;i<d.length;i+=4){const L=d[i]*.3+d[i+1]*.59+d[i+2]*.11,y=(i/4/P[2]|0)/P[3];if(L>P[4]){d[i]=16+y*22;d[i+1]=24+y*26;d[i+2]=58+y*30;d[i+3]=235}else d[i+3]=0}q.putImageData(D,0,0)}catch(e){}return pcache[k]=c}
+function bgfx(k,t,night,day,main,slot){
+  if(OUT[k]){if(night||WETSC[k])drawRain(t,.28)}
   else dust.forEach((p,i)=>{const x=(p[0]+Math.sin(t/15+p[2])*4)%160,y=(p[1]+t/9+i*3)%96;R(x,y,1,1,'rgba(255,240,210,.22)')});
-  if(night&&k!=='blackout')R(0,0,160,96,'rgba(8,12,40,.26)');
-  const f=.035+.03*Math.sin(t/7)+(Math.sin(t/1.3)>.96?.05:0);R(0,0,160,96,`rgba(255,196,110,${f.toFixed(3)})`)}
-window.drawScene=function(ctx,id,t,night,slot){g=ctx;const k=S[id]||BG[id]?id:'ext',im=BG[k];
-  if(im&&im.complete&&im.naturalWidth){g.imageSmoothingEnabled=false;g.drawImage(im,0,0,160,96);bgfx(k,t,night)}else (S[k]||S.ext)(t,night,slot)};
+  if(night){if(k!=='blackout')R(0,0,160,96,BRIGHT[k]?'rgba(8,12,44,.6)':'rgba(8,12,40,.26)')}
+  else if(main){if(OUT[k]&&!day&&k!=='blackout')R(0,0,160,96,'rgba(150,165,175,.16)');
+    if(slot===0){const q=g.createLinearGradient(0,0,160,96);q.addColorStop(0,'rgba(255,206,130,.2)');q.addColorStop(.7,'rgba(255,206,130,0)');g.fillStyle=q;g.fillRect(0,0,160,96)}
+    else if(slot===1)R(0,0,160,96,'rgba(255,236,190,.05)')}
+  if(!(main&&day)){const f=.035+.03*Math.sin(t/7);R(0,0,160,96,`rgba(255,196,110,${f.toFixed(3)})`)}}
+// ภาพหลักของหน้า (canvas#cv) เท่านั้นที่มีชีวิตในฉาก แสงตามเวลา และการเลือนเปลี่ยนฉาก มินิเกมได้ภาพนิ่งแบบเดิม
+let shown='',prev=null,fade=0,lastT=-1;
+window.drawScene=function(ctx,id,t,night,slot){g=ctx;const k=S[id]||known(id)?id:'ext',main=!!(ctx.canvas&&ctx.canvas.id==='cv'),still=!!window.STILL_SCENE;
+  if(!IMGON||!known(k)){(S[k]||S.ext)(t,night,slot);shown='';return}
+  const wantDay=main&&!night&&DAY[k],d=wantDay?get(k+'_d'):null;let im=d&&!d.bad?d:get(k),day=im===d&&!!d;
+  if(!okIm(im)){
+    // กำลังโหลด: ภาพหลักค้างฉากเดิมไว้ก่อน เกิน 5 วินาทีหรือโหลดพลาดค่อยใช้ฉากวาดด้วยโค้ด
+    if(main&&!im.bad&&Date.now()-im.t0<5000){if(!shown){R(0,0,160,96,'#0a1319')}return}
+    (S[k]||S.ext)(t,night,slot);return}
+  if(main){const key=k+(day?'d':night?'n':'');if(key!==shown){if(shown&&!still&&window.document){prev=prev||document.createElement('canvas');prev.width=320;prev.height=192;prev.getContext('2d').drawImage(ctx.canvas,0,0,320,192);fade=5}shown=key}}
+  g.imageSmoothingEnabled=false;g.drawImage(im,0,0,160,96);
+  if(main&&!still&&window.ALIVE)try{ALIVE.scene(ctx,k,im,t,night)}catch(e){}
+  g=ctx;if(night&&PANE[k]&&main){const P=PANE[k];g.drawImage(pane(k,im),P[0]/2,P[1]/2,P[2]/2,P[3]/2)}
+  bgfx(k,t,night,day,main,slot);
+  if(main&&fade>0){g.globalAlpha=fade/6;g.drawImage(prev,0,0,160,96);g.globalAlpha=1;if(t!==lastT)fade--}lastT=t};
 })();

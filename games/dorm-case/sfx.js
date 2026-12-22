@@ -1,6 +1,6 @@
-// เสียงทั้งหมดสังเคราะห์ด้วย WebAudio ไม่มีไฟล์เสียง: SFX.play(name), SFX.ambient(state)
+// เสียงทั้งหมดสังเคราะห์ด้วย WebAudio ไม่มีไฟล์เสียง: SFX.play(name), SFX.ambient({on,night,heat,open,tense,scene,mg}) · scene เลือกชั้นเสียงใน SCN
 window.SFX=(function(){
-let ac=null,master,rainG,rainF,droneG,muted=false,st={on:false},beat=0,bird=0,noiseBuf;
+let ac=null,L={},pn=0,bar=0,master,rainG,rainF,droneG,muted=false,st={on:false},beat=0,noiseBuf;
 try{muted=localStorage.getItem('dormcase_mute')==='1'}catch(e){}
 function unlock(){
   if(ac){if(ac.state==='suspended')ac.resume();return}
@@ -14,6 +14,11 @@ function unlock(){
   // เสียงต่ำกดดัน: saw สองตัวเพี้ยนกัน ดังตามค่าถูกจับตา
   droneG=ac.createGain();droneG.gain.value=0;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=160;lp.connect(droneG).connect(master);
   [55,58.3].forEach(f=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start()});
+  // ชั้นเสียงพื้นของฉาก: noise กรองความถี่ + ไฟนีออน ดังตาม SCN[ฉาก]
+  const lay=(n,type,f,q,lfo,depth)=>{const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain(),m=ac.createGain();s.buffer=noiseBuf;s.loop=true;s.playbackRate.value=.6+Math.random()*.3;fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;
+    const o=ac.createOscillator(),og=ac.createGain();o.frequency.value=lfo;og.gain.value=depth;o.connect(og).connect(m.gain);o.start();m.gain.value=1;s.connect(fl).connect(m).connect(g).connect(master);s.start();L[n]=g};
+  lay('water','bandpass',420,.8,.31,.6);lay('traffic','lowpass',170,.4,.07,.5);lay('crowd','bandpass',620,1.1,2.3,.45);lay('wind','bandpass',330,.7,.11,.7);lay('machine','lowpass',110,2.5,3.1,.35);
+  {const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;g.gain.value=0;[100,200.6,300].forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain();o.type=i?'sine':'triangle';o.frequency.value=f;v.gain.value=[.6,.3,.16][i];o.connect(v).connect(lp);o.start()});lp.connect(g).connect(master);L.hum=g}
   setInterval(tickAmb,450);ambient(st);
 }
 function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
@@ -37,16 +42,49 @@ const FX={
    for(let i=0;i<4;i++)thump(t+1.6+i*.6,.36);tone('square',820,860,t+4.2,.25,.035,1800);tone('square',860,800,t+4.6,.3,.035,1800)},
  sting:t=>{[110,116.5,164.8].forEach(f=>tone('sawtooth',f,f*.97,t,1.3,.1,900));thump(t,.5)},
  ring:t=>{for(let i=0;i<2;i++){tone('sine',440,0,t+i*.5,.3,.07);tone('sine',480,0,t+i*.5,.3,.07)}},
+ // เสียงของฉาก (บรรยากาศ ไม่ใช่หลักฐาน)
+ bike:t=>{for(let i=0;i<9;i++){const v=[.02,.035,.055,.08,.1,.085,.06,.035,.018][i];tone('sawtooth',i<5?84+i*5:104-i*5,i<5?90+i*5:96-i*5,t+i*.42,.5,v,360)}noise(t+1,2.4,.035,'lowpass',500)},
+ car:t=>{noise(t,1.6,.05,'lowpass',420);noise(t+1.1,1.8,.07,'lowpass',620)},
+ thunder:t=>{noise(t+.9,.3,.3,'lowpass',420);noise(t+1.1,2.8,.42,'lowpass',150)},
+ drip:t=>{tone('sine',1250,640,t,.07,.05);tone('sine',900,520,t+.09,.05,.02)},
+ cricket:t=>{const f=4100+Math.random()*500;for(let i=0;i<4;i++)tone('sine',f,0,t+i*.055,.03,.012)},
+ gecko:t=>{for(let i=0;i<4;i++){tone('square',520,390,t+i*.95,.09,.026,1100);tone('square',330,250,t+i*.95+.2,.2,.032,900)}},
+ bird:t=>{const f=2200+Math.random()*900,n=2+Math.random()*3|0;for(let i=0;i<n;i++)tone('sine',f*(1+i*.06),f*(1.25-i*.05),t+i*.12,.07,.026)},
+ koel:t=>{for(let i=0;i<4;i++){const f=760+i*55;tone('sine',f,f*1.32,t+i*.85,.2,.03);tone('sine',f*1.32,f*1.15,t+i*.85+.24,.24,.026)}},
+ dog:t=>{for(let i=0;i<3;i++){tone('sawtooth',300,170,t+i*.42,.11,.018,620);noise(t+i*.42,.07,.01,'bandpass',700)}},
+ tick:t=>noise(t,.018,.035,'highpass',3600),
+ sizzle:t=>{noise(t,1.5,.03,'highpass',4200);for(let i=0;i<3;i++)tone('triangle',1500,1300,t+.3+i*.24,.05,.018)},
+ bell:t=>{[392,786,1180].forEach((f,i)=>tone('sine',f,0,t,2.6-i*.6,.05/(i+1)))},
+ radio:t=>{noise(t,.5,.022,'bandpass',1700);tone('square',980,0,t+.55,.06,.01,1600)},
  win:t=>[523,659,784,1047].forEach((f,i)=>tone('triangle',f,0,t+i*.16,.6,.12)),
  lose:t=>[220,207.6,174.6,130.8].forEach((f,i)=>tone('sawtooth',f,0,t+i*.3,.9,.09,600))
 };
+// ระดับเสียงพื้นของแต่ละฉาก (0-1) และเสียงแทรก ev ที่สุ่มดังนาน ๆ ครั้ง: n = เฉพาะกลางคืน d = เฉพาะกลางวัน
+const VOL={water:.05,traffic:.16,crowd:.045,wind:.05,machine:.22,hum:.014};
+const NT=['cricket','cricket','cricket','gecko','dog'],DY=['bird','bird','bird','koel'],CI=['tick'];
+const SCN={ext:{traffic:.5,wind:.4,n:NT,d:DY},ext06:{traffic:.4,wind:.3,n:NT,d:DY},park:{traffic:.4,wind:.4,n:NT,d:DY},booth:{traffic:.4,wind:.4,hum:.4,n:NT,d:DY},shop:{traffic:.5,hum:.8,n:['cricket','gecko'],d:['bird','sizzle']},market:{crowd:1,traffic:.3,n:['sizzle','sizzle','bell'],d:['sizzle','bird']},
+ roof:{wind:1,traffic:.5,n:['dog','cricket'],d:['bird','koel']},rooftarp:{wind:1},ledge:{wind:1,traffic:.4},tank:{wind:.9,water:.2,n:['drip'],d:['drip','bird']},stair:{wind:.5,n:NT,d:DY},lot:{traffic:.7,n:NT,d:DY},under:{traffic:1,wind:.4},nuanh:{wind:.3,n:NT,d:DY},wat:{wind:.5,n:['cricket','bell','gecko'],d:['bell','bird','koel']},
+ flood:{water:1,wind:.5,n:['drip']},lobby:{water:.7,ev:['drip']},store:{water:.8,ev:['drip','drip']},stairw:{water:.9,ev:['drip','drip']},shelter:{water:.5,ev:['drip']},gen:{machine:.3,wind:.7},blackout:{wind:.6,n:NT},
+ corr:{hum:1,n:['gecko'],ev:['steps2']},office:{hum:.5,tick:1},oldoff:{tick:1},oatoff:{tick:1},coop:{tick:1,hum:.4},station:{hum:.8,tick:1,ev:['radio']},util:{hum:1,machine:.35,ev:['drip']},laundry:{machine:1,water:.3,hum:.6},kitchen:{ev:['sizzle']},clinic:{hum:.9},copy:{hum:.9,machine:.25},mailrow:{hum:1},post:{hum:.3},
+ cinema:{machine:.3,hum:.4},hall:{hum:.6},faculty:{hum:.5,tick:1},study:{tick:1},r104:{tick:1},r204:{tick:1},r303:{traffic:.25,n:['cricket','gecko'],d:['bird']},r404:{wind:.4,ev:['drip']},band:{hum:1},gold:{hum:.5},board:{hum:.4},firm:{tick:1},court:{tick:1},cell:{hum:.7,ev:['drip','steps2']},visit:{hum:1},carpark:{machine:.3,ev:['drip']},archive:{hum:.8},landoff:{hum:.8,crowd:.25}};
+FX.steps2=t=>{for(let i=0;i<4;i++)noise(t+i*.55,.07,.03-i*.005,'lowpass',300)};
+// ทำนองบางเบาแบบดีดสาย ห้าเสียง: วลีสั้น ๆ ทุกราวครึ่งนาที เงียบเมื่อถูกจับตาสูง ฉากตึงเครียด หรือในมินิเกม
+const SC=[220,261.6,293.7,329.6,392,440,523.3],PH=[[0,3,4,3],[4,3,1,0],[2,3,5,4,3],[0,1,3,1],[5,4,3,1,0]];
+function phrase(t){const p=PH[pn++%PH.length],m=st.night?1:1.5;p.forEach((n,i)=>{const at=t+i*.62+(i%2)*.05;tone('triangle',SC[n]*m,0,at,1.5,.03,1500);tone('sine',SC[n]*m*2,0,at,.5,.009);if(!i)tone('sine',SC[n]*m/2,0,at,2.4,.028)})}
+// เสียงที่ผูกกับภาพเคลื่อนไหว (alive.js) ดังเฉพาะตอนเปิดเสียงฉากอยู่
+function scenic(n){if(st.on&&!st.mg&&(typeof document==='undefined'||!document.hidden))play(n)}
 function play(n){if(!ac||muted||!FX[n])return;try{FX[n](ac.currentTime+.02)}catch(e){}}
 function ambient(s){st=s||st;if(!ac)return;const t=ac.currentTime;
   rainG.gain.setTargetAtTime(st.on&&st.night?(st.open?.11:.05):0,t,.6);rainF.frequency.setTargetAtTime(st.open?3800:650,t,.4);
+  const c=st.on?SCN[st.scene]||{}:{};
+  Object.keys(L).forEach(k=>L[k].gain.setTargetAtTime((c[k]||0)*VOL[k],t,.7));
   droneG.gain.setTargetAtTime(st.on?Math.min(.16,(st.heat||0)/100*.14+(st.tense?.05:0)):0,t,.8)}
-function tickAmb(){if(!ac||muted||!st.on)return;const t=ac.currentTime+.02;
-  if(st.night&&(st.heat>=50||st.tense)){if(++beat%2===0){thump(t,.22,120);thump(t+.17,.15,120)}}
-  else if(!st.night&&st.open&&Math.random()<.12){const f=2200+Math.random()*900;tone('sine',f,f*1.25,t,.07,.03);tone('sine',f*1.1,f*1.4,t+.1,.06,.025)}}
+function tickAmb(){if(!ac||muted||!st.on||document.hidden)return;const t=ac.currentTime+.02,c=SCN[st.scene]||{};bar++;
+  if(!st.mg){if(c.tick&&bar%2===0)FX.tick(t);
+    const E=[...(c.ev||[]),...((st.night?c.n:c.d)||[])];if(E.length&&Math.random()<.085)FX[E[Math.random()*E.length|0]](t);
+    if(bar%62===14&&!(st.heat>=50||st.tense))phrase(t)}
+  if(st.night&&(st.heat>=50||st.tense)){if(++beat%2===0){thump(t,.22,120);thump(t+.17,.15,120)}}}
 function toggle(){muted=!muted;try{localStorage.setItem('dormcase_mute',muted?'1':'0')}catch(e){}if(ac)master.gain.setTargetAtTime(muted?0:.8,ac.currentTime,.05);return muted}
-return{unlock,play,ambient,toggle,get muted(){return muted}};
+document.addEventListener('visibilitychange',()=>{if(!ac)return;try{document.hidden?ac.suspend():ac.resume()}catch(e){}});
+return{unlock,play,scenic,scenes:Object.keys(SCN),names:Object.keys(FX),ambient,toggle,get muted(){return muted}};
 })();
