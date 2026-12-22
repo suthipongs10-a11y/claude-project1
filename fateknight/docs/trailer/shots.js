@@ -6,7 +6,7 @@ const I = { z: 1.36, fy: .64 }, DR = { vz: 1.02, vx: .5, z: 1.02, fy: 0, push: .
 const PVP = [[45, 46, clip('war', 1.6, { ...I, z: 1.4, fl: 1, sh: 24 })], [46, 47, clip('war', 4.2, { ...I, z: 1.6, fx: .52, fy: .5 })], [47, 48.5, clip('brawl', 1.5, I)], [48.5, 50, clip('colo5', 1, DR)], [50, 51, clip('colo4', 2.4, DR)], [51, 51.75, kingS], [51.75, 52.5, clip('tour', 2.2, I)], [52.5, 53.25, clip('duel', 2, I)], [53.25, 54, clip('ar1x', 4, { ...Z })]];
 const ESC = [[55.5, 56.5, clip('esc', .9, { z: 1.3, fy: .66, fx: .46 })]];
 const F = [['b80x', 6.1, .58], ['war', 5, .5], ['fl47x', 2.6, .5], ['colo5', 5.2, .5], ['leg1', 4.2, .5], ['brawl', 5, .5], ['b75', 4.2, .55], ['ar1x', 5.2, .58], ['b50', 4.2, .56], ['colo4', 5, .5], ['b35', 5.4, .56], ['tour', 5, .5], ['b200', 4, .56], ['duel', 4.4, .5], ['b80x', 3.2, .58], ['war', 6.4, .5]];
-const FAST = F.map((f, i) => { const s = i < 8 ? 58 + i / 4 : 60 + (i - 8) / 8, e = i < 8 ? s + .25 : s + .125, lane = 'bafl'.includes(f[0][0]) && f[0] !== 'brawl'; return [s, e, clip(f[0], f[1], lane ? { ...Z, fx: f[2], fl: .5, p: .12 } : f[0].startsWith('colo') ? { ...DR, fl: .5 } : { ...I, fl: .5, p: .12 })]; });
+const FAST = F.map((f, i) => { const s = i < 8 ? 58 + i / 4 : 60 + (i - 8) / 8, e = i < 8 ? s + .25 : s + .125, lane = 'bafl'.includes(f[0][0]) && f[0] !== 'brawl'; return [s, e, clip(f[0], f[1], lane ? { ...Z, fx: f[2], fl: .14, p: .12 } : f[0].startsWith('colo') ? { ...DR, fl: .14 } : { ...I, fl: .14, p: .12 })]; });
 const TT = [
  [.35, 1.85, 'เมื่อจันทร์สีเลือดบดบังฟ้า', { size: 72, y: .74, w: 700, in: .8 }],
  [2.2, 3.85, 'หอคอยแห่งวิญญาณได้ตื่นขึ้น', { size: 72, y: .74, w: 700, in: .7 }],
