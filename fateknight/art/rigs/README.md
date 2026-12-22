@@ -44,6 +44,7 @@ Worked examples: `k002.json` (both hands on a sword), `k021.json` (bow), `k019.j
 - `two`: draw `armW` as one polygon with a bridge along the shaft that joins the two fists; `tip` = the far end of the head measured ALONG the shaft (a blade point off to the side makes the swing start wrong).
 - A shield is `off`: give `gripO` (its middle) so it stays upright, and follow its rim exactly.
 - Legs cut off by the bottom of the card: put the ankle joints about 18 px above the last row and let the polygon run to y 283.
+- Sword still in its sheath on the card (k131, k132)? `"blade":[x,y]` = where the blade starts on the hilt, joint `tip` = where its point would be: a blade is drawn in the fighting poses only.
 - Only one leg visible (the other behind a shield or light)? Draw it as `legN` and give `"twin":[dx,dy]`: the second leg is a darker copy that far away. No legF part, no F joints.
 - Flags, chains, tassels on a weapon belong to the weapon polygon (or a part attached to `weapon`).
 

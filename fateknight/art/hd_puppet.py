@@ -492,6 +492,12 @@ def frame(R, parts, D, name, i, n, cell, piv):
     tx = at(J['tip'], solve(R, p)['weapon'])[0]; lim = cell - (34 if p.get('stab') or p.get('burst') else 6)
     if tx > lim: p['rx'] = p.get('rx', 0) - (tx - lim) / S / R['k']      # a long weapon must not leave the cell
     a = grade(paint(parts, R, p, S, cell, piv), R)
+    if 'blade' in R and name in ('attack', 'attack2', 'skill', 'victory', 'guard'):      # sheathed on the card: the blade is drawn when it fights
+        m = solve(R, p)['weapon']; x0, y0 = at(R['blade'], m); x1, y1 = at(J['tip'], m); L0 = math.hypot(x1 - x0, y1 - y0) or 1; ux, uy = (x1 - x0) / L0, (y1 - y0) / L0; b = Image.new('RGBA', (cell, cell)); bd = ImageDraw.Draw(b)
+        cv = lambda t, o: (x0 + ux * L0 * t - uy * (o + math.sin(t * 3.14) * L0 * .05), y0 + uy * L0 * t + ux * (o + math.sin(t * 3.14) * L0 * .05)); T = [j / 12 for j in range(13)]
+        for w0, w1, col in ((-3.4, 3.4, '#14121c'), (-2.2, 2.2, '#8d93a8'), (-2.2, .2, '#dfe4ef'), (-2.2, -1.2, '#ffffff')):
+            e = 1.2 if col == '#14121c' else 0; bd.polygon([cv(t, w0 * (1 - .75 * max(0, t - .85) / .15)) for t in T] + [cv(1, 0) if not e else (x1 + ux * 2, y1 + uy * 2)] + [cv(t, w1 * (1 - .75 * max(0, t - .85) / .15)) for t in reversed(T)], fill=col)
+        b.alpha_composite(Image.fromarray(a)); a = np.array(b)
     if p.get('white'): m = a[..., 3] > 0; a[m, :3] = (a[m, :3] * .45 + 255 * .55).astype(np.uint8)
     U = Image.new('RGBA', (cell, cell)); d = ImageDraw.Draw(U); O = Image.new('RGBA', (cell, cell)); o = ImageDraw.Draw(O); sw = solve(R, p)['weapon']; g0, t0 = at(J['grip'], sw), at(J['tip'], sw)
     if p.get('amb'): ambient(d, R, i, n, S, piv, H, p['amb'])
