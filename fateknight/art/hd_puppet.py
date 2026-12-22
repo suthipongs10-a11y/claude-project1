@@ -87,6 +87,9 @@ def load(key):
         J.setdefault('wrist', J['grip'])
         for s in 'NF':
             if 'ank' + s in J: J.setdefault('hip' + s, R['hip']); J.setdefault('knee' + s, tuple((a + b) / 2 for a, b in zip(J['hip' + s], J['ank' + s])))
+        if 'twin' in R:      # the other leg is hidden on the card: a darker copy of the one that shows, [dx, dy] away
+            for q in ('hip', 'knee', 'ank'):
+                if q + 'N' in J: J[q + 'F'] = (J[q + 'N'][0] + R['twin'][0], J[q + 'N'][1] + R['twin'][1])
         P = dict(R['parts']); feet = [y for n, pts in R['parts'] if n[:3] in ('leg', 'foo') for _, y in pts] or [y for n, pts in R['parts'] if n.startswith(('skirt', 'torso')) for _, y in pts]
         top = min(y for _, y in P['head']) + R.get('crest', 0); gy = min(283, max(feet)) - 1; an = [J['ank' + s][0] for s in 'NF' if 'ank' + s in J] or [R['hip'][0]]
         R['ground'] = (sum(an) / len(an), gy); R['scale'] = 120 * R.get('bulk', 1) / (gy - top)
@@ -149,13 +152,15 @@ def cut(key):
             if f2 != fam: front |= q
         gone = bgd if old or fam not in clean or not fam.startswith(('cape', 'skirt', 'tabard')) else bgd | fx      # card background (and stray light) is eaten from the polygon edge inwards
         edge = m & dil(~m); eat = edge & gone & ~front
-        while True:
+        if fam in R.get('solid', ()): eat &= False
+        while fam not in R.get('solid', ()):
             e2 = dil(eat) & m & gone & ~front
             if (e2 == eat).all(): break
             eat = e2
         m = m & ~eat; known = m & ~front
         if (n not in R['fxskip']) if old else (fam in clean): known &= ~fx
         if R.get('robe') and fam in ('legN', 'legF') and (m & ~front).sum() > 30: m = m & dil(known, 5)   # under a long skirt: no more leg than shows
+        if fam in R.get('erase', {}): known &= ~poly_mask(R['erase'][fam], w, h)
         if known.sum() < 12:
             known = m & ~front if (m & ~front).sum() >= 12 else m
         if not m.any(): raise SystemExit(f'{key}:{n} is empty')
@@ -170,6 +175,11 @@ def cut(key):
         if not old and fam.startswith(('cape', 'skirt')) and known.sum() > 40 and (m & ~known).sum() > 60: ramp = autoramp(rgb, known)
         if ramp: col = cloth(col, known, m, ramp)
         out[n] = np.dstack([np.clip(col, 0, 255), m * 255.0]).astype(np.uint8)
+    if 'twin' in R:
+        dx, dy = R['twin']; tw = {}
+        for n in [q for q in out if q[:-1] in ('thigh', 'shin', 'foot') and q[-1] == 'N']:
+            im = Image.new('RGBA', (w + max(0, dx), h)); im.paste(Image.fromarray(out[n]), (dx, dy)); a = np.array(im); a[..., :3] = (a[..., :3] * .68).astype(np.uint8); tw[n[:-1] + 'F'] = a
+        out = {**{k: v for k, v in out.items() if k.startswith(('cape', 'back'))}, **tw, **{k: v for k, v in out.items() if not k.startswith(('cape', 'back'))}}
     return out
 
 
@@ -363,13 +373,17 @@ def arms(R):
         w = norm(246 - sw0); s = w + 152
         P.update(wind=turn(w * .9), wind2=turn(w), wind3=turn(w + 8), hit=turn(s, .45, (8, 0)), hit2=turn(s + 14, .45, (8, 2)), after=turn(s * .5, .5), low=turn(norm(165 - sw0) * .5), low2=turn(norm(182 - sw0) * .7), rise=turn(norm(182 - sw0) * .7 + 150, .45, (8, 0)), rise2=turn(norm(182 - sw0) * .7 + 195, .45, (6, 0)),
                  up=turn(norm(272 - sw0), .55), guard=turn(norm(-78 - sw0), .3, (6, 0)), plant=turn(norm(90 - sw0), .3))
+        if 95 < norm(sw0) <= 180:      # the head hangs behind: it sweeps forward under the body instead of going over the arms
+            z = norm(sw0) - 28; P.update(wind=turn(18, .5, (-6, 0)), wind2=turn(30, .5, (-10, 0)), wind3=turn(38, .5, (-10, -4)), hit=turn(-z, .3, (12, 0)), hit2=turn(-z - 16, .3, (12, -2)), after=turn(-z * .55, .3, (6, 0)), low=turn(14, .5, (-6, 2)), low2=turn(24, .5, (-8, 2)), rise=turn(-z - 30, .32, (12, -4)), rise2=turn(-z - 62, .36, (10, -8)))
     elif mv == 'spear':
         if rg:
             z = norm(-2 - sw0); a = .25 if abs(z) > 50 else .6
             P.update(wind=turn(z, a, (-10, 0)), wind2=turn(z, a, (-18, 0)), wind3=turn(z + 6, a, (-20, -2)), hit=turn(z + 4, a, (30, 2)), hit2=turn(z + 4, a, (24, 2)), after=turn(z * .5, a, (6, 0)), low=turn(z + 16, a, (-12, 4)), low2=turn(z + 18, a, (-18, 4)), rise=turn(z - 10, a, (30, -4)), rise2=turn(z - 14, a, (24, -4)), up=turn(norm(272 - sw0), .3, (2, -14)), guard=turn(norm(-60 - sw0), .3, (4, 0)), plant=turn(norm(-88 - sw0), .3))
         else: P.update(wind=ab(150, 40, 2), wind2=ab(162, 30, 0), wind3=ab(170, 24, 2), hit=ab(6, 2, 2), hit2=ab(10, 4, 4), after=ab(50, 10, 8), low=ab(150, 60, 10), low2=ab(160, 50, 12), rise=ab(-14, -10, -10), rise2=ab(-18, -14, -14), up=ab(292, 278, 272), guard=ab(60, -30, -62), plant=ab(50, -10, -88))
     elif mv == 'aim':
-        P.update(wind=turn(-3, 1, (-3, 0)), wind2=turn(-2, 1, (-6, 0)), wind3=turn(-8, 1, (-6, 0)), hit=turn(-5, 1, (-14, 0)), hit2=turn(-3, 1, (-9, 0)), after=turn(0, 1, (-3, 0)), low=turn(5, 1, (-3, 0)), low2=turn(6, 1, (-6, 0)), rise=turn(0, 1, (-14, 0)), rise2=turn(1, 1, (-9, 0)), up=turn(-38, 1), guard=turn(26, 1, (-4, 2)), plant=turn(22, 1), limp=turn(30, 1))
+        Z = norm(-4 - sw0) if abs(norm(sw0)) > 30 else 0; q = .55 if Z else 1      # carried slanted: it is brought level to shoot
+        P.update({n: turn(Z + D, q, G) for n, D, G in (('wind', -3, (-3, 0)), ('wind2', -2, (-6, 0)), ('wind3', -8, (-6, 0)), ('hit', -5, (-14, 0)), ('hit2', -3, (-9, 0)), ('low', 5, (-3, 0)), ('low2', 6, (-6, 0)), ('rise', 0, (-14, 0)), ('rise2', 1, (-9, 0)))})
+        P.update(after=turn(Z * .5, q, (-3, 0)), up=turn(-38 if not Z else -14, 1), guard=turn(26, 1, (-4, 2)), plant=turn(22, 1), limp=turn(30, 1))
     elif mv == 'staff':
         if rg:
             u = norm(264 - sw0) if abs(norm(264 - sw0)) < 100 else 0
