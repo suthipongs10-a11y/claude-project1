@@ -20,7 +20,7 @@ def install(src, keys):
             p = os.path.join(ASSETS, f['file'])
             if os.path.exists(p): os.remove(p)
         e.update(cell=m['cell'], pivot=m['pivot'], res=m['res'], size=m['size'])
-        for n, a in e['anims'].items(): a['at'] = m['at'][n]
+        for n, a in e['anims'].items(): a['at'] = m['at']['attack' if n == 'cast' and a['frames'] == 6 else n]      # archers cast with their shot
         e['anims']['walk']['stride'] = m['stride']
     json.dump(man, open(MAN, 'w'), separators=(',', ':'))
 

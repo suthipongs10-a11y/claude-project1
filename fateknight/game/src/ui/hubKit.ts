@@ -59,7 +59,7 @@ export function idleSprite(sprite: string, size = 96): HTMLElement {
   const cols = Math.max(...Object.values(m.anims).map(x => x.frames));
   if (side.size && a.at) {   // a packed high detail sheet: the idle row is a strip of equal frames, shown whole (a plume or a pole may reach past the box)
     const k = size / 96 * 1.3 / (side.res ?? 1), [ax, ay, w, fh, dx, dy] = a.at, x0 = -ax * k, y0 = -ay * k;
-    return K.h('div.hub-sprite-box', { style: `width:${size}px;height:${size}px` }, K.h('div.hub-sprite', {
+    return K.h('div.hub-sprite-box', { style: `width:${size}px;height:${size}px`, 'data-rise': ((m.pivot[1] - dy) * k).toFixed(1) }, K.h('div.hub-sprite', {
       style: `position:absolute;left:${(size / 2 + (dx - m.pivot[0]) * k).toFixed(1)}px;top:${(size * 0.86 + (dy - m.pivot[1]) * k).toFixed(1)}px;width:${((w - 2) * k).toFixed(1)}px;height:${((fh - 2) * k).toFixed(1)}px;`
         + `image-rendering:auto;background-image:url(${sheetUrl(m.file)});background-size:${side.size[0] * k}px auto;`
         + `background-position:${x0}px ${y0}px;--x0:${x0}px;--y0:${y0}px;--fw:${w * k}px;--n:${a.frames};animation-duration:${(a.frames / (a.fps || 8)).toFixed(2)}s;animation-timing-function:steps(${a.frames})`,

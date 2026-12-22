@@ -121,7 +121,9 @@ describe('high detail knight sheets (art/hd_puppet.py)', () => {
     for (const k of HD) {
       expect(k).toMatch(/^knight_k\d{3}_base$/);
       expect(hasFace(k, 'f') || hasFace(k, 'b'), k).toBe(false);
-      for (const [n, [frames, contact]] of Object.entries(ROWS)) { expect(M[k].anims[n]?.frames, `${k}:${n}`).toBe(frames); expect(M[k].anims[n].contact, `${k}:${n}`).toBe(contact); }
+      const shot = M[k].anims.cast?.frames === 6;   // archers cast with their shot
+      if (shot) expect(M[k].anims.cast.at, k).toEqual(M[k].anims.attack.at);
+      for (const [n, [frames, contact]] of Object.entries(shot ? { ...ROWS, cast: ROWS.attack } : ROWS)) { expect(M[k].anims[n]?.frames, `${k}:${n}`).toBe(frames); expect(M[k].anims[n].contact, `${k}:${n}`).toBe(contact); }
     }
     expect(Object.keys(portraitsHd.index).sort()).toEqual([...HD].sort());
   });

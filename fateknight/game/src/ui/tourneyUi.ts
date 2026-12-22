@@ -461,7 +461,9 @@ function standardArt(c: Champion | undefined, tier: Tier, size: StdSize, extra?:
     if (!knightEl) return;
     const w = panel.clientWidth, h = panel.clientHeight;
     if (!w || !h) return;
-    knightEl.style.transform = `scale(${Math.min(w * 1.25, h * 1.15) / 96})`;
+    // the whole figure fits the panel (its height over the feet, data-rise); only a very tall weapon may be cut, never a head
+    const rise = Math.min(+(knightEl.dataset.rise ?? 0), 96);
+    knightEl.style.transform = `scale(${rise ? Math.min(w * 1.25 / 96, (h * 0.98 + 8) / (rise + 14)) : Math.min(w * 1.25, h * 1.15) / 96})`;
   };
   requestAnimationFrame(fit);
   if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => fit()); ro.observe(el); }
