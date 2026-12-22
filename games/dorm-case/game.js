@@ -864,7 +864,7 @@ const lastIn=t=>S.phase==='play'&&S.last&&S.last.tab===t?talkCard(S.last):'';
 let ST0=null;function statFx(on){const v=on&&S&&K?{id:K.id,n:[S.money,S.trust,S.cond,S.heat]}:null,el=document.querySelectorAll('#stats .stat');
   if(v&&ST0&&ST0.id===v.id&&el.length===4)v.n.forEach((x,i)=>{const d=x-ST0.n[i];if(!d)return;el[i].dataset.d=(d>0?'+':'−')+Math.abs(d).toLocaleString();el[i].classList.add((i===3?d<0:d>0)?'gup':'gdn')});ST0=v}
 // การ์ดเลื่อนเข้าเฉพาะตอนเนื้อหาเปลี่ยนจริง ไม่ใช่ทุกครั้งที่วาดหน้าใหม่
-let VK='';function viewFx(k){if(k===VK)return;const first=!VK;VK=k;if(first)return;const m=$('main');m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter')}
+let VK='',VT=0;function viewFx(k){const m=$('main'),same=k===VK,first=!VK;VK=k;clearTimeout(VT);m.classList.remove('enter');if(same||first||S.phase==='chat')return;void m.offsetWidth;m.classList.add('enter');VT=setTimeout(()=>m.classList.remove('enter'),420)}
 function isNight(){if((S.phase==='node'||S.phase==='mg')&&S.node){const n=NODE(S.node)(S);if(n.night)return true;if(S.after==='play')return false}
   return ['intro','dusk','chat','sleep','accuse','end'].includes(S.phase)||S.slot===2}
 function concl(){const c=S.concl,sl=k=>{const t=slotText(k,c[k]);return `<button class="slotb ${t?'':'blank'}" data-a="slot" data-k="${k}">${t||LB(k)}</button>`};
