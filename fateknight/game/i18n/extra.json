@@ -23,5 +23,8 @@
  " {0}% ของดาเมจทะลุโล่พลังและบัฟลดดาเมจ": ", {0}% of the damage ignores energy shields and damage-reduction buffs",
  " ไม่วิ่งเข้าหาตัวที่ยั่วยุก่อน": ", doesn't charge at the taunter first",
  "ของผู้ร่าย": " of the caster",
- "และฮีลจากสกิล": " and healing from skills"
+ "และฮีลจากสกิล": " and healing from skills",
+ "ข้อความแชทลอยขึ้นด้านบนจอ": "Chat lines float up at the top of the screen",
+ "ข้อความลอย: ปิด": "Floating: Off",
+ "ข้อความลอย: เปิด": "Floating: On"
 }

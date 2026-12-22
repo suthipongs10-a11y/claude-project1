@@ -25,8 +25,10 @@ import { titleFor } from './tourneyUi';
 import { avatarEl } from './portrait';
 import { FEED, feedAdd, feedDrop, feedPrune, partsOf, type FeedLine } from './chatFeed';
 
+/** the fight's knight cards end about here (share of the picture's height; scenes/BattleHud.ts) */
+const CARDS_END = 0.22;
 /** closed: the dock also feeds the on-screen lines, so it asks for new messages (a cheap `since` read) about as often as a line lives */
-export const CHAT_POLL = { open: 5_000, closed: 8_000 } as const;
+export const CHAT_POLL = { open: 5_000, closed: 5_000 } as const;
 const CHAT_MAX = 200;
 
 // ------------------------------------------------------------------ board
@@ -132,6 +134,10 @@ async function poll() {
       S.err = undefined;
       if (b.me) { S.canPost = b.me.canPost; S.why = b.me.why; }
       if (!S.since) S.msgs = b.msgs; else S.msgs.push(...b.msgs);
+      // the panel is open but a fight covers it: the lines still float over the fight
+      S.feed = feedDrop(S.feed, b.del);
+      if (!panelShown()) S.feed = feedAdd(S.feed, b.msgs, { now: Date.now(), serverNow: b.now, blocked: blocked() });
+      drawFeed();
       if (b.del.length) { const d = new Set(b.del); S.msgs = S.msgs.filter(m => !d.has(m.id)); }
       S.msgs = S.msgs.slice(-200);
       S.since = b.last; S.last = Math.max(S.last, b.last); S.dt = b.now;
@@ -200,31 +206,52 @@ function partSpans(m: ChatMsg): HTMLElement[] {
 }
 
 // ------------------------------------------------------------------ on-screen lines
-/** a line: avatar, coloured name, text (a structured system line keeps its colours); tapping any line opens the chat */
+/** the open panel is really on screen (hub.css hides it during a fight) */
+const panelShown = () => S.open && !!dock?.getClientRects().length;
+
+/** a line: avatar, coloured name, text (a structured system line keeps its colours). It never takes a tap: whatever is under it still works */
 function feedLine(m: ChatMsg): HTMLElement {
   const lc = m.league !== undefined ? LEAGUES[m.league]?.col : undefined;
-  const e = m.sys
+  return m.sys
     ? K.h('div.cf-line.sys', {}, K.h('span.cf-text', {}, ...partSpans(m)))
     : K.h('div.cf-line', {}, m.avatar ? avatarEl(m.avatar, 20) : avatarEl(undefined, 20),
       K.h('span.cf-text', {}, K.h('b.cf-name', { style: lc ? `--lc:${lc}` : '' }, m.name), ' ', m.text)); // text nodes: never parsed as HTML
-  e.addEventListener('click', () => toggle(true));
-  return e;
 }
 
 function drawFeed() {
   if (!feedBox) return;
-  const live = S.open ? [] : S.feed;
+  const live = panelShown() || uiPrefs().chatPopOff ? [] : S.feed;
+  if (live.length) placeFeed();
   const ids = new Set(live.map(l => l.msg.id));
   for (const [id, el] of feedEls) if (!ids.has(id)) { el.remove(); feedEls.delete(id); }
   for (const l of live) {
     if (feedEls.has(l.msg.id)) continue;
     const el = feedLine(l.msg);
     el.style.setProperty('--ttl', `${FEED.ttl}ms`);
+    el.style.setProperty('--fade', `${FEED.fade}ms`);
     feedEls.set(l.msg.id, el);
     feedBox.append(el);
   }
 }
+/**
+ * Where the lines float: under the hub's top bar; over an open window at the very top (its title and close button stay clear);
+ * in a fight in the empty band above the picture when there is one (a phone held upright), else under the row of knight cards.
+ */
+function placeFeed() {
+  const bar = document.querySelector('#ui:not(.hidden) > .top')?.getBoundingClientRect();
+  let top = 'calc(6px + var(--sat, 0px))';
+  if (!document.querySelector('.modal-bg')) {
+    if (bar?.height) top = `${Math.round(bar.bottom + 6)}px`;
+    else {
+      const c = document.querySelector('canvas')?.getBoundingClientRect();
+      if (c && c.top > 130) top = `${Math.round(c.top - 120)}px`;
+      else if (c) top = `${Math.round(c.top + c.height * CARDS_END)}px`;
+    }
+  }
+  feedBox!.style.setProperty('--cf-top', top);
+}
 function tickFeed() {
+  if (S.feed.length) placeFeed();
   const kept = feedPrune(S.feed, Date.now());
   if (kept !== S.feed) { S.feed = kept; drawFeed(); }
 }
@@ -276,6 +303,7 @@ function drawDock(scroll = false) {
   const panel = K.h('div.chat-panel', {},
     K.h('div.chat-head', {}, artOr('icon_chat', 'chat-ico', '💬'), K.h('b', {}, 'แชทโลก'),
       hidden.size ? K.h('button.chat-unblock', { title: 'ยกเลิกการบล็อกทั้งหมด', onclick: () => { setUiPrefs({ blocked: [] }); drawDock(); } }, `บล็อก ${hidden.size}`) : null,
+      K.h('button.chat-unblock.chat-pop', { title: 'ข้อความแชทลอยขึ้นด้านบนจอ', 'aria-pressed': String(!uiPrefs().chatPopOff), onclick: () => { setUiPrefs({ chatPopOff: !uiPrefs().chatPopOff }); drawDock(); } }, uiPrefs().chatPopOff ? 'ข้อความลอย: ปิด' : 'ข้อความลอย: เปิด'),
       K.h('button.chat-x', { title: 'ปิดแชท', onclick: () => toggle(false) }, '✕')),
     list,
     K.h('div.chat-form', {}, input, count, K.h('button.primary.chat-send', { disabled: !online || S.canPost === false || S.sending, onclick: () => void send(input) }, 'ส่ง')),

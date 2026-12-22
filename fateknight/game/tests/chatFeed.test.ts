@@ -10,10 +10,10 @@ const o = { now: NOW, serverNow: SRV, blocked: new Set<string>() };
 describe('chat feed', () => {
   it('adds new lines, each living FEED.ttl, newest FEED.max kept', () => {
     const ls = feedAdd([], [1, 2, 3, 4, 5, 6].map(i => m(i, SRV - 1000)), o);
-    expect(ls.map(l => l.msg.id)).toEqual([3, 4, 5, 6]);
+    expect(ls.map(l => l.msg.id)).toEqual([4, 5, 6]);
     expect(ls.every(l => l.until === NOW + FEED.ttl)).toBe(true);
-    expect(FEED.max).toBeGreaterThanOrEqual(3);
-    expect(FEED.max).toBeLessThanOrEqual(4);
+    expect(FEED.max).toBe(3);
+    expect(FEED.fade).toBeLessThan(FEED.ttl / 2);
   });
   it('shows a line once; hides blocked senders but never a system line; skips stale lines (no replay of old chat)', () => {
     const a = feedAdd([], [m(1, SRV - 1000)], o);

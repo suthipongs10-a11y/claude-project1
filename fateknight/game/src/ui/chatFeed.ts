@@ -1,14 +1,16 @@
 /**
- * The on-screen chat feed (ui/socialUi.ts): the newest few world-chat lines shown on the hub without opening the panel,
- * each for FEED.ttl ms. Pure helpers (no DOM), tested in tests/chatFeed.test.ts.
+ * The on-screen chat feed (ui/socialUi.ts): the newest few world-chat lines that float up at the top of
+ * the screen (hub, windows and fights alike) without opening the panel, each for FEED.ttl ms. Pure helpers (no DOM), tested in tests/chatFeed.test.ts.
  */
 import type { ChatMsg, ChatPart } from '../net/social';
 
 export const FEED = {
   /** lines on screen at most */
-  max: 4,
-  /** how long a line stays, ms (the last part of it is a fade) */
-  ttl: 12_000,
+  max: 3,
+  /** how long a line stays, ms */
+  ttl: 9_000,
+  /** the last part of it: the line drifts up and fades, ms */
+  fade: 2_500,
   /** only lines this young (server clock, ms) are shown */
   fresh: 20_000,
 } as const;

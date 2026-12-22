@@ -6453,5 +6453,8 @@
  "ชุมชนผู้เล่น": "Player Community",
  "พูดคุยเกมนี้": "Talk about the game",
  "วงลึก {0}": "Depth {0}",
- "เป้าตาพร่า โจมตีพลาด 1 ใน 3": "target is blinded and misses 1 in 3 attacks"
+ "เป้าตาพร่า โจมตีพลาด 1 ใน 3": "target is blinded and misses 1 in 3 attacks",
+ "ข้อความแชทลอยขึ้นด้านบนจอ": "Chat lines float up at the top of the screen",
+ "ข้อความลอย: ปิด": "Floating: Off",
+ "ข้อความลอย: เปิด": "Floating: On"
 }
