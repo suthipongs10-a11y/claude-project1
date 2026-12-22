@@ -5,15 +5,18 @@ import { existsSync, readFileSync } from 'node:fs';
 const readBytes = (u: URL) => readFileSync(u) as Uint8Array;
 import manifest from '../public/assets/sprites.json';
 import atlas from '../src/ui/portraits.json';
+import portraitsHd from '../src/ui/portraitsHd.json';
 import { MINIONS } from '../src/core/data';
 import { baseKey, faceAnim, faceKey, faceMeta, hasFace, isCoreSheet, registerAnims, sheetMeta, sheetUrl } from '../src/scenes/sheets';
 
-type Anim = { row: number; frames: number; fps: number };
-type Block = { file: string; cell: number; pivot: [number, number]; anims: Record<string, Anim> };
+type Anim = { row: number; frames: number; fps: number; at?: number[]; contact?: number };
+type Block = { file: string; cell: number; pivot: [number, number]; res?: number; size?: [number, number]; anims: Record<string, Anim> };
 const M = manifest as unknown as Record<string, Block & { faces?: Record<'f' | 'b', Block & { yaw: number; tilt: number }> }>;
 // the owner's painted bosses (b_new01-60, core/roster.ts) are one sheet each, no front / back facing sheets: tinted when facing away
 const PAINTED = (k: string) => /^b_new\d\d$/.test(k);
-const UNITS = Object.keys(M).filter(k => M[k].anims.idle && k !== 'fx' && k !== 'fxl' && !PAINTED(k));
+const UNITS = Object.keys(M).filter(k => M[k].anims.idle && k !== 'fx' && k !== 'fxl' && !PAINTED(k) && !M[k].res);
+// the 180 knights: packed high detail side sheets (art/hd_puppet.py), no facing sheets
+const HD = Object.keys(M).filter(k => M[k].res);
 const SPR = new URL('../public/assets/', import.meta.url);
 
 /** width/height of a lossless (VP8L) or lossy (VP8 / VP8X) webp, read from its header */
@@ -66,7 +69,7 @@ describe('sprite memory', () => {
 describe('3/4 facing sheets (docs/ISO_FACINGS.md)', () => {
   const BASIC = ['idle', 'walk', 'attack', 'cast', 'hit', 'death'];
   test('every unit has a front and a back sheet with its basic animations', () => {
-    expect(UNITS.length).toBeGreaterThan(200);
+    expect(UNITS.length).toBeGreaterThan(20);
     for (const k of UNITS) for (const f of ['f', 'b'] as const) {
       expect(hasFace(k, f), `${k}@${f}`).toBe(true);
       const b = faceMeta(k, f)!;
@@ -74,13 +77,6 @@ describe('3/4 facing sheets (docs/ISO_FACINGS.md)', () => {
       expect(b.pivot?.length).toBe(2);
       for (const a of BASIC) if (M[k].anims[a]) expect(b.anims[a], `${k}@${f}:${a}`).toBeTruthy();
       for (const a of ['stomp', 'roar']) if (M[k].anims[a]) expect(b.anims[a], `${k}@${f}:${a}`).toBeTruthy();
-    }
-  });
-  test('summoned knights can kneel and rise facing the player', () => {
-    for (const k of UNITS.filter(x => x.startsWith('knight_'))) {
-      const a = faceMeta(k, 'f')!.anims;
-      expect(a.kneel?.frames).toBe(4);
-      expect(a.rise?.frames).toBe(8);
     }
   });
   test('each facing file exists, is sized for its manifest rows, and is versioned by content', () => {
@@ -96,16 +92,16 @@ describe('3/4 facing sheets (docs/ISO_FACINGS.md)', () => {
     }
   });
   test('facing keys resolve to their manifest blocks', () => {
-    const k = 'knight_k001_base';
-    expect(faceKey(k, 'b')).toBe('knight_k001_base@b');
-    expect(faceAnim(k, 'f', 'idle')).toBe('knight_k001_base@f:idle');
+    const k = 'e_bone_guard';
+    expect(faceKey(k, 'b')).toBe('e_bone_guard@b');
+    expect(faceAnim(k, 'f', 'idle')).toBe('e_bone_guard@f:idle');
     expect(baseKey(faceKey(k, 'f'))).toBe(k);
     expect(sheetMeta(k)).toBe(M[k]);
     expect(sheetMeta(faceKey(k, 'f'))).toBe(M[k].faces!.f);
     expect(sheetMeta('nope@f')).toBeUndefined();
   });
   test('facing animations register as <key>@f:<anim>, and a short (stale) sheet falls back to frame 0', () => {
-    const k = 'knight_k001_base', t = faceKey(k, 'f'), b = faceMeta(k, 'f')!;
+    const k = 'e_bone_guard', t = faceKey(k, 'f'), b = faceMeta(k, 'f')!;
     const cols = Math.max(...Object.values(b.anims).map(a => a.frames));
     const full = fakeGame(t, 99 * cols);
     registerAnims(full.game, t);
@@ -115,5 +111,31 @@ describe('3/4 facing sheets (docs/ISO_FACINGS.md)', () => {
     registerAnims(short.game, t);
     expect(short.made[faceAnim(k, 'f', 'death')]).toEqual({ start: 0, end: 0, repeat: 0 });
     expect(short.made[faceAnim(k, 'f', 'idle')].end).toBe(b.anims.idle.frames - 1);
+  });
+});
+
+describe('high detail knight sheets (art/hd_puppet.py)', () => {
+  const ROWS: Record<string, [number, number?]> = { idle: [6], walk: [8], attack: [6, 2], hit: [4], guard: [5, 1], death: [6], attack2: [6, 2], skill: [8, 4], cast: [8, 4], ult: [6], victory: [4], kneel: [4], rise: [8], fall: [3] };
+  test('all 180 knights have one, with every row, and a portrait', () => {
+    expect(HD.length).toBe(180);
+    for (const k of HD) {
+      expect(k).toMatch(/^knight_k\d{3}_base$/);
+      expect(hasFace(k, 'f') || hasFace(k, 'b'), k).toBe(false);
+      for (const [n, [frames, contact]] of Object.entries(ROWS)) { expect(M[k].anims[n]?.frames, `${k}:${n}`).toBe(frames); expect(M[k].anims[n].contact, `${k}:${n}`).toBe(contact); }
+    }
+    expect(Object.keys(portraitsHd.index).sort()).toEqual([...HD].sort());
+  });
+  test('each file has the size its manifest says and holds every frame box; no texture is too large', () => {
+    for (const k of HD) {
+      const m = M[k], [w, h] = webpSize(readBytes(new URL(m.file, SPR)));
+      expect([w, h], k).toEqual(m.size);
+      expect(w * h * 4, k).toBeLessThan(20e6);
+      expect(Math.max(w, h), k).toBeLessThanOrEqual(4096);
+      for (const [n, a] of Object.entries(m.anims)) {
+        const [x, y, fw, fh, dx, dy] = a.at!;
+        expect(x + fw * a.frames <= w && y + fh <= h, `${k}:${n}`).toBe(true);
+        expect(dx >= 0 && dy >= 0 && dx + fw <= m.cell + 2 && dy + fh <= m.cell + 2, `${k}:${n}`).toBe(true);
+      }
+    }
   });
 });

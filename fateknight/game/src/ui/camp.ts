@@ -23,6 +23,7 @@
  * itself the frame after any of those ends. Reduced motion: no walking, no particles, a slow idle.
  */
 import { SPRITES, type SheetMeta } from '../scenes/BootScene';
+import { footLight } from './campAura';
 import { walkHz } from '../scenes/walkGait';
 import { CLASSES } from '../core/data';
 import { RARITY_TH } from '../core/knight';
@@ -824,7 +825,10 @@ export class CampView {
         if (a.face === 1) c.drawImage(img, sx, ay, fw, fh, x + px, py, fw * k, fh * k);
         else { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(img, sx, ay, fw, fh, px, py, fw * k, fh * k); c.restore(); }
       };
+      const high = a.k.rarity >= 4 && a.mode !== 'inside', ft = this.t + a.phase * 6;
+      if (high) footLight(c, x, y, 60, a.k.rarity, ft, a.alpha, false);
       blit();
+      if (high) footLight(c, x, y, 60, a.k.rarity, ft, a.alpha, true);
       if (this.hover?.a === a) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.28 * a.alpha; blit(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = a.alpha; }
       c.imageSmoothingEnabled = false;
     }

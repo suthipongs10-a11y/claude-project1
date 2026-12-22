@@ -843,7 +843,7 @@ export class BattleScene extends Phaser.Scene {
       this.drawCircle(v);
       this.drawGear(v);
       this.drawRage(v);
-      v.aura?.update(this.time.now / 1000, { x: v.spr.x, y: v.spr.y, h: u.boss ? 68 : 44, depth: v.spr.depth,
+      v.aura?.update(this.time.now / 1000, { x: v.spr.x, y: v.spr.y, h: u.boss ? 68 : SPRITES[u.sprite].res ? 56 : 44, depth: v.spr.depth,
         visible: !v.dead && v.spr.visible && !u.buffs?.some(b => b.id === 'stone') && !(u.egg && u.egg.time > 0) });
       v.tele?.follow(this.dx(v) + v.ox, this.dy(v));
       if (v.dead) continue;
