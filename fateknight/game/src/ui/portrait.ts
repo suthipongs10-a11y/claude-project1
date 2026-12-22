@@ -7,6 +7,7 @@ import { ver } from '../artVer';
 import { CLASSES } from '../core/data';
 import { SPRITES } from '../scenes/BootScene';
 import portraitAtlas from './portraits.json';
+import portraitHd from './portraitsHd.json';
 
 const PORTRAITS = portraitAtlas as { cell: number; cols: number; index: Record<string, number> };
 
@@ -15,6 +16,14 @@ export function portraitEl(sprite: string, scale = 1, size = 48): HTMLElement {
   const e = document.createElement('div');
   e.className = 'portrait';
   if (!m) { e.setAttribute('style', `width:${size}px;height:${size}px`); return e; }
+  // the high detail knights have their own atlas, one square figure per cell (art/hd_install.py)
+  const hd = (portraitHd as { index: Record<string, number> }).index[sprite];
+  if (hd !== undefined) {
+    const w = size * scale, off = (size - w) / 2;
+    e.setAttribute('style', `width:${size}px;height:${size}px;image-rendering:auto;background-image:url(${ver('assets/portraits_hd.webp')});background-size:${portraitHd.cols * w}px auto;`
+      + `background-position:${off - (hd % portraitHd.cols) * w}px ${off - Math.floor(hd / portraitHd.cols) * w}px`);
+    return e;
+  }
   const s = (size / m.cell) * scale;
   // crop around the body: the sprite cell has empty margins, so zoom in a little
   const zoom = 1.6;

@@ -714,7 +714,9 @@ export class IsoBattleScene extends Phaser.Scene {
     // a summoner creature is drawn at the knights' scale (its sheet is sized against a knight, art/summon_beasts.py)
     const cr = isCreature(sheet);
     v.scale = u.boss ? 0.62 : u.elite ? 0.78 : v.knight || cr ? 0.64 : 0.56;
-    v.h = Math.max(20, (meta.pivot[1] - meta.cell * (u.boss ? 0.22 : 0.3)) * v.scale);
+    v.h = meta.res ? 60 * v.scale : Math.max(20, (meta.pivot[1] - meta.cell * (u.boss ? 0.22 : 0.3)) * v.scale);
+    // high detail sheets are drawn far below their size here: smooth, or the fine lines crawl
+    if (meta.res) { v.scale /= meta.res; this.textures.get(sheet).setFilter(Phaser.Textures.FilterMode.LINEAR); }
     v.spr.setTexture(sheet, 0).setScale(v.scale).setAlpha(1).setVisible(true).setTintMode(Phaser.TintModes.MULTIPLY).clearTint();
     v.spr.setOrigin(meta.pivot[0] / meta.cell, meta.pivot[1] / meta.cell);
     const bw = Math.max(9, u.bw) * (u.boss ? 1.6 : 1.25);

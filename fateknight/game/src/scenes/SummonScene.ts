@@ -413,7 +413,7 @@ export class SummonScene extends Phaser.Scene {
     if (this.kAura) {
       const kn = this.knight;
       if (!kn || !kn.active) { this.kAura.destroy(); this.kAura = undefined; }
-      else this.kAura.update(T, { x: kn.x, y: kn.y, h: 52 * KS, depth: kn.depth, visible: kn.visible && kn.alpha >= 0.99 });
+      else this.kAura.update(T, { x: kn.x, y: kn.y, h: 60 * KS, depth: kn.depth, visible: kn.visible && kn.alpha >= 0.99 });
     }
     if (this.phase === 'idle') {
       this.orbitT += k;
@@ -1073,15 +1073,15 @@ export class SummonScene extends Phaser.Scene {
       k.anims.pause();
       const frame = k.frame.name;
       const mk = (sc: number) => this.own(this.add.sprite(AX, AY, k.texture.key, frame).setOrigin(k.originX, k.originY).setScale(sc));
-      rim = mk(KS * 1.05).setTint(tint).setTintMode(Phaser.TintModes.FILL).setBlendMode(ADD).setAlpha(0.8).setDepth(D.knight - 1);
-      sil = mk(KS).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setDepth(D.knight + 1);
+      rim = mk(this.ks(p) * 1.05).setTint(tint).setTintMode(Phaser.TintModes.FILL).setBlendMode(ADD).setAlpha(0.8).setDepth(D.knight - 1);
+      sil = mk(this.ks(p)).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setDepth(D.knight + 1);
       const edge = this.img('streak', AX, AY, pale(tint, 0.5), 0.55, 0.6, D.knight + 2, 0.9);
       const v = { k: 0 };
-      const yb = m.pivot[1] + 2, yt = 18;
+      const yb = m.pivot[1] + 2, yt = m.res ? 40 : 18;
       const show = () => {
         const y0 = Math.round(yb - (yb - yt) * v.k) - (v.k >= 1 ? yt : 0);
         sil.setCrop(0, y0, cell, cell - y0); rim.setCrop(0, y0, cell, cell - y0);
-        edge.setY(AY - (m.pivot[1] - y0) * KS);
+        edge.setY(AY - (m.pivot[1] - y0) * this.ks(p));
       };
       show();
       this.tweens.add({ targets: v, k: 1, duration: Si * 0.85, ease: 'Sine.easeInOut', onUpdate: show, onComplete: () => edge.destroy() });
@@ -1145,12 +1145,14 @@ export class SummonScene extends Phaser.Scene {
   private look(p: SummonPull) {
     const f = faceKey(p.sprite, 'f');
     const fm = this.textures.exists(f) ? sheetMeta(f) : undefined;
-    const m = (fm?.pivot ? fm : SPRITES[p.sprite]) as { cell: number; pivot: [number, number]; anims: Record<string, { row: number; frames: number }> };
+    const m = (fm?.pivot ? fm : SPRITES[p.sprite]) as { cell: number; res?: number; pivot: [number, number]; anims: Record<string, { row: number; frames: number }> };
     return { tex: fm?.pivot ? f : p.sprite, m };
   }
+  /** scale of the newcomer's sprite: a high detail sheet has two px per world px */
+  private ks(p: SummonPull) { return KS / (this.look(p).m.res ?? 1); }
   private spawnKnight(p: SummonPull, anim: 'idle' | 'kneel', frame = 0) {
     const { tex, m } = this.look(p);
-    const k = this.own(this.add.sprite(AX, AY, tex, 0).setOrigin(m.pivot[0] / m.cell, m.pivot[1] / m.cell).setScale(KS).setDepth(D.knight));
+    const k = this.own(this.add.sprite(AX, AY, tex, 0).setOrigin(m.pivot[0] / m.cell, m.pivot[1] / m.cell).setScale(this.ks(p)).setDepth(D.knight));
     if (anim === 'idle') k.play(`${tex}:idle`);
     else this.knightFrame(k, p, 'kneel', frame);
     this.knight = k;
@@ -1179,10 +1181,10 @@ export class SummonScene extends Phaser.Scene {
   /** where the raised weapon catches the light: the highest opaque pixel of the knight's current frame
    *  (falls back to the side sheet's fixed spot) */
   private glintAt(k: Phaser.GameObjects.Sprite): [number, number] {
-    if (!k.texture.key.includes('@')) return [AX + 3 * KS, AY - 50 * KS];
-    const cell = k.frame.width, ox = k.originX * cell, oy = k.originY * cell;
+    if (!k.texture.key.includes('@') && k.frame.realWidth < 200) return [AX + 3 * KS, AY - 50 * KS];
+    const cell = k.frame.realWidth, S = k.scaleX, ox = k.originX * cell, oy = k.originY * cell;
     for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
-      if (this.textures.getPixelAlpha(x, y, k.texture.key, k.frame.name) > 128) return [AX + (x - ox) * KS, AY + (y - oy + 2) * KS];
+      if (this.textures.getPixelAlpha(x, y, k.texture.key, k.frame.name) > 128) return [AX + (x - ox) * S, AY + (y - oy + 2) * S];
     }
     return [AX + 3 * KS, AY - 50 * KS];
   }

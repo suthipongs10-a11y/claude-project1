@@ -29,6 +29,7 @@ import { SkillFx, type FxUnit } from './SkillFx';
 import { BossFx } from './BossFx';
 import { FxKit, KIT_PAL, asFamily, loadKits, type KitFamily, type KitLook, type KitPos } from './FxKit';
 import { kitVar } from './kitVar';
+import { sheetScale } from './sheets';
 import { KnightAura } from './KnightAura';
 import { DRAGON_AURA, DragonAura } from './DragonAura';
 import { BranchFx } from './BranchFx';
@@ -449,7 +450,7 @@ export class BattleScene extends Phaser.Scene {
       if (tier) v.cr = crAttach(this, this.world, u.sprite);
       this.views.set(u.id, v);
       // a floor chief (EnemyDef.look): the same sprite drawn bigger and tinted; drawing only
-      if (u.look) v.spr.setScale(u.look.scale);
+      v.spr.setScale((u.look?.scale ?? 1) * sheetScale(u.sprite));
       this.resetTint(v);
       this.play(v, 'walk');
       return v;
@@ -1047,7 +1048,7 @@ export class BattleScene extends Phaser.Scene {
         for (let i = 0; i < 5; i++) {
           const x = e.fromX + (e.toX - e.fromX) * (i / 5);
           const ghost = this.add.sprite(x, this.dy(v), v.unit.sprite, v.spr.frame.name).setAlpha(0.45 - i * 0.07)
-            .setFlipX(v.spr.flipX).setOrigin(v.spr.originX, v.spr.originY).setTint(0xff4a4a).setDepth(this.dy(v) - 1);
+            .setFlipX(v.spr.flipX).setOrigin(v.spr.originX, v.spr.originY).setScale(v.spr.scaleX, v.spr.scaleY).setTint(0xff4a4a).setDepth(this.dy(v) - 1);
           this.world.add(ghost);
           this.tweens.add({ targets: ghost, alpha: 0, duration: 300, onComplete: () => ghost.destroy() });
           this.fx('fx', 'dust', x, this.dy(v) - 6, 0xffffff, 1.3);
@@ -1929,7 +1930,7 @@ export class BattleScene extends Phaser.Scene {
     const u = v.unit;
     for (let i = 1; i <= n; i++) {
       const gs = this.add.sprite(u.x - u.face * i * 5, u.y, u.sprite, v.spr.frame.name).setAlpha(0.4 - i * 0.09)
-        .setFlipX(v.spr.flipX).setOrigin(v.spr.originX, v.spr.originY).setTint(u.side === 'e' ? 0xff6a5a : 0x9fd8ff).setDepth(u.y - 1);
+        .setFlipX(v.spr.flipX).setOrigin(v.spr.originX, v.spr.originY).setScale(v.spr.scaleX, v.spr.scaleY).setTint(u.side === 'e' ? 0xff6a5a : 0x9fd8ff).setDepth(u.y - 1);
       this.world.add(gs);
       this.tweens.add({ targets: gs, alpha: 0, duration: 260, onComplete: () => gs.destroy() });
     }

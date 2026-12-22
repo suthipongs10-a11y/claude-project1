@@ -26,7 +26,7 @@ export class HubScene extends Phaser.Scene {
       const [x, y] = SLOT_POS[m.slot];
       const meta = SPRITES[m.sprite];
       g.fillStyle(0x000000, 0.35).fillEllipse(x + 60, y, 22, 6);
-      const s = this.add.sprite(x + 60, y, m.sprite, 0).setOrigin(meta.pivot[0] / meta.cell, meta.pivot[1] / meta.cell).setDepth(y);
+      const s = this.add.sprite(x + 60, y, m.sprite, 0).setOrigin(meta.pivot[0] / meta.cell, meta.pivot[1] / meta.cell).setScale(1 / (meta.res ?? 1)).setDepth(y);
       s.play({ key: `${m.sprite}:idle`, startFrame: m.slot % 3 });
     }
     // drifting soul motes

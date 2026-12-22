@@ -17,8 +17,12 @@ import creatures from '../../public/assets/creatures.json';
 
 export type Facing = 'f' | 'b';
 export const FACINGS: readonly Facing[] = ['f', 'b'];
-interface AnimMeta { row: number; frames: number; fps: number }
-export interface SheetBlock { file: string; cell: number; pivot?: [number, number]; anims: Record<string, AnimMeta> }
+interface AnimMeta { row: number; frames: number; fps: number; at?: [number, number, number, number, number, number] }
+/** `res`: sheet px per world px (2 = drawn at half scale; the high detail knights, art/hd_puppet.py). `size` + `anims.*.at`: a
+ *  packed sheet, [x, y, w, h, dx, dy] = where the row starts, the size of one frame in it, and where that sits in the cell */
+export interface SheetBlock { file: string; cell: number; pivot?: [number, number]; res?: number; size?: [number, number]; anims: Record<string, AnimMeta> }
+/** scale that brings a unit's sheet to world size */
+export const sheetScale = (key: string) => 1 / (SPRITES[key]?.res ?? 1);
 type Entry = SheetBlock & { faces?: Partial<Record<Facing, SheetBlock & { yaw?: number; tilt?: number }>> };
 const SPRITES = { ...manifest, ...creatures } as unknown as Record<string, Entry>;
 
@@ -84,6 +88,18 @@ export function registerAnims(game: Phaser.Game, key: string) {
   }
 }
 
+/** the frames of a packed sheet, numbered and sized as if it were the full grid (row * columns + i, trimmed) */
+function addPacked(game: Phaser.Game, key: string, im: HTMLImageElement, m: SheetBlock) {
+  const t = game.textures.addImage(key, im);
+  if (!t) return;
+  const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
+  for (const a of Object.values(m.anims).sort((p, q) => p.row - q.row)) {
+    if (!a.at) continue;
+    const [x, y, w, h, dx, dy] = a.at;
+    for (let i = 0; i < a.frames; i++) t.add(String(a.row * cols + i), 0, x + i * w, y, w, h)?.setTrim(m.cell, m.cell, dx, dy, w, h);
+  }
+}
+
 function loadOne(game: Phaser.Game, key: string): Promise<void> {
   const m = sheetMeta(key);
   if (!m || game.textures.exists(key)) return Promise.resolve();
@@ -93,7 +109,7 @@ function loadOne(game: Phaser.Game, key: string): Promise<void> {
     const im = new Image();
     const finish = () => { pending.delete(key); done(); };
     im.onload = () => {
-      if (!game.textures.exists(key)) { game.textures.addSpriteSheet(key, im, { frameWidth: m.cell, frameHeight: m.cell }); registerAnims(game, key); }
+      if (!game.textures.exists(key)) { if (m.size) addPacked(game, key, im, m); else game.textures.addSpriteSheet(key, im, { frameWidth: m.cell, frameHeight: m.cell }); registerAnims(game, key); }
       finish();
     };
     im.onerror = finish; // a missing sheet must not hang the game; the scene falls back to what exists
@@ -131,12 +147,14 @@ function drop(game: Phaser.Game, k: string) {
 export function releaseSheets(game: Phaser.Game, keep: Iterable<string>) {
   const hold = new Set(keep);
   const loaded = recent.filter(k => game.textures.exists(k) && !isCoreSheet(k));
-  let over = loaded.length - KEEP;
+  // a high detail sheet is about twice the memory of an old one
+  const cost = (k: string) => (sheetMeta(k)?.res ? 2 : 1);
+  let over = loaded.reduce((n, k) => n + cost(k), 0) - KEEP;
   for (const k of loaded) {
     if (over <= 0) break;
     if (hold.has(k) || hold.has(baseKey(k)) || pending.has(k)) continue;
+    over -= cost(k);
     drop(game, k);
-    over--;
   }
 }
 

@@ -12,7 +12,9 @@ export interface SheetMeta {
   pivot: [number, number];
   /** contact: frame the action lands on (the scene aligns it with the engine's strike); air: airborne frames;
    *  walk only: stride = sheet px covered per cycle, plant = foot-strike frames, hz = cadence range (cycles/s) */
-  anims: Record<string, { row: number; frames: number; fps: number; contact?: number; air?: number[]; stride?: number; plant?: number[]; hz?: [number, number] }>;
+  /** packed high detail sheet: px per world px, sheet size (scenes/sheets.ts) */
+  res?: number; size?: [number, number];
+  anims: Record<string, { row: number; frames: number; fps: number; at?: [number, number, number, number, number, number]; contact?: number; air?: number[]; stride?: number; plant?: number[]; hz?: [number, number] }>;
   /** 3/4 facing sheets (front `f`, back `b`), loaded on demand as `<key>@f` / `<key>@b` (scenes/sheets.ts, docs/ISO_FACINGS.md) */
   faces?: Partial<Record<'f' | 'b', Omit<SheetMeta, 'faces'> & { yaw: number; tilt: number }>>;
 }

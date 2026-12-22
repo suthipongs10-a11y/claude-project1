@@ -816,13 +816,17 @@ export class CampView {
     c.beginPath(); c.ellipse(x, y + 0.5, a.k.family === 'mounted' ? 16 : 10, 2.6, 0, 0, Math.PI * 2); c.fill();
     if (img) {
       const an = m.anims[a.anim], f = this.frameOf(a);
-      const sx = f * m.cell, sy = an.row * m.cell;
+      // a packed high detail sheet (scenes/sheets.ts): its own frame box, drawn at half size
+      const k = 1 / (m.res ?? 1), [ax, ay, fw, fh, dx, dy] = an.at ?? [0, an.row * m.cell, m.cell, m.cell, 0, 0];
+      const sx = ax + f * fw, px = (dx - m.pivot[0]) * k, py = y + (dy - m.pivot[1]) * k;
+      c.imageSmoothingEnabled = !!m.res;
       const blit = () => {
-        if (a.face === 1) c.drawImage(img, sx, sy, m.cell, m.cell, x - m.pivot[0], y - m.pivot[1], m.cell, m.cell);
-        else { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(img, sx, sy, m.cell, m.cell, -m.pivot[0], y - m.pivot[1], m.cell, m.cell); c.restore(); }
+        if (a.face === 1) c.drawImage(img, sx, ay, fw, fh, x + px, py, fw * k, fh * k);
+        else { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(img, sx, ay, fw, fh, px, py, fw * k, fh * k); c.restore(); }
       };
       blit();
       if (this.hover?.a === a) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.28 * a.alpha; blit(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = a.alpha; }
+      c.imageSmoothingEnabled = false;
     }
     if (a.k.team) {
       // a small gold pennant over the formation's knights
