@@ -36,6 +36,7 @@ Worked examples: `k002.json` (both hands on a sword), `k021.json` (bow), `k019.j
 4. A light trail lying across a part: list the part in `clean` (pixels in the glow colour are replaced). Never for a part that has that colour itself (gold trim with gold glow).
    Light of a colour that `clean` cannot tell apart (white wind, gold on gold): `"erase":{"legN":[[x,y],...]}` = one polygon over that light; what it covers is painted anew from the rest of the part.
    Very dark cloth or armour that gets eaten as background: name the part in `"solid":["cape"]` and draw its outline exactly.
+   Riders, chariots, wide mounts, floating figures: give `"ground":[x,y]` = the middle of what stands on the ground (hooves, wheels) so the whole figure is scaled and placed by that; the picture is about 1.2 x figure height wide on each side.
 5. `bulk` real size: 0.92 small / slight, 1.0 normal, 1.08 heavy, 1.15 giants. `crest` = px of plume or horns above the helmet, so the BODY stays the same size as others.
 6. 10-30 points per part are enough.
 

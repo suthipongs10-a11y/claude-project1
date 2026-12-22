@@ -92,7 +92,9 @@ def load(key):
                 if q + 'N' in J: J[q + 'F'] = (J[q + 'N'][0] + R['twin'][0], J[q + 'N'][1] + R['twin'][1])
         P = dict(R['parts']); feet = [y for n, pts in R['parts'] if n[:3] in ('leg', 'foo') for _, y in pts] or [y for n, pts in R['parts'] if n.startswith(('skirt', 'torso')) for _, y in pts]
         top = min(y for _, y in P['head']) + R.get('crest', 0); gy = min(283, max(feet)) - 1; an = [J['ank' + s][0] for s in 'NF' if 'ank' + s in J] or [R['hip'][0]]
-        R['ground'] = (sum(an) / len(an), gy); R['scale'] = 120 * R.get('bulk', 1) / (gy - top)
+        gx = sum(an) / len(an)
+        if 'ground' in R: gx, gy = R['ground']      # riders, floating figures: the point that stands on the pivot
+        R['ground'] = (gx, gy); R['scale'] = 120 * R.get('bulk', 1) / (gy - top)
         R.setdefault('gain', 1.2); R.get('robe') and (R.setdefault('dip', .45), R.setdefault('reach', 19.3 / R['scale'] * .55), R.setdefault('step', .5)); g = hexc(R.get('glow', '#ffd060')); wh = np.array([255, 255, 255.])
         R['cols'] = ['#%02x%02x%02x' % tuple(int(v) for v in c) for c in (g * .5, g * .92, g * .6 + wh * .4, g * .2 + wh * .8)]
     else:

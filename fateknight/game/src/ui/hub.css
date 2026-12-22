@@ -126,6 +126,7 @@ span.gd-npc.ph-art { display: grid; place-items: center; width: 56px; height: 56
 @keyframes hub-spin { to { transform: rotate(360deg); } }
 
 /* ================================================================ idle sprites (podium, MVP) */
+.hub-sprite-box { flex: none; position: relative; }
 .hub-sprite { flex: none; background-repeat: no-repeat; image-rendering: pixelated; animation-name: hub-idle; animation-iteration-count: infinite; }
 @keyframes hub-idle { from { background-position: var(--x0) var(--y0); } to { background-position: calc(var(--x0) - var(--fw) * var(--n)) var(--y0); } }
 @media (prefers-reduced-motion: reduce) { .hub-sprite { animation: none; } }

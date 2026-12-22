@@ -94,7 +94,7 @@
   font-weight: 700; font-size: clamp(7px, 7.4cqw, 15px); line-height: 1; color: #ffe08a; white-space: nowrap; letter-spacing: -0.01em; }
 .std.empty .std-rib { color: #a9a088; }
 .std-knight { position: absolute; left: 50%; bottom: calc(100% - var(--plinth) - 1px); width: 0; height: 0; }
-.std-knight .hub-sprite { position: absolute; left: -48px; bottom: 0; transform-origin: 50% 100%; }
+.std-knight > .hub-sprite, .std-knight > .hub-sprite-box { position: absolute; left: -48px; bottom: 0; transform-origin: 50% 100%; }
 .std-knight.ghost { font: 700 clamp(14px, 18cqw, 40px) var(--serif); color: #34426a; width: auto; height: auto; transform: translateX(-50%); bottom: calc(100% - var(--plinth) + 6%); }
 .std-plate { position: absolute; left: 7%; right: 7%; top: calc(var(--plinth) + 2.2%); bottom: 1%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
 .std-plate b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(8px, 8cqw, 16px); line-height: 1.1; color: #fff0c8; text-shadow: 0 1px 0 #000; }
@@ -176,7 +176,7 @@
 .sa-panel { position: absolute; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--c1) 70%, #000) 0%, color-mix(in srgb, var(--c2) 55%, #000) 100%); box-shadow: inset 0 0 0 1px #00000088; }
 .std-art.empty .sa-panel { background: #0c0a18; }
 .sa-knight { position: absolute; left: 50%; bottom: 2%; width: 0; height: 0; }
-.sa-knight .hub-sprite { position: absolute; left: -48px; bottom: -8px; transform-origin: 50% 100%; }
+.sa-knight > .hub-sprite, .sa-knight > .hub-sprite-box { position: absolute; left: -48px; bottom: -8px; transform-origin: 50% 100%; }
 .sa-ghost { position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(12px, 14cqw, 40px) var(--serif); color: #4a3a6a; }
 .sa-rib { position: absolute; left: 25%; right: 25%; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap;
   font: 700 clamp(6px, 6.6cqw, 16px)/1 var(--serif); color: #ffe08a; text-shadow: 0 1px 0 #000, 0 0 2px #000; }

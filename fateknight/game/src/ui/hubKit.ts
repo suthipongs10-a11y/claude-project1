@@ -57,12 +57,13 @@ export function idleSprite(sprite: string, size = 96): HTMLElement {
   const m = side.faces?.f?.anims.idle ? side.faces.f : side;
   const a = m.anims.idle;
   const cols = Math.max(...Object.values(m.anims).map(x => x.frames));
-  if (side.size && a.at) {   // a packed high detail sheet: the idle row is a strip of equal frames
-    const k = size / 96 * 1.5 / (side.res ?? 1), [ax, ay, w, , dx, dy] = a.at, x0 = -(ax + m.pivot[0] - dx) * k + size / 2, y0 = -(ay + m.pivot[1] - dy) * k + size * 0.86, h0 = Math.max(0, y0 + ay * k), x1 = Math.max(0, x0 + ax * k), x2 = Math.max(0, size - (x0 + (ax + w - 2) * k));
-    return K.h('div.hub-sprite', {
-      style: `width:${size}px;height:${size}px;clip-path:inset(${h0.toFixed(1)}px ${x2.toFixed(1)}px ${Math.max(0, size - (y0 + (ay + a.at[3] - 2) * k)).toFixed(1)}px ${x1.toFixed(1)}px);image-rendering:auto;background-image:url(${sheetUrl(m.file)});background-size:${side.size[0] * k}px auto;`
+  if (side.size && a.at) {   // a packed high detail sheet: the idle row is a strip of equal frames, shown whole (a plume or a pole may reach past the box)
+    const k = size / 96 * 1.3 / (side.res ?? 1), [ax, ay, w, fh, dx, dy] = a.at, x0 = -ax * k, y0 = -ay * k;
+    return K.h('div.hub-sprite-box', { style: `width:${size}px;height:${size}px` }, K.h('div.hub-sprite', {
+      style: `position:absolute;left:${(size / 2 + (dx - m.pivot[0]) * k).toFixed(1)}px;top:${(size * 0.86 + (dy - m.pivot[1]) * k).toFixed(1)}px;width:${((w - 2) * k).toFixed(1)}px;height:${((fh - 2) * k).toFixed(1)}px;`
+        + `image-rendering:auto;background-image:url(${sheetUrl(m.file)});background-size:${side.size[0] * k}px auto;`
         + `background-position:${x0}px ${y0}px;--x0:${x0}px;--y0:${y0}px;--fw:${w * k}px;--n:${a.frames};animation-duration:${(a.frames / (a.fps || 8)).toFixed(2)}s;animation-timing-function:steps(${a.frames})`,
-    });
+    }));
   }
   const s = size / side.cell * 1.5; // the cell has wide margins: show the body larger (same body size in either sheet)
   const fw = m.cell * s;
