@@ -933,7 +933,8 @@ export class BattleScene extends Phaser.Scene {
     const carded = !u.minion && (u.side === 'p' || this.st.mirror);
     const w = carded ? 18 : 20, hh = carded ? 2 : 3;
     const x = Math.round(u.x + ox - w / 2);
-    const y = Math.round(u.y + oy - 60);
+    const tall = SPRITES[u.sprite]?.tall; // the older foes and minions: just over the head, a wolf's lower than a golem's
+    const y = Math.round(u.y + oy - (carded || !tall ? 60 : tall * (u.look?.scale ?? 1) + 6));
     g.fillStyle(0x0d0a12).fillRect(x - 1, y - 1, w + 2, hh + 2);
     const pct = Math.max(0, u.hp / u.maxHp);
     const foe = u.side === 'e' && !this.st.mirror;

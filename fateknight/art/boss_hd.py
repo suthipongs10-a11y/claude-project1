@@ -64,15 +64,14 @@ def _poly(shape, polys, n, flip):
     return f
 
 
-def open_holes(rgb, mask, bg, n):
+def open_holes(rgb, mask, bg, polys, solid, pale):
     """sheet paper seen through the figure (between arm and body, through a ring) is still in the mask: flat areas of the
-    paper's own colour are cut out, except in FIX's `solid`"""
+    paper's own colour are cut out, except in `solid` (`polys` = the same outlines one by one, for white wholly inside one)"""
     a = rgb.astype(np.float32); k = (a @ bg) / (bg @ bg); res = np.linalg.norm(a - k[..., None] * bg, axis=2); st = bc._step(a); H = mask.shape[0]
-    flip = (n - 1) % 10 + 1 in bc.FLIPS.get(f'sheet{(n - 1) // 10 + 1:02d}', []); solid = _poly(mask.shape, FIX.get(n, {}).get('solid', []), n, flip)
     m = mask & (res < 8) & (k > .9) & (k < 1.07) & (st < 14); core = np.array(Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(3))) > 0
     lab, c = bc.label(core); size = np.bincount(lab.ravel()); h = np.isin(lab, [i for i in range(1, c + 1) if size[i] >= 10]) & ~solid
     out = mask & ~(bc._dilate(h, 3) & (res < 26) & (k > .72) & ~solid)
-    if n not in PALE:       # slivers between tufts, fingers, links: near the outline, down to a few px
+    if not pale:            # slivers between tufts, fingers, links: near the outline, down to a few px
         near = bc._dilate(~out, 7); sl = out & near & (res < 11) & (k > .86) & (k < 1.08) & ~solid; lab, c = bc.label(sl, conn8=True); size = np.bincount(lab.ravel()); sl = np.isin(lab, [i for i in range(1, c + 1) if size[i] >= 5])
         out &= ~(bc._dilate(sl, 1) & (res < 30) & (k > .68) & ~solid)
     # the shadow on the floor: paper made darker, in the lowest strip, reached from outside
@@ -85,9 +84,8 @@ def open_holes(rgb, mask, bg, n):
     for y in range(H - 1, int(H * .86) - 9, -1): up[y] = np.where(out[y], np.maximum(run[y], up[y + 1] if y + 1 < H else 0), 0)
     out &= ~(band & (up < 5) & (res < 34) & (k > .3))
     # a hole wholly inside a `solid` polygon was the figure's own white
-    for q in FIX.get(n, {}).get('solid', []):
-        if q is ALL: continue
-        z = _poly(mask.shape, [q], n, flip); gap = z & ~out; lab, c = bc.label(gap); rim = np.unique(lab[gap & bc._dilate(~z, 1)]); out |= gap & ~np.isin(lab, rim)
+    for z in polys:
+        gap = z & ~out; lab, c = bc.label(gap); rim = np.unique(lab[gap & bc._dilate(~z, 1)]); out |= gap & ~np.isin(lab, rim)
     # crumbs that no longer hang on anything
     lab, c = bc.label(out, conn8=True); size = np.bincount(lab.ravel()); size[0] = 0; near = bc._dilate(lab == size.argmax(), 12)
     return np.isin(lab, [i for i in np.unique(lab[near]) if i and size[i] >= 30])
@@ -97,7 +95,8 @@ def figure(n, S):
     s = (n - 1) // 10 + 1; name = f'sheet{s:02d}'
     rgb = np.array(Image.open(os.path.join(bc.SRC_NEW, name + '.webp')).convert('RGB')); solid, bg = bc.segment(rgb)
     x0, y0, x1, y1, m = bc.split_figures(solid)[(n - 1) % 10]; crop = rgb[y0:y1 + 1, x0:x1 + 1]; mask = bc.clean_figure(crop, m, bg)
-    mask = open_holes(crop, mask, bg, n)
+    flip = (n - 1) % 10 + 1 in bc.FLIPS.get(name, []); own = FIX.get(n, {}).get('solid', [])
+    mask = open_holes(crop, mask, bg, [_poly(mask.shape, [q], n, flip) for q in own if q is not ALL], _poly(mask.shape, own, n, flip), n in PALE)
     if (n - 1) % 10 + 1 in bc.FLIPS.get(name, []): crop, mask = crop[:, ::-1], mask[:, ::-1]
     w, h = Image.open(bp.PX(n)).size; tw, th = round(w * S), round(h * S)          # exactly S times the old figure, so its rig fits
     ma = mask.astype(np.float32); ch = [np.array(Image.fromarray(np.ascontiguousarray(q), 'F').resize((tw, th), Image.LANCZOS if tw > mask.shape[1] else Image.BOX)) for q in [crop[..., i].astype(np.float32) * ma for i in range(3)] + [ma]]
@@ -151,7 +150,10 @@ def cut(sp, rig, S):
     back = np.zeros_like(sp)
     for q, p in zip(parts, rig['parts']):
         if q.get('z', 1) < 0:       # a part behind the body: what shows when it swings away lies behind it too, never over it
+            if not p.get('back', True): continue
             u = under(np.where(q['mask'][..., None], 0, sp).astype(np.uint8), q['mask'], round(9 * S)); m = (u[..., 3] > 0) & q['mask']; back[m] = u[m]; continue
+        if 'over' in p:         # an arm hanging in front of the cape: the cape goes on under it
+            c = next(c for c in parts if c['name'] == p['over']); u = under(np.where(c['mask'][..., None], sp, 0).astype(np.uint8), q['mask'], 400); m = q['mask'] & (u[..., 3] > 0); c['img'] = c['img'].copy(); c['img'][m] = u[m]
         f = p.get('fill', 'band'); f = 9 * S if f == 'band' else 400 if f == 'all' else f
         if f: body = under(body, q['mask'], round(max(f, 5 * S)))
         # and the part goes on a little under its neighbours at the joint, so a turn does not tear it off

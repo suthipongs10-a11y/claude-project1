@@ -4,7 +4,7 @@ import creatures from '../../public/assets/creatures.json';
 import { GLOW_KEYS, Vfx } from './Vfx';
 import { CRISP_FILES } from './CrispTex';
 import { SIG_FILES } from './sig/tex';
-import { isCoreSheet, registerAnims, sheetUrl } from './sheets';
+import { isCoreSheet, packFrames, registerAnims, sheetUrl } from './sheets';
 
 export interface SheetMeta {
   file: string;
@@ -13,7 +13,7 @@ export interface SheetMeta {
   /** contact: frame the action lands on (the scene aligns it with the engine's strike); air: airborne frames;
    *  walk only: stride = sheet px covered per cycle, plant = foot-strike frames, hz = cadence range (cycles/s) */
   /** packed high detail sheet: px per world px, sheet size (scenes/sheets.ts) */
-  res?: number; size?: [number, number];
+  res?: number; size?: [number, number]; /** head over feet, world px */ tall?: number;
   anims: Record<string, { row: number; frames: number; fps: number; at?: [number, number, number, number, number, number]; each?: [number, number, number, number, number, number][]; contact?: number; air?: number[]; stride?: number; plant?: number[]; hz?: [number, number] }>;
   /** 3/4 facing sheets (front `f`, back `b`), loaded on demand as `<key>@f` / `<key>@b` (scenes/sheets.ts, docs/ISO_FACINGS.md) */
   faces?: Partial<Record<'f' | 'b', Omit<SheetMeta, 'faces'> & { yaw: number; tilt: number }>>;
@@ -35,7 +35,8 @@ export class BootScene extends Phaser.Scene {
     this.load.on('progress', (p: number) => (bar.width = 400 * p));
     // only the always-needed sheets; unit sheets load per scene (scenes/sheets.ts)
     for (const [key, m] of Object.entries(SPRITES)) {
-      if (isCoreSheet(key)) this.load.spritesheet(key, sheetUrl(m.file), { frameWidth: m.cell, frameHeight: m.cell });
+      if (isCoreSheet(key) && m.size) this.load.image(key, sheetUrl(m.file)); // packed: its frames are cut in create()
+      else if (isCoreSheet(key)) this.load.spritesheet(key, sheetUrl(m.file), { frameWidth: m.cell, frameHeight: m.cell });
     }
     for (const k of GLOW_KEYS) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
     for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.load.image(`g_${k}`, `assets/glow/${k}.png`);
@@ -55,7 +56,11 @@ export class BootScene extends Phaser.Scene {
     for (const k of ['mc_knight', 'mc_crown', 'mc_foe', 'mc_boss']) this.textures.get(`g_${k}`).setFilter(Phaser.Textures.FilterMode.LINEAR);
     for (const k of BATTLE_BG) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR);
     if (this.textures.exists('bg_summon')) this.textures.get('bg_summon').setFilter(Phaser.Textures.FilterMode.LINEAR);
-    for (const key of Object.keys(SPRITES)) if (this.textures.exists(key)) registerAnims(this.game, key);
+    for (const [key, m] of Object.entries(SPRITES)) {
+      if (!this.textures.exists(key)) continue;
+      if (m.size && isCoreSheet(key)) packFrames(this.textures.get(key), m);
+      registerAnims(this.game, key);
+    }
     this.game.events.emit('assets-ready');
   }
 }

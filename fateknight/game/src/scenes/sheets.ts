@@ -21,8 +21,9 @@ type Box = [number, number, number, number, number, number];
 interface AnimMeta { row: number; frames: number; fps: number; at?: Box; each?: Box[] }
 /** `res`: sheet px per world px (2 = drawn at half scale; the high detail knights, art/hd_puppet.py). `size` + `anims.*.at`: a
  *  packed sheet, [x, y, w, h, dx, dy] = where the row starts, the size of one frame in it, and where that sits in the cell; or
- *  `anims.*.each`: the same box for every frame on its own (the painted bosses, art/boss_hd.py) */
-export interface SheetBlock { file: string; cell: number; pivot?: [number, number]; res?: number; size?: [number, number]; anims: Record<string, AnimMeta> }
+ *  `anims.*.each`: the same box for every frame on its own (the painted bosses, art/boss_hd.py; the older foes, bosses and minions, art/enemy_hd.py, whose
+ *  `tall` is the height of the head over the feet, world px) */
+export interface SheetBlock { file: string; cell: number; pivot?: [number, number]; res?: number; size?: [number, number]; tall?: number; anims: Record<string, AnimMeta> }
 /** scale that brings a unit's sheet to world size */
 export const sheetScale = (key: string) => 1 / (SPRITES[key]?.res ?? 1);
 type Entry = SheetBlock & { faces?: Partial<Record<Facing, SheetBlock & { yaw?: number; tilt?: number }>> };
@@ -93,7 +94,11 @@ export function registerAnims(game: Phaser.Game, key: string) {
 /** the frames of a packed sheet, numbered and sized as if it were the full grid (row * columns + i, trimmed) */
 function addPacked(game: Phaser.Game, key: string, im: HTMLImageElement, m: SheetBlock) {
   const t = game.textures.addImage(key, im);
-  if (!t) return;
+  if (t) packFrames(t, m);
+}
+
+/** the same for a texture the scene loader made (scenes/BootScene.ts: the minions kept in memory) */
+export function packFrames(t: Phaser.Textures.Texture, m: SheetBlock) {
   const cols = Math.max(...Object.values(m.anims).map(a => a.frames));
   for (const a of Object.values(m.anims).sort((p, q) => p.row - q.row)) {
     for (let i = 0; i < a.frames; i++) {
