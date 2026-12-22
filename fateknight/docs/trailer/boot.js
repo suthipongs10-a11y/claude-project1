@@ -1,0 +1,3 @@
+window.boot = async (clips) => { window.CLIPS = clips; const add = async (n, w, f, r) => { const x = new FontFace(n, `url(/font/${f})`, { weight: String(w), unicodeRange: r }); await x.load(); document.fonts.add(x); };
+ const th = 'U+0E00-0E7F,U+200C-200D,U+25CC'; await Promise.all([...[500, 700, 800, 900].flatMap(w => [add('Trirong', w, `trirong/files/trirong-thai-${w}-normal.woff2`, th), add('Trirong', w, `trirong/files/trirong-latin-${w}-normal.woff2`, 'U+0000-00FF,U+2000-206F')]), ...[700, 900].map(w => add('Cinzel', w, `cinzel/files/cinzel-latin-${w}-normal.woff2`, 'U+0000-00FF,U+2000-206F'))]);
+ const names = await (await fetch('/as.json')).json(); await load(names); };

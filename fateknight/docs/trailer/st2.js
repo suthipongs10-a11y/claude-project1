@@ -1,0 +1,7 @@
+const { go } = require('./still.js'); (async () => { const w=process.argv[2];
+ if (w==='A') await go('A', 1500, async p => { const u = await p.evaluate(() => { const r=[...__app.p.roster].sort((a,b)=>Object.keys(b.gear).length-Object.keys(a.gear).length||b.rarity-a.rarity); __app.setTab('barracks'); __app.openKnight(r[0].uuid); return r[0].name; }); console.log(u); await p.waitForTimeout(1500); await p.shot('B_k0');
+   for (const [t,n] of [['อุปกรณ์','gear'],['✦ สกิล','skill'],['Fate Tree','fate']]) { await p.locator('.modal button', { hasText: t }).first().click(); await p.waitForTimeout(900); await p.shot('B_'+n); } await p.evaluate(()=>__app.closeModal());
+   for (const [i,n] of [['🏆','rank'],['📖','x']]) { const b=p.locator('button', { hasText: i }).first(); if (await b.count()) { await b.click(); await p.waitForTimeout(1500); await p.shot('B_'+n); await p.evaluate(()=>__app.closeModal()); } } });
+ else await go('M', 1500, async p => { await p.evaluate(()=>__app.setTab('arena')); await p.waitForTimeout(800); for (const [t,n] of [['ภาคี &','guild'],['งานประลอง','tour'],['ศึกตะลุมบอน','brawl'],['สนามโคลอสเซียม','colo'],['ห้องประลอง','room']]) { await p.locator('button, .card', { hasText: t }).first().click(); await p.waitForTimeout(1500); await p.shot('C_'+n); }
+   await p.locator('button', { hasText: '⚖' }).first().click(); await p.waitForTimeout(1500); await p.locator('button', { hasText: /^ขาย$/ }).first().click().catch(()=>{}); await p.waitForTimeout(900); await p.shot('C_market'); });
+})();
