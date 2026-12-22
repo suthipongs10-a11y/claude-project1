@@ -920,7 +920,7 @@ function acts(){const A=(K.acts||[]).filter(a=>!a.when||safe(()=>a.when(S)));if(
 function callHtml(n){const L=n.lines||[],ln=l=>l[0]==='bg'?`<div class="msg sys bg">${l[1]}</div>`:l[0]==='me'?`<div class="msg me"><p>${l[1]}</p></div>`:l[0]==='sys'?`<div class="msg sys">${l[1]}</div>`:
    `<div class="msg">${P[l[0]]?`<img src="img/${l[0]}.png" alt="" width="32" height="32"${IMGX}>`:`<i class="ini">${(n.ini||'?')}</i>`}<div><b>${P[l[0]]?P[l[0]].name:(n.caller||'ไม่แสดงหมายเลข')}</b><p>${l[1]}</p></div></div>`;
   return `<div class="chat call"><div class="chathead callhead"><i class="ring"></i><div><b>${n.caller||'ไม่แสดงหมายเลข'}</b><span>${n.stamp||''}${n.call===2?' · ข้อความเสียงที่ไม่ได้รับ':' · สายเรียกเข้า'}</span></div></div><div class="msgs"><h2>${n.title}</h2>${n.text?`<p class="calltext">${n.text}</p>`:''}${L.map(ln).join('')}</div></div>`}
-function render(){if(EP)return renderLoad();if(!S)return;if(S.last&&S.last.tab===undefined)S.last.tab=S.tab;if(welcome&&!book&&!menu)return renderWelcome();if(back&&!book&&!menu)return renderBack();document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
+function render(){if(EP)return renderLoad();if(window.SF&&SF.on){SF.render();return renderSheet()}if(!S)return;if(S.last&&S.last.tab===undefined)S.last.tab=S.tab;if(welcome&&!book&&!menu)return renderWelcome();if(back&&!book&&!menu)return renderBack();document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
   // ฉากที่มี skin/hud/chip/pips (ตอนที่ 8 ฉากในอดีต): ใส่คลาส skin-<ชื่อ> ที่ body แทนแถบค่าด้วย hud ป้ายมุมภาพด้วย chip และจุดช่วงเวลาด้วย pips [ใช้แล้ว, ทั้งหมด]
   const PN=(S.phase==='node'||S.phase==='mg')&&S.node&&NODE(S.node)&&!book&&!menu?(()=>{try{return NODE(S.node)(S)}catch(e){return null}})():null,SKN=PN&&PN.skin?'skin-'+PN.skin:'';
   [...document.body.classList].forEach(c=>{if(c.startsWith('skin-')&&c!==SKN)document.body.classList.remove(c)});if(SKN)document.body.classList.add(SKN);
@@ -962,6 +962,7 @@ function render(){if(EP)return renderLoad();if(!S)return;if(S.last&&S.last.tab==
      ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:''}
      ${nextCard(nxt,good)}
      ${GR()&&good&&!(!nxt&&K.closing)?GRP.endCard('top'):''}
+     ${window.SF?SF.endCard(K.id):''}
      ${good?'':`<p class="empty">${K.hintEnd}</p><div class="btns" style="margin-bottom:12px"><button class="act ${nxt?'':'primary'}" data-a="restart">เล่นตอนนี้อีกรอบ<small>เริ่มใหม่ตั้งแต่วันแรก ตอนจบที่เจอแล้วยังอยู่ในสมุดคดี</small></button></div>`}
      <div class="btns"><button class="act" data-a="share">ภาพสรุปไปแชร์<small>ภาพไม่มีชื่อคนร้าย</small></button><button class="act" data-a="copy">คัดลอกผลไปแชร์<small>ข้อความสั้นไว้วางในแชต</small></button></div>
      ${DON()&&!(!nxt&&K.closing)?`<p class="lead">${donLine(good,!nxt)}</p><div class="btns">${donBtn('end')}</div>`:''}${window.FB?FB.endCard():''}${window.RANK?RANK.endCard():''}${GR()&&!good&&!(!nxt&&K.closing)?GRP.endCard('low'):''}
@@ -1021,7 +1022,8 @@ function kx(d){if(!K.ui||!S)return;const api={apply:e=>apply(e),fxLbl,sheet:o=>{
   const r=K.ui(S,{...d},sheet,api);if(!r)return;if(r==='spent')return;save();
   if(r==='sheet'&&sheet){const bx=document.querySelector('.sheetbox'),y=bx?bx.scrollTop:0;renderSheet();const b2=document.querySelector('.sheetbox');if(b2)b2.scrollTop=y}else render()}
 const STILL=new Set(['kx','chsel','chpick','map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
-document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox'))return;const d=b.dataset;SFX.unlock();
+document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox')||b.dataset.sf!=null||b.dataset.sup!=null)return;const d=b.dataset;SFX.unlock();// ปุ่ม data-sf / data-sup: files.js และ support.js ดักเอง
+
   if(d.a==='mute'){b.textContent=SFX.toggle()?'เสียง: ปิด':'เสียง: เปิด';return}
   // แผ่นทบทวน (และไลน์ย้อนหลังที่เปิดจากแผ่นนั้น) อ่านทับหน้าเล่นต่อและการ์ดเรื่องที่ผ่านมาได้ ปิดแล้วกลับหน้าเดิม
   const rk=(d.a==='sheet'&&(d.s==='recap'||d.s==='chatlog'))||d.a==='close';
@@ -1075,7 +1077,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
   if(!STILL.has(d.a))window.scrollTo({top:0,behavior:'smooth'});
 });
 const g=$('cv').getContext('2d');g.setTransform(2,0,0,2,0,0);let tick=0;
-function paint(){if(!S||!K)return;window.drawScene(g,book||menu||welcome||back||S.phase==='intro'||S.phase==='end'?HOME():S.scene,tick,isNight(),S.slot)}
+function paint(){if(window.SF&&SF.on){const s=SF.scene();window.drawScene(g,s.id,tick,s.night,2);return}if(!S||!K)return;window.drawScene(g,book||menu||welcome||back||S.phase==='intro'||S.phase==='end'?HOME():S.scene,tick,isNight(),S.slot)}
 window.onScene=()=>paint();// ภาพฉากโหลดเสร็จ
 if(!CALM)setInterval(()=>{if(document.hidden||!$('cv').offsetParent)return;tick++;paint()},110);
 // เซฟเก่าอาจไม่มีตัวละคร หลักฐาน หรือช่องข้อมูลใหม่: เติมค่าเริ่มต้นและตัดหลักฐานที่ไม่รู้จักทิ้ง
@@ -1091,7 +1093,7 @@ function revive(s){const f=fresh(),o=Object.assign(f,s);o.talk={...f.talk,...(s.
   if(s.seed==null){seeded(o)}if(o.phase==='chat'&&!o.chat)o.phase='dusk';return o}
 function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2)S=revive(s)}catch(e){}}
 function renderMenu(){$('chip').textContent='เลือกตอน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
-  $('main').innerHTML=iabTip()+`<div class="btns" style="margin-bottom:12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn('menu')}${window.FB?FB.menuBtn():''}${GR()?GRP.menuBtn():''}${window.RANK?RANK.menuBtn():''}</div>`+ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
+  $('main').innerHTML=iabTip()+`<div class="btns" style="margin-bottom:12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn('menu')}${window.FB?FB.menuBtn():''}${GR()?GRP.menuBtn():''}${window.RANK?RANK.menuBtn():''}</div>`+(window.SF?SF.menuBtn():'')+ORDER.map((id,i)=>{const c=CASES[id],f=endsOf(c.save),prev=i&&CASES[ORDER[i-1]],pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
     return `<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>${c.blurb}</p><p class="delta">ตอนจบที่เจอแล้ว ${f.length}/${Object.keys(c.ENDS).length}${prev&&!pg&&!c.standalone?' · แนะนำให้ปิดคดี'+prev.season+' ก่อน เรื่องต่อกัน':''}${c.standalone&&!f.length?' · คดีใหม่ เริ่มได้เลย':''}${mm&&mm.clues&&mm.clues.length?' · จำหลักฐานจากรอบก่อนได้ '+mm.clues.length+' ชิ้น':''}</p></div>
     <div class="btns" style="margin-bottom:14px"><button class="act ${id===K.id?'primary':''}" data-a="season" data-id="${id}" style="justify-content:center">${id===K.id?'เล่นต่อ':'เปิดแฟ้มนี้'}</button>${id===K.id&&inPlay()?rcBtn('ทบทวนคดี'):''}${mm&&mm.clues&&mm.clues.length?`<button class="act" data-a="forget" data-id="${id}">ล้างความจำ${c.season}<small>รอบหน้าเริ่มเหมือนไม่เคยเล่น</small></button>`:''}</div>`}).join('');paint()}
 function arcBookRows(c){if(!c.arcs)return '';const a=LS.get(c.save+'_arcs',{}),ks=Object.keys(c.arcs);

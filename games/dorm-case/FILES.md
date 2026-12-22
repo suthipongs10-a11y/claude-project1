@@ -52,7 +52,7 @@ window.SFILES.f1={
      choices:[{id,l,s?,when?:S=>bool,why?}]},   // จะเอาความจริงไปให้ใคร
  end:(S,score,choiceId)=>'endId',             // score={n:จำนวนถูก,ok:{doer:true,...}}
  timeout:'endId',                             // หมดเวลา 06:00 โดยไม่สรุป (ให้โอกาสสรุปหนึ่งครั้งก่อนด้วยสิ่งที่มี)
- ENDS:{endId:['ชื่อ','เนื้อความ',{good:1}?]}, hints:{endId:'คำใบ้เมื่อยังไม่เคยได้'}
+ ENDS:{endId:['ชื่อ','เนื้อความ'|S=>'เนื้อความ',{good:1}?]}, hints:{endId:'คำใบ้เมื่อยังไม่เคยได้'}
 };
 // fx = {trust:±n, clue:'id'|[...], flag:'ชื่อ'|[...], end:'endId'} · S = {m,trust,clues:[],flags:{},asked:{},step:{},node,seen:{},board:{},brdN,concl:{},end}
 ```

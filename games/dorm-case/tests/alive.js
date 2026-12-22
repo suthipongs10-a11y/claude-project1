@@ -18,6 +18,14 @@ const begin=async p=>{await p.click('button.act');await p.waitForTimeout(400);fo
    const go=async(n,s)=>{for(let i=0;i<8;i++){drawScene(g,k,40+i,n,s);await new Promise(r=>setTimeout(r,5))}};await go(true,2);const a=px();drawScene(g,k,61,true,2);const a2=px();await go(false,0);const d=px();out[k]={e,move:a[0]!==a2[0],night:a[1],day:d[1]}}return out},ids);
  for(const k of ids){ok(!res[k].e.length,k+' วาดพลาด '+res[k].e);ok(res[k].move,k+' ไม่ขยับ');ok(res[k].day>=res[k].night,k+' กลางวันมืดกว่ากลางคืน')}
  for(const k of ['ext','park','roof','market','lot','tank'])ok(res[k].day>res[k].night*1.5,k+' กลางวันต้องสว่างชัด '+res[k].day.toFixed(0)+'/'+res[k].night.toFixed(0));
+ // แฟ้มลับ: ฉากครบ ภาพกับฉากสำรองวาดได้ รูปคนมีเปลือกตาในกรอบ และหน้าแรกไม่โหลดภาพของแฟ้ม
+ const HS=['ward','desk','med','room7','stair','lobby','park','linen','doc'].map(x=>'h_'+x),HP=['tai','da','phop','piak','nid','chuen'];
+ ok(HS.every(k=>bg.includes(k)&&ids.includes(k)&&au.includes(k)),'ฉากแฟ้มลับครบทั้งภาพ ชีวิต และเสียง');
+ const sf=await p.evaluate(async([HS,HP])=>{const o={early:performance.getEntriesByType('resource').map(e=>e.name).filter(n=>HP.some(w=>n.endsWith('/img/'+w+'.png'))).length,p:{}};for(const w of HP){const im=new Image();im.src='img/'+w+'.png';await im.decode();o.p[w]=[im.width,im.height,ALIVE.eyes(w)]}return o},[HS,HP]);
+ ok(!sf.early,'หน้าแรกไม่โหลดรูปคนของแฟ้มลับ');
+ for(const w of HP){const [x,y,E]=sf.p[w];ok(x===96&&y===96&&E&&E.length===8&&[2,5].every(i=>E[i]>0&&E[i]+E[0]<96&&E[i+1]>0&&E[i+1]+E[1]<96),w+' รูป 96x96 และตำแหน่งเปลือกตา')}
+ {const q=await mk();await q.goto(U+'&nobg=1');await q.waitForTimeout(500);const r=await q.evaluate(HS=>{const c=document.createElement('canvas');c.width=160;c.height=96;const g=c.getContext('2d');return HS.map(k=>{drawScene(g,k,5,true,2);const d=g.getImageData(0,0,160,96).data,s=new Set();for(let i=0;i<d.length;i+=4)s.add(d[i]<<16|d[i+1]<<8|d[i+2]);return c.toDataURL()+'|'+s.size})},HS);
+  ok(new Set(r.map(x=>x.split('|')[0])).size===HS.length&&r.every(x=>+x.split('|')[1]>6),'?nobg=1 ฉากแฟ้มลับมีฉากวาดของตัวเอง');ok(!q.err.length,'error '+q.err);await q.context().close()}
  // เสียง: เรนเดอร์จริงใน OfflineAudioContext ต้องไม่พัง ไม่เงียบ ไม่แตก
  const snd=await p.evaluate(async()=>{const src=await (await fetch('sfx.js')).text(),o={};for(const nm of SFX.names){const ac=new OfflineAudioContext(1,22050*4,22050);const w={AudioContext:function(){return ac},SFX:0};
    const f=new Function('window','localStorage','setInterval',src.replace('try{FX[n](ac.currentTime+.02)}catch(e){}','FX[n](ac.currentTime+.02)'));f(w,{getItem:()=>null,setItem(){}},()=>0);let e='';try{w.SFX.unlock();w.SFX.play(nm)}catch(x){e=x.message}const d=(await ac.startRendering()).getChannelData(0);let m=0;for(const v of d)m=Math.max(m,Math.abs(v));o[nm]=[e,m]}

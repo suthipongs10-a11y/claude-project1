@@ -56,6 +56,9 @@ const FX={
  sizzle:t=>{noise(t,1.5,.03,'highpass',4200);for(let i=0;i<3;i++)tone('triangle',1500,1300,t+.3+i*.24,.05,.018)},
  bell:t=>{[392,786,1180].forEach((f,i)=>tone('sine',f,0,t,2.6-i*.6,.05/(i+1)))},
  radio:t=>{noise(t,.5,.022,'bandpass',1700);tone('square',980,0,t+.55,.06,.01,1600)},
+ beep:t=>{tone('sine',990,0,t,.11,.018,2200);tone('sine',990,0,t+1.1,.11,.013,2200)},
+ trolley:t=>{for(let i=0;i<12;i++){noise(t+i*.17,.09,.022*Math.sin((i+1)/13*Math.PI),'lowpass',750);if(i%3===0)tone('triangle',620,560,t+i*.17,.04,.006,1500)}},
+ lift:t=>{tone('sine',660,0,t,1.3,.022,1800);tone('sine',523,0,t+.45,1.6,.02,1600)},
  win:t=>[523,659,784,1047].forEach((f,i)=>tone('triangle',f,0,t+i*.16,.6,.12)),
  lose:t=>[220,207.6,174.6,130.8].forEach((f,i)=>tone('sawtooth',f,0,t+i*.3,.9,.09,600))
 };
@@ -66,7 +69,10 @@ const SCN={ext:{traffic:.5,wind:.4,n:NT,d:DY},ext06:{traffic:.4,wind:.3,n:NT,d:D
  roof:{wind:1,traffic:.5,n:['dog','cricket'],d:['bird','koel']},rooftarp:{wind:1},ledge:{wind:1,traffic:.4},tank:{wind:.9,water:.2,n:['drip'],d:['drip','bird']},stair:{wind:.5,n:NT,d:DY},lot:{traffic:.7,n:NT,d:DY},under:{traffic:1,wind:.4},nuanh:{wind:.3,n:NT,d:DY},wat:{wind:.5,n:['cricket','bell','gecko'],d:['bell','bird','koel']},
  flood:{water:1,wind:.5,n:['drip']},lobby:{water:.7,ev:['drip']},store:{water:.8,ev:['drip','drip']},stairw:{water:.9,ev:['drip','drip']},shelter:{water:.5,ev:['drip']},gen:{machine:.3,wind:.7},blackout:{wind:.6,n:NT},
  corr:{hum:1,n:['gecko'],ev:['steps2']},office:{hum:.5,tick:1},oldoff:{tick:1},oatoff:{tick:1},coop:{tick:1,hum:.4},station:{hum:.8,tick:1,ev:['radio']},util:{hum:1,machine:.35,ev:['drip']},laundry:{machine:1,water:.3,hum:.6},kitchen:{ev:['sizzle']},clinic:{hum:.9},copy:{hum:.9,machine:.25},mailrow:{hum:1},post:{hum:.3},
- cinema:{machine:.3,hum:.4},hall:{hum:.6},faculty:{hum:.5,tick:1},study:{tick:1},r104:{tick:1},r204:{tick:1},r303:{traffic:.25,n:['cricket','gecko'],d:['bird']},r404:{wind:.4,ev:['drip']},band:{hum:1},gold:{hum:.5},board:{hum:.4},firm:{tick:1},court:{tick:1},cell:{hum:.7,ev:['drip','steps2']},visit:{hum:1},carpark:{machine:.3,ev:['drip']},archive:{hum:.8},landoff:{hum:.8,crowd:.25}};
+ cinema:{machine:.3,hum:.4},hall:{hum:.6},faculty:{hum:.5,tick:1},study:{tick:1},r104:{tick:1},r204:{tick:1},r303:{traffic:.25,n:['cricket','gecko'],d:['bird']},r404:{wind:.4,ev:['drip']},band:{hum:1},gold:{hum:.5},board:{hum:.4},firm:{tick:1},court:{tick:1},cell:{hum:.7,ev:['drip','steps2']},visit:{hum:1},carpark:{machine:.3,ev:['drip']},archive:{hum:.8},landoff:{hum:.8,crowd:.25},
+ // แฟ้มลับ (หอผู้ป่วยกลางคืน): เบา นาน ๆ ครั้ง · p = โอกาสดังเสียงแทรกต่อจังหวะ
+ h_ward:{hum:.7,wind:.15,p:.045,ev:['beep','beep','trolley','steps2']},h_desk:{hum:.8,tick:1,p:.04,ev:['beep','lift','trolley','steps2']},h_med:{hum:1,machine:.12,p:.035,ev:['drip','trolley']},h_room7:{hum:.6,traffic:.15,p:.055,ev:['beep']},
+ h_stair:{wind:.45,hum:.2,p:.04,ev:['drip','steps2','lift']},h_lobby:{hum:.6,machine:.18,p:.035,ev:['lift','trolley','steps2']},h_park:{wind:.25,machine:.3,p:.045,ev:['drip','drip','car']},h_linen:{hum:.8,p:.03,ev:['trolley','steps2','lift']},h_doc:{hum:.7,tick:1,p:.025,ev:['trolley','lift']}};
 FX.steps2=t=>{for(let i=0;i<4;i++)noise(t+i*.55,.07,.03-i*.005,'lowpass',300)};
 // ทำนองบางเบาแบบดีดสาย ห้าเสียง: วลีสั้น ๆ ทุกราวครึ่งนาที เงียบเมื่อถูกจับตาสูง ฉากตึงเครียด หรือในมินิเกม
 const SC=[220,261.6,293.7,329.6,392,440,523.3],PH=[[0,3,4,3],[4,3,1,0],[2,3,5,4,3],[0,1,3,1],[5,4,3,1,0]];
@@ -81,7 +87,7 @@ function ambient(s){st=s||st;if(!ac)return;const t=ac.currentTime;
   droneG.gain.setTargetAtTime(st.on?Math.min(.16,(st.heat||0)/100*.14+(st.tense?.05:0)):0,t,.8)}
 function tickAmb(){if(!ac||muted||!st.on||document.hidden)return;const t=ac.currentTime+.02,c=SCN[st.scene]||{};bar++;
   if(!st.mg){if(c.tick&&bar%2===0)FX.tick(t);
-    const E=[...(c.ev||[]),...((st.night?c.n:c.d)||[])];if(E.length&&Math.random()<.085)FX[E[Math.random()*E.length|0]](t);
+    const E=[...(c.ev||[]),...((st.night?c.n:c.d)||[])];if(E.length&&Math.random()<(c.p||.085))FX[E[Math.random()*E.length|0]](t);
     if(bar%62===14&&!(st.heat>=50||st.tense))phrase(t)}
   if(st.night&&(st.heat>=50||st.tense)){if(++beat%2===0){thump(t,.22,120);thump(t+.17,.15,120)}}}
 function toggle(){muted=!muted;try{localStorage.setItem('dormcase_mute',muted?'1':'0')}catch(e){}if(ac)master.gain.setTargetAtTime(muted?0:.8,ac.currentTime,.05);return muted}
