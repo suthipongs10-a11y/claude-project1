@@ -871,7 +871,8 @@ const known=k=>BGID.includes(k)||UB(k);
 const HI=im=>im.naturalWidth>320;
 function fit(ctx,hi){const c=ctx.canvas,w=hi?640:320;if(c.width===w)return;c.width=w;c.height=w*.6;ctx.setTransform(w/160,0,0,w/160,0,0);if(c.classList)c.classList.toggle('hi',hi)}
 // แถบภาพขยับ bg/<ฉาก>_a.png (กลางวัน <ฉาก>_d_a.png): [x,y,กว้าง,สูง,จำนวนเฟรม,จังหวะต่อเฟรม] เป็นพิกเซลของภาพ 640x384
-const STRIP={u_laundry:[290,110,300,190,8,2]};
+const STRIP={u_laundry:[290,110,300,190,8,2],u_dorm:[108,92,280,140,8,2],u_canteen:[0,40,208,180,8,2],u_club:[98,62,108,144,8,2],u_corr:[226,92,188,168,8,2],u_exam:[450,54,60,62,8,2],
+ u_guard:[26,18,268,166,8,2],u_lib:[264,192,112,96,8,2],u_office:[0,22,186,164,8,3],u_room:[204,30,232,190,8,3],u_store:[170,0,300,200,8,3],u_tutor:[520,138,110,116,6,1]};
 const strip=(k,day)=>{const f=k+(day?'_d':'')+'_a';return STRIP[k]&&UB(f)?f:''};
 // โหลดฉากอื่นของคดีไว้ล่วงหน้าทีละภาพ หลังภาพแรกขึ้นแล้ว
 let queue=[],qb=false;function pump(){if(qb||!queue.length)return;qb=true;const im=get(queue.shift()),done=()=>{qb=false;setTimeout(pump,120)};if(im.complete)done();else{im.addEventListener('load',done);im.addEventListener('error',done)}}

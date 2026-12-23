@@ -8,7 +8,7 @@ const mk=async o=>{const p=await (await b.newContext({viewport:{width:360,height
 const begin=async p=>{await p.click('button.act');await p.waitForTimeout(400);for(let i=0;i<8;i++){const t=await p.$('text=ข้าม');if(!t)break;await t.click().catch(()=>{});await p.waitForTimeout(120)}};
 {const p=await mk();await p.goto(U);await p.waitForTimeout(900);
  ok((await p.evaluate(()=>performance.getEntriesByType('resource').filter(e=>/\/bg\//.test(e.name)).length))<=1,'หน้าแรกโหลดฉากเดียว');
- const ids=await p.evaluate(()=>ALIVE.ids),bg=fs.readdirSync(path.join(R,'bg')).map(f=>f.slice(0,-4)).filter(f=>!f.endsWith('_d'));
+ const ids=await p.evaluate(()=>ALIVE.ids),bg=fs.readdirSync(path.join(R,'bg')).map(f=>f.slice(0,-4)).filter(f=>!/_(d|a|d_a)$/.test(f));
  ok(!bg.filter(x=>!ids.includes(x)).length,'ทุกฉากมีชีวิต ขาด '+bg.filter(x=>!ids.includes(x)));
  const au=await p.evaluate(()=>SFX.scenes);ok(!bg.filter(x=>!au.includes(x)).length,'ทุกฉากมีเสียงพื้น');
  // ฉากซีซั่น 2 (u_*) ที่ภาพยังไม่มา: ยังไม่มีภาพให้ตรวจเอฟเฟกต์ (tests/season2.js ตรวจฉากวาดแทน) ฉากอื่นทุกฉากต้องมีภาพเหมือนเดิม
