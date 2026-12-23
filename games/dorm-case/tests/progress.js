@@ -88,7 +88,7 @@ console.log('ok   (c) เซฟเก่าไม่มี ngd โหลดไ�
 
 // ---------- (d) คำเตือนก่อนยื่น ----------
 for(const id of ['s1','s2','s3','s7','s9','s10',...S2L]){await boot(id);
-  const AD={s7:6,s9:6,s10:6,s11:5,s12:5}[id]||4;await p.evaluate(d=>{const S=__game.S;S.day=d;S.clues=[];document.querySelector('[data-tab=file]').click()},AD);
+  const AD={s7:6,s9:6,s10:6,s11:5,s12:5,s13:5}[id]||4;await p.evaluate(d=>{const S=__game.S;S.day=d;S.clues=[];document.querySelector('[data-tab=file]').click()},AD);
   await p.evaluate(t=>__fill(t),TRUE[id]);await tab('file');
   let r=await p.evaluate(()=>({w:document.querySelector('.pgwarn')?.textContent||'',dis:document.querySelector('[data-a=submit]')?.disabled}));
   ok(/มี 0 จาก \d+ ชิ้น ยื่นตอนนี้จะจบแบบเอื้อมไม่ถึง/.test(r.w)&&r.dis===false,`${id} warn missing or blocks ${JSON.stringify(r)}`);await leak(id,'warn');

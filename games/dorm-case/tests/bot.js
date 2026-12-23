@@ -11,18 +11,18 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const N=+process.argv[2]||200,season=process.argv[3]||'s1';
 // ผู้ร้ายจริงของแต่ละตอน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
-const TRUTH={s12:{boss:'nawin',hand:'dan'},s11:{boss:'pun',hand:'pun'},s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'},s4:{boss:'wira',hand:'jo'},s5:{boss:'lamduan',hand:'moo'},s6:{boss:'pakin',hand:'tle'},s7:{boss:'oat',hand:'mai'},s8:{boss:'ochit',hand:'wira'},s9:{boss:'pim',hand:'por'},s10:{boss:'wira',hand:'lock'}}[season],TF=FORM[season];
+const TRUTH={s13:{boss:'kwan',hand:'wat'},s12:{boss:'nawin',hand:'dan'},s11:{boss:'pun',hand:'pun'},s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'},s4:{boss:'wira',hand:'jo'},s5:{boss:'lamduan',hand:'moo'},s6:{boss:'pakin',hand:'tle'},s7:{boss:'oat',hand:'mai'},s8:{boss:'ochit',hand:'wira'},s9:{boss:'pim',hand:'por'},s10:{boss:'wira',hand:'lock'}}[season],TF=FORM[season];
 await p.addInitScript(id=>{try{localStorage.setItem('dormcase_cur',id)}catch(e){}},season);
 await p.goto('file://'+process.cwd()+'/index.html'+(process.env.Q||''));
 if(await p.evaluate(()=>CASE.id)!==season)throw new Error('season not loaded: '+season);
 for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
- // CHUNK=จำนวนเกมต่อการโหลดหน้าหนึ่งครั้ง (ความจำข้ามรอบยังอยู่ใน localStorage) · s12 ค่าเริ่มต้น 25 เพราะรันยาวในหน้าเดียวแล้วแท็บล่มจากหน่วยความจำ
- const CHUNK=+process.env.CHUNK||(season==='s12'?25:N),res=[];
+ // CHUNK=จำนวนเกมต่อการโหลดหน้าหนึ่งครั้ง (ความจำข้ามรอบยังอยู่ใน localStorage) · s12 และ s13 ค่าเริ่มต้น 25 เพราะรันยาวในหน้าเดียวแล้วแท็บล่มจากหน่วยความจำ
+ const CHUNK=+process.env.CHUNK||(season==='s12'||season==='s13'?25:N),res=[];
  for(let done=0;done<N;done+=CHUNK){if(done)await p.reload();
- res.push(...await p.evaluate(({mode,N,TRUTH,TF,NOMEM,ARCP})=>{
+ res.push(...await p.evaluate(({mode,N,TRUTH,TF,NOMEM,ARCP,NOFOCUS})=>{
   const modal=()=>!!document.querySelector('.talk'),R=a=>a[Math.random()*a.length|0],q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
   const key=name=>Object.keys(CASE.P).find(k=>CASE.P[k].name===name),lb2=b=>(b.querySelector('small')||{}).textContent||'';
-  const out=[],HASRE=Object.values(CASE.C).some(c=>c.re),S5=CASE.id==='s5'&&!!CASE.stocks,S6=CASE.id==='s6',S7=CASE.id==='s7',S8=CASE.id==='s8',S9=CASE.id==='s9',S10=CASE.id==='s10',S12=CASE.id==='s12';
+  const out=[],HASRE=Object.values(CASE.C).some(c=>c.re),S5=CASE.id==='s5'&&!!CASE.stocks,S6=CASE.id==='s6',S7=CASE.id==='s7',S8=CASE.id==='s8',S9=CASE.id==='s9',S10=CASE.id==='s10',S12=CASE.id==='s12',S13=CASE.id==='s13';
   // ตอนที่ 12: แผ่นคำสัญญาผ่านปุ่มจริง · smart/hint คิดแบบผู้เล่นที่อ่านแฟ้ม: เห็นบนแผ่นว่าใครรอใคร เดาท่อนจากว่าคนนั้นเกี่ยวกับเรื่องอะไร (เดาผิดได้)
   // เลือกหลักฐานจากกองที่ “ดูเกี่ยวกับท่อนนั้น” (มีของที่ใช้ไม่ได้ปนอยู่) เดาวิธีพูดจากนิสัยคน แล้วอ่านคำบอกเหตุเมื่อผิดเพื่อตัดทางเลือกในเกมนั้น ไม่อ่านเฉลยจาก case12
   // เหลือโอกาสผิดครั้งเดียวก่อนรุ่นเงียบจะลังเล (ถามแค่สามในสิบครั้ง) · random เปิดแผ่นแล้วกดปุ่มมั่ว · naive ไม่เปิด
@@ -45,6 +45,38 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
       if(!(z.cc.p[w])){if(/ท่อนนี้เขาไม่ได้ถือ/.test(t))no.p[part]=1;else if(/ของชิ้นนี้ไม่ขัด/.test(t)){no.yes.p=part;no.e[part+ev]=1}else if(/พูดแบบนี้เขาปิดปาก/.test(t)){no.yes.p=part;no.yes.e=ev;no.h[way]=1}at12=k}
       close();return true}
     at12=k;close();return false};
+  // ตอนที่ 13: แผ่นคนที่สิบสองผ่านปุ่มจริง · คิดแบบผู้เล่นที่อ่านแฟ้ม: ขีดชื่อเมื่อถือของที่เอ่ยถึงคนนั้น (ชื่ออยู่บนหัวหลักฐาน) และบรรทัดบนบัตรมีข้อความแล้ว
+  // เลือกข้อผิดได้บ้าง (อาจารย์ชัยพลาดบ่อยสุดเพราะต้องโยงสะโพกเหล็กกับแผลเก่า) พลาดแล้วไม่เลือกข้อเดิมอีก · ตั้งชื่อจากของที่ “รู้สึกว่าพูดถึงตัวคน” บรรทัดละชิ้น
+  // ของตรงๆ (นิ้วก้อย ไส้ติ่ง อายุบนบัตร) นึกออกเกือบทุกคน ของที่ต้องตีความ (กระจกติดต่ำ ของคนถนัดซ้าย) นึกออกไม่บ่อย และมีคนหลงหยิบเรื่องลา/โอนเงินปนมา
+  // เหลือโอกาสผิดครั้งเดียวก่อนล็อกจะลังเล · smart > hint > naive (naive เปิดแผ่นไม่บ่อย เดาข้อผิดบ่อยกว่า) · random กดปุ่มมั่ว
+  let know13={},no13={},at13='',idn={ok:0,no:0};
+  const WHO13={boonma:['alive',['boonAlive','heCalled']],chai:['scar',['chaiHip']],sit:['age',['sitAge']],porn:['tall',['pornTall']],dang:['date',['dangDate']]},
+    ROW13={tall:'bodyTall',age:'bodyAge',scar:'bodyScar',hand:'bodyFinger',watch:'bodyWatch',date:'arrive'},
+    FIT13={mirrorLow:'tall',terdAge:'age',appendix:'scar',pinky:'hand',watchR:'watch',leftDesk:'watch',lastSeen:'date'},
+    SEE13={pinky:.95,appendix:.95,terdAge:.95,watchR:.85,lastSeen:.7,mirrorLow:.45,leftDesk:.3,sticker:.08,transfer:.05,resign:.05,oldPhone:.05,rumor:.04},
+    ERR13={boonma:.04,chai:.3,sit:.08,porn:.08,dang:.08};
+  const pact13=(S,mode)=>{const sb=()=>{document.querySelector('[data-tab=dorm]').click();const x=q('[data-a=sheet][data-s=ident]')[0];if(x)x.click();return !!x},close=()=>q('#sheet button[data-a=close]')[0]?.click(),
+      kx=(k,v)=>{const x=q(`#sheet [data-a=kx][data-k=${k}]`+(v?`[data-v="${v}"]`:''))[0];if(x){x.click();return true}return false};
+    if(!S.clues.includes('missList'))return false;
+    const cc=()=>__game.S.cc||{out:{},miss:0};if(cc().name)return false;
+    const k=S.day+':'+S.slot;if(at13===k)return false;
+    if(mode==='random'){at13=k;if(Math.random()>=.25||!sb())return false;const s0=__game.S.slot;for(let i=0;i<20;i++){const o=q('#sheet [data-a=kx]');if(!o.length||__game.S.slot!==s0)break;R(o).click()}close();return __game.S.slot!==s0}
+    if(mode==='naive'&&Math.random()>=.35){at13=k;return false}
+    const worse=mode==='smart'?1:mode==='hint'?1.6:2.5,skill=mode==='smart'?1:mode==='hint'?.85:.65,has=c=>__game.S.clues.includes(c),left=()=>3-((cc().miss||0)%3);
+    for(const w in WHO13){if(cc().out[w])continue;const [part,evs]=WHO13[w],ev=evs.find(has);if(!ev||(part!=='alive'&&!has(ROW13[part])))continue;
+      if(left()===1&&Math.random()<.6){at13=k;return false}
+      const bad=no13[w]||(no13[w]={}),wrong=['alive',...Object.keys(ROW13)].filter(x=>x!==part&&!bad[x]&&(x==='alive'||has(ROW13[x])));
+      const p=wrong.length&&Math.random()<ERR13[w]*worse?R(wrong):part;
+      if(!sb())return false;kx('who',w);kx('part',p);kx('ev',ev);const s0=__game.S.slot,d0=__game.S.day;if(!kx('ask'))continue;
+      close();if(!cc().out[w]){bad[p]=1;at13=__game.S.day+':'+__game.S.slot;return true}}
+    if(Object.keys(cc().out).length<5){close();return false}
+    for(const c in SEE13)if(know13[c]===undefined)know13[c]=Math.random()<SEE13[c]*(FIT13[c]?skill:1/skill);
+    const by={};for(const c in know13)if(know13[c]&&has(c)&&(!FIT13[c]||has(ROW13[FIT13[c]])))(by[FIT13[c]||c]=by[FIT13[c]||c]||[]).push(c);
+    const lines=Object.keys(by).sort(()=>Math.random()-.5);
+    if(lines.length<3||(left()===1&&Math.random()<.6)){at13=k;return false}
+    const three=lines.slice(0,3).map(l=>R(by[l]));
+    if(!sb())return false;for(const c of (__game.S.cc.sel.three||[]))kx('fit',c);for(const c of three)kx('fit',c);if(!kx('name')){close();return false}close();
+    if(!cc().name){const d=three.filter(c=>!FIT13[c]);if(d.length)know13[d[0]]=false;at13=__game.S.day+':'+__game.S.slot}return true};
   // ตอนที่ 7: smart/hint จัดกระดานแผนผ่านปุ่มในแผ่นทุกช่วง เห็นเฉพาะจุดอ่อนที่รู้แล้ว (เหมือนผู้เล่น) random กดปุ่มบนกระดานแบบสุ่มบ้าง naive ไม่เปิดกระดาน
   let planAt='';
   const plan7=(S,mode)=>{const X=CASE.plan;if(!X.planEdit(S))return false;const sb=q('[data-a=sheet][data-s=plan]')[0];if(!sb)return false;
@@ -75,7 +107,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
   const PRE6={charm:'post',turn:'post',tidy:'shot203',complain:'callaunt',retract:'warnjam',scare:'warntle',letter:'modlog',pull:'muktea',fac:'shotfac',car:'shotcar'};
   for(let n=0;n<N;n++){
    if(NOMEM)localStorage.removeItem(CASE.save+'_mem');q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem(CASE.save);location.hash='';}
-   let predAt=0,desk9=0,deskD=0;no12={};at12='';let steps=0,chT={},use={chain:0,board:0,re:0,pm:0,arc:0,talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
+   let predAt=0,desk9=0,deskD=0;no12={};at12='';know13={};no13={};at13='';let steps=0,chT={},use={chain:0,board:0,re:0,pm:0,arc:0,talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
    // แบบฟอร์ม: smart รู้คำตอบ แต่เลือกได้เฉพาะคำที่หลักฐานเปิดไว้แล้ว
    const conclude=(boss,hand)=>{let f;const NB=(CASE.need&&CASE.need.boss)||4,NH=(CASE.need&&CASE.need.hand)||4;
      const KS=CASE.concl.keys||['doer','method','motive','boss'];
@@ -164,6 +196,9 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     // ตอนที่ 12: smart/hint อ่านป้ายบนปุ่ม ไม่เลือกทางที่บอกว่าคดีจบ ทางที่บอกว่าไม่มีคนของคุณอยู่ หรือทางที่บอกว่าจะถามเขาไม่ได้อีก · ฉากปิดให้ทุกคนพูดเองเมื่อปุ่มเปิด ไม่งั้นไปต่อ
     if(S12&&S.phase==='node'&&(mode==='smart'||mode==='hint')){const c=q('[data-a=pick]'),safe=c.filter(b=>!/คดีจบ|ไม่มีใครของคุณ|ถามเขาไม่ได้อีก/.test(b.textContent));
       const pick=S.node==='f1'?(c.find(b=>b.dataset.i==='0')||c.find(b=>b.dataset.i==='1')||c[0]):R(safe.length?safe:c);pick.click();use.node=(use.node||0)+1;continue}
+    // ตอนที่ 13: smart/hint อ่านป้ายบนปุ่ม ไม่เลือกทางที่บอกว่าคดีจบ ไม่มีคนเฝ้า หรือจบแบบดีที่สุดไม่ได้ · ฉากปิดตอบตามสรุปของตัวเอง
+    if(S13&&S.phase==='node'&&(mode==='smart'||mode==='hint')){const c=q('[data-a=pick]'),safe=c.filter(b=>!/คดีจบ|รถจะออกก่อนสว่าง|ไม่มีใครเฝ้า|จบแบบดีที่สุดไม่ได้/.test(b.textContent));
+      const pick=S.node==='f1'?(c.find(b=>b.dataset.i==='0')||c[0]):R(safe.length?safe:c);pick.click();use.node=(use.node||0)+1;continue}
     if(S.phase==='node'){const c=q('[data-a=pick]');let pick=R(c);
       if(mode!=='random'){if(S.node==='f_'+TRUTH.boss){const need=/เถียงไม่ได้/.test(c[0].textContent)&&!['duenTest','ledger'].some(x=>S.clues.includes(x));pick=S.trust>=55&&!need?c[0]:c[c.length-1]}else if(S.node.startsWith('f_'))pick=c[0]}
       pick.click();continue}
@@ -251,6 +286,9 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
           close()}
         if(sm&&!X.cust(S)&&S.money>=600&&Math.random()<.5&&X.KS.some(k=>!X.CT[k].wits.some(w=>X.willT(S,w)))&&sheet('ppl')){const sb=q('#sheet [data-a=kx][data-k=sorry]').find(b=>X.KS.some(k=>!X.CT[k].wits.some(w=>X.willT(S,w))&&X.CT[k].wits.includes(b.dataset.v)));if(sb){sb.click();use.fix++;continue}close()}}}
     if(S12&&mode!=='naive'&&S.phase==='play'&&S.slot<3&&pact12(S,mode)){use.board=(use.board||0)+1;continue}
+    if(S13&&S.phase==='play'&&S.slot<3&&pact13(S,mode)){use.board=(use.board||0)+1;continue}
+    // ตอนที่ 13: ปุ่มไปหาอุ้มไม่ใช้เวลา smart/hint กดเมื่อเห็น (ส่วนใหญ่)
+    if(S13&&S.phase==='play'&&(mode==='smart'||mode==='hint')&&Math.random()<.5){const x=go('dorm','[data-a=act][data-id=tellAum]')[0];if(x){x.click();use.tell=(use.tell||0)+1;continue}}
     let done=false;
     // นาฬิกาชั่วโมง: นอน แจ้งตำรวจ และไปที่ซ่อนตามแผนที่
     if(CASE.clock){const sm=mode==='smart'||mode==='hint',aw=S.awake||0;
@@ -298,9 +336,14 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     const t=go('people','[data-a=talk]'),i=go('dorm','[data-a=ins]'),m=q('[data-a=mg]');
     // ตอนที่ 5: smart/hint เห็นป้ายเตือนน้ำบนปุ่มสถานที่ จึงไปที่ที่จะจมก่อน และแบ่งเวลาระหว่างถามคนกับตรวจที่ครึ่งต่อครึ่ง
     // ตอนที่ 8: smart/hint แบ่งครึ่งเหมือนกัน และกลับไปที่ที่ตรวจค้างไว้บ้าง (ปุ่มยังเปิดแปลว่ายังมีของ)
+    // ตอนที่ 13: เมื่อถือรายชื่อคนหายแล้วยังตั้งชื่อไม่ได้ ผู้เล่นดูบัตรว่าบรรทัดไหนว่าง แล้วไปตามสามัญสำนึก: สารวัตรอิ่มคนให้รายชื่อ พริมคนที่ยืนดูโต๊ะ (อายุ แผล) ห้องปฏิบัติการ (ส่วนสูง) ท่ารับร่าง (วันที่มา)
+    // ขีดครบห้าแล้วกลับไปดูของในออฟฟิศคนก่อน · NOFOCUS=1 ปิดเพื่อเทียบกับการเดินสุ่ม
+    if(S13&&!NOFOCUS&&(mode==='smart'||mode==='hint')&&S.clues.includes('missList')&&!(S.cc&&S.cc.name)&&Math.random()<(mode==='smart'?.3:.2)){const c13=x=>S.clues.includes(x),n5=Object.keys((S.cc||{}).out||{}).length;
+      const want=[(n5<5&&!(c13('chaiHip')&&c13('pornTall')&&c13('dangDate')))&&['people','talk','w','im'],!(c13('bodyAge')&&c13('bodyScar'))&&['people','talk','w','prim'],!c13('bodyTall')&&['dorm','ins','id','anat'],!c13('arrive')&&['dorm','ins','id','dock'],n5>=5&&['dorm','ins','id','mgr']].filter(Boolean).sort(()=>Math.random()-.5);
+      let went=false;for(const [tab,a,k,v] of want){const b=go(tab,`[data-a=${a}][data-${k}=${v}]`)[0];if(b){b.click();use[a]++;went=true;break}}if(went)continue}
     if((S5||S8||S9||S10)&&(mode==='smart'||mode==='hint')&&i.length){const wn=S8||S9||S10?i.filter(b=>(S.place[b.dataset.id]||0)>0):i.filter(b=>/น้ำจะท่วมมิด/.test(b.textContent));const pk=wn.length&&Math.random()<(S8||S9||S10?.4:.7)?R(wn):(!t.length||Math.random()<.5)?R(i):null;
       if(pk){document.querySelector('[data-tab=dorm]').click();q(`[data-a=ins][data-id=${pk.dataset.id}]`)[0]?.click();use.ins++;continue}}
-    const ab=mode==='random'?go('people','[data-a=arc]'):[];let pool=mode==='random'?[...t,...i,...m,...ab,...(CASE.clock?go('dorm','[data-a=rest]'):[]),...(S5||S6||S7||S9||S12?go('dorm','[data-a=act]'):[])]:[...t,...i];if(!pool.length)pool=m;if(!pool.length&&CASE.clock)pool=go('dorm','[data-a=rest]');
+    const ab=mode==='random'?go('people','[data-a=arc]'):[];let pool=mode==='random'?[...t,...i,...m,...ab,...(CASE.clock?go('dorm','[data-a=rest]'):[]),...(S5||S6||S7||S9||S12||S13?go('dorm','[data-a=act]'):[])]:[...t,...i];if(!pool.length)pool=m;if(!pool.length&&CASE.clock)pool=go('dorm','[data-a=rest]');
     // ตอนที่ 7: smart/hint อ่านกระดาน (บทบาทที่ยังว่างบอก “ยังไม่ได้ชวน...”) จึงเลือกคุยกับคนที่ลงบทบาทนั้นได้บ่อยขึ้น
     if(S7&&(mode==='smart'||mode==='hint')&&t.length&&Math.random()<.5){const X=CASE.plan,o=X.O(S),want=Object.keys(X.ROLE).filter(r=>!o.team[r]||!X.inTeam(S,o.team[r])).flatMap(r=>X.CAND[r].filter(w=>!X.JOIN[w](S)));
       if(CASE.cnt(S,'hand')>=2&&!S.flags.maiExposed)want.push('mai');const tw=t.filter(b=>want.includes(b.dataset.w));if(tw.length){const b=R(tw);document.querySelector('[data-tab=people]').click();q(`[data-a=talk][data-w=${b.dataset.w}]`)[0].click();continue}}
@@ -311,9 +354,9 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     else if(c.dataset.a==='rest'){document.querySelector('[data-tab=dorm]').click();q(`[data-a=rest][data-k=${c.dataset.k}]`)[0]?.click()}
     else{document.querySelector('[data-tab=dorm]').click();const x=c.dataset.a==='ins'?q(`[data-a=ins][data-id=${c.dataset.id}]`)[0]:q(`[data-a=mg][data-k=${c.dataset.k}]`)[0];x.click();use[c.dataset.a==='ins'?'ins':c.dataset.k]++}
    }
-   S=__game.S;out.push({cg:S9?CASE.cc.caughtN(S):0,log:use.log||0,rh:use.rh||0,pk:(S.stk&&S.stk.pk)||0,pre:use.pre||0,chl:(S.chain||[]).length,end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,hr:S.hr||0,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),fl:{...S.flags},rhr:S.flags.rescuedAt||null,sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length,r8:S8?JSON.stringify({ws:S.clues.includes('wiraSign'),ar:S.clues.includes('deedCopy'),pen:['wiraPen','p12pen','buyerCo'].filter(c=>S.clues.includes(c)).length,pd:CASE.tl.proofDeed(S),deal:CASE.tl.deal(S),sub:S.sub,f:Object.keys(S.flags).filter(k=>/kaew|aunt/.test(k))}):'',r7:S7?JSON.stringify({res:CASE.plan.R(S).res,team:CASE.plan.O(S).team,rec:CASE.plan.R(S).rec,oat:(S.stk||{}).oat||0,fake:CASE.plan.R(S).fake}):''});
+   S=__game.S;out.push({idn:S13&&S.cc&&S.cc.name?1:0,struck:S13&&S.cc?Object.keys(S.cc.out||{}).length:0,miss:S13&&S.cc?S.cc.miss||0:0,hold:S.flags.hold||'-',told:S.flags.told||'-',cg:S9?CASE.cc.caughtN(S):0,log:use.log||0,rh:use.rh||0,pk:(S.stk&&S.stk.pk)||0,pre:use.pre||0,chl:(S.chain||[]).length,end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,hr:S.hr||0,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),fl:{...S.flags},rhr:S.flags.rescuedAt||null,sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length,r8:S8?JSON.stringify({ws:S.clues.includes('wiraSign'),ar:S.clues.includes('deedCopy'),pen:['wiraPen','p12pen','buyerCo'].filter(c=>S.clues.includes(c)).length,pd:CASE.tl.proofDeed(S),deal:CASE.tl.deal(S),sub:S.sub,f:Object.keys(S.flags).filter(k=>/kaew|aunt/.test(k))}):'',r7:S7?JSON.stringify({res:CASE.plan.R(S).res,team:CASE.plan.O(S).team,rec:CASE.plan.R(S).rec,oat:(S.stk||{}).oat||0,fake:CASE.plan.R(S).fake}):''});
   }
-  return out},{mode,N:Math.min(CHUNK,N-done),TRUTH,TF,NOMEM:!!process.env.NOMEM,ARCP:process.env.ARCP!=null?+process.env.ARCP:.5}))}
+  return out},{mode,N:Math.min(CHUNK,N-done),TRUTH,TF,NOMEM:!!process.env.NOMEM,NOFOCUS:!!process.env.NOFOCUS,ARCP:process.env.ARCP!=null?+process.env.ARCP:.5}))}
  const avg=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(1);const ends={};res.forEach(r=>ends[r.end]=(ends[r.end]||0)+1);
  console.log(mode,JSON.stringify(ends));
  console.log('  avg',['day','hr','money','trust','cond','heat','n','boss','hand','minT','maxH','talk','ins','fix','rent','low','meal','hint','lie','broke','memo','snoop','threat','cam','sub','arc','arcs','ev','chat','pm','board','re','chain','chl','pre','pk','rh','log','cg'].map(k=>k+'='+avg(k)).join(' '));
@@ -321,6 +364,9 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
  if(process.env.CLUES){const f={};res.forEach(r=>r.cl.forEach(c=>f[c]=(f[c]||0)+1));console.log('  clue %',Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([c,v])=>c+':'+Math.round(v*100/res.length)).join(' '))}
  if(process.env.R9){const bc={},ks=global.__k9||(global.__k9=(()=>{global.window={CASES:{}};require('../case9.js');const C=window.CASES.s9.C;return Object.keys(C).filter(k=>C[k].boss||C[k].hand||(C[k].tags||[]).some(t=>t==='boss'||t==='hand'))})());for(const r of res)for(const c of r.cl)if(ks.includes(c))bc[c]=(bc[c]||0)+1;console.log('  r9 held/'+res.length,JSON.stringify(bc))}
  const CASE_C_BOSS='nuanCopy poa queueTicket lastEnv specialQueue oatSlip oatRecord envRecord docsPhoto'.split(' ');if(process.env.R8)res.slice(0,+process.env.R8).forEach(r=>console.log('  r8',r.end,r.boss,r.hand,r.r8));if(process.env.R7)res.slice(0,+process.env.R7).forEach(r=>console.log('  r7',r.end,r.boss,r.day,r.r7.slice(0,120),r.cl.filter(c=>CASE_C_BOSS.includes(c)).join(',')));
+  if(season==='s13'){const sb=res.filter(r=>r.sub>=0),av=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(2),cn=k=>res.reduce((o,r)=>(o[r[k]]=(o[r[k]]||0)+1,o),{});
+  console.log('  s13 %',JSON.stringify(Object.fromEntries(Object.entries(ends).map(([k,v])=>[k,+(v*100/res.length).toFixed(1)]))));
+  console.log('  s13 games='+res.length,'stuck='+res.filter(r=>/^STUCK/.test(r.end)).length,'good='+res.filter(r=>r.end==='best'||r.end==='found').length,'clues='+av('n'),'correctSlots='+(sb.reduce((a,r)=>a+r.sub,0)/(sb.length||1)).toFixed(2),'(submitted '+sb.length+')','identDone='+res.filter(r=>r.idn).length,'struck='+av('struck'),'miss='+av('miss'),'hold='+JSON.stringify(cn('hold')),'told='+JSON.stringify(cn('told')))}
  console.log('  money<0:',res.filter(r=>r.money<0).length,'trust<25 ever:',res.filter(r=>r.minT<25).length);
 }
 console.log('errors',errs.slice(0,5));await b.close()})()

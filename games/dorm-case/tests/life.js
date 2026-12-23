@@ -66,7 +66,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
 
  // ---------- 4. เรื่องส่วนตัว: จบได้ทุกเรื่อง รางวัลเข้า และพังได้ ----------
  const arcs=await p.evaluate(()=>Object.keys(CASE.arcs));
- ok(arcs.length===5,id+' arcs '+arcs.length);
+ ok(arcs.length>=5&&arcs.length<=6,id+' arcs '+arcs.length);
  for(const w of arcs){await boot(id,'?norand=1');
   const r=await p.evaluate(w=>{const S=__game.S,A=CASE.arcs,bad=[];
     const prep=d=>{Object.assign(S,{day:d,trust:70,money:3000,heat:10,cond:60,slot:0,phase:'play',node:null});

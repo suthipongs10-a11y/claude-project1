@@ -148,7 +148,7 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
  await boot(id);await p.evaluate(()=>localStorage.removeItem('dormcase_ach'));
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
  // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ได้มาจากแฟ้มอย่างเดียว
- const GOODF={s6:{mukTurn:1},s7:{pukTurn:1},s10:BEST10().flags,s12:{phuStay:1,bed:'nuan',beenClinic:1}}[id]||{},GOODS={s10:{cc:BEST10().cc},s12:{cc:{p:{mild:1,ohm:1,tarn:1,keng:1},miss:0,hush:0,sel:{}}},s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
+ const GOODF={s6:{mukTurn:1},s7:{pukTurn:1},s10:BEST10().flags,s12:{phuStay:1,bed:'nuan',beenClinic:1},s13:{hold:'im',told:'self'}}[id]||{},GOODS={s10:{cc:BEST10().cc},s13:{cc:{out:{boonma:'boonAlive',chai:'chaiHip',sit:'sitAge',porn:'pornTall',dang:'dangDate'},fit:{tall:'mirrorLow',age:'terdAge',scar:'appendix'},name:1,miss:0,shut:0,sel:{}}},s12:{cc:{p:{mild:1,ohm:1,tarn:1,keng:1},miss:0,hush:0,sel:{}}},s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
  const win=async()=>{await boot(id,true);const ex=await p.evaluate(()=>({day:Math.min(6,(CASE.earlyDay||7)-1),...(CASE.chain?{chain:CASE.chain.acts.map(a=>a.id)}:{})}));await set({...ex,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},...JSON.parse(JSON.stringify(GOODS)),clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
    await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click();
    // ฉากเผชิญหน้าบางคดีมีหลายจังหวะ (s11): เลือกข้อแรกต่อจนถึงตอนจบ

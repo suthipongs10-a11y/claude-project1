@@ -28,13 +28,14 @@ def _tg(p):
         if len(a)==4 and a[0][0]!='#':i.append(int(a[0]));d.append([float(x) for x in a[1:]])
     _c[p]=(np.array(i,int),np.array(d,float).reshape(-1,3));return _c[p]
 UN='expression/units/asian/'
-# หุ่นคน: sex f/m · age 0=หนุ่มสาว 1=ชรา · weight -1..1 · face={ชื่อ target: น้ำหนัก} (ขึ้นต้น lr- = ทั้งสองข้าง) · expr แบบเดียวกันจากโฟลเดอร์ expression
+# หุ่นคน: sex f/m · age -1=เด็ก 0=หนุ่มสาว 1=ชรา · weight -1..1 · face={ชื่อ target: น้ำหนัก} (ขึ้นต้น lr- = ทั้งสองข้าง) · expr แบบเดียวกันจากโฟลเดอร์ expression
 def verts(sex,age,weight,face,expr):
     V,_,_=_obj();V=V.copy();s={'f':'female','m':'male'}[sex]
     def add(p,w):
         if w:
             i,d=_tg(p);np.add.at(V,i,d*w)
-    for ag,w in(('young',1-age),('old',age)):
+    for ag,w in(('young',1-abs(age)),('old',max(0,age)),('child',max(0,-age))):
+        if not w:continue
         add(f'macrodetails/asian-{s}-{ag}',w)
         for wn,ww in(('averageweight',1-abs(weight)),('maxweight' if weight>0 else 'minweight',abs(weight))):add(f'macrodetails/universal-{s}-{ag}-averagemuscle-{wn}',w*ww)
     face={**face,'eyes/lr-eye-scale-incr':face.get('eyes/lr-eye-scale-incr',0)+.35}
