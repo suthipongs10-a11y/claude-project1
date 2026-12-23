@@ -322,15 +322,18 @@ function present(c){const {who,st,i}=modal,L=st.lie,ok=[].concat(L.clue).include
 function allLies(){const out=[];Object.keys(T).forEach(w=>T[w].forEach((st,i)=>st.lie&&out.push({w,i,id:lieId(w,i,st.lie),L:st.lie})));return out}
 // ---------- กระดานเทียบคำให้การ: K.board={title?, intro?, miss?, times:[...], rows:{w:{from:clue, cells:{time:text}}}, lies:[{id, who, at, clue:[...], fix, ok:[text,fx], bad?:[text,fx]}]} ----------
 // แถวของแต่ละคนเปิดเมื่อถือหลักฐาน from (คำให้การของคืนนั้น) แตะช่องที่คิดว่าไม่จริง แล้วยื่นหลักฐานที่ค้าน ใช้หนึ่งช่วงทุกครั้ง ถูกได้ ok ผิดได้ bad หรือ miss
-const BD=()=>K.board||null,bRow=w=>{const r=BD().rows[w];return !!(r&&has(r.from))},bLie=(w,at)=>BD().lies.find(l=>l.who===w&&l.at===at);
+const BD=()=>K.board||null,bRow=w=>{const r=BD().rows[w];return !!(r&&[].concat(r.from).some(has))},bLie=(w,at)=>BD().lies.find(l=>l.who===w&&l.at===at);
 function boardTry(c){const B=BD(),x=sheet&&sheet.cell;if(!B||!x||S.phase!=='play'||!has(c)||!bRow(x.w))return;const L=bLie(x.w,x.at),nm=P[x.w].name;
   if(L&&S.brd.includes(L.id))return;S.today.brd=1;costH(1);const head='คุณวาง “'+C[c].t+'” ไว้ข้างช่อง '+x.at+' ของ'+nm+' ';
   if(L&&[].concat(L.clue).includes(c)){S.brd.push(L.id);SFX.play('sting');spend('เทียบคำให้การ: '+nm,head+L.ok[0],apply(L.ok[1]))}
   else{DJ.x=1;const bad=(L&&L.bad)||[B.miss||'สองอย่างนี้ไม่ได้ขัดกันจริง คุณนั่งจ้องกระดานจนหมดช่วง',{}];SFX.play('talk');spend('เทียบคำให้การ: '+nm,head+bad[0],apply(bad[1]))}}
 function boardSheet(){const B=BD(),ws=Object.keys(B.rows),x=sheet.cell;
-  let b=`<p class="empty">${B.intro||'คำให้การของแต่ละคนเรียงตามเวลา แตะช่องที่คิดว่าไม่จริง แล้วยื่นหลักฐานที่ค้าน'}</p><div class="board" style="grid-template-columns:42px repeat(${ws.length},minmax(0,1fr))"><b></b>${ws.map(w=>`<b>${P[w].name}</b>`).join('')}`+
-   B.times.map(t=>`<i>${t}</i>`+ws.map(w=>{const on=bRow(w),tx=on?(B.rows[w].cells[t]||'ไม่ได้พูดถึง'):'ยังไม่ได้ให้การ',L=bLie(w,t),br=L&&S.brd.includes(L.id),sel=x&&x.w===w&&x.at===t;
-    return `<button class="bc ${br?'br':''} ${sel?'on':''} ${on?'':'off'}" data-a="bcell" data-w="${w}" data-t="${t}" ${on&&!br&&B.rows[w].cells[t]?'':'disabled'}>${br?`<s>${tx}</s><em>${L.fix}</em>`:tx}</button>`}).join('')).join('')+`</div>`;
+  // เกินสี่คน: คนเป็นแถว เวลาเป็นคอลัมน์ ช่องจึงกว้างพอที่จอ 320
+  const wide=ws.length>4,cell=(w,t)=>{const on=bRow(w),tx=on?(B.rows[w].cells[t]||'ไม่ได้พูดถึง'):'ยังไม่ได้ให้การ',L=bLie(w,t),br=L&&S.brd.includes(L.id),sel=x&&x.w===w&&x.at===t;
+    return `<button class="bc ${br?'br':''} ${sel?'on':''} ${on?'':'off'}" data-a="bcell" data-w="${w}" data-t="${t}" ${on&&!br&&B.rows[w].cells[t]?'':'disabled'}>${br?`<s>${tx}</s><em>${L.fix}</em>`:tx}</button>`};
+  let b=`<p class="empty">${B.intro||'คำให้การของแต่ละคนเรียงตามเวลา แตะช่องที่คิดว่าไม่จริง แล้วยื่นหลักฐานที่ค้าน'}</p><div class="board" style="grid-template-columns:${wide?'52px repeat('+B.times.length:'42px repeat('+ws.length},minmax(0,1fr))"><b></b>`+
+   (wide?B.times.map(t=>`<b>${t}</b>`).join('')+ws.map(w=>`<i>${P[w].name}</i>`+B.times.map(t=>cell(w,t)).join('')).join(''):
+    ws.map(w=>`<b>${P[w].name}</b>`).join('')+B.times.map(t=>`<i>${t}</i>`+ws.map(w=>cell(w,t)).join('')).join(''))+`</div>`;
   if(!x)return b+`<p class="empty">หักล้างแล้ว ${S.brd.length} จาก ${B.lies.length} ช่อง</p>`;
   b+=`<p class="risk">ช่องที่เลือก: ${P[x.w].name} เวลา ${x.at} “${B.rows[x.w].cells[x.at]}” เลือกหลักฐานที่ขัดกับช่องนี้ · ${tu(1)} · ถ้าไม่ขัดกันจริง ${CK()?'เสียเวลาเปล่า':'เสียช่วงเปล่า'}</p>`;
   return b+(S.phase!=='play'?`<p class="empty">ตอนนี้อ่านได้อย่างเดียว</p>`:S.clues.map(c=>`<button class="act" data-a="bopt" data-c="${c}">${C[c].t}<small>${KN[C[c].k]}</small></button>`).join(''))}

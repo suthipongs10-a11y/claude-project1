@@ -17,6 +17,13 @@ for(const w of [320,360,420]){await p.setViewportSize({width:w,height:760});cons
 await p.setViewportSize({width:360,height:760});
 // ดูอย่างเดียวเมื่อหมดช่วงของวัน
 await p.evaluate(()=>{__game.S.cc.seat={}});await reset(5,0,all);await p.evaluate(()=>{__game.S.slot=3});await open();await click('#sheet [data-k=seat][data-n="44"]');ok(await p.locator('#sheet [data-k=put]').isDisabled(),'หมดช่วงแล้ววางไม่ได้');
+// ---------- 1b. กระดานเทียบคำให้การ: ขึ้นเมื่อมีคำให้การ ช่องที่เท็จหักล้างได้ทุกช่อง ช่องที่จริงเสียหนึ่งช่วง ----------
+{const bo=async()=>{await click('[data-tab=file]');await click('[data-a=sheet][data-s=board]')};
+ await reset(4,0,all.filter(c=>!/Say$|Lie$|Night$/.test(c)));await click('[data-tab=file]');ok(!await p.locator('[data-s=board]').count(),'ไม่มีคำให้การต้องไม่มีกระดาน');
+ for(const L of await p.evaluate(()=>CASE.board.lies)){await reset(4,0,all);await bo();await click(`#sheet [data-a=bcell][data-w=${L.who}][data-t="${L.at}"]`);await click(`#sheet [data-a=bopt][data-c=${L.clue[0]}]`);const s=await S();ok(s.brd.includes(L.id),'กระดานหักล้าง '+L.id)}
+ await reset(4,0,all);await bo();const c=await p.evaluate(()=>{const b=[...document.querySelectorAll('#sheet [data-a=bcell]:not([disabled])')].find(b=>!CASE.board.lies.some(l=>l.who===b.dataset.w&&l.at===b.dataset.t));b.click();return b.textContent});await click('#sheet [data-a=bopt]');const s=await S();ok(s.slot===1,'ช่องที่จริงเสียหนึ่งช่วง '+c);
+ for(const w of [320,360,420]){await reset(4,0,all);await p.setViewportSize({width:w,height:760});await bo();const d=await p.evaluate(()=>{const x=document.querySelector('.sheetbox');return [x.scrollWidth-x.clientWidth,Math.min(...[...document.querySelectorAll('#sheet .bc')].map(b=>b.getBoundingClientRect().width))]});ok(d[0]<=0&&d[1]>=60,w+' กระดานพอดีจอ '+d);if(SH)await p.screenshot({path:SH+'/board_'+w+'.png'})}
+ await p.setViewportSize({width:360,height:760});await p.evaluate(()=>{__game.S.brd=[]})}
 // ---------- 2. โพสต์ตั้งเวลา ----------
 await reset(3,0,['nineNote']);const post=p.locator('button',{hasText:'ตั้งเวลาโพสต์เรื่องสอบแทน'});ok(await post.count()===1,'มีปุ่มตั้งเวลาโพสต์');await post.click();s=await S();ok(s.flags.posted&&s.slot===0,'ตั้งเวลาไม่ใช้ช่วง');
 await p.locator('button',{hasText:'ยกเลิกโพสต์ที่ตั้งเวลาไว้'}).first().click();s=await S();ok(!s.flags.posted,'ยกเลิกได้');
