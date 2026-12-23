@@ -85,7 +85,8 @@ for(const w of [320,360,420]){const p=await mk(w);
   const last=await p.evaluate(()=>Object.keys(CASES).filter(k=>/^s1[1-6]$/.test(k)).pop());
   await boot(p,last);await endAt('best');
   const t=await p.evaluate(()=>({t:document.querySelector('#main').innerText,nx:document.querySelectorAll('#main [data-next],#main .s2lead,#main [data-s2]').length}));
-  ok(t.t.includes('ตอนต่อไปกำลังเขียนอยู่')&&t.t.includes('คดีลานจันทน์')&&!t.nx,w+' ท้ายตอนล่าสุดของซีซั่น 2 '+t.t.slice(-400));
+  const cl=await p.evaluate(()=>CASE.closing&&CASE.closing.h);// ตอนปิดซีซั่นขึ้นการ์ดขอบคุณแทน และไม่พูดถึงตอนต่อไป
+  ok((cl?t.t.includes(cl)&&!t.t.includes('กำลังเขียนอยู่'):t.t.includes('ตอนต่อไปกำลังเขียนอยู่')&&t.t.includes('คดีลานจันทน์'))&&!t.nx,w+' ท้ายตอนล่าสุดของซีซั่น 2 '+t.t.slice(-400));
   await fits(p,'#main button',w+' ท้าย s11');await shot(p,'end_'+last+'_'+w);await p.ctx.close()}
 // ---------- 5. ทุกหน้าจอของเอนจินในทุกตอนของซีซั่น 2 ไม่มีคำของหอซีซั่น 1 ----------
 for(const EP of S2){const p=await mk();const INIT=()=>{window.__txt=[];const F=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(x,...a){if(this.canvas.width>=1000)window.__txt.push(x);return F.call(this,x,...a)}};
@@ -114,7 +115,7 @@ for(const EP of S2){const p=await mk();const INIT=()=>{window.__txt=[];const F=C
  ok(ev.own&&(ev.ck||ev.ids.length>0)&&ev.ids.every(x=>ev.mine.includes(x)),EP+' ownEvents: มีแต่เหตุของคดี '+ev.ids.filter(x=>!ev.mine.includes(x)));
  ok(ev.shared.length>0,'events.js ยังโหลดตามปกติ');
  await p.evaluate(()=>{CASE.words={...CASE.words,soon:'คำทดสอบจากคดี'};const S=__game.S;S.phase='end';S.end={id:'best'};__game.render()});
- ok((await p.locator('#main').innerText()).includes('คำทดสอบจากคดี')===(EP===S2[S2.length-1]),EP+' K.words ทับคำตั้งต้น (ข้อความตอนต่อไปขึ้นเฉพาะตอนล่าสุด)');
+ ok((await p.locator('#main').innerText()).includes('คำทดสอบจากคดี')===(EP===S2[S2.length-1]&&!await p.evaluate(()=>!!CASE.closing)),EP+' K.words ทับคำตั้งต้น (ข้อความตอนต่อไปขึ้นเฉพาะตอนล่าสุด)');
  await p.ctx.close()}
 }
 ok(!errs.length,'page errors '+errs.slice(0,5).join(' | '));
