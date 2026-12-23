@@ -105,8 +105,10 @@ const ALL=Object.fromEntries(Object.keys(CLIENT).map(ep=>[ep,Object.keys(CLIENT[
  NOW=Date.parse('2026-12-20T17:30:00Z');r=await lb({v:1,u:U,n:'คนเก็บครบ',e:ALL});ok(r.j.added===25,'next Thai day 25 more');
  r=await lb({v:1,u:U,n:'คนเก็บครบ',e:ALL});r=await lb({v:1,u:U,n:'คนเก็บครบ',e:ALL});const v3=st.m.get('lb|'+U);
  ok(Object.values(v3.e).reduce((a,x)=>a+x.length,0)===Math.min(NALL,120)&&!r.j.capped===(NALL<=120),'second day reaches '+Math.min(NALL,120));
- NOW=Date.parse('2026-12-21T17:30:00Z');r=await lb({v:1,u:U,n:'คนเก็บครบ',e:ALL});for(let i=0;i<2&&r.j.capped;i++)r=await lb({v:1,u:U,n:'คนเก็บครบ',e:ALL});const v4=st.m.get('lb|'+U);
- ok(Object.values(v4.e).reduce((a,x)=>a+x.length,0)===NALL&&v4.s===MAX&&r.j.me.ti==='ตำนานหอจันทร์แรม'&&!r.j.capped,'third day all '+NALL+' endings, score '+v4.s+' = max, top title')}
+ // เพดาน 60 ต่อวัน: เดินวันจนครบ และต้องครบในจำนวนวันที่น้อยที่สุดพอดี
+ let days=2;for(let k=0;k<6&&r.j.capped;k++){days++;NOW=Date.parse('2026-12-21T17:30:00Z')+k*864e5;r=await lb({v:1,u:U,n:'คนเก็บครบ',e:ALL});for(let i=0;i<2&&r.j.capped;i++)r=await lb({v:1,u:U,n:'คนเก็บครบ',e:ALL})}
+ ok(days===Math.max(2,Math.ceil(NALL/60)),'days to finish '+days);const v4=st.m.get('lb|'+U);
+ ok(Object.values(v4.e).reduce((a,x)=>a+x.length,0)===NALL&&v4.s===MAX&&r.j.me.ti==='ตำนานหอจันทร์แรม'&&!r.j.capped,'last day all '+NALL+' endings, score '+v4.s+' = max, top title')}
 
 // ---------- 7. จำกัดความถี่ 20 ต่อชั่วโมง ต่อเครื่องและต่อไอพี ----------
 {const U='uidrate0001';let r=await lb({v:1,u:U,n:'ถี่',e:{},sign:1});let n=1;for(let i=0;i<25;i++){tick(30e3);r=await lb({v:1,u:U,n:'ถี่',e:{}});if(r.j.ok)n++}
