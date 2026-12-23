@@ -1,5 +1,6 @@
 # ลานกางเต็นท์บนเขา มองผ่านต้นไม้ลงไปเห็นไฟเมือง
 from blib import *
+from mathutils import noise as mnoise
 CAM=(0,-9.2,3.5);LOOK=(0,3,1.15)
 def H_(x,y):
     z=.05*fbm(x,y,.5,1)+.012*fbm(x,y,2.5,2)
@@ -27,7 +28,7 @@ def dome(x,y,w,d,h,c,rz=0,lit=0,ph=0,seed=0):
             u=.75+(i/8-.5)*.2*(1-(j/8)**2.2);vs.append(P(u,v,1.018))
     for j in range(8):
         for i in range(8):a=j*9+i;fs.append((a,a+1,a+10,a+9))
-    mesh(vs,fs,mat('#ffb968','fabric',var=.25,scale=4,emit=lit*5) if lit else dk,True)
+    mesh(vs,fs,mat('#ffb968','fabric',var=.25,scale=4,emit=lit*2.2) if lit else dk,True)
     tube([P(.75+(i/8-.5)*.2*(1-(i/8*0)**2),0,1.03) for i in(0,8)],.02,dk)
     for s in(-1,1):tube([P(.75+s*.1*(1-(j/8)**2.2),j/8*.66,1.03) for j in range(9)],.022,mat('#d8d4c8','fabric',var=0))
     p=P(.73,.34,1.08);cloth(p[0]-.14,p[1]-.03,p[2]+.18,.2,.52,m,ph,.09,1.5,seed)
@@ -51,7 +52,7 @@ def ridge(x,y,w,l,h,c,rz=0,lit=0,ph=0,seed=0):
     y0=-l/2-.01
     mesh([(-w/2,y0,0),(w/2,y0,0),(0,y0,h)],[(0,1,2)],m)
     mesh([(-w/2,l/2,0),(w/2,l/2,0),(0,l/2,h)],[(0,1,2)],m)
-    mesh([(-w*.26,y0-.012,0),(w*.2,y0-.012,0),(0,y0-.012,h*.82)],[(0,1,2)],mat('#ffb968','fabric',var=.2,emit=lit*5) if lit else dk)
+    mesh([(-w*.26,y0-.012,0),(w*.2,y0-.012,0),(0,y0-.012,h*.82)],[(0,1,2)],mat('#ffb968','fabric',var=.2,emit=lit*2.2) if lit else dk)
     cloth(-w*.2,y0-.06,h*.72,w*.22,h*.66,m,ph,.1,1.5,seed+2)
     for s in(-1,1):
         yy=s*l/2;tube([(0,yy,0),(0,yy,h+.07)],.018,po);tube([(0,yy,h+.05),(0,yy+s*.8,0)],.006,mat('#b8b8a8','fabric',var=0))
@@ -77,8 +78,8 @@ def build(ph=0,day=False):
     ridge(-1.95,6.4,1.85,2.3,1.35,'#3f6a8a',8,0 if day else .06,ph,2)
     dome(1.5,6.9,2.4,2.2,1.35,'#6a8a44',-6,0,ph,3)
     ridge(4.55,4.1,2.0,2.4,1.45,'#b8a070',-22,0,ph,4)
-    dome(5.3,.4,2.3,2.2,1.3,'#8a3c46',-38,0 if day else .05,ph,5)
-    ridge(-5.55,.15,1.8,2.2,1.25,'#4a6e66',34,0,ph,6)
+    dome(5.3,.4,2.3,2.2,1.3,'#8a3c46',-38,0 if day else .045,ph,5)
+    ridge(-5.0,.35,1.8,2.2,1.25,'#4a6e66',34,0,ph,6)
     # วงกองไฟ ถ่านแดง
     st=mat('#77736c','concrete',var=.45,scale=8);fx,fy=.15,.9
     for i in range(15):
@@ -91,15 +92,22 @@ def build(ph=0,day=False):
     if not day:
         for i in range(70):
             a=r.uniform(0,6.28);d=r.uniform(0,.36)**1.0;k=.5+.5*math.sin(a2+i*1.9)
-            rock(fx+math.cos(a)*d,fy+math.sin(a)*d,.045,r.uniform(.014,.038),mat(r.choice(['#ff5a18','#ff8a2a','#d8380c']),'emit',emit=round(1+5*k*k,1)),i,(1,1,.5))
-        lamp(fx,fy,.34,15+5*math.sin(a2)+3*math.sin(2*a2+1),'#ff6a20',.22)
+            rock(fx+math.cos(a)*d,fy+math.sin(a)*d,.045,r.uniform(.014,.038),mat(r.choice(['#ff5a18','#ff8a2a','#d8380c']),'emit',emit=round(.4+2.2*k*k,1)),i,(1,1,.5))
+        lamp(fx,fy,.34,10+3.5*math.sin(a2)+2*math.sin(2*a2+1),'#ff6a20',.22)
     else:
         for i in range(40):a=r.uniform(0,6.28);d=r.uniform(0,.4);rock(fx+math.cos(a)*d,fy+math.sin(a)*d,.045,r.uniform(.02,.05),mat('#b4b0a8','concrete',var=.3),i,(1,1,.4))
     # ขอนไม้นั่ง
-    bark=mat('#5a4030','wood',var=.55,scale=9);cut=mat('#c0a070','wood',var=.25,scale=14)
+    bark=mat('#453226','concrete',var=.55,scale=16);cut=mat('#c0a070','wood',var=.25,scale=14)
     for x,y,a,L in((-1.55,.7,78,1.5),(1.75,1.5,-64,1.45),(.35,2.55,4,1.6)):
         c,s=math.cos(math.radians(a)),math.sin(math.radians(a));p0=(x-c*L/2,y-s*L/2,.2);p1=(x+c*L/2,y+s*L/2,.2)
-        tube([p0,p1],.19,bark)
+        V=[];F=[];NS,NL=28,24
+        for j in range(NL+1):
+            for i in range(NS):
+                t=i/NS*6.283;k=.19*(1+.11*mnoise.noise(Vector((math.cos(t)*3.5,math.sin(t)*3.5,j*.11+x)))+.05*mnoise.noise(Vector((t*7,j*.9,x))));u=j/NL
+                V.append((p0[0]+(p1[0]-p0[0])*u-s*math.cos(t)*k,p0[1]+(p1[1]-p0[1])*u+c*math.cos(t)*k,.2+math.sin(t)*k))
+        for j in range(NL):
+            for i in range(NS):q=j*NS+i;w=j*NS+(i+1)%NS;F.append((q,w,w+NS,q+NS))
+        mesh(V,F,bark)
         for p,k in((p0,-1),(p1,1)):cyl(p[0],p[1],p[2],.188,.03,cut,rot=(0,90,a),seg=24);ring(p[0]+k*c*.016,p[1]+k*s*.016,p[2],.09,.006,bark,rot=(0,90,a))
     # ลังไม้กับแก้วเคลือบ
     wd=mat('#8a6238','wood',var=.4,scale=5)
@@ -125,6 +133,23 @@ def build(ph=0,day=False):
     # กองฟืน
     for i,(dx,dz) in enumerate(((0,0),(.2,0),(.4,0),(.6,0),(.1,.16),(.3,.16),(.5,.16),(.2,.31),(.4,.31))):
         cyl(-3.9+dx,-.95,.1+dz,.095,.8,bark,rot=(90,0,r.uniform(-6,6)),seg=12);cyl(-3.9+dx,-1.36,.1+dz,.088,.02,cut,rot=(90,0,0),seg=16)
+    # ของวางด้านหน้า: ตะเกียง ม้วนที่นอน เก้าอี้สนาม ขดเชือก หินก้อนใหญ่
+    mt=mat('#6a2c28','metal',rough=.45,var=.3);x,y=1.55,-1.55
+    cyl(x,y,0,.13,.06,mt,seg=20,bev=.01);cyl(x,y,.06,.085,.2,mat('#ffc878','emit',emit=.5) if not day else mat('#cfe0e4','glass'),seg=20);cyl(x,y,.26,.12,.05,mt,r2=.05,seg=20)
+    for q in range(4):a=q*1.571+.6;tube([(x+math.cos(a)*.1,y+math.sin(a)*.1,.05),(x+math.cos(a)*.1,y+math.sin(a)*.1,.27)],.007,mt)
+    ring(x,y,.34,.085,.007,mt)
+    if not day:lamp(x,y-.1,.45,5,'#ffb45e',.07)
+    for x,y,a,c in((4.0,-1.9,24,'#3f6a52'),(4.15,-1.45,30,'#7a5a86')):
+        cyl(x,y,.15,.15,.85,mat(c,'fabric',var=.2,scale=14),rot=(0,90,a),seg=24,bev=.03)
+        for q in(-.24,.24):ring(x+q*math.cos(math.radians(a)),y+q*math.sin(math.radians(a)),.15,.152,.012,mat('#1c1c20','fabric'),rot=(0,90,a))
+    a0=grp();al=mat('#aab2ba','metal',rough=.35);sl=mat('#2e5a6a','fabric',var=.2,scale=10)
+    for sx in(-.25,.25):tube([(sx,-.22,0),(sx,.2,.46)],.016,al);tube([(sx,.22,0),(sx,-.2,.46),(sx,-.3,.86)],.016,al)
+    box(0,0,.43,.52,.42,.03,sl,.01);box(0,-.27,.62,.52,.03,.22,sl,.01,rot=(14,0,0))
+    endgrp(a0,(-.95,-.35,0),205)
+    for i in range(5):ring(-3.35+i*.012,-2.25-i*.008,.02+i*.014,.2-i*.012,.016,mat('#b89a5a','fabric',var=.2),rot=(r.uniform(-5,5),r.uniform(-5,5),0))
+    for x,y,s in((-4.7,-2.2,.28),(-4.3,-2.5,.14),(4.9,-2.7,.34),(5.4,-2.3,.18),(.9,-3.1,.11)):rock(x,y,s*.25,s,mat('#6e6a64','concrete',var=.45,scale=5),int(x*7+y*3),(1.2,1,.6))
+    grass(130,(-6.5,-2.8),(-3.6,-1.2),H_,h=(.1,.32),seed=21,blades=12,phase=None);grass(130,(2.6,6.5),(-3.6,-1.4),H_,h=(.1,.32),seed=22,blades=12)
+    grass(60,(-2.5,2.5),(-3.6,-2.4),H_,h=(.06,.16),seed=23,blades=8,keep=lambda x,y:fbm(x,y,1.1,3)>0)
     # ต้นไม้: สนกรอบภาพ พุ่มชายลาน เปิดช่องกลางให้เห็นเมือง
     cp=('#2c5438','#386440','#20402c') if day else ('#264a38','#305a42','#1a362a')
     P_=[pine(5.6,1.45,i,cp,n=1500) for i in range(4)];B=[bush(1.0,.75,900,.1,i,cp) for i in range(3)];L=[bush(1.3,1.0,1500,.12,10+i,cp,8,trunk=2.1) for i in range(2)]
@@ -179,7 +204,7 @@ def build(ph=0,day=False):
     if day:
         lamp(8,-9,11,3.8,'#fff0d4',0,'SUN',look=(1,1,0));lamp(-5,-5,4,60,'#cfe2ff',4,'AREA',look=(0,2,0))
     else:
-        stars(170,200,7,70,150,seed=8)
+        stars(230,200,5,75,150,seed=8)
         lamp(-10,4,9,1.5,'#8aa8f0',0,'SUN',look=(-4,7,2))
         lamp(-5,-6,5,110,'#6a80d8',4,'AREA',look=(0,2,0));lamp(1,8.6,3.5,240,'#7a94e8',3,'AREA',look=(0,3,0));lamp(7,0,4,60,'#8090e0',2,'AREA',look=(3,3,0))
         ball(-38,190,46,2.6,mat('#e8efff','emit',emit=2.6))

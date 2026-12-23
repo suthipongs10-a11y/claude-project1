@@ -86,26 +86,27 @@ def halfrim(B,col,r=.0225,y=-.022,z=-.001):
         tube([tuple(B.at(p)) for p in((s*(ex+r),y+.003,z+.006),(s*(ex+r+.012),y+.012,z+.007),(s*.079,.05,z+.006),(s*.079,.090,z+.002))],.001,m)
         g=mat('#dfeaf5','glass',var=0);g.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=.10;plib.mesh('lens',np.array([B.at(lp(s,a)) for a in np.linspace(0,2*math.pi,36,endpoint=False)]),[list(range(36))],g,sub=0,smooth=False)
     tube([tuple(B.at((x,y-.003,z+.010+.002*(1-(x/.009)**2)))) for x in np.linspace(-(ex-r),ex-r,9)],.0012,m)
-def flowers(B,bv,cols,heart,n=90):
-    r=random.Random(11);z=B.nk[2];done=[];M=[mat(c,'fabric',var=0) for c in cols];H=mat(heart,'fabric',var=0)
+def flowers(B,bv,cols,heart,skip=(9,9),n=90):
+    # ตำแหน่งดอกเลือกก่อนโดยไม่ขึ้นกับรูปผ้า ดอกจึงไม่กระโดดระหว่างเฟรม
+    r=random.Random(11);z=B.nk[2];P=[];M=[mat(c,'fabric',var=0) for c in cols];H=mat(heart,'fabric',var=0)
     for _ in range(1500):
-        x=r.uniform(-.18,.18);q=r.uniform(-.20,-.035)
-        if any(math.hypot(x-a,q-b)<.027 for a,b in done):continue
+        x,q,w=r.uniform(-.18,.18),r.uniform(-.20,-.035),r.random()*6
+        if len(P)<n and not any(math.hypot(x-a,q-b)<.027 for a,b,_w in P):P.append((x,q,w))
+    for i,(x,q,w) in enumerate(P):
+        if skip[0]<x<skip[1]:continue
         p=front(bv,x,z+q,.001)
-        if p is None or p[1]>B.nk[1]+.0:continue
-        # วางดอกแนบผิวผ้า
-        h=bv.find_nearest(Vector(p));nn=np.array(h[1]);c=np.array(h[0])+nn*.0012;t=np.cross(nn,[0,0,1]);t/=np.linalg.norm(t)+1e-9;u=np.cross(t,nn);m=M[len(done)%len(M)];rot_=r.random()*6
-        for a in range(5):
-            d=t*math.cos(a*1.257+rot_)+u*math.sin(a*1.257+rot_);ball(*(c+d*.0058),.0046,m,(1,.35,1))
-        ball(*(c+nn*.001),.0032,H,(1,.5,1));done.append((x,q))
-        if len(done)>=n:break
+        if p is None or p[1]>B.nk[1]:continue
+        h=bv.find_nearest(Vector(p));nn=np.array(h[1]);c=np.array(h[0])+nn*.0012;t=np.cross(nn,[0,0,1]);t/=np.linalg.norm(t)+1e-9;u=np.cross(t,nn);m=M[i%len(M)]
+        for k in range(5):
+            d=t*math.cos(k*1.257+w)+u*math.sin(k*1.257+w);ball(*(c+d*.0058),.0046,m,(1,.35,1))
+        ball(*(c+nn*.001),.0032,H,(1,.5,1))
 def checkcloth(B,bv,s=-1,cols=('#8e2b2e','#e6dccb','#2c3550')):
     # ผ้าขาวม้าพาดบ่า: จากหลังบ่าข้ามลงมาด้านหน้า ลายตารางจากสีรายช่อง
-    z=B.nk[2];xc=.088;W=.074;nu=15;rows=[]
+    z=B.nk[2];xc=.108;W=.072;nu=15;rows=[]
     def down(x,y):
-        h=bv.ray_cast(Vector((x,y,z+.3)),Vector((0,0,-1)),1)
+        h=bv.ray_cast(Vector((x,y,z+.005)),Vector((0,0,-1)),1)
         if h[0] is not None and h[0].z>z-.08:return np.array(h[0])+np.array(h[1])*.007
-        h=B.bvh.ray_cast(Vector((x,y,z+.3)),Vector((0,0,-1)),1);return None if h[0] is None else np.array(h[0])+np.array(h[1])*.017
+        h=B.bvh.ray_cast(Vector((x,y,z+.005)),Vector((0,0,-1)),1);return None if h[0] is None else np.array(h[0])+np.array(h[1])*.017
     for y in np.linspace(.050,-.012,6):
         row=[down(s*(xc+a),B.nk[1]+y) for a in np.linspace(-W/2,W/2,nu)]
         if all(p is not None for p in row):rows.append(row)
@@ -195,7 +196,7 @@ def _(a):
     B=body('f',.72,.3,{'cheek/lr-cheek-volume-decr':.1,'cheek/lr-cheek-bones-incr':.3,'nose/nose-scale-horiz-incr':.2,'eyes/lr-eye-bag-incr':.6,'head/head-round':.3},a.ex(smile(.14)),('#8a573c','#74403a'),old=.9,yaw=a.yaw+6,pitch=a.pitch+1,**a.k)
     s=tied((0,.17,-.045),vol=.01,over=1.02,up=.45);hair(B,s,'#231f20',n=11000,nclump=520,clump=.45);hair(B,s,'#a9a7a6',n=2600,nclump=130,clump=.75,seed=12)
     bun(B,(.052,.140,-.058),.034);brows(B,'#4a4240',arch=.0025,thick=.0038)
-    bv=tee(B,'#5a3560',r=.064,v=.050);flowers(B,bv,('#e8b0b8','#e9e2d0','#d99a4a'),'#8a2f4a');checkcloth(B,bv,-1)
+    bv=tee(B,'#5a3560',r=.064,v=.050);flowers(B,bv,('#e8b0b8','#e9e2d0','#d99a4a'),'#8a2f4a',skip=(-.150,-.058));checkcloth(B,bv,-1)
     B.cam=dict(dist=1.5,dz=-.028,rim='#7a90ff',warm='#ffb878');return 'u_canteen',(.72,.4),-1
 @ch2('chom')
 def _(a):
