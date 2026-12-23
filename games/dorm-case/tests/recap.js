@@ -106,7 +106,7 @@ for(const id of EPS){const tag=id;
   // (e) ไม่เผย
   const L=await p.evaluate(([gl,di,kn])=>{const K=CASE,S=__game.S,vis=[...(K.intro||[]),K.blurb,K.accuseHint,...Object.values(K.tags||{}),...(K.first||[])].join(' ');
     const nm=[K.truth.boss,K.truth.hand].map(w=>K.P[w].name),keys=(K.concl.keys||['doer','method','motive','boss']);
-    const tr=keys.map(k=>Array.isArray(K.concl[k])?(K.concl[k].find(o=>o.id===K.concl.truth[k])||{}).t:null).filter(t=>t&&t.length>=8);
+    const tr=keys.map(k=>Array.isArray(K.concl[k])?(K.concl[k].find(o=>o.id===K.concl.truth[k])||{}).t:null).filter(t=>t&&t.length>=8&&!Object.values(K.PLACES).some(p=>(p.name||p.t)===t));// ชื่อสถานที่ในแท็บหอพักเห็นอยู่แล้ว ไม่นับว่าเผย
     const held=S.clues.map(c=>K.C[c]&&K.C[c].t).filter(Boolean).join(' ')+' '+Object.keys(S.hist).filter(k=>k.startsWith('t_')).map(k=>S.hist[k]).join(' ');
     // ชื่อหลักฐานที่ยังไม่เจอ แต่เป็นส่วนหนึ่งของชื่อหลักฐานที่ถืออยู่หรือชื่อฉากที่เห็นแล้ว ไม่นับว่าเผย
     const unf=Object.keys(K.C).filter(c=>!S.clues.includes(c)&&K.C[c].t.length>=4&&!vis.includes(K.C[c].t)&&!held.includes(K.C[c].t)).map(c=>K.C[c].t);

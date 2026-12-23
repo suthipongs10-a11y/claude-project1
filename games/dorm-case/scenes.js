@@ -867,13 +867,23 @@ function get(f){let e=BG[f];if(e&&!(e.bad&&Date.now()-e.bad>15000))return e;cons
 // ฉาก u_*: ภาพเพิ่มทีหลัง window.UBG (tests/manifest.js เขียนลง episodes.js จากไฟล์ที่มีจริงใน bg/) บอกว่าภาพไหนมีแล้ว ที่ยังไม่มีวาดด้วยโค้ดโดยไม่ขอไฟล์ (ไม่มี 404)
 const UB=k=>(window.UBG||[]).includes(k);
 const known=k=>BGID.includes(k)||UB(k);
+// ภาพละเอียด (ซีซั่น 2 ขึ้นไป) กว้าง 640: ผืนผ้าใบหลักขยายเป็น 640x384 เฉพาะตอนแสดงฉากนี้ · ภาพ 320 เดิมยังวาดเหมือนเดิมทุกพิกเซล
+const HI=im=>im.naturalWidth>320;
+function fit(ctx,hi){const c=ctx.canvas,w=hi?640:320;if(c.width===w)return;c.width=w;c.height=w*.6;ctx.setTransform(w/160,0,0,w/160,0,0);if(c.classList)c.classList.toggle('hi',hi)}
+// แถบภาพขยับ bg/<ฉาก>_a.png (กลางวัน <ฉาก>_d_a.png): [x,y,กว้าง,สูง,จำนวนเฟรม,จังหวะต่อเฟรม] เป็นพิกเซลของภาพ 640x384
+const STRIP={u_laundry:[290,110,300,190,8,2]};
+const strip=(k,day)=>{const f=k+(day?'_d':'')+'_a';return STRIP[k]&&UB(f)?f:''};
 // โหลดฉากอื่นของคดีไว้ล่วงหน้าทีละภาพ หลังภาพแรกขึ้นแล้ว
 let queue=[],qb=false;function pump(){if(qb||!queue.length)return;qb=true;const im=get(queue.shift()),done=()=>{qb=false;setTimeout(pump,120)};if(im.complete)done();else{im.addEventListener('load',done);im.addEventListener('error',done)}}
-window.preScenes=ids=>{if(!IMGON)return;queue=[];[...new Set(ids)].filter(known).forEach(k=>{if(DAY[k]||UB(k+'_d'))queue.push(k+'_d');queue.push(k)});setTimeout(pump,1500)};
+window.preScenes=ids=>{if(!IMGON)return;queue=[];[...new Set(ids)].filter(known).forEach(k=>{if(DAY[k]||UB(k+'_d'))queue.push(k+'_d');queue.push(k);if(strip(k))queue.push(strip(k));if(strip(k,1))queue.push(strip(k,1))});setTimeout(pump,1500)};
 if(IMGON)get('ext');
 const pcache={};function pane(k,im){if(pcache[k])return pcache[k];const P=PANE[k],c=document.createElement('canvas');c.width=P[2];c.height=P[3];try{const q=c.getContext('2d');q.drawImage(im,P[0],P[1],P[2],P[3],0,0,P[2],P[3]);const D=q.getImageData(0,0,P[2],P[3]),d=D.data;
   for(let i=0;i<d.length;i+=4){const L=d[i]*.3+d[i+1]*.59+d[i+2]*.11,y=(i/4/P[2]|0)/P[3];if(L>P[4]){d[i]=16+y*22;d[i+1]=24+y*26;d[i+2]=58+y*30;d[i+3]=235}else d[i+3]=0}q.putImageData(D,0,0)}catch(e){}return pcache[k]=c}
-function bgfx(k,t,night,day,main,slot){
+function bgfx(k,t,night,day,main,slot,hi){
+  // ภาพละเอียดจัดแสงกลางคืนมาในภาพแล้ว ไม่ย้อมทับ ฝุ่นและแมลงเป็นจุดละเอียด
+  if(hi){if(!OUT[k])dust.forEach((p,i)=>R((p[0]+Math.sin(t/15+p[2])*4)%160,(p[1]+t/9+i*3)%96,.5,.5,'rgba(255,240,210,.2)'));
+    if(!night&&!day&&main){const q=g.createLinearGradient(0,0,160,96);q.addColorStop(0,slot===0?'rgba(255,214,150,.2)':'rgba(255,240,205,.12)');q.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=q;g.fillRect(0,0,160,96)}
+    return}
   if(OUT[k]){if(night||WETSC[k])drawRain(t,.28)}
   else dust.forEach((p,i)=>{const x=(p[0]+Math.sin(t/15+p[2])*4)%160,y=(p[1]+t/9+i*3)%96;R(x,y,1,1,'rgba(255,240,210,.22)')});
   if(night){if(k!=='blackout')R(0,0,160,96,BRIGHT[k]?'rgba(8,12,44,.6)':'rgba(8,12,40,.26)')}
@@ -884,16 +894,17 @@ function bgfx(k,t,night,day,main,slot){
 // ภาพหลักของหน้า (canvas#cv) เท่านั้นที่มีชีวิตในฉาก แสงตามเวลา และการเลือนเปลี่ยนฉาก มินิเกมได้ภาพนิ่งแบบเดิม
 let shown='',prev=null,fade=0,lastT=-1;
 window.drawScene=function(ctx,id,t,night,slot){g=ctx;const k=S[id]||known(id)?id:'ext',main=!!(ctx.canvas&&ctx.canvas.id==='cv'),still=!!window.STILL_SCENE;
-  if(!IMGON||!known(k)){(S[k]||S.ext)(t,night,slot);shown='';return}
+  if(!IMGON||!known(k)){if(main)fit(ctx,false);(S[k]||S.ext)(t,night,slot);shown='';return}
   const wantDay=main&&!night&&(DAY[k]||UB(k+'_d')),d=wantDay?get(k+'_d'):null;let im=d&&!d.bad?d:get(k),day=im===d&&!!d;
   if(!okIm(im)){
     // กำลังโหลด: ภาพหลักค้างฉากเดิมไว้ก่อน เกิน 5 วินาทีหรือโหลดพลาดค่อยใช้ฉากวาดด้วยโค้ด
     if(main&&!im.bad&&Date.now()-im.t0<5000){if(!shown){R(0,0,160,96,'#0a1319')}return}
-    (S[k]||S.ext)(t,night,slot);return}
-  if(main){const key=k+(day?'d':night?'n':'');if(key!==shown){if(shown&&!still&&window.document){prev=prev||document.createElement('canvas');prev.width=320;prev.height=192;prev.getContext('2d').drawImage(ctx.canvas,0,0,320,192);fade=5}shown=key}}
+    if(main)fit(ctx,false);(S[k]||S.ext)(t,night,slot);return}
+  if(main){const key=k+(day?'d':night?'n':'');if(key!==shown){if(shown&&!still&&window.document){prev=prev||document.createElement('canvas');prev.width=ctx.canvas.width;prev.height=ctx.canvas.height;prev.getContext('2d').drawImage(ctx.canvas,0,0);fade=5}shown=key}fit(ctx,HI(im))}
   g.imageSmoothingEnabled=false;g.drawImage(im,0,0,160,96);
+  const sf=main&&!still&&strip(k,day),st=sf&&get(sf);if(okIm(st)){const B=STRIP[k],i=Math.floor(t/B[5])%B[4];g.drawImage(st,i*B[2],0,B[2],B[3],B[0]/4,B[1]/4,B[2]/4,B[3]/4)}
   if(main&&!still&&window.ALIVE)try{ALIVE.scene(ctx,k,im,t,night)}catch(e){}
   g=ctx;if(night&&PANE[k]&&main){const P=PANE[k];g.drawImage(pane(k,im),P[0]/2,P[1]/2,P[2]/2,P[3]/2)}
-  bgfx(k,t,night,day,main,slot);
+  bgfx(k,t,night,day,main,slot,HI(im));
   if(main&&fade>0){g.globalAlpha=fade/6;g.drawImage(prev,0,0,160,96);g.globalAlpha=1;if(t!==lastT)fade--}lastT=t};
 })();
