@@ -1,8 +1,8 @@
-// ตัวช่วยของชุดทดสอบตอน s11 (route_s11 ends_s11 s11): เปิดหน้า เดินผ่านฉาก ไลน์ และกลางคืน
+// ตัวช่วยของชุดทดสอบซีซั่น 2 (s11 และ s12): เปิดหน้า เดินผ่านฉาก ไลน์ และกลางคืน · อาร์กิวเมนต์ที่สามคือรหัสตอน ค่าเริ่มต้น s11
 const {INPAGE}=require('./lib');const {chromium}=require('playwright');
-module.exports=async(q,w=420)=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:w,height:800}});await p.addInitScript(INPAGE);const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,500)));
+module.exports=async(q,w=420,ep='s11')=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:w,height:800}});await p.addInitScript(INPAGE);const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,500)));
  await p.goto('file://'+__dirname+'/../index.html'+(q||''));
- const boot=async()=>{await p.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s11')});await p.reload();await p.evaluate(()=>{document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click()})};
+ const boot=async()=>{await p.evaluate(ep=>{localStorage.clear();localStorage.setItem('dormcase_cur',ep)},ep);await p.reload();await p.evaluate(()=>{document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click()})};
  const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__game.S)));
  const click=async sel=>{const r=await p.evaluate(sel=>{const e=document.querySelector(sel);if(!e||e.disabled)return e?'disabled':'missing';e.click();return ''},sel);if(r){const s=await S();throw new Error(sel+' '+r+' d'+s.day+' s'+s.slot+' '+s.phase+' '+s.node)}};
  const log=[];

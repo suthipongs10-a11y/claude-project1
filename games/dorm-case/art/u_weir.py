@@ -161,4 +161,4 @@ def build(ph=0,day=False):
         lamp(-9,14,9,1.9,'#9ab4f4',0,'SUN',look=(1,4,0))
         lamp(-4,-6,5,90,'#6a80d8',4,'AREA',look=(0,2,0));lamp(5,4,4,90,'#7890e0',3,'AREA',look=(2,5,-1));lamp(-6,12,5,220,'#7a94e8',5,'AREA',look=(-4,19,0))
 if __name__=='__main__':
-    run2('u_weir',build,(4,150,400,234),[('moon',(-13.5,95,21.6)),('moonrefl',(-2.2,13.8,-.45)),('sign',(1,-.9,1.0)),('stairs',(3,2.3,-1))],thr=7,feather=6)
+    run2('u_weir',build,(4,188,340,196),[('moon',(-13.5,95,21.6)),('moonrefl',(-2.2,13.8,-.45)),('sign',(1,-.9,1.0)),('stairs',(3,2.3,-1))],thr=7,feather=6)

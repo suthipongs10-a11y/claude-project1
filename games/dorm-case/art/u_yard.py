@@ -189,4 +189,4 @@ def build(ph=0,day=False):
         stars(90,70,9,30,45,seed=4)
         lamp(-9,-6,7,130,'#7890e0',4,'AREA',look=(-2,0,1));lamp(3,-6,4,80,'#6a80d0',3,'AREA',look=(0,1,1));lamp(-3.6,1.2,2.9,26,'#ffb878',1.2,'AREA',look=(-4.4,2.6,.8));lamp(5,8,5,180,'#8aa0e8',4,'AREA',look=(5,5,0))
 if __name__=='__main__':
-    run2('u_yard',build,(160,0,300,290),[('workL',(-.75,-.9,2.6)),('street',(4.95,3.2,3.67))],thr=8,feather=8)
+    run2('u_yard',build,(96,40,360,300),[('workL',(-.75,-.9,2.6)),('street',(4.95,3.2,3.67))],thr=8,feather=22)

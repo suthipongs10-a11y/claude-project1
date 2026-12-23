@@ -3,7 +3,7 @@
 // B ข้อความที่ถูกยกเลิก: ขึ้นในกลุ่ม ถามต่อได้วันรุ่งขึ้น ติดเกณฑ์ความไว้ใจหรือหลักฐาน กล้อง/ภาพหน้าจอเปิดได้เอง ข้อที่ผูกคดีเปิดคำในแบบฟอร์มเร็วขึ้น
 // C คนร้ายในกลุ่ม: ระดับเปลี่ยนตามเกณฑ์ ข้อความแต่ละระดับขึ้นเฉพาะระดับนั้น มีตัวหลอกของคนบริสุทธิ์ ตอนจบชี้คืนนั้นเฉพาะเมื่อเปิดเผยความจริง
 // และ: เซฟจากรุ่นก่อน (tests/chat2_saves.json) โหลดแล้วเล่นต่อจนจบ สมุดคดีอ่านไลน์รอบล่าสุดได้ แชตส่วนตัวพอดีจอ 360x740 และ 420
-const {INPAGE,TRUE,BEST10,S11}=require('./lib'),OLD=require('./chat2_saves.json');
+const {INPAGE,TRUE,BEST10,S2E}=require('./lib'),OLD=require('./chat2_saves.json');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
 const errs=[];let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const URL='file://'+process.cwd()+'/index.html',SP=process.argv[2];
@@ -13,7 +13,7 @@ const boot=async(id,q='',pg=p)=>{await pg.goto(URL+q);await pg.evaluate(id=>{loc
 // ในหน้าเว็บ: คำที่ป้ายห้ามเอ่ย (id และชื่อของหลักฐานทุกชิ้น)
 const WORDS=()=>{const C=CASE.C;return Object.keys(C).flatMap(k=>[k,C[k].t]).filter(w=>w&&w.length>=4)};
 
-for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){
+for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  console.log('== '+id);
  // ---------- ข้อมูล ----------
  await boot(id,'?norand=1');
@@ -89,6 +89,8 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){
  // ---------- B. ข้อความที่ถูกยกเลิก ----------
  const dels=data.dels;
  for(const D of dels){
+  // ปุ่ม “ถามเรื่องที่ลบ” มีเฉพาะแถวคนใน K.P คนลบที่เป็นตัวประกอบในไลน์จึงถามต่อไม่ได้เลย
+  if(!await p.evaluate(w=>!!CASE.P[w],D.w)){ok(false,id+' '+D.id+' คนลบข้อความ '+D.w+' ไม่ใช่คนใน K.P จึงไม่มีปุ่มถามเรื่องที่ลบ');continue}
   // ขึ้นในกลุ่มเมื่อเงื่อนไขผ่าน แล้ววันรุ่งขึ้นมีปุ่มที่แถวของคนนั้น
   const setup=async(extra)=>{await boot(id,'?norand=1');return p.evaluate(({D,extra})=>{const S=__game.S,C=CASE.C,x=CASE.chat.del.find(y=>y.id===D.id);
     // หาสถานะที่เงื่อนไขผ่าน: วันที่ 3 ถึง 5 มีหลักฐานแถบสีบางส่วน
@@ -159,7 +161,9 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){
    for(const [n,h] of [[0,0],[1,0],[1,40],[2,0],[4,0],[4,40],[5,0],[8,0]]){S.clues=hb.slice(0,n);S.heat=h;out.push(n+'/'+h+'='+__game.tier())}return out.join(' ')});
  ok(tr==='0/0=0 1/0=0 1/40=1 2/0=1 4/0=1 4/40=2 5/0=2 8/0=2',id+' tier thresholds '+tr);
  const tl=await p.evaluate(()=>{const S=__game.S,C=CASE.C,Q=CASE.chat,ks=Object.keys(C),hb=ks.filter(k=>C[k].hand||C[k].boss),t=CASE.truth,res={bad:[],seen:{0:{},1:{},2:{}},decoy:0,tells:0};
-   for(const [k,n] of [[0,0],[1,3],[2,6]])for(let i=0;i<40;i++){S.chatUsed=[];S.tells=[];S.clues=hb.slice(0,n);Object.assign(S,{day:2+(i%4),slot:3,phase:'dusk',node:null,heat:10,trust:50,money:3000});S.flags.mintCrush=0;S.flags.sriCat=0;S.flags.dead=0;
+   for(const [k,n] of [[0,0],[1,3],[2,6]])for(let i=0;i<40;i++){
+     // s12: บทตอบโต้สำคัญ (pri 2 ขึ้นไป หลายบรรทัด ขึ้นครั้งเดียวต่อเกม) กินโควตาข้อความของคืนจนหมดถ้าล้าง chatUsed ทุกรอบ จึงถือว่าอ่านไปแล้ว
+     S.chatUsed=CASE.id==='s12'?Q.lines.filter(x=>x.tier==null&&!x.decoy&&(x.pri||0)>=2).map(x=>x.id):[];S.tells=[];S.clues=hb.slice(0,n);Object.assign(S,{day:2+(i%4),slot:3,phase:'dusk',node:null,heat:10,trust:50,money:3000});S.flags.mintCrush=0;S.flags.sriCat=0;S.flags.dead=0;
      __game.render();document.querySelector('[data-a=dusk]').click();const used=S.chatUsed;
      Q.lines.filter(x=>used.includes(x.id)).forEach(x=>{if(x.tier!=null){if(x.tier!==k)res.bad.push(x.id+' at tier '+k);res.seen[k][x.w]=(res.seen[k][x.w]||0)+1}if(x.decoy)res.decoy++});
      if(k>0&&S.tells.some(y=>y.t!==k))res.bad.push('tell tier mismatch');res.tells+=S.tells.length;__chat('mediate')}
@@ -186,7 +190,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){
  const NL=await p.evaluate(()=>{const Q=CASE.clock,D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];return [4,5].map(d=>{if(!Q)return 'คืนวันที่ '+d;const hr=d*(Q.block||12);return 'รอบ '+D[(Q.start.dow+Math.floor((Q.start.h+hr)/24))%7]+' '+String((Q.start.h+hr)%24).padStart(2,'0')+':00'})});
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
  // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ใช่จากแฟ้มอย่างเดียว
- const GOOD={s6:{flags:{mukTurn:1}},s7:{flags:{pukTurn:1},op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}},s8:{flags:{kaewHeard:1,kaewLease:1,auntYes:1}},s9:{flags:{defuse:1,pimHeard:1,marshal:1,porRec:1}},s10:BEST10(),s11:{flags:{nineSafe:1,bookAt:'safe'},cc:{seat:{44:1,23:1,31:1}}}}[id]||{};
+ const GOOD={s12:{flags:{phuStay:1,bed:'nuan',beenClinic:1},cc:{p:{mild:1,ohm:1,tarn:1,keng:1},miss:0,hush:0,sel:{}}},s6:{flags:{mukTurn:1}},s7:{flags:{pukTurn:1},op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}},s8:{flags:{kaewHeard:1,kaewLease:1,auntYes:1}},s9:{flags:{defuse:1,pimHeard:1,marshal:1,porRec:1}},s10:BEST10(),s11:{flags:{nineSafe:1,bookAt:'safe'},cc:{seat:{44:1,23:1,31:1}}}}[id]||{};
  const ch=await p.evaluate(()=>CASE.chain?CASE.chain.acts.map(a=>a.id):null);if(ch)GOOD.chain=ch;
  let e=await endWith(T,{clues:all,...GOOD});ok(['best','quiet'].includes(e.end)&&e.tell.includes(NL[1])&&e.log,id+' good ending points to night '+JSON.stringify(e));
  // คนบริสุทธิ์ที่ตอนจบเป็นแพะ (ตอนที่ 7 ทนายวีระมีตอนจบของตัวเอง จึงเลือกคนที่มีข้อความแพะก่อน)
@@ -217,7 +221,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){
 
 // ---------- ขนาดจอ: ปุ่มตอบแชตส่วนตัวและไลน์กลุ่มอยู่ในจอ ----------
 for(const [W,H] of [[360,740],[420,800]]){const pg=await mk({viewport:{width:W,height:H}});
- for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){await boot(id,'?norand=1&pm=all',pg);
+ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){await boot(id,'?norand=1&pm=all',pg);
   const fit=await pg.evaluate(()=>{const S=__game.S,C=CASE.C,hb=Object.keys(C).filter(k=>C[k].hand||C[k].boss);const out=[];
     for(let d=2;d<=Math.min(6,CASE.days-1);d++){Object.assign(S,{day:d,slot:3,phase:'dusk',node:null,money:3000,trust:60,heat:48});S.flags.dead=0;S.clues=hb.slice(0,d);S.talk.ton=1;S.talk.keng=1;__game.render();document.querySelector('[data-a=dusk]').click();
       const btm=s=>Math.max(...[...document.querySelectorAll(s)].map(b=>b.getBoundingClientRect().bottom));

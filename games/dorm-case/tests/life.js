@@ -1,5 +1,5 @@
 // node tests/life.js  ทดสอบระบบชีวิตในหอทั้งสองซีซัน: ป้ายผลบนปุ่ม วิธีเล่น ไลน์กลุ่ม เรื่องส่วนตัว บิลสุ่ม ย้ายเครื่อง เปิดในแอป และปุ่มเลี้ยงกาแฟ
-const {INPAGE,S11}=require('./lib');
+const {INPAGE,S2E}=require('./lib');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
 const errs=[];let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const URL='file://'+process.cwd()+'/index.html';
@@ -10,7 +10,7 @@ const boot=async(id,q='',pg=p)=>{await pg.goto(URL+q);await pg.evaluate(id=>{loc
   if(await pg.evaluate(()=>__game.S.phase)!=='intro')throw new Error('boot: save not cleared');await pg.click('[data-a=start]')};
 const snap=pg=>pg.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dormcase'))o[k]=localStorage.getItem(k)}return o});
 
-for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){
+for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  // ---------- 1. ป้ายผลบนปุ่มทุกฉาก ----------
  await boot(id,'?norand=1');
  const lab=await p.evaluate(()=>{const S=__game.S,C=CASE.C,bad=[],noS=[];let n=0;

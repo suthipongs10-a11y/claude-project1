@@ -174,4 +174,4 @@ def build(ph=0,day=False):
         lamp(-3,-6,6,170,'#7088d8',5,'AREA',look=(0,2,0));lamp(7,-3,4,70,'#8898e0',3,'AREA',look=(3,1,0));lamp(2,8,5,160,'#8ca0e0',4,'AREA',look=(0,14,0))
         stars(30,200,40,70,140,seed=3)
 if __name__=='__main__':
-    run2('u_gate',build,(20,40,330,250),[('lamp',(-3.9,-.7,2.0)),('flag',(-5.0,1.5,3.5)),('roadfar',(2.5,14,2))],thr=7,feather=6)
+    run2('u_gate',build,(0,72,160,172),[('lamp',(-3.9,-.7,2.0)),('flag',(-5.0,1.5,3.5)),('roadfar',(2.5,14,2))],thr=7,feather=3)

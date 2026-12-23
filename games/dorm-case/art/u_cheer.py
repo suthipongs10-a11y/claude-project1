@@ -1,4 +1,4 @@
-# ห้องเชียร์ชมรม: กลองซ้อน ธงม้วน ตู้ล็อกเกอร์ กระดานขาว เสื่อ เชือกบนตะขอ หน้าต่างสูง หลอดไฟ พัดลม
+# ห้องเชียร์ชมรม: กลองซ้อน ธงม้วน ตู้ล็อกเกอร์ กระดานขาว เสื่อ ราวพู่เชียร์ หน้าต่างสูง หลอดไฟ พัดลม
 from blib import *
 def drum(x,y,z,r,h,col,head='#e8ddc0',seed=0):
     sh=mat(col,'gloss',rough=.28,var=.2,scale=2);ch=mat('#c8ccd2','metal',rough=.25,var=.15)
@@ -111,14 +111,13 @@ def build(ph=0,day=False):
     for x,y,n in((.95,1.05,5),(1.3,.55,3)):
         z=.0
         for i in range(n):box(x+r.uniform(-.03,.03),y+r.uniform(-.03,.03),z,.55-i*.02,.36,.075,mat(['#a82e28','#e0b840','#2c5a8a','#e8e4da'][(i+n)%4],'fabric',var=.2,scale=7),.03,rot=(0,0,r.uniform(-9,9)));z+=.076
-    # เชือกขดบนตะขอ ผนังซ้ายของกระดาน
-    rp=mat('#c8a870','fabric',var=.4,scale=25)
-    hx_,hz=-.55,2.0;box(hx_,1.45,hz,.14,.04,.14,trim,.01);tube([(hx_,1.44,hz+.07),(hx_,1.3,hz+.04),(hx_,1.27,hz+.12)],.022,mat('#3a3a40','metal'))
-    for k in range(13):
-        R1=r.uniform(.14,.23);R2=r.uniform(.3,.48);ox=r.uniform(-.06,.06);y=1.36+r.uniform(-.05,.05)
-        tube([(hx_+ox*math.sin(a)+math.sin(a)*R1*(.3+.7*(1-math.cos(a))/2),y+.02*math.sin(3*a+k),hz+.06-R2*(1-math.cos(a))) for a in[i*.2618 for i in range(25)]],.012,rp)
-    tube([(hx_+.04,1.34,hz-.6),(hx_+.1,1.3,hz-1.1),(hx_+.02,1.25,hz-1.55),(hx_-.15,1.1,.06),(hx_+.1,.95,.05),(hx_+.35,1.05,.05)],.013,rp)
-    for k in range(8):ring(hx_+r.uniform(-.1,.1),1.33,hz-.3-k*.02,.05,.011,rp,rot=(90+r.uniform(-30,30),r.uniform(-30,30),0))
+    # ราวตะขอ: พู่เชียร์กับผ้าคาดสีแขวนเก็บ
+    hx_,hz=-.55,2.02;box(hx_,1.45,hz,.62,.04,.09,trim,.01)
+    for k,(dx,c1,c2) in enumerate(((-.2,'#e8b830','#f0d868'),(.2,'#c83a30','#e86a50'))):
+        x=hx_+dx;tube([(x,1.43,hz+.04),(x,1.33,hz+.02),(x,1.31,hz-.07)],.012,mat('#3a3a40','metal'))
+        cyl(x,1.3,hz-.16,.028,.09,mat('#e8e4da','gloss'),seg=10);leaves(x,1.28,hz-.34,.17,.2,480,.055,(c1,c2),seed=k+11)
+    for k,c in enumerate(('#2c5a8a','#e8e4da')):
+        cloth(hx_-.04+k*.09,1.34-k*.03,hz-.02,.11,.9-k*.14,mat(c,'fabric',var=.18,scale=9),0,.012,1.5,k*3+1)
     # พัดลมตั้งพื้น
     fan(1.95,-.25,ph)
     # ม้านั่งยาว ขวดน้ำ กระเป๋าผ้า พู่เชียร์ โทรโข่ง
@@ -149,4 +148,4 @@ def build(ph=0,day=False):
         for x in(-1.9,1.7):lamp(x,.45,3.22,42,'#dcecff',(1.4,.18),'AREA',look=(x,.3,0))
         lamp(-3.2,-2.2,2.6,30,'#ffb878',1.5,'AREA',look=(-1.5,.5,.5));lamp(3.4,-2.2,2.6,22,'#6a80d0',1.5,'AREA',look=(1.5,.8,.8));lamp(-.8,2.2,3.2,30,'#8aa0e8',1.0,'AREA',look=(-.8,0,1))
 if __name__=='__main__':
-    run2('u_cheer',build,(74,64,460,276),[('tubeL',(-1.9,.55,3.3)),('tubeR',(1.7,.55,3.3)),('fan',(1.95,-.25,1.26)),('banner',(-2.3,1.3,1.5)),('clock',(-1.58,1.47,2.25)),('win',(-.8,1.5,2.9))],thr=8,feather=6)
+    run2('u_cheer',build,(110,92,456,200),[('tubeL',(-1.9,.55,3.3)),('tubeR',(1.7,.55,3.3)),('fan',(1.95,-.25,1.26)),('banner',(-2.3,1.3,1.5)),('clock',(-1.58,1.47,2.25)),('win',(-.8,1.5,2.9))],thr=8,feather=6)

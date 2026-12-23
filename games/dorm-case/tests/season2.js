@@ -1,7 +1,7 @@
 // node tests/season2.js  (SHOTS=<โฟลเดอร์ภาพ> เก็บภาพ)  ซีซั่น 2: ฉากวาดสำรอง หัวข้อเมนู ปุ่มหน้าแรก h1 การ์ดท้ายตอน 10 คำของเอนจิน เหตุการณ์ของคดีเอง
 // ส่วนที่ต้องมีคดี s11 ข้ามเมื่อยังไม่มี case11.js (ฉากวาดตรวจเสมอ)
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
-const {HAS11}=require('./lib');
+const {S2}=require('./lib');const HAS11=S2.includes('s11');
 const R=path.join(__dirname,'..'),SHOTS=process.env.SHOTS||'',URL0='file://'+R+'/index.html?norand=1&seed=1';
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FAIL',m)}};
 const SC=['u_dorm','u_room','u_laundry','u_exam','u_lib','u_club','u_tutor','u_guard','u_store','u_office','u_canteen','u_corr'];
@@ -87,14 +87,14 @@ for(const w of [320,360,420]){const p=await mk(w);
   const t=await p.evaluate(()=>({t:document.querySelector('#main').innerText,nx:document.querySelectorAll('#main [data-next],#main .s2lead,#main [data-s2]').length}));
   ok(t.t.includes('ตอนต่อไปกำลังเขียนอยู่')&&t.t.includes('คดีลานจันทน์')&&!t.nx,w+' ท้ายตอนล่าสุดของซีซั่น 2 '+t.t.slice(-400));
   await fits(p,'#main button',w+' ท้าย s11');await shot(p,'end_'+last+'_'+w);await p.ctx.close()}
-// ---------- 5. ทุกหน้าจอของเอนจินใน s11 ไม่มีคำของหอซีซั่น 1 ----------
-{const p=await mk();const INIT=()=>{window.__txt=[];const F=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(x,...a){if(this.canvas.width>=1000)window.__txt.push(x);return F.call(this,x,...a)}};
- await p.addInitScript(INIT);await boot(p,'s11');let seen=0;
+// ---------- 5. ทุกหน้าจอของเอนจินในทุกตอนของซีซั่น 2 ไม่มีคำของหอซีซั่น 1 ----------
+for(const EP of S2){const p=await mk();const INIT=()=>{window.__txt=[];const F=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(x,...a){if(this.canvas.width>=1000)window.__txt.push(x);return F.call(this,x,...a)}};
+ await p.addInitScript(INIT);await boot(p,EP);let seen=0;
  // ข้อความที่คดีเขียนเอง (เช่นใบเช่าล็อกเกอร์ในหลักฐาน) ตัดออกก่อนตรวจ เพราะตรวจเฉพาะคำของเอนจิน
  const own=await p.evaluate(BAN=>{const o=new Set();(function w(x){if(typeof x==='string'){if(BAN.some(k=>x.includes(k)))o.add(x.replace(/<[^>]+>/g,''))}else if(x&&typeof x==='object')Object.values(x).forEach(w)})(CASE);return [...o].sort((a,b)=>b.length-a.length)},BAN);
  const scan=async tag=>{seen++;let t=await p.evaluate(()=>document.body.innerText+'\n'+document.title+'\n'+[...document.querySelectorAll('[aria-label],[alt]')].map(e=>e.getAttribute('aria-label')||e.alt).join(' ')+'\n'+window.__txt.join('\n'));
    for(const x of own)t=t.split(x).join(' ');
-   const hit=BAN.filter(w=>t.includes(w));ok(!hit.length,'s11 '+tag+' มีคำ '+hit+' · '+(hit.length?t.slice(Math.max(0,t.indexOf(hit[0])-40),t.indexOf(hit[0])+40):''))};
+   const hit=BAN.filter(w=>t.includes(w));ok(!hit.length,EP+' '+tag+' มีคำ '+hit+' · '+(hit.length?t.slice(Math.max(0,t.indexOf(hit[0])-40),t.indexOf(hit[0])+40):''))};
  const force=async(o,tag,tab)=>{await p.evaluate(([o,tab])=>{document.querySelector('#sheet [data-a=close]')?.click();Object.assign(__game.S,o);__game.render();if(tab)document.querySelector('[data-tab='+tab+']')?.click()},[o,tab]);await scan(tag)};
  await scan('intro');await p.click('[data-a=start]');await scan('tutorial 0');
  for(let i=1;i<8&&await p.locator('[data-a=tutnext]').count();i++){await p.click('[data-a=tutnext]');await scan('tutorial '+i)}
@@ -108,13 +108,13 @@ for(const w of [320,360,420]){const p=await mk(w);
    await force({phase:'play',day:5,slot:0,node:null},'before '+sel,tab);
    if(await p.locator('#main '+sel).count()){await p.evaluate(s=>document.querySelector('#main '+s).click(),sel);await scan('sheet '+sel);await p.evaluate(()=>document.querySelector('#sheet [data-a=close],[data-a=tutskip]')?.click())}}
  for(const e of await p.evaluate(()=>Object.keys(CASE.ENDS))){await force({phase:'end',end:{id:e},day:7},'end '+e);await p.evaluate(()=>{window.__txt=[];return __game.shareCard()});await scan('share '+e);await p.evaluate(()=>{window.__txt=[]})}
- ok(seen>60,'ตรวจหน้าจอได้น้อยผิดปกติ '+seen);
+ ok(seen>60,EP+' ตรวจหน้าจอได้น้อยผิดปกติ '+seen);
 // ---------- 6. เหตุการณ์ของคดีเอง และ K.words ทับได้ ----------
  const ev=await p.evaluate(()=>({own:CASE.ownEvents,ids:__game.evIds(),mine:(CASE.events||[]).map(e=>'r_'+e.id),shared:(window.DORM_EVENTS||[]).map(e=>'r_'+e.id)}));
- ok(ev.own&&ev.ids.length>0&&ev.ids.every(x=>ev.mine.includes(x)),'ownEvents: มีแต่เหตุของคดี '+ev.ids.filter(x=>!ev.mine.includes(x)));
+ ok(ev.own&&ev.ids.length>0&&ev.ids.every(x=>ev.mine.includes(x)),EP+' ownEvents: มีแต่เหตุของคดี '+ev.ids.filter(x=>!ev.mine.includes(x)));
  ok(ev.shared.length>0,'events.js ยังโหลดตามปกติ');
  await p.evaluate(()=>{CASE.words={...CASE.words,soon:'คำทดสอบจากคดี'};const S=__game.S;S.phase='end';S.end={id:'best'};__game.render()});
- ok((await p.locator('#main').innerText()).includes('คำทดสอบจากคดี')===await p.evaluate(()=>!Object.keys(CASES).some(k=>/^s1[2-6]$/.test(k))),'K.words ทับคำตั้งต้น');
+ ok((await p.locator('#main').innerText()).includes('คำทดสอบจากคดี')===(EP===S2[S2.length-1]),EP+' K.words ทับคำตั้งต้น (ข้อความตอนต่อไปขึ้นเฉพาะตอนล่าสุด)');
  await p.ctx.close()}
 }
 ok(!errs.length,'page errors '+errs.slice(0,5).join(' | '));

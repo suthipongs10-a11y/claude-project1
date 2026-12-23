@@ -5,8 +5,8 @@
 // 4) ปุ่มในมินิเกมสูงอย่างน้อย 44px ไม่ล้นจอ 360 และ 420 · ?nomg=1 ข้ามเองโดยจ่ายราคาข้าม
 // 5) ของจริงในแฟ้มทุกชิ้นไม่ล้นจอ 360 · ไม่มีคำว่า ซีซั่น/ซีซัน บนหน้าจอหลัก
 // SHOTS=dir เก็บภาพมินิเกม (เริ่ม กลาง ชนะ พลาด) และของจริงในแฟ้มทุกแบบ ที่กว้าง 360x740 และ 420x800
-const {INPAGE,S11}=require('./lib');const {chromium}=require('playwright');const fs=require('fs');
-const EPS=(process.argv[2]||'s1,s2,s3,s4,s5'+S11).split(','),SHOTS=process.env.SHOTS||'';
+const {INPAGE,S2E}=require('./lib');const {chromium}=require('playwright');const fs=require('fs');
+const EPS=(process.argv[2]||'s1,s2,s3,s4,s5'+S2E).split(','),SHOTS=process.env.SHOTS||'';
 const KEY={s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'};
 (async()=>{const b=await chromium.launch();let bad=0,pass=0;const errs=[];
 const fail=m=>{bad++;console.log('FAIL',m)},ok=m=>{pass++;console.log('ok  ',m)};

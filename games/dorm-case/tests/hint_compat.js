@@ -4,13 +4,13 @@
 const OLD={
  "s1": {"v": 2, "day": 1, "slot": 3, "money": 1600, "trust": 52, "cond": 46, "heat": 0, "clues": ["safe", "cctv"], "talk": {"mint": 0, "ton": 0, "sri": 0, "keng": 0, "chom": 0, "wit": 0, "hong": 0, "phum": 0, "aoy": 0, "prae": 0}, "place": {"office": 1, "cctv": 1}, "flags": {}, "tab": "dorm", "phase": "node", "last": {"title": "ทำกับข้าวเลี้ยงผู้เช่า", "text": "คุณยืมครัวป้าศรีทำแกงหม้อใหญ่ ตั้งโต๊ะที่ลานหอ คนที่ไม่เคยคุยกันได้นั่งกินข้าวด้วยกัน และมีคนเริ่มเรียกชื่อคุณ", "delta": "เงิน -400 · ความไว้ใจ +8"}, "end": null, "node": "n1", "after": "sleep", "scene": "corr", "seen": 0}, "s2": {"v": 2, "day": 1, "slot": 3, "money": 2100, "trust": 58, "cond": 50, "heat": 0, "clues": ["phone", "drive"], "talk": {"kru": 0, "noon": 0, "boon": 0, "thana": 0, "tee": 0, "sri": 0, "chom": 0, "ton": 0, "phum": 0, "aoy": 0, "prae": 0}, "place": {"r303": 1, "rentbox": 1}, "flags": {}, "tab": "dorm", "phase": "node", "last": {"title": "ทำกับข้าวเลี้ยงผู้เช่า", "text": "คุณยืมครัวป้าศรีทำแกงหม้อใหญ่ ตั้งโต๊ะที่ลานหอ คนที่ไม่เคยคุยกันได้นั่งกินข้าวด้วยกัน และมีคนเริ่มเรียกชื่อคุณ", "delta": "เงิน -400 · ความไว้ใจ +8"}, "end": null, "node": "n1", "after": "sleep", "scene": "stair", "seen": 0}};
 // 3) เซฟจริงจากก่อนเพิ่มแบบฟอร์มสรุปคดี จับโกหก อำนาจเจ้าของหอ และความจำ (tests/old_saves.json ช่วงเล่น ฉากเหตุการณ์ คืนชี้ตัว) ต้องเล่นต่อจนจบได้
-const {INPAGE,S11}=require('./lib'),PRE=require('./old_saves.json');
+const {INPAGE,S2E}=require('./lib'),PRE=require('./old_saves.json');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0;const fail=m=>{bad++;console.log('FAIL',m)};
 // ?nomg=1: มินิเกมข้ามอัตโนมัติ (จ่ายราคาข้าม) ให้ผู้เล่นสุ่มไม่ค้างหน้ามินิเกม มินิเกมเองทดสอบใน tests/mini.js
 const URL='file://'+process.cwd()+'/index.html?nomg=1',G=+process.argv[2]||20;
 const q=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled).length,s);
-for(const id of (process.env.EPS||'s1,s2,s3,s5'+S11).split(',')){
+for(const id of (process.env.EPS||'s1,s2,s3,s5'+S2E).split(',')){
  // ---------- เซฟเก่า ----------
  for(const [name,save] of [...(OLD[id]?[['real',JSON.stringify(OLD[id])]]:[]),['bare',null]]){
   await p.goto(URL);

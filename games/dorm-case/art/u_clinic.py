@@ -66,7 +66,7 @@ def curtain(x,y0,y1,ph,seed,amp,half,at=None):
     e=endgrp(a0,(x,y1-L/2-.02 if at is None else at,0),90)
 def build(ph=0,day=False):
     a2=2*math.pi*ph
-    if day:scene(cam=(0,-5.4,2.3),look=(0,0,1.22),lens=30,sky=('#5b9ada','#dceaf0',1.0),exposure=-.12,seed=2)
+    if day:scene(cam=(0,-5.4,2.3),look=(0,0,1.22),lens=30,sky=('#5b9ada','#dceaf0',1.0),exposure=-.35,seed=2)
     else:scene(cam=(0,-5.4,2.3),look=(0,0,1.22),lens=30,sky=('#141e42','#3c4878',.8),exposure=.4,seed=2)
     r=random.Random(19)
     mint=mat('#a8d2c0','wall',var=.09,scale=1.4);mint2=mat('#6fa898','wall',var=.14,scale=2);wht=mat('#e4e8e4','wall',var=.08,scale=3);al=mat('#c8d0d4','metal',rough=.35,var=.15)
@@ -177,4 +177,4 @@ def build(ph=0,day=False):
         lamp(2.2,1.05,1.95,9,'#ffdcaa',(.6,.12),'AREA',look=(2.3,.1,0));lamp(-1.19,1.35,2.35,16,'#8aa0f0',(1.0,.8),'AREA',look=(-.7,-1.0,.2))
         lamp(-3.2,-2.4,2.8,32,'#7a90e0',1.8,'AREA',look=(-1,.4,.6));lamp(2.8,-2.6,2.9,26,'#8aa0e8',1.8,'AREA',look=(1,.4,.6))
 if __name__=='__main__':
-    run2('u_clinic',build,(64,32,520,250),[('exit',(3.45,1.4,2.54)),('mon',(2.95,1.15,1.83)),('lampbed',(2.2,1.37,2.0)),('win',(-1.19,1.5,2.3)),('iv',(1.64,.3,1.5)),('clock',(1.12,1.47,2.45))],thr=7,feather=6)
+    run2('u_clinic',build,(170,40,430,250),[('exit',(3.45,1.4,2.54)),('mon',(2.95,1.15,1.83)),('lampbed',(2.2,1.37,2.0)),('win',(-1.19,1.5,2.3)),('iv',(1.64,.3,1.5)),('clock',(1.12,1.47,2.45))],thr=7,feather=6)

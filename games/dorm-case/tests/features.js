@@ -1,7 +1,7 @@
 // node tests/features.js [โฟลเดอร์ภาพ]  ทดสอบฟีเจอร์ใหม่ทุกซีซัน
 // (a) ทบทวนกับป้า (b) จับโกหกทุกข้อ และทุกหลักฐานยังมีทางได้มาโดยไม่ต้องจับโกหก (c) อำนาจเจ้าของหอ
 // (d) ความจำข้ามรอบ (e) ความสำเร็จได้ครั้งเดียว (f) ภาพสรุปไปแชร์ 1080x1350 ไม่ว่างและไม่มีชื่อคนร้าย
-const {INPAGE,TRUE,BEST10,S11}=require('./lib');
+const {INPAGE,TRUE,BEST10,S2E}=require('./lib');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:1});await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0,good=0;const SP=process.argv[2];
 const ok=(c,m)=>{if(c)good++;else{bad++;console.log('FAIL',m)}};
@@ -11,7 +11,7 @@ const boot=async(id,keep)=>{await p.goto(URL);await p.evaluate(([id,keep])=>{if(
 // ตั้งสถานะในเกมโดยตรงแล้วให้วาดใหม่ผ่านการกดแท็บ
 const set=(o,tab)=>p.evaluate(([o,tab])=>{const S=__game.S;for(const k in o)S[k]=o[k];document.querySelector(`[data-tab=${tab||'dorm'}]`).click()},[o,tab]);
 const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__game.S)));
-for(const id of (process.env.EPS||'s1,s2,s3'+S11).split(',')){
+for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
  console.log('== '+id);
  // ---------- (a) ทบทวนกับป้า ----------
  await boot(id);
@@ -42,9 +42,11 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S11).split(',')){
   await prep();let st=await S();
   const lb=p.locator('[data-a=lie]');ok(await lb.count()===1,id+' lie button missing for '+L.id);if(!await lb.count())continue;
   const wrong=await p.evaluate(L=>__game.S.clues.find(c=>!L.clue.includes(c)),L);
+  // คำโกหกบางข้อหักล้างได้ด้วยของที่ตัวมันเองให้ (s12 tarnCount) ของชิ้นนั้นถูกดึงออกจากแฟ้มไว้ตรวจผลได้ จึงเลือกชิ้นที่ยังถืออยู่
+  const right=L.clue.find(c=>!L.got.includes(c))||L.clue[0];
   await lb.click();await p.click(`[data-a=lieopt][data-c=${wrong}]`);let s1=await S();
   ok(!s1.broke.includes(L.id)&&s1.talk[L.w]===L.i&&s1.slot===st.slot+1,id+' wrong clue broke '+L.id);
-  await prep();st=await S();await p.click('[data-a=lie]');await p.click(`[data-a=lieopt][data-c=${L.clue[0]}]`);s1=await S();
+  await prep();st=await S();await p.click('[data-a=lie]');await p.click(`[data-a=lieopt][data-c=${right}]`);s1=await S();
   ok(s1.broke.includes(L.id),id+' right clue did not break '+L.id);ok(L.got.every(c=>s1.clues.includes(c)),id+' lie '+L.id+' gave no clue');
   ok(s1.talk[L.w]>=(typeof L.next==='number'?L.next:L.i+1),id+' lie '+L.id+' did not advance');ok(s1.heat<=st.heat+6*L.got.length,id+' lie cost heat');
   await set({slot:0,phase:'play'},'file');ok(await p.locator('.clue.lie').count()===1,id+' broken lie not shown in file');
@@ -146,7 +148,7 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S11).split(',')){
  await boot(id);await p.evaluate(()=>localStorage.removeItem('dormcase_ach'));
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
  // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ได้มาจากแฟ้มอย่างเดียว
- const GOODF={s6:{mukTurn:1},s7:{pukTurn:1},s10:BEST10().flags}[id]||{},GOODS={s10:{cc:BEST10().cc},s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
+ const GOODF={s6:{mukTurn:1},s7:{pukTurn:1},s10:BEST10().flags,s12:{phuStay:1,bed:'nuan',beenClinic:1}}[id]||{},GOODS={s10:{cc:BEST10().cc},s12:{cc:{p:{mild:1,ohm:1,tarn:1,keng:1},miss:0,hush:0,sel:{}}},s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
  const win=async()=>{await boot(id,true);const ex=await p.evaluate(()=>({day:Math.min(6,(CASE.earlyDay||7)-1),...(CASE.chain?{chain:CASE.chain.acts.map(a=>a.id)}:{})}));await set({...ex,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},...JSON.parse(JSON.stringify(GOODS)),clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
    await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click();
    // ฉากเผชิญหน้าบางคดีมีหลายจังหวะ (s11): เลือกข้อแรกต่อจนถึงตอนจบ
