@@ -1,4 +1,4 @@
-// node tests/bot.js [games=200] [season=s1|s2|s3|s4|s5|s6|...|s14]  บอตสี่แบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
+// node tests/bot.js [games=200] [season=s1|s2|s3|s4|s5|s6|...|s15]  บอตสี่แบบเล่นซ้ำ ดูข้อผิดพลาด ทางตัน และการกระจายของตอนจบ
 // ความจำข้ามรอบสะสมระหว่างเกมเหมือนผู้เล่นจริง ตั้ง NOMEM=1 เพื่อล้างความจำทุกเกม
 // hint = แบบ smart ที่จ่ายแม่หมอเปิดไพ่วันเว้นวัน แล้วทำตามคำทำนายจนกว่าเป้าจะหมด
 // ปิดคดีด้วยแบบฟอร์มสรุปคดี: smart/naive/hint เลือกคำที่ถูกเมื่อหลักฐานเปิดให้เลือก random สุ่มทุกช่อง
@@ -11,18 +11,18 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const N=+process.argv[2]||200,season=process.argv[3]||'s1';
 // ผู้ร้ายจริงของแต่ละตอน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
-const TRUTH={s14:{boss:'darin',hand:'chet'},s13:{boss:'kwan',hand:'wat'},s12:{boss:'nawin',hand:'dan'},s11:{boss:'pun',hand:'pun'},s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'},s4:{boss:'wira',hand:'jo'},s5:{boss:'lamduan',hand:'moo'},s6:{boss:'pakin',hand:'tle'},s7:{boss:'oat',hand:'mai'},s8:{boss:'ochit',hand:'wira'},s9:{boss:'pim',hand:'por'},s10:{boss:'wira',hand:'lock'}}[season],TF=FORM[season];
+const TRUTH={s15:{boss:'kong',hand:'pran'},s14:{boss:'darin',hand:'chet'},s13:{boss:'kwan',hand:'wat'},s12:{boss:'nawin',hand:'dan'},s11:{boss:'pun',hand:'pun'},s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'},s4:{boss:'wira',hand:'jo'},s5:{boss:'lamduan',hand:'moo'},s6:{boss:'pakin',hand:'tle'},s7:{boss:'oat',hand:'mai'},s8:{boss:'ochit',hand:'wira'},s9:{boss:'pim',hand:'por'},s10:{boss:'wira',hand:'lock'}}[season],TF=FORM[season];
 await p.addInitScript(id=>{try{localStorage.setItem('dormcase_cur',id)}catch(e){}},season);
 await p.goto('file://'+process.cwd()+'/index.html'+(process.env.Q||''));
 if(await p.evaluate(()=>CASE.id)!==season)throw new Error('season not loaded: '+season);
 for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
  // CHUNK=จำนวนเกมต่อการโหลดหน้าหนึ่งครั้ง (ความจำข้ามรอบยังอยู่ใน localStorage) · s12 และ s13 ค่าเริ่มต้น 25 เพราะรันยาวในหน้าเดียวแล้วแท็บล่มจากหน่วยความจำ
- const CHUNK=+process.env.CHUNK||(season==='s14'?10:season==='s12'||season==='s13'?25:N),res=[];
+ const CHUNK=+process.env.CHUNK||(season==='s14'?10:season==='s15'?25:season==='s12'||season==='s13'?25:N),res=[];
  for(let done=0;done<N;done+=CHUNK){if(done)await p.reload();
  res.push(...await p.evaluate(({mode,N,TRUTH,TF,NOMEM,ARCP,NOFOCUS})=>{
   const modal=()=>!!document.querySelector('.talk'),R=a=>a[Math.random()*a.length|0],q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
   const key=name=>Object.keys(CASE.P).find(k=>CASE.P[k].name===name),lb2=b=>(b.querySelector('small')||{}).textContent||'';
-  const out=[],HASRE=Object.values(CASE.C).some(c=>c.re),S5=CASE.id==='s5'&&!!CASE.stocks,S6=CASE.id==='s6',S7=CASE.id==='s7',S8=CASE.id==='s8',S9=CASE.id==='s9',S10=CASE.id==='s10',S12=CASE.id==='s12',S13=CASE.id==='s13',S14=CASE.id==='s14';
+  const out=[],HASRE=Object.values(CASE.C).some(c=>c.re),S5=CASE.id==='s5'&&!!CASE.stocks,S6=CASE.id==='s6',S7=CASE.id==='s7',S8=CASE.id==='s8',S9=CASE.id==='s9',S10=CASE.id==='s10',S12=CASE.id==='s12',S13=CASE.id==='s13',S14=CASE.id==='s14',S15=CASE.id==='s15';
   // ตอนที่ 12: แผ่นคำสัญญาผ่านปุ่มจริง · smart/hint คิดแบบผู้เล่นที่อ่านแฟ้ม: เห็นบนแผ่นว่าใครรอใคร เดาท่อนจากว่าคนนั้นเกี่ยวกับเรื่องอะไร (เดาผิดได้)
   // เลือกหลักฐานจากกองที่ “ดูเกี่ยวกับท่อนนั้น” (มีของที่ใช้ไม่ได้ปนอยู่) เดาวิธีพูดจากนิสัยคน แล้วอ่านคำบอกเหตุเมื่อผิดเพื่อตัดทางเลือกในเกมนั้น ไม่อ่านเฉลยจาก case12
   // เหลือโอกาสผิดครั้งเดียวก่อนรุ่นเงียบจะลังเล (ถามแค่สามในสิบครั้ง) · random เปิดแผ่นแล้วกดปุ่มมั่ว · naive ไม่เปิด
@@ -93,6 +93,23 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     const three=lines.slice(0,3).map(l=>R(by[l]));
     if(!sb())return false;for(const c of (__game.S.cc.sel.three||[]))kx('fit',c);for(const c of three)kx('fit',c);if(!kx('name')){close();return false}close();
     if(!cc().name){const d=three.filter(c=>!FIT13[c]);if(d.length)know13[d[0]]=false;at13=__game.S.day+':'+__game.S.slot}return true};
+  // ตอนที่ 15: แผ่นไล่เวลาโพสต์ผ่านปุ่มจริง · คิดแบบผู้เล่นที่อ่านแฟ้ม: วางการ์ดเมื่อถือของที่เอ่ยถึงโพสต์นั้น
+  // ตีความพลาดได้ (smart น้อย hint มากกว่าหน่อย naive ครึ่งต่อครึ่งและเปิดไม่บ่อย) ขั้นมือใครก็เช่นกัน · random กดปุ่มมั่ว
+  let at15='',no15={};const REC15={lib:['live',['libPost']],pin:['live',['pinPost']],bug:['back',['shotMild','ledShot','firstCmt']],stair:['back',['shotMild','firstCmt','noNoti']],gone:['sched',['draftList']],mon:['sched',['draftList']],sold:['live',['loginPhone']]},
+    PG15=['gonePost','draftList','shotMild','ledShot','firstCmt','loginPhone','emStyle','libPost','pinPost','noNoti'];
+  const posts15=(S,mode)=>{const sb=()=>{document.querySelector('[data-tab=dorm]').click();const x=q('[data-a=sheet][data-s=posts]')[0];if(x)x.click();return !!x},close=()=>q('#sheet button[data-a=close]')[0]?.click(),
+      kx=(k,v)=>{const x=q(`#sheet [data-a=kx][data-k=${k}]`+(v?`[data-v="${v}"]`:''))[0];if(x){x.click();return true}return false};
+    const cc=()=>__game.S.cc||{put:{},miss:0};if(cc().done)return false;
+    if(mode==='random'){if(Math.random()>=.06||!sb())return false;const s0=__game.S.slot;for(let i=0;i<16;i++){const o=q('#sheet [data-a=kx]');if(!o.length||__game.S.slot!==s0)break;R(o).click()}close();return __game.S.slot!==s0}
+    const k=S.day+':'+S.slot;if(at15===k)return false;if(mode==='naive'&&Math.random()>=.2){at15=k;return false}
+    const has=c=>__game.S.clues.includes(c),err=mode==='smart'?.12:mode==='hint'?.18:.5;
+    for(const id in REC15){if(cc().put[id]||(id==='sold'&&S.day<3))continue;const [mode0,evs]=REC15[id],good=evs.filter(has);if(!good.length)continue;
+      let m=mode0,ev=R(good);if(Math.random()<err){const wm=['live','sched','back'].filter(x=>x!==mode0&&!no15[id+x]),we=PG15.filter(x=>has(x)&&!evs.includes(x)&&!no15[id+x]);if(wm.length&&(Math.random()<.6||!we.length))m=R(wm);else if(we.length)ev=R(we)}
+      if(!sb())return false;kx('post',id);kx('mode',m);kx('ev',ev);const s0=__game.S.slot;const sent=kx('put');close();if(!sent)continue;
+      if(!cc().put[id]){if(m!==mode0)no15[id+m]=1;else no15[id+ev]=1;at15=__game.S.day+':'+__game.S.slot;return __game.S.slot!==s0}return true}
+    if(Object.keys(cc().put).length===7){const right=['bug','stair','sold'],three=Math.random()<(mode==='smart'?.8:mode==='hint'?.75:.35)?right:Object.keys(REC15).sort(()=>Math.random()-.5).slice(0,3);
+      if(!sb())return false;for(const x of (cc().sel.h||[]))kx('hand',x);for(const x of three)kx('hand',x);const s0=__game.S.slot;kx('hands');close();at15=__game.S.day+':'+__game.S.slot;return !!cc().done||__game.S.slot!==s0}
+    at15=k;return false};
   // ตอนที่ 7: smart/hint จัดกระดานแผนผ่านปุ่มในแผ่นทุกช่วง เห็นเฉพาะจุดอ่อนที่รู้แล้ว (เหมือนผู้เล่น) random กดปุ่มบนกระดานแบบสุ่มบ้าง naive ไม่เปิดกระดาน
   let planAt='';
   const plan7=(S,mode)=>{const X=CASE.plan;if(!X.planEdit(S))return false;const sb=q('[data-a=sheet][data-s=plan]')[0];if(!sb)return false;
@@ -123,7 +140,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
   const PRE6={charm:'post',turn:'post',tidy:'shot203',complain:'callaunt',retract:'warnjam',scare:'warntle',letter:'modlog',pull:'muktea',fac:'shotfac',car:'shotcar'};
   for(let n=0;n<N;n++){
    if(NOMEM)localStorage.removeItem(CASE.save+'_mem');q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem(CASE.save);location.hash='';}
-   let predAt=0,desk9=0,deskD=0;no12={};at12='';know13={};no13={};at13='';no14={};at14=-1;let steps=0,chT={},use={chain:0,board:0,re:0,pm:0,arc:0,talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
+   let predAt=0,desk9=0,deskD=0;no12={};at12='';know13={};no13={};at13='';no14={};at14=-1;at15='';no15={};let steps=0,chT={},use={chain:0,board:0,re:0,pm:0,arc:0,talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
    // แบบฟอร์ม: smart รู้คำตอบ แต่เลือกได้เฉพาะคำที่หลักฐานเปิดไว้แล้ว
    const conclude=(boss,hand)=>{let f;const NB=(CASE.need&&CASE.need.boss)||4,NH=(CASE.need&&CASE.need.hand)||4;
      const KS=CASE.concl.keys||['doer','method','motive','boss'];
@@ -222,6 +239,9 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     // ตอนที่ 13: smart/hint อ่านป้ายบนปุ่ม ไม่เลือกทางที่บอกว่าคดีจบ ไม่มีคนเฝ้า หรือจบแบบดีที่สุดไม่ได้ · ฉากปิดตอบตามสรุปของตัวเอง
     if(S13&&S.phase==='node'&&(mode==='smart'||mode==='hint')){const c=q('[data-a=pick]'),safe=c.filter(b=>!/คดีจบ|รถจะออกก่อนสว่าง|ไม่มีใครเฝ้า|จบแบบดีที่สุดไม่ได้/.test(b.textContent));
       const pick=S.node==='f1'?(c.find(b=>b.dataset.i==='0')||c[0]):R(safe.length?safe:c);pick.click();use.node=(use.node||0)+1;continue}
+    // ตอนที่ 15: smart/hint อ่านป้ายบนปุ่ม ไม่เลือกทางที่บอกว่าคดีจบ หรือฝากแฟ้มกับคนที่จะเอาออกอากาศ · ฉากปิดไม่ถอยกลับ
+    if(S15&&S.phase==='node'&&(mode==='smart'||mode==='hint')){const c=q('[data-a=pick]'),safe=c.filter(b=>!/คดีจบ|จบคดีทันที|ออกอากาศ/.test(b.textContent));
+      const pick=S.node==='f1'?(c.find(b=>b.dataset.i==='0')||c[0]):R(safe.length?safe:c);pick.click();use.node=(use.node||0)+1;continue}
     if(S.phase==='node'){const c=q('[data-a=pick]');let pick=R(c);
       if(mode!=='random'){if(S.node==='f_'+TRUTH.boss){const need=/เถียงไม่ได้/.test(c[0].textContent)&&!['duenTest','ledger'].some(x=>S.clues.includes(x));pick=S.trust>=55&&!need?c[0]:c[c.length-1]}else if(S.node.startsWith('f_'))pick=c[0]}
       pick.click();continue}
@@ -310,6 +330,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
         if(sm&&!X.cust(S)&&S.money>=600&&Math.random()<.5&&X.KS.some(k=>!X.CT[k].wits.some(w=>X.willT(S,w)))&&sheet('ppl')){const sb=q('#sheet [data-a=kx][data-k=sorry]').find(b=>X.KS.some(k=>!X.CT[k].wits.some(w=>X.willT(S,w))&&X.CT[k].wits.includes(b.dataset.v)));if(sb){sb.click();use.fix++;continue}close()}}}
     if(S12&&mode!=='naive'&&S.phase==='play'&&S.slot<3&&pact12(S,mode)){use.board=(use.board||0)+1;continue}
     if(S13&&S.phase==='play'&&S.slot<3&&pact13(S,mode)){use.board=(use.board||0)+1;continue}
+    if(S15&&S.phase==='play'&&S.slot<3&&posts15(S,mode)){use.board=(use.board||0)+1;continue}
     // ตอนที่ 13: ปุ่มไปหาอุ้มไม่ใช้เวลา smart/hint กดเมื่อเห็น (ส่วนใหญ่)
     if(S13&&S.phase==='play'&&(mode==='smart'||mode==='hint')&&Math.random()<.5){const x=go('dorm','[data-a=act][data-id=tellAum]')[0];if(x){x.click();use.tell=(use.tell||0)+1;continue}}
     // ตอนที่ 14: แผ่นสองนาฬิกา แล้วการกระทำในคืน smart/hint ดูค่าบนจอ: เปลี่ยนผ้า นั่งรวมกัน แบ่งน้ำ พาเด็กออก สอดของใต้ม่าน เปิดม่านเมื่อครบ ยื่นก่อนแปดโมงบ้าง
@@ -389,7 +410,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     else if(c.dataset.a==='rest'){document.querySelector('[data-tab=dorm]').click();q(`[data-a=rest][data-k=${c.dataset.k}]`)[0]?.click()}
     else{document.querySelector('[data-tab=dorm]').click();const x=c.dataset.a==='ins'?q(`[data-a=ins][data-id=${c.dataset.id}]`)[0]:q(`[data-a=mg][data-k=${c.dataset.k}]`)[0];x.click();use[c.dataset.a==='ins'?'ins':c.dataset.k]++}
    }
-   S=__game.S;out.push({ccd:S14&&S.cc&&S.cc.done?1:0,cco:S14&&S.cc&&S.cc.off?1:0,boy:S14&&S.flags.boyOut?1:0,early:S14&&S.flags.open?1:0,idn:S13&&S.cc&&S.cc.name?1:0,struck:S13&&S.cc?Object.keys(S.cc.out||{}).length:0,miss:S13&&S.cc?S.cc.miss||0:0,hold:S.flags.hold||'-',told:S.flags.told||'-',cg:S9?CASE.cc.caughtN(S):0,log:use.log||0,rh:use.rh||0,pk:(S.stk&&S.stk.pk)||0,pre:use.pre||0,chl:(S.chain||[]).length,end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,hr:S.hr||0,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),fl:{...S.flags},rhr:S.flags.rescuedAt||null,sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length,r8:S8?JSON.stringify({ws:S.clues.includes('wiraSign'),ar:S.clues.includes('deedCopy'),pen:['wiraPen','p12pen','buyerCo'].filter(c=>S.clues.includes(c)).length,pd:CASE.tl.proofDeed(S),deal:CASE.tl.deal(S),sub:S.sub,f:Object.keys(S.flags).filter(k=>/kaew|aunt/.test(k))}):'',r7:S7?JSON.stringify({res:CASE.plan.R(S).res,team:CASE.plan.O(S).team,rec:CASE.plan.R(S).rec,oat:(S.stk||{}).oat||0,fake:CASE.plan.R(S).fake}):''});
+   S=__game.S;out.push({ccd15:S15&&S.cc&&S.cc.done?1:0,miss15:S15&&S.cc?S.cc.miss||0:0,put15:S15&&S.cc?Object.keys(S.cc.put||{}).length:0,kept:S.flags.kept||0,keep:S.flags.keep||'-',ccd:S14&&S.cc&&S.cc.done?1:0,cco:S14&&S.cc&&S.cc.off?1:0,boy:S14&&S.flags.boyOut?1:0,early:S14&&S.flags.open?1:0,idn:S13&&S.cc&&S.cc.name?1:0,struck:S13&&S.cc?Object.keys(S.cc.out||{}).length:0,miss:S13&&S.cc?S.cc.miss||0:0,hold:S.flags.hold||'-',told:S.flags.told||'-',cg:S9?CASE.cc.caughtN(S):0,log:use.log||0,rh:use.rh||0,pk:(S.stk&&S.stk.pk)||0,pre:use.pre||0,chl:(S.chain||[]).length,end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,hr:S.hr||0,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),fl:{...S.flags},rhr:S.flags.rescuedAt||null,sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length,r8:S8?JSON.stringify({ws:S.clues.includes('wiraSign'),ar:S.clues.includes('deedCopy'),pen:['wiraPen','p12pen','buyerCo'].filter(c=>S.clues.includes(c)).length,pd:CASE.tl.proofDeed(S),deal:CASE.tl.deal(S),sub:S.sub,f:Object.keys(S.flags).filter(k=>/kaew|aunt/.test(k))}):'',r7:S7?JSON.stringify({res:CASE.plan.R(S).res,team:CASE.plan.O(S).team,rec:CASE.plan.R(S).rec,oat:(S.stk||{}).oat||0,fake:CASE.plan.R(S).fake}):''});
   }
   return out},{mode,N:Math.min(CHUNK,N-done),TRUTH,TF,NOMEM:!!process.env.NOMEM,NOFOCUS:!!process.env.NOFOCUS,ARCP:process.env.ARCP!=null?+process.env.ARCP:.5}))}
  const avg=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(1);const ends={};res.forEach(r=>ends[r.end]=(ends[r.end]||0)+1);
@@ -399,6 +420,9 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
  if(process.env.CLUES){const f={};res.forEach(r=>r.cl.forEach(c=>f[c]=(f[c]||0)+1));console.log('  clue %',Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([c,v])=>c+':'+Math.round(v*100/res.length)).join(' '))}
  if(process.env.R9){const bc={},ks=global.__k9||(global.__k9=(()=>{global.window={CASES:{}};require('../case9.js');const C=window.CASES.s9.C;return Object.keys(C).filter(k=>C[k].boss||C[k].hand||(C[k].tags||[]).some(t=>t==='boss'||t==='hand'))})());for(const r of res)for(const c of r.cl)if(ks.includes(c))bc[c]=(bc[c]||0)+1;console.log('  r9 held/'+res.length,JSON.stringify(bc))}
  const CASE_C_BOSS='nuanCopy poa queueTicket lastEnv specialQueue oatSlip oatRecord envRecord docsPhoto'.split(' ');if(process.env.R8)res.slice(0,+process.env.R8).forEach(r=>console.log('  r8',r.end,r.boss,r.hand,r.r8));if(process.env.R7)res.slice(0,+process.env.R7).forEach(r=>console.log('  r7',r.end,r.boss,r.day,r.r7.slice(0,120),r.cl.filter(c=>CASE_C_BOSS.includes(c)).join(',')));
+  if(season==='s15'){const av=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(2);const pc=f=>+(res.filter(f).length*100/res.length).toFixed(1);const cn=k=>res.reduce((o,r)=>(o[r[k]]=(o[r[k]]||0)+1,o),{});
+  console.log('  s15 %',JSON.stringify(Object.fromEntries(Object.entries(ends).map(([k,v])=>[k,+(v*100/res.length).toFixed(1)]))));
+  console.log('  s15 games='+res.length,'stuck='+res.filter(r=>/^STUCK/.test(r.end)).length,'good%='+pc(r=>r.end==='best'||r.end==='found'),'lost+empty%='+pc(r=>r.end==='lost'||r.end==='empty'),'postsDone%='+pc(r=>r.ccd15),'put='+av('put15'),'miss='+av('miss15'),'kept='+av('kept'),'kept>=3%='+pc(r=>r.kept>=3),'keep='+JSON.stringify(cn('keep')),'clues='+av('n'),'boss='+av('boss'),'hand='+av('hand'),'boss>=6%='+pc(r=>r.boss>=6),'slots>=4%='+pc(r=>r.sub>=4),'bossHist='+JSON.stringify(cn('boss')),'subHist='+JSON.stringify(cn('sub')),'n4at5%='+pc(r=>r.boss>=5&&r.sub>=4),'hand>=4%='+pc(r=>r.hand>=4))}
   if(season==='s14'){const av=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(2);const pc=f=>+(res.filter(f).length*100/res.length).toFixed(1);
   console.log('  s14 %',JSON.stringify(Object.fromEntries(Object.entries(ends).map(([k,v])=>[k,+(v*100/res.length).toFixed(1)]))));
   console.log('  s14 games='+res.length,'stuck='+res.filter(r=>/^STUCK/.test(r.end)).length,'good%='+pc(r=>r.end==='best'||r.end==='found'),'alarm+empty%='+pc(r=>r.end==='alarm'||r.end==='empty'),'off%='+pc(r=>r.cco),'clocksDone%='+pc(r=>r.ccd),'boss6%='+pc(r=>r.boss>=6),'boyOut%='+pc(r=>r.boy),'opened%='+pc(r=>r.early),'clues='+av('n'))}
