@@ -85,7 +85,7 @@ def _(a):
 def _(a):
     B=body('m',.10,-.05,{'chin/chin-bones-incr':.3,'cheek/lr-cheek-bones-incr':.3,'eyes/lr-eye-scale-decr':.1,'mouth/mouth-lowerlip-volume-incr':.4,'head/head-oval':.3},a.ex({**smile(.28),**crook(.45),'eyebrows-right-up':.35,'eye-left-slit':.18,'eye-right-slit':.18}),('#b9866a','#9a4f48'),yaw=a.yaw+10,pitch=a.pitch-1,roll=-3,**a.k)
     P=hair(B,long(-.014,-.075,vol=.018,ln=.20,out=.55),'#1d1310',n=14500,nclump=380,clump=.6,curl=.003,frizz=.0022);tuck(B,P,1);tuck(B,P,-1);brows(B,'#1a110d',arch=.003,thick=.0058)
-    beard(B,'#1c120d',n=700,ln=.0024,rad=.0002);mustache(B,'#1c120d',n=260,ln=.0034,rad=.00022)
+    beard(B,'#1c120d',n=2300,ln=.0034,rad=.00024);mustache(B,'#1c120d',n=620,ln=.0048,rad=.00025)
     tee(B,'#20232b',r=.064,v=.046);bv=cardigan(B,'#7c4a5a',gap=.040,flare=.26,v=.07) or B.bv;B.bv=bv if hasattr(bv,'ray_cast') else B.bv;phones(B)
     B.cam=dict(dist=1.55,dz=-.030,rim='#ff7a68',warm='#ffc890');return 'u_radio',(.3,.4),1
 @ch5('pin')
