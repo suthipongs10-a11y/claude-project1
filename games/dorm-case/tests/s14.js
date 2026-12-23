@@ -76,7 +76,8 @@ r=await note({flags:{warm:1,vigil:'bua'}});ok(r.d.includes('อาการพ�
 r=await note({flags:{warm:1,vigil:'fang'}});ok(r.d.includes('อาการพี่ลิน −12'),'ผ้าห่มแต่ไม่ใช่ใบบัว −12');
 r=await note({flags:{vigil:'none'}});ok(r.d.includes('−18 (ไม่มีใครเฝ้า)'),'ไม่มีใครเฝ้า −18');
 r=await note({flags:{sit:1}});ok(r.d.includes('ความตื่นตระหนก +3'),'นั่งรวมกันแล้ว +3');
-r=await note({flags:{},heat:75});ok(r.card.includes('ติณมองปุ่มสัญญาณ')||r.card.includes('ติณเดินวน'),'ตื่นตระหนก ≥70 มีคำเตือนบนจอ');
+// เริ่มที่ 82: ฉากดึกและไลน์สุ่มลดได้ก่อนถึงจุดตรวจ ต้องยังเกิน 70 ทุกแบบ
+r=await note({flags:{},heat:82});ok(r.card.includes('ติณมองปุ่มสัญญาณ')||r.card.includes('ติณเดินวน'),'ตื่นตระหนก ≥70 มีคำเตือนบนจอ');
 r=await note({flags:{},cond:20});ok(r.card.includes('ใบบัวเรียก')||r.card.includes('หายใจตื้น'),'อาการ ≤20 มีคำเตือน');
 // ผลน้ำใจ
 r=await note({flags:{},arcR:{calm:'bua'}});ok(r.d.includes('ความตื่นตระหนก +5'),'calm: +5 แทน +7');

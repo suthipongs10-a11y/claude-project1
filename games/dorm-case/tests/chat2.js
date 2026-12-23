@@ -163,6 +163,8 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
    for(const [n,h] of [[0,0],[1,0],[1,40],[2,0],[4,0],[4,40],[5,0],[8,0]]){S.clues=hb.slice(0,n);S.heat=h;out.push(n+'/'+h+'='+__game.tier())}return out.join(' ')});
  if(id==='s15')ok(!/=\d/.test(tr),id+' ไม่มีระดับคนร้าย '+tr);else // s15 ไม่มีระดับ/tell (ดูหมายเหตุด้านบน)
  ok(tr==='0/0=0 1/0=0 1/40=1 2/0=1 4/0=1 4/40=2 5/0=2 8/0=2',id+' tier thresholds '+tr);
+ // จำลอง 120 คืนรวดในคำสั่งเดียว: พักการเขียนเซฟไว้ ไม่อย่างนั้นคิวเขียนของเบราว์เซอร์โตหลาย GB จนถูกระบบปิด
+ await p.evaluate(()=>{window.__si=Storage.prototype.setItem;Storage.prototype.setItem=()=>{}});
  const tl=await p.evaluate(()=>{const S=__game.S,C=CASE.C,Q=CASE.chat,ks=Object.keys(C),hb=ks.filter(k=>C[k].hand||C[k].boss),t=CASE.truth,res={bad:[],seen:{0:{},1:{},2:{}},decoy:0,tells:0};
    for(const [k,n] of [[0,0],[1,3],[2,6]])for(let i=0;i<40;i++){
      // s12 s13: บทตอบโต้สำคัญ (pri 2 ขึ้นไป หลายบรรทัด ขึ้นครั้งเดียวต่อเกม) กินโควตาข้อความของคืนจนหมดถ้าล้าง chatUsed ทุกรอบ จึงถือว่าอ่านไปแล้ว
@@ -178,6 +180,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  const rd=await p.evaluate(()=>{const S=__game.S,t=CASE.truth,Q=CASE.chat,C=CASE.C,hb=Object.keys(C).filter(k=>C[k].hand||C[k].boss);
    for(let i=0;i<60;i++){S.flags.dead=0;S.chatUsed=Q.lines.filter(x=>!(x.read&&x.tell)).map(x=>x.id);S.clues=hb.slice(0,6);Object.assign(S,{day:5,slot:3,phase:'dusk',node:null,heat:10,trust:50,money:3000});__game.render();document.querySelector('[data-a=dusk]').click();
      const r=document.querySelector('.msg.read');const t=r&&r.textContent;__chat('mediate');if(t)return t}return ''});
+ await p.evaluate(()=>{Storage.prototype.setItem=window.__si});
  ok(noTell||/อ่านแล้ว/.test(rd),id+' read-only line rendered '+rd);
  console.log(`ok  (C) ${id} ระดับ ${tr} · ข้อความตามระดับ ${JSON.stringify(tl.seen)} · ตัวหลอก ${tl.decoy}`);
 
@@ -230,11 +233,12 @@ for(const [W,H] of [[360,740],[420,800]]){const pg=await mk({viewport:{width:W,h
       const btm=s=>Math.max(...[...document.querySelectorAll(s)].map(b=>b.getBoundingClientRect().bottom));
       const qb=document.querySelectorAll('[data-a=qans]').length?btm('[data-a=qans]'):0;document.querySelector('[data-a=qans]:not([disabled])')?.click();const dm=[...document.querySelectorAll('[data-a=dmans]')];if(dm.length)dm[dm.length-1].click();
       const cd=btm('[data-a=chatdone]');document.querySelector('[data-a=chatdone]').click();
-      const pb=S.chat&&S.chat.pvOpen?btm('[data-a=pmans]'):0,wd=document.querySelector('.chat').getBoundingClientRect().width;
+      const pb=S.chat&&S.chat.pvOpen?btm('[data-a=pmans]'):0,c=document.querySelector('.chat'),wd=c?c.getBoundingClientRect().width:0; // คืนที่ไม่มีแชตส่วนตัว: ไปต่อเลย ไม่มีกล่องแชต
+      if(!c&&(S.phase==='chat'||!document.querySelector('#main button:not([disabled])')))throw new Error('chat screen missing d'+d+' '+S.phase);
       out.push({d,qb,cd,pb,wd,H:innerHeight});__chat('mediate')}
     return out});
   const over=fit.filter(x=>x.qb>x.H||x.cd>x.H||x.pb>x.H||x.wd>480);
-  ok(!over.length,id+' '+W+'x'+H+' answers on screen '+JSON.stringify(over));
+  ok(!over.length&&fit.some(x=>x.pb)&&fit.some(x=>x.wd),id+' '+W+'x'+H+' answers on screen '+JSON.stringify(over)+' pm '+fit.map(x=>x.pb?1:0).join(''));
   if(SP){await pg.evaluate(()=>{const S=__game.S;Object.assign(S,{day:3,slot:3,phase:'dusk',node:null,money:3000,trust:60,heat:48});S.chatUsed=[];__game.render();document.querySelector('[data-a=dusk]').click();document.querySelector('[data-a=qans]:not([disabled])')?.click();
       const dm=[...document.querySelectorAll('[data-a=dmans]')];if(dm.length)dm[dm.length-1].click();document.querySelector('[data-a=chatdone]').click()});await pg.waitForTimeout(150);await pg.screenshot({path:`${SP}/${id}_pm_${W}.png`})}
  }
