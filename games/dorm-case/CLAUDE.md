@@ -80,6 +80,7 @@ for d in img bg main; do (cd <โฟลเดอร์ชั่วคราว>/
 ทดสอบตอนแรก: `node tests/route_s11.js - safe|im|ride` `node tests/ends_s11.js` `node tests/s11.js` `node tests/season2.js` และชุดร่วมด้วย `EPS=s11` (features chat2 life hint_compat recap) `node tests/mini.js s11` `node tests/bot.js 150 s11`
 ตอนที่สอง: `node tests/route_s12.js` `node tests/ends_s12.js` `node tests/s12.js` ชุดร่วมด้วย `EPS=s12` `node tests/mini.js s12` `node tests/bot.js 150 s12`
 ตอนที่สาม: `node tests/route_s13.js` `node tests/ends_s13.js` `node tests/s13.js` ชุดร่วมด้วย `EPS=s13` `node tests/mini.js s13` `node tests/bot.js 150 s13`
+ตอนที่สี่ถึงหก: แบบเดียวกัน เปลี่ยนเลขเป็น s14 s15 s16 (`route_` `ends_` `sN.js` ชุดร่วมด้วย `EPS=` `mini.js` `bot.js`)
 
 ## งานขวางระหว่างตอน
 
