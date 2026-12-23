@@ -18,7 +18,7 @@ const begin=async p=>{await p.click('button.act');await p.waitForTimeout(400);fo
   for(const k of ids){const im=new Image();im.src='bg/'+k+'.png';await im.decode();const e=[];try{for(let t=0;t<1300;t+=7)for(const n of [true,false])ALIVE.scene(g,k,im,t,n)}catch(x){e.push(x.message)}
    for(const f of [k,k+'_d']){const z=new Image();z.src='bg/'+f+'.png';await z.decode().catch(()=>{})}
    const go=async(n,s)=>{for(let i=0;i<8;i++){drawScene(g,k,40+i,n,s);await new Promise(r=>setTimeout(r,5))}};await go(true,2);const a=px();drawScene(g,k,61,true,2);const a2=px();await go(false,0);const d=px();out[k]={e,move:a[0]!==a2[0],night:a[1],day:d[1]}}return out},withPic);
- for(const k of withPic){ok(!res[k].e.length,k+' วาดพลาด '+res[k].e);ok(res[k].move,k+' ไม่ขยับ');ok(res[k].day>=res[k].night*(/^u_(rare|nook|radio)$/.test(k)?.85:1)/* ห้องไม่มีหน้าต่าง กลางคืนมีแสงโคมเพิ่ม */,k+' กลางวันมืดกว่ากลางคืน '+res[k].day.toFixed(1)+'/'+res[k].night.toFixed(1))}
+ for(const k of withPic){ok(!res[k].e.length,k+' วาดพลาด '+res[k].e);ok(res[k].move,k+' ไม่ขยับ');ok(res[k].day>=res[k].night*(/^u_(rare|nook|radio|cerem)$/.test(k)?.85:1)/* ห้องไม่มีหน้าต่าง กลางคืนมีแสงโคมเพิ่ม */,k+' กลางวันมืดกว่ากลางคืน '+res[k].day.toFixed(1)+'/'+res[k].night.toFixed(1))}
  for(const k of ['ext','park','roof','market','lot','tank'])ok(res[k].day>res[k].night*1.5,k+' กลางวันต้องสว่างชัด '+res[k].day.toFixed(0)+'/'+res[k].night.toFixed(0));
  // แฟ้มลับ: ฉากครบ ภาพกับฉากสำรองวาดได้ รูปคนมีเปลือกตาในกรอบ และหน้าแรกไม่โหลดภาพของแฟ้ม
  const HS=['ward','desk','med','room7','stair','lobby','park','linen','doc'].map(x=>'h_'+x),HP=['tai','da','phop','piak','nid','chuen'];

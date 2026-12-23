@@ -31,7 +31,7 @@ const leak=async(id,where)=>{const t=await newText();const r=await p.evaluate(t=
 // เล่นต่อหนึ่งก้าวแบบตายตัว: ฉากเลือกข้อแรกที่กดได้ ค่ำเปิดไลน์ ตอบไลน์ นอน กลางวันวนตรวจสถานที่และคุยกับคน
 let rot=0;
 const step=async()=>{const ph=await p.evaluate(()=>__game.S.phase);
-  if(ph==='node'||ph==='dusk'||ph==='sleep'){const a=ph==='node'?'pick':ph;await p.evaluate(a=>{const l=[...document.querySelectorAll(`[data-a=${a}]`)].filter(b=>!b.disabled),b=a==='pick'&&CASE.id==='s14'&&__game.S.node==='n4'?l[1]:l[0];/* s14 n4 ข้อแรกคือเซ็นแล้วจบคดี */if(b)b.click()},a);return ph}
+  if(ph==='node'||ph==='dusk'||ph==='sleep'){const a=ph==='node'?'pick':ph;await p.evaluate(a=>{const l=[...document.querySelectorAll(`[data-a=${a}]`)].filter(b=>!b.disabled),b=l.find(b=>!/จบเกมทันที|จบคดีทันที/.test(b.textContent))||l[0];/* ไม่กดข้อที่ปุ่มบอกว่าจบทันที (เช่น s14 n4 เซ็น) */if(b)b.click()},a);return ph}
   if(ph==='chat'){await p.evaluate(()=>__chat('mediate'));return ph}
   if(ph==='mg'){await p.evaluate(()=>window.__mg&&__mg.solve&&__mg.solve());return ph}
   if(ph!=='play')return ph;

@@ -11,7 +11,7 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const N=+process.argv[2]||200,season=process.argv[3]||'s1';
 // ผู้ร้ายจริงของแต่ละตอน: บอต "smart" ชี้ boss เมื่อ boss>=4 ไม่งั้นชี้ hand เมื่อ hand>=4
-const TRUTH={s15:{boss:'kong',hand:'pran'},s14:{boss:'darin',hand:'chet'},s13:{boss:'kwan',hand:'wat'},s12:{boss:'nawin',hand:'dan'},s11:{boss:'pun',hand:'pun'},s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'},s4:{boss:'wira',hand:'jo'},s5:{boss:'lamduan',hand:'moo'},s6:{boss:'pakin',hand:'tle'},s7:{boss:'oat',hand:'mai'},s8:{boss:'ochit',hand:'wira'},s9:{boss:'pim',hand:'por'},s10:{boss:'wira',hand:'lock'}}[season],TF=FORM[season];
+const TRUTH={s16:{boss:'tham',hand:'prang'},s15:{boss:'kong',hand:'pran'},s14:{boss:'darin',hand:'chet'},s13:{boss:'kwan',hand:'wat'},s12:{boss:'nawin',hand:'dan'},s11:{boss:'pun',hand:'pun'},s1:{boss:'wit',hand:'chom'},s2:{boss:'kru',hand:'thana'},s3:{boss:'nat',hand:'fon'},s4:{boss:'wira',hand:'jo'},s5:{boss:'lamduan',hand:'moo'},s6:{boss:'pakin',hand:'tle'},s7:{boss:'oat',hand:'mai'},s8:{boss:'ochit',hand:'wira'},s9:{boss:'pim',hand:'por'},s10:{boss:'wira',hand:'lock'}}[season],TF=FORM[season];
 await p.addInitScript(id=>{try{localStorage.setItem('dormcase_cur',id)}catch(e){}},season);
 await p.goto('file://'+process.cwd()+'/index.html'+(process.env.Q||''));
 if(await p.evaluate(()=>CASE.id)!==season)throw new Error('season not loaded: '+season);
@@ -22,7 +22,20 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
  res.push(...await p.evaluate(({mode,N,TRUTH,TF,NOMEM,ARCP,NOFOCUS})=>{
   const modal=()=>!!document.querySelector('.talk'),R=a=>a[Math.random()*a.length|0],q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);
   const key=name=>Object.keys(CASE.P).find(k=>CASE.P[k].name===name),lb2=b=>(b.querySelector('small')||{}).textContent||'';
-  const out=[],HASRE=Object.values(CASE.C).some(c=>c.re),S5=CASE.id==='s5'&&!!CASE.stocks,S6=CASE.id==='s6',S7=CASE.id==='s7',S8=CASE.id==='s8',S9=CASE.id==='s9',S10=CASE.id==='s10',S12=CASE.id==='s12',S13=CASE.id==='s13',S14=CASE.id==='s14',S15=CASE.id==='s15';
+  // ตอนที่ 16: สมุดเวรผ่านปุ่มจริง · คิดแบบผู้เล่นที่อ่านแฟ้ม: ลงเล่มเมื่อถือของของเล่มนั้น เลือกประโยคพลาดได้ (smart น้อย hint มากกว่าหน่อย naive เกือบครึ่งและเปิดไม่บ่อย) เลือกชิ้นผิดก็ได้ · random กดปุ่มมั่ว
+  let at16='';const EV16={b1:'pf1',b2:'pf2',b3:'pf3',b4:'pf4',b5:'pf5',b6:'speechFull'},PAGE16=['pf1','pf2','pf3','pf4','pf5','speechFull','dose64','seatA1','bdayCard','list214'];
+  const book16=(S,mode)=>{const sb=()=>{document.querySelector('[data-tab=dorm]').click();const x=q('[data-a=sheet][data-s=early]')[0];if(x)x.click();return !!x},close=()=>q('#sheet button[data-a=close]')[0]?.click(),
+      kx=(k,v)=>{const x=q(`#sheet [data-a=kx][data-k=${k}]`+(v?`[data-v="${v}"]`:''))[0];if(x){x.click();return true}return false};
+    const cc=()=>__game.S.cc||{v:{}};if(cc().done||!S.clues.includes('books5'))return false;
+    if(mode==='random'){if(Math.random()>=.06||!sb())return false;const s0=__game.S.slot;for(let i=0;i<14;i++){const o=q('#sheet [data-a=kx]');if(!o.length||__game.S.slot!==s0)break;R(o).click()}close();return __game.S.slot!==s0}
+    const k=S.day+':'+S.slot;if(at16===k)return false;if(mode==='naive'&&Math.random()>=.2){at16=k;return false}
+    const has=c=>__game.S.clues.includes(c),err=mode==='smart'?.1:mode==='hint'?.15:.45;
+    for(const id in EV16){if(cc().v[id]||!has(EV16[id])||(id==='b6'&&!has('thamPages')))continue;
+      const q0=Math.random()<err?R(['y','z']):'x',ev=Math.random()<err/3?R(PAGE16.filter(x=>has(x))):EV16[id];
+      if(!sb())return false;kx('book',id);kx('q',q0);kx('ev',ev);const s0=__game.S.slot;const sent=kx('put');close();if(!sent)continue;
+      if(!cc().v[id]){at16=__game.S.day+':'+__game.S.slot;return __game.S.slot!==s0}return true}
+    at16=k;return false};
+  const out=[],HASRE=Object.values(CASE.C).some(c=>c.re),S5=CASE.id==='s5'&&!!CASE.stocks,S6=CASE.id==='s6',S7=CASE.id==='s7',S8=CASE.id==='s8',S9=CASE.id==='s9',S10=CASE.id==='s10',S12=CASE.id==='s12',S13=CASE.id==='s13',S14=CASE.id==='s14',S15=CASE.id==='s15',S16=CASE.id==='s16';
   // ตอนที่ 12: แผ่นคำสัญญาผ่านปุ่มจริง · smart/hint คิดแบบผู้เล่นที่อ่านแฟ้ม: เห็นบนแผ่นว่าใครรอใคร เดาท่อนจากว่าคนนั้นเกี่ยวกับเรื่องอะไร (เดาผิดได้)
   // เลือกหลักฐานจากกองที่ “ดูเกี่ยวกับท่อนนั้น” (มีของที่ใช้ไม่ได้ปนอยู่) เดาวิธีพูดจากนิสัยคน แล้วอ่านคำบอกเหตุเมื่อผิดเพื่อตัดทางเลือกในเกมนั้น ไม่อ่านเฉลยจาก case12
   // เหลือโอกาสผิดครั้งเดียวก่อนรุ่นเงียบจะลังเล (ถามแค่สามในสิบครั้ง) · random เปิดแผ่นแล้วกดปุ่มมั่ว · naive ไม่เปิด
@@ -140,7 +153,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
   const PRE6={charm:'post',turn:'post',tidy:'shot203',complain:'callaunt',retract:'warnjam',scare:'warntle',letter:'modlog',pull:'muktea',fac:'shotfac',car:'shotcar'};
   for(let n=0;n<N;n++){
    if(NOMEM)localStorage.removeItem(CASE.save+'_mem');q('[data-a=restart]')[0]?.click();let S=__game.S;if(S.phase!=='intro'){localStorage.removeItem(CASE.save);location.hash='';}
-   let predAt=0,desk9=0,deskD=0;no12={};at12='';know13={};no13={};at13='';no14={};at14=-1;at15='';no15={};let steps=0,chT={},use={chain:0,board:0,re:0,pm:0,arc:0,talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
+   let predAt=0,desk9=0,deskD=0;no12={};at12='';know13={};no13={};at13='';no14={};at14=-1;at15='';no15={};at16='';let steps=0,chT={},use={chain:0,board:0,re:0,pm:0,arc:0,talk:0,ins:0,fix:0,rent:0,low:0,meal:0,hint:0,lie:0,broke:0,memo:0,snoop:0,threat:0,cam:0},minT=100,maxH=0;
    // แบบฟอร์ม: smart รู้คำตอบ แต่เลือกได้เฉพาะคำที่หลักฐานเปิดไว้แล้ว
    const conclude=(boss,hand)=>{let f;const NB=(CASE.need&&CASE.need.boss)||4,NH=(CASE.need&&CASE.need.hand)||4;
      const KS=CASE.concl.keys||['doer','method','motive','boss'];
@@ -242,6 +255,10 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     // ตอนที่ 15: smart/hint อ่านป้ายบนปุ่ม ไม่เลือกทางที่บอกว่าคดีจบ หรือฝากแฟ้มกับคนที่จะเอาออกอากาศ · ฉากปิดไม่ถอยกลับ
     if(S15&&S.phase==='node'&&(mode==='smart'||mode==='hint')){const c=q('[data-a=pick]'),safe=c.filter(b=>!/คดีจบ|จบคดีทันที|ออกอากาศ/.test(b.textContent));
       const pick=S.node==='f1'?(c.find(b=>b.dataset.i==='0')||c[0]):R(safe.length?safe:c);pick.click();use.node=(use.node||0)+1;continue}
+    // ตอนที่ 16: smart/hint อ่านป้ายบนปุ่ม ไม่เลือกทางที่บอกว่าจบเกมหรือมีคนอื่นหยิบแฟ้มได้ บนเวทีถามเรื่องยาถ้าปุ่มเปิด แล้วขอให้คนลุก · naive ระวังแบบนั้นราวแปดในสิบ
+    if(S16&&S.phase==='node'&&mode!=='random'){const c=q('[data-a=pick]'),safe=c.filter(b=>!/จบเกมทันที|มีคนอื่นหยิบแฟ้ม|จะไม่มีใครลุก/.test(b.textContent));let pick=R(c);
+      if(mode!=='naive'){pick=S.node==='f3'?(c.find(b=>b.dataset.i==='2')||c[0]):S.node==='f4'?c[0]:R(safe.length?safe:c)}else if(Math.random()<.8)pick=R(safe.length?safe:c);
+      pick.click();use.node=(use.node||0)+1;continue}
     if(S.phase==='node'){const c=q('[data-a=pick]');let pick=R(c);
       if(mode!=='random'){if(S.node==='f_'+TRUTH.boss){const need=/เถียงไม่ได้/.test(c[0].textContent)&&!['duenTest','ledger'].some(x=>S.clues.includes(x));pick=S.trust>=55&&!need?c[0]:c[c.length-1]}else if(S.node.startsWith('f_'))pick=c[0]}
       pick.click();continue}
@@ -331,6 +348,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     if(S12&&mode!=='naive'&&S.phase==='play'&&S.slot<3&&pact12(S,mode)){use.board=(use.board||0)+1;continue}
     if(S13&&S.phase==='play'&&S.slot<3&&pact13(S,mode)){use.board=(use.board||0)+1;continue}
     if(S15&&S.phase==='play'&&S.slot<3&&posts15(S,mode)){use.board=(use.board||0)+1;continue}
+    if(S16&&S.phase==='play'&&S.slot<3&&book16(S,mode)){use.board=(use.board||0)+1;continue}
     // ตอนที่ 13: ปุ่มไปหาอุ้มไม่ใช้เวลา smart/hint กดเมื่อเห็น (ส่วนใหญ่)
     if(S13&&S.phase==='play'&&(mode==='smart'||mode==='hint')&&Math.random()<.5){const x=go('dorm','[data-a=act][data-id=tellAum]')[0];if(x){x.click();use.tell=(use.tell||0)+1;continue}}
     // ตอนที่ 14: แผ่นสองนาฬิกา แล้วการกระทำในคืน smart/hint ดูค่าบนจอ: เปลี่ยนผ้า นั่งรวมกัน แบ่งน้ำ พาเด็กออก สอดของใต้ม่าน เปิดม่านเมื่อครบ ยื่นก่อนแปดโมงบ้าง
@@ -410,7 +428,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     else if(c.dataset.a==='rest'){document.querySelector('[data-tab=dorm]').click();q(`[data-a=rest][data-k=${c.dataset.k}]`)[0]?.click()}
     else{document.querySelector('[data-tab=dorm]').click();const x=c.dataset.a==='ins'?q(`[data-a=ins][data-id=${c.dataset.id}]`)[0]:q(`[data-a=mg][data-k=${c.dataset.k}]`)[0];x.click();use[c.dataset.a==='ins'?'ins':c.dataset.k]++}
    }
-   S=__game.S;out.push({ccd15:S15&&S.cc&&S.cc.done?1:0,miss15:S15&&S.cc?S.cc.miss||0:0,put15:S15&&S.cc?Object.keys(S.cc.put||{}).length:0,kept:S.flags.kept||0,keep:S.flags.keep||'-',ccd:S14&&S.cc&&S.cc.done?1:0,cco:S14&&S.cc&&S.cc.off?1:0,boy:S14&&S.flags.boyOut?1:0,early:S14&&S.flags.open?1:0,idn:S13&&S.cc&&S.cc.name?1:0,struck:S13&&S.cc?Object.keys(S.cc.out||{}).length:0,miss:S13&&S.cc?S.cc.miss||0:0,hold:S.flags.hold||'-',told:S.flags.told||'-',cg:S9?CASE.cc.caughtN(S):0,log:use.log||0,rh:use.rh||0,pk:(S.stk&&S.stk.pk)||0,pre:use.pre||0,chl:(S.chain||[]).length,end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,hr:S.hr||0,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),fl:{...S.flags},rhr:S.flags.rescuedAt||null,sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length,r8:S8?JSON.stringify({ws:S.clues.includes('wiraSign'),ar:S.clues.includes('deedCopy'),pen:['wiraPen','p12pen','buyerCo'].filter(c=>S.clues.includes(c)).length,pd:CASE.tl.proofDeed(S),deal:CASE.tl.deal(S),sub:S.sub,f:Object.keys(S.flags).filter(k=>/kaew|aunt/.test(k))}):'',r7:S7?JSON.stringify({res:CASE.plan.R(S).res,team:CASE.plan.O(S).team,rec:CASE.plan.R(S).rec,oat:(S.stk||{}).oat||0,fake:CASE.plan.R(S).fake}):''});
+   S=__game.S;out.push({bk16:S16&&S.cc?Object.keys(S.cc.v||{}).length:0,trust16:S16&&S.flags.trust?1:0,up16:S16?['prang','win','nine','tonkla','aum','lin','nim'].filter(w=>S.flags['up_'+w]).length:0,ccd15:S15&&S.cc&&S.cc.done?1:0,miss15:S15&&S.cc?S.cc.miss||0:0,put15:S15&&S.cc?Object.keys(S.cc.put||{}).length:0,kept:S.flags.kept||0,keep:S.flags.keep||'-',ccd:S14&&S.cc&&S.cc.done?1:0,cco:S14&&S.cc&&S.cc.off?1:0,boy:S14&&S.flags.boyOut?1:0,early:S14&&S.flags.open?1:0,idn:S13&&S.cc&&S.cc.name?1:0,struck:S13&&S.cc?Object.keys(S.cc.out||{}).length:0,miss:S13&&S.cc?S.cc.miss||0:0,hold:S.flags.hold||'-',told:S.flags.told||'-',cg:S9?CASE.cc.caughtN(S):0,log:use.log||0,rh:use.rh||0,pk:(S.stk&&S.stk.pk)||0,pre:use.pre||0,chl:(S.chain||[]).length,end:S.end?S.end.id:'STUCK:'+S.phase+':'+S.node,day:S.day,hr:S.hr||0,money:S.money,trust:S.trust,cond:S.cond,heat:S.heat,n:S.clues.length,boss:CASE.cnt(S,'boss'),hand:CASE.cnt(S,'hand'),minT,maxH,...use,cl:S.clues.slice(),fl:{...S.flags},rhr:S.flags.rescuedAt||null,sub:S.sub?S.sub.n:-1,arcs:Object.keys(CASE.arcs||{}).filter(w=>(S.arc[w]||{}).b>=CASE.arcs[w].beats.length).length,ev:(S.evUsed||[]).length,chat:(S.chatLog||[]).length,pm:(S.pmLog||[]).length,r8:S8?JSON.stringify({ws:S.clues.includes('wiraSign'),ar:S.clues.includes('deedCopy'),pen:['wiraPen','p12pen','buyerCo'].filter(c=>S.clues.includes(c)).length,pd:CASE.tl.proofDeed(S),deal:CASE.tl.deal(S),sub:S.sub,f:Object.keys(S.flags).filter(k=>/kaew|aunt/.test(k))}):'',r7:S7?JSON.stringify({res:CASE.plan.R(S).res,team:CASE.plan.O(S).team,rec:CASE.plan.R(S).rec,oat:(S.stk||{}).oat||0,fake:CASE.plan.R(S).fake}):''});
   }
   return out},{mode,N:Math.min(CHUNK,N-done),TRUTH,TF,NOMEM:!!process.env.NOMEM,NOFOCUS:!!process.env.NOFOCUS,ARCP:process.env.ARCP!=null?+process.env.ARCP:.5}))}
  const avg=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(1);const ends={};res.forEach(r=>ends[r.end]=(ends[r.end]||0)+1);
@@ -420,9 +438,12 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
  if(process.env.CLUES){const f={};res.forEach(r=>r.cl.forEach(c=>f[c]=(f[c]||0)+1));console.log('  clue %',Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([c,v])=>c+':'+Math.round(v*100/res.length)).join(' '))}
  if(process.env.R9){const bc={},ks=global.__k9||(global.__k9=(()=>{global.window={CASES:{}};require('../case9.js');const C=window.CASES.s9.C;return Object.keys(C).filter(k=>C[k].boss||C[k].hand||(C[k].tags||[]).some(t=>t==='boss'||t==='hand'))})());for(const r of res)for(const c of r.cl)if(ks.includes(c))bc[c]=(bc[c]||0)+1;console.log('  r9 held/'+res.length,JSON.stringify(bc))}
  const CASE_C_BOSS='nuanCopy poa queueTicket lastEnv specialQueue oatSlip oatRecord envRecord docsPhoto'.split(' ');if(process.env.R8)res.slice(0,+process.env.R8).forEach(r=>console.log('  r8',r.end,r.boss,r.hand,r.r8));if(process.env.R7)res.slice(0,+process.env.R7).forEach(r=>console.log('  r7',r.end,r.boss,r.day,r.r7.slice(0,120),r.cl.filter(c=>CASE_C_BOSS.includes(c)).join(',')));
+  if(season==='s16'){const av=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(2);const pc=f=>+(res.filter(f).length*100/res.length).toFixed(1);
+  console.log('  s16 %',JSON.stringify(Object.fromEntries(Object.entries(ends).map(([k,v])=>[k,+(v*100/res.length).toFixed(1)]))));
+  console.log('  s16 games='+res.length,'stuck='+res.filter(r=>/^STUCK/.test(r.end)).length,'good%='+pc(r=>r.end==='best'||r.end==='found'),'best%='+pc(r=>r.end==='best'),'lost+empty%='+pc(r=>r.end==='lost'||r.end==='empty'),'books6%='+pc(r=>r.bk16>=6),'books='+av('bk16'),'trust%='+pc(r=>r.trust16),'up>=4%='+pc(r=>r.up16>=4),'up='+av('up16'),'clues='+av('n'),'boss>=4%='+pc(r=>r.boss>=4),'hand>=4%='+pc(r=>r.hand>=4))}
   if(season==='s15'){const av=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(2);const pc=f=>+(res.filter(f).length*100/res.length).toFixed(1);const cn=k=>res.reduce((o,r)=>(o[r[k]]=(o[r[k]]||0)+1,o),{});
   console.log('  s15 %',JSON.stringify(Object.fromEntries(Object.entries(ends).map(([k,v])=>[k,+(v*100/res.length).toFixed(1)]))));
-  console.log('  s15 games='+res.length,'stuck='+res.filter(r=>/^STUCK/.test(r.end)).length,'good%='+pc(r=>r.end==='best'||r.end==='found'),'lost+empty%='+pc(r=>r.end==='lost'||r.end==='empty'),'postsDone%='+pc(r=>r.ccd15),'put='+av('put15'),'miss='+av('miss15'),'kept='+av('kept'),'kept>=3%='+pc(r=>r.kept>=3),'keep='+JSON.stringify(cn('keep')),'clues='+av('n'),'boss='+av('boss'),'hand='+av('hand'),'boss>=6%='+pc(r=>r.boss>=6),'slots>=4%='+pc(r=>r.sub>=4),'bossHist='+JSON.stringify(cn('boss')),'subHist='+JSON.stringify(cn('sub')),'n4at5%='+pc(r=>r.boss>=5&&r.sub>=4),'hand>=4%='+pc(r=>r.hand>=4))}
+  console.log('  s15 games='+res.length,'stuck='+res.filter(r=>/^STUCK/.test(r.end)).length,'good%='+pc(r=>r.end==='best'||r.end==='found'),'lost+empty%='+pc(r=>r.end==='lost'||r.end==='empty'),'postsDone%='+pc(r=>r.ccd15),'put='+av('put15'),'miss='+av('miss15'),'kept='+av('kept'),'kept>=3%='+pc(r=>r.kept>=3),'keep='+JSON.stringify(cn('keep')),'clues='+av('n'),'boss='+av('boss'),'hand='+av('hand'),'boss>=6%='+pc(r=>r.boss>=6),'hand>=4%='+pc(r=>r.hand>=4))}
   if(season==='s14'){const av=k=>(res.reduce((a,r)=>a+r[k],0)/res.length).toFixed(2);const pc=f=>+(res.filter(f).length*100/res.length).toFixed(1);
   console.log('  s14 %',JSON.stringify(Object.fromEntries(Object.entries(ends).map(([k,v])=>[k,+(v*100/res.length).toFixed(1)]))));
   console.log('  s14 games='+res.length,'stuck='+res.filter(r=>/^STUCK/.test(r.end)).length,'good%='+pc(r=>r.end==='best'||r.end==='found'),'alarm+empty%='+pc(r=>r.end==='alarm'||r.end==='empty'),'off%='+pc(r=>r.cco),'clocksDone%='+pc(r=>r.ccd),'boss6%='+pc(r=>r.boss>=6),'boyOut%='+pc(r=>r.boy),'opened%='+pc(r=>r.early),'clues='+av('n'))}
