@@ -1146,7 +1146,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
 const g=$('cv').getContext('2d');g.setTransform(2,0,0,2,0,0);let tick=0;
 function paint(){if(window.SF&&SF.on){const s=SF.scene();window.drawScene(g,s.id,tick,s.night,2);return}if(!S||!K)return;window.drawScene(g,book||menu||welcome||back||S.phase==='intro'||S.phase==='end'?HOME():S.scene,tick,isNight(),S.slot)}
 window.onScene=()=>paint();// ภาพฉากโหลดเสร็จ
-if(!CALM)setInterval(()=>{if(document.hidden||!$('cv').offsetParent)return;tick++;paint()},110);
+// ฉากละเอียด (canvas.hi) วาดถี่เท่าตัวด้วยจังหวะครึ่งก้าว ฉากเดิมยังจังหวะละ 110 ms
+let halfT=0;if(!CALM)setInterval(()=>{if(document.hidden||!$('cv').offsetParent)return;halfT^=1;if($('cv').classList.contains('hi'))tick+=.5;else{if(halfT)return;tick=Math.floor(tick)+1}paint()},55);
 // เซฟเก่าอาจไม่มีตัวละคร หลักฐาน หรือช่องข้อมูลใหม่: เติมค่าเริ่มต้นและตัดหลักฐานที่ไม่รู้จักทิ้ง
 function revive(s){const f=fresh(),o=Object.assign(f,s);o.talk={...f.talk,...(s.talk||{})};o.flags={...(s.flags||{})};o.place={...(s.place||{})};
   o.concl={...fresh().concl,...(s.concl||{})};const pw=s.pw||{};o.pw={...fresh().pw,...pw,threat:{...(pw.threat||{})}};o.used={...fresh().used,...(s.used||{})};
