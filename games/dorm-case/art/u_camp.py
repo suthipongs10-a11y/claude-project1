@@ -59,6 +59,15 @@ def ridge(x,y,w,l,h,c,rz=0,lit=0,ph=0,seed=0):
         for q in(-1,1):tube([(q*w*.23,yy*.6,h*.54),(q*w*.82,yy*.95,0)],.006,mat('#b8b8a8','fabric',var=0));box(q*w*.82,yy*.95,0,.035,.035,.08,po,0)
     tube([(0,-l/2,h+.005),(0,0,h*.955),(0,l/2,h+.005)],.018,dk)
     endgrp(a0,(x,y,H_(x,y)),rz)
+# กล่องจำนวนมาก (ไฟเมืองไกล ดาว) รวมเป็นรูปทรงเดียวต่อสี สร้างเร็วกว่าเรียก box ทีละกล่องมาก
+_bk={}
+def bk(x,y,z,w,d,h,m):
+    V,F=_bk.setdefault(m,([],[]));i=len(V)
+    V+=[(x+a*w/2,y+b*d/2,z+c*h) for a in(-1,1) for b in(-1,1) for c in(0,1)]
+    F+=[tuple(i+q for q in f) for f in((0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(1,5,7,3),(0,2,6,4))]
+def bk_done():
+    for m,(V,F) in _bk.items():mesh(V,F,m)
+    _bk.clear()
 def build(ph=0,day=False):
     a2=2*math.pi*ph
     if day:scene(cam=CAM,look=LOOK,lens=30,sky=('#5a98d6','#d6e8ee',.9),exposure=-.05,seed=4)
@@ -177,7 +186,7 @@ def build(ph=0,day=False):
     if day:
         for i in range(520):
             x=r.gauss(-2,16);y=r.uniform(62,112);z=-27+(y-62)*.16
-            box(x,y,z,r.uniform(.6,2),1,r.uniform(.5,1.9),mat(r.choice(['#e8e4da','#c8d0d8','#d8b8a0','#a8b8c8','#b86a50']),'wall',var=0,emit=.12),0)
+            bk(x,y,z,r.uniform(.6,2),1,r.uniform(.5,1.9),mat(r.choice(['#e8e4da','#c8d0d8','#d8b8a0','#a8b8c8','#b86a50']),'wall',var=0,emit=.12))
         for i in range(260):
             x=r.gauss(-2,20);y=r.uniform(55,118);inst(B[i%3],x,y,-27+(y-55)*.16,r.uniform(1,2.4),r.uniform(0,6))
     else:
@@ -185,7 +194,8 @@ def build(ph=0,day=False):
         for i in range(2200):
             y=r.uniform(56,116);x=r.gauss(-2,9 if i%3 else 22);z=-27+(y-58)*.17+r.uniform(0,.8);c,e=r.choice(cols)
             if i%5==0:x=-2+(y-85)*.55+r.gauss(0,.6)
-            box(x,y,z,.24,.2,.24 if i%11 else .55,mat(c,'emit',emit=e),0)
+            bk(x,y,z,.24,.2,.24 if i%11 else .55,mat(c,'emit',emit=e))
+    bk_done()
     # สายหลอดไฟระหว่างต้นไม้
     tr=mat('#4a3426','wood',var=.4)
     posts=[(-5.0,2.0,3.05),(-.9,5.0,2.85),(4.0,2.4,3.0)]
@@ -203,7 +213,10 @@ def build(ph=0,day=False):
     if day:
         lamp(8,-9,11,3.8,'#fff0d4',0,'SUN',look=(1,1,0));lamp(-5,-5,4,60,'#cfe2ff',4,'AREA',look=(0,2,0))
     else:
-        stars(230,200,5,75,150,seed=8)
+        rs=random.Random(8)
+        for i in range(230):
+            q=rs.uniform(.06,.14);bk(rs.uniform(-150,150),200,rs.uniform(5,75),q,q,q,mat('#dfe8ff','emit',emit=rs.choice((2,4,7))))
+        bk_done()
         lamp(-10,4,9,1.5,'#8aa8f0',0,'SUN',look=(-4,7,2))
         lamp(-5,-6,5,110,'#6a80d8',4,'AREA',look=(0,2,0));lamp(1,8.6,3.5,240,'#7a94e8',3,'AREA',look=(0,3,0));lamp(7,0,4,60,'#8090e0',2,'AREA',look=(3,3,0))
         ball(-38,190,46,2.6,mat('#e8efff','emit',emit=2.6))
