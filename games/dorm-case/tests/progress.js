@@ -31,7 +31,7 @@ const leak=async(id,where)=>{const t=await newText();const r=await p.evaluate(t=
 // เล่นต่อหนึ่งก้าวแบบตายตัว: ฉากเลือกข้อแรกที่กดได้ ค่ำเปิดไลน์ ตอบไลน์ นอน กลางวันวนตรวจสถานที่และคุยกับคน
 let rot=0;
 const step=async()=>{const ph=await p.evaluate(()=>__game.S.phase);
-  if(ph==='node'||ph==='dusk'||ph==='sleep'){const a=ph==='node'?'pick':ph;await p.evaluate(a=>{const b=[...document.querySelectorAll(`[data-a=${a}]`)].find(b=>!b.disabled);if(b)b.click()},a);return ph}
+  if(ph==='node'||ph==='dusk'||ph==='sleep'){const a=ph==='node'?'pick':ph;await p.evaluate(a=>{const l=[...document.querySelectorAll(`[data-a=${a}]`)].filter(b=>!b.disabled),b=a==='pick'&&CASE.id==='s14'&&__game.S.node==='n4'?l[1]:l[0];/* s14 n4 ข้อแรกคือเซ็นแล้วจบคดี */if(b)b.click()},a);return ph}
   if(ph==='chat'){await p.evaluate(()=>__chat('mediate'));return ph}
   if(ph==='mg'){await p.evaluate(()=>window.__mg&&__mg.solve&&__mg.solve());return ph}
   if(ph!=='play')return ph;
@@ -61,11 +61,11 @@ for(const id of ['s1','s2','s3','s7','s9','s10',...S2L]){await boot(id);rot=0;le
   console.log(`ok   (a) ${id} ${steps} ก้าว ถึงวันที่ ${fin.d} หลักฐาน ${fin.n} (ฝั่งมือ ${fin.h} ฝั่งตัวการ ${fin.b}) ผลที่ได้หลักฐาน ${gains} ครั้ง มีตัวนับ ${ticks} ครั้ง`)}
 // ---------- (c) การ์ดป้ากลางเรื่อง ----------
 const toDay=async d=>{for(let i=0;i<60;i++){const s=await p.evaluate(()=>({d:__game.S.day,ph:__game.S.phase}));if(s.d>=d&&s.ph!=='chat'&&s.ph!=='dusk'&&s.ph!=='sleep')return;
-  if(s.ph==='play'){await p.evaluate(()=>{const S=__game.S;S.slot=2;document.querySelector('[data-tab=dorm]').click()});const cl=await p.evaluate(()=>{const b=[...document.querySelectorAll('[data-a=mg]')].find(b=>!b.disabled);b&&b.click();return !!b});if(!cl)await step()}else await step();await p.waitForTimeout(15)}};
+  if(s.ph==='play'){await p.evaluate(()=>{const S=__game.S;S.slot=2;if(CASE.id==='s14'){S.cond=70;S.heat=20;S.hr=Math.max(S.hr,S.day*6-1);}/* ไม่ให้จบก่อนด้วยอาการหรือความตื่นตระหนก */document.querySelector('[data-tab=dorm]').click()});const cl=await p.evaluate(()=>{const b=[...document.querySelectorAll('[data-a=mg]')].find(b=>!b.disabled);b&&b.click();return !!b});if(!cl)await step()}else await step();await p.waitForTimeout(15)}};
 const NG={};
 for(const id of ['s1','s2','s3','s4','s5','s6','s7','s9','s10',...S2L]){const MID={s5:3}[id]||4;
   // บาง: ไม่มีหลักฐานเลย
-  await boot(id);await p.evaluate(m=>{const S=__game.S;S.day=m-1;if(S.hr!=null&&CASE.clock)S.hr=(m-1)*12-1;S.clues=[];S.trust=70;S.money=5000},MID);await toDay(MID);
+  await boot(id);await p.evaluate(m=>{const S=__game.S;S.day=m-1;if(S.hr!=null&&CASE.clock)S.hr=(m-1)*(CASE.clock.block||12)-1;S.clues=[];S.trust=70;S.money=5000;if(CASE.id==='s15')S.flags.lamp=1/* คืนวันที่ 4 ข้อแรกจบคดีถ้าไม่มีไฟฉาย */},MID);await toDay(MID);
   let r=await p.evaluate(()=>({d:__game.S.day,ng:__game.S.ngd,card:!!document.querySelector('.card.nudge'),txt:document.querySelector('.card.nudge')?.textContent||'',last:!!(__game.S.last&&__game.S.last.ng)}));
   ok(r.d===MID&&r.ng===MID&&r.card,`${id} nudge missing on day ${MID} when thin ${JSON.stringify(r)}`);// ตอนที่ 10 ป้าอยู่ในทัณฑสถาน คนโทรคือคนใน K.nudgeBy (ทนายนพ)
   const by=await p.evaluate(()=>CASE.nudgeBy?CASE.nudgeBy[0].split(' ')[0]:'ป้า');ok(r.txt.includes(by)&&/\d+ จาก \d+ ชิ้น/.test(r.txt),id+' nudge text '+r.txt);
@@ -74,7 +74,7 @@ for(const id of ['s1','s2','s3','s4','s5','s6','s7','s9','s10',...S2L]){const MI
   await p.reload();await p.waitForFunction(()=>window.__game&&__game.S);r=await p.evaluate(()=>__game.S.ngd);ok(r===MID,id+' ngd lost on reload');
   await toDay(MID+1);r=await p.evaluate(()=>({d:__game.S.day,card:!!document.querySelector('.card.nudge'),ng:!!(__game.S.last&&__game.S.last.ng)}));ok(r.d===MID+1&&!r.card&&!r.ng,`${id} nudge repeated on day 5 ${JSON.stringify(r)}`);
   // ไม่บาง: ทุกฝั่งมีถึงครึ่ง
-  await boot(id);await p.evaluate(m=>{const S=__game.S,C=CASE.C,ks=Object.keys(C);S.day=m-1;if(S.hr!=null&&CASE.clock)S.hr=(m-1)*12-1;S.trust=70;S.money=5000;
+  await boot(id);await p.evaluate(m=>{const S=__game.S,C=CASE.C,ks=Object.keys(C);S.day=m-1;if(S.hr!=null&&CASE.clock)S.hr=(m-1)*(CASE.clock.block||12)-1;S.trust=70;S.money=5000;
     S.clues=[...ks.filter(k=>C[k].hand).slice(0,Math.ceil(__game.need('hand')/2)),...ks.filter(k=>C[k].boss).slice(0,Math.ceil(__game.need('boss')/2))]},MID);await toDay(MID);
   r=await p.evaluate(()=>({d:__game.S.day,ng:__game.S.ngd,card:!!document.querySelector('.card.nudge')}));ok(r.d===MID&&r.ng===MID&&!r.card,`${id} nudge shown when not thin ${JSON.stringify(r)}`);
   console.log(`ok   (c) ${id} การ์ดป้า: ${NG[id].slice(0,120)}`)}
@@ -88,14 +88,14 @@ console.log('ok   (c) เซฟเก่าไม่มี ngd โหลดไ�
 
 // ---------- (d) คำเตือนก่อนยื่น ----------
 for(const id of ['s1','s2','s3','s7','s9','s10',...S2L]){await boot(id);
-  const AD={s7:6,s9:6,s10:6,s11:5,s12:5,s13:5}[id]||4;await p.evaluate(d=>{const S=__game.S;S.day=d;S.clues=[];document.querySelector('[data-tab=file]').click()},AD);
+  const AD={s7:6,s9:6,s10:6,s11:5,s12:5,s13:5,s15:5,s16:6}[id]||4;await p.evaluate(d=>{const S=__game.S;S.day=d;if(CASE.clock)S.hr=(d-1)*(CASE.clock.block||12);S.clues=[];document.querySelector('[data-tab=file]').click()},AD);
   await p.evaluate(t=>__fill(t),TRUE[id]);await tab('file');
   let r=await p.evaluate(()=>({w:document.querySelector('.pgwarn')?.textContent||'',dis:document.querySelector('[data-a=submit]')?.disabled}));
   ok(/มี 0 จาก \d+ ชิ้น ยื่นตอนนี้จะจบแบบเอื้อมไม่ถึง/.test(r.w)&&r.dis===false,`${id} warn missing or blocks ${JSON.stringify(r)}`);await leak(id,'warn');
   if(id==='s1'){await p.evaluate(()=>document.querySelector('.pgwarn').scrollIntoView({block:'center'}));if(SP){await p.waitForTimeout(250);await p.screenshot({path:SP+'/warn_s1.png'})}}
   // ก่อนวันที่ยื่นได้ ไม่เตือน (ยังยื่นไม่ได้อยู่แล้ว)
-  await p.evaluate(()=>{__game.S.day=2;document.querySelector('[data-tab=file]').click()});ok(!(await p.evaluate(()=>!!document.querySelector('.pgwarn'))),id+' warn before accuse day');
-  await p.evaluate(d=>{const S=__game.S,C=CASE.C;S.day=d;S.clues=Object.keys(C).filter(k=>C[k].hand||C[k].boss);document.querySelector('[data-tab=file]').click()},AD);
+  await p.evaluate(()=>{__game.S.day=2;if(CASE.clock)__game.S.hr=CASE.clock.block||12;document.querySelector('[data-tab=file]').click()});ok(!(await p.evaluate(()=>!!document.querySelector('.pgwarn'))),id+' warn before accuse day');
+  await p.evaluate(d=>{const S=__game.S,C=CASE.C;S.day=d;if(CASE.clock)S.hr=(d-1)*(CASE.clock.block||12);S.clues=Object.keys(C).filter(k=>C[k].hand||C[k].boss);document.querySelector('[data-tab=file]').click()},AD);
   r=await p.evaluate(()=>({w:!!document.querySelector('.pgwarn'),ok:document.querySelectorAll('.pgr.ok').length}));ok(!r.w&&r.ok===2,`${id} full evidence still warns ${JSON.stringify(r)}`);
   console.log(`ok   (d) ${id} เตือนก่อนยื่นเมื่อขาด ไม่บล็อก ไม่เตือนเมื่อครบ`)}
 

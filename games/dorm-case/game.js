@@ -989,7 +989,7 @@ function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.classNa
   el.className='on';el.innerHTML=`<div class="sheetbg" data-a="close"></div><div class="sheetbox" role="dialog" aria-label="${h}"><div class="sheethead"><h3>${h}</h3><button class="x" data-a="close">ปิด</button></div><div class="btns">${body}</div></div>`}
 // ไลน์กลุ่มต้องจบในจอเดียว: กรอบข้อความสูงเท่าที่เหลือหลังปุ่มตอบ แล้วเลื่อนไปข้อความล่าสุด
 function fitChat(){const ms=document.querySelector('#main .chat:not(.call) .msgs');if(!ms)return;ms.style.maxHeight='none';const other=document.documentElement.scrollHeight-ms.offsetHeight;
-  ms.style.maxHeight=Math.max(170,innerHeight-other-6)+'px';ms.scrollTop=ms.scrollHeight}
+  ms.style.maxHeight=Math.max(130,innerHeight-other-6)+'px';ms.scrollTop=ms.scrollHeight}
 addEventListener('resize',()=>{if(S&&S.phase==='chat')fitChat()});
 // แถบนับถอยหลัง: ชั่วโมงที่ผ่านไปบนเส้นเวลา หมุดคือเวลาสายที่นัดไว้ และความล้า
 function hud(){const H=hmax(),c=nextCall(),t=tired(),pc=x=>Math.min(100,x*100/H).toFixed(1);

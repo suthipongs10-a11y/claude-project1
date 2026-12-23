@@ -75,10 +75,11 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5'+S2E).split(',')){
     if(qa('[data-a=ans]').length){R(qa('[data-a=ans]')).click();continue}
     go('people');const hb=document.querySelector('[data-a=hint]');
     if(hb&&!hb.disabled&&Math.random()<.7){
-      const m0=s.money,sl=s.slot,d=s.day,cost=typeof H.cost==='function'?H.cost(s):H.cost;hb.click();out.buys++;const t=S().flags.hintTo;
+      const m0=s.money,sl=K.clock?s.hr:s.slot,d=s.day,cost=typeof H.cost==='function'?H.cost(s):H.cost;hb.click();out.buys++;const t=S().flags.hintTo;
       out.kinds[t]=(out.kinds[t]||0)+1;
       if(S().money!==m0-cost)out.problems.push(`money ${m0}->${S().money} cost ${cost}`);
-      if(!(S().slot===sl+1))out.problems.push('slot not spent');
+      // ตอนนาฬิกา (s14) การดูคำทำนายกินหน่วยเวลา ไม่ใช่ช่วง
+      if(!(K.clock?S().hr>sl:S().slot===sl+1))out.problems.push('slot not spent');
       if(+S().flags.hintDay!==d)out.problems.push('hintDay not set');
       if(!live(S(),t))out.problems.push('hint points at finished '+t+' day '+d);
       if(!S().last.text.includes(H.cards[t]))out.problems.push('reading text lacks riddle for '+t);
@@ -91,8 +92,8 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5'+S2E).split(',')){
           if(tb&&!tb.disabled){const st=K.T[t][S().talk[t]];const g=st.g&&st.g[2].clue,pk=st.p&&st.p[2].clue;
             if(g||pk){out.followed++;tb.click();const ans=document.querySelector(`[data-a=ans][data-k=${g&&!(K.P[t].kind==='s'&&!K.P[t].outsider&&S().trust<45)?'g':pk?'p':'g'}]`);ans.click();if(S().clues.length>n0)out.gained++}}}}
       continue}
-    if(hb&&hb.disabled&&s.money<(typeof H.cost==='function'?H.cost(s):H.cost)&&!/(เงิน|งบหอ)ไม่พอ/.test(hb.closest('.person').textContent)&&+s.flags.hintDay!==s.day&&!(s.day>=K.days&&s.slot>=(K.slotsToday?K.slotsToday(s):3)-1)&&(!K.P[H.who].avail||K.P[H.who].avail(s)))out.problems.push('poor but no reason shown');
-    if(hb&&hb.disabled&&/(เงิน|งบหอ)ไม่พอ/.test(hb.closest('.person').textContent))out.poor++;
+    if(hb&&hb.disabled&&s.money<(typeof H.cost==='function'?H.cost(s):H.cost)&&!/(เงิน|เงินสด|งบหอ)ไม่พอ/.test(hb.closest('.person').textContent)&&+s.flags.hintDay!==s.day&&!(K.clock?s.hr>=K.clock.hours-(H.hr||1):s.day>=K.days&&s.slot>=(K.slotsToday?K.slotsToday(s):3)-1)&&(!K.P[H.who].avail||K.P[H.who].avail(s)))out.problems.push('poor but no reason shown '+JSON.stringify([s.day,s.hr,s.money,hb.closest('.person').textContent]));
+    if(hb&&hb.disabled&&/(เงิน|เงินสด|งบหอ)ไม่พอ/.test(hb.closest('.person').textContent))out.poor++;
     const pool=[...qa('[data-a=talk]'),...(go('dorm'),qa('[data-a=ins]')),...qa('[data-a=mg]')];const c=R(pool);
     if(c.dataset.a==='talk'){go('people');qa(`[data-a=talk][data-w=${c.dataset.w}]`)[0].click()}else{go('dorm');(c.dataset.a==='ins'?qa(`[data-a=ins][data-id=${c.dataset.id}]`):qa(`[data-a=mg][data-k=${c.dataset.k}]`))[0].click()}
    }}
@@ -101,7 +102,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5'+S2E).split(',')){
   // ฉากเปิดบางตอนมีหลายฉากต่อกัน (ตอนที่ 6 มีสาม)
   for(let i=0;i<5&&S().phase==='node';i++)qa('[data-a=pick]')[0].click();
   S().slot=1;S().money=50;go('people');const hb=document.querySelector('[data-a=hint]');
-  if(!hb||!hb.disabled||!/(เงิน|งบหอ)ไม่พอ/.test(hb.closest('.person').textContent))out.problems.push('hint not blocked when broke');
+  if(!hb||!hb.disabled||!/(เงิน|เงินสด|งบหอ)ไม่พอ/.test(hb.closest('.person').textContent))out.problems.push('hint not blocked when broke '+JSON.stringify([S().hr,S().phase,hb&&hb.closest('.person').textContent]));
   return out},G);
  res.problems=[...new Set(res.problems)];
  if(res.problems.length)fail(id+' hint: '+res.problems.slice(0,8).join(' | '));

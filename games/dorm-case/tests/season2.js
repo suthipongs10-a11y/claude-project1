@@ -110,8 +110,8 @@ for(const EP of S2){const p=await mk();const INIT=()=>{window.__txt=[];const F=C
  for(const e of await p.evaluate(()=>Object.keys(CASE.ENDS))){await force({phase:'end',end:{id:e},day:7},'end '+e);await p.evaluate(()=>{window.__txt=[];return __game.shareCard()});await scan('share '+e);await p.evaluate(()=>{window.__txt=[]})}
  ok(seen>60,EP+' ตรวจหน้าจอได้น้อยผิดปกติ '+seen);
 // ---------- 6. เหตุการณ์ของคดีเอง และ K.words ทับได้ ----------
- const ev=await p.evaluate(()=>({own:CASE.ownEvents,ids:__game.evIds(),mine:(CASE.events||[]).map(e=>'r_'+e.id),shared:(window.DORM_EVENTS||[]).map(e=>'r_'+e.id)}));
- ok(ev.own&&ev.ids.length>0&&ev.ids.every(x=>ev.mine.includes(x)),EP+' ownEvents: มีแต่เหตุของคดี '+ev.ids.filter(x=>!ev.mine.includes(x)));
+ const ev=await p.evaluate(()=>({own:CASE.ownEvents,ids:__game.evIds(),mine:(CASE.events||[]).map(e=>'r_'+e.id),ck:!!CASE.clock,shared:(window.DORM_EVENTS||[]).map(e=>'r_'+e.id)}));
+ ok(ev.own&&(ev.ck||ev.ids.length>0)&&ev.ids.every(x=>ev.mine.includes(x)),EP+' ownEvents: มีแต่เหตุของคดี '+ev.ids.filter(x=>!ev.mine.includes(x)));
  ok(ev.shared.length>0,'events.js ยังโหลดตามปกติ');
  await p.evaluate(()=>{CASE.words={...CASE.words,soon:'คำทดสอบจากคดี'};const S=__game.S;S.phase='end';S.end={id:'best'};__game.render()});
  ok((await p.locator('#main').innerText()).includes('คำทดสอบจากคดี')===(EP===S2[S2.length-1]),EP+' K.words ทับคำตั้งต้น (ข้อความตอนต่อไปขึ้นเฉพาะตอนล่าสุด)');

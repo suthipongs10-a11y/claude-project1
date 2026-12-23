@@ -19,6 +19,9 @@ const boot=async(id,q='')=>{await p.goto(BASE+q);await p.evaluate(id=>{localStor
   await p.evaluate(()=>{document.querySelector('[data-a=start]')?.click()})};
 // ตั้งสถานะให้การกระทำของมินิเกมนี้ทำได้ทันที แล้วคืนหลักฐานที่การกระทำนั้นให้
 const setup=id=>p.evaluate(id=>{const S=__game.S,K=CASE,h=K.mg.find(x=>x.id===id),t=h.at,first=a=>a&&a.length?[a[0]]:[];
+  // ตอนนาฬิกาที่ก้าวละไม่ถึงชั่วโมง (s14) เวลาเดินด้วย S.hr ตั้งให้ตรงกับวันที่ 3
+  if(K.clock&&K.clock.step<60){S.hr=2*K.clock.block;// สายตามเวลาถือว่าดังไปแล้ว ไม่ให้เด้งฉากทับกลางการทดสอบ
+    S.calls=Object.fromEntries((K.clock.calls||[]).map(c=>[c.id,1]))}
   Object.assign(S,{phase:'play',day:3,slot:0,trust:60,heat:10,money:3000,cond:60,mga:null,mgs:{},tab:'dorm'});S.today={...S.today,ins:[],g:[],pr:[],mgp:[]};
   let need=[],target=null;
   if(t.ins){const pl=K.PLACES.find(x=>x.id===t.ins),st=pl.steps[t.step||0];S.place[t.ins]=t.step||0;need=first(pl.need).concat(Array.isArray(st)?[]:first(st.need));target=(Array.isArray(st)?st:st.r)[0]}
@@ -87,7 +90,9 @@ for(const ep of EPS){
   await p.click('#mgbox [data-m=ok]');const aF=await snap();
   for(const k of ['trust','heat','money']){const want=fxv(out.fail.fx,k),got=aF[k]-f0[k];if(want!==got)fail(`${tag} ${k}: fail changed ${got} but label says ${want}`)}
   // ตอนนาฬิกาชั่วโมง: พลาดแล้วใช้ชั่วโมงตามป้ายปุ่ม (ไม่ใช่หนึ่งช่วง)
-  if(f0.clock){const m=/ใช้ (\d+) ชม\./.exec(fc.c||'');if(!m||aF.hr-f0.hr!==+m[1])fail(tag+' fail used '+(aF.hr-f0.hr)+' hours but label says '+(fc.c||''))}
+  if(f0.clock&&s.pick){// ตอนนาฬิกาเดินละเอียด (s14): ทางเลือกในฉากใช้หนึ่งหน่วยเวลาแล้วออกจากฉากกลับไปเล่นต่อ
+    if(aF.hr-f0.hr!==1)fail(tag+' scene fail used '+(aF.hr-f0.hr)+' units');if(aF.phase==='node'&&aF.node===f0.node)fail(tag+' scene fail did not move the scene on')}
+  else if(f0.clock){const m=/ใช้ (\d+) (ชม\.|นาที)/.exec(fc.c||''),units=m&&(m[2]==='นาที'?+m[1]/(await p.evaluate(()=>CASE.clock.step||60)):+m[1]);if(!m||aF.hr-f0.hr!==units)fail(tag+' fail used '+(aF.hr-f0.hr)+' time units but label says '+(fc.c||''))}
   else if(s.pick){if(aF.slot!==f0.slot)fail(tag+' scene fail used a slot');if(aF.phase!=='node'||aF.node===f0.node)fail(tag+' scene fail did not move the scene on '+aF.phase+' '+aF.node)}
   else if(aF.slot!==f0.slot+1)fail(tag+' fail did not use one slot');
   if(s.target.some(c=>aF.clues.includes(c)))fail(tag+' fail still gave the clue');

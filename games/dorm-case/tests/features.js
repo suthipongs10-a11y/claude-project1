@@ -8,6 +8,8 @@ const ok=(c,m)=>{if(c)good++;else{bad++;console.log('FAIL',m)}};
 const URL='file://'+process.cwd()+'/index.html';
 const boot=async(id,keep)=>{await p.goto(URL);await p.evaluate(([id,keep])=>{if(!keep)localStorage.clear();localStorage.setItem('dormcase_cur',id)},[id,keep]);await p.reload();
   await p.evaluate(()=>{document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click()})};
+// สายที่ดังตามเวลา (ตอนนาฬิกา) อาจเด้งฉากทับหลังใช้เวลา กดผ่านให้กลับมาเล่นได้
+const calls=async()=>{for(let i=0;i<6&&await p.evaluate(()=>!!CASE.clock&&__game.S.phase==='node');i++)await p.locator('[data-a=pick]:not([disabled])').first().click()};
 // ตั้งสถานะในเกมโดยตรงแล้วให้วาดใหม่ผ่านการกดแท็บ
 const set=(o,tab)=>p.evaluate(([o,tab])=>{const S=__game.S;for(const k in o)S[k]=o[k];document.querySelector(`[data-tab=${tab||'dorm'}]`).click()},[o,tab]);
 const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__game.S)));
@@ -18,18 +20,20 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
  const all=await p.evaluate(()=>Object.keys(CASE.C));
  // วันที่ทบทวนได้ = วันแรกที่ยื่นได้ (ตอนที่ 6 คือวันที่ 5) จำนวนช่องตามแบบฟอร์มของตอน
  const AD=await p.evaluate(()=>CASE.accuseDay||4),KS=await p.evaluate(()=>(CASE.concl.keys||['doer','method','motive','boss'])),NS=KS.length;
- await set({day:AD-1,slot:0,phase:'play',clues:all},'file');
- ok(await p.locator('[data-a=review]').isDisabled(),id+' review should be locked before day '+AD);
- await set({day:AD,slot:0,phase:'play',clues:all},'file');
+ // ตอนนาฬิกา (s14): เวลาเดินเป็นหน่วย S.hr ทบทวนได้ตั้งแต่ clock.review รอบละครั้ง และกินหนึ่งหน่วย
+ const CK=await p.evaluate(()=>CASE.clock||null),at=hr=>({hr,day:Math.min(Math.ceil(CK.hours/CK.block),Math.floor(hr/CK.block)+1)});
+ await set({...(CK?at(CK.review-1):{day:AD-1,slot:0}),phase:'play',clues:all},'file');
+ ok(await p.locator('[data-a=review]').isDisabled(),id+' review should be locked before '+(CK?'hr '+CK.review:'day '+AD));
+ await set({...(CK?at(CK.review):{day:AD,slot:0}),phase:'play',clues:all},'file');
  const T=TRUE[id],two=Object.fromEntries(KS.map((k,i)=>[k,i===0||(KS[0]==='boss'?i===1:k==='boss')?T[k]:'?']));
  await p.evaluate(f=>__fill(f),two);
  await p.reload();await p.click('[data-tab=file]');
  ok((await S()).concl.boss===T.boss,id+' draft not kept after reload');
  await p.click('[data-a=review]');let s=await S();
- ok(s.last.text.includes('ถูก 2 จาก '+NS),id+' review count wrong: '+s.last.text);ok(s.slot===1,id+' review did not use a slot');
- await p.click('[data-tab=file]');ok(await p.locator('[data-a=review]').isDisabled(),id+' review allowed twice in a day');
+ ok(s.last.text.includes('ถูก 2 จาก '+NS),id+' review count wrong: '+s.last.text);ok(CK?s.hr===CK.review+1:s.slot===1,id+' review did not use a '+(CK?'time unit '+s.hr:'slot'));
+ await calls();await p.click('[data-tab=file]');ok(await p.locator('[data-a=review]').isDisabled(),id+' review allowed twice in a day');
  await p.evaluate(f=>__fill(f),T);ok(await p.evaluate(()=>__game.score().n)===NS,id+' full draft not '+NS);
- await set({day:AD+1,slot:0},'file');await p.click('[data-a=review]');s=await S();ok(s.last.text.includes('ถูก '+NS+' จาก '+NS),id+' second-day review wrong: '+s.last.text);
+ await set(CK?at(CK.review+CK.block):{day:AD+1,slot:0},'file');await p.click('[data-a=review]');s=await S();ok(s.last.text.includes('ถูก '+NS+' จาก '+NS),id+' second-day review wrong: '+s.last.text);
  console.log('ok   (a) ทบทวนกับป้า: ถูก 2 จาก 4 → ถูก 4 จาก 4 · วันละครั้ง · ร่างอยู่หลังโหลดใหม่');
  // ---------- (b) จับโกหก ----------
  const lies=await p.evaluate(()=>__game.lies().map(l=>({w:l.w,i:l.i,id:l.id,clue:[].concat(l.L.clue),got:[].concat(l.L.ok[1].clue||[]),next:l.L.ok[2]})));
@@ -38,14 +42,15 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
     S.clues=keep;S.trust=60;S.heat=0;S.day=5;S.phase='play';S.talk[L.w]=L.i;S.flags={hong:1};
     // ขั้นที่มีเงื่อนไขเป็นธง (ตอนที่ 7: น้ำหวานต้องตกลงเข้าทีมก่อน) ตั้งธงที่เงื่อนไขอ่านโดยไม่มี ! นำหน้า
     const cd=CASE.T[L.w][L.i].cond;if(cd)[...String(cd).matchAll(/(^|[^!])fl\(S,'(\w+)'\)/g)].forEach(m=>S.flags[m[2]]=1);
-    S.slot=[0,1,2].find(x=>!P.avail||P.avail({...S,slot:x}));document.querySelector('[data-tab=people]').click();document.querySelector(`[data-a=talk][data-w=${L.w}]`).click()},L)};
+    if(CASE.clock){S.hr=[24,18,12,6,30,0,3,9,15,21,27,33].find(h=>!P.avail||P.avail({...S,hr:h,day:Math.floor(h/CASE.clock.block)+1}));S.day=Math.floor(S.hr/CASE.clock.block)+1}
+    else S.slot=[0,1,2].find(x=>!P.avail||P.avail({...S,slot:x}));document.querySelector('[data-tab=people]').click();document.querySelector(`[data-a=talk][data-w=${L.w}]`).click()},L)};
   await prep();let st=await S();
   const lb=p.locator('[data-a=lie]');ok(await lb.count()===1,id+' lie button missing for '+L.id);if(!await lb.count())continue;
   const wrong=await p.evaluate(L=>__game.S.clues.find(c=>!L.clue.includes(c)),L);
   // คำโกหกบางข้อหักล้างได้ด้วยของที่ตัวมันเองให้ (s12 tarnCount) ของชิ้นนั้นถูกดึงออกจากแฟ้มไว้ตรวจผลได้ จึงเลือกชิ้นที่ยังถืออยู่
   const right=L.clue.find(c=>!L.got.includes(c))||L.clue[0];
   await lb.click();await p.click(`[data-a=lieopt][data-c=${wrong}]`);let s1=await S();
-  ok(!s1.broke.includes(L.id)&&s1.talk[L.w]===L.i&&s1.slot===st.slot+1,id+' wrong clue broke '+L.id);
+  ok(!s1.broke.includes(L.id)&&s1.talk[L.w]===L.i&&(CK?s1.hr>st.hr:s1.slot===st.slot+1),id+' wrong clue broke '+L.id);
   await prep();st=await S();await p.click('[data-a=lie]');await p.click(`[data-a=lieopt][data-c=${right}]`);s1=await S();
   ok(s1.broke.includes(L.id),id+' right clue did not break '+L.id);ok(L.got.every(c=>s1.clues.includes(c)),id+' lie '+L.id+' gave no clue');
   ok(s1.talk[L.w]>=(typeof L.next==='number'?L.next:L.i+1),id+' lie '+L.id+' did not advance');ok(s1.heat<=st.heat+6*L.got.length,id+' lie cost heat');
@@ -80,6 +85,10 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
  ok(!reach.length,id+' clues with no non-lie route: '+reach.join(','));
  console.log(`ok   (b) จับโกหก ${lies.length} ข้อ: หลักฐานผิดไม่หักล้าง หลักฐานถูกหักล้างและได้หลักฐาน · หลักฐานที่ไม่มีทางอื่น: ${reach.length}`);
  // ---------- (c) อำนาจเจ้าของหอ ----------
+ // ตอนที่ไม่ได้อยู่ในหอของตัวเอง (s14 ติดในหอสมุด) ไม่มีกุญแจสำรอง กล้อง หรือการขู่สัญญาเช่า ต้องไม่มีปุ่มพวกนี้เลย
+ if(await p.evaluate(()=>!CASE.snoop&&!CASE.cam)){await boot(id);await set({day:2,phase:'play'});
+  ok(await p.locator('[data-s=snoop],[data-s=threat],[data-s=cam]').count()===0,id+' owner powers shown in an episode without them');
+  console.log('--   (c) ตอนนี้ไม่มีอำนาจเจ้าของหอ ไม่มีปุ่มค้นห้อง ขู่ หรือกล้อง')}else{
  const sn=await p.evaluate(()=>Object.keys(CASE.snoop)[0]);const first=await p.evaluate(w=>[].concat(CASE.snoop[w][0]).map(x=>x.c||x)[0],sn);
  for(const [name,slot,heat,caught] of [['quiet',0,0,false],['evening',2,0,true],['watched',0,30,true]]){
   await boot(id);await set({day:2,slot,heat,trust:50,phase:'play',clues:[]});
@@ -118,6 +127,7 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
  // บทส่งท้ายบอกวิธีดูแลหอ
  await set({pw:{snoop:1,caught:0,threat:{},cam:0},day:7,slot:3,phase:'accuse',clues:[]},'file');await p.evaluate(()=>{__fill({doer:CASE.suspects.find(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand),boss:'none'});__submit()});
  const endTxt=await p.locator('.card').first().textContent(),rule=await p.evaluate(()=>CASE.ruled.snoop);ok(endTxt.includes(rule.trim().slice(0,20)),id+' epilogue lacks snoop line');
+ }
  // ---------- (d) ความจำข้ามรอบ ----------
  await boot(id);const memo=await p.evaluate(()=>{for(const w in CASE.T){const i=CASE.T[w].findIndex(st=>st.memo&&!st.need&&!st.cond);if(i>=0)return {w,i,clue:CASE.T[w][i].memo.clue,next:CASE.T[w][i].memo.r[2]}}});
  if(!memo)console.log('--   (d) ตอนนี้ไม่มีความจำข้ามรอบ ข้าม');else{
@@ -148,7 +158,7 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
  await boot(id);await p.evaluate(()=>localStorage.removeItem('dormcase_ach'));
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
  // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ได้มาจากแฟ้มอย่างเดียว
- const GOODF={s6:{mukTurn:1},s7:{pukTurn:1},s10:BEST10().flags,s12:{phuStay:1,bed:'nuan',beenClinic:1},s13:{hold:'im',told:'self'}}[id]||{},GOODS={s10:{cc:BEST10().cc},s13:{cc:{out:{boonma:'boonAlive',chai:'chaiHip',sit:'sitAge',porn:'pornTall',dang:'dangDate'},fit:{tall:'mirrorLow',age:'terdAge',scar:'appendix'},name:1,miss:0,shut:0,sel:{}}},s12:{cc:{p:{mild:1,ohm:1,tarn:1,keng:1},miss:0,hush:0,sel:{}}},s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
+ const GOODF={s6:{mukTurn:1},s7:{pukTurn:1},s10:BEST10().flags,s12:{phuStay:1,bed:'nuan',beenClinic:1},s13:{hold:'im',told:'self'},s14:{boyOut:1,boyAt:8,keep:'im',warm:1}}[id]||{},GOODS={s14:{cc:{off:20,put:{mok:'vendMok',wee:'camWee',tin:'liveTin',bua:'seatBua',chet:'callChet',fang:'chatFang',darin:'none'},sel:{},miss:0,done:1},hr:30},s10:{cc:BEST10().cc},s13:{cc:{out:{boonma:'boonAlive',chai:'chaiHip',sit:'sitAge',porn:'pornTall',dang:'dangDate'},fit:{tall:'mirrorLow',age:'terdAge',scar:'appendix'},name:1,miss:0,shut:0,sel:{}}},s12:{cc:{p:{mild:1,ohm:1,tarn:1,keng:1},miss:0,hush:0,sel:{}}},s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
  const win=async()=>{await boot(id,true);const ex=await p.evaluate(()=>({day:Math.min(6,(CASE.earlyDay||7)-1),...(CASE.chain?{chain:CASE.chain.acts.map(a=>a.id)}:{})}));await set({...ex,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},...JSON.parse(JSON.stringify(GOODS)),clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
    await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click();
    // ฉากเผชิญหน้าบางคดีมีหลายจังหวะ (s11): เลือกข้อแรกต่อจนถึงตอนจบ

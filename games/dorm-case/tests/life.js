@@ -105,7 +105,9 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
      ev.push(S.ev?S.ev.id:'-');let g=0;while(S.phase==='node'&&g++<6){const c=[...document.querySelectorAll('[data-a=pick]')].find(x=>!x.disabled);if(!c)break;c.click()}}
    return ev.join(' ')})};
  const e1=await runEv(42),e2=await runEv(42),others=[];for(const s of [43,44,45])others.push(await runEv(s));
- ok(e1===e2,id+' same seed same events '+e1+' / '+e2);ok(others.some(x=>x!==e1),id+' different seeds differ '+[e1,...others].join(' / '));
+ // ตอนคืนเดียวที่ไม่มีเหตุสุ่มเลย (ownEvents และ events ว่าง เช่น s14) ไม่มีลำดับให้ต่างกันและไม่มีบิลผัดไว้
+ const noEv=await p.evaluate(()=>!!CASE.ownEvents&&!(CASE.events||[]).length);
+ ok(e1===e2,id+' same seed same events '+e1+' / '+e2);if(noEv)ok(e1.split(' ').every(x=>x==='-'),id+' no random events in this episode '+e1);else ok(others.some(x=>x!==e1),id+' different seeds differ '+[e1,...others].join(' / '));
  const nr=await (async()=>{await boot(id,'?norand=1&seed=42');return p.evaluate(()=>{const S=__game.S;let n=0;for(let d=1;d<7;d++){Object.assign(S,{slot:3,phase:'sleep',node:null});__game.render();document.querySelector('[data-tab=dorm]').click();document.querySelector('[data-a=sleep]')?.click();if(S.ev)n++;
    let g=0;while(S.phase==='node'&&g++<6){const c=[...document.querySelectorAll('[data-a=pick]')].find(x=>!x.disabled);if(!c)break;c.click()}}return n})})();
  ok(nr===0,id+' norand=1 gives no events '+nr);
@@ -118,7 +120,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
      for(let k=0;k<c.later.d;k++){Object.assign(S,{slot:3,phase:'sleep',node:null});__game.render();document.querySelector('[data-tab=dorm]').click();const mb=S.money;document.querySelector('[data-a=sleep]').click()}
      got={clock:!!CASE.clock,nid,lbl,d:c.later.d,due:due.length,arrived:(S.last.due||[]).map(x=>x.t),want:c.later.t,left:S.due.length};break}
    return got});
- ok(late&&late.due===1&&late.arrived.includes(late.want)&&late.left===0&&late.lbl.includes(late.clock?'ราว '+late.d*12+' ชม. ต่อมา':'อีก '+late.d+' วัน'),id+' delayed bill '+JSON.stringify(late));
+ if(noEv&&!late)console.log('--   '+id+' ไม่มีบิลผัดไว้ ข้าม');else ok(late&&late.due===1&&late.arrived.includes(late.want)&&late.left===0&&late.lbl.includes(late.clock?'ราว '+late.d*12+' ชม. ต่อมา':'อีก '+late.d+' วัน'),id+' delayed bill '+JSON.stringify(late));
  console.log(`ok  (5) ${id} เหตุสุ่ม เมล็ด 42: ${e1} · บิลผัด ${late&&late.nid} มาถึงหลัง ${late&&late.d} วัน`);
 }
 
