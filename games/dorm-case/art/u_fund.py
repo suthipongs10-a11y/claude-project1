@@ -7,7 +7,7 @@ def build(ph=0,day=False,fire=0):
     elif day:scene(cam=CAM,look=LOOK,lens=31,sky=DAY,exposure=-.10,seed=73)
     else:scene(cam=CAM,look=LOOK,lens=31,sky=NIGHT,exposure=.95,seed=73)
     r=random.Random(9);wl=mat('#e4dcc4' if not fire else '#8a7a68','wood',rough=.5,var=.18,scale=2);tk=mat('#7a4a2c','wood',rough=.4,var=.35);tk2=mat('#55331f','wood',rough=.45,var=.35);gr=mat('#2f6a5e','wood',rough=.45,var=.2);rf=mat('#9a4c36','concrete',rough=.6,var=.3,scale=4)
-    warm=mat('#ffd08a','emit',emit=(.5 if day else 1.25));fw=lambda k:mat('#ff8a2a','emit',emit=2.0*(.7+.3*math.sin(a2*(1+k%2)+k*1.7)))
+    warm=mat('#ffbe68','emit',emit=(.5 if day else .85));fw=lambda k:mat('#ff8a2a','emit',emit=2.0*(.7+.3*math.sin(a2*(1+k%2)+k*1.7)))
     # สนามหญ้า ทางเดินหิน กลีบม่วงบนพื้น
     box(0,2,-.12,40,26,.12,mat('#33502c' if day else '#1e3428','fabric',var=.35,scale=3),0)
     grass(1500,(-7,7),(-7.2,.9),lambda x,y:0,('#4c7a3c','#5d8c46','#3c6632') if day else ('#2c5040','#37604a','#224236'),(.05,.13),3,lambda x,y:abs(x-.35*math.sin(y*.6)-.3)>.75,7,.08,ph,.03,.010)

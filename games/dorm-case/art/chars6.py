@@ -38,11 +38,16 @@ def tapeneck(B,bv,col='#e8c94a'):
             q=-.050-.0125*i
             if q<l+.01:break
             x=s*(.066+.010*(-.014-q)/(-.014-l));w=.008 if i%4 else .013;strip_on(bv,x-w/2,z+q,x+w/2,z+q,.0016,.0016,k,n=3,off=.0125,thick=.0006)
+class Both:
+    # ยิงใส่สองผิวแล้วเอาจุดที่อยู่หน้าสุด (เสื้อคลุมเปิดอกทับเสื้อยืด)
+    def __init__(s,*b):s.b=b
+    def ray_cast(s,o,d,l):
+        h=[k for k in (b.ray_cast(o,d,l) for b in s.b) if k[0] is not None];return min(h,key=lambda k:k[3]) if h else (None,)*4
 def camera(B,bv):
     # กล้องถ่ายรูปคล้องคอ
     z=B.nk[2];m=mat('#17181c','gloss',rough=.42,var=.05);st=mat('#23252b','fabric',var=.1);y=mat('#e0a83a','fabric',var=.08)
-    c=front(bv,0,z-.150,.034)
-    for s in(-1,1):strip_on(bv,s*.066,z-.012,s*.052,z-.128,.017,.012,st,n=22,off=.007,thick=.0024);strip_on(bv,s*.066,z-.012,s*.052,z-.128,.0036,.0030,y,n=22,off=.0095,thick=.0010)
+    c=front(bv,0,z-.116,.034)
+    for s in(-1,1):strip_on(bv,s*.066,z-.012,s*.052,z-.094,.017,.012,st,n=22,off=.007,thick=.0024);strip_on(bv,s*.066,z-.012,s*.052,z-.094,.0036,.0030,y,n=22,off=.0095,thick=.0010)
     x,Y,Z=c;box(x,Y,Z,.122,.050,.076,m,.010);box(x,Y,Z+.044,.046,.044,.022,m,.007);cyl(x+.002,Y-.040,Z-.002,.033,.048,m,rot=(90,0,0),seg=44,bev=.003)
     for q,rr in((-.054,.0338),(-.034,.0342)):ring(x+.002,Y+q,Z-.002,rr,.0020,mat('#c9ccd6','metal',rough=.25,var=0),rot=(90,0,0))
     cyl(x+.002,Y-.063,Z-.002,.026,.004,mat('#14203c','gloss',rough=.03,var=0),rot=(90,0,0),seg=40);cyl(x+.045,Y-.004,Z+.041,.009,.010,mat('#8a8f99','metal',rough=.3,var=0),seg=26);ball(x+.012,Y-.066,Z+.010,.0050,mat('#dfe8ff','emit',emit=1.1))
@@ -84,9 +89,9 @@ def _(a):
 def _(a):
     B=body('m',.08,.10,{'chin/chin-bones-incr':.25,'mouth/mouth-scale-horiz-incr':.25,'eyes/lr-eye-scale-decr':.05,'head/head-oval':.2,'nose/nose-scale-horiz-incr':.1},a.ex({**smile(.42),**crook(.35),'eyebrows-left-up':.45,'eyebrows-left-extern-up':.2}),('#a87455','#8d4840'),yaw=a.yaw-9,pitch=a.pitch-1,roll=4,**a.k)
     hair(B,short(.010,.070,.016,.75,.022,messy=.6),'#14100e',n=12000,nclump=280,clump=.66,frizz=.0028);chars2.cap_back(B,'#c98a2e','#8a5a1c');brows(B,'#17110e',arch=.0036,thick=.0060);mustache(B,'#1a1310',n=420,ln=.0045,rad=.00024)
-    tee(B,'#e4e2dc',r=.066,v=.048);bv=chars5.open_shirt(B,'#4e5a44',off=.024,gap=.058,flare=.16);m=mat('#4e5a44','fabric',var=.14,scale=20)
+    tv=tee(B,'#e4e2dc',r=.066,v=.048);bv=chars5.open_shirt(B,'#4e5a44',off=.024,gap=.058,flare=.16);m=mat('#4e5a44','fabric',var=.14,scale=20)
     for s in(-1,1):pocket(B,bv,m,s*.100,-.116,w=.050,h=.046)
-    camera(B,bv);B.cam=dict(dist=1.78,dz=-.030,rim='#8fb4ff',warm='#ffca90');return 'u_lawn',(.30,.6),1
+    camera(B,Both(tv,bv));B.cam=dict(dist=1.78,dz=-.030,rim='#8fb4ff',warm='#ffca90');return 'u_lawn',(.30,.6),1
 @ch6('som')
 def _(a):
     B=body('f',.72,.55,{'cheek/lr-cheek-volume-incr':.55,'head/head-round':.4,'eyes/lr-eye-bag-incr':.7,'nose/nose-scale-horiz-incr':.3,'neck/neck-scale-horiz-incr':.25},a.ex({**smile(.24),'eyebrows-left-inner-up':.40,'eyebrows-right-inner-up':.40,'eyebrows-right-up':.25}),SK['tan'],old=.75,yaw=a.yaw+8,pitch=a.pitch+2,**a.k)
