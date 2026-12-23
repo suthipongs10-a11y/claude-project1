@@ -151,11 +151,18 @@ def scalp(B,n,rng,line=HL,dz=0):
     for s in'lr':
         i,d=_tg(f'ears/{s}-ear-scale-incr');m_=np.linalg.norm(d,axis=1);ear[i[m_>.3*m_.max()]]=1
     L=B.loc(B.P);ear&=(np.abs(L[:,0])>.0735)|((L[:,1]<.105)&(L[:,1]>.055)&(L[:,2]<.012));F=np.array([f for f in B.faces if len(f)==4 and not ear[f].any()]);C=L[F].mean(1);az=np.degrees(np.arctan2(np.abs(C[:,0]),-(C[:,1]-.088)));z0=np.interp(az,*zip(*line))+dz;ok=(C[:,2]>z0-.004)&(np.linalg.norm(C-[0,.09,.03],axis=1)<.17);F=F[ok]
-    Q=B.P[F];ar=np.linalg.norm(np.cross(Q[:,2]-Q[:,0],Q[:,3]-Q[:,1]),axis=1);i=rng.choice(len(F),n,p=ar/ar.sum());u,v=rng.random((2,n,1));Q=Q[i];p=(Q[:,0]*(1-u)+Q[:,1]*u)*(1-v)+(Q[:,3]*(1-u)+Q[:,2]*u)*v;nn=np.cross(Q[:,2]-Q[:,0],Q[:,3]-Q[:,1]);nn/=np.linalg.norm(nn,axis=1)[:,None]
-    q=B.loc(p);az=np.degrees(np.arctan2(np.abs(q[:,0]),-(q[:,1]-.088)));k=q[:,2]>np.interp(az,*zip(*line))+dz+rng.normal(0,.0015,n);return p[k],nn[k],q[k],az[k]
+    # รากผมชุดเดียวกันทุกเฟรมของคนเดียวกัน ไม่อย่างนั้นปอยผมกระตุกตอนหายใจ (ล้าง _SC เมื่อเริ่มคนใหม่)
+    key=(n,dz)
+    if key not in _SC:
+        Q=B.P[F];ar=np.linalg.norm(np.cross(Q[:,2]-Q[:,0],Q[:,3]-Q[:,1]),axis=1);i=rng.choice(len(F),n,p=ar/ar.sum());u,v=rng.random((2,n,1));p=_quad(B.P[F[i]],u,v)[0]
+        q=B.loc(p);az=np.degrees(np.arctan2(np.abs(q[:,0]),-(q[:,1]-.088)));k=q[:,2]>np.interp(az,*zip(*line))+dz+rng.normal(0,.0015,n);_SC[key]=(F[i][k],u[k],v[k],q[k],az[k])
+    G,u,v,q,az=_SC[key];p,nn=_quad(B.P[G],u,v);return p,nn,q.copy(),az.copy()
+_SC={}
+def _quad(Q,u,v):
+    p=(Q[:,0]*(1-u)+Q[:,1]*u)*(1-v)+(Q[:,3]*(1-u)+Q[:,2]*u)*v;nn=np.cross(Q[:,2]-Q[:,0],Q[:,3]-Q[:,1]);return p,nn/np.linalg.norm(nn,axis=1)[:,None]
 # ปลูกผม: style(q,az,rng) -> dict(len, dir (ทิศหวีในกรอบหัว), lift ความฟูที่โคน, stiff ความเร็วที่หันไปตามทิศหวี, grav, thick ความหนาชั้นผม, cut ความสูงปลายผม)
 def hair(B,style,color='#0d0a0c',n=15000,k=16,rad=.00055,clump=.55,nclump=420,curl=0,frizz=.0012,seed=4,line=HL,dz=0,m=None):
-    rng=np.random.default_rng(seed);p,nn,q,az=scalp(B,n,rng,line,dz);n=len(p);S=style(q,az,rng);g=lambda k_,d:np.broadcast_to(np.asarray(S.get(k_,d),float),(n,)).copy()
+    rng=np.random.default_rng(seed);p,nn,q,az=scalp(B,n,rng,line,dz);n=len(p);rng=np.random.default_rng(seed+1);S=style(q,az,rng);g=lambda k_,d:np.broadcast_to(np.asarray(S.get(k_,d),float),(n,)).copy()
     ln=g('len',.05)*rng.uniform(.86,1.06,n);lift=g('lift',.5);st=g('stiff',.35);gr=g('grav',0);th=g('thick',.012)*rng.random(n)**.7;cut=g('cut',-9);D=np.asarray(S['dir'],float);D=D/np.linalg.norm(D,axis=1)[:,None]
     d=nn*lift[:,None]+B.dirv(D)*(1-lift[:,None]);d/=np.linalg.norm(d,axis=1)[:,None];X=[p];done=np.zeros(n,bool);wd=B.dirv(D);ph=rng.random(n)*6.28
     for j in range(1,k):

@@ -1,6 +1,6 @@
 # ตัวละครซีซั่น 2 ทั้ง 14 คน · python chars.py <id ...> ดูตัวอย่าง · a = เรนเดอร์ 8 เฟรม แล้ว c = ซ้อนฉากหลังรวมเป็นแถบ (นิ่ง หายใจเข้า ตาหรี่ หลับตา เหลือบ เหลือบ+หายใจ อ้าปากน้อย อ้าปาก)
 # ท่าทางขยับเหมือนกันทุกคนโดยตั้งใจ ห้ามใช้สีหน้าหรือจังหวะใบ้ว่าใครปิดบังอะไร
-import sys;from plib import *;from blib import scene,tube,cyl
+import sys,plib;from plib import *;from blib import scene,tube,cyl
 from PIL import ImageFilter,ImageChops
 cl=lambda v,a,b:np.clip((v-a)/(b-a),0,1)
 mixd=lambda a,b,t:a*(1-t[:,None])+b*t[:,None]
@@ -27,9 +27,9 @@ def long(part=0,cut=-.2,bang=None,vol=.016,ln=.36,bw=31,out=.35):
         c=np.where(b,(bang if bang is not None else 0)+rng.normal(0,.0025,n),cut+rng.normal(0,.007,n));d2=V3(s*out*.3,.25+.5*fr,-1,n);d2[b]=[0,-.1,-1]
         return dict(dir=d,dir2=d2,len=np.where(b,.12,ln),lift=.2,stiff=.4,fall=.35,grav=1.5,thick=.005+vol,cut=c)
     return f
-def tied(T=(0,.17,.03),ln=.16,vol=.007,bang=None,bw=30):
+def tied(T=(0,.17,.03),ln=.16,vol=.007,bang=None,bw=30,over=1.25,up=.35):
     def f(q,az,rng):
-        x,y,z=q.T;n=len(x);d=np.array(T)-q;L=np.linalg.norm(d,axis=1);d=d/L[:,None]+V3(0,0,.35*(z>.05),n);S=dict(dir=d,dir2=d,len=np.minimum(ln,L*1.25),lift=.12,stiff=.45,grav=0,thick=.003+vol,cut=np.full(n,-9.))
+        x,y,z=q.T;n=len(x);d=np.array(T)-q;L=np.linalg.norm(d,axis=1);d=d/L[:,None]+V3(0,0,up*(z>.05),n);S=dict(dir=d,dir2=d,len=np.minimum(ln,L*over),lift=.12,stiff=.45,grav=0,thick=.003+vol,cut=np.full(n,-9.))
         if bang is not None:
             b=(az<bw)&(y<.03)&(rng.random(n)<.6);d[b]=np.stack([np.sign(x[b])*1.2,-.8+0*x[b],-.2+0*x[b]],1);S['dir2']=d.copy();S['dir2'][b]=np.stack([np.sign(x[b])*.5,.1+0*x[b],-1+0*x[b]],1);S['len'][b]=.12;S['grav']=np.where(b,1.2,0);S['cut'][b]=bang+rng.normal(0,.008,b.sum());S['lift']=np.where(b,.35,.12)
         return S
@@ -152,7 +152,7 @@ def _(a):
     B=body('m',0,-.35,{'cheek/lr-cheek-bones-incr':.5,'chin/chin-prominent-incr':.3},a.ex({'eyebrows-left-down':.35,'eyebrows-right-down':.35}),SK['tan'],yaw=a.yaw+10,pitch=a.pitch+3,**a.k);hair(B,long(.012,-.135,vol=.022,ln=.27,out=1.1),BK,n=14000,curl=.006,nclump=340,clump=.7,frizz=.003);brows(B,arch=.0015,thick=.0066);mustache(B,'#0d0908',n=300,ln=.0055,rad=.00028);tee(B,'#2a2c33');return 'u_room',(.78,.5),1
 @ch('fasai')
 def _(a):
-    B=body('f',.05,-.25,{**YF,'eyes/lr-eye-bag-incr':.6},a.ex({'eyebrows-left-inner-up':.7,'eyebrows-right-inner-up':.7,'eye-left-slit':.2,'eye-right-slit':.2}),('#c59478','#a8605a'),yaw=a.yaw+5,pitch=a.pitch+4,**a.k);hair(B,tied((0,.155,.08),vol=.005),BK,n=13000,nclump=600);bun(B,(0,.148,.104),.036);brows(B,arch=.002,thick=.0042,inner=.004);shirt(B,'#8fb0d0',ccol='#d6dfea');return 'u_dorm',(.7,.6),1
+    B=body('f',.05,-.25,{**YF,'eyes/lr-eye-bag-incr':.6},a.ex({'eyebrows-left-inner-up':.7,'eyebrows-right-inner-up':.7,'eye-left-slit':.2,'eye-right-slit':.2}),('#c59478','#a8605a'),yaw=a.yaw+5,pitch=a.pitch+4,**a.k);hair(B,tied((0,.16,.075),vol=.004,over=.98,up=.1),BK,n=13000,nclump=600);bun(B,(0,.150,.098),.034);brows(B,arch=.002,thick=.0042,inner=.004);shirt(B,'#8fb0d0',ccol='#d6dfea');return 'u_dorm',(.7,.6),1
 @ch('nine')
 def _(a):
     B=body('m',0,-.85,{'eyes/lr-eye-scale-incr':.6,'chin/chin-width-decr':.4,'neck/neck-scale-horiz-decr':.5},a.ex({'eyebrows-left-inner-up':.7,'eyebrows-right-inner-up':.7}),SK['light'],yaw=a.yaw-12,pitch=a.pitch+3,gaze=(a.k.pop('gx',0)+.25,0),**a.k);hair(B,bowl(.026,.014),BK,n=13000,nclump=520);brows(B,thick=.0045,inner=.004);glasses(B,'#101114',.0235,3.2,.0021,.8);shirt(B,off=.016);return 'u_lib',(.3,.45),-1
@@ -207,6 +207,7 @@ def comp(f,bgn,at,size=N):
     a=im.getchannel('A');e=ImageChops.subtract(a.filter(ImageFilter.MaxFilter(3)),a);b.paste('#0a0c16',(0,0),e.point(lambda v:int(v*.75)));b.paste(im.convert('RGB'),(0,0),a);b=ImageEnhance.Contrast(ImageEnhance.Color(b).enhance(1.12)).enhance(1.06);return ImageEnhance.Sharpness(b).enhance(1.7)
 def render(k,i=0,ss=1.5):
     global GX
+    if not i:plib._SC.clear()
     scene(sky=('#1b2348','#3a3f6a',.4));a=pose_(i);GX=a.gx;b=C[k](a);bg,at,flip=b
     studio(_last(),flip=flip);BG[k]=(bg,at);return comp(shoot(f'p_{k}_{i}',ss=ss),bg,at)
 BG={}
