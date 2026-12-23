@@ -3,8 +3,8 @@ from blib import *
 def board(d,w,h):
     d.rectangle((0,0,w,h),fill='#e4e6e2')
     f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',40);k='#1f3a78';r='#b03a30';g='#2f6a48'
-    d.text((28,14),'y = ax² + bx + c',font=f,fill=k);d.text((28,76),'∫ 2x dx = x² + C',font=f,fill=k)
-    d.text((28,142),'x̄ = Σx / n',font=f,fill=g);d.text((28,206),'P(A|B) = 0.35',font=f,fill=k);d.rectangle((18,200,330,264),outline=r,width=5)
+    d.text((28,14),'y = ax² + bx + c',font=f,fill=k);d.text((28,76),'f(x) = 2x + 3',font=f,fill=k)
+    d.text((28,142),'mean = sum / n',font=f,fill=g);d.text((28,206),'P(A|B) = 0.35',font=f,fill=k);d.rectangle((18,200,330,264),outline=r,width=5)
     ox,oy=470,300;d.line((ox,40,ox,oy+20),fill='#222a38',width=5);d.line((ox-20,oy,ox+290,oy),fill='#222a38',width=5)
     d.line([(ox+i,oy-int(230*math.exp(-((i-140)/62)**2))-4) for i in range(0,280,4)],fill=r,width=7)
     d.line([(ox+i,oy-30-i*.6) for i in range(0,260,10)],fill=g,width=4)

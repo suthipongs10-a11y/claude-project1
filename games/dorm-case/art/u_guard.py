@@ -29,7 +29,7 @@ def feed(k,ph):# ภาพกล้องแบบนามธรรม ไม�
         d.rectangle((0,yy,w,yy+5),fill=C(1.35))
         q=random.Random(int(ph*8)*13+k)
         for i in range(35):x,y=q.randrange(w),q.randrange(h);d.rectangle((x,y,x+3,y+1),fill=C(q.uniform(.6,1.8)))
-        f=ImageFont.truetype(TH,20);d.text((8,4),'CAM %02d'%(k+1),font=f,fill=(220,235,230));d.text((w-92,h-26),'00:%02d:%02d'%(14,int(ph*8)+10),font=f,fill=(220,235,230))
+        f=ImageFont.truetype(TH,20);d.text((8,4),'CAM %02d'%(k+1),font=f,fill=(220,235,230))
         if int(ph*8)%2==0:d.ellipse((w-22,8,w-10,20),fill=(230,70,60))
     return draw
 def build(ph=0):

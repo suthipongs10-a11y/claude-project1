@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const {HAS11}=require('./lib');
 const R=path.join(__dirname,'..'),SHOTS=process.env.SHOTS||'',URL0='file://'+R+'/index.html?norand=1&seed=1';
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FAIL',m)}};
-const SC=['u_dorm','u_room','u_laundry','u_exam','u_lib','u_club','u_tutor','u_guard','u_store','u_office','u_canteen'];
+const SC=['u_dorm','u_room','u_laundry','u_exam','u_lib','u_club','u_tutor','u_guard','u_store','u_office','u_canteen','u_corr'];
 const BAN=['ป้าเจ้าของหอ','ป้าศรี','จันทร์แรม','ค่าเช่า'];
 const H2='ซีซั่น 2 · คดีลานจันทน์',H1='ซีซั่น 1 · คดีหอจันทร์แรม';
 if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});
@@ -34,7 +34,7 @@ const inside=async(p,tag)=>{const out=await p.evaluate(()=>[...document.querySel
  const p=await mk();await p.goto(U);await ready(p);const r=await draw(p,SC);
  for(const k of SC)ok(r[k].every(x=>x[0]>8),k+' ฉากว่าง '+r[k].map(x=>x[0]));
  ok(new Set(SC.map(k=>r[k][0][1])).size===SC.length,'ฉากกลางวันซ้ำกัน');
- ok(!hit.filter(u=>!have.some(k=>u==='/bg/'+k+'.png'||u==='/bg/'+k+'_d.png')).length,'ขอไฟล์ภาพที่ไม่มี '+hit);
+ ok(!hit.filter(u=>!have.some(k=>['','_d','_a','_d_a'].some(x=>u==='/bg/'+k+x+'.png'&&fs.existsSync(path.join(R,'bg',k+x+'.png'))))).length,'ขอไฟล์ภาพที่ไม่มี '+hit);
  const reg=await p.evaluate(()=>({a:ALIVE.ids,s:SFX.scenes,u:window.UBG||[]}));
  ok(SC.every(k=>reg.a.includes(k)&&reg.s.includes(k)),'ทุกฉากมีชีวิตและเสียงพื้น');
  ok(have.every(k=>reg.u.includes(k)),'มีภาพ bg/u_*.png แต่ไม่อยู่ใน UBG: รัน node tests/manifest.js --write');
