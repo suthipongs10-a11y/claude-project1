@@ -275,3 +275,95 @@ def run(name,build,box_,n=8,lamps=(),**kw):
     build();shot(name)
     for l,p in lamps:print('LAMP',name,l,px(*p))
     if 'a' in sys.argv:strip2(name,build,box_,n,**kw)
+
+# ---------- ตัวช่วยฉากป่าและของชิ้นใหญ่ (s12) ----------
+from mathutils import noise as _nz
+def mesh(vs,fs,m,smooth=False,mi=None):
+    me=bpy.data.meshes.new('g');me.from_pydata(vs,[],fs);ms=m if isinstance(m,(list,tuple)) else[m]
+    for x in ms:me.materials.append(x)
+    if mi:me.polygons.foreach_set('material_index',mi)
+    if smooth:
+        for f in me.polygons:f.use_smooth=True
+    me.update();o=bpy.data.objects.new('g',me);bpy.context.collection.objects.link(o);return o
+# สำเนาที่ใช้ข้อมูลรูปทรงร่วมกัน (ป่าหลายร้อยต้นไม่กินแรม)
+def inst(o,x,y,z,s=1.0,rz=0.0,sz=None):
+    c=o.copy();bpy.context.collection.objects.link(c);c.location=(x,y,z);c.scale=(s,s,s*(sz or 1));c.rotation_euler=(0,0,rz);return c
+def drop(o):bpy.context.collection.objects.unlink(o);return o
+def fbm(x,y,s=1.0,seed=0):return _nz.fractal((x*s+seed*7.13,y*s+seed*3.7,seed*.37),1.0,2.0,4)
+def terrain(x0,x1,y0,y1,step,hf,m):
+    nx=int((x1-x0)/step)+1;ny=int((y1-y0)/step)+1;vs=[];fs=[]
+    for j in range(ny+1):
+        for i in range(nx+1):
+            x=x0+(x1-x0)*i/nx;y=y0+(y1-y0)*j/ny;vs.append((x,y,hf(x,y)))
+    for j in range(ny):
+        for i in range(nx):a=j*(nx+1)+i;fs.append((a,a+1,a+nx+2,a+nx+1))
+    return mesh(vs,fs,m,True)
+def rock(x,y,z,r,m,seed=0,sc=(1,1,.7)):
+    import bmesh
+    bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=3,radius=r)
+    for v in bm.verts:
+        d=v.co.normalized();k=1+.42*_nz.noise(d*1.7+Vector((seed*1.7,seed*.9,0)))+.16*_nz.noise(d*4.3+Vector((seed,0,0)));v.co=Vector((v.co.x*k*sc[0],v.co.y*k*sc[1],v.co.z*k*sc[2]))
+    me=bpy.data.meshes.new('rk');bm.to_mesh(me);bm.free();me.materials.append(m);o=bpy.data.objects.new('rk',me);bpy.context.collection.objects.link(o);o.location=(x,y,z);o.rotation_euler=(0,0,seed*1.3);return o
+def pine(h=5.0,r=1.4,seed=0,colors=('#1e3a2c','#284a34','#16301f'),trunk='#3a2a20',n=900):
+    R_=random.Random(seed);ms=[mat(c,'fabric',var=0) for c in colors]+[mat(trunk,'wood',var=.3)];vs=[];fs=[];mi=[]
+    def tri(a,b,c,k):i=len(vs);vs.extend((a,b,c));fs.append((i,i+1,i+2));mi.append(k)
+    for q in range(8):
+        a,b=q*_ma.pi/4,(q+1)*_ma.pi/4;w=h*.022;i=len(vs);vs.extend(((_ma.cos(a)*w,_ma.sin(a)*w,0),(_ma.cos(b)*w,_ma.sin(b)*w,0),(_ma.cos(b)*w*.2,_ma.sin(b)*w*.2,h*.92),(_ma.cos(a)*w*.2,_ma.sin(a)*w*.2,h*.92)));fs.append((i,i+1,i+2,i+3));mi.append(len(colors))
+    tiers=11
+    for i in range(n):
+        t=R_.randrange(tiers);u=t/tiers;zz=h*(.2+.78*u)+R_.uniform(-.02,.02)*h;rr=r*(1-u*.9);a=R_.uniform(0,6.283);d=rr*R_.uniform(.25,1.05)
+        p=Vector((_ma.cos(a)*d,_ma.sin(a)*d,zz-d*.28));o=Vector((_ma.cos(a),_ma.sin(a),-.25))*(rr*.34+.08);s=Vector((-_ma.sin(a),_ma.cos(a),R_.uniform(-.3,.3)))*(rr*.16+.05)
+        tri(p+s,p-s,p+o,R_.randrange(len(colors)))
+        tri(p-o*.6,p+s*.7+Vector((0,0,h*.035)),p+o*.3,R_.randrange(len(colors)))
+    return drop(mesh(vs,fs,ms,False,mi))
+def bush(rx=1.0,rz=.8,n=700,size=.11,seed=0,colors=('#2a5036','#38663f','#1f3d2a'),blobs=6,trunk=0.0):
+    R_=random.Random(seed);ms=[mat(c,'fabric',var=0) for c in colors]+[mat('#3a2a20','wood',var=.3)];vs=[];fs=[];mi=[]
+    C=[(Vector((R_.uniform(-.6,.6)*rx,R_.uniform(-.5,.5)*rx,trunk+R_.uniform(-.4,.5)*rz)),R_.uniform(.45,.75)) for _ in range(blobs)]
+    for i in range(n):
+        c,k=C[R_.randrange(blobs)]
+        while True:
+            d=Vector((R_.uniform(-1,1),R_.uniform(-1,1),R_.uniform(-1,1)))
+            if d.length<=1:break
+        p=c+Vector((d.x*rx*k,d.y*rx*k,d.z*rz*k));a=Vector((R_.uniform(-1,1),R_.uniform(-1,1),R_.uniform(-1,1))).normalized()*size*R_.uniform(.6,1.4);b=a.orthogonal().normalized()*a.length*.5
+        j=len(vs);vs.extend((p-a,p-b,p+a,p+b));fs.append((j,j+1,j+2,j+3));mi.append(R_.randrange(len(colors)))
+    if trunk:
+        for q in range(8):
+            a,b=q*_ma.pi/4,(q+1)*_ma.pi/4;w=.09*rx;j=len(vs);vs.extend(((_ma.cos(a)*w,_ma.sin(a)*w,0),(_ma.cos(b)*w,_ma.sin(b)*w,0),(_ma.cos(b)*w*.4,_ma.sin(b)*w*.4,trunk),(_ma.cos(a)*w*.4,_ma.sin(a)*w*.4,trunk)));fs.append((j,j+1,j+2,j+3));mi.append(len(colors))
+    return drop(mesh(vs,fs,ms,False,mi))
+# กอหญ้า: ใบสามเหลี่ยมรวมเป็นรูปทรงเดียว phase = ลมไหว
+def grass(n,xr,yr,hf,colors=('#3c5a30','#4d6c36','#2e4a2a'),h=(.08,.22),seed=0,keep=None,blades=9,spread=.09,phase=None,amp=.06,w=.012):
+    R_=random.Random(seed);ms=[mat(c,'fabric',var=0) for c in colors];vs=[];fs=[];mi=[]
+    for i in range(n):
+        x=R_.uniform(*xr);y=R_.uniform(*yr)
+        if keep and not keep(x,y):continue
+        z=hf(x,y);k=R_.randrange(len(ms));sw=0 if phase is None else amp*_ma.sin(2*_ma.pi*phase+x*1.3+y)
+        for j in range(blades):
+            bx=x+R_.uniform(-spread,spread);by=y+R_.uniform(-spread,spread);H_=R_.uniform(*h);dx=R_.uniform(-.4,.4)*H_+sw*H_*3;a=R_.uniform(0,6.28);u=_ma.cos(a)*w;v=_ma.sin(a)*w;q=len(vs)
+            vs.extend(((bx-u,by-v,z-.01),(bx+u,by+v,z-.01),(bx+dx,by+R_.uniform(-.3,.3)*H_,z+H_)));fs.append((q,q+1,q+2));mi.append(k)
+    return mesh(vs,fs,ms,False,mi)
+# จัดกลุ่ม: a=grp() ... สร้างของ ... endgrp(a, ตำแหน่ง, หมุนรอบแกนตั้ง) ของที่สร้างรอบจุด 0,0,0 จะย้ายไปทั้งชุด
+def grp():return set(bpy.data.objects)
+def endgrp(a,loc,rz=0,s=1.0):
+    e=bpy.data.objects.new('e',None);bpy.context.collection.objects.link(e)
+    for o in bpy.data.objects:
+        if o not in a and o is not e and o.parent is None:o.parent=e
+    e.location=loc;e.rotation_euler=(0,0,_ma.radians(rz));e.scale=(s,s,s);return e
+# ผิวน้ำนิ่งมีระลอกบาง ๆ phase 0–1 วนรอบ
+def water_mat(color='#06101a',rough=.03,bump=.05,scale=1.6,phase=0.0,stretch=(1,2.5,1),spec=None):
+    m=bpy.data.materials.new('wt');m.use_nodes=True;t=m.node_tree;n=t.nodes;p=n['Principled BSDF'];p.inputs['Base Color'].default_value=(*hx(color),1);p.inputs['Roughness'].default_value=rough;p.inputs['IOR'].default_value=1.33
+    if spec is not None:p.inputs['Specular IOR Level'].default_value=spec
+    tc=n.new('ShaderNodeTexCoord');mp=n.new('ShaderNodeMapping');no=n.new('ShaderNodeTexNoise');bu=n.new('ShaderNodeBump');mp.inputs['Scale'].default_value=stretch;a=2*_ma.pi*phase
+    mp.inputs['Location'].default_value=(.16*_ma.cos(a),.22*_ma.sin(a),.25*_ma.sin(a));no.inputs['Scale'].default_value=scale;no.inputs['Detail'].default_value=3;bu.inputs['Strength'].default_value=bump;bu.inputs['Distance'].default_value=.25
+    t.links.new(tc.outputs['Object'],mp.inputs[0]);t.links.new(mp.outputs[0],no.inputs['Vector']);t.links.new(no.outputs[0],bu.inputs['Height']);t.links.new(bu.outputs[0],p.inputs['Normal']);return m
+# สายห้อยโค้ง คืนรายการจุด
+def sag(p0,p1,s=.3,n=24,sway=0.0):
+    return[(p0[0]+(p1[0]-p0[0])*i/n,p0[1]+(p1[1]-p0[1])*i/n+sway*_ma.sin(_ma.pi*i/n),p0[2]+(p1[2]-p0[2])*i/n-s*_ma.sin(_ma.pi*i/n)) for i in range(n+1)]
+# รัน: ภาพกลางคืน (+แถบ a) แล้วภาพกลางวัน (+แถบ) · อาร์กิวเมนต์: a = แถบขยับ, d = ทำกลางวันด้วย, only-d = เฉพาะกลางวัน
+def run2(name,build,box_,lamps=(),n=8,**kw):
+    if 'only-d' not in sys.argv:
+        build();shot(name)
+        for l,p in lamps:print('AT',name,l,px(*p))
+        if 'a' in sys.argv:strip2(name,build,box_,n,**kw)
+    if 'd' in sys.argv or 'only-d' in sys.argv:
+        bd=lambda ph=0:build(ph,True);bd();shot(name+'_d')
+        if 'a' in sys.argv:strip2(name+'_d',bd,box_,n,**kw)
