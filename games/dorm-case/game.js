@@ -908,7 +908,9 @@ function renderBack(){document.body.classList.remove('phone');$('chip').textCont
   $('main').innerHTML=`<div class="card hook rcback"><span class="stampmark">${K.season}</span><h2>เรื่องที่ผ่านมา</h2><p><b>${K.title}</b> ${G.case||(K.intro||[])[0]||''}</p>${G.stake?`<p>${G.stake}</p>`:''}<p class="delta">${timeLine()}${ago?' · ห่างไป '+ago:''}</p>${last?`<p class="delta">ล่าสุด: ${last}</p>`:''}</div>
    <div class="btns"><button class="act primary big" data-a="backgo">เล่นต่อ<small>กลับไปตรงที่ค้างไว้</small></button>${rcBtn('ทบทวนคดีเต็ม')}</div>`;renderSheet();paint()}
 // ---------- render ----------
-function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${stamp?`<span class="stampmark">${stamp}</span>`:''}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${docHtml(l.docs)}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`+camCard(l)}
+// ป้ายยาวเกินช่องข้างหัวเรื่องลงมาอยู่บรรทัดของตัวเอง (นับเฉพาะตัวที่กินที่)
+const STMP=t=>t?`<span class="stampmark${t.replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/g,'').length>13?' lg':''}">${t}</span>`:'';
+function card(l,stamp,dark){if(!l)return'';return `<div class="card ${dark?'dark':''}">${STMP(stamp)}<h2>${l.title}</h2>${l.text?`<p>${l.text}</p>`:''}${docHtml(l.docs)}${l.delta?`<p class="delta">${l.delta}</p>`:''}</div>`+camCard(l)}
 // ของจริงของหลักฐานที่เพิ่งได้ (docs.js)
 const docHtml=a=>window.DOCS?(a||[]).filter(c=>C[c]&&C[c].doc).map(c=>window.DOCS.render(C[c].doc)).join(''):'';
 function camCard(l){return (l&&l.ng?`<div class="card nudge"><span class="stampmark">ครึ่งทาง</span><h2>${l.ng.h}</h2><p>${l.ng.text}</p><p class="delta">${l.ng.delta}</p></div>`:'')+((l&&l.xc)||[]).map(x=>`<div class="card dark foe ${x.cls||''}"><h2>${x.h}</h2><p>${x.text}</p>${x.html||''}${x.delta?`<p class="delta">${x.delta}</p>`:''}</div>`).join('')+(l&&l.cam?`<div class="card dark cam"><h2>${camL().h}</h2><p>${l.cam.text}</p>${l.cam.delta?`<p class="delta">${l.cam.delta}</p>`:''}</div>`:'')+
