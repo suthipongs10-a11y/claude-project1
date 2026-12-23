@@ -330,7 +330,7 @@ function boardTry(c){const B=BD(),x=sheet&&sheet.cell;if(!B||!x||S.phase!=='play
 function boardSheet(){const B=BD(),ws=Object.keys(B.rows),x=sheet.cell;
   // เกินสี่คน: คนเป็นแถว เวลาเป็นคอลัมน์ ช่องจึงกว้างพอที่จอ 320
   const wide=ws.length>4,cell=(w,t)=>{const on=bRow(w),tx=on?(B.rows[w].cells[t]||'ไม่ได้พูดถึง'):'ยังไม่ได้ให้การ',L=bLie(w,t),br=L&&S.brd.includes(L.id),sel=x&&x.w===w&&x.at===t;
-    return `<button class="bc ${br?'br':''} ${sel?'on':''} ${on?'':'off'}" data-a="bcell" data-w="${w}" data-t="${t}" ${on&&!br&&B.rows[w].cells[t]?'':'disabled'}>${br?`<s>${tx}</s><em>${L.fix}</em>`:tx}</button>`};
+    return `<button class="bc ${br?'br':''} ${sel?'on':''} ${on&&B.rows[w].cells[t]?'':'off'}" data-a="bcell" data-w="${w}" data-t="${t}" ${on&&!br&&B.rows[w].cells[t]?'':'disabled'}>${br?`<s>${tx}</s><em>${L.fix}</em>`:tx}</button>`};
   let b=`<p class="empty">${B.intro||'คำให้การของแต่ละคนเรียงตามเวลา แตะช่องที่คิดว่าไม่จริง แล้วยื่นหลักฐานที่ค้าน'}</p><div class="board" style="grid-template-columns:${wide?'52px repeat('+B.times.length:'42px repeat('+ws.length},minmax(0,1fr))"><b></b>`+
    (wide?B.times.map(t=>`<b>${t}</b>`).join('')+ws.map(w=>`<i>${P[w].name}</i>`+B.times.map(t=>cell(w,t)).join('')).join(''):
     ws.map(w=>`<b>${P[w].name}</b>`).join('')+B.times.map(t=>`<i>${t}</i>`+ws.map(w=>cell(w,t)).join('')).join(''))+`</div>`;
