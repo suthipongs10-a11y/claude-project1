@@ -78,7 +78,7 @@ def build(ph=0,day=False):
     ridge(-1.95,6.4,1.85,2.3,1.35,'#3f6a8a',8,0 if day else .06,ph,2)
     dome(1.5,6.9,2.4,2.2,1.35,'#6a8a44',-6,0,ph,3)
     ridge(4.55,4.1,2.0,2.4,1.45,'#b8a070',-22,0,ph,4)
-    dome(5.3,.4,2.3,2.2,1.3,'#8a3c46',-38,0 if day else .045,ph,5)
+    dome(5.3,.4,2.3,2.2,1.3,'#8a3c46',-38,0 if day else .028,ph,5)
     ridge(-5.0,.35,1.8,2.2,1.25,'#4a6e66',34,0,ph,6)
     # วงกองไฟ ถ่านแดง
     st=mat('#77736c','concrete',var=.45,scale=8);fx,fy=.15,.9
@@ -158,7 +158,7 @@ def build(ph=0,day=False):
     for i in range(170):
         x=r.uniform(-24,24);y=r.uniform(9,26)
         if abs(x)<3.4+(y-9)*.45:
-            if y>12:inst(P_[i%4],x,y,H_(x,y)-1.5,r.uniform(.3,.55),r.uniform(0,6))
+            if y>13:inst(P_[i%4],x,y,H_(x,y)-3.2,r.uniform(.3,.5),r.uniform(0,6))
             continue
         inst(P_[i%4],x,y,H_(x,y),r.uniform(.6,1.15),r.uniform(0,6))
     for i in range(46):
@@ -183,10 +183,10 @@ def build(ph=0,day=False):
             x=r.gauss(-2,20);y=r.uniform(55,118);inst(B[i%3],x,y,-27+(y-55)*.16,r.uniform(1,2.4),r.uniform(0,6))
     else:
         cols=[('#ffb45e',5),('#ffd9a0',7),('#ffe8c8',4),('#a8d0ff',4),('#ff8a50',4)]
-        for i in range(950):
-            y=r.uniform(58,116);x=r.gauss(-2,14 if i%3 else 26);z=-27+(y-58)*.17+r.uniform(0,.8);c,e=r.choice(cols)
+        for i in range(2200):
+            y=r.uniform(56,116);x=r.gauss(-2,9 if i%3 else 22);z=-27+(y-58)*.17+r.uniform(0,.8);c,e=r.choice(cols)
             if i%5==0:x=-2+(y-85)*.55+r.gauss(0,.6)
-            box(x,y,z,.2,.2,.2 if i%11 else .5,mat(c,'emit',emit=e),0)
+            box(x,y,z,.24,.2,.24 if i%11 else .55,mat(c,'emit',emit=e),0)
     # สายหลอดไฟระหว่างต้นไม้
     tr=mat('#4a3426','wood',var=.4)
     posts=[(-5.0,2.0,3.05),(-.9,5.0,2.85),(4.0,2.4,3.0)]
@@ -209,5 +209,5 @@ def build(ph=0,day=False):
         lamp(-5,-6,5,110,'#6a80d8',4,'AREA',look=(0,2,0));lamp(1,8.6,3.5,240,'#7a94e8',3,'AREA',look=(0,3,0));lamp(7,0,4,60,'#8090e0',2,'AREA',look=(3,3,0))
         ball(-38,190,46,2.6,mat('#e8efff','emit',emit=2.6))
 if __name__=='__main__':
-    B=(48,80,544,250)
+    B=(80,92,480,200)
     run2('u_camp',build,B,[('fire',(.15,.9,.15)),('bulbL',(-.9,5.0,2.3)),('drum',(3.05,-.75,1.4)),('moon',(-38,190,46))],thr=7,feather=6)

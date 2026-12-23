@@ -197,7 +197,7 @@ def _(a):
     s=tied((0,.17,-.045),vol=.01,over=1.02,up=.45);hair(B,s,'#231f20',n=11000,nclump=520,clump=.45);hair(B,s,'#a9a7a6',n=2600,nclump=130,clump=.75,seed=12)
     bun(B,(.052,.140,-.058),.034);brows(B,'#4a4240',arch=.0025,thick=.0038)
     bv=tee(B,'#5a3560',r=.064,v=.050);flowers(B,bv,('#e8b0b8','#e9e2d0','#d99a4a'),'#8a2f4a',skip=(-.150,-.058));checkcloth(B,bv,-1)
-    B.cam=dict(dist=1.5,dz=-.028,rim='#7a90ff',warm='#ffb878');return 'u_canteen',(.72,.4),-1
+    B.cam=dict(dist=1.5,dz=-.028,rim='#7a90ff',warm='#ffd2a8');return 'u_canteen',(.72,.4),-1
 @ch2('chom')
 def _(a):
     B=body('m',.68,-.55,{'cheek/lr-cheek-volume-decr':.7,'cheek/lr-cheek-bones-incr':.6,'chin/chin-prominent-incr':.2,'nose/nose-scale-depth-incr':.3,'eyes/lr-eye-bag-incr':.6,'head/head-scale-horiz-decr':.3},a.ex({'eyebrows-left-down':.15,'eyebrows-right-down':.15}),('#805038','#6c382f'),old=1,yaw=a.yaw-8,pitch=a.pitch+1,**a.k)
@@ -205,7 +205,7 @@ def _(a):
     bv=shirt(B,'#8c8455',btn='#4a4430',open_=.018,ccol='#968e5e');m=mat('#8c8455','fabric',var=.06,scale=9)
     for q in(-1,1):pocket(B,bv,m,q*.078,-.125)
     for q in(-1,1):strip_on(bv,q*.060,B.nk[2]-.006,q*.135,B.nk[2]-.030,.022,.022,mat('#5c5636','fabric',var=.08),n=12,off=.008)
-    B.cam=dict(dist=1.62,dz=.012,rim='#8ab4ff',warm='#ffaa66');return 'u_guard',(.72,.4),-1
+    B.cam=dict(dist=1.62,dz=.012,rim='#8ab4ff',warm='#ffd0a4');return 'u_guard',(.72,.4),-1
 @ch2('ploy')
 def _(a):
     B=body('f',.02,.0,{**YF,'eyes/lr-eye-bag-incr':1.0,'eyes/lr-eye-scale-incr':.3,'head/head-oval':.6,'nose/nose-scale-vert-incr':.2,'mouth/mouth-scale-horiz-incr':.15},a.ex({'eyebrows-left-inner-up':.35,'eyebrows-right-inner-up':.35,'eye-left-slit':.22,'eye-right-slit':.22,**a.ex({})}),SK['mid'],yaw=a.yaw-7,pitch=a.pitch+2,**a.k)

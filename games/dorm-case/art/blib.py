@@ -360,10 +360,31 @@ def sag(p0,p1,s=.3,n=24,sway=0.0):
     return[(p0[0]+(p1[0]-p0[0])*i/n,p0[1]+(p1[1]-p0[1])*i/n+sway*_ma.sin(_ma.pi*i/n),p0[2]+(p1[2]-p0[2])*i/n-s*_ma.sin(_ma.pi*i/n)) for i in range(n+1)]
 # รัน: ภาพกลางคืน (+แถบ a) แล้วภาพกลางวัน (+แถบ) · อาร์กิวเมนต์: a = แถบขยับ, d = ทำกลางวันด้วย, only-d = เฉพาะกลางวัน
 def run2(name,build,box_,lamps=(),n=8,**kw):
+    sp=os.environ.get('SPP','96');ssp=os.environ.get('SSPP',sp)
     if 'only-d' not in sys.argv:
         build();shot(name)
         for l,p in lamps:print('AT',name,l,px(*p))
-        if 'a' in sys.argv:strip2(name,build,box_,n,**kw)
+        if 'a' in sys.argv:os.environ['SPP']=ssp;strip2(name,build,box_,n,**kw);os.environ['SPP']=sp
     if 'd' in sys.argv or 'only-d' in sys.argv:
         bd=lambda ph=0:build(ph,True);bd();shot(name+'_d')
-        if 'a' in sys.argv:strip2(name+'_d',bd,box_,n,**kw)
+        if 'a' in sys.argv:os.environ['SPP']=ssp;strip2(name+'_d',bd,box_,n,**kw)
+# แผ่นหมอกบางในภาพ (หันเข้ากล้อง) กลางแผ่นที่ x y z ขนาด w x h · ขอบบนล่างจาง มีลายเป็นริ้ว
+def mist_card(x,y,z,w,h,color='#aab8d8',a=.5,emit=1.0,seed=0,scale=.22):
+    m=bpy.data.materials.new('mc');m.use_nodes=True;t=m.node_tree;n=t.nodes;n.clear();L=t.links.new
+    tc=n.new('ShaderNodeTexCoord');sp=n.new('ShaderNodeSeparateXYZ');L(tc.outputs['UV'],sp.inputs[0])
+    mp=n.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(w*scale,h*scale*2.5,1);mp.inputs['Location'].default_value=(seed*3.1,seed*1.7,0);L(tc.outputs['UV'],mp.inputs[0])
+    no=n.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1;no.inputs['Detail'].default_value=5;L(mp.outputs[0],no.inputs['Vector'])
+    def mth(op,p,q=None):
+        o=n.new('ShaderNodeMath');o.operation=op
+        for i,v in enumerate((p,q)):
+            if v is None:continue
+            if isinstance(v,(int,float)):o.inputs[i].default_value=v
+            else:L(v,o.inputs[i])
+        return o.outputs[0]
+    env=mth('SINE',mth('MULTIPLY',sp.outputs[1],_ma.pi));env=mth('POWER',env,1.6)
+    nz_=mth('SUBTRACT',no.outputs[0],.32);nz_=mth('MULTIPLY',nz_,2.6)
+    ex=mth('SINE',mth('MULTIPLY',sp.outputs[0],_ma.pi));ex=mth('POWER',ex,.5)
+    fac=n.new('ShaderNodeMath');fac.operation='MULTIPLY';fac.use_clamp=True;L(mth('MULTIPLY',mth('MULTIPLY',env,ex),nz_),fac.inputs[0]);fac.inputs[1].default_value=a
+    tr=n.new('ShaderNodeBsdfTransparent');em=n.new('ShaderNodeEmission');em.inputs[0].default_value=(*hx(color),1);em.inputs[1].default_value=emit
+    mx=n.new('ShaderNodeMixShader');L(fac.outputs[0],mx.inputs[0]);L(tr.outputs[0],mx.inputs[1]);L(em.outputs[0],mx.inputs[2]);out=n.new('ShaderNodeOutputMaterial');L(mx.outputs[0],out.inputs[0])
+    o=plane(x,y,z,w,h,m);o.visible_shadow=False;o.visible_diffuse=False;o.visible_glossy=False;return o
