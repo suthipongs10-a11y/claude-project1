@@ -5,8 +5,8 @@
 // 4) ปุ่มในมินิเกมสูงอย่างน้อย 44px ไม่ล้นจอ 360 และ 420 · ?nomg=1 ข้ามเองโดยจ่ายราคาข้าม
 // 5) ของจริงในแฟ้มทุกชิ้นไม่ล้นจอ 360 · ไม่มีคำว่า ซีซั่น/ซีซัน บนหน้าจอหลัก
 // SHOTS=dir เก็บภาพมินิเกม (เริ่ม กลาง ชนะ พลาด) และของจริงในแฟ้มทุกแบบ ที่กว้าง 360x740 และ 420x800
-const {INPAGE}=require('./lib');const {chromium}=require('playwright');const fs=require('fs');
-const EPS=(process.argv[2]||'s1,s2,s3,s4,s5').split(','),SHOTS=process.env.SHOTS||'';
+const {INPAGE,S11}=require('./lib');const {chromium}=require('playwright');const fs=require('fs');
+const EPS=(process.argv[2]||'s1,s2,s3,s4,s5'+S11).split(','),SHOTS=process.env.SHOTS||'';
 const KEY={s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'};
 (async()=>{const b=await chromium.launch();let bad=0,pass=0;const errs=[];
 const fail=m=>{bad++;console.log('FAIL',m)},ok=m=>{pass++;console.log('ok  ',m)};
@@ -111,15 +111,16 @@ for(const ep of EPS){
    await shot(`${ep}_file_docs`)}}
 }
 // ---------- คำว่า "ตอน" บนหน้าจอหลัก ----------
-if(W===360){const BAD=/ซีซั่น|ซีซัน|ซีซั/;const seen=[];
+// เจ้าของขอให้เรียกซีซั่นของเกมว่า "ซีซั่น 1/2" ได้ (หัวข้อเมนู ปุ่มเปิดซีซั่น 2 ป้ายตอน) คำนี้ในความหมายอื่น เช่นเรียกคดีหนึ่งว่าซีซั่น ยังห้ามเหมือนเดิม
+if(W===360){const BAD=/ซีซั่น|ซีซัน|ซีซั/,OKS=/ซีซั่น [12](?![0-9])/g;const seen=[];
  for(const ep of EPS){await boot(ep);
-  const scr=async n=>{const t=await p.evaluate(()=>document.body.innerText);seen.push(n);if(BAD.test(t))fail(ep+' screen '+n+' shows season word: '+t.match(/.{0,20}(ซีซั่น|ซีซัน|ซีซั).{0,20}/)[0])};
+  const scr=async n=>{const t=await p.evaluate(()=>document.body.innerText);seen.push(n);if(BAD.test(t.replace(OKS,'')))fail(ep+' screen '+n+' shows season word: '+t.match(/.{0,20}(ซีซั่น|ซีซัน|ซีซั).{0,20}/)[0])};
   await p.goto(BASE);await scr('intro');
   await p.evaluate(()=>document.querySelector('[data-a=start]')?.click());await scr('after start');
   await p.evaluate(()=>{__game.S.phase='play';__game.render()});for(const t of ['dorm','people','file']){await p.evaluate(t=>document.querySelector(`[data-tab=${t}]`)?.click(),t);await scr('tab '+t)}
   await p.evaluate(()=>document.querySelector('[data-a=menu]')?.click());await scr('menu');
   await p.evaluate(()=>document.querySelector('[data-a=book]')?.click());await scr('book');
-  await p.evaluate(()=>{document.querySelector('[data-a=bookback]')?.click();document.querySelector('[data-a=season]')?.click()});
+  await p.evaluate(()=>{document.querySelector('[data-a=bookback]')?.click();document.querySelector('[data-a=season][data-id=s1]')?.click()});
   await p.evaluate(()=>{__game.S.phase='accuse';__game.render();__fill({doer:__opts('doer')[0]});__submit()});await scr('end');
  }
  ok('ไม่มีคำว่า ซีซั่น/ซีซัน บนหน้าจอ: '+[...new Set(seen)].join(', '))}

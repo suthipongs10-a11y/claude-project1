@@ -7,7 +7,7 @@
 // (f) เซฟเก่าไม่มี diary โหลดได้ บอกว่าบันทึกเริ่มนับจากวันนี้ วันก่อนหน้าใช้หลักฐานรายวัน
 // (g) การ์ดเรื่องที่ผ่านมา: ขึ้นหลังกดเล่นต่อเมื่อห่างไป 7 ชม. ไม่ขึ้นเมื่อ 5 ชม. ไม่ขึ้นตอนเริ่มใหม่ ไม่ขึ้นถ้าเพิ่งเปิดแผ่นทบทวน
 // (h) จอ 360 และ 420 ไม่ล้น แผ่นเลื่อนได้ ไม่มีข้อผิดพลาดในหน้า
-const {INPAGE,TRUE}=require('./lib');const path=require('path'),fs=require('fs');
+const {INPAGE,TRUE,S11}=require('./lib');const path=require('path'),fs=require('fs');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:360,height:740},deviceScaleFactor:1});
 await p.addInitScript(INPAGE);
 // #w ในลิงก์: เปิดหน้าเล่นต่อเหมือนผู้เล่นจริง (INPAGE ปิดไว้สำหรับชุดอื่น)
@@ -51,7 +51,7 @@ const DRIVE=()=>{window.__drive=(maxDay,steps,noact)=>{const S=()=>__game.S,q=s=
 await p.addInitScript(DRIVE);
 // ตอน 4: แจ้งผู้กองมดเร็วเกินไปจบเกม (คนร้ายรู้ตัว) คนขับเล่นสั้นๆ จึงไม่กด
 const NOACT={s4:['mod']};
-const EPS=(process.env.EPS||'s1,s2,s3,s4,s5,s6,s7,s8,s9,s10').split(','),SHOTE=['s1','s4','s8','s10'];
+const EPS=(process.env.EPS||'s1,s2,s3,s4,s5,s6,s7,s8,s9,s10'+S11).split(','),SHOTE=['s1','s4','s8','s10'];
 for(const id of EPS){const tag=id;
   await p.setViewportSize({width:360,height:740});
   await p.goto(URL);await p.evaluate(id=>{localStorage.clear();localStorage.setItem('dormcase_cur',id)},id);await p.reload();

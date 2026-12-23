@@ -1,7 +1,7 @@
 // node tests/features.js [โฟลเดอร์ภาพ]  ทดสอบฟีเจอร์ใหม่ทุกซีซัน
 // (a) ทบทวนกับป้า (b) จับโกหกทุกข้อ และทุกหลักฐานยังมีทางได้มาโดยไม่ต้องจับโกหก (c) อำนาจเจ้าของหอ
 // (d) ความจำข้ามรอบ (e) ความสำเร็จได้ครั้งเดียว (f) ภาพสรุปไปแชร์ 1080x1350 ไม่ว่างและไม่มีชื่อคนร้าย
-const {INPAGE,TRUE,BEST10}=require('./lib');
+const {INPAGE,TRUE,BEST10,S11}=require('./lib');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:1});await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0,good=0;const SP=process.argv[2];
 const ok=(c,m)=>{if(c)good++;else{bad++;console.log('FAIL',m)}};
@@ -11,7 +11,7 @@ const boot=async(id,keep)=>{await p.goto(URL);await p.evaluate(([id,keep])=>{if(
 // ตั้งสถานะในเกมโดยตรงแล้วให้วาดใหม่ผ่านการกดแท็บ
 const set=(o,tab)=>p.evaluate(([o,tab])=>{const S=__game.S;for(const k in o)S[k]=o[k];document.querySelector(`[data-tab=${tab||'dorm'}]`).click()},[o,tab]);
 const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__game.S)));
-for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
+for(const id of (process.env.EPS||'s1,s2,s3'+S11).split(',')){
  console.log('== '+id);
  // ---------- (a) ทบทวนกับป้า ----------
  await boot(id);
@@ -124,8 +124,13 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  await set({day:7,slot:3,phase:'accuse',clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');await p.evaluate(()=>{__fill({doer:CASE.suspects.find(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand),boss:'none'});__submit()});
  const M=await p.evaluate(()=>__game.mem());ok(M.clues.includes(memo.clue)&&M.runs===1,id+' memory not stored');
  await p.click('[data-a=restart]');ok(await p.locator('.deja').count()===1,id+' intro lacks deja line');await p.click('[data-a=start]');
+ // คดีที่มีฉากเปิดเรื่อง (K.firstNode เช่น s11): เลือกผ่านฉากก่อนจึงมีแท็บ
+ // หลักฐานจากความจำต้องไม่ถูกนับตั้งแต่เริ่ม ตรวจก่อนเลือกในฉาก เพราะฉากเปิดเรื่องแจกหลักฐานของรอบนี้เอง
+ const inNode=(await S()).phase==='node';
+ if(inNode){ok(await p.evaluate(()=>CASE.cnt(__game.S,'boss')+__game.S.clues.length)===0,id+' remembered clues counted as evidence');
+  while((await S()).phase==='node')await p.locator('[data-a=pick]:not([disabled])').first().click();}
  await p.click('[data-tab=file]');ok(await p.locator('.clue.mem').count()>0,id+' file lacks remembered rows');
- ok(await p.evaluate(()=>CASE.cnt(__game.S,'boss')+__game.S.clues.length)===0,id+' remembered clues counted as evidence');
+ if(!inNode)ok(await p.evaluate(()=>CASE.cnt(__game.S,'boss')+__game.S.clues.length)===0,id+' remembered clues counted as evidence');
  await openMemo();const mb=p.locator('[data-a=ans][data-k=m]');ok(await mb.count()===1,id+' memo missing on second run ('+memo.w+')');
  if(await mb.count()){await mb.click();const s4=await S();ok(s4.clues.includes(memo.clue),id+' memo gave no clue');ok(s4.talk[memo.w]>=(typeof memo.next==='number'?memo.next:memo.i+1),id+' memo did not jump');}
  await p.evaluate(()=>document.querySelector('[data-tab=people]').click());await p.evaluate(()=>{});
@@ -143,7 +148,9 @@ for(const id of (process.env.EPS||'s1,s2,s3').split(',')){
  // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ได้มาจากแฟ้มอย่างเดียว
  const GOODF={s6:{mukTurn:1},s7:{pukTurn:1},s10:BEST10().flags}[id]||{},GOODS={s10:{cc:BEST10().cc},s7:{op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}}}[id]||{};
  const win=async()=>{await boot(id,true);const ex=await p.evaluate(()=>({day:Math.min(6,(CASE.earlyDay||7)-1),...(CASE.chain?{chain:CASE.chain.acts.map(a=>a.id)}:{})}));await set({...ex,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},...JSON.parse(JSON.stringify(GOODS)),clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
-   await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click()};
+   await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click();
+   // ฉากเผชิญหน้าบางคดีมีหลายจังหวะ (s11): เลือกข้อแรกต่อจนถึงตอนจบ
+   for(let i=0;i<8&&(await S()).phase==='node';i++)await p.locator('[data-a=pick]:not([disabled])').first().click()};
  await win();const a1=await p.evaluate(()=>__game.achAll());ok(a1.clean&&a1.early&&a1.cards,id+' achievements not earned '+JSON.stringify(a1));
  await p.waitForTimeout(200);ok((await p.locator('#achtoast').getAttribute('class')).includes('on'),id+' no toast');
  await p.waitForTimeout(3200*Object.keys(a1).length);

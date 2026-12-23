@@ -8,7 +8,7 @@ const sfx=n=>{if(window.SFX&&SFX.scenic)SFX.scenic(n)};
 let last=-1;const once=(p,at,n)=>{if(t!==last&&t%p===at)sfx(n)};
 function glow(x,y,r,c,a){const q=g.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,`rgba(${c},${a.toFixed(3)})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
 const W='255,214,140',C='190,225,255',RD='255,70,60';
-const SUN={ext:1,booth:1,lot:1,nuanh:1,market:1,stair:1};// ฉากกลางแจ้งที่มีภาพกลางวัน: โคมไม่เรืองตอนกลางวัน
+const SUN={u_dorm:1,u_laundry:1,u_canteen:1,ext:1,booth:1,lot:1,nuanh:1,market:1,stair:1};// ฉากกลางแจ้งที่มีภาพกลางวัน: โคมไม่เรืองตอนกลางวัน
 const lamp=(x,y,r,c,a)=>()=>(night||!SUN[id])&&glow(x,y,r||34,c||W,(a||.16)*(1+.22*Math.sin(t/6+x)+.1*Math.sin(t/1.7+y)));
 // หลอดไฟเก่า: หรี่ลงสั้น ๆ นาน ๆ ครั้ง ไม่กะพริบถี่
 const tube=s=>()=>{const k=t/6|0,h=hash(k,s||1);if(h<26)R(0,0,320,192,'rgba(2,4,16,'+(t%6<2?.3:.14)+')')};
@@ -124,7 +124,19 @@ const F={
  h_lobby:[lamp(160,70,52,C,.14),steam(113,80,4),steam(123,80,3),led(232,55,RD,28),buzz(105,61,110,3,29),water(143,190,.8),sweep(0,140,320,52,260,0)],
  h_park:[lamp(160,42,52,C,.2),tube(67),buzz(132,36,57,6,43),sweep(34,58,252,100,210,30),drip(91,48,160),drip(272,34,150,19),moths(160,46,16)],
  h_linen:[lamp(160,18,40,C,.22),tube(71),pulse(138,26,46,44,C,.08,11),moths(160,30,15),sway(52,134,14,30,.7)],
- h_doc:[lamp(67,80,34,W,.2),steam(68,108,4),tube(73),moths(67,86,11),sweep(232,56,88,90,310,120)]
+ h_doc:[lamp(67,80,34,W,.2),steam(68,108,4),tube(73),moths(67,86,11),sweep(232,56,88,90,310,120)],
+ // ซีซั่น 2 หอเจ็ด: บรรยากาศอย่างเดียว พิกัดปรับตามภาพ bg/u_*.png ได้ภายหลัง
+ u_dorm:[lamp(122,102,44),moths(122,102),birds(20),flies(0,110,320,50,4)],
+ u_room:[lamp(180,100,40),tube(81),moths(180,96,8),pulse(128,28,72,52,C,.07,13)],
+ u_laundry:[lamp(210,30,52),moths(210,28,14),drip(268,112,132),birds(30),steam(56,106,3)],
+ u_exam:[tube(83),pulse(72,2,176,12,C,.09,14),clock(282,28,12),buzz(132,0,56,8,21)],
+ u_lib:[lamp(114,130,40),tube(87),pulse(132,2,56,10,W,.1,12),moths(114,124,10)],
+ u_club:[lamp(160,84,46),tube(89),pulse(146,108,28,16,C,.14,6),moths(160,82,10)],
+ u_tutor:[lamp(156,28,60,W,.12),pulse(20,18,280,20,W,.08,8),moths(156,30,14),tube(91)],
+ u_guard:[led(50,64,RD,18),pulse(20,20,192,80,C,.08,4),tube(93),steam(176,108,3)],
+ u_store:[lamp(160,20,60),moths(160,22,12),led(216,84,W,40),drip(204,150,170),tube(95)],
+ u_office:[lamp(160,8,60,W,.12),pulse(128,92,44,26,C,.12,7),clock(216,36,10),tube(97)],
+ u_canteen:[steam(52,92,6),steam(92,92,5),lamp(100,86,44),moths(100,84,12),cat(150,300,184,560,'#2a2230')]
 };
 function scene(ctx,k,img,tt,n){if(!F[k])return;g=ctx;im=img;t=tt;night=n;id=k;g.save();g.scale(.5,.5);g.lineWidth=1;for(const f of F[k])f();g.restore();last=t}
 // ตำแหน่งเปลือกตาบนรูป 96x96: [กว้าง, สูง, x, y, สี, x, y, สี] คนที่ใส่แว่นดำหรือมองไม่เห็นตาไม่มีรายการ

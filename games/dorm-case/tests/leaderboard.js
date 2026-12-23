@@ -101,7 +101,7 @@ for(const Wd of [360,420]){reset();mode='real';reqs.length=0;
  ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('dormcase_lb')).n==='นักสืบ หอ'),'name remembered');ok((await p.evaluate(()=>window.__ev)).includes('lb:sign'),'dcStat lb sign');
  ok(!(await noWide(p)).length,Wd+' signed board fits '+await noWide(p));await shot(p,'board_signed_'+Wd);
  await p.click('#lbx [data-lbtab=first]');const fr=await p.evaluate(()=>[...document.querySelectorAll('#lbx .lbfirst .lbrow')].map(r=>r.innerText.replace(/\s+/g,' ')));
- ok(fr.length===10&&fr[0].includes('ตอนที่ 1')&&fr[0].includes(EPMAN.s1.title)&&fr[0].includes('ต้นซอยสาม')&&fr[1].includes('ต้นซอยสาม')&&fr[2].includes('ploy')&&fr[3].includes('ยังไม่มีใครได้'),'first-to-best tab '+fr.slice(0,4).join(' | '));
+ ok(fr.length===Object.keys(EPMAN).length&&fr[0].includes('ตอนที่ 1')&&fr[0].includes(EPMAN.s1.title)&&fr[0].includes('ต้นซอยสาม')&&fr[1].includes('ต้นซอยสาม')&&fr[2].includes('ploy')&&fr[3].includes('ยังไม่มีใครได้'),'first-to-best tab '+fr.slice(0,4).join(' | '));
  ok(!(await noWide(p)).length,Wd+' first tab fits');await shot(p,'first_tab_'+Wd);
  // เปลี่ยนชื่อ
  await p.click('#lbx [data-lbtab=all]');await p.click('#lbx [data-lbren]');ok(await p.inputValue('#lbname')==='นักสืบ หอ'&&await p.evaluate(()=>document.querySelector('#lbgo').disabled),'rename form prefilled, same name disabled');

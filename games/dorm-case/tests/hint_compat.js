@@ -4,13 +4,13 @@
 const OLD={
  "s1": {"v": 2, "day": 1, "slot": 3, "money": 1600, "trust": 52, "cond": 46, "heat": 0, "clues": ["safe", "cctv"], "talk": {"mint": 0, "ton": 0, "sri": 0, "keng": 0, "chom": 0, "wit": 0, "hong": 0, "phum": 0, "aoy": 0, "prae": 0}, "place": {"office": 1, "cctv": 1}, "flags": {}, "tab": "dorm", "phase": "node", "last": {"title": "ทำกับข้าวเลี้ยงผู้เช่า", "text": "คุณยืมครัวป้าศรีทำแกงหม้อใหญ่ ตั้งโต๊ะที่ลานหอ คนที่ไม่เคยคุยกันได้นั่งกินข้าวด้วยกัน และมีคนเริ่มเรียกชื่อคุณ", "delta": "เงิน -400 · ความไว้ใจ +8"}, "end": null, "node": "n1", "after": "sleep", "scene": "corr", "seen": 0}, "s2": {"v": 2, "day": 1, "slot": 3, "money": 2100, "trust": 58, "cond": 50, "heat": 0, "clues": ["phone", "drive"], "talk": {"kru": 0, "noon": 0, "boon": 0, "thana": 0, "tee": 0, "sri": 0, "chom": 0, "ton": 0, "phum": 0, "aoy": 0, "prae": 0}, "place": {"r303": 1, "rentbox": 1}, "flags": {}, "tab": "dorm", "phase": "node", "last": {"title": "ทำกับข้าวเลี้ยงผู้เช่า", "text": "คุณยืมครัวป้าศรีทำแกงหม้อใหญ่ ตั้งโต๊ะที่ลานหอ คนที่ไม่เคยคุยกันได้นั่งกินข้าวด้วยกัน และมีคนเริ่มเรียกชื่อคุณ", "delta": "เงิน -400 · ความไว้ใจ +8"}, "end": null, "node": "n1", "after": "sleep", "scene": "stair", "seen": 0}};
 // 3) เซฟจริงจากก่อนเพิ่มแบบฟอร์มสรุปคดี จับโกหก อำนาจเจ้าของหอ และความจำ (tests/old_saves.json ช่วงเล่น ฉากเหตุการณ์ คืนชี้ตัว) ต้องเล่นต่อจนจบได้
-const {INPAGE}=require('./lib'),PRE=require('./old_saves.json');
+const {INPAGE,S11}=require('./lib'),PRE=require('./old_saves.json');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0;const fail=m=>{bad++;console.log('FAIL',m)};
 // ?nomg=1: มินิเกมข้ามอัตโนมัติ (จ่ายราคาข้าม) ให้ผู้เล่นสุ่มไม่ค้างหน้ามินิเกม มินิเกมเองทดสอบใน tests/mini.js
 const URL='file://'+process.cwd()+'/index.html?nomg=1',G=+process.argv[2]||20;
 const q=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled).length,s);
-for(const id of (process.env.EPS||'s1,s2,s3,s5').split(',')){
+for(const id of (process.env.EPS||'s1,s2,s3,s5'+S11).split(',')){
  // ---------- เซฟเก่า ----------
  for(const [name,save] of [...(OLD[id]?[['real',JSON.stringify(OLD[id])]]:[]),['bare',null]]){
   await p.goto(URL);
@@ -91,8 +91,8 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5').split(',')){
           if(tb&&!tb.disabled){const st=K.T[t][S().talk[t]];const g=st.g&&st.g[2].clue,pk=st.p&&st.p[2].clue;
             if(g||pk){out.followed++;tb.click();const ans=document.querySelector(`[data-a=ans][data-k=${g&&!(K.P[t].kind==='s'&&!K.P[t].outsider&&S().trust<45)?'g':pk?'p':'g'}]`);ans.click();if(S().clues.length>n0)out.gained++}}}}
       continue}
-    if(hb&&hb.disabled&&s.money<(typeof H.cost==='function'?H.cost(s):H.cost)&&!/เงินไม่พอ/.test(hb.closest('.person').textContent)&&+s.flags.hintDay!==s.day&&!(s.day>=K.days&&s.slot>=(K.slotsToday?K.slotsToday(s):3)-1)&&(!K.P[H.who].avail||K.P[H.who].avail(s)))out.problems.push('poor but no reason shown');
-    if(hb&&hb.disabled&&/เงินไม่พอ/.test(hb.closest('.person').textContent))out.poor++;
+    if(hb&&hb.disabled&&s.money<(typeof H.cost==='function'?H.cost(s):H.cost)&&!/(เงิน|งบหอ)ไม่พอ/.test(hb.closest('.person').textContent)&&+s.flags.hintDay!==s.day&&!(s.day>=K.days&&s.slot>=(K.slotsToday?K.slotsToday(s):3)-1)&&(!K.P[H.who].avail||K.P[H.who].avail(s)))out.problems.push('poor but no reason shown');
+    if(hb&&hb.disabled&&/(เงิน|งบหอ)ไม่พอ/.test(hb.closest('.person').textContent))out.poor++;
     const pool=[...qa('[data-a=talk]'),...(go('dorm'),qa('[data-a=ins]')),...qa('[data-a=mg]')];const c=R(pool);
     if(c.dataset.a==='talk'){go('people');qa(`[data-a=talk][data-w=${c.dataset.w}]`)[0].click()}else{go('dorm');(c.dataset.a==='ins'?qa(`[data-a=ins][data-id=${c.dataset.id}]`):qa(`[data-a=mg][data-k=${c.dataset.k}]`))[0].click()}
    }}
@@ -101,7 +101,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5').split(',')){
   // ฉากเปิดบางตอนมีหลายฉากต่อกัน (ตอนที่ 6 มีสาม)
   for(let i=0;i<5&&S().phase==='node';i++)qa('[data-a=pick]')[0].click();
   S().slot=1;S().money=50;go('people');const hb=document.querySelector('[data-a=hint]');
-  if(!hb||!hb.disabled||!/เงินไม่พอ/.test(hb.closest('.person').textContent))out.problems.push('hint not blocked when broke');
+  if(!hb||!hb.disabled||!/(เงิน|งบหอ)ไม่พอ/.test(hb.closest('.person').textContent))out.problems.push('hint not blocked when broke');
   return out},G);
  res.problems=[...new Set(res.problems)];
  if(res.problems.length)fail(id+' hint: '+res.problems.slice(0,8).join(' | '));

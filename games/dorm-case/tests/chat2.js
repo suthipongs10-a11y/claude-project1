@@ -3,7 +3,7 @@
 // B ข้อความที่ถูกยกเลิก: ขึ้นในกลุ่ม ถามต่อได้วันรุ่งขึ้น ติดเกณฑ์ความไว้ใจหรือหลักฐาน กล้อง/ภาพหน้าจอเปิดได้เอง ข้อที่ผูกคดีเปิดคำในแบบฟอร์มเร็วขึ้น
 // C คนร้ายในกลุ่ม: ระดับเปลี่ยนตามเกณฑ์ ข้อความแต่ละระดับขึ้นเฉพาะระดับนั้น มีตัวหลอกของคนบริสุทธิ์ ตอนจบชี้คืนนั้นเฉพาะเมื่อเปิดเผยความจริง
 // และ: เซฟจากรุ่นก่อน (tests/chat2_saves.json) โหลดแล้วเล่นต่อจนจบ สมุดคดีอ่านไลน์รอบล่าสุดได้ แชตส่วนตัวพอดีจอ 360x740 และ 420
-const {INPAGE,TRUE,BEST10}=require('./lib'),OLD=require('./chat2_saves.json');
+const {INPAGE,TRUE,BEST10,S11}=require('./lib'),OLD=require('./chat2_saves.json');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
 const errs=[];let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const URL='file://'+process.cwd()+'/index.html',SP=process.argv[2];
@@ -13,7 +13,7 @@ const boot=async(id,q='',pg=p)=>{await pg.goto(URL+q);await pg.evaluate(id=>{loc
 // ในหน้าเว็บ: คำที่ป้ายห้ามเอ่ย (id และชื่อของหลักฐานทุกชิ้น)
 const WORDS=()=>{const C=CASE.C;return Object.keys(C).flatMap(k=>[k,C[k].t]).filter(w=>w&&w.length>=4)};
 
-for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
+for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){
  console.log('== '+id);
  // ---------- ข้อมูล ----------
  await boot(id,'?norand=1');
@@ -186,7 +186,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
  const NL=await p.evaluate(()=>{const Q=CASE.clock,D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];return [4,5].map(d=>{if(!Q)return 'คืนวันที่ '+d;const hr=d*(Q.block||12);return 'รอบ '+D[(Q.start.dow+Math.floor((Q.start.h+hr)/24))%7]+' '+String((Q.start.h+hr)%24).padStart(2,'0')+':00'})});
  // จบดีที่สุดบางตอนต้องมีเงื่อนไขนอกหลักฐาน (ตอนที่ 6: คนในบ้านของเขายอมพูด)
  // ตอนที่ 7: ของบนบันทึกมาจากคืนที่แผนเดินจริง (ครบสามอย่าง) ไม่ใช่จากแฟ้มอย่างเดียว
- const GOOD={s6:{flags:{mukTurn:1}},s7:{flags:{pukTurn:1},op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}},s8:{flags:{kaewHeard:1,kaewLease:1,auntYes:1}},s9:{flags:{defuse:1,pimHeard:1,marshal:1,porRec:1}},s10:BEST10()}[id]||{};
+ const GOOD={s6:{flags:{mukTurn:1}},s7:{flags:{pukTurn:1},op:{run:{i:6,res:{},rec:{voice:1,money:1,docs:1},fake:0,ab:0,fall:null,esc:0,framed:0,cur:null,on:1}}},s8:{flags:{kaewHeard:1,kaewLease:1,auntYes:1}},s9:{flags:{defuse:1,pimHeard:1,marshal:1,porRec:1}},s10:BEST10(),s11:{flags:{nineSafe:1,bookAt:'safe'},cc:{seat:{44:1,23:1,31:1}}}}[id]||{};
  const ch=await p.evaluate(()=>CASE.chain?CASE.chain.acts.map(a=>a.id):null);if(ch)GOOD.chain=ch;
  let e=await endWith(T,{clues:all,...GOOD});ok(['best','quiet'].includes(e.end)&&e.tell.includes(NL[1])&&e.log,id+' good ending points to night '+JSON.stringify(e));
  // คนบริสุทธิ์ที่ตอนจบเป็นแพะ (ตอนที่ 7 ทนายวีระมีตอนจบของตัวเอง จึงเลือกคนที่มีข้อความแพะก่อน)
@@ -217,7 +217,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
 
 // ---------- ขนาดจอ: ปุ่มตอบแชตส่วนตัวและไลน์กลุ่มอยู่ในจอ ----------
 for(const [W,H] of [[360,740],[420,800]]){const pg=await mk({viewport:{width:W,height:H}});
- for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){await boot(id,'?norand=1&pm=all',pg);
+ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){await boot(id,'?norand=1&pm=all',pg);
   const fit=await pg.evaluate(()=>{const S=__game.S,C=CASE.C,hb=Object.keys(C).filter(k=>C[k].hand||C[k].boss);const out=[];
     for(let d=2;d<=Math.min(6,CASE.days-1);d++){Object.assign(S,{day:d,slot:3,phase:'dusk',node:null,money:3000,trust:60,heat:48});S.flags.dead=0;S.clues=hb.slice(0,d);S.talk.ton=1;S.talk.keng=1;__game.render();document.querySelector('[data-a=dusk]').click();
       const btm=s=>Math.max(...[...document.querySelectorAll(s)].map(b=>b.getBoundingClientRect().bottom));

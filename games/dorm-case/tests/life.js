@@ -1,5 +1,5 @@
 // node tests/life.js  ทดสอบระบบชีวิตในหอทั้งสองซีซัน: ป้ายผลบนปุ่ม วิธีเล่น ไลน์กลุ่ม เรื่องส่วนตัว บิลสุ่ม ย้ายเครื่อง เปิดในแอป และปุ่มเลี้ยงกาแฟ
-const {INPAGE}=require('./lib');
+const {INPAGE,S11}=require('./lib');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
 const errs=[];let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const URL='file://'+process.cwd()+'/index.html';
@@ -10,7 +10,7 @@ const boot=async(id,q='',pg=p)=>{await pg.goto(URL+q);await pg.evaluate(id=>{loc
   if(await pg.evaluate(()=>__game.S.phase)!=='intro')throw new Error('boot: save not cleared');await pg.click('[data-a=start]')};
 const snap=pg=>pg.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dormcase'))o[k]=localStorage.getItem(k)}return o});
 
-for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
+for(const id of (process.env.EPS||'s1,s2,s3,s4'+S11).split(',')){
  // ---------- 1. ป้ายผลบนปุ่มทุกฉาก ----------
  await boot(id,'?norand=1');
  const lab=await p.evaluate(()=>{const S=__game.S,C=CASE.C,bad=[],noS=[];let n=0;
@@ -69,7 +69,9 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4').split(',')){
  ok(arcs.length===5,id+' arcs '+arcs.length);
  for(const w of arcs){await boot(id,'?norand=1');
   const r=await p.evaluate(w=>{const S=__game.S,A=CASE.arcs,bad=[];
-    const prep=d=>{Object.assign(S,{day:d,trust:70,money:3000,heat:10,cond:60,slot:0,phase:'play',node:null});S.talk[w]=Math.max(S.talk[w]||0,1);S.gentle[w]=1};
+    const prep=d=>{Object.assign(S,{day:d,trust:70,money:3000,heat:10,cond:60,slot:0,phase:'play',node:null});
+      // ช่วงแรกที่เจ้าของเรื่องว่าง: บางคนในคดีซีซั่น 2 ยังไม่ตื่นตอนเช้า (P.avail)
+      const av=CASE.P[w].avail;if(av)while(S.slot<2&&!av(S))S.slot++;S.talk[w]=Math.max(S.talk[w]||0,1);S.gentle[w]=1};
     Object.keys(A).forEach(x=>{if(x!==w)S.arc[x]={b:0,f:1}});
     prep(2);S.slot=3;S.phase='dusk';__game.render();document.querySelector('[data-a=dusk]').click();
     if(!S.chat||S.chat.dm!==w)return {bad:['no DM from '+w+' '+JSON.stringify(S.chat&&S.chat.dm)]};

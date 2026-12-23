@@ -29,10 +29,12 @@ const tick=(ms=60e3)=>{NOW+=ms};
 const EPS=fs.readFileSync(path.join(ROOT,'episodes.js'),'utf8');
 const EPMAN=JSON.parse(EPS.match(/window\.EPMAN=(\{.*?\});\n/)[1]),CLIENT=JSON.parse(EPS.match(/window\.LBPTS=(\{.*?\});\n/)[1]);
 const WP=JSON.parse(src.match(/const LBP=(\{.*?\}),LBT=/)[1]),WT=JSON.parse(src.match(/,LBT=(\[.*?\]);/)[1]);
-const RULES={};for(const id of Object.keys(EPMAN)){const n=+id.slice(1);if(n<1||n>10)continue;const e=EPMAN[id];RULES[id]={};for(const k of Object.keys(e.ENDS))RULES[id][k]=k==='best'?50:e.good.includes(k)?25:10}
+const RULES={};for(const id of Object.keys(EPMAN)){const n=+id.slice(1);if(n<1||n>16)continue;const e=EPMAN[id];RULES[id]={};for(const k of Object.keys(e.ENDS))RULES[id][k]=k==='best'?50:e.good.includes(k)?25:10}
 ok(JSON.stringify(WP)===JSON.stringify(CLIENT),'worker table equals window.LBPTS in episodes.js');
 ok(JSON.stringify(CLIENT)===JSON.stringify(RULES),'LBPTS equals the rules applied to EPMAN good + ENDS');
-ok(Object.keys(CLIENT).join()==='s1,s2,s3,s4,s5,s6,s7,s8,s9,s10','episodes 1-10 only');
+// ตอนหลักเท่านั้น: s1–s10 ครบ และตอนของซีซั่น 2 ที่มีไฟล์แล้ว (s11–s16) ไม่มีตอนพิเศษ
+const S2=[11,12,13,14,15,16].filter(n=>fs.existsSync(path.join(ROOT,'case'+n+'.js'))).map(n=>'s'+n),MAIN=['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10',...S2];
+ok(Object.keys(CLIENT).join()===MAIN.join(),'episodes 1-10 and season 2 only');
 ok(Object.values(CLIENT).every(P=>Object.values(P).filter(v=>v===50).length===1&&P.best===50),'exactly one 50 per episode and it is best');
 const lbsrc=fs.readFileSync(path.join(ROOT,'leaderboard.js'),'utf8'),CT=JSON.parse(lbsrc.match(/var TITLES=(\[.*?\]);/)[1]);
 ok(JSON.stringify(WT)===JSON.stringify(CT)&&CT.map(x=>x[0]).join()==='0,40,120,250,450,700'&&CT[5][1]==='ตำนานหอจันทร์แรม'&&CT[0][1]==='ผู้ดูแลหอมือใหม่','titles identical in worker and leaderboard.js');
@@ -52,7 +54,7 @@ const U1='uidplayer001';
  ok(r.j.me&&r.j.me.rank===1&&r.j.me.s===145&&r.j.me.ti==='นักสืบประจำซอย'&&r.j.me.k===5&&r.j.me.b===2&&r.j.me.h===0,'own line in reply '+JSON.stringify(r.j.me));
  ok(r.j.top.length===1&&r.j.top[0].me===1&&r.j.top[0].n==='นักสืบ หอ'&&r.j.top[0].g===''&&!('u' in r.j.top[0]),'top has own row flagged, no uid, no tag for a unique name');
  ok(JSON.stringify(st.m.get('lbf|s1'))===JSON.stringify({u:U1,n:'นักสืบ หอ',t:NOW})&&st.m.has('lbf|s10')&&!st.m.has('lbf|s2'),'first to best recorded for s1 and s10');
- ok(r.j.first.length===10&&r.j.first[0].ep==='s1'&&r.j.first[0].n==='นักสืบ หอ'&&!r.j.first[1].n,'first list one row per episode');
+ ok(r.j.first.length===MAIN.length&&r.j.first[0].ep==='s1'&&r.j.first[0].n==='นักสืบ หอ'&&!r.j.first[1].n,'first list one row per episode');
  // ฝั่งเกมคิดแต้มเท่ากัน
  ls.dormcase2_ends=JSON.stringify(['best','reach','reach','nope']);ls.dormcase_s2_ends=JSON.stringify(['quiet']);ls.dormcase_s10_ends=JSON.stringify(['best','goat']);ls.dormcase_s4_ends='"best"';
  const m=CL.mine();ok(m.s===145&&m.k===5&&m.b===2&&JSON.stringify(m.e)===JSON.stringify(v.e),'client mine() equals server score '+JSON.stringify(m));

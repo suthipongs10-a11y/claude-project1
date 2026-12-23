@@ -3,7 +3,9 @@
 // ไม่ใส่ --write: เทียบกับ episodes.js ที่มีอยู่ ถ้าไม่ตรงให้รันใหม่พร้อม --write
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.join(__dirname,'..');
+// ซีซั่น 1 = case1.js เรียงต่อกัน · ซีซั่น 2 = case11.js–case16.js (มีตอนไหนก็เก็บตอนนั้น ต่อกันจาก 11)
 const EPS=[];for(let n=1;fs.existsSync(path.join(dir,'case'+n+'.js'));n++)EPS.push(n);
+if(EPS.length<11)for(let n=11;n<=16&&fs.existsSync(path.join(dir,'case'+n+'.js'));n++)EPS.push(n);
 const ctx={window:{CASES:{}}};vm.createContext(ctx);
 const files={};
 for(const n of EPS){const fs2=['case'+n+'.js','life'+n+'.js'].filter(f=>fs.existsSync(path.join(dir,f)));
@@ -17,17 +19,19 @@ for(const id of Object.keys(C)){const c=C[id];
     arcs:c.arcs?Object.fromEntries(Object.keys(c.arcs).map(w=>[w,{t:c.arcs[w].t,beats:c.arcs[w].beats.map(()=>0)}])):null,
     P:c.arcs?Object.fromEntries(Object.keys(c.arcs).map(w=>[w,{name:c.P[w].name}])):{},
     chat:c.chat?{group:c.chat.group}:null,files:files[id]}}
-// แต้มทำเนียบนักสืบ (leaderboard.js และ Worker ใน build_worker.py อ่านตารางนี้ที่เดียว): ตอนที่ 1–10 เท่านั้น
+// แต้มทำเนียบนักสืบ (leaderboard.js และ Worker ใน build_worker.py อ่านตารางนี้ที่เดียว): ตอนหลักเท่านั้น คือซีซั่น 1 (s1–s10) และซีซั่น 2 (s11–s16) ไม่รวมตอนพิเศษ
 // ตอนจบดีที่สุด (best หรือ good[0]) 50 · ตอนจบอื่นในรายการ good 25 · ตอนจบอื่น 10
 const LBPTS={};
-for(const id of Object.keys(out)){const n=+id.slice(1);if(!/^s\d+$/.test(id)||n<1||n>10)continue;const e=out[id],best=e.ENDS.best?'best':e.good[0];
+for(const id of Object.keys(out)){const n=+id.slice(1);if(!/^s\d+$/.test(id)||n<1||n>16)continue;const e=out[id],best=e.ENDS.best?'best':e.good[0];
   LBPTS[id]=Object.fromEntries(Object.keys(e.ENDS).map(k=>[k,k===best?50:e.good.includes(k)?25:10]))}
+// ภาพฉากซีซั่น 2 ที่มีจริง (bg/u_*.png): scenes.js ใช้ภาพเมื่อชื่ออยู่ในนี้ ไม่อยู่ก็วาดด้วยโค้ดโดยไม่ขอไฟล์ · เพิ่มภาพแล้วรัน --write ใหม่
+const UBG=fs.existsSync(path.join(dir,'bg'))?fs.readdirSync(path.join(dir,'bg')).filter(f=>/^u_[a-z0-9_]+\.png$/.test(f)).map(f=>f.slice(0,-4)).sort():[];
 const txt=`// สารบัญตอน: สร้างจาก caseN.js + lifeN.js ด้วย node tests/manifest.js --write ห้ามแก้มือ
 // หน้าเว็บโหลดเฉพาะตอนที่เล่นอยู่ (dormcase_cur) ตอนอื่นเป็นแค่ข้อมูลหน้าปกนี้ จนกว่าผู้เล่นจะเลือก เอนจินโหลดต่อเองด้วย ensure() ใน game.js
 window.CASES=window.CASES||{};
 window.EPMAN=${JSON.stringify(out)};
 window.LBPTS=${JSON.stringify(LBPTS)};
-(function(){const M=window.EPMAN;Object.keys(M).forEach(id=>{window.CASES[id]=Object.assign({_stub:1},M[id])});
+${UBG.length?'window.UBG='+JSON.stringify(UBG)+';\n':''}(function(){const M=window.EPMAN;Object.keys(M).forEach(id=>{window.CASES[id]=Object.assign({_stub:1},M[id])});
   let cur=Object.keys(M)[0];try{const c=localStorage.getItem('dormcase_cur');if(c&&M[c])cur=c}catch(e){}
   // โหลดตอนปัจจุบันแบบต่อคิว (ก่อนสคริปต์ถัดไป) เกมจึงเปิดได้ทันทีเหมือนเดิม ถ้าไฟล์โหลดไม่ได้ เอนจินจะขึ้นปุ่มลองใหม่
   // ไฟล์ไหนโหลดไม่ขึ้นจด EPFAIL[ตอน] ไว้ เอนจินจะถือว่าตอนนี้ยังไม่พร้อม (แม้ไฟล์คดีจะขึ้นแล้วแต่ไฟล์ชีวิตในหอไม่ขึ้น)
