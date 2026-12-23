@@ -287,3 +287,16 @@ blurb: เย็นวันศุกร์ เด็กสี่สิบคน
 ## น้ำเสียงและข้อห้าม
 
 ใช้กฎน้ำเสียงของตอนที่ 1 · รับน้องเล่าเป็นความผิดที่คนหวังดีทำต่อกันมาโดยไม่ถาม ไม่เล่าขั้นตอนทรมาน ไม่มีเลือดเกินคราบ ไม่มีการทำร้ายตัวเอง ไม่ล้อคนพูดติดขัด (ธารไม่ใช่มุก) · ไม่บอกวิธีทำเอกสารปลอมหรือตั้งบริษัทนอมินี · ทุกคนในค่ายที่พูดประโยคต้องพูดคำต่อคำ เมื่อแตกแล้วแต่ละคนพูดด้วยคำของตัวเองที่ต่างกันจริง
+
+## ที่มาของหลักฐาน s12 (ใครเขียนส่วนไหนให้ยึดตารางนี้)
+
+| ที่มา | หลักฐาน |
+|---|---|
+| คุยกับ (`T`) | นาวิน `firstSay` · แดน `danDebt` · ภูมิ `phuTold` `banOrder` · เก่ง `kengFight` · ธาร `tally` `tarnHeard` `underSheet`(ขั้นท้าย) · โอม `ohmFake` `shareReg`(ขั้นท้าย ต้องมี `underSheet` หรือ `pact`) · อาจารย์พล `ajLeft` · มายด์ `sameLine` `ployGone` `ployPhone` · ป้านวล `insureLie` `shoeKnot`(ต้องมี `shoe`) `stepApp` · ลุงชม `gateDown` `whistle` · ลุงปั้น `noFloat`(ต้องมี `shoe`) · ป้าแมว `danBro` `ployGone` · สารวัตรอิ่ม `insCard`(ต้องมี `danBro` หรือ `fuelSlip`) `redSoil`(ต้องมี `shoe`) · พี่ธาม ไม่มีหลักฐานที่ใช้ในคดี คุยได้ตามนิสัย |
+| สถานที่ (`PLACES`) | `r209` `phoneBack`(ถ้ายังไม่มี) `pact` `insureLie` `shoeKnot` · `camp` `phoneBox` `tally` `tireMud` `redTorch` · `weir` `candleWax` `wetRope` `stepBlood` `sleeve` · `pump` `blindfold` `pact` `redTorch` · `gate` `gateUp` `gateDown` `whistle` `groupPhoto` · `cheer` `banOrder` `draftNote` `clipboard` `nawinHours` `nawinCall` · `yard` `waterBill` `truckWash` `fuelSlip` `staffShirt` · `clinic` `clinicForm` `ploySeen` `ployTell` `insCard` |
+| ฉาก (`N`) | `m1` `sameLine` `gateUp` `gateDown` · `n1` `phoneBack` · `m2` `thamKind` · `n2` `rehearse` · `n3` `underSheet`(ให้เวลา หรือให้เขียนแทน ขอดูเลย = ไม่ได้คืนนี้ แต่ยังได้จากการคุย) · `m4` `shoe` `dogTrail` `stepApp` ทุกทางเลือก · `n4` `idCopies` (สองทางเลือก) · `m5` `ajSign` · `n5` `phuUniform` |
+| อื่น | มินิเกม แชตส่วนตัว ค้นห้อง เสริมหลักฐานที่มีที่มาอยู่แล้วเท่านั้น |
+
+แบ่งไฟล์: `wip/c12a.js` = หัวไฟล์ ตัวช่วย `P` `C` `T` · `wip/c12b.js` = `PLACES` `N` ตอนจบ แบบฟอร์ม กลไกคำสัญญา กระดาน จับโกหก มินิเกม เอกสาร เหตุ และ `return K` · รวมเป็น `case12.js` ด้วยการต่อไฟล์ · `wip/life12.js` · ไฟล์ใน `wip/` ไม่ขึ้นลิงก์จนย้ายออกมา (`build_worker.py` ข้าม)
+ตัวช่วยร่วมที่อยู่ใน `c12a.js` (ทุกไฟล์ใช้ชื่อนี้): `has any fl` เหมือน s11 · `CC(S)` คืน `{p:{},miss:0,hush:0,sel:{}}` · `broke(S,คน)` คนนั้นพูดแล้วหรือยัง · `hushed(S)` วันนี้รุ่นถูกสั่งเงียบ (`CC(S).hush===S.day`) · `CAMP=['nawin','phu','keng','tarn','ohm','mild']` · `LINE` ประโยคของรุ่นคำต่อคำ
+ธง `S.flags`: `leaked` · `phuStay` · `bed` (nuan im dan wait) · `beenClinic` · `sayAll` (ฉากปิด)
