@@ -32,7 +32,7 @@ def hand_lines(x0,y0,z,w,n,dy,seed,m,rz=0):# รอยปากกาหยั�
 def build(ph=0,day=False):
     a2=math.tau*ph
     if day:scene(cam=CAM,look=LOOK,lens=34.5,sky=('#6aa8e0','#dcecf0',1.1),exposure=-.05,seed=21)
-    else:scene(cam=CAM,look=LOOK,lens=34.5,sky=('#111a40','#3a4a80',.9),exposure=.45,seed=21)
+    else:scene(cam=CAM,look=LOOK,lens=34.5,sky=('#111a40','#3a4a80',.9),exposure=.55,seed=21)
     r=random.Random(8)
     wl=mat('#c6b592','wall',var=.2,scale=1.3);dado=mat('#6d8272','wall',var=.3,scale=2);wd=mat('#7a4c2c','wood',var=.35,rough=.35,scale=3);wd2=mat('#5c3822','wood',var=.3,scale=3);trim=mat('#4e3626','wood',var=.3)
     wx0,wx1,wz0,wz1=-2.05,-.85,1.42,2.5

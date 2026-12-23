@@ -181,8 +181,8 @@ function endOf(S){const s=S.sub||{},n=s.n||0;
   return n>=4?'found':'reach'}
 function accuse(S,who){if(who==='kwan')return {node:'f1'};if(who==='wat')return {end:'keeper'};if(who==='jum')return {end:'chief'};if(who==='none')return {end:'quiet'};return {end:'goat',who}}
 // ---------- คนที่สิบสองเป็นใคร ----------
-const LINES=[['tall','ส่วนสูง','bodyTall','165 เซนติเมตร'],['age','อายุ','bodyAge','ราว 50 ถึง 55 ปี'],['scar','แผลเก่า','bodyScar','แผลผ่าไส้ติ่ง หายมาหลายปี'],
- ['hand','นิ้วและมือ','bodyFinger','นิ้วก้อยซ้ายเคยหัก งอเข้า'],['watch','ข้อมือ','bodyWatch','รอยสายนาฬิกาที่ข้อมือขวา'],['date','วันที่มาถึง','arrive','คืนวันพุธ สี่เดือนก่อน']];
+const LINES=[['tall','ส่วนสูง','bodyTall','165 เซนติเมตร','น่าจะดูได้จากของรอบโต๊ะ โดยไม่ต้องเปิดผ้า'],['age','อายุ','bodyAge','ราว 50 ถึง 55 ปี','พริมยืนใกล้โต๊ะที่สุดวันซ้อม'],['scar','แผลเก่า','bodyScar','แผลผ่าไส้ติ่ง หายมาหลายปี','พริมยืนใกล้โต๊ะที่สุดวันซ้อม'],
+ ['hand','นิ้วและมือ','bodyFinger','นิ้วก้อยซ้ายเคยหัก งอเข้า','มีบันทึกประจำโต๊ะอยู่หน้าห้องเตรียม'],['watch','ข้อมือ','bodyWatch','รอยสายนาฬิกาที่ข้อมือขวา','คนที่ดูแลผ้าทุกสัปดาห์น่าจะเห็น'],['date','วันที่มาถึง','arrive','คืนวันพุธ สี่เดือนก่อน','รถที่มาส่งต้องมีบันทึก']];
 const PARTS=LINES.map(x=>[x[0],x[1]+'ไม่ตรง']).concat([['alive','ยังมีชีวิตอยู่']]);
 const WHOM=[['boonma','ลุงบุญมา','จากบ้านพักคนชรา'],['chai','อาจารย์ชัย','ครูเกษียณ'],['sit','สิทธิ์','คนงานก่อสร้าง'],['porn','ลุงพร','ยามโกดัง'],['dang','แดง','คนขับแท็กซี่']];
 const MIS={boonma:['alive',['boonAlive','heCalled']],chai:['scar',['chaiHip']],sit:['age',['sitAge']],porn:['tall',['pornTall']],dang:['date',['dangDate']]};
@@ -194,7 +194,7 @@ const left3=S=>3-(CC(S).miss%3);
 function identBody(S){const c=CC(S),s=c.sel,ed=S.phase==='play'&&S.slot<3&&!shut(S);
  const chip=(k,v,t,on)=>`<button class="chip2 ${on?'on':''}" style="min-height:44px;white-space:normal;text-align:left;overflow-wrap:anywhere" data-a="kx" data-k="${k}" data-v="${v}" aria-pressed="${on}">${on?'● ':''}${t}</button>`;
  let b='<p class="empty">ขีดคนที่ไม่ใช่ออก ด้วยข้อที่ไม่ตรงกับหลักฐานหนึ่งชิ้น ถูกไม่ใช้เวลา ผิดใช้หนึ่งช่วง</p><div style="border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0"><p style="margin:0 0 4px"><b>บัตรของอาจารย์โต๊ะสิบสอง</b></p>'+
-  LINES.map(l=>`<p class="pline" data-l="${l[0]}" style="margin:6px 0;overflow-wrap:anywhere"><small style="color:var(--dim)">${l[1]}</small><br>${has(S,l[2])?`<b>${l[3]}</b>`:'<i>ยังไม่รู้</i>'}</p>`).join('')+'</div>';
+  LINES.map(l=>`<p class="pline" data-l="${l[0]}" style="margin:6px 0;overflow-wrap:anywhere"><small style="color:var(--dim)">${l[1]}</small><br>${has(S,l[2])?`<b>${l[3]}</b>`:`<i>ยังไม่รู้</i><br><small style="color:var(--dim)">${l[4]}</small>`}</p>`).join('')+'</div>';
  if(shut(S))b+=`<p class="risk bad">${SHUT}</p>`;
  b+=`<p class="empty">ขีดออกแล้ว ${nOut(S)} จาก 5 ชื่อ · ผิดอีก ${left3(S)} ครั้ง ภาควิชาจะล็อกแฟ้มหนึ่งวัน</p>`;
  b+='<div style="display:grid;gap:6px">'+WHOM.map(([k,n,d])=>{const out=c.out[k];

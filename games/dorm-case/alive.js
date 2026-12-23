@@ -8,7 +8,7 @@ const sfx=n=>{if(window.SFX&&SFX.scenic)SFX.scenic(n)};
 let last=-1;const once=(p,at,n)=>{if(t!==last&&t%p===at)sfx(n)};
 function glow(x,y,r,c,a){const q=g.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,`rgba(${c},${a.toFixed(3)})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
 const W='255,214,140',C='190,225,255',RD='255,70,60';
-const SUN={u_dorm:1,u_laundry:1,u_canteen:1,ext:1,booth:1,lot:1,nuanh:1,market:1,stair:1};// ฉากกลางแจ้งที่มีภาพกลางวัน: โคมไม่เรืองตอนกลางวัน
+const SUN={u_dorm:1,u_laundry:1,u_canteen:1,u_dock:1,u_care:1,u_temple:1,ext:1,booth:1,lot:1,nuanh:1,market:1,stair:1};// ฉากกลางแจ้งที่มีภาพกลางวัน: โคมไม่เรืองตอนกลางวัน
 const lamp=(x,y,r,c,a)=>()=>(night||!SUN[id])&&glow(x,y,r||34,c||W,(a||.16)*(1+.22*Math.sin(t/6+x)+.1*Math.sin(t/1.7+y)));
 // หลอดไฟเก่า: หรี่ลงสั้น ๆ นาน ๆ ครั้ง ไม่กะพริบถี่
 const tube=s=>()=>{const k=t/6|0,h=hash(k,s||1);if(h<26)R(0,0,320,192,'rgba(2,4,16,'+(t%6<2?.3:.14)+')')};
@@ -147,7 +147,15 @@ const F={
  u_gate:[atNight(lamp(21,101,30)),atNight(moths(21,100,8)),birds(24)],
  u_cheer:[lamp(74,12,44,C,.09),lamp(237,12,44,C,.09),tube(57),clock(99,57,6)],
  u_yard:[atNight(lamp(133,70,40)),atNight(moths(133,70,12)),atNight(lamp(278,35,28)),atNight(moths(278,36,9)),birds(10)],
- u_clinic:[pulse(268,52,24,17,'120,255,180',.1,5),led(288,73,'90,220,120',30,1),sweep(88,22,50,40,230,40),lamp(248,55,30,C,.08)]
+ u_clinic:[pulse(268,52,24,17,'120,255,180',.1,5),led(288,73,'90,220,120',30,1),sweep(88,22,50,40,230,40),lamp(248,55,30,C,.08)],
+ u_anat:[tube(31),pulse(100,0,120,40,'214,236,255',.05,8),shine(150,186,110,210)],
+ u_mgr:[atNight(lamp(130,92,46)),atNight(pulse(60,16,38,50,'120,150,240',.07,11)),shine(118,172,150,230)],
+ u_gen:[lamp(141,30,36),led(162,88,'90,230,120',16,1),led(166,88,'240,190,70',38,1),shine(150,184,70,170)],
+ u_cold:[tube(17),led(73,38,'90,240,160',30,1),led(78,38,'255,180,70',14,1),drip(148,97,108,9),pulse(130,30,56,32,'150,180,255',.05,12)],
+ u_dock:[lamp(181,57,40),moths(181,58,10),pulse(100,80,56,46,'190,235,255',.06,10),shine(150,186,90,170),flash()],
+ u_temple:[lamp(65,49,26),lamp(249,49,26),flame(152,124),birds(20)],
+ u_regis:[atNight(lamp(263,101,30)),pulse(231,94,30,18,'140,210,240',.1,7),shine(116,126,20,300)],
+ u_care:[atNight(lamp(256,61,34)),birds(14),flies(10,110,300,60,8)]
 };
 // ---------- บรรยากาศของฉากละเอียด (ภาพกว้าง 640) พิกัดเป็นพิกเซลจริงของภาพ 640x384 ----------
 // ลำแสง หมอก ฝุ่นลอยในแสง ใบไม้ ดาว เงาเมฆ ไอร้อน เงาสะท้อนพื้นเปียก · ไม่ใส่ฝนเพราะเรื่องไม่ได้พูดถึงฝน
@@ -196,7 +204,15 @@ const AT={
  u_gate:[mist(100,120,.5,.25),mist(214,90,.22,.14),atNight(cone(42,206,44,300,.22)),beam(520,660,-10,150,470,384,.16,'d'),cloud(),leaves(6,370),vig(.65)],
  u_cheer:[cone(147,20,130,270,.12,C,80),cone(475,20,130,270,.12,C,80),beam(90,420,70,150,540,340,.2,'d'),motes(130,80,380,230,18,.4),vig(.65)],
  u_yard:[atNight(cone(266,142,130,312,.24)),atNight(cone(556,76,80,300,.3)),mist(120,90,.22,.18),motes(170,140,230,150,14,.4),cloud(),leaves(4,360),vig(.7)],
- u_clinic:[cone(495,112,72,250,.13),beam(182,276,90,150,360,370,.18),motes(150,90,280,230,12,.35),vig(.75)]
+ u_clinic:[cone(495,112,72,250,.13),beam(182,276,90,150,360,370,.18),motes(150,90,280,230,12,.35),vig(.75)],
+ u_anat:[beam(250,390,120,520,60,300,.14),motes(140,60,360,240,18,.45),mist(300,70,.14,.1),vig(.75)],
+ u_mgr:[beam(100,196,40,330,200,370,.16),motes(80,40,320,230,16,.4),atNight(cone(261,192,90,330,.16)),vig(.7)],
+ u_gen:[cone(283,58,110,300,.18),beam(316,398,20,250,70,300,.14),motes(120,40,260,220,20,.5),mist(250,80,.16,.2),vig(.85)],
+ u_cold:[beam(258,376,90,360,200,370,.13),motes(140,60,360,220,12,.3),mist(262,70,.24,.16),vig(.8)],
+ u_dock:[cone(363,113,96,300,.24),mist(230,120,.2,.2),cloud(),vig(.8)],
+ u_temple:[beam(180,470,60,560,120,340,.12),motes(120,90,400,220,24,.5),mist(170,70,.16,.12),leaves(5,360),vig(.65)],
+ u_regis:[beam(424,536,90,470,250,372,.15),motes(200,60,360,240,18,.45),atNight(cone(526,202,60,270,.2)),vig(.7)],
+ u_care:[atNight(mist(200,90,.16,.12)),beam(330,470,20,330,150,370,.12,'d'),cloud(),leaves(7,360),motes(60,120,480,180,14,.4),vig(.6)]
 };
 function scene(ctx,k,img,tt,n){if(!F[k])return;g=ctx;im=img;t=tt;night=n;id=k;g.save();g.scale(.5,.5);g.lineWidth=1;for(const f of F[k])f();g.restore();if(img&&img.naturalWidth>320&&AT[k]){g.save();g.scale(.25,.25);g.imageSmoothingEnabled=true;for(const f of AT[k])f();g.restore()}last=t}
 // ตำแหน่งเปลือกตาบนรูป 96x96: [กว้าง, สูง, x, y, สี, x, y, สี] คนที่ใส่แว่นดำหรือมองไม่เห็นตาไม่มีรายการ
