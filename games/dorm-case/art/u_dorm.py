@@ -2,8 +2,8 @@
 from blib import *
 CL=['#d9dde0','#7fa0bc','#d9b98a','#a98aa6','#c8553d','#5a8a6a','#e8c86a','#3f5a80']
 def build(ph=0,day=False):
-    if day:scene(cam=(0,-17.5,3.0),look=(0,0,3.85),lens=38,sky=('#5898d8','#cde2ee',.85),exposure=-.2)
-    else:scene(cam=(0,-17.5,3.0),look=(0,0,3.85),lens=38,sky=('#0a1232','#514c80',.75),exposure=.45)
+    if day:scene(cam=(0,-17.5,3.0),look=(0,0,3.5),lens=38,sky=('#5898d8','#cde2ee',.85),exposure=.15)
+    else:scene(cam=(0,-17.5,3.0),look=(0,0,3.5),lens=38,sky=('#0a1232','#514c80',.75),exposure=.45)
     r=random.Random(17)
     wl=mat('#b9ab92','wall',var=.22,scale=.8);trim=mat('#7d4a3a','wall',var=.25,scale=1.5);con=mat('#8d877c','concrete',var=.3,scale=2)
     rail=mat('#3d464e','metal',rough=.45,var=.2);fr=mat('#3a3430','wood',var=.2)
@@ -54,7 +54,7 @@ def build(ph=0,day=False):
     # ชั้นล่าง: โถงทางเข้าสว่าง
     box(0,-.25,GF-.3,X1-X0+.4,1.5,.24,trim,.02)
     hall=mat('#d8b888','wall',var=.15)
-    box(0,.38,0,3.1,.04,1.7,mat('#ffcc80','emit',emit=.35 if day else 1.3),0)
+    box(0,.38,0,3.1,.04,1.7,mat('#ffcc80','emit',emit=.35 if day else .8),0)
     box(-1.0,.33,.1,.7,.03,1.0,mat('#7a5030','wood',var=.3),.01)
     for i in range(3):
         for j in range(4):box(.6+i*.24,.34,.45+j*.22,.2,.03,.18,mat('#8a6440','wood',var=.4),.008)
@@ -102,13 +102,13 @@ def build(ph=0,day=False):
     for i in range(14):x=r.choice((r.uniform(-7,-5.6),r.uniform(5.3,7.2)));leaves(x,-.3,.22,.4,.3,70,.08,seed=i+50)
     city(y=16,x0=-18,x1=18,base=-2,hmin=5,hmax=9.5,seed=44,lit=0 if day else .25,color='#8c9cb4' if day else '#222a4e')
     if day:
-        lamp(8,-10,12,3.4,'#fff0d4',0,'SUN',look=(1,1,1))
+        lamp(8,-10,12,4.2,'#fff0d4',0,'SUN',look=(1,1,1))
     else:
         stars(80,40,7,22,28);ball(-10.5,30,14.6,.7,mat('#e8efff','emit',emit=3.5))
         lamp(-9,-9,9,650,'#7f9ce8',4,'AREA',look=(-2,0,3));lamp(3,-7,7,120,'#8a90d0',3,'AREA',look=(1,0,4))
 def buildd(ph=0):build(ph,True)
 if __name__=='__main__':
-    B=(96,104,280,140)
+    B=(108,92,280,140)
     run('u_dorm',build,B,8,[('entrance',(0,-.6,1.55)),('street_lamp',(4.98,-2.0,4.77)),('shop_bulb',(3.3,-1.0,1.34)),('sign',(0,-1.07,2.1)),('hall_glass',(0,.4,.9)),('moon',(-10.5,30,14.6))],thr=8,feather=3)
     buildd();shot('u_dorm_d')
     if 'a' in sys.argv:strip2('u_dorm_d',buildd,B,8,thr=8,feather=3)

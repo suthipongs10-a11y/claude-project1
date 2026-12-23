@@ -16,6 +16,7 @@ await run('w_nine','witness',{fill:T,flags:{bookAt:'safe'},why:'กลับบ�
 await run('w_slot','witness',{fill:{...T,where:'bath'},why:'ผิด 1 ช่อง'});
 await run('w_quiet','witness',{fill:T,drop:['patTell','patSleep'],why:'ไม่ยอมพูด'});
 await run('noon','noon',{fill:{...T,when:'noon'}});
+await run('noon_blank','noon',{fill:{boss:'pun',where:'laundry',sat:'nine',why:'book'},why:'ไม่ได้ระบุเวลาตาย'});
 await run('r_few','reach',{fill:T,only:['alibiFirst','patTell','autopsy','sinkEdge','nineNote','seatBook'],why:'แค่ 3 ชิ้น'});
 await run('r_slots','reach',{fill:{...T,where:'bath',why:'debt'},why:'ไม่ถึงสี่ช่อง'});
 await run('r_mute','reach',{fill:T,drop:['patTell','patSleep','nineAdmit','nineNote'],seat:{},why:'ไม่มีพยาน'});

@@ -11,7 +11,7 @@ def cup(x,y,z,s,c='#d8b050'):
     g=mat(c,'metal',rough=.18,var=.08);box(x,y,z,.18*s,.16*s,.08*s,mat('#3a2416','wood'),.008);cyl(x,y,z+.08*s,.02*s,.12*s,g,seg=12);cyl(x,y,z+.2*s,.035*s,.18*s,g,r2=.11*s,seg=24);ring(x,y,z+.38*s,.11*s,.012*s,g,rot=(0,0,0))
     for d in(-1,1):ring(x+d*.11*s,y,z+.3*s,.05*s,.011*s,g)
 def build(ph=0):
-    scene(cam=(0,-5.3,2.2),look=(0,0,1.3),lens=31,sky=('#0b1028','#2a3050',.4),exposure=.9)
+    scene(cam=(0,-5.3,2.2),look=(0,0,1.3),lens=31,sky=('#0b1028','#2a3050',.4),exposure=1.05)
     pl=mat('#8e6f62','wall',var=.2,scale=1.5);wall(1.45,-5,5,0,4.3,pl,holes=[(-4.0,1.2,-2.7,2.8)]);planks(-5,5,-2.4,1.45,('#7a5434','#6b462c','#86603c'))
     box(0,1.42,0,10,.05,.12,mat('#3a2418','wood'))
     city(y=14,x0=-16,x1=0,base=-4,hmin=4,hmax=6.8,seed=31,lit=.45,color='#232e54');frame(-3.35,1.45,1.2,1.3,1.6,mat('#4a2e1e','wood'),.08,2,2,.14)

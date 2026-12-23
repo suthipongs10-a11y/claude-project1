@@ -1,6 +1,7 @@
 from blib import *
-def build(ph=0):
-    scene(cam=(.2,-6.6,2.2),look=(.2,1,1.95),lens=30,sky=('#0a1232','#56507e',.75),exposure=.75)
+def build(ph=0,day=False):
+    if day:scene(cam=(.2,-6.6,2.2),look=(.2,1,1.95),lens=30,sky=('#5898d8','#d0e4ee',.85),exposure=-.15)
+    else:scene(cam=(.2,-6.6,2.2),look=(.2,1,1.95),lens=30,sky=('#0a1232','#56507e',.75),exposure=.75)
     con=mat('#5b6068','concrete',var=.35,scale=2.2);wal=mat('#7d7468','concrete',var=.3,scale=1.6)
     box(0,2,-.2,16,12,.2,mat('#4b5058','concrete',rough=.35,var=.45,scale=1.4),0)
     for i in range(-5,6):box(i*1.5,2,.001,.025,12,.004,mat('#2c3038','concrete',var=0),0)
@@ -9,7 +10,8 @@ def build(ph=0):
     box(0,6,0,16,.25,1.0,wal);box(0,6,1.0,16,.4,.1,mat('#9a9080','concrete'))
     for i in range(-7,8):cyl(i*1.1,6,1.1,.025,.5,mat('#5a6470','metal'),seg=8)
     tube([(-8,6,1.6),(8,6,1.6)],.035,mat('#5a6470','metal'))
-    city(y=24,base=-9,hmin=10,hmax=16.5,lit=.3,color='#2a3354');stars()
+    if day:city(y=24,base=-9,hmin=10,hmax=16.5,lit=0,color='#8c9cb4')
+    else:city(y=24,base=-9,hmin=10,hmax=16.5,lit=.3,color='#2a3354');stars()
     # เพิงสังกะสี เครื่องซักผ้าหยอดเหรียญ
     st=mat('#6b5a48','wood')
     for x in(-6.2,-1.3):box(x,2.0,0,.12,.12,2.75,st)
@@ -25,7 +27,7 @@ def build(ph=0):
             for q in range(5):
                 a=q*1.26+ph*2*math.pi;ball(x+math.cos(a)*.15,2.92,.68+math.sin(a)*.15,.09,mat(['#c8553d','#e8e2d2','#4a78a8','#e8c86a','#8a6a9a'][q],'fabric'),(1,.3,1))
         text(str(k+1),x-.42,2.94,1.42-.13,.12,mat('#e8e2d2','emit',emit=.6),rot=(90,0,0))
-    box(-3.75,3.0,2.5,1.3,.12,.08,mat('#eaf4ff','emit',emit=9),.01);lamp(-3.75,2.6,2.4,75,'#cfe6ff',(1.3,.2),'AREA',look=(-3.75,2.4,0))
+    box(-3.75,3.0,2.5,1.3,.12,.08,mat('#eaf4ff','emit',emit=.4 if day else 9),.01);lamp(-3.75,2.6,2.4,0 if day else 75,'#cfe6ff',(1.3,.2),'AREA',look=(-3.75,2.4,0))
     # ตะกร้า ผงซักฟอก
     for x,y,c in((-1.7,2.3,'#3f7fa0'),(-4.4,1.9,'#c86a4a')):
         cyl(x,y,.02,.24,.34,mat(c,'gloss',rough=.5),r2=.32,seg=20)
@@ -45,8 +47,14 @@ def build(ph=0):
         z=2.83-.10*math.sin(math.pi*(x+.4)/7);cloth(x,2.6,z,w,h,mat(c,'fabric',var=.08,scale=6),ph,.13,2.5+i%3,i*1.7)
         for q in(-.4,.4):box(x+q*w,2.6,z-.05,.03,.05,.1,mat(['#d8553d','#4aa06a','#e8c24a'][i%3],'gloss'),0)
     # โคมเสา แสงโซเดียมเฉียงผ่านผ้า
-    cyl(6.9,3.6,0,.05,3.7,po,seg=12);tube([(6.9,3.6,3.7),(6.6,3.5,3.85),(6.1,3.4,3.85)],.035,po);cyl(6.0,3.4,3.7,.22,.14,mat('#2a323a','metal'),r2=.08,seg=20);ball(6.0,3.4,3.68,.08,mat('#ffd9a0','emit',emit=60));lamp(6.0,3.4,3.55,420,'#ffa850',.08)
-    lamp(4,-5,5.5,190,'#8fa6e8',3,'AREA',look=(2.6,3,1.6));lamp(-6,-4,5,70,'#5f84d8',2.5,'AREA',look=(-3,3,1));lamp(4.2,4.6,2.6,60,'#ffa850',1.2,'AREA',look=(3,2.4,2));cyl(-7.1,4.6,0,.9,2.6,mat('#4d6f86','metal',rough=.45,var=.3),seg=40)
+    cyl(6.9,3.6,0,.05,3.7,po,seg=12);tube([(6.9,3.6,3.7),(6.6,3.5,3.85),(6.1,3.4,3.85)],.035,po);cyl(6.0,3.4,3.7,.22,.14,mat('#2a323a','metal'),r2=.08,seg=20);ball(6.0,3.4,3.68,.08,mat('#ffd9a0','emit',emit=.3 if day else 60));lamp(6.0,3.4,3.55,0 if day else 420,'#ffa850',.08)
+    if day:lamp(7,-6,9,3.6,'#fff0d4',0,'SUN',look=(1,3,0));lamp(-3,-3,3.5,50,'#dce8ff',3,'AREA',look=(-3,3,1))
+    else:
+        lamp(4,-5,5.5,190,'#8fa6e8',3,'AREA',look=(2.6,3,1.6));lamp(-6,-4,5,70,'#5f84d8',2.5,'AREA',look=(-3,3,1));lamp(4.2,4.6,2.6,60,'#ffa850',1.2,'AREA',look=(3,2.4,2))
+    cyl(-7.1,4.6,0,.9,2.6,mat('#4d6f86','metal',rough=.45,var=.3),seg=40)
+def buildd(ph=0):build(ph,True)
 if __name__=='__main__':
     build();shot('u_laundry')
     if 'a' in sys.argv:strip('u_laundry',build,(290,110,300,190),8)
+    buildd();shot('u_laundry_d')
+    if 'a' in sys.argv:strip2('u_laundry_d',buildd,(290,110,300,190),8,thr=8,feather=4)
