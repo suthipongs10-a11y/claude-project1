@@ -60,7 +60,7 @@ def truck(day):
 def build(ph=0,day=False):
     a2=2*math.pi*ph
     if day:scene(cam=CAM,look=LOOK,lens=31,sky=('#5b9ada','#d8e8ee',.95),exposure=-.1,seed=7)
-    else:scene(cam=CAM,look=LOOK,lens=31,sky=('#0c1538','#46508a',.8),exposure=.55,seed=7)
+    else:scene(cam=CAM,look=LOOK,lens=31,sky=('#0c1538','#46508a',.8),exposure=.9,seed=7)
     r=random.Random(77)
     # พื้นดินนอกเพิง พื้นปูนในเพิง
     terrain(-20,20,-9,30,.35,lambda x,y:-.06+.018*fbm(x,y,1.5,2),mat('#8a6a4a' if day else '#6a503c','concrete',var=.45,scale=1.6))
@@ -147,7 +147,7 @@ def build(ph=0,day=False):
     bxx,bzz=hx_+math.sin(sw)*L,hz_-math.cos(sw)*L
     tube([(hx_,hy,hz_),(bxx,hy,bzz)],.01,mat('#14161a','fabric'))
     a0=grp()
-    cyl(0,0,-.07,.07,.1,mat('#c8782a','gloss'),seg=20,bev=.015);ball(0,0,-.15,.06,mat('#ffd49a','emit',emit=1 if day else 34),(1,1,1.3))
+    cyl(0,0,-.07,.07,.1,mat('#c8782a','gloss'),seg=20,bev=.015);ball(0,0,-.15,.06,mat('#ffc070','emit',emit=1 if day else 12),(1,1,1.3))
     for q in range(6):a=q*1.047;tube([(math.cos(a)*.065,math.sin(a)*.065,-.06),(math.cos(a)*.11,math.sin(a)*.11,-.17),(0,0,-.29)],.006,dk)
     ring(0,0,-.17,.11,.006,dk,rot=(0,0,0));cyl(0,0,-.02,.16,.05,dk,r2=.06,seg=24)
     e=endgrp(a0,(bxx,hy,bzz),0,1.45);e.rotation_euler=(0,-sw,0)

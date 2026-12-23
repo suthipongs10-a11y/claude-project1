@@ -27,7 +27,7 @@ for(const id of Object.keys(out)){const n=+id.slice(1);if(!/^s\d+$/.test(id)||n<
 // ภาพฉากซีซั่น 2 ที่มีจริง (bg/u_*.png): scenes.js ใช้ภาพเมื่อชื่ออยู่ในนี้ ไม่อยู่ก็วาดด้วยโค้ดโดยไม่ขอไฟล์ · เพิ่มภาพแล้วรัน --write ใหม่
 const UBG=fs.existsSync(path.join(dir,'bg'))?fs.readdirSync(path.join(dir,'bg')).filter(f=>/^u_[a-z0-9_]+\.png$/.test(f)).map(f=>f.slice(0,-4)).sort():[];
 // ตัวละครที่มีแถบท่าขยับแปดเฟรม (img/<คีย์>_a.png กว้าง 1536 สูง 192): face() ใน game.js ใช้เล่นท่า
-const UFA=fs.readdirSync(path.join(dir,'img')).filter(f=>/^[a-z0-9]+_a\.png$/.test(f)).map(f=>f.slice(0,-6)).sort();
+const UFA=fs.readdirSync(path.join(dir,'img')).filter(f=>/^[a-z0-9_]+_a\.png$/.test(f)).map(f=>f.slice(0,-6)).sort();
 const txt=`// สารบัญตอน: สร้างจาก caseN.js + lifeN.js ด้วย node tests/manifest.js --write ห้ามแก้มือ
 // หน้าเว็บโหลดเฉพาะตอนที่เล่นอยู่ (dormcase_cur) ตอนอื่นเป็นแค่ข้อมูลหน้าปกนี้ จนกว่าผู้เล่นจะเลือก เอนจินโหลดต่อเองด้วย ensure() ใน game.js
 window.CASES=window.CASES||{};

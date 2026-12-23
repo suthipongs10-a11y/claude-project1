@@ -263,6 +263,7 @@ const K={
  nudgeBy:['พี่จุ๋มโทรมาตอนเช้า','พี่จุ๋มถามว่าถึงไหนแล้ว คุณอ่านแฟ้มให้ฟัง เธอถอนหายใจยาว','ครึ่งทางแล้วนะ','ยื่นไปแบบนี้ใครเขาจะเชื่อ'],
  start:{money:3000,trust:50,cond:60,heat:0},
  P,C,T,PLACES,N,ENDS,GOAT,accuse,cnt,
+ img:{keng:'keng_s12',nuan:'nuan_s12',chom:'chom_s12'},// คีย์ซ้ำกับคนในซีซั่น 1
  faces:{jum:{name:'พี่จุ๋ม'},ploy:{name:'พลอย'},tonkla:{name:'ต้นกล้า'}},
  morning:{2:'m2',3:'m3',4:'m4',5:'m5',6:'m6',7:'m7'},night:{1:'n1',2:'n2',3:'n3',4:'n4',5:'n5',6:'n6'},
  suspects:['nawin','dan','phu','keng','tarn','ohm','ajphon'],

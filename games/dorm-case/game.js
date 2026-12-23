@@ -343,7 +343,7 @@ function boardSheet(){const B=BD(),ws=Object.keys(B.rows),x=sheet.cell;
 const CH=()=>K.chain||null,chOpen=a=>anyOf(a.from),chDone=id=>(S.chain||[]).includes(id);
 function chTag(w){const X=CH();const t=X.tag&&X.tag(S,w);if(t)return t;const i=X.acts.findIndex(a=>a.w===w&&chDone(a.id));
   if(i>=0)return {c:'in',t:'มีส่วน: ชิ้นที่ '+(i+1)};if(X.clear&&X.clear[w]&&safe(()=>X.clear[w](S)))return {c:'clear',t:'พ้นข้อสงสัย'};return {c:'q',t:'ยังไม่รู้'}}
-function chStrip(){const X=CH();if(!X)return '';return `<div class="strip">`+sus().map(w=>{const g=chTag(w);return `<span class="sus ${g.c}"><img src="img/${w}.png" alt="" width="28" height="28"${IMGX}><b>${P[w].name}</b><em>${g.t}</em></span>`}).join('')+`</div>`}
+function chStrip(){const X=CH();if(!X)return '';return `<div class="strip">`+sus().map(w=>{const g=chTag(w);return `<span class="sus ${g.c}"><img src="img/${IK(w)}.png" alt="" width="28" height="28"${IMGX}><b>${P[w].name}</b><em>${g.t}</em></span>`}).join('')+`</div>`}
 function chWhy(){if(S.phase!=='play')return '-';const x=sheet;if(!x||!x.a)return 'เลือกชิ้นก่อน';if(!x.t)return 'ยังไม่ได้เลือกเวลา';if(!x.w)return 'ยังไม่ได้เลือกคน';if(!x.c)return 'ยังไม่ได้เลือกหลักฐาน';return ''}
 function chainTry(){const X=CH(),x=sheet;if(!X||chWhy()||!has(x.c))return;const a=X.acts.find(y=>y.id===x.a);if(!a||chDone(a.id)||!chOpen(a))return;
   const n=X.acts.indexOf(a)+1,head='คุณวาง “'+C[x.c].t+'” ไว้ใต้ชิ้นที่ '+n+' เขียนว่า '+x.t+' · '+P[x.w].name+' ';S.today.chain=1;
@@ -421,7 +421,7 @@ function mgSpec(h,A){const o=mgOut(h),lvl=Math.min(2,(S.heat>=50?2:S.heat>=25?1:
   let hs=2166136261;for(const ch of h.id){hs^=ch.charCodeAt(0);hs=Math.imul(hs,16777619)}
   return {id:h.id,type:h.type,title:h.title,intro:h.intro,cfg:h.cfg||{},lvl,seed:(hs^S.seed^Math.imul(A.n+1,0x9E3779B1))>>>0,
     risk:'สำเร็จ: '+o.win.l+' · พลาด: '+o.fail.l,skip:{l:'ข้าม: '+o.skip.l,c:o.skip.c},win:{c:o.win.l},fail:{c:o.fail.l},hl:((h.cfg||{}).hfx||[]).map(f=>fxLbl(f)||'ไม่เสียอะไร'),
-    who:w&&P[w]?{name:P[w].name,img:'img/'+w+'.png'}:null,held:S.clues.map(c=>({id:c,t:C[c].t,d:C[c].d}))}}
+    who:w&&P[w]?{name:P[w].name,img:'img/'+IK(w)+'.png'}:null,held:S.clues.map(c=>({id:c,t:C[c].t,d:C[c].d}))}}
 function mgMount(){const A=S.mga,h=mgHook(A.id),key=A.id+':'+A.n;if(MGC&&MGC.key===key&&MGC.el.isConnected)return;
   $('main').innerHTML='<div id="mgbox"></div>';const el=$('mgbox');
   MGC=window.MG.mount(el,mgSpec(h,A),{done:(r,ex)=>mgDone(r,ex),sfx:n=>SFX.play(n),scene:(g,id,t,night)=>window.drawScene(g,id,t,night,2)});MGC.key=key;MGC.el=el}
@@ -507,8 +507,10 @@ function ruleLine(){const r=K.ruled||{},sn=(S.pw.snoop||0)+(S.pw.caught||0),th=O
 const QK=['mediate','fine','ignore','stir'],QL={mediate:'ไกล่เกลี่ย',fine:'ปรับเงินตามกฎหอ',ignore:'ทำเป็นไม่เห็น',stir:'ปั่นต่อ ถามว่าใครรู้อะไรอีก'};
 const QFX={mediate:{money:-200,trust:4},fine:{money:250,trust:-2},ignore:{},stir:{heat:4,trust:-1}},IGN=2;
 const qfx=(q,k)=>({...QFX[k],...((q.fx||{})[k]||{})});
+// K.img={คีย์คน:ชื่อไฟล์รูป} เมื่อคีย์ซ้ำกับตัวละครของซีซั่นก่อน (เช่น ป้านวลของ s12 ใช้ img/nuan_s12.png)
+const IK=w=>((BK||K).img||{})[w]||w;
 let BK=null;// สมุดคดีอ่านไลน์ของตอนอื่นได้: BK คือไฟล์คดีที่กำลังแสดง
-function who(w){const KK=BK||K;if(KK.P[w])return {name:KK.P[w].name,img:'img/'+w+'.png'};const x=((KK.chat||{}).extra||{})[w];return x?{name:x.name,ini:x.ini||x.name[0]}:{name:w,ini:w[0]}}
+function who(w){const KK=BK||K;if(KK.P[w])return {name:KK.P[w].name,img:'img/'+IK(w)+'.png'};const x=((KK.chat||{}).extra||{})[w];return x?{name:x.name,ini:x.ini||x.name[0]}:{name:w,ini:w[0]}}
 // inChat: คนที่อยู่ในไลน์กลุ่มตั้งแต่ต้น แม้ยังไม่ขึ้นในแท็บผู้คน (ตอน 4 โจ้คือรถตู้รับจ้างในกลุ่มหอ)
 const here=w=>!P[w]||!P[w].show||P[w].inChat||safe(()=>P[w].show(S));
 const tmLines=x=>x.m?x.m:[[x.w,x.t]];
@@ -892,7 +894,7 @@ function knowHtml(){const D=S.diary||[],old=(S.djFrom||1)>1,bl=allLies().filter(
   const vis=Object.keys(P).filter(w=>!P[w].show||safe(()=>P[w].show(S)));
   const got=w=>{const a=new Set();D.forEach(e=>e.w===w&&(e.c||[]).forEach(c=>has(c)&&a.add(c)));if(old)(T[w]||[]).forEach(st=>[st.g,st.p].forEach(x=>x&&x[2]&&[].concat(x[2].clue||[]).forEach(c=>has(c)&&a.add(c))));return [...a]};
   const met=vis.filter(w=>D.some(e=>e.w===w)||(old&&(S.talk[w]||0)>0)),rest=vis.filter(w=>!met.includes(w));
-  if(met.length)h+=`<h4 class="rch">คนที่คุยด้วยแล้ว</h4>`+met.map(w=>{const cs=got(w);return `<div class="rcp"><img src="img/${w}.png" alt="" width="36" height="36"${IMGX}><div><b>${P[w].name} · ${P[w].room}</b><span>${P[w].role}</span>${cs.length?`<span class="got">ได้จากเขา ${ct(cs)}</span>`:''}</div></div>`}).join('');
+  if(met.length)h+=`<h4 class="rch">คนที่คุยด้วยแล้ว</h4>`+met.map(w=>{const cs=got(w);return `<div class="rcp"><img src="img/${IK(w)}.png" alt="" width="36" height="36"${IMGX}><div><b>${P[w].name} · ${P[w].room}</b><span>${P[w].role}</span>${cs.length?`<span class="got">ได้จากเขา ${ct(cs)}</span>`:''}</div></div>`}).join('');
   if(rest.length)h+=`<p class="rk"><span class="dimt">ยังไม่ได้คุยด้วย:</span> ${rest.map(w=>P[w].name).join(' · ')}</p>`;
   return h}
 function recapBody(){if(!S||!K)return '';const G=K.goal||{};
@@ -921,13 +923,13 @@ function camCard(l){return (l&&l.ng?`<div class="card nudge"><span class="stampm
 // รูปตัวละครที่หายใจและกะพริบตา (ตำแหน่งตาใน alive.js) · mood = up/down ตามผลความไว้ใจที่ผู้เล่นเห็นบนการ์ดอยู่แล้ว ห้ามใช้ใบ้ว่าใครโกหก
 const pc96=v=>(v/.96).toFixed(2)+'%',beatOf=w=>[...w].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0;
 // ตัวละครที่มีแถบท่า img/<คีย์>_a.png (window.UFA): 0 ปกติ 1 หายใจเข้า 2 หรี่ตา 3 หลับตา 4 เหลือบ 5 เหลือบกับหายใจ 6 7 ปากขยับ · จังหวะเหมือนกันทุกคน ไม่ใช้ใบ้
-const FA=w=>(window.UFA||[]).includes(w);if(window.UFA&&UFA.length){const e=document.createElement('style');e.textContent=UFA.map(w=>`img[src="img/${w}.png"]`).join(',')+'{image-rendering:auto!important}';document.head.appendChild(e)}
+const FA=w=>(window.UFA||[]).includes(IK(w));if(window.UFA&&UFA.length){const e=document.createElement('style');e.textContent=UFA.map(w=>`img[src="img/${w}.png"]`).join(',')+'{image-rendering:auto!important}';document.head.appendChild(e)}
 let TK=null,TK0=0;const talkT=l=>{if(l!==TK){TK=l;TK0=Date.now()}return Math.min(9,(Date.now()-TK0)/1000)};
 // K.faces = คนที่มีรูปแต่คุยด้วยไม่ได้ (อยู่ในฉากอย่างเดียว) {คีย์:{name}}
 const faceName=w=>(P[w]||(K.faces||{})[w]||{name:''}).name;
-function face(w,size,mood,say){if(FA(w)){const h=beatOf(w);return `<span class="face fa ${mood||''}" style="width:${size}px;height:${size}px"><span class="fin"><img src="img/${w}.png" alt="${faceName(w)}" width="${size}" height="${size}" onerror="this.parentNode.style.visibility='hidden'"><i class="stp" style="background-image:url(img/${w}_a.png);--bl:${(6.4+h%27/10).toFixed(1)}s;--bd:-${(Date.now()/1000%60+h%50/10).toFixed(1)}s;--sd:${say==null?'-9':'-'+say.toFixed(2)}s"></i></span></span>`}
- const E=window.ALIVE&&ALIVE.eyes(w),h=beatOf(w),lid=i=>`<i style="left:${pc96(E[i])};top:${pc96(E[i+1])};width:${pc96(E[0])};height:${pc96(E[1])};background:#${E[i+2]}"></i>`;
-  return `<span class="face ${mood||''}" style="width:${size}px;height:${size}px;--bl:${(3.6+h%27/10).toFixed(1)}s;--bd:-${(Date.now()/1000%60+h%50/10).toFixed(1)}s"><span class="fin"><img src="img/${w}.png" alt="${faceName(w)}" width="${size}" height="${size}" onerror="this.parentNode.style.visibility='hidden'">${E?`<span class="lids">${lid(2)}${lid(5)}</span>`:''}</span></span>`}
+function face(w,size,mood,say){if(FA(w)){const h=beatOf(w);return `<span class="face fa ${mood||''}" style="width:${size}px;height:${size}px"><span class="fin"><img src="img/${IK(w)}.png" alt="${faceName(w)}" width="${size}" height="${size}" onerror="this.parentNode.style.visibility='hidden'"><i class="stp" style="background-image:url(img/${IK(w)}_a.png);--bl:${(6.4+h%27/10).toFixed(1)}s;--bd:-${(Date.now()/1000%60+h%50/10).toFixed(1)}s;--sd:${say==null?'-9':'-'+say.toFixed(2)}s"></i></span></span>`}
+ const E=window.ALIVE&&ALIVE.eyes(IK(w)),h=beatOf(w),lid=i=>`<i style="left:${pc96(E[i])};top:${pc96(E[i+1])};width:${pc96(E[0])};height:${pc96(E[1])};background:#${E[i+2]}"></i>`;
+  return `<span class="face ${mood||''}" style="width:${size}px;height:${size}px;--bl:${(3.6+h%27/10).toFixed(1)}s;--bd:-${(Date.now()/1000%60+h%50/10).toFixed(1)}s"><span class="fin"><img src="img/${IK(w)}.png" alt="${faceName(w)}" width="${size}" height="${size}" onerror="this.parentNode.style.visibility='hidden'">${E?`<span class="lids">${lid(2)}${lid(5)}</span>`:''}</span></span>`}
 // การ์ดผลหลังคุย: หน้าคนที่เพิ่งคุยด้วยอยู่ข้างข้อความ
 const talkCard=l=>l&&l.w&&P[l.w]?`<div class="talk res">${face(l.w,72,l.md>0?'up':l.md<0?'down':'',talkT(l))}<div style="flex:1;min-width:0">${card(l)}</div></div>`:card(l);
 // ผลของสิ่งที่เพิ่งทำต้องขึ้นในแท็บที่กดทำ ไม่ใช่เฉพาะแท็บหอพัก
@@ -990,7 +992,7 @@ const hx=(h,off)=>CK()?' · '+hLbl(h,off):'';
 function acts(){const A=(K.acts||[]).filter(a=>!a.when||safe(()=>a.when(S)));if(!A.length)return '';
   return `<h3>${K.actsTitle||'ทางเลือกของคดี'}</h3><div class="btns">`+A.map(a=>{const w=actWhy(a);const l=typeof a.l==='function'?a.l(S):a.l;return `<button class="act ${a.free?'memo':''}" data-a="act" data-id="${a.id}" ${w?'disabled':''}>${l}<small>${w&&w!=='-'?w:[a.s?subS(typeof a.s==='function'?a.s(S):a.s):'',a.free||(a.node&&!a.slot&&!CK())?'ไม่ใช้ช่วงเวลา':CK()?hLbl(a.h||1,a.off):'ใช้หนึ่งช่วง'].filter(Boolean).join(' · ')}</small></button>`}).join('')+`</div>`}
 function callHtml(n){const L=n.lines||[],ln=l=>l[0]==='bg'?`<div class="msg sys bg">${l[1]}</div>`:l[0]==='me'?`<div class="msg me"><p>${l[1]}</p></div>`:l[0]==='sys'?`<div class="msg sys">${l[1]}</div>`:
-   `<div class="msg">${P[l[0]]?`<img src="img/${l[0]}.png" alt="" width="32" height="32"${IMGX}>`:`<i class="ini">${(n.ini||'?')}</i>`}<div><b>${P[l[0]]?P[l[0]].name:(n.caller||'ไม่แสดงหมายเลข')}</b><p>${l[1]}</p></div></div>`;
+   `<div class="msg">${P[l[0]]?`<img src="img/${IK(l[0])}.png" alt="" width="32" height="32"${IMGX}>`:`<i class="ini">${(n.ini||'?')}</i>`}<div><b>${P[l[0]]?P[l[0]].name:(n.caller||'ไม่แสดงหมายเลข')}</b><p>${l[1]}</p></div></div>`;
   return `<div class="chat call"><div class="chathead callhead"><i class="ring"></i><div><b>${n.caller||'ไม่แสดงหมายเลข'}</b><span>${n.stamp||''}${n.call===2?' · ข้อความเสียงที่ไม่ได้รับ':' · สายเรียกเข้า'}</span></div></div><div class="msgs"><h2>${n.title}</h2>${n.text?`<p class="calltext">${n.text}</p>`:''}${L.map(ln).join('')}</div></div>`}
 function render(){if(EP)return renderLoad();if(window.SF&&SF.on){SF.render();return renderSheet()}if(!S)return;if(S.last&&S.last.tab===undefined)S.last.tab=S.tab;if(welcome&&!book&&!menu)return renderWelcome();if(back&&!book&&!menu)return renderBack();document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
   // ฉากที่มี skin/hud/chip/pips (ตอนที่ 8 ฉากในอดีต): ใส่คลาส skin-<ชื่อ> ที่ body แทนแถบค่าด้วย hud ป้ายมุมภาพด้วย chip และจุดช่วงเวลาด้วย pips [ใช้แล้ว, ทั้งหมด]

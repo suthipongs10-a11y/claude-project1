@@ -39,7 +39,7 @@ def build(ph=0,day=False):
             if off(x,y,1.7):ball(x,y,H_(x,y)+r.uniform(.08,.2),r.uniform(.012,.022),mat(r.choice(['#f0e060','#f4f0e8','#c884c0']),'wall',var=0))
     # ป่า
     P_=[pine(6.0,1.6,i,cp,n=1300) for i in range(4)];L=[bush(1.5,1.35,1700,.14,20+i,cp,9,trunk=2.2) for i in range(3)];B=[bush(.9,.7,800,.1,i,cp) for i in range(3)]
-    haze=('#7c9ca4','#90acac','#6c8c98') if day else ('#5a688c','#6a769c','#4c5a7e')
+    haze=('#5a807c','#6a8e84','#4e7270') if day else ('#5a688c','#6a769c','#4c5a7e')
     PF=[pine(6.0,1.7,i+9,haze,'#40455c',n=800) for i in range(3)];LF_=[bush(1.7,1.5,1000,.24,40+i,haze,8,trunk=1.6) for i in range(2)]
     for k in range(850):
         x=r.uniform(-30,30);y=r.uniform(4,38)
@@ -69,7 +69,7 @@ def build(ph=0,day=False):
     # หมอกเช้าเป็นชั้น ๆ
     mc,em=('#e8f0f0',.9) if day else ('#8c9cc8',.9)
     for k,(yy,zz,w,h,a) in enumerate(((12.5,3.0,30,3.0,.26),(19,4.6,44,3.6,.45),(28,6.0,60,5.0,.6),(45,6,100,8,.75))):
-        mist_card(road(min(yy,14))*.3,yy,zz,w,h,mc,a*(.45 if day else 1),em,k+2)
+        mist_card(road(min(yy,14))*.3,yy,zz,w,h,mc,a*(.22 if day else 1),em,k+2)
     # ป้อมยามไม้
     wd=mat('#8a6440','wood',var=.4,scale=3);wd2=mat('#6a4a30','wood',var=.45,scale=4);trim=mat('#3f6050','wood',var=.3,scale=4);tin=mat('#7a8a90','metal',rough=.5,var=.45,scale=3)
     a0=grp()
