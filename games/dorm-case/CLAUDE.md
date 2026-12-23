@@ -79,6 +79,7 @@ for d in img bg main; do (cd <โฟลเดอร์ชั่วคราว>/
 หอพักนักศึกษาในมหาวิทยาลัย หกตอน เล่นได้โดยไม่ต้องเล่นซีซั่นแรก · โลก ความจริง ความลับของเส้นเรื่องใหญ่ และสถานะแต่ละตอนอยู่ใน `SEASON2.md` (อ่านก่อนแก้ ห้ามให้ข้อความใดชี้หัวหน้าเครือข่ายก่อนตอนที่ 6) · สัญญาเอนจินอยู่ท้าย `SEASONS.md` · ภาพทั้งหมดปั้นเองด้วย Blender ใน `art/` (ดู `art/README.md`) เจ้าของสั่งไม่ใช้ PixelLab กับซีซั่นนี้ ภาพต้องละเอียดและขยับได้
 ทดสอบตอนแรก: `node tests/route_s11.js - safe|im|ride` `node tests/ends_s11.js` `node tests/s11.js` `node tests/season2.js` และชุดร่วมด้วย `EPS=s11` (features chat2 life hint_compat recap) `node tests/mini.js s11` `node tests/bot.js 150 s11`
 ตอนที่สอง: `node tests/route_s12.js` `node tests/ends_s12.js` `node tests/s12.js` ชุดร่วมด้วย `EPS=s12` `node tests/mini.js s12` `node tests/bot.js 150 s12`
+ตอนที่สาม: `node tests/route_s13.js` `node tests/ends_s13.js` `node tests/s13.js` ชุดร่วมด้วย `EPS=s13` `node tests/mini.js s13` `node tests/bot.js 150 s13`
 
 ## งานขวางระหว่างตอน
 

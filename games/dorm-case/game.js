@@ -136,7 +136,7 @@ function apply(e){e=e||{};let out=[];const sg=n=>(n>0?'+':'')+n;
   if(e.cond){S.cond=clamp(S.cond+e.cond);out.push(SN('cond')+' '+sg(e.cond))}
   if(e.heat){S.heat=clamp(S.heat+e.heat);out.push(SN('heat')+' '+sg(e.heat));if(e.heat>=8){shake();SFX.play('sting')}}
   if(e.money<0)SFX.play('coin');if(e.trust<=-4)SFX.play('bad');
-  [].concat(e.clue||[]).forEach(c=>{if(C[c]&&!has(c)){S.clues.push(c);fresh_clues.push(c);DJC.push(c);if(C[c].doc)docsNow.push(c);if(S.today)S.today.clues.push(c);SFX.play('clue');out.push('ได้'+KN[C[c].k]+': '+C[c].t+pgTick(c));if(C[c].boss){S.heat=clamp(S.heat+6);out.push(SN('heat')+' +6')}}});
+  [].concat(e.clue||[]).forEach(c=>{if(C[c]&&!has(c)){S.clues.push(c);fresh_clues.push(c);DJC.push(c);if(C[c].doc)docsNow.push(c);if(S.today)S.today.clues.push(c);SFX.play('clue');out.push('ได้'+KN[C[c].k]+': '+C[c].t+pgTick(c));if(C[c].boss){const q=K.bossHeat==null?6:K.bossHeat;if(q){S.heat=clamp(S.heat+q);out.push(SN('heat')+' +'+q)}}}});
   if(e.stk&&S.stk)Object.keys(e.stk).forEach(k=>{const v=e.stk[k];if(!v)return;S.stk[k]=Math.max(0,(S.stk[k]||0)+v);const mx=((K.stocks||{}).max||{})[k];if(mx!=null)S.stk[k]=Math.min(mx,S.stk[k]);out.push(stkN(k)+' '+sg(v))});
   if(e.flag){const [k,v]=e.flag.split(':');S.flags[k]=v||1}
   // ค่าเฉพาะตอน (ตอนที่ 9: สารวัตรสงสัยคุณ): K.fxk={key:{l:ชื่อบนป้าย, set(S,v)}} ใส่ใน fx ได้เหมือนค่าอื่น เอนจินเขียนป้ายให้
@@ -563,7 +563,7 @@ function renderPM(){const c=S.chat,x=pmOf(c.pv);
   let h=`<div class="chat pm">`+pmHead(x.w)+`<div class="msgs">`+c.pvm.map((t,i)=>bubble([x.w,t,pmTm(i)])).join('');let ask='';
   if(c.pa)h+=c.pa.ms.map(m=>bubble(m)).join('')+`<p class="delta chatd">${c.pa.delta||'ไม่เปลี่ยนค่าใด'}</p>`;
   else ask=`<h3>ตอบ${who(x.w).name} (ไม่ใช้ช่วงเวลา)</h3><div class="btns">`+x.opts.map((o,i)=>{const off=o.off&&o.off(S);return `<button class="act" data-a="pmans" data-i="${i}" ${off?'disabled':''}>${o.l}<small class="fx">${choiceLbl({},o)}</small></button>`}).join('')+`</div>`;
-  return h+`</div></div>`+ask+(c.pa?`<div class="btns"><button class="act primary" data-a="chatdone">ปิดโทรศัพท์ เข้านอน</button></div>`:'')}
+  return h+`</div></div>`+ask+(c.pa?`<div class="btns"><button class="act primary" data-a="chatdone">${(K.words&&K.words.chatClose)||'ปิดโทรศัพท์ เข้านอน'}</button></div>`:'')}
 // ---------- ข้อความที่ถูกยกเลิก: K.chat.del=[{id, w, when?(S), t, q, trust, clue?:[...], ok, okc?, bad?, fx?, alt?:{by:'cam'|w, when?(S), text}}] ----------
 // วันรุ่งขึ้นถามคนนั้นได้ (ไม่ใช้ช่วงเวลา): ถามตรงๆ เมื่อความไว้ใจถึง trust หรือยื่นหลักฐานที่อยู่ใน clue ยื่นผิดชิ้นเขาไม่พูดเรื่องนี้อีก
 // alt: ถ้าติดกล้องหน้าหอไว้ (by:'cam') หรือมีคนแคปหน้าจอไว้ (by:ชื่อคน ที่ when ผ่าน) เช้าวันรุ่งขึ้นได้รู้เอง
@@ -610,7 +610,7 @@ function renderChat(){const c=S.chat,Q=K.chat,q=qOf(c.q);if(c.pv&&!pmOf(c.pv))c.
     else ask+=`<h3>ตอบ${who(c.dm).name} (ไม่ใช้ช่วงเวลา)</h3><div class="btns">`+b.opts.map((o,i)=>`<button class="act" data-a="dmans" data-i="${i}">${o.l}<small class="fx">${arcOptLbl(o)}</small></button>`).join('')+`</div>`}
   h+=`</div></div>`;
   const done=(!q||c.qa)&&(!c.dm||c.da);
-  return h+ask+(done?`<div class="btns"><button class="act primary" data-a="chatdone">${c.pv?'มีข้อความส่วนตัวจาก'+who(pmOf(c.pv).w).name+'<small>เปิดอ่าน · ไม่ใช้ช่วงเวลา</small>':'ปิดโทรศัพท์ เข้านอน'}</button></div>`:'')}
+  return h+ask+(done?`<div class="btns"><button class="act primary" data-a="chatdone">${c.pv?'มีข้อความส่วนตัวจาก'+who(pmOf(c.pv).w).name+'<small>เปิดอ่าน · ไม่ใช้ช่วงเวลา</small>':(K.words&&K.words.chatClose)||'ปิดโทรศัพท์ เข้านอน'}</button></div>`:'')}
 // ---------- เรื่องส่วนตัวของผู้เช่า: K.arcs={w:{t, beats:[{when?(S), say, opts:[{l, r:[text,fx], go:'next'|'fail'|'wait'}]}], reward:{kind,n?,text}, win, fail, idle}} ----------
 // บีตแรกมาเป็นข้อความส่วนตัวในไลน์ตอนค่ำ (ไม่ใช้ช่วง) บีตต่อไปกดที่แถวของคนนั้นในแท็บผู้คน (ไม่ใช้ช่วงเวลาเช่นกัน) วันละหนึ่งบีตต่อคน
 const ARCK={calm:'ความไว้ใจไม่ลดตอนค่ำเพราะคดียังไม่คลี่',stand:'ยืนข้างคุณตอนเผชิญหน้า เกณฑ์ความไว้ใจลดลง 5',bail:'ออกบิลให้หนึ่งครั้ง',tip:'บอกทางให้หนึ่งครั้ง',get rent(){return TX('arcRent')},fix:'สภาพหอทรุดคืนละ 1 แทน 4'};
@@ -623,7 +623,7 @@ function arcDo(w,i,viaDM){const A=K.arcs[w],s={b:0,...(S.arc[w]||{})},bt=A.beats
   let text=o.r[0],d=apply(o.r[1]);s.m=1;s.d=S.day;S.hist['a_'+w+s.b]=i;
   if(o.go==='fail'){s.f=1}else if(o.go!=='wait'){s.b++;if(s.b>=A.beats.length){const R=A.reward;text+=' '+(R.text||'');
     if(R.kind==='tip'){const t=hintTarget();text+=' '+P[w].name+'กระซิบ: “'+gossip(t)+'”';if(t){S.flags.hintTo=t.id}}
-    else if(R.kind==='stand')S.ally=5;else S.arcR[R.kind]=w;S.arcR['by_'+R.kind]=w;SFX.play('win');d=[d,'ได้น้ำใจจาก'+P[w].name+': '+ARCK[R.kind]].filter(Boolean).join(' · ')}}
+    else if(R.kind==='stand')S.ally=5;else S.arcR[R.kind]=w;S.arcR['by_'+R.kind]=w;SFX.play('win');d=[d,'ได้น้ำใจจาก'+P[w].name+': '+((K.arck||{})[R.kind]||ARCK[R.kind])].filter(Boolean).join(' · ')}}
   S.arc[w]=s;arcBook(w);return {text,d}}
 function dmAns(i){const c=S.chat;if(!c||!c.dm||c.da)return;const r=arcDo(c.dm,i,1);if(!r)return;c.da={ms:[['me',K.arcs[c.dm].beats[0].opts[i].l,clock()],[c.dm,r.text,clock()]],delta:r.d};save();render()}
 function arcTalk(w){const x=arcBeat(w);if(!x||S.phase!=='play')return;S.scene=P[w].scene;modal={arc:w};render()}
