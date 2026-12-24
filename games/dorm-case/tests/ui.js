@@ -16,7 +16,7 @@ const ids=Object.keys(V);ids.forEach((a,i)=>ids.slice(i+1).forEach(z=>{if(V[a].s
 // ---------- 2. หน้าแรก: ทุกตอนมีภาพปก ประโยค เลขตอน ไม่มีข้อความล้น ----------
 const files=new Set();for(const w of [320,360,420]){await p.setViewportSize({width:w,height:640});for(const s of [1,2,3]){await p.click(`[data-a=sea][data-n="${s}"]`);
   const t=await p.evaluate(()=>[...document.querySelectorAll('.pane:not([hidden]) .tile')].map(x=>{const c=getComputedStyle(x.querySelector('.tpic'));return {id:x.dataset.id,bg:c.backgroundImage,pos:c.backgroundPosition,tag:(x.querySelector('.ttag')||{}).textContent||'',no:x.querySelector('.tno').textContent,over:[...x.querySelectorAll('*')].some(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'),lamp:getComputedStyle(x.querySelector('.tbody b')).color}}));
-  ok(t.length===(s===1?10:s===2?6:1),w+' จำนวนโปสเตอร์ '+t.length);ok(new Set(t.map(x=>x.bg+x.pos)).size===t.length,w+' ภาพปกซ้ำกัน');ok(new Set(t.map(x=>x.lamp)).size===t.length,w+' สีชื่อตอนซ้ำกัน');
+  ok(t.length===(s===1?10:s===2?6:require('fs').readdirSync('.').filter(f=>/^case(1[7-9]|20)\.js$/.test(f)).length),w+' จำนวนโปสเตอร์ '+t.length);ok(new Set(t.map(x=>x.bg+x.pos)).size===t.length,w+' ภาพปกซ้ำกัน');ok(new Set(t.map(x=>x.lamp)).size===t.length,w+' สีชื่อตอนซ้ำกัน');
   for(const x of t){const f=/bg\/cover\d\.png/.exec(x.bg);ok(f&&x.tag&&+x.no===(+x.id.slice(1)-[0,0,10,16][s])&&!x.over,w+' โปสเตอร์ '+JSON.stringify(x));if(f)files.add(f[0])}
   const f=await p.evaluate(()=>({sw:document.documentElement.scrollWidth,w:innerWidth,h1:document.querySelector('h1').getClientRects()[0].height}));ok(f.sw<=f.w,w+' ล้นแนวนอน');ok(f.h1<44,w+' ชื่อเกมตกบรรทัด')}}
 for(const f of files)ok(fs.existsSync(path.join(R,f)),'ไม่มีไฟล์ '+f);

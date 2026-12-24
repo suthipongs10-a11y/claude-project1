@@ -5,6 +5,7 @@
 // (d) คำเตือนก่อนยื่นเมื่อฝั่งไหนยังไม่ครบ ปุ่มยังกดได้ (e) จอ 360px ไม่ล้น ปุ่มหลักเลื่อนลงไม่เกินหนึ่งบรรทัดเทียบกับ ?noprog=1
 // BASE=http://127.0.0.1:8765/ ใช้เซิร์ฟเวอร์แทน file:// (ภาพตัวละครโหลดได้ ไว้ถ่ายภาพหน้าจอ)
 const {INPAGE,TRUE,S2:S2L}=require('./lib');
+const only=a=>process.env.EPS?a.filter(x=>process.env.EPS.split(',').includes(x)):a;// EPS=s17,s18 เลือกตอน แบ่งรันพร้อมกันได้
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:360,height:640},deviceScaleFactor:1});await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0,good=0;const SP=process.argv[2];
 const ok=(c,m)=>{if(c)good++;else{bad++;console.log('FAIL',m)}};
@@ -44,7 +45,7 @@ const step=async()=>{const ph=await p.evaluate(()=>__game.S.phase);
 
 // ---------- (a)(b) ตัวนับตลอดการเล่น ----------
 const RUN={};
-for(const id of ['s1','s2','s3','s7','s9','s10',...S2L]){await boot(id);rot=0;let ticks=0,gains=0,steps=0,last=-1;
+for(const id of only(['s1','s2','s3','s7','s9','s10',...S2L])){await boot(id);rot=0;let ticks=0,gains=0,steps=0,last=-1;
   for(;steps<140;steps++){const before=await p.evaluate(()=>__game.S.clues.slice());const what=await step();await p.waitForTimeout(15);
     const st=await p.evaluate(()=>({ph:__game.S.phase,day:__game.S.day,n:__game.S.clues.length}));if(['end','accuse'].includes(st.ph))break;
     await check(id,'step'+steps+'/'+what);
@@ -63,7 +64,7 @@ for(const id of ['s1','s2','s3','s7','s9','s10',...S2L]){await boot(id);rot=0;le
 const toDay=async d=>{for(let i=0;i<60;i++){const s=await p.evaluate(()=>({d:__game.S.day,ph:__game.S.phase}));if(s.d>=d&&s.ph!=='chat'&&s.ph!=='dusk'&&s.ph!=='sleep')return;
   if(s.ph==='play'){await p.evaluate(()=>{const S=__game.S;S.slot=2;if(CASE.id==='s14'||CASE.id==='s17'||CASE.id==='s18'){S.cond=70;S.heat=20;S.hr=Math.max(S.hr,S.day*6-1);}/* ไม่ให้จบก่อนด้วยอาการหรือความตื่นตระหนก */document.querySelector('[data-tab=dorm]').click()});const cl=await p.evaluate(()=>{const b=[...document.querySelectorAll('[data-a=mg]')].find(b=>!b.disabled);b&&b.click();return !!b});if(!cl)await step()}else await step();await p.waitForTimeout(15)}};
 const NG={};
-for(const id of ['s1','s2','s3','s4','s5','s6','s7','s9','s10',...S2L]){const MID={s5:3}[id]||4;
+for(const id of only(['s1','s2','s3','s4','s5','s6','s7','s9','s10',...S2L])){const MID={s5:3}[id]||4;
   // บาง: ไม่มีหลักฐานเลย
   await boot(id);await p.evaluate(m=>{const S=__game.S;S.day=m-1;if(S.hr!=null&&CASE.clock)S.hr=(m-1)*(CASE.clock.block||12)-1;S.clues=[];S.trust=70;S.money=5000;if(CASE.id==='s15')S.flags.lamp=1/* คืนวันที่ 4 ข้อแรกจบคดีถ้าไม่มีไฟฉาย */},MID);await toDay(MID);
   let r=await p.evaluate(()=>({d:__game.S.day,ng:__game.S.ngd,card:!!document.querySelector('.card.nudge'),txt:document.querySelector('.card.nudge')?.textContent||'',last:!!(__game.S.last&&__game.S.last.ng)}));
@@ -87,7 +88,7 @@ for(const [day,want] of [[3,true],[5,false]]){await boot('s1');
 console.log('ok   (c) เซฟเก่าไม่มี ngd โหลดได้ (วันที่ 3 ขึ้นการ์ดวันที่ 4, วันที่ 5 ไม่ขึ้น)');
 
 // ---------- (d) คำเตือนก่อนยื่น ----------
-for(const id of ['s1','s2','s3','s7','s9','s10',...S2L]){await boot(id);
+for(const id of only(['s1','s2','s3','s7','s9','s10',...S2L])){await boot(id);
   const AD={s7:6,s9:6,s10:6,s11:5,s12:5,s13:5,s15:5,s16:6,s17:5,s18:5}[id]||4;await p.evaluate(d=>{const S=__game.S;S.day=d;if(CASE.clock)S.hr=(d-1)*(CASE.clock.block||12);S.clues=[];document.querySelector('[data-tab=file]').click()},AD);
   await p.evaluate(t=>__fill(t),TRUE[id]);await tab('file');
   let r=await p.evaluate(()=>({w:document.querySelector('.pgwarn')?.textContent||'',dis:document.querySelector('[data-a=submit]')?.disabled}));
@@ -105,7 +106,7 @@ const lay=async(id,q)=>{await boot(id,q);await p.evaluate(()=>{const S=__game.S,
     while(CASE.away&&CASE.away(S)&&S.day<CASE.days)S.day++;__game.render();document.querySelector('[data-tab=dorm]').click()});
   return p.evaluate(()=>{const b=[...document.querySelectorAll('#main [data-a=ins]')][0],m=document.querySelector('.pgmini');
     return {y:b?b.getBoundingClientRect().top+scrollY:null,sw:document.documentElement.scrollWidth,mh:m?m.getBoundingClientRect().height:0,mo:m?m.scrollWidth>m.clientWidth+1:false}})};
-for(const id of ['s1','s2','s3','s4','s5','s6','s7','s9','s10',...S2L]){const off=await lay(id,'&noprog=1'),on=await lay(id,'');
+for(const id of only(['s1','s2','s3','s4','s5','s6','s7','s9','s10',...S2L])){const off=await lay(id,'&noprog=1'),on=await lay(id,'');
   ok(on.sw<=360&&!on.mo,`${id} overflow at 360 ${JSON.stringify(on)}`);ok(on.y!=null&&on.y-off.y<=24&&on.y>=off.y,`${id} first place button moved ${on.y-off.y}px`);
   if(id==='s1')await shot('main_s1');
   await tab('file');const f=await p.evaluate(()=>({sw:document.documentElement.scrollWidth,rows:[...document.querySelectorAll('.pgr')].map(r=>r.scrollWidth<=r.clientWidth+1)}));

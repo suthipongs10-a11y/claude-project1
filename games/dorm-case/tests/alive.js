@@ -12,14 +12,16 @@ const begin=async p=>{await p.click('button.act');await p.waitForTimeout(400);fo
  ok(!bg.filter(x=>!ids.includes(x)).length,'ทุกฉากมีชีวิต ขาด '+bg.filter(x=>!ids.includes(x)));
  const au=await p.evaluate(()=>SFX.scenes);ok(!bg.filter(x=>!au.includes(x)).length,'ทุกฉากมีเสียงพื้น');
  // ฉากซีซั่น 2 (u_*) ที่ภาพยังไม่มา: ยังไม่มีภาพให้ตรวจเอฟเฟกต์ (tests/season2.js ตรวจฉากวาดแทน) ฉากอื่นทุกฉากต้องมีภาพเหมือนเดิม
- const withPic=ids.filter(k=>!/^u_/.test(k)||bg.includes(k));
+ // PART=1/3 ตรวจฉากหนึ่งในสามส่วนแล้วหยุด · PART=rest ข้ามฉาก ตรวจเสียงและหน้าจอที่เหลือ · ไม่ตั้ง = ทั้งหมด (รันสี่ส่วนพร้อมกันได้)
+ const PT=process.env.PART||'',[pi,pn]=PT.split('/').map(Number),withPic=ids.filter(k=>!/^u_/.test(k)||bg.includes(k)).filter((k,i)=>PT==='rest'?false:pn?i%pn===pi-1:true);
  const res=await p.evaluate(async ids=>{const c=document.createElement('canvas');c.id='cv';c.width=320;c.height=192;const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);const out={};
   const px=()=>{const d=g.getImageData(0,0,320,192).data;let h=0,l=0;for(let i=0;i<d.length;i+=4){h=(h*31+d[i]*3+d[i+1]*5+d[i+2])|0;l+=d[i]+d[i+1]+d[i+2]}return [h,l/61440/3]};
   for(const k of ids){const im=new Image();im.src='bg/'+k+'.png';await im.decode();const e=[];try{for(let t=0;t<1300;t+=7)for(const n of [true,false])ALIVE.scene(g,k,im,t,n)}catch(x){e.push(x.message)}
    for(const f of [k,k+'_d']){const z=new Image();z.src='bg/'+f+'.png';await z.decode().catch(()=>{})}
    const go=async(n,s)=>{for(let i=0;i<14;i++){drawScene(g,k,34+i,n,s);await new Promise(r=>setTimeout(r,8))}};await go(true,2);const a=px();drawScene(g,k,61,true,2);const a2=px();await go(false,0);const d=px();out[k]={e,move:a[0]!==a2[0],night:a[1],day:d[1]}}return out},withPic);
  for(const k of withPic){ok(!res[k].e.length,k+' วาดพลาด '+res[k].e);ok(res[k].move,k+' ไม่ขยับ');ok(res[k].day>=res[k].night*(/^u_(rare|nook|radio|cerem|burn)$/.test(k)?.8:1)/* ห้องไม่มีหน้าต่าง กลางคืนมีแสงโคมเพิ่ม */,k+' กลางวันมืดกว่ากลางคืน '+res[k].day.toFixed(1)+'/'+res[k].night.toFixed(1))}
- for(const k of ['ext','park','roof','market','lot','tank'])ok(res[k].day>res[k].night*1.5,k+' กลางวันต้องสว่างชัด '+res[k].day.toFixed(0)+'/'+res[k].night.toFixed(0));
+ for(const k of ['ext','park','roof','market','lot','tank'].filter(k=>res[k]))ok(res[k].day>res[k].night*1.5,k+' กลางวันต้องสว่างชัด '+res[k].day.toFixed(0)+'/'+res[k].night.toFixed(0));
+ if(pn){console.log(bad?`พลาด ${bad} จาก ${n}`:`ผ่านทั้งหมด ${n} ข้อ (ส่วน ${PT} ${withPic.length} ฉาก)`);await b.close();srv.close();process.exit(bad?1:0)}
  // แฟ้มลับ: ฉากครบ ภาพกับฉากสำรองวาดได้ รูปคนมีเปลือกตาในกรอบ และหน้าแรกไม่โหลดภาพของแฟ้ม
  const HS=['ward','desk','med','room7','stair','lobby','park','linen','doc'].map(x=>'h_'+x),HP=['tai','da','phop','piak','nid','chuen'];
  ok(HS.every(k=>bg.includes(k)&&ids.includes(k)&&au.includes(k)),'ฉากแฟ้มลับครบทั้งภาพ ชีวิต และเสียง');
