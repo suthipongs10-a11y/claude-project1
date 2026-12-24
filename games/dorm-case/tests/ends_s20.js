@@ -29,7 +29,7 @@ const run=async(tag,want,{fill,flags=OK,drop=[],tp=AL,picks={},node,roll,hr=30,c
 const PIECE=process.env.PART||'';const part=(k,f)=>PIECE&&PIECE!==k?null:f();
 await part('a',async()=>{
 await run('best','best',{fill:T,why:'ชี้ถูกตัว'});
-await run('best_edge','best',{fill:T,cond:30,drop:[...BOSS.slice(6),...HAND.slice(5)],why:'ชี้ถูกตัว'});
+await run('best_edge','best',{fill:T,cond:30,drop:[...BOSS.slice(5),...HAND.slice(5)],why:'ชี้ถูกตัว'});
 await run('best_unsign','best',{fill:T,hr:35,flags:{...OK,signed:1,unsign:1},why:'ชี้ถูกตัว'});
 await run('best_teach','best',{fill:T,flags:{...OK,teach:1,lips:1},why:'ชี้ถูกตัว',text:'วิชาวางสาย'});
 await run('f_n4','found',{fill:{...T,end:'cash'},why:'สรุปยังผิด 1 ช่อง'});
@@ -39,7 +39,7 @@ await run('slip','slip',{fill:T,flags:{cop:1},why:'ไม่มีใครถ�
 await run('slip_n4','slip',{fill:{...T,busy:'luck'},flags:{},why:'ไม่มีใครถือสายเธอไว้'});
 for(const v of ['rec','cut','mimic','self'])await run('echo_'+v,'echo',{fill:{...T,voice:v},why:'ทำไมมันถึงเป็นเสียงคุณ'});});
 await part('b',async()=>{
-await run('reach_b5','reach',{fill:T,drop:BOSS.slice(5),why:'หลักฐานไม่พอ'});
+await run('reach_b4','reach',{fill:T,drop:BOSS.slice(4),why:'หลักฐานไม่พอ'});
 await run('reach_h4','reach',{fill:T,drop:HAND.slice(4),why:'ไม่ถึงห้าชิ้น'});
 await run('reach_n3','reach',{fill:{...T,busy:'luck',end:'cash'},why:'ไม่ถึงสี่ช่อง'});
 await run('half','half',{fill:{...T,boss:'thawat'},why:'ธวัช'});

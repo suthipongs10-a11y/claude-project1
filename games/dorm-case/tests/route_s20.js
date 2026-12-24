@@ -18,7 +18,7 @@ const grid=async()=>{for(let g=0;g<3;g++){const s=await S();if(s.phase!=='play'|
   if(all){await kx('w','ampai');await kx('p','stickyNote');await kx('ok')}const z=await S();if(z.hr!==s.hr)throw new Error('แผ่นกินเวลา '+(z.last||{}).text);await p.evaluate(()=>document.querySelector('#sheet [data-a=close]')?.click());plan.push(s.hr+' แผ่น '+todo.map(x=>x[0])+(all?' + ชื่อ':''))}};
 try{for(let i=0;i<60;i++){await adv(picks);await grid();const s=await S();if(s.phase!=='play')break;
   const n=await p.evaluate(()=>[CASE.cnt(__game.S,'boss'),CASE.cnt(__game.S,'hand')]);
-  if(s.hr>=24&&n[0]>=6&&n[1]>=5&&has(s,'sixTimes','voiceDeed','flowEnd','barnLight')&&s.flags.held&&s.cond>=30)break;
+  if(s.hr>=24&&n[0]>=5&&n[1]>=5&&has(s,'sixTimes','voiceDeed','flowEnd','barnLight')&&s.flags.held&&s.cond>=30)break;
   let done=0;for(const [w,q] of TASKS){if(!w(s)||!await usable(q))continue;await go(q);plan.push(s.hr+'['+s.cond+'] '+q.label);done=1;break}
   if(!done)for(const q of [act('queue'),act('freeze'),act('talkh'),act('coffee'),talk('chalit'),talk('wa'),talk('may'),talk('bird'),talk('sasi'),talk('imjai'),talk('jiab'),talk('ampai'),talk('sajee'),talk('thaen')])if(await usable(q)){await go(q);plan.push(s.hr+' ว่าง:'+q.label);done=1;break}
   if(!done)throw new Error('ไม่มีอะไรให้ทำ')}

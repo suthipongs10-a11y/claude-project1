@@ -862,7 +862,7 @@ localStorage ที่เพิ่ม: `<save>_lastchat {log,pm,end}` ไลน�
 - คืนเดียว ห้าทุ่มถึงตีห้า ยื่นได้ตั้งแต่ตีสาม · `S.cond` = แรงของคนในห้อง · `S.heat` = คนคุมรู้ตัว ครบ 100 แล้วผู้กองยังไม่รู้ที่ = จบ `moved`
 - `S.sc={cur,pick,done,miss,msg}` แผ่นบทที่อ่านผิด (`K.sheets.script` ข้อมูลใน `K.SCR`: `w` คำที่เปลี่ยน `d` คำที่แค่อ่านติด) · มินิเกมใหม่ `knock` (`cfg.pat` จังหวะ s/l)
 - `K.endBg` = ฉากบนหน้าตอนจบ แยกตามรหัสตอนจบ
-- ทดสอบ: `node tests/route_s18.js run|cart` `PART=a|b node tests/ends_s18.js` `node tests/s18.js` ชุดร่วม `EPS=s18` `node tests/mini.js s18` `node tests/bot.js 40 s18` `node tests/undef.js s18` (undef ค่าเริ่มต้นตรวจถึง s16 ต้องใส่ชื่อตอนเอง)
+- ทดสอบ: `node tests/route_s18.js run|cart` `PART=a|b node tests/ends_s18.js` `node tests/s18.js` ชุดร่วม `EPS=s18` `node tests/mini.js s18` `node tests/bot.js 40 s18` `node tests/undef.js s18`
 
 ## s19 สามคนที่ผมรับสาย
 
@@ -873,3 +873,14 @@ localStorage ที่เพิ่ม: `<save>_lastchat {log,pm,end}` ไลน�
 - ธง `say` ประโยคที่ผู้เล่นเลือกตอนต้นคืน เสียงปลอมใช้ประโยคเดียวกัน · `pass` ข้อตกลงกับนิก · `tap` `cop` `signed` `unsign` `nik:safe`
 - จบดี = คนที่ไปหา 5 คนส่งสาย 4 มีบรรทัดที่หก ถูกสี่ช่องขึ้นไป และมีคนเตือนนิก · `best` เพิ่ม ถูกครบ ผู้กองรู้ นิกปลอดภัยหลังตีสี่ยี่สิบ และ cond 30 ขึ้นไป
 - ทดสอบ: `node tests/route_s19.js ask|wa` `PART=a|b node tests/ends_s19.js` `node tests/s19.js` ชุดร่วม `EPS=s19` `node tests/mini.js s19` `node tests/bot.js 30 s19` `node tests/undef.js s19`
+
+## s20 เสียงของคุณ (ปิดซีซั่น 3)
+
+- คืนเดียว สี่ทุ่มถึงตีสี่ หน่วยละสิบนาที ยื่นได้ตั้งแต่ตีสอง · `S.cond` = เงินที่ยังตามทัน ลด 18 ทุกชั่วโมง หมด = จบ `dry` · `S.heat` = คนเชื่อว่าเป็นคุณ ครบ 100 แล้วไม่มีครูอิ่มใจเป็นพยาน (ธง `teach` กันได้ครั้งเดียว) = จบ `warrant` · ชั่วโมงไหนไม่ช่วยคิว ไว้ใจ −6
+- `S.al={put,sel,miss,done,msg}` แผ่น "คุณอยู่ในสายกับใคร" (`K.sheets.hold` ข้อมูลใน `K.ROWS` หกบรรทัด และ `K.LOGS` บันทึกสายจริง) วางบันทึกที่คลุมทั้งช่วงของเสียงปลอม ครบหกแล้วถามว่าช่องขวาเป็นของใครกับของที่ยืนยัน ได้ `sixTimes`
+- ก่อน `sixTimes` ห้ามบท ปุ่ม ป้าย หรือช่องสรุปใดชี้คนปลายสาย (`K.susOk` และ `when:six(S)` ของการกระทำ) `tests/s20.js` ตรวจ
+- มินิเกมใหม่ `hold` (`cfg {sec,says,far,near,winText}`) กดค้าง = พูด ปล่อย = ฟัง ประคองเข็มให้อยู่ในแถบที่เลื่อน รถวิ่งไปถึงบ้านเมื่อครบเวลา แบบไม่จับเวลาแตะทีละจังหวะ
+- ธง `signed` `unsign` แผ่นเปล่าที่เซ็น · `cop` ผู้กองรู้ที่ · `held` ถือสายไว้สำเร็จ (สาย 02:10 หรือโทรเองด้วยการกระทำ `hold`) · `invite` ทำให้มีปุ่มไปกินข้าว (จบ `guest`) · `wary`
+- จบดี = คนปลายสาย 5 คนขายเสียง 5 ถูกสี่ช่องขึ้นไป เสียงต้องไม่ตอบผิด และ `held` · `best` เพิ่ม ถูกครบ cond 30 ขึ้นไป ไม่มีแผ่นเปล่าค้าง
+- `kind` ของตัวละครต้องเป็น `s` หรือ `w` เท่านั้น ค่าอื่นไม่ขึ้นในหน้ารายชื่อ
+- ทดสอบ: `node tests/route_s20.js line|call` `PART=a|b node tests/ends_s20.js` `node tests/s20.js` ชุดร่วม `EPS=s20` `node tests/mini.js s20` `node tests/bot.js 12 s20` (หลายตัวพร้อมกัน) `node tests/undef.js s20`
