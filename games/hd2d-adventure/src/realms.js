@@ -41,6 +41,7 @@ export const REALMS = {
       { k: 'mesal', h: 4.7, poly: pts('-36,-22 -20,-22 -13,-11 -19,-2 -38,-3') },
       { k: 'mesa', h: 8.0, poly: pts('-61,-25 -46,-34 -31,-30 -28,-17 -35,-7 -52,-7 -62,-15') },
       { k: 'temple', h: 4.0, poly: pts('2,-29 36,-30 40,-15 36,0 6,0 1,-14'), flat: 1, pave: 1 },
+      { k: 'lip', h: 3.9, down: 1, flat: 0.5, poly: pts('49,-13 74,-13 79,-4 76,8 64,12 55,9 52,0') }, /* low in front of the pit, so the fight is seen from the south */
       { k: 'bowl', h: 1.7, down: 1, flat: 0.5, poly: pts('53,-27 61,-33 71,-30 77,-19 72,-8 61,-5 52,-11') },
       { k: 'gap', h: 1.7, down: 1, flat: 0.5, poly: pts('41,-21 56,-22 56,-13 41,-11') }],
     ramps: [{ r: 'mesal', x: -25, z: -2.4, dx: 0, dz: 1, half: 2.1, w: 3.6 }, { r: 'mesa', x: -31.5, z: -13, dx: 1, dz: 0, half: 2.0, w: 3.8 }, { r: 'temple', x: 20, z: 0, dx: 0, dz: 1, half: 3.6, w: 3.4 }],
