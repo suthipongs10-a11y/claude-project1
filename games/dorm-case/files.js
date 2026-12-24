@@ -141,9 +141,11 @@ function cardHtml(c,noFace,tag){const x=cardData(c);if(!x)return '';const got=(c
 const cards=where=>S.last.filter(c=>c.where===where).map(c=>cardHtml(c,0,1)).join('');
 
 // ---------- วาด: แท็บ ----------
+// ที่ที่พาเข้ามินิเกม: บอกช่วงเวลาที่จะเสียก่อนกด
+const mgCost=s=>{const g=s.fx&&s.fx.go&&F.N[s.fx.go]&&F.N[s.fx.go].mg;if(!g)return '';const a=['win','fail','skip'].map(k=>(s.min||0)+(g[k].min||0));return `มินิเกม · ใช้ ${Math.min(...a)} ถึง ${Math.max(...a)} นาที`};
 function vPlaces(){return `<p class="empty">${W('places','เลือกที่จะตรวจ')}</p>`+F.places.filter(p=>!p.hide||ok(p.hide)).map(p=>{
   const closed=!ok(p.when),i=S.step[p.id]||0,s=p.steps[i],lock=s&&!(needOk(s)&&ok(s.when));
-  const small=closed?val(p.why)||'ยังไปไม่ได้':!s?'ตรวจหมดแล้ว':lock?s.hint||'ตอนนี้ยังไม่มีอะไรให้ดูเพิ่ม':dur(s.min);
+  const small=closed?val(p.why)||'ยังไปไม่ได้':!s?'ตรวจหมดแล้ว':lock?s.hint||'ตอนนี้ยังไม่มีอะไรให้ดูเพิ่ม':mgCost(s)||dur(s.min);
   return cards('pl:'+p.id)+`<div class="btns sfrow">${btn('look',`<span>${p.name}${i?` <span class="sfn">ตรวจแล้ว ${i}</span>`:''}</span>`,small,data({id:p.id}),'',closed||!s||lock)}</div>`+
     // อ่านผลที่เคยตรวจซ้ำได้โดยไม่เสียเวลา
     (i?`<div class="btns sfrow">${btn('reread',UI.open==='pl:'+p.id?'ซ่อนที่เคยเจอ':'อ่านที่เคยเจอใน'+p.name,'ไม่ใช้เวลา',data({k:'pl:'+p.id}),'memo')}</div>`+
@@ -202,7 +204,7 @@ function vEnd(){const E=F.ENDS[S.end],keys=Object.keys(F.ENDS),got=endsOf(id);
 // การ์ดของ support.js บนชั้น: ผู้สนับสนุนเห็นรหัสของตัวเองเสมอ คนที่ยังไม่ถึงเงื่อนไขมีช่อง "มีรหัสแล้ว"
 const supCard=()=>window.SUP&&SUP.lockHtml?safe(()=>SUP.lockHtml('f1'),''):'';
 function vShelf(){const av=available();return Object.keys(META).map(i=>{const m=meta(i),s=LS.get('dormcase_s'+i),n=endsOf(i).length,can=canOpen(i);
-  const cv=META[i].cover;return `<div class="card ${cv?'sfcov':''}">${cv?`<div class="sfimg" style="background-image:url(${src('bg/'+cv+'.png')})"><b>${META[i].tag}</b></div>`:''}<span class="stampmark">${m.no}</span><h2>${m.title}</h2><p>${m.blurb}</p><p class="delta">${can?(unlocked()?'ปลดล็อกแล้ว':PRICE):'เปิดหลังเล่นตอนที่ 1 จบ'}${n?' · ตอนจบที่เจอแล้ว '+n+' แบบ':''}</p></div>`+
+  const cv=META[i].cover;return `<div class="card ${cv?'sfcov':''}">${cv?`<div class="sfimg" style="background-image:url(${src('bg/'+cv+'.png')})"><b>${m.no} · ${META[i].tag}</b></div>`:`<span class="stampmark">${m.no}</span>`}<h2>${m.title}</h2><p>${m.blurb}</p><p class="delta">${can?(unlocked()?'ปลดล็อกแล้ว':PRICE):'เปิดหลังเล่นตอนที่ 1 จบ'}${n?' · ตอนจบที่เจอแล้ว '+n+' แบบ':''}</p></div>`+
     (can?`<div class="btns" style="margin-bottom:14px">${btn('file',s&&s.end?'ดูตอนจบ':s?'เล่นต่อ':'เปิดแฟ้ม','',data({id:i}),'primary')}</div>`:'')}).join('')+
   (unlocked()||!av?supCard():'')+`<div class="btns">${btn('close','กลับ','')}</div>`}
 
@@ -212,7 +214,7 @@ function nav(show){const el=$('nav');let d=el.querySelector('.sfnav');if(!d){d=d
 function statsHtml(){return `<div class="stat"><span>เวลา</span><b>${clock(S.m)}</b></div><div class="stat"><span>${val(MET().name)}</span><b>${S.trust}${MET().unit||''}</b><div class="bar ${S.trust<(MET().low||25)?'low':''}"><i style="width:${S.trust}%"></i></div></div>`}
 function statFx(){const el=document.querySelectorAll('#stats .stat')[1];if(el&&ST0!=null&&S.trust!==ST0){const d=S.trust-ST0;el.dataset.d=(d>0?'+':'−')+Math.abs(d);el.classList.add(d>0?'gup':'gdn')}ST0=el?S.trust:null}
 function sceneNow(){if(!F||!S)return{id:'ward',night:true};const home=(F.places&&F.places[0]&&F.places[0].scene)||'ward';let s=S.scene||home;
-  if(S.ph==='node'&&F.N[S.node]&&!gated())s=F.N[S.node].scene||s;if(S.ph==='intro'||S.ph==='end')s=home;
+  if(S.ph==='node'&&F.N[S.node]&&!gated())s=F.N[S.node].scene||s;if(S.ph==='intro'||S.ph==='end')s=(S.ph==='end'&&F.ENDS[S.end]&&(F.ENDS[S.end][2]||{}).scene)||home;
   const h=S.m%1440;return{id:s,night:h<360||h>=1080}}
 const gated=()=>!!(S&&S.g&&!unlocked());
 function ambient(sc,inGame){safe(()=>window.SFX&&SFX.ambient({scene:sc.id,night:sc.night,open:false,on:inGame,heat:0,tense:inGame&&(S.ph==='node'||hot())}))}
