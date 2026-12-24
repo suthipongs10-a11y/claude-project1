@@ -16,7 +16,7 @@ const tape=async()=>{const s=await S();if(s.phase!=='play'||!has(s,'tape19','voi
   const z=await S();if(!z.tp.done||z.tp.miss||z.hr!==s.hr)throw new Error('แผ่นเทป '+JSON.stringify(z.tp));await p.evaluate(()=>document.querySelector('#sheet [data-a=close]')?.click());plan.push(s.hr+' เทียบเทปครบ')};
 try{for(let i=0;i<60;i++){await adv(picks);await tape();const s=await S();if(s.phase!=='play')break;
   const boss=await p.evaluate(()=>[CASE.cnt(__game.S,'boss'),CASE.cnt(__game.S,'hand')]);
-  if(s.hr>=24&&boss[0]>=6&&boss[1]>=4&&s.tp&&s.tp.done&&s.flags.backup&&s.cond>=30&&has(s,'notebook'))break;
+  if(s.hr>=24&&boss[0]>=5&&boss[1]>=4&&s.tp&&s.tp.done&&s.flags.backup&&s.cond>=30&&has(s,'notebook'))break;
   let done=0;for(const [w,q] of TASKS){if(!w(s)||!await usable(q))continue;await go(q);plan.push(s.hr+' '+q.label);done=1;break}
   if(!done)for(const q of [act('queue'),act('cups'),talk('chalit'),talk('bird'),talk('wa'),talk('sasi'),talk('wari'),talk('pat'),talk('ampai'),talk('phat'),talk('sajee'),talk('nik')])if(await usable(q)){await go(q);plan.push(s.hr+' ว่าง:'+q.label);done=1;break}
   if(!done)throw new Error('ไม่มีอะไรให้ทำ')}
