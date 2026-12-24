@@ -76,15 +76,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @keyframes spin{to{--spin:360deg}}
 #act #bAura{border-color:var(--au);box-shadow:0 0 14px var(--au)}
 #act #bJump,#act #bDrop{display:none}
-#looks{left:20px;bottom:22px;display:flex;flex-direction:column;gap:5px;font-size:14.5px}
-#looks div{display:flex;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:rgba(12,18,20,.62);pointer-events:auto;width:max-content}
-#looks button{width:46px;height:42px;border:0;background:none;padding:0;font-weight:600;font-size:17px;touch-action:none}
-#looks button[aria-pressed=true]{background:var(--ink);color:#1c241f}
-#looks span{padding-left:6px}
 #hint{left:50%;bottom:112px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 40px));text-align:center;font-size:17px;padding:6px 22px;background:linear-gradient(90deg,transparent,rgba(10,18,14,.66) 18%,rgba(10,18,14,.66) 82%,transparent);transition:opacity .4s}
 .play #hint:empty,.play #hint.off{opacity:0}
 @media (max-width:1240px){#mini span{display:none}}
-@media (max-width:900px){#act{gap:7px;left:16px;transform:none}#act button{width:50px;height:50px}#looks{left:16px;bottom:164px}}
+@media (max-width:900px){#act{gap:7px;left:16px;transform:none}#act button{width:50px;height:50px}}
 /* touch controls */
 #pad{display:none}
 .touch.play #pad{display:block}
@@ -104,15 +99,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .touch #bS1{--r:147px;--b:112px}.touch #bS2{--r:103px;--b:156px}.touch #bS3{--r:42px;--b:154px}
 .touch #act #bUlt{--d:62px;--r:171px;--b:178px}.touch #bAura{--d:46px;--r:112px;--b:220px}.touch #act #bAuto{width:calc(66px*var(--k,1));height:calc(66px*var(--k,1));--d:66px;--r:48px;--b:225px}
 .touch #act svg{width:28px;height:28px}
-.touch #looks{left:50%;bottom:12px;transform:translateX(-50%);align-items:center}.touch #looks span{padding:0}
 #pad svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .touch #mini{right:auto;left:20px;top:98px;bottom:auto;width:96px;height:96px}
 .touch #mini canvas{width:96px;height:96px}.touch #mini span{display:none}
-.touch #hint{bottom:88px;width:max-content;max-width:calc(100vw - 420px);font-size:15.5px}
+.touch #hint{bottom:24px;width:max-content;max-width:max(210px,calc(100vw - 490px));font-size:15.5px}
 .touch #top{top:12px;width:min(300px,calc(100vw - 400px))}.touch #boss b{font-size:16px}
 @media (max-height:384px){.touch #bL,.touch #bR{display:none}.touch #stick{top:calc(100% - 72px)}.touch #mini,.touch #mini canvas{width:82px;height:82px}}
 @media (max-height:330px){.touch #act{--k:.86}}
-@media (orientation:portrait){.touch #looks{left:16px;bottom:196px;transform:none;align-items:flex-start}.touch #hint{bottom:284px;max-width:calc(100vw - 32px)}.touch #top{left:auto;right:18px;top:120px;transform:none;width:calc(100vw - 160px);max-width:340px}.touch #stick{left:74px;top:calc(100% - 128px)}}
+@media (orientation:portrait){.touch #hint{bottom:284px;max-width:calc(100vw - 32px)}.touch #top{left:auto;right:18px;top:120px;transform:none;width:calc(100vw - 160px);max-width:340px}.touch #stick{left:74px;top:calc(100% - 128px)}}
 /* title */
 #title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,64px);background:linear-gradient(180deg,rgba(10,18,14,.05) 20%,rgba(10,18,14,.82));transition:opacity .7s,visibility .7s;overflow:auto}
 .play #title{opacity:0;visibility:hidden}
@@ -144,7 +138,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 <div id="menu" class="hud"><button id="tParty">เพื่อนร่วมทีมจำลอง <b>เปิด</b></button><button id="tSnd">เสียง <b>เปิด</b></button><button id="tFull">เต็มจอ <b></b></button></div>
 <div id="top" class="hud"><div id="boss"><b>โกเลมผู้พิทักษ์</b><div><i></i></div></div><div id="combo" aria-hidden="true"></div></div>
 <div id="banner" role="status"></div>
-<div id="looks" class="hud"><span>เอฟเฟกต์: <b id="lookN"></b></span><div role="group" aria-label="แบบเอฟเฟกต์"><button data-i="0">1</button><button data-i="1">2</button><button data-i="2">3</button></div></div>
 <button id="mini" class="hud" aria-label="เปิดแผนที่"><canvas width="264" height="264"></canvas><span><kbd>M</kbd>เปิดแผนที่</span></button>
 <div id="hint" class="hud" role="status"></div>
 <div id="pad"><div id="stick"><div id="nub"></div></div>

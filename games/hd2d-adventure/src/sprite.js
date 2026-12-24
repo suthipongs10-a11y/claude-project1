@@ -57,21 +57,18 @@ void main() { vec2 p = floor(vPx) + .5; if (texture2D(tSheet, p / uSheet).a < .5
 
 const v = x => ({ value: x }), vec = (a, b, c) => v(new THREE.Vector3(a, b, c));
 export class Sprite {
-  static all = []; static clear = 0.94; static flameK = 1;
-  /** how firmly fighters are painted over the effects, and how strong their aura flames are */
-  static look(clear, flame) { Sprite.clear = clear; Sprite.flameK = flame; for (const s of Sprite.all) s.over.material.blendAlpha = clear; }
   constructor(tex, { fw, fh, base, cols }, scene, dyn) {
     this.cols = cols; this.fw = fw; this.fh = fh; const s = 1 / PX, img = tex.image;
     this.u = { uPos: vec(), uDim: v(new THREE.Vector4(fw * s, fh * s, (fh - base) * s, 0)), uSquash: v(new THREE.Vector2(1, 1)), tSheet: v(tex), uSheet: v(new THREE.Vector2(img.width, img.height)), uFlash: v(new THREE.Vector4(7, 0.8, 0.8, 0)), uAura: vec(1, 1, 1), uHot: vec(2, 2, 2), uPower: v(0), uSolve: v(0), uCloth: v(new THREE.Vector4()), uTunic: vec(1, 1, 1), uScarf: vec(1, 1, 1), uHair: vec(1, 1, 1) };
     const g = Sprite.geo ||= new THREE.PlaneGeometry(1, 1); this.a = v(new THREE.Vector4(0, 0, fw, fh)); this.b = v(new THREE.Vector4(0, 0, fw, fh));
     this.mesh = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, uCell: this.a }, defines: { LIFT: '0.' } })); this.shadow = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, uCell: this.b }, depth: true, side: THREE.DoubleSide }));
     this.flame = new THREE.Mesh(g, material({ vert: VERT, frag: FLAME, uniforms: { ...this.u, uCell: this.a }, defines: { LIFT: '.02' }, ...ADD_BLEND })); this.flame.renderOrder = 8; this.flame.visible = false;
-    this.over = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, uCell: this.a }, defines: { LIFT: '0.' }, ...OVER_BLEND, blendAlpha: Sprite.clear })); this.over.renderOrder = 12; Sprite.all.push(this);
+    this.over = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, uCell: this.a }, defines: { LIFT: '0.' }, ...OVER_BLEND, blendAlpha: 0.95 })); this.over.renderOrder = 12;
     this.mesh.frustumCulled = this.shadow.frustumCulled = this.flame.frustumCulled = this.over.frustumCulled = false; this.pos = this.u.uPos.value; scene.add(this.mesh, this.flame, this.over); dyn.add(this.shadow); this.dir = 0; this.sunDir = 0; this.on = true; }
   static quant(theta, prev) { // nearest of 8 directions, with hysteresis so it does not flicker on a boundary
     const t = theta / (TAU / 8); let d = t - prev; d -= Math.round(d / 8) * 8; return Math.abs(d) < 0.62 ? prev : ((Math.round(t) % 8) + 8) % 8; }
   show(frame, heading, camYaw) { this.dir = Sprite.quant(heading - camYaw, this.dir); this.sunDir = Sprite.quant(heading - Math.atan2(SUN.x, SUN.z), this.sunDir); const put = (v, d) => { const i = frame * 8 + d; v.x = (i % this.cols) * this.fw; v.y = Math.floor(i / this.cols) * this.fh; }; put(this.a.value, this.dir); put(this.b.value, this.sunDir); this.flame.visible = this.on && this.u.uPower.value > 0.02; }
-  aura(a, power) { this.u.uAura.value.set(...a.c); this.u.uHot.value.set(...a.hot); this.u.uPower.value = power * Sprite.flameK; }
+  aura(a, power) { this.u.uAura.value.set(...a.c); this.u.uHot.value.set(...a.hot); this.u.uPower.value = power * 0.7; }
   dress({ tunic, scarf, hair }) { this.u.uCloth.value.w = 1; this.u.uTunic.value.set(...tunic); this.u.uScarf.value.set(...scarf); this.u.uHair.value.set(...hair); }
   set visible(v) { this.on = v; this.mesh.visible = this.shadow.visible = this.over.visible = v; if (!v) this.flame.visible = false; }
   get visible() { return this.on; }

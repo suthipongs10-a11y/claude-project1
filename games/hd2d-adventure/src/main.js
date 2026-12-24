@@ -6,7 +6,7 @@ import { buildProps, features, SOLID, colliders } from './props.js';
 import { buildFlora, buildGrass, treeSpots } from './flora.js';
 import { Pipeline } from './pipeline.js';
 import { Sprite, Ghosts } from './sprite.js';
-import { Vfx, AURA, LOOKS } from './vfx.js';
+import { Vfx, AURA } from './vfx.js';
 import { Fighter, Arena, SKILLS } from './combat.js';
 import { Mob, Director } from './mobs.js';
 import { Nav, Brain } from './auto.js';
@@ -63,9 +63,7 @@ async function boot() {
 
   // ---- fighting
   const face = () => { const m = Math.hypot(input.x, input.y); if (m < 0.2) return null; const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw); return [(input.x * cy - input.y * sy) / m, (-input.x * sy - input.y * cy) / m]; };
-  let look = -1; const setLook = i => { if (i === look) return; look = i; const L = LOOKS[i]; vfx.setLook(i); Sprite.look(L.clear, L.flame); $('lookN').textContent = L.name; for (const b of $('looks').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.i === i); };
-  $('looks').onclick = e => { const b = e.target.closest('button'); if (b) setLook(+b.dataset.i); }; setLook(clamp((opt.get('fx') || 1) - 1 | 0, 0, 2));
-  const actions = { look: () => setLook((look + 1) % 3), auto: () => { auto = !auto; $('bAuto').setAttribute('aria-pressed', auto); brain.reset(); vfx.ring(P.x, P.y, P.z, 3, F.aura, 0.5); sound.aura(auto ? 2 : 0); hud.hint(auto ? 'ออโต้ทำงานอยู่ ขยับเองได้ทุกเมื่อ' : 'ปิดออโต้แล้ว', 3); }, aura: () => { F.setAura(); sound.aura(Object.keys(AURA).indexOf(F.aura.id)); hud.hint(`ออร่า${F.aura.name} ฟันซ้ำบนธาตุอื่นเพื่อประสานออร่า`, 3.2); }, night: () => { night = night ? 0 : 1; $('tNight').setAttribute('aria-pressed', !!night); },
+  const actions = { auto: () => { auto = !auto; $('bAuto').setAttribute('aria-pressed', auto); brain.reset(); vfx.ring(P.x, P.y, P.z, 3, F.aura, 0.5); sound.aura(auto ? 2 : 0); hud.hint(auto ? 'ออโต้ทำงานอยู่ ขยับเองได้ทุกเมื่อ' : 'ปิดออโต้แล้ว', 3); }, aura: () => { F.setAura(); sound.aura(Object.keys(AURA).indexOf(F.aura.id)); hud.hint(`ออร่า${F.aura.name} ฟันซ้ำบนธาตุอื่นเพื่อประสานออร่า`, 3.2); }, night: () => { night = night ? 0 : 1; $('tNight').setAttribute('aria-pressed', !!night); },
     party: () => { partyOn = !partyOn; $('tParty').lastChild.textContent = partyOn ? 'เปิด' : 'ปิด'; arena.fighters.length = 1; for (const { f, b } of party) { f.sprite.visible = partyOn; f.light.k = 0; if (partyOn) { join(f, b); arena.fighters.push(f); } } for (const m of arena.mobs) if (m.target?.bot && !partyOn) m.target = null; } };
   const join = (f, b) => { const p = f.P, [x, z] = director.spot(P.x, P.z, 2.6); p.reset(); p.x = x; p.z = z; p.y = p.peak = p.groundY = groundAt(x, z, P.y + 0.6).h; p.hearts = 5; p.safe = 2; f.act = null; b.reset(); vfx.beam(x, p.y, z, 0.8, 4, f.aura, 0.8); vfx.ring(x, p.y, z, 2, f.aura, 0.5); vfx.circle(x, p.y, z, 1.4, f.aura, 1.1); };
   for (const { f } of party) arena.fighters.push(f);
@@ -95,7 +93,7 @@ async function boot() {
   function adapt(fps) { if (settled || fps > 44 || scale <= 0.55) { slowT = 0; return; } if (++slowT < 2) return; slowT = 0; if (!cuts) fps0 = fps; if (++cuts > 3 && fps < fps0 * 1.12) { scale = 1; grassD = Q.grass; settled = true; } else { scale = Math.max(0.55, scale * 0.85); grassD = Math.max(0.3, grassD * 0.85); } resize(); }
   function loop(now) { const raw = Math.max(0.001, (now - last) / 1000), dt = Math.min(0.05, raw); /* the first frame can be stamped before boot finished */ last = now; step(dt); draw(); if (playing) overlay.draw(dt, cam.cam, arena, partyOn ? party : []); if (raw < 1) { frames++; acc += raw; } if (acc > 1.5) { adapt(frames / acc); frames = acc = 0; } requestAnimationFrame(loop); }
   cam.snap(P); bar(1); $('go').disabled = false; $('go').querySelector('span').textContent = 'เริ่มเล่น'; let last = performance.now();
-  window.__game = { P, cam, input, step, draw, start, gems, U, renderer, features, treeSpots, colliders, grass, heightAt, waterAt, groundAt, Q, pipe, hud, world, scene, F, arena, vfx, brain, nav, party, director, overlay, actions, step1: dt => { step(dt); overlay.draw(dt, cam.cam, arena, partyOn ? party : []); }, isAuto: () => auto, setLook, setFade: v => fade = fadeTo = v };
+  window.__game = { P, cam, input, step, draw, start, gems, U, renderer, features, treeSpots, colliders, grass, heightAt, waterAt, groundAt, Q, pipe, hud, world, scene, F, arena, vfx, brain, nav, party, director, overlay, actions, step1: dt => { step(dt); overlay.draw(dt, cam.cam, arena, partyOn ? party : []); }, isAuto: () => auto, setFade: v => fade = fadeTo = v };
   if (!opt.has('test')) requestAnimationFrame(loop); else document.title = 'ready';
 }
 boot().catch(e => { console.error(e); const f = $('fatal'); f.style.display = 'grid'; f.textContent = 'เปิดเกมไม่ได้: เบราว์เซอร์นี้อาจไม่รองรับ WebGL 2 (' + (e?.message || e) + ')'; });
