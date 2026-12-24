@@ -146,10 +146,10 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
  await openMemo();const mb=p.locator('[data-a=ans][data-k=m]');ok(await mb.count()===1,id+' memo missing on second run ('+memo.w+')');
  if(await mb.count()){await mb.click();const s4=await S();ok(s4.clues.includes(memo.clue),id+' memo gave no clue');ok(s4.talk[memo.w]>=(typeof memo.next==='number'?memo.next:memo.i+1),id+' memo did not jump');}
  await p.evaluate(()=>document.querySelector('[data-tab=people]').click());await p.evaluate(()=>{});
- await p.goto(URL);await p.evaluate(()=>{});await p.evaluate(()=>{document.querySelector('[data-a=menu]')?.click()});
- if(!await p.locator('[data-a=forget]').count()){await p.evaluate(id=>{const S=__game.S;S.phase='intro';document.querySelector('[data-tab=dorm]').click()},id);await p.evaluate(()=>document.querySelector('[data-a=menu]')?.click())}
+ await p.goto(URL);await p.evaluate(()=>{});await p.evaluate(()=>{document.querySelector('[data-a=menu]')?.click();document.querySelector('#main [data-a=book]')?.click()});
+ if(!await p.locator('[data-a=forget]').count()){await p.evaluate(id=>{const S=__game.S;S.phase='intro';document.querySelector('[data-tab=dorm]').click()},id);await p.evaluate(()=>{document.querySelector('[data-a=menu]')?.click();document.querySelector('#main [data-a=book]')?.click()})}
  ok(await p.locator(`[data-a=forget][data-id=${id}]`).count()===1,id+' forget button missing');await p.click(`[data-a=forget][data-id=${id}]`);
- ok(await p.evaluate(id=>!localStorage.getItem(CASES[id].save+'_mem'),id),id+' memory not cleared');
+ ok(await p.evaluate(id=>!localStorage.getItem(CASES[id].save+'_mem'),id),id+' memory not cleared');await p.click('#home');
  await p.click(`[data-a=season][data-id=${id}]`);await p.evaluate(()=>{document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click()});
  await openMemo();ok(await p.locator('[data-a=ans][data-k=m]').count()===0,id+' memo still visible after clearing');
  console.log(`ok   (d) ความจำ: ลางสังหรณ์ที่ ${memo.w} โผล่รอบสอง ได้ ${memo.clue} ล้างความจำแล้วหายไป`);

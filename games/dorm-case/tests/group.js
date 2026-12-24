@@ -31,7 +31,7 @@ const fresh=async(p,q='?fbtest=1',cur)=>{await p.goto(BASE+q);await p.evaluate(c
   await p.waitForFunction(()=>window.__game&&__game.S&&window.CASE&&CASE.C,null,{timeout:8000})};
 const tap=(p,ds)=>p.evaluate(ds=>{const x=document.createElement('button');Object.assign(x.dataset,ds);document.body.appendChild(x);x.click();x.remove()},ds);
 const goEp=async(p,id)=>{await tap(p,{a:'season',id});await p.waitForFunction(id=>CASE.id===id&&CASE.C,id,{timeout:8000})};
-const endAt=(p,id)=>p.evaluate(id=>{const S=__game.S;S.phase='end';S.end={id};__game.render()},id);
+const endAt=(p,id)=>p.evaluate(id=>{const S=__game.S;__game.hub=false;S.phase='end';S.end={id};__game.render()},id);
 const ev=p=>p.evaluate(()=>window.__ev);
 const links=(p,sc='#main')=>p.evaluate(sc=>[...document.querySelectorAll(sc+' a[data-grp]')].map(a=>({href:a.href,t:a.target,rel:a.rel,w:a.dataset.w,txt:a.innerText.replace(/\s+/g,' ').trim()})),sc);
 const grpAny=(p,sc='#main')=>p.evaluate(sc=>!!document.querySelector(sc+' [data-grp],'+sc+' [data-grpcopy],'+sc+' [data-s=grp],'+sc+' .grpend,'+sc+' .grpq,'+sc+' .grprate,'+sc+' .grpclose')||/กลุ่มคนเล่น|เข้ากลุ่ม|โอเพนแชต/.test(document.querySelector(sc).innerText),sc);
@@ -67,7 +67,7 @@ for(const [cn,cfg] of [['one',ONE],['two',TWO]])for(const W of [360,420]){const 
   const p=await mk({w:W,h:W===360?640:800,cfg});await fresh(p,'?fbtest=1','s1');await noNav(p);
   ok(await p.evaluate(()=>GRP.on)===true,tag+': on');
   // หน้าแรกและระหว่างเล่น: ไม่มีอะไร
-  ok(!(await grpAny(p)),tag+': nothing on the first screen');await p.evaluate(()=>{__game.S.phase='play';__game.S.day=2;__game.render()});ok(!(await grpAny(p)),tag+': nothing while playing');
+  ok(await p.evaluate(()=>!document.querySelector('.hero [data-s=grp],.hero [data-grp]')&&[...document.querySelectorAll('#main [data-s=grp]')].every(x=>x.closest('.tools')&&x.getBoundingClientRect().top>innerHeight)),tag+': nothing on the first screen');await p.evaluate(()=>{__game.hub=false;__game.S.phase='play';__game.S.day=2;__game.render()});ok(!(await grpAny(p)),tag+': nothing while playing');
   const lab=k=>({facebook:'เข้ากลุ่มเฟซบุ๊ก',line:'เข้าโอเพนแชตไลน์',other:'เข้ากลุ่ม'})[k];
   const checkLinks=(L,w,m)=>{ok(L.length===N&&L.every((x,i)=>x.href===[].concat(cfg)[i].url&&x.t==='_blank'&&/\bnoopener\b/.test(x.rel)&&x.w===w&&x.txt.startsWith(lab(KS[i]))),tag+' '+m+': '+N+' link(s), target _blank, rel noopener, where='+w+' '+JSON.stringify(L))};
   // ---- เมนู ----

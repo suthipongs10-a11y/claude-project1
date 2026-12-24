@@ -81,7 +81,7 @@
 
 สถานะใหม่ใน `S` (เติมให้เซฟเก่าตอนโหลด): `brd, re, concl, sub, rev, broke, pw{snoop,caught,threat,cam}, used{pr,hint,memo}, dlog`
 
-localStorage ที่เพิ่ม: `<save>_mem {clues,best,runs}` ความจำข้ามรอบ (ล้างได้ที่เมนูตอน) · `<save>_goats` แพะที่เคยเห็น · `dormcase_ach {key:caseId}` ความสำเร็จ 10 ข้อของเอนจินและข้อเฉพาะคดี
+localStorage ที่เพิ่ม: `<save>_mem {clues,best,runs}` ความจำข้ามรอบ (ล้างได้ที่หน้าเปิดคดีและสมุดคดี) · `<save>_goats` แพะที่เคยเห็น · `dormcase_ach {key:caseId}` ความสำเร็จ 10 ข้อของเอนจินและข้อเฉพาะคดี
 
 สมุดคดีเปิดจากเมนูตอนและหน้าตอนจบ ภาพสรุปไปแชร์ 1080x1350 (`navigator.share` พร้อมไฟล์ หรือดาวน์โหลด) ไม่พิมพ์ชื่อคนร้าย
 

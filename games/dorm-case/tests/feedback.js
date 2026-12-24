@@ -98,7 +98,7 @@ for(const W of [360,420]){const p=await mk({w:W,h:W===360?640:800});await fresh(
     const c=await p.evaluate(()=>FB.ctx());ok(c.ep===ep&&(ep==='s4'?c.hr===day&&c.day===0:c.day===day&&c.hr===0),ep+' payload ctx '+JSON.stringify(c));
     if(W===360&&ep==='s9')await shot(p,'sheet_ctx_s9_'+sx);await p.click('#sheet .sheethead [data-a=close]')}
   // หลังจบ: ตอน 9 จบแบบ reach (ตอนจบที่เคยได้มาจาก <save>_ends)
-  await p.evaluate(()=>{localStorage.setItem(CASE.save+'_ends',JSON.stringify(['quiet','reach']));const S=__game.S;S.phase='end';S.end={id:'reach'};S.day=7;__game.render()});
+  await p.evaluate(()=>{localStorage.setItem(CASE.save+'_ends',JSON.stringify(['quiet','reach']));const S=__game.S;__game.hub=false;S.phase='end';S.end={id:'reach'};S.day=7;__game.render()});
   // ---------- 9. การ์ดให้คะแนนบนหน้าตอนจบ ----------
   const ord=await p.evaluate(()=>{const q=s=>{const e=document.querySelector('#main '+s);return e?e.getBoundingClientRect().top+scrollY:-1};return {coffee:q('[data-s=donate]'),card:q('.fbend'),book:q('[data-a=book]'),share:q('[data-a=share]')}});
   ok(ord.card>ord.coffee&&ord.coffee>ord.share&&ord.book>ord.card,'rating card after coffee, before the rest '+JSON.stringify(ord));
@@ -117,10 +117,10 @@ for(const W of [360,420]){const p=await mk({w:W,h:W===360?640:800});await fresh(
   ok(pre.on.join()==='3','full sheet pre-filled with rating 3');ok(pre.ctx.startsWith('แนบข้อมูล: ตอนที่ 9 วันที่ 7 · จบแล้ว: '+await p.evaluate(()=>CASE.ENDS.reach[0])),'ctx after ending names the ending: '+pre.ctx);
   await shot(p,'sheet_from_end_'+sx);await p.click('#sheet .sheethead [data-a=close]');
   // ตอนละครั้ง: โหลดหน้าใหม่ จบ s9 อีกรอบไม่ถามอีก ตอนอื่นยังถาม
-  await p.reload();await p.waitForFunction(()=>window.__game&&__game.S&&CASE.id==='s9'&&CASE.C);await p.evaluate(()=>{const S=__game.S;S.phase='end';S.end={id:'best'};__game.render()});
+  await p.reload();await p.waitForFunction(()=>window.__game&&__game.S&&CASE.id==='s9'&&CASE.C);await p.evaluate(()=>{const S=__game.S;__game.hub=false;S.phase='end';S.end={id:'best'};__game.render()});
   ok(await p.locator('#main .fbend').count()===0,'s9 not asked again on this device');
   await menu(p);await p.click('#main [data-a=season][data-id=s5]');await p.waitForFunction(()=>CASE.id==='s5'&&CASE.C);
-  await p.evaluate(()=>{const S=__game.S;S.phase='end';S.end={id:'reach'};__game.render()});ok(await p.locator('#main .fbend:not(.done)').count()===1,'s5 still asks');
+  await p.evaluate(()=>{const S=__game.S;__game.hub=false;S.phase='end';S.end={id:'reach'};__game.render()});ok(await p.locator('#main .fbend:not(.done)').count()===1,'s5 still asks');
   await p.ctx.close()}
 console.log('ok  (1-9) เมนู แผ่น หัวข้อ ปุ่มส่ง ตัวนับ ข้อมูลที่ส่ง ขอบคุณ ส่งไม่สำเร็จ แนบข้อมูลตอน 1 4 5 9 การ์ดตอนจบ ที่ 360 และ 420');
 
@@ -129,7 +129,7 @@ for(const q of ['','?nostat=1']){const p=await mk({w:360,h:640,ua:IOS});await fr
   ok(await p.evaluate(()=>FB.on===false),'FB off on plain 127.0.0.1'+q);await menu(p);
   const mb=await p.evaluate(()=>{const x=document.querySelector('#main [data-fboff]');return x&&{dis:x.disabled,t:x.innerText}});ok(mb&&mb.dis&&/ใช้ได้เมื่อเปิดเกมจากลิงก์ dorm-case/.test(mb.t),'menu item explains it works only on the game link '+JSON.stringify(mb));
   if(!q)await shot(p,'menu_off_360');
-  await p.evaluate(()=>{const S=__game.S;S.phase='end';S.end={id:'reach'};__game.render()});ok(await p.locator('#main .fbend').count()===0,'no ending card off-link');
+  await p.evaluate(()=>{const S=__game.S;__game.hub=false;S.phase='end';S.end={id:'reach'};__game.render()});ok(await p.locator('#main .fbend').count()===0,'no ending card off-link');
   ok(await p.evaluate(()=>{try{return /ลิงก์/.test(FB.body({kind:'fb'}))}catch(e){return false}}),'sheet body off-link explains, does not throw');ok(got.length===n0,'nothing sent off-link');await p.ctx.close()}
 {const p=await mk({w:360,h:640,ua:IOS});await fresh(p,'?fbtest=1&nostat=1','s1');ok(await p.evaluate(()=>FB.on===true),'?nostat=1 does not disable feedback');
  await menu(p);await open(p);await p.click('#fbx [data-fbt=ask]');await p.fill('#fbtext','ตอนที่ 10 มาเมื่อไร');mode='ok';await p.click('#fbsend');await p.waitForSelector('#fbx.sent').catch(()=>{});

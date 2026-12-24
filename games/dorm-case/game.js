@@ -8,7 +8,23 @@ const NODE=id=>N[id]||RN[id];
 // TX(key, vars): K.words ของคดีทับก่อน แล้วคำของซีซั่น 2 (WU) แล้วคำเดิมของซีซั่น 1 (W1) · ตัวแปรในข้อความเขียน {name} {n} {room}
 const seasonOf=c=>c&&(c.uni||/^s1[1-6]$/.test(c.id))?2:1;
 const SERIES={1:'คดีหอจันทร์แรม',2:'คดีลานจันทน์'};
-const seShort=c=>c.season.replace(/^ซีซั่น \d+ · /,'');
+const seShort=c=>c.season.replace(/^ซีซั่น \d+ · /,''),epNo=c=>(c.season.match(/(\d+)\s*$/)||[,''])[1];
+// ---------- หน้าตา: สีประจำตอน (data-ep ใช้ชุดสีใน index.html) ลักษณะของซีซั่น (data-sea) และแถบหัว ----------
+// COVER: ตอน → [แผ่นภาพปก, ลำดับในแผ่น, ฉากบนหน้าเปิดคดี, ประโยคเดียวใต้ชื่อบนหน้าแรก (ห้ามใบ้คนร้าย)] แผ่นภาพทำจาก art/covers.py (สองคอลัมน์)
+const BRAND='คดีหอจันทร์แรม',COVER={
+ s1:[1,0,'ext','เงินค่าเช่าหายจากตู้เซฟ'],s2:[1,1,'market','คนหายจากห้องที่คล้องโซ่'],s3:[1,2,'blackout','คืนไฟดับ ห้องล็อกจากข้างใน'],s4:[1,3,'gold','สายเรียกค่าไถ่ถึงคุณ'],s5:[1,4,'flood','น้ำตัดซอยขาด มีคนตายในหอ'],
+ s6:[1,5,'roof','คุณรู้ว่าใคร และเขารู้ว่าคุณรู้'],s7:[1,6,'nuanh','ชิงบ้านคืนจากนายหน้า'],s8:[1,7,'ext06','คนตกบันไดเมื่อยี่สิบปีก่อน'],s9:[1,8,'mailrow','จดหมายบอกเหตุล่วงหน้า'],s10:[1,9,'court','ครั้งนี้คนที่ถูกจับคือคุณ'],
+ s11:[2,0,'u_exam','คนตายที่ส่งข้อสอบแล้ว'],s12:[2,1,'u_camp','ขึ้นเขาสี่สิบ ลงมาสามสิบเก้า'],s13:[2,2,'u_anat','มีร่างเกินมาหนึ่งร่าง'],s14:[2,3,'u_lib','ติดในหอสมุดทั้งคืน'],s15:[2,4,'u_409','เพจที่โพสต์เรื่องร้ายก่อนเกิด'],s16:[2,5,'u_cerem','ผู้แทนบัณฑิตไม่ลุกจากเก้าอี้']},CROWS={1:5,2:3};
+const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
+const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(bg/cover${c[0]}.png);background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/(CROWS[c[0]]-1)*100}%`:''};
+const muteBtn=()=>{const b=$('mute');b.textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';b.classList.toggle('off',!!SFX.muted)};
+// t = ชื่อที่หน้าอื่นกำหนดเอง (แฟ้มลับ) · ไม่ส่ง = ดูจากสถานะเกม: หน้าแรกแสดงชื่อเกม ในคดีแสดงซีซั่น ตอน และชื่อตอน
+function head(t){const h=document.querySelector('h1'),hub=!t&&(menu||book)&&!EP,c=EP?CASES[EP.id]:K;document.body.classList.toggle('hub',hub&&!book);
+  $('home').hidden=!!(t||(hub&&!book)||!S||EP||(S&&S.phase==='mg'&&!book));
+  if(t){theme('h1',1);h.textContent=t;return}
+  if(hub){theme('h'+hubSea(),hubSea());h.textContent=book?'สมุดคดี':BRAND;document.title=BRAND;return}
+  if(!c)return;theme(c.id,seasonOf(c));document.title=c.title+' · '+SERIES[seasonOf(c)];
+  h.innerHTML=`<span class="eb">ซีซั่น ${seasonOf(c)} · ${seShort(c)}</span><span class="tt">${c.title}</span>`}
 const W1={
  bailText:'{name}ยื่นเงินให้ช่างโดยไม่ให้คุณควักกระเป๋า “คราวก่อนพี่ช่วยผม คราวนี้ผมบ้าง”',
  rentNote:'ค่าเช่าเข้า +{n}',rentFriend:'{name}พาเพื่อนมาเช่า +150',
@@ -76,12 +92,12 @@ let EP=null;// {id, err?} ตอนที่กำลังโหลด
 function ensure(id,ok,n){if(!CASES[id])return;if(ready(id))return ok();if(window.EPFAIL)delete EPFAIL[id];EP={id,ok,n:n||0};renderLoad();
   const fs=(((window.EPMAN||{})[id]||{}).files||CASES[id].files||[]).slice(),next=()=>{if(!EP||EP.id!==id)return;if(!fs.length){if(ready(id)){EP=null;ok()}else{EP.err=1;renderLoad()}return}
     const el=document.createElement('script');el.src=fs.shift()+(EP.n?'?r='+EP.n:'');el.onload=next;el.onerror=()=>{(window.EPFAIL=window.EPFAIL||{})[id]=1;if(EP&&EP.id===id){EP.err=1;renderLoad()}};document.body.appendChild(el)};next()}
-function renderLoad(){if(!EP)return;const c=CASES[EP.id];$('chip').textContent=EP.err?'เปิดแฟ้มไม่ได้':'กำลังเปิดแฟ้ม';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';
+function renderLoad(){if(!EP)return;head();const c=CASES[EP.id];$('chip').textContent=EP.err?'เปิดแฟ้มไม่ได้':'กำลังเปิดแฟ้ม';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';
   $('main').innerHTML=EP.err?`<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>โหลดแฟ้มของตอนนี้ไม่สำเร็จ สัญญาณอาจหลุดไปชั่วครู่ เซฟของคุณยังอยู่ครบ</p></div><div class="btns"><button class="act primary" data-a="epretry">ลองใหม่<small>โหลดแฟ้มของตอนนี้อีกครั้ง</small></button>${S?`<button class="act" data-a="menu" style="justify-content:center">กลับไปเลือกตอน</button>`:''}</div>`
    :`<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p class="loading">กำลังเปิดแฟ้ม…</p></div>`}
 function load(id){K=ready(id)?CASES[id]:CASES[ORDER.find(ready)];({P,C,T,PLACES,N}=K);buildRN();SAVE=K.save;TOTAL=Object.keys(C).length;window.CASE=K;
   if(window.preScenes)preScenes([HOME(),...PLACES.map(p=>p.scene),...Object.keys(P).map(w=>P[w].scene)].filter(Boolean));
-  document.querySelector('h1').textContent=document.title=SERIES[seasonOf(K)];try{localStorage.setItem('dormcase_cur',K.id)}catch(e){}}
+  try{localStorage.setItem('dormcase_cur',K.id)}catch(e){}}
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function endsOf(key){const a=LS.get(key+'_ends',[]);return Array.isArray(a)?a:[]}
 let cur=ORDER[0];try{cur=localStorage.getItem('dormcase_cur')||cur}catch(e){}
@@ -757,7 +773,7 @@ async function share(){const {cv}=await shareCard(),t=$('toast');
 // ---------- วิธีเล่น: สอนห้าขั้นทับหน้าจอจริง ไม่แตะสถานะเกม เก็บว่าเคยดูแล้วใน dormcase_tut ----------
 const TUT=[
  {sel:'#stats',t:'สี่ค่าของหอ',d:'เงินใช้ซ่อมหอและซื้อข้อมูล ความไว้ใจทำให้คนยอมเล่า สภาพหอทรุดลงทุกคืน ถูกจับตายิ่งสูง คนร้ายยิ่งตอบโต้'},
- {sel:'#pips',alt:'#scene',t:'วันละสามช่วง',d:'เช้า บ่าย ค่ำ ทำได้ช่วงละหนึ่งอย่าง ช่องสีส้มคือช่วงที่เหลือ ครบสามช่วงแล้วเข้ากลางคืน'},
+ {sel:'#pips',alt:'#scene',t:'วันละสามช่วง',d:'เช้า บ่าย ค่ำ ทำได้ช่วงละหนึ่งอย่าง ช่องทึบคือช่วงที่เหลือ ครบสามช่วงแล้วเข้ากลางคืน'},
  {sel:'[data-tab=people]',t:'แท็บผู้คน',d:'คุยกับคนในซอย ถามดีได้ใจ แต่ต้องไว้ใจกันก่อน กดดันได้คำตอบเร็ว แต่ถูกจับตาเพิ่ม'},
  {sel:'#main h3',t:'ตรวจสถานที่',d:'ในแท็บหอพัก กดสถานที่เพื่อหาหลักฐาน ข้างล่างคืองานดูแลหอ ใช้เมื่อเงินหรือความไว้ใจเริ่มตก'},
  {sel:'[data-tab=file]',t:'แฟ้มคดี',d:'หลักฐานทั้งหมดอยู่ที่นี่ พร้อมแบบฟอร์มสรุปคดี เติมช่องว่างแล้วยื่นได้ตั้งแต่วันที่ 4'}];
@@ -831,20 +847,19 @@ function s2Card(){const c=s2Lead();if(!c)return '';
   <div class="btns" style="margin-bottom:12px"><button class="act primary big" data-a="season" data-id="${S2FIRST}" data-s2="1">เปิดซีซั่น 2 · ${SERIES[2]}<small>คดีใหม่ในหอนักศึกษา</small></button></div>`}
 // บรรทัดก่อนปุ่มเลี้ยงกาแฟบนหน้าตอนจบ
 const donLine=(good,last)=>last?'ถ้าอยากให้ตอนต่อไปมาเร็วขึ้น เลี้ยงกาแฟทีมงานได้ตรงนี้':good?'ถ้าคดีนี้ทำให้คุณลุ้นจนจบ เลี้ยงกาแฟทีมงานสักแก้วได้ ทุกแก้วกลายเป็นคดีตอนต่อไป':TX('likeLine');
-// หน้าแรกของตอนที่ยังไม่เริ่ม: ภาพฉากอยู่บนสุด ตามด้วยประโยคเปิดคดีและปุ่มเริ่มปุ่มเดียว เรื่องเต็มและปุ่มรองอยู่ใต้ปุ่ม
-function introHtml(){const I=K.intro||[];
-  return `<div class="card hook"><span class="stampmark">${K.season}</span><h2>${I[0]||K.title}</h2><p>${K.blurb||''}</p></div>`+
-   `<div class="btns"><button class="act primary big" data-a="start">${K.startLabel}<small>เริ่มคดี · ${window.NOSTORE?'เบราว์เซอร์นี้เก็บเซฟไม่ได้ ดูด้านล่าง':'เซฟให้อัตโนมัติ เล่นต่อทีหลังได้'}</small></button>${K.id===ORDER[0]&&CASES[S2FIRST]?`<button class="act" data-a="season" data-id="${S2FIRST}">ใหม่: ซีซั่น 2 · ${SERIES[2]}<small>คดีใหม่ในมหาวิทยาลัย เล่นได้เลย ไม่ต้องเล่นซีซั่น 1 ก่อน</small></button>`:''}</div>`+(window.ACC?ACC.line():'')+
-   iabTip()+`<div class="card" style="margin-top:12px"><span class="stampmark">ลับ</span><h2>เรื่องก่อนวันแรก</h2>${I.slice(1).map(p=>`<p>${p}</p>`).join('')}${mem().clues.length?`<p class="deja">${K.deja||'คุณรู้สึกเหมือนเคยยืนอยู่ตรงนี้มาก่อน บางประตูคุณจำได้ว่าต้องเคาะ บางคำคุณจำได้ว่าต้องถาม'}</p>`:''}</div>`+
-   (ORDER.length>1?`<div class="btns"><button class="act" data-a="menu">เลือกตอน<small>ดูทุกตอน สมุดคดี และวิธีเล่น</small></button></div>`:'')}
-// เปิดหน้ามาแล้วมีเกมค้างอยู่: บอกว่าค้างที่ไหน แล้วให้กดเล่นต่อปุ่มเดียว
-let welcome=false;
-function renderWelcome(){document.body.classList.remove('phone');$('chip').textContent='เล่นค้างไว้';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';
-  $('main').innerHTML=`<div class="card hook"><span class="stampmark">${K.season}</span><h2>${K.title}</h2><p>${CK()?'ผ่านไป '+DUR(S.hr,1):'วันที่ '+S.day+' จาก '+K.days} · หลักฐาน ${S.clues.length}/${TOTAL}</p></div>
-   <div class="btns"><button class="act primary big" data-a="resume">เล่นต่อ<small>กลับไปตรงที่ค้างไว้</small></button>${rcBtn('ทบทวนเรื่องก่อนเล่นต่อ')}</div>${window.ACC?ACC.line():''}${iabTip()}
-   <div class="btns" style="margin-top:10px"><button class="act" data-a="menu">เลือกตอนอื่น<small>เซฟนี้ยังอยู่ กลับมาเล่นต่อได้</small></button></div>`;renderSheet();paint()}
+// หน้าเปิดคดีของตอนที่ยังไม่เริ่ม: ภาพฉากประจำตอนอยู่บนสุด ตามด้วยประโยคเปิดคดีและปุ่มเริ่มปุ่มเดียว เรื่องเต็มและปุ่มรองอยู่ใต้ปุ่ม
+const eyb=(c,x)=>`<p class="eyb"><b>${seShort(c)}</b><span>ซีซั่น ${seasonOf(c)} · ${SERIES[seasonOf(c)]}${x?' · '+x:''}</span></p>`;
+const prevOf=id=>{const oi=ORDER.indexOf(id),p=oi&&CASES[ORDER[oi-1]];return p&&seasonOf(p)===seasonOf(CASES[id])?p:null};
+const memN=id=>{const m=LS.get(CASES[id].save+'_mem',null);return m&&m.clues?m.clues.length:0};
+const forgetBtn=id=>memN(id)?`<button class="act" data-a="forget" data-id="${id}">ล้างความจำ${seShort(CASES[id])}<small>จำหลักฐานจากรอบก่อนได้ ${memN(id)} ชิ้น · ล้างแล้วเริ่มเหมือนไม่เคยเล่น</small></button>`:'';
+const startBtn=()=>`<button class="act primary big" data-a="start">${K.startLabel}<small>เริ่มคดี · ${window.NOSTORE?'เบราว์เซอร์นี้เก็บเซฟไม่ได้ ดูด้านล่าง':'เซฟให้อัตโนมัติ เล่นต่อทีหลังได้'}</small></button>`;
+function introHtml(){const I=K.intro||[],pv=prevOf(K.id),pn=pv&&!K.standalone&&!endsOf(pv.save).some(x=>pv.good.includes(x));
+  return `<div class="card hook">${eyb(K)}<h2>${I[0]||K.title}</h2><p>${K.blurb||''}</p>${pn?`<p class="epnote">เรื่องต่อจาก${seShort(pv)} แนะนำให้ปิดคดีนั้นก่อน แต่เริ่มตอนนี้เลยก็ได้</p>`:''}</div>`+
+   `<div class="btns gobar">${startBtn()}</div>`+(window.ACC?ACC.line():'')+iabTip()+
+   `<h3>เรื่องก่อนวันแรก</h3><div class="card">${I.slice(1).map(p=>`<p>${p}</p>`).join('')}${mem().clues.length?`<p class="deja">${K.deja||'คุณรู้สึกเหมือนเคยยืนอยู่ตรงนี้มาก่อน บางประตูคุณจำได้ว่าต้องเคาะ บางคำคุณจำได้ว่าต้องถาม'}</p>`:''}</div>`+
+   `<div class="btns">${forgetBtn(K.id)}${ORDER.length>1?`<button class="act" data-a="menu">เลือกตอน<small>ดูทุกตอน สมุดคดี และวิธีเล่น</small></button>`:''}</div>`}
 // ---------- ทบทวนคดี: แผ่นอ่านอย่างเดียว ไม่ใช้เวลาและไม่เปลี่ยนสถานะเกม (SEASONS.md หัวข้อ "ทบทวนคดี") ----------
-// เปิดจากปุ่มบนสุดของแท็บแฟ้มคดี เมนูเลือกตอน หน้าเล่นต่อ และการ์ด "เรื่องที่ผ่านมา" ที่ขึ้นหลังกดเล่นต่อเมื่อห่างไปตั้งแต่ BACKH ชั่วโมง (S.lp)
+// เปิดจากปุ่มบนสุดของแท็บแฟ้มคดี หน้าแรก (การ์ดคดีที่ค้าง) และการ์ด "เรื่องที่ผ่านมา" ที่ขึ้นหลังกดเล่นต่อเมื่อห่างไปตั้งแต่ BACKH ชั่วโมง (S.lp)
 // สี่ส่วน: เรื่องตั้งต้น (intro blurb first และฉากแรก ตามที่ผู้เล่นเห็นตอนเริ่ม) · คุณต้องไขอะไร (ช่องสรุปคดีเป็นคำถาม K.goal เวลาที่เหลือ) · สิ่งที่เกิดขึ้นแล้ว (S.diary ไลน์กลุ่มแต่ละคืน) · สิ่งที่คุณรู้ตอนนี้ (ความคืบหน้า ร่างสรุป คน)
 const RCSM='เรื่องตั้งต้น เป้าหมาย และสิ่งที่เกิดขึ้นแต่ละวัน · ไม่ใช้เวลา';
 const rcBtn=l=>`<button class="act" data-a="sheet" data-s="recap">${l}<small>${RCSM}</small></button>`;
@@ -1002,7 +1017,7 @@ function acts(){const A=(K.acts||[]).filter(a=>!a.when||safe(()=>a.when(S)));if(
 function callHtml(n){const L=n.lines||[],ln=l=>l[0]==='bg'?`<div class="msg sys bg">${l[1]}</div>`:l[0]==='me'?`<div class="msg me"><p>${l[1]}</p></div>`:l[0]==='sys'?`<div class="msg sys">${l[1]}</div>`:
    `<div class="msg">${P[l[0]]?`<img src="img/${IK(l[0])}.png" alt="" width="32" height="32"${IMGX}>`:`<i class="ini">${(n.ini||'?')}</i>`}<div><b>${P[l[0]]?P[l[0]].name:(n.caller||'ไม่แสดงหมายเลข')}</b><p>${l[1]}</p></div></div>`;
   return `<div class="chat call"><div class="chathead callhead"><i class="ring"></i><div><b>${n.caller||'ไม่แสดงหมายเลข'}</b><span>${n.stamp||''}${n.call===2?' · ข้อความเสียงที่ไม่ได้รับ':' · สายเรียกเข้า'}</span></div></div><div class="msgs"><h2>${n.title}</h2>${n.text?`<p class="calltext">${n.text}</p>`:''}${L.map(ln).join('')}</div></div>`}
-function render(){if(EP)return renderLoad();if(window.SF&&SF.on){SF.render();return renderSheet()}if(!S)return;if(S.last&&S.last.tab===undefined)S.last.tab=S.tab;if(welcome&&!book&&!menu)return renderWelcome();if(back&&!book&&!menu)return renderBack();document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
+function render(){if(EP)return renderLoad();if(window.SF&&SF.on){head('แฟ้มลับ');SF.render();return renderSheet()}if(!S)return;if(S.last&&S.last.tab===undefined)S.last.tab=S.tab;head();if(back&&!book&&!menu)return renderBack();document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
   // ฉากที่มี skin/hud/chip/pips (ตอนที่ 8 ฉากในอดีต): ใส่คลาส skin-<ชื่อ> ที่ body แทนแถบค่าด้วย hud ป้ายมุมภาพด้วย chip และจุดช่วงเวลาด้วย pips [ใช้แล้ว, ทั้งหมด]
   const PN=(S.phase==='node'||S.phase==='mg')&&S.node&&NODE(S.node)&&!book&&!menu?(()=>{try{return NODE(S.node)(S)}catch(e){return null}})():null,SKN=PN&&PN.skin?'skin-'+PN.skin:'';
   [...document.body.classList].forEach(c=>{if(c.startsWith('skin-')&&c!==SKN)document.body.classList.remove(c)});if(SKN)document.body.classList.add(SKN);
@@ -1103,19 +1118,20 @@ function render(){if(EP)return renderLoad();if(window.SF&&SF.on){SF.render();ret
 function kx(d){if(!K.ui||!S)return;const api={apply:e=>apply(e),fxLbl,sheet:o=>{sheet=o},spend:(t,x,fx)=>{costH(1);spend(t,x,apply(fx))},done:0};
   const r=K.ui(S,{...d},sheet,api);if(!r)return;if(r==='spent')return;save();
   if(r==='sheet'&&sheet){const bx=document.querySelector('.sheetbox'),y=bx?bx.scrollTop:0;renderSheet();const b2=document.querySelector('.sheetbox');if(b2)b2.scrollTop=y}else render()}
-const STILL=new Set(['kx','chsel','chpick','map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
+const STILL=new Set(['sea','kx','chsel','chpick','map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
 document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox')||b.dataset.sf!=null||b.dataset.sup!=null||b.dataset.acct!=null)return;const d=b.dataset;SFX.unlock();// ปุ่ม data-sf / data-sup: files.js และ support.js ดักเอง
 
-  if(d.a==='mute'){b.textContent=SFX.toggle()?'เสียง: ปิด':'เสียง: เปิด';return}
-  // แผ่นทบทวน (และไลน์ย้อนหลังที่เปิดจากแผ่นนั้น) อ่านทับหน้าเล่นต่อและการ์ดเรื่องที่ผ่านมาได้ ปิดแล้วกลับหน้าเดิม
+  if(d.a==='mute'){SFX.toggle();muteBtn();return}
+  // แผ่นทบทวน (และไลน์ย้อนหลังที่เปิดจากแผ่นนั้น) อ่านทับการ์ดเรื่องที่ผ่านมาได้ ปิดแล้วกลับหน้าเดิม
   const rk=(d.a==='sheet'&&(d.s==='recap'||d.s==='chatlog'))||d.a==='close';
-  SFX.play('click');if(d.a!=='iabx'&&!rk)welcome=false;if(!rk)back=false;
+  SFX.play('click');if(!rk)back=false;
   if(d.tab){S.tab=d.tab;modal=null;sheet=null;if(d.tab==='dorm'&&S.phase==='play')S.scene=S.scene||(seasonOf(K)===2?HOME():'ext');render();return}
   switch(d.a){
-   case'resume':stat('first','r.'+K.id);back=!RCV&&AWAY>=BACKH*36e5&&inPlay();render();break;
-   case'backgo':back=false;render();break;
-   case'start':stat('first',K.id);S.phase='play';if(CK())S.slot=slotOf(S.hr);S.last={title:K.first[0],text:K.first[1],delta:'',_dj:1};if(K.firstNode&&NODE(K.firstNode)){S.last.chain=1;enter(K.firstNode,CK()?'flow':'play')}save();render();if(!LS.get('dormcase_tut',0)&&!returning()&&!window.__noTut)tutStart();break;
-   case'menu':EP=null;menu=true;book=false;sheet=null;render();break;
+   case'resume':menu=false;if(inPlay())stat('first','r.'+K.id);back=!RCV&&AWAY>=BACKH*36e5&&inPlay();if(!back)AWAY=0;render();break;
+   case'backgo':back=false;AWAY=0;render();break;
+   case'start':menu=false;stat('first',K.id);S.phase='play';if(CK())S.slot=slotOf(S.hr);S.last={title:K.first[0],text:K.first[1],delta:'',_dj:1};if(K.firstNode&&NODE(K.firstNode)){S.last.chain=1;enter(K.firstNode,CK()?'flow':'play')}save();render();if(!LS.get('dormcase_tut',0)&&!returning()&&!window.__noTut)tutStart();break;
+   case'menu':EP=null;menu=true;book=false;sheet=null;seaTab=0;render();break;
+   case'sea':seaTab=+d.n;render();break;
    case'tutnext':if(tut!=null){if(tut<TUT.length-1){tut++;renderTut()}else tutEnd()}break;case'tutskip':tutEnd();break;
    case'howto':menu=false;book=false;sheet=null;render();tutStart();break;
    case'iabx':LS.set('dormcase_iab',1);render();break;
@@ -1126,7 +1142,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
    case'book':bookFrom=menu?'menu':'game';book=true;render();break;
    case'bookback':book=false;menu=bookFrom==='menu';render();break;
    case'forget':try{localStorage.removeItem(CASES[d.id].save+'_mem')}catch(e){}render();break;
-   case'season':{const id=d.id;if(d.next||d.s2)stat('next',id);ensure(id,()=>{menu=false;book=false;load(id);modal=null;sheet=null;S=seeded(fresh());restore();render()});break}
+   case'season':{const id=d.id;AWAY=0;if(d.next||d.s2)stat('next',id);ensure(id,()=>{menu=false;book=false;load(id);modal=null;sheet=null;S=seeded(fresh());restore();render()});break}
    case'epretry':if(EP){const x=EP;EP=null;ensure(x.id,x.ok,x.n+1)}break;
    case'pick':pick(+d.i);break;
    case'dusk':openChat();save();render();break;
@@ -1151,7 +1167,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
    case'map':if(mapOn()){S.scene=MP().scene||S.scene;sheet={kind:'map'};render()}break;
    case'mapx':{const i=S.mapX.indexOf(d.id);if(i<0)S.mapX.push(d.id);else S.mapX.splice(i,1);save();renderSheet();break}
    case'mapgo':mapGo(d.id);break;case'hint':hint();break;case'mg':manage(d.k);break;case'acc':accuse(d.w);break;
-   case'restart':S=seeded(fresh());modal=null;sheet=null;save();render();break;
+   case'restart':menu=false;S=seeded(fresh());modal=null;sheet=null;save();render();break;
    case'share':share();break;
    case'copy':{const sc=S.sub&&CO()?` สรุปถูก ${score(S.sub).n}/${NSL()}`:'',t=`${K.title} ${K.season}: ฉันได้ตอนจบ “${K.ENDS[S.end.id][0]}” หอของฉันคือ${grade()} เก็บหลักฐานได้ ${S.clues.length}/${TOTAL}${sc}`;
      (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('toast').textContent='คัดลอกแล้ว',()=>$('toast').textContent=t);break}
@@ -1159,7 +1175,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
   if(!STILL.has(d.a))window.scrollTo({top:0,behavior:'smooth'});
 });
 const g=$('cv').getContext('2d');g.setTransform(2,0,0,2,0,0);let tick=0;
-function paint(){if(window.SF&&SF.on){const s=SF.scene();window.drawScene(g,s.id,tick,s.night,2);return}if(!S||!K)return;window.drawScene(g,book||menu||welcome||back||S.phase==='intro'||S.phase==='end'?HOME():S.scene,tick,isNight(),S.slot)}
+function paint(){if(window.SF&&SF.on){const s=SF.scene();window.drawScene(g,s.id,tick,s.night,2);return}if(!S||!K)return;const cv=COVER[K.id];window.drawScene(g,menu&&!book?(COVER[heroEp()]||[0,0,HOME()])[2]:!book&&!back&&S.phase==='intro'&&cv?cv[2]:book||back||S.phase==='intro'||S.phase==='end'?HOME():S.scene,tick,isNight(),S.slot)}
 window.onScene=()=>paint();// ภาพฉากโหลดเสร็จ
 // ฉากละเอียด (canvas.hi) วาดถี่เท่าตัวด้วยจังหวะครึ่งก้าว ฉากเดิมยังจังหวะละ 110 ms
 let halfT=0;if(!CALM)setInterval(()=>{if(document.hidden||!$('cv').offsetParent)return;halfT^=1;if($('cv').classList.contains('hi'))tick+=.5;else{if(halfT)return;tick=Math.floor(tick)+1}paint()},55);
@@ -1179,10 +1195,31 @@ function restore(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if
 const grouped=()=>ORDER.some(id=>seasonOf(CASES[id])===2);
 const listOrder=()=>grouped()?[2,1].flatMap(n=>ORDER.filter(id=>seasonOf(CASES[id])===n)):ORDER;
 const seaHead=(id,i,L)=>{const n=seasonOf(CASES[id]);return grouped()&&(!i||seasonOf(CASES[L[i-1]])!==n)?`<h3 class="sea">ซีซั่น ${n} · ${SERIES[n]}</h3>`:''};
-function renderMenu(){$('chip').textContent='เลือกตอน';$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
-  $('main').innerHTML=(window.ACC?ACC.line():'')+iabTip()+`<div class="btns" style="margin:10px 0 12px"><button class="act" data-a="book" style="justify-content:center">สมุดคดี: ตอนจบและความสำเร็จ</button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอเกม</small></button><button class="act" data-a="port">ย้ายเครื่อง / สำรองเซฟ<small>คัดลอกรหัสไปวางในเครื่องใหม่</small></button>${donBtn('menu')}${window.FB?FB.menuBtn():''}${GR()?GRP.menuBtn():''}${window.RANK?RANK.menuBtn():''}</div>`+(window.SF?SF.menuBtn():'')+listOrder().map((id,i,L)=>{const c=CASES[id],f=endsOf(c.save),oi=ORDER.indexOf(id),p0=oi&&CASES[ORDER[oi-1]],prev=p0&&seasonOf(p0)===seasonOf(c)?p0:null,pg=prev&&endsOf(prev.save).some(x=>prev.good.includes(x)),mm=LS.get(c.save+'_mem',null);
-    return seaHead(id,i,L)+`<div class="card"><span class="stampmark">${c.season}</span><h2>${c.title}</h2><p>${c.blurb}</p><p class="delta">ตอนจบที่เจอแล้ว ${f.length}/${Object.keys(c.ENDS).length}${prev&&!pg&&!c.standalone?' · แนะนำให้ปิดคดี'+seShort(prev)+' ก่อน เรื่องต่อกัน':''}${c.standalone&&!f.length?(id===S2FIRST?' · ใหม่ เล่นได้เลยโดยไม่ต้องเล่นซีซั่น 1':' · คดีใหม่ เริ่มได้เลย'):''}${mm&&mm.clues&&mm.clues.length?' · จำหลักฐานจากรอบก่อนได้ '+mm.clues.length+' ชิ้น':''}</p></div>
-    <div class="btns" style="margin-bottom:14px"><button class="act ${id===K.id?'primary':''}" data-a="season" data-id="${id}" style="justify-content:center">${id===K.id?'เล่นต่อ':'เปิดแฟ้มนี้'}</button>${id===K.id&&inPlay()?rcBtn('ทบทวนคดี'):''}${mm&&mm.clues&&mm.clues.length?`<button class="act" data-a="forget" data-id="${id}">ล้างความจำ${seShort(c)}<small>รอบหน้าเริ่มเหมือนไม่เคยเล่น</small></button>`:''}</div>`}).join('');paint()}
+// ---------- หน้าแรก ----------
+// เปิดเกมมาแล้วเจอหน้านี้ก่อน (และจากปุ่ม "ทุกตอน" บนแถบหัว): คดีที่ค้างหรือคดีถัดไปหนึ่งใบบนสุด แล้วแยกแท็บซีซั่น ในแท็บเป็นชั้นโปสเตอร์ของแต่ละตอน เครื่องมืออยู่ล่างสุด
+let seaTab=0;// 0 = ตามตอนที่เปิดอยู่
+const hubSea=()=>grouped()?seaTab||(K?seasonOf(K):1):1;
+const SEAD={1:['หอพักเก่าในซอย','เรื่องเดินต่อกันทุกตอน แนะนำให้เล่นเรียงจากตอนที่ 1'],2:['หอพักในมหาวิทยาลัย','คดีใหม่ เริ่มได้เลยโดยไม่ต้องเล่นซีซั่น 1 · แนะนำให้เล่นเรียงตอน']};
+// สถานะของตอนจากที่เก็บ (ตอนที่เปิดอยู่ใช้สถานะในหน่วยความจำ)
+function epSt(id){const c=CASES[id],s=K&&id===K.id?S:LS.get(c.save,null),f=endsOf(c.save),mid=!!(s&&s.v===2&&s.phase&&!['intro','end'].includes(s.phase));
+  return {mid,day:s&&s.day||1,hr:s&&typeof s.hr==='number'?s.hr:0,f:f.length,n:Object.keys(c.ENDS).length,good:f.some(x=>c.good.includes(x))}}
+function tile(id){const c=CASES[id],x=epSt(id),st=x.mid?(c.clock||x.hr||id===K.id&&CK()?'':'ค้างวันที่ '+x.day):x.good?'ปิดคดีแล้ว':x.f?'ยังไม่ปิดคดี':'';
+  return `<button class="tile" data-a="season" data-id="${id}" data-ep="${id}" data-sea="${seasonOf(c)}"><span class="tpic" style="${coverStyle(id)}"><i class="tno">${epNo(c)}</i>${x.mid?'<i class="tnow">เล่นค้างไว้</i>':''}</span><span class="tbody"><b>${c.title}</b>${COVER[id]?`<span class="ttag">${COVER[id][3]}</span>`:''}${st?`<span class="tst"><span class="${x.good?'ok':''}">${st}</span>${x.f?`<span>ตอนจบ ${x.f}/${x.n}</span>`:''}</span>`:''}${x.f?`<span class="tbar"><i style="width:${Math.round(x.f/x.n*100)}%"></i></span>`:''}</span></button>`}
+// การ์ดบนสุด: คดีที่เปิดอยู่ ถ้าปิดคดีได้ดีแล้วชี้ไปตอนถัดไปที่ยังไม่ปิด
+function heroEp(){if(S&&S.phase==='end'&&K.good.includes((S.end||{}).id)){const nx=ORDER.slice(ORDER.indexOf(K.id)+1).find(id=>!epSt(id).good);if(nx)return nx}return K.id}
+function heroHtml(){let c=K,tag='',b='';const li=t=>`<p class="hl">${t}</p>`;
+  if(inPlay()){tag='เล่นค้างไว้';b=li(`${CK()?'ผ่านไป '+DUR(S.hr,1):'วันที่ '+S.day+' จาก '+K.days} · หลักฐาน ${S.clues.length}/${TOTAL}`)+`<div class="btns"><button class="act primary big" data-a="resume">เล่นต่อ<small>กลับไปตรงที่ค้างไว้</small></button>${rcBtn('ทบทวนเรื่องก่อนเล่นต่อ')}</div>`}
+  else if(S.phase==='end'){const nx=heroEp();
+    if(nx!==K.id){c=CASES[nx];tag=epSt(nx).mid?'เล่นค้างไว้':'ตอนต่อไป';b=`<p class="hb">${c.blurb}</p><div class="btns"><button class="act primary big" data-a="season" data-id="${nx}">เปิดคดีนี้<small>${c.season}</small></button><button class="act" data-a="resume">ดูตอนจบล่าสุดของคุณ<small>${K.title}</small></button></div>`}
+    else{tag='เล่นจบแล้ว';b=li(`ตอนจบที่เจอแล้ว ${ends().length}/${Object.keys(K.ENDS).length}`)+`<div class="btns"><button class="act primary big" data-a="restart">เล่นตอนนี้อีกรอบ<small>เริ่มใหม่ตั้งแต่วันแรก ตอนจบที่เจอแล้วยังอยู่</small></button><button class="act" data-a="resume">ดูตอนจบล่าสุดของคุณ<small>${((K.ENDS[(S.end||{}).id]||[''])[0])}</small></button></div>`}}
+  else{tag=endsOf(K.save).length?'':K.id===ORDER[0]&&!returning()?'เริ่มที่นี่':'ยังไม่เริ่ม';b=`<p class="hb">${K.blurb}</p><div class="btns">${startBtn()}<button class="act" data-a="season" data-id="${K.id}">อ่านเรื่องก่อนวันแรก<small>เปิดหน้าคดีของตอนนี้</small></button></div>`}
+  return `<section class="hero" data-ep="${c.id}" data-sea="${seasonOf(c)}">${eyb(c,tag)}<h2>${c.title}</h2>${b}</section>`}
+function renderMenu(){const n0=hubSea(),ns=grouped()?[1,2]:[1];$('chip').textContent=SEAD[seasonOf(CASES[heroEp()])][0];$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
+  const eps=n=>ORDER.filter(id=>seasonOf(CASES[id])===n);
+  $('main').innerHTML=heroHtml()+iabTip()+
+   (ns.length>1?`<div class="seas" role="tablist" aria-label="เลือกซีซั่น">${ns.map(n=>`<button class="seat" role="tab" id="seat${n}" aria-controls="pane${n}" aria-selected="${n===n0}" data-a="sea" data-n="${n}" data-ep="h${n}" data-sea="${n}"><span>ซีซั่น ${n}</span><b>${SERIES[n]}</b><small>${eps(n).length} ตอน · ปิดคดีแล้ว ${eps(n).filter(id=>epSt(id).good).length}</small></button>`).join('')}</div>`:'')+
+   ns.map(n=>`<section class="pane" id="pane${n}" role="tabpanel" data-ep="h${n}" data-sea="${n}" ${n===n0?'':'hidden'}><p class="paneh">${SEAD[n][1]}</p><div class="tiles">${eps(n).map(tile).join('')}</div>${n===1&&window.SF?SF.menuBtn():''}</section>`).join('')+
+   `<h3>เมนูอื่น</h3><div class="tools">${window.ACC?ACC.line():''}<button class="act" data-a="book">สมุดคดี<small>ตอนจบและความสำเร็จ</small></button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอ</small></button><button class="act" data-a="port">ย้ายเครื่อง<small>สำรองเซฟเป็นรหัส</small></button>${donBtn('menu')}${window.FB?FB.menuBtn():''}${GR()?GRP.menuBtn():''}${window.RANK?RANK.menuBtn():''}</div>`;paint()}
 function arcBookRows(c){if(!c.arcs)return '';const a=LS.get(c.save+'_arcs',{}),ks=Object.keys(c.arcs);
   return `<h3>เรื่องของคนในหอ · จบแล้ว ${ks.filter(w=>a[w]&&a[w].done).length}/${ks.length}</h3><div class="ends arcs">`+ks.map(w=>{const x=a[w]||{},n=c.arcs[w].beats.length;
     return `<div class="endc ${x.done?'on':''}"><b>${x.m?c.P[w].name:'???'}</b><span>${x.m?c.arcs[w].t+' · '+(x.done?'จบเรื่องแล้ว':'ผ่านไป '+(x.b||0)+'/'+n+' ตอน'):'ยังไม่เคยเล่าเรื่องส่วนตัว'}</span></div>`}).join('')+`</div>`}
@@ -1192,9 +1229,10 @@ function renderBook(){$('chip').textContent='สมุดคดี';$('pips').in
    listOrder().map((id,i,L)=>{const c=CASES[id],f=endsOf(c.save),gs=LS.get(c.save+'_goats',[]),hints=c.endHints||{};
     return seaHead(id,i,L)+`<h3>${seShort(c)} · ${c.title} · ตอนจบ ${f.length}/${Object.keys(c.ENDS).length}</h3><div class="ends">`+Object.keys(c.ENDS).map(k=>`<div class="endc ${f.includes(k)?'on':''}"><b>${f.includes(k)?c.ENDS[k][0]:'???'}</b><span>${f.includes(k)?(c.good.includes(k)?'ตอนจบดี':k==='goat'?'ชี้ผิดตัวแล้ว '+gs.filter(w=>c.GOAT[w]).length+' จาก '+Object.keys(c.GOAT).length+' คน':'เจอแล้ว'):(hints[k]||'ยังไม่เคยเจอ')}</span></div>`).join('')+`</div>`+
      ((c.ach||[]).length?`<div class="achs">${c.ach.map(a=>ach({...a,key:c.id+'_'+a.id})).join('')}</div>`:'')+arcBookRows(c)+
-     (c.chat&&LS.get(c.save+'_lastchat',null)?`<div class="btns" style="margin-top:8px"><button class="act" data-a="sheet" data-s="oldlog" data-id="${id}">อ่านไลน์กลุ่มรอบล่าสุด<small>รอบที่จบไปแล้ว · อ่านซ้ำหาสิ่งที่พลาด</small></button></div>`:'')}).join('')+
+     (memN(id)?`<div class="btns" style="margin-top:8px">${forgetBtn(id)}</div>`:'')+(c.chat&&LS.get(c.save+'_lastchat',null)?`<div class="btns" style="margin-top:8px"><button class="act" data-a="sheet" data-s="oldlog" data-id="${id}">อ่านไลน์กลุ่มรอบล่าสุด<small>รอบที่จบไปแล้ว · อ่านซ้ำหาสิ่งที่พลาด</small></button></div>`:'')}).join('')+
    `<h3>ความสำเร็จ ${ACH.filter(a=>got[a.id]).length}/${ACH.length}</h3><div class="achs">${ACH.map(a=>ach({...a,key:a.id})).join('')}</div>`;paint()}
-const wel=()=>{welcome=!!(S&&!['intro','end'].includes(S.phase)&&!window.__noWelcome);AWAY=S&&S.lp?Date.now()-S.lp:Infinity};
+// เปิดหน้ามา: เริ่มที่หน้าแรกเสมอ (window.__noWelcome = ตัวทดสอบ เข้าเกมตรงๆ)
+const wel=()=>{menu=!!S&&!window.__noWelcome;AWAY=!inPlay()?0:S.lp?Date.now()-S.lp:Infinity};
 function start(d){if(BOOT)return ensure(BOOT,()=>{load(BOOT);S=seeded(fresh());restore();wel();render()});
   if(d&&d.v===2&&d._case&&d._case!==K.id&&!ready(d._case))return ensure(d._case,()=>start(d));
   try{if(d&&d.v===2&&d._case){load(d._case);S=revive(d);delete S._case}else{restore();wel()}}catch(e){}render()}
@@ -1203,9 +1241,9 @@ window.__mg={open:()=>S.mga?{id:S.mga.id,type:(mgHook(S.mga.id)||{}).type,n:S.mg
   go:id=>{const h=mgHook(id),t=h&&h.at;if(t&&t.pick){if(S.phase!=='node'||S.node!==t.pick)return false;const i=NODE(S.node)(S).choices.findIndex(c=>c.mg===id&&!(c.off&&c.off(S)));if(i<0)return false;pick(i);return true}if(!t||S.phase!=='play')return false;if(t.ins){inspect(t.ins);return true}if(t.re){recheck(t.re);return true}
     const st=stage(t.talk);if(!st)return false;modal={who:t.talk,st,i:S.talk[t.talk]};const k=t.a&&!t.a.includes('g')?(st.p?'p':'h'):'g';answer(k);return true}};
 // เปิดเกมใหม่จากเซฟในที่เก็บ (account.js หลังรับเซฟจากบัญชี ในเบราว์เซอร์ที่รีโหลดแล้วตั๋วเข้าสู่ระบบหาย)
-function reboot(){let id=cur;try{id=localStorage.getItem('dormcase_cur')||id}catch(e){}if(!CASES[id])id=ORDER[0];MGC=null;EP=null;ensure(id,()=>{menu=false;book=false;modal=null;sheet=null;load(id);S=seeded(fresh());restore();wel();render()})}
-window.__game={reboot,get S(){return S},pmNights,pmPick,pmOf,delOf,delFor,tellNight,tier:()=>K.chat&&K.chat.tier?K.chat.tier(S):null,render:()=>render(),node:id=>NODE(id)&&NODE(id)(S),evIds:()=>Object.keys(RN),hintTarget:()=>K.hint?hintTarget():null,gap:s=>gapLine(s),need:NEED,score:c=>CO()?score(c||S.concl):null,lies:allLies,mem,shareCard,achAll,ACH};
-$('mute').textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';
+function reboot(){let id=cur;try{id=localStorage.getItem('dormcase_cur')||id}catch(e){}if(!CASES[id])id=ORDER[0];MGC=null;EP=null;ensure(id,()=>{book=false;modal=null;sheet=null;load(id);S=seeded(fresh());restore();wel();render()})}
+window.__game={reboot,head,get hub(){return menu},set hub(v){menu=!!v},get S(){return S},pmNights,pmPick,pmOf,delOf,delFor,tellNight,tier:()=>K.chat&&K.chat.tier?K.chat.tier(S):null,render:()=>render(),node:id=>NODE(id)&&NODE(id)(S),evIds:()=>Object.keys(RN),hintTarget:()=>K.hint?hintTarget():null,gap:s=>gapLine(s),need:NEED,score:c=>CO()?score(c||S.concl):null,lies:allLies,mem,shareCard,achAll,ACH};
+muteBtn();
 window.claude?.hot?.snapshot?.(()=>({...S,_case:K&&K.id}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 })();

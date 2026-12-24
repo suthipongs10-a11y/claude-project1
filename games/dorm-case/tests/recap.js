@@ -141,7 +141,7 @@ for(const id of EPS){const tag=id;
   // เปิดแผ่นทบทวนจากหน้าเล่นต่อแล้ว: กดเล่นต่อไม่ต้องเห็นการ์ดซ้ำ
   await setLp(30);await welcome();await p.click('#main [data-s=recap]');await close();await p.click('[data-a=resume]');ok(!(await p.locator('.rcback').count()),tag+' no nudge right after reading the recap');
   // เมนูเลือกตอน
-  await welcome();await p.click('#main [data-a=menu]');ok(await p.locator('#main [data-s=recap]').count()===1,tag+' menu: recap button on the current episode');
+  await welcome();ok(await p.locator('#main [data-s=recap]').count()===1,tag+' menu: recap button on the current episode');
   s0=await st();v0=await saved();await p.click('#main [data-s=recap]');ok(await open(),tag+' menu opens the recap');await close();
   ok(await p.evaluate(()=>!!document.querySelector('#main [data-a=season]'))&&JSON.stringify(s0)===JSON.stringify(await st())&&v0===await saved(),tag+' closing returns to the menu, nothing spent');
   // ---------- (f) เซฟเก่าไม่มี diary ----------

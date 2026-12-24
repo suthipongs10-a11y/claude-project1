@@ -53,7 +53,7 @@ const end1=async(p,kind)=>{if(await p.locator('[data-a=start]').count())await p.
  await tap(p,{a:'menu'});const m=await p.evaluate(()=>{const x=document.querySelector('#main [data-lboff]');return x&&{dis:x.disabled,t:x.innerText.replace(/\s+/g,' ')}});
  ok(m&&m.dis&&/ทำเนียบนักสืบ/.test(m.t)&&/ใช้ได้เมื่อเปิดเกมจากลิงก์/.test(m.t),'menu item disabled and explained '+JSON.stringify(m));
  await goEp(p,'s1');await end1(p,'reach');ok(!(await p.locator('#lbend').count()),'no ending card off the game link');
- await goEp(p,'s10');await p.evaluate(()=>{const S=__game.S;S.phase='end';S.end={id:'best'};__game.render()});ok(await p.locator('.nextc.closing').count()===1&&!(await p.locator('.lbclose').count()),'no closing line off the game link');
+ await goEp(p,'s10');await p.evaluate(()=>{const S=__game.S;__game.hub=false;S.phase='end';S.end={id:'best'};__game.render()});ok(await p.locator('.nextc.closing').count()===1&&!(await p.locator('.lbclose').count()),'no closing line off the game link');
  ok(await p.evaluate(()=>RANK.endCard()+RANK.closeHtml())==='','hooks empty');ok(reqs.length===0,'no /api/lb request off the game link');await p.ctx.close()}
 console.log('ok  (1) นอกลิงก์เกม');
 
@@ -154,7 +154,7 @@ for(const Wd of [360,420]){reset();mode='real';reqs.length=0;const p=await mk({w
  const n2=posts().length;await end1(p,'best');await p.waitForTimeout(300);c=await txt(p,'#lbend');ok(c.includes('+50 แต้ม')&&c.includes('ลงชื่อในทำเนียบ')&&posts().length===n2,'unsigned good ending, nothing posted '+c);
  await p.evaluate(()=>document.querySelector('#lbend').scrollIntoView({block:'center'}));await shot(p,'end_unsigned_good_'+Wd);
  // ตอน 10 การ์ดปิดเรื่อง
- await goEp(p,'s10');await p.evaluate(()=>{const S=__game.S;S.phase='end';S.end={id:'best'};__game.render()});
+ await goEp(p,'s10');await p.evaluate(()=>{const S=__game.S;__game.hub=false;S.phase='end';S.end={id:'best'};__game.render()});
  const cl=await txt(p,'.nextc.closing .lbclose');ok(cl&&cl.includes('ทำเนียบนักสืบ'),'ep10 closing line '+cl);
  await p.evaluate(()=>document.querySelector('.lbclose').scrollIntoView({block:'center'}));await shot(p,'ep10_close_'+Wd);ok(!(await noWide(p)).length,Wd+' closing fits');
  await p.click('.lbclose [data-s=lb]');await p.waitForSelector('#lbx');await idle(p);ok(await p.locator('#lbx .lbtabs').count()===1,'closing line opens the board');

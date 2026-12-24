@@ -16,7 +16,7 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e)
 const stat=d=>{try{window.dcStat&&window.dcStat('sf',d)}catch(e){}};
 const sfx=n=>{try{window.SFX&&SFX.play(n)}catch(e){}};
 const safe=(f,d)=>{try{return f()}catch(e){return d}};
-let on=false,id=null,F=null,S=null,loadErr=false,tries=0,UI={},ST0=null,SCR='',VK='',VT=0,back={y:0,h1:''},fresh_=false,endStat='';
+let on=false,id=null,F=null,S=null,loadErr=false,tries=0,UI={},ST0=null,SCR='',VK='',VT=0,back={y:0},fresh_=false,endStat='';
 
 const unlocked=()=>!!(window.SUP&&SUP.has&&safe(()=>SUP.has(),false));
 const file=i=>window.SFILES&&window.SFILES[i];
@@ -201,7 +201,7 @@ function ambient(sc,inGame){safe(()=>window.SFX&&SFX.ambient({scene:sc.id,night:
 function render(){if(!on)return;
   [...document.body.classList].forEach(c=>{if(c==='phone'||c.startsWith('skin-'))document.body.classList.remove(c)});document.body.classList.add('sf-on');
   // แผ่นด้านล่าง (#sheet) เป็นของ game.js เช่นปุ่มติดต่อทีมงานบนการ์ดปลดล็อก ไม่ลบที่นี่
-  document.querySelector('h1').textContent='แฟ้มลับ';
+  if(window.__game&&__game.head)__game.head('แฟ้มลับ');else document.querySelector('h1').textContent='แฟ้มลับ';
   let html='',chip='แฟ้มลับ',pips='',stats='',tabs=false,scr='shelf';
   if(id&&!F){scr='load';const m=meta(id);chip=loadErr?'เปิดแฟ้มไม่ได้':'กำลังเปิดแฟ้ม';
     html=`<div class="card"><span class="stampmark">${m.no}</span><h2>${m.title}</h2><p>${loadErr?'โหลดแฟ้มไม่สำเร็จ สัญญาณอาจหลุดไปชั่วครู่ เซฟของคุณยังอยู่':'กำลังเปิดแฟ้ม…'}</p></div>`+(loadErr?`<div class="btns">${btn('retry','ลองใหม่','โหลดแฟ้มอีกครั้ง','','primary')}</div>`:'')+leave()}
@@ -238,11 +238,11 @@ function load(){loadErr=false;const want=id;if(file(want))return boot();render()
   el.onerror=()=>{el.remove();if(!on||id!==want||F)return;loadErr=true;tries++;render()};document.body.appendChild(el)}
 function sync(){if(window.SUP){SUP.onChange=()=>{if(on)render()};safe(()=>SUP.sync&&SUP.sync())}}
 // ชั้นแฟ้มเปิดได้เสมอ (ไว้กรอกรหัส) ตัวแฟ้มเปิดได้เมื่อ canOpen
-function open(i){if(!on){back={y:scrollY,h1:document.querySelector('h1').textContent}}
+function open(i){if(!on)back={y:scrollY}
   on=true;F=null;S=null;id=META[i]&&canOpen(i)?i:null;VK='';SCR='';loadErr=false;sync();remember();if(id)load();else render()}
 function close(){if(!on)return;on=false;F=null;S=null;id=null;remember();
   document.body.classList.remove('sf-on');const d=$('nav').querySelector('.sfnav');if(d)d.remove();$('main').classList.remove('enter');
-  document.querySelector('h1').textContent=back.h1;safe(()=>window.SFX&&SFX.ambient({on:false}));
+  safe(()=>window.SFX&&SFX.ambient({on:false}));
   if(window.__game)__game.render();scrollTo(0,back.y)}
 function menuBtn(){if(!available())return `<button type="button" class="sfteaser" data-sf="shelf">แฟ้มลับ: เรื่องของคนในหอ เปิดหลังเล่นตอนที่ 1 จบ<small>มีรหัสแล้ว แตะตรงนี้</small></button>`;
   stat('see.menu');return `<div class="btns" style="margin-bottom:12px">${btn('shelf','แฟ้มลับหอจันทร์แรม',unlocked()?'ปลดล็อกแล้ว':PRICE)}</div>`}

@@ -47,7 +47,7 @@ const openFile=async p=>{await p.click('[data-a=menu]');await sf(p,'shelf');awai
  await sf(p,'open');await p.waitForSelector('[data-sf=begin]');
  ok((await stats(p)).includes('sf:see.end')&&(await stats(p)).includes('sf:open.f1'),'สถิติ see.end open.f1');
  await sf(p,'close');ok((await text(p)).includes('ตอนจบของคุณ'),'ออกแล้วกลับหน้าตอนจบ');ok(Math.abs(await p.evaluate(()=>scrollY)-y)<5,'กลับตำแหน่งเลื่อนเดิม');
- ok(await p.evaluate(()=>!document.querySelector('.sfnav')&&!document.body.classList.contains('sf-on')&&document.querySelector('h1').textContent===CASE.title),'คืนหัวเรื่องและแท็บ');
+ ok(await p.evaluate(()=>!document.querySelector('.sfnav')&&!document.body.classList.contains('sf-on')&&document.querySelector('h1 .tt').textContent===CASE.title),'คืนหัวเรื่องและแท็บ');
  // เมนูและชั้นแฟ้ม
  await p.click('[data-a=menu]');ok((await stats(p)).includes('sf:see.menu'),'see.menu');await shot(p,'0_menu');
  await sf(p,'shelf');const t=await text(p);ok(t.includes('49 บาท')&&t.includes('เริ่มเล่นฟรี'),'ชั้นแฟ้มบอกราคาตรง');ok(await p.evaluate(()=>SUP.syncs>0),'sync ตอนเปิดชั้น');await shot(p,'1_shelf');await layout(p,'ชั้น');

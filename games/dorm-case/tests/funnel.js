@@ -25,7 +25,7 @@ for(const [w,h] of [[360,640],[390,844],[420,780]]){const p=await mk({w,h,ua:FB}
   ok(await firstBtn(p)==='start','new: start is the first button in main');ok(await p.locator('#stats .stat').count()===0,'new: stat bar hidden before start');
   const iab=await p.evaluate(()=>{const t=document.querySelector('.iab'),s=document.querySelector('[data-a=start]');return t?t.getBoundingClientRect().top>=s.getBoundingClientRect().bottom:null});
   ok(iab===true,'in-app tip present and below the start button: '+iab);
-  ok((await p.locator('#main').innerText()).includes(await p.evaluate(()=>CASE.intro[1].slice(0,20))),'full intro still below');
+  await p.click('.hero [data-a=season]');ok((await p.locator('#main').innerText()).includes(await p.evaluate(()=>CASE.intro[1].slice(0,20)))&&(await inView(p,'[data-a=start]')).ok,'cover page: full intro and the start button in view');await p.click('#home');ok(await p.locator('#home').isHidden()&&await p.locator('.hero [data-a=start]').count()===1,'home button returns to the first page');
   if(w!==390)await shot(p,`first_new_${w}`);
   await p.click('[data-a=start]');ok(await p.evaluate(()=>__game.S.phase)!=='intro','one tap starts the game');
   ok(await p.locator('#tut .tutbox').count()===1,'tutorial offered after the first tap');await p.click('[data-a=tutskip]');
@@ -40,7 +40,7 @@ console.log('ok  (1) หน้าแรกกดเริ่มได้ใน�
 
 // ---------- 2. หน้าตอนจบ: การ์ดตอนต่อไป เล่นอีกรอบ แชร์ กาแฟ ตามลำดับ ----------
 const p=await mk({w:360,h:640});
-const endAt=(id)=>p.evaluate(id=>{const S=__game.S;S.phase='end';S.end={id};__game.render()},id);
+const endAt=(id)=>p.evaluate(id=>{const S=__game.S;__game.hub=false;S.phase='end';S.end={id};__game.render()},id);
 const order=()=>p.evaluate(()=>{const q=s=>{const e=document.querySelector('#main '+s);return e?e.getBoundingClientRect().top+scrollY:-1};
   return {verdict:q('.verdict'),next:q('.nextc'),nextBtn:q('[data-next]'),replay:q('[data-a=restart]'),share:q('[data-a=share]'),coffee:q('[data-s=donate]'),book:q('[data-a=book]')}});
 await fresh(p,'','s1');
@@ -110,7 +110,7 @@ console.log('ok  (4) ปุ่มเลี้ยงกาแฟ ในเมน�
  await q.goto('https://dorm-case.test.workers.dev/');await q.evaluate(()=>{localStorage.clear();sessionStorage.clear()});await q.reload();await q.waitForFunction(()=>window.__game&&__game.S&&window.dcStat);
  await q.click('[data-a=start]');await q.evaluate(()=>document.querySelector('[data-a=tutskip]')?.click());
  await q.evaluate(()=>{const S=__game.S;S.day=3});await q.waitForTimeout(3300);
- await q.evaluate(()=>{const S=__game.S;S.phase='end';S.end={id:'reach'};__game.render()});await q.click('#main [data-s=donate]');await q.evaluate(()=>{const a=document.querySelector('#sheet .donate a');a.addEventListener('click',e=>e.preventDefault());a.click()});/* ไม่ดาวน์โหลดจริง (ดาวน์โหลดไม่ผ่าน route) */await q.click('#sheet .sheethead [data-a=close]');
+ await q.evaluate(()=>{const S=__game.S;__game.hub=false;S.phase='end';S.end={id:'reach'};__game.render()});await q.click('#main [data-s=donate]');await q.evaluate(()=>{const a=document.querySelector('#sheet .donate a');a.addEventListener('click',e=>e.preventDefault());a.click()});/* ไม่ดาวน์โหลดจริง (ดาวน์โหลดไม่ผ่าน route) */await q.click('#sheet .sheethead [data-a=close]');
  await q.waitForTimeout(3300);await q.click('[data-next][data-id=s2]');await q.waitForTimeout(500);
  const ks=got.map(x=>x.e+':'+x.d);for(const k of ['visit:direct','first:s1','start:s1','day:s1.2','day:s1.3','end:s1.reach','don:open.end','don:save.end','next:s2'])ok(ks.includes(k),'stats.js sends '+k+' · got '+ks.join(','));
  ok(ks.filter(k=>k==='day:s1.3').length===1,'day sent once per session');ok(got.every(x=>Object.keys(x).sort().join()==='d,e,n,u'),'payload is only u,e,d,n');await c.close()}
