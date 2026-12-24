@@ -8,7 +8,7 @@ const thDay=d=>{const m=/^\d{4}-(\d\d)-(\d\d)/.exec(d);return m?(+m[2])+' '+TMO[
 const thTime=iso=>{const d=new Date(Date.parse(iso)+7*3600e3);if(isNaN(d))return '';const s=d.toISOString();return thDay(s)+' '+s.slice(11,16)};
 const N=n=>Number(n||0).toLocaleString('en-US'),PC=(a,b)=>b?Math.min(100,Math.round(a*100/b)):0;
 const DVN={ios:'iOS',android:'Android',desktop:'คอมพิวเตอร์'},APN={facebook:'แอป Facebook',line:'แอป LINE',messenger:'แอป Messenger',other:'แอปอื่น'};
-const SEAN={1:'คดีหอจันทร์แรม',2:'คดีลานจันทน์',3:'สายที่ไม่มีคนโทร',4:'น้ำลดที่บ้านเก่า'}; // ตรงกับ SERIES ใน game.js
+const SEAN={1:'คดีหอจันทร์แรม',2:'คดีลานจันทน์',3:'สายที่ไม่มีคนโทร',4:'น้ำลดที่บ้านเก่า',5:'คืนเดียวที่จันทร์แรม'}; // ตรงกับ SERIES ใน game.js
 const tile=(l,n)=>`<div>${l}<b>${N(n)}</b></div>`;
 const cover=(e,c)=>{const x=EPM[e];return x&&x.cv?`<i class="cv ${c||''}" style="background-image:url(/bg/cover${x.cv[0]}.png);background-size:200% ${x.cv[2]*100}%;background-position:${x.cv[1]%2*100}% ${Math.floor(x.cv[1]/2)/Math.max(1,x.cv[2]-1)*100}%"></i>`:`<i class="cv ${c||''}"></i>`};
 const epShort=e=>{const x=EPM[e];return x?'ซ.'+x.sea+' ตอน '+x.n+' · '+x.t:String(e)};

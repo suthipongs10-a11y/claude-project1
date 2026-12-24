@@ -7,7 +7,7 @@ const NODE=id=>N[id]||RN[id];
 // ตอน s11-s16 (หรือคดีที่มี K.uni) คือซีซั่น 2 หอนักศึกษา · ที่เหลือคือซีซั่น 1 หอจันทร์แรม
 // TX(key, vars): K.words ของคดีทับก่อน แล้วคำของซีซั่น 2 (WU) แล้วคำเดิมของซีซั่น 1 (W1) · ตัวแปรในข้อความเขียน {name} {n} {room}
 const seasonOf=c=>{if(!c)return 1;if(c.uni)return 2;const m=/^ซีซั่น (\d+)/.exec(c.season||'');return m?+m[1]:1};
-const SERIES={1:'คดีหอจันทร์แรม',2:'คดีลานจันทน์',3:'สายที่ไม่มีคนโทร',4:'น้ำลดที่บ้านเก่า'};
+const SERIES={1:'คดีหอจันทร์แรม',2:'คดีลานจันทน์',3:'สายที่ไม่มีคนโทร',4:'น้ำลดที่บ้านเก่า',5:'คืนเดียวที่จันทร์แรม'};
 const seShort=c=>c.season.replace(/^ซีซั่น \d+ · /,''),epNo=c=>(c.season.match(/(\d+)\s*$/)||[,''])[1];
 // ---------- หน้าตา: สีประจำตอน (data-ep ใช้ชุดสีใน index.html) ลักษณะของซีซั่น (data-sea) และแถบหัว ----------
 // COVER: ตอน → [แผ่นภาพปก, ลำดับในแผ่น, ฉากบนหน้าเปิดคดี, ประโยคเดียวใต้ชื่อบนหน้าแรก (ห้ามใบ้คนร้าย)] แผ่นภาพทำจาก art/covers.py (สองคอลัมน์)
@@ -19,7 +19,8 @@ const BRAND='คดีหอจันทร์แรม',COVER={
  s21:[4,0,'u_muds','หมู่บ้านใต้น้ำโผล่ขึ้นมา พร้อมรถหนึ่งคันที่มีคนนั่งอยู่'],
  s22:[4,1,'u_dlost','คืนไฟดับ พยานสามคน กับกระเป๋าหนังที่ของข้างในหายไป'],
  s23:[4,2,'u_r12','แขกที่ใช้ชื่อคนตาย กับห้องที่ไม่มีอยู่ในผัง'],
- s24:[4,3,'u_dpiern','คืนสุดท้ายก่อนหมู่บ้านจมอีกครั้ง กับช่องว่างช่องเดียวในสำนวน']},CROWS={1:5,2:3,3:2,4:2};
+ s24:[4,3,'u_dpiern','คืนสุดท้ายก่อนหมู่บ้านจมอีกครั้ง กับช่องว่างช่องเดียวในสำนวน'],
+ s25:[5,0,'u_pseat','คนสองร้อยคนนั่งอยู่กับคนตายโดยไม่มีใครรู้']},CROWS={1:5,2:3,3:2,4:2,5:3};
 const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
 const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(${XI('bg/cover'+c[0]+'.png')});background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/Math.max(1,CROWS[c[0]]-1)*100}%`:''};
 const muteBtn=()=>{const b=$('mute');b.textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';b.classList.toggle('off',!!SFX.muted)};
@@ -424,6 +425,7 @@ const MGDEF={
  film:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นส่องแทน',t:'',fx:{trust:-2}}},
  dig:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นล้างให้',t:'',fx:{trust:-2}}},
  shade:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นจัดแสงแทน',t:'',fx:{trust:-2}}},
+ type:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนที่เรียงพิมพ์เป็นเรียงให้',t:'',fx:{trust:-2}}},
  hold:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นพูดแทน',t:'',fx:{trust:-2}}},
  breath:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นฟังแทน',t:'',fx:{trust:-2}}}};
 // ราคาคำใบ้ที่ใช้ไปในมินิเกม (ถอดรหัส): รวม cfg.hfx ขั้นที่ใช้ เข้ากับผลของทางที่จบ
@@ -1133,7 +1135,7 @@ function render1(){if(EP)return renderLoad();if(window.SF&&SF.on){head('แฟ�
     const row=w=>{const p=P[w];if(p.show&&!p.show(S))return'';const st=stage(w),done=!st;let why='';
       if(done)why='เล่าหมดแล้ว';else if(p.avail&&!p.avail(S))why=p.lock(S);else if(st.until&&S.day>st.until)why=st.gone;else if(!anyOf(st.need))why='ยังไม่มีเรื่องจะถามเพิ่ม';else if(st.cond&&!st.cond(S))why=st.lock;else if(S.trust<25&&gated(w))why='ไม่ยอมคุยด้วย';
       const hw=K.hint&&K.hint.who===w?hintWhy():null;
-      return `<div class="person">${face(w,72)}<div class="info"><b>${p.name} · ${p.room}</b><span>${p.role}</span><span style="color:var(--lamp)">${why}${S.pw.threat[w]?(why?' · ':'')+'ถูกคุณขู่ ไม่ยอมคุยดีๆ':''}</span>${CK()&&!why?`<span>คุยครั้งละ ${UT(tH(w)+tired())}${p.off?' · ไม่มีสัญญาณ':''}</span>`:''}${hw!==null?`<span>${K.hint.label||TX('hintLabel')} ${hintCost().toLocaleString()} บาท · ${CK()?(({60:'ชั่วโมงละครั้ง',120:'สองชั่วโมงละครั้ง',180:'สามชั่วโมงละครั้ง'})[Math.max(60,CK().block*(CK().step||60))]||'ครึ่งวันละครั้ง')+hx(K.hint.hr||1):'วันละครั้ง'}${hw&&hw!=='-'?' · '+hw:''}</span>`:''}</div><div style="display:grid;gap:6px"><button data-a="talk" data-w="${w}" ${why||!play?'disabled':''}>${p.phone?'โทร':'คุย'}</button>${hw!==null?`<button data-a="hint" ${hw?'disabled':''}>${TX('hintBtn')}</button>`:''}${arcBeat(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="arc" data-w="${w}" ${play?'':'disabled'}>เรื่องส่วนตัว</button>`:''}${delFor(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="delq" data-w="${w}" ${play?'':'disabled'}>ถามเรื่องที่ลบ</button>`:''}</div></div>`};
+      return `<div class="person">${face(w,72)}<div class="info"><b>${p.name} · ${p.room}</b><span>${p.role}</span><span style="color:var(--lamp)">${why}${S.pw.threat[w]?(why?' · ':'')+'ถูกคุณขู่ ไม่ยอมคุยดีๆ':''}</span>${CK()&&!why?`<span>คุยครั้งละ ${UT(tH(w)+tired())}${p.off?' · ไม่มีสัญญาณ':''}</span>`:''}${hw!==null?`<span>${K.hint.label||TX('hintLabel')} ${hintCost().toLocaleString()} บาท · ${CK()?(({60:'ชั่วโมงละครั้ง',90:'ชั่วโมงครึ่งละครั้ง',120:'สองชั่วโมงละครั้ง',180:'สามชั่วโมงละครั้ง'})[Math.max(60,CK().block*(CK().step||60))]||'ครึ่งวันละครั้ง')+hx(K.hint.hr||1):'วันละครั้ง'}${hw&&hw!=='-'?' · '+hw:''}</span>`:''}</div><div style="display:grid;gap:6px"><button data-a="talk" data-w="${w}" ${why||!play?'disabled':''}>${p.phone?'โทร':'คุย'}</button>${hw!==null?`<button data-a="hint" ${hw?'disabled':''}>${TX('hintBtn')}</button>`:''}${arcBeat(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="arc" data-w="${w}" ${play?'':'disabled'}>เรื่องส่วนตัว</button>`:''}${delFor(w)&&(!p.avail||p.avail(S))?`<button class="arcb" data-a="delq" data-w="${w}" ${play?'':'disabled'}>ถามเรื่องที่ลบ</button>`:''}</div></div>`};
     const ks=Object.keys(P);
     m=lastIn('people')+(S.trust<25?`<div class="card"><h2>ไม่มีใครอยากคุยด้วย</h2><p>${TX('lowTrust')}</p></div>`:'')+
       `<h3>ผู้ต้องสงสัย</h3>`+ks.filter(w=>P[w].kind==='s').map(row).join('')+`<h3>พยาน</h3>`+ks.filter(w=>P[w].kind==='w').map(row).join('')}
@@ -1241,7 +1243,7 @@ const seaHead=(id,i,L)=>{const n=seasonOf(CASES[id]);return grouped()&&(!i||seas
 // เปิดเกมมาแล้วเจอหน้านี้ก่อน (และจากปุ่ม "ทุกตอน" บนแถบหัว): คดีที่ค้างหรือคดีถัดไปหนึ่งใบบนสุด แล้วแยกแท็บซีซั่น ในแท็บเป็นชั้นโปสเตอร์ของแต่ละตอน เครื่องมืออยู่ล่างสุด
 let seaTab=0;// 0 = ตามตอนที่เปิดอยู่
 const hubSea=()=>grouped()?seaTab||(K?seasonOf(K):1):1;
-const SEAD={1:['หอพักเก่าในซอย','เรื่องเดินต่อกันทุกตอน แนะนำให้เล่นเรียงจากตอนที่ 1'],2:['หอพักในมหาวิทยาลัย','คดีใหม่ เริ่มได้เลยโดยไม่ต้องเล่นซีซั่น 1 · แนะนำให้เล่นเรียงตอน'],3:['ห้องรับสายกะดึก','เรื่องใหม่ คนใหม่ เริ่มได้เลยโดยไม่ต้องเล่นเรื่องก่อนหน้า'],4:['โรงแรมริมอ่างเก็บน้ำ','หมู่บ้านที่จมมายี่สิบปี เริ่มได้เลยโดยไม่ต้องเล่นเรื่องก่อนหน้า']};
+const SEAD={1:['หอพักเก่าในซอย','เรื่องเดินต่อกันทุกตอน แนะนำให้เล่นเรียงจากตอนที่ 1'],2:['หอพักในมหาวิทยาลัย','คดีใหม่ เริ่มได้เลยโดยไม่ต้องเล่นซีซั่น 1 · แนะนำให้เล่นเรียงตอน'],3:['ห้องรับสายกะดึก','เรื่องใหม่ คนใหม่ เริ่มได้เลยโดยไม่ต้องเล่นเรื่องก่อนหน้า'],5:['ซอยจันทร์แรม','กลับมาที่ซอยเดิม เริ่มได้เลยโดยไม่ต้องเล่นเรื่องก่อนหน้า แต่ถ้าเคยเล่นจะเจอคนที่รู้จัก'],4:['โรงแรมริมอ่างเก็บน้ำ','หมู่บ้านที่จมมายี่สิบปี เริ่มได้เลยโดยไม่ต้องเล่นเรื่องก่อนหน้า']};
 // สถานะของตอนจากที่เก็บ (ตอนที่เปิดอยู่ใช้สถานะในหน่วยความจำ)
 function epSt(id){const c=CASES[id],s=K&&id===K.id?S:LS.get(c.save,null),f=endsOf(c.save),mid=!!(s&&s.v===2&&s.phase&&!['intro','end'].includes(s.phase));
   return {mid,day:s&&s.day||1,hr:s&&typeof s.hr==='number'?s.hr:0,f:f.length,n:Object.keys(c.ENDS).length,good:f.some(x=>c.good.includes(x))}}

@@ -41,7 +41,10 @@ def sheet(L, size, out, smooth, colors):
 
 S4 = [('s21', 'u_muds', (.06, .06, .96, .98), .30), ('s22', 'u_dlost', (.10, .16, .92, .98), .30), ('s23', 'u_r12', (.12, .10, .92, .98), .30), ('s24', 'u_dpiern', (.08, .10, .92, .98), .30)]
 
+S5 = [('s25', 'u_pseat', (.06, .08, .94, .98), .30)]
+
 sheet(S1, (320, 192), 'cover1.png', False, 56)
 sheet(S2, (400, 240), 'cover2.png', True, 64)
 sheet(S3, (400, 240), 'cover3.png', True, 64)
 sheet(S4, (400, 240), 'cover4.png', True, 64)
+if os.path.exists(os.path.join(R, 'bg', S5[0][1] + '.png')): sheet(S5 + [S5[-1]] * (6 - len(S5)), (400, 240), 'cover5.png', True, 64)

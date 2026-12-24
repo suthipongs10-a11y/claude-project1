@@ -6,7 +6,7 @@
 <title>คดีหอจันทร์แรม</title>
 <meta name="claude:search" content="เกมสืบสวนผสมบริหารหอพักภาษาไทย เล่นจบใน 20 ถึง 30 นาที ผู้เล่นเป็นผู้ดูแลหอคนใหม่ มีเวลา 7 วัน วันละ 3 ช่วง เพื่อคุยกับผู้เช่า ตรวจสถานที่ ดูแลหอ แล้วชี้ตัวคนที่เอาเงินค่าเช่าไปจากตู้เซฟ ภาพพิกเซลอาร์ตโทนกลางคืน มีหลายตอนจบ Thai detective dorm management text sim.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Mitr:wght@500&family=Chakra+Petch:wght@600&family=Pridi:wght@500&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Thai+Looped:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Mitr:wght@500&family=Chakra+Petch:wght@600&family=Pridi:wght@500&family=Trirong:wght@600&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Thai+Looped:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{
   /* layout: one phone-width column; pixel scene on top, case-file paper cards below, tab bar pinned at bottom */
@@ -43,8 +43,9 @@
 [data-ep=s22]{--night:#171426;--deep:#0e0c1a;--panel:#27243c;--sheet:#1e1b2f;--line:#474363;--dim:#b2afcb;--lamp:#f5d15c;--onlamp:#1b1605;--onlamp2:#413717;--paper:#eee6d0;--ink:#2b2a35;--sub:#564f3d;--stamp:#ac2f3b}
 [data-ep=s23]{--night:#101a15;--deep:#09100d;--panel:#1d2b25;--sheet:#15211c;--line:#3a4d44;--dim:#a8b7af;--lamp:#fd9ead;--onlamp:#221013;--onlamp2:#4e2d32;--paper:#f7e1d9;--ink:#222f29;--sub:#5f4b43;--stamp:#ab2e47}
 [data-ep=s24]{--night:#0e1824;--deep:#070f18;--panel:#1b2839;--sheet:#131f2d;--line:#374960;--dim:#a5b4c8;--lamp:#73dee9;--onlamp:#031a1c;--onlamp2:#103f44;--paper:#eee5d5;--ink:#252c35;--sub:#574f3d;--stamp:#ac3225}
-/* ซีซั่น 2: มุมมน ตัวพิมพ์หัวข้อสมัยใหม่ · ซีซั่น 3: ขอบคมแบบจอแผงรับสาย · ซีซั่น 4: ตัวมีเชิงแบบหนังสือเก่า */
-[data-sea="2"]{--rad:12px;--display:"Mitr","IBM Plex Sans Thai Looped",sans-serif}[data-sea="3"]{--rad:3px;--display:"Chakra Petch","IBM Plex Sans Thai Looped",sans-serif}[data-sea="4"]{--rad:8px;--display:"Pridi","IBM Plex Sans Thai Looped",serif}[data-sea="1"]{--rad:5px;--display:"Chonburi","IBM Plex Sans Thai Looped",sans-serif}
+[data-ep=s25],[data-ep=h5]{--night:#270f10;--deep:#1a0809;--panel:#3d1d1e;--sheet:#301516;--line:#65393b;--dim:#cea8a8;--lamp:#fecc63;--onlamp:#1c1506;--onlamp2:#443617;--paper:#f3e4cc;--ink:#352728;--sub:#594e3d;--stamp:#ac3031}
+/* ซีซั่น 2: มุมมน ตัวพิมพ์หัวข้อสมัยใหม่ · ซีซั่น 3: ขอบคมแบบจอแผงรับสาย · ซีซั่น 4: ตัวมีเชิงแบบหนังสือเก่า · ซีซั่น 5: ตัวเรียงพิมพ์ */
+[data-sea="2"]{--rad:12px;--display:"Mitr","IBM Plex Sans Thai Looped",sans-serif}[data-sea="3"]{--rad:3px;--display:"Chakra Petch","IBM Plex Sans Thai Looped",sans-serif}[data-sea="4"]{--rad:8px;--display:"Pridi","IBM Plex Sans Thai Looped",serif}[data-sea="5"]{--rad:2px;--display:"Trirong","IBM Plex Sans Thai Looped",serif}[data-sea="1"]{--rad:5px;--display:"Chonburi","IBM Plex Sans Thai Looped",sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:16px;line-height:1.6}
@@ -499,7 +500,7 @@ nav button[data-tab] #nbadge{position:absolute;top:4px;left:calc(50% + 10px)}nav
 .seat{display:grid;gap:0;text-align:left;padding:10px 12px;min-height:76px;background:transparent;color:var(--dim);border:1px solid var(--line);align-content:center;min-width:0}
 .seat span{font-size:12.5px;font-weight:600}.seat b{font-size:16.5px;font-weight:400;line-height:1.35;color:var(--paper)}.seat small{font-size:12.5px}
 .seat[aria-selected=true]{background:var(--lamp);border-color:var(--lamp);color:var(--onlamp2)}.seat[aria-selected=true] b{color:var(--onlamp)}
-.seat[data-ep=h1] b{font-family:"Chonburi","IBM Plex Sans Thai Looped",sans-serif}.seat[data-ep=h2] b{font-family:"Mitr","IBM Plex Sans Thai Looped",sans-serif}.seat[data-ep=h3] b{font-family:"Chakra Petch","IBM Plex Sans Thai Looped",sans-serif;font-weight:600}.seat[data-ep=h4] b{font-family:"Pridi","IBM Plex Sans Thai Looped",serif;font-weight:500}
+.seat[data-ep=h1] b{font-family:"Chonburi","IBM Plex Sans Thai Looped",sans-serif}.seat[data-ep=h2] b{font-family:"Mitr","IBM Plex Sans Thai Looped",sans-serif}.seat[data-ep=h3] b{font-family:"Chakra Petch","IBM Plex Sans Thai Looped",sans-serif;font-weight:600}.seat[data-ep=h4] b{font-family:"Pridi","IBM Plex Sans Thai Looped",serif;font-weight:500}.seat[data-ep=h5] b{font-family:"Trirong","IBM Plex Sans Thai Looped",serif;font-weight:600}
 .seas.n3{grid-template-columns:1fr 1fr 1fr;gap:6px}.n3 .seat{padding:9px 8px;align-content:start}.n3 .seat b{font-size:14.5px}.n3 .seat small{font-size:12px;line-height:1.4}.seas.n5{grid-template-columns:repeat(6,1fr);gap:6px}.n5 .seat{grid-column:span 2;padding:9px 8px;align-content:start}.n5 .seat:nth-child(n+4){grid-column:span 3}.n5 .seat b{font-size:14.5px}.n5 .seat small{font-size:12px;line-height:1.4}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
 .pane[hidden]{display:none}
