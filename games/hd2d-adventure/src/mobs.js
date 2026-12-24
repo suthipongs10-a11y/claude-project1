@@ -40,7 +40,7 @@ export class Mob {
     if (this.chill > 0 && R() < dt * 10) this.arena.vfx.motes(this.x, this.y + this.tall, this.z, this.size, AURA.frost, 1, -0.8);
     const slow = this.chill > 0 ? 0.45 : 1; let T0 = this.target; if (!T0 || !T0.P.hearts || Math.hypot(T0.P.x - this.x, T0.P.z - this.z) > 17) T0 = this.target = null; if (!T0) { let b = this.heavy ? 26 : 8.5; for (const f of this.arena.fighters) { const d = Math.hypot(f.P.x - this.x, f.P.z - this.z) + Math.abs(f.P.y - this.y) * 1.2; if (d < b && f.P.hearts) { b = d; this.target = f; } } }
     this.physics(dt); if (!this.alive) return; const fr = this[this.kind](dt, slow); const u = S.u, sq = this.scale;
-    u.uSquash.value.set(sq / Math.sqrt(this.kick) * (1 - this.birth * 0.5), sq * this.kick * (1 - this.birth)); u.uFlash.value.set(1.5, 1.35, 1.3, this.flash > 0 ? clamp(this.flash * 7, 0, this.heavy ? 0.22 : 0.5) : 0); if (this.chill > 0 && this.flash <= 0) u.uFlash.value.set(0.10, 0.42, 0.95, 0.30); S.pos.set(this.x, this.y, this.z); S.show(fr, this.h, this.arena.cam.yaw); }
+    u.uSquash.value.set(sq / Math.sqrt(this.kick) * (1 - this.birth * 0.5), sq * this.kick * (1 - this.birth)); u.uFlash.value.set(1.5, 1.35, 1.3, this.flash > 0 ? clamp(this.flash * 7, 0, this.heavy ? 0.4 : 0.7) : 0); if (this.chill > 0 && this.flash <= 0) u.uFlash.value.set(0.6, 3.0, 7.0, 0.28); S.pos.set(this.x, this.y, this.z); S.show(fr, this.h, this.arena.cam.yaw); }
   toTarget() { const P = this.target?.P; if (!P) return null; const dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz) || 1; return { dx: dx / d, dz: dz / d, d, dy: P.y - this.y, P }; }
 
   slime(dt, slow) {

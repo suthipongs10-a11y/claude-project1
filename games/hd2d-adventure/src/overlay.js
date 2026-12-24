@@ -5,8 +5,9 @@ const v = new THREE.Vector3();
 export class Overlay {
   constructor(c) { this.c = c; this.g = c.getContext('2d'); this.list = []; this.dirty = false; }
   resize(w, h) { const d = this.d = Math.min(devicePixelRatio || 1, 1.75); this.c.width = Math.round(w * d); this.c.height = Math.round(h * d); this.w = w; this.h = h; this.u = clamp(Math.min(w, h) / 620, 0.72, 1.25); }
-  num(x, y, z, n, css, s = 1) { this.add({ x, y, z, s: String(n), css, k: s, life: 0.75, big: 25, dx: (Math.random() - 0.5) * 92, up: 34 + Math.random() * 46 }); }
-  text(x, y, z, s, css, k = 1) { for (const q of this.list) if (q.call && q.t < 0.5 && Math.hypot(q.x - x, q.z - z) < 3) y += 0.55; this.add({ x, y, z, s, css, k, life: 1.25, big: 21, dx: 0, up: 26, call: true }); }
+  /** quick hits on one foe add up in a single number instead of stacking over it */
+  num(x, y, z, n, css, s = 1, who) { const q = who && this.list.find(o => o.who === who && o.t < 0.32); if (q) { q.n += n; q.s = String(q.n); q.t = 0.03; q.k = Math.max(q.k, s); if (s > 1.2) q.css = css; return; } this.add({ who, n, x, y, z, s: String(n), css, k: s, life: 0.7, big: 19, dx: (Math.random() - 0.5) * 92, up: 40 + Math.random() * 40 }); }
+  text(x, y, z, s, css, k = 1) { for (const q of this.list) if (q.call && q.t < 0.5 && Math.hypot(q.x - x, q.z - z) < 3) y += 0.55; this.add({ x, y, z, s, css, k, life: 1.15, big: 18, dx: 0, up: 26, call: true }); }
   add(o) { if (this.list.length > 46) this.list.shift(); o.t = 0; this.list.push(o); }
   at(cam, x, y, z) { v.set(x, y, z).project(cam); return v.z > 1 ? null : [(v.x * 0.5 + 0.5) * this.w, (0.5 - v.y * 0.5) * this.h]; }
   bar(g, x, y, w, k, css, mark) { const h = 5 * this.u; g.fillStyle = 'rgba(8,12,10,.72)'; g.fillRect(x - w / 2 - 1.5, y - 1.5, w + 3, h + 3); g.fillStyle = css; g.fillRect(x - w / 2, y, w * clamp(k), h); if (mark) { g.fillStyle = mark.au.css; g.beginPath(); g.arc(x - w / 2 - 8, y + h / 2, 4 * this.u, 0, 7); g.fill(); } }
