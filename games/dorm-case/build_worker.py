@@ -34,17 +34,26 @@ for root, dirs, names in os.walk(src):
             files[rel] = [TYPES[ext], base64.b64encode(open(path, 'rb').read()).decode()]
 
 # ชื่อตอนและชื่อตอนจบภาษาไทยสำหรับหน้าสถิติ อ่านจากสารบัญ episodes.js (สร้างจากไฟล์ตอนด้วย tests/manifest.js)
-EPN, ENDN = {}, {}
+# EPM: ซีซั่น ลำดับ ชื่อ ตอนจบดีที่สุด ตอนจบดี และภาพปก [แผ่น, ลำดับ, แถวในแผ่น] (จาก COVER กับ CROWS ใน game.js)
+EPN, ENDN, EPM = {}, {}, {}
+gs = open(os.path.join(src, 'game.js'), encoding='utf-8').read()
+CV = {k: [int(a), int(b)] for k, a, b in re.findall(r"\b(s\d+):\[(\d),(\d+),'", gs[gs.index('COVER={'):gs.index('CROWS={')])}
+CR = {int(a): int(b) for a, b in re.findall(r'(\d):(\d+)', re.search(r'CROWS=\{(.*?)\}', gs).group(1))}
 m = re.search(r'window\.EPMAN=(\{.*?\});\n', open(os.path.join(src, 'episodes.js'), encoding='utf-8').read())
 if m:
     for k, e in json.loads(m.group(1)).items():
         EPN[k] = e.get('season', k) + ' · ' + e.get('title', '')
         ENDN[k] = {x: v[0] for x, v in (e.get('ENDS') or {}).items()}
+        sea = re.search(r'ซีซั่น (\d+)', e.get('season', '')); no = re.search(r'ตอนที่ (\d+)', e.get('season', ''))
+        EPM[k] = {'sea': int(sea.group(1)) if sea else 1, 'n': int(no.group(1)) if no else 0, 't': e.get('title', ''), 'good': e.get('good') or []}
+        if k in CV: EPM[k]['cv'] = CV[k] + [CR[CV[k][0]]]
 # ทำเนียบนักสืบ: ตารางแต้มต่อตอนจบจาก episodes.js (tests/manifest.js สร้าง) และชื่อตำแหน่งจาก leaderboard.js ที่เดียวกับที่เกมใช้
 LBP, LBT = {}, []
 m2 = re.search(r'window\.LBPTS=(\{.*?\});\n', open(os.path.join(src, 'episodes.js'), encoding='utf-8').read())
 if m2:
     LBP = json.loads(m2.group(1))
+    for k, t in LBP.items():
+        if k in EPM: EPM[k]['best'] = next((x for x in t if t[x] == 50), '')
 m3 = re.search(r'var TITLES=(\[.*?\]);', open(os.path.join(src, 'leaderboard.js'), encoding='utf-8').read())
 if m3:
     LBT = json.loads(m3.group(1))
@@ -54,8 +63,9 @@ if not LBP or not LBT:
 missing = [f for f in ('files.js', 'sf1.js', 'support.js', 'store.js', 'account.js') if '/' + f not in files]
 if missing:
     sys.exit('build_worker.py: missing game file(s): ' + ', '.join(missing))
+PAGE = open(os.path.join(src, 'stats_page.mjs'), encoding='utf-8').read()  # หน้าสถิติ
 LBMETA = 'const LBP=' + json.dumps(LBP, ensure_ascii=False) + ',LBT=' + json.dumps(LBT, ensure_ascii=False) + ';'
-META = 'const EPN=' + json.dumps(EPN, ensure_ascii=False) + ',ENDN=' + json.dumps(ENDN, ensure_ascii=False) + ';'
+META = 'const EPM=' + json.dumps(EPM, ensure_ascii=False) + ',EPN=' + json.dumps(EPN, ensure_ascii=False) + ',ENDN=' + json.dumps(ENDN, ensure_ascii=False) + ';'
 
 WORKER = r"""
 const DAY=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10); // วันตามเวลาไทย
@@ -298,102 +308,11 @@ export class Stats{constructor(state){this.st=state.storage;this.lbc=null}
       if(ev==='sf'&&await this.once('sf|'+d+'|'+uid))await this.inc('c|all|sf|'+d);
       return new Response('ok')}
     const o={};for(const [k,v] of await this.st.list({prefix:'c|'}))o[k.slice(2)]=v;
-    return J({c:o,since:(await this.st.get('m|since'))||'',fb:await this.fbAll(u.searchParams.get('fb')||''),lb:await this.lbAdmin(),sup:await this.supAdmin()})}}
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// ส่วน "ข้อความจากผู้เล่น": ทุกช่องที่ผู้เล่นพิมพ์หรือส่งมาผ่าน esc() · ตัวกรองเป็นลิงก์ ลบและอ่านแล้วเป็นฟอร์ม POST ไม่ต้องใช้ JS
-const nm=(o,k)=>o&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:k;
-const thTime=iso=>{const d=new Date(Date.parse(iso)+7*3600e3);return isNaN(d)?'':d.toISOString().slice(0,16).replace('T',' ')};
-const DVN={ios:'iOS',android:'Android',desktop:'คอมพิวเตอร์'},APN={facebook:'แอป Facebook',line:'แอป LINE',messenger:'แอป Messenger',other:'แอปอื่น'};
-function fbSec(F,key,f){F=F||{n:0,unread:0,devs:0,topics:{},rate:{},shown:0,list:[]};const q=x=>'/stats?k='+encodeURIComponent(key)+(x?'&amp;fb='+encodeURIComponent(x):'')+'#fb';
-  const tab=(x,l,n)=>`<a class="fbf${f===x?' on':''}" href="${q(x)}">${esc(l)} <b>${n||0}</b></a>`;
-  const rrow=(l,a)=>{const n=a[1]+a[2]+a[3]+a[4],av=n?(a[1]+2*a[2]+3*a[3]+4*a[4])/n:0;return `<tr><td>${esc(l)}</td>${[1,2,3,4].map(i=>`<td>${a[i]}${n?' <small>'+Math.round(a[i]*100/n)+'%</small>':''}</td>`).join('')}<td>${n}</td><td>${n?av.toFixed(2):'-'}</td></tr>`};
-  const reps=Object.keys(F.rate).filter(e=>e!=='all').sort();
-  const form=(path,m,lbl,extra)=>`<form method=post action="${path}"${extra||''}><input type=hidden name=k value="${esc(key)}"><input type=hidden name=id value="${esc(m.id)}"><input type=hidden name=f value="${esc(f)}">${path.endsWith('read')?`<input type=hidden name=v value="${m.rd?0:1}">`:''}<button>${lbl}</button></form>`;
-  const where=m=>{const en=nm(ENDN,m.ep);return [m.ep?esc(nm(EPN,m.ep)):'ไม่ทราบตอน',!m.go?'ยังไม่เริ่ม':m.hr?'ชั่วโมงที่ '+m.hr:m.dy?'วันที่ '+m.dy:'',m.dn?'จบแล้ว: '+esc(nm(en,m.e)):'',
-    (m.en||[]).length?'ตอนจบที่เคยได้ '+m.en.length+' แบบ ('+m.en.map(x=>esc(nm(en,x))).join(', ')+')':m.dn?'':'ยังไม่เคยจบตอนนี้'].filter(Boolean).join(' · ')};
-  const card=m=>`<div class="fbm${m.rd?'':' new'}"><div class=fbh><b>${esc(nm(FBL,m.t))}</b>${m.r?`<span class="fbr r${m.r}">${FBR[m.r]}</span>`:''}${m.rd?'':'<span class=fbn>ยังไม่อ่าน</span>'}<time>${thTime(m.ts)}</time></div>
-    <p class=fbw>${where(m)}</p>${m.x?`<p class=fbx>${esc(m.x)}</p>`:`<p class=fbc>ผู้เล่นกดให้คะแนนอย่างเดียว ไม่ได้พิมพ์ข้อความ ข้อมูลทั้งหมดอยู่บนการ์ดนี้แล้ว</p>`}${m.c?`<p class=fbc>ติดต่อกลับ: <b>${esc(m.c)}</b></p>`:''}
-    <div class=fbft><span>${esc(m.dv?nm(DVN,m.dv):'-')}${m.ap?' · '+esc(nm(APN,m.ap)):''}${m.sw?' · จอ '+m.sw+'px':''} · เครื่อง ${esc(String(m.u||'').slice(0,8))}</span>${form('/stats/fb-read',m,m.rd?'ทำเป็นยังไม่อ่าน':'อ่านแล้ว')}${form('/stats/fb-del',m,'ลบ',` onsubmit="return confirm('ลบข้อความนี้?')"`)}</div></div>`;
-  const TX=m=>!!(m.x||m.c),tx=F.list.filter(TX),ro=F.list.filter(m=>!TX(m));
-  const mini=m=>`<div class=fbmini><div><span class="fbr r${m.r}">${FBR[m.r]||'-'}</span> <time>${thTime(m.ts)}</time></div><p class=fbw>${where(m)} · ${esc(m.dv?nm(DVN,m.dv):'-')}${m.ap?' · '+esc(nm(APN,m.ap)):''}</p>${form('/stats/fb-del',m,'ลบ',` onsubmit="return confirm('ลบรายการนี้?')"`)}</div>`;
-  return `<h2 id=fb>ข้อความจากผู้เล่น</h2><p>ข้อความที่พิมพ์มา ${F.typed||0} · ยังไม่อ่าน ${F.unread} · กดคะแนนอย่างเดียว ${F.n-(F.typed||0)} · จาก ${F.devs} เครื่อง</p>
-<div class=fbfs>${tab('','ทั้งหมด',F.n)}${tab('unread','ยังไม่อ่าน',F.unread)}${FBT.map(t=>tab(t,FBL[t],F.topics[t])).join('')}</div>
-<h3 style="margin-top:12px">ชอบแค่ไหน (เครื่องละหนึ่งเสียงต่อตอน ใช้ครั้งล่าสุด)</h3><div class=w><table><tr><th>ตอน</th>${FBR.slice(1).map(x=>`<th>${x}</th>`).join('')}<th>เครื่อง</th><th>เฉลี่ย 1-4</th></tr>${rrow('ทุกตอน',F.rate.all||[0,0,0,0,0])}${reps.map(e=>rrow(nm(EPN,e),F.rate[e])).join('')}</table></div>
-<h3 style="margin-top:12px">${f?esc(f==='unread'?'ยังไม่อ่าน':FBL[f]||f)+' · ':''}ข้อความที่ผู้เล่นพิมพ์มา ${tx.length} (ยังไม่อ่านขึ้นก่อน)</h3>${tx.map(card).join('')||'<p>ยังไม่มีข้อความที่พิมพ์มา</p>'}
-${ro.length?`<details class=fbro><summary>กดคะแนนอย่างเดียว ไม่ได้พิมพ์ ${ro.length} รายการ · แตะเพื่อเปิดดู</summary>${ro.map(mini).join('')}</details>`:''}${F.shown>200?`<p><small>แสดง 200 จาก ${F.shown} รายการ</small></p>`:''}`}
-// ส่วน "ทำเนียบนักสืบ": ชื่อทุกชื่อผ่าน esc() · ซ่อน/แสดง และลบ เป็นฟอร์ม POST ใช้รหัสเดียวกัน (ลบแล้วกู้ไม่ได้ ผู้เล่นลงชื่อใหม่ได้ ถ้าไม่อยากให้กลับมาใช้ซ่อน)
-function lbSec(L,key,tot){L=L||{n:0,hidden:0,list:[]};const n=k=>tot['lb|'+k]||0;
-  const form=(path,x,lbl,extra)=>`<form method=post action="${path}"${extra||''}><input type=hidden name=k value="${esc(key)}"><input type=hidden name=id value="${esc(x.u)}">${path.endsWith('hide')?`<input type=hidden name=v value="${x.h?0:1}">`:''}<button>${lbl}</button></form>`;
-  const tm=ms=>{const d=new Date(+ms||0);return isNaN(d)?'':thTime(d.toISOString())};
-  const row=x=>`<div class="lbo${x.h?' hid':''}"><div class=lboh><b>${x.h?'ซ่อน':x.r+'.'} ${esc(x.n)}</b>${x.f?'<span class=fbn>คนแรกที่ได้ตอนจบดีที่สุด</span>':''}<time>${tm(x.c)}</time></div>
-    <div class=fbft><span>${x.s} แต้ม · ${esc(lbTitle(x.s))} · ตอนจบ ${x.k} แบบ · ดีที่สุด ${x.b} ตอน · #${esc(x.g||'')} · เครื่อง ${esc(String(x.u||'').slice(0,8))}</span>${form('/stats/lb-hide',x,x.h?'แสดง':'ซ่อน')}${form('/stats/lb-del',x,'ลบ',` onsubmit="return confirm('ลบชื่อนี้ออกจากทำเนียบ? ผู้เล่นลงชื่อใหม่ได้ ถ้าไม่อยากให้กลับมาให้ใช้ซ่อน')"`)}</div></div>`;
-  return `<h2 id=lb>ทำเนียบนักสืบ</h2><p>ลงชื่อแล้ว ${L.n} เครื่อง · ซ่อนอยู่ ${L.hidden} · เปิดดูทำเนียบ ${n('view')} · ลงชื่อ ${n('sign')} · เปลี่ยนชื่อ ${n('rename')} · ตอนจบเกินเพดานที่ถูกตัด ${n('capped')} ครั้ง</p>
-${L.list.map(row).join('')||'<p>ยังไม่มีใครลงชื่อ</p>'}
-<p>แสดง 50 อันดับแรก (รวมชื่อที่ซ่อน) คนแรกที่ได้ตอนจบดีที่สุดของแต่ละตอน และทุกชื่อที่ซ่อนอยู่ · ลงชื่อเมื่อ = เวลาที่ลงชื่อครั้งแรก · ซ่อน = ไม่ขึ้นในทำเนียบทุกหน้า ผู้เล่นยังเห็นแต้มตัวเองพร้อมบอกว่าถูกซ่อน · ลบ = ลบรายการทิ้ง</p>`}
-// ส่วน "ผู้สนับสนุน": รอตรวจก่อน ทุกช่องผ่าน esc() · ปุ่มเป็นฟอร์ม POST ใช้รหัสเดียวกับส่วนอื่น · กรวยแฟ้มลับนับเป็นเครื่อง
-const SFEND={best:'เวรที่ไม่มีใครเซ็นแทนใคร',quiet:'ย้ายตึกเงียบ ๆ',hand:'คนที่ถือปากกา',goat:'ชื่อที่ผิดคน',cover:'สมุดที่ยอดตรง',late:'หกโมงเช้า'};
-function supSec(P,key,all){P=P||{n:{new:0,ok:0,no:0},wait:[],done:[],more:0};
-  const form=(x,v,l,ask)=>`<form method=post action="/stats/sup-set"${ask?` onsubmit="return confirm('${ask}')"`:''}><input type=hidden name=k value="${esc(key)}"><input type=hidden name=id value="${esc(x.c)}"><input type=hidden name=v value="${v}"><button class="sup-${v}">${l}</button></form>`;
-  const card=x=>`<div class="fbm${x.st==='new'?' new':''}"><div class=fbh><b>${x.st==='new'?'รอตรวจ':x.st==='ok'?'ยืนยันแล้ว':'ไม่พบยอด'}</b><span class=supc>${esc(x.c)}</span><time>ได้รับ ${thTime(x.at)}</time></div>
-    <p class=supl>ผู้เล่นแจ้งว่าโอนเวลา <b>${esc(x.tm)}</b> · เลขท้าย <b>${esc(x.ref)}</b></p>${x.note?`<p class=fbx>${esc(x.note)}</p>`:''}
-    <p class=fbc>ใช้อยู่ ${(x.devs||[]).length}/${SUPDEV} เครื่อง · เครื่อง ${esc(String(x.u||'').slice(0,8))}${x.at!==x.ts?' · ส่งครั้งแรก '+thTime(x.ts):''}${x.nn?' · เคยกดไม่พบยอด '+x.nn+' ครั้ง':''}${x.dt?' · ตัดสินเมื่อ '+thTime(x.dt):''}</p>
-    <div class=fbft>${x.st==='new'?form(x,'ok','ยืนยัน')+form(x,'no','ไม่พบยอด','ไม่พบยอดนี้? แฟ้มของผู้เล่นคนนี้จะถูกล็อก กดย้อนกลับได้'):form(x,'new','ย้อนกลับ (เป็นรอตรวจ)')}</div></div>`;
-  const sf=d=>all['sf|'+d]||0,base=sf('open.f1'),pc=v=>base?' <small>'+Math.round(v*100/base)+'%</small>':'';
-  const ends=Object.keys(all).filter(k=>k.startsWith('sf|end.f1.')).map(k=>k.slice(10)).sort();
-  const rows=[['see.end','เห็นการ์ดบนหน้าตอนจบ',0],['see.menu','เห็นปุ่มในเมนู',0],['open.f1','เปิดแฟ้มลับที่ 1',1],['gate.f1','อ่านถึงจุดล็อก',1],['buy.open','เปิดคิวอาร์สนับสนุน',1],['buy.sent','กดโอนแล้ว',1],['buy.code','เปิดด้วยรหัส',1]]
-    .concat(ends.map(e=>['end.f1.'+e,'จบ: '+nm(SFEND,e),1]));
-  return `<h2 id=sup>ผู้สนับสนุน</h2><div class=k><div>รอตรวจ<b>${P.n.new}</b></div><div>ยืนยันแล้ว<b>${P.n.ok}</b></div><div>ไม่พบยอด<b>${P.n.no}</b></div><div>ยอดที่ยืนยัน (บาท)<b>${P.n.ok*PRICE}</b></div></div>
-<p>เปิดแอปธนาคาร หารายการ ${PRICE} บาทที่เวลาและเลขท้ายตรงกัน แล้วกดยืนยันหรือไม่พบยอด ผู้เล่นได้อ่านไปแล้วตั้งแต่กดโอนแล้ว</p>
-${P.wait.map(card).join('')||'<p>ไม่มีรายการรอตรวจ</p>'}
-${P.done.length?`<details class=fbro${P.done.length<=10?' open':''}><summary>ตัดสินแล้ว ${P.done.length} รายการ</summary>${P.done.map(card).join('')}</details>`:''}${P.more?`<p><small>ยังมีอีก ${P.more} รายการที่ไม่ได้แสดง</small></p>`:''}
-<h3 style="margin-top:14px">กรวยแฟ้มลับ (นับเป็นเครื่อง)</h3><div class=w><table class=supf><tr><th>ขั้น</th><th>เครื่อง</th></tr>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td>${sf(r[0])}${r[2]?pc(sf(r[0])):''}</td></tr>`).join('')}</table></div>
-<p>เปอร์เซ็นต์เทียบกับเครื่องที่เปิดแฟ้มลับที่ 1 · ยอดบาทนับเฉพาะรายการที่กดยืนยัน</p>`}
-function page(data,key,fbf){const o=data.c||data,since=data.since||'',days={},all={};
-  for(const k in o){const [day,ev,d]=k.split('|');if(day==='all'){all[ev+'|'+d]=o[k];continue}(days[day]=days[day]||{})[ev+'|'+d]=o[k]}
-  const sum=(r,p)=>Object.keys(r).filter(k=>k.startsWith(p)).reduce((a,k)=>a+r[k],0),
-    list=(r,p,f)=>Object.keys(r).filter(k=>k.startsWith(p)).sort((a,b)=>r[b]-r[a]).map(k=>esc(f?f(k.slice(p.length)):k.slice(p.length))+' '+r[k]).join(' · ')||'-';
-  const ds=Object.keys(days).sort().reverse(),tot={};ds.forEach(d=>{for(const k in days[d])tot[k]=(tot[k]||0)+days[d][k]});
-  const epn=x=>EPN[x]||x,pc=(a,b)=>b?' ('+Math.round(a*100/b)+'%)':'';
-  const eps=[...new Set([...Object.keys(EPN),...Object.keys(all).filter(k=>/^(played|fin)\|/.test(k)).map(k=>k.split('|')[1])])]
-    .filter(e=>all['played|'+e]||sum(tot,'end|'+e+'.')||sum(all,'reach|'+e+'.'));
-  const epCard=e=>{const st=all['played|'+e]||0,cps=Object.keys(all).filter(k=>k.startsWith('reach|'+e+'.')).map(k=>k.slice(7+e.length))
-      .sort((a,b)=>parseInt(a.replace('h',''))-parseInt(b.replace('h',''))),fin=all['fin|'+e]||0,runs=sum(tot,'end|'+e+'.'),nx=tot['next|'+e]||0;
-    const chip=(l,n)=>`<span class=f><small>${l}</small><b>${n}</b><small>${pc(n,st).trim()||'&nbsp;'}</small></span>`;
-    return `<div class=ep><h3>${esc(epn(e))}</h3><div class=fun>${chip('เริ่ม',st)}${cps.map(c=>chip(c[0]==='h'?'ชม. '+c.slice(1):'วัน '+c,all['reach|'+e+'.'+c])).join('')}${chip('จบ',fin)}</div>
-      <p>จบทั้งหมด ${runs} ครั้ง: ${list(tot,'end|'+e+'.',x=>(ENDN[e]||{})[x]||x)}</p>${nx?`<p>มาจากปุ่มตอนต่อไปบนหน้าตอนจบ ${nx} ครั้ง</p>`:''}</div>`};
-  const row=(d,r)=>`<tr><td>${d.slice(5)}</td><td>${r['uniq|']||0}</td><td>${r['new|']||0}</td><td>${sum(r,'visit|')}</td><td>${sum(r,'first|')}</td><td>${sum(r,'start|')}</td><td>${sum(r,'end|')}</td><td>${sum(r,'don|open')}</td><td>${sum(r,'fb|')}</td><td>${gj(r)}</td></tr><tr class=src><td colspan=10>มาจาก ${list(r,'visit|')}</td></tr>`;
-  const don=(a,w)=>w?tot['don|'+a+'.'+w]||0:(tot['don|'+a]||0); // ก่อนแยกที่ เก็บเป็น open / save เฉยๆ
-  // กลุ่มคนเล่น: grp|<ที่>.<ชนิด> (ชนิด facebook line other) และ grp|<ที่>.copy คัดลอกลิงก์โอเพนแชต · กดเข้ากลุ่ม = ทุกชนิดยกเว้น copy
-  const gj=r=>Object.keys(r).filter(k=>k.startsWith('grp|')&&!k.endsWith('.copy')).reduce((a,k)=>a+r[k],0);
-  const GW=[['end','หน้าตอนจบ'],['rate','หลังกดชอบ'],['close','ปิดเรื่องตอน 10'],['menu','เมนู']],GK=['facebook','line','other','copy'];
-  const gOther=Object.keys(tot).filter(k=>k.startsWith('grp|')&&!GW.some(w=>k.startsWith('grp|'+w[0]+'.'))).reduce((a,k)=>a+tot[k],0);
-  const grow=(w,l)=>`<tr><td>${l}</td>${GK.map(k=>`<td>${tot['grp|'+w+'.'+k]||0}</td>`).join('')}<td>${GK.slice(0,3).reduce((a,k)=>a+(tot['grp|'+w+'.'+k]||0),0)}</td></tr>`;
-  return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>สถิติคนเล่น</title>
-<style>body{font-family:system-ui,sans-serif;background:#0d171d;color:#e8e0cf;margin:0 auto;padding:14px;max-width:900px}h1{font-size:20px;color:#f4a742;margin:4px 0 12px}h2{font-size:15px;color:#f4a742;margin-top:24px}h3{font-size:14px;margin:0 0 8px;color:#e8e0cf}
-.k{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.k div{background:#172730;border:1px solid #2b4250;border-radius:6px;padding:8px 10px;font-size:12.5px;color:#9fb3bd}.k b{display:block;font-size:22px;color:#e8e0cf;font-variant-numeric:tabular-nums}
-.ep{background:#172730;border:1px solid #2b4250;border-radius:6px;padding:10px 12px;margin-bottom:10px}.ep p{margin:6px 0 0}.fun{display:flex;flex-wrap:wrap;gap:4px}.f{display:flex;flex-direction:column;align-items:center;min-width:52px;background:#0d171d;border-radius:4px;padding:4px 6px}.f b{font-size:17px;font-variant-numeric:tabular-nums}.f small{font-size:11px;color:#9fb3bd}
-.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12.5px}td,th{padding:5px 4px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th{color:#9fb3bd;font-weight:500;border-bottom:1px solid #2b4250}td:first-child,th:first-child{text-align:left}
-tr.src td{text-align:left;white-space:normal;color:#9fb3bd;border-bottom:1px solid #2b4250;padding-bottom:8px;word-break:break-word}p{color:#9fb3bd;font-size:13px;line-height:1.6}
-.fbfs{display:flex;flex-wrap:wrap;gap:6px}.fbf{background:#172730;border:1px solid #2b4250;border-radius:14px;padding:3px 10px;font-size:12.5px;color:#9fb3bd;text-decoration:none}.fbf b{color:#e8e0cf}.fbf.on{border-color:#f4a742;color:#f4a742}
-td small{color:#9fb3bd}.fbm{background:#172730;border:1px solid #2b4250;border-radius:6px;padding:8px 12px;margin-bottom:8px}.fbm.new{border-color:#f4a742;box-shadow:inset 4px 0 0 #f4a742}
-.fbh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:13.5px}.fbh time{margin-left:auto;color:#9fb3bd;font-size:12px;font-variant-numeric:tabular-nums}.fbr{font-size:12px;border-radius:3px;padding:0 6px;background:#2b4250}.fbr.r1{background:#7a2b1f}.fbr.r4{background:#2f6b55}.fbn{font-size:11.5px;color:#f4a742}
-.fbm p{margin:4px 0}.fbro{margin-top:14px;background:#111e25;border:1px solid #2b4250;border-radius:6px;padding:0 12px}.fbro summary{cursor:pointer;padding:12px 0;font-size:14px;color:#e8e0cf}.fbmini{border-top:1px solid #2b4250;padding:6px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.fbmini>div{grid-column:1}.fbmini .fbw{grid-column:1;margin:0;color:#9fb3bd}.fbmini form{grid-column:2;grid-row:1/3}.fbmini time{font-size:12px;color:#9fb3bd}.fbw{font-size:12.5px}.fbx{color:#e8e0cf!important;font-size:14.5px!important;white-space:pre-wrap;overflow-wrap:anywhere;background:#0d171d;border-radius:4px;padding:6px 8px}.fbc{font-size:13px}.fbc b{color:#e8e0cf;overflow-wrap:anywhere}
-.lbo{background:#172730;border:1px solid #2b4250;border-radius:6px;padding:6px 12px;margin-bottom:6px}.lbo.hid{opacity:.7;border-style:dashed}.lboh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:13.5px;overflow-wrap:anywhere}.lboh time{margin-left:auto;color:#9fb3bd;font-size:12px}
-.fbft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#9fb3bd}.fbft span{flex:1 1 180px}.fbft form{margin:0}.fbft button{font:inherit;font-size:14px;background:none;border:1px solid #2b4250;color:#9fb3bd;border-radius:6px;padding:9px 16px;min-height:40px;cursor:pointer;touch-action:manipulation}
-.supc{font-family:monospace;font-size:13px;color:#9fb3bd;overflow-wrap:anywhere}.supl{font-size:14.5px;color:#e8e0cf}.supl b{font-size:18px;color:#f4a742;font-variant-numeric:tabular-nums}.fbft button.sup-ok,.fbft button.sup-no{min-height:44px;color:#e8e0cf}.fbft button.sup-ok{background:#2f6b55;border-color:#2f6b55}.fbft button.sup-no{border-color:#cf4a32}.fbro .fbm{margin:0 0 8px}.supf{width:auto;min-width:240px}.supf td:last-child{padding-left:20px}
-</style>
-<h1>สถิติคนเล่น คดีหอจันทร์แรม</h1><div class=k><div>ผู้เล่นทั้งหมด<b>${all['players|']||0}</b></div><div>วันนี้ (คน)<b>${(days[DAY()]||{})['uniq|']||0}</b></div><div>เปิดเกม (ครั้ง)<b>${sum(tot,'visit|')}</b></div><div>กดปุ่มหน้าแรก<b>${sum(tot,'first|')}</b></div><div>เล่นจนจบ (ครั้ง)<b>${sum(tot,'end|')}</b></div><div>บัญชีผู้เล่น<b>${(all['acc|reg']||0)-(all['acc|del']||0)}</b></div><div>เปิดคิวอาร์กาแฟ<b>${sum(tot,'don|open')}</b></div><div>บันทึกคิวอาร์<b>${sum(tot,'don|save')}</b></div><div>ข้อความยังไม่อ่าน<b>${(data.fb||{}).unread||0}</b></div><div>กดเข้ากลุ่ม<b>${gj(tot)}</b></div></div>
-${supSec(data.sup,key||'',all)}
-${fbSec(data.fb,key||'',fbf||'')}
-${lbSec(data.lb,key||'',tot)}
-<h2>แต่ละตอน: เริ่ม → วันที่ไปถึง → จบ (นับเป็นเครื่อง)</h2>${eps.map(epCard).join('')||'<p>ยังไม่มีข้อมูล</p>'}
-<p>เริ่ม = เครื่องที่กดเริ่มตอนนั้น · วันและจบ = เครื่องที่ไปถึง${since?' (เริ่มนับตั้งแต่ '+esc(since)+' เครื่องที่เล่นก่อนหน้านั้นไม่อยู่ในช่องวันและจบ)':''} · ตอนนาฬิกาชั่วโมงแสดงเป็นชั่วโมงที่ผ่านไป · จบทั้งหมด = จำนวนรอบที่จบ (เล่นซ้ำนับทุกรอบ)</p>
-<h2>เลี้ยงกาแฟ</h2><div class=w><table><tr><th>ที่กด</th><th>เปิดคิวอาร์</th><th>บันทึกรูป</th></tr><tr><td>เมนูเลือกตอน</td><td>${don('open','menu')}</td><td>${don('save','menu')}</td></tr><tr><td>หน้าตอนจบ</td><td>${don('open','end')}</td><td>${don('save','end')}</td></tr>${don('open')||don('save')?`<tr><td>ก่อนแยกที่</td><td>${don('open')}</td><td>${don('save')}</td></tr>`:''}</table></div>
-<p>นับเป็นครั้ง (ครั้งเดียวต่อการเปิดหน้า) · บันทึกรูป = กดบันทึกรูปคิวอาร์ไปสแกนในแอปธนาคาร (เกมไม่รู้ว่าโอนจริงหรือไม่)</p>
-<h2 id=grp>กลุ่มคนเล่น</h2><div class=w><table><tr><th>ที่กด</th><th>เฟซบุ๊ก</th><th>ไลน์</th><th>อื่น</th><th>คัดลอก</th><th>รวม</th></tr>${GW.map(w=>grow(w[0],w[1])).join('')}${gOther?`<tr><td>ที่อื่น</td><td colspan=4></td><td>${gOther}</td></tr>`:''}</table></div>
-<p>นับเป็นครั้ง (ครั้งเดียวต่อการเปิดหน้า) · รวม = กดลิงก์เข้ากลุ่ม เฟซบุ๊ก ไลน์ หรืออื่น (เกมไม่รู้ว่าเข้ากลุ่มจริงหรือไม่) · คัดลอก = กดคัดลอกลิงก์โอเพนแชตไปวางในไลน์ ไม่นับในรวม · หลังกดชอบ = ในหน้าขอบคุณหลังให้คะแนนชอบหรือชอบมาก · ยังไม่ได้ตั้งกลุ่มใน config.js ตารางนี้เป็นศูนย์</p>
-<h2>รายวัน (เวลาไทย)</h2><div class=w><table><tr><th>วัน</th><th>คน</th><th>ใหม่</th><th>เปิด</th><th>กดเริ่ม</th><th>เริ่มตอน</th><th>จบ</th><th>กาแฟ</th><th>ข้อความ</th><th>กลุ่ม</th></tr>${ds.map(d=>row(d,days[d])).join('')||'<tr><td colspan=10>ยังไม่มีข้อมูล</td></tr>'}</table></div>
-<p>คน = เครื่องที่ไม่ซ้ำกันในวันนั้น (เบราว์เซอร์เดียวกันนับหนึ่ง ล้างข้อมูลหรือเปลี่ยนเบราว์เซอร์นับใหม่) · เปิด = เปิดหน้าเกม · กดเริ่ม = กดปุ่มหลักของหน้าแรก (เริ่มคดีหรือเล่นต่อ) · เริ่มตอน = รอบที่เริ่มเล่นตอนใดตอนหนึ่ง · กาแฟ = เปิดคิวอาร์ · ข้อความ = รอบเปิดหน้าที่ส่งข้อความถึงทีมงานสำเร็จ · กลุ่ม = กดเข้ากลุ่มคนเล่น · มาจาก direct = เปิดลิงก์ตรงหรือแอปที่ไม่บอกที่มา</p>`}
+    // คนเล่นต่อซีซั่น นับเครื่องไม่ซ้ำข้ามตอน จากเครื่องหมาย s| (เริ่มตอน) และ f| (จบตอน)
+    const dev={};for(const [p,w] of [['s|','p'],['f|','f']]){const seen={};for(const k of (await this.st.list({prefix:p})).keys()){const [,ep,uid]=k.split('|');if(own(EPM,ep))(seen[EPM[ep].sea]=seen[EPM[ep].sea]||new Set()).add(uid)}
+      for(const x in seen)(dev[x]=dev[x]||{p:0,f:0})[w]=seen[x].size}
+    return J({c:o,dev,since:(await this.st.get('m|since'))||'',fb:await this.fbAll(u.searchParams.get('fb')||''),lb:await this.lbAdmin(),sup:await this.supAdmin()})}}
+/*STATS_PAGE*/
 export default{async fetch(req,env){const url=new URL(req.url);let p=url.pathname;
   const S=()=>env.STATS.get(env.STATS.idFromName('main'));
   const fwd=async(path,max)=>{if(req.method!=='POST')return new Response('',{status:405});const t=await req.text();if(t.length>max)return new Response('',{status:413});return S().fetch('https://s'+path,{method:'POST',body:t})};
@@ -451,6 +370,6 @@ for part in ('img', 'bg'):
     sel = {k: v for k, v in files.items() if k.startswith('/' + part + '/')}
     emit(part, "const F=" + json.dumps(sel) + ASSET)
 code = {k: v for k, v in files.items() if not k.startswith(('/img/', '/bg/'))}
-emit('main', "const F=" + json.dumps(code) + ";" + META + LBMETA + WORKER,
+emit('main', "const F=" + json.dumps(code) + ";" + META + LBMETA + WORKER.replace('/*STATS_PAGE*/', PAGE),
      '[[services]]\nbinding="IMG"\nservice="dorm-case-img"\n[[services]]\nbinding="BG"\nservice="dorm-case-bg"\n'
      '[[durable_objects.bindings]]\nname="STATS"\nclass_name="Stats"\n[[migrations]]\ntag="v1"\nnew_sqlite_classes=["Stats"]\n')

@@ -154,7 +154,7 @@ console.log('ok  (10) นอกลิงก์เกม ปุ่มบอกว
  await c.close()}
 console.log('ok  (11) บน workers.dev ใช้ได้เอง stats.js นับ fb · ?nostat=1 ส่งข้อความได้แต่ไม่นับ');
 
-if(SHOTS&&process.env.STATS_HTML&&fs.existsSync(process.env.STATS_HTML)){for(const w of [360,420]){const s=await mk({w,h:800});await s.goto('file://'+process.env.STATS_HTML);
+if(SHOTS&&process.env.STATS_HTML&&fs.existsSync(process.env.STATS_HTML)){for(const w of [360,420]){const s=await mk({w,h:800});await s.goto('file://'+process.env.STATS_HTML+'#fb');
   await s.evaluate(()=>document.getElementById('fb').scrollIntoView());await shot(s,'stats_fb_'+w);
   await s.screenshot({path:path.join(SHOTS,'stats_full_'+w+'.png'),fullPage:true});await s.ctx.close()}}
 console.log('errors',errs.slice(0,5),'pass',pass,'fail',fail);await b.close();srv.close();process.exit(fail||errs.length?1:0)})()

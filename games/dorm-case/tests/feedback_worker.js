@@ -82,13 +82,13 @@ const K='key-test-123',form=(p,o)=>call(p,{method:'POST',headers:{'content-type'
  ok(st.m.get('c|2026-12-20|grp|end.facebook')===3&&st.m.get('c|2026-12-20|grp|menu.copy')===2,'grp counters stored per day');
  {const r=await call('/api/hit',{method:'POST',body:JSON.stringify({u:'grpuser0x',e:'group',d:'end.facebook'})});ok(r.status===400,'unknown event still rejected')}
  {const r=await call('/api/hit',{method:'POST',body:JSON.stringify({u:'grpuser0x',e:'grp',d:'<b>end.line</b>'})});ok(r.status===200&&st.m.get('c|2026-12-20|grp|bend.lineb')===1,'grp detail cleaned');st.m.delete('c|2026-12-20|grp|bend.lineb')}
- {const h=await (await call('/stats?k='+K)).text();const sec=h.slice(h.indexOf('<h2 id=grp>'),h.indexOf('<h2>รายวัน'));
+ {const h=await (await call('/stats?k='+K)).text();const sec=h.slice(h.indexOf('<h2 id=grp>'),h.indexOf('<h2>แฟ้มลับ'));
   ok(h.includes('<div>กดเข้ากลุ่ม<b>9</b></div>'),'tile กดเข้ากลุ่ม counts joins without copies (3+1+2+1+1+1 other = 9)');
   ok(sec.includes('กลุ่มคนเล่น')&&sec.includes('<tr><td>หน้าตอนจบ</td><td>3</td><td>1</td><td>0</td><td>0</td><td>4</td></tr>'),'group table: ending row '+sec.slice(0,400));
   ok(sec.includes('<tr><td>หลังกดชอบ</td><td>0</td><td>2</td><td>0</td><td>1</td><td>2</td></tr>')&&sec.includes('<tr><td>ปิดเรื่องตอน 10</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>')&&sec.includes('<tr><td>เมนู</td><td>0</td><td>1</td><td>0</td><td>2</td><td>1</td></tr>'),'group table: rate, close, menu rows (copy separate)');
   ok(sec.includes('<tr><td>ที่อื่น</td><td colspan=4></td><td>1</td></tr>'),'unknown place counted as ที่อื่น');
   ok(h.indexOf('<h2>เลี้ยงกาแฟ</h2>')<h.indexOf('<h2 id=grp>')&&h.indexOf('<h2 id=grp>')<h.indexOf('<h2>รายวัน'),'group section after coffee, before daily');
-  ok(h.includes('<th>ข้อความ</th><th>กลุ่ม</th></tr>')&&/<td>12-20<\/td>(<td>\d+<\/td>){8}<td>9<\/td><\/tr><tr class=src><td colspan=10>/.test(h),'daily table has the group column (9 joins today)');
+  ok(h.includes('<th>ข้อความ</th><th>กลุ่ม</th></tr>')&&/<td>20 ธ.ค.<\/td>(<td>\d+<\/td>){8}<td>9<\/td><\/tr><tr class=src><td colspan=10>/.test(h),'daily table has the group column (9 joins today)');
   ok(h.includes('<div>เปิดคิวอาร์กาแฟ<b>')&&h.includes('<h2>เลี้ยงกาแฟ</h2>'),'coffee tile and table kept')}
  const S=[{t:'stuck',x:'ติดวันที่ 4 หากุญแจห้อง 302 ไม่เจอ',ep:'s2',day:4,r:0,u:'sampleuid01',dev:'ios',app:'facebook',sw:375},
   {t:'want',x:'อยากเล่นคดีผีในหอบ้าง\nแล้วก็อยากให้ป้ามีบทเยอะขึ้น',ep:'s9',day:7,done:1,end:'best',ends:['best','quiet'],r:4,u:'sampleuid02',dev:'android',app:'line',sw:412,c:'line: @aun.k'},
@@ -99,10 +99,10 @@ const K='key-test-123',form=(p,o)=>call(p,{method:'POST',headers:{'content-type'
   {t:'like',x:'ชอบตอน 8 ที่สลับอดีตกับปัจจุบันมาก',r:3,ep:'s8',day:5,u:'sampleuid06',dev:'android',app:'other',sw:393}];
  for(const m of S){NOW+=60e3;const r=await fb({go:1,...m},nip());ok(r.j.ok,'sample '+m.t+' '+JSON.stringify(r.j))}
  let r=await call('/stats?k='+K),h=await r.text();ok(r.status===200&&h.includes('ข้อความจากผู้เล่น'),'stats page has the messages section');
- ok(h.indexOf('ข้อความจากผู้เล่น')<h.indexOf('แต่ละตอน: เริ่ม'),'messages section above the episode funnel');
+ ok(h.includes('<section class=pane id=fb>')&&h.includes('<a href="#fb">ข้อความ<i>'),'messages have their own tab with the unread badge');
  ok(!/<script|<img|<a href="javascript|<style>body\{display/i.test(h),'no live script/img/javascript link/style from player text');
  ok(h.includes('&lt;script&gt;alert(1)&lt;/script&gt;')&&h.includes('&quot;&gt;&lt;img src=x onerror=alert(1)&gt;')&&h.includes('&lt;/p&gt;&lt;a href=&quot;javascript:alert(1)&quot;&gt;')&&h.includes('&amp;amp; &#39; &quot; `'),'payloads render as text');
- ok(h.includes('ตอนที่ 9 · คนเลียนแบบ')&&h.includes('จบแล้ว: '),'episode and ending names in Thai');
+ ok(h.includes('ซ.1 ตอน 9 · คนเลียนแบบ')&&h.includes('จบแล้ว: '),'episode and ending names in Thai');
  ok(h.includes('ชั่วโมงที่ 30'),'clock episode shows the hour');ok(h.includes('ติดต่อกลับ: <b>line: @aun.k</b>'),'contact shown');
  ok(/ทุกตอน<\/td><td>1 <small>/.test(h),'rating table overall row');
  // คะแนน: เครื่อง sampleuid02 ให้ s9 สองครั้ง (4 แล้ว 1) นับครั้งล่าสุดครั้งเดียว

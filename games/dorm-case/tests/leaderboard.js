@@ -172,7 +172,7 @@ console.log('ok  (4) การ์ดตอนจบ และตอน 10');
  ok(/ยังไม่มีใครลงชื่อ/.test(await txt(q,'#lbx')),'empty board message');ok(hits.some(h=>h.e==='lb'&&h.d==='view'),'stats.js sends lb view');await c.close()}
 console.log('ok  (5) workers.dev');
 
-if(SHOTS&&process.env.STATS_HTML&&fs.existsSync(process.env.STATS_HTML)){for(const w of [360,420]){const s=await b.newPage({viewport:{width:w,height:800}});await s.goto('file://'+process.env.STATS_HTML);
+if(SHOTS&&process.env.STATS_HTML&&fs.existsSync(process.env.STATS_HTML)){for(const w of [360,420]){const s=await b.newPage({viewport:{width:w,height:800}});await s.goto('file://'+process.env.STATS_HTML+'#lb');
   await s.evaluate(()=>document.getElementById('lb').scrollIntoView());await s.screenshot({path:path.join(SHOTS,'stats_lb_'+w+'.png')});await s.close()}}
 fs.rmSync(out,{recursive:true,force:true});
 console.log('errors',errs.slice(0,5),'pass',pass,'fail',fail);await b.close();srv.close();process.exit(fail||errs.length?1:0)})().catch(e=>{console.log('ERROR',e);process.exit(1)});

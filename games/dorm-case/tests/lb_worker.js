@@ -159,10 +159,10 @@ clearLb();
  // ชื่อที่หลุดกฎเข้ามาในที่เก็บ (เช่นข้อมูลเก่า) ยังต้องหนีอักขระ
  st.m.set('lb|uidxss00001',{n:'<script>alert(1)</script>"\'&',s:5,e:{},t:NOW,c:NOW,h:0,g:'abcd',bt:{}});DO.lbc=null;
  await call('/api/fb',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({u:'fbuser0001',t:'like',x:'ชอบมาก'})});
- const h=await (await call('/stats?k='+K)).text();ok(h.includes('<h2 id=lb>ทำเนียบนักสืบ</h2>'),'stats page has the leaderboard section');
- ok(h.indexOf('<h2 id=fb>')<h.indexOf('<h2 id=lb>')&&h.indexOf('<h2 id=lb>')<h.indexOf('แต่ละตอน: เริ่ม'),'section below player messages, above the funnel');
+ const h=await (await call('/stats?k='+K)).text();ok(h.includes('<section class=pane id=lb><h2>ทำเนียบนักสืบ</h2>'),'stats page has the leaderboard section');
+ ok(h.includes('<a href="#lb">ทำเนียบ</a>'),'leaderboard tab');
  ok(!h.includes('<script>alert')&&h.includes('&lt;script&gt;alert(1)&lt;/script&gt;&quot;&#39;&amp;'),'names escaped');
- ok(/ลงชื่อแล้ว \d+ เครื่อง · ซ่อนอยู่ 0 · เปิดดูทำเนียบ 2 · ลงชื่อ 1 · เปลี่ยนชื่อ 1/.test(h),'counts line '+(h.match(/ลงชื่อแล้ว[^<]*/)||[''])[0]);
+ ok(/<div>ลงชื่อแล้ว \(เครื่อง\)<b>\d+<\/b><\/div><div>ซ่อนอยู่<b>0<\/b><\/div><div>เปิดดูทำเนียบ<b>2<\/b><\/div><div>เปลี่ยนชื่อ<b>1<\/b><\/div>/.test(h)&&h.includes('กดลงชื่อ 1 ครั้ง'),'count tiles');
  ok(h.includes('action="/stats/lb-hide"')&&h.includes('action="/stats/lb-del" onsubmit="return confirm(')&&h.includes('name=id value="uidtieaaaa1"'),'per-row hide and delete forms with uid');
  ok(h.includes('<div>ข้อความยังไม่อ่าน<b>1</b></div>')&&h.includes('<h2 id=grp>กลุ่มคนเล่น</h2>')&&h.includes('<h2>เลี้ยงกาแฟ</h2>')&&h.includes('<h2>รายวัน (เวลาไทย)</h2>'),'existing sections intact');
  st.m.delete('lb|uidxss00001');DO.lbc=null;

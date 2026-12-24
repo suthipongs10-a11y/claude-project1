@@ -40,7 +40,7 @@ const wipe=()=>{for(const k of [...st.m.keys()])if(/^(sup|supu|l|sf)\|/.test(k)|
  await st.put('fb|2026-12-01T00:00:00.000Z|aaaaaaaa',{ts:'2026-12-01T00:00:00.000Z',t:'like',x:'ข้อความเก่า',u:'olduser0001',ep:'s1',r:3,en:[],rd:0});
  await st.put('lb|olduser0001',{n:'คนเก่า',s:50,e:{s1:['best']},t:1,c:1,h:0,g:'ab12',bt:{}});
  let h=await stats();ok(h.includes('ข้อความเก่า')&&h.includes('คนเก่า')&&h.includes('<div>ผู้เล่นทั้งหมด<b>7</b></div>'),'old data renders');
- ok(h.includes('<h2 id=sup>ผู้สนับสนุน</h2>')&&h.indexOf('id=sup')<h.indexOf('id=fb')&&h.includes('ไม่มีรายการรอตรวจ'),'supporter section near the top, empty');
+ ok(h.includes('<section class=pane id=sup><h2>ผู้สนับสนุน</h2>')&&h.includes('ไม่มีรายการรอตรวจ'),'supporter section near the top, empty');
  let r=await call('/api/fb',{method:'POST',body:JSON.stringify({u:'fbuser00001',t:'like',x:'ยังส่งได้',ep:'s1'})});ok(r.status===200,'/api/fb still works');
  r=await call('/api/lb?u=olduser0001');let j=await r.json();ok(j.ok&&j.me&&j.me.n==='คนเก่า','/api/lb GET still works');
  r=await call('/api/lb',{method:'POST',body:JSON.stringify({v:1,u:'lbuser000001',n:'ต้น',e:{s1:['best']},sign:1})});ok((await r.json()).ok,'/api/lb POST still works');
@@ -109,7 +109,7 @@ let CODE;
  NOW+=60e3;const h2=await sup({...base,u:'hostileuser1',note:'<script>alert(1)</script>"\'&'});await sup({...base,u:'newestuser01',note:'ล่าสุด'});await set(CODE,'ok');
  h=await stats();ok(!/<script/i.test(h)&&h.includes('&lt;script&gt;alert(1)&lt;/script&gt;&quot;&#39;&amp;'),'note escaped');
  ok(h.indexOf('ล่าสุด')<h.indexOf(CODE)&&h.indexOf(h2.j.c)<h.indexOf(CODE),'pending entries before decided ones');
- ok(h.includes('<div>รอตรวจ<b>2</b></div>')&&h.includes('เลขท้าย <b>0482</b>')&&h.includes('12-22 12:'),'pending count, digits, Thai time');
+ ok(h.includes('<div>รอตรวจ<b>2</b></div>')&&h.includes('เลขท้าย <b>0482</b>')&&h.includes('22 ธ.ค. 12:'),'pending count, digits, Thai time');
  ok(!h.includes('STATS_KEY'),'no secret name on page')}
 // ---------- 7. กรวยแฟ้มลับ นับเป็นเครื่อง ----------
 {for(const [u,d,n] of [['funnel000001','open.f1',3],['funnel000002','open.f1',1],['funnel000001','gate.f1',2],['funnel000001','buy.open',1],['funnel000001','buy.sent',1],['funnel000002','buy.code',1],['funnel000001','end.f1.best',2],['funnel000001','see.end',1],['funnel000002','see.menu',1]])
@@ -117,7 +117,7 @@ let CODE;
  for(const d of ['','zzz','see.end.x.y','open.f1.a.b'])ok((await hit('funnel000003','sf',d)).status===400,'bad sf detail '+d);
  ok(st.m.get('c|all|sf|open.f1')===2&&st.m.get('c|all|sf|gate.f1')===1&&st.m.get('c|all|sf|end.f1.best')===1,'unique device counts');
  const h=await stats();ok(h.includes('<tr><td>เปิดแฟ้มลับที่ 1</td><td>2 <small>100%</small></td></tr>')&&h.includes('<tr><td>อ่านถึงจุดล็อก</td><td>1 <small>50%</small></td></tr>')&&h.includes('จบ: เวรที่ไม่มีใครเซ็นแทนใคร')&&h.includes('<tr><td>เห็นการ์ดบนหน้าตอนจบ</td><td>1</td></tr>'),'funnel rows');
- ok(h.includes('<h2>แต่ละตอน: เริ่ม')&&h.includes('<h2 id=grp>'),'rest of the page intact')}
+ ok(h.includes('<section class=pane id=s2>')&&h.includes('<h2 id=grp>'),'rest of the page intact')}
 
 // ====================== หน้าเว็บ ======================
 wipe();Date.now=realNow;
@@ -216,8 +216,8 @@ if(fs.existsSync(path.join(ROOT,'files.js'))&&fs.existsSync(path.join(ROOT,'sf1.
 // ---------- 13. ภาพหน้าสถิติ ----------
 if(SHOTS){await sup({a:'send',u:'shotuser0001',tm:'08:12',ref:'7731',note:'โอนจากบัญชีแม่นะครับ <b>ตัวหนา</b>'});await sup({a:'send',u:'shotuser0002',tm:'23:47',ref:'0915'});
   const x=(await sup({a:'send',u:'shotuser0003',tm:'12:00',ref:'1234'})).j.c;await set(x,'no');
-  const s=await mk();await s.goto(ORIGIN+'/stats?k='+K);await s.waitForSelector('#sup');
-  const clip=await s.evaluate(()=>{const a=document.querySelector('#sup').getBoundingClientRect(),z=document.querySelector('#fb').getBoundingClientRect();return {x:0,y:a.top+scrollY-8,width:innerWidth,height:z.top-a.top}});
+  const s=await mk();await s.goto(ORIGIN+'/stats?k='+K+'#sup');await s.waitForSelector('#sup');
+  const clip=await s.evaluate(()=>{const a=document.querySelector('#sup').getBoundingClientRect(),z=a;return {x:0,y:a.top+scrollY-8,width:innerWidth,height:z.height}});
   await s.screenshot({path:path.join(SHOTS,'stats_supporters.png'),fullPage:true,clip});ok(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'stats page fits 390');
   s.on('dialog',d=>d.accept());const before=await s.locator('button.sup-ok').count();await s.locator('button.sup-ok').first().click();await s.waitForLoadState();await s.waitForSelector('#sup');ok(await s.locator('button.sup-ok').count()===before-1,'confirm button works in the browser');await s.ctx.close()}
 ok(!errs.length,'page errors '+JSON.stringify(errs));

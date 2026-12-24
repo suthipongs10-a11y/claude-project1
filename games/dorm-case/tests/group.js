@@ -176,6 +176,6 @@ console.log('ok  (4) ไม่มีการ์ดให้คะแนน ก�
  ok(hits.filter(h=>h.e==='grp').every(h=>Object.keys(h).sort().join()==='d,e,n,u'),'grp payload is only u,e,d,n');await c.close()}
 console.log('ok  (5) บน workers.dev stats.js ส่ง grp ครั้งเดียวต่อรอบเปิดหน้า');
 
-if(SHOTS&&process.env.STATS_HTML&&fs.existsSync(process.env.STATS_HTML)){for(const w of [360,420]){const s=await mk({w,h:800});await s.goto('file://'+process.env.STATS_HTML);
+if(SHOTS&&process.env.STATS_HTML&&fs.existsSync(process.env.STATS_HTML)){for(const w of [360,420]){const s=await mk({w,h:800});await s.goto('file://'+process.env.STATS_HTML+'#grp');
   await s.evaluate(()=>document.getElementById('grp').scrollIntoView());await shot(s,'stats_grp_'+w);await s.ctx.close()}}
 console.log('errors',errs.slice(0,5),'pass',pass,'fail',fail);await b.close();srv.close();process.exit(fail||errs.length?1:0)})()
