@@ -11,6 +11,7 @@ python3 -m http.server 8000
 ผลประเมินเอกสารออกแบบอยู่ที่ [docs/evaluation-th.md](docs/evaluation-th.md)
 แผนพัฒนาเป็นเกมออนไลน์อยู่ที่ [docs/online-plan-th.md](docs/online-plan-th.md)
 แผนเพิ่มระบบเกม และสิ่งที่ทำแล้ว อยู่ที่ [docs/depth-plan-th.md](docs/depth-plan-th.md)
+ผลประเมินระบบที่ขอเพิ่ม 7 อย่าง อยู่ที่ [docs/next-systems-th.md](docs/next-systems-th.md)
 วิธีทำงานและข้อจำกัดของระบบเยี่ยมเพื่อนอยู่ที่ [docs/friends-th.md](docs/friends-th.md)
 
 ## โครงไฟล์
