@@ -112,11 +112,15 @@ async function api(req, env, ctx) {
 /* ไฟล์เกม */
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
+/* ช่วงไม่กี่วินาทีที่กำลังเปลี่ยนรุ่น หน้าเว็บรุ่นหนึ่งอาจได้ไฟล์ของอีกรุ่น ภาพกับโค้ดจะไม่ตรงกัน
+   js/online.js เป็นสคริปต์แรกของหน้า ถ้าเลขรุ่นไม่ตรงให้โหลดหน้าใหม่เอง ไม่เกินสี่ครั้งต่อรุ่น */
+const again = old => `window.RIVER_ONLINE = true;\ntry { const k = 'river-tribe-rev-${old}', n = +sessionStorage.getItem(k) || 0; if (n < 4) { sessionStorage.setItem(k, n + 1); setTimeout(() => location.reload(), 400 * 2 ** n); } } catch (e) {}\n`;
 function file(req, path) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('ใช้ไม่ได้', { status: 405, headers: SAFE });
   const body = b => req.method === 'HEAD' ? null : b;
   if (path === '/' || path === '/index.html') return new Response(body(html), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': CSP } });
   const q = /^\/r\/([0-9a-f]{12})\/(.+)$/.exec(path), f = q && Object.hasOwn(list, q[2]) && list[q[2]]; if (!f) return new Response('ไม่พบหน้านี้', { status: 404, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+  if (q[1] !== rev && q[2] === 'js/online.js') return new Response(body(again(q[1])), { headers: { ...SAFE, 'content-type': f[2], 'cache-control': 'no-store' } });
   return new Response(body(new Uint8Array(PACK, f[0], f[1])), { headers: { ...SAFE, 'content-type': f[2], 'cache-control': q[1] === rev ? 'public, max-age=31536000, immutable' : 'no-store' } });   // หน้าที่เปิดค้างจากรุ่นเก่ายังโหลดภาพได้
 }
 export default {
