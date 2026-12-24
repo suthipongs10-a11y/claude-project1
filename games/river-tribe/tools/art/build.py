@@ -1,4 +1,4 @@
-"""สร้างไฟล์ภาพทั้งหมดของเกม:  python build.py [ground|world|people|battle|ui|pantry|scenes|river|bandit|farm ...]
+"""สร้างไฟล์ภาพทั้งหมดของเกม:  python build.py [ground|world|people|battle|ui|pantry|scenes|river|bandit|farm|wild ...]
 ผลลัพธ์ลง ../../assets  (รันหลายหมวดพร้อมกันคนละ process ได้)"""
 import json, math, os, sys
 import numpy as np
@@ -638,6 +638,49 @@ def bandit():
 
 
 
+WILD = dict(heron=(C.heron, 108, (.02, .92)), pango=(C.pango, 112, (.16, .55)), bat=(C.bat, 104, (.06, .85)))      # ฟังก์ชัน ขนาด จุดกลางหน้า (x, z)
+
+
+def wild():
+    """ศัตรูด่านเข้ม: ท่าต่อสู้ ภาพหน้า และไอคอนลักษณะพิเศษ"""
+    A = Atlas('wild', 1024)
+    for nm, (fn, sc, _) in WILD.items():
+        for an, n in (('idle', 4), ('attack', 6), ('hurt', 1), ('ko', 1)):
+            for f in range(n):
+                A.add(f'{nm}.{an}.{f}', C.frame(*fn(C.bodypose(an, f)), 95, 280, 300, 140, 250, sc, 20)[0], 140, 250)
+        i, _ = C.frame(*fn(C.bodypose('idle', 0)), 62, 300, 300, 150, 230, 74 if nm == 'heron' else 78 if nm == 'bat' else 82, 16)
+        t = trim(i, 0, 0)[0]
+        if nm == 'heron':                                      # ตัวสูง ตัดเอาแค่หัว คอ และอก
+            t = t[:72]
+        save_ui('f_' + nm, t, 72)
+    A.save()
+
+    def feather(s):
+        s.push((0, 0, .1), rot('z', 45) @ rot('x', 32))
+        s.ell((0, 0, .06), (.05, .17, .36), 'plumeN')
+        s.ell((.03, .03, .12), (.045, .1, .26), 'plumeM')
+        s.cap((.05, 0, -.46), (.06, 0, .34), .026, 'plumeL', .01)
+        s.pop()
+    icon('dodge', feather, 38)
+
+    def scales(s):
+        s.push((0, 0, .05), rot('z', 45))
+        for y, z, x in ((-.21, .2, 0), (.21, .2, 0), (0, -.04, .1)):
+            for k, m, d in ((1., 'scaleT', 0), (.62, 'claw', .05)):
+                C.sheetp(s, [(x + d, y + a * k, z + b * k) for a, b in ((-.19, .17), (.19, .17), (.21, -.02), (0, -.3), (-.21, -.02))], m, .035)
+        s.pop()
+    icon('shell_t', scales, 40)
+
+    def fang(s):
+        s.push((0, 0, .05), rot('z', 45))
+        s.ell((0, 0, .26), (.12, .36, .13), 'webbing')
+        for y in (-.17, .17):
+            s.cap((.04, y, .2), (.07, y * .85, -.22), .1, 'plumeL', .012)
+        s.ell((.1, .0, -.2), (.07, .07, .1), 'chiliR')
+        s.pop()
+    icon('fang', fang, 38)
+
+
 PLOT = ((0, -18), (31, -3), (-31, -3), (0, 12))                # กลางแปลงที่ผิวดิน นับเป็นพิกเซลจากจุดยึดของสวน: หลัง ขวา ซ้าย หน้า
 
 
@@ -689,5 +732,5 @@ def farm():
 
 
 if __name__ == '__main__':
-    for a in sys.argv[1:] or ['ground', 'world', 'people', 'battle', 'ui', 'scenes', 'river', 'bandit', 'farm']:
+    for a in sys.argv[1:] or ['ground', 'world', 'people', 'battle', 'ui', 'scenes', 'river', 'bandit', 'farm', 'wild']:
         globals()[a]()

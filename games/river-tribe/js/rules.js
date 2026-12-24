@@ -79,6 +79,9 @@ const FOES = {
   shroom: { name: 'เห็ดพิษ', hp: 58, atk: 19, def: 5, spd: 9, ranged: true, ai: ['poison', 'snipe', 'snipe'] },
   toad:   { name: 'คางคกหิน', hp: 96, atk: 25, def: 16, spd: 7, ai: ['guard', 'hit', 'hit'] },
   civet:  { name: 'โจรอีเห็น', hp: 70, atk: 19, def: 6, spd: 16, ai: ['hit', 'snipe', 'pack', 'flee'] },
+  heron:  { name: 'นกกระสาหมอก', hp: 76, atk: 23, def: 6, spd: 15, trait: 'dodge', ai: ['snipe', 'hit', 'wind', 'heavy'] },
+  pango:  { name: 'ลิ่นเกล็ดหิน', hp: 90, atk: 22, def: 10, spd: 6, trait: 'shell', ai: ['guard', 'hit', 'wind', 'heavy', 'open'] },
+  bat:    { name: 'ค้างคาวถ้ำ', hp: 72, atk: 21, def: 5, spd: 18, ai: ['bite', 'bite', 'snipe'] },
   crab:   { name: 'ปูหินเฝ้าสะพาน', hp: 330, atk: 36, def: 18, spd: 10, boss: true, ai: ['hit', 'wind', 'slam', 'open'] },
   golem:  { name: 'ผู้เฝ้าซาก', hp: 400, atk: 42, def: 20, spd: 6, boss: true, ai: ['snipe', 'wind', 'slam', 'open'] },
 };
@@ -90,9 +93,15 @@ const INTENT = {
   heavy:  ['ทุบหนัก', 'โจมตีแนวหน้า 2 เท่า ควรตั้งรับ'],
   slam:   ['ทุบทั้งทีม', 'โจมตีทุกคน 1.6 เท่า ควรตั้งรับ'],
   open:   ['เกราะเปิด', 'ไม่ตีรอบนี้ และรับดาเมจเพิ่ม 40% ควรเร่งบุก'],
+  bite:   ['ดูดเลือด', 'กัดคนที่ HP เหลือน้อยสุด แล้วฟื้น HP เท่าที่กัดเข้า เกราะกันได้'],
   pack:   ['มัดถุง', 'ไม่ตีรอบนี้ รอบหน้าจะหนี'],
   flee:   ['กำลังหนี', 'หนีตอนจบรอบนี้ รีบจัดการ'],
   guard:  ['ตั้งเกราะ', 'รับเกราะ 15% ของ HP สูงสุด'],
+};
+/* ลักษณะพิเศษของศัตรู: เห็นตั้งแต่หน้าจัดทีม และมีคนในทีมที่แก้ได้เสมอ */
+const TRAIT = {
+  dodge: ['ปัดอาวุธไกล', 'หอก ลูกหิน และยาโดนแค่ 1 ใน 4 จนกว่าพรานสลิงจะทำเครื่องหมาย', .25],
+  shell: ['เกล็ดแข็ง', 'โดนตีแค่ 1 ใน 3 จนกว่านักสำรวจจะหาจุดอ่อน หรือตอนเกราะเปิด', 1 / 3],
 };
 const PLANS = {                                                          // [เดโม] GDD ให้ ±10%
   rush:  { name: 'เร่งบุก', out: 1.25, inn: 1.2, desc: 'ดาเมจ +25% แต่โดนแรงขึ้น 20%' },
@@ -112,15 +121,33 @@ const STAGES = [
   { id: 4, name: 'ซากโบราณใต้สายน้ำ', scene: 3, food: 30, route: true, first: { core: 2, coin: 80 }, again: { core: 1, coin: 30, wood: 20, herb: 1, spice: 1 }, xp: 60, boss: true, ing: { shell: 2, herb: 2, spice: 2 },
     text: 'เส้นทาง 5 จุด บาดแผลติดตัวไปทุกจุด ลงมาพร้อมคู่หูจะมีทางเลือกเพิ่ม' },
 ];
-/* ระดับความเข้มของด่านเดิม: ศัตรูอึดและตีแรงขึ้น เปิดทีละขั้นเมื่อชนะขั้นก่อนหน้า */
-const RANK = [{ name: 'ปกติ', mul: 1, hit: 1, xp: 1, more: 1 }, { name: 'เข้ม', mul: 1.25, hit: 1.35, xp: 1.5, more: 1.5 }, { name: 'เข้มมาก', mul: 1.5, hit: 1.7, xp: 2, more: 2 }];
-const stageAt = (st, r) => { if (!r) return st; const k = RANK[r], again = {}; for (const q in st.again) again[q] = q === 'core' ? st.again[q] : Math.round(st.again[q] * k.more); return { ...st, rank: r, mul: k.mul, hit: k.hit, name: st.name + ' ระดับ' + k.name, xp: Math.round(st.xp * k.xp), first: { coin: 40 * r, ...st.ing, ...(st.boss ? { core: r } : {}) }, again }; };
+/* ระดับความเข้มของด่านเดิม: เปลี่ยนกลุ่มศัตรูและโจทย์ ไม่ใช่แค่ตัวเลข  เปิดทีละขั้นเมื่อชนะขั้นก่อนหน้า
+   foes = กลุ่มศัตรู (ซากโบราณคือกลุ่มในโถง)  mod = สิ่งที่บอสทำต่างจากเดิม */
+const RANK = [{ name: 'ปกติ', xp: 1, more: 1 }, { name: 'เข้ม', xp: 1.5, more: 1.5 }, { name: 'เข้มมาก', xp: 2, more: 2 }];
+const HARD = {
+  1: [{ mul: 2.1, hit: 2.1, foes: ['heron', 'heron'], text: 'ฝูงนกกระสาหมอกลงมาจับปลา ปีกมันปัดหอกและลูกหินได้' },
+      { mul: 2, hit: 2, foes: ['heron', 'heron', 'heron'], text: 'นกกระสาหมอกทั้งฝูง แนวหน้าที่แข็งแรงสำคัญกว่าอาวุธไกล' }],
+  2: [{ mul: 1.9, hit: 1.9, foes: ['pango', 'pango'], text: 'ลิ่นเกล็ดหินขดตัวขวางทาง ต้องมีคนหาจุดอ่อนของเกล็ด' },
+      { mul: 3.6, hit: 2.8, foes: ['shroom', 'shroom', 'shroom'], text: 'ดงเห็ดพิษทึบทั้งป่า พิษจะค่อย ๆ กินทั้งทีม เตรียมอาหารไปให้ดี' }],
+  3: [{ mul: 1.45, hit: 1.45, mod: { ai: ['hit', 'wind', 'slam', 'wind', 'slam', 'open'] }, text: 'ปูหินทุบซ้อนสองครั้ง รอบที่ 3 และ 5 แล้วเกราะจึงเปิดในรอบที่ 6' },
+      { mul: 1.75, hit: 1.75, mod: { trait: 'shell' }, text: 'กระดองปูหินพอกหินหนาขึ้น นักสำรวจหาจุดอ่อนได้ หรือรอตอนเกราะเปิด' }],
+  4: [{ mul: 1.15, hit: 1.2, foes: ['toad', 'bat', 'bat'], text: 'ค้างคาวถ้ำยึดโถงเสา มันกัดคนที่เจ็บที่สุดแล้วฟื้นตัวเอง' },
+      { mul: 1.4, hit: 1.4, foes: ['heron', 'heron', 'bat'], mod: { trait: 'shell' }, text: 'ในโถงมีฝูงบิน ส่วนผู้เฝ้าซากหุ้มเกล็ดหินแข็ง ทีมเดียวต้องรับได้ทั้งสองแบบ' }],
+};
+const stageAt = (st, r) => { if (!r) return st; const k = RANK[r], z = HARD[st.id][r - 1], again = {}; for (const q in st.again) again[q] = q === 'core' ? st.again[q] : Math.round(st.again[q] * k.more); return { ...st, ...z, rank: r, name: st.name + ' ระดับ' + k.name, xp: Math.round(st.xp * k.xp), first: { coin: 40 * r, ...st.ing, ...(st.boss ? { core: r } : {}) }, again }; };
 const rankOpen = (s, st, r) => !r || (st.id !== 'raid' && !!s.done[st.id] && (s.rank[st.id] || 0) >= r - 1);
+/** การต่อสู้ทุกครั้งของด่าน ตามลำดับ */
+const fights = st => st.route ? routeOf(st).filter(n => n.t === 'fight').map(n => n.foes) : [st.foes];
+const routeOf = st => st.foes ? ROUTE.map(n => n.t === 'fight' && n.foes[0] !== 'golem' ? { ...n, foes: st.foes } : n) : ROUTE;
 const RAID = { id: 'raid', name: 'ค่ายลิงโคลน', scene: 0, food: 0, xp: 16, again: { wood: 14, coin: 18 }, text: 'ลิงโคลนตั้งค่ายฝั่งตรงข้าม ชาวบ้านใหม่ไม่กล้าเข้าเผ่าจนกว่าจะไล่ไป' };
+const ranks = s => Object.values(s.rank).reduce((a, r) => a + r, 0);
+/** พรรคพวกในค่ายเปลี่ยนไปตามที่เผ่าเคยผ่านมา  จบซากโบราณแล้วเริ่มเจอศัตรูที่มีลักษณะพิเศษ */
+const CAMPS = [['monkey', 'heron', 'monkey'], ['pango', 'monkey', 'shroom'], ['monkey', 'bat', 'bat'], ['toad', 'monkey', 'shroom']];
+const raidStage = s => ({ ...RAID, foes: s.raid, mul: 1 + (s.done[4] ? .1 + .08 * ranks(s) : 0) });
 
 const DEN = { id: 'thief', name: 'ที่ซ่อนโจรอีเห็น', scene: 1, food: 0, xp: 18, again: {}, text: 'จัดการตัวที่แบกถุงให้ทันก่อนมันหนี แต่ละถุงที่ชิงได้คือผักที่ได้คืน' };
 /** ด่านไล่โจรตามของที่หายไปตอนนี้: ยิ่งเผ่าโต แก๊งยิ่งใหญ่ */
-const denStage = s => ({ ...DEN, foes: Array(s.done[4] ? 3 : 2).fill('civet'), bags: s.thief.bag, mul: 1 + .12 * Object.values(s.rank).reduce((a, r) => a + r, 0) });
+const denStage = s => ({ ...DEN, foes: Array(s.done[4] ? 3 : 2).fill('civet'), bags: s.thief.bag, mul: 1 + .12 * ranks(s) });
 
 /* เส้นทางซากโบราณ: จุดเลือก 2 จุด ต่อสู้ 2 จุด ตั้งแคมป์ 1 จุด */
 const ROUTE = [
@@ -438,7 +465,7 @@ function step(s, m, dt, ev, away) {
   if (s.visit) return;                                                   // หมู่บ้านเพื่อนที่เรากำลังดู: ไม่มีเหตุการณ์สุ่ม
   petStep(s, m, dt, ev); thiefStep(s, dt, ev, away);
   if (s.p.length < cap(s) && !s.raid) { s.recruit -= dt; if (s.recruit <= 0) { s.recruit = 75 * S; ev.push({ t: 'recruit', p: addPerson(s) }); } }
-  if (s.done[1] && !s.raid) { s.raidIn = (s.raidIn || 150 * S) - dt; if (s.raidIn <= 0) { s.raidIn = 300 * S; s.raid = s.done[3] ? ['toad', 'monkey', 'shroom'] : s.done[2] ? ['monkey', 'monkey', 'shroom'] : ['monkey', 'shroom']; ev.push({ t: 'raid' }); } }
+  if (s.done[1] && !s.raid) { s.raidIn = (s.raidIn || 150 * S) - dt; if (s.raidIn <= 0) { s.raidIn = 300 * S; s.raid = s.done[4] ? [...CAMPS[Math.floor(rnd(s) * CAMPS.length) % CAMPS.length]] : s.done[3] ? ['toad', 'monkey', 'shroom'] : s.done[2] ? ['monkey', 'monkey', 'shroom'] : ['monkey', 'shroom']; ev.push({ t: 'raid' }); } }
   s.driftIn -= dt;
   if (s.driftIn <= 0) {
     s.driftIn = 24 * S;
@@ -453,9 +480,10 @@ function heroUnit(s, p, pos, hpFrac) {
   const j = JOBS[p.job], l = p.lv[p.job] || 1, k = lvMul(l), hp = Math.round(j.hp * k * (1 + morale(s) * .01));
   return { id: 'h' + p.id, pid: p.id, side: 0, key: p.job + p.look, job: p.job, name: p.name, lv: l, max: hp, hp: Math.max(1, Math.round(hp * (hpFrac == null ? 1 : hpFrac))), atk: j.atk * k, def: j.def * k, spd: j.spd, ranged: j.ranged, sh: 0, mark: 0, psn: 0, cd: 0, pos };
 }
-function foeUnit(k, i, mul, hit = 1 + (mul - 1) * .6) { const f = FOES[k]; return { id: 'e' + i, side: 1, key: k, name: f.name, max: Math.round(f.hp * mul), hp: Math.round(f.hp * mul), atk: f.atk * hit, def: f.def, spd: f.spd, ranged: !!f.ranged, sh: 0, mark: 0, psn: 0, cd: 0, pos: i, boss: !!f.boss, ai: f.ai, off: f.boss ? 0 : k === 'civet' ? Math.min(1, i) : i }; }
+function foeUnit(k, i, mul, hit = 1 + (mul - 1) * .6) { const f = FOES[k]; return { id: 'e' + i, side: 1, key: k, name: f.name, max: Math.round(f.hp * mul), hp: Math.round(f.hp * mul), atk: f.atk * hit, def: f.def, spd: f.spd, ranged: !!f.ranged, sh: 0, mark: 0, psn: 0, cd: 0, pos: i, boss: !!f.boss, trait: f.trait || null, ai: f.ai, off: f.boss ? 0 : k === 'civet' ? Math.min(1, i) : i }; }
 function newBattle(s, team, foes, opt = {}) {
   const b = { r: 1, u: [...team.map((p, i) => heroUnit(s, p, i, opt.hp && opt.hp[p.id])), ...foes.map((k, i) => foeUnit(k, i, opt.mul || 1, opt.hit))], pet: opt.pet || null, dish: opt.dish || null, save: opt.dish === 'custard' && !opt.used ? 1 : 0, soft: opt.dish === 'clam' ? 2 : 0, pw: opt.dish === 'treat' ? 100 : PET_START, over: null, log: [], swapped: false };
+  for (const u of b.u) if (u.boss && opt.mod) { if (opt.mod.trait) u.trait = opt.mod.trait; if (opt.mod.ai) u.ai = opt.mod.ai; }
   (opt.bags || []).forEach((q, i) => { const e = b.u[team.length + i % foes.length]; (e.bag = e.bag || []).push(q); }); plan(b); return b;
 }
 const alive = (b, side) => b.u.filter(u => u.side === side && u.hp > 0).sort((a, c) => a.pos - c.pos);
@@ -467,12 +495,14 @@ function swapFront(b, id) {                                              // [เ
 }
 const dmg = (a, t, mult, k = 1, pierce) => Math.max(1, Math.floor((a.atk * mult - t.def * .5 * (pierce ? .5 : 1)) * k + 1e-9));   // [GDD]
 function strike(b, a, t, mult, k, o = {}) {
-  let K = k; if (t.mark > 0) { K *= 1.3; t.mark--; }
+  let K = k, half = 0; const tr = t.trait; if (o.strip && tr === 'shell' || o.aim && tr === 'dodge') { t.trait = null; half = -1; }     // half: 1 กันไว้ได้  -1 เพิ่งแก้ทางสำเร็จ
+  if (t.trait === 'shell' && t.intent !== 'open' || t.trait === 'dodge' && a.ranged) { K *= TRAIT[t.trait][2]; half = 1; }
+  if (t.mark > 0) { K *= 1.3; t.mark--; }
   if (t.intent === 'open') K *= 1.4;
   if (b.dish === 'curry' && (t.intent === 'open' || t.intent === 'wind' || t.intent === 'pack')) K *= 1.2;
   if (o.strip) t.sh = 0;
   const d = dmg(a, t, mult, K, o.pierce), g = Math.min(t.sh, d); t.sh -= g; t.hp = Math.max(0, t.hp - (d - g));
-  return fall(b, t, { id: t.id, d, g, sh: t.sh });
+  const q = { id: t.id, d, g, sh: t.sh }; if (half) { q.half = half; q.tr = tr; } return fall(b, t, q);
 }
 /** สรุปผลหลังเสีย HP: ไข่ตุ๋นพยุงคนแรกที่ล้มให้ลุกขึ้นมา */
 function fall(b, t, q) { if (t.hp <= 0 && !t.side && b.save) { b.save = 0; t.hp = Math.round(t.max * .35); t.psn = 0; q.up = 1; } q.hp = t.hp; q.ko = t.hp <= 0; return q; }
@@ -497,7 +527,7 @@ function round(b, cmd) {
       const o = { t: 'act', id: u.id, sk, tg: [] };
       if (sk === 'wall') { u.sh = Math.max(u.sh, Math.round(u.max * .2)); o.self = { id: u.id, sh: u.sh }; o.tg.push(strike(b, u, t, 1, k)); }
       else if (sk === 'pierce') o.tg.push(strike(b, u, t, 1.5, k, { pierce: true }));
-      else if (sk === 'mark') { o.tg.push(strike(b, u, t, 1, k)); if (t.hp > 0) { t.mark = 2; o.tg[0].mark = 1; } }
+      else if (sk === 'mark') { o.tg.push(strike(b, u, t, 1, k, { aim: true })); if (t.hp > 0) { t.mark = 2; o.tg[0].mark = 1; } }
       else if (sk === 'weak') o.tg.push(strike(b, u, t, 1.2, k, { strip: true }));
       else if (u.job === 'heal') {
         const w = [...H].sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
@@ -510,6 +540,7 @@ function round(b, cmd) {
       if (i === 'hit') o.tg.push(strike(b, u, H[0], 1, k));
       else if (i === 'snipe') o.tg.push(strike(b, u, H[H.length - 1], 1, k));
       else if (i === 'poison') { const t = H[Math.min(1, H.length - 1)], q = strike(b, u, t, .7, k); if (b.dish === 'soup') q.np = 1; else if (t.hp > 0 && !q.up) { t.psn = 3; q.psn = 1; } o.tg.push(q); }
+      else if (i === 'bite') { const t = [...H].sort((x, y) => x.hp / x.max - y.hp / y.max || y.pos - x.pos)[0], q = strike(b, u, t, 1, k), v = Math.min(u.max - u.hp, q.d - q.g); o.tg.push(q); if (v > 0) { u.hp += v; o.drain = { id: u.id, heal: v, hp: u.hp }; } }
       else if (i === 'heavy') o.tg.push(strike(b, u, H[0], 2, k));
       else if (i === 'slam') H.forEach(h => o.tg.push(strike(b, u, h, 1.6, k)));
       else if (i === 'guard') { u.sh = Math.max(u.sh, Math.round(u.max * .15)); o.self = { id: u.id, sh: u.sh }; }
@@ -531,8 +562,11 @@ function round(b, cmd) {
 function auto(b) {
   const E = alive(b, 1), H = alive(b, 0), it = E.map(e => e.intent), big = it.includes('slam') || it.includes('heavy');
   const pet = b.pet && b.pw >= 100 && (b.pet !== 'deer' || H.some(h => h.hp / h.max < .75));
-  const pin = [...E].sort((a, c) => (a.key === 'shroom' ? -1 : 0) - (c.key === 'shroom' ? -1 : 0) || !!c.bag - !!a.bag || a.hp - c.hp)[0].id;
+  const soft = e => e.trait === 'dodge' ? 1 : 0;                                      // เล็งตัวที่อาวุธไกลเข้าเต็มก่อน
+  const pin = [...E].sort((a, c) => soft(a) - soft(c) || (a.key === 'shroom' ? -1 : 0) - (c.key === 'shroom' ? -1 : 0) || !!c.bag - !!a.bag || a.hp - c.hp)[0].id;
   const rd = H.filter(h => !h.cd), pick = j => rd.find(h => h.job === j);
+  const crack = E[0].trait === 'shell' && E[0].intent !== 'open' && pick('scout'); if (crack && !(big && it.includes('slam'))) return { plan: 'skill', who: crack.id, pin, pet };
+  const wing = E.find(e => e.trait === 'dodge'), sl = pick('sling'); if (wing && sl && !big) return { plan: 'skill', who: sl.id, pin: wing.id, pet };
   if (big) { const f = H[0]; return it.includes('heavy') && f.job === 'guard' && !f.cd ? { plan: 'skill', who: f.id, pin, pet } : { plan: 'guard', pin, pet }; }
   if (it.every(i => ['open', 'wind', 'guard', 'pack', 'flee'].includes(i))) { const m = pick('sling') || pick('spear'); return it.includes('open') || !m ? { plan: 'rush', pin, pet } : { plan: 'skill', who: m.id, pin, pet }; }
   const hurt = H.some(h => h.hp / h.max < .6), u = (hurt && pick('heal')) || pick('sling') || pick('spear') || (E.some(e => e.sh > 0) && pick('scout'));
@@ -603,6 +637,8 @@ const QUEST = [
   { text: 'ชนะด่านไหนก็ได้ในระดับเข้ม', hint: 'จัดทีมในด่านที่เคยผ่าน แล้วเลือกระดับเข้ม', ok: s => Object.values(s.rank).some(r => r > 0), gain: { wood: 40, stone: 30 }, ui: 'map' },
   { text: 'อัปโรงครัวเป็นระดับ 2', hint: 'ทำครั้งเดียวได้สองจาน และรับคู่หูได้สองตัว', ok: s => s.b.some(b => b.type === 'kitchen' && b.lv > 1), gain: { coin: 60 }, at: 'kitchen' },
   { text: 'ชนะซากโบราณระดับเข้ม', hint: 'เลือกทั้งทีม คู่หู และอาหารให้เข้ากัน', ok: s => (s.rank[4] || 0) > 0, gain: { coin: 200, core: 1 }, ui: 'map' },
+  { text: 'ชนะครบทั้งสี่ด่านในระดับเข้ม', hint: 'แต่ละด่านมีโจทย์ต่างกัน อ่านลักษณะของศัตรูก่อนจัดทีม', ok: s => STAGES.every(st => (s.rank[st.id] || 0) > 0), gain: { coin: 150, core: 1 }, ui: 'map' },
+  { text: 'ชนะครบทั้งสี่ด่านในระดับเข้มมาก', hint: 'คนเดิมสามคนไม่พอ ลองพามือใหม่ที่แก้ทางศัตรูได้ไปด้วย', ok: s => STAGES.every(st => (s.rank[st.id] || 0) > 1), gain: { coin: 300, core: 3 }, ui: 'map' },
 ];
 /** ลำดับเป้าหมายในรุ่นนี้ ของเซฟจากรุ่นไหนก็ได้ */
 function goal(s) { return s.ver || s.quest <= 8 ? s.quest : s.quest + (s.quest > 17 ? 3 : 2); }
@@ -612,7 +648,7 @@ function claim(s) { const q = QUEST[s.quest]; if (!q || !q.ok(s)) return no('ย
 /** ปรับธงเนินของหอให้ตรงกับตำแหน่ง (เรียกหลังวาง/ย้าย) */
 function sync(s, m) { for (const b of s.b) if (b.type === 'tower') b.hill = m.tile(b.x, b.y) === 'h'; }
 
-const api = { CROP, BEDS, WET, THIEF, DEN, denStage, ripe, soil, growth, bedLeft, bedFor, plant, replant, water, thirsty, guardOf, shoo, friendChase, wetAt, S, NAMES, RES, CAP, ING, from, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, goal, lacks, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
+const api = { CROP, BEDS, WET, THIEF, DEN, denStage, ripe, soil, growth, bedLeft, bedFor, plant, replant, water, thirsty, guardOf, shoo, friendChase, wetAt, S, NAMES, RES, CAP, ING, from, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, TRAIT, PLANS, MAXR, STAGES, RAID, raidStage, HARD, ROUTE, routeOf, fights, QUEST, goal, lacks, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
   build, move, remove, collect, help, friendHelp, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
 if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : this);

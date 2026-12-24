@@ -7,12 +7,22 @@ const free = () => s.p.filter(p => !p.busy);
 const tryBuild = t => { const q = spot(t); return R.build(s, m, t, q.x, q.y); };
 function best3() { const W = { guard: 5, spear: 4, sling: 4, heal: 3, scout: 1 }, L = free().sort((a, b) => W[b.job] - W[a.job] || (b.lv[b.job]) - (a.lv[a.job])), out = [], seen = {}; for (const p of L) if (out.length < 3 && (!seen[p.job] || p.job === 'scout')) { out.push(p); seen[p.job] = 1; } for (const p of L) if (out.length < 3 && !out.includes(p)) out.push(p); return out.sort((a, b) => (b.job === 'guard') - (a.job === 'guard')).map(p => p.id); }
 let fights = 0, lost = 0;
-function fight(st, foes, dish, bags) { const ids = best3(); if (ids.length < 3 || R.team(s, ids).some(p => p.busy)) return false; if (!R.depart(s, st, ids, { dish }).ok) return false; const k0 = st.rank || dish ? ` ${dish ? R.RES[dish] : ''}` : ''; let used = false; let hp = {}, win = true, beat = 0, got = [], rounds = 0, extra = {}, ko = [];
-  const nodes = st.route ? R.ROUTE : [{ t: 'fight', foes: foes || st.foes }];
+/** จัดทีมแบบคนที่อ่านแผงด่าน: มีเกล็ดแข็งพานักสำรวจ มีตัวปัดอาวุธไกลพาพรานสลิง ที่เหลือคนเก่งสุด ผู้พิทักษ์ยืนหน้า */
+function readTeam(st, n = 0) {                                          // n = แพ้มากี่ครั้งแล้ว: เปลี่ยนคนที่สาม
+  const tr = new Set(R.fights(st).flat().map(k => R.FOES[k].trait)); if (st.mod && st.mod.trait) tr.add(st.mod.trait); const need = [...(tr.has('shell') ? ['scout'] : []), ...(tr.has('dodge') ? ['sling'] : [])];
+  const L = free().sort((a, b) => b.lv[b.job] - a.lv[a.job]), out = [], take = j => { const p = L.find(p => p.job === j && !out.includes(p)); if (p) out.push(p); return p; };
+  for (const j of need) if (!take(j)) return best3(); for (const j of tr.has('shell') ? n % 2 ? ['guard', 'spear'] : ['spear', 'guard', 'spear'] : tr.has('dodge') ? ['guard', 'sling', 'guard'] : n % 2 ? ['guard', 'spear', 'heal'] : ['guard', 'spear', 'spear', 'heal']) if (out.length < 3) take(j);
+  while (out.length < 3 && L.some(p => !out.includes(p))) out.push(L.find(p => !out.includes(p))); const O = ['guard', 'scout', 'spear', 'sling', 'heal']; return out.sort((a, b) => O.indexOf(a.job) - O.indexOf(b.job)).map(p => p.id);
+}
+const used3 = new Set(), lose = {}, DISHES = { heron: ['treat', 'custard'], pango: ['curry', 'treat'], shroom: ['custard', 'soup'], crab: ['curry', 'clam'], bat: ['custard', 'curry'], golem: ['curry', 'clam'] };
+/** จานที่แก้ทางด่านนี้ ถ้ายังไม่มีก็ทำ */
+const dishFor = st => { const f = st.foes ? st.foes[st.foes.length - 1] : 'crab', L = [...DISHES[f] || [], 'clam', 'curry', 'soup', 'custard', 'treat']; return L.find(d => s.res[d] > 0 || (R.cook(s, d).ok && s.res[d] > 0)) || null; };
+function fight(st, foes, dish, bags) { const key = st.id + '.' + st.rank, ids = st.rank ? readTeam(st, lose[key]) : best3(); if (ids.length < 3 || R.team(s, ids).some(p => p.busy)) return false; if (!R.depart(s, st, ids, { dish }).ok) return false; ids.forEach(i => used3.add(i)); const k0 = st.rank || dish ? ` ${dish ? R.RES[dish] : ''}` : ''; let used = false; let hp = {}, win = true, beat = 0, got = [], rounds = 0, extra = {}, ko = [];
+  const nodes = st.route ? R.routeOf(st) : [{ t: 'fight', foes: foes || st.foes }];
   for (const n of nodes) { if (n.t !== 'fight') { const o = n.t === 'camp' ? (s.res.meal ? n.opts[0] : n.opts[1]) : (n.opts.find(o => o.pet && s.pet === o.pet) || n.opts[1]); if (o.cost) R.pay(s, o.cost); if (o.gain) for (const k in o.gain) extra[k] = (extra[k] || 0) + o.gain[k]; for (const i of ids) hp[i] = Math.max(.05, Math.min(1, (hp[i] ?? 1) - (o.hurt || 0) + (o.heal || 0))); continue; }
-    const live = ids.filter(i => !ko.includes(i)), b = R.newBattle(s, R.team(s, live), n.foes, { pet: s.pet, hp, dish, used, mul: st.mul, hit: st.hit, bags }); while (!b.over) R.round(b, R.auto(b)); now += b.r * 7000; rounds += b.r - 1; if (bags) { const L = b.u.filter(u => u.side && u.hp <= 0 && !u.gone); beat = L.length; got = L.flatMap(u => u.bag || []); b.over = beat ? 'win' : 'lose'; } if (dish === 'custard' && !b.save) used = true; b.u.filter(u => !u.side).forEach(u => { hp[u.pid] = u.hp / u.max; if (!u.hp) ko.push(u.pid); }); if (b.over !== 'win') { win = false; break; } }
-  fights++; if (!win) lost++; const r = R.finish(s, st, ids, { win, ko, rounds, beat, bags: got }, win ? extra : {}); log.push(`      ${((now - T0) / 6e4).toFixed(1)} น. ${st.name}${k0} -> ${win ? 'ชนะ' : 'แพ้'} [${R.team(s, ids).map(p => p.job + p.lv[p.job])}] ${r.lvup}`); return win; }
-const want = ['guard', 'spear', 'heal', 'sling'];
+    const live = ids.filter(i => !ko.includes(i)), b = R.newBattle(s, R.team(s, live), n.foes, { pet: s.pet, hp, dish, used, mul: st.mul, hit: st.hit, mod: st.mod, bags }); while (!b.over) R.round(b, R.auto(b)); now += b.r * 7000; rounds += b.r - 1; if (bags) { const L = b.u.filter(u => u.side && u.hp <= 0 && !u.gone); beat = L.length; got = L.flatMap(u => u.bag || []); b.over = beat ? 'win' : 'lose'; } if (dish === 'custard' && !b.save) used = true; b.u.filter(u => !u.side).forEach(u => { hp[u.pid] = u.hp / u.max; if (!u.hp) ko.push(u.pid); }); if (b.over !== 'win') { win = false; break; } }
+  fights++; if (!win) { lost++; lose[key] = (lose[key] || 0) + 1; } const r = R.finish(s, st, ids, { win, ko, rounds, beat, bags: got }, win ? extra : {}); log.push(`      ${((now - T0) / 6e4).toFixed(1)} น. ${st.name}${k0} -> ${win ? 'ชนะ' : 'แพ้'} [${R.team(s, ids).map(p => p.job + p.lv[p.job])}] ${r.lvup}`); return win; }
+const want = ['guard', 'spear', 'heal', 'sling'], tries = {};
 let step = 0;
 const C = require('../js/social.js'), A = require('assert'); let same = 0;
 const check = () => { const q = JSON.parse(JSON.stringify(s)); A.deepStrictEqual(C.cleanSave(q), q, 'เซฟเปลี่ยนไปหลังผ่านตัวตรวจ'); same++; };
@@ -28,7 +38,7 @@ while (s.quest < R.QUEST.length && now - T0 < 90 * 6e4) {
   const k = s.quest, q = R.QUEST[k];
   if (process.env.SAVE_AT === String(k)) { require('fs').writeFileSync(process.env.SAVE_TO, JSON.stringify(s)); process.exit(0); }       // เซฟตั้งต้นให้ browser-play.js ส่วนครัว
   if (q.ok(s)) { log.push(`${((now - T0) / 6e4).toFixed(1).padStart(5)} นาที  ${k + 1}. ${q.text}   ${JSON.stringify(s.res)} คน ${s.p.length}/${R.cap(s)}`); R.claim(s); step++; continue; }
-  if (R.count(s, 'training', true) && s.res.food >= 45) { const nx = want.find(j => !s.p.some(p => p.job === j || (p.busy && p.busy.job === j))); const p = nx && free().find(p => p.job === 'scout' && !p.work); if (p) R.train(s, p.id, nx); }
+  if (R.count(s, 'training', true) && s.res.food >= 45) { const nx = want.find(j => !s.p.some(p => p.job === j || (p.busy && p.busy.job === j))) || (k > 19 ? ['spear', 'guard'].find(j => s.p.filter(p => p.job === j || (p.busy && p.busy.job === j)).length < 2) : null); const p = nx && free().find(p => p.job === 'scout' && !p.work); if (p) R.train(s, p.id, nx); }
   const b = { 1: 'training', 4: 'lumber', 5: 'house', 6: 'quarry', 8: 'garden', 12: 'pavilion', 13: 'tower' }[k]; if (b && R.count(s, b) < (b === 'house' ? 2 : 1)) tryBuild(b);
   if (k >= 7 && !R.count(s, 'kitchen')) tryBuild('kitchen'); if (k >= 10 && R.count(s, 'house') < 3 && s.res.wood > 95) tryBuild('house');
   if (k === 12 && R.count(s, 'pavilion', true)) R.pickPet(s, 'deer');
@@ -37,7 +47,7 @@ while (s.quest < R.QUEST.length && now - T0 < 90 * 6e4) {
   if (k === 7 && step % 5 === 0 && s.p.filter(p => p.job !== 'scout' && !p.busy).length >= 1) fight(R.STAGES[1]);
   if (k === 11 && step % 5 === 0 && s.p.filter(p => p.job !== 'scout' && !p.busy).length >= 3) { const w = R.team(s, best3()); if (Math.min(...w.map(p => p.lv[p.job])) < 2) fight(R.STAGES[1]); else fight(R.STAGES[2]); }
   if (k === 14 && step % 5 === 0 && s.p.filter(p => p.job !== 'scout' && !p.busy).length >= 3 && s.res.meal) fight(R.STAGES[3]);
-  if (s.raid && k !== 2 && step % 7 === 0 && s.p.filter(p => p.job !== 'scout' && !p.busy).length >= 1) fight(R.RAID, s.raid);
+  if (s.raid && k !== 2 && step % 7 === 0 && s.p.filter(p => p.job !== 'scout' && !p.busy).length >= 1) fight(R.raidStage(s));
   if (k === 15) R.upgrade(s, s.b[0].id);
   // บทครัว: คู่หูเข้าครัว เล้าเป็ด ทำอาหาร แล้วไปด่านเข้ม
   if (k >= 16) {
@@ -47,11 +57,13 @@ while (s.quest < R.QUEST.length && now - T0 < 90 * 6e4) {
     const war = ['clam', 'curry', 'soup', 'custard', 'treat'], dish = war.find(d => s.res[d] > 0); if (!dish && k >= 18) { const d = war.find(d => R.cook(s, d).ok); if (d) log.push(`      ${((now - T0) / 6e4).toFixed(1)} น. ทำ${R.RES[d]}`); }
     if (k === 21) R.upgrade(s, s.b.find(b => b.type === 'kitchen').id);
     const lv = Math.min(...R.team(s, best3()).map(p => p.lv[p.job]));
-    if (step % 5 === 0 && dish) { if (k === 20) fight(R.stageAt(R.STAGES[1], 1), null, dish); else if (k === 21 && s.res.core < 1) fight(R.STAGES[3], null, dish); else if (k === 22) fight(lv < 7 ? R.stageAt(R.STAGES[2], R.rankOpen(s, R.STAGES[2], 1) ? 1 : 0) : R.stageAt(R.STAGES[3], 1), null, dish); }
+    if (step % 5 === 0 && dish) { if (k === 20) fight(R.stageAt(R.STAGES[0], 1), null, dish); else if (k === 21 && s.res.core < 1) fight(R.STAGES[3], null, dish); else if (k === 22) { const st = lv < 5 ? R.stageAt(R.STAGES[0], 1) : R.stageAt(R.STAGES[3], 1); fight(st, null, dishFor(st)); }
+       else if (k > 22) { const r = k - 22, goal = R.STAGES.filter(q => (s.rank[q.id] || 0) < r).sort((a, b) => (tries[a.id + '.' + r] || 0) - (tries[b.id + '.' + r] || 0) || a.id - b.id)[0], id = goal.id + '.' + r, t = tries[id] || 0;
+         if (t % 3 === 2) { tries[id]++; fight(R.stageAt(R.STAGES[2], (s.rank[3] || 0)), null, dish); } else if (R.rankOpen(s, goal, r)) { const st = R.stageAt(goal, r); if (!fight(st, null, dishFor(st))) tries[id] = t + 1; } } }
   }
   step++;
 }
-console.log(log.join('\n')); console.log(s.quest === R.QUEST.length ? 'จบทุกเป้าหมายที่' : 'ตันที่เป้าหมาย ' + (s.quest + 1), ((now - T0) / 6e4).toFixed(1), 'นาที  ต่อสู้', fights, 'แพ้', lost);
+console.log(log.join('\n')); console.log(s.quest === R.QUEST.length ? 'จบทุกเป้าหมายที่' : 'ตันที่เป้าหมาย ' + (s.quest + 1), ((now - T0) / 6e4).toFixed(1), 'นาที  ต่อสู้', fights, 'แพ้', lost, ' คนที่เคยออกรบ', used3.size, 'จาก', s.p.length);
 check(); console.log('เซฟผ่านตัวตรวจโดยไม่เปลี่ยน', same, 'ครั้ง');
 // --after: เล่นต่อหลังจบเป้าหมาย สร้างและอัปทุกอย่างที่มีผลต่อการเล่น ดูว่าของให้ทำหมดเมื่อไร
 if (process.argv.includes('--after')) {

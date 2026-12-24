@@ -3,9 +3,9 @@
 const R = require('../js/rules.js');
 const comps = [['guard','spear','heal'],['guard','sling','heal'],['guard','spear','sling'],['guard','spear','spear'],['guard','guard','heal'],['spear','sling','heal']];
 const mk = (js, lv) => js.map((j, i) => ({ id: i + 1, name: j, look: 0, job: j, lv: { [j]: lv } })), s0 = { b: [] };
-function run(js, lv, st, pet, dish) { const T = mk(js, lv); let hp = {}, used = false, r = 0; const N = st.route ? R.ROUTE : [{ t: 'fight', foes: st.foes }];
+function run(js, lv, st, pet, dish) { const T = mk(js, lv); let hp = {}, used = false, r = 0; const N = st.route ? R.routeOf(st) : [{ t: 'fight', foes: st.foes }];
   for (const n of N) { if (n.t !== 'fight') { const h = n.t === 'camp' ? .4 : 0; for (const p of T) if (hp[p.id] !== 0) hp[p.id] = Math.min(1, (hp[p.id] ?? 1) + h); continue; }
-    const L = T.filter(p => hp[p.id] !== 0), b = R.newBattle(s0, L, n.foes, { pet, dish, used, hp, mul: st.mul || 1, hit: st.hit }); while (!b.over) R.round(b, R.auto(b)); r += b.r - 1; if (dish === 'custard' && !b.save) used = true; for (const u of b.u) if (!u.side) hp[u.pid] = u.hp / u.max; if (b.over !== 'win') return { w: 0, hp: 0, r }; }
+    const L = T.filter(p => hp[p.id] !== 0), b = R.newBattle(s0, L, n.foes, { pet, dish, used, hp, mul: st.mul || 1, hit: st.hit, mod: st.mod }); while (!b.over) R.round(b, R.auto(b)); r += b.r - 1; if (dish === 'custard' && !b.save) used = true; for (const u of b.u) if (!u.side) hp[u.pid] = u.hp / u.max; if (b.over !== 'win') return { w: 0, hp: 0, r }; }
   return { w: 1, hp: T.reduce((a, p) => a + (hp[p.id] ?? 1), 0) / 3, r }; }
 const best = {}, helps = {}; let cases = 0;
 const D = [null, 'soup', 'clam', 'curry', 'custard', 'treat'];

@@ -1,7 +1,7 @@
 """ตัวละคร ศัตรู คู่หู  หันหน้าไปทาง +x ของตัวเอง แล้วหมุนตามทิศ"""
 import math
 import numpy as np
-from sdf import Scene, rot, S, camera
+from sdf import Scene, rot, S, camera, frame_z
 from pix import render, shadow_img
 from props import rng, bag, loot
 
@@ -578,6 +578,230 @@ def squirrel(q):
     s.pop()
     b = np.array((q['dx'], 0, q['up'] - k * .5))
     return s, [(kk, p + b, d) for kk, p, d in eyes(.215, .085, .52, (.85, .45, .1), q['blink'])]
+
+
+# ---------- ศัตรูด่านเข้ม
+def sheetp(s, pts, mat, t=.012):
+    """แผ่นบางนูนตามจุด (เรียงวน อยู่ระนาบเดียวกันโดยประมาณ) ใช้ทำปีก"""
+    p = np.array(pts, float)
+    c = p.mean(0)
+    n = np.cross(p[1] - p[0], p[2] - p[0])
+    n /= np.linalg.norm(n)
+    pl = [(*n, t), (*-n, t)]
+    for i in range(len(p)):
+        e = np.cross(p[(i + 1) % len(p)] - p[i], n)
+        e /= np.linalg.norm(e)
+        d = float(e @ (p[i] - c))
+        pl.append((*(e if d > 0 else -e), abs(d)))
+    s.conv(c, pl, max(np.linalg.norm(q - c) for q in p) + t, mat, r=.006)
+
+
+def heron(q):
+    """นกกระสาหมอก: ขายาว คอตัวเอส หงอนคราม ปีกกางเป็นโล่ตอนง้าง แล้วพุ่งจิก"""
+    s = Scene()
+    k, a, w = q['sq'], q['att'], q['walk']
+    ko, hurt = q['blink'] and not a, q['blink'] and a
+    up, hit = max(0, a) if not hurt else .5, max(0, -a)
+    B = np.array((q['dx'] + hit * .06, 0, .56 + q['up'] - k * .9 - (.32 if ko else 0)))
+    for sg in (1, -1):
+        L = math.sin(w) * .12 * sg if w is not None else (.05 if sg > 0 else -.03)
+        ft = np.array((q['dx'] * .3 + L + (.2 if ko else 0), .085 * sg, .02))
+        kn = np.array((q['dx'] * .5 + L * .5 - .07 + (.02 if ko else 0), .085 * sg, .27 - k * .6 - (.12 if ko else 0)))
+        s.cap(B + (.0, .07 * sg, -.08), kn, .038, 'plume', .024)
+        s.cap(kn, ft, .021, 'shank', .019)
+        for t in (-32, 0, 32):
+            c = math.radians(t)
+            s.cap(ft, ft + (math.cos(c) * .12, math.sin(c) * .12, 0), .017, 'shank', .01)
+        s.cap(ft, ft + (-.07, 0, 0), .016, 'shank', .01)
+    lean = -10 + up * -12 + hit * 22 + (12 if ko else 0)
+    s.push(B, rot('y', lean))
+    s.group(.05)
+    s.ell((0, 0, 0), (.24, .165, .165), 'plume')
+    s.ell((.12, 0, .04), (.14, .13, .14), 'plume')
+    s.cap((-.15, 0, -.01), (-.4, 0, -.06), .1, 'plume', .035)
+    s.end()
+    s.ell((.13, 0, -.03), (.14, .11, .13), 'plumeL')
+    for i in range(3):
+        s.cap((-.26, (i - 1) * .05, -.03), (-.47, (i - 1) * .06, -.09), .035, 'plumeD', .014)
+    # ปีก: พับแนบตัว หรือกางขึ้นเป็นพัดขนชี้ฟ้าบังตัว
+    op = min(1., up * 1.15) if not ko else .25
+    if hit:
+        op = .3
+    for sg in (1, -1):
+        if op < .12:
+            s.ell((-.04, .15 * sg, .03), (.23, .05, .125), 'plume', rot('y', 8))
+            for i in range(3):
+                s.cap((-.06, .175 * sg, .04 - i * .045), (-.33 + i * .035, .15 * sg, -.02 - i * .03), .032, 'plumeD' if i else 'plume', .014)
+            continue
+        sh = np.array((.05, .13 * sg, .1))
+        an = math.radians(14 + op * 48)
+        el = sh + np.array((.04 * op, math.cos(an) * .26 * sg, math.sin(an) * .26))
+        s.cap(sh, el, .062, 'plume', .046)
+        for row, n, L0, wd in ((0, 9, .43, .056), (1, 6, .25, .06)):          # ขนปีกยาวซ้อนด้วยขนคลุมสั้น
+            for i in range(n):
+                u = i / (n - 1)
+                t = math.radians(-22 + 118 * op - u * 100 * (.55 + .45 * op))
+                L = L0 * (.8 + .3 * math.sin(.5 + u * 2.4)) * (.75 + .25 * op)
+                o = el * (1 - u) + sh * u
+                d = np.array((-.12 + .1 * op, math.cos(t) * sg, math.sin(t)))
+                d /= np.linalg.norm(d)
+                s.ell(o + d * L * .5 + (row * .022 + (i % 2) * .008, 0, 0), (.016, wd, L * .56), ('plumeD' if i % 2 else 'plumeN') if not row else 'plume' if i % 2 else 'plumeM', frame_z(d))
+    # คอ: ขดตัวเอสตอนยืน ยืดตรงตอนจิก
+    c0 = np.array((.2, 0, .1))
+    if ko:
+        pts = [c0, (.3, .03, .2), (.4, .08, .2), (.47, .14, .12)]
+    else:
+        pts = [np.array(z0) * (1 - hit) + np.array(z1) * hit for z0, z1 in zip([(.2, 0, .1), (.3 - up * .06, 0, .2), (.22 - up * .14, 0, .36), (.3 - up * .16, 0, .5 + up * .03)], [(.2, 0, .1), (.33, 0, .15), (.46, 0, .17), (.6, 0, .16)])]
+    s.group(.03)
+    for i in range(3):
+        s.cap(pts[i], pts[i + 1], (.082, .06, .052)[i], 'plumeL' if i else 'plume', (.06, .052, .054)[i])
+    s.end()
+    for i in range(3):                                         # ขนอกยาว
+        s.cap(np.array(pts[1]) + (.02, (i - 1) * .03, -.02), np.array(pts[0]) + (.06, (i - 1) * .05, -.14), .024, 'plumeL', .008)
+    hd = np.array(pts[3])
+    s.push(hd, rot('y', -lean * .85 + hit * 10 + up * -6 + (30 if ko else 0)))
+    s.ell((.03, 0, .03), (.1, .082, .08), 'plumeL')
+    s.ell((.0, 0, .075), (.1, .066, .042), 'plumeD')
+    for i in range(2):
+        s.cap((-.05, .02 * (i * 2 - 1), .08), (-.24 - i * .05, .04 * (i * 2 - 1), .06 + i * .05 + up * .1), .022, 'plumeD', .007)
+    s.cap((.1, 0, .03), (.38, 0, -.005), .038, 'beak', .008)
+    s.cap((.1, 0, .0), (.34, 0, -.02 - up * .06), .026, 'beak', .008)
+    M, T, _ = s.M[-1]
+    s.pop()
+    s.pop()
+    st = [('blink' if q['blink'] else 'eye', T + M @ p, M @ d) for _, p, d in eyes(.085, .062, .045, (.62, .78, .1), 0)]
+    if ko:
+        st += [('star', T + (math.cos(i * 2.1) * .15, math.sin(i * 2.1) * .17, .2), np.array((0, 0, 1.))) for i in range(3)]
+    return s, st
+
+
+def pango(q):
+    """ลิ่นเกล็ดหิน: ยืนสองขาหลังโก่ง เกล็ดซ้อนทั้งตัว ตอนง้างขดเป็นลูกกลม แล้วกลิ้งชน"""
+    s = Scene()
+    k, a, w = q['sq'], q['att'], q['walk']
+    ko, hurt = q['blink'] and not a, q['blink'] and a
+    if abs(a) >= .75 and not hurt:                             # ขดเป็นลูก
+        z = .3 + (q['up'] if a < 0 else 0)
+        s.push((q['dx'] * (1 if a > 0 else 1.5), 0, z), rot('y', 40 if a > .9 else 0 if a > 0 else 150))
+        s.ell((0, 0, 0), (.31, .285, .31), 'scaleB', rot('y', 25))
+        s.ell((.05, 0, .06), (.29, .22, .28), 'scaleB', rot('y', 105))
+        for i in range(9):                                     # หางรัดรอบลูก
+            f, g = math.radians(-120 + i * 27), math.radians(-120 + i * 27 + 29)
+            r0, r1 = .125 - i * .011, .125 - (i + 1) * .011
+            s.cap((math.cos(f) * .27, 0, math.sin(f) * .27), (math.cos(g) * .27, 0, math.sin(g) * .27), r0, 'scaleT', r1)
+        s.ell((.2, 0, -.2), (.09, .1, .08), 'cream')
+        s.pop()
+        return s, []
+    b = np.array((q['dx'], 0, q['up'] - k * .7 - (.1 if ko else 0)))
+    s.push(b)
+    for sg in (1, -1):
+        L = math.sin(w) * .1 * sg if w is not None else 0
+        s.ell((-.03 + L * .4, .13 * sg, .17), (.13, .085, .14), 'scaleB')
+        s.ell((.07 + L, .15 * sg, .045 - b[2]), (.115, .07, .05), 'dirt')
+        for i in range(3):
+            s.cap((.15 + L, (.15 + (i - 1) * .04) * sg, .04 - b[2]), (.205 + L, (.15 + (i - 1) * .046) * sg, .02 - b[2]), .018, 'claw', .007)
+    sw = k * 1.5 if w is None else math.sin(w) * .06
+    T0 = [(-.12, 0, .2), (-.3, sw * .3, .13), (-.48, sw, .09), (-.64, sw * 1.8, .1), (-.78, sw * 2.4, .16)]
+    for i in range(4):
+        s.cap(T0[i + 1], T0[i], (.125, .095, .066, .03)[i], 'scaleT', (.17, .125, .095, .066)[i])
+    lean = (8 if a >= 0 else 24) + (-20 if hurt else 0) + (18 if ko else 0)
+    s.push((0, 0, .2), rot('y', lean))
+    s.group(.05)
+    s.ell((-.04, 0, .1), (.24, .22, .26), 'scaleB', rot('y', -62))
+    s.ell((.02, 0, .27), (.19, .19, .17), 'scaleB', rot('y', -50))
+    s.end()
+    s.ell((.12, 0, .1), (.13, .15, .21), 'cream')
+    for i in range(3):                                         # สันหลังเป็นก้อนหินคม
+        s.push((-.2 + i * .035, 0, .16 + i * .13), rot('y', -62 + i * 22))
+        s.cap((0, 0, 0), (0, 0, .13), .06, 'rock', .012, amp=.01, freq=9)
+        s.pop()
+    rl = 40 + a * 70 if a > 0 else 46 + a * -20
+    for sg in (1, -1):
+        h, d = arm(s, (.07, .17 * sg, .3), rl if not ko else 15, .3 * sg, .15, 'dirt', 'scaleP', .05)
+        for i in range(3):
+            o = np.array((0, (i - 1) * .034, 0))
+            s.cap(h + o, h + o + np.array((.11, 0, -.035)), .02, 'claw', .006)
+    s.push((.1, 0, .43), rot('y', -lean * .7 + (24 if ko else 0)))
+    s.group(.03)
+    s.ell((0, 0, 0), (.15, .13, .12), 'scaleB')
+    s.cap((.06, 0, -.01), (.33, 0, -.09), .09, 'dirt', .035)
+    s.end()
+    s.ell((.345, 0, -.09), (.024, .03, .024), 'dark')
+    s.ell((-.02, 0, .075), (.13, .11, .06), 'scaleP')
+    s.cap((.06, 0, .11), (.0, 0, .2), .042, 'rock', .01)
+    for sg in (1, -1):
+        s.ell((-.01, .13 * sg, -.01), (.04, .03, .045), 'dirt')
+    M, T, _ = s.M[-1]
+    for _ in range(3):
+        s.pop()
+    st = [('blink' if q['blink'] else 'eye', T + M @ p, M @ d) for _, p, d in eyes(.135, .088, .0, (.66, .72, .2), 0)]
+    if ko:
+        st += [('star', T + (math.cos(i * 2.1) * .17, math.sin(i * 2.1) * .2, .27), np.array((0, 0, 1.))) for i in range(3)]
+    return s, st
+
+
+def bat(q):
+    """ค้างคาวถ้ำ: ลอยกระพือปีก หูใหญ่ เขี้ยวขาว ตอนกัดหุบปีกพุ่งลงมา"""
+    s = Scene()
+    a, w = q['att'], q['walk']
+    ko, hurt = q['blink'] and not a, q['blink'] and a
+    ph = {0: .5, .014: -.1, .035: -.75}.get(round(q['sq'], 3), 0) if not a and not ko else 0
+    fl = ph if w is None else math.sin(w)                      # 1 ปีกยก  -1 ปีกกดลง
+    if a > 0:
+        fl = .4 + a * .7
+    if a < 0:
+        fl = .1 + a * .9
+    if hurt:
+        fl = .9
+    z = .1 if ko else .6 - fl * .035 + max(0, a) * .1 + min(0, a) * .14
+    s.push((q['dx'] * 1.3, 0, z), rot('y', 14 - max(0, a) * 26 + max(0, -a) * 26 + (-20 if hurt else 0)))
+    s.group(.05)
+    s.ell((0, 0, -.02), (.13, .14, .17), 'batF')
+    s.ell((.03, 0, .07), (.13, .15, .12), 'batF')
+    s.end()
+    s.ell((.08, 0, -.02), (.085, .1, .12), 'cream')
+    for i in range(5):                                         # แผงคอขนฟู
+        c = math.radians(-70 + i * 35)
+        s.cap((.06, math.sin(c) * .1, .12), (.12 + math.cos(c) * .02, math.sin(c) * .17, .04), .05, 'batF', .014)
+    for sg in (1, -1):
+        s.cap((-.0, .06 * sg, -.16), (.05, .07 * sg, -.24), .028, 'batB', .02)
+        for i in (-1, 1):
+            s.cap((.05, .07 * sg, -.24), (.09, (.07 + i * .022) * sg, -.275), .012, 'claw', .005)
+        # ปีก: แขน ข้อ นิ้วสาม และพังผืดหยักระหว่างนิ้ว
+        t = math.radians(fl * 46 + 6 if not ko else -6)
+        def P(r, h, x=0.):                                     # r ออกข้าง h ขึ้นบน ในระนาบปีกที่กระดก
+            return np.array((x - .03, (math.cos(t) * r - math.sin(t) * h) * sg, math.sin(t) * r + math.cos(t) * h + .05))
+        sh, el, wr = P(.1, 0), P(.27, .1), P(.47, .15, .02)
+        tips = [P(.8, .03, -.05), P(.68, -.2, -.05), P(.45, -.3, -.04), P(.2, -.24, -.02)]
+        for i in range(3):
+            A, D = tips[i], tips[i + 1]
+            mid = (A + D) / 2 * .8 + wr * .2
+            sheetp(s, (wr, A, mid), 'batW')
+            sheetp(s, (wr, mid, D), 'batW')
+        sheetp(s, (sh, el, wr, tips[2] * .55 + wr * .45, tips[3]), 'batW')
+        s.cap(sh, el, .042, 'batF', .03)
+        s.cap(el, wr, .03, 'batB', .024)
+        for A in tips[:3]:
+            s.cap(wr, A, .02, 'batB', .009)
+        s.cap(wr, wr + (.05, 0, .06), .02, 'claw', .007)
+    s.push((.06, 0, .25), rot('y', -8 + max(0, a) * 22 - max(0, -a) * 14))
+    s.ell((0, 0, 0), (.165, .175, .15), 'batF')
+    s.ell((.1, 0, -.045), (.085, .1, .07), 'batF')
+    s.ell((.175, 0, -.015), (.03, .042, .03), 'webbing')
+    for sg in (1, -1):
+        s.cap((-.02, .1 * sg, .1), (-.03, .2 * sg, .33), .075, 'batF', .018)
+        s.cap((.025, .115 * sg, .12), (.008, .195 * sg, .28), .045, 'batW', .012)
+    op = .03 if a or hurt else 0
+    s.ell((.14, 0, -.085 - op), (.045, .06, .012 + op), 'dark')
+    for sg in (1, -1):
+        s.cap((.165, .034 * sg, -.075), (.172, .034 * sg, -.135), .016, 'white', .004)
+    M, T, _ = s.M[-1]
+    s.pop()
+    s.pop()
+    st = [('blink' if q['blink'] else 'eye', T + M @ p, M @ d) for _, p, d in eyes(.145, .078, .03, (.9, .4, .1), 0)]
+    if ko:
+        st += [('star', T + (math.cos(i * 2.1) * .2, math.sin(i * 2.1) * .22, .42), np.array((0, 0, 1.))) for i in range(3)]
+    return s, st
 
 
 # ---------- โจรขโมยผัก

@@ -48,7 +48,7 @@ function tap(sx, sy, touch) {
   } else if (h.drift) { const r = R.pickDrift(S, h.drift.id); if (r.ok) { G.audio.play('collect'); U.fly(r.k, r.n, sx, sy); G.save(); U.refresh(true); } }
   else if (h.float) G.friends.pick(h.float, sx, sy);
   else if (h.guest) { h.guest.hop = 1; U.toast(h.guest.name + 'แวะมาช่วยงาน'); }
-  else if (h.raid) U.team(R.RAID);
+  else if (h.raid) U.team(R.raidStage(S));
   else if (h.den) { if (!h.off) return U.team(R.denStage(S)); U.close(); G.pan(...G.iso(...V.DEN)); }
   else if (h.thief) { if (!h.off) return G.shoo(sx, sy); G.pan(h.thief.px, h.thief.py); U.close(); U.toast('แตะตัวโจรเพื่อไล่'); }
   else if (h.p) { const a = V.actors.get(h.p); a.hop = 1; U.open('person', { id: h.p }); }
@@ -97,14 +97,14 @@ $('#p-rush').onclick = () => B.plan('rush'); $('#p-guard').onclick = () => B.pla
 
 /* ---- ออกเดินทาง */
 G.trip = async (st, ids) => {
-  const dish = S.trip.dish, foes = st.id === 'raid' ? [...S.raid] : st.foes, hp = {}, gain = {}, ko = []; let o, win = true, used = false, rounds = 0;
-  const fight = (f, title) => B.start({ stage: st, bags: st.bags, state: S, team: ids.filter(i => !ko.includes(i)).map(i => R.person(S, i)), foes: f, hp, pet: S.trip.pet, dish, used, mul: st.mul, hit: st.hit, title }).then(o => { used = used || o.used; rounds += o.rounds; return o; });
+  const dish = S.trip.dish, foes = st.foes, hp = {}, gain = {}, ko = []; let o, win = true, used = false, rounds = 0;
+  const fight = (f, title) => B.start({ stage: st, bags: st.bags, state: S, team: ids.filter(i => !ko.includes(i)).map(i => R.person(S, i)), foes: f, hp, pet: S.trip.pet, dish, used, mul: st.mul, hit: st.hit, mod: st.mod, title }).then(o => { used = used || o.used; rounds += o.rounds; return o; });
   let beat = 0, bags = []; if (!st.route) { o = await fight(foes); win = o.over === 'win'; ko.push(...o.ko); if (st.id === 'thief') { const L = o.units.filter(u => u.side && u.hp <= 0 && !u.gone); beat = L.length; bags = L.flatMap(u => u.bag || []); win = beat > 0; } }
   else {
     o = { over: 'win', log: [], ko: [], units: [] }; B.showScene = st.scene;
-    for (let i = 0; i < R.ROUTE.length; i++) {
+    const road = R.routeOf(st); for (let i = 0; i < road.length; i++) {
       B.stop(); document.body.dataset.mode = 'route';
-      const n = R.ROUTE[i], a = await U.route(n, i, { ids, hp, gain }); if (a === 'out') { win = false; o = { ...o, over: 'quit' }; break; }
+      const n = road[i], a = await U.route(n, i, { ids, hp, gain }); if (a === 'out') { win = false; o = { ...o, over: 'quit' }; break; }
       if (n.t === 'fight') { o = await fight(n.foes, n.name); Object.assign(hp, o.hp); ko.push(...o.ko.filter(k => !ko.includes(k))); if (o.over !== 'win') { win = false; break; } continue; }
       const q = n.opts.find(z => z.id === a); if (q.cost) R.pay(S, q.cost); if (q.gain) for (const k in q.gain) gain[k] = (gain[k] || 0) + q.gain[k];
       for (const id of ids) if (hp[id] !== 0) hp[id] = Math.max(.05, Math.min(1, (hp[id] ?? 1) - (q.hurt || 0) + (q.heal || 0))); G.audio.play(q.heal ? 'heal' : q.hurt ? 'hit' : 'collect');
@@ -120,7 +120,7 @@ G.trip = async (st, ids) => {
 const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(), { src: 'assets/ui/' + k + '.png' }));
 /** บอกว่าของหายครั้งเดียวต่อหนึ่งเหตุการณ์ ไม่ว่าจะเห็นตอนนั้นหรือกลับมาทีหลัง */
 /** ของใหม่ที่เป้าหมายจะไม่พาไปเจอ เพราะหมู่บ้านนี้ผ่านช่วงนั้นมาก่อนแล้ว  บอกครั้งเดียว */
-const fresh = () => { if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); };
+const fresh = () => { if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (S.quest > 21) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
 let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจร แล้วล้มตัวที่แบกถุงก่อนมันหนี'); };
 const bagText = L => { const o = {}; for (const q of L) o[q.k] = (o[q.k] || 0) + q.n; return Object.entries(o).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); }; G.bagText = bagText;
 const TOP = { garden: 40, house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 };

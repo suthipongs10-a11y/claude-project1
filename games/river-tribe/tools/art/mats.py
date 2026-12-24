@@ -66,6 +66,10 @@ R = {k: np.array(hx(v), np.uint8) for k, v in dict(
     indigo='1b2148 2b3a74 41599c 6480bc 94aed8 c8d8ec',
     gunny='523830 7c5840 a67c50 c9a468 e4c98e f6e8be',
     sly='a8742e d8a53e f4d062 fde892 fff6c4 fffde6',
+    slate='1c2742 2e4364 48698c 7096b2 a2c0ce d6e6e4',
+    scale='33222a 563a36 80593f ab8052 d2ab72 f0d6a0',
+    bat='26182f 40284a 603c64 87597e b1819a dab4ba',
+    webbing='421a36 6c2a48 9c4056 c8605e ea9074 fbc69c',
 ).items()}
 
 
@@ -229,6 +233,20 @@ def t_furrow(pit=.2):
     return f
 
 
+def t_scale(axis=0, row=.1, wide=.5, k=1.):
+    """เกล็ดซ้อนปลายแหลมชี้ไปทางลบของแกน (0 = ตัวรี แกน x  2 = ทรงกระบอก แกน z)"""
+    def f(p, w, n, s):
+        o = (1, 2) if axis == 0 else (0, 1)
+        v = p[:, axis] / row + 50
+        r = np.floor(v)
+        u = np.arctan2(p[:, o[0]], p[:, o[1]]) / wide + (r % 2) * .5 + 50
+        fv, fu = v - r, np.abs(u - np.floor(u) - .5)
+        tip = .1 + 1.1 * fu * fu * 3
+        c = (hsh(np.floor(u), r, s) - .5) * .9
+        return k * np.where(fv < tip, -1.9, np.where(fv < tip + .24, .95, c - .25))
+    return f
+
+
 # ชื่อวัสดุ -> (ramp, texture, ค่าความสว่างเสริม, emissive)
 MAT = {k: (k, t_none, 0, 0) for k in R}
 MAT.update({
@@ -259,6 +277,11 @@ MAT.update({
 # โจรอีเห็น: ขน หน้ากาก ตาเจ้าเล่ห์ ย่ามกระสอบ ไม้ไผ่แห้ง ดินโพรง กอหญ้า
 MAT.update({'civF': ('civ', t_leaf(9, .9), 0, 0), 'maskF': ('hair', t_none, -.3, 0), 'slyeye': ('sly', t_none, .3, 0), 'gunnyT': ('gunny', t_cloth, 0, 0),
             'cane': ('woodl', t_band(.13), 0, 0), 'mudT': ('mud', t_leaf(6, 1.2), 0, 0), 'tuft': ('bamboo', t_none, .5, 0)})
+
+# ศัตรูด่านเข้ม: นกกระสา ลิ่น ค้างคาว
+MAT.update({'plume': ('slate', t_leaf(11, .9), .1, 0), 'plumeD': ('indigo', t_none, -.1, 0), 'plumeN': ('indigo', t_none, .7, 0), 'plumeM': ('slate', t_none, .9, 0), 'plumeL': ('duckw', t_none, .35, 0), 'shank': ('ochre', t_none, .2, 0), 'beak': ('bill', t_none, .5, 0),
+            'scaleB': ('scale', t_scale(0, .115, .52), 0, 0), 'scaleT': ('scale', t_scale(2, .095, .62), 0, 0), 'scaleP': ('scale', t_none, .1, 0), 'claw': ('stonew', t_none, .6, 0),
+            'batF': ('bat', t_leaf(12, 1.1), .1, 0), 'batW': ('webbing', t_leaf(5, .7), .1, 0), 'batB': ('bat', t_none, -.4, 0)})
 
 # สวนริมน้ำ: ดินแห้ง ดินชุ่ม ไม้ไผ่ขอบแปลง น้ำในราง พืชทั้งห้า และกระสอบ
 MAT.update({'loam': ('loam', t_furrow(), .1, 0), 'loamw': ('loamw', t_furrow(), .1, 0), 'clod': ('loam', t_none, -.7, 0), 'bambd': ('woodl', t_band(.17), -.7, 0),

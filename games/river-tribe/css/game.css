@@ -287,3 +287,10 @@ a.btn{text-decoration:none}
 .beds .bar{position:absolute;left:6px;right:6px;bottom:4px;height:4px}
 .jobs button:nth-child(3){grid-column:1/-1}
 @media(max-width:760px){#tags.dense .foe:not(.boss) .int{padding:1px 4px}#tags.dense .foe:not(.boss) .int span{display:none}#tags.dense .foe:not(.boss) .int img{width:22px;height:22px}}
+/* ศัตรูที่จะเจอในหน้าจัดทีม */
+.foes{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px;margin-top:8px}
+.fo{display:flex;gap:9px;align-items:flex-start}.fo>img{width:44px;height:44px;object-fit:contain;flex:none;image-rendering:pixelated}
+.fo b{line-height:1.25}.fo small{display:flex;flex-wrap:wrap;gap:1px 9px;line-height:1.35;color:var(--soft)}.fo small img{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:2px}
+.fo .tr{flex-wrap:nowrap;gap:4px;color:var(--ink,#3b2028)}.fo .tr img{width:20px;height:20px;flex:none}.fo .tr b{color:var(--red)}
+.pp small .good{color:#2c7a3e;font-weight:700}
+@media(max-width:760px){#tags.dense .stt .tr span{display:none}}

@@ -2,12 +2,14 @@
 (function () {
 'use strict';
 const G = window.G = window.G || {}, M = window.MAPDATA;
-const IMGS = ['ground', 'watermask', 'falls', 'world', 'river', 'farm', 'bandit', 'people', 'battle', 'scene0', 'scene1', 'scene2', 'scene3'];
+const IMGS = ['ground', 'watermask', 'falls', 'world', 'river', 'farm', 'bandit', 'people', 'battle', 'wild', 'scene0', 'scene1', 'scene2', 'scene3'];
 G.img = {};
 G.load = onp => {
   let n = 0;
   return Promise.all(IMGS.map(k => new Promise((ok, no) => {
-    const i = new Image(); i.onload = () => { G.img[k] = i; onp(++n / IMGS.length); ok(); }; i.onerror = () => no(new Error('โหลดภาพไม่ได้: ' + k)); i.src = 'assets/' + k + '.webp';
+    let left = 4; const go = () => {                                     // เน็ตสะดุด หรือเพิ่งปล่อยรุ่นใหม่แล้วไฟล์ยังกระจายไม่ทั่ว: ลองใหม่เองก่อนยอมแพ้
+      const i = new Image(); i.onload = () => { G.img[k] = i; onp(++n / IMGS.length); ok(); }; i.onerror = () => --left ? setTimeout(go, (4 - left) * 900) : no(new Error('โหลดภาพไม่ได้: ' + k)); i.src = 'assets/' + k + '.webp' + (left < 4 && location.protocol !== 'file:' ? '?' + left : '');
+    }; go();
   })));
 };
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
