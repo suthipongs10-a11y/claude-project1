@@ -23,12 +23,12 @@ export class Pipeline {
     const COC = `uniform float uFocus, uScale; float coc(float d) { float k = d - uFocus; return k > 0. ? clamp((k - 4.5 * uScale) / (18. * uScale), 0., 1.) : clamp((-k - 4. * uScale) / (9. * uScale), 0., 1.) * .8; }`;
     this.mHalf = pass(COC + `uniform sampler2D t; void main() { vec4 c = texture2D(t, vUv); gl_FragColor = vec4(min(c.rgb, vec3(6.)), coc(c.a)); }`, { t: T(), uFocus: v(30), uScale: v(1) });
     this.mBlur = pass(`uniform sampler2D t; uniform vec2 px; uniform float uR; void main() { vec4 c0 = texture2D(t, vUv); float r = c0.a * uR; vec3 c = c0.rgb; float w = 1.; for (int i = 1; i < TAPS; i++) { float f = sqrt(float(i) / float(TAPS)), a = float(i) * 2.39996; vec4 s = texture2D(t, vUv + vec2(cos(a), sin(a)) * f * uR * px); float k = smoothstep(0., .25, s.a * uR - f * r + .15) * step(.004, s.a) + .0; k *= smoothstep(f * uR - 1.5, f * uR + .5, max(r, s.a * uR)); c += s.rgb * k; w += k; } gl_FragColor = vec4(c / w, c0.a); }`, { t: T(), px: v(new THREE.Vector2()), uR: v(9) }, { TAPS: q.taps });
-    this.mFinal = pass(COC + `uniform sampler2D t, tB, tD; uniform float uTime, uAspect, uFade, uHurt; uniform vec2 uSunUv;
+    this.mFinal = pass(COC + `uniform sampler2D t, tB, tD; uniform float uTime, uAspect, uFade, uHurt, uNight, uFlash; uniform vec3 uFlashCol; uniform vec2 uSunUv;
       vec3 film(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
       void main() {
         vec4 s = texture2D(t, vUv); vec4 d = texture2D(tD, vUv); float k = smoothstep(.02, .35, max(coc(s.a), d.a * .6)); vec3 c = mix(s.rgb, d.rgb, k);
-        c += texture2D(tB, vUv).rgb * .085;
-        vec2 p = (vUv - uSunUv) * vec2(uAspect, 1.); c += vec3(1., .74, .42) * .085 * exp(-dot(p, p) * 1.1);                       // warm haze from the sun side
+        c += texture2D(tB, vUv).rgb * (.085 + .03 * uNight);
+        vec2 p = (vUv - uSunUv) * vec2(uAspect, 1.); c += vec3(1., .74, .42) * .085 * (1. - uNight) * exp(-dot(p, p) * 1.1); c += uFlashCol * uFlash * (.35 + .65 * exp(-dot(vUv - .5, vUv - .5) * 5.));                       // warm haze from the sun side
         c = film(c * .80);
         float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, .98);
         c = mix(c, c * vec3(.86, 1.00, 1.10), (1. - smoothstep(0., .42, l)) * .55); c = mix(c, c * vec3(1.05, 1.01, .93), smoothstep(.35, .9, l));  // teal shadows, warm lights
@@ -36,7 +36,7 @@ export class Pipeline {
         vec2 q = (vUv - .5) * vec2(mix(1., uAspect, .35), 1.); float vg = smoothstep(.98, .28, length(q)); c *= mix(.50, 1., vg);
         c = mix(c, vec3(.55, .05, .06), uHurt * (1. - vg * .85) * .8); c *= uFade;
         c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + uTime) * 43758.5453) - .5) / 255.; gl_FragColor = vec4(c, 1.);
-      }`, { t: T(), tB: T(), tD: T(), uFocus: v(30), uScale: v(1), uTime: U.uTime, uAspect: U.uAspect, uFade: v(1), uHurt: v(0), uSunUv: v(new THREE.Vector2(0, 1)) });
+      }`, { t: T(), tB: T(), tD: T(), uFocus: v(30), uScale: v(1), uTime: U.uTime, uAspect: U.uAspect, uFade: v(1), uHurt: v(0), uNight: U.uNight, uFlash: v(0), uFlashCol: v(new THREE.Vector3(1, 1, 1)), uSunUv: v(new THREE.Vector2(0, 1)) });
   }
   resize(w, h) {
     this.w = w; this.h = h; for (const t of this.rts || []) t.dispose(); const mk = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, ...o });

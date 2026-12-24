@@ -40,7 +40,7 @@ static M rotY(float a) { float c = cosf(a), s = sinf(a); return {{c, 0, -s}, {0,
 static M rotX(float a) { float c = cosf(a), s = sinf(a); return {{1, 0, 0}, {0, c, s}, {0, -s, c}}; } // + leans forward (+z)
 static M rotZ(float a) { float c = cosf(a), s = sinf(a); return {{c, s, 0}, {-s, c, 0}, {0, 0, 1}}; }
 
-enum Mat { SKIN, HAIR, SCARF, TUNIC, GOLD, CREAM, LEATHER, PANTS, BOOT, STEEL, SHEATH, SLIME, LEAF, NMAT };
+enum Mat { SKIN, HAIR, SCARF, TUNIC, GOLD, CREAM, LEATHER, PANTS, BOOT, STEEL, SHEATH, SLIME, LEAF, BLADE, DARK, PLATE, RAG, VOID, HORN, ROCK, MOSS, NMAT };
 struct RGB { uint8_t r, g, b; };
 static RGB hex(uint32_t h) { return {(uint8_t)(h >> 16), (uint8_t)(h >> 8), (uint8_t)h}; }
 // dark -> light, hue shifted towards violet in the shadows and yellow in the lights
@@ -58,6 +58,14 @@ static const uint32_t RAMP[NMAT][5] = {
   {0x1d1830, 0x322a4c, 0x4c4370, 0x6f6696, 0x9b94bd}, // sheath
   {0x0f4a3a, 0x1b7a45, 0x3bb04a, 0x7fdc58, 0xd6ff9a}, // slime
   {0x3c5a16, 0x5f8a1d, 0x93bd2f, 0xc9e45a, 0xf4ffb0}, // leaf
+  {0x900090, 0xc800c8, 0xff00ff, 0xff60ff, 0xffc0ff}, // blade: pure magenta is a key, the game replaces it with the owner's aura
+  {0x0d0b1a, 0x191630, 0x2a2550, 0x463d7c, 0x7a6cb8}, // dark mail
+  {0x14131f, 0x2a2a3e, 0x4a4a66, 0x7b7b9c, 0xc0c0de}, // black plate
+  {0x1c0a1e, 0x351232, 0x571d49, 0x7f2f60, 0xb04e7c}, // rag
+  {0x040308, 0x07050d, 0x0b0814, 0x120e1f, 0x1b152e}, // void face
+  {0x3a2c33, 0x6a5550, 0x9f8a76, 0xcfbf9f, 0xf5ecd0}, // horn
+  {0x2c2a38, 0x4d4a56, 0x767069, 0xa39b88, 0xd4cbb0}, // rock
+  {0x1f3a22, 0x35602a, 0x5a8a35, 0x8cb84a, 0xc6e27a}, // moss
 };
 
 enum { ROUNDCONE, ELLIPSOID, BOX, TORUS };
@@ -65,7 +73,7 @@ struct Prim { int type; V a, b; float ra, rb; int mat; float k; int group; float
 
 struct Model {
   vector<Prim> p;
-  M headM; V headP; bool eyes = true, closed = false; int kind = 0; float eyeY = -0.6f;
+  M headM; V headP; bool eyes = true, closed = false; int kind = 0, look = 0; float eyeY = -0.6f;
   M chestM; V chestP;
   void cone(V a, V b, float ra, float rb, int mat, int group = 0, float k = 0, float bias = 0, int paint = 0) {
     p.push_back({ROUNDCONE, a, b, ra, rb, mat, k, group, bias, {}, {}, paint}); }
@@ -95,7 +103,11 @@ static float sdPrim(const Prim& q, V p, float* tOut = nullptr) {
       V l = q.m.inv(p - q.a);
       V d = {fabsf(l.x) - q.half.x, fabsf(l.y) - q.half.y, fabsf(l.z) - q.half.z};
       V o = {std::max(d.x, 0.f), std::max(d.y, 0.f), std::max(d.z, 0.f)};
-      return len(o) + std::min(std::max(d.x, std::max(d.y, d.z)), 0.f) - q.ra;
+      float bx = len(o) + std::min(std::max(d.x, std::max(d.y, d.z)), 0.f) - q.ra;
+      if (q.paint == 4) { // knock the corners off, unevenly: a boulder, not a crate
+        V a = {fabsf(l.x) / (q.half.x + q.ra), fabsf(l.y) / (q.half.y + q.ra), fabsf(l.z) / (q.half.z + q.ra)}; float mn = std::min(q.half.x, std::min(q.half.y, q.half.z)) + q.ra, k = 0.10f * ((l.x > 0) - (l.y > 0) + (l.z > 0));
+        bx = std::max(bx, std::max((a.x + a.y - 1.42f - k) * 0.7f, std::max((a.y + a.z - 1.46f + k) * 0.7f, (a.x + a.z - 1.40f + k * 0.6f) * 0.7f)) * mn); }
+      return bx;
     }
     default: {
       V l = q.m.inv(p - q.a); l.z /= q.half.z;
@@ -131,6 +143,7 @@ struct Pose {
   V pelvis{0, 0, 0}; float pyaw = 0, plean = 0, proll = 0, cyaw = 0, clean = 0, croll = 0, hpitch = 0, hyaw = 0, hroll = 0;
   Limb arm[2]; Foot foot[2]{{{3, 2.2f, 0.6f}}, {{-3, 2.2f, -0.6f}}}; float kneeOut = 0.12f;
   V scarfDir{0, -1, -0.25f}; float scarfAmp = 0.8f, scarfPhase = 0; float hairLift = 0, hairBack = 0; bool closed = false; float hairPhase = 0;
+  float sword = 0; V swordDir{0, 0, 1};
 };
 static Pose lerpPose(const Pose& a, const Pose& b, float t) {
   Pose r = a;
@@ -138,7 +151,8 @@ static Pose lerpPose(const Pose& a, const Pose& b, float t) {
   r.pelvis = mix(a.pelvis, b.pelvis, t); L(pyaw); L(plean); L(proll); L(cyaw); L(clean); L(croll); L(hpitch); L(hyaw); L(hroll); L(kneeOut);
   for (int i = 0; i < 2; i++) { L(arm[i].swing); L(arm[i].abduct); L(arm[i].bend); r.arm[i].target = mix(a.arm[i].target, b.arm[i].target, t);
     r.arm[i].pole = mix(a.arm[i].pole, b.arm[i].pole, t); r.foot[i].pos = mix(a.foot[i].pos, b.foot[i].pos, t); L(foot[i].pitch); }
-  r.scarfDir = mix(a.scarfDir, b.scarfDir, t); L(scarfAmp); L(hairLift); L(hairBack);
+  r.scarfDir = mix(a.scarfDir, b.scarfDir, t); L(scarfAmp); L(hairLift); L(hairBack); r.sword = std::max(a.sword, b.sword); r.swordDir = mix(a.swordDir, b.swordDir, t);
+  for (int i = 0; i < 2; i++) r.arm[i].ik = a.arm[i].ik || b.arm[i].ik;
 #undef L
   return r;
 }
@@ -151,8 +165,9 @@ static V ik(V a, V& target, float l1, float l2, V pole) {
   return a + n * (l1 * c) + pp * (l1 * sqrtf(std::max(0.f, 1 - c * c)));
 }
 
-static Model buildHero(const Pose& q) {
-  Model m; m.closed = q.closed;
+static Model buildHero(const Pose& q, int look = 0) { // look 1 = the shade: same bones, black plate, horns, no face
+  Model m; m.closed = q.closed; const bool sh = look == 1; m.look = look; if (sh) m.eyes = false;
+  const int PANTS = sh ? DARK : ::PANTS, BOOT = sh ? PLATE : ::BOOT, LEATHER = sh ? DARK : ::LEATHER, TUNIC = sh ? DARK : ::TUNIC, CREAM = sh ? DARK : ::CREAM, SKIN = sh ? VOID : ::SKIN, SCARF = sh ? RAG : ::SCARF, GOLD = sh ? PLATE : ::GOLD, STEEL = sh ? PLATE : ::STEEL, HAIR = sh ? PLATE : ::HAIR;
   V P = V{0, 16.6f, 0} + q.pelvis;
   M Rp = mul(rotY(rad(q.pyaw)), mul(rotX(rad(q.plean)), rotZ(rad(q.proll))));
   M Rc = mul(rotY(rad(q.pyaw + q.cyaw)), mul(rotX(rad(q.plean + q.clean)), rotZ(rad(q.proll + q.croll))));
@@ -206,7 +221,11 @@ static Model buildHero(const Pose& q) {
     m.cone(mix(E, W, 0.32f), mix(E, W, 0.82f), 2.05f, 2.15f, LEATHER, 0, 0, 0.04f);
     V hd = norm(W - E);
     m.cone(W, W + hd * 0.9f, 1.95f, 1.75f, SKIN, 0, 0, 0.04f);
-    if (i == 0) { // layered steel pauldron on the left shoulder only
+    if (i == 1 && q.sword > 0) { // drawn blade: grip, guard, long bright edge
+      V d = norm(q.swordDir); V sd = norm(cross(d, fabsf(d.y) > 0.92f ? V{0, 0, 1} : V{0, 1, 0})); V g = W + hd * 0.9f; float L = q.sword * (sh ? 21.f : 19.f);
+      m.cone(g - d * 2.4f, g + d * 1.8f, 0.85f, 0.85f, sh ? DARK : SCARF); m.cone(g + d * 2.2f - sd * 2.5f, g + d * 2.2f + sd * 2.5f, 0.8f, 0.8f, sh ? PLATE : GOLD, 0, 0, 0.1f);
+      m.cone(g + d * 3.0f, g + d * (3.0f + L * 0.72f), 1.55f, 1.45f, BLADE); m.cone(g + d * (3.0f + L * 0.72f), g + d * (3.0f + L), 1.45f, 0.35f, BLADE); }
+    if (i == 0 || sh) { // layered steel pauldron on the left shoulder only
       M Rs = mul(Rc, rotZ(rad(s * 28)));
       m.ell(S + Rc * V{s * 0.7f, 0.9f, 0}, Rs, {3.5f, 2.3f, 3.4f}, STEEL, 0, 0, 0.02f);
       m.ell(S + Rc * V{s * 1.6f, -0.6f, 0}, Rs, {3.0f, 1.9f, 3.1f}, STEEL, 0, 0, -0.08f);
@@ -214,14 +233,15 @@ static Model buildHero(const Pose& q) {
     } else m.ell(S + Rc * V{s * 0.2f, 0.2f, 0}, Rc, {2.95f, 2.7f, 2.95f}, TUNIC, 0, 0, 0.03f);
   }
   // sword on the back
-  {
+  if (!sh) {
     M Rs = mul(Rc, rotZ(rad(-36)));
     V c = C + Rc * V{0.2f, -0.6f, -5.6f};
     m.box(c + Rs * V{0, -2.6f, 0}, Rs, {0.9f, 8.4f, 0.35f}, 0.55f, SHEATH, 0, 0.04f);
     m.box(c + Rs * V{0, -10.6f, 0}, Rs, {1.0f, 0.8f, 0.4f}, 0.6f, GOLD);
-    m.box(c + Rs * V{0, 6.6f, 0}, Rs, {2.7f, 0.45f, 0.5f}, 0.5f, GOLD, 0, 0.05f);
-    m.cone(c + Rs * V{0, 7.4f, 0}, c + Rs * V{0, 11.0f, 0}, 0.85f, 0.8f, SCARF, 0, 0, -0.05f);
-    m.ell(c + Rs * V{0, 12.2f, 0}, Rs, {1.35f, 1.35f, 1.2f}, GOLD, 0, 0, 0.08f);
+    if (q.sword <= 0) {
+      m.box(c + Rs * V{0, 6.6f, 0}, Rs, {2.7f, 0.45f, 0.5f}, 0.5f, GOLD, 0, 0.05f);
+      m.cone(c + Rs * V{0, 7.4f, 0}, c + Rs * V{0, 11.0f, 0}, 0.85f, 0.8f, SCARF, 0, 0, -0.05f);
+      m.ell(c + Rs * V{0, 12.2f, 0}, Rs, {1.35f, 1.35f, 1.2f}, GOLD, 0, 0, 0.08f); }
   }
   // scarf
   m.torus(N + Rc * V{0, 0.5f, 0.2f}, mul(Rc, rotX(rad(10))), 3.7f, 1.95f, 0.98f, SCARF, 0, 0.02f);
@@ -250,6 +270,12 @@ static Model buildHero(const Pose& q) {
   m.cone(N + Rc * V{0, -0.5f, 0}, H + Rh * V{0, -4, 0}, 2.4f, 2.4f, SKIN, 0, 0, -0.1f);
   // hair: cap + tufts. Each tuft has its own brightness bias so it reads as a cluster of pixels.
   auto hp = [&](float x, float y, float z) { return H + Rh * V{x, y, z}; };
+  if (sh) { // great helm with a slit of light, and two horns
+    m.ell(hp(0, 1.4f, -0.8f), Rh, {8.2f, 8.0f, 7.9f}, PLATE, 7, 1.0f); m.ell(hp(0, -3.8f, 0.4f), Rh, {6.6f, 4.6f, 6.6f}, PLATE, 7, 1.0f, -0.06f);
+    m.cone(hp(0, 8.6f, 3.6f), hp(0, -5.6f, 7.6f), 0.9f, 0.7f, PLATE, 0, 0, 0.18f);
+    m.cone(hp(-5.4f, -0.3f, 5.9f), hp(-1.4f, -1.4f, 7.5f), 0.95f, 0.8f, BLADE, 0, 0, 0.1f); m.cone(hp(5.4f, -0.3f, 5.9f), hp(1.4f, -1.4f, 7.5f), 0.95f, 0.8f, BLADE, 0, 0, 0.1f);
+    for (int s = -1; s <= 1; s += 2) { V a = hp(s * 6.6f, 4.4f, -0.6f), b = hp(s * 11.4f, 7.4f, -0.8f), c = hp(s * 12.6f, 13.6f, 0.6f); m.cone(a, b, 2.3f, 1.8f, HORN); m.cone(b, c, 1.8f, 0.4f, HORN); }
+    return m; }
   m.ell(hp(0, 2.3f, -1.8f), Rh, {7.9f, 7.1f, 7.1f}, HAIR, 7, 1.0f);
   m.ell(hp(0, -1.4f, -3.6f), Rh, {7.3f, 6.2f, 5.0f}, HAIR, 7, 1.0f, -0.08f);
   float hb = q.hairBack, hl = q.hairLift, hw = sinf(q.hairPhase * 2 * PI) * 0.5f;
@@ -294,15 +320,42 @@ static Model buildSlime(float sq, float lift, float wob, bool closed) {
   return m;
 }
 
+// ------------------------------------------------------------------ golem: loose boulders held together by light
+struct GP { float bob = 0, lean = 0, yaw = 0, sway = 0, arm[2] = {0, 0}, out[2] = {16, 16}, bend[2] = {24, 24}, lift[2] = {0, 0}, step[2] = {0, 0}, open = 0; };
+static Model buildGolem(const GP& q) {
+  Model m; m.kind = 2; m.eyes = false; V P{q.sway, 27 + q.bob, 0}; M Rp = mul(rotY(rad(q.yaw * 0.5f)), rotX(rad(q.lean * 0.5f))), Rc = mul(rotY(rad(q.yaw)), mul(rotX(rad(q.lean)), rotZ(rad(q.sway * -1.2f))));
+  V C = P + Rc * V{0, 21, 1}; float o = 1.0f + q.open * 2.4f;
+  for (int i = 0; i < 2; i++) { float s = i ? -1 : 1; V hip = P + Rp * V{s * 9.5f, -3, 0}, ft{s * 11.5f, 4 + q.lift[i], q.step[i]}, kn = mix(hip, ft, 0.48f) + V{s * 1.6f, 1, 3};
+    m.box(mix(hip, kn, 0.6f), mul(Rp, rotZ(rad(s * 8))), {4.6f, 5.4f, 4.8f}, 2.9f, ROCK, 0, -0.04f); m.box(mix(kn, ft, 0.55f), rotY(rad(s * 9)), {5.6f, 5.6f, 5.8f}, 2.9f, ROCK, 0, 0.03f); m.box(ft + V{0, -0.4f, 2}, rotY(rad(s * 9)), {6.4f, 2.4f, 7.6f}, 2.5f, ROCK, 0, -0.05f); m.cone(hip, kn, 3.0f, 2.6f, BLADE); }
+  m.ell(P + V{0, 1, 0}, Rp, {10, 7.5f, 8.5f}, ROCK, 0, 0, -0.08f); m.cone(P + V{0, 6, 0}, C + Rc * V{0, -7, 0}, 5.4f, 6.0f, BLADE);
+  // chest: a split slab around the core
+  for (int s = -1; s <= 1; s += 2) { m.box(C + Rc * V{s * (9.6f + o), 1.5f, 0}, mul(Rc, rotZ(rad(s * -9))), {7.4f, 10.4f, 9.0f}, 3.9f, ROCK, 0, s > 0 ? 0.03f : -0.02f); m.ell(C + Rc * V{s * (12.6f + o), 11.5f, -1}, Rc, {8.2f, 3.2f, 8.4f}, MOSS, 0, 0, 0.02f); m.box(C + Rc * V{s * (6.4f + o), -9.6f, 2.5f}, mul(Rc, rotZ(rad(s * 14))), {4.4f, 3.8f, 6.2f}, 2.7f, ROCK, 0, -0.03f); }
+  m.ell(C + Rc * V{0, 1.0f, 8.4f}, Rc, {4.6f + o * 0.6f, 6.0f + o * 0.6f, 4.0f}, BLADE, 0, 0, 0.1f); m.ell(C + Rc * V{0, 0, 0}, Rc, {7.5f + o, 9, 7}, BLADE, 0, 0, -0.1f);
+  m.box(C + Rc * V{0, 11.4f, 3.4f}, Rc, {5.0f, 2.6f, 5.0f}, 2.5f, ROCK, 0, 0.06f);
+  // head: a low brow over two lit eyes
+  M Rh = mul(Rc, rotX(rad(-q.lean * 0.5f))); V H = C + Rc * V{0, 18.6f, 5.4f}; m.box(H, Rh, {5.6f, 4.0f, 4.6f}, 3.0f, ROCK, 0, 0.02f); m.box(H + Rh * V{0, 4.4f, 1.8f}, Rh, {6.8f, 1.2f, 5.0f}, 2.0f, ROCK, 0, 0.08f); for (int s = -1; s <= 1; s += 2) m.cone(H + Rh * V{s * 7.5f, 4.5f, -1}, H + Rh * V{s * 12.5f, 10.5f, -3}, 3.0f, 0.8f, HORN); m.ell(H + Rh * V{-1.5f, 6.4f, -0.6f}, Rh, {6.2f, 2.0f, 5.2f}, MOSS);
+  for (int s = -1; s <= 1; s += 2) m.ell(H + Rh * V{s * 3.5f, 0.2f, 7.6f}, Rh, {2.3f, 1.7f, 1.4f}, BLADE, 0, 0, 0.3f);
+  // arms: upper stone, light, forearm slab, fist
+  for (int i = 0; i < 2; i++) { float s = i ? -1 : 1; V S = C + Rc * V{s * (20.5f + o), 7.4f, 0}; M R = mul(Rc, mul(rotZ(rad(s * q.out[i])), rotX(rad(-q.arm[i])))); V E = S + R * V{0, -17, 0}; M R2 = mul(R, rotX(rad(-q.bend[i]))); V W = E + R2 * V{0, -17, 0};
+    m.box(S + R * V{0, 0.5f, 0}, mul(R, rotZ(rad(s * 14))), {6.2f, 5.6f, 6.6f}, 3.5f, ROCK, 0, 0.05f); m.ell(S + R * V{s * 1.0f, 6.6f, 0}, R, {6.0f, 2.2f, 6.0f}, MOSS); m.cone(S, E, 3.2f, 3.0f, BLADE); m.box(mix(S, E, 0.62f), R, {4.0f, 3.8f, 4.2f}, 2.7f, ROCK, 0, -0.03f); m.cone(E, W, 3.0f, 3.4f, BLADE);
+    m.box(mix(E, W, 0.52f), mul(R2, rotY(rad(12))), {5.6f, 5.8f, 5.8f}, 3.1f, ROCK, 0, 0.03f); m.box(W + R2 * V{0, -4.0f, 0.6f}, R2, {5.8f, 4.6f, 5.8f}, 3.5f, ROCK, 0, -0.01f); }
+  // rubble grown onto the big stones breaks up the straight edges
+  static const float rub[][5] = {{-17, 6, 8, 3.4f, 0.05f}, {15.5f, -3, 8.6f, 3.0f, -0.05f}, {-13, -7, 8.4f, 2.8f, 0.02f}, {18.4f, 9, 6, 3.2f, 0.08f}, {-8, 10.4f, -8.6f, 3.6f, 0.0f}, {10, 4, -9.4f, 3.8f, -0.06f}, {-14, -2, -8, 3.4f, 0.04f}, {5, -8, -8.6f, 3.0f, 0.03f}};
+  for (auto& r : rub) m.ell(C + Rc * V{r[0] + (r[0] > 0 ? o : -o), r[1], r[2]}, mul(Rc, rotZ(r[0])), {r[3] * 1.2f, r[3], r[3]}, ROCK, 0, 0, r[4]);
+  for (auto& p : m.p) if (p.type == BOX && p.mat == ROCK) p.paint = 4;
+  m.headP = H; m.headM = Rh; m.chestM = Rc; m.chestP = C; return m; }
+
 // ------------------------------------------------------------------ renderer
 static const float CAM_PITCH = rad(27);
 struct Img { int w, h; vector<uint8_t> px; Img(int w, int h) : w(w), h(h), px(w * h * 4, 0) {}
   uint8_t* at(int x, int y) { return &px[(y * w + x) * 4]; } };
 
 static int paintMat(const Model& m, const Prim& q, V p) {
-  if (q.paint == 1) { float t; sdPrim(q, p, &t); if (t > 0.97f && dot(p - q.b, norm(q.b - q.a)) > 1.9f) return GOLD; }
-  if (q.paint == 2) { V l = m.chestM.inv(p - m.chestP); if (l.z > 1 && fabsf(l.x) < 0.75f && l.y < 3.6f) return CREAM; }
-  if (q.paint == 3) { if (p.y < 0.75f) return PANTS; }
+  if (q.paint == 1) { float t; sdPrim(q, p, &t); if (t > 0.97f && dot(p - q.b, norm(q.b - q.a)) > 1.9f) return m.look ? RAG : GOLD; }
+  if (q.paint == 2) { V l = m.chestM.inv(p - m.chestP); if (l.z > 1 && fabsf(l.x) < 0.75f && l.y < 3.6f) return m.look ? BLADE : CREAM; }
+  if (q.paint == 3) { if (p.y < 0.75f) return m.look ? DARK : PANTS; }
+  if (q.paint == 4) { V l = q.m.inv(p - q.a); float seed = q.half.x * 3.1f + q.half.y * 1.7f, big = q.half.y > 9 ? 1.f : 0.62f; // glowing veins
+    float u = fabsf(l.x) * q.half.z > fabsf(l.z) * q.half.x ? l.z : l.x, vein = fabsf(u * 0.8f + 2.4f * sinf(l.y * 0.42f + seed) + 1.2f * sinf(l.y * 1.1f + seed * 2)); if (vein < 0.66f * big && q.half.y > 3.4f && fabsf(l.y) < q.half.y * 0.9f) return BLADE; }
   return q.mat;
 }
 
@@ -342,11 +395,14 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
       float l = (0.10f + 0.98f * diff) * ao + rim + q.bias;
       if (mt == STEEL || (mt == GOLD && q.type != ROUNDCONE) || mt == SLIME) { V hv = norm(L + D * -1.f); float sp2 = powf(clampf(dot(n, hv), 0, 1), mt == SLIME ? 40.f : 14.f); l += sp2 * 0.55f; }
       if (mt == HAIR) l = l * 0.92f + 0.03f;
+      if (mt == BLADE) l = 0.12f + 1.02f * clampf(-dot(n, D), 0, 1) * (m.kind == 2 ? clampf(ao * 1.15f, 0.3f, 1) : 1) + q.bias * 0.5f; // bright in the middle, coloured at the edge
+      if (mt == PLATE) { V hv = norm(L + D * -1.f); l += powf(clampf(dot(n, hv), 0, 1), 18.f) * 0.45f; }
+      if (mt == VOID) l = 0.2f;
       if (mt == SLIME) l += clampf(-n.y, 0, 1) * 0.25f + (1 - fabsf(dot(n, D))) * 0.12f;
       votes[mt]++; hits++; lum[mt] += l; dep[mt] += 70 - t; prm[mt] = h.prim;
     }
-    if (hits * 2 < SS * SS) continue;
-    int b = 0; float bw = -1; for (int k = 0; k < NMAT; k++) { float w = votes[k] * (k == GOLD ? 1.5f : k == SKIN ? 1.1f : 1.f); if (w > bw) { bw = w; b = k; } }
+    if ((hits + votes[BLADE]) * 2 < SS * SS) continue;
+    int b = 0; float bw = -1; for (int k = 0; k < NMAT; k++) { float w = votes[k] * (k == BLADE ? 2.2f : k == GOLD ? 1.5f : k == SKIN ? 1.1f : 1.f); if (w > bw) { bw = w; b = k; } }
     Cell& q = c[py * W + px]; q.mat = b; q.l = lum[b] / votes[b]; q.z = dep[b] / votes[b]; q.prim = prm[b];
   }
   auto at = [&](int x, int y) -> Cell* { return x < 0 || y < 0 || x >= W || y >= Hh ? nullptr : &c[y * W + x]; };
@@ -371,7 +427,7 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
   // selective outline: coloured, lighter on the lit side
   for (int y = 0; y < Hh; y++) for (int x = 0; x < W; x++) { if (c[y * W + x].mat >= 0) continue; int bm = -1; bool lit = false; float bz = -1e9;
     for (int k = 0; k < 4; k++) { Cell* n = at(x + dx[k], y + dy[k]); if (n && n->mat >= 0 && n->z > bz) { bz = n->z; bm = n->mat; lit = (k == 0 || k == 2) && lv[(y + dy[k]) * W + x + dx[k]] >= 3; } }
-    if (bm < 0) continue; RGB d = hex(RAMP[bm][0]); float f = lit ? 0.80f : 0.50f;
+    if (bm < 0) continue; if (bm == BLADE) { put(x, y, hex(0x600060)); continue; } RGB d = hex(RAMP[bm][0]); float f = lit ? 0.80f : 0.50f;
     put(x, y, {(uint8_t)(d.r * f + 10), (uint8_t)(d.g * f + 6), (uint8_t)(d.b * f + 16)}); }
   // face: eyes are stamped, never sampled, so they stay crisp in every direction
   V vf = toView(m.headM.z) ; (void)vf;
@@ -473,6 +529,53 @@ static Pose swimPose(float f) {
     p.foot[i] = {{s * 2.8f, 4.0f + 1.2f * sinf(q), -4.0f + 4.2f * cosf(q)}, -50}; }
   p.cyaw = 10 * sinf(a); p.hyaw = -7 * sinf(a); p.scarfDir = {0, 0.05f, -1}; p.scarfAmp = 0.8f; p.scarfPhase = f; p.hairPhase = f; return p; }
 
+// ------------------------------------------------------------------ fighting
+// Every strike is a short list of keys: where the sword hand is, where the blade points, how the hips and chest wind up.
+struct Key { float t; V hand, dir, off; float pyaw, cyaw, lean; V pelvis, f0, f1; float hair; V scarf; bool both; };
+static Pose keyed(const Key* k, int n, float t) {
+  int i = 0; while (i < n - 2 && t > k[i + 1].t) i++; float u = clampf((t - k[i].t) / (k[i + 1].t - k[i].t), 0, 1); const Key &a = k[i], &b = k[i + 1]; Pose p;
+  p.sword = 1; p.swordDir = norm(mix(norm(a.dir), norm(b.dir), u)); p.pyaw = mixf(a.pyaw, b.pyaw, u); p.cyaw = mixf(a.cyaw, b.cyaw, u); p.plean = mixf(a.lean, b.lean, u); p.pelvis = mix(a.pelvis, b.pelvis, u);
+  V h = mix(a.hand, b.hand, u); { float ra = sqrtf(a.hand.x * a.hand.x + a.hand.z * a.hand.z), rb = sqrtf(b.hand.x * b.hand.x + b.hand.z * b.hand.z), rr = sqrtf(h.x * h.x + h.z * h.z), want = mixf(ra, rb, u); if (rr > 2) { h.x *= want / rr; h.z *= want / rr; } } // keep the hand on its arc
+  p.arm[1].ik = true; p.arm[1].target = h; p.arm[1].pole = {-1.0f, -0.6f, -0.5f}; p.arm[0].ik = true; p.arm[0].target = b.both ? h + V{1.4f, -1.2f, -0.4f} : mix(a.off, b.off, u); p.arm[0].pole = {1.0f, -0.6f, -0.6f};
+  auto foot = [](V v) { return Foot{{v.x, 2.2f + std::max(0.f, v.y), v.z}, v.y < 0 ? v.y * 8 : 0}; }; p.foot[0] = foot(mix(a.f0, b.f0, u)); p.foot[1] = foot(mix(a.f1, b.f1, u)); p.kneeOut = 0.35f; p.hyaw = -p.cyaw * 0.55f - p.pyaw * 0.5f; p.hpitch = -p.plean * 0.25f;
+  p.hairBack = mixf(a.hair, b.hair, u); p.hairLift = 0.25f * p.hairBack; p.scarfDir = norm(mix(a.scarf, b.scarf, u)); p.scarfAmp = 1.2f; p.scarfPhase = t * 0.8f; p.hairPhase = t; return p; }
+static Pose slashA(float t) { static const Key k[] = { // right to left
+  {0.00f, {-10, 29, -4}, {-0.5f, 0.55f, -0.8f}, {7, 24, 7}, -16, -40, 6, {-0.6f, -1.6f, -1}, {3.2f, 0, 4.5f}, {-3.6f, 0, -4.5f}, 0.1f, {0.2f, -1, -0.5f}, false},
+  {0.22f, {-11, 29, 0}, {-0.9f, 0.3f, -0.35f}, {7, 24, 6}, -14, -34, 10, {-0.3f, -2.0f, 0}, {3.2f, 0, 5.5f}, {-3.6f, 0, -5}, 0.1f, {0.4f, -0.8f, -0.7f}, false},
+  {0.40f, {-5, 26, 12}, {-0.55f, 0.0f, 0.9f}, {8, 23, 0}, 2, 0, 16, {0, -3.0f, 1.6f}, {3.4f, 0, 7.5f}, {-3.6f, -4, -6.5f}, 0.8f, {0.8f, -0.3f, -0.9f}, false},
+  {0.56f, {6, 24, 11}, {0.75f, -0.08f, 0.7f}, {8, 23, -5}, 14, 26, 16, {0.3f, -3.2f, 2}, {3.4f, 0, 7.5f}, {-3.6f, -5, -7}, 0.9f, {0.9f, -0.2f, -0.7f}, false},
+  {1.00f, {9, 23, 5}, {0.95f, -0.18f, -0.15f}, {7, 22, -7}, 18, 34, 12, {0.3f, -2.6f, 1.6f}, {3.4f, 0, 7}, {-3.6f, -4, -6.5f}, 0.3f, {0.5f, -0.8f, -0.6f}, false}}; return keyed(k, 5, t); }
+static Pose slashB(float t) { static const Key k[] = { // low left, up to high right
+  {0.00f, {9, 19, 4}, {0.8f, -0.45f, -0.15f}, {8, 22, -6}, 18, 36, 14, {0.4f, -3.2f, 1.4f}, {3.4f, 0, 6}, {-3.6f, -3, -6}, 0.3f, {0.5f, -0.8f, -0.6f}, false},
+  {0.20f, {9, 18, 6}, {0.75f, -0.5f, 0.35f}, {8, 21, -7}, 18, 36, 16, {0.4f, -3.6f, 1.4f}, {3.4f, 0, 6}, {-3.6f, -3, -6}, 0.3f, {0.5f, -0.8f, -0.6f}, false},
+  {0.38f, {0, 27, 12.5f}, {0.05f, 0.12f, 1}, {8, 25, -2}, 2, 4, 9, {0, -1.8f, 2}, {3.2f, -3, 1}, {-3.2f, 0, 6}, 0.7f, {-0.6f, -0.5f, -0.9f}, false},
+  {0.55f, {-9, 36, 8}, {-0.7f, 0.62f, 0.4f}, {7, 27, 5}, -14, -26, 2, {-0.3f, -0.6f, 2}, {3.2f, -5, -2}, {-3.2f, 0, 7}, 0.7f, {-0.9f, -0.3f, -0.7f}, false},
+  {1.00f, {-11, 37, 1}, {-0.75f, 0.6f, -0.45f}, {7, 26, 7}, -20, -34, 0, {-0.4f, -0.6f, 1.6f}, {3.2f, -4, -2}, {-3.2f, 0, 6.6f}, 0.2f, {-0.3f, -0.9f, -0.5f}, false}}; return keyed(k, 5, t); }
+static Pose slashC(float t) { static const Key k[] = { // both hands, straight down
+  {0.00f, {-5, 40, -2}, {-0.25f, 0.6f, -0.9f}, {0, 0, 0}, -8, -14, -4, {0, 0.6f, 0}, {3.0f, 3.5f, 3}, {-3.2f, -3, -3}, 0, {0, -1, -0.4f}, true},
+  {0.26f, {-2, 43, -3}, {0, 0.5f, -1}, {0, 0, 0}, -4, -8, -10, {0, 1.6f, 0}, {3.0f, 5.5f, 4}, {-3.2f, -4, -3}, -0.2f, {0, -0.7f, -0.6f}, true},
+  {0.42f, {-1, 36, 12}, {0, 0.6f, 0.9f}, {0, 0, 0}, 0, 0, 12, {0, 0, 2}, {3.4f, 1, 7}, {-3.6f, -5, -6}, 0.7f, {0, 0.5f, -1}, true},
+  {0.54f, {-1, 17, 13}, {0, -0.32f, 1}, {0, 0, 0}, 2, 4, 30, {0, -5.6f, 2.6f}, {4.0f, 0, 8}, {-4.0f, -5, -7}, 1.1f, {0, 1, -0.7f}, true},
+  {1.00f, {-1, 16, 12.5f}, {0, -0.28f, 1}, {0, 0, 0}, 2, 4, 26, {0, -5.0f, 2.4f}, {4.0f, 0, 8}, {-4.0f, -5, -7}, 0.4f, {0, -0.3f, -1}, true}}; return keyed(k, 5, t); }
+static Pose raisePose(float t) { static const Key k[] = { // blade to the sky
+  {0.00f, {-8, 26, 5}, {-0.4f, 0.5f, 0.8f}, {7, 23, 3}, -6, -10, 4, {0, -1.8f, 0}, {3.4f, 0, 2.5f}, {-3.4f, 0, -2.5f}, 0, {0, -1, -0.4f}, false},
+  {0.40f, {-5, 43, 3}, {-0.05f, 1, 0.06f}, {8, 21, -4}, 4, 10, -5, {0, 0.2f, 0}, {3.4f, 0, 2.5f}, {-3.4f, 0, -2.5f}, -0.3f, {0.1f, 0.6f, -0.9f}, false},
+  {1.00f, {-5, 44, 3}, {0, 1, 0.03f}, {9, 21, -4}, 5, 12, -7, {0, 0.6f, 0}, {3.4f, 0, 2.5f}, {-3.4f, 0, -2.5f}, -0.5f, {0.1f, 1, -0.8f}, false}}; Pose p = keyed(k, 3, t); p.hairLift = 1.3f * t; p.hpitch = -12 * t; return p; }
+static Pose plungePose(float t) { Pose p = fallPose(t); p.sword = 1.1f; p.swordDir = {0, -1, 0.18f}; p.plean = 16; p.hpitch = 14; for (int i = 0; i < 2; i++) { p.arm[i].ik = true; p.arm[i].target = {i ? -0.8f : 0.8f, i ? 26.f : 28.f, 8.5f}; p.arm[i].pole = {i ? -1.f : 1.f, 0.1f, -0.4f}; }
+  p.foot[0] = {{3.0f, 9.5f, -2.0f}, -40}; p.foot[1] = {{-3.0f, 8.0f, -5.0f}, -60}; p.scarfDir = {0.05f, 1, -0.25f}; p.scarfAmp = 1.5f; p.hairLift = 2.0f; return p; }
+static Pose dashPose(float t) { Pose p; p.pelvis = {0, -3.6f, 2}; p.plean = 38; p.clean = 6; p.hpitch = -22; p.foot[0] = {{2.8f, 2.4f, 8.0f}, 8}; p.foot[1] = {{-2.8f, 4.5f, -10.5f}, -64}; for (int i = 0; i < 2; i++) { p.arm[i].swing = i ? -62 : -48; p.arm[i].abduct = 24; p.arm[i].bend = 18; }
+  p.scarfDir = {0, 0.05f, -1}; p.scarfAmp = 1.4f; p.scarfPhase = t; p.hairBack = 1.6f; p.hairLift = 0.5f; p.hairPhase = t; return p; }
+static Pose hurtPose(float t) { Pose a; a.pelvis = {0, -2.2f, -2.4f}; a.plean = -20; a.clean = -8; a.hpitch = 16; a.pyaw = 12; a.foot[0] = {{3.4f, 3.6f, 5.0f}, 20}; a.foot[1] = {{-3.6f, 2.2f, -4.0f}, 0}; for (int i = 0; i < 2; i++) { a.arm[i].swing = 36; a.arm[i].abduct = 48; a.arm[i].bend = 40; } a.closed = true; a.hairBack = -0.8f; a.scarfDir = {0, 0.1f, 0.9f}; a.scarfAmp = 1.2f;
+  Pose p = lerpPose(a, idlePose(0, false), smooth(t) * 0.9f); p.closed = t < 0.7f; p.scarfPhase = t; return p; }
+static Pose withSword(Pose p) { p.sword = 1; V S{-6.4f, 27, 0}; (void)S; p.arm[1].bend = 34; p.swordDir = norm({-0.22f, -0.38f, 0.9f}); return p; }
+
+static GP gIdle(float t) { GP g; float b = sinf(2 * PI * t); g.bob = 0.9f * b; g.lean = 6 + 1.4f * b; g.arm[0] = 6 + 3 * b; g.arm[1] = 6 - 3 * b; g.out[0] = g.out[1] = 15 + 2 * b; g.open = 0.12f + 0.12f * b; return g; }
+static GP gWalk(float f) { GP g; float c = cosf(2 * PI * f), s = sinf(2 * PI * f); g.sway = 2.4f * s; g.yaw = -9 * c; g.lean = 9; g.bob = -0.8f + 1.4f * fabsf(s); g.arm[0] = -24 * c + 6; g.arm[1] = 24 * c + 6; g.bend[0] = g.bend[1] = 28; for (int i = 0; i < 2; i++) { float q = fract(f + i * 0.5f); if (q < 0.55f) g.step[i] = mixf(10, -10, q / 0.55f); else { float u = (q - 0.55f) / 0.45f; g.step[i] = mixf(-10, 10, smooth(u)); g.lift[i] = 7 * sinf(PI * u); } } g.open = 0.1f; return g; }
+static GP gMix(const GP& a, const GP& b, float t) { GP r = a; for (size_t i = 0; i < sizeof(GP) / sizeof(float); i++) ((float*)&r)[i] = mixf(((const float*)&a)[i], ((const float*)&b)[i], t); return r; }
+static GP gSlam(float t) { GP a = gIdle(0), up, dn; up.lean = -13; up.bob = 3; up.arm[0] = up.arm[1] = 168; up.out[0] = up.out[1] = 14; up.bend[0] = up.bend[1] = 22; up.open = 1.0f; dn.lean = 44; dn.bob = -7; dn.arm[0] = dn.arm[1] = 52; dn.out[0] = dn.out[1] = 6; dn.bend[0] = dn.bend[1] = 8; dn.step[0] = 6; dn.step[1] = -5; dn.open = 0.4f;
+  if (t < 0.42f) return gMix(a, up, smooth(t / 0.42f)); if (t < 0.56f) return up; if (t < 0.70f) return gMix(up, dn, powf((t - 0.56f) / 0.14f, 1.6f)); return gMix(dn, a, smooth((t - 0.78f) / 0.4f)); }
+static GP gRoar(float t) { GP a = gIdle(0), b; b.lean = -16; b.bob = 2; b.arm[0] = b.arm[1] = 30; b.out[0] = b.out[1] = 74; b.bend[0] = b.bend[1] = 62; b.open = 1.6f; float k = t < 0.3f ? smooth(t / 0.3f) : t > 0.8f ? smooth((1 - t) / 0.2f) : 1; GP g = gMix(a, b, k); g.sway = k * 0.8f * sinf(t * 60); return g; }
+
 static void writePAM(const std::string& f, Img& i) { FILE* o = fopen(f.c_str(), "wb"); fprintf(o, "P7\nWIDTH %d\nHEIGHT %d\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n", i.w, i.h); fwrite(i.px.data(), 1, i.px.size(), o); fclose(o); }
 
 int main(int argc, char** argv) {
@@ -480,18 +583,26 @@ int main(int argc, char** argv) {
   vector<Anim> an = {
     {"idle", 12, 9, true, [](float t) { return idlePose(t, false); }}, {"blink", 12, 9, true, [](float t) { return idlePose(t, true); }},
     {"walk", 16, 0, true, walkPose}, {"run", 16, 0, true, runPose}, {"jump", 6, 0, false, jumpPose}, {"fall", 8, 14, true, fallPose},
-    {"land", 6, 24, false, landPose}, {"climb", 14, 0, true, climbPose}, {"mantle", 9, 0, false, mantlePose}, {"swim", 12, 0, true, swimPose}};
+    {"land", 6, 24, false, landPose}, {"climb", 14, 0, true, climbPose}, {"mantle", 9, 0, false, mantlePose}, {"swim", 12, 0, true, swimPose},
+    {"slashA", 9, 0, false, slashA}, {"slashB", 9, 0, false, slashB}, {"slashC", 10, 0, false, slashC}, {"raise", 7, 0, false, raisePose}, {"plunge", 4, 16, true, plungePose}, {"dash", 4, 18, true, dashPose}, {"hurt", 4, 0, false, hurtPose}};
+  vector<Anim> shade = {{"idle", 8, 8, true, [](float t) { return withSword(idlePose(t, false)); }}, {"walk", 12, 0, true, [](float t) { return withSword(walkPose(t)); }}, {"slashA", 9, 0, false, slashA}, {"slashC", 10, 0, false, slashC}, {"hurt", 4, 0, false, [](float t) { Pose p = hurtPose(t); p.sword = 1; p.swordDir = {-0.7f, 0.5f, 0.3f}; return p; }}};
   const int W = 80, H = 80, BASE = 68;
   if (preview) { vector<Anim> k; for (auto& a : an) if (std::string(argv[2]).find(a.name) != std::string::npos) k.push_back(a); an = k; }
   int total = 0; for (auto& a : an) total += a.frames;
-  int cols = preview ? 8 : 25, rows = (total * 8 + cols - 1) / cols;
+  int cols = preview ? 8 : 32, rows = (total * 8 + cols - 1) / cols;
   Img sheet(cols * W, rows * H); struct Job { Model m; float yaw; int slot; }; vector<Job> jobs;
-  std::string js = "{\"frame\":[80,80],\"base\":68,\"cols\":" + std::to_string(cols) + ",\"rows\":" + std::to_string(rows) + ",\"anims\":{"; int start = 0;
-  for (size_t k = 0; k < an.size(); k++) { auto& a = an[k]; char b[200]; snprintf(b, 200, "%s\"%s\":{\"start\":%d,\"frames\":%d,\"fps\":%g,\"loop\":%s}", k ? "," : "", a.name.c_str(), start, a.frames, a.fps, a.loop ? "true" : "false"); js += b;
-    for (int f = 0; f < a.frames; f++) { float t = a.loop ? (float)f / a.frames : (float)f / std::max(1, a.frames - 1); Model m = buildHero(a.pose(t)); for (int d = 0; d < 8; d++) jobs.push_back({m, d * PI / 4, (start + f) * 8 + d}); } start += a.frames; }
-  js += "}}";
+  std::string js = "{"; auto open = [&](const char* n, int w, int h, int base, int cols) { char b[160]; snprintf(b, 160, "%s\"%s\":{\"fw\":%d,\"fh\":%d,\"base\":%d,\"cols\":%d,\"anims\":{", js.size() > 1 ? "," : "", n, w, h, base, cols); js += b; };
+  auto entry = [&](size_t k, const char* n, int start, int frames, float fps, bool loop) { char b[200]; snprintf(b, 200, "%s\"%s\":{\"start\":%d,\"frames\":%d,\"fps\":%g,\"loop\":%s}", k ? "," : "", n, start, frames, fps, loop ? "true" : "false"); js += b; };
+  auto fill = [&](vector<Anim>& an, vector<Job>& jobs, int look) { int start = 0; for (size_t k = 0; k < an.size(); k++) { auto& a = an[k]; entry(k, a.name.c_str(), start, a.frames, a.fps, a.loop);
+    for (int f = 0; f < a.frames; f++) { float t = a.loop ? (float)f / a.frames : (float)f / std::max(1, a.frames - 1); Model m = buildHero(a.pose(t), look); for (int d = 0; d < 8; d++) jobs.push_back({m, d * PI / 4, (start + f) * 8 + d}); } start += a.frames; } js += "}}"; return start; };
+  open("hero", W, H, BASE, cols); fill(an, jobs, 0);
   auto runAll = [&](vector<Job>& jobs, Img& sheet, int cols, int W, int H, int BASE) { std::atomic<size_t> n{0}; vector<std::thread> th; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); i++) th.emplace_back([&] { for (size_t j; (j = n++) < jobs.size();) renderFrame(jobs[j].m, jobs[j].yaw, sheet, (jobs[j].slot % cols) * W, (jobs[j].slot / cols) * H, W, H, BASE); }); for (auto& t : th) t.join(); };
-  runAll(jobs, sheet, cols, W, H, BASE); writePAM(out + "/hero.pam", sheet); FILE* o = fopen((out + "/hero.json").c_str(), "w"); fputs(js.c_str(), o); fclose(o);
+  runAll(jobs, sheet, cols, W, H, BASE); writePAM(out + "/hero.pam", sheet);
+  if (!preview || strstr(argv[2], "shade")) { vector<Job> j; int n = 0; for (auto& a : shade) n += a.frames; open("shade", W, H, BASE, 24); fill(shade, j, 1); Img s(24 * W, (n * 8 + 23) / 24 * H); runAll(j, s, 24, W, H, BASE); writePAM(out + "/shade.pam", s); }
+  if (!preview || strstr(argv[2], "golem")) { struct GA { const char* n; int f; float fps; bool loop; GP (*p)(float); }; const GA ga[] = {{"idle", 8, 7, true, gIdle}, {"walk", 12, 0, true, gWalk}, {"slam", 13, 0, false, gSlam}, {"roar", 7, 0, false, gRoar}};
+    vector<Job> j; int start = 0; open("golem", 160, 144, 124, 16); for (size_t k = 0; k < 4; k++) { entry(k, ga[k].n, start, ga[k].f, ga[k].fps, ga[k].loop); for (int f = 0; f < ga[k].f; f++) { Model m = buildGolem(ga[k].p(ga[k].loop ? (float)f / ga[k].f : (float)f / (ga[k].f - 1))); for (int d = 0; d < 8; d++) j.push_back({m, d * PI / 4, (start + f) * 8 + d}); } start += ga[k].f; }
+    js += "}}"; Img s(16 * 160, (start * 8 + 15) / 16 * 144); runAll(j, s, 16, 160, 144, 124); writePAM(out + "/golem.pam", s); }
+  js += "}"; FILE* o = fopen((out + "/hero.json").c_str(), "w"); fputs(js.c_str(), o); fclose(o);
   // slime: 12-frame hop cycle (0-3 settle, 4-9 air, 10-11 land)
   vector<Job> sj; Img ss(16 * 48, 6 * 48); static const float sq[12] = {1.0f, 0.97f, 0.94f, 0.80f, 1.22f, 1.16f, 1.04f, 1.0f, 1.08f, 1.14f, 0.72f, 0.88f}, wb[12] = {0, 0.5f, 0.2f, 0, -0.6f, -0.9f, -0.3f, 0.5f, 0.9f, 0.6f, -0.8f, 0.5f};
   for (int f = 0; f < 12; f++) for (int d = 0; d < 8; d++) sj.push_back({buildSlime(sq[f], 0, wb[f], f == 10 || f == 3), d * PI / 4, f * 8 + d});

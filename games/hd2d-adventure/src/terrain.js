@@ -170,6 +170,7 @@ void main() {
   float churn = smoothstep(.60, .18, 1. - foamy * .92 + band * 1.5);
   float foam = sat(max(edge, max(lines, max(streak * .45, churn)))); foam = floor(foam * 4. + .5) / 4.;
   col = mix(col, vec3(.62, .78, .84) * (uSunCol * .24 * sh + uSky * .70), foam * (1. - far * .8));
+  col += glowAt(vW, n) * vec3(.10, .13, .15);
   float al = mix(.42, .96, smoothstep(0., 1.5, d)); al = max(al, foam * .95); al = max(al, fr);
   gl_FragColor = vec4(fogged(col, vW), al);
 }`;

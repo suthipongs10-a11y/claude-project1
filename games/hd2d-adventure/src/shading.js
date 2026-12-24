@@ -10,14 +10,18 @@ export const U = {
   uFog: { value: new THREE.Color(0.52, 0.66, 0.74) }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowTexel: { value: 1 / 2048 },
   uDyn: { value: null }, uDynM: { value: new THREE.Matrix4() }, uNoise: { value: null }, uMap: { value: null }, uFlow: { value: null }, uHeight: { value: null },
   uPlayer: { value: new THREE.Vector3() }, uPView: { value: new THREE.Vector4(0, 0, 30, 1) }, uSee: { value: 0 }, uCamDist: { value: 30 }, uAspect: { value: 1.7 },
+  uNight: { value: 0 }, uGlowN: { value: 0 }, uGlowP: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uGlowC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
   tGrass: { value: null }, tGrassN: { value: null }, tDirt: { value: null }, tDirtN: { value: null }, tRock: { value: null }, tRockN: { value: null }, tWood: { value: null }, tWoodN: { value: null }, tLeaf: { value: null },
 };
 
 export const COMMON = /* glsl */`
-uniform float uTime, uShadowTexel, uSee, uCamDist, uAspect; uniform vec3 uSun, uSunCol, uSky, uBounce, uFog, uPlayer; uniform vec4 uPView;
+uniform float uTime, uShadowTexel, uSee, uCamDist, uAspect, uNight; uniform vec3 uSun, uSunCol, uSky, uBounce, uFog, uPlayer; uniform vec4 uPView;
 uniform mat4 uShadowM, uDynM; uniform sampler2D uNoise, uMap;
 #define MAPUV(p) (((p) + ${HALF.toFixed(1)}) / ${SIZE.toFixed(1)})
 float sat(float v) { return clamp(v, 0., 1.); }
+// falling edges (a > b) are undefined for the built-in, and used all over these shaders
+float ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
+#define smoothstep ss
 float macro(vec2 p) { return texture2D(uNoise, p * .0105).r * .65 + texture2D(uNoise, p * .041 + .3).g * .35; }
 `;
 export const FRAG = /* glsl */`
@@ -38,7 +42,14 @@ float shadowAt(vec3 p, vec3 n) {
   return s;
 }
 float cloudAt(vec2 p) { float c = texture2D(uNoise, p * .0052 + uTime * vec2(.0021, .0013)).r; return mix(.50, 1., smoothstep(.40, .56, c)); }
-vec3 ambient(vec3 n) { return mix(uBounce, uSky, n.y * .5 + .5); }
+// up to eight moving lights: auras, blades, explosions
+uniform int uGlowN; uniform vec4 uGlowP[8]; uniform vec3 uGlowC[8];
+vec3 glowAt(vec3 p, vec3 n) {
+  vec3 g = vec3(0.);
+  for (int i = 0; i < 8; i++) { if (i >= uGlowN) break; vec3 d = uGlowP[i].xyz - p; float q = dot(d, d) / (uGlowP[i].w * uGlowP[i].w); if (q < 1.) g += uGlowC[i] * (1. - q) * (1. - q) * (.4 + .6 * sat(dot(n, d) * inversesqrt(dot(d, d) + .01))); }
+  return g;
+}
+#define ambient(n) (mix(uBounce, uSky, (n).y * .5 + .5) + glowAt(vW, n))
 // dithered hole in whatever stands between the camera and the hero
 void seeThrough(vec3 wp) {
   #ifndef DEPTH_PASS
@@ -55,6 +66,12 @@ vec3 fogged(vec3 c, vec3 wp) {
 }
 vec4 finish(vec3 c, vec3 wp) { return vec4(fogged(c, wp), vDepth); }
 `;
+
+/** light that adds up, and leaves the stored depth alone. Alpha says how much of the scene behind it is held back, which keeps the colour rich in full daylight */
+export const ADD_BLEND = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+const DAY = { uSunCol: [3.55, 2.72, 1.72], uSky: [0.42, 0.56, 0.78], uBounce: [0.32, 0.30, 0.17], uFog: [0.52, 0.66, 0.74] }, NIGHT = { uSunCol: [0.36, 0.58, 1.18], uSky: [0.085, 0.14, 0.31], uBounce: [0.04, 0.06, 0.11], uFog: [0.035, 0.07, 0.15] };
+/** 0 = midday, 1 = moonlight */
+export function setMood(k) { U.uNight.value = k; for (const n in DAY) U[n].value.setRGB(...DAY[n].map((v, i) => v + (NIGHT[n][i] - v) * k)); }
 
 const loader = new THREE.TextureLoader();
 export async function loadTexture(url, { srgb = true, nearest = true, repeat = true, mips = true, flipY = false } = {}) {
