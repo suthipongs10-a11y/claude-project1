@@ -90,7 +90,7 @@ for(const ep of EPS){
   await shot(`${ep}_${h.id}_4fail`);
   await p.click('#mgbox [data-m=ok]');const aF=await snap();
   // s17: มินิเกมในฉากให้ผลผ่านบทของฉาก ตัวเลขอยู่ในป้าย และฉากที่จบชั่วโมง (rush17) มีผลต้นชั่วโมงตามมา จึงเทียบกับป้ายแทน
-  const story=(ep==='s17'||ep==='s18')&&s.pick;if(story){const q=k=>{const m=new RegExp(k+' ([+−])(\\d+)').exec(out.fail.l);return m?(m[1]==='+'?1:-1)*m[2]:0};
+  const story=(ep==='s17'||ep==='s18'||ep==='s19')&&s.pick;if(story){const q=k=>{const m=new RegExp(k+' ([+−])(\\d+)').exec(out.fail.l);return m?(m[1]==='+'?1:-1)*m[2]:0};
     const w=await p.evaluate(([n,i])=>{const S={...__game.S,mgs:{[i]:{r:'fail'}}},c=CASE.N[n](S).choices.find(c=>c.mg===i);return c.r(S)[1]},[f0.node,h.id]);if((w.cond||0)!==q(ep==='s18'?'แรงของคนปลายสาย':'ตามทัน')||(w.trust||0)!==q('ไว้ใจ')||(w.heat||0)!==q('คนคุมรู้ตัว')||w.money)fail(tag+' fail label '+out.fail.l+' vs '+JSON.stringify(w))}
   else for(const k of ['trust','heat','money']){const want=fxv(out.fail.fx,k),got=aF[k]-f0[k];if(want!==got)fail(`${tag} ${k}: fail changed ${got} but label says ${want}`)}
   // ตอนนาฬิกาชั่วโมง: พลาดแล้วใช้ชั่วโมงตามป้ายปุ่ม (ไม่ใช่หนึ่งช่วง)

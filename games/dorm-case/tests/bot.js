@@ -17,7 +17,7 @@ await p.goto('file://'+process.cwd()+'/index.html'+(process.env.Q||''));
 if(await p.evaluate(()=>CASE.id)!==season)throw new Error('season not loaded: '+season);
 for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
  // CHUNK=จำนวนเกมต่อการโหลดหน้าหนึ่งครั้ง (ความจำข้ามรอบยังอยู่ใน localStorage) · s12 และ s13 ค่าเริ่มต้น 25 เพราะรันยาวในหน้าเดียวแล้วแท็บล่มจากหน่วยความจำ
- const CHUNK=+process.env.CHUNK||(season==='s14'||season==='s17'||season==='s18'?10:season==='s15'?25:season==='s12'||season==='s13'?25:N),res=[];
+ const CHUNK=+process.env.CHUNK||(season==='s14'||season==='s17'||season==='s18'||season==='s19'?10:season==='s15'?25:season==='s12'||season==='s13'?25:N),res=[];
  for(let done=0;done<N;done+=CHUNK){if(done)await p.reload();
  res.push(...await p.evaluate(({mode,N,TRUTH,TF,NOMEM,ARCP,NOFOCUS})=>{
   const modal=()=>!!document.querySelector('.talk'),R=a=>a[Math.random()*a.length|0],q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);

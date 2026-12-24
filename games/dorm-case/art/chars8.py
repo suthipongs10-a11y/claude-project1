@@ -126,6 +126,28 @@ def _(a):
     B=body('m',.03,-.40,{'head/head-round':.2,'cheek/lr-cheek-volume-decr':.25,'eyes/lr-eye-scale-incr':.35,'eyes/lr-eye-bag-incr':.6,'chin/chin-width-decr':.2},a.ex({'eyebrows-left-inner-up':.60,'eyebrows-right-inner-up':.60,'mouth-depression':.10}),SK['tan'],yaw=a.yaw-8,pitch=a.pitch+2,**a.k)
     hair(B,short(.020,.064,.018,.42,.012,messy=.40),'#1a1310',n=13500,nclump=320,clump=.62,frizz=.0020);brows(B,'#1a1310',arch=.0018,thick=.0054)
     bv=tee(B,'#b8a06a',r=.064,v=.046);open_shirt(B,'#4a5a4a',off=.024,gap=.058,flare=.17);phones(B,'#22262c','#ff7a5a');B.cam=dict(dist=1.55,dz=-.028,rim='#ffce8a',warm='#c8d0e0');return 'u_cell',(.55,.45),1
+# ---------- s19 ----------
+@ch8('thaen')
+def _(a):
+    B=body('m',.58,.10,{'head/head-oval':.3,'cheek/lr-cheek-volume-incr':.15,'chin/chin-width-incr':.05,'eyes/lr-eye-bag-incr':.85,'nose/nose-scale-vert-incr':.12},a.ex({**smile(.16),'eyebrows-left-inner-up':.22,'eyebrows-right-inner-up':.22,'eye-left-slit':.18,'eye-right-slit':.18}),SK['mid'],old=.55,yaw=a.yaw+8,pitch=a.pitch+4,**a.k)
+    greyed(B,short(.012,.044,.012,.45,.004,messy=.02),'#1c1816','#8a8680',9500,1500,nclump=460,clump=.7);brows(B,'#1c1816',arch=.0020,thick=.0060);creases(B,'#6a3a24',.62)
+    shirt(B,'#e4e6e0',btn='#b8bcb4',open_=.010,ccol='#eef0ea');bl=cardigan(B,'#5a5a44',gap=.044,flare=.18,v=.082);m=mat('#e4e6e0','fabric',var=.05,scale=9);pen(B,B.bv,.066,-.112);B.cam=dict(dist=1.56,dz=-.030,rim='#8fd0ff',warm='#ffd0a0');return 'u_inter',(.30,.45),1
+@ch8('jiab')
+def _(a):
+    B=body('f',.44,.05,{**YF,'head/head-oval':.25,'cheek/lr-cheek-bones-incr':.45,'chin/chin-prominent-incr':.10,'mouth/mouth-scale-horiz-incr':.15,'eyes/lr-eye-scale-incr':.2},a.ex({**smile(.10),'eyebrows-left-up':.30,'eyebrows-right-up':.18,'mouth-compression':.10}),SK['light'],old=.25,yaw=a.yaw-8,pitch=a.pitch-1,**a.k)
+    P=hair(B,long(-.020,-.022,vol=.020,ln=.09,out=.18,bw=24),'#2a1814',n=15000,nclump=460,clump=.72,frizz=.0007);brows(B,'#2a1814',arch=.0042,thick=.0044);creases(B,'#6a3a28',.25);earrings(B,'#f0ece0')
+    shirt(B,'#f0e4d4',btn='#d8c8b0',open_=.018);bl=cardigan(B,'#b8443a',gap=.036,flare=.20,v=.085);lanyard(B,'#e0a83a');B.cam=dict(dist=1.55,dz=-.028,rim='#8fe8d8',warm='#ffc890');return 'u_glass',(.55,.42),1
+@ch8('sing')
+def _(a):
+    B=body('m',.88,.35,{'head/head-square':.35,'cheek/lr-cheek-bones-incr':.3,'chin/chin-width-incr':.3,'nose/nose-scale-horiz-incr':.4,'eyes/lr-eye-bag-incr':.7},a.ex({**smile(.34),'eyebrows-left-up':.40,'eyebrows-right-up':.12,'eye-left-slit':.10,'eye-right-slit':.24}),SK['dark'],old=.95,yaw=a.yaw+10,pitch=a.pitch+1,roll=4,**a.k)
+    greyed(B,short(.020,.034,.012,.2,.006,messy=.20),'#5a5450','#e0dcd4',3800,6500,nclump=340,clump=.45);brows(B,'#a8a49c',arch=.0026,thick=.0085);creases(B,'#4a2412',1.05);mustache(B,'#c8c4bc',n=1200,w=.030,th=.008,ln=.0085)
+    shirt(B,'#c86a3a',btn='#f0e0c0',open_=.030,ccol='#d87a48');m=mat('#c86a3a','fabric',var=.08,scale=9);pocket(B,B.bv,m,.080,-.130)
+    B.cam=dict(dist=1.60,dz=-.030,rim='#7f9cff',warm='#ffb868');return 'u_row',(.30,.42),1
+@ch8('koi')
+def _(a):
+    B=body('f',.24,-.10,{**YF,'head/head-oval':.35,'cheek/lr-cheek-bones-incr':.25,'chin/chin-prominent-incr':.10,'eyes/lr-eye-bag-incr':.75,'nose/nose-scale-horiz-decr':.1},a.ex({'eyebrows-left-down':.30,'eyebrows-right-down':.30,'mouth-compression':.32,'eye-left-slit':.10,'eye-right-slit':.10}),SK['mid'],old=.05,yaw=a.yaw-8,pitch=a.pitch+2,roll=-2,**a.k)
+    P=hair(B,long(-.010,-.075,vol=.008,ln=.16,out=.22),'#1a1210',n=14500,nclump=420,clump=.70,frizz=.0018);tuck(B,P,-1);brows(B,'#1a1210',arch=.0014,thick=.0056)
+    shirt(B,'#7a9a6a',btn='#e0e8d0',open_=.020,ccol='#8aaa78');B.cam=dict(dist=1.55,dz=-.028,rim='#ff9ae0',warm='#ffd0b0');return 'u_orch',(.45,.45),1
 if __name__=='__main__':
     K=[x for x in sys.argv[1:] if x in K8];an='a' in sys.argv
     if 'c' not in sys.argv:
