@@ -18,6 +18,7 @@ const mjs=path.join(out,'main','index.mjs');fs.copyFileSync(path.join(out,'main'
 let st=new Store(),DO=new W.Stats({storage:st});const env={STATS_KEY:'k',STATS:{idFromName:n=>n,get:()=>({fetch:(u,i)=>DO.fetch(new Request(u,i))})}};
 const reset=()=>{st=new Store();DO=new W.Stats({storage:st})};
 const EPS=fs.readFileSync(path.join(ROOT,'episodes.js'),'utf8'),EPMAN=JSON.parse(EPS.match(/window\.EPMAN=(\{.*?\});\n/)[1]);
+const LBN=Object.keys(EPMAN).filter(e=>+e.slice(1)<=JSON.parse(fs.readFileSync(path.join(ROOT,'release.json'),'utf8')).last).length;// Worker รู้จักเฉพาะตอนที่ปล่อยแล้ว
 // กฎแต้มเขียนใหม่ในชุดทดสอบ (ไม่อ่าน LBPTS) เพื่อเทียบกับที่หน้าเกมคิด
 const PT=(ep,x)=>{const e=EPMAN[ep];return !e||!e.ENDS[x]?0:x==='best'?50:e.good.includes(x)?25:10};
 const score=o=>{let s=0;for(const ep in o){const seen=new Set();for(const x of o[ep])if(!seen.has(x)&&PT(ep,x)){seen.add(x);s+=PT(ep,x)}}return s};
@@ -101,7 +102,7 @@ for(const Wd of [360,420]){reset();mode='real';reqs.length=0;
  ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('dormcase_lb')).n==='นักสืบ หอ'),'name remembered');ok((await p.evaluate(()=>window.__ev)).includes('lb:sign'),'dcStat lb sign');
  ok(!(await noWide(p)).length,Wd+' signed board fits '+await noWide(p));await shot(p,'board_signed_'+Wd);
  await p.click('#lbx [data-lbtab=first]');const fr=await p.evaluate(()=>[...document.querySelectorAll('#lbx .lbfirst .lbrow')].map(r=>r.innerText.replace(/\s+/g,' ')));
- ok(fr.length===Object.keys(EPMAN).length&&fr[0].includes('ตอนที่ 1')&&fr[0].includes(EPMAN.s1.title)&&fr[0].includes('ต้นซอยสาม')&&fr[1].includes('ต้นซอยสาม')&&fr[2].includes('ploy')&&fr[3].includes('ยังไม่มีใครได้'),'first-to-best tab '+fr.slice(0,4).join(' | '));
+ ok(fr.length===LBN&&fr[0].includes('ตอนที่ 1')&&fr[0].includes(EPMAN.s1.title)&&fr[0].includes('ต้นซอยสาม')&&fr[1].includes('ต้นซอยสาม')&&fr[2].includes('ploy')&&fr[3].includes('ยังไม่มีใครได้'),'first-to-best tab '+fr.slice(0,4).join(' | '));
  ok(!(await noWide(p)).length,Wd+' first tab fits');await shot(p,'first_tab_'+Wd);
  // เปลี่ยนชื่อ
  await p.click('#lbx [data-lbtab=all]');await p.click('#lbx [data-lbren]');ok(await p.inputValue('#lbname')==='นักสืบ หอ'&&await p.evaluate(()=>document.querySelector('#lbgo').disabled),'rename form prefilled, same name disabled');

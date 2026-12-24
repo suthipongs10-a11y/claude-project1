@@ -8,10 +8,10 @@ class Store{constructor(){this.m=new Map()}async get(k){return this.m.has(k)?str
 const mjs=path.join(out,'main','index.mjs');fs.copyFileSync(path.join(out,'main','index.js'),mjs);const W=await import(pathToFileURL(mjs).href),st=new Store(),DO=new W.Stats({storage:st}),K='key-test';
 const env={STATS_KEY:K,STATS:{idFromName:n=>n,get:()=>({fetch:(u,i)=>DO.fetch(new Request(u,i))})},BG:{fetch:r=>new Response(fs.readFileSync(path.join(ROOT,new URL(r.url).pathname)),{headers:{'content-type':'image/png'}})},IMG:{fetch:()=>new Response('')}};
 const call=(p,b)=>W.default.fetch(new Request('https://x.workers.dev'+p,b?{method:'POST',body:JSON.stringify(b)}:{}),env),hit=(u,e,d)=>call('/api/hit',{u,e,d,n:0});
-const EM=JSON.parse(/window\.EPMAN=(\{.*?\});\n/.exec(fs.readFileSync(path.join(ROOT,'episodes.js'),'utf8'))[1]),eps=Object.keys(EM),S2=eps.filter(e=>/ซีซั่น 2/.test(EM[e].season)),S3=eps.filter(e=>/ซีซั่น 3/.test(EM[e].season)),S1=eps.filter(e=>!S2.includes(e)&&!S3.includes(e)),SN=e=>S3.includes(e)?3:S2.includes(e)?2:1;
+const EM=JSON.parse(/window\.EPMAN=(\{.*?\});\n/.exec(fs.readFileSync(path.join(ROOT,'episodes.js'),'utf8'))[1]),LAST=JSON.parse(fs.readFileSync(path.join(ROOT,'release.json'),'utf8')).last,eps=Object.keys(EM).filter(e=>+e.slice(1)<=LAST),S2=eps.filter(e=>/ซีซั่น 2/.test(EM[e].season)),S3=eps.filter(e=>/ซีซั่น 3/.test(EM[e].season)),S1=eps.filter(e=>!S2.includes(e)&&!S3.includes(e)),SN=e=>S3.includes(e)?3:S2.includes(e)?2:1;
 const pane=(h,id)=>{const i=h.indexOf('<section class=pane id='+id+'>');return i<0?'':h.slice(i,h.indexOf('</section>',i))};
 // ---------- 1. ยังไม่มีข้อมูลเลย ----------
-let h=await (await call('/stats?k='+K)).text();ok(S1.length===10&&S2.length===6&&S3.length===1,'10 + 6 + 1 episodes');
+let h=await (await call('/stats?k='+K)).text();ok(S1.length===10&&S2.length===6&&S1.length+S2.length+S3.length===LAST,'every released episode has a season');
 ok(eps.every(e=>pane(h,'s'+SN(e)).includes('<b>'+EM[e].title+'</b>')),'every episode listed with no data at all');
 ok((pane(h,'s2').match(/ยังไม่มีคนเล่น/g)||[]).length===6&&!/undefined|NaN|null/.test(h.replace(/<style>.*?<\/style>/s,'')),'empty state, no undefined/NaN');
 ok(eps.every(e=>{const i=eps.indexOf(e);return i>=0&&pane(h,'s'+SN(e)).includes('cover'+SN(e)+'.png')}),'covers from the right sheet');
