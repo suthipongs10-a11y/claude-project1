@@ -16,7 +16,7 @@ const WORDS=()=>{const C=CASE.C;return Object.keys(C).flatMap(k=>[k,C[k].t]).fil
 for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  console.log('== '+id);
  // ---------- ข้อมูล ----------
- await boot(id,'?norand=1'+(['s17','s18','s19','s20'].includes(id)?'&nomg=1':''));
+ await boot(id,'?norand=1'+(/^s(1[7-9]|2\d)$/.test(id)?'&nomg=1':''));
  const data=await p.evaluate(()=>{const Q=CASE.chat,C=CASE.C,t=CASE.truth,key=c=>C[c]&&(C[c].boss||C[c].hand);
    const kinds={};Q.pm.forEach(x=>kinds[x.kind]=(kinds[x.kind]||0)+1);
    const tl=w=>[0,1,2].map(k=>Q.lines.filter(x=>x.w===w&&x.tier===k).length);
@@ -33,7 +33,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  // s15 ตั้งใจไม่มีบรรทัดตามระดับและ tell ที่ชี้คนลงมือ (ใส่แล้วเฉลยเรื่อง) จึงเว้นเฉพาะข้อตรวจ tier/tell ของตอนนี้
  const noTell=id==='s15'||id==='s20';// s20 คนลงมือทั้งสองไม่อยู่ในไลน์กลุ่ม
  // s19 คนที่ไปหาไม่ได้อยู่ในไลน์กลุ่ม จึงมีบรรทัดตามระดับเฉพาะคนส่งสาย
- const offChat=id==='s19'?['boss']:[];
+ const offChat=id==='s19'||id==='s21'?['boss']:[];
  ok(noTell||(offChat.includes('boss')||data.boss.every(n=>n>=2)&&data.boss.reduce((a,b)=>a+b)>=6)&&data.hand.every(n=>n>=2)&&data.hand.reduce((a,b)=>a+b)>=6,id+' tier lines boss '+data.boss+' hand '+data.hand);
  ok(data.decoy>=6&&!data.decoyCul&&data.decoyW.length>=3&&data.decoyRead>=1,id+' decoys '+data.decoy+' by '+data.decoyW);
  console.log(`ok  ข้อมูล แชตส่วนตัว ${data.pm} (${JSON.stringify(data.kinds)}) ข้อความลบ ${data.dels.map(d=>d.id+(d.clue?'→'+d.clue:'')).join(' ')} ระดับคนร้าย ${data.boss}/${data.hand} ตัวหลอก ${data.decoy}`);
@@ -96,7 +96,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
   // ปุ่ม “ถามเรื่องที่ลบ” มีเฉพาะแถวคนใน K.P คนลบที่เป็นตัวประกอบในไลน์จึงถามต่อไม่ได้เลย
   if(!await p.evaluate(w=>!!CASE.P[w],D.w)){ok(false,id+' '+D.id+' คนลบข้อความ '+D.w+' ไม่ใช่คนใน K.P จึงไม่มีปุ่มถามเรื่องที่ลบ');continue}
   // ขึ้นในกลุ่มเมื่อเงื่อนไขผ่าน แล้ววันรุ่งขึ้นมีปุ่มที่แถวของคนนั้น
-  const setup=async(extra)=>{await boot(id,'?norand=1'+(['s17','s18','s19','s20'].includes(id)?'&nomg=1':''));return p.evaluate(({D,extra})=>{const S=__game.S,C=CASE.C,x=CASE.chat.del.find(y=>y.id===D.id);
+  const setup=async(extra)=>{await boot(id,'?norand=1'+(/^s(1[7-9]|2\d)$/.test(id)?'&nomg=1':''));return p.evaluate(({D,extra})=>{const S=__game.S,C=CASE.C,x=CASE.chat.del.find(y=>y.id===D.id);
     // หาสถานะที่เงื่อนไขผ่าน: วันที่ 3 ถึง 5 มีหลักฐานแถบสีบางส่วน
     const ks=Object.keys(C),hand=ks.filter(k=>C[k].hand),boss=ks.filter(k=>C[k].boss);let found=null;
     const f0={...S.flags};
@@ -152,7 +152,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
   if(SP&&D===dels[0])await p.screenshot({path:`${SP}/${id}_alt_${D.id}.png`});
  }
  // ไม่มีกล้องและไม่มีคนแคป: ไม่รู้เอง
- { await boot(id,'?norand=1'+(['s17','s18','s19','s20'].includes(id)?'&nomg=1':''));const D=dels[0];const nn=await p.evaluate(D=>{const S=__game.S,x=CASE.chat.del.find(y=>y.id===D.id);CASE.chat.del.forEach(y=>{if(y.id!==D.id)S.del[y.id]={d:0,r:'x'}});
+ { await boot(id,'?norand=1'+(/^s(1[7-9]|2\d)$/.test(id)?'&nomg=1':''));const D=dels[0];const nn=await p.evaluate(D=>{const S=__game.S,x=CASE.chat.del.find(y=>y.id===D.id);CASE.chat.del.forEach(y=>{if(y.id!==D.id)S.del[y.id]={d:0,r:'x'}});
    const C=CASE.C,ks=Object.keys(C);S.clues=ks.filter(k=>C[k].hand).slice(0,3);Object.assign(S,{day:4,slot:3,phase:'dusk',trust:30,heat:25});S.talk.ton=1;S.talk.keng=1;S.gentle={};S.arc={};
    if(!x.when(S))return 'skip';__game.render();document.querySelector('[data-a=dusk]').click();__chat('mediate');let g=0;while(S.phase!=='play'&&g++<8){const b=[...document.querySelectorAll('[data-a=pick],[data-a=sleep]')].find(b=>!b.disabled);if(!b)break;b.click()}
    return S.del[D.id]?(S.del[D.id].r||'none'):'not shown'},D);
@@ -160,7 +160,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  console.log(`ok  (B) ${id} ข้อความที่ถูกยกเลิก ${dels.length} ข้อ ขึ้นในกลุ่ม ถามได้วันรุ่งขึ้น ติดเกณฑ์ ยื่นผิดปิดเรื่อง กล้อง/ภาพหน้าจอเปิดได้`);
 
  // ---------- C. ระดับคนร้าย ----------
- await boot(id,'?norand=1'+(['s17','s18','s19','s20'].includes(id)?'&nomg=1':''));
+ await boot(id,'?norand=1'+(/^s(1[7-9]|2\d)$/.test(id)?'&nomg=1':''));
  const tr=await p.evaluate(()=>{const S=__game.S,C=CASE.C,ks=Object.keys(C),hb=ks.filter(k=>C[k].hand||C[k].boss),out=[];
    for(const [n,h] of [[0,0],[1,0],[1,40],[2,0],[4,0],[4,40],[5,0],[8,0]]){S.clues=hb.slice(0,n);S.heat=h;out.push(n+'/'+h+'='+__game.tier())}return out.join(' ')});
  if(noTell)ok(!/=\d/.test(tr),id+' ไม่มีระดับคนร้าย '+tr);else // s15 ไม่มีระดับ/tell (ดูหมายเหตุด้านบน)
@@ -170,13 +170,13 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  const tl=await p.evaluate(()=>{const S=__game.S,C=CASE.C,Q=CASE.chat,ks=Object.keys(C),hb=ks.filter(k=>C[k].hand||C[k].boss),t=CASE.truth,res={bad:[],seen:{0:{},1:{},2:{}},decoy:0,tells:0};
    for(const [k,n] of [[0,0],[1,3],[2,6]])for(let i=0;i<40;i++){
      // s12 s13: บทตอบโต้สำคัญ (pri 2 ขึ้นไป หลายบรรทัด ขึ้นครั้งเดียวต่อเกม) กินโควตาข้อความของคืนจนหมดถ้าล้าง chatUsed ทุกรอบ จึงถือว่าอ่านไปแล้ว
-     S.chatUsed=['s12','s13','s14','s15','s16','s17','s18','s19','s20'].includes(CASE.id)?Q.lines.filter(x=>x.tier==null&&!x.decoy&&(x.pri||0)>=2).map(x=>x.id):[];S.tells=[];S.clues=hb.slice(0,n);Object.assign(S,{day:2+(i%4),slot:3,phase:'dusk',node:null,heat:10,trust:50,money:3000});S.flags.mintCrush=0;S.flags.sriCat=0;S.flags.dead=0;
+     S.chatUsed=['s12','s13','s14','s15','s16','s17','s18','s19','s20','s21'].includes(CASE.id)?Q.lines.filter(x=>x.tier==null&&!x.decoy&&(x.pri||0)>=2).map(x=>x.id):[];S.tells=[];S.clues=hb.slice(0,n);Object.assign(S,{day:2+(i%4),slot:3,phase:'dusk',node:null,heat:10,trust:50,money:3000});S.flags.mintCrush=0;S.flags.sriCat=0;S.flags.dead=0;
      __game.render();document.querySelector('[data-a=dusk]').click();const used=S.chatUsed;
      Q.lines.filter(x=>used.includes(x.id)).forEach(x=>{if(x.tier!=null){if(x.tier!==k)res.bad.push(x.id+' at tier '+k);res.seen[k][x.w]=(res.seen[k][x.w]||0)+1}if(x.decoy)res.decoy++});
      if(k>0&&S.tells.some(y=>y.t!==k))res.bad.push('tell tier mismatch');res.tells+=S.tells.length;__chat('mediate')}
    res.cul=[t.boss,t.hand];return res});
  ok(!tl.bad.length,id+' tier lines '+tl.bad.slice(0,5).join(' | '));
- ok(noTell||[0,1,2].every(k=>tl.cul.filter(w=>!(id==='s19'&&w==='thaen')).every(w=>tl.seen[k][w]>0)),id+' each culprit speaks in every tier '+JSON.stringify(tl.seen));
+ ok(noTell||[0,1,2].every(k=>tl.cul.filter(w=>!(id==='s19'&&w==='thaen'||id==='s21'&&w==='loet')).every(w=>tl.seen[k][w]>0)),id+' each culprit speaks in every tier '+JSON.stringify(tl.seen));
  ok(tl.decoy>=10&&(noTell||tl.tells>0),id+' decoys shown '+tl.decoy+' tells '+tl.tells);
  // อ่านแล้วไม่ตอบ แสดงเป็นบรรทัดระบบ
  const rd=await p.evaluate(()=>{const S=__game.S,t=CASE.truth,Q=CASE.chat,C=CASE.C,hb=Object.keys(C).filter(k=>C[k].hand||C[k].boss);
@@ -187,7 +187,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  console.log(`ok  (C) ${id} ระดับ ${tr} · ข้อความตามระดับ ${JSON.stringify(tl.seen)} · ตัวหลอก ${tl.decoy}`);
 
  // ---------- C. ตอนจบชี้คืนที่คนร้ายพิมพ์ไม่เหมือนเดิม เฉพาะเมื่อเปิดเผยความจริง ----------
- const endWith=async(f,pre)=>{await boot(id,'?norand=1'+(['s17','s18','s19','s20'].includes(id)?'&nomg=1':''));return p.evaluate(({f,pre,id})=>{const S=__game.S,t=CASE.truth;
+ const endWith=async(f,pre)=>{await boot(id,'?norand=1'+(/^s(1[7-9]|2\d)$/.test(id)?'&nomg=1':''));return p.evaluate(({f,pre,id})=>{const S=__game.S,t=CASE.truth;
    // แบบฟอร์มที่ไม่มีช่องคนลงมือ (ตอนที่ 6): ชื่อที่ชี้อยู่ช่อง boss
    if(f.doer&&!(CASE.concl.keys||['doer']).includes('doer'))f=f.boss==='none'?{boss:f.doer}:{...f,boss:f.boss};S.tells=[{d:3,w:t.boss,t:1},{d:5,w:t.boss,t:2},{d:4,w:t.hand,t:2}];S.chatLog=[{d:3,ms:[['ton','x','20:41']]}];
    Object.assign(S,{day:7,slot:3,phase:'accuse',tab:'file',trust:70,heat:10},pre);__game.render();__fill(f);__submit();let g=0;
@@ -208,7 +208,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  e=await endWith({doer:tru.boss,boss:'none'},{clues:id==='s19'?['shoeTom']:id==='s20'?['sixTimes']:[]});ok(e.end!=='goat'&&e.tell.includes(NL[1]),id+' boss named without evidence: pointer to boss night '+JSON.stringify(e));
  e=await endWith({doer:tru.hand,boss:'none'},{clues:all});ok(e.tell.includes(NL[0]),id+' hand named: pointer only to hand night '+JSON.stringify(e));
  // empty: ไม่ได้ชี้ใคร
- await boot(id,'?norand=1'+(['s17','s18','s19','s20'].includes(id)?'&nomg=1':''));const em=await p.evaluate(()=>{const S=__game.S;S.tells=[{d:3,w:CASE.truth.boss,t:2}];S.chatLog=[{d:2,ms:[['ton','x','20:41'],['del','ton','20:44','none']]}];S.pmLog=[{d:2,w:'ton',ms:[['ton','y','22:04'],['me','z','22:07']]}];Object.assign(S,{trust:5,slot:3,phase:'sleep',day:3});__game.render();document.querySelector('[data-a=sleep]').click();return {end:S.end&&S.end.id,tell:!!document.querySelector('.tellhint')}});
+ await boot(id,'?norand=1'+(/^s(1[7-9]|2\d)$/.test(id)?'&nomg=1':''));const em=await p.evaluate(()=>{const S=__game.S;S.tells=[{d:3,w:CASE.truth.boss,t:2}];S.chatLog=[{d:2,ms:[['ton','x','20:41'],['del','ton','20:44','none']]}];S.pmLog=[{d:2,w:'ton',ms:[['ton','y','22:04'],['me','z','22:07']]}];Object.assign(S,{trust:5,slot:3,phase:'sleep',day:3});__game.render();document.querySelector('[data-a=sleep]').click();return {end:S.end&&S.end.id,tell:!!document.querySelector('.tellhint')}});
  ok(em.end==='empty'&&!em.tell,id+' empty ending no pointer '+JSON.stringify(em));
  console.log(`ok  (C) ${id} ตอนจบชี้คืนเฉพาะเมื่อเปิดเผยความจริง`);
 

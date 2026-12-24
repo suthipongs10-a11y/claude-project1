@@ -5,7 +5,7 @@ const {INPAGE,TRUE,BEST10,S2E}=require('./lib');
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:1});await p.addInitScript(INPAGE);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));let bad=0,good=0;const SP=process.argv[2];
 const ok=(c,m)=>{if(c)good++;else{bad++;console.log('FAIL',m)}};
-const URL='file://'+process.cwd()+'/index.html',UQ=id=>URL+(['s17','s18','s19','s20'].includes(id)?'?nomg=1':'');// s17: ทางเลือกแรกของฉากเปิดเข้ามินิเกมทันที ชุดนี้ไม่ได้ตรวจมินิเกม
+const URL='file://'+process.cwd()+'/index.html',UQ=id=>URL+(/^s(1[7-9]|2\d)$/.test(id)?'?nomg=1':'');// s17: ทางเลือกแรกของฉากเปิดเข้ามินิเกมทันที ชุดนี้ไม่ได้ตรวจมินิเกม
 const boot=async(id,keep)=>{await p.goto(UQ(id));await p.evaluate(([id,keep])=>{if(!keep)localStorage.clear();localStorage.setItem('dormcase_cur',id)},[id,keep]);await p.reload();
   await p.evaluate(()=>{document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click()})};
 // สายที่ดังตามเวลา (ตอนนาฬิกา) อาจเด้งฉากทับหลังใช้เวลา กดผ่านให้กลับมาเล่นได้

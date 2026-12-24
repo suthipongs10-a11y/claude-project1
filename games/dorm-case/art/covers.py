@@ -39,6 +39,9 @@ def sheet(L, size, out, smooth, colors):
         S.paste(c, (i % 2 * size[0], i // 2 * size[1]))
     f = os.path.join(R, 'bg', out); S.save(f, optimize=True); print(out, S.size, os.path.getsize(f) // 1024, 'KB')
 
+S4 = [('s21', 'u_muds', (.06, .06, .96, .98), .30)]
+
 sheet(S1, (320, 192), 'cover1.png', False, 56)
 sheet(S2, (400, 240), 'cover2.png', True, 64)
 sheet(S3, (400, 240), 'cover3.png', True, 64)
+sheet(S4, (400, 240), 'cover4.png', True, 64)
