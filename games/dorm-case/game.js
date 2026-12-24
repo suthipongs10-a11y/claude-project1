@@ -18,7 +18,8 @@ const BRAND='คดีหอจันทร์แรม',COVER={
  s17:[3,0,'u_desk','เสียงของคนที่ตายไปแล้วโทรหาแม่ทุกคืน'],s18:[3,1,'u_two','คนร้ายโทรมาขอความช่วยเหลือ'],s19:[3,2,'u_inter','สามคนที่คุณเคยรับสาย มีคนเอารูปมาวางบนโต๊ะคุณ'],s20:[3,3,'u_forty','เสียงที่หลอกคนสี่สิบคน คือเสียงของคุณ'],
  s21:[4,0,'u_muds','หมู่บ้านใต้น้ำโผล่ขึ้นมา พร้อมรถหนึ่งคันที่มีคนนั่งอยู่'],
  s22:[4,1,'u_dlost','คืนไฟดับ พยานสามคน กับกระเป๋าหนังที่ของข้างในหายไป'],
- s23:[4,2,'u_r12','แขกที่ใช้ชื่อคนตาย กับห้องที่ไม่มีอยู่ในผัง']},CROWS={1:5,2:3,3:2,4:2};
+ s23:[4,2,'u_r12','แขกที่ใช้ชื่อคนตาย กับห้องที่ไม่มีอยู่ในผัง'],
+ s24:[4,3,'u_dpiern','คืนสุดท้ายก่อนหมู่บ้านจมอีกครั้ง กับช่องว่างช่องเดียวในสำนวน']},CROWS={1:5,2:3,3:2,4:2};
 const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
 const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(${XI('bg/cover'+c[0]+'.png')});background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/Math.max(1,CROWS[c[0]]-1)*100}%`:''};
 const muteBtn=()=>{const b=$('mute');b.textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';b.classList.toggle('off',!!SFX.muted)};

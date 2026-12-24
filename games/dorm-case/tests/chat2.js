@@ -33,7 +33,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  // s15 ตั้งใจไม่มีบรรทัดตามระดับและ tell ที่ชี้คนลงมือ (ใส่แล้วเฉลยเรื่อง) จึงเว้นเฉพาะข้อตรวจ tier/tell ของตอนนี้
  const noTell=id==='s15'||id==='s20';// s20 คนลงมือทั้งสองไม่อยู่ในไลน์กลุ่ม
  // s19 คนที่ไปหาไม่ได้อยู่ในไลน์กลุ่ม จึงมีบรรทัดตามระดับเฉพาะคนส่งสาย
- const offChat=id==='s19'||id==='s21'||id==='s22'||id==='s23'?['boss']:[];
+ const offChat=id==='s19'||id==='s21'||id==='s22'||id==='s23'||id==='s24'?['boss']:[];
  ok(noTell||(offChat.includes('boss')||data.boss.every(n=>n>=2)&&data.boss.reduce((a,b)=>a+b)>=6)&&data.hand.every(n=>n>=2)&&data.hand.reduce((a,b)=>a+b)>=6,id+' tier lines boss '+data.boss+' hand '+data.hand);
  ok(data.decoy>=6&&!data.decoyCul&&data.decoyW.length>=3&&data.decoyRead>=1,id+' decoys '+data.decoy+' by '+data.decoyW);
  console.log(`ok  ข้อมูล แชตส่วนตัว ${data.pm} (${JSON.stringify(data.kinds)}) ข้อความลบ ${data.dels.map(d=>d.id+(d.clue?'→'+d.clue:'')).join(' ')} ระดับคนร้าย ${data.boss}/${data.hand} ตัวหลอก ${data.decoy}`);
@@ -170,13 +170,13 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  const tl=await p.evaluate(()=>{const S=__game.S,C=CASE.C,Q=CASE.chat,ks=Object.keys(C),hb=ks.filter(k=>C[k].hand||C[k].boss),t=CASE.truth,res={bad:[],seen:{0:{},1:{},2:{}},decoy:0,tells:0};
    for(const [k,n] of [[0,0],[1,3],[2,6]])for(let i=0;i<40;i++){
      // s12 s13: บทตอบโต้สำคัญ (pri 2 ขึ้นไป หลายบรรทัด ขึ้นครั้งเดียวต่อเกม) กินโควตาข้อความของคืนจนหมดถ้าล้าง chatUsed ทุกรอบ จึงถือว่าอ่านไปแล้ว
-     S.chatUsed=['s12','s13','s14','s15','s16','s17','s18','s19','s20','s21','s22','s23'].includes(CASE.id)?Q.lines.filter(x=>x.tier==null&&!x.decoy&&(x.pri||0)>=2).map(x=>x.id):[];S.tells=[];S.clues=hb.slice(0,n);Object.assign(S,{day:2+(i%4),slot:3,phase:'dusk',node:null,heat:10,trust:50,money:3000});S.flags.mintCrush=0;S.flags.sriCat=0;S.flags.dead=0;
+     S.chatUsed=['s12','s13','s14','s15','s16','s17','s18','s19','s20','s21','s22','s23','s24'].includes(CASE.id)?Q.lines.filter(x=>x.tier==null&&!x.decoy&&(x.pri||0)>=2).map(x=>x.id):[];S.tells=[];S.clues=hb.slice(0,n);Object.assign(S,{day:2+(i%4),slot:3,phase:'dusk',node:null,heat:10,trust:50,money:3000});S.flags.mintCrush=0;S.flags.sriCat=0;S.flags.dead=0;
      __game.render();document.querySelector('[data-a=dusk]').click();const used=S.chatUsed;
      Q.lines.filter(x=>used.includes(x.id)).forEach(x=>{if(x.tier!=null){if(x.tier!==k)res.bad.push(x.id+' at tier '+k);res.seen[k][x.w]=(res.seen[k][x.w]||0)+1}if(x.decoy)res.decoy++});
      if(k>0&&S.tells.some(y=>y.t!==k))res.bad.push('tell tier mismatch');res.tells+=S.tells.length;__chat('mediate')}
    res.cul=[t.boss,t.hand];return res});
  ok(!tl.bad.length,id+' tier lines '+tl.bad.slice(0,5).join(' | '));
- ok(noTell||[0,1,2].every(k=>tl.cul.filter(w=>!(id==='s19'&&w==='thaen'||id==='s21'&&w==='loet'||id==='s22'&&w==='wasan'||id==='s23'&&w==='darani')).every(w=>tl.seen[k][w]>0)),id+' each culprit speaks in every tier '+JSON.stringify(tl.seen));
+ ok(noTell||[0,1,2].every(k=>tl.cul.filter(w=>!(id==='s19'&&w==='thaen'||id==='s21'&&w==='loet'||id==='s22'&&w==='wasan'||id==='s23'&&w==='darani'||id==='s24'&&w==='joi')).every(w=>tl.seen[k][w]>0)),id+' each culprit speaks in every tier '+JSON.stringify(tl.seen));
  ok(tl.decoy>=10&&(noTell||tl.tells>0),id+' decoys shown '+tl.decoy+' tells '+tl.tells);
  // อ่านแล้วไม่ตอบ แสดงเป็นบรรทัดระบบ
  const rd=await p.evaluate(()=>{const S=__game.S,t=CASE.truth,Q=CASE.chat,C=CASE.C,hb=Object.keys(C).filter(k=>C[k].hand||C[k].boss);
@@ -191,7 +191,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
    // แบบฟอร์มที่ไม่มีช่องคนลงมือ (ตอนที่ 6): ชื่อที่ชี้อยู่ช่อง boss
    if(f.doer&&!(CASE.concl.keys||['doer']).includes('doer'))f=f.boss==='none'?{boss:f.doer}:{...f,boss:f.boss};S.tells=[{d:3,w:t.boss,t:1},{d:5,w:t.boss,t:2},{d:4,w:t.hand,t:2}];S.chatLog=[{d:3,ms:[['ton','x','20:41']]}];
    Object.assign(S,{day:7,slot:3,phase:'accuse',tab:'file',trust:70,heat:10},pre);__game.render();__fill(f);__submit();let g=0;
-   while(S.phase==='node'&&g++<4){const b=[...document.querySelectorAll('[data-a=pick]')].find(x=>!x.disabled);b.click()}
+   while(S.phase==='node'&&g++<14){const b=[...document.querySelectorAll('[data-a=pick]')].find(x=>!x.disabled);b.click()}
    const h=document.querySelector('.tellhint');return {end:S.end&&S.end.id,tell:h?h.textContent:'',log:!!document.querySelector('[data-a=sheet][data-s=chatlog]')}},{f,pre,id})};
  const all=await p.evaluate(()=>Object.keys(CASE.C)),T=TRUE[id];
  // ชื่อรอบไลน์ที่ตอนจบชี้: วันละรอบ “คืนวันที่ n” หรือตอนนาฬิกาชั่วโมง “รอบ อา. 20:00”
@@ -220,7 +220,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  // ---------- เซฟจากรุ่นก่อน: กลางแชตกลุ่ม และกลางวัน ----------
  for(const k of OLD[id]?['chat','play']:[]){await p.goto(URL);await p.evaluate(({id,s})=>{localStorage.clear();localStorage.setItem('dormcase_cur',id);localStorage.setItem(({s1:'dormcase2',s2:'dormcase_s2',s3:'dormcase_s3'})[id],JSON.stringify(s))},{id,s:OLD[id][k]});await p.reload();
   const o=await p.evaluate(()=>{const S=__game.S,q=s=>[...document.querySelectorAll(s)].filter(b=>!b.disabled);const ph0=S.phase,d0=S.day;let g=0;
-    while(g++<400&&S.phase!=='end'){if(S.phase==='chat'){__chat('mediate');continue}if(S.phase==='node'){q('[data-a=pick]')[0].click();continue}if(S.phase==='dusk'){q('[data-a=dusk]')[0].click();continue}if(S.phase==='sleep'){q('[data-a=sleep]')[0].click();continue}
+    while(g++<1400&&S.phase!=='end'){if(S.phase==='chat'){__chat('mediate');continue}if(S.phase==='node'){q('[data-a=pick]')[0].click();continue}if(S.phase==='dusk'){q('[data-a=dusk]')[0].click();continue}if(S.phase==='sleep'){q('[data-a=sleep]')[0].click();continue}
       if(S.phase==='accuse'){__fill({doer:CASE.suspects[0],boss:'none'});__submit();continue}
       if(document.querySelector('.talk')){q('[data-a=back]')[0].click();continue}document.querySelector('[data-tab=dorm]').click();const m=q('[data-a=mg]');m[m.length>2?2:0].click()}
     return {ph0,d0,end:S.end&&S.end.id,pm:Array.isArray(S.pmUsed),del:typeof S.del==='object'}});

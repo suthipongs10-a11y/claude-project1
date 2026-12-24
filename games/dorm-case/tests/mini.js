@@ -40,7 +40,7 @@ const open=id=>p.evaluate(id=>{__mg.go(id);return __mg.open()},id);
 for(const ep of EPS){
  await boot(ep);const hooks=await p.evaluate(()=>CASE.mg.map(h=>({id:h.id,type:h.type,at:h.at,title:h.title})));
  const types=new Set(hooks.map(h=>h.type));
- if(W===360){(ep==='s23'?['draft','run','knock','safe','tear','lock','talk','hold']:ep==='s17'?['line','splice','safe','tear','cctv','talk','flow']:ep==='s22'?['film','tear','safe','lock','talk','run','breath']:ep==='s21'?['dig','cctv','feed','lock','talk','run']:ep==='s20'?['feed','sync','talk','safe','lock','flow','cctv','line','hold']:ep==='s19'?['feed','breath','safe','cctv','lock','tear','talk','line','run']:ep==='s18'?['feed','knock','safe','cctv','tear','sync','talk','line','run']:['lock','tear','cctv','safe','talk']).every(t=>types.has(t))?ok(`${ep} มีมินิเกมครบห้าแบบ (${hooks.length} จุด): ${hooks.map(h=>h.id+':'+h.type).join(' ')}`):fail(ep+' missing types '+[...types])}
+ if(W===360){(ep==='s24'?['shade','film','dig','tear','safe','lock','talk','run','hold']:ep==='s23'?['draft','run','knock','safe','tear','lock','talk','hold']:ep==='s17'?['line','splice','safe','tear','cctv','talk','flow']:ep==='s22'?['film','tear','safe','lock','talk','run','breath']:ep==='s21'?['dig','cctv','feed','lock','talk','run']:ep==='s20'?['feed','sync','talk','safe','lock','flow','cctv','line','hold']:ep==='s19'?['feed','breath','safe','cctv','lock','tear','talk','line','run']:ep==='s18'?['feed','knock','safe','cctv','tear','sync','talk','line','run']:['lock','tear','cctv','safe','talk']).every(t=>types.has(t))?ok(`${ep} มีมินิเกมครบห้าแบบ (${hooks.length} จุด): ${hooks.map(h=>h.id+':'+h.type).join(' ')}`):fail(ep+' missing types '+[...types])}
  for(const h of hooks){const tag=`${ep}/${h.id}(${h.type})@${W}`;
   // ---------- ชนะด้วยปุ่มจริง ----------
   await boot(ep);let s=await setup(h.id);const b0=await snap();const o=await open(h.id);
@@ -57,14 +57,14 @@ for(const ep of EPS){
   const pre0=await p.evaluate(()=>__mg.state());
   const mid=await p.evaluate(()=>{const st0=JSON.stringify(__mg.state()),box=document.getElementById('mgbox'),q=s=>box.querySelector(s);const t=__mg.state().type;
     if(t==='lock')q('[data-m=push]').click();else if(t==='tear'){const a=box.querySelectorAll('.mgpc');a[0].click();a[1].click()}else if(t==='cctv')q('[data-m=next]').click();
-    else if(t==='safe')q('[data-m=k][data-k="1"]').click();else if(t==='cipher')q('[data-m=t]').click();else if(t==='line')q('.mgasks [data-m^=a]').click();else if(t==='splice')q('[data-m=r]').click();else if(t==='breath')q('[data-m=calm]').click();else if(t==='hold'||t==='dig'||t==='film'||t==='draft')q('[data-m=calm]').click();else if(t==='knock')q('[data-m=calm]').click();else if(t==='feed')q('[data-m^=f]').click();else if(t==='sync')q('[data-m^=o]').click();else if(t==='run')q('[data-m=l]').click();
+    else if(t==='safe')q('[data-m=k][data-k="1"]').click();else if(t==='cipher')q('[data-m=t]').click();else if(t==='line')q('.mgasks [data-m^=a]').click();else if(t==='splice')q('[data-m=r]').click();else if(t==='breath')q('[data-m=calm]').click();else if(t==='hold'||t==='dig'||t==='film'||t==='draft'||t==='shade')q('[data-m=calm]').click();else if(t==='knock')q('[data-m=calm]').click();else if(t==='feed')q('[data-m^=f]').click();else if(t==='sync')q('[data-m^=o]').click();else if(t==='run')q('[data-m=l]').click();
     else if(t==='flow'){const s=__mg.state(),[x,y]=s.xy(s.best),v=q('.mgcv'),r=v.getBoundingClientRect();v.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+x*r.width,clientY:r.top+y*r.height,bubbles:true}))}else q('[data-m=a][data-k=w]').click();return st0!==JSON.stringify(__mg.state())});
   if(!mid)fail(tag+' tapping a control changed nothing');
   await shot(`${ep}_${h.id}_2mid`);
   // โหลดใหม่กลางเกม: ยังอยู่ในมินิเกมเดิม ด่านเดิม
   const st1=await p.evaluate(()=>__mg.state());await p.reload();
   const st2=await p.evaluate(()=>({ph:__game.S.phase,o:__mg.open(),st:__mg.state()}));
-  const fresh=o=>{const x={...o};['left','pos','inZone','pin','f','got','miss','cur','tries','log','i','comp','truth','want','right','over','lines','found','calm','holds','caught','gone','tick','best','xy','n','seq','mode','guard','lane','d','hits','next','dist','bad','hot','cold','ans'].forEach(k=>delete x[k]);return JSON.stringify(x)};
+  const fresh=o=>{const x={...o};['left','pos','inZone','pin','f','got','miss','cur','tries','log','i','comp','truth','want','right','over','lines','found','calm','holds','caught','gone','tick','best','xy','n','seq','mode','guard','lane','d','hits','next','dist','bad','hot','cold','ans','held','ok'].forEach(k=>delete x[k]);return JSON.stringify(x)};
   if(st2.ph!=='mg'||!st2.o||st2.o.id!==h.id)fail(tag+' reload left the mini-game '+st2.ph);
   // เทียบกับสถานะก่อนแตะด้วย: ถ้าแตะแรกบังเอิญดันเดือยเข้า ช่องสีเขียวของเดือยถัดไปต่างไป ไม่ได้แปลว่าสุ่มใหม่
   else if(fresh(st1)!==fresh(st2.st)&&fresh(pre0)!==fresh(st2.st))fail(tag+' reload rerolled '+fresh(st1)+' vs '+fresh(st2.st));
