@@ -1,6 +1,7 @@
 /* เจ้าบ้านกับเพื่อนสองเครื่อง เล่นผ่านหน้าจอจริงกับเซิร์ฟเวอร์จริง
    cd server && npm run dev   แล้ว   node tests/online.js [โฟลเดอร์ภาพ] [ที่อยู่] [ขนาดจอเพื่อน] */
 const { chromium } = require('playwright'), out = process.argv[2] || '/tmp', URL0 = process.argv[3] || 'http://localhost:8787/', [FW, FH] = (process.argv[4] || '390x844').split('x').map(Number);
+const ids = []; let wipe = async () => {};
 const bad = [], ok = (c, t) => { console.log(c ? 'ผ่าน ' : 'พลาด', t); if (!c) bad.push(t); };
 (async () => {
   const br = await chromium.launch();
@@ -10,6 +11,9 @@ const bad = [], ok = (c, t) => { console.log(c ? 'ผ่าน ' : 'พลาด
   const tap = async (p, k) => { const [x, y] = await at(p, k); await p.mouse.click(x, y); };
 
   const A = await mk(1280, 800, false, 'home'), B = await mk(FW, FH, FW < 1000, 'friend');
+  // จำตัวตนที่สร้างไว้ลบทิ้งเสมอ แม้เทสต์ล้มกลางทาง
+  for (const p of [A, B]) p.on('response', async r => { if (/\/api\/new$/.test(r.url())) try { const q = await r.json(); if (q.ok) ids.push({ code: q.code, key: q.key }); } catch (e) {} });
+  wipe = async () => { const p = await A.context().newPage(); await p.goto(URL0, { waitUntil: 'domcontentloaded' }); await p.evaluate(async L => { for (const i of L) await fetch('/api/forget', { method: 'POST', headers: { 'content-type': 'application/json', 'x-code': i.code, 'x-key': i.key }, body: '{}' }); }, ids); await p.close(); };
   await A.goto(URL0, { waitUntil: 'domcontentloaded' }); await A.click('#go', { timeout: 25000 }); await A.click('#dock [data-p=friends]'); await A.shot('1-intro');
   await A.click('[data-fr=open]'); await A.click('#m-ok'); ok(/พิมพ์ชื่อเล่น/.test(await text(A, '#nm-e')), 'ไม่ใส่ชื่อ มีคำบอก'); await A.fill('#nm', 'ใบบัว'); await A.shot('2-name'); await A.click('#m-ok'); await A.waitForSelector('.lnk');
   const link = await text(A, '.lnk'); await A.shot('3-panel'); ok(/\?v=[a-z2-9]{12}$/.test(link), 'ได้ลิงก์หมู่บ้าน');
@@ -24,8 +28,8 @@ const bad = [], ok = (c, t) => { console.log(c ? 'ผ่าน ' : 'พลาด
   await sync(B); await B.click('#dock [data-p=friends]'); await B.waitForSelector('[data-fr=go]'); await B.shot('9-panel'); await B.click('[data-fr=gift]'); await B.waitForSelector('.pick'); await B.shot('10-gift'); await B.click('[data-g=wood]'); await B.click('[data-a="20"]'); const w0 = (await res(B)).wood; await B.click('#m-ok'); await B.waitForTimeout(2300); await B.shot('11-send'); ok((await res(B)).wood === w0 - 20 && !(await net(B)).out.length, 'ลอยไม้ 20 หักจากคลังผู้ส่งจริง');
 
   // เน็ตหลุดหลังเซิร์ฟเวอร์รับแล้ว: ต้องไม่ส่งซ้ำและของไม่หาย
-  let cut = 1; await B.route('**/api/act/**', async r => { if (cut) { cut = 0; await r.fetch(); return r.abort(); } return r.continue(); });
-  await B.click('#dock [data-p=friends]'); await B.click('[data-fr=gift]'); await B.click('[data-g=food]'); await B.click('[data-a="10"]'); await B.click('#m-ok'); await wait(B, () => /สัญญาณไม่ดี/.test(document.querySelector('#toasts').textContent)); ok(!cut, 'คำตอบหาย เกมบอกว่าจะส่งให้อีกครั้ง'); await sync(B); await B.waitForTimeout(600); await sync(B); ok((await net(B)).out.length === 0, 'ส่งซ้ำสำเร็จ'); await B.unroute('**/api/act/**');
+  await B.evaluate(() => { const f = window.fetch; window.fetch = async (...a) => { const r = await f(...a); if (/\/act\//.test(a[0])) { window.fetch = f; window.__cut = 1; throw new TypeError('จำลองเน็ตหลุด'); } return r; }; });
+  await B.click('#dock [data-p=friends]'); await B.click('[data-fr=gift]'); await B.click('[data-g=food]'); await B.click('[data-a="10"]'); await B.click('#m-ok'); await wait(B, () => /สัญญาณไม่ดี/.test(document.querySelector('#toasts').textContent)); ok(await B.evaluate(() => window.__cut === 1), 'คำตอบหาย เกมบอกว่าจะส่งให้อีกครั้ง'); await sync(B); await B.waitForTimeout(600); await sync(B); ok((await net(B)).out.length === 0, 'ส่งซ้ำสำเร็จ');
 
   await A.goto(URL0, { waitUntil: 'domcontentloaded' }); await A.click('#go', { timeout: 25000 }); await A.waitForSelector('.nws'); await A.waitForTimeout(400); await A.shot('12-news'); const t = await text(A, '.dlg'); ok((t.match(/ช่วยงานที่/g) || []).length === 3 && /ขอให้ปลาชุม/.test(t), 'เจ้าบ้านเห็นว่าใครมาทำอะไร'); ok(!/<b>/.test(t) && /เมฆb?/.test(t), 'ชื่อถูกล้าง');
   await A.click('#m-ok'); await A.waitForTimeout(4200); await A.shot('13-replay'); await A.waitForTimeout(3000); ok(await A.evaluate(() => G.village.floats.filter(f => f.par).length) === 2, 'มีห่อของ 2 ห่อ ไม่ซ้ำจากการส่งใหม่');
@@ -40,5 +44,6 @@ const bad = [], ok = (c, t) => { console.log(c ? 'ผ่าน ' : 'พลาด
   await A.click('[data-fr=forget]'); await A.click('#m-yes'); await A.waitForTimeout(900); const gone = await A.evaluate(async c => (await fetch('/api/v/' + c, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, link.split('v=')[1]); ok(gone === 404, 'ลบข้อมูลแล้วลิงก์ใช้ไม่ได้');
   // ปลอมตัว
   const fake = await B.evaluate(async () => { const id = JSON.parse(localStorage.getItem('river-tribe-id')), f = (p, k, b) => fetch('/api/' + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-code': id.code, 'x-key': k }, body: JSON.stringify(b) }).then(r => r.status); return [await f('sync', 'x', {}), await f('forget', 'x', {}), await f('act/' + id.code, 'x', {}), await f('nope', id.key, {}), (await fetch('/api/sync')).status, (await fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '[' })).status]; }); ok(fake.join() === '401,401,401,404,405,400', 'กุญแจผิดทำอะไรไม่ได้ ' + fake);
+  await wipe(); ok(ids.length === 2 && await B.evaluate(async L => { for (const i of L) if ((await fetch('/api/v/' + i.code, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status !== 404) return false; return true; }, ids), 'ลบข้อมูลทดสอบหมดแล้ว');
   await br.close(); console.log(bad.length ? 'มีปัญหา ' + bad.length + '\n' + bad.join('\n') : 'ครบทุกข้อ ไม่มีข้อผิดพลาด'); process.exit(bad.length ? 1 : 0);
-})().catch(e => { console.log('หยุด', e.message.slice(0, 900), '\n', bad.join('\n')); process.exit(1); });
+})().catch(async e => { await wipe().catch(() => console.log('ลบข้อมูลทดสอบไม่สำเร็จ', ids.map(i => i.code))); console.log('หยุด', e.message.slice(0, 900), '\n', bad.join('\n')); process.exit(1); });
