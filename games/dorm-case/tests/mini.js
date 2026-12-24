@@ -40,7 +40,7 @@ const open=id=>p.evaluate(id=>{__mg.go(id);return __mg.open()},id);
 for(const ep of EPS){
  await boot(ep);const hooks=await p.evaluate(()=>CASE.mg.map(h=>({id:h.id,type:h.type,at:h.at,title:h.title})));
  const types=new Set(hooks.map(h=>h.type));
- if(W===360){(ep==='s17'?['line','splice','safe','tear','cctv','talk','flow']:['lock','tear','cctv','safe','talk']).every(t=>types.has(t))?ok(`${ep} มีมินิเกมครบห้าแบบ (${hooks.length} จุด): ${hooks.map(h=>h.id+':'+h.type).join(' ')}`):fail(ep+' missing types '+[...types])}
+ if(W===360){(ep==='s17'?['line','splice','safe','tear','cctv','talk','flow']:ep==='s18'?['feed','knock','safe','cctv','tear','sync','talk','line','run']:['lock','tear','cctv','safe','talk']).every(t=>types.has(t))?ok(`${ep} มีมินิเกมครบห้าแบบ (${hooks.length} จุด): ${hooks.map(h=>h.id+':'+h.type).join(' ')}`):fail(ep+' missing types '+[...types])}
  for(const h of hooks){const tag=`${ep}/${h.id}(${h.type})@${W}`;
   // ---------- ชนะด้วยปุ่มจริง ----------
   await boot(ep);let s=await setup(h.id);const b0=await snap();const o=await open(h.id);
@@ -57,14 +57,14 @@ for(const ep of EPS){
   const pre0=await p.evaluate(()=>__mg.state());
   const mid=await p.evaluate(()=>{const st0=JSON.stringify(__mg.state()),box=document.getElementById('mgbox'),q=s=>box.querySelector(s);const t=__mg.state().type;
     if(t==='lock')q('[data-m=push]').click();else if(t==='tear'){const a=box.querySelectorAll('.mgpc');a[0].click();a[1].click()}else if(t==='cctv')q('[data-m=next]').click();
-    else if(t==='safe')q('[data-m=k][data-k="1"]').click();else if(t==='cipher')q('[data-m=t]').click();else if(t==='line')q('.mgasks [data-m^=a]').click();else if(t==='splice')q('[data-m=r]').click();
+    else if(t==='safe')q('[data-m=k][data-k="1"]').click();else if(t==='cipher')q('[data-m=t]').click();else if(t==='line')q('.mgasks [data-m^=a]').click();else if(t==='splice')q('[data-m=r]').click();else if(t==='knock')q('[data-m=calm]').click();else if(t==='feed')q('[data-m^=f]').click();else if(t==='sync')q('[data-m^=o]').click();else if(t==='run')q('[data-m=l]').click();
     else if(t==='flow'){const s=__mg.state(),[x,y]=s.xy(s.best),v=q('.mgcv'),r=v.getBoundingClientRect();v.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+x*r.width,clientY:r.top+y*r.height,bubbles:true}))}else q('[data-m=a][data-k=w]').click();return st0!==JSON.stringify(__mg.state())});
   if(!mid)fail(tag+' tapping a control changed nothing');
   await shot(`${ep}_${h.id}_2mid`);
   // โหลดใหม่กลางเกม: ยังอยู่ในมินิเกมเดิม ด่านเดิม
   const st1=await p.evaluate(()=>__mg.state());await p.reload();
   const st2=await p.evaluate(()=>({ph:__game.S.phase,o:__mg.open(),st:__mg.state()}));
-  const fresh=o=>{const x={...o};['left','pos','inZone','pin','f','got','miss','cur','tries','log','i','comp','truth','want','right','over','lines','found','calm','holds','caught','gone','tick','best','xy'].forEach(k=>delete x[k]);return JSON.stringify(x)};
+  const fresh=o=>{const x={...o};['left','pos','inZone','pin','f','got','miss','cur','tries','log','i','comp','truth','want','right','over','lines','found','calm','holds','caught','gone','tick','best','xy','n','seq','mode','guard','lane','d','hits','next','dist','bad','hot','cold','ans'].forEach(k=>delete x[k]);return JSON.stringify(x)};
   if(st2.ph!=='mg'||!st2.o||st2.o.id!==h.id)fail(tag+' reload left the mini-game '+st2.ph);
   // เทียบกับสถานะก่อนแตะด้วย: ถ้าแตะแรกบังเอิญดันเดือยเข้า ช่องสีเขียวของเดือยถัดไปต่างไป ไม่ได้แปลว่าสุ่มใหม่
   else if(fresh(st1)!==fresh(st2.st)&&fresh(pre0)!==fresh(st2.st))fail(tag+' reload rerolled '+fresh(st1)+' vs '+fresh(st2.st));
@@ -90,8 +90,8 @@ for(const ep of EPS){
   await shot(`${ep}_${h.id}_4fail`);
   await p.click('#mgbox [data-m=ok]');const aF=await snap();
   // s17: มินิเกมในฉากให้ผลผ่านบทของฉาก ตัวเลขอยู่ในป้าย และฉากที่จบชั่วโมง (rush17) มีผลต้นชั่วโมงตามมา จึงเทียบกับป้ายแทน
-  const story=ep==='s17'&&s.pick;if(story){const q=k=>{const m=new RegExp(k+' ([+−])(\\d+)').exec(out.fail.l);return m?(m[1]==='+'?1:-1)*m[2]:0};
-    const w=await p.evaluate(([n,i])=>{const S={...__game.S,mgs:{[i]:{r:'fail'}}},c=CASE.N[n](S).choices.find(c=>c.mg===i);return c.r(S)[1]},[f0.node,h.id]);if((w.cond||0)!==q('ตามทัน')||(w.trust||0)!==q('ไว้ใจ')||w.heat||w.money)fail(tag+' fail label '+out.fail.l+' vs '+JSON.stringify(w))}
+  const story=(ep==='s17'||ep==='s18')&&s.pick;if(story){const q=k=>{const m=new RegExp(k+' ([+−])(\\d+)').exec(out.fail.l);return m?(m[1]==='+'?1:-1)*m[2]:0};
+    const w=await p.evaluate(([n,i])=>{const S={...__game.S,mgs:{[i]:{r:'fail'}}},c=CASE.N[n](S).choices.find(c=>c.mg===i);return c.r(S)[1]},[f0.node,h.id]);if((w.cond||0)!==q(ep==='s18'?'แรงของคนปลายสาย':'ตามทัน')||(w.trust||0)!==q('ไว้ใจ')||(w.heat||0)!==q('คนคุมรู้ตัว')||w.money)fail(tag+' fail label '+out.fail.l+' vs '+JSON.stringify(w))}
   else for(const k of ['trust','heat','money']){const want=fxv(out.fail.fx,k),got=aF[k]-f0[k];if(want!==got)fail(`${tag} ${k}: fail changed ${got} but label says ${want}`)}
   // ตอนนาฬิกาชั่วโมง: พลาดแล้วใช้ชั่วโมงตามป้ายปุ่ม (ไม่ใช่หนึ่งช่วง)
   if(story){if(aF.phase==='node'&&aF.node===f0.node)fail(tag+' scene fail did not move the scene on')}

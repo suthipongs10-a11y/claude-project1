@@ -410,7 +410,12 @@ const MGDEF={
  // แผงรับสาย หารอยต่อ อายัดให้ทัน (ซีซั่น 3) ข้ามคือให้คนอื่นหรือระบบทำแทน คดีตั้งชื่อคนใน skip.l
  line:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'โอนสายให้คนข้าง ๆ',t:'',fx:{trust:-2}}},
  splice:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้โปรแกรมหาให้',t:'',fx:{heat:3}}},
- flow:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ส่งให้โต๊ะกลางอายัดตามคิว',t:'',fx:{trust:-1}}}};
+ flow:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ส่งให้โต๊ะกลางอายัดตามคิว',t:'',fx:{trust:-1}}},
+ // จับข้อความ เทียบเสียง วิ่ง เคาะตอบ (ใช้ในตอนหลักตั้งแต่ s18)
+ feed:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'อ่านย้อนหลังทีเดียว',t:'',fx:{trust:-2}}},
+ sync:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นฟังแทน',t:'',fx:{trust:-2}}},
+ run:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นไปแทน',t:'',fx:{trust:-2}}},
+ knock:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นเคาะแทน',t:'',fx:{trust:-2}}}};
 // ราคาคำใบ้ที่ใช้ไปในมินิเกม (ถอดรหัส): รวม cfg.hfx ขั้นที่ใช้ เข้ากับผลของทางที่จบ
 const mgHx=(h,ex,fx)=>{const n=Math.min((ex&&ex.hints)||0,((h.cfg||{}).hfx||[]).length),o={...(fx||{})};for(let i=0;i<n;i++){const f=h.cfg.hfx[i];Object.keys(f).forEach(k=>{if(typeof f[k]==='number')o[k]=(o[k]||0)+f[k]})}return o};
 const mgHook=id=>(K.mg||[]).find(h=>h.id===id);
