@@ -1,5 +1,5 @@
 // วันแรกของคนใหม่: ฉากเปิด (K.op0) กล่องสอนทีละอย่าง งานอื่นที่พับไว้ และทางเข้าซีซั่น 2 บนหน้าแรก · node tests/day1.js
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const R=path.join(__dirname,'..');
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const R=path.join(__dirname,'..'),DOOR=['s25','s21','s17','s11'].filter(e=>fs.existsSync(path.join(R,'case'+e.slice(1)+'.js')));/* ชุดไฟล์ที่ปล่อย (release.py) อาจยังไม่มีซีซั่นหลัง ๆ */
 const T={'.html':'text/html','.js':'text/javascript','.png':'image/png'};let pass=0,fail=0;const ok=(c,m)=>{c?pass++:(fail++,console.log('FAIL',m))};
 const sv=http.createServer((q,r)=>fs.readFile(path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html')),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(q.url.split('?')[0])]||'text/html'});r.end(d)})).listen(0,async()=>{
 const b=await chromium.launch(),U='http://localhost:'+sv.address().port+'/?nostat=1&norand=1';
@@ -26,7 +26,7 @@ for(const [w,h,k] of [[360,640,0],[390,844,1],[420,780,0]]){const p=await mk(w,h
 // คนที่เคยเล่นแล้ว: ไม่มีฉากเปิด ไม่พับ
 {const p=await mk(390,844,{dormcase_cur:'s1',dormcase2_ends:'["goat"]'});await p.click('[data-a=start]');const g=await G(p);ok(g.ph==='play'&&!g.gd&&await p.locator('[data-a=mg]').count()===4&&await p.locator('#tut').count()===0,'returning player goes straight in '+JSON.stringify(g));await p.context().close()}
 // ทางเข้าซีซั่น 2: กดแล้วเปิดตอนแรก วิธีเล่นเต็มขึ้นหลังฉากเปิดของตอนนั้นจบ ไม่ทับเรื่อง แล้วการ์ดหายเมื่อเริ่มแล้ว
-{const p=await mk(390,844);ok(await p.locator('.s2door').count()===3&&await p.locator('.s2door').first().getAttribute('data-ep')==='s21','newest season door first');await p.click('.s2door[data-sea="2"]');await p.waitForFunction(()=>CASE.id==='s11');await p.click('[data-a=start]');ok((await G(p)).ph==='node'&&await p.locator('#tut').count()===0,'tutorial waits for the story');
+{const p=await mk(390,844);ok(await p.locator('.s2door').count()===DOOR.length&&await p.locator('.s2door').first().getAttribute('data-ep')===DOOR[0],'newest season door first');await p.click('.s2door[data-sea="2"]');await p.waitForFunction(()=>CASE.id==='s11');await p.click('[data-a=start]');ok((await G(p)).ph==='node'&&await p.locator('#tut').count()===0,'tutorial waits for the story');
   for(let i=0;i<12&&(await G(p)).ph==='node';i++)await p.locator('[data-a=pick]:not([disabled])').first().click();ok((await G(p)).ph==='play'&&await p.locator('#tut .tutbox').count()===1&&await p.locator('#tut.one').count()===0,'full tutorial after the story');await p.click('[data-a=tutskip]');
-  await p.click('#home');ok(await p.locator('.s2door').count()===2&&await p.locator('.s2door').first().getAttribute('data-ep')==='s21','door of an opened season is gone');await p.context().close()}
+  await p.click('#home');ok(await p.locator('.s2door').count()===DOOR.length-1&&await p.locator('.s2door').first().getAttribute('data-ep')===DOOR[0],'door of an opened season is gone');await p.context().close()}
 console.log(`day1: pass ${pass} fail ${fail}`);await b.close();sv.close();process.exit(fail?1:0)});

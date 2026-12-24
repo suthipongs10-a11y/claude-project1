@@ -1,7 +1,7 @@
 // node tests/season2.js  (SHOTS=<โฟลเดอร์ภาพ> เก็บภาพ)  ซีซั่น 2: ฉากวาดสำรอง หัวข้อเมนู ปุ่มหน้าแรก h1 การ์ดท้ายตอน 10 คำของเอนจิน เหตุการณ์ของคดีเอง
 // ส่วนที่ต้องมีคดี s11 ข้ามเมื่อยังไม่มี case11.js (ฉากวาดตรวจเสมอ)
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
-const {S2}=require('./lib');const HAS11=S2.includes('s11');
+const {S2}=require('./lib');const HAS11=S2.includes('s11'),NLAST=Math.max(...fs.readdirSync(path.join(__dirname,'..')).map(f=>+(f.match(/^case(\d+)\.js$/)||[])[1]||0));
 const R=path.join(__dirname,'..'),SHOTS=process.env.SHOTS||'',URL0='file://'+R+'/index.html?norand=1&seed=1';
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FAIL',m)}};
 const SC=['u_dorm','u_room','u_laundry','u_exam','u_lib','u_club','u_tutor','u_guard','u_store','u_office','u_canteen','u_corr'];
@@ -70,7 +70,7 @@ for(const w of [320,360,420]){const p=await mk(w);await boot(p);
     ok(+m.sel===n&&m.b==='resume'&&m.t.includes('เล่นค้างไว้')&&m.now.join()===cur&&m.ep===cur,w+' หน้าแรกเปิดแท็บของตอนที่ค้าง ปุ่มแรกคือเล่นต่อ '+JSON.stringify(m));
     await inside(p,w+' หน้าแรก');if(cur==='s11')await shot(p,'menu_'+w);
     await p.click('#main [data-a=book]');
-    const bk=await p.evaluate(()=>[...document.querySelectorAll('h3.sea')].map(x=>x.textContent));ok(bk.join('|')===H5+'|'+H4+'|'+H3+'|'+H2+'|'+H1,w+' สมุดตอนจบจัดกลุ่ม '+bk);
+    const bk=await p.evaluate(()=>[...document.querySelectorAll('h3.sea')].map(x=>x.textContent));ok(bk.join('|')===[NLAST>24&&H5,NLAST>20&&H4,H3,H2,H1].filter(Boolean).join('|'),w+' สมุดตอนจบจัดกลุ่ม '+bk);
     await inside(p,w+' สมุด');await p.click('#home');ok(await p.locator('.hero').count()===1,w+' ปุ่มทุกตอนออกจากสมุดได้')}
   await p.ctx.close()}
 // ---------- 4. ท้ายตอน 10 และท้ายซีซั่น 2 ----------
@@ -85,7 +85,7 @@ for(const w of [320,360,420]){const p=await mk(w);
   await shot(p,'end_s10_'+w);
   await p.click('#main [data-s2]');await p.waitForFunction(()=>CASE.id==='s11'&&CASE.C,null,{timeout:8000}).catch(()=>{});
   ok(await p.evaluate(()=>CASE.id==='s11'),'ปุ่มท้ายตอน 10 เปิด s11');
-  const last='s29';// ตอนล่าสุดของทั้งเกม
+  const last='s'+NLAST;// ตอนล่าสุดของทั้งเกม
   await boot(p,'s16');await endAt('best');const q2=await p.evaluate(()=>document.querySelector('#main').innerText);ok(q2.includes('ซีซั่น 3 · ตอนที่ 1')&&q2.includes('สายที่ 19')&&await p.locator('#main [data-s2]').getAttribute('data-id')==='s17',w+' ท้ายซีซั่น 2 ชวนไปซีซั่น 3');await fits(p,'#main button',w+' ท้าย s16');
   await boot(p,last);await endAt('best');
   const t=await p.evaluate(()=>({t:document.querySelector('#main').innerText,nx:document.querySelectorAll('#main [data-next],#main .s2lead,#main [data-s2]').length}));
@@ -121,7 +121,7 @@ for(const EP of S2.filter(e=>!HOME.test(e))){const BAN=/^s(1[7-9]|2\d)$/.test(EP
  ok(ev.own&&(ev.ck||ev.ids.length>0)&&ev.ids.every(x=>ev.mine.includes(x)),EP+' ownEvents: มีแต่เหตุของคดี '+ev.ids.filter(x=>!ev.mine.includes(x)));
  ok(ev.shared.length>0,'events.js ยังโหลดตามปกติ');
  await p.evaluate(()=>{CASE.words={...CASE.words,soon:'คำทดสอบจากคดี'};const S=__game.S;__game.hub=false;S.phase='end';S.end={id:'best'};__game.render()});
- ok((await p.locator('#main').innerText()).includes('คำทดสอบจากคดี')===(EP==='s29'&&!await p.evaluate(()=>!!CASE.closing)),EP+' K.words ทับคำตั้งต้น (ข้อความตอนต่อไปขึ้นเฉพาะตอนล่าสุด)');
+ ok((await p.locator('#main').innerText()).includes('คำทดสอบจากคดี')===(EP==='s'+NLAST&&!await p.evaluate(()=>!!CASE.closing)),EP+' K.words ทับคำตั้งต้น (ข้อความตอนต่อไปขึ้นเฉพาะตอนล่าสุด)');
  await p.ctx.close()}
 }
 ok(!errs.length,'page errors '+errs.slice(0,5).join(' | '));

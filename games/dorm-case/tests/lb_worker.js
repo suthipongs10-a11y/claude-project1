@@ -26,14 +26,15 @@ const clearLb=()=>{for(const k of [...st.m.keys()])if(/^(lb|lbf|l)\|/.test(k)||k
 const tick=(ms=60e3)=>{NOW+=ms};
 
 // ---------- 1. ตารางแต้มเดียวกันทุกฝั่ง ----------
-const EPS=fs.readFileSync(path.join(ROOT,'episodes.js'),'utf8');
+// มีตอนที่พักไว้ (release.json) = เทียบกับต้นฉบับที่ตัดแล้วใน <out>/src
+const SRC=fs.existsSync(path.join(out,'src'))?path.join(out,'src'):ROOT,EPS=fs.readFileSync(path.join(SRC,'episodes.js'),'utf8');
 const EPMAN=JSON.parse(EPS.match(/window\.EPMAN=(\{.*?\});\n/)[1]),CLIENT=JSON.parse(EPS.match(/window\.LBPTS=(\{.*?\});\n/)[1]);
 const WP=JSON.parse(src.match(/const LBP=(\{.*?\}),LBT=/)[1]),WT=JSON.parse(src.match(/,LBT=(\[.*?\]);/)[1]);
-const RULES={};for(const id of Object.keys(EPMAN)){const n=+id.slice(1);if(n<1||n>17)continue;const e=EPMAN[id];RULES[id]={};for(const k of Object.keys(e.ENDS))RULES[id][k]=k==='best'?50:e.good.includes(k)?25:10}
+const RULES={};for(const id of Object.keys(EPMAN)){const n=+id.slice(1);if(!(n>=1))continue;const e=EPMAN[id];RULES[id]={};for(const k of Object.keys(e.ENDS))RULES[id][k]=k==='best'?50:e.good.includes(k)?25:10}
 ok(JSON.stringify(WP)===JSON.stringify(CLIENT),'worker table equals window.LBPTS in episodes.js');
 ok(JSON.stringify(CLIENT)===JSON.stringify(RULES),'LBPTS equals the rules applied to EPMAN good + ENDS');
-// ตอนหลักเท่านั้น: s1–s10 ครบ และตอนของซีซั่น 2 ที่มีไฟล์แล้ว (s11–s16) กับซีซั่น 3 (s17) ไม่มีตอนพิเศษ
-const S2=[11,12,13,14,15,16,17].filter(n=>fs.existsSync(path.join(ROOT,'case'+n+'.js'))).map(n=>'s'+n),MAIN=['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10',...S2];
+// ตอนหลักเท่านั้น: s1–s10 ครบ และตอนของซีซั่น 2 ที่มีไฟล์แล้ว (s11–s16) และซีซั่นถัดไปเท่าที่ปล่อย ไม่มีตอนพิเศษ
+const S2=Array.from({length:60},(_,i)=>i+11).filter(n=>fs.existsSync(path.join(SRC,'case'+n+'.js'))).map(n=>'s'+n),MAIN=['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10',...S2];
 ok(Object.keys(CLIENT).join()===MAIN.join(),'main episodes only');
 ok(Object.values(CLIENT).every(P=>Object.values(P).filter(v=>v===50).length===1&&P.best===50),'exactly one 50 per episode and it is best');
 const lbsrc=fs.readFileSync(path.join(ROOT,'leaderboard.js'),'utf8'),CT=JSON.parse(lbsrc.match(/var TITLES=(\[.*?\]);/)[1]);
