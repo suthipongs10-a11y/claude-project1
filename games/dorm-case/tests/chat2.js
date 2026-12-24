@@ -205,7 +205,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  const other=await p.evaluate(()=>{const c=CASE.suspects.filter(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand);return c.find(w=>(CASE.GOAT||{})[w])||c[0]});
  e=await endWith({doer:other,boss:'none'},{clues:all});ok(['goat','frame'].includes(e.end)&&!e.tell,id+' goat ending has no pointer '+JSON.stringify(e));
  const tru=await p.evaluate(()=>CASE.truth);
- e=await endWith({doer:tru.boss,boss:'none'},{clues:id==='s19'?['shoeTom']:id==='s20'?['sixTimes']:[]});ok(e.end!=='goat'&&e.tell.includes(NL[1]),id+' boss named without evidence: pointer to boss night '+JSON.stringify(e));
+ e=await endWith({doer:tru.boss,boss:'none'},{clues:id==='s19'?['shoeTom']:id==='s20'?['sixTimes']:id==='s26'?['bellPanel']:[]});ok(e.end!=='goat'&&e.tell.includes(NL[1]),id+' boss named without evidence: pointer to boss night '+JSON.stringify(e));
  e=await endWith({doer:tru.hand,boss:'none'},{clues:all});ok(e.tell.includes(NL[0]),id+' hand named: pointer only to hand night '+JSON.stringify(e));
  // empty: ไม่ได้ชี้ใคร
  await boot(id,'?norand=1'+(/^s(1[7-9]|2\d)$/.test(id)?'&nomg=1':''));const em=await p.evaluate(()=>{const S=__game.S;S.tells=[{d:3,w:CASE.truth.boss,t:2}];S.chatLog=[{d:2,ms:[['ton','x','20:41'],['del','ton','20:44','none']]}];S.pmLog=[{d:2,w:'ton',ms:[['ton','y','22:04'],['me','z','22:07']]}];Object.assign(S,{trust:5,slot:3,phase:'sleep',day:3});__game.render();document.querySelector('[data-a=sleep]').click();return {end:S.end&&S.end.id,tell:!!document.querySelector('.tellhint')}});

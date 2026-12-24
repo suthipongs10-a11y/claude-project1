@@ -40,7 +40,7 @@ await state({hr:17,money:700},[]);await list('act');await click('[data-a=act][da
 await state({hr:30},['roomFour']);await list('act');await click('[data-a=act][data-id=trash]');await adv();s=await S();ok(s.clues.includes('nest404')&&s.clues.includes('hotPhone'),'ถุงขยะแทนห้อง 404 ได้');
 await state({hr:20},['photoNum']);await list('act');await click('[data-a=act][data-id=callreal]');await adv();s=await S();ok(s.flags.real&&s.clues.includes('tick15'),'โทรกลับเบอร์จริงได้');
 const f1=async(hr,cl)=>{await state({hr,node:'f1',phase:'node',after:'play'},cl);return p.evaluate(()=>[...document.querySelectorAll('[data-a=pick]')].map(b=>!b.disabled))};
-ok((await f1(30,['bellPanel']))[0],'กดกริ่งได้ก่อนสายถูกปิด');ok(!(await f1(33,['bellPanel']))[0],'หลังตีห้าครึ่งกดกริ่งไม่ช่วยแล้ว');ok((await f1(34,[])).slice(-1)[0],'ไม่มีอะไรเลยยังถอยกลับได้');
+ok((await f1(30,['bellPanel']))[0],'กดกริ่งได้ก่อนสายถูกปิด');ok(!(await f1(33,['bellPanel']))[0],'หลังตีห้าครึ่งกดกริ่งไม่ช่วยแล้ว');let F=await f1(34,[]);ok(F.length===4&&F[2]&&F[3],'ไม่มีอะไรเลยยังไปต่อหรือถอยกลับได้');F=await f1(34,['photoNum']);ok(F.length===3&&F[1],'มีรูปขยาย ไม่ขึ้นทางพูดเปล่า');
 for(const rl of [0,1]){await state({hr:25,node:'c_real',phase:'node',after:'play',flags:rl?{real:1}:{}},[]);ok((await txt('#main')).includes(rl?'รับก่อนกริ่งครั้งที่สอง':'ไม่เคยมีใครฟังเบอร์นี้'),'สายตีสี่ '+(rl?'รู้จักแล้ว':'ยังไม่รู้จัก'))}
 // ---------- 4 ไม่มีทางค้าง ----------
 await state({hr:14,day:3,flags:{stop:'3',help:'3',song:'3',rice:'3'},money:700},[]);A=await list('act');ok(A.idle&&A.idle[0]&&!A.stop[0]&&!A.rice[0],'ทำครบทั้งรอบแล้วยังนั่งพักให้เวลาเดินได้');await click('[data-a=act][data-id=idle]');await adv();s=await S();ok(s.hr===15,'นั่งพักใช้สิบนาที');
