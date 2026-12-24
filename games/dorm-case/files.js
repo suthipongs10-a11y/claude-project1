@@ -135,7 +135,7 @@ function cardData(c){const P=F.P[c.p];
   if(c.k==='b')return{head:'ตรวจกระดาน',text:c.all?val(F.board.ok):`ถูก ${+c.n} คน จาก ${+c.of} คน`};
   return null}
 function cardHtml(c,noFace,tag){const x=cardData(c);if(!x)return '';const got=(c.got||[]).filter(g=>F.C[g]);
-  const body=`<div class="card sfres" ${tag?'data-sfres':''}>${x.who&&F.P[x.who]?`<p class="delta">${F.P[x.who].name}</p>`:''}<h2>${x.head}</h2>${para(x.text)}${c.d?`<p class="delta">${MET().name} ${c.d>0?'+':'−'}${Math.abs(+c.d)}${MET().unit||''}</p>`:''}</div>`+
+  const body=`<div class="card sfres" ${tag?'data-sfres':''}>${x.who&&F.P[x.who]?`<p class="delta">${F.P[x.who].name}</p>`:''}<h2>${x.head}</h2>${para(x.text)}${c.d?`<p class="delta">${val(MET().name)} ${c.d>0?'+':'−'}${Math.abs(+c.d)}${MET().unit||''}</p>`:''}</div>`+
     got.map(g=>`<h3>ได้หลักฐานใหม่</h3>${clueHtml(g,1)}`).join('');
   return x.who&&!noFace&&face(x.who,72)?`<div class="talk res">${face(x.who,72,c.d>0?'up':c.d<0?'down':'')}<div style="flex:1;min-width:0">${body}</div></div>`:body}
 const cards=where=>S.last.filter(c=>c.where===where).map(c=>cardHtml(c,0,1)).join('');

@@ -25,5 +25,7 @@
   setInterval(function(){try{var G=window.__game,S=G&&G.S,K=window.CASE;if(!S||!K)return;var ep=K.id||L.getItem('dormcase_cur')||'s1';
     if(S.phase&&S.phase!=='intro'){hit('start',ep);
       // วันที่ไปถึง: ส่งทุกวันตั้งแต่วันที่ 2 จนถึงวันนี้ (เซิร์ฟเวอร์นับเครื่องละครั้ง) ตอนนาฬิกาชั่วโมงส่งช่วงละ 12 ชั่วโมง
-      if(K.clock){for(var h=12;h<=(S.hr||0)&&h<=96;h+=12)hit('day',ep+'.h'+h)}else{for(var d=2;d<=(S.day||1)&&d<=14;d++)hit('day',ep+'.'+d)}}
+      if(K.clock){for(var h=12;h<=(S.hr||0)&&h<=96;h+=12)hit('day',ep+'.h'+h)}else{var pl=S.day>1||!/^(node|mg)$/.test(S.phase);// วันแรกแบ่งสามขั้น: a พ้นฉากเปิด b ทำอย่างแรกแล้ว c ถึงคืนแรก
+        if(pl)hit('day',ep+'.1a');if(S.day>1||S.slot>=1)hit('day',ep+'.1b');if(S.day>1||/^(dusk|chat|sleep)$/.test(S.phase))hit('day',ep+'.1c');
+        for(var d=2;d<=(S.day||1)&&d<=14;d++)hit('day',ep+'.'+d)}}
     if(S.end)hit('end',ep+'.'+(S.end.id||S.end))}catch(e){}},3000)})();

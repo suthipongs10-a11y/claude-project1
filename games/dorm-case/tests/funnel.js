@@ -28,7 +28,7 @@ for(const [w,h] of [[360,640],[390,844],[420,780]]){const p=await mk({w,h,ua:FB}
   await p.click('.hero [data-a=season]');ok((await p.locator('#main').innerText()).includes(await p.evaluate(()=>CASE.intro[1].slice(0,20)))&&(await inView(p,'[data-a=start]')).ok,'cover page: full intro and the start button in view');await p.click('#home');ok(await p.locator('#home').isHidden()&&await p.locator('.hero [data-a=start]').count()===1,'home button returns to the first page');
   if(w!==390)await shot(p,`first_new_${w}`);
   await p.click('[data-a=start]');ok(await p.evaluate(()=>__game.S.phase)!=='intro','one tap starts the game');
-  ok(await p.locator('#tut .tutbox').count()===1,'tutorial offered after the first tap');await p.click('[data-a=tutskip]');
+  ok(await p.evaluate(()=>__game.S.node)==='op1'&&await p.locator('#tut').count()===0,'the story opens first');for(let i=0;i<3;i++)await p.locator('[data-a=pick]').first().click();ok(await p.locator('#tut.one .tutbox').count()===1,'one tip offered after the opening');await p.click('[data-a=tutskip]');
   ok((await ev(p)).includes('first:s1'),'stat first sent');
   await p.reload();await p.waitForFunction(()=>window.__game&&__game.S);
   const r=await inView(p,'[data-a=resume]');ok(r.ok,`${w}x${h} returning: resume above fold ${JSON.stringify(r)}`);ok(await firstBtn(p)==='resume','returning: resume first');

@@ -17,6 +17,8 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
    const words=Object.keys(C).flatMap(k=>[k,C[k].t]).filter(w=>w&&w.length>=4);
    const ids=[...Object.keys(CASE.N),...__game.evIds()];
    for(const id of ids){Object.assign(S,{phase:'node',node:id,after:'play',day:4,trust:50,money:1500,heat:20,cond:50});let nd;try{nd=__game.node(id)}catch(e){bad.push(id+': node throws '+e.message);continue}
+     // ฉากที่ไม่แสดงป้ายผล (mute) ต้องไม่มีผลจริงๆ
+     if(nd.mute){nd.choices.forEach(c=>{if(Object.keys(c.r[1]||{}).length)bad.push(id+': muted choice has an effect')});continue}
      (nd.choices||[]).forEach(c=>{if(typeof c.r==='function'&&!c.s&&!c.off)noS.push(id+':'+c.l)});
      __game.render();const bs=[...document.querySelectorAll('[data-a=pick]')];
      bs.forEach(x=>{n++;const s=x.querySelector('small.fx'),t=s?s.textContent.trim():'';if(!t)bad.push(id+': no label on '+x.textContent.slice(0,20));
@@ -126,7 +128,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
 
 // ---------- 2. วิธีเล่น: ขึ้นครั้งแรก ข้ามได้ ไม่แตะสถานะ เปิดซ้ำได้จากเมนู ----------
 {await p.goto(URL+'?tut=1');await p.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s1')});await p.reload();
- await p.click('[data-a=start]');ok(await p.locator('#tut .tutbox').count()===1,'tutorial shows on first start');
+ await p.click('[data-a=start]');for(let i=0;i<3;i++)await p.locator('[data-a=pick]').first().click();await p.click('[data-a=howto]');ok(await p.locator('#tut .tutbox').count()===1&&await p.locator('#tut.one').count()===0,'full tutorial opens from the dorm tab');
  const s0=await p.evaluate(()=>JSON.stringify(__game.S));
  await p.click('[data-a=tutnext]');await p.click('[data-a=tutnext]');ok((await p.locator('#tut .tutrow span').innerText()).startsWith('3/'),'tutorial step 3');
  await p.click('[data-a=tutskip]');ok(await p.locator('#tut').count()===0,'tutorial skipped');

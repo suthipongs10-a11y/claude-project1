@@ -780,6 +780,17 @@ const TUT=[
  {sel:'#main h3',t:'ตรวจสถานที่',d:'ในแท็บหอพัก กดสถานที่เพื่อหาหลักฐาน ข้างล่างคืองานดูแลหอ ใช้เมื่อเงินหรือความไว้ใจเริ่มตก'},
  {sel:'[data-tab=file]',t:'แฟ้มคดี',d:'หลักฐานทั้งหมดอยู่ที่นี่ พร้อมแบบฟอร์มสรุปคดี เติมช่องว่างแล้วยื่นได้ตั้งแต่วันที่ 4'}];
 let tut=null;
+// สอนทีละอย่างตอนที่ต้องใช้ (ตอนที่มีฉากเปิด K.op0 และเล่นครั้งแรก: S.gd) กล่องละหนึ่งเรื่อง ปิดแล้วไม่ขึ้นซ้ำ (S.gs = จำนวนที่ดูแล้ว) ครบแล้วถือว่าดูวิธีเล่นแล้ว
+const GUIDE=[
+ {on:()=>S.slot<1,sel:'#main [data-a=ins]',tab:'dorm',t:'เริ่มจากตรงนี้',d:'แตะสถานที่เพื่อหาหลักฐาน วันหนึ่งมีสามช่วง เช้า บ่าย ค่ำ ทำได้ช่วงละหนึ่งอย่าง'},
+ {on:()=>S.slot>=1&&S.clues.length>0,sel:'[data-tab=file]',t:'ได้หลักฐานแล้ว',d:'ทุกชิ้นเก็บอยู่ในแฟ้มคดี เปิดอ่านซ้ำได้ ไม่เสียเวลา ยื่นสรุปคดีได้ตั้งแต่วันที่ 4'},
+ {on:()=>S.slot>=2||S.day>1,sel:'[data-tab=people]',t:'ไปคุยกับคนบ้าง',d:'ถามดีได้ใจ แต่ต้องไว้ใจกันก่อน กดดันได้คำตอบเร็ว แต่ถูกจับตาเพิ่ม'},
+ {on:()=>S.day>1,sel:'#stats',t:'สี่ค่าของหอ',d:'เงินใช้ซ่อมหอและซื้อข้อมูล ความไว้ใจทำให้คนยอมเล่า สภาพหอทรุดลงทุกคืน ถูกจับตายิ่งสูง คนร้ายยิ่งตอบโต้ งานดูแลหออยู่ท้ายแท็บหอพัก'}];
+const gdOn=()=>S.gd&&!window.__noTut&&!LS.get('dormcase_tut',0)&&(S.gs||0)<GUIDE.length;
+const fold1=()=>S.gd===1&&S.day===1;
+// เรียกท้าย render: วิธีเล่นเต็มที่รอฉากเปิดจบ (S.tw) หรือกล่องสอนทีละอย่าง
+function guide(){if(typeof tut==='number')return;const on=S.phase==='play'&&!modal&&!sheet&&!menu&&!book&&!back&&!(window.SF&&SF.on);if(on&&S.tw&&!window.__noTut){delete S.tw;save();return tutStart()}
+  const g=on&&gdOn()?GUIDE.find((x,i)=>i>=(S.gs||0)&&x.on()):null;tut=g&&(!g.tab||S.tab===g.tab)?g:null;renderTut()}
 // ตอนที่ใช้นาฬิกาชั่วโมง ขั้นที่สองและขั้นสุดท้ายของการสอนเล่าเรื่องเวลาแทน
 const tutBase=i=>{const d=TX('tut'+i,{day:AD()});return d==null?TUT[i]:{...TUT[i],d}};
 const tutAt=i=>K.tut&&K.tut[i]?{...tutBase(i),...K.tut[i]}:!CK()?tutBase(i):i===1?{sel:'#stats .hud',alt:'#scene',t:CK().tutT||'นาฬิกานับถอยหลัง',d:CK().tut||''}:i===4&&CK().fileTut?{...tutBase(4),d:CK().fileTut}:tutBase(i);
@@ -789,14 +800,15 @@ function tutEnd(){tut=null;LS.set('dormcase_tut',1);renderTut()}
 const shown=el=>el&&el.getClientRects().length&&el.getBoundingClientRect().width>0;
 function renderTut(){let el=$('tut');if(tut==null){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='tut';document.body.appendChild(el)}
-  const st=tutAt(tut);let t=document.querySelector(st.sel);if(!shown(t))t=st.alt?document.querySelector(st.alt):null;if(!shown(t))t=null;
-  if(t&&getComputedStyle(t.closest('nav')||t).position!=='fixed')t.scrollIntoView({block:'center'});
+  const one=typeof tut==='object',st=one?tut:tutAt(tut);let t=document.querySelector(st.sel);if(!shown(t))t=st.alt?document.querySelector(st.alt):null;if(!shown(t))t=null;
+  if(t&&!one&&getComputedStyle(t.closest('nav')||t).position!=='fixed')t.scrollIntoView({block:'center'});
   const W=innerWidth,H=innerHeight,bw=Math.min(448,W-24),bl=(W-bw)/2;let hole='',top=(H-170)/2;
   if(t){const r=t.getBoundingClientRect(),pd=6;hole=`<div class="tuthole" style="left:${r.left-pd}px;top:${r.top-pd}px;width:${r.width+pd*2}px;height:${r.height+pd*2}px"></div>`;
-    top=r.top+r.height/2<H/2?r.bottom+pd+10:Math.max(8,r.top-pd-10-180)}
+    top=(one?r.bottom+pd+200<H:r.top+r.height/2<H/2)?r.bottom+pd+10:Math.max(8,r.top-pd-10-180)}
   const last=tut===TUT.length-1;
-  el.className=t?'':'dim';el.innerHTML=hole+`<div class="tutbox" role="dialog" aria-label="วิธีเล่น" style="left:${bl}px;width:${bw}px;top:${top}px"><b>${st.t}</b><p>${st.d}</p><div class="tutrow"><span>${tut+1}/${TUT.length}</span><button class="tskip" data-a="tutskip">ข้ามการสอน</button><button class="tnext" data-a="tutnext">${last?'เริ่มเล่น':'ต่อไป'}</button></div></div>`}
+  el.className=(t?'':'dim')+(one?' one':'');el.innerHTML=hole+`<div class="tutbox" role="dialog" aria-label="วิธีเล่น" style="left:${bl}px;width:${bw}px;top:${top}px"><b>${st.t}</b><p>${st.d}</p><div class="tutrow">${one?'<span></span><button class="tskip" data-a="tutskip">ไม่ต้องสอนแล้ว</button><button class="tnext" data-a="tutnext">เข้าใจแล้ว</button>':`<span>${tut+1}/${TUT.length}</span><button class="tskip" data-a="tutskip">ข้ามการสอน</button><button class="tnext" data-a="tutnext">${last?'เริ่มเล่น':'ต่อไป'}</button>`}</div></div>`}
 addEventListener('resize',()=>{if(tut!=null)renderTut()});
+let tutSc=0;addEventListener('scroll',()=>{if(tut&&typeof tut==='object'&&!tutSc)tutSc=requestAnimationFrame(()=>{tutSc=0;if(tut&&typeof tut==='object')renderTut()})},{passive:true});
 // ---------- ย้ายเครื่อง: ทุกคีย์ dormcase* → JSON → บีบอัด (ถ้าทำได้) → base64url · รูปแบบ DC1<j|z>.<ข้อมูล>.<crc32> ----------
 const crc=s=>{let c,r=-1;for(let i=0;i<s.length;i++){c=(r^s.charCodeAt(i))&255;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;r=(r>>>8)^c}return ((r^-1)>>>0).toString(16).padStart(8,'0')};
 const b64u=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -1019,7 +1031,8 @@ function acts(){const A=(K.acts||[]).filter(a=>!a.when||safe(()=>a.when(S)));if(
 function callHtml(n){const L=n.lines||[],ln=l=>l[0]==='bg'?`<div class="msg sys bg">${l[1]}</div>`:l[0]==='me'?`<div class="msg me"><p>${l[1]}</p></div>`:l[0]==='sys'?`<div class="msg sys">${l[1]}</div>`:
    `<div class="msg">${P[l[0]]?`<img src="img/${IK(l[0])}.png" alt="" width="32" height="32"${IMGX}>`:`<i class="ini">${(n.ini||'?')}</i>`}<div><b>${P[l[0]]?P[l[0]].name:(n.caller||'ไม่แสดงหมายเลข')}</b><p>${l[1]}</p></div></div>`;
   return `<div class="chat call"><div class="chathead callhead"><i class="ring"></i><div><b>${n.caller||'ไม่แสดงหมายเลข'}</b><span>${n.stamp||''}${n.call===2?' · ข้อความเสียงที่ไม่ได้รับ':' · สายเรียกเข้า'}</span></div></div><div class="msgs"><h2>${n.title}</h2>${n.text?`<p class="calltext">${n.text}</p>`:''}${L.map(ln).join('')}</div></div>`}
-function render(){if(EP)return renderLoad();if(window.SF&&SF.on){head('แฟ้มลับ');SF.render();return renderSheet()}if(!S)return;if(S.last&&S.last.tab===undefined)S.last.tab=S.tab;head();if(back&&!book&&!menu)return renderBack();document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
+function render(){render1();if(S&&K&&!EP)guide()}
+function render1(){if(EP)return renderLoad();if(window.SF&&SF.on){head('แฟ้มลับ');SF.render();return renderSheet()}if(!S)return;if(S.last&&S.last.tab===undefined)S.last.tab=S.tab;head();if(back&&!book&&!menu)return renderBack();document.body.classList.toggle('phone',S.phase==='chat'&&!!S.chat&&!book&&!menu);
   // ฉากที่มี skin/hud/chip/pips (ตอนที่ 8 ฉากในอดีต): ใส่คลาส skin-<ชื่อ> ที่ body แทนแถบค่าด้วย hud ป้ายมุมภาพด้วย chip และจุดช่วงเวลาด้วย pips [ใช้แล้ว, ทั้งหมด]
   const PN=(S.phase==='node'||S.phase==='mg')&&S.node&&NODE(S.node)&&!book&&!menu?(()=>{try{return NODE(S.node)(S)}catch(e){return null}})():null,SKN=PN&&PN.skin?'skin-'+PN.skin:'';
   [...document.body.classList].forEach(c=>{if(c.startsWith('skin-')&&c!==SKN)document.body.classList.remove(c)});if(SKN)document.body.classList.add(SKN);
@@ -1047,7 +1060,7 @@ function render(){if(EP)return renderLoad();if(window.SF&&SF.on){head('แฟ้
   else if(S.phase==='node'){const n=NODE(S.node)(S);
     m=(S.after==='play'&&S.last&&(S.last.roll||S.last.title==='คืนผ่านไป')?`<p class="delta" style="color:var(--dim);margin:0 0 8px">${S.last.delta}</p>`+camCard(S.last):'')+(S.last&&S.last.chain?card(S.last,'',n.night):'')+
      (n.call?callHtml(n):n.who?`<div class="talk">${face(n.who,96,'',talkT(K.id+S.node+S.day))}<div class="card ${n.night?'dark':''}" style="flex:1;margin:0"><span class="stampmark">${n.stamp||''}</span><h2>${n.title}</h2><p>${n.text}</p></div></div>`:card({title:n.title,text:n.text},n.stamp,n.night))+
-     (n.html?n.html:'')+(n.call?`<h3>${n.ask||'คุณจะพูดอย่างไร (สายยังไม่วาง)'}</h3>`:'')+`<div class="btns">${n.choices.map((c,i)=>{const off=c.off&&c.off(S);return `<button class="act" data-a="pick" data-i="${i}" ${off?'disabled':''}>${c.l}<small class="fx">${choiceLbl(n,c)}</small></button>`}).join('')}</div>`}
+     (n.html?n.html:'')+(n.call?`<h3>${n.ask||'คุณจะพูดอย่างไร (สายยังไม่วาง)'}</h3>`:'')+`<div class="btns">${n.choices.map((c,i)=>{const off=c.off&&c.off(S);return `<button class="act" data-a="pick" data-i="${i}" ${off?'disabled':''}>${c.l}${n.mute?'':`<small class="fx">${choiceLbl(n,c)}</small>`}</button>`}).join('')}</div>`}
   // K.duskPanel(S) ส่วนเสริมก่อนปุ่มปิดวัน (ตอนที่ 9: ทายเหตุคืนนี้ได้จนกดปิดไฟ)
   else if(S.phase==='dusk')m=talkCard(S.last)+(K.duskPanel?K.duskPanel(S):'')+`<div class="btns"><button class="act primary" data-a="dusk">${CK()?CK().duskLabel||'เปิดไลน์กลุ่มหอ':K.duskLabel||'ปิดไฟออฟฟิศ กลับห้อง'}</button></div>`;
   else if(S.phase==='chat'&&S.chat)m=renderChat();
@@ -1079,14 +1092,14 @@ function render(){if(EP)return renderLoad();if(window.SF&&SF.on){head('แฟ้
     m=talkCard(S.last)+(K.panel?K.panel(S):'')+(mapOn()&&!aw?`<div class="btns"><button class="act primary" data-a="map">${MP().title}<small>ดูที่ที่เป็นไปได้ · ไม่ใช้เวลาจนกว่าจะเลือกไป</small></button></div>`:'')+(aw?`<h3>ตรวจสถานที่</h3><p class="empty">${aw}</p><div class="btns">`:`<h3>ตรวจสถานที่ (${CK()?'เวลาบนปุ่ม':'ใช้หนึ่งช่วงเวลา'})</h3><div class="btns">`)+(aw?[]:PLACES).map(p=>{const n=S.place[p.id]||0,st=stepOf(p),done=!st,gone=st&&st.gone&&st.gone(S),lock=!anyOf(p.need)||(st&&!anyOf(st.need));
       const wn=!done&&!gone&&p.warn?p.warn(S):'',pf=!done&&!gone&&!lock&&p.fx?fxLbl(p.fx(S)||{}):'',qw=p.quiet&&!done&&!gone&&!lock?qWhyP(p):'-';
       return `<button class="act" data-a="ins" data-id="${p.id}" ${done||gone||lock||!play||aw?'disabled':''}>${p.name}<small>${aw&&!done?aw:done?'ตรวจครบแล้ว':gone?gone:[!anyOf(p.need)?p.hint:lock?st.hint:(n?'ดูให้ละเอียดขึ้น':'')+(CK()?(n?' · ':'')+hLbl(pH(p),p.off):''),pf,wn].filter(Boolean).join(' · ')}</small></button>`+(qw!=='-'&&!aw?`<button class="act memo" data-a="insq" data-id="${p.id}" ${qw||!play?'disabled':''}>${p.quiet.l}<small>${qw||'ใช้สองช่วง · '+p.quiet.s}</small></button>`:'')}).join('')+`</div>
-     `+acts()+(K.noCare||aw?'':`<h3>ดูแลหอ (${CK()?'เวลาบนปุ่ม':'ใช้หนึ่งช่วงเวลา'})</h3><div class="btns">
+     `+acts()+(K.noCare||aw||fold1()?'':`<h3>ดูแลหอ (${CK()?'เวลาบนปุ่ม':'ใช้หนึ่งช่วงเวลา'})</h3><div class="btns">
      <button class="act" data-a="mg" data-k="fix" ${S.money<800||!play?'disabled':''}>ซ่อมแซมหอ<small>−800 · สภาพหอ +12 · ไว้ใจ +3${hx(MH.fix)}</small></button>
      <button class="act" data-a="mg" data-k="meal" ${S.money<400||!play?'disabled':''}>${TX('mealTitle')}<small>−400 · ความไว้ใจ +8${hx(MH.meal)}</small></button>
      <button class="act" data-a="mg" data-k="rent" ${!play?'disabled':''}>${TX('rentTitle')}<small>+1,500 · ความไว้ใจ −6${hx(MH.rent)}</small></button>
      <button class="act" data-a="mg" data-k="low" ${!play||S.heat<10?'disabled':''}>${CK()?'ทำตัวเงียบๆ สักพัก':'ทำตัวเงียบๆ หนึ่งช่วง'}<small>ถูกจับตา −12 · ไว้ใจ +2${hx(MH.low)}</small></button></div>`)+
      (CK()&&CK().tire!==0?`<h3>พักผ่อน (สายที่นัดไว้จะปลุกคุณเสมอ)</h3><div class="btns">`+Object.keys(RESTS).map(k=>`<button class="act" data-a="rest" data-k="${k}" ${!play?'disabled':''}>${RESTS[k].l}<small>${restLbl(k)}</small></button>`).join('')+`</div>`:'')+
-     (K.chat?`<h3>${K.chat.group||'ไลน์กลุ่มหอ'}</h3><div class="btns"><button class="act" data-a="sheet" data-s="chatlog" ${S.chatLog.length?'':'disabled'}>อ่านย้อนหลัง<small>${S.chatLog.length?S.chatLog.length+' คืน · ไม่ใช้ช่วงเวลา':'แชตกลุ่มเริ่มคืนนี้'}</small></button></div>`:'')+
-     (pw?`<h3>${TX('powers')}</h3><div class="btns">`+
+     (K.chat&&!fold1()?`<h3>${K.chat.group||'ไลน์กลุ่มหอ'}</h3><div class="btns"><button class="act" data-a="sheet" data-s="chatlog" ${S.chatLog.length?'':'disabled'}>อ่านย้อนหลัง<small>${S.chatLog.length?S.chatLog.length+' คืน · ไม่ใช้ช่วงเวลา':'แชตกลุ่มเริ่มคืนนี้'}</small></button></div>`:'')+
+     (fold1()?`<div class="btns" style="margin-top:14px"><button class="act" data-a="unfold">งานอื่นในหอ<small>ซ่อมหอ ทำกับข้าว เก็บค่าเช่า ค้นห้อง ติดกล้อง · วันแรกยังไม่จำเป็น</small></button></div>`:pw?`<h3>${TX('powers')}</h3><div class="btns">`+
       (K.snoop?`<button class="act" data-a="sheet" data-s="snoop" ${!play||!snoopWho().some(snoopNext)?'disabled':''}>ใช้กุญแจสำรองค้นห้อง<small>${snoopRisk()?'ตอนนี้จะถูกจับได้':'ไว้ใจ −3 ถ้าไม่มีใครเห็น'}${hx(1)}</small></button>`:'')+
       `<button class="act" data-a="sheet" data-s="threat" ${!play?'disabled':''}>${TX('threatTitle')}<small>ไว้ใจทั้งตึก −10${hx(1)}</small></button>`+
       (K.cam?`<button class="act" data-a="sheet" data-s="cam" ${cw?'disabled':''}>${camL().l}<small>${cw&&cw!=='-'?cw:'−1,500 · ไว้ใจ −5 · ครั้งเดียว'+hx(2)}</small></button>`:'')+`</div>`:'')+
@@ -1120,7 +1133,7 @@ function render(){if(EP)return renderLoad();if(window.SF&&SF.on){head('แฟ้
 function kx(d){if(!K.ui||!S)return;const api={apply:e=>apply(e),fxLbl,sheet:o=>{sheet=o},spend:(t,x,fx)=>{costH(1);spend(t,x,apply(fx))},done:0};
   const r=K.ui(S,{...d},sheet,api);if(!r)return;if(r==='spent')return;save();
   if(r==='sheet'&&sheet){const bx=document.querySelector('.sheetbox'),y=bx?bx.scrollTop:0;renderSheet();const b2=document.querySelector('.sheetbox');if(b2)b2.scrollTop=y}else render()}
-const STILL=new Set(['sea','kx','chsel','chpick','map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','iabx','pcopy','pimp','pok','port']);
+const STILL=new Set(['sea','kx','chsel','chpick','map','mapx','slot','opt','close','sheet','lie','bcell','mute','forget','qans','dmans','pmans','tutnext','tutskip','unfold','iabx','pcopy','pimp','pok','port']);
 document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a=close]');if(!b||b.disabled||b.closest('#mgbox')||b.dataset.sf!=null||b.dataset.sup!=null||b.dataset.acct!=null)return;const d=b.dataset;SFX.unlock();// ปุ่ม data-sf / data-sup: files.js และ support.js ดักเอง
 
   if(d.a==='mute'){SFX.toggle();muteBtn();return}
@@ -1131,10 +1144,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
   switch(d.a){
    case'resume':menu=false;if(inPlay())stat('first','r.'+K.id);back=!RCV&&AWAY>=BACKH*36e5&&inPlay();if(!back)AWAY=0;render();break;
    case'backgo':back=false;AWAY=0;render();break;
-   case'start':menu=false;stat('first',K.id);S.phase='play';if(CK())S.slot=slotOf(S.hr);S.last={title:K.first[0],text:K.first[1],delta:'',_dj:1};if(K.firstNode&&NODE(K.firstNode)){S.last.chain=1;enter(K.firstNode,CK()?'flow':'play')}save();render();if(!LS.get('dormcase_tut',0)&&!returning()&&!window.__noTut)tutStart();break;
+   case'start':menu=false;stat('first',K.id);S.phase='play';if(CK())S.slot=slotOf(S.hr);S.last={title:K.first[0],text:K.first[1],delta:'',_dj:1};{const nw=!LS.get('dormcase_tut',0)&&!returning()&&!window.__noTut,op=nw&&K.op0&&NODE(K.op0)?K.op0:K.firstNode;if(nw){if(K.op0)S.gd=1;else S.tw=1}if(op&&NODE(op)){if(op===K.firstNode)S.last.chain=1;else S.last=null;enter(op,CK()?'flow':'play')}}save();render();break;
+   case'unfold':S.gd=2;save();render();break;
    case'menu':EP=null;menu=true;book=false;sheet=null;seaTab=0;render();break;
    case'sea':seaTab=+d.n;render();break;
-   case'tutnext':if(tut!=null){if(tut<TUT.length-1){tut++;renderTut()}else tutEnd()}break;case'tutskip':tutEnd();break;
+   case'tutnext':if(tut&&typeof tut==='object'){S.gs=GUIDE.indexOf(tut)+1;tut=null;if(S.gs>=GUIDE.length)LS.set('dormcase_tut',1);save();renderTut();guide()}else if(tut!=null){if(tut<TUT.length-1){tut++;renderTut()}else tutEnd()}break;case'tutskip':tutEnd();break;
    case'howto':menu=false;book=false;sheet=null;render();tutStart();break;
    case'iabx':LS.set('dormcase_iab',1);render();break;
    case'port':PU={code:'',msg:'',input:'',pend:null};sheet={kind:'port'};render();exportCode().then(c=>{PU.code=c;if(sheet&&sheet.kind==='port')render()});break;
@@ -1216,9 +1230,12 @@ function heroHtml(){let c=K,tag='',b='';const li=t=>`<p class="hl">${t}</p>`;
     else{tag='เล่นจบแล้ว';b=li(`ตอนจบที่เจอแล้ว ${ends().length}/${Object.keys(K.ENDS).length}`)+`<div class="btns"><button class="act primary big" data-a="restart">เล่นตอนนี้อีกรอบ<small>เริ่มใหม่ตั้งแต่วันแรก ตอนจบที่เจอแล้วยังอยู่</small></button><button class="act" data-a="resume">ดูตอนจบล่าสุดของคุณ<small>${((K.ENDS[(S.end||{}).id]||[''])[0])}</small></button></div>`}}
   else{tag=endsOf(K.save).length?'':K.id===ORDER[0]&&!returning()?'เริ่มที่นี่':'ยังไม่เริ่ม';b=`<p class="hb">${K.blurb}</p><div class="btns">${startBtn()}<button class="act" data-a="season" data-id="${K.id}">อ่านเรื่องก่อนวันแรก<small>เปิดหน้าคดีของตอนนี้</small></button></div>`}
   return `<section class="hero" data-ep="${c.id}" data-sea="${seasonOf(c)}">${eyb(c,tag)}<h2>${c.title}</h2>${b}</section>`}
+// ทางเข้าซีซั่น 2 ใต้การ์ดหลัก: ขึ้นจนกว่าจะเคยเริ่มตอนใดตอนหนึ่งของซีซั่น 2
+function s2Door(){const c=CASES[S2FIRST];if(!c||seasonOf(CASES[heroEp()])===2||ORDER.some(id=>seasonOf(CASES[id])===2&&(epSt(id).mid||epSt(id).f)))return '';
+  return `<button class="s2door" data-ep="${S2FIRST}" data-sea="2" data-a="season" data-id="${S2FIRST}" data-s2="1"><span class="s2p"></span><span class="s2t"><i>คดีใหม่ · ซีซั่น 2</i><b>${c.title}</b><small>${(COVER[S2FIRST]||[])[3]||''} · เริ่มได้เลย ไม่ต้องเล่นซีซั่น 1</small></span></button>`}
 function renderMenu(){const n0=hubSea(),ns=grouped()?[1,2]:[1];$('chip').textContent=SEAD[seasonOf(CASES[heroEp()])][0];$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
   const eps=n=>ORDER.filter(id=>seasonOf(CASES[id])===n);
-  $('main').innerHTML=heroHtml()+iabTip()+
+  $('main').innerHTML=heroHtml()+s2Door()+iabTip()+
    (ns.length>1?`<div class="seas" role="tablist" aria-label="เลือกซีซั่น">${ns.map(n=>`<button class="seat" role="tab" id="seat${n}" aria-controls="pane${n}" aria-selected="${n===n0}" data-a="sea" data-n="${n}" data-ep="h${n}" data-sea="${n}"><span>ซีซั่น ${n}</span><b>${SERIES[n]}</b><small>${eps(n).length} ตอน · ปิดคดีแล้ว ${eps(n).filter(id=>epSt(id).good).length}</small></button>`).join('')}</div>`:'')+
    ns.map(n=>`<section class="pane" id="pane${n}" role="tabpanel" data-ep="h${n}" data-sea="${n}" ${n===n0?'':'hidden'}><p class="paneh">${SEAD[n][1]}</p><div class="tiles">${eps(n).map(tile).join('')}</div>${n===1&&window.SF?SF.menuBtn():''}</section>`).join('')+
    `<h3>เมนูอื่น</h3><div class="tools">${window.ACC?ACC.line():''}<button class="act" data-a="book">สมุดคดี<small>ตอนจบและความสำเร็จ</small></button><button class="act" data-a="howto">วิธีเล่น<small>สอนห้าขั้นบนหน้าจอ</small></button><button class="act" data-a="port">ย้ายเครื่อง<small>สำรองเซฟเป็นรหัส</small></button>${donBtn('menu')}${window.FB?FB.menuBtn():''}${GR()?GRP.menuBtn():''}${window.RANK?RANK.menuBtn():''}</div>`;paint()}
