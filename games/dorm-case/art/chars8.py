@@ -12,6 +12,22 @@ from chars5 import phones
 from blib import box,ball,tube,cyl,ring,mat
 from PIL import Image
 K8=[]
+def scarf_head(B,col,dot):
+    # ผ้าโพกหัวลายดอก: เปลือกครอบกะโหลกเหนือหน้าผาก ปมผูกด้านข้าง
+    e=(B.eye[0][0]+B.eye[1][0])/2;m=mat(col,'fabric',var=.14,scale=9);d=mat(dot,'fabric',var=.05);V=[];F=[];nu,nv=36,14
+    at=lambda x,y,z:e+B.dirv(np.array([[x,y,z]]))[0] if np.ndim(B.dirv(np.array([[x,y,z]])))==2 else e+B.dirv((x,y,z))
+    C=(0,.088,.020);R=(.095,.119,.112)
+    for j in range(nv+1):
+        t=j/nv;el=math.radians(90-t*78)
+        for i in range(nu):
+            az=i*math.tau/nu;fr=max(0,-math.sin(az));l=el+math.radians(18)*fr*t;w=1+.022*math.sin(az*7+t*5)*t
+            V.append(tuple(at(C[0]+R[0]*w*math.cos(l)*math.cos(az),C[1]+R[1]*w*math.cos(l)*math.sin(az),C[2]+R[2]*w*math.sin(l))))
+    for j in range(nv):
+        for i in range(nu):F.append((j*nu+i,j*nu+(i+1)%nu,(j+1)*nu+(i+1)%nu,(j+1)*nu+i))
+    me=bpy.data.meshes.new('sc');me.from_pydata(V,[],F);me.materials.append(m);me.polygons.foreach_set('use_smooth',[True]*len(me.polygons));o=bpy.data.objects.new('sc',me);bpy.context.collection.objects.link(o);q=o.modifiers.new('s','SOLIDIFY');q.thickness=.004;q.offset=1
+    for k in range(34):
+        j=4+(k*5)%(nv-5);i=(k*11)%nu;p=np.array(V[j*nu+i]);c=np.array(at(*C));n=(p-c)/np.linalg.norm(p-c);[ball(*(p+n*.0045+.0055*np.array([math.cos(z*math.tau/5),0,math.sin(z*math.tau/5)])),.0032,d) for z in range(5)];ball(*(p+n*.006),.0026,mat('#f0a030','fabric'))
+    p=at(.090,.046,.040);[ball(*(np.array(p)+np.array(v)),r,m,s) for v,r,s in(((0,0,0),.014,(1,1,1)),((.018,-.004,.016),.019,(1.3,.5,.8)),((.020,-.004,-.018),.019,(1.1,.5,1.3)))]
 def ch8(k):
     def d(f):chars.C[k]=f;K8.append(k);return f
     return d
@@ -73,6 +89,43 @@ def _(a):
     B=body('f',.48,.20,{**YF,'head/head-round':.35,'cheek/lr-cheek-volume-incr':.4,'eyes/lr-eye-bag-incr':.5},a.ex({**smile(.14),'eyebrows-left-up':.2,'eyebrows-right-up':.2}),SK['light'],old=.3,yaw=a.yaw-8,pitch=a.pitch+1,**a.k)
     P=hair(B,long(-.010,-.030,vol=.024,ln=.12,out=.45),'#4a2a1e',n=14500,nclump=420,clump=.6,curl=.004,frizz=.0014);tuck(B,P,-1);brows(B,'#3a221a',arch=.0036,thick=.0046);glasses(B,'#c8a04a',.0215,2.2,.0010,.85,kind='metal')
     shirt(B,'#f0e8d8',btn='#c8b890',open_=.014);cardigan(B,'#2f5a6a',gap=.044,flare=.22,v=.072);B.cam=dict(dist=1.55,dz=-.030,rim='#8fe0ff',warm='#ffd0a0');return 'u_glass',(.2,.5),-1
+# ---------- s18 ----------
+@ch8('toey')
+def _(a):
+    B=body('m',.38,.05,{'head/head-square':.25,'chin/chin-width-incr':.15,'cheek/lr-cheek-volume-incr':.1,'nose/nose-scale-vert-incr':.1},a.ex({**smile(.34),'eyebrows-left-up':.12,'eyebrows-right-up':.12,'eye-left-slit':.12,'eye-right-slit':.12}),SK['light'],old=.15,yaw=a.yaw+8,pitch=a.pitch+1,**a.k)
+    hair(B,short(.016,.050,.016,.25,.004,messy=.04),'#15110f',n=13500,nclump=420,clump=.66,frizz=.0007);brows(B,'#15110f',arch=.0024,thick=.0058);creases(B,'#6a3e2a',.30)
+    polo(B,'#2f6a86','#f0e8d8');lanyard(B,'#e0a83a','#f4f6f2');bv=B.bv;m=mat('#2f6a86','fabric',var=.06,scale=9);pocket(B,bv,m,.080,-.130);[pen(B,bv,.066+i*.014,-.112) for i in range(2)];B.cam=dict(dist=1.55,dz=-.028,rim='#8fe0ff',warm='#ffd0a0');return 'u_glass',(.6,.4),1
+@ch8('joe')
+def _(a):
+    B=body('m',.18,-.40,{'head/head-oval':.4,'chin/chin-width-decr':.2,'cheek/lr-cheek-volume-decr':.25,'eyes/lr-eye-bag-incr':.9,'nose/nose-scale-horiz-decr':.1},a.ex({'eyebrows-left-inner-up':.50,'eyebrows-right-inner-up':.50,'mouth-compression':.22,'eye-left-slit':.16,'eye-right-slit':.16}),SK['light'],yaw=a.yaw-9,pitch=a.pitch+3,roll=2,**a.k)
+    hair(B,short(.024,.066,.020,.45,.010,messy=.30),'#211815',n=13500,nclump=330,clump=.6,frizz=.0018);brows(B,'#211815',arch=.0018,thick=.0050);glasses(B,'#2a2420',.0215,3.2,.0017,.82)
+    shirt(B,'#e8dcc4',btn='#b8a888',open_=.012,ccol='#f0e6d0');bl=cardigan(B,'#7a4a3a',gap=.040,flare=.18,v=.070);B.cam=dict(dist=1.55,dz=-.028,rim='#7aeab8',warm='#ffc880');return 'u_acct',(.35,.45),1
+@ch8('mee')
+def _(a):
+    B=body('m',.80,.85,{'head/head-round':.6,'cheek/lr-cheek-volume-incr':.6,'chin/chin-width-incr':.3,'nose/nose-scale-horiz-incr':.35,'eyes/lr-eye-bag-incr':.6},a.ex({**smile(.30),'eyebrows-left-up':.18,'eyebrows-right-up':.18,'eye-left-slit':.18,'eye-right-slit':.18}),SK['tan'],old=.8,yaw=a.yaw+7,pitch=a.pitch+1,**a.k)
+    greyed(B,short(.014,.018,.008,.1,.004),'#3a3634','#a8a4a0',6500,2600,nclump=360,clump=.35);brows(B,'#2a2624',arch=.0020,thick=.0080);creases(B,'#5a2e1a',.75);mustache(B,'#4a4440',n=1100,w=.030,th=.008,ln=.0080)
+    bv=tee(B,'#f0ece0',r=.070,v=.046);bv=B.bv if getattr(B,'bv',None) else bv
+    for s in(-1,1):
+        P=[front(bv,s*x,B.nk[2]+z,.006) for x,z in((.070,-.010),(.066,-.050),(.060,-.095),(.056,-.150))];P=[tuple(p) for p in P if p is not None];len(P)>1 and tube(P,.0075,mat('#a83a30','fabric',var=.1))
+    P=[front(bv,-.066+i*.011,B.nk[2]-.120,.008) for i in range(13)];Q=[front(bv,-.070+i*.0117,B.nk[2]-.205,.010) for i in range(13)];V=[tuple(p) for p in P+Q if p is not None]
+    if len(V)==26:
+        import bpy as _b;me=_b.data.meshes.new('ap');me.from_pydata(V,[],[(i,i+1,14+i,13+i) for i in range(12)]);me.materials.append(mat('#b8443a','fabric',var=.12,scale=9));o=_b.data.objects.new('ap',me);_b.context.collection.objects.link(o)
+    B.cam=dict(dist=1.62,dz=-.030,rim='#6fa8ff',warm='#ffc070');return 'u_cook',(.40,.42),1
+@ch8('noi')
+def _(a):
+    B=body('f',.90,.10,{'cheek/lr-cheek-bones-incr':.35,'head/head-round':.3,'eyes/lr-eye-bag-incr':.9,'nose/nose-scale-horiz-incr':.2},a.ex({**smile(.20),'eyebrows-right-up':.25,'eye-left-slit':.20,'eye-right-slit':.20}),SK['dark'],old=.95,yaw=a.yaw-8,pitch=a.pitch+2,**a.k)
+    greyed(B,long(-.026,.040,vol=.006,ln=.04,out=.10),'#4a4440','#c8c2ba',7000,5500,nclump=400,clump=.6);brows(B,'#6a625a',arch=.0024,thick=.0046);creases(B,'#4a2616',1.10);scarf_head(B,'#c84a5a','#f0d8a0')
+    shirt(B,'#6a8f8a',btn='#e0e8dc',open_=.016,ccol='#7a9f98');B.cam=dict(dist=1.56,dz=-.026,rim='#8fc0ff',warm='#ffc890');return 'u_pantry',(.30,.40),1
+@ch8('may')
+def _(a):
+    B=body('f',.12,-.45,{**YF,'head/head-oval':.3,'cheek/lr-cheek-volume-decr':.35,'cheek/lr-cheek-bones-incr':.3,'eyes/lr-eye-bag-incr':.9,'eyes/lr-eye-scale-incr':.3},a.ex({'eyebrows-left-inner-up':.40,'eyebrows-right-inner-up':.40,'mouth-compression':.12}),SK['light'],yaw=a.yaw+9,pitch=a.pitch+2,roll=-2,**a.k)
+    P=hair(B,long(.000,-.090,vol=.010,ln=.20,out=.30),'#15110f',n=14500,nclump=380,clump=.68,frizz=.0024);tuck(B,P,1);brows(B,'#15110f',arch=.0022,thick=.0046);wisps(B,'#15110f') if False else None
+    hood(B,'#5a6470','#aab4bc');B.cam=dict(dist=1.55,dz=-.030,rim='#ffb868',warm='#a8c0e8');return 'u_pipe',(.55,.45),1
+@ch8('film')
+def _(a):
+    B=body('m',.03,-.40,{'head/head-round':.2,'cheek/lr-cheek-volume-decr':.25,'eyes/lr-eye-scale-incr':.35,'eyes/lr-eye-bag-incr':.6,'chin/chin-width-decr':.2},a.ex({'eyebrows-left-inner-up':.60,'eyebrows-right-inner-up':.60,'mouth-depression':.10}),SK['tan'],yaw=a.yaw-8,pitch=a.pitch+2,**a.k)
+    hair(B,short(.020,.064,.018,.42,.012,messy=.40),'#1a1310',n=13500,nclump=320,clump=.62,frizz=.0020);brows(B,'#1a1310',arch=.0018,thick=.0054)
+    bv=tee(B,'#b8a06a',r=.064,v=.046);open_shirt(B,'#4a5a4a',off=.024,gap=.058,flare=.17);phones(B,'#22262c','#ff7a5a');B.cam=dict(dist=1.55,dz=-.028,rim='#ffce8a',warm='#c8d0e0');return 'u_cell',(.55,.45),1
 if __name__=='__main__':
     K=[x for x in sys.argv[1:] if x in K8];an='a' in sys.argv
     if 'c' not in sys.argv:

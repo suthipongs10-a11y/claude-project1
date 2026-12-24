@@ -369,7 +369,7 @@ def run2(name,build,box_,lamps=(),n=8,**kw):
         bd=lambda ph=0:build(ph,True);bd();shot(name+'_d')
         if 'a' in sys.argv:os.environ['SPP']=ssp;strip2(name+'_d',bd,box_,n,**kw)
 # แผ่นหมอกบางในภาพ (หันเข้ากล้อง) กลางแผ่นที่ x y z ขนาด w x h · ขอบบนล่างจาง มีลายเป็นริ้ว
-def mist_card(x,y,z,w,h,color='#aab8d8',a=.5,emit=1.0,seed=0,scale=.22):
+def mist_card(x,y,z,w,h,color='#aab8d8',a=.5,emit=1.0,seed=0,scale=.22,side=False):
     m=bpy.data.materials.new('mc');m.use_nodes=True;t=m.node_tree;n=t.nodes;n.clear();L=t.links.new
     tc=n.new('ShaderNodeTexCoord');sp=n.new('ShaderNodeSeparateXYZ');L(tc.outputs['UV'],sp.inputs[0])
     mp=n.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(w*scale,h*scale*2.5,1);mp.inputs['Location'].default_value=(seed*3.1,seed*1.7,0);L(tc.outputs['UV'],mp.inputs[0])
@@ -382,6 +382,7 @@ def mist_card(x,y,z,w,h,color='#aab8d8',a=.5,emit=1.0,seed=0,scale=.22):
             else:L(v,o.inputs[i])
         return o.outputs[0]
     env=mth('SINE',mth('MULTIPLY',sp.outputs[1],_ma.pi));env=mth('POWER',env,1.6)
+    if side:env=mth('MULTIPLY',env,mth('POWER',mth('SINE',mth('MULTIPLY',sp.outputs[0],_ma.pi)),1.5))# จางขอบซ้ายขวาด้วย ใช้กับไอน้ำ
     nz_=mth('SUBTRACT',no.outputs[0],.32);nz_=mth('MULTIPLY',nz_,2.6)
     ex=mth('SINE',mth('MULTIPLY',sp.outputs[0],_ma.pi));ex=mth('POWER',ex,.5)
     fac=n.new('ShaderNodeMath');fac.operation='MULTIPLY';fac.use_clamp=True;L(mth('MULTIPLY',mth('MULTIPLY',env,ex),nz_),fac.inputs[0]);fac.inputs[1].default_value=a

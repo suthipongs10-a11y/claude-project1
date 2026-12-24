@@ -15,7 +15,7 @@ const BRAND='คดีหอจันทร์แรม',COVER={
  s1:[1,0,'ext','เงินค่าเช่าหายจากตู้เซฟ'],s2:[1,1,'market','คนหายจากห้องที่คล้องโซ่'],s3:[1,2,'blackout','คืนไฟดับ ห้องล็อกจากข้างใน'],s4:[1,3,'gold','สายเรียกค่าไถ่ถึงคุณ'],s5:[1,4,'flood','น้ำตัดซอยขาด มีคนตายในหอ'],
  s6:[1,5,'roof','คุณรู้ว่าใคร และเขารู้ว่าคุณรู้'],s7:[1,6,'nuanh','ชิงบ้านคืนจากนายหน้า'],s8:[1,7,'ext06','คนตกบันไดเมื่อยี่สิบปีก่อน'],s9:[1,8,'mailrow','จดหมายบอกเหตุล่วงหน้า'],s10:[1,9,'court','ครั้งนี้คนที่ถูกจับคือคุณ'],
  s11:[2,0,'u_exam','คนตายที่ส่งข้อสอบแล้ว'],s12:[2,1,'u_camp','ขึ้นเขาสี่สิบ ลงมาสามสิบเก้า'],s13:[2,2,'u_anat','มีร่างเกินมาหนึ่งร่าง'],s14:[2,3,'u_lib','ติดในหอสมุดทั้งคืน'],s15:[2,4,'u_409','เพจที่โพสต์เรื่องร้ายก่อนเกิด'],s16:[2,5,'u_cerem','ผู้แทนบัณฑิตไม่ลุกจากเก้าอี้'],
- s17:[3,0,'u_desk','เสียงของคนที่ตายไปแล้วโทรหาแม่ทุกคืน']},CROWS={1:5,2:3,3:1};
+ s17:[3,0,'u_desk','เสียงของคนที่ตายไปแล้วโทรหาแม่ทุกคืน'],s18:[3,1,'u_two','คนร้ายโทรมาขอความช่วยเหลือ']},CROWS={1:5,2:3,3:1};
 const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
 const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(${XI('bg/cover'+c[0]+'.png')});background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/Math.max(1,CROWS[c[0]]-1)*100}%`:''};
 const muteBtn=()=>{const b=$('mute');b.textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';b.classList.toggle('off',!!SFX.muted)};
@@ -721,7 +721,7 @@ function verdict(e){const t=K.truth,a=S.acc,n=w=>P[w].name,h=K.cnt(S,'hand'),b=K
 function slotRows(e){const s=S.sub;if(!s||!CO())return '';const good=K.good.includes(e.id),sc=score(s);
   return `<div class="slots">`+SKs().map((k,i)=>`<div class="sl ${sc.m[i]?'ok':'no'}"><i>${sc.m[i]?'ถูก':'ผิด'}</i><span><b>${LB(k)}</b> ${slotText(k,s[k])}${!sc.m[i]&&good?`<em>ที่จริง: ${slotText(k,sc.t[k])}</em>`:''}</span></div>`).join('')+`<p class="delta">สรุปถูก ${sc.n} จาก ${NSL()} ช่อง${good||sc.n===4?'':' · ช่องที่ผิดต้องหาเอาเองในรอบหน้า'}</p></div>`}
 // S.endNew: รหัสตอนจบถ้าเพิ่งได้ครั้งแรกในรอบนี้ (การ์ดทำเนียบนักสืบบอก +แต้ม) · RANK.onEnd() ส่งตอนจบชุดใหม่ถ้าผู้เล่นลงชื่อทำเนียบไว้แล้ว
-function finish(e){SFX.play(K.good.includes(e.id)?'win':'lose');S.endNew=endsOf(SAVE).includes(e.id)?'':e.id;S.end=e;S.phase='end';S.node=null;ends(e.id);
+function finish(e){SFX.play(K.good.includes(e.id)?'win':'lose');S.endNew=endsOf(SAVE).includes(e.id)?'':e.id;S.end=e;S.phase='end';S.node=null;S.scene=(K.endBg||{})[e.id]||S.scene;ends(e.id);
   if(e.id==='goat'&&e.who){const g=LS.get(SAVE+'_goats',[]);if(!g.includes(e.who)){g.push(e.who);LS.set(SAVE+'_goats',g)}}
   logDay();memSave();chatKeep();achCheck(e);save();try{window.RANK&&RANK.onEnd()}catch(x){}render()}
 // เก็บไลน์ของรอบที่จบแล้วไว้ให้สมุดคดีเปิดอ่านซ้ำ ข้อความที่ถูกยกเลิกเก็บคำที่รู้แล้วไปด้วย
