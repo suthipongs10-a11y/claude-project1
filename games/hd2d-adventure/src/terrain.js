@@ -1,6 +1,6 @@
 // Ground mesh, cliff walls, water surfaces and waterfalls.
 import * as THREE from 'three';
-import { SIZE, HALF, CELL, N, world, heightAt, sample, contour, normalOf, EDGES, SEA, UPPER, SPRING, RIVER_HI, sdRegion } from './map.js';
+import { X0, Z0, SX, SZ, CELL, NX, NZ, world, heightAt, sample, contour, normalOf, EDGES, SEA, UPPER, SPRING, RIVER_HI, sdRegion } from './map.js';
 import { material, withShadow, U } from './shading.js';
 import { clamp, lerp, smooth, noise, fbm, hash1, toLine } from './util.js';
 
@@ -27,8 +27,15 @@ vec3 grassTex(vec2 p, out vec3 nm) {
 }`;
 const GROUND_FRAG = /* glsl */`
 varying vec3 vW, vN; uniform sampler2D tDirt, tDirtN;` + ROCK + GRASSTEX + /* glsl */`
+float hs(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+/** courses of cut stone, each a little different; the joints fade out before they get thinner than a pixel */
+vec3 paving(vec2 p, out vec2 b) {
+  p += (texture2D(uNoise, p * .11).rg - .5) * .16; float aa = max(fwidth(p.x), fwidth(p.y)), row = floor(p.y / .66), w = mix(.72, 1.15, hs(vec2(row, 3.))), x = p.x / w + hs(vec2(row, 7.)) * 3.; vec2 id = vec2(floor(x), row), f = vec2(fract(x) * w, fract(p.y / .66) * .66), e = min(f, vec2(w, .66) - f);
+  float k = 1. - smoothstep(.05, .20, aa), d = min(e.x, e.y), gap = (1. - smoothstep(.022, .050 + aa, d)) * k, rim = (1. - smoothstep(.05, .13 + aa, d)) * k; float t = hs(id + 1.7);
+  vec2 dir = vec2(e.x < e.y ? sign(f.x - w * .5) : 0., e.x < e.y ? 0. : sign(f.y - .33)); b = dir * rim * .55 + (texture2D(tRockN, p / 5.).xy * 2. - 1.) * .35;
+  vec3 c = texture2D(tRock, p / 5. + id * .37).rgb * mix(vec3(1.02, 1.04, 1.10), vec3(1.30, 1.22, 1.10), t) * mix(.86, 1.16, hs(id + 9.1)); return mix(c, vec3(.085, .080, .060), gap * .82);
+}
 void main() {
-  seeThrough(vW);
   #ifdef DEPTH_PASS
   gl_FragColor = vec4(1.);
   #else
@@ -39,6 +46,8 @@ void main() {
   float fringe = smoothstep(.12, .42, m.r) * (1. - path);
   gr = mix(gr, gr * vec3(.86, .78, .62), fringe);
   vec3 c = mix(gr, di, path); vec2 b = mix((gn.xy * 2. - 1.) * .55, (dn.xy * 2. - 1.) * .8, path);
+  float laid = smoothstep(.42, .58, m.a + (gn.z - .5) * .35);                // paving stones, worn into the turf at the edges
+  if (laid > .01) { vec2 pb; vec3 ps = paving(vW.xz, pb); c = mix(c, ps, laid); b = mix(b, pb, laid); }
   float sand = smoothstep(.35, .65, m.b + (dn.z - .5) * .4) * step(vW.y, 2.);
   c = mix(c, di * vec3(1.42, 1.38, 1.30) + .03, sand); b = mix(b, (dn.xy * 2. - 1.) * .4, sand);
   vec3 n = normalize(N0 + vec3(b.x, 0., b.y));
@@ -54,16 +63,16 @@ void main() {
 }`;
 
 export function buildTerrain(scene) {
-  const G = 8, cs = SIZE / G, def = { vert: GROUND_VERT, frag: GROUND_FRAG };
+  const cs = 17, def = { vert: GROUND_VERT, frag: GROUND_FRAG };
   let first = null;
-  for (let cj = 0; cj < G; cj++) for (let ci = 0; ci < G; ci++) {
-    const x0 = ci * cs - HALF, z0 = cj * cs - HALF, i0 = Math.round(ci * cs / CELL), j0 = Math.round(cj * cs / CELL), full = Math.round(cs / CELL);
-    let mx = -1e9, mn = 1e9, steep = 0; for (let j = 0; j <= full; j += 2) for (let i = 0; i <= full; i += 2) { const k = (j0 + j) * N + i0 + i; mx = Math.max(mx, world.height[k]); mn = Math.min(mn, world.height[k]); steep = Math.max(steep, world.rock[k]); }
+  for (let cj = 0; cj < SZ / cs; cj++) for (let ci = 0; ci < SX / cs; ci++) {
+    const i0 = Math.round(ci * cs / CELL), j0 = Math.round(cj * cs / CELL), full = Math.round(cs / CELL);
+    let mx = -1e9, mn = 1e9, steep = 0; for (let j = 0; j <= full; j += 2) for (let i = 0; i <= full; i += 2) { const k = (j0 + j) * NX + i0 + i; mx = Math.max(mx, world.height[k]); mn = Math.min(mn, world.height[k]); steep = Math.max(steep, world.rock[k]); }
     if (mx < -4.4) continue;
     const st = steep > 0.4 ? 1 : 2, m = full / st + 1, pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3), idx = [];
-    const h = (i, j) => world.height[clamp(j, 0, N - 1) * N + clamp(i, 0, N - 1)];
+    const h = (i, j) => world.height[clamp(j, 0, NZ - 1) * NX + clamp(i, 0, NX - 1)];
     for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
-      const gi = i0 + i * st, gj = j0 + j * st, k = (j * m + i) * 3; pos[k] = gi * CELL - HALF; pos[k + 1] = h(gi, gj); pos[k + 2] = gj * CELL - HALF;
+      const gi = i0 + i * st, gj = j0 + j * st, k = (j * m + i) * 3; pos[k] = gi * CELL + X0; pos[k + 1] = h(gi, gj); pos[k + 2] = gj * CELL + Z0;
       const nx = h(gi - 1, gj) - h(gi + 1, gj), nz = h(gi, gj - 1) - h(gi, gj + 1), l = Math.hypot(nx, 2 * CELL, nz); nor[k] = nx / l; nor[k + 1] = 2 * CELL / l; nor[k + 2] = nz / l;
       if (i < m - 1 && j < m - 1) { const a = j * m + i, b = a + 1, c = a + m, d = c + 1; if (Math.abs(pos[k + 1] - h(gi + st, gj + st)) < Math.abs(h(gi + st, gj) - h(gi, gj + st))) idx.push(a, c, d, a, d, b); else idx.push(a, c, b, b, c, d); }
     }
@@ -101,7 +110,7 @@ function stone(b, m4, w, h, d, tint, moss, seed) {
   for (let i = 0, q = 0; i < out.length; i += 3, q++) { b.p.push(out[i], out[i + 1], out[i + 2]); const t = ao[q]; b.c.push(tint[0] * t, tint[1] * t, tint[2] * t); b.m.push(1, moss); }
 }
 export function buildCliffs(scene, runs, solidDef) {
-  const cells = new Map(), cell = (x, z) => { const k = Math.floor((x + HALF) / 22.7) + ',' + Math.floor((z + HALF) / 22.7); let o = cells.get(k); if (!o) cells.set(k, o = { p: [], c: [], m: [] }); return o; }; let seed = 0;
+  const cells = new Map(), cell = (x, z) => { const k = Math.floor((x - X0) / 22.7) + ',' + Math.floor((z - Z0) / 22.7); let o = cells.get(k); if (!o) cells.set(k, o = { p: [], c: [], m: [] }); return o; }; let seed = 0;
   const M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), O = new THREE.Vector3(), Qn = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   for (const { p, name } of runs) {
     const n = p.length, nm = p.map((_, i) => { let a = 0, b = 0; for (let k = -4; k <= 4; k++) { const q = p[clamp(i + k, 0, n - 1)]; a += q.nx; b += q.nz; } const l = Math.hypot(a, b) || 1; return [a / l, b / l]; });

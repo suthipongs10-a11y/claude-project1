@@ -1,18 +1,18 @@
 // The AUTO button: finds a way over the island (walk, climb, drop, swim), fights with every
 // skill (each class says which one suits the moment), steps out of red circles, and dives off ledges whenever it can. Party members use it too.
-import { heightAt, waterAt, HALF, SIZE } from './map.js';
+import { heightAt, waterAt, X0, X1, Z0, Z1, SX, SZ } from './map.js';
 import { colliders, features } from './props.js';
 import { groundAt } from './player.js';
 import { clamp, TAU } from './util.js';
 
-const R = Math.random, M = SIZE, at = (x, z) => clamp(Math.floor(x + HALF), 0, M - 1) + clamp(Math.floor(z + HALF), 0, M - 1) * M, X = c => c % M - HALF + 0.5, Z = c => Math.floor(c / M) - HALF + 0.5;
+const R = Math.random, M = SX, at = (x, z) => clamp(Math.floor(x - X0), 0, M - 1) + clamp(Math.floor(z - Z0), 0, SZ - 1) * M, X = c => c % M + X0 + 0.5, Z = c => Math.floor(c / M) + Z0 + 0.5;
 const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-/** one-metre grid of the island; edges know whether they are a walk, a climb, a drop or a swim */
+/** one-metre grid of the land; edges know whether they are a walk, a climb, a drop or a swim */
 export class Nav {
   constructor() {
-    const n = M * M, H = this.h = new Float32Array(n), F = this.f = new Uint8Array(n), b = features.bridge; this.pen = new Float32Array(n);
-    for (let c = 0; c < n; c++) { const x = X(c), z = Z(c), h = heightAt(x, z), w = waterAt(x, z); H[c] = h; if (w > -99 && w - h > 1) { H[c] = w - 0.9; F[c] = 2; } if (Math.abs(x) > HALF - 8 || Math.abs(z) > HALF - 8) F[c] = 1;
+    const n = M * SZ, H = this.h = new Float32Array(n), F = this.f = new Uint8Array(n), b = features.bridge; this.pen = new Float32Array(n);
+    for (let c = 0; c < n; c++) { const x = X(c), z = Z(c), h = heightAt(x, z), w = waterAt(x, z); H[c] = h; if (w > -99 && w - h > 1) { H[c] = w - 0.9; F[c] = 2; } if (x < X0 + 8 || x > X1 - 8 || z < Z0 + 8 || z > Z1 - 8) F[c] = 1;
       const dx = x - b.ax, dz = z - b.az, l = dx * b.ux + dz * b.uz, s = Math.abs(-dx * b.uz + dz * b.ux); if (l > -0.3 && l < b.L + 0.3 && s < b.w * 0.75) { H[c] = b.y(clamp(l / b.L)); F[c] = 4; } }
     for (const q of colliders) { if (q.thin) continue; const r = q.r + 0.45; for (let x = Math.floor(q.x - r) + 0.5; x <= q.x + r; x++) for (let z = Math.floor(q.z - r) + 0.5; z <= q.z + r; z++) { const c = at(x, z), dx = X(c) - q.x, dz = Z(c) - q.z; if (F[c] === 4 || q.top < H[c] + 0.45 || q.base > H[c] + 1.4) continue; if (q.box ? Math.abs(dx * q.ux + dz * q.uz) < q.hx + 0.4 && Math.abs(-dx * q.uz + dz * q.ux) < q.hz + 0.4 : Math.hypot(dx, dz) < r) F[c] = 1; } }
     this.g = new Float32Array(n); this.from = new Int32Array(n); this.gen = new Uint32Array(n); this.id = 0; this.heap = []; }
@@ -22,7 +22,7 @@ export class Nav {
     const s = at(x0, z0), e = at(x1, z1), { g, from, gen, h: H, f: F } = this, id = ++this.id, q = this.heap; q.length = 0; const ex = X(e), ez = Z(e), est = c => (Math.hypot(X(c) - ex, Z(c) - ez) + Math.max(0, H[e] - H[c]) * 1.2) * 1.2;
     const put = (c, f) => { let i = q.length; q.push([f, c]); while (i) { const p = (i - 1) >> 1; if (q[p][0] <= q[i][0]) break; [q[p], q[i]] = [q[i], q[p]]; i = p; } }, pop = () => { const r = q[0], l = q.pop(); if (q.length) { q[0] = l; for (let i = 0; ;) { let m = i, a = i * 2 + 1; if (a < q.length && q[a][0] < q[m][0]) m = a; if (a + 1 < q.length && q[a + 1][0] < q[m][0]) m = a + 1; if (m === i) break; [q[m], q[i]] = [q[i], q[m]]; i = m; } } return r; };
     g[s] = 0; gen[s] = id; from[s] = -1; put(s, est(s)); let n = 0, best = s, bd = est(s);
-    while (q.length && n++ < 7000) { const [f, c] = pop(); if (f > g[c] + est(c) + 1e-3) continue; const r = est(c); if (r < bd) { bd = r; best = c; } if (c === e) { best = c; break; } const cx = c % M, cz = Math.floor(c / M); for (let i = 0; i < 8; i++) { const nx = cx + NB[i][0], nz = cz + NB[i][1]; if (nx < 0 || nz < 0 || nx >= M || nz >= M) continue; const b = nx + nz * M, diag = i > 3; if (diag && (F[cx + nz * M] === 1 || F[nx + cz * M] === 1)) continue; const k = g[c] + this.edge(c, b, diag ? 1.414 : 1, diag); if (k === Infinity || (gen[b] === id && g[b] <= k)) continue; g[b] = k; gen[b] = id; from[b] = c; put(b, k + est(b)); } }
+    while (q.length && n++ < 7000) { const [f, c] = pop(); if (f > g[c] + est(c) + 1e-3) continue; const r = est(c); if (r < bd) { bd = r; best = c; } if (c === e) { best = c; break; } const cx = c % M, cz = Math.floor(c / M); for (let i = 0; i < 8; i++) { const nx = cx + NB[i][0], nz = cz + NB[i][1]; if (nx < 0 || nz < 0 || nx >= M || nz >= SZ) continue; const b = nx + nz * M, diag = i > 3; if (diag && (F[cx + nz * M] === 1 || F[nx + cz * M] === 1)) continue; const k = g[c] + this.edge(c, b, diag ? 1.414 : 1, diag); if (k === Infinity || (gen[b] === id && g[b] <= k)) continue; g[b] = k; gen[b] = id; from[b] = c; put(b, k + est(b)); } }
     const p = []; for (let c = best; c >= 0 && p.length < 600; c = from[c]) p.push(c); p.reverse(); p.cost = g[best]; p.whole = best === e; return p; }
   /** straight line with nothing in the way */
   clear(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d / 0.5)); let c = at(x0, z0); for (let i = 1; i <= n; i++) { const b = at(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n); if (b === c) continue; if (this.f[b] === 1 || this.f[b] === 2 || Math.abs(this.h[b] - this.h[c]) > 0.7 || this.pen[b] > 1) return false; c = b; } return true; }

@@ -18,6 +18,9 @@ export const AURA = {
   holy: { id: 'holy', i: 9, name: 'แสงเทพ', c: [2.5, 1.18, 0.14], hot: [2.7, 1.95, 0.80], css: '#ffd76a' },
   shadow: { id: 'shadow', i: 10, name: 'เงา', c: [1.5, 0.08, 1.42], hot: [2.5, 0.75, 2.2], css: '#ee84e4' },
 };
+const quiet = new Map(), STEEL = [0.62, 0.70, 0.80];
+/** the same aura with most of its colour taken out: a normal attack, where the steel shows more than the element */
+export const plain = au => { let q = quiet.get(au); if (!q) quiet.set(au, q = { ...au, c: au.c.map((v, i) => v * 0.60 + STEEL[i] * 0.42), hot: au.hot.map((v, i) => v * 0.62 + STEEL[i] * 0.80) }); return q; };
 /** Blades are sharp lines of light; whatever touches the ground is the element itself (matter.js).
  *  s = size and a = strength per shape (missing = `size` / `str`), sparks = share that is shown, light = what is thrown on the scene. */
 const LOOK = { size: 0.72, str: 0.9, sparks: 0.45, spark: 0.8, light: 0.28,
@@ -122,7 +125,7 @@ export class Vfx {
   // ---- phrases
   burst(x, y, z, au, n = 14, v = 6, o = {}) { for (let i = 0; i < n; i++) { const a = R() * TAU, b = (R() - 0.3) * 1.5, s = v * (0.35 + R() * 0.8), h = Math.cos(b) * s; this.spark(x, y, z, Math.cos(a) * h, Math.sin(b) * s + 1.2, Math.sin(a) * h, R() < 0.3 ? au.hot : au.c, 0.035 + R() * 0.035, 0.25 + R() * 0.4, { g: 9, drag: 2.2, ...o }); } }
   motes(x, y, z, r, au, n = 6, up = 2.2) { for (let i = 0; i < n; i++) { const a = R() * TAU, d = Math.sqrt(R()) * r; this.spark(x + Math.cos(a) * d, y + R() * 0.4, z + Math.sin(a) * d, (R() - 0.5) * 0.6, up * (0.5 + R()), (R() - 0.5) * 0.6, au.c, 0.03 + R() * 0.035, 0.6 + R() * 0.7, { drag: 0.5 }); } }
-  slash(x, y, z, h, au, { tilt = 0, r = 2.1, flip = false, life = 0.3, a = 1.25, lift = 0 } = {}) { const s = flip ? -1 : 1, f = new THREE.Vector3(Math.sin(h), lift, Math.cos(h)).normalize(), side = new THREE.Vector3(Math.cos(h), 0, -Math.sin(h)).multiplyScalar(s * Math.cos(tilt)).addScaledVector(Y, Math.sin(tilt)); this.shape({ type: T.SLASH, x, y, z, w: r, face: [side, f], aura: au, life, a, grow: 0.12, bias: 0.5 }); this.light(x + f.x, y + 0.3, z + f.z, 4.6, au.c, 0.9, 0.22);
+  slash(x, y, z, h, au, { tilt = 0, r = 2.1, flip = false, life = 0.3, a = 1.25, lift = 0, still = false } = {}) { const s = flip ? -1 : 1, f = new THREE.Vector3(Math.sin(h), lift, Math.cos(h)).normalize(), side = new THREE.Vector3(Math.cos(h), 0, -Math.sin(h)).multiplyScalar(s * Math.cos(tilt)).addScaledVector(Y, Math.sin(tilt)); this.shape({ type: T.SLASH, x, y, z, w: r, face: [side, f], aura: au, life, a, grow: 0.12, bias: 0.5 }); if (still) return; this.light(x + f.x, y + 0.3, z + f.z, 4.6, au.c, 0.9, 0.22);
     for (let i = 0; i < 9; i++) { const q = (R() - 0.5) * 2.4, dx = f.x * Math.cos(q) - side.x * Math.sin(q), dz = f.z * Math.cos(q) - side.z * Math.sin(q); this.spark(x + dx * r * 0.85, y + (R() - 0.4) * 0.5 - side.y * Math.sin(q) * r * 0.8, z + dz * r * 0.85, dx * 3 + (R() - 0.5) * 2, R() * 2.4, dz * 3 + (R() - 0.5) * 2, au.c, 0.04, 0.3 + R() * 0.25, { g: 3 }); } }
   ring(x, y, z, r, au, life = 0.5, a = 1.2) { this.shape({ type: T.RING, x, y: y + 0.08, z, w: r * 0.2, face: 'flat', aura: au, life, a, to: r, bias: 0.7 }); }
   circle(x, y, z, r, au, life = 1.4, a = 1) { return this.shape({ type: T.CIRCLE, x, y: y + 0.06, z, w: r, face: 'flat', aura: au, life, a, bias: 0.6 }); }
@@ -139,6 +142,8 @@ export class Vfx {
   /** one straight cut across the screen, leaning by `turn` */
   cut(x, y, z, l, turn, au, life = 0.22, w = 0.055) { this.shape({ type: T.CUT, x, y, z, w: w + l * 0.012, h: l, turn, aura: au, life, a: 1.2, bias: 0.9 }); }
   arc(a, b, au, life = 0.2) { const d = X.set(b.x - a.x, b.y - a.y, b.z - a.z), l = d.length() || 1; this.shape({ type: T.BOLT, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, w: 0.45, h: l / 2, face: 'axis', axis: d.clone().divideScalar(l), aura: au, life, a: 1.5, bias: 0.8 }); }
+  /** a normal hit: one small glint and a few chips */
+  tick(x, y, z, au, big = 0) { this.star(x, y, z, 0.55 + big * 0.25, au, 0.12, 0.9); this.burst(x, y, z, au, 4 + big * 4, 4); }
   hit(x, y, z, au, big = 0) { this.star(x, y, z, 0.85 + big * 0.6, au, 0.17 + big * 0.06, 1.1); this.burst(x, y, z, au, 7 + big * 14, 5 + big * 4); this.light(x, y, z, 2.6 + big * 2.2, au.c, 0.5 + big * 0.6, 0.16 + big * 0.12); }
   blast(x, y, z, r, au, k = 1) { this.ring(x, y, z, r, au, 0.45 + r * 0.03, 1.3); this.crack(x, y, z, r * 0.8, au, 1.3); this.beam(x, y, z, r * 0.32, r * 0.75, au, 0.45, 1.2 * k); this.star(x, y + 0.6, z, r * 0.6, au, 0.22, 1.4); this.burst(x, y + 0.3, z, au, 18 + r * 7, 5 + r * 1.3); this.motes(x, y, z, r * 0.8, au, 8 + r * 3, 3); this.light(x, y + 1, z, r * 2.2, au.c, 3 * k, 0.45); }
   // ---- per frame

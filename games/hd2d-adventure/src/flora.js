@@ -1,6 +1,6 @@
 // Trees, bushes, flowers and the grass field.
 import * as THREE from 'three';
-import { SIZE, HALF, heightAt, gradAt, sample, world, sdRegion, sdIsland, waterAt, sdGorge } from './map.js';
+import { X0, Z0, SX, SZ, TOWN, sdMoat, inTown, heightAt, gradAt, sample, world, sdRegion, sdIsland, waterAt, sdGorge } from './map.js';
 import { material, withShadow, U } from './shading.js';
 import { colliders, features, Builder, SOLID, mat } from './props.js';
 import { rng, clamp, lerp, smooth, noise, fbm, TAU } from './util.js';
@@ -22,7 +22,6 @@ const LEAF_FRAG = /* glsl */`
 uniform sampler2D tLeaf; varying vec3 vW, vN, vT; varying vec2 vUv; varying vec4 vLook;
 void main() {
   vec4 t = texture2D(tLeaf, vUv); if (t.a < .5) discard;
-  seeThrough(vW);
   #ifdef DEPTH_PASS
   gl_FragColor = vec4(1.);
   #else
@@ -103,6 +102,14 @@ export function buildFlora(scene) {
   for (let i = 0; i < 9000; i++) { const x = R.range(5, 58), z = R.range(-46, 52), y = heightAt(x, z), w = waterAt(x, z), g = sdGorge(x, z); if (w > -9 && w - y < 0.55 && w - y > 0.02 && g < 1.2 && R() < 0.25 && z > 13) put('reed', x, z, R.range(0.8, 1.25), [1, 1, 1], { y }); else if (w > -9 && w - y > 0.5 && R() < 0.02 && (z > 14 && g < 0.2 && g > -1.6)) put('pad', x, z, R.range(0.6, 1.1), [1, 1, 1], { y: w }); }
   // ivy on cliff faces
   for (const r of features.runs) for (let i = 8; i < r.p.length - 8; i++) { const q = r.p[i]; if (R() > 0.10 * smooth(-0.1, 0.4, noise(q.x * 0.2, q.z * 0.2)) || q.bot < -2 || features.ladders.some(l => Math.hypot(l.x - q.x, l.z - q.z) < 1.3)) continue; const s = R.range(0.8, 1.4), h = R.range(0.9, Math.min(2.2, q.top - q.bot)), m = new THREE.Matrix4().makeBasis(new THREE.Vector3(-q.nz * s, 0, q.nx * s), new THREE.Vector3(q.nx * -0.22, h, q.nz * -0.22), new THREE.Vector3(q.nx, 0, q.nz)); m.setPosition(q.x + q.nx * 0.60, q.top + 0.10, q.z + q.nz * 0.60); (kinds.ivy ||= []).push({ m: m.elements, x: q.x, y: q.top - 1, z: q.z, r: 1.6, s: 1, tint: [...col('#4d6a2c'), 0] }); }
+  // the west, after everything on the island, so that nothing there moves. Trees gather in groves away from the roads; the view of the wall stays open
+  for (const [k, x, z, s, c] of [['leaf', -122.3, -51.6, 1.15, 1], ['leaf', -97.7, -51.8, 1.1], ['leaf', -137.5, -51.5, 1.2], ['leaf', -82.5, -51.5, 1.2, 1], ['pine', -140, -33, 1.0], ['pine', -80, -33.4, 1.0], ['leaf', -120.5, -5.4, 1.15], ['leaf', -100.6, 2.8, 1.2, 1], ['leaf', -72.4, 24.2, 1.1], ['leaf', -146.5, 23.5, 1.25, 1]]) if (free(x, z, 0.4)) tree(k, x, z, s, c ? col(R.pick(FALLC)) : k === 'pine' ? col(R.pick(PINEC)) : col(R.pick(LEAFC)));
+  const W = TOWN, open = (x, z) => (Math.abs(x - W.x) < 24 && z > W.z && z < 0) || inTown(x, z);
+  for (let i = 0; i < 4200; i++) { const x = R.range(-164, -60), z = R.range(-66, 54), y = heightAt(x, z), grove = smooth(0.02, 0.34, fbm(x * 0.05 + 21, z * 0.05 + 4)); if (R() > (y > 9 ? 0.5 : 0.03 + 0.42 * grove) || open(x, z) || (y > 9 && Math.abs(x - W.x) < 13) || !free(x, z, 0.8) || pathNear(x, z, 1.8) || !roomy(x, z, 3.4) || sdIsland(x, z) > -2.4 || sdMoat(x, z) < 1.4 || Math.hypot(x + 128, z + 3) < 9) continue; const pn = y > 9 || noise(x * 0.045 + 3, z * 0.045 + 11) > 0.22, au = !pn && noise(x * 0.08 + 31, z * 0.08) > 0.36; tree(pn ? 'pine' : 'leaf', x, z, R.range(0.92, 1.35), col(R.pick(pn ? PINEC : au ? FALLC : LEAFC))); }
+  for (let i = 0; i < 2200; i++) { const x = R.range(-164, -60), z = R.range(-66, 54); if (R() > 0.06 + 0.5 * smooth(0.12, 0.5, noise(x * 0.12, z * 0.12)) || !free(x, z, 0.35) || !roomy(x, z, 1.0) || (inTown(x, z) && R() < 0.5)) continue; put('bush', x, z, R.range(0.6, 1.2), col(R.pick([...LEAFC, '#76853a']))); }
+  for (let i = 0; i < 7000; i++) { const x = R.range(-164, -60), z = R.range(-56, 54), f = noise(x * 0.14 + 60, z * 0.14), city = inTown(x, z); if ((f < 0.24 && !city) || R() > (city ? 0.3 : 0.5) || !free(x, z, 0.1)) continue; bed(noise(x * 0.06, z * 0.06 + 90) > 0.24 ? 'violet' : noise(x * 0.07 + 50, z * 0.07) > 0.05 ? 'yellow' : noise(x * 0.07, z * 0.07 + 30) > 0.2 ? 'red' : 'white', x, z); }
+  for (let i = 0; i < 2400; i++) { const x = R.range(-164, -60), z = R.range(-66, 54); if (R() > 0.2 || !free(x, z, 0.15) || !(treeSpots.some(t => Math.hypot(t.x - x, t.z - z) < 2.4) || R() < 0.15)) continue; put(R() < 0.12 ? 'shroom' : 'fern', x, z, R.range(0.65, 1.15), col('#5f7a34')); }
+  for (let i = 0; i < 900; i++) { const x = R.range(-160, -70), z = W.z + 6.6 + R.range(-2, 2), w = waterAt(x, z); if (R() < 0.10 && w > -9 && w - heightAt(x, z) > 0.7 && noise(x * 0.2, z * 0.2) > 0) put('pad', x, z, R.range(0.6, 1.05), [1, 1, 1], { y: w }); }
   const ivy = () => { const c = new Cards(); c.quad(5, [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, -1, 0], [0.6, -1, 0]], [0, 0.35, 1], [[0, 0], [0, 0], [0, 0], [0, 0]], [0.95, 0.4, 0.10, 0]); return { leaf: c.geometry(), r: 1.6 }; };
   const model = { leaf0: broadleaf(11), leaf1: broadleaf(27), leaf2: broadleaf(58), pine0: pine(5), pine1: pine(9), bush: bush(3), white: board(6, 1, 0.95, 1), white2: board(13, 1, 0.95, 1), violet: board(7, 1, 0.95, 1), violet2: board(14, 1, 0.95, 1), yellow: board(8, 1, 0.95, 1), yellow2: board(15, 1, 0.95, 1), red: board(11, 1, 0.95, 1), fern: crossed(4, 1.25, 0.72, 0), shroom: board(10, 0.44, 0.44, 1, 0), reed: board(9, 1.2, 1.35, 1), pad: pad(), ivy: ivy() };
   for (const k in kinds) { for (const t of kinds[k]) if (k !== 'ivy') t.r = model[k].r * t.s; if (model[k].wood) sets.push(new Culled(scene, model[k].wood, SOLID, kinds[k], shared)); sets.push(new Culled(scene, model[k].leaf, LEAF, kinds[k], shared)); }
@@ -123,20 +130,20 @@ void main() {
 const BLADE_FRAG = /* glsl */`
 varying vec3 vW, vC; varying float vH, vTip;
 void main() {
-  seeThrough(vW);
-  vec3 n = vec3(0., 1., 0.), V = normalize(cameraPosition - vW); float sh = shadowAt(vW, n) * cloudAt(vW.xz);
-  vec3 c = mix(vec3(.046, .066, .015), mix(vec3(.118, .158, .026), vec3(.262, .312, .052), vTip), pow(vH, 1.15)) * vC;
-  float back = pow(sat(dot(-V, uSun) + .25), 2.) * .8; float occ = mix(.58, 1.06, vH);
-  vec3 L = uSunCol * (sat(uSun.y) * .92 + back * vH) * sh + ambient(n) * .95; gl_FragColor = finish(c * L * occ, vW);
+  // at the edge of a blade, multisampling reads vH a little outside 0..1; pow() of a negative number is not a number on real GPUs, and one such pixel blurs into a white blob
+  float h = sat(vH); vec3 n = vec3(0., 1., 0.), V = normalize(cameraPosition - vW); float sh = shadowAt(vW, n) * cloudAt(vW.xz);
+  vec3 c = mix(vec3(.046, .066, .015), mix(vec3(.118, .158, .026), vec3(.262, .312, .052), sat(vTip)), pow(h, 1.15)) * vC;
+  float back = pow(sat(dot(-V, uSun) + .25), 2.) * .8; float occ = mix(.58, 1.06, h);
+  vec3 L = uSunCol * (sat(uSun.y) * .92 + back * h) * sh + ambient(n) * .95; gl_FragColor = finish(c * L * occ, vW);
 }`;
 export function buildGrass(scene, density) {
   const R = rng(77), V = [], T = [], I = []; const blades = 7;
   for (let k = 0; k < blades; k++) { const a = k / blades * TAU + R() * 0.7, r = 0.03 + R() * 0.11, h = 0.62 + R() * 0.42, lean = 0.10 + R() * 0.24, w = 0.030 + R() * 0.012, cx = Math.cos(a), sx = Math.sin(a), fa = a + 1.2 + R() * 0.8, fx = Math.cos(fa) * w, fz = Math.sin(fa) * w, q = V.length / 3; const P = (t, s) => { V.push(cx * (r + lean * t * t) + fx * s, h * t - 0.03, sx * (r + lean * t * t) + fz * s); T.push(0, t); }; P(0, -1); P(0, 1); P(0.55, -0.72); P(0.55, 0.72); P(1, 0); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, q + 2, q + 3, q + 4); }
-  const pos = new THREE.Float32BufferAttribute(V, 3), uv = new THREE.Float32BufferAttribute(T, 2), mt = material({ vert: BLADE_VERT, frag: BLADE_FRAG, side: THREE.DoubleSide }), chunks = [], C = 8, G = SIZE / C, st = 0.27;
+  const pos = new THREE.Float32BufferAttribute(V, 3), uv = new THREE.Float32BufferAttribute(T, 2), mt = material({ vert: BLADE_VERT, frag: BLADE_FRAG, side: THREE.DoubleSide }), chunks = [], C = 8, st = 0.27;
   const blocked = new Map(); for (const c of colliders) { if (c.thin || c.tree) continue; const k = Math.floor(c.x / 4) + ',' + Math.floor(c.z / 4); (blocked.get(k) || blocked.set(k, []).get(k)).push(c); }
-  const hit = (x, z) => { const i = Math.floor(x / 4), j = Math.floor(z / 4); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const c of blocked.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(c.x - x, c.z - z) < c.r * 0.82) return true; return false; };
-  for (let cj = 0; cj < G; cj++) for (let ci = 0; ci < G; ci++) {
-    const P = [], S = []; let y0 = 1e9, y1 = -1e9; const x0 = ci * C - HALF, z0 = cj * C - HALF;
+  const hit = (x, z) => { const i = Math.floor(x / 4), j = Math.floor(z / 4); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const c of blocked.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(c.x - x, c.z - z) < c.r * 0.82 && (!c.box || c.x > -58 || (Math.abs((x - c.x) * c.ux + (z - c.z) * c.uz) < c.hx + 0.12 && Math.abs(-(x - c.x) * c.uz + (z - c.z) * c.ux) < c.hz + 0.12))) return true; return false; };
+  for (let cj = 0; cj < SZ / C; cj++) for (let ci = 0; ci < SX / C; ci++) {
+    const P = [], S = []; let y0 = 1e9, y1 = -1e9; const x0 = ci * C + X0, z0 = cj * C + Z0;
     for (let j = 0; j < C / st; j++) for (let i = 0; i < C / st; i++) {
       const x = x0 + (i + R()) * st, z = z0 + (j + R()) * st, y = heightAt(x, z); if (y < 0.55) continue; const pa = sample(world.path, x, z); if (pa > 0.30 + R() * 0.28 || sample(world.rock, x, z) > 0.3 || waterAt(x, z) > -9 || hit(x, z)) continue;
       const tall = smooth(0.10, 0.42, noise(x * 0.17 + 5, z * 0.17) + noise(x * 0.6, z * 0.6) * 0.35 + (sample(world.path, x + 1, z) + sample(world.path, x - 1, z) > 0.8 ? -0.35 : 0)), cl = features.clear.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2] * 0.7); if (cl && R() < 0.6) continue;

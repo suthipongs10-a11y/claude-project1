@@ -1,5 +1,5 @@
 // Hero controller: walk, run, jump, climb any cliff, ladders, mantle, fall, swim.
-import { heightAt, gradAt, waterAt, flowAt, sample, world, HALF } from './map.js';
+import { heightAt, gradAt, waterAt, flowAt, sample, world, X0, X1, Z0, Z1 } from './map.js';
 import { colliders, features } from './props.js';
 import { clamp, lerp, damp, smooth, angDiff, TAU } from './util.js';
 
@@ -33,7 +33,7 @@ export class Player {
   tick(dt, mx, mz, mag, inp) {
     this.t += dt; this.buffer -= dt; this.regrab -= dt; this.landT -= dt; this.stun -= dt; this.safe -= dt; const L0 = this.lunge; if (L0.t > 0 && (L0.t -= dt) <= 0) { const v = Math.hypot(this.vx, this.vz), k = L0.dash ? RUN : 0.8; if (v > k) { this.vx *= k / v; this.vz *= k / v; } } if (this.hold > 0) { this.hold -= dt; mx = mz = mag = 0; if (this.buffer > 0) this.buffer += dt * 0.6; } if (this.stun > 0) { mx = mz = mag = 0; this.buffer = 0; }
     this.wall = null; this[this.state](dt, mx, mz, mag, inp);
-    const L = HALF - 6; if (Math.abs(this.x) > L) this.x = damp(this.x, Math.sign(this.x) * L, 3, dt); if (Math.abs(this.z) > L) this.z = damp(this.z, Math.sign(this.z) * L, 3, dt);
+    const ex = clamp(this.x, X0 + 6, X1 - 6), ez = clamp(this.z, Z0 + 6, Z1 - 6); if (ex !== this.x) this.x = damp(this.x, ex, 3, dt); if (ez !== this.z) this.z = damp(this.z, ez, 3, dt);
   }
   steer(dt, mx, mz, speed, acc) { if (this.lunge.t > 0) { this.vx = this.lunge.x; this.vz = this.lunge.z; return; } const tx = mx * speed, tz = mz * speed, dx = tx - this.vx, dz = tz - this.vz, d = Math.hypot(dx, dz), m = acc * dt; if (d <= m) { this.vx = tx; this.vz = tz; } else { this.vx += dx / d * m; this.vz += dz / d * m; } }
   /** short burst of speed: the step inside a strike, or a dash */

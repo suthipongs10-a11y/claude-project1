@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>แดนผาสายน้ำ</title>
-<meta name="claude:search" content="เกมแอคชั่น RPG สไตล์ HD-2D เล่นในเบราว์เซอร์ เลือกได้ 5 อาชีพ นักดาบ นักเวทย์ นักธนู นักบวช นักฆ่า ตัวละครพิกเซลอาร์ต 8 ทิศบนเกาะสามมิติที่มีหน้าผา ป่า แม่น้ำ และน้ำตก ฟันคอมโบ ปล่อยสกิลเรืองแสง ออร่าสามธาตุ สู้โกเลมบอสโลก มีปุ่มออโต้ เพื่อนร่วมทีมจำลอง ปีนหน้าผา ว่ายน้ำ หมุนกล้องรอบตัว HD-2D pixel art action RPG, five classes: swordsman, mage, archer, priest, assassin, glowing aura skills, auto battle, world boss, MMORPG prototype, climbing, rotating camera.">
+<meta name="claude:search" content="เกมแอคชั่น RPG สไตล์ HD-2D เล่นในเบราว์เซอร์ เลือกได้ 5 อาชีพ นักดาบ นักเวทย์ นักธนู นักบวช นักฆ่า ตัวละครพิกเซลอาร์ต 8 ทิศในโลกสามมิติ มีเมืองกำแพงหิน ทุ่งนอกเมือง หน้าผา ป่า แม่น้ำ และน้ำตก ฟันคอมโบ ปล่อยสกิลเรืองแสง ออร่าสามธาตุ สู้โกเลมบอสโลก มีปุ่มออโต้ เพื่อนร่วมทีมจำลอง ปีนหน้าผา ว่ายน้ำ หมุนกล้องรอบตัว HD-2D pixel art action RPG, five classes: swordsman, mage, archer, priest, assassin, glowing aura skills, auto battle, world boss, MMORPG prototype, walled city, climbing, rotating camera.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pridi:wght@400;500;600&display=swap" rel="stylesheet">
@@ -30,8 +30,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #drops::before{left:-4px;top:-4px}#drops::after{right:-4px;bottom:-4px}
 #drops svg{width:17px;height:25px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 #drops .off path:first-child{fill:#2b2422}#drops .off path:last-child{opacity:0}
-#exp{height:4px;margin-top:4px;background:rgba(8,14,11,.6)}#exp i{display:block;height:100%;width:0;background:var(--gold);box-shadow:0 0 8px var(--gold);transition:width .3s}
-#gems{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:18px;font-weight:500}#lvN{margin-right:8px}
+#sp{position:relative;height:13px;margin-top:5px;background:rgba(8,14,11,.66);box-shadow:0 0 0 1px rgba(251,243,223,.45)}#sp i{display:block;height:100%;width:100%;background:linear-gradient(#6db4ff,#2f6fd8);transition:width .15s}
+#sp b{position:absolute;inset:0;text-align:center;font:600 11.5px/13px Pridi,serif;letter-spacing:.02em;text-shadow:0 0 3px #0a1830,0 1px 1px #0a1830}
+.no{animation:no .34s}@keyframes no{25%{translate:-4px 0;box-shadow:0 0 0 2px #ff6a5e}75%{translate:4px 0;box-shadow:0 0 0 2px #ff6a5e}}
+#exp{height:3px;margin-top:3px;background:rgba(8,14,11,.6)}#exp i{display:block;height:100%;width:0;background:var(--gold);box-shadow:0 0 8px var(--gold);transition:width .3s}
+#gems{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:18px;font-weight:500}#lvN{margin-right:8px}
 #gems svg{width:15px;height:23px}
 #tools{right:16px;top:14px;display:flex;gap:8px;pointer-events:auto}
 #tools button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(15,24,19,.55);display:grid;place-items:center;padding:0}
@@ -67,6 +70,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #act button::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(6,10,12,.8) calc(var(--cd,0)*1turn),transparent 0)}
 #act button.on{background:color-mix(in srgb,var(--au) 45%,transparent)}
 #act button.cool svg{opacity:.45;filter:none}
+#act small{position:absolute;right:-3px;bottom:-3px;min-width:21px;padding:0 4px;border-radius:9px;background:#1d4c9c;color:#eaf3ff;font:600 11.5px/17px Pridi,serif;text-shadow:none}
+#act button.dry svg{opacity:.32;filter:grayscale(1)}#act button.dry small{background:#8f2c28;color:#ffe3dc}
 #act #bAtk{width:70px;height:70px}#bAtk svg{width:38px;height:38px}
 #act #bUlt{border-color:transparent;background:conic-gradient(var(--au) calc(var(--g,0)*1turn),rgba(251,243,223,.25) 0)}
 #act #bUlt::before{inset:4px;background:rgba(12,18,20,.92)}#bUlt svg{position:relative}
@@ -104,7 +109,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .touch #act #bUlt{--d:62px;--r:171px;--b:178px}.touch #bAura{--d:46px;--r:112px;--b:220px}.touch #act #bAuto{width:calc(66px*var(--k,1));height:calc(66px*var(--k,1));--d:66px;--r:48px;--b:225px}
 .touch #act svg{width:28px;height:28px}
 #pad svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
-.touch #mini{right:auto;left:20px;top:98px;bottom:auto;width:96px;height:96px}
+.touch #mini{right:auto;left:20px;top:112px;bottom:auto;width:96px;height:96px}
 .touch #mini canvas{width:96px;height:96px}.touch #mini span{display:none}
 .touch #hint{bottom:24px;width:max-content;max-width:max(210px,calc(100vw - 490px));font-size:15.5px}
 .touch #top{top:12px;width:min(300px,calc(100vw - 400px))}.touch #boss b{font-size:16px}
@@ -139,9 +144,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 /* big map */
 #map{border:0;padding:9px;margin:auto;overflow:hidden;border-radius:12px;background:none;color:var(--ink);max-width:none;max-height:none}
 #map::backdrop{background:rgba(8,14,11,.72)}
-#map figure{margin:0;position:relative;width:min(88vw,86vh);height:min(88vw,86vh)}
+#map figure{margin:0;position:relative;width:min(94vw,146vh);aspect-ratio:238/136}
 #map canvas{width:100%;height:100%;border-radius:6px;box-shadow:0 0 0 2px var(--line),0 0 0 9px rgba(12,20,16,.7)}
-#map button{position:absolute;right:10px;top:10px;height:44px;padding:0 18px;border:1px solid var(--line);border-radius:4px;background:rgba(12,20,16,.8)}
+#map button{position:absolute;height:44px;padding:0 18px;border:1px solid var(--line);border-radius:4px;background:rgba(12,20,16,.8)}#map .off{right:10px;top:10px}
+#map .warp{display:flex;align-items:center;gap:7px;padding:0 13px 0 9px;border-radius:22px;border-color:#9fdcff;transform:translate(-50%,-50%);font-weight:500;white-space:nowrap}#map .warps{position:absolute;inset:0;pointer-events:none}#map .warp{pointer-events:auto}#map .warp:hover{background:#1d4c9c}#map .warp svg{width:14px;height:22px}
+@media (max-width:620px){#map figure{aspect-ratio:auto}#map canvas{display:block;height:auto}#map .warps{position:static;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:20px 0 4px}#map .warp{position:static;transform:none}}
 #fatal{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;background:var(--deep)}
 @media (max-width:620px){#pick{gap:5px}#pick button{padding:4px 0 6px;font-size:15px}#pick .face{--z:1}#title{padding:20px 18px}#cls{padding:14px 10px}}
 @media (max-width:420px){#life{left:66px}#who{left:11px;width:46px;height:46px}#who i{left:-6.5px;top:-3px}#tools{gap:4px;right:11px}}
@@ -153,7 +160,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 <body>
 <canvas id="view" tabindex="0" aria-label="ฉากเกม"></canvas><canvas id="over" aria-hidden="true"></canvas>
 <button id="who" class="hud"><i class="face"></i></button>
-<div id="life" class="hud"><div id="drops" role="img" aria-label="พลังชีวิต"></div><div id="exp"><i></i></div><div id="gems"><span id="lvN">เลเวล 1</span><svg viewBox="0 0 16 24"><path d="M8 0l7 8-7 16L1 8z" fill="#2a63e0"/><path d="M8 0l3 8-3 16L5 8z" fill="#8fd0ff"/></svg><span id="gemN">0</span></div></div>
+<div id="life" class="hud"><div id="drops" role="img" aria-label="พลังชีวิต"></div><div id="sp" role="img"><i></i><b></b></div><div id="exp"><i></i></div><div id="gems"><span id="lvN">เลเวล 1</span><svg viewBox="0 0 16 24"><path d="M8 0l7 8-7 16L1 8z" fill="#2a63e0"/><path d="M8 0l3 8-3 16L5 8z" fill="#8fd0ff"/></svg><span id="gemN">0</span></div></div>
 <div id="tools" class="hud"><button id="tCam" aria-label="รีเซ็ตมุมกล้อง"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="tNight" aria-label="สลับกลางวันกลางคืน" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z"/></svg></button><button id="tMenu" aria-label="ตั้งค่า" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 <div id="menu" class="hud"><button id="tCls">เปลี่ยนอาชีพ</button><button id="tParty">เพื่อนร่วมทีมจำลอง <b>เปิด</b></button><button id="tSnd">เสียง <b>เปิด</b></button><button id="tFull">เต็มจอ <b></b></button></div>
 <div id="top" class="hud"><div id="boss"><b>โกเลมผู้พิทักษ์</b><div><i></i></div></div><div id="combo" aria-hidden="true"></div></div>
@@ -167,18 +174,18 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 <button id="bAtk" aria-label="ฟัน"><kbd>J</kbd><svg viewBox="0 0 24 24"><path d="M20 3l-1 5-9.5 9.5-3-3L16 5zM5 13l6 6M8 16l-4.5 4.5"/></svg></button>
 <button id="bJump">กระโดด</button><button id="bDrop">ปล่อย</button>
 <button id="bDash" aria-label="พุ่งหลบ"><kbd>K</kbd><svg viewBox="0 0 24 24"><path d="M12 5l7 7-7 7M5 5l7 7-7 7"/></svg></button>
-<button id="bS1" aria-label="จันทร์เสี้ยว"><kbd>1</kbd><svg viewBox="0 0 24 24"><path d="M6 3c9 1 13 8 12 18-2-7-6-10-13-10 4-1 5-4 1-8z"/></svg></button>
-<button id="bS2" aria-label="วงวายุ"><kbd>2</kbd><svg viewBox="0 0 24 24"><path d="M12 12a2.5 2.5 0 1 1 2.5 2.500A5 5 0 1 1 12 7.200a7.5 7.5 0 1 1-7.5 7.3"/><path d="M21 5.500A10 10 0 0 0 12 2"/></svg></button>
-<button id="bS3" aria-label="หอกแสง"><kbd>3</kbd><svg viewBox="0 0 24 24"><path d="M12 2v13M9 12l3 5 3-5M5.5 5v8M4 11l1.5 3L7 11M18.5 5v8M17 11l1.5 3 1.5-3M5 20c4 2 10 2 14 0"/></svg></button>
+<button id="bS1" aria-label="จันทร์เสี้ยว"><kbd>1</kbd><svg viewBox="0 0 24 24"><path d="M6 3c9 1 13 8 12 18-2-7-6-10-13-10 4-1 5-4 1-8z"/></svg><small></small></button>
+<button id="bS2" aria-label="วงวายุ"><kbd>2</kbd><svg viewBox="0 0 24 24"><path d="M12 12a2.5 2.5 0 1 1 2.5 2.500A5 5 0 1 1 12 7.200a7.5 7.5 0 1 1-7.5 7.3"/><path d="M21 5.500A10 10 0 0 0 12 2"/></svg><small></small></button>
+<button id="bS3" aria-label="หอกแสง"><kbd>3</kbd><svg viewBox="0 0 24 24"><path d="M12 2v13M9 12l3 5 3-5M5.5 5v8M4 11l1.5 3L7 11M18.5 5v8M17 11l1.5 3 1.5-3M5 20c4 2 10 2 14 0"/></svg><small></small></button>
 <button id="bUlt" aria-label="ท่าไม้ตาย ดาบสวรรค์"><kbd>4</kbd><svg viewBox="0 0 24 24"><path d="M12 22l-2.5-4V8h5v10zM7 8h10M12 8V3M10.5 3h3M3 14l2-1M21 14l-2-1M4 20l2-2M20 20l-2-2"/></svg></button>
 <button id="bAura" aria-label="เปลี่ยนธาตุออร่า"><kbd>V</kbd><svg viewBox="0 0 24 24"><path d="M12 2.500c1 4 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.5 1.5-3.5 2-5.5 1.5 1 2 2 2 3.5 1.5-2 2-5 1.5-9z"/></svg></button>
 <button id="bAuto" aria-pressed="false"><kbd>G</kbd>ออโต้</button></div>
-<section id="title"><claude-share></claude-share><h1>แดนผาสายน้ำ</h1><p id="tag">เลือกอาชีพ ดิ่งจากผาลงกลางวงศัตรู แล้วรวมทีมปราบโกเลมผู้พิทักษ์</p>
+<section id="title"><claude-share></claude-share><h1>แดนผาสายน้ำ</h1><p id="tag">เลือกอาชีพ ออกล่าในทุ่งหน้ากำแพงเมือง แล้วรวมทีมปราบโกเลมผู้พิทักษ์</p>
 <div id="choose"><div id="pick" role="group" aria-label="เลือกอาชีพ"></div><p id="line" role="status"></p><div id="kitN"></div></div>
-<button id="go" disabled><i></i><span>กำลังสร้างเกาะ</span></button>
-<ul id="keys"><li class="k"><b>W A S D</b> เดิน</li><li class="k"><b>Shift</b> วิ่ง</li><li class="k"><b>Space</b> กระโดด</li><li class="k"><b>ลากเมาส์ หรือ Q E</b> หมุนกล้อง</li><li class="k"><b>ล้อเมาส์</b> ซูม</li><li class="k"><b>เดินชนหน้าผา</b> ปีน</li><li class="k"><b>คลิก หรือ J</b> โจมตี</li><li class="k"><b>K</b> พุ่งหลบ</li><li class="k"><b>1 2 3 4</b> สกิล</li><li class="k"><b>V</b> เปลี่ยนธาตุ</li><li class="k"><b>G</b> ออโต้</li><li class="k"><b>C</b> เปลี่ยนอาชีพ</li>
+<button id="go" disabled><i></i><span>กำลังสร้างแผนที่</span></button>
+<ul id="keys"><li class="k"><b>W A S D</b> เดิน</li><li class="k"><b>Shift</b> วิ่ง</li><li class="k"><b>Space</b> กระโดด</li><li class="k"><b>ลากเมาส์ หรือ Q E</b> หมุนกล้อง</li><li class="k"><b>ล้อเมาส์</b> ซูม</li><li class="k"><b>เดินชนหน้าผา</b> ปีน</li><li class="k"><b>คลิก หรือ J</b> โจมตี</li><li class="k"><b>K</b> พุ่งหลบ</li><li class="k"><b>1 2 3 4</b> สกิล</li><li class="k"><b>V</b> เปลี่ยนธาตุ</li><li class="k"><b>G</b> ออโต้</li><li class="k"><b>C</b> เปลี่ยนอาชีพ</li><li class="k"><b>M</b> แผนที่และวาร์ป</li>
 <li class="m"><b>ฝั่งซ้าย</b> ลากเพื่อเดิน ดันสุดเพื่อวิ่ง</li><li class="m"><b>ฝั่งขวา</b> ลากเพื่อหมุนกล้อง สองนิ้วเพื่อซูม</li><li class="m"><b>ปุ่มออโต้</b> ให้ตัวละครสู้เอง</li><li class="m"><b>โจมตีกลางอากาศ</b> ดิ่งลงพื้น ยิ่งสูงยิ่งแรง</li></ul></section>
-<dialog id="map" aria-label="แผนที่เกาะ"><figure><canvas width="1200" height="1200"></canvas><button>ปิด</button></figure></dialog>
+<dialog id="map" aria-label="แผนที่"><figure><canvas width="1666" height="952"></canvas><div class="warps"></div><button class="off">ปิด</button></figure></dialog>
 <dialog id="cls" aria-label="เลือกอาชีพ"><button class="close">เล่นต่อ</button></dialog>
 <div id="fatal"></div>
 <script type="module" src="./src/main.js"></script>

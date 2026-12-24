@@ -1,8 +1,9 @@
-// The island: terraces, ramps, river gorge, paths. Everything (mesh, collision, water depth,
-// grass, minimap) reads the same height grid, so what you see is what you stand on.
+// The land: the river island in the east, and the plain before the city wall in the west. Terraces, ramps,
+// river gorge, moat, paths. Everything (mesh, collision, water depth, grass, minimap) reads the same height
+// grid, so what you see is what you stand on. The grid is a rectangle: x from X0 to X1, z from Z0 to Z1.
 import { clamp, lerp, smooth, noise, fbm, sdPoly, toLine, curve } from './util.js';
 
-export const SIZE = 136, HALF = 68, CELL = 0.25, N = SIZE / CELL + 1;
+export const X0 = -170, Z0 = -68, SX = 238, SZ = 136, X1 = X0 + SX, Z1 = Z0 + SZ, CELL = 0.25, NX = SX / CELL + 1, NZ = SZ / CELL + 1;
 export const SEA = 0, UPPER = 7.7, SPRING = 13.05;       // the three water levels
 
 // x = east, z = south, metres
@@ -10,10 +11,18 @@ const REGION = {
   meadow: { h: 3.9, poly: [[-56, -26], [48, -26], [50, -6], [46, 8], [36, 11], [24, 12], [8, 13.5], [-6, 13], [-16, 14.5], [-30, 13], [-42, 16], [-56, 12]] },
   terrace: { h: 6.3, poly: [[-60, -14], [-34, -13], [-20, -9], [-16.5, -3], [-17.5, 3], [-24, 7], [-36, 6.5], [-60, 8]] },
   high: { h: 8.2, poly: [[-62, -64], [62, -64], [58, -20], [44, -19.5], [30, -21.5], [16, -23.5], [4, -22.5], [-10, -20.5], [-26, -21.5], [-40, -18], [-62, -17]] },
+  // the west: a grassy knoll to jump from, and the crag that shelters the city
+  knoll: { h: 6.4, poly: [[-150, 12], [-141, 8], [-131, 10], [-127, 17], [-130, 26], [-139, 30], [-149, 26], [-153, 19]] },
+  crag: { h: 13, poly: [[-172, -74], [-60, -74], [-68, -57], [-84, -60], [-98, -61], [-122, -61], [-136, -60], [-160, -56]] },
   ridge: { h: 13.5, poly: [[-66, -66], [66, -66], [64, -45], [46, -44], [34, -47], [20, -43], [6, -42], [-8, -44], [-22, -40.5], [-38, -36], [-66, -32]] },
 };
 const ISLAND = [[-55, -56], [-20, -59], [20, -58], [50, -55], [58, -36], [56, -10], [56, 14], [55, 36], [42, 52], [14, 57], [-16, 56], [-40, 52], [-53, 38], [-57, 10], [-58, -24]];
+// the plain and the city: joined to the island by a strip of low land
+const MAINLAND = [[-68, -66], [-71, -30], [-70, 0], [-67, 12], [-58, 15.5], [-49, 17], [-45, 30], [-52, 37], [-66, 41], [-84, 48], [-112, 52], [-140, 49], [-154, 40], [-161, 12], [-162, -40], [-158, -66]];
+/** the city: gate in the middle of the south wall. x, z = middle of the gate; w = half length of the wall; n = where the side walls end; h = ground */
+export const TOWN = { x: -110, z: -28, w: 33, n: -55, h: 2.7, plaza: -42 };
 const RAMPS = [
+  { r: 'knoll', x: -129, z: 19, dx: 1, dz: 0, half: 1.9, w: 3.4 },
   { r: 'meadow', x: 5, z: 13.5, dx: 0, dz: 1, half: 2.0, w: 3.4 },
   { r: 'meadow', x: -46, z: 14, dx: 0, dz: 1, half: 2.2, w: 3.4 },
   { r: 'terrace', x: -28, z: 6.8, dx: 0, dz: 1, half: 1.7, w: 2.8 },
@@ -33,16 +42,33 @@ export const PATHS = [
   { w: 1.2, p: curve([[-3.2, -23.6], [-2.5, -27], [1.5, -32], [-2, -37], [-9, -39], [-13.4, -40.4]]) },
   { w: 1.0, p: curve([[1.5, -32], [7, -33.5], [10, -34.5]]) },
   { w: 1.0, p: curve([[-2.5, -27], [-12, -28], [-24, -29], [-36, -26]]) },
+  { w: 1.7, p: curve([[-40, 27], [-52, 29], [-64, 28], [-78, 22.5], [-92, 17], [-103, 8.5], [-109, -1], [-110, -12], [-110, -27]]) },
+  { w: 1.0, p: curve([[-109, -1], [-117, 8], [-122, 16], [-133, 19], [-140, 20]]) },
+  { w: 1.0, p: curve([[-92, 17], [-88, 8], [-85, -2], [-86, -9]]) },
+  { w: 1.0, p: curve([[-122, 16], [-120, 27], [-112, 36], [-98, 38], [-84, 33], [-78, 22.5]]) },
   { w: 1.0, p: curve([[38, -27], [40, -36], [40, -45], [38, -52], [26, -51.5], [19, -50]]) },
 ];
 const CLEARINGS = [[-23, -3, 2.6], [0, 2.5, 2.2], [4.6, -10.4, 3.0], [26, -5.6, 1.8], [12, 44, 3], [22, -34, 2]];
 
+let wx = NaN, wz = NaN, wu = 0, wv = 0;   // the last spot asked for: half a dozen edges are measured from each one
+const warp = (x, z) => { if (x !== wx || z !== wz) { wx = x; wz = z; wu = warpX(x, z); wv = warpZ(x, z); } };
 const warpX = (x, z) => x + noise(x * 0.07, z * 0.07) * 2.6 + noise(x * 0.19 + 9, z * 0.19) * 1.05;
 const warpZ = (x, z) => z + noise(x * 0.07 + 40, z * 0.07 + 7) * 2.8 + noise(x * 0.19, z * 0.19 + 21) * 1.15;
 
 /** signed distance to the edge of a terrace (negative on top of it) */
-export function sdRegion(k, x, z) { return sdPoly(REGION[k].poly, warpX(x, z), warpZ(x, z)); }
-export function sdIsland(x, z) { return sdPoly(ISLAND, warpX(x, z), warpZ(x, z)); }
+export function sdRegion(k, x, z) { warp(x, z); return sdPoly(REGION[k].poly, wu, wv); }
+/** the coast, island and mainland together */
+export function sdIsland(x, z) { warp(x, z); const d = sdPoly(ISLAND, wu, wv); return x < -30 ? Math.min(d, sdPoly(MAINLAND, wu, wv)) : d; }
+const box = (x, z, hx, hz) => { const a = Math.abs(x) - hx, b = Math.abs(z) - hz; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0); };
+/** the ditch before the wall, sea to sea, with a causeway left standing at the gate */
+export function sdMoat(x, z) { if (x > -55) return 99; return Math.max(Math.abs(z - (TOWN.z + 6.6)) - 2.7 + noise(x * 0.45, z * 0.3) * 0.32, 3.1 - Math.abs(x - TOWN.x)); }
+/** inside the city wall: monsters stay out */
+export const inTown = (x, z) => Math.abs(x - TOWN.x) < TOWN.w && z < TOWN.z + 0.9;
+/** paving: the square, the streets and the causeway */
+function paveAt(x, z) { if (x > -70 || z > -10) return 0; const T = TOWN, e = noise(x * 0.8, z * 0.8) * 0.45, u = x - T.x; const d = Math.min(box(u, z - T.plaza, 12.4, 7.4) - 1.2, box(u, z + 36, 2.5, 21) - 0.4, box(u, z - T.plaza, 27, 1.5) - 0.4, box(Math.abs(u) - 24, z + 42, 1.2, 9.5) - 0.3); return smooth(0.45, -0.35, d + e) * smooth(-13, -17, z + e * 3); }
+/** where you are, for the name on the screen and for rules that differ by place */
+export const ZONES = [{ id: 'town', name: 'เมืองธารศิลา', note: 'เขตปลอดภัย เลือดและ SP ฟื้นเร็วขึ้น', css: '#ffd76a', at: inTown }, { id: 'field', name: 'ทุ่งหน้าเมือง', note: 'ตามถนนไปทางเหนือคือประตูเมือง', css: '#c9ec9a', at: x => x < -60 }, { id: 'isle', name: 'แดนผาสายน้ำ', note: 'ถนนฝั่งตะวันตกมุ่งหน้าสู่เมือง', css: '#aee6ff', at: () => true }];
+export const zoneAt = (x, z) => ZONES.find(q => q.at(x, z));
 /** half-width of the step between two levels: small = cliff, large = slope you can walk up */
 function edgeW(k, x, z) {
   let w = 0.34;
@@ -78,46 +104,52 @@ function rawHeight(x, z) {
   const rTop = REGION.ridge.h + big * 0.9;
   h = step(h, rTop, sR, wR);
   if (sR < 1) { const s = sdSpring(x, z); if (s < 2) h = lerp(h, 12.1, smooth(0.8, -0.8, s) * smooth(0.34, -0.34, sR)); }
-  { // lower river: a gorge through the meadow, gentle banks across the lowland, never under the highland
+  if (x > -5) { // lower river: a gorge through the meadow, gentle banks across the lowland, never under the highland
     const s = sdRiverLo(x, z), wide = lerp(0.34, 1.9, smooth(0.5, 5, sM) ), k = smooth(wide, -wide, s) * smooth(-0.34, 0.34, sH);
     if (k > 0) h = lerp(h, -1.55 - clamp(-s * 0.22, 0, 0.6), k);
+  }
+  if (x < -44) { // the plain climbs gently towards the city; the city itself is level
+    h = lerp(h, lerp(1.35, 2.45, smooth(26, -12, z)) + u * 0.75 + fbm(x * 0.2, z * 0.2, 2) * 0.12, smooth(-58, -74, x));
+    h = lerp(h, TOWN.h, smooth(5, 0.5, box(x - TOWN.x, z + 47.4, TOWN.w + 2.5, 22.8)));
+    h = step(h, REGION.knoll.h + big * 0.6, sdRegion('knoll', x, z), edgeW('knoll', x, z)); h = step(h, REGION.crag.h + big, sdRegion('crag', x, z), 0.34);
+    const s = sdMoat(x, z); if (s < 1) h = lerp(h, -1.6 - clamp(-s * 0.2, 0, 0.4), smooth(0.34, -0.34, s));
   }
   return lerp(-4.6, h, smooth(islandW(x, z), -islandW(x, z), sdIsland(x, z)));
 }
 
 export const world = {
-  height: new Float32Array(N * N), path: new Float32Array(N * N), rock: new Float32Array(N * N), water: new Float32Array(N * N),
-  mapTex: new Uint8Array(N * N * 4), flowTex: new Uint8Array(N * N * 4),
+  height: new Float32Array(NX * NZ), path: new Float32Array(NX * NZ), rock: new Float32Array(NX * NZ), water: new Float32Array(NX * NZ), pave: new Float32Array(NX * NZ),
+  mapTex: new Uint8Array(NX * NZ * 4), flowTex: new Uint8Array(NX * NZ * 4),
 };
 const H = world.height;
 
 export async function buildMap(progress) {
   const near = PATHS.map(p => ({ ...p, box: p.p.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [1e9, 1e9, -1e9, -1e9]) }));
-  for (let j = 0; j < N; j++) {
-    if (j % 48 === 0) await progress(j / N);
-    for (let i = 0; i < N; i++) {
-      const x = i * CELL - HALF, z = j * CELL - HALF, k = j * N + i; H[k] = rawHeight(x, z);
+  for (let j = 0; j < NZ; j++) {
+    if (j % 32 === 0) await progress(j / NZ);
+    for (let i = 0; i < NX; i++) {
+      const x = i * CELL + X0, z = j * CELL + Z0, k = j * NX + i; H[k] = rawHeight(x, z);
       let m = 0; const e = noise(x * 0.9, z * 0.9) * 0.30 + noise(x * 0.27, z * 0.27) * 0.42;
       for (const p of near) { const b = p.box; if (x < b[0] - 3 || z < b[1] - 3 || x > b[2] + 3 || z > b[3] + 3) continue; m = Math.max(m, smooth(p.w + 0.75, p.w - 0.65, toLine(p.p, x, z) + e)); }
       for (const c of CLEARINGS) m = Math.max(m, smooth(c[2] + 0.8, c[2] - 0.8, Math.hypot(x - c[0], z - c[1]) + e * 1.3) * 0.95);
-      world.path[k] = m;
+      world.path[k] = Math.max(m, world.pave[k] = paveAt(x, z));
     }
   }
   // steepness, ambient occlusion next to walls, sand, flow
-  const T = world.mapTex, F = world.flowTex, o = {}, at = (i, j) => H[clamp(j, 0, N - 1) * N + clamp(i, 0, N - 1)];
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const k = j * N + i, x = i * CELL - HALF, z = j * CELL - HALF, h = H[k];
+  const T = world.mapTex, F = world.flowTex, o = {}, at = (i, j) => H[clamp(j, 0, NZ - 1) * NX + clamp(i, 0, NX - 1)];
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i, x = i * CELL + X0, z = j * CELL + Z0, h = H[k];
     const g = Math.hypot(at(i + 1, j) - at(i - 1, j), at(i, j + 1) - at(i, j - 1)) / (2 * CELL);
     world.rock[k] = smooth(0.95, 1.6, g);
     let occ = 0, drop = 0; for (let a = 0; a < 8; a++) for (const r of [3, 6]) { const d = at(i + Math.round(Math.cos(a * 0.785) * r), j + Math.round(Math.sin(a * 0.785) * r)) - h; occ += clamp(d / 2.5); drop = Math.max(drop, -d); }
     T[k * 4] = world.path[k] * 255; T[k * 4 + 1] = (1 - clamp(occ / 7) * 0.62) * 255;
-    T[k * 4 + 2] = clamp(smooth(0.75, 0.15, h + noise(x * 0.5, z * 0.5) * 0.25)) * 255; T[k * 4 + 3] = smooth(0.9, 2.2, drop) * 255;
+    T[k * 4 + 2] = clamp(smooth(0.75, 0.15, h + noise(x * 0.5, z * 0.5) * 0.25)) * 255; T[k * 4 + 3] = world.pave[k] * 255;
     let lvl = h < SEA ? SEA : -99;
     if (h > 5 && h < UPPER && x > 5 && x < 24 && z < -18 && sdRegion('high', x, z) < 0.1 && sdRiverHi(x, z) < 0.9) lvl = UPPER;
     if (h > 11 && h < SPRING && sdRegion('ridge', x, z) < 0.1 && sdSpring(x, z) < 0.9) lvl = SPRING;
     world.water[k] = lvl;
     let fx = 0, fz = 0, foam = 0;
-    if (sdRegion('high', x, z) > -0.4) {
+    if (x < -5) { /* the river is far away: still water */ } else if (sdRegion('high', x, z) > -0.4) {
       toLine(RIVER_LO, x, z, o); const w = smooth(6.5, 1, o.d) * smooth(74, 52, o.s); fx = o.tx * w; fz = o.tz * w;
       foam = smooth(4.8, 0.4, Math.hypot(x - 13.4, z + 20));
     } else { toLine(RIVER_HI, x, z, o); fx = o.tx * smooth(4, 0.5, o.d); fz = o.tz * smooth(4, 0.5, o.d); foam = smooth(4, 0.4, Math.hypot(x - 14.6, z + 41)) + smooth(3, 0, z + 24.6 + 3) * 0.4; }
@@ -128,16 +160,16 @@ export async function buildMap(progress) {
 /** bilinear ground height */
 export function heightAt(x, z) { return sample(H, x, z); }
 export function sample(A, x, z) {
-  const u = clamp((x + HALF) / CELL, 0, N - 1.001), v = clamp((z + HALF) / CELL, 0, N - 1.001), i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j * N + i;
-  return (A[k] * (1 - fu) + A[k + 1] * fu) * (1 - fv) + (A[k + N] * (1 - fu) + A[k + N + 1] * fu) * fv;
+  const u = clamp((x - X0) / CELL, 0, NX - 1.001), v = clamp((z - Z0) / CELL, 0, NZ - 1.001), i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j * NX + i;
+  return (A[k] * (1 - fu) + A[k + 1] * fu) * (1 - fv) + (A[k + NX] * (1 - fu) + A[k + NX + 1] * fu) * fv;
 }
 export function gradAt(x, z, e = 0.3) { return [(heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)]; }
 /** water surface above this spot, or -Infinity */
 export function waterAt(x, z) {
-  if (Math.abs(x) > HALF - 1 || Math.abs(z) > HALF - 1) return SEA;
-  const w = world.water[Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL)]; return w < -50 ? -Infinity : w;
+  if (x < X0 + 1 || x > X1 - 1 || z < Z0 + 1 || z > Z1 - 1) return SEA;
+  const w = world.water[Math.round((z - Z0) / CELL) * NX + Math.round((x - X0) / CELL)]; return w < -50 ? -Infinity : w;
 }
-export const flowAt = (x, z) => { const i = clamp(Math.round((x + HALF) / CELL), 0, N - 1), j = clamp(Math.round((z + HALF) / CELL), 0, N - 1), k = (j * N + i) * 4, F = world.flowTex; return [(F[k] - 128) / 127, (F[k + 1] - 128) / 127]; };
+export const flowAt = (x, z) => { const i = clamp(Math.round((x - X0) / CELL), 0, NX - 1), j = clamp(Math.round((z - Z0) / CELL), 0, NZ - 1), k = (j * NX + i) * 4, F = world.flowTex; return [(F[k] - 128) / 127, (F[k + 1] - 128) / 127]; };
 
 /** walk from a to b until the sign of f changes; returns the crossing and the outward normal of f */
 export function crossing(f, a, b) {
@@ -149,11 +181,11 @@ export function normalOf(f, x, z, e = 0.4) { const a = f(x + e, z) - f(x - e, z)
 
 /** iso-line f=0 as evenly spaced, smoothed polylines (marching squares on a half-metre grid) */
 export function contour(f, ds = 0.3, cell = 0.5) {
-  const M = Math.round(SIZE / cell), V = new Float32Array((M + 1) * (M + 1)), W = M + 1, pt = new Map(), adj = new Map();
-  for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) V[j * W + i] = f(i * cell - HALF, j * cell - HALF) || 1e-6;
+  const M = Math.round(SX / cell), L = Math.round(SZ / cell), W = M + 1, V = new Float32Array(W * (L + 1)), pt = new Map(), adj = new Map();
+  for (let j = 0; j <= L; j++) for (let i = 0; i <= M; i++) V[j * W + i] = f(i * cell + X0, j * cell + Z0) || 1e-6;
   const link = (a, b) => { (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); };
-  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
-    const a = V[j * W + i], b = V[j * W + i + 1], c = V[(j + 1) * W + i + 1], d = V[(j + 1) * W + i], e = [], x = i * cell - HALF, z = j * cell - HALF;
+  for (let j = 0; j < L; j++) for (let i = 0; i < M; i++) {
+    const a = V[j * W + i], b = V[j * W + i + 1], c = V[(j + 1) * W + i + 1], d = V[(j + 1) * W + i], e = [], x = i * cell + X0, z = j * cell + Z0;
     const add = (key, px, pz) => { pt.set(key, [px, pz]); e.push(key); };
     if (a * b < 0) add((j * W + i) * 2, x + cell * a / (a - b), z); if (b * c < 0) add((j * W + i + 1) * 2 + 1, x + cell, z + cell * b / (b - c));
     if (d * c < 0) add(((j + 1) * W + i) * 2, x + cell * d / (d - c), z + cell); if (a * d < 0) add((j * W + i) * 2 + 1, x, z + cell * a / (a - d));
@@ -169,8 +201,9 @@ export function contour(f, ds = 0.3, cell = 0.5) {
   });
 }
 export const EDGES = [
-  ...Object.keys(REGION).map(k => ({ f: (x, z) => sdRegion(k, x, z), w: (x, z) => edgeW(k, x, z), name: k })),
+  ...['meadow', 'terrace', 'high', 'ridge'].map(k => ({ f: (x, z) => sdRegion(k, x, z), w: (x, z) => edgeW(k, x, z), name: k })),
   { f: (x, z) => -sdRiverLo(x, z), w: (x, z) => lerp(0.34, 1.9, smooth(0.5, 5, sdRegion('meadow', x, z))), name: 'gorge' },
   { f: sdIsland, w: islandW, name: 'coast' },
+  ...['knoll', 'crag'].map(k => ({ f: (x, z) => sdRegion(k, x, z), w: (x, z) => edgeW(k, x, z), name: k })), { f: (x, z) => -sdMoat(x, z), w: () => 0.34, name: 'moat' },
 ];
 export const sdGorge = sdRiverLo;

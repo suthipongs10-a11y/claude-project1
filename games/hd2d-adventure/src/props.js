@@ -1,9 +1,10 @@
 // Hand-placed set dressing: ruins, pots, barrels, fences, ladders, bridge, boulders, chest.
 // Geometry is merged into a handful of meshes; each prop also registers its collider.
 import * as THREE from 'three';
-import { SIZE, HALF, heightAt, contour, crossing, normalOf, sdRegion, sdGorge, sdIsland, world, waterAt, sample, EDGES } from './map.js';
+import { X0, Z0, heightAt, contour, crossing, normalOf, sdRegion, sdGorge, sdIsland, world, waterAt, sample, EDGES } from './map.js';
 import { withShadow, material } from './shading.js';
 import { ROCK, GRASSTEX, smoothNormals } from './terrain.js';
+import { buildTown } from './town.js';
 import { rng, clamp, lerp, smooth, noise, fbm, TAU } from './util.js';
 
 const SOLID_VERT = /* glsl */`
@@ -19,7 +20,6 @@ void main() {
 const SOLID_FRAG = /* glsl */`
 varying vec3 vW, vN, vC; varying vec2 vUv, vM; uniform sampler2D tWood, tWoodN;` + ROCK + GRASSTEX + /* glsl */`
 void main() {
-  seeThrough(vW);
   #ifdef DEPTH_PASS
   gl_FragColor = vec4(1.);
   #else
@@ -28,7 +28,10 @@ void main() {
   if (vM.x < .5) { c = texture2D(tWood, vUv).rgb; vec2 m = texture2D(tWoodN, vUv).xy * 2. - 1.; n = normalize(N0 + vec3(m.x, m.y * .7, m.y) * .45); }
   else if (vM.x < 1.5) c = rockTex(vW, N0, n);
   else if (vM.x < 2.5) { float g = texture2D(uNoise, vW.xy * .31 + vW.z * .23).b; c = vec3(.85 + .3 * (floor(g * 6.) / 6.)); }
-  else { c = vec3(1.); glow = 1.; }
+  else if (vM.x < 3.5) { c = vec3(1.); glow = 1.; }
+  else if (vM.x < 4.5) { c = mix(vec3(.10, .16, .22), vec3(1.), uNight); glow = 2.; }                       // window panes and lanterns: glass by day, lit at night
+  else if (vM.x < 5.5) { vec2 q = floor(vW.xz * 20.) / 20.; float g = texture2D(uNoise, q * .16 + uTime * vec2(.03, .05)).b + texture2D(uNoise, q * .23 - uTime * vec2(.04, .02)).a; c = vec3(.42 + .20 * step(1.08, g) + .45 * step(1.26, g)); }   // water in a basin
+  else { vec3 m, r = rockTex(vW * 1.9, N0, m); c = vec3(.60, .575, .53) * (.70 + .30 * dot(r, vec3(1.8))); n = normalize(mix(N0, m, .45)); }   // dressed stone: the cliff's rock, paler and rubbed smooth
   c *= vC;
   if (vM.y > .02) { // moss and grass settle on upward faces
     vec3 gm, g = grassTex(vW.xz, gm); float k = smoothstep(.50, .72, N0.y * .62 + vM.y * .40 + (gm.z - .5) * .5 + (texture2D(uNoise, vW.xz * .06 + vW.y * .04).g - .5) * .55);
@@ -36,7 +39,7 @@ void main() {
   }
   float sh = shadowAt(vW, N0) * cloudAt(vW.xz); float wet = smoothstep(.30, .02, vW.y) * step(vW.y, 2.) * step(.5, vM.x); c *= 1. - .45 * wet;
   vec3 L = uSunCol * sat(dot(n, uSun)) * sh + ambient(n);
-  vec3 o = c * L; if (glow > .5) o = vC * (1.6 + .5 * sin(uTime * 1.7 + vW.y * 3.));
+  vec3 o = c * L; if (glow > 1.5) o = mix(c * L * .7 + uSky * .25, vC * (2.2 + .25 * sin(uTime * 3. + vW.x * 7.)), uNight); else if (glow > .5) o = vC * (1.6 + .5 * sin(uTime * 1.7 + vW.y * 3.));
   gl_FragColor = finish(o, vW);
   #endif
 }`;
@@ -74,7 +77,7 @@ export function boulder(seed, sx = 1, sy = 0.8, sz = 1, detail = 3) {
 export const colliders = [];              // {x,z,r,top,base,dome?} circles and {x,z,ux,uz,hx,hz,top,base} boxes
 const circle = (x, z, r, base, top, o = {}) => colliders.push({ x, z, r, base, top, ...o });
 const boxCol = (x, z, a, hx, hz, base, top, o = {}) => colliders.push({ x, z, ux: Math.cos(a), uz: -Math.sin(a), hx, hz, r: Math.hypot(hx, hz), base, top, box: true, ...o });
-export const features = { ladders: [], gems: [], chest: null, slimes: [], clear: [], bridge: null, glow: [] };
+export const features = { ladders: [], gems: [], chest: null, slimes: [], clear: [], bridge: null, glow: [], plan: [], folk: [], warps: [], tall: [], mill: null, fountain: null };
 
 export function buildProps(scene, runs) {
   const R = rng(99), B = { a: new Builder() }, b = B.a, H = heightAt;
@@ -176,7 +179,10 @@ export function buildProps(scene, runs) {
   const f0 = world.falls[0]; G.push([f0.lx + f0.dx * 0.9, f0.lz + f0.dz * 0.9, 0.5]);           // behind the big waterfall
   features.slimes.push([4.8, -2.6], [-9.5, 3.4], [-24, 25], [27, -13], [-8, -31], [31, -30], [-30, 34], [8, 36], [-36, 1]);
 
+  // the west: the city, its wall and the farmland
+  buildTown(b, { mat, boxCol, circle, pot, barrel, crate, rock, fence, features });
+
   // split by region so off-screen props are culled
-  const cells = new Map(), P = b.p; for (let i = 0; i < P.length; i += 9) { const k = Math.floor((P[i] + HALF) / 34) * 10 + Math.floor((P[i + 2] + HALF) / 34); if (!cells.has(k)) cells.set(k, new Builder()); const o = cells.get(k); for (let v = 0; v < 9; v++) { o.p.push(P[i + v]); o.n.push(b.n[i + v]); o.c.push(b.c[i + v]); } for (let v = 0; v < 6; v++) { o.u.push(b.u[i / 3 * 2 + v]); o.m.push(b.m[i / 3 * 2 + v]); } }
+  const cells = new Map(), P = b.p; for (let i = 0; i < P.length; i += 9) { const k = Math.floor((P[i] - X0) / 34) * 10 + Math.floor((P[i + 2] - Z0) / 34); if (!cells.has(k)) cells.set(k, new Builder()); const o = cells.get(k); for (let v = 0; v < 9; v++) { o.p.push(P[i + v]); o.n.push(b.n[i + v]); o.c.push(b.c[i + v]); } for (let v = 0; v < 6; v++) { o.u.push(b.u[i / 3 * 2 + v]); o.m.push(b.m[i / 3 * 2 + v]); } }
   let first; for (const o of cells.values()) { const m = new THREE.Mesh(o.geometry()); if (!first) first = withShadow(m, SOLID); else { m.material = first.material; m.userData.depthMat = first.userData.depthMat; } scene.add(m); }
 }
