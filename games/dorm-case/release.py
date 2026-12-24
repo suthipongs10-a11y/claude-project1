@@ -30,6 +30,15 @@ def staged(src, out):
     q = os.path.join(d, 'index.html'); x = open(q, encoding='utf-8').read().split('\n')
     gone = lambda l: (m := re.match(r'(?:\.s2door)?\[data-ep=s(\d+)\]', l)) and int(m.group(1)) > L
     open(q, 'w', encoding='utf-8').write('\n'.join(l for l in x if not gone(l)))
+    # แผ่นปกของซีซั่นที่ปล่อยแล้วบางตอน: ทาทับช่องของตอนที่ยังพักไว้
+    al = re.findall(r"\bs(\d+):\[(\d),(\d+)", open(os.path.join(src, 'game.js'), encoding='utf-8').read()[i:j]); by = {}
+    for e, n, k in al:
+        if int(e) > L and n not in sea: by.setdefault(n, []).append(int(k))
+    for n, ks in by.items():
+        from PIL import Image
+        q = os.path.join(d, 'bg', 'cover%s.png' % n); im = Image.open(q).convert('RGB'); w = im.width // 2; r = -(-sum(1 for x in al if x[1] == n) // 2); hh = im.height // r
+        for k in ks: im.paste((10, 14, 18), (k % 2 * w, k // 2 * hh, (k % 2 + 1) * w, (k // 2 + 1) * hh))
+        im.save(q, optimize=True)
     subprocess.run(['node', 'tests/manifest.js', '--write'], cwd=d, check=True, stdout=subprocess.DEVNULL)
     print('พักไว้ ไม่ขึ้นลิงก์', len(h), 'ไฟล์ (ปล่อยถึงตอนไฟล์ที่', L, ')'); return d
 if __name__ == '__main__':
