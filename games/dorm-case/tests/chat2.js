@@ -191,7 +191,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
    // แบบฟอร์มที่ไม่มีช่องคนลงมือ (ตอนที่ 6): ชื่อที่ชี้อยู่ช่อง boss
    if(f.doer&&!(CASE.concl.keys||['doer']).includes('doer'))f=f.boss==='none'?{boss:f.doer}:{...f,boss:f.boss};S.tells=[{d:3,w:t.boss,t:1},{d:5,w:t.boss,t:2},{d:4,w:t.hand,t:2}];S.chatLog=[{d:3,ms:[['ton','x','20:41']]}];
    Object.assign(S,{day:7,slot:3,phase:'accuse',tab:'file',trust:70,heat:10},pre);__game.render();__fill(f);__submit();let g=0;
-   while(S.phase==='node'&&g++<14){const b=[...document.querySelectorAll('[data-a=pick]')].find(x=>!x.disabled);b.click()}
+   while(S.phase==='node'&&g++<14){const q=[...document.querySelectorAll('[data-a=pick]')].filter(x=>!x.disabled),b=id==='s28'&&S.node==='f4'?q[q.length-1]:q[0];b.click()}
    const h=document.querySelector('.tellhint');return {end:S.end&&S.end.id,tell:h?h.textContent:'',log:!!document.querySelector('[data-a=sheet][data-s=chatlog]')}},{f,pre,id})};
  const all=await p.evaluate(()=>Object.keys(CASE.C)),T=TRUE[id];
  // ชื่อรอบไลน์ที่ตอนจบชี้: วันละรอบ “คืนวันที่ n” หรือตอนนาฬิกาชั่วโมง “รอบ อา. 20:00”
