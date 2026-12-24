@@ -39,4 +39,14 @@ while (s.quest < R.QUEST.length && now - T0 < 90 * 6e4) {
 }
 console.log(log.join('\n')); console.log(s.quest === R.QUEST.length ? 'จบเดโมที่' : 'ตันที่เควส ' + (s.quest + 1), ((now - T0) / 6e4).toFixed(1), 'นาที  ต่อสู้', fights, 'แพ้', lost);
 check(); console.log('เซฟผ่านตัวตรวจโดยไม่เปลี่ยน', same, 'ครั้ง');
+// --after: เล่นต่อหลังจบเป้าหมาย สร้างและอัปทุกอย่างที่มีผลต่อการเล่น ดูว่าของให้ทำหมดเมื่อไร
+if (process.argv.includes('--after')) {
+  const t1 = now, say = t => console.log('  หลังจบ', ((now - t1) / 6e4).toFixed(1), 'นาที', t); let full = false;
+  while (!full && now - t1 < 60 * 6e4) {
+    now += 5000; R.advance(s, m, now); R.sync(s, m); s.raid = null;
+    for (const b of s.b) { if (b.ready) R.collect(s, m, b.id); if (R.BUILD[b.type].make && b.st === 'ok' && !R.worker(s, b)) { const p = free().find(p => !p.work); if (p) R.assign(s, m, p.id, b.id); } if (R.BUILD[b.type].up && b.lv < 2 && R.upgrade(s, b.id).ok) say('อัป' + R.BUILD[b.type].name); }
+    for (const k in R.BUILD) { const d = R.BUILD[k]; if (d.decor != null || d.fixed || R.count(s, k) >= d.max) continue; const q = spot(k); if (q && R.build(s, m, k, q.x, q.y).ok) say('สร้าง' + d.name); }
+    if (['food', 'wood', 'stone'].every(k => s.res[k] >= R.CAP[k])) { full = true; say('คลังเต็มทั้งสามอย่าง ไม่มีอะไรให้ใช้แล้วนอกจากของแต่ง'); }
+  }
+}
 process.exit(s.quest === R.QUEST.length ? 0 : 1);
