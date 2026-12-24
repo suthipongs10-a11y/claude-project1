@@ -101,7 +101,7 @@ if(await hb.count()){const m0=await p.evaluate(()=>__game.S.money);await hb.clic
 // 9 ชื่อ "ตอน" เซฟคีย์ และเซฟเก่าของตอนก่อนยังโหลดได้
 await p.goto(URL);await p.evaluate(()=>localStorage.clear());await p.reload();await p.evaluate(()=>document.querySelector('[data-a=menu],[data-a=pick-season],[data-a=cases]')?.click());
 const txt=await p.evaluate(()=>CASES.s4.season+' · '+CASES.s4.title+' | '+CASES.s4.save);ok(txt==='ตอนที่ 4 · 72 ชั่วโมง | dormcase_s4','ชื่อและคีย์เซฟ: '+txt);
-await boot({hr:30,day:3,calls:DONE},'all');const body=await p.evaluate(()=>document.body.innerText);ok(!/ซีซั่น|ซีซัน/.test(body),'หน้าจอตอนที่ 4 ไม่มีคำว่าซีซั่น');
+await boot({hr:30,day:3,calls:DONE},'all');const body=await p.evaluate(()=>document.querySelector('#main').innerText);ok(!/ซีซั่น|ซีซัน/.test(body),'เนื้อหาตอนที่ 4 ไม่มีคำว่าซีซั่น (มีได้เฉพาะบนแถบหัว)');
 await p.goto(URL);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s3')});await p.reload();await p.click('[data-a=start]');await p.locator('[data-a=ins]').first().click();await mg();
 await p.evaluate(()=>{const o=JSON.parse(localStorage.getItem('dormcase_s3'));['hr','awake','calls','hmax','mapX','mapTry','rested'].forEach(k=>delete o[k]);localStorage.setItem('dormcase_s3',JSON.stringify(o))});await p.reload();
 s=await p.evaluate(()=>({id:CASE.id,day:__game.S.day,ph:__game.S.phase,slot:__game.S.slot,chip:document.querySelector('#chip').textContent}));ok(s.id==='s3'&&s.day===1&&s.slot===1&&s.chip.includes('วันที่ 1'),'เซฟเก่าของตอนที่ 3 (ไม่มีช่องนาฬิกา) โหลดได้ตามเดิม: '+s.chip);

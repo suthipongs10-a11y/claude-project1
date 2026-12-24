@@ -14,9 +14,9 @@ const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__game.S)));
 // ---------- (a) เมนู ----------
 await p.goto(URL);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('dormcase_cur','s1')});await p.reload();
 await p.evaluate(()=>document.querySelector('[data-a=menu]')?.click());
-const mb=p.locator('[data-a=season][data-id=s3]');ok(await mb.count()===1,'menu lacks s3');
-if(await mb.count()){ok(!(await mb.isDisabled()),'s3 locked in menu');const card=await p.evaluate(()=>[...document.querySelectorAll('.card')].find(c=>c.textContent.includes(CASES.s3.title))?.textContent||'');
- ok(/เริ่มได้เลย/.test(card)&&!/แนะนำให้ปิดคดี/.test(card),'s3 card should say it can start now: '+card.slice(0,200));
+const mb=p.locator('.tile[data-id=s3]');ok(await mb.count()===1,'menu lacks s3');
+if(await mb.count()){ok(!(await mb.isDisabled()),'s3 locked in menu');await p.evaluate(()=>document.querySelector('[data-a=season][data-id=s3]').click());await p.waitForFunction(()=>CASE.id==='s3'&&__game.S.phase==='intro');const card=await p.evaluate(()=>document.querySelector('.card.hook').textContent);await p.click('#home');
+ ok(/เริ่มได้โดยไม่ต้องเล่นตอนก่อนหน้า/.test(card)&&!/แนะนำให้ปิดคดี/.test(card),'s3 card should say it can start now: '+card.slice(0,200));
  // ไฟล์ของตอนโหลดเมื่อเลือก (ไม่โหลดทุกตอนตั้งแต่เปิดหน้า) รอให้ขึ้นก่อน
  await mb.click();await p.waitForFunction(()=>window.CASE&&CASE.id==='s3'&&CASE.C,null,{timeout:5000}).catch(()=>{});await p.evaluate(()=>document.querySelector('[data-a=start]')?.click());ok(await p.evaluate(()=>CASE.id)==='s3','menu did not open s3');
  ok(await p.evaluate(()=>CASE.save)==='dormcase_s3','s3 save key');}
