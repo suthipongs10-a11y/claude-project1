@@ -81,6 +81,7 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
    const S={day:5,slot:1,trust,heat,money:5000,cond:50,clues:cl,flags,talk:{},place:{}};
    actScan({...S,flags:{...flags,maiExposed:1,maiTurned:1}});
    Object.keys(K.N).forEach(n=>{let o;try{o=K.N[n](S)}catch(e){return}(o.choices||[]).forEach(c=>{try{const r=typeof c.r==='function'?c.r(S):c.r;add(r[1]&&r[1].clue)}catch(e){}})})}
+  (K.open||[]).forEach(c=>src.add(c));
   return all.filter(c=>!src.has(c))});
  ok(!reach.length,id+' clues with no non-lie route: '+reach.join(','));
  console.log(`ok   (b) จับโกหก ${lies.length} ข้อ: หลักฐานผิดไม่หักล้าง หลักฐานถูกหักล้างและได้หลักฐาน · หลักฐานที่ไม่มีทางอื่น: ${reach.length}`);
@@ -162,7 +163,7 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
  const win=async()=>{await boot(id,true);const ex=await p.evaluate(()=>({day:Math.min(6,(CASE.earlyDay||7)-1),...(CASE.chain?{chain:CASE.chain.acts.map(a=>a.id)}:{})}));await set({...ex,slot:1,trust:70,heat:0,phase:'play',flags:{...GOODF},...JSON.parse(JSON.stringify(GOODS)),clues:await p.evaluate(()=>Object.keys(CASE.C))},'file');
    await p.evaluate(f=>{__fill(f);__submit()},TRUE[id]);await p.locator('[data-a=pick]').first().click();
    // ฉากเผชิญหน้าบางคดีมีหลายจังหวะ (s11): เลือกข้อแรกต่อจนถึงตอนจบ
-   for(let i=0;i<8&&(await S()).phase==='node';i++)await p.locator('[data-a=pick]:not([disabled])').first().click()};
+   for(let i=0;i<16&&(await S()).phase==='node';i++)await p.locator('[data-a=pick]:not([disabled])').first().click()};
  await win();const a1=await p.evaluate(()=>__game.achAll());ok(a1.clean&&a1.early&&a1.cards,id+' achievements not earned '+JSON.stringify(a1));
  await p.waitForTimeout(200);ok((await p.locator('#achtoast').getAttribute('class')).includes('on'),id+' no toast');
  await p.waitForTimeout(3200*Object.keys(a1).length);
