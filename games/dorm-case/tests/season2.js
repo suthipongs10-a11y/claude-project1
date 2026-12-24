@@ -6,7 +6,7 @@ const R=path.join(__dirname,'..'),SHOTS=process.env.SHOTS||'',URL0='file://'+R+'
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FAIL',m)}};
 const SC=['u_dorm','u_room','u_laundry','u_exam','u_lib','u_club','u_tutor','u_guard','u_store','u_office','u_canteen','u_corr'];
 const BAN0=['ป้าเจ้าของหอ','ป้าศรี','จันทร์แรม','ค่าเช่า'];
-const H4='ซีซั่น 4 · น้ำลดที่บ้านเก่า',H3='ซีซั่น 3 · สายที่ไม่มีคนโทร',H2='ซีซั่น 2 · คดีลานจันทน์',H1='ซีซั่น 1 · คดีหอจันทร์แรม';
+const H5='ซีซั่น 5 · คืนเดียวที่จันทร์แรม',H4='ซีซั่น 4 · น้ำลดที่บ้านเก่า',H3='ซีซั่น 3 · สายที่ไม่มีคนโทร',H2='ซีซั่น 2 · คดีลานจันทน์',H1='ซีซั่น 1 · คดีหอจันทร์แรม';
 if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});
 (async()=>{const b=await chromium.launch(),errs=[];
 const mk=async(w=360,h=740)=>{const c=await b.newContext({viewport:{width:w,height:h}}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.ctx=c;return p};
@@ -70,7 +70,7 @@ for(const w of [320,360,420]){const p=await mk(w);await boot(p);
     ok(+m.sel===n&&m.b==='resume'&&m.t.includes('เล่นค้างไว้')&&m.now.join()===cur&&m.ep===cur,w+' หน้าแรกเปิดแท็บของตอนที่ค้าง ปุ่มแรกคือเล่นต่อ '+JSON.stringify(m));
     await inside(p,w+' หน้าแรก');if(cur==='s11')await shot(p,'menu_'+w);
     await p.click('#main [data-a=book]');
-    const bk=await p.evaluate(()=>[...document.querySelectorAll('h3.sea')].map(x=>x.textContent));ok(bk.join('|')===H4+'|'+H3+'|'+H2+'|'+H1,w+' สมุดตอนจบจัดกลุ่ม '+bk);
+    const bk=await p.evaluate(()=>[...document.querySelectorAll('h3.sea')].map(x=>x.textContent));ok(bk.join('|')===H5+'|'+H4+'|'+H3+'|'+H2+'|'+H1,w+' สมุดตอนจบจัดกลุ่ม '+bk);
     await inside(p,w+' สมุด');await p.click('#home');ok(await p.locator('.hero').count()===1,w+' ปุ่มทุกตอนออกจากสมุดได้')}
   await p.ctx.close()}
 // ---------- 4. ท้ายตอน 10 และท้ายซีซั่น 2 ----------
@@ -93,13 +93,14 @@ for(const w of [320,360,420]){const p=await mk(w);
   ok((cl?t.t.includes(cl)&&!t.t.includes('กำลังเขียนอยู่'):t.t.includes('ตอนต่อไปกำลังเขียนอยู่'))&&!t.nx,w+' ท้ายตอนล่าสุด '+t.t.slice(-400));
   await fits(p,'#main button',w+' ท้าย s11');await shot(p,'end_'+last+'_'+w);await p.ctx.close()}
 // ---------- 5. ทุกหน้าจอของเอนจินในทุกตอนของซีซั่น 2 ไม่มีคำของหอซีซั่น 1 ----------
-for(const EP of S2){const BAN=/^s(1[7-9]|2\d)$/.test(EP)?[...BAN0,'หอพัก','ผู้ดูแลหอ','พี่จุ๋ม','เด็กหอ','ในหอ','ผู้เช่า','หอของ']:BAN0;const p=await mk();const INIT=()=>{window.__noWelcome=1;window.__txt=[];const F=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(x,...a){if(this.canvas.width>=1000)window.__txt.push(x);return F.call(this,x,...a)}};
+const HOME=/^s2[589]$/;// ตอนที่เกิดที่ซอยจันทร์แรมเอง พูดถึงหอกับป้าศรีได้ ไม่ต้องตรวจ
+for(const EP of S2.filter(e=>!HOME.test(e))){const BAN=/^s(1[7-9]|2\d)$/.test(EP)?[...BAN0,'หอพัก','ผู้ดูแลหอ','พี่จุ๋ม','เด็กหอ','ในหอ','ผู้เช่า','หอของ']:BAN0;const p=await mk();const INIT=()=>{window.__noWelcome=1;window.__txt=[];const F=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(x,...a){if(this.canvas.width>=1000)window.__txt.push(x);return F.call(this,x,...a)}};
  await p.addInitScript(INIT);await boot(p,EP);let seen=0;
  // ข้อความที่คดีเขียนเอง (เช่นใบเช่าล็อกเกอร์ในหลักฐาน) ตัดออกก่อนตรวจ เพราะตรวจเฉพาะคำของเอนจิน
  const own=await p.evaluate(BAN=>{const o=new Set();(function w(x){if(typeof x==='string'){if(BAN.some(k=>x.includes(k)))o.add(x.replace(/<[^>]+>/g,''))}else if(x&&typeof x==='object')Object.values(x).forEach(w)})(CASE);return [...o].sort((a,b)=>b.length-a.length)},BAN);
  const scan=async tag=>{seen++;let t=await p.evaluate(()=>document.body.innerText+'\n'+document.title+'\n'+[...document.querySelectorAll('[aria-label],[alt]')].map(e=>e.getAttribute('aria-label')||e.alt).join(' ')+'\n'+window.__txt.join('\n'));
    for(const x of own)t=t.split(x).join(' ');
-   if(EP==='s24')t=t.split('ซอยจันทร์แรม').join(' ');// ที่อยู่หลังรูปในตอนจบ ตั้งใจให้มี (SEASON4.md) แต่จอตัดบรรทัดจนไม่ตรงกับข้อความเต็มในคดี
+   if(EP==='s24')t=t.split('จันทร์แรม').join(' ');// การ์ดตอนต่อไปคือ s25 ซึ่งเกิดที่ซอยจันทร์แรม และ// ที่อยู่หลังรูปในตอนจบ ตั้งใจให้มี (SEASON4.md) แต่จอตัดบรรทัดจนไม่ตรงกับข้อความเต็มในคดี
    const hit=BAN.filter(w=>t.includes(w));ok(!hit.length,EP+' '+tag+' มีคำ '+hit+' · '+(hit.length?t.slice(Math.max(0,t.indexOf(hit[0])-40),t.indexOf(hit[0])+40):''))};
  const force=async(o,tag,tab)=>{await p.evaluate(([o,tab])=>{document.querySelector('#sheet [data-a=close]')?.click();Object.assign(__game.S,o);__game.render();if(tab)document.querySelector('[data-tab='+tab+']')?.click()},[o,tab]);await scan(tag)};
  await scan('intro');await p.click('[data-a=start]');await scan('tutorial 0');
@@ -120,7 +121,7 @@ for(const EP of S2){const BAN=/^s(1[7-9]|2\d)$/.test(EP)?[...BAN0,'หอพั�
  ok(ev.own&&(ev.ck||ev.ids.length>0)&&ev.ids.every(x=>ev.mine.includes(x)),EP+' ownEvents: มีแต่เหตุของคดี '+ev.ids.filter(x=>!ev.mine.includes(x)));
  ok(ev.shared.length>0,'events.js ยังโหลดตามปกติ');
  await p.evaluate(()=>{CASE.words={...CASE.words,soon:'คำทดสอบจากคดี'};const S=__game.S;__game.hub=false;S.phase='end';S.end={id:'best'};__game.render()});
- ok((await p.locator('#main').innerText()).includes('คำทดสอบจากคดี')===(EP===S2[S2.length-1]&&!await p.evaluate(()=>!!CASE.closing)),EP+' K.words ทับคำตั้งต้น (ข้อความตอนต่อไปขึ้นเฉพาะตอนล่าสุด)');
+ ok((await p.locator('#main').innerText()).includes('คำทดสอบจากคดี')===(EP==='s25'&&!await p.evaluate(()=>!!CASE.closing)),EP+' K.words ทับคำตั้งต้น (ข้อความตอนต่อไปขึ้นเฉพาะตอนล่าสุด)');
  await p.ctx.close()}
 }
 ok(!errs.length,'page errors '+errs.slice(0,5).join(' | '));
