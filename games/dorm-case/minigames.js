@@ -8,16 +8,17 @@ const rng=seed=>{let s=seed>>>0;return()=>{let t=(s=(s+0x6D2B79F5)>>>0);t=Math.i
 const TS=()=>+window.__mgT||1,now=()=>performance.now();
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const NAMES={lock:'สะเดาะกุญแจ',tear:'ต่อกระดาษฉีก',cctv:'ไล่ภาพกล้องวงจรปิด',safe:'ถอดรหัสตู้เซฟ',talk:'ซักปากคำจับจังหวะ',feed:'จับข้อความที่ไหลผ่าน',sync:'เทียบเสียง',run:'วิ่งฝ่าฝน',line:'แผงรับสาย',splice:'หารอยต่อ',flow:'อายัดให้ทัน'};
+const NAMES={lock:'สะเดาะกุญแจ',tear:'ต่อกระดาษฉีก',cctv:'ไล่ภาพกล้องวงจรปิด',safe:'ถอดรหัสตู้เซฟ',talk:'ซักปากคำจับจังหวะ',feed:'จับข้อความที่ไหลผ่าน',sync:'เทียบเสียง',run:'วิ่งฝ่าฝน',line:'แผงรับสาย',splice:'หารอยต่อ',flow:'อายัดให้ทัน',knock:'เคาะตอบ'};
 const INSTR={lock:'แตะ “ดันเดือย” ตอนเข็มอยู่ในช่องสีเขียว ให้ครบทุกเดือยก่อนคนเดินมาถึง',
  tear:'แตะชิ้นกระดาษสองชิ้นเพื่อสลับที่ จนตัวหนังสือต่อกันอ่านได้ทั้งแผ่น',
  cctv:'เลื่อนดูทีละภาพ แตะบอกภาพที่มีคน และภาพที่เวลากระโดดข้ามจากภาพก่อนหน้า',
  safe:'อ่านหลักฐานที่น่าเกี่ยว แล้วกดรหัสให้ถูกก่อนจำนวนครั้งจะหมด',
  feed:'แตะบรรทัดที่ใช่ก่อนเลื่อนพ้นจอ',sync:'เลือกแถบที่จังหวะตรงกับแถบบนทุกจังหวะ',run:'แตะซ้ายหรือขวาเพื่อเปลี่ยนเลน หลบของขวาง ไปให้ถึงก่อนหมดเวลา',
  line:'ถามให้ได้ข้อมูลครบทุกช่องก่อนเงินเดินถึงปลายทาง คำถามที่ไม่ช่วยอายัดจะเสียเวลา',splice:'แตะบนแถบเสียงเพื่อวางเส้น แล้วตัดตรงจุดที่เสียงพื้นหลังเปลี่ยนทันที',flow:'แตะบัญชีที่อยู่ปลายเส้นประ เพื่อวางตัวอายัดดักหน้าเงิน',
+ knock:'จำจังหวะสั้นยาวที่เคาะมา แล้วเคาะตอบให้เหมือน หยุดมือเมื่อมีเงาคนเดินผ่าน',
  talk:'ดูท่าทางแล้วเลือกกดดัน ผ่อน หรือรอ กดดันผิดจังหวะ เขาจะปิดปาก'};
-const WIN={line:'ข้อมูลครบก่อนเงินออกจากมือ คำขออายัดถูกส่งไปแล้ว',splice:'แถบเสียงแยกออกจากกันเป็นท่อน',flow:'เงินส่วนใหญ่หยุดอยู่กลางทาง',feed:'เก็บได้ครบก่อนแชตดันหายไป',sync:'สองเสียงซ้อนกันพอดีทุกจังหวะ',run:'ไปถึงทันพอดี',lock:'เดือยตัวสุดท้ายเข้าที่ กลอนคลายออกโดยไม่มีเสียง',tear:'เศษกระดาษต่อกันเป็นแผ่นเดียว อ่านออกทุกบรรทัด',cctv:'คุณหยุดภาพไว้ตรงจุดที่ต้องการ แล้วจดเวลาไว้ทั้งสองจุด',safe:'ไฟเขียวขึ้น เสียงกลอนข้างในดังกริ๊ก',talk:'คุณรอจังหวะได้พอดี เขาเริ่มเล่าเอง'};
-const FAIL={line:'เงินถูกส่งต่อไปแล้วก่อนข้อมูลครบ',splice:'ตัดผิดจุดจนต้องเริ่มฟังใหม่',flow:'เงินออกไปแล้วมากกว่าที่หยุดได้',feed:'แชตไหลเร็วเกินไป ข้อความหลุดไปหลายบรรทัด',sync:'เสียงหายไปก่อนเทียบเสร็จ',run:'หอบจนต้องหยุด เสียเวลาไปพอสมควร',lock:'เสียงฝีเท้ามาถึงหัวมุม คุณต้องดึงเหล็กออกแล้วเดินออกมาเฉยๆ',tear:'ลมจากพัดลมพัดเศษกระดาษกระจาย คุณเก็บคืนได้ แต่หมดเวลาช่วงนี้',cctv:'คุณกดผิดจนจอค้าง เครื่องบันทึกรีสตาร์ตตัวเอง ต้องกลับมาดูใหม่',safe:'เครื่องร้องปี๊ดยาวแล้วล็อกตัวเองชั่วคราว',talk:'เขากอดอก “ไม่พูดอะไรแล้ว” แล้วลุกออกไป'};
+const WIN={knock:'จังหวะตรงกันทุกครั้ง ข้างล่างเคาะกลับมา',line:'ข้อมูลครบก่อนเงินออกจากมือ คำขออายัดถูกส่งไปแล้ว',splice:'แถบเสียงแยกออกจากกันเป็นท่อน',flow:'เงินส่วนใหญ่หยุดอยู่กลางทาง',feed:'เก็บได้ครบก่อนแชตดันหายไป',sync:'สองเสียงซ้อนกันพอดีทุกจังหวะ',run:'ไปถึงทันพอดี',lock:'เดือยตัวสุดท้ายเข้าที่ กลอนคลายออกโดยไม่มีเสียง',tear:'เศษกระดาษต่อกันเป็นแผ่นเดียว อ่านออกทุกบรรทัด',cctv:'คุณหยุดภาพไว้ตรงจุดที่ต้องการ แล้วจดเวลาไว้ทั้งสองจุด',safe:'ไฟเขียวขึ้น เสียงกลอนข้างในดังกริ๊ก',talk:'คุณรอจังหวะได้พอดี เขาเริ่มเล่าเอง'};
+const FAIL={knock:'ท่อเงียบไป ไม่มีใครเคาะตอบ',line:'เงินถูกส่งต่อไปแล้วก่อนข้อมูลครบ',splice:'ตัดผิดจุดจนต้องเริ่มฟังใหม่',flow:'เงินออกไปแล้วมากกว่าที่หยุดได้',feed:'แชตไหลเร็วเกินไป ข้อความหลุดไปหลายบรรทัด',sync:'เสียงหายไปก่อนเทียบเสร็จ',run:'หอบจนต้องหยุด เสียเวลาไปพอสมควร',lock:'เสียงฝีเท้ามาถึงหัวมุม คุณต้องดึงเหล็กออกแล้วเดินออกมาเฉยๆ',tear:'ลมจากพัดลมพัดเศษกระดาษกระจาย คุณเก็บคืนได้ แต่หมดเวลาช่วงนี้',cctv:'คุณกดผิดจนจอค้าง เครื่องบันทึกรีสตาร์ตตัวเอง ต้องกลับมาดูใหม่',safe:'เครื่องร้องปี๊ดยาวแล้วล็อกตัวเองชั่วคราว',talk:'เขากอดอก “ไม่พูดอะไรแล้ว” แล้วลุกออกไป'};
 // ---------- เปลือกร่วม ----------
 function shell(el,sp,body,extra){
   el.innerHTML=`<div class="mg mg-${sp.type}"><div class="mghead"><span>มินิเกม · ${esc((sp.cfg&&sp.cfg.kind)||NAMES[sp.type])}</span><b>${esc(sp.title)}</b></div>
@@ -409,6 +410,43 @@ function flow(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},W=320,H=250
   c.state=()=>({type:'flow',holds,caught,gone,need,packs,tick,calm:CALM,best:best(),over:c.over,xy:k=>{const[q,y]=k.split('.').map(Number);return[X(q)/W,Y(y)/H]}});
   c.solve=stay=>{let z=0;while(!c.over&&z++<60){const covered=P.filter(a=>a.st==='held'||(a.st!=='out'&&a.p.some((y,q)=>q>a.at&&q<cols&&held[key(q,y)]))).length;if(holds>0&&covered<packs){const b=best();if(b)put(...b.split('.').map(Number))}hop()}if(!stay)c.ok()};c.fail=stay=>{gone=packs;if(!c.over)c.end('fail');if(!stay)c.ok()};return c}
 
-const TYPES={lock,tear,cctv,safe,talk,cipher,feed,sync,run,line,splice,flow};
+// ---------- m) เคาะตอบ: ฟังจังหวะสั้นยาวในท่อ แล้วเคาะให้เหมือน หยุดเมื่อมีเงาคนเดินผ่าน ----------
+// cfg = {rounds, time, miss จำนวนครั้งที่ผิดได้} · ไม่จับเวลา: จังหวะค้างให้อ่าน ไม่มีเงาคน
+function knock(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},R=cf.rounds||3,total=((cf.time||70)-5*L)*1000,miss0=cf.miss||3,W=320,H=170;
+  const mk=n=>{let p;do{p=[...Array(n)].map(()=>r()<.5?0:1)}while(p.every(x=>x===p[0]));return p},P=[...Array(R)].map((_,i)=>mk(3+i+(L>1?1:0)));
+  // เงาคนเดินผ่าน: เตือนก่อนหนึ่งวินาที แล้วอยู่สองวินาที
+  let n=0,got=[],left=total,miss=miss0,msg='ฟังก่อน แล้วค่อยเคาะ',mode='play',ph=0,hit=0,hitL=0,gt=5200+r()*2600,g0=0,said=-1,lock=0;const c=base(el,sp,env);
+  shell(el,sp,`${calmBtn()}<div class="mgt"></div><canvas class="mgcv" aria-label="ท่อน้ำและเงาคนเดิน"></canvas><p class="mgh mgkn" aria-live="polite"></p><div class="mgrun"><button class="act primary" data-m="s">เคาะสั้น</button><button class="act primary" data-m="l">เคาะยาว</button></div><button class="act" data-m="again">ฟังอีกรอบ</button><p class="mgmsg" aria-live="polite"></p>`);
+  const cv=el.querySelector('.mgcv'),g=hidpi(cv,W,H),$=q=>el.querySelector(q),STEP=[430,860],GAP=230,dur=()=>P[n].reduce((a,x)=>a+STEP[x]+GAP,0);
+  const guard=()=>CALM?0:gt<=0?2:gt<1000?1:0,mark=a=>a.map(x=>x?'━':'●').join(' ');
+  // ช่วงที่กำลังดังอยู่ของจังหวะตัวอย่าง: คืนลำดับ หรือ -1 ตอนเว้น
+  const at=()=>{let t=ph;for(let i=0;i<P[n].length;i++){if(t<STEP[P[n][i]])return i;t-=STEP[P[n][i]];if(t<GAP)return -1;t-=GAP}return -2};
+  function draw(){const G=g.createLinearGradient(0,0,0,H);G.addColorStop(0,'#131a22');G.addColorStop(1,'#070b10');g.fillStyle=G;g.fillRect(0,0,W,H);
+    for(let y=0;y<4;y++)for(let x=-1;x<9;x++){g.fillStyle=(x+y)%3?'#18222b':'#1b2731';g.fillRect(x*40+(y%2)*20+1,y*26+1,38,24)}
+    const i=mode==='play'?at():-1,on=i>=0?1:0,k=Math.max(hit/260,on),sh=k>.05?Math.sin(performance.now()/14)*1.6*k:0;
+    // ท่อแนวนอนกับข้อต่อ
+    const pg=g.createLinearGradient(0,112+sh,0,146+sh);pg.addColorStop(0,'#5a6a70');pg.addColorStop(.25,'#a9bcc0');pg.addColorStop(.6,'#5c6d73');pg.addColorStop(1,'#26323a');g.fillStyle=pg;g.fillRect(0,112+sh,W,34);
+    for(const x of[46,160,274]){g.fillStyle='#3a474d';g.fillRect(x-9,107+sh,18,44);g.fillStyle='#8ea2a7';g.fillRect(x-9,111+sh,18,4)}
+    // คลื่นที่วิ่งไปตามท่อ
+    if(k>.05){const lg=on?P[n][i]:hitL,cx=on?40:160,col=on?'255,190,110':'140,230,200';for(let q=0;q<(lg?4:2);q++){const t=(performance.now()/420+q/4)%1;g.strokeStyle=`rgba(${col},${(1-t)*.7*k})`;g.lineWidth=2.5;g.beginPath();g.ellipse(cx,129+sh,16+t*(lg?150:70),10+t*24,0,0,7);g.stroke()}
+      const gl=g.createRadialGradient(cx,129,2,cx,129,60);gl.addColorStop(0,`rgba(${col},${.55*k})`);gl.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gl;g.fillRect(cx-60,69,120,120)}
+    // ช่องแสงใต้ประตูกับเงาคน
+    const gd=guard();g.fillStyle=gd===2?'#c9a25a':'#e8c47a';g.fillRect(0,96,W,4);if(gd){const u=gd===2?.18+.64*Math.min(1,-gt/2000):.02+.14*(1-gt/1000),x=u*W;g.fillStyle='rgba(4,6,9,.94)';g.fillRect(x-34,94,24,8);g.fillRect(x+6,94,24,8);g.beginPath();g.ellipse(x,44,17,20,0,0,7);g.fill();g.fillRect(x-30,60,60,38);
+      g.fillStyle=gd===2?'#ff6a5a':'#ffd06a';g.font=font(13,'bold');g.textAlign='center';g.fillText(gd===2?'มีคนเดินผ่าน อย่าเคาะ':'เสียงฝีเท้าใกล้เข้ามา',x<W/2?W-86:86,20);g.textAlign='left'}}
+  function ui(){const s=Math.max(0,Math.ceil(left/1000/TS()));$('.mgt').innerHTML=timerBar(left,total,'รอบ '+Math.min(n+1,R)+'/'+R+' · พลาดได้อีก '+miss+(CALM?'':' · เหลือ '+s+' วินาที'));
+    const q=P[Math.min(n,R-1)];$('.mgkn').textContent=mode==='play'&&!CALM?'กำลังฟัง · '+q.length+' ครั้ง':(CALM?'ที่ได้ยิน '+mark(q)+' · ':'')+'ที่คุณเคาะ '+(got.length?mark(got)+' ':'')+'○ '.repeat(q.length-got.length).trim();$('.mgmsg').textContent=msg;
+    el.querySelectorAll('[data-m=s],[data-m=l]').forEach(b=>b.disabled=mode==='play'&&!CALM);const a=$('[data-m=again]');if(a)a.disabled=mode==='play'&&!CALM}
+  const replay=()=>{mode='play';ph=-500;got=[];said=-1};
+  function slip(t){miss--;msg=t;env.sfx('bad');if(miss<0){miss=0;ui();return c.end('fail')}replay();ui()}
+  c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);gt=5200;return ui()}if(m==='again'){if(!CALM)left-=1500;msg='ฟังอีกรอบ';replay();return ui()}if((m!=='s'&&m!=='l')||(mode==='play'&&!CALM))return;
+    mode='you';if(guard()===2){gt=-2001;return slip('เงาหยุดอยู่หน้าประตู เขาได้ยิน เริ่มใหม่')}
+    const v=m==='l'?1:0;hit=v?520:260;hitL=v;env.sfx('knock');got.push(v);if(P[n][got.length-1]!==v)return slip('จังหวะที่ '+got.length+' ไม่ตรง ฟังใหม่อีกครั้ง');
+    if(got.length===P[n].length){n++;if(n>=R){n=R-1;ui();return c.end('win')}msg='ข้างล่างเคาะรับหนึ่งครั้ง แล้วเริ่มจังหวะใหม่';env.sfx('clue');replay()}ui()};
+  let k=0;c.loop(dt=>{hit=Math.max(0,hit-dt);if(!CALM){left-=dt;gt-=dt;if(gt<-2000)gt=5600+r()*3600-600*L;if(left<=0){left=0;ui();return c.end('fail')}}
+    if(mode==='play'){ph+=dt;if(ph>=0){const i=at();if(i>=0&&i!==said){said=i;env.sfx('knock')}if(i===-2){mode='you';msg=CALM?'':'ตาคุณ';ui()}}}draw();if(++k%6===0)ui()});replay();ui();draw();
+  c.state=()=>({type:'knock',n,R,seq:P[Math.min(n,R-1)].slice(),got:got.slice(),mode,guard:guard(),miss,left,calm:CALM,over:c.over});
+  c.solve=stay=>{gt=9e5;let z=0;while(!c.over&&z++<40){mode='you';c.act(P[n][got.length]?'l':'s')}if(!stay)c.ok()};c.fail=stay=>{left=0;c.end('fail');if(!stay)c.ok()};return c}
+
+const TYPES={lock,tear,cctv,safe,talk,cipher,feed,sync,run,line,splice,flow,knock};
 window.MG={NAMES,INSTR,TYPES,mount(el,sp,env){return TYPES[sp.type](el,sp,env)}};
 })();
