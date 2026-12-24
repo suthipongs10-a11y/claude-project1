@@ -1,0 +1,52 @@
+/* ของต้องไม่หาย: ทุกกรณีที่เคยพบว่าหมู่บ้านหรือความคืบหน้าหายได้   node tests/keep.js [โฟลเดอร์ภาพ] [ที่อยู่] [ส่วน abc]
+   a ย้ายและสลับหมู่บ้าน  b หลายแท็บ  c รหัสและกุญแจ   รันแยกพร้อมกันได้ */
+const { chromium } = require('playwright'), out = process.argv[2] || '/tmp', URL0 = process.argv[3] || 'http://localhost:8787/', part = process.argv[4] || 'abc', ids = [], bad = []; let wipe = async () => {};
+const ok = (c, t) => { console.log(c ? 'ผ่าน ' : 'พลาด', t); if (!c) bad.push(t); };
+(async () => {
+  const br = await chromium.launch();
+  const ctx = async (w = 1000, h = 700) => { const c = await br.newContext({ viewport: { width: w, height: h } }); c.on('response', async r => { if (/\/api\/(new|moved)$/.test(r.url())) try { const q = await r.json(), key = q.key || JSON.parse(r.request().postData()).key; if (q.code && key) ids.push({ code: q.code, key }); } catch (e) {} }); return c; };
+  const page = async (c, tag) => { const p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => bad.push(tag + ' ' + e.stack)); p.shot = n => p.screenshot({ path: `${out}/kp-${tag}-${n}.png` }); return p; };
+  const open = (p, q = '') => p.goto(URL0 + q, { waitUntil: 'domcontentloaded' }), go = p => p.click('#go', { timeout: 25000 }), wait = (p, f, a) => p.waitForFunction(f, a, { timeout: 14000 });
+  const coin = p => p.evaluate(() => G.state().res.coin), set = (p, n) => p.evaluate(n => { const s = G.state(); s.quest = Math.max(1, s.quest); s.res.coin = n; G.save(); }, n), sync = p => p.evaluate(() => G.friends.sync()), box = p => p.evaluate(() => JSON.parse(localStorage.getItem('river-tribe-v2'))), prev = p => p.evaluate(() => G.store.prev().map(e => e.s.res.coin));
+  const api = (p, path, b, id) => p.evaluate(async ([path, b, id]) => { const r = await fetch('/api/' + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(id ? { 'x-code': id.code, 'x-key': id.key } : {}) }, body: JSON.stringify(b) }); return { status: r.status, ...await r.json() }; }, [path, b, id]);
+  const join = async (p, name) => { await p.evaluate(() => { G.friends.click({ fr: 'open' }); }); await p.fill('#nm', name); await p.click('#m-ok'); await wait(p, () => { const q = JSON.parse(localStorage.getItem('river-tribe-v2')); return q && q.id && q.up; }); return (await box(p)).id; };
+  const code = async p => { await p.evaluate(() => { G.friends.moveOut(); }); await p.waitForSelector('.mv'); const c = (await p.textContent('.mv')).replace(/\s/g, ''); return c; };
+  const enter = async (p, c) => { await p.evaluate(() => { G.friends.moveIn(); }); await p.fill('#nm', c); await p.click('#m-ok'); await p.click('#m-yes'); };
+  const cut = (p, on) => p.evaluate(on => { window.__f = window.__f || window.fetch; window.fetch = on ? () => Promise.reject(new TypeError('offline')) : window.__f; }, on);
+  wipe = async () => { const p = await (await br.newContext()).newPage(); await p.goto(URL0, { waitUntil: 'domcontentloaded' }); for (const i of ids) await api(p, 'forget', {}, i); };
+
+  if (part.includes('a')) {
+  const cA = await ctx(), cB = await ctx(390, 844), A = await page(cA, 'a'), B = await page(cB, 'b'); await open(A); await go(A); await set(A, 77); const X = await join(A, 'เอก');
+  await open(B); await go(B); await set(B, 5);
+  // 1 สลับหมู่บ้านหลังอีกเครื่องรับช่วงไปแล้ว
+  await enter(B, await code(A)); await wait(B, () => G.state().res.coin === 77); ok((await prev(B)).join() === '5', 'ย้ายเข้ามา หมู่บ้านเดิมของเครื่องถูกเก็บไว้');
+  await B.waitForTimeout(400); const c2 = await code(B), C = await page(await ctx(), 'c'); await open(C); await go(C); await enter(C, c2); await wait(C, () => G.state().res.coin === 77); await sync(C); await B.click('#m-x'); await B.click('#dock [data-p=friends]'); await B.click('[data-fr=back]'); await B.waitForSelector('#away');
+  ok((await prev(B)).join() === '5' && (await box(B)).s.res.coin === 77, 'กดสลับหลังเครื่องอื่นรับช่วงไปแล้ว ไม่มีหมู่บ้านไหนหาย'); await B.click('#away button'); await go(B); await B.waitForTimeout(700); await B.click('#dock [data-p=friends]'); await B.click('[data-fr=back]'); await wait(B, () => G.state().res.coin === 5); ok((await prev(B)).join() === '77', 'สลับได้จริงเมื่อเครื่องนี้ถือหมู่บ้านอยู่');
+  // 2 ใส่รหัสที่สอง หมู่บ้านแรกที่เก็บไว้ต้องอยู่
+  const D = await page(await ctx(), 'd'); await open(D); await go(D); await set(D, 33); const Y = await join(D, 'โท'); await enter(B, await code(D)); await wait(B, () => G.state().res.coin === 33); ok((await prev(B)).sort().join() === '5,77', 'ใส่รหัสครั้งที่สอง เก็บครบทุกหลัง'); await B.click('#dock [data-p=friends]'); await B.evaluate(() => { document.querySelector('#panel .sc').scrollTop = 9999; }); await B.waitForTimeout(300); await B.shot('1-others'); await B.close();
+  // 3 เล่นออฟไลน์นาน อีกเครื่องเปิดไปด้วย แล้วโหลดหน้าใหม่: ต้องถาม และเก็บอีกอันไว้
+  await A.click('#away button').catch(() => {}); if (await A.$('#go')) await go(A); else { await open(A); await go(A); } await A.waitForTimeout(800); await sync(A); await cut(A, true); await A.evaluate(() => { const r = Date.now.bind(Date); Date.now = () => r() + 36e5; }); await A.waitForTimeout(300); await set(A, 900); await A.waitForTimeout(200);
+  await open(C); await go(C); await C.waitForTimeout(700); await set(C, 78); await sync(C); await A.reload({ waitUntil: 'domcontentloaded' }); await go(A); await A.waitForSelector('[data-k="1"]'); await A.waitForTimeout(300); await A.shot('2-ask'); await A.click('[data-k="1"]'); await A.waitForTimeout(500); ok(await coin(A) === 900 && (await prev(A)).join() === '78', 'เล่นออฟไลน์หนึ่งชั่วโมงแล้วโหลดหน้าใหม่ เกมถามก่อน และเก็บอีกอันไว้'); await sync(A);
+  }
+  if (part.includes('b')) {
+  const cA = await ctx(), A = await page(cA, 'a'), F = await page(await ctx(), 'f'); await open(F); await go(F); const Y = await join(F, 'จัตวา'); await open(A); await go(A); await set(A, 900); await join(A, 'เอก');
+  // 4 แท็บที่เปิดค้าง กดช่วยเพื่อนแล้วต้องไม่ดึงของเก่ามาทับ
+  const A2 = await page(cA, 'a2'); await open(A2, '?v=' + Y.code); await A2.waitForSelector('#v-home', { timeout: 25000 }); await set(A, 950); await A2.evaluate(() => { const b = G.friends; return b.tap({ b: { ...G.village.hit, id: 3, type: 'dock', x: 6, y: 14 } }, 1, 1); }); await A.waitForSelector('#away'); await A2.click('#v-home'); await A2.waitForTimeout(500); const f = await A2.evaluate(() => G.state().res); ok(f.coin === 950, 'แท็บที่เปิดค้างไว้อ่านของล่าสุดก่อนเล่น (เหรียญ ' + f.coin + ')'); 
+  // 5 แท็บแรกยังไม่มีชื่อ แท็บที่สองตั้งชื่อ
+  const cE = await ctx(), E = await page(cE, 'e'), E2 = await page(cE, 'e2'); await open(E); await go(E); await set(E, 10); await open(E2, '?v=' + Y.code); await E2.waitForSelector('#v-lamp', { timeout: 25000 }); await E2.click('#v-lamp'); await E.waitForSelector('#away'); await E2.fill('#nm', 'ตรี'); await E2.click('#m-ok'); await E2.click('[data-m="0"]'); await E2.waitForTimeout(500); await E2.click('#v-home'); await set(E2, 800); await E.waitForTimeout(4500); ok((await box(E2)).s.res.coin === 800, 'แท็บที่ยังไม่มีชื่อหยุดเมื่ออีกแท็บเริ่มเล่น');
+  await E2.evaluate(() => localStorage.setItem('river-tribe-v1', JSON.stringify({ ...G.state(), res: { ...G.state().res, coin: 1 }, t: Date.now() + 9e6 }))); await open(E2); await go(E2); await E2.waitForTimeout(500); ok(await coin(E2) === 800, 'แท็บจากเกมรุ่นเก่าเขียนทับไม่ได้');
+  }
+  if (part.includes('c')) {
+  const D = await page(await ctx(), 'd'); await open(D); await go(D); await set(D, 33); await join(D, 'โท');
+  // 6 หน้าต่างใส่รหัส: ปิดระหว่างรอ และ Esc
+  const N = await page(await ctx(), 'n'); await open(N); await N.waitForSelector('#go2', { timeout: 25000 }); await N.evaluate(() => { const f = window.fetch; window.fetch = async (...a) => { await new Promise(r => setTimeout(r, 900)); return f(...a); }; }); await N.click('#go2'); await N.fill('#nm', 'zzzz2222'); await N.click('#m-ok'); await N.click('#m-x'); await N.waitForTimeout(1600); ok(await N.isVisible('#go') && !await N.$('#nm'), 'ปิดหน้าต่างรหัสระหว่างรอ กลับหน้าแรกและไม่เด้งซ้ำ');
+  await N.click('#go2'); await N.fill('#nm', 'zzzz2222'); await N.click('#m-ok'); await wait(N, () => document.querySelector('#nm-e').textContent); await N.click('.dlg h2'); await N.keyboard.press('Escape'); await N.waitForTimeout(200); ok(await N.isVisible('#go'), 'กด Esc แล้วกลับหน้าแรก');
+  // 7 คำตอบหายกลางทาง ใช้รหัสเดิมซ้ำได้จากเครื่องเดิม
+  const c3 = await code(D); await N.evaluate(() => { const f = window.fetch; window.__n = 0; window.fetch = async (u, o) => { const r = await f(u, o); if (/moved$/.test(u) && !JSON.parse(o.body).look && !window.__n++) throw new TypeError('lost'); return r; }; }); await N.click('#go2'); await N.fill('#nm', c3); await N.click('#m-ok'); await N.click('#m-yes'); await wait(N, () => /ติดต่อ/.test((document.querySelector('#nm-e') || {}).textContent)); ok((await N.inputValue('#nm')).replace(' ', '') === c3, 'ส่งไม่สำเร็จ รหัสยังอยู่ในช่อง'); await N.click('#m-ok'); await N.click('#m-yes'); await wait(N, () => G.state().res.coin === 33); ok(true, 'คำตอบหายกลางทาง ใช้รหัสเดิมต่อได้'); const k1 = 'a'.repeat(48); ok((await api(N, 'moved', { move: c3, key: k1, f: 9 })).status === 404, 'เครื่องอื่นใช้รหัสนั้นซ้ำไม่ได้');
+  // 8 กุญแจ: เครื่องที่ใช้อยู่ไม่หลุดแม้ออกรหัสหลายครั้ง  ออกจากทุกเครื่องแล้วรหัสเก่าดูชื่อไม่ได้
+  const me = (await box(N)).id, hexk = i => (i + '').padStart(48, '0'); let good = true; for (let i = 0; i < 6; i++) { const r = await api(N, 'move', {}, me); good = good && r.ok && (await api(N, 'moved', { move: r.move, key: hexk(i), f: 9 })).ok; } ok(good && (await api(N, 'who', {}, me)).status === 404 && (await api(N, 'move', {}, me)).ok, 'ออกรหัสหกครั้ง เครื่องนี้ยังไม่หลุด'); ok((await api(N, 'move', {}, { code: me.code, key: hexk(0) })).status === 401, 'เครื่องที่ไม่ได้ใช้นานสุดหลุดก่อน');
+  const r1 = await api(N, 'move', {}, me); await api(N, 'alone', {}, me); await N.waitForTimeout(300); ok((await api(N, 'moved', { move: r1.move, look: true })).status === 404, 'ออกจากทุกเครื่องแล้ว รหัสเก่าดูชื่อไม่ได้');
+  ok((await api(N, 'sync', { dev: 'aaaaaaaa:aaaaaaaa', claim: true }, me)).status === 426, 'หน้าเกมรุ่นเก่าไม่ได้รับเซฟรุ่นใหม่ไปเขียนทับ');
+  }
+  await wipe(); await br.close(); console.log(bad.length ? 'มีปัญหา ' + bad.length + '\n' + bad.join('\n') : 'ครบทุกข้อ ไม่มีข้อผิดพลาด'); process.exit(bad.length ? 1 : 0);
+})().catch(async e => { await wipe().catch(() => {}); console.log('หยุด', e.stack.slice(0, 900), '\n', bad.join('\n')); process.exit(1); });

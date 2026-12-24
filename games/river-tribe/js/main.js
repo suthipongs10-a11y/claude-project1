@@ -1,18 +1,24 @@
 /* จุดเริ่มเกม ลูปหลัก การแตะ/ลาก บันทึกเกม และการเดินทาง */
 (function () {
 'use strict';
-const G = window.G, R = window.Rules, V = G.village, U = G.ui, B = G.battle, $ = q => document.querySelector(q), KEY = 'river-tribe-v1';
+const G = window.G, R = window.Rules, V = G.village, U = G.ui, B = G.battle, $ = q => document.querySelector(q);
 let S, H = null, m, running = false;                                     // S = เกมของเรา  H = หมู่บ้านเพื่อนที่กำลังเยี่ยม
 const cv = $('#cv');
 
 /* ---- บันทึก */
-G.save = () => { if (!S || G.hold) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-const read = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 1 ? s : null; } catch (e) { return null; } };
+let ls = null; try { ls = window.localStorage; } catch (e) {}
+const store = G.store = window.Store(ls, [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join(''));
+/** กล่องปัจจุบัน: ตัวตนกับเซฟไปด้วยกันเสมอ */
+G.box = () => ({ ...G.friends.me(), s: S });
+/** เขียนได้เฉพาะหน้าที่กำลังเล่น หน้าที่เปิดค้างไว้หรือถูกหน้าอื่นรับช่วงไปแล้วจะไม่เขียนทับของใหม่กว่า */
+G.save = () => { if (!S || G.hold || !running) return false; if (!store.own()) return G.friends.away(); return store.write(G.box()); };
+addEventListener('storage', e => { if (e.key === store.LOCK && running && !store.own()) G.friends.away(); });
+addEventListener('pageshow', () => { if (running && !store.own()) G.friends.away(); });
 /** หยุดหน้านี้: ไม่เดินเวลา ไม่เขียนเซฟ (หมู่บ้านถูกเปิดเล่นที่อื่นแล้ว) */
 G.freeze = () => { G.hold = true; running = false; G.audio.stop(); };
 const catchUp = () => { const n = R.advance(S, m, Date.now()); events(n, true); R.sync(S, m); V.grid(); U.refresh(true); return n; };
 /** เปลี่ยนไปเล่นเซฟอื่นทั้งก้อน (จากเซิร์ฟเวอร์หรือหมู่บ้านก่อนหน้า) */
-G.adopt = s => { S = s; R.abortTrip(S); G.lastTeam = null; V.init(S, m); U.init(S, m); home(); if (running) catchUp(); G.save(); };
+G.adopt = s => { S = s; R.abortTrip(S); G.lastTeam = null; if (!H) V.init(S, m); U.init(S, m); if (!H) home(); if (running) catchUp(); return G.save(); };
 G.state = () => S; G.map = () => m; G.running = () => running;
 /** สลับฉากไปหมู่บ้านเพื่อน หรือกลับบ้านเมื่อ h = null  เกมของเราเดินเวลาต่อตลอด */
 G.setHost = h => { H = h; V.init(h || S, m); home(); document.body.dataset.mode = h ? 'visit' : 'village'; if (!h) G.play(); };
@@ -156,14 +162,19 @@ function loop(now) {
   if ((tu += dt) > .25 && running && !B.on) { tu = 0; U.refresh(); } if ((ts += dt) > 4 && running) { ts = 0; G.save(); }
 }
 addEventListener('resize', G.resize); if (window.ResizeObserver) { const ro = new ResizeObserver(G.resize); ro.observe(cv); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) G.save(); }); addEventListener('pagehide', G.save);
+document.addEventListener('visibilitychange', () => { if (running) G.save(); }); addEventListener('pagehide', G.save);
 
 async function start(data) {
   m = R.mapInfo(window.MAPDATA); G.initCanvas(cv);
   try { await G.load(q => { $('#load-b').style.width = q * 100 + '%'; }); } catch (e) { $('#load-t').textContent = e.message + ' ลองเปิดหน้านี้ใหม่อีกครั้ง'; return; }
-  const old = (data && data.save) || read(); S = old || R.newGame(Date.now(), m); R.abortTrip(S);
+  const kept = store.read(), old = (data && data.save) || (kept && kept.s); if (kept) G.friends.use(kept); S = old || R.newGame(Date.now(), m); R.abortTrip(S);
   V.init(S, m); U.init(S, m); home(); $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 400);
-  const go = G.play = () => { if (running) return; const l = read(); if (old && l && l.t > S.t) { S = l; R.abortTrip(S); V.init(S, m); U.init(S, m); } if (!old) S.t = Date.now(); G.audio.start(); running = true; const n = catchUp(); if (n.length > 2 && old) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); G.friends.start(); };
+  /** เริ่มเล่นในหน้านี้: อ่านของล่าสุดจากเครื่องก่อนเสมอ เพราะแท็บอื่นอาจเล่นไปแล้วหลังจากหน้านี้เปิด */
+  const go = G.play = () => {
+    if (running || G.hold) return; const l = store.read(), had = !!(l && l.s) || !!(data && data.save); if (l) G.friends.use(l);
+    if (l && l.s && l.s.t !== S.t && !(data && data.save)) { S = l.s; R.abortTrip(S); if (!H) V.init(S, m); U.init(S, m); } if (!had) S.t = Date.now();
+    store.take(); G.audio.start(); running = true; G.friends.begin(S.t); const n = catchUp(); G.save(); if (n.length > 2 && had) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); G.friends.start();
+  };
   if (data && data.playing) { document.body.dataset.mode = 'village'; go(); } else { S.t = old ? S.t : Date.now(); const F = G.friends, q = F.linked(), title = G.title = () => { U.title(!!old && (S.quest > 0 || S.b.length > 3), go); F.title(); };
     requestAnimationFrame(loop); if (!(q.v && await F.enter(q.v)) && !(q.m && await F.moveIn(q.m))) title(); return hotSave(); }
   requestAnimationFrame(loop); hotSave();

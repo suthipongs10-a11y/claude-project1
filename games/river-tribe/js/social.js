@@ -7,7 +7,7 @@ const DAY = 864e5, HELP = 3, GIFT = 3, GIFT_IN = 10, LAMP = 5, FLOAT_MAX = 8, LA
 const GOODS = ['food', 'wood', 'stone'], AMOUNT = [5, 10, 20], THANKS = 2;
 /* ไม่มีช่องพิมพ์อิสระ มีแต่ข้อความสำเร็จรูป */
 const MSG = ['แวะมาทักทาย', 'หมู่บ้านสวยจัง', 'ขอให้ปลาชุม', 'สู้ ๆ นะ', 'ขอบคุณที่ช่วย', 'ฝากดูแลลำธารด้วย', 'ไว้ไปลงซากด้วยกัน', 'ราตรีสวัสดิ์'];
-const CODE = /^[a-z2-9]{12}$/, OP = /^[a-z0-9]{8,24}$/, MOVE = /^[a-z2-9]{8}$/, DEV = /^[a-z0-9]{8}:[a-z0-9]{8}$/, MOVE_LIFE = 15 * 6e4;
+const CODE = /^[a-z2-9]{12}$/, OP = /^[a-z0-9]{8,24}$/, MOVE = /^[a-z2-9]{8}$/, DEV = /^[a-z0-9]{8}:[a-z0-9]{8}$/, KEYS = /^[0-9a-f]{48}$/, MOVE_LIFE = 15 * 6e4, OUT = 20, FMT = 2, GAP = 9e4;   // FMT = รุ่นของเซฟ หน้าเกมที่เก่ากว่าเซฟจะไม่ได้รับไปเขียนทับ
 
 const today = now => Math.floor((now + 7 * 36e5) / DAY);                  // ตัดวันตามเวลาไทย
 const int = (v, a, b, d = a) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : d;
@@ -53,12 +53,12 @@ function cleanSave(q) {
   const raid = Array.isArray(q.raid) && q.raid.length && q.raid.length < 5 && q.raid.every(k => Object.hasOwn(R.FOES, k)) ? [...q.raid] : null;
   const drift = (Array.isArray(q.drift) ? q.drift : []).slice(0, 6).filter(d => d && Number.isInteger(d.id) && Number.isFinite(d.x) && Number.isFinite(d.y) && (d.k === 'wood' || d.k === 'stone')).map(d => ({ id: d.id, x: Math.max(0, Math.min(24, d.x)), y: Math.max(0, Math.min(24, d.y)), k: d.k, n: int(d.n, 1, 5) }));
   const top = Math.max(0, ...b.map(o => o.id), ...ids, ...drift.map(d => d.id));
-  const s = { v: 1, t: int(q.t, 0, 1e14), res: { food: 0, wood: 0, stone: 0, coin: 0, core: 0, meal: 0, ...pick(Object.keys(R.RES), q.res, 0, 1e6) }, nid: Math.max(int(q.nid, 1, 1e9), top + 1), b, p, pets: Array.isArray(q.pets) ? [...new Set(q.pets)].filter(k => Object.hasOwn(R.PETS, k)) : [], pet: null, eggs: int(q.eggs, 0, 3),
+  const s = { v: 1, t: int(q.t, 0, 1e14), res: { food: 0, wood: 0, stone: 0, coin: 0, core: 0, meal: 0, ...pick(Object.keys(R.RES), q.res, 0, 1e6) }, nid: Math.max(int(q.nid, 1, 1e9), top + 1), b, p, pets: Array.isArray(q.pets) ? [...new Set(q.pets)].filter(k => typeof k === 'string' && Object.hasOwn(R.PETS, k)) : [], pet: null, eggs: int(q.eggs, 0, 3),
     done: pick(['1', '2', '3', '4'], q.done, 0, 1e6), wins: int(q.wins, 0, 1e6), quest: int(q.quest, 0, R.QUEST.length), recruit: int(q.recruit, 0, T), raid, raidIn: int(q.raidIn, 0, T), drift, driftIn: int(q.driftIn, 0, T), seed: int(q.seed, 0, 0x7fffffff, 7), built: int(q.built, 0, 1e6), trained: int(q.trained, 0, 1e6), collected: int(q.collected, 0, 1e9), seenEnd: !!q.seenEnd };
   if (s.pets.includes(q.pet)) s.pet = q.pet; opt(s, q, 'pn', 0, 1e6); if ('trip' in q) s.trip = trip;
   if (q.net) {
     const n = obj(q.net), arr = (v, k) => Array.isArray(v) ? v.slice(0, k) : [], who = e => e && typeof e === 'object' && CODE.test(e.c);
-    s.net = { ack: int(n.ack, 0, 1e9), got: arr(n.got, 20).filter(Number.isInteger), out: arr(n.out, 20).filter(o => o && OP.test(o.op) && CODE.test(o.to) && GOODS.includes(o.g) && AMOUNT.includes(o.n)).map(o => ({ op: o.op, to: o.to, g: o.g, n: o.n })),
+    s.net = { ack: int(n.ack, 0, 1e9), got: arr(n.got, 20).filter(Number.isInteger), out: arr(n.out, OUT).filter(o => o && OP.test(o.op) && CODE.test(o.to) && GOODS.includes(o.g) && AMOUNT.includes(o.n)).map(o => ({ op: o.op, to: o.to, g: o.g, n: o.n })),
       log: arr(n.log, 14).filter(who).map(e => ({ at: int(e.at, 0, 1e14), c: e.c, n: cleanName(e.n), l: int(e.l, 0, 2), t: typeof e.t === 'string' ? e.t.replace(/[<>&"']/g, '').slice(0, 90) : '', pic: [...GOODS, 'hammer', 'krathong'].includes(e.pic) ? e.pic : 'krathong' })) };
   }
   return s;
@@ -66,6 +66,13 @@ function cleanSave(q) {
 /** หมู่บ้านหนึ่งหลังเล่นได้ทีละหน้า: หน้าที่เปิดล่าสุดได้สิทธิ์เขียน หน้าอื่นจะถูกบอกให้หยุด
     dev = เบราว์เซอร์:หน้า  (หน้าเกมรุ่นแรกไม่ส่ง dev จึงใช้ได้จนกว่าจะมีหน้ารุ่นใหม่มาจับจอง) */
 function lease(d, q) { if (q.claim) { if (!DEV.test(q.dev)) return false; d.dev = q.dev; return true; } return !d.dev || d.dev === q.dev; }
+
+/** มีเซฟสองชุด ใช้ชุดไหน: 'mine' ในเครื่อง  'server'  'ask' ให้ผู้เล่นเลือก
+    same = เซฟบนเซิร์ฟเวอร์มาจากเบราว์เซอร์นี้เอง  played = เวลาที่เล่นในเครื่องถึง  up = เวลาที่ส่งขึ้นไปแล้วถึง  at = เวลาที่เซิร์ฟเวอร์ได้รับเซฟ */
+function pickSave(o) {
+  if (o.srv == null) return 'mine'; if (o.same) return o.srv > o.played ? 'server' : 'mine';
+  return o.grown && o.played - (o.up == null ? o.at : o.up) > GAP ? 'ask' : 'server';
+}
 
 /** สร้างสถานะสำหรับวาดหมู่บ้านเพื่อน แล้วเดินเวลาต่อจากตอนที่บันทึกไว้ age มิลลิวินาที */
 function hostState(snap, age, m, now) {
@@ -119,6 +126,6 @@ function sync(d, q, now) {
 }
 const drop = (d, c) => { d.nb = d.nb.filter(n => n.c !== c); d.lamps = d.lamps.filter(l => l.c !== c); d.par = d.par.filter(p => p.c !== c); if (!d.blocked.includes(c)) d.blocked = [...d.blocked, c].slice(-100); };
 
-const api = { HELP, GIFT, NB_MAX, GOODS, AMOUNT, MSG, CODE, MOVE, DEV, MOVE_LIFE, cleanSave, lease, IDLE, FLOAT_MAX, LAMP_MAX, today, cleanName, snapOf, cleanSnap, hostState, newVillage, view, act, sync, link, drop, event };
+const api = { HELP, GIFT, NB_MAX, GOODS, AMOUNT, MSG, CODE, MOVE, DEV, KEYS, MOVE_LIFE, OUT, FMT, GAP, cleanSave, pickSave, lease, IDLE, FLOAT_MAX, LAMP_MAX, today, cleanName, snapOf, cleanSnap, hostState, newVillage, view, act, sync, link, drop, event };
 if (typeof module !== 'undefined') module.exports = api; else root.Social = api;
 })(typeof window !== 'undefined' ? window : this);

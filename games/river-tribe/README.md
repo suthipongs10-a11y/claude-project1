@@ -61,6 +61,12 @@ node tests/online.js /tmp http://localhost:8787/ 390x844
 node tests/move.js /tmp http://localhost:8787/
 ```
 
+กรณีที่เคยทำให้หมู่บ้านหาย แยกเป็นสามส่วน รันพร้อมกันได้
+
+```bash
+node tests/keep.js /tmp http://localhost:8787/ abc
+```
+
 ## เล่นแบบมีเพื่อน
 
 เล่นออนไลน์ได้ที่ https://river-tribe.tanakonp99.workers.dev
