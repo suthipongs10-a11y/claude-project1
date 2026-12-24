@@ -1,0 +1,5 @@
+# ภาพของเราเอง ไฟล์เล็ก เก็บใน repo ได้ (root .gitignore กัน *.mp4 ทั้งหมด)
+!assets/*.mp4
+# คลิปสต็อกที่โหลดมา ไม่ commit
+footage/
+.env

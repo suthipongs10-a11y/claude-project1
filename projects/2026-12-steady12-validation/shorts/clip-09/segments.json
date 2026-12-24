@@ -1,0 +1,23 @@
+{
+  "comment": "09 Would you pay for this? ทั้งคลิปเป็น TTS ล้วน",
+  "post": {
+    "title": "Would You Pay $70 a Year for This?",
+    "description": "I'm asking before I build it. The planned price is $69.99 a year. The page can't charge you. Not medical advice.\n#over40 #strengthtraining #perimenopause #buildinpublic #Shorts",
+    "pinned": "If it's a no: too expensive, wrong idea, or you already have something that works?"
+  },
+  "defaults": {
+    "speed": 1.0,
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.2
+  },
+  "segments": [
+    {"id": "seg-01", "shot": 1, "text": "Would you pay seventy dollars a year for this?", "subtitle": "Would you pay $70 a year for this?", "shots": [{"asset": "price.png"}]},
+    {"id": "seg-02", "shot": 2, "text": "Strength training for women over forty. Twenty minutes or less, at home.", "subtitle": "Strength training for women over 40. 20 minutes or less, at home.", "shots": [{"asset": "hero.png", "share": 1.05}, {"asset": "athome.png", "footage": "living-room.mp4", "find": "woman 50s exercise living room dumbbells", "caption": "20 MINUTES", "caption_on": "Twenty minutes"}]},
+    {"id": "seg-03", "shot": 3, "text": "Sleep badly, and it cuts the workout down.", "shots": [{"asset": "demo-to4.mp4"}]},
+    {"id": "seg-04", "shot": 4, "text": "It tracks your sleep, energy and hot flashes, next to what you lift.", "shots": [{"asset": "checkin.png"}, {"asset": "concept.mp4"}]},
+    {"id": "seg-05", "shot": 5, "text": "It doesn't exist yet. I want to know before I build it.", "speed": 0.97, "shots": [{"asset": "noexist.png", "share": 0.8}, {"asset": "build.png"}]},
+    {"id": "seg-06", "shot": 6, "text": "If it's a no, tell me why. That's just as useful.", "shots": [{"asset": "why.png"}]},
+    {"id": "seg-07", "shot": 7, "text": "Pick a plan on my channel page. You can't be charged.", "shots": [{"asset": "plans-tap.mp4", "share": 1.2}, {"asset": "channel.png"}]}
+  ]
+}

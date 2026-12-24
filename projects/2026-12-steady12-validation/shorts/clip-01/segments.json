@@ -1,0 +1,25 @@
+{
+  "comment": "01 Twice a week. ทั้งคลิปเป็น TTS ล้วน",
+  "source": "https://www.unsw.edu.au/newsroom/news/2026/12/resistance-training-twice-a-week-improves-strength-and-lean-body",
+  "post": {
+    "title": "How Little Lifting Works After 40?",
+    "description": "Study: UNSW Sydney, Women in Sport and Activity Journal, 2026. 48 women aged 38-50, 12 weeks, two supervised gym sessions a week of 45-60 minutes. Body fat, bone health, glucose and cholesterol did not improve. Not medical advice.\n#over40 #strengthtraining #perimenopause #Shorts",
+    "pinned": "Two gym sessions a week for 12 weeks. Could you fit that in, or is an hour the problem?"
+  },
+  "defaults": {
+    "speed": 1.0,
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.2
+  },
+  "segments": [
+    {"id": "seg-01", "shot": 1, "text": "How little lifting still works after forty?", "subtitle": "How little lifting still works after 40?", "shots": [{"asset": "dumbbells.png", "footage": "lift-home.mp4", "find": "woman 40s dumbbell workout at home", "caption": "HOW LITTLE?", "caption_on": "How little"}]},
+    {"id": "seg-02", "shot": 2, "text": "Researchers in Sydney tested it on forty-eight women, aged thirty-eight to fifty.", "subtitle": "Researchers in Sydney tested it on 48 women, aged 38 to 50.", "shots": [{"asset": "study.png", "share": 0.7}, {"asset": "women48.mp4"}]},
+    {"id": "seg-03", "shot": 3, "text": "All in perimenopause, or close to it.", "shots": [{"asset": "peri.png"}]},
+    {"id": "seg-04", "shot": 4, "text": "Two sessions a week. Twelve weeks.", "subtitle": "2 sessions a week. 12 weeks.", "shots": [{"asset": "weeks.mp4"}]},
+    {"id": "seg-05", "shot": 5, "text": "The lifters ended up with about two pounds more lean mass than the women who didn't.", "subtitle": "The lifters ended up with about 2 pounds more lean mass than the women who didn't.", "shots": [{"asset": "dumbbells-only.png", "share": 0.7, "footage": "row.mp4", "find": "woman 40s dumbbell row gym", "caption": "LEAN MASS", "caption_on": "lean mass"}, {"asset": "lean.png"}]},
+    {"id": "seg-06", "shot": 6, "text": "And they gained about a hundred and twenty pounds more in leg strength.", "subtitle": "And they gained about 120 pounds more in leg strength.", "shots": [{"asset": "legs-q.png", "share": 0.8, "footage": "legpress.mp4", "find": "woman leg press gym", "caption": "LEGS", "caption_on": "gained"}, {"asset": "legs.png"}]},
+    {"id": "seg-07", "shot": 7, "text": "Those were supervised gym sessions, up to an hour each. But only two a week.", "shots": [{"asset": "hour.png"}, {"asset": "two7.png", "share": 0.6}]},
+    {"id": "seg-08", "shot": 8, "text": "I'm testing an idea for shorter sessions at home. That part isn't proven yet. It's on my channel page.", "shots": [{"asset": "hero.png"}, {"asset": "notproven.png", "share": 0.7}, {"asset": "channel.png", "share": 0.7}]}
+  ]
+}

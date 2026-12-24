@@ -19,9 +19,9 @@ RCT ผู้หญิง 48 คน อายุ 38-50, 12 สัปดาห์
 | 3 | BEAT 1 | All in perimenopause, or close to it. | PERIMENOPAUSE | ข้อความบนจอ |
 | 4 | BEAT 2 | Two sessions a week. Twelve weeks. | 2 × 12 | ปฏิทินติ๊กทีละช่อง |
 | 5 | TURN | The lifters ended up with about two pounds more lean mass than the women who didn't. | +2 LB | กราฟแท่ง 2 แท่ง |
-| 6 | TURN | And their legs could push about a hundred and twenty pounds more. | +120 LB | คลิป leg press |
+| 6 | TURN | And they gained about a hundred and twenty pounds more in leg strength. | +120 LB | คลิป leg press |
 | 7 | PAYOFF | Those were supervised gym sessions, up to an hour each. But only two a week. | ONLY TWO | นาฬิกา |
-| 8 | CTA | I'm testing an idea for a shorter version at home. It's on my channel page. | CHANNEL PAGE | หน้าเว็บ |
+| 8 | CTA | I'm testing an idea for shorter sessions at home. That part isn't proven yet. It's on my channel page. | CHANNEL PAGE | หน้าเว็บ |
 
 **Title:** How Little Lifting Works After 40?
 
@@ -149,4 +149,6 @@ RCT ผู้หญิง 48 คน อายุ 38-50, 12 สัปดาห์
 04 → 01 → 09 → 02 → 06 → 07 → 05 → 10 → 03 → 08 (สลับคลิปขายกับคลิปความรู้)
 
 ## Checkpoint
+**คลิป 04, 01, 09 ทำไฟล์พากย์และ shotlist แล้ว** อยู่ใน `shorts/` ถ้าข้อความต่างกันให้ยึด `segments.json`
+
 ผู้ใช้อนุมัติแล้ว 24 ธ.ค. 2026 → ทำ shotlist + เสียงพากย์ (คลิป 07 รอนักกายภาพดูท่าก่อน)

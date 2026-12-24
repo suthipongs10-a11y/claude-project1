@@ -1,0 +1,24 @@
+{
+  "comment": "04 Four hours of sleep. ทั้งคลิปเป็น TTS ล้วน",
+  "post": {
+    "title": "You Slept 4 Hours. Do You Still Work Out?",
+    "description": "A workout that gets shorter when you sleep badly. It's an idea I'm testing, and it isn't built yet. Not medical advice.\n#over40 #strengthtraining #perimenopause #sleep #Shorts",
+    "pinned": "Bad night's sleep: do you work out, cut it short, or skip? Be honest."
+  },
+  "defaults": {
+    "speed": 1.0,
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.2
+  },
+  "segments": [
+    {"id": "seg-01", "shot": 1, "text": "You slept four hours. It's workout day. Now what?", "subtitle": "You slept 4 hours. It's workout day. Now what?", "shots": [{"asset": "clock.mp4", "share": 1.1, "footage": "awake.mp4", "find": "woman awake in bed at night", "caption": "4 HOURS", "caption_on": "four hours"}, {"asset": "today.png"}]},
+    {"id": "seg-02", "shot": 2, "text": "Most workout plans don't ask. It's three sets, same as ever.", "subtitle": "Most workout plans don't ask. It's 3 sets, same as ever.", "shots": [{"asset": "ask.png"}, {"asset": "plan.png", "share": 1.1}]},
+    {"id": "seg-03", "shot": 3, "text": "So you skip. Then you skip the next one.", "speed": 0.97, "shots": [{"asset": "skip1.png", "share": 0.8}, {"asset": "skip2.png"}]},
+    {"id": "seg-04", "shot": 4, "text": "Here's an idea I'm testing.", "shots": [{"asset": "hero.png"}]},
+    {"id": "seg-05", "shot": 5, "text": "Tell the app you slept seven hours. Twenty minutes, three sets.", "subtitle": "Tell the app you slept 7 hours. 20 minutes, 3 sets.", "shots": [{"asset": "demo-to7.mp4"}, {"asset": "demo-7-close.png", "share": 0.8}]},
+    {"id": "seg-06", "shot": 6, "text": "Now drag it to four. Eight minutes. One set.", "subtitle": "Now drag it to 4. 8 minutes. 1 set.", "shots": [{"asset": "demo-to4.mp4"}]},
+    {"id": "seg-07", "shot": 7, "text": "Not nothing. Just less.", "speed": 0.95, "shots": [{"asset": "demo-4-close.png"}]},
+    {"id": "seg-08", "shot": 8, "text": "It isn't built yet. Try the slider from my channel page, and tell me if you'd use it.", "shots": [{"asset": "notbuilt.png", "share": 0.5}, {"asset": "demo-wiggle.mp4", "share": 0.8}, {"asset": "channel.png"}]}
+  ]
+}

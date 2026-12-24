@@ -1,0 +1,53 @@
+<!DOCTYPE html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;overflow:hidden;font-family:Inter,"Avenir Next","Segoe UI",sans-serif;color:#14302c;background:#f6f8f5}
+body.deep{background:#14302c;color:#f6f8f5}
+/* 0-1240px is content; 1260-1480 is left for subtitles; the rest sits under the Shorts buttons */
+#s{position:absolute;left:80px;right:120px;top:230px;height:1010px;display:flex;flex-direction:column;justify-content:center;gap:40px}
+.big{font-size:150px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.huge{font-size:290px;font-weight:800;line-height:.95;letter-spacing:-.045em}
+.mid{font-size:64px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.sm{font-size:46px;line-height:1.35;color:#4a635e}.deep .sm{color:#b9cbc5}
+.sun{color:#ffc83d}.row{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:30px 0;border-bottom:3px solid #cfd9d4;font-size:58px;font-weight:600}
+.deep .row{border-color:#36544e}
+svg{display:block;width:100%;overflow:visible}
+.pill{background:#ffc83d;color:#14302c;border-radius:26px;padding:34px 44px;font-size:52px;font-weight:700;text-align:center}
+</style><body><div id="s"></div><script>
+const INK='#14302c',SUN='#ffc83d',LINE='#cfd9d4',MUTE='#7d928c';
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=cl(x);return x*x*(3-2*x)};
+const db=(x,y,k=1,c=INK)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="${c}"><rect x="-70" y="-13" width="140" height="26" rx="10"/><rect x="-112" y="-62" width="44" height="124" rx="14"/><rect x="68" y="-62" width="44" height="124" rx="14"/><rect x="-142" y="-40" width="26" height="80" rx="10"/><rect x="116" y="-40" width="26" height="80" rx="10"/></g>`;
+const chair=(x,y,k=1,c=INK)=>`<g transform="translate(${x} ${y}) scale(${k})" stroke="${c}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M-110 230V-240H-80M-110 -150H-80M120 230V0"/><path d="M-110 0H130" stroke-width="38"/><path d="M-110 130H120" stroke-width="16"/></g>`;
+const tick=(ok)=>`<svg viewBox="0 0 80 80" style="width:80px"><circle cx="40" cy="40" r="38" fill="${ok?'#1f7a6c':'none'}" stroke="${ok?'#1f7a6c':MUTE}" stroke-width="4"/><path d="${ok?'M22 41l13 13 24-28':'M26 26l28 28M54 26L26 54'}" stroke="${ok?'#fff':MUTE}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const week=(st)=>`<div class="mid">This week</div><div>${[['Monday',st[0]],['Wednesday',st[1]],['Friday',st[2]]].map(([d,v])=>`<div class="row" style="${v==2?'color:'+MUTE:''}"><span>${d}</span><span style="display:flex;gap:28px;align-items:center">${v==1?'Done':v==2?'Skipped':'Workout'}${v?tick(v==1):''}</span></div>`).join('')}</div>`;
+const S={
+clock:[1,t=>`<div class="huge sun" style="font-size:330px;font-variant-numeric:tabular-nums">3:4${t<1.4?7:8}</div><div class="mid">Still awake.</div>`],
+today:[0,()=>`<div class="sm">Wednesday</div><div class="big">Workout day</div><div><div class="row"><span>Strength</span><span>3 sets each</span></div><div class="row"><span>Slept</span><span>4 hours</span></div></div>`],
+plan:[0,()=>`<div class="mid">Your workout plan</div><div>${['Squat','Hip hinge','Push-up','Row'].map(x=>`<div class="row"><span>${x}</span><span>3 × 10</span></div>`).join('')}</div><div class="sm">Same on every day, whatever the night was like.</div>`],
+skip1:[0,()=>week([1,2,0])],skip2:[0,()=>week([1,2,2])],
+notbuilt:[1,()=>`<div class="big">Not built yet.</div><div class="mid sun">Just a demo.</div>`],
+channel:[1,()=>`<div class="mid">Where to find it</div><div style="border:4px solid #36544e;border-radius:44px;padding:54px;display:flex;flex-direction:column;gap:40px"><div style="display:flex;gap:36px;align-items:center"><div style="width:150px;height:150px;border-radius:50%;background:${SUN};color:${INK};display:grid;place-items:center;font-size:66px;font-weight:800">12</div><div><div class="mid">Steady 12</div><div class="sm">1. Tap the channel name</div></div></div><div class="pill">Try the demo</div><div class="sm">2. Tap the link on the page</div></div>`],
+dumbbells:[0,()=>`<svg viewBox="0 0 880 520"><path d="M0 440H880" stroke="${LINE}" stroke-width="6"/>${db(225,344,1.5)}${db(670,360,1.28,'#1f7a6c')}</svg><div class="big">How little still works?</div>`],
+'dumbbells-only':[1,()=>`<div class="mid">After 12 weeks,<br>the lifters had</div><svg viewBox="0 0 880 420">${db(440,210,2.6,SUN)}</svg>`],
+study:[0,()=>`<div class="sm">Randomized controlled trial, 2026</div><div class="big">UNSW Sydney</div><div class="sm">Published in the Women in Sport and Activity Journal</div>`],
+women48:[0,t=>{let o='';for(let i=0;i<48;i++){const x=i%8,y=i/8|0,k=ease((t*1.0-i*.022)/.25);o+=`<g transform="translate(${55+x*110} ${60+y*120}) scale(${k})" fill="${i%5==2?'#1f7a6c':INK}"><circle cy="-22" r="20"/><path d="M-30 44a30 36 0 0160 0z"/></g>`}return `<svg viewBox="0 0 880 720">${o}</svg><div class="big">48 women</div><div class="mid">aged 38 to 50</div>`}],
+peri:[1,()=>`<div class="big">Peri&shy;menopause</div><svg viewBox="0 0 880 250"><path d="M0 110H880" stroke="#36544e" stroke-width="10"/><path d="M60 110H760" stroke="${SUN}" stroke-width="44" stroke-linecap="round"/><path d="M610 50V170" stroke="#f6f8f5" stroke-width="8"/><g fill="#f6f8f5" font-size="38"><text x="610" y="225" text-anchor="middle">last period</text><text x="60" y="40">years before</text><text x="640" y="40">+12 months</text></g></svg><div class="sm">The women were in it, or approaching it.</div>`],
+weeks:[0,t=>{let o='';for(let w=0;w<12;w++)for(let d=0;d<7;d++){const on=(d==1||d==4),k=on?ease((t-.3-w*.11)/.2):0;o+=`<rect x="${w*74}" y="${d*74}" width="60" height="60" rx="14" fill="#e3eae6"/>`+(on?`<rect x="${w*74+30-30*k}" y="${d*74+30-30*k}" width="${60*k}" height="${60*k}" rx="14" fill="#1f7a6c"/>`:'')}return `<div class="big">2 a week</div><svg viewBox="0 0 880 520">${o}</svg><div class="big">12 weeks</div>`}],
+lean:[1,()=>`<div class="huge sun">+2 lb</div><div class="mid">more lean mass than the comparison group</div><div class="sm">About 1 kg, after 12 weeks</div>`],
+legs:[1,()=>`<div class="huge sun" style="font-size:250px">+120 lb</div><div class="mid">more leg strength gained than the comparison group</div><div class="sm">About 55 kg, on gym machines</div>`],
+hour:[0,()=>`<div class="huge" style="font-size:230px">45–60</div><div class="mid">minutes a session, in a gym, with an exercise physiologist supervising</div>`],
+two7:[0,()=>`<div class="big">Only two</div><svg viewBox="0 0 880 150">${'MTWTFSS'.split('').map((c,i)=>{const on=i==1||i==4;return `<circle cx="${58+i*127}" cy="70" r="52" fill="${on?'#1f7a6c':'#e3eae6'}"/><text x="${58+i*127}" y="87" text-anchor="middle" font-size="46" font-weight="700" fill="${on?'#fff':MUTE}">${c}</text>`}).join('')}</svg><div class="mid">days a week</div>`],
+notproven:[1,()=>`<div class="big">Not proven yet.</div><div class="mid sun">Shorter sessions, at home</div>`],
+price:[1,()=>`<div class="huge sun" style="font-size:260px">$69.99</div><div class="big">a year?</div>`],
+athome:[0,()=>`<svg viewBox="0 0 880 560"><path d="M0 500H880" stroke="${LINE}" stroke-width="6"/>${chair(230,266,.95)}${db(610,430,1.08,'#1f7a6c')}</svg><div class="big">20 minutes or less</div>`],
+concept:[0,t=>{const p=ease((t-.2)/1.6),L=(name,ys,c)=>{const pts=ys.map((y,i)=>[i*60,90-y*80]);const n=pts.length*60;return `<div style="display:grid;grid-template-columns:270px 1fr;align-items:center;gap:20px"><div class="sm" style="color:${INK};font-weight:600">${name}</div><svg viewBox="0 -5 540 105" style="height:120px"><defs><clipPath id="${name[0]}"><rect x="-10" y="-10" width="${n*p}" height="130"/></clipPath></defs><path d="M${pts.map(q=>q.join(' ')).join('L')}" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#${name[0]})"/></svg></div>`};
+ return `<div class="sm">Concept screen. Sample data.</div><div class="mid">Side by side</div><div style="display:grid;gap:26px">${L('Sleep',[.5,.3,.6,.2,.5,.7,.4,.6,.5,.7],'#1f7a6c')}${L('Energy',[.4,.3,.5,.3,.4,.6,.5,.5,.6,.6],'#1f7a6c')}${L('Hot flashes',[.6,.8,.5,.7,.6,.4,.6,.5,.6,.5],'#c05a2e')}${L('Weight lifted',[.1,.15,.25,.25,.35,.4,.5,.6,.65,.8],INK)}</div>`}],
+ask:[1,()=>`<div class="big">“How did you sleep?”</div><div class="mid sun">Most plans never ask.</div>`],
+'legs-q':[0,()=>`<div class="mid">Same 12 weeks</div><div class="big">And leg strength?</div>`],
+checkin:[0,()=>`<div class="sm">Concept screen. Sample data.</div><div class="big">Today</div><div>${[['Sleep',2],['Energy',3],['Hot flashes',4]].map(([n,v])=>`<div class="row"><span>${n}</span><svg viewBox="0 0 300 60" style="width:300px">${[0,1,2,3,4].map(i=>`<circle cx="${30+i*60}" cy="30" r="22" fill="${i<v?'#1f7a6c':'#dbe4df'}"/>`).join('')}</svg></div>`).join('')}</div>`],
+build:[1,()=>`<div class="big">Build it?</div><div class="pill">Yes</div><div class="pill" style="background:none;color:#f6f8f5;border:4px solid #36544e">No</div>`],
+noexist:[1,()=>`<div class="big">It doesn’t exist yet.</div><div class="mid sun">I’m asking first.</div>`],
+why:[0,()=>`<div style="background:#fff;border:4px solid ${LINE};border-radius:50px;padding:60px;position:relative"><div class="sm">Comments</div><div class="big" style="margin-top:24px">No, because…</div></div><div class="mid">A no helps as much as a yes.</div>`],
+};
+window.show=(id,t=9)=>{const[d,f]=S[id];document.body.className=d?'deep':'';document.getElementById('s').innerHTML=f(t)};
+window.ids=Object.keys(S);
+</script>
