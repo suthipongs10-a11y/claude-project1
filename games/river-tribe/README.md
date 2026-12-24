@@ -9,6 +9,7 @@ python3 -m http.server 8000
 ```
 
 ผลประเมินเอกสารออกแบบอยู่ที่ [docs/evaluation-th.md](docs/evaluation-th.md)
+แผนพัฒนาเป็นเกมออนไลน์อยู่ที่ [docs/online-plan-th.md](docs/online-plan-th.md)
 
 ## โครงไฟล์
 
