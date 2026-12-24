@@ -9,7 +9,7 @@ const wait = ms => new Promise(r => setTimeout(r, G.fast ? 0 : ms / B.speed));
 const POS = [[[-78, 432], [-168, 398], [-252, 446]], [[88, 432], [178, 398], [262, 446]]];
 
 B.start = o => new Promise(res => {
-  st = o.stage; done = res; b = R.newBattle(o.state, o.team, o.foes, { hp: o.hp, pet: o.pet, mul: o.mul, hit: o.hit, dish: o.dish, used: o.used }); fx = []; busy = false; pin = null; armed = false; shake = 0; token++;
+  st = o.stage; done = res; b = R.newBattle(o.state, o.team, o.foes, { hp: o.hp, pet: o.pet, mul: o.mul, hit: o.hit, bags: o.bags, dish: o.dish, used: o.used }); fx = []; busy = false; pin = null; armed = false; shake = 0; token++;
   U = new Map(); $('#tags').innerHTML = '';
   for (const u of b.u) { const v = { u, x: 0, y: 0, anim: 'idle', f: 0, ph: Math.random() * 4, flash: 0, a: 1, home: u.pos }; v.tag = el('div', 'tag' + (u.side ? ' foe' : '') + (u.boss ? ' boss' : '')); v.tag.innerHTML = `<b></b><i class="bar"><s></s><em></em></i><span class="stt"></span>`; $('#tags').append(v.tag); U.set(u.id, v); }
   sync(); petv = b.pet ? { key: b.pet, anim: 'idle', f: 0 } : null;
@@ -21,11 +21,14 @@ B.stop = () => { B.on = false; token++; document.body.dataset.mode = 'village'; 
 const home = v => { const p = POS[v.u.side][v.u.boss ? 0 : Math.min(2, v.u.pos)]; return v.u.boss ? [500 + 150 * sc + Math.max(0, 1 - sc) * 52, 440] : [500 + p[0] * sc, p[1]]; };
 function layout(snap) { for (const v of U.values()) { const [x, y] = home(v); if (snap) { v.hx = x; v.hy = y; } else { v.hx += (x - v.hx) * .2; v.hy += (y - v.hy) * .2; } } }
 
+/** โจรอีเห็นอยู่คนละแผ่นภาพ และเจตนาของมันเปลี่ยนท่ายืน */
+const put = (c, k, x, y, f) => G.spr(c, ATLAS.bandit[k] ? 'bandit' : 'battle', k, x, y, f);
+const SIGN = { hit: 'rush', snipe: 'eye', poison: 'poison', wind: 'time', heavy: 'hammer', slam: 'hammer', open: 'hp', guard: 'guard', pack: 'sack', flee: 'time' }, pic = k => `<img src="assets/ui/${k}.png" alt="">`, bag = u => (u.bag || []).map(q => pic(q.k) + q.n).join(' ');
 /* ---- แผงคำสั่ง */
 function ui() {
   if (!b) return; const H = b.u.filter(u => !u.side).sort((x, y) => x.pos - y.pos);
   $('#bt-round').innerHTML = Array.from({ length: R.MAXR }, (_, i) => `<i class="${i < b.r - 1 ? 'past' : i === b.r - 1 ? 'now' : ''}"></i>`).join('') + `<span>รอบ ${Math.min(b.r, R.MAXR)} จาก ${R.MAXR}</span>`;
-  const it = R.alive(b, 1).map(u => `<span><b>${u.name}</b> ${R.INTENT[u.intent][1]}</span>`).join('');
+  const it = R.alive(b, 1).map(u => `<span>${pic(SIGN[u.intent])}<b>${u.name}</b> ${bag(u)} ${R.INTENT[u.intent][1]}</span>`).join('');
   $('#bt-tip').innerHTML = b.over ? '' : it + (b.dish ? `<span class="ds"><img src="assets/ui/${b.dish}.png" alt=""><b>${R.RES[b.dish]}</b><span>${b.dish === 'custard' && !b.save ? 'ใช้ไปแล้ว' : R.DISH[b.dish].fx}</span></span>` : '');
   $('#heroes').innerHTML = H.map((u, i) => { const j = R.JOBS[u.job], off = u.hp <= 0 || u.cd || busy; return `<button class="hero${u.hp <= 0 ? ' ko' : ''}" id="sk${i}" data-id="${u.id}" ${off ? 'disabled' : ''} title="${j.skill.desc}"><img src="assets/ui/f_${u.key}.png" alt=""><span class="nm">${u.name} <small>Lv ${u.lv}</small></span><span class="bar"><s style="width:${u.hp / u.max * 100}%"></s></span><span class="sk">${u.hp <= 0 ? 'หมดสภาพ' : u.cd ? 'สกิลพร้อมในอีก ' + u.cd + ' รอบ' : '<img src="assets/ui/skill.png" alt="">' + j.skill.name}</span></button>`; }).join('');
   for (const e of document.querySelectorAll('#heroes .hero')) e.onclick = () => go({ plan: 'skill', who: e.dataset.id });
@@ -87,12 +90,15 @@ async function play(q) {
   }
   if (q.t === 'soup') { for (const g of q.tg) { const v = U.get(g.id); v.hpv = g.hp; motes(v); num(v, '+' + g.heal, 'heal'); } await wait(320); return; }
   if (q.t === 'psn') { for (const g of q.tg) { const v = U.get(g.id); v.hpv = g.hp; if (g.up) rise(v); num(v, g.d, 'psn'); fx.push({ k: 'pois', x: v.hx, y: v.hy - 60, t: 0, d: .7 }); if (g.ko) { v.anim = 'ko'; v.f = 0; if (v.u.side) tween(500, z => { v.a = 1 - z; }); } } await wait(420); return; }
+  if (q.t === 'flee') { G.audio.play('throw'); await Promise.all(q.ids.map(async id => { const v = U.get(id); say(v, v.u.bag ? 'หนีไปพร้อมถุง' : 'หนีไปแล้ว', 'bad'); v.run = true; await tween(620, z => { v.x = z * z * 260; v.a = 1 - Math.max(0, z - .5) * 2; }); v.hpv = 0; })); await wait(160); return; }
   const v = U.get(q.id), u = v.u, tg = q.tg.map(g => U.get(g.id)); v.wind = false; v.open = false;
   if (!u.side && q.sk) { say(v, R.JOBS[u.job].skill.name, 'skill'); fx.push({ k: 'cast', x: v.hx, y: v.hy, t: 0, d: .5 }); G.audio.play('guard'); await wait(240); }
+  if (q.sk === 'flee') return;
   if (u.side && !['hit', 'snipe', 'poison'].includes(q.sk)) { say(v, R.INTENT[q.sk][0], q.sk === 'open' ? 'good' : 'bad'); await wait(200); }
   if (q.soft) { say(U.get(R.alive(b, 0)[0]?.id) || v, 'หอยอบช่วยรับแรง', 'good'); await wait(200); }
   if (q.self) { v.shv = q.self.sh; if (!q.tg.length) { G.audio.play('guard'); await wait(320); return; } }
   if (u.side && q.sk === 'wind') { v.wind = true; G.audio.play('warn'); await wait(420); return; }
+  if (u.side && q.sk === 'pack') { G.audio.play('click'); await wait(380); return; }
   if (u.side && q.sk === 'open') { v.open = true; await wait(380); return; }
   if (q.heal) { await frames(v, 0, 2); const g = q.tg[0], w = tg[0]; w.hpv = g.hp; motes(w); num(w, '+' + g.heal, 'heal'); G.audio.play('heal'); await frames(v, 3, 5); v.anim = 'idle'; await wait(80); return; }
   if (!q.tg.length) return;
@@ -127,9 +133,9 @@ B.draw = () => {
   if (petv) { const x = 500 - 300 * sc, y = 392; c.beginPath(); c.ellipse(x + 4, y, 26, 8, 0, 0, 7); c.fill(); if (b.pw >= 100) G.glow(c, x, y - 28, 46, '120,255,210', .5 + .3 * Math.sin(t * 4)); G.spr(c, 'battle', `${petv.key}.${petv.anim}.${petv.anim === 'idle' ? Math.floor(t * 3) % 4 : petv.f}`, x, y); }
   if (pin && U.get(pin)) { const v = U.get(pin), r = 1 + Math.sin(t * 6) * .06, w = (v.u.boss ? 100 : 42) * r; c.strokeStyle = '#ffd24a'; c.lineWidth = 2; c.beginPath(); c.ellipse(v.hx, v.hy, w, w * .3, 0, 0, 7); c.stroke(); }
   for (const v of L.sort((p, q) => (p.hy + p.y) - (q.hy + q.y))) {
-    let k = v.anim, f = v.f; if (v.u.hp > 0 || busy) { if (k === 'idle') { f = Math.floor(t * 3.2 + v.ph) % 4; if (v.wind) { k = 'attack'; f = 2; } else if (v.open) { k = 'hurt'; f = 0; } } } else k = 'ko', f = 0;
+    let k = v.anim, f = v.f; if (v.u.hp > 0 || busy) { if (k === 'idle') { f = Math.floor(t * 3.2 + v.ph) % 4; if (v.wind) { k = 'attack'; f = 2; } else if (v.open) { k = 'hurt'; f = 0; } else if (v.run || v.it === 'flee') { k = 'run'; f = Math.floor(t * 12 + v.ph) % 6; } else if (v.it === 'pack') { k = 'pack'; f = Math.floor(t * 3 + v.ph) % 4; } } } else if (v.u.gone) { k = 'run'; f = Math.floor(t * 12) % 6; } else k = 'ko', f = 0;
     const x = v.hx + v.x + (v.wind ? Math.round(Math.sin(t * 40)) : 0), y = v.hy + v.y; c.globalAlpha = v.a; if (v.wind) G.glow(c, x, y - 60, 60, '255,90,50', .5 + .3 * Math.sin(t * 9)); c.globalAlpha = v.a;
-    G.spr(c, 'battle', `${v.u.key}.${k}.${f}`, x, y, v.flash); c.globalAlpha = 1;
+    put(c, `${v.u.key}${v.u.key === 'civet' && !v.u.bag ? 0 : ''}.${k}.${f}`, x, y, v.flash); c.globalAlpha = 1;
     if (v.shv > 0) { const r = v.u.boss ? 118 : 50; c.strokeStyle = 'rgba(150,236,255,.85)'; c.fillStyle = 'rgba(110,210,255,.16)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y - (v.u.boss ? 62 : 44), r, r * (v.u.boss ? .72 : 1.06), 0, 0, 7); c.fill(); c.stroke(); }
   }
   for (const f of fx) draw(c, f);
@@ -150,13 +156,13 @@ function draw(c, f) {
   else if (f.k === 'orb') { G.glow(c, X, Y, 26, '110,255,210', 1); c.fillStyle = '#f4fff6'; c.beginPath(); c.arc(X, Y, 6, 0, 7); c.fill(); }
 }
 function tags() {
-  const front = R.alive(b, 0)[0];
+  const front = R.alive(b, 0)[0], W = innerWidth - (innerWidth <= 760 ? 36 : 46); $('#tags').classList.toggle('dense', R.alive(b, 1).length > 2);
   for (const v of U.values()) {
-    const u = v.u, H = u.boss ? 172 : { toad: 92, shroom: 92 }[u.key] || 112, [x, y] = screen(v.hx + v.x, Math.max(camy + (u.boss ? 62 : 40), v.hy + v.y - H)), hp = v.hpv ?? u.hp, e = v.tag; e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; e.hidden = hp <= 0 || v.a < .5;
+    const u = v.u; if (!busy) v.it = u.intent; const H = u.boss ? 172 : { toad: 92, shroom: 92 }[u.key] || 112, [x, y] = screen(v.hx + v.x, Math.max(camy + (u.boss ? 62 : 40), v.hy + v.y - H)), hp = v.hpv ?? u.hp, e = v.tag; e.style.transform = `translate(${u.side && !u.boss ? Math.min(W, x) : x}px,${y}px) translate(-50%,-100%)`; e.hidden = hp <= 0 || v.a < .5;
     const k = [hp, u.intent, busy, u.psn, u.mark, front === u, pin === u.id, v.shv].join(); if (v.tk === k) continue; v.tk = k;
     e.querySelector('s').style.width = hp / u.max * 100 + '%'; e.querySelector('em').textContent = hp;
-    e.querySelector('b').innerHTML = u.side ? (busy ? '' : `<span class="int ${u.intent}"><img src="assets/ui/${{ hit: 'rush', snipe: 'eye', poison: 'poison', wind: 'time', heavy: 'hammer', slam: 'hammer', open: 'hp', guard: 'guard' }[u.intent]}.png" alt="">${R.INTENT[u.intent][0]}</span>`) : '';
-    e.querySelector('.stt').textContent = [u.psn > 0 ? 'พิษ ' + u.psn : '', u.mark > 0 ? 'เครื่องหมาย ' + u.mark : '', !u.side && front === u ? 'แนวหน้า' : ''].filter(Boolean).join(' · ');
+    e.querySelector('b').innerHTML = u.side ? (busy ? '' : `<span class="int ${u.intent}">${pic(SIGN[u.intent])}<span>${R.INTENT[u.intent][0]}</span></span>`) : '';
+    e.querySelector('.stt').innerHTML = [u.psn > 0 ? 'พิษ ' + u.psn : '', u.mark > 0 ? 'เครื่องหมาย ' + u.mark : '', !u.side && front === u ? 'แนวหน้า' : '', bag(u)].filter(Boolean).join(' · ');
   }
 }
 B.tap = (sx, sy) => {

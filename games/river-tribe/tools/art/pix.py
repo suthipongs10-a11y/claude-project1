@@ -93,3 +93,8 @@ def over(dst, src, x=0, y=0):
     rgb = np.where(oa > 0, (s[..., :3] * a + d[..., :3] * da * (1 - a)) / np.maximum(oa, 1e-6), 0)
     dst[y0:y1, x0:x1, :3] = np.round(rgb)
     dst[y0:y1, x0:x1, 3] = np.round(oa[..., 0] * 255)
+
+
+def sheet(im, path):
+    """บันทึกแผ่นภาพใหญ่เป็น WebP แบบไม่เสียรายละเอียด (เล็กกว่า PNG ราวครึ่งหนึ่ง) ลงไฟล์ path.webp"""
+    im.convert('RGBA' if im.mode in 'PA' and 'transparency' in im.info or im.mode == 'RGBA' else 'RGB').save(path + '.webp', lossless=True, quality=100, method=6)

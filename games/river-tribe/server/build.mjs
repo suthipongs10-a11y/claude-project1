@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, extname } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url)), game = join(here, '..'), out = join(here, 'pack');
-const TYPE = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
+const TYPE = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp' };
 const files = [['js/online.js', Buffer.from('window.RIVER_ONLINE = true;\n')]];
 const walk = d => { for (const e of readdirSync(join(game, d), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) { const p = d + '/' + e.name; if (e.isDirectory()) walk(p); else if (TYPE[extname(p)]) files.push([p, readFileSync(join(game, p))]); else throw new Error('ไม่รู้จักชนิดไฟล์ ' + p); } };
 ['assets', 'css', 'js'].forEach(walk);

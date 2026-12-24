@@ -17,8 +17,10 @@ const cleanName = v => typeof v === 'string' ? v.normalize('NFC').replace(/[^฀
 
 /* ------------------------------------------------ ภาพหมู่บ้านที่เพื่อนเห็น */
 /** ย่อสถานะเกมเหลือเท่าที่ต้องวาด: ไม่ส่งทรัพยากร ชื่อชาวบ้าน หรือความคืบหน้า */
-const snapOf = s => ({ v: 1, pets: s.pets, posts: s.posts || {}, b: s.b.map(b => ({ id: b.id, type: b.type, x: b.x, y: b.y, f: b.f, lv: b.lv, st: b.st, left: Math.round(b.left || 0), total: Math.round(b.total || 0), ready: b.ready || 0 })),
+const snapOf = s => ({ v: 1, pets: s.pets, posts: s.posts || {}, thief: s.thief ? { i: s.thief.i, b: s.thief.b } : null, b: s.b.map(b => ({ id: b.id, type: b.type, x: b.x, y: b.y, f: b.f, lv: b.lv, st: b.st, left: Math.round(b.left || 0), total: Math.round(b.total || 0), ready: b.ready || 0, ...(b.beds ? { beds: b.beds, wet: b.wet } : {}) })),
   p: s.p.map(p => ({ id: p.id, look: p.look, job: p.job, lv: p.lv[p.job] || 1, work: p.work || 0, busy: p.busy ? { t: p.busy.t, job: p.busy.job, left: Math.round(p.busy.left || 0), total: Math.round(p.busy.total || 0) } : null })) });
+const crop = k => typeof k === 'string' && Object.hasOwn(R.CROP, k) ? k : null;
+const bedsOf = L => Array.from({ length: R.BEDS }, (_, i) => { const q = Array.isArray(L) && L[i] || {}, k = crop(q.k); return { k, g: k ? int(q.g, 0, R.CROP[k].time * 1000) : 0, l: crop(q.l) }; });
 /** ตรวจของที่ส่งมาจากเครื่องผู้เล่น คืนค่าใหม่ที่สร้างเองทุกช่อง หรือ null */
 function cleanSnap(q) {
   if (!q || q.v !== 1 || !Array.isArray(q.b) || !Array.isArray(q.p) || q.b.length > 90 || q.p.length > 40) return null;
@@ -27,16 +29,17 @@ function cleanSnap(q) {
     if (!o || !Object.hasOwn(R.BUILD, o.type) || !Number.isInteger(o.id) || o.id < 1 || ids.has(o.id)) return null;
     n[o.type] = (n[o.type] || 0) + 1; if (n[o.type] > (R.BUILD[o.type].max || 1)) return null;
     const size = R.BUILD[o.type].size; if (!Number.isInteger(o.x) || !Number.isInteger(o.y) || o.x < 0 || o.y < 0 || o.x + size > 24 || o.y + size > 24) return null;
-    ids.add(o.id); b.push({ id: o.id, type: o.type, x: o.x, y: o.y, f: o.f ? 1 : 0, lv: o.lv > 1 ? 2 : 1, st: o.st === 'build' || o.st === 'up' ? o.st : 'ok', left: int(o.left, 0, T), total: int(o.total, 1, T), ready: int(o.ready, 0, 200) });
+    ids.add(o.id); b.push({ id: o.id, type: o.type, x: o.x, y: o.y, f: o.f ? 1 : 0, lv: o.lv > 1 ? 2 : 1, st: o.st === 'build' || o.st === 'up' ? o.st : 'ok', left: int(o.left, 0, T), total: int(o.total, 1, T), ready: int(o.ready, 0, 200), ...(o.type === 'garden' ? { beds: bedsOf(o.beds), wet: int(o.wet, 0, R.WET * 1000) } : {}) });
   }
   if (n.center !== 1 || b[0].type !== 'center') return null;
   for (const o of q.p) {
     if (!o || !Object.hasOwn(R.JOBS, o.job) || !Number.isInteger(o.id) || o.id < 1 || ids.has(o.id)) return null; ids.add(o.id);
     const u = o.busy, t = u && ['train', 'rest', 'trip'].includes(u.t) ? { t: u.t, job: Object.hasOwn(R.JOBS, u.job) ? u.job : o.job, left: int(u.left, 0, T), total: int(u.total, 1, T) } : null;
-    const w = b.find(k => k.id === o.work); p.push({ id: o.id, look: int(o.look, 0, 2), job: o.job, lv: int(o.lv, 1, 10), work: w && R.BUILD[w.type].make ? w.id : 0, busy: t });
+    const w = b.find(k => k.id === o.work); p.push({ id: o.id, look: int(o.look, 0, 2), job: o.job, lv: int(o.lv, 1, 10), work: w && (R.BUILD[w.type].make || R.BUILD[w.type].crew) ? w.id : 0, busy: t });
   }
-  const pets = Array.isArray(q.pets) ? Object.keys(R.PETS).filter(k => q.pets.includes(k)) : [], posts = {}; for (const k of pets) if (q.posts && ['kitchen', 'work'].includes(q.posts[k])) posts[k] = q.posts[k];
-  return { v: 1, b, p, pets, posts };
+  const pets = Array.isArray(q.pets) ? Object.keys(R.PETS).filter(k => q.pets.includes(k)) : [], posts = {}; for (const k of pets) if (q.posts && ['kitchen', 'work', 'guard'].includes(q.posts[k])) posts[k] = q.posts[k];
+  const t = q.thief, g = t && b.find(o => o.id === t.b && o.type === 'garden');
+  return { v: 1, b, p, pets, posts, thief: g && Number.isInteger(t.i) && t.i > 0 ? { i: t.i, b: g.id } : null };
 }
 /* ------------------------------------------------ เซฟทั้งเกมบนเซิร์ฟเวอร์ */
 /** ตรวจเซฟที่มาจากอีกเครื่อง สร้างใหม่ทุกช่องจากค่าที่รู้จัก (จึงไม่มีโค้ดแฝงมากับเซฟ) คืน null เมื่อใช้ไม่ได้ */
@@ -44,7 +47,8 @@ function cleanSave(q) {
   const base = q && Array.isArray(q.p) && q.res && typeof q.res === 'object' && cleanSnap({ ...q, p: q.p.map(p => p && { ...p, lv: 1 }) }); if (!base) return null;
   const T = 24 * 36e5, obj = o => o && typeof o === 'object' ? o : {}, opt = (o, from, k, a, b) => { if (Number.isFinite(from[k])) o[k] = int(from[k], a, b); };
   const pick = (keys, from, a, b) => { const o = {}; for (const k of keys) opt(o, obj(from), k, a, b); return o; }, jobs = Object.keys(R.JOBS);
-  const b = base.b.map((c, i) => { const f = q.b[i], o = { id: c.id, type: c.type, x: c.x, y: c.y, f: c.f, lv: c.lv, st: c.st, left: c.left, ready: c.ready, helped: int(f.helped, 0, T), y0: int(f.y0, 0, 200) }; if (c.type === 'kitchen' && typeof f.dish === 'string' && Object.hasOwn(R.DISH, f.dish)) o.dish = f.dish; opt(o, f, 'total', 1, T); if (typeof f.hill === 'boolean') o.hill = f.hill; return o; });
+  const b = base.b.map((c, i) => { const f = q.b[i], o = { id: c.id, type: c.type, x: c.x, y: c.y, f: c.f, lv: c.lv, st: c.st, left: c.left, ready: c.ready, helped: int(f.helped, 0, T), y0: int(f.y0, 0, 200) }; if (c.type === 'kitchen' && typeof f.dish === 'string' && Object.hasOwn(R.DISH, f.dish)) o.dish = f.dish; if (c.beds) { o.beds = c.beds; o.wet = c.wet; } opt(o, f, 'total', 1, T); if (typeof f.hill === 'boolean') o.hill = f.hill; return o; });
+  const field = i => b.some(o => o.id === i && o.type === 'garden'), bag = obj(q.thief).bag, thief = base.thief && Array.isArray(bag) && bag.length && bag.length <= R.BEDS && bag.every(o => o && Object.values(R.CROP).some(c => c.make[0] === o.k && c.make[1] === o.n)) ? { ...base.thief, bag: bag.map(o => ({ k: o.k, n: o.n })), left: int(q.thief.left, 0, T) } : null;
   const ids = base.p.map(p => p.id), t = obj(q.trip), trip = q.trip && Array.isArray(t.ids) && t.ids.every(i => ids.includes(i)) ? { food: int(t.food, 0, 100), ids: t.ids.slice(0, 3), pet: typeof t.pet === 'string' && Object.hasOwn(R.PETS, t.pet) ? t.pet : null, dish: typeof t.dish === 'string' && Object.hasOwn(R.DISH, t.dish) && R.DISH[t.dish].war ? t.dish : null } : null;
   const p = base.p.map((c, i) => {
     const f = q.p[i], lv = pick(jobs, f.lv, 1, 10); lv[c.job] = lv[c.job] || 1; let busy = null;
@@ -53,15 +57,16 @@ function cleanSave(q) {
   });
   const raid = Array.isArray(q.raid) && q.raid.length && q.raid.length < 5 && q.raid.every(k => Object.hasOwn(R.FOES, k)) ? [...q.raid] : null;
   const drift = (Array.isArray(q.drift) ? q.drift : []).slice(0, 6).filter(d => d && Number.isInteger(d.id) && Number.isFinite(d.x) && Number.isFinite(d.y) && (d.k === 'wood' || d.k === 'stone')).map(d => ({ id: d.id, x: Math.max(0, Math.min(24, d.x)), y: Math.max(0, Math.min(24, d.y)), k: d.k, n: int(d.n, 1, 5) }));
-  const top = Math.max(0, ...b.map(o => o.id), ...ids, ...drift.map(d => d.id));
+  const top = Math.max(0, ...b.map(o => o.id), ...ids, ...drift.map(d => d.id), thief ? thief.i : 0);
   const s = { v: 1, t: int(q.t, 0, 1e14), res: { ...Object.fromEntries(Object.keys(R.RES).map(k => [k, 0])), ...pick(Object.keys(R.RES), q.res, 0, 1e6) }, nid: Math.max(int(q.nid, 1, 1e9), top + 1), b, p, pets: Array.isArray(q.pets) ? [...new Set(q.pets)].filter(k => typeof k === 'string' && Object.hasOwn(R.PETS, k)) : [], pet: null, eggs: int(q.eggs, 0, 3),
-    posts: base.posts, prest: pick(Object.keys(R.PETS), q.prest, 0, T), pgo: pick(Object.keys(R.PETS), q.pgo, 0, T), rank: pick(['1', '2', '3', '4'], q.rank, 0, R.RANK.length - 1), cooked: int(q.cooked, 0, 1e6),
+    posts: base.posts, prest: pick(Object.keys(R.PETS), q.prest, 0, T), pgo: pick(Object.keys(R.PETS), q.pgo, 0, T), rank: pick(['1', '2', '3', '4'], q.rank, 0, R.RANK.length - 1), cooked: int(q.cooked, 0, 1e6), farmed: int(q.farmed, 0, 1e9), caught: int(q.caught, 0, 1e6),
+    thief, sneak: !thief && q.sneak && field(q.sneak.b) ? { b: q.sneak.b, left: int(q.sneak.left, 0, T) } : null, thiefIn: int(q.thiefIn, 0, T),
     done: pick(['1', '2', '3', '4'], q.done, 0, 1e6), wins: int(q.wins, 0, 1e6), quest: int(q.quest, 0, R.QUEST.length), recruit: int(q.recruit, 0, T), raid, raidIn: int(q.raidIn, 0, T), drift, driftIn: int(q.driftIn, 0, T), seed: int(q.seed, 0, 0x7fffffff, 7), built: int(q.built, 0, 1e6), trained: int(q.trained, 0, 1e6), collected: int(q.collected, 0, 1e9), seenEnd: !!q.seenEnd };
-  if (s.pets.includes(q.pet)) s.pet = q.pet; opt(s, q, 'pn', 0, 1e6); if ('trip' in q) s.trip = trip;
+  if (s.pets.includes(q.pet)) s.pet = q.pet; opt(s, q, 'pn', 0, 1e6); opt(s, q, 'ver', 2, 2); if ('trip' in q) s.trip = trip;
   if (q.net) {
     const n = obj(q.net), arr = (v, k) => Array.isArray(v) ? v.slice(0, k) : [], who = e => e && typeof e === 'object' && CODE.test(e.c);
     s.net = { ack: int(n.ack, 0, 1e9), got: arr(n.got, 20).filter(Number.isInteger), out: arr(n.out, OUT).filter(o => o && OP.test(o.op) && CODE.test(o.to) && GOODS.includes(o.g) && AMOUNT.includes(o.n)).map(o => ({ op: o.op, to: o.to, g: o.g, n: o.n })),
-      log: arr(n.log, 14).filter(who).map(e => ({ at: int(e.at, 0, 1e14), c: e.c, n: cleanName(e.n), l: int(e.l, 0, 2), t: typeof e.t === 'string' ? e.t.replace(/[<>&"']/g, '').slice(0, 90) : '', pic: [...GOODS, 'egg', 'hammer', 'krathong'].includes(e.pic) ? e.pic : 'krathong' })) };
+      log: arr(n.log, 14).filter(who).map(e => ({ at: int(e.at, 0, 1e14), c: e.c, n: cleanName(e.n), l: int(e.l, 0, 2), t: typeof e.t === 'string' ? e.t.replace(/[<>&"']/g, '').slice(0, 90) : '', pic: [...GOODS, 'egg', 'hammer', 'krathong', 'water', 'sack'].includes(e.pic) ? e.pic : 'krathong' })) };
   }
   return s;
 }
@@ -79,7 +84,7 @@ function pickSave(o) {
 
 /** สร้างสถานะสำหรับวาดหมู่บ้านเพื่อน แล้วเดินเวลาต่อจากตอนที่บันทึกไว้ age มิลลิวินาที */
 function hostState(snap, age, m, now) {
-  const s = { v: 1, visit: 1, t: now - Math.max(0, age), res: { food: 0, wood: 0, stone: 0, coin: 0, core: 0, meal: 0 }, nid: 1e6, seed: 1, done: {}, raid: null, drift: [], quest: 99, eggs: 0, pet: null, pets: snap.pets, posts: snap.posts || {}, prest: {}, built: 0, trained: 0, collected: 0,
+  const s = { v: 1, visit: 1, t: now - Math.max(0, age), res: { food: 0, wood: 0, stone: 0, coin: 0, core: 0, meal: 0 }, nid: 1e6, seed: 1, done: {}, raid: null, thief: snap.thief || null, drift: [], quest: 99, eggs: 0, pet: null, pets: snap.pets, posts: snap.posts || {}, prest: {}, built: 0, trained: 0, collected: 0,
     b: snap.b.map(b => ({ ...b, helped: 0, y0: b.ready })), p: snap.p.map(p => ({ ...p, name: '', xp: {}, lv: { [p.job]: p.lv } })) };
   for (const b of s.b) if (R.BUILD[b.type].make) b.y0 = R.yieldOf(s, m, b);
   R.sync(s, m); R.advance(s, m, now); return s;
@@ -95,8 +100,13 @@ const open = L => L.map(l => ({ n: l.n, l: l.l, m: l.m, at: l.at }));           
 function event(d, w, now, o) { d.ev.push({ i: ++d.evn, at: now, ...face(w), ...o }); if (d.ev.length > EV_MAX) d.ev.splice(0, d.ev.length - EV_MAX); }
 /** จดเพื่อนบ้าน: อัปเดตชื่อถ้ามีแล้ว เต็ม 12 หลังแล้วไม่เพิ่ม */
 function link(d, w) { if (w.c === d.code || d.blocked.includes(w.c)) return false; const o = d.nb.find(n => n.c === w.c); if (o) { o.n = w.n; o.l = w.l; return true; } if (d.nb.length >= NB_MAX) return false; d.nb.push(face(w)); return true; }
-/** สิ่งที่ผู้มาเยือนเห็น  who = null เมื่อยังไม่ได้บอกชื่อ */
-const view = (d, snap, who, now, at = d.snapAt) => yes({ name: d.name, look: d.look, code: d.code, snap, age: Math.max(0, now - at), lamps: open(lampsOf(d, now)), left: who ? left(d, who.c, now) : { help: HELP, gift: GIFT, lamp: LAMP } });
+/** โจรที่มีเพื่อนบ้านไล่ไปแล้วแต่เจ้าบ้านยังไม่ได้เข้ามารับข่าว ไม่ต้องให้คนถัดไปเห็นอีก */
+const safe = (d, snap) => snap && snap.thief && snap.thief.i === d.nt ? { ...snap, thief: null } : snap;
+/** หน้าเกมรุ่นแรกที่ยังเปิดค้างอยู่ไม่รู้จักอาคารที่เพิ่มทีหลัง ส่งให้เฉพาะที่วาดได้ */
+const FIRST = ['center', 'house', 'dock', 'lumber', 'quarry', 'training', 'kitchen', 'tower', 'pavilion', 'lantern', 'flower', 'banner', 'fence', 'totem'];
+const plain = snap => { if (!snap) return snap; let t = 0; const b = snap.b.filter(o => FIRST.includes(o.type) && (o.type !== 'tower' || !t++)), has = new Set(b.map(o => o.id)); return { v: 1, pets: snap.pets, b, p: snap.p.map(o => has.has(o.work) ? o : { ...o, work: 0 }) }; };
+/** สิ่งที่ผู้มาเยือนเห็น  who = null เมื่อยังไม่ได้บอกชื่อ  f = รุ่นของหน้าเกมที่ขอดู */
+const view = (d, snap, who, now, at = d.snapAt, f = FMT) => yes({ name: d.name, look: d.look, code: d.code, snap: f < FMT ? plain(snap) : safe(d, snap), age: Math.max(0, now - at), lamps: open(lampsOf(d, now)), left: who ? left(d, who.c, now) : { help: HELP, gift: GIFT, lamp: LAMP } });
 /** คำสั่งของผู้มาเยือน: ช่วยงาน วางกระทง ลอยของ  ส่งซ้ำด้วย op เดิมได้ผลเดิม ไม่ทำสองครั้ง */
 function act(d, snap, w, c, now) {
   if (!c || typeof c !== 'object' || !OP.test(c.op)) return no('คำสั่งไม่ถูกต้อง');
@@ -108,6 +118,9 @@ function act(d, snap, w, c, now) {
     const b = snap && snap.b.find(b => b.id === c.b); if (!b || R.BUILD[b.type].decor != null) return no('ช่วยงานตรงนี้ไม่ได้');
     if (q.h >= HELP) return no('วันนี้ช่วยบ้านนี้ครบ ' + HELP + ' ครั้งแล้ว');
     q.h++; const make = R.BUILD[b.type].make; event(d, w, now, { k: 'help', b: b.id, y: b.type }); r = { gain: { k: make && GOODS.includes(make[0]) ? make[0] : 'food', n: THANKS } };
+  } else if (c.k === 'chase') {
+    const t = snap && (safe(d, snap) || {}).thief; if (!t) return no('โจรหนีไปแล้ว'); if (q.h >= HELP) return no('วันนี้ช่วยบ้านนี้ครบ ' + HELP + ' ครั้งแล้ว');
+    q.h++; d.nt = t.i; event(d, w, now, { k: 'chase' }); r = { gain: { k: 'food', n: THANKS * 2 } };
   } else if (c.k === 'lamp') {
     if (!Number.isInteger(c.m) || !MSG[c.m]) return no('เลือกข้อความก่อน');
     if (q.l >= LAMP) return no('วันนี้ฝากกระทงบ้านนี้ครบแล้ว');

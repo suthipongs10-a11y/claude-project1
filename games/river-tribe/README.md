@@ -98,7 +98,7 @@ cd server && npm run deploy
 
 ## สร้างภาพใหม่
 
-ต้องมี Python กับ `numpy numba scipy pillow` ส่วนที่เลือกได้: `ground world people battle ui pantry scenes river`
+ต้องมี Python กับ `numpy numba scipy pillow` ส่วนที่เลือกได้: `ground world people battle ui pantry scenes river farm bandit`
 
 ```bash
 python3 tools/art/build.py world

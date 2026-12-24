@@ -18,17 +18,19 @@ function make(ls, page) {
     /** กล่องล่าสุด หรือของรุ่นก่อนที่เก็บแยกสองช่อง (up = null คือไม่รู้ว่าขึ้นเซิร์ฟเวอร์ถึงไหน) */
     read() { const q = get(KEY); if (q && okS(q.s)) return box(q); const s = okS(get(KEY1)), id = okId(get(ID1)); return s || id ? { id, up: null, run: 0, s } : null; },
     write(q) { if (raw(KEY) === null) { const s = okS(get(KEY1)); set(MOVED, s ? sig(s) : '-'); } return set(KEY, q); },
-    /** แท็บที่ยังเปิดเกมรุ่นก่อนค้างไว้เล่นต่อได้ แต่เขียนลงช่องเก่า: ถ้ามีการเล่นเพิ่ม เก็บชุดนั้นไว้ให้เลือก  คืนรายการที่เก็บ */
+    /** แท็บที่ยังเปิดเกมรุ่นก่อนค้างไว้เล่นต่อได้ แต่เขียนลงช่องเก่า: คืนชุดนั้นถ้ามีการเล่นเพิ่ม และคืนซ้ำทุกครั้งจนกว่าจะเรียก seen หลังผู้เล่นเลือกแล้ว
+        ตอนนั้นยังไม่มีชื่อเล่นก็ใช้ชื่อของหลังที่เปิดอยู่ เว้นแต่หลังที่ไม่มีชื่อถูกเก็บแยกไว้แล้ว (แปลว่าหลังที่เปิดอยู่เป็นคนละหลัง) */
     rescue() {
-      const s = okS(get(KEY1)); if (!s || raw(KEY) === null || raw(MOVED) === sig(s)) return null; const known = raw(MOVED) !== null; if (!known) { set(MOVED, sig(s)); return null; }
-      if (!t.stash({ id: okId(get(ID1)), up: null, run: 0, s, alt: 1 })) return null; set(MOVED, sig(s)); return t.prev().pop();
+      const s = okS(get(KEY1)); if (!s || raw(KEY) === null || raw(MOVED) === sig(s)) return null; if (raw(MOVED) === null) { t.seen(s); return null; }
+      const now = t.read(); return { id: okId(get(ID1)) || (now && full(t.prev()).every(e => e.id) ? now.id : null), up: null, run: 0, s, alt: 1 };
     },
+    seen: s => set(MOVED, sig(s)),
     take: () => set(LOCK, page),
     own: () => { const v = raw(LOCK); return !v || v === page; },
     /** หมู่บ้านอื่นที่เคยเล่นในเบราว์เซอร์นี้ เก่าสุดอยู่หน้า */
     prev() { const q = get(PREV), L = Array.isArray(q) ? q : q && q.save ? [{ k: 'old', id: q.id, s: q.save }] : []; return L.filter(e => e && okS(e.s)).map(e => ({ k: String(e.k), ...box(e), ...(e.alt ? { alt: 1 } : {}) })); },
-    /** เก็บเพิ่ม: หมู่บ้านออนไลน์เดิมถูกแทนด้วยอันใหม่กว่า เกิน 5 หลังจึงตัดอันเก่าสุด (ยกเว้น not)  ชุดที่ไม่ได้เลือกไม่นับและไม่เบียดหมู่บ้านไหนออก */
-    stash(q, not) { let L = t.prev().filter(e => e.k === not || !dup(e, q)); L.push({ ...q, k: Math.random().toString(36).slice(2, 10) }); while (full(L).length > MAX + (full(L).some(e => e.k === not) ? 1 : 0)) { const x = full(L).find(e => e.k !== not); L = L.filter(e => e !== x); } return set(PREV, L); },
+    /** เก็บเพิ่ม: หมู่บ้านออนไลน์เดิมถูกแทนด้วยอันใหม่กว่า เกิน 5 หลังจึงตัดอันเก่าสุดหนึ่งหลัง  not = รายการที่กำลังจะสลับไปเปิด การสลับไม่ตัดหลังไหนทิ้ง  ชุดที่ไม่ได้เลือกไม่นับ */
+    stash(q, not) { let L = t.prev().filter(e => e.k === not || !dup(e, q)); L.push({ ...q, k: Math.random().toString(36).slice(2, 10) }); if (!not && !q.alt && full(L).length > MAX) { const x = full(L)[0]; L = L.filter(e => e !== x); } return set(PREV, L); },
     unstash: k => set(PREV, t.prev().filter(e => e.k !== k)),
     /** หลังที่จะถูกตัดถ้าเก็บเพิ่มอีกหนึ่ง */
     full: q => { const L = full(t.prev().filter(e => !dup(e, q))); return L.length >= MAX ? L[0] : null; },

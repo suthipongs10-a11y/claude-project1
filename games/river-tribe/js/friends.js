@@ -70,7 +70,11 @@ async function claim() {
 const sum = s => `เป้าหมาย ${Math.min(s.quest + 1, R.QUEST.length)}/${R.QUEST.length} ชาวเผ่า ${s.p.length} คน อาคาร ${s.b.length} หลัง`;
 const choose = (why, name, s, here = 'จากเครื่องนี้') => new Promise(res => { U.modal(`<div class="dlg wood"><h2>เลือกหมู่บ้านที่จะเล่นต่อ</h2><p class="c">${why} เลือกอันที่จะเล่นต่อ อีกอันจะเก็บไว้ในเบราว์เซอร์นี้ สลับดูได้ที่ปุ่มเพื่อน</p><div class="opt"><button data-k="0"><b>${name}</b><small>${sum(s)}</small></button><button data-k="1"><b>${here}</b><small>${sum(G.state())}</small></button></div></div>`); document.querySelectorAll('#modal [data-k]').forEach(b => b.onclick = () => { U.shut(); res(b.dataset.k === '1'); }); });
 /** พบการเล่นจากแท็บที่เปิดเกมรุ่นก่อนค้างไว้ */
-F.found = async e => { if (!await choose('แท็บที่เปิดค้างไว้ตั้งแต่ก่อนเกมอัปเดตถูกเล่นต่อไปด้วย', 'จากแท็บที่เปิดค้างไว้ ' + ago(e.s.t), e.s, 'ที่เปิดอยู่ตอนนี้')) back(e.k); };
+F.found = async e => {
+  do { await nap(200); if (G.hold) return; } while (busy || !calm());       // รอให้กลับถึงหมู่บ้านตัวเองและไม่มีหน้าต่างอื่นค้าง คำถามนี้ต้องไม่ถูกทับ
+  const stay = await choose('แท็บที่เปิดค้างไว้ตั้งแต่ก่อนเกมอัปเดตถูกเล่นต่อไปด้วย', 'จากแท็บที่เปิดค้างไว้ ' + ago(e.s.t), e.s, 'ที่เปิดอยู่ตอนนี้');
+  if (stay ? G.store.stash(e) : swap(e, '-')) G.store.seen(e.s); else U.toast('สลับไม่ได้ พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม');
+};
 /** หมู่บ้านถูกเปิดที่อื่น: หยุดหน้านี้ก่อนที่จะเขียนทับกัน */
 const away = F.away = () => {
   if (G.hold) return false; G.freeze(); clearTimeout(timer); const e = document.createElement('div'); e.id = 'away';
@@ -83,7 +87,8 @@ function news(r) {
   const n = net(), s = G.state(), L = [], play = [];
   for (const e of r.ev) {
     if (e.i <= n.ack) continue; n.ack = e.i; let t = '', pic = 'krathong';
-    if (e.k === 'help') { const q = R.friendHelp(s, e.b); t = 'ช่วยงานที่' + bname(q.b) + (q.k === 'time' ? ' เร็วขึ้น ' + U.sec(q.n) : ' ได้' + R.RES[q.k] + ' +' + q.n); pic = q.k === 'time' ? 'hammer' : q.k; if (q.b) play.push({ e, q }); }
+    if (e.k === 'help') { const q = R.friendHelp(s, e.b); const wet = q.b && q.b.beds && q.k === 'time'; t = (wet ? 'รดน้ำ' : 'ช่วยงานที่') + bname(q.b) + (wet ? ' ผักโต' : '') + (q.k === 'time' ? (wet ? '' : ' ') + 'เร็วขึ้น ' + U.sec(q.n) : ' ได้' + R.RES[q.k] + ' +' + q.n); pic = wet ? 'water' : q.k === 'time' ? 'hammer' : q.k; if (q.b) play.push({ e, q }); }
+    else if (e.k === 'chase') { const q = R.friendChase(s); t = (q.got.coin ? 'ช่วยเฝ้าสวน ได้' : 'ไล่โจรให้ ได้คืน') + Object.entries(q.got).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); pic = 'sack'; if (q.b) play.push({ e, q: { b: q.b, k: 'got', got: q.got } }); }
     else if (e.k === 'lamp') t = 'ฝากกระทง “' + K.MSG[e.m] + '”'; else if (e.k === 'got') { t = 'รับ' + R.RES[e.g] + ' ' + e.a + ' ที่คุณลอยไปแล้ว ขอบคุณนะ'; pic = e.g; } else continue;
     L.push({ at: e.at, c: e.c, n: e.n, l: e.l, t, pic });
   }
@@ -94,7 +99,7 @@ function news(r) {
   U.modal(`<div class="dlg wood"><h2>ระหว่างที่คุณไม่อยู่</h2><div class="sc" style="max-height:46vh">${rows(L)}</div><div class="act"><button class="btn go" id="m-ok">ดูหมู่บ้าน</button></div></div>`);
   $('#m-ok').onclick = () => { U.shut(); replay(); };
 }
-const cheer = (b, q) => { V.burst(b, ['#98f4d2', '#fff4a4', '#ffffff']); const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x, b.y)); V.fly.push({ x, y: y - 58, t: -.4, s: q.k === 'time' ? '−' + U.sec(q.n) : R.RES[q.k] + ' +' + q.n }); b.pop = 1; G.audio.play('hammer'); };
+const cheer = (b, q) => { if (b.beds && q.k === 'time') V.sprinkle(b); else V.burst(b, ['#98f4d2', '#fff4a4', '#ffffff']); const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x, b.y)); V.fly.push({ x, y: y - 58, t: -.4, s: q.got ? 'ได้ผักคืน' : q.k === 'time' ? '−' + U.sec(q.n) : R.RES[q.k] + ' +' + q.n }); b.pop = 1; G.audio.play('hammer'); };
 const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 2 ? 'เมื่อกี้' : m < 60 ? m + ' นาทีก่อน' : m < 1440 ? Math.round(m / 60) + ' ชม.ก่อน' : Math.round(m / 1440) + ' วันก่อน'; };
 const rows = L => '<div class="nws">' + L.map(e => `<div class="pp">${face(e.l)}<span class="grow"><b>${esc(e.n)}</b><small>${esc(e.t)}</small></span>${im(e.pic, 'ic')}<small>${ago(e.at)}</small></div>`).join('') + '</div>';
 
@@ -216,12 +221,13 @@ function enter(q) { id = q.id; up = q.up; run = q.run || 0; last = null; first =
 async function back(k) {
   U.close(); U.refresh(); if (id) { U.toast('กำลังบันทึกหมู่บ้านนี้ก่อนสลับ'); await syncNow(); } while (busy) await nap(80); if (busyHere()) return;
   const p = G.store.prev().find(e => e.k === k); if (!p) return;
-  if (p.alt && same(p)) {                                                 // อีกชุดของหมู่บ้านนี้: ตัวตนเดิม เปลี่ยนแค่เซฟ แล้วส่งขึ้นเซิร์ฟเวอร์
-    if (id && !claimed) return U.toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองสลับใหม่อีกครั้ง'); if (!G.store.stash({ ...G.box(), alt: 1 }, k)) return U.toast('สลับไม่ได้ พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม');
-    run = K.GAP + 1; if (G.adopt(p.s)) G.store.unstash(k); if (id) soon(50); return U.toast('เปิดอีกชุดของหมู่บ้านนี้แล้ว', true);
-  }
-  if (!G.store.stash(G.box(), k)) return U.toast('สลับไม่ได้ พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม');
-  if (enter(p)) G.store.unstash(k); U.toast('เปิด' + (p.id ? 'หมู่บ้านของ' + p.id.name : 'หมู่บ้านที่เล่นในเครื่องนี้') + 'แล้ว', true);
+  if (p.alt && same(p) && id && !claimed) return U.toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองสลับใหม่อีกครั้ง'); if (!swap(p, k)) U.toast('สลับไม่ได้ พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม');
+}
+/** เก็บหลังที่เปิดอยู่ แล้วเปิด p แทน  คืน false เมื่อเก็บไม่ได้และยังไม่มีอะไรเปลี่ยน */
+function swap(p, k) {
+  const twin = p.alt && same(p); if (!G.store.stash(twin ? { ...G.box(), alt: 1 } : G.box(), k)) return false;
+  if (twin) { run = K.GAP + 1; if (G.adopt(p.s)) G.store.unstash(k); if (id) soon(50); U.toast('เปิดอีกชุดของหมู่บ้านนี้แล้ว', true); }      // ตัวตนเดิม เปลี่ยนแค่เซฟ แล้วส่งขึ้นเซิร์ฟเวอร์
+  else { if (enter(p)) G.store.unstash(k); U.toast('เปิด' + (p.id ? 'หมู่บ้านของ' + p.id.name : 'หมู่บ้านที่เล่นในเครื่องนี้') + 'แล้ว', true); } return true;
 }
 F.title = () => { if (!ON) return; const b = document.createElement('button'); b.className = 'btn sec'; b.id = 'go2'; b.textContent = id ? 'ใส่รหัสจากเครื่องอื่น' : 'มีหมู่บ้านอยู่แล้ว'; $('.title').append(b); b.onclick = async () => { G.audio.start(); if (!await F.moveIn()) G.title(); }; };
 
@@ -229,7 +235,7 @@ F.title = () => { if (!ON) return; const b = document.createElement('button'); b
 F.linked = () => { if (!ON) return {}; const q = location.search, c = { v: codeIn(q), m: moveCode(q) }; if (q) { try { history.replaceState(null, '', location.pathname); } catch (e) {} } return c; };
 F.enter = async c => {
   if (id && c === id.code) { U.toast('นี่คือลิงก์หมู่บ้านของคุณเอง ส่งให้เพื่อนได้เลย'); return false; }
-  const r = await call('v/' + c); if (!r.ok) { U.toast(r.why); G.audio.play('no'); return false; } if (!r.snap) { U.toast('หมู่บ้านนี้ยังไม่เปิดรับแขก'); return false; }
+  const r = await call('v/' + c, { f: K.FMT }); if (!r.ok) { U.toast(r.why); G.audio.play('no'); return false; } if (!r.snap) { U.toast('หมู่บ้านนี้ยังไม่เปิดรับแขก'); return false; }
   U.close(); host = { code: c, name: r.name, look: r.look, left: r.left, s: K.hostState(r.snap, r.age, G.map(), Date.now()), mine: G.running() || grown(G.state()) }; G.setHost(host.s); V.setFloats(floatsOf(r), true); me = V.visitor({ look: id ? id.look : 0, name: 'คุณ', stay: true }); bar(); G.audio.play('place'); return true;
 };
 F.leave = () => { if (!host) return; host = me = null; acting = false; $('#visit').hidden = true; G.setHost(null); paint(); G.audio.play('click'); U.refresh(true); soon(400); };
@@ -241,7 +247,7 @@ function bar() {
 const hello = () => join('บอก' + esc(host.name) + 'ว่าใครมาช่วย', 'ไม่ต้องสมัคร แค่ชื่อเล่นกับหน้าตา แล้วเจ้าบ้านจะเห็นตอนกลับมา');
 F.canHelp = () => host && host.left.help > 0;
 F.tap = async (h, sx, sy) => {
-  if (!h || !host) return; if (h.float) return h.float.lamp && lampSay(h.float.lamp); if (h.guest || h.duck) { (h.guest || h.duck).hop = 1; return; } if (h.p || h.pet) { const a = V.actors.get(h.p || h.pet); if (a) a.hop = 1; return; } if (!h.b) return;
+  if (!h || !host) return; if (h.den) return chase(); if (h.float) return h.float.lamp && lampSay(h.float.lamp); if (h.guest || h.duck) { (h.guest || h.duck).hop = 1; return; } if (h.p || h.pet) { const a = V.actors.get(h.p || h.pet); if (a) a.hop = 1; return; } if (!h.b) return;
   const b = h.b, at = host; if (R.BUILD[b.type].decor != null) return U.toast(R.BUILD[b.type].name + 'ของ' + at.name);
   if (at.left.help <= 0) { G.audio.play('no'); return U.toast('วันนี้ช่วยบ้านนี้ครบ ' + K.HELP + ' ครั้งแล้ว'); } if (acting) return; acting = true;
   try {
@@ -252,6 +258,16 @@ F.tap = async (h, sx, sy) => {
     if (r.gain) { R.gain(G.state(), { [r.gain.k]: r.gain.n }); G.save(); }
   } finally { acting = false; }
 };
+/** ไล่โจรที่ขโมยผักของเพื่อน: เจ้าบ้านได้ของคืนครบ */
+async function chase() {
+  const at = host; if (at.left.help <= 0) { G.audio.play('no'); return U.toast('วันนี้ช่วยบ้านนี้ครบ ' + K.HELP + ' ครั้งแล้ว'); } if (acting) return; acting = true;
+  try {
+    if (!await hello() || host !== at || !at.s.thief) return; const q = { op: op(), k: 'chase' }; let r = await call('act/' + at.code, q); if (r.off) r = await call('act/' + at.code, q);
+    if (host !== at) return; if (!r.ok) { G.audio.play('no'); return U.toast(r.why); }
+    const b = R.find(at.s, at.s.thief.b); at.s.thief = null; at.left = r.left; bar(); G.audio.play('hit'); if (b) V.visitorJob(me, b, () => V.burst(b, ['#98f4d2', '#fff4a4', '#ffffff']));
+    U.toast('โจรหนีไปแล้ว ' + at.name + 'จะได้ผักคืนครบ', true); if (r.gain) { R.gain(G.state(), { [r.gain.k]: r.gain.n }); G.save(); }
+  } finally { acting = false; }
+}
 const lampSay = l => { G.audio.play('guard'); U.toast(l.n + ': ' + K.MSG[l.m], true); };
 async function lamp() {
   const at = host; if (acting || !await hello() || host !== at) return;
@@ -267,6 +283,6 @@ F.home = () => { if (last) V.setFloats(floatsOf(last, true), true); };
 F.start = () => { if (!ON) return; if (id) soon(50); if (/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)) U.tipOnce('inapp', 'กำลังเล่นในแอปแชต ย้ายไปเบราว์เซอร์หลักได้ที่ปุ่มเพื่อน'); };
 document.addEventListener('visibilitychange', () => {
   if (!ON || !id || !G.running()) return; if (!document.hidden) return soon(300);
-  if (claimed && !busy) { const n = net(); const at = G.state().t, who = id; call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: n.got, save: G.state() }, { keepalive: true }).then(r => { if (r.saved && id === who) { up = Math.max(up || 0, at); keep(); } }); }
+  if (claimed && !busy) { const n = net(); const at = G.state().t, who = id, done = run; call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: n.got, save: G.state() }, { keepalive: true }).then(r => { if (r.saved && id === who) { up = Math.max(up || 0, at); run = Math.max(0, run - done); keep(); } }); }
 });
 })();

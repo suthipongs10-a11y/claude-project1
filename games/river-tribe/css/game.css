@@ -63,7 +63,7 @@ b{font-weight:700}
 .hd{display:flex;align-items:center;gap:10px;margin:-2px 0 8px;flex:none}
 .hd h2{font-size:20px;line-height:1.2;flex:1}
 .hd .x{width:44px;height:40px;margin:-6px -4px -4px 0;font-size:24px;line-height:1;font-weight:700;color:var(--soft)}
-.sc{overflow:auto;overscroll-behavior:contain;padding:2px;scrollbar-width:thin;scrollbar-color:var(--wood) transparent}
+.sc{overflow:auto;overflow-anchor:none;overscroll-behavior:contain;padding:2px;scrollbar-width:thin;scrollbar-color:var(--wood) transparent}
 .tabs{display:flex;gap:6px;flex:none;margin-bottom:8px}
 .tabs button{min-height:38px;padding:2px 16px;font-weight:700;border-radius:4px;background:var(--paper2);color:var(--soft)}
 .tabs [aria-selected=true]{background:var(--wood);color:#fff7e0}
@@ -134,7 +134,8 @@ body:not([data-mode=visit]) #visit{display:none}
 .tag .stt{display:inline-block;font-weight:700;text-shadow:0 1px 0 #1c1426,1px 0 0 #1c1426,-1px 0 0 #1c1426,0 -1px 0 #1c1426;white-space:nowrap}
 .tag>b{display:flex;justify-content:center}
 .int{display:inline-flex;align-items:center;gap:3px;background:#f6e8c8;color:var(--ink);border-radius:4px;padding:1px 8px 1px 3px;box-shadow:0 0 0 2px var(--woodx);white-space:nowrap;font-size:13px}
-.int img{width:22px;height:22px}
+.int,.int img{flex:none}.int img{width:22px;height:22px}
+.stt img{display:inline-block;width:20px;height:20px;vertical-align:-5px}#bt-tip>span>img{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:3px}
 .int:is(.heavy,.slam){background:#ffcf9a;box-shadow:0 0 0 2px var(--red);animation:bump 1s infinite}
 .int.wind{background:#ffe9a0}.int.open{background:#c9f3c2}
 .num{position:absolute;font:700 30px/1 var(--f);color:#fff;-webkit-text-stroke:5px #5a1c28;paint-order:stroke fill;transform:translate(-50%,-50%);animation:num .95s forwards cubic-bezier(.2,.9,.4,1)}
@@ -274,3 +275,12 @@ a.btn{text-decoration:none}
 .tabs button:disabled{opacity:.5}
 #bt-tip .ds{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#bt-tip .ds img{width:22px;height:22px}
 @media(max-height:460px){#bt-tip .ds span{display:none}}@media(max-width:640px){#bt-tip .ds b{display:none}#bt-tip .ds{flex-wrap:nowrap}}
+/* สวน */
+.beds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.beds button{display:grid;justify-items:center;align-content:start;gap:1px;min-height:92px;padding:5px 2px 9px;background:#8a5b3d;color:#fff3d6;border-radius:4px;box-shadow:inset 0 0 0 2px #5d3627;position:relative;line-height:1.2}
+.beds img,.beds i{width:34px;height:34px;object-fit:contain;image-rendering:pixelated}.beds i{border:2px dashed #c39a63;border-radius:4px;width:28px;height:28px;margin:3px}
+.beds b{font-size:14px}.beds small{font-size:13px;color:#ffe2b0}
+.beds .on{box-shadow:inset 0 0 0 3px var(--gold)}.beds .rp{background:#4f7f3a;box-shadow:inset 0 0 0 2px #2f5526}.beds .rp small{color:#f4ffd0;font-weight:700}
+.beds .bar{position:absolute;left:6px;right:6px;bottom:4px;height:4px}
+.jobs button:nth-child(3){grid-column:1/-1}
+@media(max-width:760px){#tags.dense .foe:not(.boss) .int{padding:1px 4px}#tags.dense .foe:not(.boss) .int span{display:none}#tags.dense .foe:not(.boss) .int img{width:22px;height:22px}}

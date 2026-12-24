@@ -25,7 +25,7 @@ export class Village extends DurableObject {
   async shot(d) { const v = await this.get('v'); return v ? { snap: S.cleanSnap(S.snapOf(v.s)), at: v.at } : { snap: await this.get('s') || null, at: d.snapAt }; }
   /** ยืนยันตัวผู้มาเยือน คืนเฉพาะหน้าตาที่เปิดเผยได้ */
   async who(key) { const d = await this.own(key); return d && { c: d.code, n: d.name, l: d.look }; }
-  async view(who) { const d = await this.get('d'); if (!d) return null; const h = d.blocked.includes(who && who.c) ? { snap: null, at: 0 } : await this.shot(d); return S.view(d, h.snap, who, Date.now(), h.at); }
+  async view(who, f) { const d = await this.get('d'); if (!d) return null; const h = d.blocked.includes(who && who.c) ? { snap: null, at: 0 } : await this.shot(d); return S.view(d, h.snap, who, Date.now(), h.at, f); }
   async act(who, cmd) { const d = await this.get('d'); if (!d) return null; const r = S.act(d, (await this.shot(d)).snap, who, cmd, Date.now()); if (r.ok) await this.put(d); return { r, me: { c: d.code, n: d.name, l: d.look } }; }
   async sync(key, q) {
     const d = await this.own(key); if (!d) return null; const now = Date.now(), v = q.claim && await this.get('v') || null;
@@ -78,7 +78,7 @@ async function api(req, env, ctx) {
   }
   if (a === 'v') {
     if (!S.CODE.test(b || '')) return bad(GONE, 404);
-    const who = known ? await vil(code).who(key) : null, r = await vil(b).view(who); return r ? send({ ...r, guest: !who }) : bad(GONE, 404);
+    const who = known ? await vil(code).who(key) : null, r = await vil(b).view(who, Number.isInteger(q.f) ? q.f : 1); return r ? send({ ...r, guest: !who }) : bad(GONE, 404);
   }
   if (a === 'moved') {                                                   // เครื่องใหม่ใส่รหัส: look = ดูชื่อก่อนยืนยัน
     if (!(await env.RL_NEW.limit({ key: ip })).success) return bad('ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่', 429);

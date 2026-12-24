@@ -5,7 +5,7 @@ from numba import njit, prange
 from PIL import Image
 from mats import vn, hsh, hx, R
 from sdf import KEY, norm
-from pix import render, over, shadow_img
+from pix import render, over, shadow_img, sheet
 import props as P
 
 W, H, OX, OY = 1920, 1216, 960, 262
@@ -368,10 +368,10 @@ def main(out):
         if y1 > y0 and x1 > x0:
             wm[y0:y1, x0:x1] &= ~a[y0 - py:y1 - py, x0 - px:x1 - px]
     # ระยะไกลจางเข้าหมอก
-    Image.fromarray(base[..., :3]).quantize(160, dither=0).save(out + '/ground.png', optimize=True)
+    sheet(Image.fromarray(base[..., :3]).quantize(160, dither=0), out + '/ground')
     mk = np.zeros((H, W, 4), np.uint8)
     mk[wm] = 255
-    Image.fromarray(mk).quantize(2).save(out + '/watermask.png', optimize=True)
+    sheet(Image.fromarray(mk), out + '/watermask')
     return tiles(), ent
 
 

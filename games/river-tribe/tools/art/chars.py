@@ -3,7 +3,7 @@ import math
 import numpy as np
 from sdf import Scene, rot, S, camera
 from pix import render, shadow_img
-from props import rng
+from props import rng, bag, loot
 
 JOBS = ('scout', 'guard', 'spear', 'sling', 'heal')
 LOOKS = [dict(skin='skin', hair='hairT', hc='hair', style='bob'),
@@ -163,6 +163,40 @@ def human(job, look, pose, big=False):
     return s, st
 
 
+# ตาพิเศษและเครื่องหมายอารมณ์ (เฉพาะฉากต่อสู้)
+GLYPH = {'wince>': ('##.....', '.###...', '...###.', '.....##', '...###.', '.###...', '##.....'),
+         'dizzy': ('##...##', '###.###', '.#####.', '..###..', '.#####.', '###.###', '##...##'),
+         'star': ('.....o.....', '....ogo....', '....ogo....', '.oooggGooo.', 'oggggggGGGo', '.oggggGGGo.', '..oggGGGo..', '..oggGGGo..', '.oggGoGGGo.', '.ogGo.oGGo.', '..oo...oo..'),
+         'sweat': ('...o...', '..obo..', '..obo..', '.obwbo.', '.owbbo.', 'obwbbBo', 'obbbbBo', '.obbBo.', '..ooo..')}
+GLYPH['wince<'] = tuple(r[::-1] for r in GLYPH['wince>'])
+INK = {'#': (255, 246, 220), 'o': (46, 28, 40), 'g': (255, 236, 130), 'G': (236, 172, 52), 'b': (142, 214, 240), 'B': (84, 160, 214), 'w': (255, 255, 255)}
+
+
+def slyeye(img, x, y, f, scale):
+    """ตาเจ้าเล่ห์กลางหน้ากาก: เปลือกตาหรี่ ประกายเหลืองใต้ตาดำ ไม่ล้นขอบหน้า  หันข้างเห็นตาเดียว"""
+    if f < (.5 if scale > 70 else .62):
+        return
+    if scale < 70:
+        X, Y = int(round(x - 1)), int(round(y - 1))
+        for j, row in enumerate(('wg', 'go')):
+            for i, c in enumerate(row):
+                if img[Y + j, X + i - 2:X + i + 3, 3].all():
+                    img[Y + j, X + i] = (*INK[c], 255)
+        return
+    rx, ry = .046 * scale * min(1, .5 + f * .55), .062 * scale
+    for Y in range(int(y - ry - 1), int(y + ry + 2)):
+        for X in range(int(x - rx - 1), int(x + rx + 2)):
+            u, w = (X + .5 - x) / rx, (Y + .5 - y) / ry
+            if u * u + w * w > 1 or w < -.6 or not img[Y, X - 2:X + 3, 3].all():
+                continue
+            c = (28, 14, 30)
+            if (u / .92) ** 2 + ((w + .34) / .94) ** 2 > 1:
+                c = (248, 200, 84)
+            elif ((u + .28) / .42) ** 2 + ((w + .22) / .32) ** 2 <= 1:
+                c = (255, 252, 244)
+            img[Y, X] = (*c, 255)
+
+
 def stamp(img, st, Rz, ax, ay, scale, elev, ek=1.):
     r, u, v = camera(elev)
     big = scale > 70
@@ -201,6 +235,15 @@ def stamp(img, st, Rz, ax, ay, scale, elev, ek=1.):
             X, Y = int(round(x)), int(round(y))
             img[Y, X - 2:X + 2] = (112, 44, 44, 255)
             img[Y + 1, X - 1:X + 1] = (160, 62, 58, 255)
+        elif kind == 'sly':
+            slyeye(img, x, y, f, scale)
+        elif kind in GLYPH:
+            g = GLYPH[kind]
+            X, Y = int(round(x)) - len(g[0]) // 2, int(round(y)) - len(g) // 2
+            for j, row in enumerate(g):
+                for i, c in enumerate(row):
+                    if c != '.' and (c != '#' or img[Y + j, X + i, 3]):
+                        img[Y + j, X + i] = (*INK[c], 255)
 
 
 
@@ -535,6 +578,170 @@ def squirrel(q):
     s.pop()
     b = np.array((q['dx'], 0, q['up'] - k * .5))
     return s, [(kk, p + b, d) for kk, p, d in eyes(.215, .085, .52, (.85, .45, .1), q['blink'])]
+
+
+# ---------- โจรขโมยผัก
+def civet(q):
+    """โจรอีเห็น: ขนเทา หน้ากากดำ หางปล้อง ผ้าคราม ย่ามของขโมยบนหลัง ไม้ไผ่ตะขอ
+    คีย์เสริม: tuck ไม่ถือไม้  look หันหัว  run วิ่งหนี  pack มัดปากย่าม  bare มือเปล่ายังไม่ได้ของ"""
+    s = Scene()
+    a, w, k = q['att'], q['walk'], q['sq']
+    run, pack, bare = q.get('run'), q.get('pack'), q.get('bare')
+    ko, hurt = q['blink'] and not a, q['blink'] and a
+    tuck = q.get('tuck', w is not None or pack or ko)
+    lean = 26 if run else 17 if w is not None else 6 if pack else -14 if ko else -12 if hurt else 7 - a * (17 if a > 0 else 9)
+    z0 = q['up'] * (1.5 if run else .8) - (.13 if ko else .05 + k if pack else k * .7 + (.02 if w is not None else 0))
+    H = np.array((q['dx'], 0, .21 + z0))
+    # ขา ย่องปลายเท้า ยกเข่าสูง
+    for sg in (1, -1):
+        y = .085 * sg
+        if w is not None:
+            p, r = w + (0 if sg > 0 else math.pi), .2 if run else .13
+            foot, tip = np.array((-math.cos(p) * r, y, .04 + max(0, math.sin(p)) * (.13 if run else .1))), 28 if math.sin(p) > .1 or run else 12
+        elif ko:
+            foot, tip = np.array((.27, .13 * sg, .07)), -60
+        elif pack:
+            foot, tip = np.array((.06, .15 * sg, .04)), 0
+        else:
+            foot, tip = np.array((q['dx'] * .4 + .05 * sg, .1 * sg, .04)), 0
+        hip = H + (-.02, .07 * sg, 0)
+        knee = (hip + foot) / 2 + (.05, .025 * sg, .03)
+        s.cap(hip, knee, .078, 'civF', .056)
+        s.cap(knee, foot + (0, 0, .01), .052, 'civF', .042)
+        s.ell(foot + (.03, 0, 0), (.085, .056, .042), 'maskF', rot('y', tip))
+    # หางฟูเป็นปล้อง
+    sway = math.sin(w + .6) * .07 if w is not None else (k - .02) * 1.6
+    s.push(H)
+    pts = [(-.08, 0, -.01), (-.2, 0, -.07), (-.32, 0, -.06), (-.42, 0, .03), (-.47, 0, .15), (-.47, 0, .27), (-.43, 0, .37)]
+    if run:
+        pts = [(-.08, 0, .02), (-.19, 0, .02), (-.3, 0, .05), (-.4, 0, .12), (-.49, 0, .21), (-.58, 0, .28), (-.68, 0, .3)]
+    if ko:
+        pts = [(-.08, -.02, .0), (-.18, -.1, .0), (-.28, -.18, .0), (-.37, -.25, .03), (-.43, -.31, .11), (-.45, -.35, .22), (-.41, -.36, .32)]
+    if pack:
+        pts = [(-.06, .04, -.02), (-.12, .15, -.05), (-.16, .27, -.02), (-.18, .37, .07), (-.18, .41, .19), (-.18, .4, .31), (-.18, .34, .41)]
+    s.group(.025)
+    for i in range(6):
+        g, h = np.array(pts[i], float), np.array(pts[i + 1], float)
+        g[1] += sway * i / 3
+        h[1] += sway * (i + 1) / 3
+        r0, r1 = ((.055, .075), (.075, .085), (.085, .09), (.09, .088), (.088, .08), (.08, .04))[i]
+        s.cap(g, h, r0, 'maskF' if i % 2 else 'civF', r1)
+    s.end()
+    s.pop()
+    # ตัว
+    s.push(H, rot('y', lean))
+    s.group(.05)
+    s.ell((0, 0, .02), (.13, .14, .12), 'civF')
+    s.ell((.01, 0, .15), (.115, .125, .15), 'civF')
+    s.end()
+    s.ell((.05, 0, .06), (.1, .1, .14), 'cream')
+    s.torus((.01, 0, .27), .1, .046, 'indigo')
+    s.cap((.1, 0, .25), (.145, 0, .1), .085, 'indigo', .012)
+    # ย่าม  ถ้ามือเปล่าเห็นปมผ้าคราม
+    j = math.sin(w * 2) * (.05 if run else .02) if w is not None else k * .5
+    if bare:
+        s.ell((-.12, 0, .26), (.045, .05, .045), 'indigo')
+        for sg in (1, -1):
+            s.cap((-.14, .02 * sg, .25), (-.25 - .1 * bool(run), .08 * sg, .13 + .1 * bool(run) + j), .03, 'indigo', .045)
+    elif not pack and not ko:
+        s.push((-.13, -.06, .1 + j), rot('y', -16 - j * 160))
+        bag(s, 1.05)
+        s.pop()
+    # แขน
+    def paw(sg, pitch, side, L=.14):
+        return arm(s, (0, .115 * sg, .22), pitch, side * sg, L, 'maskF', 'civF', .045)[0]
+
+    def reach(sg, e):
+        s.cap((0, .115 * sg, .22), e, .045, 'civF', .04)
+        s.ell(e, .055, 'maskF')
+    if w is not None:                                          # วิ่งแกว่งแขน / ย่องยกสองมือห้อย
+        for sg in (1, -1):
+            paw(sg, 60 + math.sin(w) * 60 * sg, .3, .15) if run else paw(sg, 74 + math.sin(w) * 16 * sg, .15, .13)
+    elif ko:
+        paw(1, 20, .8), paw(-1, 20, .8)
+    elif not pack:
+        paw(-1, 50 - a * 30, .35)
+        if tuck:
+            paw(1, 58, .3, .15)
+    if not tuck:                                               # มือไกลกล้องยื่นพ้นหน้า: ง้างข้ามหัว แล้วเกี่ยวลงหน้า
+        A = (-1, -.8, -.3, 0, .3, .8, 1)
+        hl = np.array([np.interp(a, A, t) for t in ((.26, .28, .2, .17, .26, .27, .22), (.16, .17, .21, .21, .29, .34, .37), (.1, .15, .08, .05, .17, .35, .45))])
+        u = math.radians(46 if hurt else np.interp(a, A, (76, 60, 46, 36, 6, -14, -36)))
+        reach(1, hl)
+        d, e = np.array((math.sin(u), 0, math.cos(u))), np.array((math.cos(u), 0, -math.sin(u)))
+        s.cap(hl - d * .17, hl + d * .33, .026, 'cane')
+        for i in range(5):
+            f, g = math.radians(i * 40), math.radians(i * 40 + 40)
+            s.cap(hl + d * (.33 + .085 * math.sin(f)) + e * .085 * (1 - math.cos(f)), hl + d * (.33 + .085 * math.sin(g)) + e * .085 * (1 - math.cos(g)), .026, 'woodl', .024)
+    if pack and bare:                                          # ไม่ได้ของ: ยกมือป้องปาก เตรียมเผ่น
+        reach(1, np.array((.2, .07, .2 + k)))
+        reach(-1, np.array((.2, -.07, .2 + k)))
+    elif pack:                                                 # กอดย่ามเอียงข้างแก้ม สองมือดึงเชือกรัดปาก
+        t = math.radians(20)
+        b, n, z = np.array((.2, -.235, .035)), np.array((0, math.cos(t), math.sin(t))), np.array((0, -math.sin(t), math.cos(t)))
+        s.push(b, rot('x', 20))
+        bag(s, .92)
+        s.pop()
+        for sg in (1, -1):
+            e = b + z * .31 + n * (.13 + k * 1.5) * sg + (.06, 0, .02)
+            s.cap(b + z * .31 + (.05, 0, 0), e, .016, 'indigo')
+            s.cap(e, e + n * .09 * sg - (0, 0, .05), .02, 'indigo', .03)
+            reach(sg, e)
+    if ko and not bare:                                        # ย่ามล้ม ผักกลิ้ง
+        s.pop()
+        s.push((.28, .42, .15), rot('z', -30) @ rot('y', 100))
+        bag(s, .95, leaf=False)
+        s.pop()
+        loot(s, ((.62, .12, 'eggplant', 100), (.66, .4, 'carrot', -40), (.5, -.06, 'pumpkin', 0)))
+        s.push(H, rot('y', lean))
+    # หัว
+    look, tilt = q.get('look', 0), 16 if ko else a * 8 if w is None else 0
+    s.push((.07, 0, .43), rot('y', -lean * .8) @ rot('z', look) @ rot('x', tilt))
+    s.group(.04)
+    s.ell((0, 0, .01), (.19, .2, .165), 'civF')
+    s.ell((.04, 0, -.055), (.15, .2, .1), 'civF')
+    s.end()
+    s.ell((.1, 0, .085), (.095, .14, .05), 'cream')
+    s.ell((.07, 0, .01), (.14, .202, .084), 'maskF')
+    s.group(.03)
+    s.ell((.14, 0, -.08), (.1, .12, .055), 'cream')
+    s.ell((.2, 0, -.06), (.095, .066, .05), 'cream')
+    s.end()
+    s.ell((.29, 0, -.035), (.03, .038, .028), 'dark')
+    for sg in (1, -1):
+        s.ell((-.02, .15 * sg, .145), (.045, .072, .072), 'maskF')
+        s.ell((.012, .15 * sg, .15), (.028, .042, .042), 'skinl')
+    M, T, _ = s.M[-1]
+    s.pop()
+    s.pop()
+    kd = ('dizzy', 'dizzy') if ko else ('wince>', 'wince<') if hurt else ('sly', 'sly')
+    st = [(kd[i], T + M @ np.array(p), M @ np.array(d)) for i, (_, p, d) in enumerate(eyes(*((.175, .15) if run else (.215, .092)), .024 if q['blink'] else .012, (.55, .83, .05) if run else (.72, .68, .05) if q['blink'] else (.92, .32, .05), 0))]
+    if not q['blink']:
+        st.append(('mouth', T + M @ np.array((.262, 0, -.09)), M @ np.array((1., 0, 0))))
+    for i in range(3 if ko else 0):                            # ดาวหมุนเหนือหัว
+        st.append(('star', T + (math.cos(i * 2.1 + .4) * .2, math.sin(i * 2.1 + .4) * .24, .33), np.array((0, 0, 1.))))
+    if pack:
+        st.append(('sweat', T + (0, -.3, .19), np.array((0, 0, 1.))))
+    return s, st
+
+
+def civetpose(anim, f, away=False, d=0, bare=False):
+    """ท่าอีเห็น = bodypose + ท่าเฉพาะตัว  pack มัดย่ามเหลียวซ้ายขวา  run วิ่งหนี  away = อยู่ในหมู่บ้าน ไม่ถือไม้
+    d = ทิศในหมู่บ้าน: ชำเลืองเข้าหาผู้ดูเสมอ ตาข้างไกลจึงไม่หลุดขอบหน้า  bare = ยังไม่ได้ของ"""
+    if anim == 'pack':
+        return dict(bodypose('idle', 0), pack=1, look=(4, 0, 28, -16)[f % 4], sq=(0, .03, 0, .01)[f % 4], bare=bare)
+    if anim == 'run':
+        return dict(bodypose('walk', f), run=1, bare=bare)
+    q = bodypose(anim, f)
+    sg = 1 if d in (0, 3) else -1
+    if anim == 'idle':
+        q['look'] = (0, 22, 22, 0)[f % 4] * sg if away else (0, -8, -8, 0)[f % 4]
+    if anim == 'walk':
+        q['look'] = (9 + 9 * math.sin(f / 6 * 6.283 + .5)) * sg
+    if away:
+        q['tuck'] = 1
+    q['bare'] = bare
+    return q
 
 
 # ---------- เป็ดในเล้า

@@ -1,10 +1,10 @@
-"""สร้างไฟล์ภาพทั้งหมดของเกม:  python build.py [ground|world|people|battle|ui|pantry|scenes|river ...]
+"""สร้างไฟล์ภาพทั้งหมดของเกม:  python build.py [ground|world|people|battle|ui|pantry|scenes|river|bandit|farm ...]
 ผลลัพธ์ลง ../../assets  (รันหลายหมวดพร้อมกันคนละ process ได้)"""
 import json, math, os, sys
 import numpy as np
 from PIL import Image
 from sdf import Scene, rot, S
-from pix import render, shadow_img, over
+from pix import render, shadow_img, over, sheet
 from mats import hsh, vn, hx, R as RAMP
 import props as P
 import chars as C
@@ -44,10 +44,10 @@ class Atlas:
         A = np.zeros((y + rh, self.W, 4), np.uint8)
         for k, p in pos.items():
             A[p[1]:p[1] + p[3], p[0]:p[0] + p[2]] = self.items[k][0]
-        Image.fromarray(A).save(f'{OUT}/{self.name}.png', optimize=True)
+        sheet(Image.fromarray(A), f'{OUT}/{self.name}')
         with open(f'{OUT}/{self.name}.js', 'w') as f:
             f.write(f'(window.ATLAS=window.ATLAS||{{}}).{self.name}={{\n' + ',\n'.join(f'"{k}":{json.dumps(v, separators=(",", ":"))}' for k, v in sorted(pos.items())) + '\n};\n')
-        print(self.name, A.shape, len(pos), os.path.getsize(f'{OUT}/{self.name}.png') // 1024, 'KB')
+        print(self.name, A.shape, len(pos), os.path.getsize(f'{OUT}/{self.name}.webp') // 1024, 'KB')
 
 
 SWAP = np.array([[0, 1, 0], [1, 0, 0], [0, 0, 1.]])
@@ -466,7 +466,7 @@ def scenes():
     WT = hx('176078 1f7a8c 2b959e 45b1ae 70cbbd c6efdc')
 
     def save(b, n):
-        Image.fromarray(b[..., :3]).quantize(200, dither=0).save(f'{OUT}/scene{n}.png', optimize=True)
+        sheet(Image.fromarray(b[..., :3]).quantize(200, dither=0), f'{OUT}/scene{n}')
     # 0 ชายน้ำ
     b = np.zeros((H, W, 4), np.uint8); b[..., 3] = 255
     b[..., :3] = bands(hx('7cc4d8 9ad6dc bfe6dc e2f1d8 f6f3d4'), 0, 190)
@@ -569,7 +569,7 @@ def ground():
     g, ent = T.main(OUT)
     fr = [T.waterfall(f) for f in range(6)]
     im = np.hstack([f[0] for f in fr])
-    Image.fromarray(im).save(OUT + '/falls.png', optimize=True)
+    sheet(Image.fromarray(im), OUT + '/falls')
     with open(OUT + '/map.js', 'w') as f:
         f.write('window.MAPDATA=' + json.dumps(dict(w=T.W, h=T.H, ox=T.OX, oy=T.OY, kz=round(T.KZ, 3), falls=[fr[0][1], fr[0][2], 150, 220, 6], grid=g,
                                                    ents=[[k, round(x, 2), round(y, 2)] for k, x, y in ent]), ensure_ascii=False).replace('], [', '],\n[') + ';\n')
@@ -590,6 +590,104 @@ def river():
     icon('krathong', lambda s: P.krathong(None, s), 42)
 
 
+def sit(sc, soil, soft=(), prints=(), W=340, H=320, ax=150, ay=220):
+    """เรนเดอร์ของที่มีลานดินให้กลืนกับหญ้า: ไม่มีเส้นขอบรอบดิน ขอบแหว่งไม่เรียบแบบทางเดิน
+    soil = วัสดุดิน  soft = กอหญ้า (ไม่ตีเส้นขอบเช่นกัน)  prints = จุดรอยเท้านับจากจุดยึด -> (ภาพ, เงา)"""
+    from sdf import trace
+    from pix import shade
+    G, v = trace(sc, W, H, ax, ay)
+    i, sh = shade(G, v, sc.mats)
+    hit = G[..., 0] > 0
+    m = np.array(sc.mats, object)[G[..., 1].astype(int)]
+    gnd, grass = hit & np.isin(m, soil), hit & np.isin(m, soft)
+    near = lambda q: np.logical_or.reduce([np.roll(q, d, (0, 1)) for d in ((0, 1), (0, -1), (1, 0), (-1, 0))])
+    i[~hit & ~near(hit & ~gnd & ~grass)] = 0
+    y, x = np.mgrid[0:H, 0:W]
+    n = vn(x * .16, y * .3, 5)
+    for k in range(5):                                         # แทะขอบเข้าไปตามลายนอยส์
+        e = gnd & near(~gnd & (i[..., 3] == 0)) & (n > .3 + k * .1)
+        i[e], gnd = 0, gnd & ~e
+    e = gnd & near(i[..., 3] == 0)
+    i[e, :3] = np.where((n[e] > .45)[:, None], RAMP['dirt'][3], RAMP['dirt'][2])
+    for px, py in prints:
+        for b, row in enumerate(('.o.o.', 'o...o', '.ooo.', '.ooo.')):
+            for a, c in enumerate(row):
+                if c == 'o' and gnd[ay + py + b, ax + px + a]:
+                    i[ay + py + b, ax + px + a, :3] = RAMP['dirt'][1]
+    return i, shadow_img(sh & (i[..., 3] == 0))
+
+
+def bandit():
+    """โจรอีเห็นขโมยผัก: ท่าในหมู่บ้าน (เลขสองตัว = ทิศ.เฟรม) ท่าต่อสู้ (เลขเดียว) ซุ้มโพรง และภาพหน้า
+    civet = แบกย่ามของขโมย  civet0 = มือเปล่า ยังไม่ได้ของ"""
+    A = Atlas('bandit', 1024)
+    for nm, bare in (('civet', False), ('civet0', True)):
+        for d in range(4):
+            for an, n in (('idle', 4 if d < 2 else 0), ('walk', 6)):
+                for f in range(n):
+                    A.add(f'{nm}.{an}.{d}.{f}', C.frame(*C.civet(C.civetpose(an, f, True, d, bare)), d * 90, 84, 84, 40, 66)[0], 40, 66)
+        for an, n in (('idle', 4), ('attack', 6), ('hurt', 1), ('ko', 1), ('pack', 4), ('run', 6)):
+            for f in range(n):
+                A.add(f'{nm}.{an}.{f}', C.frame(*C.civet(C.civetpose(an, f, bare=bare)), {'run': -62, 'pack': 58}.get(an, 95), 240, 300, 120, 250, 105, 20)[0], 120, 250)
+    i, sh = sit(P.den(), ('yard',), ('tuft',), ((3, 5), (-7, 10), (0, 17), (-12, 21)))
+    A.add('den', i, 150, 220)
+    A.add('den_s', sh, 150, 220)
+    A.save()
+    i, _ = C.frame(*C.civet(C.civetpose('idle', 0, True)), 62, 420, 420, 210, 330, 95, 16)
+    save_ui('f_civet', i, 72)
+
+
+
+PLOT = ((0, -18), (31, -3), (-31, -3), (0, 12))                # กลางแปลงที่ผิวดิน นับเป็นพิกเซลจากจุดยึดของสวน: หลัง ขวา ซ้าย หน้า
+
+
+def farm_parts():
+    """ชิ้นส่วนสวน: ฐาน ดินเปียก และพืชทุกระยะ -> {ชื่อ: (ภาพ, จุดยึด x, y)}  พืชยึดที่กลางแปลงบนผิวดิน"""
+    from sdf import trace
+    from pix import shade
+    T = {}
+    for f in (0, 1):
+        s = P.garden(bool(f))
+        i, sh = render(xform(s, SWAP) if f else s, 340, 320, 150, 220)
+        T['garden' + '~' * f], T['garden' + '~' * f + '_s'] = (i, 150, 220), (shadow_img(sh), 150, 220)
+    s = Scene()                                                # ตัดเฉพาะหน้าดินที่ขอบไม้ไม่บัง
+    P.bed(s, 0, 0, wet=True)
+    G, v = trace(s, 96, 120, 48, 83)
+    soil = (G[..., 0] > 0) & (np.array(s.mats)[G[..., 1].astype(int)] == 'loamw')
+    i, _ = shade(G, v, s.mats, outline=False)
+    i[~soil] = 0
+    T['soil.wet'] = (i, 48, 80)
+    for k, n in [('seed', 0)] + [(k, n) for k in P.CROPS for n in (1, 2, 3)]:
+        i, sh = render(P.crop(k, n), 96, 120, 48, 80, outline=n > 0)
+        b = shadow_img(sh & soil)                              # เงาอ่อนติดมากับพืช ไม่ล้นขอบแปลง
+        over(b, i)
+        T[f'{k}.{n}'] = (b, 48, 80)
+    return T
+
+
+def farm_view(T, beds, flip=False):
+    """ประกอบสวนพร้อมพืช: beds = [(ชื่อพืช หรือ None, เปียกไหม)] เรียงตาม PLOT -> ภาพ 340x320 จุดยึด 150,220"""
+    b = T['garden~' if flip else 'garden'][0].copy()
+    for wet in (1, 0):
+        for (x, y), (k, w) in zip(PLOT, beds):
+            k = 'soil.wet' if wet and w else None if wet else k
+            if k:
+                i, ax, ay = T[k]
+                over(b, i, 150 + x - ax, 220 + y - ay)
+    return b
+
+
+def farm():
+    """สวนริมน้ำ พืชห้าชนิดสามระยะ และไอคอนผลผลิต"""
+    A, T = Atlas('farm', 512), farm_parts()
+    for k, q in T.items():
+        A.add(k, *q)
+    A.save()
+    save_ui('b_garden', farm_view(T, [(k + '.3', 0) for k in ('rice', 'chili', 'veg', 'gold')]))
+    for k, f, z in (('veg', P.i_veg, 31.5), ('rice', P.i_rice, 34), ('lemon', P.i_lemon, 32), ('chili', P.i_chili, 32.5), ('gold', P.i_gold, 35), ('water', P.i_water, 28.4), ('sack', P.i_sack, 30.5)):
+        icon(k, f, z)
+
+
 if __name__ == '__main__':
-    for a in sys.argv[1:] or ['ground', 'world', 'people', 'battle', 'ui', 'scenes', 'river']:
+    for a in sys.argv[1:] or ['ground', 'world', 'people', 'battle', 'ui', 'scenes', 'river', 'bandit', 'farm']:
         globals()[a]()

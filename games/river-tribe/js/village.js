@@ -55,7 +55,8 @@ function spawn(p, x, y) {
 }
 V.arrive = p => { const a = spawn(p, 13.5, 22.4); a.goal = 'new'; a.path = route(13, 22, s.b[0].x + 1, s.b[0].y + 3); V.fx.push({ k: 'emote', a, t: 0, d: 2.4, s: 'ใหม่!' }); };
 V.returnTeam = ids => ids.forEach((i, n) => { const a = V.actors.get(i); if (a) { a.x = 13.3 + (n % 2) * .4; a.y = 21.6 + n * .5; a.goal = ''; a.path = null; } });
-const SPOT = { dock: [[1.55, 1.35], [1.35, 1.55]], lumber: [[.72, 1.6], [1.6, .72]], quarry: [[.98, 1.3], [1.3, .98]], training: [[1.25, 1.4], [1.4, 1.25]], coop: [[.6, 2.2], [2.2, .6]] };
+const SPOT = { dock: [[1.55, 1.35], [1.35, 1.55]], lumber: [[.72, 1.6], [1.6, .72]], quarry: [[.98, 1.3], [1.3, .98]], training: [[1.25, 1.4], [1.4, 1.25]], coop: [[.6, 2.2], [2.2, .6]], garden: [[1, 1.2], [1.2, 1]] };
+const DEN = V.DEN = [22.8, 18.8], BED = [[.52, .52], [1.48, .52], [.52, 1.48], [1.48, 1.48]], SOIL = .074;      // ที่ซ่อนโจร  กลางแปลงทั้งสี่  ความสูงผิวดิน
 function fishDir(b) { const D = [[2, 0], [0, 2], [-1, 0], [0, -1]]; let best = 1, v = -1; D.forEach(([dx, dy], i) => { let q = 0; for (let k = 0; k < 2; k++) q += m.water(b.x + (dx || 0) + (dy && k), b.y + (dy || 0) + (dx && k)) || (dx === 0 && m.water(b.x + k, b.y + dy)) || (dy === 0 && m.water(b.x + dx, b.y + k)) ? 1 : 0; if (q > v) { v = q; best = i; } }); return best; }
 const DOCKSPOT = [[1.6, 1.1], [1.1, 1.6], [.35, 1.3], [1.3, .35]];
 function target(p) {
@@ -66,7 +67,7 @@ function target(p) {
   if (p.work) {
     const b = R.find(s, p.work);
     if (b && b.type === 'dock') { const d = fishDir(b), q = DOCKSPOT[d]; return { x: b.x + q[0], y: b.y + q[1], anim: b.ready ? 'idle' : 'fish', dir: b.ready ? 1 : d, b }; }
-    if (b) { const q = SPOT[b.type][b.f]; return { x: b.x + q[0], y: b.y + q[1], anim: b.ready || b.type === 'coop' ? 'idle' : 'work', dir: b.f ? 1 : 0, b }; }
+    if (b) { const q = SPOT[b.type][b.f]; return { x: b.x + q[0], y: b.y + q[1], anim: b.ready || b.type === 'coop' || (b.beds && !b.beds.some(q => q.k)) ? 'idle' : 'work', dir: b.f ? 1 : 0, b }; }
   }
   return 'idle';
 }
@@ -105,7 +106,7 @@ V.update = dt => {
   for (const id of [...V.actors.keys()]) if (typeof id === 'number' && !s.p.some(p => p.id === id)) V.actors.delete(id);
   // คู่หูเดินเล่นในหมู่บ้าน
   for (const k of s.pets) { let a = V.actors.get(k); if (!a) { const b = s.b.find(q => q.type === 'pavilion') || s.b[0]; a = spawn({ id: k }, b.x + 1, b.y + 2.4); a.pet = k; } a.hide = !!(s.trip && s.trip.pet === k); if (a.hide) continue; a.t += dt; if (!moveActor(a, dt, 1.5)) { a.anim = 'idle'; if (a.dir > 1) a.dir = a.dir === 2 ? 1 : 0; a.wait -= dt; if (a.wait < 0) { petGo(k, a); a.wait = 2 + Math.random() * 4; } } }
-  ducks(dt);
+  ducks(dt); thief(dt);
   // ลิงที่ค่าย
   const need = s.raid ? s.raid.length + 1 : 0;
   for (let i = 0; i < 4; i++) { const k = 'm' + i; if (i < need) { let a = V.actors.get(k); if (!a) { a = spawn({ id: k }, 2.4 + i * .6, 19.9 + (i % 2) * .5); a.foe = 1; } a.t += dt; a.wait -= dt; if (!moveActor(a, dt, 1.1)) { a.anim = 'idle'; if (a.dir > 1) a.dir = a.dir === 2 ? 1 : 0; if (a.wait < 0) { a.wait = 1.4 + Math.random() * 3; a.path = [[2.2 + Math.random() * 2.2, 19.6 + Math.random() * 1.6]]; } } } else V.actors.delete(k); }
@@ -120,8 +121,18 @@ V.update = dt => {
 const beside = b => { const n = R.BUILD[b.type].size, L = []; for (let i = -1; i <= n; i++) L.push([b.x + i, b.y + n], [b.x + n, b.y + i]); const q = L.filter(([x, y]) => W(x, y)); return q[Math.random() * q.length | 0]; };
 function petGo(k, a) {
   const j = (s.posts || {})[k], P = (s.prest || {})[k] > 0; let q = null;
-  if (j && !P) { const f = t => s.b.find(b => b.type === t && b.st === 'ok'); if (j === 'kitchen') { const b = f('kitchen'); if (b) q = beside(b); } else if (k === 'otter') { const d = s.drift[0]; if (d) q = nearest(d.x, d.y); } else if (k === 'squirrel') { const b = s.b.find(b => b.ready); if (b) q = beside(b); } else { const b = s.p.some(p => p.busy && p.busy.t === 'rest') ? f('house') : f('training'); if (b) q = beside(b); } }
+  if (j && !P) { const f = t => s.b.find(b => b.type === t && b.st === 'ok'); if (j === 'kitchen' || j === 'guard') { const b = f(j === 'guard' ? 'garden' : 'kitchen'); if (b) q = beside(b); } else if (k === 'otter') { const d = s.drift[0]; if (d) q = nearest(d.x, d.y); } else if (k === 'squirrel') { const b = s.b.find(b => b.ready || R.ripe(b).length); if (b) q = beside(b); } else { const b = s.p.some(p => p.busy && p.busy.t === 'rest') ? f('house') : f('training'); if (b) q = beside(b); } }
   if (!q) return wander(a); a.path = route(a.x, a.y, q[0], q[1]) || [];
+}
+/** โจรอีเห็น: ย่องจากที่ซ่อนมาถึงสวนพอดีเวลา แล้ววิ่งกลับเมื่อได้ของหรือถูกไล่ */
+function thief(dt) {
+  const k = s.sneak; let a = V.actors.get('th');
+  if (k && (!a || a.run || a.to !== k.b)) {
+    const b = R.find(s, k.b), q = b && beside(b), r = q && route(DEN[0], DEN[1], q[0], q[1]); if (!r) return;
+    const n = Math.max(0, r.length - Math.ceil(k.left / 1000 * .75)), p = r[n - 1] || DEN; a = spawn({ id: 'th' }, p[0], p[1]); a.thief = 1; a.to = k.b; a.path = r.slice(n);
+  }
+  if (!a) return; a.t += dt; if (!k && !a.run) { a.run = 1; a.sack = !!s.thief; a.path = route(a.x, a.y, DEN[0], DEN[1]) || []; }
+  if (!moveActor(a, dt, a.run ? 3.4 : .75)) { a.anim = 'idle'; if (a.dir > 1) a.dir = a.dir === 2 ? 1 : 0; if (a.run) V.actors.delete('th'); }
 }
 /** เป็ดเดินเล่นใกล้ประตูเล้า */
 function ducks(dt) {
@@ -174,6 +185,8 @@ function floatAt(f, dt) {
 function nearest(x, y) { let b = null; for (let Y = 0; Y < 24; Y++) for (let X = 0; X < 24; X++) if (W(X, Y)) { const d = Math.hypot(X + .5 - x, Y + .5 - y); if (!b || d < b[2]) b = [X, Y, d]; } return b; }
 V.spark = (a, b) => { const [x, y] = G.iso(a.x, a.y), sd = a.dir === 0 ? 14 : -14, c = b && b.type === 'quarry' ? '#dcdfd2' : b && b.type === 'lumber' ? '#e8bd6c' : '#eed8a0'; for (let i = 0; i < 4; i++) V.fx.push({ k: 'bit', x: x + sd, y: y - 4, vx: (Math.random() - .5) * 50, vy: -30 - Math.random() * 40, c, t: 0, d: .4 }); };
 V.burst = (b, c = ['#fff4a4', '#fad65c', '#ffffff']) => { const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x, b.y)); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 80; V.fx.push({ k: 'bit', x, y: y - 24, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - 50, c: c[i % c.length], t: 0, d: .7 + Math.random() * .4, big: 1 }); } };
+/** หยดน้ำโปรยลงสี่แปลง */
+V.sprinkle = b => { for (const [i, j] of BED) { const [x, y] = G.iso(b.x + i, b.y + j, G.zAt(b.x, b.y)); for (let n = 0; n < 7; n++) V.fx.push({ k: 'bit', x: x + (Math.random() - .5) * 34, y: y - 30 - Math.random() * 12, vx: (Math.random() - .5) * 24, vy: -10 - Math.random() * 24, c: ['#7ad2c2', '#c0f0dc', '#5596d2'][n % 3], t: 0, d: .45 + Math.random() * .2, big: 1 }); } };
 V.dust = b => { const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x, b.y)); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; V.fx.push({ k: 'puff', x: x + Math.cos(a) * n * 26, y: y + Math.sin(a) * n * 13, vx: Math.cos(a) * 18, vy: Math.sin(a) * 9, t: 0, d: .5 }); } };
 
 /* ---- วาด */
@@ -198,10 +211,12 @@ V.draw = () => {
   { const [px, py] = G.iso(13.5, 20.4); L.push([32.4, () => G.spr(c, 'world', 'bridge', px, py)]); }
   { const q = V.t * .02 % 1, bx = 15.5 + q * 3, [px, py] = G.iso(bx, 20.6 + q * .9 - .5 + Math.sin(V.t) * .01, -.1); L.push([bx + 20, () => G.spr(c, 'world', 'boat', px, py + Math.round(Math.sin(V.t * 1.6)))]); }
   if (s.raid) { const [px, py] = G.iso(3.1, 18.9); shadow('camp', px, py); L.push([21.4, () => G.spr(c, 'world', 'camp', px, py)]); }
+  if (s.thief) { const [px, py] = G.iso(DEN[0], DEN[1]); G.spr(c, 'bandit', 'den_s', px, py); L.push([DEN[0] + DEN[1], () => G.spr(c, 'bandit', 'den', px, py)]); }
   for (const b of s.b) {
     if (V.place && V.place.id === b.id) continue;
     const [x, y] = bc(b), h = G.zAt(b.x + .5, b.y + .5), [px, py] = G.iso(x, y, h), n = R.BUILD[b.type].size;
     if (b.st === 'build') { shadow('site' + n, px, py); L.push([x + y, () => G.spr(c, 'world', 'site' + n, px, py)]); continue; }
+    if (b.beds) { garden(c, L, b, px, py, h); continue; }
     const k = b.type + ((b.lv > 1 && (b.type === 'center')) ? '2' : b.type === 'house' && b.lv > 1 ? '2' : '') + (b.f && ATLAS.world[b.type + '~'] ? '~' : '');
     shadow(k, px, py); const sq = b.pop ? Math.max(0, b.pop -= .03) : 0;
     L.push([x + y - (b.type === 'dock' ? .9 : b.type === 'training' ? .7 : 0), () => { G.spr(c, 'world', k, px, py - Math.round(Math.sin(sq * 3.14) * 5)); if (V.sel === b.id) { c.globalAlpha = .18 + .1 * Math.sin(V.t * 5); G.spr(c, 'world', k, px, py, true); c.globalAlpha = 1; } }]);
@@ -210,21 +225,30 @@ V.draw = () => {
   for (const f of V.floats) { if (f.cx == null) continue; const [px, py] = G.iso(f.cx, f.cy, -.12), bob = Math.round(Math.sin(V.t * 1.8 + f.x * 3)); f.px = px; f.py = py + bob; L.push([f.cx + f.cy + (f.cx > 12.4 && f.cx < 14.6 && f.cy > 18 ? -1.4 : 0), () => { c.fillStyle = 'rgba(20,60,84,.3)'; c.beginPath(); c.ellipse(Math.round(px), Math.round(py) + 5, 17, 6, 0, 0, 7); c.fill(); G.spr(c, 'river', f.k, px, py + bob); if (f.k !== 'krathong' && !f.path) { const q = (V.t * .6 + f.x) % 1; if (q < .3) star(c, px + 12, py - 16, q / .3); } }]); }
   c.fillStyle = 'rgba(18,28,52,.34)';
   for (const [id, a] of V.actors) {
-    if (a.hide) continue; const h = a.b && a.anim !== 'walk' && a.b.type === 'dock' ? .24 : V.onDock(a) ? .24 : G.zAt(a.x, a.y), [px, py] = G.iso(a.x, a.y, h);
+    if (a.hide) continue; const h = a.b && a.anim !== 'walk' && a.b.type === 'dock' ? .24 : V.onDock(a) ? .24 : G.zAt(a.x, a.y), [px, py] = G.iso(a.x, a.y, h); if (a.thief) { a.px = px; a.py = py; }      // ป้ายขอบจอต้องรู้ที่อยู่โจรแม้มันอยู่นอกจอ
     if (px < ox - 40 || px > ox + Q.w + 40 || py < oy - 20 || py > oy + Q.h + 70) continue;
     a.px = px; a.py = py; c.beginPath(); c.ellipse(Math.round(px) + (a.duck ? 1 : 3), Math.round(py), a.duck ? 8 : 11, a.duck ? 4 : 5, 0, 0, 7); c.fill();
     if (a.duck) { const y1 = a.hop ? (a.hop = Math.max(0, a.hop - .05), Math.sin(a.hop * 3.14) * 6) : 0; L.push([a.x + a.y, () => G.spr(c, 'river', `duck.${a.anim === 'walk' ? 'walk' : 'idle'}${a.dir === 1 || a.dir === 2 ? '~' : ''}.${Math.floor(a.t * (a.anim === 'walk' ? 8 : 2)) % 4}`, px, py - y1)]); continue; }
+    if (a.thief) { L.push([a.x + a.y, () => G.spr(c, 'bandit', `civet${a.sack ? '' : 0}.${a.anim === 'walk' ? 'walk' : 'idle'}.${a.dir}.${Math.floor(a.t * (a.anim === 'walk' ? a.run ? 14 : 8 : 3)) % (a.anim === 'walk' ? 6 : 4)}`, px, py)]); continue; }
     const p = typeof id === 'number' ? R.person(s, id) : null, nm = p ? p.job + p.look : a.guest || a.pet || 'monkey', N = a.anim === 'walk' || a.anim === 'work' ? 6 : 4, fps = a.anim === 'walk' ? 10 : a.anim === 'work' ? 8 : 3;
     const y1 = a.hop ? (a.hop = Math.max(0, a.hop - .05), Math.sin(a.hop * 3.14) * 8) : 0;
     L.push([a.x + a.y + (a.x > 12.9 && a.x < 14.1 && a.y > 18 ? (a.y > 20.4 ? .0 : 0) + 1.2 : 0), () => G.spr(c, 'people', `${nm}.${a.anim}.${a.dir}.${Math.floor(a.t * fps) % N}`, px, py - y1)]);
   }
-  if (V.place) { const P = V.place, n = R.BUILD[P.type].size, h = m.tile(P.x, P.y) === 'h' ? 1 : 0, [px, py] = G.iso(P.x + n / 2, P.y + n / 2, h), k = P.type + (P.f && ATLAS.world[P.type + '~'] ? '~' : ''); L.push([P.x + P.y + n, () => { c.globalAlpha = P.ok ? .88 : .5; G.spr(c, 'world', k, px, py - 3 - Math.round(Math.abs(Math.sin(V.t * 3)) * 3)); c.globalAlpha = 1; }]); }
+  if (V.place) { const P = V.place, n = R.BUILD[P.type].size, h = m.tile(P.x, P.y) === 'h' ? 1 : 0, [px, py] = G.iso(P.x + n / 2, P.y + n / 2, h), k = P.type + (P.f && (ATLAS.world[P.type + '~'] || P.type === 'garden') ? '~' : ''), b = P.type === 'garden' && P.id && R.find(s, P.id); L.push([P.x + P.y + n, () => { const up = 3 + Math.round(Math.abs(Math.sin(V.t * 3)) * 3); c.globalAlpha = P.ok ? .88 : .5; G.spr(c, P.type === 'garden' ? 'farm' : 'world', k, px, py - up); if (b) b.beds.forEach((q, i) => { if (q.k) crop(c, q, ...G.iso(P.x + BED[i][0], P.y + BED[i][1], h + SOIL + up / 39)); }); c.globalAlpha = 1; }]); }
   L.sort((a, b) => a[0] - b[0]); for (const q of L) q[1]();
   for (const f of V.fx) drawFx(c, f);
   sky(c, ox, oy, Q);
   c.setTransform(1, 0, 0, 1, 0, 0);
   return G.end(z);
 };
+/** สวน: พื้นแปลงอยู่ล่างสุด พืชแต่ละแปลงเรียงตามความลึกของตัวเอง คนสวนจึงยืนระหว่างแปลงได้ */
+function garden(c, L, b, px, py, h) {
+  const k = 'garden' + (b.f ? '~' : ''), lit = V.sel === b.id, wet = R.soil(s, m, b).moist; G.spr(c, 'farm', k + '_s', px, py); if (b.pop) b.pop = Math.max(0, b.pop - .03);
+  L.push([b.x + b.y + .3, () => { G.spr(c, 'farm', k, px, py); if (wet) BED.forEach(([i, j]) => { const [x, y] = G.iso(b.x + i, b.y + j, h + SOIL); G.spr(c, 'farm', 'soil.wet', x, y); }); if (lit) { c.globalAlpha = .18 + .1 * Math.sin(V.t * 5); G.spr(c, 'farm', k, px, py, true); c.globalAlpha = 1; } }]);
+  b.beds.forEach((q, n) => { if (!q.k) return; const [i, j] = BED[n], [x, y] = G.iso(b.x + i, b.y + j, h + SOIL); L.push([b.x + b.y + i + j, () => crop(c, q, x, y - Math.round(Math.sin((b.pop || 0) * 3.14) * 4))]); });
+}
+/** ระยะของต้น: เพิ่งหว่าน งอก โตครึ่งหนึ่ง สุก */
+const crop = V.crop = (c, q, x, y) => { const p = q.g / (R.CROP[q.k].time * 1000), n = p >= 1 ? 3 : p > .5 ? 2 : p > .15 ? 1 : 0; G.spr(c, 'farm', n ? q.k + '.' + n : 'seed.0', x, y); if (n === 3) { const f = (V.t * .5 + x * .13) % 1; if (f < .25) star(c, x + 6, y - 20, f / .25); } };
 V.onDock = a => s.b.some(b => b.type === 'dock' && b.st === 'ok' && a.x > b.x + .05 && a.x < b.x + 1.95 && a.y > b.y + .05 && a.y < b.y + 1.95);
 function star(c, x, y, t) { const r = Math.round(Math.sin(t * 3.14) * 4); c.fillStyle = '#fffbe0'; c.fillRect(x - r, y, r * 2 + 1, 1); c.fillRect(x, y - r, 1, r * 2 + 1); }
 function drawFx(c, f) {
@@ -247,6 +271,7 @@ function sky(c, ox, oy, Q) {
   for (const f of V.floats) if (f.k === 'krathong' && f.px != null) G.glow(c, f.px, f.py - 14, 26, '255,176,72', n * (.85 + .15 * Math.sin(V.t * 5 + f.x)));
   for (const b of s.b) { if (b.st === 'build' || !LAMP[b.type]) continue; const [x, y] = bc(b), [px, py] = G.iso(x, y, G.zAt(b.x + .5, b.y + .5)); for (const [dx, dy] of LAMP[b.type]) G.glow(c, px + (b.f ? -dx : dx), py + dy, b.type === 'pavilion' ? 34 : 30, b.type === 'pavilion' ? '90,230,190' : '255,176,72', n * (.8 + .12 * Math.sin(V.t * 3 + x))); }
   if (s.raid) { const [px, py] = G.iso(3.5, 19.2); G.glow(c, px, py - 6, 44, '255,140,50', n * (.9 + .15 * Math.sin(V.t * 9))); }
+  if (s.thief) { const [px, py] = G.iso(DEN[0], DEN[1]); G.glow(c, px, py - 12, 34, '255,196,90', n * (.7 + .15 * Math.sin(V.t * 5))); }
   for (const [x, y, k] of FLY) { const [px, py] = G.iso(x + Math.sin(V.t * .35 + k) * .9, y + Math.cos(V.t * .28 + k * 2) * .9), f = Math.max(0, Math.sin(V.t * 1.7 + k * 1.3)); if (f < .1) continue; c.fillStyle = `rgba(222,255,150,${f * n})`; c.fillRect(px | 0, (py - 16) | 0, 2, 2); G.glow(c, px, py - 15, 7, '190,255,110', f * n * .8); }
 }
 
@@ -262,26 +287,29 @@ function drawPlaceTiles(c) {
   const P = V.place, d = R.BUILD[P.type], n = d.size;
   for (let y = 1; y < 21; y++) for (let x = 2; x < 22; x++) {
     const t = m.tile(x, y); if (Math.hypot(x - P.x, y - P.y) > 7.5) continue; const h = t === 'h' ? 1 : 0;
-    const src = d.near && (d.near === 'water' ? m.water(x, y) : m.kind(x, y) === d.near);
+    const src = P.type === 'garden' ? m.water(x, y) : d.near && (d.near === 'water' ? m.water(x, y) : m.kind(x, y) === d.near);
     if (src) { G.diamond(c, x, y, h); c.fillStyle = `rgba(120,255,214,${.26 + .12 * Math.sin(V.t * 4)})`; c.fill(); }
     if (P.type === 'tower' && t === 'h') { G.diamond(c, x, y, 1); c.fillStyle = `rgba(255,236,130,${.3 + .12 * Math.sin(V.t * 4)})`; c.fill(); }
     if (t === '.' || t === 'h' || (P.type === 'dock' && 'swb'.includes(t))) { G.diamond(c, x, y, h); c.strokeStyle = 'rgba(255,255,240,.22)'; c.lineWidth = 1; c.stroke(); }
   }
   if (P.type === 'kitchen') for (const b of s.b) if (R.BUILD[b.type].make && R.gap(b, P) <= R.KITCHEN_R) { G.diamond(c, b.x, b.y, 0, 2); c.fillStyle = 'rgba(255,214,90,.4)'; c.fill(); }
+  if (P.type === 'tower') for (const b of s.b) if (b.beds && R.gap(b, P) <= R.THIEF.near) { G.diamond(c, b.x, b.y, 0, 2); c.fillStyle = 'rgba(255,214,90,.4)'; c.fill(); }
   const h = m.tile(P.x, P.y) === 'h' ? 1 : 0; G.diamond(c, P.x, P.y, h, n); c.fillStyle = P.ok ? 'rgba(140,255,150,.5)' : 'rgba(255,90,80,.5)'; c.fill(); c.strokeStyle = P.ok ? '#eaffd8' : '#ffd0c0'; c.stroke();
 }
 
 /* ---- แตะโดนอะไร */
 V.hit = (px, py) => {
-  // ไอคอนพร้อมเก็บหรือพร้อมช่วยมาก่อนทุกอย่าง  ป้ายเวลาและป้ายขาดคนมาหลังสุด เพราะอาจทับหลังคาบ้านข้าง ๆ
-  const label = hot => { let o = null; for (const q of V.marks) if (q.hot === hot && Math.abs(px - q.x) < q.w && py > q.y - q.h - 4 && py < q.y + q.u && (!o || q.b.x + q.b.y > o.b.x + o.b.y)) o = { b: q.b }; return o; };
-  const icon = label(true); if (icon) return icon; let best = null;
+  // ไอคอนที่ลอยเด่นมาก่อนทุกอย่าง  ป้ายเวลาและป้ายขาดคนมาก่อนตัวอาคารเฉพาะเมื่อแตะในกรอบป้ายพอดี  ขอบรอบป้ายมาหลังสุด เพราะอาจทับหลังคาบ้านข้าง ๆ
+  const label = (hot, up = 4, down) => { let o = null; for (const q of V.marks) if (q.hot === hot && Math.abs(px - q.x) < q.w && py > q.y - q.h - up && py < q.y + (down ?? q.u) && (!o || q.d >= o.d)) o = q; return o && { ...o.o, hot }; };
+  const icon = label(true) || label(false, 0, 0); if (icon) return icon; let best = null;
   const test = (o, d, x, y, w, h0, h1) => { if (px > x - w && px < x + w && py > y - h0 && py < y + h1 && (!best || d > best.d)) best = { ...o, d }; };
-  for (const b of s.b) { const n = R.BUILD[b.type].size, [x, y] = bc(b), [a, q] = G.iso(x, y, G.zAt(b.x + .5, b.y + .5)), H = { center: 100, house: 60, tower: 96, pavilion: 66, dock: 40, training: 30, quarry: 44, lumber: 44, kitchen: 56, coop: 50, totem: 48, banner: 50, lantern: 36 }[b.type] || 20; test({ b }, x + y, a, q, n * 26, H, n * 12); }
+  for (const b of s.b) { const n = R.BUILD[b.type].size, [x, y] = bc(b), [a, q] = G.iso(x, y, G.zAt(b.x + .5, b.y + .5)), H = { center: 100, house: 60, tower: 96, pavilion: 66, dock: 40, training: 30, quarry: 44, lumber: 44, kitchen: 56, coop: 50, garden: 26, totem: 48, banner: 50, lantern: 36 }[b.type] || 20; test({ b }, x + y, a, q, n * 26, H, n * 12); }
   for (const d of s.drift) { const [x, y] = G.iso(d.x, d.y); test({ drift: d }, 99, x, y, 20, 20, 12); }
   for (const f of V.floats) if (!f.go && f.px != null) test({ float: f }, 100, f.px, f.py - 6, 24, 24, 16);
   if (s.raid) { const [x, y] = G.iso(3.1, 19.3); test({ raid: 1 }, 98, x, y, 72, 50, 44); }
-  for (const [id, a] of V.actors) if (!a.hide && a.px != null && !a.foe) test(a.duck ? { duck: a } : a.guest ? { guest: a } : a.pet ? { pet: id } : { p: id }, a.x + a.y + (a.anim === 'walk' || a.anim === 'idle' ? .6 : -50), a.px, a.py, 10, 34, 2);
+  if (s.thief) { const [x, y] = G.iso(DEN[0], DEN[1]); test({ den: 1 }, 98, x, y, 46, 46, 18); }
+  { const a = V.actors.get('th'); if (a && !a.run && a.px != null) test({ thief: a }, 120, a.px, a.py, 26, 46, 14); }
+  for (const [id, a] of V.actors) if (!a.hide && a.px != null && !a.foe && !a.thief) test(a.duck ? { duck: a } : a.guest ? { guest: a } : a.pet ? { pet: id } : { p: id }, a.x + a.y + (a.anim === 'walk' || a.anim === 'idle' ? .6 : -50), a.px, a.py, 10, 34, 2);
   return best || label(false);
 };
 })();

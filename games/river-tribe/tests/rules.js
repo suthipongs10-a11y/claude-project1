@@ -65,4 +65,52 @@ T('ตัวเลขตรงกับที่บอก: เล้าเป็
   const k = kit(s), x0 = k.x, y0 = k.y; for (let y = 1; y < 21; y++) for (let x = 2; x < 22; x++) { k.x = x0; k.y = y0; if (!R.canPlace(s, m, 'kitchen', x, y, k.id).ok) continue; const say = +/\d+/.exec(R.bonus(s, m, 'kitchen', x, y, k.id).list[0][0])[0]; k.x = x; k.y = y; A.strictEqual(say, s.b.filter(b => R.BUILD[b.type].make && R.bonus(s, m, b.type, b.x, b.y, b.id).list.some(q => q[0] === 'ใกล้โรงครัว')).length); } k.x = x0; k.y = y0;
   for (const p of s.p) if (p.work === c.id) p.work = 0; A(/ให้ชาวบ้าน/.test(R.from(s, 'egg'))); s.p[0].work = c.id; A(/กำลังออกไข่/.test(R.from(s, 'egg'))); c.ready = 2; A(/รอเก็บ/.test(R.from(s, 'egg'))); s.b = s.b.filter(b => b !== c); A(/สร้างเล้าเป็ด/.test(R.from(s, 'egg'))); A(/ให้นาก/.test(R.from(s, 'shell'))); R.post(s, 'otter', 'kitchen'); A(/กำลังหา/.test(R.from(s, 'shell'))); s.pets = []; A(/ฟัก/.test(R.from(s, 'herb')));
 });
+/* ---- สวนและโจร */
+const WETAT = [4, 0], find2 = w => { for (let y = 1; y < 20; y++) for (let x = 2; x < 20; x++) if (R.wetAt(m, x, y) === w && R.canPlace({ b: [] }, m, 'garden', x, y).ok) return [x, y]; };
+/** หมู่บ้านที่มีสวนติดน้ำหรือไม่ติดน้ำ และผ่านปูหินแล้ว (โจรเริ่มมา) */
+function farm(wet = true) { const s = base(['otter', 'deer']); s.b = s.b.filter(b => ['center', 'house'].includes(b.type) && Math.hypot(b.x - 11, b.y - 10) < 1); s.p.forEach(p => { p.work = 0; p.busy = null; }); s.posts = {}; s.done = { 1: 1, 2: 1, 3: 1 }; s.raid = null; s.raidIn = 1e12; const [x, y] = find2(wet), b = R.build(Object.assign(s, { res: { ...s.res, wood: 200, stone: 150 } }), m, 'garden', x, y).b; b.st = 'ok'; b.left = 0; return [s, b]; }
+const go = (s, sec) => { const ev = []; for (let i = 0; i < sec; i++) ev.push(...R.advance(s, m, s.t + S)); return ev; }, fill = (s, b, ks) => ks.forEach(k => A(R.plant(s, b.id, k).ok));
+T('สวน: ติดน้ำผักโตเร็ว แห้งช้าครึ่งหนึ่ง พริกกลับกัน คนสวนช่วยได้ทั้งสองแบบ', () => {
+  const [s, b] = farm(true), [d, c] = farm(false), t = (s, b, k, l) => R.growth(s, m, b, k, l).time;
+  A.deepStrictEqual([t(s, b, 'veg'), t(d, c, 'veg')], [48, 120]); A.deepStrictEqual([t(s, b, 'chili'), t(d, c, 'chili')], [300, 120]); A(R.water(d, m, c.id).ok); A.strictEqual(t(d, c, 'veg'), 60); A(!R.water(d, m, c.id).ok); A(!R.water(s, m, b.id).ok);
+  c.wet = 0; R.assign(d, m, d.p[0].id, c.id); A.strictEqual(t(d, c, 'veg'), 48); A.strictEqual(t(s, b, 'veg', 'veg'), 64); d.p[0].busy = { t: 'rest', left: 1e9, total: 1e9 }; A.strictEqual(t(d, c, 'veg'), 120);
+  fill(s, b, ['veg']); go(s, 47); A.strictEqual(R.ripe(b).length, 0); go(s, 1); A.strictEqual(R.ripe(b).length, 1);       // เวลาที่บอกตรงกับเวลาจริง
+});
+T('สวน: เก็บทีเดียวทุกแปลงที่สุก ไม่เน่า ไม่ล้นคลัง ปลูกซ้ำดินจืดแต่สลับแปลงแล้วไม่จืด', () => {
+  const [s, b] = farm(true); fill(s, b, ['veg', 'veg', 'lemon', 'gold']); A(!R.plant(s, b.id, 'veg').ok); s.res.food = 100; s.res.herb = 8; s.res.coin = 0; s.done = {}; R.advance(s, m, s.t + 11 * 36e5); A.strictEqual(R.ripe(b).length, 4, 'ไม่เข้าเกมนานผักต้องยังอยู่'); const f = s.res.food, r = R.collect(s, m, b.id); A(r.ok); A.deepStrictEqual(r.got, { food: 10, herb: 1, coin: 4 }); A.strictEqual(s.res.food, f + 10); A.strictEqual(s.farmed, 4);
+  A.strictEqual(R.bedFor(b, 'veg'), 2); A.strictEqual(R.replant(s, b.id).n, 4); A(b.beds.every(q => q.k && q.k !== q.l)); A.deepStrictEqual(b.beds.map(q => q.k).sort(), ['gold', 'lemon', 'veg', 'veg']);
+  R.advance(s, m, s.t + 36e5); s.res.food = 248; s.res.herb = 9; const q = R.collect(s, m, b.id); A.deepStrictEqual([q.got, q.full], [{ coin: 4 }, q.full]); A.strictEqual(R.ripe(b).length, 3); s.res.coin = 0; const z = R.collect(s, m, b.id); A(!z.ok && /เต็ม/.test(z.why)); A.strictEqual(R.ripe(b).length, 3);
+  A(R.plant(s, b.id, 'rice', b.beds.findIndex(q => !q.k)).ok); const i = b.beds.findIndex(q => q.k === 'rice'); A(R.plant(s, b.id, 'veg', i).ok); A(!R.plant(s, b.id, 'veg', i).ok); A(!R.plant(s, b.id, 'chili', b.beds.findIndex(q => q.k === 'lemon')).ok, 'ห้ามปลูกทับผักสุก');
+});
+T('โจร: มาเมื่อผักสุกค้าง 2 แปลง ไล่ทันได้เหรียญ ไม่ทันเสียไม่เกินครึ่ง', () => {
+  const [s, b] = farm(true); s.quest = 0; fill(s, b, ['veg', 'veg', 'veg', 'veg']); go(s, 60); let ev = go(s, R.THIEF.wait + 4); A(ev.some(e => e.t === 'sneak')); A(s.sneak); const c = s.res.coin; A(R.shoo(s).ok); A.strictEqual(s.res.coin, c + 3); A.strictEqual(R.ripe(b).length, 4); A.strictEqual(s.caught, 1);
+  ev = go(s, R.THIEF.rest - 1); A(!s.sneak && !s.thief); go(s, 3); A(s.sneak); ev = go(s, R.THIEF.sneak + 1); A(ev.some(e => e.t === 'steal')); A.strictEqual(R.ripe(b).length, 2); A.strictEqual(s.thief.bag.length, 2); const q = { ...JSON.parse(JSON.stringify(s)), raidIn: 5e4 }; A.deepStrictEqual(C.cleanSave(q), q); go(s, R.THIEF.stay + 1); A.strictEqual(s.thief, null); A.strictEqual(R.ripe(b).length, 2);
+  s.thiefIn = 0; go(s, 1); A(s.sneak); R.collect(s, m, b.id); go(s, R.THIEF.sneak + 1); A(!s.thief && !s.sneak, 'เก็บผักหนีโจรทัน'); const one = farm(true); one[0].quest = 0; fill(one[0], one[1], ['veg']); go(one[0], 400); A(!one[0].sneak && !one[0].thief && !one[0].caught, 'ผักแปลงเดียวโจรไม่สนใจ');
+});
+T('โจร: ไม่อยู่ทั้งคืนโดนครั้งเดียว และยังตามทัน  ยังไม่ถึงด่านปูหินไม่มีโจร', () => {
+  const [s, b] = farm(true); fill(s, b, ['rice', 'rice', 'veg', 'veg']); const ev = R.advance(s, m, s.t + 11 * 36e5); A.strictEqual(ev.filter(e => e.t === 'steal').length, 1); A.strictEqual(R.ripe(b).length, 3); A.strictEqual(s.thief.left, R.THIEF.stay * S); A.deepStrictEqual(s.thief.bag.map(q => q.n), [5], 'มาตอนสุกแค่สองแปลง ได้ไปแปลงเดียว');
+  const [u, c] = farm(true); u.done = { 1: 1, 2: 1 }; fill(u, c, ['veg', 'veg', 'veg', 'veg']); R.advance(u, m, u.t + 11 * 36e5); A.strictEqual(R.ripe(c).length, 4);
+});
+T('เฝ้าสวน: คู่หูหรือหอใกล้สวนกันได้ พาคู่หูไปรบแล้วสวนไม่มีคนเฝ้า', () => {
+  const [s, b] = farm(true); A(R.post(s, 'otter', 'guard').ok); A.strictEqual(R.guardOf(s, b), 'otter'); fill(s, b, ['veg', 'veg', 'veg', 'veg']); s.quest = 0; go(s, 60); const ev = go(s, R.THIEF.wait + 40); A(ev.some(e => e.t === 'shoo' && e.by === 'otter')); A.strictEqual(R.ripe(b).length, 4); A(!s.thief);
+  s.prest.otter = 5 * S; A.strictEqual(R.guardOf(s, b), null); go(s, 6); A.strictEqual(R.guardOf(s, b), 'otter'); s.trip = { food: 0, ids: [], pet: 'otter' }; A.strictEqual(R.guardOf(s, b), null); s.trip = null; R.post(s, 'otter', 'guard'); A.strictEqual(R.guardOf(s, b), null);
+  s.b.push({ id: 900, type: 'tower', x: b.x + 2 + R.THIEF.near, y: b.y, st: 'ok', lv: 1 }); A.strictEqual(R.guardOf(s, b), 'tower'); s.b[s.b.length - 1].x++; A.strictEqual(R.guardOf(s, b), null); const e = farm(true)[0]; e.b = e.b.filter(q => !q.beds); A(!R.post(e, 'deer', 'guard').ok);
+});
+T('ตามไปชิงคืน: ได้คืนเฉพาะถุงของตัวที่จัดการทัน ถอยก่อนสู้ยังตามใหม่ได้ ไม่ได้ของซ้ำ', () => {
+  const mk = () => { const [s, b] = farm(true); s.res = { ...s.res, food: 0, coin: 0, herb: 0 }; s.thief = { i: 77, b: b.id, bag: [{ k: 'food', n: 20 }, { k: 'herb', n: 1 }], left: 1000 }; s.p.forEach(p => { p.busy = null; }); return s; }, ids = s => s.p.slice(0, 3).map(p => p.id);
+  let s = mk(), st = R.denStage(s); A.strictEqual(st.foes.length, 2); A(R.depart(s, st, ids(s)).ok); go(s, 30); A(s.thief, 'ระหว่างสู้โจรไม่หนีไปก่อน'); let r = R.finish(s, st, ids(s), { win: true, ko: [], rounds: 3, beat: 1, bags: [st.bags[0]] }); A.deepStrictEqual(r.gain, { food: 20, coin: 4 }); A.deepStrictEqual(r.lost, [{ k: 'herb', n: 1 }]); A.strictEqual(s.thief, null); A.strictEqual(s.res.food, 20);
+  s = mk(); st = R.denStage(s); R.depart(s, st, ids(s)); r = R.finish(s, st, ids(s), { win: false, ko: [], rounds: 0, beat: 0, bags: [] }); A(s.thief); A.deepStrictEqual(r.gain, {}); s.thief = null; A(!R.depart(s, st, ids(s)).ok);
+  s = mk(); st = R.denStage(s); R.depart(s, st, ids(s)); const c = R.friendChase(s); A.deepStrictEqual(c.got, { food: 20, herb: 1 }); r = R.finish(s, st, ids(s), { win: true, ko: [], rounds: 2, beat: 2, bags: st.bags }); A.strictEqual(s.res.food, 20, 'เพื่อนไล่ให้แล้ว ชิงเองอีกต้องไม่ได้ซ้ำ');
+  const b = R.newBattle(mk(), R.team(mk(), [4, 5, 6].map((_, i) => mk().p[i].id)), ['civet', 'civet'], { bags: [{ k: 'food', n: 5 }] }); b.u.forEach(u => { if (u.side) { u.hp = u.max = 9999; } }); while (!b.over) R.round(b, { plan: 'guard' }); A.strictEqual(b.over, 'fled'); A.strictEqual(b.r - 1, 4); A(b.u.filter(u => u.side).every(u => u.gone));
+});
+T('เพื่อนช่วยสวน: รดน้ำผักโตเร็วขึ้น ไล่โจรได้ของคืน และแขกคนถัดไปไม่เห็นโจรซ้ำ', () => {
+  const [s, b] = farm(false); fill(s, b, ['rice', 'veg']); const r = R.friendHelp(s, b.id); A.deepStrictEqual([r.k, r.n], ['time', 90 * S]); A.strictEqual(b.beds[0].g, 90 * S); A.strictEqual(b.wet, R.WET * S);
+  s.thief = { i: 55, b: b.id, bag: [{ k: 'food', n: 20 }], left: 9e4 }; const snap = C.cleanSnap(C.snapOf(s)), now = s.t, d = C.newVillage('a'.repeat(12), 'บ้าน', 0, now), w = c => ({ c: c.repeat(12), n: 'แขก', l: 0 }); A.deepStrictEqual(snap.thief, { i: 55, b: b.id }); A(!('bag' in snap.thief));
+  A.deepStrictEqual(C.view(d, snap, null, now).snap.thief, snap.thief); A(C.act(d, snap, w('b'), { op: 'chase001', k: 'chase' }, now).ok); A.strictEqual(C.view(d, snap, null, now).snap.thief, null); A(!C.act(d, snap, w('d'), { op: 'chase002', k: 'chase' }, now).ok); A.strictEqual(d.ev[0].k, 'chase'); const h = C.hostState(snap, 0, m, now); A(h.thief); R.advance(h, m, now + 36e5); A(h.thief && R.ripe(h.b.find(q => q.beds)).length === 2);
+  const old = C.view(d, snap, null, now, now, 1).snap; A(old.b.every(q => q.type !== 'garden') && !('thief' in old)); A(old.p.every(p => !p.work || old.b.some(q => q.id === p.work)));
+});
+T('เซฟรุ่นก่อน: เป้าหมายที่ทำอยู่ไม่เลื่อน ไม่ได้ข้ามหรือทำซ้ำ', () => {
+  const at = q => { const s = R.newGame(now0, m); for (const k of ['ver', 'farmed', 'caught', 'thief', 'sneak', 'thiefIn']) delete s[k]; s.quest = q; R.load(s); R.load(s); return s; }, was = ['มีนักรบที่ฝึกแล้ว 3 คน', 'ชนะปูหินเฝ้าสะพาน'];
+  A.strictEqual(R.QUEST[at(7).quest].text, 'ผ่านป่าไผ่เสียงลม'); A.strictEqual(R.QUEST[at(8).quest].text, 'สร้างสวนริมน้ำ'); A.strictEqual(R.QUEST[at(9).quest].text, was[1]); A.strictEqual(R.QUEST[at(13).quest].text, 'อัปศูนย์เผ่าเป็นระดับ 2'); A.strictEqual(R.QUEST[at(14).quest].text, 'ให้คู่หูเข้าครัว'); const s = at(14); A(s.thiefIn > 0 && s.farmed === 0); const q = JSON.parse(JSON.stringify(s)); A.deepStrictEqual(C.cleanSave(q), q);
+});
 console.log('ครบ', n, 'ข้อ');

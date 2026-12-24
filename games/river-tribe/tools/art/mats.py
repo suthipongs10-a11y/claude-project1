@@ -54,6 +54,18 @@ R = {k: np.array(hx(v), np.uint8) for k, v in dict(
     husk='22161e 38242a 553634 77503f 9c7352 c6a074',
     soup='2c5030 41783a 62a044 8cc255 b8dc70 e2f29c',
     curry='7c1c1c ae2e1c dc4a22 f4702c fca048 ffd088',
+    loam='33201f 47292a 623c30 7a4c38 925e42 a36c4a',
+    loamw='150e1c 20151f 2e1d24 41292a 573731 6f4b3e',
+    lettuce='245028 3f8030 6cac32 9ed23e cdea66 f2fbaa',
+    serai='2a5a50 44826a 70ac84 a0d0a0 cceab8 f0fadc',
+    seraiy='3e6432 64903c 96b84a c4d864 e4ea8c f8f8c4',
+    ochre='4c2420 7c3c24 b0602a d68838 ecaf58 f8d490',
+    marig='8c2f14 c65012 f07a16 ff9f22 ffc640 ffec96',
+    grain='7a4a1c ae741f dba02e f4c84a ffe47e fff8c0',
+    civ='2c2634 4a4250 6f676a 978d86 bdb1a0 e0d6c0',
+    indigo='1b2148 2b3a74 41599c 6480bc 94aed8 c8d8ec',
+    gunny='523830 7c5840 a67c50 c9a468 e4c98e f6e8be',
+    sly='a8742e d8a53e f4d062 fde892 fff6c4 fffde6',
 ).items()}
 
 
@@ -208,6 +220,15 @@ def t_shell(n_rib=.3, ring=.13):
     return f
 
 
+def t_furrow(pit=.2):
+    """ร่องดินคดเล็กน้อยตามแกน x ของชิ้น สันสว่าง ร่องมืด มีก้อนดินประปราย"""
+    def f(p, w, n, s):
+        q = np.cos((p[:, 1] + (vn(p[:, 0] * 8 + 40, p[:, 1] * 3 + 9, 5.) - .5) * .075) / pit * 6.283)
+        c = vn(p[:, 0] * 9 + 20, p[:, 1] * 16 + 9, 2.)
+        return np.where(q < -.45, -1.7, np.where(q > .35, .55, -.45)) + np.where(c > .7, .7, np.where(c < .26, -.7, 0))
+    return f
+
+
 # ชื่อวัสดุ -> (ramp, texture, ค่าความสว่างเสริม, emissive)
 MAT = {k: (k, t_none, 0, 0) for k in R}
 MAT.update({
@@ -235,6 +256,16 @@ MAT.update({
     'soupS': ('soup', t_leaf(7, 1.2), 0, 0), 'curryS': ('curry', t_ripple, 0, 0), 'custard': ('glow', t_none, -.6, 0), 'biscuit': ('woodl', t_leaf(10, 1.), .1, 0),
     'crabS': ('crab', t_leaf(6, 1.2), 0, 0), 'toadS': ('toad', t_leaf(7, 1.6), 0, 0), 'fur': ('mud', t_leaf(12, 1.2), 0, 0),
 })
+# โจรอีเห็น: ขน หน้ากาก ตาเจ้าเล่ห์ ย่ามกระสอบ ไม้ไผ่แห้ง ดินโพรง กอหญ้า
+MAT.update({'civF': ('civ', t_leaf(9, .9), 0, 0), 'maskF': ('hair', t_none, -.3, 0), 'slyeye': ('sly', t_none, .3, 0), 'gunnyT': ('gunny', t_cloth, 0, 0),
+            'cane': ('woodl', t_band(.13), 0, 0), 'mudT': ('mud', t_leaf(6, 1.2), 0, 0), 'tuft': ('bamboo', t_none, .5, 0)})
+
+# สวนริมน้ำ: ดินแห้ง ดินชุ่ม ไม้ไผ่ขอบแปลง น้ำในราง พืชทั้งห้า และกระสอบ
+MAT.update({'loam': ('loam', t_furrow(), .1, 0), 'loamw': ('loamw', t_furrow(), .1, 0), 'clod': ('loam', t_none, -.7, 0), 'bambd': ('woodl', t_band(.17), -.7, 0),
+            'brook': ('water', t_none, -1.1, 0), 'aqua': ('blue', t_none, .6, 0), 'sackc': ('woodl', t_none, 1., 0), 'sacking': ('sand', t_leaf(6, .9), -.4, 0),
+            'leafv': ('lettuce', t_none, -.25, 0), 'heart': ('lettuce', t_none, 1.1, 0), 'heartR': ('lettuce', t_none, 1.75, 0), 'leafD': ('leaf', t_none, -.55, 0), 'stalk': ('serai', t_none, 2.6, 0), 'riceG': ('bamboo', t_none, .4, 0), 'riceY': ('lettuce', t_none, .35, 0), 'grain': ('grain', t_none, .4, 0),
+            'bulb': ('cream', t_none, 1.1, 0), 'serai': ('serai', t_none, .2, 0), 'seraiR': ('seraiy', t_none, .5, 0), 'seraiT': ('seraiy', t_none, 1.6, 0), 'chiliR': ('chili', t_none, .7, 0),
+            'ragged': ('thatch', t_thatch(.05, 22), -1.1, 0), 'marig': ('marig', t_none, .2, 0), 'marigL': ('marig', t_none, .9, 0)})
 
 
 def mat(name, ramp, tex=t_none, bias=0, em=0):
