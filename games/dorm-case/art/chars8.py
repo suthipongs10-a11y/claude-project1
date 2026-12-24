@@ -148,6 +148,30 @@ def _(a):
     B=body('f',.24,-.10,{**YF,'head/head-oval':.35,'cheek/lr-cheek-bones-incr':.25,'chin/chin-prominent-incr':.10,'eyes/lr-eye-bag-incr':.75,'nose/nose-scale-horiz-decr':.1},a.ex({'eyebrows-left-down':.30,'eyebrows-right-down':.30,'mouth-compression':.32,'eye-left-slit':.10,'eye-right-slit':.10}),SK['mid'],old=.05,yaw=a.yaw-8,pitch=a.pitch+2,roll=-2,**a.k)
     P=hair(B,long(-.010,-.075,vol=.008,ln=.16,out=.22),'#1a1210',n=14500,nclump=420,clump=.70,frizz=.0018);tuck(B,P,-1);brows(B,'#1a1210',arch=.0014,thick=.0056)
     shirt(B,'#7a9a6a',btn='#e0e8d0',open_=.020,ccol='#8aaa78');B.cam=dict(dist=1.55,dz=-.028,rim='#ff9ae0',warm='#ffd0b0');return 'u_orch',(.45,.45),1
+# ---------- s20 ----------
+@ch8('thawat')
+def _(a):
+    B=body('m',.62,.40,{'head/head-square':.30,'cheek/lr-cheek-volume-incr':.35,'chin/chin-width-incr':.20,'eyes/lr-eye-bag-incr':1.0,'nose/nose-scale-vert-incr':.10},a.ex({'eyebrows-left-inner-up':.55,'eyebrows-right-inner-up':.55,'mouth-compression':.30,'eye-left-slit':.10,'eye-right-slit':.10}),SK['light'],old=.60,yaw=a.yaw-9,pitch=a.pitch+4,roll=-2,**a.k)
+    greyed(B,short(.030,.030,.016,.55,.006,messy=.06),'#2a2522','#a8a29a',7600,2600,nclump=440,clump=.68);brows(B,'#2a2420',arch=.0022,thick=.0060);creases(B,'#6a3a28',.75);glasses(B,'#8a8e92',.0205,2.8,.0010,.78,kind='metal')
+    shirt(B,'#dfe6ee',btn='#b8c0c8',open_=.012,ccol='#eaf0f4');bv=B.bv;P=[front(bv,x,B.nk[2]+z,.016) for x,z in((.004,-.022),(.007,-.055),(.012,-.085),(.018,-.130),(.022,-.180))];P=[tuple(p) for p in P if p is not None];len(P)>1 and tube(P,.0085,mat('#7a2f3a','fabric',var=.08));cardigan(B,'#3a4254',gap=.052,flare=.22,v=.090);lanyard(B,'#d8b04a') if False else None
+    B.cam=dict(dist=1.57,dz=-.030,rim='#86a8ff',warm='#ffca90');return 'u_dir',(.42,.42),1
+@ch8('imjai')
+def _(a):
+    B=body('f',.72,-.05,{'head/head-oval':.25,'cheek/lr-cheek-bones-incr':.40,'chin/chin-prominent-incr':.15,'eyes/lr-eye-bag-incr':.8,'nose/nose-scale-vert-incr':.08},a.ex({'mouth-compression':.38,'eyebrows-left-down':.20,'eyebrows-right-down':.20,'eyebrows-right-up':.18}),SK['mid'],old=.75,yaw=a.yaw+8,pitch=a.pitch,**a.k)
+    greyed(B,long(-.030,.052,vol=.012,ln=.045,out=.16),'#3a3430','#d0cac2',7200,6000,nclump=420,clump=.66);brows(B,'#5a4e46',arch=.0036,thick=.0046);creases(B,'#6a3a26',.85);glasses(B,'#7a2f3a',.0215,2.2,.0015,.76);earrings(B,'#f0ece0')
+    shirt(B,'#e8dcc0',btn='#c8b48a',open_=.014,ccol='#f2e8d0');bv=B.bv;m=mat('#e8dcc0','fabric',var=.06,scale=9);cardigan(B,'#4a7a52',gap=.048,flare=.22,v=.080)
+    L=[front(bv,s*x,B.nk[2]+z,.0050) for s,x,z in((-1,.050,-.020),(-1,.040,-.060),(-1,.022,-.105),(1,.0,-.138),(1,.022,-.105),(1,.040,-.060),(1,.050,-.020))];L=[tuple(p) for p in L if p is not None];len(L)>2 and tube(L,.0022,mat('#c83a2e','fabric',var=.05));p=front(bv,0,B.nk[2]-.150,.012)
+    if p is not None:g=mat('#d8b04a','metal',rough=.18);cyl(p[0]-.010,p[1]+.008,p[2]-.006,.0125,.018,g,rot=(90,0,0),seg=20);box(p[0]+.012,p[1]-.002,p[2]-.0,.026,.012,.009,g,.002);ring(p[0]-.010,p[1]-.002,p[2]+.010,.005,.0012,g)
+    B.cam=dict(dist=1.55,dz=-.032,rim='#8fd0ff',warm='#ffd0a0');return 'u_forty',(.55,.44),1
+@ch8('taew')
+def _(a):
+    B=body('f',.10,-.20,{**YF,'head/head-round':.35,'cheek/lr-cheek-volume-incr':.20,'eyes/lr-eye-scale-incr':.45,'eyes/lr-eye-bag-incr':.4},a.ex({'eyebrows-left-inner-up':.35,'eyebrows-right-inner-up':.45,'mouth-compression':.10,'eyebrows-right-up':.20}),SK['light'],yaw=a.yaw-9,pitch=a.pitch+3,roll=3,**a.k)
+    P=hair(B,long(-.004,-.012,vol=.018,ln=.075,out=.20,bw=26),'#241614',n=15000,nclump=430,clump=.66,frizz=.0012);tuck(B,P,-1);brows(B,'#1f1412',arch=.0026,thick=.0044);earrings(B,'#7ad0c0')
+    tee(B,'#f4efe2',r=.064,v=.046);open_shirt(B,'#d87a6a',off=.031,gap=.056,flare=.18);bv=B.bv
+    for i,c in enumerate(('#3a7ad8','#e8b83a','#4aa86a','#d84a8a')):
+        p=front(bv,.074+i*.0115,B.nk[2]-.118,.026)
+        if p is not None:cyl(p[0],p[1],p[2]-.030,.0036,.050,mat('#f0ece4','gloss',rough=.2,var=0),seg=12);cyl(p[0],p[1],p[2]+.012,.0040,.018,mat(c,'gloss',rough=.2,var=0),seg=12)
+    B.cam=dict(dist=1.55,dz=-.028,rim='#7fe0d0',warm='#ffd0a8');return 'u_forty',(.25,.46),1
 if __name__=='__main__':
     K=[x for x in sys.argv[1:] if x in K8];an='a' in sys.argv
     if 'c' not in sys.argv:

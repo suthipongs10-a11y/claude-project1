@@ -15,7 +15,7 @@ const BRAND='คดีหอจันทร์แรม',COVER={
  s1:[1,0,'ext','เงินค่าเช่าหายจากตู้เซฟ'],s2:[1,1,'market','คนหายจากห้องที่คล้องโซ่'],s3:[1,2,'blackout','คืนไฟดับ ห้องล็อกจากข้างใน'],s4:[1,3,'gold','สายเรียกค่าไถ่ถึงคุณ'],s5:[1,4,'flood','น้ำตัดซอยขาด มีคนตายในหอ'],
  s6:[1,5,'roof','คุณรู้ว่าใคร และเขารู้ว่าคุณรู้'],s7:[1,6,'nuanh','ชิงบ้านคืนจากนายหน้า'],s8:[1,7,'ext06','คนตกบันไดเมื่อยี่สิบปีก่อน'],s9:[1,8,'mailrow','จดหมายบอกเหตุล่วงหน้า'],s10:[1,9,'court','ครั้งนี้คนที่ถูกจับคือคุณ'],
  s11:[2,0,'u_exam','คนตายที่ส่งข้อสอบแล้ว'],s12:[2,1,'u_camp','ขึ้นเขาสี่สิบ ลงมาสามสิบเก้า'],s13:[2,2,'u_anat','มีร่างเกินมาหนึ่งร่าง'],s14:[2,3,'u_lib','ติดในหอสมุดทั้งคืน'],s15:[2,4,'u_409','เพจที่โพสต์เรื่องร้ายก่อนเกิด'],s16:[2,5,'u_cerem','ผู้แทนบัณฑิตไม่ลุกจากเก้าอี้'],
- s17:[3,0,'u_desk','เสียงของคนที่ตายไปแล้วโทรหาแม่ทุกคืน'],s18:[3,1,'u_two','คนร้ายโทรมาขอความช่วยเหลือ'],s19:[3,2,'u_inter','สามคนที่คุณเคยรับสาย มีคนเอารูปมาวางบนโต๊ะคุณ']},CROWS={1:5,2:3,3:1};
+ s17:[3,0,'u_desk','เสียงของคนที่ตายไปแล้วโทรหาแม่ทุกคืน'],s18:[3,1,'u_two','คนร้ายโทรมาขอความช่วยเหลือ'],s19:[3,2,'u_inter','สามคนที่คุณเคยรับสาย มีคนเอารูปมาวางบนโต๊ะคุณ'],s20:[3,3,'u_forty','เสียงที่หลอกคนสี่สิบคน คือเสียงของคุณ']},CROWS={1:5,2:3,3:2};
 const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
 const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(${XI('bg/cover'+c[0]+'.png')});background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/Math.max(1,CROWS[c[0]]-1)*100}%`:''};
 const muteBtn=()=>{const b=$('mute');b.textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';b.classList.toggle('off',!!SFX.muted)};
@@ -416,6 +416,7 @@ const MGDEF={
  sync:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นฟังแทน',t:'',fx:{trust:-2}}},
  run:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นไปแทน',t:'',fx:{trust:-2}}},
  knock:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นเคาะแทน',t:'',fx:{trust:-2}}},
+ hold:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นพูดแทน',t:'',fx:{trust:-2}}},
  breath:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นฟังแทน',t:'',fx:{trust:-2}}}};
 // ราคาคำใบ้ที่ใช้ไปในมินิเกม (ถอดรหัส): รวม cfg.hfx ขั้นที่ใช้ เข้ากับผลของทางที่จบ
 const mgHx=(h,ex,fx)=>{const n=Math.min((ex&&ex.hints)||0,((h.cfg||{}).hfx||[]).length),o={...(fx||{})};for(let i=0;i<n;i++){const f=h.cfg.hfx[i];Object.keys(f).forEach(k=>{if(typeof f[k]==='number')o[k]=(o[k]||0)+f[k]})}return o};
