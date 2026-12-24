@@ -4,7 +4,7 @@
 // เครื่อง: dormcase_acc {n ชื่อ, t ตั๋ว} · dormcase_accm {n, k:{คีย์:[รุ่นในบัญชี, แฮชของค่าที่ตรงกับบัญชีล่าสุด]}}
 (function(){
   var H=location.hostname,ON=/^https?:$/.test(location.protocol)&&!!(window.crypto&&crypto.subtle)&&(/\.workers\.dev$/.test(H)||(/^(localhost|127\.0\.0\.1)$/.test(H)&&/[?&]fbtest=1/.test(location.search)));
-  var AK='dormcase_acc',MK='dormcase_accm',EVERY=25000,LOCAL=/^dormcase_(acc|accm|iab|mute|supd|sup_ck|probe)$/,SAVE=/^(dormcase2|dormcase_s\d+|dormcase_sf\d+)$/;
+  var AK='dormcase_acc',MK='dormcase_accm',EVERY=25000,LOCAL=/^dormcase_(acc|accm|iab|mute|calm|supd|sup_ck|probe)$/,SAVE=/^(dormcase2|dormcase_s\d+|dormcase_sf\d+)$/;
   var raw=function(k){try{return localStorage.getItem(k)}catch(e){return null}},J=function(s){try{return JSON.parse(s||'null')}catch(e){return null}},get=function(k){return J(raw(k))};
   var put=function(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v))}catch(e){}};
   var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};

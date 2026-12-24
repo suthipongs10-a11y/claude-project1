@@ -19,10 +19,10 @@ for(const id of Object.keys(C)){const c=C[id];
     arcs:c.arcs?Object.fromEntries(Object.keys(c.arcs).map(w=>[w,{t:c.arcs[w].t,beats:c.arcs[w].beats.map(()=>0)}])):null,
     P:c.arcs?Object.fromEntries(Object.keys(c.arcs).map(w=>[w,{name:c.P[w].name}])):{},
     chat:c.chat?{group:c.chat.group}:null,files:files[id]}}
-// แต้มทำเนียบนักสืบ (leaderboard.js และ Worker ใน build_worker.py อ่านตารางนี้ที่เดียว): ตอนหลักเท่านั้น คือซีซั่น 1 (s1–s10) และซีซั่น 2 (s11–s16) ไม่รวมตอนพิเศษ
+// แต้มทำเนียบนักสืบ (leaderboard.js และ Worker ใน build_worker.py อ่านตารางนี้ที่เดียว): ตอนหลักเท่านั้น คือซีซั่น 1 (s1–s10) และซีซั่น 2 (s11–s16) ซีซั่น 3 (s17) ไม่รวมตอนพิเศษ
 // ตอนจบดีที่สุด (best หรือ good[0]) 50 · ตอนจบอื่นในรายการ good 25 · ตอนจบอื่น 10
 const LBPTS={};
-for(const id of Object.keys(out)){const n=+id.slice(1);if(!/^s\d+$/.test(id)||n<1||n>16)continue;const e=out[id],best=e.ENDS.best?'best':e.good[0];
+for(const id of Object.keys(out)){const n=+id.slice(1);if(!/^s\d+$/.test(id)||n<1||n>17)continue;const e=out[id],best=e.ENDS.best?'best':e.good[0];
   LBPTS[id]=Object.fromEntries(Object.keys(e.ENDS).map(k=>[k,k===best?50:e.good.includes(k)?25:10]))}
 // ภาพฉากซีซั่น 2 ที่มีจริง (bg/u_*.png): scenes.js ใช้ภาพเมื่อชื่ออยู่ในนี้ ไม่อยู่ก็วาดด้วยโค้ดโดยไม่ขอไฟล์ · เพิ่มภาพแล้วรัน --write ใหม่
 const UBG=fs.existsSync(path.join(dir,'bg'))?fs.readdirSync(path.join(dir,'bg')).filter(f=>/^u_[a-z0-9_]+\.png$/.test(f)).map(f=>f.slice(0,-4)).sort():[];

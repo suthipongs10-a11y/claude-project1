@@ -8,15 +8,16 @@ const rng=seed=>{let s=seed>>>0;return()=>{let t=(s=(s+0x6D2B79F5)>>>0);t=Math.i
 const TS=()=>+window.__mgT||1,now=()=>performance.now();
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const NAMES={lock:'สะเดาะกุญแจ',tear:'ต่อกระดาษฉีก',cctv:'ไล่ภาพกล้องวงจรปิด',safe:'ถอดรหัสตู้เซฟ',talk:'ซักปากคำจับจังหวะ',feed:'จับข้อความที่ไหลผ่าน',sync:'เทียบเสียง',run:'วิ่งฝ่าฝน'};
+const NAMES={lock:'สะเดาะกุญแจ',tear:'ต่อกระดาษฉีก',cctv:'ไล่ภาพกล้องวงจรปิด',safe:'ถอดรหัสตู้เซฟ',talk:'ซักปากคำจับจังหวะ',feed:'จับข้อความที่ไหลผ่าน',sync:'เทียบเสียง',run:'วิ่งฝ่าฝน',line:'แผงรับสาย',splice:'หารอยต่อ',flow:'อายัดให้ทัน'};
 const INSTR={lock:'แตะ “ดันเดือย” ตอนเข็มอยู่ในช่องสีเขียว ให้ครบทุกเดือยก่อนคนเดินมาถึง',
  tear:'แตะชิ้นกระดาษสองชิ้นเพื่อสลับที่ จนตัวหนังสือต่อกันอ่านได้ทั้งแผ่น',
  cctv:'เลื่อนดูทีละภาพ แตะบอกภาพที่มีคน และภาพที่เวลากระโดดข้ามจากภาพก่อนหน้า',
  safe:'อ่านหลักฐานที่น่าเกี่ยว แล้วกดรหัสให้ถูกก่อนจำนวนครั้งจะหมด',
  feed:'แตะบรรทัดที่ใช่ก่อนเลื่อนพ้นจอ',sync:'เลือกแถบที่จังหวะตรงกับแถบบนทุกจังหวะ',run:'แตะซ้ายหรือขวาเพื่อเปลี่ยนเลน หลบของขวาง ไปให้ถึงก่อนหมดเวลา',
+ line:'ถามให้ได้ข้อมูลครบทุกช่องก่อนเงินเดินถึงปลายทาง คำถามที่ไม่ช่วยอายัดจะเสียเวลา',splice:'แตะบนแถบเสียงเพื่อวางเส้น แล้วตัดตรงจุดที่เสียงพื้นหลังเปลี่ยนทันที',flow:'แตะบัญชีที่อยู่ปลายเส้นประ เพื่อวางตัวอายัดดักหน้าเงิน',
  talk:'ดูท่าทางแล้วเลือกกดดัน ผ่อน หรือรอ กดดันผิดจังหวะ เขาจะปิดปาก'};
-const WIN={feed:'เก็บได้ครบก่อนแชตดันหายไป',sync:'สองเสียงซ้อนกันพอดีทุกจังหวะ',run:'ไปถึงทันพอดี',lock:'เดือยตัวสุดท้ายเข้าที่ กลอนคลายออกโดยไม่มีเสียง',tear:'เศษกระดาษต่อกันเป็นแผ่นเดียว อ่านออกทุกบรรทัด',cctv:'คุณหยุดภาพไว้ตรงจุดที่ต้องการ แล้วจดเวลาไว้ทั้งสองจุด',safe:'ไฟเขียวขึ้น เสียงกลอนข้างในดังกริ๊ก',talk:'คุณรอจังหวะได้พอดี เขาเริ่มเล่าเอง'};
-const FAIL={feed:'แชตไหลเร็วเกินไป ข้อความหลุดไปหลายบรรทัด',sync:'เสียงหายไปก่อนเทียบเสร็จ',run:'หอบจนต้องหยุด เสียเวลาไปพอสมควร',lock:'เสียงฝีเท้ามาถึงหัวมุม คุณต้องดึงเหล็กออกแล้วเดินออกมาเฉยๆ',tear:'ลมจากพัดลมพัดเศษกระดาษกระจาย คุณเก็บคืนได้ แต่หมดเวลาช่วงนี้',cctv:'คุณกดผิดจนจอค้าง เครื่องบันทึกรีสตาร์ตตัวเอง ต้องกลับมาดูใหม่',safe:'เครื่องร้องปี๊ดยาวแล้วล็อกตัวเองชั่วคราว',talk:'เขากอดอก “ไม่พูดอะไรแล้ว” แล้วลุกออกไป'};
+const WIN={line:'ข้อมูลครบก่อนเงินออกจากมือ คำขออายัดถูกส่งไปแล้ว',splice:'แถบเสียงแยกออกจากกันเป็นท่อน',flow:'เงินส่วนใหญ่หยุดอยู่กลางทาง',feed:'เก็บได้ครบก่อนแชตดันหายไป',sync:'สองเสียงซ้อนกันพอดีทุกจังหวะ',run:'ไปถึงทันพอดี',lock:'เดือยตัวสุดท้ายเข้าที่ กลอนคลายออกโดยไม่มีเสียง',tear:'เศษกระดาษต่อกันเป็นแผ่นเดียว อ่านออกทุกบรรทัด',cctv:'คุณหยุดภาพไว้ตรงจุดที่ต้องการ แล้วจดเวลาไว้ทั้งสองจุด',safe:'ไฟเขียวขึ้น เสียงกลอนข้างในดังกริ๊ก',talk:'คุณรอจังหวะได้พอดี เขาเริ่มเล่าเอง'};
+const FAIL={line:'เงินถูกส่งต่อไปแล้วก่อนข้อมูลครบ',splice:'ตัดผิดจุดจนต้องเริ่มฟังใหม่',flow:'เงินออกไปแล้วมากกว่าที่หยุดได้',feed:'แชตไหลเร็วเกินไป ข้อความหลุดไปหลายบรรทัด',sync:'เสียงหายไปก่อนเทียบเสร็จ',run:'หอบจนต้องหยุด เสียเวลาไปพอสมควร',lock:'เสียงฝีเท้ามาถึงหัวมุม คุณต้องดึงเหล็กออกแล้วเดินออกมาเฉยๆ',tear:'ลมจากพัดลมพัดเศษกระดาษกระจาย คุณเก็บคืนได้ แต่หมดเวลาช่วงนี้',cctv:'คุณกดผิดจนจอค้าง เครื่องบันทึกรีสตาร์ตตัวเอง ต้องกลับมาดูใหม่',safe:'เครื่องร้องปี๊ดยาวแล้วล็อกตัวเองชั่วคราว',talk:'เขากอดอก “ไม่พูดอะไรแล้ว” แล้วลุกออกไป'};
 // ---------- เปลือกร่วม ----------
 function shell(el,sp,body,extra){
   el.innerHTML=`<div class="mg mg-${sp.type}"><div class="mghead"><span>มินิเกม · ${esc((sp.cfg&&sp.cfg.kind)||NAMES[sp.type])}</span><b>${esc(sp.title)}</b></div>
@@ -323,6 +324,91 @@ function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len|
   c.state=()=>({type:'run',lane,d,len,left,hits,over:c.over,next:(rows.find(R=>R.at>d+60)||{o:[]}).o.map(o=>o.l),dist:((rows.find(R=>R.at>d+60)||{at:1e9}).at-d)});
   c.solve=stay=>{d=len;c.end('win');if(!stay)c.ok()};c.fail=stay=>{left=0;c.end('fail');if(!stay)c.ok()};return c}
 
-const TYPES={lock,tear,cctv,safe,talk,cipher,feed,sync,run};
+// ---------- ซีซั่น 3: ปุ่ม "ไม่จับเวลา" ใช้ร่วมกันสามแบบ จำในเครื่อง (dormcase_calm) เวลาเดินเมื่อผู้เล่นขยับเท่านั้น ----------
+let CALM=(()=>{try{return localStorage.getItem('dormcase_calm')==='1'}catch(e){return false}})();
+const calmBtn=()=>`<button class="mgcalm" data-m="calm" aria-pressed="${CALM}">${CALM?'กำลังเล่นแบบไม่จับเวลา':'จับเวลาอยู่ แตะเพื่อเล่นแบบไม่จับเวลา'}</button>`;
+function calmFlip(el){CALM=!CALM;try{localStorage.setItem('dormcase_calm',CALM?'1':'0')}catch(e){}const b=el.querySelector('.mgcalm');if(b)b.outerHTML=calmBtn()}
+
+// ---------- j) แผงรับสาย: ถามให้ได้ข้อมูลครบก่อนเงินถูกส่งต่อจนหมดทาง หลายสายพร้อมกันได้ ----------
+// cfg = {time วินาทีที่เงินใช้เดินทั้งทาง, hops:[ป้าย...], lines:[{n,ini,sum,open,facts:[[k,ป้าย]],asks:[{l,a,f?}]}]} · f = ข้อมูลที่ได้ ไม่มี f = ถามแล้วเสียเวลา
+function line(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},hops=cf.hops||['บัญชีแรก','ทอดที่สอง','ทอดที่สาม','ถอนออก'],total=((cf.time||46)-3*L)*1000;
+  const Ls=(cf.lines||[]).map(q=>({...q,left:total,got:{},used:{},log:[['lc',q.open]],deck:shuffle(q.asks.map((a,i)=>i),r),busy:0,done:0}));let cur=0,msg='';const c=base(el,sp,env);
+  const need=q=>q.facts.length,have=q=>Object.keys(q.got).length;
+  shell(el,sp,`${calmBtn()}<div class="mgltabs"></div><div class="mgt"></div><div class="mghops"></div><div class="mglog" aria-live="polite"></div><div class="mgfacts"></div><div class="mgasks"></div><p class="mgmsg" aria-live="polite"></p>`);
+  const $=s=>el.querySelector(s);
+  // สามคำถามบนจอเสมอ มีอย่างน้อยหนึ่งข้อที่ได้ข้อมูลที่ยังขาด
+  const hand=q=>{const rest=q.deck.filter(i=>!q.used[i]&&!(q.asks[i].f&&q.got[q.asks[i].f]));const h=rest.slice(0,3);if(!h.some(i=>q.asks[i].f)){const g=rest.find(i=>q.asks[i].f);if(g!=null)h[h.length?h.length-1:0]=g}return h};
+  function bar(){const q=Ls[cur],p=1-q.left/total,n=hops.length;$('.mgt').innerHTML=timerBar(q.left,total,(q.done?'อายัดทันแล้ว':CALM?'เงินขยับเมื่อคุณถาม':'เงินกำลังเดินทาง')+' · ยอด '+q.sum);
+    $('.mghops').innerHTML=`<i style="left:${(p*100).toFixed(1)}%"></i>`+hops.map((t,i)=>`<span class="${p*(n-1)>=i-.02?'on':''}">${esc(t)}</span>`).join('');
+    $('.mgltabs').innerHTML=Ls.length<2?'':Ls.map((z,i)=>`<button data-m="t${i}" class="${i===cur?'on':''} ${z.done?'ok':z.left<total*.35?'low':''}" aria-pressed="${i===cur}"><b>${esc(z.n)}</b><small>${z.done?'เรียบร้อย':have(z)+'/'+need(z)+' ข้อ'}</small></button>`).join('')}
+  function full(){const q=Ls[cur];bar();$('.mglog').innerHTML=q.log.slice(-4).map(x=>`<p class="${x[0]}">${x[0]==='lc'?`<b>${esc(q.n)}</b> `:''}${esc(x[1])}</p>`).join('');
+    $('.mgfacts').innerHTML=q.facts.map(f=>`<span class="${q.got[f[0]]?'on':''}">${q.got[f[0]]?'✓ ':''}${esc(f[1])}</span>`).join('');
+    $('.mgasks').innerHTML=q.done?`<p class="mgmsg">สายนี้เรียบร้อยแล้ว</p>`:hand(q).map(i=>`<button class="act" data-m="a${i}" ${q.busy>0?'disabled':''}>${esc(q.asks[i].l)}</button>`).join('');$('.mgmsg').textContent=msg}
+  const lose=()=>{if(Ls.some(q=>!q.done&&q.left<=0)){full();c.end('fail');return true}};
+  c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);Ls.forEach(q=>q.busy=0);return full()}
+    if(m[0]==='t'){cur=+m.slice(1);msg='';env.sfx('click');return full()}
+    if(m[0]!=='a')return;const q=Ls[cur],i=+m.slice(1),a=q.asks[i];if(!a||q.done||q.busy>0||q.used[i])return;q.used[i]=1;q.log.push(['lm',a.l],['lc',a.a]);
+    if(a.f){q.got[a.f]=1;msg='ได้ข้อมูลเพิ่มหนึ่งข้อ';env.sfx('click');q.busy=CALM?0:900;if(CALM)q.left-=total*.055}else{msg='คำถามนี้ไม่ช่วยให้อายัดได้เร็วขึ้น';env.sfx('bad');q.busy=CALM?0:2400;q.left-=total*(CALM?.17:.06)}
+    if(have(q)>=need(q)){q.done=1;msg='ส่งคำขออายัดของสายนี้แล้ว';env.sfx('clue');if(Ls.every(z=>z.done)){full();return c.end('win')}cur=Ls.findIndex(z=>!z.done)}
+    if(!lose())full()};
+  let k=0;c.loop(dt=>{if(CALM)return;let re=0;Ls.forEach(q=>{if(q.done)return;q.left-=dt/(Ls.length>1?1.35:1);if(q.busy>0){q.busy-=dt;if(q.busy<=0&&q===Ls[cur])re=1}});if(lose())return;if(re)full();else if(++k%6===0)bar()});full();
+  c.state=()=>({type:'line',cur,calm:CALM,lines:Ls.map(q=>({left:q.left,have:have(q),need:need(q),done:q.done})),over:c.over});
+  c.solve=stay=>{let g=0;while(!c.over&&g++<99){const q=Ls[cur];q.busy=0;const i=hand(q).find(i=>q.asks[i].f);c.act('a'+i)}if(!stay)c.ok()};c.fail=stay=>{Ls[cur].left=0;lose();if(!stay)c.ok()};return c}
+
+// ---------- k) หารอยต่อ: แตะจุดที่เสียงถูกตัดมาต่อกัน ดูจากเสียงพื้นหลังที่เปลี่ยนกะทันหัน ----------
+// cfg = {seg:[คำในแต่ละท่อน], time, miss จำนวนครั้งที่แตะพลาดได้, bg:[ป้ายเสียงพื้นหลังของแต่ละท่อน]?}
+function splice(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},SG=cf.seg||['','',''],n=SG.length,total=((cf.time||50)-4*L)*1000,W=320,H=150,miss0=(cf.miss||4)-(L>1?1:0);
+  // ความยาวท่อนสุ่ม ระดับและความถี่ของเสียงพื้นต่างกันชัดระหว่างท่อนที่ติดกัน
+  const w=[...Array(n)].map(()=>.7+r()*.8),sum=w.reduce((a,b)=>a+b,0),cut=[];let x=0;w.forEach((v,i)=>{x+=v/sum;if(i<n-1)cut.push(x)});
+  const fl=[];for(let i=0;i<n;i++)fl.push({lv:(i%2?.30:.09)+r()*.05-(L*.012)*(i%2),hz:i%2?1.9+r()*.5:.7+r()*.3});
+  const segOf=u=>{let i=0;while(i<n-1&&u>cut[i])i++;return i},noise=[...Array(W)].map(()=>r()),voice=[...Array(W)].map((_,i)=>{const u=i/W;return Math.max(0,Math.sin(u*37+r()*.4)*Math.sin(u*11+2))*(.5+.5*r())});
+  const found={};let left=total,miss=miss0,ph=0,msg='',bad=[];const c=base(el,sp,env);
+  shell(el,sp,`${calmBtn()}<div class="mgt"></div><canvas class="mgcv mgwave" aria-label="คลื่นเสียงยาวหนึ่งแถบ"></canvas><div class="mgsegs"></div><div class="mgrun"><button class="act" data-m="l">เลื่อนเส้นไปซ้าย</button><button class="act" data-m="r">เลื่อนเส้นไปขวา</button></div><button class="act primary mgbig" data-m="cut">ตัดตรงเส้นนี้</button><p class="mgmsg" aria-live="polite"></p>`);
+  const cv=el.querySelector('.mgcv'),g=hidpi(cv,W,H);cv.style.touchAction='manipulation';let pos=.5;
+  function draw(){g.fillStyle='#071318';g.fillRect(0,0,W,H);g.fillStyle='#12303a';for(let i=1;i<8;i++)g.fillRect(i*40,0,1,H);
+    for(let i=0;i<W;i+=2){const u=i/W,s=fl[segOf(u)],a=voice[i]*.62,b=s.lv*(.65+.35*Math.abs(Math.sin(i*s.hz)))*(.8+.4*noise[i]);g.fillStyle='#2d7f78';g.fillRect(i,H/2-(b)*H*.5,1.5,b*H);if(a>.06){g.fillStyle='#9ff0dc';g.fillRect(i,H/2-a*H*.5,1.4,a*H)}}
+    cut.forEach((u,i)=>{if(found[i]){g.fillStyle='#ffb45a';g.fillRect(u*W-1,0,2.5,H)}});bad.forEach(u=>{g.fillStyle='rgba(255,90,74,.55)';g.fillRect(u*W-1,H-16,2,16)});
+    g.fillStyle='rgba(255,255,255,.35)';g.fillRect(ph*W,0,1,H);g.fillStyle='#ffffff';g.fillRect(pos*W-1,0,2,H);g.beginPath();g.moveTo(pos*W-6,0);g.lineTo(pos*W+6,0);g.lineTo(pos*W,9);g.fill()}
+  const nF=()=>Object.keys(found).length;
+  function ui(){const s=Math.max(0,Math.ceil(left/1000/TS()));el.querySelector('.mgt').innerHTML=timerBar(left,total,'เจอรอยต่อ '+nF()+'/'+cut.length+' · พลาดได้อีก '+miss+(CALM?'':' · เหลือ '+s+' วินาที'));el.querySelector('.mgmsg').textContent=msg;
+    el.querySelector('.mgsegs').innerHTML=SG.map((t,i)=>{const op=(i===0||found[i-1])&&(i===n-1||found[i]);return `<span class="${op?'on':''}">${op?esc(t):'ยังแยกไม่ออก'}</span>`}).join('')}
+  function tryCut(){const i=cut.findIndex((u,i)=>!found[i]&&Math.abs(u-pos)<.032);if(i>=0){found[i]=1;msg='ตรงนี้เสียงพื้นหลังเปลี่ยนทันที';env.sfx('click');if(nF()>=cut.length){draw();ui();return c.end('win')}}
+    else{miss--;bad.push(pos);msg=cut.some((u,i)=>found[i]&&Math.abs(u-pos)<.032)?'ตรงนี้ตัดไปแล้ว':'ตรงนี้เสียงพื้นหลังต่อเนื่องกัน ไม่ใช่รอยต่อ';env.sfx('bad');if(miss<0){miss=0;draw();ui();return c.end('fail')}}draw();ui()}
+  c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);return ui()}if(m==='l'||m==='r'){pos=Math.min(.985,Math.max(.015,pos+(m==='l'?-.02:.02)));return draw()}if(m==='cut')tryCut()};
+  cv.addEventListener('pointerdown',e=>{if(c.over)return;const b=cv.getBoundingClientRect();pos=Math.min(.985,Math.max(.015,(e.clientX-b.left)/b.width));draw()});
+  let k=0;c.loop(dt=>{ph=(ph+dt/5200)%1;if(!CALM){left-=dt;if(left<=0){left=0;ui();return c.end('fail')}}draw();if(++k%8===0&&!CALM)ui()});draw();ui();
+  c.state=()=>({type:'splice',cuts:cut,found:nF(),miss,left,calm:CALM,over:c.over});c.solve=stay=>{cut.forEach((u,i)=>{if(!c.over&&!found[i]){pos=u;tryCut()}});if(!stay)c.ok()};c.fail=stay=>{left=0;c.end('fail');if(!stay)c.ok()};return c}
+
+// ---------- l) อายัดให้ทัน: เงินหลายก้อนวิ่งตามเส้นทีละทอด วางตัวอายัดดักหน้า ----------
+// cfg = {time ต่อหนึ่งทอด (วินาที), holds, packs จำนวนก้อน, cols ชั้นของบัญชี, unit ยอดต่อก้อน}
+function flow(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},W=320,H=250,cols=cf.cols||5,rows=3,packs=cf.packs||6,step=((cf.time||3.4)-.35*L)*1000,unit=cf.unit||80000;
+  const X=q=>28+q*(W-56)/cols,Y=y=>50+y*75,key=(q,y)=>q+'.'+y;
+  // ทางของแต่ละก้อน: เริ่มจากบัญชีแรก แยกแล้วมารวมกันที่ชั้นกลางเสมอ จึงมีจุดที่ดักได้หลายก้อน
+  const hub=1+(r()*(cols-2)|0)+(cols>4?1:0),hy=[r()*3|0,r()*3|0],P=[...Array(packs)].map((_,i)=>{const p=[1];for(let q=1;q<=cols;q++){let y=q===Math.min(hub,cols-1)?hy[i%2]:Math.max(0,Math.min(2,p[q-1]+(r()*3|0)-1));p.push(y)}return{p,delay:Math.floor(i/2),at:-1,st:'wait'}});
+  // ทำให้ทุกทอดขยับได้ไม่เกินหนึ่งแถวก่อนถึงจุดรวม
+  P.forEach(a=>{const h=Math.min(hub,cols-1);for(let q=h-1;q>=1;q--)if(Math.abs(a.p[q]-a.p[q+1])>1)a.p[q]=1;if(h===1)a.p[0]=1;for(let q=h+1;q<=cols;q++)if(Math.abs(a.p[q]-a.p[q-1])>1)a.p[q]=1});
+  const need=Math.ceil(packs*(cf.need||.66)),H0=(cf.holds||3)+(L>1?0:1);let holds=H0,tick=0,t=0,caught=0,gone=0,msg='แต่ละก้อนมีเส้นประบอกทอดถัดไป ดักที่ปลายเส้นประ';const held={},c=base(el,sp,env);
+  shell(el,sp,`${calmBtn()}<div class="mgt"></div><canvas class="mgcv" aria-label="ผังเงินวิ่ง"></canvas><div class="mgflow"></div><p class="mgmsg" aria-live="polite"></p>`);
+  const cv=el.querySelector('.mgcv'),g=hidpi(cv,W,H);cv.style.touchAction='manipulation';
+  const fmt=v=>String(v).replace(/\B(?=(\d{3})+$)/g,','),used=new Set();P.forEach(a=>{for(let q=0;q<cols;q++)used.add(q+'.'+a.p[q]+'.'+a.p[q+1])});for(let q=0;q<cols;q++)for(let y=0;y<3;y++)if(r()<.35){const z=Math.max(0,Math.min(2,y+(r()*3|0)-1));if(q||y===1)used.add(q+'.'+y+'.'+z)}
+  function draw(){g.fillStyle='#071318';g.fillRect(0,0,W,H);g.lineWidth=2;used.forEach(k=>{const[q,a,b]=k.split('.').map(Number);g.strokeStyle='#1d4650';g.beginPath();g.moveTo(X(q),Y(a));g.lineTo(X(q+1),Y(b));g.stroke()});
+    g.setLineDash([5,5]);P.forEach(a=>{if(a.st==='go'&&a.at<cols){g.strokeStyle='#ffb45a';g.lineWidth=2.5;g.beginPath();g.moveTo(X(a.at),Y(a.p[a.at]));g.lineTo(X(a.at+1),Y(a.p[a.at+1]));g.stroke()}});g.setLineDash([]);
+    for(let q=0;q<=cols;q++)for(let y=0;y<3;y++){if(q===0&&y!==1)continue;const k=key(q,y),h=held[k],ex=q===cols;g.fillStyle=h?'#1f7a6a':ex?'#4a1f24':'#10303a';g.strokeStyle=h?'#7af0d4':ex?'#ff7a6a':'#3c7f8a';g.lineWidth=2;g.beginPath();g.arc(X(q),Y(y),15,0,7);g.fill();g.stroke();if(h){g.fillStyle='#eafff8';g.font=font(13,'bold');g.textAlign='center';g.fillText('หยุด',X(q),Y(y)+4)}}
+    g.textAlign='center';g.font=font(11);g.fillStyle='#a9c4c6';g.fillText('ต้นทาง',X(0),Y(1)+32);g.fillText('ออกเป็นเงินสด',X(cols)-14,20);
+    const u=CALM?0:Math.min(1,t/step),E=u*u*(3-2*u),n={};P.forEach(a=>{if(a.st!=='go')return;const x0=X(a.at),y0=Y(a.p[a.at]),x1=X(a.at+1),y1=Y(a.p[a.at+1]),k=a.at+'.'+a.p[a.at]+'.'+a.p[a.at+1],d=(n[k]=(n[k]||0)+1)-1,x=x0+(x1-x0)*E,y=y0+(y1-y0)*E-d*9;g.fillStyle='#ffd06a';g.beginPath();g.arc(x,y,7,0,7);g.fill();g.strokeStyle='#4a3208';g.lineWidth=1.5;g.stroke()});g.textAlign='left'}
+  function ui(){el.querySelector('.mgt').innerHTML=timerBar(CALM?step:step-t,step,'หยุดได้ '+fmt(caught*unit)+' · หลุดไป '+fmt(gone*unit)+' · ต้องหยุดให้ได้ '+fmt(need*unit));
+    el.querySelector('.mgflow').innerHTML=`<p>ตัวอายัดเหลือ <b>${holds}</b> · แตะบัญชีที่อยู่ปลายเส้นประเพื่อวาง</p>${CALM?'<button class="act primary" data-m="step">ปล่อยให้เงินขยับหนึ่งทอด</button>':''}`;el.querySelector('.mgmsg').textContent=msg}
+  function hop(){tick++;t=0;P.forEach(a=>{if(a.st==='wait'&&tick>a.delay){a.st='go';a.at=0;return}if(a.st!=='go')return;a.at++;const k=key(a.at,a.p[a.at]);if(held[k]){a.st='held';caught++;env.sfx('clue');msg='หยุดเงินได้หนึ่งก้อน'}else if(a.at>=cols){a.st='out';gone++;env.sfx('bad');msg='มีก้อนหนึ่งถูกถอนออกไปแล้ว'}});
+    if(caught>=need){draw();ui();return c.end('win')}if(gone>packs-need){draw();ui();return c.end('fail')}}
+  function put(q,y){const k=key(q,y);if(c.over||held[k]||holds<=0)return;if(q===0){msg='บัญชีต้นทางอยู่คนละศูนย์ อายัดจากตรงนี้ไม่ได้';return ui()}if(q===cols){msg='ปลายทางนี้เป็นตู้ถอนเงิน ต้องดักก่อนถึง';return ui()}held[k]=1;holds--;msg='วางตัวอายัดแล้ว ก้อนที่มาถึงจะหยุดตรงนี้';env.sfx('click');draw();ui()}
+  c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);t=0;draw();return ui()}if(m==='step'&&CALM){hop();if(!c.over){draw();ui()}}};
+  cv.addEventListener('pointerdown',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;let bq=null,bd=30;for(let q=0;q<=cols;q++)for(let z=0;z<3;z++){if(q===0&&z!==1)continue;const d=Math.hypot(X(q)-x,Y(z)-y);if(d<bd){bd=d;bq=[q,z]}}if(bq)put(...bq)});
+  let k=0;hop();c.loop(dt=>{if(!CALM){t+=dt;if(t>=step){hop();if(c.over)return;ui()}}draw();if(++k%6===0&&!CALM)ui()});draw();ui();
+  // จุดที่ดักได้มากที่สุดของก้อนที่ยังไม่ผ่าน
+  const best=()=>{const n={};P.forEach(a=>{if(a.st==='held'||a.st==='out')return;for(let q=Math.max(1,a.at+1);q<cols;q++){const k=key(q,a.p[q]);if(!held[k])n[k]=(n[k]||0)+1}});return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]};
+  c.state=()=>({type:'flow',holds,caught,gone,need,packs,tick,calm:CALM,best:best(),over:c.over,xy:k=>{const[q,y]=k.split('.').map(Number);return[X(q)/W,Y(y)/H]}});
+  c.solve=stay=>{let z=0;while(!c.over&&z++<60){const covered=P.filter(a=>a.st==='held'||(a.st!=='out'&&a.p.some((y,q)=>q>a.at&&q<cols&&held[key(q,y)]))).length;if(holds>0&&covered<packs){const b=best();if(b)put(...b.split('.').map(Number))}hop()}if(!stay)c.ok()};c.fail=stay=>{gone=packs;if(!c.over)c.end('fail');if(!stay)c.ok()};return c}
+
+const TYPES={lock,tear,cctv,safe,talk,cipher,feed,sync,run,line,splice,flow};
 window.MG={NAMES,INSTR,TYPES,mount(el,sp,env){return TYPES[sp.type](el,sp,env)}};
 })();

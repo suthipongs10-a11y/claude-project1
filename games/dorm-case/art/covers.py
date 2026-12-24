@@ -1,5 +1,5 @@
 # ภาพปกของแต่ละตอนบนหน้าแรก: ย่อฉากของตอนนั้น (ฉากที่ไม่บอกใบ้คนร้าย) แล้วย้อมด้วยสีประจำตอนจาก index.html
-# ใช้: python3 art/covers.py   ได้ bg/cover1.png (ซีซั่น 1 สองคอลัมน์ห้าแถว) และ bg/cover2.png (ซีซั่น 2 สองคอลัมน์สามแถว)
+# ใช้: python3 art/covers.py   ได้ bg/cover1.png (ซีซั่น 1 สองคอลัมน์ห้าแถว) และ bg/cover2.png (ซีซั่น 2 สองคอลัมน์สามแถว) bg/cover3.png (ซีซั่น 3)
 # ตอนใหม่: เพิ่มในรายการ แล้วแก้ COVER ใน game.js ให้ตรงกัน
 import re, os
 from PIL import Image, ImageOps, ImageEnhance, ImageFilter, ImageDraw, ImageChops
@@ -9,6 +9,7 @@ CSS = open(os.path.join(R, 'index.html'), encoding='utf-8').read()
 S1 = [('s1', 'ext', (.22, .02, .98, .98), .30), ('s2', 'market', (.1, .08, .9, .98), .42), ('s3', 'blackout', (.08, .04, .92, .98), .30), ('s4', 'gold', (.08, .0, .92, 1), .22), ('s5', 'flood', (.12, .1, .92, 1), .48),
       ('s6', 'roof', (.0, .1, .8, 1), .74), ('s7', 'nuanh', (.15, .08, .85, .92), .45), ('s8', 'ext06', (.0, .02, .88, .98), .72), ('s9', 'mailrow', (.1, .06, 1, 1), .62), ('s10', 'court', (.1, .02, .9, .96), .58)]
 S2 = [('s11', 'u_exam', (.0, .0, 1, 1), .52), ('s12', 'u_camp', (.04, .1, .96, 1), .5), ('s13', 'u_anat', (.06, .04, .94, .94), .42), ('s14', 'u_lib', (.04, .04, .96, .98), .30), ('s15', 'u_409', (.1, .1, .9, .92), .82), ('s16', 'u_cerem', (.1, .02, .9, .92), .30)]
+S3 = [('s17', 'u_desk', (.06, .04, .96, .98), .30)]
 
 def pal(ep):
     b = re.search(r'\[data-ep=%s\](?:,\[data-ep=\w+\])?\{([^}]*)\}' % ep, CSS).group(1)
@@ -39,3 +40,4 @@ def sheet(L, size, out, smooth, colors):
 
 sheet(S1, (320, 192), 'cover1.png', False, 56)
 sheet(S2, (400, 240), 'cover2.png', True, 64)
+sheet(S3, (400, 240), 'cover3.png', True, 64)

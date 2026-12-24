@@ -133,7 +133,7 @@ function lbRude(x){const p=lbPlain(x),f=[lbFold(x,'i'),lbFold(x,'l')],w=String(x
 function lbWhy(x){if(x.length<2||x.length>20)return 'len';if(/[^\s@]+@[^\s@]+\.[^\s@]+/.test(x))return 'email';if(LBURL.test(x))return 'url';if(x.includes('@'))return 'at';
   if((x.match(/[0-9\u0E50-\u0E59]/g)||[]).length>=6)return 'phone';if(/[^\u0E00-\u0E7FA-Za-z0-9 ._-]/.test(x))return 'chars';if(lbRude(x))return 'rude';return ''}
 // ---------- บัญชีผู้เล่น (account.js) · ชื่อ: กฎเดียวกับ okName ใน account.js ----------
-const ACN=/^[a-z0-9\u0E01-\u0E3A\u0E40-\u0E4E_.-]{3,20}$/,ACK=/^dormcase[a-z0-9_]{0,32}$/,ACX=/^dormcase_(acc|accm|iab|mute|supd|sup_ck|probe)$/;
+const ACN=/^[a-z0-9\u0E01-\u0E3A\u0E40-\u0E4E_.-]{3,20}$/,ACK=/^dormcase[a-z0-9_]{0,32}$/,ACX=/^dormcase_(acc|accm|iab|mute|calm|supd|sup_ck|probe)$/;
 const ACL={keys:80,val:600e3,total:4e6,body:2e6,tk:10,life:365*864e5,win:15*60e3,fails:10,ip:{reg:[20,60],login:[60,400]}};
 const accHash=async(salt,x)=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+x)));
 const accRnd=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
