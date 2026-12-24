@@ -8,14 +8,15 @@ const rng=seed=>{let s=seed>>>0;return()=>{let t=(s=(s+0x6D2B79F5)>>>0);t=Math.i
 const TS=()=>+window.__mgT||1,now=()=>performance.now();
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const NAMES={lock:'สะเดาะกุญแจ',tear:'ต่อกระดาษฉีก',cctv:'ไล่ภาพกล้องวงจรปิด',safe:'ถอดรหัสตู้เซฟ',talk:'ซักปากคำจับจังหวะ'};
+const NAMES={lock:'สะเดาะกุญแจ',tear:'ต่อกระดาษฉีก',cctv:'ไล่ภาพกล้องวงจรปิด',safe:'ถอดรหัสตู้เซฟ',talk:'ซักปากคำจับจังหวะ',feed:'จับข้อความที่ไหลผ่าน',sync:'เทียบเสียง',run:'วิ่งฝ่าฝน'};
 const INSTR={lock:'แตะ “ดันเดือย” ตอนเข็มอยู่ในช่องสีเขียว ให้ครบทุกเดือยก่อนคนเดินมาถึง',
  tear:'แตะชิ้นกระดาษสองชิ้นเพื่อสลับที่ จนตัวหนังสือต่อกันอ่านได้ทั้งแผ่น',
  cctv:'เลื่อนดูทีละภาพ แตะบอกภาพที่มีคน และภาพที่เวลากระโดดข้ามจากภาพก่อนหน้า',
  safe:'อ่านหลักฐานที่น่าเกี่ยว แล้วกดรหัสให้ถูกก่อนจำนวนครั้งจะหมด',
+ feed:'แตะบรรทัดที่ใช่ก่อนเลื่อนพ้นจอ',sync:'เลือกแถบที่จังหวะตรงกับแถบบนทุกจังหวะ',run:'แตะซ้ายหรือขวาเพื่อเปลี่ยนเลน หลบของขวาง ไปให้ถึงก่อนหมดเวลา',
  talk:'ดูท่าทางแล้วเลือกกดดัน ผ่อน หรือรอ กดดันผิดจังหวะ เขาจะปิดปาก'};
-const WIN={lock:'เดือยตัวสุดท้ายเข้าที่ กลอนคลายออกโดยไม่มีเสียง',tear:'เศษกระดาษต่อกันเป็นแผ่นเดียว อ่านออกทุกบรรทัด',cctv:'คุณหยุดภาพไว้ตรงจุดที่ต้องการ แล้วจดเวลาไว้ทั้งสองจุด',safe:'ไฟเขียวขึ้น เสียงกลอนข้างในดังกริ๊ก',talk:'คุณรอจังหวะได้พอดี เขาเริ่มเล่าเอง'};
-const FAIL={lock:'เสียงฝีเท้ามาถึงหัวมุม คุณต้องดึงเหล็กออกแล้วเดินออกมาเฉยๆ',tear:'ลมจากพัดลมพัดเศษกระดาษกระจาย คุณเก็บคืนได้ แต่หมดเวลาช่วงนี้',cctv:'คุณกดผิดจนจอค้าง เครื่องบันทึกรีสตาร์ตตัวเอง ต้องกลับมาดูใหม่',safe:'เครื่องร้องปี๊ดยาวแล้วล็อกตัวเองชั่วคราว',talk:'เขากอดอก “ไม่พูดอะไรแล้ว” แล้วลุกออกไป'};
+const WIN={feed:'เก็บได้ครบก่อนแชตดันหายไป',sync:'สองเสียงซ้อนกันพอดีทุกจังหวะ',run:'ไปถึงทันพอดี',lock:'เดือยตัวสุดท้ายเข้าที่ กลอนคลายออกโดยไม่มีเสียง',tear:'เศษกระดาษต่อกันเป็นแผ่นเดียว อ่านออกทุกบรรทัด',cctv:'คุณหยุดภาพไว้ตรงจุดที่ต้องการ แล้วจดเวลาไว้ทั้งสองจุด',safe:'ไฟเขียวขึ้น เสียงกลอนข้างในดังกริ๊ก',talk:'คุณรอจังหวะได้พอดี เขาเริ่มเล่าเอง'};
+const FAIL={feed:'แชตไหลเร็วเกินไป ข้อความหลุดไปหลายบรรทัด',sync:'เสียงหายไปก่อนเทียบเสร็จ',run:'หอบจนต้องหยุด เสียเวลาไปพอสมควร',lock:'เสียงฝีเท้ามาถึงหัวมุม คุณต้องดึงเหล็กออกแล้วเดินออกมาเฉยๆ',tear:'ลมจากพัดลมพัดเศษกระดาษกระจาย คุณเก็บคืนได้ แต่หมดเวลาช่วงนี้',cctv:'คุณกดผิดจนจอค้าง เครื่องบันทึกรีสตาร์ตตัวเอง ต้องกลับมาดูใหม่',safe:'เครื่องร้องปี๊ดยาวแล้วล็อกตัวเองชั่วคราว',talk:'เขากอดอก “ไม่พูดอะไรแล้ว” แล้วลุกออกไป'};
 // ---------- เปลือกร่วม ----------
 function shell(el,sp,body,extra){
   el.innerHTML=`<div class="mg mg-${sp.type}"><div class="mghead"><span>มินิเกม · ${esc((sp.cfg&&sp.cfg.kind)||NAMES[sp.type])}</span><b>${esc(sp.title)}</b></div>
@@ -244,6 +245,84 @@ function cipher(el,sp,env){const cf=sp.cfg||{},L=sp.lvl,toks=cf.toks||[],ans=cf.
   return c}
 NAMES.cipher='ถอดรหัสจดหมาย';INSTR.cipher='อ่านกุญแจด้านบน แตะคำตามลำดับให้ครบ แล้วกด “ลองคำตอบ” ผิดได้ไม่กี่ครั้ง ติดตรงไหนขอคำใบ้ได้ทีละขั้น';
 WIN.cipher='ตัวอักษรเรียงเป็นประโยคที่อ่านออก';FAIL.cipher='คุณวนอยู่กับกุญแจจนตาลาย ต้องพักไว้ก่อน';
-const TYPES={lock,tear,cctv,safe,talk,cipher};
+// ---------- g) จับข้อความที่ไหลผ่าน: แตะบรรทัดที่ใช่ก่อนเลื่อนพ้นจอ ----------
+// cfg = {hits:[[ชื่อ,ข้อความ]], lines:[[ชื่อ,ข้อความ]] ตัวลวง, need, lives, sec วินาทีที่ข้อความหนึ่งใช้ข้ามจอ, gap วินาทีระหว่างข้อความ, near ข้อความใต้แถบ}
+function feed(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},hits=cf.hits||[],need=Math.min(hits.length,cf.need||hits.length),lives0=cf.lives||3,H=()=>box.clientHeight||320;
+  const D=shuffle([...(cf.lines||[])],r),per=cf.per||3,seq=[];hits.forEach((h,i)=>{const n=per-1+(r()*3|0);for(let k=0;k<n;k++)seq.push([0,...D[(seq.length*1+i)%D.length]]);seq.push([1,...h])});seq.push([0,...D[0]],[0,...D[1%D.length]]);
+  const sec=(cf.sec||6.5)-.7*L,gap=((cf.gap||1.15)-.12*L)*1000;let i=0,t=gap,got=0,miss=0,bad=0;const c=base(el,sp,env),live=[];
+  shell(el,sp,`<div class="mgt"></div><div class="mgfeed" role="group" aria-label="แชตที่กำลังไหล"></div><p class="mgmsg" aria-live="polite"></p>`);
+  const box=el.querySelector('.mgfeed'),tb=el.querySelector('.mgt'),mm=el.querySelector('.mgmsg');
+  const ui=()=>{tb.innerHTML=timerBar(hits.length-got-miss,hits.length,'เก็บได้ '+got+'/'+need+' · แตะผิดได้อีก '+(lives0-bad)+' ครั้ง'+(miss?' · หลุดไป '+miss:''))};
+  const judge=()=>{ui();if(got>=need)return c.end('win');if(bad>=lives0||hits.length-miss<need)return c.end('fail')};
+  function add(){const s=seq[i],b=document.createElement('button');b.type='button';b.dataset.m='f'+i;b.innerHTML='<b>'+esc(s[1])+'</b>'+esc(s[2]);box.appendChild(b);live.push({b,k:i,hit:s[0],y:H(),h:Math.max(44,b.offsetHeight)});i++}
+  c.act=m=>{const o=live.find(x=>'f'+x.k===m);if(!o||o.done||c.over)return;o.done=1;if(o.hit){got++;o.b.classList.add('hit');env.sfx('clue')}else{bad++;o.b.classList.add('bad');mm.textContent='ไม่ใช่บรรทัดนี้';env.sfx('bad')}judge()};
+  c.loop(dt=>{t+=dt;const last=live[live.length-1];if(i<seq.length&&t>=gap&&(!last||last.y+last.h+6<H())){t=0;add()}
+    const v=(H()+50)/(sec*1000)*dt;for(let k=live.length-1;k>=0;k--){const o=live[k];o.y-=v;o.b.style.transform='translateY('+o.y.toFixed(1)+'px)';if(o.y<-o.h-4){o.b.remove();live.splice(k,1);if(o.hit&&!o.done){miss++;mm.textContent='หลุดไปหนึ่งบรรทัด';judge();if(c.over)return}}}
+    if(i>=seq.length&&!live.length&&!c.over)c.end(got>=need?'win':'fail')});add();ui();
+  c.state=()=>({type:'feed',got,need,miss,bad,lives:lives0,over:c.over,hot:live.filter(o=>o.hit&&!o.done).map(o=>'f'+o.k),cold:live.filter(o=>!o.hit&&!o.done).map(o=>'f'+o.k)});
+  c.solve=stay=>{got=need;judge();if(!stay)c.ok()};c.fail=stay=>{bad=lives0;judge();if(!stay)c.ok()};return c}
+
+// ---------- h) เทียบเสียง: เลือกแถบคลื่นที่จังหวะตรงกับแถบต้นแบบ เล่นได้โดยไม่ต้องเปิดเสียง ----------
+// cfg = {rounds, time, a ชื่อแถบต้นแบบ, b [ชื่อตัวเลือก], tone เสียงประกอบ}
+function sync(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},R=cf.rounds||3,N=(cf.b||[]).length||3,total=((cf.time||40)-4*L)*1000,BT=12+2*L;
+  const pat=()=>{const p=[];let x=.05+r()*.05;while(p.length<5+L+(r()*2|0)&&x<.93){p.push([x,.35+r()*.65]);x+=.07+r()*.13}return p};
+  const twist=(p,k)=>{const q=p.map(a=>[...a]),i=1+(r()*(q.length-2)|0),d=(k?-1:1)*(.075-.012*L);q[i][0]=Math.min(.95,Math.max(.03,q[i][0]+d));const j=(i+1+(r()*(q.length-1)|0))%q.length;q[j][1]=q[j][1]>.65?.3:1;return q};
+  let n=0,left=total,ph=0,ref,opt,ans,msg='';const c=base(el,sp,env),Cv=[];
+  shell(el,sp,`<div class="mgt"></div><p class="mgh">${esc(cf.a||'เสียงในสาย')}</p><canvas class="mgcv" aria-label="คลื่นเสียงต้นแบบ"></canvas><div class="mgsync">${[...Array(N)].map((_,i)=>`<button class="act mgopt" data-m="o${i}"><span>${esc((cf.b||[])[i]||'เสียงที่ '+(i+1))}</span><canvas></canvas></button>`).join('')}</div><p class="mgmsg" aria-live="polite"></p>`);
+  const tb=el.querySelector('.mgt'),mm=el.querySelector('.mgmsg'),B=[...el.querySelectorAll('.mgopt')];const g0=hidpi(el.querySelector('.mgcv'),320,64);B.forEach(b=>Cv.push(hidpi(b.querySelector('canvas'),320,48)));
+  function deal(){ref=pat();ans=r()*N|0;opt=[...Array(N)].map((_,i)=>i===ans?ref:twist(ref,i%2));B.forEach(b=>{b.disabled=false;b.classList.remove('bad')});ph=0}
+  function draw(g,p,h,col){g.clearRect(0,0,320,h);g.fillStyle='#0a1319';g.fillRect(0,0,320,h);g.fillStyle='#1d3340';for(let i=1;i<BT;i++)g.fillRect(i*320/BT,0,1,h);const x=ph*320;
+    p.forEach(q=>{const cx=q[0]*320,lit=Math.abs(cx-x)<9;g.fillStyle=lit?'#fff4d0':col;for(let k=-7;k<=7;k++){const a=q[1]*(h*.44)*Math.exp(-k*k/14)*(.7+.3*Math.abs(Math.sin(k*2.1)));g.fillRect(cx+k*2.1,h/2-a,1.5,a*2)}});
+    g.fillStyle='rgba(255,90,108,.9)';g.fillRect(x,0,2,h)}
+  const ui=()=>{const s=Math.max(0,Math.ceil(left/1000/TS()));tb.innerHTML=timerBar(left,total,'รอบ '+Math.min(n+1,R)+'/'+R+' · เหลือ '+s+' วินาที');mm.textContent=msg};
+  c.act=m=>{if(c.over||m[0]!=='o')return;const i=+m.slice(1);if(i===ans){n++;env.sfx('clue');msg='ตรงกันทุกจังหวะ';if(n>=R){ui();return c.end('win')}deal()}else{left-=6000;msg='ไม่ตรง มีจังหวะหนึ่งเพี้ยนไป';B[i].classList.add('bad');B[i].disabled=true;env.sfx('bad')}ui()};
+  let k=0;c.loop(dt=>{left-=dt;const a=ph;ph=(ph+dt/2600)%1;ref.forEach(q=>{if(a<q[0]&&ph>=q[0]&&cf.tone)env.sfx(cf.tone)});if(left<=0){left=0;ui();return c.end('fail')}draw(g0,ref,64,'#f2a541');opt.forEach((p,i)=>draw(Cv[i],p,48,'#7fc4e0'));if(++k%6===0)ui()});deal();ui();
+  c.state=()=>({type:'sync',n,R,ans,left,over:c.over});c.solve=stay=>{while(!c.over)c.act('o'+ans);if(!stay)c.ok()};c.fail=stay=>{left=0;c.end('fail');if(!stay)c.ok()};return c}
+
+// ---------- i) วิ่งฝ่าฝน: สามเลน หลบของขวาง ไปให้ถึงก่อนหมดเวลา ----------
+// cfg = {len ระยะ (วินาทีที่วิ่งไม่ชนเลย), time, mode 'alley'|'road', near}
+function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len||17)*1000,total=((cf.time||26)-1.5*L)*1000,road=cf.mode==='road',W=320,H=360,PY=296,LX=l=>W/2+(l-1)*74;
+  let lane=1,x=LX(1),d=0,left=total,stun=0,shake=0,hits=0,t0=0;const c=base(el,sp,env);
+  // แถวของขวาง: เว้นอย่างน้อยหนึ่งเลนเสมอ และเลนว่างขยับได้ทันหนึ่งช่องต่อแถว
+  const rows=[];{let free=1,at=1500;while(at<len-900){const f=Math.max(0,Math.min(2,free+(r()*3|0)-1)),two=r()<.42+.12*L,A=[0,1,2].filter(q=>q!==f);shuffle(A,r);rows.push({at,o:(two?A:A.slice(0,1)).map(l=>({l,k:r()*4|0}))});free=f;at+=1080-130*L+r()*380}}
+  shell(el,sp,`<div class="mgt"></div><canvas class="mgcv" aria-label="ทางวิ่งสามเลน"></canvas><div class="mgrun"><button class="act primary" data-m="l">ซ้าย</button><button class="act primary" data-m="r">ขวา</button></div>`);
+  const cv=el.querySelector('.mgcv'),g=hidpi(cv,W,H),tb=el.querySelector('.mgt');cv.style.maxHeight='56vh';cv.style.width='auto';cv.style.maxWidth='100%';cv.style.margin='0 auto';cv.style.touchAction='manipulation';
+  const Bx=(x,y,w,h,q)=>{g.fillStyle=q;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))},glowAt=(x,y,R,q)=>{const G=g.createRadialGradient(x,y,1,x,y,R);G.addColorStop(0,q);G.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=G;g.fillRect(x-R,y-R,R*2,R*2)};
+  const VP=70,pr=q=>{const k=Math.max(0,Math.min(1.35,q));return{k,y:VP+(PY-VP)*k*k,s:.18+.82*k*k}},px=(l,s)=>W/2+(l-1)*74*s;
+  function obst(o,p){const s=p.s,X=px(o.l,s),Y=p.y,w=50*s,h=34*s;Bx(X-w*.55,Y-2*s,w*1.1,5*s,'rgba(0,0,0,.45)');
+    if(road){if(o.k%2){Bx(X-w*.42,Y-h*.4,w*.84,h*.42,'#e06a2a');Bx(X-w*.3,Y-h*1.1,w*.6,h*.75,'#e8803a');Bx(X-w*.34,Y-h*.8,w*.68,h*.2,'#f4efe2')}else{Bx(X-w*.6,Y-h*.28,w*1.2,h*.3,'#2a5c80');Bx(X-w*.5,Y-h*.24,w,h*.12,'#8ac0e0')}return}
+    if(o.k===0){Bx(X-w/2,Y-h,w,h,'#c8502f');Bx(X-w/2,Y-h,w,h*.22,'#e87850');for(let i=0;i<3;i++)Bx(X-w*.42+i*w*.3,Y-h*.62,w*.2,h*.34,'#7a2c18')}
+    else if(o.k===1){Bx(X-w/2,Y-h*.8,w,h*.8,'#dfe8ea');Bx(X-w/2,Y-h*.95,w,h*.2,'#f6fbfb');Bx(X-w*.2,Y-h*.55,w*.4,h*.1,'#3a78a0')}
+    else if(o.k===2){Bx(X-w*.55,Y-h*.55,w*1.1,h*.12,'#8a5a34');Bx(X-w*.5,Y-h*.45,w*.12,h*.45,'#6a4426');Bx(X+w*.38,Y-h*.45,w*.12,h*.45,'#6a4426');Bx(X-w*.4,Y-h*1.0,w*.8,h*.48,'#4f8a62')}
+    else{Bx(X-w*.2,Y-h*1.25,w*.4,h*1.25,'#3a4048');Bx(X-w*.3,Y-h*1.45,w*.6,h*.25,'#5a636c');Bx(X-w*.12,Y-h*.9,w*.24,h*.5,'#c8a23a')}}
+  function runner(X,Y,f){const b=Math.sin(f*Math.PI)*2,k=stun>0?'#7a3a48':'#2c3562',a=Math.sin(f*Math.PI*2);Bx(X-15,Y+1,30,4,'rgba(0,0,0,.5)');
+    Bx(X-8,Y-16+(a>0?-4:0),7,16+(a>0?-3:0),'#20283c');Bx(X+1,Y-16+(a>0?0:-4),7,16+(a>0?0:-3),'#20283c');Bx(X-9,Y-3+(a>0?-7:0),9,5,'#e8e4dc');Bx(X+0,Y-3+(a>0?0:-7),9,5,'#e8e4dc');
+    Bx(X-12,Y-40-b,24,26,k);Bx(X-12,Y-40-b,24,5,'#4a589a');Bx(X-17,Y-37-b+a*3,6,17,k);Bx(X+11,Y-37-b-a*3,6,17,k);Bx(X+12,Y-22-b-a*3,5,5,'#cfe0ff');glowAt(X+14,Y-22-b-a*3,34,'rgba(190,215,255,.35)');
+    Bx(X-10,Y-58-b,20,19,'#16121a');Bx(X-13,Y-52-b,4,9,'#3a3d52');Bx(X+9,Y-52-b,4,9,'#c04ad8');Bx(X-8,Y-60-b,16,3,'#2a2230')}
+  function draw(){const sh=shake>0?Math.sin(shake/18)*4:0;g.save();g.translate(sh,0);const q=Math.min(1,d/len),f=d/170;
+    const G=g.createLinearGradient(0,0,0,H);G.addColorStop(0,'#0a1026');G.addColorStop(.2,road?'#3a2a4a':'#1c2b4c');G.addColorStop(.21,'#2a2f3a');G.addColorStop(1,'#1a1e28');g.fillStyle=G;g.fillRect(-6,0,W+12,H);
+    // ปลายทาง: ร้านสว่าง/ลานรถ หรือท้ายรถที่ใกล้เข้ามา
+    if(road){const s=.30+.95*q*q,Y=VP+26+70*q*q,w=96*s,h=92*s;glowAt(W/2,Y,70*s+20,'rgba(255,60,50,.4)');Bx(W/2-w/2,Y-h,w,h,'#c9d0d0');Bx(W/2-1,Y-h,2,h,'#7a8488');for(let i=0;i<8;i++)Bx(W/2-w/2+4*s+i*w/8,Y-h+6*s,3*s,h-14*s,'#aab2b4');Bx(W/2-w/2,Y-3*s,w,8*s,'#22262c');Bx(W/2-w*.46,Y-2*s,w*.16,6*s,'#ff3a2c');Bx(W/2+w*.30,Y-2*s,w*.16,6*s,'#ff3a2c');Bx(W/2-w*.3,Y+4*s,w*.2,9*s,'#101216');Bx(W/2+w*.1,Y+4*s,w*.2,9*s,'#101216')}
+    else{const s=.5+1.1*q*q,Y=VP+4+18*q;glowAt(W/2,Y-10,90*s,'rgba(255,170,80,.45)');Bx(W/2-44*s,Y-34*s,88*s,36*s,'#e8e4d0');Bx(W/2-44*s,Y-42*s,88*s,9*s,'#d8803a');for(let i=0;i<3;i++)Bx(W/2-40*s+i*28*s,Y-26*s,24*s,28*s,['#dfe3e2','#4f8a62','#3f6c9c'][i])}
+    // แผงสองข้างหรือราวกั้น ไหลเข้าหา
+    for(let i=9;i>=0;i--){const z=((i/9)+(d/3200)%(1/9))*1.25,p=pr(z);if(p.y>H+50)continue;for(const s of[-1,1]){const X=W/2+s*138*p.s;if(road){Bx(X-4*p.s,p.y-26*p.s,8*p.s,26*p.s,'#6a747c');Bx(X-3*p.s,p.y-24*p.s,6*p.s,6*p.s,'#ff9a40')}
+      else{const C=['#3f6c9c','#c86a3a','#4f8a62','#8a4a7a','#c8a23a'][(i+(s>0)*2+(d/3200*9|0)*0)%5],w=64*p.s;Bx(s<0?X-w:X,p.y-70*p.s,w,16*p.s,C);Bx(s<0?X-w:X,p.y-54*p.s,w,5*p.s,'#e8e0cc');Bx(s<0?X-w:X,p.y-30*p.s,w,30*p.s,'#3a2c24');Bx(X-(s<0?4:0)*p.s,p.y-70*p.s,4*p.s,70*p.s,'#7c868c');if(i%2)glowAt(X-s*4,p.y-78*p.s,34*p.s,'rgba(255,190,96,.55)')}}}
+    // เส้นเลน เงาสะท้อน
+    for(let i=0;i<9;i++){const p=pr(((i/9)+(d/2400)%(1/9))*1.2);for(const s of[-.5,.5])Bx(W/2+s*74*p.s-1,p.y,2*p.s+1,10*p.s,'rgba(200,210,235,.28)');if(i%3===0)Bx(W/2+(i%2?-1:1)*40*p.s,p.y,44*p.s,3*p.s,'rgba(255,190,110,.18)')}
+    rows.map(R=>({R,z:1-(R.at-d)/2300})).filter(a=>a.z>0&&a.z<1.3).sort((a,b)=>a.z-b.z).forEach(a=>{const p=pr(a.z);if(p.y<=PY+6)a.R.o.forEach(o=>obst(o,p))});
+    runner(x,PY,f);rows.map(R=>({R,z:1-(R.at-d)/2300})).filter(a=>a.z>0&&a.z<1.3).forEach(a=>{const p=pr(a.z);if(p.y>PY+6)a.R.o.forEach(o=>obst(o,p))});
+    g.strokeStyle='rgba(185,205,240,.4)';g.lineWidth=1;g.beginPath();for(let i=0;i<46;i++){const X=(i*71+t0*.05)%W,Y=(i*97+t0*.62)%H;g.moveTo(X,Y);g.lineTo(X-3,Y+13)}g.stroke();if(stun>0){g.fillStyle='rgba(214,40,60,.22)';g.fillRect(-6,0,W+12,H)}
+    Bx(0,0,W,7,'#0a0d14');Bx(0,0,W*q,7,'#6fd8a4');g.restore()}
+  const ui=()=>{const s=Math.max(0,Math.ceil(left/1000/TS()));tb.innerHTML=timerBar(left,total,'ไปแล้ว '+Math.min(100,Math.round(d/len*100))+'% · เหลือ '+s+' วินาที'+(hits?' · ชน '+hits:''))};
+  c.act=m=>{if(c.over)return;const a=lane;if(m==='l')lane=Math.max(0,lane-1);if(m==='r')lane=Math.min(2,lane+1);if(a!==lane)env.sfx('click')};
+  cv.addEventListener('pointerdown',e=>{const b=cv.getBoundingClientRect();c.act(e.clientX-b.left<b.width/2?'l':'r')});
+  const key=e=>{if(!el.isConnected||c.over)return document.removeEventListener('keydown',key);if(e.key==='ArrowLeft')c.act('l');if(e.key==='ArrowRight')c.act('r')};document.addEventListener('keydown',key);
+  let k=0;c.loop(dt=>{left-=dt;t0+=dt;shake=Math.max(0,shake-dt);const a=d;if(stun>0){stun-=dt;d+=dt*.18}else d+=dt;x+=(LX(lane)-x)*Math.min(1,dt/62);
+    rows.forEach(R=>{if(!R.hit&&a<R.at&&d>=R.at&&R.o.some(o=>Math.abs(LX(o.l)-x)<40)){R.hit=1;hits++;stun=760+120*L;shake=300;env.sfx('bad')}});
+    draw();if(d>=len){ui();return c.end('win')}if(left<=0){left=0;ui();return c.end('fail')}if(++k%6===0)ui()});ui();draw();
+  c.state=()=>({type:'run',lane,d,len,left,hits,over:c.over,next:(rows.find(R=>R.at>d+60)||{o:[]}).o.map(o=>o.l),dist:((rows.find(R=>R.at>d+60)||{at:1e9}).at-d)});
+  c.solve=stay=>{d=len;c.end('win');if(!stay)c.ok()};c.fail=stay=>{left=0;c.end('fail');if(!stay)c.ok()};return c}
+
+const TYPES={lock,tear,cctv,safe,talk,cipher,feed,sync,run};
 window.MG={NAMES,INSTR,TYPES,mount(el,sp,env){return TYPES[sp.type](el,sp,env)}};
 })();

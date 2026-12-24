@@ -15,8 +15,8 @@ class Store{constructor(){this.m=new Map()}
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'sup-')),src=path.join(tmp,'src'),out=path.join(tmp,'out');
 fs.cpSync(ROOT,src,{recursive:true,filter:f=>path.basename(f)!=='tests'});
 // ---------- 0. สร้างไม่ได้ถ้าไฟล์ขาด ----------
-for(const f of ['files.js','sf1.js'])if(!fs.existsSync(path.join(src,f)))fs.writeFileSync(path.join(src,f),'/* placeholder */\n');
-for(const f of ['files.js','sf1.js','support.js']){const p=path.join(src,f),keep=fs.readFileSync(p);fs.unlinkSync(p);
+for(const f of ['files.js','sf1.js','sf2.js'])if(!fs.existsSync(path.join(src,f)))fs.writeFileSync(path.join(src,f),'/* placeholder */\n');
+for(const f of ['files.js','sf1.js','sf2.js','support.js']){const p=path.join(src,f),keep=fs.readFileSync(p);fs.unlinkSync(p);
   const r=spawnSync('python3',[path.join(src,'build_worker.py'),out],{encoding:'utf8'});ok(r.status!==0&&r.stderr.includes('missing game file')&&r.stderr.includes(f),'build fails clearly without '+f+': '+r.stderr.slice(-200));fs.writeFileSync(p,keep)}
 execFileSync('python3',[path.join(src,'build_worker.py'),out]);
 const mjs=path.join(out,'main','index.mjs');fs.copyFileSync(path.join(out,'main','index.js'),mjs);
@@ -45,7 +45,7 @@ const wipe=()=>{for(const k of [...st.m.keys()])if(/^(sup|supu|l|sf)\|/.test(k)|
  r=await call('/api/lb?u=olduser0001');let j=await r.json();ok(j.ok&&j.me&&j.me.n==='คนเก่า','/api/lb GET still works');
  r=await call('/api/lb',{method:'POST',body:JSON.stringify({v:1,u:'lbuser000001',n:'ต้น',e:{s1:['best']},sign:1})});ok((await r.json()).ok,'/api/lb POST still works');
  ok((await hit('hituser0001','end','s1.best')).status===200&&st.m.get('c|all|fin|s1')===4,'/api/hit end still works');
- ok((await call('/')).status===200&&(await call('/support.js')).status===200&&(await call('/files.js')).status===200&&(await call('/sf1.js')).status===200,'new files served');
+ ok((await call('/')).status===200&&(await call('/support.js')).status===200&&(await call('/files.js')).status===200&&(await call('/sf1.js')).status===200&&(await call('/sf2.js')).status===200,'new files served');
  ok((await call('/tests/support.js')).status===404,'tests not served')}
 // ---------- 2. ส่งข้อมูลโอน: ตรวจค่า ----------
 const base={a:'send',u:'devaaaaaaa1',tm:'21:05',ref:'0482',note:''};
@@ -112,11 +112,12 @@ let CODE;
  ok(h.includes('<div>รอตรวจ<b>2</b></div>')&&h.includes('เลขท้าย <b>0482</b>')&&h.includes('22 ธ.ค. 12:'),'pending count, digits, Thai time');
  ok(!h.includes('STATS_KEY'),'no secret name on page')}
 // ---------- 7. กรวยแฟ้มลับ นับเป็นเครื่อง ----------
-{for(const [u,d,n] of [['funnel000001','open.f1',3],['funnel000002','open.f1',1],['funnel000001','gate.f1',2],['funnel000001','buy.open',1],['funnel000001','buy.sent',1],['funnel000002','buy.code',1],['funnel000001','end.f1.best',2],['funnel000001','see.end',1],['funnel000002','see.menu',1]])
+{for(const [u,d,n] of [['funnel000001','open.f1',3],['funnel000002','open.f1',1],['funnel000001','gate.f1',2],['funnel000001','buy.open',1],['funnel000001','buy.sent',1],['funnel000002','buy.code',1],['funnel000001','end.f1.best',2],['funnel000001','see.end',1],['funnel000002','see.menu',1],['funnel000001','open.f2',1],['funnel000002','open.f2',1],['funnel000002','gate.f2',1],['funnel000002','end.f2.dawn',1]])
    for(let i=0;i<n;i++)ok((await hit(u,'sf',d)).status===200,'hit sf '+d);
  for(const d of ['','zzz','see.end.x.y','open.f1.a.b'])ok((await hit('funnel000003','sf',d)).status===400,'bad sf detail '+d);
  ok(st.m.get('c|all|sf|open.f1')===2&&st.m.get('c|all|sf|gate.f1')===1&&st.m.get('c|all|sf|end.f1.best')===1,'unique device counts');
- const h=await stats();ok(h.includes('<tr><td>เปิดแฟ้มลับที่ 1</td><td>2 <small>100%</small></td></tr>')&&h.includes('<tr><td>อ่านถึงจุดล็อก</td><td>1 <small>50%</small></td></tr>')&&h.includes('จบ: เวรที่ไม่มีใครเซ็นแทนใคร')&&h.includes('<tr><td>เห็นการ์ดบนหน้าตอนจบ</td><td>1</td></tr>'),'funnel rows');
+ const h=await stats();ok(h.includes('<tr><td>เปิดแฟ้มลับที่ 1</td><td>2 <small>100%</small></td></tr>')&&h.includes('<tr><td>แฟ้ม 1 ถึงจุดล็อก</td><td>1 <small>50%</small></td></tr>')&&h.includes('จบ: เวรที่ไม่มีใครเซ็นแทนใคร')&&h.includes('<tr><td>เห็นการ์ดบนหน้าตอนจบ</td><td>1</td></tr>'),'funnel rows');
+ ok(h.includes('<tr><td>เปิดแฟ้มลับที่ 2</td><td>2 <small>100%</small></td></tr>')&&h.includes('<tr><td>แฟ้ม 2 ถึงจุดล็อก</td><td>1 <small>50%</small></td></tr>')&&h.includes('<tr><td>จบ: คนดูคนที่หนึ่ง</td><td>1 <small>50%</small></td></tr>'),'file 2 funnel');
  ok(h.includes('<section class=pane id=s2>')&&h.includes('<h2 id=grp>'),'rest of the page intact')}
 
 // ====================== หน้าเว็บ ======================

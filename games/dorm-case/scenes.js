@@ -863,7 +863,7 @@ const DAY={ext:1,park:1,roof:1,shop:1,market:1,booth:1,lot:1,stair:1,nuanh:1,wat
 // หน้าต่างที่เห็นฟ้าสว่างในห้อง: กลางคืนย้อมเฉพาะกระจก [x,y,w,h,ความสว่างขั้นต่ำ]
 const PANE={r303:[108,13,82,80,185],coop:[28,41,75,72,140],office:[1,29,28,94,120],oldoff:[111,11,92,99,205]};
 const okIm=im=>!!im&&im.complete&&im.naturalWidth>0;
-function get(f){let e=BG[f];if(e&&!(e.bad&&Date.now()-e.bad>15000))return e;const im=new Image();im.t0=Date.now();im.onload=()=>{if(window.onScene)window.onScene(f)};im.onerror=()=>{im.bad=Date.now();if(window.onScene)window.onScene(f)};im.src='bg/'+f+'.png';return BG[f]=im}
+function get(f){let e=BG[f];if(e&&!(e.bad&&Date.now()-e.bad>15000))return e;const im=new Image();im.t0=Date.now();im.onload=()=>{if(window.onScene)window.onScene(f)};im.onerror=()=>{im.bad=Date.now();if(window.onScene)window.onScene(f)};im.src=(window.XIMG&&XIMG['bg/'+f+'.png'])||'bg/'+f+'.png';return BG[f]=im}
 // ฉาก u_*: ภาพเพิ่มทีหลัง window.UBG (tests/manifest.js เขียนลง episodes.js จากไฟล์ที่มีจริงใน bg/) บอกว่าภาพไหนมีแล้ว ที่ยังไม่มีวาดด้วยโค้ดโดยไม่ขอไฟล์ (ไม่มี 404)
 const UB=k=>(window.UBG||[]).includes(k);
 const known=k=>BGID.includes(k)||UB(k);
@@ -873,7 +873,7 @@ function fit(ctx,hi){const c=ctx.canvas,w=hi?640:320;if(c.width===w)return;c.wid
 // แถบภาพขยับ bg/<ฉาก>_a.png (กลางวัน <ฉาก>_d_a.png): [x,y,กว้าง,สูง,จำนวนเฟรม,จังหวะต่อเฟรม] เป็นพิกเซลของภาพ 640x384
 const STRIP={u_laundry:[290,110,300,190,8,2],u_dorm:[108,92,280,140,8,2],u_canteen:[0,40,208,180,8,2],u_club:[98,62,108,144,8,2],u_corr:[226,92,188,168,8,2],u_exam:[450,54,60,62,8,2],
  u_guard:[26,18,268,166,8,2],u_lib:[264,192,112,96,8,2],u_office:[0,22,186,164,8,3],u_room:[204,30,232,190,8,3],u_store:[170,0,300,200,8,3],u_tutor:[520,138,110,116,6,1],
- u_camp:[80,92,480,200,8,2],u_weir:[4,188,340,196,8,2],u_pump:[170,80,310,300,8,2],u_gate:[0,72,160,172,8,2],u_cheer:[110,92,456,200,8,1],u_yard:[96,40,360,300,8,3],u_clinic:[170,40,430,250,8,2],
+ u_camp:[80,92,480,200,8,2],u_weir:[4,188,340,196,8,2],u_pump:[170,80,310,300,8,2],u_gate:[0,72,160,172,8,2],u_cheer:[110,92,456,200,8,1],u_live:[0,0,640,350,8,2],u_box:[0,0,640,370,8,1],u_lot:[0,0,640,384,8,2],u_alley:[0,0,640,384,8,2],u_post:[0,0,640,350,8,2],u_open:[0,0,640,370,8,2],u_tail:[0,0,640,384,8,2],u_yard:[96,40,360,300,8,3],u_clinic:[170,40,430,250,8,2],
  u_anat:[120,0,400,250,8,2],u_mgr:[20,20,540,250,8,2],u_gen:[40,0,420,300,8,1],u_cold:[10,20,460,320,8,2],u_dock:[0,20,470,364,8,1],u_temple:[40,20,560,300,8,2],u_regis:[10,0,600,230,8,1],u_care:[30,20,560,290,8,2],
  u_hall:[60,30,420,220,8,2],u_slot:[20,20,560,280,8,1],u_read:[20,0,590,300,8,2],u_stack:[120,0,420,330,8,2],u_spiral:[20,0,600,300,8,2],u_ctrl:[20,10,600,280,8,1],u_rare:[20,20,600,280,8,2],u_nook:[60,0,520,330,8,2],
  u_409:[20,10,600,300,8,2],u_stop:[40,0,590,380,8,2],u_depot:[20,30,600,340,8,2],u_track:[30,20,580,340,8,2],u_fire:[20,0,600,350,8,2],u_copy:[10,20,620,310,8,1],u_radio:[20,0,600,290,8,1],

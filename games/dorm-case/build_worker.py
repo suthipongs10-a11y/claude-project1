@@ -60,7 +60,7 @@ if m3:
 if not LBP or not LBT:
     sys.exit('build_worker.py: LBPTS in episodes.js or TITLES in leaderboard.js not found')
 # ไฟล์ของแฟ้มลับและระบบผู้สนับสนุนต้องมีครบ ขาดตัวใดตัวหนึ่งไม่สร้าง (ขึ้นลิงก์แบบครึ่ง ๆ แล้วคนจ่ายเงินเปิดอ่านไม่ได้)
-missing = [f for f in ('files.js', 'sf1.js', 'support.js', 'store.js', 'account.js') if '/' + f not in files]
+missing = [f for f in ('files.js', 'sf1.js', 'sf2.js', 'support.js', 'store.js', 'account.js') if '/' + f not in files]
 if missing:
     sys.exit('build_worker.py: missing game file(s): ' + ', '.join(missing))
 PAGE = open(os.path.join(src, 'stats_page.mjs'), encoding='utf-8').read()  # หน้าสถิติ

@@ -75,6 +75,7 @@ const SCN={u_corr:{hum:1,n:['gecko','cricket'],ev:['steps2'],d:['bird']},u_dorm:
  // แฟ้มลับ (หอผู้ป่วยกลางคืน): เบา นาน ๆ ครั้ง · p = โอกาสดังเสียงแทรกต่อจังหวะ
  // ซีซั่น 2 ตอนคืนรับน้อง
  u_camp:{wind:.6,n:['cricket','cricket','gecko'],d:['bird','koel']},u_weir:{wind:.45,water:.35,n:['cricket','gecko','drip'],d:['bird','koel','drip']},u_pump:{wind:.25,hum:.15,ev:['drip','drip'],n:['cricket'],d:['bird']},u_gate:{wind:.5,n:['cricket','bird'],d:['bird','koel','car']},
+ u_live:{hum:.6,water:.25,n:['cricket','drip','dog']},u_box:{water:.7,hum:.3,machine:.1,ev:['drip','creak','drip']},u_lot:{water:.6,wind:.4,traffic:.2,n:['dog','drip','drip']},u_alley:{water:.6,hum:.4,n:['drip','drip','cricket']},u_post:{water:.45,hum:.5,n:['radio','drip','dog']},u_open:{water:.6,wind:.4,n:['dog','drip']},u_tail:{water:.6,wind:.5,machine:.3,traffic:.4},
  u_cheer:{hum:.8,machine:.2,n:['gecko','cricket'],d:['bird']},u_yard:{wind:.35,traffic:.35,n:['cricket','dog'],d:['bird','car']},u_clinic:{hum:.8,p:.05,ev:['beep','beep','trolley']},
  u_anat:{hum:.6,p:.04,ev:['drip'],n:['gecko'],d:['bird'],tick:1},u_mgr:{hum:.35,wind:.2,n:['cricket','gecko'],d:['bird','koel'],tick:1},u_gen:{machine:.9,hum:.7,ev:['drip']},u_cold:{hum:1,machine:.35,ev:['drip','drip'],tick:1},
  u_dock:{water:.35,wind:.3,hum:.4,ev:['drip','drip'],n:['cricket','thunder'],d:['car']},u_temple:{wind:.4,crowd:.12,ev:['bell'],n:['cricket'],d:['bird','koel']},u_regis:{hum:.6,crowd:.12,n:NT,d:DY,tick:1},u_care:{wind:.45,ev:['bell'],n:['cricket','gecko'],d:['bird','koel']},

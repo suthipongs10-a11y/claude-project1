@@ -69,7 +69,7 @@
       '<p class="supsm">เล่นบนมือถือเครื่องเดียว: บันทึกรูป แล้วเปิดแอปธนาคาร เลือกสแกนจากรูปภาพ ถ้ากดบันทึกไม่ได้ ให้กดค้างที่รูป</p>'+form(o)+'</div>'}
   function codeForm(){return '<div class="supsec"><label for="supCi">รหัสผู้สนับสนุน</label><input id="supCi" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" data-sup="ci" value="'+esc(D.ci)+'" placeholder="JR-XXXX-XXXX-XXXX">'+
     '<p class="superr" role="status" aria-live="polite">'+(cerr?esc(why(cerr)):'')+'</p><div class="btns">'+btn('redeem',busy==='code'?'กำลังตรวจ':'ใช้รหัสนี้','','primary',!!(busy||D.ci.replace(/[^A-Za-z0-9]/g,'').length<12))+'</div></div>'}
-  function intro(){return '<p class="supprice"><b>'+PRICE+' บาท</b> ครั้งเดียว</p><ul><li>อ่านแฟ้มลับที่ 1 ต่อจนจบได้ทันที</li><li>แฟ้มลับเรื่องต่อไปที่ทำออกมา เปิดอ่านได้โดยไม่ต้องจ่ายเพิ่ม</li></ul>'+
+  function intro(){return '<p class="supprice"><b>'+PRICE+' บาท</b> ครั้งเดียว</p><ul><li>เปิดแฟ้มลับที่ 1 และที่ 2 จนจบได้ทันที</li><li>ถ้ามีแฟ้มลับเรื่องใหม่ออกมา เปิดได้โดยไม่ต้องจ่ายเพิ่ม</li></ul>'+
     '<p class="supsm">ตอน 1 ถึง 10 เล่นฟรีเหมือนเดิม เรื่องหลักรู้ครบโดยไม่ต้องจ่าย เงินส่วนนี้ช่วยให้ทีมงานมีแรงเขียนต่อครับ</p>'}
   function supporter(o){var ok=o.s==='ok';
     if(D.edit)return '<h2>แก้ข้อมูลที่ส่ง</h2>'+form(o);

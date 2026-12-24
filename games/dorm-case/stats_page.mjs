@@ -50,17 +50,18 @@ function lbSec(L,key,tot){L=L||{n:0,hidden:0,list:[]};const n=k=>tot['lb|'+k]||0
 <details class=fbro><summary>คำอธิบาย</summary><p>แสดง ${LBL.top} อันดับแรก คนแรกที่ได้ตอนจบดีที่สุดของแต่ละตอน และทุกชื่อที่ซ่อนอยู่ · ซ่อน = ไม่ขึ้นในทำเนียบทุกหน้า ผู้เล่นยังเห็นแต้มตัวเองพร้อมบอกว่าถูกซ่อน · ลบ = ลบรายการทิ้ง · กดลงชื่อ ${n('sign')} ครั้ง · ตอนจบเกินเพดานที่ถูกตัด ${n('capped')} ครั้ง</p></details></section>`}
 
 // ---------- ผู้สนับสนุน กาแฟ กลุ่ม แฟ้มลับ ----------
-const SFEND={best:'เวรที่ไม่มีใครเซ็นแทนใคร',quiet:'ย้ายตึกเงียบ ๆ',hand:'คนที่ถือปากกา',goat:'ชื่อที่ผิดคน',cover:'สมุดที่ยอดตรง',late:'หกโมงเช้า'};
+const SFEND={best:'เวรที่ไม่มีใครเซ็นแทนใคร',quiet:'ย้ายตึกเงียบ ๆ',hand:'คนที่ถือปากกา',goat:'ชื่อที่ผิดคน',cover:'สมุดที่ยอดตรง',late:'หกโมงเช้า'},
+ SFEND2={dawn:'คนดูคนที่หนึ่ง',gone:'ที่นั่งว่างบนรถทัวร์',views:'สี่พันคนดู',mob:'ทัวร์ลงผิดบ้าน',home:'คนใจดีกลับบ้านแล้ว',kind:'คนใจดีมาถึงก่อน',tail:'ไฟท้าย'};
 function supSec(P,key,all,tot,gj){P=P||{n:{new:0,ok:0,no:0},wait:[],done:[],more:0};
   const form=(x,v,l,ask)=>`<form method=post action="/stats/sup-set"${ask?` onsubmit="return confirm('${ask}')"`:''}><input type=hidden name=k value="${esc(key)}"><input type=hidden name=id value="${esc(x.c)}"><input type=hidden name=v value="${v}"><button class="sup-${v}">${l}</button></form>`;
   const card=x=>`<div class="fbm${x.st==='new'?' new':''}"><div class=fbh><b>${x.st==='new'?'รอตรวจ':x.st==='ok'?'ยืนยันแล้ว':'ไม่พบยอด'}</b><span class=supc>${esc(x.c)}</span><time>ได้รับ ${thTime(x.at)}</time></div>
     <p class=supl>ผู้เล่นแจ้งว่าโอนเวลา <b>${esc(x.tm)}</b> · เลขท้าย <b>${esc(x.ref)}</b></p>${x.note?`<p class=fbx>${esc(x.note)}</p>`:''}
     <p class=fbc>ใช้อยู่ ${(x.devs||[]).length}/${SUPDEV} เครื่อง · เครื่อง ${esc(String(x.u||'').slice(0,8))}${x.at!==x.ts?' · ส่งครั้งแรก '+thTime(x.ts):''}${x.nn?' · เคยกดไม่พบยอด '+x.nn+' ครั้ง':''}${x.dt?' · ตัดสินเมื่อ '+thTime(x.dt):''}</p>
     <div class=fbft>${x.st==='new'?form(x,'ok','ยืนยัน')+form(x,'no','ไม่พบยอด','ไม่พบยอดนี้? แฟ้มของผู้เล่นคนนี้จะถูกล็อก กดย้อนกลับได้'):form(x,'new','ย้อนกลับ (เป็นรอตรวจ)')}</div></div>`;
-  const sf=d=>all['sf|'+d]||0,base=sf('open.f1'),pc=v=>base?' <small>'+Math.round(v*100/base)+'%</small>':'';
-  const ends=Object.keys(all).filter(k=>k.startsWith('sf|end.f1.')).map(k=>k.slice(10)).sort();
-  const rows=[['see.end','เห็นการ์ดบนหน้าตอนจบ',0],['see.menu','เห็นปุ่มในเมนู',0],['open.f1','เปิดแฟ้มลับที่ 1',1],['gate.f1','อ่านถึงจุดล็อก',1],['buy.open','เปิดคิวอาร์สนับสนุน',1],['buy.sent','กดโอนแล้ว',1],['buy.code','เปิดด้วยรหัส',1]]
-    .concat(ends.map(e=>['end.f1.'+e,'จบ: '+nm(SFEND,e),1]));
+  const sf=d=>all['sf|'+d]||0,pc=(v,b)=>sf(b)?' <small>'+Math.round(v*100/sf(b))+'%</small>':'';
+  const fEnds=(f,N)=>Object.keys(all).filter(k=>k.startsWith('sf|end.'+f+'.')).map(k=>k.slice(10)).sort().map(e=>['end.'+f+'.'+e,'จบ: '+nm(N,e),'open.'+f]);
+  const rows=[['see.end','เห็นการ์ดบนหน้าตอนจบ',0],['see.menu','เห็นปุ่มในเมนู',0],['buy.open','เปิดคิวอาร์สนับสนุน',0],['buy.sent','กดโอนแล้ว',0],['buy.code','เปิดด้วยรหัส',0],
+    ['open.f1','เปิดแฟ้มลับที่ 1',1],['gate.f1','แฟ้ม 1 ถึงจุดล็อก',1]].concat(fEnds('f1',SFEND),[['open.f2','เปิดแฟ้มลับที่ 2',1],['gate.f2','แฟ้ม 2 ถึงจุดล็อก',1]],fEnds('f2',SFEND2)).map(r=>r[2]===1?[r[0],r[1],'open.'+r[0].slice(-2)]:r);
   const pre=p=>Object.keys(tot).filter(k=>k.startsWith(p)).reduce((a,k)=>a+tot[k],0);
   const don=(a,w)=>w?tot['don|'+a+'.'+w]||0:(tot['don|'+a]||0); // ก่อนแยกที่ เก็บเป็น open / save เฉยๆ
   // กลุ่มคนเล่น: grp|<ที่>.<ชนิด> (ชนิด facebook line other) และ grp|<ที่>.copy คัดลอกลิงก์โอเพนแชต · กดเข้ากลุ่ม = ทุกชนิดยกเว้น copy
@@ -76,8 +77,8 @@ ${P.done.length?`<details class=fbro${P.done.length<=10?' open':''}><summary>ต
 <p class=nt>นับครั้งเดียวต่อการเปิดหน้า · เกมไม่รู้ว่าโอนจริงหรือไม่</p></div>
 <h2 id=grp>กลุ่มคนเล่น</h2><div class=k>${tile('กดเข้ากลุ่ม',gj(tot))}</div><div class=box><div class=w><table><tr><th>ที่กด</th><th>เฟซบุ๊ก</th><th>ไลน์</th><th>อื่น</th><th>คัดลอก</th><th>รวม</th></tr>${GW.map(w=>grow(w[0],w[1])).join('')}${gOther?`<tr><td>ที่อื่น</td><td colspan=4></td><td>${gOther}</td></tr>`:''}</table></div>
 <p class=nt>นับครั้งเดียวต่อการเปิดหน้า · รวม ไม่นับคัดลอกลิงก์ · เกมไม่รู้ว่าเข้ากลุ่มจริงหรือไม่</p></div>
-<h2>แฟ้มลับ</h2><div class=box><div class=w><table class=supf><tr><th>ขั้น</th><th>เครื่อง</th></tr>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td>${sf(r[0])}${r[2]?pc(sf(r[0])):''}</td></tr>`).join('')}</table></div>
-<p class=nt>นับเป็นเครื่อง · เปอร์เซ็นต์เทียบกับเครื่องที่เปิดแฟ้มลับที่ 1</p></div></section>`}
+<h2>แฟ้มลับ</h2><div class=box><div class=w><table class=supf><tr><th>ขั้น</th><th>เครื่อง</th></tr>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td>${sf(r[0])}${r[2]?pc(sf(r[0]),r[2]):''}</td></tr>`).join('')}</table></div>
+<p class=nt>นับเป็นเครื่อง · เปอร์เซ็นต์เทียบกับเครื่องที่เปิดแฟ้มนั้น</p></div></section>`}
 
 // ---------- ซีซั่น: ทุกตอนขึ้นเสมอ แม้ยังไม่มีคนเล่น ----------
 function seaSec(sea,D){const {all,tot,sum,dev,since,rate}=D,eps=Object.keys(EPM).filter(e=>EPM[e].sea===sea).sort((a,b)=>EPM[a].n-EPM[b].n);
