@@ -694,6 +694,28 @@ def camp():
     return s
 
 
+def torch(f=0, s=None, dz=0.):
+    """คบไฟปากทาง: ไม้สามขาผูกเชือก ชามเหล็ก  f = เฟรมเปลวไฟ 0 ถึง 3  None = ยังไม่จุด"""
+    s = s or Scene()
+    for i in range(3):
+        a = i * 2.094 + .5
+        s.cap((math.cos(a) * .24, math.sin(a) * .24, dz), (math.cos(a) * -.05, math.sin(a) * -.05, .86 + dz), .036, 'logd', .03)
+    s.cyl((0, 0, .5 + dz), (0, 0, .58 + dz), .1, 'straw')
+    s.cyl((0, 0, .8 + dz), (0, 0, .98 + dz), .13, 'metal', .02)
+    s.cyl((0, 0, .95 + dz), (0, 0, 1. + dz), .2, 'metal')
+    if f is None:
+        for a in (.3, 1.4, 2.6):
+            s.cap((math.cos(a) * -.12, math.sin(a) * -.12, 1.02 + dz), (math.cos(a) * .12, math.sin(a) * .12, 1.1 + dz), .035, 'log')
+        return s
+    for i in range(4):
+        a = i * 1.571 + f * .7
+        h = .2 + .1 * math.sin(f * 1.571 + i * 2.1)
+        s.cap((math.cos(a) * .1, math.sin(a) * .1, 1.02 + dz), (math.cos(a) * .07, math.sin(a) * .07, 1.06 + h + dz), .085, 'fireE', .015)
+    q = f * 1.571
+    s.cap((0, 0, 1.04 + dz), (.05 * math.cos(q), .05 * math.sin(q), 1.46 + .06 * math.sin(q) + dz), .13, 'fireE', .015)
+    return s
+
+
 def bag(s, k=1., m='gunnyT', leaf=True, patch=True):
     """ย่ามผ้ามัดปาก มีใบผักโผล่ (ก้นอยู่ที่ 0  ปากชี้ขึ้น)"""
     s.push((0, 0, 0), None, k)

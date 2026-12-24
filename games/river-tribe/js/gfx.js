@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const G = window.G = window.G || {}, M = window.MAPDATA;
-const IMGS = ['ground', 'watermask', 'falls', 'world', 'river', 'farm', 'bandit', 'people', 'battle', 'wild', 'scene0', 'scene1', 'scene2', 'scene3'];
+const IMGS = ['ground', 'watermask', 'falls', 'world', 'river', 'farm', 'bandit', 'people', 'battle', 'wild', 'night', 'scene0', 'scene1', 'scene2', 'scene3', 'scene4', 'scene5', 'scene6'];
 G.img = {};
 G.load = onp => {
   let n = 0;
@@ -61,7 +61,7 @@ G.spr = (c, sheet, key, x, y, flash) => {
 };
 const wc = {};
 function whiteOf(s, k, a) {
-  const id = s + k; if (wc[id]) return wc[id];
+  const id = s + k; if (wc[id]) return wc[id];      // เงาสีเดียวของภาพ ใช้ตอนโดนตี
   const [c, x] = mk(a[2], a[3]); x.drawImage(G.img[s], a[0], a[1], a[2], a[3], 0, 0, a[2], a[3]); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff6dc'; x.fillRect(0, 0, a[2], a[3]); return wc[id] = c;
 }
 
@@ -100,6 +100,9 @@ G.water = (c, ox, oy, t) => {
 
 /* แสงเรือง */
 const glows = {};
+/** ภาพเดิมที่จมอยู่ในความมืด ยังพอเห็นรูปร่าง */
+const dk = {};
+G.shade = (c, sheet, key, x, y) => { const a = ATLAS[sheet][key]; if (!a) return; const id = sheet + key; if (!dk[id]) { const [q, z] = mk(a[2], a[3]); z.drawImage(G.img[sheet], a[0], a[1], a[2], a[3], 0, 0, a[2], a[3]); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(14,18,48,.8)'; z.fillRect(0, 0, a[2], a[3]); dk[id] = q; } c.drawImage(dk[id], Math.round(x) - a[4], Math.round(y) - a[5]); };
 G.glow = (c, x, y, r, rgb, a) => {
   const k = r + rgb; let g = glows[k];
   if (!g) { const [q, z] = mk(r * 2, r * 2); for (let i = 4; i > 0; i--) { z.fillStyle = `rgba(${rgb},${.16})`; z.beginPath(); z.ellipse(r, r, r * i / 4, r * i / 4 * .8, 0, 0, 7); z.fill(); } g = glows[k] = q; }

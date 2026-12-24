@@ -9,13 +9,14 @@ const wait = ms => new Promise(r => setTimeout(r, G.fast ? 0 : ms / B.speed));
 const POS = [[[-78, 432], [-168, 398], [-252, 446]], [[88, 432], [178, 398], [262, 446]]];
 
 B.start = o => new Promise(res => {
-  st = o.stage; done = res; b = R.newBattle(o.state, o.team, o.foes, { hp: o.hp, pet: o.pet, mul: o.mul, hit: o.hit, mod: o.mod, bags: o.bags, dish: o.dish, used: o.used }); $('#toasts').innerHTML = ''; fx = []; busy = false; pin = null; armed = false; shake = 0; token++;
+  st = o.stage; done = res; b = R.newBattle(o.state, o.team, o.foes, { hp: o.hp, pet: o.pet, mul: o.mul, hit: o.hit, mod: o.mod, bags: o.bags, dish: o.dish, used: o.used, has: o.has, left: o.left }); $('#toasts').innerHTML = ''; fx = []; busy = false; pin = null; armed = false; shake = 0; token++;
   U = new Map(); $('#tags').innerHTML = '';
   for (const u of b.u) { const v = { u, x: 0, y: 0, anim: 'idle', f: 0, ph: Math.random() * 4, flash: 0, a: 1, home: u.pos }; v.tag = el('div', 'tag' + (u.side ? ' foe' : '') + (u.boss ? ' boss' : '')); v.tag.innerHTML = `<b></b><i class="bar"><s></s><em></em></i><span class="stt"></span>`; $('#tags').append(v.tag); U.set(u.id, v); }
   sync(); petv = b.pet ? { key: b.pet, anim: 'idle', f: 0 } : null;
-  B.on = true; B.scene = st.scene; document.body.dataset.mode = 'battle'; $('#bt-name').textContent = o.title || st.name;
-  G.audio.mood('battle'); ui(); layout(true); G.ui.tipOnce('battle', 'อ่านป้ายเหนือหัวศัตรูก่อนเลือกแผน แตะศัตรูเพื่อเล็ง แตะเพื่อนในทีมเพื่อสลับขึ้นแนวหน้า');
-  const tr = b.u.find(u => u.trait); if (tr) G.ui.tipOnce('trait-' + tr.trait, tr.name + ' ' + R.TRAIT[tr.trait][0] + ': ' + R.TRAIT[tr.trait][1]);
+  B.on = true; B.scene = o.scene ?? st.scene; document.body.dataset.mode = 'battle'; $('#bt-name').textContent = o.title || st.name;
+  G.audio.mood('battle'); ui(); layout(true); const tr = b.u.find(u => u.trait);                      // คำแนะนำครั้งละเรื่อง ไม่ซ้อนกันบังฉาก
+  G.ui.tipOnce('battle', 'อ่านป้ายเหนือหัวศัตรูก่อนเลือกแผน แตะศัตรูเพื่อเล็ง แตะเพื่อนในทีมเพื่อสลับขึ้นแนวหน้า') || (b.dark && G.ui.tipOnce('dark', 'มืดจนเห็นท่าแค่ตัวหน้าสุด ตั้งโคมหินใกล้ปากทาง หรือพากวางจันทร์มาด้วย')) || (tr && G.ui.tipOnce('trait-' + tr.trait, tr.name + ' ' + R.TRAIT[tr.trait][0] + ': ' + R.TRAIT[tr.trait][1]));
+  if (o.has && o.has.tower) { const tk = token; setTimeout(() => { if (tk !== token) return; G.audio.play('throw'); for (const v of U.values()) if (v.u.side) { sparks(v.hx, v.hy - 60, 8); say(v, 'หอยิงช่วย', 'good'); } }, 450); }
   if (B.auto) setTimeout(go, 500);
 });
 B.stop = () => { B.on = false; token++; document.body.dataset.mode = 'village'; $('#tags').innerHTML = ''; G.audio.mood('home'); };
@@ -23,14 +24,16 @@ const home = v => { const p = POS[v.u.side][v.u.boss ? 0 : Math.min(2, v.u.pos)]
 function layout(snap) { for (const v of U.values()) { const [x, y] = home(v); if (snap) { v.hx = x; v.hy = y; } else { v.hx += (x - v.hx) * .2; v.hy += (y - v.hy) * .2; } } }
 
 /** โจรอีเห็นกับศัตรูด่านเข้มอยู่คนละแผ่นภาพ */
-const put = (c, k, x, y, f) => G.spr(c, ATLAS.bandit[k] ? 'bandit' : ATLAS.wild[k] ? 'wild' : 'battle', k, x, y, f);
+const sheetOf = k => ATLAS.bandit[k] ? 'bandit' : ATLAS.wild[k] ? 'wild' : 'battle', put = (c, k, x, y, f) => G.spr(c, sheetOf(k), k, x, y, f);
+/* แสงของฉากกลางคืน [x, y, รัศมี, โคม?] ตรงกับคบไฟและโคมที่วาดไว้ใน tools/art/build.py */
+const GLOW = { 4: [[250, 196, 62], [700, 196, 62]], 5: [[560, 198, 62], [830, 198, 62]], 6: [[240, 200, 62], [785, 200, 62], [325, 270, 34, 1], [700, 270, 34, 1]] };
 const TICON = B.TICON = { dodge: 'dodge', shell: 'shell_t' };
 const SIGN = B.SIGN = { hit: 'rush', snipe: 'eye', poison: 'poison', wind: 'time', heavy: 'hammer', slam: 'hammer', open: 'hp', guard: 'guard', bite: 'fang', pack: 'sack', flee: 'time' }, pic = k => `<img src="assets/ui/${k}.png" alt="">`, bag = u => (u.bag || []).map(q => pic(q.k) + q.n).join(' ');
 /* ---- แผงคำสั่ง */
 function ui() {
   if (!b) return; const H = b.u.filter(u => !u.side).sort((x, y) => x.pos - y.pos);
   $('#bt-round').innerHTML = Array.from({ length: R.MAXR }, (_, i) => `<i class="${i < b.r - 1 ? 'past' : i === b.r - 1 ? 'now' : ''}"></i>`).join('') + `<span>รอบ ${Math.min(b.r, R.MAXR)} จาก ${R.MAXR}</span>`;
-  const it = R.alive(b, 1).map(u => `<span>${pic(SIGN[u.intent])}<b>${u.name}</b> ${bag(u)} ${R.INTENT[u.intent][1]}</span>`).join('');
+  const it = R.alive(b, 1).map(u => R.seen(b, u) ? `<span>${pic(SIGN[u.intent])}<b>${u.name}</b> ${bag(u)} ${R.INTENT[u.intent][1]}</span>` : `<span>${pic('eye')}<b>${u.name}</b> อยู่ในความมืด มองไม่เห็นท่า</span>`).join('');
   $('#bt-tip').innerHTML = b.over ? '' : it + (b.dish ? `<span class="ds"><img src="assets/ui/${b.dish}.png" alt=""><b>${R.RES[b.dish]}</b><span>${b.dish === 'custard' && !b.save ? 'ใช้ไปแล้ว' : R.DISH[b.dish].fx}</span></span>` : '');
   $('#heroes').innerHTML = H.map((u, i) => { const j = R.JOBS[u.job], off = u.hp <= 0 || u.cd || busy; return `<button class="hero${u.hp <= 0 ? ' ko' : ''}" id="sk${i}" data-id="${u.id}" ${off ? 'disabled' : ''} title="${j.skill.desc}"><img src="assets/ui/f_${u.key}.png" alt=""><span class="nm">${u.name} <small>Lv ${u.lv}</small></span><span class="bar"><s style="width:${u.hp / u.max * 100}%"></s></span><span class="sk">${u.hp <= 0 ? 'หมดสภาพ' : u.cd ? 'สกิลพร้อมในอีก ' + u.cd + ' รอบ' : '<img src="assets/ui/skill.png" alt="">' + j.skill.name}</span></button>`; }).join('');
   for (const e of document.querySelectorAll('#heroes .hero')) e.onclick = () => go({ plan: 'skill', who: e.dataset.id });
@@ -131,6 +134,7 @@ B.draw = () => {
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1c1426'; c.fillRect(0, 0, V.w, V.h); c.setTransform(1, 0, 0, 1, -ox, -oy); c.drawImage(G.img['scene' + B.scene], 0, 0); if (camy < 0) { c.save(); c.scale(1, -1); c.drawImage(G.img['scene' + B.scene], 0, 0); c.restore(); const g = c.createLinearGradient(0, camy, 0, 30); g.addColorStop(0, 'rgba(20,16,34,.92)'); g.addColorStop(1, 'rgba(20,16,34,0)'); c.fillStyle = g; c.fillRect(0, camy - 4, 1000, 34 - camy); }
   if (B.scene === 0) { c.fillStyle = 'rgba(214,246,232,.5)'; for (let i = 0; i < 16; i++) { const x = (i * 137 + t * 14) % 1000, y = 250 + (i * 53) % 38; c.fillRect(x | 0, y, 10 + i % 3 * 5, 1); } }
   if (B.scene === 3 || B.scene === 1) for (let i = 0; i < 22; i++) { const x = (i * 97 + Math.sin(t * .4 + i) * 26 + 1000) % 1000, y = 120 + (i * 61) % 300 + Math.cos(t * .5 + i * 2) * 16, f = Math.max(0, Math.sin(t * 1.4 + i)); c.globalAlpha = f; c.fillStyle = '#d8ffc0'; c.fillRect(x | 0, y | 0, 2, 2); G.glow(c, x, y, 7, '150,255,190', f * .6); c.globalAlpha = 1; }
+  if (GLOW[B.scene]) for (const [x, y, r, lamp] of GLOW[B.scene]) { const f = lamp ? .5 : .5 + .12 * Math.sin(t * 9 + x); G.glow(c, x, y, r, '255,150,50', f); if (!lamp) G.glow(c, x, y + 130, 150, '255,140,50', f * .8); }
   const L = [...U.values()].filter(v => v.a > 0);
   c.fillStyle = 'rgba(16,14,40,.36)'; for (const v of L) { const w = v.u.boss ? 92 : v.u.key === 'toad' ? 40 : 30; c.globalAlpha = v.a; c.beginPath(); c.ellipse(v.hx + v.x + 6, v.hy, w, w * .28, 0, 0, 7); c.fill(); } c.globalAlpha = 1;
   if (petv) { const x = 500 - 300 * sc, y = 392; c.beginPath(); c.ellipse(x + 4, y, 26, 8, 0, 0, 7); c.fill(); if (b.pw >= 100) G.glow(c, x, y - 28, 46, '120,255,210', .5 + .3 * Math.sin(t * 4)); G.spr(c, 'battle', `${petv.key}.${petv.anim}.${petv.anim === 'idle' ? Math.floor(t * 3) % 4 : petv.f}`, x, y); }
@@ -138,7 +142,7 @@ B.draw = () => {
   for (const v of L.sort((p, q) => (p.hy + p.y) - (q.hy + q.y))) {
     let k = v.anim, f = v.f; if (v.u.hp > 0 || busy) { if (k === 'idle') { f = Math.floor(t * 3.2 + v.ph) % 4; if (v.wind) { k = 'attack'; f = 2; } else if (v.open) { k = 'hurt'; f = 0; } else if (v.run || v.it === 'flee') { k = 'run'; f = Math.floor(t * 12 + v.ph) % 6; } else if (v.it === 'pack') { k = 'pack'; f = Math.floor(t * 3 + v.ph) % 4; } } } else if (v.u.gone) { k = 'run'; f = Math.floor(t * 12) % 6; } else k = 'ko', f = 0;
     const x = v.hx + v.x + (v.wind ? Math.round(Math.sin(t * 40)) : 0), y = v.hy + v.y; c.globalAlpha = v.a; if (v.wind) G.glow(c, x, y - 60, 60, '255,90,50', .5 + .3 * Math.sin(t * 9)); c.globalAlpha = v.a;
-    put(c, `${v.u.key}${v.u.key === 'civet' && !v.u.bag ? 0 : ''}.${k}.${f}`, x, y, v.flash); c.globalAlpha = 1;
+    { const id = `${v.u.key}${v.u.key === 'civet' && !v.u.bag ? 0 : ''}.${k}.${f}`; if (R.seen(b, v.u) || v.flash) put(c, id, x, y, v.flash); else { G.shade(c, sheetOf(id), id, x, y); } } c.globalAlpha = 1;
     if (v.shv > 0) { const r = v.u.boss ? 118 : 50; c.strokeStyle = 'rgba(150,236,255,.85)'; c.fillStyle = 'rgba(110,210,255,.16)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y - (v.u.boss ? 62 : 44), r, r * (v.u.boss ? .72 : 1.06), 0, 0, 7); c.fill(); c.stroke(); }
   }
   for (const f of fx) draw(c, f);
@@ -162,9 +166,9 @@ function tags() {
   const front = R.alive(b, 0)[0], W = innerWidth - (innerWidth <= 760 ? 36 : 46); $('#tags').classList.toggle('dense', R.alive(b, 1).length > 2);
   for (const v of U.values()) {
     const u = v.u; if (!busy) { v.it = u.intent; v.tr = u.trait; } const H = u.boss ? 172 : { toad: 92, shroom: 92, heron: 132, pango: 98, bat: 122 }[u.key] || 112, [x, y0] = screen(v.hx + v.x, Math.max(camy + (u.boss ? 62 : 40), v.hy + v.y - H)), y = Math.max(y0, 52 + (v.th || 0)), hp = v.hpv ?? u.hp, e = v.tag; e.style.transform = `translate(${u.side && !u.boss ? Math.min(W, x) : x}px,${y}px) translate(-50%,-100%)`; e.hidden = hp <= 0 || v.a < .5;
-    const k = [hp, u.intent, busy, u.psn, u.mark, v.tr, front === u, pin === u.id, v.shv].join(); if (v.tk === k) continue; v.tk = k;
+    const lit = R.seen(b, u), k = [hp, u.intent, lit, busy, u.psn, u.mark, v.tr, front === u, pin === u.id, v.shv].join(); if (v.tk === k) continue; v.tk = k;
     e.querySelector('s').style.width = hp / u.max * 100 + '%'; e.querySelector('em').textContent = hp;
-    e.querySelector('b').innerHTML = u.side ? (busy ? '' : `<span class="int ${u.intent}">${pic(SIGN[u.intent])}<span>${R.INTENT[u.intent][0]}</span></span>`) : '';
+    e.querySelector('b').innerHTML = u.side ? (busy ? '' : !lit ? '<span class="int unk"><b>?</b><span>มองไม่เห็น</span></span>' : `<span class="int ${u.intent}">${pic(SIGN[u.intent])}<span>${R.INTENT[u.intent][0]}</span></span>`) : '';
     e.querySelector('.stt').innerHTML = [u.psn > 0 ? 'พิษ ' + u.psn : '', u.mark > 0 ? 'เครื่องหมาย ' + u.mark : '', v.tr ? `<span class="tr" title="${R.TRAIT[v.tr][0]}">${pic(TICON[v.tr])}<span>${R.TRAIT[v.tr][0]}</span></span>` : '', !u.side && front === u ? 'แนวหน้า' : '', bag(u)].filter(Boolean).join(' · '); v.th = e.offsetHeight;
   }
 }

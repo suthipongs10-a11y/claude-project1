@@ -19,7 +19,7 @@ const noise = s => { const b = ac.createBuffer(1, ac.sampleRate * s, ac.sampleRa
 function tone(f, t, d, v, type = 'sine', to, out = master) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .02); }
 function hiss(t, d, v, f, type = 'lowpass', to) { const n = noise(d + .02), b = ac.createBiquadFilter(), g = ac.createGain(); b.type = type; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); n.connect(b); b.connect(g); g.connect(master); n.start(t); }
 const P = [0, 2, 4, 7, 9], hz = (b, n) => b * 2 ** ((P[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
-const TUNE = { home: [0, 2, 3, 5, 4, 3, 2, -1, 0, 3, 5, 7, 6, 5, 3, 4, 2, 3, 5, 4, 2, 1, 0, -1], battle: [0, 0, 3, 0, 5, 4, 3, 2, 0, 0, 4, 0, 6, 5, 3, 1] };
+const TUNE = { home: [0, 2, 3, 5, 4, 3, 2, -1, 0, 3, 5, 7, 6, 5, 3, 4, 2, 3, 5, 4, 2, 1, 0, -1], battle: [0, 0, 3, 0, 5, 4, 3, 2, 0, 0, 4, 0, 6, 5, 3, 1], night: [4, 3, 1, -1, 1, 3, -1, -4, 0, 1, 3, 1, -1, -2, -4, -1] };
 function tick() {
   if (ac.state !== 'running') return; const bt = mood === 'battle', L = bt ? .19 : .36;
   if (next < ac.currentTime - 1) next = ac.currentTime + .05;

@@ -395,7 +395,10 @@ def pantry():
     icon('treat', P.d_treat, 33, post=paw)
 
 
-def scenes():
+TORCH = {4: (250, 700), 5: (560, 830), 6: (240, 785)}               # คบไฟในฉากกลางคืน (x ที่พื้น y ราว 335)
+
+
+def scenes(part='all'):
     W, H = 1000, 560
     V, U = np.mgrid[0:H, 0:W]
     r = np.random.RandomState(3)
@@ -467,100 +470,196 @@ def scenes():
 
     def save(b, n):
         sheet(Image.fromarray(b[..., :3]).quantize(200, dither=0), f'{OUT}/scene{n}')
-    # 0 ชายน้ำ
-    b = np.zeros((H, W, 4), np.uint8); b[..., 3] = 255
-    b[..., :3] = bands(hx('7cc4d8 9ad6dc bfe6dc e2f1d8 f6f3d4'), 0, 190)
-    for i in range(7):
-        x, y, q = r.randint(0, W), r.randint(15, 90), r.randint(30, 70)
-        for j in range(5):
-            m = ((U - x - (j - 2) * q * .4) / (q * .35)) ** 2 + ((V - y + abs(j - 2) * -3) / (q * .17)) ** 2 < 1
-            b[m, :3] = (244, 250, 238)
-    ridge(b, 170, 90, (134, 184, 178), 1); ridge(b, 195, 70, (98, 158, 144), 5, .009)
-    for i in range(26):
-        put(b, r.choice(['t1', 't2', 't2', 'bam']), int(i * 42 + r.randint(-12, 12)), 238 + r.randint(-6, 6), (108, 168, 150), .42)
-    grass(b, 232, G, 1.8)
-    water(b, 244, 292, WT)
-    grass(b, 296, G)
-    dirt(b, 415, 92, 440, hx('6a9f45 9d8156 b98f5c cdaa72 dcc088'))
-    for x, y, k in ((35, 330, 't1'), (965, 335, 't2'), (128, 318, 'reeds'), (330, 306, 'reeds'), (700, 308, 'reeds'), (860, 318, 'bush'), (222, 318, 'rock'), (560, 306, 'bush2')):
-        put(b, k, x, y)
-    for x, y, k in ((20, 548, 'bush'), (150, 562, 'reeds'), (870, 566, 'bush2'), (985, 552, 'rock')):
-        put(b, k, x, y)
-    save(b, 0)
-    # 1 ป่าไผ่
-    b[..., :3] = bands(hx('244a44 2f6050 45805a 74a860 b4cf74'), 0, 230)
-    for k in range(3):
-        for i in range(20):
-            put(b, r.choice(['bam', 'bam2']), int(i * 54 + r.randint(-20, 20)), 214 + k * 24 + r.randint(-6, 6), [(120, 176, 110), (72, 128, 86), (40, 88, 70)][k], [.72, .5, .25][k])
-    for i in range(6):                                       # ลำแสง
-        x0 = 60 + i * 170
-        m = (np.abs(U - x0 - (V * .55)) < 14 + V * .06) & (V < 330)
-        b[m, :3] = np.clip(b[m, :3] * .82 + np.array((250, 240, 150)) * .18, 0, 255)
-    G1 = hx('1f4a38 2c5e3c 3c7440 508944 6c9f48 8cb552')
-    grass(b, 262, G1, 2.2)
-    dirt(b, 415, 96, 450, hx('3c7440 74603c 92774a ab9058 c2a868'))
-    for x, y, k in ((30, 330, 'bam'), (90, 320, 'bam2'), (960, 335, 'bam'), (890, 318, 'bam2'), (200, 300, 'rock'), (770, 300, 'bush2'), (470, 290, 'bush2'), (330, 296, 'ruin2')):
-        put(b, k, x, y)
-    for x, y, k in ((10, 566, 'bush2'), (990, 566, 'bush2'), (900, 572, 'rock')):
-        put(b, k, x, y)
-    save(b, 1)
-    # 2 สะพานเก่ายามเย็น
-    b[..., :3] = bands(hx('5a4a86 9a5c8e d87a7c f4a56c fcd07c fdebaa'), 0, 200)
-    m = (U - 640) ** 2 + (V - 132) ** 2 < 46 ** 2
-    b[m, :3] = (255, 244, 196)
-    ridge(b, 185, 90, (150, 94, 128), 2); ridge(b, 208, 60, (104, 76, 116), 8, .01)
-    for x, k in ((-10, 't2'), (70, 't1'), (150, 'bam'), (205, 'bush2'), (290, 'bush2'), (900, 'bam'), (965, 't2'), (840, 'bush2'), (1010, 't1'), (400, 'bush2'), (560, 'bush2'), (800, 'bush2')):
-        put(b, k, x, 236, (104, 70, 112), .66)
-    water(b, 226, 560, hx('3c3f74 5a5088 8a6494 c67c88 eea47c fcdc9c'), 4)
-    # ลานหินสะพาน
-    yy = (V - 300) / 200.
-    m = (V > 300 + (vn(U * .04, 2.) - .5) * 8) & (V < 512 + (vn(U * .05, 6.) - .5) * 8)
-    row = np.floor((V - 300) / 26)
-    u = (U + row * 37) / 74
-    fr, fu = ((V - 300) / 26) - row, u - np.floor(u)
-    t = 3.2 + (hsh(row, np.floor(u), 2) - .5) * 1.8 + (vn(U * .09, V * .2, 1) - .5) * 1.2
-    t = np.where((fr < .1) | (fu < .04), 1, np.where((fr > .88), t + .8, t))
-    RK = np.array(hx('3f3550 5e5068 7d6a78 9b8486 b9a08e d8c09a'), np.uint8)
-    b[m, :3] = RK[np.clip(t, 0, 5).astype(int)][m]
-    e = (V >= 512) & (V < 548)
-    t2 = 1.6 + (hsh(np.floor((U + (V > 530) * 40) / 80), V > 530, 3) - .5) * 1.4
-    b[e, :3] = RK[np.clip(t2, 0, 5).astype(int)][e]
-    b[(V == 512) | (V == 530) | (e & ((U + (V > 530) * 40) % 80 < 2)), :3] = (46, 36, 62)
-    mo = m & (vn(U * .03, V * .09, 12) > .66)
-    b[mo, :3] = np.array(hx('3a6248 548052 7a9c58'), np.uint8)[np.clip((t[mo] - 1.5), 0, 2).astype(int)]
-    for x in (60, 270, 730, 940):
-        put(b, 'lan', x, 318)
-    put(b, 'ruin1', 500, 306); put(b, 'bush2', 590, 302)
-    save(b, 2)
-    # 3 ซากโบราณ
-    b[..., :3] = bands(hx('0e1c34 12304a 184a5e 23676e 3a8a80'), 0, 260)
-    for k in range(2):
-        for i in range(9):
-            x = 30 + i * 118 + k * 60
-            w = 24 + k * 8
-            m = (np.abs(U - x) < w) & (V < 280)
-            sh = 1 - np.abs(U - x + 6) / w * .5
-            c = np.array(((36, 84, 98), (28, 62, 80))[k])
-            b[m, :3] = np.clip(c[None] * sh[m][:, None] * (1 - .25 * (((V[m] // 30) % 2 == 0) & (V[m] % 30 < 3)))[:, None], 0, 255)
-            g = (np.abs(U - x) < 5) & (np.abs((V % 90) - 45) < 12) & (V < 270)
-            b[g, :3] = (98, 220, 190) if k else (70, 160, 150)
-    row = np.floor(np.sqrt(np.maximum(V - 262, 0) / 298.) * 9)
-    fr = np.sqrt(np.maximum(V - 262, 0) / 298.) * 9 - row
-    u = ((U - W / 2) / (.7 + (V - 262) / 298. * .5) + row * 45) / 92 + 50
-    fu = u - np.floor(u)
-    t = 2.4 + (hsh(row, np.floor(u), 2) - .5) * 1.8 + (vn(U * .07, V * .2, 1) - .5) * 1.4
-    t = np.where((fr < .08) | (fu < .03), .3, t)
-    ST = np.array(hx('0f2438 1c3c4e 2a5462 3c6c74 558788 7aa59c'), np.uint8)
-    m = V > 262
-    b[m, :3] = ST[np.clip(t, 0, 5).astype(int)][m]
-    q = ((U - W / 2) / 150.) ** 2 + ((V - 405) / 46.) ** 2    # ตราเรืองแสงกลางลาน
-    b[(np.abs(q - 1) < .06) | (np.abs(q - .55) < .05), :3] = (98, 220, 190)
-    for x, y, k in ((60, 320, 'ruin1'), (190, 300, 'ruin2'), (420, 292, 'rock'), (610, 292, 'ruin2'), (820, 300, 'ruin1'), (950, 322, 'ruin1')):
-        put(b, k, x, y, (26, 74, 92), .28)
-    for i in range(46):
-        x, y = r.randint(0, W), r.randint(30, 300)
-        b[y:y + 2, x:x + 2, :3] = (190, 255, 214)
-    save(b, 3)
+    def day():
+        # 0 ชายน้ำ
+        b = np.zeros((H, W, 4), np.uint8); b[..., 3] = 255
+        b[..., :3] = bands(hx('7cc4d8 9ad6dc bfe6dc e2f1d8 f6f3d4'), 0, 190)
+        for i in range(7):
+            x, y, q = r.randint(0, W), r.randint(15, 90), r.randint(30, 70)
+            for j in range(5):
+                m = ((U - x - (j - 2) * q * .4) / (q * .35)) ** 2 + ((V - y + abs(j - 2) * -3) / (q * .17)) ** 2 < 1
+                b[m, :3] = (244, 250, 238)
+        ridge(b, 170, 90, (134, 184, 178), 1); ridge(b, 195, 70, (98, 158, 144), 5, .009)
+        for i in range(26):
+            put(b, r.choice(['t1', 't2', 't2', 'bam']), int(i * 42 + r.randint(-12, 12)), 238 + r.randint(-6, 6), (108, 168, 150), .42)
+        grass(b, 232, G, 1.8)
+        water(b, 244, 292, WT)
+        grass(b, 296, G)
+        dirt(b, 415, 92, 440, hx('6a9f45 9d8156 b98f5c cdaa72 dcc088'))
+        for x, y, k in ((35, 330, 't1'), (965, 335, 't2'), (128, 318, 'reeds'), (330, 306, 'reeds'), (700, 308, 'reeds'), (860, 318, 'bush'), (222, 318, 'rock'), (560, 306, 'bush2')):
+            put(b, k, x, y)
+        for x, y, k in ((20, 548, 'bush'), (150, 562, 'reeds'), (870, 566, 'bush2'), (985, 552, 'rock')):
+            put(b, k, x, y)
+        save(b, 0)
+        # 1 ป่าไผ่
+        b[..., :3] = bands(hx('244a44 2f6050 45805a 74a860 b4cf74'), 0, 230)
+        for k in range(3):
+            for i in range(20):
+                put(b, r.choice(['bam', 'bam2']), int(i * 54 + r.randint(-20, 20)), 214 + k * 24 + r.randint(-6, 6), [(120, 176, 110), (72, 128, 86), (40, 88, 70)][k], [.72, .5, .25][k])
+        for i in range(6):                                       # ลำแสง
+            x0 = 60 + i * 170
+            m = (np.abs(U - x0 - (V * .55)) < 14 + V * .06) & (V < 330)
+            b[m, :3] = np.clip(b[m, :3] * .82 + np.array((250, 240, 150)) * .18, 0, 255)
+        G1 = hx('1f4a38 2c5e3c 3c7440 508944 6c9f48 8cb552')
+        grass(b, 262, G1, 2.2)
+        dirt(b, 415, 96, 450, hx('3c7440 74603c 92774a ab9058 c2a868'))
+        for x, y, k in ((30, 330, 'bam'), (90, 320, 'bam2'), (960, 335, 'bam'), (890, 318, 'bam2'), (200, 300, 'rock'), (770, 300, 'bush2'), (470, 290, 'bush2'), (330, 296, 'ruin2')):
+            put(b, k, x, y)
+        for x, y, k in ((10, 566, 'bush2'), (990, 566, 'bush2'), (900, 572, 'rock')):
+            put(b, k, x, y)
+        save(b, 1)
+        # 2 สะพานเก่ายามเย็น
+        b[..., :3] = bands(hx('5a4a86 9a5c8e d87a7c f4a56c fcd07c fdebaa'), 0, 200)
+        m = (U - 640) ** 2 + (V - 132) ** 2 < 46 ** 2
+        b[m, :3] = (255, 244, 196)
+        ridge(b, 185, 90, (150, 94, 128), 2); ridge(b, 208, 60, (104, 76, 116), 8, .01)
+        for x, k in ((-10, 't2'), (70, 't1'), (150, 'bam'), (205, 'bush2'), (290, 'bush2'), (900, 'bam'), (965, 't2'), (840, 'bush2'), (1010, 't1'), (400, 'bush2'), (560, 'bush2'), (800, 'bush2')):
+            put(b, k, x, 236, (104, 70, 112), .66)
+        water(b, 226, 560, hx('3c3f74 5a5088 8a6494 c67c88 eea47c fcdc9c'), 4)
+        # ลานหินสะพาน
+        yy = (V - 300) / 200.
+        m = (V > 300 + (vn(U * .04, 2.) - .5) * 8) & (V < 512 + (vn(U * .05, 6.) - .5) * 8)
+        row = np.floor((V - 300) / 26)
+        u = (U + row * 37) / 74
+        fr, fu = ((V - 300) / 26) - row, u - np.floor(u)
+        t = 3.2 + (hsh(row, np.floor(u), 2) - .5) * 1.8 + (vn(U * .09, V * .2, 1) - .5) * 1.2
+        t = np.where((fr < .1) | (fu < .04), 1, np.where((fr > .88), t + .8, t))
+        RK = np.array(hx('3f3550 5e5068 7d6a78 9b8486 b9a08e d8c09a'), np.uint8)
+        b[m, :3] = RK[np.clip(t, 0, 5).astype(int)][m]
+        e = (V >= 512) & (V < 548)
+        t2 = 1.6 + (hsh(np.floor((U + (V > 530) * 40) / 80), V > 530, 3) - .5) * 1.4
+        b[e, :3] = RK[np.clip(t2, 0, 5).astype(int)][e]
+        b[(V == 512) | (V == 530) | (e & ((U + (V > 530) * 40) % 80 < 2)), :3] = (46, 36, 62)
+        mo = m & (vn(U * .03, V * .09, 12) > .66)
+        b[mo, :3] = np.array(hx('3a6248 548052 7a9c58'), np.uint8)[np.clip((t[mo] - 1.5), 0, 2).astype(int)]
+        for x in (60, 270, 730, 940):
+            put(b, 'lan', x, 318)
+        put(b, 'ruin1', 500, 306); put(b, 'bush2', 590, 302)
+        save(b, 2)
+        # 3 ซากโบราณ
+        b[..., :3] = bands(hx('0e1c34 12304a 184a5e 23676e 3a8a80'), 0, 260)
+        for k in range(2):
+            for i in range(9):
+                x = 30 + i * 118 + k * 60
+                w = 24 + k * 8
+                m = (np.abs(U - x) < w) & (V < 280)
+                sh = 1 - np.abs(U - x + 6) / w * .5
+                c = np.array(((36, 84, 98), (28, 62, 80))[k])
+                b[m, :3] = np.clip(c[None] * sh[m][:, None] * (1 - .25 * (((V[m] // 30) % 2 == 0) & (V[m] % 30 < 3)))[:, None], 0, 255)
+                g = (np.abs(U - x) < 5) & (np.abs((V % 90) - 45) < 12) & (V < 270)
+                b[g, :3] = (98, 220, 190) if k else (70, 160, 150)
+        row = np.floor(np.sqrt(np.maximum(V - 262, 0) / 298.) * 9)
+        fr = np.sqrt(np.maximum(V - 262, 0) / 298.) * 9 - row
+        u = ((U - W / 2) / (.7 + (V - 262) / 298. * .5) + row * 45) / 92 + 50
+        fu = u - np.floor(u)
+        t = 2.4 + (hsh(row, np.floor(u), 2) - .5) * 1.8 + (vn(U * .07, V * .2, 1) - .5) * 1.4
+        t = np.where((fr < .08) | (fu < .03), .3, t)
+        ST = np.array(hx('0f2438 1c3c4e 2a5462 3c6c74 558788 7aa59c'), np.uint8)
+        m = V > 262
+        b[m, :3] = ST[np.clip(t, 0, 5).astype(int)][m]
+        q = ((U - W / 2) / 150.) ** 2 + ((V - 405) / 46.) ** 2    # ตราเรืองแสงกลางลาน
+        b[(np.abs(q - 1) < .06) | (np.abs(q - .55) < .05), :3] = (98, 220, 190)
+        for x, y, k in ((60, 320, 'ruin1'), (190, 300, 'ruin2'), (420, 292, 'rock'), (610, 292, 'ruin2'), (820, 300, 'ruin1'), (950, 322, 'ruin1')):
+            put(b, k, x, y, (26, 74, 92), .28)
+        for i in range(46):
+            x, y = r.randint(0, W), r.randint(30, 300)
+            b[y:y + 2, x:x + 2, :3] = (190, 255, 214)
+        save(b, 3)
+
+    # ---- คืนเฝ้ายาม: สามฉากกลางคืน  แสงคบไฟวาดสดในเกมที่ตำแหน่งเดียวกับ GLOW ใน js/battle.js
+    NG = hx('0f2036 152b40 1c384a 264856 335c5e 477263')
+    ND = hx('152b40 262f48 3a3a52 4f4a5c 685c68 85767a')
+    NW = hx('0e1a42 14285a 1d3f74 2f6590 5f9cb0 cfe8e6')
+    SH = (20, 28, 70)
+
+    def dusk(b, moon):
+        q = np.random.RandomState(9)
+        b[..., :3] = bands(hx('0b1030 121a44 1c2a5c 2b4076 41608e'), 0, 230)
+        for i in range(90):
+            x, y = q.randint(0, W - 2), int(q.randint(0, 200) * q.rand() ** .5)
+            b[y:y + 1 + (i % 5 == 0), x:x + 1 + (i % 5 == 0), :3] = [(236, 242, 255), (160, 184, 232), (255, 232, 190)][i % 3]
+        d = np.hypot(U - moon[0], V - moon[1])
+        for k, c in ((74, .1), (56, .16), (42, .22)):
+            b[d < k, :3] = np.clip(b[d < k, :3] * (1 - c) + np.array((196, 214, 255)) * c, 0, 255)
+        b[d < 28, :3] = (240, 238, 214)
+        b[(d < 28) & (np.hypot(U - moon[0] + 9, V - moon[1] + 6) > 27), :3] = (208, 206, 206)
+        for x, y, k in ((-8, 6, 5), (9, -9, 4), (6, 11, 6)):
+            b[np.hypot(U - moon[0] - x, V - moon[1] - y) < k, :3] = (214, 212, 200)
+
+    def big(b, f, x, y, sc, tint=.42, n=620, top=999):              # top = เหนือเส้นนี้ไม่นับเป็นไฟ (หลังคาสีอ่อน)
+        i, sh = render(f, n, n, n // 2, n * 3 // 4, sc, elev=20)
+        lit = (i[..., 0] >= 250) & (i[..., 0].astype(int) - i[..., 2] >= 80)              # โคม หน้าต่าง และไฟไม่หม่นตามกลางคืน
+        lit[:max(0, n * 3 // 4 - top)] = False
+        i[~lit, :3] = np.clip(i[~lit, :3] * (1 - tint) + np.array(SH) * tint, 0, 255)
+        over(b, shadow_img(sh), x - n // 2, y - n * 3 // 4)
+        over(b, i, x - n // 2, y - n * 3 // 4)
+
+    def nights():
+        # 4 ทางสะพาน: ลำธาร สะพานไม้ และป่ามืดฝั่งโน้น
+        b = np.zeros((H, W, 4), np.uint8); b[..., 3] = 255
+        dusk(b, (690, 74))
+        ridge(b, 168, 80, (28, 44, 92), 3); ridge(b, 200, 60, (20, 32, 72), 6, .009)
+        for x, k in ((-30, 't2'), (28, 't1'), (92, 't2'), (150, 'bam'), (196, 't1'), (258, 'bam2'), (310, 'bush2'), (372, 'bush'), (440, 'bush2'), (505, 'bam'), (566, 'bush2'), (640, 'bush'), (712, 'bush2'), (775, 'bam2'), (838, 't2'), (900, 't1'), (962, 't2'), (1024, 't1')):
+            put(b, k, x, 232 + x * 7 % 11, (14, 26, 62), .74)
+        water(b, 226, 300, NW)
+        for i in range(16):                                    # เงาจันทร์บนน้ำ
+            y = 238 + i * 4
+            w = 10 + (i * 7) % 23
+            b[y:y + 2, 690 - w + (i % 3) * 5:690 + w - (i % 2) * 6, :3] = (206, 220, 230) if i % 2 else (120, 160, 190)
+        grass(b, 304, NG)
+        dirt(b, 415, 92, 440, ND)
+        big(b, P.bridge(), 830, 322, 150, .4, top=0)
+        for x, y, k in ((40, 336, 't2'), (150, 322, 'reeds'), (520, 312, 'reeds'), (610, 316, 'bush2'), (380, 316, 'rock'), (985, 340, 't1')):
+            put(b, k, x, y, SH, .5)
+        for x, y, k in ((20, 560, 'bush2'), (985, 566, 'reeds')):
+            put(b, k, x, y, SH, .55)
+        for x in TORCH[4]:
+            big(b, P.torch(), x, 334, 125, .3)
+        save(b, 4)
+        # 5 ทางช่องเขา: ผาสองข้างกับช่องมืดตรงกลาง
+        dusk(b, (250, 62))
+        ridge(b, 150, 70, (30, 46, 94), 11)
+        cx = np.abs(U - 700 + (vn(V * .03, 4.) - .5) * 40)
+        top = 96 + (vn(U * .02, 2.) - .5) * 80 + (vn(U * .09, 7.) - .5) * 26
+        gap = 46 + np.clip(V - 120, 0, 400) * .16
+        rock = (V > top) & (V < 318)
+        t = 2.6 + (vn(U * .035 + V * .012, V * .09, 5) - .5) * 4.2 + (vn(U * .12, V * .3, 8) - .5) * 1.6 - (V - top) / 230 * 1.2
+        t = np.where(((V + (vn(U * .03, 3.) - .5) * 34) % 58) < 4, t - 1.4, t)
+        RK = np.array(hx('141a3c 1e2550 2c3464 40467a 5a5c8c 7c7ca6'), np.uint8)
+        b[rock, :3] = RK[np.clip(t, 0, 5).astype(int)][rock]
+        b[rock & (V < top + 5), :3] = (70, 104, 112)
+        b[rock & (cx < gap + 10), :3] = (22, 26, 60)
+        b[rock & (cx < gap), :3] = (8, 10, 30)
+        grass(b, 296, NG, 2.2)
+        dirt(b, 415, 96, 450, ND)
+        for x, y, k in ((60, 326, 'bam'), (130, 318, 'bam2'), (965, 332, 't2'), (250, 312, 'rock'), (880, 316, 'rock'), (430, 306, 'bush2')):
+            put(b, k, x, y, SH, .5)
+        for x, y, k in ((12, 566, 'rock'), (990, 566, 'bush2')):
+            put(b, k, x, y, SH, .55)
+        for x in TORCH[5]:
+            big(b, P.torch(), x, 336, 125, .3)
+        save(b, 5)
+        # 6 หน้าศูนย์เผ่า: ศึกสุดท้ายของคืน
+        dusk(b, (850, 40))
+        ridge(b, 170, 80, (28, 44, 92), 15); ridge(b, 205, 56, (20, 32, 72), 4, .01)
+        for i in range(12):
+            if not 3 < i < 5 and i not in (9, 10):                # เว้นช่องให้เห็นฟ้ากับพระจันทร์
+                put(b, ('t1', 't2', 'tp')[i % 3], i * 92 - 10, 246, (16, 28, 66), .72)
+        grass(b, 268, NG)
+        dirt(b, 415, 98, 460, ND)
+        big(b, P.house(), 150, 318, 92, .34, top=66)
+        big(b, P.house(2), 880, 320, 92, .34, top=66)
+        big(b, P.center(2), 510, 322, 92, .28, 900)
+        for x, y, k in ((325, 330, 'lan'), (700, 330, 'lan')):
+            big(b, P.d_lantern(), x, y, 105, .3)
+        for x, y, k in ((15, 562, 'bush'), (985, 562, 'bush2')):
+            put(b, k, x, y, SH, .55)
+        for x in TORCH[6]:
+            big(b, P.torch(), x, 338, 125, .3)
+        save(b, 6)
+    if part != 'night':
+        day()
+    nights()
     print('scenes ok')
 
 
@@ -731,6 +830,19 @@ def farm():
         icon(k, f, z)
 
 
+def night():
+    """คืนเฝ้ายาม: คบไฟปากทาง (ดับ และติดสี่เฟรม) กับฉากกลางคืนสามฉาก"""
+    A = Atlas('night', 256)
+    for k, f in [('torch', None)] + [(f'torch.{f}', f) for f in range(4)]:
+        i, sh = render(P.torch(f), 120, 160, 60, 120)
+        A.add(k, i, 60, 120)
+        if f is None:
+            A.add('torch_s', shadow_img(sh), 60, 120)
+    A.save()
+    icon('torch', lambda s: P.torch(1, s, .1), 30, elev=20)
+    scenes('night')
+
+
 if __name__ == '__main__':
-    for a in sys.argv[1:] or ['ground', 'world', 'people', 'battle', 'ui', 'scenes', 'river', 'bandit', 'farm', 'wild']:
+    for a in sys.argv[1:] or ['ground', 'world', 'people', 'battle', 'ui', 'scenes', 'river', 'bandit', 'farm', 'wild', 'night']:
         globals()[a]()

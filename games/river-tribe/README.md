@@ -43,13 +43,13 @@ node tests/play.js
 node tests/touch.js /tmp
 ```
 
-กติกาครัว งานของคู่หู ด่านเข้ม สวน โจร ความคุ้มของอาหารแต่ละจาน โอกาสชิงผักคืนของแต่ละทีม และศัตรูด่านเข้มบังคับให้เปลี่ยนทีมจริงไหม
+กติกาครัว งานของคู่หู ด่านเข้ม สวน โจร ความคุ้มของอาหารแต่ละจาน โอกาสชิงผักคืนของแต่ละทีม ศัตรูด่านเข้มบังคับให้เปลี่ยนทีมจริงไหม และคืนเฝ้ายามบังคับให้แบ่งคนจริงไหม
 
 ```bash
-node tests/rules.js && node tests/dishes.js && node tests/thief.js && node tests/enemies.js
+node tests/rules.js && node tests/dishes.js && node tests/thief.js && node tests/enemies.js && node tests/night.js
 ```
 
-สองตัวนี้ใช้ Playwright: ตัวแรกไล่หน้าจอ 4 ขนาด ตัวหลังเล่นผ่านปุ่มจริง แบ่งเป็นห้าส่วน `ต้น` เป้าหมาย 1 ถึง 10 `กลาง` ถึง 16 `ครัว` ถึง 22 `ซาก` 23 `เข้ม` ข้อสุดท้ายถึงฉากจบ รันพร้อมกันได้
+สองตัวนี้ใช้ Playwright: ตัวแรกไล่หน้าจอ 4 ขนาด ตัวหลังเล่นผ่านปุ่มจริง แบ่งเป็นเจ็ดส่วน `ต้น` เป้าหมาย 1 ถึง 10 `กลาง` ถึง 16 `ครัว` ถึง 20 `ยาม` ถึง 23 `ซาก` 24 `เวร` 25 `เข้ม` ข้อสุดท้ายถึงฉากจบ รันพร้อมกันได้
 
 ```bash
 node tests/browser.js /tmp
@@ -57,6 +57,12 @@ node tests/browser.js /tmp
 
 ```bash
 node tests/browser-play.js /tmp 390x844 ต้น
+```
+
+คืนเฝ้ายามในกรณีที่แพ้ ถอย ปิดหน้ากลางคืน และตั้งของช่วยเฝ้า
+
+```bash
+node tests/browser-night.js 390x844
 ```
 
 ระบบเพื่อนบ้าน: ตัวแรกทดสอบกติกาล้วน ตัวหลังเปิดสองเครื่องเล่นกับเซิร์ฟเวอร์ที่รันอยู่
@@ -103,7 +109,7 @@ cd server && npm run deploy
 
 ## สร้างภาพใหม่
 
-ต้องมี Python กับ `numpy numba scipy pillow` ส่วนที่เลือกได้: `ground world people battle ui pantry scenes river farm bandit`
+ต้องมี Python กับ `numpy numba scipy pillow` ส่วนที่เลือกได้: `ground world people battle ui pantry scenes river farm bandit night`
 
 ```bash
 python3 tools/art/build.py world

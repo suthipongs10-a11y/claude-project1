@@ -4,7 +4,7 @@
 const G = window.G, R = window.Rules, M = window.MAPDATA;
 const V = G.village = { actors: new Map(), fx: [], fly: [], paths: new Map(), place: null, sel: null, t: 0, day: .12 };
 let s, m;
-V.init = (state, map) => { s = state; m = map; V.actors.clear(); V.fx = []; V.fly = []; V.floats = []; V.marks = []; V.place = null; V.sel = null; V.grid(); for (const p of s.p) spawn(p); };
+V.init = (state, map) => { s = state; m = map; V.actors.clear(); V.fx = []; V.fly = []; V.floats = []; V.marks = []; V.place = null; V.sel = null; V.sky = null; V.post = null; V.eyes = null; V.grid(); for (const p of s.p) spawn(p); };
 
 /* ---- เดิน */
 let walk = [];
@@ -16,6 +16,8 @@ V.grid = () => {
     walk[y * 24 + x] = ok ? 1 : 0;
   }
   for (const b of s.b) { const n = R.BUILD[b.type].size; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) walk[(b.y + j) * 24 + b.x + i] = 0; }
+  // คบไฟปากทาง ทางละสองต้น หลบอาคารที่ตั้งขวางไว้
+  V.torch = R.nightOpen(s) ? TORCH.flatMap((L, i) => L.filter(([x, y]) => !s.b.some(b => { const n = R.BUILD[b.type].size; return x > b.x - .1 && x < b.x + n + .1 && y > b.y - .1 && y < b.y + n + .1; })).slice(0, 2).map(q => [...q, i])) : [];
   // ขอบเนิน: ห้ามเดินข้ามผา
   V.makePaths();
 };
@@ -55,13 +57,26 @@ function spawn(p, x, y) {
 }
 V.arrive = p => { const a = spawn(p, 13.5, 22.4); a.goal = 'new'; a.path = route(13, 22, s.b[0].x + 1, s.b[0].y + 3); V.fx.push({ k: 'emote', a, t: 0, d: 2.4, s: 'ใหม่!' }); };
 V.returnTeam = ids => ids.forEach((i, n) => { const a = V.actors.get(i); if (a) { a.x = 13.3 + (n % 2) * .4; a.y = 21.6 + n * .5; a.goal = ''; a.path = null; } });
+/* ---- คืนเฝ้ายาม: คบไฟ ที่ยืนของทีม และดวงตาในความมืด (ตามลำดับ R.ROADS) */
+const TORCH = [[[12.55, 17.9], [14.45, 17.6], [12.5, 16.5], [14.6, 16.5], [12.4, 18.8], [14.6, 18.8]], [[6.4, 4.2], [4.9, 6.5], [7.4, 5.2], [5.9, 7.5], [6.5, 3.4], [4.2, 6.6]]];
+const STAND = [[[13.5, 17.3], [12.9, 16.4], [14.2, 16.3], [13.6, 15.5]], [[5.6, 5.5], [6.5, 5.7], [5.7, 6.6], [6.9, 6.9]]], LAIR = [[[13.5, 25.4], [13.5, 20.4]], [[.2, .2], [3.7, 3.4]]], PACK = [[0, 0], [1.15, -.55], [-1.2, .2], [.55, 1.05], [-.5, -1.1], [1.6, .75]];
+/** ค่ำลงทันทีแล้วค้างไว้ ทั้งสองทีมเดินไปประจำทาง  T = [{ids, pet}, {ids, pet}] */
+V.dusk = T => {
+  V.sky = V.night() > .95 ? V.day : .8; V.post = {}; V.eyes = [0, 0]; V.sel = null;
+  T.forEach((t, i) => [...t.ids, t.pet].forEach((id, k) => { const a = id && V.actors.get(id); if (!a) return; const [x, y] = STAND[i][k], c = s.b[0]; V.post[id] = { x, y, anim: 'idle', dir: i ? 2 : 1 }; const q = nearest(x, y), r = q && route(c.x + 1, c.y + 3, q[0], q[1]); if (r && r.length) [a.x, a.y] = r[Math.max(0, r.length - 5)]; a.goal = ''; a.path = null; a.hide = false; }));
+};
+/** ทีมที่ยันได้วิ่งกลับมาขวางหน้าศูนย์เผ่า */
+V.rally = (ids, i) => { const c = s.b[0]; ids.forEach((id, k) => { if (id && V.post[id]) V.post[id] = { x: c.x + .6 + k * .8, y: c.y + 3.5 + (k % 2) * .5, anim: 'idle', dir: i ? 0 : 1 }; const a = V.actors.get(id); if (a && a.pet) a.goal = ''; }); V.eyes = null; };
+/** รุ่งเช้า: ทุกคนกลับไปใช้ชีวิตจากจุดที่ยืนอยู่ */
+V.dawn = () => { V.sky = .04; V.freeSky = true; V.post = null; V.eyes = null; };
+V.roadAt = i => G.iso(...R.ROADS[i].at);
 const SPOT = { dock: [[1.55, 1.35], [1.35, 1.55]], lumber: [[.72, 1.6], [1.6, .72]], quarry: [[.98, 1.3], [1.3, .98]], training: [[1.25, 1.4], [1.4, 1.25]], coop: [[.6, 2.2], [2.2, .6]], garden: [[1, 1.2], [1.2, 1]] };
 const DEN = V.DEN = [22.8, 18.8], BED = [[.52, .52], [1.48, .52], [.52, 1.48], [1.48, 1.48]], SOIL = .074;      // ที่ซ่อนโจร  กลางแปลงทั้งสี่  ความสูงผิวดิน
 function fishDir(b) { const D = [[2, 0], [0, 2], [-1, 0], [0, -1]]; let best = 1, v = -1; D.forEach(([dx, dy], i) => { let q = 0; for (let k = 0; k < 2; k++) q += m.water(b.x + (dx || 0) + (dy && k), b.y + (dy || 0) + (dx && k)) || (dx === 0 && m.water(b.x + k, b.y + dy)) || (dy === 0 && m.water(b.x + dx, b.y + k)) ? 1 : 0; if (q > v) { v = q; best = i; } }); return best; }
 const DOCKSPOT = [[1.6, 1.1], [1.1, 1.6], [.35, 1.3], [1.3, .35]];
 function target(p) {
   const tr = p.busy;
-  if (tr && tr.t === 'trip') return null;
+  if (tr && tr.t === 'trip') return (V.post && V.post[p.id]) || null;
   if (tr && tr.t === 'train') { const b = s.b.find(q => q.type === 'training'); if (b) { const q = SPOT.training[b.f]; return { x: b.x + q[0], y: b.y + q[1], anim: 'work', dir: b.f ? 0 : 1, b }; } }
   if (tr && tr.t === 'rest') { const b = s.b.find(q => q.type === 'house' && q.st === 'ok'); if (b) return { x: b.x + .7 + (p.id % 3) * .5, y: b.y + 2.25, anim: 'idle', dir: 1, rest: true }; }
   if (p.work) {
@@ -89,7 +104,9 @@ function wander(a) {
   }
 }
 V.update = dt => {
-  V.t += dt; V.day = (V.day + dt / 420) % 1;
+  V.t += dt;
+  if (V.sky == null) V.day = (V.day + dt / 420) % 1; else { const left = (V.sky - V.day + 1) % 1; if (left < dt * .32 || left > .99) { V.day = V.sky; if (V.freeSky) V.sky = V.freeSky = null; } else V.day = (V.day + dt * .32) % 1; }
+  if (V.eyes) V.eyes = V.eyes.map(q => Math.min(1, q + dt * .28));
   for (const p of s.p) {
     const a = V.actors.get(p.id) || spawn(p); a.t += dt;
     const g = target(p); a.hide = g === null; if (a.hide) continue;
@@ -105,7 +122,7 @@ V.update = dt => {
   }
   for (const id of [...V.actors.keys()]) if (typeof id === 'number' && !s.p.some(p => p.id === id)) V.actors.delete(id);
   // คู่หูเดินเล่นในหมู่บ้าน
-  for (const k of s.pets) { let a = V.actors.get(k); if (!a) { const b = s.b.find(q => q.type === 'pavilion') || s.b[0]; a = spawn({ id: k }, b.x + 1, b.y + 2.4); a.pet = k; } a.hide = !!(s.trip && s.trip.pet === k); if (a.hide) continue; a.t += dt; if (!moveActor(a, dt, 1.5)) { a.anim = 'idle'; if (a.dir > 1) a.dir = a.dir === 2 ? 1 : 0; a.wait -= dt; if (a.wait < 0) { petGo(k, a); a.wait = 2 + Math.random() * 4; } } }
+  for (const k of s.pets) { let a = V.actors.get(k); if (!a) { const b = s.b.find(q => q.type === 'pavilion') || s.b[0]; a = spawn({ id: k }, b.x + 1, b.y + 2.4); a.pet = k; } const P = V.post && V.post[k]; a.hide = !P && R.petOut(s, k); if (a.hide) continue; a.t += dt; if (P && a.goal !== 'post') { a.goal = 'post'; const q = nearest(a.x, a.y); a.path = route(q[0], q[1], P.x, P.y) || []; a.path.push([P.x, P.y]); } if (!P && a.goal === 'post') a.goal = ''; if (!moveActor(a, dt, 1.5)) { a.anim = 'idle'; if (a.dir > 1) a.dir = a.dir === 2 ? 1 : 0; if (P) { a.dir = P.dir > 1 ? 0 : 1; continue; } a.wait -= dt; if (a.wait < 0) { petGo(k, a); a.wait = 2 + Math.random() * 4; } } }
   ducks(dt); thief(dt);
   // ลิงที่ค่าย
   const need = s.raid ? s.raid.length + 1 : 0;
@@ -212,6 +229,7 @@ V.draw = () => {
   { const q = V.t * .02 % 1, bx = 15.5 + q * 3, [px, py] = G.iso(bx, 20.6 + q * .9 - .5 + Math.sin(V.t) * .01, -.1); L.push([bx + 20, () => G.spr(c, 'world', 'boat', px, py + Math.round(Math.sin(V.t * 1.6)))]); }
   if (s.raid) { const [px, py] = G.iso(3.1, 18.9); shadow('camp', px, py); L.push([21.4, () => G.spr(c, 'world', 'camp', px, py)]); }
   if (s.thief) { const [px, py] = G.iso(DEN[0], DEN[1]); G.spr(c, 'bandit', 'den_s', px, py); L.push([DEN[0] + DEN[1], () => G.spr(c, 'bandit', 'den', px, py)]); }
+  for (const [x, y] of V.torch) { const [px, py] = G.iso(x, y), on = V.sky != null || V.night() > .25; G.spr(c, 'night', 'torch_s', px, py); L.push([x + y, () => G.spr(c, 'night', on ? 'torch.' + Math.floor(V.t * 9 + x) % 4 : 'torch', px, py)]); }
   for (const b of s.b) {
     if (V.place && V.place.id === b.id) continue;
     const [x, y] = bc(b), h = G.zAt(b.x + .5, b.y + .5), [px, py] = G.iso(x, y, h), n = R.BUILD[b.type].size;
@@ -270,9 +288,16 @@ function sky(c, ox, oy, Q) {
   const n = V.night(); if (n <= .02) return;
   for (const f of V.floats) if (f.k === 'krathong' && f.px != null) G.glow(c, f.px, f.py - 14, 26, '255,176,72', n * (.85 + .15 * Math.sin(V.t * 5 + f.x)));
   for (const b of s.b) { if (b.st === 'build' || !LAMP[b.type]) continue; const [x, y] = bc(b), [px, py] = G.iso(x, y, G.zAt(b.x + .5, b.y + .5)); for (const [dx, dy] of LAMP[b.type]) G.glow(c, px + (b.f ? -dx : dx), py + dy, b.type === 'pavilion' ? 34 : 30, b.type === 'pavilion' ? '90,230,190' : '255,176,72', n * (.8 + .12 * Math.sin(V.t * 3 + x))); }
+  for (const [x, y] of V.torch) { const [px, py] = G.iso(x, y), f = .86 + .14 * Math.sin(V.t * 8 + x * 3); G.glow(c, px, py - 34, 26, '255,190,90', n * f); G.glow(c, px, py - 14, 74, '255,140,50', n * f * .62); }
+  if (V.eyes) eyes(c, n);
   if (s.raid) { const [px, py] = G.iso(3.5, 19.2); G.glow(c, px, py - 6, 44, '255,140,50', n * (.9 + .15 * Math.sin(V.t * 9))); }
   if (s.thief) { const [px, py] = G.iso(DEN[0], DEN[1]); G.glow(c, px, py - 12, 34, '255,196,90', n * (.7 + .15 * Math.sin(V.t * 5))); }
   for (const [x, y, k] of FLY) { const [px, py] = G.iso(x + Math.sin(V.t * .35 + k) * .9, y + Math.cos(V.t * .28 + k * 2) * .9), f = Math.max(0, Math.sin(V.t * 1.7 + k * 1.3)); if (f < .1) continue; c.fillStyle = `rgba(222,255,150,${f * n})`; c.fillRect(px | 0, (py - 16) | 0, 2, 2); G.glow(c, px, py - 15, 7, '190,255,110', f * n * .8); }
+}
+
+/** ดวงตาคืบเข้ามาจากนอกหุบเขา กะพริบเป็นจังหวะ */
+function eyes(c, n) {
+  LAIR.forEach(([a, b], i) => { for (let k = 0; k < 6; k++) { const q = V.eyes[i] * (1 - k * .07), x = G.lerp(a[0], b[0], q) + PACK[k][0] * .9, y = G.lerp(a[1], b[1], q) + PACK[k][1] * .9, [px, py] = G.iso(x, y); if (Math.sin(V.t * 1.3 + k * 2.1 + i) < -.82) continue; const col = ['#ffe27a', '#ff9a5a', '#c8ff9a'][k % 3]; c.globalAlpha = n * Math.min(1, V.eyes[i] * 3); c.fillStyle = col; c.fillRect(Math.round(px) - 5, Math.round(py) - 12, 3, 3); c.fillRect(Math.round(px) + 3, Math.round(py) - 12, 3, 3); c.globalAlpha = 1; } });
 }
 
 /* ---- โหมดจัดผัง */
@@ -293,6 +318,7 @@ function drawPlaceTiles(c) {
     if (t === '.' || t === 'h' || (P.type === 'dock' && 'swb'.includes(t))) { G.diamond(c, x, y, h); c.strokeStyle = 'rgba(255,255,240,.22)'; c.lineWidth = 1; c.stroke(); }
   }
   if (P.type === 'kitchen') for (const b of s.b) if (R.BUILD[b.type].make && R.gap(b, P) <= R.KITCHEN_R) { G.diamond(c, b.x, b.y, 0, 2); c.fillStyle = 'rgba(255,214,90,.4)'; c.fill(); }
+  if (R.WARD[P.type] && R.nightOpen(s)) R.ROADS.forEach(r => { const w = R.WARD[P.type].r; for (let y = Math.max(1, r.at[1] - w); y <= r.at[1] + w; y++) for (let x = Math.max(2, r.at[0] - w); x <= r.at[0] + w; x++) if (m.tile(x, y) === '.') { G.diamond(c, x, y, 0); c.fillStyle = `rgba(255,160,60,${.36 + .1 * Math.sin(V.t * 4)})`; c.fill(); } });
   if (P.type === 'tower') for (const b of s.b) if (b.beds && R.gap(b, P) <= R.THIEF.near) { G.diamond(c, b.x, b.y, 0, 2); c.fillStyle = 'rgba(255,214,90,.4)'; c.fill(); }
   const h = m.tile(P.x, P.y) === 'h' ? 1 : 0; G.diamond(c, P.x, P.y, h, n); c.fillStyle = P.ok ? 'rgba(140,255,150,.5)' : 'rgba(255,90,80,.5)'; c.fill(); c.strokeStyle = P.ok ? '#eaffd8' : '#ffd0c0'; c.stroke();
 }
@@ -306,6 +332,7 @@ V.hit = (px, py) => {
   for (const b of s.b) { const n = R.BUILD[b.type].size, [x, y] = bc(b), [a, q] = G.iso(x, y, G.zAt(b.x + .5, b.y + .5)), H = { center: 100, house: 60, tower: 96, pavilion: 66, dock: 40, training: 30, quarry: 44, lumber: 44, kitchen: 56, coop: 50, garden: 26, totem: 48, banner: 50, lantern: 36 }[b.type] || 20; test({ b }, x + y, a, q, n * 26, H, n * 12); }
   for (const d of s.drift) { const [x, y] = G.iso(d.x, d.y); test({ drift: d }, 99, x, y, 20, 20, 12); }
   for (const f of V.floats) if (!f.go && f.px != null) test({ float: f }, 100, f.px, f.py - 6, 24, 24, 16);
+  for (const [x, y, i] of V.torch) { const [a, q] = G.iso(x, y); test({ torch: i + 1 }, x + y - .4, a, q, 16, 50, 6); }
   if (s.raid) { const [x, y] = G.iso(3.1, 19.3); test({ raid: 1 }, 98, x, y, 72, 50, 44); }
   if (s.thief) { const [x, y] = G.iso(DEN[0], DEN[1]); test({ den: 1 }, 98, x, y, 46, 46, 18); }
   { const a = V.actors.get('th'); if (a && !a.run && a.px != null) test({ thief: a }, 120, a.px, a.py, 26, 46, 14); }

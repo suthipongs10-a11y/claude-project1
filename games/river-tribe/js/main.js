@@ -16,13 +16,31 @@ addEventListener('storage', e => { if (e.key === store.LOCK && running && !store
 addEventListener('pageshow', () => { if (running && !store.own()) G.friends.away(); });
 /** หยุดหน้านี้: ไม่เดินเวลา ไม่เขียนเซฟ (หมู่บ้านถูกเปิดเล่นที่อื่นแล้ว) */
 G.freeze = () => { G.hold = true; running = false; G.audio.stop(); };
+/* ---- คืนเฝ้ายาม: จุดคบไฟ เฝ้าทางละศึก ทางใดแตกทีมที่ยันได้วิ่งกลับมาขวางหน้าศูนย์เผ่า แล้วจึงเช้า */
+let skip = null; const hush = ms => new Promise(r => { if (G.fast) return r(); const id = setTimeout(done, ms); function done() { clearTimeout(id); skip = null; r(); } skip = () => { V.day = V.sky; done(); }; });
+G.night = async (st, T) => {
+  const res = { held: [], saved: false, ko: [], rounds: 0 }, hps = [], left = []; let bad = null;
+  const dark = () => { $('#toasts').innerHTML = ''; document.body.dataset.mode = 'night'; G.audio.mood('night'); }, look = i => { const [x, y] = V.roadAt(i); G.pan(x, y + (G.view.w < 560 ? 60 : 30)); };
+  dark(); V.dusk(T); G.audio.play('hammer'); look(0); await hush(2100); look(1); await hush(1700);
+  const fight = async (rd, L, o) => { const q = await B.start({ stage: st, scene: rd.scene, title: rd.name, state: S, team: R.team(S, L), foes: rd.foes, mul: rd.mul, hit: rd.hit, mod: rd.mod, ...o }); B.stop(); dark(); res.rounds += q.rounds; res.ko.push(...q.ko.filter(k => !res.ko.includes(k))); return q; };
+  for (const i of [0, 1]) {
+    const rd = st.roads[i]; look(i); await U.watch(st, T, res.held, i); const o = await fight(rd, T[i].ids, { pet: T[i].pet, dish: T[i].dish, has: rd.has });
+    res.held[i] = o.over === 'win'; hps[i] = o; left[i] = o.units.filter(u => u.side && u.hp > 0).map(u => ({ key: u.key, hp: u.hp / u.max, trait: u.trait })); if (!res.held[i]) bad = bad || o;
+  }
+  if (res.held[0] !== res.held[1]) {
+    const w = res.held[0] ? 0 : 1, L = left[1 - w], rd = st.roads[1 - w], hp = {}; for (const id of T[w].ids) hp[id] = hps[w].hp[id] ? Math.min(1, hps[w].hp[id] + R.NIGHT.rest) : 0; const up = T[w].ids.filter(id => hp[id]);
+    if (up.length) { const c = S.b[0]; V.rally([...up, T[w].pet], w); G.pan(...G.iso(c.x + 1.5, c.y + 2.5)); if (await U.stand(st, T, res.held, L, hp) === 'go') { const o = await fight({ ...rd, name: 'หน้าศูนย์เผ่า', scene: 6, foes: L.map(q => q.key) }, up, { hp, left: L, pet: T[w].pet, dish: T[w].dish, used: hps[w].used }); res.saved = o.over === 'win'; if (!res.saved) bad = o; } }
+  }
+  const r = R.dawn(S, st, res); G.save(); V.dawn(); G.audio.mood('home'); if (r.win) G.audio.play('win'); await hush(1100);
+  const again = await U.dawn(st, T, res, r, bad); document.body.dataset.mode = 'village'; U.refresh(true); told(); if (again === 'again') U.night();
+};
 const catchUp = () => { const n = R.advance(S, m, Date.now()); events(n, true); R.sync(S, m); V.grid(); U.refresh(true); return n; };
 /** เปลี่ยนไปเล่นเซฟอื่นทั้งก้อน (จากเซิร์ฟเวอร์หรือหมู่บ้านก่อนหน้า) */
-G.adopt = s => { S = s; R.load(S); G.lastTeam = null; if (!H) V.init(S, m); U.init(S, m); if (!H) home(); if (running) { catchUp(); if (!H) setTimeout(told, 1200); } return G.save(); };
+G.adopt = s => { S = s; R.load(S); G.lastTeam = G.lastNight = null; if (!H) V.init(S, m); U.init(S, m); if (!H) home(); if (running) { catchUp(); if (!H) setTimeout(told, 1200); } return G.save(); };
 G.state = () => S; G.map = () => m; G.running = () => running;
 /** สลับฉากไปหมู่บ้านเพื่อน หรือกลับบ้านเมื่อ h = null  เกมของเราเดินเวลาต่อตลอด */
 G.setHost = h => { H = h; V.init(h || S, m); home(); document.body.dataset.mode = h ? 'visit' : 'village'; if (!h) { G.play(); if (running) told(); } };
-G.reset = () => { const n = S.net; S = R.newGame(Date.now(), m); if (n) S.net = n; G.lastTeam = null; V.init(S, m); U.init(S, m); home(); G.save(); G.friends.home(); };
+G.reset = () => { const n = S.net; S = R.newGame(Date.now(), m); if (n) S.net = n; G.lastTeam = G.lastNight = null; V.init(S, m); U.init(S, m); home(); G.save(); G.friends.home(); };
 const home = () => { const [x, y] = G.view.w < 560 ? G.iso(...(H ? [10.6, 13.4] : [9, 14])) : G.iso(11.5, 12.8); G.cam.x = x; G.cam.y = y; pan = null; G.clampCam(); };
 
 /* ---- กล้อง */
@@ -48,6 +66,7 @@ function tap(sx, sy, touch) {
   } else if (h.drift) { const r = R.pickDrift(S, h.drift.id); if (r.ok) { G.audio.play('collect'); U.fly(r.k, r.n, sx, sy); G.save(); U.refresh(true); } }
   else if (h.float) G.friends.pick(h.float, sx, sy);
   else if (h.guest) { h.guest.hop = 1; U.toast(h.guest.name + 'แวะมาช่วยงาน'); }
+  else if (h.torch) U.night(h.torch - 1);
   else if (h.raid) U.team(R.raidStage(S));
   else if (h.den) { if (!h.off) return U.team(R.denStage(S)); U.close(); G.pan(...G.iso(...V.DEN)); }
   else if (h.thief) { if (!h.off) return G.shoo(sx, sy); G.pan(h.thief.px, h.thief.py); U.close(); U.toast('แตะตัวโจรเพื่อไล่'); }
@@ -76,7 +95,7 @@ cv.addEventListener('pointermove', e => {
   if (drag.ghost && V.place && (e.pointerType !== 'mouse' || drag.held)) { if (V.placeAt(...G.screenToWorld(e.clientX, e.clientY))) { U.placeBar(); } return; }
   if (drag.cx != null) { const k = G.view.dpr / G.cam.z; G.cam.x = drag.cx - dx * k; G.cam.y = drag.cy - dy * k; G.clampCam(); }
 });
-const up = e => { clearTimeout(hold); pt.delete(e.pointerId); if (pt.size < 2) pinch = null; const d = drag; if (!pt.size) drag = null; if (!d || d.mv || d.held || e.type === 'pointercancel') return; if (B.on) return B.tap(e.clientX, e.clientY); if (live()) tap(e.clientX, e.clientY, e.pointerType !== 'mouse'); };
+const up = e => { clearTimeout(hold); pt.delete(e.pointerId); if (pt.size < 2) pinch = null; const d = drag; if (!pt.size) drag = null; if (!d || d.mv || d.held || e.type === 'pointercancel') return; if (skip) return skip(); if (B.on) return B.tap(e.clientX, e.clientY); if (live()) tap(e.clientX, e.clientY, e.pointerType !== 'mouse'); };
 cv.addEventListener('touchend', e => e.preventDefault(), { passive: false });      // ไม่ให้เบราว์เซอร์ส่งคลิกตามหลัง: แผงที่เพิ่งเปิดใต้นิ้วจะโดนกดเอง
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); if (!B.on && Math.abs(e.deltaY) > 2 && performance.now() - (cv._w || 0) > 110) { cv._w = performance.now(); G.zoomBy(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY); } }, { passive: false });
@@ -105,13 +124,13 @@ G.trip = async (st, ids) => {
     const road = R.routeOf(st); for (let i = 0; i < road.length; i++) {
       B.stop(); document.body.dataset.mode = 'route';
       const n = road[i], a = await U.route(n, i, { ids, hp, gain }); if (a === 'out') { win = false; o = { ...o, over: 'quit' }; break; }
-      if (n.t === 'fight') { o = await fight(n.foes, n.name); Object.assign(hp, o.hp); ko.push(...o.ko.filter(k => !ko.includes(k))); if (o.over !== 'win') { win = false; break; } continue; }
+      if (n.t === 'fight') { o = await fight(n.foes, n.name); Object.assign(hp, o.hp); ko.push(...o.ko.filter(k => !ko.includes(k))); if (o.over !== 'win' || ko.length >= ids.length) { win = false; break; } continue; }      // ชนะทั้งที่ล้มหมดเพราะพิษ เดินต่อไม่ได้
       const q = n.opts.find(z => z.id === a); if (q.cost) R.pay(S, q.cost); if (q.gain) for (const k in q.gain) gain[k] = (gain[k] || 0) + q.gain[k];
       for (const id of ids) if (hp[id] !== 0) hp[id] = Math.max(.05, Math.min(1, (hp[id] ?? 1) - (q.hurt || 0) + (q.heal || 0))); G.audio.play(q.heal ? 'heal' : q.hurt ? 'hit' : 'collect');
     }
     B.showScene = null;
   }
-  const r = R.finish(S, st, ids, { win, ko, rounds, beat, bags }, gain); o.ko = ko; G.save();
+  const r = R.finish(S, st, ids, { win, ko, rounds, beat, bags }, gain); V.grid(); o.ko = ko; G.save();
   const again = await U.result(o, r, st, o.over !== 'quit' && st.id !== 'thief'); B.stop(); V.returnTeam(ids); U.refresh(true); told(); if (win && !st.route) G.pan(...G.iso(12, 14));
   if (again) U.team(st);
 };
@@ -120,7 +139,7 @@ G.trip = async (st, ids) => {
 const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(), { src: 'assets/ui/' + k + '.png' }));
 /** บอกว่าของหายครั้งเดียวต่อหนึ่งเหตุการณ์ ไม่ว่าจะเห็นตอนนั้นหรือกลับมาทีหลัง */
 /** ของใหม่ที่เป้าหมายจะไม่พาไปเจอ เพราะหมู่บ้านนี้ผ่านช่วงนั้นมาก่อนแล้ว  บอกครั้งเดียว */
-const fresh = () => { if (document.body.dataset.mode !== 'village' || !$('#modal').hidden) return setTimeout(fresh, 4000); if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (S.quest > 21) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
+const fresh = () => { if (document.body.dataset.mode !== 'village' || !$('#modal').hidden || U.isOpen()) return setTimeout(fresh, 4000); if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (R.nightOpen(S) && S.quest > 20) U.tipOnce('new-night', 'ของใหม่: คืนเฝ้ายาม แตะคบไฟที่ปากทาง หรือกดสำรวจ แล้วแบ่งหกคนเฝ้าสองทาง'); else if (S.quest > 22) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
 let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจร แล้วล้มตัวที่แบกถุงก่อนมันหนี'); };
 const bagText = L => { const o = {}; for (const q of L) o[q.k] = (o[q.k] || 0) + q.n; return Object.entries(o).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); }; G.bagText = bagText;
 const TOP = { garden: 40, house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 };
@@ -150,6 +169,7 @@ function labels(c) {                                                      // H =
     else if (!H && D.make && b.st === 'ok' && !w) empty(x, y, 'ขาดคน', mark);
   }
   if (S.raid) { const [px, py] = G.iso(3.1, 18.9); call({ raid: 1 }, 'rush', 'ลิงบุก แตะไล่', X(px), Y(py - 64)); }
+  if (!H && !S.night && R.nightOpen(S) && V.torch.length && !V.place && !U.isOpen()) { const [x, y] = V.torch.find(q => !q[2]) || V.torch[0], [px, py] = G.iso(x, y); call({ torch: 1 }, 'torch', 'คืนเฝ้ายาม', X(px), Y(py - 56)); }
   /** ป้ายของสิ่งที่อยู่นอกจอเกาะขอบจอ แตะแล้วกล้องพาไป */
   const edge = (px, py, half) => { const x0 = X(px), y0 = Y(py), W = G.view.dw, x = Math.max(half * d, Math.min(W - half * d, x0)), y = Math.max((U.qb || 150) * d + 40 * d, Math.min(G.view.dh - 130 * d, y0)); return { x, y, off: Math.abs(x - x0) + Math.abs(y - y0) > 60 * d }; };
   if (S.thief && (!H || G.friends.canHelp())) { const [px, py] = G.iso(...V.DEN); if (H) call({ den: 1 }, 'sack', 'โจรขโมยผัก แตะช่วยไล่', X(px), Y(py - 66)); else { const e = edge(px, py - 66, 76); call({ den: 1, off: e.off }, 'sack', 'ตามโจร ' + U.sec(S.thief.left), e.x, e.y); } }
