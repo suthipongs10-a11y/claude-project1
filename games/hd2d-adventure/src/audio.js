@@ -3,7 +3,7 @@ import { clamp, lerp } from './util.js';
 export class Sound {
   constructor() { this.on = true; this.birds = 1; this.root = 0; }
   /** each land sings in its own key, and not every land has birds */
-  land(T) { this.birds = T.birds; this.root = T.root; }
+  place(T) { this.birds = T.birds; this.root = T.root; }
   start() {
     if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(), m = this.m = c.createGain(); m.gain.value = this.on ? 0.55 : 0; m.connect(c.destination);
     const len = c.sampleRate * 2, b = this.noise = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;

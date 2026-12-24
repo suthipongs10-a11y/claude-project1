@@ -1,7 +1,7 @@
 // Fighting: the strikes and skills of one fighter, and the arena that settles who hits whom.
 // The swordsman's kit is here; mage, archer, priest and assassin bring theirs in classes.js.
 // The hero, the party members and the auto mode all press the same buttons on a Fighter.
-import { heightAt, waterAt } from './map.js';
+import { heightAt, waterAt, realm } from './map.js';
 import { groundAt, near } from './player.js';
 import { AURA, T, plain, rock, crumb, cross } from './vfx.js';
 import { CLASSES } from './classes.js';
@@ -151,7 +151,7 @@ export class Arena {
   /** hearts back, with something to see */
   mend(f, n = 1) { const P = f.P; if (P.hearts < 5) { if (!P.hearts) { P.safe = 2.5; f.act = null; f.hurtT = 0; } P.hearts = Math.min(5, P.hearts + n); if (!f.bot) P.emit('heal'); } for (let i = 0; i < 3; i++) cross(this.vfx, P.x + (R() - 0.5) * 0.9, P.y + 0.5 + R() * 0.5, P.z + (R() - 0.5) * 0.4, AURA.heal, { delay: i * 0.12 }); }
   /** a free place to stand next to a point, tried from the wanted side first */
-  perch(x, y, z, r, a) { for (const k of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, 3.14]) { const px = x + Math.sin(a + k) * r, pz = z + Math.cos(a + k) * r, h = groundAt(px, pz, y + 0.7).h; if (Math.abs(h - y) < 1.1 && !(waterAt(px, pz) - h > 0.9) && !near(px, pz).some(c => !c.thin && h < c.top - 0.3 && Math.hypot(c.x - px, c.z - pz) < c.r + 0.3)) return { x: px, y: h, z: pz }; } return null; }
+  perch(x, y, z, r, a) { for (const k of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, 3.14]) { const px = x + Math.sin(a + k) * r, pz = z + Math.cos(a + k) * r, h = groundAt(px, pz, y + 0.7).h; if (Math.abs(h - y) < 1.1 && !(waterAt(px, pz) - h > (realm()?.lava ? 0 : 0.9)) && !near(px, pz).some(c => !c.thin && h < c.top - 0.3 && Math.hypot(c.x - px, c.z - pz) < c.r + 0.3)) return { x: px, y: h, z: pz }; } return null; }
   update(dt) {
     this.time += dt; const V = this.vfx; this.comboT -= dt; if (this.comboT < 0) this.combo = 0; for (const f of this.fighters) { f.dodged = Math.max(0, (f.dodged || 0) - dt); f.hurtT = Math.max(0, (f.hurtT || 0) - dt); V.gain = f.soft; f.update(dt); } V.gain = 1;
     this.waves = this.waves.filter(w => { V.gain = w.f.soft; w.t -= dt; w.x += w.s[0] * w.v * dt; w.z += w.s[1] * w.v * dt; const g = heightAt(w.x, w.z); if (g > w.y + 0.15) { if (g > w.y + 0.9) { V.hit(w.x, w.y, w.z, w.f.aura, 0.6); w.sh.dead = true; return false; } w.y = g + 0.3; } w.sh.x = w.li.x = w.x; w.sh.y = w.li.y = w.y; w.sh.z = w.li.z = w.z; for (let i = 0; i < 2; i++) V.spark(w.x + (R() - 0.5) * w.w * 1.6, w.y + (R() - 0.5) * 0.4, w.z + (R() - 0.5) * w.w * 1.6, w.s[0] * 4, 0.8, w.s[1] * 4, w.f.aura.c, 0.045, 0.35); this.strike(w.f, { x: w.x, y: w.y - 0.7, z: w.z, r: w.w * 0.95, dmg: w.dmg, knock: 5, up: 1.6, once: w.once }); return w.t > 0; }); this.fly(dt); V.gain = 1;

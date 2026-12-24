@@ -28,7 +28,7 @@ export class Lands {
     let L = this.all.get(id); const old = this.now; if (L === old && L) return L;
     if (old) { this.scene.remove(old.g); this.pipe.dynScene.remove(old.d); old.folk.sleep(); }
     if (L) { this.all.delete(id); useLand(id, L.world); [U.uMap.value, U.uFlow.value, U.uHeight.value] = L.tex; resetProps(L.props); treeSpots.length = 0; for (const t of L.trees) treeSpots.push(t); indexColliders(); } else L = await this.build(id, progress);
-    this.all.set(id, L); this.now = L; this.scene.add(L.g); this.pipe.dynScene.add(L.d); const T = THEMES[id]; setTheme(T); this.motes.set(T.motes); this.sound.land(T); this.pipe.bakeShadows(this.scene, SUNS[id] || [[S - 36, -2], [S + 36, -2]]);
+    this.all.set(id, L); this.now = L; this.scene.add(L.g); this.pipe.dynScene.add(L.d); const T = THEMES[id]; setTheme(T); this.motes.set(T.motes); this.sound.place(T); this.pipe.bakeShadows(this.scene, SUNS[id] || [[S - 36, -2], [S + 36, -2]]);
     for (const [k, q] of this.all) if (this.all.size > this.keep && q !== L && !(k === 'home' && this.keep > 2)) { this.all.delete(k); this.drop(q); } return L; }
   async build(id, progress) {
     const g = new THREE.Group(), d = new THREE.Group(), home = id === 'home', at = async v => { progress(v); await tick(); }; await buildMap(v => at(v * 0.5), id); resetProps(); const tex = buildDataTextures(); await at(0.55);
