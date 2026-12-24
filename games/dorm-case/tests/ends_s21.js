@@ -9,7 +9,7 @@ const CALLS=Object.fromEntries(['c_form','c_tow','c_siren','c_rope','c_last'].ma
 const run=async(tag,want,{fill,flags=OK,drop=[],tp=AL,picks={},node,roll,hr=30,cond=60,heat=30,trust=70,why,text,not,who}={})=>{n++;await boot();try{
  await adv();
  await p.evaluate(([flags,drop,tp,hr,cond,heat,trust,roll,calls])=>{const S=__game.S;S.clues=Object.keys(CASE.C).filter(c=>!drop.includes(c));S.flags={...flags};S.er=JSON.parse(JSON.stringify(tp));
-   S.hr=roll?5:hr;S.day=Math.min(6,Math.floor(S.hr/6)+1);S.cond=cond;S.heat=heat;S.trust=trust;S.node=null;S.phase=S.hr>=36?'accuse':'play';S.calls=calls;document.querySelector('[data-tab=file]').click()},[flags,drop,tp,hr,cond,heat,trust,!!roll,CALLS]);
+   S.hr=roll?roll===1?5:roll:hr;S.day=Math.min(6,Math.floor(S.hr/6)+1);S.cond=cond;S.heat=heat;S.trust=trust;S.node=null;S.phase=S.hr>=36?'accuse':'play';S.calls=calls;document.querySelector('[data-tab=file]').click()},[flags,drop,tp,hr,cond,heat,trust,roll||0,CALLS]);
  if(roll){await click('[data-tab=people]');await click('[data-a=talk][data-w=klin]');await click('[data-a=ans][data-k=g]')}
  else if(node)await p.evaluate(x=>{const S=__game.S;S.node=x;S.phase='node';S.after='play';document.querySelector('[data-tab=dorm]').click()},node);
  else{const miss=await p.evaluate(f=>__fill(f),fill);if(miss.length)throw new Error('เลือกไม่ได้ '+miss);if(!await p.evaluate(()=>__submit()))throw new Error('ยื่นไม่ได้')}
@@ -52,7 +52,7 @@ await run('dry','dry',{roll:1,cond:2,why:'คดีจบก่อนที่�
 await run('tow','tow',{roll:1,heat:98,flags:{},why:'คดีจบก่อนที่คุณจะได้ชี้ตัว'});
 await run('tide','tide',{node:'c_last',hr:33,picks:{c_last:0},why:'คดีจบก่อนที่คุณจะได้ชี้ตัว'});
 await run('walk','walk',{node:'n4',hr:24,picks:{n4:2},why:'คดีจบก่อนที่คุณจะได้ชี้ตัว'});
-await run('empty','empty',{roll:1,trust:1,why:'คดีจบก่อนที่คุณจะได้ชี้ตัว'});});
+await run('empty','empty',{roll:11,trust:1,why:'คดีจบก่อนที่คุณจะได้ชี้ตัว'});});
 const all=await p.evaluate(()=>Object.keys(CASE.ENDS)),miss=PIECE?[]:all.filter(k=>!seen.has(k));if(miss.length){bad++;console.log('FAIL ยังไม่ได้เปิด',miss)}
 if(all.length!==12){bad++;console.log('FAIL ตอนจบต้องมี 12 ได้',all.length)}
 console.log('ends:',seen.size+'/'+all.length,'ข้อ',n,'ไม่ผ่าน',bad,'errors:',errs.length?errs:'none');await b.close();process.exit(bad||errs.length?1:0)})();
