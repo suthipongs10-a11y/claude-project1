@@ -8,8 +8,8 @@ const rng=seed=>{let s=seed>>>0;return()=>{let t=(s=(s+0x6D2B79F5)>>>0);t=Math.i
 const TS=()=>+window.__mgT||1,now=()=>performance.now();
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const NAMES={draft:'ถือเทียนหาลม',film:'ส่องกับเทียน',lock:'สะเดาะกุญแจ',tear:'ต่อกระดาษฉีก',cctv:'ไล่ภาพกล้องวงจรปิด',safe:'ถอดรหัสตู้เซฟ',talk:'ซักปากคำจับจังหวะ',feed:'จับข้อความที่ไหลผ่าน',sync:'เทียบเสียง',run:'วิ่งฝ่าฝน',line:'แผงรับสาย',splice:'หารอยต่อ',flow:'อายัดให้ทัน',knock:'เคาะตอบ',breath:'ลมหายใจที่ซ้ำ',hold:'ถือสายไว้',dig:'ล้างโคลน'};
-const INSTR={draft:'ลากเทียนไปตามผนังช้า ๆ เปลวจะเอนเข้าหารอยรั่ว ยิ่งใกล้ยิ่งเอนแรง เจอแล้วค้างไว้จนวงเขียวเต็ม',film:'ลากเปลวเทียนไปหลังแผ่น หาของที่บอกทีละอย่าง เจอแล้วค้างไว้จนวงเขียวเต็ม ที่อื่นอย่าแช่นาน',dig:'ลากนิ้วฉีดน้ำล้างโคลนจนเห็นของข้างใต้ จุดที่มีวงแหวนเปราะ พอเห็นแล้วให้ย้ายมือ',hold:'กดค้างเพื่อพูด ปล่อยเพื่อฟัง ประคองเข็มให้อยู่ในแถบสว่าง',breath:'แตะตอนลมหายใจที่รูปเหมือนต้นแบบมาถึงเส้นกลาง อันไหนไม่เหมือนให้ปล่อยผ่าน',lock:'แตะ “ดันเดือย” ตอนเข็มอยู่ในช่องสีเขียว ให้ครบทุกเดือยก่อนคนเดินมาถึง',
+const NAMES={draft:'ถือเทียนหาลม',film:'ส่องกับเทียน',lock:'สะเดาะกุญแจ',tear:'ต่อกระดาษฉีก',cctv:'ไล่ภาพกล้องวงจรปิด',safe:'ถอดรหัสตู้เซฟ',talk:'ซักปากคำจับจังหวะ',feed:'จับข้อความที่ไหลผ่าน',sync:'เทียบเสียง',run:'วิ่งฝ่าฝน',line:'แผงรับสาย',splice:'หารอยต่อ',flow:'อายัดให้ทัน',knock:'เคาะตอบ',breath:'ลมหายใจที่ซ้ำ',hold:'ถือสายไว้',dig:'ล้างโคลน',shade:'จับเงา'};
+const INSTR={shade:'ลากดวงไฟจนเงาบนผนังทับเส้นประพอดี แล้วค้างไว้จนวงเขียวเต็ม ไฟยิ่งใกล้ของ เงายิ่งใหญ่',draft:'ลากเทียนไปตามผนังช้า ๆ เปลวจะเอนเข้าหารอยรั่ว ยิ่งใกล้ยิ่งเอนแรง เจอแล้วค้างไว้จนวงเขียวเต็ม',film:'ลากเปลวเทียนไปหลังแผ่น หาของที่บอกทีละอย่าง เจอแล้วค้างไว้จนวงเขียวเต็ม ที่อื่นอย่าแช่นาน',dig:'ลากนิ้วฉีดน้ำล้างโคลนจนเห็นของข้างใต้ จุดที่มีวงแหวนเปราะ พอเห็นแล้วให้ย้ายมือ',hold:'กดค้างเพื่อพูด ปล่อยเพื่อฟัง ประคองเข็มให้อยู่ในแถบสว่าง',breath:'แตะตอนลมหายใจที่รูปเหมือนต้นแบบมาถึงเส้นกลาง อันไหนไม่เหมือนให้ปล่อยผ่าน',lock:'แตะ “ดันเดือย” ตอนเข็มอยู่ในช่องสีเขียว ให้ครบทุกเดือยก่อนคนเดินมาถึง',
  tear:'แตะชิ้นกระดาษสองชิ้นเพื่อสลับที่ จนตัวหนังสือต่อกันอ่านได้ทั้งแผ่น',
  cctv:'เลื่อนดูทีละภาพ แตะบอกภาพที่มีคน และภาพที่เวลากระโดดข้ามจากภาพก่อนหน้า',
  safe:'อ่านหลักฐานที่น่าเกี่ยว แล้วกดรหัสให้ถูกก่อนจำนวนครั้งจะหมด',
@@ -17,8 +17,8 @@ const INSTR={draft:'ลากเทียนไปตามผนังช้า
  line:'ถามให้ได้ข้อมูลครบทุกช่องก่อนเงินเดินถึงปลายทาง คำถามที่ไม่ช่วยอายัดจะเสียเวลา',splice:'แตะบนแถบเสียงเพื่อวางเส้น แล้วตัดตรงจุดที่เสียงพื้นหลังเปลี่ยนทันที',flow:'แตะบัญชีที่อยู่ปลายเส้นประ เพื่อวางตัวอายัดดักหน้าเงิน',
  knock:'จำจังหวะสั้นยาวที่เคาะมา แล้วเคาะตอบให้เหมือน หยุดมือเมื่อมีเงาคนเดินผ่าน',
  talk:'ดูท่าทางแล้วเลือกกดดัน ผ่อน หรือรอ กดดันผิดจังหวะ เขาจะปิดปาก'};
-const WIN={draft:'ลมวิ่งผ่านได้แล้ว เปลวเทียนตั้งตรง',film:'เห็นครบทุกอย่างก่อนเทียนหมด',dig:'โคลนหลุดเป็นแผ่น ของข้างใต้ยังครบ',hold:'ยังไม่มีใครวางสาย',breath:'รูปเดียวกันทุกครั้ง ไม่มีใครหายใจแบบนี้ได้',knock:'จังหวะตรงกันทุกครั้ง ข้างล่างเคาะกลับมา',line:'ข้อมูลครบก่อนเงินออกจากมือ คำขออายัดถูกส่งไปแล้ว',splice:'แถบเสียงแยกออกจากกันเป็นท่อน',flow:'เงินส่วนใหญ่หยุดอยู่กลางทาง',feed:'เก็บได้ครบก่อนแชตดันหายไป',sync:'สองเสียงซ้อนกันพอดีทุกจังหวะ',run:'ไปถึงทันพอดี',lock:'เดือยตัวสุดท้ายเข้าที่ กลอนคลายออกโดยไม่มีเสียง',tear:'เศษกระดาษต่อกันเป็นแผ่นเดียว อ่านออกทุกบรรทัด',cctv:'คุณหยุดภาพไว้ตรงจุดที่ต้องการ แล้วจดเวลาไว้ทั้งสองจุด',safe:'ไฟเขียวขึ้น เสียงกลอนข้างในดังกริ๊ก',talk:'คุณรอจังหวะได้พอดี เขาเริ่มเล่าเอง'};
-const FAIL={draft:'เปลวเทียนเล็กลงจนเหลือแต่ไส้แดง ๆ',film:'ดูไม่ทัน เหลือแต่ความมืดกับกลิ่นไหม้',dig:'น้ำในถังหมดก่อนจะเห็นอะไรชัด',hold:'สายตัดไป เหลือแต่เสียงตู๊ด',breath:'เทปวนจบก่อนที่คุณจะแน่ใจ',knock:'ท่อเงียบไป ไม่มีใครเคาะตอบ',line:'เงินถูกส่งต่อไปแล้วก่อนข้อมูลครบ',splice:'ตัดผิดจุดจนต้องเริ่มฟังใหม่',flow:'เงินออกไปแล้วมากกว่าที่หยุดได้',feed:'แชตไหลเร็วเกินไป ข้อความหลุดไปหลายบรรทัด',sync:'เสียงหายไปก่อนเทียบเสร็จ',run:'หอบจนต้องหยุด เสียเวลาไปพอสมควร',lock:'เสียงฝีเท้ามาถึงหัวมุม คุณต้องดึงเหล็กออกแล้วเดินออกมาเฉยๆ',tear:'ลมจากพัดลมพัดเศษกระดาษกระจาย คุณเก็บคืนได้ แต่หมดเวลาช่วงนี้',cctv:'คุณกดผิดจนจอค้าง เครื่องบันทึกรีสตาร์ตตัวเอง ต้องกลับมาดูใหม่',safe:'เครื่องร้องปี๊ดยาวแล้วล็อกตัวเองชั่วคราว',talk:'เขากอดอก “ไม่พูดอะไรแล้ว” แล้วลุกออกไป'};
+const WIN={shade:'เงาทุกเงาทับเส้นประพอดี',draft:'ลมวิ่งผ่านได้แล้ว เปลวเทียนตั้งตรง',film:'เห็นครบทุกอย่างก่อนเทียนหมด',dig:'โคลนหลุดเป็นแผ่น ของข้างใต้ยังครบ',hold:'ยังไม่มีใครวางสาย',breath:'รูปเดียวกันทุกครั้ง ไม่มีใครหายใจแบบนี้ได้',knock:'จังหวะตรงกันทุกครั้ง ข้างล่างเคาะกลับมา',line:'ข้อมูลครบก่อนเงินออกจากมือ คำขออายัดถูกส่งไปแล้ว',splice:'แถบเสียงแยกออกจากกันเป็นท่อน',flow:'เงินส่วนใหญ่หยุดอยู่กลางทาง',feed:'เก็บได้ครบก่อนแชตดันหายไป',sync:'สองเสียงซ้อนกันพอดีทุกจังหวะ',run:'ไปถึงทันพอดี',lock:'เดือยตัวสุดท้ายเข้าที่ กลอนคลายออกโดยไม่มีเสียง',tear:'เศษกระดาษต่อกันเป็นแผ่นเดียว อ่านออกทุกบรรทัด',cctv:'คุณหยุดภาพไว้ตรงจุดที่ต้องการ แล้วจดเวลาไว้ทั้งสองจุด',safe:'ไฟเขียวขึ้น เสียงกลอนข้างในดังกริ๊ก',talk:'คุณรอจังหวะได้พอดี เขาเริ่มเล่าเอง'};
+const FAIL={shade:'เงาไม่ยอมนิ่ง',draft:'เปลวเทียนเล็กลงจนเหลือแต่ไส้แดง ๆ',film:'ดูไม่ทัน เหลือแต่ความมืดกับกลิ่นไหม้',dig:'น้ำในถังหมดก่อนจะเห็นอะไรชัด',hold:'สายตัดไป เหลือแต่เสียงตู๊ด',breath:'เทปวนจบก่อนที่คุณจะแน่ใจ',knock:'ท่อเงียบไป ไม่มีใครเคาะตอบ',line:'เงินถูกส่งต่อไปแล้วก่อนข้อมูลครบ',splice:'ตัดผิดจุดจนต้องเริ่มฟังใหม่',flow:'เงินออกไปแล้วมากกว่าที่หยุดได้',feed:'แชตไหลเร็วเกินไป ข้อความหลุดไปหลายบรรทัด',sync:'เสียงหายไปก่อนเทียบเสร็จ',run:'หอบจนต้องหยุด เสียเวลาไปพอสมควร',lock:'เสียงฝีเท้ามาถึงหัวมุม คุณต้องดึงเหล็กออกแล้วเดินออกมาเฉยๆ',tear:'ลมจากพัดลมพัดเศษกระดาษกระจาย คุณเก็บคืนได้ แต่หมดเวลาช่วงนี้',cctv:'คุณกดผิดจนจอค้าง เครื่องบันทึกรีสตาร์ตตัวเอง ต้องกลับมาดูใหม่',safe:'เครื่องร้องปี๊ดยาวแล้วล็อกตัวเองชั่วคราว',talk:'เขากอดอก “ไม่พูดอะไรแล้ว” แล้วลุกออกไป'};
 // ---------- เปลือกร่วม ----------
 function shell(el,sp,body,extra){
   el.innerHTML=`<div class="mg mg-${sp.type}"><div class="mghead"><span>มินิเกม · ${esc((sp.cfg&&sp.cfg.kind)||NAMES[sp.type])}</span><b>${esc(sp.title)}</b></div>
@@ -282,8 +282,8 @@ function sync(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},R=cf.rounds
   c.state=()=>({type:'sync',n,R,ans,left,over:c.over});c.solve=stay=>{while(!c.over)c.act('o'+ans);if(!stay)c.ok()};c.fail=stay=>{left=0;c.end('fail');if(!stay)c.ok()};return c}
 
 // ---------- i) วิ่งฝ่าฝน: สามเลน หลบของขวาง ไปให้ถึงก่อนหมดเวลา ----------
-// cfg = {len ระยะ (วินาทีที่วิ่งไม่ชนเลย), time, mode 'alley'|'road'|'stair' (ในอาคาร ไม่มีฝน), near}
-function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len||17)*1000,total=((cf.time||26)-1.5*L)*1000,road=cf.mode==='road',ind=cf.mode==='stair',W=320,H=360,PY=296,LX=l=>W/2+(l-1)*74;
+// cfg = {len ระยะ (วินาทีที่วิ่งไม่ชนเลย), time, mode 'alley'|'road'|'stair' (ในอาคาร ไม่มีฝน)|'dike' (ถนนดินกลางน้ำ มีโคมปลายทาง), to:'door' ปลายทางของ stair เป็นประตูสว่างแทนเครื่องปั่นไฟ, near}
+function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len||17)*1000,total=((cf.time||26)-1.5*L)*1000,road=cf.mode==='road',ind=cf.mode==='stair',dike=cf.mode==='dike',hut=cf.to==='door',W=320,H=360,PY=296,LX=l=>W/2+(l-1)*74;
   let lane=1,x=LX(1),d=0,left=total,stun=0,shake=0,hits=0,t0=0;const c=base(el,sp,env);
   // แถวของขวาง: เว้นอย่างน้อยหนึ่งเลนเสมอ และเลนว่างขยับได้ทันหนึ่งช่องต่อแถว
   const rows=[];{let free=1,at=1500;while(at<len-900){const f=Math.max(0,Math.min(2,free+(r()*3|0)-1)),two=r()<.42+.12*L,A=[0,1,2].filter(q=>q!==f);shuffle(A,r);rows.push({at,o:(two?A:A.slice(0,1)).map(l=>({l,k:r()*4|0}))});free=f;at+=1080-130*L+r()*380}}
@@ -293,6 +293,10 @@ function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len|
   const VP=70,pr=q=>{const k=Math.max(0,Math.min(1.35,q));return{k,y:VP+(PY-VP)*k*k,s:.18+.82*k*k}},px=(l,s)=>W/2+(l-1)*74*s;
   function obst(o,p){const s=p.s,X=px(o.l,s),Y=p.y,w=50*s,h=34*s;Bx(X-w*.55,Y-2*s,w*1.1,5*s,'rgba(0,0,0,.45)');
     if(road){if(o.k%2){Bx(X-w*.42,Y-h*.4,w*.84,h*.42,'#e06a2a');Bx(X-w*.3,Y-h*1.1,w*.6,h*.75,'#e8803a');Bx(X-w*.34,Y-h*.8,w*.68,h*.2,'#f4efe2')}else{Bx(X-w*.6,Y-h*.28,w*1.2,h*.3,'#2a5c80');Bx(X-w*.5,Y-h*.24,w,h*.12,'#8ac0e0')}return}
+    if(dike){if(o.k===0){for(let i=0;i<4;i++){Bx(X-w*.5+i*w*.27,Y-h*(.9+(i%2)*.2),w*.13,h*(.9+(i%2)*.2),i%2?'#6a5238':'#7c6246')}Bx(X-w*.55,Y-h*.62,w*1.1,h*.13,'#8a6e4e')}
+      else if(o.k===1){Bx(X-w*.36,Y-h*1.7,w*.72,h*1.7,'#4a3626');Bx(X-w*.31,Y-h*1.6,w*.29,h*1.45,'#5e4632');Bx(X+w*.03,Y-h*1.6,w*.28,h*1.45,'#5e4632');Bx(X-w*.06,Y-h*.95,w*.12,h*.12,'#b89a5a')}
+      else if(o.k===2){Bx(X-w*.6,Y-h*.34,w*1.2,h*.34,'#5a4430');Bx(X-w*.6,Y-h*.34,w*1.2,h*.1,'#7a6044');Bx(X+w*.46,Y-h*.32,w*.14,h*.28,'#a88a5e')}
+      else{Bx(X-w*.56,Y-h*.16,w*1.12,h*.22,'#1c3440');Bx(X-w*.42,Y-h*.12,w*.6,h*.06,'#5a8496');Bx(X-w*.1,Y-h*.02,w*.5,h*.05,'#48707e')}return}
     if(ind){if(o.k===0||o.k===3){Bx(X-w*.38,Y-h*.9,w*.76,h*.9,'#3c4a58');Bx(X-w*.44,Y-h*1.0,w*.88,h*.16,'#5a6c7e');Bx(X-w*.36,Y-h*.98,w*.72,h*.1,'#d8d4c8');if(o.k===3){Bx(X-w*.1,Y-h*.82,w*.12,h*.5,'#d8d4c8');Bx(X+w*.16,Y-h*1.5,w*.08,h*.6,'#8a5a34')}}
       else if(o.k===1){Bx(X-w*.55,Y-h*.16,w*1.1,h*.2,'#b8b09a');Bx(X-w*.45,Y-h*.36,w*.5,h*.24,'#d8d0ba');Bx(X+w*.0,Y-h*.3,w*.42,h*.18,'#c8c0a8')}
       else{Bx(X-w*.55,Y-h*.95,w*1.1,h*.14,'#a8703c');for(const e of[-.48,.36]){Bx(X+w*e,Y-h*.82,w*.1,h*.82,'#7a4c26')}Bx(X-w*.42,Y-h*.45,w*.84,h*.08,'#7a4c26');Bx(X-w*.2,Y-h*1.12,w*.36,h*.18,'#d8d4c8')}return}
@@ -309,17 +313,24 @@ function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len|
     if(ind){const F=g.createLinearGradient(0,VP,0,H);F.addColorStop(0,'#3a2418');F.addColorStop(1,'#6a4428');g.fillStyle='#24170f';g.fillRect(-6,0,W+12,H);g.fillStyle=F;g.beginPath();g.moveTo(W/2-30,VP+4);g.lineTo(W/2+30,VP+4);g.lineTo(W/2+185,H);g.lineTo(W/2-185,H);g.fill();
       // ขั้นบันไดและผนังไม้ไหลเข้าหา
       for(let i=0;i<12;i++){const p=pr(((i/12)+(d/2600)%(1/12))*1.25);Bx(W/2-150*p.s,p.y,300*p.s,3*p.s+1,'rgba(20,10,4,.55)');Bx(W/2-150*p.s,p.y-2*p.s,300*p.s,2*p.s,'rgba(255,210,150,.16)')}}
+    if(dike){const F=g.createLinearGradient(0,0,0,H);F.addColorStop(0,'#070b14');F.addColorStop(.2,'#121c28');F.addColorStop(.22,'#0e1c24');F.addColorStop(1,'#0a161c');g.fillStyle=F;g.fillRect(-6,0,W+12,H);
+      g.fillStyle='#0b1218';g.beginPath();g.moveTo(-6,VP+4);for(let i=0;i<=16;i++)g.lineTo(i*21-6,VP-16-Math.sin(i*1.4+1)*7-(i%5===2?9:0));g.lineTo(W+6,VP+4);g.fill();
+      const M=g.createLinearGradient(0,VP,0,H);M.addColorStop(0,'#2a2620');M.addColorStop(1,'#4e4436');g.fillStyle=M;g.beginPath();g.moveTo(W/2-26,VP+4);g.lineTo(W/2+26,VP+4);g.lineTo(W/2+150,H);g.lineTo(W/2-150,H);g.fill();
+      for(let i=0;i<14;i++){const p=pr(((i/14)+(d/2600)%(1/14))*1.25);for(const s of[-1,1]){const lap=3+Math.sin(t0/300+i)*3;Bx(W/2+s*(122+lap)*p.s-(s<0?26*p.s:0),p.y,26*p.s,2.4*p.s+.6,'rgba(150,190,200,.34)');Bx(W/2+s*(158+(i%3)*14)*p.s,p.y-4*p.s,34*p.s,1.6*p.s+.4,'rgba(120,160,175,.22)')}Bx(W/2+((i*37)%120-60)*p.s,p.y,(16+i%4*6)*p.s,2*p.s+.4,'rgba(20,14,8,.4)')}}
     // ปลายทาง: ร้านสว่าง/ลานรถ หรือท้ายรถที่ใกล้เข้ามา
     if(road){const s=.30+.95*q*q,Y=VP+26+70*q*q,w=96*s,h=92*s;glowAt(W/2,Y,70*s+20,'rgba(255,60,50,.4)');Bx(W/2-w/2,Y-h,w,h,'#c9d0d0');Bx(W/2-1,Y-h,2,h,'#7a8488');for(let i=0;i<8;i++)Bx(W/2-w/2+4*s+i*w/8,Y-h+6*s,3*s,h-14*s,'#aab2b4');Bx(W/2-w/2,Y-3*s,w,8*s,'#22262c');Bx(W/2-w*.46,Y-2*s,w*.16,6*s,'#ff3a2c');Bx(W/2+w*.30,Y-2*s,w*.16,6*s,'#ff3a2c');Bx(W/2-w*.3,Y+4*s,w*.2,9*s,'#101216');Bx(W/2+w*.1,Y+4*s,w*.2,9*s,'#101216')}
+    else if(dike){const s=.45+1.25*q*q,Y=VP+4+18*q,a=Math.sin(t0/620),x0=W/2+a*13*s,y0=Y-30*s-Math.cos(t0/310)*2;for(const k of[-26,-9,9,26])Bx(W/2+k*s-1.5*s,Y-10*s,3*s,14*s,'#1a130c');Bx(W/2-32*s,Y-13*s,64*s,5*s,'#3a2a1a');glowAt(x0,y0,(56+4*Math.sin(t0/90))*s,'rgba(255,186,90,.62)');Bx(x0-3*s,y0-5*s,6*s,9*s,'#ffe6a4');Bx(x0-4*s,y0+4*s,8*s,2.6*s,'#5a5a4a');Bx(x0-3.4*s,y0-7*s,6.8*s,2*s,'#5a5a4a');for(let i=0;i<4;i++)Bx(x0-(9-i*2)*s,Y+(5+i*4)*s,(18-i*4)*s,1.6*s,'rgba(255,190,100,.32)')}
+    else if(ind&&hut){const s=.5+1.1*q*q,Y=VP+4+18*q;glowAt(W/2,Y-20,84*s,'rgba(255,214,140,.42)');Bx(W/2-26*s,Y-50*s,52*s,52*s,'#3a2616');Bx(W/2-20*s,Y-45*s,40*s,47*s,'#ffdf9c');Bx(W/2-20*s,Y-45*s,19*s,47*s,'#f2c878');Bx(W/2-1*s,Y-45*s,2*s,47*s,'#6a4628')}
     else if(ind){const s=.5+1.1*q*q,Y=VP+4+18*q;glowAt(W/2,Y-14,80*s,'rgba(140,230,180,.32)');Bx(W/2-26*s,Y-44*s,52*s,46*s,'#5a3a22');Bx(W/2-21*s,Y-39*s,42*s,41*s,'#12201a');Bx(W/2-14*s,Y-17*s,28*s,18*s,'#2e6a4e');Bx(W/2-14*s,Y-17*s,28*s,4*s,'#4a9a74');if((t0/160|0)%2)Bx(W/2+7*s,Y-11*s,3*s,3*s,'#ff7a5a');
       for(let i=0;i<5;i++){const z=((t0/1500)+i/5)%1;g.fillStyle='rgba(190,184,176,'+(.30*(1-z)).toFixed(3)+')';g.beginPath();g.arc(W/2+Math.sin(i*2+t0/500)*14*s,Y-24*s-z*52*s,(5+13*z)*s,0,7);g.fill()}}
     else{const s=.5+1.1*q*q,Y=VP+4+18*q;glowAt(W/2,Y-10,90*s,'rgba(255,170,80,.45)');Bx(W/2-44*s,Y-34*s,88*s,36*s,'#e8e4d0');Bx(W/2-44*s,Y-42*s,88*s,9*s,'#d8803a');for(let i=0;i<3;i++)Bx(W/2-40*s+i*28*s,Y-26*s,24*s,28*s,['#dfe3e2','#4f8a62','#3f6c9c'][i])}
     // แผงสองข้างหรือราวกั้น ไหลเข้าหา
-    for(let i=9;i>=0;i--){const z=((i/9)+(d/3200)%(1/9))*1.25,p=pr(z);if(p.y>H+50)continue;for(const s of[-1,1]){const X=W/2+s*138*p.s;if(road){Bx(X-4*p.s,p.y-26*p.s,8*p.s,26*p.s,'#6a747c');Bx(X-3*p.s,p.y-24*p.s,6*p.s,6*p.s,'#ff9a40')}
+    for(let i=9;i>=0;i--){const z=((i/9)+(d/3200)%(1/9))*1.25,p=pr(z);if(p.y>H+50)continue;for(const s of[-1,1]){const X=W/2+s*138*p.s;if(dike){const u=(i*7+(s>0?3:0))%5,Q=W/2+s*(176+u*12)*p.s;Bx(Q-3*p.s,p.y-64*p.s,5*p.s,66*p.s,'#2a2018');if(u%2){Bx(Q-26*p.s,p.y-66*p.s,52*p.s,5*p.s,'#33281e');Bx(Q-22*p.s,p.y-61*p.s,3*p.s,30*p.s,'#241b14')}else Bx(Q-14*p.s,p.y-40*p.s,28*p.s,4*p.s,'#33281e');Bx(Q-12*p.s,p.y+1*p.s,24*p.s,1.6*p.s,'rgba(130,170,180,.35)')}
+      else if(road){Bx(X-4*p.s,p.y-26*p.s,8*p.s,26*p.s,'#6a747c');Bx(X-3*p.s,p.y-24*p.s,6*p.s,6*p.s,'#ff9a40')}
       else if(ind){const w=70*p.s;Bx(s<0?X-w:X,p.y-120*p.s,w,120*p.s,i%2?'#4a2e1c':'#553522');Bx(X-(s<0?3:0)*p.s,p.y-120*p.s,3*p.s,120*p.s,'#2e1c10');Bx(X-(s<0?0:6)*p.s,p.y-44*p.s,6*p.s,5*p.s,'#a8703c');Bx(X-(s<0?-1:5)*p.s,p.y-40*p.s,3*p.s,40*p.s,'#8a5a30');if(i%3===0){glowAt(X-s*2,p.y-86*p.s,44*p.s,'rgba(255,196,110,.5)');Bx(X-s*4*p.s-4*p.s,p.y-94*p.s,8*p.s,11*p.s,'#ffe0a0')}}
       else{const C=['#3f6c9c','#c86a3a','#4f8a62','#8a4a7a','#c8a23a'][(i+(s>0)*2+(d/3200*9|0)*0)%5],w=64*p.s;Bx(s<0?X-w:X,p.y-70*p.s,w,16*p.s,C);Bx(s<0?X-w:X,p.y-54*p.s,w,5*p.s,'#e8e0cc');Bx(s<0?X-w:X,p.y-30*p.s,w,30*p.s,'#3a2c24');Bx(X-(s<0?4:0)*p.s,p.y-70*p.s,4*p.s,70*p.s,'#7c868c');if(i%2)glowAt(X-s*4,p.y-78*p.s,34*p.s,'rgba(255,190,96,.55)')}}}
     // เส้นเลน เงาสะท้อน
-    for(let i=0;i<9;i++){const p=pr(((i/9)+(d/2400)%(1/9))*1.2);for(const s of[-.5,.5])Bx(W/2+s*74*p.s-1,p.y,2*p.s+1,10*p.s,ind?'rgba(255,214,150,.3)':'rgba(200,210,235,.28)');if(i%3===0&&!ind)Bx(W/2+(i%2?-1:1)*40*p.s,p.y,44*p.s,3*p.s,'rgba(255,190,110,.18)')}
+    for(let i=0;i<9;i++){const p=pr(((i/9)+(d/2400)%(1/9))*1.2);for(const s of[-.5,.5])Bx(W/2+s*74*p.s-1,p.y,2*p.s+1,10*p.s,dike?'rgba(220,200,160,.16)':ind?'rgba(255,214,150,.3)':'rgba(200,210,235,.28)');if(i%3===0&&!ind&&!dike)Bx(W/2+(i%2?-1:1)*40*p.s,p.y,44*p.s,3*p.s,'rgba(255,190,110,.18)')}
     rows.map(R=>({R,z:1-(R.at-d)/2300})).filter(a=>a.z>0&&a.z<1.3).sort((a,b)=>a.z-b.z).forEach(a=>{const p=pr(a.z);if(p.y<=PY+6)a.R.o.forEach(o=>obst(o,p))});
     runner(x,PY,f);rows.map(R=>({R,z:1-(R.at-d)/2300})).filter(a=>a.z>0&&a.z<1.3).forEach(a=>{const p=pr(a.z);if(p.y>PY+6)a.R.o.forEach(o=>obst(o,p))});
     if(ind){for(let i=0;i<16;i++){const X=(i*53+Math.sin(t0/900+i)*20+W)%W,Y=(i*61+t0*.03)%H;Bx(X,Y,1.5,1.5,'rgba(255,236,200,.35)')}}
@@ -490,33 +501,40 @@ function breath(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},CP=cf.cop
 
 // ---------- o) ถือสายไว้: กดค้างเพื่อพูด ปล่อยเพื่อฟัง ประคองเข็มในแถบที่เลื่อน จนคนข้างนอกไปถึง ----------
 // cfg {sec, says:[ประโยคของปลายสาย], far, near} · แบบไม่จับเวลา: แตะ "พูด" หรือ "ฟัง" ทีละจังหวะ
+// lab = ถ้อยคำบนปุ่มและคำเตือน (ดูค่าเริ่มต้นใน T_) · scene:'floor' ฉากล่างเป็นพื้นไม้หักกับแสงที่เดินเข้ามา
 function hold(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},need=(cf.sec||30)*1000,W=320,H=200,says=cf.says&&cf.says.length?cf.says:['...'],HB=.17-.02*L,PAT=5200-500*L;
   const ph=[r()*6.28,r()*6.28,r()*6.28],f1=.00052+r()*.00016,f2=.00121+r()*.0003,bars=[...Array(40)].map(()=>.25+.75*r());
-  let t=0,y=.5,v=0,down=false,prog=0,pat=PAT,msg='แตะค้างที่ปุ่มเพื่อเริ่มพูด',on=false,flick=0;const c=base(el,sp,env);
+  const T_={start:'แตะค้างที่ปุ่มเพื่อเริ่มพูด',press:'กดค้างเพื่อพูด',on:'กำลังพูด ปล่อยเพื่อฟัง',beat:'พูดหนึ่งจังหวะ',rest:'เงียบ ฟังเธอหนึ่งจังหวะ',hi:'พูดมาก',lo:'เงียบ',hot:'พูดเร็วไป เธอเริ่มเงียบ ปล่อยแล้วฟัง',cold:'เงียบนานไป เธอถามว่ายังอยู่ไหม พูดอะไรสักอย่าง',far:cf.far||'คนข้างนอก',bar:'แถบบนคือความอดทนของปลายสาย',...cf.lab||{}},FLOOR=cf.scene==='floor';
+  let t=0,y=.5,v=0,down=false,prog=0,pat=PAT,msg=T_.start,on=false,flick=0;const c=base(el,sp,env);
   const mid=q=>{const k=Math.min(1,q/6000);return .5+k*(.21*Math.sin(q*f1+ph[0])-.21*Math.sin(ph[0])*(1-k)+.09*Math.sin(q*f2+ph[1]))},M=()=>Math.max(HB+.04,Math.min(.96-HB,mid(t))),inB=()=>Math.abs(y-M())<=HB;
-  shell(el,sp,`${calmBtn()}<div class="mgt"></div><canvas class="mgcv" aria-label="เข็มการสนทนา และระยะทางของคนที่กำลังไป"></canvas><p class="mgmsg" aria-live="polite" style="min-height:3em"></p><button class="act primary mgbig" data-m="say" style="touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">กดค้างเพื่อพูด</button><button class="act" data-m="hear">เงียบ ฟังเธอหนึ่งจังหวะ</button>`);
+  shell(el,sp,`${calmBtn()}<div class="mgt"></div><canvas class="mgcv" aria-label="เข็มการสนทนา และระยะทางของคนที่กำลังไป"></canvas><p class="mgmsg" aria-live="polite" style="min-height:3em"></p><button class="act primary mgbig" data-m="say" style="touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">${T_.press}</button><button class="act" data-m="hear">${T_.rest}</button>`);
   const cv=el.querySelector('.mgcv'),g=hidpi(cv,W,H),bt=el.querySelector('[data-m=say]'),X0=58,XW=W-X0-14,Y0=14,YH=128,yy=q=>Y0+(1-q)*YH;
+  // ฉากพื้นไม้หัก: น้ำมืดใต้กระดาน แสงดวงเล็กเดินเข้ามาตามถนน
+  function floor(p){const ry=150;g.fillStyle='#060a0f';g.fillRect(0,ry-6,W,H-ry+6);for(let i=0;i<9;i++){g.fillStyle='rgba(120,160,175,'+(.10+.08*Math.sin(t/420+i*1.7))+')';g.fillRect((i*41+t*.012)%W,ry+30+(i%4)*5,26,1.4)}
+    const lx=16+(W-126)*p,ly=ry+10+Math.sin(t/260)*1.6,R=26+34*p,q=g.createRadialGradient(lx,ly,1,lx,ly,R);q.addColorStop(0,'rgba(255,226,150,.95)');q.addColorStop(.2,'rgba(255,180,80,.45)');q.addColorStop(1,'rgba(255,150,50,0)');g.fillStyle=q;g.fillRect(lx-R,ly-R,R*2,R*2);g.fillStyle='rgba(255,200,110,.30)';for(let i=0;i<4;i++)g.fillRect(lx-7+i*2,ry+28+i*4,14-i*3,1.6);
+    const sg=Math.max(0,Math.min(1,1-pat/PAT))*6;g.fillStyle='#4a3220';for(let i=0;i<4;i++)g.fillRect(W-92+i*23,ry+18+(i===1||i===2?sg:0),21,6);g.fillStyle='#2a1a10';for(let i=0;i<4;i++)g.fillRect(W-92+i*23,ry+24+(i===1||i===2?sg:0),21,3);
+    const X=W-46,Y=ry+16+sg;g.fillStyle='#2c3a4a';g.fillRect(X-9,Y-22,18,20);g.fillStyle='#d9a77c';g.beginPath();g.arc(X,Y-28,7,0,7);g.fill();g.fillStyle='#1a1412';g.beginPath();g.arc(X,Y-30,7.4,Math.PI,0);g.fill();g.fillStyle='#2c3a4a';g.fillRect(X-28,Y-16,20,5);g.fillRect(X+8,Y-16,20,5);g.fillStyle='#d9a77c';g.fillRect(X-31,Y-17,5,6);g.fillRect(X+26,Y-17,5,6)}
   function draw(){const G=g.createLinearGradient(0,0,0,H);G.addColorStop(0,'#0d1b23');G.addColorStop(1,'#060c11');g.fillStyle=G;g.fillRect(0,0,W,H);
     // เส้นทางของแถบข้างหน้า: เห็นล่วงหน้าราวสามวินาที
     g.beginPath();for(let i=0;i<=30;i++){const q=t+i*110,m=Math.max(HB+.04,Math.min(.96-HB,mid(q))),x=X0+XW*(.28+.72*i/30);g[i?'lineTo':'moveTo'](x,yy(m+HB))}for(let i=30;i>=0;i--){const q=t+i*110,m=Math.max(HB+.04,Math.min(.96-HB,mid(q)));g.lineTo(X0+XW*(.28+.72*i/30),yy(m-HB))}g.closePath();g.fillStyle='rgba(122,240,192,.13)';g.fill();
     const ok=inB(),m=M(),xn=X0+XW*.28;g.fillStyle=ok?'rgba(122,240,192,.55)':'rgba(255,170,90,.45)';g.fillRect(X0,yy(m+HB),XW*.28,HB*2*YH);
     for(let i=0;i<22;i++){const x=X0+i*3.8,a=(down?1:.18)*bars[(i+Math.floor(t/70))%40]*13;g.fillStyle=down?'#ffd58a':'#4d7a80';g.fillRect(x,yy(y)-a/2,2,a)}
     g.fillStyle='#fff';g.fillRect(X0,yy(y)-1,XW*.28,2);g.beginPath();g.arc(xn,yy(y),6,0,7);g.fillStyle=ok?'#7af0c0':'#ff8a5a';g.fill();
-    g.font=font(12);g.textAlign='left';g.fillStyle='#a9c4c6';g.fillText('พูดมาก',8,Y0+10);g.fillText('เงียบ',8,Y0+YH);
+    g.font=font(12);g.textAlign='left';g.fillStyle='#a9c4c6';g.fillText(T_.hi,8,Y0+10);g.fillText(T_.lo,8,Y0+YH);
     // ถนน: รถขยับตามเวลาที่ถือสายไว้ได้
-    const ry=176,p=Math.min(1,prog/need),cx=20+(W-70)*p;g.fillStyle='#12242c';g.fillRect(0,ry-4,W,24);g.fillStyle='#38525a';for(let x=6;x<W-30;x+=16)g.fillRect(x,ry+7,8,2);
+    const ry=176,p=Math.min(1,prog/need),cx=20+(W-70)*p;if(FLOOR)floor(p);else{g.fillStyle='#12242c';g.fillRect(0,ry-4,W,24);g.fillStyle='#38525a';for(let x=6;x<W-30;x+=16)g.fillRect(x,ry+7,8,2);
     const lg=g.createLinearGradient(cx+12,0,cx+66,0);lg.addColorStop(0,'rgba(255,232,170,.5)');lg.addColorStop(1,'rgba(255,232,170,0)');g.fillStyle=lg;g.beginPath();g.moveTo(cx+12,ry+4);g.lineTo(cx+66,ry-6);g.lineTo(cx+66,ry+16);g.closePath();g.fill();
     g.fillStyle='#c9d4d8';g.fillRect(cx-12,ry+1,25,8);g.fillStyle='#7f969e';g.fillRect(cx-6,ry-4,13,6);g.fillStyle='#0a1216';g.fillRect(cx-8,ry+8,5,4);g.fillRect(cx+5,ry+8,5,4);
-    g.fillStyle='#5a3f22';g.fillRect(W-28,ry-14,20,22);g.fillStyle='#8a4a34';g.beginPath();g.moveTo(W-32,ry-13);g.lineTo(W-18,ry-24);g.lineTo(W-4,ry-13);g.fill();g.fillStyle='#ffcf7a';g.fillRect(W-22,ry-8,7,8);
+    g.fillStyle='#5a3f22';g.fillRect(W-28,ry-14,20,22);g.fillStyle='#8a4a34';g.beginPath();g.moveTo(W-32,ry-13);g.lineTo(W-18,ry-24);g.lineTo(W-4,ry-13);g.fill();g.fillStyle='#ffcf7a';g.fillRect(W-22,ry-8,7,8)}
     if(flick>0){g.fillStyle=`rgba(255,90,74,${flick/1500})`;g.fillRect(0,0,W,H)}}
-  function ui(){const p=Math.round(prog/need*100);el.querySelector('.mgt').innerHTML=timerBar(pat,PAT,(cf.far||'คนข้างนอก')+' มาแล้ว '+p+'% ของทาง · แถบบนคือความอดทนของปลายสาย');const s=on?'“'+says[Math.floor(prog/need*says.length*1.001)%says.length]+'”':'';el.querySelector('.mgmsg').textContent=msg||s;el.querySelector('[data-m=hear]').style.display=CALM?'':'none';bt.textContent=CALM?'พูดหนึ่งจังหวะ':down?'กำลังพูด ปล่อยเพื่อฟัง':'กดค้างเพื่อพูด'}
+  function ui(){const p=Math.round(prog/need*100);el.querySelector('.mgt').innerHTML=timerBar(pat,PAT,T_.far+' มาแล้ว '+p+'% ของทาง · '+T_.bar);const q0=says[Math.floor(prog/need*says.length*1.001)%says.length],s=on?(FLOOR?q0:'“'+q0+'”'):'';el.querySelector('.mgmsg').textContent=msg||s;el.querySelector('[data-m=hear]').style.display=CALM?'':'none';bt.textContent=CALM?T_.beat:down?T_.on:T_.press}
   function tick(dt){const T=dt/1000;t+=dt;v+=((down?1.5:-1.15)-v*1.6)*T;y+=v*T;if(y<0){y=0;v=0}if(y>1){y=1;v=0}
-    if(inB()){prog+=dt;pat=Math.min(PAT,pat+dt*.35);msg=''}else{pat-=dt;if(pat<PAT*.55)msg=y>M()?'พูดเร็วไป เธอเริ่มเงียบ ปล่อยแล้วฟัง':'เงียบนานไป เธอถามว่ายังอยู่ไหม พูดอะไรสักอย่าง'}
+    if(inB()){prog+=dt;pat=Math.min(PAT,pat+dt*.35);msg=''}else{pat-=dt;if(pat<PAT*.55)msg=y>M()?T_.hot:T_.cold}
     if(prog>=need){draw();ui();return c.end('win')}if(pat<=0){pat=0;env.sfx('bad');draw();ui();return c.end('fail')}}
   function beat(s){down=s;on=true;for(let i=0;i<7&&!c.over;i++)tick(50);down=false;if(c.over)return;
     // จังหวะละครึ่งวินาที แบบไม่จับเวลาเดินทางได้เร็วกว่าสองเท่า จะได้ไม่ต้องแตะเกินสี่สิบครั้ง
     if(inB())prog=Math.min(need,prog+350);v*=.35;if(prog>=need){draw();ui();return c.end('win')}draw();ui()}
-  c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);down=false;v=0;msg=CALM?'แตะทีละจังหวะ ดูว่าแถบกำลังไปทางไหน':'แตะค้างที่ปุ่มเพื่อเริ่มพูด';if(!CALM)on=false;draw();return ui()}if(CALM&&m==='say')beat(true);else if(CALM&&m==='hear')beat(false)};
+  c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);down=false;v=0;msg=CALM?'แตะทีละจังหวะ ดูว่าแถบกำลังไปทางไหน':T_.start;if(!CALM)on=false;draw();return ui()}if(CALM&&m==='say')beat(true);else if(CALM&&m==='hear')beat(false)};
   const press=e=>{if(CALM||c.over)return;if(e.cancelable)e.preventDefault();down=true;if(!on){on=true;env.sfx('click')}try{bt.setPointerCapture(e.pointerId)}catch(_){}ui()},rel=()=>{if(CALM||!down)return;down=false;if(!c.over)ui()};
   bt.addEventListener('pointerdown',press);['pointerup','pointercancel','lostpointercapture'].forEach(k=>bt.addEventListener(k,rel));bt.addEventListener('contextmenu',e=>e.preventDefault());
   bt.addEventListener('keydown',e=>{if(!CALM&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat){down=true;on=true;ui()}}});bt.addEventListener('keyup',e=>{if(!CALM&&(e.key===' '||e.key==='Enter')){e.preventDefault();rel()}});
@@ -524,9 +542,66 @@ function hold(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},need=(cf.se
   c.state=()=>({type:'hold',hb:+HB.toFixed(3),sd:+ph[0].toFixed(3),n:Math.round(prog/need*100),left:Math.round(pat),pos:+y.toFixed(3),mode:+M().toFixed(3),best:M()>y,hot:on,calm:CALM,over:c.over});
   c.solve=stay=>{if(!c.over){prog=need;draw();ui();c.end('win')}if(!stay)c.ok()};c.fail=stay=>{if(!c.over)c.end('fail');if(!stay)c.ok()};return c}
 
+// ---------- ถ) จับเงา: ลากดวงไฟให้เงาบนผนังทับเส้นประ แล้วค้างไว้ ----------
+// เงาฉายจริงจากจุดกำเนิดแสง: จุดบนเงา = ไฟ + (จุดบนของ - ไฟ) * z  (z = ระยะไฟถึงผนังหารระยะไฟถึงของ)
+// cfg {set:'room'|'pots', n:จำนวนเงา, time วินาที, words:[ข้อความตอนล็อกแต่ละเงา]} · แบบไม่จับเวลา: ปุ่มลูกศรทีละนิด นับจำนวนครั้ง
+const SHOBJ={
+ rack:{x:176,y:96,z:1.62,p:[[[-3,-44],[3,-44],[3,42],[12,48],[-12,48],[-3,42]],[[-24,-38],[24,-38],[24,-33],[-24,-33]],[[8,-34],[22,-34],[26,-2],[18,4],[6,-2]]]},
+ desk:{x:150,y:132,z:1.45,p:[[[-40,-10],[40,-10],[40,-4],[-40,-4]],[[-36,-4],[-31,-4],[-31,30],[-36,30]],[[31,-4],[36,-4],[36,30],[31,30]],[[-10,-26],[14,-26],[16,-10],[-12,-10]]]},
+ chair:{x:206,y:120,z:1.78,p:[[[-14,-32],[-9,-32],[-9,26],[-14,26]],[[-14,2],[16,2],[16,7],[-14,7]],[[11,7],[16,7],[16,26],[11,26]],[[-14,-30],[-11,-30],[-11,0],[-14,0]],[[-9,-28],[2,-26],[2,-20],[-9,-22]]]},
+ pot:{x:160,y:112,z:1.6,p:[[[-24,-14],[24,-14],[21,18],[14,24],[-14,24],[-21,18]],[[-28,-20],[28,-20],[28,-14],[-28,-14]],[[-5,-28],[5,-28],[5,-20],[-5,-20]],[[-36,-10],[-24,-10],[-24,-4],[-36,-4]],[[24,-10],[36,-10],[36,-4],[24,-4]]]},
+ rail:{x:170,y:118,z:1.42,p:[[[-48,-22],[48,10],[48,17],[-48,-15]],[[-40,-16],[-35,-14],[-35,34],[-40,34]],[[-12,-6],[-7,-4],[-7,34],[-12,34]],[[16,4],[21,6],[21,34],[16,34]],[[40,12],[46,14],[46,34],[40,34]]]},
+ school:{x:182,y:116,z:1.72,p:[[[-26,-12],[26,-12],[26,-6],[-26,-6]],[[-23,-6],[-19,-6],[-19,28],[-23,28]],[[19,-6],[23,-6],[23,28],[19,28]],[[-6,-34],[-2,-34],[-2,-12],[-6,-12]],[[-20,-34],[12,-34],[12,-29],[-20,-29]]]}
+};
+function shade(el,sp,env){const L=sp.lvl,cf=sp.cfg||{},W=320,H=224,N=cf.n||3,R=env.rand||Math.random,HOLD=800,TOL=7.5-1.2*L,total=((cf.time||42)-4*L)*1000,steps=N*13+8-4*L;
+  const ids=(cf.set==='pots'?['pot','rail','school']:['rack','desk','chair']).slice(0,N),HY=116+R()*14,TG=ids.map((k,i)=>[[74,250,120,214][i%4]+(R()-.5)*30,HY+(R()-.5)*4]);
+  let n=0,lp=[160,176],held=0,left=total,used=0,t=0,msg='',drag=null,lock=0;const c=base(el,sp,env);
+  const A=[['l','ซ้าย'],['r','ขวา'],['u','ขึ้น'],['d','ลง']];
+  shell(el,sp,`${calmBtn()}<div class="mgt"></div><canvas class="mgcv" aria-label="ผนังกับเงาของที่ถูกไฟส่อง" style="touch-action:none;cursor:grab"></canvas><div class="mgsh" style="display:none;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">${A.map(a=>`<button class="act" data-m="${a[0]}" style="min-height:44px;margin:0;text-align:center">${a[1]}</button>`).join('')}</div><p class="mgmsg" aria-live="polite" style="min-height:3em"></p>`);
+  const cv=el.querySelector('.mgcv'),g=hidpi(cv,W,H),bg=document.createElement('canvas');bg.width=W*2;bg.height=H*2;const w=bg.getContext('2d');w.scale(2,2);
+  (()=>{let a=11;const rr=()=>(a=(a*16807)%2147483647)/2147483647,room=cf.set!=='pots';
+    if(room){for(let i=0;i<11;i++){const v=rr();w.fillStyle=`hsl(${27+v*5},${28+v*10}%,${50+v*7}%)`;w.fillRect(i*30,0,30,H);w.fillStyle='rgba(30,16,6,.4)';w.fillRect(i*30+28.6,0,1.4,H);w.strokeStyle='rgba(50,28,10,.10)';for(let k=0;k<5;k++){const x=i*30+3+k*5;w.beginPath();w.moveTo(x,0);w.bezierCurveTo(x+rr()*5-2,H*.3,x+rr()*5-2,H*.7,x,H);w.stroke()}}
+      for(let i=0;i<26;i++){w.fillStyle='rgba(60,46,30,'+(.03+rr()*.05)+')';w.beginPath();w.ellipse(rr()*W,H*(.5+rr()*.5),14+rr()*34,6+rr()*14,0,0,7);w.fill()}}
+    else{w.fillStyle='#c9b99a';w.fillRect(0,0,W,H);for(let i=0;i<240;i++){w.fillStyle=rr()>.5?'rgba(255,244,220,.10)':'rgba(90,66,40,.08)';w.beginPath();w.ellipse(rr()*W,rr()*H,4+rr()*20,2+rr()*8,rr()*3,0,7);w.fill()}w.strokeStyle='rgba(70,48,28,.35)';w.lineWidth=.8;for(let k=0;k<4;k++){let x=rr()*W,y=0;w.beginPath();w.moveTo(x,y);while(y<H*.6){x+=rr()*14-7;y+=8+rr()*10;w.lineTo(x,y)}w.stroke()}}
+    w.fillStyle='#3a2616';w.fillRect(0,H-22,W,22);w.fillStyle='#5a3c22';w.fillRect(0,H-22,W,3)})();
+  const proj=(o,l)=>o.p.map(q=>q.map(([x,y])=>[l[0]+(o.x+x-l[0])*o.z,l[1]+(o.y+y-l[1])*o.z])),path=(q)=>{g.moveTo(q[0][0],q[0][1]);for(let i=1;i<q.length;i++)g.lineTo(q[i][0],q[i][1]);g.closePath()};
+  // ความต่างของเงา = ระยะไฟจากจุดที่ถูก คูณอัตราเลื่อนของเงา
+  const O=()=>SHOBJ[ids[Math.min(n,N-1)]],off=()=>Math.hypot(lp[0]-TG[Math.min(n,N-1)][0],lp[1]-TG[Math.min(n,N-1)][1]),ok=()=>off()<=TOL;
+  function draw(){const o=O(),fl=1+.03*Math.sin(t/70)+.02*Math.sin(t/31),x=lp[0],y=lp[1],hit=ok()||lock>0;g.drawImage(bg,0,0,W,H);
+    const S=proj(o,lp);g.save();g.filter='blur(1.3px)';g.fillStyle='rgba(22,12,8,.74)';g.beginPath();S.forEach(path);g.fill();g.restore();
+    const G=g.createRadialGradient(x,y,6,x,y,250*fl);G.addColorStop(0,'rgba(255,226,150,.34)');G.addColorStop(.28,'rgba(120,70,20,.10)');G.addColorStop(.62,'rgba(10,6,8,.62)');G.addColorStop(1,'rgba(5,4,8,.90)');g.fillStyle=G;g.fillRect(0,0,W,H);
+    const D=proj(o,TG[Math.min(n,N-1)]);g.save();g.setLineDash([5,4]);g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.55)';g.beginPath();D.forEach(path);g.stroke();g.strokeStyle=hit?'#8ff0bc':'#ffe7b0';g.lineWidth=1.4;g.lineDashOffset=0;g.beginPath();D.forEach(path);g.stroke();g.restore();
+    // ตัวของจริงที่ขวางแสง
+    g.save();g.translate(o.x,o.y);g.fillStyle='#1c120c';g.beginPath();o.p.forEach(q=>path(q));g.fill();g.strokeStyle='rgba(255,196,110,.65)';g.lineWidth=1.1;g.beginPath();o.p.forEach(q=>path(q));g.stroke();g.restore();
+    // ดวงไฟ
+    const q=g.createRadialGradient(x,y,1,x,y,30*fl);q.addColorStop(0,'rgba(255,250,226,1)');q.addColorStop(.22,'rgba(255,214,120,.85)');q.addColorStop(1,'rgba(255,150,40,0)');g.fillStyle=q;g.fillRect(x-32,y-32,64,64);g.strokeStyle='#241a10';g.lineWidth=2;g.beginPath();g.arc(x,y,9,0,7);g.stroke();
+    if(!CALM&&held>40){g.strokeStyle='#8ff0bc';g.lineWidth=4;g.beginPath();g.arc(x,y,17,-1.57,-1.57+6.28*Math.min(1,held/HOLD));g.stroke()}
+    if(!used&&!CALM&&t%1600<1000){g.strokeStyle='rgba(255,230,170,.9)';g.setLineDash([5,4]);g.lineWidth=2;g.beginPath();g.arc(x,y,20,0,7);g.stroke();g.setLineDash([])}
+    for(let i=0;i<N;i++){g.fillStyle=i<n?'#8ff0bc':'rgba(255,255,255,.28)';g.beginPath();g.arc(12+i*13,12,4,0,7);g.fill()}
+    if(!CALM&&left/total<.3){g.fillStyle=`rgba(40,6,8,${(.3-left/total)*1.3})`;g.fillRect(0,0,W,H)}}
+  const say=()=>msg||(off()>70?'เงายังห่างจากเส้นประ ลากไฟไปทางตรงข้ามกับที่อยากให้เงาไป':off()>24?'ใกล้แล้ว เงาเลื่อนสวนทางกับไฟเสมอ':ok()?'ตรงแล้ว ค้างไว้':'เกือบทับพอดี ขยับทีละนิด');
+  function ui(){const s=Math.max(0,Math.ceil(left/1000/TS()));el.querySelector('.mgt').innerHTML=timerBar(left,total,'เงาที่ '+Math.min(n+1,N)+' จาก '+N+(CALM?' · ขยับได้อีก '+Math.max(0,Math.ceil(left/total*steps))+' ครั้ง':' · เหลือ '+s+' วินาที'));el.querySelector('.mgmsg').textContent=say();el.querySelector('.mgsh').style.display=CALM?'grid':'none'}
+  function hit(){msg=(cf.words&&cf.words[n])||'เงาทับพอดี';n++;held=0;env.sfx('click');if(n>=N){draw();ui();return c.end('win')}lock=900;setTimeout(()=>{if(!c.over){msg='';ui()}},1300)}
+  const lose=()=>{if(left>0)return false;left=0;draw();ui();c.end('fail');return true};
+  const mv=(x,y)=>{lp=[Math.max(8,Math.min(W-8,x)),Math.max(14,Math.min(H-28,y))]};
+  c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);held=0;msg=CALM?'แตะลูกศรเพื่อขยับไฟทีละนิด หยุดตรงเมื่อเงาทับเส้นประ':'';if(CALM)mv(Math.round(lp[0]),Math.round(lp[1]));draw();return ui()}
+    if(!CALM||!'lrud'.includes(m))return;used=1;msg='';const T=TG[n],ax=m==='l'||m==='r'?0:1,sg=m==='l'||m==='u'?-1:1,gap=(T[ax]-lp[ax])*sg,st=gap>0&&gap<26?Math.max(4,gap):26;const q=lp.slice();q[ax]+=sg*st;mv(q[0],q[1]);left-=total/steps;env.sfx('click');if(ok())return hit(),c.over||(draw(),ui());if(lose())return;draw();ui()};
+  const pt=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
+  // ลากแบบสัมพัทธ์: นิ้วอยู่ตรงไหนก็ได้ ไฟขยับตาม จะได้ไม่ถูกนิ้วบัง
+  cv.addEventListener('pointerdown',e=>{if(CALM||c.over)return;if(e.cancelable)e.preventDefault();used=1;const p=pt(e);drag=[p[0]-lp[0],p[1]-lp[1]];try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  cv.addEventListener('pointermove',e=>{if(!drag||CALM||c.over)return;const p=pt(e);mv(p[0]-drag[0],p[1]-drag[1])});['pointerup','pointercancel','lostpointercapture'].forEach(k=>cv.addEventListener(k,()=>{drag=null}));
+  let k=0;c.loop(dt=>{t+=dt;lock=Math.max(0,lock-dt);if(!CALM){left-=dt;if(lose())return;if(!lock&&ok()&&used){held+=dt;if(held>=HOLD)hit()}else held=Math.max(0,held-dt*2)}if(c.over)return;draw();if(++k%8===0)ui()});draw();ui();
+  c.state=()=>({type:'shade',n,of:N,pos:[lp[0]/W,lp[1]/H],target:n<N?[TG[n][0]/W,TG[n][1]/H]:null,ok:ok(),held,left,calm:CALM,over:c.over});
+  c.solve=stay=>{while(!c.over){lp=TG[n].slice();hit()}if(!stay)c.ok()};c.fail=stay=>{if(!c.over)c.end('fail');if(!stay)c.ok()};return c}
+
 // ---------- p) ล้างโคลน: ลากฉีดน้ำให้เห็นของข้างใต้ก่อนน้ำในถังหมด จุดเปราะแช่นานจะแตก ----------
 // cfg {obj:'watch|seat|belt|bag|book|pole', tank วินาที, need สัดส่วนที่ต้องสะอาด, fragile จำนวนจุดเปราะ} · แบบไม่จับเวลา: แตะทีละช่อง
 const DOBJ={
+ stove:{hit:(x,y)=>Math.hypot((x-160)/1.25,y-112)<82,fr:[[160,112],[96,84],[226,88],[118,162],[206,164]],draw(g){
+  g.fillStyle='#4a3a2a';g.fillRect(0,0,320,224);for(let i=0;i<120;i++){g.fillStyle=`rgba(${20+(i*7)%40},${14+(i*5)%26},8,.35)`;g.beginPath();g.ellipse((i*73)%320,(i*41)%224,5+(i%5)*2,2+(i%3),i,0,7);g.fill()}
+  const q=g.createRadialGradient(130,76,10,160,112,120);q.addColorStop(0,'#e0905a');q.addColorStop(.6,'#a85c34');q.addColorStop(1,'#5a2e1a');g.fillStyle=q;g.beginPath();g.ellipse(160,112,118,92,0,0,7);g.fill();g.strokeStyle='#3a1c0e';g.lineWidth=3;g.beginPath();g.ellipse(160,112,86,66,0,0,7);g.stroke();
+  const c=g.createRadialGradient(150,96,6,160,112,84);c.addColorStop(0,'#cdb48e');c.addColorStop(1,'#8f7450');g.fillStyle=c;g.beginPath();g.ellipse(160,112,83,63,0,0,7);g.fill();g.strokeStyle='rgba(70,48,28,.5)';g.lineWidth=1.2;for(let i=0;i<7;i++){g.beginPath();g.moveTo(160,112);let x=160,y=112;const a=i*.9;for(let k=0;k<4;k++){x+=Math.cos(a+k*.3)*18;y+=Math.sin(a+k*.3)*13;g.lineTo(x,y)}g.stroke()}
+  for(let i=0;i<22;i++){const a=i*Math.PI/11,x=160+Math.cos(a)*84,y=112+Math.sin(a)*64;g.save();g.translate(x,y);g.rotate(a);g.fillStyle='rgba(70,44,24,.75)';g.beginPath();g.ellipse(0,0,8,6.4,0,0,7);g.fill();g.strokeStyle='rgba(240,214,170,.75)';g.lineWidth=1;for(let k=1;k<4;k++){g.beginPath();g.ellipse(1,0,k*2,k*1.5,0,-1.4,1.4);g.stroke()}g.restore()}}},
  // ทุกแบบ: draw(g) วาดของเต็มผืน 320x224 · hit(x,y) ส่วนที่ต้องล้างให้เห็น · fr จุดเปราะที่เลือกได้
  watch:{hit:(x,y)=>Math.hypot(x-160,y-112)<70||(Math.abs(y-112)<24&&x>22&&x<298),fr:[[160,112],[160,58],[214,112],[92,112],[244,118]],draw(g){
   const st=g.createLinearGradient(0,86,0,138);st.addColorStop(0,'#6a4a30');st.addColorStop(.5,'#4a3020');st.addColorStop(1,'#2a1a10');g.fillStyle=st;g.fillRect(14,90,292,44);g.strokeStyle='#8a6a44';g.setLineDash([5,4]);g.strokeRect(18.5,94.5,283,35);g.setLineDash([]);for(let i=0;i<5;i++){g.fillStyle='#140c08';g.beginPath();g.ellipse(36+i*15,112,3.4,4.4,0,0,7);g.fill()}
@@ -608,6 +683,13 @@ const FOBJ={
   g.fillStyle='#e8c8a0';g.beginPath();g.arc(212,46,9,0,7);g.fill();g.fillStyle='#1c130c';g.beginPath();g.arc(212,42,9.5,Math.PI,0);g.fill();g.fillStyle='#f4f2ea';g.beginPath();g.moveTo(198,58);g.lineTo(227,58);g.lineTo(230,102);g.lineTo(196,102);g.fill();g.beginPath();g.moveTo(199,58);g.lineTo(182,66);g.lineTo(188,78);g.lineTo(202,70);g.fill();g.fillStyle='#cfd8dc';for(let i=0;i<9;i++)g.fillRect(183+i*1.7,62+(i*5)%13,3,2);
   g.fillStyle='#2c3440';g.fillRect(198,102,12,40);g.fillRect(215,102,12,34);g.fillStyle='#f0dcae';g.save();g.translate(238,112);g.rotate(.18);for(let i=0;i<6;i++){g.fillStyle=i%2?'#f7ecc8':'#d8c692';g.fillRect(-15+i,-13+i*3.4,29,3)}g.strokeStyle='#8a3a2c';g.lineWidth=2;g.beginPath();g.moveTo(0,-14);g.lineTo(3,10);g.stroke();g.restore();
   g.fillStyle='#4a3018';g.fillRect(0,120,120,36);g.fillStyle='#8a6038';g.fillRect(-4,114,128,8);g.fillStyle='#e8e0cc';g.fillRect(40,108,34,6);for(let i=0;i<8;i++){g.fillStyle=['#c8503a','#e0b048','#4a8a9a','#efe4cc'][i%4];g.beginPath();g.moveTo(96+i*28,8+(i%3)*2);g.lineTo(114+i*28,8+(i%3)*2);g.lineTo(105+i*28,24);g.fill()}}},
+ queue:{tg:[[86,104,24,'ปากกาที่หัวแถว'],[128,136,24,'กระดาษที่ไม่มีตัวหนังสือ'],[206,112,22,'กำไล'],[258,46,24,'ดวงไฟที่ลอยอยู่ริมภาพ']],draw(g){
+  let q=g.createLinearGradient(0,0,0,224);q.addColorStop(0,'#6a4c30');q.addColorStop(1,'#a07a4c');g.fillStyle=q;g.fillRect(0,0,320,224);for(let i=0;i<7;i++){g.fillStyle='#4a3220';g.fillRect(i*52+4,0,8,160)}g.fillStyle='#3e2a1a';g.fillRect(0,14,320,8);
+  for(let i=0;i<6;i++){const x=20-i*0+i*9,h=60-i*3;g.fillStyle=['#4a5a6a','#6a4a4a','#5a6a4a','#7a6a4a','#4a4a6a','#6a5a6a'][i];g.fillRect(4+i*8-10,86-i*4,22,70);g.fillStyle='#c89a70';g.beginPath();g.arc(1+i*8,78-i*4,7,0,7);g.fill()}
+  g.fillStyle='#e8e0cc';g.fillRect(58,84,30,56);g.fillStyle='#d9a77c';g.beginPath();g.arc(74,72,11,0,7);g.fill();g.fillStyle='#e4e0d8';g.beginPath();g.arc(74,69,11.4,Math.PI,0);g.fill();g.fillStyle='#e8e0cc';g.save();g.translate(84,94);g.rotate(.5);g.fillRect(0,0,20,8);g.restore();g.strokeStyle='#16243a';g.lineWidth=3;g.beginPath();g.moveTo(84,100);g.lineTo(98,120);g.stroke();
+  g.fillStyle='#8a5e36';g.fillRect(50,142,230,12);g.fillStyle='#6a4628';g.fillRect(58,154,10,60);g.fillRect(262,154,10,60);g.save();g.translate(104,128);g.transform(1,0,-.35,1,0,0);g.fillStyle='#fbf6e6';g.fillRect(6,0,48,16);g.strokeStyle='#b8ac8c';g.strokeRect(6,0,48,16);g.restore();
+  g.fillStyle='#a04860';g.fillRect(190,82,34,60);g.fillStyle='#d9a77c';g.beginPath();g.arc(216,64,11,0,7);g.fill();g.fillStyle='#1c130c';g.beginPath();g.arc(220,62,13,0,7);g.fill();g.fillStyle='#f0e6c8';g.fillRect(184,92,30,38);g.strokeStyle='#c8b88c';for(let i=0;i<4;i++)g.strokeRect(184+i,92+i,30,38);g.fillStyle='#d9a77c';g.fillRect(196,108,22,8);g.strokeStyle='#f4c838';g.lineWidth=4;g.beginPath();g.ellipse(206,112,4,8,0,0,7);g.stroke();
+  const l=g.createRadialGradient(258,46,2,258,46,46);l.addColorStop(0,'#fff8dc');l.addColorStop(.3,'#ffd888');l.addColorStop(1,'rgba(255,200,110,0)');g.fillStyle=l;g.fillRect(212,0,92,92);g.fillStyle='#4a4436';g.fillRect(251,57,14,5);g.fillRect(252,30,12,4)}},
  desks:{tg:[[70,118,30,'โต๊ะเรียนบนกระบะ'],[250,60,22,'ดวงจันทร์'],[196,122,26,'คนถือกระดาษ'],[128,160,22,'ป้ายทะเบียน']],draw(g){
   let q=g.createLinearGradient(0,0,0,150);q.addColorStop(0,'#1c2a4a');q.addColorStop(1,'#4a5a7a');g.fillStyle=q;g.fillRect(0,0,320,224);g.fillStyle='#f4ecd0';g.beginPath();g.arc(250,58,15,0,7);g.fill();g.fillStyle='#2a3a4a';g.beginPath();g.moveTo(0,110);for(let i=0;i<=16;i++)g.lineTo(i*20,96+Math.sin(i*1.3)*12);g.lineTo(320,224);g.lineTo(0,224);g.fill();g.fillStyle='#6a5a44';g.fillRect(0,168,320,56);
   g.fillStyle='#7a8a8a';g.fillRect(20,130,130,26);g.fillStyle='#5a6a6a';g.fillRect(150,104,42,52);g.fillStyle='#c8dce4';g.fillRect(158,110,28,20);g.fillStyle='#1a1a1a';for(const x of[48,120,172]){g.beginPath();g.arc(x,160,14,0,7);g.fill();g.fillStyle='#8a8a8a';g.beginPath();g.arc(x,160,6,0,7);g.fill();g.fillStyle='#1a1a1a'}
@@ -695,6 +777,6 @@ function draft(el,sp,env){const L=sp.lvl,cf=sp.cfg||{},W=320,H=224,COL=5,ROW=4,N
   c.state=()=>({type:'draft',bg:cf.bg||'wood',n:got.length,of:N,outs,used,left:Math.round(left),calm:CALM,over:c.over});
   c.solve=stayOn=>{let z=0;while(!c.over&&z++<400){const [i]=nearest();if(i==null)break;cur=LK[i].slice();last=cur.slice();vel=0;out=0;left-=50;step(50);check()}if(!c.over)c.end('win');if(!stayOn)c.ok()};c.fail=stayOn=>{if(!c.over)c.end('fail');if(!stayOn)c.ok()};c.draft={at:(x,y)=>{cur=[x,y];last=[x,y]},step,leaks:LK,snuff};return c}
 
-const TYPES={draft,film,dig,hold,lock,tear,cctv,safe,talk,cipher,feed,sync,run,line,splice,flow,knock,breath};
+const TYPES={draft,film,dig,hold,lock,tear,cctv,safe,talk,cipher,feed,sync,run,line,splice,flow,knock,breath,shade};
 window.MG={NAMES,INSTR,TYPES,mount(el,sp,env){return TYPES[sp.type](el,sp,env)}};
 })();

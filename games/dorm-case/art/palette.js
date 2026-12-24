@@ -10,7 +10,7 @@ const P={s1:[.79,.145,68,225,.026,32,85,.035],s2:[.79,.13,352,345,.036,358,30,.0
  s11:[.78,.135,300,295,.045,300,300,.014],s12:[.86,.17,120,165,.034,155,130,.02],s13:[.86,.09,185,220,.03,205,210,.012],s14:[.84,.13,85,272,.05,272,85,.022],s15:[.80,.125,230,262,.05,240,240,.014],s16:[.82,.125,350,325,.045,345,350,.014],
  s17:[.83,.13,172,250,.05,185,190,.014],s18:[.82,.135,62,238,.032,38,72,.022],
  s19:[.79,.135,12,282,.040,12,40,.018],s20:[.83,.13,142,195,.032,150,110,.02],
- s21:[.82,.125,52,222,.034,48,80,.034],s22:[.87,.14,92,290,.044,20,90,.03],s23:[.80,.13,32,165,.022,30,55,.026]};
+ s21:[.82,.125,52,222,.034,48,80,.034],s22:[.87,.14,92,290,.044,20,90,.03],s23:[.80,.13,10,165,.022,14,40,.026],s24:[.84,.10,205,255,.036,30,85,.024]};
 const css=[],show=[];for(const [id,[l,c,h,bh,bc,sh,ph,pc]] of Object.entries(P)){const v={night:lch(.205,bc*.8,bh),deep:lch(.165,bc*.65,bh),panel:lch(.275,bc,bh),sheet:lch(.235,bc*.9,bh),line:lch(.40,bc*1.25,bh),dim:lch(.765,bc*.9,bh),lamp:lch(l,c,h),onlamp:lch(.2,.03,h),onlamp2:lch(.34,.05,h),paper:lch(.925,pc,ph),ink:lch(.29,.02,bh),sub:lch(.43,.03,ph),stamp:lch(.50,.16,sh),hot:lch(.62,.17,sh)};
  const T=[['lamp/night',v.lamp,v.night,7],['lamp/panel',v.lamp,v.panel,5],['dim/panel',v.dim,v.panel,5],['dim/night',v.dim,v.night,6],['paper/panel',v.paper,v.panel,9],['ink/paper',v.ink,v.paper,9],['sub/paper',v.sub,v.paper,5.5],['stamp/paper',v.stamp,v.paper,4.5],['onlamp/lamp',v.onlamp,v.lamp,6],['onlamp2/lamp',v.onlamp2,v.lamp,4.5]];
  T.forEach(([n,a,b,m])=>{const r=cr(a,b);if(r<m)console.error('LOW',id,n,r.toFixed(2),'<',m)});
