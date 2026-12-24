@@ -433,7 +433,7 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
         if(Math.random()<.5&&ac('unsign'))continue;if(n('softWall')&&!n('gap12')&&Math.random()<.4&&ac('ekok'))continue;if(Math.random()<(sm?.4:.3)&&(ac('book')||ac('twin')))continue;
         if(!NOFOCUS&&Math.random()<(sm?.3:.18)){const L=[];if(n('outLen'))L.push(['dorm','out']);if(n('inSum'))L.push(['dorm','corr']);if(n('softWall'))L.push(['dorm','r13']);if(!n('softWall')&&(n('firstForm')||n('phone12')))L.push(['dorm','r12']);if(!n('gap12')&&!n('newSoot')&&n('damper'))L.push(['dorm','gen']);if(n('trowelH'))L.push(['people','tawan']);if(go23(L))continue}
         if(!NOFOCUS&&S.hr>=10&&CASE.cnt(S,'hand')<5&&Math.random()<(sm?.3:.18)&&go23([['dorm','r13'],['dorm','tdesk'],['dorm','linen'],['dorm','swit'],['people','theem'],['people','luangsuk']]))continue;
-        if(!NOFOCUS&&S.hr>=10&&CASE.cnt(S,'boss')<5&&Math.random()<(sm?.35:.2)&&go23([['dorm','doff'],['dorm','swit'],['dorm','linen'],['dorm','gen'],['people','darani'],['people','klin']]))continue;
+        if(!NOFOCUS&&S.hr>=10&&CASE.cnt(S,'boss')<6&&Math.random()<(sm?.35:.2)&&go23([['dorm','doff'],['dorm','swit'],['dorm','linen'],['dorm','gen'],['people','darani'],['people','klin']]))continue;
         if(S.cond<40&&Math.random()<.7&&ac('fan'))continue;if(S.heat>=(n('softWall')?CASE.SCAF-6:74)&&Math.random()<.7&&ac('stall'))continue;if(S.trust<32&&Math.random()<.7&&(ac('help')||ac('soup')))continue;if(Math.random()<.08&&ac('help'))continue}
       else if(mode==='naive'&&Math.random()<.12){const x=go('dorm','[data-a=act]').filter(b=>!b.disabled);if(x.length){R(x).click();use.memo++;continue}}}
     if(S22&&S.phase==='play'){if(trio22(S,mode)){use.board=(use.board||0)+1;continue}

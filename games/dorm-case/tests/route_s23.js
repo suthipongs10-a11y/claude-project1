@@ -19,7 +19,7 @@ const wall=async()=>{const s=await S();if(s.phase!=='play'||has(s,'smokeRoad'))r
   const z=await S();if(z.hr!==s.hr)throw new Error('แผ่นกินเวลา '+(z.last||{}).text);await p.evaluate(()=>document.querySelector('#sheet [data-a=close]')?.click());plan.push(s.hr+' แผ่น '+(!g?'ลบเลข':run?'ชื่อ':'ทางควัน'));await wall()};
 try{for(let i=0;i<60;i++){await adv(picks);await wall();const s=await S();if(s.phase!=='play')break;
   const n=await p.evaluate(()=>[CASE.cnt(__game.S,'boss'),CASE.cnt(__game.S,'hand')]);
-  if(s.hr>=24&&n[0]>=5&&n[1]>=5&&has(s,'smokeRoad','signTwin')&&!(s.flags.signed&&!s.flags.unsign)&&s.cond>=30)break;
+  if(s.hr>=24&&n[0]>=6&&n[1]>=5&&has(s,'smokeRoad','signTwin')&&!(s.flags.signed&&!s.flags.unsign)&&s.cond>=30)break;
   let done=0;for(const [w,q] of TASKS){if(!w(s)||!await usable(q))continue;await go(q);plan.push(s.hr+'['+s.cond+'/'+s.heat+'] '+q.label);done=1;break}
   if(!done)for(const q of [act('help'),act('fan'),act('stall'),act('soup'),talk('joi'),talk('choei'),talk('nammon'),talk('luangsuk'),talk('ek'),talk('tawan'),talk('nipa'),talk('loet'),talk('klin'),talk('theem'),talk('darani')])if(await usable(q)){await go(q);plan.push(s.hr+' ว่าง:'+q.label);done=1;break}
   if(!done)throw new Error('ไม่มีอะไรให้ทำ')}

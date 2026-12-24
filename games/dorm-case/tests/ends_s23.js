@@ -29,17 +29,17 @@ const run=async(tag,want,{fill,flags=CL,drop=[],tp=WD,picks={},node,roll,hr=30,c
 const PIECE=process.env.PART||'';const part=(k,f)=>PIECE&&PIECE!==k?null:f();
 await part('a',async()=>{
 await run('best','best',{fill:T,why:'ชี้ถูกตัว',text:'เสียงสวดบนชั้นสอง'});
-await run('best_edge','best',{fill:T,cond:30,flags:{},drop:[...BOSS.slice(0,3),...HAND.slice(5)],why:'ชี้ถูกตัว',not:'เสียงสวดบนชั้นสอง'});
+await run('best_edge','best',{fill:T,cond:30,flags:{},drop:[...BOSS.slice(0,2),...HAND.slice(5)],why:'ชี้ถูกตัว',not:'เสียงสวดบนชั้นสอง'});
 await run('best_unsign','best',{fill:T,hr:35,flags:{...CL,signed:1,unsign:1},why:'ชี้ถูกตัว',text:'ใบให้การเปล่าที่คุณฉีก'});
 await run('f_n4','found',{fill:{...T,why:'kin'},why:'สรุปยังผิด 1 ช่อง'});
 await run('f_cond29','found',{fill:T,cond:29,why:'อากาศในตึกแย่'});
-await run('f_noroad','found',{fill:T,drop:['smokeRoad'],tp:{miss:0},why:'แผ่นทางควันยังไม่ครบ'});
+await run('noroad','reach',{fill:T,drop:['smokeRoad'],tp:{miss:0},why:'แผ่นวัดตึกยังไม่ครบ'});await run('noroad_n4','reach',{fill:{...T,why:'kin'},drop:['smokeRoad'],tp:{miss:0},why:'แผ่นวัดตึกยังไม่ครบ'});
 await run('blank','blank',{fill:T,flags:{signed:1},why:'เซ็นใบให้การเปล่า'});
 await run('blank_n4','blank',{fill:{...T,why:'heir'},flags:{signed:1},why:'เซ็นใบให้การเปล่า'});
 for(const v of ['heart','hit','poison','fall'])await run('cause_'+v,'heart',{fill:{...T,cause:v},why:'บอกเหตุที่ตายผิด'});});
 await part('b',async()=>{
 for(const v of ['bed','gen','linen','top'])await run('where_'+v,'reach',{fill:{...T,where:v},why:'บอกที่ตายผิด'});
-await run('reach_b4','reach',{fill:T,drop:BOSS.slice(3,7),why:'หลักฐานไม่พอ'});
+await run('reach_b4','reach',{fill:T,drop:BOSS.slice(4,7),why:'หลักฐานไม่พอ'});
 await run('reach_h4','reach',{fill:T,drop:HAND.slice(4),why:'มัดคนย้ายร่างมีไม่ถึงห้าชิ้น'});
 await run('reach_doer','reach',{fill:{...T,doer:'joi'},why:'คนที่ย้ายร่างยังไม่ถูก'});
 await run('half','half',{fill:{...T,boss:'none'},why:'คุณธีมคือคนย้ายร่างจริง'});
