@@ -282,8 +282,8 @@ function sync(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},R=cf.rounds
   c.state=()=>({type:'sync',n,R,ans,left,over:c.over});c.solve=stay=>{while(!c.over)c.act('o'+ans);if(!stay)c.ok()};c.fail=stay=>{left=0;c.end('fail');if(!stay)c.ok()};return c}
 
 // ---------- i) วิ่งฝ่าฝน: สามเลน หลบของขวาง ไปให้ถึงก่อนหมดเวลา ----------
-// cfg = {len ระยะ (วินาทีที่วิ่งไม่ชนเลย), time, mode 'alley'|'road', near}
-function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len||17)*1000,total=((cf.time||26)-1.5*L)*1000,road=cf.mode==='road',W=320,H=360,PY=296,LX=l=>W/2+(l-1)*74;
+// cfg = {len ระยะ (วินาทีที่วิ่งไม่ชนเลย), time, mode 'alley'|'road'|'stair' (ในอาคาร ไม่มีฝน), near}
+function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len||17)*1000,total=((cf.time||26)-1.5*L)*1000,road=cf.mode==='road',ind=cf.mode==='stair',W=320,H=360,PY=296,LX=l=>W/2+(l-1)*74;
   let lane=1,x=LX(1),d=0,left=total,stun=0,shake=0,hits=0,t0=0;const c=base(el,sp,env);
   // แถวของขวาง: เว้นอย่างน้อยหนึ่งเลนเสมอ และเลนว่างขยับได้ทันหนึ่งช่องต่อแถว
   const rows=[];{let free=1,at=1500;while(at<len-900){const f=Math.max(0,Math.min(2,free+(r()*3|0)-1)),two=r()<.42+.12*L,A=[0,1,2].filter(q=>q!==f);shuffle(A,r);rows.push({at,o:(two?A:A.slice(0,1)).map(l=>({l,k:r()*4|0}))});free=f;at+=1080-130*L+r()*380}}
@@ -293,6 +293,9 @@ function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len|
   const VP=70,pr=q=>{const k=Math.max(0,Math.min(1.35,q));return{k,y:VP+(PY-VP)*k*k,s:.18+.82*k*k}},px=(l,s)=>W/2+(l-1)*74*s;
   function obst(o,p){const s=p.s,X=px(o.l,s),Y=p.y,w=50*s,h=34*s;Bx(X-w*.55,Y-2*s,w*1.1,5*s,'rgba(0,0,0,.45)');
     if(road){if(o.k%2){Bx(X-w*.42,Y-h*.4,w*.84,h*.42,'#e06a2a');Bx(X-w*.3,Y-h*1.1,w*.6,h*.75,'#e8803a');Bx(X-w*.34,Y-h*.8,w*.68,h*.2,'#f4efe2')}else{Bx(X-w*.6,Y-h*.28,w*1.2,h*.3,'#2a5c80');Bx(X-w*.5,Y-h*.24,w,h*.12,'#8ac0e0')}return}
+    if(ind){if(o.k===0||o.k===3){Bx(X-w*.38,Y-h*.9,w*.76,h*.9,'#3c4a58');Bx(X-w*.44,Y-h*1.0,w*.88,h*.16,'#5a6c7e');Bx(X-w*.36,Y-h*.98,w*.72,h*.1,'#d8d4c8');if(o.k===3){Bx(X-w*.1,Y-h*.82,w*.12,h*.5,'#d8d4c8');Bx(X+w*.16,Y-h*1.5,w*.08,h*.6,'#8a5a34')}}
+      else if(o.k===1){Bx(X-w*.55,Y-h*.16,w*1.1,h*.2,'#b8b09a');Bx(X-w*.45,Y-h*.36,w*.5,h*.24,'#d8d0ba');Bx(X+w*.0,Y-h*.3,w*.42,h*.18,'#c8c0a8')}
+      else{Bx(X-w*.55,Y-h*.95,w*1.1,h*.14,'#a8703c');for(const e of[-.48,.36]){Bx(X+w*e,Y-h*.82,w*.1,h*.82,'#7a4c26')}Bx(X-w*.42,Y-h*.45,w*.84,h*.08,'#7a4c26');Bx(X-w*.2,Y-h*1.12,w*.36,h*.18,'#d8d4c8')}return}
     if(o.k===0){Bx(X-w/2,Y-h,w,h,'#c8502f');Bx(X-w/2,Y-h,w,h*.22,'#e87850');for(let i=0;i<3;i++)Bx(X-w*.42+i*w*.3,Y-h*.62,w*.2,h*.34,'#7a2c18')}
     else if(o.k===1){Bx(X-w/2,Y-h*.8,w,h*.8,'#dfe8ea');Bx(X-w/2,Y-h*.95,w,h*.2,'#f6fbfb');Bx(X-w*.2,Y-h*.55,w*.4,h*.1,'#3a78a0')}
     else if(o.k===2){Bx(X-w*.55,Y-h*.55,w*1.1,h*.12,'#8a5a34');Bx(X-w*.5,Y-h*.45,w*.12,h*.45,'#6a4426');Bx(X+w*.38,Y-h*.45,w*.12,h*.45,'#6a4426');Bx(X-w*.4,Y-h*1.0,w*.8,h*.48,'#4f8a62')}
@@ -303,17 +306,24 @@ function run(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},len=(cf.len|
     Bx(X-10,Y-58-b,20,19,'#16121a');Bx(X-13,Y-52-b,4,9,'#3a3d52');Bx(X+9,Y-52-b,4,9,'#c04ad8');Bx(X-8,Y-60-b,16,3,'#2a2230')}
   function draw(){const sh=shake>0?Math.sin(shake/18)*4:0;g.save();g.translate(sh,0);const q=Math.min(1,d/len),f=d/170;
     const G=g.createLinearGradient(0,0,0,H);G.addColorStop(0,'#0a1026');G.addColorStop(.2,road?'#3a2a4a':'#1c2b4c');G.addColorStop(.21,'#2a2f3a');G.addColorStop(1,'#1a1e28');g.fillStyle=G;g.fillRect(-6,0,W+12,H);
+    if(ind){const F=g.createLinearGradient(0,VP,0,H);F.addColorStop(0,'#3a2418');F.addColorStop(1,'#6a4428');g.fillStyle='#24170f';g.fillRect(-6,0,W+12,H);g.fillStyle=F;g.beginPath();g.moveTo(W/2-30,VP+4);g.lineTo(W/2+30,VP+4);g.lineTo(W/2+185,H);g.lineTo(W/2-185,H);g.fill();
+      // ขั้นบันไดและผนังไม้ไหลเข้าหา
+      for(let i=0;i<12;i++){const p=pr(((i/12)+(d/2600)%(1/12))*1.25);Bx(W/2-150*p.s,p.y,300*p.s,3*p.s+1,'rgba(20,10,4,.55)');Bx(W/2-150*p.s,p.y-2*p.s,300*p.s,2*p.s,'rgba(255,210,150,.16)')}}
     // ปลายทาง: ร้านสว่าง/ลานรถ หรือท้ายรถที่ใกล้เข้ามา
     if(road){const s=.30+.95*q*q,Y=VP+26+70*q*q,w=96*s,h=92*s;glowAt(W/2,Y,70*s+20,'rgba(255,60,50,.4)');Bx(W/2-w/2,Y-h,w,h,'#c9d0d0');Bx(W/2-1,Y-h,2,h,'#7a8488');for(let i=0;i<8;i++)Bx(W/2-w/2+4*s+i*w/8,Y-h+6*s,3*s,h-14*s,'#aab2b4');Bx(W/2-w/2,Y-3*s,w,8*s,'#22262c');Bx(W/2-w*.46,Y-2*s,w*.16,6*s,'#ff3a2c');Bx(W/2+w*.30,Y-2*s,w*.16,6*s,'#ff3a2c');Bx(W/2-w*.3,Y+4*s,w*.2,9*s,'#101216');Bx(W/2+w*.1,Y+4*s,w*.2,9*s,'#101216')}
+    else if(ind){const s=.5+1.1*q*q,Y=VP+4+18*q;glowAt(W/2,Y-14,80*s,'rgba(140,230,180,.32)');Bx(W/2-26*s,Y-44*s,52*s,46*s,'#5a3a22');Bx(W/2-21*s,Y-39*s,42*s,41*s,'#12201a');Bx(W/2-14*s,Y-17*s,28*s,18*s,'#2e6a4e');Bx(W/2-14*s,Y-17*s,28*s,4*s,'#4a9a74');if((t0/160|0)%2)Bx(W/2+7*s,Y-11*s,3*s,3*s,'#ff7a5a');
+      for(let i=0;i<5;i++){const z=((t0/1500)+i/5)%1;g.fillStyle='rgba(190,184,176,'+(.30*(1-z)).toFixed(3)+')';g.beginPath();g.arc(W/2+Math.sin(i*2+t0/500)*14*s,Y-24*s-z*52*s,(5+13*z)*s,0,7);g.fill()}}
     else{const s=.5+1.1*q*q,Y=VP+4+18*q;glowAt(W/2,Y-10,90*s,'rgba(255,170,80,.45)');Bx(W/2-44*s,Y-34*s,88*s,36*s,'#e8e4d0');Bx(W/2-44*s,Y-42*s,88*s,9*s,'#d8803a');for(let i=0;i<3;i++)Bx(W/2-40*s+i*28*s,Y-26*s,24*s,28*s,['#dfe3e2','#4f8a62','#3f6c9c'][i])}
     // แผงสองข้างหรือราวกั้น ไหลเข้าหา
     for(let i=9;i>=0;i--){const z=((i/9)+(d/3200)%(1/9))*1.25,p=pr(z);if(p.y>H+50)continue;for(const s of[-1,1]){const X=W/2+s*138*p.s;if(road){Bx(X-4*p.s,p.y-26*p.s,8*p.s,26*p.s,'#6a747c');Bx(X-3*p.s,p.y-24*p.s,6*p.s,6*p.s,'#ff9a40')}
+      else if(ind){const w=70*p.s;Bx(s<0?X-w:X,p.y-120*p.s,w,120*p.s,i%2?'#4a2e1c':'#553522');Bx(X-(s<0?3:0)*p.s,p.y-120*p.s,3*p.s,120*p.s,'#2e1c10');Bx(X-(s<0?0:6)*p.s,p.y-44*p.s,6*p.s,5*p.s,'#a8703c');Bx(X-(s<0?-1:5)*p.s,p.y-40*p.s,3*p.s,40*p.s,'#8a5a30');if(i%3===0){glowAt(X-s*2,p.y-86*p.s,44*p.s,'rgba(255,196,110,.5)');Bx(X-s*4*p.s-4*p.s,p.y-94*p.s,8*p.s,11*p.s,'#ffe0a0')}}
       else{const C=['#3f6c9c','#c86a3a','#4f8a62','#8a4a7a','#c8a23a'][(i+(s>0)*2+(d/3200*9|0)*0)%5],w=64*p.s;Bx(s<0?X-w:X,p.y-70*p.s,w,16*p.s,C);Bx(s<0?X-w:X,p.y-54*p.s,w,5*p.s,'#e8e0cc');Bx(s<0?X-w:X,p.y-30*p.s,w,30*p.s,'#3a2c24');Bx(X-(s<0?4:0)*p.s,p.y-70*p.s,4*p.s,70*p.s,'#7c868c');if(i%2)glowAt(X-s*4,p.y-78*p.s,34*p.s,'rgba(255,190,96,.55)')}}}
     // เส้นเลน เงาสะท้อน
-    for(let i=0;i<9;i++){const p=pr(((i/9)+(d/2400)%(1/9))*1.2);for(const s of[-.5,.5])Bx(W/2+s*74*p.s-1,p.y,2*p.s+1,10*p.s,'rgba(200,210,235,.28)');if(i%3===0)Bx(W/2+(i%2?-1:1)*40*p.s,p.y,44*p.s,3*p.s,'rgba(255,190,110,.18)')}
+    for(let i=0;i<9;i++){const p=pr(((i/9)+(d/2400)%(1/9))*1.2);for(const s of[-.5,.5])Bx(W/2+s*74*p.s-1,p.y,2*p.s+1,10*p.s,ind?'rgba(255,214,150,.3)':'rgba(200,210,235,.28)');if(i%3===0&&!ind)Bx(W/2+(i%2?-1:1)*40*p.s,p.y,44*p.s,3*p.s,'rgba(255,190,110,.18)')}
     rows.map(R=>({R,z:1-(R.at-d)/2300})).filter(a=>a.z>0&&a.z<1.3).sort((a,b)=>a.z-b.z).forEach(a=>{const p=pr(a.z);if(p.y<=PY+6)a.R.o.forEach(o=>obst(o,p))});
     runner(x,PY,f);rows.map(R=>({R,z:1-(R.at-d)/2300})).filter(a=>a.z>0&&a.z<1.3).forEach(a=>{const p=pr(a.z);if(p.y>PY+6)a.R.o.forEach(o=>obst(o,p))});
-    g.strokeStyle='rgba(185,205,240,.4)';g.lineWidth=1;g.beginPath();for(let i=0;i<46;i++){const X=(i*71+t0*.05)%W,Y=(i*97+t0*.62)%H;g.moveTo(X,Y);g.lineTo(X-3,Y+13)}g.stroke();if(stun>0){g.fillStyle='rgba(214,40,60,.22)';g.fillRect(-6,0,W+12,H)}
+    if(ind){for(let i=0;i<16;i++){const X=(i*53+Math.sin(t0/900+i)*20+W)%W,Y=(i*61+t0*.03)%H;Bx(X,Y,1.5,1.5,'rgba(255,236,200,.35)')}}
+    else{g.strokeStyle='rgba(185,205,240,.4)';g.lineWidth=1;g.beginPath();for(let i=0;i<46;i++){const X=(i*71+t0*.05)%W,Y=(i*97+t0*.62)%H;g.moveTo(X,Y);g.lineTo(X-3,Y+13)}g.stroke()}if(stun>0){g.fillStyle='rgba(214,40,60,.22)';g.fillRect(-6,0,W+12,H)}
     Bx(0,0,W,7,'#0a0d14');Bx(0,0,W*q,7,'#6fd8a4');g.restore()}
   const ui=()=>{const s=Math.max(0,Math.ceil(left/1000/TS()));tb.innerHTML=timerBar(left,total,'ไปแล้ว '+Math.min(100,Math.round(d/len*100))+'% · เหลือ '+s+' วินาที'+(hits?' · ชน '+hits:''))};
   c.act=m=>{if(c.over)return;const a=lane;if(m==='l')lane=Math.max(0,lane-1);if(m==='r')lane=Math.min(2,lane+1);if(a!==lane)env.sfx('click')};

@@ -56,6 +56,13 @@ const FX={
  sizzle:t=>{noise(t,1.5,.03,'highpass',4200);for(let i=0;i<3;i++)tone('triangle',1500,1300,t+.3+i*.24,.05,.018)},
  bell:t=>{[392,786,1180].forEach((f,i)=>tone('sine',f,0,t,2.6-i*.6,.05/(i+1)))},
  radio:t=>{noise(t,.5,.022,'bandpass',1700);tone('square',980,0,t+.55,.06,.01,1600)},
+ // เสียงของซีซั่น 4: เรือหางยาวไกล ๆ คนพึมพำ จิ้งหรีดทั้งทุ่ง ฝน เสียงแชต
+ boat:t=>{for(let i=0;i<14;i++)tone('sawtooth',62+i%3*4,58,t+i*.14,.13,.012+.03*Math.sin((i+1)/15*Math.PI),300);noise(t+.6,1.9,.03,'lowpass',520)},
+ murmur:t=>{for(let i=0;i<7;i++){const f=150+(i*37%60);tone('triangle',f,f*.88,t+i*.21,.17,.026,480)}noise(t,1.5,.012,'bandpass',420)},
+ crickets:t=>{for(let j=0;j<3;j++){const f=3900+j*260;for(let i=0;i<4;i++)tone('sine',f,0,t+j*.33+i*.055,.03,.012)}},
+ rain:t=>{noise(t,2.4,.06,'highpass',2600);noise(t+.2,2.2,.05,'lowpass',500)},
+ chat:t=>{tone('sine',1040,1320,t,.08,.05);tone('sine',1320,1560,t+.42,.08,.04)},
+ tape:t=>{noise(t,.05,.14,'highpass',1500);noise(t+.12,1.4,.025,'bandpass',2300);tone('triangle',210,206,t+.12,1.3,.012,500)},
  beep:t=>{tone('sine',990,0,t,.11,.018,2200);tone('sine',990,0,t+1.1,.11,.013,2200)},
  trolley:t=>{for(let i=0;i<12;i++){noise(t+i*.17,.09,.022*Math.sin((i+1)/13*Math.PI),'lowpass',750);if(i%3===0)tone('triangle',620,560,t+i*.17,.04,.006,1500)}},
  lift:t=>{tone('sine',660,0,t,1.3,.022,1800);tone('sine',523,0,t+.45,1.6,.02,1600)},
