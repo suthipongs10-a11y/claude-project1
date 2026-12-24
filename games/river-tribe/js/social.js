@@ -17,7 +17,7 @@ const cleanName = v => typeof v === 'string' ? v.normalize('NFC').replace(/[^฀
 
 /* ------------------------------------------------ ภาพหมู่บ้านที่เพื่อนเห็น */
 /** ย่อสถานะเกมเหลือเท่าที่ต้องวาด: ไม่ส่งทรัพยากร ชื่อชาวบ้าน หรือความคืบหน้า */
-const snapOf = s => ({ v: 1, pets: s.pets, b: s.b.map(b => ({ id: b.id, type: b.type, x: b.x, y: b.y, f: b.f, lv: b.lv, st: b.st, left: Math.round(b.left || 0), total: Math.round(b.total || 0), ready: b.ready || 0 })),
+const snapOf = s => ({ v: 1, pets: s.pets, posts: s.posts || {}, b: s.b.map(b => ({ id: b.id, type: b.type, x: b.x, y: b.y, f: b.f, lv: b.lv, st: b.st, left: Math.round(b.left || 0), total: Math.round(b.total || 0), ready: b.ready || 0 })),
   p: s.p.map(p => ({ id: p.id, look: p.look, job: p.job, lv: p.lv[p.job] || 1, work: p.work || 0, busy: p.busy ? { t: p.busy.t, job: p.busy.job, left: Math.round(p.busy.left || 0), total: Math.round(p.busy.total || 0) } : null })) });
 /** ตรวจของที่ส่งมาจากเครื่องผู้เล่น คืนค่าใหม่ที่สร้างเองทุกช่อง หรือ null */
 function cleanSnap(q) {
@@ -35,7 +35,8 @@ function cleanSnap(q) {
     const u = o.busy, t = u && ['train', 'rest', 'trip'].includes(u.t) ? { t: u.t, job: Object.hasOwn(R.JOBS, u.job) ? u.job : o.job, left: int(u.left, 0, T), total: int(u.total, 1, T) } : null;
     const w = b.find(k => k.id === o.work); p.push({ id: o.id, look: int(o.look, 0, 2), job: o.job, lv: int(o.lv, 1, 10), work: w && R.BUILD[w.type].make ? w.id : 0, busy: t });
   }
-  return { v: 1, b, p, pets: Array.isArray(q.pets) ? Object.keys(R.PETS).filter(k => q.pets.includes(k)) : [] };
+  const pets = Array.isArray(q.pets) ? Object.keys(R.PETS).filter(k => q.pets.includes(k)) : [], posts = {}; for (const k of pets) if (q.posts && ['kitchen', 'work'].includes(q.posts[k])) posts[k] = q.posts[k];
+  return { v: 1, b, p, pets, posts };
 }
 /* ------------------------------------------------ เซฟทั้งเกมบนเซิร์ฟเวอร์ */
 /** ตรวจเซฟที่มาจากอีกเครื่อง สร้างใหม่ทุกช่องจากค่าที่รู้จัก (จึงไม่มีโค้ดแฝงมากับเซฟ) คืน null เมื่อใช้ไม่ได้ */
@@ -43,8 +44,8 @@ function cleanSave(q) {
   const base = q && Array.isArray(q.p) && q.res && typeof q.res === 'object' && cleanSnap({ ...q, p: q.p.map(p => p && { ...p, lv: 1 }) }); if (!base) return null;
   const T = 24 * 36e5, obj = o => o && typeof o === 'object' ? o : {}, opt = (o, from, k, a, b) => { if (Number.isFinite(from[k])) o[k] = int(from[k], a, b); };
   const pick = (keys, from, a, b) => { const o = {}; for (const k of keys) opt(o, obj(from), k, a, b); return o; }, jobs = Object.keys(R.JOBS);
-  const b = base.b.map((c, i) => { const f = q.b[i], o = { id: c.id, type: c.type, x: c.x, y: c.y, f: c.f, lv: c.lv, st: c.st, left: c.left, ready: c.ready, helped: int(f.helped, 0, T), y0: int(f.y0, 0, 200) }; opt(o, f, 'total', 1, T); if (typeof f.hill === 'boolean') o.hill = f.hill; return o; });
-  const ids = base.p.map(p => p.id), t = obj(q.trip), trip = q.trip && Array.isArray(t.ids) && t.ids.every(i => ids.includes(i)) ? { food: int(t.food, 0, 100), ids: t.ids.slice(0, 3) } : null;
+  const b = base.b.map((c, i) => { const f = q.b[i], o = { id: c.id, type: c.type, x: c.x, y: c.y, f: c.f, lv: c.lv, st: c.st, left: c.left, ready: c.ready, helped: int(f.helped, 0, T), y0: int(f.y0, 0, 200) }; if (c.type === 'kitchen' && typeof f.dish === 'string' && Object.hasOwn(R.DISH, f.dish)) o.dish = f.dish; opt(o, f, 'total', 1, T); if (typeof f.hill === 'boolean') o.hill = f.hill; return o; });
+  const ids = base.p.map(p => p.id), t = obj(q.trip), trip = q.trip && Array.isArray(t.ids) && t.ids.every(i => ids.includes(i)) ? { food: int(t.food, 0, 100), ids: t.ids.slice(0, 3), pet: typeof t.pet === 'string' && Object.hasOwn(R.PETS, t.pet) ? t.pet : null, dish: typeof t.dish === 'string' && Object.hasOwn(R.DISH, t.dish) && R.DISH[t.dish].war ? t.dish : null } : null;
   const p = base.p.map((c, i) => {
     const f = q.p[i], lv = pick(jobs, f.lv, 1, 10); lv[c.job] = lv[c.job] || 1; let busy = null;
     if (c.busy && (c.busy.t !== 'trip' || trip)) { busy = { t: c.busy.t, left: c.busy.left }; if (c.busy.t === 'train') busy.job = c.busy.job; opt(busy, f.busy, 'total', 1, T); opt(busy, f.busy, 'helped', 0, T); }
@@ -53,7 +54,8 @@ function cleanSave(q) {
   const raid = Array.isArray(q.raid) && q.raid.length && q.raid.length < 5 && q.raid.every(k => Object.hasOwn(R.FOES, k)) ? [...q.raid] : null;
   const drift = (Array.isArray(q.drift) ? q.drift : []).slice(0, 6).filter(d => d && Number.isInteger(d.id) && Number.isFinite(d.x) && Number.isFinite(d.y) && (d.k === 'wood' || d.k === 'stone')).map(d => ({ id: d.id, x: Math.max(0, Math.min(24, d.x)), y: Math.max(0, Math.min(24, d.y)), k: d.k, n: int(d.n, 1, 5) }));
   const top = Math.max(0, ...b.map(o => o.id), ...ids, ...drift.map(d => d.id));
-  const s = { v: 1, t: int(q.t, 0, 1e14), res: { food: 0, wood: 0, stone: 0, coin: 0, core: 0, meal: 0, ...pick(Object.keys(R.RES), q.res, 0, 1e6) }, nid: Math.max(int(q.nid, 1, 1e9), top + 1), b, p, pets: Array.isArray(q.pets) ? [...new Set(q.pets)].filter(k => typeof k === 'string' && Object.hasOwn(R.PETS, k)) : [], pet: null, eggs: int(q.eggs, 0, 3),
+  const s = { v: 1, t: int(q.t, 0, 1e14), res: { ...Object.fromEntries(Object.keys(R.RES).map(k => [k, 0])), ...pick(Object.keys(R.RES), q.res, 0, 1e6) }, nid: Math.max(int(q.nid, 1, 1e9), top + 1), b, p, pets: Array.isArray(q.pets) ? [...new Set(q.pets)].filter(k => typeof k === 'string' && Object.hasOwn(R.PETS, k)) : [], pet: null, eggs: int(q.eggs, 0, 3),
+    posts: base.posts, prest: pick(Object.keys(R.PETS), q.prest, 0, T), pgo: pick(Object.keys(R.PETS), q.pgo, 0, T), rank: pick(['1', '2', '3', '4'], q.rank, 0, R.RANK.length - 1), cooked: int(q.cooked, 0, 1e6),
     done: pick(['1', '2', '3', '4'], q.done, 0, 1e6), wins: int(q.wins, 0, 1e6), quest: int(q.quest, 0, R.QUEST.length), recruit: int(q.recruit, 0, T), raid, raidIn: int(q.raidIn, 0, T), drift, driftIn: int(q.driftIn, 0, T), seed: int(q.seed, 0, 0x7fffffff, 7), built: int(q.built, 0, 1e6), trained: int(q.trained, 0, 1e6), collected: int(q.collected, 0, 1e9), seenEnd: !!q.seenEnd };
   if (s.pets.includes(q.pet)) s.pet = q.pet; opt(s, q, 'pn', 0, 1e6); if ('trip' in q) s.trip = trip;
   if (q.net) {
@@ -76,7 +78,7 @@ function pickSave(o) {
 
 /** สร้างสถานะสำหรับวาดหมู่บ้านเพื่อน แล้วเดินเวลาต่อจากตอนที่บันทึกไว้ age มิลลิวินาที */
 function hostState(snap, age, m, now) {
-  const s = { v: 1, visit: 1, t: now - Math.max(0, age), res: { food: 0, wood: 0, stone: 0, coin: 0, core: 0, meal: 0 }, nid: 1e6, seed: 1, done: {}, raid: null, drift: [], quest: 99, eggs: 0, pet: null, pets: snap.pets, built: 0, trained: 0, collected: 0,
+  const s = { v: 1, visit: 1, t: now - Math.max(0, age), res: { food: 0, wood: 0, stone: 0, coin: 0, core: 0, meal: 0 }, nid: 1e6, seed: 1, done: {}, raid: null, drift: [], quest: 99, eggs: 0, pet: null, pets: snap.pets, posts: snap.posts || {}, prest: {}, built: 0, trained: 0, collected: 0,
     b: snap.b.map(b => ({ ...b, helped: 0, y0: b.ready })), p: snap.p.map(p => ({ ...p, name: '', xp: {}, lv: { [p.job]: p.lv } })) };
   for (const b of s.b) if (R.BUILD[b.type].make) b.y0 = R.yieldOf(s, m, b);
   R.sync(s, m); R.advance(s, m, now); return s;
@@ -104,7 +106,7 @@ function act(d, snap, w, c, now) {
   if (c.k === 'help') {
     const b = snap && snap.b.find(b => b.id === c.b); if (!b || R.BUILD[b.type].decor != null) return no('ช่วยงานตรงนี้ไม่ได้');
     if (q.h >= HELP) return no('วันนี้ช่วยบ้านนี้ครบ ' + HELP + ' ครั้งแล้ว');
-    q.h++; const make = R.BUILD[b.type].make; event(d, w, now, { k: 'help', b: b.id, y: b.type }); r = { gain: { k: make ? make[0] : 'food', n: THANKS } };
+    q.h++; const make = R.BUILD[b.type].make; event(d, w, now, { k: 'help', b: b.id, y: b.type }); r = { gain: { k: make && GOODS.includes(make[0]) ? make[0] : 'food', n: THANKS } };
   } else if (c.k === 'lamp') {
     if (!Number.isInteger(c.m) || !MSG[c.m]) return no('เลือกข้อความก่อน');
     if (q.l >= LAMP) return no('วันนี้ฝากกระทงบ้านนี้ครบแล้ว');

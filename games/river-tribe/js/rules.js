@@ -4,8 +4,20 @@
 'use strict';
 const S = 1000;
 
-const RES = { food: 'อาหาร', wood: 'ไม้', stone: 'หิน', coin: 'เหรียญ', core: 'แก่นธาร', meal: 'ชุดอาหาร' };
-const CAP = { food: 250, wood: 200, stone: 150 };                       // [GDD]
+const RES = { food: 'อาหาร', wood: 'ไม้', stone: 'หิน', coin: 'เหรียญ', core: 'แก่นธาร', meal: 'ชุดอาหาร',
+  egg: 'ไข่เป็ด', herb: 'สมุนไพร', spice: 'เครื่องเทศ', shell: 'หอย', soup: 'ต้มสมุนไพร', clam: 'หอยอบใบตอง', curry: 'แกงเผ็ด', custard: 'ไข่ตุ๋น', treat: 'ขนมคู่หู' };
+const CAP = { food: 250, wood: 200, stone: 150, egg: 9, herb: 9, spice: 9, shell: 9 };   // [GDD] สามอย่างแรก
+const ING = ['shell', 'herb', 'spice', 'egg'];
+const FROM = { shell: 'ให้นากหินเข้าครัว หรือไปชายน้ำธารแรก', herb: 'ให้กวางตะเกียงเข้าครัว หรือไปป่าไผ่เสียงลม', spice: 'ให้กระรอกเมฆเข้าครัว หรือไปสะพานเก่าของปูหิน', egg: 'สร้างเล้าเป็ด' };
+/* อาหาร: ชุดอาหารใช้ฟื้นตัว อีกห้าจานพกออกรบได้เที่ยวละจาน แต่ละจานแก้ทางศัตรูคนละแบบ */
+const DISH = {
+  meal:    { cost: { food: 25 }, time: 30, fx: 'ฟื้นทีมที่จุดพักในซาก หรือให้คนพักฟื้นหายทันที' },
+  soup:    { cost: { food: 15, herb: 2 }, time: 40, war: 1, fx: 'ทีมไม่ติดพิษ และฟื้น HP 4% ทุกจบรอบ' },
+  clam:    { cost: { food: 15, shell: 2 }, time: 40, war: 1, fx: 'การทุบสองครั้งแรกของศัตรูเบาลง 40%' },
+  curry:   { cost: { food: 15, spice: 2 }, time: 40, war: 1, fx: 'ตีศัตรูที่กำลังง้างหรือเกราะเปิดแรงขึ้น 20%' },
+  custard: { cost: { food: 10, egg: 2 }, time: 40, war: 1, fx: 'คนแรกที่ล้มจะลุกขึ้นมาพร้อม HP 35% หนึ่งครั้งต่อเที่ยว' },
+  treat:   { cost: { food: 10, egg: 1, spice: 1 }, time: 40, war: 1, fx: 'คู่หูพลังเต็มตั้งแต่เริ่ม และสะสมพลังเร็วขึ้นเท่าตัว' },
+};
 
 const BUILD = {
   center:   { name: 'ศูนย์เผ่า', size: 3, max: 1, cost: {}, time: 0, fixed: true, desc: 'หัวใจของเผ่า อัปเป็นระดับ 2 ด้วยแก่นธารจากซากโบราณ' },
@@ -14,7 +26,8 @@ const BUILD = {
   lumber:   { name: 'โรงไม้', size: 2, max: 2, cost: { wood: 25, stone: 5 }, time: 20, desc: 'ตัดไม้ วางชิดแนวป่าได้ผลผลิต +15%', make: ['wood', 16, 60], near: 'forest', up: { wood: 40, stone: 25 } },
   quarry:   { name: 'ลานหิน', size: 2, max: 2, cost: { wood: 35 }, time: 20, desc: 'ขุดหิน วางชิดโขดหินได้ผลผลิต +15%', make: ['stone', 12, 60], near: 'rock', up: { wood: 40, stone: 25 } },
   training: { name: 'ลานฝึก', size: 2, max: 1, cost: { wood: 35, stone: 15 }, time: 30, desc: 'ฝึกชาวบ้านเป็นนักรบสายต่าง ๆ' },          // [GDD]
-  kitchen:  { name: 'โรงครัว', size: 2, max: 1, cost: { wood: 45, stone: 20 }, time: 30, desc: 'อาคารผลิตในระยะ 3 ช่องได้ +10% และทำชุดอาหารสำหรับซากโบราณ', after: 2 },
+  kitchen:  { name: 'โรงครัว', size: 2, max: 1, cost: { wood: 45, stone: 20 }, time: 30, desc: 'ทำอาหารแก้ทางศัตรู และอาคารผลิตในระยะ 3 ช่องได้ +10%', after: 2, up: { wood: 80, stone: 60, coin: 60, core: 1 } },
+  coop:     { name: 'เล้าเป็ด', size: 2, max: 1, cost: { wood: 45, stone: 15 }, time: 30, desc: 'เป็ดออกไข่ไว้ทำอาหาร วางติดน้ำได้ไข่เพิ่ม', make: ['egg', 2, 100], near: 'water', add: .5, after: 3, up: { wood: 50, stone: 30 } },
   tower:    { name: 'หอสังเกตการณ์', size: 1, max: 1, cost: { wood: 50, stone: 30 }, time: 40, desc: 'ตั้งบนเนินจึงจะมองเห็นทางไปซากโบราณ', after: 3 },
   pavilion: { name: 'ศาลาคู่หู', size: 2, max: 1, cost: { wood: 50, stone: 25 }, time: 30, desc: 'ฟักไข่และเลือกสัตว์คู่หูร่วมทีม', after: 3 },
   lantern:  { name: 'โคมหิน', size: 1, max: 12, cost: { stone: 8 }, time: 0, decor: 1, desc: 'ของแต่ง ขวัญเผ่า +1' },
@@ -43,10 +56,11 @@ const TRAIN = { cost: { food: 25 }, time: 60 };                          // [GDD
 const CD = 3;                                                            // [GDD]
 
 const PETS = {
-  otter:    { name: 'นากหิน', skill: 'กางเกราะแนวหน้า 25% ของ HP สูงสุด', trait: 'พาทีมข้ามน้ำเชี่ยวได้' },
-  deer:     { name: 'กวางตะเกียง', skill: 'รักษาคนที่บาดเจ็บที่สุด 20%', trait: 'ส่องทางลับในความมืด' },
-  squirrel: { name: 'กระรอกเมฆ', skill: 'โจมตีศัตรูสองตัว', trait: 'ปีนเก็บหีบบนที่สูง' },
+  otter:    { name: 'นากหิน', skill: 'กางเกราะแนวหน้า 25% ของ HP สูงสุด', trait: 'พาทีมข้ามน้ำเชี่ยวได้', find: 'shell', help: 'เก็บของลอยน้ำให้เอง', every: 8 },
+  deer:     { name: 'กวางตะเกียง', skill: 'รักษาคนที่บาดเจ็บที่สุด 20%', trait: 'ส่องทางลับในความมืด', find: 'herb', help: 'คนพักและคนฝึกเสร็จเร็วขึ้นเท่าตัว' },
+  squirrel: { name: 'กระรอกเมฆ', skill: 'โจมตีศัตรูสองตัว', trait: 'ปีนเก็บหีบบนที่สูง', find: 'spice', help: 'เก็บผลผลิตที่พร้อมแล้วให้เอง', every: 20 },
 };
+const GATHER = 60, PET_REST = 60;                                        // วินาที: หาวัตถุดิบหนึ่งชิ้น / พักหลังกลับจากเดินทาง
 
 const FOES = {
   monkey: { name: 'ลิงโคลน', hp: 66, atk: 22, def: 6, spd: 13, ai: ['hit', 'wind', 'heavy'] },
@@ -74,15 +88,19 @@ const MAXR = 8;                                                          // [GDD
 const PET_START = 50, PET_GAIN = 25;                                     // [เดโม] GDD เริ่ม 0 ใช้ได้รอบ 5
 
 const STAGES = [
-  { id: 1, name: 'ชายน้ำธารแรก', scene: 0, food: 20, foes: ['monkey', 'monkey'], first: { wood: 15, stone: 10, coin: 20 }, again: { wood: 8, stone: 4, coin: 10 }, xp: 18,   // [GDD] 15/10
+  { id: 1, name: 'ชายน้ำธารแรก', scene: 0, food: 20, foes: ['monkey', 'monkey'], first: { wood: 15, stone: 10, coin: 20 }, again: { wood: 8, stone: 4, coin: 10, shell: 1 }, xp: 18, ing: { shell: 3 },   // [GDD] 15/10
     text: 'ลิงโคลนยึดชายน้ำไว้ จังหวะที่มันง้างไม้ รอบถัดไปจะตีหนัก' },
-  { id: 2, name: 'ป่าไผ่เสียงลม', scene: 1, food: 20, foes: ['toad', 'monkey', 'shroom'], first: { wood: 25, stone: 20, coin: 30 }, again: { wood: 10, stone: 8, coin: 14 }, xp: 26,
+  { id: 2, name: 'ป่าไผ่เสียงลม', scene: 1, food: 20, foes: ['toad', 'monkey', 'shroom'], first: { wood: 25, stone: 20, coin: 30 }, again: { wood: 10, stone: 8, coin: 14, herb: 1 }, xp: 26, ing: { herb: 3 },
     text: 'คางคกหินหนังหนากันทางไว้ ส่วนเห็ดพิษพ่นพิษอยู่ด้านหลัง' },
-  { id: 3, name: 'สะพานเก่าของปูหิน', scene: 2, food: 20, foes: ['crab'], first: { core: 1, coin: 60, stone: 30, wood: 20 }, again: { stone: 14, coin: 20 }, xp: 45, boss: true,
+  { id: 3, name: 'สะพานเก่าของปูหิน', scene: 2, food: 20, foes: ['crab'], first: { core: 1, coin: 60, stone: 30, wood: 20 }, again: { stone: 14, coin: 20, spice: 1 }, xp: 45, boss: true, ing: { spice: 3 },
     text: 'ปูหินทุบทั้งทีมในรอบที่ 3 แล้วเกราะจะเปิดในรอบที่ 4' },
-  { id: 4, name: 'ซากโบราณใต้สายน้ำ', scene: 3, food: 30, route: true, first: { core: 2, coin: 80 }, again: { core: 1, coin: 30, wood: 20 }, xp: 60, boss: true,
+  { id: 4, name: 'ซากโบราณใต้สายน้ำ', scene: 3, food: 30, route: true, first: { core: 2, coin: 80 }, again: { core: 1, coin: 30, wood: 20, herb: 1, spice: 1 }, xp: 60, boss: true, ing: { shell: 2, herb: 2, spice: 2 },
     text: 'เส้นทาง 5 จุด บาดแผลติดตัวไปทุกจุด ลงมาพร้อมคู่หูจะมีทางเลือกเพิ่ม' },
 ];
+/* ระดับความเข้มของด่านเดิม: ศัตรูอึดและตีแรงขึ้น เปิดทีละขั้นเมื่อชนะขั้นก่อนหน้า */
+const RANK = [{ name: 'ปกติ', mul: 1, hit: 1, xp: 1, more: 1 }, { name: 'เข้ม', mul: 1.25, hit: 1.35, xp: 1.5, more: 1.5 }, { name: 'เข้มมาก', mul: 1.5, hit: 1.7, xp: 2, more: 2 }];
+const stageAt = (st, r) => { if (!r) return st; const k = RANK[r], again = {}; for (const q in st.again) again[q] = q === 'core' ? st.again[q] : Math.round(st.again[q] * k.more); return { ...st, rank: r, mul: k.mul, hit: k.hit, name: st.name + ' ระดับ' + k.name, xp: Math.round(st.xp * k.xp), first: { coin: 40 * r, ...st.ing, ...(st.boss ? { core: r } : {}) }, again }; };
+const rankOpen = (s, st, r) => !r || (st.id !== 'raid' && !!s.done[st.id] && (s.rank[st.id] || 0) >= r - 1);
 const RAID = { id: 'raid', name: 'ค่ายลิงโคลน', scene: 0, food: 0, xp: 16, again: { wood: 14, coin: 18 }, text: 'ลิงโคลนตั้งค่ายฝั่งตรงข้าม ชาวบ้านใหม่ไม่กล้าเข้าเผ่าจนกว่าจะไล่ไป' };
 
 /* เส้นทางซากโบราณ: จุดเลือก 2 จุด ต่อสู้ 2 จุด ตั้งแคมป์ 1 จุด */
@@ -108,8 +126,12 @@ const ROUTE = [
 const NAMES = ['ก้อน', 'ใบบัว', 'ทิว', 'มะลิ', 'คราม', 'ข้าวหอม', 'ดิน', 'ปลายฟ้า', 'ตะวัน', 'น้ำผึ้ง', 'ไผ่', 'บุหงา', 'ศิลา', 'จันทร์', 'ลำธาร', 'ขวัญ', 'เมฆ', 'พลอย'];
 
 /* ------------------------------------------------ สถานะ */
+const zero = () => Object.fromEntries(Object.keys(RES).map(k => [k, 0]));
+/** เซฟจากเกมรุ่นก่อน: เติมช่องของระบบที่เพิ่มทีหลัง แล้วคืนทีมที่ค้างระหว่างเดินทาง */
+function load(s) { s.res = { ...zero(), ...s.res }; for (const k of ['posts', 'prest', 'pgo', 'rank']) s[k] = s[k] || {}; s.cooked = s.cooked || 0; abortTrip(s); return s; }
 function newGame(now, map) {
-  const s = { v: 1, t: now, res: { food: 100, wood: 100, stone: 35, coin: 0, core: 0, meal: 0 }, nid: 1, b: [], p: [], pets: [], pet: null, eggs: 0,   // [GDD]
+  const s = { v: 1, t: now, res: { ...zero(), food: 100, wood: 100, stone: 35 }, nid: 1, b: [], p: [], pets: [], pet: null, eggs: 0,   // [GDD]
+    posts: {}, prest: {}, pgo: {}, rank: {}, cooked: 0,
     done: {}, wins: 0, quest: 0, recruit: 75 * S, raid: null, raidIn: 0, drift: [], driftIn: 4 * S, seed: 7, built: 0, trained: 0, collected: 0, seenEnd: false };
   put(s, 'center', 11, 10); put(s, 'house', 15, 13); const d = put(s, 'dock', 6, 14);
   for (let i = 0; i < 5; i++) addPerson(s);
@@ -171,9 +193,10 @@ function bonus(s, m, type, x, y, ignore) {
     if ((X === x - 1 || X === x + n) && (Y === y - 1 || Y === y + n)) continue;
     if (d.near === 'water' ? m.water(X, Y) : m.kind(X, Y) === d.near) hit++;
   }
-  const [nm, v] = NEAR[d.near];
+  const [nm] = NEAR[d.near], v = d.add || NEAR[d.near][1];
   list.push([nm, hit ? v : 0]); if (hit) sum += v;
   const kit = s.b.some(b => b.type === 'kitchen' && b.st !== 'build' && gap(b, { x, y, type }) <= KITCHEN_R);
+  if (d.add) return { list, sum };                                       // จำนวนไข่เป็นเลขเล็ก โบนัสครัว +10% จึงไม่มีผล
   if (kit) { list.push(['ใกล้โรงครัว', KITCHEN]); sum += KITCHEN; }
   return { list, sum: Math.min(BONUS_MAX, sum) };
 }
@@ -225,7 +248,7 @@ function friendHelp(s, id) {
   const b = find(s, id), tr = b && b.type === 'training' && b.st === 'ok' ? s.p.find(p => p.busy && p.busy.t === 'train') : null;
   const o = tr ? tr.busy : b && b.left > 0 && (b.st !== 'ok' || b.type === 'kitchen') ? b : null;
   if (o) { const c = Math.min(o.left - 1, Math.round(o.total * .3)); if (c > 0) { o.left -= c; return { k: 'time', n: c, b }; } }
-  const k = b && BUILD[b.type].make ? BUILD[b.type].make[0] : 'food'; s.res[k] += 3; return { k, n: 3, b };
+  const k = b && BUILD[b.type].make ? BUILD[b.type].make[0] : 'food', n = ING.includes(k) ? 1 : 3; s.res[k] += n; return { k, n, b };
 }
 function assign(s, m, pid, bid) {
   const p = person(s, pid); if (p.busy) return no(p.name + 'ยังไม่ว่าง');
@@ -243,10 +266,30 @@ function train(s, pid, job) {
   if (!has(s, c)) return no(lack(s, c));
   pay(s, c); p.work = 0; p.busy = { t: 'train', job, left: T, total: T, helped: 0 }; return yes();
 }
-function cook(s) {
+function cook(s, k = 'meal') {
   const b = s.b.find(q => q.type === 'kitchen' && q.st === 'ok'); if (!b) return no('ต้องมีโรงครัวก่อน');
-  if (b.left > 0) return no('กำลังทำอยู่'); if (!has(s, { food: 25 })) return no(lack(s, { food: 25 }));
-  pay(s, { food: 25 }); b.left = b.total = 30 * S; b.helped = 0; return yes();
+  const d = DISH[k]; if (b.left > 0) return no('ครัวกำลังทำ' + RES[b.dish || 'meal'] + 'อยู่'); if (!has(s, d.cost)) return no(lack(s, d.cost));
+  pay(s, d.cost); b.dish = k; b.left = b.total = d.time * S; b.helped = 0; return yes();
+}
+/* คู่หูมีงาน: ตัวหนึ่งอยู่ได้ที่เดียว  ครัวรับได้ 1 ตัว (ระดับ 2 รับ 2)  ตัวที่ไปกับทีมหยุดงานไว้ก่อน กลับมาแล้วพักหนึ่งนาที */
+const slots = s => { const b = s.b.find(q => q.type === 'kitchen' && q.st === 'ok'); return b ? (b.lv > 1 ? 2 : 1) : 0; };
+const onJob = (s, k, j) => !!s.posts && s.posts[k] === j && !(s.trip && s.trip.pet === k) && !(s.prest[k] > 0);
+const petTime = (k, j) => (j === 'kitchen' ? GATHER : PETS[k].every || 0) * S;
+function post(s, k, j) {
+  if (!s.pets.includes(k)) return no('ยังไม่มีคู่หูตัวนี้'); if (!j || s.posts[k] === j) { delete s.posts[k]; delete s.pgo[k]; return yes(); }
+  let out = null; if (j === 'kitchen') { const n = slots(s); if (!n) return no('ต้องมีโรงครัวก่อน'); const L = s.pets.filter(q => q !== k && s.posts[q] === 'kitchen'); if (L.length >= n) { out = L[0]; delete s.posts[out]; delete s.pgo[out]; } }
+  s.posts[k] = j; s.pgo[k] = petTime(k, j); return yes({ out });
+}
+/** งานของคู่หูตามเวลา: ครบรอบแล้วแต่คลังเต็มหรือยังไม่มีอะไรให้ทำ ก็รอจนทำได้ */
+function petStep(s, m, dt, ev) {
+  for (const k of s.pets) {
+    const j = s.posts[k]; if (!j || (s.trip && s.trip.pet === k)) continue; if (s.prest[k] > 0) { s.prest[k] = Math.max(0, s.prest[k] - dt); continue; }
+    const T = petTime(k, j); if (!T) continue; s.pgo[k] = Math.max(0, Math.min(s.pgo[k] ?? T, T) - dt); if (s.pgo[k] > 0) continue;
+    if (j === 'kitchen') { const f = PETS[k].find; if (s.res[f] >= CAP[f]) continue; s.res[f]++; ev.push({ t: 'pet', k, r: f, n: 1, b: s.b.find(b => b.type === 'kitchen') }); }
+    else if (k === 'otter') { const d = s.drift.find(d => s.res[d.k] < CAP[d.k]); if (!d) continue; const n = Math.min(d.n, CAP[d.k] - s.res[d.k]); s.res[d.k] += n; s.drift = s.drift.filter(q => q !== d); ev.push({ t: 'pet', k, r: d.k, n, x: d.x, y: d.y }); }
+    else { let r = null, b; for (b of s.b) if (b.ready && (r = collect(s, m, b.id)).ok) break; if (!r || !r.ok) continue; ev.push({ t: 'pet', k, r: r.k, n: r.n, b }); }
+    s.pgo[k] = T;
+  }
 }
 function feed(s, pid) { const p = person(s, pid); if (!p.busy || p.busy.t !== 'rest') return no(''); if (s.res.meal < 1) return no('ไม่มีชุดอาหาร'); s.res.meal--; p.busy = null; return yes(); }
 const CENTER2 = { wood: 120, stone: 80, core: 3 };
@@ -284,15 +327,17 @@ function step(s, m, dt, ev) {
       if (!w || w.busy || b.ready) continue;
       if (!(b.left > 0)) startRound(s, b, m);
       b.left -= dt; if (b.left <= 0) { b.left = 0; b.ready = b.y0; ev.push({ t: 'ready', b }); }
-    } else if (b.type === 'kitchen' && b.left > 0) { b.left -= dt; if (b.left <= 0) { b.left = 0; s.res.meal++; ev.push({ t: 'meal', b }); } }
+    } else if (b.type === 'kitchen' && b.left > 0) { b.left -= dt; if (b.left <= 0) { const k = b.dish || 'meal', n = b.lv > 1 ? 2 : 1; b.left = 0; s.res[k] = (s.res[k] || 0) + n; if (k !== 'meal') s.cooked = (s.cooked || 0) + 1; ev.push({ t: 'meal', b, k, n }); } }
   }
+  const q2 = onJob(s, 'deer', 'work') ? 2 : 1;
   for (const p of s.p) {
     if (!p.busy || p.busy.t === 'trip') continue;
-    p.busy.left -= dt; if (p.busy.left > 0) continue;
+    p.busy.left -= dt * q2; if (p.busy.left > 0) continue;
     if (p.busy.t === 'train') { p.job = p.busy.job; p.lv[p.job] = p.lv[p.job] || 1; s.trained++; ev.push({ t: 'trained', p }); } else ev.push({ t: 'rested', p });
     p.busy = null;
   }
   if (s.visit) return;                                                   // หมู่บ้านเพื่อนที่เรากำลังดู: ไม่มีเหตุการณ์สุ่ม
+  petStep(s, m, dt, ev);
   if (s.p.length < cap(s) && !s.raid) { s.recruit -= dt; if (s.recruit <= 0) { s.recruit = 75 * S; ev.push({ t: 'recruit', p: addPerson(s) }); } }
   if (s.done[1] && !s.raid) { s.raidIn = (s.raidIn || 150 * S) - dt; if (s.raidIn <= 0) { s.raidIn = 300 * S; s.raid = s.done[3] ? ['toad', 'monkey', 'shroom'] : s.done[2] ? ['monkey', 'monkey', 'shroom'] : ['monkey', 'shroom']; ev.push({ t: 'raid' }); } }
   s.driftIn -= dt;
@@ -309,9 +354,9 @@ function heroUnit(s, p, pos, hpFrac) {
   const j = JOBS[p.job], l = p.lv[p.job] || 1, k = lvMul(l), hp = Math.round(j.hp * k * (1 + morale(s) * .01));
   return { id: 'h' + p.id, pid: p.id, side: 0, key: p.job + p.look, job: p.job, name: p.name, lv: l, max: hp, hp: Math.max(1, Math.round(hp * (hpFrac == null ? 1 : hpFrac))), atk: j.atk * k, def: j.def * k, spd: j.spd, ranged: j.ranged, sh: 0, mark: 0, psn: 0, cd: 0, pos };
 }
-function foeUnit(k, i, mul) { const f = FOES[k]; return { id: 'e' + i, side: 1, key: k, name: f.name, max: Math.round(f.hp * mul), hp: Math.round(f.hp * mul), atk: f.atk * (1 + (mul - 1) * .6), def: f.def, spd: f.spd, ranged: !!f.ranged, sh: 0, mark: 0, psn: 0, cd: 0, pos: i, boss: !!f.boss, ai: f.ai, off: f.boss ? 0 : i }; }
+function foeUnit(k, i, mul, hit = 1 + (mul - 1) * .6) { const f = FOES[k]; return { id: 'e' + i, side: 1, key: k, name: f.name, max: Math.round(f.hp * mul), hp: Math.round(f.hp * mul), atk: f.atk * hit, def: f.def, spd: f.spd, ranged: !!f.ranged, sh: 0, mark: 0, psn: 0, cd: 0, pos: i, boss: !!f.boss, ai: f.ai, off: f.boss ? 0 : i }; }
 function newBattle(s, team, foes, opt = {}) {
-  const b = { r: 1, u: [...team.map((p, i) => heroUnit(s, p, i, opt.hp && opt.hp[p.id])), ...foes.map((k, i) => foeUnit(k, i, opt.mul || 1))], pet: opt.pet || null, pw: PET_START, over: null, log: [], swapped: false };
+  const b = { r: 1, u: [...team.map((p, i) => heroUnit(s, p, i, opt.hp && opt.hp[p.id])), ...foes.map((k, i) => foeUnit(k, i, opt.mul || 1, opt.hit))], pet: opt.pet || null, dish: opt.dish || null, save: opt.dish === 'custard' && !opt.used ? 1 : 0, soft: opt.dish === 'clam' ? 2 : 0, pw: opt.dish === 'treat' ? 100 : PET_START, over: null, log: [], swapped: false };
   plan(b); return b;
 }
 const alive = (b, side) => b.u.filter(u => u.side === side && u.hp > 0).sort((a, c) => a.pos - c.pos);
@@ -325,10 +370,13 @@ const dmg = (a, t, mult, k = 1, pierce) => Math.max(1, Math.floor((a.atk * mult 
 function strike(b, a, t, mult, k, o = {}) {
   let K = k; if (t.mark > 0) { K *= 1.3; t.mark--; }
   if (t.intent === 'open') K *= 1.4;
+  if (b.dish === 'curry' && (t.intent === 'open' || t.intent === 'wind')) K *= 1.2;
   if (o.strip) t.sh = 0;
   const d = dmg(a, t, mult, K, o.pierce), g = Math.min(t.sh, d); t.sh -= g; t.hp = Math.max(0, t.hp - (d - g));
-  return { id: t.id, d, g, hp: t.hp, sh: t.sh, ko: t.hp <= 0 };
+  return fall(b, t, { id: t.id, d, g, sh: t.sh });
 }
+/** สรุปผลหลังเสีย HP: ไข่ตุ๋นพยุงคนแรกที่ล้มให้ลุกขึ้นมา */
+function fall(b, t, q) { if (t.hp <= 0 && !t.side && b.save) { b.save = 0; t.hp = Math.round(t.max * .35); t.psn = 0; q.up = 1; } q.hp = t.hp; q.ko = t.hp <= 0; return q; }
 function round(b, cmd) {
   if (b.over) return [];
   const P = PLANS[cmd.plan], out = [], push = q => { out.push(q); return q; };
@@ -359,10 +407,10 @@ function round(b, cmd) {
       } else o.tg.push(strike(b, u, t, 1, k));
       push(o);
     } else {
-      const k = P.inn, i = u.intent, o = { t: 'act', id: u.id, sk: i, tg: [] };
+      const i = u.intent, big = b.soft && (i === 'heavy' || i === 'slam'), k = P.inn * (big ? .6 : 1), o = { t: 'act', id: u.id, sk: i, tg: [] }; if (big) { b.soft--; o.soft = 1; }
       if (i === 'hit') o.tg.push(strike(b, u, H[0], 1, k));
       else if (i === 'snipe') o.tg.push(strike(b, u, H[H.length - 1], 1, k));
-      else if (i === 'poison') { const t = H[Math.min(1, H.length - 1)], q = strike(b, u, t, .7, k); if (t.hp > 0) { t.psn = 3; q.psn = 1; } o.tg.push(q); }
+      else if (i === 'poison') { const t = H[Math.min(1, H.length - 1)], q = strike(b, u, t, .7, k); if (b.dish === 'soup') q.np = 1; else if (t.hp > 0 && !q.up) { t.psn = 3; q.psn = 1; } o.tg.push(q); }
       else if (i === 'heavy') o.tg.push(strike(b, u, H[0], 2, k));
       else if (i === 'slam') H.forEach(h => o.tg.push(strike(b, u, h, 1.6, k)));
       else if (i === 'guard') { u.sh = Math.max(u.sh, Math.round(u.max * .15)); o.self = { id: u.id, sh: u.sh }; }
@@ -370,12 +418,13 @@ function round(b, cmd) {
     }
   }
   const px = b.u.filter(u => u.psn > 0 && u.hp > 0);
-  if (px.length) push({ t: 'psn', tg: px.map(u => { const d = Math.max(1, Math.round(u.max * .06)); u.hp = Math.max(0, u.hp - d); u.psn--; return { id: u.id, d, g: 0, hp: u.hp, sh: u.sh, ko: u.hp <= 0 }; }) });
+  if (px.length) push({ t: 'psn', tg: px.map(u => { const d = Math.max(1, Math.round(u.max * .06)); u.hp = Math.max(0, u.hp - d); u.psn--; return fall(b, u, { id: u.id, d, g: 0, sh: u.sh }); }) });
+  if (b.dish === 'soup') { const L = b.u.filter(u => !u.side && u.hp > 0 && u.hp < u.max); if (L.length) push({ t: 'soup', tg: L.map(u => { const v = Math.min(u.max - u.hp, Math.round(u.max * .04)); u.hp += v; return { id: u.id, heal: v, hp: u.hp }; }) }); }
   for (const u of b.u) { if (u.cd) u.cd--; if (!u.side) u.sh = 0; else if (u.intent !== 'guard') u.sh = 0; }
   b.log.push({ r: b.r, plan: cmd.plan, steps: out });
   const h = alive(b, 0).length, e = alive(b, 1).length;
   if (!e) b.over = 'win'; else if (!h) b.over = 'lose'; else if (b.r >= MAXR) b.over = 'time';
-  b.pw = Math.min(100, b.pw + PET_GAIN); b.r++; b.swapped = false; plan(b);
+  b.pw = Math.min(100, b.pw + PET_GAIN * (b.dish === 'treat' ? 2 : 1)); b.r++; b.swapped = false; plan(b);
   return out;
 }
 /** โหมดอัตโนมัติ: อ่านเจตนาศัตรูเหมือนที่ผู้เล่นเห็น */
@@ -394,20 +443,24 @@ function auto(b) {
 const stageOpen = (s, id) => id === 1 || (id < 4 ? !!s.done[id - 1] : !!s.done[3] && seesRuin(s));
 const seesRuin = s => s.b.some(b => b.type === 'tower' && b.st === 'ok' && b.hill);
 const team = (s, ids) => ids.map(i => person(s, i));
-function depart(s, stage, ids) {
+function depart(s, stage, ids, o = {}) {                                // o: {pet, dish}  ไม่ระบุ pet = ตัวที่เลือกไว้ล่าสุด
+  const pet = o.pet === undefined ? s.pet : o.pet, dish = o.dish || null;
   if (ids.length !== 3) return no('จัดทีมให้ครบ 3 คน');
   if (team(s, ids).some(p => !p || p.busy)) return no('มีคนในทีมยังไม่ว่าง');
   if (!has(s, { food: stage.food })) return no(lack(s, { food: stage.food }));
-  s.res.food -= stage.food; team(s, ids).forEach(p => p.busy = { t: 'trip', left: 0 }); s.trip = { food: stage.food, ids };
+  if (pet && !s.pets.includes(pet)) return no('ยังไม่มีคู่หูตัวนี้'); if (dish && !(DISH[dish] && DISH[dish].war && s.res[dish] > 0)) return no('ไม่มีอาหารจานนี้แล้ว');
+  if (!rankOpen(s, stage, stage.rank)) return no('ต้องชนะระดับก่อนหน้าก่อน');
+  s.res.food -= stage.food; if (dish) s.res[dish]--; s.pet = pet; team(s, ids).forEach(p => p.busy = { t: 'trip', left: 0 }); s.trip = { food: stage.food, ids, pet, dish };
   return yes();
 }
 function finish(s, stage, ids, res, extra) {                             // res: {win, ko:[pid], reached}
   const r = { win: res.win, gain: {}, lvup: [], first: false };
   if (res.win) {
-    r.first = stage.id !== 'raid' && !s.done[stage.id];
+    r.first = stage.id !== 'raid' && (stage.rank ? (s.rank[stage.id] || 0) < stage.rank : !s.done[stage.id]);
     r.gain = { ...(r.first ? stage.first : stage.again) };
     if (stage.id === 'raid') { s.raid = null; s.raidIn = 300 * S; } else s.done[stage.id] = (s.done[stage.id] || 0) + 1;
-    if (r.first && stage.id >= 3) { s.eggs++; r.egg = true; } else if (stage.id === 4 && s.pets.length + s.eggs < 3) { s.eggs++; r.egg = true; }
+    if (r.first && stage.rank) s.rank[stage.id] = stage.rank;
+    if (r.first && stage.id >= 3 && !stage.rank) { s.eggs++; r.egg = true; } else if (stage.id === 4 && s.pets.length + s.eggs < 3) { s.eggs++; r.egg = true; }
     s.wins++;
   }
   for (const k in extra || {}) r.gain[k] = (r.gain[k] || 0) + extra[k];
@@ -417,9 +470,10 @@ function finish(s, stage, ids, res, extra) {                             // res:
     while (p.lv[j] < 10 && p.xp[j] >= 20 * p.lv[j]) { p.xp[j] -= 20 * p.lv[j]; p.lv[j]++; r.lvup.push(p.name + ' ระดับ ' + p.lv[j]); }
     p.busy = res.ko.includes(p.id) ? { t: 'rest', left: (res.win ? 45 : 60) * S, total: (res.win ? 45 : 60) * S } : null;       // [เดโม] GDD 3/10 นาที
   }
+  if (s.trip && s.trip.pet && s.posts[s.trip.pet]) s.prest[s.trip.pet] = PET_REST * S;
   s.trip = null; return r;
 }
-function abortTrip(s) { if (!s.trip) return; s.res.food += s.trip.food; team(s, s.trip.ids).forEach(p => p && (p.busy = null)); s.trip = null; }
+function abortTrip(s) { if (!s.trip) return; s.res.food += s.trip.food; if (s.trip.dish) s.res[s.trip.dish]++; team(s, s.trip.ids).forEach(p => p && (p.busy = null)); s.trip = null; }
 
 /* ------------------------------------------------ เควส */
 const QUEST = [
@@ -437,12 +491,18 @@ const QUEST = [
   { text: 'สร้างหอสังเกตการณ์บนเนิน', hint: 'เนินอยู่ด้านขวาบน บนพื้นราบจะมองไม่เห็นซาก', ok: s => seesRuin(s), gain: { food: 30 }, ui: 'build' },
   { text: 'สำรวจซากโบราณใต้สายน้ำ', hint: 'พกชุดอาหารไปใช้ที่จุดพักจะช่วยได้มาก', ok: s => !!s.done[4], gain: { wood: 40, stone: 30 }, ui: 'map' },
   { text: 'อัปศูนย์เผ่าเป็นระดับ 2', hint: 'ใช้แก่นธาร 3 จากซากโบราณ', ok: s => s.b.some(b => b.type === 'center' && b.lv > 1), gain: { coin: 100 }, at: 'center' },
+  { text: 'ให้คู่หูเข้าครัว', hint: 'กดปุ่มคู่หู แต่ละตัวหาวัตถุดิบได้คนละอย่าง', ok: s => Object.values(s.posts).includes('kitchen'), gain: { herb: 1, spice: 1, shell: 1 }, ui: 'pet' },
+  { text: 'สร้างเล้าเป็ดติดน้ำ', hint: 'ไข่เป็ดใช้ทำไข่ตุ๋นและขนมคู่หู', ok: s => count(s, 'coop') > 0, gain: { food: 30, egg: 2 }, ui: 'build' },
+  { text: 'ทำอาหารสำหรับพกออกรบ', hint: 'แตะโรงครัว เลือกจานที่แก้ทางศัตรูด่านต่อไป', ok: s => s.cooked > 0, gain: { food: 40, coin: 20 }, at: 'kitchen' },
+  { text: 'ชนะด่านไหนก็ได้ในระดับเข้ม', hint: 'จัดทีมในด่านที่เคยผ่าน แล้วเลือกระดับเข้ม', ok: s => Object.values(s.rank).some(r => r > 0), gain: { wood: 40, stone: 30 }, ui: 'map' },
+  { text: 'อัปโรงครัวเป็นระดับ 2', hint: 'ทำครั้งเดียวได้สองจาน และรับคู่หูได้สองตัว', ok: s => s.b.some(b => b.type === 'kitchen' && b.lv > 1), gain: { coin: 60 }, at: 'kitchen' },
+  { text: 'ชนะซากโบราณระดับเข้ม', hint: 'เลือกทั้งทีม คู่หู และอาหารให้เข้ากัน', ok: s => (s.rank[4] || 0) > 0, gain: { coin: 200, core: 1 }, ui: 'map' },
 ];
 function claim(s) { const q = QUEST[s.quest]; if (!q || !q.ok(s)) return no('ยังไม่ครบเงื่อนไข'); gain(s, q.gain); s.quest++; return yes({ q }); }
 /** ปรับธงเนินของหอให้ตรงกับตำแหน่ง (เรียกหลังวาง/ย้าย) */
 function sync(s, m) { for (const b of s.b) if (b.type === 'tower') b.hill = m.tile(b.x, b.y) === 'h'; }
 
-const api = { S, NAMES, RES, CAP, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
+const api = { S, NAMES, RES, CAP, ING, FROM, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
   build, move, remove, collect, help, friendHelp, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
 if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : this);

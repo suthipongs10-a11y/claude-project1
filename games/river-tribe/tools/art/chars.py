@@ -537,3 +537,65 @@ def squirrel(q):
     return s, [(kk, p + b, d) for kk, p, d in eyes(.215, .085, .52, (.85, .45, .1), q['blink'])]
 
 
+# ---------- เป็ดในเล้า
+def duck(anim, f):
+    """เป็ดเทศตัวขาวนวล ผ้าผูกคอ  เดินโยกตัวซ้ายขวา  คืน (Scene, stamps) หันหน้าไป +x"""
+    s = Scene()
+    w = f / 4 * 2 * math.pi
+    walk = anim == 'walk'
+    if walk:
+        up, roll, wing, tail = abs(math.sin(w)) * .022, math.sin(w) * 7, 0, math.cos(w) * 8
+        hx, hz, tilt = (.0, .025, .0, .025)[f], (0, .008, 0, .008)[f], (0, 4, 0, 4)[f]
+    else:
+        up, roll, wing = 0, 0, (0, .4, 1, .4)[f]
+        hx, hz, tilt, tail = (0, .008, .028, .01)[f], (0, -.014, -.036, -.014)[f], (0, 2, 9, 2)[f], (0, 14, -10, 8)[f]
+    for sg in (1, -1):
+        L = math.sin(w + (0 if sg > 0 else math.pi)) if walk else 0
+        fx, fz = .0 + L * .075, max(0, math.cos(w + (0 if sg > 0 else math.pi))) * .045 if walk else 0
+        s.cap((.0, .055 * sg, .12), (fx, .06 * sg, .03 + fz), .021, 'bill')
+        s.cap((fx - .015, .06 * sg, .016 + fz), (fx + .06, .068 * sg, .016 + fz), .024, 'bill', .034)
+    s.push((0, 0, up + .02), rot('x', roll))
+    s.group(.07)
+    s.ell((-.02, 0, .175), (.185, .125, .118), 'duckW')
+    s.ell((.08, 0, .185), (.115, .11, .115), 'duckW')
+    s.push((-.15, 0, .21), rot('y', 30) @ rot('z', tail))
+    s.cap((0, 0, 0), (-.13, 0, .02), .066, 'duckW', .018)
+    s.pop()
+    s.cap((.1, 0, .22), (.13 + hx, 0, .36 + hz), .07, 'duckW', .056)
+    s.end()
+    for sg in (1, -1):                                         # ปีกพับ ปลายปีกงอน
+        s.push((-.035, .118 * sg, .2 + wing * .01), rot('y', 14) @ rot('x', -7 * sg * wing))
+        s.ell((0, 0, 0), (.115, .036, .068), 'duckwing')
+        for i in range(3):
+            s.cap((-.05, 0, .025 - i * .03), (-.17 + i * .025, -.012 * sg, .045 - i * .035), .026, 'duckwing', .012)
+        s.pop()
+    s.torus((.118 + hx * .5, 0, .285 + hz * .4), .06, .032, 'teal', rot('y', 8))
+    s.push((.145 + hx, 0, .4 + hz), rot('y', tilt))
+    s.ell((0, 0, 0), (.098, .09, .088), 'duckW')
+    s.ell((.115, 0, -.022), (.075, .055, .026), 'bill')
+    s.pop()
+    s.pop()
+    b = rot('x', roll)
+    e = [(('blink' if anim == 'idle' and f == 3 else 'eye'), b @ np.array((.145 + hx + .05, .08 * sg, .425 + hz)) + (0, 0, up + .02), b @ np.array((.35, .94 * sg, .1))) for sg in (1, -1)]
+    return s, e
+
+
+def duck_frame(anim, f, mirror=False, W=64, H=64, ax=32, ay=48, scale=S * .86):
+    """วาดเป็ดหันข้างเฉียงเข้ากล้อง (mirror = หันซ้าย คำนวณแสงใหม่ ไม่ใช่กลับภาพ) ตาเป็นจุดพิกเซล"""
+    sc, st = duck(anim, f)
+    M = (np.array([[0, 1, 0], [1, 0, 0], [0, 0, 1.]]) if mirror else np.eye(3)) @ rot('z', -20)
+    for r in sc.rows:
+        r[14:23] = (M @ np.array(r[14:23]).reshape(3, 3).T).T.flatten()
+        r[23:26] = M @ np.array(r[23:26])
+    img, sh = render(sc, W, H, ax, ay, scale, dith=0, edge=.035)
+    rt, u, v = camera(30.)
+    for kind, pos, d in st:
+        w, d = M @ pos, M @ d
+        if d @ v < .15:
+            continue
+        x, y = int(round(ax + (w @ rt) * scale - 1)), int(round(ay - (w @ u) * scale - 1))
+        if kind == 'eye':
+            img[y:y + 2, x:x + 2, :3] = (34, 20, 34)
+        else:
+            img[y + 1, x - 1:x + 2, :3] = (92, 66, 72)
+    return img, sh

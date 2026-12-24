@@ -9,7 +9,7 @@ const wait = ms => new Promise(r => setTimeout(r, G.fast ? 0 : ms / B.speed));
 const POS = [[[-78, 432], [-168, 398], [-252, 446]], [[88, 432], [178, 398], [262, 446]]];
 
 B.start = o => new Promise(res => {
-  st = o.stage; done = res; b = R.newBattle(o.state, o.team, o.foes, { hp: o.hp, pet: o.pet, mul: o.mul }); fx = []; busy = false; pin = null; armed = false; shake = 0; token++;
+  st = o.stage; done = res; b = R.newBattle(o.state, o.team, o.foes, { hp: o.hp, pet: o.pet, mul: o.mul, hit: o.hit, dish: o.dish, used: o.used }); fx = []; busy = false; pin = null; armed = false; shake = 0; token++;
   U = new Map(); $('#tags').innerHTML = '';
   for (const u of b.u) { const v = { u, x: 0, y: 0, anim: 'idle', f: 0, ph: Math.random() * 4, flash: 0, a: 1, home: u.pos }; v.tag = el('div', 'tag' + (u.side ? ' foe' : '') + (u.boss ? ' boss' : '')); v.tag.innerHTML = `<b></b><i class="bar"><s></s><em></em></i><span class="stt"></span>`; $('#tags').append(v.tag); U.set(u.id, v); }
   sync(); petv = b.pet ? { key: b.pet, anim: 'idle', f: 0 } : null;
@@ -26,7 +26,7 @@ function ui() {
   if (!b) return; const H = b.u.filter(u => !u.side).sort((x, y) => x.pos - y.pos);
   $('#bt-round').innerHTML = Array.from({ length: R.MAXR }, (_, i) => `<i class="${i < b.r - 1 ? 'past' : i === b.r - 1 ? 'now' : ''}"></i>`).join('') + `<span>รอบ ${Math.min(b.r, R.MAXR)} จาก ${R.MAXR}</span>`;
   const it = R.alive(b, 1).map(u => `<span><b>${u.name}</b> ${R.INTENT[u.intent][1]}</span>`).join('');
-  $('#bt-tip').innerHTML = b.over ? '' : it;
+  $('#bt-tip').innerHTML = b.over ? '' : it + (b.dish ? `<span class="ds"><img src="assets/ui/${b.dish}.png" alt=""><b>${R.RES[b.dish]}</b><span>${b.dish === 'custard' && !b.save ? 'ใช้ไปแล้ว' : R.DISH[b.dish].fx}</span></span>` : '');
   $('#heroes').innerHTML = H.map((u, i) => { const j = R.JOBS[u.job], off = u.hp <= 0 || u.cd || busy; return `<button class="hero${u.hp <= 0 ? ' ko' : ''}" id="sk${i}" data-id="${u.id}" ${off ? 'disabled' : ''} title="${j.skill.desc}"><img src="assets/ui/f_${u.key}.png" alt=""><span class="nm">${u.name} <small>Lv ${u.lv}</small></span><span class="bar"><s style="width:${u.hp / u.max * 100}%"></s></span><span class="sk">${u.hp <= 0 ? 'หมดสภาพ' : u.cd ? 'สกิลพร้อมในอีก ' + u.cd + ' รอบ' : '<img src="assets/ui/skill.png" alt="">' + j.skill.name}</span></button>`; }).join('');
   for (const e of document.querySelectorAll('#heroes .hero')) e.onclick = () => go({ plan: 'skill', who: e.dataset.id });
   $('#p-rush').disabled = $('#p-guard').disabled = busy;
@@ -53,7 +53,7 @@ async function go(cmd) {
 /** hpv/shv = ค่าที่โชว์บนจอ (กติกาคำนวณจบทั้งรอบแล้ว แต่ภาพค่อย ๆ ตาม) */
 function sync() { for (const v of U.values()) { v.hpv = v.u.hp; v.shv = v.u.sh; } }
 function end() {
-  const o = { over: b.over, hp: {}, ko: [], log: b.log, units: b.u, rounds: b.r - 1 };
+  const o = { over: b.over, hp: {}, ko: [], log: b.log, units: b.u, rounds: b.r - 1, used: b.dish === 'custard' && !b.save };
   for (const u of b.u) if (!u.side) { o.hp[u.pid] = u.hp / u.max; if (!u.hp) o.ko.push(u.pid); }
   G.audio.play(b.over === 'win' ? 'win' : 'lose'); done(o);
 }
@@ -69,11 +69,12 @@ function banner(txt, k) { if (!txt) return; const e = el('div', 'plan-banner ' +
 async function hurt(g, big) {
   const v = U.get(g.id); if (!v) return; v.hpv = g.hp; v.shv = g.sh || 0;
   v.flash = 1; v.anim = g.ko ? 'ko' : 'hurt'; v.f = 0; const d = v.u.side ? 1 : -1; sparks(v.hx, v.hy - 48, big ? 16 : 9);
-  num(v, (g.g && g.g >= g.d ? 'กัน ' : '') + g.d, (v.u.side ? '' : 'me') + (g.g >= g.d ? ' blk' : '')); if (g.mark) setTimeout(() => say(v, 'ถูกทำเครื่องหมาย'), 200); if (g.psn) setTimeout(() => say(v, 'ติดพิษ', 'bad'), 200);
+  num(v, (g.g && g.g >= g.d ? 'กัน ' : '') + g.d, (v.u.side ? '' : 'me') + (g.g >= g.d ? ' blk' : '')); if (g.mark) setTimeout(() => say(v, 'ถูกทำเครื่องหมาย'), 200); if (g.psn) setTimeout(() => say(v, 'ติดพิษ', 'bad'), 200); if (g.np) setTimeout(() => say(v, 'กันพิษได้', 'good'), 200); if (g.up) rise(v);
   shake = Math.max(shake, big ? 9 : 4);
   await wait(60); v.flash = 0; tween(170, q => { v.x = d * Math.sin(q * 3.14) * 14; }).then(() => { v.x = 0; if (!g.ko) { v.anim = 'idle'; } });
   if (g.ko) { G.audio.play('big'); if (v.u.side) tween(600, q => { v.a = 1 - q; }); }
 }
+const rise = v => { setTimeout(() => { say(v, 'ไข่ตุ๋นช่วยให้ลุก', 'good'); motes(v); G.audio.play('heal'); }, 260 / B.speed); };
 const sparks = (x, y, n, c = ['#fff', '#fff4a4', '#fdb23c']) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 60 + Math.random() * 150; fx.push({ k: 'bit', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, c: c[i % c.length], t: 0, d: .35 }); } fx.push({ k: 'ring', x, y, t: 0, d: .22 }); };
 const dust = (x, y, n = 12) => { for (let i = 0; i < n; i++) fx.push({ k: 'puff', x: x + Math.random() * 80 - 40, y: y + Math.random() * 14 - 7, vx: Math.random() * 100 - 50, t: 0, d: .55 }); };
 const motes = v => { for (let i = 0; i < 14; i++) fx.push({ k: 'mote', x: v.hx + Math.random() * 56 - 28, y: v.hy - Math.random() * 50, t: -i * .03, d: .9 }); };
@@ -84,10 +85,12 @@ async function play(q) {
     petv.anim = 'attack'; G.audio.play('guard'); for (let f = 0; f < 6; f++) { petv.f = f; if (f === 3) for (const g of q.tg) { const v = U.get(g.id); if (g.heal != null) { v.hpv = g.hp; motes(v); num(v, '+' + g.heal, 'heal'); G.audio.play('heal'); } else if (g.d) { G.audio.play('hit'); hurt(g); } else { v.shv = g.sh; num(v, 'เกราะ ' + g.sh, 'heal'); } } await wait(90); }
     petv.anim = 'idle'; await wait(200); return;
   }
-  if (q.t === 'psn') { for (const g of q.tg) { const v = U.get(g.id); v.hpv = g.hp; num(v, g.d, 'psn'); fx.push({ k: 'pois', x: v.hx, y: v.hy - 60, t: 0, d: .7 }); if (g.ko) { v.anim = 'ko'; v.f = 0; if (v.u.side) tween(500, z => { v.a = 1 - z; }); } } await wait(420); return; }
+  if (q.t === 'soup') { for (const g of q.tg) { const v = U.get(g.id); v.hpv = g.hp; motes(v); num(v, '+' + g.heal, 'heal'); } await wait(320); return; }
+  if (q.t === 'psn') { for (const g of q.tg) { const v = U.get(g.id); v.hpv = g.hp; if (g.up) rise(v); num(v, g.d, 'psn'); fx.push({ k: 'pois', x: v.hx, y: v.hy - 60, t: 0, d: .7 }); if (g.ko) { v.anim = 'ko'; v.f = 0; if (v.u.side) tween(500, z => { v.a = 1 - z; }); } } await wait(420); return; }
   const v = U.get(q.id), u = v.u, tg = q.tg.map(g => U.get(g.id)); v.wind = false; v.open = false;
   if (!u.side && q.sk) { say(v, R.JOBS[u.job].skill.name, 'skill'); fx.push({ k: 'cast', x: v.hx, y: v.hy, t: 0, d: .5 }); G.audio.play('guard'); await wait(240); }
   if (u.side && !['hit', 'snipe', 'poison'].includes(q.sk)) { say(v, R.INTENT[q.sk][0], q.sk === 'open' ? 'good' : 'bad'); await wait(200); }
+  if (q.soft) { say(U.get(R.alive(b, 0)[0]?.id) || v, 'หอยอบช่วยรับแรง', 'good'); await wait(200); }
   if (q.self) { v.shv = q.self.sh; if (!q.tg.length) { G.audio.play('guard'); await wait(320); return; } }
   if (u.side && q.sk === 'wind') { v.wind = true; G.audio.play('warn'); await wait(420); return; }
   if (u.side && q.sk === 'open') { v.open = true; await wait(380); return; }

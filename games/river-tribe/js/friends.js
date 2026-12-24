@@ -231,7 +231,7 @@ function bar() {
 const hello = () => join('บอก' + esc(host.name) + 'ว่าใครมาช่วย', 'ไม่ต้องสมัคร แค่ชื่อเล่นกับหน้าตา แล้วเจ้าบ้านจะเห็นตอนกลับมา');
 F.canHelp = () => host && host.left.help > 0;
 F.tap = async (h, sx, sy) => {
-  if (!h || !host) return; if (h.float) return h.float.lamp && lampSay(h.float.lamp); if (h.guest) { h.guest.hop = 1; return; } if (h.p || h.pet) { const a = V.actors.get(h.p || h.pet); if (a) a.hop = 1; return; } if (!h.b) return;
+  if (!h || !host) return; if (h.float) return h.float.lamp && lampSay(h.float.lamp); if (h.guest || h.duck) { (h.guest || h.duck).hop = 1; return; } if (h.p || h.pet) { const a = V.actors.get(h.p || h.pet); if (a) a.hop = 1; return; } if (!h.b) return;
   const b = h.b, at = host; if (R.BUILD[b.type].decor != null) return U.toast(R.BUILD[b.type].name + 'ของ' + at.name);
   if (at.left.help <= 0) { G.audio.play('no'); return U.toast('วันนี้ช่วยบ้านนี้ครบ ' + K.HELP + ' ครั้งแล้ว'); } if (acting) return; acting = true;
   try {

@@ -10,6 +10,7 @@ python3 -m http.server 8000
 
 ผลประเมินเอกสารออกแบบอยู่ที่ [docs/evaluation-th.md](docs/evaluation-th.md)
 แผนพัฒนาเป็นเกมออนไลน์อยู่ที่ [docs/online-plan-th.md](docs/online-plan-th.md)
+แผนเพิ่มระบบเกม และสิ่งที่ทำแล้ว อยู่ที่ [docs/depth-plan-th.md](docs/depth-plan-th.md)
 วิธีทำงานและข้อจำกัดของระบบเยี่ยมเพื่อนอยู่ที่ [docs/friends-th.md](docs/friends-th.md)
 
 ## โครงไฟล์
@@ -35,7 +36,13 @@ node tests/balance.js
 node tests/play.js
 ```
 
-สองตัวนี้ใช้ Playwright: ตัวแรกไล่หน้าจอ 4 ขนาด ตัวหลังเล่นจนจบเดโมผ่านปุ่มจริง
+กติกาครัว งานของคู่หู ด่านเข้ม และความคุ้มของอาหารแต่ละจาน
+
+```bash
+node tests/rules.js && node tests/dishes.js
+```
+
+สองตัวนี้ใช้ Playwright: ตัวแรกไล่หน้าจอ 4 ขนาด ตัวหลังเล่นผ่านปุ่มจริงจนจบ (เป้าหมาย 1 ถึง 14 เติม `ครัว` ท้ายคำสั่งเพื่อเล่น 15 ถึง 20)
 
 ```bash
 node tests/browser.js /tmp
@@ -85,7 +92,7 @@ cd server && npm run deploy
 
 ## สร้างภาพใหม่
 
-ต้องมี Python กับ `numpy numba scipy pillow` ส่วนที่เลือกได้: `ground world people battle ui scenes river`
+ต้องมี Python กับ `numpy numba scipy pillow` ส่วนที่เลือกได้: `ground world people battle ui pantry scenes river`
 
 ```bash
 python3 tools/art/build.py world

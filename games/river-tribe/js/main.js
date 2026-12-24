@@ -18,7 +18,7 @@ addEventListener('pageshow', () => { if (running && !store.own()) G.friends.away
 G.freeze = () => { G.hold = true; running = false; G.audio.stop(); };
 const catchUp = () => { const n = R.advance(S, m, Date.now()); events(n, true); R.sync(S, m); V.grid(); U.refresh(true); return n; };
 /** เปลี่ยนไปเล่นเซฟอื่นทั้งก้อน (จากเซิร์ฟเวอร์หรือหมู่บ้านก่อนหน้า) */
-G.adopt = s => { S = s; R.abortTrip(S); G.lastTeam = null; if (!H) V.init(S, m); U.init(S, m); if (!H) home(); if (running) catchUp(); return G.save(); };
+G.adopt = s => { S = s; R.load(S); G.lastTeam = null; if (!H) V.init(S, m); U.init(S, m); if (!H) home(); if (running) catchUp(); return G.save(); };
 G.state = () => S; G.map = () => m; G.running = () => running;
 /** สลับฉากไปหมู่บ้านเพื่อน หรือกลับบ้านเมื่อ h = null  เกมของเราเดินเวลาต่อตลอด */
 G.setHost = h => { H = h; V.init(h || S, m); home(); document.body.dataset.mode = h ? 'visit' : 'village'; if (!h) G.play(); };
@@ -46,6 +46,7 @@ function tap(sx, sy, touch) {
   else if (h.guest) { h.guest.hop = 1; U.toast(h.guest.name + 'แวะมาช่วยงาน'); }
   else if (h.raid) U.team(R.RAID);
   else if (h.p) { const a = V.actors.get(h.p); a.hop = 1; U.open('person', { id: h.p }); }
+  else if (h.duck) { h.duck.hop = 1; G.audio.play('click'); }
   else if (h.pet) { V.actors.get(h.pet).hop = 1; G.audio.play('guard'); }
 }
 
@@ -89,8 +90,8 @@ $('#p-rush').onclick = () => B.plan('rush'); $('#p-guard').onclick = () => B.pla
 
 /* ---- ออกเดินทาง */
 G.trip = async (st, ids) => {
-  const foes = st.id === 'raid' ? [...S.raid] : st.foes, hp = {}, gain = {}, ko = []; let o, win = true;
-  const fight = (f, title) => B.start({ stage: st, state: S, team: ids.filter(i => !ko.includes(i)).map(i => R.person(S, i)), foes: f, hp, pet: S.pet, title });
+  const dish = S.trip.dish, foes = st.id === 'raid' ? [...S.raid] : st.foes, hp = {}, gain = {}, ko = []; let o, win = true, used = false;
+  const fight = (f, title) => B.start({ stage: st, state: S, team: ids.filter(i => !ko.includes(i)).map(i => R.person(S, i)), foes: f, hp, pet: S.trip.pet, dish, used, mul: st.mul, hit: st.hit, title }).then(o => { used = used || o.used; return o; });
   if (!st.route) { o = await fight(foes); win = o.over === 'win'; ko.push(...o.ko); }
   else {
     o = { over: 'win', log: [], ko: [], units: [] }; B.showScene = st.scene;
@@ -116,12 +117,12 @@ function labels(c) {
   const box = (x, y, w, h, f = '#f6e8c8') => { c.fillStyle = '#3b2028'; c.fillRect(x - 2 * d, y - 2 * d, w + 4 * d, h + 4 * d); c.fillStyle = f; c.fillRect(x, y, w, h); };
   const img = (i, x, y, s) => { if (i.complete && i.naturalWidth) { const k = s / Math.max(i.naturalWidth, i.naturalHeight); c.drawImage(i, x + (s - i.naturalWidth * k) / 2, y + (s - i.naturalHeight * k) / 2, i.naturalWidth * k, i.naturalHeight * k); } };
   for (const b of S.b) {
-    if (V.place && V.place.id === b.id) continue; const D = R.BUILD[b.type], n = D.size, H = { house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128 }[b.type] || 66, [px, py] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x + .5, b.y + .5)); const x = X(px), y = Y(py - (b.st === 'build' ? 56 : H));
+    if (V.place && V.place.id === b.id) continue; const D = R.BUILD[b.type], n = D.size, H = { house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 }[b.type] || 66, [px, py] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x + .5, b.y + .5)); const x = X(px), y = Y(py - (b.st === 'build' ? 56 : H));
     if (H && G.friends.canHelp() && D.decor == null && b.left <= 0) { const s = 34 * d, q = Math.sin(V.t * 3 + b.id) * 3 * d; box(x - s / 2, y - s + q, s, s, '#dff3e2'); img(icon('hammer'), x - s / 2 + 2 * d, y - s + q + 2 * d, s - 4 * d); continue; } if (H && b.ready) continue;
     if (b.ready) { const s = 42 * d, q = Math.sin(V.t * 4 + b.id) * 4 * d; box(x - s / 2, y - s + q, s, s, '#fff4b0'); c.fillStyle = '#3b2028'; c.beginPath(); c.moveTo(x - 7 * d, y + q + 2 * d); c.lineTo(x + 7 * d, y + q + 2 * d); c.lineTo(x, y + q + 10 * d); c.fill(); img(icon(D.make[0]), x - s / 2 + 2 * d, y - s + q + 2 * d, s - 4 * d); continue; }
     const tr = b.type === 'training' && b.st === 'ok' ? S.p.find(p => p.busy && p.busy.t === 'train') : null, o = tr ? tr.busy : b, w = D.make && R.worker(S, b), on = b.st !== 'ok' || tr || (D.make && w && !w.busy) || b.type === 'kitchen';
     if (on && o.left > 0) {
-      const w = 74 * d, h = 25 * d; box(x - w / 2, y - h, w, h); img(icon(b.st !== 'ok' ? 'hammer' : tr ? 'spear' : D.make ? D.make[0] : 'meal'), x - w / 2 + 2 * d, y - h + 1 * d, 22 * d); c.fillStyle = '#3b2028'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'left'; c.fillText(U.sec(o.left), x - w / 2 + 28 * d, y - h / 2 - 1.5 * d); c.fillStyle = '#c39a63'; c.fillRect(x - w / 2, y - 4 * d, w, 4 * d); c.fillStyle = '#c8602b'; c.fillRect(x - w / 2, y - 4 * d, w * (1 - o.left / o.total), 4 * d);
+      const w = 74 * d, h = 25 * d; box(x - w / 2, y - h, w, h); img(icon(b.st !== 'ok' ? 'hammer' : tr ? 'spear' : D.make ? D.make[0] : b.dish || 'meal'), x - w / 2 + 2 * d, y - h + 1 * d, 22 * d); c.fillStyle = '#3b2028'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'left'; c.fillText(U.sec(o.left), x - w / 2 + 28 * d, y - h / 2 - 1.5 * d); c.fillStyle = '#c39a63'; c.fillRect(x - w / 2, y - 4 * d, w, 4 * d); c.fillStyle = '#c8602b'; c.fillRect(x - w / 2, y - 4 * d, w * (1 - o.left / o.total), 4 * d);
     } else if (!H && D.make && b.st === 'ok' && !w) { const q = Math.sin(V.t * 3) * 3 * d, w = 64 * d, h = 24 * d; box(x - w / 2, y - h + q, w, h, '#ffcf9a'); c.fillStyle = '#7c2438'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'center'; c.fillText('ขาดคน', x, y - h / 2 + q); }
   }
   if (S.raid) { const [px, py] = G.iso(3.1, 18.9), x = X(px), y = Y(py - 64), w = 124 * d, h = 26 * d, q = Math.sin(V.t * 3) * 3 * d; box(x - w / 2, y - h + q, w, h, '#ffcf9a'); img(icon('rush'), x - w / 2 + 3 * d, y - h + q + 2 * d, 22 * d); c.fillStyle = '#7c2438'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'left'; c.fillText('ลิงบุก แตะไล่', x - w / 2 + 27 * d, y - h / 2 + q); }
@@ -143,7 +144,8 @@ function events(L, quiet) {
     else if (quiet) continue;
     else if (e.t === 'up') { V.burst(e.b, ['#98f4d2', '#fff4a4', '#ffffff']); G.audio.play('win'); U.toast('ศูนย์เผ่าเป็นระดับ 2 แล้ว', true); U.refresh(true); }
     else if (e.t === 'trained') { const a = V.actors.get(e.p.id); if (a) a.hop = 1; const b = S.b.find(b => b.type === 'training'); if (b) V.burst(b); G.audio.play('done'); U.toast(e.p.name + 'เป็น' + R.JOBS[e.p.job].name + 'แล้ว', true); U.refresh(true); }
-    else if (e.t === 'meal') { G.audio.play('done'); U.toast('ชุดอาหารพร้อมแล้ว', true); }
+    else if (e.t === 'meal') { G.audio.play('done'); U.toast(R.RES[e.k] + (e.n > 1 ? ' ' + e.n + ' จาน' : '') + 'พร้อมแล้ว', true); U.refresh(true); }
+    else if (e.t === 'pet') { const n = e.b ? R.BUILD[e.b.type].size / 2 : 0, [x, y] = G.iso(e.b ? e.b.x + n : e.x, e.b ? e.b.y + n : e.y); if (!H) V.fly.push({ x, y: y - (e.b ? 70 : 20), t: 0, s: '+' + e.n + ' ' + R.RES[e.r] }); const a = V.actors.get(e.k); if (a) a.hop = 1; }
     else if (e.t === 'raid') { G.audio.play('warn'); U.toast('ลิงโคลนมาตั้งค่ายฝั่งตรงข้าม'); }
   }
 }
@@ -167,13 +169,13 @@ document.addEventListener('visibilitychange', () => { if (running) G.save(); });
 async function start(data) {
   m = R.mapInfo(window.MAPDATA); G.initCanvas(cv);
   try { await G.load(q => { $('#load-b').style.width = q * 100 + '%'; }); } catch (e) { $('#load-t').textContent = e.message + ' ลองเปิดหน้านี้ใหม่อีกครั้ง'; return; }
-  const kept = store.read(), old = (data && data.save) || (kept && kept.s); if (kept) G.friends.use(kept); S = old || R.newGame(Date.now(), m); R.abortTrip(S);
+  const kept = store.read(), old = (data && data.save) || (kept && kept.s); if (kept) G.friends.use(kept); S = old || R.newGame(Date.now(), m); R.load(S);
   V.init(S, m); U.init(S, m); home(); $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 400);
   /** เริ่มเล่นในหน้านี้: อ่านของล่าสุดจากเครื่องก่อนเสมอ เพราะแท็บอื่นอาจเล่นไปแล้วหลังจากหน้านี้เปิด */
   const go = G.play = () => {
     if (running || G.hold) return; const l = store.read(), had = !!(l && l.s) || !!(data && data.save); if (l) G.friends.use(l);
-    if (l && l.s && l.s.t !== S.t && !(data && data.save)) { S = l.s; R.abortTrip(S); if (!H) V.init(S, m); U.init(S, m); } if (!had) S.t = Date.now();
-    store.take(); G.audio.start(); running = true; G.friends.begin(S.t); const n = catchUp(); G.save(); if (n.length > 2 && had) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); G.friends.start();
+    if (l && l.s && l.s.t !== S.t && !(data && data.save)) { S = l.s; R.load(S); if (!H) V.init(S, m); U.init(S, m); } if (!had) S.t = Date.now();
+    store.take(); G.audio.start(); running = true; G.friends.begin(S.t); const n = catchUp().filter(e => e.t !== 'pet'); G.save(); if (n.length > 2 && had) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); G.friends.start();
   };
   if (data && data.playing) { document.body.dataset.mode = 'village'; go(); } else { S.t = old ? S.t : Date.now(); const F = G.friends, q = F.linked(), title = G.title = () => { U.title(!!old && (S.quest > 0 || S.b.length > 3), go); F.title(); };
     requestAnimationFrame(loop); if (!(q.v && await F.enter(q.v)) && !(q.m && await F.moveIn(q.m))) title(); return hotSave(); }

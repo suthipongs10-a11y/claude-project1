@@ -1,4 +1,4 @@
-"""สร้างไฟล์ภาพทั้งหมดของเกม:  python build.py [ground|world|people|battle|ui|scenes ...]
+"""สร้างไฟล์ภาพทั้งหมดของเกม:  python build.py [ground|world|people|battle|ui|pantry|scenes|river ...]
 ผลลัพธ์ลง ../../assets  (รันหลายหมวดพร้อมกันคนละ process ได้)"""
 import json, math, os, sys
 import numpy as np
@@ -62,7 +62,7 @@ def xform(sc, M):
 
 
 BUILD = dict(center=P.center, house=P.house, dock=P.dock, lumber=P.lumber, quarry=P.quarry, training=P.training, kitchen=P.kitchen,
-             tower=P.tower, pavilion=P.pavilion)
+             tower=P.tower, pavilion=P.pavilion, coop=P.coop)
 DECOR = dict(lantern=P.d_lantern, flower=P.d_flower, totem=P.d_totem, banner=P.d_banner, fence=P.d_fence)
 
 
@@ -182,12 +182,14 @@ def save_ui(name, im, size=None):
     Image.fromarray(t).save(f'{OUT}/ui/{name}.png', optimize=True)
 
 
-def icon(name, f, scale=34, size=32, yaw=0, elev=30):
+def icon(name, f, scale=34, size=32, yaw=0, elev=30, post=None):
     s = Scene()
     f(s)
     if yaw:
         xform(s, rot('z', yaw))
     i, _ = render(s, 160, 160, 80, 90, scale, elev=elev, clip=False, dith=0)
+    if post:
+        post(i)
     save_ui(name, i, size)
 
 
@@ -351,7 +353,46 @@ def ui():
         Image.fromarray(im).save(f'{OUT}/ui/{name}.png', optimize=True)
     panel('panel', 48, (246, 232, 200), (59, 32, 40), (168, 106, 57), (203, 144, 72))
     panel('panelw', 48, (92, 50, 48), (42, 26, 36), (131, 73, 47), (168, 106, 57))
+    pantry()
     print('ui', len(os.listdir(OUT + '/ui')))
+
+
+def steam(*puffs):
+    """ไอน้ำอุ่น: เส้นพลิ้วสองพิกเซล ขอบเทาฟ้าบาง (x, y ฐาน, สูง, เฟส)"""
+    def f(im):
+        for x, y, h, p in puffs:
+            pts = [(x + int(round(math.sin(j * .75 + p) * 1.3)), y - j) for j in range(h)]
+            for X, Y in pts:
+                for d in (-1, 2):
+                    if not im[Y, X + d, 3]:
+                        im[Y, X + d] = (134, 158, 160, 255)
+            X, Y = pts[-1]
+            im[Y - 1, X:X + 2] = (134, 158, 160, 255)
+            for X, Y in pts:
+                im[Y, X:X + 2] = (250, 253, 244, 255)
+    return f
+
+
+def paw(im, x=75, y=84):
+    """รอยอุ้งเท้าสัตว์เลี้ยงประทับบนคุกกี้"""
+    for j, r in enumerate(('....##.##....', '...###.###...', '...###.###...', '##..##.##..##', '###.......###', '###..###..###', '.##.#####.##.', '...#######...',
+                           '...#######...', '....##.##....')):
+        for i, c in enumerate(r):
+            if c == '#':
+                im[y + j, x + i, :3] = (112, 58, 50) if j in (0, 4) else (82, 38, 44)
+
+
+def pantry():
+    """ไอคอนวัตถุดิบ และจานอาหาร ชื่อไฟล์ตรงกับชื่อของใน js/rules.js"""
+    icon('egg', P.i_egg, 36)
+    icon('herb', P.i_herb, 33)
+    icon('spice', P.i_spice, 36)
+    icon('shell', P.i_shell, 36.5)
+    icon('soup', P.d_soup, 36, post=steam((74, 83, 7, 0), (84, 82, 9, 2)))
+    icon('clam', P.d_shell, 34)
+    icon('curry', P.d_curry, 33)
+    icon('custard', P.d_custard, 38)
+    icon('treat', P.d_treat, 33, post=paw)
 
 
 def scenes():
@@ -541,6 +582,10 @@ def river():
     for k in (None, 'food', 'wood', 'stone'):
         i, _ = render(P.krathong(k), 160, 140, 80, 90, clip=True)
         A.add('krathong' if k is None else 'float_' + k, i, 80, 90)
+    for an in ('idle', 'walk'):                                # เป็ดในเล้า  ~ = หันซ้าย
+        for m in (0, 1):
+            for f in range(4):
+                A.add(f'duck.{an}{"~" * m}.{f}', C.duck_frame(an, f, bool(m))[0], 32, 48)
     A.save()
     icon('krathong', lambda s: P.krathong(None, s), 42)
 

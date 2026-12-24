@@ -46,6 +46,14 @@ R = {k: np.array(hx(v), np.uint8) for k, v in dict(
     sand='7c5a4a a07a56 c49e68 dcbe82 eed8a0 faeec4',
     fire='a02c28 dc4a28 f87e2c fdb23c fede64 fffbc0',
     water='134a66 1b6a82 268c9c 44b0b0 7ad2c2 c0f0dc',
+    duckw='6f6474 a3988f cfc3a8 efe4c4 fdf6de ffffff',
+    bill='7c2f26 b84c1e e27420 f7982c ffbe50 ffe08c',
+    eggd='6a7272 98a89a c8d2b8 e6ecd0 f8f8e4 ffffff',
+    chili='56121e 8c1a24 c32a26 e64a30 fb8450 ffc8a0',
+    clay='3c2028 66342c 95503a bf7148 dc9a66 f2c694',
+    husk='22161e 38242a 553634 77503f 9c7352 c6a074',
+    soup='2c5030 41783a 62a044 8cc255 b8dc70 e2f29c',
+    curry='7c1c1c ae2e1c dc4a22 f4702c fca048 ffd088',
 ).items()}
 
 
@@ -169,6 +177,37 @@ def t_roof(p, w, n, s):
     return np.where((fv < .25) | (fu < .12), -1.3, o)
 
 
+def t_ripple(p, w, n, s):
+    """ระลอกน้ำวงซ้อนในแอ่ง"""
+    q = np.hypot(p[:, 0] * 1., p[:, 1] * 1.25) / .1 + vn(p[:, 0] * 6, p[:, 1] * 6, s) * 1.4
+    f = q - np.floor(q)
+    return np.where(f < .2, 1.5, np.where(f > .8, -.6, 0)) + (vn(p[:, 0] * 9, p[:, 1] * 9, s) - .5) * 1.4
+
+
+def t_split(size=.075):
+    """ฟากไม้ไผ่ผ่าซีกเรียงตั้ง มีข้อปล้องเหลื่อมกัน"""
+    def f(p, w, n, s):
+        run = np.where(np.abs(n[:, 0]) > np.abs(n[:, 1]), w[:, 1], w[:, 0])
+        q = run / size + 50
+        i = np.floor(q)
+        fr = q - i
+        v = w[:, 2] / .2 + hsh(i, s) * 3
+        o = (hsh(i, s + 1) - .5) * 1.2
+        o = np.where(fr < .28, o - 1.3, np.where(fr > .7, o + .5, o))
+        return np.where(v - np.floor(v) < .16, o - 1., o)
+    return f
+
+
+def t_shell(n_rib=.3, ring=.13):
+    """ริ้วเปลือกหอยแผ่จากขั้ว (ใต้จุดกลางชิ้น) กับวงปีจางๆ"""
+    def f(p, w, n, s):
+        a, d = np.arctan2(p[:, 1], p[:, 2] + .24), np.hypot(p[:, 1], p[:, 2] + .24)
+        u, g = a / n_rib + .5, d / ring
+        o = np.where(u - np.floor(u) < .3, -1.5, .5)
+        return o - np.where(np.floor(g) % 2 == 0, .55, 0)
+    return f
+
+
 # ชื่อวัสดุ -> (ramp, texture, ค่าความสว่างเสริม, emissive)
 MAT = {k: (k, t_none, 0, 0) for k in R}
 MAT.update({
@@ -189,6 +228,11 @@ MAT.update({
     'cloth': ('cream', t_cloth, 0, 0), 'soil': ('dirt', t_leaf(9, 1.6), 0, 0),
     'hairT': ('hair', t_hair, 0, 0), 'hairbT': ('hairb', t_hair, 0, 0), 'hairgT': ('hairg', t_hair, 0, 0),
     'lampE': ('glow', t_none, 0, 1), 'glowE': ('glowt', t_none, 0, 1), 'fireE': ('fire', t_none, 0, 1),
+    'bambw': ('woodl', t_split(), -.3, 0), 'pond': ('water', t_ripple, .2, 0), 'yard': ('dirt', t_leaf(5, 1.5), 0, 0),
+    'wattle': ('thatch', t_weave(.055), 0, 0),
+    'straw': ('thatch', t_thatch(.05, 22), .4, 0), 'eggD': ('eggd', t_none, .5, 0), 'duckW': ('duckw', t_none, .75, 0), 'duckwing': ('duckw', t_none, -.15, 0),
+    'clamS': ('cream', t_shell(), .4, 0), 'clamP': ('leafp', t_shell(), 0, 0), 'huskT': ('husk', t_leaf(16, 1.6), 0, 0), 'clayT': ('clay', t_leaf(6, 1.), 0, 0),
+    'soupS': ('soup', t_leaf(7, 1.2), 0, 0), 'curryS': ('curry', t_ripple, 0, 0), 'custard': ('glow', t_none, -.6, 0), 'biscuit': ('woodl', t_leaf(10, 1.), .1, 0),
     'crabS': ('crab', t_leaf(6, 1.2), 0, 0), 'toadS': ('toad', t_leaf(7, 1.6), 0, 0), 'fur': ('mud', t_leaf(12, 1.2), 0, 0),
 })
 
