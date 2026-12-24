@@ -553,7 +553,7 @@ const SHOBJ={
  rail:{x:170,y:118,z:1.42,p:[[[-48,-22],[48,10],[48,17],[-48,-15]],[[-40,-16],[-35,-14],[-35,34],[-40,34]],[[-12,-6],[-7,-4],[-7,34],[-12,34]],[[16,4],[21,6],[21,34],[16,34]],[[40,12],[46,14],[46,34],[40,34]]]},
  school:{x:182,y:116,z:1.72,p:[[[-26,-12],[26,-12],[26,-6],[-26,-6]],[[-23,-6],[-19,-6],[-19,28],[-23,28]],[[19,-6],[23,-6],[23,28],[19,28]],[[-6,-34],[-2,-34],[-2,-12],[-6,-12]],[[-20,-34],[12,-34],[12,-29],[-20,-29]]]}
 };
-function shade(el,sp,env){const L=sp.lvl,cf=sp.cfg||{},W=320,H=224,N=cf.n||3,R=env.rand||Math.random,HOLD=800,TOL=7.5-1.2*L,total=((cf.time||42)-4*L)*1000,steps=N*13+8-4*L;
+function shade(el,sp,env){const L=sp.lvl,cf=sp.cfg||{},W=320,H=224,N=cf.n||3,R=rng(sp.seed),HOLD=800,TOL=7.5-1.2*L,total=((cf.time||42)-4*L)*1000,steps=N*13+8-4*L;
   const ids=(cf.set==='pots'?['pot','rail','school']:['rack','desk','chair']).slice(0,N),HY=116+R()*14,TG=ids.map((k,i)=>[[74,250,120,214][i%4]+(R()-.5)*30,HY+(R()-.5)*4]);
   let n=0,lp=[160,176],held=0,left=total,used=0,t=0,msg='',drag=null,lock=0;const c=base(el,sp,env);
   const A=[['l','ซ้าย'],['r','ขวา'],['u','ขึ้น'],['d','ลง']];
@@ -584,7 +584,7 @@ function shade(el,sp,env){const L=sp.lvl,cf=sp.cfg||{},W=320,H=224,N=cf.n||3,R=e
   function hit(){msg=(cf.words&&cf.words[n])||'เงาทับพอดี';n++;held=0;env.sfx('click');if(n>=N){draw();ui();return c.end('win')}lock=900;setTimeout(()=>{if(!c.over){msg='';ui()}},1300)}
   const lose=()=>{if(left>0)return false;left=0;draw();ui();c.end('fail');return true};
   const mv=(x,y)=>{lp=[Math.max(8,Math.min(W-8,x)),Math.max(14,Math.min(H-28,y))]};
-  c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);held=0;msg=CALM?'แตะลูกศรเพื่อขยับไฟทีละนิด หยุดตรงเมื่อเงาทับเส้นประ':'';if(CALM)mv(Math.round(lp[0]),Math.round(lp[1]));draw();return ui()}
+  c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);held=0;msg=CALM?'แตะปุ่มเพื่อขยับไฟทีละนิด หยุดตรงเมื่อเงาทับเส้นประ':'';if(CALM)mv(Math.round(lp[0]),Math.round(lp[1]));draw();return ui()}
     if(!CALM||!'lrud'.includes(m))return;used=1;msg='';const T=TG[n],ax=m==='l'||m==='r'?0:1,sg=m==='l'||m==='u'?-1:1,gap=(T[ax]-lp[ax])*sg,st=gap>0&&gap<26?Math.max(4,gap):26;const q=lp.slice();q[ax]+=sg*st;mv(q[0],q[1]);left-=total/steps;env.sfx('click');if(ok())return hit(),c.over||(draw(),ui());if(lose())return;draw();ui()};
   const pt=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
   // ลากแบบสัมพัทธ์: นิ้วอยู่ตรงไหนก็ได้ ไฟขยับตาม จะได้ไม่ถูกนิ้วบัง
