@@ -289,7 +289,7 @@ function boot(){sync();F=file(id);S=revive(LS.get(skey()));UI={};ST0=null;mgC=nu
   save();stat('open.'+id);render()}
 function load(){loadErr=false;const want=id;if(file(want))return boot();render();
   // หน้าสำรองรวมภาพของแฟ้มไว้ในไฟล์เดียว (window.XSRC จาก build_artifact.py) โหลดก่อน พลาดก็เล่นต่อได้
-  const x=window.XSRC&&XSRC[want];if(x&&!window.XIMG){const e=document.createElement('script');e.src=x;e.onload=e.onerror=()=>{if(!window.XIMG)window.XIMG={};if(on&&id===want&&!F)load()};document.body.appendChild(e);return}
+  const x=window.XSRC&&XSRC[want];if(x&&!(window.XGOT||{})[want]){const e=document.createElement('script');e.src=x;e.onload=e.onerror=()=>{(window.XGOT=window.XGOT||{})[want]=1;if(on&&id===want&&!F)load()};document.body.appendChild(e);return}
   const el=document.createElement('script');el.src=META[want].src+(tries?'?r='+tries:'');
   el.onload=()=>{if(!on||id!==want||F)return;if(file(want))boot();else{loadErr=true;tries++;render()}};
   el.onerror=()=>{el.remove();if(!on||id!==want||F)return;loadErr=true;tries++;render()};document.body.appendChild(el)}
