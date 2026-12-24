@@ -418,6 +418,7 @@ const MGDEF={
  sync:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นฟังแทน',t:'',fx:{trust:-2}}},
  run:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นไปแทน',t:'',fx:{trust:-2}}},
  knock:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นเคาะแทน',t:'',fx:{trust:-2}}},
+ draft:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นหาแทน',t:'',fx:{trust:-2}}},
  film:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นส่องแทน',t:'',fx:{trust:-2}}},
  dig:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นล้างให้',t:'',fx:{trust:-2}}},
  hold:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นพูดแทน',t:'',fx:{trust:-2}}},
@@ -496,7 +497,7 @@ function hintTarget(){let best=null,top=-Infinity;const m=opens(),w=c=>C[c]&&!ha
   const val=(c,d)=>{if(!w(c))return 0;if(!d)return w(c);const xs=new Set();(m[c]||[]).forEach(e=>!anyOf(e.need)&&e.out.forEach(x=>x!==c&&xs.add(x)));
     return w(c)+[...xs].reduce((a,x)=>a+val(x,d-1)/2,0)};
   const add=(kind,id,name,cs,d)=>cs.forEach(c=>{const v=val(c,2)-d;if(v>top){top=v;best={kind,id,name,clue:c}}});
-  PLACES.forEach(pl=>{if(!anyOf(pl.need))return;const st=stepOf(pl);if(!st||!anyOf(st.need)||(st.gone&&st.gone(S)))return;
+  PLACES.forEach(pl=>{if(!anyOf(pl.need))return;const st=stepOf(pl);if(!st||!anyOf(st.need)||(st.gone&&(st.gone(S)||CK()&&st.gone({...S,hr:S.hr+(K.hint.hr||1)}))))return;// ที่ที่จะปิดก่อนดูคำใบ้จบไม่นับ
     add('ins',pl.id,pl.name,[].concat(st.r[0]||[]).filter(c=>C[c]&&!has(c)),0)});
   Object.keys(P).forEach(w=>{const p=P[w];if(w===K.hint.who||(p.show&&!p.show(S)))return;
     if(p.avail&&![0,1,2].some(slot=>p.avail({...S,slot})))return;if(gated(w)&&S.trust<25)return;
