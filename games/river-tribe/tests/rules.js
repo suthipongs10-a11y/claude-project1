@@ -55,4 +55,14 @@ T('เล้าเป็ด: ติดน้ำได้ไข่เพิ่ม
   const s = base(), at = w => { for (let y = 1; y < 21; y++) for (let x = 2; x < 22; x++) if (R.canPlace(s, m, 'coop', x, y).ok && !!R.bonus(s, m, 'coop', x, y).sum === w) return R.yieldOf(s, m, { id: 0, type: 'coop', lv: 1, x, y }); }; A.strictEqual(at(true), 3); A.strictEqual(at(false), 2);
   const c = s.b.find(b => b.type === 'coop'); s.res.egg = 8; c.ready = 3; const r = R.collect(s, m, c.id); A.strictEqual(r.n, 1); A.strictEqual(c.ready, 2); A(!R.collect(s, m, c.id).ok);
 });
+T('พักหลังเดินทางเดินต่อแม้ไม่มีงาน ถอยโดยไม่สู้ไม่ได้ประสบการณ์ ขนมคู่หูต้องมีคู่หู', () => {
+  const s = base(), ids = s.p.slice(0, 3).map(p => p.id), xp = () => s.p.slice(0, 3).map(p => p.xp[p.job] || 0).join(); R.post(s, 'otter', 'kitchen'); R.depart(s, R.STAGES[0], ids, { pet: 'otter' }); const x = xp(); R.finish(s, R.STAGES[0], ids, { win: false, ko: [], rounds: 0 }); A.strictEqual(xp(), x);
+  R.post(s, 'deer', 'kitchen'); run(s, 3600); A.strictEqual(s.prest.otter, 0); s.res.shell = 0; R.post(s, 'otter', 'kitchen'); run(s, 61); A.strictEqual(s.res.shell, 1); R.depart(s, R.STAGES[0], ids, {}); R.finish(s, R.STAGES[0], ids, { win: false, ko: [], rounds: 4 }); A.notStrictEqual(xp(), x);
+  s.res.treat = 1; A(!R.depart(s, R.STAGES[0], ids, { pet: null, dish: 'treat' }).ok); A.strictEqual(s.res.treat, 1); A(R.depart(s, R.STAGES[0], ids, { pet: 'otter', dish: 'treat' }).ok);
+});
+T('ตัวเลขตรงกับที่บอก: เล้าเป็ดริมน้ำระดับ 2 ได้ 5 ครัวนับเฉพาะอาคารที่ได้โบนัส คำใบ้วัตถุดิบตามสภาพจริง', () => {
+  const s = base(), c = s.b.find(b => b.type === 'coop'); let spots = 0; for (let y = 1; y < 21; y++) for (let x = 2; x < 22; x++) if (R.canPlace(s, m, 'coop', x, y, c.id).ok && R.bonus(s, m, 'coop', x, y, c.id).sum) { A.strictEqual(R.yieldOf(s, m, { ...c, lv: 2, x, y }), 5); spots++; } A(spots);
+  const k = kit(s), x0 = k.x, y0 = k.y; for (let y = 1; y < 21; y++) for (let x = 2; x < 22; x++) { k.x = x0; k.y = y0; if (!R.canPlace(s, m, 'kitchen', x, y, k.id).ok) continue; const say = +/\d+/.exec(R.bonus(s, m, 'kitchen', x, y, k.id).list[0][0])[0]; k.x = x; k.y = y; A.strictEqual(say, s.b.filter(b => R.BUILD[b.type].make && R.bonus(s, m, b.type, b.x, b.y, b.id).list.some(q => q[0] === 'ใกล้โรงครัว')).length); } k.x = x0; k.y = y0;
+  for (const p of s.p) if (p.work === c.id) p.work = 0; A(/ให้ชาวบ้าน/.test(R.from(s, 'egg'))); s.p[0].work = c.id; A(/กำลังออกไข่/.test(R.from(s, 'egg'))); c.ready = 2; A(/รอเก็บ/.test(R.from(s, 'egg'))); s.b = s.b.filter(b => b !== c); A(/สร้างเล้าเป็ด/.test(R.from(s, 'egg'))); A(/ให้นาก/.test(R.from(s, 'shell'))); R.post(s, 'otter', 'kitchen'); A(/กำลังหา/.test(R.from(s, 'shell'))); s.pets = []; A(/ฟัก/.test(R.from(s, 'herb')));
+});
 console.log('ครบ', n, 'ข้อ');

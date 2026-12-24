@@ -5,10 +5,12 @@
 const G = window.G, R = window.Rules, K = window.Social, V = G.village, U = G.ui, F = G.friends = {}, $ = q => document.querySelector(q);
 const ON = !!window.RIVER_ONLINE, SITE = 'https://river-tribe.tanakonp99.workers.dev/', EVERY = 45e3, im = U.im;
 // id = ตัวตนออนไลน์  up = เวลาในเกมของเซฟล่าสุดที่ขึ้นเซิร์ฟเวอร์แล้ว  played = เล่นในเครื่องนี้ถึงไหนก่อนเปิดหน้านี้
-let id = null, up = null, last = null, busy = false, again = 0, claimed = false, played = 0, began = 0, savedAt = 0, first = true, host = null, me = null, acting = false, timer = 0;
-F.me = () => ({ id, up });
-F.use = q => { id = q.id; up = q.up; if (id && !id.bid) id.bid = rnd(8); };
-F.begin = t => { played = t; began = Date.now(); };
+let id = null, up = null, last = null, busy = false, again = 0, claimed = false, played = 0, run = 0, savedAt = 0, first = true, host = null, me = null, acting = false, timer = 0;
+F.me = () => ({ id, up, run });
+F.use = q => { id = q.id; up = q.up; run = q.run || 0; if (id && !id.bid) id.bid = rnd(8); };
+F.begin = t => { played = t; };
+/** ลูปหลักบอกว่าผู้เล่นเล่นจริงไปอีกกี่มิลลิวินาที ใช้ตัดสินว่าต้องถามก่อนเลือกเซฟไหม */
+F.ran = ms => { run += ms; };
 const keep = () => G.save();
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), face = l => im('f_scout' + (l | 0) % 3), bname = b => b ? R.BUILD[b.type].name : 'หมู่บ้าน';
 const net = () => { const s = G.state(); return s.net || (s.net = { ack: 0, got: [], out: [], log: [] }); };
@@ -24,7 +26,7 @@ const calm = visit => (document.body.dataset.mode === 'village' || (visit && doc
 async function call(path, body, o = {}) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
   try {
-    const r = await fetch(location.pathname.replace(/[^/]*$/, 'api/') + path, { method: 'POST', signal: c.signal, keepalive: !!o.keepalive, headers: { 'content-type': 'application/json', ...(id ? { 'x-code': id.code, 'x-key': id.key } : {}) }, body: JSON.stringify(body || {}) });
+    const r = await fetch(location.pathname.replace(/[^/]*$/, 'api/') + path, { method: 'POST', signal: c.signal, keepalive: !!o.keepalive, headers: { 'content-type': 'application/json', ...(o.as || id ? { 'x-code': (o.as || id).code, 'x-key': (o.as || id).key } : {}) }, body: JSON.stringify(body || {}) });
     const q = await r.json(); return { ...q, status: r.status, off: r.status >= 500 || r.status === 429 };
   } catch (e) { return { ok: false, off: true, status: 0, why: 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง' }; } finally { clearTimeout(t); }
 }
@@ -43,8 +45,8 @@ async function sync() {
   if (!ON || !id || !G.running() || busy) { if (busy) again = 1; return false; } busy = true; clearTimeout(timer);
   try {
     if (!claimed && !await claim()) { again = 1; return false; }
-    await flush(); const n = net(), sent = [...n.got], at = G.state().t, r = await call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: sent, save: G.state() }); if (r.moved) return away(); if (r.status === 401) return lost(); if (!r.ok) return false;
-    if (r.saved) { savedAt = Date.now(); up = at; } last = r; const z = net(); z.got = z.got.filter(i => !sent.includes(i)); G.save();
+    await flush(); const n = net(), sent = [...n.got], at = G.state().t, done = run, r = await call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: sent, save: G.state() }); if (r.moved) return away(); if (r.status === 401) return lost(); if (!r.ok) return false;
+    if (r.saved) { savedAt = Date.now(); up = at; run = Math.max(0, run - done); } last = r; const z = net(); z.got = z.got.filter(i => !sent.includes(i)); G.save();
     if (calm()) news(r); paint(); U.refresh(true); return !!r.saved;
   } finally { busy = false; soon(!claimed ? 4000 : again ? 800 : EVERY); again = 0; }
 }
@@ -56,17 +58,19 @@ const lost = () => { id = last = up = null; claimed = false; G.store.forget(); k
 async function claim() {
   if (!calm(true)) return false; const r = await call('sync', { dev: dev(), f: K.FMT, claim: true }); if (r.status === 401) return lost(); if (r.old) U.toast(r.why); if (!r.ok || G.hold) return false;
   const s = r.save ? K.cleanSave(r.save) : null, mine = G.state(); if (r.save && !s) { U.toast('เกมมีรุ่นใหม่ โหลดหน้านี้ใหม่ก่อนเล่นต่อ'); return false; }
-  let how = K.pickSave({ srv: s && s.t, same: r.by === id.bid, played: Date.now() - began > 2e4 ? mine.t : played, up, at: r.at, grown: grown(mine) });
+  let how = K.pickSave({ srv: s && s.t, same: r.by === id.bid, played, run, up, at: r.at, grown: grown(mine) });
   if (how !== 'mine') {
     if (!calm(true)) return false;
-    if (how === 'ask') { how = await choose(s, r.at) ? 'mine' : 'server'; if (!G.store.stash({ id: null, up: null, s: how === 'mine' ? s : G.state() })) U.toast('พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม เก็บอีกหมู่บ้านไว้ไม่ได้'); }
-    if (how === 'server') { up = s.t; last = null; first = true; G.adopt(s); if (r.by !== id.bid) U.toast('เล่นต่อจากเครื่องล่าสุดแล้ว', true); }
+    if (how === 'ask') { how = await choose('ระหว่างที่เครื่องนี้ไม่มีสัญญาณ หมู่บ้านถูกเล่นที่เครื่องอื่นด้วย', 'จากเครื่องอื่น ' + ago(r.at), s) ? 'mine' : 'server'; if (!G.store.stash({ id, up: null, run: 0, s: how === 'mine' ? s : G.state(), alt: 1 })) U.toast('พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม เก็บอีกหมู่บ้านไว้ไม่ได้'); }
+    if (how === 'server') { up = s.t; run = 0; last = null; first = true; G.adopt(s); if (r.by !== id.bid) U.toast('เล่นต่อจากเครื่องล่าสุดแล้ว', true); }
   }
   claimed = true; return true;
 }
-/** เล่นออฟไลน์มาพักหนึ่ง แล้วพบว่าอีกเครื่องก็เล่นไปด้วย: ให้ผู้เล่นเลือกเอง */
+/** หมู่บ้านเดียวกันมีสองชุด: ให้ผู้เล่นเลือกเอง  คืน true เมื่อเลือกชุดที่กำลังเปิดอยู่ */
 const sum = s => `เป้าหมาย ${Math.min(s.quest + 1, R.QUEST.length)}/${R.QUEST.length} ชาวเผ่า ${s.p.length} คน อาคาร ${s.b.length} หลัง`;
-const choose = (s, at) => new Promise(res => { U.modal(`<div class="dlg wood"><h2>เลือกหมู่บ้านที่จะเล่นต่อ</h2><p class="c">ระหว่างที่เครื่องนี้ไม่มีสัญญาณ หมู่บ้านถูกเล่นที่เครื่องอื่นด้วย เลือกอันที่จะเล่นต่อ อีกอันจะเก็บไว้ในเบราว์เซอร์นี้ สลับดูได้ที่ปุ่มเพื่อน</p><div class="opt"><button data-k="0"><b>จากเครื่องอื่น ${ago(at)}</b><small>${sum(s)}</small></button><button data-k="1"><b>จากเครื่องนี้</b><small>${sum(G.state())}</small></button></div></div>`); document.querySelectorAll('#modal [data-k]').forEach(b => b.onclick = () => { U.shut(); res(b.dataset.k === '1'); }); });
+const choose = (why, name, s, here = 'จากเครื่องนี้') => new Promise(res => { U.modal(`<div class="dlg wood"><h2>เลือกหมู่บ้านที่จะเล่นต่อ</h2><p class="c">${why} เลือกอันที่จะเล่นต่อ อีกอันจะเก็บไว้ในเบราว์เซอร์นี้ สลับดูได้ที่ปุ่มเพื่อน</p><div class="opt"><button data-k="0"><b>${name}</b><small>${sum(s)}</small></button><button data-k="1"><b>${here}</b><small>${sum(G.state())}</small></button></div></div>`); document.querySelectorAll('#modal [data-k]').forEach(b => b.onclick = () => { U.shut(); res(b.dataset.k === '1'); }); });
+/** พบการเล่นจากแท็บที่เปิดเกมรุ่นก่อนค้างไว้ */
+F.found = async e => { if (!await choose('แท็บที่เปิดค้างไว้ตั้งแต่ก่อนเกมอัปเดตถูกเล่นต่อไปด้วย', 'จากแท็บที่เปิดค้างไว้ ' + ago(e.s.t), e.s, 'ที่เปิดอยู่ตอนนี้')) back(e.k); };
 /** หมู่บ้านถูกเปิดที่อื่น: หยุดหน้านี้ก่อนที่จะเขียนทับกัน */
 const away = F.away = () => {
   if (G.hold) return false; G.freeze(); clearTimeout(timer); const e = document.createElement('div'); e.id = 'away';
@@ -100,12 +104,13 @@ async function join(title, note) {
   G.play(); if (id) { if (!claimed) await syncNow(); return !G.hold && !!id; }      // หน้าที่เปิดค้างไว้: อ่านตัวตนและเซฟล่าสุดก่อน
   return new Promise(res => {
     let look = Math.random() * 3 | 0; U.modal(`<div class="dlg wood"><div class="hd"><h2>${title}</h2><button class="x" id="m-x" aria-label="ปิด">×</button></div><p>${note}</p><div class="looks" role="group" aria-label="หน้าตา">${[0, 1, 2].map(i => `<button data-l="${i}" aria-pressed="${i === look}" aria-label="หน้าตาแบบที่ ${i + 1}">${face(i)}</button>`).join('')}</div><label class="fld">ชื่อเล่น<input id="nm" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="เช่น ใบบัว"></label><small>ใช้ชื่อเล่นพอ ไม่ต้องใส่ชื่อจริงหรือเบอร์โทร คนที่มีลิงก์หมู่บ้านของคุณจะเห็นชื่อนี้</small><p id="nm-e" class="err" role="alert"></p><div class="act"><button class="btn go" id="m-ok">ใช้ชื่อนี้</button></div></div>`);
-    const L = document.querySelectorAll('#modal [data-l]'), done = v => { U.shut(); res(v); }; L.forEach(b => b.onclick = () => { look = +b.dataset.l; L.forEach(q => q.setAttribute('aria-pressed', q === b)); G.audio.play('click'); });
+    const L = document.querySelectorAll('#modal [data-l]'); let over = false; const done = v => { over = true; U.shut(); res(v); }; L.forEach(b => b.onclick = () => { look = +b.dataset.l; L.forEach(q => q.setAttribute('aria-pressed', q === b)); G.audio.play('click'); });
     $('#m-x').onclick = () => done(false); const ok = $('#m-ok'), nm = $('#nm'); nm.focus({ preventScroll: true });
     nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); };
     ok.onclick = async () => {
       const name = K.cleanName(nm.value); if (!name) { $('#nm-e').textContent = 'พิมพ์ชื่อเล่นเป็นไทย อังกฤษ หรือตัวเลข'; return nm.focus(); }
-      ok.disabled = true; const r = await call('new', { name, look }); if (!r.ok) { if ($('#nm-e')) { $('#nm-e').textContent = r.why; ok.disabled = false; } return; }
+      ok.disabled = true; const r = await call('new', { name, look }); if (over || G.hold || id) { if (r.ok) call('forget', {}, { as: r }); if (!over) done(false); return; }      // ปิดหน้าต่างหรือเปลี่ยนหมู่บ้านไปแล้วระหว่างรอ
+      if (!r.ok) { if ($('#nm-e')) { $('#nm-e').textContent = r.why; ok.disabled = false; } return; }
       id = { code: r.code, key: r.key, name: r.name, look, bid: rnd(8) }; up = null; const n = net(); n.ack = 0; n.got = []; first = claimed = false; if (me && V.actors.get(me)) V.actors.get(me).guest = 'scout' + look; G.save(); done(true); soon(50);
     };
   });
@@ -135,7 +140,7 @@ F.click = async d => {
   else if (d.fr === 'go') F.enter(c);
   else if (d.fr === 'gift') gift(c, d.n);
   else if (d.fr === 'drop') ask('เลิกเป็นเพื่อนบ้าน', `${esc(d.n)}จะเข้ามาช่วยงานหรือส่งของให้คุณไม่ได้อีก`, 'เลิกเป็นเพื่อนบ้าน', async () => { const r = await call('drop', { code: c }); if (!r.ok) return U.toast(r.why); last.nb = last.nb.filter(q => q.c !== c); await sync(); redraw(); });
-  else if (d.fr === 'forget') ask('ลบข้อมูลออนไลน์', 'ลิงก์หมู่บ้าน รายชื่อเพื่อนบ้าน และของที่ยังลอยอยู่ และเซฟบนเซิร์ฟเวอร์จะหายไปถาวร หมู่บ้านในเครื่องนี้ยังเล่นต่อได้', 'ลบข้อมูล', async () => { const r = await call('forget'); if (!r.ok) return U.toast(r.why); id = last = up = null; claimed = false; savedAt = 0; G.store.forget(); const n = net(); n.log = []; n.got = []; n.ack = 0; V.setFloats([]); G.save(); U.toast('ลบข้อมูลออนไลน์แล้ว'); redraw(); });
+  else if (d.fr === 'forget') ask('ลบข้อมูลออนไลน์', 'ลิงก์หมู่บ้าน รายชื่อเพื่อนบ้าน และของที่ยังลอยอยู่ และเซฟบนเซิร์ฟเวอร์จะหายไปถาวร หมู่บ้านในเครื่องนี้ยังเล่นต่อได้', 'ลบข้อมูล', async () => { const who = id, r = await call('forget'); if (!r.ok) return U.toast(r.why); if (id !== who) return; id = last = up = null; claimed = false; savedAt = 0; G.store.forget(); const n = net(); n.log = []; n.got = []; n.ack = 0; V.setFloats([]); G.save(); U.toast('ลบข้อมูลออนไลน์แล้ว'); redraw(); });
 };
 function ask(t, p, yes, f) { U.modal(`<div class="dlg wood"><h2>${t}</h2><p class="c">${p}</p><div class="act"><button class="btn sec" id="m-no">ไม่ใช่ตอนนี้</button><button class="btn go" id="m-yes">${yes}</button></div></div>`); $('#m-no').onclick = U.shut; $('#m-yes').onclick = () => { U.shut(); f(); }; }
 async function share() {
@@ -168,9 +173,9 @@ function gift(to, name) {
 
 /* ---- เล่นต่อที่เครื่องอื่น */
 const say = c => c.slice(0, 4) + ' ' + c.slice(4), moveCode = t => { const q = /[?&]m=([a-z2-9]{8})(?![a-z0-9])/.exec(t); if (q) return q[1]; const c = t.toLowerCase().replace(/[\s-]/g, ''); return K.MOVE.test(c) ? c : null; };
-const whose = e => e.id ? 'หมู่บ้านของ' + esc(e.id.name) : 'หมู่บ้านที่เล่นในเครื่องนี้';
+const same = e => (e.id ? e.id.code : '') === (id ? id.code : ''), whose = e => e.alt && same(e) ? 'อีกชุดของหมู่บ้านนี้' : e.id ? 'หมู่บ้านของ' + esc(e.id.name) : 'หมู่บ้านที่เล่นในเครื่องนี้';
 /** รายชื่อหมู่บ้านอื่นที่เก็บไว้ในเบราว์เซอร์นี้ */
-const others = () => { const L = G.store.prev(); return L.length ? `<b class="sec" style="display:block">หมู่บ้านอื่นในเบราว์เซอร์นี้</b><div class="opt">${L.reverse().map(e => `<button data-fr="back" data-k="${esc(e.k)}"><b>${whose(e)}</b><small>${sum(e.s)}</small></button>`).join('')}</div>` : ''; };
+const others = () => { const A = G.store.prev(), L = A.filter(e => !e.alt || same(e) || !A.some(q => !q.alt && q.id && e.id && q.id.code === e.id.code)); return      /* อีกชุดของหมู่บ้านอื่น ให้สลับไปหมู่บ้านนั้นก่อน */ L.length ? `<b class="sec" style="display:block">หมู่บ้านอื่นในเบราว์เซอร์นี้</b><div class="opt">${L.reverse().map(e => `<button data-fr="back" data-k="${esc(e.k)}"><b>${whose(e)}</b><small>${sum(e.s)} เล่นล่าสุด${ago(e.s.t)}</small></button>`).join('')}</div>` : ''; };
 const busyHere = () => { if (G.hold) return true; if (calm()) return false; U.toast('ลองกดใหม่อีกครั้งเมื่ออยู่ในหมู่บ้าน'); return true; };
 /** เครื่องเดิม: บันทึกให้เรียบร้อยก่อน แล้วออกรหัสใช้ครั้งเดียว  ระหว่างรอผู้เล่นอาจไปทำอย่างอื่น จึงเช็กก่อนเปิดหน้าต่างทุกครั้ง */
 F.moveOut = async () => {
@@ -206,11 +211,16 @@ F.moveIn = code => new Promise(res => {
   code ? look(code) : ask1();
 });
 /** เปลี่ยนตัวตนกับเซฟพร้อมกันในการเขียนครั้งเดียว */
-function enter(q) { id = q.id; up = q.up; last = null; first = true; claimed = false; savedAt = 0; played = q.s.t; began = Date.now(); V.setFloats([]); const ok = G.adopt(q.s); if (id) soon(50); return ok; }
+function enter(q) { id = q.id; up = q.up; run = q.run || 0; last = null; first = true; claimed = false; savedAt = 0; played = q.s.t; V.setFloats([]); const ok = G.adopt(q.s); if (id) soon(50); return ok; }
 /** สลับกับหมู่บ้านอื่นที่เก็บไว้ในเบราว์เซอร์นี้ */
 async function back(k) {
   U.close(); U.refresh(); if (id) { U.toast('กำลังบันทึกหมู่บ้านนี้ก่อนสลับ'); await syncNow(); } while (busy) await nap(80); if (busyHere()) return;
-  const p = G.store.prev().find(e => e.k === k); if (!p) return; if (!G.store.stash(G.box(), k)) return U.toast('สลับไม่ได้ พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม');
+  const p = G.store.prev().find(e => e.k === k); if (!p) return;
+  if (p.alt && same(p)) {                                                 // อีกชุดของหมู่บ้านนี้: ตัวตนเดิม เปลี่ยนแค่เซฟ แล้วส่งขึ้นเซิร์ฟเวอร์
+    if (id && !claimed) return U.toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองสลับใหม่อีกครั้ง'); if (!G.store.stash({ ...G.box(), alt: 1 }, k)) return U.toast('สลับไม่ได้ พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม');
+    run = K.GAP + 1; if (G.adopt(p.s)) G.store.unstash(k); if (id) soon(50); return U.toast('เปิดอีกชุดของหมู่บ้านนี้แล้ว', true);
+  }
+  if (!G.store.stash(G.box(), k)) return U.toast('สลับไม่ได้ พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม');
   if (enter(p)) G.store.unstash(k); U.toast('เปิด' + (p.id ? 'หมู่บ้านของ' + p.id.name : 'หมู่บ้านที่เล่นในเครื่องนี้') + 'แล้ว', true);
 }
 F.title = () => { if (!ON) return; const b = document.createElement('button'); b.className = 'btn sec'; b.id = 'go2'; b.textContent = id ? 'ใส่รหัสจากเครื่องอื่น' : 'มีหมู่บ้านอยู่แล้ว'; $('.title').append(b); b.onclick = async () => { G.audio.start(); if (!await F.moveIn()) G.title(); }; };

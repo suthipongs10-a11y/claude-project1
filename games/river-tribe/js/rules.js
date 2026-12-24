@@ -8,7 +8,6 @@ const RES = { food: 'อาหาร', wood: 'ไม้', stone: 'หิน', co
   egg: 'ไข่เป็ด', herb: 'สมุนไพร', spice: 'เครื่องเทศ', shell: 'หอย', soup: 'ต้มสมุนไพร', clam: 'หอยอบใบตอง', curry: 'แกงเผ็ด', custard: 'ไข่ตุ๋น', treat: 'ขนมคู่หู' };
 const CAP = { food: 250, wood: 200, stone: 150, egg: 9, herb: 9, spice: 9, shell: 9 };   // [GDD] สามอย่างแรก
 const ING = ['shell', 'herb', 'spice', 'egg'];
-const FROM = { shell: 'ให้นากหินเข้าครัว หรือไปชายน้ำธารแรก', herb: 'ให้กวางตะเกียงเข้าครัว หรือไปป่าไผ่เสียงลม', spice: 'ให้กระรอกเมฆเข้าครัว หรือไปสะพานเก่าของปูหิน', egg: 'สร้างเล้าเป็ด' };
 /* อาหาร: ชุดอาหารใช้ฟื้นตัว อีกห้าจานพกออกรบได้เที่ยวละจาน แต่ละจานแก้ทางศัตรูคนละแบบ */
 const DISH = {
   meal:    { cost: { food: 25 }, time: 30, fx: 'ฟื้นทีมที่จุดพักในซาก หรือให้คนพักฟื้นหายทันที' },
@@ -185,7 +184,7 @@ function bonus(s, m, type, x, y, ignore) {
   const d = BUILD[type], n = d.size, list = []; let sum = 0;
   if (type === 'tower') { const h = m.tile(x, y) === 'h'; return { list: [[h ? 'บนเนิน: เห็นทางไปซากโบราณ' : 'พื้นราบ: ยอดไม้บัง มองไม่เห็นซากโบราณ', h ? 1 : 0]], sum: 0, high: h }; }
   if (!d.make) {
-    if (type === 'kitchen') { const k = s.b.filter(b => b.id !== ignore && BUILD[b.type].make && gap(b, { x, y, type }) <= KITCHEN_R).length; return { list: [['อาคารผลิตในระยะ: ' + k + ' หลัง', k ? 1 : 0]], sum: 0 }; }
+    if (type === 'kitchen') { const k = s.b.filter(b => b.id !== ignore && BUILD[b.type].make && !BUILD[b.type].add && gap(b, { x, y, type }) <= KITCHEN_R).length; return { list: [['อาคารผลิตในระยะ: ' + k + ' หลัง', k ? 1 : 0]], sum: 0 }; }
     return { list, sum };
   }
   let hit = 0;
@@ -204,7 +203,7 @@ function gap(a, b) {
   const p = BUILD[a.type].size, q = BUILD[b.type].size;
   return Math.max(Math.max(a.x - (b.x + q), b.x - (a.x + p)), Math.max(a.y - (b.y + q), b.y - (a.y + p)), 0);
 }
-const yieldOf = (s, m, b, x = b.x, y = b.y) => { const d = BUILD[b.type].make; return Math.floor(d[1] * (b.lv > 1 ? 1.5 : 1) * (1 + bonus(s, m, b.type, x, y, b.id).sum) + 1e-9); };
+const yieldOf = (s, m, b, x = b.x, y = b.y) => { const d = BUILD[b.type], n = d.make[1] * (b.lv > 1 ? 1.5 : 1) * (1 + bonus(s, m, b.type, x, y, b.id).sum); return d.add ? Math.round(n) : Math.floor(n + 1e-9); };
 
 /* ------------------------------------------------ คำสั่งในหมู่บ้าน (คืน {ok, why}) */
 const no = why => ({ ok: false, why });
@@ -283,13 +282,19 @@ function post(s, k, j) {
 /** งานของคู่หูตามเวลา: ครบรอบแล้วแต่คลังเต็มหรือยังไม่มีอะไรให้ทำ ก็รอจนทำได้ */
 function petStep(s, m, dt, ev) {
   for (const k of s.pets) {
-    const j = s.posts[k]; if (!j || (s.trip && s.trip.pet === k)) continue; if (s.prest[k] > 0) { s.prest[k] = Math.max(0, s.prest[k] - dt); continue; }
+    if (s.trip && s.trip.pet === k) continue; if (s.prest[k] > 0) { s.prest[k] = Math.max(0, s.prest[k] - dt); continue; } const j = s.posts[k]; if (!j) continue;      // พักให้ครบแม้ยังไม่มีงาน
     const T = petTime(k, j); if (!T) continue; s.pgo[k] = Math.max(0, Math.min(s.pgo[k] ?? T, T) - dt); if (s.pgo[k] > 0) continue;
     if (j === 'kitchen') { const f = PETS[k].find; if (s.res[f] >= CAP[f]) continue; s.res[f]++; ev.push({ t: 'pet', k, r: f, n: 1, b: s.b.find(b => b.type === 'kitchen') }); }
     else if (k === 'otter') { const d = s.drift.find(d => s.res[d.k] < CAP[d.k]); if (!d) continue; const n = Math.min(d.n, CAP[d.k] - s.res[d.k]); s.res[d.k] += n; s.drift = s.drift.filter(q => q !== d); ev.push({ t: 'pet', k, r: d.k, n, x: d.x, y: d.y }); }
     else { let r = null, b; for (b of s.b) if (b.ready && (r = collect(s, m, b.id)).ok) break; if (!r || !r.ok) continue; ev.push({ t: 'pet', k, r: r.k, n: r.n, b }); }
     s.pgo[k] = T;
   }
+}
+/** วัตถุดิบนี้หาได้จากไหน ตามสภาพหมู่บ้านตอนนี้ */
+const WHERE = { shell: 'ชายน้ำธารแรก', herb: 'ป่าไผ่เสียงลม', spice: 'สะพานเก่าของปูหิน' };
+function from(s, k) {
+  if (k === 'egg') { const b = s.b.find(b => b.type === 'coop'), w = b && worker(s, b); return !b ? 'สร้างเล้าเป็ดก่อน' : b.st === 'build' ? 'เล้าเป็ดกำลังสร้างอยู่' : b.ready ? 'มีไข่รอเก็บที่เล้าเป็ด' : !w ? 'ให้ชาวบ้านไปทำงานที่เล้าเป็ด' : 'เป็ดกำลังออกไข่'; }
+  const p = Object.keys(PETS).find(q => PETS[q].find === k), n = PETS[p].name; return (s.posts[p] === 'kitchen' ? n + 'กำลังหาอยู่' : s.pets.includes(p) ? 'ให้' + n + 'เข้าครัว' : 'ฟัก' + n + 'แล้วให้เข้าครัว') + ' หรือไป' + WHERE[k];
 }
 function feed(s, pid) { const p = person(s, pid); if (!p.busy || p.busy.t !== 'rest') return no(''); if (s.res.meal < 1) return no('ไม่มีชุดอาหาร'); s.res.meal--; p.busy = null; return yes(); }
 const CENTER2 = { wood: 120, stone: 80, core: 3 };
@@ -449,11 +454,12 @@ function depart(s, stage, ids, o = {}) {                                // o: {p
   if (team(s, ids).some(p => !p || p.busy)) return no('มีคนในทีมยังไม่ว่าง');
   if (!has(s, { food: stage.food })) return no(lack(s, { food: stage.food }));
   if (pet && !s.pets.includes(pet)) return no('ยังไม่มีคู่หูตัวนี้'); if (dish && !(DISH[dish] && DISH[dish].war && s.res[dish] > 0)) return no('ไม่มีอาหารจานนี้แล้ว');
+  if (dish === 'treat' && !pet) return no('ขนมคู่หูต้องพาคู่หูไปด้วย');
   if (!rankOpen(s, stage, stage.rank)) return no('ต้องชนะระดับก่อนหน้าก่อน');
   s.res.food -= stage.food; if (dish) s.res[dish]--; s.pet = pet; team(s, ids).forEach(p => p.busy = { t: 'trip', left: 0 }); s.trip = { food: stage.food, ids, pet, dish };
   return yes();
 }
-function finish(s, stage, ids, res, extra) {                             // res: {win, ko:[pid], reached}
+function finish(s, stage, ids, res, extra) {                             // res: {win, ko:[pid], rounds}  แพ้หรือถอยได้ประสบการณ์ตามรอบที่สู้จริง
   const r = { win: res.win, gain: {}, lvup: [], first: false };
   if (res.win) {
     r.first = stage.id !== 'raid' && (stage.rank ? (s.rank[stage.id] || 0) < stage.rank : !s.done[stage.id]);
@@ -466,7 +472,7 @@ function finish(s, stage, ids, res, extra) {                             // res:
   for (const k in extra || {}) r.gain[k] = (r.gain[k] || 0) + extra[k];
   gain(s, r.gain);
   for (const p of team(s, ids)) {
-    const x = Math.round(stage.xp * (res.win ? 1 : .4)), j = p.job; p.xp[j] = (p.xp[j] || 0) + x; p.lv[j] = p.lv[j] || 1;
+    const x = Math.round(stage.xp * (res.win ? 1 : .4 * Math.min(1, (res.rounds ?? 4) / 4))), j = p.job; p.xp[j] = (p.xp[j] || 0) + x; p.lv[j] = p.lv[j] || 1;
     while (p.lv[j] < 10 && p.xp[j] >= 20 * p.lv[j]) { p.xp[j] -= 20 * p.lv[j]; p.lv[j]++; r.lvup.push(p.name + ' ระดับ ' + p.lv[j]); }
     p.busy = res.ko.includes(p.id) ? { t: 'rest', left: (res.win ? 45 : 60) * S, total: (res.win ? 45 : 60) * S } : null;       // [เดโม] GDD 3/10 นาที
   }
@@ -502,7 +508,7 @@ function claim(s) { const q = QUEST[s.quest]; if (!q || !q.ok(s)) return no('ย
 /** ปรับธงเนินของหอให้ตรงกับตำแหน่ง (เรียกหลังวาง/ย้าย) */
 function sync(s, m) { for (const b of s.b) if (b.type === 'tower') b.hill = m.tile(b.x, b.y) === 'h'; }
 
-const api = { S, NAMES, RES, CAP, ING, FROM, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
+const api = { S, NAMES, RES, CAP, ING, from, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
   build, move, remove, collect, help, friendHelp, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
 if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : this);

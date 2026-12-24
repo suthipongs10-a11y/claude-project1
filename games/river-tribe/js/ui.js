@@ -52,18 +52,27 @@ U.fly = (k, n, x, y) => {
 
 /* ---- แผง */
 U.open = (k, o = {}) => { if (cur && cur.k === k && !o.id && !o.stay) return U.close(); G.village.sel = null; cur = { k, live: ['people', 'b', 'pet'].includes(k), ...o }; G.audio.play('click'); draw(true); U.refresh(); };
-U.close = () => { cur = null; G.village.sel = null; const p = $('#panel'); p.hidden = true; p.innerHTML = ''; if (S) $$('#dock button').forEach(b => b.setAttribute('aria-expanded', 'false')); };
+U.close = () => { cur = null; G.village.sel = null; const p = $('#panel'); p.hidden = true; p.innerHTML = view = ''; if (S) $$('#dock button').forEach(b => b.setAttribute('aria-expanded', 'false')); };
 U.isOpen = k => !!cur && (!k || cur.k === k);
 U.select = id => { cur = { k: 'b', id, live: true }; G.village.sel = id; draw(true); };
 const head = U.head = t => `<div class="hd"><h2>${t}</h2><button class="x" data-x aria-label="ปิด">×</button></div>`;
-let last = '', press = false;
+let last = '', view = '', press = false; const tpl = document.createElement('template');
 // อย่าวาดแผงใหม่ระหว่างนิ้วกดค้าง ไม่งั้นปุ่มถูกแทนที่แล้วคลิกหาย
 $('#panel').addEventListener('pointerdown', () => { press = true; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => setTimeout(() => { press = false; }, 60), true);
 function draw(force) {
   if (press && !force) return;
-  const p = $('#panel'), h = V[cur.k](cur); if (!force && h === last) return; last = h;
-  const sc = p.querySelector('.sc'), y = sc ? sc.scrollTop : 0, ae = document.activeElement && p.contains(document.activeElement) && document.activeElement.id;
-  p.hidden = false; p.className = cur.k === 'b' ? 'side' : ''; p.innerHTML = h; const n = p.querySelector('.sc'); if (n) n.scrollTop = y; if (ae) { const e = document.getElementById(ae); if (e) e.focus(); }
+  const p = $('#panel'), h = V[cur.k](cur), who = cur.k + (cur.id || ''); if (!force && h === last && view === who) return; last = h;
+  p.hidden = false; p.className = cur.k === 'b' ? 'side' : ''; if (view !== who) { view = who; p.innerHTML = h; return; }
+  tpl.innerHTML = h; patch(p, tpl.content);
+}
+/** แผงเดิมแต่ข้อมูลเปลี่ยน: แก้เฉพาะจุดที่ต่าง ปุ่มที่โฟกัสอยู่และตำแหน่งที่เลื่อนไว้จึงไม่หลุด แม้ตัวเลขนับถอยหลังเปลี่ยนทุกวินาที */
+function patch(a, b) {
+  const A = [...a.childNodes], B = [...b.childNodes];
+  B.forEach((n, i) => {
+    const o = A[i]; if (!o) return a.append(n); if (o.nodeName !== n.nodeName || o.id !== n.id) return o.replaceWith(n); if (n.nodeType !== 1) { if (o.data !== n.data) o.data = n.data; return; }
+    for (const q of [...o.attributes]) if (!n.hasAttribute(q.name)) o.removeAttribute(q.name); for (const q of n.attributes) if (o.getAttribute(q.name) !== q.value) o.setAttribute(q.name, q.value); patch(o, n);
+  });
+  for (const o of A.slice(B.length)) o.remove();
 }
 const status = p => p.busy ? { train: 'ฝึกเป็น' + R.JOBS[p.busy.job || p.job].name + ' ' + sec(p.busy.left), rest: 'พักฟื้น ' + sec(p.busy.left), trip: 'ออกเดินทาง' }[p.busy.t] : p.work ? 'ทำงานที่' + R.BUILD[R.find(S, p.work).type].name : 'ว่าง';
 const person = (p, attr, on, note) => `<button class="pp${on ? ' on' : ''}" ${attr}>${face(p)}<span><b>${p.name}</b><small>${R.JOBS[p.job].name} Lv ${p.lv[p.job] || 1}</small><small>${note || status(p)}</small></span></button>`;
@@ -101,7 +110,7 @@ const V = U.views = {
       if (b.ready) h += `<button class="btn go" id="cl" data-collect="${b.id}">${im(d.make[0])}เก็บ ${b.ready}</button>`;
       else if (w && !w.busy) h += prog(b.left, b.total || 1, w.name + 'กำลังทำงาน') + `<button class="btn go" id="hp" data-help="${b.id}">${im('hammer')}ช่วยงาน</button>`;
       h += `<div class="sec"><b>${w ? 'เปลี่ยนคนทำงาน' : 'เลือกคนทำงาน'}</b><div class="list" style="margin-top:6px">` + S.p.filter(p => !p.busy || p.work === b.id).sort((p, q) => (q.work === b.id) - (p.work === b.id) || !!p.work - !!q.work).map(p => person(p, `id="as${p.id}" data-assign="${p.id},${p.work === b.id ? 0 : b.id}"`, p.work === b.id, p.work === b.id ? 'แตะเพื่อให้พัก' : '')).join('') + '</div></div>';
-      if (b.lv < 2) h += `<div class="sec"><button class="card" id="up" data-up="${b.id}" style="width:100%"><b>อัปเป็นระดับ 2</b><small>ผลผลิต +50%</small>${cost(d.up)}</button></div>`;
+      if (b.lv < 2) h += `<div class="sec"><button class="card" id="up" data-up="${b.id}" style="width:100%"><b>อัปเป็นระดับ 2</b><small>รอบละ ${y} เป็น ${R.yieldOf(S, m, { ...b, lv: 2 })} ${R.RES[d.make[0]]}</small>${cost(d.up)}</button></div>`;
       return h + tools + '</div>';
     }
     if (b.type === 'training') {
@@ -135,7 +144,7 @@ const V = U.views = {
     return head('จัดทีมไป' + st.name) + `<div class="sc">${base && S.done[st.id] ? `<div class="tabs" role="tablist">${R.RANK.map((q, i) => `<button role="tab" aria-selected="${(st.rank || 0) === i}" data-rank="${i}" ${R.rankOpen(S, base, i) ? '' : 'disabled'}>${q.name}</button>`).join('')}</div>` : ''}<div class="info">${st.rank ? `ศัตรู HP +${Math.round(st.mul * 100 - 100)}% ตีแรงขึ้น ${Math.round(st.hit * 100 - 100)}%` : st.text}<br>เจอ ${[...new Set(foes)].map(f => R.FOES[f].name + (!st.route && foes.filter(q => q === f).length > 1 ? ' 2 ตัว' : '')).join(', ')}<br>ท่าของศัตรู: ${moves(foes)}${st.route ? '<br>มีชุดอาหาร ' + S.res.meal + ' ชุด' : ''}${rw ? `<div class="cost"><span>ชนะครั้งแรกได้</span>${Object.entries(rw).map(([k, v]) => `<span title="${R.RES[k]}">${im(k)}${v}</span>`).join('')}</div>` : ''}</div>
     <div class="slots">${['หน้า', 'กลาง', 'หลัง'].map((n, i) => { const p = T[i] && R.person(S, T[i]); return p ? `<button class="slot" data-off="${i}">${face(p)}<span><b>${p.name}</b><small>แนว${n}</small><small>${R.JOBS[p.job].name}</small></span></button>` : `<div class="slot"><small>แนว${n}<br>เลือกคนด้านล่าง</small></div>`; }).join('')}</div>
     ${S.pets.length ? `<div class="bring"><b>คู่หู</b>${S.pets.map(k => `<button class="pp${S.pet === k ? ' on' : ''}" data-pet="${k}">${im('f_' + k)}<span><b>${R.PETS[k].name}</b><small>${R.PETS[k].skill}</small>${S.posts[k] ? `<small>หยุดงาน${S.posts[k] === 'kitchen' ? 'ครัว' : 'หมู่บ้าน'}ไว้ก่อน</small>` : ''}</span></button>`).join('')}<button class="pp${S.pet ? '' : ' on'}" data-pet="">ไม่พาไป</button></div>` : ''}
-    ${R.slots(S) ? `<div class="bring"><b>อาหาร</b>${own.length ? own.map(k => `<button class="pp${c.dish === k ? ' on' : ''}" id="ds-${k}" data-dish="${k}">${im(k)}<span><b>${R.RES[k]} ${S.res[k]}</b><small>${R.DISH[k].fx}</small></span></button>`).join('') + `<button class="pp${c.dish ? '' : ' on'}" data-dish="">ไม่พก</button>` : '<small>ยังไม่มีอาหารสำหรับออกรบ ทำได้ที่โรงครัว</small>'}</div>` : ''}
+    ${R.slots(S) ? `<div class="bring"><b>อาหาร</b>${own.length ? own.map(k => { const no = k === 'treat' && !S.pet; return `<button class="pp${c.dish === k ? ' on' : ''}" id="ds-${k}" data-dish="${k}" ${no ? 'disabled' : ''}>${im(k)}<span><b>${R.RES[k]} ${S.res[k]}</b><small>${no ? 'ต้องพาคู่หูไปด้วย' : R.DISH[k].fx}</small></span></button>`; }).join('') + `<button class="pp${c.dish ? '' : ' on'}" data-dish="">ไม่พก</button>` : '<small>ยังไม่มีอาหารสำหรับออกรบ ทำได้ที่โรงครัว</small>'}</div>` : ''}
     <div class="list">${avail.map(p => person(p, `id="tm${p.id}" data-pick="${p.id}"`, T.includes(p.id), p.work ? 'งานที่ทำอยู่จะหยุดรอ' : R.JOBS[p.job].role)).join('')}${rest.map(p => person(p, 'disabled')).join('')}</div></div>
     <div class="act"><button class="btn sec" data-open="map">กลับ</button><button class="btn go" data-go ${T.filter(Boolean).length === 3 && S.res.food >= st.food ? '' : 'disabled'}>${im('food')}${st.food ? 'ใช้ ' + st.food + ' ' : ''}ออกเดินทาง</button></div>`;
   },
@@ -162,15 +171,15 @@ $('#panel').addEventListener('click', e => {
   if (d.up) { const b = R.find(S, +d.up); if (did(R.upgrade(S, b.id), 'done')) G.village.burst(b); return; }
   if (d.pickp) { cur.p = +d.pickp; G.audio.play('click'); return draw(true); }
   if (d.train) { const [p, j] = d.train.split(','); if (did(R.train(S, +p, j), 'done')) cur.p = 0; return draw(true); }
-  if (d.cook) { const c = R.DISH[d.cook].cost, k = R.ING.find(k => c[k] && S.res[k] < c[k]), r = R.cook(S, d.cook); if (!r.ok && k && r.why.startsWith('ขาด')) r.why += ' ' + R.FROM[k]; return did(r, 'place'); }
-  if (d.from) { G.audio.play('click'); return U.toast(R.RES[d.from] + ' ' + S.res[d.from] + '/' + R.CAP[d.from] + ' ' + R.FROM[d.from]); }
+  if (d.cook) { const c = R.DISH[d.cook].cost, k = R.ING.find(k => c[k] && S.res[k] < c[k]), r = R.cook(S, d.cook); if (!r.ok && k && r.why.startsWith('ขาด')) r.why += ' ' + R.from(S, k); return did(r, 'place'); }
+  if (d.from) { G.audio.play('click'); return U.toast(R.RES[d.from] + ' ' + S.res[d.from] + '/' + R.CAP[d.from] + ' ' + R.from(S, d.from)); }
   if (d.post) { const [k, j] = d.post.split(','), r = R.post(S, k, j); if (did(r, 'guard') && r.out) U.toast(R.PETS[r.out].name + 'ออกจากครัวแล้ว'); return; }
   if (d.rank) { cur.st = R.stageAt(R.STAGES[cur.st.id - 1], +d.rank); G.audio.play('click'); return draw(true); }
   if ('dish' in d) { cur.dish = d.dish || null; G.audio.play('click'); return draw(true); }
   if (d.stage) { const st = d.stage === 'raid' ? R.RAID : R.STAGES[d.stage - 1]; return U.team(st); }
   if (d.pick) { const i = cur.team.indexOf(+d.pick); if (i >= 0) cur.team[i] = 0; else { const f = [0, 1, 2].find(k => !cur.team[k]); if (f == null) return U.toast('ทีมเต็ม 3 คนแล้ว แตะคนในช่องเพื่อเอาออก'); cur.team[f] = +d.pick; } G.audio.play('click'); return draw(true); }
   if (d.off) { cur.team[+d.off] = 0; G.audio.play('click'); return draw(true); }
-  if ('pet' in d) { S.pet = d.pet || null; G.audio.play('guard'); G.save(); return draw(true); }
+  if ('pet' in d) { S.pet = d.pet || null; if (!S.pet && cur.dish === 'treat') cur.dish = null; G.audio.play('guard'); G.save(); return draw(true); }
   if (d.hatch) { if (did(R.pickPet(S, d.hatch), 'win')) { const b = S.b.find(b => b.type === 'pavilion'); if (b) { G.village.burst(b, ['#98f4d2', '#ffffff', '#62dcbe']); G.focus(b); } U.close(); U.toast(R.PETS[d.hatch].name + 'มาอยู่กับเผ่าแล้ว', true); } return; }
   if ('go' in d) { const { st, team } = cur, r = R.depart(S, st, team, { pet: S.pet, dish: cur.dish }); if (!r.ok) { U.toast(r.why); return G.audio.play('no'); } G.lastTeam = [...team]; U.close(); G.save(); G.trip(st, team); }
 });

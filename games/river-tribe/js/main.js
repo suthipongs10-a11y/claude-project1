@@ -90,8 +90,8 @@ $('#p-rush').onclick = () => B.plan('rush'); $('#p-guard').onclick = () => B.pla
 
 /* ---- ออกเดินทาง */
 G.trip = async (st, ids) => {
-  const dish = S.trip.dish, foes = st.id === 'raid' ? [...S.raid] : st.foes, hp = {}, gain = {}, ko = []; let o, win = true, used = false;
-  const fight = (f, title) => B.start({ stage: st, state: S, team: ids.filter(i => !ko.includes(i)).map(i => R.person(S, i)), foes: f, hp, pet: S.trip.pet, dish, used, mul: st.mul, hit: st.hit, title }).then(o => { used = used || o.used; return o; });
+  const dish = S.trip.dish, foes = st.id === 'raid' ? [...S.raid] : st.foes, hp = {}, gain = {}, ko = []; let o, win = true, used = false, rounds = 0;
+  const fight = (f, title) => B.start({ stage: st, state: S, team: ids.filter(i => !ko.includes(i)).map(i => R.person(S, i)), foes: f, hp, pet: S.trip.pet, dish, used, mul: st.mul, hit: st.hit, title }).then(o => { used = used || o.used; rounds += o.rounds; return o; });
   if (!st.route) { o = await fight(foes); win = o.over === 'win'; ko.push(...o.ko); }
   else {
     o = { over: 'win', log: [], ko: [], units: [] }; B.showScene = st.scene;
@@ -104,26 +104,28 @@ G.trip = async (st, ids) => {
     }
     B.showScene = null;
   }
-  const r = R.finish(S, st, ids, { win, ko }, gain); o.ko = ko; G.save();
+  const r = R.finish(S, st, ids, { win, ko, rounds }, gain); o.ko = ko; G.save();
   const again = await U.result(o, r, st, o.over !== 'quit'); B.stop(); V.returnTeam(ids); U.refresh(true); if (win && !st.route) G.pan(...G.iso(12, 14));
   if (again) U.team(st);
 };
 
 /* ---- ป้ายเหนืออาคาร วาดความละเอียดจอจริงให้ตัวอักษรคม */
 const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(), { src: 'assets/ui/' + k + '.png' }));
+const TOP = { house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 };
 const mine = () => S;
-function labels(c) {
+function labels(c) {                                                      // H = หมู่บ้านเพื่อนที่กำลังเยี่ยม อย่าตั้งตัวแปรชื่อซ้ำในนี้
   const S = H || mine(), z = G.cam.z, d = G.view.dpr, X = p => (p - V.ox) * z, Y = p => (p - V.oy) * z; c.textBaseline = 'middle';
   const box = (x, y, w, h, f = '#f6e8c8') => { c.fillStyle = '#3b2028'; c.fillRect(x - 2 * d, y - 2 * d, w + 4 * d, h + 4 * d); c.fillStyle = f; c.fillRect(x, y, w, h); };
   const img = (i, x, y, s) => { if (i.complete && i.naturalWidth) { const k = s / Math.max(i.naturalWidth, i.naturalHeight); c.drawImage(i, x + (s - i.naturalWidth * k) / 2, y + (s - i.naturalHeight * k) / 2, i.naturalWidth * k, i.naturalHeight * k); } };
+  V.marks = [];
   for (const b of S.b) {
-    if (V.place && V.place.id === b.id) continue; const D = R.BUILD[b.type], n = D.size, H = { house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 }[b.type] || 66, [px, py] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x + .5, b.y + .5)); const x = X(px), y = Y(py - (b.st === 'build' ? 56 : H));
-    if (H && G.friends.canHelp() && D.decor == null && b.left <= 0) { const s = 34 * d, q = Math.sin(V.t * 3 + b.id) * 3 * d; box(x - s / 2, y - s + q, s, s, '#dff3e2'); img(icon('hammer'), x - s / 2 + 2 * d, y - s + q + 2 * d, s - 4 * d); continue; } if (H && b.ready) continue;
-    if (b.ready) { const s = 42 * d, q = Math.sin(V.t * 4 + b.id) * 4 * d; box(x - s / 2, y - s + q, s, s, '#fff4b0'); c.fillStyle = '#3b2028'; c.beginPath(); c.moveTo(x - 7 * d, y + q + 2 * d); c.lineTo(x + 7 * d, y + q + 2 * d); c.lineTo(x, y + q + 10 * d); c.fill(); img(icon(D.make[0]), x - s / 2 + 2 * d, y - s + q + 2 * d, s - 4 * d); continue; }
+    if (V.place && V.place.id === b.id) continue; const D = R.BUILD[b.type], n = D.size, [px, py] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x + .5, b.y + .5)); const x = X(px), y = Y(py - (b.st === 'build' ? 56 : TOP[b.type] || 66)), mark = (w, h, hot = false) => V.marks.push({ b, hot, x: px, y: (y / z) + V.oy, w: w / 2 / z, h: h / z, u: 12 * d / z });
+    if (H && G.friends.canHelp() && D.decor == null && b.left <= 0) { const s = 34 * d, q = Math.sin(V.t * 3 + b.id) * 3 * d; mark(s, s, true); box(x - s / 2, y - s + q, s, s, '#dff3e2'); img(icon('hammer'), x - s / 2 + 2 * d, y - s + q + 2 * d, s - 4 * d); continue; } if (H && b.ready) continue;
+    if (b.ready) { const s = 42 * d, q = Math.sin(V.t * 4 + b.id) * 4 * d; mark(s, s, true); box(x - s / 2, y - s + q, s, s, '#fff4b0'); c.fillStyle = '#3b2028'; c.beginPath(); c.moveTo(x - 7 * d, y + q + 2 * d); c.lineTo(x + 7 * d, y + q + 2 * d); c.lineTo(x, y + q + 10 * d); c.fill(); img(icon(D.make[0]), x - s / 2 + 2 * d, y - s + q + 2 * d, s - 4 * d); continue; }
     const tr = b.type === 'training' && b.st === 'ok' ? S.p.find(p => p.busy && p.busy.t === 'train') : null, o = tr ? tr.busy : b, w = D.make && R.worker(S, b), on = b.st !== 'ok' || tr || (D.make && w && !w.busy) || b.type === 'kitchen';
     if (on && o.left > 0) {
-      const w = 74 * d, h = 25 * d; box(x - w / 2, y - h, w, h); img(icon(b.st !== 'ok' ? 'hammer' : tr ? 'spear' : D.make ? D.make[0] : b.dish || 'meal'), x - w / 2 + 2 * d, y - h + 1 * d, 22 * d); c.fillStyle = '#3b2028'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'left'; c.fillText(U.sec(o.left), x - w / 2 + 28 * d, y - h / 2 - 1.5 * d); c.fillStyle = '#c39a63'; c.fillRect(x - w / 2, y - 4 * d, w, 4 * d); c.fillStyle = '#c8602b'; c.fillRect(x - w / 2, y - 4 * d, w * (1 - o.left / o.total), 4 * d);
-    } else if (!H && D.make && b.st === 'ok' && !w) { const q = Math.sin(V.t * 3) * 3 * d, w = 64 * d, h = 24 * d; box(x - w / 2, y - h + q, w, h, '#ffcf9a'); c.fillStyle = '#7c2438'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'center'; c.fillText('ขาดคน', x, y - h / 2 + q); }
+      const w = 74 * d, h = 25 * d; mark(w, h); box(x - w / 2, y - h, w, h); img(icon(b.st !== 'ok' ? 'hammer' : tr ? 'spear' : D.make ? D.make[0] : b.dish || 'meal'), x - w / 2 + 2 * d, y - h + 1 * d, 22 * d); c.fillStyle = '#3b2028'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'left'; c.fillText(U.sec(o.left), x - w / 2 + 28 * d, y - h / 2 - 1.5 * d); c.fillStyle = '#c39a63'; c.fillRect(x - w / 2, y - 4 * d, w, 4 * d); c.fillStyle = '#c8602b'; c.fillRect(x - w / 2, y - 4 * d, w * (1 - o.left / o.total), 4 * d);
+    } else if (!H && D.make && b.st === 'ok' && !w) { const q = Math.sin(V.t * 3) * 3 * d, w = 64 * d, h = 24 * d; mark(w, h); box(x - w / 2, y - h + q, w, h, '#ffcf9a'); c.fillStyle = '#7c2438'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'center'; c.fillText('ขาดคน', x, y - h / 2 + q); }
   }
   if (S.raid) { const [px, py] = G.iso(3.1, 18.9), x = X(px), y = Y(py - 64), w = 124 * d, h = 26 * d, q = Math.sin(V.t * 3) * 3 * d; box(x - w / 2, y - h + q, w, h, '#ffcf9a'); img(icon('rush'), x - w / 2 + 3 * d, y - h + q + 2 * d, 22 * d); c.fillStyle = '#7c2438'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'left'; c.fillText('ลิงบุก แตะไล่', x - w / 2 + 27 * d, y - h / 2 + q); }
   const q = R.QUEST[S.quest]; if (q && q.at && !q.ok(S) && !U.isOpen()) { const b = S.b.find(b => b.type === q.at && b.st === 'ok'); if (b && !b.ready) { const n = R.BUILD[b.type].size, [px, py] = G.iso(b.x + n / 2, b.y + n / 2), x = X(px), y = Y(py - 104) + Math.abs(Math.sin(V.t * 4)) * 8 * d; c.fillStyle = '#3b2028'; c.beginPath(); c.moveTo(x - 16 * d, y - 18 * d); c.lineTo(x + 16 * d, y - 18 * d); c.lineTo(x, y + 4 * d); c.fill(); c.fillStyle = '#fad65c'; c.beginPath(); c.moveTo(x - 11 * d, y - 15 * d); c.lineTo(x + 11 * d, y - 15 * d); c.lineTo(x, y); c.fill(); } }
@@ -151,17 +153,17 @@ function events(L, quiet) {
 }
 
 /* ---- ลูป */
-let last = 0, tu = 0, ts = 0;
+let last = 0, tu = 0, ts = 0, act = 0, touched = 0; for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { touched = Date.now(); }, true);
 function loop(now) {
-  requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!S) return;
-  const mode = document.body.dataset.mode; if (running) { events(R.advance(S, m, Date.now()), mode !== 'village'); } if (H) { R.advance(H, m, Date.now()); }
+  requestAnimationFrame(loop); const raw = now - last || 0, dt = Math.min(.05, raw / 1000); last = now; if (!S) return;
+  const mode = document.body.dataset.mode; if (running) { events(R.advance(S, m, Date.now()), mode !== 'village'); if (B.on || Date.now() - touched < 6e4) act += Math.min(1000, raw); } if (H) { R.advance(H, m, Date.now()); }
   if (B.on) { B.update(dt); B.draw(); }
   else if (B.showScene != null) { const z = Math.max(1, Math.ceil(Math.max(G.view.dw / 1000, G.view.dh / 560))), c = G.begin(z); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(G.img['scene' + B.showScene], Math.round(G.view.w / 2 - 500), Math.round((G.view.h - 560) / 2)); G.end(z); }
   else {
     if (pan) { const k = 1 - Math.pow(.002, dt); G.cam.x += (pan.x - G.cam.x) * k; G.cam.y += (pan.y - G.cam.y) * k; if (Math.hypot(pan.x - G.cam.x, pan.y - G.cam.y) < 1) pan = null; G.clampCam(); }
     V.update(dt); const c = V.draw(); if (mode === 'village' || mode === 'visit') labels(c);
   }
-  if ((tu += dt) > .25 && running && !B.on) { tu = 0; U.refresh(); } if ((ts += dt) > 4 && running) { ts = 0; G.save(); }
+  if ((tu += dt) > .25 && running && !B.on) { tu = 0; U.refresh(); } if ((ts += dt) > 4 && running) { ts = 0; G.friends.ran(act); act = 0; G.save(); }
 }
 addEventListener('resize', G.resize); if (window.ResizeObserver) { const ro = new ResizeObserver(G.resize); ro.observe(cv); }
 document.addEventListener('visibilitychange', () => { if (running) G.save(); }); addEventListener('pagehide', G.save);
@@ -175,7 +177,7 @@ async function start(data) {
   const go = G.play = () => {
     if (running || G.hold) return; const l = store.read(), had = !!(l && l.s) || !!(data && data.save); if (l) G.friends.use(l);
     if (l && l.s && l.s.t !== S.t && !(data && data.save)) { S = l.s; R.load(S); if (!H) V.init(S, m); U.init(S, m); } if (!had) S.t = Date.now();
-    store.take(); G.audio.start(); running = true; G.friends.begin(S.t); const n = catchUp().filter(e => e.t !== 'pet'); G.save(); if (n.length > 2 && had) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); G.friends.start();
+    store.take(); G.audio.start(); running = true; G.friends.begin(S.t); const n = catchUp().filter(e => e.t !== 'pet'); G.save(); const o = store.rescue(); if (n.length > 2 && had) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); G.friends.start(); if (o) G.friends.found(o);
   };
   if (data && data.playing) { document.body.dataset.mode = 'village'; go(); } else { S.t = old ? S.t : Date.now(); const F = G.friends, q = F.linked(), title = G.title = () => { U.title(!!old && (S.quest > 0 || S.b.length > 3), go); F.title(); };
     requestAnimationFrame(loop); if (!(q.v && await F.enter(q.v)) && !(q.m && await F.moveIn(q.m))) title(); return hotSave(); }

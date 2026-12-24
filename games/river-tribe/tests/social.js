@@ -36,9 +36,10 @@ T('เซฟ: ของแปลกปลอมหายไป ค่าเก�
 T('เซฟ: ทีมที่ค้างระหว่างเดินทางไม่ติดค้าง', () => { const s = R.newGame(now, m), ids = s.p.slice(1, 4).map(p => p.id); A(R.depart(s, R.STAGES[0], ids).ok); const a = S.cleanSave(JSON.parse(JSON.stringify(s))); A.deepStrictEqual(a, JSON.parse(JSON.stringify(s))); R.abortTrip(a); A(a.p.every(p => !p.busy)); s.trip = null; A(S.cleanSave(JSON.parse(JSON.stringify(s))).p.every(p => !p.busy)); });
 T('เล่นได้ทีละหน้า: หน้าล่าสุดได้สิทธิ์ หน้าเก่าเขียนไม่ได้ เกมรุ่นแรกยังใช้ได้', () => { const d = home(), a = 'aaaaaaaa:11111111', b = 'bbbbbbbb:22222222'; A(S.lease(d, {})); A(S.lease(d, { claim: true, dev: a })); A(S.lease(d, { dev: a })); A(!S.lease(d, { dev: b })); A(!S.lease(d, {})); A(S.lease(d, { claim: true, dev: b })); A(!S.lease(d, { dev: a })); A(!S.lease(d, { claim: true, dev: '<b>' })); });
 T('เลือกเซฟ: เครื่องเดียวกันใช้อันที่ใหม่กว่า เล่นออฟไลน์นานต้องถาม', () => {
-  const q = o => S.pickSave({ srv: 1e6, same: false, played: 1e6, up: 1e6, at: 1e6, grown: true, ...o });
-  A.strictEqual(q({ srv: null }), 'mine'); A.strictEqual(q({ same: true, played: 1e6 + 5 }), 'mine'); A.strictEqual(q({ same: true, played: 5e5 }), 'server'); A.strictEqual(q({}), 'server'); A.strictEqual(q({ played: 1e6 + 6e4 }), 'server'); A.strictEqual(q({ played: 1e6 + 36e5 }), 'ask');
-  A.strictEqual(q({ played: 5e6, grown: false }), 'server'); A.strictEqual(q({ played: 5e6, up: null }), 'ask'); A.strictEqual(q({ played: 9e5, up: null }), 'server');
+  const q = o => S.pickSave({ srv: 1e6, same: false, played: 1e6, up: 1e6, at: 1e6, run: 0, grown: true, ...o });
+  A.strictEqual(q({ srv: null }), 'mine'); A.strictEqual(q({ same: true, played: 1e6 + 5 }), 'mine'); A.strictEqual(q({ same: true, played: 5e5 }), 'server'); A.strictEqual(q({}), 'server'); A.strictEqual(q({ run: 5e4 }), 'server'); A.strictEqual(q({ run: 36e5 }), 'ask'); A.strictEqual(q({ same: true, played: 5e5, run: 36e5 }), 'ask');
+  A.strictEqual(q({ played: 1e6 + 36e5 }), 'server');                    // หมู่บ้านเดินเองหนึ่งชั่วโมงโดยไม่มีใครเล่น ไม่ต้องถาม
+  A.strictEqual(q({ run: 5e6, grown: false }), 'server'); A.strictEqual(q({ played: 5e6, up: null }), 'ask'); A.strictEqual(q({ played: 9e5, up: null }), 'server');
 });
 T('ที่เก็บในเบราว์เซอร์: ย้ายจากรุ่นก่อน เก็บได้หลายหมู่บ้าน ไม่ทับกัน เขียนได้หน้าเดียว', () => {
   const Store = require('../js/store.js'), mem = new Map(), ls = { getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) }, a = Store(ls, 'aaaaaaaa'), b = Store(ls, 'bbbbbbbb');
@@ -47,6 +48,11 @@ T('ที่เก็บในเบราว์เซอร์: ย้ายจ
   a.write({ id: id('b'), up: 7, s: sv(9) }); mem.set('river-tribe-v1', JSON.stringify(sv(99))); q = a.read(); A.strictEqual(q.id.name, 'b'); A.strictEqual(q.s.t, 9);      // แท็บรุ่นเก่าเขียนช่องเก่า ไม่มีผล
   mem.set('river-tribe-prev', JSON.stringify({ id: null, save: sv(1) })); A.strictEqual(a.prev().length, 1); a.stash({ id: id('c'), up: 1, s: sv(2) }); a.stash({ id: null, up: null, s: sv(3) }); a.stash({ id: id('c'), up: 1, s: sv(4) }); A.deepStrictEqual(a.prev().map(e => e.s.t), [1, 3, 4]); A.strictEqual(new Set(a.prev().map(e => e.k)).size, 3);
   A.strictEqual(a.full({ id: null }), null); a.stash({ id: null, s: sv(5) }); a.stash({ id: null, s: sv(6) }); A.strictEqual(a.full({ id: null }).s.t, 1); A.strictEqual(a.full({ id: id('c') }), null); const k = a.prev()[0].k; a.stash({ id: null, s: sv(7) }, k); A.deepStrictEqual(a.prev().map(e => e.s.t), [1, 3, 4, 5, 6, 7]); a.unstash(k); A.deepStrictEqual(a.prev().map(e => e.s.t), [3, 4, 5, 6, 7]);
+  // ชุดที่ไม่ได้เลือก: หมู่บ้านละหนึ่ง ไม่เบียดหมู่บ้านอื่นออก
+  a.stash({ id: id('d'), s: sv(8), alt: 1 }); a.stash({ id: id('d'), s: sv(9), alt: 1 }); a.stash({ id: null, s: sv(10), alt: 1 }); A.deepStrictEqual(a.prev().map(e => e.s.t), [3, 4, 5, 6, 7, 9, 10]); A.strictEqual(a.full({ id: id('d') }).s.t, 3); a.stash({ id: id('d'), s: sv(11) }); A.deepStrictEqual(a.prev().map(e => e.s.t), [4, 5, 6, 7, 9, 10, 11]);
+  // แท็บรุ่นเก่าที่เล่นต่อ: เก็บชุดนั้นไว้ครั้งเดียว  เปิดทิ้งไว้เฉย ๆ ไม่นับ
+  mem.clear(); const v1 = (t, c) => ({ ...sv(t), quest: 1, collected: c, wins: 0 }); mem.set('river-tribe-v1', JSON.stringify(v1(5, 2))); a.write({ id: null, up: null, s: a.read().s }); A.strictEqual(a.rescue(), null); mem.set('river-tribe-v1', JSON.stringify(v1(50, 2))); A.strictEqual(a.rescue(), null); mem.set('river-tribe-v1', JSON.stringify(v1(60, 9))); A.strictEqual(a.rescue().s.collected, 9); A.strictEqual(a.rescue(), null); A.strictEqual(a.prev().length, 1); A.strictEqual(a.read().s.collected, 2);
+  mem.clear(); a.write({ id: null, up: null, s: v1(1, 0) }); mem.set('river-tribe-v1', JSON.stringify(v1(9, 3))); A.strictEqual(a.rescue().alt, 1);
   A(a.own()); a.take(); A(a.own()); A(!b.own()); b.take(); A(!a.own()); A(b.own()); const none = Store(null, 'x'); A.strictEqual(none.read(), null); A.strictEqual(none.write({}), false); A(none.own());
 });
 console.log('ครบ', n, 'ข้อ');

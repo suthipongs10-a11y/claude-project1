@@ -7,7 +7,7 @@ const DAY = 864e5, HELP = 3, GIFT = 3, GIFT_IN = 10, LAMP = 5, FLOAT_MAX = 8, LA
 const GOODS = ['food', 'wood', 'stone'], AMOUNT = [5, 10, 20], THANKS = 2;
 /* ไม่มีช่องพิมพ์อิสระ มีแต่ข้อความสำเร็จรูป */
 const MSG = ['แวะมาทักทาย', 'หมู่บ้านสวยจัง', 'ขอให้ปลาชุม', 'สู้ ๆ นะ', 'ขอบคุณที่ช่วย', 'ฝากดูแลลำธารด้วย', 'ไว้ไปลงซากด้วยกัน', 'ราตรีสวัสดิ์'];
-const CODE = /^[a-z2-9]{12}$/, OP = /^[a-z0-9]{8,24}$/, MOVE = /^[a-z2-9]{8}$/, DEV = /^[a-z0-9]{8}:[a-z0-9]{8}$/, KEYS = /^[0-9a-f]{48}$/, MOVE_LIFE = 15 * 6e4, OUT = 20, FMT = 2, GAP = 9e4;   // FMT = รุ่นของเซฟ หน้าเกมที่เก่ากว่าเซฟจะไม่ได้รับไปเขียนทับ
+const CODE = /^[a-z2-9]{12}$/, OP = /^[a-z0-9]{8,24}$/, MOVE = /^[a-z2-9]{8}$/, DEV = /^[a-z0-9]{8}:[a-z0-9]{8}$/, KEYS = /^[0-9a-f]{48}$/, MOVE_LIFE = 15 * 6e4, OUT = 20, FMT = 2, GAP = 6e4;   // FMT = รุ่นของเซฟ หน้าเกมที่เก่ากว่าเซฟจะไม่ได้รับไปเขียนทับ
 
 const today = now => Math.floor((now + 7 * 36e5) / DAY);                  // ตัดวันตามเวลาไทย
 const int = (v, a, b, d = a) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : d;
@@ -61,7 +61,7 @@ function cleanSave(q) {
   if (q.net) {
     const n = obj(q.net), arr = (v, k) => Array.isArray(v) ? v.slice(0, k) : [], who = e => e && typeof e === 'object' && CODE.test(e.c);
     s.net = { ack: int(n.ack, 0, 1e9), got: arr(n.got, 20).filter(Number.isInteger), out: arr(n.out, OUT).filter(o => o && OP.test(o.op) && CODE.test(o.to) && GOODS.includes(o.g) && AMOUNT.includes(o.n)).map(o => ({ op: o.op, to: o.to, g: o.g, n: o.n })),
-      log: arr(n.log, 14).filter(who).map(e => ({ at: int(e.at, 0, 1e14), c: e.c, n: cleanName(e.n), l: int(e.l, 0, 2), t: typeof e.t === 'string' ? e.t.replace(/[<>&"']/g, '').slice(0, 90) : '', pic: [...GOODS, 'hammer', 'krathong'].includes(e.pic) ? e.pic : 'krathong' })) };
+      log: arr(n.log, 14).filter(who).map(e => ({ at: int(e.at, 0, 1e14), c: e.c, n: cleanName(e.n), l: int(e.l, 0, 2), t: typeof e.t === 'string' ? e.t.replace(/[<>&"']/g, '').slice(0, 90) : '', pic: [...GOODS, 'egg', 'hammer', 'krathong'].includes(e.pic) ? e.pic : 'krathong' })) };
   }
   return s;
 }
@@ -70,10 +70,11 @@ function cleanSave(q) {
 function lease(d, q) { if (q.claim) { if (!DEV.test(q.dev)) return false; d.dev = q.dev; return true; } return !d.dev || d.dev === q.dev; }
 
 /** มีเซฟสองชุด ใช้ชุดไหน: 'mine' ในเครื่อง  'server'  'ask' ให้ผู้เล่นเลือก
-    same = เซฟบนเซิร์ฟเวอร์มาจากเบราว์เซอร์นี้เอง  played = เวลาที่เล่นในเครื่องถึง  up = เวลาที่ส่งขึ้นไปแล้วถึง  at = เวลาที่เซิร์ฟเวอร์ได้รับเซฟ */
+    same = เซฟบนเซิร์ฟเวอร์มาจากเบราว์เซอร์นี้เอง  played = เวลาในเซฟของเครื่องตอนเริ่มเล่นหน้านี้  at = เวลาที่เซิร์ฟเวอร์ได้รับเซฟ
+    run = ผู้เล่นเล่นจริงในเครื่องนี้นานเท่าไรแล้วที่ยังไม่ได้ส่งขึ้นไป (หมู่บ้านเดินเองตอนไม่อยู่ไม่นับ)  up = null คือเซฟจากรุ่นก่อนที่ไม่ได้จดไว้ */
 function pickSave(o) {
-  if (o.srv == null) return 'mine'; if (o.same) return o.srv > o.played ? 'server' : 'mine';
-  return o.grown && o.played - (o.up == null ? o.at : o.up) > GAP ? 'ask' : 'server';
+  if (o.srv == null || (o.same && o.srv <= o.played)) return 'mine';
+  return o.grown && (o.run > GAP || (!o.same && o.up == null && o.played - o.at > GAP)) ? 'ask' : 'server';
 }
 
 /** สร้างสถานะสำหรับวาดหมู่บ้านเพื่อน แล้วเดินเวลาต่อจากตอนที่บันทึกไว้ age มิลลิวินาที */

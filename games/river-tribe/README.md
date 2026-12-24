@@ -36,6 +36,12 @@ node tests/balance.js
 node tests/play.js
 ```
 
+ไอคอนเหนืออาคาร การเลื่อนแผงด้วยนิ้ว และโฟกัสของแป้นพิมพ์
+
+```bash
+node tests/touch.js /tmp
+```
+
 กติกาครัว งานของคู่หู ด่านเข้ม และความคุ้มของอาหารแต่ละจาน
 
 ```bash
@@ -68,10 +74,10 @@ node tests/online.js /tmp http://localhost:8787/ 390x844
 node tests/move.js /tmp http://localhost:8787/
 ```
 
-กรณีที่เคยทำให้หมู่บ้านหาย แยกเป็นสามส่วน รันพร้อมกันได้
+กรณีที่เคยทำให้หมู่บ้านหาย แยกเป็นสี่ส่วน รันพร้อมกันได้
 
 ```bash
-node tests/keep.js /tmp http://localhost:8787/ abc
+node tests/keep.js /tmp http://localhost:8787/ abcd
 ```
 
 ## เล่นแบบมีเพื่อน

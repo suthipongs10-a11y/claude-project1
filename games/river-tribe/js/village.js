@@ -4,7 +4,7 @@
 const G = window.G, R = window.Rules, M = window.MAPDATA;
 const V = G.village = { actors: new Map(), fx: [], fly: [], paths: new Map(), place: null, sel: null, t: 0, day: .12 };
 let s, m;
-V.init = (state, map) => { s = state; m = map; V.actors.clear(); V.fx = []; V.fly = []; V.floats = []; V.place = null; V.sel = null; V.grid(); for (const p of s.p) spawn(p); };
+V.init = (state, map) => { s = state; m = map; V.actors.clear(); V.fx = []; V.fly = []; V.floats = []; V.marks = []; V.place = null; V.sel = null; V.grid(); for (const p of s.p) spawn(p); };
 
 /* ---- เดิน */
 let walk = [];
@@ -273,13 +273,15 @@ function drawPlaceTiles(c) {
 
 /* ---- แตะโดนอะไร */
 V.hit = (px, py) => {
-  let best = null;
+  // ไอคอนพร้อมเก็บหรือพร้อมช่วยมาก่อนทุกอย่าง  ป้ายเวลาและป้ายขาดคนมาหลังสุด เพราะอาจทับหลังคาบ้านข้าง ๆ
+  const label = hot => { let o = null; for (const q of V.marks) if (q.hot === hot && Math.abs(px - q.x) < q.w && py > q.y - q.h - 4 && py < q.y + q.u && (!o || q.b.x + q.b.y > o.b.x + o.b.y)) o = { b: q.b }; return o; };
+  const icon = label(true); if (icon) return icon; let best = null;
   const test = (o, d, x, y, w, h0, h1) => { if (px > x - w && px < x + w && py > y - h0 && py < y + h1 && (!best || d > best.d)) best = { ...o, d }; };
   for (const b of s.b) { const n = R.BUILD[b.type].size, [x, y] = bc(b), [a, q] = G.iso(x, y, G.zAt(b.x + .5, b.y + .5)), H = { center: 100, house: 60, tower: 96, pavilion: 66, dock: 40, training: 30, quarry: 44, lumber: 44, kitchen: 56, coop: 50, totem: 48, banner: 50, lantern: 36 }[b.type] || 20; test({ b }, x + y, a, q, n * 26, H, n * 12); }
   for (const d of s.drift) { const [x, y] = G.iso(d.x, d.y); test({ drift: d }, 99, x, y, 20, 20, 12); }
   for (const f of V.floats) if (!f.go && f.px != null) test({ float: f }, 100, f.px, f.py - 6, 24, 24, 16);
   if (s.raid) { const [x, y] = G.iso(3.1, 19.3); test({ raid: 1 }, 98, x, y, 72, 50, 44); }
   for (const [id, a] of V.actors) if (!a.hide && a.px != null && !a.foe) test(a.duck ? { duck: a } : a.guest ? { guest: a } : a.pet ? { pet: id } : { p: id }, a.x + a.y + (a.anim === 'walk' || a.anim === 'idle' ? .6 : -50), a.px, a.py, 10, 34, 2);
-  return best;
+  return best || label(false);
 };
 })();
