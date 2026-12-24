@@ -55,6 +55,12 @@ node tests/social.js
 node tests/online.js /tmp http://localhost:8787/ 390x844
 ```
 
+ย้ายเครื่อง สองแท็บ ออฟไลน์ และผู้เล่นจากรุ่นก่อน
+
+```bash
+node tests/move.js /tmp http://localhost:8787/
+```
+
 ## เล่นแบบมีเพื่อน
 
 เล่นออนไลน์ได้ที่ https://river-tribe.tanakonp99.workers.dev

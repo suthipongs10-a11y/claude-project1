@@ -6,8 +6,13 @@ let S, H = null, m, running = false;                                     // S = 
 const cv = $('#cv');
 
 /* ---- บันทึก */
-G.save = () => { if (!S) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+G.save = () => { if (!S || G.hold) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const read = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 1 ? s : null; } catch (e) { return null; } };
+/** หยุดหน้านี้: ไม่เดินเวลา ไม่เขียนเซฟ (หมู่บ้านถูกเปิดเล่นที่อื่นแล้ว) */
+G.freeze = () => { G.hold = true; running = false; G.audio.stop(); };
+const catchUp = () => { const n = R.advance(S, m, Date.now()); events(n, true); R.sync(S, m); V.grid(); U.refresh(true); return n; };
+/** เปลี่ยนไปเล่นเซฟอื่นทั้งก้อน (จากเซิร์ฟเวอร์หรือหมู่บ้านก่อนหน้า) */
+G.adopt = s => { S = s; R.abortTrip(S); G.lastTeam = null; V.init(S, m); U.init(S, m); home(); if (running) catchUp(); G.save(); };
 G.state = () => S; G.map = () => m; G.running = () => running;
 /** สลับฉากไปหมู่บ้านเพื่อน หรือกลับบ้านเมื่อ h = null  เกมของเราเดินเวลาต่อตลอด */
 G.setHost = h => { H = h; V.init(h || S, m); home(); document.body.dataset.mode = h ? 'visit' : 'village'; if (!h) G.play(); };
@@ -63,7 +68,7 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); if (!B.on && Math.abs(e.deltaY) > 2 && performance.now() - (cv._w || 0) > 110) { cv._w = performance.now(); G.zoomBy(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY); } }, { passive: false });
 cv.addEventListener('contextmenu', e => { e.preventDefault(); if (V.place) { V.place = null; U.placeBar(); } });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if (U.key(k)) return;
+  if (G.hold || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if (U.key(k)) return;
   if (B.on) { if (k === 'q') B.plan('rush'); else if (k === 'w') B.plan('guard'); else if (k === 'e') B.armPet(); else if ('123'.includes(k)) { const b = $('#sk' + (k - 1)); if (b && !b.disabled) b.click(); } return; }
   if (H && k === 'escape') return G.friends.leave(); if (H && !k.startsWith('arrow')) return; if (!live()) return;
   if (k === 'escape') { if (V.place) { V.place = null; U.placeBar(); } else U.close(); U.refresh(); } else if (k === 'b') U.open('build'); else if (k === 'p') U.open('people'); else if (k === 'm') U.open('map'); else if (k === 'r' && V.place) V.place.f ^= 1;
@@ -158,10 +163,11 @@ async function start(data) {
   try { await G.load(q => { $('#load-b').style.width = q * 100 + '%'; }); } catch (e) { $('#load-t').textContent = e.message + ' ลองเปิดหน้านี้ใหม่อีกครั้ง'; return; }
   const old = (data && data.save) || read(); S = old || R.newGame(Date.now(), m); R.abortTrip(S);
   V.init(S, m); U.init(S, m); home(); $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 400);
-  const go = G.play = () => { if (running) return; if (!old) S.t = Date.now(); G.audio.start(); running = true; const n = R.advance(S, m, Date.now()); events(n, true); R.sync(S, m); V.grid(); U.refresh(true); if (n.length > 2 && old) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); G.friends.start(); };
-  if (data && data.playing) { document.body.dataset.mode = 'village'; go(); } else { S.t = old ? S.t : Date.now(); const code = G.friends.linked(); if (!code || !await G.friends.enter(code)) U.title(!!old && (S.quest > 0 || S.b.length > 3), go); }
-  requestAnimationFrame(loop);
-  const h = window.claude && window.claude.hot; if (h && h.snapshot) h.snapshot(() => ({ save: S, playing: running }));
+  const go = G.play = () => { if (running) return; const l = read(); if (old && l && l.t > S.t) { S = l; R.abortTrip(S); V.init(S, m); U.init(S, m); } if (!old) S.t = Date.now(); G.audio.start(); running = true; const n = catchUp(); if (n.length > 2 && old) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); G.friends.start(); };
+  if (data && data.playing) { document.body.dataset.mode = 'village'; go(); } else { S.t = old ? S.t : Date.now(); const F = G.friends, q = F.linked(), title = G.title = () => { U.title(!!old && (S.quest > 0 || S.b.length > 3), go); F.title(); };
+    requestAnimationFrame(loop); if (!(q.v && await F.enter(q.v)) && !(q.m && await F.moveIn(q.m))) title(); return hotSave(); }
+  requestAnimationFrame(loop); hotSave();
 }
+const hotSave = () => { const h = window.claude && window.claude.hot; if (h && h.snapshot) h.snapshot(() => ({ save: S, playing: running })); };
 const hot = window.claude && window.claude.hot; if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 })();

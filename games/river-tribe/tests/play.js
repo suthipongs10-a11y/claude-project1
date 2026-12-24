@@ -14,7 +14,10 @@ function fight(st, foes) { const ids = best3(); if (ids.length < 3 || R.team(s, 
   fights++; if (!win) lost++; const r = R.finish(s, st, ids, { win, ko }, win ? extra : {}); log.push(`      ${((now - T0) / 6e4).toFixed(1)} น. ${st.name} -> ${win ? 'ชนะ' : 'แพ้'} [${R.team(s, ids).map(p => p.job + p.lv[p.job])}] ${r.lvup}`); return win; }
 const want = ['guard', 'spear', 'heal', 'sling'];
 let step = 0;
+const C = require('../js/social.js'), A = require('assert'); let same = 0;
+const check = () => { const q = JSON.parse(JSON.stringify(s)); A.deepStrictEqual(C.cleanSave(q), q, 'เซฟเปลี่ยนไปหลังผ่านตัวตรวจ'); same++; };
 while (s.quest < R.QUEST.length && now - T0 < 90 * 6e4) {
+  check();
   now += 2000; R.advance(s, m, now); R.sync(s, m);
   for (const b of s.b) { if (b.ready) R.collect(s, m, b.id); if (HELP && step % 2) R.help(s, b.id); }
   if (step % 6 === 0) for (const d of [...s.drift]) R.pickDrift(s, d.id);
@@ -35,4 +38,5 @@ while (s.quest < R.QUEST.length && now - T0 < 90 * 6e4) {
   step++;
 }
 console.log(log.join('\n')); console.log(s.quest === R.QUEST.length ? 'จบเดโมที่' : 'ตันที่เควส ' + (s.quest + 1), ((now - T0) / 6e4).toFixed(1), 'นาที  ต่อสู้', fights, 'แพ้', lost);
+check(); console.log('เซฟผ่านตัวตรวจโดยไม่เปลี่ยน', same, 'ครั้ง');
 process.exit(s.quest === R.QUEST.length ? 0 : 1);

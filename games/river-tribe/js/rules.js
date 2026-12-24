@@ -442,7 +442,7 @@ function claim(s) { const q = QUEST[s.quest]; if (!q || !q.ok(s)) return no('ย
 /** ปรับธงเนินของหอให้ตรงกับตำแหน่ง (เรียกหลังวาง/ย้าย) */
 function sync(s, m) { for (const b of s.b) if (b.type === 'tower') b.hill = m.tile(b.x, b.y) === 'h'; }
 
-const api = { S, RES, CAP, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
+const api = { S, NAMES, RES, CAP, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
   build, move, remove, collect, help, friendHelp, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
 if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : this);

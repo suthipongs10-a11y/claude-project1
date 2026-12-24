@@ -12,6 +12,7 @@ A.start = () => {
   const n = noise(4), b = ac.createBiquadFilter(), g = ac.createGain(); n.loop = true; b.type = 'bandpass'; b.frequency.value = 620; b.Q.value = .5; g.gain.value = .035; n.connect(b); b.connect(g); g.connect(master); n.start(); A.stream = g;
   next = ac.currentTime + .4; setInterval(tick, 120);
 };
+A.stop = () => { if (ac) ac.suspend(); };
 A.toggle = () => { on = !on; if (master) master.gain.setTargetAtTime(on ? .5 : 0, ac.currentTime, .05); try { localStorage.setItem('river-tribe-sound', on ? '1' : '0'); } catch (e) {} return on; };
 A.mood = m => { mood = m; if (A.stream) A.stream.gain.setTargetAtTime(m === 'home' ? .035 : .008, ac.currentTime, .4); };
 const noise = s => { const b = ac.createBuffer(1, ac.sampleRate * s, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ac.createBufferSource(); n.buffer = b; return n; };

@@ -8,7 +8,7 @@ import { rev, html, list } from './pack/index.json';
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const hash = async k => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('river-tribe:' + k)));
 const pick = (n, abc) => { let o = ''; while (o.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n * 2))) { const k = b & 31; if (k < abc.length && o.length < n) o += abc[k]; } return o; };
-const newCode = () => pick(12, 'abcdefghjkmnpqrstuvwxyz23456789'), newKey = () => hex(crypto.getRandomValues(new Uint8Array(24)));   // รหัสไม่มีตัวที่อ่านสับสน (i l o 0 1)
+const ABC = 'abcdefghjkmnpqrstuvwxyz23456789', newCode = () => pick(12, ABC), newMove = () => pick(8, ABC), newKey = () => hex(crypto.getRandomValues(new Uint8Array(24)));   // รหัสไม่มีตัวที่อ่านสับสน (i l o 0 1)
 
 export class Village extends DurableObject {
   get(k) { return this.ctx.storage.get(k); }
@@ -17,23 +17,35 @@ export class Village extends DurableObject {
     if (await this.get('d')) return false;
     const now = Date.now(); await this.put({ ...S.newVillage(code, name, look, now), kh: await hash(key) }); await this.ctx.storage.setAlarm(now + S.IDLE); return true;
   }
-  async own(key) { const d = await this.get('d'); return d && d.kh === await hash(key) ? d : null; }
+  /** kh = กุญแจเครื่องแรก  khs = กุญแจของเครื่องที่ย้ายมาเล่นต่อ (เก็บเฉพาะค่าแฮช) */
+  async own(key) { const d = await this.get('d'); if (!d) return null; const h = await hash(key); return d.kh === h || (d.khs || []).includes(h) ? d : null; }
+  /** ภาพหมู่บ้านให้แขกดู ทำสดจากเซฟล่าสุด  หมู่บ้านที่ยังไม่มีเซฟบนเซิร์ฟเวอร์ใช้ภาพแบบเดิม */
+  async shot(d) { const v = await this.get('v'); return v ? { snap: S.cleanSnap(S.snapOf(v.s)), at: v.at } : { snap: await this.get('s') || null, at: d.snapAt }; }
   /** ยืนยันตัวผู้มาเยือน คืนเฉพาะหน้าตาที่เปิดเผยได้ */
   async who(key) { const d = await this.own(key); return d && { c: d.code, n: d.name, l: d.look }; }
-  async view(who) { const d = await this.get('d'); if (!d) return null; return S.view(d, d.blocked.includes(who && who.c) ? null : await this.get('s') || null, who, Date.now()); }
-  async act(who, cmd) { const d = await this.get('d'); if (!d) return null; const r = S.act(d, await this.get('s'), who, cmd, Date.now()); if (r.ok) await this.put(d); return { r, me: { c: d.code, n: d.name, l: d.look } }; }
+  async view(who) { const d = await this.get('d'); if (!d) return null; const h = d.blocked.includes(who && who.c) ? { snap: null, at: 0 } : await this.shot(d); return S.view(d, h.snap, who, Date.now(), h.at); }
+  async act(who, cmd) { const d = await this.get('d'); if (!d) return null; const r = S.act(d, (await this.shot(d)).snap, who, cmd, Date.now()); if (r.ok) await this.put(d); return { r, me: { c: d.code, n: d.name, l: d.look } }; }
   async sync(key, q) {
-    const d = await this.own(key); if (!d) return null; const now = Date.now();
+    const d = await this.own(key); if (!d) return null; const now = Date.now(); if (!S.lease(d, q)) return { moved: true };
+    if (q.claim) { const r = S.sync(d, {}, now), v = await this.get('v'); await this.put(d); return { thank: [], out: { ...r.out, save: v ? v.s : null, by: v ? v.by : '', at: v ? v.at : 0 } }; }
     if (typeof q.name === 'string') { d.name = S.cleanName(q.name) || d.name; if (Number.isInteger(q.look)) d.look = Math.max(0, Math.min(2, q.look)); }
     if (q.snap) { const s = S.cleanSnap(q.snap); if (s) { d.snapAt = now; await this.ctx.storage.put('s', s); } }
-    const r = S.sync(d, q, now); await this.put(d); return r;
+    const s = q.save && S.DEV.test(q.dev) ? S.cleanSave(q.save) : null; if (s) await this.ctx.storage.put('v', { at: now, by: q.dev.slice(0, 8), s });
+    const r = S.sync(d, q, now); r.out.saved = !!s; await this.put(d); return r;
   }
   async link(who) { const d = await this.get('d'); if (d && S.link(d, who)) await this.put(d); }
   async note(who, o) { const d = await this.get('d'); if (d && !d.blocked.includes(who.c)) { S.event(d, who, Date.now(), o); await this.put(d); } }
   async drop(key, code) { const d = await this.own(key); if (!d) return false; S.drop(d, code); await this.put(d); return true; }
   async forget(key) { if (!await this.own(key)) return false; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return true; }
+  /* ย้ายเครื่อง: รหัสใช้ครั้งเดียวอยู่ในก้อนของตัวเอง ('move:'+รหัส) 15 นาที แล้วลบทิ้ง */
+  async hold(m) { await this.ctx.storage.put('m', m); await this.ctx.storage.setAlarm(m.till); }
+  async peek() { const m = await this.get('m'); return m && m.till > Date.now() ? m : null; }
+  async take() { const m = await this.peek(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return m; }
+  async moving(key, code) { const d = await this.own(key); if (!d) return null; const old = d.mv; d.mv = code; await this.put(d); return { old, c: d.code, n: d.name, l: d.look }; }
+  async grant(code, key) { const d = await this.get('d'); if (!d || d.mv !== code) return null; d.mv = null; d.khs = [...(d.khs || []), await hash(key)].slice(-5); await this.put(d); return { c: d.code, n: d.name, l: d.look }; }
+  async alone(key) { const d = await this.own(key); if (!d) return false; d.kh = await hash(key); d.khs = []; d.mv = null; await this.put(d); return true; }
   /** ไม่กลับมา 90 วัน: ลบทุกอย่างของหมู่บ้านนี้ */
-  async alarm() { const d = await this.get('d'); if (!d) return; const due = d.seen + S.IDLE; if (Date.now() >= due - 1000) await this.ctx.storage.deleteAll(); else await this.ctx.storage.setAlarm(due); }
+  async alarm() { const d = await this.get('d'); if (!d) { await this.ctx.storage.deleteAll(); return; } const due = d.seen + S.IDLE; if (Date.now() >= due - 1000) await this.ctx.storage.deleteAll(); else await this.ctx.storage.setAlarm(due); }
 }
 
 const HEAD = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
@@ -46,7 +58,7 @@ async function api(req, env, ctx) {
   if (req.method !== 'POST' || !(req.headers.get('content-type') || '').startsWith('application/json')) return bad('ใช้ POST แบบ JSON เท่านั้น', 405);
   const org = req.headers.get('origin'); if (org && org !== url.origin) return bad('เรียกจากเว็บอื่นไม่ได้', 403);
   const ip = req.headers.get('cf-connecting-ip') || 'local'; if (!(await env.RL_ALL.limit({ key: ip })).success) return bad('เร็วเกินไป รอสักครู่แล้วลองใหม่', 429);
-  const text = await req.text(); if (text.length > 40000) return bad('ข้อมูลใหญ่เกินไป', 413);
+  const text = await req.text(); if (text.length > 60000) return bad('ข้อมูลใหญ่เกินไป', 413);
   let q; try { q = JSON.parse(text || '{}'); } catch (e) { return bad('อ่านข้อมูลไม่ได้'); } if (!q || typeof q !== 'object' || Array.isArray(q)) return bad('อ่านข้อมูลไม่ได้');
   const vil = c => env.VILLAGE.get(env.VILLAGE.idFromName(c)), code = req.headers.get('x-code') || '', key = (req.headers.get('x-key') || '').slice(0, 64), known = S.CODE.test(code) && key;
 
@@ -59,7 +71,19 @@ async function api(req, env, ctx) {
     if (!S.CODE.test(b || '')) return bad(GONE, 404);
     const who = known ? await vil(code).who(key) : null, r = await vil(b).view(who); return r ? send({ ...r, guest: !who }) : bad(GONE, 404);
   }
+  if (a === 'moved') {                                                   // เครื่องใหม่ใส่รหัส: look = ดูชื่อก่อนยืนยัน
+    if (!(await env.RL_NEW.limit({ key: ip })).success) return bad('ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่', 429);
+    const old = 'รหัสนี้ใช้ไม่ได้ อาจพิมพ์ผิด หมดเวลา หรือใช้ไปแล้ว'; if (typeof q.move !== 'string' || !S.MOVE.test(q.move)) return bad(old, 404);
+    const box = vil('move:' + q.move); if (q.look) { const m = await box.peek(); return m ? send({ ok: true, name: m.n, look: m.l }) : bad(old, 404); }
+    const m = await box.take(); if (!m) return bad(old, 404); const k = newKey(), w = await vil(m.c).grant(q.move, k); return w ? send({ ok: true, code: w.c, key: k, name: w.n, look: w.l }) : bad(old, 404);
+  }
   if (!known) return bad('ยังไม่ได้ตั้งชื่อเล่น', 401);
+  if (a === 'move') {
+    if (!(await env.RL_NEW.limit({ key: ip })).success) return bad('ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่', 429);
+    const mv = newMove(), w = await vil(code).moving(key, mv); if (!w) return bad('ไม่รู้จักผู้เล่นนี้', 401);
+    if (w.old) ctx.waitUntil(vil('move:' + w.old).take()); await vil('move:' + mv).hold({ c: w.c, n: w.n, l: w.l, till: Date.now() + S.MOVE_LIFE }); return send({ ok: true, move: mv });
+  }
+  if (a === 'alone') return await vil(code).alone(key) ? send({ ok: true }) : bad('ไม่รู้จักผู้เล่นนี้', 401);
   if (a === 'act') {
     if (!S.CODE.test(b || '')) return bad(GONE, 404);
     const who = await vil(code).who(key); if (!who) return bad('ไม่รู้จักผู้เล่นนี้', 401);
@@ -67,7 +91,7 @@ async function api(req, env, ctx) {
     if (o.r.ok) ctx.waitUntil(vil(code).link(o.me)); return send(o.r);
   }
   if (a === 'sync') {
-    const r = await vil(code).sync(key, q); if (!r) return bad('ไม่รู้จักผู้เล่นนี้', 401);
+    const r = await vil(code).sync(key, q); if (!r) return bad('ไม่รู้จักผู้เล่นนี้', 401); if (r.moved) return send({ ok: false, moved: true, why: 'หมู่บ้านนี้เปิดเล่นอยู่ที่อื่น' }, 409);
     const me = { c: code, n: r.out.name, l: r.out.look }; for (const t of r.thank) ctx.waitUntil(vil(t.c).note(me, { k: 'got', g: t.g, a: t.a })); return send(r.out);
   }
   if (a === 'drop') { if (!S.CODE.test(q.code || '')) return bad('คำสั่งไม่ถูกต้อง'); return await vil(code).drop(key, q.code) ? send({ ok: true }) : bad('ไม่รู้จักผู้เล่นนี้', 401); }
