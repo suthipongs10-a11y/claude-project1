@@ -91,6 +91,22 @@ node tests/move.js /tmp http://localhost:8787/
 node tests/keep.js /tmp http://localhost:8787/ abcdef
 ```
 
+## ต้นแบบแผนที่เปิด
+
+`explore.html` เป็นหน้าทดลองแยกจากเกมจริง ใช้เซฟคนละชุด และไม่ถูกแพ็กขึ้นเว็บจริง ส่งทีมสามคนข้ามสะพาน ปูทางเข้าไปในหมอก ตั้งแคมป์ แล้วสู้กันบนแผนที่ตรงนั้น
+
+- `explore/zone-rules.js` กติกาทั้งโซน ไม่แตะหน้าจอ
+- `explore/explore.js` หน้าจอ กล้อง หมอก และศึก
+- `python3 tools/art/zone.py ground` หรือ `props` สร้างแผ่นดินและภาพใหม่
+
+```bash
+node tests/explore.js
+```
+
+```bash
+node tests/browser-explore.js 390x844
+```
+
 ## เล่นแบบมีเพื่อน
 
 เล่นออนไลน์ได้ที่ https://river-tribe.tanakonp99.workers.dev

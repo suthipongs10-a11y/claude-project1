@@ -1,0 +1,46 @@
+/* ส่วนที่เพิ่มจาก css/game.css สำหรับหน้าแผนที่เปิด */
+body{background:#7690ae}
+#top{align-items:center}
+#quest{top:58px;width:min(290px,66vw);pointer-events:none}
+#quest .t{display:block}
+#quest.new{animation:pop .35s}
+#b-back{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:3}
+#party{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:3;border:12px solid transparent;border-image:url(../assets/ui/panel.png) 7 fill/12px;white-space:nowrap}
+#party .team{display:flex;gap:8px}#party .team span{display:grid;gap:3px;justify-items:center}
+#party .team img{width:40px;height:38px;object-fit:cover;object-position:50% 0}
+#party .team .bar{width:44px;height:8px}#party .team .bar s{background:linear-gradient(#8fe07a 40%,#4aa354 40%)}
+#party .team .low .bar s{background:linear-gradient(#ff9a72 40%,#cf4438 40%)}
+#party .btn{padding:6px 14px}
+#placebar{bottom:96px}
+#placebar .big span{display:inline-flex;align-items:center;gap:4px}
+.bad{color:var(--red)}
+.site{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.site li{font-weight:700;padding:3px 8px;border-radius:4px;background:var(--paper2);opacity:.5;line-height:1.25}
+.site li small{display:block;font-weight:500}
+.site .on{opacity:1;background:#dff3e2;box-shadow:inset 0 0 0 2px var(--teal)}
+:is([data-mode=load],[data-mode=title],[data-mode=battle]) :is(#party,#b-back,#quest,#top,#placebar){display:none}
+[data-mode=map] #toasts{top:142px}
+[data-mode=battle] #toasts{bottom:auto;top:112px}
+.mark{position:absolute;left:0;top:0;padding:1px 9px;font-size:13px;font-weight:700;color:#fff7e0;background:#8c2f36;border-radius:4px;box-shadow:0 0 0 2px var(--woodx);white-space:nowrap}
+.mark.good{background:var(--teald)}.mark.fogy{background:#47586f}
+#beat{grid-column:1/-1;position:relative;height:22px;background:#3a2230;border-radius:4px;overflow:hidden;box-shadow:0 0 0 2px var(--woodx)}
+#beat s{display:block;height:100%;width:100%;background:#c98a2e}
+#beat span{position:absolute;inset:0;font:700 13px/22px var(--f);text-align:center;color:#fff7e0;text-shadow:0 1px 0 #1c1426,1px 0 0 #1c1426,-1px 0 0 #1c1426}
+.hero.on,#plans .on{outline:3px solid var(--gold);outline-offset:0}
+#bt-top button{min-height:44px}
+.crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.crew .pp{min-height:62px}
+.loot span small{color:var(--soft)}
+#fade{position:fixed;inset:0;background:#1c1426;opacity:0;pointer-events:none;transition:opacity .4s;z-index:8}#fade.on{opacity:1}
+@media(max-width:760px){[data-mode=battle] #bt-tip{display:none}#cmd{gap:8px}}
+@media(max-width:560px){#party{left:8px;right:8px;transform:none;justify-content:space-between}#party .btn{padding:6px 10px}#placebar .d{flex:1 0 100%}#sys button{min-width:38px;padding:0 8px}#bt-name{display:none!important}}
+@media(max-height:460px){#quest small{display:none}[data-mode=map] #toasts{top:100px}#party .team img{height:30px}#party{bottom:4px}#placebar{bottom:76px}.site{grid-template-columns:repeat(4,1fr)}#beat{height:18px}#beat span{line-height:18px}}
+@media(prefers-reduced-motion:reduce){#quest.new{animation:none}}
+@media(max-width:760px){#top{flex-wrap:nowrap}#res{order:0;flex:1;flex-wrap:nowrap}#sys{order:1}}
+@media(max-width:400px){#res .r{padding:0 8px 0 2px}#res .r small{display:none}#sys{gap:4px}#sys button{min-width:34px;padding:0 7px}}
+#tags .tag{width:58px}#tags .tag.boss{width:120px}
+#tags .tag .stt{position:absolute;left:0;top:0;transform:translate(-50%,-100%);left:50%;font-size:12px}
+#tags .tag .stt:empty{display:none}#tags .tag .bar{margin:2px 0 0}
+@media(max-width:760px){[data-mode=battle] #toasts{top:64px}}
+@media(max-height:460px){.site{grid-template-columns:repeat(2,1fr)}.site li small{font-size:12px}[data-mode=battle] #toasts{top:8px;width:min(46vw,460px)}[data-mode=battle] #bt-tip{display:none}}
+#modal .loot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#modal .loot>*{min-width:0;padding-inline:2px}
