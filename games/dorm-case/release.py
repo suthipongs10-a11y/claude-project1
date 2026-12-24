@@ -1,0 +1,26 @@
+"""ตอนที่พักไว้ยังไม่ขึ้นลิงก์: release.json {"last":เลขตอนสุดท้ายที่ปล่อยแล้ว,"at":คอมมิตที่ปล่อยครั้งล่าสุด}
+staged(src,out) คืนโฟลเดอร์ต้นฉบับที่ตัดตอนหลัง last ออก: ไฟล์ caseN/lifeN ภาพที่เพิ่มหลังคอมมิต at และบรรทัด COVER ของตอนนั้น แล้วสร้าง episodes.js ใหม่
+ไม่มีตอนพักไว้ = คืน src เดิม · ปล่อยตอนใหม่: แก้ last แล้วแก้ at เป็นคอมมิตที่ปล่อย · ดูว่าอะไรถูกพัก: python3 release.py"""
+import json, os, re, shutil, subprocess, sys
+def held(src):
+    r = json.load(open(os.path.join(src, 'release.json'))); L = r['last']
+    code = [f for f in os.listdir(src) if (m := re.fullmatch(r'(?:case|life)(\d+)\.js', f)) and int(m.group(1)) > L]
+    if not code: return L, []
+    g = lambda *a: subprocess.run(['git', '-C', src, *a], capture_output=True, text=True, check=True).stdout.split('\n')
+    new = g('diff', '--name-only', '--relative', '--diff-filter=A', r['at'], '--', 'img', 'bg') + g('ls-files', '-o', '--exclude-standard', '--', 'img', 'bg')
+    return L, code + [f for f in new if f and not re.fullmatch(r'bg/cover\d+\.png', f)]
+def staged(src, out):
+    L, h = held(src)
+    if not h: return src
+    d = os.path.join(out, 'src'); shutil.rmtree(d, ignore_errors=True)
+    shutil.copytree(src, d, ignore=shutil.ignore_patterns('art', 'wip', '__pycache__', '*.md'))
+    for f in h:
+        p = os.path.join(d, f)
+        if os.path.exists(p): os.remove(p)
+    p = os.path.join(d, 'game.js'); t = open(p, encoding='utf-8').read(); i, j = t.index('COVER={'), t.index('CROWS={')
+    c = re.sub(r"\bs(\d+):\[\d,\d+,'[^']*'\],?", lambda m: m.group(0) if int(m.group(1)) <= L else '', t[i:j])
+    open(p, 'w', encoding='utf-8').write(t[:i] + c + t[j:])
+    subprocess.run(['node', 'tests/manifest.js', '--write'], cwd=d, check=True, stdout=subprocess.DEVNULL)
+    print('พักไว้ ไม่ขึ้นลิงก์', len(h), 'ไฟล์ (ปล่อยถึงตอนไฟล์ที่', L, ')'); return d
+if __name__ == '__main__':
+    print(held(os.path.dirname(os.path.abspath(__file__))))

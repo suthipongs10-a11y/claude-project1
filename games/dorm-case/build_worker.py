@@ -22,6 +22,9 @@ import base64, json, os, re, sys
 src = os.path.dirname(os.path.abspath(__file__))
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
+sys.path.insert(0, src); sys.dont_write_bytecode = True
+from release import staged
+src = staged(src, out)  # ตัดตอนที่ยังไม่ปล่อยออก (release.json)
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png'}
 files = {}
 for root, dirs, names in os.walk(src):
