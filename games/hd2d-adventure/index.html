@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แดนผาสายน้ำ</title>
+<meta name="claude:search" content="เกมผจญภัยสไตล์ HD-2D เล่นในเบราว์เซอร์ ตัวละครพิกเซลอาร์ตเดินได้ 8 ทิศบนเกาะสามมิติที่มีหน้าผา ป่า แม่น้ำ และน้ำตก ผู้เล่นเดิน วิ่ง กระโดด ปีนหน้าผา ว่ายน้ำ หมุนกล้องรอบตัว และเก็บคริสตัล HD-2D pixel art exploration game, 3D diorama map, climbing, rotating camera.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pridi:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fbf3df;--deep:#16241d;--gold:#e9c46a;--red:#d8413a;--line:rgba(251,243,223,.78)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:17px/1.55 Pridi,"Noto Serif Thai",Thonburi,serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+canvas{display:block}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.play .hud{opacity:1}
+#life{left:20px;top:16px}
+#drops{display:flex;gap:5px;padding:4px 12px 5px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:relative}
+#drops::before,#drops::after{content:"";position:absolute;width:7px;height:7px;background:var(--ink);transform:rotate(45deg)}
+#drops::before{left:-4px;top:-4px}#drops::after{right:-4px;bottom:-4px}
+#drops svg{width:17px;height:25px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+#drops .off path:first-child{fill:#2b2422}#drops .off path:last-child{opacity:0}
+#gems{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:18px;font-weight:500}
+#gems svg{width:15px;height:23px}
+#tools{right:16px;top:14px;display:flex;gap:8px;pointer-events:auto}
+#tools button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(15,24,19,.55);display:grid;place-items:center;padding:0}
+#tools svg{width:21px;height:21px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tools .mute path+path{opacity:.18}
+#mini{right:20px;bottom:18px;width:132px;height:132px;pointer-events:auto;border:0;background:none;padding:0;border-radius:50%}
+#mini canvas{width:132px;height:132px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line),0 0 0 6px rgba(12,20,16,.42),0 4px 14px rgba(0,0,0,.45)}
+#mini span{position:absolute;right:138px;bottom:0;white-space:nowrap;font-size:15px}
+#mini kbd{display:inline-block;min-width:22px;border-radius:11px;background:var(--ink);color:#1c241f;font:600 13px/22px Pridi,serif;text-align:center;text-shadow:none;margin-right:6px}
+#hint{left:50%;bottom:26px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 40px));text-align:center;font-size:17px;padding:6px 22px;background:linear-gradient(90deg,transparent,rgba(10,18,14,.66) 18%,rgba(10,18,14,.66) 82%,transparent);transition:opacity .4s}
+.play #hint:empty,.play #hint.off{opacity:0}
+/* touch controls */
+#pad{display:none}
+.touch.play #pad{display:block}
+#stick{position:fixed;left:104px;top:calc(100% - 104px);width:112px;height:112px;margin:-56px;border-radius:50%;border:1.5px solid rgba(251,243,223,.5);background:rgba(12,20,16,.26);pointer-events:none;opacity:.6}
+#stick.on{opacity:1}
+#nub{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:rgba(251,243,223,.72)}
+#pad button{position:fixed;border-radius:50%;border:1.5px solid var(--line);background:rgba(12,20,16,.42);font-weight:500;touch-action:none;padding:0;text-shadow:0 1px 2px #000}
+#pad button.on,#pad button[aria-pressed=true]{background:rgba(233,196,106,.72);color:#1c1a10;text-shadow:none}
+#bJump{right:24px;bottom:30px;width:88px;height:88px;font-size:18px}
+#bRun{right:122px;bottom:20px;width:62px;height:62px;font-size:16px}
+#bDrop{right:122px;bottom:20px;width:62px;height:62px;font-size:16px;opacity:0;pointer-events:none}
+.climbing #bDrop{opacity:1;pointer-events:auto}.climbing #bRun{opacity:0;pointer-events:none}
+#bL,#bR{bottom:130px;width:50px;height:50px}
+#bL{right:82px}#bR{right:24px}
+#pad svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.touch #mini{right:auto;left:20px;top:92px;bottom:auto;width:96px;height:96px}
+.touch #mini canvas{width:96px;height:96px}.touch #mini span{display:none}
+.touch #hint{bottom:auto;top:18px;max-width:46vw}
+@media (orientation:portrait){.touch #hint{top:auto;bottom:206px;width:max-content;max-width:calc(100vw - 32px)}}
+/* title */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,64px);background:linear-gradient(180deg,rgba(10,18,14,.05) 20%,rgba(10,18,14,.82));transition:opacity .7s,visibility .7s;overflow:auto}
+.play #title{opacity:0;visibility:hidden}
+#title h1{font-size:clamp(40px,7.4vw,84px);line-height:1.12;font-weight:600;margin:0;text-shadow:0 3px 18px rgba(0,0,0,.55);text-wrap:balance}
+#title p{margin:8px 0 20px;max-width:34em;font-size:18px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#keys{display:flex;flex-wrap:wrap;gap:8px 26px;margin:22px 0 0;padding:0;list-style:none;font-size:16px}
+#keys b{font-weight:600;color:var(--gold)}
+#keys .m{display:none}.touch #keys .m{display:block}.touch #keys .k{display:none}
+#go{align-self:flex-start;min-width:210px;height:56px;border:0;border-radius:4px;background:var(--red);color:#fff;font-size:21px;font-weight:600;position:relative;overflow:hidden}
+#go:disabled{background:#3a2a26;cursor:progress}
+#go i{position:absolute;inset:0;width:var(--p,0%);background:#8f2c28;transition:width .25s}#go:not(:disabled) i{opacity:0}#go span{position:relative}
+/* big map */
+#map{border:0;padding:9px;margin:auto;overflow:hidden;border-radius:12px;background:none;color:var(--ink);max-width:none;max-height:none}
+#map::backdrop{background:rgba(8,14,11,.72)}
+#map figure{margin:0;position:relative;width:min(88vw,86vh);height:min(88vw,86vh)}
+#map canvas{width:100%;height:100%;border-radius:6px;box-shadow:0 0 0 2px var(--line),0 0 0 9px rgba(12,20,16,.7)}
+#map button{position:absolute;right:10px;top:10px;height:44px;padding:0 18px;border:1px solid var(--line);border-radius:4px;background:rgba(12,20,16,.8)}
+#fatal{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;background:var(--deep)}
+@media (max-height:460px){#title{padding:18px 40px}#title h1{font-size:44px}#title p{margin:4px 0 12px;font-size:16px}#keys{margin-top:12px;font-size:15px;gap:3px 20px}#go{height:48px;font-size:19px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="ฉากเกม"></canvas>
+<div id="life" class="hud"><div id="drops" role="img" aria-label="พลังชีวิต"></div><div id="gems"><svg viewBox="0 0 16 24"><path d="M8 0l7 8-7 16L1 8z" fill="#2a63e0"/><path d="M8 0l3 8-3 16L5 8z" fill="#8fd0ff"/></svg><span id="gemN">0</span></div></div>
+<div id="tools" class="hud"><button id="tCam" aria-label="รีเซ็ตมุมกล้อง"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="tSnd" aria-label="เปิดปิดเสียง"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button><button id="tFull" aria-label="เต็มจอ"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<button id="mini" class="hud" aria-label="เปิดแผนที่"><canvas width="264" height="264"></canvas><span><kbd>M</kbd>เปิดแผนที่</span></button>
+<div id="hint" class="hud" role="status"></div>
+<div id="pad"><div id="stick"><div id="nub"></div></div>
+<button id="bL" aria-label="หมุนกล้องซ้าย"><svg viewBox="0 0 24 24"><path d="M19 15a8 8 0 1 0-13.5 2M2.5 13.5L5.5 17.5 9.5 14.5"/></svg></button><button id="bR" aria-label="หมุนกล้องขวา"><svg viewBox="0 0 24 24"><path d="M5 15a8 8 0 1 1 13.5 2M21.5 13.5L18.5 17.5 14.5 14.5"/></svg></button>
+<button id="bDrop">ปล่อย</button><button id="bRun" aria-pressed="false">วิ่ง</button><button id="bJump">กระโดด</button></div>
+<section id="title"><h1>แดนผาสายน้ำ</h1><p>ปีนหน้าผา ลุยป่า ว่ายตามสายน้ำ แล้วเก็บคริสตัลสีฟ้าที่ซ่อนอยู่ทั่วเกาะให้ครบ</p>
+<button id="go" disabled><i></i><span>กำลังสร้างเกาะ</span></button>
+<ul id="keys"><li class="k"><b>W A S D</b> เดิน</li><li class="k"><b>Shift</b> วิ่ง</li><li class="k"><b>Space</b> กระโดด</li><li class="k"><b>ลากเมาส์ หรือ Q E</b> หมุนกล้อง</li><li class="k"><b>ล้อเมาส์</b> ซูม</li><li class="k"><b>เดินชนหน้าผา</b> ปีน</li><li class="k"><b>F</b> ปล่อยมือ</li>
+<li class="m"><b>ฝั่งซ้าย</b> ลากเพื่อเดิน ดันสุดเพื่อวิ่ง</li><li class="m"><b>ฝั่งขวา</b> ลากเพื่อหมุนกล้อง สองนิ้วเพื่อซูม</li><li class="m"><b>เดินชนหน้าผา</b> ปีน</li></ul></section>
+<dialog id="map" aria-label="แผนที่เกาะ"><figure><canvas width="1200" height="1200"></canvas><button>ปิด</button></figure></dialog>
+<div id="fatal"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
