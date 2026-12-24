@@ -30,6 +30,9 @@ for a in sys.argv[2:]:
     o = np.zeros((H, W, 4), np.uint8)
     for i, q in enumerate(cells): x, y = at[i]; o[y:y + q.shape[0], x:x + q.shape[1]] = q
     cut = []; [cut.extend((*at[same[i]], b[2], b[3], b[0], b[1])) for i, b in enumerate(boxes)]
-    pal, idx = np.unique(o.reshape(-1, 4).copy().view(np.uint32), return_inverse=True); assert len(pal) <= 256; pal = pal.view(np.uint8).reshape(-1, 4); p = Image.fromarray(idx.reshape(H, W).astype(np.uint8), 'P'); p.putpalette(pal[:, :3].tobytes()); p.save(f'{dst}/{name}.png', optimize=True, transparency=pal[:, 3].tobytes())
+    for step in (1, 4, 6, 8, 10, 12, 16):   # a crowd in one sheet can hold more than 256 colours: near ones are merged
+        q = o.copy(); q[..., :3] = np.where((o[..., 0] == o[..., 2])[..., None], o[..., :3], np.clip((o[..., :3].astype(int) + step // 2) // step * step, 0, 255)) if step > 1 else o[..., :3]; pal, idx = np.unique(q.reshape(-1, 4).copy().view(np.uint32), return_inverse=True)
+        if len(pal) <= 256: break
+    assert len(pal) <= 256; pal = pal.view(np.uint8).reshape(-1, 4); p = Image.fromarray(idx.reshape(H, W).astype(np.uint8), 'P'); p.putpalette(pal[:, :3].tobytes()); p.save(f'{dst}/{name}.png', optimize=True, transparency=pal[:, 3].tobytes())
     json.dump({'fw': fw, 'fh': fh, 'base': m['base'], 'anims': m['anims'], 'cut': cut}, open(f'{dst}/{name}.json', 'w'), separators=(',', ':'))
     print(f'{name}: {n} frames, {len(cells)} drawn, {W}x{H} = {W * H * 4 / 1e6:.1f} MB on the card (grid: {s.shape[0] * s.shape[1] * 4 / 1e6:.1f}), {len(pal)} colours')

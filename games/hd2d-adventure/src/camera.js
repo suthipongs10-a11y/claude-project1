@@ -5,7 +5,7 @@ import { heightAt } from './map.js';
 import { clamp, damp, lerp, angDiff } from './util.js';
 
 export class OrbitCam {
-  constructor() { this.cam = new THREE.PerspectiveCamera(32, 1.6, 0.8, 900); this.yaw = this.ty = 0; this.pitch = this.tp = 0.76; this.dist = this.td = 23; this.t = new THREE.Vector3(); this.vyaw = 0; this.shake = 0; this.portrait = 1; this.close = 1; this.closeTo = 1; this.tall = []; this.lift = 0; }
+  constructor() { this.cam = new THREE.PerspectiveCamera(32, 1.6, 0.8, 900); this.yaw = this.ty = 0; this.pitch = this.tp = 0.76; this.dist = this.td = 23; this.t = new THREE.Vector3(); this.vyaw = 0; this.shake = 0; this.portrait = 1; this.close = 1; this.closeTo = 1; this.tall = []; this.lift = 0; this.tall0 = -60; }
   resize(w, h) { this.cam.aspect = w / h; this.portrait = w < h ? clamp(1.25 * h / w * 0.72, 1.2, 1.7) : 1; this.cam.updateProjectionMatrix(); }
   rotate(dx, dy) { this.ty += dx; this.tp = clamp(this.tp + dy, 0.16, 1.32); }
   zoom(k) { this.td = clamp(this.td * k, 11, 52); }
@@ -13,7 +13,7 @@ export class OrbitCam {
   snap(p) { this.t.set(p.x, p.y + 0.95, p.z); this.yaw = this.ty; this.pitch = this.tp; this.dist = this.td; this.lift = 0; this.lift = this.over(this.pitch, this.dist * this.portrait) - this.pitch; }
   /** the lowest tilt from which the hero is seen over the buildings */
   over(pitch, D) {
-    const T = this.t, sx = Math.sin(this.yaw), sz = Math.cos(this.yaw); let need = pitch; if (T.x > -60) return need;
+    const T = this.t, sx = Math.sin(this.yaw), sz = Math.cos(this.yaw); let need = pitch; if (T.x > this.tall0) return need;
     for (const b of this.tall) { const dx = b.x - T.x, dz = b.z - T.z; if (dx * dx + dz * dz > 1500) continue; let a = 0, e = D * Math.cos(pitch), miss = false; for (const [c, d, h] of [[dx * b.ux + dz * b.uz, sx * b.ux + sz * b.uz, b.hx], [-dx * b.uz + dz * b.ux, -sx * b.uz + sz * b.ux, b.hz]]) { if (Math.abs(d) < 1e-5) { if (Math.abs(c) > h) miss = true; continue; } const u = (c - h) / d, v = (c + h) / d; a = Math.max(a, Math.min(u, v)); e = Math.min(e, Math.max(u, v)); }
       if (miss || a >= e || a < 0.6 || b.top < T.y) continue; const k = Math.tan(pitch); if (T.y + k * a > b.top || (b.base && T.y + k * e < b.base)) continue; need = Math.max(need, Math.min(1.2, Math.atan((b.top + 0.1 - T.y) / a))); }
     return need; }

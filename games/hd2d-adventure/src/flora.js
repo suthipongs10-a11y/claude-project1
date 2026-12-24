@@ -29,27 +29,28 @@ void main() {
   if (vLook.w > .5) { // drawn plants take the light the characters take: no glare on white petals
     gl_FragColor = finish(pow(t.rgb, vec3(1.12)) * (uSunCol * .33 * mix(.10, 1., sh) + uSky * .50 + uBounce * .42 + min(glowAt(vW, vec3(0., 1., 0.)) * .4, vec3(.9))) * 1.06, vW); return; }
   float lum = mix(t.r, texture2D(tLeaf, vUv, 1.6).r, .65); vec3 c = vT * /* light and dark leaves are read from a softer copy: single bright texels would twinkle */ mix(vec3(.36, .46, .56), vec3(1.42, 1.32, .94), smoothstep(.30, 1.08, lum));
+  if (uIce > .5) c = mix(c, vec3(.60, .68, .80), smoothstep(.42, .74, n.y * .55 + lum * .42 + (vLook.x - .9) * .4) * .92);   // snow lies on the boughs
   float wrap = sat(dot(n, uSun) * .62 + .38), back = pow(sat(dot(-V, uSun)), 3.) * .7;
   vec3 L = uSunCol * (wrap * (.62 + .38 * lum) + back) * mix(.10, 1., sh) + ambient(n) * (.62 + .5 * vLook.y);
   gl_FragColor = finish(c * L * vLook.x, vW);
   #endif
 }`;
-const LEAF = { vert: LEAF_VERT, frag: LEAF_FRAG, side: THREE.DoubleSide };
+export const LEAF = { vert: LEAF_VERT, frag: LEAF_FRAG, side: THREE.DoubleSide };
 
 const cellUV = (i, x, y) => [((i % 4) + clamp(x, 0.01, 0.99)) / 4, (Math.floor(i / 4) + clamp(y, 0.01, 0.99)) / 4];
-class Cards {
+export class Cards {
   constructor() { this.p = []; this.n = []; this.c = []; this.l = []; this.u = []; this.i = []; }
   quad(cell, P, N, C, L, flip) { const k = this.p.length / 3; for (let q = 0; q < 4; q++) { this.p.push(...P[q]); this.n.push(...N); this.c.push(...C[q], 0); this.l.push(...L); const x = q % 2, y = q >> 1; this.u.push(...cellUV(cell, flip ? 1 - x : x, y)); } this.i.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
   /** billboard card centred at p */
   puff(cell, p, n, s, look, flip) { const h = s / 2; this.quad(cell, [p, p, p, p], n, [[-h, h], [h, h], [-h, -h], [h, -h]], look, flip); }
   geometry() { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['aCorner', this.c, 3], ['aLook', this.l, 4], ['uv', this.u, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.i); return g; }
 }
-const nrm = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
-function tube(b, pts, r0, r1, col, seg = 8) { // tapered, bent trunk
+export const nrm = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+export function tube(b, pts, r0, r1, col, seg = 8) { // tapered, bent trunk
   for (let i = 0; i < pts.length - 1; i++) { const a = new THREE.Vector3(...pts[i]), c = new THREE.Vector3(...pts[i + 1]), d = c.clone().sub(a), L = d.length(), ra = lerp(r0, r1, i / (pts.length - 1)), rb = lerp(r0, r1, (i + 1) / (pts.length - 1)), g = new THREE.CylinderGeometry(rb, ra, L * 1.04, seg, 1, true), uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) { const u = uv.getX(k), v = uv.getY(k); uv.setXY(k, (v + i) * L * 0.5, u * 1.2); }
     b.add(g, new THREE.Matrix4().compose(a.add(c).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), col, 0); } }
 
-function broadleaf(seed) { // crown made of flattened clumps, like layered cloud shapes
+export function broadleaf(seed) { // crown made of flattened clumps, like layered cloud shapes
   const r = rng(seed), b = new Builder(), c = new Cards(), h = r.range(2.0, 2.7), lean = r.range(-0.35, 0.35), top = [lean, h, r.range(-0.2, 0.2)], blobs = [[top[0], h + 1.55, top[2], 1.55, 1.0]];
   tube(b, [[0, -0.4, 0], [lean * 0.2, h * 0.45, 0], [lean * 0.8, h * 0.85, top[2]], [top[0], h + 0.8, top[2]]], 0.30, 0.15, '#b9aa98'); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + r(); b.box(mat(Math.cos(a) * 0.26, 0.02, Math.sin(a) * 0.26, 0, -a, -0.5), 0.55, 0.16, 0.14, '#a89885'); }
   const n = 5 + Math.floor(r() * 2); for (let i = 0; i < n; i++) { const a = i / n * TAU + r.range(-0.3, 0.3), d = r.range(1.05, 1.65), y = h + r.range(0.15, 1.05), e = [top[0] + Math.cos(a) * d, y, top[2] + Math.sin(a) * d]; tube(b, [[lean * 0.7, h * 0.72, top[2]], [e[0] * 0.55, y - 0.35, e[2] * 0.55], e], 0.11, 0.05, '#a89885', 6); blobs.push([...e, r.range(0.95, 1.30), r.range(0.62, 0.85)]); }
@@ -57,21 +58,21 @@ function broadleaf(seed) { // crown made of flattened clumps, like layered cloud
       const nn = nrm(Math.cos(a) * q * 0.9 + out[0], v * 1.1 + out[1] + 0.15, Math.sin(a) * q * 0.9 + out[2]), depth = clamp(Math.hypot(p[0] - top[0], p[1] - cy, p[2] - top[2]) / 2.4); c.puff(r() < 0.5 ? 0 : 1, p, nn, r.range(0.85, 1.2), [lerp(0.55, 1.08, depth) * (0.80 + 0.24 * smooth(-0.8, 0.6, v)) * r.range(0.9, 1.08), clamp(v * 0.5 + 0.5), 0.6 + depth * 0.6, 0], r() < 0.5); } }
   return { wood: b.geometry(), leaf: c.geometry(), r: 4.2, trunk: 0.34 };
 }
-function pine(seed) { // stacked skirts of drooping branches
+export function pine(seed) { // stacked skirts of drooping branches
   const r = rng(seed), b = new Builder(), c = new Cards(), H = r.range(6.2, 7.4); tube(b, [[0, -0.4, 0], [0.04, H * 0.5, 0], [0, H * 0.96, 0]], 0.25, 0.05, '#a3907e');
   const L = 14; for (let i = 0; i < L; i++) { const t = i / (L - 1), y = lerp(1.35, H - 0.30, t ** 0.90), R = lerp(2.05, 0.50, t ** 0.9) * (i % 2 ? 0.93 : 1.05), n = Math.round(lerp(10, 5, t)), dr = lerp(0.50, 0.95, t) * R; for (let k = 0; k < n; k++) { const a = (k + (i % 2) * 0.5) / n * TAU + r.range(-0.12, 0.12), ca = Math.cos(a), sa = Math.sin(a), w = R * lerp(0.62, 0.72, t) * r.range(0.92, 1.1), q = R * r.range(0.94, 1.08), yy = y + r.range(-0.08, 0.08), P = (s, o) => [ca * o * q - sa * s * w, yy + 0.42 * R * (1 - o) - dr * o * 0.55, sa * o * q + ca * s * w]; const N = nrm(ca, 0.75, sa), sh = r.range(0.82, 1.08) * lerp(0.80, 1.10, t);
       c.quad(r() < 0.5 ? 2 : 3, [P(-1, 0.02), P(1, 0.02), P(-1, 1), P(1, 1)], N, [[0, 0], [0, 0], [0, 0], [0, 0]], [sh, 0.35 + t * 0.5, 0.35 + t * 0.7, 0], false); } }
   for (let k = 0; k < 3; k++) { const a = k * 1.05; c.quad(2, [[-0.3 * Math.cos(a), H + 0.35, -0.3 * Math.sin(a)], [0.3 * Math.cos(a), H + 0.35, 0.3 * Math.sin(a)], [-0.42 * Math.cos(a), H - 0.7, -0.42 * Math.sin(a)], [0.42 * Math.cos(a), H - 0.7, 0.42 * Math.sin(a)]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], [1.12, 0.9, 1, 0], false); }
   return { wood: b.geometry(), leaf: c.geometry(), r: 4.8, trunk: 0.28 };
 }
-function bush(seed) { const r = rng(seed), c = new Cards(), R = 0.62; for (let i = 0; i < 26; i++) { const v = 1 - (i + 0.5) / 26 * 1.15, a = i * 2.39996, q = Math.sqrt(Math.max(0, 1 - v * v)); c.puff(i % 2, [Math.cos(a) * q * R, 0.30 + v * R * 0.62, Math.sin(a) * q * R], nrm(Math.cos(a) * q, v + 0.4, Math.sin(a) * q), r.range(0.55, 0.78), [lerp(0.62, 1.05, clamp(v + 0.3)) * r.range(0.9, 1.1), clamp(v), 0.35, 0], i % 3 === 0); } return { leaf: c.geometry(), r: 1.2 }; }
-function crossed(cell, w, h, mode, n = 3, sway = 0.35) { const c = new Cards(); for (let k = 0; k < n; k++) { const a = k / n * Math.PI, x = Math.cos(a) * w / 2, z = Math.sin(a) * w / 2; c.quad(cell, [[-x, h, -z], [x, h, z], [-x, -0.02, -z], [x, -0.02, z]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], [1, 0.8, sway, mode], k % 2); } return { leaf: c.geometry(), r: Math.max(w, h) }; }
+export function bush(seed) { const r = rng(seed), c = new Cards(), R = 0.62; for (let i = 0; i < 26; i++) { const v = 1 - (i + 0.5) / 26 * 1.15, a = i * 2.39996, q = Math.sqrt(Math.max(0, 1 - v * v)); c.puff(i % 2, [Math.cos(a) * q * R, 0.30 + v * R * 0.62, Math.sin(a) * q * R], nrm(Math.cos(a) * q, v + 0.4, Math.sin(a) * q), r.range(0.55, 0.78), [lerp(0.62, 1.05, clamp(v + 0.3)) * r.range(0.9, 1.1), clamp(v), 0.35, 0], i % 3 === 0); } return { leaf: c.geometry(), r: 1.2 }; }
+export function crossed(cell, w, h, mode, n = 3, sway = 0.35) { const c = new Cards(); for (let k = 0; k < n; k++) { const a = k / n * Math.PI, x = Math.cos(a) * w / 2, z = Math.sin(a) * w / 2; c.quad(cell, [[-x, h, -z], [x, h, z], [-x, -0.02, -z], [x, -0.02, z]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], [1, 0.8, sway, mode], k % 2); } return { leaf: c.geometry(), r: Math.max(w, h) }; }
 /** one upright card that always faces the lens: reads as a drawn plant from every angle */
-function board(cell, w, h, mode, sway = 0.35) { const c = new Cards(), p = [0, 0, 0]; c.quad(cell, [p, p, p, p], [0, 1, 0], [[-w / 2, h], [w / 2, h], [-w / 2, -0.05], [w / 2, -0.05]], [1, 0.8, sway, mode], false); return { leaf: c.geometry(), r: Math.max(w, h) }; }
-function pad() { const c = new Cards(); c.quad(12, [[-0.7, 0.03, -0.7], [0.7, 0.03, -0.7], [-0.7, 0.03, 0.7], [0.7, 0.03, 0.7]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], [1, 0.8, 0.12, 1]); return { leaf: c.geometry(), r: 1 }; }
+export function board(cell, w, h, mode, sway = 0.35) { const c = new Cards(), p = [0, 0, 0]; c.quad(cell, [p, p, p, p], [0, 1, 0], [[-w / 2, h], [w / 2, h], [-w / 2, -0.05], [w / 2, -0.05]], [1, 0.8, sway, mode], false); return { leaf: c.geometry(), r: Math.max(w, h) }; }
+export function pad() { const c = new Cards(); c.quad(12, [[-0.7, 0.03, -0.7], [0.7, 0.03, -0.7], [-0.7, 0.03, 0.7], [0.7, 0.03, 0.7]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], [1, 0.8, 0.12, 1]); return { leaf: c.geometry(), r: 1 }; }
 
 /** instanced set that only uploads what the camera can see */
-class Culled {
+export class Culled {
   constructor(scene, geo, def, items, shared) {
     this.items = items; const m = this.mesh = new THREE.InstancedMesh(geo, undefined, items.length); m.frustumCulled = false; if (def === LEAF) geo.setAttribute('aTint', this.tint = new THREE.InstancedBufferAttribute(new Float32Array(items.length * 4), 4));
     if (shared[def.vert]) { m.material = shared[def.vert].material; m.userData.depthMat = shared[def.vert].userData.depthMat; } else shared[def.vert] = withShadow(m, def); this.last = -1; this.fill(null); scene.add(m); }
@@ -82,6 +83,7 @@ const culled = { s: new THREE.Sphere() };
 export const treeSpots = [];
 
 export function buildFlora(scene) {
+  treeSpots.length = 0;
   const R = rng(2024), sets = [], shared = {}, kinds = {}, put = (k, x, z, s, tint, o = {}) => { const y = (o.y ?? heightAt(x, z)) - (o.sink ?? 0.05), a = o.a ?? R() * TAU, m = mat(x, y, z, o.rx ?? 0, a, o.rz ?? 0, o.even ? [s, s, s] : [s * R.range(0.94, 1.06), s, s * R.range(0.94, 1.06)]); (kinds[k] ||= []).push({ m: m.elements, x, y, z, r: 1, s, tint: [...tint, 0] }); };
   const col = (h, v = 0.12) => { const c = new THREE.Color(h), k = R.range(1 - v, 1 + v); return [c.r * k, c.g * k, c.b * k * R.range(0.9, 1.05)]; };
   const free = (x, z, r) => { const y = heightAt(x, z), [gx, gz] = gradAt(x, z, 0.6); if (y < 0.75 || Math.hypot(gx, gz) > 0.55 || sample(world.path, x, z) > 0.12 || waterAt(x, z) > -9) return false; for (const c of features.clear) if (Math.hypot(c[0] - x, c[1] - z) < c[2] + r) return false; for (const c of colliders) if (Math.hypot(c.x - x, c.z - z) < c.r + r) return false; for (const g of features.gems) if (Math.hypot(g[0] - x, g[1] - z) < 0.6 + r) return false; return true; };
@@ -132,11 +134,11 @@ varying vec3 vW, vC; varying float vH, vTip;
 void main() {
   // at the edge of a blade, multisampling reads vH a little outside 0..1; pow() of a negative number is not a number on real GPUs, and one such pixel blurs into a white blob
   float h = sat(vH); vec3 n = vec3(0., 1., 0.), V = normalize(cameraPosition - vW); float sh = shadowAt(vW, n) * cloudAt(vW.xz);
-  vec3 c = mix(vec3(.046, .066, .015), mix(vec3(.118, .158, .026), vec3(.262, .312, .052), sat(vTip)), pow(h, 1.15)) * vC;
+  vec3 c = mix(uBlade0, mix(uBlade1, uBlade2, sat(vTip)), pow(h, 1.15)) * vC;
   float back = pow(sat(dot(-V, uSun) + .25), 2.) * .8; float occ = mix(.58, 1.06, h);
   vec3 L = uSunCol * (sat(uSun.y) * .92 + back * h) * sh + ambient(n) * .95; gl_FragColor = finish(c * L * occ, vW);
 }`;
-export function buildGrass(scene, density) {
+export function buildGrass(scene, thin = 1) {
   const R = rng(77), V = [], T = [], I = []; const blades = 7;
   for (let k = 0; k < blades; k++) { const a = k / blades * TAU + R() * 0.7, r = 0.03 + R() * 0.11, h = 0.62 + R() * 0.42, lean = 0.10 + R() * 0.24, w = 0.030 + R() * 0.012, cx = Math.cos(a), sx = Math.sin(a), fa = a + 1.2 + R() * 0.8, fx = Math.cos(fa) * w, fz = Math.sin(fa) * w, q = V.length / 3; const P = (t, s) => { V.push(cx * (r + lean * t * t) + fx * s, h * t - 0.03, sx * (r + lean * t * t) + fz * s); T.push(0, t); }; P(0, -1); P(0, 1); P(0.55, -0.72); P(0.55, 0.72); P(1, 0); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, q + 2, q + 3, q + 4); }
   const pos = new THREE.Float32BufferAttribute(V, 3), uv = new THREE.Float32BufferAttribute(T, 2), mt = material({ vert: BLADE_VERT, frag: BLADE_FRAG, side: THREE.DoubleSide }), chunks = [], C = 8, st = 0.27;
@@ -145,7 +147,7 @@ export function buildGrass(scene, density) {
   for (let cj = 0; cj < SZ / C; cj++) for (let ci = 0; ci < SX / C; ci++) {
     const P = [], S = []; let y0 = 1e9, y1 = -1e9; const x0 = ci * C + X0, z0 = cj * C + Z0;
     for (let j = 0; j < C / st; j++) for (let i = 0; i < C / st; i++) {
-      const x = x0 + (i + R()) * st, z = z0 + (j + R()) * st, y = heightAt(x, z); if (y < 0.55) continue; const pa = sample(world.path, x, z); if (pa > 0.30 + R() * 0.28 || sample(world.rock, x, z) > 0.3 || waterAt(x, z) > -9 || hit(x, z)) continue;
+      const x = x0 + (i + R()) * st, z = z0 + (j + R()) * st; if (thin < 1 && R() > thin * smooth(-0.35, 0.35, noise(x * 0.09 + 40, z * 0.09))) continue; const y = heightAt(x, z); if (y < 0.55) continue; const pa = sample(world.path, x, z); if (pa > 0.30 + R() * 0.28 || sample(world.rock, x, z) > 0.3 || waterAt(x, z) > -9 || hit(x, z)) continue;
       const tall = smooth(0.10, 0.42, noise(x * 0.17 + 5, z * 0.17) + noise(x * 0.6, z * 0.6) * 0.35 + (sample(world.path, x + 1, z) + sample(world.path, x - 1, z) > 0.8 ? -0.35 : 0)), cl = features.clear.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2] * 0.7); if (cl && R() < 0.6) continue;
       const big = !cl && tall > 0.45 && R() < 0.45 + tall * 0.4; const h = big ? R.range(0.55, 0.95) * (0.7 + tall * 0.45) : R.range(0.16, 0.32); P.push([x, y, z, R() * TAU, h, big ? R.range(1.0, 1.35) : R.range(1.1, 1.6), clamp((big ? 0.55 : 0.18) + R() * 0.45)]); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (!P.length) continue; for (let i = P.length - 1; i > 0; i--) { const k = Math.floor(R() * (i + 1)); [P[i], P[k]] = [P[k], P[i]]; }

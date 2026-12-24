@@ -77,16 +77,18 @@ export function boulder(seed, sx = 1, sy = 0.8, sz = 1, detail = 3) {
 export const colliders = [];              // {x,z,r,top,base,dome?} circles and {x,z,ux,uz,hx,hz,top,base} boxes
 const circle = (x, z, r, base, top, o = {}) => colliders.push({ x, z, r, base, top, ...o });
 const boxCol = (x, z, a, hx, hz, base, top, o = {}) => colliders.push({ x, z, ux: Math.cos(a), uz: -Math.sin(a), hx, hz, r: Math.hypot(hx, hz), base, top, box: true, ...o });
-export const features = { ladders: [], gems: [], chest: null, slimes: [], clear: [], bridge: null, glow: [], plan: [], folk: [], warps: [], tall: [], mill: null, fountain: null };
+/** clear the table for another land; `keep` takes what is on it now */
+export function resetProps(from) { colliders.length = 0; for (const k in features) features[k] = Array.isArray(features[k]) ? [] : null; if (from) { for (const c of from.colliders) colliders.push(c); Object.assign(features, from.features); } }
+export const keepProps = () => ({ colliders: colliders.slice(), features: { ...features } });
+export const features = { ladders: [], gems: [], chest: null, slimes: [], clear: [], bridge: null, glow: [], plan: [], folk: [], warps: [], tall: [], fires: [], runs: [], mill: null, fountain: null };
 
-export function buildProps(scene, runs) {
-  const R = rng(99), B = { a: new Builder() }, b = B.a, H = heightAt;
-  const WOOD = '#b5ada3', DARK = '#857b71', PALE = '#d6cfc3';
+const WOOD = '#b5ada3', DARK = '#857b71', PALE = '#d6cfc3';
+/** what every land is furnished with. Each piece lays its shape into the Builder and registers what you can bump into; R = the land's own dice */
+export function toolsFor(b, R, scene) {
+  const H = heightAt;
   const rock = (x, z, sx, sy, sz, o = {}) => {
     const y = o.y ?? H(x, z), g = boulder(Math.floor(R() * 1e6), sx, sy, sz, o.detail ?? (Math.max(sx, sz) > 1.2 ? 4 : 3)); b.add(g, mat(x, y + sy * (o.up ?? 0.35), z, 0, R() * TAU, 0), o.col ?? '#e6ddd2', 1, o.moss ?? 0.55);
     if (!o.ghost) circle(x, z, (sx + sz) / 2 * 0.90, y - 1, y + sy * (0.35 + 0.80), { dome: true, cy: y + sy * (o.up ?? 0.35), sy: sy * 0.9 }); };
-
-  // ---- ladders: placed wherever the path meets the cliff
   const ladder = (name, a, c, lift = 0) => {
     const q = crossing((x, z) => sdRegion(name, x, z), a, c); if (q.nx * (c[0] - a[0]) + q.nz * (c[1] - a[1]) < 0) { q.nx *= -1; q.nz *= -1; }
     const top = H(q.x - q.nx * 0.8, q.z - q.nz * 0.8), bot = H(q.x + q.nx * 1.5, q.z + q.nz * 1.5), bx = q.x + q.nx * 1.30, bz = q.z + q.nz * 1.30, tx = q.x + q.nx * 0.50, tz = q.z + q.nz * 0.50, sx = -q.nz, sz = q.nx, w = 0.40;
@@ -94,9 +96,6 @@ export function buildProps(scene, runs) {
     for (const s of [-w, w]) b.beam(P(0, s), P(1, s), 0.12, 0.12, PALE);
     const n = Math.round((top - bot + 0.6) / 0.34); for (let i = 1; i <= n; i++) b.beam(P(i / (n + 0.6), -w - 0.09), P(i / (n + 0.6), w + 0.09), 0.085, 0.085, WOOD);
     features.ladders.push({ x: q.x, z: q.z, nx: q.nx, nz: q.nz, top, bot }); features.clear.push([q.x, q.z, 1.6]); };
-  ladder('high', [-3.2, -25], [-3.2, -17]); ladder('meadow', [-20.5, 9], [-20.5, 20]); ladder('ridge', [-13.4, -46], [-13.4, -37]);
-
-  // ---- fences follow the cliff edges, with gaps for ramps and ladders
   const fence = (pts) => {
     let prev = null; for (const [x, z, skip] of pts) {
       if (skip) { prev = null; continue; } const y = H(x, z), t = (R() - 0.5) * 0.16, tz = (R() - 0.5) * 0.16, h = 0.95 + R() * 0.12; b.box(mat(x, y + h / 2 - 0.12, z, t, R() * 3, tz), 0.17, h + 0.24, 0.17, WOOD); b.box(mat(x + t * 0.05, y + h - 0.02, z, t, R() * 3, tz), 0.21, 0.08, 0.21, PALE);
@@ -104,6 +103,43 @@ export function buildProps(scene, runs) {
         const mx = (prev[0] + x) / 2, mz = (prev[2] + z) / 2, L = Math.hypot(x - prev[0], z - prev[2]); boxCol(mx, mz, Math.atan2(-(z - prev[2]), x - prev[0]), L / 2, 0.10, Math.min(y, prev[1]), Math.max(y, prev[1]) + 0.9, { thin: true }); }
       prev = [x, y, z]; } };
   const along = (name, inset, keep) => { for (const l of contour((x, z) => sdRegion(name, x, z) + inset, 1.7)) fence(l.map(([x, z]) => [x, z, !keep(x, z) || H(x, z) < 1 || Math.abs(sdGorge(x, z)) < 0.9 || sample(world.path, x, z) > 0.2 || features.ladders.some(q => Math.hypot(q.x - x, q.z - z) < 1.9) || sdIsland(x, z) > -1.6])); };
+  const pot = (x, z, s = 1, tip = 0, y = H(x, z)) => {
+    const pr = [[0, 0], [0.20, 0], [0.33, 0.14], [0.37, 0.32], [0.30, 0.50], [0.19, 0.58], [0.22, 0.64], [0.27, 0.67], [0.25, 0.70], [0.17, 0.66], [0.15, 0.5], [0, 0.42]].map(p => new THREE.Vector2(p[0] * s, p[1] * s)), a = R() * TAU;
+    const g = new THREE.LatheGeometry(pr, 14), c = R.pick(['#b06a3e', '#a4603a', '#bd7a48', '#96583a']); b.add(g, mat(x, y + (tip ? 0.3 * s : 0), z, 0, a, tip ? 1.45 : 0), c, 2);
+    b.add(new THREE.CylinderGeometry(0.345 * s, 0.372 * s, 0.07 * s, 14, 1, true), mat(x, y + (tip ? 0.3 * s : 0), z, 0, a, tip ? 1.45 : 0).multiply(mat(0, 0.38 * s, 0)), '#e0b27a', 2); circle(x, z, 0.34 * s, y - 0.5, y + (tip ? 0.55 : 0.68) * s); };
+  const barrel = (x, z, lie, yaw, y = H(x, z)) => {
+    const g = new THREE.LatheGeometry([[0, 0], [0.30, 0], [0.37, 0.22], [0.39, 0.45], [0.37, 0.68], [0.30, 0.90], [0.26, 0.90], [0.26, 0.84], [0, 0.84]].map(p => new THREE.Vector2(...p)), 14); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); uv.setXY(i, v * 0.35, u * 1.6); }
+    const m = lie ? mat(x, y + 0.36, z, Math.PI / 2, yaw, 0).multiply(mat(0, -0.45, 0)) : mat(x, y, z, 0, yaw, 0); b.add(g, m, '#d2bfa4', 0); for (const [h, r] of [[0.13, 0.345], [0.32, 0.388], [0.60, 0.388], [0.78, 0.345]]) b.add(new THREE.CylinderGeometry(r, r, 0.06, 14, 1, true), m.clone().multiply(mat(0, h, 0)), '#4b4a52', 2);
+    if (lie) b.add(new THREE.CircleGeometry(0.255, 14), m.clone().multiply(mat(0, 0.845, 0, -Math.PI / 2)), '#1d120d', 2); circle(x, z, 0.40, y - 0.5, y + (lie ? 0.74 : 0.9)); };
+  const crate = (x, z, s, a, y = H(x, z)) => { b.box(mat(x, y + s / 2, z, 0, a, 0), s * 0.92, s * 0.92, s * 0.92, WOOD); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { b.box(mat(x, y + s / 2, z, 0, a, 0).multiply(mat(i * s * 0.45, 0, j * s * 0.45)), 0.11, s, 0.11, PALE); b.box(mat(x, y + s / 2, z, 0, a, 0).multiply(mat(0, i * s * 0.45, j * s * 0.45)), s, 0.11, 0.11, PALE); b.box(mat(x, y + s / 2, z, 0, a, 0).multiply(mat(i * s * 0.45, j * s * 0.45, 0)), 0.11, 0.11, s, PALE); } boxCol(x, z, a, s / 2, s / 2, y - 0.5, y + s); };
+  const chest = (x, z, a) => {
+    const y = H(x, z), BL = '#3d5fb0', GD = '#e0b04a', m = mat(x, y, z, 0, a, 0), box = (q, sx, sy, sz, c, k = 0) => b.box(m.clone().multiply(q), sx, sy, sz, c, k);
+    box(mat(0, 0.24, 0), 0.98, 0.46, 0.62, BL); for (const s of [-1, 0, 1]) box(mat(s * 0.44, 0.24, 0), 0.10, 0.50, 0.67, GD, 2); box(mat(0, 0.46, 0), 1.02, 0.06, 0.66, GD, 2); box(mat(0, 0.03, 0), 1.02, 0.07, 0.66, GD, 2);
+    const l = new Builder(), arc = new THREE.CylinderGeometry(0.31, 0.31, 0.98, 12, 1, false, 0, Math.PI), T = mat(0, 0, 0.31, 0, 0, Math.PI / 2); l.add(arc, T, BL, 0); for (const s of [-1, 0, 1]) l.add(new THREE.CylinderGeometry(0.335, 0.335, 0.10, 12, 1, false, 0, Math.PI), mat(s * 0.44, 0, 0.31, 0, 0, Math.PI / 2), GD, 2); l.box(mat(0, 0.02, 0.64), 0.18, 0.22, 0.07, '#f2cf6a', 2);
+    const lid = withShadow(new THREE.Mesh(l.geometry()), SOLID); lid.position.set(x - Math.sin(a) * 0.31, y + 0.49, z - Math.cos(a) * 0.31); lid.rotation.order = 'YXZ'; lid.rotation.y = a; scene.add(lid); boxCol(x, z, a, 0.5, 0.33, y - 0.5, y + 0.78);
+    features.chest = { x, z, y, lid, open: false }; features.clear.push([x, z, 1.4]);
+  
+  };
+  /** loose rock at the foot of the cliffs, and around the lip and the pool of a waterfall */
+  const feet = runs => {
+    for (const { p, name } of runs) for (let i = 6; i < p.length - 6; i += 5 + Math.floor(R() * 13)) { const q = p[i], s = 0.22 + R() ** 2 * 0.75, d = 0.75 + s * 0.6 + R() * 0.4, x = q.x + q.nx * d, z = q.z + q.nz * d; if (sample(world.path, x, z) > 0.3 || features.ladders.some(l => Math.hypot(l.x - x, l.z - z) < 1.8) || (name === 'coast' && R() < 0.5)) continue; rock(x, z, s * 1.15, s * (0.7 + R() * 0.5), s, { ghost: s < 0.35, moss: H(x, z) < 0 ? 0.1 : 0.55 }); } };
+  const lips = () => {
+    for (const f of world.falls) { const sx = -f.dz, sz = f.dx, l = Math.hypot(sx, sz); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const w = (f.w / 2 + 0.25 + R() * 0.5) * s / l, bk = 0.3 + i * 0.75; rock(f.lx + sx * w - f.dx * bk, f.lz + sz * w - f.dz * bk, 0.42 + R() * 0.3, 0.5 + R() * 0.25, 0.45, { y: f.top - 0.5, up: 0.4, moss: 0.3 }); } for (let i = 0; i < 7; i++) { const w = (R() - 0.5) * f.w * 1.5; rock(f.x + sx * w / l + f.dx * (0.6 + R() * 1.6), f.z + sz * w / l + f.dz * (0.6 + R() * 1.6), 0.35 + R() * 0.35, 0.4 + R() * 0.3, 0.35 + R() * 0.3, { y: f.y - 0.42, up: 0.35, moss: 0.05, ghost: true }); } } };
+  return { b, R, H, mat, boxCol, circle, rock, ladder, fence, along, pot, barrel, crate, chest, feet, lips, features };
+}
+/** split by region so off-screen props are culled */
+export function layProps(scene, b) {
+  const cells = new Map(), P = b.p; for (let i = 0; i < P.length; i += 9) { const k = Math.floor((P[i] - X0) / 34) * 10 + Math.floor((P[i + 2] - Z0) / 34); if (!cells.has(k)) cells.set(k, new Builder()); const o = cells.get(k); for (let v = 0; v < 9; v++) { o.p.push(P[i + v]); o.n.push(b.n[i + v]); o.c.push(b.c[i + v]); } for (let v = 0; v < 6; v++) { o.u.push(b.u[i / 3 * 2 + v]); o.m.push(b.m[i / 3 * 2 + v]); } }
+  let first; for (const o of cells.values()) { const m = new THREE.Mesh(o.geometry()); if (!first) first = withShadow(m, SOLID); else { m.material = first.material; m.userData.depthMat = first.userData.depthMat; } scene.add(m); }
+}
+export function buildProps(scene, runs) {
+  const R = rng(99), b = new Builder(), H = heightAt, tools = toolsFor(b, R, scene), { rock, ladder, fence, along, pot, barrel, crate, chest, feet, lips } = tools;
+
+
+  // ---- ladders: placed wherever the path meets the cliff
+  ladder('high', [-3.2, -25], [-3.2, -17]); ladder('meadow', [-20.5, 9], [-20.5, 20]); ladder('ridge', [-13.4, -46], [-13.4, -37]);
+
+  // ---- fences follow the cliff edges, with gaps for ramps and ladders
   along('meadow', 1.15, (x, z) => z > 8 && x > -18.5 && x < 17 && !(x > 1.5 && x < 8.8)); along('meadow', 1.15, (x, z) => z > 8 && x > -42 && x < -31);
   along('terrace', 1.0, (x, z) => x > -25 && z > -9 && z < 4); along('high', 1.1, (x, z) => x > 21 && x < 35 && z < -17); along('high', 1.1, (x, z) => x > -24 && x < -7 && z < -17);
 
@@ -122,10 +158,6 @@ export function buildProps(scene, runs) {
   }
 
   // ---- ruined house with clay pots
-  const pot = (x, z, s = 1, tip = 0, y = H(x, z)) => {
-    const pr = [[0, 0], [0.20, 0], [0.33, 0.14], [0.37, 0.32], [0.30, 0.50], [0.19, 0.58], [0.22, 0.64], [0.27, 0.67], [0.25, 0.70], [0.17, 0.66], [0.15, 0.5], [0, 0.42]].map(p => new THREE.Vector2(p[0] * s, p[1] * s)), a = R() * TAU;
-    const g = new THREE.LatheGeometry(pr, 14), c = R.pick(['#b06a3e', '#a4603a', '#bd7a48', '#96583a']); b.add(g, mat(x, y + (tip ? 0.3 * s : 0), z, 0, a, tip ? 1.45 : 0), c, 2);
-    b.add(new THREE.CylinderGeometry(0.345 * s, 0.372 * s, 0.07 * s, 14, 1, true), mat(x, y + (tip ? 0.3 * s : 0), z, 0, a, tip ? 1.45 : 0).multiply(mat(0, 0.38 * s, 0)), '#e0b27a', 2); circle(x, z, 0.34 * s, y - 0.5, y + (tip ? 0.55 : 0.68) * s); };
   {
     const cx = 4.8, cz = -10.6, a = -0.20, y0 = H(cx, cz), T = (x, z) => [cx + x * Math.cos(a) + z * Math.sin(a), cz - x * Math.sin(a) + z * Math.cos(a)], tone = () => new THREE.Color('#d9dde2').multiplyScalar(0.82 + R() * 0.3);
     const wall = (x0, z0, x1, z1, prof) => { const L = Math.hypot(x1 - x0, z1 - z0), an = Math.atan2(-(z1 - z0), x1 - x0) + a, bh = 0.34; let maxTop = 0;
@@ -141,22 +173,10 @@ export function buildProps(scene, runs) {
   pot(-10.8, 9.6, 1.05); pot(-10.1, 10.1, 0.9); pot(29.5, -9.8, 1.1); pot(30.2, -9.2, 0.9);
 
   // ---- barrels in the lane below the cliff
-  const barrel = (x, z, lie, yaw, y = H(x, z)) => {
-    const g = new THREE.LatheGeometry([[0, 0], [0.30, 0], [0.37, 0.22], [0.39, 0.45], [0.37, 0.68], [0.30, 0.90], [0.26, 0.90], [0.26, 0.84], [0, 0.84]].map(p => new THREE.Vector2(...p)), 14); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); uv.setXY(i, v * 0.35, u * 1.6); }
-    const m = lie ? mat(x, y + 0.36, z, Math.PI / 2, yaw, 0).multiply(mat(0, -0.45, 0)) : mat(x, y, z, 0, yaw, 0); b.add(g, m, '#d2bfa4', 0); for (const [h, r] of [[0.13, 0.345], [0.32, 0.388], [0.60, 0.388], [0.78, 0.345]]) b.add(new THREE.CylinderGeometry(r, r, 0.06, 14, 1, true), m.clone().multiply(mat(0, h, 0)), '#4b4a52', 2);
-    if (lie) b.add(new THREE.CircleGeometry(0.255, 14), m.clone().multiply(mat(0, 0.845, 0, -Math.PI / 2)), '#1d120d', 2); circle(x, z, 0.40, y - 0.5, y + (lie ? 0.74 : 0.9)); };
   for (let i = 0; i < 5; i++) { const x = 9.6 + i * 0.92, z = 18.3 + Math.sin(i * 2.1) * 0.12; barrel(x, z, true, (R() - 0.5) * 0.2); } barrel(14.4, 18.6, false, 1); barrel(-2.2, -17.0, false, 0.4); barrel(-1.4, -17.4, false, 1.9); barrel(27.8, -8.4, false, 0.2);
-  const crate = (x, z, s, a, y = H(x, z)) => { b.box(mat(x, y + s / 2, z, 0, a, 0), s * 0.92, s * 0.92, s * 0.92, WOOD); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { b.box(mat(x, y + s / 2, z, 0, a, 0).multiply(mat(i * s * 0.45, 0, j * s * 0.45)), 0.11, s, 0.11, PALE); b.box(mat(x, y + s / 2, z, 0, a, 0).multiply(mat(0, i * s * 0.45, j * s * 0.45)), s, 0.11, 0.11, PALE); b.box(mat(x, y + s / 2, z, 0, a, 0).multiply(mat(i * s * 0.45, j * s * 0.45, 0)), 0.11, 0.11, s, PALE); } boxCol(x, z, a, s / 2, s / 2, y - 0.5, y + s); };
   crate(14.0, 17.2, 0.85, 0.3); crate(28.9, -7.6, 0.9, 0.5); crate(28.5, -10.6, 0.8, 1.2); crate(-15.6, -38.2, 0.8, 0.2);
 
-  // ---- chest on its terrace (lid is a separate, animated mesh)
-  {
-    const x = -22.8, z = -3.4, y = H(x, z), a = 0.5, BL = '#3d5fb0', GD = '#e0b04a', m = mat(x, y, z, 0, a, 0), box = (q, sx, sy, sz, c, k = 0) => b.box(m.clone().multiply(q), sx, sy, sz, c, k);
-    box(mat(0, 0.24, 0), 0.98, 0.46, 0.62, BL); for (const s of [-1, 0, 1]) box(mat(s * 0.44, 0.24, 0), 0.10, 0.50, 0.67, GD, 2); box(mat(0, 0.46, 0), 1.02, 0.06, 0.66, GD, 2); box(mat(0, 0.03, 0), 1.02, 0.07, 0.66, GD, 2);
-    const l = new Builder(), arc = new THREE.CylinderGeometry(0.31, 0.31, 0.98, 12, 1, false, 0, Math.PI), T = mat(0, 0, 0.31, 0, 0, Math.PI / 2); l.add(arc, T, BL, 0); for (const s of [-1, 0, 1]) l.add(new THREE.CylinderGeometry(0.335, 0.335, 0.10, 12, 1, false, 0, Math.PI), mat(s * 0.44, 0, 0.31, 0, 0, Math.PI / 2), GD, 2); l.box(mat(0, 0.02, 0.64), 0.18, 0.22, 0.07, '#f2cf6a', 2);
-    const lid = withShadow(new THREE.Mesh(l.geometry()), SOLID); lid.position.set(x - Math.sin(a) * 0.31, y + 0.49, z - Math.cos(a) * 0.31); lid.rotation.order = 'YXZ'; lid.rotation.y = a; scene.add(lid); boxCol(x, z, a, 0.5, 0.33, y - 0.5, y + 0.78);
-    features.chest = { x, z, y, lid, open: false }; features.clear.push([x, z, 1.4]);
-  }
+  chest(-22.8, -3.4, 0.5);   // on its terrace; the lid is a separate, animated mesh
 
   // ---- standing stone with a glowing rune
   {
@@ -171,8 +191,9 @@ export function buildProps(scene, runs) {
 
   // ---- boulders: the big mossy one below the cliff, cliff feet, river banks, waterfall lip
   rock(-5.4, 16.2, 2.5, 1.9, 1.6, { moss: 0.8 }); rock(-7.8, 16.7, 1.3, 1.1, 1.1, { moss: 0.7 }); rock(-3.1, 16.9, 0.9, 0.7, 0.8, { moss: 0.6 }); rock(-20, 23.6, 1.6, 1.5, 1.3); rock(33, 18, 1.9, 1.6, 1.6); rock(-31, -10.5, 1.4, 1.2, 1.2); rock(24, -28, 1.5, 1.6, 1.3); rock(-41, -24.5, 1.7, 1.8, 1.4); rock(8, 48, 1.8, 1.3, 1.5); rock(-30, 44, 1.6, 1.3, 1.4);
-  for (const { p, name } of runs) for (let i = 6; i < p.length - 6; i += 5 + Math.floor(R() * 13)) { const q = p[i], s = 0.22 + R() ** 2 * 0.75, d = 0.75 + s * 0.6 + R() * 0.4, x = q.x + q.nx * d, z = q.z + q.nz * d; if (sample(world.path, x, z) > 0.3 || features.ladders.some(l => Math.hypot(l.x - x, l.z - z) < 1.8) || (name === 'coast' && R() < 0.5)) continue; rock(x, z, s * 1.15, s * (0.7 + R() * 0.5), s, { ghost: s < 0.35, moss: H(x, z) < 0 ? 0.1 : 0.55 }); }
-  for (const f of world.falls) { const sx = -f.dz, sz = f.dx, l = Math.hypot(sx, sz); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const w = (f.w / 2 + 0.25 + R() * 0.5) * s / l, bk = 0.3 + i * 0.75; rock(f.lx + sx * w - f.dx * bk, f.lz + sz * w - f.dz * bk, 0.42 + R() * 0.3, 0.5 + R() * 0.25, 0.45, { y: f.top - 0.5, up: 0.4, moss: 0.3 }); } for (let i = 0; i < 7; i++) { const w = (R() - 0.5) * f.w * 1.5; rock(f.x + sx * w / l + f.dx * (0.6 + R() * 1.6), f.z + sz * w / l + f.dz * (0.6 + R() * 1.6), 0.35 + R() * 0.35, 0.4 + R() * 0.3, 0.35 + R() * 0.3, { y: f.y - 0.42, up: 0.35, moss: 0.05, ghost: true }); } }
+  feet(runs); lips();
+
+
 
   // ---- gems: the easy ones on paths, the rest reward climbing and swimming
   const G = features.gems; for (const [x, z, d = 0] of [[-1.4, 2.1], [-0.5, 3.2], [-7.6, -8], [5, 18.4], [-15, 20], [-33, 25.6], [15, 33], [12, 45], [-8, 36], [-23, -11], [-38, -2], [-46, 3], [-32, -27], [-44, -44], [-13.4, -45.5], [2, -50], [31, -52], [48, -50], [43, -8], [31, 4], [40, 24], [21, -38.5], [-46, 40], [30, 38]]) G.push([x, z, d]);
@@ -180,9 +201,8 @@ export function buildProps(scene, runs) {
   features.slimes.push([4.8, -2.6], [-9.5, 3.4], [-24, 25], [27, -13], [-8, -31], [31, -30], [-30, 34], [8, 36], [-36, 1]);
 
   // the west: the city, its wall and the farmland
-  buildTown(b, { mat, boxCol, circle, pot, barrel, crate, rock, fence, features });
+  buildTown(b, tools);
+  layProps(scene, b);
 
-  // split by region so off-screen props are culled
-  const cells = new Map(), P = b.p; for (let i = 0; i < P.length; i += 9) { const k = Math.floor((P[i] - X0) / 34) * 10 + Math.floor((P[i + 2] - Z0) / 34); if (!cells.has(k)) cells.set(k, new Builder()); const o = cells.get(k); for (let v = 0; v < 9; v++) { o.p.push(P[i + v]); o.n.push(b.n[i + v]); o.c.push(b.c[i + v]); } for (let v = 0; v < 6; v++) { o.u.push(b.u[i / 3 * 2 + v]); o.m.push(b.m[i / 3 * 2 + v]); } }
-  let first; for (const o of cells.values()) { const m = new THREE.Mesh(o.geometry()); if (!first) first = withShadow(m, SOLID); else { m.material = first.material; m.userData.depthMat = first.userData.depthMat; } scene.add(m); }
+
 }

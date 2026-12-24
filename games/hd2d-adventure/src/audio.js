@@ -1,7 +1,9 @@
 // All sound is synthesised: no audio files.
 import { clamp, lerp } from './util.js';
 export class Sound {
-  constructor() { this.on = true; }
+  constructor() { this.on = true; this.birds = 1; this.root = 0; }
+  /** each land sings in its own key, and not every land has birds */
+  land(T) { this.birds = T.birds; this.root = T.root; }
   start() {
     if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(), m = this.m = c.createGain(); m.gain.value = this.on ? 0.55 : 0; m.connect(c.destination);
     const len = c.sampleRate * 2, b = this.noise = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -27,11 +29,13 @@ export class Sound {
   boom(k) { if (this.rest('bo', 0.06)) return; this.nz(240 + k * 60, 0.5, 0.5 + k * 0.45, 0.45 + k * 0.35, 'lowpass', 0.9); this.tone(120, 32, 0.4 + k * 0.35, 0.20 + k * 0.14); this.nz(2300, 0.5, 0.25, 0.10 + k * 0.08); }
   roar() { for (const [f, d] of [[92, 0], [118, 0.04], [71, 0.09]]) this.tone(f * 1.5, f * 0.7, 1.15, 0.11, 'sawtooth', d); this.nz(300, 0.6, 1.2, 0.4, 'lowpass', 0.6); }
   dry() { this.tone(230, 150, 0.12, 0.06, 'triangle'); this.tone(180, 120, 0.14, 0.05, 'triangle', 0.09); }
+  /** a wolf calls the pack; a ghost cries */
+  howl() { if (this.rest('hw', 0.5)) return; this.tone(310, 560, 0.45, 0.05, 'triangle'); this.tone(560, 430, 0.9, 0.05, 'triangle', 0.42); } wail() { if (this.rest('wl', 0.4)) return; this.tone(980, 420, 0.8, 0.035, 'sine'); this.tone(1040, 460, 0.8, 0.03, 'sine', 0.05); this.nz(1400, 3, 0.7, 0.06); }
   fuse() { if (this.rest('fu', 0.12)) return; this.boom(0.7); [0, 7, 12, 19].forEach((s, i) => this.tone(660 * 2 ** (s / 12), 660 * 2 ** (s / 12), 0.5, 0.06, 'triangle', i * 0.035)); } pop() { if (this.rest('po')) return; this.tone(520, 130, 0.2, 0.08, 'triangle'); this.nz(1500, 0.7, 0.25, 0.14); }
   orb() { if (this.rest('or', 0.05)) return; this.on2 = ((this.on2 || 0) + 1) % 8; const f = 990 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][this.on2] / 12); this.tone(f, f, 0.16, 0.035, 'sine'); } dodge() { this.tone(1500, 2300, 0.18, 0.05, 'sine'); this.tone(760, 1500, 0.3, 0.04, 'triangle', 0.04); } level() { [0, 4, 7, 12, 16, 19].forEach((s, i) => this.tone(440 * 2 ** (s / 12), 440 * 2 ** (s / 12), 0.8, 0.09, 'triangle', i * 0.07)); } aura(i) { const f = [330, 440, 550][i] || 440; this.tone(f, f * 1.5, 0.35, 0.07, 'triangle'); this.tone(f * 2, f * 3, 0.45, 0.03, 'sine', 0.05); }
   ambient(dt, fall, river, high) {
     const c = this.c; if (!c) return; const t = c.currentTime; this.wind.g.gain.setTargetAtTime(0.035 + high * 0.05 + Math.sin(t * 0.37) * 0.012, t, 0.4); this.fall.g.gain.setTargetAtTime(fall * 0.34, t, 0.25); this.river.g.gain.setTargetAtTime(river * 0.05, t, 0.3);
-    if (Math.random() < dt * 0.16) { const f = 2300 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) this.tone(f * (1 + Math.random() * 0.12), f * (0.85 + Math.random() * 0.3), 0.09, 0.018, 'sine', i * 0.13); }
+    if (Math.random() < dt * 0.16 * this.birds) { const f = 2300 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) this.tone(f * (1 + Math.random() * 0.12), f * (0.85 + Math.random() * 0.3), 0.09, 0.018, 'sine', i * 0.13); }
     if (t > this.next && this.on) { // slow plucked harmony, pentatonic over four chords
-      const roots = [0, -5, -3, -7], root = 220 * 2 ** (roots[(this.bar >> 1) % 4] / 12), sc = [0, 4, 7, 9, 12, 14, 16, 19], beat = 0.46; if (this.bar % 2 === 0) this.tone(root / 2, root / 2, 3.4, 0.05, 'sine'); for (let i = 0; i < 4; i++) if (Math.random() < 0.72) { const f = root * 2 ** (sc[Math.floor(Math.random() * sc.length)] / 12); this.tone(f, f, 1.9, 0.026, 'triangle', i * beat); this.tone(f * 2, f * 2, 0.9, 0.008, 'sine', i * beat); } this.bar++; this.next = t + beat * 4; } }
+      const roots = [0, -5, -3, -7], low = this.root < -3, root = 220 * 2 ** ((roots[(this.bar >> 1) % 4] + this.root) / 12), sc = low ? [0, 3, 7, 10, 12, 15, 17, 19] : [0, 4, 7, 9, 12, 14, 16, 19], beat = 0.46; if (this.bar % 2 === 0) this.tone(root / 2, root / 2, 3.4, 0.05, 'sine'); for (let i = 0; i < 4; i++) if (Math.random() < 0.72) { const f = root * 2 ** (sc[Math.floor(Math.random() * sc.length)] / 12); this.tone(f, f, 1.9, 0.026, 'triangle', i * beat); this.tone(f * 2, f * 2, 0.9, 0.008, 'sine', i * beat); } this.bar++; this.next = t + beat * 4; } }
 }

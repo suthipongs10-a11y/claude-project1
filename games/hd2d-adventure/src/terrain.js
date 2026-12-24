@@ -1,6 +1,6 @@
 // Ground mesh, cliff walls, water surfaces and waterfalls.
 import * as THREE from 'three';
-import { X0, Z0, SX, SZ, CELL, NX, NZ, world, heightAt, sample, contour, normalOf, EDGES, SEA, UPPER, SPRING, RIVER_HI, sdRegion } from './map.js';
+import { X0, Z0, SX, SZ, CELL, NX, NZ, world, heightAt, sample, contour, normalOf, SEA, UPPER, SPRING, RIVER_HI, sdRegion, realm } from './map.js';
 import { material, withShadow, U } from './shading.js';
 import { clamp, lerp, smooth, noise, fbm, hash1, toLine } from './util.js';
 
@@ -16,14 +16,17 @@ vec3 rockTex(vec3 p, vec3 n, out vec3 nn) {
   if (w.x > .05) { vec2 u = vec2(p.z, -p.y) * s; c += texture2D(tRock, u).rgb * w.x; vec2 m = texture2D(tRockN, u).xy * 2. - 1.; b += vec3(0., -m.y, m.x) * w.x; }
   if (w.y > .05) { vec2 u = p.xz * s; c += texture2D(tRock, u).rgb * w.y; vec2 m = texture2D(tRockN, u).xy * 2. - 1.; b += vec3(m.x, 0., m.y) * w.y; }
   if (w.z > .05) { vec2 u = vec2(p.x, -p.y) * s; c += texture2D(tRock, u).rgb * w.z; vec2 m = texture2D(tRockN, u).xy * 2. - 1.; b += vec3(m.x, -m.y, 0.) * w.z; }
-  nn = normalize(n + b * .85); return c;
+  nn = normalize(n + b * .85); return c * uRockT;
 }`;
 export const GRASSTEX = /* glsl */`
 uniform sampler2D tGrass, tGrassN;
 vec3 grassTex(vec2 p, out vec3 nm) {
   vec2 u = p / 12.8, u2 = mat2(.8, .6, -.6, .8) * p / 21.; float m = macro(p);
   nm = texture2D(tGrassN, u).xyz; vec3 c = mix(texture2D(tGrass, u).rgb, texture2D(tGrass, u2).rgb, smoothstep(.42, .58, m));
-  return c * mix(vec3(.80, .78, .80), vec3(1.34, 1.08, .92), smoothstep(.30, .70, m));
+  c *= mix(vec3(.80, .78, .80), vec3(1.34, 1.08, .92), smoothstep(.30, .70, m));
+  // sand, snow, ash and dead grass keep the light and dark of the turf, not its green
+  if (uCover.a > 0.) { float l = dot(c, vec3(.3, .6, .1)) * 7.6; c = mix(c, uCover.rgb * mix(1. + (m - .5) * .22, l, uCoverK), uCover.a); nm.xy = mix(nm.xy, vec2(.5), uCover.a * (1. - uCoverK) * .75); }
+  return c;
 }`;
 const GROUND_FRAG = /* glsl */`
 varying vec3 vW, vN; uniform sampler2D tDirt, tDirtN;` + ROCK + GRASSTEX + /* glsl */`
@@ -33,32 +36,41 @@ vec3 paving(vec2 p, out vec2 b) {
   p += (texture2D(uNoise, p * .11).rg - .5) * .16; float aa = max(fwidth(p.x), fwidth(p.y)), row = floor(p.y / .66), w = mix(.72, 1.15, hs(vec2(row, 3.))), x = p.x / w + hs(vec2(row, 7.)) * 3.; vec2 id = vec2(floor(x), row), f = vec2(fract(x) * w, fract(p.y / .66) * .66), e = min(f, vec2(w, .66) - f);
   float k = 1. - smoothstep(.05, .20, aa), d = min(e.x, e.y), gap = (1. - smoothstep(.022, .050 + aa, d)) * k, rim = (1. - smoothstep(.05, .13 + aa, d)) * k; float t = hs(id + 1.7);
   vec2 dir = vec2(e.x < e.y ? sign(f.x - w * .5) : 0., e.x < e.y ? 0. : sign(f.y - .33)); b = dir * rim * .55 + (texture2D(tRockN, p / 5.).xy * 2. - 1.) * .35;
-  vec3 c = texture2D(tRock, p / 5. + id * .37).rgb * mix(vec3(1.02, 1.04, 1.10), vec3(1.30, 1.22, 1.10), t) * mix(.86, 1.16, hs(id + 9.1)); return mix(c, vec3(.085, .080, .060), gap * .82);
+  vec3 c = texture2D(tRock, p / 5. + id * .37).rgb * mix(vec3(1.02, 1.04, 1.10), vec3(1.30, 1.22, 1.10), t) * mix(.86, 1.16, hs(id + 9.1)); return mix(c, vec3(.085, .080, .060), gap * .82) * mix(vec3(1.), uRockT, .65);
 }
+/** the skin of a frozen lake: deep blue, with white cracks and drifts of snow */
+vec3 frozen(vec2 p, float snow) { vec4 q = texture2D(uNoise, p * .045), g = texture2D(uNoise, p * .045 + .37), f = texture2D(uNoise, p * .17); float c = min(abs(q.b - g.b), abs(q.a - g.a) * 1.2), w = fwidth(p.x) * .02; vec3 i = mix(vec3(.10, .26, .42), vec3(.26, .47, .62), q.r); i = mix(i, vec3(.62, .76, .88), smoothstep(.020 + w, .006, c) * .75); return mix(i, vec3(.66, .74, .86), smoothstep(.56, .72, f.g * .6 + snow * .4)); }
 void main() {
   #ifdef DEPTH_PASS
   gl_FragColor = vec4(1.);
   #else
   vec3 N0 = normalize(vN), gn; vec4 m = texture2D(uMap, MAPUV(vW.xz));
   vec3 gr = grassTex(vW.xz, gn); vec2 du = vW.xz / 12.8 * 1.12;
-  vec3 dn = texture2D(tDirtN, du).xyz, di = texture2D(tDirt, du).rgb * mix(.80, 1.16, macro(vW.xz * 1.7 + 40.));
+  vec3 dn = texture2D(tDirtN, du).xyz, di = texture2D(tDirt, du).rgb * uDirtT * mix(.80, 1.16, macro(vW.xz * 1.7 + 40.));
   float path = smoothstep(.40, .60, m.r + (dn.z - gn.z) * .45);              // blades overlap the edge of the path
   float fringe = smoothstep(.12, .42, m.r) * (1. - path);
-  gr = mix(gr, gr * vec3(.86, .78, .62), fringe);
+  gr = mix(gr, gr * vec3(.86, .78, .62), fringe * (1. - uCover.a * .75));
   vec3 c = mix(gr, di, path); vec2 b = mix((gn.xy * 2. - 1.) * .55, (dn.xy * 2. - 1.) * .8, path);
   float laid = smoothstep(.42, .58, m.a + (gn.z - .5) * .35);                // paving stones, worn into the turf at the edges
-  if (laid > .01) { vec2 pb; vec3 ps = paving(vW.xz, pb); c = mix(c, ps, laid); b = mix(b, pb, laid); }
+  if (laid > .01 && uIce > .5) { c = mix(c, frozen(vW.xz, gn.z), laid); b *= 1. - laid * .9; }
+  else if (laid > .01) { vec2 pb; vec3 ps = paving(vW.xz, pb); c = mix(c, ps, laid); b = mix(b, pb, laid); }
   float sand = smoothstep(.35, .65, m.b + (dn.z - .5) * .4) * step(vW.y, 2.);
   c = mix(c, di * vec3(1.42, 1.38, 1.30) + .03, sand); b = mix(b, (dn.xy * 2. - 1.) * .4, sand);
   vec3 n = normalize(N0 + vec3(b.x, 0., b.y));
   float st = smoothstep(.70, .58, N0.y + (gn.z - .5) * .16);
   if (st > .01) { vec3 rn; vec3 r = rockTex(vW, N0, rn) * vec3(.92, .84, .74); c = mix(c, r, st); n = normalize(mix(n, rn, st)); }
-  float wet = smoothstep(.22, -.05, vW.y) * step(vW.y, 3.); c *= mix(1., .55, wet);
+  if (uRipple > 0.) { // the wind draws ripples in open sand; they fade before they get thinner than a pixel
+    float u = (dot(vW.xz, vec2(.82, .57)) + (texture2D(uNoise, vW.xz * .021).r - .5) * 5.) * 7.2, k = uRipple * (1. - smoothstep(.35, 1.4, fwidth(u))) * (1. - path * .7) * (1. - laid) * (1. - st) * smoothstep(.36, .60, macro(vW.xz * 1.4 + 9.)), s = sin(u); n = normalize(n + vec3(.82, 0., .57) * cos(u) * .20 * k); c *= 1. + s * .07 * k; }
+  float wet = smoothstep(.22, -.05, vW.y) * step(vW.y, 3.) * step(.5, abs(uLiq - 1.)); c *= mix(1., .55, wet);
   float ao = m.g, sh = shadowAt(vW, N0) * cloudAt(vW.xz);
   vec3 L = uSunCol * sat(dot(n, uSun)) * sh + ambient(n) * ao;
   // contact shadow under the hero
   vec2 q = vW.xz - uPlayer.xz; float under = uPlayer.y - vW.y; L *= 1. - .42 * smoothstep(.52, .08, length(q)) * smoothstep(3., 0., under) * step(-.4, under);
-  gl_FragColor = finish(c * L, vW);
+  vec3 o = c * L;
+  if (uVein > 0.) { // fire under the ash: thin glowing cracks in patches, and the light of the lava on its banks
+    vec2 q = floor(vW.xz * 20.) / 20.; float w = abs(texture2D(uNoise, q * .038).b - texture2D(uNoise, q * .038 + .37).b), k = smoothstep(.030, .0, w) * smoothstep(.52, .66, texture2D(uNoise, q * .013 + .2).r) * (1. - path) * (1. - st) * uVein;
+    o += vec3(2.3, .52, .06) * k * (.75 + .25 * sin(uTime * 1.3 + q.x * .4 + q.y * .3)) + c * vec3(5.2, 1.35, .22) * smoothstep(1.5, -.2, vW.y) * step(vW.y, 3.) * .55; }
+  gl_FragColor = finish(o, vW);
   #endif
 }`;
 
@@ -86,7 +98,7 @@ export function buildTerrain(scene) {
 /** contour samples that really are cliffs: {x,z,nx,nz,top,bot} grouped into runs */
 export function cliffRuns() {
   const runs = [];
-  for (const e of EDGES) for (const l of contour(e.f, 0.26)) {
+  for (const e of world.edges) for (const l of contour(e.f, 0.26)) {
     let run = []; const flush = () => { if (run.length > 8) runs.push({ name: e.name, p: run }); run = []; };
     for (const [x, z] of l) {
       const [nx, nz] = normalOf(e.f, x, z, 0.8), top = Math.max(heightAt(x - nx * 0.75, z - nz * 0.75), heightAt(x - nx * 1.2, z - nz * 1.2)), bot = heightAt(x + nx * 0.75, z + nz * 0.75);
@@ -166,9 +178,14 @@ void main() {
   fl = fl * 1.5 + vec2(.10, .06); float t0 = fract(uTime * .45), t1 = fract(uTime * .45 + .5), k = abs(t0 * 2. - 1.);
   vec2 a = wave((px - fl * t0 * 1.6) * .11), b = wave((px - fl * t1 * 1.6) * .11 + .37), c = wave((px - fl * t0 * 1.6) * .034 + uTime * .004), e = wave((px - fl * t1 * 1.6) * .034 + .61);
   vec2 w = mix(a, b, k) * .75 + mix(c, e, k) * .7; w *= mix(1., .35, far) * (1. + length(fl) * .45);
+  if (uLiq > .5 && uLiq < 1.5) { // lava: a dark skin that keeps tearing open
+    float v = mix(a.x + a.y, b.x + b.y, k) * .8 + mix(c.x + c.y, e.x + e.y, k) * 1.1, heat = floor(sat(.52 - v * 1.5 + smoothstep(.7, .0, d) * .5 + foamy * .4) * 6. + .5) / 6.;
+    vec3 o = mix(vec3(.055, .018, .016), vec3(.62, .085, .018), smoothstep(.0, .35, heat)); o = mix(o, vec3(2.1, .52, .06), smoothstep(.35, .68, heat)); o = mix(o, vec3(3.3, 1.65, .34), smoothstep(.70, 1., heat)); gl_FragColor = vec4(fogged(o * (.92 + .08 * sin(uTime * 1.1 + vW.x * .2)), vW), 1.); return; }
+  if (uLiq > 1.5 && uLiq < 2.5 && !inside) { // the desert goes on to the horizon
+    vec2 q = texture2D(uNoise, vW.xz * .004).rg; vec3 o = uCover.rgb * (.85 + .3 * q.r); gl_FragColor = vec4(fogged(o * (uSunCol * (.62 + .2 * q.g) + uSky * .8), vW), 1.); return; }
   vec3 n = normalize(vec3(w.x * 1.1, 1., w.y * 1.1)), V = normalize(cameraPosition - vW);
   float sh = shadowAt(vW, vec3(0., 1., 0.)) * cloudAt(vW.xz);
-  vec3 deep = vec3(.010, .082, .115), shallow = vec3(.075, .33, .30); vec3 col = mix(shallow, deep, 1. - exp(-d * .85));
+  vec3 col = mix(uShallow, uDeep, 1. - exp(-d * .85));
   col *= (uSunCol * .36 * sat(dot(n, uSun)) * sh + uSky * .75);
   float fr = pow(1. - sat(dot(n, V)), 4.); col = mix(col, uFog * 1.02 * mix(.75, 1., sh), .06 + .68 * fr);
   float sp = pow(sat(dot(n, normalize(uSun + V))), 180.); col += uSunCol * step(.28, sp) * .9 * sh;
@@ -178,7 +195,10 @@ void main() {
   float streak = smoothstep(.23, .30, band * (.50 + length(fl) * .32)) * (.10 + .42 * length(fl));
   float churn = smoothstep(.60, .18, 1. - foamy * .92 + band * 1.5);
   float foam = sat(max(edge, max(lines, max(streak * .45, churn)))); foam = floor(foam * 4. + .5) / 4.;
-  col = mix(col, vec3(.62, .78, .84) * (uSunCol * .24 * sh + uSky * .70), foam * (1. - far * .8));
+  if (uLiq > 2.5 && d > .5) { // sheets of drifting ice
+    vec2 q = floor((vW.xz + vec2(sin(uTime * .05), cos(uTime * .04)) * .6) * 12.) / 12.; float i = texture2D(uNoise, q * .017 + .1).b * .62 + texture2D(uNoise, q * .046).g * .38, crack = abs(texture2D(uNoise, q * .034).a - texture2D(uNoise, q * .034 + .37).a), floe = step(.535, i) * step(.012, crack) * smoothstep(.5, 1.1, d);
+    if (floe > .5) { float rim = step(i, .548) + step(crack, .020); gl_FragColor = vec4(fogged(mix(vec3(.62, .72, .86), vec3(.24, .42, .58), min(rim, 1.)) * (uSunCol * .74 * sh + uSky * .8), vW), 1.); return; } }
+  col = mix(col, uFoamC * (uSunCol * .24 * sh + uSky * .70), foam * (1. - far * .8));
   col += glowAt(vW, n) * vec3(.10, .13, .15);
   float al = mix(.42, .96, smoothstep(0., 1.5, d)); al = max(al, foam * .95); al = max(al, fr);
   gl_FragColor = vec4(fogged(col, vW), al);
@@ -197,6 +217,7 @@ void main() {
   float al = mix(.80, .97, white) * step(.35, edge); if (uLayer > .5) al *= step(.60, s + fall * .02); if (al < .05) discard;
   float sh = shadowAt(vW, vN) * cloudAt(vW.xz) * .75 + .25;
   vec3 col = mix(mix(vec3(.05, .24, .32), vec3(.22, .47, .56), smoothstep(0., .5, white)), vec3(.80, .90, .94), smoothstep(.35, 1., white)) * (uSunCol * .20 * sh + uSky * .62);
+  if (uLiq > .5 && uLiq < 1.5) col = mix(mix(vec3(.30, .035, .012), vec3(1.7, .34, .04), smoothstep(0., .5, white)), vec3(3.1, 1.45, .28), smoothstep(.45, 1., white));
   gl_FragColor = vec4(fogged(col, vW), al);
 }`;
 const WATER_BLEND = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -207,7 +228,7 @@ export function buildWater(scene) {
   const add = (g, level, order) => { g.setAttribute('aLevel', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(level), 1)); const m = new THREE.Mesh(g, mat); m.renderOrder = order; m.frustumCulled = level !== SEA; scene.add(m); return m; };
   const sea = new THREE.PlaneGeometry(1600, 1600, 8, 8).rotateX(-Math.PI / 2); sea.translate(0, SEA, 0); add(sea, SEA, 1);
   const patch = (x0, z0, x1, z1, y) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); return g; };
-  world.falls = [];
+  world.falls = []; const D = realm();
   // find the lips by walking the river until the terrace edge
   const lip = (f, line) => { for (let i = 0; i < line.length - 1; i++) { for (let k = 0; k < 20; k++) { const t = k / 20, x = lerp(line[i][0], line[i + 1][0], t), z = lerp(line[i][1], line[i + 1][1], t); if (f(x, z) > -0.25) { const dx = line[i + 1][0] - line[i][0], dz = line[i + 1][1] - line[i][1], l = Math.hypot(dx, dz), [nx, nz] = normalOf(f, x, z, 1.4); return { x, z, dx: dx / l * 0.3 + nx * 0.7, dz: dz / l * 0.3 + nz * 0.7 }; } } } };
   const fallMesh = (L, y0, y1, width) => {
@@ -225,6 +246,7 @@ export function buildWater(scene) {
     }
     world.falls.push({ x: L.x + dx * 1.3, z: L.z + dz * 1.3, y: y1, top: y0, dx, dz, w: width, lx: L.x, lz: L.z });
   };
+  if (D) { for (const s of D.streams || []) { const f = (x, z) => sdRegion(s.on, x, z), L = lip(f, s.line); if (!L) continue; const X = s.line.map(p => p[0]).concat(s.pool[0] - s.pool[2], s.pool[0] + s.pool[2]), Z = s.line.map(p => p[1]).concat(s.pool[1] - s.pool[2]), x0 = Math.min(...X) - 4, x1 = Math.max(...X) + 4, z0 = Math.min(...Z) - 4; add(patch(x0, z0, x1, L.z + 1.5, s.level), s.level, 2); fallMesh(L, s.level, SEA, s.width); } return; }
   const hi = (x, z) => sdRegion('high', x, z), ri = (x, z) => sdRegion('ridge', x, z);
   const L2 = lip(hi, RIVER_HI), L1 = lip(ri, [[14.5, -49], [14.6, -40], [14.6, -36]]);
   add(patch(6, -45.5, 23, L2.z + 1.5, UPPER), UPPER, 2).userData.clip = 1; add(patch(8, -54, 21, L1.z + 1, SPRING), SPRING, 2);

@@ -68,13 +68,17 @@ static const uint32_t RAMP[NMAT][5] = {
   {0x1f3a22, 0x35602a, 0x5a8a35, 0x8cb84a, 0xc6e27a}, // moss
 };
 
-enum { ROUNDCONE, ELLIPSOID, BOX, TORUS };
+enum { ROUNDCONE, ELLIPSOID, BOX, TORUS, TRIANGLE };
 struct Prim { int type; V a, b; float ra, rb; int mat; float k; int group; float bias; M m; V half; int paint; };
 
 struct Model {
   vector<Prim> p;
   M headM; V headP; bool eyes = true, closed = false; int kind = 0, look = 0; float eyeY = -0.6f;
   M chestM; V chestP; const uint32_t (*pal)[5] = RAMP; // a class can bring its own colours
+  struct Mark { V p, n; int w, h; uint32_t c, hi; }; vector<Mark> marks; // whole pixels stamped on the finished frame: eyes, mouths, nostrils
+  void mark(V p, V n, int w, int h, uint32_t c, uint32_t hi = 0) { marks.push_back({p, n, w, h, c, hi}); }
+  void tri(V a, V b, V c, float r, int mat, float bias = 0) { V o = (a + b + c) * (1 / 3.f); M e{a - o, b - o, c - o}; // a thin sheet: wings
+    p.push_back({TRIANGLE, o, {}, r, 0, mat, 0, 0, bias, e, {std::max(len(e.x), std::max(len(e.y), len(e.z))), 0, 0}, 0}); }
   void cone(V a, V b, float ra, float rb, int mat, int group = 0, float k = 0, float bias = 0, int paint = 0) {
     p.push_back({ROUNDCONE, a, b, ra, rb, mat, k, group, bias, {}, {}, paint}); }
   void ell(V c, M m, V r, int mat, int group = 0, float k = 0, float bias = 0, int paint = 0) {
@@ -108,6 +112,11 @@ static float sdPrim(const Prim& q, V p, float* tOut = nullptr) {
         V a = {fabsf(l.x) / (q.half.x + q.ra), fabsf(l.y) / (q.half.y + q.ra), fabsf(l.z) / (q.half.z + q.ra)}; float mn = std::min(q.half.x, std::min(q.half.y, q.half.z)) + q.ra, k = 0.10f * ((l.x > 0) - (l.y > 0) + (l.z > 0));
         bx = std::max(bx, std::max((a.x + a.y - 1.42f - k) * 0.7f, std::max((a.y + a.z - 1.46f + k) * 0.7f, (a.x + a.z - 1.40f + k * 0.6f) * 0.7f)) * mn); }
       return bx;
+    }
+    case TRIANGLE: {
+      V o = p - q.a, ba = q.m.y - q.m.x, cb = q.m.z - q.m.y, ac = q.m.x - q.m.z, pa = o - q.m.x, pb = o - q.m.y, pc = o - q.m.z, n = cross(ba, ac);
+      auto sg = [](float v) { return v < 0 ? -1.f : 1.f; }; auto e = [](V e, V p) { V d = e * clampf(dot(e, p) / dot(e, e), 0, 1) - p; return dot(d, d); };
+      return sqrtf(sg(dot(cross(ba, n), pa)) + sg(dot(cross(cb, n), pb)) + sg(dot(cross(ac, n), pc)) < 2 ? std::min(e(ba, pa), std::min(e(cb, pb), e(ac, pc))) : dot(n, pa) * dot(n, pa) / dot(n, n)) - q.ra;
     }
     default: {
       V l = q.m.inv(p - q.a); l.z /= q.half.z;
@@ -357,6 +366,7 @@ static int paintMat(const Model& m, const Prim& q, V p) {
   if (q.paint == 3) { if (p.y < 0.75f) return m.look ? DARK : PANTS; }
   if (q.paint == 4) { V l = q.m.inv(p - q.a); float seed = q.half.x * 3.1f + q.half.y * 1.7f, big = q.half.y > 9 ? 1.f : 0.62f; // glowing veins
     float u = fabsf(l.x) * q.half.z > fabsf(l.z) * q.half.x ? l.z : l.x, vein = fabsf(u * 0.8f + 2.4f * sinf(l.y * 0.42f + seed) + 1.2f * sinf(l.y * 1.1f + seed * 2)); if (vein < 0.66f * big && q.half.y > 3.4f && fabsf(l.y) < q.half.y * 0.9f) return BLADE; }
+  if (q.paint == 5) { float n = sinf(p.x * 1.1f + p.y * 0.7f) + sinf(p.y * 1.3f - p.z * 0.9f + 2) + sinf(p.z * 1.2f + p.x * 0.6f + 4); if (n > 0.75f) return LEAF; } // foliage: tufts in a second green
   return q.mat;
 }
 
@@ -455,6 +465,8 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
     stamp({ex, ey, ez}, 1); stamp({-ex, ey, ez}, -1);
     if (m.kind) { V mo = toView(m.headP + V{0, -1.6f, 8.6f}); if (toView({0, 0, 1}).z > 0.35f) { int mx = (int)floorf(mo.x + W / 2), my = (int)floorf(baseY - mo.y); put(mx, my, hex(0x0a2a26)); put(mx - 1, my, hex(0x0a2a26)); } }
   }
+  for (auto& d : m.marks) { V n = toView(d.n); if (n.z < 0.22f) continue; V v = toView(d.p); int w = n.z < 0.55f ? std::max(1, d.w - 1) : d.w, x0 = (int)floorf(v.x + W / 2 - (w - 1) * 0.5f), y0 = (int)floorf(baseY - v.y - (d.h - 1) * 0.5f);
+    for (int j = 0; j < d.h; j++) for (int i = 0; i < w; i++) { Cell* q = at(x0 + i, y0 + j); if (q && q->mat >= 0 && q->z < v.z + 3) put(x0 + i, y0 + j, hex(d.hi && !i && !j ? d.hi : d.c)); } }
 }
 
 // ------------------------------------------------------------------ animations

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { NX, NZ, X0, Z0, SX, SZ, world } from './map.js';
 import { noise } from './util.js';
+import { THEMES } from './themes.js';
 
 export const SUN = new THREE.Vector3(-0.60, 0.74, 0.34).normalize();
 export const U = {
@@ -13,9 +14,11 @@ export const U = {
   uNight: { value: 0 }, uGlowN: { value: 0 }, uGlowP: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uGlowC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
   tGrass: { value: null }, tGrassN: { value: null }, tDirt: { value: null }, tDirtN: { value: null }, tRock: { value: null }, tRockN: { value: null }, tWood: { value: null }, tWoodN: { value: null }, tLeaf: { value: null },
 };
+for (const [k, v] of Object.entries(THEMES.home)) if (k[0] === 'u') U[k] = { value: Array.isArray(v) ? (v.length > 3 ? new THREE.Vector4(...v) : new THREE.Vector3(...v)) : v };
 
 export const COMMON = /* glsl */`
 uniform float uTime, uShadowTexel, uCamDist, uAspect, uNight; uniform vec3 uSun, uSunCol, uSky, uBounce, uFog, uPlayer;
+uniform vec4 uCover; uniform vec3 uZenith, uCloudC, uDirtT, uRockT, uBlade0, uBlade1, uBlade2, uDeep, uShallow, uFoamC; uniform float uFogK, uCoverK, uIce, uVein, uRipple, uLiq;   // what the land looks like: themes.js
 uniform mat4 uShadowM, uShadowM2, uDynM; uniform sampler2D uNoise, uMap;
 #define MAPUV(p) (((p) - vec2(${X0.toFixed(1)}, ${Z0.toFixed(1)})) / vec2(${SX.toFixed(1)}, ${SZ.toFixed(1)}))
 float sat(float v) { return clamp(v, 0., 1.); }
@@ -49,7 +52,7 @@ vec3 glowAt(vec3 p, vec3 n) {
 }
 #define ambient(n) (mix(uBounce, uSky, (n).y * .5 + .5) + glowAt(vW, n))
 vec3 fogged(vec3 c, vec3 wp) {
-  float d = max(0., vDepth - uCamDist - 14.); float f = 1. - exp(-d * .0085 * mix(1.25, .7, sat(wp.y / 14.)));
+  float d = max(0., vDepth - uCamDist - 14.); float f = 1. - exp(-d * .0085 * uFogK * mix(1.25, .7, sat(wp.y / 14.)));
   return mix(c, uFog, f * .92);
 }
 // clamped, so that no material can hand a broken number to the blur and the bloom
@@ -58,9 +61,12 @@ vec4 finish(vec3 c, vec3 wp) { return vec4(clamp(fogged(c, wp), 0., 60.), vDepth
 
 /** light that adds up, and leaves the stored depth alone. Alpha says how much of the scene behind it is held back, which keeps the colour rich in full daylight */
 export const ADD_BLEND = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
-const DAY = { uSunCol: [3.55, 2.72, 1.72], uSky: [0.42, 0.56, 0.78], uBounce: [0.32, 0.30, 0.17], uFog: [0.52, 0.66, 0.74] }, NIGHT = { uSunCol: [0.36, 0.58, 1.18], uSky: [0.085, 0.14, 0.31], uBounce: [0.04, 0.06, 0.11], uFog: [0.035, 0.07, 0.15] };
+let DAY = THEMES.home.day, NIGHT = THEMES.home.night, dusk = 0, mood = 0;
 /** 0 = midday, 1 = moonlight */
-export function setMood(k) { U.uNight.value = k; for (const n in DAY) U[n].value.setRGB(...DAY[n].map((v, i) => v + (NIGHT[n][i] - v) * k)); }
+export function setMood(k) { mood = k; U.uNight.value = Math.max(k, dusk); for (const n in DAY) U[n].value.setRGB(...DAY[n].map((v, i) => v + (NIGHT[n][i] - v) * k)); }
+
+/** the light and the colours of another land */
+export function setTheme(T) { DAY = T.day; NIGHT = T.night; dusk = T.dusk; for (const k in T) if (k[0] === 'u') { if (Array.isArray(T[k])) U[k].value.set(...T[k]); else U[k].value = T[k]; } setMood(mood); }
 
 const loader = new THREE.TextureLoader();
 export async function loadTexture(url, { srgb = true, nearest = true, repeat = true, mips = true, flipY = false } = {}) {
@@ -70,11 +76,14 @@ export async function loadTexture(url, { srgb = true, nearest = true, repeat = t
 }
 const dataTex = (d, w, h, f, type, wrap) => { const t = new THREE.DataTexture(d, w, h, f, type); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = wrap || THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
 
+/** the land as pictures the shaders can read */
 export function buildDataTextures() {
   U.uMap.value = dataTex(world.mapTex, NX, NZ, THREE.RGBAFormat, THREE.UnsignedByteType); U.uFlow.value = dataTex(world.flowTex, NX, NZ, THREE.RGBAFormat, THREE.UnsignedByteType);
   const h = new Uint16Array(NX * NZ); for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(world.height[i]);
   U.uHeight.value = dataTex(h, NX, NZ, THREE.RedFormat, THREE.HalfFloatType);
-  // four independent tiling noises
+  if (!U.uNoise.value) buildNoise(); return [U.uMap.value, U.uFlow.value, U.uHeight.value];
+}
+function buildNoise() { // four independent tiling noises
   const S = 256, d = new Uint8Array(S * S * 4), per = (x, y, f, o) => { // blend four shifted copies so the edges meet
     const u = x / S, v = y / S, a = (i, j) => noise((u + i) * f + o, (v + j) * f + o * 1.7); return a(0, 0) * (1 - u) * (1 - v) + a(-1, 0) * u * (1 - v) + a(0, -1) * (1 - u) * v + a(-1, -1) * u * v; };
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = (y * S + x) * 4; for (let c = 0; c < 4; c++) { const o = c * 31.7 + 3, f = [5, 9, 14, 14][c]; d[k + c] = Math.max(0, Math.min(255, 128 + 118 * (per(x, y, f, o) + 0.5 * per(x, y, f * 2, o + 5) + 0.25 * per(x, y, f * 4, o + 9)))); } }

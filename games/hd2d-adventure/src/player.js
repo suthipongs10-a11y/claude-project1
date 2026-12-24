@@ -1,5 +1,5 @@
 // Hero controller: walk, run, jump, climb any cliff, ladders, mantle, fall, swim.
-import { heightAt, gradAt, waterAt, flowAt, sample, world, X0, X1, Z0, Z1 } from './map.js';
+import { heightAt, gradAt, waterAt, flowAt, sample, world, bounds, realm } from './map.js';
 import { colliders, features } from './props.js';
 import { clamp, lerp, damp, smooth, angDiff, TAU } from './util.js';
 
@@ -20,7 +20,7 @@ export function groundAt(x, z, y) {
 
 export class Player {
   constructor(spawn) { this.spawn = spawn; this.ev = []; this.reset(); this.hearts = 5; }
-  reset() { this.x = this.spawn[0]; this.z = this.spawn[1]; this.y = heightAt(this.x, this.z); this.vx = this.vy = this.vz = 0; this.heading = 0; this.state = 'ground'; this.t = 0; this.phase = 0; this.peak = this.y; this.coyote = 0; this.buffer = 0; this.regrab = 0; this.push = 0; this.landT = 0; this.stun = 0; this.idleT = 0; this.surface = 'land'; this.groundY = this.y; this.regen = 0; this.hold = 0; this.lunge = { x: 0, z: 0, t: 0, dash: false }; this.safe = 0; this.slamFrom = 0; }
+  reset() { this.x = this.spawn[0]; this.z = this.spawn[1]; this.y = heightAt(this.x, this.z); this.vx = this.vy = this.vz = 0; this.heading = 0; this.state = 'ground'; this.t = 0; this.phase = 0; this.peak = this.y; this.coyote = 0; this.buffer = 0; this.regrab = 0; this.push = 0; this.landT = 0; this.stun = 0; this.idleT = 0; this.surface = 'land'; this.groundY = this.y; this.regen = 0; this.hold = 0; this.lunge = { x: 0, z: 0, t: 0, dash: false }; this.safe = 0; this.mire = 0; this.slamFrom = 0; this.firm = [this.x, this.y, this.z]; this.firmT = 0; }
   emit(k, d) { this.ev.push([k, d]); }
   setState(s) { if (this.state !== s) { this.state = s; this.t = 0; } }
 
@@ -31,9 +31,9 @@ export class Player {
     if (this.hearts < 5) { this.regen += dt; if (this.regen > 14) { this.regen = 0; this.hearts++; this.emit('heal'); } }
   }
   tick(dt, mx, mz, mag, inp) {
-    this.t += dt; this.buffer -= dt; this.regrab -= dt; this.landT -= dt; this.stun -= dt; this.safe -= dt; const L0 = this.lunge; if (L0.t > 0 && (L0.t -= dt) <= 0) { const v = Math.hypot(this.vx, this.vz), k = L0.dash ? RUN : 0.8; if (v > k) { this.vx *= k / v; this.vz *= k / v; } } if (this.hold > 0) { this.hold -= dt; mx = mz = mag = 0; if (this.buffer > 0) this.buffer += dt * 0.6; } if (this.stun > 0) { mx = mz = mag = 0; this.buffer = 0; }
+    this.t += dt; this.buffer -= dt; this.regrab -= dt; this.landT -= dt; this.stun -= dt; this.safe -= dt; this.mire -= dt; const L0 = this.lunge; if (L0.t > 0 && (L0.t -= dt) <= 0) { const v = Math.hypot(this.vx, this.vz), k = L0.dash ? RUN : 0.8; if (v > k) { this.vx *= k / v; this.vz *= k / v; } } if (this.hold > 0) { this.hold -= dt; mx = mz = mag = 0; if (this.buffer > 0) this.buffer += dt * 0.6; } if (this.stun > 0) { mx = mz = mag = 0; this.buffer = 0; }
     this.wall = null; this[this.state](dt, mx, mz, mag, inp);
-    const ex = clamp(this.x, X0 + 6, X1 - 6), ez = clamp(this.z, Z0 + 6, Z1 - 6); if (ex !== this.x) this.x = damp(this.x, ex, 3, dt); if (ez !== this.z) this.z = damp(this.z, ez, 3, dt);
+    const ex = clamp(this.x, bounds.x0 + 6, bounds.x1 - 6), ez = clamp(this.z, bounds.z0 + 6, bounds.z1 - 6); if (ex !== this.x) this.x = damp(this.x, ex, 3, dt); if (ez !== this.z) this.z = damp(this.z, ez, 3, dt);
   }
   steer(dt, mx, mz, speed, acc) { if (this.lunge.t > 0) { this.vx = this.lunge.x; this.vz = this.lunge.z; return; } const tx = mx * speed, tz = mz * speed, dx = tx - this.vx, dz = tz - this.vz, d = Math.hypot(dx, dz), m = acc * dt; if (d <= m) { this.vx = tx; this.vz = tz; } else { this.vx += dx / d * m; this.vz += dz / d * m; } }
   /** short burst of speed: the step inside a strike, or a dash */
@@ -68,10 +68,10 @@ export class Player {
   topOver(nx, nz, x = this.x, z = this.z) { let t = -1e9; for (let d = 0.2; d < 2.3; d += 0.3) t = Math.max(t, heightAt(x - nx * d, z - nz * d)); return t; }
 
   ground(dt, mx, mz, mag, inp) {
-    const run = inp.run && mag > 0.5, slow = this.landT > 0 && !run ? 0.35 : 1, sp = (run ? RUN : WALK * smooth(0.05, 0.55, mag) ) * slow; const len = mag > 0.01 ? 1 / mag : 0; this.steer(dt, mx * len * (mag > 0.08), mz * len * (mag > 0.08), sp, run ? 30 : 26); this.turn(dt, mx, mz, 15);
+    const run = inp.run && mag > 0.5, slow = (this.landT > 0 && !run ? 0.35 : 1) * (this.mire > 0 ? 0.5 : 1), sp = (run ? RUN : WALK * smooth(0.05, 0.55, mag) ) * slow; const len = mag > 0.01 ? 1 / mag : 0; this.steer(dt, mx * len * (mag > 0.08), mz * len * (mag > 0.08), sp, run ? 30 : 26); this.turn(dt, mx, mz, 15);
     const ox = this.x, oz = this.z; this.move(this.vx * dt, this.vz * dt); const g = groundAt(this.x, this.z, this.y); this.surface = g.kind;
     this.speed = Math.hypot(this.x - ox, this.z - oz) / dt;
-    const w = waterAt(this.x, this.z); if (w > -99 && w - g.h > 1.0 && this.y < w - 0.3) { this.enterWater(w, 0); return; } this.wade = w > -99 && w > g.h + 0.04 ? w - g.h : 0; if (this.wade > 0.25) { const k = 1 - 0.45 * clamp(this.wade); this.vx *= 1 - (1 - k) * dt * 8; this.vz *= 1 - (1 - k) * dt * 8; }
+    const w = waterAt(this.x, this.z); if (w > -99 && w - g.h > 1.0 && this.y < w - 0.3) { this.enterWater(w, 0); return; } this.wade = w > -99 && w > g.h + 0.04 ? w - g.h : 0; if (realm()?.lava) { if (this.wade > 0.12) return this.scald(); if ((this.firmT -= dt) < 0) { this.firmT = 0.25; if (!this.wade && [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([a, b]) => heightAt(this.x + a, this.z + b) > 0.25)) this.firm = [this.x, this.y, this.z]; } } if (this.wade > 0.25) { const k = 1 - 0.45 * clamp(this.wade); this.vx *= 1 - (1 - k) * dt * 8; this.vz *= 1 - (1 - k) * dt * 8; }
     if (this.y - g.h > STEP) { // walked over an edge
       const l = !run && this.ladder(0.85); if (l && this.vx * l.nx + this.vz * l.nz > 0.2 && l.top - l.bot > 1.2) { this.lad = l; this.climbN = { nx: l.nx, nz: l.nz }; this.y = l.top - 1.0; this.vx = this.vz = this.vy = 0; this.hop = 0; this.setState('climb'); this.emit('grab'); return; }
       this.peak = this.y; this.coyote = 0.11; this.vy = 0; this.setState('air'); this.jumped = false; return; }
@@ -113,7 +113,9 @@ export class Player {
   release(out, vy) { const c = this.climbN; this.vx = c.nx * out; this.vz = c.nz * out; this.vy = vy; this.regrab = 0.38; this.peak = this.y; this.jumped = true; this.setState('air'); }
   mantle(dt) { const m = this.m, D = 0.50, t = clamp(this.t / D), a = smooth(0, 0.68, t), b = smooth(0.38, 1, t); this.y = lerp(m.y0, m.y1, a); this.x = lerp(m.x0, m.x1, b); this.z = lerp(m.z0, m.z1, b); this.speed = 0; if (t >= 1) { this.y = m.y1; this.groundY = m.y1; this.vx = (m.x1 - m.x0) * 1.2; this.vz = (m.z1 - m.z0) * 1.2; this.peak = this.y; this.regrab = 0.2; this.setState('ground'); } }
 
-  enterWater(level, v) { this.level = level; this.setState('swim'); this.emit('splash', { v }); this.sink = clamp(-v * 0.05, 0, 0.75); this.vy = 0; this.regrab = 0.15; }
+  /** lava: it hurts, and you are back on the last firm ground */
+  scald() { this.emit('scald', { x: this.x, z: this.z }); [this.x, this.y, this.z] = this.firm; this.vx = this.vy = this.vz = 0; this.peak = this.groundY = this.y; this.wade = 0; this.lunge.t = 0; this.regrab = 0.3; this.setState('ground'); this.stun = 0.35; if (this.safe < 0.3) this.hurt(1); this.safe = Math.max(this.safe, 1.8); }
+  enterWater(level, v) { if (realm()?.lava) return this.scald(); this.level = level; this.setState('swim'); this.emit('splash', { v }); this.sink = clamp(-v * 0.05, 0, 0.75); this.vy = 0; this.regrab = 0.15; }
   swim(dt, mx, mz, mag, inp) {
     const f = flowAt(this.x, this.z), sp = inp.run ? 3.7 : 2.5; this.steer(dt, mx * sp + f[0] * 1.7, mz * sp + f[1] * 1.7, 1, 9); this.turn(dt, mx, mz, 7); this.move(this.vx * dt, this.vz * dt); const w = waterAt(this.x, this.z), gh = heightAt(this.x, this.z);
     if (w < this.level - 1) { this.y = this.level - 0.5; this.vy = 0.5; this.peak = this.y; this.vx = f[0] * 3 || this.vx; this.vz = f[1] * 3 || this.vz; this.jumped = true; this.regrab = 0.5; this.setState('air'); this.emit('over'); return; }

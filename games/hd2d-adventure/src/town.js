@@ -6,9 +6,9 @@ import { rng, lerp, clamp, TAU } from './util.js';
 
 const STONE = '#d9d4ca', DARKW = '#6f5a48', WOOD = '#a08a74', PLASTER = ['#ecdfc4', '#e6d3b2', '#e9dcd0', '#dfe0d2'], ROOF = ['#4a6284', '#a5502f', '#4a6284', '#37706e', '#a5502f'], CORE = '#4e483f', GOLD = '#e0b04a', RED = '#93302f';
 
-/** T = tools of props.js: { mat, boxCol, circle, pot, barrel, crate, rock, fence, features } */
-export function buildTown(b, T) {
-  const R = rng(5150), { mat, boxCol, circle, features } = T, G = TOWN, y0 = G.h, gx = G.x, plan = features.plan, C = new THREE.Color();
+/** cut stone, courses, battlements, lamps and crystals, for anyone who builds. R = the builder's dice */
+export function mason(b, T, R) {
+  const { mat, circle, features } = T, C = new THREE.Color();
   const tint = (hex, lo = 0.86, hi = 1.12) => { C.set(hex).multiplyScalar(R.range(lo, hi)); return [C.r, C.g, C.b]; };
   const quad = (p, n, c, kind, moss) => { for (const i of [0, 1, 2, 0, 2, 3]) { b.p.push(...p[i]); b.n.push(...n); b.c.push(...c); b.m.push(kind, moss); b.u.push(0, 0); } };
   const tri = (p, n, c, kind) => { for (const q of p) { b.p.push(...q); b.n.push(...n); b.c.push(...c); b.m.push(kind, 0); b.u.push(0, 0); } };
@@ -22,6 +22,16 @@ export function buildTown(b, T) {
         brick(lerp(x0, x1, t) + nx * (out - 0.14), yc, lerp(z0, z1, t) + nz * (out - 0.14), a, e - m - 0.04, bh - 0.035, 0.34, tint(o.c || STONE, 0.80, 1.10), 1, r < 1 ? 0.5 : r === n - 1 ? 0.34 : R() < 0.12 ? 0.42 : 0.06, [2, -1]); } } };
   /** teeth along the outer edge */
   const teeth = (x0, z0, x1, z1, y, inset = 0.28) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), nx = Math.sin(a), nz = Math.cos(a), n = Math.max(2, Math.round(L / 1.7)); brick((x0 + x1) / 2 - nx * inset, y + 0.16, (z0 + z1) / 2 - nz * inset, a, L, 0.34, 0.5, tint(STONE, 0.9, 1), 1, 0.2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = lerp(x0, x1, t) - nx * inset, z = lerp(z0, z1, t) - nz * inset; brick(x, y + 0.70, z, a, L / n * 0.60, 0.80, 0.5, tint(STONE), 1, 0.1); brick(x, y + 1.14, z, a, L / n * 0.66, 0.11, 0.58, tint(STONE, 1.0, 1.15), 1, 0.45); } };
+  const lantern = (x, y, z) => { b.box(mat(x, y, z), 0.26, 0.34, 0.26, '#ffcf7a', 4); for (const s of [-0.2, 0.2]) b.box(mat(x, y + s, z), 0.34, 0.06, 0.34, '#33302e', 2); b.box(mat(x, y + 0.29, z), 0.16, 0.14, 0.16, '#33302e', 2); };
+  const lamp = (x, z) => { const y = H(x, z); brick(x, y + 0.16, z, 0.3, 0.42, 0.34, 0.42, tint(STONE), 1, 0.2); b.box(mat(x, y + 1.5, z), 0.11, 2.6, 0.11, '#3a3735', 2); b.box(mat(x, y + 2.72, z), 0.62, 0.07, 0.07, '#3a3735', 2); lantern(x, y + 3.02, z); circle(x, z, 0.24, y - 1, y + 2.9); };
+  /** a crystal that carries you to the others */
+  const crystal = (w, hex = '#5fcbff', stone = STONE) => { const { x, z } = w, y = H(x, z); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; brick(x + Math.sin(a) * 0.8, y + 0.12, z + Math.cos(a) * 0.8, a, 0.8, 0.34, 0.5, tint(stone), 1, 0.2); } brick(x, y + 0.2, z, 0.5, 1.2, 0.5, 1.2, tint(stone), 1, 0.1); b.add(new THREE.OctahedronGeometry(0.42, 0), mat(x, y + 1.55, z, 0, 0.3, 0, [1, 2.1, 1]), hex, 3); circle(x, z, 0.95, y - 1, y + 2.3); features.clear.push([x, z, 1.5]); features.warps.push(w); };
+  return { C, tint, quad, tri, brick, face, teeth, lantern, lamp, crystal };
+}
+
+/** T = tools of props.js: { mat, boxCol, circle, pot, barrel, crate, rock, fence, features } */
+export function buildTown(b, T) {
+  const R = rng(5150), { mat, boxCol, circle, features } = T, G = TOWN, y0 = G.h, gx = G.x, plan = features.plan, M = mason(b, T, R), { C, tint, quad, tri, brick, face, teeth, lantern, lamp } = M;
   /** a wall you can walk on. Outside is local +z, that is to the right of x0 -> x1 turned towards you */
   const wall = (x0, z0, x1, z1, h = 6, th = 2) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), nx = Math.sin(a) * th / 2, nz = Math.cos(a) * th / 2, y = y0 - 0.25, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
     face(x0 + nx, z0 + nz, x1 + nx, z1 + nz, y, h); face(x1 - nx, z1 - nz, x0 - nx, z0 - nz, y, h); brick(mx, y + h / 2 - 0.05, mz, a, L, h + 0.1, th - 0.34, tint(CORE, 0.95, 1), 1, 0.05); for (const s of [1, -1]) brick(mx + nx * s * 1.06, y + h - 0.02, mz + nz * s * 1.06, a, L, 0.22, 0.34, tint(STONE, 1.02, 1.1), 1, 0.25); teeth(x0 + nx * 1.1, z0 + nz * 1.1, x1 + nx * 1.1, z1 + nz * 1.1, y + h + 0.06);
@@ -35,8 +45,6 @@ export function buildTown(b, T) {
     tall(x, z, a, q + 0.2, q + 0.2, 0, y + h + (roof ? 1.9 + s * 0.55 : 1.4)); boxCol(x, z, a, q + 0.05, q + 0.05, y - 2, y + h + 0.25); if (map) plan.push([x, z, a, q + 0.4, q + 0.4, roof || '#ebe4d4']); };
   const tall = (x, z, a, hx, hz, base, top) => features.tall.push({ x, z, ux: Math.cos(a), uz: -Math.sin(a), hx, hz, base, top });
   const cloth = (x, y, z, a, w, h, hex) => { const m = mat(x, y, z, 0, a, 0); b.box(m.clone().multiply(mat(0, 0.06, 0.05)), w + 0.3, 0.09, 0.09, GOLD, 2); b.box(m.clone().multiply(mat(0, -h / 2, 0.05)), w, h, 0.05, hex, 2); for (const s of [-1, 1]) { b.box(m.clone().multiply(mat(s * (w / 2 - 0.09), -h / 2, 0.06)), 0.08, h, 0.05, GOLD, 2); b.box(m.clone().multiply(mat(s * w * 0.25, -h - 0.02, 0.05, 0, 0, 0.785 * s)), w * 0.36, w * 0.36, 0.045, hex, 2); } b.box(m.clone().multiply(mat(0, -h * 0.42, 0.07, 0, 0, 0.785)), w * 0.40, w * 0.40, 0.05, GOLD, 2); b.box(m.clone().multiply(mat(0, -h * 0.42, 0.09, 0, 0, 0.785)), w * 0.22, w * 0.22, 0.05, '#4a6284', 2); };
-  const lantern = (x, y, z) => { b.box(mat(x, y, z), 0.26, 0.34, 0.26, '#ffcf7a', 4); for (const s of [-0.2, 0.2]) b.box(mat(x, y + s, z), 0.34, 0.06, 0.34, '#33302e', 2); b.box(mat(x, y + 0.29, z), 0.16, 0.14, 0.16, '#33302e', 2); };
-  const lamp = (x, z) => { const y = H(x, z); brick(x, y + 0.16, z, 0.3, 0.42, 0.34, 0.42, tint(STONE), 1, 0.2); b.box(mat(x, y + 1.5, z), 0.11, 2.6, 0.11, '#3a3735', 2); b.box(mat(x, y + 2.72, z), 0.62, 0.07, 0.07, '#3a3735', 2); lantern(x, y + 3.02, z); circle(x, z, 0.24, y - 1, y + 2.9); };
 
   // ---- the wall, its towers and the gate
   const W = G.w, z = G.z, half = 2.6, ts = 5.2, tx = half + ts / 2; wall(gx - W, z, gx - half - ts, z); wall(gx + half + ts, z, gx + W, z); wall(gx - W, G.n, gx - W, z); wall(gx + W, z, gx + W, G.n);
@@ -99,8 +107,7 @@ export function buildTown(b, T) {
   { const x = -106.4, z = 3.6, y = H(x, z); b.box(mat(x, y + 0.8, z, 0, 0.2, 0.02), 0.14, 1.8, 0.14, DARKW); b.box(mat(x - 0.2, y + 1.52, z + 0.08, 0, 0.1, -0.03), 1.15, 0.30, 0.08, '#d6cfc3'); b.box(mat(x + 0.25, y + 1.14, z + 0.08, 0, -0.5, 0.05), 1.0, 0.26, 0.08, '#d6cfc3'); circle(x, z, 0.16, y - 1, y + 1.7); }
   { const x = -101.6, z = -6.4, y = H(x, z), M = mat(x, y, z, 0, 0.7, 0), box = (u, v, w, sx, sy, sz, c, k = 0, rz = 0) => b.box(M.clone().multiply(mat(u, v, w, 0, 0, rz)), sx, sy, sz, c, k); box(0, 0.78, 0, 2.3, 0.12, 1.2, WOOD); for (const s of [-1, 1]) { box(0, 1.05, s * 0.6, 2.3, 0.42, 0.08, WOOD); b.add(new THREE.TorusGeometry(0.52, 0.07, 6, 14), M.clone().multiply(mat(-0.2, 0.55, s * 0.76)), DARKW, 0); for (let i = 0; i < 4; i++) box(-0.2, 0.55, s * 0.76, 0.06, 1.0, 0.06, DARKW, 0, i * 0.785); } box(1.7, 0.6, 0.4, 1.5, 0.08, 0.08, DARKW, 0, 0.12); box(1.7, 0.6, -0.4, 1.5, 0.08, 0.08, DARKW, 0, 0.12); for (const [u, w, c] of [[-0.6, 0, '#c98a4a'], [0.2, 0.2, '#d8b16a'], [0.6, -0.25, '#b98a5a']]) b.add(new THREE.IcosahedronGeometry(0.36, 1), M.clone().multiply(mat(u, 1.05, w)), c, 2); boxCol(x, z, 0.7, 1.2, 0.75, y - 1, y + 1.2); }
 
-  // ---- crystals that carry you between places
-  for (const w of WARPS) { const { x, z } = w, y = H(x, z); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; brick(x + Math.sin(a) * 0.8, y + 0.12, z + Math.cos(a) * 0.8, a, 0.8, 0.34, 0.5, tint(STONE), 1, 0.2); } brick(x, y + 0.2, z, 0.5, 1.2, 0.5, 1.2, tint(STONE), 1, 0.1); b.add(new THREE.OctahedronGeometry(0.42, 0), mat(x, y + 1.55, z, 0, 0.3, 0, [1, 2.1, 1]), '#5fcbff', 3); circle(x, z, 0.95, y - 1, y + 2.3); features.clear.push([x, z, 1.5]); features.warps.push(w); }
+  for (const w of WARPS) M.crystal(w);   // they carry you between places
 
   // ---- who stands around
   features.folk.push(...FOLK); features.gems.push([-141, 19, 0], [-133, 14, 0], [-86.5, -8.4, 0], [-91, 28, 0], [gx + 14, z + 6.4, 0.2], [gx - 24, z, 7.2], [gx, -58.8 + 0.2, 0], [-122, -61.5, 0], [-72, 36, 0], [-146, 40, 0], [-138, zz + 0.4, 0]);

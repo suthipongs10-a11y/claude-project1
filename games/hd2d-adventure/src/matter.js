@@ -12,7 +12,8 @@ const R = Math.random, rr = (a, b) => a + R() * (b - a), int = n => Math.floor(R
 const E = [1, 1.1, 1.3, 1.45, 1.55, 1.9], D = [1, 1, 1, 1, 1, 1];
 const RAMPS = [['4a0d05 b32608 f0570f ff9a26 ffd75e fff6cf', E], ['123a68 2a6fb0 58b4e6 9fe2fa d8f7ff ffffff', [1, 1, 1, 1.05, 1.25, 1.9]], ['2a1260 5426c4 7f48ff a884ff cdb6ff ffffff', E], ['2b0413 7d0d2b cf1c3f ff5a5a ffab8a fff0d8', E], ['5a3106 a8640c e8a21d ffcf4a ffeb9a fffbe6', E], ['0d3a1e 1f7a3a 3ec45c 8df07f d2ffb8 ffffff', E],
   ['4d3c28 6b5638 8f7650 b39a70 cbb48c e0cfae', D], ['5b86a8 86b0cc aed2e6 cfe8f4 e8f6fc ffffff', D],
-  /* wind, holy, shadow, dark smoke */ ['0f3b2a 1f7f55 3fc288 8ff3b4 d2ffd9 ffffff', E], ['6b3c0c b8721a eda52c ffcc5a ffe9a0 fffbe0', [1, 1, 1.1, 1.15, 1.2, 1.6]], ['0c0714 2a1040 5a1f78 a83aa6 ff92dc fff2fb', E], ['0a0612 170a24 26123a 3a1c54 562c78 7c479e', D]];
+  /* wind, holy, shadow, dark smoke */ ['0f3b2a 1f7f55 3fc288 8ff3b4 d2ffd9 ffffff', E], ['6b3c0c b8721a eda52c ffcc5a ffe9a0 fffbe0', [1, 1, 1.1, 1.15, 1.2, 1.6]], ['0c0714 2a1040 5a1f78 a83aa6 ff92dc fff2fb', E], ['0a0612 170a24 26123a 3a1c54 562c78 7c479e', D],
+  /* poison */ ['1a2408 3f5a10 7d9c1c b9d334 e4f57a fbffd6', E]];
 export const ROWS = RAMPS.length;
 const lin = v => (v /= 255) < 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 export const rampTexture = () => { const d = new Float32Array(ROWS * 6 * 4); RAMPS.forEach(([s, k], y) => s.split(' ').forEach((h, x) => { for (let c = 0; c < 3; c++) d[(y * 6 + x) * 4 + c] = lin(parseInt(h.slice(c * 2, c * 2 + 2), 16)) * k[x]; d[(y * 6 + x) * 4 + 3] = 1; })); const t = new THREE.DataTexture(d, 6, ROWS, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
@@ -49,7 +50,7 @@ export class Matter {
 }
 
 // ---- building blocks. V = the Vfx, au = aura
-const KIND = { fire: 0, frost: 1, storm: 2, foe: 0, gold: 0, heal: 0, wind: 3, holy: 4, shadow: 5 };
+const KIND = { fire: 0, frost: 1, storm: 2, foe: 0, gold: 0, heal: 0, wind: 3, holy: 4, shadow: 5, venom: 5, earth: 1, silk: 6 };
 const some = (V, n) => { const k = n * V.gain * (V.gain < 1 ? 0.75 : 1); return Math.floor(k) + (R() < k % 1 ? 1 : 0); }, flip = () => R() < 0.5 ? 1 : -1;
 const floor = (x, z, y) => { const g = groundAt(x, z, y + 0.7).h; return Math.abs(g - y) < 1.5 ? g : null; };
 /** the angle on screen of a direction in the world, 0 = up */
@@ -75,9 +76,9 @@ export const stuck = (V, x, y, z, au, o) => V.matter.add({ x, y: y - 0.12, z, ce
 export const bird = (V, x, y, z, au, o) => V.matter.add({ x, y, z, cell: [512, 0, 128, 128], frames: 4, fps: 11, loop: true, base: 64, row: au.i, em: 0.62, ...o });
 export const wings = (V, au, o) => V.matter.add({ x: 0, y: 0, z: 0, cell: [512, 128, 96, 80], frames: 5, fps: 13, base: 26, dy: 0.62, row: au.i, ...o });
 /** a crumb of the element in the air, streaming away from (dx, dy, dz) */
-export const crumb = (V, x, y, z, au, d = [0, 1, 0], o = {}) => { const k = KIND[au.id]; if (k === 1) ice(V, x, y, z, au, { rot: lean(V, -d[0], -d[1], -d[2]), base: 12, life: rr(0.16, 0.26), grow: false, ...o }); else if (k === 2) zap(V, x, y, z, au, { rot: R() * TAU, ...o }); else if (k === 3) leaf(V, x, y, z, au, { vy: rr(-0.4, 0.8), ...o }); else if (k === 4) (R() < 0.3 ? plume : glint)(V, x, y, z, au, o); else if (k === 5) puff(V, x, y, z, 11, { a: 0.72, em: 0.4, life: rr(0.25, 0.4), ...o }); else flame(V, x, y, z, au, 0, { rot: lean(V, -d[0], -d[1], -d[2]), base: 7, vy: 0, life: rr(0.18, 0.28), ...o }); };
+export const crumb = (V, x, y, z, au, d = [0, 1, 0], o = {}) => { const k = KIND[au.id]; if (k === 1) ice(V, x, y, z, au, { rot: lean(V, -d[0], -d[1], -d[2]), base: 12, life: rr(0.16, 0.26), grow: false, ...o }); else if (k === 2) zap(V, x, y, z, au, { rot: R() * TAU, ...o }); else if (k === 3) leaf(V, x, y, z, au, { vy: rr(-0.4, 0.8), ...o }); else if (k === 4) (R() < 0.3 ? plume : glint)(V, x, y, z, au, o); else if (k > 4) puff(V, x, y, z, au.i === 10 ? 11 : au.i, { a: 0.72, em: 0.4, life: rr(0.25, 0.4), ...o }); else flame(V, x, y, z, au, 0, { rot: lean(V, -d[0], -d[1], -d[2]), base: 7, vy: 0, life: rr(0.18, 0.28), ...o }); };
 /** one piece of whatever this aura is made of, standing on the ground */
-export const sprout = (V, x, z, y, au, o = {}, size = 0) => { const g = floor(x, z, y), k = KIND[au.id]; if (g === null) return; if (k === 1) ice(V, x, g - 0.06, z, au, o); else if (k === 2) zap(V, x, g + 0.32, z, au, { ...o, rot: 0 }); else if (k === 3) { if (R() < 0.3) whirl(V, x, g - 0.02, z, au, { ...o, rot: 0 }); else leaf(V, x, g + 0.15, z, au, { delay: o.delay }); } else if (k === 4) { if (R() < 0.4) shaft(V, x, g, z, au, { delay: o.delay }, true); else glint(V, x, g + 0.2, z, au, { delay: o.delay }); } else if (k === 5) tendril(V, x, g - 0.05, z, au, { ...o, rot: 0 }); else flame(V, x, g - 0.05, z, au, size, { ...o, rot: 0 }); };
+export const sprout = (V, x, z, y, au, o = {}, size = 0) => { const g = floor(x, z, y), k = KIND[au.id]; if (g === null) return; if (k === 1) ice(V, x, g - 0.06, z, au, o); else if (k === 2) zap(V, x, g + 0.32, z, au, { ...o, rot: 0 }); else if (k === 3) { if (R() < 0.3) whirl(V, x, g - 0.02, z, au, { ...o, rot: 0 }); else leaf(V, x, g + 0.15, z, au, { delay: o.delay }); } else if (k === 4) { if (R() < 0.4) shaft(V, x, g, z, au, { delay: o.delay }, true); else glint(V, x, g + 0.2, z, au, { delay: o.delay }); } else if (k === 5) tendril(V, x, g - 0.05, z, au, { ...o, rot: 0 }); else if (k === 6) puff(V, x, g, z, au.i, { delay: o.delay, a: 0.7 }); else flame(V, x, g - 0.05, z, au, size, { ...o, rot: 0 }); };
 
 /** a ring of the element runs outwards along the ground */
 export function shock(V, s) {

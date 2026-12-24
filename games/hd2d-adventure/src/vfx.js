@@ -17,6 +17,10 @@ export const AURA = {
   wind: { id: 'wind', i: 8, name: 'วายุ', c: [0.16, 2.0, 0.95], hot: [1.3, 2.7, 1.7], css: '#7df0b0' },
   holy: { id: 'holy', i: 9, name: 'แสงเทพ', c: [2.5, 1.18, 0.14], hot: [2.7, 1.95, 0.80], css: '#ffd76a' },
   shadow: { id: 'shadow', i: 10, name: 'เงา', c: [1.5, 0.08, 1.42], hot: [2.5, 0.75, 2.2], css: '#ee84e4' },
+  // what only monsters use: poison, stones and roots, threads and bandages
+  venom: { id: 'venom', i: 12, c: [1.05, 1.75, 0.08], hot: [2.0, 2.5, 0.7], css: '#cde84a' },
+  earth: { id: 'earth', i: 6, c: [1.45, 0.86, 0.34], hot: [2.0, 1.55, 0.85], css: '#f0c078' },
+  silk: { id: 'silk', i: 7, c: [0.95, 1.05, 1.15], hot: [1.5, 1.6, 1.7], css: '#e6f0ff' },
 };
 const quiet = new Map(), STEEL = [0.62, 0.70, 0.80];
 /** the same aura with most of its colour taken out: a normal attack, where the steel shows more than the element */
@@ -73,7 +77,8 @@ void main() {
     float th = ${(0.26 * 0.60).toFixed(3)} * smoothstep(0., .30, u) * pow(1. - u, .75) + .025, band = smoothstep(1. - th, 1. - th * .35, r) * smoothstep(1., .975, r); float n = texture2D(uNoise, vec2(a * .16 + sd, r * .85)).g * .6 + texture2D(uNoise, vec2(a * .05 + sd, r * 2.2)).b * .4;
     float burn = smoothstep(.0, .25, n + .55 - u * .5 - t * .95); k = band * burn * (1. - u * .55) * (1. - t * t); hot = step(r, 1.) * smoothstep(.84, .97, r) * (1. - u) * (1. - u) * burn * (1. - t) * .8 + smoothstep(.16, 0., u) * band * (1. - t) * .6;
   } else if (ty < 4.5) { // danger zone that fills up
-    k = line(r - .97, .03) * 1.4 + step(r, .97) * (.05 + .17 * step(r, t)) + line(r - t * .97, .035) * 1.1; k *= .75 + .25 * sin(uTime * 22.); hot = line(r - .97, .015) * .5;
+    // laid over the ground instead of added to it, so it reads on sand and snow as well as on grass
+    float rim = line(r - .97, .03), al = max(rim * .9, step(r, .97) * (.14 + .22 * step(r, t)) + line(r - t * .97, .03) * .6) * min(1., vC.a * 1.3) * smoothstep(0., .06, t); if (al < .02) discard; gl_FragColor = vec4(mix(vec3(.95, .035, .06), vec3(1.75, .17, .17), rim) * al * mix(1., .55, uNight), al * .85); return;
   } else if (ty < 5.5) { // flying crescent, p.y points forward
     float o = length(p) - .96, i = length(p + vec2(0., .46)) - 1.02, m = smoothstep(0., -.05, o) * smoothstep(-.02, .10, i); float n = texture2D(uNoise, vec2(p.x * .5 + sd, p.y * .25 + uTime * 1.6)).g; k = m * (.55 + .8 * n); hot = m * smoothstep(-.17, -.02, o) * 1.1; float w = smoothstep(.95, .2, abs(p.x)) * smoothstep(-1., .4, p.y) * step(i, .02); k += w * smoothstep(.52, .75, n) * .55; k *= smoothstep(0., .08, t) * smoothstep(1., .75, t); hot *= smoothstep(1., .75, t);
   } else if (ty < 6.5) { // shield: a thin skin with a honeycomb in it

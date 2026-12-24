@@ -42,10 +42,10 @@ export class Pipeline {
     this.w = w; this.h = h; for (const t of this.rts || []) t.dispose(); const mk = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, ...o });
     this.main = mk(w, h, { depthBuffer: true, samples: this.q.msaa }); this.half = mk(w / 2, h / 2); this.blur = mk(w / 2, h / 2); this.dn = []; this.up = []; let a = w / 2, b = h / 2; for (let i = 0; i < 5; i++) { this.dn.push(mk(a, b)); if (i < 4) this.up.push(mk(a, b)); a /= 2; b /= 2; }
     this.rts = [this.main, this.half, this.blur, ...this.dn, ...this.up]; }
-  /** the world never moves, so its shadows are drawn once: one map for the island, one for the west */
-  bakeShadows(scene) {
+  /** a land never moves, so its shadows are drawn once, in two maps. at = where they look */
+  bakeShadows(scene, at) {
     const back = [], vis = []; scene.traverse(o => { if (!o.isMesh) return; if (o.userData.depthMat) { back.push([o, o.material]); o.material = o.userData.depthMat; } else { vis.push([o, o.visible]); o.visible = false; } });
-    const T = ['uShadow', 'uShadow2', 'uDyn'], keep = T.map(k => U[k].value); for (const k of T) U[k].value = null; [[0, U.uShadowM], [-116, U.uShadowM2]].forEach(([x, m], i) => { aim(this.sunCam, new THREE.Vector3(x, 2, i ? -6 : -2), m.value); this.r.setRenderTarget(this.sunRT[i]); this.r.clear(); this.r.render(scene, this.sunCam); }); this.r.setRenderTarget(null); T.forEach((k, i) => U[k].value = keep[i]);
+    const T = ['uShadow', 'uShadow2', 'uDyn'], keep = T.map(k => U[k].value); for (const k of T) U[k].value = null; [U.uShadowM, U.uShadowM2].forEach((m, i) => { aim(this.sunCam, new THREE.Vector3(at[i][0], 2, at[i][1]), m.value); this.r.setRenderTarget(this.sunRT[i]); this.r.clear(); this.r.render(scene, this.sunCam); }); this.r.setRenderTarget(null); T.forEach((k, i) => U[k].value = keep[i]);
     for (const [o, m] of back) o.material = m; for (const [o, v] of vis) o.visible = v; }
   draw(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.r.render(this.qs, this.qc); }
   render(scene, camera, focus, dist) {
