@@ -42,20 +42,20 @@ node tests/play.js
 node tests/touch.js /tmp
 ```
 
-กติกาครัว งานของคู่หู ด่านเข้ม และความคุ้มของอาหารแต่ละจาน
+กติกาครัว งานของคู่หู ด่านเข้ม สวน โจร ความคุ้มของอาหารแต่ละจาน และโอกาสชิงผักคืนของแต่ละทีม
 
 ```bash
-node tests/rules.js && node tests/dishes.js
+node tests/rules.js && node tests/dishes.js && node tests/thief.js
 ```
 
-สองตัวนี้ใช้ Playwright: ตัวแรกไล่หน้าจอ 4 ขนาด ตัวหลังเล่นผ่านปุ่มจริงจนจบ (เป้าหมาย 1 ถึง 14 เติม `ครัว` ท้ายคำสั่งเพื่อเล่น 15 ถึง 20)
+สองตัวนี้ใช้ Playwright: ตัวแรกไล่หน้าจอ 4 ขนาด ตัวหลังเล่นผ่านปุ่มจริง แบ่งเป็นสามส่วน `ต้น` เป้าหมาย 1 ถึง 10 `กลาง` ถึง 16 `ครัว` ถึงจบ รันพร้อมกันได้
 
 ```bash
 node tests/browser.js /tmp
 ```
 
 ```bash
-node tests/browser-play.js /tmp 390x844
+node tests/browser-play.js /tmp 390x844 ต้น
 ```
 
 ระบบเพื่อนบ้าน: ตัวแรกทดสอบกติกาล้วน ตัวหลังเปิดสองเครื่องเล่นกับเซิร์ฟเวอร์ที่รันอยู่
@@ -68,16 +68,20 @@ node tests/social.js
 node tests/online.js /tmp http://localhost:8787/ 390x844
 ```
 
+```bash
+node tests/online-garden.js /tmp http://localhost:8787/ 390x844
+```
+
 ย้ายเครื่อง สองแท็บ ออฟไลน์ และผู้เล่นจากรุ่นก่อน
 
 ```bash
 node tests/move.js /tmp http://localhost:8787/
 ```
 
-กรณีที่เคยทำให้หมู่บ้านหาย แยกเป็นสี่ส่วน รันพร้อมกันได้
+กรณีที่เคยทำให้หมู่บ้านหาย แยกเป็นห้าส่วน รันพร้อมกันได้
 
 ```bash
-node tests/keep.js /tmp http://localhost:8787/ abcd
+node tests/keep.js /tmp http://localhost:8787/ abcde
 ```
 
 ## เล่นแบบมีเพื่อน
