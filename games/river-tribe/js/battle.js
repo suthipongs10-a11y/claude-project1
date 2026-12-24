@@ -161,11 +161,11 @@ function draw(c, f) {
 function tags() {
   const front = R.alive(b, 0)[0], W = innerWidth - (innerWidth <= 760 ? 36 : 46); $('#tags').classList.toggle('dense', R.alive(b, 1).length > 2);
   for (const v of U.values()) {
-    const u = v.u; if (!busy) { v.it = u.intent; v.tr = u.trait; } const H = u.boss ? 172 : { toad: 92, shroom: 92, heron: 132, pango: 98, bat: 122 }[u.key] || 112, [x, y] = screen(v.hx + v.x, Math.max(camy + (u.boss ? 62 : 40), v.hy + v.y - H)), hp = v.hpv ?? u.hp, e = v.tag; e.style.transform = `translate(${u.side && !u.boss ? Math.min(W, x) : x}px,${y}px) translate(-50%,-100%)`; e.hidden = hp <= 0 || v.a < .5;
+    const u = v.u; if (!busy) { v.it = u.intent; v.tr = u.trait; } const H = u.boss ? 172 : { toad: 92, shroom: 92, heron: 132, pango: 98, bat: 122 }[u.key] || 112, [x, y0] = screen(v.hx + v.x, Math.max(camy + (u.boss ? 62 : 40), v.hy + v.y - H)), y = Math.max(y0, 52 + (v.th || 0)), hp = v.hpv ?? u.hp, e = v.tag; e.style.transform = `translate(${u.side && !u.boss ? Math.min(W, x) : x}px,${y}px) translate(-50%,-100%)`; e.hidden = hp <= 0 || v.a < .5;
     const k = [hp, u.intent, busy, u.psn, u.mark, v.tr, front === u, pin === u.id, v.shv].join(); if (v.tk === k) continue; v.tk = k;
     e.querySelector('s').style.width = hp / u.max * 100 + '%'; e.querySelector('em').textContent = hp;
     e.querySelector('b').innerHTML = u.side ? (busy ? '' : `<span class="int ${u.intent}">${pic(SIGN[u.intent])}<span>${R.INTENT[u.intent][0]}</span></span>`) : '';
-    e.querySelector('.stt').innerHTML = [u.psn > 0 ? 'พิษ ' + u.psn : '', u.mark > 0 ? 'เครื่องหมาย ' + u.mark : '', v.tr ? `<span class="tr" title="${R.TRAIT[v.tr][0]}">${pic(TICON[v.tr])}<span>${R.TRAIT[v.tr][0]}</span></span>` : '', !u.side && front === u ? 'แนวหน้า' : '', bag(u)].filter(Boolean).join(' · ');
+    e.querySelector('.stt').innerHTML = [u.psn > 0 ? 'พิษ ' + u.psn : '', u.mark > 0 ? 'เครื่องหมาย ' + u.mark : '', v.tr ? `<span class="tr" title="${R.TRAIT[v.tr][0]}">${pic(TICON[v.tr])}<span>${R.TRAIT[v.tr][0]}</span></span>` : '', !u.side && front === u ? 'แนวหน้า' : '', bag(u)].filter(Boolean).join(' · '); v.th = e.offsetHeight;
   }
 }
 B.tap = (sx, sy) => {

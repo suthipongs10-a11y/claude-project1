@@ -120,7 +120,7 @@ G.trip = async (st, ids) => {
 const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(), { src: 'assets/ui/' + k + '.png' }));
 /** บอกว่าของหายครั้งเดียวต่อหนึ่งเหตุการณ์ ไม่ว่าจะเห็นตอนนั้นหรือกลับมาทีหลัง */
 /** ของใหม่ที่เป้าหมายจะไม่พาไปเจอ เพราะหมู่บ้านนี้ผ่านช่วงนั้นมาก่อนแล้ว  บอกครั้งเดียว */
-const fresh = () => { if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (S.quest > 21) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
+const fresh = () => { if (document.body.dataset.mode !== 'village' || !$('#modal').hidden) return setTimeout(fresh, 4000); if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (S.quest > 21) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
 let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจร แล้วล้มตัวที่แบกถุงก่อนมันหนี'); };
 const bagText = L => { const o = {}; for (const q of L) o[q.k] = (o[q.k] || 0) + q.n; return Object.entries(o).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); }; G.bagText = bagText;
 const TOP = { garden: 40, house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 };
