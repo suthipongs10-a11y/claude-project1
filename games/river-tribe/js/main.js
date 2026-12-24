@@ -1,0 +1,157 @@
+/* จุดเริ่มเกม ลูปหลัก การแตะ/ลาก บันทึกเกม และการเดินทาง */
+(function () {
+'use strict';
+const G = window.G, R = window.Rules, V = G.village, U = G.ui, B = G.battle, $ = q => document.querySelector(q), KEY = 'river-tribe-v1';
+let S, m, running = false;
+const cv = $('#cv');
+
+/* ---- บันทึก */
+G.save = () => { if (!S) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const read = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 1 ? s : null; } catch (e) { return null; } };
+G.state = () => S;
+G.reset = () => { S = R.newGame(Date.now(), m); G.lastTeam = null; V.init(S, m); U.init(S, m); home(); G.save(); };
+const home = () => { const [x, y] = G.view.w < 560 ? G.iso(9, 14) : G.iso(11.5, 12.8); G.cam.x = x; G.cam.y = y; pan = null; G.clampCam(); };
+
+/* ---- กล้อง */
+let pan = null; G.pan = (x, y) => { pan = { x, y }; };
+G.focus = b => { const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2); G.pan(x, y); };
+
+/* ---- คำสั่งบนฉาก */
+G.collectAt = id => { const b = R.find(S, id), r = R.collect(S, m, id); if (!r.ok) { U.toast(r.why); return G.audio.play('no'); } const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2), p = G.worldToScreen(x, y - 50); G.audio.play('collect'); U.fly(r.k, r.n, p[0], p[1]); b.pop = 1; const w = R.worker(S, b), a = w && V.actors.get(w.id); if (a) a.hop = 1; G.save(); U.refresh(true); };
+G.helpAt = id => { const b = R.find(S, id), r = R.help(S, id); if (!r.ok) { if (r.why) U.toast(r.why); return; } G.audio.play('hammer'); b.pop = .6; const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x, b.y)); for (let i = 0; i < 8; i++) V.fx.push({ k: 'bit', x, y: y - 18, vx: (Math.random() - .5) * 110, vy: -40 - Math.random() * 60, c: ['#fff4a4', '#e8bd6c', '#fff'][i % 3], t: 0, d: .5 }); V.fly.push({ x, y: y - 56, t: 0, s: '−2 วิ' }); U.refresh(true); };
+function tap(sx, sy, touch) {
+  const [px, py] = G.screenToWorld(sx, sy);
+  if (V.place) { const n = R.BUILD[V.place.type].size, [gx, gy] = G.iso(V.place.x + n / 2, V.place.y + n / 2, m.tile(V.place.x, V.place.y) === 'h' ? 1 : 0); if (Math.abs(px - gx) < n * 26 && py > gy - 60 && py < gy + n * 14) { if (!touch) return U.confirmPlace(); return; } V.placeAt(px, py); U.placeBar(); if (!touch) U.confirmPlace(); return; }
+  const h = V.hit(px, py);
+  if (!h) { if (U.isOpen()) { U.close(); U.refresh(); } return; }
+  if (h.b) {
+    const b = h.b; if (b.ready) return G.collectAt(b.id);
+    if (V.sel === b.id || b.st === 'build') { const tr = b.type === 'training' && S.p.some(p => p.busy && p.busy.t === 'train'); if (b.left > 0 || tr) G.helpAt(b.id); }
+    G.audio.play('click'); if (V.sel !== b.id) { U.select(b.id); U.refresh(); }
+  } else if (h.drift) { const r = R.pickDrift(S, h.drift.id); if (r.ok) { G.audio.play('collect'); U.fly(r.k, r.n, sx, sy); G.save(); U.refresh(true); } }
+  else if (h.raid) U.team(R.RAID);
+  else if (h.p) { const a = V.actors.get(h.p); a.hop = 1; U.open('person', { id: h.p }); }
+  else if (h.pet) { V.actors.get(h.pet).hop = 1; G.audio.play('guard'); }
+}
+
+/* ---- อินพุต */
+const pt = new Map(); let drag = null, pinch = null, hold = null;
+const canHold = (x, y) => { const h = !V.place && V.hit(...G.screenToWorld(x, y)); return h && h.b ? h.b : null; };
+cv.addEventListener('pointerdown', e => {
+  G.audio.start(); try { cv.setPointerCapture(e.pointerId); } catch (q) {} pt.set(e.pointerId, [e.clientX, e.clientY]); if (B.on || document.body.dataset.mode !== 'village') { drag = { x: e.clientX, y: e.clientY, mv: false }; return; }
+  if (pt.size === 2) { const [a, b] = [...pt.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; drag = null; clearTimeout(hold); return; }
+  let ghost = false; if (V.place) { const n = R.BUILD[V.place.type].size, [px, py] = G.screenToWorld(e.clientX, e.clientY), [gx, gy] = G.iso(V.place.x + n / 2, V.place.y + n / 2, m.tile(V.place.x, V.place.y) === 'h' ? 1 : 0); ghost = Math.abs(px - gx) < n * 34 && py > gy - 74 && py < gy + n * 20; }
+  drag = { x: e.clientX, y: e.clientY, cx: G.cam.x, cy: G.cam.y, mv: false, ghost }; pan = null;
+  const b = canHold(e.clientX, e.clientY); clearTimeout(hold); if (b) hold = setTimeout(() => { if (drag && !drag.mv) { drag.held = true; U.close(); U.place(b.type, b); drag.ghost = true; pan = null; } }, 480);
+});
+cv.addEventListener('pointermove', e => {
+  if (pt.has(e.pointerId)) pt.set(e.pointerId, [e.clientX, e.clientY]);
+  if (B.on) return;
+  if (pinch && pt.size === 2) { const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d > pinch.d * 1.22 || d < pinch.d / 1.22) { G.zoomBy(d > pinch.d ? 1 : -1, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch.d = d; } return; }
+  if (!drag) { if (V.place && e.pointerType === 'mouse' && (pan = null, true) && V.placeAt(...G.screenToWorld(e.clientX, e.clientY))) U.placeBar(); return; }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.mv && Math.hypot(dx, dy) < 7) return; drag.mv = true; clearTimeout(hold);
+  if (drag.ghost && V.place && (e.pointerType !== 'mouse' || drag.held)) { if (V.placeAt(...G.screenToWorld(e.clientX, e.clientY))) { U.placeBar(); } return; }
+  if (drag.cx != null) { const k = G.view.dpr / G.cam.z; G.cam.x = drag.cx - dx * k; G.cam.y = drag.cy - dy * k; G.clampCam(); }
+});
+const up = e => { clearTimeout(hold); pt.delete(e.pointerId); if (pt.size < 2) pinch = null; const d = drag; if (!pt.size) drag = null; if (!d || d.mv || d.held || e.type === 'pointercancel') return; if (B.on) return B.tap(e.clientX, e.clientY); if (document.body.dataset.mode === 'village') tap(e.clientX, e.clientY, e.pointerType !== 'mouse'); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); if (!B.on && Math.abs(e.deltaY) > 2 && performance.now() - (cv._w || 0) > 110) { cv._w = performance.now(); G.zoomBy(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY); } }, { passive: false });
+cv.addEventListener('contextmenu', e => { e.preventDefault(); if (V.place) { V.place = null; U.placeBar(); } });
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if (U.key(k)) return;
+  if (B.on) { if (k === 'q') B.plan('rush'); else if (k === 'w') B.plan('guard'); else if (k === 'e') B.armPet(); else if ('123'.includes(k)) { const b = $('#sk' + (k - 1)); if (b && !b.disabled) b.click(); } return; }
+  if (document.body.dataset.mode !== 'village') return;
+  if (k === 'escape') { if (V.place) { V.place = null; U.placeBar(); } else U.close(); U.refresh(); } else if (k === 'b') U.open('build'); else if (k === 'p') U.open('people'); else if (k === 'm') U.open('map'); else if (k === 'r' && V.place) V.place.f ^= 1;
+  const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  if (d) { if (V.place) { const P = V.place; P.x += d[0] || d[1] * 0; P.y += d[1]; V.checkPlace(); U.placeBar(); } else if (!document.activeElement || document.activeElement === document.body) { G.cam.x += d[0] * 40; G.cam.y += d[1] * 28; G.clampCam(); } } else if (k === 'enter' && V.place && document.activeElement === document.body) U.confirmPlace();
+});
+document.querySelectorAll('#dock button').forEach(b => b.onclick = () => { G.audio.start(); U.open(b.dataset.p); });
+$('#quest').onclick = () => { G.audio.start(); U.claim(); }; $('#crest').onclick = () => { G.focus(S.b[0]); U.select(S.b[0].id); };
+$('#s-in').onclick = () => G.zoomBy(1); $('#s-out').onclick = () => G.zoomBy(-1); $('#s-menu').onclick = U.menu;
+$('#s-snd').onclick = () => { G.audio.start(); $('#s-snd').setAttribute('aria-pressed', G.audio.toggle()); }; $('#s-snd').setAttribute('aria-pressed', G.audio.on);
+$('#p-rush').onclick = () => B.plan('rush'); $('#p-guard').onclick = () => B.plan('guard'); $('#p-pet').onclick = B.armPet; $('#b-auto').onclick = B.toggleAuto; $('#b-fast').onclick = B.toggleFast; $('#b-quit').onclick = B.quit;
+
+/* ---- ออกเดินทาง */
+G.trip = async (st, ids) => {
+  const foes = st.id === 'raid' ? [...S.raid] : st.foes, hp = {}, gain = {}, ko = []; let o, win = true;
+  const fight = (f, title) => B.start({ stage: st, state: S, team: ids.filter(i => !ko.includes(i)).map(i => R.person(S, i)), foes: f, hp, pet: S.pet, title });
+  if (!st.route) { o = await fight(foes); win = o.over === 'win'; ko.push(...o.ko); }
+  else {
+    o = { over: 'win', log: [], ko: [], units: [] }; B.showScene = st.scene;
+    for (let i = 0; i < R.ROUTE.length; i++) {
+      B.stop(); document.body.dataset.mode = 'route';
+      const n = R.ROUTE[i], a = await U.route(n, i, { ids, hp, gain }); if (a === 'out') { win = false; o = { ...o, over: 'quit' }; break; }
+      if (n.t === 'fight') { o = await fight(n.foes, n.name); Object.assign(hp, o.hp); ko.push(...o.ko.filter(k => !ko.includes(k))); if (o.over !== 'win') { win = false; break; } continue; }
+      const q = n.opts.find(z => z.id === a); if (q.cost) R.pay(S, q.cost); if (q.gain) for (const k in q.gain) gain[k] = (gain[k] || 0) + q.gain[k];
+      for (const id of ids) if (hp[id] !== 0) hp[id] = Math.max(.05, Math.min(1, (hp[id] ?? 1) - (q.hurt || 0) + (q.heal || 0))); G.audio.play(q.heal ? 'heal' : q.hurt ? 'hit' : 'collect');
+    }
+    B.showScene = null;
+  }
+  const r = R.finish(S, st, ids, { win, ko }, gain); o.ko = ko; G.save();
+  const again = await U.result(o, r, st, o.over !== 'quit'); B.stop(); V.returnTeam(ids); U.refresh(true); if (win && !st.route) G.pan(...G.iso(12, 14));
+  if (again) U.team(st);
+};
+
+/* ---- ป้ายเหนืออาคาร วาดความละเอียดจอจริงให้ตัวอักษรคม */
+const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(), { src: 'assets/ui/' + k + '.png' }));
+function labels(c) {
+  const z = G.cam.z, d = G.view.dpr, X = p => (p - V.ox) * z, Y = p => (p - V.oy) * z; c.textBaseline = 'middle';
+  const box = (x, y, w, h, f = '#f6e8c8') => { c.fillStyle = '#3b2028'; c.fillRect(x - 2 * d, y - 2 * d, w + 4 * d, h + 4 * d); c.fillStyle = f; c.fillRect(x, y, w, h); };
+  const img = (i, x, y, s) => { if (i.complete && i.naturalWidth) { const k = s / Math.max(i.naturalWidth, i.naturalHeight); c.drawImage(i, x + (s - i.naturalWidth * k) / 2, y + (s - i.naturalHeight * k) / 2, i.naturalWidth * k, i.naturalHeight * k); } };
+  for (const b of S.b) {
+    if (V.place && V.place.id === b.id) continue; const D = R.BUILD[b.type], n = D.size, H = { house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128 }[b.type] || 66, [px, py] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x + .5, b.y + .5)); const x = X(px), y = Y(py - (b.st === 'build' ? 56 : H));
+    if (b.ready) { const s = 42 * d, q = Math.sin(V.t * 4 + b.id) * 4 * d; box(x - s / 2, y - s + q, s, s, '#fff4b0'); c.fillStyle = '#3b2028'; c.beginPath(); c.moveTo(x - 7 * d, y + q + 2 * d); c.lineTo(x + 7 * d, y + q + 2 * d); c.lineTo(x, y + q + 10 * d); c.fill(); img(icon(D.make[0]), x - s / 2 + 2 * d, y - s + q + 2 * d, s - 4 * d); continue; }
+    const tr = b.type === 'training' && b.st === 'ok' ? S.p.find(p => p.busy && p.busy.t === 'train') : null, o = tr ? tr.busy : b, w = D.make && R.worker(S, b), on = b.st !== 'ok' || tr || (D.make && w && !w.busy) || b.type === 'kitchen';
+    if (on && o.left > 0) {
+      const w = 74 * d, h = 25 * d; box(x - w / 2, y - h, w, h); img(icon(b.st !== 'ok' ? 'hammer' : tr ? 'spear' : D.make ? D.make[0] : 'meal'), x - w / 2 + 2 * d, y - h + 1 * d, 22 * d); c.fillStyle = '#3b2028'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'left'; c.fillText(U.sec(o.left), x - w / 2 + 28 * d, y - h / 2 - 1.5 * d); c.fillStyle = '#c39a63'; c.fillRect(x - w / 2, y - 4 * d, w, 4 * d); c.fillStyle = '#c8602b'; c.fillRect(x - w / 2, y - 4 * d, w * (1 - o.left / o.total), 4 * d);
+    } else if (D.make && b.st === 'ok' && !w) { const q = Math.sin(V.t * 3) * 3 * d, w = 64 * d, h = 24 * d; box(x - w / 2, y - h + q, w, h, '#ffcf9a'); c.fillStyle = '#7c2438'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'center'; c.fillText('ขาดคน', x, y - h / 2 + q); }
+  }
+  if (S.raid) { const [px, py] = G.iso(3.1, 18.9), x = X(px), y = Y(py - 64), w = 124 * d, h = 26 * d, q = Math.sin(V.t * 3) * 3 * d; box(x - w / 2, y - h + q, w, h, '#ffcf9a'); img(icon('rush'), x - w / 2 + 3 * d, y - h + q + 2 * d, 22 * d); c.fillStyle = '#7c2438'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'left'; c.fillText('ลิงบุก แตะไล่', x - w / 2 + 27 * d, y - h / 2 + q); }
+  const q = R.QUEST[S.quest]; if (q && q.at && !q.ok(S) && !U.isOpen()) { const b = S.b.find(b => b.type === q.at && b.st === 'ok'); if (b && !b.ready) { const n = R.BUILD[b.type].size, [px, py] = G.iso(b.x + n / 2, b.y + n / 2), x = X(px), y = Y(py - 104) + Math.abs(Math.sin(V.t * 4)) * 8 * d; c.fillStyle = '#3b2028'; c.beginPath(); c.moveTo(x - 16 * d, y - 18 * d); c.lineTo(x + 16 * d, y - 18 * d); c.lineTo(x, y + 4 * d); c.fill(); c.fillStyle = '#fad65c'; c.beginPath(); c.moveTo(x - 11 * d, y - 15 * d); c.lineTo(x + 11 * d, y - 15 * d); c.lineTo(x, y); c.fill(); } }
+  c.textAlign = 'center'; c.lineJoin = 'round';
+  for (const f of V.fly) { f.t += .016; c.globalAlpha = Math.max(0, 1 - f.t / .8); c.font = `700 ${19 * d}px Mali,"Noto Sans Thai",sans-serif`; c.lineWidth = 5 * d; c.strokeStyle = '#3b2028'; c.fillStyle = '#fff4a4'; const x = X(f.x), y = Y(f.y - f.t * 34); c.strokeText(f.s, x, y); c.fillText(f.s, x, y); c.globalAlpha = 1; } V.fly = V.fly.filter(f => f.t < .8);
+  for (const p of S.p) { const a = V.actors.get(p.id); if (!a || a.hide || !p.busy || p.busy.t !== 'rest' || a.px == null) continue; const x = X(a.px), y = Y(a.py - 46); box(x - 24 * d, y - 16 * d, 48 * d, 18 * d, '#d8e8f6'); c.fillStyle = '#22405e'; c.font = `700 ${12 * d}px Mali,"Noto Sans Thai",sans-serif`; c.fillText('พัก ' + Math.ceil(p.busy.left / 1000), x, y - 7 * d); }
+  for (const f of V.fx) if (f.k === 'emote' && f.a.px != null) { const x = X(f.a.px), y = Y(f.a.py - 48); box(x - 24 * d, y - 18 * d, 48 * d, 20 * d, '#fff4b0'); c.fillStyle = '#3b2028'; c.font = `700 ${13 * d}px Mali,"Noto Sans Thai",sans-serif`; c.fillText(f.s, x, y - 8 * d); }
+}
+
+/* ---- เหตุการณ์จากกติกา */
+function events(L, quiet) {
+  for (const e of L) {
+    if (e.t === 'recruit') { V.arrive(e.p); if (!quiet) { G.audio.play('done'); U.toast(e.p.name + 'ขอเข้าร่วมเผ่า', true); } }
+    else if (e.t === 'built') { let w; if (R.BUILD[e.b.type].make && !R.worker(S, e.b)) { w = S.p.find(p => !p.busy && !p.work); if (w) R.assign(S, m, w.id, e.b.id); } R.sync(S, m); V.grid(); if (quiet) continue; V.burst(e.b); G.audio.play('done'); U.toast('สร้าง' + R.BUILD[e.b.type].name + 'เสร็จแล้ว', true); if (w) U.toast(w.name + 'เริ่มงานที่' + R.BUILD[e.b.type].name); if (e.b.type === 'tower') U.toast(e.b.hill ? 'มองเห็นทางไปซากโบราณแล้ว' : 'ยอดไม้บัง ลองย้ายหอขึ้นเนิน', e.b.hill); U.refresh(true); }
+    else if (quiet) continue;
+    else if (e.t === 'up') { V.burst(e.b, ['#98f4d2', '#fff4a4', '#ffffff']); G.audio.play('win'); U.toast('ศูนย์เผ่าเป็นระดับ 2 แล้ว', true); U.refresh(true); }
+    else if (e.t === 'trained') { const a = V.actors.get(e.p.id); if (a) a.hop = 1; const b = S.b.find(b => b.type === 'training'); if (b) V.burst(b); G.audio.play('done'); U.toast(e.p.name + 'เป็น' + R.JOBS[e.p.job].name + 'แล้ว', true); U.refresh(true); }
+    else if (e.t === 'meal') { G.audio.play('done'); U.toast('ชุดอาหารพร้อมแล้ว', true); }
+    else if (e.t === 'raid') { G.audio.play('warn'); U.toast('ลิงโคลนมาตั้งค่ายฝั่งตรงข้าม'); }
+  }
+}
+
+/* ---- ลูป */
+let last = 0, tu = 0, ts = 0;
+function loop(now) {
+  requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!S) return;
+  const mode = document.body.dataset.mode; if (running) { events(R.advance(S, m, Date.now()), mode !== 'village'); }
+  if (B.on) { B.update(dt); B.draw(); }
+  else if (B.showScene != null) { const z = Math.max(1, Math.ceil(Math.max(G.view.dw / 1000, G.view.dh / 560))), c = G.begin(z); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(G.img['scene' + B.showScene], Math.round(G.view.w / 2 - 500), Math.round((G.view.h - 560) / 2)); G.end(z); }
+  else {
+    if (pan) { const k = 1 - Math.pow(.002, dt); G.cam.x += (pan.x - G.cam.x) * k; G.cam.y += (pan.y - G.cam.y) * k; if (Math.hypot(pan.x - G.cam.x, pan.y - G.cam.y) < 1) pan = null; G.clampCam(); }
+    V.update(dt); const c = V.draw(); if (mode === 'village') labels(c);
+  }
+  if ((tu += dt) > .25 && running && !B.on) { tu = 0; U.refresh(); } if ((ts += dt) > 4 && running) { ts = 0; G.save(); }
+}
+addEventListener('resize', G.resize); if (window.ResizeObserver) { const ro = new ResizeObserver(G.resize); ro.observe(cv); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) G.save(); }); addEventListener('pagehide', G.save);
+
+async function start(data) {
+  m = R.mapInfo(window.MAPDATA); G.initCanvas(cv);
+  try { await G.load(q => { $('#load-b').style.width = q * 100 + '%'; }); } catch (e) { $('#load-t').textContent = e.message + ' ลองเปิดหน้านี้ใหม่อีกครั้ง'; return; }
+  const old = (data && data.save) || read(); S = old || R.newGame(Date.now(), m); R.abortTrip(S);
+  V.init(S, m); U.init(S, m); home(); $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 400);
+  const go = () => { G.audio.start(); running = true; const n = R.advance(S, m, Date.now()); events(n, true); R.sync(S, m); V.grid(); U.refresh(true); if (n.length > 2 && old) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); };
+  if (data && data.playing) { document.body.dataset.mode = 'village'; go(); } else { S.t = old ? S.t : Date.now(); U.title(!!old && (S.quest > 0 || S.b.length > 3), () => { if (!old) S.t = Date.now(); go(); }); }
+  requestAnimationFrame(loop);
+  const h = window.claude && window.claude.hot; if (h && h.snapshot) h.snapshot(() => ({ save: S, playing: running }));
+}
+const hot = window.claude && window.claude.hot; if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();

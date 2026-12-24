@@ -1,0 +1,215 @@
+/* หน้าจอทั้งหมดที่เป็น DOM: แถบทรัพยากร แผงอาคาร คน สำรวจ คู่หู ผลการรบ */
+(function () {
+'use strict';
+const G = window.G, R = window.Rules, U = G.ui = {};
+const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
+let S, m, cur = null, tab = 'work', once = {};
+const im = (k, c = '') => `<img src="assets/ui/${k}.png" alt="" class="${c}">`;
+const face = p => im('f_' + p.job + p.look);
+const cost = c => `<div class="cost">${Object.entries(c).map(([k, v]) => `<span class="${S.res[k] < v ? 'bad' : ''}" title="${R.RES[k]}">${im(k)}${v}</span>`).join('') || '<span>ฟรี</span>'}</div>`;
+const sec = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + ' วิ'; };
+U.sec = sec; U.im = im;
+U.init = (s, map) => { S = s; m = map; cur = null; U.close(); U.refresh(true); try { once = JSON.parse(localStorage.getItem('river-tribe-tips') || '{}'); } catch (e) {} };
+U.toast = (t, good) => { const b0 = $('#toasts').lastChild; if (!t || (b0 && b0.textContent === t)) return; const e = document.createElement('div'); e.textContent = t; if (good) e.className = 'gd'; const b = $('#toasts'); b.append(e); while (b.children.length > 3) b.firstChild.remove(); setTimeout(() => e.remove(), 2600); };
+U.tipOnce = (k, t) => { if (once[k]) return; once[k] = 1; try { localStorage.setItem('river-tribe-tips', JSON.stringify(once)); } catch (e) {} setTimeout(() => U.toast(t, true), 400); };
+const did = (r, snd) => { if (!r.ok) { if (r.why) { U.toast(r.why); G.audio.play('no'); } return false; } if (snd) G.audio.play(snd); G.save(); U.refresh(true); return true; };
+U.did = did;
+
+/* ---- แถบบน เควส */
+const shown = {};
+U.refresh = force => {
+  if (!S) return;
+  const L = [['food', 1], ['wood', 1], ['stone', 1], ['coin', S.res.coin || S.done[1]], ['core', S.res.core || S.done[3]], ['meal', S.res.meal || R.count(S, 'kitchen', true)]].filter(q => q[1]);
+  const free = S.p.filter(p => !p.busy && !p.work).length, key = L.map(([k]) => k + S.res[k]).join() + S.p.length + R.cap(S) + free;
+  if (shown.res !== key) {
+    shown.res = key;
+    $('#res').innerHTML = L.map(([k]) => `<div class="r${R.CAP[k] && S.res[k] >= R.CAP[k] ? ' full' : ''}" id="r-${k}" title="${R.RES[k]}">${im(k)}<span>${S.res[k]}</span>${R.CAP[k] ? `<small>/${R.CAP[k]}</small>` : ''}</div>`).join('') + `<div class="r" id="r-pop" title="ประชากร">${im('f_scout0')}<span>${S.p.length}</span><small>/${R.cap(S)} ว่าง ${free}</small></div>`;
+  }
+  $('#crest-s').textContent = `ศูนย์เผ่าระดับ ${S.b[0].lv}  ขวัญเผ่า ${R.morale(S)}`;
+  $('#quest').style.top = $('#top').getBoundingClientRect().bottom + 8 + 'px';
+  { const r = $('#quest').getBoundingClientRect(); if (r.height) document.body.style.setProperty('--qb', r.bottom + 'px'); }
+  const q = R.QUEST[S.quest], ok = q && q.ok(S), qk = S.quest + '|' + ok;
+  if (shown.q !== qk) {
+    shown.q = qk; const e = $('#quest'); e.className = ok ? 'done' : '';
+    e.innerHTML = q ? `<span class="t">${q.text}</span>${ok ? '' : `<small>${q.hint}</small>`}<span class="rw">${Object.entries(q.gain).map(([k, v]) => `<span>${im(k)}${v}</span>`).join('')}${ok ? '<span class="get">รับรางวัล</span>' : `<small class="k">เป้าหมาย ${S.quest + 1}/${R.QUEST.length}</small>`}</span>` : `<span class="t">จบเป้าหมายของเดโมแล้ว</span><small>เล่นต่อได้อิสระ แต่งหมู่บ้าน หรือเก็บคู่หูให้ครบ 3 ตัว</small>`;
+  }
+  $$('#dock button').forEach(b => { b.classList.toggle('hint', !!q && !ok && q.ui === b.dataset.p && !cur && !G.village.place); b.setAttribute('aria-expanded', cur && cur.k === b.dataset.p); });
+  const n = (p, v) => { const b = $(`#dock [data-p=${p}]`); b.classList.toggle('n', v > 0); b.dataset.n = v; };
+  n('people', free); n('pet', S.eggs); n('map', S.raid ? 1 : 0);
+  if (cur && (force || cur.live)) draw(force);
+};
+U.claim = () => {
+  const q = R.QUEST[S.quest]; if (!q) return;
+  if (!q.ok(S)) { if (q.ui) U.open(q.ui); else { const b = S.b.find(b => b.type === q.at); if (b) { G.focus(b); if (q.at !== 'dock') U.select(b.id); } } return; }
+  const r = $('#quest').getBoundingClientRect(); for (const k in q.gain) U.fly(k, q.gain[k], r.left + 90, r.top + 40);
+  did(R.claim(S), 'done'); if (S.quest === R.QUEST.length && !S.seenEnd) { S.seenEnd = true; setTimeout(U.ending, 900); }
+};
+U.fly = (k, n, x, y) => {
+  const e = document.createElement('div'); e.innerHTML = im(k) + '+' + n; e.style.left = x - 20 + 'px'; e.style.top = y - 20 + 'px'; $('#fly').append(e);
+  const t = ($('#r-' + k) || $('#res')).getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transform = `translate(${t.left + 6 - x + 20}px,${t.top - y + 20}px) scale(.8)`; e.style.opacity = .35; }));
+  setTimeout(() => { e.remove(); const r = $('#r-' + k); if (r) { r.classList.remove('bump'); void r.offsetWidth; r.classList.add('bump'); } }, 760);
+};
+
+/* ---- แผง */
+U.open = (k, o = {}) => { if (cur && cur.k === k && !o.id && !o.stay) return U.close(); G.village.sel = null; cur = { k, live: k === 'people' || k === 'b', ...o }; G.audio.play('click'); draw(true); U.refresh(); };
+U.close = () => { cur = null; G.village.sel = null; const p = $('#panel'); p.hidden = true; p.innerHTML = ''; if (S) $$('#dock button').forEach(b => b.setAttribute('aria-expanded', 'false')); };
+U.isOpen = () => !!cur;
+U.select = id => { cur = { k: 'b', id, live: true }; G.village.sel = id; draw(true); };
+const head = t => `<div class="hd"><h2>${t}</h2><button class="x" data-x aria-label="ปิด">×</button></div>`;
+let last = '', press = false;
+// อย่าวาดแผงใหม่ระหว่างนิ้วกดค้าง ไม่งั้นปุ่มถูกแทนที่แล้วคลิกหาย
+$('#panel').addEventListener('pointerdown', () => { press = true; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => setTimeout(() => { press = false; }, 60), true);
+function draw(force) {
+  if (press && !force) return;
+  const p = $('#panel'), h = V[cur.k](cur); if (!force && h === last) return; last = h;
+  const sc = p.querySelector('.sc'), y = sc ? sc.scrollTop : 0, ae = document.activeElement && p.contains(document.activeElement) && document.activeElement.id;
+  p.hidden = false; p.className = cur.k === 'b' ? 'side' : ''; p.innerHTML = h; const n = p.querySelector('.sc'); if (n) n.scrollTop = y; if (ae) { const e = document.getElementById(ae); if (e) e.focus(); }
+}
+const status = p => p.busy ? { train: 'ฝึกเป็น' + R.JOBS[p.busy.job || p.job].name + ' ' + sec(p.busy.left), rest: 'พักฟื้น ' + sec(p.busy.left), trip: 'ออกเดินทาง' }[p.busy.t] : p.work ? 'ทำงานที่' + R.BUILD[R.find(S, p.work).type].name : 'ว่าง';
+const person = (p, attr, on, note) => `<button class="pp${on ? ' on' : ''}" ${attr}>${face(p)}<span><b>${p.name}</b><small>${R.JOBS[p.job].name} Lv ${p.lv[p.job] || 1}</small><small>${note || status(p)}</small></span></button>`;
+const V = {
+  build() {
+    const deco = tab === 'deco', L = Object.entries(R.BUILD).filter(([k, d]) => !d.fixed && (d.decor != null) === deco), busy = S.b.some(b => b.st === 'build' || b.st === 'up');
+    return head('สร้าง') + `<div class="tabs" role="tablist"><button role="tab" aria-selected="${!deco}" data-tab="work">อาคาร</button><button role="tab" aria-selected="${deco}" data-tab="deco">ของแต่ง</button></div>${busy && !deco ? '<div class="info">ช่างกำลังทำงานอยู่ 1 งาน แตะที่อาคารเพื่อช่วยให้เสร็จเร็วขึ้น</div>' : ''}<div class="sc"><div class="cards">` + L.map(([k, d]) => {
+      const n = R.count(S, k), un = R.unlocked(S, k), full = n >= d.max;
+      return `<button class="card${un && !full ? '' : ' no'}" data-build="${k}" ${un && !full ? '' : 'disabled'}><span class="q">${n}/${d.max}</span><span class="pic">${im('b_' + k)}</span><b>${d.name}</b><small>${un ? d.desc : 'ปลดล็อกเมื่อผ่านด่าน ' + d.after}</small>${full ? '<small>สร้างครบแล้ว</small>' : un ? cost(d.cost) : ''}</button>`;
+    }).join('') + '</div></div>';
+  },
+  people() {
+    return head(`ชาวเผ่า ${S.p.length} จาก ${R.cap(S)} คน`) + `<div class="sc">${S.p.length < R.cap(S) ? `<div class="info">${S.raid ? '<span class="bad">ค่ายลิงโคลนขวางทาง</span> ชาวบ้านใหม่จะมาเมื่อไล่ค่ายไปแล้ว' : 'ชาวบ้านใหม่กำลังเดินทางมา ' + sec(S.recruit)}</div>` : '<div class="info">บ้านเต็มแล้ว สร้างเรือนพักเพิ่มเพื่อรับชาวบ้านใหม่</div>'}<div class="list">` + S.p.map(p => person(p, `id="pp${p.id}" data-person="${p.id}"`)).join('') + '</div></div>';
+  },
+  person(c) {
+    const p = R.person(S, c.id); if (!p) return head('');
+    const j = R.JOBS[p.job], jobs = S.b.filter(b => R.BUILD[b.type].make && b.st !== 'build');
+    return head(p.name) + `<div class="sc"><div class="row">${person(p, 'disabled', true)}<div class="grow"><b>${j.role}</b><br><small>HP ${j.hp}  ATK ${j.atk}  DEF ${j.def}  SPD ${j.spd}</small><br><small>สกิล ${j.skill.name}: ${j.skill.desc}</small></div></div>
+    ${p.busy && p.busy.t === 'rest' ? `<div class="sec"><button class="btn" data-feed="${p.id}" ${S.res.meal ? '' : 'disabled'}>${im('meal')}กินชุดอาหารเพื่อหายทันที</button></div>` : ''}
+    <div class="sec"><b>มอบหมายงาน</b><div class="list" style="margin-top:6px">${jobs.map(b => { const w = R.worker(S, b); return `<button class="pp${p.work === b.id ? ' on' : ''}" data-assign="${p.id},${p.work === b.id ? 0 : b.id}" ${p.busy ? 'disabled' : ''}>${im('b_' + b.type)}<span><b>${R.BUILD[b.type].name}</b><small>${p.work === b.id ? 'แตะเพื่อให้พัก' : w ? 'แทนที่' + w.name : 'ว่างอยู่'}</small></span></button>`; }).join('')}</div></div></div>`;
+  },
+  b(c) {
+    const b = R.find(S, c.id); if (!b) return ''; const d = R.BUILD[b.type]; let h = head(d.name + (b.lv > 1 ? ' ระดับ 2' : ''));
+    const tools = `<div class="row sec"><button class="btn sec" data-move="${b.id}">ย้าย</button>${d.decor != null ? `<button class="btn sec" data-remove="${b.id}">รื้อ</button>` : ''}</div>`;
+    const prog = (l, t, txt) => `<div class="info">${txt} เหลือ ${sec(l)}<span class="bar" style="margin-top:6px"><s style="width:${100 - l / t * 100}%"></s></span></div>`;
+    h += '<div class="sc">';
+    if (b.st !== 'ok') return h + prog(b.left, b.total, 'กำลังก่อสร้าง') + `<button class="btn go" id="hp" data-help="${b.id}">${im('hammer')}ช่วยงาน</button></div>`;
+    if (d.make) {
+      const w = R.worker(S, b), bo = R.bonus(S, m, b.type, b.x, b.y, b.id), y = R.yieldOf(S, m, b);
+      h += `<div class="info"><b>รอบละ ${y} ${R.RES[d.make[0]]}</b> ใช้เวลา ${d.make[2]} วิ<br>${bo.list.map(([n, v]) => v ? `<span class="good">${n} +${Math.round(v * 100)}%</span>` : `<span class="bad">ไม่${n}</span>`).join('  ')}</div>`;
+      if (b.ready) h += `<button class="btn go" id="cl" data-collect="${b.id}">${im(d.make[0])}เก็บ ${b.ready}</button>`;
+      else if (w && !w.busy) h += prog(b.left, b.total || 1, w.name + 'กำลังทำงาน') + `<button class="btn go" id="hp" data-help="${b.id}">${im('hammer')}ช่วยงาน</button>`;
+      h += `<div class="sec"><b>${w ? 'เปลี่ยนคนทำงาน' : 'เลือกคนทำงาน'}</b><div class="list" style="margin-top:6px">` + S.p.filter(p => !p.busy || p.work === b.id).sort((p, q) => (q.work === b.id) - (p.work === b.id) || !!p.work - !!q.work).map(p => person(p, `id="as${p.id}" data-assign="${p.id},${p.work === b.id ? 0 : b.id}"`, p.work === b.id, p.work === b.id ? 'แตะเพื่อให้พัก' : '')).join('') + '</div></div>';
+      if (b.lv < 2) h += `<div class="sec"><button class="card" id="up" data-up="${b.id}" style="width:100%"><b>อัปเป็นระดับ 2</b><small>ผลผลิต +50%</small>${cost(d.up)}</button></div>`;
+      return h + tools + '</div>';
+    }
+    if (b.type === 'training') {
+      const t = S.p.find(p => p.busy && p.busy.t === 'train'), q = c.p && R.person(S, c.p);
+      if (t) h += prog(t.busy.left, t.busy.total, `${t.name}ฝึกเป็น${R.JOBS[t.busy.job].name}`) + `<button class="btn go" id="hp" data-help="${b.id}">${im('hammer')}ช่วยซ้อม</button>`;
+      else if (q && !q.busy) h += `<b>${q.name}จะฝึกเป็นอะไร</b><div class="list" style="margin-top:6px">` + Object.entries(R.JOBS).filter(([k]) => k !== q.job).map(([k, j]) => `<button class="pp" id="tr-${k}" data-train="${q.id},${k}">${im('f_' + k + q.look)}<span><b>${j.name}</b><small>${j.role}</small><small>${j.skill.name}: ${j.skill.desc}</small></span></button>`).join('') + `</div><div class="sec row">${cost(q.lv && Object.keys(q.lv).length > 1 ? R.TRAIN.cost : R.TRAIN.cost)}<small>ใช้เวลา ${R.TRAIN.time} วิ อาชีพที่เคยฝึกแล้วสลับกลับฟรี</small></div><button class="btn sec" data-pickp="0">เลือกคนใหม่</button>`;
+      else h += '<b>เลือกคนมาฝึก</b><div class="list" style="margin-top:6px">' + S.p.filter(p => !p.busy).sort((p, q) => (q.job === 'scout') - (p.job === 'scout') || !!p.work - !!q.work).map(p => person(p, `id="pk${p.id}" data-pickp="${p.id}"`)).join('') + '</div>';
+      return h + tools + '</div>';
+    }
+    if (b.type === 'kitchen') { h += `<div class="info">อาคารผลิตในระยะ 3 ช่องได้ผลผลิต +10%<br>ชุดอาหารช่วยฟื้นทีมในซากโบราณ และทำให้คนพักฟื้นหายทันที</div>`; h += b.left > 0 ? prog(b.left, b.total, 'กำลังทำชุดอาหาร') + `<button class="btn go" id="hp" data-help="${b.id}">${im('hammer')}ช่วยครัว</button>` : `<button class="btn" id="ck" data-cook="1">${im('meal')}ทำชุดอาหาร ใช้อาหาร 25</button>`; return h + tools + '</div>'; }
+    if (b.type === 'center') { h += `<div class="info">${b.lv > 1 ? 'ศูนย์เผ่าแข็งแรงเต็มที่ในเดโมนี้ รับประชากรเพิ่ม 3 คนแล้ว' : 'ระดับ 2 เพิ่มเพดานประชากร 3 คน แก่นธารหาได้จากปูหินและซากโบราณ'}</div>`; if (b.lv < 2) h += `<button class="card" id="up" data-up="${b.id}" style="width:100%"><span class="pic" style="height:110px"><img src="assets/ui/b_center2.png" alt="" style="max-height:110px"></span><b>อัปศูนย์เผ่าเป็นระดับ 2</b>${cost(R.CENTER2)}</button>`; h += `<div class="info">ขวัญเผ่า ${R.morale(S)} จาก 10: ทีมออกรบได้ HP +${R.morale(S)}% เพิ่มได้ด้วยของแต่ง</div>`; return h + tools + '</div>'; }
+    if (b.type === 'house') { const L = S.p.filter(p => p.busy && p.busy.t === 'rest'); h += `<div class="info">รองรับชาวบ้าน 3 คน ตอนนี้ทั้งเผ่ามี ${S.p.length} จาก ${R.cap(S)} คน</div>${L.length ? '<b>กำลังพักฟื้น</b><div class="list" style="margin-top:6px">' + L.map(p => person(p, `data-person="${p.id}"`)).join('') + '</div>' : ''}`; return h + tools + '</div>'; }
+    if (b.type === 'tower') return h + `<div class="info">${b.hill ? '<span class="good">บนเนินมองเห็นทางไปซากโบราณแล้ว</span>' : '<span class="bad">ยอดไม้บัง มองไม่เห็นซากโบราณ</span> ลองย้ายขึ้นเนินด้านขวาบน'}</div>${tools}</div>`;
+    if (b.type === 'pavilion') return h + `<div class="info">มีไข่รอฟัก ${S.eggs} ฟอง</div><button class="btn" data-open="pet">${im('pet')}ดูคู่หู</button>${tools}</div>`;
+    return h + `<div class="info">${d.desc}</div>${tools}</div>`;
+  },
+  map() {
+    const row = (st, open, why) => { const done = S.done[st.id], foes = st.foes || (st.route ? ['toad', 'golem', 'shroom'] : S.raid) || [], rw = done || st.id === 'raid' ? st.again : st.first; return `<div class="stage${open ? '' : ' lock'}"><div class="th" style="background-image:url(assets/scene${st.scene}.png)">${foes.map(f => im('f_' + f)).join('')}</div><div><h3>${st.name}</h3><small>${open ? st.text : why}</small><div class="cost"><span>รางวัล</span>${Object.entries(rw).map(([k, v]) => `<span>${im(k)}${v}</span>`).join('')}${!done && st.boss ? `<span>${im('pet')}ไข่คู่หู</span>` : ''}</div></div>${open ? `<button class="btn go" data-stage="${st.id}">จัดทีม</button>` : ''}</div>`; };
+    return head('สำรวจ') + '<div class="sc">' + (S.raid ? row({ ...R.RAID, foes: S.raid }, true) : '') + [...R.STAGES].sort((a, b) => { const x = R.stageOpen(S, a.id), y = R.stageOpen(S, b.id); return y - x || (x ? b.id - a.id : a.id - b.id); }).map(st => row(st, R.stageOpen(S, st.id), st.id === 4 ? (S.done[3] ? 'ต้องมีหอสังเกตการณ์บนเนินจึงจะเห็นทาง' : 'ผ่านสะพานเก่าของปูหินก่อน') : 'ผ่านด่านก่อนหน้าก่อน')).join('') + '</div>';
+  },
+  team(c) {
+    const st = c.st, T = c.team, foes = st.foes || (st.id === 'raid' ? S.raid : null), avail = S.p.filter(p => !p.busy), rest = S.p.filter(p => p.busy);
+    return head('จัดทีมไป' + st.name) + `<div class="sc"><div class="info">${st.text}${foes ? '<br>เจอ ' + [...new Set(foes)].map(f => R.FOES[f].name + (foes.filter(q => q === f).length > 1 ? ' 2 ตัว' : '')).join(', ') : ''}${st.route ? '<br>มีชุดอาหาร ' + S.res.meal + ' ชุด' : ''}</div>
+    <div class="slots">${['หน้า', 'กลาง', 'หลัง'].map((n, i) => { const p = T[i] && R.person(S, T[i]); return p ? `<button class="slot" data-off="${i}">${face(p)}<span><b>${p.name}</b><small>แนว${n}</small><small>${R.JOBS[p.job].name}</small></span></button>` : `<div class="slot"><small>แนว${n}<br>เลือกคนด้านล่าง</small></div>`; }).join('')}</div>
+    ${S.pets.length ? `<div class="row" style="margin-bottom:10px"><b>คู่หู</b>${S.pets.map(k => `<button class="pp${S.pet === k ? ' on' : ''}" data-pet="${k}">${im('f_' + k)}<span><b>${R.PETS[k].name}</b><small>${R.PETS[k].skill}</small></span></button>`).join('')}</div>` : ''}
+    <div class="list">${avail.map(p => person(p, `id="tm${p.id}" data-pick="${p.id}"`, T.includes(p.id), p.work ? 'งานที่ทำอยู่จะหยุดรอ' : R.JOBS[p.job].role)).join('')}${rest.map(p => person(p, 'disabled')).join('')}</div></div>
+    <div class="act"><button class="btn sec" data-open="map">กลับ</button><button class="btn go" data-go ${T.filter(Boolean).length === 3 && S.res.food >= st.food ? '' : 'disabled'}>${im('food')}${st.food ? 'ใช้ ' + st.food + ' ' : ''}ออกเดินทาง</button></div>`;
+  },
+  pet() {
+    const pav = R.count(S, 'pavilion', true);
+    return head('สัตว์คู่หู') + `<div class="info">${S.eggs ? (pav ? '<span class="good">มีไข่พร้อมฟัก ' + S.eggs + ' ฟอง</span> เลือกคู่หูได้เลย' : 'มีไข่ ' + S.eggs + ' ฟอง สร้างศาลาคู่หูก่อนจึงจะฟักได้') : S.pets.length ? 'พาไปได้ครั้งละหนึ่งตัว ไข่ฟองต่อไปได้จากซากโบราณ' : 'ไข่ฟองแรกได้จากการชนะปูหินเฝ้าสะพาน'}</div><div class="sc"><div class="cards">` + Object.entries(R.PETS).map(([k, p]) => { const own = S.pets.includes(k); return `<div class="card"><span class="pic" style="height:96px"><img src="assets/ui/f_${k}.png" alt="" style="max-height:96px;${own || S.eggs ? '' : 'filter:brightness(.25)'}"></span><b>${p.name}</b><small>รบ: ${p.skill}</small><small>สำรวจ: ${p.trait}</small><div style="margin-top:auto;padding-top:6px">${own ? `<button class="btn ${S.pet === k ? '' : 'sec'}" data-pet="${k}" style="width:100%">${S.pet === k ? 'ร่วมทีมอยู่' : 'พาไปด้วย'}</button>` : `<button class="btn go" data-hatch="${k}" style="width:100%" ${S.eggs && pav ? '' : 'disabled'}>ฟักตัวนี้</button>`}</div></div>`; }).join('') + '</div></div>';
+  },
+};
+/* ---- ปุ่มในแผงทั้งหมด */
+$('#panel').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || t.disabled) return; const d = t.dataset;
+  if ('x' in d) { G.audio.play('click'); U.close(); return U.refresh(); }
+  if (d.tab) { tab = d.tab; G.audio.play('click'); return draw(true); }
+  if (d.open) return U.open(d.open, { stay: 1 });
+  if (d.build) { const c = R.BUILD[d.build]; if (!R.has(S, c.cost)) { U.toast(R.lack(S, c.cost)); return G.audio.play('no'); } if (c.time && S.b.some(b => b.st === 'build' || b.st === 'up')) { U.toast('ช่างกำลังสร้างอาคารอื่นอยู่'); return G.audio.play('no'); } U.close(); return U.place(d.build); }
+  if (d.person) { cur = { k: 'person', id: +d.person }; return draw(true); }
+  if (d.feed) return did(R.feed(S, +d.feed), 'heal');
+  if (d.assign) { const [p, b] = d.assign.split(',').map(Number); return did(R.assign(S, m, p, b), 'click'); }
+  if (d.move) { const b = R.find(S, +d.move); U.close(); return U.place(b.type, b); }
+  if (d.remove) { if (did(R.remove(S, +d.remove), 'place')) { U.close(); G.village.grid(); } return; }
+  if (d.help) return G.helpAt(+d.help);
+  if (d.collect) return G.collectAt(+d.collect);
+  if (d.up) { const b = R.find(S, +d.up); if (did(R.upgrade(S, b.id), 'done')) G.village.burst(b); return; }
+  if (d.pickp) { cur.p = +d.pickp; G.audio.play('click'); return draw(true); }
+  if (d.train) { const [p, j] = d.train.split(','); if (did(R.train(S, +p, j), 'done')) cur.p = 0; return draw(true); }
+  if (d.cook) return did(R.cook(S), 'place');
+  if (d.stage) { const st = d.stage === 'raid' ? R.RAID : R.STAGES[d.stage - 1]; return U.team(st); }
+  if (d.pick) { const i = cur.team.indexOf(+d.pick); if (i >= 0) cur.team[i] = 0; else { const f = [0, 1, 2].find(k => !cur.team[k]); if (f == null) return U.toast('ทีมเต็ม 3 คนแล้ว แตะคนในช่องเพื่อเอาออก'); cur.team[f] = +d.pick; } G.audio.play('click'); return draw(true); }
+  if (d.off) { cur.team[+d.off] = 0; G.audio.play('click'); return draw(true); }
+  if (d.pet) { S.pet = d.pet; G.audio.play('guard'); G.save(); return draw(true); }
+  if (d.hatch) { if (did(R.pickPet(S, d.hatch), 'win')) { const b = S.b.find(b => b.type === 'pavilion'); if (b) { G.village.burst(b, ['#98f4d2', '#ffffff', '#62dcbe']); G.focus(b); } U.close(); U.toast(R.PETS[d.hatch].name + 'มาอยู่กับเผ่าแล้ว', true); } return; }
+  if ('go' in d) { const { st, team } = cur, r = R.depart(S, st, team); if (!r.ok) { U.toast(r.why); return G.audio.play('no'); } G.lastTeam = [...team]; U.close(); G.save(); G.trip(st, team); }
+});
+U.team = st => { const ok = i => { const p = R.person(S, i); return p && !p.busy; }; let T = (G.lastTeam || []).filter(ok); const W = { guard: 0, scout: 1, spear: 2, sling: 3, heal: 4 };
+  for (const p of S.p.filter(p => !p.busy && !T.includes(p.id)).sort((a, b) => (a.job === 'scout') - (b.job === 'scout') || !!a.work - !!b.work || b.lv[b.job] - a.lv[a.job])) if (T.length < 3) T.push(p.id);
+  if (!G.lastTeam) T.sort((a, b) => W[R.person(S, a).job] - W[R.person(S, b).job]); cur = { k: 'team', st, team: [T[0] || 0, T[1] || 0, T[2] || 0] }; G.audio.play('click'); draw(true); };
+
+/* ---- โหมดวาง */
+U.place = (type, b) => { G.village.startPlace(type, b); G.audio.play('click'); const P = G.village.place, n = R.BUILD[type].size, [x, y] = G.iso(P.x + n / 2, P.y + n / 2); G.pan(x, y + 20); U.placeBar(); U.refresh(); };
+U.placeBar = () => {
+  const P = G.village.place, e = $('#placebar'); $('#dock').hidden = !!P; if (!P) { e.hidden = true; return; } const d = R.BUILD[P.type], L = P.bonus.list;
+  const why = P.ok ? L.map(([n, v]) => v ? `<span class="good">${n}${v < 1 ? ' +' + Math.round(v * 100) + '%' : ''}</span>` : `<span class="bad">${/[:]/.test(n) ? '' : 'ไม่'}${n}</span>`).join('  ') || d.desc : `<span class="bad">${P.why}</span>`;
+  const old = P.id && d.make ? R.yieldOf(S, m, R.find(S, P.id)) : null;
+  e.hidden = false; e.innerHTML = `<div class="row"><div class="d info" style="margin:0;background:none;padding:0 4px"><div class="big">${d.make ? im(d.make[0]) + (old != null && old !== P.yield ? old + ' → ' : '') + P.yield + ' ต่อรอบ' : d.name}</div>${why}</div><button class="btn sec" id="pl-x">ยกเลิก</button><button class="btn sec" id="pl-r">หมุน</button><button class="btn go" id="pl-ok" ${P.ok ? '' : 'disabled'}>${P.id ? 'ย้ายมาที่นี่' : 'สร้างตรงนี้'}</button></div>`;
+  $('#pl-x').onclick = () => { G.village.place = null; G.audio.play('click'); U.placeBar(); U.refresh(); }; $('#pl-r').onclick = () => { P.f ^= 1; G.audio.play('click'); }; $('#pl-ok').onclick = U.confirmPlace;
+};
+U.confirmPlace = () => {
+  const P = G.village.place; if (!P || !P.ok) { G.audio.play('no'); return P && U.toast(P.why); }
+  const r = P.id ? R.move(S, m, P.id, P.x, P.y, P.f) : R.build(S, m, P.type, P.x, P.y, P.f); if (!r.ok) { U.toast(r.why); return G.audio.play('no'); }
+  const b = P.id ? R.find(S, P.id) : r.b; R.sync(S, m); const again = !P.id && R.BUILD[P.type].decor != null && R.has(S, R.BUILD[P.type].cost) && R.count(S, P.type) < R.BUILD[P.type].max;
+  G.village.place = null; b.pop = 1; G.village.grid(); G.village.dust(b); G.audio.play('place'); G.save();
+  if (b.type === 'tower' && b.st === 'ok') U.toast(b.hill ? 'มองเห็นทางไปซากโบราณแล้ว' : 'ยอดไม้บัง มองไม่เห็นซากโบราณ', b.hill);
+  if (again) { G.village.startPlace(P.type); G.village.place.f = P.f; } else if (b.st === 'build') { U.select(b.id); U.tipOnce('help', 'แตะอาคารที่กำลังสร้างหรือผลิตเพื่อช่วยงาน'); }
+  U.placeBar(); U.refresh(true);
+};
+
+/* ---- หน้าต่าง */
+const modal = (h, cls = '') => { const e = $('#modal'); e.className = cls; e.innerHTML = h; e.hidden = false; const b = e.querySelector('.btn:not(.sec)'); if (b) b.focus({ preventScroll: true }); return e; };
+const shut = () => { $('#modal').hidden = true; $('#modal').innerHTML = ''; };
+U.shut = shut;
+U.title = (has, go) => { document.body.dataset.mode = 'title'; modal(`<div class="title"><h1>เผ่าริมธาร</h1><p>สร้างหมู่บ้านริมลำธาร ฝึกชาวบ้านเป็นนักรบ แล้วพาคู่หูออกสำรวจซากโบราณ</p><button class="btn go" id="go">${has ? 'เล่นต่อ' : 'เริ่มสร้างเผ่า'}</button></div>`, 'clear'); $('#go').onclick = () => { shut(); document.body.dataset.mode = 'village'; go(); }; };
+const loot = g => `<div class="loot">${Object.entries(g).map(([k, v]) => `<span>${im(k)}+${v}<small>${R.RES[k]}</small></span>`).join('')}</div>`;
+const PLN = { rush: 'เร่งบุก', guard: 'ตั้งรับ', skill: 'ใช้สกิล' };
+/** สรุปผลการรบเป็นภาษาคน และหารอบที่เสียหายหนักสุด */
+function report(o) {
+  const nm = id => (o.units.find(u => u.id === id) || {}).name; let worst = null;
+  const rows = o.log.map(q => { let lost = 0, by = null; const t = []; for (const s of q.steps) for (const g of s.tg || []) { if (!g.d) continue; const me = g.id[0] === 'h', d = g.d - (g.g || 0); if (me) { lost += d; if (!by || d > by.d) by = { d, s }; } t.push(`${s.id ? nm(s.id) : s.t === 'psn' ? 'พิษ' : 'คู่หู'}${s.id && s.id[0] === 'e' ? ` (${R.INTENT[s.sk][0]})` : ''} ทำ${nm(g.id)} ${d}${g.g ? ` กัน ${g.g}` : ''}${g.ko ? ' หมดสภาพ' : ''}`); } if (!worst || lost > worst.lost) worst = { lost, r: q.r, plan: q.plan, by }; return `<p><b>รอบ ${q.r} ${PLN[q.plan]}</b><br>${t.join('<br>')}</p>`; });
+  let tip = ''; if (worst && worst.lost) { const sk = worst.by && worst.by.s.sk, k = sk && R.INTENT[sk] ? R.INTENT[sk][0] : 'พิษ'; tip = `เสียหายหนักสุดในรอบ ${worst.r} รวม ${worst.lost} HP จาก “${k}”`; if (worst.plan !== 'guard' && (sk === 'heavy' || sk === 'slam')) tip += ' ลองกดตั้งรับเมื่อเห็นป้ายนี้'; else if (o.over === 'time') tip += ' ทีมตีเบาไป ลองเพิ่มนักขว้างหอกหรือพรานสลิง'; }
+  if (o.over === 'time' && !tip) tip = 'ครบ 8 รอบแล้วยังไม่ชนะ ลองเพิ่มคนทำดาเมจ';
+  return { html: `<details class="log"><summary>ดูผลทีละรอบ</summary>${rows.join('')}</details>`, tip };
+}
+U.result = (o, r, st, retry) => new Promise(res => {
+  const win = r.win, q = report(o);
+  modal(`<div class="dlg wood"><h2>${win ? 'ชนะแล้ว' : o.over === 'time' ? 'ครบ 8 รอบ ศัตรูยังยืนอยู่' : o.over === 'quit' ? 'ถอยกลับเผ่า' : 'ทีมหมดสภาพ'}</h2><p class="c">${st.name}${win ? '' : ' ลองใหม่ได้เสมอ หมู่บ้านไม่เสียหาย'}</p>${Object.keys(r.gain).length ? loot(r.gain) : ''}${r.egg ? `<div class="loot"><span>${im('pet')}ไข่คู่หู</span></div>` : ''}${r.lvup.length ? `<p class="c"><b>${[...new Map(r.lvup.map(t => [t.split(' ')[0], t])).values()].join(', ')}</b></p>` : ''}${o.ko.length ? `<p class="c">พักฟื้นที่บ้าน: ${o.ko.map(i => R.person(S, i).name).join(', ')}</p>` : ''}${!win && q.tip ? `<div class="info">${q.tip}</div>` : ''}${o.log.length ? q.html : ''}<div class="act">${win || !retry ? '' : '<button class="btn" id="m-re">จัดทีมใหม่</button>'}<button class="btn ${win ? 'go' : 'sec'}" id="m-ok">กลับเผ่า</button></div></div>`);
+  $('#m-ok').onclick = () => { shut(); res(false); }; const e = $('#m-re'); if (e) e.onclick = () => { shut(); res(true); };
+});
+U.route = (node, i, ctx) => new Promise(res => {
+  const dots = `<div class="dots" aria-label="จุดที่ ${i + 1} จาก ${R.ROUTE.length}">${R.ROUTE.map((n, k) => `<i class="${k < i ? 'p' : k === i ? 'n' : n.t === 'fight' ? 'f' : ''}"></i>`).join('')}</div>`;
+  const tm = `<div class="row" style="justify-content:center">${ctx.ids.map(id => { const p = R.person(S, id), h = ctx.hp[id] ?? 1; return `<div class="pp" style="width:134px">${face(p)}<span class="grow"><b>${p.name}</b><span class="bar"><s style="width:${h * 100}%"></s></span><small>${h ? 'HP ' + Math.round(h * 100) + '%' : 'หมดสภาพ'}</small></span></div>`; }).join('')}</div>`;
+  const opt = o => { const no = (o.pet && S.pet !== o.pet && 'ต้องพา' + R.PETS[o.pet].name + 'มาด้วย') || (o.job && !ctx.ids.some(q => R.person(S, q).job === o.job && ctx.hp[q] !== 0) && 'ต้องมี' + R.JOBS[o.job].name + 'ในทีม') || (o.cost && !R.has(S, o.cost) && R.lack(S, o.cost)); return `<button data-o="${o.id}" ${no ? 'disabled' : ''}><b>${o.text}</b><small>${o.note}${no ? ' (' + no + ')' : ''}</small></button>`; };
+  const got = Object.entries(ctx.gain).filter(q => q[1]); modal(`<div class="dlg wood"><h2>${node.name}</h2>${dots}${node.text ? `<p class="c" style="margin-bottom:8px">${node.text}</p>` : '<p class="c" style="margin-bottom:8px">มีบางอย่างขยับอยู่ข้างหน้า</p>'}${tm}${got.length ? `<p class="c sec">เก็บได้แล้ว ${got.map(([k, v]) => R.RES[k] + ' ' + v).join(', ')}</p>` : ''}${node.t === 'fight' ? `<div class="act"><button class="btn sec" data-o="out">ถอนตัวพร้อมของ</button><button class="btn go" data-o="fight">${im('rush')}เข้าต่อสู้</button></div>` : `<div class="opt">${node.opts.map(opt).join('')}</div>`}</div>`);
+  $$('#modal [data-o]').forEach(b => b.onclick = () => { G.audio.play('click'); shut(); res(b.dataset.o); });
+});
+U.ending = () => { G.audio.play('win'); modal(`<div class="dlg wood"><h2>เผ่าริมธารเติบโตแล้ว</h2><div class="loot"><span><img src="assets/ui/b_center2.png" alt="" style="width:auto;height:120px"></span></div><p class="c">จบวงจรเดโมครบ: สร้างหมู่บ้าน ฝึกทีม พาคู่หูลงซากโบราณ แล้วนำแก่นธารกลับมาอัปศูนย์เผ่า</p><div class="loot"><span>${S.p.length}<small>ชาวเผ่า</small></span><span>${S.wins}<small>ครั้งที่ชนะ</small></span><span>${S.pets.length}<small>คู่หู</small></span></div><div class="act"><button class="btn go" id="m-ok">เล่นต่ออิสระ</button></div></div>`); $('#m-ok').onclick = shut; };
+U.menu = () => {
+  modal(`<div class="dlg wide wood"><div class="hd"><h2>วิธีเล่น</h2><button class="x" id="m-x" aria-label="ปิด">×</button></div><div class="sc" style="line-height:1.6"><p><b>หมู่บ้าน</b> แตะไอคอนเหนืออาคารเพื่อเก็บของ แตะอาคารที่กำลังทำงานเพื่อช่วยให้เร็วขึ้นได้ถึงครึ่งรอบ กดค้างที่อาคารเพื่อย้าย ย้ายฟรีเสมอ</p><p class="sec"><b>ตำแหน่ง</b> ท่าน้ำริมน้ำ โรงไม้ชิดป่า ลานหินชิดโขดหิน ได้ผลผลิต +15% ใกล้โรงครัวอีก +10% ส่วนหอต้องอยู่บนเนิน</p><p class="sec"><b>ต่อสู้</b> ป้ายเหนือหัวศัตรูบอกสิ่งที่มันจะทำในรอบนี้ ตั้งรับตอนมันทุบ เร่งบุกตอนมันง้างหรือเกราะเปิด แตะศัตรูเพื่อเล็ง แตะเพื่อนเพื่อสลับขึ้นแนวหน้าได้รอบละครั้ง</p><p class="sec"><b>แพ้</b> ไม่เสียอาคารหรือคน คนที่หมดสภาพพักที่บ้านไม่เกิน 1 นาที</p><p class="sec"><b>คีย์บอร์ด</b> ในฉากต่อสู้: Q เร่งบุก, W ตั้งรับ, 1 ถึง 3 สกิล, E คู่หู ในหมู่บ้าน: B สร้าง, P คน, M สำรวจ, Esc ปิด</p></div><div class="act"><button class="btn sec" id="m-new">เริ่มเผ่าใหม่</button><button class="btn" id="m-ok">กลับไปเล่น</button></div></div>`);
+  $('#m-ok').onclick = $('#m-x').onclick = shut; $('#m-new').onclick = () => { modal(`<div class="dlg wood"><h2>เริ่มเผ่าใหม่</h2><p class="c sec">หมู่บ้านปัจจุบันจะหายไปและกู้คืนไม่ได้</p><div class="act"><button class="btn sec" id="m-no">ไม่ใช่ตอนนี้</button><button class="btn go" id="m-yes">ลบแล้วเริ่มใหม่</button></div></div>`); $('#m-no').onclick = shut; $('#m-yes').onclick = () => { shut(); G.reset(); }; };
+};
+U.key = k => { if (!$('#modal').hidden) { if (k === 'escape' && $('#m-x')) shut(); return true; } return false; };
+})();

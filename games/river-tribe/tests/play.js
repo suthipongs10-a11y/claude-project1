@@ -1,0 +1,38 @@
+// บอทเล่นตามเควสตั้งแต่ต้นจนจบเดโม วัดเวลาแต่ละช่วง และจับทางตัน   node tests/play.js [help=1|0]
+global.window = {}; require('../assets/map.js');
+const R = require('../js/rules.js'), m = R.mapInfo(window.MAPDATA), HELP = process.argv[2] !== 'help=0';
+let now = 1e12; const s = R.newGame(now, m), T0 = now, log = [];
+const spot = type => { let best = null; for (let y = 1; y < 21; y++) for (let x = 2; x < 22; x++) { const c = R.canPlace(s, m, type, x, y); if (!c.ok) continue; const b = R.bonus(s, m, type, x, y), v = (type === 'tower' ? (b.high ? 9 : 0) : b.sum * 10) - Math.hypot(x - 11, y - 11) * .01; if (!best || v > best.v) best = { x, y, v, b }; } return best; };
+const free = () => s.p.filter(p => !p.busy);
+const tryBuild = t => { const q = spot(t); return R.build(s, m, t, q.x, q.y); };
+function best3() { const W = { guard: 5, spear: 4, sling: 4, heal: 3, scout: 1 }, L = free().sort((a, b) => W[b.job] - W[a.job] || (b.lv[b.job]) - (a.lv[a.job])), out = [], seen = {}; for (const p of L) if (out.length < 3 && (!seen[p.job] || p.job === 'scout')) { out.push(p); seen[p.job] = 1; } for (const p of L) if (out.length < 3 && !out.includes(p)) out.push(p); return out.sort((a, b) => (b.job === 'guard') - (a.job === 'guard')).map(p => p.id); }
+let fights = 0, lost = 0;
+function fight(st, foes) { const ids = best3(); if (ids.length < 3 || R.team(s, ids).some(p => p.busy)) return false; if (!R.depart(s, st, ids).ok) return false; let hp = {}, win = true, extra = {}, ko = [];
+  const nodes = st.route ? R.ROUTE : [{ t: 'fight', foes: foes || st.foes }];
+  for (const n of nodes) { if (n.t !== 'fight') { const o = n.t === 'camp' ? (s.res.meal ? n.opts[0] : n.opts[1]) : (n.opts.find(o => o.pet && s.pet === o.pet) || n.opts[1]); if (o.cost) R.pay(s, o.cost); if (o.gain) for (const k in o.gain) extra[k] = (extra[k] || 0) + o.gain[k]; for (const i of ids) hp[i] = Math.max(.05, Math.min(1, (hp[i] ?? 1) - (o.hurt || 0) + (o.heal || 0))); continue; }
+    const live = ids.filter(i => !ko.includes(i)), b = R.newBattle(s, R.team(s, live), n.foes, { pet: s.pet, hp }); while (!b.over) R.round(b, R.auto(b)); now += b.r * 7000; b.u.filter(u => !u.side).forEach(u => { hp[u.pid] = u.hp / u.max; if (!u.hp) ko.push(u.pid); }); if (b.over !== 'win') { win = false; break; } }
+  fights++; if (!win) lost++; const r = R.finish(s, st, ids, { win, ko }, win ? extra : {}); log.push(`      ${((now - T0) / 6e4).toFixed(1)} น. ${st.name} -> ${win ? 'ชนะ' : 'แพ้'} [${R.team(s, ids).map(p => p.job + p.lv[p.job])}] ${r.lvup}`); return win; }
+const want = ['guard', 'spear', 'heal', 'sling'];
+let step = 0;
+while (s.quest < R.QUEST.length && now - T0 < 90 * 6e4) {
+  now += 2000; R.advance(s, m, now); R.sync(s, m);
+  for (const b of s.b) { if (b.ready) R.collect(s, m, b.id); if (HELP && step % 2) R.help(s, b.id); }
+  if (step % 6 === 0) for (const d of [...s.drift]) R.pickDrift(s, d.id);
+  for (const b of s.b) if (R.BUILD[b.type].make && b.st === 'ok' && !R.worker(s, b)) { const p = free().find(p => !p.work); if (p) R.assign(s, m, p.id, b.id); }
+  const k = s.quest, q = R.QUEST[k];
+  if (q.ok(s)) { log.push(`${((now - T0) / 6e4).toFixed(1).padStart(5)} นาที  ${k + 1}. ${q.text}   ${JSON.stringify(s.res)} คน ${s.p.length}/${R.cap(s)}`); R.claim(s); step++; continue; }
+  if (R.count(s, 'training', true) && s.res.food >= 45) { const nx = want.find(j => !s.p.some(p => p.job === j || (p.busy && p.busy.job === j))); const p = nx && free().find(p => p.job === 'scout' && !p.work); if (p) R.train(s, p.id, nx); }
+  const b = { 1: 'training', 4: 'lumber', 5: 'house', 6: 'quarry', 10: 'pavilion', 11: 'tower' }[k]; if (b && R.count(s, b) < (b === 'house' ? 2 : 1)) tryBuild(b);
+  if (k >= 7 && !R.count(s, 'kitchen')) tryBuild('kitchen'); if (k >= 8 && R.count(s, 'house') < 3 && s.res.wood > 95) tryBuild('house');
+  if (k === 10 && R.count(s, 'pavilion', true)) R.pickPet(s, 'deer');
+  if (R.count(s, 'kitchen', true) && s.res.food > 70 && s.res.meal < 1) R.cook(s);
+  if (k === 2 && step % 5 === 0) fight(R.STAGES[0]);
+  if (k === 7 && step % 5 === 0 && s.p.filter(p => p.job !== 'scout' && !p.busy).length >= 1) fight(R.STAGES[1]);
+  if (k === 9 && step % 5 === 0 && s.p.filter(p => p.job !== 'scout' && !p.busy).length >= 3) { const w = R.team(s, best3()); if (Math.min(...w.map(p => p.lv[p.job])) < 2) fight(R.STAGES[1]); else fight(R.STAGES[2]); }
+  if (k === 12 && step % 5 === 0 && s.p.filter(p => p.job !== 'scout' && !p.busy).length >= 3 && s.res.meal) fight(R.STAGES[3]);
+  if (s.raid && k !== 2 && step % 7 === 0 && s.p.filter(p => p.job !== 'scout' && !p.busy).length >= 1) fight(R.RAID, s.raid);
+  if (k === 13) R.upgrade(s, s.b[0].id);
+  step++;
+}
+console.log(log.join('\n')); console.log(s.quest === R.QUEST.length ? 'จบเดโมที่' : 'ตันที่เควส ' + (s.quest + 1), ((now - T0) / 6e4).toFixed(1), 'นาที  ต่อสู้', fights, 'แพ้', lost);
+process.exit(s.quest === R.QUEST.length ? 0 : 1);

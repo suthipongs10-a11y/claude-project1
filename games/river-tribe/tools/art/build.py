@@ -1,0 +1,540 @@
+"""สร้างไฟล์ภาพทั้งหมดของเกม:  python build.py [ground|world|people|battle|ui|scenes ...]
+ผลลัพธ์ลง ../../assets  (รันหลายหมวดพร้อมกันคนละ process ได้)"""
+import json, math, os, sys
+import numpy as np
+from PIL import Image
+from sdf import Scene, rot, S
+from pix import render, shadow_img, over
+from mats import hsh, vn, hx, R as RAMP
+import props as P
+import chars as C
+
+OUT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets'))
+os.makedirs(OUT + '/ui', exist_ok=True)
+
+
+def trim(im, ax, ay):
+    a = im[..., 3] > 0
+    if not a.any():
+        return None
+    ys, xs = np.nonzero(a.any(1))[0], np.nonzero(a.any(0))[0]
+    y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
+    return im[y0:y1, x0:x1], ax - x0, ay - y0
+
+
+class Atlas:
+    def __init__(self, name, W):
+        self.name, self.W, self.items = name, W, {}
+
+    def add(self, key, im, ax, ay):
+        t = trim(im, ax, ay)
+        if t:
+            self.items[key] = t
+
+    def save(self):
+        x = y = rh = 0
+        pos = {}
+        for k, (im, ox, oy) in sorted(self.items.items(), key=lambda q: (-q[1][0].shape[0], q[0])):
+            h, w = im.shape[:2]
+            if x + w > self.W:
+                x, y, rh = 0, y + rh + 1, 0
+            pos[k] = [x, y, w, h, int(ox), int(oy)]
+            x += w + 1
+            rh = max(rh, h)
+        A = np.zeros((y + rh, self.W, 4), np.uint8)
+        for k, p in pos.items():
+            A[p[1]:p[1] + p[3], p[0]:p[0] + p[2]] = self.items[k][0]
+        Image.fromarray(A).save(f'{OUT}/{self.name}.png', optimize=True)
+        with open(f'{OUT}/{self.name}.js', 'w') as f:
+            f.write(f'(window.ATLAS=window.ATLAS||{{}}).{self.name}={{\n' + ',\n'.join(f'"{k}":{json.dumps(v, separators=(",", ":"))}' for k, v in sorted(pos.items())) + '\n};\n')
+        print(self.name, A.shape, len(pos), os.path.getsize(f'{OUT}/{self.name}.png') // 1024, 'KB')
+
+
+SWAP = np.array([[0, 1, 0], [1, 0, 0], [0, 0, 1.]])
+
+
+def xform(sc, M):
+    for r in sc.rows:
+        A = np.array(r[14:23]).reshape(3, 3).T
+        r[14:23] = (M @ A).T.flatten()
+        r[23:26] = M @ np.array(r[23:26])
+    return sc
+
+
+BUILD = dict(center=P.center, house=P.house, dock=P.dock, lumber=P.lumber, quarry=P.quarry, training=P.training, kitchen=P.kitchen,
+             tower=P.tower, pavilion=P.pavilion)
+DECOR = dict(lantern=P.d_lantern, flower=P.d_flower, totem=P.d_totem, banner=P.d_banner, fence=P.d_fence)
+
+
+def world():
+    A = Atlas('world', 1024)
+
+    def put(key, mk, both=False, clip=True, shadow=True):
+        for v in ((0, 1) if both else (0,)):
+            sc = mk()
+            if v:
+                xform(sc, SWAP)
+            i, sh = render(sc, 340, 320, 150, 220, clip=clip)
+            k = key + ('~' if v else '')
+            A.add(k, i, 150, 220)
+            if shadow and clip:
+                A.add(k + '_s', shadow_img(sh), 150, 220)
+    for k, f in BUILD.items():
+        put(k, lambda: f(1), True)
+        if k in ('center', 'house'):
+            put(k + '2', lambda: f(2), True)
+    for k, f in DECOR.items():
+        put(k, f, k in ('fence', 'banner'))
+    for n in (1, 2, 3):
+        put(f'site{n}', lambda: P.scaffold(n))
+    from terrain import NAT
+    for k, f in NAT.items():
+        put(k, f, clip=k != 'reeds')
+    put('camp', P.camp)
+    put('bridge', P.bridge, clip=False)
+    put('bridge0', lambda: P.bridge(True), clip=False)
+    put('boat', P.boat)
+    put('ruin1', lambda: P.ruin(1))
+    put('drift', P.driftwood)
+    put('pebble', P.pebbles)
+    # ทางดิน 16 แบบตามเพื่อนบ้าน (บิต 1=+x 2=+y 4=-x 8=-y)
+    V, U = np.mgrid[0:32, 0:64]
+    a, b = (U + .5 - 32) / 32, (V + .5) / 16
+    x, y = (a + b) / 2, (b - a) / 2
+    for m in range(16):
+        cx, cy = x - .5, y - .5
+        d = np.hypot(cx, cy) - .3
+        for bit, (dx, dy) in ((1, (1, 0)), (2, (0, 1)), (4, (-1, 0)), (8, (0, -1))):
+            if m & bit:
+                t = np.clip(cx * dx + cy * dy, 0, .6)
+                d = np.minimum(d, np.hypot(cx - dx * t, cy - dy * t) - .25)
+        ins = (x >= 0) & (y >= 0) & (x < 1) & (y < 1)
+        n = vn(U * .23, V * .4, m) - .5
+        d = d + n * .13
+        t = 3.4 + (vn(U * .3, V * .5, 3) - .5) * 1.6 + np.where(d > -.05, -1, 0)
+        t -= (hsh(U // 3, V // 2, m) < .05) * 1.2
+        im = np.zeros((32, 64, 4), np.uint8)
+        k = ins & (d < 0)
+        im[k, :3] = RAMP['dirt'][np.clip(t, 1, 5).astype(int)][k]
+        im[k, 3] = 255
+        A.add(f'path{m}', im, 32, 16)
+    A.save()
+
+
+def people():
+    A = Atlas('people', 1024)
+    fw, fh, ax, ay = 84, 84, 40, 66
+
+    def add(key, sc, st, yaw):
+        A.add(key, C.frame(sc, st, yaw, fw, fh, ax, ay)[0], ax, ay)
+    for job in C.JOBS:
+        for look in range(3):
+            for d in range(4):
+                for an, n in (('idle', 4 if d < 2 else 0), ('walk', 6), ('work', 6 if d < 2 else 0), ('fish', 4)):
+                    for f in range(n):
+                        add(f'{job}{look}.{an}.{d}.{f}', *C.human(job, look, C.pose_human(an, f, n)), d * 90)
+    for nm, fn in (('monkey', C.monkey), ('otter', C.otter), ('deer', C.deer), ('squirrel', C.squirrel)):
+        for d in range(4):
+            for an, n in (('idle', 4 if d < 2 else 0), ('walk', 6)):
+                for f in range(n):
+                    add(f'{nm}.{an}.{d}.{f}', *fn(C.bodypose(an, f)), d * 90)
+    A.save()
+
+
+FOES = dict(monkey=(C.monkey, 105), shroom=(C.shroom, 105), toad=(C.toad, 112), crab=(C.crab, 122), golem=(C.golem, 118))
+PETS = dict(otter=C.otter, deer=C.deer, squirrel=C.squirrel)
+
+
+def battle():
+    A = Atlas('battle', 2048)
+    for job in C.JOBS:
+        for look in range(3):
+            def go(an, f, p):
+                A.add(f'{job}{look}.{an}.{f}', C.frame(*C.human(job, look, p), 0, 230, 190, 100, 150, 100, 20, flip=True)[0], 100, 150)
+            for f in range(4):
+                p = C.pose_human('bidle', f, 4)
+                if job == 'guard': p['wa'] = -38
+                if job == 'heal': p['wa'] = -10
+                go('idle', f, p)
+            for f in range(6):
+                go('attack', f, C.pose_attack(job, f))
+            go('hurt', 0, dict(lean=-16, al=70, ar=40, blink=True, dx=-.08, wa=-30, tool='weapon', legs=16))
+            go('ko', 0, dict(lie=1, al=20, ar=20, blink=True))
+    for nm, (fn, sc) in FOES.items():
+        W = 420 if nm in ('crab', 'golem') else 240
+        for an, n in (('idle', 4), ('attack', 6), ('hurt', 1), ('ko', 1)):
+            for f in range(n):
+                A.add(f'{nm}.{an}.{f}', C.frame(*fn(C.bodypose(an, f)), 95, W, 300, W // 2, 250, sc, 20)[0], W // 2, 250)
+    for nm, fn in PETS.items():
+        for an, n in (('idle', 4), ('attack', 6)):
+            for f in range(n):
+                A.add(f'{nm}.{an}.{f}', C.frame(*fn(C.bodypose(an, f)), -5, 200, 200, 100, 150, 92, 20)[0], 100, 150)
+    A.save()
+
+
+def save_ui(name, im, size=None):
+    t = trim(im, 0, 0)[0]
+    if size:
+        h, w = t.shape[:2]
+        b = np.zeros((max(size, h), max(size, w), 4), np.uint8)
+        over(b, t, (b.shape[1] - w) // 2, (b.shape[0] - h) // 2)
+        t = b
+    Image.fromarray(t).save(f'{OUT}/ui/{name}.png', optimize=True)
+
+
+def icon(name, f, scale=34, size=32, yaw=0, elev=30):
+    s = Scene()
+    f(s)
+    if yaw:
+        xform(s, rot('z', yaw))
+    i, _ = render(s, 160, 160, 80, 90, scale, elev=elev, clip=False, dith=0)
+    save_ui(name, i, size)
+
+
+def ui():
+    def fish(s, m='blue'):
+        s.push((0, 0, 0), rot('z', -45) @ rot('y', -18))
+        s.ell((0, 0, 0), (.36, .13, .2), m)
+        s.ell((.04, .03, -.07), (.28, .12, .13), 'white')
+        s.cap((-.3, 0, 0), (-.5, 0, .16), .07, m, .04)
+        s.cap((-.3, 0, 0), (-.5, 0, -.14), .07, m, .04)
+        s.cap((0, 0, .15), (-.12, 0, .26), .05, m, .02)
+        s.ell((.22, .1, .05), .045, 'white')
+        s.ell((.23, .13, .05), .028, 'dark')
+        s.pop()
+    icon('food', fish, 38)
+    icon('wood', lambda s: P.logpile(s, 0, 0, 2, .3, .15), 38)
+
+    def stone(s):
+        s.box((-.12, .1, .13), (.17, .15, .14), 'stonew', rot('z', 12), r=.03)
+        s.box((.22, -.05, .12), (.15, .14, .12), 'stone', rot('z', -14), r=.03)
+        s.box((.03, 0, .36), (.15, .13, .11), 'stone', rot('z', 30), r=.03)
+    icon('stone', stone, 38)
+
+    def coin(s):
+        s.push((0, 0, 0), rot('z', 45) @ rot('y', 72))
+        s.cyl((0, 0, -.05), (0, 0, .05), .32, 'gold', r=.02)
+        s.torus((0, 0, .06), .26, .03, 'gold')
+        s.box((0, 0, .06), (.09, .09, .03), 'dirt')
+        s.pop()
+    icon('coin', coin, 40)
+
+    def core(s):
+        s.cap((0, 0, 0), (0, 0, .42), .24, 'glowE', .02)
+        s.torus((0, 0, -.08), .2, .04, 'gold')
+    icon('core', core, 40)
+
+    def meal(s):
+        s.cyl((0, 0, 0), (0, 0, .22), .18, 'woodl', .33)
+        s.ell((0, 0, .22), (.29, .29, .12), 'cream')
+        s.ell((.1, .06, .33), (.12, .08, .06), 'crab')
+        s.ell((-.1, .08, .32), (.08, .08, .05), 'leafy')
+        s.ell((-.02, -.12, .33), (.07, .07, .05), 'gold')
+    icon('meal', meal, 38)
+
+    def hammer(s):
+        s.push((0, 0, 0), rot('z', 45) @ rot('x', -38))
+        s.cap((0, 0, -.42), (0, 0, .2), .06, 'woodl')
+        s.box((0, 0, .26), (.13, .3, .13), 'rock', r=.03)
+        s.box((0, 0, .26), (.14, .07, .14), 'gold', r=.01)
+        s.pop()
+    icon('hammer', hammer, 38, yaw=0)
+
+    def shield(s):
+        s.push((0, 0, 0), rot('z', 45) @ rot('y', 62))
+        s.cyl((0, 0, -.05), (0, 0, .05), .36, 'blue', r=.03)
+        s.torus((0, 0, .03), .35, .06, 'metal')
+        s.ell((0, 0, .06), (.13, .13, .1), 'gold')
+        s.pop()
+    icon('guard', shield, 36)
+
+    def spear(s):
+        s.push((0, 0, 0), rot('z', 45) @ rot('x', -45))
+        s.cap((0, 0, -.55), (0, 0, .2), .055, 'woodl')
+        s.cap((0, 0, .22), (0, 0, .6), .14, 'metal', .01)
+        s.torus((0, 0, .24), .07, .035, 'red')
+        s.pop()
+    icon('spear', spear, 32)
+
+    def rush(s):
+        for q in (-1, 1):
+            s.push((.05 * q, 0, 0), rot('z', 45) @ rot('x', 45 * q))
+            s.cap((0, 0, -.44), (0, 0, -.2), .06, 'woodd')
+            s.cap((0, -.14, -.2), (0, .14, -.2), .055, 'gold')
+            s.cap((0, 0, -.16), (0, 0, .46), .09, 'metal', .03)
+            s.pop()
+    icon('rush', rush, 36)
+
+    def skill(s):
+        s.push((0, 0, 0), rot('z', 45) @ rot('y', 80))
+        for i in range(5):
+            a = i * 1.2566
+            s.cap((0, 0, 0), (math.cos(a + math.pi) * .4, math.sin(a) * .4, 0), .17, 'gold', .03)
+        s.pop()
+    icon('skill', skill, 38)
+
+    def heart(s):
+        s.push((0, 0, 0), rot('z', 45))
+        for q in (-1, 1):
+            s.cap((0, .15 * q, .12), (0, 0, -.24), .19, 'red', .05)
+        s.pop()
+    icon('hp', heart, 38)
+
+    def mapi(s):
+        s.push((0, 0, 0), rot('z', 0))
+        s.box((0, 0, 0), (.4, .34, .02), 'cream')
+        s.cyl((-.4, -.34, .02), (-.4, .34, .02), .06, 'sand')
+        s.cyl((.4, -.34, .02), (.4, .34, .02), .06, 'sand')
+        for i in range(4):
+            s.ell((-.22 + i * .12, .16 - i * .1, .03), (.04, .04, .01), 'red')
+        s.cap((.2, -.16, .05), (.2, -.16, .3), .03, 'woodd')
+        s.box((.28, -.16, .24), (.09, .01, .07), 'red')
+        s.pop()
+    icon('map', mapi, 38)
+
+    def egg(s):
+        s.ell((0, 0, .2), (.26, .26, .34), 'glowE')
+        for a, z in ((.2, .1), (1.2, .3), (.9, .02), (2, .2)):
+            s.ell((math.cos(a) * .24, math.sin(a) * .24, z + .06), .06, 'gold')
+        s.torus((0, 0, -.06), .24, .07, 'thatchT')
+    icon('pet', egg, 38)
+
+    def tent(s):
+        s.ell((0, 0, .1), .3, 'fur')
+        s.ell((.12, .12, .1), (.2, .2, .22), 'dirt')
+    icon('eye', lambda s: (s.push((0, 0, 0), rot('z', 45)), s.ell((0, 0, 0), (.1, .4, .24), 'cream'), s.ell((.07, 0, 0), .16, 'teal'), s.ell((.18, 0, 0), .08, 'dark'), s.pop()), 40)
+    icon('poison', lambda s: (s.cap((0, 0, 0), (0, 0, .4), .24, 'purple', .02), s.ell((.18, .1, .0), .07, 'pink')), 38)
+    icon('charm', lambda s: (s.box((0, 0, 0), (.02, .02, .4), 'woodl', r=.01), s.push((0, 0, .1), rot('z', 45)), s.box((0, 0, .1), (.02, .26, .2), 'red'), s.box((.03, 0, .1), (.02, .1, .1), 'gold', rot('x', 45)), s.pop()), 36)
+
+    def wait(s):
+        s.push((0, 0, 0), rot('z', 45))
+        for z in (-.36, .36):
+            s.cyl((0, 0, z - .04), (0, 0, z + .04), .26, 'wood', r=.02)
+        s.cap((0, 0, -.2), (0, 0, 0), .19, 'cream', .04)
+        s.cap((0, 0, 0), (0, 0, .2), .04, 'cream', .19)
+        s.pop()
+    icon('time', wait, 34)
+    for k, f in {**BUILD, **DECOR}.items():
+        i, _ = render(f(), 340, 320, 150, 220)
+        save_ui('b_' + k, i)
+    i, _ = render(P.center(2), 340, 320, 150, 220)
+    save_ui('b_center2', i)
+    # ภาพหน้า
+    for job in C.JOBS:
+        for look in range(3):
+            i, _ = C.frame(*C.human(job, look, dict(al=10, ar=10)), 28, 96, 96, 46, 142, 138, 12)
+            Image.fromarray(i).save(f'{OUT}/ui/f_{job}{look}.png', optimize=True)
+    for nm, (fn, sc) in FOES.items():
+        W = 420
+        k = {'crab': .5, 'golem': .52}.get(nm, .95)
+        i, _ = C.frame(*fn(C.bodypose('idle', 0)), 62, W, W, W // 2, 330, 100 * k, 16)
+        save_ui('f_' + nm, i, 72)
+    for nm, fn in PETS.items():
+        i, _ = C.frame(*fn(C.bodypose('idle', 0)), 30, 260, 260, 130, 200, 100, 16)
+        save_ui('f_' + nm, i, 96)
+    # กรอบ 9-slice
+    def panel(name, W, face, lineD, frame, hi, n=16, tex=0):
+        im = np.zeros((48, 48, 4), np.uint8)
+        V, U = np.mgrid[0:48, 0:48]
+        d = np.minimum(np.minimum(U, 47 - U), np.minimum(V, 47 - V))
+        cor = np.minimum(U, 47 - U) + np.minimum(V, 47 - V)
+        c = np.array(face, int)[None, None].repeat(48, 0).repeat(48, 1)
+        ins = cor >= 3
+        def s(m, col): c[m] = col
+        s(d < 6, frame)
+        s((d < 6) & (V < 24) & (d >= 1) & (d < 3), hi)
+        s((d == 5) | (d == 0) | (cor == 3), lineD)
+        im[..., :3] = c
+        im[ins, 3] = 255
+        for (y, x) in ((3, 3), (3, 43), (43, 3), (43, 43)):
+            im[y:y + 2, x:x + 2] = (250, 214, 92, 255)
+        Image.fromarray(im).save(f'{OUT}/ui/{name}.png', optimize=True)
+    panel('panel', 48, (246, 232, 200), (59, 32, 40), (168, 106, 57), (203, 144, 72))
+    panel('panelw', 48, (92, 50, 48), (42, 26, 36), (131, 73, 47), (168, 106, 57))
+    print('ui', len(os.listdir(OUT + '/ui')))
+
+
+def scenes():
+    W, H = 1000, 560
+    V, U = np.mgrid[0:H, 0:W]
+    r = np.random.RandomState(3)
+    SC = 100.
+    cache = {}
+
+    def sp(k):
+        if k not in cache:
+            f = {'t1': lambda: P.tree(1, big=1.5), 't2': lambda: P.tree(2, 'leafB', 1.7), 'tp': lambda: P.tree(5, 'leafP', 1.5), 'bam': lambda: P.bamboo(1), 'bam2': lambda: P.bamboo(4),
+                 'bush': lambda: P.bush(1, 'leafA', 'pink'), 'bush2': lambda: P.bush(3, 'leafB'), 'rock': lambda: P.rock(3, 1.5), 'reeds': lambda: P.reeds(2), 'ruin1': lambda: P.ruin(1), 'ruin2': lambda: P.ruin(2), 'lan': P.d_lantern, 'palm': P.palm}[k]()
+            cache[k] = render(f, 460, 460, 230, 360, SC * 1.15, elev=20, clip=k != 'reeds')
+        return cache[k]
+
+    def put(b, k, x, y, tint=None, a=0.):
+        i, sh = sp(k)
+        i = i.copy()
+        if tint is not None:
+            i[..., :3] = np.clip(i[..., :3] * (1 - a) + np.array(tint) * a, 0, 255)
+        elif True:
+            over(b, shadow_img(sh), x - 230, y - 360)
+        over(b, i, x - 230, y - 360)
+
+    def bands(cols, y0, y1):
+        t = np.clip((V - y0) / (y1 - y0), 0, .999) * (len(cols) - 1)
+        i = np.floor(t).astype(int)
+        f = t - i
+        bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.
+        i = np.minimum(i + (f > bay[V % 4, U % 4] * .5 + .25), len(cols) - 1)
+        return np.array(cols, np.uint8)[i]
+
+    def ridge(b, y, amp, col, seed, fr=.006):
+        h = y - (vn(U[0] * fr, seed) * amp + vn(U[0] * fr * 4, seed + 3) * amp * .3)
+        m = V > h[None]
+        b[m, :3] = col
+        b[m & (V < h[None] + 3), :3] = np.clip(np.array(col) + 22, 0, 255)
+
+    def grass(b, y0, ramp, base=2.6):
+        d = (V - y0) / (H - y0)
+        X, Y = U * .012, V * .035
+        t = base + (vn(X * 1.2, Y * 1.2, 1) - .5) * 2.4 + (vn(X * 4, Y * 4, 2) - .5) * 1.5 + d * .5
+        cw, ch = 13, 7
+        cy = V // ch
+        cx = (U + (cy % 2) * 6) // cw
+        px = (U + (cy % 2) * 6) % cw - 5 - np.floor(hsh(cx, cy, 2) * 3)
+        py = V % ch - 1
+        tf = ((py <= 3) & (np.abs(np.abs(px) - (3 - py)) < .5)) | ((py == 4) & (np.abs(px) <= 1))
+        on = hsh(cx, cy, 1) < .3
+        t = np.floor(t) + np.where(on & tf, np.where(hsh(cx, cy, 5) < .5, 1, -1), 0)
+        m = V >= y0 + (vn(U * .05, 5.) - .5) * 10
+        b[m, :3] = np.array(ramp, np.uint8)[np.clip(t, 0, len(ramp) - 1).astype(int)][m]
+        b[m, 3] = 255
+
+    def water(b, y0, y1, ramp, wob=8):
+        e0 = y0 + (vn(U * .02, 1.) - .5) * wob
+        e1 = y1 + (vn(U * .017, 9.) - .5) * wob * 2.4
+        m = (V >= e0) & (V < e1)
+        t = 1.4 + (V - y0) / max(1, y1 - y0) * 1.6 + (vn(U * .018, V * .3, 2.) - .5) * 3.2
+        b[m, :3] = np.array(ramp, np.uint8)[np.clip(t, 0, len(ramp) - 1).astype(int)][m]
+        k = m & (V > e1 - 4)
+        b[k, :3] = ramp[-1]
+
+    def dirt(b, cy, ry, rx, ramp, base=2.6):
+        q = ((U - W / 2) / rx) ** 2 + ((V - cy) / ry) ** 2 + (vn(U * .05, V * .12, 3) - .5) * .35
+        t = base + (vn(U * .03, V * .1, 8) - .5) * 2 + (vn(U * .15, V * .4, 4) - .5) * 1.3 - np.clip(q - .8, 0, 1) * 3
+        m = q < 1
+        b[m, :3] = np.array(ramp, np.uint8)[np.clip(t, 0, len(ramp) - 1).astype(int)][m]
+    G = hx('2f5a38 40743a 548a3e 6a9f45 82b34c 9cc65a b9d870')
+    WT = hx('176078 1f7a8c 2b959e 45b1ae 70cbbd c6efdc')
+
+    def save(b, n):
+        Image.fromarray(b[..., :3]).quantize(200, dither=0).save(f'{OUT}/scene{n}.png', optimize=True)
+    # 0 ชายน้ำ
+    b = np.zeros((H, W, 4), np.uint8); b[..., 3] = 255
+    b[..., :3] = bands(hx('7cc4d8 9ad6dc bfe6dc e2f1d8 f6f3d4'), 0, 190)
+    for i in range(7):
+        x, y, q = r.randint(0, W), r.randint(15, 90), r.randint(30, 70)
+        for j in range(5):
+            m = ((U - x - (j - 2) * q * .4) / (q * .35)) ** 2 + ((V - y + abs(j - 2) * -3) / (q * .17)) ** 2 < 1
+            b[m, :3] = (244, 250, 238)
+    ridge(b, 170, 90, (134, 184, 178), 1); ridge(b, 195, 70, (98, 158, 144), 5, .009)
+    for i in range(26):
+        put(b, r.choice(['t1', 't2', 't2', 'bam']), int(i * 42 + r.randint(-12, 12)), 238 + r.randint(-6, 6), (108, 168, 150), .42)
+    grass(b, 232, G, 1.8)
+    water(b, 244, 292, WT)
+    grass(b, 296, G)
+    dirt(b, 415, 92, 440, hx('6a9f45 9d8156 b98f5c cdaa72 dcc088'))
+    for x, y, k in ((35, 330, 't1'), (965, 335, 't2'), (128, 318, 'reeds'), (330, 306, 'reeds'), (700, 308, 'reeds'), (860, 318, 'bush'), (222, 318, 'rock'), (560, 306, 'bush2')):
+        put(b, k, x, y)
+    for x, y, k in ((20, 548, 'bush'), (150, 562, 'reeds'), (870, 566, 'bush2'), (985, 552, 'rock')):
+        put(b, k, x, y)
+    save(b, 0)
+    # 1 ป่าไผ่
+    b[..., :3] = bands(hx('244a44 2f6050 45805a 74a860 b4cf74'), 0, 230)
+    for k in range(3):
+        for i in range(20):
+            put(b, r.choice(['bam', 'bam2']), int(i * 54 + r.randint(-20, 20)), 214 + k * 24 + r.randint(-6, 6), [(120, 176, 110), (72, 128, 86), (40, 88, 70)][k], [.72, .5, .25][k])
+    for i in range(6):                                       # ลำแสง
+        x0 = 60 + i * 170
+        m = (np.abs(U - x0 - (V * .55)) < 14 + V * .06) & (V < 330)
+        b[m, :3] = np.clip(b[m, :3] * .82 + np.array((250, 240, 150)) * .18, 0, 255)
+    G1 = hx('1f4a38 2c5e3c 3c7440 508944 6c9f48 8cb552')
+    grass(b, 262, G1, 2.2)
+    dirt(b, 415, 96, 450, hx('3c7440 74603c 92774a ab9058 c2a868'))
+    for x, y, k in ((30, 330, 'bam'), (90, 320, 'bam2'), (960, 335, 'bam'), (890, 318, 'bam2'), (200, 300, 'rock'), (770, 300, 'bush2'), (470, 290, 'bush2'), (330, 296, 'ruin2')):
+        put(b, k, x, y)
+    for x, y, k in ((10, 566, 'bush2'), (990, 566, 'bush2'), (900, 572, 'rock')):
+        put(b, k, x, y)
+    save(b, 1)
+    # 2 สะพานเก่ายามเย็น
+    b[..., :3] = bands(hx('5a4a86 9a5c8e d87a7c f4a56c fcd07c fdebaa'), 0, 200)
+    m = (U - 640) ** 2 + (V - 132) ** 2 < 46 ** 2
+    b[m, :3] = (255, 244, 196)
+    ridge(b, 185, 90, (150, 94, 128), 2); ridge(b, 208, 60, (104, 76, 116), 8, .01)
+    for x, k in ((-10, 't2'), (70, 't1'), (150, 'bam'), (205, 'bush2'), (290, 'bush2'), (900, 'bam'), (965, 't2'), (840, 'bush2'), (1010, 't1'), (400, 'bush2'), (560, 'bush2'), (800, 'bush2')):
+        put(b, k, x, 236, (104, 70, 112), .66)
+    water(b, 226, 560, hx('3c3f74 5a5088 8a6494 c67c88 eea47c fcdc9c'), 4)
+    # ลานหินสะพาน
+    yy = (V - 300) / 200.
+    m = (V > 300 + (vn(U * .04, 2.) - .5) * 8) & (V < 512 + (vn(U * .05, 6.) - .5) * 8)
+    row = np.floor((V - 300) / 26)
+    u = (U + row * 37) / 74
+    fr, fu = ((V - 300) / 26) - row, u - np.floor(u)
+    t = 3.2 + (hsh(row, np.floor(u), 2) - .5) * 1.8 + (vn(U * .09, V * .2, 1) - .5) * 1.2
+    t = np.where((fr < .1) | (fu < .04), 1, np.where((fr > .88), t + .8, t))
+    RK = np.array(hx('3f3550 5e5068 7d6a78 9b8486 b9a08e d8c09a'), np.uint8)
+    b[m, :3] = RK[np.clip(t, 0, 5).astype(int)][m]
+    e = (V >= 512) & (V < 548)
+    t2 = 1.6 + (hsh(np.floor((U + (V > 530) * 40) / 80), V > 530, 3) - .5) * 1.4
+    b[e, :3] = RK[np.clip(t2, 0, 5).astype(int)][e]
+    b[(V == 512) | (V == 530) | (e & ((U + (V > 530) * 40) % 80 < 2)), :3] = (46, 36, 62)
+    mo = m & (vn(U * .03, V * .09, 12) > .66)
+    b[mo, :3] = np.array(hx('3a6248 548052 7a9c58'), np.uint8)[np.clip((t[mo] - 1.5), 0, 2).astype(int)]
+    for x in (60, 270, 730, 940):
+        put(b, 'lan', x, 318)
+    put(b, 'ruin1', 500, 306); put(b, 'bush2', 590, 302)
+    save(b, 2)
+    # 3 ซากโบราณ
+    b[..., :3] = bands(hx('0e1c34 12304a 184a5e 23676e 3a8a80'), 0, 260)
+    for k in range(2):
+        for i in range(9):
+            x = 30 + i * 118 + k * 60
+            w = 24 + k * 8
+            m = (np.abs(U - x) < w) & (V < 280)
+            sh = 1 - np.abs(U - x + 6) / w * .5
+            c = np.array(((36, 84, 98), (28, 62, 80))[k])
+            b[m, :3] = np.clip(c[None] * sh[m][:, None] * (1 - .25 * (((V[m] // 30) % 2 == 0) & (V[m] % 30 < 3)))[:, None], 0, 255)
+            g = (np.abs(U - x) < 5) & (np.abs((V % 90) - 45) < 12) & (V < 270)
+            b[g, :3] = (98, 220, 190) if k else (70, 160, 150)
+    row = np.floor(np.sqrt(np.maximum(V - 262, 0) / 298.) * 9)
+    fr = np.sqrt(np.maximum(V - 262, 0) / 298.) * 9 - row
+    u = ((U - W / 2) / (.7 + (V - 262) / 298. * .5) + row * 45) / 92 + 50
+    fu = u - np.floor(u)
+    t = 2.4 + (hsh(row, np.floor(u), 2) - .5) * 1.8 + (vn(U * .07, V * .2, 1) - .5) * 1.4
+    t = np.where((fr < .08) | (fu < .03), .3, t)
+    ST = np.array(hx('0f2438 1c3c4e 2a5462 3c6c74 558788 7aa59c'), np.uint8)
+    m = V > 262
+    b[m, :3] = ST[np.clip(t, 0, 5).astype(int)][m]
+    q = ((U - W / 2) / 150.) ** 2 + ((V - 405) / 46.) ** 2    # ตราเรืองแสงกลางลาน
+    b[(np.abs(q - 1) < .06) | (np.abs(q - .55) < .05), :3] = (98, 220, 190)
+    for x, y, k in ((60, 320, 'ruin1'), (190, 300, 'ruin2'), (420, 292, 'rock'), (610, 292, 'ruin2'), (820, 300, 'ruin1'), (950, 322, 'ruin1')):
+        put(b, k, x, y, (26, 74, 92), .28)
+    for i in range(46):
+        x, y = r.randint(0, W), r.randint(30, 300)
+        b[y:y + 2, x:x + 2, :3] = (190, 255, 214)
+    save(b, 3)
+    print('scenes ok')
+
+
+def ground():
+    import terrain as T
+    g, ent = T.main(OUT)
+    fr = [T.waterfall(f) for f in range(6)]
+    im = np.hstack([f[0] for f in fr])
+    Image.fromarray(im).save(OUT + '/falls.png', optimize=True)
+    with open(OUT + '/map.js', 'w') as f:
+        f.write('window.MAPDATA=' + json.dumps(dict(w=T.W, h=T.H, ox=T.OX, oy=T.OY, kz=round(T.KZ, 3), falls=[fr[0][1], fr[0][2], 150, 220, 6], grid=g,
+                                                   ents=[[k, round(x, 2), round(y, 2)] for k, x, y in ent]), ensure_ascii=False).replace('], [', '],\n[') + ';\n')
+    print('ground ok')
+
+
+if __name__ == '__main__':
+    for a in sys.argv[1:] or ['ground', 'world', 'people', 'battle', 'ui', 'scenes']:
+        globals()[a]()
