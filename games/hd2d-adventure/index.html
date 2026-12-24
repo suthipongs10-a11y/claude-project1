@@ -36,6 +36,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #mini kbd{display:inline-block;min-width:22px;border-radius:11px;background:var(--ink);color:#1c241f;font:600 13px/22px Pridi,serif;text-align:center;text-shadow:none;margin-right:6px}
 #hint{left:50%;bottom:26px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 40px));text-align:center;font-size:17px;padding:6px 22px;background:linear-gradient(90deg,transparent,rgba(10,18,14,.66) 18%,rgba(10,18,14,.66) 82%,transparent);transition:opacity .4s}
 .play #hint:empty,.play #hint.off{opacity:0}
+@media (max-width:900px){#mini span{display:none}}
 /* touch controls */
 #pad{display:none}
 .touch.play #pad{display:block}
@@ -58,6 +59,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 /* title */
 #title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,64px);background:linear-gradient(180deg,rgba(10,18,14,.05) 20%,rgba(10,18,14,.82));transition:opacity .7s,visibility .7s;overflow:auto}
 .play #title{opacity:0;visibility:hidden}
+#title claude-share{position:absolute;right:16px;top:14px;--claude-color:#fbf3df;--claude-background:rgba(15,24,19,.55);--claude-font-family:Pridi,serif}
 #title h1{font-size:clamp(40px,7.4vw,84px);line-height:1.12;font-weight:600;margin:0;text-shadow:0 3px 18px rgba(0,0,0,.55);text-wrap:balance}
 #title p{margin:8px 0 20px;max-width:34em;font-size:18px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 #keys{display:flex;flex-wrap:wrap;gap:8px 26px;margin:22px 0 0;padding:0;list-style:none;font-size:16px}
@@ -87,7 +89,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 <div id="pad"><div id="stick"><div id="nub"></div></div>
 <button id="bL" aria-label="หมุนกล้องซ้าย"><svg viewBox="0 0 24 24"><path d="M19 15a8 8 0 1 0-13.5 2M2.5 13.5L5.5 17.5 9.5 14.5"/></svg></button><button id="bR" aria-label="หมุนกล้องขวา"><svg viewBox="0 0 24 24"><path d="M5 15a8 8 0 1 1 13.5 2M21.5 13.5L18.5 17.5 14.5 14.5"/></svg></button>
 <button id="bDrop">ปล่อย</button><button id="bRun" aria-pressed="false">วิ่ง</button><button id="bJump">กระโดด</button></div>
-<section id="title"><h1>แดนผาสายน้ำ</h1><p>ปีนหน้าผา ลุยป่า ว่ายตามสายน้ำ แล้วเก็บคริสตัลสีฟ้าที่ซ่อนอยู่ทั่วเกาะให้ครบ</p>
+<section id="title"><claude-share></claude-share><h1>แดนผาสายน้ำ</h1><p>ปีนหน้าผา ลุยป่า ว่ายตามสายน้ำ แล้วเก็บคริสตัลสีฟ้าที่ซ่อนอยู่ทั่วเกาะให้ครบ</p>
 <button id="go" disabled><i></i><span>กำลังสร้างเกาะ</span></button>
 <ul id="keys"><li class="k"><b>W A S D</b> เดิน</li><li class="k"><b>Shift</b> วิ่ง</li><li class="k"><b>Space</b> กระโดด</li><li class="k"><b>ลากเมาส์ หรือ Q E</b> หมุนกล้อง</li><li class="k"><b>ล้อเมาส์</b> ซูม</li><li class="k"><b>เดินชนหน้าผา</b> ปีน</li><li class="k"><b>F</b> ปล่อยมือ</li>
 <li class="m"><b>ฝั่งซ้าย</b> ลากเพื่อเดิน ดันสุดเพื่อวิ่ง</li><li class="m"><b>ฝั่งขวา</b> ลากเพื่อหมุนกล้อง สองนิ้วเพื่อซูม</li><li class="m"><b>เดินชนหน้าผา</b> ปีน</li></ul></section>
