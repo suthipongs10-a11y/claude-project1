@@ -415,7 +415,8 @@ const MGDEF={
  feed:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'อ่านย้อนหลังทีเดียว',t:'',fx:{trust:-2}}},
  sync:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นฟังแทน',t:'',fx:{trust:-2}}},
  run:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นไปแทน',t:'',fx:{trust:-2}}},
- knock:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นเคาะแทน',t:'',fx:{trust:-2}}}};
+ knock:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นเคาะแทน',t:'',fx:{trust:-2}}},
+ breath:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นฟังแทน',t:'',fx:{trust:-2}}}};
 // ราคาคำใบ้ที่ใช้ไปในมินิเกม (ถอดรหัส): รวม cfg.hfx ขั้นที่ใช้ เข้ากับผลของทางที่จบ
 const mgHx=(h,ex,fx)=>{const n=Math.min((ex&&ex.hints)||0,((h.cfg||{}).hfx||[]).length),o={...(fx||{})};for(let i=0;i<n;i++){const f=h.cfg.hfx[i];Object.keys(f).forEach(k=>{if(typeof f[k]==='number')o[k]=(o[k]||0)+f[k]})}return o};
 const mgHook=id=>(K.mg||[]).find(h=>h.id===id);
@@ -666,7 +667,7 @@ const LB=k=>((K.concl||{}).lbl||{})[k]||LBL[k];
 const CO=()=>K.concl||null,SK0=['doer','method','motive','boss'],LBL={doer:'คนลงมือ',method:'วิธี',motive:'แรงจูงใจ',boss:'คนเบื้องหลัง'};
 // concl.keys (ตอนที่ 6) เปลี่ยนชุดช่องได้ ช่อง doer/boss เป็นคน ช่องอื่นเลือกจากรายการ ถ้าไม่มี doer คนที่ถูกชี้คือช่อง boss (รวม none)
 const SKs=()=>(CO()&&CO().keys)||SK0,NSL=()=>SKs().length;
-const sus=()=>K.suspects.filter(w=>!P[w].show||P[w].show(S));
+const sus=()=>K.suspects.filter(w=>(!P[w].show||P[w].show(S))&&(!K.susOk||K.susOk(S,w)));
 function optsOf(k){if(k==='doer')return sus().map(w=>({v:w,t:P[w].name}));if(k==='boss')return [...sus().map(w=>({v:w,t:P[w].name})),{v:'none',t:'ไม่มีใคร'}];
   return [{v:'?',t:'ยังไม่รู้'},...(CO()[k]||[]).filter(o=>anyOf(o.from)).map(o=>({v:o.id,t:o.t}))]}
 function slotText(k,v){if(v==null)return '';if(k==='doer'||k==='boss')return v==='none'?'ไม่มีใคร':P[v]?P[v].name:'';if(v==='?')return 'ยังไม่รู้';const o=(CO()[k]||[]).find(o=>o.id===v);return o?o.t:'ยังไม่รู้'}
