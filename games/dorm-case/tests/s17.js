@@ -31,7 +31,9 @@ ok(seen.every(([k,h],i)=>h>=[7,11,17,22,28,33][i]&&h<=[7,11,17,22,28,33][i]+2),'
 for(const [h,w] of [[23,true],[24,false]]){await state({hr:h},'all');await p.evaluate(f=>{__fill(f)},TRUE.s17);ok(await p.evaluate(()=>document.querySelector('[data-a=submit]').disabled)===w,(w?'ก่อนตีสี่ยื่นไม่ได้':'ตีสี่ยื่นได้'))}
 // ---------- 3 ต้นชั่วโมง ----------
 const roll=async set=>{await state({hr:5,trust:70,...set},['log18']);await click('[data-tab=people]');await click('[data-a=talk][data-w=wa]');await click('[data-a=ans][data-k=g]');await adv();return S()};
-s=await roll({cond:60,heat:30});ok(s.cond<=47&&s.cond>=41&&s.heat>=33&&s.heat<=40&&s.day===2,'ครบชั่วโมง เงินที่ตามทันลด คนในรู้ตัวเพิ่ม '+s.cond+' '+s.heat);
+{const u=await p.evaluate(()=>{const S={day:3,trust:60,heat:30,cond:50,money:900,flags:{},arcR:{}};CASE.upkeep(S,{note(){},bail:()=>0,nm:x=>x});const T={...S,day:3,trust:60,heat:30,cond:50,flags:{queue:3},arcR:{calm:1}};CASE.upkeep(T,{note(){},bail:()=>0,nm:x=>x});return [S.cond,S.heat,S.trust,T.cond,T.heat,T.trust]});ok(u.join()==='34,35,55,34,33,60','ค่าต้นชั่วโมง '+u)}
+// แชตกับเหตุแทรกของชั่วโมงลดความรู้ตัวได้อีก จึงดูแค่ว่าอยู่ในช่วง
+s=await roll({cond:60,heat:30});ok(s.cond<=47&&s.cond>=41&&s.heat>=24&&s.heat<=40&&s.day===2,'ครบชั่วโมง เงินที่ตามทันลด คนในรู้ตัวเพิ่ม '+s.cond+' '+s.heat);
 s=await roll({cond:60,heat:99,flags:{backup:1}});ok(!s.end&&s.heat<100,'คนในรู้ตัวเต็มแต่มีสำเนานอกตึก เกมไม่จบ '+s.heat);
 s=await roll({cond:60,heat:99});ok(s.end&&s.end.id==='wipe','ไม่มีสำเนา จบแบบไฟล์ถูกลบ');
 s=await roll({cond:9,heat:20});ok(s.end&&s.end.id==='dry','เงินที่ตามทันหมด จบ');

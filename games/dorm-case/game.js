@@ -1223,7 +1223,7 @@ const seaHead=(id,i,L)=>{const n=seasonOf(CASES[id]);return grouped()&&(!i||seas
 // เปิดเกมมาแล้วเจอหน้านี้ก่อน (และจากปุ่ม "ทุกตอน" บนแถบหัว): คดีที่ค้างหรือคดีถัดไปหนึ่งใบบนสุด แล้วแยกแท็บซีซั่น ในแท็บเป็นชั้นโปสเตอร์ของแต่ละตอน เครื่องมืออยู่ล่างสุด
 let seaTab=0;// 0 = ตามตอนที่เปิดอยู่
 const hubSea=()=>grouped()?seaTab||(K?seasonOf(K):1):1;
-const SEAD={1:['หอพักเก่าในซอย','เรื่องเดินต่อกันทุกตอน แนะนำให้เล่นเรียงจากตอนที่ 1'],2:['หอพักในมหาวิทยาลัย','คดีใหม่ เริ่มได้เลยโดยไม่ต้องเล่นซีซั่น 1 · แนะนำให้เล่นเรียงตอน'],3:['ห้องรับสายกะดึก','เรื่องใหม่ คนใหม่ เริ่มได้เลยโดยไม่ต้องเล่นซีซั่นก่อน']};
+const SEAD={1:['หอพักเก่าในซอย','เรื่องเดินต่อกันทุกตอน แนะนำให้เล่นเรียงจากตอนที่ 1'],2:['หอพักในมหาวิทยาลัย','คดีใหม่ เริ่มได้เลยโดยไม่ต้องเล่นซีซั่น 1 · แนะนำให้เล่นเรียงตอน'],3:['ห้องรับสายกะดึก','เรื่องใหม่ คนใหม่ เริ่มได้เลยโดยไม่ต้องเล่นเรื่องก่อนหน้า']};
 // สถานะของตอนจากที่เก็บ (ตอนที่เปิดอยู่ใช้สถานะในหน่วยความจำ)
 function epSt(id){const c=CASES[id],s=K&&id===K.id?S:LS.get(c.save,null),f=endsOf(c.save),mid=!!(s&&s.v===2&&s.phase&&!['intro','end'].includes(s.phase));
   return {mid,day:s&&s.day||1,hr:s&&typeof s.hr==='number'?s.hr:0,f:f.length,n:Object.keys(c.ENDS).length,good:f.some(x=>c.good.includes(x))}}
@@ -1240,7 +1240,7 @@ function heroHtml(){let c=K,tag='',b='';const li=t=>`<p class="hl">${t}</p>`;
   return `<section class="hero" data-ep="${c.id}" data-sea="${seasonOf(c)}">${eyb(c,tag)}<h2>${c.title}</h2>${b}</section>`}
 // ทางเข้าซีซั่นใหม่ใต้การ์ดหลัก (ใหม่สุดอยู่บน): แต่ละใบขึ้นจนกว่าจะเคยเริ่มตอนใดตอนหนึ่งของซีซั่นนั้น
 function s2Door(){const hs=seasonOf(CASES[heroEp()]);return SEAS().filter(n=>n>1).reverse().map(n=>{const c=seaFirst(n);if(n===hs||seaEps(n).some(id=>epSt(id).mid||epSt(id).f))return '';
-  return `<button class="s2door" data-ep="${c.id}" data-sea="${n}" data-a="season" data-id="${c.id}" data-s2="1"><span class="s2p"></span><span class="s2t"><i>คดีใหม่ · ซีซั่น ${n}</i><b>${c.title}</b><small>${(COVER[c.id]||[])[3]||''} · เริ่มได้เลย ไม่ต้องเล่นซีซั่น${n===2?' 1':'ก่อน'}</small></span></button>`}).join('')}
+  return `<button class="s2door" data-ep="${c.id}" data-sea="${n}" data-a="season" data-id="${c.id}" data-s2="1"><span class="s2p"></span><span class="s2t"><i>คดีใหม่ · ซีซั่น ${n}</i><b>${c.title}</b><small>${(COVER[c.id]||[])[3]||''} · เริ่มได้เลย ไม่ต้องเล่น${n===2?'ซีซั่น 1':'เรื่องก่อนหน้า'}</small></span></button>`}).join('')}
 function renderMenu(){const n0=hubSea(),ns=SEAS();$('chip').textContent=SEAD[seasonOf(CASES[heroEp()])][0];$('pips').innerHTML='';$('stats').innerHTML='';$('nav').style.display='none';renderSheet();
   const eps=n=>ORDER.filter(id=>seasonOf(CASES[id])===n);
   $('main').innerHTML=heroHtml()+s2Door()+iabTip()+

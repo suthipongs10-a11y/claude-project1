@@ -8,13 +8,13 @@ class Store{constructor(){this.m=new Map()}async get(k){return this.m.has(k)?str
 const mjs=path.join(out,'main','index.mjs');fs.copyFileSync(path.join(out,'main','index.js'),mjs);const W=await import(pathToFileURL(mjs).href),st=new Store(),DO=new W.Stats({storage:st}),K='key-test';
 const env={STATS_KEY:K,STATS:{idFromName:n=>n,get:()=>({fetch:(u,i)=>DO.fetch(new Request(u,i))})},BG:{fetch:r=>new Response(fs.readFileSync(path.join(ROOT,new URL(r.url).pathname)),{headers:{'content-type':'image/png'}})},IMG:{fetch:()=>new Response('')}};
 const call=(p,b)=>W.default.fetch(new Request('https://x.workers.dev'+p,b?{method:'POST',body:JSON.stringify(b)}:{}),env),hit=(u,e,d)=>call('/api/hit',{u,e,d,n:0});
-const EM=JSON.parse(/window\.EPMAN=(\{.*?\});\n/.exec(fs.readFileSync(path.join(ROOT,'episodes.js'),'utf8'))[1]),eps=Object.keys(EM),S2=eps.filter(e=>/ซีซั่น 2/.test(EM[e].season)),S1=eps.filter(e=>!S2.includes(e));
+const EM=JSON.parse(/window\.EPMAN=(\{.*?\});\n/.exec(fs.readFileSync(path.join(ROOT,'episodes.js'),'utf8'))[1]),eps=Object.keys(EM),S2=eps.filter(e=>/ซีซั่น 2/.test(EM[e].season)),S3=eps.filter(e=>/ซีซั่น 3/.test(EM[e].season)),S1=eps.filter(e=>!S2.includes(e)&&!S3.includes(e)),SN=e=>S3.includes(e)?3:S2.includes(e)?2:1;
 const pane=(h,id)=>{const i=h.indexOf('<section class=pane id='+id+'>');return i<0?'':h.slice(i,h.indexOf('</section>',i))};
 // ---------- 1. ยังไม่มีข้อมูลเลย ----------
-let h=await (await call('/stats?k='+K)).text();ok(S1.length===10&&S2.length===6,'10 + 6 episodes');
-ok(S2.every(e=>pane(h,'s2').includes('<b>'+EM[e].title+'</b>'))&&S1.every(e=>pane(h,'s1').includes('<b>'+EM[e].title+'</b>')),'every episode listed with no data at all');
+let h=await (await call('/stats?k='+K)).text();ok(S1.length===10&&S2.length===6&&S3.length===1,'10 + 6 + 1 episodes');
+ok(eps.every(e=>pane(h,'s'+SN(e)).includes('<b>'+EM[e].title+'</b>')),'every episode listed with no data at all');
 ok((pane(h,'s2').match(/ยังไม่มีคนเล่น/g)||[]).length===6&&!/undefined|NaN|null/.test(h.replace(/<style>.*?<\/style>/s,'')),'empty state, no undefined/NaN');
-ok(eps.every(e=>{const i=eps.indexOf(e);return i>=0&&pane(h,S2.includes(e)?'s2':'s1').includes('cover'+(S2.includes(e)?2:1)+'.png')}),'covers from the right sheet');
+ok(eps.every(e=>{const i=eps.indexOf(e);return i>=0&&pane(h,'s'+SN(e)).includes('cover'+SN(e)+'.png')}),'covers from the right sheet');
 // ---------- 2. คนเดิมเล่นหลายตอนนับหนึ่งต่อซีซั่น ----------
 for(const [u,e] of [['devaaaaaa1','s1'],['devaaaaaa1','s2'],['devaaaaaa1','s11'],['devbbbbbb2','s11'],['devbbbbbb2','s12'],['devcccccc3','s1']]){await hit(u,'visit','facebook-app');await hit(u,'start',e)}
 await hit('devaaaaaa1','visit','l.facebook.com');await hit('devaaaaaa1','visit','line-app');
@@ -33,7 +33,7 @@ const b=await chromium.launch(),B='http://127.0.0.1:'+srv.address().port+'/stats
 for(const w of [360,420,1000]){const c=await b.newContext({viewport:{width:w,height:800},deviceScaleFactor:SHOTS?2:1}),p=await c.newPage();await p.route(/googleapis|gstatic/,r=>r.abort());await p.goto(B);
   const vis=()=>p.evaluate(()=>[...document.querySelectorAll('.pane')].filter(x=>x.offsetHeight).map(x=>x.id).join()),on=()=>p.evaluate(()=>[...document.querySelectorAll('nav a')].filter(a=>getComputedStyle(a).color==='rgb(26, 20, 8)').map(a=>a.getAttribute('href')).join());
   ok(await vis()==='ov'&&await on()==='#ov','overview first '+w);
-  for(const t of ['s2','s1','fb','lb','sup','ov']){await p.click(`nav a[href="#${t}"]`);ok(await vis()===t&&await on()==='#'+t,'tab '+t+' '+w+' '+await vis()+' '+await on());
+  for(const t of ['s3','s2','s1','fb','lb','sup','ov']){await p.click(`nav a[href="#${t}"]`);ok(await vis()===t&&await on()==='#'+t,'tab '+t+' '+w+' '+await vis()+' '+await on());
     if(t==='s2')await p.locator('#s2 details.ep summary').first().click();
     ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&scrollY===0),'fits and starts at top '+t+' '+w);
     ok(await p.evaluate(()=>[...document.querySelectorAll('nav a,summary,button,.fbf')].filter(e=>e.offsetHeight&&e.offsetHeight<38).length)===0,'tap size '+t);

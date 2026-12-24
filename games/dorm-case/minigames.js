@@ -377,7 +377,7 @@ function splice(el,sp,env){const r=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},SG=cf.seg
   c.act=m=>{if(c.over)return;if(m==='calm'){calmFlip(el);return ui()}if(m==='l'||m==='r'){pos=Math.min(.985,Math.max(.015,pos+(m==='l'?-.02:.02)));return draw()}if(m==='cut')tryCut()};
   cv.addEventListener('pointerdown',e=>{if(c.over)return;const b=cv.getBoundingClientRect();pos=Math.min(.985,Math.max(.015,(e.clientX-b.left)/b.width));draw()});
   let k=0;c.loop(dt=>{ph=(ph+dt/5200)%1;if(!CALM){left-=dt;if(left<=0){left=0;ui();return c.end('fail')}}draw();if(++k%8===0&&!CALM)ui()});draw();ui();
-  c.state=()=>({type:'splice',cuts:cut,found:nF(),miss,left,calm:CALM,over:c.over});c.solve=stay=>{cut.forEach((u,i)=>{if(!c.over&&!found[i]){pos=u;tryCut()}});if(!stay)c.ok()};c.fail=stay=>{left=0;c.end('fail');if(!stay)c.ok()};return c}
+  c.state=()=>({type:'splice',cuts:cut,pos,found:nF(),miss,left,calm:CALM,over:c.over});c.solve=stay=>{cut.forEach((u,i)=>{if(!c.over&&!found[i]){pos=u;tryCut()}});if(!stay)c.ok()};c.fail=stay=>{left=0;c.end('fail');if(!stay)c.ok()};return c}
 
 // ---------- l) อายัดให้ทัน: เงินหลายก้อนวิ่งตามเส้นทีละทอด วางตัวอายัดดักหน้า ----------
 // cfg = {time ต่อหนึ่งทอด (วินาที), holds, packs จำนวนก้อน, cols ชั้นของบัญชี, unit ยอดต่อก้อน}

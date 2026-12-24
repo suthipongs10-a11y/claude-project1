@@ -9,15 +9,15 @@ const mk=async(w,h=740)=>{const p=await(await b.newContext({viewport:{width:w,he
 const ready=p=>p.waitForFunction(()=>window.__game&&__game.S&&window.CASE&&CASE.C,null,{timeout:8000});
 const p=await mk(360,640);await p.goto(URL);await ready(p);
 // ---------- 1. ชุดสี ----------
-const V=await p.evaluate(ks=>{const o={},r=document.documentElement;for(const id of Object.keys(CASES)){const d=document.createElement('div');d.dataset.ep=id;document.body.appendChild(d);const c=getComputedStyle(d);o[id]={};ks.forEach(k=>o[id][k]=c.getPropertyValue('--'+k).trim());o[id].sea=CASES[id].uni||/^s1[1-6]$/.test(id)?2:1;d.remove()}return o},['night','deep','panel','line','dim','lamp','onlamp','onlamp2','paper','ink','sub','stamp','bad','badp','badf']);
+const V=await p.evaluate(ks=>{const o={},r=document.documentElement;for(const id of Object.keys(CASES)){const d=document.createElement('div');d.dataset.ep=id;document.body.appendChild(d);const c=getComputedStyle(d);o[id]={};ks.forEach(k=>o[id][k]=c.getPropertyValue('--'+k).trim());o[id].sea=+(/ซีซั่น (\d)/.exec(CASES[id].season||'')||[0,1])[1];d.remove()}return o},['night','deep','panel','line','dim','lamp','onlamp','onlamp2','paper','ink','sub','stamp','bad','badp','badf']);
 for(const [id,v] of Object.entries(V)){for(const [a,z,m] of MIN)ok(cr(v[a],v[z])>=m,`${id} ${a} บน ${z} ต่าง ${cr(v[a],v[z]).toFixed(2)} ต้อง ${m}`);
   ok(cr(v.bad,v.panel)>=4.5&&cr(v.badp,v.paper)>=4.5&&cr('#ffffff',v.badf)>=4,id+' สีเตือน '+[cr(v.bad,v.panel),cr(v.badp,v.paper),cr('#ffffff',v.badf)].map(x=>x.toFixed(2)))}
 const ids=Object.keys(V);ids.forEach((a,i)=>ids.slice(i+1).forEach(z=>{if(V[a].sea===V[z].sea){const d=dist(V[a].lamp,V[z].lamp);ok(d>=.055,`สีประจำตอน ${a} กับ ${z} ใกล้กันเกินไป ${d.toFixed(3)}`)}}));
 // ---------- 2. หน้าแรก: ทุกตอนมีภาพปก ประโยค เลขตอน ไม่มีข้อความล้น ----------
-const files=new Set();for(const w of [320,360,420]){await p.setViewportSize({width:w,height:640});for(const s of [1,2]){await p.click(`[data-a=sea][data-n="${s}"]`);
+const files=new Set();for(const w of [320,360,420]){await p.setViewportSize({width:w,height:640});for(const s of [1,2,3]){await p.click(`[data-a=sea][data-n="${s}"]`);
   const t=await p.evaluate(()=>[...document.querySelectorAll('.pane:not([hidden]) .tile')].map(x=>{const c=getComputedStyle(x.querySelector('.tpic'));return {id:x.dataset.id,bg:c.backgroundImage,pos:c.backgroundPosition,tag:(x.querySelector('.ttag')||{}).textContent||'',no:x.querySelector('.tno').textContent,over:[...x.querySelectorAll('*')].some(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'),lamp:getComputedStyle(x.querySelector('.tbody b')).color}}));
-  ok(t.length===(s===1?10:6),w+' จำนวนโปสเตอร์ '+t.length);ok(new Set(t.map(x=>x.bg+x.pos)).size===t.length,w+' ภาพปกซ้ำกัน');ok(new Set(t.map(x=>x.lamp)).size===t.length,w+' สีชื่อตอนซ้ำกัน');
-  for(const x of t){const f=/bg\/cover\d\.png/.exec(x.bg);ok(f&&x.tag&&+x.no===(+x.id.slice(1)-(s-1)*10)&&!x.over,w+' โปสเตอร์ '+JSON.stringify(x));if(f)files.add(f[0])}
+  ok(t.length===(s===1?10:s===2?6:1),w+' จำนวนโปสเตอร์ '+t.length);ok(new Set(t.map(x=>x.bg+x.pos)).size===t.length,w+' ภาพปกซ้ำกัน');ok(new Set(t.map(x=>x.lamp)).size===t.length,w+' สีชื่อตอนซ้ำกัน');
+  for(const x of t){const f=/bg\/cover\d\.png/.exec(x.bg);ok(f&&x.tag&&+x.no===(+x.id.slice(1)-[0,0,10,16][s])&&!x.over,w+' โปสเตอร์ '+JSON.stringify(x));if(f)files.add(f[0])}
   const f=await p.evaluate(()=>({sw:document.documentElement.scrollWidth,w:innerWidth,h1:document.querySelector('h1').getClientRects()[0].height}));ok(f.sw<=f.w,w+' ล้นแนวนอน');ok(f.h1<44,w+' ชื่อเกมตกบรรทัด')}}
 for(const f of files)ok(fs.existsSync(path.join(R,f)),'ไม่มีไฟล์ '+f);
 // ---------- 3. ทุกตอน: สีของหน้า ชื่อบนแถบหัว ฉากหน้าเปิดคดี ปุ่มเริ่มอยู่ในจอแรก ปุ่มทุกตอน ----------
