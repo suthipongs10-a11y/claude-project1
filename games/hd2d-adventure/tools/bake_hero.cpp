@@ -74,7 +74,7 @@ struct Prim { int type; V a, b; float ra, rb; int mat; float k; int group; float
 struct Model {
   vector<Prim> p;
   M headM; V headP; bool eyes = true, closed = false; int kind = 0, look = 0; float eyeY = -0.6f;
-  M chestM; V chestP;
+  M chestM; V chestP; const uint32_t (*pal)[5] = RAMP; // a class can bring its own colours
   void cone(V a, V b, float ra, float rb, int mat, int group = 0, float k = 0, float bias = 0, int paint = 0) {
     p.push_back({ROUNDCONE, a, b, ra, rb, mat, k, group, bias, {}, {}, paint}); }
   void ell(V c, M m, V r, int mat, int group = 0, float k = 0, float bias = 0, int paint = 0) {
@@ -117,11 +117,11 @@ static float sdPrim(const Prim& q, V p, float* tOut = nullptr) {
   }
 }
 struct Hit { float d; int prim; };
-static Hit mapScene(const Model& m, V p) {
+static Hit mapScene(const Model& m, V p, const short* only = nullptr, int count = 0) { // `only` = the shapes a ray can touch at all
   float best = 1e9; int bi = -1; float gd[16]; bool gu[16] = {};
   int gi[16]; float gb[16];
-  for (int i = 0; i < (int)m.p.size(); i++) {
-    const Prim& q = m.p[i]; float d = sdPrim(q, p);
+  for (int j = 0, n = only ? count : (int)m.p.size(); j < n; j++) {
+    const int i = only ? only[j] : j; const Prim& q = m.p[i]; float d = sdPrim(q, p);
     if (q.k > 0) {
       int g = q.group;
       if (!gu[g]) { gu[g] = true; gd[g] = d; gi[g] = i; gb[g] = d; }
@@ -144,6 +144,7 @@ struct Pose {
   Limb arm[2]; Foot foot[2]{{{3, 2.2f, 0.6f}}, {{-3, 2.2f, -0.6f}}}; float kneeOut = 0.12f;
   V scarfDir{0, -1, -0.25f}; float scarfAmp = 0.8f, scarfPhase = 0; float hairLift = 0, hairBack = 0; bool closed = false; float hairPhase = 0;
   float sword = 0; V swordDir{0, 0, 1};
+  float off = 0; V offDir{0, 0, 1}; float draw = -1, grip = 0, flip = 0, stow = 0; // the other classes: left hand, bow string, reverse grip, somersault, weapon on the back
 };
 static Pose lerpPose(const Pose& a, const Pose& b, float t) {
   Pose r = a;
@@ -151,7 +152,7 @@ static Pose lerpPose(const Pose& a, const Pose& b, float t) {
   r.pelvis = mix(a.pelvis, b.pelvis, t); L(pyaw); L(plean); L(proll); L(cyaw); L(clean); L(croll); L(hpitch); L(hyaw); L(hroll); L(kneeOut);
   for (int i = 0; i < 2; i++) { L(arm[i].swing); L(arm[i].abduct); L(arm[i].bend); r.arm[i].target = mix(a.arm[i].target, b.arm[i].target, t);
     r.arm[i].pole = mix(a.arm[i].pole, b.arm[i].pole, t); r.foot[i].pos = mix(a.foot[i].pos, b.foot[i].pos, t); L(foot[i].pitch); }
-  r.scarfDir = mix(a.scarfDir, b.scarfDir, t); L(scarfAmp); L(hairLift); L(hairBack); r.sword = std::max(a.sword, b.sword); r.swordDir = mix(a.swordDir, b.swordDir, t);
+  r.scarfDir = mix(a.scarfDir, b.scarfDir, t); L(scarfAmp); L(hairLift); L(hairBack); r.off = std::max(a.off, b.off); r.offDir = mix(a.offDir, b.offDir, t); L(flip); r.sword = std::max(a.sword, b.sword); r.swordDir = mix(a.swordDir, b.swordDir, t);
   for (int i = 0; i < 2; i++) r.arm[i].ik = a.arm[i].ik || b.arm[i].ik;
 #undef L
   return r;
@@ -377,11 +378,14 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
   for (int py = 0; py < Hh; py++) for (int px = 0; px < W; px++) {
     float vx = px - W / 2 + 0.5f, vy = baseY - py - 0.5f;
     if (vx < x0 - 1 || vx > x1 + 1 || vy < y0 - 1 || vy > y1 + 1) continue;
+    short only[160]; int count = 0; { V o = toModel({vx, vy, 0}); for (int i = 0; i < (int)m.p.size() && count < 160; i++) { const Prim& q = m.p[i]; // shapes whose bounds cross this pixel's ray
+      V e = q.type == ROUNDCONE ? q.b - q.a : V{0, 0, 0}, w = o - q.a; e = e - D * dot(e, D); w = w - D * dot(w, D); float l2 = dot(e, e), t = l2 > 1e-6f ? clampf(dot(w, e) / l2, 0, 1) : 0, r = q.type == ROUNDCONE ? std::max(q.ra, q.rb) : q.type == TORUS ? q.ra + q.rb : len(q.half) + q.ra; if (len(w - e * t) < r + 1.2f + q.k) only[count++] = (short)i; } }
+    if (!count) continue;
     int votes[NMAT] = {}, hits = 0; float lum[NMAT] = {}, dep[NMAT] = {}; int prm[NMAT];
     for (int s = 0; s < SS * SS; s++) {
       float ax = vx + ((s % SS) + 0.5f) / SS - 0.5f, ay = vy + ((s / SS) + 0.5f) / SS - 0.5f;
       V o = toModel({ax, ay, 70}); float t = 0; Hit h{0, -1}; bool ok = false;
-      for (int i = 0; i < 70; i++) { h = mapScene(m, o + D * t); if (h.d < 0.03f) { ok = true; break; } t += h.d * 0.92f; if (t > 140) break; }
+      for (int i = 0; i < 70; i++) { h = mapScene(m, o + D * t, only, count); if (h.d < 0.03f) { ok = true; break; } t += h.d * 0.92f; if (t > 140) break; }
       if (!ok) continue;
       V p = o + D * t; const float e = 0.12f;
       V n = norm(V{1, -1, -1} * mapScene(m, p + V{e, -e, -e}).d + V{-1, -1, 1} * mapScene(m, p + V{-e, -e, e}).d +
@@ -423,11 +427,11 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
     if (dd > 2.4f && other) l2[y * W + x] = std::max(0, lv[y * W + x] - (dd > 5 ? 2 : 1)); }
   lv = l2;
   auto put = [&](int x, int y, RGB col) { if (x < 0 || y < 0 || x >= W || y >= Hh) return; uint8_t* o = out.at(ox + x, oy + y); o[0] = col.r; o[1] = col.g; o[2] = col.b; o[3] = 255; };
-  for (int y = 0; y < Hh; y++) for (int x = 0; x < W; x++) if (c[y * W + x].mat >= 0) put(x, y, hex(RAMP[c[y * W + x].mat][lv[y * W + x]]));
+  for (int y = 0; y < Hh; y++) for (int x = 0; x < W; x++) if (c[y * W + x].mat >= 0) put(x, y, hex(m.pal[c[y * W + x].mat][lv[y * W + x]]));
   // selective outline: coloured, lighter on the lit side
   for (int y = 0; y < Hh; y++) for (int x = 0; x < W; x++) { if (c[y * W + x].mat >= 0) continue; int bm = -1; bool lit = false; float bz = -1e9;
     for (int k = 0; k < 4; k++) { Cell* n = at(x + dx[k], y + dy[k]); if (n && n->mat >= 0 && n->z > bz) { bz = n->z; bm = n->mat; lit = (k == 0 || k == 2) && lv[(y + dy[k]) * W + x + dx[k]] >= 3; } }
-    if (bm < 0) continue; if (bm == BLADE) { put(x, y, hex(0x600060)); continue; } RGB d = hex(RAMP[bm][0]); float f = lit ? 0.80f : 0.50f;
+    if (bm < 0) continue; if (bm == BLADE) { put(x, y, hex(0x600060)); continue; } RGB d = hex(m.pal[bm][0]); float f = lit ? 0.80f : 0.50f;
     put(x, y, {(uint8_t)(d.r * f + 10), (uint8_t)(d.g * f + 6), (uint8_t)(d.b * f + 16)}); }
   // face: eyes are stamped, never sampled, so they stay crisp in every direction
   V vf = toView(m.headM.z) ; (void)vf;
@@ -439,7 +443,7 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
     const RGB lash = hex(0x2a1a2e), iris = hex(0x2f7fb8), iris2 = hex(0x7fd0e6), white = hex(0xffffff);
     int w = slim ? 1 : 2; int dirx = side >= 0 ? 0 : -1; if (slim) dirx = 0;
     for (int i = 0; i < w; i++) { int x = ex + i + dirx;
-      if (m.kind) { for (int k = 0; k < 3; k++) if (on(x, ey - 1 + k)) put(x, ey - 1 + k, m.closed ? (k == 1 ? hex(0x0c3b30) : hex(RAMP[SLIME][3])) : hex(0x0a2a26)); if (!m.closed && i == 0 && on(x, ey - 1)) put(x, ey - 1, white); continue; }
+      if (m.kind) { for (int k = 0; k < 3; k++) if (on(x, ey - 1 + k)) put(x, ey - 1 + k, m.closed ? (k == 1 ? hex(0x0c3b30) : hex(m.pal[SLIME][3])) : hex(0x0a2a26)); if (!m.closed && i == 0 && on(x, ey - 1)) put(x, ey - 1, white); continue; }
       if (m.closed) { if (on(x, ey + 1)) put(x, ey + 1, lash); continue; }
       if (on(x, ey - 1)) put(x, ey - 1, lash);
       if (on(x, ey)) put(x, ey, i == 0 && !slim ? white : lash);
@@ -578,6 +582,7 @@ static GP gRoar(float t) { GP a = gIdle(0), b; b.lean = -16; b.bob = 2; b.arm[0]
 
 static void writePAM(const std::string& f, Img& i) { FILE* o = fopen(f.c_str(), "wb"); fprintf(o, "P7\nWIDTH %d\nHEIGHT %d\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n", i.w, i.h); fwrite(i.px.data(), 1, i.px.size(), o); fclose(o); }
 
+#ifndef BAKE_NO_MAIN
 int main(int argc, char** argv) {
   std::string out = argc > 1 ? argv[1] : "."; bool preview = argc > 2;
   vector<Anim> an = {
@@ -609,3 +614,4 @@ int main(int argc, char** argv) {
   runAll(sj, ss, 16, 48, 48, 38); writePAM(out + "/slime.pam", ss);
   printf("%d frames, sheet %dx%d\n", total * 8, sheet.w, sheet.h);
 }
+#endif

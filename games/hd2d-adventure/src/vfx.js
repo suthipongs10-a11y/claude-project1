@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { material, ADD_BLEND, U } from './shading.js';
 import { clamp, lerp, TAU } from './util.js';
 import { T, Matter, ROWS, rampTexture, shock, furrow, erupt } from './matter.js';
-export { T };
+export { T }; export { cross, rock, stuck, bird, wings, crumb, sprout } from './matter.js';
 
 export const AURA = {
   fire: { id: 'fire', i: 0, name: 'เพลิง', c: [2.8, 0.36, 0.03], hot: [2.7, 1.15, 0.24], css: '#ff8b3d' },
@@ -14,11 +14,14 @@ export const AURA = {
   foe: { id: 'foe', i: 3, c: [2.6, 0.10, 0.30], hot: [2.6, 1.0, 0.9], css: '#ff4a63' },
   gold: { id: 'gold', i: 4, c: [2.5, 1.45, 0.28], hot: [2.7, 2.3, 1.3], css: '#ffd76a' },
   heal: { id: 'heal', i: 5, c: [0.35, 2.3, 0.75], hot: [1.4, 2.7, 1.6], css: '#7dffa8' },
+  wind: { id: 'wind', i: 8, name: 'วายุ', c: [0.16, 2.0, 0.95], hot: [1.3, 2.7, 1.7], css: '#7df0b0' },
+  holy: { id: 'holy', i: 9, name: 'แสงเทพ', c: [2.5, 1.18, 0.14], hot: [2.7, 1.95, 0.80], css: '#ffd76a' },
+  shadow: { id: 'shadow', i: 10, name: 'เงา', c: [1.5, 0.08, 1.42], hot: [2.5, 0.75, 2.2], css: '#ee84e4' },
 };
 /** Blades are sharp lines of light; whatever touches the ground is the element itself (matter.js).
  *  s = size and a = strength per shape (missing = `size` / `str`), sparks = share that is shown, light = what is thrown on the scene. */
 const LOOK = { size: 0.72, str: 0.9, sparks: 0.45, spark: 0.8, light: 0.28,
-  s: { [T.SLASH]: 0.86, [T.STAR]: 0.62, [T.SWORD]: 0.55, [T.RING]: 0.72, [T.CIRCLE]: 0.58, [T.CRACK]: 0.6, [T.WARN]: 1, [T.ORB]: 0.9 }, a: { [T.SLASH]: 2.1, [T.STAR]: 0.8, [T.SWIRL]: 0.35, [T.WARN]: 1.2, [T.RING]: 1, [T.CIRCLE]: 1, [T.CRACK]: 1 } };
+  s: { [T.SLASH]: 0.86, [T.STAR]: 0.62, [T.SWORD]: 0.55, [T.RING]: 0.72, [T.CIRCLE]: 0.58, [T.CRACK]: 0.6, [T.WARN]: 1, [T.ORB]: 0.9, [T.ARROW]: 1, [T.RUNE]: 1, [T.CUT]: 1, [T.BUBBLE]: 1 }, a: { [T.SLASH]: 2.1, [T.STAR]: 0.8, [T.SWIRL]: 0.35, [T.WARN]: 1.2, [T.RING]: 1, [T.CIRCLE]: 1, [T.CRACK]: 1, [T.ARROW]: 1.5, [T.RUNE]: 0.9, [T.CUT]: 1.9, [T.BUBBLE]: 0.8 } };
 
 const SV = /* glsl */`
 attribute vec3 iR, iU, iP; attribute vec4 iC, iD, iQ; varying vec2 vQ; varying vec4 vC, vD, vK; varying vec3 vW; varying float vDepth; varying vec2 vL;
@@ -38,17 +41,23 @@ float band(float el, float a, float r, float u, float t, float sd, float px, flo
     if (x < 0. || r > e || n + m * .5 < u * .55 + t * .85 - .02) return -1.; return floor(x * 2.6 + (1. - u) * 2.6 + (m - .5) * 2. - t * 2.4 + .6); }
   if (el < 1.5) { float q = a * 4.2 + sd * 9., id = floor(q), f = abs(fract(q) - .5) * 2., w = h1(id + 3.), e = .82 + w * .10 + (1. - f) * .08, th = thick * (.55 + .5 * h1(id + 7.)) * smoothstep(0., .08, u) * pow(1. - u, .45); if (r > e || r < e - th || h1(id + 9.) < (t - .42) * 1.9) return -1.;
     return r > e - 1.6 / px ? 5. : fract(q) < .5 ? 3. + step(.6, w) : 2. - step(.75, w); }
+  if (el > 4.5) { float n = texture2D(uNoise, vec2(a * .30 + sd, r * .7 - uTime * .7)).g, m = texture2D(uNoise, vec2(a * .8 + sd, r * 1.4 - uTime * 1.1)).b, e = .78 + .22 * n, th = thick * 1.3 * smoothstep(0., .12, u) * pow(1. - u, .5), x = (r - e + th) / max(th, .01); if (x < 0. || r > e || m < u * .5 + t * .7 - .1) return -1.; return r > e - 1.3 / px ? 4. : floor(x * 1.7 + (m - .5) * 1.5 + .3); }
+  if (el > 3.5) { if (r > .885 && r < .97 && fract(a * 5.7296 + sd) < .16 && u + t < 1.1) return 4.; float d = abs(r - .86) * px; return u > .95 || t > .85 ? -1. : d < 1. ? 5. : d < 2. ? 4. : abs(r - .74) * px < .8 ? 3. : -1.; }
+  if (el > 2.5) { for (int i = 0; i < 4; i++) { float q = float(i), e = .95 - q * .085 + (texture2D(uNoise, vec2(a * .16 + sd + q * .3, uTime * .3)).b - .5) * .10; if (abs(r - e) * px < .9 && fract(a * .159 * (2. + mod(q, 2.)) + q * .37 + sd - uTime * 1.6) < .62 - t * .5) return 5. - q; } return -1.; }
   float f = floor(uTime * 22.) + sd * 9., k = -1.; for (int i = 0; i < 2; i++) { float g = f + float(i) * 3.7, o = (texture2D(uNoise, vec2(a * .42 + g * .137, g * .31)).b - .5) * .34 + (texture2D(uNoise, vec2(a * 1.5 + g * .37, g * .17)).a - .5) * .20, d = abs(r - .85 - o) * px; if (i == 1) d += .8; k = max(k, d < 1. ? 5. : d < 1.9 ? 4. : d < 2.9 ? 2. : -1.); }
   return u > .9 - t * .5 || t > .8 ? -1. : k;
 }
 /** what a strike does to the ground: hard tones on the characters' own pixel grid */
 vec4 soil(float ty, float row, float t, float sd, float R, vec2 p, float r, float a) {
-  float el = row > .5 && row < 2.5 ? row : 0., k = -1., al = 1.;
+  float el = row > .5 && row < 2.5 ? row : row > 7.5 ? row - 5. : 0., k = -1., al = 1.;
   if (ty < 1.5) { bool gold = row > 3.5 && row < 4.5; k = band(el, a, r, .12 + t * .55, t, sd, R, gold ? .07 : .16); al = gold ? .75 : .9; } // shock ring
   else { // scorched, frozen or charged
-    float in0 = 1. - pow(1. - sat(t * (ty < 2.5 ? 7. : 14.)), 3.), out0 = smoothstep(1., .7, t), n = texture2D(uNoise, p * .45 + sd).g, e = in0 * (.78 + .22 * n); if (r > e) discard; float rim = step(e - 2. / R, r); al = 0.;
+    float in0 = 1. - pow(1. - sat(t * (ty < 2.5 ? 7. : 14.)), 3.), out0 = smoothstep(1., .7, t), n = texture2D(uNoise, p * .45 + sd).g, e = in0 * (el > 3.5 && el < 4.5 ? .97 : .78 + .22 * n); if (r > e) discard; float rim = step(e - 2. / R, r); al = 0.;
     if (el < .5) { float c = abs(texture2D(uNoise, p * .30 + sd).b - texture2D(uNoise, p * .30 + sd + .37).b), g = smoothstep(.055, .02, c) * (1.1 - r * .7) * (.75 + .25 * sin(uTime * 7. + r * 9.)); k = g > .25 ? 1. + g * 3.4 : 0.; al = g > .25 ? .95 : .38 * (1. - r * r); if (rim > .5) { k = 2.; al = .55; } }
     else if (el < 1.5) { vec4 q = texture2D(uNoise, p * .16 + sd), g = texture2D(uNoise, p * .16 + sd + .37); float c = min(abs(q.b - g.b), abs(q.a - g.a) * 1.3); k = 2. + step(.5, q.r) + step(.62, n); al = .26 + .10 * step(.5, q.g); if (c < .012) { k = 5.; al = .62; } else if (c < .03) { k = 4.; al = .45; } if (rim > .5) { k = 4.; al = .6; } }
+    else if (el > 4.5) { vec2 w = vec2(a * .16 + r * .5 - uTime * .12, r * .6 + uTime * .1) + sd; float g = abs(texture2D(uNoise, w).b - texture2D(uNoise, w + .37).b); k = n > .55 ? 1. : 0.; al = .58 * (1. - r * r * .4); if (g < .030) { k = g < .010 ? 3. : 2.; al = .72; } if (rim > .5) { k = 2.; al = .8; } }
+    else if (el > 3.5) { al = .07; k = 3.; vec2 v = abs(p); float s = min(abs(v.x + v.y - .74), abs(max(v.x, v.y) - .53)) * R; if (s < .8 && r < .80) { k = 4.; al = .55; } if (abs(r - .80) * R < .8 || abs(r - .34) * R < .8) { k = 5.; al = .75; } if (rim > .5) { k = 5.; al = .85; } if (r > .82 && r < .92 && fract(a * 3.8197 - uTime * .15) < .22) { k = 4.; al = .7; } }
+    else if (el > 2.5) { al = .12 * (1. - r * r); k = 3.; for (int i = 0; i < 2; i++) { float q = float(i), s = abs(fract(a * .4775 + log(r + .12) * (.9 + q * .5) - uTime * (.5 + q * .3) + q * .4) - .5) * r * R * 2.1; if (s < 1. && texture2D(uNoise, p * .5 + sd + q * .3).r > .42) { k = 5. - q; al = .8; } } }
     else { float f = floor(uTime * 14.) + sd * 9.; for (int i = 0; i < 5; i++) { float g = f + float(i) * 5.3, b = h1(g) * 6.2832, o = (texture2D(uNoise, vec2(r * .5 + g * .13, g * .29)).b - .5) * 1.3, d = abs(sin(a - b - o)) * r * R; if (cos(a - b - o) > 0. && d < 1.6) { k = d < .8 ? 5. : 3.; al = .95; } } if (al < .1) { k = 1.; al = .30 * (1. - r * r); } }
     al *= out0 * (ty < 2.5 ? 1. : .85); }
   if (k < 0.) discard; return vec4(ramp(row, k) * al, al);
@@ -64,6 +73,8 @@ void main() {
     k = line(r - .97, .03) * 1.4 + step(r, .97) * (.05 + .17 * step(r, t)) + line(r - t * .97, .035) * 1.1; k *= .75 + .25 * sin(uTime * 22.); hot = line(r - .97, .015) * .5;
   } else if (ty < 5.5) { // flying crescent, p.y points forward
     float o = length(p) - .96, i = length(p + vec2(0., .46)) - 1.02, m = smoothstep(0., -.05, o) * smoothstep(-.02, .10, i); float n = texture2D(uNoise, vec2(p.x * .5 + sd, p.y * .25 + uTime * 1.6)).g; k = m * (.55 + .8 * n); hot = m * smoothstep(-.17, -.02, o) * 1.1; float w = smoothstep(.95, .2, abs(p.x)) * smoothstep(-1., .4, p.y) * step(i, .02); k += w * smoothstep(.52, .75, n) * .55; k *= smoothstep(0., .08, t) * smoothstep(1., .75, t); hot *= smoothstep(1., .75, t);
+  } else if (ty < 6.5) { // shield: a thin skin with a honeycomb in it
+    vec2 q = p * 5.5 / max(.35, sqrt(1.02 - r * r * .9)); q.y += uTime * .4; vec2 h = abs(fract(vec2(q.x, q.y + step(1., mod(q.x, 2.)) * .5)) - .5); float e = smoothstep(.40, .49, max(h.x, h.y)), rim = smoothstep(.80, .97, r) * smoothstep(1., .985, r), blink0 = exp(-t * 14.); k = rim * .9 + e * step(r, .97) * (.05 + r * r * .22 + blink0); hot = rim * (.28 + blink0) + smoothstep(.12, .0, abs(p.x + p.y * .6 - 1.6 + fract(uTime * .35) * 3.2)) * step(r, .96) * .22; k *= smoothstep(1., .94, t); hot *= smoothstep(1., .94, t);
   } else if (ty < 7.5) { // lance: point down, streaks above
     float y = p.y, x = abs(p.x), w = y < -.55 ? max(.001, (y + 1.) / .45 * .30) : mix(.30, .10, (y + .55) / 1.55), m = smoothstep(w, w * .55, x); float g = seg(vec2(x, y), vec2(0., -.16), vec2(.62, -.02), .07); k = max(m, g) * smoothstep(1., -.1, y) + smoothstep(.9, 0., x) * .22 * smoothstep(1., -.3, y); hot = smoothstep(w * .5, 0., x) * smoothstep(.7, -.4, y); k *= 1. - t * t; hot *= 1. - t;
   } else if (ty < 8.5) { // lightning
@@ -75,6 +86,13 @@ void main() {
   } else if (ty < 11.5) { // colossal sword, point down
     float x = abs(p.x), y = p.y, blade = y < -.80 ? (y + 1.) / .2 * .36 : .36, m = step(x, blade) * step(-1., y) * step(y, .38), g = step(x, .92 - (y - .38) * 1.5) * step(.38, y) * step(y, .47), h = step(x, .10) * step(.47, y) * step(y, .82), o = step(length(vec2(x, (y - .89) * 3.4)), .24); float edge = smoothstep(blade * .55, blade, x) * m, rune = step(.45, h1(floor(y * 26.) + floor(x * 14.) * 7.)) * step(x, .13) * m;
     k = m * .55 + edge * .9 + (g + h + o) * 1.1 + rune * .9; hot = edge * .8 + rune * .5 + g * .5; float n = texture2D(uNoise, vec2(p.x * .3 + sd, y * .4 + uTime)).g, gone = smoothstep(.62, 1., t); if (n < gone * 1.05) discard; k *= 1. - gone * .6;
+  } else if (ty > 14.5) { // a cut: runs from one end to the other and is gone
+    float y = p.y, w = pow(max(0., 1. - y * y), .8), head = mix(-1.1, 1.05, 1. - pow(1. - sat(t * 3.2), 2.)), tail = mix(-1.2, 1.1, sat(t * 2.2 - .9)), d = abs(p.x) / max(w, .01); if (y > head || y < tail) discard; k = smoothstep(1., .35, d) * (1. - t * .5); hot = smoothstep(.55, .1, d) * 1.2 * (1. - t * t);
+  } else if (ty > 13.5) { // magic circle, thin lines on the pixel grid
+    float s = uTime * .5 + sd * 6., c0 = cos(s), s0 = sin(s), px = 1.05 / R, l = 0.; vec2 q = mat2(c0, s0, -s0, c0) * p; for (int i = 0; i < 6; i++) { float b = float(i) * 1.0472; l = max(l, step(abs(dot(q, vec2(cos(b), sin(b))) - .43), px * .8) * step(r, .86)); } float ring0 = max(step(abs(r - .97), px * .8), max(step(abs(r - .86), px * .7), step(abs(r - .26), px * .7))), b = atan(q.x, q.y) * (R > 80. ? 12.732 : 6.366), gl = step(.32, h1(floor(b) + 3.)) * step(abs(fract(b) - .5), .30) * step(abs(r - .915), .028);
+    float in0 = sat(t * 9.), out0 = smoothstep(1., .72, t); k = (ring0 * 1.2 + l * .8 + gl * .9) * step(r, .2 + in0) * out0; hot = (ring0 * .55 + l * .30 + gl * .25) * step(r, .2 + in0) * out0 + smoothstep(.35, 0., t) * step(r, .97) * .05;
+  } else if (ty > 12.5) { // arrow: a line of light with a head and a tail
+    float y = p.y, x = abs(p.x), m = max(max(step(x, .22) * step(-1., y) * step(y, .70), step(x, (1. - y) * 2.2) * step(.55, y)), step(x, .80 - (y + .95) * 1.0) * step(y, -.62) * step(.25, fract((y - x * .12) * 9.))); k = m * (.8 + .4 * step(.3, y)); hot = m * smoothstep(-.9, .7, y) * step(x, .5) * 1.15;
   } else { // swirl gathering inwards
     float s = a + log(r + .04) * 2.6 + uTime * 9.; k = pow(.5 + .5 * sin(s * 3.), 5.) * smoothstep(1., .6, r) * smoothstep(.05, .35, r) * sin(3.14159 * t); hot = k * .5 * smoothstep(.6, .1, r); }
   k *= vC.a; hot *= vC.a; if (k + hot < .012) discard;
@@ -114,6 +132,12 @@ export class Vfx {
   beam(x, y, z, w, h, au, life = 0.6) { erupt(this, x, y, z, w * 0.6, h, au, life); }
   star(x, y, z, r, au, life = 0.18, a = 1.4) { this.shape({ type: T.STAR, x, y, z, w: r, aura: au, life, a, bias: 0.8 }); }
   bolt(x, y, z, h, au, life = 0.24, w = 0.9) { this.shape({ type: T.BOLT, x, y: y + h / 2, z, w, h: h / 2, face: 'up', aura: au, life, a: 1.6 }); }
+  /** thin flying blade of light along the direction d */
+  dart(x, y, z, d, au, w = 0.15, h = 0.6, life = 1e9) { return this.shape({ type: T.ARROW, x, y, z, w, h, face: 'axis', axis: new THREE.Vector3(...d), aura: au, life, a: 1.1, bias: 0.6 }); }
+  /** magic circle: flat on the ground, or upright facing h */
+  rune(x, y, z, r, au, life = 1, h) { return this.shape({ type: T.RUNE, x, y: h === undefined ? y + 0.09 : y, z, w: r, face: h === undefined ? 'flat' : [this.dirR(h), Y.clone()], aura: au, life, a: 1, bias: 0.65 }); }
+  /** one straight cut across the screen, leaning by `turn` */
+  cut(x, y, z, l, turn, au, life = 0.22, w = 0.055) { this.shape({ type: T.CUT, x, y, z, w: w + l * 0.012, h: l, turn, aura: au, life, a: 1.2, bias: 0.9 }); }
   arc(a, b, au, life = 0.2) { const d = X.set(b.x - a.x, b.y - a.y, b.z - a.z), l = d.length() || 1; this.shape({ type: T.BOLT, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, w: 0.45, h: l / 2, face: 'axis', axis: d.clone().divideScalar(l), aura: au, life, a: 1.5, bias: 0.8 }); }
   hit(x, y, z, au, big = 0) { this.star(x, y, z, 0.85 + big * 0.6, au, 0.17 + big * 0.06, 1.1); this.burst(x, y, z, au, 7 + big * 14, 5 + big * 4); this.light(x, y, z, 2.6 + big * 2.2, au.c, 0.5 + big * 0.6, 0.16 + big * 0.12); }
   blast(x, y, z, r, au, k = 1) { this.ring(x, y, z, r, au, 0.45 + r * 0.03, 1.3); this.crack(x, y, z, r * 0.8, au, 1.3); this.beam(x, y, z, r * 0.32, r * 0.75, au, 0.45, 1.2 * k); this.star(x, y + 0.6, z, r * 0.6, au, 0.22, 1.4); this.burst(x, y + 0.3, z, au, 18 + r * 7, 5 + r * 1.3); this.motes(x, y, z, r * 0.8, au, 8 + r * 3, 3); this.light(x, y + 1, z, r * 2.2, au.c, 3 * k, 0.45); }
@@ -122,7 +146,7 @@ export class Vfx {
     for (let i = this.later.length; i--;) { const l = this.later[i]; if ((l[0] -= dt) <= 0) { this.later.splice(i, 1); l[1](); } }
     const e = cam.matrixWorld.elements, right = [e[0], e[1], e[2]], up = [e[4], e[5], e[6]], A = this.sa; let n = 0; this.basis = [right, up];
     this.shapes = this.shapes.filter(s => (s.t += dt) < s.life && !s.dead);
-    for (const s of this.shapes) { const t = s.t / s.life; if (s.follow) { s.x = s.follow.x; s.y = s.follow.y + (s.dy || 0); s.z = s.follow.z; } if (s.tick) s.tick(s, dt); if (s.trail) s.trail(dt); let w = s.to ? lerp(s.w0, s.to, 1 - (1 - t) ** 3) : s.w * (1 + s.grow * t), h = s.to ? w : s.h * (1 + s.grow * t), r = right, u = up;
+    for (const s of this.shapes) { const t = s.t / s.life; if (s.follow) { s.x = s.follow.x; s.y = s.follow.y + (s.dy || 0); s.z = s.follow.z; } if (s.tick) s.tick(s, dt); if (s.trail) s.trail(dt); let w = s.to ? lerp(s.w0, s.to, 1 - (1 - t) ** 3) : s.w * (1 + s.grow * t), h = s.to ? w : s.h * (1 + s.grow * t), r = right, u = up; if (s.turn !== undefined) { const c = Math.cos(s.turn), q = Math.sin(s.turn); r = right.map((v, i) => v * c + up[i] * q); u = right.map((v, i) => up[i] * c - v * q); }
       if (s.face === 'flat') { r = [1, 0, 0]; u = [0, 0, -1]; } else if (s.face === 'up') { X.set(e[0], 0, e[2]).normalize(); r = [X.x, 0, X.z]; u = [0, 1, 0]; } else if (s.face === 'axis') { Z.set(cam.position.x - s.x, cam.position.y - s.y, cam.position.z - s.z); X.crossVectors(s.axis, Z).normalize(); r = [X.x, X.y, X.z]; u = [s.axis.x, s.axis.y, s.axis.z]; } else if (Array.isArray(s.face)) { r = s.face[0].toArray(); u = s.face[1].toArray(); }
       A.iR.array.set([r[0] * w, r[1] * w, r[2] * w], n * 3); A.iU.array.set([u[0] * h, u[1] * h, u[2] * h], n * 3); A.iP.array.set([s.x, s.y + s.off, s.z], n * 3); A.iC.array.set([...s.c, s.a], n * 4); A.iD.array.set([...s.c2, s.bias], n * 4); A.iQ.array.set([s.type + s.au.i * 16, Math.min(t, 0.999), s.seed, Math.max(10, Math.min(96, Math.max(w, h) * 24))], n * 4); n++; }
     this.sg.instanceCount = n; for (const k in A) A[k].needsUpdate = true; this.matter.update(dt);

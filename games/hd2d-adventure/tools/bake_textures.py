@@ -117,6 +117,7 @@ for k in range(120):
     x = 4 + rng.random() * 56; ln = 60 * (0.55 + 0.45 * np.sin(x * 0.31 + 1) ** 2); y = rng.random() * ln
     leaf(d, x, y, np.pi / 2 + rng.normal() * 0.8, 7, 2.6, 0.5 + 0.45 * rng.random() - 0.1 * y / 64)
 A.paste(im, o)
+# first sketch of the flower cells: bake_flowers.py redraws them, so run it after this script
 def flowers(i, pet, core, n, r, tall):
     im, o = cell(i); d = ImageDraw.Draw(im); pts = sorted([(6 + rng.random() * 52, 60 - tall * (0.35 + 0.65 * rng.random())) for _ in range(n)], key=lambda p: p[1])
     for x, y in pts:

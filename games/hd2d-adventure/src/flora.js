@@ -11,7 +11,9 @@ varying vec3 vW, vN, vT; varying vec2 vUv; varying vec4 vLook; varying float vDe
 void main() {
   vec4 c = instanceMatrix * vec4(position, 1.); float s = length(instanceMatrix[1].xyz); vN = normalize(mat3(instanceMatrix) * normal);
   float ph = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .9, w = aLook.z;
-  c.xyz += vec3(sin(uTime * 1.1 + ph), 0., cos(uTime * .9 + ph * 1.3)) * w * .10 + vec3(sin(uTime * 2.7 + ph + position.y * 2.1 + position.x * 3.), sin(uTime * 2.1 + position.z * 3.), cos(uTime * 2.3 + position.x * 2.)) * w * .028;
+  vec3 slow = vec3(sin(uTime * 1.1 + ph), 0., cos(uTime * .9 + ph * 1.3)) * w * .10;
+  // leaves flutter; a drawn plant leans as one piece from its foot, so its few pixels hold still
+  c.xyz += aLook.w > .5 ? slow * max(aCorner.y, 0.) * 1.3 : slow + vec3(sin(uTime * 1.9 + ph + position.y * 1.2 + position.x * 1.6), sin(uTime * 1.5 + position.z * 1.6), cos(uTime * 1.7 + position.x * 1.2)) * w * .018;
   vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   c.xyz += (r * aCorner.x + u * aCorner.y) * s; vW = c.xyz; vUv = uv; vLook = aLook; vT = aTint.rgb;
   vec4 mv = viewMatrix * c; vDepth = -mv.z; gl_Position = projectionMatrix * mv;
@@ -19,13 +21,15 @@ void main() {
 const LEAF_FRAG = /* glsl */`
 uniform sampler2D tLeaf; varying vec3 vW, vN, vT; varying vec2 vUv; varying vec4 vLook;
 void main() {
-  vec4 t = texture2D(tLeaf, vUv); if (t.a < (vLook.w > .5 ? .36 : .5)) discard;
+  vec4 t = texture2D(tLeaf, vUv); if (t.a < .5) discard;
   seeThrough(vW);
   #ifdef DEPTH_PASS
   gl_FragColor = vec4(1.);
   #else
   vec3 n = normalize(vN), V = normalize(cameraPosition - vW); float sh = shadowAt(vW, n) * cloudAt(vW.xz);
-  float lum = t.r; vec3 c = vLook.w > .5 ? t.rgb * .74 : vT * mix(vec3(.36, .46, .56), vec3(1.42, 1.32, .94), smoothstep(.30, 1.08, lum));
+  if (vLook.w > .5) { // drawn plants take the light the characters take: no glare on white petals
+    gl_FragColor = finish(pow(t.rgb, vec3(1.12)) * (uSunCol * .33 * mix(.10, 1., sh) + uSky * .50 + uBounce * .42 + min(glowAt(vW, vec3(0., 1., 0.)) * .4, vec3(.9))) * 1.06, vW); return; }
+  float lum = mix(t.r, texture2D(tLeaf, vUv, 1.6).r, .65); vec3 c = vT * /* light and dark leaves are read from a softer copy: single bright texels would twinkle */ mix(vec3(.36, .46, .56), vec3(1.42, 1.32, .94), smoothstep(.30, 1.08, lum));
   float wrap = sat(dot(n, uSun) * .62 + .38), back = pow(sat(dot(-V, uSun)), 3.) * .7;
   vec3 L = uSunCol * (wrap * (.62 + .38 * lum) + back) * mix(.10, 1., sh) + ambient(n) * (.62 + .5 * vLook.y);
   gl_FragColor = finish(c * L * vLook.x, vW);
@@ -79,7 +83,7 @@ const culled = { s: new THREE.Sphere() };
 export const treeSpots = [];
 
 export function buildFlora(scene) {
-  const R = rng(2024), sets = [], shared = {}, kinds = {}, put = (k, x, z, s, tint, o = {}) => { const y = (o.y ?? heightAt(x, z)) - (o.sink ?? 0.05), a = o.a ?? R() * TAU, m = mat(x, y, z, o.rx ?? 0, a, o.rz ?? 0, [s * R.range(0.94, 1.06), s, s * R.range(0.94, 1.06)]); (kinds[k] ||= []).push({ m: m.elements, x, y, z, r: 1, s, tint: [...tint, 0] }); };
+  const R = rng(2024), sets = [], shared = {}, kinds = {}, put = (k, x, z, s, tint, o = {}) => { const y = (o.y ?? heightAt(x, z)) - (o.sink ?? 0.05), a = o.a ?? R() * TAU, m = mat(x, y, z, o.rx ?? 0, a, o.rz ?? 0, o.even ? [s, s, s] : [s * R.range(0.94, 1.06), s, s * R.range(0.94, 1.06)]); (kinds[k] ||= []).push({ m: m.elements, x, y, z, r: 1, s, tint: [...tint, 0] }); };
   const col = (h, v = 0.12) => { const c = new THREE.Color(h), k = R.range(1 - v, 1 + v); return [c.r * k, c.g * k, c.b * k * R.range(0.9, 1.05)]; };
   const free = (x, z, r) => { const y = heightAt(x, z), [gx, gz] = gradAt(x, z, 0.6); if (y < 0.75 || Math.hypot(gx, gz) > 0.55 || sample(world.path, x, z) > 0.12 || waterAt(x, z) > -9) return false; for (const c of features.clear) if (Math.hypot(c[0] - x, c[1] - z) < c[2] + r) return false; for (const c of colliders) if (Math.hypot(c.x - x, c.z - z) < c.r + r) return false; for (const g of features.gems) if (Math.hypot(g[0] - x, g[1] - z) < 0.6 + r) return false; return true; };
   const roomy = (x, z, d) => treeSpots.every(t => Math.hypot(t.x - x, t.z - z) > d), pathNear = (x, z, r) => { for (let a = 0; a < 6; a++) if (sample(world.path, x + Math.cos(a * 1.047) * r, z + Math.sin(a * 1.047) * r) > 0.4) return true; return false; };
@@ -91,15 +95,16 @@ export function buildFlora(scene) {
     const x = R.range(-60, 60), z = R.range(-60, 56), y = heightAt(x, z), hi = y > 7, dens = hi ? 0.34 + 0.5 * smooth(-0.15, 0.4, fbm(x * 0.05, z * 0.05)) + (x < -6 ? 0.3 : 0) : y > 5.4 ? 0.25 : 0.07 + 0.42 * smooth(0.10, 0.45, fbm(x * 0.055 + 8, z * 0.055)); if (R() > dens * 0.55 || !free(x, z, 0.8) || pathNear(x, z, 1.5) || !roomy(x, z, hi ? 2.9 : 3.7) || sdIsland(x, z) > -2 || Math.hypot(x, z - 3) < 9) continue;
     const pn = noise(x * 0.045 + 3, z * 0.045 + 11) + (y > 11 ? 0.35 : 0) > 0.12, au = !pn && noise(x * 0.08 + 31, z * 0.08) > 0.38; tree(pn ? 'pine' : 'leaf', x, z, R.range(0.92, 1.35), col(R.pick(pn ? PINEC : au ? FALLC : LEAFC))); }
   for (let i = 0; i < 2600; i++) { const x = R.range(-60, 60), z = R.range(-60, 56); if (R() > 0.10 + 0.5 * smooth(0.1, 0.5, noise(x * 0.12, z * 0.12)) || !free(x, z, 0.35) || !roomy(x, z, 1.0)) continue; put('bush', x, z, R.range(0.6, 1.25), col(R.pick([...LEAFC, '#76853a']))); }
-  const KIND = [['white', 0.62, 0.62], ['violet', 0.60, 0.60], ['yellow', 0.55, 0.50], ['red', 0.58, 0.55]];
-  for (let i = 0; i < 9000; i++) { const x = R.range(-60, 60), z = R.range(-58, 56), f = noise(x * 0.16 + 60, z * 0.16), y = heightAt(x, z); if (f < 0.26 || R() > 0.55 || !free(x, z, 0.1)) continue; const near = Math.hypot(x - 5.6, z + 28.4) < 3, k = near || noise(x * 0.06, z * 0.06 + 90) > 0.30 ? 'violet' : noise(x * 0.07 + 50, z * 0.07) > 0.22 ? 'yellow' : noise(x * 0.07, z * 0.07 + 30) > 0.34 ? 'red' : 'white'; put(k, x, z, R.range(0.72, 1.05), [1, 1, 1]); }
-  for (let i = 0; i < 26; i++) { const a = R() * TAU, d = 0.9 + R() * 1.3; put('violet', 5.6 + Math.cos(a) * d, -28.4 + Math.sin(a) * d, R.range(0.7, 1.0), [1, 1, 1]); }
+  // flowers: clumps with room around them, so each one reads as a plant. Their own dice, or everything placed after them would move
+  const D = rng(77), beds = new Map(), bed = (k, x, z) => { const i = Math.round(x), j = Math.round(z); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of beds.get((i + a) * 999 + j + b) || []) if (Math.hypot(q[0] - x, q[1] - z) < 0.86) return; const c = i * 999 + j; (beds.get(c) || beds.set(c, []).get(c)).push([x, z]); put(k + (k !== 'red' && D() < 0.45 ? '2' : ''), x, z, D.range(0.92, 1.06), [1, 1, 1], { a: 0, even: true }); };
+  for (let i = 0; i < 9000; i++) { const x = R.range(-60, 60), z = R.range(-58, 56), f = noise(x * 0.16 + 60, z * 0.16), y = heightAt(x, z); if (f < 0.26 || R() > 0.55 || !free(x, z, 0.1)) continue; const near = Math.hypot(x - 5.6, z + 28.4) < 3, k = near || noise(x * 0.06, z * 0.06 + 90) > 0.30 ? 'violet' : noise(x * 0.07 + 50, z * 0.07) > 0.22 ? 'yellow' : noise(x * 0.07, z * 0.07 + 30) > 0.34 ? 'red' : 'white'; R(); R(); R(); R(); if (near || D() < 0.62) bed(k, x, z); }
+  for (let i = 0; i < 26; i++) { const a = R() * TAU, d = 0.9 + R() * 1.3; R(); R(); R(); R(); bed('violet', 5.6 + Math.cos(a) * d, -28.4 + Math.sin(a) * d); }
   for (let i = 0; i < 4200; i++) { const x = R.range(-60, 60), z = R.range(-60, 56); if (R() > 0.16 || !free(x, z, 0.15)) continue; const shade = treeSpots.some(t => Math.hypot(t.x - x, t.z - z) < 2.4); if (shade || R() < 0.22) put(shade && R() < 0.2 ? 'shroom' : 'fern', x, z, R.range(0.65, 1.15), col('#5f7a34')); }
   for (let i = 0; i < 9000; i++) { const x = R.range(5, 58), z = R.range(-46, 52), y = heightAt(x, z), w = waterAt(x, z), g = sdGorge(x, z); if (w > -9 && w - y < 0.55 && w - y > 0.02 && g < 1.2 && R() < 0.25 && z > 13) put('reed', x, z, R.range(0.8, 1.25), [1, 1, 1], { y }); else if (w > -9 && w - y > 0.5 && R() < 0.02 && (z > 14 && g < 0.2 && g > -1.6)) put('pad', x, z, R.range(0.6, 1.1), [1, 1, 1], { y: w }); }
   // ivy on cliff faces
   for (const r of features.runs) for (let i = 8; i < r.p.length - 8; i++) { const q = r.p[i]; if (R() > 0.10 * smooth(-0.1, 0.4, noise(q.x * 0.2, q.z * 0.2)) || q.bot < -2 || features.ladders.some(l => Math.hypot(l.x - q.x, l.z - q.z) < 1.3)) continue; const s = R.range(0.8, 1.4), h = R.range(0.9, Math.min(2.2, q.top - q.bot)), m = new THREE.Matrix4().makeBasis(new THREE.Vector3(-q.nz * s, 0, q.nx * s), new THREE.Vector3(q.nx * -0.22, h, q.nz * -0.22), new THREE.Vector3(q.nx, 0, q.nz)); m.setPosition(q.x + q.nx * 0.60, q.top + 0.10, q.z + q.nz * 0.60); (kinds.ivy ||= []).push({ m: m.elements, x: q.x, y: q.top - 1, z: q.z, r: 1.6, s: 1, tint: [...col('#4d6a2c'), 0] }); }
   const ivy = () => { const c = new Cards(); c.quad(5, [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, -1, 0], [0.6, -1, 0]], [0, 0.35, 1], [[0, 0], [0, 0], [0, 0], [0, 0]], [0.95, 0.4, 0.10, 0]); return { leaf: c.geometry(), r: 1.6 }; };
-  const model = { leaf0: broadleaf(11), leaf1: broadleaf(27), leaf2: broadleaf(58), pine0: pine(5), pine1: pine(9), bush: bush(3), white: board(6, 0.86, 0.86, 1), violet: board(7, 0.86, 0.86, 1), yellow: board(8, 0.82, 0.82, 1), red: board(11, 0.82, 0.82, 1), fern: crossed(4, 1.25, 0.72, 0), shroom: board(10, 0.44, 0.44, 1, 0), reed: board(9, 1.2, 1.35, 1), pad: pad(), ivy: ivy() };
+  const model = { leaf0: broadleaf(11), leaf1: broadleaf(27), leaf2: broadleaf(58), pine0: pine(5), pine1: pine(9), bush: bush(3), white: board(6, 1, 0.95, 1), white2: board(13, 1, 0.95, 1), violet: board(7, 1, 0.95, 1), violet2: board(14, 1, 0.95, 1), yellow: board(8, 1, 0.95, 1), yellow2: board(15, 1, 0.95, 1), red: board(11, 1, 0.95, 1), fern: crossed(4, 1.25, 0.72, 0), shroom: board(10, 0.44, 0.44, 1, 0), reed: board(9, 1.2, 1.35, 1), pad: pad(), ivy: ivy() };
   for (const k in kinds) { for (const t of kinds[k]) if (k !== 'ivy') t.r = model[k].r * t.s; if (model[k].wood) sets.push(new Culled(scene, model[k].wood, SOLID, kinds[k], shared)); sets.push(new Culled(scene, model[k].leaf, LEAF, kinds[k], shared)); }
   return { update: (fr, eye, far) => { for (const s of sets) s.fill(fr, eye, far); } };
 }

@@ -1,5 +1,5 @@
 // The AUTO button: finds a way over the island (walk, climb, drop, swim), fights with every
-// skill, steps out of red circles, and dives off ledges whenever it can. Party members use it too.
+// skill (each class says which one suits the moment), steps out of red circles, and dives off ledges whenever it can. Party members use it too.
 import { heightAt, waterAt, HALF, SIZE } from './map.js';
 import { colliders, features } from './props.js';
 import { groundAt } from './player.js';
@@ -33,6 +33,15 @@ export class Brain {
   reset() { this.goal = null; this.pickT = 0; this.path = null; this.pathT = 0; this.i = 0; this.stuckT = 0; this.stuck = 0; this.lx = this.lz = this.ly = 0; this.side = 0; this.skip = new Map(); this.seenWarn = new WeakMap(); this.hopT = 1; this.leapT = 2; }
   go(dx, dz, run = true) { const l = Math.hypot(dx, dz) || 1; this.out.x = dx / l; this.out.y = -dz / l; this.out.run = run; }
 
+  /** can an arrow or a bolt get there */
+  sight(P, m) { const y0 = P.y + 1.2, y1 = m.y + m.tall, d = Math.hypot(m.x - P.x, m.z - P.z), n = Math.ceil(d / 0.7); for (let i = 1; i < n; i++) { const u = i / n; if (heightAt(P.x + (m.x - P.x) * u, P.z + (m.z - P.z) * u) > y0 + (y1 - y0) * u - 0.1) return false; } return true; }
+  /** fighting as anything but the swordsman; false = keep travelling */
+  duel(dt, mob, e, dx, dz, dir, close, strong) {
+    const o = this.out, f = this.f, P = f.P, A = f.arena, c = f.cls, far = c.range > 3, dy = Math.abs(mob.y - P.y); if (e > (far ? c.range + 1.5 : 9) || dy > (far ? 5 : 1.7) || !(far ? this.sight(P, mob) : e < 2.6 || this.nav.clear(P.x, P.z, mob.x - dir[0] * mob.size, mob.z - dir[1] * mob.size))) return false; this.stuck = 0; this.path = null;
+    const hurt = A.fighters.some(q => q.P.hearts && q.P.hearts < (f.bot ? 3 : 4) && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 4), pack = A.mobs.filter(m => m.alive && Math.hypot(m.x - mob.x, m.z - mob.z) < 4).length; if (f.busy) { if (far && e < 3) this.go(-dx, -dz); return true; }
+    if (f.gauge >= 100 && e < c.range + 2 && (mob.heavy || pack > 1 || mob.kind === 'shade') && f.press('ult', dir)) return true; for (const n of c.auto({ e, close, strong, pack, hurt })) if (n && f.ready(n) && f.press(n, dir)) return true;
+    if (far && e < 2.6 && (this.backT = (this.backT ?? 0) - dt) < -0.5) this.backT = 0.55; if (far && this.backT > 0) { this.backT -= dt; for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const b = Math.atan2(-dx, -dz) + a, x = P.x + Math.sin(b) * 2.4, z = P.z + Math.cos(b) * 2.4; if (this.nav.clear(P.x, P.z, x, z) && !(waterAt(x, z) > -9)) { this.go(Math.sin(b), Math.cos(b)); return true; } } this.backT = 0; }
+    if (e < c.range) f.press('atk', dir); else this.go(dx, dz); return true; }
   pick() { const P = this.f.P, A = this.f.arena, L = this.lead?.P, now = A.time; let b = null, bd = 1e9; for (const m of A.mobs) { if (!m.alive || (this.skip.get(m) || 0) > now) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) + Math.abs(m.y - P.y) * 2.2 - (m === this.goal ? 3 : 0) - (m.kind === 'golem' ? 40 : 0) - (m.target === this.f ? 2 : 0); if (L && Math.hypot(m.x - L.x, m.z - L.z) > 15) continue; if (d < bd) { bd = d; b = m; } }
     if (this.gems) { for (const q of this.gems.items) { if (!q.on || (this.skip.get(q) || 0) > now) continue; const d = (Math.hypot(q.x - P.x, q.z - P.z) + Math.abs(q.y - P.y) * 2) * (b ? 1.7 : 1); if (d < bd) { bd = d; b = q; } } } return b; }
 
@@ -49,7 +58,7 @@ export class Brain {
 
     let tx, tz, mob = null; const L = this.lead?.P, g = this.goal; if (L && (!g || Math.hypot(P.x - L.x, P.z - L.z) > 17)) { tx = L.x + (this.slot || 1.6); tz = L.z + 1.6; if (Math.hypot(tx - P.x, tz - P.z) < 2) return o; } else if (!g) return o; else { tx = g.x; tz = g.z; if (g.kind) mob = g; }
     const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz), dir = [dx / (d || 1), dz / (d || 1)];
-    if (mob) { const e = d - mob.size, level = Math.abs(mob.y - P.y) < 1.7, close = A.mobs.filter(m => m.alive && Math.hypot(m.x - P.x, m.z - P.z) < 3.4 && Math.abs(m.y - P.y) < 1.6).length, open = level && nav.clear(P.x, P.z, tx - dir[0] * mob.size, tz - dir[1] * mob.size);
+    if (mob) { const e = d - mob.size, level = Math.abs(mob.y - P.y) < 1.7, close = A.mobs.filter(m => m.alive && Math.hypot(m.x - P.x, m.z - P.z) < 3.4 && Math.abs(m.y - P.y) < 1.6).length, open = level && nav.clear(P.x, P.z, tx - dir[0] * mob.size, tz - dir[1] * mob.size); if (f.cls.kit) { if (P.state === 'ground' && this.duel(dt, mob, e, dx, dz, dir, close, mob.heavy || mob.hp > f.atk * 3)) return o; } else
       if ((level && e < 2.6) || (open && e < 9)) { this.stuck = 0; this.path = null; const strong = mob.heavy || mob.hp > f.atk * 3; if (f.act?.name === 's2') { this.go(dx, dz); return o; }
         if (f.gauge >= 100 && e < 8 && (mob.heavy || close > 1 || mob.kind === 'shade') && f.press('ult', dir)) return o;
         if (strong && e < 8 && f.ready('s3') && f.press('s3', dir)) return o; if (e < 2.4 && (close > 1 || strong) && f.ready('s2') && f.press('s2', dir)) return o; if (strong && e > 1.6 && e < 9 && f.ready('s1') && f.press('s1', dir)) return o;

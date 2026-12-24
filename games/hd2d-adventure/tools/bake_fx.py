@@ -5,7 +5,7 @@ import math, os, random, sys
 import numpy as np
 from PIL import Image
 
-W, H = 512, 512
+W, H = 1024, 512
 tone = np.zeros((H, W), np.uint8); mask = np.zeros((H, W), bool)
 rng = np.random.default_rng(7); random.seed(7)
 
@@ -103,6 +103,61 @@ for f in range(8):
     u = (f + .5) / 8; x, y = grid(32, 32); dx, dy = x - 16, y - 16; d = np.full((32, 32), -9.)
     for k in range(6): b = k * 1.05 + .4; e = 2 + 8 * (1 - (1 - u) ** 2); d = np.maximum(d, (4.6 + k % 3) * (1 - u * .75) - np.hypot(dx - math.cos(b) * e, dy * 1.25 - math.sin(b) * e * .55 - u * 3))
     put(f * 32, 160, np.where(d > 2.6, 4, np.where(d > 1.2, 3, 2)), clean(d > .3, 4))
+
+# ---- pieces of the other classes
+def art(rows):
+    m = np.array([[ch != '.' for ch in r] for r in rows]); return np.array([[int(ch) if ch.isdigit() else 0 for ch in r] for r in rows]), m
+def outline(t, m): o = grow(m) & ~m; return np.where(m, t, 0), m | o
+def turn(w, h, a, f):
+    """draws f(u, v) turned by a; u, v run from the centre"""
+    y, x = np.mgrid[0:h, 0:w]; dx, dy = x + .5 - w / 2, h / 2 - y - .5; c, s = math.cos(a), math.sin(a); return f(dx * c + dy * s, -dx * s + dy * c)
+def feather(u, v):       # along v, a little bent
+    c = u - .030 * v * v + .6; hw = np.clip(2.9 * np.sqrt(np.clip(1 - ((v - .8) / 6.2) ** 2, 0, 1)), 0, 3); m = (np.abs(c) < hw) | ((np.abs(c) < .6) & (v > -7.2) & (v < 0)); return np.where(np.abs(c) < .6, 5, np.where(c < 0, 4, 3)), m
+def leaf(u, v): m = np.abs(u) < 2.5 * np.clip(1 - (v / 5.4) ** 2, 0, 1); return np.where(np.abs(u) < .55, 4, np.where(u < 0, 3, 2)), m
+for i in range(4):
+    put(320 + i * 16, 0, *outline(*turn(16, 16, i * .8 - .5, feather))); put(320 + i * 16, 16, *outline(*turn(16, 16, i * 1.57 + .5, lambda u, v: leaf(u * (1 + .5 * (i & 1)), v))))
+put(384, 0, *outline(*[np.pad(q, 4) for q in art(['...55...', '...55...', '...55...', '55555555', '55555555', '...55...', '...55...', '...55...'])])); put(400, 0, *[np.pad(q, 4) for q in art(['...4....', '...5....', '..454...', '4555554.', '..454...', '...5....', '...4....', '........'])])
+for f in range(6):       # a small whirl of wind
+    x, y = grid(32, 32); t, m = np.zeros((32, 32), int), np.zeros((32, 32), bool)
+    for k in range(5):
+        yy = 3 + k * 5.4; r = 3.5 + k * 2.0; ph = f / 6 * 6.283 + k * 1.1; e = ((x - 16 - math.sin(ph * .5) * 1.2) / r) ** 2 + ((y - yy) / (r * .34)) ** 2; an = np.arctan2((y - yy) / .34, x - 16); b = (np.abs(np.sqrt(e) - 1) < 1.0 / r * (1.5 if k < 3 else 1.1)) & (((an - ph) % 6.283) < 3.9); q = ((an - ph) % 6.283) / 3.9; t[b] = np.where(q > .75, 5, np.where(q > .4, 4, 3))[b]; m |= b
+    put(320 + f * 32, 32, t, clean(m, 3))
+for f in range(4):       # a burning rock from the sky
+    x, y = grid(32, 32); d = np.hypot(x - 16, y - 16); an = np.arctan2(y - 16, x - 16); r = 8.6 + 1.3 * np.sin(an * 3 + 1) + .8 * np.sin(an * 5 + 2); m = d < r; a = f * 1.57 + .6; lit = (x - 16) * -.5 + (y - 16) * .7; t = np.where(lit > 3.4, 3, np.where(lit > -1, 2, 1)); cr = np.abs(np.sin((x - 16) * .55 * math.cos(a) + (y - 16) * .55 * math.sin(a) + 1.2 * np.sin(y * .5 + a))) < .22; t = np.where(cr & (d < r - 1), 5, t); put(352 + f * 32, 64, *outline(t, m))
+put(320, 64, *outline(*turn(32, 32, .78, lambda u, v: (np.where(np.abs(u) < .7, 5, np.where(u < 0, 4, 2)), (np.abs(u) < np.clip((13 - v) * .32, 0, 1.9)) & (v > -5) | (np.abs(u) < 3.2) & (np.abs(v + 5.6) < .9) | (np.abs(u) < .9) & (v < -5) & (v > -11)))))        # a thrown knife
+for f in range(8):       # a tendril of shadow: up, curl, gone
+    x, y = grid(32, 32); u = (f + .5) / 8; top = 27 * min(1, u / .35) * (1 - max(0, u - .7) * 2.2); d = np.full((32, 32), -9.); b = np.full((32, 32), 9.)
+    for cx, k, sg in ((16, 1, 1), (10, .62, -1), (22, .55, 1)):
+        h = max(1, top * k); v = np.clip(y / h, 0, 1.2); cxv = cx + sg * (2.8 * np.sin(v * 3.6 + u * 4) + v ** 3 * 5 * (u + .3)); w = 3.6 * k ** .5 * np.clip(1 - v, 0, 1) ** .6; e = w - np.abs(x - cxv); d = np.where(y < h, np.maximum(d, e), d); b = np.minimum(b, np.where(e > 0, np.abs(x - cxv + sg * w * .55), 9))
+    m = clean(d > 0, 4); t = np.where(b < .8, 4, np.where(d > 1.5, 1, 2)); put(256 + f * 32, 96, *outline(t, m))
+for f in range(8):       # a shaft of holy light, 24 x 96
+    x, y = grid(24, 96); u = (f + .5) / 8; hw = 6.5 * (1 - (1 - min(1, u / .2)) ** 2) * (1 - max(0, (u - .55) / .45) ** 1.3); d = np.abs(x - 12); fade = y / 96; n = noise(x * .6 + 3, y * .10 - f * .9); m = (d < hw) & (n > fade * 1.25 - .42 + u * .1); t = np.where(d < hw * .30, 5, np.where(d < hw * .62, 4, 3)); t = np.where(fade > .62, np.minimum(t, 4), t); base = (np.hypot((x - 12) / 11.5, (y - 2) / 3.6) < 1) & (u < .85); t = np.where(base & ~m, 3, t); put(256 + f * 24, 288, t, clean(m | base, 4))
+for i, a in enumerate((-.22, .20, .02, -.40)):       # an arrow left standing
+    f = lambda u, v: (np.where(np.abs(v - 9.5) < 2.6, np.where(np.abs(u) < .5, 2, 4), 3), (np.abs(u) < .75) & (v > -14) & (v < 11) | (np.abs(u) < 2.2 - np.abs(v - 9.5) * .25) & (np.abs(v - 9.5) < 2.6)); t, m = turn(16, 32, a, f); put(448 + i % 2 * 16 + 0, 288 + i // 2 * 32, *outline(t, m))
+for f in range(4):       # the storm bird, seen from above, flying up the cell; layers of feathers on an arm that folds a little with each beat
+    x, y = grid(128, 128); X, Y = np.abs(x - 64), y - 66; t = np.zeros((128, 128), int); m = np.zeros((128, 128), bool); fold = (0, .4, 1, .4)[f]
+    def quill(bx, by, an, L, wide, tones, curl=0):       # one feather: root, direction (0 = up the cell, + = outwards), dark rim, light shaft
+        global t, m; s_, c_ = math.sin(an), math.cos(an); dx, dy = X - bx, Y - by; v = dx * s_ + dy * c_; w = dx * c_ - dy * s_ + curl * (v / L) ** 2; hw = wide * np.sqrt(np.clip(v / (L * .22), 0, 1)) * np.clip((L - v) / (L * .30), 0, 1) ** .6; q = (v >= 0) & (v < L) & (np.abs(w) <= hw)
+        t = np.where(q, np.where((np.abs(w) > hw - 1) & (w > 0), tones[0], np.where(np.abs(w) < .6, tones[2], tones[1])), t); m |= q
+    for k, (an, L) in enumerate(((.50, 32), (.27, 41), (0, 46))):       # tail plumes, each ending in an eye
+        ex, ey = 1.5 + L * math.sin(an), -12 - L * math.cos(an); quill(1.0 if k < 2 else 0, -10, math.pi - an, L, 2.2, (1, 2, 4)); r = np.hypot(X - ex, (Y - ey) * .8); q = r < 3.2; t = np.where(q, np.where(r < 1.6, 5, 3), t); m |= q
+    arm = lambda u: (4 + 29 * u * (1 - .30 * fold), 8 + 17 * math.sin(u * 2.3) * (1 - .35 * fold) - 3 * u)
+    for k in range(13):      # flight feathers: the outer ones reach out, the inner ones hang back
+        u = k / 12; bx, by = arm(min(1, u * 1.05)); an = math.pi * (.97 - .42 * u ** 1.6 + .14 * fold * u); quill(bx, by, an, (23 + 8 * u ** 1.2 - 4 * (u > .95)) * (1 - .06 * fold), 3.6, (1, 2 if k % 2 else 3, 4), 3)
+    for k in range(9):       # coverts
+        u = k / 8; bx, by = arm(u); quill(bx, by + 1, math.pi * (.95 - .38 * u ** 1.5 + .10 * fold * u), 11 + 3 * u, 3.0, (2, 3, 4), 1)
+    for k in range(60):      # leading edge
+        bx, by = arm(k / 59); q = np.hypot(X - bx, Y - by) < 2.3 - 1.1 * k / 59; t = np.where(q, np.where(Y > by + .3, 5, 4), t); m |= q
+    q = np.hypot(X / 7, (Y + 1) / 17) < 1; t = np.where(q, np.where(np.abs(((Y + X * .8) % 5) - 2.5) > 1.9, 2, np.where(X < 2, 4, 3)), t); m |= q
+    for an, L in ((.9, 12), (.5, 14)): quill(2, 24, math.pi - an, L, 1.6, (3, 4, 5))       # crest
+    q = np.hypot(X / 4.6, (Y - 21) / 6.4) < 1; t = np.where(q, np.where(X < 1.4, 4, 3), t); m |= q; q = (X < (34 - Y) * .34) & (Y > 26) & (Y < 34); t = np.where(q, 5, t); m |= q; t = np.where((np.abs(X - 3) < 1) & (np.abs(Y - 23.5) < 1.1), 0, t)
+    put(512 + f * 128, 0, *outline(t, m))
+for f in range(5):       # wings of light opening behind a shoulder: 96 x 80
+    x, y = grid(96, 80); X = np.abs(x - 48); u = (.34, .58, .8, 1.0, .94)[f]; t = np.zeros((80, 96), int); m = np.zeros((80, 96), bool)
+    for k in range(9):       # nine feathers fan out from the shoulder, longest on top
+        an = math.radians(8 + (k * 13.5 - 34) * (.35 + .65 * u) + 14); L = (41 - k * 2.7 - (k < 2) * (3 - k) * 3) * (.45 + .55 * u); bx, by = 5 + 9 * u * math.cos(math.radians(60 - k * 9)) * (1 - k / 14), 44 - k * 1.6 + 8 * u * (1 - k / 8); s_, c_ = math.sin(math.radians(62) - an), math.cos(math.radians(62) - an); dx, dy = X - bx, y - by; v = dx * c_ + dy * s_; w = -dx * s_ + dy * c_; w = w + (v / 30) ** 2 * 3
+        hw = np.clip(3.6 * np.sqrt(np.clip(v / 7, 0, 1)) * np.clip((L - v) / 9, 0, 1) ** .55, 0, 4); b = (v > 0) & (v < L) & (np.abs(w) < hw); t = np.where(b, np.where(np.abs(w) < .7, 5, np.where(w > 0, 4, 3)), t); m |= b
+    put(512 + f * 96, 128, *outline(t, m))
 
 out = np.zeros((H, W, 4), np.uint8); out[..., 0] = out[..., 1] = out[..., 2] = tone * 51; out[..., 3] = mask * 255
 Image.fromarray(out).save(os.path.join(os.path.dirname(__file__), '../assets/fx.png'), optimize=True)
