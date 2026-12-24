@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steady 12: strength training for women over 40</title>
+<meta name="description" content="A 12-week home strength program for women over 40 that adjusts to how you slept. Planned for iPhone and Android.">
+<style>
+:root{--ink:#14302c;--soft:#4a635e;--paper:#f6f8f5;--card:#fff;--line:#cfd9d4;--sun:#ffc83d;--deep:#14302c;--ondeep:#f6f8f5;--ondeepsoft:#b9cbc5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.55 "Avenir Next",Avenir,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance;font-weight:700;letter-spacing:-.015em}
+h1{font-size:clamp(38px,6.2vw,64px)}
+h2{font-size:clamp(28px,3.8vw,40px)}
+p{margin:0;max-width:60ch}
+a{color:inherit}
+header{padding:20px 0;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{font-weight:700;font-size:20px;white-space:nowrap}
+.when{font-size:16px;color:var(--soft);text-align:right}
+.hero{display:grid;grid-template-columns:1fr;gap:36px;padding:28px 0 64px}
+.hero .lead{font-size:20px;color:var(--soft);margin:18px 0 26px}
+.btn{display:inline-block;border:0;border-radius:10px;background:var(--sun);color:#14302c;font:inherit;font-weight:700;padding:15px 24px;min-height:52px;cursor:pointer;text-decoration:none}
+.btn:hover{background:#ffd566}
+:focus-visible{outline:3px solid #1f7a6c;outline-offset:3px}
+.deep :focus-visible{outline-color:var(--sun)}
+.demo{background:var(--deep);color:var(--ondeep);border-radius:18px;padding:24px}
+.demo h2{font-size:22px}
+.demo label,.demo legend{font-size:17px}
+.sleep{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px}
+.sleep output{font-weight:700;font-size:26px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;accent-color:var(--sun);margin:4px 0 10px}
+fieldset{border:0;padding:0;margin:0 0 18px;display:flex;flex-wrap:wrap;gap:4px 22px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--sun)}
+.session{border-top:1px solid #3a5852;padding-top:16px}
+.session .why{color:var(--ondeepsoft);font-size:16px;margin-top:4px}
+.session ul{list-style:none;padding:0;margin:12px 0 0}
+.session li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #294741}
+.session li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--sun)}
+.note{font-size:15px;color:var(--ondeepsoft);margin-top:14px}
+section{padding:60px 0;border-top:1px solid var(--line)}
+.rows{margin-top:28px;display:grid;gap:26px}
+.rows h3{font-size:21px;margin-bottom:6px}
+.rows p,.sub{color:var(--soft)}
+.sub{margin-top:12px}
+.plans{display:grid;gap:16px;margin-top:28px;max-width:760px}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:6px}
+.plan .price{font-size:36px;font-weight:700;letter-spacing:-.02em}
+.plan .price small{font-size:17px;font-weight:400;letter-spacing:0;color:var(--soft)}
+.plan p{color:var(--soft);margin-bottom:14px;flex:1}
+dl{margin:26px 0 0;max-width:720px}
+dt{font-weight:700;margin-top:22px}
+dd{margin:6px 0 0;color:var(--soft)}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;font-size:16px;color:var(--soft)}
+footer p+p{margin-top:10px}
+dialog{border:0;border-radius:16px;padding:28px;width:min(480px,calc(100% - 32px));color:var(--ink);background:var(--card)}
+dialog::backdrop{background:rgba(20,48,44,.6)}
+dialog h2{font-size:26px}
+dialog p{margin-top:12px;color:var(--soft)}
+dialog form{margin-top:18px;display:grid;gap:10px}
+input[type=email]{font:inherit;padding:13px;border:1px solid #7d928c;border-radius:10px;width:100%;background:#fff;color:var(--ink)}
+.close{background:none;border:0;font:inherit;color:var(--soft);text-decoration:underline;cursor:pointer;min-height:44px;margin-top:8px;padding:0}
+#msg{min-height:1.5em;color:var(--ink)}
+@media(min-width:820px){.hero{grid-template-columns:1.05fr .95fr;align-items:center;gap:56px;padding:44px 0 84px}.rows{grid-template-columns:repeat(3,1fr);gap:36px}.plans{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><span class="brand">Steady 12</span><span class="when">Planned for iPhone and Android</span></header>
+<main>
+<div class="hero">
+  <div>
+    <h1>Strength training after 40, built for bad nights’ sleep.</h1>
+    <p class="lead">Twelve weeks of short strength sessions at home. Tell the app how you slept and what’s sore, and it changes today’s workout to suit.</p>
+    <a class="btn" href="#plans">See plans</a>
+  </div>
+  <div class="demo deep" aria-label="Try a sample session">
+    <h2>Try it: what would today look like?</h2>
+    <div class="sleep"><label for="sl">Last night’s sleep</label><output id="so" for="sl">7 h</output></div>
+    <input id="sl" type="range" min="3" max="9" step="1" value="7">
+    <fieldset><legend>Anything sore?</legend>
+      <label class="chk"><input type="checkbox" id="kn">Knees</label>
+      <label class="chk"><input type="checkbox" id="sh">Shoulders</label>
+    </fieldset>
+    <div class="session" aria-live="polite"><strong id="st"></strong><div class="why" id="wy"></div><ul id="ex"></ul></div>
+    <p class="note">A sample to show the idea, not exercise advice. Nothing you set here is saved or sent.</p>
+  </div>
+</div>
+
+<section>
+  <h2>Three sessions a week. Twelve weeks.</h2>
+  <div class="rows">
+    <div><h3>20 minutes or less, at home</h3><p>A pair of dumbbells and a chair. Every move has a beginner version, so you can start from zero.</p></div>
+    <div><h3>Bad night? Lighter day</h3><p>You do fewer sets instead of skipping, so one rough week doesn’t end the program.</p></div>
+    <div><h3>See what changed</h3><p>A 20-second check-in tracks sleep, energy and hot flashes next to the weight you lift. Every four weeks you compare.</p></div>
+  </div>
+</section>
+
+<section id="plans">
+  <h2>Pick the plan you’d want</h2>
+  <p class="sub">Planned launch prices in US dollars. Both would start with a 7-day free trial. You can’t be charged here.</p>
+  <div class="plans">
+    <div class="plan"><h3>Yearly</h3><div class="price">$69.99 <small>a year</small></div><p>The 12-week program, plus new blocks to keep going after it.</p><button class="btn" data-plan="yearly">Choose yearly</button></div>
+    <div class="plan"><h3>Monthly</h3><div class="price">$12.99 <small>a month</small></div><p>The same app. Cancel whenever you like.</p><button class="btn" data-plan="monthly">Choose monthly</button></div>
+  </div>
+</section>
+
+<section>
+  <h2>Questions</h2>
+  <dl>
+    <dt>Can I use it today?</dt><dd>No. We’re finding out whether enough women want it before we build it. Join the list and we’ll email you if it goes ahead.</dd>
+    <dt>Will it treat menopause symptoms?</dt><dd>No. It’s a fitness app, not medical care. You can track symptoms next to your training, but we don’t promise they’ll improve.</dd>
+    <dt>I have an injury or a health condition. Is it for me?</dt><dd>Ask your doctor or physical therapist before starting any strength program.</dd>
+  </dl>
+</section>
+</main>
+<footer>
+  <p><strong>Privacy.</strong> We count visits, the link that brought you here and which plan button you press, using a random number that disappears when you close the tab. No cookies and no ad trackers. If you leave your email, we use it only to tell you about Steady 12. We never ask for health information here.</p>
+  <p>To have your email deleted, write to <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>.</p>
+</footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <h2 id="dt">It doesn’t exist yet</h2>
+  <p id="dp"></p>
+  <form id="fm"><label for="em">Email</label><input id="em" type="email" required maxlength="254" autocomplete="email"><button class="btn">Email me if it goes ahead</button></form>
+  <p id="msg" role="status"></p>
+  <button class="close" id="cl">Close</button>
+</dialog>
+
+<script>
+const $=i=>document.getElementById(i);
+// --- sample session ---
+function draw(){
+  const h=+$('sl').value,k=$('kn').checked,s=$('sh').checked;
+  const sets=h<=4?1:h<=6?2:3, mins={1:8,2:14,3:20}[sets];
+  $('so').textContent=h+' h';
+  $('st').textContent=`Today: ${mins} minutes, ${sets} ${sets>1?'sets':'set'} each`;
+  $('wy').textContent=(sets===1?'Rough night. Just keep the habit going.':sets===2?'Short on sleep, so one set fewer.':'You slept well. Full session.')+(k||s?' Moves swapped for what’s sore.':'');
+  const ex=[[k?'Glute bridge':'Sit-to-stand squat',10],['Dumbbell hip hinge',10],[s?'Dumbbell curl':'Push-up against a counter',8],['One-arm row, hand on chair',10]];
+  $('ex').replaceChildren(...ex.map(([n,r])=>{const li=document.createElement('li');for(const t of[n,`${sets} × ${r}`]){const e=document.createElement('span');e.textContent=t;li.append(e)}return li}));
+}
+for(const i of['sl','kn','sh'])$(i).addEventListener('input',draw);draw();
+// --- anonymous counting ---
+const src=(new URLSearchParams(location.search).get('src')||'direct').slice(0,32);
+let sid;try{sid=sessionStorage.sid||(sessionStorage.sid=crypto.randomUUID())}catch{sid=crypto.randomUUID()}
+let plan='';
+const post=(path,d)=>fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sid,src,...d}),keepalive:true});
+const track=(event,p='')=>post('/api/event',{event,plan:p}).catch(()=>{});
+track('view');
+document.querySelectorAll('[data-plan]').forEach(b=>b.addEventListener('click',()=>{
+  plan=b.dataset.plan;track('plan',plan);
+  $('dp').textContent=`Thanks. You picked the ${plan} plan, and that helps us decide whether to build this. You haven’t been charged. Want an email if it goes ahead?`;
+  $('dlg').showModal();
+}));
+$('cl').onclick=()=>$('dlg').close();
+$('fm').addEventListener('submit',async e=>{
+  e.preventDefault();const b=$('fm').querySelector('button');b.disabled=true;$('msg').textContent='';
+  try{const r=await post('/api/waitlist',{plan,email:$('em').value});if(!r.ok)throw 0;$('fm').hidden=true;$('msg').textContent='You’re on the list. We’ll email you if it goes ahead.'}
+  catch{b.disabled=false;$('msg').textContent='That didn’t save. Check your connection and try again.'}
+});
+</script>
+</body>
+</html>

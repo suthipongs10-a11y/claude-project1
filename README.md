@@ -15,6 +15,7 @@ projects/
     assets/                  # กราฟิกการ์ด PNG + สคริปต์ gen
     capcut-shotlist.json     # ไฟล์ build timeline
     capcut-captions.json     # caption คำเด็ด
+  2026-12-steady12-validation/  # แยกจากคลิป: ทดสอบความต้องการแอพผู้หญิง 40+ (หน้าเว็บ + สคริปต์ 10 คลิป)
 ```
 
 ## แบ่งงาน: มือถือ (Claude Code cloud) vs PC
