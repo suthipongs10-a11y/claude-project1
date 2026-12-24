@@ -18,8 +18,18 @@ def staged(src, out):
         p = os.path.join(d, f)
         if os.path.exists(p): os.remove(p)
     p = os.path.join(d, 'game.js'); t = open(p, encoding='utf-8').read(); i, j = t.index('COVER={'), t.index('CROWS={')
-    c = re.sub(r"\bs(\d+):\[\d,\d+,'[^']*'\],?", lambda m: m.group(0) if int(m.group(1)) <= L else '', t[i:j])
-    open(p, 'w', encoding='utf-8').write(t[:i] + c + t[j:])
+    c = re.sub(r"\bs(\d+):\[\d,\d+(?:,'[^']*')+\],?", lambda m: m.group(0) if int(m.group(1)) <= L else '', t[i:j])
+    # ซีซั่นที่ยังไม่มีตอนไหนขึ้นเลย: ตัดชื่อซีซั่น คำชวน แผ่นปก และบรรทัดของตอนใน index.html ด้วย
+    sea = {m[1] for m in re.findall(r"\bs(\d+):\[(\d),", t[i:j]) if int(m[0]) > L} - {m[1] for m in re.findall(r"\bs(\d+):\[(\d),", c)}
+    t = t[:i] + c + t[j:]
+    for n in sea:
+        t = re.sub(r",%s:'[^']*'(?=[,}])" % n, '', t, count=1); t = re.sub(r",%s:\['[^']*','[^']*'\]" % n, '', t, count=1); t = re.sub(r"(CROWS=\{[^}]*?),%s:\d" % n, r'\1', t)
+        q = os.path.join(d, 'bg', 'cover%s.png' % n)
+        if os.path.exists(q): os.remove(q)
+    open(p, 'w', encoding='utf-8').write(t)
+    q = os.path.join(d, 'index.html'); x = open(q, encoding='utf-8').read().split('\n')
+    gone = lambda l: (m := re.match(r'(?:\.s2door)?\[data-ep=s(\d+)\]', l)) and int(m.group(1)) > L
+    open(q, 'w', encoding='utf-8').write('\n'.join(l for l in x if not gone(l)))
     subprocess.run(['node', 'tests/manifest.js', '--write'], cwd=d, check=True, stdout=subprocess.DEVNULL)
     print('พักไว้ ไม่ขึ้นลิงก์', len(h), 'ไฟล์ (ปล่อยถึงตอนไฟล์ที่', L, ')'); return d
 if __name__ == '__main__':
