@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const G = window.G, R = window.Rules, K = window.Social, V = G.village, U = G.ui, F = G.friends = {}, $ = q => document.querySelector(q);
-const ON = !!window.RIVER_ONLINE, SITE = 'https://river-tribe.tanakonp99.workers.dev/', EVERY = 45e3, im = U.im;
+const ON = !!window.RIVER_ONLINE, SITE = 'https://river-tribe.tanakonp99.workers.dev/', EVERY = 45e3, CHASE = 12e3, im = U.im;      // CHASE: ถามข่าวถี่ขึ้นตอนมีโจร เผื่อเพื่อนไล่ให้ทัน
 // id = ตัวตนออนไลน์  up = เวลาในเกมของเซฟล่าสุดที่ขึ้นเซิร์ฟเวอร์แล้ว  played = เล่นในเครื่องนี้ถึงไหนก่อนเปิดหน้านี้
 let id = null, up = null, last = null, busy = false, again = 0, claimed = false, played = 0, run = 0, savedAt = 0, first = true, host = null, me = null, acting = false, timer = 0;
 F.me = () => ({ id, up, run });
@@ -47,8 +47,9 @@ async function sync() {
     if (!claimed && !await claim()) { again = 1; return false; }
     await flush(); const n = net(), sent = [...n.got], at = G.state().t, done = run, r = await call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: sent, save: G.state() }); if (r.moved) return away(); if (r.status === 401) return lost(); if (!r.ok) return false;
     if (r.saved) { savedAt = Date.now(); up = at; run = Math.max(0, run - done); } last = r; const z = net(); z.got = z.got.filter(i => !sent.includes(i)); G.save();
-    if (calm()) news(r); paint(); U.refresh(true); return !!r.saved;
-  } finally { busy = false; soon(!claimed ? 4000 : again ? 800 : EVERY); again = 0; }
+    if (calm()) news(r); else if (G.state().thief && (r.ev || []).some(e => e.k === 'chase' && e.i > net().ack)) G.state().thief.left = R.THIEF.stay * 1e3;   // เพื่อนไล่ทันแล้ว รอเล่าข่าวก่อน
+    paint(); U.refresh(true); return !!r.saved;
+  } finally { busy = false; soon(!claimed ? 4000 : again ? 800 : G.state().thief ? CHASE : EVERY); again = 0; }
 }
 /** ส่งเซฟตอนนี้เลยและรอผล */
 const syncNow = async () => { while (busy) await nap(80); return sync(); };
@@ -67,7 +68,7 @@ async function claim() {
   claimed = true; return true;
 }
 /** หมู่บ้านเดียวกันมีสองชุด: ให้ผู้เล่นเลือกเอง  คืน true เมื่อเลือกชุดที่กำลังเปิดอยู่ */
-const sum = s => `เป้าหมาย ${Math.min(s.quest + 1, R.QUEST.length)}/${R.QUEST.length} ชาวเผ่า ${s.p.length} คน อาคาร ${s.b.length} หลัง`;
+const sum = s => `เป้าหมาย ${Math.min(R.goal(s) + 1, R.QUEST.length)}/${R.QUEST.length} ชาวเผ่า ${s.p.length} คน อาคาร ${s.b.length} หลัง`;
 const choose = (why, name, s, here = 'จากเครื่องนี้') => new Promise(res => { U.modal(`<div class="dlg wood"><h2>เลือกหมู่บ้านที่จะเล่นต่อ</h2><p class="c">${why} เลือกอันที่จะเล่นต่อ อีกอันจะเก็บไว้ในเบราว์เซอร์นี้ สลับดูได้ที่ปุ่มเพื่อน</p><div class="opt"><button data-k="0"><b>${name}</b><small>${sum(s)}</small></button><button data-k="1"><b>${here}</b><small>${sum(G.state())}</small></button></div></div>`); document.querySelectorAll('#modal [data-k]').forEach(b => b.onclick = () => { U.shut(); res(b.dataset.k === '1'); }); });
 /** พบการเล่นจากแท็บที่เปิดเกมรุ่นก่อนค้างไว้ */
 F.found = async e => {
@@ -88,7 +89,7 @@ function news(r) {
   for (const e of r.ev) {
     if (e.i <= n.ack) continue; n.ack = e.i; let t = '', pic = 'krathong';
     if (e.k === 'help') { const q = R.friendHelp(s, e.b); const wet = q.b && q.b.beds && q.k === 'time'; t = (wet ? 'รดน้ำ' : 'ช่วยงานที่') + bname(q.b) + (wet ? ' ผักโต' : '') + (q.k === 'time' ? (wet ? '' : ' ') + 'เร็วขึ้น ' + U.sec(q.n) : ' ได้' + R.RES[q.k] + ' +' + q.n); pic = wet ? 'water' : q.k === 'time' ? 'hammer' : q.k; if (q.b) play.push({ e, q }); }
-    else if (e.k === 'chase') { const q = R.friendChase(s); t = (q.got.coin ? 'ช่วยเฝ้าสวน ได้' : 'ไล่โจรให้ ได้คืน') + Object.entries(q.got).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); pic = 'sack'; if (q.b) play.push({ e, q: { b: q.b, k: 'got', got: q.got } }); }
+    else if (e.k === 'chase') { const q = R.friendChase(s); t = (q.b ? 'ไล่โจรให้ ได้คืน' : 'ช่วยเฝ้าสวน ได้') + Object.entries(q.got).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); pic = 'sack'; if (q.b) play.push({ e, q: { b: q.b, k: 'got', got: q.got } }); }
     else if (e.k === 'lamp') t = 'ฝากกระทง “' + K.MSG[e.m] + '”'; else if (e.k === 'got') { t = 'รับ' + R.RES[e.g] + ' ' + e.a + ' ที่คุณลอยไปแล้ว ขอบคุณนะ'; pic = e.g; } else continue;
     L.push({ at: e.at, c: e.c, n: e.n, l: e.l, t, pic });
   }
@@ -216,7 +217,7 @@ F.moveIn = code => new Promise(res => {
   code ? look(code) : ask1();
 });
 /** เปลี่ยนตัวตนกับเซฟพร้อมกันในการเขียนครั้งเดียว */
-function enter(q) { id = q.id; up = q.up; run = q.run || 0; last = null; first = true; claimed = false; savedAt = 0; played = q.s.t; V.setFloats([]); const ok = G.adopt(q.s); if (id) soon(50); return ok; }
+function enter(q) { id = q.id; if (id && !id.bid) id.bid = rnd(8); up = q.up; run = q.run || 0; last = null; first = true; claimed = false; savedAt = 0; played = q.s.t; V.setFloats([]); const ok = G.adopt(q.s); if (id) soon(50); return ok; }
 /** สลับกับหมู่บ้านอื่นที่เก็บไว้ในเบราว์เซอร์นี้ */
 async function back(k) {
   U.close(); U.refresh(); if (id) { U.toast('กำลังบันทึกหมู่บ้านนี้ก่อนสลับ'); await syncNow(); } while (busy) await nap(80); if (busyHere()) return;
@@ -227,7 +228,7 @@ async function back(k) {
 function swap(p, k) {
   const twin = p.alt && same(p); if (!G.store.stash(twin ? { ...G.box(), alt: 1 } : G.box(), k)) return false;
   if (twin) { run = K.GAP + 1; if (G.adopt(p.s)) G.store.unstash(k); if (id) soon(50); U.toast('เปิดอีกชุดของหมู่บ้านนี้แล้ว', true); }      // ตัวตนเดิม เปลี่ยนแค่เซฟ แล้วส่งขึ้นเซิร์ฟเวอร์
-  else { if (enter(p)) G.store.unstash(k); U.toast('เปิด' + (p.id ? 'หมู่บ้านของ' + p.id.name : 'หมู่บ้านที่เล่นในเครื่องนี้') + 'แล้ว', true); } return true;
+  else { if (enter(p.alt ? { ...p, run: K.GAP + 1 } : p)) G.store.unstash(k); U.toast('เปิด' + (p.id ? 'หมู่บ้านของ' + p.id.name : 'หมู่บ้านที่เล่นในเครื่องนี้') + 'แล้ว', true); } return true;
 }
 F.title = () => { if (!ON) return; const b = document.createElement('button'); b.className = 'btn sec'; b.id = 'go2'; b.textContent = id ? 'ใส่รหัสจากเครื่องอื่น' : 'มีหมู่บ้านอยู่แล้ว'; $('.title').append(b); b.onclick = async () => { G.audio.start(); if (!await F.moveIn()) G.title(); }; };
 
@@ -263,7 +264,7 @@ async function chase() {
   const at = host; if (at.left.help <= 0) { G.audio.play('no'); return U.toast('วันนี้ช่วยบ้านนี้ครบ ' + K.HELP + ' ครั้งแล้ว'); } if (acting) return; acting = true;
   try {
     if (!await hello() || host !== at || !at.s.thief) return; const q = { op: op(), k: 'chase' }; let r = await call('act/' + at.code, q); if (r.off) r = await call('act/' + at.code, q);
-    if (host !== at) return; if (!r.ok) { G.audio.play('no'); return U.toast(r.why); }
+    if (host !== at) return; if (!r.ok) { if (r.gone) at.s.thief = null; G.audio.play('no'); return U.toast(r.why); }
     const b = R.find(at.s, at.s.thief.b); at.s.thief = null; at.left = r.left; bar(); G.audio.play('hit'); if (b) V.visitorJob(me, b, () => V.burst(b, ['#98f4d2', '#fff4a4', '#ffffff']));
     U.toast('โจรหนีไปแล้ว ' + at.name + 'จะได้ผักคืนครบ', true); if (r.gain) { R.gain(G.state(), { [r.gain.k]: r.gain.n }); G.save(); }
   } finally { acting = false; }

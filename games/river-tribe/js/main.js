@@ -18,7 +18,7 @@ addEventListener('pageshow', () => { if (running && !store.own()) G.friends.away
 G.freeze = () => { G.hold = true; running = false; G.audio.stop(); };
 const catchUp = () => { const n = R.advance(S, m, Date.now()); events(n, true); R.sync(S, m); V.grid(); U.refresh(true); return n; };
 /** เปลี่ยนไปเล่นเซฟอื่นทั้งก้อน (จากเซิร์ฟเวอร์หรือหมู่บ้านก่อนหน้า) */
-G.adopt = s => { S = s; R.load(S); G.lastTeam = null; if (!H) V.init(S, m); U.init(S, m); if (!H) home(); if (running) catchUp(); return G.save(); };
+G.adopt = s => { S = s; R.load(S); G.lastTeam = null; if (!H) V.init(S, m); U.init(S, m); if (!H) home(); if (running) { catchUp(); if (!H) setTimeout(told, 1200); } return G.save(); };
 G.state = () => S; G.map = () => m; G.running = () => running;
 /** สลับฉากไปหมู่บ้านเพื่อน หรือกลับบ้านเมื่อ h = null  เกมของเราเดินเวลาต่อตลอด */
 G.setHost = h => { H = h; V.init(h || S, m); home(); document.body.dataset.mode = h ? 'visit' : 'village'; if (!h) { G.play(); if (running) told(); } };
@@ -33,12 +33,12 @@ G.focus = b => { const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y
 /** รดน้ำทั้งสวน */
 G.waterAt = id => { const b = R.find(S, id), r = R.water(S, m, id); if (!r.ok) { G.audio.play('no'); return U.toast(r.why); } G.audio.play('heal'); V.sprinkle(b); G.save(); U.refresh(true); };
 /** แตะไล่โจรก่อนถึงแปลง */
-G.shoo = (sx, sy) => { const r = R.shoo(S); if (!r.ok) return; G.audio.play('done'); U.fly(r.k, r.n, sx, sy); U.toast('ไล่โจรทัน ผักอยู่ครบ', true); G.save(); U.refresh(true); };
-G.collectAt = id => { const b = R.find(S, id), r = R.collect(S, m, id); if (!r.ok) { U.toast(r.why); return G.audio.play('no'); } const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2), p = G.worldToScreen(x, y - 50); G.audio.play('collect'); Object.entries(r.got || { [r.k]: r.n }).forEach(([k, n], i) => U.fly(k, n, p[0] + i * 34, p[1] - i * 10)); if (r.full) U.toast('คลัง' + R.RES[r.full] + 'เต็ม บางแปลงยังไม่ได้เก็บ'); if (b.beds) V.burst(b, ['#98f4d2', '#fff4a4', '#8cc255']); b.pop = 1; const w = R.worker(S, b), a = w && V.actors.get(w.id); if (a) a.hop = 1; G.save(); U.refresh(true); };
+G.shoo = (sx, sy) => { const r = R.shoo(S); if (!r.ok) return; G.audio.play('done'); U.fly(r.k, r.n, sx, sy); U.toast('ไล่โจรทัน ผักอยู่ครบ', true); U.tipOnce('guard', 'ให้คู่หูเฝ้าสวน หรือตั้งหอใกล้สวน โจรจะไม่กล้าเข้ามา'); G.save(); U.refresh(true); };
+G.collectAt = id => { const b = R.find(S, id), r = R.collect(S, m, id); if (!r.ok) { U.toast(r.why); G.audio.play('no'); if (b.beds && V.sel !== id) { U.select(id); U.refresh(); } return; } const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2), p = G.worldToScreen(x, y - 50); G.audio.play('collect'); Object.entries(r.got || { [r.k]: r.n }).forEach(([k, n], i) => U.fly(k, n, p[0] + i * 34, p[1] - i * 10)); for (const k in r.got || { [r.k]: 1 }) if (R.ING.includes(k)) U.tipOnce('ing-' + k, R.RES[k] + 'เก็บไว้ที่โรงครัว ' + U.use(k)); if (r.full) U.toast('คลัง' + R.RES[r.full] + 'เต็ม บางแปลงยังไม่ได้เก็บ'); if (b.beds) V.burst(b, ['#98f4d2', '#fff4a4', '#8cc255']); b.pop = 1; const w = R.worker(S, b), a = w && V.actors.get(w.id); if (a) a.hop = 1; G.save(); U.refresh(true); };
 G.helpAt = id => { const b = R.find(S, id), r = R.help(S, id); if (!r.ok) { if (r.why) U.toast(r.why); return; } G.audio.play('hammer'); b.pop = .6; const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x, b.y)); for (let i = 0; i < 8; i++) V.fx.push({ k: 'bit', x, y: y - 18, vx: (Math.random() - .5) * 110, vy: -40 - Math.random() * 60, c: ['#fff4a4', '#e8bd6c', '#fff'][i % 3], t: 0, d: .5 }); V.fly.push({ x, y: y - 56, t: 0, s: '−2 วิ' }); U.refresh(true); };
 function tap(sx, sy, touch) {
   const [px, py] = G.screenToWorld(sx, sy); if (H) return G.friends.tap(V.hit(px, py), sx, sy);
-  if (V.place) { const n = R.BUILD[V.place.type].size, [gx, gy] = G.iso(V.place.x + n / 2, V.place.y + n / 2, m.tile(V.place.x, V.place.y) === 'h' ? 1 : 0); if (Math.abs(px - gx) < n * 26 && py > gy - 60 && py < gy + n * 14) { if (!touch) return U.confirmPlace(); return; } V.placeAt(px, py); U.placeBar(); if (!touch) U.confirmPlace(); return; }
+  if (V.place) { const t = V.hit(px, py); if (t && t.thief) { if (!t.off) return G.shoo(sx, sy); return G.pan(t.thief.px, t.thief.py); } const n = R.BUILD[V.place.type].size, [gx, gy] = G.iso(V.place.x + n / 2, V.place.y + n / 2, m.tile(V.place.x, V.place.y) === 'h' ? 1 : 0); if (Math.abs(px - gx) < n * 26 && py > gy - 60 && py < gy + n * 14) { if (!touch) return U.confirmPlace(); return; } V.placeAt(px, py); U.placeBar(); if (!touch) U.confirmPlace(); return; }
   const h = V.hit(px, py);
   if (!h) { if (U.isOpen()) { U.close(); U.refresh(); } return; }
   if (h.b) {
@@ -49,7 +49,7 @@ function tap(sx, sy, touch) {
   else if (h.float) G.friends.pick(h.float, sx, sy);
   else if (h.guest) { h.guest.hop = 1; U.toast(h.guest.name + 'แวะมาช่วยงาน'); }
   else if (h.raid) U.team(R.RAID);
-  else if (h.den) U.team(R.denStage(S));
+  else if (h.den) { if (!h.off) return U.team(R.denStage(S)); U.close(); G.pan(...G.iso(...V.DEN)); }
   else if (h.thief) { if (!h.off) return G.shoo(sx, sy); G.pan(h.thief.px, h.thief.py); U.close(); U.toast('แตะตัวโจรเพื่อไล่'); }
   else if (h.p) { const a = V.actors.get(h.p); a.hop = 1; U.open('person', { id: h.p }); }
   else if (h.duck) { h.duck.hop = 1; G.audio.play('click'); }
@@ -119,7 +119,7 @@ G.trip = async (st, ids) => {
 /* ---- ป้ายเหนืออาคาร วาดความละเอียดจอจริงให้ตัวอักษรคม */
 const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(), { src: 'assets/ui/' + k + '.png' }));
 /** บอกว่าของหายครั้งเดียวต่อหนึ่งเหตุการณ์ ไม่ว่าจะเห็นตอนนั้นหรือกลับมาทีหลัง */
-let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจรที่ชายป่าด้านขวา จัดการตัวที่แบกถุงให้ทันก่อนมันหนี'); };
+let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจร แล้วล้มตัวที่แบกถุงก่อนมันหนี'); };
 const bagText = L => { const o = {}; for (const q of L) o[q.k] = (o[q.k] || 0) + q.n; return Object.entries(o).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); }; G.bagText = bagText;
 const TOP = { garden: 40, house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 };
 const mine = () => S;
@@ -140,7 +140,7 @@ function labels(c) {                                                      // H =
     if (b.beds && b.st === 'ok') {
       const L = R.ripe(b), s = 42 * d, q = Math.sin(V.t * 4 + b.id) * 4 * d, pop = (k, f, n) => { mark(s, s, true); box(x - s / 2, y - s + q, s, s, f); c.fillStyle = '#3b2028'; c.beginPath(); c.moveTo(x - 7 * d, y + q + 2 * d); c.lineTo(x + 7 * d, y + q + 2 * d); c.lineTo(x, y + q + 10 * d); c.fill(); img(icon(k), x - s / 2 + 2 * d, y - s + q + 2 * d, s - 4 * d); if (n > 1) { c.font = `700 ${14 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'right'; c.lineWidth = 4 * d; c.lineJoin = 'round'; c.strokeStyle = '#fff4b0'; c.strokeText(n, x + s / 2 - 2 * d, y + q - 8 * d); c.fillText(n, x + s / 2 - 2 * d, y + q - 8 * d); } };
       if (H) continue; if (L.length) { pop(L[0].k, '#fff4b0', L.length); continue; } if (R.thirsty(S, m, b)) { pop('water', '#d8eef6', 0); continue; }
-      const A = b.beds.filter(q => q.k).map(q => ({ q, t: R.growth(S, m, b, q.k, q.l) })).map(({ q, t }) => ({ k: q.k, left: (R.CROP[q.k].time * 1000 - q.g) / t.v, p: q.g / R.CROP[q.k].time / 1000 })).sort((p, q) => p.left - q.left)[0];
+      const A = b.beds.filter(q => q.k).map(q => ({ q, t: R.bedLeft(S, m, b, q) })).map(({ q, t }) => ({ k: q.k, left: t, p: q.g / R.CROP[q.k].time / 1000 })).sort((p, q) => p.left - q.left)[0];
       if (A) timer(x, y, A.k, A.left, A.p, mark); else empty(x, y, 'แปลงว่าง', mark); continue;
     }
     const tr = b.type === 'training' && b.st === 'ok' ? S.p.find(p => p.busy && p.busy.t === 'train') : null, o = tr ? tr.busy : b, w = D.make && R.worker(S, b), on = b.st !== 'ok' || tr || (D.make && w && !w.busy) || b.type === 'kitchen';
@@ -148,10 +148,10 @@ function labels(c) {                                                      // H =
     else if (!H && D.make && b.st === 'ok' && !w) empty(x, y, 'ขาดคน', mark);
   }
   if (S.raid) { const [px, py] = G.iso(3.1, 18.9); call({ raid: 1 }, 'rush', 'ลิงบุก แตะไล่', X(px), Y(py - 64)); }
-  if (S.thief && (!H || G.friends.canHelp())) { const [px, py] = G.iso(...V.DEN); call({ den: 1 }, 'sack', H ? 'โจรขโมยผัก แตะช่วยไล่' : 'ตามโจร ' + U.sec(S.thief.left), X(px), Y(py - 66)); }
-  const th = !H && V.actors.get('th'); if (th && !th.run && th.px != null) {                // โจรอยู่นอกจอ: ป้ายเกาะขอบจอ แตะแล้วกล้องพาไป
-    const x0 = X(th.px), y0 = Y(th.py - 40), W = G.view.dw, x = Math.max(72 * d, Math.min(W - 72 * d, x0)), y = Math.max((U.qb || 150) * d + 40 * d, Math.min(G.view.dh - 130 * d, y0)), off = Math.abs(x - x0) + Math.abs(y - y0) > 60 * d; call({ thief: th, off }, 'sack', off ? 'มีโจร แตะดู' : 'โจร แตะไล่', x, y);
-  }
+  /** ป้ายของสิ่งที่อยู่นอกจอเกาะขอบจอ แตะแล้วกล้องพาไป */
+  const edge = (px, py, half) => { const x0 = X(px), y0 = Y(py), W = G.view.dw, x = Math.max(half * d, Math.min(W - half * d, x0)), y = Math.max((U.qb || 150) * d + 40 * d, Math.min(G.view.dh - 130 * d, y0)); return { x, y, off: Math.abs(x - x0) + Math.abs(y - y0) > 60 * d }; };
+  if (S.thief && (!H || G.friends.canHelp())) { const [px, py] = G.iso(...V.DEN); if (H) call({ den: 1 }, 'sack', 'โจรขโมยผัก แตะช่วยไล่', X(px), Y(py - 66)); else { const e = edge(px, py - 66, 76); call({ den: 1, off: e.off }, 'sack', 'ตามโจร ' + U.sec(S.thief.left), e.x, e.y); } }
+  const th = !H && V.actors.get('th'); if (th && !th.run && th.px != null) { const e = edge(th.px, th.py - 40, 72); call({ thief: th, off: e.off }, 'sack', e.off ? 'มีโจร แตะดู' : 'โจร แตะไล่', e.x, e.y); }
   const q = R.QUEST[S.quest]; if (q && q.at && !q.ok(S) && !U.isOpen()) { const b = S.b.find(b => b.type === q.at && b.st === 'ok'); if (b && !b.ready) { const n = R.BUILD[b.type].size, [px, py] = G.iso(b.x + n / 2, b.y + n / 2), x = X(px), y = Y(py - 104) + Math.abs(Math.sin(V.t * 4)) * 8 * d; c.fillStyle = '#3b2028'; c.beginPath(); c.moveTo(x - 16 * d, y - 18 * d); c.lineTo(x + 16 * d, y - 18 * d); c.lineTo(x, y + 4 * d); c.fill(); c.fillStyle = '#fad65c'; c.beginPath(); c.moveTo(x - 11 * d, y - 15 * d); c.lineTo(x + 11 * d, y - 15 * d); c.lineTo(x, y); c.fill(); } }
   c.textAlign = 'center'; c.lineJoin = 'round';
   for (const f of V.fly) { f.t += .016; c.globalAlpha = Math.max(0, 1 - f.t / .8); c.font = `700 ${19 * d}px Mali,"Noto Sans Thai",sans-serif`; c.lineWidth = 5 * d; c.strokeStyle = '#3b2028'; c.fillStyle = '#fff4a4'; const x = X(f.x), y = Y(f.y - f.t * 34); c.strokeText(f.s, x, y); c.fillText(f.s, x, y); c.globalAlpha = 1; } V.fly = V.fly.filter(f => f.t < .8);
@@ -163,18 +163,20 @@ function labels(c) {                                                      // H =
 }
 
 /* ---- เหตุการณ์จากกติกา */
+let late = '';
 function events(L, quiet) {
   for (const e of L) {
     if (e.t === 'recruit') { if (!H) V.arrive(e.p); if (!quiet) { G.audio.play('done'); U.toast(e.p.name + 'ขอเข้าร่วมเผ่า', true); } }
-    else if (e.t === 'built') { let w; if (R.BUILD[e.b.type].make && !R.worker(S, e.b)) { w = S.p.find(p => !p.busy && !p.work); if (w) R.assign(S, m, w.id, e.b.id); } R.sync(S, m); V.grid(); if (quiet) continue; V.burst(e.b); G.audio.play('done'); U.toast('สร้าง' + R.BUILD[e.b.type].name + 'เสร็จแล้ว', true); if (w) U.toast(w.name + 'เริ่มงานที่' + R.BUILD[e.b.type].name); if (e.b.type === 'tower') U.toast(e.b.hill ? 'มองเห็นทางไปซากโบราณแล้ว' : 'ยอดไม้บัง ลองย้ายหอขึ้นเนิน', e.b.hill); U.refresh(true); }
-    else if (quiet) continue;
+    else if (e.t === 'built') { let w; if (R.BUILD[e.b.type].make && !R.worker(S, e.b)) { w = S.p.find(p => !p.busy && !p.work); if (w) R.assign(S, m, w.id, e.b.id); } R.sync(S, m); V.grid(); if (quiet) continue; V.burst(e.b); G.audio.play('done'); U.toast('สร้าง' + R.BUILD[e.b.type].name + 'เสร็จแล้ว', true); if (w) U.toast(w.name + 'เริ่มงานที่' + R.BUILD[e.b.type].name); if (e.b.type === 'tower') U.towerSay(e.b); U.refresh(true); }
+    else if (quiet) { if (e.t === 'gone') late = 'โจรหนีไปแล้ว พร้อม' + bagText(e.bag); continue; }
     else if (e.t === 'up') { V.burst(e.b, ['#98f4d2', '#fff4a4', '#ffffff']); G.audio.play('win'); U.toast('ศูนย์เผ่าเป็นระดับ 2 แล้ว', true); U.refresh(true); }
     else if (e.t === 'trained') { const a = V.actors.get(e.p.id); if (a) a.hop = 1; const b = S.b.find(b => b.type === 'training'); if (b) V.burst(b); G.audio.play('done'); U.toast(e.p.name + 'เป็น' + R.JOBS[e.p.job].name + 'แล้ว', true); U.refresh(true); }
     else if (e.t === 'meal') { G.audio.play('done'); U.toast(R.RES[e.k] + (e.n > 1 ? ' ' + e.n + ' จาน' : '') + 'พร้อมแล้ว', true); U.refresh(true); }
     else if (e.t === 'pet') { const n = e.b ? R.BUILD[e.b.type].size / 2 : 0, [x, y] = G.iso(e.b ? e.b.x + n : e.x, e.b ? e.b.y + n : e.y); if (!H) V.fly.push({ x, y: y - (e.b ? 70 : 20), t: 0, s: '+' + e.n + ' ' + R.RES[e.r] }); const a = V.actors.get(e.k); if (a) a.hop = 1; }
-    else if (e.t === 'sneak') { G.audio.play('warn'); U.toast('มีโจรย่องมาที่สวน'); U.tipOnce('sneak', 'แตะตัวโจรเพื่อไล่ก่อนมันถึงแปลง ให้คู่หูเฝ้าสวนหรือตั้งหอใกล้สวนก็กันได้'); }
+    else if (e.t === 'sneak') { if (!S.sneak) continue; G.audio.play('warn'); U.toast('มีโจรย่องมาที่สวน'); U.tipOnce('sneak', 'แตะโจรเพื่อไล่ก่อนมันถึงสวน'); }
     else if (e.t === 'steal') { if (!H) V.dust(e.b); told(); U.refresh(true); }
-    else if (e.t === 'gone') U.toast('โจรหนีไปพร้อม' + bagText(e.bag) + 'แล้ว');
+    else if (e.t === 'gone') U.toast('โจรหนีไปแล้ว พร้อม' + bagText(e.bag));
+    else if (e.t === 'empty') U.toast('เก็บผักทัน โจรกลับไปมือเปล่า', true);
     else if (e.t === 'shoo') { const a = V.actors.get(e.by); if (a) a.hop = 1; G.audio.play('done'); U.toast((e.by === 'tower' ? 'หอสังเกตการณ์เห็นโจรก่อน โจรจึงหนีไป' : R.PETS[e.by].name + 'ไล่โจรไปแล้ว'), true); U.refresh(true); }
     else if (e.t === 'raid') { G.audio.play('warn'); U.toast('ลิงโคลนมาตั้งค่ายฝั่งตรงข้าม'); }
   }
@@ -191,6 +193,7 @@ function loop(now) {
     if (pan) { const k = 1 - Math.pow(.002, dt); G.cam.x += (pan.x - G.cam.x) * k; G.cam.y += (pan.y - G.cam.y) * k; if (Math.hypot(pan.x - G.cam.x, pan.y - G.cam.y) < 1) pan = null; G.clampCam(); }
     V.update(dt); const c = V.draw(); if (mode === 'village' || mode === 'visit') labels(c);
   }
+  if (late && mode === 'village') { U.toast(late); late = ''; }
   if ((tu += dt) > .25 && running && !B.on) { tu = 0; U.refresh(); } if ((ts += dt) > 4 && running) { ts = 0; G.friends.ran(act); act = 0; G.save(); }
 }
 addEventListener('resize', G.resize); if (window.ResizeObserver) { const ro = new ResizeObserver(G.resize); ro.observe(cv); }
@@ -205,7 +208,7 @@ async function start(data) {
   const go = G.play = () => {
     if (running || G.hold) return; const l = store.read(), had = !!(l && l.s) || !!(data && data.save); if (l) G.friends.use(l);
     if (l && l.s && l.s.t !== S.t && !(data && data.save)) { S = l.s; R.load(S); if (!H) V.init(S, m); U.init(S, m); } if (!had) S.t = Date.now();
-    store.take(); G.audio.start(); running = true; G.friends.begin(S.t); const n = catchUp().filter(e => !['pet', 'ripe', 'sneak', 'steal', 'gone', 'shoo'].includes(e.t)); G.save(); const o = store.rescue(); if (n.length > 2 && had) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); G.friends.start(); if (o) G.friends.found(o); if (S.thief && had) setTimeout(told, 1200);
+    store.take(); G.audio.start(); running = true; G.friends.begin(S.t); const all = catchUp(), n = all.filter(e => !['pet', 'ripe', 'sneak', 'steal', 'gone', 'shoo', 'empty'].includes(e.t)), kept = all.find(e => e.t === 'shoo'); G.save(); const o = store.rescue(); if (n.length > 2 && had) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); if (kept && had) U.toast((kept.by === 'tower' ? 'หอสังเกตการณ์' : R.PETS[kept.by].name) + 'เฝ้าสวนให้ตอนที่ไม่อยู่ ผักอยู่ครบ', true); G.friends.start(); if (o) G.friends.found(o); if (S.thief && had) setTimeout(told, 1200);
   };
   if (data && data.playing) { document.body.dataset.mode = 'village'; go(); } else { S.t = old ? S.t : Date.now(); const F = G.friends, q = F.linked(), title = G.title = () => { U.title(!!old && (S.quest > 0 || S.b.length > 3), go); F.title(); };
     requestAnimationFrame(loop); if (!(q.v && await F.enter(q.v)) && !(q.m && await F.moveIn(q.m))) title(); return hotSave(); }

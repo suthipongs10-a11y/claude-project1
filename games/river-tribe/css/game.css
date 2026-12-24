@@ -264,6 +264,8 @@ a.btn{text-decoration:none}
 .dishes button:hover{background:#fffdf0;box-shadow:inset 0 0 0 2px var(--teal)}
 .dishes button>img{width:40px;height:40px;flex:none;image-rendering:pixelated}.dishes .no>img{opacity:.6}
 .dishes span{flex:1;min-width:0}.dishes .cost span{flex:none}.dishes small{display:block;color:var(--soft);line-height:1.35}
+.dishes .good{color:#2c7a3e;font-weight:700}.dishes .bad{color:var(--red);font-weight:700}
+.card.want{box-shadow:inset 0 0 0 3px #e0a21f}.card em{font-style:normal;font-weight:700;font-size:13px;color:#9a5a10}
 .dishes em{font-style:normal;font-weight:700;color:#2c7a3e;margin-left:8px;font-size:14px}
 .jobs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 .jobs button{min-height:44px;padding:2px 4px;font-weight:700;border-radius:4px;background:var(--paper2);box-shadow:inset 0 0 0 2px #d6b27a;line-height:1.2}
@@ -276,6 +278,7 @@ a.btn{text-decoration:none}
 #bt-tip .ds{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#bt-tip .ds img{width:22px;height:22px}
 @media(max-height:460px){#bt-tip .ds span{display:none}}@media(max-width:640px){#bt-tip .ds b{display:none}#bt-tip .ds{flex-wrap:nowrap}}
 /* สวน */
+.act{min-height:46px;display:flex;align-items:center}.act small{color:var(--soft)}
 .beds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
 .beds button{display:grid;justify-items:center;align-content:start;gap:1px;min-height:92px;padding:5px 2px 9px;background:#8a5b3d;color:#fff3d6;border-radius:4px;box-shadow:inset 0 0 0 2px #5d3627;position:relative;line-height:1.2}
 .beds img,.beds i{width:34px;height:34px;object-fit:contain;image-rendering:pixelated}.beds i{border:2px dashed #c39a63;border-radius:4px;width:28px;height:28px;margin:3px}

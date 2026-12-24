@@ -78,10 +78,10 @@ node tests/online-garden.js /tmp http://localhost:8787/ 390x844
 node tests/move.js /tmp http://localhost:8787/
 ```
 
-กรณีที่เคยทำให้หมู่บ้านหาย แยกเป็นห้าส่วน รันพร้อมกันได้
+กรณีที่เคยทำให้หมู่บ้านหาย แยกเป็นหกส่วน รันพร้อมกันได้
 
 ```bash
-node tests/keep.js /tmp http://localhost:8787/ abcde
+node tests/keep.js /tmp http://localhost:8787/ abcdef
 ```
 
 ## เล่นแบบมีเพื่อน

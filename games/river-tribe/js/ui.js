@@ -10,7 +10,7 @@ const cost = c => `<div class="cost">${Object.entries(c).map(([k, v]) => `<span 
 const sec = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + ' วิ'; };
 U.sec = sec; U.im = im;
 U.init = (s, map) => { S = s; m = map; cur = null; U.close(); U.refresh(true); try { once = JSON.parse(localStorage.getItem('river-tribe-tips') || '{}'); } catch (e) {} };
-U.toast = (t, good) => { const b0 = $('#toasts').lastChild; if (!t || (b0 && b0.textContent === t)) return; const e = document.createElement('div'); e.textContent = t; if (good) e.className = 'gd'; const b = $('#toasts'); b.append(e); while (b.children.length > 3) b.firstChild.remove(); setTimeout(() => e.remove(), 2600); };
+U.toast = (t, good) => { const b0 = $('#toasts').lastChild; if (!t || (b0 && b0.textContent === t)) return; const e = document.createElement('div'); e.textContent = t; if (good) e.className = 'gd'; const b = $('#toasts'); b.append(e); while (b.children.length > 3) b.firstChild.remove(); setTimeout(() => e.remove(), Math.max(2600, t.length * 75)); };
 U.tipOnce = (k, t) => { if (once[k]) return; once[k] = 1; try { localStorage.setItem('river-tribe-tips', JSON.stringify(once)); } catch (e) {} setTimeout(() => U.toast(t, true), 400); };
 const did = (r, snd) => { if (!r.ok) { if (r.why) { U.toast(r.why); G.audio.play('no'); } return false; } if (snd) G.audio.play(snd); G.save(); U.refresh(true); return true; };
 U.did = did;
@@ -28,19 +28,19 @@ U.refresh = force => {
   $('#crest-s').textContent = `ศูนย์เผ่าระดับ ${S.b[0].lv}  ขวัญเผ่า ${R.morale(S)}`;
   $('#quest').style.top = $('#top').getBoundingClientRect().bottom + 8 + 'px';
   { const r = $('#quest').getBoundingClientRect(); if (r.height) document.body.style.setProperty('--qb', r.bottom + 'px'); U.qb = r.bottom; }
-  const q = R.QUEST[S.quest], ok = q && q.ok(S), qk = S.quest + '|' + ok;
+  const q = R.QUEST[S.quest], ok = q && q.ok(S), miss = !ok && R.lacks(S), qk = S.quest + '|' + ok + miss;
   if (shown.q !== qk) {
     shown.q = qk; const e = $('#quest'); e.className = ok ? 'done' : '';
-    e.innerHTML = q ? `<span class="t">${q.text}</span>${ok ? '' : `<small>${q.hint}</small>`}<span class="rw">${Object.entries(q.gain).map(([k, v]) => `<span>${im(k)}${v}</span>`).join('')}${ok ? '<span class="get">รับรางวัล</span>' : `<small class="k">เป้าหมาย ${S.quest + 1}/${R.QUEST.length}</small>`}</span>` : `<span class="t">ครบทุกเป้าหมายแล้ว</span><small>ยังมีด่านระดับเข้มมาก และคู่หูให้เก็บครบ 3 ตัว</small>`;
+    e.innerHTML = q ? `<span class="t">${q.text}</span>${ok ? '' : `<small>${miss ? 'สร้าง' + R.BUILD[miss].name + 'ก่อน กดปุ่มสร้าง' : q.hint}</small>`}<span class="rw">${Object.entries(q.gain).map(([k, v]) => `<span>${im(k)}${v}</span>`).join('')}${ok ? '<span class="get">รับรางวัล</span>' : `<small class="k">เป้าหมาย ${S.quest + 1}/${R.QUEST.length}</small>`}</span>` : `<span class="t">ครบทุกเป้าหมายแล้ว</span><small>ยังมีด่านระดับเข้มมาก และคู่หูให้เก็บครบ 3 ตัว</small>`;
   }
-  $$('#dock button').forEach(b => { b.classList.toggle('hint', !!q && !ok && q.ui === b.dataset.p && !cur && !G.village.place); b.setAttribute('aria-expanded', cur && cur.k === b.dataset.p); });
+  $$('#dock button').forEach(b => { b.classList.toggle('hint', !!q && !ok && (miss ? 'build' : q.ui) === b.dataset.p && !cur && !G.village.place); b.setAttribute('aria-expanded', cur && cur.k === b.dataset.p); });
   const n = (p, v) => { const b = $(`#dock [data-p=${p}]`); b.classList.toggle('n', v > 0); b.dataset.n = v; };
   n('people', free); n('pet', S.eggs); n('map', (S.raid ? 1 : 0) + (S.thief ? 1 : 0)); n('friends', G.friends ? G.friends.count() : 0);
   if (cur && (force || cur.live)) draw(force);
 };
 U.claim = () => {
   const q = R.QUEST[S.quest]; if (!q) return;
-  if (!q.ok(S)) { if (q.ui) U.open(q.ui); else { const b = S.b.find(b => b.type === q.at); if (b) { G.focus(b); if (q.at !== 'dock') U.select(b.id); } } return; }
+  if (!q.ok(S)) { if (R.lacks(S)) { tab = 'work'; U.open('build', { stay: 1 }); } else if (q.ui) { if (q.make) tab = 'work'; U.open(q.ui); } else { const b = S.b.find(b => b.type === q.at); if (b) { G.focus(b); if (q.at !== 'dock') U.select(b.id); } } return; }
   const r = $('#quest').getBoundingClientRect(); for (const k in q.gain) U.fly(k, q.gain[k], r.left + 90, r.top + 40);
   did(R.claim(S), 'done'); if (S.quest === R.QUEST.length) { S.seenEnd = true; setTimeout(U.ending, 900); }
 };
@@ -78,14 +78,19 @@ const status = p => p.busy ? { train: 'ฝึกเป็น' + R.JOBS[p.busy.jo
 const person = (p, attr, on, note) => `<button class="pp${on ? ' on' : ''}" ${attr}>${face(p)}<span><b>${p.name}</b><small>${R.JOBS[p.job].name} Lv ${p.lv[p.job] || 1}</small><small>${note || status(p)}</small></span></button>`;
 /** คู่หูตัวนี้กำลังทำอะไร */
 const petNote = k => { const j = S.posts[k], P = R.PETS[k]; if (S.trip && S.trip.pet === k) return 'ออกเดินทาง'; if (!j) return 'ว่างอยู่ พร้อมออกเดินทาง'; if (S.prest[k] > 0) return 'พักหลังเดินทาง ' + sec(S.prest[k]); if (j === 'guard') return 'เฝ้าสวนอยู่ โจรเข้าใกล้ไม่ได้'; return j === 'kitchen' ? S.res[P.find] >= R.CAP[P.find] ? R.RES[P.find] + 'เต็มแล้ว' : `กำลังหา${R.RES[P.find]} ${sec(S.pgo[k])}` : P.help; };
+/** หอที่เพิ่งสร้างหรือย้าย ทำหน้าที่อะไรได้ */
+const towerSay = U.towerSay = b => { const g = S.b.some(o => o.beds && R.gap(o, b) <= R.THIEF.near); if (b.hill) U.toast('มองเห็นทางไปซากโบราณแล้ว', true); if (g) U.toast('มองเห็นสวน ช่วยเฝ้าโจรให้แล้ว', true); else if (!b.hill) U.toast(R.seesRuin(S) ? 'หอนี้อยู่ไกลสวน ยังไม่ได้เฝ้าอะไร' : 'ยอดไม้บัง ลองย้ายหอขึ้นเนิน'); };
+/** ผลผลิตนี้เอาไปทำอะไร และมีอยู่เท่าไร */
+const use = U.use = k => R.ING.includes(k) ? `ใช้ทำ${Object.keys(R.DISH).filter(d => R.DISH[d].cost[k]).map(d => R.RES[d]).join(' ')} มีอยู่ ${S.res[k]}` : k === 'food' ? 'ใช้ฝึกคน ทำอาหาร และออกเดินทาง' : 'ใช้ซื้อของแต่งและอัปโรงครัว';
 /** ท่าของศัตรูที่ควรรู้ก่อนเลือกทีมและอาหาร */
 const moves = foes => ['poison', 'heavy', 'slam', 'snipe', 'open', 'pack'].filter(i => foes.some(f => R.FOES[f].ai.includes(i))).map(i => R.INTENT[i][0]).join(', ');
 const V = U.views = {
   build() {
-    const deco = tab === 'deco', L = Object.entries(R.BUILD).filter(([k, d]) => !d.fixed && (d.decor != null) === deco), busy = S.b.some(b => b.st === 'build' || b.st === 'up');
+    const deco = tab === 'deco', L = Object.entries(R.BUILD).filter(([k, d]) => !d.fixed && (d.decor != null) === deco), quest = R.QUEST[S.quest], want = quest && !quest.ok(S) ? R.lacks(S) || quest.make : '', busy = S.b.some(b => b.st === 'build' || b.st === 'up');
+    if (want) L.sort((p, q) => (q[0] === want) - (p[0] === want));
     return head('สร้าง') + `<div class="tabs" role="tablist"><button role="tab" aria-selected="${!deco}" data-tab="work">อาคาร</button><button role="tab" aria-selected="${deco}" data-tab="deco">ของแต่ง</button></div>${busy && !deco ? '<div class="info">ช่างกำลังทำงานอยู่ 1 งาน แตะที่อาคารเพื่อช่วยให้เสร็จเร็วขึ้น</div>' : ''}<div class="sc"><div class="cards">` + L.map(([k, d]) => {
       const n = R.count(S, k), un = R.unlocked(S, k), full = n >= d.max;
-      return `<button class="card${un && !full ? '' : ' no'}" data-build="${k}" ${un && !full ? '' : 'disabled'}><span class="q">${n}/${d.max}</span><span class="pic">${im('b_' + k)}</span><b>${d.name}</b><small>${un ? d.desc : 'ปลดล็อกเมื่อผ่านด่าน ' + d.after}</small>${full ? '<small>สร้างครบแล้ว</small>' : un ? cost(d.cost) : ''}</button>`;
+      return `<button class="card${un && !full ? '' : ' no'}${k === want ? ' want' : ''}" data-build="${k}" ${un && !full ? '' : 'disabled'}><span class="q">${n}/${d.max}</span><span class="pic">${im('b_' + k)}</span>${k === want ? '<em>เป้าหมายตอนนี้</em>' : ''}<b>${d.name}</b><small>${un ? d.desc : 'ปลดล็อกเมื่อผ่านด่าน ' + d.after}</small>${full ? '<small>สร้างครบแล้ว</small>' : un ? cost(d.cost) : ''}</button>`;
     }).join('') + '</div></div>';
   },
   people() {
@@ -116,11 +121,14 @@ const V = U.views = {
     if (b.beds) {
       const q = R.soil(S, m, b), L = R.ripe(b), dry = R.thirsty(S, m, b), at = b.beds[c.bed] && !L.includes(b.beds[c.bed]) ? c.bed : null, room = b.beds.filter(o => !o.k).length, who = S.done[3] ? R.guardOf(S, b) : 0, w = R.worker(S, b);
       h += `<div class="info">${q.river ? '<span class="good">ติดน้ำ ดินชื้นเอง</span>' : q.man ? `<span class="good">${w.name}รดน้ำให้</span>` : q.moist ? `<span class="good">ดินชื้นอีก ${sec(b.wet)}</span>` : '<span class="bad">ดินแห้ง</span> ผักโตช้าลงครึ่งหนึ่ง'}${who === 0 ? '' : who ? `<br><span class="good">${who === 'tower' ? 'หอสังเกตการณ์' : R.PETS[who].name}เฝ้าสวนอยู่</span>` : '<br><span class="bad">ไม่มีใครเฝ้าสวน</span> ผักสุกที่ค้างไว้อาจถูกขโมย'}</div>`;
-      h += `<div class="beds">${b.beds.map((o, i) => { const T = o.k && R.CROP[o.k].time * 1000, p = o.k ? o.g / T : 0, g = o.k && R.growth(S, m, b, o.k, o.l, q); return `<button data-bed="${i}" class="${at === i ? 'on' : ''}${p >= 1 ? ' rp' : ''}" aria-pressed="${at === i}">${o.k ? im(o.k) : '<i></i>'}<b>${o.k ? R.CROP[o.k].name : 'แปลงว่าง'}</b><small>${!o.k ? 'รอปลูก' : p >= 1 ? 'พร้อมเก็บ' : sec((T - o.g) / g.v)}</small>${o.k && p < 1 ? `<span class="bar"><s style="width:${p * 100}%"></s></span>` : ''}</button>`; }).join('')}</div>`;
+      h += `<div class="beds">${b.beds.map((o, i) => { const T = o.k && R.CROP[o.k].time * 1000, p = o.k ? o.g / T : 0, left = o.k && R.bedLeft(S, m, b, o, q); return `<button data-bed="${i}" class="${at === i ? 'on' : ''}${p >= 1 ? ' rp' : ''}" aria-pressed="${at === i}">${o.k ? im(o.k) : '<i></i>'}<b>${o.k ? R.CROP[o.k].name : 'แปลงว่าง'}</b><small>${!o.k ? 'รอปลูก' : p >= 1 ? 'พร้อมเก็บ' : sec(left)}</small>${o.k && p < 1 ? `<span class="bar"><s style="width:${p * 100}%"></s></span>` : ''}</button>`; }).join('')}</div>`;
+      h += '<div class="act">';                                             // ช่องปุ่มสูงคงที่ รายการพืชข้างล่างไม่เลื่อนหนีนิ้ว
       if (L.length) h += `<button class="btn go" id="cl" data-collect="${b.id}">${im('sack')}เก็บผัก ${L.length} แปลง</button>`;
       else if (dry) h += `<button class="btn go" id="wt" data-water="${b.id}">${im('water')}รดน้ำทั้งสวน</button>`;
       else if (room === R.BEDS && b.beds.some(o => o.l)) h += `<button class="btn go" id="rp" data-replant="${b.id}">${im('time')}ปลูกชุดเดิม สลับแปลงให้</button>`;
-      h += `<div class="sec"><b>${at != null && b.beds[at].k ? `ปลูกใหม่แทน${R.CROP[b.beds[at].k].name}` : room ? `เลือกพืชลงแปลง เหลือว่าง ${room}` : 'ทุกแปลงปลูกแล้ว'}</b><div class="dishes">${Object.entries(R.CROP).map(([k, o]) => { const i = at ?? R.bedFor(b, k), g = R.growth(S, m, b, k, i < 0 ? null : b.beds[i].l, q); return `<button id="pl-${k}" data-plant="${b.id},${k}" class="${i < 0 ? 'no' : ''}">${im(k)}<span><b>${o.name}</b><em>${R.RES[o.make[0]]} ${o.make[1]}</em><small>${sec(g.time * 1000)} ${g.why.map(([t, v]) => `<span class="${v ? 'good' : 'bad'}">${t}</span>`).join(' ')}</small></span></button>`; }).join('')}</div></div>`;
+      else h += `<small>${room ? 'แตะพืชข้างล่างเพื่อปลูกลงแปลงว่าง' : 'แตะแปลงเพื่อเปลี่ยนพืช หรือรอให้โต'}</small>`;
+      h += '</div>';
+      h += `<div class="sec"><b>${at != null && b.beds[at].k ? `ปลูกใหม่แทน${R.CROP[b.beds[at].k].name}` : room ? `เลือกพืชลงแปลง เหลือว่าง ${room}` : 'ทุกแปลงปลูกแล้ว'}</b><div class="dishes">${Object.entries(R.CROP).map(([k, o]) => { const i = at ?? R.bedFor(b, k), g = R.growth(S, m, b, k, i < 0 ? null : b.beds[i].l, q); return `<button id="pl-${k}" data-plant="${b.id},${k}" class="${i < 0 ? 'no' : ''}">${im(k)}<span><b>${o.name}</b><em>${R.RES[o.make[0]]} ${o.make[1]}</em><small class="use">${use(o.make[0])}</small><small>${sec(R.bedLeft(S, m, b, { k, g: 0, l: i < 0 ? null : b.beds[i].l }, q))} ${g.why.map(([t, v]) => `<span class="${v ? 'good' : 'bad'}">${t}</span>`).join(' ')}</small></span></button>`; }).join('')}</div></div>`;
       h += `<div class="sec"><b>${w ? 'คนสวน' : 'ให้คนมาดูแลสวนก็ได้'}</b><br><small>ดินชื้นตลอด และผักโตเร็วขึ้น 25%</small><div class="list" style="margin-top:6px">` + S.p.filter(p => !p.busy || p.work === b.id).sort((p, q) => (q.work === b.id) - (p.work === b.id) || !!p.work - !!q.work).map(p => person(p, `id="as${p.id}" data-assign="${p.id},${p.work === b.id ? 0 : b.id}"`, p.work === b.id, p.work === b.id ? 'แตะเพื่อให้พัก' : '')).join('') + '</div></div>';
       return h + tools + '</div>';
     }
@@ -216,7 +224,7 @@ U.confirmPlace = () => {
   const r = P.id ? R.move(S, m, P.id, P.x, P.y, P.f) : R.build(S, m, P.type, P.x, P.y, P.f); if (!r.ok) { U.toast(r.why); return G.audio.play('no'); }
   const b = P.id ? R.find(S, P.id) : r.b; R.sync(S, m); const again = !P.id && R.BUILD[P.type].decor != null && R.has(S, R.BUILD[P.type].cost) && R.count(S, P.type) < R.BUILD[P.type].max;
   G.village.place = null; b.pop = 1; G.village.grid(); G.village.dust(b); G.audio.play('place'); G.save();
-  if (b.type === 'tower' && b.st === 'ok') U.toast(b.hill ? 'มองเห็นทางไปซากโบราณแล้ว' : 'ยอดไม้บัง มองไม่เห็นซากโบราณ', b.hill);
+  if (b.type === 'tower' && b.st === 'ok') towerSay(b);
   if (again) { G.village.startPlace(P.type); G.village.place.f = P.f; } else if (b.st === 'build') { U.select(b.id); U.tipOnce('help', 'แตะอาคารที่กำลังสร้างหรือผลิตเพื่อช่วยงาน'); }
   U.placeBar(); U.refresh(true);
 };
@@ -239,7 +247,7 @@ function report(o) {
 }
 U.result = (o, r, st, retry) => new Promise(res => {
   const win = r.win, q = report(o);
-  modal(`<div class="dlg wood"><h2>${st.id === 'thief' && r.lost ? !win ? 'โจรหนีไปได้' : r.lost.length ? 'ชิงคืนได้บางส่วน' : 'ชิงผักคืนได้ครบ' : win ? 'ชนะแล้ว' : o.over === 'time' ? 'ครบ 8 รอบ ศัตรูยังยืนอยู่' : o.over === 'quit' ? 'ถอยกลับเผ่า' : 'ทีมหมดสภาพ'}</h2><p class="c">${st.name}${st.id === 'thief' ? r.lost && r.lost.length ? ' โจรหนีไปกับ' + G.bagText(r.lost) : '' : win ? '' : ' ลองใหม่ได้เสมอ หมู่บ้านไม่เสียหาย'}</p>${Object.keys(r.gain).length ? loot(r.gain) : ''}${r.egg ? `<div class="loot"><span>${im('pet')}ไข่คู่หู</span></div>` : ''}${r.lvup.length ? `<p class="c"><b>${[...new Map(r.lvup.map(t => [t.split(' ')[0], t])).values()].join(', ')}</b></p>` : ''}${o.ko.length ? `<p class="c">พักฟื้นที่บ้าน: ${o.ko.map(i => R.person(S, i).name).join(', ')}</p>` : ''}${!win && q.tip ? `<div class="info">${q.tip}</div>` : ''}${o.log.length ? q.html : ''}<div class="act">${win || !retry ? '' : '<button class="btn" id="m-re">จัดทีมใหม่</button>'}<button class="btn ${win ? 'go' : 'sec'}" id="m-ok">กลับเผ่า</button></div></div>`);
+  modal(`<div class="dlg wood"><h2>${st.id === 'thief' && r.lost ? !win || r.lost.length && r.lost.length === st.bags.length ? 'โจรหนีไปได้' : r.lost.length ? 'ชิงคืนได้บางส่วน' : 'ชิงผักคืนได้ครบ' : win ? 'ชนะแล้ว' : o.over === 'time' ? 'ครบ 8 รอบ ศัตรูยังยืนอยู่' : o.over === 'quit' ? 'ถอยกลับเผ่า' : 'ทีมหมดสภาพ'}</h2><p class="c">${st.name}${st.id === 'thief' ? r.lost && r.lost.length ? ' โจรหนีไปกับ' + G.bagText(r.lost) : '' : win ? '' : ' ลองใหม่ได้เสมอ หมู่บ้านไม่เสียหาย'}</p>${Object.keys(r.gain).length ? loot(r.gain) : ''}${r.egg ? `<div class="loot"><span>${im('pet')}ไข่คู่หู</span></div>` : ''}${r.lvup.length ? `<p class="c"><b>${[...new Map(r.lvup.map(t => [t.split(' ')[0], t])).values()].join(', ')}</b></p>` : ''}${o.ko.length ? `<p class="c">พักฟื้นที่บ้าน: ${o.ko.map(i => R.person(S, i).name).join(', ')}</p>` : ''}${!win && q.tip ? `<div class="info">${q.tip}</div>` : ''}${o.log.length ? q.html : ''}<div class="act">${win || !retry ? '' : '<button class="btn" id="m-re">จัดทีมใหม่</button>'}<button class="btn ${win ? 'go' : 'sec'}" id="m-ok">กลับเผ่า</button></div></div>`);
   $('#m-ok').onclick = () => { shut(); res(false); }; const e = $('#m-re'); if (e) e.onclick = () => { shut(); res(true); };
 });
 U.route = (node, i, ctx) => new Promise(res => {

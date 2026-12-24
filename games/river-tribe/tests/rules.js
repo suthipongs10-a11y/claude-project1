@@ -113,4 +113,12 @@ T('เซฟรุ่นก่อน: เป้าหมายที่ทำอ
   const at = q => { const s = R.newGame(now0, m); for (const k of ['ver', 'farmed', 'caught', 'thief', 'sneak', 'thiefIn']) delete s[k]; s.quest = q; R.load(s); R.load(s); return s; }, was = ['มีนักรบที่ฝึกแล้ว 3 คน', 'ชนะปูหินเฝ้าสะพาน'];
   A.strictEqual(R.QUEST[at(7).quest].text, 'ผ่านป่าไผ่เสียงลม'); A.strictEqual(R.QUEST[at(8).quest].text, 'สร้างสวนริมน้ำ'); A.strictEqual(R.QUEST[at(9).quest].text, was[1]); A.strictEqual(R.QUEST[at(13).quest].text, 'อัปศูนย์เผ่าเป็นระดับ 2'); A.strictEqual(R.QUEST[at(14).quest].text, 'ให้คู่หูเข้าครัว'); const s = at(14); A(s.thiefIn > 0 && s.farmed === 0); const q = JSON.parse(JSON.stringify(s)); A.deepStrictEqual(C.cleanSave(q), q);
 });
+T('แก้ตามผู้ตรวจ: เก็บทันแล้วเริ่มนับโจรใหม่ โจรรอทั้งเที่ยว บอกเวลาจริงหลังรดน้ำ และเป้าหมายที่ขาดอาคาร', () => {
+  const [s, b] = farm(true); s.quest = 0; for (let i = 0; i < 20; i++) { fill(s, b, ['veg', 'veg', 'veg', 'veg']); go(s, 64 + 60); if (R.ripe(b).length) { s.res.food = s.res.herb = 0; A(R.collect(s, m, b.id).ok); } } A(!s.caught && !s.thief && !s.sneak, 'เก็บภายในหนึ่งนาทีครึ่งต้องไม่เจอโจร');
+  s.thief = { i: 5, b: b.id, bag: [{ k: 'food', n: 5 }], left: 5000 }; s.trip = { food: 0, ids: [], pet: null }; go(s, 30); A(s.thief && s.thief.left === 5000, 'ออกเดินทางอยู่ โจรรอ'); s.trip = null; go(s, 6); A(!s.thief);
+  const [d, c] = farm(false); fill(d, c, ['rice']); A(R.water(d, m, c.id).ok); const say = R.bedLeft(d, m, c, c.beds[0]); A.strictEqual(say, 480 * S); go(d, 479); A(!R.ripe(c).length); go(d, 1); A(R.ripe(c).length, 'เวลาที่บอกตรงกับเวลาจริง');
+  const g = farm(true); fill(g[0], g[1], ['gold']); A.strictEqual(R.growth(g[0], m, g[1], 'veg', null).time, 39); A.strictEqual(R.growth(g[0], m, g[1], 'gold', null).time, 240);
+  const e = farm(true)[0], f = n => R.QUEST.findIndex(q => q.text === n); e.quest = f('ไล่โจรที่มาขโมยผัก'); A.strictEqual(R.lacks(e), ''); e.b = e.b.filter(q => !q.beds); A.strictEqual(R.lacks(e), 'garden'); e.quest = f('ให้คู่หูเข้าครัว'); A.strictEqual(R.lacks(e), 'kitchen'); for (const q of R.QUEST) if (q.make) A(R.BUILD[q.make] && q.ui === 'build');
+  const at = q => { const s = R.newGame(now0, m); delete s.ver; s.quest = q; return R.load(s) || s; }; A.deepStrictEqual([17, 18, 19, 20].map(q => (at(q).quest)), [19, 21, 22, 23]);
+});
 console.log('ครบ', n, 'ข้อ');

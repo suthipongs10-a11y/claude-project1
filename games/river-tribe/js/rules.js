@@ -149,7 +149,7 @@ const zero = () => Object.fromEntries(Object.keys(RES).map(k => [k, 0]));
 /** เซฟจากเกมรุ่นก่อน: เติมช่องของระบบที่เพิ่มทีหลัง แล้วคืนทีมที่ค้างระหว่างเดินทาง */
 function load(s) { s.res = { ...zero(), ...s.res }; for (const k of ['posts', 'prest', 'pgo', 'rank']) s[k] = s[k] || {}; s.cooked = s.cooked || 0;
   for (const k of ['farmed', 'caught']) s[k] = s[k] || 0; s.thief = s.thief || null; s.sneak = s.sneak || null; s.thiefIn = s.thiefIn || THIEF.wait * S;
-  if (!s.ver) { if (s.quest > 8) s.quest += 2; s.ver = 2; }              // เป้าหมายสวน 2 ข้อแทรกหลังข้อ 8 หมู่บ้านที่ผ่านมาแล้วข้ามไป
+  s.quest = goal(s); s.ver = 2;              // เป้าหมายสวน 2 ข้อแทรกหลังข้อ 8 หมู่บ้านที่ผ่านมาแล้วข้ามไป
   abortTrip(s); return s; }
 function newGame(now, map) {
   const s = { v: 1, ver: 2, t: now, res: { ...zero(), food: 100, wood: 100, stone: 35 }, nid: 1, b: [], p: [], pets: [], pet: null, eggs: 0,   // [GDD]
@@ -303,8 +303,13 @@ function soil(s, m, b) { const river = wetAt(m, b.x, b.y), w = worker(s, b), man
 function growth(s, m, b, k, last, q = soil(s, m, b)) {
   const like = CROP[k].like, why = []; let v = 1; const by = (n, t) => { v *= n; why.push([t, n > 1 ? 1 : 0]); };
   if (q.river) { if (like === 'wet') by(1.25, 'ชอบติดน้ำ'); else if (like === 'dry') by(.5, 'รากแฉะ'); } else if (like === 'dry') by(1.25, 'ชอบดินแห้ง'); else if (!q.moist) by(.5, 'ดินแห้ง');
-  if (q.man) by(1.25, 'มีคนสวน'); if (last === k) by(.75, 'ปลูกซ้ำ ดินจืด');
+  if (q.man) by(1.25, 'มีคนสวน'); if (last === k) by(.75, 'ปลูกซ้ำ ดินจืด'); if (k !== 'gold' && b.beds && b.beds.some(o => o.k === 'gold')) by(1.25, 'ดาวเรืองไล่แมลง');
   return { v, why, time: Math.ceil(CROP[k].time / v) };
+}
+/** เวลาที่เหลือจริงของแปลง q: ถ้าชื้นเพราะรดน้ำ พอดินแห้งก็ช้าลง */
+function bedLeft(s, m, b, q, d = soil(s, m, b)) {
+  const need = CROP[q.k].time * S - q.g, v = growth(s, m, b, q.k, q.l, d).v; if (d.river || d.man || !(b.wet > 0) || need <= b.wet * v) return need / v;
+  return b.wet + (need - b.wet * v) / growth(s, m, b, q.k, q.l, { ...d, moist: false }).v;
 }
 /** แปลงว่างที่เหมาะกับพืชนี้ที่สุด: แปลงที่รอบก่อนไม่ได้ปลูกชนิดเดียวกัน */
 const bedFor = (b, k) => { const L = b.beds.map((q, i) => [q, i]).filter(([q]) => !q.k), f = L.find(([q]) => q.l !== k) || L[0]; return f ? f[1] : -1; };
@@ -325,7 +330,7 @@ const thirsty = (s, m, b) => !!b.beds && b.st === 'ok' && !soil(s, m, b).moist &
 function harvest(s, b) {                                                 // เก็บทุกแปลงที่สุกและคลังรับไหวทั้งแปลง
   const L = ripe(b), got = {}; let n = 0, full = ''; if (!L.length) return no('ผักยังไม่สุก');
   for (const q of L) { const [k, a] = CROP[q.k].make; if (CAP[k] && s.res[k] + a > CAP[k]) { full = k; continue; } s.res[k] += a; got[k] = (got[k] || 0) + a; q.l = q.k; q.k = null; q.g = 0; n++; }
-  if (!n) return no('คลัง' + RES[full] + 'เต็ม'); s.farmed += n; const k = Object.keys(got)[0]; return yes({ k, n: got[k], got, beds: n, full });
+  if (!n) { const [k, a] = CROP[L[0].k].make, left = CAP[k] - s.res[k]; return no(left <= 0 ? `คลัง${RES[k]}เต็ม` : `คลัง${RES[k]}รับได้อีก ${left} แต่${CROP[L[0].k].name}หนึ่งแปลงให้ ${a}`); } s.farmed += n; const k = Object.keys(got)[0]; return yes({ k, n: got[k], got, beds: n, full });
 }
 /** ใครเฝ้าสวนนี้อยู่: ชื่อคู่หู 'tower' หรือ null */
 const guardOf = (s, b) => s.pets.find(k => onJob(s, k, 'guard')) || (s.b.some(t => t.type === 'tower' && t.st === 'ok' && gap(t, b) <= THIEF.near) ? 'tower' : null);
@@ -338,13 +343,15 @@ function friendChase(s) {
 /** โจรมาเฉพาะเมื่อมีผักสุกค้างตั้งแต่ 2 แปลงในสวนเดียวกัน และเอาไปได้ไม่เกินครึ่ง  ตอนผู้เล่นไม่อยู่ (away) มาได้ครั้งเดียวและรอให้ตามไปชิงคืน */
 function thiefStep(s, dt, ev, away) {
   if (!s.done[3]) return;
-  if (s.thief) { if (!away && !(s.trip && s.trip.den) && (s.thief.left -= dt) <= 0) { ev.push({ t: 'gone', bag: s.thief.bag }); s.thief = null; s.thiefIn = THIEF.rest * S; } return; }
+  if (s.thief) { if (!away && !s.trip && (s.thief.left -= dt) <= 0) { ev.push({ t: 'gone', bag: s.thief.bag }); s.thief = null; s.thiefIn = THIEF.rest * S; } return; }
   if (s.sneak) {
-    if ((s.sneak.left -= dt) > 0) return; const b = find(s, s.sneak.b), L = b ? ripe(b) : []; s.sneak = null; if (L.length < 2) { s.thiefIn = THIEF.wait * S; return; }
+    if ((s.sneak.left -= dt) > 0) return; const b = find(s, s.sneak.b), L = b ? ripe(b) : []; s.sneak = null; if (L.length < 2) { s.thiefIn = THIEF.wait * S; if (b) { s.caught++; ev.push({ t: 'empty', b }); } return; }
     const bag = L.sort((p, q) => CROP[q.k].time - CROP[p.k].time).slice(0, L.length >> 1).map(q => { const [k, n] = CROP[q.k].make; q.l = q.k; q.k = null; q.g = 0; return { k, n }; });
     s.thief = { i: nextId(s), b: b.id, bag, left: THIEF.stay * S }; ev.push({ t: 'steal', b, bag }); return;
   }
-  const b = s.b.filter(b => b.st === 'ok' && ripe(b).length > 1).sort((p, q) => ripe(q).length - ripe(p).length)[0]; if (!b || (s.thiefIn -= dt * ((QUEST[s.quest] || {}).bait ? 3 : 1)) > 0) return;
+  const b = s.b.filter(b => b.st === 'ok' && ripe(b).length > 1).sort((p, q) => ripe(q).length - ripe(p).length)[0]; const bait = (QUEST[s.quest] || {}).bait;
+  if (!b) { if (!bait) s.thiefIn = Math.max(s.thiefIn, THIEF.wait * S); return; }   // เก็บทันแล้วเริ่มนับใหม่ ยกเว้นตอนเป้าหมายให้ล่อโจร
+  if ((s.thiefIn -= dt * (bait ? 3 : 1)) > 0) return;
   const g = guardOf(s, b); if (g) { s.thiefIn = THIEF.rest * S; s.caught++; ev.push({ t: 'shoo', b, by: g }); return; }
   s.sneak = { b: b.id, left: THIEF.sneak * S }; ev.push({ t: 'sneak', b });
 }
@@ -574,34 +581,38 @@ function abortTrip(s) { if (!s.trip) return; s.res.food += s.trip.food; if (s.tr
 /* ------------------------------------------------ เควส */
 const QUEST = [
   { text: 'เก็บปลาที่ท่าน้ำ', hint: 'แตะไอคอนปลาเหนือท่าน้ำเมื่อพร้อม', ok: s => s.collected > 0, gain: { wood: 5 }, at: 'dock' },
-  { text: 'สร้างลานฝึก', hint: 'กดปุ่มสร้าง เลือกลานฝึก แล้วแตะพื้นที่ว่าง', ok: s => count(s, 'training') > 0, gain: { food: 10 }, ui: 'build' },
+  { text: 'สร้างลานฝึก', hint: 'กดปุ่มสร้าง เลือกลานฝึก แล้วแตะพื้นที่ว่าง', ok: s => count(s, 'training') > 0, gain: { food: 10 }, ui: 'build', make: 'training' },
   { text: 'พาทีม 3 คนผ่านชายน้ำธารแรก', hint: 'กดปุ่มสำรวจ แล้วจัดทีม', ok: s => !!s.done[1], gain: { food: 20 }, ui: 'map' },
   { text: 'ฝึกชาวบ้านเป็นนักรบคนแรก', hint: 'แตะลานฝึก เลือกคนและสายอาชีพ', ok: s => s.trained > 0 || s.p.some(p => p.busy && p.busy.t === 'train'), gain: { wood: 20 }, at: 'training' },
-  { text: 'สร้างโรงไม้ชิดแนวป่า', hint: 'ลากโรงไม้ไปใกล้ต้นไม้ แล้วดูผลผลิตเปลี่ยน', ok: s => count(s, 'lumber') > 0, gain: { wood: 25 }, ui: 'build' },
-  { text: 'สร้างเรือนพักหลังที่สอง', hint: 'บ้านเพิ่มทำให้รับชาวบ้านใหม่ได้', ok: s => count(s, 'house') > 1, gain: { food: 25 }, ui: 'build' },
-  { text: 'สร้างลานหินชิดโขดหิน', hint: 'โขดหินอยู่ด้านบนของหมู่บ้าน', ok: s => count(s, 'quarry') > 0, gain: { stone: 15, wood: 15 }, ui: 'build' },
+  { text: 'สร้างโรงไม้ชิดแนวป่า', hint: 'ลากโรงไม้ไปใกล้ต้นไม้ แล้วดูผลผลิตเปลี่ยน', ok: s => count(s, 'lumber') > 0, gain: { wood: 25 }, ui: 'build', make: 'lumber' },
+  { text: 'สร้างเรือนพักหลังที่สอง', hint: 'บ้านเพิ่มทำให้รับชาวบ้านใหม่ได้', ok: s => count(s, 'house') > 1, gain: { food: 25 }, ui: 'build', make: 'house' },
+  { text: 'สร้างลานหินชิดโขดหิน', hint: 'โขดหินอยู่ด้านบนของหมู่บ้าน', ok: s => count(s, 'quarry') > 0, gain: { stone: 15, wood: 15 }, ui: 'build', make: 'quarry' },
   { text: 'ผ่านป่าไผ่เสียงลม', hint: 'ปักหมุดเห็ดพิษให้หน่วยระยะไกลยิงก่อน', ok: s => !!s.done[2], gain: { food: 30, coin: 10 }, ui: 'map' },
-  { text: 'สร้างสวนริมน้ำ', hint: 'วางให้แตะน้ำ ดินจะชื้นเอง ไม่ต้องรดน้ำ', ok: s => count(s, 'garden') > 0, gain: { food: 20 }, ui: 'build' },
+  { text: 'สร้างสวนริมน้ำ', hint: 'วางให้แตะน้ำ ดินจะชื้นเอง ไม่ต้องรดน้ำ', ok: s => count(s, 'garden') > 0, gain: { food: 20 }, ui: 'build', make: 'garden' },
   { text: 'เก็บผักจากสวนครั้งแรก', hint: 'แตะสวน เลือกพืชลงแปลง แล้วรอให้โต', ok: s => s.farmed > 0, gain: { herb: 2, spice: 1 }, at: 'garden' },
   { text: 'มีนักรบที่ฝึกแล้ว 3 คน', hint: 'ลองผสมแนวหน้า ตัวทำดาเมจ และหมอยา', ok: s => s.p.filter(p => p.job !== 'scout').length >= 3, gain: { food: 30, wood: 20 }, at: 'training' },
   { text: 'ชนะปูหินเฝ้าสะพาน', hint: 'ตั้งรับตอนมันทุบทั้งทีม เร่งบุกตอนเกราะเปิด', ok: s => !!s.done[3], gain: { wood: 30, stone: 15 }, ui: 'map' },
-  { text: 'สร้างศาลาคู่หูแล้วเลือกคู่หู', hint: 'ไข่ที่ได้จากปูหินรอฟักอยู่', ok: s => s.pets.length > 0, gain: { stone: 20, wood: 20 }, ui: 'build' },
-  { text: 'สร้างหอสังเกตการณ์บนเนิน', hint: 'เนินอยู่ด้านขวาบน บนพื้นราบจะมองไม่เห็นซาก', ok: s => seesRuin(s), gain: { food: 30 }, ui: 'build' },
-  { text: 'สำรวจซากโบราณใต้สายน้ำ', hint: 'พกชุดอาหารไปใช้ที่จุดพักจะช่วยได้มาก', ok: s => !!s.done[4], gain: { wood: 40, stone: 30 }, ui: 'map' },
+  { text: 'สร้างศาลาคู่หูแล้วเลือกคู่หู', hint: 'ไข่ที่ได้จากปูหินรอฟักอยู่', ok: s => s.pets.length > 0, gain: { stone: 20, wood: 20 }, ui: 'build', make: 'pavilion' },
+  { text: 'สร้างหอสังเกตการณ์บนเนิน', hint: 'เนินอยู่ด้านขวาบน บนพื้นราบจะมองไม่เห็นซาก', ok: s => seesRuin(s), gain: { food: 30 }, ui: 'build', make: 'tower' },
+  { text: 'สำรวจซากโบราณใต้สายน้ำ', hint: 'สร้างโรงครัว แล้วพกชุดอาหารไปใช้ที่จุดพัก', ok: s => !!s.done[4], gain: { wood: 40, stone: 30 }, ui: 'map' },
   { text: 'อัปศูนย์เผ่าเป็นระดับ 2', hint: 'ใช้แก่นธาร 3 จากซากโบราณ', ok: s => s.b.some(b => b.type === 'center' && b.lv > 1), gain: { coin: 100 }, at: 'center' },
-  { text: 'ให้คู่หูเข้าครัว', hint: 'กดปุ่มคู่หู แต่ละตัวหาวัตถุดิบได้คนละอย่าง', ok: s => Object.values(s.posts).includes('kitchen'), gain: { herb: 1, spice: 1, shell: 1 }, ui: 'pet' },
-  { text: 'สร้างเล้าเป็ดติดน้ำ', hint: 'ไข่เป็ดใช้ทำไข่ตุ๋นและขนมคู่หู', ok: s => count(s, 'coop') > 0, gain: { food: 30, egg: 2 }, ui: 'build' },
+  { text: 'ให้คู่หูเข้าครัว', hint: 'กดปุ่มคู่หู แต่ละตัวหาวัตถุดิบได้คนละอย่าง', ok: s => Object.values(s.posts).includes('kitchen'), gain: { herb: 1, spice: 1, shell: 1 }, ui: 'pet', need: 'kitchen' },
+  { text: 'สร้างเล้าเป็ดติดน้ำ', hint: 'ไข่เป็ดใช้ทำไข่ตุ๋นและขนมคู่หู', ok: s => count(s, 'coop') > 0, gain: { food: 30, egg: 2 }, ui: 'build', make: 'coop' },
   { text: 'ทำอาหารสำหรับพกออกรบ', hint: 'แตะโรงครัว เลือกจานที่แก้ทางศัตรูด่านต่อไป', ok: s => s.cooked > 0, gain: { food: 40, coin: 20 }, at: 'kitchen' },
   { text: 'ไล่โจรที่มาขโมยผัก', hint: 'ปล่อยผักสุกไว้ 2 แปลงเป็นเหยื่อล่อ แล้วแตะโจรที่ย่องมา', bait: 1, ok: s => s.caught > 0, gain: { food: 40, coin: 20 }, at: 'garden' },
   { text: 'ชนะด่านไหนก็ได้ในระดับเข้ม', hint: 'จัดทีมในด่านที่เคยผ่าน แล้วเลือกระดับเข้ม', ok: s => Object.values(s.rank).some(r => r > 0), gain: { wood: 40, stone: 30 }, ui: 'map' },
   { text: 'อัปโรงครัวเป็นระดับ 2', hint: 'ทำครั้งเดียวได้สองจาน และรับคู่หูได้สองตัว', ok: s => s.b.some(b => b.type === 'kitchen' && b.lv > 1), gain: { coin: 60 }, at: 'kitchen' },
   { text: 'ชนะซากโบราณระดับเข้ม', hint: 'เลือกทั้งทีม คู่หู และอาหารให้เข้ากัน', ok: s => (s.rank[4] || 0) > 0, gain: { coin: 200, core: 1 }, ui: 'map' },
 ];
+/** ลำดับเป้าหมายในรุ่นนี้ ของเซฟจากรุ่นไหนก็ได้ */
+function goal(s) { return s.ver || s.quest <= 8 ? s.quest : s.quest + (s.quest > 17 ? 3 : 2); }
+/** อาคารที่เป้าหมายนี้ต้องใช้แต่ยังไม่มี */
+const lacks = (s, q = QUEST[s.quest]) => { const k = q && (q.need || q.at); return k && !count(s, k) ? k : ''; };
 function claim(s) { const q = QUEST[s.quest]; if (!q || !q.ok(s)) return no('ยังไม่ครบเงื่อนไข'); gain(s, q.gain); s.quest++; return yes({ q }); }
 /** ปรับธงเนินของหอให้ตรงกับตำแหน่ง (เรียกหลังวาง/ย้าย) */
 function sync(s, m) { for (const b of s.b) if (b.type === 'tower') b.hill = m.tile(b.x, b.y) === 'h'; }
 
-const api = { CROP, BEDS, WET, THIEF, DEN, denStage, ripe, soil, growth, bedFor, plant, replant, water, thirsty, guardOf, shoo, friendChase, wetAt, S, NAMES, RES, CAP, ING, from, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
+const api = { CROP, BEDS, WET, THIEF, DEN, denStage, ripe, soil, growth, bedLeft, bedFor, plant, replant, water, thirsty, guardOf, shoo, friendChase, wetAt, S, NAMES, RES, CAP, ING, from, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, goal, lacks, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
   build, move, remove, collect, help, friendHelp, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
 if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : this);

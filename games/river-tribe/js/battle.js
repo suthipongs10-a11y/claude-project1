@@ -9,7 +9,7 @@ const wait = ms => new Promise(r => setTimeout(r, G.fast ? 0 : ms / B.speed));
 const POS = [[[-78, 432], [-168, 398], [-252, 446]], [[88, 432], [178, 398], [262, 446]]];
 
 B.start = o => new Promise(res => {
-  st = o.stage; done = res; b = R.newBattle(o.state, o.team, o.foes, { hp: o.hp, pet: o.pet, mul: o.mul, hit: o.hit, bags: o.bags, dish: o.dish, used: o.used }); fx = []; busy = false; pin = null; armed = false; shake = 0; token++;
+  st = o.stage; done = res; b = R.newBattle(o.state, o.team, o.foes, { hp: o.hp, pet: o.pet, mul: o.mul, hit: o.hit, bags: o.bags, dish: o.dish, used: o.used }); $('#toasts').innerHTML = ''; fx = []; busy = false; pin = null; armed = false; shake = 0; token++;
   U = new Map(); $('#tags').innerHTML = '';
   for (const u of b.u) { const v = { u, x: 0, y: 0, anim: 'idle', f: 0, ph: Math.random() * 4, flash: 0, a: 1, home: u.pos }; v.tag = el('div', 'tag' + (u.side ? ' foe' : '') + (u.boss ? ' boss' : '')); v.tag.innerHTML = `<b></b><i class="bar"><s></s><em></em></i><span class="stt"></span>`; $('#tags').append(v.tag); U.set(u.id, v); }
   sync(); petv = b.pet ? { key: b.pet, anim: 'idle', f: 0 } : null;

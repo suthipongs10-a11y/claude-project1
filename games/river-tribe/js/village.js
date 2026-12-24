@@ -128,7 +128,7 @@ function petGo(k, a) {
 function thief(dt) {
   const k = s.sneak; let a = V.actors.get('th');
   if (k && (!a || a.run || a.to !== k.b)) {
-    const b = R.find(s, k.b), q = b && beside(b), r = q && route(DEN[0], DEN[1], q[0], q[1]); if (!r) return;
+    const b = R.find(s, k.b), q = b && beside(b), r = q && route(DEN[0], DEN[1], q[0], q[1]) || b && [[b.x + 2.3, b.y + 1]]; if (!r) return;      // รั้วล้อมสวนไว้ โจรปีนข้าม
     const n = Math.max(0, r.length - Math.ceil(k.left / 1000 * .75)), p = r[n - 1] || DEN; a = spawn({ id: 'th' }, p[0], p[1]); a.thief = 1; a.to = k.b; a.path = r.slice(n);
   }
   if (!a) return; a.t += dt; if (!k && !a.run) { a.run = 1; a.sack = !!s.thief; a.path = route(a.x, a.y, DEN[0], DEN[1]) || []; }
@@ -309,7 +309,7 @@ V.hit = (px, py) => {
   if (s.raid) { const [x, y] = G.iso(3.1, 19.3); test({ raid: 1 }, 98, x, y, 72, 50, 44); }
   if (s.thief) { const [x, y] = G.iso(DEN[0], DEN[1]); test({ den: 1 }, 98, x, y, 46, 46, 18); }
   { const a = V.actors.get('th'); if (a && !a.run && a.px != null) test({ thief: a }, 120, a.px, a.py, 26, 46, 14); }
-  for (const [id, a] of V.actors) if (!a.hide && a.px != null && !a.foe && !a.thief) test(a.duck ? { duck: a } : a.guest ? { guest: a } : a.pet ? { pet: id } : { p: id }, a.x + a.y + (a.anim === 'walk' || a.anim === 'idle' ? .6 : -50), a.px, a.py, 10, 34, 2);
+  for (const [id, a] of V.actors) if (!a.hide && a.px != null && !a.foe && !a.thief) test(a.duck ? { duck: a } : a.guest ? { guest: a } : a.pet ? { pet: id } : { p: id }, a.x + a.y + (a.anim === 'walk' || (a.anim === 'idle' && !(a.b && a.b.beds)) ? .6 : -50), a.px, a.py, 10, 34, 2);
   return best || label(false);
 };
 })();

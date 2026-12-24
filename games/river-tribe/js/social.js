@@ -119,7 +119,7 @@ function act(d, snap, w, c, now) {
     if (q.h >= HELP) return no('วันนี้ช่วยบ้านนี้ครบ ' + HELP + ' ครั้งแล้ว');
     q.h++; const make = R.BUILD[b.type].make; event(d, w, now, { k: 'help', b: b.id, y: b.type }); r = { gain: { k: make && GOODS.includes(make[0]) ? make[0] : 'food', n: THANKS } };
   } else if (c.k === 'chase') {
-    const t = snap && (safe(d, snap) || {}).thief; if (!t) return no('โจรหนีไปแล้ว'); if (q.h >= HELP) return no('วันนี้ช่วยบ้านนี้ครบ ' + HELP + ' ครั้งแล้ว');
+    const t = snap && (safe(d, snap) || {}).thief; if (!t) return { ...no('โจรหนีไปแล้ว'), gone: 1 }; if (q.h >= HELP) return no('วันนี้ช่วยบ้านนี้ครบ ' + HELP + ' ครั้งแล้ว');
     q.h++; d.nt = t.i; event(d, w, now, { k: 'chase' }); r = { gain: { k: 'food', n: THANKS * 2 } };
   } else if (c.k === 'lamp') {
     if (!Number.isInteger(c.m) || !MSG[c.m]) return no('เลือกข้อความก่อน');
