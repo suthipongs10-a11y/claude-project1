@@ -529,6 +529,8 @@ function ruleLine(){const r=K.ruled||{},sn=(S.pw.snoop||0)+(S.pw.caught||0),th=O
 // lines: {id, w, t | m:[[w,t],...], when?(S), pri?} pri 2 = ตอบสิ่งที่ทำวันนี้ 1 = ตอบสถานะ 0 = ทั่วไป
 // quarrels: {id, m:[[w,t],...], when?(S), r:{mediate,fine,ignore,stir}, fx?:{k:fx}}
 const QK=['mediate','fine','ignore','stir'],QL={mediate:'ไกล่เกลี่ย',fine:'ปรับเงินตามกฎหอ',ignore:'ทำเป็นไม่เห็น',stir:'ปั่นต่อ ถามว่าใครรู้อะไรอีก'};
+// ประโยคกลางเมื่อคดีไม่ได้เขียนคำตอบไว้ (และแทนที่ว่างในบันทึกแชตเก่า)
+const QME={mediate:'เรื่องนี้ผมขอไปจัดการให้เองนะครับ',fine:'ขอปรับตามกฎหอนะครับ',ignore:'อ่านแล้ว ไม่ตอบ',stir:'มีใครรู้อะไรเรื่องนี้อีกบ้างครับ เล่ามาได้เลย'};
 const QFX={mediate:{money:-200,trust:4},fine:{money:250,trust:-2},ignore:{},stir:{heat:4,trust:-1}},IGN=2;
 const qfx=(q,k)=>({...QFX[k],...((q.fx||{})[k]||{})});
 // K.img={คีย์คน:ชื่อไฟล์รูป} เมื่อคีย์ซ้ำกับตัวละครของซีซั่นก่อน (เช่น ป้านวลของ s12 ใช้ img/nuan_s12.png)
@@ -602,7 +604,7 @@ function qWhy(k){if(k==='mediate'&&S.money<200)return 'เงินไม่พ�
 function gossip(t){const G=(K.chat||{}).gossip||{},a=t?(G[t.kind]||(t.kind==='talk'?['ไปถาม{name}ดูสิ ช่วงนี้ทำตัวแปลกๆ เหมือนมีเรื่องไม่อยากพูด']:['เมื่อคืนมีคนเห็นไฟฉายแถว{name} ใครไปทำอะไรตรงนั้น'])):(G.none||['ไม่มีใครรู้อะไรเพิ่ม ทุกคนพิมพ์แค่ว่า “ง่วงแล้ว”']);
   return a[rnd()*a.length|0].replace('{name}',t?t.name:'')}
 function qAns(k){const q=qOf(S.chat&&S.chat.q);if(!q||S.chat.qa||qWhy(k))return;const fx=qfx(q,k);if(k==='ignore')S.ign++;
-  const ms=[['me',txt(q.r[k]),clock()]];
+  const ms=[['me',txt(q.r[k])||QME[k],clock()]];
   if(k==='stir'){const t=hintTarget(),cand=Object.keys(P).filter(w=>!P[w].outsider&&!P[w].phone&&here(w)&&!q.m.some(l=>l[0]===w)&&w!==(t&&t.id)),sp=cand.length?cand[rnd()*cand.length|0]:q.m[0][0];
     ms.push([sp,gossip(t),clock()])}
   S.chat.qa={k,ms,delta:apply(fx)};S.hist['q_'+q.id]=k;SFX.play(fx.trust<0?'bad':'talk');save();render()}
@@ -613,7 +615,7 @@ function chatDone(){const c=S.chat;if(!c)return;const q=qOf(c.q);if(q&&!c.qa)ret
   if(c.da)log.ms.push(['sys','ข้อความส่วนตัวจาก'+who(c.dm).name],[c.dm,txt(K.arcs[c.dm].beats[0].say),c.dt||''],...c.da.ms);S.chatLog.push(log);S.chat=null;if(K.night[S.day])enter(K.night[S.day],'sleep');else if(CK())return nextDay();else S.phase='sleep';save();render()}
 function bubble(m,dark){if(m[0]==='del'){const s=!BK&&S.del&&S.del[m[3]],x=s&&s.r&&delOf(m[3]),t=m[4]||(x&&x.t);return `<div class="msg sys del">${who(m[1]).name} ยกเลิกข้อความ${m[2]?' · '+m[2]:''}${t?`<em>ที่จริงพิมพ์ว่า “${t}”</em>`:''}</div>`}
   if(m[0]==='read')return `<div class="msg sys read">${who(m[1]).name} อ่านแล้ว ไม่ได้ตอบ</div>`;
-  if(m[0]==='me')return `<div class="msg me"><p>${m[1]}</p><time>${m[2]||''}</time></div>`;if(m[0]==='sys')return `<div class="msg sys">${m[1]}</div>`;
+  if(m[0]==='me')return `<div class="msg me"><p>${m[1]==null||m[1]==='undefined'?QME.stir:m[1]}</p><time>${m[2]||''}</time></div>`;if(m[0]==='sys')return `<div class="msg sys">${m[1]}</div>`;
   const p=who(m[0]);return `<div class="msg">${p.img?`<img src="${p.img}" alt="" width="32" height="32"${IMGX}>`:`<i class="ini">${p.ini}</i>`}<div><b>${p.name}</b><p>${m[1]}</p></div><time>${m[2]||''}</time></div>`}
 function renderChat(){const c=S.chat,Q=K.chat,q=qOf(c.q);if(c.pv&&!pmOf(c.pv))c.pv=null;if(c.pvOpen&&c.pv)return renderPM();let h=`<div class="chat"><div class="chathead"><b>${Q.group||'ไลน์กลุ่มหอ'}</b><span>${dLbl(c.d)} · ${c.ms.length+(q?q.m.length:0)} ข้อความใหม่</span></div><div class="msgs">`+c.ms.map(m=>bubble(m)).join('');
   let ask='';

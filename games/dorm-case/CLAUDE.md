@@ -29,6 +29,7 @@ node tests/ends_s1.js    node tests/ends_s2.js    node tests/ends_s3.js    node 
 node tests/features.js   node tests/life.js       node tests/chat2.js   node tests/s3.js   node tests/s4.js   node tests/s5.js   node tests/s6.js   node tests/s7.js   node tests/s8.js   node tests/s9.js
 node tests/funnel.js     # หน้าแรกกดเริ่มในจอแรก หน้าเล่นต่อ การ์ดตอนต่อไป ปุ่มกาแฟ และสิ่งที่ stats.js ส่ง (SHOTS=<โฟลเดอร์> เก็บภาพ)
 node tests/ui.js         # หน้าแรก สีประจำตอน ภาพปก แถบหัว ทุกตอน
+node tests/undef.js      # กดทุกคำตอบ ทุกฉาก ทุกบทคุยของทุกตอน หาคำว่า undefined/null และคำตอบที่คดีไม่ได้เขียน (รันทุกครั้งที่แก้ไฟล์คดี ราวครึ่งนาที)
 node tests/manifest.js   # episodes.js ตรงกับไฟล์ตอน (แก้ไฟล์ตอนแล้วรัน --write)
 node tests/feedback.js   # ข้อความถึงทีมงาน: เมนู แผ่น การ์ดตอนจบ ข้อมูลที่ส่ง ที่ 360/420 (SHOTS=<โฟลเดอร์> STATS_HTML=<ไฟล์> เก็บภาพ)
 node tests/feedback_worker.js   # ฝั่ง Worker ของ /api/fb เหตุ grp และหน้าสถิติ ด้วย DO ปลอมใน Node (STATS_HTML=<ไฟล์> เขียนหน้าตัวอย่าง)
