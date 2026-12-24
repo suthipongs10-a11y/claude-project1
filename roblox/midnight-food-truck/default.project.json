@@ -1,0 +1,28 @@
+{
+  "name": "MidnightFoodTruck",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$properties": { "CameraMaxZoomDistance": 45, "CharacterWalkSpeed": 18 },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    },
+    "Workspace": {
+      "$properties": { "StreamingEnabled": true, "FallenPartsDestroyHeight": -60 },
+      "Map": { "$path": "assets/Map.rbxm" }
+    },
+    "Players": { "$properties": { "RespawnTime": 2 } },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future", "ClockTime": 0.4, "GeographicLatitude": 14, "Brightness": 2,
+        "Ambient": [0.27, 0.25, 0.37], "OutdoorAmbient": [0.3, 0.33, 0.52],
+        "EnvironmentDiffuseScale": 0.5, "EnvironmentSpecularScale": 0.6, "ExposureCompensation": 0.25, "GlobalShadows": true
+      },
+      "Sky": { "$className": "Sky", "$properties": { "StarCount": 4500, "MoonAngularSize": 16, "CelestialBodiesShown": true } },
+      "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.3, "Offset": 0.1, "Color": [0.42, 0.45, 0.72], "Decay": [0.2, 0.16, 0.32], "Glare": 0.1, "Haze": 1.4 } },
+      "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.55, "Size": 26, "Threshold": 1.35 } },
+      "Grade": { "$className": "ColorCorrectionEffect", "$properties": { "Brightness": 0.02, "Contrast": 0.1, "Saturation": 0.16, "TintColor": [1, 0.97, 0.94] } }
+    }
+  }
+}
