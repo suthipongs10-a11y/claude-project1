@@ -10,6 +10,7 @@ python3 -m http.server 8000
 
 ผลประเมินเอกสารออกแบบอยู่ที่ [docs/evaluation-th.md](docs/evaluation-th.md)
 แผนพัฒนาเป็นเกมออนไลน์อยู่ที่ [docs/online-plan-th.md](docs/online-plan-th.md)
+วิธีทำงานและข้อจำกัดของระบบเยี่ยมเพื่อนอยู่ที่ [docs/friends-th.md](docs/friends-th.md)
 
 ## โครงไฟล์
 
@@ -18,6 +19,9 @@ python3 -m http.server 8000
 | `js/rules.js` | กติกา ตัวเลข ด่าน เควส ไม่ผูกกับหน้าจอ |
 | `js/gfx.js` `js/village.js` `js/battle.js` | กล้อง ฉากหมู่บ้าน ฉากต่อสู้ |
 | `js/ui.js` `js/main.js` | แผงและหน้าต่าง, อินพุต เซฟ ลูปเกม |
+| `js/social.js` | กติกาเพื่อนบ้าน ใช้ไฟล์เดียวกันทั้งหน้าเกมและเซิร์ฟเวอร์ |
+| `js/friends.js` | แผงเพื่อน โหมดเยี่ยมหมู่บ้าน การติดต่อเซิร์ฟเวอร์ |
+| `server/` | Cloudflare Worker กับ Durable Object หนึ่งก้อนต่อหมู่บ้าน |
 | `js/audio.js` | เสียงสังเคราะห์สด ไม่มีไฟล์เสียง |
 | `tools/art/` | ตัวเรนเดอร์ภาพ สร้างทุกไฟล์ใน `assets/` |
 
@@ -41,9 +45,27 @@ node tests/browser.js /tmp
 node tests/browser-play.js /tmp 390x844
 ```
 
+ระบบเพื่อนบ้าน: ตัวแรกทดสอบกติกาล้วน ตัวหลังเปิดสองเครื่องเล่นกับเซิร์ฟเวอร์ที่รันอยู่
+
+```bash
+node tests/social.js
+```
+
+```bash
+node tests/online.js /tmp http://localhost:8787/ 390x844
+```
+
+## เล่นแบบมีเพื่อน
+
+เปิด `index.html` ตรง ๆ จะเล่นได้คนเดียว ระบบเพื่อนต้องรันผ่านเซิร์ฟเวอร์
+
+```bash
+cd server && npm install && npm run dev
+```
+
 ## สร้างภาพใหม่
 
-ต้องมี Python กับ `numpy numba scipy pillow` ส่วนที่เลือกได้: `ground world people battle ui scenes`
+ต้องมี Python กับ `numpy numba scipy pillow` ส่วนที่เลือกได้: `ground world people battle ui scenes river`
 
 ```bash
 python3 tools/art/build.py world

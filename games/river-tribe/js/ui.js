@@ -35,7 +35,7 @@ U.refresh = force => {
   }
   $$('#dock button').forEach(b => { b.classList.toggle('hint', !!q && !ok && q.ui === b.dataset.p && !cur && !G.village.place); b.setAttribute('aria-expanded', cur && cur.k === b.dataset.p); });
   const n = (p, v) => { const b = $(`#dock [data-p=${p}]`); b.classList.toggle('n', v > 0); b.dataset.n = v; };
-  n('people', free); n('pet', S.eggs); n('map', S.raid ? 1 : 0);
+  n('people', free); n('pet', S.eggs); n('map', S.raid ? 1 : 0); n('friends', G.friends ? G.friends.count() : 0);
   if (cur && (force || cur.live)) draw(force);
 };
 U.claim = () => {
@@ -53,9 +53,9 @@ U.fly = (k, n, x, y) => {
 /* ---- แผง */
 U.open = (k, o = {}) => { if (cur && cur.k === k && !o.id && !o.stay) return U.close(); G.village.sel = null; cur = { k, live: k === 'people' || k === 'b', ...o }; G.audio.play('click'); draw(true); U.refresh(); };
 U.close = () => { cur = null; G.village.sel = null; const p = $('#panel'); p.hidden = true; p.innerHTML = ''; if (S) $$('#dock button').forEach(b => b.setAttribute('aria-expanded', 'false')); };
-U.isOpen = () => !!cur;
+U.isOpen = k => !!cur && (!k || cur.k === k);
 U.select = id => { cur = { k: 'b', id, live: true }; G.village.sel = id; draw(true); };
-const head = t => `<div class="hd"><h2>${t}</h2><button class="x" data-x aria-label="ปิด">×</button></div>`;
+const head = U.head = t => `<div class="hd"><h2>${t}</h2><button class="x" data-x aria-label="ปิด">×</button></div>`;
 let last = '', press = false;
 // อย่าวาดแผงใหม่ระหว่างนิ้วกดค้าง ไม่งั้นปุ่มถูกแทนที่แล้วคลิกหาย
 $('#panel').addEventListener('pointerdown', () => { press = true; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => setTimeout(() => { press = false; }, 60), true);
@@ -67,7 +67,7 @@ function draw(force) {
 }
 const status = p => p.busy ? { train: 'ฝึกเป็น' + R.JOBS[p.busy.job || p.job].name + ' ' + sec(p.busy.left), rest: 'พักฟื้น ' + sec(p.busy.left), trip: 'ออกเดินทาง' }[p.busy.t] : p.work ? 'ทำงานที่' + R.BUILD[R.find(S, p.work).type].name : 'ว่าง';
 const person = (p, attr, on, note) => `<button class="pp${on ? ' on' : ''}" ${attr}>${face(p)}<span><b>${p.name}</b><small>${R.JOBS[p.job].name} Lv ${p.lv[p.job] || 1}</small><small>${note || status(p)}</small></span></button>`;
-const V = {
+const V = U.views = {
   build() {
     const deco = tab === 'deco', L = Object.entries(R.BUILD).filter(([k, d]) => !d.fixed && (d.decor != null) === deco), busy = S.b.some(b => b.st === 'build' || b.st === 'up');
     return head('สร้าง') + `<div class="tabs" role="tablist"><button role="tab" aria-selected="${!deco}" data-tab="work">อาคาร</button><button role="tab" aria-selected="${deco}" data-tab="deco">ของแต่ง</button></div>${busy && !deco ? '<div class="info">ช่างกำลังทำงานอยู่ 1 งาน แตะที่อาคารเพื่อช่วยให้เสร็จเร็วขึ้น</div>' : ''}<div class="sc"><div class="cards">` + L.map(([k, d]) => {
@@ -135,6 +135,7 @@ const V = {
 $('#panel').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; const d = t.dataset;
   if ('x' in d) { G.audio.play('click'); U.close(); return U.refresh(); }
+  if (d.fr) return G.friends.click(d);
   if (d.tab) { tab = d.tab; G.audio.play('click'); return draw(true); }
   if (d.open) return U.open(d.open, { stay: 1 });
   if (d.build) { const c = R.BUILD[d.build]; if (!R.has(S, c.cost)) { U.toast(R.lack(S, c.cost)); return G.audio.play('no'); } if (c.time && S.b.some(b => b.st === 'build' || b.st === 'up')) { U.toast('ช่างกำลังสร้างอาคารอื่นอยู่'); return G.audio.play('no'); } U.close(); return U.place(d.build); }
@@ -181,6 +182,7 @@ U.confirmPlace = () => {
 
 /* ---- หน้าต่าง */
 const modal = (h, cls = '') => { const e = $('#modal'); e.className = cls; e.innerHTML = h; e.hidden = false; const b = e.querySelector('.btn:not(.sec)'); if (b) b.focus({ preventScroll: true }); return e; };
+U.modal = modal;
 const shut = () => { $('#modal').hidden = true; $('#modal').innerHTML = ''; };
 U.shut = shut;
 U.title = (has, go) => { document.body.dataset.mode = 'title'; modal(`<div class="title"><h1>เผ่าริมธาร</h1><p>สร้างหมู่บ้านริมลำธาร ฝึกชาวบ้านเป็นนักรบ แล้วพาคู่หูออกสำรวจซากโบราณ</p><button class="btn go" id="go">${has ? 'เล่นต่อ' : 'เริ่มสร้างเผ่า'}</button></div>`, 'clear'); $('#go').onclick = () => { shut(); document.body.dataset.mode = 'village'; go(); }; };

@@ -535,6 +535,16 @@ def ground():
     print('ground ok')
 
 
+def river():
+    """กระทงและของลอยน้ำของระบบเพื่อนบ้าน พร้อมไอคอน"""
+    A = Atlas('river', 256)
+    for k in (None, 'food', 'wood', 'stone'):
+        i, _ = render(P.krathong(k), 160, 140, 80, 90, clip=True)
+        A.add('krathong' if k is None else 'float_' + k, i, 80, 90)
+    A.save()
+    icon('krathong', lambda s: P.krathong(None, s), 42)
+
+
 if __name__ == '__main__':
-    for a in sys.argv[1:] or ['ground', 'world', 'people', 'battle', 'ui', 'scenes']:
+    for a in sys.argv[1:] or ['ground', 'world', 'people', 'battle', 'ui', 'scenes', 'river']:
         globals()[a]()

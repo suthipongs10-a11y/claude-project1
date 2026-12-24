@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const G = window.G = window.G || {}, M = window.MAPDATA;
-const IMGS = ['ground', 'watermask', 'falls', 'world', 'people', 'battle', 'scene0', 'scene1', 'scene2', 'scene3'];
+const IMGS = ['ground', 'watermask', 'falls', 'world', 'river', 'people', 'battle', 'scene0', 'scene1', 'scene2', 'scene3'];
 G.img = {};
 G.load = onp => {
   let n = 0;

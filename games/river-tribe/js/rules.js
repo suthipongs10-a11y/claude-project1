@@ -220,6 +220,13 @@ function help(s, id) {                                                   // [เ
   if ((o.helped || 0) + T > o.total * .5) return no('ช่วยเต็มที่แล้ว');
   o.helped = (o.helped || 0) + T; o.left = Math.max(1, o.left - T); return yes();
 }
+/** เพื่อนบ้านมาช่วย: งานที่กำลังก่อสร้าง ฝึก หรือทำครัว เสร็จเร็วขึ้น 30%  นอกนั้นได้ของเพิ่ม 3 */
+function friendHelp(s, id) {
+  const b = find(s, id), tr = b && b.type === 'training' && b.st === 'ok' ? s.p.find(p => p.busy && p.busy.t === 'train') : null;
+  const o = tr ? tr.busy : b && b.left > 0 && (b.st !== 'ok' || b.type === 'kitchen') ? b : null;
+  if (o) { const c = Math.min(o.left - 1, Math.round(o.total * .3)); if (c > 0) { o.left -= c; return { k: 'time', n: c, b }; } }
+  const k = b && BUILD[b.type].make ? BUILD[b.type].make[0] : 'food'; s.res[k] += 3; return { k, n: 3, b };
+}
 function assign(s, m, pid, bid) {
   const p = person(s, pid); if (p.busy) return no(p.name + 'ยังไม่ว่าง');
   const b = bid && find(s, bid);
@@ -285,6 +292,7 @@ function step(s, m, dt, ev) {
     if (p.busy.t === 'train') { p.job = p.busy.job; p.lv[p.job] = p.lv[p.job] || 1; s.trained++; ev.push({ t: 'trained', p }); } else ev.push({ t: 'rested', p });
     p.busy = null;
   }
+  if (s.visit) return;                                                   // หมู่บ้านเพื่อนที่เรากำลังดู: ไม่มีเหตุการณ์สุ่ม
   if (s.p.length < cap(s) && !s.raid) { s.recruit -= dt; if (s.recruit <= 0) { s.recruit = 75 * S; ev.push({ t: 'recruit', p: addPerson(s) }); } }
   if (s.done[1] && !s.raid) { s.raidIn = (s.raidIn || 150 * S) - dt; if (s.raidIn <= 0) { s.raidIn = 300 * S; s.raid = s.done[3] ? ['toad', 'monkey', 'shroom'] : s.done[2] ? ['monkey', 'monkey', 'shroom'] : ['monkey', 'shroom']; ev.push({ t: 'raid' }); } }
   s.driftIn -= dt;
@@ -435,6 +443,6 @@ function claim(s) { const q = QUEST[s.quest]; if (!q || !q.ok(s)) return no('ย
 function sync(s, m) { for (const b of s.b) if (b.type === 'tower') b.hill = m.tile(b.x, b.y) === 'h'; }
 
 const api = { S, RES, CAP, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, PLANS, MAXR, STAGES, RAID, ROUTE, QUEST, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
-  build, move, remove, collect, help, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
+  build, move, remove, collect, help, friendHelp, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
 if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -624,3 +624,42 @@ def boat():
 
 
 def grave(): return ruin(2)
+
+
+def krathong(cargo=None, s=None):
+    """กระทงลอยน้ำ: ใบตองพับรอบ ดอกบัว เทียนกลาง  หรือบรรทุกของ food/wood/stone"""
+    s = s or Scene()
+    k = 1.25 if cargo else 1.
+    s.cyl((0, 0, 0), (0, 0, .07), .27 * k, 'woodl', r=.015)
+    for i in range(12):
+        q = i * math.pi / 6
+        x, y = math.cos(q), math.sin(q)
+        s.cap((x * .25 * k, y * .25 * k, .04), (x * .36 * k, y * .36 * k, .2), .06, 'leafy' if i % 2 else 'leaf', .012)
+    if not cargo:
+        for i in range(8):
+            q = i * math.pi / 4 + .3
+            x, y = math.cos(q), math.sin(q)
+            s.cap((x * .08, y * .08, .1), (x * .2, y * .2, .2), .055, 'pink', .014)
+        s.cyl((0, 0, .1), (0, 0, .34), .035, 'cream')
+        s.cap((0, 0, .37), (0, 0, .47), .042, 'fireE', .01)
+        return s
+    if cargo == 'wood':
+        for y, z in ((-.11, .15), (.11, .15), (0, .31)):
+            s.cyl((-.24, y, z), (.24, y, z), .09, 'log')
+            s.cyl((.24, y, z), (.25, y, z), .068, 'logl', r=.002)
+    elif cargo == 'stone':
+        s.box((-.1, .08, .18), (.12, .11, .1), 'stonew', rot('z', 12), r=.03)
+        s.box((.13, -.05, .17), (.11, .1, .09), 'stone', rot('z', -14), r=.03)
+        s.box((0, 0, .36), (.11, .1, .08), 'stonew', rot('z', 30), r=.03)
+    else:
+        for y, a in ((-.1, 12), (.06, -8), (.0, 4)):
+            z = .16 if a != 4 else .28
+            s.push((0, y, z), rot('z', a))
+            s.ell((0, 0, 0), (.21, .08, .085), 'blue')
+            s.ell((.02, .02, -.03), (.16, .075, .055), 'white')
+            s.cap((-.18, 0, 0), (-.3, 0, .08), .035, 'blue', .02)
+            s.cap((-.18, 0, 0), (-.3, 0, -.05), .035, 'blue', .02)
+            s.pop()
+    s.cap((.3, -.3, .1), (.3, -.3, .5), .018, 'woodl')
+    s.box((.3, -.22, .43), (.012, .08, .06), 'red')
+    return s

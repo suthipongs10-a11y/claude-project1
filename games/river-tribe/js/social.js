@@ -1,0 +1,94 @@
+/* กติกาเพื่อนบ้าน: ตรรกะล้วน ใช้ไฟล์เดียวกันทั้งเซิร์ฟเวอร์ (server/worker.mjs) และหน้าเกม
+   d = ข้อมูลสังคมของหมู่บ้านหนึ่งหลัง  ทุกฟังก์ชันไม่ยุ่งกับเครือข่ายหรือที่เก็บข้อมูล */
+(function (root) {
+'use strict';
+const R = typeof module !== 'undefined' ? require('./rules.js') : root.Rules;
+const DAY = 864e5, HELP = 3, GIFT = 3, GIFT_IN = 10, LAMP = 5, FLOAT_MAX = 8, LAMP_MAX = 8, NB_MAX = 12, EV_MAX = 60, OPS_MAX = 120, LAMP_LIFE = 2 * DAY, IDLE = 90 * DAY;
+const GOODS = ['food', 'wood', 'stone'], AMOUNT = [5, 10, 20], THANKS = 2;
+/* ไม่มีช่องพิมพ์อิสระ มีแต่ข้อความสำเร็จรูป */
+const MSG = ['แวะมาทักทาย', 'หมู่บ้านสวยจัง', 'ขอให้ปลาชุม', 'สู้ ๆ นะ', 'ขอบคุณที่ช่วย', 'ฝากดูแลลำธารด้วย', 'ไว้ไปลงซากด้วยกัน', 'ราตรีสวัสดิ์'];
+const CODE = /^[a-z2-9]{12}$/, OP = /^[a-z0-9]{8,24}$/;
+
+const today = now => Math.floor((now + 7 * 36e5) / DAY);                  // ตัดวันตามเวลาไทย
+const int = (v, a, b, d = a) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : d;
+const no = why => ({ ok: false, why }), yes = o => ({ ok: true, ...o });
+/** ชื่อเล่น: อักษรไทย อังกฤษ ตัวเลข ช่องว่าง ไม่เกิน 12 ตัว (จึงใส่ลิงก์หรือโค้ดไม่ได้) */
+const cleanName = v => typeof v === 'string' ? v.normalize('NFC').replace(/[^฀-๿A-Za-z0-9 ]/g, '').replace(/ +/g, ' ').trim().slice(0, 12).trim() : '';
+
+/* ------------------------------------------------ ภาพหมู่บ้านที่เพื่อนเห็น */
+/** ย่อสถานะเกมเหลือเท่าที่ต้องวาด: ไม่ส่งทรัพยากร ชื่อชาวบ้าน หรือความคืบหน้า */
+const snapOf = s => ({ v: 1, pets: s.pets, b: s.b.map(b => ({ id: b.id, type: b.type, x: b.x, y: b.y, f: b.f, lv: b.lv, st: b.st, left: Math.round(b.left || 0), total: Math.round(b.total || 0), ready: b.ready || 0 })),
+  p: s.p.map(p => ({ id: p.id, look: p.look, job: p.job, lv: p.lv[p.job] || 1, work: p.work || 0, busy: p.busy ? { t: p.busy.t, job: p.busy.job, left: Math.round(p.busy.left || 0), total: Math.round(p.busy.total || 0) } : null })) });
+/** ตรวจของที่ส่งมาจากเครื่องผู้เล่น คืนค่าใหม่ที่สร้างเองทุกช่อง หรือ null */
+function cleanSnap(q) {
+  if (!q || q.v !== 1 || !Array.isArray(q.b) || !Array.isArray(q.p) || q.b.length > 90 || q.p.length > 40) return null;
+  const T = 24 * 36e5, ids = new Set(), n = {}, b = [], p = [];
+  for (const o of q.b) {
+    if (!o || !Object.hasOwn(R.BUILD, o.type) || !Number.isInteger(o.id) || o.id < 1 || ids.has(o.id)) return null;
+    n[o.type] = (n[o.type] || 0) + 1; if (n[o.type] > (R.BUILD[o.type].max || 1)) return null;
+    const size = R.BUILD[o.type].size; if (!Number.isInteger(o.x) || !Number.isInteger(o.y) || o.x < 0 || o.y < 0 || o.x + size > 24 || o.y + size > 24) return null;
+    ids.add(o.id); b.push({ id: o.id, type: o.type, x: o.x, y: o.y, f: o.f ? 1 : 0, lv: o.lv > 1 ? 2 : 1, st: o.st === 'build' || o.st === 'up' ? o.st : 'ok', left: int(o.left, 0, T), total: int(o.total, 1, T), ready: int(o.ready, 0, 200) });
+  }
+  if (n.center !== 1 || b[0].type !== 'center') return null;
+  for (const o of q.p) {
+    if (!o || !Object.hasOwn(R.JOBS, o.job) || !Number.isInteger(o.id) || o.id < 1 || ids.has(o.id)) return null; ids.add(o.id);
+    const u = o.busy, t = u && ['train', 'rest', 'trip'].includes(u.t) ? { t: u.t, job: Object.hasOwn(R.JOBS, u.job) ? u.job : o.job, left: int(u.left, 0, T), total: int(u.total, 1, T) } : null;
+    const w = b.find(k => k.id === o.work); p.push({ id: o.id, look: int(o.look, 0, 2), job: o.job, lv: int(o.lv, 1, 10), work: w && R.BUILD[w.type].make ? w.id : 0, busy: t });
+  }
+  return { v: 1, b, p, pets: Array.isArray(q.pets) ? Object.keys(R.PETS).filter(k => q.pets.includes(k)) : [] };
+}
+/** สร้างสถานะสำหรับวาดหมู่บ้านเพื่อน แล้วเดินเวลาต่อจากตอนที่บันทึกไว้ age มิลลิวินาที */
+function hostState(snap, age, m, now) {
+  const s = { v: 1, visit: 1, t: now - Math.max(0, age), res: { food: 0, wood: 0, stone: 0, coin: 0, core: 0, meal: 0 }, nid: 1e6, seed: 1, done: {}, raid: null, drift: [], quest: 99, eggs: 0, pet: null, pets: snap.pets, built: 0, trained: 0, collected: 0,
+    b: snap.b.map(b => ({ ...b, helped: 0, y0: b.ready })), p: snap.p.map(p => ({ ...p, name: '', xp: {}, lv: { [p.job]: p.lv } })) };
+  for (const b of s.b) if (R.BUILD[b.type].make) b.y0 = R.yieldOf(s, m, b);
+  R.sync(s, m); R.advance(s, m, now); return s;
+}
+
+/* ------------------------------------------------ ฝั่งเจ้าบ้าน */
+const newVillage = (code, name, look, now) => ({ v: 1, code, name, look: int(look, 0, 2), made: now, seen: now, snapAt: 0, nb: [], blocked: [], ev: [], evn: 0, par: [], lamps: [], q: {}, ops: [] });
+const face = w => ({ c: w.c, n: w.n, l: w.l });
+const quota = (d, c, now) => { const t = today(now); if (d.q.t !== t) d.q = { t, in: 0, by: {} }; return d.q.by[c] || (d.q.by[c] = { h: 0, g: 0, l: 0 }); };
+const left = (d, c, now) => { const q = d.q.t === today(now) && d.q.by[c] || { h: 0, g: 0, l: 0 }; return { help: HELP - q.h, gift: Math.max(0, Math.min(GIFT - q.g, GIFT_IN - (d.q.t === today(now) ? d.q.in : 0))), lamp: LAMP - q.l }; };
+const lampsOf = (d, now) => d.lamps.filter(l => now - l.at < LAMP_LIFE);
+const open = L => L.map(l => ({ n: l.n, l: l.l, m: l.m, at: l.at }));               // แขกคนอื่นไม่เห็นรหัสหมู่บ้านของกัน
+function event(d, w, now, o) { d.ev.push({ i: ++d.evn, at: now, ...face(w), ...o }); if (d.ev.length > EV_MAX) d.ev.splice(0, d.ev.length - EV_MAX); }
+/** จดเพื่อนบ้าน: อัปเดตชื่อถ้ามีแล้ว เต็ม 12 หลังแล้วไม่เพิ่ม */
+function link(d, w) { if (w.c === d.code || d.blocked.includes(w.c)) return false; const o = d.nb.find(n => n.c === w.c); if (o) { o.n = w.n; o.l = w.l; return true; } if (d.nb.length >= NB_MAX) return false; d.nb.push(face(w)); return true; }
+/** สิ่งที่ผู้มาเยือนเห็น  who = null เมื่อยังไม่ได้บอกชื่อ */
+const view = (d, snap, who, now) => yes({ name: d.name, look: d.look, code: d.code, snap, age: Math.max(0, now - d.snapAt), lamps: open(lampsOf(d, now)), left: who ? left(d, who.c, now) : { help: HELP, gift: GIFT, lamp: LAMP } });
+/** คำสั่งของผู้มาเยือน: ช่วยงาน วางกระทง ลอยของ  ส่งซ้ำด้วย op เดิมได้ผลเดิม ไม่ทำสองครั้ง */
+function act(d, snap, w, c, now) {
+  if (!c || typeof c !== 'object' || !OP.test(c.op)) return no('คำสั่งไม่ถูกต้อง');
+  const id = w.c + ':' + c.op, old = d.ops.find(o => o[0] === id); if (old) return old[1];
+  if (w.c === d.code) return no('นี่คือหมู่บ้านของคุณเอง');
+  if (d.blocked.includes(w.c)) return no('หมู่บ้านนี้ยังไม่เปิดรับแขก');
+  const q = quota(d, w.c, now); let r;
+  if (c.k === 'help') {
+    const b = snap && snap.b.find(b => b.id === c.b); if (!b || R.BUILD[b.type].decor != null) return no('ช่วยงานตรงนี้ไม่ได้');
+    if (q.h >= HELP) return no('วันนี้ช่วยบ้านนี้ครบ ' + HELP + ' ครั้งแล้ว');
+    q.h++; const make = R.BUILD[b.type].make; event(d, w, now, { k: 'help', b: b.id, y: b.type }); r = { gain: { k: make ? make[0] : 'food', n: THANKS } };
+  } else if (c.k === 'lamp') {
+    if (!Number.isInteger(c.m) || !MSG[c.m]) return no('เลือกข้อความก่อน');
+    if (q.l >= LAMP) return no('วันนี้ฝากกระทงบ้านนี้ครบแล้ว');
+    q.l++; d.lamps = [...lampsOf(d, now).filter(l => l.c !== w.c), { ...face(w), m: c.m, at: now }].slice(-LAMP_MAX); event(d, w, now, { k: 'lamp', m: c.m }); r = { lamps: open(d.lamps) };
+  } else if (c.k === 'gift') {
+    if (!GOODS.includes(c.g) || !AMOUNT.includes(c.n)) return no('เลือกของก่อน');
+    if (q.g >= GIFT) return no('วันนี้ลอยของให้บ้านนี้ครบ ' + GIFT + ' ครั้งแล้ว');
+    if (d.q.in >= GIFT_IN || d.par.length >= FLOAT_MAX) return no('ท่าน้ำบ้านนี้มีของลอยเต็มแล้ว');
+    q.g++; d.q.in++; d.par.push({ i: ++d.evn, at: now, ...face(w), g: c.g, a: c.n }); r = {};
+  } else return no('คำสั่งไม่ถูกต้อง');
+  link(d, w); r = yes({ ...r, left: left(d, w.c, now) });
+  d.ops.push([id, r]); if (d.ops.length > OPS_MAX) d.ops.shift(); return r;
+}
+/** เจ้าบ้านมารับข่าว: ลบสิ่งที่เครื่องยืนยันว่ารับแล้ว  คืนรายชื่อผู้ส่งของที่ควรได้รับคำขอบคุณ */
+function sync(d, q, now) {
+  d.seen = now; const ack = int(q.ack, 0, d.evn), got = Array.isArray(q.got) ? q.got.slice(0, 20) : [], thank = [];
+  d.ev = d.ev.filter(e => e.i > ack); d.par = d.par.filter(p => { if (!got.includes(p.i)) return true; thank.push({ c: p.c, g: p.g, a: p.a }); return false; }); d.lamps = lampsOf(d, now);
+  return { thank, out: yes({ name: d.name, look: d.look, code: d.code, ev: d.ev, par: d.par, lamps: d.lamps, nb: d.nb }) };
+}
+const drop = (d, c) => { d.nb = d.nb.filter(n => n.c !== c); d.lamps = d.lamps.filter(l => l.c !== c); d.par = d.par.filter(p => p.c !== c); if (!d.blocked.includes(c)) d.blocked = [...d.blocked, c].slice(-100); };
+
+const api = { HELP, GIFT, NB_MAX, GOODS, AMOUNT, MSG, CODE, IDLE, FLOAT_MAX, LAMP_MAX, today, cleanName, snapOf, cleanSnap, hostState, newVillage, view, act, sync, link, drop, event };
+if (typeof module !== 'undefined') module.exports = api; else root.Social = api;
+})(typeof window !== 'undefined' ? window : this);

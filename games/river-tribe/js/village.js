@@ -4,7 +4,7 @@
 const G = window.G, R = window.Rules, M = window.MAPDATA;
 const V = G.village = { actors: new Map(), fx: [], fly: [], paths: new Map(), place: null, sel: null, t: 0, day: .12 };
 let s, m;
-V.init = (state, map) => { s = state; m = map; V.actors.clear(); V.fx = []; V.fly = []; V.place = null; V.sel = null; V.grid(); for (const p of s.p) spawn(p); };
+V.init = (state, map) => { s = state; m = map; V.actors.clear(); V.fx = []; V.fly = []; V.floats = []; V.place = null; V.sel = null; V.grid(); for (const p of s.p) spawn(p); };
 
 /* ---- เดิน */
 let walk = [];
@@ -108,11 +108,51 @@ V.update = dt => {
   // ลิงที่ค่าย
   const need = s.raid ? s.raid.length + 1 : 0;
   for (let i = 0; i < 4; i++) { const k = 'm' + i; if (i < need) { let a = V.actors.get(k); if (!a) { a = spawn({ id: k }, 2.4 + i * .6, 19.9 + (i % 2) * .5); a.foe = 1; } a.t += dt; a.wait -= dt; if (!moveActor(a, dt, 1.1)) { a.anim = 'idle'; if (a.dir > 1) a.dir = a.dir === 2 ? 1 : 0; if (a.wait < 0) { a.wait = 1.4 + Math.random() * 3; a.path = [[2.2 + Math.random() * 2.2, 19.6 + Math.random() * 1.6]]; } } } else V.actors.delete(k); }
+  for (const [k, a] of V.actors) if (a.guest) guest(k, a, dt);
+  for (const f of V.floats) [f.cx, f.cy] = floatAt(f, dt); V.floats = V.floats.filter(f => !f.end);
   for (const f of V.fx) f.t += dt; V.fx = V.fx.filter(f => f.t < f.d);
   // บรรยากาศ
   if (Math.random() < dt * 2.2) { const b = s.b[Math.random() * s.b.length | 0]; if ((b.type === 'house' || b.type === 'kitchen') && b.st === 'ok') { const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2); V.fx.push(b.type === 'kitchen' ? { k: 'smoke', x: x + 38, y: y - 62, t: 0, d: 2.6 } : { k: 'smoke', x: x + 2, y: y - 66, t: 0, d: 2.2 }); } }
   if (Math.random() < dt * .3) { const L = [[4, 13], [4.6, 15.6], [8.5, 19.4], [11, 20.4], [16, 20.5], [18.5, 20.8]], q = L[Math.random() * L.length | 0], [x, y] = G.iso(q[0], q[1]); V.fx.push({ k: 'jump', x, y, t: 0, d: 1.1 }); }
 };
+/* ---- เพื่อนบ้าน: คนที่มาเยือนเดินข้ามสะพานมาทำงาน แล้วกลับ (หรือยืนรอเมื่อ stay) */
+V.visitor = o => {
+  const id = 'g' + (++V.gid || (V.gid = 1)), a = spawn({ id }, 13.5, 22.2); a.guest = 'scout' + (o.look || 0); a.name = o.name; a.stay = o.stay; a.jobs = []; a.wait = o.wait || 0; a.hide = a.wait > 0;
+  a.path = route(13, 22, 13, 17); if (o.b) V.visitorJob(id, o.b, o.done); return id;
+};
+V.visitorJob = (id, b, done) => { const a = V.actors.get(id); if (a) a.jobs.push({ b, done, t: 1.5 }); };
+function guest(id, a, dt) {
+  a.t += dt; if (a.hide) { if ((a.wait -= dt) > 0) return; a.hide = false; }
+  if (moveActor(a, dt, 2.6)) return; const j = a.jobs[0];
+  if (j) {
+    const n = R.BUILD[j.b.type].size;
+    if (!j.at) { const L = []; for (let i = 0; i < n; i++) L.push([j.b.x + i, j.b.y + n], [j.b.x + n, j.b.y + i], [j.b.x - 1, j.b.y + i], [j.b.x + i, j.b.y - 1]); const g = L.filter(([x, y]) => W(x, y)).map(q => [q, route(a.x, a.y, q[0], q[1])]).filter(q => q[1]).sort((p, q) => p[1].length - q[1].length)[0]; j.at = 1; a.path = g ? g[1] : []; if (a.path.length) return; }
+    const dx = j.b.x + n / 2 - a.x, dy = j.b.y + n / 2 - a.y; a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); a.anim = ATLAS.people[`${a.guest}.work.${a.dir}.0`] ? 'work' : 'idle';
+    if (Math.floor(a.t * 8) % 6 === 4 && a.lf !== 4) V.spark(a, j.b); a.lf = Math.floor(a.t * 8) % 6;
+    if ((j.t -= dt) <= 0) { a.jobs.shift(); a.anim = 'idle'; a.hop = 1; if (j.done) j.done(); }
+    return;
+  }
+  a.anim = 'idle'; if (a.dir > 1) a.dir = a.dir === 2 ? 1 : 0; if (a.stay) return;
+  if (!a.bye) { a.bye = 1; a.path = route(a.x, a.y, 13, 22) || []; } else V.actors.delete(id);
+}
+/* ---- ของลอยน้ำ: กระทงจอดตามตลิ่ง ห่อของไหลมาจากต้นน้ำ */
+const LAMPAT = [[7.7, 19.5], [9.4, 20.3], [11.2, 19.6], [4.3, 15.3], [3.2, 12.6], [15.7, 19.6], [17.4, 20.4], [19.2, 19.7]], GOODAT = [[5.4, 17.2], [4, 14.3], [6.6, 18.6], [3, 11.4], [8.6, 20.4], [10.4, 20.5], [12.2, 20.4], [16.6, 19.6]];
+const STREAM = [[1.2, 9.4], [2.4, 10.8], [2.8, 12.6], [3.4, 14.4], [4.4, 16.2], [5.8, 17.8], [7.4, 19.2], [9.6, 20], [12, 20.2], [15, 20], [18, 20.4], [20.4, 21.6], [23, 22.6]];
+const dry = (x, y) => s.b.some(b => { const n = R.BUILD[b.type].size; return x > b.x - .3 && x < b.x + n + .3 && y > b.y - .3 && y < b.y + n + .3; });
+/** list: [{id, k:'krathong'|'float_food'.., ...ข้อมูลแตะ}] คงตำแหน่งเดิมของชิ้นที่มีอยู่ */
+V.setFloats = (list, calm) => {
+  const old = new Map(V.floats.map(f => [f.id, f])), keep = V.floats.filter(f => f.go), used = new Set(), out = [];
+  for (const o of list) { const f = old.get(o.id); if (f && !f.go && !dry(f.x, f.y)) { used.add(f.x); out.push(Object.assign(f, o)); } }
+  for (const o of list) { if (out.some(f => f.id === o.id)) continue; const q = (o.k === 'krathong' ? LAMPAT : GOODAT).find(([x, y]) => !used.has(x) && !dry(x, y)); if (!q) continue; used.add(q[0]); let i = STREAM.findIndex(w => w[1] > q[1] || (w[1] > 18.5 && w[0] > q[0])); if (i < 0) i = STREAM.length; out.push({ ...o, x: q[0], y: q[1], path: calm && o.k === 'krathong' ? null : [...STREAM.slice(Math.max(0, i - 4), i), q], p: 0 }); }
+  V.floats = [...out, ...keep];
+};
+/** ปล่อยลอยตามน้ำออกไปนอกหมู่บ้าน */
+V.sendFloat = k => V.floats.push({ id: 'out' + V.t, k, go: 1, x: 11, y: 19.6, path: [[11.2, 19.4], ...STREAM.slice(8)], p: 0 });
+function floatAt(f, dt) {
+  if (!f.path) return [f.x + Math.sin(V.t * .7 + f.x) * .05, f.y];
+  f.p += dt * .75; const i = Math.floor(f.p), P = f.path; if (i >= P.length - 1) { f.path = null; if (f.go) f.end = 1; return [f.x, f.y]; }
+  const t = f.p - i; return [G.lerp(P[i][0], P[i + 1][0], t), G.lerp(P[i][1], P[i + 1][1], t)];
+}
 function nearest(x, y) { let b = null; for (let Y = 0; Y < 24; Y++) for (let X = 0; X < 24; X++) if (W(X, Y)) { const d = Math.hypot(X + .5 - x, Y + .5 - y); if (!b || d < b[2]) b = [X, Y, d]; } return b; }
 V.spark = (a, b) => { const [x, y] = G.iso(a.x, a.y), sd = a.dir === 0 ? 14 : -14, c = b && b.type === 'quarry' ? '#dcdfd2' : b && b.type === 'lumber' ? '#e8bd6c' : '#eed8a0'; for (let i = 0; i < 4; i++) V.fx.push({ k: 'bit', x: x + sd, y: y - 4, vx: (Math.random() - .5) * 50, vy: -30 - Math.random() * 40, c, t: 0, d: .4 }); };
 V.burst = (b, c = ['#fff4a4', '#fad65c', '#ffffff']) => { const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x, b.y)); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 80; V.fx.push({ k: 'bit', x, y: y - 24, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - 50, c: c[i % c.length], t: 0, d: .7 + Math.random() * .4, big: 1 }); } };
@@ -149,12 +189,13 @@ V.draw = () => {
     L.push([x + y - (b.type === 'dock' ? .9 : b.type === 'training' ? .7 : 0), () => { G.spr(c, 'world', k, px, py - Math.round(Math.sin(sq * 3.14) * 5)); if (V.sel === b.id) { c.globalAlpha = .18 + .1 * Math.sin(V.t * 5); G.spr(c, 'world', k, px, py, true); c.globalAlpha = 1; } }]);
   }
   for (const d of s.drift) { const [px, py] = G.iso(d.x, d.y), k = d.k === 'wood' ? 'drift' : 'pebble'; shadow(k, px, py); L.push([d.x + d.y, () => { G.spr(c, 'world', k, px, py); const f = (V.t * .6 + d.id * .37) % 1; if (f < .3) star(c, px + 8, py - 12, f / .3); }]); }
+  for (const f of V.floats) { if (f.cx == null) continue; const [px, py] = G.iso(f.cx, f.cy, -.12), bob = Math.round(Math.sin(V.t * 1.8 + f.x * 3)); f.px = px; f.py = py + bob; L.push([f.cx + f.cy + (f.cx > 12.4 && f.cx < 14.6 && f.cy > 18 ? -1.4 : 0), () => { c.fillStyle = 'rgba(20,60,84,.3)'; c.beginPath(); c.ellipse(Math.round(px), Math.round(py) + 5, 17, 6, 0, 0, 7); c.fill(); G.spr(c, 'river', f.k, px, py + bob); if (f.k !== 'krathong' && !f.path) { const q = (V.t * .6 + f.x) % 1; if (q < .3) star(c, px + 12, py - 16, q / .3); } }]); }
   c.fillStyle = 'rgba(18,28,52,.34)';
   for (const [id, a] of V.actors) {
     if (a.hide) continue; const h = a.b && a.anim !== 'walk' && a.b.type === 'dock' ? .24 : V.onDock(a) ? .24 : G.zAt(a.x, a.y), [px, py] = G.iso(a.x, a.y, h);
     if (px < ox - 40 || px > ox + Q.w + 40 || py < oy - 20 || py > oy + Q.h + 70) continue;
     a.px = px; a.py = py; c.beginPath(); c.ellipse(Math.round(px) + 3, Math.round(py), 11, 5, 0, 0, 7); c.fill();
-    const p = typeof id === 'number' ? R.person(s, id) : null, nm = p ? p.job + p.look : a.pet || 'monkey', N = a.anim === 'walk' || a.anim === 'work' ? 6 : 4, fps = a.anim === 'walk' ? 10 : a.anim === 'work' ? 8 : 3;
+    const p = typeof id === 'number' ? R.person(s, id) : null, nm = p ? p.job + p.look : a.guest || a.pet || 'monkey', N = a.anim === 'walk' || a.anim === 'work' ? 6 : 4, fps = a.anim === 'walk' ? 10 : a.anim === 'work' ? 8 : 3;
     const y1 = a.hop ? (a.hop = Math.max(0, a.hop - .05), Math.sin(a.hop * 3.14) * 8) : 0;
     L.push([a.x + a.y + (a.x > 12.9 && a.x < 14.1 && a.y > 18 ? (a.y > 20.4 ? .0 : 0) + 1.2 : 0), () => G.spr(c, 'people', `${nm}.${a.anim}.${a.dir}.${Math.floor(a.t * fps) % N}`, px, py - y1)]);
   }
@@ -184,6 +225,7 @@ function sky(c, ox, oy, Q) {
   const d = V.day; let i = 0; while (TINT[i + 1][0] < d) i++; const a = TINT[i], b = TINT[i + 1], t = (d - a[0]) / (b[0] - a[0]), q = [1, 2, 3].map(k => Math.round(G.lerp(a[k], b[k], t)));
   if (q[0] < 254 || q[1] < 254 || q[2] < 254) { c.globalCompositeOperation = 'multiply'; c.fillStyle = `rgb(${q})`; c.fillRect(ox, oy, Q.w, Q.h); c.globalCompositeOperation = 'source-over'; }
   const n = V.night(); if (n <= .02) return;
+  for (const f of V.floats) if (f.k === 'krathong' && f.px != null) G.glow(c, f.px, f.py - 14, 26, '255,176,72', n * (.85 + .15 * Math.sin(V.t * 5 + f.x)));
   for (const b of s.b) { if (b.st === 'build' || !LAMP[b.type]) continue; const [x, y] = bc(b), [px, py] = G.iso(x, y, G.zAt(b.x + .5, b.y + .5)); for (const [dx, dy] of LAMP[b.type]) G.glow(c, px + (b.f ? -dx : dx), py + dy, b.type === 'pavilion' ? 34 : 30, b.type === 'pavilion' ? '90,230,190' : '255,176,72', n * (.8 + .12 * Math.sin(V.t * 3 + x))); }
   if (s.raid) { const [px, py] = G.iso(3.5, 19.2); G.glow(c, px, py - 6, 44, '255,140,50', n * (.9 + .15 * Math.sin(V.t * 9))); }
   for (const [x, y, k] of FLY) { const [px, py] = G.iso(x + Math.sin(V.t * .35 + k) * .9, y + Math.cos(V.t * .28 + k * 2) * .9), f = Math.max(0, Math.sin(V.t * 1.7 + k * 1.3)); if (f < .1) continue; c.fillStyle = `rgba(222,255,150,${f * n})`; c.fillRect(px | 0, (py - 16) | 0, 2, 2); G.glow(c, px, py - 15, 7, '190,255,110', f * n * .8); }
@@ -216,8 +258,9 @@ V.hit = (px, py) => {
   const test = (o, d, x, y, w, h0, h1) => { if (px > x - w && px < x + w && py > y - h0 && py < y + h1 && (!best || d > best.d)) best = { ...o, d }; };
   for (const b of s.b) { const n = R.BUILD[b.type].size, [x, y] = bc(b), [a, q] = G.iso(x, y, G.zAt(b.x + .5, b.y + .5)), H = { center: 100, house: 60, tower: 96, pavilion: 66, dock: 40, training: 30, quarry: 44, lumber: 44, kitchen: 56, totem: 48, banner: 50, lantern: 36 }[b.type] || 20; test({ b }, x + y, a, q, n * 26, H, n * 12); }
   for (const d of s.drift) { const [x, y] = G.iso(d.x, d.y); test({ drift: d }, 99, x, y, 20, 20, 12); }
+  for (const f of V.floats) if (!f.go && f.px != null) test({ float: f }, 100, f.px, f.py - 6, 24, 24, 16);
   if (s.raid) { const [x, y] = G.iso(3.1, 19.3); test({ raid: 1 }, 98, x, y, 72, 50, 44); }
-  for (const [id, a] of V.actors) if (!a.hide && a.px != null && !a.foe) test(a.pet ? { pet: id } : { p: id }, a.x + a.y + (a.anim === 'walk' || a.anim === 'idle' ? .6 : -50), a.px, a.py, 10, 34, 2);
+  for (const [id, a] of V.actors) if (!a.hide && a.px != null && !a.foe) test(a.guest ? { guest: a } : a.pet ? { pet: id } : { p: id }, a.x + a.y + (a.anim === 'walk' || a.anim === 'idle' ? .6 : -50), a.px, a.py, 10, 34, 2);
   return best;
 };
 })();
