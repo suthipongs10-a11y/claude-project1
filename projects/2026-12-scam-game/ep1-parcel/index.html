@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จับโป๊ะ ตอนพัสดุตกค้าง</title>
+<meta name="claude:search" content="เกมฝึกจับผิดมิจฉาชีพบนมือถือ ผู้เล่นรับ SMS และสายจำลองเรื่องพัสดุตกค้าง แตะข้อความที่น่าสงสัยเพื่อจับโป๊ะ แล้วเลือกว่าจะตอบอย่างไร ตอนจบเฉลยจุดที่พลาด หน้าตาเป็นมือถือจำลองพื้นแดงกล่องพัสดุ. Thai scam awareness game, parcel phishing and fake police call simulation, interactive story.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Noto+Sans+Thai+Looped:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--red:#d92d1a;--deep:#8f1610;--ink:#2b0d12;--box:#dc9f5c;--boxd:#b87a3b;--boxl:#efbd80;--lemon:#ffe04a;--chat:#ffe6e0;--white:#fff;--mute:#74484a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--red);color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Sarabun,Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.num,.stamp{font-family:Mitr,"Noto Sans Thai",Tahoma,sans-serif}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+button{font-size:16px;font-weight:500;line-height:1.4;color:var(--ink);cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 3px var(--lemon)}
+
+#title{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:18px;max-width:520px;margin:auto;padding:20px 20px 28px;color:var(--white)}
+#title svg{width:100%;max-height:46vh;display:block}
+#title h1{font-size:clamp(44px,14vw,64px);line-height:1.15;font-weight:600}
+#title h1 span{display:block;font-size:.44em;font-weight:500;line-height:1.4}
+.go{min-height:56px;padding:12px 24px;border-radius:16px;background:var(--lemon);font-size:19px;box-shadow:0 5px 0 var(--deep)}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}
+.small{font-size:14px;line-height:1.55}
+.eye{animation:blink 4.2s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+
+#play{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--chat);max-width:460px;margin:auto;overflow:hidden}
+@media(min-width:600px) and (min-height:640px){#play{height:min(860px,calc(100% - 40px));margin-top:max(20px,calc(50vh - 430px));border-radius:36px;border:10px solid var(--ink)}}
+.top{display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--white);padding:8px 12px}
+.top .cash{flex:1;font-size:13px;line-height:1.3;color:#f3cfc9}
+.top .num{display:block;font-size:20px;font-weight:600;color:var(--lemon);line-height:1.25}
+.top.hit .num{animation:hit .5s 2;color:#ff9b8c}
+@keyframes hit{50%{transform:translateX(6px)}}
+.tool{min-height:44px;padding:6px 12px;border-radius:12px;background:#5a2027;color:var(--white);font-size:14px}
+.who{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--white);border-bottom:2px solid var(--ink)}
+.who svg{width:44px;height:44px;flex:none}
+.who h2{font-size:17px;font-weight:600;line-height:1.35}
+.who p{font-size:13px;line-height:1.4;color:var(--mute)}
+#log{overflow-y:auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+#log>*{flex:none}
+.sys{align-self:center;text-align:center;font-size:14px;line-height:1.5;color:var(--mute);max-width:34ch}
+.sys.bad{background:var(--ink);color:var(--white);border-radius:14px;padding:10px 16px;font-weight:600}
+.msg{position:relative;align-self:flex-start;max-width:86%;text-align:left;background:var(--white);border-radius:4px 18px 18px;padding:10px 14px;font:400 16px/1.6 "Noto Sans Thai Looped",Sarabun,Tahoma,sans-serif;color:var(--ink);overflow-wrap:anywhere}
+button.msg{min-height:44px}
+.me{align-self:flex-end;background:var(--ink);color:var(--white);border-radius:18px 4px 18px 18px}
+.msg.hit{background:var(--lemon);padding-right:66px}
+.stamp{position:absolute;right:-6px;top:-10px;background:var(--red);color:var(--white);font-size:17px;font-weight:600;line-height:1.2;padding:4px 10px;border-radius:8px;transform:rotate(8deg);border:2px solid var(--white)}
+.new .stamp{animation:pop .3s}
+@keyframes pop{0%{transform:rotate(-10deg) scale(2)}}
+.why{align-self:flex-start;max-width:86%;font-size:14px;line-height:1.55;padding:0 4px 2px 12px}
+.why b{display:block}
+.dots{align-self:flex-start;background:var(--white);border-radius:4px 18px 18px;padding:14px 16px;display:flex;gap:5px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--mute);animation:dot 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{50%{opacity:.25}}
+.web{width:100%;max-width:100%;padding:0;overflow:visible;border-radius:14px;border:2px solid var(--ink)}
+.web span{display:block}
+.web .url{background:#efe3e1;border-radius:12px 12px 0 0;padding:8px 14px;font-size:14px}
+.web .in{padding:14px;display:grid;gap:8px}
+.web .in strong{font-size:18px}
+.web .f{border:1.5px solid #c9a9a6;border-radius:8px;padding:8px 12px;color:var(--mute);font-size:15px;background:var(--white)}
+.web.hit{padding-right:0}
+
+.call .who{flex-direction:column;text-align:center;background:var(--ink);color:var(--white);border:0;gap:6px;padding:14px}
+.call .who svg{width:84px;height:84px}
+.call .who p{color:#f3cfc9}
+.call #log{background:#451119}
+.call .sys{color:#f3cfc9}.call .why{color:var(--white)}
+.call .me{background:var(--deep)}
+.ring .who{padding:26px 14px 6px}
+.ring .who svg{width:132px;height:132px;animation:ringing 1s infinite}
+@keyframes ringing{0%,40%,100%{transform:rotate(0)}10%,30%{transform:rotate(-5deg)}20%{transform:rotate(5deg)}}
+.ring .msg{align-self:center;font-size:24px;font-weight:700;border-radius:18px;margin-top:6px}
+
+#act{background:var(--red);padding:12px 14px max(14px,env(safe-area-inset-bottom));display:grid;gap:9px;align-content:start}
+#act p{color:var(--white);font-size:14px;line-height:1.5}
+#act button{min-height:50px;padding:10px 16px;border-radius:14px;background:var(--white);text-align:left;box-shadow:0 4px 0 var(--deep)}
+#act button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--deep)}
+#clock{display:flex;align-items:center;gap:12px;color:var(--white)}
+#clock .num{font-size:30px;font-weight:600;line-height:1;width:1.5em}
+#clock div{flex:1;height:12px;border-radius:6px;background:var(--deep);overflow:hidden}
+#clock i{display:block;height:100%;background:var(--lemon);transition:width 1s linear}
+
+dialog{border:0;padding:0;border-radius:20px;width:min(400px,calc(100% - 32px));color:var(--ink);background:var(--white)}
+dialog::backdrop{background:rgb(43 13 18/.65)}
+dialog header{background:var(--box);padding:16px 20px}
+dialog h2{font-size:21px;line-height:1.4;font-weight:600}
+dl{padding:14px 20px 4px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}
+dt{color:var(--mute);font-size:14px;line-height:1.8}dd{font-weight:600}
+dialog .go{margin:14px 20px 24px;width:calc(100% - 40px)}
+
+#end{min-height:100%;background:var(--chat)}
+.wrap{max-width:720px;margin:auto;padding:28px 20px}
+#sum{background:var(--red);color:var(--white)}
+#sum .wrap{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:14px;align-items:end;padding-bottom:0}
+#sum h2{font-size:clamp(30px,8.5vw,46px);line-height:1.25;font-weight:600}
+#sum p{margin:10px 0 24px}
+#sum svg{display:block;width:100%;align-self:end}
+#figs{background:var(--lemon)}
+#figs .wrap{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:12px;padding-block:18px}
+#figs div{font-size:14px;line-height:1.5}
+#figs .num{display:block;font-size:clamp(19px,5.6vw,32px);font-weight:600;line-height:1.3;white-space:nowrap}
+#end h3{font-size:23px;line-height:1.4;font-weight:600;margin-bottom:12px}
+#list{list-style:none;display:grid;gap:10px}
+#list li{background:var(--white);border-radius:14px;padding:14px 16px}
+#list li b{font-size:17px;line-height:1.5}
+#list li q{display:block;color:var(--mute);font-size:15px;margin:2px 0 6px}
+#list li em{float:right;font:600 14px/1.4 Mitr,Tahoma,sans-serif;margin:2px 0 4px 10px;padding:3px 10px;border-radius:8px;background:var(--lemon)}
+#list li em.no{background:var(--ink);color:var(--white)}
+#more{margin-top:14px;font-weight:600}
+#rules{background:var(--ink);color:var(--white)}
+#rules ul{list-style:none;display:grid;gap:12px}
+#rules li b{color:var(--lemon)}
+#rules .hot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin-top:22px}
+#rules .hot .num{font-size:52px;font-weight:600;line-height:1.1;color:var(--lemon)}
+#rules .hot p{flex:1 1 220px;font-size:15px}
+.btns{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.btns .alt{background:var(--white)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="title">
+<svg viewBox="0 0 400 300" role="img" aria-label="กล่องพัสดุที่มีคนร้ายใส่หน้ากากแอบโผล่ขึ้นมามอง">
+<ellipse cx="218" cy="262" rx="172" ry="26" fill="#8f1610" opacity=".6"/>
+<path d="M165 100 352 124 330 58 186 34Z" fill="#b87a3b"/><path d="M165 100 352 124 345 103 172 80Z" fill="#8f5a28"/>
+<path d="M62 128 165 100 352 124 252 158Z" fill="#2b0d12"/>
+<g><path d="M150 146C146 60 262 54 264 150Z" fill="#4a1a22"/><path d="M150 112C152 58 260 54 263 114Q206 96 150 112Z" fill="#2b0d12"/><path d="M160 112Q206 98 254 114L252 138Q206 124 162 136Z" fill="#f2c7a0"/>
+<g class="eye"><ellipse cx="186" cy="121" rx="13" ry="10" fill="#fff"/><circle cx="190" cy="122" r="5.5" fill="#2b0d12"/></g><g class="eye"><ellipse cx="229" cy="123" rx="13" ry="10" fill="#fff"/><circle cx="233" cy="124" r="5.5" fill="#2b0d12"/></g>
+<path d="M172 106 200 112M243 110 216 113" stroke="#2b0d12" stroke-width="5" stroke-linecap="round"/></g>
+<path d="M62 128 252 158V282L66 246Z" fill="#dc9f5c"/><path d="M252 158 352 124 346 240 252 282Z" fill="#b87a3b"/>
+<path d="M62 128 252 158 251 170 62 140Z" fill="#efbd80"/>
+<path d="M62 128 165 100 108 74 14 100Z" fill="#efbd80"/><path d="M252 158 352 124 392 150 296 188Z" fill="#dc9f5c"/>
+<path d="M142 141 168 145V266L143 261Z" fill="#ffe04a"/>
+<g fill="#f2c7a0"><rect x="108" y="124" width="11" height="24" rx="5.5"/><rect x="121" y="126" width="11" height="24" rx="5.5"/><rect x="134" y="128" width="11" height="24" rx="5.5"/></g>
+<path d="M180 180 238 190V246L181 235Z" fill="#fff"/><path d="M188 215V230M194 216V231M199 217V232M206 218V233M211 219V234M218 220V236M223 221V237M230 222V238" stroke="#2b0d12" stroke-width="3"/>
+<text x="0" y="0" transform="translate(189 205) skewY(10)" font-family="Mitr,Tahoma" font-weight="600" font-size="16" fill="#d92d1a">ด่วน!</text>
+<path d="M292 22H380Q392 22 392 34V62Q392 74 380 74H322L302 92 304 74H292Q280 74 280 62V34Q280 22 292 22Z" fill="#fff"/>
+<text x="336" y="55" text-anchor="middle" font-family="Mitr,Tahoma" font-weight="600" font-size="19" fill="#2b0d12">ตกค้างค่ะ</text>
+</svg>
+<h1>จับโป๊ะ<span>ตอนพัสดุตกค้าง</span></h1>
+<p>วันนี้คุณรอรองเท้าที่สั่งไว้ แล้วมีข้อความแปลกๆ เด้งเข้ามา รักษาเงิน 48,500 บาทไว้ให้ได้ เจอประโยคไหนน่าสงสัย ให้แตะที่ประโยคนั้น</p>
+<button class="go" id="start">เริ่มเล่น ใช้เวลา 3 นาที</button>
+<p class="small">เรื่อง ชื่อคน บริษัท เบอร์ และเว็บในเกมเป็นเรื่องสมมติ เกมไม่ขอและไม่เก็บข้อมูลส่วนตัว</p>
+</main>
+
+<main id="play" hidden>
+<div class="top"><div class="cash">เงินในบัญชี<span class="num" id="cash"></span></div>
+<button class="tool" id="order">เช็กคำสั่งซื้อ</button><button class="tool" id="snd" aria-pressed="true">เสียง: เปิด</button></div>
+<div class="who"><span id="face" style="display:contents"></span><div><h2 id="name"></h2><p id="sub"></p></div></div>
+<div id="log" role="log" aria-live="polite" tabindex="0" aria-label="บทสนทนา"></div>
+<div id="act"></div>
+</main>
+
+<main id="end" hidden>
+<section id="sum"><div class="wrap"><div><h2 id="et"></h2><p id="ed"></p></div>
+<svg viewBox="0 0 130 150" role="img" aria-label="ตำรวจปลอมคือคนร้ายคนเดิมที่ใส่หมวก"><path d="M4 150C6 108 34 100 65 100S124 108 126 150Z" fill="#2b0d12"/><path d="M50 100 65 122 80 100Z" fill="#fff"/><ellipse cx="65" cy="70" rx="35" ry="40" fill="#4a1a22"/><path d="M33 58Q65 48 97 58L95 78Q65 68 35 78Z" fill="#f2c7a0"/><ellipse cx="51" cy="66" rx="9" ry="7" fill="#fff"/><ellipse cx="80" cy="66" rx="9" ry="7" fill="#fff"/><circle cx="48" cy="67" r="4" fill="#2b0d12"/><circle cx="77" cy="67" r="4" fill="#2b0d12"/><path d="M18 44C16 18 38 8 65 8S114 18 112 44Q65 30 18 44Z" fill="#8a6a3a"/><path d="M26 46Q65 32 104 46L100 56Q65 44 30 56Z" fill="#2b0d12"/><path d="M65 14 70 24 65 32 60 24Z" fill="#ffe04a"/><path d="M98 84Q112 92 98 104" stroke="#ffe04a" stroke-width="4" fill="none"/><path d="M52 92Q66 98 78 90" stroke="#f2c7a0" stroke-width="3" fill="none"/></svg></div></section>
+<section id="figs"><div class="wrap"><div><span class="num" id="f1"></span>เงินที่เหลือ</div><div><span class="num" id="f2"></span>จับโป๊ะได้</div><div><span class="num" id="f3"></span>แตะพลาด</div></div></section>
+<section class="wrap"><h3>จุดโป๊ะที่ผ่านตาคุณ</h3><ul id="list"></ul><p id="more"></p></section>
+<section id="rules"><div class="wrap"><h3>เจอของจริง ทำแค่นี้</h3><ul>
+<li><b>เช็กเองในแอปที่สั่งของ</b> อย่ากดลิงก์ที่ส่งมา ถ้าพัสดุมีปัญหาจริง ในแอปจะขึ้นเหมือนกัน</li>
+<li><b>วางสาย แล้วโทรกลับเบอร์ที่คุณหาเอง</b> ใครห้ามวางสายหรือห้ามบอกคนอื่น ให้วางทันที</li>
+<li><b>ไม่โอนเงินเพื่อ “ตรวจสอบ”</b> ตำรวจตัวจริงไม่ให้โอนเงินมาพิสูจน์ความบริสุทธิ์</li></ul>
+<div class="hot"><span class="num">1441</span><p>ถ้าโอนไปแล้ว โทรแจ้งธนาคารและสายด่วน AOC 1441 ทันที เปิด 24 ชั่วโมง ยิ่งเร็วยิ่งมีโอกาสอายัดทัน</p></div></div></section>
+<section class="wrap btns"><button class="go" id="again">เล่นอีกครั้ง</button><button class="go alt" id="copy">คัดลอกผลไปท้าเพื่อน</button></section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dh"><header><h2 id="dh">คำสั่งซื้อของคุณ</h2></header>
+<dl><dt>สินค้า</dt><dd>รองเท้าผ้าใบ 1 คู่</dd><dt>ชำระเงิน</dt><dd>จ่ายครบแล้ว 1,290 บาท</dd><dt>ขนส่ง</dt><dd>ส่งไว เอ็กซ์เพรส</dd><dt>เลขพัสดุ</dt><dd>SW-2098-4471</dd><dt>สถานะ</dt><dd>กำลังนำส่งวันนี้ ไม่มีปัญหา</dd><dt>เว็บขนส่ง</dt><dd>songwai.example</dd></dl>
+<button class="go" id="close">กลับไปที่ข้อความ</button></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),START=48500;
+const baht=n=>n.toLocaleString('en-US')+' บาท';
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// จุดโป๊ะทั้งหมดในตอนนี้: [ชื่อ, คำอธิบาย]
+const SIG={
+ noid:['ไม่บอกเลขพัสดุ','ขนส่งจริงอ้างเลขพัสดุที่คุณเอาไปเช็กเองได้'],
+ rush:['เร่งให้รีบ','เส้นตายสั้นๆ มีไว้ให้คุณตกใจจนไม่ทันเช็ก'],
+ link:['ลิงก์หน้าตาคล้ายของจริง','เว็บจริงคือ songwai.example แต่ลิงก์นี้มีคำว่า parcel ต่อเข้ามา'],
+ wrongid:['เลขพัสดุไม่ตรง','ในแอปของคุณคือ SW-2098-4471 เลขที่ส่งมาเป็นเลขแต่ง'],
+ card:['ยอดนิดเดียว แต่ขอข้อมูลบัตรครบ','เขาไม่ได้อยากได้ 25 บาท เขาอยากได้เลขบัตรกับรหัสหลังบัตร'],
+ intl:['เบอร์ขึ้นต้น +697','คือสายที่โทรผ่านอินเทอร์เน็ตจากต่างประเทศ ขนส่งในไทยไม่มีเหตุผลต้องใช้'],
+ scare:['เรื่องเปลี่ยนไปเฉยๆ','เมื่อกี้แค่ที่อยู่ไม่ชัด ตอนนี้กลายเป็นคดียาเสพติด เรื่องยิ่งน่ากลัว คนยิ่งคิดไม่ทัน'],
+ nocheck:['ไม่ยอมให้เช็กเอง','เจ้าหน้าที่ตัวจริงไม่กลัวให้คุณโทรกลับหรือเปิดแอปดู'],
+ transfer:['โอนสายให้ตำรวจ','บริษัทขนส่งโอนสายเข้าโต๊ะตำรวจไม่ได้ และไม่มีใครห้ามคุณวางสายได้'],
+ secret:['ห้ามบอกใคร','เขาต้องการให้คุณอยู่คนเดียว เพราะคนข้างๆ มักจับได้ก่อน'],
+ pay:['ให้โอนเงินไปตรวจสอบ','ตำรวจตรวจเส้นทางเงินได้โดยไม่ต้องให้คุณโอนออกจากบัญชี'],
+ mule:['บัญชีเป็นชื่อคนธรรมดา','หน่วยงานรัฐไม่รับเงินเข้าบัญชีส่วนตัว นี่คือบัญชีม้า'],
+ fake:['เส้นตายไม่มีจริง','หมดเวลาแล้วไม่มีอะไรเกิดขึ้น เขายังอยากคุยต่อ เพราะยังไม่ได้เงิน'],
+ extra:['จ่ายแล้วขอเพิ่ม','จ่ายครั้งแรกไม่ได้ทำให้จบ แต่บอกเขาว่าคุณยอมโอน']
+};
+
+// บท: say = ข้อความ, to = ทางเลือก [ข้อความบนปุ่ม, ฉากถัดไป, สิ่งที่เราพูด]
+const sms={mode:'',face:'sms',name:'SONGWAI-EXP',sub:'ข้อความ SMS จากผู้ส่งที่ไม่เคยติดต่อ'};
+const agent={mode:'call',face:'agent',name:'“เจ้าหน้าที่ส่งไว”',sub:'กำลังคุยสาย'};
+const cop={mode:'call',face:'cop',name:'“ร.ต.อ.วิชัย”',sub:'กำลังคุยสาย'};
+const N={
+ start:{...sms,fresh:1,say:[
+  {sys:'วันพุธ 12:04 น.'},
+  {t:'แจ้งเตือน พัสดุของท่านตกค้างที่ศูนย์คัดแยก เนื่องจากที่อยู่ไม่ชัดเจน',sig:'noid'},
+  {t:'กรุณายืนยันภายใน 2 ชั่วโมง มิฉะนั้นพัสดุจะถูกตีกลับและมีค่าปรับ',sig:'rush'},
+  {t:'ยืนยันที่อยู่ songwai-parcel.example',sig:'link'}],
+  ask:'แตะประโยคที่น่าสงสัยก่อน แล้วค่อยเลือก',
+  to:[['กดลิงก์เข้าไปดู','web'],['ตอบกลับ ขอเลขพัสดุ','reply','ขอเลขพัสดุหน่อย'],['ไม่ตอบ แล้วบล็อกเบอร์นี้','blocked']]},
+ reply:{...sms,say:[
+  {t:'เลข TH0091-2286 ค่ะ',sig:'wrongid'},
+  {t:'กดยืนยันในลิงก์ได้เลยนะคะ ตอนนี้เหลือเวลาไม่มากแล้ว',sig:'rush'}],
+  to:[['กดลิงก์เข้าไปดู','web'],['ไม่ตอบแล้ว บล็อกเบอร์นี้','blocked']]},
+ web:{...sms,say:[{sys:'หน้าเว็บเปิดขึ้นมา (หน้าจำลองในเกม)'},{web:1,sig:'card'}],
+  to:[['กรอกบัตร จ่าย 25 บาทให้จบๆ','paid'],['ปิดหน้าเว็บ','closed']]},
+ closed:{...sms,say:[{sys:'คุณปิดหน้าเว็บ ยังไม่ได้กรอกอะไรไป แต่เขารู้แล้วว่าเบอร์นี้มีคนใช้อยู่'}],to:[['ไปต่อ','ring1']]},
+ paid:{...sms,say:[{sys:'บัตรของคุณถูกใช้ 12,900 บาท ที่ร้านค้าต่างประเทศ',bad:1,cost:12900},{sys:'ไม่ใช่ 25 บาทอย่างที่เห็นในเว็บ คุณรีบโทรอายัดบัตร เงินที่เหลือจึงยังอยู่'}],on:s=>s.paid=1,to:[['ไปต่อ','ring1']]},
+ blocked:{...sms,say:[{sys:'คุณบล็อกเบอร์นี้แล้ว'},{sys:'สิบนาทีต่อมา โทรศัพท์ดังขึ้น'}],to:[['ดูว่าใครโทรมา','ring1']]},
+ ring1:{mode:'call ring',face:'who',name:'สายเรียกเข้า',sub:'ไม่มีชื่อในเครื่อง',fresh:1,say:[{t:'+697 555 0142',sig:'intl'}],to:[['รับสาย','call1'],['ไม่รับ','ring2']]},
+ ring2:{mode:'call ring',face:'who',name:'สายเรียกเข้าอีกครั้ง',sub:'ไม่มีชื่อในเครื่อง',fresh:1,say:[{t:'02 555 0142',note:'เบอร์นี้ดูปกติ แต่เบอร์ที่โชว์บนจอปลอมได้ ต้องดูที่เนื้อหาแทน'}],to:[['รับสาย','call1'],['ไม่รับ','declined']]},
+ declined:{...sms,face:'who',name:'สายที่ไม่ได้รับ 2 สาย',sub:'ไม่มีข้อความฝากไว้',fresh:1,say:[{sys:'คุณไม่รับทั้งสองสาย แล้วเปิดแอปดูเอง พัสดุยังนำส่งตามปกติ'}],to:[['ไปต่อ','rider']]},
+ call1:{...agent,fresh:1,say:s=>[
+  {t:'สวัสดีค่ะ ดิฉันโทรจากส่งไว เอ็กซ์เพรสค่ะ'},
+  ...(s.paid?[{t:'เมื่อครู่บัตรคุณมีรายการแปลกๆ ใช่ไหมคะ เรื่องนี้เกี่ยวกันค่ะ',note:'เขารู้เรื่องบัตร เพราะเป็นพวกเดียวกับเว็บเมื่อกี้'}]:[]),
+  {t:'เราพบพัสดุอีกกล่องในชื่อคุณ ข้างในมีบัตรเอทีเอ็ม 8 ใบกับยาเสพติดค่ะ',sig:'scare'}],
+  to:[['“ไม่ใช่ของฉันนะ!”','call2','ไม่ใช่ของฉันนะ!'],['“ขอเลขพัสดุ จะเช็กในแอป”','call1b','ขอเลขพัสดุ จะเช็กในแอป'],['วางสาย','hung']]},
+ call1b:{...agent,say:[{t:'ตอนนี้ระบบล็อกเลขไว้แล้วค่ะ เช็กในแอปไม่ได้ ต้องคุยกับเจ้าหน้าที่เท่านั้น',sig:'nocheck'}],
+  to:[['“แล้วต้องทำยังไง”','call2','แล้วต้องทำยังไง'],['วางสาย','hung']]},
+ call2:{...agent,say:[
+  {t:'ดิฉันจะโอนสายให้ตำรวจเจ้าของคดีนะคะ ห้ามวางสายเด็ดขาด',sig:'transfer'},
+  {sys:'เสียงรอสาย 3 วินาที',who:cop},
+  {t:'ผมร้อยตำรวจเอกวิชัย คดีนี้เป็นความลับ ห้ามบอกใคร แม้แต่คนในบ้าน',sig:'secret'}],
+  to:[['“ขอวางก่อน เดี๋ยวโทรกลับที่สถานี”','call2b','ขอวางก่อน เดี๋ยวโทรกลับที่สถานี'],['“ต้องทำยังไงถึงจะพ้นผิด”','call3','ต้องทำยังไงถึงจะพ้นผิด'],['วางสาย','hung']]},
+ call2b:{...cop,say:[{t:'ไม่ได้ครับ โทรกลับมาจะไม่เจอผม ถ้าคุณวาง ผมต้องออกหมายจับทันที',sig:'nocheck'}],
+  to:[['“งั้นต้องทำยังไง”','call3','งั้นต้องทำยังไง'],['วางสาย','hung']]},
+ call3:{...cop,say:[
+  {t:'โอนเงินทั้งหมดเข้าบัญชีกลางให้เราตรวจ ถ้าบริสุทธิ์ เราคืนให้ใน 30 นาที',sig:'pay'},
+  {t:'จดนะครับ ชื่อบัญชี น.ส.พิมพ์ใจ ดีเสมอ',sig:'mule'},
+  {t:'คุณมีเวลา 15 วินาที ก่อนผมส่งเรื่องออกหมายจับ',sig:'rush'}],
+  clock:15,late:{t:'เอ่อ… เห็นใจครับ ผมต่อเวลาให้อีกหน่อยก็ได้',sig:'fake'},
+  to:[['โอนทั้งหมดให้เขาตรวจ','all'],['โอนไปก่อน 5,000 บาท','some'],['วางสาย','hung']]},
+ some:{...cop,say:[{sys:'โอนออก 5,000 บาท',bad:1,cost:5000},{t:'ได้รับแล้วครับ แต่ยอดไม่ครบ ต้องโอนส่วนที่เหลือก่อน ถึงจะคืนได้ทั้งหมด',sig:'extra'}],
+  to:[['โอนที่เหลือ จะได้คืนครบ','all'],['วางสาย','hung']]},
+ all:{...cop,say:[{sys:'โอนออกทั้งหมด',bad:1,cost:1e9},{sys:'สายตัดไปทันที โทรกลับไม่ติดแล้ว'}],
+  to:[['โทรแจ้งธนาคารกับ 1441 เดี๋ยวนี้','report'],['รอเขาโทรกลับมาคืนเงิน','wait']]},
+ report:{mode:'',face:'who',name:'แจ้งเหตุ',sub:'ธนาคารและสายด่วน 1441',fresh:1,say:[{sys:'เจ้าหน้าที่รับเรื่องและเริ่มไล่ระงับบัญชีปลายทาง'},{sys:'คุณทำถูกแล้ว ยิ่งแจ้งเร็ว ยิ่งมีโอกาสอายัดทัน แต่ไม่มีใครรับประกันว่าจะได้เงินคืน'}],to:[['ไปต่อ','rider']]},
+ wait:{mode:'',face:'who',name:'ไม่มีสายเรียกเข้า',sub:'ผ่านไปสองชั่วโมง',fresh:1,say:[{sys:'ไม่มีใครโทรกลับ ระหว่างที่คุณรอ เงินถูกโอนต่อไปอีกหลายบัญชี ยิ่งแจ้งช้า ยิ่งตามยาก'}],to:[['ไปต่อ','rider']]},
+ hung:{mode:'',face:'who',name:'วางสายแล้ว',sub:'เงียบดี',fresh:1,say:[{sys:'ไม่มีหมายจับ ไม่มีใครมาที่บ้าน'}],to:[['โทรหาส่งไวเอง ด้วยเบอร์ในแอป','verify'],['ช่างมัน ไปต่อ','rider']]},
+ verify:{mode:'',face:'who',name:'ส่งไว เอ็กซ์เพรส ตัวจริง',sub:'คุณเป็นฝ่ายโทรไป',say:[{sys:'“ไม่มีพัสดุตกค้างค่ะ ไม่มีคดีด้วย ช่วงนี้มีคนแอบอ้างเราเยอะ ขอบคุณที่โทรมาเช็กนะคะ”'}],to:[['ไปต่อ','rider']]},
+ rider:{mode:'',face:'rider',name:'081 555 0199',sub:'ข้อความ SMS จากเบอร์ที่ไม่รู้จัก',fresh:1,say:[
+  {sys:'14:20 น. มีข้อความใหม่'},
+  {t:'สวัสดีครับ ส่งไวครับ พัสดุ SW-2098-4471 ถึงหน้าหมู่บ้านแล้ว',no:'ยังไม่ใช่โป๊ะ ลองเทียบเลขกับคำสั่งซื้อดู'},
+  {t:'ไม่มีค่าใช้จ่ายครับ ฝากไว้ที่ป้อมยามได้ไหมครับ',no:'ยังไม่ใช่โป๊ะ ดูว่าเขาขออะไรจากคุณหรือเปล่า'}],
+  ask:'รายนี้ล่ะ จริงหรือปลอม',
+  to:[['มิจฉาชีพอีกแล้ว บล็อก','rno'],['“ฝากไว้ที่ป้อมได้เลย”','ryes','ฝากไว้ที่ป้อมได้เลย']]},
+ ryes:{mode:'',face:'rider',name:'081 555 0199',sub:'ไรเดอร์ส่งไว',on:s=>s.shoes=1,say:[{t:'เรียบร้อยครับ ขอบคุณครับ'},{sys:'คนนี้ตัวจริง เลขพัสดุตรงกับในแอป ไม่ขอเงิน ไม่ขอข้อมูล ไม่เร่ง'}],to:[['ดูผลของฉัน','END']]},
+ rno:{mode:'',face:'rider',name:'081 555 0199',sub:'ไรเดอร์ส่งไว',say:[{sys:'คนนี้ตัวจริง รองเท้าถูกตีกลับไปแล้ว'},{sys:'เลขพัสดุตรงกับในแอป ไม่ขอเงิน ไม่ขอข้อมูล ไม่เร่ง ระวังไว้ดีแล้ว แต่เช็กก่อนตัดสินจะดีกว่า'}],to:[['ดูผลของฉัน','END']]}
+};
+
+const bust='<path d="M8 100C10 74 28 68 50 68S90 74 92 100Z" fill="#f3cfc9"/><circle cx="50" cy="44" r="24" fill="#dc9f5c"/>';
+const FACE={
+ sms:'<path d="M20 34 50 22 82 32V70L52 82 20 70Z" fill="#dc9f5c"/><path d="M52 44 82 32V70L52 82Z" fill="#b87a3b"/><path d="M20 34 50 22 82 32 52 44Z" fill="#efbd80"/><path d="M33 39 63 27 69 29 39 41V55L33 53Z" fill="#d92d1a"/>',
+ who:bust+'<text x="50" y="55" text-anchor="middle" font-family="Mitr,Tahoma" font-weight="600" font-size="32" fill="#2b0d12">?</text>',
+ agent:bust+'<path d="M24 46C24 6 76 6 76 46" fill="none" stroke="#ffe04a" stroke-width="6"/><rect x="18" y="38" width="12" height="20" rx="6" fill="#ffe04a"/><rect x="70" y="38" width="12" height="20" rx="6" fill="#ffe04a"/><path d="M76 56Q74 66 58 62" fill="none" stroke="#ffe04a" stroke-width="4"/>',
+ cop:bust+'<path d="M22 32C20 12 34 8 50 8S80 12 78 32Q50 22 22 32Z" fill="#8a6a3a"/><path d="M26 34Q50 24 74 34L70 41Q50 33 30 41Z" fill="#160508"/><path d="M50 11 55 18 50 25 45 18Z" fill="#ffe04a"/>',
+ rider:'<path d="M8 100C10 74 28 68 50 68S90 74 92 100Z" fill="#d92d1a"/><circle cx="50" cy="44" r="24" fill="#f2c7a0"/><path d="M22 44C20 12 80 12 78 44H66Q50 34 34 44Z" fill="#2b0d12"/><circle cx="42" cy="50" r="3" fill="#2b0d12"/><circle cx="58" cy="50" r="3" fill="#2b0d12"/><path d="M42 58Q50 65 58 58" stroke="#2b0d12" stroke-width="3" fill="none"/>'
+};
+const face=f=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="${f==='sms'||f==='rider'?'#ffe04a':'#6d2630'}"/>${FACE[f]}</svg>`;
+
+let S,T,tick,ac,sound=true;
+const fresh=()=>({scr:'title',node:'',step:0,money:START,log:[],found:{},seen:{},miss:0,left:null});
+const lines=n=>typeof n.say==='function'?n.say(S):n.say;
+
+function beep(...f){
+ if(!sound)return;
+ try{ac??=new AudioContext();f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=h;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.18)})}catch{}
+}
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+
+function row(m,i,isNew){
+ const out=[];let b;
+ if(m.sys){b=el('p','sys'+(m.bad?' bad':''),m.sys)}
+ else if(m.me){b=el('p','msg me',m.me)}
+ else{
+  b=el('button','msg'+(m.web?' web':''));b.type='button';
+  if(m.web)b.innerHTML='<span class="url">songwai-parcel.example/pay</span><span class="in"><strong>ชำระค่าจัดส่งใหม่ 25 บาท</strong><span class="f">เลขบัตร 16 หลัก</span><span class="f">วันหมดอายุ และรหัสหลังบัตร 3 ตัว</span><span class="f">รหัส OTP ที่ได้รับทาง SMS</span></span>';
+  else b.textContent=m.t;
+  b.onclick=()=>flag(i);
+  if(m.done){
+   b.disabled=true;b.style.cursor='default';
+   if(m.sig){b.classList.add('hit');if(isNew)b.classList.add('new');b.append(el('span','stamp','โป๊ะ!'))}
+  }
+ }
+ out.push(b);
+ if(m.done){
+  const w=el('p','why');
+  if(m.sig){w.append(el('b','',SIG[m.sig][0]),SIG[m.sig][1])}
+  else w.textContent=m.note||m.no||'ประโยคนี้ยังไม่มีอะไรผิด';
+  out.push(w);
+ }
+ return out;
+}
+function drawLog(newest=-1){$('log').replaceChildren(...S.log.flatMap((m,i)=>row(m,i,i===newest)))}
+const down=()=>$('log').scrollTo({top:$('log').scrollHeight,behavior:calm?'auto':'smooth'});
+function flag(i){
+ const m=S.log[i];if(m.done)return;
+ m.done=1;
+ if(m.sig){S.found[m.sig]=1;beep(660,990)}else{if(!m.note)S.miss++;beep(180)}
+ const keep=$('log').scrollTop,d=$('log').querySelector('.dots');drawLog(i);if(d)$('log').append(d);$('log').scrollTop=keep;
+ $('log').children[[...S.log].slice(0,i).reduce((a,x)=>a+(x.done?2:1),0)+1]?.scrollIntoView({block:'nearest',behavior:calm?'auto':'smooth'});
+}
+function push(m){
+ if(m.cost){S.money=Math.max(0,S.money-m.cost);cash();$('play').querySelector('.top').classList.add('hit');beep(220,160,110)}
+ else if(!m.sys&&!m.me)beep(520);
+ if(m.sig)S.seen[m.sig]??=m.t||'ชำระค่าจัดส่งใหม่ 25 บาท';
+ S.log.push({...m});
+ $('log').append(...row(S.log.at(-1),S.log.length-1));down();
+}
+const cash=()=>$('cash').textContent=baht(S.money);
+
+function go(id,mine){
+ clearTimeout(T);clearInterval(tick);
+ if(id==='END'){S.scr='end';return show()}
+ const n=N[id];S.node=id;S.step=0;S.left=n.clock??null;
+ if(n.fresh)S.log=[];
+ n.on?.(S);
+ if(mine)S.log.push({me:mine});
+ scene();
+}
+// หัวจอ: บางฉากเปลี่ยนคนพูดกลางทาง
+function head(){
+ const n=N[S.node],h=lines(n).slice(0,S.step).findLast(m=>m.who)?.who||n;
+ $('face').innerHTML=face(h.face);$('name').textContent=h.name;$('sub').textContent=h.sub;
+}
+function scene(){
+ const n=N[S.node];
+ $('play').className=n.mode;$('play').querySelector('.top').classList.remove('hit');
+ head();
+ cash();drawLog();down();$('act').replaceChildren(el('p','','…'));
+ if(n.mode.includes('ring'))beep(740,880,740,880);
+ next();
+}
+function next(){
+ const n=N[S.node],m=lines(n)[S.step];
+ if(!m)return choices();
+ const quick=m.sys||n.mode.includes('ring');let d;
+ if(!quick){d=el('div','dots');d.innerHTML='<i></i><i></i><i></i>';d.setAttribute('aria-hidden','true');$('log').append(d);down()}
+ T=setTimeout(()=>{d?.remove();S.step++;push(m);if(m.who)head();next()},quick?450:Math.min(1900,700+m.t?.length*16||900));
+}
+function choices(){
+ const n=N[S.node],a=[];
+ if(S.left!=null){
+  const c=el('div');c.id='clock';c.innerHTML='<span class="num"></span><div><i></i></div>';a.push(c);
+  const paint=()=>{c.firstChild.textContent=S.left;c.querySelector('i').style.width=S.left/n.clock*100+'%'};paint();
+  clearInterval(tick);
+  if(S.left>0)tick=setInterval(()=>{
+   if($('dlg').open)return;
+   S.left--;paint();if(S.left<=5&&S.left>0)beep(880);
+   if(S.left<=0){clearInterval(tick);T=setTimeout(()=>push(n.late),1600)}
+  },1000);
+ }
+ if(n.ask)a.push(el('p','',n.ask));
+ n.to.forEach(([t,to,mine])=>{const b=el('button','',t);b.type='button';b.onclick=()=>go(to,mine);a.push(b)});
+ $('act').replaceChildren(...a);down();
+}
+
+function ending(){
+ const m=S.money,seen=Object.keys(SIG).filter(k=>S.seen[k]),got=seen.filter(k=>S.found[k]).length;
+ const [t,d]=m===START?(S.shoes?['รอดครบ ได้ของด้วย','คุณไม่เสียสักบาท และแยกไรเดอร์ตัวจริงออกจากตัวปลอมได้']:['เงินครบ แต่ของถูกตีกลับ','คุณไม่เสียสักบาท ครั้งหน้าลองเทียบเลขพัสดุในแอปก่อนบล็อก'])
+  :m>0?['เสียไปบางส่วน แต่หยุดทัน','คุณเสีย '+baht(START-m)+' การหยุดกลางทางยากที่สุด และคุณทำได้']
+  :['โดนหมดบัญชี','โชคดีที่เป็นแค่ในเกม คนที่ระวังตัวดีก็พลาดได้ ลองดูว่าหลุดตรงไหน'];
+ $('et').textContent=t;$('ed').textContent=d;
+ $('f1').textContent=baht(m);$('f2').textContent=got+' จาก '+seen.length;$('f3').textContent=S.miss+' ครั้ง';
+ $('list').replaceChildren(...[...seen].sort((a,b)=>(S.found[a]?1:0)-(S.found[b]?1:0)).map(k=>{
+  const li=el('li');li.append(el('em',S.found[k]?'':'no',S.found[k]?'จับได้':'หลุดไป'),el('b','',SIG[k][0]),el('q','',S.seen[k]),SIG[k][1]);return li}));
+ let all={};try{all=JSON.parse(localStorage.getItem('jabpo1')||'{}')}catch{}
+ Object.assign(all,S.found);try{localStorage.setItem('jabpo1',JSON.stringify(all))}catch{}
+ const tot=Object.keys(SIG).length,sum=Object.keys(SIG).filter(k=>all[k]).length;
+ $('more').textContent=sum===tot?`คุณสะสมครบทั้ง ${tot} จุดแล้ว`:`รวมทุกรอบ คุณจับได้ ${sum} จาก ${tot} จุด บางจุดซ่อนอยู่ในทางเลือกที่คุณยังไม่ได้ลอง`;
+ S.res=`ฉันเล่น “จับโป๊ะ ตอนพัสดุตกค้าง” เหลือเงิน ${baht(m)} จาก ${baht(START)} จับโป๊ะได้ ${got} จาก ${seen.length} จุด คุณจะรอดไหม`;
+}
+function show(){
+ for(const i of ['title','play','end'])$(i).hidden=S.scr!==i;
+ if(S.scr==='end'){ending();scrollTo(0,0)}
+}
+function begin(){S=fresh();S.scr='play';show();go('start')}
+
+$('start').onclick=begin;$('again').onclick=begin;
+$('order').onclick=()=>$('dlg').showModal();
+$('close').onclick=()=>$('dlg').close();
+$('snd').onclick=e=>{sound=!sound;e.target.textContent='เสียง: '+(sound?'เปิด':'ปิด');e.target.setAttribute('aria-pressed',sound)};
+$('copy').onclick=async e=>{
+ const link=self===top&&location.protocol.startsWith('http')?' '+location.href:'';
+ try{await navigator.clipboard.writeText(S.res+link);e.target.textContent='คัดลอกแล้ว'}catch{e.target.textContent='คัดลอกไม่ได้ในเบราว์เซอร์นี้'}
+ setTimeout(()=>e.target.textContent='คัดลอกผลไปท้าเพื่อน',2200)};
+
+window.claude?.hot?.snapshot(()=>({S}));
+const boot=d=>{S=d?.S?.scr?d.S:fresh();show();if(S.scr==='play')scene()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
