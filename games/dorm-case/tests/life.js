@@ -91,7 +91,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
   // พัง: เลือกทางที่ปิดเรื่อง แล้วตอนจบต้องเล่าผล
   await boot(id,'?norand=1');
   const f=await p.evaluate(w=>{const S=__game.S,A=CASE.arcs;Object.keys(A).forEach(x=>{if(x!==w)S.arc[x]={b:0,f:1}});
-    Object.assign(S,{day:2,trust:70,money:3000,slot:3,phase:'dusk'});if(/^s(1[7-9]|2\d)$/.test(CASE.id))S.hr=11;S.talk[w]=1;S.gentle[w]=1;__game.render();document.querySelector('[data-a=dusk]').click();
+    Object.assign(S,{day:2,trust:70,money:3000,slot:3,phase:'dusk'});if(/^s(1[7-9]|2\d)$/.test(CASE.id))S.hr=11;if(CASE.id==='s29')S.w3={w:{sri:'a',ote:'a',diw:'b',mild:'b',may:'c'}[w],at:11,u:{}};S.talk[w]=1;S.gentle[w]=1;__game.render();document.querySelector('[data-a=dusk]').click();
     if(!S.chat||S.chat.dm!==w)return {err:'no dm'};document.querySelector('[data-a=qans]:not([disabled])')?.click();
     const fi=A[w].beats[0].opts.findIndex(o=>o.go==='fail');if(fi<0)return {err:'no fail option'};document.querySelectorAll('[data-a=dmans]')[fi].click();document.querySelector('[data-a=chatdone]').click();
     Object.assign(S,{day:3,phase:'play',slot:0,node:null});__game.render();document.querySelector('[data-tab=people]').click();

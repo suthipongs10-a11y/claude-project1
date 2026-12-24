@@ -61,7 +61,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5'+S2E).split(',')){
   // ตรวจว่าเป้ายังให้หลักฐานใหม่ได้จริง
   const live=(s,id)=>{const pl=K.PLACES.find(x=>x.id===id);const has=c=>s.clues.includes(c),any=a=>!a||a.some(has);
     if(pl){const st=pl.steps[s.place[id]||0];if(!st||!any(pl.need))return false;const r=Array.isArray(st)?st:st.r;if(!Array.isArray(st)&&(!any(st.need)||(st.gone&&st.gone(s))))return false;return !has(r[0])}
-    const a=K.T[id];if(!a||(K.P[id].show&&!K.P[id].show(s)))return false;for(let i=s.talk[id]||0;i<a.length;i++){const st=a[i];
+    const a=K.T[id];if(!a||(K.P[id].show&&!K.split&&!K.P[id].show(s)))return false;for(let i=s.talk[id]||0;i<a.length;i++){const st=a[i];
       const cs=[st.g&&st.g[2].clue,st.p&&st.p[2].clue].filter(Boolean);if(cs.some(c=>!has(c)))return true}return false};
   for(const id of Object.keys(K.P).filter(w=>w!==H.who).concat(K.PLACES.map(x=>x.id)))if(!H.cards[id])out.problems.push('no riddle for '+id);
   for(let n=0;n<G;n++){document.querySelector('[data-a=restart]')?.click();localStorage.removeItem(K.save);
@@ -94,14 +94,15 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5'+S2E).split(',')){
       continue}
     if(hb&&hb.disabled&&s.money<(typeof H.cost==='function'?H.cost(s):H.cost)&&!/(เงิน|เงินสด|งบหอ|เบี้ยเลี้ยง|เงินกองกลาง)ไม่พอ/.test(hb.closest('.person').textContent)&&+s.flags.hintDay!==s.day&&!(K.clock?s.hr>=K.clock.hours-(H.hr||1):s.day>=K.days&&s.slot>=(K.slotsToday?K.slotsToday(s):3)-1)&&(!K.P[H.who].avail||K.P[H.who].avail(s)))out.problems.push('poor but no reason shown '+JSON.stringify([s.day,s.hr,s.money,hb.closest('.person').textContent]));
     if(hb&&hb.disabled&&/(เงิน|เงินสด|งบหอ|เบี้ยเลี้ยง|เงินกองกลาง)ไม่พอ/.test(hb.closest('.person').textContent))out.poor++;
-    const pool=[...qa('[data-a=talk]'),...(go('dorm'),qa('[data-a=ins]')),...qa('[data-a=mg]')];const c=R(pool);
+    const pool=[...qa('[data-a=talk]'),...(go('dorm'),qa('[data-a=ins]')),...qa('[data-a=mg]')];let c=R(pool);
+    if(CASE.id==='s29'&&(!c||Math.random()<.3)){const w=R(['a','b','c']);go('dorm');const b=qa(`[data-a=kx][data-k=sw][data-v=${w}]`)[0];if(b&&Math.random()<.8){b.click();continue}if(!c)c=qa('[data-a=act]')[0];if(c.dataset.a==='act'){c.click();continue}}
     if(c.dataset.a==='talk'){go('people');qa(`[data-a=talk][data-w=${c.dataset.w}]`)[0].click()}else{go('dorm');(c.dataset.a==='ins'?qa(`[data-a=ins][data-id=${c.dataset.id}]`):qa(`[data-a=mg][data-k=${c.dataset.k}]`))[0].click()}
    }}
   // เงินไม่พอ: ปุ่มต้องปิด
   document.querySelector('[data-a=restart]')?.click();document.querySelector('[data-a=start]')?.click();
   // ฉากเปิดบางตอนมีหลายฉากต่อกัน (ตอนที่ 6 มีสาม)
   for(let i=0;i<5&&S().phase==='node';i++)qa('[data-a=pick]')[0].click();
-  S().slot=1;S().money=50;go('people');const hb=document.querySelector('[data-a=hint]');
+  S().slot=1;S().money=20;if(CASE.id==='s29')S().w3={w:'a',at:S().hr,u:{}};go('people');const hb=document.querySelector('[data-a=hint]');
   if(!hb||!hb.disabled||!/(เงิน|เงินสด|งบหอ|เบี้ยเลี้ยง|เงินกองกลาง)ไม่พอ/.test(hb.closest('.person').textContent))out.problems.push('hint not blocked when broke '+JSON.stringify([S().hr,S().phase,hb&&hb.closest('.person').textContent]));
   return out},G);
  res.problems=[...new Set(res.problems)];

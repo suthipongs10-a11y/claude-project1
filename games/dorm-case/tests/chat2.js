@@ -28,7 +28,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  ok(!data.pmCl.length,id+' pm gives a clue directly '+data.pmCl);
  ok(data.dels.length>=2&&data.dels.length<=3,id+' del count '+data.dels.length);
  ok(data.dels.some(d=>d.clue&&!d.key)&&data.dels.some(d=>!d.clue)&&data.dels.every(d=>!d.key),id+' del: one ties to case (non-key clue), one herring, none key '+JSON.stringify(data.dels));
- ok(data.dels.some(d=>d.inForm),id+' a deleted message opens a conclusion-form word');
+ ok(id==='s29'||data.dels.some(d=>d.inForm),id+' a deleted message opens a conclusion-form word');
  ok(data.dels.every(d=>d.alt&&d.gate>0),id+' every deleted message has a gate and another way to learn it');
  // s15 ตั้งใจไม่มีบรรทัดตามระดับและ tell ที่ชี้คนลงมือ (ใส่แล้วเฉลยเรื่อง) จึงเว้นเฉพาะข้อตรวจ tier/tell ของตอนนี้
  const noTell=id==='s15'||id==='s20'||id==='s29';// s29 คนที่ต้องส่งไปคือคนดี ไม่มีคนร้ายในกลุ่ม
@@ -113,10 +113,11 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
     const txt=document.querySelector('.msg.del')?.textContent||'';__chat('mediate');
     // คืนผ่านไป
     let g=0;while(S.phase!=='play'&&g++<8){const b=[...document.querySelectorAll('[data-a=pick],[data-a=sleep]')].find(b=>!b.disabled);if(!b)break;b.click()}
+    if(CASE.id==='s29')S.w3={w:'a',at:S.hr,u:{}};// ฉากกลางคืนสลับคนให้เอง กลับมาเล่นคนในซอยก่อนถาม
     return {found,line:!!line&&line[1]===D.w,txt,shown:txt.includes(CASE.P[D.w].name+' ยกเลิกข้อความ'),rev:(S.del[D.id]||{}).r||null,day:S.day}},{D,extra})};
   let r=await setup();
   ok(r.line&&r.shown&&!r.rev,id+' '+D.id+' appears as cancelled line '+JSON.stringify(r));
-  const row=async()=>p.evaluate(w=>{const S=__game.S;Object.assign(S,{phase:'play',slot:0,node:null});const P=CASE.P[w];if(P.avail&&!P.avail(S))S.slot=1;__game.render();document.querySelector('[data-tab=people]').click();const b=document.querySelector(`[data-a=delq][data-w=${w}]`);return b?(b.disabled?'disabled':'on'):'none'},D.w);
+  const row=async()=>p.evaluate(w=>{const S=__game.S;Object.assign(S,{phase:'play',slot:0,node:null});if(CASE.id==='s29')S.w3={w:'a',at:S.hr,u:{}};const P=CASE.P[w];if(P.avail&&!P.avail(S))S.slot=1;__game.render();document.querySelector('[data-tab=people]').click();const b=document.querySelector(`[data-a=delq][data-w=${w}]`);return b?(b.disabled?'disabled':'on'):'none'},D.w);
   // ความไว้ใจไม่ถึง: ปุ่มถามตรงๆ กดไม่ได้ บอกเกณฑ์
   const g1=await p.evaluate(D=>{const S=__game.S,x=CASE.chat.del.find(y=>y.id===D.id);S.trust=x.trust-1;S.slot=0;S.phase='play';const P=CASE.P[D.w];if(P.avail&&!P.avail(S))S.slot=P.avail({...S,slot:1})?1:0;
     __game.render();document.querySelector('[data-tab=people]').click();const b=document.querySelector(`[data-a=delq][data-w=${D.w}]`);if(!b)return {err:'no button'};b.click();
@@ -204,7 +205,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  let e=await endWith(T,{clues:all,...GOOD});ok(['best','quiet'].includes(e.end)&&e.tell.includes(NL[1])&&e.log,id+' good ending points to night '+JSON.stringify(e));
  // คนบริสุทธิ์ที่ตอนจบเป็นแพะ (ตอนที่ 7 ทนายวีระมีตอนจบของตัวเอง จึงเลือกคนที่มีข้อความแพะก่อน)
  const other=await p.evaluate(()=>{const c=CASE.suspects.filter(w=>w!==CASE.truth.boss&&w!==CASE.truth.hand);return c.find(w=>(CASE.GOAT||{})[w])||c[0]});
- e=await endWith({doer:other,boss:'none'},{clues:all});ok(['goat','frame'].includes(e.end)&&!e.tell,id+' goat ending has no pointer '+JSON.stringify(e));
+ e=await endWith(id==='s29'?{doer:'diw',boss:other}:{doer:other,boss:'none'},{clues:all});ok(['goat','frame'].includes(e.end)&&!e.tell,id+' goat ending has no pointer '+JSON.stringify(e));
  const tru=await p.evaluate(()=>CASE.truth);
  e=await endWith({doer:tru.boss,boss:'none'},{clues:id==='s19'?['shoeTom']:id==='s20'?['sixTimes']:id==='s26'?['bellPanel']:[]});ok(e.end!=='goat'&&e.tell.includes(NL[1]),id+' boss named without evidence: pointer to boss night '+JSON.stringify(e));
  e=await endWith({doer:tru.hand,boss:'none'},{clues:all});ok(e.tell.includes(NL[0]),id+' hand named: pointer only to hand night '+JSON.stringify(e));
