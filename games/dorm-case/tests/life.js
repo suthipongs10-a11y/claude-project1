@@ -71,7 +71,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  ok(arcs.length>=5&&arcs.length<=6,id+' arcs '+arcs.length);
  for(const w of arcs){await boot(id,'?norand=1');
   const r=await p.evaluate(w=>{const S=__game.S,A=CASE.arcs,bad=[];
-    const prep=d=>{Object.assign(S,{day:d,trust:70,money:3000,heat:10,cond:60,slot:0,phase:'play',node:null});
+    const prep=d=>{Object.assign(S,{day:d,trust:70,money:3000,heat:10,cond:60,slot:0,phase:'play',node:null});if(CASE.id==='s17')S.hr=(d-1)*6+5;
       // ช่วงแรกที่เจ้าของเรื่องว่าง: บางคนในคดีซีซั่น 2 ยังไม่ตื่นตอนเช้า (P.avail)
       const av=CASE.P[w].avail;if(av)while(S.slot<2&&!av(S))S.slot++;S.talk[w]=Math.max(S.talk[w]||0,1);S.gentle[w]=1};
     Object.keys(A).forEach(x=>{if(x!==w)S.arc[x]={b:0,f:1}});
@@ -90,7 +90,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
   // พัง: เลือกทางที่ปิดเรื่อง แล้วตอนจบต้องเล่าผล
   await boot(id,'?norand=1');
   const f=await p.evaluate(w=>{const S=__game.S,A=CASE.arcs;Object.keys(A).forEach(x=>{if(x!==w)S.arc[x]={b:0,f:1}});
-    Object.assign(S,{day:2,trust:70,money:3000,slot:3,phase:'dusk'});S.talk[w]=1;S.gentle[w]=1;__game.render();document.querySelector('[data-a=dusk]').click();
+    Object.assign(S,{day:2,trust:70,money:3000,slot:3,phase:'dusk'});if(CASE.id==='s17')S.hr=11;S.talk[w]=1;S.gentle[w]=1;__game.render();document.querySelector('[data-a=dusk]').click();
     if(!S.chat||S.chat.dm!==w)return {err:'no dm'};document.querySelector('[data-a=qans]:not([disabled])')?.click();
     const fi=A[w].beats[0].opts.findIndex(o=>o.go==='fail');if(fi<0)return {err:'no fail option'};document.querySelectorAll('[data-a=dmans]')[fi].click();document.querySelector('[data-a=chatdone]').click();
     Object.assign(S,{day:3,phase:'play',slot:0,node:null});__game.render();document.querySelector('[data-tab=people]').click();
