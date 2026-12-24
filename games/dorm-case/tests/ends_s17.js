@@ -37,7 +37,7 @@ await run('f_tape','found',{fill:T,tp:{put:{},sel:{},miss:0,done:0},why:'ชี�
 await run('f_cond29','found',{fill:T,cond:29,why:'ชี้ถูกตัว'});
 await run('f_noback','found',{fill:T,flags:{tin:'safe'},why:'ชี้ถูกตัว'});
 await run('ash','ash',{fill:T,flags:{backup:1,tin:'burn'},why:'ชี้ถูกตัว'});
-await run('reach_b5','reach',{fill:T,drop:BOSS.slice(5),why:'5 ชิ้น'});
+await run('reach_b4','reach',{fill:T,drop:BOSS.slice(4),why:'4 ชิ้น'});
 await run('reach_n3','reach',{fill:{...T,want:'pay',hide:'quota'},why:'ถูก'});
 await run('reach_gave','reach',{fill:T,flags:{tin:'safe',gave:1},why:'ถูก'});});
 await part('b',async()=>{
