@@ -85,7 +85,7 @@ for(const w of [320,360,420]){const p=await mk(w);
   await shot(p,'end_s10_'+w);
   await p.click('#main [data-s2]');await p.waitForFunction(()=>CASE.id==='s11'&&CASE.C,null,{timeout:8000}).catch(()=>{});
   ok(await p.evaluate(()=>CASE.id==='s11'),'ปุ่มท้ายตอน 10 เปิด s11');
-  const last='s22';// ตอนล่าสุดของทั้งเกม
+  const last='s23';// ตอนล่าสุดของทั้งเกม
   await boot(p,'s16');await endAt('best');const q2=await p.evaluate(()=>document.querySelector('#main').innerText);ok(q2.includes('ซีซั่น 3 · ตอนที่ 1')&&q2.includes('สายที่ 19')&&await p.locator('#main [data-s2]').getAttribute('data-id')==='s17',w+' ท้ายซีซั่น 2 ชวนไปซีซั่น 3');await fits(p,'#main button',w+' ท้าย s16');
   await boot(p,last);await endAt('best');
   const t=await p.evaluate(()=>({t:document.querySelector('#main').innerText,nx:document.querySelectorAll('#main [data-next],#main .s2lead,#main [data-s2]').length}));
