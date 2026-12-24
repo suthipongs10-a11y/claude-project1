@@ -99,6 +99,7 @@ for(const EP of S2){const BAN=/^s(1[7-9]|2\d)$/.test(EP)?[...BAN0,'หอพั�
  const own=await p.evaluate(BAN=>{const o=new Set();(function w(x){if(typeof x==='string'){if(BAN.some(k=>x.includes(k)))o.add(x.replace(/<[^>]+>/g,''))}else if(x&&typeof x==='object')Object.values(x).forEach(w)})(CASE);return [...o].sort((a,b)=>b.length-a.length)},BAN);
  const scan=async tag=>{seen++;let t=await p.evaluate(()=>document.body.innerText+'\n'+document.title+'\n'+[...document.querySelectorAll('[aria-label],[alt]')].map(e=>e.getAttribute('aria-label')||e.alt).join(' ')+'\n'+window.__txt.join('\n'));
    for(const x of own)t=t.split(x).join(' ');
+   if(EP==='s24')t=t.split('ซอยจันทร์แรม').join(' ');// ที่อยู่หลังรูปในตอนจบ ตั้งใจให้มี (SEASON4.md) แต่จอตัดบรรทัดจนไม่ตรงกับข้อความเต็มในคดี
    const hit=BAN.filter(w=>t.includes(w));ok(!hit.length,EP+' '+tag+' มีคำ '+hit+' · '+(hit.length?t.slice(Math.max(0,t.indexOf(hit[0])-40),t.indexOf(hit[0])+40):''))};
  const force=async(o,tag,tab)=>{await p.evaluate(([o,tab])=>{document.querySelector('#sheet [data-a=close]')?.click();Object.assign(__game.S,o);__game.render();if(tab)document.querySelector('[data-tab='+tab+']')?.click()},[o,tab]);await scan(tag)};
  await scan('intro');await p.click('[data-a=start]');await scan('tutorial 0');
