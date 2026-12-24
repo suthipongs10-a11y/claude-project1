@@ -2,8 +2,8 @@
 const H=require('./h11'),{TRUE}=require('./lib'),SH=process.env.SHOTS||'';(async()=>{const {b,p,boot,S,click,adv,errs}=await H('?nostat=1&norand=1&nomg=1',360,'s22');
 const T=TRUE.s22,seen=new Set();let bad=0,n=0;
 const AL={put:{up:['loet','hallLog'],wt:['klin','strapOld'],bg:['wasan','fourDents'],hm:['none','emptyLoop']},miss:0,done:1},OK={st_klin:'ok',st_loet:'ok',st_wasan:'ok',hamK:'board',hamL:'book',hamW:'step'};
-const BOSS=['alone','receipt49','filmHall','deskLoan','schPlate','wasanSlip','chalkIn','choeiLate','filmDesk','wasanGift','wasanAsk'];
-const HAND=['darOrder','assetCut','newTag','dustLine','inkPen','keyLost','lawAsk','nammonDust','darSay','theemList'];
+const BOSS=['alone','receipt49','filmHall','deskLoan','wasanSlip','chalkIn','choeiLate','filmDesk'];
+const HAND=['darOrder','assetCut','newTag','inkPen','keyLost','dustLine','lawAsk'];
 const CALLS=Object.fromEntries(['c_offer','c_roof','c_dark','c_rain','c_last'].map(k=>[k,{t:1}]));
 // roll = ใช้เวลาให้ครบชั่วโมงจากหน่วยที่ 5 · node = ฉากที่บังคับเปิด
 const run=async(tag,want,{fill,flags=OK,drop=[],tp=AL,picks={},node,roll,hr=30,cond=60,heat=30,trust=70,why,text,not,who}={})=>{n++;await boot();try{
@@ -33,9 +33,10 @@ await run('best_edge','best',{fill:T,cond:30,drop:[...BOSS.slice(5),...HAND.slic
 await run('best_unsell','best',{fill:T,hr:35,flags:{...OK,sold:1,unsell:1},why:'ชี้ถูกตัว',text:'เขาติ๊กช่องว่าอ่านแล้ว'});
 await run('f_n4','found',{fill:{...T,why:'spider'},why:'สรุปยังผิด 1 ช่อง'});
 await run('f_cond29','found',{fill:T,cond:29,why:'ไฟเหลือน้อย'});
-await run('f_alone','found',{fill:T,drop:['alone'],tp:{put:{},miss:0},why:'ช่องตรงกลางแผ่นสามเรื่อง'});
+await run('sold_n4','sold',{fill:{...T,why:'spider'},flags:{...OK,sold:1},why:'ไม่ได้ซื้อคืน'});
 await run('sold','sold',{fill:T,flags:{...OK,sold:1},why:'ไม่ได้ซื้อคืน'});
-await run('sold_n4','sold',{fill:{...T,when:'one'},flags:{...OK,sold:1},why:'ไม่ได้ซื้อคืน'});
+for(const v of ['kitchen','one','five','now'])await run('when_'+v,'reach',{fill:{...T,when:v},why:'บอกเวลาที่หยิบผิด'});
+await run('no_alone','reach',{fill:{...T,when:'one'},drop:['alone'],tp:{put:{},miss:0},why:'บอกเวลาที่หยิบผิด'});
 for(const v of ['burn','keep','claim','gift'])await run('thief_'+v,'thief',{fill:{...T,use:v},why:'บอกผิดว่ากระดาษไปไหน'});});
 await part('b',async()=>{
 await run('reach_b4','reach',{fill:T,drop:BOSS.slice(4),why:'หลักฐานไม่พอ'});

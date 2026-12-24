@@ -6,18 +6,18 @@ const {b,p,boot,S,click,adv,errs}=await H('?nostat=1&nomg=1&norand=1',420,'s22')
 const picks={m1:0,m1b:0,m1c:0,c_offer:name==='wasan'?0:1,c_roof:1,c_dark:2,c_rain:0,c_last:1,n1:0,n2:1,n3:1,n4:0,n5:0,mo2:1,mo4:1,mo6:1,pk1:0,pk2:0,pl1:1,pl2:0,pw1:2,pw2:0};
 const has=(s,...c)=>c.every(x=>s.clues.includes(x));
 const ins=id=>({label:'ตรวจ '+id,sel:`[data-a=ins][data-id=${id}]`,tab:'dorm'}),talk=w=>({label:'คุย '+w,sel:`[data-a=talk][data-w=${w}]`,tab:'people',ans:1}),act=id=>({label:'ทำ '+id,sel:`[data-a=act][data-id=${id}]`,tab:'dorm'});
-const no=c=>s=>!has(s,c),st=(k,v)=>s=>s.flags['st_'+k]===v,un=k=>s=>!s.flags['st_'+k]&&s.heat<60,re=['klin','loet','wasan'].map(k=>[st(k,'mix'),act('re_'+k)]);
+const no=c=>s=>!has(s,c),st=(k,v)=>s=>s.flags['st_'+k]===v,un=k=>s=>!s.flags['st_'+k]&&s.heat<45,re=['klin','loet','wasan'].map(k=>[st(k,'mix'),act('re_'+k)]);
 const TELL=name==='klin'?[[un('klin'),act('ek')],[un('wasan'),act('ew')],[un('loet'),act('el')]]:[[un('wasan'),act('ew')],[un('loet'),act('el')],[un('klin'),act('ek')]];
-const TASKS=[[s=>s.flags.sold&&!s.flags.unsell&&s.hr>8,act('unsell')],[s=>s.cond<46&&s.flags.wax!=s.day,act('wax')],[s=>s.heat>=54&&s.flags.sit!=s.day,act('sit')],
+const TASKS=[[s=>s.flags.sold&&!s.flags.unsell&&s.hr>8,act('unsell')],[s=>s.cond<46&&s.flags.wax!=s.day,act('wax')],[s=>s.heat>=42&&s.flags.sit!=s.day,act('sit')],
  [no('emptyLoop'),ins('bag')],[no('wasanSee'),talk('wasan')],[no('hallLog'),ins('lobby')],...TELL,...re,[no('chalkIn'),ins('bag')],[no('newTag'),ins('lost')],[no('oldTag'),ins('lost')],[no('filmHall'),ins('lobby')],[no('nammonDust'),talk('nammon')],[no('choeiLate'),talk('choei')],[no('deskLoan'),ins('top')],
- [no('inkPen'),ins('doff')],[no('assetCut'),ins('doff')],[no('schPlate'),ins('school')],[no('receipt49'),ins('school')],[no('darSay'),talk('darani')],[no('darOrder'),talk('darani')],[no('wasanSlip'),talk('wasan')]];
+ [no('inkPen'),ins('doff')],[no('assetCut'),ins('doff')],[no('keyLost'),ins('doff')],[no('schPlate'),ins('school')],[no('receipt49'),ins('school')],[no('darSay'),talk('darani')],[no('darOrder'),talk('darani')],[no('wasanSlip'),talk('wasan')]];
 const usable=q=>p.evaluate(q=>{document.querySelector(`[data-tab=${q.tab}]`)?.click();const b=document.querySelector(q.sel);return !!b&&!b.disabled},q),plan=[];
 const go=async q=>{await click(q.sel);if(q.ans)await click('[data-a=ans][data-k=g]');await adv(picks)};
 const kx=(k,v)=>click(`#sheet [data-a=kx][data-k=${k}]`+(v!=null?`[data-v="${v}"]`:''));
 const trio=async()=>{const s=await S();if(s.phase!=='play'||has(s,'alone')||!['klin','loet','wasan'].some(k=>s.flags['st_'+k]))return;
   const todo=await p.evaluate(()=>{const S=__game.S,put=(S.tr||{}).put||{},cl=w=>S.flags['st_'+w]==='ok';return CASE.ROWS.filter(r=>!put[r[0]]&&(r[3]==='none'?CASE.WHO.every(cl):cl(r[3]))).map(r=>[r[0],r[3],r[4].find(c=>S.clues.includes(c))]).filter(x=>x[2])}),n=Object.keys((s.tr||{}).put||{}).length+todo.length;
-  if(!todo.length&&n<4)return;await click('[data-tab=dorm]');await click('[data-a=sheet][data-s=trio]');for(const [id,w,c] of todo){await kx('row',id);await kx('w',w);await kx('c',c);await kx('put')}
-  if(n>=4){await kx('aw','wasan');await kx('ac','wasanSee');await kx('ok')}const z=await S();if(z.hr!==s.hr)throw new Error('แผ่นกินเวลา '+(z.last||{}).text);await p.evaluate(()=>document.querySelector('#sheet [data-a=close]')?.click());plan.push(s.hr+' แผ่น '+todo.map(x=>x.join('<'))+(n>=4?' + คนตรงกลาง':''))};
+  const ac=['deskLoan','filmHall','filmDesk'].find(c=>has(s,c)),all=n>=4&&!!ac;if(!todo.length&&!all)return;await click('[data-tab=dorm]');await click('[data-a=sheet][data-s=trio]');for(const [id,w,c] of todo){await kx('row',id);await kx('w',w);await kx('c',c);await kx('put')}
+  if(all){await kx('aw','wasan');await kx('ac',ac);await kx('ok')}const z=await S();if(z.hr!==s.hr)throw new Error('แผ่นกินเวลา '+(z.last||{}).text);await p.evaluate(()=>document.querySelector('#sheet [data-a=close]')?.click());plan.push(s.hr+' แผ่น '+todo.map(x=>x.join('<'))+(all?' + คนตรงกลาง':''))};
 try{for(let i=0;i<60;i++){await adv(picks);await trio();const s=await S();if(s.phase!=='play')break;
   const n=await p.evaluate(()=>[CASE.cnt(__game.S,'boss'),CASE.cnt(__game.S,'hand')]);
   if(s.hr>=24&&n[0]>=5&&n[1]>=5&&has(s,'alone','receipt49','darOrder')&&!(s.flags.sold&&!s.flags.unsell)&&s.cond>=30)break;

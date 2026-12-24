@@ -30,10 +30,10 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
     const bad=Math.random()<err;(bad?[...W.slice(1),R(D)]:W).forEach(v=>kx('w',v));kx('ok');document.querySelector('#sheet [data-a=close]')?.click();return true};
   // s22: แผ่นสามเรื่อง เลือกแถว เลือกคนเล่า วางของ แล้วเติมคนตรงกลาง
   const trio22=(S,mode)=>{const K=CASE;if(!K.trioOn(S)||S.clues.includes('alone'))return false;const g=S.tr||{},put=g.put||{},left=K.ROWS.filter(r=>!put[r[0]]),cl=w=>S.flags['st_'+w]==='ok',all=K.WHO.every(cl),fit=left.map(r=>[r,(r[3]==='none'?all:cl(r[3]))?r[4].filter(c=>S.clues.includes(c)):[]]).filter(x=>x[1].length);
-    const err=mode==='random'?.85:mode==='naive'?.4:mode==='smart'?.12:.2;if(left.length&&!fit.length)return false;if(Math.random()>=(mode==='random'?.08:mode==='naive'?.15:mode==='smart'?.5:.4))return false;
+    const err=mode==='random'?.85:mode==='naive'?.4:mode==='smart'?.12:.2;if(left.length?!fit.length:mode!=='random'&&!['deskLoan','filmHall','filmDesk'].some(c=>S.clues.includes(c)))return false;if(Math.random()>=(mode==='random'?.08:mode==='naive'?.15:mode==='smart'?.5:.4))return false;
     const x=(k,v)=>{const b=[...document.querySelectorAll('#sheet [data-a=kx][data-k='+k+']')].filter(b=>!b.disabled&&(v==null||b.dataset.v===v));if(!b.length)return 0;b[v==null?Math.random()*b.length|0:0].click();return 1};
     document.querySelector('[data-tab=dorm]').click();const o=document.querySelector('[data-a=sheet][data-s=trio]');if(!o)return false;o.click();const wr=Math.random()<err;
-    if(left.length){const [r,ev]=R(fit);x('row',r[0]);x('w',wr?null:r[3]);x('c',wr?null:R(ev));x('put')}else{x('aw',wr?null:'wasan');x('ac',wr?null:'wasanSee');x('ok')}
+    if(left.length){const [r,ev]=R(fit);x('row',r[0]);x('w',wr?null:r[3]);x('c',wr?null:R(ev));x('put')}else{x('aw',wr?null:'wasan');x('ac',wr?null:['deskLoan','filmHall','filmDesk'].find(c=>S.clues.includes(c)));x('ok')}
     document.querySelector('#sheet [data-a=close]')?.click();return true};
   // s21: แผ่นสองยุค วางของจริงบนประโยคที่เล่า แล้วเติมช่องว่างหกชั่วโมง · คนเก่งอ่านก่อนวาง คนมั่วจิ้มสุ่ม
   const eras21=(S,mode)=>{const K=CASE;if(!K.eraOn(S)||S.clues.includes('sixHours'))return false;const g=S.er||{},put=g.put||{},n=Object.keys(put).length,vis=K.STM.filter(x=>S.flags[x[1]]&&!put[x[0]]),fit=vis.map(x=>[x[0],x[4].filter(c=>S.clues.includes(c))]).filter(x=>x[1].length),dry=['gateBook','waterMark'].filter(c=>S.clues.includes(c));
@@ -419,12 +419,14 @@ for(const mode of (process.env.MODES||'smart,naive,random,hint').split(',')){
       if(mode==='smart'||mode==='hint'){const ac=id=>{const x=go('dorm',`[data-a=act][data-id=${id}]`)[0];if(x&&!x.disabled){x.click();use.memo++;return true}},sm=mode==='smart';
         const go22=L=>{L=L.map(x=>go(x[0],x[0]==='dorm'?`[data-a=ins][data-id=${x[1]}]`:`[data-a=talk][data-w=${x[1]}]`)[0]&&x).filter(Boolean);if(!L.length)return false;const x=R(L),b=go(x[0],x[0]==='dorm'?`[data-a=ins][data-id=${x[1]}]`:`[data-a=talk][data-w=${x[1]}]`)[0];if(!b||b.disabled)return false;b.click();use[x[0]==='dorm'?'ins':'talk']++;return true};
         // ปุ่มบอกว่าต่ำกว่า 60 เรื่องจะไม่ปน: คนเก่งฟังตอนที่ยังต่ำ
-        if(S.heat<60&&Math.random()<(sm?.45:.3)&&(ac('ek')||ac('el')||ac('ew')||ac('re_klin')||ac('re_loet')||ac('re_wasan')))continue;if(Math.random()<.6&&ac('unsell'))continue;
+        if(S.heat<CASE.MIX&&Math.random()<(sm?.45:.3)&&(ac('ek')||ac('el')||ac('ew')||ac('re_klin')||ac('re_loet')||ac('re_wasan')))continue;if(Math.random()<.6&&ac('unsell'))continue;
         if(!NOFOCUS&&Math.random()<(sm?.3:.18)){const n=k=>!S.clues.includes(k),L=[];if(n('wasanSee'))L.push(['people','wasan']);if(n('loetBag')||n('loetUp'))L.push(['people','loet']);if(n('emptyLoop')||n('chalkIn')||n('blankLeft'))L.push(['dorm','bag']);if(n('hallLog')||n('filmHall'))L.push(['dorm','lobby']);if(n('oldTag'))L.push(['dorm','lost']);if(go22(L))continue}
+        // การ์ดนับเวลาบอกว่าทางขึ้นโรงเรียนจะขาดตีหนึ่ง
+        if(!NOFOCUS&&S.hr>=11&&S.hr<21&&!S.clues.includes('receipt49')&&Math.random()<(sm?.12:.08)&&go22([['dorm','school']]))continue;
         // หน้าสรุปบอกจำนวนหลักฐานแต่ละฝั่ง: ยังไม่ถึงห้าก็ตามฝั่งนั้น
         if(!NOFOCUS&&S.hr>=10&&CASE.cnt(S,'hand')<5&&Math.random()<(sm?.3:.18)&&go22([['dorm','doff'],['dorm','lost'],['people','darani'],['people','theem'],['people','nammon']]))continue;
         if(!NOFOCUS&&S.hr>=10&&CASE.cnt(S,'boss')<5&&Math.random()<(sm?.35:.2)&&go22([['dorm','school'],['dorm','top'],['dorm','lobby'],['people','wasan'],['people','choei'],['people','luangsuk']]))continue;
-        if(S.cond<40&&Math.random()<.7&&ac('wax'))continue;if(S.heat>=54&&Math.random()<.7&&ac('sit'))continue;if(S.trust<32&&Math.random()<.7&&(ac('help')||ac('soup')))continue;if(Math.random()<.08&&ac('help'))continue}
+        if(S.cond<40&&Math.random()<.7&&ac('wax'))continue;if(S.heat>=CASE.MIX-4&&Math.random()<.7&&ac('sit'))continue;if(S.trust<32&&Math.random()<.7&&(ac('help')||ac('soup')))continue;if(Math.random()<.08&&ac('help'))continue}
       else if(mode==='naive'&&Math.random()<.12){const x=go('dorm','[data-a=act]').filter(b=>!b.disabled);if(x.length){R(x).click();use.memo++;continue}}}
     if(S21&&S.phase==='play'){if(eras21(S,mode)){use.board=(use.board||0)+1;continue}
       if(mode==='smart'||mode==='hint'){const ac=id=>{const x=go('dorm',`[data-a=act][data-id=${id}]`)[0];if(x&&!x.disabled){x.click();use.memo++;return true}},sm=mode==='smart';
