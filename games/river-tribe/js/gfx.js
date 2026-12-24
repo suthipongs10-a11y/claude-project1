@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const G = window.G = window.G || {}, M = window.MAPDATA;
-const IMGS = ['ground', 'watermask', 'falls', 'world', 'river', 'farm', 'bandit', 'people', 'battle', 'wild', 'night', 'scene0', 'scene1', 'scene2', 'scene3', 'scene4', 'scene5', 'scene6'];
+const IMGS = ['ground', 'watermask', 'falls', 'world', 'river', 'farm', 'bandit', 'people', 'battle', 'wild', 'night', 'scene0', 'scene1', 'scene2', 'scene3', 'scene4', 'scene5', 'scene6', 'sky4', 'sky5', 'sky6'];
 G.img = {};
 G.load = onp => {
   let n = 0;

@@ -131,7 +131,8 @@ B.draw = () => {
   const V = G.view, ch = $('#cmd').offsetHeight, ph = ch * V.dpr, avail = V.dh - ph; zoom = Math.max(1, Math.ceil(V.dw / 1000), Math.min(Math.floor(V.dw / 470) || 1, Math.round(avail / 390)));
   const c = G.begin(zoom), vw = V.dw / zoom; sc = Math.min(1.1, vw / 640); camx = 500 + (sc < .8 ? 12 : 0); { const a = avail / zoom; camy = a > 560 ? 560 - a : Math.max(0, 478 - a); } layout();
   const sx = shake && !G.reduced ? Math.round((Math.random() - .5) * shake) : 0, sy = shake && !G.reduced ? Math.round((Math.random() - .5) * shake * .6) : 0, ox = Math.round(camx - vw / 2) + sx, oy = Math.round(camy) + sy;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1c1426'; c.fillRect(0, 0, V.w, V.h); c.setTransform(1, 0, 0, 1, -ox, -oy); c.drawImage(G.img['scene' + B.scene], 0, 0); if (camy < 0) { c.save(); c.scale(1, -1); c.drawImage(G.img['scene' + B.scene], 0, 0); c.restore(); const g = c.createLinearGradient(0, camy, 0, 30); g.addColorStop(0, 'rgba(20,16,34,.92)'); g.addColorStop(1, 'rgba(20,16,34,0)'); c.fillStyle = g; c.fillRect(0, camy - 4, 1000, 34 - camy); }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1c1426'; c.fillRect(0, 0, V.w, V.h); c.setTransform(1, 0, 0, 1, -ox, -oy); c.drawImage(G.img['scene' + B.scene], 0, 0); if (camy < 0) { const up = G.img['sky' + B.scene]; if (up) { c.fillStyle = '#070a24'; c.fillRect(0, camy - 8, 1000, 8 - camy); c.drawImage(up, 0, -up.height); } else { c.save(); c.scale(1, -1); c.drawImage(G.img['scene' + B.scene], 0, 0); c.restore(); }      // จอตั้ง: กลางคืนต่อฟ้าขึ้นไป กลางวันพลิกแนวไม้
+    const g = c.createLinearGradient(0, camy, 0, 30); g.addColorStop(0, up ? 'rgba(20,16,34,.6)' : 'rgba(20,16,34,.92)'); g.addColorStop(1, 'rgba(20,16,34,0)'); c.fillStyle = g; c.fillRect(0, camy - 4, 1000, 34 - camy); }
   if (B.scene === 0) { c.fillStyle = 'rgba(214,246,232,.5)'; for (let i = 0; i < 16; i++) { const x = (i * 137 + t * 14) % 1000, y = 250 + (i * 53) % 38; c.fillRect(x | 0, y, 10 + i % 3 * 5, 1); } }
   if (B.scene === 3 || B.scene === 1) for (let i = 0; i < 22; i++) { const x = (i * 97 + Math.sin(t * .4 + i) * 26 + 1000) % 1000, y = 120 + (i * 61) % 300 + Math.cos(t * .5 + i * 2) * 16, f = Math.max(0, Math.sin(t * 1.4 + i)); c.globalAlpha = f; c.fillStyle = '#d8ffc0'; c.fillRect(x | 0, y | 0, 2, 2); G.glow(c, x, y, 7, '150,255,190', f * .6); c.globalAlpha = 1; }
   if (GLOW[B.scene]) for (const [x, y, r, lamp] of GLOW[B.scene]) { const f = lamp ? .5 : .5 + .12 * Math.sin(t * 9 + x); G.glow(c, x, y, r, '255,150,50', f); if (!lamp) G.glow(c, x, y + 130, 150, '255,140,50', f * .8); }
@@ -163,7 +164,7 @@ function draw(c, f) {
   else if (f.k === 'orb') { G.glow(c, X, Y, 26, '110,255,210', 1); c.fillStyle = '#f4fff6'; c.beginPath(); c.arc(X, Y, 6, 0, 7); c.fill(); }
 }
 function tags() {
-  const front = R.alive(b, 0)[0], W = innerWidth - (innerWidth <= 760 ? 36 : 46); $('#tags').classList.toggle('dense', R.alive(b, 1).length > 2);
+  const front = R.alive(b, 0)[0], W = innerWidth - (innerWidth <= 760 ? 36 : 46); $('#tags').classList.toggle('dense', R.alive(b, 1).length > (b.dark ? 1 : 2));
   for (const v of U.values()) {
     const u = v.u; if (!busy) { v.it = u.intent; v.tr = u.trait; } const H = u.boss ? 172 : { toad: 92, shroom: 92, heron: 132, pango: 98, bat: 122 }[u.key] || 112, [x, y0] = screen(v.hx + v.x, Math.max(camy + (u.boss ? 62 : 40), v.hy + v.y - H)), y = Math.max(y0, 52 + (v.th || 0)), hp = v.hpv ?? u.hp, e = v.tag; e.style.transform = `translate(${u.side && !u.boss ? Math.min(W, x) : x}px,${y}px) translate(-50%,-100%)`; e.hidden = hp <= 0 || v.a < .5;
     const lit = R.seen(b, u), k = [hp, u.intent, lit, busy, u.psn, u.mark, v.tr, front === u, pin === u.id, v.shv].join(); if (v.tk === k) continue; v.tk = k;

@@ -404,6 +404,7 @@ def scenes(part='all'):
     r = np.random.RandomState(3)
     SC = 100.
     cache = {}
+    PAD, up = 440, None                                        # ฟ้าต่อขึ้นไปเหนือฉากกลางคืน สำหรับจอตั้ง
 
     def sp(k):
         if k not in cache:
@@ -420,6 +421,8 @@ def scenes(part='all'):
         elif True:
             over(b, shadow_img(sh), x - 230, y - 360)
         over(b, i, x - 230, y - 360)
+        if up is not None:
+            over(up, i, x - 230, y - 360 + PAD)
 
     def bands(cols, y0, y1):
         t = np.clip((V - y0) / (y1 - y0), 0, .999) * (len(cols) - 1)
@@ -470,6 +473,8 @@ def scenes(part='all'):
 
     def save(b, n):
         sheet(Image.fromarray(b[..., :3]).quantize(200, dither=0), f'{OUT}/scene{n}')
+        if up is not None:
+            sheet(Image.fromarray(up[..., :3]).quantize(96, dither=0), f'{OUT}/sky{n}')
     def day():
         # 0 ชายน้ำ
         b = np.zeros((H, W, 4), np.uint8); b[..., 3] = 255
@@ -572,7 +577,27 @@ def scenes(part='all'):
     NW = hx('0e1a42 14285a 1d3f74 2f6590 5f9cb0 cfe8e6')
     SH = (20, 28, 70)
 
+    def above(moon):
+        nonlocal up
+        q = np.random.RandomState(21)
+        y, x = np.mgrid[0:PAD, 0:W]
+        up = np.zeros((PAD, W, 4), np.uint8)
+        up[..., 3] = 255
+        t = np.clip(y / (PAD - 1.) * 2, 0, 1.999)
+        k = np.floor(t + (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.)[y % 4, x % 4]).astype(int)
+        up[..., :3] = np.array(hx('070a24 090d2a 0b1030'), np.uint8)[np.clip(k, 0, 2)]
+        c = vn(x * .006 + y * .004, y * .03, 12) + (vn(x * .03, y * .12, 14) - .5) * .3 - np.clip(np.abs(y - PAD * .6) / PAD - .3, 0, 1)
+        up[c > .66, :3] = (16, 24, 62)
+        up[c > .74, :3] = (22, 32, 78)
+        for i in range(120):
+            a, e = q.randint(0, W - 2), q.randint(4, PAD - 4)
+            up[e:e + 1 + (i % 6 == 0), a:a + 1 + (i % 6 == 0), :3] = [(236, 242, 255), (150, 174, 224), (255, 232, 190)][i % 3]
+        d = np.hypot(x - moon[0], y - PAD - moon[1])
+        for r0, a in ((74, .1), (56, .16), (42, .22)):
+            up[d < r0, :3] = np.clip(up[d < r0, :3] * (1 - a) + np.array((196, 214, 255)) * a, 0, 255)
+
     def dusk(b, moon):
+        above(moon)
         q = np.random.RandomState(9)
         b[..., :3] = bands(hx('0b1030 121a44 1c2a5c 2b4076 41608e'), 0, 230)
         for i in range(90):
@@ -593,6 +618,8 @@ def scenes(part='all'):
         i[~lit, :3] = np.clip(i[~lit, :3] * (1 - tint) + np.array(SH) * tint, 0, 255)
         over(b, shadow_img(sh), x - n // 2, y - n * 3 // 4)
         over(b, i, x - n // 2, y - n * 3 // 4)
+        if up is not None:
+            over(up, i, x - n // 2, y - n * 3 // 4 + PAD)
 
     def nights():
         # 4 ทางสะพาน: ลำธาร สะพานไม้ และป่ามืดฝั่งโน้น
