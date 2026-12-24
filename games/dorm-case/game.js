@@ -729,7 +729,9 @@ const nudgeDay=()=>K.nudgeDay||Math.floor(K.days/2)+1;
 function nudge(){if(!S.last||S.ngd||S.day!==nudgeDay()||!SIDES().length)return;S.ngd=S.day;const th=pgThin();if(!th.length)return;
   const by=K.nudgeBy||NGBY[K.id]||(TX('nudgeHead')?[TX('nudgeHead'),TX('nudgeLead')]:NGBY._),say=th.map(k=>`หลักฐาน${K.tags[k]}ยังมีแค่ ${pgN(k)} จาก ${NEED(k)} ชิ้น`).join(' ส่วน');
   S.last.ng={h:by[0],text:`${by[1]} “${by[2]||TX('nudgeOpen')} ${say} ${by[3]||TX('nudgeClose')}” ${TX('nudgeTail')} ${th.map(gapTips).join(' · ')}`,delta:th.map(k=>K.tags[k]+' '+pgN(k)+'/'+NEED(k)).join(' · ')}}
-function verdict(e){const t=K.truth,a=S.acc,n=w=>P[w].name,h=K.cnt(S,'hand'),b=K.cnt(S,'boss'),why=(w=>typeof w==='function'?w(S):w)((K.why||{})[e.id])||'',NB=NEED('boss'),NH=NEED('hand');
+// K.verdict(S,e) แทนข้อความผลทั้งหมด [ชั้นสี,หัว,ข้อความ,บอกว่าขาดอะไร?] (s29: ไม่มีคนร้ายให้ชี้) · KW อ่านคำเฉพาะตอนที่ไม่มีในตารางคำตั้งต้น
+const KW=(k,d)=>(K.words||{})[k]||d;
+function verdict(e){if(K.verdict){const v=safe(()=>K.verdict(S,e))&&K.verdict(S,e);if(v)return v}const t=K.truth,a=S.acc,n=w=>P[w].name,h=K.cnt(S,'hand'),b=K.cnt(S,'boss'),why=(w=>typeof w==='function'?w(S):w)((K.why||{})[e.id])||'',NB=NEED('boss'),NH=NEED('hand');
   if(!a)return['bad','ยังไม่ได้ชี้ตัวใคร','คดีจบก่อนที่คุณจะได้ชี้ตัว '+why];
   if(a===t.boss){
     if(K.good.includes(e.id)){const y=why&&e.id!==K.good[0]?' '+why:'';return h>=NH?['ok','ชี้ถูกตัว',`${n(t.boss)}คือ${t.bossRole} ส่วน${n(t.hand)}คือ${t.handRole} คุณมีหลักฐานพอเอาผิดได้ทั้งคู่${y}`]
@@ -793,7 +795,7 @@ async function shareCard(){try{await document.fonts.ready}catch(e){}
   text('ปิดแฟ้ม',860,y+110,34,'#cf4a32',{disp:1,align:'center'});
   let yy=text('ตอนจบของคุณ',130,y+110,34,'#5d5340');
   yy=text(E[0],130,yy+40,64,'#cf4a32',{disp:1,max:820});
-  yy=text('ผลการชี้ตัว: '+V[1],130,yy+20,44,'#22303a',{max:820});
+  yy=text(KW('verdictL','ผลการชี้ตัว')+': '+V[1],130,yy+20,44,'#22303a',{max:820});
   const rows=[sc!=null?'สรุปคดีถูก '+sc+' จาก '+NSL()+' ช่อง':'ยังไม่ได้ยื่นสรุปคดี','หลักฐาน '+S.clues.length+' จาก '+TOTAL,TX('gradeL')+': '+grade()];
   y=y+530;rows.forEach(r=>{y=text(r,130,y,42,'#efe4cc')+6});
   text(CK()?DUR(CK().hours,1)+'ของคุณ':(['','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด'][K.days]||K.days)+'วันของคุณ',130,y+30,30,'#8fa5b0');
@@ -1012,11 +1014,11 @@ function isNight(){if((S.phase==='node'||S.phase==='mg')&&S.node){const n=NODE(S
   return ['intro','dusk','chat','sleep','accuse','end'].includes(S.phase)||S.slot===2}
 function concl(){const c=S.concl,sl=k=>{const t=slotText(k,c[k]);return `<button class="slotb ${t?'':'blank'}" data-a="slot" data-k="${k}">${t||LB(k)}</button>`};
   const sw=submitWhy(),rw=reviewWhy();
-  return `<h3>สรุปคดี</h3><div class="card concl"><p class="sent">${CO().sent?CO().sent(sl):`${sl('doer')} ทำ ${sl('method')} เพราะ ${sl('motive')} คนอยู่เบื้องหลังคือ ${sl('boss')}`}</p>
-   <p class="delta">คำในช่องวิธีและแรงจูงใจมาจากหลักฐานที่คุณมี ยิ่งเก็บมาก ยิ่งมีคำให้เลือก</p></div>
-   <p class="empty">${K.accuseHint} ถ้าคนที่คุณชี้ถูก แต่ช่องอื่นผิด ช่องที่ผิดแต่ละช่องทำให้ความไว้ใจ −8 ก่อนเผชิญหน้า เพราะไม่มีใครยืนข้างเรื่องเล่าที่มีรู</p>
+  return `<h3>${KW('concH','สรุปคดี')}</h3><div class="card concl"><p class="sent">${CO().sent?CO().sent(sl):`${sl('doer')} ทำ ${sl('method')} เพราะ ${sl('motive')} คนอยู่เบื้องหลังคือ ${sl('boss')}`}</p>
+   <p class="delta">${KW('concFrom','คำในช่องวิธีและแรงจูงใจมาจากหลักฐานที่คุณมี ยิ่งเก็บมาก ยิ่งมีคำให้เลือก')}</p></div>
+   <p class="empty">${K.accuseHint} ${KW('concBad','ถ้าคนที่คุณชี้ถูก แต่ช่องอื่นผิด ช่องที่ผิดแต่ละช่องทำให้ความไว้ใจ −8 ก่อนเผชิญหน้า เพราะไม่มีใครยืนข้างเรื่องเล่าที่มีรู')}</p>
    ${sw!=='-'&&canAccuse()?pgWarn():''}<div class="btns">${S.phase==='accuse'?'':`<button class="act" data-a="review" ${rw?'disabled':''}>${TX('reviewBtn')}<small>${rw&&rw!=='-'?rw:tu(1)+' · บอกแค่ว่าถูกกี่ช่อง'}</small></button>`}
-   <button class="act danger" data-a="submit" ${sw?'disabled':''}>ยื่นสรุปคดี${sw&&sw!=='-'?`<small style="color:#fff">${sw}</small>`:''}</button></div>`}
+   <button class="act danger" data-a="submit" ${sw?'disabled':''}>${KW('submitL','ยื่นสรุปคดี')}${sw&&sw!=='-'?`<small style="color:#fff">${sw}</small>`:''}</button></div>`}
 function renderSheet(){const el=$('sheet');if(!sheet){el.innerHTML='';el.className='';return}let h='',body='';
   if(sheet.kind==='slot'){const k=sheet.k,o=optsOf(k),hid=k==='method'||k==='motive'?(CO()[k]||[]).filter(x=>!anyOf(x.from)).length:0;
     h=LB(k);body=o.map(x=>`<button class="act ${S.concl[k]===x.v?'on':''}" data-a="opt" data-v="${x.v}">${x.t}</button>`).join('')+(hid?`<p class="empty">อีก ${hid} คำยังไม่มีหลักฐานในแฟ้มพูดถึง</p>`:'')}
@@ -1101,7 +1103,7 @@ function render1(){if(EP)return renderLoad();if(window.SF&&SF.on){head('แฟ�
   else if(S.phase==='end'){const e=S.end,E=K.ENDS[e.id],found=ends();
     const txt=e.id==='goat'?K.GOAT[e.who]+K.goatTail:E[1],good=K.good.includes(e.id),nx=ORDER[ORDER.indexOf(K.id)+1],nxt=nx&&seasonOf(CASES[nx])===seasonOf(K)?nx:undefined,s2=!!s2Lead();
     const epi=(K.epi?K.epi(S,e):'')+ruleLine()+arcLines(),V=verdict(e),tn=tellNight(e);
-    m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><div class="verdict ${V[0]}"><b>ผลการชี้ตัว: ${V[1]}</b><span>${V[2]}</span>${V[3]?`<span class="gap">${V[3]}</span>`:''}${slotRows(e)}</div><p>${txt}${epi}</p>
+    m=`<div class="card"><span class="stampmark">ปิดแฟ้ม</span><p class="delta">ตอนจบของคุณ</p><p class="endtitle">${E[0]}</p><div class="verdict ${V[0]}"><b>${KW('verdictL','ผลการชี้ตัว')}: ${V[1]}</b><span>${V[2]}</span>${V[3]?`<span class="gap">${V[3]}</span>`:''}${slotRows(e)}</div><p>${txt}${epi}</p>
      <p class="delta">${TX('gradeL')}: ${grade()} · หลักฐาน ${S.clues.length}/${TOTAL} · ตอนจบที่เจอแล้ว ${found.length}/${Object.keys(K.ENDS).length}</p></div>
      ${tn?`<p class="tellhint">ลองย้อนอ่านไลน์กลุ่ม${CK()?'รอบ '+dLbl(tn,1):'คืนวันที่ '+tn} ตอนนั้นมีคนพิมพ์ไม่เหมือนเดิมแล้ว</p>`:''}
      ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:''}
