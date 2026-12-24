@@ -177,6 +177,20 @@ tools/              ตัวสร้างภาพใน assets/
 
 ก้าวต่อไปคือแยกการคำนวณใน `src/combat.js`, `src/classes.js` และ `src/mobs.js` ออกจากคำสั่งวาดเอฟเฟกต์และเสียง ให้ผลลัพธ์ออกมาเป็นรายการเหตุการณ์ เซิร์ฟเวอร์จะได้รันโค้ดชุดเดียวกันและเป็นผู้ตัดสิน
 
+## แผนเกม MMORPG
+
+โฟลเดอร์ `design/` คือหน้าแผน (เริ่มเกม เลเวล สเตตัส อาชีพ สกิล อุปกรณ์ ตีบวก ออนไลน์ และลำดับการสร้าง) เปิดได้ที่ `http://localhost:8080/design/` ตัวเกมยังไม่ได้ใช้ระบบในแผนนี้
+
+ด้านบนของหน้าลองตัวละครเริ่มต้นได้ เลือกชายหรือหญิง ใส่ถอดหมวก 5 ใบและอาวุธ 4 ชิ้น ภาพแยกเป็นชั้น (ตัว ผม หมวก อาวุธ) จากโครงร่างและลำดับเฟรมเดียวกัน จึงซ้อนกันได้ทุกคู่ เพิ่มหมวกหรืออาวุธได้โดยเพิ่มหนึ่งแบบใน `hat()` หรือ `weapon()` ของ `tools/bake_novice.cpp` แล้วเพิ่มหนึ่งรายการใน `design/plan.js`
+
+```
+cd tools
+g++ -O3 -march=native -ffast-math -std=c++17 -pthread bake_novice.cpp -o /tmp/bake_novice
+mkdir -p /tmp/bake && /tmp/bake_novice /tmp/bake                 # หรือใส่ชื่อแผ่นที่ต้องการ เช่น hat_straw,arm_wood
+python3 pack_sprites.py ../design/assets hat_straw=/tmp/bake/hat_straw.pam:/tmp/bake/hat_straw.json
+python3 bake_icons.py /tmp/bake/icons.pam ../design/assets/icons.png
+```
+
 ## สร้างภาพใหม่
 
 ตัวละครไม่ได้วาดมือทีละเฟรม `tools/bake_hero.cpp` ปั้นโครงกระดูกและท่าทาง เรนเดอร์ 8 ทิศ แล้วแปลงเป็นพิกเซลอาร์ต `tools/bake_classes.cpp` ใช้โครงเดียวกันปั้นอีก 4 อาชีพ แก้หน้าตา สีชุด หรือท่าทางได้ในสองไฟล์นี้

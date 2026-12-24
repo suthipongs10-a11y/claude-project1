@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แผนเกมแดนผาสายน้ำ</title>
+<meta name="claude:search" content="แผนออกแบบเกม MMORPG พิกเซลอาร์ต HD-2D ชื่อแดนผาสายน้ำ ด้านบนมีตัวละครเริ่มต้นแบบโนวิซให้เลือกชายหรือหญิง แล้วกดใส่หรือถอดหมวกกับอาวุธ ตีบวก หมุนดู 8 ทิศ เดินและฟันได้ ด้านล่างเป็นแผนการเริ่มเกม เลเวล เครื่องลองลงแต้มสเตตัส อาชีพ สกิล อุปกรณ์ และลำดับการสร้าง">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pridi:wght@500;600&family=Sarabun:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1c21);--ink:light-dark(#16262c,#e8f0ef);--soft:light-dark(#4d6067,#a9bcbf);--line:light-dark(#d5dfe1,#2a4048);--river:light-dark(#0d5866,#0a3f4b);--fill:light-dark(#0d5866,#3aa0b2);--riverline:#ffffff38;--sash:#e8763a;--deep:light-dark(#b8431a,#f79a63);--track:light-dark(#e6edee,#1d333a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Sarabun,"Noto Sans Thai",Thonburi,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Pridi,"Noto Serif Thai",serif;font-weight:600;margin:0;line-height:1.25;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px}
+p{margin:0;max-width:68ch}
+.in{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:clamp(48px,7vw,88px) 0}section:not(.band)+section:not(.band){padding-top:0}
+section .in>h2+p{margin-top:12px;color:var(--soft)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--sash);outline-offset:2px}
+canvas{display:block;image-rendering:pixelated}
+
+/* the stage */
+.stage{position:relative;height:min(720px,max(600px,82vh));background:#7f9a3a;overflow:hidden;color:#fff}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#view:active{cursor:grabbing}
+.stage .in{position:relative;height:100%;pointer-events:none}
+.stage .in>*{pointer-events:auto}
+.stage h1{position:absolute;left:20px;top:22px;font-size:clamp(28px,3.4vw,42px);text-shadow:0 2px 0 #24310f,0 0 18px #24310fcc;pointer-events:none}
+.tag{position:absolute;left:20px;bottom:22px;display:flex;gap:6px;flex-wrap:wrap}
+.px{clip-path:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))}
+.bag{position:absolute;right:20px;top:22px;width:min(480px,46vw);background:#102a31f2;padding:18px 20px 16px}
+.bag h2{font-size:20px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.lab{margin-top:14px;font-weight:600;color:#cfe0e0;display:flex;justify-content:space-between;gap:10px}
+.lab span{font-weight:400;color:#ffc9a4}
+.b{min-height:44px;min-width:44px;padding:6px 14px;background:#25464f;color:#fff}
+.b[aria-pressed=true]{background:var(--sash);color:#2a1006;font-weight:700}
+.tag .b{background:#102a31e6}.tag .b[aria-pressed=true]{background:var(--sash)}
+@media(hover:hover){.b:hover{background:#33606b}.b[aria-pressed=true]:hover{background:#f28a50}}
+.it{padding:5px;background:#1d3a42;width:72px;height:72px;display:grid;place-items:center}
+.it canvas{width:60px;height:60px}
+.it[aria-pressed=true]{background:var(--sash)}
+.say{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff2e;min-height:86px;font-size:15.5px;line-height:1.55}
+.say b{font-size:16.5px}
+.step{display:flex;align-items:center;gap:6px}.step output{min-width:52px;text-align:center;font-weight:700;font-size:20px}
+.step small{font-size:14px;color:#cfe0e0;margin-left:6px}
+
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none}
+nav a{flex:none;padding:12px 12px;min-height:48px;color:var(--ink);text-decoration:none;font-weight:600}
+nav a:hover{color:var(--deep)}
+
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px;margin-top:28px}
+.sum b{display:block;font:600 21px/1.35 Pridi,serif}
+.sum p{color:var(--soft);margin-top:4px}
+
+.min{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}
+.min li{border-top:6px solid var(--sash);padding-top:12px}
+.min time{font-weight:700;color:var(--deep)}
+.min h3{margin:2px 0 6px}.min p{font-size:16px}
+
+.band{background:var(--river);color:#fff}
+section.band .in>h2+p{color:#d4e6e6}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;margin-top:30px}
+.two p{color:var(--soft)}.two h3{margin-bottom:4px}
+.maps{margin-top:36px;display:grid;gap:8px}
+.maps div{display:grid;grid-template-columns:128px 210px minmax(0,1fr);gap:16px;align-items:center}
+.maps i{height:60px;background:url(assets/maps.webp) 0 0/600% 100%}
+.maps .none{background:var(--track)}
+.maps span{line-height:1.35}.maps small{display:block;font-size:14.5px;color:var(--soft)}
+.bar{display:flex;align-items:center;gap:10px;font-weight:700}
+.bar u{flex:none;height:30px;background:var(--fill);text-decoration:none}
+.bar .far{background:repeating-linear-gradient(90deg,var(--soft) 0 6px,transparent 6px 12px)}
+
+/* status points */
+.sim{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px 64px;margin-top:28px}
+.sim .b{background:#ffffff24}.sim .b[aria-pressed=true]{background:var(--sash)}
+.lv{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 6px}
+.lv input{flex:1 1 180px;accent-color:var(--sash);height:44px}
+.lv output{font:600 24px Pridi,serif;min-width:86px}
+.st{display:grid;grid-template-columns:minmax(0,1fr) 44px 48px 44px 58px;gap:4px;align-items:center;padding:8px 0;border-top:1px solid var(--riverline)}
+.st b{font-size:17px}.st small{display:block;font-size:14.5px;color:#cfe3e3;line-height:1.4}
+.st output{text-align:center;font-weight:700;font-size:20px}
+.st em{font-style:normal;font-size:14px;color:#cfe3e3;text-align:right}
+.st button{font-size:22px;line-height:1;padding:0}.st button:disabled{opacity:.35;cursor:default}
+.left{font:600 21px Pridi,serif}
+.res{display:grid;gap:12px;align-content:start}
+.res div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline}
+.res strong{font:600 23px Pridi,serif}
+.res u{grid-column:1/-1;height:8px;background:#ffffff2e;text-decoration:none;display:block}.res u::after{content:"";display:block;height:100%;width:var(--w);background:var(--sash)}
+
+.cls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;margin-top:30px}
+.cls figure{margin:0 0 6px;height:196px;background:url(assets/classes.png) no-repeat;background-size:1200px 240px;width:150px;image-rendering:pixelated}
+.cls dl{margin:8px 0 0;font-size:16px;line-height:1.5}.cls dt{font-weight:700;margin-top:10px;color:var(--deep)}.cls dd{margin:0}
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 56px;margin-top:40px}.paths.six{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px}
+.paths p{color:var(--soft)}
+
+table{border-collapse:collapse;width:100%;margin-top:26px}
+th{text-align:start;font-weight:700;padding:8px 14px 8px 0;border-bottom:2px solid var(--ink)}
+td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700}
+.yes{color:var(--deep);font-weight:700}
+.sheets{display:flex;flex-wrap:wrap;gap:10px 6px;align-items:center;margin-top:28px;font:600 30px Pridi,serif}
+.sheets div{text-align:center;font:600 15px/1.4 Sarabun,sans-serif;background:var(--track);padding:6px 6px 10px}
+.sheets canvas{width:128px;height:128px}
+.sheets .all{background:var(--sash);color:#2a1006}
+
+.ref{display:grid;gap:6px;margin-top:26px}
+.ref div{display:grid;grid-template-columns:44px minmax(0,1fr) 210px;gap:14px;align-items:center}
+.ref b{font:600 19px Pridi,serif}
+.ref span{background:#ffffff26;height:26px;display:block}.ref u{display:flex;align-items:center;justify-content:flex-end;padding-right:8px;height:100%;background:var(--sash);color:#2a1006;font-weight:700;font-size:15px;text-decoration:none}
+.ref small{font-size:15px;color:#d4e6e6}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px;margin-top:36px}
+.notes p{color:#d4e6e6}.notes h3{margin-bottom:4px}
+
+.ph{list-style:none;padding:0;margin:30px 0 0;display:grid;gap:0}
+.ph li{display:grid;grid-template-columns:230px minmax(0,1fr) minmax(0,.8fr);gap:8px 32px;padding:20px 0;border-top:1px solid var(--line)}
+.ph li:first-child{border-top:6px solid var(--sash)}
+.ph p{font-size:16.5px}.ph p+p{color:var(--soft)}
+.ask{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 56px;margin-top:26px}
+.ask p{color:var(--soft);margin-top:4px}
+footer{background:var(--river);color:#d4e6e6;padding:28px 0;font-size:15.5px}
+
+@media(max-width:900px){
+ .stage{height:auto;overflow:visible;background:#102a31}
+ #view{position:relative;height:min(400px,56vh)}
+ .stage .in{height:auto;position:static;padding:0}
+ .stage h1{left:16px;top:14px}
+ .tag{left:0;right:0;top:calc(min(400px,56vh) - 54px);bottom:auto;justify-content:center;padding:0 8px}
+ .bag{position:static;width:auto;clip-path:none;background:#102a31;padding:14px 16px 20px}
+ .bag h2{display:none}.bag .lab:first-of-type{margin-top:0}
+ .sum,.min,.two,.sim,.paths,.paths.six,.notes,.ask{grid-template-columns:minmax(0,1fr)}
+ .cls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ph li{grid-template-columns:minmax(0,1fr)}
+ .min{gap:18px}
+}
+@media(max-width:600px){
+ body{font-size:16px}.in{padding:0 16px}
+ .maps div{grid-template-columns:72px minmax(0,1fr);gap:4px 12px}.maps i{height:46px;background-size:600% 100%}.maps .bar{grid-column:1/-1}.bar u{height:16px}
+ .it{width:60px;height:60px}.it canvas{width:50px;height:50px}
+ .st{grid-template-columns:minmax(0,1fr) 44px 40px 44px 46px}
+ .ref div{grid-template-columns:36px minmax(0,1fr)}.ref small{grid-column:2}
+ .sheets canvas{width:88px;height:88px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:400;color:var(--soft)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="stage">
+ <canvas id="view" role="img" aria-label="ตัวละครเริ่มต้นยืนอยู่บนถนนหน้าเมืองธารศิลา ลากซ้ายขวาเพื่อหมุนดู"></canvas>
+ <div class="in">
+  <h1>แผนเกมแดนผาสายน้ำ</h1>
+  <div class="tag" id="moves"></div>
+  <div class="bag px">
+   <h2>ลองใส่ ลองถอด</h2>
+   <div class="lab">เพศ</div><div class="row" id="sex"></div>
+   <div class="lab">หมวก <span>แตะซ้ำเพื่อถอด</span></div><div class="row" id="hats"></div>
+   <div class="lab">อาวุธ</div><div class="row" id="arms"></div>
+   <div class="lab" id="reflab">ตีบวกอาวุธ</div><div class="step"><button class="b px" id="rm" aria-label="ลดตีบวก">−</button><output id="rv">+0</output><button class="b px" id="rp" aria-label="เพิ่มตีบวก">+</button><small id="rs"></small></div>
+   <div class="say" id="say" aria-live="polite"></div>
+  </div>
+ </div>
+</header>
+<nav aria-label="หัวข้อ"><div class="in"><a href="#start">เริ่มเกม</a><a href="#level">เลเวล</a><a href="#status">สเตตัส</a><a href="#class">อาชีพและสกิล</a><a href="#gear">อุปกรณ์</a><a href="#refine">อัพเกรด</a><a href="#online">ออนไลน์</a><a href="#phases">ลำดับการสร้าง</a></div></nav>
+
+<main>
+<section><div class="in">
+ <h2>ทุกคนเริ่มเป็นนักเดินทางเหมือนกัน แล้วค่อยแตกต่างด้วยสิ่งที่เลือกเอง</h2>
+ <div class="sum">
+  <div><b>เลเวล 1 ถึง 10 เป็นนักเดินทาง</b><p>เลือกแค่ชายหรือหญิงกับตั้งชื่อ ชุดและหน้าตาเหมือนกันทุกคน เลเวล 10 จึงเลือกหนึ่งใน 5 อาชีพที่มีอยู่แล้ว</p></div>
+  <div><b>หมวกกับอาวุธเห็นบนตัวทันที</b><p>ใส่หรือถอดแล้วภาพเปลี่ยนทุกทิศ ทุกท่า และผู้เล่นคนอื่นเห็นเหมือนกัน</p></div>
+  <div><b>ฝีมือยังสำคัญที่สุด</b><p>สเตตัสช่วยให้แรงขึ้น แต่ไม่มีการทอยเต๋าว่าตีพลาด ฟันโดนคือโดน และหลบได้ด้วยการพุ่งหลบเอง</p></div>
+ </div>
+</div></section>
+
+<section id="start"><div class="in">
+ <h2>สิบนาทีแรกของผู้เล่นใหม่</h2>
+ <p>สอนด้วยการเล่น ไม่มีหน้าต่างอ่านยาว ๆ และได้ใส่ของชิ้นแรกภายใน 3 นาที</p>
+ <ol class="min">
+  <li><time>ก่อนเข้าเกม</time><h3>สร้างตัวละคร</h3><p>เลือกชายหรือหญิง ตั้งชื่อ กดเข้าเกม ทรงผมและสีผมไปเปลี่ยนที่ร้านในเมืองทีหลัง</p></li>
+  <li><time>นาทีที่ 1</time><h3>ตื่นหน้าประตูเมือง</h3><p>ยามเดินตรวจชวนเดิน วิ่ง กระโดด และปีนเนินเตี้ยข้างถนน</p></li>
+  <li><time>นาทีที่ 3</time><h3>ของสองชิ้นแรก</h3><p>ลุงชาวไร่ให้ดาบไม้กับหมวกฟาง เปิดกระเป๋า กดใส่ แล้วเห็นบนตัวทันที</p></li>
+  <li><time>นาทีที่ 5</time><h3>สไลม์ 5 ตัว</h3><p>ได้เลเวล 2 และแต้มสเตตัส 3 แต้มแรก มีปุ่มลงแต้มแนะนำให้คนที่ไม่อยากคิดเอง</p></li>
+  <li><time>นาทีที่ 10</time><h3>เข้าเมืองธารศิลา</h3><p>พบครูทั้ง 5 อาชีพที่ลานน้ำพุ ดูท่าได้ แต่เปลี่ยนอาชีพได้เมื่อเลเวล 10</p></li>
+ </ol>
+</div></section>
+
+<section id="level"><div class="in">
+ <h2>เลเวลมีสองหลอด ฆ่ามอนสเตอร์ครั้งเดียวได้ทั้งคู่</h2>
+ <div class="two">
+  <div><h3>เลเวลตัวละคร 1 ถึง 60</h3><p>ขึ้นหนึ่งเลเวลได้แต้มสเตตัส 3 แต้ม เลือดกับ SP เพิ่ม และใส่อุปกรณ์ชั้นสูงขึ้นได้</p></div>
+  <div><h3>เลเวลอาชีพ 1 ถึง 50</h3><p>ขึ้นหนึ่งเลเวลได้แต้มสกิล 1 แต้ม นักเดินทางมีถึง 10 พอเปลี่ยนอาชีพแล้วเริ่มนับ 1 ใหม่ แต่สกิลเดิมยังอยู่</p></div>
+ </div>
+ <div class="maps" id="maps"></div>
+ <p style="margin-top:16px;color:var(--soft)">ชั่วโมงเป็นเป้าที่ตั้งไว้สำหรับคนเล่นเอง รวมประมาณ 25 ชั่วโมงถึงเลเวล 60 ต้องปรับอีกครั้งหลังลองเล่นจริง</p>
+ <div class="two">
+  <div><h3>ได้ค่าประสบการณ์จากไหน</h3><p>มอนสเตอร์ บอส ภารกิจ หีบและผลึกบนแผนที่ มอนสเตอร์ที่อ่อนกว่ามากให้น้อยลง ซึ่งเกมทำอยู่แล้ว</p></div>
+  <div><h3>ตายแล้วเสียอะไร</h3><p>เสียแค่เวลาเดินกลับจากคริสตัลที่ใกล้ที่สุด ไม่หักค่าประสบการณ์ เพื่อให้คนกล้าลองบอส</p></div>
+  <div><h3>เล่นเป็นทีม</h3><p>ทีมละ 4 คน ถ้าเลเวลห่างกันไม่เกิน 10 ทุกคนได้เต็ม และได้เพิ่มคนละ 10% ต่อเพื่อนหนึ่งคน</p></div>
+  <div><h3>ปุ่มออโต้</h3><p>ใช้ได้กับมอนสเตอร์ทุกแผนที่และได้ของเท่ากัน แต่บอสโลกและบททดสอบเปลี่ยนอาชีพต้องเล่นเอง</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="status"><div class="in">
+ <h2>ลองลงแต้มสเตตัส</h2>
+ <p>ทุกค่าเริ่มที่ 5 ยิ่งค่าสูงยิ่งใช้แต้มมากขึ้น จึงมีทั้งคนที่ทุ่มค่าเดียวและคนที่กระจาย ตัวเลขเป็นร่างแรกสำหรับดูสัดส่วน</p>
+ <div class="sim">
+  <div>
+   <div class="row" id="pre"></div>
+   <div class="lv"><label for="lvl">เลเวล</label><input type="range" id="lvl" min="1" max="60" value="10"><output id="lvo"></output></div>
+   <div class="lab" style="margin:0 0 10px"><b class="left" id="left"></b><button class="b px" id="wipe">ล้างแต้ม</button></div>
+   <div id="stats"></div>
+  </div>
+  <div class="res" id="res" aria-live="polite"></div>
+ </div>
+ <div class="notes">
+  <div><h3>ท่าที่ชอบไม่เปลี่ยน</h3><p>แต้มเริ่มต้นใช้จังหวะท่าเท่าปัจจุบัน และนักดาบที่ลงแต้มตามแนะนำจะแรงใกล้เคียงตอนนี้ ต่างไม่เกิน 10%</p></div>
+  <div><h3>เลือดเป็นตัวเลข</h3><p>ตอนนี้ใช้หัวใจ 5 ดวง ต้องเปลี่ยนเป็นตัวเลข ไม่อย่างนั้นความทนทานและเกราะจะไม่มีความหมาย</p></div>
+  <div><h3>ลงผิดแก้ได้</h3><p>ล้างแต้มฟรีจนถึงเลเวล 20 หลังจากนั้นจ่ายด้วยเงินในเกม ไม่ต้องสร้างตัวใหม่</p></div>
+ </div>
+</div></section>
+
+<section id="class"><div class="in">
+ <h2>เลเวล 10 ลองครบทั้ง 5 อาชีพก่อนเลือก</h2>
+ <p>ครูที่ลานน้ำพุให้ยืมร่างอาชีพละ 3 นาทีในสนามซ้อม ถูกใจแล้วทำบททดสอบของอาชีพนั้น เลือกแล้วเปลี่ยนไม่ได้ แต่หนึ่งบัญชีมีได้ 5 ตัวละคร</p>
+ <div class="cls" id="cls"></div>
+ <div class="paths six">
+  <div><h3>นักเดินทางมี 3 ท่า</h3><p>ฟันเต็มแรง ปาหิน และปฐมพยาบาล ใช้แต้มสกิล 9 แต้มแรกเต็มพอดี และติดตัวไปทุกอาชีพ</p></div>
+  <div><h3>อาวุธตามอาชีพ</h3><p>นักเดินทางถือได้ทุกแบบ หลังเปลี่ยนอาชีพใช้เฉพาะของสายตัวเอง เช่น นักธนูใช้ธนู นักบวชใช้ไม้เท้า</p></div>
+  <div><h3>สกิลเปิดทีละท่า</h3><p>ตอนนี้ทุกคนมีท่าครบตั้งแต่เริ่ม ในเกมจริงจะเปิดที่เลเวลอาชีพ 1, 5, 10, 15, 20 และท่าไม้ตายที่ 25 ให้มีของใหม่รออยู่เสมอ</p></div>
+  <div><h3>แต้มไม่พอเต็มทุกท่า</h3><p>เลเวลอาชีพ 50 ได้ 49 แต้ม แต่เต็มทุกท่าต้องใช้ 75 แต้ม (ท่าละ 10 ท่าไม้ตาย 5) คนอาชีพเดียวกันจึงเล่นไม่เหมือนกัน</p></div>
+  <div><h3>ท่าเดียวเลือกได้สองทาง</h3><p>สกิลถึงเลเวล 5 ให้เลือกทาง เช่น จันทร์เสี้ยว เลือกให้พุ่งไกลขึ้น หรือให้กว้างขึ้น ล้างแล้วเลือกใหม่ได้</p></div>
+  <div><h3>อาชีพขั้นสอง</h3><p>เลเวล 40 แต่ละอาชีพแยกเป็นสองสาย เช่น นักดาบเป็นสายโล่ปกป้องทีม หรือสายดาบล้วน ทำหลังระบบออนไลน์นิ่งแล้ว</p></div>
+ </div>
+</div></section>
+
+<section id="gear"><div class="in">
+ <h2>ใส่ได้ 7 ช่อง หมวกกับอาวุธเห็นบนตัวตั้งแต่ช่วงแรก</h2>
+ <table class="stack"><thead><tr><th>ช่อง</th><th>ให้อะไร</th><th>เห็นบนตัว</th><th>หาได้จาก</th></tr></thead><tbody>
+  <tr><td>หมวก</td><td>เลือด และความสามารถเฉพาะใบ</td><td class="yes">เห็น ช่วงแรก</td><td>มอนสเตอร์ บอส ภารกิจ</td></tr>
+  <tr><td>อาวุธ</td><td>พลังโจมตี ตีบวกแล้วเรืองแสง</td><td class="yes">เห็น ช่วงแรก</td><td>มอนสเตอร์ บอส ช่างตีเหล็ก</td></tr>
+  <tr><td>ผ้าคลุม</td><td>ลดดาเมจธาตุ</td><td class="yes">เห็น ช่วงที่สาม</td><td>บอสและงานเทศกาล</td></tr>
+  <tr><td>เสื้อเกราะ</td><td>ป้องกันและเลือด</td><td>ใช้ชุดประจำอาชีพ ย้อมสีได้</td><td>ร้านค้าและมอนสเตอร์</td></tr>
+  <tr><td>รองเท้า</td><td>ความเร็วเดินเล็กน้อย SP</td><td>ไม่เห็น</td><td>ร้านค้าและมอนสเตอร์</td></tr>
+  <tr><td>เครื่องประดับ 2 ช่อง</td><td>คริติคอล ฟื้น SP หรือค่าสเตตัส</td><td>ไม่เห็น</td><td>บอสและภารกิจ</td></tr>
+ </tbody></table>
+ <h3 style="margin-top:48px">ภาพซ้อนเป็นชั้น หมวกหนึ่งใบใช้ได้ทุกคน</h3>
+ <p style="color:var(--soft)">ทำภาพแยกชั้นจากโครงร่างเดียวกัน จึงตรงหัวตรงมือทุกท่า ของที่ให้ลองด้านบนใช้ภาพ 15 แผ่น ประกอบได้ 60 หน้าตา เพิ่มหมวกใหม่หนึ่งใบคือเพิ่มภาพแผ่นเดียว</p>
+ <div class="sheets" id="sheets"></div>
+ <div class="paths">
+  <div><h3>ช่องโชว์แยกจากช่องค่าพลัง</h3><p>ใส่หมวกที่ค่าดีที่สุดไว้ต่อสู้ แล้วเลือกหมวกที่ชอบไว้โชว์ จะได้ไม่ต้องหน้าตาเหมือนกันหมดเมื่อเลเวลสูง</p></div>
+  <div><h3>หมวกของ 5 อาชีพเดิม</h3><p>หมวกนักเวทย์ ฮู้ดนักธนู และของอาชีพอื่นวาดติดกับตัวอยู่ ต้องทำภาพตัวใหม่แบบไม่ใส่หมวก แล้วแยกของเดิมเป็นไอเทมที่ถอดได้</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="refine"><div class="in">
+ <h2>ตีบวกพลาดได้ แต่ของไม่แตก</h2>
+ <p>ใช้แร่จากแผนที่กับเงินในเกม ช่างตีเหล็กในเมืองเป็นคนทำ ทุกบวกเพิ่มพลังอาวุธ 4% พลาดแล้วครั้งต่อไปมีโอกาสเพิ่ม 10% จนสำเร็จ</p>
+ <div class="ref" id="ref"></div>
+ <div class="notes">
+  <div><h3>เห็นด้วยตา</h3><p>+4 สันคมเรืองบาง ๆ +7 ขอบเรืองสีธาตุ +10 มีละอองแสงลอย กดลองได้ที่ด้านบน แสงเล็กพอไม่บังการต่อสู้</p></div>
+  <div><h3>ผลึกมอนสเตอร์</h3><p>มอนสเตอร์ทุกชนิดมีผลึกของตัวเองไว้ฝังในอุปกรณ์ เช่น ผลึกต่อเหล็กไนทำให้ตีธรรมดามีโอกาสติดพิษ ตั้งต้นที่ 1 ใน 300 ตัว บอส 1 ใน 20</p></div>
+  <div><h3>ของเก่าไม่เสียเปล่า</h3><p>ย้ายค่าตีบวกไปอาวุธใหม่ในชั้นถัดไปได้ โดยลดลงหนึ่งบวก คนจึงกล้าตีตั้งแต่ต้นเกม</p></div>
+ </div>
+</div></section>
+
+<section id="online"><div class="in">
+ <h2>เมื่อออนไลน์ เซิร์ฟเวอร์ต้องเป็นคนตัดสิน</h2>
+ <p>ตอนนี้ยังเป็นเกมเล่นคนเดียว ทุกอย่างคิดบนเครื่องผู้เล่น ถ้าเปิดออนไลน์แบบนี้จะโกงเลเวลและของได้ทันที</p>
+ <table class="stack"><thead><tr><th>เรื่อง</th><th>เครื่องผู้เล่น</th><th>เซิร์ฟเวอร์</th></tr></thead><tbody>
+  <tr><td>การเดิน</td><td>ขยับทันทีที่กด ภาพจึงลื่นเหมือนตอนนี้</td><td>ตรวจว่าความเร็วและทางเดินเป็นไปได้</td></tr>
+  <tr><td>การต่อสู้</td><td>เล่นท่า เอฟเฟกต์ และเสียง</td><td>คิดว่าโดนหรือไม่ ดาเมจ เลือด และสกิลมอนสเตอร์</td></tr>
+  <tr><td>ของและเงิน</td><td>แสดงกระเป๋า ส่งคำขอใส่หรือถอด</td><td>สุ่มของตก ผลตีบวก เก็บของของทุกคน</td></tr>
+  <tr><td>หน้าตาตัวละคร</td><td>ประกอบภาพจากเลขของที่ได้รับ</td><td>ส่งแค่เพศ หมวก อาวุธ และค่าตีบวกให้คนรอบ ๆ</td></tr>
+ </tbody></table>
+ <p style="margin-top:20px;color:var(--soft)">กฎเลเวล สเตตัส และอุปกรณ์จะเขียนแยกจากภาพตั้งแต่ช่วงแรก เซิร์ฟเวอร์จะได้ใช้ชุดเดียวกันโดยไม่ต้องเขียนใหม่</p>
+</div></section>
+
+<section id="phases"><div class="in">
+ <h2>สร้างเป็น 5 ช่วง เล่นได้จริงทุกช่วง</h2>
+ <ol class="ph">
+  <li><h3>1. ผู้เล่นใหม่</h3><p>หน้าสร้างตัวละครชายหญิง นักเดินทางครบทุกท่า กระเป๋า ใส่ถอดหมวกและอาวุธ ของตกในแผนที่แรก ภารกิจสิบนาทีแรก</p><p>เล่นในเกมปัจจุบันได้เลย ไม่ต้องมีเซิร์ฟเวอร์</p></li>
+  <li><h3>2. การเติบโต</h3><p>เลือดเป็นตัวเลข แต้มสเตตัส เลเวลอาชีพ เปลี่ยนอาชีพที่เลเวล 10 ผังสกิล และหมวกบนทั้ง 5 อาชีพ</p><p>เล่นจากเลเวล 1 ถึง 52 ได้ครบ 6 แผนที่</p></li>
+  <li><h3>3. ของและเงิน</h3><p>อุปกรณ์ครบ 7 ช่อง ตีบวก ผลึก ร้านค้า ผ้าคลุม ภารกิจประจำแผนที่</p><p>มีเหตุผลให้กลับไปล่าทุกแผนที่</p></li>
+  <li><h3>4. ออนไลน์</h3><p>บัญชีผู้เล่น เซิร์ฟเวอร์ ฐานข้อมูล เห็นผู้เล่นอื่น แชต ปาร์ตี้ บอสที่ตีด้วยกัน</p><p>ช่วงนี้เริ่มมีค่าเช่าเซิร์ฟเวอร์ และต้องทดสอบกับคนจริง</p></li>
+  <li><h3>5. โลกที่อยู่ได้นาน</h3><p>อาชีพขั้นสอง กิลด์ ตลาดซื้อขาย แผนที่เลเวล 53 ถึง 60 ต่อสู้ระหว่างผู้เล่น</p><p>เลือกทำก่อนหลังตามที่ผู้เล่นชอบ</p></li>
+ </ol>
+ <h2 style="margin-top:72px">สี่เรื่องที่เลือกไว้ให้ก่อน เปลี่ยนได้</h2>
+ <div class="ask">
+  <div><h3>เลเวลสองหลอด</h3><p>คุ้นมือคนเล่น Ragnarok และแยกแต้มสเตตัสกับแต้มสกิลชัดเจน อีกทางคือหลอดเดียว ง่ายกว่าแต่มีเป้าให้ไล่น้อยลง</p></div>
+  <div><h3>ตีบวกไม่แตก</h3><p>คนเล่นใหม่ไม่เลิกเพราะของหาย อีกทางคือแตกได้ ตื่นเต้นและของหายากมีราคากว่า</p></div>
+  <div><h3>หน้าตาเริ่มต้นเหมือนกันทุกคน</h3><p>เลือกได้แค่เพศ ทรงผมปลดล็อกในเมือง อีกทางคือเลือกทรงผมตั้งแต่สร้างตัว</p></div>
+  <div><h3>เลือกอาชีพแล้วเปลี่ยนไม่ได้</h3><p>ทำให้การเลือกมีน้ำหนัก โดยได้ลองครบก่อน อีกทางคือสลับอาชีพได้อิสระเหมือนเกมตอนนี้</p></div>
+ </div>
+</div></section>
+</main>
+<footer><div class="in">ชื่อ รูป และของทั้งหมดทำขึ้นใหม่สำหรับเกมนี้ ได้แนวคิดตัวเริ่มต้นจากโนวิซของ Ragnarok แต่ไม่ใช้ชื่อหรือภาพของเกมนั้น</div></footer>
+
+<script src="plan.js"></script>
+</body>
+</html>

@@ -76,6 +76,7 @@ struct Model {
   M headM; V headP; bool eyes = true, closed = false; int kind = 0, look = 0; float eyeY = -0.6f;
   M chestM; V chestP; const uint32_t (*pal)[5] = RAMP; // a class can bring its own colours
   struct Mark { V p, n; int w, h; uint32_t c, hi; }; vector<Mark> marks; // whole pixels stamped on the finished frame: eyes, mouths, nostrils
+  int from = -1; // a layer: only the shapes from this one on are drawn, the rest just hides them (hats, weapons, hair)
   void mark(V p, V n, int w, int h, uint32_t c, uint32_t hi = 0) { marks.push_back({p, n, w, h, c, hi}); }
   void tri(V a, V b, V c, float r, int mat, float bias = 0) { V o = (a + b + c) * (1 / 3.f); M e{a - o, b - o, c - o}; // a thin sheet: wings
     p.push_back({TRIANGLE, o, {}, r, 0, mat, 0, 0, bias, e, {std::max(len(e.x), std::max(len(e.y), len(e.z))), 0, 0}, 0}); }
@@ -437,14 +438,18 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
     if (dd > 2.4f && other) l2[y * W + x] = std::max(0, lv[y * W + x] - (dd > 5 ? 2 : 1)); }
   lv = l2;
   auto put = [&](int x, int y, RGB col) { if (x < 0 || y < 0 || x >= W || y >= Hh) return; uint8_t* o = out.at(ox + x, oy + y); o[0] = col.r; o[1] = col.g; o[2] = col.b; o[3] = 255; };
-  for (int y = 0; y < Hh; y++) for (int x = 0; x < W; x++) if (c[y * W + x].mat >= 0) put(x, y, hex(m.pal[c[y * W + x].mat][lv[y * W + x]]));
+  auto mine = [&](const Cell& q) { return q.mat >= 0 && q.prim >= m.from; };
+  for (int y = 0; y < Hh; y++) for (int x = 0; x < W; x++) if (mine(c[y * W + x])) put(x, y, hex(m.pal[c[y * W + x].mat][lv[y * W + x]]));
+  if (m.from >= 0) for (int y = 0; y < Hh; y++) for (int x = 0; x < W; x++) { const Cell& q = c[y * W + x]; if (q.mat < 0 || mine(q)) continue; int bm = -1; // the line where a layer lies on the body
+    for (int k = 0; k < 4; k++) { Cell* n = at(x + dx[k], y + dy[k]); if (n && mine(*n) && n->z - q.z > 0.7f) bm = n->mat; }
+    if (bm < 0) continue; if (q.mat == SKIN) { put(x, y, hex(m.pal[SKIN][std::max(0, lv[y * W + x] - 1)])); continue; } RGB d = hex(m.pal[bm][0]); put(x, y, {(uint8_t)(d.r * 0.5f + 10), (uint8_t)(d.g * 0.5f + 6), (uint8_t)(d.b * 0.5f + 16)}); }
   // selective outline: coloured, lighter on the lit side
   for (int y = 0; y < Hh; y++) for (int x = 0; x < W; x++) { if (c[y * W + x].mat >= 0) continue; int bm = -1; bool lit = false; float bz = -1e9;
-    for (int k = 0; k < 4; k++) { Cell* n = at(x + dx[k], y + dy[k]); if (n && n->mat >= 0 && n->z > bz) { bz = n->z; bm = n->mat; lit = (k == 0 || k == 2) && lv[(y + dy[k]) * W + x + dx[k]] >= 3; } }
+    for (int k = 0; k < 4; k++) { Cell* n = at(x + dx[k], y + dy[k]); if (n && mine(*n) && n->z > bz) { bz = n->z; bm = n->mat; lit = (k == 0 || k == 2) && lv[(y + dy[k]) * W + x + dx[k]] >= 3; } }
     if (bm < 0) continue; if (bm == BLADE) { put(x, y, hex(0x600060)); continue; } RGB d = hex(m.pal[bm][0]); float f = lit ? 0.80f : 0.50f;
     put(x, y, {(uint8_t)(d.r * f + 10), (uint8_t)(d.g * f + 6), (uint8_t)(d.b * f + 16)}); }
   // face: eyes are stamped, never sampled, so they stay crisp in every direction
-  V vf = toView(m.headM.z) ; (void)vf;
+  if (m.from >= 0) return;
   auto stamp = [&](V local, int facingSide) {
     V nrm = m.headM * norm(V{local.x, 0, local.z}); V vn = toView(nrm); if (vn.z < 0.20f) return;
     float side = vn.x; bool slim = fabsf(side) > 0.80f && vn.z < 0.7f; if (slim && !m.kind) local.z -= 1.5f; // profile: pull the eye in from the silhouette
