@@ -551,7 +551,8 @@ const tmLines=x=>x.m?x.m:[[x.w,x.t]];
 // tier: ข้อความที่ขึ้นเฉพาะเมื่อ K.chat.tier(S) เท่ากับค่านี้ (คนร้ายพิมพ์เปลี่ยนไปตามความคืบหน้าของคุณ)
 function chatOk(x){if(S.chatUsed.includes(x.id))return false;if(x.tier!=null&&!(K.chat.tier&&safe(()=>K.chat.tier(S)===x.tier)))return false;if(!tmLines(x).every(l=>here(l[0])))return false;return !x.when||safe(()=>x.when(S))}
 const txt=t=>typeof t==='function'?t(S):t;
-function clock(){S.chat.mm=(S.chat.mm||0)+1+(rnd()*7|0);const m=(CK()?5:40)+S.chat.mm,h=((CK()?lhour(S.chat.d*BLK()):20)+Math.floor(m/60))%24;return h+':'+String(m%60).padStart(2,'0')}
+// เวลาบนข้อความในกลุ่ม: ตอนที่ไลน์เด้งทุกชั่วโมง ข้อความต้องอยู่ติดนาฬิกาตอนนั้น ไม่ล้ำไปทั้งชั่วโมง
+function clock(){S.chat.mm=(S.chat.mm||0)+1+(rnd()*7|0);const m=CK()&&BLK()*STP()<=60?S.chat.mm/8|0:(CK()?5:40)+S.chat.mm,h=((CK()?lhour(S.chat.d*BLK()):20)+Math.floor(m/60))%24;return h+':'+String(m%60).padStart(2,'0')}
 function openChat(){const Q=K.chat;if(!Q){enter(K.night[S.day],'sleep');return}
   // K.chat.off(S) คืนข้อความเมื่อคืนนี้ไลน์ไม่ทำงาน (แบตหมดทั้งตึก): ไม่มีข้อความ เรื่องร้องเรียน แชตส่วนตัว และเรื่องส่วนตัว
   const off=Q.off&&safe(()=>Q.off(S))?Q.off(S):'';
