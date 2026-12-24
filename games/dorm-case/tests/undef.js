@@ -1,7 +1,7 @@
 // node tests/undef.js [s1,s2,...]  กดทุกคำตอบจริงบนหน้าจอทุกตอน แล้วตรวจว่าไม่มีคำว่า undefined / null / NaN และชื่อคนไม่ใช่รหัส
 // ครอบคลุม: เรื่องร้องเรียนในไลน์ทั้งสี่ปุ่ม แชตส่วนตัว เรื่องส่วนตัวทุกขั้น ทุกฉากและทุกทางเลือก ทุกสถานที่ ทุกบทคุย บันทึกย้อนหลัง
 const {chromium}=require('playwright');const path=require('path'),{INPAGE}=require('./lib');
-const EPS=(process.argv[2]||Array.from({length:16},(_,i)=>'s'+(i+1)).join()).split(',');
+const EPS=(process.argv[2]||require('fs').readdirSync(path.join(__dirname,'..')).map(f=>(/^case(\d+)\.js$/.exec(f)||[])[1]).filter(Boolean).sort((a,b)=>a-b).map(n=>'s'+n).join()).split(',');
 (async()=>{const b=await chromium.launch();let n=0,bad=0;
 const one=async id=>{const c=await b.newContext({viewport:{width:360,height:740}}),p=await c.newPage(),er=[];p.on('pageerror',e=>er.push(e.message));await p.addInitScript(INPAGE);await p.addInitScript(id=>localStorage.setItem('dormcase_cur',id),id);
  await p.goto('file://'+path.join(__dirname,'..','index.html')+'?norand=1&seed=1&nomg=1');await p.waitForFunction(id=>window.CASE&&CASE.id===id&&CASE.C&&__game.S,id,{timeout:9000});
