@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const G = window.G, R = window.Rules, K = window.Social, V = G.village, U = G.ui, F = G.friends = {}, $ = q => document.querySelector(q);
-const ON = !!window.RIVER_ONLINE, SITE = '', ID = 'river-tribe-id', EVERY = 45e3, im = U.im;
+const ON = !!window.RIVER_ONLINE, SITE = 'https://river-tribe.tanakonp99.workers.dev/', ID = 'river-tribe-id', EVERY = 45e3, im = U.im;
 let id = null, last = null, busy = false, again = 0, shape = '', snapAt = 0, first = true, host = null, me = null, acting = false, timer = 0;
 try { const q = JSON.parse(localStorage.getItem(ID)); if (q && K.CODE.test(q.code) && q.key) id = q; } catch (e) {}
 const keep = () => { try { id ? localStorage.setItem(ID, JSON.stringify(id)) : localStorage.removeItem(ID); } catch (e) {} };
@@ -17,7 +17,7 @@ const calm = () => document.body.dataset.mode === 'village' && !G.battle.on && $
 async function call(path, body, o = {}) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
   try {
-    const r = await fetch('api/' + path, { method: 'POST', signal: c.signal, keepalive: !!o.keepalive, headers: { 'content-type': 'application/json', ...(id ? { 'x-code': id.code, 'x-key': id.key } : {}) }, body: JSON.stringify(body || {}) });
+    const r = await fetch(location.pathname.replace(/[^/]*$/, 'api/') + path, { method: 'POST', signal: c.signal, keepalive: !!o.keepalive, headers: { 'content-type': 'application/json', ...(id ? { 'x-code': id.code, 'x-key': id.key } : {}) }, body: JSON.stringify(body || {}) });
     const q = await r.json(); return { ...q, status: r.status, off: r.status >= 500 || r.status === 429 };
   } catch (e) { return { ok: false, off: true, status: 0, why: 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง' }; } finally { clearTimeout(t); }
 }

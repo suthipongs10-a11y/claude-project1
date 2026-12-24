@@ -57,10 +57,18 @@ node tests/online.js /tmp http://localhost:8787/ 390x844
 
 ## เล่นแบบมีเพื่อน
 
-เปิด `index.html` ตรง ๆ จะเล่นได้คนเดียว ระบบเพื่อนต้องรันผ่านเซิร์ฟเวอร์
+เล่นออนไลน์ได้ที่ https://river-tribe.tanakonp99.workers.dev
+
+เปิด `index.html` ตรง ๆ จะเล่นได้คนเดียว ระบบเพื่อนต้องรันผ่านเซิร์ฟเวอร์ ลองในเครื่องตัวเองแบบนี้
 
 ```bash
 cd server && npm install && npm run dev
+```
+
+ขึ้นเว็บจริง (ต้องล็อกอิน Cloudflare ด้วย `npx wrangler login` ก่อน)
+
+```bash
+cd server && npm run deploy
 ```
 
 ## สร้างภาพใหม่

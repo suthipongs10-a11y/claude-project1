@@ -2,6 +2,8 @@
    กติกาทั้งหมดอยู่ใน ../js/social.js  ไฟล์นี้ดูแลตัวตน ที่เก็บข้อมูล และเส้นทางเท่านั้น */
 import { DurableObject } from 'cloudflare:workers';
 import S from '../js/social.js';
+import PACK from './pack/files.bin';
+import { rev, html, list } from './pack/index.json';
 
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const hash = async k => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('river-tribe:' + k)));
@@ -72,9 +74,19 @@ async function api(req, env, ctx) {
   if (a === 'forget') return await vil(code).forget(key) ? send({ ok: true }) : bad('ไม่รู้จักผู้เล่นนี้', 401);
   return bad('ไม่มีคำสั่งนี้', 404);
 }
+/* ไฟล์เกม */
+const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' };
+const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
+function file(req, path) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('ใช้ไม่ได้', { status: 405, headers: SAFE });
+  const body = b => req.method === 'HEAD' ? null : b;
+  if (path === '/' || path === '/index.html') return new Response(body(html), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': CSP } });
+  const q = /^\/r\/([0-9a-f]{12})\/(.+)$/.exec(path), f = q && Object.hasOwn(list, q[2]) && list[q[2]]; if (!f) return new Response('ไม่พบหน้านี้', { status: 404, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+  return new Response(body(new Uint8Array(PACK, f[0], f[1])), { headers: { ...SAFE, 'content-type': f[2], 'cache-control': q[1] === rev ? 'public, max-age=31536000, immutable' : 'no-store' } });   // หน้าที่เปิดค้างจากรุ่นเก่ายังโหลดภาพได้
+}
 export default {
   async fetch(req, env, ctx) {
-    if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    const path = new URL(req.url).pathname; if (!path.startsWith('/api/')) return file(req, path);
     try { return await api(req, env, ctx); } catch (e) { console.error(e && e.stack || e); return bad('เซิร์ฟเวอร์ขัดข้อง ลองใหม่อีกครั้ง', 500); }
   },
 };
