@@ -856,3 +856,20 @@ localStorage ที่เพิ่ม: `<save>_lastchat {log,pm,end}` ไลน�
 - `img/pat.png` เป็นของ s11 ตอนนี้ใช้ `K.img={pat:'phatchara'}`
 - ไลน์กลุ่มอยู่ใน `life17.js` ห้ามใบ้ว่าใครเอาเสียงออก ความจริงทั้งซีซั่นอยู่ใน `SEASON3.md`
 - ทดสอบ: `node tests/route_s17.js safe|mom` `PART=a|b node tests/ends_s17.js` `node tests/s17.js` ชุดร่วม `EPS=s17` `node tests/mini.js s17` `node tests/bot.js 40 s17` (รันหลายตัวพร้อมกันแทน 150 เกมในตัวเดียว)
+
+## s18 ห้องไม่มีหน้าต่าง
+
+- คืนเดียว ห้าทุ่มถึงตีห้า ยื่นได้ตั้งแต่ตีสาม · `S.cond` = แรงของคนในห้อง · `S.heat` = คนคุมรู้ตัว ครบ 100 แล้วผู้กองยังไม่รู้ที่ = จบ `moved`
+- `S.sc={cur,pick,done,miss,msg}` แผ่นบทที่อ่านผิด (`K.sheets.script` ข้อมูลใน `K.SCR`: `w` คำที่เปลี่ยน `d` คำที่แค่อ่านติด) · มินิเกมใหม่ `knock` (`cfg.pat` จังหวะ s/l)
+- `K.endBg` = ฉากบนหน้าตอนจบ แยกตามรหัสตอนจบ
+- ทดสอบ: `node tests/route_s18.js run|cart` `PART=a|b node tests/ends_s18.js` `node tests/s18.js` ชุดร่วม `EPS=s18` `node tests/mini.js s18` `node tests/bot.js 40 s18` `node tests/undef.js s18` (undef ค่าเริ่มต้นตรวจถึง s16 ต้องใส่ชื่อตอนเอง)
+
+## s19 สามคนที่ผมรับสาย
+
+- คืนเดียวแบบ s18 · `S.cond` = คนที่สี่ยังปลอดภัย · `S.heat` = คุณถูกสงสัย ครบ 100 แล้วผู้กองยังไม่รู้เรื่อง = จบ `cuffs`
+- `S.gr={out,sel,miss,done,msg}` ตารางของจ่าแทน (`K.sheets.grid` ข้อมูลใน `K.ALI` หลักฐาน → [ชื่อ, คืน]) ขีดครบห้าชื่อแล้วช่อง "ใครไม่อยู่ในตาราง" เปิด ได้ `onlyOne`
+- `K.susOk(S,w)` = ชื่อนี้ขึ้นในช่องสรุปได้หรือยัง (คุยกับเขาได้ตามปกติ) ใช้เมื่อคนร้ายเป็นคนที่ผู้เล่นยังไม่มีเหตุให้สงสัย
+- มินิเกมใหม่ `breath` (`cfg {need,copies,lives,sec}`) แตะลมหายใจที่รูปซ้ำกัน · ตอนจบไม่ดีของทุกตอนต้องมี `K.hintEnd` และ `K.goatTail`
+- ธง `say` ประโยคที่ผู้เล่นเลือกตอนต้นคืน เสียงปลอมใช้ประโยคเดียวกัน · `pass` ข้อตกลงกับนิก · `tap` `cop` `signed` `unsign` `nik:safe`
+- จบดี = คนที่ไปหา 5 คนส่งสาย 4 มีบรรทัดที่หก ถูกสี่ช่องขึ้นไป และมีคนเตือนนิก · `best` เพิ่ม ถูกครบ ผู้กองรู้ นิกปลอดภัยหลังตีสี่ยี่สิบ และ cond 30 ขึ้นไป
+- ทดสอบ: `node tests/route_s19.js ask|wa` `PART=a|b node tests/ends_s19.js` `node tests/s19.js` ชุดร่วม `EPS=s19` `node tests/mini.js s19` `node tests/bot.js 30 s19` `node tests/undef.js s19`
