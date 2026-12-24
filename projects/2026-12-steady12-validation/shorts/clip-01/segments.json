@@ -20,6 +20,6 @@
     {"id": "seg-05", "shot": 5, "text": "The lifters ended up with about two pounds more lean mass than the women who didn't.", "subtitle": "The lifters ended up with about 2 pounds more lean mass than the women who didn't.", "shots": [{"asset": "dumbbells-only.png", "share": 0.7, "footage": "row.mp4", "find": "woman 40s dumbbell row gym", "caption": "LEAN MASS", "caption_on": "lean mass"}, {"asset": "lean.png"}]},
     {"id": "seg-06", "shot": 6, "text": "And they gained about a hundred and twenty pounds more in leg strength.", "subtitle": "And they gained about 120 pounds more in leg strength.", "shots": [{"asset": "legs-q.png", "share": 0.8, "footage": "legpress.mp4", "find": "woman leg press gym", "caption": "LEGS", "caption_on": "gained"}, {"asset": "legs.png"}]},
     {"id": "seg-07", "shot": 7, "text": "Those were supervised gym sessions, up to an hour each. But only two a week.", "shots": [{"asset": "hour.png"}, {"asset": "two7.png", "share": 0.6}]},
-    {"id": "seg-08", "shot": 8, "text": "I'm testing an idea for shorter sessions at home. That part isn't proven yet. It's on my channel page.", "shots": [{"asset": "hero.png"}, {"asset": "notproven.png", "share": 0.7}, {"asset": "channel.png", "share": 0.7}]}
+    {"id": "seg-08", "shot": 8, "text": "I'm testing an idea for shorter sessions at home. That part isn't proven yet. It's on my channel page.", "shots": [{"asset": "follow.mp4"}, {"asset": "notproven.png", "share": 0.7}, {"asset": "channel.png", "share": 0.7}]}
   ]
 }

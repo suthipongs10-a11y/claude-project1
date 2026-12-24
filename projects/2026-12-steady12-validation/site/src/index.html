@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Steady 12: strength training for women over 40</title>
-<meta name="description" content="A 12-week home strength program for women over 40 that adjusts to how you slept. Planned for iPhone and Android.">
+<meta name="description" content="Press start and follow along. A 12-week home strength program for women over 40 that adjusts to how you slept. Planned for iPhone and Android.">
 <style>
 :root{--ink:#14302c;--soft:#4a635e;--paper:#f6f8f5;--card:#fff;--line:#cfd9d4;--sun:#ffc83d;--deep:#14302c;--ondeep:#f6f8f5;--ondeepsoft:#b9cbc5}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.55 "Avenir Next",Avenir,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
@@ -39,6 +40,28 @@ fieldset{border:0;padding:0;margin:0 0 18px;display:flex;flex-wrap:wrap;gap:4px 
 .session ul{list-style:none;padding:0;margin:12px 0 0}
 .session li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #294741}
 .session li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--sun)}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.ghost{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.ghost:hover{background:#e6ece8}
+.wide{width:100%;margin-top:18px}
+#play{background:var(--deep);color:var(--ondeep);padding:0;width:min(520px,100%);max-width:100%;height:min(780px,100%);max-height:100%;overflow:hidden}
+#play[open]{display:flex;flex-direction:column}
+#play .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:22px 24px 0}
+#play h2{font-size:22px}
+#play .set{color:var(--ondeepsoft);font-size:16px;margin-top:4px}
+#play .ib{background:none;border:2px solid #3a5852;border-radius:10px;color:inherit;font:inherit;font-size:16px;min-height:44px;padding:0 12px;cursor:pointer;white-space:nowrap}
+#fig{flex:1;min-height:0;width:100%;display:block}
+.count{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:0 24px}
+#cue{font-size:28px;font-weight:700;line-height:1.15}
+#rep{font-size:28px;font-weight:700;color:var(--sun);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:3px;background:#294741;margin:14px 24px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--sun);transform-origin:left;transform:scaleX(0)}
+#play .ctl{display:flex;gap:12px;padding:18px 24px 8px}
+#play .ctl .btn{flex:1}
+#play .note{margin:0;padding:0 24px 20px}
+#play .ghost{color:var(--ondeep);box-shadow:inset 0 0 0 2px #56736c}
+#play .ghost:hover{background:#1e423c}
+@media(max-width:560px){#play{border-radius:0;height:100dvh}}
 .note{font-size:15px;color:var(--ondeepsoft);margin-top:14px}
 section{padding:60px 0;border-top:1px solid var(--line)}
 .rows{margin-top:28px;display:grid;gap:26px}
@@ -74,8 +97,8 @@ input[type=email]{font:inherit;padding:13px;border:1px solid #7d928c;border-radi
 <div class="hero">
   <div>
     <h1>Strength training after 40, built for bad nights’ sleep.</h1>
-    <p class="lead">Twelve weeks of short strength sessions at home. Tell the app how you slept and what’s sore, and it changes today’s workout to suit.</p>
-    <a class="btn" href="#plans">See plans</a>
+    <p class="lead">Press start and follow along at home. Every move is shown and counted for you. Tell the app how you slept and what’s sore, and it changes today’s workout to suit.</p>
+    <div class="acts"><button class="btn" data-play>Try 30 seconds</button><a class="btn ghost" href="#plans">See plans</a></div>
   </div>
   <div class="demo deep" aria-label="Try a sample session">
     <h2>Try it: what would today look like?</h2>
@@ -86,14 +109,15 @@ input[type=email]{font:inherit;padding:13px;border:1px solid #7d928c;border-radi
       <label class="chk"><input type="checkbox" id="sh">Shoulders</label>
     </fieldset>
     <div class="session" aria-live="polite"><strong id="st"></strong><div class="why" id="wy"></div><ul id="ex"></ul></div>
-    <p class="note">A sample to show the idea, not exercise advice. Nothing you set here is saved or sent.</p>
+    <button class="btn wide" data-play>Start the first move</button>
+    <p class="note">A sample to show the idea, not exercise advice. Your sleep and soreness answers aren’t saved or sent.</p>
   </div>
 </div>
 
 <section>
   <h2>Three sessions a week. Twelve weeks.</h2>
   <div class="rows">
-    <div><h3>20 minutes or less, at home</h3><p>A pair of dumbbells and a chair. Every move has a beginner version, so you can start from zero.</p></div>
+    <div><h3>Press start, follow along</h3><p>You see each move and hear the count, with rests built in. 20 minutes or less, with dumbbells and a chair. Every move has a beginner version.</p></div>
     <div><h3>Bad night? Lighter day</h3><p>You do fewer sets instead of skipping, so one rough week doesn’t end the program.</p></div>
     <div><h3>See what changed</h3><p>A 20-second check-in tracks sleep, energy and hot flashes next to the weight you lift. Every four weeks you compare.</p></div>
   </div>
@@ -118,10 +142,19 @@ input[type=email]{font:inherit;padding:13px;border:1px solid #7d928c;border-radi
 </section>
 </main>
 <footer>
-  <p><strong>Privacy.</strong> We count visits, the link that brought you here and which plan button you press, using a random number that disappears when you close the tab. No cookies and no ad trackers. If you leave your email, we use it only to tell you about Steady 12. We never ask for health information here.</p>
+  <p><strong>Privacy.</strong> We count visits, the link that brought you here, whether you started the sample and which plan button you press, using a random number that disappears when you close the tab. No cookies and no ad trackers. If you leave your email, we use it only to tell you about Steady 12. We never ask for health information here.</p>
   <p>To have your email deleted, write to <a href="mailto:thanakorn10@gmail.com">thanakorn10@gmail.com</a>.</p>
 </footer>
 </div>
+
+<dialog id="play" class="deep" aria-labelledby="pn">
+  <div class="top"><div><h2 id="pn"></h2><div class="set" id="ps"></div></div><div style="display:flex;gap:8px"><button class="ib" id="snd" aria-pressed="true">Voice</button><button class="ib" id="px">Close</button></div></div>
+  <svg id="fig" viewBox="0 0 360 330" role="img" aria-labelledby="pn"></svg>
+  <div class="count"><span id="cue"></span><span id="rep"></span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="ctl"><button class="btn" id="pp">Pause</button><a class="btn" id="pl" href="#plans" hidden style="text-align:center">See plans</a></div>
+  <p class="note" id="pw">Sample only. Use a chair that can’t slide, and stop if anything hurts.</p>
+</dialog>
 
 <dialog id="dlg" aria-labelledby="dt">
   <h2 id="dt">It doesn’t exist yet</h2>
@@ -144,6 +177,63 @@ function draw(){
   $('ex').replaceChildren(...ex.map(([n,r])=>{const li=document.createElement('li');for(const t of[n,`${sets} × ${r}`]){const e=document.createElement('span');e.textContent=t;li.append(e)}return li}));
 }
 for(const i of['sl','kn','sh'])$(i).addEventListener('input',draw);draw();
+// --- follow-along sample: a drawn figure, posed from joint positions each frame ---
+const mix=(a,b,k)=>a+(b-a)*k,ez=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+const FLOOR=305,SHIN=74,THIGH=76,TORSO=84;
+// knee position from hip and ankle; side picks which way it bends
+function knee(h,a,side){const dx=a[0]-h[0],dy=a[1]-h[1],d=Math.min(Math.hypot(dx,dy),SHIN+THIGH-.5),m=(THIGH*THIGH-SHIN*SHIN+d*d)/(2*d),q=Math.sqrt(Math.max(0,THIGH*THIGH-m*m)),ux=dx/d,uy=dy/d;return[h[0]+ux*m+side*uy*q,h[1]+uy*m-side*ux*q]}
+const ln=(pts,w,c)=>`<path d="M${pts.map(p=>p.map(n=>n.toFixed(1)).join(' ')).join('L')}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+function body(hip,sh,ankle,side,elbow,hand,toe,lying){
+  const L=Math.hypot(sh[0]-hip[0],sh[1]-hip[1]),u=[(sh[0]-hip[0])/L,(sh[1]-hip[1])/L],f=[-u[1],u[0]],at=(a,b)=>[sh[0]+u[0]*a+f[0]*b,sh[1]+u[1]*a+f[1]*b];
+  const hat=lying?(a,b)=>[sh[0]-a,sh[1]-b]:at,hd=hat(34,3),hair=hat(38,-2),bun=lying?hat(58,4):at(44,-21),k=knee(hip,ankle,side),far=p=>[p[0]-9,p[1]-2];
+  const ci=(p,r,c)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${c}"/>`;
+  return ln([far(hip),far(k),far(ankle)],21,'#135246')+ln([far(ankle),far([ankle[0]+toe,ankle[1]+3])],13,'#9fb3ac')
+    +ln([far(sh),far(elbow),far(hand)],12,'#a86f4e')
+    +ln([hip,k,ankle],24,'#2a9583')+ln([ankle,[ankle[0]+toe,ankle[1]+3]],14,'#f6f8f5')
+    +ln([hat(6,0),hd],14,'#c98c68')+ln([hip,sh],36,'#ffc83d')+ci(hip,18,'#2a9583')
+    +ci(bun,9,'#a8553a')+ci(hair,20,'#a8553a')+ci(hd,17,'#d79b77')+ci(hat(37,13),2.2,'#14302c')
+    +ln([sh,elbow],17,'#e8ae1f')+ln([elbow,hand],12,'#d79b77');
+}
+const MOVES={
+  'Sit-to-stand squat':{say:['Sit tall near the front of your chair, feet flat.','Lean forward, and stand up.','Slowly, back down.'],cue:['Stand up','Stand tall','Slowly down','Touch the chair'],
+    draw(p){
+      const lean=Math.sin(Math.PI*Math.min(1,p*1.05))*.62+.06,hip=[mix(150,215,ez(p*1.12)),mix(222,143.8,ez(p))],sh=[hip[0]+Math.sin(lean)*TORSO,hip[1]-Math.cos(lean)*TORSO],arm=mix(1.05,.12,ez(p))+Math.sin(Math.PI*p)*.75;
+      const el=[sh[0]+Math.sin(arm)*38,sh[1]+Math.cos(arm)*38],ha=[el[0]+Math.sin(arm+.25)*36,el[1]+Math.cos(arm+.25)*36],c='#56736c';
+      return ln([[104,FLOOR-6],[104,128]],9,c)+ln([[176,FLOOR-6],[176,246]],9,c)+ln([[104,246],[180,246]],12,c)+ln([[104,150],[104,196]],15,c)+body(hip,sh,[218,293],1,el,ha,24);
+    }},
+  'Glute bridge':{box:'20 160 330 180',say:['Lie on your back, knees bent, feet flat.','Push through your heels, and lift your hips.','Slowly, back down.'],cue:['Lift your hips','Hold','Slowly down','Rest'],
+    draw(p){
+      const a=ez(p)*.39,sh=[98,284],hip=[sh[0]+Math.cos(a)*TORSO,sh[1]-Math.sin(a)*TORSO];
+      return `<rect x="40" y="${FLOOR-3}" width="280" height="9" rx="4" fill="#3f8f80"/>`+body(hip,sh,[247,293],1,[138,293],[176,296],22,true);
+    }}
+};
+const REPS=6,REP=4,LEAD=5,TOTAL=LEAD+REPS*REP;
+let mv,clock=0,last=0,raf=0,said='',voice=true;
+function say(key,text){if(said===key)return;said=key;if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.95;speechSynthesis.speak(u)}
+const hush=()=>window.speechSynthesis&&speechSynthesis.cancel();
+function paint(){
+  const m=MOVES[mv],t=clock-LEAD,done=clock>=TOTAL;let p=0,cue,rep='';
+  if(done){cue='That was one move.'}
+  else if(t<0){cue=t<-3?'Get ready':String(Math.ceil(-t));say('lead',m.say[0])}
+  else{const n=Math.floor(t/REP),s=t-n*REP;p=s<1.6?ez(s/1.6):s<2?1:s<3.6?1-ez((s-2)/1.6):0;cue=m.cue[s<1.6?0:s<2?1:s<3.6?2:3];rep=`${n+1} of ${REPS}`;
+    if(n===0)s<2?say('up',m.say[1]):say('dn',m.say[2]);else if(n===REPS-1&&s<1.4)say('last','Last one.');else if(s>=1.4)say('n'+n,String(n+1))}
+  $('fig').setAttribute('viewBox',m.box||'0 0 360 330');$('fig').innerHTML=ln([[24,FLOOR+3],[336,FLOOR+3]],4,'#36544e')+m.draw(p);
+  $('cue').textContent=cue;$('rep').textContent=rep;$('bar').style.transform=`scaleX(${Math.min(1,clock/TOTAL)})`;
+  if(done){say('end','Nice work. That was one move.');stop();$('pp').textContent='Do it again';$('pl').hidden=false;$('pp').classList.add('ghost');$('pw').textContent=`In the app, the whole ${$('st').textContent.match(/\d+/)[0]} minutes would run like this, move after move.`}
+}
+function tick(now){clock+=Math.min(.1,(now-last)/1000);last=now;raf=requestAnimationFrame(tick);paint()}
+function stop(){cancelAnimationFrame(raf);raf=0}
+function run(){if(raf)return;last=performance.now();raf=requestAnimationFrame(tick);$('pp').textContent='Pause'}
+function restart(){clock=0;said='';$('pl').hidden=true;$('pp').classList.remove('ghost');$('pw').textContent=mv==='Glute bridge'?'Sample only. Stop if anything hurts.':'Sample only. Use a chair that can’t slide, and stop if anything hurts.';run()}
+document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>{
+  mv=$('ex').querySelector('span').textContent;$('pn').textContent=mv;$('ps').textContent=`Set 1 of ${$('ex').querySelector('span+span').textContent[0]}`;
+  $('play').showModal();$('pp').focus();restart();track('play');
+}));
+$('pp').onclick=()=>{if(clock>=TOTAL)restart();else if(raf){stop();hush();$('pp').textContent='Resume'}else run()};
+$('px').onclick=()=>$('play').close();$('pl').onclick=()=>$('play').close();
+$('play').addEventListener('close',()=>{stop();hush()});
+$('snd').onclick=()=>{voice=!voice;if(!voice)hush();$('snd').style.textDecoration=voice?'':'line-through';$('snd').setAttribute('aria-pressed',voice)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf)$('pp').click()});
 // --- anonymous counting ---
 const src=(new URLSearchParams(location.search).get('src')||'direct').slice(0,32);
 let sid;try{sid=sessionStorage.sid||(sessionStorage.sid=crypto.randomUUID())}catch{sid=crypto.randomUUID()}

@@ -17,7 +17,7 @@
 |  | 25.9 | 3.2 | 〃 | `legs.png` |  |
 | 7 | 29.1 | 3.9 | Those were supervised gym sessions, up to an hour each. But only two a week. | `hour.png` |  |
 |  | 33.0 | 2.3 | 〃 | `two7.png` |  |
-| 8 | 35.4 | 4.0 | I'm testing an idea for shorter sessions at home. That part isn't proven yet. It's on my channel page. | `hero.png` |  |
+| 8 | 35.4 | 4.0 | I'm testing an idea for shorter sessions at home. That part isn't proven yet. It's on my channel page. | `follow.mp4` |  |
 |  | 39.4 | 2.8 | 〃 | `notproven.png` |  |
 |  | 42.2 | 2.8 | 〃 | `channel.png` |  |
 

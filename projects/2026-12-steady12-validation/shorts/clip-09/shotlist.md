@@ -5,8 +5,8 @@
 | # | เริ่ม | ยาว | ประโยค | ภาพของเรา | คลิปสต็อก (ไม่บังคับ) |
 |---|---|---|---|---|---|
 | 1 | 0.0 | 3.9 | Would you pay seventy dollars a year for this? | `price.png` |  |
-| 2 | 3.9 | 3.0 | Strength training for women over forty. Twenty minutes or less, at home. | `hero.png` |  |
-|  | 6.9 | 2.9 | 〃 | `athome.png` | `footage/living-room.mp4` ค้น [woman 50s exercise living room dumbbells](https://www.pexels.com/search/videos/woman%2050s%20exercise%20living%20room%20dumbbells/?orientation=portrait) + คำ **20 MINUTES** |
+| 2 | 3.9 | 2.6 | Strength training for women over forty. Twenty minutes or less, at home. | `hero.png` | `footage/living-room.mp4` ค้น [woman 50s exercise living room dumbbells](https://www.pexels.com/search/videos/woman%2050s%20exercise%20living%20room%20dumbbells/?orientation=portrait) + คำ **OVER 40** |
+|  | 6.5 | 3.3 | 〃 | `follow.mp4` |  |
 | 3 | 9.8 | 3.6 | Sleep badly, and it cuts the workout down. | `demo-to4.mp4` |  |
 | 4 | 13.4 | 2.8 | It tracks your sleep, energy and hot flashes, next to what you lift. | `checkin.png` |  |
 |  | 16.2 | 2.8 | 〃 | `concept.mp4` |  |

@@ -10,7 +10,7 @@
 |  | 6.5 | 2.6 | 〃 | `plan.png` |  |
 | 3 | 9.1 | 1.6 | So you skip. Then you skip the next one. | `skip1.png` |  |
 |  | 10.7 | 2.0 | 〃 | `skip2.png` |  |
-| 4 | 12.7 | 2.5 | Here's an idea I'm testing. | `hero.png` |  |
+| 4 | 12.7 | 2.5 | Here's an idea I'm testing. | `follow.mp4` |  |
 | 5 | 15.1 | 2.9 | Tell the app you slept seven hours. Twenty minutes, three sets. | `demo-to7.mp4` |  |
 |  | 18.0 | 2.3 | 〃 | `demo-7-close.png` |  |
 | 6 | 20.3 | 3.8 | Now drag it to four. Eight minutes. One set. | `demo-to4.mp4` |  |

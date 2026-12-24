@@ -33,7 +33,7 @@ async function video(page, name, secs, frame) {
     await p.addStyleTag({ content: css + '*{caret-color:transparent}:focus-visible{outline:none!important}#tap{position:fixed;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.45);border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.4);z-index:2147483647;pointer-events:none}' });
     await fn(p); await p.close();
   };
-  const demoCss = 'body{background:#14302c!important}header,section,footer,.hero>div:first-child,.demo fieldset,.demo .note{display:none!important}.hero{padding:54px 0 0!important}.demo{padding:0 4px!important}.demo h2{font-size:28px!important}.session li{padding:8px 0!important}';
+  const demoCss = 'body{background:#14302c!important}header,section,footer,.hero>div:first-child,.demo fieldset,.demo .note,.demo .btn{display:none!important}.hero{padding:54px 0 0!important}.demo{padding:0 4px!important}.demo h2{font-size:28px!important}.session li{padding:8px 0!important}';
   const setH = (p, h, tap = true) => p.evaluate(([h, tap]) => {
     const s = document.getElementById('sl'); const v = Math.round(h); if (+s.value !== v) { s.value = v; s.dispatchEvent(new Event('input')); }
     let d = document.getElementById('tap'); if (!d) { d = document.createElement('div'); d.id = 'tap'; document.body.append(d); }
@@ -44,6 +44,11 @@ async function video(page, name, secs, frame) {
   if (want('demo-wiggle')) jobs.push(site(demoCss, (p) => video(p, 'demo-wiggle', 3.4, (t) => setH(p, t < 1.7 ? 7 - 4 * ease((t - .2) / 1.3) : 3 + 6 * ease((t - 1.8) / 1.4)))));
   for (const h of [4, 7]) if (want(`demo-${h}-close`)) jobs.push(site(demoCss + '.sleep,#sl,.demo h2{display:none!important}.hero{padding-top:110px!important}.session{border:0!important;font-size:25px}.session .why{font-size:21px!important}.session li{font-size:22px}', async (p) => { await setH(p, h, false); await p.screenshot({ path: out(`demo-${h}-close.png`) }); }));
   if (want('hero')) jobs.push(site('header .when,.demo,section,footer{display:none!important}.hero{padding-top:60px!important}', async (p) => { await p.screenshot({ path: out('hero.png') }); }));
+  // ตัวเล่นพาทำตาม: 2 ครั้งแรกของ sit-to-stand
+  if (want('follow')) jobs.push(site('#play{width:100%!important;height:100%!important;max-height:none!important;border-radius:0!important;padding:46px 0 284px!important}#play .ib,#play .ctl,#play #pw{display:none!important}#play h2{font-size:30px!important}#cue,#rep{font-size:32px!important}', async (p) => {
+    await p.evaluate(() => { voice = false; document.querySelector('[data-play]').click(); stop(); });
+    await video(p, 'follow', 8, (t) => p.evaluate((t) => { clock = LEAD + t; paint(); }, t));
+  }));
   if (want('plans-tap')) jobs.push(site('.sub{font-size:19px}dialog{margin-top:56px!important}', (p) => {
     let clicked = false;
     return p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, document.getElementById('plans').offsetTop - 20); const d = document.createElement('div'); d.id = 'tap'; document.body.append(d); })

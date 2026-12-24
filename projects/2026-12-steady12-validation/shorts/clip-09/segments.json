@@ -13,7 +13,7 @@
   },
   "segments": [
     {"id": "seg-01", "shot": 1, "text": "Would you pay seventy dollars a year for this?", "subtitle": "Would you pay $70 a year for this?", "shots": [{"asset": "price.png"}]},
-    {"id": "seg-02", "shot": 2, "text": "Strength training for women over forty. Twenty minutes or less, at home.", "subtitle": "Strength training for women over 40. 20 minutes or less, at home.", "shots": [{"asset": "hero.png", "share": 1.05}, {"asset": "athome.png", "footage": "living-room.mp4", "find": "woman 50s exercise living room dumbbells", "caption": "20 MINUTES", "caption_on": "Twenty minutes"}]},
+    {"id": "seg-02", "shot": 2, "text": "Strength training for women over forty. Twenty minutes or less, at home.", "subtitle": "Strength training for women over 40. 20 minutes or less, at home.", "shots": [{"asset": "hero.png", "share": 0.8, "footage": "living-room.mp4", "find": "woman 50s exercise living room dumbbells", "caption": "OVER 40", "caption_on": "forty"}, {"asset": "follow.mp4"}]},
     {"id": "seg-03", "shot": 3, "text": "Sleep badly, and it cuts the workout down.", "shots": [{"asset": "demo-to4.mp4"}]},
     {"id": "seg-04", "shot": 4, "text": "It tracks your sleep, energy and hot flashes, next to what you lift.", "shots": [{"asset": "checkin.png"}, {"asset": "concept.mp4"}]},
     {"id": "seg-05", "shot": 5, "text": "It doesn't exist yet. I want to know before I build it.", "speed": 0.97, "shots": [{"asset": "noexist.png", "share": 0.8}, {"asset": "build.png"}]},

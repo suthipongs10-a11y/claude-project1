@@ -33,6 +33,7 @@ export class Store extends DurableObject {
   // Visits tagged ?src=test are ours and are left out.
   results() {
     const cols = `COUNT(DISTINCT CASE WHEN event='view' THEN sid END) AS visitors,
+      COUNT(DISTINCT CASE WHEN event='play' THEN sid END) AS played,
       COUNT(DISTINCT CASE WHEN event='plan' THEN sid END) AS picked,
       COUNT(DISTINCT CASE WHEN plan='yearly' THEN sid END) AS yearly,
       COUNT(DISTINCT CASE WHEN plan='monthly' THEN sid END) AS monthly`;
@@ -55,13 +56,13 @@ async function authorized(req, env) {
 
 function resultsPage({ total, bySrc, emails }) {
   const pct = (r) => (r.visitors ? ((100 * r.picked) / r.visitors).toFixed(1) + "%" : "-");
-  const row = (name, r) => `<tr><td>${esc(name)}<td>${r.visitors}<td>${r.picked}<td>${pct(r)}<td>${r.yearly}<td>${r.monthly}`;
+  const row = (name, r) => `<tr><td>${esc(name)}<td>${r.visitors}<td>${r.played}<td>${r.picked}<td>${pct(r)}<td>${r.yearly}<td>${r.monthly}`;
   const p = total.visitors ? (100 * total.picked) / total.visitors : 0;
   const verdict = total.visitors < 300 ? `ยังสรุปไม่ได้ ต้องมีคนเข้าอีก ${300 - total.visitors} คน`
     : p > 5 ? "ผ่านเกณฑ์ ทำสเปกและต้นแบบต่อได้" : p >= 2 ? "ก้ำกึ่ง ปรับจุดขายหรือราคาแล้วทดสอบใหม่" : "ต่ำกว่าเกณฑ์ หยุดหรือเปลี่ยนไอเดีย";
   return `<!DOCTYPE html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ผลทดสอบ Steady 12</title>
 <style>body{font:17px/1.5 system-ui,sans-serif;max-width:760px;margin:auto;padding:20px;color:#14302c;background:#f6f8f5}h1{font-size:26px}h2{font-size:20px;margin-top:32px}.t{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:8px 12px 8px 0;border-bottom:1px solid #cfd9d4;text-align:left;white-space:nowrap}button{font:inherit;min-height:40px}</style>
-<h1>${esc(verdict)}</h1><div class="t"><table><tr><th>มาจาก<th>คนเข้า<th>เลือกแพ็กเกจ<th>สัดส่วน<th>รายปี<th>รายเดือน${row("รวม", total)}${bySrc.map((r) => row(r.src, r)).join("")}</table></div>
+<h1>${esc(verdict)}</h1><div class="t"><table><tr><th>มาจาก<th>คนเข้า<th>ลองเดโม<th>เลือกแพ็กเกจ<th>สัดส่วน<th>รายปี<th>รายเดือน${row("รวม", total)}${bySrc.map((r) => row(r.src, r)).join("")}</table></div>
 <h2>อีเมลที่ลงชื่อ (${emails.length})</h2><div class="t"><table>${emails.map((e) => `<tr><td>${esc(e.email)}<td>${esc(e.plan)}<td>${esc(e.src)}<td>${esc(e.at)}<td><form method="post" action="/results/delete"><input type="hidden" name="email" value="${esc(e.email)}"><button>ลบ</button></form>`).join("")}</table></div></html>`;
 }
 
@@ -99,7 +100,7 @@ export default {
     if (plan && !PLANS.includes(plan)) return bad();
 
     if (url.pathname === "/api/event") {
-      if (!/^[0-9a-f-]{36}$/.test(b.sid) || !["view", "plan"].includes(b.event)) return bad();
+      if (!/^[0-9a-f-]{36}$/.test(b.sid) || !["view", "play", "plan"].includes(b.event)) return bad();
       if ((b.event === "plan") !== Boolean(plan)) return bad();
       await store.addEvent(b.sid, b.event, plan, src);
       return new Response(null, { status: 204 });
