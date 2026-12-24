@@ -4,7 +4,7 @@
 "Steady 12" เป็นชื่อชั่วคราว ค้นเว็บแล้วไม่พบแอพชื่อนี้ แต่ยังไม่ได้เช็กเครื่องหมายการค้า
 
 ## ไฟล์
-- `site/`: หน้าเว็บ + ตัวนับผล (Cloudflare Worker + D1)
+- `site/`: หน้าเว็บ (`src/index.html`) + ตัวนับผล (`src/worker.js`) บน Cloudflare Worker เก็บข้อมูลใน Durable Object (SQLite)
 - `shorts-scripts.md`: สคริปต์ 10 คลิป
 
 ## เกณฑ์ตัดสิน (ตั้งไว้ก่อนเห็นผล)
@@ -33,10 +33,23 @@
 2. **การนอน:** ไม่พบงานวิจัยที่ยืนยันว่าเวทเทรนนิ่งทำให้นอนดีขึ้น จึงใช้การนอนเป็นข้อมูลสำหรับปรับการฝึก ไม่ใช่ผลลัพธ์ที่สัญญา
 3. **ท่าในเดโม** เป็นตัวอย่าง ยังไม่ผ่านผู้เชี่ยวชาญ
 
-## ก่อนเปิดหน้าเว็บจริง
-- [ ] ใส่อีเมลติดต่อแทน `CONTACT_EMAIL` ใน `site/public/index.html` (2 จุด)
-- [ ] สร้างฐานข้อมูล D1, ใส่ `database_id` ใน `wrangler.jsonc`, รัน `schema.sql`, แล้ว deploy
-- [ ] ใช้ช่องใหม่แยกจากช่อง Story Remix เพราะคนดูคนละกลุ่ม
-- [ ] ใส่ลิงก์ในโปรไฟล์: YouTube `?src=yt`, TikTok `?src=tt`, Instagram `?src=ig` และเปิดเองด้วย `?src=test`
+## เว็บที่เปิดแล้ว (24 ธ.ค. 2026)
+- **หน้าเว็บ:** https://steady12.tanakonp99.workers.dev
+- **ดูผล:** https://steady12.tanakonp99.workers.dev/results ช่องชื่อผู้ใช้ใส่อะไรก็ได้ ส่วนรหัสผ่าน**ไม่เก็บใน repo** (เป็น secret ชื่อ `RESULTS_PASSWORD` บน Worker) ลบอีเมลคนที่ขอถอนได้จากหน้านี้
+- เปิดดูเองให้ใช้ `/?src=test` จะไม่ถูกนับในผล
+- Deploy จาก `site/` ด้วย `wrangler deploy` (หน้าเว็บรวมอยู่ใน Worker ไม่ได้ใช้ static assets เพราะอัปโหลดผ่าน proxy ของเซสชันคลาวด์ไม่ได้)
 
-ดูผลด้วย `results.sql` ตัวนับไม่รู้ว่าคนมาจากคลิปไหน เพราะทุกคลิปใช้ลิงก์โปรไฟล์เดียวกัน ให้เทียบรายคลิปจาก YouTube Studio
+ตัวนับไม่รู้ว่าคนมาจากคลิปไหน เพราะทุกคลิปใช้ลิงก์โปรไฟล์เดียวกัน ให้เทียบรายคลิปจาก YouTube Studio
+
+## ตั้งค่าช่องใหม่ (ก๊อปไปวางได้)
+- **ชื่อช่อง:** Steady 12
+- **Bio:** Strength training after 40, for women who don't always sleep. I'm testing an app idea before I build it. Not medical advice.
+- **ลิงก์ในโปรไฟล์** (ชื่อลิงก์: Try the demo)
+  - YouTube: https://steady12.tanakonp99.workers.dev/?src=yt
+  - TikTok: https://steady12.tanakonp99.workers.dev/?src=tt
+  - Instagram: https://steady12.tanakonp99.workers.dev/?src=ig
+
+## ยังต้องทำ
+- [ ] สร้างช่องและใส่ลิงก์ในโปรไฟล์
+- [ ] ให้นักกายภาพดูท่าในเดโมและคลิป 07 ก่อนโพสต์คลิป 07 (อีก 9 คลิปไม่ต้องรอ)
+- [ ] ลองใช้แอพ Shatavi จริง
