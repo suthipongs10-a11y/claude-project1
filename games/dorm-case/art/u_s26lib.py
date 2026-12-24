@@ -4,9 +4,9 @@ ORG='#f0641e';TH3=('#d0483a','#e0b040','#4a9a6a','#4a7ac8','#e8e0d0','#b06ac0')
 def deskphone(x,y,z,rz=0,s=1.0,on=(0,0,0),c='#26313a'):
     # โทรศัพท์ตู้สาขา: ปุ่มตัวเลข ไฟสามดวงเรียงกัน หูวางอยู่
     k=grp();b=mat(c,'gloss',rough=.32,var=.08);w=mat('#e8e4d6','gloss',rough=.4,var=.05);mesh([(-.17,-.13,0),(.17,-.13,0),(.17,.13,0),(-.17,.13,0),(-.17,-.13,.03),(.17,-.13,.03),(.17,.13,.09),(-.17,.13,.09)],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(4,5,6,7)],b)
-    [box(.02+.048*i,-.075+.048*j,.044+.011*j,.036,.032,.012,w,.004,rot=(13,0,0)) for i in range(3) for j in range(4)]
-    for i,v in enumerate(on):box(.022+i*.050,.098,.086,.032,.014,.014,mat('#6af0a0' if v else '#28483a','emit' if v else 'gloss',rough=.3,emit=round(9*v,2) if v else 0),.003,rot=(13,0,0))
-    if max(on)>0:lamp(.07,.08,.17,round(1.1*max(on),2),'#7affb0',.03)
+    [box(.02+.048*i,-.090+.044*j,.040+.0102*j,.036,.030,.012,w,.004,rot=(13,0,0)) for i in range(3) for j in range(4)]
+    for i,v in enumerate(on):box(.020+i*.050,.092,.080,.038,.024,.020,mat('#1ee070' if v else '#28483a','emit' if v else 'gloss',rough=.3,emit=round(4.5*v,2) if v else 0),.006,rot=(13,0,0))
+    if max(on)>0:lamp(.12,.07,.16,round(.8*max(on),2),'#7affb0',.03)
     box(-.095,0,.115,.055,.26,.034,b,.014);[box(-.095,q*.105,.078,.064,.062,.050,b,.014) for q in(-1,1)]
     P=[(-.12+.012*math.cos(t*2.2),-.13-.004*t+.0,.05-.0012*t+.012*math.sin(t*2.2)) for t in range(26)];tube(P,.0035,b);return endgrp(k,(x,y,z),rz,s)
 def lineman(x,y,z,s=1.0,rx=0,ry=0,rz=0):
