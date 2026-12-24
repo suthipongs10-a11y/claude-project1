@@ -22,7 +22,7 @@ const BRAND='คดีหอจันทร์แรม',COVER={
  s24:[4,3,'u_dpiern','คืนสุดท้ายก่อนหมู่บ้านจมอีกครั้ง กับช่องว่างช่องเดียวในสำนวน'],
  s25:[5,0,'u_pseat','คนสองร้อยคนนั่งอยู่กับคนตายโดยไม่มีใครรู้'],
  s26:[5,1,'u_wdesk','สายกลุ่มมีสามคน แต่มีคนโทรเข้ามาแค่สองคน'],
- s27:[5,2,'u_bstone','สี่ลายเซ็น สี่คดี พิมพ์จากแท่นเดียวกัน'],s28:[5,3,'u_gbox','กล่องทองสี่ร้อยสิบสองใบ ข้างในเป็นตัวหนังสือ']},CROWS={1:5,2:3,3:2,4:2,5:3};
+ s27:[5,2,'u_bstone','สี่ลายเซ็น สี่คดี พิมพ์จากแท่นเดียวกัน'],s28:[5,3,'u_gbox','กล่องทองสี่ร้อยสิบสองใบ ข้างในเป็นตัวหนังสือ'],s29:[5,4,'u_zmap','สายที่ไม่มีคนโทรคืนนี้ กลายเป็นสายเดียวกันสามคน']},CROWS={1:5,2:3,3:2,4:2,5:3};
 const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
 const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(${XI('bg/cover'+c[0]+'.png')});background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/Math.max(1,CROWS[c[0]]-1)*100}%`:''};
 const muteBtn=()=>{const b=$('mute');b.textContent=SFX.muted?'เสียง: ปิด':'เสียง: เปิด';b.classList.toggle('off',!!SFX.muted)};

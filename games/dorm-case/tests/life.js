@@ -71,7 +71,8 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  ok(arcs.length>=5&&arcs.length<=6,id+' arcs '+arcs.length);
  for(const w of arcs){await boot(id,'?norand=1');
   const r=await p.evaluate(w=>{const S=__game.S,A=CASE.arcs,bad=[];
-    const prep=d=>{Object.assign(S,{day:d,trust:70,money:3000,heat:10,cond:60,slot:0,phase:'play',node:null});if(/^s(1[7-9]|2\d)$/.test(CASE.id))S.hr=(d-1)*6+5;
+    const prep=d=>{Object.assign(S,{day:d,trust:70,money:3000,heat:10,cond:60,slot:0,phase:'play',node:null});if(/^s(1[7-9]|2\d)$/.test(CASE.id))S.hr=(d-1)*6+5;if(CASE.id==='s29')S.w3={w:{sri:'a',ote:'a',diw:'b',mild:'b',may:'c'}[w],at:S.hr,u:{}};// คนที่คุยได้ขึ้นกับว่าเล่นเป็นใคร
+
       // ช่วงแรกที่เจ้าของเรื่องว่าง: บางคนในคดีซีซั่น 2 ยังไม่ตื่นตอนเช้า (P.avail)
       const av=CASE.P[w].avail;if(av)while(S.slot<2&&!av(S))S.slot++;S.talk[w]=Math.max(S.talk[w]||0,1);S.gentle[w]=1};
     Object.keys(A).forEach(x=>{if(x!==w)S.arc[x]={b:0,f:1}});
