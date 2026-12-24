@@ -49,7 +49,7 @@ async function sync() {
     if (r.saved) { savedAt = Date.now(); up = at; run = Math.max(0, run - done); } last = r; const z = net(); z.got = z.got.filter(i => !sent.includes(i)); G.save();
     if (calm()) news(r); else if (G.state().thief && (r.ev || []).some(e => e.k === 'chase' && e.i > net().ack)) G.state().thief.left = R.THIEF.stay * 1e3;   // เพื่อนไล่ทันแล้ว รอเล่าข่าวก่อน
     paint(); U.refresh(true); return !!r.saved;
-  } finally { busy = false; soon(!claimed ? 4000 : again ? 800 : G.state().thief ? CHASE : EVERY); again = 0; }
+  } finally { busy = false; const z = G.state().thief; soon(!claimed ? 4000 : again ? 800 : z ? Math.max(1500, Math.min(CHASE, z.left - 4000)) : EVERY); again = 0; }
 }
 /** ส่งเซฟตอนนี้เลยและรอผล */
 const syncNow = async () => { while (busy) await nap(80); return sync(); };

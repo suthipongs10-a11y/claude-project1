@@ -119,6 +119,8 @@ G.trip = async (st, ids) => {
 /* ---- ป้ายเหนืออาคาร วาดความละเอียดจอจริงให้ตัวอักษรคม */
 const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(), { src: 'assets/ui/' + k + '.png' }));
 /** บอกว่าของหายครั้งเดียวต่อหนึ่งเหตุการณ์ ไม่ว่าจะเห็นตอนนั้นหรือกลับมาทีหลัง */
+/** ของใหม่ที่เป้าหมายจะไม่พาไปเจอ เพราะหมู่บ้านนี้ผ่านช่วงนั้นมาก่อนแล้ว  บอกครั้งเดียว */
+const fresh = () => { if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); };
 let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจร แล้วล้มตัวที่แบกถุงก่อนมันหนี'); };
 const bagText = L => { const o = {}; for (const q of L) o[q.k] = (o[q.k] || 0) + q.n; return Object.entries(o).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); }; G.bagText = bagText;
 const TOP = { garden: 40, house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 };
@@ -208,7 +210,7 @@ async function start(data) {
   const go = G.play = () => {
     if (running || G.hold) return; const l = store.read(), had = !!(l && l.s) || !!(data && data.save); if (l) G.friends.use(l);
     if (l && l.s && l.s.t !== S.t && !(data && data.save)) { S = l.s; R.load(S); if (!H) V.init(S, m); U.init(S, m); } if (!had) S.t = Date.now();
-    store.take(); G.audio.start(); running = true; G.friends.begin(S.t); const all = catchUp(), n = all.filter(e => !['pet', 'ripe', 'sneak', 'steal', 'gone', 'shoo', 'empty'].includes(e.t)), kept = all.find(e => e.t === 'shoo'); G.save(); const o = store.rescue(); if (n.length > 2 && had) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); if (kept && had) U.toast((kept.by === 'tower' ? 'หอสังเกตการณ์' : R.PETS[kept.by].name) + 'เฝ้าสวนให้ตอนที่ไม่อยู่ ผักอยู่ครบ', true); G.friends.start(); if (o) G.friends.found(o); if (S.thief && had) setTimeout(told, 1200);
+    store.take(); G.audio.start(); running = true; G.friends.begin(S.t); const all = catchUp(), n = all.filter(e => !['pet', 'ripe', 'sneak', 'steal', 'gone', 'shoo', 'empty'].includes(e.t)), kept = all.find(e => e.t === 'shoo'); G.save(); const o = store.rescue(); if (n.length > 2 && had) U.toast('ระหว่างที่ไม่อยู่ ชาวเผ่าทำงานเสร็จ ' + n.length + ' อย่าง', true); if (kept && had) U.toast((kept.by === 'tower' ? 'หอสังเกตการณ์' : R.PETS[kept.by].name) + 'เฝ้าสวนให้ตอนที่ไม่อยู่ ผักอยู่ครบ', true); G.friends.start(); if (o) G.friends.found(o); if (S.thief && had) setTimeout(told, 1200); if (had) setTimeout(fresh, 3200);
   };
   if (data && data.playing) { document.body.dataset.mode = 'village'; go(); } else { S.t = old ? S.t : Date.now(); const F = G.friends, q = F.linked(), title = G.title = () => { U.title(!!old && (S.quest > 0 || S.b.length > 3), go); F.title(); };
     requestAnimationFrame(loop); if (!(q.v && await F.enter(q.v)) && !(q.m && await F.moveIn(q.m))) title(); return hotSave(); }

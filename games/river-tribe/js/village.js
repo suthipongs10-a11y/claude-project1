@@ -309,7 +309,7 @@ V.hit = (px, py) => {
   if (s.raid) { const [x, y] = G.iso(3.1, 19.3); test({ raid: 1 }, 98, x, y, 72, 50, 44); }
   if (s.thief) { const [x, y] = G.iso(DEN[0], DEN[1]); test({ den: 1 }, 98, x, y, 46, 46, 18); }
   { const a = V.actors.get('th'); if (a && !a.run && a.px != null) test({ thief: a }, 120, a.px, a.py, 26, 46, 14); }
-  for (const [id, a] of V.actors) if (!a.hide && a.px != null && !a.foe && !a.thief) test(a.duck ? { duck: a } : a.guest ? { guest: a } : a.pet ? { pet: id } : { p: id }, a.x + a.y + (a.anim === 'walk' || (a.anim === 'idle' && !(a.b && a.b.beds)) ? .6 : -50), a.px, a.py, 10, 34, 2);
+  for (const [id, a] of V.actors) if (!a.hide && a.px != null && !a.foe && !a.thief) test(a.duck ? { duck: a } : a.guest ? { guest: a } : a.pet ? { pet: id } : { p: id }, a.x + a.y + (a.anim === 'walk' || (a.anim === 'idle' && !(a.goal !== 'idle' && a.b && a.b.beds)) ? .6 : -50), a.px, a.py, 10, 34, 2);
   return best || label(false);
 };
 })();

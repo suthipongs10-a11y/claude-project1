@@ -79,7 +79,7 @@ const person = (p, attr, on, note) => `<button class="pp${on ? ' on' : ''}" ${at
 /** คู่หูตัวนี้กำลังทำอะไร */
 const petNote = k => { const j = S.posts[k], P = R.PETS[k]; if (S.trip && S.trip.pet === k) return 'ออกเดินทาง'; if (!j) return 'ว่างอยู่ พร้อมออกเดินทาง'; if (S.prest[k] > 0) return 'พักหลังเดินทาง ' + sec(S.prest[k]); if (j === 'guard') return 'เฝ้าสวนอยู่ โจรเข้าใกล้ไม่ได้'; return j === 'kitchen' ? S.res[P.find] >= R.CAP[P.find] ? R.RES[P.find] + 'เต็มแล้ว' : `กำลังหา${R.RES[P.find]} ${sec(S.pgo[k])}` : P.help; };
 /** หอที่เพิ่งสร้างหรือย้าย ทำหน้าที่อะไรได้ */
-const towerSay = U.towerSay = b => { const g = S.b.some(o => o.beds && R.gap(o, b) <= R.THIEF.near); if (b.hill) U.toast('มองเห็นทางไปซากโบราณแล้ว', true); if (g) U.toast('มองเห็นสวน ช่วยเฝ้าโจรให้แล้ว', true); else if (!b.hill) U.toast(R.seesRuin(S) ? 'หอนี้อยู่ไกลสวน ยังไม่ได้เฝ้าอะไร' : 'ยอดไม้บัง ลองย้ายหอขึ้นเนิน'); };
+const towerSay = U.towerSay = b => { const g = S.b.some(o => o.beds && R.gap(o, b) <= R.THIEF.near); if (b.hill) U.toast('มองเห็นทางไปซากโบราณแล้ว', true); if (g) U.toast('มองเห็นสวน ช่วยเฝ้าโจรให้แล้ว', true); if (!b.hill && !R.seesRuin(S)) U.toast('ยอดไม้บัง ลองย้ายหอขึ้นเนิน'); else if (!b.hill && !g) U.toast('หอนี้อยู่ไกลสวน ยังไม่ได้เฝ้าอะไร'); };
 /** ผลผลิตนี้เอาไปทำอะไร และมีอยู่เท่าไร */
 const use = U.use = k => R.ING.includes(k) ? `ใช้ทำ${Object.keys(R.DISH).filter(d => R.DISH[d].cost[k]).map(d => R.RES[d]).join(' ')} มีอยู่ ${S.res[k]}` : k === 'food' ? 'ใช้ฝึกคน ทำอาหาร และออกเดินทาง' : 'ใช้ซื้อของแต่งและอัปโรงครัว';
 /** ท่าของศัตรูที่ควรรู้ก่อนเลือกทีมและอาหาร */
