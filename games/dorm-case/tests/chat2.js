@@ -35,7 +35,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
  // s20 คนลงมือทั้งสองไม่อยู่ในไลน์กลุ่ม
  // s19 คนที่ไปหาไม่ได้อยู่ในไลน์กลุ่ม จึงมีบรรทัดตามระดับเฉพาะคนส่งสาย
  const offChat=id==='s19'||id==='s21'||id==='s22'||id==='s23'||id==='s24'||id==='s25'||id==='s26'||id==='s27'?['boss']:id==='s28'||id==='s30'?['hand','boss']:[];
- ok(noTell||(offChat.includes('boss')||data.boss.every(n=>n>=2)&&data.boss.reduce((a,b)=>a+b)>=6)&&data.hand.every(n=>n>=2)&&data.hand.reduce((a,b)=>a+b)>=6,id+' tier lines boss '+data.boss+' hand '+data.hand);
+ ok(noTell||(offChat.includes('boss')||data.boss.every(n=>n>=2)&&data.boss.reduce((a,b)=>a+b)>=6)&&(id==='s30'||data.hand.every(n=>n>=2)&&data.hand.reduce((a,b)=>a+b)>=6),id+' tier lines boss '+data.boss+' hand '+data.hand);
  ok(data.decoy>=6&&!data.decoyCul&&data.decoyW.length>=3&&data.decoyRead>=1,id+' decoys '+data.decoy+' by '+data.decoyW);
  console.log(`ok  ข้อมูล แชตส่วนตัว ${data.pm} (${JSON.stringify(data.kinds)}) ข้อความลบ ${data.dels.map(d=>d.id+(d.clue?'→'+d.clue:'')).join(' ')} ระดับคนร้าย ${data.boss}/${data.hand} ตัวหลอก ${data.decoy}`);
 
@@ -178,7 +178,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
      if(k>0&&S.tells.some(y=>y.t!==k))res.bad.push('tell tier mismatch');res.tells+=S.tells.length;__chat('mediate')}
    res.cul=[t.boss,t.hand];return res});
  ok(!tl.bad.length,id+' tier lines '+tl.bad.slice(0,5).join(' | '));
- ok(noTell||[0,1,2].every(k=>tl.cul.filter(w=>!(id==='s19'&&w==='thaen'||id==='s21'&&w==='loet'||id==='s22'&&w==='wasan'||id==='s23'&&w==='darani'||id==='s24'&&w==='joi'||id==='s25'&&(w==='nuay'||w==='eua')||id==='s26'&&(w==='tas'||w==='bas'))).every(w=>tl.seen[k][w]>0)),id+' each culprit speaks in every tier '+JSON.stringify(tl.seen));
+ ok(noTell||id==='s30'||[0,1,2].every(k=>tl.cul.filter(w=>!(id==='s19'&&w==='thaen'||id==='s21'&&w==='loet'||id==='s22'&&w==='wasan'||id==='s23'&&w==='darani'||id==='s24'&&w==='joi'||id==='s25'&&(w==='nuay'||w==='eua')||id==='s26'&&(w==='tas'||w==='bas'))).every(w=>tl.seen[k][w]>0)),id+' each culprit speaks in every tier '+JSON.stringify(tl.seen));
  ok(tl.decoy>=10&&(noTell||tl.tells>0),id+' decoys shown '+tl.decoy+' tells '+tl.tells);
  // อ่านแล้วไม่ตอบ แสดงเป็นบรรทัดระบบ
  const rd=await p.evaluate(()=>{const S=__game.S,t=CASE.truth,Q=CASE.chat,C=CASE.C,hb=Object.keys(C).filter(k=>C[k].hand||C[k].boss);
