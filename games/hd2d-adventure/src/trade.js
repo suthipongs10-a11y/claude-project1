@@ -6,12 +6,13 @@ import { ITEMS, IDS, GRADES, FULL, RICH, SLOTS, valid, item, base, join, graded,
 import { JOBS, JOB } from './jobs.js';
 import { BEASTS, rollGrade } from './bestiary.js';
 import { DISH, DISHES } from './food.js';
-import { PET, PETS, lure } from './pets.js';
+import { PET, PETS, lure, egg } from './pets.js';
 
 // ---- shops. They never sell what tames a creature
 export const SHOPS = {
   'ป้าขายผัก': { name: 'แผงผักของป้า', say: 'ของสดทุกเช้าจ้ะ ซื้อไปทำกับข้าวได้เลย', goods: ['flour', 'egg', 'spice', 'herb', 'berry', 'honey'] },
-  'พ่อค้าคาราวาน': { name: 'คาราวานกลางทะเลทราย', say: 'ของหายากจากทุกทิศ ดูก่อนได้ ไม่ซื้อไม่ว่า', goods: ['spice', 'flour', 'egg', 'chili', 'fungus', 'honey', 'ribbon', 'bell', 'straw'] },
+  'พ่อค้าคาราวาน': { name: 'คาราวานกลางทะเลทราย', say: 'ของหายากจากทุกทิศ ดูก่อนได้ ไม่ซื้อไม่ว่า', goods: ['spice', 'flour', 'egg', 'chili', 'fungus', 'honey', 'lamp', 'ribbon', 'bell', 'straw'] },
+  'ลุงชื่น': { name: 'คอกสัตว์ของลุงชื่น', say: 'ตะเกียงฟักไข่อยู่ทางนี้ วางไข่ใต้แสงอุ่น ๆ แล้วพาออกไปเดินเล่นด้วยกันนะ', goods: ['lamp', 'berry', 'honey', 'ribbon', 'bell'] },
   'ช่างตีเหล็ก': { name: 'โรงตีเหล็ก', say: 'อาวุธพื้น ๆ กับแร่ มีให้ ของดีกว่านี้ต้องไปล่าเอง', goods: ['ore', '@1', 'wrap'] },
 };
 export const goodsOf = (t, who) => (SHOPS[who]?.goods || []).map(id => id[0] === '@' ? (t.job ? JOBS[t.job].arms[+id[1] - 1] : null) : id).filter(Boolean);
@@ -63,8 +64,8 @@ export const seal = o => `${o.gold}|${Object.keys(o.items).sort().map(k => `${k}
 const WHO = ['ภูผา', 'ใบชา', 'น้ำค้าง', 'ขุนเขา', 'ดาวเรือง', 'สายหมอก', 'ตะวัน', 'พิรุณ', 'กล้วยไม้', 'ศิลา'], pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
 /** somebody with things to swap, about as far as you are */
 export function visitor(lv, rnd = Math.random) {
-  const job = pick(JOB, rnd), v = { name: pick(WHO, rnd), sex: rnd() < 0.5 ? 'f' : 'm', job, lv: Math.min(60, Math.max(10, lv + Math.floor(rnd() * 9) - 3)), gold: Math.round((60 + lv * 45) * (0.6 + rnd() * 1.6)), bag: {}, likes: [] }, near = IDS.filter(id => graded(id) && ITEMS[id].cls !== 'novice' && !ITEMS[id].adv && ITEMS[id].lv <= lv + 6 && ITEMS[id].lv >= Math.min(lv - 22, 10)), goods = IDS.filter(id => { const I = ITEMS[id]; return I.stuff || I.raw || (I.eat && !I.dish) || (I.part && lv > 15); }), pets = PET.filter(k => PETS[k].lv <= lv + 4);
-  for (let i = 0; i < 3; i++) { const id = pick(near, rnd); if (id) give(v, join(id, rollGrade(lv, true, 1, rnd))); } for (let i = 0; i < 3; i++) give(v, pick(goods, rnd), 2 + Math.floor(rnd() * 9)); if (rnd() < 0.5) give(v, pick(DISH.filter(d => DISHES[d].lv <= 3), rnd), 1 + Math.floor(rnd() * 2)); if (pets.length && rnd() < 0.3) give(v, lure(pick(pets, rnd)));
+  const job = pick(JOB, rnd), v = { name: pick(WHO, rnd), sex: rnd() < 0.5 ? 'f' : 'm', job, lv: Math.min(60, Math.max(10, lv + Math.floor(rnd() * 9) - 3)), gold: Math.round((60 + lv * 45) * (0.6 + rnd() * 1.6)), bag: {}, likes: [] }, near = IDS.filter(id => graded(id) && !ITEMS[id].egg && ITEMS[id].cls !== 'novice' && !ITEMS[id].adv && ITEMS[id].lv <= lv + 6 && ITEMS[id].lv >= Math.min(lv - 22, 10)), goods = IDS.filter(id => { const I = ITEMS[id]; return I.stuff || I.raw || (I.eat && !I.dish) || (I.part && lv > 15); }), pets = PET.filter(k => PETS[k].lv <= lv + 4);
+  for (let i = 0; i < 3; i++) { const id = pick(near, rnd); if (id) give(v, join(id, rollGrade(lv, true, 1, rnd))); } for (let i = 0; i < 3; i++) give(v, pick(goods, rnd), 2 + Math.floor(rnd() * 9)); if (rnd() < 0.5) give(v, pick(DISH.filter(d => DISHES[d].lv <= 3), rnd), 1 + Math.floor(rnd() * 2)); if (pets.length && rnd() < 0.3) give(v, lure(pick(pets, rnd))); if (pets.length && rnd() < 0.4) give(v, join(egg(pick(pets, rnd)), rollGrade(lv, true, 1, rnd)));
   while (v.likes.length < 3) { const id = pick(goods, rnd); if (!v.bag[id] && !v.likes.includes(id)) v.likes.push(id); } return v; }
 /** what the other one thinks: { ok, r: how good it is for them, say }. mine = what you give, theirs = what you want */
 export function judge(v, mine, theirs) { const dear = k => v.likes.includes(base(k)) ? 1.4 : item(k).slot && item(k).cls === v.job ? 1.15 : 0.85, a = worth(mine, dear), b = worth(theirs, k => 1.05 * Math.max(1, dear(k))) /* what they like is not handed back for less than they gave */; if (!a && !b) return { ok: false, r: 0, say: 'อยากแลกอะไรดี เลือกดูได้เลย' }; if (!b) return { ok: true, r: 9, say: 'ให้เราเหรอ ใจดีจัง ขอบคุณนะ' }; const r = a / b; return { ok: r >= 1, r, say: !a ? 'ของเราไม่ได้แจกนะ ขออะไรแลกหน่อยสิ' : r >= 1.4 ? 'ตกลงเลย คุ้มมาก' : r >= 1 ? 'แบบนี้โอเค ตกลงแลกกัน' : r >= 0.8 ? 'เกือบได้แล้ว ขอเพิ่มอีกนิด' : r >= 0.45 ? 'ยังน้อยไปหน่อยนะ' : 'ไม่ไหวหรอก ของเราแพงกว่านั้นเยอะ' }; }

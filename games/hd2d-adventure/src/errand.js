@@ -1,9 +1,10 @@
 // The special errands in the world: marks over the heads of those who have something to say, the talk itself, the line under the main
 // errand that says what to do next and how far it is, and the way there. What an errand is and what it gives stands in tales.js.
-import { TALES, TALE, DONE, REFILL, stage, taleStep, count, accept, dry, refill, hear, reward, giftOf } from './tales.js';
+import { TALES, TALE, DONE, REFILL, stage, taleStep, count, accept, dry, canRefill, refill, hear, reward, giftOf } from './tales.js';
 import { BEASTS } from './bestiary.js';
 import { ITEMS, item, split, wear, why } from './items.js';
 import { DISH, whyCook } from './food.js';
+import { ready, share } from './eggs.js';
 import { LANDS } from './lands.js';
 import { features } from './props.js';
 import { AURA } from './vfx.js';
@@ -11,9 +12,9 @@ import { clamp, FONT } from './util.js';
 import { $, el, css, num, coins, pic, named, gradeName, button, Win } from './ui.js';
 
 export const GREEN = '#9fe08a', PALE = '#cdf5bd', landName = id => LANDS.find(l => l.id === id)?.name || '';
-const UNIT = { slay: 'ตัว', catch: 'ตัว', bring: 'ชิ้น', cook: 'จาน' }, TALL = { kid: 1.6, girl: 1.6 };
+const UNIT = { slay: 'ตัว', catch: 'ตัว', bring: 'ชิ้น', cook: 'จาน', hatch: 'ตัว', ride: 'เมตร' }, TALL = { kid: 1.6, girl: 1.6 };
 /** a key, or what a finger does instead */
-const WORD = { catch: ['T', 'แตะปุ่มจับ'], cook: ['T', 'แตะปุ่มทำอาหาร'], map: ['M', 'แตะแผนที่เล็ก'], pet: ['O', 'แตะรูปอุ้งเท้า'] };
+const WORD = { catch: ['T', 'แตะปุ่มจับ'], cook: ['T', 'แตะปุ่มทำอาหาร'], map: ['M', 'แตะแผนที่เล็ก'], pet: ['O', 'แตะรูปอุ้งเท้า'], ride: ['X', 'แตะปุ่มขี่'] };
 export const fill = (h, s) => s.replace(/\{(\w+)\}/g, (_, k) => h.key(...WORD[k]));
 /** a step before it is begun: what to do and how many */
 export const plan = s => s.n > 1 ? `${s.say} ${s.n} ${UNIT[s.do]}` : s.say;
@@ -92,11 +93,12 @@ export class Errands {
     const T = this.h.T, s = taleStep(T, id), Q = TALES[id]; if (!s) return this.person(Q.who, Q.land); if (s.land !== this.h.land.id) return { land: s.land };
     if (s.do === 'talk' || (s.do === 'bring' && count(T, id)[0] >= s.n)) return this.person(s.who, s.land); if (s.do === 'bring') return this.den(this.source(s.id, s.land)) || this.person(s.who, s.land);
     if (s.do === 'cook') { const k = this.h.kitchen?.spot; return k && Number.isFinite(k.x) ? { land: s.land, x: k.x, z: k.z, y: k.y, near: 2 } : this.person(Q.who, Q.land); }
-    if (s.do === 'catch' && dry(T) && (T.bag.jelly || 0) >= REFILL) return this.person(Q.who, Q.land); return this.den(s.kind); }
+    if (canRefill(T, id)) return this.person(Q.who, Q.land); if (dry(T, id)) return this.den(this.source(REFILL[id][0], s.land)); if (s.do === 'hatch' || s.do === 'ride') return null; /* wherever one likes */ return this.den(s.kind); }
   /** the running step in words: { say, n: how far, tip }, with what is missing said first */
   now(id) {
     const h = this.h, T = h.T, s = taleStep(T, id), [a, b] = count(T, id), full = s.do === 'bring' && a >= b, n = full || b < 2 ? '' : `${a}/${b}`, tip = fill(h, s.tip);
-    if (s.do === 'catch' && dry(T)) { const j = T.bag.jelly || 0; return j >= REFILL ? { say: 'ขอเยลลี่สีรุ้งเพิ่มจากน้องใบบัว', n: '', tip: `ใช้เมือกสไลม์ ${REFILL} ชิ้นแลกเยลลี่สีรุ้งได้ 2 ชิ้น` } : { say: 'หาเมือกสไลม์ไปทำเยลลี่เพิ่ม', n: `${j}/${REFILL}`, tip: `เยลลี่สีรุ้งหมดแล้ว เก็บเมือกสไลม์ ${REFILL} ชิ้นไปให้น้องใบบัวทำให้ใหม่ได้` }; }
+    if (dry(T, id)) { const [k, c, l] = REFILL[id], who = TALES[id].who, has = T.bag[k] || 0; return has >= c ? { say: `ขอ${ITEMS[l].name}เพิ่มจาก${who}`, n: '', tip: `ใช้${ITEMS[k].name} ${c} ชิ้นแลก${ITEMS[l].name}ได้ 2 ชิ้น` } : { say: `หา${ITEMS[k].name}ไปแลก${ITEMS[l].name}`, n: `${has}/${c}`, tip: `${ITEMS[l].name}หมดแล้ว เก็บ${ITEMS[k].name} ${c} ชิ้นไปให้${who}ทำให้ใหม่ได้` }; }
+    if (s.do === 'hatch') { const i = T.nest.findIndex(ready); if (i >= 0) return { say: 'ไข่ฟักได้แล้ว', n: '', tip: fill(h, '{pet} แล้วกดฟักไข่ใบนี้ได้เลย') }; const e = T.nest[0]; if (e) return { say: s.say, n: `${Math.floor(share(e) * 100)}%`, tip: 'ไข่กำลังอุ่นอยู่ในรัง เดินไปไหนมาไหนหรือปราบมอนสเตอร์ จะฟักเร็วขึ้น' }; }
     if (s.do === 'cook' && !DISH.some(k => !whyCook(T, k))) return { say: s.say, n, tip: 'วัตถุดิบหมดแล้ว ล่าหมูป่าเอาเนื้อสด แล้วซื้อสมุนไพรป่าที่แผงผัก ใช้ทำเนื้อย่างเสียบไม้ได้' };
     return { say: s.do === 'bring' && !full ? `หา${ITEMS[s.id].name}ไปให้${s.who}` : s.say, n, tip }; }
 
@@ -126,7 +128,7 @@ export class Errands {
     const h = this.h, T = h.T, lv = h.F.level, here = h.land.id; if (!T.track || !taleStep(T, T.track)) T.track = TALE.find(k => taleStep(T, k)) || null; this.at = T.track ? this.spot(T.track) : null; const L = this.signs = [], run = T.track && taleStep(T, T.track); this.new = null; /* auto hunts what the errand asks for */ h.brain.want = run?.land !== here ? null : run.do === 'slay' ? run.kind : run.do === 'bring' && count(T, T.track)[0] < run.n ? this.source(run.id, here) : null;
     for (const id of TALE) { const Q = TALES[id], st = stage(T, id, lv), s = taleStep(T, id); if (st === 'new' && !this.new && Q.land === here) this.new = id;
       if (s?.do === 'bring') { const [a, b] = count(T, id), k = id + T.tales[id][0], was = this.had[k]; this.had[k] = a; if (was !== undefined && a > was) { this.float(`${ITEMS[s.id].name} ${a}/${b}`, a >= b); if (a >= b) this.next(id); } }
-      if (Q.land !== here || st === 'done' || (st === 'far' && h.quest.lesson)) continue; /* whoever still learns to walk is not sent away for being too small */ const f = this.person(Q.who, here).f; if (!f) continue; const full = s && (s.do === 'talk' || (s.do === 'bring' && count(T, id)[0] >= s.n) || (s.do === 'catch' && dry(T) && (T.bag.jelly || 0) >= REFILL)); L.push({ f, id, st, k: s ? '?' : '!', gold: st === 'new' || !!full, off: !!s && !full && s.do !== 'bring' }); }
+      if (Q.land !== here || st === 'done' || (st === 'far' && h.quest.lesson)) continue; /* whoever still learns to walk is not sent away for being too small */ const f = this.person(Q.who, here).f; if (!f) continue; const full = s && (s.do === 'talk' || (s.do === 'bring' && count(T, id)[0] >= s.n) || canRefill(T, id)); L.push({ f, id, st, k: s ? '?' : '!', gold: st === 'new' || !!full, off: !!s && !full && s.do !== 'bring' }); }
     this.tracker(); this.badge(); }
   tracker() {
     const h = this.h, T = h.T, P = h.P, id = T.track, touch = h.touch(), tap = touch ? 'แตะ' : 'คลิก'; if (!id && (!this.new || h.quest.lesson)) return this.write(null); const q = id ? this.at : this.person(TALES[this.new].who, h.land.id), run = TALE.filter(k => taleStep(T, k)).length - 1, w = id ? this.now(id) : { say: `เควสใหม่จาก${q.who}`, n: '' }, d = q && q.x !== undefined ? Math.round(Math.hypot(q.x - P.x, q.z - P.z)) : -1; let s, i = '';
@@ -140,7 +142,7 @@ export class Errands {
 
   // ---- something happened
   hear(ev) { const h = this.h, T = h.T; if (!T || (ev.do === 'talk' && ev !== this.word)) return; /* only what is said in our own window counts as talk */ const L = hear(T, ev); if (!L.length) return; for (const r of L) { if (ev.do === 'talk') this.told = r; else this.moved(r, ev); } h.note(); if (h.playing) this.refresh(); }
-  moved(r, ev) { const s = TALES[r.id].steps[r.step]; this.float(s.do === 'slay' ? `${BEASTS[s.kind].name} ${r.now}/${r.of}` : s.do === 'cook' ? 'ทำอาหารสำเร็จ' : 'ได้คู่หูแล้ว', r.over); if (r.over) this.next(r.id); }
+  moved(r, ev) { const s = TALES[r.id].steps[r.step]; if (s.do === 'ride' && !r.over) return; this.float(s.do === 'slay' ? `${BEASTS[s.kind].name} ${r.now}/${r.of}` : s.do === 'cook' ? 'ทำอาหารสำเร็จ' : s.do === 'ride' ? 'ขี่คล่องแล้ว' : s.do === 'catch' ? 'ได้ไข่แล้ว' : 'ฟักสำเร็จ', r.over); if (r.over) this.next(r.id); }
   float(s, full) { const { P, overlay, sound } = this.h; overlay.text(P.x, P.y + 2.3, P.z, s, full ? '#fff2b0' : PALE, full ? 1 : 0.86); if (full) sound.gem(3); else sound.chime(0); if (full) { this.ok = 1.6; this.e.classList.add('ok'); } }
   /** a step is over: what comes now, and then where and how */
   next(id) { const h = this.h, w = this.now(id), s = taleStep(h.T, id); this.queue = [{ t: 0.7, say: [`ครบแล้ว ต่อไป${s.do === 'slay' ? plan(s) : w.say} ${h.touch() ? 'แตะ' : 'คลิก'}แถบเควสสีเขียวเพื่อเดินไปเอง`, 5.5] }, { t: 5.7, say: [w.tip, 7] }]; }
@@ -148,7 +150,7 @@ export class Errands {
   // ---- talking
   use() { const P = this.h.P, L = []; for (const q of this.signs) { const d = Math.hypot(q.f.x - P.x, q.f.z - P.z); if (d < 3.4 && Math.abs(q.f.y - P.y) < 2) L.push({ d: q.gold ? d - 0.5 : d, label: 'คุยกับ' + q.f.name, sub: q.st === 'new' ? 'เควสใหม่' : q.st === 'far' ? `เลเวล ${TALES[q.id].lv}` : q.gold ? 'ส่งเควส' : 'เควส', css: GREEN, go: Object.assign(() => this.talk(q.f), { errand: true }) }); } return L.length ? L : null; }
   talk(f) { const h = this.h, T = h.T, id = TALE.find(k => TALES[k].who === f.name && TALES[k].land === h.land.id && stage(T, k, h.F.level) !== 'done'); if (!T || !id || h.busy || !h.P.hearts) return; const st = stage(T, id, h.F.level), s = taleStep(T, id), P = h.P; h.alone('errandTalk'); this.going = null; h.brain.lure = null; if (P.state === 'ground') P.heading = Math.atan2(f.x - P.x, f.z - P.z); h.sound.chime(1);
-    if (st === 'far') this.show('young', f, id, TALES[id].young); else if (st === 'new') this.show('offer', f, id, TALES[id].open); else if (s.do === 'talk') this.hand(f, id); else if (s.do === 'bring' && count(T, id)[0] >= s.n) this.show('hand', f, id, `ได้${ITEMS[s.id].name}มาครบแล้วใช่ไหม`); else if (dry(T) && s.do === 'catch' && (T.bag.jelly || 0) >= REFILL) this.show('refill', f, id, `เยลลี่สีรุ้งหมดแล้วเหรอ เอาเมือกสไลม์มา ${REFILL} ชิ้น เดี๋ยวหนูทำให้ใหม่ 2 ชิ้นเลย`); else this.show('wait', f, id, TALES[id].wait); }
+    if (st === 'far') this.show('young', f, id, TALES[id].young); else if (st === 'new') this.show('offer', f, id, TALES[id].open); else if (s.do === 'talk') this.hand(f, id); else if (s.do === 'bring' && count(T, id)[0] >= s.n) this.show('hand', f, id, `ได้${ITEMS[s.id].name}มาครบแล้วใช่ไหม`); else if (canRefill(T, id)) { const [k, c, l] = REFILL[id]; this.show('refill', f, id, `${ITEMS[l].name}หมดแล้วเหรอ เอา${ITEMS[k].name}มา ${c} ชิ้น เดี๋ยว${id === 'friend' ? 'หนู' : 'ลุง'}ทำให้ใหม่ 2 ชิ้นเลย`); } else this.show('wait', f, id, TALES[id].wait); }
   show(mode, f, id, text) { this.page = { mode, f, id, text }; this.queue.length = 0; this.typing = null; this.clock = 0; if (this.win.shown) this.win.body.scrollTop = 0; this.win.show(); this.typing = { L: letters(text), i: 0 }; if (still.matches) this.typed(); else this.letter(); this.win.foot.querySelector('.main')?.focus({ preventScroll: true }); }
   /** hands over what was asked for, or simply reports; the last step pays at once */
   hand(f, id) { const h = this.h, T = h.T, s = taleStep(T, id); this.told = null; h.tell(this.word = { do: 'talk', who: f.name, land: h.land.id }); this.word = null; const r = this.told; if (!r?.over) return this.show('wait', f, id, TALES[id].wait); if (!r.end) { h.sound.gem(2); return this.show('step', f, id, fill(h, s.ok || TALES[id].wait)); } this.pay(f, id); }
@@ -163,7 +165,7 @@ export class Errands {
     const top = el('div', 'errand-top'), c = this.pic = el('canvas'), t = el('div'), q = el('p', 'errand-say'); c.width = c.height = 32; t.append(el('p', 'errand-name', mode === 'done' ? `สำเร็จ ${Q.name}` : `${Q.name} (${Q.kind})`), q); this.said = q; q.setAttribute('aria-label', p.text); top.append(c, t); top.onclick = () => this.typed(); w.body.append(top); const plan2 = (cls, ...boxes) => { const d = el('div', 'errand-plan ' + cls); d.append(...boxes); w.body.append(d); }, box = (name, ...e) => { const d = el('div'); if (name) d.append(el('h3', '', name)); d.append(...e); return d; };
     if (mode === 'offer') { const arms = !T.job && Q.gift.things.some(([k]) => k[0] === '@'), r = box('รางวัล', gifts(giftOf(T, id), `ประสบการณ์ +${num(h.F.need * Q.gift.xp)}`, Q.gift.gold, T, h.F.level)); if (arms) r.append(el('p', 'dim', 'ถ้าเลือกอาชีพก่อนส่งเควส จะได้อาวุธประจำอาชีพแทนหมวก')); plan2('', box('สิ่งที่ต้องทำ', steps(h, id, -1, '', 'all')), r); act.append(button('รับเควส', () => this.take(id), 'main'), button('ไว้ก่อน', close)); }
     else if (mode === 'young') { plan2('one', box('', el('p', '', `รับเควสนี้ได้ตอนเลเวล ${Q.lv} ตอนนี้คุณเลเวล ${h.F.level}`))); act.append(button('เข้าใจแล้ว', close, 'main')); }
-    else if (mode === 'hand' || mode === 'refill') { const k = mode === 'hand' ? s.id : 'jelly', n = mode === 'hand' ? s.n : REFILL, r = el('div', 'errand-thing'), b = el('span'); b.append(el('span', '', ITEMS[k].name), el('small', '', `มี ${num(T.bag[k] || 0)} ชิ้น ใช้ ${n} ชิ้น`)); r.append(pic(k), b); plan2('one', box('', r)); act.append(button(mode === 'hand' ? `ส่ง${ITEMS[k].name} ${n} ชิ้น` : 'แลกเยลลี่สีรุ้ง 2 ชิ้น', () => { if (mode === 'hand') this.hand(p.f, id); else if (refill(T)) { h.sound.gem(2); h.note(); this.show('step', p.f, id, fill(h, 'นี่ค่ะ 2 ชิ้น คราวนี้ตีให้มันอ่อนแรงก่อนนะ แล้วค่อย{catch}')); } }, 'main'), button('ไว้ก่อน', close)); }
+    else if (mode === 'hand' || mode === 'refill') { const k = mode === 'hand' ? s.id : REFILL[id][0], n = mode === 'hand' ? s.n : REFILL[id][1], r = el('div', 'errand-thing'), b = el('span'); b.append(el('span', '', ITEMS[k].name), el('small', '', `มี ${num(T.bag[k] || 0)} ชิ้น ใช้ ${n} ชิ้น`)); r.append(pic(k), b); plan2('one', box('', r)); act.append(button(mode === 'hand' ? `ส่ง${ITEMS[k].name} ${n} ชิ้น` : `แลก${ITEMS[REFILL[id][2]].name} 2 ชิ้น`, () => { if (mode === 'hand') this.hand(p.f, id); else if (refill(T, id)) { h.sound.gem(2); h.note(); this.show('step', p.f, id, fill(h, 'นี่ 2 ชิ้น คราวนี้ตีให้มันอ่อนแรงก่อนนะ แล้วค่อย{catch}')); } }, 'main'), button('ไว้ก่อน', close)); }
     else if (mode === 'done') { const r = this.won, g = gifts(r.things, r.xp ? `ประสบการณ์ +${num(r.xp)}` : '', r.gold, T, h.F.level), b = box('ได้รับ', g); if (r.up) g.lastChild.append(el('b', '', `เลเวลขึ้นเป็น ${r.up}`)); if (Q.after) b.append(el('p', 'dim', fill(h, Q.after))); plan2('one errand-won', b); const on = r.things.map(q => q[0]).find(k => item(k).slot && !why(T, k, h.F.level) && T[item(k).slot] !== k); if (on) act.append(button('สวมใส่เลย', () => this.equip(on))); act.append(button('ขอบคุณ', close, 'main')); }
     else { plan2('one', box(mode === 'step' ? 'ต่อไป' : 'ตอนนี้ต้องทำ', steps(h, id, T.tales[id][0], this.now(id).n, 'now'))); way(); }
     w.foot.append(act); if (this.typing) this.letter(); this.portrait(); }

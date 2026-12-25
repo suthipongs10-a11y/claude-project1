@@ -84,6 +84,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @keyframes spin{to{--spin:360deg}}
 #act #bAura{border-color:var(--au);box-shadow:0 0 14px var(--au)}
 #act #bJump,#act #bDrop{display:none}
+#act .paw,.riding #act #bDash svg:not(.paw){display:none}.riding #act #bDash .paw{display:block}#act #bRide{width:50px;height:50px}#act #bRide[hidden],.touch #act #bRide[hidden]{display:none}#act #bRide svg{width:27px;height:27px;color:#ffe2a0;filter:none}#act #bRide[aria-pressed=true]{background:rgba(233,196,106,.34);border-color:#ffd76a}
 #hint{left:50%;bottom:112px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 40px));text-align:center;font-size:17px;padding:6px 22px;background:linear-gradient(90deg,transparent,rgba(10,18,14,.66) 18%,rgba(10,18,14,.66) 82%,transparent);transition:opacity .4s}
 #hint{width:max-content}.play #hint:empty,.play #hint.off{opacity:0}
 @media (max-width:1240px){#mini span{display:none}}
@@ -102,7 +103,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .touch #act{display:block;left:auto;right:0;bottom:0;transform:none;width:0;height:0}
 .touch #act button{position:fixed;margin:0;width:calc(var(--d,54px)*var(--k,1));height:calc(var(--d,54px)*var(--k,1));right:calc((var(--r) - var(--d,54px)/2)*var(--k,1));bottom:calc((var(--b) - var(--d,54px)/2)*var(--k,1))}
 .touch #act #bAtk{--d:86px;--r:66px;--b:66px}.touch #act #bAtk{width:calc(86px*var(--k,1));height:calc(86px*var(--k,1))}.touch #act #bAtk svg{width:44px;height:44px}
-.touch #act #bJump{--d:60px;--r:158px;--b:48px;display:grid;font-size:14px}.touch #act #bDash{--d:52px;--r:219px;--b:42px}
+.touch #act #bJump{--d:60px;--r:158px;--b:48px;display:grid;font-size:14px}.touch #act #bDash{--d:52px;--r:219px;--b:42px}.touch #act #bRide{--d:46px;--r:209px;--b:104px}
 .touch #bDrop{--d:52px;--r:219px;--b:42px;font-size:14px}.touch.climbing #act #bDrop{display:grid}.touch.climbing #act #bDash{display:none}
 .touch #bS1{--r:147px;--b:112px}.touch #bS2{--r:103px;--b:156px}.touch #bS3{--r:42px;--b:154px}
 .touch #act #bUlt{--d:62px;--r:171px;--b:178px}.touch #bAura{--d:46px;--r:112px;--b:220px}.touch #act #bAuto{width:calc(66px*var(--k,1));height:calc(66px*var(--k,1));--d:66px;--r:48px;--b:225px}
@@ -263,7 +264,8 @@ body:not([data-title=lab]) #keys .lab,[data-title=lab] #keys .life{display:none}
 <div id="act" class="hud">
 <button id="bAtk" aria-label="ฟัน"><kbd>J</kbd><svg viewBox="0 0 24 24"><path d="M20 3l-1 5-9.5 9.5-3-3L16 5zM5 13l6 6M8 16l-4.5 4.5"/></svg></button>
 <button id="bJump">กระโดด</button><button id="bDrop">ปล่อย</button>
-<button id="bDash" aria-label="พุ่งหลบ"><kbd>K</kbd><svg viewBox="0 0 24 24"><path d="M12 5l7 7-7 7M5 5l7 7-7 7"/></svg></button>
+<button id="bDash" aria-label="พุ่งหลบ"><kbd>K</kbd><svg viewBox="0 0 24 24"><path d="M12 5l7 7-7 7M5 5l7 7-7 7"/></svg><svg class="paw" viewBox="0 0 24 24"><path d="M12 11.500c3 0 6 3.200 6 6 0 2-1.500 2.800-3.200 2.300-1.900-.6-3.700-.6-5.600 0C7.500 20.300 6 19.500 6 17.500c0-2.800 3-6 6-6z"/><ellipse cx="4.800" cy="11.200" rx="1.700" ry="2.200"/><ellipse cx="9.200" cy="6.300" rx="1.800" ry="2.500"/><ellipse cx="14.800" cy="6.300" rx="1.800" ry="2.500"/><ellipse cx="19.200" cy="11.200" rx="1.700" ry="2.200"/></svg></button>
+<button id="bRide" aria-label="ขึ้นขี่หรือลงจากหลัง" aria-pressed="false" hidden><kbd>X</kbd><svg viewBox="0 0 24 24"><path d="M4 21c.5-4 1-6 3-8L5.500 11 9 7.500c1-2.500 3-4 6-4.500l-.5 2c3 1.200 5 4 5 7.500 0 3.500-1.500 5.500-1.500 8.500"/><path d="M9 7.500L4 11.500l1.500 2.500 4-1.500c1.500 0 2.500-.5 3.500-2"/><path d="M11 21c0-2.500 1-4 3-5.500"/></svg></button>
 <button id="bS1" aria-label="จันทร์เสี้ยว"><kbd>1</kbd><svg viewBox="0 0 24 24"><path d="M6 3c9 1 13 8 12 18-2-7-6-10-13-10 4-1 5-4 1-8z"/></svg><small></small></button>
 <button id="bS2" aria-label="วงวายุ"><kbd>2</kbd><svg viewBox="0 0 24 24"><path d="M12 12a2.5 2.5 0 1 1 2.5 2.500A5 5 0 1 1 12 7.200a7.5 7.5 0 1 1-7.5 7.3"/><path d="M21 5.500A10 10 0 0 0 12 2"/></svg><small></small></button>
 <button id="bS3" aria-label="หอกแสง"><kbd>3</kbd><svg viewBox="0 0 24 24"><path d="M12 2v13M9 12l3 5 3-5M5.5 5v8M4 11l1.5 3L7 11M18.5 5v8M17 11l1.5 3 1.5-3M5 20c4 2 10 2 14 0"/></svg><small></small></button>

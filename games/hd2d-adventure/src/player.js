@@ -19,9 +19,12 @@ export function groundAt(x, z, y) {
 }
 
 export class Player {
-  constructor(spawn) { this.spawn = spawn; this.ev = []; this.pace = 1; /* how fast on foot, times the usual */ this.reset(); this.hearts = this.max = 5; }
+  constructor(spawn) { this.spawn = spawn; this.ev = []; this.pace = 1; /* how fast on foot, times the usual */ this.ride = null; /* the mount under it: { v, jump, soft, water, fly, acc, turn } (mount.js) */ this.wing = 0; this.reset(); this.hearts = this.max = 5; }
   reset() { this.x = this.spawn[0]; this.z = this.spawn[1]; this.y = heightAt(this.x, this.z); this.vx = this.vy = this.vz = 0; this.heading = 0; this.state = 'ground'; this.t = 0; this.phase = 0; this.peak = this.y; this.coyote = 0; this.buffer = 0; this.regrab = 0; this.push = 0; this.landT = 0; this.stun = 0; this.idleT = 0; this.surface = 'land'; this.groundY = this.y; this.regen = 0; this.hold = 0; this.lunge = { x: 0, z: 0, t: 0, dash: false }; this.safe = 0; this.mire = 0; this.slamFrom = 0; this.firm = [this.x, this.y, this.z]; this.firmT = 0; }
   emit(k, d) { this.ev.push([k, d]); }
+  get fast() { return this.pace * (this.ride ? this.ride.v : 1); }
+  /** what the feet stand on; for a mount that runs on water that is the water */
+  floor(x, z, y) { const g = groundAt(x, z, y); if (this.ride?.water && !realm()?.lava) { const w = waterAt(x, z) - 0.02; if (w > -90 && w > g.h) return { h: w, kind: 'water' }; } return g; }
   setState(s) { if (this.state !== s) { this.state = s; this.t = 0; } }
 
   update(dt, inp, yaw) {
@@ -62,15 +65,15 @@ export class Player {
     }
   }
   tryClimb(mx, mz, mag) { // pushing into a cliff that is taller than a step
-    const w = this.wall; if (!w || this.regrab > 0 || mag < 0.3) return false; const into = -(mx * w.nx + mz * w.nz) / (mag || 1); if (into < 0.55) return false; const lad = this.ladder(0.75); const top = this.topOver(w.nx, w.nz); if (top - this.y < 0.55) return false;
+    const w = this.wall; if (!w || this.regrab > 0 || mag < 0.3) return false; const into = -(mx * w.nx + mz * w.nz) / (mag || 1); if (into < 0.55) return false; const lad = this.ladder(0.75); const top = this.topOver(w.nx, w.nz); if (top - this.y < 0.55) return false; if (this.ride) { /* a mount does not climb: its rider gets off first */ if (this.state === 'ground') this.emit('balk'); return false; }
     this.climbN = lad ? { nx: lad.nx, nz: lad.nz } : { ...w }; this.lad = lad; if (lad) { this.x = lad.x + lad.nx * 0.9; this.z = lad.z + lad.nz * 0.9; } this.vx = this.vy = this.vz = 0; this.hop = 0; this.setState('climb'); this.emit('grab'); return true; }
   ladder(r) { return features.ladders.find(l => { const dx = this.x - l.x, dz = this.z - l.z; return Math.abs(-dx * l.nz + dz * l.nx) < r && Math.abs(dx * l.nx + dz * l.nz) < 2.2 && this.y > l.bot - 1.2 && this.y < l.top + 0.6; }); }
   topOver(nx, nz, x = this.x, z = this.z) { let t = -1e9; for (let d = 0.2; d < 2.3; d += 0.3) t = Math.max(t, heightAt(x - nx * d, z - nz * d)); return t; }
 
   ground(dt, mx, mz, mag, inp) {
-    const run = inp.run && mag > 0.5, slow = (this.landT > 0 && !run ? 0.35 : 1) * (this.mire > 0 ? 0.5 : 1), sp = (run ? RUN : WALK * smooth(0.05, 0.55, mag) ) * slow * this.pace; const len = mag > 0.01 ? 1 / mag : 0; this.steer(dt, mx * len * (mag > 0.08), mz * len * (mag > 0.08), sp, run ? 30 : 26); this.turn(dt, mx, mz, 15);
+    const run = inp.run && mag > 0.5, slow = (this.landT > 0 && !run ? 0.35 : 1) * (this.mire > 0 ? 0.5 : 1), sp = (run ? RUN : WALK * smooth(0.05, 0.55, mag) ) * slow * this.fast; const len = mag > 0.01 ? 1 / mag : 0; this.steer(dt, mx * len * (mag > 0.08), mz * len * (mag > 0.08), sp, this.ride ? this.ride.acc : run ? 30 : 26); this.turn(dt, mx, mz, this.ride ? this.ride.turn : 15);
     if (realm()?.lava && (this.lunge.t > 0 || this.wary)) { /* a dash, a blow or the auto mode never carries you over the edge into the lava: only your own feet do */ const v = Math.hypot(this.vx, this.vz), k = v > 0.01 ? (0.55 + v * dt) / v : 0, x = this.x + this.vx * k, z = this.z + this.vz * k, w = waterAt(x, z); if (w > -99 && w - groundAt(x, z, this.y).h > 0.02) { this.vx = this.vz = 0; this.lunge.t = 0; } }
-    const ox = this.x, oz = this.z; this.move(this.vx * dt, this.vz * dt); const g = groundAt(this.x, this.z, this.y); this.surface = g.kind;
+    const ox = this.x, oz = this.z; this.move(this.vx * dt, this.vz * dt); const g = this.floor(this.x, this.z, this.y); this.surface = g.kind;
     this.speed = Math.hypot(this.x - ox, this.z - oz) / dt;
     const w = waterAt(this.x, this.z); if (w > -99 && w - g.h > 1.0 && this.y < w - 0.3) { this.enterWater(w, 0); return; } this.wade = w > -99 && w > g.h + 0.04 ? w - g.h : 0; if (realm()?.lava) { if (this.wade > 0.12) return this.scald(); if ((this.firmT -= dt) < 0) { this.firmT = 0.25; if (!this.wade && [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([a, b]) => heightAt(this.x + a, this.z + b) > 0.25)) this.firm = [this.x, this.y, this.z]; } } if (this.wade > 0.25) { const k = 1 - 0.45 * clamp(this.wade); this.vx *= 1 - (1 - k) * dt * 8; this.vz *= 1 - (1 - k) * dt * 8; }
     if (this.y - g.h > STEP) { // walked over an edge
@@ -80,19 +83,19 @@ export class Player {
     const v = Math.min(this.speed, Math.hypot(this.vx, this.vz) + 0.5), prev = this.phase; this.moving = v > 0.35; this.running = v > 4.3;
     if (this.moving) { this.phase = (this.phase + v * dt / (this.running ? 2.75 : 1.5)) % 1; if (Math.floor(prev * 2) !== Math.floor(this.phase * 2)) this.emit('step', { run: this.running, wet: this.wade > 0.05 }); this.idleT = 0; } else this.idleT += dt;
     if (this.buffer > 0) return this.jump();
-    if (this.wall && mag > 0.3) { const into = -(mx * this.wall.nx + mz * this.wall.nz) / mag; this.push = into > 0.55 ? this.push + dt : 0; if (this.push > (this.ladder(0.75) ? 0.03 : 0.17)) { this.push = 0; this.tryClimb(mx, mz, mag); } } else this.push = 0;
+    if (this.wall && mag > 0.3) { const into = -(mx * this.wall.nx + mz * this.wall.nz) / mag; this.push = into > 0.55 ? this.push + dt : 0; if (this.push > (this.ride ? 0.3 : this.ladder(0.75) ? 0.03 : 0.17)) { this.push = 0; this.tryClimb(mx, mz, mag); } } else this.push = 0;
   }
-  jump() { this.vy = JUMP; this.buffer = 0; this.coyote = 0; this.peak = this.y; this.jumped = true; this.setState('air'); this.emit('jump'); }
+  jump() { this.vy = JUMP * Math.sqrt(this.ride?.jump || 1); this.buffer = 0; this.coyote = 0; this.peak = this.y; this.jumped = true; this.setState('air'); this.emit('jump'); }
 
   air(dt, mx, mz, mag, inp) {
     this.coyote -= dt; if (this.coyote > 0 && this.buffer > 0 && !this.jumped) return this.jump();
-    const sp = this.pace * (inp.run ? RUN : Math.max(WALK * 1.15, Math.min(RUN, Math.hypot(this.vx, this.vz) / this.pace))); if (mag > 0.1) this.steer(dt, mx, mz, sp, 17); else this.steer(dt, 0, 0, 0, 4); this.turn(dt, mx, mz, 9);
-    this.move(this.vx * dt, this.vz * dt); const gr = this.lunge.t > 0 && this.lunge.dash ? (this.vy = 0) : this.vy > 0 ? (inp.jumpHeld || !this.jumped ? 23 : 46) : 27; this.vy = Math.max(-27, this.vy - gr * dt); this.y += this.vy * dt; this.peak = Math.max(this.peak, this.y);
+    const F = this.fast, sp = F * (inp.run ? RUN : Math.max(WALK * 1.15, Math.min(RUN, Math.hypot(this.vx, this.vz) / F))); if (mag > 0.1) this.steer(dt, mx, mz, sp, 17); else this.steer(dt, 0, 0, 0, 4); this.turn(dt, mx, mz, 9);
+    this.move(this.vx * dt, this.vz * dt); const gr = this.lunge.t > 0 && this.lunge.dash ? (this.vy = 0) : this.vy > 0 ? (inp.jumpHeld || !this.jumped ? 23 : 46) : 27; this.vy = Math.max(-27, this.vy - gr * dt); this.aloft = false; if (this.ride?.fly && inp.jumpHeld && this.vy < 3.2) { /* wings: up while there is strength in them, then a long glide */ this.aloft = true; if (this.wing > 0) { this.wing -= dt; this.vy = damp(this.vy, 3, 7, dt); } else this.vy = Math.max(this.vy, -2.4); } this.y += this.vy * dt; this.peak = Math.max(this.peak, this.y);
     if (this.vy < 4.5 && this.tryClimb(mx, mz, mag)) return;
-    const g = groundAt(this.x, this.z, this.y - Math.min(0, this.vy * dt)), w = waterAt(this.x, this.z);
+    const g = this.floor(this.x, this.z, this.y - Math.min(0, this.vy * dt)), w = waterAt(this.x, this.z);
     if (w > -99 && this.y < w - 0.55 && w - g.h > 1.0 && this.vy < 0) return this.enterWater(w, this.vy);
     if (this.y <= g.h && this.vy <= 0) { const fell = this.peak - g.h, v = this.vy; this.y = g.h; this.groundY = g.h; this.surface = g.kind; this.vy = 0; this.setState('ground'); this.emit('land', { fell, v });
-      if (fell > 8.5) { this.landT = 0.6; this.stun = 0.5; this.vx = this.vz = 0; this.hurt(fell > 14 ? 2 : 1); } else { this.landT = fell > 1.2 ? 0.26 : 0.14; if (mag < 0.1) { this.vx *= 0.4; this.vz *= 0.4; } } }
+      if (fell > 8.5 && !this.ride?.soft) { this.landT = 0.6; this.stun = 0.5; this.vx = this.vz = 0; this.hurt(fell > 14 ? 2 : 1); } else { this.landT = fell > 1.2 ? 0.26 : 0.14; if (mag < 0.1) { this.vx *= 0.4; this.vz *= 0.4; } } }
   }
   // life is counted in hearts, also in parts of one; the screen shows it as HP (Fighter.unit is what one heart is worth)
   hurt(n) { if (!this.hearts) return; this.hearts = this.hearts - n < 0.02 ? 0 : this.hearts - n; this.regen = this.classic ? 0 : -3; this.emit('hurt', { n }); if (!this.hearts) this.emit('faint'); }

@@ -4,7 +4,8 @@
 // times. Food, herbs and stones have no grade, so their key is their id.
 import { JOBS, FIRST } from './jobs.js';
 import { DISHES } from './food.js';
-import { PETS, lure } from './pets.js';
+import { PETS, lure, egg } from './pets.js';
+import { rides } from './riding.js';
 import { lines, ofArm } from './attr.js';
 
 /** five grades. k = strength of everything it gives, worth = times the price, share = how often a thing that falls is of this grade */
@@ -25,6 +26,10 @@ const fist = (name, lv, atk, from, aura, glow, css) => ({ slot: 'arm', cls: 'nov
 const raw = (name, worth, from) => ({ name, from, worth, raw: true });
 /** things a companion wears: atk, quick (less waiting) and perk (how much of what it does for you) */
 const tiny = (pslot, name, lv, from, worth, o) => ({ pslot, name, lv, from, worth, ...o });
+/** what the creatures number a to b cannot resist: only they themselves drop it, or a quest gives it. Never for sale in a shop */
+function lures(a, b) { return Object.fromEntries(Object.entries(PETS).slice(a, b).map(([k, p]) => [lure(k), { name: p.lure, from: `${p.of} ทำตกเอง หรือได้จากเควส`, worth: 90 + p.lv * 14, lure: k }])); }
+/** an egg for everything that can be won over */
+function eggs() { const N = { slime: 'สไลม์', boar: 'หมูป่า', crab: 'ปูหิน', shroom: 'เห็ดพิษ', cactus: 'กระบองเพชร', wolf: 'หมาป่าหิมะ', frost: 'ภูตเหมันต์', salamander: 'ซาลาแมนเดอร์', imp: 'ภูตเพลิง', ghost: 'วิญญาณ', steed: 'ม้านิลมังกร', elephant: 'ช้างศึก', dragon: 'มังกรปีกเพลิง', mare: 'อาชาวิญญาณ' }; return Object.fromEntries(Object.entries(PETS).map(([k, p]) => [egg(k), { name: 'ไข่' + N[k], from: `จับ${p.of}ด้วย${p.lure} แลกกับผู้เล่นอื่น หรือได้จากบอส`, worth: Math.round((150 + p.lv * 30) * (rides(k) ? 1.6 : 1)), egg: k }])); }
 
 /** in the order of assets/wear/icons.png. hearts, sp, haste, might, ward, crit, def, luck, regen and atk are what it gives */
 export const ITEMS = {
@@ -101,8 +106,8 @@ export const ITEMS = {
   core: { name: 'แก่นธาตุ', from: 'บอสทุกตัว และมอนสเตอร์เลเวล 20 ขึ้นไป (หายาก)', worth: 120, part: true },
   // what comes out of it (what it does is in food.js)
   ...Object.fromEntries(Object.entries(DISHES).map(([id, d]) => [id, { name: d.name, from: `ทำอาหาร ระดับ ${d.lv}`, worth: d.worth, dish: true }])),
-  // what each creature cannot resist: only it drops it, or a quest gives it. Never for sale in a shop
-  ...Object.fromEntries(Object.entries(PETS).map(([k, p]) => [lure(k), { name: p.lure, from: `${p.of} ทำตกเอง หรือได้จากเควส`, worth: 90 + p.lv * 14, lure: k }])),
+  // what each creature cannot resist
+  ...lures(0, 10),
   // for the companion: something for its head, and something that floats beside it
   ribbon: tiny('hat', 'โบว์แดงคู่ใจ', 1, 'เควสเพื่อนตัวแรก และร้านพ่อค้าคาราวาน', 160, { perk: 0.1 }),
   topper: tiny('hat', 'หมวกทรงสูงจิ๋ว', 18, 'มัมมี่ผ้าพัน เลเวล 21', 520, { quick: 0.08 }),
@@ -112,6 +117,10 @@ export const ITEMS = {
   amulet: tiny('charm', 'เครื่องรางเขี้ยว', 9, 'อัศวินเงา เลเวล 9 และโกเลมผู้พิทักษ์ เลเวล 10', 380, { atk: 0.1 }),
   plume: tiny('charm', 'ขนนกสายลม', 26, 'หมาป่าหิมะ เลเวล 27 และค้างคาวโลหิต เลเวล 46', 900, { quick: 0.12 }),
   heart: tiny('charm', 'คริสตัลหัวใจ', 38, 'มังกรเพลิงนิรันดร์ เลเวล 42', 2600, { atk: 0.1, perk: 0.2 }),
+  // what came with the eggs stands at the end, so that the older pictures keep their places in icons.png
+  ...lures(10), ...eggs(),
+  lamp: { name: 'ตะเกียงฟักไข่', from: 'ลุงชื่นในเมืองธารศิลา พ่อค้าคาราวาน และมอนสเตอร์หลายชนิด', worth: 90, lamp: 1 },
+  sunlamp: { name: 'ตะเกียงสุริยา', from: 'บอสทุกตัว (หายาก)', worth: 1500, lamp: 2 },
 };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const IDS = Object.keys(ITEMS), SLOTS = ['hat', 'mask', 'mouth', 'arm'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ' };
@@ -123,8 +132,8 @@ const seen = new Map(), NONE = [null, 0, 0];
 export function split(key) { let q = seen.get(key); if (q) return q; const m = typeof key === 'string' && key.length < 24 ? /^([a-z]+)(?:\.([1-4]))?(?:\+(10|[1-9]))?$/.exec(key) : null; if (!m || !own(ITEMS, m[1])) return NONE; const I = ITEMS[m[1]]; if ((m[2] && !graded(m[1])) || (m[3] && I.slot !== 'arm')) return NONE; q = [m[1], +m[2] || 0, +m[3] || 0]; if (seen.size > 4000) seen.clear(); seen.set(key, q); return q; }
 export const join = (id, grade = 0, plus = 0) => id + (grade ? '.' + grade : '') + (plus ? '+' + plus : '');
 export const base = key => split(key)[0], grade = key => split(key)[1], plus = key => split(key)[2], valid = key => split(key)[0] !== null;
-/** things to wear come in grades; the rest does not */
-export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot);
+/** things to wear and eggs come in grades; the rest does not */
+export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?.egg);
 export const item = key => ITEMS[split(key)[0]];
 /** its place in assets/wear/icons.png */
 export const icon = key => IDS.indexOf(split(key)[0]);

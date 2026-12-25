@@ -48,12 +48,12 @@ export class Brain {
 
   update(dt) {
     const o = this.out, f = this.f, P = f.P, A = f.arena, nav = this.nav; o.x = o.y = 0; o.run = true; o.jumpPressed = o.dropPressed = false; if (!P.hearts) return o;
-    // --- red circles first
+    // --- red circles first; nobody dodges well in a saddle
     let danger = null; for (const w of A.warns) { if (Math.hypot(P.x - w.x, P.z - w.z) > w.r + 0.45 || Math.abs(P.y - w.y) > 2) continue; if (!this.seenWarn.has(w)) this.seenWarn.set(w, R() < 0.72); if (this.seenWarn.get(w) && (!danger || w.t < danger.t)) danger = w; }
-    if (danger?.lane && (P.state === 'ground' || P.state === 'air')) { /* something is coming along a line: step off it, to the side we already lean to */ const [s, c] = danger.lane, k = ((P.x - danger.x) * c - (P.z - danger.z) * s) >= 0 ? 1 : -1, d = nav.clear(P.x, P.z, P.x + c * k * 2.4, P.z - s * k * 2.4) ? k : -k, best = [c * d, -s * d]; this.go(...best); if (danger.t < 0.34) f.press('dash', best); return o; }
+    if (danger && f.steed?.on) f.steed.off(); if (danger?.lane && (P.state === 'ground' || P.state === 'air')) { /* something is coming along a line: step off it, to the side we already lean to */ const [s, c] = danger.lane, k = ((P.x - danger.x) * c - (P.z - danger.z) * s) >= 0 ? 1 : -1, d = nav.clear(P.x, P.z, P.x + c * k * 2.4, P.z - s * k * 2.4) ? k : -k, best = [c * d, -s * d]; this.go(...best); if (danger.t < 0.34) f.press('dash', best); return o; }
     if (danger && (P.state === 'ground' || P.state === 'air')) { let best = null, bs = -1e9; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = P.x + Math.sin(a) * 3.6, z = P.z + Math.cos(a) * 3.6; let s = Math.hypot(x - danger.x, z - danger.z) - (nav.clear(P.x, P.z, x, z) ? 0 : 5); for (const w of A.warns) if (Math.hypot(x - w.x, z - w.z) < w.r + 0.4) s -= 2.5; if (s > bs) { bs = s; best = [Math.sin(a), Math.cos(a)]; } } this.go(...best); if (danger.t < 0.34 && !danger.pool) f.press('dash', best); return o; }
     // --- falling: always arrive as a meteor
-    if (P.state === 'air' && P.vy < 0 && P.t > 0.12) { const g = groundAt(P.x, P.z, P.y).h; if (P.y - g > 2.4 && !(waterAt(P.x, P.z) - g > 1)) { f.press('atk'); return o; } }
+    if (P.state === 'air' && P.vy < 0 && P.t > 0.12) { const g = groundAt(P.x, P.z, P.y).h; if (P.y - g > (f.steed?.on ? 8 : 2.4) && !(waterAt(P.x, P.z) - g > 1)) { f.press('atk'); return o; } }
     if (P.state === 'plunge' || P.state === 'mantle') return o;
     if ((this.pickT -= dt) < 0) { this.pickT = 0.35 + R() * 0.2; const g = this.pick(); if (g !== this.goal) { this.goal = g; this.path = null; this.stuck = 0; } }
     if (P.state === 'climb') { const c = P.climbN; this.go(-c.nx, -c.nz); if ((this.hopT -= dt) < 0) { this.hopT = 0.7 + R() * 0.7; o.jumpPressed = !P.lad; } this.watch(dt, true); return o; }

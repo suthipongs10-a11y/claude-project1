@@ -8,18 +8,21 @@ const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1 };   // ears and horns
 /** the colour of the hair in the greater forms, darkest first; WAS = the hair everybody starts with, as it is on the flat sheets */
 const WAS = [0x4a2a26, 0x7a4632, 0xa96a3e, 0xd39a58, 0xf6cf8c], HAIR = {
   knight: [0x76688a, 0xb0a4ac, 0xe0d6c4, 0xf8f0d6, 0xffffff], mage: [0x4a3a7c, 0x7e6cb4, 0xb4a4de, 0xdcd2f6, 0xffffff], archer: [0x3f7264, 0x86b488, 0xc6cc84, 0xf0e4a0, 0xfffad4], priest: [0x94704e, 0xc8a26c, 0xeed69c, 0xfff2c8, 0xfffff2], assassin: [0x565a85, 0x8a90b9, 0xb9c2de, 0xe2e8f5, 0xffffff], merchant: [0x6a1c1a, 0xa8381c, 0xe06428, 0xfa9a46, 0xffd894] };
+/** where the pictures of somebody in the saddle are: the same layers, sitting, with all their moves in one sheet */
+const RIDE = 'ride/';
 /** the layers of a look, from the skin outwards: { n: sheet, x: more moves of it, dye, own }. Heads are shared by all classes: the moves
  *  of mage, archer, priest and assassin are in a second sheet of each. own = made for this class only, so its moves have its names */
-function layers(q) {
+function layers(q, ride) {
+  if (ride) return layers(q).map(l => l && { n: RIDE + l.n, dye: l.dye, own: true });
   const j = q.job || 'novice', x = j === 'novice' || j === 'knight' || j === 'merchant' ? null : '_x', head = (n, dye) => n && { n, x: x && n + x, dye }, only = n => ({ n, own: true }), flat = q.hat && !FULL[q.hat], own = q.hat && ITEMS[q.hat].cls;
   return [only(`body_${j}${q.adv ? 2 : ''}_${q.sex}`), flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : only(`hair_${j}2_${q.sex}`), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? own ? only(`hat_${q.hat}`) : head(`hat_${q.hat}`) : null, q.arm ? only(`arm_${q.arm}${q.adv ? '_2' : ''}`) : null]; }
 const sheets = {}, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const pull = n => Promise.all([fetch(`${DIR}${n}.json`).then(r => { if (!r.ok) throw new Error(n); return r.json(); }), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `${DIR}${n}.png`; })]), rest = ms => new Promise(r => setTimeout(r, ms));
 /** a sheet; a bad connection gets two more tries, and after that a short pause before anybody may ask again */
 const need = n => sheets[n]?.i ? Promise.resolve(sheets[n]) : (sheets[n] ||= { p: pull(n).catch(() => rest(700).then(() => pull(n))).catch(() => rest(1500).then(() => pull(n))).then(([m, i]) => Object.assign(sheets[n], { m, i })).catch(e => { setTimeout(() => { delete sheets[n]; }, 2000); throw Object.assign(e, { net: true }); }) }).p;
-const files = q => layers(q).filter(Boolean).flatMap(l => [l.n, l.x]).filter(Boolean);
+const files = (q, ride) => layers(q, ride).filter(Boolean).flatMap(l => [l.n, l.x]).filter(Boolean);
 /** loads what a look needs; true once all of it is there */
-export const ready = q => Promise.all(files(q).map(need)).then(() => true);
+export const ready = (q, ride) => Promise.all(files(q, ride).map(need)).then(() => true);
 export const loaded = q => files(q).every(n => sheets[n]?.i);
 
 /** the line round a shape, as the baker mixes it from the darkest shade: in the shadow, and on the lit side */
@@ -34,9 +37,9 @@ const layer = (bn, l) => ({ c: [sheets[l.n].m.cut, l.x && sheets[l.x].m.cut], i:
 /** [picture, cut list, place in it] of a frame and direction */
 const cell = (l, i) => { const v = l.f ? l.f[i >> 3] : i >> 3, s = v >> 16; return [l.i[s], l.c[s], ((v & 65535) * 8 + (i & 7)) * 6]; };
 
-/** one sheet out of all layers: { tex, meta, arm: { tex, meta } | null }. meta is what Sprite.wear wants */
-export function compose(q) {
-  const N = layers(q), bn = N[0].n, body = sheets[bn].m, n = body.cut.length / 6, L = N.map(l => l && layer(bn, l)), box = new Int16Array(n * 4);
+/** one sheet out of all layers: { tex, meta, arm: { tex, meta } | null }. meta is what Sprite.wear wants. ride = sitting in the saddle, see rider.js */
+export function compose(q, ride) {
+  const N = layers(q, ride), bn = N[0].n, body = sheets[bn].m, n = body.cut.length / 6, L = N.map(l => l && layer(bn, l)), box = new Int16Array(n * 4);
   for (let i = 0; i < n; i++) { let x0 = 999, y0 = 999, x1 = 0, y1 = 0; for (const l of L) { if (!l) continue; const [, c, k] = cell(l, i); if (c[k + 2] < 2 && c[k + 3] < 2) continue; /* nothing of it to be seen */ x0 = Math.min(x0, c[k + 4]); y0 = Math.min(y0, c[k + 5]); x1 = Math.max(x1, c[k + 4] + c[k + 2]); y1 = Math.max(y1, c[k + 5] + c[k + 3]); } box.set([x0, y0, x1 - x0, y1 - y0], i * 4); }
   const W = 2048, cut = new Array(n * 6); let x = 0, y = 0, h = 0; for (const i of Array.from({ length: n }, (_, i) => i).sort((a, b) => box[b * 4 + 3] - box[a * 4 + 3] || box[b * 4 + 2] - box[a * 4 + 2])) { const [ox, oy, w, bh] = box.subarray(i * 4, i * 4 + 4); if (x + w + 1 > W) { x = 0; y += h; h = 0; } cut[i * 6] = x; cut[i * 6 + 1] = y; cut[i * 6 + 2] = w; cut[i * 6 + 3] = bh; cut[i * 6 + 4] = ox; cut[i * 6 + 5] = oy; x += w + 1; h = Math.max(h, bh + 1); }
   const c = canvas(W, y + h), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -51,7 +54,7 @@ function blade(A, H, n, meta) {
     for (const l of H) { if (!l) continue; const [pic, m, p] = cell(l, i), x0 = Math.max(ox, m[p + 4]), y0 = Math.max(oy, m[p + 5]), x1 = Math.min(ox + W, m[p + 4] + m[p + 2]), y1 = Math.min(oy + Q, m[p + 5] + m[p + 3]); if (x1 > x0 && y1 > y0) g.drawImage(pic, m[p] + x0 - m[p + 4], m[p + 1] + y0 - m[p + 5], x1 - x0, y1 - y0, X + x0 - ox, Y + y0 - oy, x1 - x0, y1 - y0); } }
   const d = g.getImageData(0, 0, c.width, c.height), p = d.data, gem = new Set(A.gem || []); for (let i = 0; i < p.length; i += 4) if (p[i + 3]) p[i + 3] = gem.has(p[i] << 16 | p[i + 1] << 8 | p[i + 2]) || p[i] === p[i + 2] && p[i] > p[i + 1] + 40 ? 255 : 235; g.putImageData(d, 0, 0);   // fully opaque = it shines, see BLADE in sprite.js
   return { tex: picture(c), meta: { ...meta, cut } }; }
-const picture = c => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = 4; return t; };
+export const picture = c => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = 4; return t; };
 
 // ---- small flat pictures of the same person: title screen, bag, and the round button in the corner
 const PAD = 8, buf = canvas(96, 96), bx = buf.getContext('2d', { willReadFrequently: true }), sil = canvas(96, 96), sx = sil.getContext('2d');

@@ -30,6 +30,11 @@ export class Sound {
   boom(k) { if (this.rest('bo', 0.06)) return; this.nz(240 + k * 60, 0.5, 0.5 + k * 0.45, 0.45 + k * 0.35, 'lowpass', 0.9); this.tone(120, 32, 0.4 + k * 0.35, 0.20 + k * 0.14); this.nz(2300, 0.5, 0.25, 0.10 + k * 0.08); }
   roar() { for (const [f, d] of [[92, 0], [118, 0.04], [71, 0.09]]) this.tone(f * 1.5, f * 0.7, 1.15, 0.11, 'sawtooth', d); this.nz(300, 0.6, 1.2, 0.4, 'lowpass', 0.6); }
   dry() { this.tone(230, 150, 0.12, 0.06, 'triangle'); this.tone(180, 120, 0.14, 0.05, 'triangle', 0.09); }
+  /** riding: a hoof or a paw comes down (k = how heavy, on = what it stands on), a horse, an elephant, a pair of wings */
+  hoof(k = 0.5, on = 'grass') { if (this.rest('hf', 0.045)) return; const w = on === 'water', h = on === 'stone' || on === 'wood'; this.nz(w ? 1500 : h ? 900 : 330, w ? 0.7 : 1.1, w ? 0.16 : 0.07 + k * 0.05, (w ? 0.10 : 0.12) + k * 0.14, w ? 'bandpass' : 'lowpass', h ? 1.5 : 1.1); if (!w) this.tone((h ? 260 : 120) - k * 40, 60, 0.06 + k * 0.05, 0.05 + k * 0.07); }
+  neigh(low = 1) { if (this.rest('ne', 0.5)) return; for (let i = 0; i < 5; i++) this.tone((760 - i * 70) * low, (620 - i * 80) * low, 0.13, 0.035, 'sawtooth', i * 0.09); this.nz(1800 * low, 1.4, 0.5, 0.05, 'bandpass', 0.7); }
+  trumpet() { if (this.rest('tr', 0.5)) return; this.tone(190, 420, 0.28, 0.07, 'sawtooth'); this.tone(420, 350, 0.55, 0.07, 'sawtooth', 0.26); this.tone(633, 520, 0.5, 0.025, 'sawtooth', 0.28); }
+  flap() { if (this.rest('fl', 0.12)) return; this.nz(420, 0.6, 0.22, 0.26, 'bandpass', 0.45); }
   /** a wolf calls the pack; a ghost cries */
   howl() { if (this.rest('hw', 0.5)) return; this.tone(310, 560, 0.45, 0.05, 'triangle'); this.tone(560, 430, 0.9, 0.05, 'triangle', 0.42); } wail() { if (this.rest('wl', 0.4)) return; this.tone(980, 420, 0.8, 0.035, 'sine'); this.tone(1040, 460, 0.8, 0.03, 'sine', 0.05); this.nz(1400, 3, 0.7, 0.06); }
   /** cloth and leather when something is put on; hammer on steel, bright when it worked */
