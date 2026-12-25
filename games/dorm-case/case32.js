@@ -475,7 +475,7 @@ const HELP=['คุณช่วยป้าชื่นยกถุงผ้า 
 // ---------- ตัวคดี ----------
 const once=(S,k,t)=>flag(S,k)==S.day?t:'';
 const K={
- id:'s32',save:'dormcase_s32',img:{chuen:'chuen_s30'},title:'อุโมงค์สี่นาที',season:'ซีซั่น 6 · ตอนที่ 3',days:6,home:'u_tsleep',standalone:1,ownEvents:1,noCare:1,open:['u_ttun','u_tgap','u_tstat'],earlyDay:6,
+ id:'s32',save:'dormcase_s32',img:{chuen:'chuen_s30',prang:'prang_s32',jo:'jo_s32'},title:'อุโมงค์สี่นาที',season:'ซีซั่น 6 · ตอนที่ 3',days:6,home:'u_tsleep',standalone:1,ownEvents:1,noCare:1,open:['u_ttun','u_tgap','u_tstat'],earlyDay:6,
  blurb:'ไฟดับในอุโมงค์สี่นาที พอไฟมา กระเป๋าที่ล่ามโซ่ไว้หายไป และคนที่จดทุกอย่างลงแขนก็หายไปด้วย คนสองคนที่นั่งอยู่ในตู้เดียวกันเล่าไม่เหมือนกันเลย',
  startLabel:'ลอดอุโมงค์',first:['คืนวันศุกร์ หลังตีสอง','ขบวน 87 ถึงปลายทางแปดโมงเช้า คุณเป็นพนักงานตู้นอน กระเป๋าบัตรสามสิบหกใบหายไปในความมืด ไหมพรมหายไปด้วย ทั้งขบวนเชื่อว่าเธอเอาไป คุณไม่เชื่อ'],firstNode:'m1',
  deadline:'แปดโมงเช้า รถเข้าเทียบชานชาลาปลายทาง ประตูกำลังจะเปิด ถ้าจะชี้ใคร ต้องตอนนี้',
