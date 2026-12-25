@@ -91,6 +91,18 @@ def _(a):# นักข่าวบันเทิง ผมสั้นข้�
     for q in(-1,1):
         p=B.at((q*.058,-.030,-.160));ball(p[0],p[1],p[2],.026,hp,(.9,.6,1.05));ball(p[0]+q*.002,p[1]-.012,p[2],.017,tl,(.9,.5,1.05))
     B.cam=dict(**C_,rim='#c0f0b0',warm='#ffe8c0');return 'u_fgate',(.72,.44),1
+@ch21('plerng')
+def _(a):# คนทำไฟ ไม่มีคิ้ว คิ้ววาดด้วยดินสอสูงไม่เท่ากัน ผมเกรียนไหม้เป็นหย่อม นกหวีดคล้องคอ เสื้อกันไฟสีหม่น
+    B=body('m',.48,.10,{'head/head-square':.35,'cheek/lr-cheek-bones-incr':.30,'nose/nose-scale-vert-incr':.16,'eyes/lr-eye-bag-incr':.25},a.ex({**smile(.18),'eyebrows-left-up':.70,'eyebrows-right-up':.45,'mouth-compression':.08}),SK['tan'],old=.30,yaw=a.yaw+9,pitch=a.pitch+3,roll=3,**a.k)
+    hair(B,short(.006,.016,.008,.12,.004,messy=.30),'#3a322e',n=13500,nclump=520,clump=.60,frizz=.0010);brows(B,'#7a4a2c',arch=.0092,thick=.0024);creases(B,'#6a3a24',.52);beard(B,'#4a4038',n=900,ln=.0026)
+    shirt(B,'#8a7a3a',btn='#d8d4c0',ccol='#6a5e30',open_=.016);pocket(B,B.bv,mat('#7a6c32','fabric',var=.08),.078,-.140);st=mat('#c0c8c8','metal',rough=.2,var=.1);tube([tuple(B.at((math.sin(t)*.058,-.012-math.cos(t)*.050,-.118-.062*math.cos(t)*(1 if abs(t)<1.2 else .6)))) for t in np.linspace(-1.5,1.5,26)],.0026,mat('#c8281e','fabric',rough=.8));p=B.at((0,-.070,-.188));ball(p[0],p[1],p[2],.012,st,(1.5,.8,.9))
+    B.cam=dict(**C_,rim='#8aa8f0',warm='#ffc078');return 'u_fburnset',(.40,.42),1
+@ch21('metee')
+def _(a):# คนซื้อหนัง ผมเสยเรียบ แว่นกรอบบาง เสื้อเชิ้ตสีเปลือกไข่ สูทคลุม ยิ้มแบบคนคิดเลขอยู่
+    B=body('m',.30,-.02,{'head/head-oval':.35,'nose/nose-scale-vert-incr':.10,'chin/chin-width-decr':.10},a.ex({**smile(.34),'eyebrows-left-up':.42,'eyebrows-right-up':.12,'eye-left-slit':.10,'eye-right-slit':.10}),SK['light'],old=.10,yaw=a.yaw-10,pitch=a.pitch+2,roll=-4,**a.k)
+    hair(B,back(.070,.010),'#1c1614',n=15000,nclump=600,clump=.90,frizz=.0003);brows(B,'#241a14',arch=.0034,thick=.0054);creases(B,'#8a5a40',.20);glasses(B,'#c8a858',r=.0205,sq=4,th=.0009,z=-.003)
+    shirt(B,'#efe6d2',btn='#c8b078',ccol='#f6efe0',open_=.012);cardigan(B,'#3a2f4a')
+    B.cam=dict(**C_,rim='#a8c0e8',warm='#ffd0a0');return 'u_fgate',(.52,.42),1
 if __name__=='__main__':
     K=[x for x in sys.argv[1:] if x in K21];an='a' in sys.argv
     if 'c' not in sys.argv:
