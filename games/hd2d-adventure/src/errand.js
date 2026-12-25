@@ -98,7 +98,7 @@ export class Errands {
   now(id) {
     const h = this.h, T = h.T, s = taleStep(T, id), [a, b] = count(T, id), full = s.do === 'bring' && a >= b, n = full || b < 2 ? '' : `${a}/${b}`, tip = fill(h, s.tip);
     if (dry(T, id)) { const [k, c, l] = REFILL[id], who = TALES[id].who, has = T.bag[k] || 0; return has >= c ? { say: `ขอ${ITEMS[l].name}เพิ่มจาก${who}`, n: '', tip: `ใช้${ITEMS[k].name} ${c} ชิ้นแลก${ITEMS[l].name}ได้ 2 ชิ้น` } : { say: `หา${ITEMS[k].name}ไปแลก${ITEMS[l].name}`, n: `${has}/${c}`, tip: `${ITEMS[l].name}หมดแล้ว เก็บ${ITEMS[k].name} ${c} ชิ้นไปให้${who}ทำให้ใหม่ได้` }; }
-    if (s.do === 'hatch') { const i = T.nest.findIndex(ready); if (i >= 0) return { say: 'ไข่ฟักได้แล้ว', n: '', tip: fill(h, '{pet} แล้วกดฟักไข่ใบนี้ได้เลย') }; const e = T.nest[0]; if (e) return { say: s.say, n: `${Math.floor(share(e) * 100)}%`, tip: 'ไข่กำลังอุ่นอยู่ในรัง เดินไปไหนมาไหนหรือปราบมอนสเตอร์ จะฟักเร็วขึ้น' }; }
+    if (s.do === 'hatch') { const N = T.nest.filter(n => !s.kind || item(n[0]).egg === s.kind); if (N.some(ready)) return { say: 'ไข่ฟักได้แล้ว', n: '', tip: fill(h, '{pet} แล้วกดฟักไข่ใบนี้ได้เลย') }; const e = N[0]; if (e) return { say: s.say, n: `${Math.floor(share(e) * 100)}%`, tip: 'ไข่กำลังอุ่นอยู่ในรัง เดินไปไหนมาไหนหรือปราบมอนสเตอร์ จะฟักเร็วขึ้น' }; }
     if (s.do === 'cook' && !DISH.some(k => !whyCook(T, k))) return { say: s.say, n, tip: 'วัตถุดิบหมดแล้ว ล่าหมูป่าเอาเนื้อสด แล้วซื้อสมุนไพรป่าที่แผงผัก ใช้ทำเนื้อย่างเสียบไม้ได้' };
     return { say: s.do === 'bring' && !full ? `หา${ITEMS[s.id].name}ไปให้${s.who}` : s.say, n, tip }; }
 

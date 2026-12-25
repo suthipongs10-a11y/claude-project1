@@ -103,9 +103,9 @@ function make() {
 // ---- accounts. join, login, logout, pass, pull and push all answer {ok: true, ...} or {ok: false, why: words for the player}, and never throw
 const T = { token: 'phasai-token', name: 'phasai-name', rev: 'phasai-rev' }, mem = {};
 const read = k => { try { return localStorage.getItem(T[k]); } catch { return mem[k] ?? null; } }, write = (k, v) => { mem[k] = v; try { v === null ? localStorage.removeItem(T[k]) : localStorage.setItem(T[k], v); } catch { /* a private window: as long as the page is open */ } };
-/** what this browser knows of the stored saves: { name, rev: the version it has itself, late: something was not stored yet } */
-const memo = { get() { try { const q = JSON.parse(read('rev')); return q && q.name === account.name && Number.isSafeInteger(q.rev) ? q : null; } catch { return null; } }, set(rev, late) { write('rev', JSON.stringify({ name: account.name, rev, late })); } };
-const my = { token: served ? read('token') : null, sid: '', n: 0, rev: 0, queue: null, busy: false, at: -1e9, timer: 0, fails: 0, jit: 1, leaving: false, rush: false, flight: null, held: null, stored: '', subs: new Set() };
+/** what this browser knows of the stored saves: { name, rev: the version it has itself, late: something was not known to be stored, sid and n: which page sent the last one, and its how manieth it was } */
+const memo = { get() { try { const q = JSON.parse(read('rev')); return q && q.name === account.name && Number.isSafeInteger(q.rev) ? q : null; } catch { return null; } }, set(rev, late, sid = my.sid || null, n = my.n) { write('rev', JSON.stringify({ name: account.name, rev, late, sid, n })); } };
+const my = { token: served ? read('token') : null, sid: '', n: 0, /* the page that was open in this browser before this one */ prev: null, rev: 0, queue: null, busy: false, at: -1e9, timer: 0, fails: 0, jit: 1, leaving: false, rush: false, flight: null, held: null, stored: '', subs: new Set() };
 /** name = who is logged in, or null. clash = { rev, saves } while another computer has stored something newer: nothing more is stored until settle() */
 export const account = { name: served && my.token ? read('name') : null, clash: null,
   /** something is waiting to be stored */ get late() { return !!my.queue || my.busy; },
@@ -128,14 +128,15 @@ export async function logout() { if (!my.token) return { ok: true }; if (account
 export const pass = async (old, now) => { if (!my.token) return { ok: false, why: served ? OUT : NONE }; const r = await ask('POST', 'pass', { old, pass: now }); if (r.status === 401) exit(); return r.ok ? { ok: true } : { ok: false, code: r.code, why: r.why }; };
 /** the stored saves: { ok, rev, saves: { me, lab }, same, late }. same = nobody else has stored anything since this browser did: what it has itself is as new or
  *  newer. late = this browser had something that did not get through. Whoever has pulled has seen it: the next push replaces it */
-export async function pull() { if (!my.token) return { ok: false, why: served ? OUT : NONE }; const r = await ask('GET', 'save'); if (r.status === 401) exit(); if (!r.ok) return { ok: false, why: r.why, code: r.code }; const m = memo.get(); if (r.name && r.name !== account.name) { account.name = r.name; write('name', r.name); } my.rev = r.rev; account.clash = null; return { ok: true, rev: r.rev, saves: r.saves, at: r.at, same: m?.rev === r.rev, late: !!m?.late }; }
+export async function pull() { if (!my.token) return { ok: false, why: served ? OUT : NONE }; const r = await ask('GET', 'save'); if (r.status === 401) exit(); if (!r.ok) return { ok: false, why: r.why, code: r.code }; const m = memo.get(); if (r.name && r.name !== account.name) { account.name = r.name; write('name', r.name); } my.rev = r.rev; account.clash = null;
+  /* a page that is closed sends its last save and never hears the answer: the server says whose it was, or every start would look like a second computer */ const own = !!r.sid && m?.sid === r.sid, late = !!m?.late && !(own && r.n >= m.n); if (own) memo.set(r.rev, late, m.sid, m.n); return { ok: true, rev: r.rev, saves: r.saves, at: r.at, same: own || m?.rev === r.rev, late }; }
 /** without the times, which are never the same */
 const heart = s => JSON.stringify(Object.entries(s || {}).map(([k, v]) => [k, isObj(v) ? { ...v, d: 0 } : v]));
 /** stores { me, lab }, soon: only the newest counts, not oftener than every ten seconds, and again and again until it is there. The answer comes when this one or a
  *  later one is stored, or when it cannot be */
 export function push(saves) {
   if (!my.token) return Promise.resolve({ ok: false, why: served ? OUT : NONE }); if (account.clash) { my.held = saves; return Promise.resolve({ ok: false, clash: true, why: 'มีข้อมูลที่ใหม่กว่าจากอีกเครื่องหนึ่ง' }); } const text = JSON.stringify(saves), h = heart(saves); if (h === my.stored && !my.queue && !my.busy) return Promise.resolve({ ok: true, rev: my.rev });
-  if (!my.sid) { my.sid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''); leave(); } const done = my.queue?.done || []; my.queue = { text, h, done, n: ++my.n }; memo.set(memo.get()?.rev ?? my.rev, true); const p = new Promise(r => done.push(r)); if (my.leaving) my.rush = true; pump(); return p; }
+  if (!my.sid) { my.sid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''); my.prev = memo.get()?.sid || null; leave(); } const done = my.queue?.done || []; my.queue = { text, h, done, n: ++my.n }; memo.set(memo.get()?.rev ?? my.rev, true); const p = new Promise(r => done.push(r)); if (my.leaving) my.rush = true; pump(); return p; }
 const body = q => `{"rev":${Math.max(my.rev, memo.get()?.rev ?? 0)},"sid":"${my.sid}","n":${q.n},"saves":${q.text}}`;
 async function pump() {
   if (my.busy || !my.queue || account.clash) return; const wait = my.rush ? 0 : my.at + (my.fails ? Math.min(60000, 2000 * 2 ** my.fails) * my.jit : 10000) - performance.now(); if (wait > 0) { my.timer ||= setTimeout(() => { my.timer = 0; pump(); }, wait); return; } clearTimeout(my.timer); my.timer = 0; my.rush = false;
@@ -143,6 +144,7 @@ async function pump() {
   if (late) { if (r.ok) end({ ok: true, rev: r.rev }); else if (my.queue || my.flight) (my.queue || my.flight).done.push(...q.done); else end({ ok: false, why: r.why }); return; }
   if (r.ok) { my.fails = 0; my.rev = r.rev; my.stored = q.h; memo.set(r.rev, !!my.queue); end({ ok: true, rev: r.rev }); tell('stored'); }
   else if (r.status === 401) { end({ ok: false, why: r.why }); exit(); }
+  else if (r.status === 409 && r.sid && r.sid === my.prev) { /* no other computer: the last word of the page before this one, which came in after this one had begun. What is here went on from it */ my.rev = r.rev; if (my.queue) my.queue.done.push(...q.done); else my.queue = q; my.rush = true; }
   else if (r.status === 409) { /* the newest of mine is kept until somebody decides */ my.held = JSON.parse((my.queue || q).text); const a = { ok: false, clash: true, rev: r.rev, saves: r.saves, why: r.why }; end(a); my.queue?.done.forEach(f => f(a)); my.queue = null; my.rev = r.rev; account.clash = { rev: r.rev, saves: r.saves }; tell('clash'); }
   else if (r.status === 400 || r.status === 413) { end({ ok: false, why: r.why }); my.fails = 0; }
   else { my.fails = Math.min(6, my.fails + 1); if (my.queue) my.queue.done.push(...q.done); else my.queue = q; if (r.wait) my.jit = Math.max(1, r.wait * 1000 / (2000 * 2 ** my.fails)); tell('late'); }
