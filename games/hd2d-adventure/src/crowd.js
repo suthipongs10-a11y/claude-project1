@@ -32,7 +32,7 @@ class Other {
   constructor(c, peer) { Object.assign(this, { c, peer, steps: [], P: new Player([0, 0]), f: null, suit: null, saddle: null, rider: null, mount: '', id: '', who: null, seen: 0, ph: 0, words: null, wordsT: 0, dead: false, ridden: false, hp: 1, actT: 9 }); this.P.hearts = this.P.max; }
   /** what it says about itself: name, class, clothes, mount */
   know(q, more) {
-    const L = q.look, id = JSON.stringify(L); this.who = q; if (this.f) this.f.name = q.name; const au = AURA[more?.au] && typeof more.au === 'string' ? more.au : null; if (au && this.f) { this.f.aura = AURA[au]; this.f.light.c = this.f.aura.c; } this.au = au;
+    const L = q.look, id = JSON.stringify(L); this.who = q; if (this.f) this.f.name = q.name; const au = typeof more?.au === 'string' && Object.hasOwn(AURA, more.au) ? more.au : null; if (au && this.f) { this.f.aura = AURA[au]; this.f.light.c = this.f.aura.c; } this.au = au;
     if (id !== this.id) { this.id = id; const s = suit(L); s.p.then(() => { if (this.dead || this.id !== id) return drop(s); this.dress(s, L); }).catch(() => { drop(s); this.id = ''; }); }
     const k = rides(more?.ride) ? more.ride : ''; if (k + id !== this.mount) { this.mount = k + id; if (k) { const s = suit(L, true); Promise.all([mountSheet(k), s.p]).then(([m]) => { if (this.dead || this.mount !== k + id) return drop(s); const { h } = this.c, r = this.rider ||= new Rider(h.scene, h.pipe.dynScene); r.set(m, s.s, shine(L.plus)); r.visible = false; this.kind = k; drop(this.saddle); this.saddle = s; }).catch(() => { drop(s); this.mount = ''; }); } } }
   dress(s, L) {
@@ -69,7 +69,7 @@ export class Crowd {
   get on() { return !!this.net; }
 
   // ---- who is there
-  meet(k) { const p = this.net.people.get(k), q = p && read({ peer: k, by: p.by, presence: p.presence }); if (!q) { this.gone(k); return null; } let o = this.men.get(k); if (!o) { if (this.men.size > 220) return null; this.men.set(k, o = new Other(this, k)); const m = this.net.near.get(k); if (m) o.step(m, performance.now() / 1000); } o.q = q; o.more = p.presence.me; if (o.steps.length || o.f) o.know(q, o.more); return o; }
+  meet(k) { const p = this.net.people.get(k), q = p && read({ peer: k, by: p.by, presence: p.presence }); if (!q) { this.gone(k); return null; } let o = this.men.get(k); if (!o) { if (this.men.size > 220) return null; this.men.set(k, o = new Other(this, k)); const m = this.net.near.get(k); if (m) o.step(m, performance.now() / 1000); } o.q = q; o.more = p.presence.me; o.due = true; return o; }
   gone(k) { const o = this.men.get(k); if (!o) return; this.men.delete(k); o.remove(); }
   leave() { for (const o of this.men.values()) { o.steps.length = 0; o.hide(); } if (this.net) this.net.move(null); }
   /** for the names over their heads */
@@ -80,7 +80,7 @@ export class Crowd {
   update(g, dt) {
     if (!this.net) return; const h = this.h, { P, F, T, mount } = h, now = performance.now() / 1000; this.t += dt;
     if (h.playing && T && h.who === 'me') { const st = Math.max(0, STATE.indexOf(P.state)); this.net.move(h.land.id, [P.x, P.y, P.z, P.heading, st + (mount.on ? 8 : 0), P.hearts / P.max]); const sig = `${mount.on ? mount.k : ''}|${F.aura.id}`; if (sig !== this.sig) { this.sig = sig; this.net.patch({ me: { ride: mount.on ? mount.k : null, au: F.aura.id } }); } } else if (this.sig) { this.sig = ''; this.net.move(null); }
-    if ((this.pick -= dt) < 0) { this.pick = 0.3; const L = []; for (const o of this.men.values()) { if (!o.steps.length) { o.near = 1e9; continue; } const s = o.steps.at(-1); o.near = Math.hypot(s[1] - P.x, s[3] - P.z); if (o.near < SEE + 6 && !o.f && !o.id) o.know(o.q, o.more); L.push(o); } L.sort((a, b) => a.near - b.near); const most = h.input.touch ? 9 : 18; L.forEach((o, i) => o.want = i < most && o.near < (o.shown ? SEE + 4 : SEE)); }
+    if ((this.pick -= dt) < 0) { this.pick = 0.3; const L = []; for (const o of this.men.values()) { if (!o.steps.length) { o.near = 1e9; if (o.f && now - o.seen > 30) { /* gone to another land: its pictures go, and it comes back as somebody new */ o.remove(); this.men.set(o.peer, Object.assign(new Other(this, o.peer), { q: o.q, more: o.more, near: 1e9 })); } continue; } const s = o.steps.at(-1); o.near = Math.hypot(s[1] - P.x, s[3] - P.z); if (o.near < SEE + 6 && now > (o.nextT || 0) && (o.due || (!o.f && !o.id))) { /* to dress somebody takes a while: nobody can make us do it ten times a second */ o.due = false; o.nextT = now + 2; o.know(o.q, o.more); } L.push(o); } L.sort((a, b) => a.near - b.near); const most = h.input.touch ? 9 : 18; L.forEach((o, i) => o.want = i < most && o.near < (o.shown ? SEE + 4 : SEE)); }
     const yaw = h.cam.yaw; for (const o of this.men.values()) if (o.f) { try { o.update(dt, now, !!o.want && o.steps.length > 0, h.frame, yaw); } catch (e) { /* whatever is wrong with somebody else, my own game goes on */ if (!o.odd) console.warn(e); o.odd = true; o.hide(); } if (o.wordsT > 0) o.wordsT -= dt; } if (this.mineT > 0) this.mineT -= dt; for (const l of this.rows || []) if (l.t > 0 && (l.t -= dt) <= 0) l.e.classList.add('old'); }
 
   /** somebody stands next to me: things can be traded at once. A trader of the town comes first */
