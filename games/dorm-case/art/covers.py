@@ -35,7 +35,7 @@ def sheet(L, size, out, smooth, colors):
     n = -(-len(L) // 2); S = Image.new('RGB', (size[0] * 2, size[1] * n))
     # ลดสีทีละภาพ (ไม่ใช้ชุดสีร่วมกัน) สีประจำตอนจึงไม่เพี้ยนเข้าหากัน
     for i, (ep, sc, box, w) in enumerate(L):
-        c = cover(ep, sc, box, w, size, smooth).quantize(colors, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE).convert('RGB')
+        c = cover(ep, sc, box, w, size, smooth).quantize(colors, method=Image.Quantize.MEDIANCUT if ep == 's33' else Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE).convert('RGB')
         S.paste(c, (i % 2 * size[0], i // 2 * size[1]))
     f = os.path.join(R, 'bg', out); S.save(f, optimize=True); print(out, S.size, os.path.getsize(f) // 1024, 'KB')
 

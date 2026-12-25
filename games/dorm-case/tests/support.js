@@ -14,6 +14,7 @@ class Store{constructor(){this.m=new Map()}
 (async()=>{
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'sup-')),src=path.join(tmp,'src'),out=path.join(tmp,'out');
 fs.cpSync(ROOT,src,{recursive:true,filter:f=>path.basename(f)!=='tests'});
+{const r=path.join(src,'release.json');fs.writeFileSync(r,JSON.stringify({...JSON.parse(fs.readFileSync(r,'utf8')),last:999}))}// สำเนาไม่มี git จึงไม่ตัดตอนที่พักไว้
 // ---------- 0. สร้างไม่ได้ถ้าไฟล์ขาด ----------
 for(const f of ['files.js','sf1.js','sf2.js'])if(!fs.existsSync(path.join(src,f)))fs.writeFileSync(path.join(src,f),'/* placeholder */\n');
 for(const f of ['files.js','sf1.js','sf2.js','support.js']){const p=path.join(src,f),keep=fs.readFileSync(p);fs.unlinkSync(p);
