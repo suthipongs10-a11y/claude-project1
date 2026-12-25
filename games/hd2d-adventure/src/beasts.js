@@ -124,7 +124,7 @@ export const KINDS = {
   turtle: { name: 'เต่าภูเขาไฟ', lv: 39, k: 26, w: 1.45, size: 0.75, tall: 0.5, v: 1.4, stride: 0.9, strong: true, au: fire, skills: [
     { n: 'กระดองปะทุ', a: 'erupt', p: 2, r: [1.6, 10], cd: 5, w: 0.9, rec: 0.6, armor: true, hit: (m, g) => { for (let i = 0; i < 5; i++) m.later(i * 0.1, () => { const T = m.toTarget(); T && m.lob(...(i ? around(T.P.x, T.P.z, 1 + R() * 2.4) : lead(T, 0.4)), { r: 1.25, t: 1.0, au: fire, look: 'rock', up: 3.6 }); }); } },
     { a: 'erupt', r: [0, 1.8], cd: 3, w: 0.8, rec: 0.5, go: m => m.tell(m.x, m.z, 2.3, 0.8 / m.rate, p => m.burst(p, fire)) }, { n: 'หดกระดอง', cd: 12, when: m => m.hp < m.max * 0.75, ...guard({ act: 2.6 }) }] },
-  dragon: { name: 'มังกรปีกเพลิง', lv: 40, k: 70, w: 4, size: 0.85, tall: 1.0, scale: 1.1, v: 3.0, stride: 2.1, strong: true, rare: 110, mouth: [1.5, 1.25], au: fire, skills: [
+  dragon: { name: 'มังกรปีกเพลิง', lv: 40, k: 84, w: 4.4, size: 0.85, tall: 1.0, scale: 1.1, v: 3.0, stride: 2.1, strong: true, rare: 110, mouth: [1.5, 1.25], au: fire, skills: [
     { n: 'ลมหายใจเพลิง', a: 'breath', p: 2, r: [0, 7.4], cd: 4, w: 0.9, act: 0.8, rec: 0.5, armor: true, at: 0.56, go: m => { for (const [d, r, t] of [[2.2, 1.15, 0], [4.2, 1.6, 0.1], [6.6, 2.1, 0.2]]) m.tell(...ahead(m, d), r, (0.95 + t) / m.rate, p => m.burst(p, fire)); }, run: (m, dt) => m.breathe(dt, fire, 7.4, 0.85) },
     { n: 'ปีกปัดเปลว', a: 'roar', r: [0, 2.4], cd: 5, w: 0.75, rec: 0.5, armor: true, go: m => { m.tell(m.x, m.z, 2.75, 0.75 / m.rate, p => m.burst(p, fire)); m.arena.sound.flap?.(); } },
     { n: 'ทะยานโฉบ', p: 3, r: [2.4, 15], cd: 9.5, w: 0.45, rec: 0.3, ...swoop(3.6, 1.35, 1.0, 2.7, 9, { slam: m => m.arena.quakeAt(m, 0.7), end: m => m.daze(2.3, 'หมดแรงบิน!') }) }] },   // the time to hit it
@@ -141,9 +141,9 @@ export const KINDS = {
     { n: 'โผล่ข้างหลัง', a: 'wail', p: 3, cd: 6, ...blink('behind', { r: [2.4, 11], next: 1 }) }, { n: 'กรีดร้อง', a: 'wail', r: [0, 2.8], cd: 3.2, w: 0.75, rec: 0.5, go: m => m.tell(m.x, m.z, 2.4, 0.75 / m.rate, p => { m.burst(p, frost); m.arena.sound.wail(); cloud(m, p, 1.9, 1.6, shadow, { mire: true }); }) }] },
   bat: { name: 'ค้างคาวโลหิต', lv: 46, k: 11, w: 0.9, size: 0.4, tall: 0.75, fly: true, v: 4.3, keep: [2.2, 3.6], au: foe, skills: [
     { n: 'โฉบดูดเลือด', a: 'dive', r: [0.8, 5.6], cd: 2.6, w: 0.42, act: 0.5, rec: 0.25, go: m => m.lane(5.4, 0.8, 0.42 / m.rate), run: (m, dt) => { m.slide(10.5, dt); if (m.touch(0.75) && !m.fed) { m.fed = true; m.hp = Math.min(m.max, m.hp + m.max * 0.25); m.arena.overlay.text(m.x, m.y + 1.8, m.z, 'ดูดเลือด', heal.css, 0.8); } }, end: m => { m.fed = false; } }] },
-  mare: { name: 'อาชาวิญญาณ', lv: 47, k: 56, w: 3.2, size: 0.58, tall: 0.85, v: 4.3, stride: 2.2, lope: 4.8, gait: 'run', rare: 110, graze: ['stomp', 1], au: shadow, skills: [
+  mare: { name: 'อาชาวิญญาณ', lv: 47, k: 66, w: 3.6, size: 0.58, tall: 0.85, v: 4.3, stride: 2.2, lope: 4.8, gait: 'run', rare: 110, graze: ['stomp', 1], au: shadow, skills: [
     { a: 'stomp', at: 0.68, ...blow(1.25, 1.45, 0.62, shadow, { cd: 2 }) },
-    { n: 'เลือนหาย', a: 'roar', p: 3, cd: 7, ...blink('behind', { r: [2.6, 12], next: 0 }) },
+    { n: 'เลือนหาย', a: 'roar', p: 3, cd: 7, ...blink('behind', { r: [2.6, 12], next: 0, over: true /* no ledge is in its way */ }) },
     { n: 'ควบผ่านเงา', a: 'roar', p: 3, r: [3, 12], cd: 6.5, ...charge(13, 15, { w: 0.85, during: (m, u) => m.solve(u * 0.38), hit: m => { m.kt = 0; m.arena.sound.wail(); }, run: (m, dt) => { m.solve(0.38); const s = m.slide(15, dt); m.touch(m.size + 0.5); if ((m.kt -= dt) < 0) { m.kt = 0.2; cloud(m, m, 0.95, 1.3, shadow, { mire: true }); } return !!s; }, /* no wall makes a ghost dizzy */
       end: m => { m.solve(0); if (m.hp < m.max * 0.5 && !m.again) { m.again = true; m.queue(2); } else m.again = false; } }) },   // badly hurt it comes back through the same place
     { n: 'กรีดร้องสะท้าน', a: 'roar', p: 2, r: [0, 4], cd: 6.5, w: 0.9, rec: 0.55, armor: true, go: m => m.tell(m.x, m.z, 3.3, 0.9 / m.rate, p => { m.burst(p, shadow); m.arena.sound.wail(); cloud(m, p, 2.9, 2, shadow, { mire: true }); }) }] },
