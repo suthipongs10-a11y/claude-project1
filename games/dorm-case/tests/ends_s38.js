@@ -30,7 +30,7 @@ const PIECE=process.env.PART||'';const part=(k,f)=>PIECE&&PIECE!==k?null:f();
 await part('a',async()=>{
 const KB=['two38','who38','place38'];
 await run('best','best',{fill:T,why:'ชี้ถูกตัว',text:'จันดี'});
-await run('best_edge','best',{fill:T,cond:40,drop:BOSS.filter(c=>!KB.includes(c)).slice(0,BOSS.length-11),why:'ชี้ถูกตัว'});
+await run('best_edge','best',{fill:T,cond:40,drop:BOSS.filter(c=>!KB.includes(c)).slice(0,BOSS.length-12),why:'ชี้ถูกตัว'});
 await run('f_cond39','found',{fill:T,cond:39,why:'เหลือไม่ถึง 40'});
 await run('f_nocall','found',{fill:T,flags:{saved:1},why:'จันดี'});
 await run('f_late','found',{fill:T,flags:{call38:1,late:1},why:'ผ่าตัด'});
@@ -40,8 +40,8 @@ await part('b',async()=>{
 const WN=await p.evaluate(()=>({why:CASE.concl.why.map(o=>o.id||o[0]),where:CASE.concl.where.map(o=>o.id||o[0])})),nw=WN.why.find(x=>x!=='land'),ne=WN.where.find(x=>x!=='mill');
 await run('reach_n4','reach',{fill:{...T,why:nw},why:'สรุปยังผิด 1 ช่อง'});
 await run('reach_n3','reach',{fill:{...T,where:ne,why:nw},why:'สรุปยังผิด 2 ช่อง'});
-await run('reach_b10','reach',{fill:T,drop:BOSS.filter(c=>c!=='two38'&&c!=='who38').slice(0,BOSS.length-10),why:'แค่ 10 ชิ้น'});
-await run('reach_h5','reach',{fill:T,drop:HAND.filter(c=>c!=='two38'&&c!=='who38').slice(0,HAND.length-5),why:'มีไม่ถึง 6 ชิ้น'});
+await run('reach_b11','reach',{fill:T,drop:BOSS.filter(c=>c!=='two38'&&c!=='who38').slice(0,BOSS.length-11),why:'แค่ 11 ชิ้น'});
+await run('reach_h6','reach',{fill:T,drop:HAND.filter(c=>c!=='two38'&&c!=='who38').slice(0,HAND.length-6),why:'มีไม่ถึง 7 ชิ้น'});
 await run('reach_one','reach',{fill:T,drop:['two38'],why:'ทองใบ'});
 await run('reach_doer','reach',{fill:{...T,doer:'soi'},why:'ยังไม่ถูก'});
 await run('met','met',{fill:{...T,boss:'met'},why:'ชี้ถูกครึ่งเดียว'});
