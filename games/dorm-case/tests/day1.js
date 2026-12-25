@@ -1,5 +1,5 @@
 // วันแรกของคนใหม่: ฉากเปิด (K.op0) กล่องสอนทีละอย่าง งานอื่นที่พับไว้ และทางเข้าซีซั่น 2 บนหน้าแรก · node tests/day1.js
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const R=path.join(__dirname,'..'),DOOR=['s30','s25','s21','s17','s11'].filter(e=>fs.existsSync(path.join(R,'case'+e.slice(1)+'.js')));/* ชุดไฟล์ที่ปล่อย (release.py) อาจยังไม่มีซีซั่นหลัง ๆ */
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const R=path.join(__dirname,'..'),DOOR=['s34','s30','s25','s21','s17','s11'].filter(e=>fs.existsSync(path.join(R,'case'+e.slice(1)+'.js')));/* ชุดไฟล์ที่ปล่อย (release.py) อาจยังไม่มีซีซั่นหลัง ๆ */
 const T={'.html':'text/html','.js':'text/javascript','.png':'image/png'};let pass=0,fail=0;const ok=(c,m)=>{c?pass++:(fail++,console.log('FAIL',m))};
 const sv=http.createServer((q,r)=>fs.readFile(path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html')),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(q.url.split('?')[0])]||'text/html'});r.end(d)})).listen(0,async()=>{
 const b=await chromium.launch(),U='http://localhost:'+sv.address().port+'/?nostat=1&norand=1';
