@@ -19,7 +19,7 @@ export function groundAt(x, z, y) {
 }
 
 export class Player {
-  constructor(spawn) { this.spawn = spawn; this.ev = []; this.reset(); this.hearts = 5; }
+  constructor(spawn) { this.spawn = spawn; this.ev = []; this.reset(); this.hearts = this.max = 5; }
   reset() { this.x = this.spawn[0]; this.z = this.spawn[1]; this.y = heightAt(this.x, this.z); this.vx = this.vy = this.vz = 0; this.heading = 0; this.state = 'ground'; this.t = 0; this.phase = 0; this.peak = this.y; this.coyote = 0; this.buffer = 0; this.regrab = 0; this.push = 0; this.landT = 0; this.stun = 0; this.idleT = 0; this.surface = 'land'; this.groundY = this.y; this.regen = 0; this.hold = 0; this.lunge = { x: 0, z: 0, t: 0, dash: false }; this.safe = 0; this.mire = 0; this.slamFrom = 0; this.firm = [this.x, this.y, this.z]; this.firmT = 0; }
   emit(k, d) { this.ev.push([k, d]); }
   setState(s) { if (this.state !== s) { this.state = s; this.t = 0; } }
@@ -28,7 +28,7 @@ export class Player {
     const mag = Math.min(1, Math.hypot(inp.x, inp.y)), sy = Math.sin(yaw), cy = Math.cos(yaw), mx = inp.x * cy - inp.y * sy, mz = -inp.x * sy - inp.y * cy;
     if (inp.jumpPressed) this.buffer = 0.13; if (inp.dropPressed) this.drop = true;
     const n = Math.max(1, Math.ceil(dt / (1 / 90))), h = dt / n; for (let i = 0; i < n; i++) this.tick(h, mx, mz, mag, inp); this.drop = false;
-    if (this.hearts < 5) { this.regen += dt; if (this.regen > 14) { this.regen = 0; this.hearts++; this.emit('heal'); } }
+    if (this.hearts < this.max) { this.regen += dt; if (this.regen > 14) { this.regen = 0; this.hearts++; this.emit('heal'); } }
   }
   tick(dt, mx, mz, mag, inp) {
     this.t += dt; this.buffer -= dt; this.regrab -= dt; this.landT -= dt; this.stun -= dt; this.safe -= dt; this.mire -= dt; const L0 = this.lunge; if (L0.t > 0 && (L0.t -= dt) <= 0) { const v = Math.hypot(this.vx, this.vz), k = L0.dash ? RUN : 0.8; if (v > k) { this.vx *= k / v; this.vz *= k / v; } } if (this.hold > 0) { this.hold -= dt; mx = mz = mag = 0; if (this.buffer > 0) this.buffer += dt * 0.6; } if (this.stun > 0) { mx = mz = mag = 0; this.buffer = 0; }

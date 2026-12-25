@@ -60,6 +60,17 @@ const GHOST = CEL + /* glsl */`
 uniform vec3 uAura; uniform float uPower, uInk; varying vec2 vPx; varying vec3 vW;
 void main() { vec4 t = cel(floor(vPx) + .5); if (t.a < .5) discard; float l = dot(t.rgb, vec3(.35)); if (uInk > 0.) { float p = min(1., uPower * 1.6); gl_FragColor = vec4(uAura * (.05 + l * l * 2.4) * p, p * .9); return; } /* a double: dark, with burning blades */ gl_FragColor = vec4(uAura * (.18 + l) * uPower * .8, uPower * .6); }`;
 
+// the light of a weapon, on the weapon's own sheet: its shining parts burn, and a hard line of its colour runs around them
+const BLADE = CEL + /* glsl */`
+uniform vec3 uAura, uHot; uniform float uEdge, uHalo, uWhole, uSolve; varying vec2 vPx; varying vec3 vW;
+float gem(vec4 t) { return step(.5, t.a) * smoothstep(.02, .10, t.b - t.r); }   // the blue of crystal and ice
+float part(vec2 p) { vec4 t = cel(p); return max(step(.5, t.a) * uWhole, gem(t)); }
+void main() {
+  vec2 p = floor(vPx) + .5; vec4 t = cel(p); float k = max(gem(t), uWhole * .42), a = 0., b = 0.; for (int i = 0; i < 4; i++) { vec2 d = i == 0 ? vec2(1., 0.) : i == 1 ? vec2(-1., 0.) : i == 2 ? vec2(0., 1.) : vec2(0., -1.); a = max(a, part(p + d)); b = max(b, max(part(p + d * 2.), part(p + d + d.yx))); }
+  float run = smoothstep(.82, 1., sin((p.x - p.y) * .22 - uTime * 2.6)), beat = .88 + .12 * sin(uTime * 3.1), l = dot(t.rgb, vec3(.33));   // a gleam travels along it
+  vec3 rim = uAura * uAura * .46 + uAura * .20 + uHot * .05, c = t.a > .5 ? k * (uAura * (.10 + l * .55) + uHot * (l * l * .55 + run * l * .7)) * uEdge : rim * max(a * uEdge, b * uHalo); c *= beat * (1. - uSolve); if (dot(c, vec3(1.)) < .02) discard;
+  gl_FragColor = vec4(c, t.a > .5 ? 0. : max(a * uEdge, b * uHalo) * .75 * (1. - uSolve)); }`;
+
 const v = x => ({ value: x }), vec = (a, b, c) => v(new THREE.Vector3(a, b, c));
 export class Sprite {
   constructor(tex, meta, scene, dyn) {
@@ -71,13 +82,20 @@ export class Sprite {
     this.mesh.frustumCulled = this.shadow.frustumCulled = this.flame.frustumCulled = this.over.frustumCulled = false; this.pos = this.u.uPos.value; scene.add(this.mesh, this.flame, this.over); dyn.add(this.shadow); this.dir = 0; this.sunDir = 0; this.on = true; }
   /** put on another sheet: the same fighter, another class */
   wear(tex, meta) { const s = 1 / PX, img = tex.image; this.meta = meta; this.u.tSheet.value = tex; this.u.uSheet.value.set(img.width, img.height); this.u.uDim.value.set(meta.fw * s, meta.fh * s, (meta.fh - meta.base) * s, 0); this.u.uCloth.value.w = 0; }
-  put(c, frame, dir) { const k = (frame * 8 + dir) * 6, q = this.meta.cut; c.uCut.value.set(q[k], q[k + 1], q[k + 2], q[k + 3]); c.uOff.value.set(q[k + 4], q[k + 5]); }
+  /** the weapon's own light: arm = { tex, meta } of look.js, edge = the line around it, halo = a second one outside, whole = all of it shines and not only its crystal */
+  arm(arm, { edge = 0, halo = 0, whole = 0 } = {}) {
+    if (!arm || edge <= 0) { this.blade && (this.blade.visible = false); this.lit = null; return; } this.lit = arm.meta;
+    if (!this.blade) { this.c = { uCut: v(new THREE.Vector4()), uOff: v(new THREE.Vector2()) }; this.w = { tSheet: v(null), uSheet: v(new THREE.Vector2()), uEdge: v(0), uHalo: v(0), uWhole: v(0) }; this.blade = new THREE.Mesh(Sprite.geo, material({ vert: VERT, frag: BLADE, uniforms: { ...this.u, ...this.c, ...this.w }, defines: { LIFT: '.02' }, ...ADD_BLEND })); this.blade.renderOrder = 13; /* after the card has been drawn again */ this.blade.frustumCulled = false; this.mesh.parent.add(this.blade); }
+    const w = this.w; w.tSheet.value = arm.tex; w.uSheet.value.set(arm.tex.image.width, arm.tex.image.height); w.uEdge.value = edge; w.uHalo.value = halo; w.uWhole.value = whole; this.blade.visible = this.on; }
+  /** where the middle of the weapon is right now */
+  tip(yaw, out) { if (!this.lit) return null; const c = this.c, x = (c.uOff.value.x + c.uCut.value.z / 2 - this.meta.fw / 2) / PX, y = (this.meta.base - c.uOff.value.y - c.uCut.value.w / 2) / PX; return out.set(this.pos.x + Math.cos(yaw) * x, this.pos.y + y, this.pos.z - Math.sin(yaw) * x); }
+  put(c, frame, dir, q = this.meta.cut) { const k = (frame * 8 + dir) * 6; c.uCut.value.set(q[k], q[k + 1], q[k + 2], q[k + 3]); c.uOff.value.set(q[k + 4], q[k + 5]); }
   static quant(theta, prev) { // nearest of 8 directions, with hysteresis so it does not flicker on a boundary
     const t = theta / (TAU / 8); let d = t - prev; d -= Math.round(d / 8) * 8; return Math.abs(d) < 0.62 ? prev : ((Math.round(t) % 8) + 8) % 8; }
-  show(frame, heading, camYaw) { this.dir = Sprite.quant(heading - camYaw, this.dir); this.sunDir = Sprite.quant(heading - Math.atan2(SUN.x, SUN.z), this.sunDir); this.put(this.a, frame, this.dir); this.put(this.b, frame, this.sunDir); this.flame.visible = this.on && this.u.uPower.value > 0.02; }
+  show(frame, heading, camYaw) { this.dir = Sprite.quant(heading - camYaw, this.dir); this.sunDir = Sprite.quant(heading - Math.atan2(SUN.x, SUN.z), this.sunDir); this.put(this.a, frame, this.dir); this.put(this.b, frame, this.sunDir); if (this.lit) this.put(this.c, frame, this.dir, this.lit.cut); this.flame.visible = this.on && this.u.uPower.value > 0.02; }
   aura(a, power) { this.u.uAura.value.set(...a.c); this.u.uHot.value.set(...a.hot); this.u.uPower.value = power * 0.7; }
   dress({ tunic, scarf, hair }) { this.u.uCloth.value.w = 1; this.u.uTunic.value.set(...tunic); this.u.uScarf.value.set(...scarf); this.u.uHair.value.set(...hair); }
-  set visible(v) { this.on = v; this.mesh.visible = this.shadow.visible = this.over.visible = v; if (!v) this.flame.visible = false; }
+  set visible(v) { this.on = v; this.mesh.visible = this.shadow.visible = this.over.visible = v; if (this.blade) this.blade.visible = v && !!this.lit; if (!v) this.flame.visible = false; }
   get visible() { return this.on; }
 }
 /** glowing after-images left behind by a dash */

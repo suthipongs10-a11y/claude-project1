@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 export class Input {
   constructor(el, cam) {
     this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.x = this.y = 0; this.run = this.jumpHeld = this.jumpPressed = this.dropPressed = false; this.touch = matchMedia('(pointer: coarse)').matches; this.enabled = false; this.on = {}; this.cam = cam; this.act = []; this.atkHeld = false;
-    const KEY = { KeyJ: 'atk', KeyK: 'dash', Digit1: 's1', Digit2: 's2', Digit3: 's3', Digit4: 'ult', Numpad1: 's1', Numpad2: 's2', Numpad3: 's3', Numpad4: 'ult', KeyV: 'aura', KeyG: 'auto', KeyN: 'night', KeyP: 'party', KeyC: 'cls' };
+    const KEY = { KeyJ: 'atk', KeyK: 'dash', Digit1: 's1', Digit2: 's2', Digit3: 's3', Digit4: 'ult', Numpad1: 's1', Numpad2: 's2', Numpad3: 's3', Numpad4: 'ult', KeyV: 'aura', KeyG: 'auto', KeyN: 'night', KeyP: 'party', KeyC: 'cls', KeyB: 'bag', KeyI: 'bag' };
     addEventListener('keydown', e => { if (e.repeat || !this.enabled) { if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && this.enabled) e.preventDefault(); return; } this.keys.add(e.code); if (e.code === 'Space') { this.jumpPressed = true; e.preventDefault(); } if (e.code === 'KeyF' || e.code === 'KeyX') this.dropPressed = true; if (KEY[e.code]) this.act.push(KEY[e.code]); if (e.code === 'KeyR') cam.reset(); if (e.code === 'KeyM') this.on.map?.(); if (e.code.startsWith('Arrow')) e.preventDefault(); });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => this.keys.clear());
     // drag anywhere = orbit; on touch the left side is the stick

@@ -50,7 +50,7 @@ export class Matter {
 }
 
 // ---- building blocks. V = the Vfx, au = aura
-const KIND = { fire: 0, frost: 1, storm: 2, foe: 0, gold: 0, heal: 0, wind: 3, holy: 4, shadow: 5, venom: 5, earth: 1, silk: 6 };
+const KIND = { fire: 0, frost: 1, storm: 2, foe: 0, gold: 0, heal: 0, wind: 3, holy: 4, shadow: 5, venom: 5, earth: 1, wood: 1, silk: 6 };
 const some = (V, n) => { const k = n * V.gain * (V.gain < 1 ? 0.75 : 1); return Math.floor(k) + (R() < k % 1 ? 1 : 0); }, flip = () => R() < 0.5 ? 1 : -1;
 const floor = (x, z, y) => { const g = groundAt(x, z, y + 0.7).h; return Math.abs(g - y) < 1.5 ? g : null; };
 /** the angle on screen of a direction in the world, 0 = up */

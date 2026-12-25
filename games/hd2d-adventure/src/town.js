@@ -117,6 +117,12 @@ export const WARPS = [{ id: 'gate', name: 'หน้าประตูเมื�
 /** the way round something, as a loop of points */
 const ring = (x, z, r, a0) => Array.from({ length: 10 }, (_, i) => [x + Math.cos(a0 + i * Math.PI / 5) * r, z + Math.sin(a0 + i * Math.PI / 5) * r]);
 const FOLK = [
+  // five teachers behind the fountain, one for every class a traveller can grow into
+  { x: -115.0, z: -47.6, h: 0.35, name: 'ครูนักดาบ', sheet: 'hero', au: 'frost', show: ['slashA', 'slashB', 'slashC'], say: 'นักดาบฟันต่อเนื่องระยะประชิด ฝึกจนถึงเลเวล 10 ก่อน แล้วค่อยมาเรียนกับข้า' },
+  { x: -112.6, z: -49.3, h: 0.15, name: 'ครูนักเวทย์', sheet: 'mage', au: 'fire', far: 'cast', show: ['castA', 'castB', 'castC'], say: 'นักเวทย์ร่ายจากระยะไกล ระเบิดเป็นวงกว้าง ใช้ได้ทั้งไฟ น้ำแข็ง และสายฟ้า' },
+  { x: -110.0, z: -50.0, h: 0, name: 'ครูนักบวช', sheet: 'priest', au: 'holy', far: 'beam', show: ['castA', 'castB', 'castC'], say: 'นักบวชเรียกแสงลงใส่ศัตรู รักษาและกางโล่ให้ทั้งทีม ไปไหนใครก็อยากได้ไปด้วย' },
+  { x: -107.4, z: -49.3, h: -0.15, name: 'ครูนักธนู', sheet: 'archer', au: 'wind', far: 'dart', show: ['shoot'], say: 'นักธนูยิงไวและยิงไกลที่สุด ศัตรูยังไม่ทันถึงตัวก็ล้มแล้ว' },
+  { x: -105.0, z: -47.6, h: -0.35, name: 'ครูนักฆ่า', sheet: 'assassin', au: 'shadow', show: ['stabA', 'stabB', 'stabC'], say: 'นักฆ่าแทงรัว แล้ววาร์ปไปโผล่ข้างหลัง ถ้าใจร้อนอาชีพนี้เหมาะกับเจ้า' },
   { x: -112.35, z: -23.3, h: 0, name: 'ทหารยาม', sheet: 'folk', who: 'guard', say: 'ยินดีต้อนรับสู่เมืองธารศิลา ในกำแพงไม่มีมอนสเตอร์ พักให้เต็มที่' },
   { x: -107.65, z: -23.3, h: 0, name: 'ทหารยาม', sheet: 'folk', who: 'guard', say: 'บันไดด้านในประตูขึ้นไปบนกำแพงได้ เห็นทั้งทุ่งเลย' },
   { x: -119.5, z: -34.2, h: 3.14, name: 'แม่ค้าผลไม้', sheet: 'mage', say: 'แอปเปิลจากทุ่งกังหันวันนี้หวานมาก ร้านยังไม่เปิดขายนะ' },

@@ -19,7 +19,8 @@ export const AURA = {
   shadow: { id: 'shadow', i: 10, name: 'เงา', c: [1.5, 0.08, 1.42], hot: [2.5, 0.75, 2.2], css: '#ee84e4' },
   // what only monsters use: poison, stones and roots, threads and bandages
   venom: { id: 'venom', i: 12, c: [1.05, 1.75, 0.08], hot: [2.0, 2.5, 0.7], css: '#cde84a' },
-  earth: { id: 'earth', i: 6, c: [1.45, 0.86, 0.34], hot: [2.0, 1.55, 0.85], css: '#f0c078' },
+  earth: { id: 'earth', i: 6, dull: true, c: [1.45, 0.86, 0.34], hot: [2.0, 1.55, 0.85], css: '#f0c078' },
+  wood: { id: 'wood', i: 6, dull: true /* no element: leaves no mark on a foe */, c: [1.25, 0.92, 0.50], hot: [1.8, 1.6, 1.2], css: '#ffd9a0' },
   silk: { id: 'silk', i: 7, c: [0.95, 1.05, 1.15], hot: [1.5, 1.6, 1.7], css: '#e6f0ff' },
 };
 const quiet = new Map(), STEEL = [0.62, 0.70, 0.80];

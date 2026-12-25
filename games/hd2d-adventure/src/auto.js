@@ -30,21 +30,21 @@ export class Nav {
 
 export class Brain {
   constructor(f, nav, { gems = null, lead = null } = {}) { this.f = f; this.nav = nav; this.gems = gems; this.lead = lead; this.out = { x: 0, y: 0, run: true, jumpPressed: false, jumpHeld: true, dropPressed: false }; this.reset(); }
-  reset() { this.goal = null; this.pickT = 0; this.path = null; this.pathT = 0; this.i = 0; this.stuckT = 0; this.stuck = 0; this.lx = this.lz = this.ly = 0; this.side = 0; this.skip = new Map(); this.seenWarn = new WeakMap(); this.hopT = 1; this.leapT = 2; }
+  reset() { this.goal = this.lure = null; this.pickT = 0; this.path = null; this.pathT = 0; this.i = 0; this.stuckT = 0; this.stuck = 0; this.lx = this.lz = this.ly = 0; this.side = 0; this.skip = new Map(); this.seenWarn = new WeakMap(); this.hopT = 1; this.leapT = 2; }
   go(dx, dz, run = true) { const l = Math.hypot(dx, dz) || 1; this.out.x = dx / l; this.out.y = -dz / l; this.out.run = run; }
 
   /** can an arrow or a bolt get there */
   sight(P, m) { const y0 = P.y + 1.2, y1 = m.y + m.tall, d = Math.hypot(m.x - P.x, m.z - P.z), n = Math.ceil(d / 0.7); for (let i = 1; i < n; i++) { const u = i / n; if (heightAt(P.x + (m.x - P.x) * u, P.z + (m.z - P.z) * u) > y0 + (y1 - y0) * u - 0.1) return false; } return true; }
   /** fighting as anything but the swordsman; false = keep travelling */
   duel(dt, mob, e, dx, dz, dir, close, strong) {
-    const o = this.out, f = this.f, P = f.P, A = f.arena, c = f.cls, far = c.range > 3, dy = Math.abs(mob.y - P.y); if (e > (far ? c.range + 1.5 : 9) || dy > (far ? 5 : 1.7) || !(far ? this.sight(P, mob) : e < 2.6 || this.nav.clear(P.x, P.z, mob.x - dir[0] * mob.size, mob.z - dir[1] * mob.size))) return false; this.stuck = 0; this.path = null;
+    const o = this.out, f = this.f, P = f.P, A = f.arena, c = f.cls, reach = f.range, far = reach > 3, dy = Math.abs(mob.y - P.y); if (e > (far ? reach + 1.5 : 9) || dy > (far ? 5 : 1.7) || !(far ? this.sight(P, mob) : e < 2.6 || this.nav.clear(P.x, P.z, mob.x - dir[0] * mob.size, mob.z - dir[1] * mob.size))) return false; this.stuck = 0; this.path = null;
     const hurt = A.fighters.some(q => q.P.hearts && q.P.hearts < (f.bot ? 3 : 4) && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 4), pack = A.mobs.filter(m => m.alive && Math.hypot(m.x - mob.x, m.z - mob.z) < 4).length; if (f.busy) { if (far && e < 3) this.go(-dx, -dz); return true; }
-    if (f.gauge >= 100 && e < c.range + 2 && (mob.heavy || pack > 1 || mob.strong) && f.press('ult', dir)) return true; for (const n of c.auto({ e, close, strong, pack, hurt })) if (n && f.ready(n) && f.press(n, dir)) return true;
+    if (f.gauge >= 100 && e < reach + 2 && (mob.heavy || pack > 1 || mob.strong) && f.press('ult', dir)) return true; for (const n of c.auto({ e, close, strong, pack, hurt, far })) if (n && f.ready(n) && f.press(n, dir)) return true;
     if (far && e < 2.6 && (this.backT = (this.backT ?? 0) - dt) < -0.5) this.backT = 0.55; if (far && this.backT > 0) { this.backT -= dt; for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const b = Math.atan2(-dx, -dz) + a, x = P.x + Math.sin(b) * 2.4, z = P.z + Math.cos(b) * 2.4; if (this.nav.clear(P.x, P.z, x, z) && !(waterAt(x, z) > -9)) { this.go(Math.sin(b), Math.cos(b)); return true; } } this.backT = 0; }
-    if (e < c.range) f.press('atk', dir); else this.go(dx, dz); return true; }
-  pick() { const f = this.f, P = f.P, A = f.arena, L = this.lead?.P, now = A.time; let b = null, bd = 1e9; for (const m of A.mobs) { if (!m.alive || (this.skip.get(m) || 0) > now) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) + Math.abs(m.y - P.y) * 2.2 - (m === this.goal ? 3 : 0) - (!m.boss ? 0 : m.lv <= f.lv + 4 ? 40 : -60) + (m.boss ? 0 : Math.max(0, m.lv - f.lv - 4, (f.lv - m.lv - 5) * 0.7) * 6) + (m.under ? 6 : 0) - (m.target === this.f ? 2 : 0); if (L && Math.hypot(m.x - L.x, m.z - L.z) > 15) continue; if (d < bd) { bd = d; b = m; } }
-    if (this.gems) { for (const q of this.gems.items) { if (!q.on || (this.skip.get(q) || 0) > now) continue; const d = (Math.hypot(q.x - P.x, q.z - P.z) + Math.abs(q.y - P.y) * 2) * (b ? 1.7 : 1); if (d < bd) { bd = d; b = q; } } }
-    if ((!b || bd > 30) && !L && this.roam) { /* nobody near who is worth it: on to the next camp */ const [c, cost] = this.roam(P, f.lv); if (c && cost < bd) b = c.goal ||= { x: c.x, z: c.z, y: heightAt(c.x, c.z), camp: true, on: true }; } return b; }
+    if (e < reach) f.press('atk', dir); else this.go(dx, dz); return true; }
+  pick() { if (this.lure) return this.lure; /* on an errand: nothing else counts */ const f = this.f, P = f.P, A = f.arena, L = this.lead?.P, now = A.time, own = f.cls.own; /* a traveller alone keeps to foes of its own size */ let b = null, bd = 1e9; for (const m of A.mobs) { if (!m.alive || (this.skip.get(m) || 0) > now) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) + Math.abs(m.y - P.y) * 2.2 - (m === this.goal ? 3 : 0) - (!m.boss ? 0 : m.lv <= f.lv + (own && !A.fighters[1] ? 0 : 4) ? 40 : -60) + (m.boss ? 0 : Math.max(0, own ? (m.lv - f.lv - 2) * 3 : m.lv - f.lv - 4, (f.lv - m.lv - 5) * 0.7) * 6) + (m.under ? 6 : 0) - (m.target === this.f ? 2 : 0); if (L && Math.hypot(m.x - L.x, m.z - L.z) > 15) continue; if (d < bd) { bd = d; b = m; } }
+    if (this.gems && !this.hunt) { for (const q of this.gems.items) { if (!q.on || (this.skip.get(q) || 0) > now) continue; const d = (Math.hypot(q.x - P.x, q.z - P.z) + Math.abs(q.y - P.y) * 2) * (b ? 1.7 : 1); if (d < bd) { bd = d; b = q; } } }
+    if ((!b || bd > 30) && !L && this.roam) { /* nobody near who is worth it: on to the next camp */ const [c, cost] = this.roam(P, own ? f.lv - 1 : f.lv); if (c && cost < bd) b = c.goal ||= { x: c.x, z: c.z, y: heightAt(c.x, c.z), camp: true, on: true }; } return b; }
 
   update(dt) {
     const o = this.out, f = this.f, P = f.P, A = f.arena, nav = this.nav; o.x = o.y = 0; o.run = true; o.jumpPressed = o.dropPressed = false; if (!P.hearts) return o;
@@ -67,6 +67,7 @@ export class Brain {
         if ((this.leapT -= dt) < 0 && e > 1.5 && e < 5 && P.state === 'ground' && !f.busy) { this.leapT = 5 + R() * 5; this.go(dx, dz); o.jumpPressed = true; this.leap = true; return o; } if (this.leap && P.state === 'air') { this.go(dx, dz); if (P.vy < 1.5) { this.leap = false; f.press('atk', dir); } return o; } this.leap = false;
         if (e < 1.7) { f.press('atk', dir); return o; } if (!f.busy) this.go(dx, dz); return o; }
       if (!level && mob.y < P.y - 2 && d < 5 && P.state === 'ground') { this.go(dx, dz); this.watch(dt, true); return o; } }
+    else if (g && g === this.lure) { if (d < (g.near || 1.2)) { this.lure = this.goal = null; return o; } }
     else if (d < 1.2 && g && !g.kind && !L) { this.skip.set(g, A.time + 3); this.goal = null; }
     // --- travel
     this.pathT -= dt; if (!this.path || this.pathT < 0) { if (P.state === 'ground' || P.state === 'swim') { this.path = nav.path(P.x, P.z, tx, tz); this.i = 1; this.pathT = 1.6 + R() * 0.8; } else if (!this.path) return this.go(dx, dz), o; }
