@@ -80,17 +80,20 @@ function crew() { heroes = out() ? w.team.ids.map(i => { const p = person(i); re
 
 /** เรียกทุกครั้งที่ฉากหมู่บ้านเปลี่ยนเซฟ  ไปบ้านเพื่อน = ไม่มีโลกของเราบนจอ */
 const reset = () => {
-  if (walk) walk.stop = true; $('#tags').innerHTML = ''; for (const k in mark) { mark[k].remove(); delete mark[k]; } packs = {}; fx = []; pv = null; walk = null; busy = false; bt = null; hold = null; wave = null; if (zKeep) { G.cam.z = zKeep; zKeep = null; } anim = []; follow = false; document.body.classList.remove('wild', 'clash');
+  if (bt) { document.body.dataset.mode = 'village'; G.audio.mood('home'); }      // ออกจากผืนนี้กลางศึก: ปุ่มของหมู่บ้านต้องกลับมาใช้ได้
+  if (walk) walk.stop = true; $('#tags').innerHTML = ''; for (const k in mark) { mark[k].remove(); delete mark[k]; } point(null); packs = {}; fx = []; pv = null; walk = null; busy = false; bt = null; hold = null; wave = null; if (zKeep) { G.cam.z = zKeep; zKeep = null; } anim = []; follow = false; document.body.classList.remove('wild', 'clash');
 };
 /** ให้หมอกบนจอตรงกับที่เปิดไว้แล้วในสภาพโลก */
 const fogSync = X.fogSync = () => { rv.fill(0); if (w) for (let i = 0; i < N * N; i++) rv[i] = goal(i); anim = []; done.fill(0); };
 function show(k) { reset(); use(k); document.body.classList.toggle('far', k !== 'home'); w = own[k] || null; if (w) { crew(); herd(); } else { heroes = []; pet = null; } fogSync(); bar(); hud(); }
+/** ออกไปได้ทีมเดียว  หน้ารุ่นเก่าที่ไม่รู้จักลุ่มน้ำอาจส่งทีมเข้าป่าซ้อน: ทีมในลุ่มน้ำกลับบ้าน */
+const single = () => { const h = own.home, b = own.basin; if (!b || !b.team || !h.team) return; const L = h.team.ids.map(i => S.p.find(p => p.id === i)), was = L.map(p => p.busy); lands.basin.Z.home(b); L.forEach((p, i) => { p.busy = was[i] || { t: 'trip', left: 0 }; }); };
 X.init = s => {
   view = 'home'; if (s.visit) { show('home'); w = null; packs = {}; heroes = []; pet = null; fogSync(); bar(); hud(); return; }
-  if (s !== S || !own.home) { S = s; for (const k in lands) own[k] = lands[k].Z.open(s); } show('home'); if (lands.basin) lands.basin.wake(); else if (s.basin && window.Basin) { const q = window.Basin.open(s); if (q.team) { window.Basin.home(q); window.Basin.store(s, q); } }      // รุ่นที่ปิดลุ่มน้ำ: ทีมที่ค้างอยู่กลับบ้าน
+  if (s !== S || !own.home) { S = s; for (const k in lands) own[k] = lands[k].Z.open(s); single(); } show('home'); if (lands.basin) lands.basin.wake(); else if (s.basin && window.Basin) { const q = window.Basin.open(s); if (q.team) { window.Basin.home(q); window.Basin.store(s, q); } }      // รุ่นที่ปิดลุ่มน้ำ: ทีมที่ค้างอยู่กลับบ้าน
 };
 /** สลับผืนที่อยู่บนจอ  ทีมที่ค้างอยู่อีกผืนหยุดรอ  กลับหมู่บ้านคือตั้งฉากหมู่บ้านใหม่ทั้งฉาก */
-X.go = k => { if (view === k) return; if (V.place) { V.place = null; U.placeBar(); } U.close(); G.pan(); land.at = [G.cam.x, G.cam.y]; if (land !== lands.home) land.chunks = null; view = k; if (k === 'home') V.init(S, G.map()); else show(k); if (land.at) [G.cam.x, G.cam.y] = land.at; follow = wasFollow = false; G.fitZoom(); U.refresh(true); };
+X.go = k => { if (view === k) return; if (V.place) { V.place = null; U.placeBar(); } U.close(); G.pan(); land.at = [G.cam.x, G.cam.y]; if (land !== lands.home) land.chunks = null; view = k; if (k === 'home') V.init(S, G.map()); else show(k); if (land.at) [G.cam.x, G.cam.y] = land.at; follow = wasFollow = false; G.fitZoom(); U.refresh(true); if (k === 'home' && G.told) setTimeout(G.told, 700); };
 X.view = () => view; X.land = () => land; X.far = () => view !== 'home'; X.home = () => { if (view !== 'home') { X.go('home'); const [x, y] = G.iso(11.5, 13); G.cam.x = x; G.cam.y = y; G.clampCam(); } };
 /** ทีมที่ออกไปแล้วอยู่ผืนไหน (มีได้ทีมเดียว) */
 const away = () => view === 'home' && !!own.basin && !!own.basin.team, abroad = X.abroad = () => S && Object.keys(own).find(k => own[k].team) || null;
@@ -102,7 +105,7 @@ const save = () => G.save();
 let pick = null, take = true;
 X.row = () => { const [a, b] = w ? Z.goal(w) : ['', '']; return `<div class="stage"><div class="th wildth"></div><div><h3>ป่าฝั่งใต้</h3><small>${out() ? 'ทีมกำลังอยู่ในป่า' : a + ' · ' + b}</small><div class="cost"><span>สถานที่ที่ค้นพบ ${w ? Object.keys(w.found).length : 0}/4</span></div></div><button class="btn go" data-wild${out() || !abroad() ? '' : ' disabled'}>${out() ? 'ไปที่ทีม' : 'พาทีมออกไป'}</button></div>` + (lands.basin ? lands.basin.row() : ''); };
 X.key = k => { if (lands.basin && !busy && !bt) lands.basin.keyPress(k); };
-X.enter = k => { if (k && lands[k]) return lands[k].enter(); if (out()) { follow = true; return; } choose(); };
+X.enter = k => { if (k === 'market') return lands.basin.market(); if (k && lands[k]) return lands[k].enter(); if (out()) { follow = true; return; } choose(); };
 /** จัดทีมสามคน  dest = ผืนที่จะไป  เคยไปถึงลุ่มน้ำแล้วเลือกปลายทางได้ */
 function choose(dest = 'home') {
   if (abroad()) return toast('มีทีมออกไปแล้ว พากลับมาก่อน'); const far = lands.basin && own.basin.cv && own.basin.id, T = far ? [['home', 'ป่าฝั่งใต้'], ['basin', 'ลุ่มน้ำ']] : [], Z = lands[dest].Z;
@@ -118,11 +121,11 @@ function choose(dest = 'home') {
   }; show();
 }
 function leave(dest = 'home') {
-  const q = own[dest], r = lands[dest].Z.depart(q, pick, take ? S.pet || S.pets[0] || null : null); if (!r.ok) { play('no'); return toast(r.why); } U.close(); if (dest !== 'home') return lands[dest].leave(); herd(); crew(); play('done'); follow = true; heroes.forEach((h, i) => { h.x = 13.5 + (i - 1) * .22; h.y = 17.4 - i * .7; h.v = 3; h.to = [13.5 + HERO[i][0], 23.5 + HERO[i][1]]; }); if (pet) { pet.x = 13.5; pet.y = 15.6; pet.v = 3; pet.to = [14.1, 22.9]; }
+  const q = own[dest], r = lands[dest].Z.depart(q, pick, take ? S.pet || S.pets[0] || null : null); if (!r.ok) { play('no'); return toast(r.why); } U.close(); if (dest !== 'home') return lands[dest].leave(); if (X.far()) X.go('home'); herd(); crew(); play('done'); follow = true; heroes.forEach((h, i) => { h.x = 13.5 + (i - 1) * .22; h.y = 17.4 - i * .7; h.v = 3; h.to = [13.5 + HERO[i][0], 23.5 + HERO[i][1]]; }); if (pet) { pet.x = 13.5; pet.y = 15.6; pet.v = 3; pet.to = [14.1, 22.9]; }
   U.refresh(true); hud(); save(); setTimeout(() => U.tipOnce('w-go', 'แตะพื้นที่มองเห็นตรงขอบหมอก แล้วกด “ไปกัน” ทีมจะปูทางไปให้'), 1400);
 }
 async function homeward() {
-  if (!out() || busy) return; if (!Z.atGate(w)) { const p = Z.plan(w, ...Z.gateOf(w)); if (!p) return toast('หาทางกลับไม่เจอ'); return travel(p.path, homeward); }
+  if (!out() || busy) return; if (!Z.atGate(w)) { const p = Z.plan(w, ...Z.gateOf(w)); if (!p) return toast('หาทางกลับไม่เจอ'); return propose(...Z.gateOf(w), false, homeward, 'กลับบ้าน'); }
   busy = true; follow = true; const w0 = w, ids = [...w.team.ids]; if (land.walkOff) land.walkOff(heroes, pet); else { heroes.forEach((h, i) => { h.v = 3.2; h.to = [13.5 + HERO[i][0] * .3, 17.6 + i * .5]; }); if (pet) pet.to = [13.6, 18.8]; } await wait(1900); if (w !== w0) return; const L = Z.home(w); busy = false; heroes = []; pet = null; follow = false; if (X.far()) X.home(); V.returnTeam(ids); ids.forEach((i, n) => { const a = V.actors.get(i); if (a) { a.x = 13.5; a.y = 17.4 + n * .5; } });
   play('done'); toast(L.length ? L.map(p => p.name).join(' ') + 'บาดเจ็บ ขอพักก่อน' : 'ทีมกลับถึงหมู่บ้านแล้ว', 'gd'); U.refresh(true); hud(); save();
 }
@@ -132,16 +135,17 @@ const WORK = { road: 0, ground: .13, water: .5, gorge: .85, tree: .7, rock: .9 }
 const occupied = () => document.body.dataset.mode !== 'village' || !$('#modal').hidden;
 /** คืนเฝ้ายาม ด่าน หรือหน้าต่างเปิดอยู่ ทีมในป่าหยุดรอ ศึกและการค้นพบจะได้ไม่แทรกกลางคัน  คืน false เมื่อเปลี่ยนหมู่บ้านไปแล้ว */
 async function clear(w0) { while (w === w0 && occupied()) { for (const h of heroes) if (!h.to) h.anim = 'idle'; await new Promise(r => setTimeout(r, 120)); } return w === w0; }
-async function travel(path, after) {
-  if (busy) return; busy = true; pv = null; bar(); follow = true; const me = walk = { stop: false }, w0 = w; let hit = null, seenFoe = null; const L = heroes[0];
+async function travel(path, after, only) {
+  if (busy) return; busy = true; pv = null; bar(); follow = true; const me = walk = { stop: false, only }, todo = [...path], w0 = w; let hit = null, seenFoe = null; const L = heroes[0];
   for (const [x, y] of path) {
-    if (!await clear(w0)) return; if (me.stop) break; const T = w.team, k = Z.kind(w, x, y), from = [T.x, T.y]; if (!k) { toast('ทางนี้ไปไม่ได้แล้ว'); break; }
+    if (!await clear(w0)) return; if (me.stop) break; todo.shift(); const T = w.team, k = Z.kind(w, x, y), from = [T.x, T.y]; if (!k) { toast('ทางนี้ไปไม่ได้แล้ว'); break; }
     if (k !== 'road' && S.res.wood >= Z.price(w, k)) { turn(L, x - T.x, y - T.y); L.anim = 'work'; if (k !== 'ground') { play('hammer'); setTimeout(() => play('hammer'), 330); if (k === 'gorge') setTimeout(() => play('hammer'), 620); } await wait(WORK[k] * 1000); if (w !== w0) return; }
     const before = Object.keys(Z.FOES).filter(k => Z.spots(w, k)), q = Z.step(w, x, y); L.anim = 'idle'; if (!q.ok) { toast(q.why); play('no'); break; }
     if (q.fresh) { play(k === 'water' || k === 'gorge' ? 'hammer' : 'place'); dust(x + .5, y + .5, k === 'ground' ? 4 : 9); } if (q.got) float(x + .5, y + .5, '+' + q.got + ' ไม้', 'heal'); if (q.wood < -3) float(x + .5, y + .5, q.wood + ' ไม้', 'psn'); if (q.cut && Z.ROCK.includes(q.cut)) float(x + .5, y + .5, 'ทุบหินเปิดทาง', 'heal'); reveal(q.seen);
     const lay = land.pave && land.pave(x, y); if (lay && !lay.ok) { toast(lay.why); play('no'); } L.v = k !== 'road' ? 3.6 : lay && lay.n ? 4 : w.cart && w.cart[Z.id(x, y)] ? 8.6 : 6.4; L.to = [x + .5, y + .5]; trail.push(from); if (trail.length > 6) trail.shift(); const tail = (h, i) => { const p = trail[trail.length - i] || [T.x, T.y]; h.v = L.v * 1.08; h.to = [p[0] + .5 + (i - 1.5) * .5, p[1] + .5 - (i - 1.5) * .5]; }; heroes.forEach((h, i) => { if (i) tail(h, i); }); if (pet) { tail(pet, 3); pet.to[0] -= .75; pet.to[1] += .75; }
     roam(); hud(); while (L.to && !X.fast) { await wait(16); if (w !== w0) return; } if (X.fast) { for (const h of [...heroes, pet]) if (h && h.to) { [h.x, h.y] = h.to; h.to = null; } if (X.gap) await new Promise(r => setTimeout(r)); if (w !== w0) return; }
     if (q.item) found(q.item); if (q.foe) { hit = q; break; }
+    const lurk = Object.keys(Z.FOES).find(k => !Z.FOES[k].roam && Z.spots(w, k) && !before.includes(k) && todo.some(p => Z.dist(p, Z.posOf(w, k)) <= Z.rOf(k))); if (lurk) { play('warn'); toast('เจอ' + Z.FOES[lurk].name + 'ขวางทาง ' + ODDS[Z.odds(w, lurk)][0]); U.tipOnce('w-lurk', 'ทีมหยุดก่อนเข้าเขตของมัน แตะที่หมายเดิมอีกครั้งถ้าจะไปต่อ หรือแตะที่อื่นเพื่ออ้อม'); break; }
     seenFoe = Object.keys(Z.FOES).find(k => Z.FOES[k].roam && Z.spots(w, k) && !before.includes(k)); if (seenFoe && !me.on) { const f = Z.FOES[seenFoe]; play('warn'); const o = Z.odds(w, seenFoe); toast('เจอ' + f.name + ' ' + ODDS[o][0]); U.tipOnce('w-roam', 'ทุกก้าวของทีม สัตว์ก็ขยับ ปูทางใหม่ช้ากว่าเดินบนถนน ถอยขึ้นถนนจะหนีทัน'); if (o < 2) { save(); break; } }
   }
   if (!await clear(w0)) return; walk = null; busy = false; hud(); save(); if (land.arrive) land.arrive(); if (hit) return battle(hit.foe, hit.jump); const k = Object.keys(Z.SITES).find(k => Z.canFind(w, k)); if (k && !(after && after !== discover)) return discover(k); const e = path.at(-1); if (after && (!e || w.team && w.team.x === e[0] && w.team.y === e[1])) after();
@@ -155,9 +159,10 @@ function chop(x, y) { const L = heroes[0]; if (busy) return; busy = true; turn(L
 /* ---------------------------------------------------------------- แตะแผนที่ */
 const ODDS = [['เสี่ยงมาก', 'bad'], ['สูสี', 'mid'], ['น่าจะชนะ', 'good']];
 function propose(x, y, near, after, name) {
-  let p = Z.plan(w, x, y, near); if (!p && !Z.seen(w, x, y) && (p = Z.toward(w, x, y))) { x = p.x; y = p.y; after = null; name = name ? 'มุ่งไปทาง' + name.replace(/^(บุก|ไปที่)/, '') : 'มุ่งหน้าเข้าหมอก'; }
+  let p = !near && land.way && land.way(x, y) || Z.plan(w, x, y, near); if (!p && !Z.seen(w, x, y) && (p = Z.toward(w, x, y))) { x = p.x; y = p.y; after = null; name = name ? 'มุ่งไปทาง' + name.replace(/^(บุก|ไปที่)/, '') : 'มุ่งหน้าเข้าหมอก'; }
   if (!p) { play('no'); toast(Z.seen(w, x, y) ? (Z.kind(w, x, y) || near ? 'ไปถึงตรงนั้นไม่ได้ ลองเปิดหมอกรอบ ๆ ก่อน' : Z.ROCK.includes(Z.ent(w, x, y)) ? 'หินขวางอยู่ ต้องพาผู้พิทักษ์มาทุบ' : 'ตรงนั้นเดินไม่ได้') : 'ยังอยู่ในหมอก เดินเข้าไปใกล้ก่อน'); return; }
-  if (!p.path.length) { if (after) after(); return; } play('click'); const stone = land.stones ? land.stones(p.path) : 0; if (!p.fresh && !p.foe && !stone) return travel(p.path, after); pv = { ...p, x, y, after, name, stone }; if (p.foe) pv.odds = Z.odds(w, p.foe); bar();
+  if (!p.path.length) { if (after) after(); return; } if (name && pv && !pv.camp && !pv.foe && pv.name === name && pv.x === x && pv.y === y) return confirm();      // แตะของชิ้นเดิมซ้ำคือตกลง
+  play('click'); const stone = land.stones ? land.stones(p.path, p.only) : 0; if (!p.fresh && !p.foe && !stone) return travel(p.path, after, p.only); pv = { ...p, x, y, after, name, stone }; if (p.foe) pv.odds = Z.odds(w, p.foe); bar();
 }
 function bar() {
   const B = $('#placebar'); if (!pv) { if (!V.place) B.hidden = true; document.body.classList.remove('plan'); return; } B.hidden = false; document.body.classList.add('plan'); let h;
@@ -165,7 +170,7 @@ function bar() {
   else { const f = pv.foe && Z.FOES[pv.foe]; h = `<div class="d"><div class="big">${pv.name || (pv.stone ? 'ปูถนนเกวียน ' + pv.stone / Z.cartCost(w) + ' ช่อง' : pv.gorge ? 'สร้างสะพานข้ามเหว' : pv.fresh ? 'ปูทาง ' + pv.fresh + ' ช่อง' : 'เดินตามทางเดิม')}${pv.wood ? `<span class="${pv.stop >= 0 ? 'bad' : ''}">${pic('wood')}${pv.wood}</span>` : ''}${pv.stone ? `<span class="${pv.stone > S.res.stone ? 'bad' : ''}">${pic('stone')}${pv.stone}</span>` : ''}${f ? `<span class="odds ${ODDS[pv.odds][1]}">${ODDS[pv.odds][0]}</span>` : ''}</div><small>${[pv.gorge && 'เหวกว้าง ' + pv.gorge + ' ช่อง ช่องละ ' + Z.COST.gorge, pv.water && 'มีสะพาน ' + pv.water + ' ช่อง', pv.stone > S.res.stone && '<b class="bad">หินพอแค่ ' + Math.floor(S.res.stone / Z.cartCost(w)) + ' ช่อง</b>', pv.get && 'ตัดไม้ระหว่างทางได้ ' + pv.get, pv.stop >= 0 && '<b class="bad">ไม้พอแค่ ' + pv.stop + ' ช่องแรก</b>', f && (pv.name && pv.name.startsWith('บุก') ? f.text : `<b class="bad">ผ่านเขต${f.name}</b>`)].filter(Boolean).join(' · ') || 'แตะที่เดิมอีกครั้งเพื่อไปทันที'}</small></div>`; }
   B.innerHTML = `<div class="row">${h}<button class="btn sec" id="g-no">${pv.camp ? 'ดูที่อื่นก่อน' : 'ยกเลิก'}</button><button class="btn go" id="g-ok">${pv.camp ? pic('wood') + Z.COST.camp + ' ตั้งแคมป์' : 'ไปกัน'}</button></div>`; $('#g-no').onclick = () => { pv = null; bar(); play('click'); }; $('#g-ok').onclick = confirm;
 }
-function confirm() { const p = pv; if (!p || busy) return; play('click'); if (p.camp) { const q = Z.camp(w); pv = null; bar(); if (!q.ok) return toast(q.why); play('done'); dust(q.at[0] + .5, q.at[1] + .5, 16); reveal(q.seen); hud(); save(); toast('แคมป์พร้อมแล้ว แพ้เมื่อไรจะกลับมาตั้งหลักที่นี่', 'gd'); return; } travel(p.path, p.after); }
+function confirm() { const p = pv; if (!p || busy) return; play('click'); if (p.camp) { const q = Z.camp(w); pv = null; bar(); if (!q.ok) return toast(q.why); play('done'); dust(q.at[0] + .5, q.at[1] + .5, 16); reveal(q.seen); hud(); save(); toast('แคมป์พร้อมแล้ว แพ้เมื่อไรจะกลับมาตั้งหลักที่นี่', 'gd'); return; } travel(p.path, p.after, p.only); }
 const box = (px, py, x, y, W, h, z = 0) => { const [a, b] = G.iso(x, y, z); return Math.abs(px - a) < W && py < b + 8 && py > b - h; };
 function tapFoe(k) {
   const f = Z.FOES[k]; if (Z.reach(w, k)) { const o = Z.odds(w, k); return ask('เปิดศึกจากที่สูง', `${f.name}จะวิ่งขึ้นมาหา และเริ่มศึกโดย HP หายไป 18%  ถ้าปล่อยให้สู้เอง: ${ODDS[o][0]}`, 'เปิดศึก', () => battle(k)); } propose(...Z.posOf(w, k), false, null, 'บุก' + f.name);
@@ -199,7 +204,7 @@ const ask = (a, b, ok, f) => card(`<h2>${a}</h2><p class="c">${b}</p>`, [[ok, f,
 
 /* ---------------------------------------------------------------- สู้บนแผนที่ */
 const HP = { golem: 74, tiger: 50, toad: 30, shroom: 34, monkey: 42, bat: 52, heron: 66 }, SIGN = { hit: 'rush', snipe: 'eye', poison: 'poison', wind: 'time', heavy: 'hammer', slam: 'hammer', open: 'hp', guard: 'guard', bite: 'hp', pack: 'sack', flee: 'rush' };
-const unit = q => bt.U.get(q), big_ = a => a.key === 'golem' ? 1.15 : a.key === 'tiger' ? 1 : .72;
+let cast = null; const unit = q => cast.get(q), big_ = a => a.key === 'golem' ? 1.15 : a.key === 'tiger' ? 1 : .72;
 /** ของตั้งอยู่ในรัง ตัวละครไม่ยืนทับ */
 const lair = k => { const [x, y] = Z.FOES[k].at; return Z.FOES[k].lair ? [[x + 1.6, y + 2, 1.2]] : k === 'monkey' ? [[x + 2, y + 2.2, 1.2]] : k === 'bandit' ? [[x - .8, y + 2.6, 1.7], [x + 3, y - .4, 1.2]] : []; };
 function slots(k) {
@@ -210,17 +215,17 @@ function slots(k) {
   R.alive(bt.F.b, 0).forEach((u, i) => { unit(u.id).slot = spot(...at([-1.2, -2.4, -2.4][i], [0, 1.7, -1.7][i])); }); R.alive(bt.F.b, 1).forEach((u, i) => { unit(u.id).slot = spot(...at(boss ? [1.5, 1.7][i] : [1.2, 2.2, 2.2][i], boss ? [-.3, 2][i] : [0, 1.7, -1.7][i]), u.boss ? 1.2 : 0); }); if (pet) pet.slot = spot(...at(-2.9, 0)); return mid;
 }
 async function battle(k, jump) {
-  if (bt || !out()) return; const w0 = w; busy = true; pv = null; bar(); U.close(); U.shut(); herd(); if (!packs[k]) { busy = false; return; } follow = true; G.pan(); $('#toasts').innerHTML = ''; zKeep = zKeep || G.cam.z; document.body.dataset.mode = 'battle'; document.body.classList.add('clash', 'wild'); G.audio.mood('battle'); play('warn'); const F = Z.fight(w, k), Us = new Map(); bt = { F, U: Us, cmd: {}, pin: null, auto: false, pause: false, left: 0, len: 1, quit: false, moving: true };
+  if (bt || !out()) return; busy = true; pv = null; bar(); U.close(); U.shut(); herd(); if (!packs[k]) { busy = false; return; } follow = true; G.pan(); $('#toasts').innerHTML = ''; zKeep = zKeep || G.cam.z; document.body.dataset.mode = 'battle'; document.body.classList.add('clash', 'wild'); G.audio.mood('battle'); play('warn'); const F = Z.fight(w, k), Us = new Map(); bt = { F, U: Us, cmd: {}, pin: null, auto: false, pause: false, left: 0, len: 1, quit: false, moving: true }; const me = bt; cast = Us;
   $('#tags').innerHTML = ''; for (const u of F.b.u) { const a = u.side ? packs[k][+u.id.slice(1)] : heroes.find(h => h.id === u.pid); a.u = u; a.to = null; a.dead = false; a.a = 1; a.hpv = u.hp; a.shv = u.sh; a.tag = el('div', 'tag' + (u.side ? ' foe' : '') + (u.boss ? ' boss' : ''), '<b></b><i class="bar"><s></s><em></em></i><span class="stt"></span>'); $('#tags').append(a.tag); Us.set(u.id, a); }
   const mid = slots(k); reveal(Z.look(w, mid[0] | 0, mid[1] | 0)); hold = G.iso(...mid, X.z(...mid)); zoomTo(true); $('#bt-name').textContent = Z.FOES[k].name; banner(jump ? 'ถูกดักซุ่ม' : F.edge.high ? 'เปิดศึกจากที่สูง' : 'ปะทะ'); let far = 0; for (const a of [...Us.values(), ...(pet ? [pet] : [])]) { a.to = a.slot; const d = Math.hypot(a.x - a.slot[0], a.y - a.slot[1]); a.v = Math.max(4.6, d / 1.1); far = Math.max(far, d / a.v); } orders();
-  await wait(Math.max(850, far * 1000 + 120)); if (w !== w0) return; for (const a of Us.values()) { a.to = null; if (X.fast) [a.x, a.y] = a.slot; } const e = F.edge, tell = [e.high && 'ยิงจากที่สูง HP ศัตรู −18%', e.charm && 'ยันต์เปิดเกราะ HP ศัตรู −18%', e.camp && 'ใกล้แคมป์ ทีมได้เกราะเริ่มศึก'].filter(Boolean); if (tell.length) { toast(tell.join(' · '), 'gd'); for (const a of Us.values()) if (a.u.side && (e.high || e.charm)) sparks(a, 8); }
+  await wait(Math.max(850, far * 1000 + 120)); if (bt !== me) return; for (const a of Us.values()) { a.to = null; if (X.fast) [a.x, a.y] = a.slot; } const e = F.edge, tell = [e.high && 'ยิงจากที่สูง HP ศัตรู −18%', e.charm && 'ยันต์เปิดเกราะ HP ศัตรู −18%', e.camp && 'ใกล้แคมป์ ทีมได้เกราะเริ่มศึก'].filter(Boolean); if (tell.length) { toast(tell.join(' · '), 'gd'); for (const a of Us.values()) if (a.u.side && (e.high || e.charm)) sparks(a, 8); }
   facing(); bt.moving = false; const b = F.b; U.tipOnce('w-fight', 'ทีมตีเองเป็นจังหวะ อ่านป้ายเหนือหัวศัตรู แล้วสั่งก่อนแถบเวลาหมด');
   while (!b.over && !bt.quit) {
     const it = R.alive(b, 1).map(u => u.intent), big = it.includes('slam') || it.includes('heavy'); if (big) { play('warn'); if (U.tipOnce('w-big', 'ศัตรูจะทุบหนัก กด “ตั้งรับ” ก่อนแถบหมด')) bt.pause = !X.fast; }
-    if (bt.auto) { const c = R.auto(b); bt.cmd = c.plan === 'skill' ? { who: c.who } : { plan: c.plan }; bt.cmd.pet = c.pet; bt.pin = c.pin; } orders(); await countdown(bt.auto ? 700 : big ? 2600 : 1900); if (w !== w0) return; if (bt.quit) break;
-    const c = bt.cmd; bt.cmd = {}; bt.acting = true; const st = Z.beat(b, { ...c, pin: bt.pin }); if (c.plan) banner(R.PLANS[c.plan].name); orders(); await act(st); if (w !== w0) return; bt.acting = false; if (!R.alive(b, 1).some(u => u.id === bt.pin)) bt.pin = null; for (const a of Us.values()) { a.hpv = a.u.hp; a.shv = a.u.sh; if (a.u.hp > 0 && a.anim !== 'idle') a.anim = 'idle'; } facing();
+    if (bt.auto) { const c = R.auto(b); bt.cmd = c.plan === 'skill' ? { who: c.who } : { plan: c.plan }; bt.cmd.pet = c.pet; bt.pin = c.pin; } orders(); await countdown(bt.auto ? 700 : big ? 2600 : 1900); if (bt !== me) return; if (bt.quit) break;
+    const c = bt.cmd; bt.cmd = {}; bt.acting = true; const st = Z.beat(b, { ...c, pin: bt.pin }); if (c.plan) banner(R.PLANS[c.plan].name); orders(); await act(st); if (bt !== me) return; bt.acting = false; if (!R.alive(b, 1).some(u => u.id === bt.pin)) bt.pin = null; for (const a of Us.values()) { a.hpv = a.u.hp; a.shv = a.u.sh; if (a.u.hp > 0 && a.anim !== 'idle') a.anim = 'idle'; } facing();
   }
-  await wait(500); if (w === w0) await over(bt.quit ? 'flee' : b.over === 'win' || b.over === 'fled' ? 'win' : 'lose');
+  await wait(500); if (bt === me) await over(bt.quit ? 'flee' : b.over === 'win' || b.over === 'fled' ? 'win' : 'lose');
 }
 const countdown = ms => new Promise(r => { if (X.fast) return r(); bt.left = bt.len = ms; let p = performance.now(); const k = () => { const n = performance.now(); if (!bt) return r(); if (!bt.pause && !document.hidden) bt.left -= Math.min(100, n - p); p = n; $('#beat s').style.width = Math.max(0, bt.left / bt.len * 100) + '%'; bt.left <= 0 || bt.quit ? r() : requestAnimationFrame(k); }; k(); });
 function facing() { const A = [...bt.U.values()].filter(a => a.u.hp > 0); for (const a of A) { let n = null; for (const q of A) if (q.u.side !== a.u.side) { const d = Math.hypot(q.x - a.x, q.y - a.y); if (!n || d < n[1]) n = [q, d]; } if (n) turn(a, n[0].x - a.x, n[0].y - a.y); } }
@@ -258,7 +263,7 @@ async function over(res) {
   if (res !== 'win') { delete packs[k]; $('#fade').classList.add('on'); await wait(420); if (out()) place(w.team.x, w.team.y); else { heroes = []; pet = null; follow = false; } }
   for (const h of heroes) { h.u = null; h.dead = false; h.anim = 'idle'; h.a = 1; h.ox = h.oy = 0; h.to = null; } bt = null; hold = null; busy = false; document.body.dataset.mode = 'village'; document.body.classList.remove('clash'); herd(); G.audio.mood('home'); zoomTo(false); if (out()) follow = true; else { X.home(); V.returnTeam(ids); const [x, y] = G.iso(12, 15); G.cam.x = x; G.cam.y = y; G.clampCam(); } $('#fade').classList.remove('on'); hud(); U.refresh(true); save(); if (L0.arrive) L0.arrive();
   if (res === 'win') { heroes.forEach((h, i) => { h.v = 3; h.to = [w.team.x + .5 + HERO[i][0], w.team.y + .5 + HERO[i][1]]; }); if (pet) { pet.v = 3; pet.to = [w.team.x + 1.1, w.team.y + 1.1]; } toast(Z.FOES[k].name + 'แตกแล้ว  ' + gains(o.gain), 'gd'); flyTo(o.gain, w.team.x, w.team.y); trail = []; if (o.lvup.length) toast(o.lvup.join('  '), 'gd'); if (k === 'bandit') toast('โจรเลิกมาป้วนเปี้ยนแถวสวนไปพักใหญ่', 'gd'); if (F.b.u.some(u => !u.side && !u.hp)) toast('คนที่ล้มลุกขึ้นได้แล้ว แต่ยังเจ็บ พาไปพักก่อน'); const s = Object.keys(Z.SITES).find(k => Z.canFind(w, k)); if (s) discover(s); }
-  else if (res === 'lose') card(`<h2>ทีมหมดแรง</h2><p class="c">${o.back === 'camp' ? 'เพื่อนพยุงกันกลับมาตั้งหลักที่แคมป์ ทุกคนฟื้นมาอย่างน้อยครึ่งหนึ่ง' : 'ชาวบ้านออกไปรับทีมกลับมา ทั้งสามคนขอพัก 45 วินาที'}${Object.keys(o.lost).length ? ' โจรเอา' + Object.entries(o.lost).map(([r, n]) => R.RES[r] + ' ' + n).join(' และ') + 'ไป' : ''} ทางที่ปูไว้ยังอยู่ครบ</p><p class="c">${TIP[k] || foe.text}</p>`, [['เข้าใจแล้ว', null, 'go']]); else toast('ถอยออกมาแล้ว บาดแผลยังอยู่');
+  else if (res === 'lose') card(`<h2>ทีมหมดแรง</h2><p class="c">${o.back === 'camp' ? 'เพื่อนพยุงกันกลับมาตั้งหลักที่แคมป์ ทุกคนฟื้นมาอย่างน้อยครึ่งหนึ่ง' : 'ชาวบ้านออกไปรับทีมกลับมา ทั้งสามคนขอพัก 45 วินาที'}${Object.keys(o.lost).length ? ' โจรเอา' + Object.entries(o.lost).map(([r, n]) => R.RES[r] + ' ' + n).join(' และ') + ' ไป' : ''} ทางที่ปูไว้ยังอยู่ครบ</p><p class="c">${TIP[k] || foe.text}</p>`, [['เข้าใจแล้ว', null, 'go']]); else toast('ถอยออกมาแล้ว บาดแผลยังอยู่');
 }
 X.tapFight = (sx, sy) => { if (!bt) return false; if (bt.moving) return true; let best = null; for (const a of bt.U.values()) { if (a.u.hp <= 0) continue; const [x, y] = pos(a, (HP[a.key] || 48) * .5), d = Math.hypot(sx - x, sy - y) / (a.u.boss ? 1.7 : 1); if (d < 34 && (!best || d < best[1])) best = [a, d]; } if (!best) return true; const a = best[0], u = a.u; if (u.side) { bt.pin = bt.pin === u.id ? null : u.id; play('click'); } else if (!bt.acting) { const f = R.alive(bt.F.b, 0)[0], r = R.swapFront(bt.F.b, u.id); if (r.ok) { const A = unit(f.id), q = A.slot; A.slot = a.slot; a.slot = q; A.to = A.slot; a.to = a.slot; play('throw'); orders(); } else if (r.why) toast(r.why); } return true; };
 /* แผงคำสั่ง ใช้ปุ่มชุดเดียวกับการรบเดิม */
@@ -333,8 +338,16 @@ const mark = {};
 function marks() {
   const live = !!w && !bt && document.body.dataset.mode === 'village', put = (k, show, x, y, h, txt, cls = '') => { let e = mark[k]; const [a, b] = show ? G.worldToScreen(...G.iso(x, y, h)) : [0, 0]; if (!show || a < -60 || b < 40 || a > innerWidth + 60 || b > innerHeight + 20) { if (e) { e.remove(); delete mark[k]; } return; } if (!e) { e = mark[k] = el('div'); $('#wmarks').append(e); } if (e.dataset.t !== txt + cls) { e.dataset.t = txt + cls; e.className = 'mark ' + cls; e.innerHTML = txt; e.half = e.offsetWidth / 2 + 6; } e.style.transform = `translate(${Math.max(e.half, Math.min(innerWidth - e.half, a))}px,${b}px) translate(-50%,-100%)`; };
   for (const k of Object.keys(Z.FOES)) { const f = Z.FOES[k], sn = live && Z.spots(w, k), p = live && packs[k] ? f.roam ? [packs[k][0].x, packs[k][0].y] : [f.at[0] + .5, f.at[1] + .5] : [0, 0], smell = live && out() && Z.has(w, 'sling') && Z.dist([w.team.x, w.team.y], p) < 17; put(k, live && packs[k] && (sn || smell), ...p, k === 'golem' ? 2.6 : 1.9, sn ? f.name + (f.roam && w.roam[k].hunt ? ' กำลังตามมา' : '') : 'ได้กลิ่น' + f.name, sn ? '' : 'fogy'); }
-  for (const [k, q] of Object.entries(Z.SITES)) if (!q.work) put('s_' + k, live && Z.seen(w, ...q.at), q.at[0] + .5, q.at[1] + .5, k === 'dock' ? 1.6 : 3.3, q.name + (w && w.found[k] ? '' : '<i></i>'), 'good'); put('camp', live && w.camp, ...(w && w.camp ? [w.camp[0] + .5, w.camp[1] + .5] : [0, 0]), 1.9, 'แคมป์', 'good'); put('gate', land === lands.home && live && !abroad() && !V.place && !U.isOpen(), 13.5, 23.5, 1.2, 'ออกสำรวจป่า', 'good'); if (land.marks) land.marks(put, live); else if (lands.basin) lands.basin.mouthMark(put, live && out());
+  for (const [k, q] of Object.entries(Z.SITES)) if (!q.work) put('s_' + k, live && Z.seen(w, ...q.at), q.at[0] + .5, q.at[1] + .5, k === 'dock' ? 1.6 : 3.3, q.name + (w && w.found[k] ? '' : '<i></i>'), 'good'); put('camp', live && w.camp, ...(w && w.camp ? [w.camp[0] + .5, w.camp[1] + .5] : [0, 0]), 1.9, 'แคมป์', 'good'); put('gate', land === lands.home && live && !abroad() && !V.place && !U.isOpen(), 13.5, 23.5, 1.2, 'ออกสำรวจป่า', 'good'); if (land.marks) { land.marks(put, live); point(live && out() && !pv && land.aim ? land.aim() : null); } else if (lands.basin) lands.basin.mouthMark(put, live && out());
   Z.STUMP.forEach(([x, y], i) => put('g' + i, live && Z.seen(w, x, y) && !Z.across(w, Z.DEEP), x + .5, y + .5, 1.5, 'เหวแคบตรงนี้', 'fogy'));
+}
+/** ที่หมายของเป้าหมายอยู่นอกจอ: ป้ายที่ขอบจอพร้อมลูกศรชี้ทาง */
+let edge = null; const HUD = 104;
+function point(q) {
+  const P = $('#party'), J = $('#jump'), [a, b] = q ? G.worldToScreen(...G.iso(q.at[0] + .5, q.at[1] + .5, 1.5)) : [0, 0], bot = innerHeight - (P.offsetHeight || 90) - 22; if (!q || a > 0 && a < innerWidth && b > HUD && b < bot + 20) { if (edge) { edge.remove(); edge = null; } return; }
+  if (!edge) { edge = el('div'); edge.className = 'mark good aim'; $('#wmarks').append(edge); } if (edge.dataset.t !== q.name) { edge.dataset.t = q.name; edge.innerHTML = '<i class="to"></i>' + q.name; edge.half = edge.offsetWidth / 2 + 8; }
+  const mx = innerWidth / 2, my = (HUD + bot) / 2, dx = a - mx, dy = b - my, k = Math.min((mx - edge.half) / Math.max(1, Math.abs(dx)), (my - HUD - 26) / Math.max(1, Math.abs(dy))), x = mx + dx * k, j = J.getBoundingClientRect(); let y = my + dy * k + 13; if (j.height && x + edge.half > j.left && y > j.top - 8) y = j.top - 10;
+  edge.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; edge.firstChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
 }
 function tags() {
   if (!bt) return; const dense = R.alive(bt.F.b, 1).length > 1; $('#tags').classList.toggle('dense', dense); const front = R.alive(bt.F.b, 0)[0];
@@ -374,7 +387,7 @@ let wasFollow = false, ht = 0;
 X.wire = () => {
   const share = (q, f) => { const e = $(q), old = e.onclick; e.onclick = v => bt ? f() : old && old.call(e, v); }; share('#p-rush', () => order({ plan: 'rush' })); share('#p-guard', () => order({ plan: 'guard' })); share('#p-pet', () => order({ pet: 1 })); share('#b-auto', () => { bt.auto = !bt.auto; bt.pause = false; bt.cmd = {}; orders(); });
   share('#b-quit', () => { if (!bt.moving && !bt.acting) bt.quit = true; else toast('รอให้จบจังหวะนี้ก่อน'); }); $('#b-pause').onclick = () => { if (bt) { bt.pause = !bt.pause; orders(); } };
-  $('#j-team').onclick = () => { play('click'); if (away()) return lands.basin.enter(); follow = true; }; $('#j-home').onclick = () => { play('click'); if (walk) walk.stop = true; if (X.far()) return lands.basin.exit(); follow = false; G.pan(...G.iso(11.5, 13)); }; $('#j-go').onclick = () => { play('click'); choose(X.far() ? view : 'home'); }; if (lands.basin) lands.basin.wire();
+  $('#j-team').onclick = () => { play('click'); if (away()) return lands.basin.enter(); follow = true; }; $('#j-home').onclick = () => { play('click'); if (X.far()) return lands.basin.exit(); follow = false; G.pan(...G.iso(11.5, 13)); }; $('#j-go').onclick = () => { play('click'); choose(X.far() ? view : 'home'); }; if (lands.basin) lands.basin.wire();
   addEventListener('keydown', e => { const b = e.target.closest?.('button'); if (e.key === ' ' && bt && !b) { bt.pause = !bt.pause; orders(); } else if (e.key === 'Enter' && pv && !b) confirm(); else if (e.key === 'Escape' && pv) { pv = null; bar(); }
     const k = e.key.toLowerCase(), q = bt && !bt.moving && !bt.auto && !e.ctrlKey && !e.metaKey && !e.altKey && ({ q: '#p-rush', w: '#p-guard', e: '#p-pet' }[k] || '123'.includes(k) && `#heroes .hero:nth-child(${k})`), o = q && $(q); if (o && !o.disabled && !o.hidden) o.click(); });
   addEventListener('resize', () => { if (bt) { G.resize(); zoomTo(true); orders(); } });

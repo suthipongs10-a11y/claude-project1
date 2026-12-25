@@ -23,7 +23,7 @@ export class Shared extends DurableObject {
   async bJoin(id, who, how) {
     const k = newKey(), h = await hash(k), now = Date.now(); let b = await this.load(); if (!b) { if (!how.make) return { ok: false, none: 1, why: 'ไม่พบลุ่มน้ำนี้แล้ว' }; b = this.b = C.fresh(id, now); }
     const old = C.find(b, who.code); if (!old && b.mem.length && !C.isOpen(b) && !b.mem.some(q => who.nb.includes(q.code))) return { ok: false, why: 'ลุ่มน้ำนี้รับเฉพาะเพื่อนของคนที่อยู่ก่อน' };
-    const r = C.join(b, { ...who, open: old ? old.open : b.mem.length ? C.isOpen(b) : how.open }, now); if (!r.ok) return { ok: false, why: r.why };
+    const r = C.join(b, { ...who, open: old ? b.mem.length === 1 && how.open !== undefined ? how.open : old.open : b.mem.length ? C.isOpen(b) : how.open }, now); if (!r.ok) return { ok: false, why: r.why };
     for (const q of b.mem) if (who.nb.includes(q.code) && !q.nb.includes(who.code)) q.nb.push(who.code);
     const me = C.byM(b, r.m); me.k = h; this.tell(); await this.save(); return { ...C.view(b, me, now, -1), k };
   }
@@ -49,22 +49,26 @@ export class Shared extends DurableObject {
 /** เส้นทาง /api/basin/<b>  t = { env, ctx, q, b, code, key, ip, size, vil, send, bad } */
 export async function route(t) {
   const { env, ctx, q, b, code, key, ip, vil, send, bad } = t, pool = i => vil('basin:' + i), many = () => bad('เร็วเกินไป รอสักครู่แล้วลองใหม่', 429), say = r => send(r, r.ok ? 200 : r.gone ? 410 : r.stale || r.moved ? 409 : 400);
-  if (t.size > 12000) return bad('ข้อมูลใหญ่เกินไป', 413); const seek = b === 'look' || b === 'join'; if (!(await (seek ? env.RL_NEW : env.RL_SYNC).limit({ key: seek ? ip : ip + ' ' + code })).success) return many();
+  if (t.size > 12000) return bad('ข้อมูลใหญ่เกินไป', 413); if (!(await (b === 'join' ? env.RL_NEW : env.RL_SYNC).limit({ key: b === 'join' ? ip : ip + ' ' + code })).success) return many();
   if (['sync', 'ask', 'block'].includes(b)) {
     if (!isId(q.id) || !isKey(q.k)) return bad('คำสั่งไม่ถูกต้อง'); const at = pool(q.id); if (b === 'sync') return say(await at.bSync(code, q.k, q)); if (!Number.isInteger(q.m)) return bad('คำสั่งไม่ถูกต้อง');
     if (b === 'block') { const r = await at.bBlock(code, q.k, q.m); if (!r.ok) return say(r); return await vil(code).drop(key, r.c) ? send({ ok: true }) : bad('ไม่รู้จักผู้เล่นนี้', 401); }
     const r = await at.bAsk(code, q.k, q.m); if (!r.ok || r.wait) return say(r); const mine = await vil(r.a.c).pair(r.b), yours = mine && await vil(r.b.c).pair(r.a); if (mine && yours) return send({ ok: true });
-    if (mine) await vil(r.a.c).pair(r.b, true); await at.bPart(r.a.c, r.b.c); return bad(mine ? 'รายชื่อเพื่อนบ้านของอีกฝ่ายเต็มแล้ว' : 'รายชื่อเพื่อนบ้านของคุณเต็มแล้ว เอาออกบ้างก่อน');
+    if (mine === 2) await vil(r.a.c).pair(r.b, true); await at.bPart(r.a.c, r.b.c); return bad(mine ? 'รายชื่อเพื่อนบ้านของอีกฝ่ายเต็มแล้ว' : 'รายชื่อเพื่อนบ้านของคุณเต็มแล้ว เอาออกบ้างก่อน');
   }
   if (!['look', 'join', 'enter', 'leave'].includes(b)) return bad('ไม่มีคำสั่งนี้', 404);
   const w = await vil(code).seat(key, q.dev); if (!w) return bad('ไม่รู้จักผู้เล่นนี้', 401); if (w.moved) return say({ ok: false, moved: true, why: 'หมู่บ้านนี้เปิดเล่นอยู่ที่อื่น' });
-  if (b === 'leave') { if (w.b) { await pool(w.b).bErase(code); await vil(code).sit(''); } return send({ ok: true }); }
-  if (b === 'enter') { if (!w.b || w.b !== q.id) return say({ ok: false, gone: 1 }); const r = await pool(w.b).bEnter(w.who); if (r.gone) await vil(code).sit(''); return say(r); }
-  if (w.b) { const o = await pool(w.b).bLook(w.who); if (o && o.in) { if (b === 'look') return send({ ok: true, in: w.b, list: [] }); return say(await pool(w.b).bJoin(w.b, w.who, {})); } await vil(code).sit(''); }   // คำตอบครั้งก่อนหายกลางทาง: ที่เดิมยังอยู่
+  /* จองที่ทีละคำสั่ง: ก้อนหมู่บ้านต้องยังจำที่เดิมที่คำสั่งนี้เห็น คำสั่งซ้อนกันจึงไม่ทำให้อยู่สองลุ่มน้ำ */
+  let cur = w.b; const sit = async i => { const o = await vil(code).sit(i, cur); if (o) cur = i; return o; }, twice = () => bad('มีคำสั่งก่อนหน้านี้ทำอยู่ ลองใหม่อีกครั้ง');
+  /** ได้ที่แล้ว ตรวจอีกครั้งว่าหมู่บ้านยังอยู่และยังจำที่นี่ (ลบข้อมูลระหว่างนั้นได้) */
+  const seated = async (i, r) => { if (!r.ok || await vil(code).sat(i)) return say(r); await pool(i).bErase(code); return twice(); };
+  if (b === 'leave') { if (w.b) { await pool(w.b).bErase(code); await sit(''); } return send({ ok: true }); }
+  if (b === 'enter') { if (!w.b || w.b !== q.id) return say({ ok: false, gone: 1 }); const r = await pool(w.b).bEnter(w.who); if (r.gone) await sit(''); return say(r); }
+  if (w.b) { const o = await pool(w.b).bLook(w.who); if (o && o.in) { if (b === 'look') return send({ ok: true, in: w.b, list: [] }); return seated(w.b, await pool(w.b).bJoin(w.b, w.who, q.open === undefined ? {} : { open: q.open ? 1 : 0 })); } if (!await sit('')) return twice(); }   // คำตอบครั้งก่อนหายกลางทาง: ที่เดิมยังอยู่
   // เพื่อนบ้านที่จดกันไว้ทั้งสองฝ่ายเท่านั้น  null = อีกฝ่ายไม่ได้จดเราไว้
   const pals = (await Promise.all(w.who.nb.map(async c => [c, await vil(c).pal(code)]))).filter(o => o[1] !== null), who = { ...w.who, nb: pals.map(o => o[0]) }, n = {}; for (const [, i] of pals) if (i) n[i] = (n[i] || 0) + 1;
   if (b === 'look') return send({ ok: true, list: (await Promise.all(Object.keys(n).sort((x, y) => n[y] - n[x]).slice(0, 3).map(i => pool(i).bLook(who)))).filter(Boolean) });
   const open = q.open ? 1 : 0; let L = []; if (q.id !== undefined) { if (!isId(q.id)) return bad('คำสั่งไม่ถูกต้อง'); L = [q.id]; } else if (open) L = await vil('basins').rPick();
-  let r = null; for (const i of L) { await vil(code).sit(i); r = await pool(i).bJoin(i, who, {}); if (r.ok) return send(r); if (r.none) ctx.waitUntil(vil('basins').rSet(i, 0)); }
-  if (q.id !== undefined) { await vil(code).sit(''); return bad(r && r.why || FULL); } const i = pick(10, ABC); await vil(code).sit(i); return say(await pool(i).bJoin(i, who, { make: 1, open }));
+  let r = null; for (const i of L) { if (!await sit(i)) return twice(); r = await pool(i).bJoin(i, who, {}); if (r.ok) return seated(i, r); if (r.none) ctx.waitUntil(vil('basins').rSet(i, 0)); }
+  if (q.id !== undefined) { await sit(''); return bad(r && r.why || FULL); } const i = pick(10, ABC); if (!await sit(i)) return twice(); return seated(i, await pool(i).bJoin(i, who, { make: 1, open }));
 }

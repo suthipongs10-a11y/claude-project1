@@ -53,10 +53,10 @@ const Z = Wild.make(M, {
   clean(q, o) {
     const n = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : a, obj = v => v && typeof v === 'object' ? v : {}, ids = v => [...new Set((Array.isArray(v) ? v : []).filter(i => Number.isInteger(i) && i >= 0 && i < NN))].slice(0, QMAX);
     o.id = typeof q.id === 'string' && ID.test(q.id) ? q.id : ''; o.m = o.id ? n(q.m, 0, 127) : 0; o.g = n(q.g, 0, 7); o.paid = {}; for (const k in WORKS) if (Array.isArray(obj(q.paid)[k])) o.paid[k] = [n(q.paid[k][0], 0, 1e5), n(q.paid[k][1], 0, 1e5)];
-    o.use = {}; for (const k of Object.keys(obj(q.use)).slice(0, 40)) if (/^\d{1,3}$/.test(k)) o.use[k] = n(q.use[k], 0, 1e9); o.thx = {}; for (const k in WORKS) if (obj(q.thx)[k]) o.thx[k] = 1; o.log = n(q.log, 0, 1e9); o.q = ids(q.q); o.qs = ids(q.qs); o.h = Object.keys(Z.FOES).filter(k => Array.isArray(q.h) && q.h.includes(k)); o.cv = q.cv ? 1 : 0;
+    o.use = {}; for (const k of Object.keys(obj(q.use)).slice(0, 40)) if (/^\d{1,3}$/.test(k)) o.use[k] = n(q.use[k], 0, 1e9); o.thx = {}; for (const k of [...Object.keys(WORKS), 'link']) if (obj(q.thx)[k]) o.thx[k] = 1; o.log = n(q.log, 0, 1e9); o.q = ids(q.q); o.qs = ids(q.qs); o.h = Object.keys(Z.FOES).filter(k => Array.isArray(q.h) && q.h.includes(k)); o.cv = q.cv ? 1 : 0;
     const t = q.safe; if (Array.isArray(t) && t.length === 2 && t.every(v => Number.isInteger(v) && v >= 0 && v < M.n)) o.safe = [...t];
   },
-  open(w) { Object.assign(w, { id: '', m: 0, g: 0, paid: {}, use: {}, thx: {}, log: 0, q: [], qs: [], h: [], cv: 0, ...Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined)) }); Object.assign(w, { net: null, cart: new Uint8Array(NN), pals: [], hurt: {}, works: {}, path: '', from: null, bell: w.found.cave ? 2 : 0 }); seat(w); },
+  open(w) { Object.assign(w, { id: '', m: 0, g: 0, paid: {}, use: {}, thx: {}, log: 0, q: [], qs: [], h: [], cv: 0, ...Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined)) }); Object.assign(w, { net: null, cart: new Uint8Array(NN), pals: [], hurt: {}, works: {}, path: '', from: null, lim: 0, bell: w.found.cave ? 2 : 0 }); seat(w); },
 });
 const ID = /^[a-z2-9]{10}$/, QMAX = 400, { id, xy, in_ } = Z, step0 = Z.step, find0 = Z.find, settle0 = Z.settle, clean0 = Z.clean, store0 = Z.store;
 /** ประตูของเราคือบ้าน  ประตูทุกบานเดินถึงได้เสมอ */
@@ -65,13 +65,13 @@ function seat(w) { w.gate = M.gates[w.g]; for (const i of GATE_ID) w.road[i] = 1
 /* ---- เดินและปูถนน: จดสิ่งที่ยังไม่ได้ส่งขึ้นลุ่มน้ำ */
 const DIR = 'RDLU', full = w => w.q.length >= QMAX || w.qs.length >= QMAX;
 Z.step = (w, x, y) => {
-  const T = w.team, a = [T.x, T.y], fresh = Z.kind(w, x, y) !== 'road'; if (fresh && full(w)) return { ok: false, why: 'รอสัญญาณเน็ตก่อน ทางที่ปูไว้ยังส่งไม่ถึงลุ่มน้ำ' }; if (fresh && !w.id) return { ok: false, why: 'ยังไม่มีที่ในลุ่มน้ำ' };
+  const T = w.team, a = [T.x, T.y], fresh = Z.kind(w, x, y) !== 'road'; if (fresh && full(w)) return { ok: false, why: 'รอสัญญาณเน็ตก่อน ทางที่ปูไว้ยังส่งไม่ถึงลุ่มน้ำ' }; if (fresh && !w.id) return { ok: false, why: 'ยังไม่มีที่ในลุ่มน้ำ' }; if (fresh && w.lim) return { ok: false, why: LIM };
   const o = step0(w, x, y); if (!o.ok) return o; if (o.fresh) w.q.push(id(x, y));
   const k = DIR[Z.D4.findIndex(([p, q]) => a[0] + p === x && a[1] + q === y)]; if (k) { if (!w.path) w.from = a; w.path += k; if (w.path.length > 400) { w.path = ''; w.from = null; } } return o;
 };
-const cartCost = w => w.found.temple ? 1 : CART, canPave = (w, i) => !!w.road[i] && !w.cart[i] && !GATE_ID.includes(i);
+const LIM = 'วันนี้ปูทางในลุ่มน้ำนี้ครบ 600 ช่องแล้ว พรุ่งนี้ปูต่อได้', cartCost = w => w.found.temple ? 1 : CART, canPave = (w, i) => !!w.road[i] && !w.cart[i] && !GATE_ID.includes(i);
 /** ปูหินทับทางที่ยืนอยู่ให้เป็นถนนเกวียน */
-function pave(w) { const T = w.team, i = T && id(T.x, T.y), r = w.S.res; if (!T || !canPave(w, i)) return { ok: true, n: 0 }; const c = cartCost(w); if (full(w)) return { ok: false, why: 'รอสัญญาณเน็ตก่อน' }; if (r.stone < c) return { ok: false, why: 'หินหมด กลับมาปูต่อเมื่อไรก็ได้' }; r.stone -= c; w.cart[i] = 1; w.qs.push(i); return { ok: true, n: c }; }
+function pave(w) { const T = w.team, i = T && id(T.x, T.y), r = w.S.res; if (!T || !canPave(w, i)) return { ok: true, n: 0 }; const c = cartCost(w); if (!w.net || full(w)) return { ok: false, why: 'รอสัญญาณเน็ตก่อน' }; if (w.lim) return { ok: false, why: LIM }; if (r.stone < c) return { ok: false, why: 'หินหมด กลับมาปูต่อเมื่อไรก็ได้' }; r.stone -= c; w.cart[i] = 1; w.qs.push(i); return { ok: true, n: c }; }
 Z.find = (w, k) => { const o = find0(w, k); if (o && k === 'cave') w.bell = 2; return o; };
 Z.settle = (w, F, res) => { const o = settle0(w, F, res); if (res === 'win' && w.id && !w.h.includes(F.k)) w.h.push(F.k); if (o.back === 'home') { w.path = ''; w.from = null; } return o; };
 
@@ -122,13 +122,14 @@ function weave(w) {
 /** คำตอบจากลุ่มน้ำ  sent = สิ่งที่ส่งไป  คืนรายการที่ต้องบอกผู้เล่น */
 function merge(w, r, sent) {
   const out = { back: {}, news: [], use: [], moved: false }, S = w.S, pay = g => { for (const k in g) if (g[k]) { S.res[k] += g[k]; out.back[k] = (out.back[k] || 0) + g[k]; } };
-  if (w.id !== r.id) { w.id = r.id; w.q = []; w.qs = []; w.paid = {}; w.use = {}; w.h = []; w.net = null; sent = null; } w.m = r.m; if (w.g !== r.g) w.g = r.g; seat(w);
+  if (w.id !== r.id) { w.id = r.id; w.q = []; w.qs = []; w.paid = {}; w.use = {}; w.h = []; w.log = 0; w.net = null; sent = null; } w.m = r.m; w.lim = r.lim || w.lim === r.day ? r.day : 0; out.lim = !!r.lim; if (w.g !== r.g) w.g = r.g; seat(w);
   if (!w.net) w.net = { own: new Uint8Array(NN), n: -1 }; if (r.all) w.net.own = C().unzip(r.all); else for (const [i, v] of r.chg || []) w.net.own[i] = v; w.net.n = r.n;
-  if (sent) { const a = new Set(sent.t), b = new Set(sent.s), no = new Set([...(r.no || []), ...(r.dup || [])]), nos = new Set([...(r.nos || []), ...(r.dups || [])]); for (const i of sent.t) if (no.has(i)) { const c = Z.cell(...xy(i)); pay({ wood: c === 'w' ? Z.price(w, 'water') : 1 }); } for (const i of sent.s) if (nos.has(i)) pay({ stone: cartCost(w) }); w.q = w.q.filter(i => !a.has(i)); w.qs = w.qs.filter(i => !b.has(i) && !no.has(i)); w.h = w.h.filter(k => !sent.h.includes(k)); if (sent.path && w.path.startsWith(sent.path)) { w.path = w.path.slice(sent.path.length); w.from = w.path ? walkEnd(sent.from, sent.path) : null; } }
+  if (sent) { const a = new Set(sent.t), b = new Set(sent.s), no = new Set([...(r.no || []), ...(r.dup || [])]), nos = new Set([...(r.nos || []), ...(r.dups || [])]); const mine = new Set(w.q), laid = new Set(w.qs);      // คืนเฉพาะช่องที่ยังค้างอยู่ คำตอบเดิมมาสองครั้งจึงคืนครั้งเดียว
+    for (const i of sent.t) if (no.has(i) && mine.has(i)) { const c = Z.cell(...xy(i)); pay({ wood: c === 'w' ? Z.price(w, 'water') : 1 }); } for (const i of sent.s) if (nos.has(i) && laid.has(i)) pay({ stone: cartCost(w) }); w.q = w.q.filter(i => !a.has(i)); w.qs = w.qs.filter(i => !b.has(i) && !no.has(i)); w.h = w.h.filter(k => !sent.h.includes(k)); if (sent.path && w.path.startsWith(sent.path)) { w.path = w.path.slice(sent.path.length); w.from = w.path ? walkEnd(sent.from, sent.path) : null; } }
   w.works = r.works; w.mem = r.mem; w.pals = r.mem.filter(q => q.m !== w.m); w.hurt = {}; for (const k in r.hurt || {}) if (r.hurt[k][0] !== w.m) w.hurt[k] = Date.now() + r.hurt[k][1];
   if (sent) for (const k in WORKS) { const got = (workOf(w, k).by || {})[w.m] || [0, 0], p = w.paid[k] || [0, 0], s = sent.w[k] || [0, 0]; w.paid[k] = [0, 1].map(j => { if (got[j] >= p[j]) return got[j]; const over = s[j] - got[j]; if (over > 0) { pay({ [RES2[j]]: over }); return p[j] - over; } return p[j]; }); if (!w.paid[k][0] && !w.paid[k][1]) delete w.paid[k]; }
   for (const k in WORKS) { const q = workOf(w, k), g = (q.by || {})[w.m]; if (q.done && g && (g[0] || g[1]) && !w.thx[k]) { w.thx[k] = 1; const gain = { meal: 1, coin: 30 }; R.gain(S, gain); out.thx = [...(out.thx || []), { k, gain }]; } }
-  for (const m in r.use || {}) { const v = r.use[m] - (w.use[m] || 0); if (v > 0) out.use.push([+m, v]); w.use[m] = r.use[m]; } out.news = (r.log || []).filter(e => e.i > w.log && e.m !== w.m); if (r.log && r.log.length) w.log = Math.max(w.log, r.log.at(-1).i);
+  for (const m in r.use || {}) { const was = w.use[m] || 0, v = r.use[m] - (r.use[m] < was ? 0 : was); if (v > 0) out.use.push([+m, v]); } w.use = { ...r.use }; out.news = (r.log || []).filter(e => e.i > w.log && e.m !== w.m); if (r.log && r.log.length) w.log = Math.max(w.log, r.log.at(-1).i);
   out.moved = weave(w); return out;
 }
 const C = () => root.Commons || require('./commons.js'), walkEnd = (p, s) => { let [x, y] = p; for (const c of s) { const [a, b] = Z.D4[DIR.indexOf(c)]; x += a; y += b; } return [x, y]; };
@@ -139,17 +140,24 @@ const outbox = w => ({ id: w.id, n: w.net ? w.net.n : -1, t: w.q.slice(), s: w.q
 /** ทีมเดินผ่านปากธารจากป่าเข้ามา: คนชุดเดิม แผลเดิม */
 function cross(h, w) { if (!h.team || w.team || !w.id) return false; const T = h.team; h.team = null; w.team = { ...T, x: w.gate[0], y: w.gate[1], hp: { ...T.hp } }; w.safe = [...w.gate]; w.cv = 1; w.path = ''; w.from = null; w.stat.trips++; Z.look(w, ...w.gate, 1); return true; }
 /** หมู่บ้านนี้ไม่มีที่ในลุ่มน้ำแล้ว: คืนของที่ส่งแล้วแต่ลุ่มน้ำยังไม่ได้รับ ทีมกลับบ้าน สมบัติที่เจอแล้วยังจำไว้ */
-function evict(w) { const n = w.q.reduce((a, i) => a + (Z.cell(...xy(i)) === 'w' ? Z.price(w, 'water') : 1), 0), s = w.qs.length * cartCost(w); if (n || s) R.gain(w.S, { wood: n, stone: s }); Object.assign(w, { id: '', m: 0, q: [], qs: [], h: [], paid: {}, use: {}, camp: null, net: null, pals: [], works: {}, hurt: {}, path: '', from: null }); w.road.fill(0); w.cart.fill(0); seat(w); return { wood: n, stone: s, team: w.team ? Z.home(w) : null }; }
+function evict(w) { const n = w.q.reduce((a, i) => a + (Z.cell(...xy(i)) === 'w' ? Z.price(w, 'water') : 1), 0), s = w.qs.length * cartCost(w), back = { wood: n, stone: s }; if (w.net) for (const k in w.paid) { const got = (workOf(w, k).by || {})[w.m] || [0, 0]; RES2.forEach((r, j) => { back[r] += Math.max(0, w.paid[k][j] - got[j]); }); } if (back.wood || back.stone) R.gain(w.S, back); Object.assign(w, { id: '', m: 0, q: [], qs: [], h: [], paid: {}, use: {}, log: 0, lim: 0, camp: null, net: null, pals: [], works: {}, hurt: {}, path: '', from: null }); w.road.fill(0); w.cart.fill(0); seat(w); return { ...back, team: w.team ? Z.home(w) : null }; }
 /** ยังไม่เคยมีที่ในลุ่มน้ำและไม่มีอะไรต้องจำ ก็ไม่ต้องเก็บ  เซฟจึงยังอ่านได้ด้วยเกมรุ่นก่อน */
 Z.store = (S, w) => { if (w.id || w.cv) store0(S, w); else delete S.basin; };
 
+/** สะพานใหญ่ที่ควรช่วยก่อน: แห่งที่คืบหน้ากว่า เท่ากันเอาแห่งใกล้ประตูเรา  null = เสร็จหมดแล้ว */
+const nextBig = w => M.big.filter(b => !workOf(w, b.id).done).map(b => [b, part(b.id, workOf(w, b.id).by || {}), Z.dist(b.ends[0], w.gate)]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(q => q[0])[0] || null;
+/** ที่หมายของเป้าหมายตอนนี้  null = ไม่มีจุดเดียวที่ต้องไป */
+Z.aim = w => {
+  if (!workOf(w, 'market').done) return { at: Z.SITES.market.at, name: WORKS.market.name }; if (!linksOf(w).includes(w.g)) { const t = trunk(w), L = t && w.team ? t.path.filter(q => canPave(w, id(...q))).sort((a, b) => Z.dist(a, [w.team.x, w.team.y]) - Z.dist(b, [w.team.x, w.team.y])) : []; return t ? L.length ? { at: L[0], name: 'ช่องที่ยังไม่ได้ปูหิน' } : null : { at: Z.SITES.market.at, name: WORKS.market.name }; }
+  const b = nextBig(w); return b ? { at: b.ends[0], name: WORKS[b.id].name } : null;
+};
 /** สิ่งที่ควรทำต่อ */
 Z.goal = w => {
   const mk = workOf(w, 'market'), L = linksOf(w), n = Object.keys(w.found).length, near = [...Array(NN).keys()].some(i => w.road[i] && nearMarket(i));
   if (!mk.done) return near ? ['ช่วยซ่อมตลาดเกาะกลาง', atWork(w) === 'market' ? 'กดช่วยสร้าง แล้วเลือกไม้กับหินที่จะส่ง' : 'พาทีมไปที่ตลาด แล้วส่งไม้กับหิน'] : ['ปูทางไปเกาะกลางแม่น้ำ', 'ช่องน้ำแคบสุดกว้างสามช่อง'];
   if (!L.includes(w.g)) { const t = trunk(w); return ['ต่อถนนเกวียนถึงตลาด', t ? 'ปูหินทับทางเดิมอีก ' + t.left + ' ช่อง แล้วค้าขายได้จากหมู่บ้าน' : 'ยังไม่มีทางจากประตูเราไปถึงตลาด']; }
-  if (!workOf(w, 'west').done || !workOf(w, 'east').done) return ['ช่วยกันสร้างสะพานใหญ่', 'ของชุดแรกของแต่ละหมู่บ้านนับสามเท่า'];
-  if (n < 6) return ['ค้นลุ่มน้ำ ' + n + '/6 แห่ง', 'ข้ามสะพานใหญ่ไปซากวัดกับดงเสือ']; if (L.length < 8) return ['ต่อถนนให้ครบแปดประตู ' + L.length + '/8', 'ยิ่งต่อมาก ตลาดยิ่งมีของและแลกคุ้มขึ้น']; return ['ลุ่มน้ำต่อถึงกันหมดแล้ว', 'แวะช่วยเพื่อน หรือสำรวจหาของที่เหลือ'];
+  const big = nextBig(w); if (big) return ['ช่วยกันสร้าง' + WORKS[big.id].name, 'ของชุดแรกของแต่ละหมู่บ้านนับสามเท่า'];
+  if (n < 6) { const L = Object.keys(Z.SITES).filter(k => !Z.SITES[k].work && !w.found[k]); return ['ค้นลุ่มน้ำ ' + n + '/6 แห่ง', 'เหลือ' + L.slice(0, 2).map(k => Z.SITES[k].name).join('กับ') + (L.length > 2 ? ' และอีก ' + (L.length - 2) + ' แห่ง' : L.every(k => k === 'temple' || k === 'cave') ? ' อยู่หลังสะพานใหญ่' : '')]; } if (L.length < 8) return ['ต่อถนนให้ครบแปดประตู ' + L.length + '/8', 'ยิ่งต่อมาก ตลาดยิ่งมีของและแลกคุ้มขึ้น']; return ['ลุ่มน้ำต่อถึงกันหมดแล้ว', 'แวะช่วยเพื่อน หรือสำรวจหาของที่เหลือ'];
 };
 Object.assign(Z, { MAP: M, WORKS, PLANK, LOT, CART, POINT, SPEC, GATES, GATE_ID, BIG, BASE, HURT, ID, QMAX, DIR, RES2, pts, sum, room, part, workOf, atWork, donate, links, linksOf, trunk, pave, canPave, cartCost, nearMarket, shop, quote, trade, rate, weave, merge, outbox, cross, evict, walkEnd, seat });
 if (typeof module !== 'undefined') module.exports = Z; else root.Basin = Z;

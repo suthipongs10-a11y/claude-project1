@@ -300,7 +300,7 @@ F.basin = {
   visit: c => { G.world.home(); F.enter(c); }, invite: share,
 };
 F.home = () => { if (last) V.setFloats(floatsOf(last, true), true); };
-F.start = () => { if (!ON) return; if (G.world && G.world.basin) G.world.basin.use(F.basin); if (id) soon(50); if (/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)) U.tipOnce('inapp', 'กำลังเล่นในแอปแชต ย้ายไปเบราว์เซอร์หลักได้ที่ปุ่มเพื่อน'); };
+F.start = () => { if (!ON) return; if (G.world && G.world.basin) G.world.basin.use(F.basin); if (id) soon(50); else if (G.world && G.world.basin) G.world.basin.quit(); if (/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)) U.tipOnce('inapp', 'กำลังเล่นในแอปแชต ย้ายไปเบราว์เซอร์หลักได้ที่ปุ่มเพื่อน'); };
 document.addEventListener('visibilitychange', () => {
   if (!ON || !id || !G.running()) return; if (!document.hidden) return soon(300); if (G.world && G.world.basin) G.world.basin.flush();
   if (claimed && !busy) { const n = net(); const at = G.state().t, who = id, done = run; call('sync', { dev: dev(), f: K.fmt(G.box().s), ack: n.ack, got: n.got, save: G.box().s }, { keepalive: true }).then(r => { if (r.saved && id === who) { up = Math.max(up || 0, at); run = Math.max(0, run - done); keep(); } }); }

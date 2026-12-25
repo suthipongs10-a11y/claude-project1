@@ -5,7 +5,7 @@
 const G = window.G, X = G.world, Z = window.Basin, M = window.BASIN; if (!X || !Z || window.RIVER_BASIN === false) return;
 const R = window.Rules, U = G.ui, V = G.village, K = X.kit, { $, el, wait, pic, play, toast, esc, card, ask } = K, N = Z.N, NN = N * N, { id, xy, dist, SITES, WORKS, GATES, SPEC } = Z, HERO = [[0, 0], [-.6, .2], [.2, -.6]];
 const B = X.basin = X.lands.basin = { M, Z, dir: 'world/art/basin/', near: () => 0 }, me = () => X.own.basin, home = () => X.own.home, MOUTH = [17, 46];
-let T = null, due = 0, busy = false, err = 0, props = null, art = null, lay = false, clock = 0, hint = new Float32Array(NN), guests = new Map(), greet = false, trunk = null, tk = 0, soonest = 0, dirty = false;
+let T = null, due = 0, busy = false, err = 0, props = null, art = null, lay = false, clock = 0, hint = new Float32Array(NN), guests = new Map(), greet = false, trunk = null, tk = 0, soonest = 0, dirty = false, goalAt = null;
 /** t = { on() เมื่อส่งได้, ready(), look(), join(o), sync(q), leave(), ask(m), block(m), visit(c), invite() } ทุกคำสั่งคืน { ok, why } */
 B.use = t => { T = t; due = 0; };
 const mate = m => (me().mem || []).find(q => q.m === m), nameOf = m => { const q = mate(m); return q ? q.n : 'เพื่อนบ้านที่ย้ายไปแล้ว'; }, at = g => (me().mem || []).find(q => q.g === g), done = k => !!Z.workOf(me(), k).done, col = g => M.flag[g];
@@ -18,7 +18,7 @@ const fade = on => { $('#fade').classList.toggle('on', on); return wait(420); };
 /* ---------------------------------------------------------------- เข้าออก */
 /** สลับไปดูลุ่มน้ำ  คืน false เมื่อโหลดภาพไม่ได้ (ยังอยู่ที่เดิม) */
 async function show() {
-  if (X.view() === 'basin') return true; const S = K.S(); await fade(true); const ok = await paint(); if (K.S() !== S) { fade(false); return false; } if (!ok) { fade(false); toast('โหลดภาพลุ่มน้ำไม่ได้ ลองใหม่เมื่อสัญญาณดีขึ้น'); return false; }
+  if (X.view() === 'basin') return true; const S = K.S(); await fade(true); const ok = await paint(); if (K.S() !== S || document.body.dataset.mode !== 'village') { fade(false); return false; } if (!ok) { fade(false); toast('โหลดภาพลุ่มน้ำไม่ได้ ลองใหม่เมื่อสัญญาณดีขึ้น'); return false; }
   X.go('basin'); glimpse(true); people(); greet = true; due = 0; const w = me(), [x, y] = w.team ? [w.team.x, w.team.y] : w.gate; X.look(x, y); X.follow(); fade(false); return true;
 }
 /** ทีมเดินลอดประตูเข้ามา */
@@ -27,7 +27,7 @@ B.walkOff = (L, p) => { const [a, b] = M.out[me().g], [x, y] = me().gate; L.forE
 /** จัดทีมจากหมู่บ้านออกมาทางประตูของเราเลย */
 B.leave = async () => { U.refresh(true); play('done'); if (await show()) { K.herd(); K.crew(); walkIn(); K.hud(); } K.save(); };
 B.enter = async () => { const w = me(); if (!w.id) return; play('click'); await show(); };
-B.exit = async () => { await fade(true); X.home(); fade(false); due = Math.min(due, 1500); };
+B.exit = async () => { if (K.busy() && !K.walking()) return; if (K.walking()) K.walking().stop = true; await fade(true); if (X.bt()) return void fade(false); X.home(); fade(false); due = Math.min(due, 1500); };
 
 /* ปากธาร: ทางออกจากป่าฝั่งใต้ */
 const near = () => { const t = home() && home().team; return !!t && Math.max(Math.abs(t.x - MOUTH[0]), Math.abs(t.y - MOUTH[1])) <= 1; };
@@ -50,7 +50,8 @@ async function seat() {
   return new Promise(res => {
     const list = q.list || []; U.modal(`<div class="dlg wood"><div class="hd"><h2>ลุ่มน้ำที่ใช้ร่วมกัน</h2><button class="x" id="m-x" aria-label="ปิด">×</button></div><p>หมู่บ้านแปดหลังอยู่รอบแผนที่ผืนเดียวกัน ทาง สะพาน และตลาดที่ใครสร้างไว้ ทุกคนใช้ได้</p><p class="tiny">เพื่อนร่วมลุ่มน้ำเห็นชื่อ ทาง แคมป์ และทีมของคุณ แต่เข้าหมู่บ้านคุณไม่ได้จนกว่าจะเป็นเพื่อนบ้านกันทั้งสองฝ่าย ย้ายออกเมื่อไรก็ได้</p><div class="opt">${list.map((b, i) => `<button data-i="${i}"><b>ไปอยู่กับ${b.who.map(esc).join(' ')}</b><small>${seats(b)}</small></button>`).join('')}<button data-o="1"><b>${list.length ? 'หาลุ่มน้ำอื่นให้' : 'เริ่มเลย แล้วเปิดรับคนอื่น'}</b><small>เพื่อนมาอยู่ด้วยได้ก่อน ประตูที่ว่างเปิดให้คนอื่นที่เล่นอยู่</small></button><button data-o="0"><b>เฉพาะเพื่อนกับคนที่ชวน</b><small>ประตูที่ว่างรอเพื่อน เล่นคนเดียวก่อนก็ได้ครบทุกอย่าง</small></button></div><p id="m-e" class="err" role="alert"></p></div>`);
     let over = false; const out = v => { over = true; U.shut(); res(v); }; $('#m-x').onclick = () => { play('click'); out(false); };
-    const go = async o => { play('click'); for (const e of document.querySelectorAll('#modal .opt button')) e.disabled = true; const r = await T.join(o); if (over) return; if (!r.ok) { play('no'); $('#m-e').textContent = r.why; for (const e of document.querySelectorAll('#modal .opt button')) e.disabled = false; return; } take(r, null); out(true); };
+    const go = async o => { play('click'); for (const e of document.querySelectorAll('#modal .opt button')) e.disabled = true; const r = await T.join(o); if (over) { if (r.ok) T.leave(); return; }      // ปิดหน้าต่างไปแล้ว ไม่เอาที่นั่งนี้
+      if (!r.ok) { play('no'); $('#m-e').textContent = r.why; for (const e of document.querySelectorAll('#modal .opt button')) e.disabled = false; return; } take(r, null); out(true); };
     for (const e of document.querySelectorAll('#modal [data-i]')) e.onclick = () => go({ id: list[+e.dataset.i].id, open: list[+e.dataset.i].open ? 1 : 0 }); for (const e of document.querySelectorAll('#modal [data-o]')) e.onclick = () => go({ open: +e.dataset.o });
   });
 }
@@ -59,9 +60,9 @@ async function seat() {
 const pending = w => dirty || w.q.length || w.qs.length || w.h.length;
 /** ส่งสิ่งที่ทำแล้วรับของคนอื่น  ส่งซ้ำได้ผลเดิม คำตอบหายจึงแค่ส่งใหม่ */
 async function sync() {
-  const w = me(); if (!T || !w || !w.id || busy || T.on && !T.on()) return false; busy = true; const q = Z.outbox(w); let r; try { r = await T.sync(q); } catch (e) { r = { ok: false, off: true }; } busy = false; if (me() !== w || w.id !== q.id) return false;
-  if (!r.ok) { if (r.gone) { evict(r); return false; } err = Math.min(err + 1, 5); due = 2e4 * 2 ** (err - 1); return false; }
-  dirty = false; err = 0; due = Math.max(5, r.next || 60) * 1000; soonest = clock + 6; take(r, q); return true;
+  const w = me(); if (!T || !w || !w.id || busy || T.on && !T.on()) return false; busy = true; const q = Z.outbox(w), had = dirty; dirty = false; let r; try { r = await T.sync(q); } catch (e) { r = { ok: false, off: true }; } busy = false; if (me() !== w || w.id !== q.id) return false;
+  if (!r.ok) { dirty = dirty || had; if (r.gone && X.bt()) { due = 3000; return false; } if (r.gone) { evict(r); return false; } err = Math.min(err + 1, 5); due = 2e4 * 2 ** (err - 1); return false; }
+  err = 0; due = Math.max(5, r.next || 60) * 1000; soonest = clock + 6; take(r, q); return true;
 }
 /** ส่งโดยเร็ว แต่ไม่ถี่กว่าหกวินาที */
 const soon = (now = false) => { dirty = true; due = Math.min(due, now ? 0 : Math.max(0, (soonest - clock) * 1000)); };
@@ -73,17 +74,22 @@ B.arrive = () => { const w = me(); if (pending(w)) soon(); };
 const say = e => ({ join: () => `ย้ายมาอยู่${GATES[e.a]}`, gift: () => 'ส่งของช่วย' + WORKS[e.a].name, open: () => `วางไม้ชิ้นสุดท้าย ${WORKS[e.a].name}ใช้ได้แล้ว`, plank: () => 'เติมแผ่นชื่อที่' + WORKS[e.a].name, beat: () => 'ไล่' + Z.FOES[e.a].name + 'ไปแล้ว', link: () => 'ต่อถนนเกวียนจาก' + GATES[e.a] + 'ถึงตลาดแล้ว' }[e.k] || (() => ''))();
 function take(r, sent) {
   const w = me(), o = Z.merge(w, r, sent); if (X.view() === 'basin') { glimpse(); K.herd(); if (o.moved && w.team) { if (K.walking()) K.walking().stop = true; K.place(w.team.x, w.team.y); } people(); } trunk = null;
-  const b = Object.entries(o.back).filter(q => q[1]); if (b.length) toast('ได้คืน ' + b.map(([k, n]) => R.RES[k] + ' ' + n).join(' และ ') + ' เพราะมีคนทำไปก่อนแล้ว', 'gd');
+  const b = Object.entries(o.back).filter(q => q[1]); if (b.length) toast('ได้คืน ' + b.map(([k, n]) => R.RES[k] + ' ' + n).join(' และ ') + (o.lim ? ' วันนี้ปูครบ 600 ช่องแล้ว พรุ่งนี้ปูต่อได้' : ' เพราะมีคนทำไปก่อนแล้ว'), 'gd');
   for (const q of o.thx || []) { play('win'); toast(WORKS[q.k].name + 'เสร็จแล้ว ขอบคุณที่ช่วย ' + K.gains(q.gain), 'gd'); }
   const L = o.news.map(e => [nameOf(e.m), say(e), e.k]).filter(q => q[1]), use = o.use.filter(q => mate(q[0])); if (X.view() === 'basin' && (L.length || use.length)) {
     if (greet && L.length + use.length > 1 && $('#modal').hidden && !X.bt()) { const top = [...use.slice(0, 1).map(([m, n]) => [nameOf(m), `เดินบนทางของคุณ ${n} ช่อง`]), ...L.reverse().sort((a, c) => (c[2] === 'open') - (a[2] === 'open'))].slice(0, 3); card(`<h2>ข่าวในลุ่มน้ำ</h2><div class="nws">${top.map(q => `<div class="pp"><span class="grow"><b>${esc(q[0])}</b><small>${esc(q[1])}</small></span></div>`).join('')}</div>`, [['ไปต่อ', null, 'go']]); }
-    else if (L.length) toast(L.at(-1)[0] + L.at(-1)[1], L.at(-1)[2] === 'open' ? 'gd' : ''); else toast(nameOf(use[0][0]) + 'เดินบนทางของคุณ', 'gd');
-  } greet = false; K.hud(); U.refresh(true); K.save();
+    else if (L.length) toast(L.at(-1)[0] + ' ' + L.at(-1)[1], L.at(-1)[2] === 'open' ? 'gd' : ''); else toast(nameOf(use[0][0]) + ' เดินบนทางของคุณ', 'gd');
+  } greet = false; K.hud(); U.refresh(true); K.save(); linked();
+}
+/** ถนนเกวียนจากประตูเราถึงตลาดครั้งแรก: บอกว่าได้อะไร แล้วเปิดตลาดได้ทันที */
+function linked() {
+  const w = me(); if (!w.net || w.thx.link || X.view() !== 'basin' || X.bt() || !$('#modal').hidden || !Z.linksOf(w).includes(w.g)) return; w.thx.link = 1; play('win'); const ok = Z.shop(w).ok;
+  card(`<h2>ถนนเกวียนถึงตลาดแล้ว</h2><p class="c">${ok ? 'ต่อไปนี้ค้าขายได้จากหมู่บ้าน ไม่ต้องพาทีมมา กดสำรวจแล้วเลือกเปิดตลาด' : 'ตลาดซ่อมเสร็จเมื่อไร ค้าขายได้จากหมู่บ้านโดยไม่ต้องพาทีมมา'}</p><p class="c">ผู้คนจาก${GATES[w.g]}เอา${R.RES[SPEC[w.g]]}ไปขายที่ตลาดได้แล้ว</p>`, ok ? [['เปิดตลาด', market, 'go'], ['เดินต่อ']] : [['ไปต่อ', null, 'go']]); K.save();
 }
 function evict() { const w = me(), back = Z.evict(w); dirty = false; guests.clear(); if (X.view() === 'basin') X.home(); K.save(); U.refresh(true); card(`<h2>ประตูของคุณในลุ่มน้ำว่างแล้ว</h2><p class="c">ไม่ได้แวะมานาน ลุ่มน้ำจึงให้ประตูกับหมู่บ้านอื่น ทางที่คุณปูไว้ยังอยู่ สมบัติและเครื่องมือที่เจอแล้วยังเป็นของคุณ เดินไปที่ปากธารเพื่อหาลุ่มน้ำใหม่ได้</p>${back.wood || back.stone ? `<p class="c">ได้คืน ไม้ ${back.wood} หิน ${back.stone}</p>` : ''}`, [['เข้าใจแล้ว', null, 'go']]); }
-B.wake = () => { due = 8000; busy = false; err = 0; guests.clear(); hint.fill(0); lay = false; greet = true; dirty = false; };
+B.wake = () => { due = Math.min(8000, Math.max(due, 1500)); err = 0; guests.clear(); hint.fill(0); lay = false; greet = true; tk = 0; goalAt = null; };
 B.tick = (dt, live) => {
-  clock += dt; const w = me(); if (!w) return; if (X.view() === 'basin') { stroll(dt); if ((tk -= dt) < 0) { tk = 1; if (lay) trunk = Z.trunk(w); } }
+  clock += dt; const w = me(); if (!w) return; if (X.view() === 'basin') { stroll(dt); if ((tk -= dt) < 0) { tk = 1; if (lay) trunk = Z.trunk(w); goalAt = w.id && w.team ? Z.aim(w) : null; } }
   if (!w.id || !T || busy || document.hidden || !(X.view() === 'basin' || pending(w) || !w.net)) return; if ((due -= dt * 1000) <= 0) sync();
 };
 
@@ -123,7 +129,7 @@ B.draw = (c, L, { put, on, A }) => {
   for (const b of M.big) { b.ends.forEach(([x, y], i) => put('basin', 'post' + (b.tiles[0][1] === b.tiles[1][1] ? '~' : ''), x + .5, y + .5, i ? .3 : -.3)); if (!done(b.id)) for (const [x, y] of b.tiles) { const [px, py] = G.iso(x + .5, y + .5); if (on(px, py)) L.push([x + y + .2, () => { c.globalAlpha = .75; G.spr(c, 'basin', 'scaf' + (b.tiles[0][1] === b.tiles[1][1] ? '~' : ''), px, py); c.globalAlpha = 1; }]); } }
   for (const [k, f] of Object.entries(Z.FOES)) if (f.lair && Z.alive(w, k) && Z.seen(w, ...f.at)) { put('things', 'den', f.at[0] - 1.4, f.at[1] - 1.6); const [x, y] = yard(k, f.at); put('world', 'camp', x, y); }
   for (const q of w.pals) if (q.camp) { const [x, y] = q.camp; put('things', 'tent.' + (Math.floor(t * 8 + q.m) % 4), x + .5, y + .5); put('basin', 'flag.' + q.g, x + 1.15, y + .1, 0, false); }
-  for (const g of guests.values()) A.push(...g.A);
+  const fight = X.bt() && w.team; for (const g of guests.values()) for (const a of g.A) { a.a = fight && dist([a.x, a.y], [fight.x, fight.y]) < 7 ? .3 : 1; A.push(a); }      // ทีมเพื่อนจางลงระหว่างศึก จะได้ไม่ปนกับศัตรู
   if (lay && trunk) for (const [x, y] of trunk.path) { const i = id(x, y); if (!Z.canPave(w, i)) continue; const [px, py] = G.iso(x, y); if (!on(px, py)) continue; G.diamond(c, x, y); c.fillStyle = `rgba(${HOT},${.3 + .14 * Math.sin(t * 4)})`; c.fill(); }
 };
 const LOOK = { shrineN: 46, shrineS: 46, towerN: 40, towerS: 40, temple: 70, cave: 60, market: 60 };
@@ -152,7 +158,7 @@ B.tap = (px, py) => {
 /** ไปที่งานร่วม ถึงแล้วเปิดการ์ด  ค้าขายจากไกลได้ถ้ามีถนนเกวียนจากประตูเรา */
 B.visit = k => {
   const w = me(), open = () => k === 'market' && done('market') ? market() : work(k); if (Z.atWork(w) === k || k === 'market' && Z.shop(w).ok) return open(); if (!w.team) return k === 'market' && done(k) ? toast('ต้องมีถนนเกวียนจากประตูเราถึงตลาด หรือพาทีมไปที่ตลาด') : work(k);
-  const spots = k === 'market' ? [] : [M.big.find(b => b.id === k).ends[0]]; if (k === 'market') { const q = SITES.market, r = q.r + 1; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) spots.push([q.at[0] + a, q.at[1] + b]); }
+  const spots = k === 'market' ? [] : [M.big.find(b => b.id === k).ends[0]]; if (k === 'market') { const q = SITES.market, r = q.r + 1; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) spots.push([q.at[0] + a, q.at[1] + b]); if (lay && (trunk = Z.trunk(w))) spots.splice(0, 99, trunk.path.at(-1)); }
   const S = spots.filter(p => Z.kind(w, ...p)).sort((p, q) => dist(p, [w.team.x, w.team.y]) - dist(q, [w.team.x, w.team.y])), p = S.find(p => Z.plan(w, ...p)) || S[0] || spots[0]; K.propose(...p, false, open, 'ไปที่' + WORKS[k].name);
 };
 
@@ -160,25 +166,32 @@ B.visit = k => {
 B.key = () => [lay, w0(), w0() && done(w0()), me().net ? 1 : 0].join(); const w0 = () => Z.atWork(me()) || '';
 B.hud = (on, P) => {
   const D = P.querySelector('.do'), k = Z.atWork(me()), add = (i, c, h) => { const e = el('button', c, h); e.id = i; D.prepend(e); return e; };
-  add('a-lay', 'btn sec tog', pic('stone') + (lay ? 'ปูหินอยู่' : 'ปูหิน')).setAttribute('aria-pressed', lay); on('#a-lay', () => { lay = !lay; play('click'); trunk = lay ? Z.trunk(me()) : null; if (lay) { const o = B.pave(); if (o && !o.ok) toast(o.why); U.tipOnce('b-lay', 'เปิดไว้แล้วเดินบนทางไหน ทางนั้นเป็นถนนเกวียน เส้นสีเหลืองคือทางสั้นสุดจากประตูเราถึงตลาด'); K.save(); } K.hud(); });
+  add('a-lay', 'btn sec tog', pic('stone') + (lay ? 'ปูหินอยู่' : 'ปูหิน')).setAttribute('aria-pressed', lay); on('#a-lay', () => { lay = !lay; play('click'); trunk = lay ? Z.trunk(me()) : null; if (lay) { const o = trunk && !trunk.path.some(q => q[0] === me().team.x && q[1] === me().team.y) ? null : B.pave(); if (o && !o.ok) toast(o.why); U.tipOnce('b-lay', 'เปิดไว้แล้วเดินบนทางไหน ทางนั้นเป็นถนนเกวียน เส้นสีเหลืองคือทางสั้นสุดจากประตูเราถึงตลาด'); K.save(); } K.hud(); });
   if (k) { add('a-work', 'btn go', k === 'market' && done(k) ? 'เข้าตลาด' : done(k) ? 'ดูแผ่นชื่อ' : 'ช่วยสร้าง'); on('#a-work', () => { play('click'); B.visit(k); }); }
 };
 /** ปูหินช่องที่ทีมยืนอยู่ถ้าเปิดโหมดปูหินไว้ */
-B.pave = () => { if (!lay) return null; const o = Z.pave(me()); if (!o.ok) { lay = false; trunk = null; K.hud(); } else if (o.n) { const T_ = me().team; play('place'); K.dust(T_.x + .5, T_.y + .5, 5); dirty = true; } return o; };
-B.stones = P => lay ? P.filter(q => !me().cart[id(...q)] && !Z.GATE_ID.includes(id(...q))).length * Z.cartCost(me()) : 0;
+B.pave = () => { if (!lay) return null; const only = K.walking() && K.walking().only, at_ = me().team; if (only && !only.has(id(at_.x, at_.y))) return null; const o = Z.pave(me()); if (!o.ok) { lay = false; trunk = null; K.hud(); } else if (o.n) { const T_ = me().team; play('place'); K.dust(T_.x + .5, T_.y + .5, 5); dirty = true; linked(); } return o; };
+/** ปูหินอยู่ และที่หมายอยู่บนเส้นเหลือง: เดินเข้าหาเส้นแล้วไปตามเส้น ปูเฉพาะช่องบนเส้น หินจึงพอดีกับที่บอกไว้ */
+B.way = (x, y) => {
+  const w = me(), t = lay && w.team && Z.trunk(w); if (!t || !t.left) return null; const P = t.path, T_ = [w.team.x, w.team.y], find = q => P.findIndex(p => p[0] === q[0] && p[1] === q[1]), to = find([x, y]); if (to < 0) return null; let i = find(T_), go = [];
+  if (i < 0) { let b = null; for (const p of [...P].sort((p, q) => dist(p, T_) - dist(q, T_)).slice(0, 6)) { const L = Z.route(w, ...p); if (L && (!b || L.length < b.length)) { b = L; i = find(p); } } if (!b) return null; go = b; }
+  return { ...Z.tally(w, [...go, ...(i <= to ? P.slice(i + 1, to + 1) : P.slice(to, i).reverse())]), only: new Set(P.map(p => id(...p))) };
+};
+B.aim = () => goalAt;
+B.stones = (P, only) => lay ? P.filter(q => (!only || only.has(id(...q))) && !me().cart[id(...q)] && !Z.GATE_ID.includes(id(...q))).length * Z.cartCost(me()) : 0;
 
 /* ---------------------------------------------------------------- การ์ด */
 const dlg = (h, c = '') => { if ($('#modal').hidden) $('#toasts').replaceChildren(); U.modal(`<div class="dlg wood ${c}">${h}</div>`); const x = $('#m-x'); if (x) x.onclick = () => { play('click'); U.shut(); }; }, hd = t => `<div class="hd"><h2>${t}</h2><button class="x" id="m-x" aria-label="ปิด">×</button></div>`, bind = (q, f) => { for (const e of document.querySelectorAll('#modal ' + q)) e.onclick = () => f(e); };
 const chip = g => `<i class="chip" style="background:${col(g)}"></i>`, RES2 = ['wood', 'stone'];
 /** งานร่วม: ใครให้ไปเท่าไร เหลืออีกเท่าไร และจะให้เท่าไร */
 function work(k, give) {
-  const w = me(), q = Z.workOf(w, k), W = WORKS[k], S = K.S(), there = Z.atWork(w) === k, by = { ...q.by, [w.m]: w.paid[k] || [0, 0] }, left = Z.room(k, by, w.m, q.done), sum = Z.sum(k, by), max = RES2.map((r, j) => Math.min(left[j], S.res[r])); give = give || max.map((v, j) => Math.min(v, W.bonus[RES2[j]] ? Math.max(LOT, W.bonus[RES2[j]] - by[w.m][j]) : v)); give = give.map((v, j) => Math.max(0, Math.min(max[j], v)));
+  const w = me(), q = Z.workOf(w, k), W = WORKS[k], S = K.S(), there = Z.atWork(w) === k, by = { ...q.by, [w.m]: w.paid[k] || [0, 0] }, left = Z.room(k, by, w.m, q.done), sum = Z.sum(k, by), max = RES2.map((r, j) => Math.min(left[j], S.res[r])); give = give || max.map((v, j) => Math.min(v, q.done ? j ? 0 : LOT : W.bonus[RES2[j]] ? Math.max(LOT, W.bonus[RES2[j]] - by[w.m][j]) : v)); give = give.map((v, j) => Math.max(0, Math.min(max[j], v)));
   const names = Object.entries(q.by).filter(([, v]) => v[0] || v[1]).sort((a, b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]), bar = (r, j) => `<div class="need">${pic(r)}<i class="bar"><s style="width:${Math.min(1, sum[j] / W.need[r]) * 100}%"></s></i><b>${Math.min(sum[j], W.need[r])}/${W.need[r]}</b></div>`;
   const first = RES2.map((r, j) => Math.max(0, W.bonus[r] - by[w.m][j])), step = (r, j) => `<div class="give">${pic(r)}<b>${R.RES[r]}</b><button class="btn sec" data-d="${j},-10" ${give[j] ? '' : 'disabled'} aria-label="ลด${R.RES[r]}">−10</button><span>${give[j]}</span><button class="btn sec" data-d="${j},10" ${give[j] < max[j] ? '' : 'disabled'} aria-label="เพิ่ม${R.RES[r]}">+10</button><button class="btn sec" data-d="${j},999" ${give[j] < max[j] ? '' : 'disabled'}>สุด</button></div>`;
   const can = give.some(v => v >= LOT) || give.some((v, j) => v && v === left[j]);
-  dlg(hd(W.name) + `<div class="sc"><p>${W.text}</p>${q.done ? '<p class="good">สร้างเสร็จแล้ว ใช้ได้ทุกหมู่บ้าน</p>' : RES2.map(bar).join('')}${!q.done && first.some(v => v) ? `<p class="tiny">ของชุดแรกของแต่ละหมู่บ้านนับสามเท่า ของคุณยังเหลือสิทธิ์ ${RES2.map((r, j) => first[j] ? R.RES[r] + ' ' + first[j] : '').filter(Boolean).join(' กับ')}</p>` : ''}${names.length ? `<div class="names">${names.map(([m, v]) => `<span>${mate(+m) ? chip(mate(+m).g) : ''}${esc(+m === w.m ? 'คุณ' : nameOf(+m))}<small>ไม้ ${v[0]} หิน ${v[1]}</small></span>`).join('')}</div>` : '<p class="tiny">ยังไม่มีใครเริ่ม</p>'}${there && left.some(v => v) ? RES2.map((r, j) => left[j] ? step(r, j) : '').join('') : ''}</div><div class="act">${there ? left.some(v => v) ? `<button class="btn go" id="w-ok" ${can ? '' : 'disabled'}>${q.done ? 'เติมแผ่นชื่อของเรา' : 'ส่งของช่วยสร้าง'}</button>` : `<button class="btn" id="w-no">${q.done ? 'ปิด' : 'ครบแล้ว รอส่งถึงลุ่มน้ำ'}</button>` : `<button class="btn" id="w-no">พาทีมมาที่นี่เพื่อช่วยสร้าง</button>`}</div>`);
+  dlg(hd(W.name) + `<div class="sc"><p>${W.text}</p>${q.done ? `<p class="good">สร้างเสร็จแล้ว ใช้ได้ทุกหมู่บ้าน</p>${there && left.some(v => v) ? `<p class="tiny">แผ่นชื่อคือรายชื่อหมู่บ้านที่ช่วย จะเติมชื่อเราด้วยก็ได้ ไม่บังคับ${w.thx[k] ? '' : ' ครั้งแรกได้ชุดอาหาร 1 กับเหรียญ 30'}</p>` : ''}` : RES2.map(bar).join('')}${!q.done && first.some(v => v) ? `<p class="tiny">ของชุดแรกของแต่ละหมู่บ้านนับสามเท่า ของคุณยังเหลือสิทธิ์ ${RES2.map((r, j) => first[j] ? R.RES[r] + ' ' + first[j] : '').filter(Boolean).join(' กับ')}</p>` : ''}${names.length ? `<div class="names">${names.map(([m, v]) => `<span>${mate(+m) ? chip(mate(+m).g) : ''}${esc(+m === w.m ? 'คุณ' : nameOf(+m))}<small>ไม้ ${v[0]} หิน ${v[1]}</small></span>`).join('')}</div>` : '<p class="tiny">ยังไม่มีใครเริ่ม</p>'}${there && left.some(v => v) ? RES2.map((r, j) => left[j] ? step(r, j) : '').join('') : ''}</div><div class="act">${there ? left.some(v => v) ? `<button class="btn go" id="w-ok" ${can ? '' : 'disabled'}>${q.done ? 'เติมแผ่นชื่อของเรา' : 'ส่งของช่วยสร้าง'}</button>` : `<button class="btn" id="w-no">${q.done ? 'ปิด' : 'ครบแล้ว รอส่งถึงลุ่มน้ำ'}</button>` : `<button class="btn" id="w-no">พาทีมมาที่นี่เพื่อช่วยสร้าง</button>`}</div>`);
   bind('[data-d]', e => { const [j, d] = e.dataset.d.split(',').map(Number); play('click'); give[j] += d; work(k, give); }); bind('#w-no', () => { play('click'); U.shut(); });
-  bind('#w-ok', () => { const o = Z.donate(w, k, { wood: give[0], stone: give[1] }); if (!o.ok) { play('no'); return toast(o.why); } U.shut(); play('done'); const [x, y] = k === 'market' ? SITES.market.at : M.big.find(b => b.id === k).tiles[0]; K.dust(x + .5, y + .5, 18); toast('ส่ง' + RES2.map((r, j) => o[r] ? R.RES[r] + ' ' + o[r] : '').filter(Boolean).join(' และ') + 'แล้ว', 'gd'); K.hud(); U.refresh(true); K.save(); soon(true); });
+  bind('#w-ok', () => { const o = Z.donate(w, k, { wood: give[0], stone: give[1] }); if (!o.ok) { play('no'); return toast(o.why); } U.shut(); play('done'); const [x, y] = k === 'market' ? SITES.market.at : M.big.find(b => b.id === k).tiles[0]; K.dust(x + .5, y + .5, 18); toast('ส่ง' + RES2.map((r, j) => o[r] ? R.RES[r] + ' ' + o[r] : '').filter(Boolean).join(' และ') + ' แล้ว', 'gd'); K.hud(); U.refresh(true); K.save(); soon(true); });
 }
 const LOT = Z.LOT; let sell = 'wood', buy = 'stone', amt = 20;
 /** ตลาด: ขายอะไร เอาอะไร ได้เท่าไร */
@@ -193,7 +206,7 @@ function market() {
 /** ประตู: ของใคร หรือว่างอยู่ */
 function gate(g) {
   const q = at(g), w = me(); if (q && q.m !== w.m) return member(q.m); if (q) return map(); const L = Z.linksOf(w).includes(g);
-  card(`<h2>${GATES[g]}</h2><p class="c">ประตูนี้ยังไม่มีหมู่บ้านมาอยู่ คนที่ยืนอยู่คือผู้เฒ่าเฝ้าประตู ไม่ใช่ผู้เล่น</p><p class="c">${L ? 'มีถนนเกวียนถึงตลาดแล้ว ' : 'ต่อถนนเกวียนจากที่นี่ถึงตลาด แล้ว'}ผู้เฒ่าจะเอา${R.RES[SPEC[g]]}ไปขายที่ตลาด</p>`, T && T.invite ? [['ชวนเพื่อนมาอยู่', () => T.invite(), 'go'], ['ปิด']] : [['ปิด']]);
+  card(`<h2>${GATES[g]}</h2><p class="c">ประตูนี้ยังไม่มีเพื่อนบ้านให้ทัก คนที่ยืนอยู่คือผู้เฒ่าเฝ้าประตู เป็นตัวละครของเกม ไม่ใช่ผู้เล่น</p><p class="c">${L ? 'มีถนนเกวียนถึงตลาดแล้ว ' : 'ต่อถนนเกวียนจากที่นี่ถึงตลาด แล้ว'}ผู้เฒ่าจะเอา${R.RES[SPEC[g]]}ไปขายที่ตลาด</p>`, T && T.invite ? [['ชวนเพื่อนมาอยู่', () => T.invite(), 'go'], ['ปิด']] : [['ปิด']]);
 }
 /** เพื่อนร่วมลุ่มน้ำหนึ่งคน */
 function member(m) {
@@ -205,25 +218,27 @@ function member(m) {
 /** แผนที่รวมของลุ่มน้ำ: ทางของใครสีอะไร ใครอยู่ประตูไหน ทีมใครอยู่ตรงไหน */
 function map() {
   const w = me(); if (!w.id) return; const H = 5, wd = 94 * H, h = 57 * H, d = 2, px = (x, y) => [(wd / 2 + (x - y) * H) * d, ((x + y - 40) * H / 2 + 8) * d], links = Z.linksOf(w);
-  dlg(hd('แผนที่ลุ่มน้ำ') + `<div class="sc"><canvas id="b-map" width="${wd * d}" height="${h * d}" role="img" aria-label="แผนที่ลุ่มน้ำ"></canvas><p class="tiny">เส้นหนาคือถนนเกวียน เส้นบางคือทางดิน แตะแผนที่เพื่อไปดูตรงนั้น</p><div class="list mems">${M.gates.map((p, g) => { const q = at(g), mine = q && q.m === w.m; return `<button class="pp" data-g="${g}">${chip(g)}<span class="grow"><b>${q ? mine ? 'หมู่บ้านเรา' : esc(q.n) : 'ว่าง'}</b><small>${GATES[g]}${links.includes(g) ? ' ถึงตลาดแล้ว' : ''}${q && q.team && !mine ? ' ทีมออกเดินอยู่' : ''}${q && q.ask ? ' <i class="good">ขอเป็นเพื่อนบ้าน</i>' : ''}</small></span></button>`; }).join('')}</div></div><div class="act"><button class="btn sec" id="b-out">ย้ายลุ่มน้ำ</button>${Z.shop(w).ok ? '<button class="btn go" id="b-mk">เปิดตลาด</button>' : ''}</div>`, 'wide');
+  dlg(hd('แผนที่ลุ่มน้ำ') + `<div class="sc"><canvas id="b-map" width="${wd * d}" height="${h * d}" role="img" aria-label="แผนที่ลุ่มน้ำ"></canvas><p class="tiny">เส้นหนาคือถนนเกวียน เส้นบางคือทางดิน สีเขียวอ่อนคืองานที่ช่วยกันสร้าง แตะแผนที่เพื่อไปดูตรงนั้น</p><div class="list mems">${M.gates.map((p, g) => { const q = at(g), mine = q && q.m === w.m; return `<button class="pp" data-g="${g}">${chip(g)}<span class="grow"><b>${q ? mine ? 'หมู่บ้านเรา' : esc(q.n) : 'ว่าง'}</b><small>${GATES[g]}${links.includes(g) ? ' ถึงตลาดแล้ว' : ''}${q && q.team && !mine ? ' ทีมออกเดินอยู่' : ''}${q && q.ask ? ' <i class="good">ขอเป็นเพื่อนบ้าน</i>' : ''}</small></span></button>`; }).join('')}</div></div><div class="act"><button class="btn sec" id="b-out">ย้ายลุ่มน้ำ</button>${Z.shop(w).ok ? '<button class="btn go" id="b-mk">เปิดตลาด</button>' : ''}</div>`, 'wide');
   const cv = $('#b-map'), c = cv.getContext('2d'), tile = (x, y, f) => { const [a, b] = px(x + .5, y + .5), s = H * d; c.fillStyle = f; c.beginPath(); c.moveTo(a, b - s / 2); c.lineTo(a + s, b); c.lineTo(a, b + s / 2); c.lineTo(a - s, b); c.closePath(); c.fill(); }, COL = { '.': '#7fb354', h: '#9cc56a', r: '#93bd62', w: '#4d9dbd', v: '#3d4668', x: '#4b7a3a' };
   c.fillStyle = '#3f6b33'; c.fillRect(0, 0, cv.width, cv.height); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [a, b] = px(x, y); if (a < -9 || a > cv.width + 9 || b < -9 || b > cv.height + 9) continue; const s = w.seen[y * N + x], k = Z.cell(x, y); if (s || k === 'w' || k === 'v') { tile(x, y, COL[k]); if (!s) tile(x, y, 'rgba(110,130,150,.45)'); } else tile(x, y, k === 'x' ? '#5c7d62' : '#8ba08a'); }
   const own = i => { const q = w.net && mate(w.net.own[i] & 127); return q ? col(q.g) : '#e8d6a8'; }, dot = (x, y, r, f) => { const [a, b] = px(x + .5, y + .5); c.fillStyle = '#3b2028'; c.beginPath(); c.arc(a, b, (r + 1.4) * d, 0, 7); c.fill(); c.fillStyle = f; c.beginPath(); c.arc(a, b, r * d, 0, 7); c.fill(); };
+  // งานร่วมที่ยังไม่เสร็จเป็นข้าวหลามตัดสีเขียวอ่อน ไม่ซ้ำสีธงของใคร  ประตูว่างใช้สีของตัวเองแบบหม่น
+  const block = (x, y) => { const [a, b] = px(x + .5, y + .5); for (const [r, f] of [[8, '#3b2028'], [6, '#b6f25c']]) { c.fillStyle = f; c.beginPath(); c.moveTo(a, b - r * d); c.lineTo(a + r * d, b); c.lineTo(a, b + r * d); c.lineTo(a - r * d, b); c.closePath(); c.fill(); } }, dull = h => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * .45 + 84).toString(16).padStart(2, '0')).join(''), pct = k => Math.floor(Z.part(k, Z.workOf(w, k).by || {}) * 100) + '%';
   for (const big of [0, 1]) for (let i = 0; i < NN; i++) if (w.road[i]) { const [x, y] = xy(i), [a, b] = px(x + .5, y + .5); c.strokeStyle = big ? own(i) : '#3b2028'; c.lineWidth = ((w.cart[i] ? 3.4 : 1.6) + (big ? 0 : 1.8)) * d; c.lineCap = 'round'; for (const [p, q] of [[1, 0], [0, 1]]) if (Z.in_(x + p, y + q) && w.road[id(x + p, y + q)]) { const [e, f] = px(x + p + .5, y + q + .5); c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke(); } }
   c.font = `700 ${12 * d}px Mali,"Noto Sans Thai",sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; const tag = (x, y, t, up = 11) => { const [a, b] = px(x + .5, y + .5); c.lineWidth = 4 * d; c.strokeStyle = '#3b2028'; c.fillStyle = '#fff7e0'; const X_ = Math.max(c.measureText(t).width / 2 + 6, Math.min(cv.width - c.measureText(t).width / 2 - 6, a)); c.strokeText(t, X_, b - up * d); c.fillText(t, X_, b - up * d); };
-  for (const k in WORKS) if (!done(k)) { const p = k === 'market' ? SITES.market.at : M.big.find(b => b.id === k).tiles[2]; dot(...p, 5, '#fad65c'); } for (const k in w.found) dot(...SITES[k].at, 4, '#b8f0dc'); M.gates.forEach((p, g) => { dot(...p, at(g) ? 6 : 4, at(g) ? col(g) : '#9aa39a'); }); for (const q of w.mem || []) { const t = q.m === w.m ? w.team : q.team; if (t) dot(t.x, t.y, 5, '#fff7e0'), dot(t.x, t.y, 3, col(q.g)); }
-  tag(...SITES.market.at, 'ตลาด'); M.gates.forEach((p, g) => { const q = at(g); if (q) tag(...p, q.m === w.m ? 'เรา' : q.n); }); if (w.team) tag(w.team.x, w.team.y, 'ทีมเรา', dist([w.team.x, w.team.y], SITES.market.at) < 12 || M.gates.some((p, g) => at(g) && dist(p, [w.team.x, w.team.y]) < 9) ? -20 : 11);
+  for (const k in WORKS) if (!done(k)) { const p = k === 'market' ? SITES.market.at : M.big.find(b => b.id === k).tiles[2]; block(...p); } for (const k in w.found) dot(...SITES[k].at, 4, '#b8f0dc'); M.gates.forEach((p, g) => { dot(...p, at(g) ? 6 : 4, at(g) ? col(g) : dull(col(g))); }); for (const q of w.mem || []) { const t = q.m === w.m ? w.team : q.team; if (t) dot(t.x, t.y, 5, '#fff7e0'), dot(t.x, t.y, 3, col(q.g)); }
+  tag(...SITES.market.at, 'ตลาด' + (done('market') ? '' : ' ' + pct('market'))); for (const b of M.big) if (!done(b.id)) tag(...b.tiles[2], WORKS[b.id].name + ' ' + pct(b.id)); M.gates.forEach((p, g) => { const q = at(g); if (q) tag(...p, q.m === w.m ? 'เรา' : q.n); }); if (w.team) tag(w.team.x, w.team.y, 'ทีมเรา', [SITES.market.at, ...M.big.filter(b => !done(b.id)).map(b => b.tiles[2])].some(p => dist([w.team.x, w.team.y], p) < 12) || M.gates.some((p, g) => at(g) && dist(p, [w.team.x, w.team.y]) < 9) ? -20 : 11);
   cv.onclick = e => { const r = cv.getBoundingClientRect(), a = (e.clientX - r.left) / r.width * wd, b = (e.clientY - r.top) / r.height * h, p = (a - wd / 2) / H, q = (b - 8) / H * 2 + 40, x = (p + q) / 2, y = (q - p) / 2; play('click'); U.shut(); (async () => { if (await show()) X.look(x, y); })(); };
   bind('[data-g]', e => { play('click'); gate(+e.dataset.g); }); bind('#b-mk', () => { play('click'); market(); }); bind('#b-out', () => { play('click'); move(); });
 }
 function move() {
-  ask('ย้ายไปลุ่มน้ำอื่น', 'ทางและสะพานที่คุณสร้างยังอยู่ให้คนที่นี่ใช้โดยไม่มีชื่อ ทีมกลับหมู่บ้าน สมบัติและเครื่องมือที่เจอแล้วยังเป็นของคุณ แล้วเดินไปปากธารเพื่อเลือกลุ่มน้ำใหม่', 'ย้ายออก', async () => { if (K.busy()) return toast('รอให้ทีมหยุดก่อน'); if (pending(me())) await sync(); const r = await T.leave(); if (!r.ok) { play('no'); return toast(r.why); } Z.evict(me()); guests.clear(); dirty = false; X.home(); K.save(); U.refresh(true); play('done'); toast('ย้ายออกจากลุ่มน้ำแล้ว', 'gd'); });
+  ask('ย้ายไปลุ่มน้ำอื่น', 'ทางและสะพานที่คุณสร้างยังอยู่ให้คนที่นี่ใช้โดยไม่มีชื่อ ทีมกลับหมู่บ้าน สมบัติและเครื่องมือที่เจอแล้วยังเป็นของคุณ แล้วเดินไปปากธารเพื่อเลือกลุ่มน้ำใหม่', 'ย้ายออก', async () => { if (K.busy()) return toast('รอให้ทีมหยุดก่อน'); for (let i = 0; i < 90 && busy; i++) await new Promise(r => setTimeout(r, 100)); if (pending(me())) await sync(); if (!me().id) return; const r = await T.leave(); if (!r.ok) { play('no'); return toast(r.why); } const back = Z.evict(me()); guests.clear(); dirty = false; X.home(); K.save(); U.refresh(true); play('done'); toast('ย้ายออกจากลุ่มน้ำแล้ว' + (back.wood || back.stone ? ` ได้คืน ไม้ ${back.wood} หิน ${back.stone}` : ''), 'gd'); });
 }
 
 /* ---------------------------------------------------------------- ในแผงสำรวจของหมู่บ้าน และปุ่มลัด */
 B.row = () => {
   const w = me(); if (!w) return ''; const t = w.team, h = home(), away = h && h.team; if (!w.id || !w.cv) return `<div class="stage${w.id ? '' : ' lock'}"><div class="th basinth"></div><div><h3>ลุ่มน้ำ</h3><small>แผนที่ที่หมู่บ้านแปดหลังใช้ร่วมกัน พาทีมจากป่าฝั่งใต้เดินไปถึงปากธารทางซ้ายก่อน</small></div><button class="btn" disabled>ยังไปไม่ถึง</button></div>`;
-  const [a, b] = Z.goal(w), n = (w.mem || []).length; return `<div class="stage"><div class="th basinth"></div><div><h3>ลุ่มน้ำ</h3><small>${t ? 'ทีมกำลังอยู่ในลุ่มน้ำ' : a + ' · ' + b}</small><div class="cost">${n ? `<span>อยู่ด้วยกัน ${n} จาก 8 หลัง</span>` : ''}</div></div><button class="btn go" data-wild="basin">${t ? 'ไปที่ทีม' : 'ดูลุ่มน้ำ'}</button></div>`;
+  const [a, b] = Z.goal(w), n = (w.mem || []).length; return `<div class="stage"><div class="th basinth"></div><div><h3>ลุ่มน้ำ</h3><small>${t ? 'ทีมกำลังอยู่ในลุ่มน้ำ' : a + ' · ' + b}</small><div class="cost">${n ? `<span>อยู่ด้วยกัน ${n} จาก 8 หลัง</span>` : ''}</div></div><div class="two">${Z.shop(w).ok ? '<button class="btn sec" data-wild="market">เปิดตลาด</button>' : ''}<button class="btn go" data-wild="basin">${t ? 'ไปที่ทีม' : 'ดูลุ่มน้ำ'}</button></div></div>`;
 };
 B.keyPress = k => { if (k === 'm') { play('click'); map(); } };
 B.wire = () => { const e = el('button', 'btn sec', 'แผนที่ลุ่มน้ำ'); e.id = 'j-map'; e.onclick = () => { play('click'); map(); }; $('#jump').prepend(e); };

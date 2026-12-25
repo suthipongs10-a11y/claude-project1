@@ -43,10 +43,13 @@ export class Village extends Shared {
   asWho(d) { return { code: d.code, name: d.name, look: d.look, nb: d.nb.map(n => n.c), bad: d.blocked }; }
   /** เจ้าของกุญแจที่ถือสิทธิ์เล่นอยู่ตอนนี้เท่านั้น */
   async seat(key, dev) { const d = await this.own(key); return !d ? null : S.lease(d, { dev }) ? { who: this.asWho(d), b: d.b || '' } : { moved: true }; }
-  async sit(b) { const d = await this.get('d'); if (d) { d.b = b; await this.put(d); } }
+  /** จดที่นั่งใหม่เมื่อยังเป็นที่เดิมที่ผู้เรียกเห็น (was) เท่านั้น */
+  async sit(b, was) { const d = await this.get('d'); if (!d || (d.b || '') !== was) return false; d.b = b; await this.put(d); return true; }
+  async sat(b) { const d = await this.get('d'); return !!d && d.b === b; }
   /** หมู่บ้าน code จดเราไว้ และเราจดเขาไว้: บอกว่าเราอยู่ลุ่มน้ำไหน */
   async pal(code) { const d = await this.get('d'); return d && d.nb.some(n => n.c === code) && !d.blocked.includes(code) ? d.b || '' : null; }
-  async pair(who, off) { const d = await this.get('d'); if (!d) return false; if (off) d.nb = d.nb.filter(n => n.c !== who.c); else if (!S.link(d, who)) return false; await this.put(d); return true; }
+  /** คืน 2 = เพิ่งเพิ่มเข้าไป  1 = มีอยู่ก่อนแล้ว  0 = รายชื่อเต็ม */
+  async pair(who, off) { const d = await this.get('d'); if (!d) return 0; const had = d.nb.some(n => n.c === who.c); if (off) d.nb = d.nb.filter(n => n.c !== who.c); else if (!S.link(d, who)) return 0; await this.put(d); return had ? 1 : 2; }
   async forget(key) { const d = await this.own(key); if (!d) return null; if (d.b) await this.pool(d.b).bErase(d.code); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return { old: d.mv }; }
   /* ย้ายเครื่อง: รหัสใช้ครั้งเดียวอยู่ในก้อนของตัวเอง ('move:'+รหัส) 15 นาที แล้วลบทิ้ง */
   async hold(m) { await this.ctx.storage.put('m', m); await this.ctx.storage.setAlarm(m.till); }
@@ -55,6 +58,8 @@ export class Village extends Shared {
   /** ผูกรหัสกับกุญแจของเครื่องใหม่ เครื่องเดิมส่งซ้ำได้เมื่อคำตอบหายกลางทาง เครื่องอื่นใช้ไม่ได้แล้ว */
   async use(h) { const m = await this.peek(); if (!m || (m.used && m.used !== h)) return null; if (!m.used) { m.used = h; await this.ctx.storage.put('m', m); } return m; }
   async moving(key, code) { const d = await this.own(key); if (!d) return null; const old = d.mv; d.mv = code; await this.fresh(d, key); await this.put(d); return { old, c: d.code, n: d.name, l: d.look }; }
+  /** รูปแบบเซฟที่เก็บอยู่ ใช้ตรวจก่อนใช้รหัสย้ายเครื่อง */
+  async kept() { const v = await this.get('v'); return v ? v.f || 1 : 0; }
   async grant(code, h) {
     const d = await this.get('d'), v = await this.get('v'); if (!d || !v) return null;
     if (!(d.khs || []).includes(h)) { if (d.mv !== code) return null; d.mv = null; d.khs = [...(d.khs || []), h].slice(-5); await this.put(d); }
@@ -93,8 +98,9 @@ async function api(req, env, ctx) {
     const old = 'รหัสนี้ใช้ไม่ได้ อาจพิมพ์ผิด หมดเวลา หรือใช้ไปแล้ว'; if (typeof q.move !== 'string' || !S.MOVE.test(q.move)) return bad(old, 404);
     const box = vil('move:' + q.move); if (q.look) { const m = await box.peek(); return m && (!m.used || (S.KEYS.test(q.key) && m.used === await hash(q.key))) ? send({ ok: true, name: m.n, look: m.l }) : bad(old, 404); }
     if (typeof q.key !== 'string' || !S.KEYS.test(q.key)) return bad('เกมมีรุ่นใหม่ โหลดหน้านี้ใหม่แล้วใส่รหัสอีกครั้ง', 426);
-    const h = await hash(q.key), m = await box.use(h); if (!m) return bad(old, 404); const w = await vil(m.c).grant(q.move, h); if (!w) return bad(old, 404);
-    return w.f > (q.f || 1) ? bad('เกมมีรุ่นใหม่ โหลดหน้านี้ใหม่แล้วใส่รหัสอีกครั้ง', 426) : send({ ok: true, code: w.c, name: w.n, look: w.l, save: w.s });
+    const h = await hash(q.key), was = await box.peek(); if (!was || was.used && was.used !== h) return bad(old, 404); if (await vil(was.c).kept() > (q.f || 1)) return bad('เกมมีรุ่นใหม่ โหลดหน้านี้ใหม่แล้วใส่รหัสอีกครั้ง', 426);      // หน้ารุ่นเก่าไม่ทำให้รหัสหมด
+    const m = await box.use(h); if (!m) return bad(old, 404); const w = await vil(m.c).grant(q.move, h); if (!w) return bad(old, 404);
+    return send({ ok: true, code: w.c, name: w.n, look: w.l, save: w.s });
   }
   if (!known) return bad('ยังไม่ได้ตั้งชื่อเล่น', 401); const drain = c => { if (c) ctx.waitUntil(vil('move:' + c).drain()); };
   if (a === 'move') {

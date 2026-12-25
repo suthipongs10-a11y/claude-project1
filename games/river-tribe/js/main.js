@@ -113,7 +113,7 @@ addEventListener('keydown', e => {
   if (d) { if (V.place) { const P = V.place; P.x += d[0] || d[1] * 0; P.y += d[1]; V.checkPlace(); U.placeBar(); } else if (!document.activeElement || document.activeElement === document.body) { G.cam.x += d[0] * 40; G.cam.y += d[1] * 28; G.clampCam(); } } else if (k === 'enter' && V.place && document.activeElement === document.body) U.confirmPlace();
 });
 document.querySelectorAll('#dock button').forEach(b => b.onclick = () => { G.audio.start(); U.open(b.dataset.p); });
-$('#quest').onclick = () => { G.audio.start(); U.claim(); }; $('#crest').onclick = () => { if (G.world) { if (G.world.busy()) return; G.world.home(); } G.focus(S.b[0]); U.select(S.b[0].id); };
+$('#quest').onclick = () => { G.audio.start(); U.claim(); }; $('#crest').onclick = () => { if (G.world && G.world.far()) { if (G.world.busy()) return; G.world.home(); } G.focus(S.b[0]); U.select(S.b[0].id); };
 $('#s-in').onclick = () => G.zoomBy(1); $('#s-out').onclick = () => G.zoomBy(-1); $('#s-menu').onclick = U.menu;
 $('#s-snd').onclick = () => { G.audio.start(); $('#s-snd').setAttribute('aria-pressed', G.audio.toggle()); }; $('#s-snd').setAttribute('aria-pressed', G.audio.on);
 $('#p-rush').onclick = () => B.plan('rush'); $('#p-guard').onclick = () => B.plan('guard'); $('#p-pet').onclick = B.armPet; $('#b-auto').onclick = B.toggleAuto; $('#b-fast').onclick = B.toggleFast; $('#b-quit').onclick = B.quit; if (G.world) G.world.wire();
@@ -144,7 +144,7 @@ const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(),
 /** บอกว่าของหายครั้งเดียวต่อหนึ่งเหตุการณ์ ไม่ว่าจะเห็นตอนนั้นหรือกลับมาทีหลัง */
 /** ของใหม่ที่เป้าหมายจะไม่พาไปเจอ เพราะหมู่บ้านนี้ผ่านช่วงนั้นมาก่อนแล้ว  บอกครั้งเดียว */
 const fresh = () => { if (document.body.dataset.mode !== 'village' || far() || !$('#modal').hidden || U.isOpen()) return setTimeout(fresh, 4000); if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (G.world && S.quest > 4 && !G.world.state().stat.trips) U.tipOnce('new-world', 'ของใหม่: ป่าฝั่งใต้เปิดแล้ว กดสำรวจ แล้วพาทีมสามคนข้ามสะพานออกไป'); else if (R.nightOpen(S) && S.quest > 20) U.tipOnce('new-night', 'ของใหม่: คืนเฝ้ายาม แตะคบไฟที่ปากทาง หรือกดสำรวจ แล้วแบ่งหกคนเฝ้าสองทาง'); else if (S.quest > 22) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
-let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจร แล้วล้มตัวที่แบกถุงก่อนมันหนี'); };
+let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจร แล้วล้มตัวที่แบกถุงก่อนมันหนี'); }; G.told = () => { if (running && !H && document.body.dataset.mode === 'village' && !far()) told(); };
 const bagText = L => { const o = {}; for (const q of L) o[q.k] = (o[q.k] || 0) + q.n; return Object.entries(o).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); }; G.bagText = bagText;
 const TOP = { garden: 40, house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 };
 const mine = () => S;
@@ -194,7 +194,7 @@ function events(L, quiet) {
   for (const e of L) {
     if (e.t === 'recruit') { if (!H) V.arrive(e.p); if (!quiet) { G.audio.play('done'); U.toast(e.p.name + 'ขอเข้าร่วมเผ่า', true); } }
     else if (e.t === 'built') { let w; if (R.BUILD[e.b.type].make && !R.worker(S, e.b)) { w = S.p.find(p => !p.busy && !p.work); if (w) R.assign(S, m, w.id, e.b.id); } R.sync(S, m); V.grid(); if (quiet) continue; V.burst(e.b); G.audio.play('done'); U.toast('สร้าง' + R.BUILD[e.b.type].name + 'เสร็จแล้ว', true); if (w) U.toast(w.name + 'เริ่มงานที่' + R.BUILD[e.b.type].name); if (e.b.type === 'tower') U.towerSay(e.b); U.refresh(true); }
-    else if (quiet) { if (e.t === 'gone') late = 'โจรหนีไปแล้ว พร้อม' + bagText(e.bag); continue; }
+    else if (quiet) { if (e.t === 'steal' && !H && far() && document.body.dataset.mode === 'village') { G.audio.play('warn'); U.toast('โจรขโมย' + bagText(e.bag) + ' ที่หมู่บ้าน กลับไปตามชิงคืนได้'); } if (e.t === 'gone') late = 'โจรหนีไปแล้ว พร้อม' + bagText(e.bag); continue; }
     else if (e.t === 'up') { V.burst(e.b, ['#98f4d2', '#fff4a4', '#ffffff']); G.audio.play('win'); U.toast('ศูนย์เผ่าเป็นระดับ 2 แล้ว', true); U.refresh(true); }
     else if (e.t === 'trained') { const a = V.actors.get(e.p.id); if (a) a.hop = 1; const b = S.b.find(b => b.type === 'training'); if (b) V.burst(b); G.audio.play('done'); U.toast(e.p.name + 'เป็น' + R.JOBS[e.p.job].name + 'แล้ว', true); U.refresh(true); }
     else if (e.t === 'meal') { G.audio.play('done'); U.toast(R.RES[e.k] + (e.n > 1 ? ' ' + e.n + ' จาน' : '') + 'พร้อมแล้ว', true); U.refresh(true); }

@@ -114,7 +114,10 @@ function route(w, tx, ty, near) {
 const campNear = (w, k) => w.camp && site(w, ...w.camp)[k] ? 2 : 0, gainOf = w => YIELD * (has(w, 'spear') ? 2 : 1) + campNear(w, 'forest');
 /** สรุปค่าใช้จ่ายของเส้นทางก่อนกดไป */
 function plan(w, x, y, near) {
-  const path = route(w, x, y, near); if (!path) return null; let wood = 0, get = 0, fresh = 0, left = w.S.res.wood, stop = -1, water = 0, gorge = 0; const g = gainOf(w);
+  const path = route(w, x, y, near); return path && tally(w, path);
+}
+function tally(w, path) {
+  let wood = 0, get = 0, fresh = 0, left = w.S.res.wood, stop = -1, water = 0, gorge = 0; const g = gainOf(w);
   path.forEach(([a, b], i) => { const k = kind(w, a, b), c = price(w, k); if (k === 'road') return; fresh++; if (k === 'water') water++; if (k === 'gorge') gorge++; wood += c; if (stop < 0 && left < c) stop = i; left += (k === 'tree' ? g : 0) - c; if (k === 'tree') get += g; });
   return { path, wood, get, fresh, water, gorge, stop, foe: path.map(q => Object.keys(FOES).find(k => spots(w, k) && dist(q, posOf(w, k)) <= rOf(k))).find(Boolean) || null };
 }
@@ -210,7 +213,7 @@ function settle(w, F, res) {
 /** ผืนดินที่เดินถึงกันได้โดยไม่ข้ามน้ำหรือเหว  across = ทางไปถึงผืนนั้นแล้วหรือยัง */
 const region = p => { const L = new Uint8Array(NN), q = [id(...p)]; L[q[0]] = 1; while (q.length) { const [x, y] = xy(q.pop()); for (const [a, b] of D4) { const X = x + a, Y = y + b, i = id(X, Y); if (in_(X, Y) && !L[i] && !'xwv'.includes(cell(X, Y))) { L[i] = 1; q.push(i); } } } return L; };
 const across = (w, L) => { for (let i = 0; i < NN; i++) if (w.road[i] && L[i]) return true; return false; };
-return { M, N, KEY, price, GATE, SKILL, FOES, SITES, ITEMS, COST, ENT, OLD, STUMP, ROCK, D4, id, xy, at, dist, in_, cell, wet, siteAt, solid, bits, unbits, fresh, clean, open, pack, store, team, has, gateOf, depart, home, atGate, ent, isTree, seen, road, item, kind, alive, posOf, rOf, foeAt, spots, sight, look, route, plan, toward, step, gain, give, chop, gather, prowl, pass, site, campsOf, campSpot, canCamp, camp, atCamp, bed, tired, rest, lit, canFind, find, edge, reach, fight, beat, odds, settle, region, across };
+return { M, N, KEY, price, GATE, SKILL, FOES, SITES, ITEMS, COST, ENT, OLD, STUMP, ROCK, D4, id, xy, at, dist, in_, cell, wet, siteAt, solid, bits, unbits, fresh, clean, open, pack, store, team, has, gateOf, depart, home, atGate, ent, isTree, seen, road, item, kind, alive, posOf, rOf, foeAt, spots, sight, look, route, plan, tally, toward, step, gain, give, chop, gather, prowl, pass, site, campsOf, campSpot, canCamp, camp, atCamp, bed, tired, rest, lit, canFind, find, edge, reach, fight, beat, odds, settle, region, across };
 }
 
 /* ================================================================ ป่าฝั่งใต้ ต่อจากหมู่บ้าน */
