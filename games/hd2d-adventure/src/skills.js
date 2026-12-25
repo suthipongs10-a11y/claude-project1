@@ -33,7 +33,7 @@ export class Skills {
   /** the six attributes and what they come to */
   attrs(T, lv, left) {
     const sum = total(T), main = mainOf(T), box = $('sList'), was = document.activeElement?.closest?.('.at')?.dataset.k;
-    const rows = ATTR.map(k => { const A = ATTRS[k], v = T.st[k], c = cost(v), row = el('div', 'at'), name = el('b', '', A.name), n = el('span', '', String(v)), n1 = sum[k] - 1, b = el('button', '', v >= CAP ? 'สูงสุด' : '+1'); row.dataset.k = k; row.style.setProperty('--ac', A.css); if (k === main) name.append(el('small', '', T.job ? 'หลักของอาชีพ' : 'หลัก'));
+    const rows = ATTR.map(k => { const A = ATTRS[k], v = T.st[k], c = cost(v), row = el('div', 'at'), name = el('b', '', A.name), n = el('span', '', String(v)), n1 = sum[k] - 1, b = el('button', '', v >= CAP ? 'สูงสุด' : '+1'); row.dataset.k = k; row.style.setProperty('--ac', A.css); if (k === main) name.append(el('small', '', 'หลัก'));
       const say = el('p', '', `${n1 ? '' : 'แต้มละ '}${attrWords(T.job, k, n1 || 1).map(q => q.join(' ')).join('  ')}`); if (sum[k] > v) n.append(el('em', '', '+' + (sum[k] - v))); n.title = sum[k] > v ? `${v} จากแต้ม และ ${sum[k] - v} จากอุปกรณ์` : '';
       b.type = 'button'; b.disabled = v >= CAP || c > left; b.setAttribute('aria-label', `เพิ่ม ${A.tag} ใช้ ${c} แต้ม`); if (v < CAP) b.append(el('small', '', `${c} แต้ม`));
       b.onpointerdown = e => { this.held = false; this.finger = e.pointerType !== 'mouse'; if (e.button) return; if (this.finger) this.hold(k, 420); /* it may be the start of a scroll */ else { e.preventDefault(); this.sure = 0; if (this.o.act('raise', k)) { this.fill(); this.hold(k, 380); } } };
