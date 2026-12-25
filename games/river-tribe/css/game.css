@@ -176,7 +176,7 @@ body:not([data-mode=visit]) #visit{display:none}
 .dlg{width:min(520px,100%);max-height:calc(100vh - 24px);display:flex;flex-direction:column;filter:drop-shadow(0 8px 0 rgba(28,20,38,.4));animation:pop .24s}
 .dlg.wide{width:min(720px,100%)}
 @keyframes pop{from{transform:translateY(14px) scale(.96);opacity:0}}
-.dlg h2{font-size:26px;line-height:1.2;text-align:center}
+.dlg h2{font-size:26px;line-height:1.2;text-align:center;padding-top:.4em}
 .dlg .c{text-align:center}
 .loot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
 .loot span{display:grid;justify-items:center;background:#fff6dc;box-shadow:inset 0 0 0 2px #d6b27a;border-radius:4px;padding:6px 14px;font-weight:700;min-width:74px}
