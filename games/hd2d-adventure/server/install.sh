@@ -60,9 +60,11 @@ apt_() { DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -y -qq -o DPk
 
 game() {
   step 'ดึงตัวเกม'; local repo=$OPT/repo f head; export GIT_TERMINAL_PROMPT=0
-  if ! git ls-remote --exit-code --heads "$REPO" "refs/heads/$BRANCH" >/dev/null 2>&1; then head=$(git ls-remote --symref "$REPO" HEAD 2>/dev/null | sed -n 's#^ref: refs/heads/\(.*\)[[:space:]]HEAD$#\1#p') || true; [ -n "$head" ] || die "ติดต่อ $REPO ไม่ได้" 'ตรวจว่าเครื่องออกอินเทอร์เน็ตได้:  curl -I https://github.com' 'ถ้าได้ ให้รอสักครู่แล้วรันคำสั่งเดิมอีกครั้ง'; warn "ไม่มีสาขา $BRANCH แล้ว ใช้สาขา $head แทน"; BRANCH="$head"; fi
+  # 2 = the other side has answered, and there is no such branch; anything else is only a bad line
+  f=0 head=''; git ls-remote --exit-code --heads "$REPO" "refs/heads/$BRANCH" >/dev/null 2>&1 || f=$?; if [ $f != 0 ]; then [ $f != 2 ] || head=$(git ls-remote --symref "$REPO" HEAD 2>/dev/null | sed -n 's#^ref: refs/heads/\(.*\)[[:space:]]HEAD$#\1#p') || true; [ -n "$head" ] || die "ติดต่อ $REPO ไม่ได้" 'ตรวจว่าเครื่องออกอินเทอร์เน็ตได้:  curl -I https://github.com' 'ถ้าได้ ให้รอสักครู่แล้วรันคำสั่งเดิมอีกครั้ง'; warn "ไม่มีสาขา $BRANCH แล้ว ใช้สาขา $head แทน"; BRANCH="$head"; fi
   # only this folder, only the newest state: a few ten MB instead of everything that ever was
-  if git -C $repo rev-parse -q --verify HEAD >/dev/null 2>&1; then git -C $repo remote set-url origin "$REPO"; else [ ! -e $repo ] || mv $repo $TMP/repo; git init -q $repo; git -C $repo remote add origin "$REPO"; git -C $repo config remote.origin.promisor true; git -C $repo config remote.origin.partialclonefilter blob:none; git -C $repo sparse-checkout init --cone; fi
+  # a lock that is still there: an earlier run was killed in the middle. Then the folder is made anew
+  if [ -z "$(find $repo/.git -name '*.lock' 2>/dev/null)" ] && git -C $repo rev-parse -q --verify HEAD >/dev/null 2>&1; then git -C $repo remote set-url origin "$REPO"; else [ ! -e $repo ] || mv $repo $TMP/repo; git init -q $repo; git -C $repo remote add origin "$REPO"; git -C $repo config remote.origin.promisor true; git -C $repo config remote.origin.partialclonefilter blob:none; git -C $repo sparse-checkout init --cone; fi
   git -C $repo sparse-checkout set "$SUB"; git -C $repo fetch -q --depth 1 --filter=blob:none origin "refs/heads/$BRANCH" || git -C $repo fetch -q --depth 1 origin "refs/heads/$BRANCH"; git -C $repo checkout -q -f --detach FETCH_HEAD; COMMIT=$(git -C $repo rev-parse --short=10 HEAD)
   for f in index.html src/main.js server/server.mjs server/install.sh server/phasai; do [ -f "$repo/$SUB/$f" ] || die "ในสาขา $BRANCH ไม่มีไฟล์ $SUB/$f" 'ตรวจค่า PHASAI_BRANCH หรือรอให้ผู้พัฒนาอัปโหลดให้ครบแล้วลองใหม่'; done; fine "รุ่น $COMMIT ($(git -C $repo log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M'))"; }
 
@@ -174,7 +176,7 @@ Persistent=true
 WantedBy=timers.target
 UNIT
   put /usr/local/bin/phasai 755 <"$OPT/repo/$SUB/server/phasai" || true; prev=$(readlink $OPT/game 2>/dev/null || true); release; label; systemctl daemon-reload; systemctl enable -q phasai.service phasai-backup.timer; systemctl restart phasai.service; systemctl start phasai-backup.timer
-  if ! healthy; then journalctl -u phasai -n 25 --no-pager 2>/dev/null || true; if [ -n "$prev" ] && [ "$prev" != "game-$COMMIT" ] && [ -d "$OPT/$prev" ]; then point game "$prev"; systemctl restart phasai.service; die "รุ่นใหม่ $COMMIT เปิดไม่ขึ้น จึงกลับไปใช้รุ่นเดิมให้แล้ว" 'เกมยังเล่นได้ตามปกติ รอผู้พัฒนาแก้แล้วค่อยอัปเดตใหม่'; fi; die 'เกมเปิดไม่ขึ้น' 'ดูสาเหตุ:  phasai logs' 'ลองใหม่:  phasai restart'; fi
+  if ! healthy; then journalctl -u phasai -n 25 --no-pager 2>/dev/null || true; if [ -n "$prev" ] && [ "$prev" != "game-$COMMIT" ] && [ -d "$OPT/$prev" ]; then point game "$prev"; systemctl restart phasai.service; if COMMIT="${prev#game-}" healthy; then die "รุ่นใหม่ $COMMIT เปิดไม่ขึ้น จึงกลับไปใช้รุ่นเดิมให้แล้ว" 'เกมยังเล่นได้ตามปกติ รอผู้พัฒนาแก้แล้วค่อยอัปเดตใหม่'; fi; fi; die 'เกมเปิดไม่ขึ้น' 'ดูสาเหตุ:  phasai logs' 'ลองใหม่:  phasai restart'; fi
   # the last version stays, in case one wants to go back; older ones go
   for d in $OPT/game-*; do case "${d##*/}" in "game-$COMMIT" | "$prev") ;; *) away "$d" ;; esac; done; for d in $OPT/node-*; do [ "${d##*/}" = "$(readlink $OPT/node)" ] || away "$d"; done; fine "เกมทำงานแล้วที่ 127.0.0.1:$PORT"; }
 healthy() { local i; for i in $(seq 1 40); do if [[ "$(curl -fsS --noproxy '*' --max-time 3 "http://127.0.0.1:$PORT/healthz" 2>/dev/null || true)" == *"\"version\":\"$COMMIT\""* ]]; then return 0; fi; sleep 0.5; done; return 1; }
@@ -226,7 +228,7 @@ CONF
 }
 front() {
   step 'เปิด https'; local busy='' p who='โปรแกรมอื่น'; if ! alive phasai-web.service; then for p in 80 443; do if taken $p; then busy="$busy $p"; fi; done; fi
-  if [ -n "$busy" ]; then FRONT=other; if pgrep -x nginx >/dev/null; then who=nginx; elif pgrep -x 'apache2|httpd' >/dev/null; then who=apache; fi; warn "พอร์ต$busy มี $who ใช้อยู่ จะไม่ไปยุ่งกับมัน ต้องบอกให้มันส่งต่อมาที่เกมเอง (วิธีอยู่ท้ายนี้)"; return; fi
+  if [ -n "$busy" ]; then FRONT=other; systemctl disable -q --now phasai-web.service 2>/dev/null || true; if pgrep -x nginx >/dev/null; then who=nginx; elif pgrep -x 'apache2|httpd' >/dev/null; then who=apache; fi; warn "พอร์ต$busy มี $who ใช้อยู่ จะไม่ไปยุ่งกับมัน ต้องบอกให้มันส่งต่อมาที่เกมเอง (วิธีอยู่ท้ายนี้)"; return; fi
   FRONT=caddy; own_caddy || die 'โหลด Caddy (ตัวทำ https) ไม่ได้' "ตัวเกมทำงานแล้วที่ 127.0.0.1:$PORT แต่ยังเปิดจากข้างนอกไม่ได้" 'รอสักครู่แล้วรันคำสั่งเดิมอีกครั้ง'
   if caddyfile | put $ETC/Caddyfile; then WEB_NEW=1; fi; HOME=$TMP XDG_DATA_HOME=$TMP XDG_CONFIG_HOME=$TMP $OPT/bin/caddy validate --config $ETC/Caddyfile --adapter caddyfile >$TMP/caddy.log 2>&1 || { cat $TMP/caddy.log >&2; die 'ค่าตั้งของ https ไม่ผ่านการตรวจ' 'แจ้งผู้พัฒนาพร้อมข้อความข้างบน'; }
   if put $UNITS/phasai-web.service <<UNIT
@@ -271,7 +273,7 @@ UNIT
 firewall() {
   local ufw=0 r; if command -v ufw >/dev/null && [[ "$(LC_ALL=C ufw status 2>/dev/null || true)" == 'Status: active'* ]]; then ufw=1; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; fine 'เปิดพอร์ต 80 และ 443 ใน ufw แล้ว'; fi
   if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then firewall-cmd -q --permanent --add-service=http; firewall-cmd -q --permanent --add-service=https; firewall-cmd -q --reload; fine 'เปิดพอร์ต 80 และ 443 ใน firewalld แล้ว'
-  elif [ $ufw = 0 ] && command -v iptables >/dev/null; then r=$(iptables -S INPUT 2>/dev/null || true); if grep -Eq '^-P INPUT DROP|^-A INPUT -j (REJECT|DROP)' <<<"$r" && ! grep -Eq 'dports? [0-9,]*\b80\b.*ACCEPT' <<<"$r"; then warn 'เครื่องนี้มีกฎ iptables ที่กันพอร์ต 80 และ 443 อยู่ (พบบ่อยใน Oracle Cloud) เปิดเองด้วยคำสั่งนี้:'; note 'iptables -I INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT && netfilter-persistent save'; fi; fi; }
+  elif [ $ufw = 0 ] && command -v iptables >/dev/null; then r=$(iptables -S INPUT 2>/dev/null || true); if grep -Eq '^-P INPUT DROP|^-A INPUT -j (REJECT|DROP)' <<<"$r" && ! grep -Eq 'dports? [0-9,]*\b80\b.*ACCEPT' <<<"$r"; then warn 'เครื่องนี้มีกฎ iptables ที่กันพอร์ต 80 และ 443 อยู่ (พบบ่อยใน Oracle Cloud) เปิดเองด้วยคำสั่งนี้:'; note 'sudo iptables -I INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save'; fi; fi; }
 
 remember() { put $ETC/install.conf <<CONF || true
 DOMAIN=$DOMAIN
@@ -293,7 +295,7 @@ finish() {
   printf '\nคำสั่งที่ใช้บ่อย\n  phasai status    ดูว่าทำงานอยู่ไหม มีกี่คน\n  phasai update    อัปเดตเกม\n  phasai backup    สำรองข้อมูลเดี๋ยวนี้ (ระบบทำเองทุกวันอยู่แล้ว)\n  phasai help      คำสั่งทั้งหมด\n\n'; }
 other_web() { cat <<CONF
 
-ถ้าเป็น nginx สร้างไฟล์ /etc/nginx/conf.d/phasai.conf ใส่ข้อความนี้ แล้วรัน  nginx -t && systemctl reload nginx
+ถ้าเป็น nginx สร้างไฟล์ /etc/nginx/conf.d/phasai.conf ใส่ข้อความนี้ แล้วรัน  sudo nginx -t && sudo systemctl reload nginx
 
 map \$http_upgrade \$phasai_connection { default upgrade; '' ''; }
 server {
@@ -311,8 +313,8 @@ server {
     }
 }
 
-จากนั้นขอ https ด้วย  certbot --nginx -d $DOMAIN
-(บน Alma, Rocky, Fedora ให้รัน  setsebool -P httpd_can_network_connect 1  ด้วย)
+จากนั้นขอ https ด้วย  sudo certbot --nginx -d $DOMAIN
+(บน Alma, Rocky, Fedora ให้รัน  sudo setsebool -P httpd_can_network_connect 1  ด้วย)
 
 ถ้าเป็น Apache 2.4.47 ขึ้นไป เปิด mod_proxy กับ mod_proxy_http แล้วใส่ใน VirtualHost ของ $DOMAIN
 

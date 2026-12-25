@@ -1,5 +1,6 @@
 # The game with https in front, on a machine with Docker, from this folder:
-#   DOMAIN=game.example.com docker compose up -d --build
+#   echo DOMAIN=game.example.com > .env      (once; every later command needs it, too)
+#   docker compose up -d --build
 # Accounts and saves live in the volume "data", certificates in "web".
 name: phasai
 services:

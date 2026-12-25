@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/suthipongs10-a11y/claude-project1/c
 
 คู่มือฉบับละเอียดสำหรับคนที่ไม่เคยใช้ VPS อยู่ที่ [server/README.md](server/README.md)
 
-ใช้ Docker แทนก็ได้ จากโฟลเดอร์ `server/`: `DOMAIN=game.example.com docker compose up -d --build` หรือลองบนเครื่องตัวเองด้วย `node server/server.mjs` แล้วเปิด http://localhost:8080
+ใช้ Docker แทนก็ได้ จากโฟลเดอร์ `server/`: `echo DOMAIN=game.example.com > .env` แล้ว `docker compose up -d --build` หรือลองบนเครื่องตัวเองด้วย `node server/server.mjs` แล้วเปิด http://localhost:8080
 
 ## การควบคุม
 

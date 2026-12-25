@@ -34,6 +34,8 @@ curl -fsSL https://raw.githubusercontent.com/suthipongs10-a11y/claude-project1/c
 curl -fsSL https://raw.githubusercontent.com/suthipongs10-a11y/claude-project1/claude/happy-knuth-f9wv2y/games/hd2d-adventure/server/install.sh | sudo bash -s -- game.example.com
 ```
 
+ถ้าขึ้นว่า `sudo: command not found` หรือ `curl: command not found` (พบใน Debian แบบเล็ก) ให้รัน `apt-get update && apt-get install -y curl sudo` ก่อน แล้ววางคำสั่งเดิมอีกครั้ง (บน AlmaLinux, Rocky, Fedora ใช้ `dnf install -y sudo`)
+
 เสร็จแล้วจะมีกรอบบอกที่อยู่ของเกม เปิดในเบราว์เซอร์แล้วส่งให้เพื่อนได้เลย ถ้าระหว่างทางมีปัญหา จะมีข้อความบอกว่าต้องทำอะไร และรันคำสั่งเดิมซ้ำได้เสมอ ข้อมูลผู้เล่นไม่หาย
 
 ## ใช้โดเมนของตัวเอง
@@ -74,7 +76,15 @@ curl -fsSL https://raw.githubusercontent.com/suthipongs10-a11y/claude-project1/c
 scp "root@203.0.113.7:/var/backups/phasai/*" .
 ```
 
-ถ้าจะย้ายไป VPS ใหม่ ให้ติดตั้งบนเครื่องใหม่ ส่งไฟล์สำรองขึ้นไป แล้วสั่ง `phasai restore <ไฟล์>`
+ถ้าเข้าเครื่องด้วยชื่ออื่นที่ไม่ใช่ `root` เช่น `ubuntu` คำสั่งข้างบนจะขึ้นว่า Permission denied ให้เข้า VPS แล้วคัดลอกไฟล์มาไว้ในโฟลเดอร์ของตัวเองก่อน
+
+```
+sudo sh -c "cp /var/backups/phasai/phasai-*.gz $HOME && chown $USER $HOME/phasai-*.gz"
+```
+
+แล้วสั่งจากคอมของคุณ `scp "ubuntu@203.0.113.7:phasai-*.gz" .`
+
+ถ้าจะย้ายไป VPS ใหม่ ให้ติดตั้งบนเครื่องใหม่ ส่งไฟล์สำรองขึ้นไปจากคอมด้วย `scp <ไฟล์> root@<IP ใหม่>:` แล้วเข้าเครื่องใหม่สั่ง `phasai restore <ไฟล์>`
 
 ## เปิดไม่ได้ ทำอย่างไร
 
@@ -121,7 +131,8 @@ scp "root@203.0.113.7:/var/backups/phasai/*" .
 **Docker** จากโฟลเดอร์นี้ในตัวโปรเจกต์ โดเมนต้องชี้มาที่เครื่องก่อน
 
 ```
-DOMAIN=game.example.com docker compose up -d --build
+echo DOMAIN=game.example.com > .env
+docker compose up -d --build
 ```
 
 **ลองบนคอมของตัวเอง** ต้องมี Node 18 ขึ้นไป รันจากโฟลเดอร์ของเกม แล้วเปิด `http://localhost:8080` ข้อมูลอยู่ใน `./data`

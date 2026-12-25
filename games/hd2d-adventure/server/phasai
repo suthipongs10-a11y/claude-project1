@@ -11,29 +11,29 @@ health() { curl -fsS --noproxy '*' --max-time 4 "http://127.0.0.1:$(port)/health
 field() { sed -n "s/.*\"$1\":\"\{0,1\}\([^\",}]*\).*/\1/p"; }
 awake() { local i; for i in $(seq 1 40); do if [ -n "$(health)" ]; then return 0; fi; sleep 0.5; done; return 1; }
 sure() { local a=''; printf '%s\nพิมพ์ yes แล้วกด Enter เพื่อทำต่อ: ' "$1"; read -r a </dev/tty || true; [ "$a" = yes ] || die 'ยกเลิกแล้ว ไม่มีอะไรเปลี่ยน'; }
-root() { [ "$(id -u)" = 0 ] || { if command -v sudo >/dev/null; then exec sudo -- "$0" "$@"; fi; die 'ต้องใช้สิทธิ์ root' "ลอง  sudo phasai $*"; }; }
+root() { [ "$(id -u)" = 0 ] || { if command -v sudo >/dev/null; then exec sudo -- "$0" "$@"; fi; die 'ต้องใช้สิทธิ์ root' 'เข้าเป็น root ก่อนด้วย  su -  แล้วพิมพ์คำสั่งเดิม'; }; }
 
 status() {
-  local h d a up f; h=$(health || true); d=$(conf DOMAIN); if [ -n "$h" ]; then up=$(field uptime <<<"$h"); printf 'เกม        ทำงานอยู่ รุ่น %s เปิดมา %d วัน %d ชั่วโมง %d นาที\nผู้เล่น     %s คนออนไลน์ตอนนี้\n' "$(field version <<<"$h")" $((up / 86400)) $((up % 86400 / 3600)) $((up % 3600 / 60)) "$(field players <<<"$h")"; else printf 'เกม        ไม่ตอบ  ดูสาเหตุด้วย  phasai logs  แล้วลอง  phasai restart\n'; fi
+  local h d a up f; [ -e $ETC/install.conf ] || die 'การติดตั้งยังไม่เสร็จ' 'รันคำสั่งติดตั้งเดิมอีกครั้ง รันซ้ำได้ ข้อมูลผู้เล่นไม่หาย'; h=$(health || true); d=$(conf DOMAIN); if [ -n "$h" ]; then up=$(field uptime <<<"$h"); printf 'เกม        ทำงานอยู่ รุ่น %s เปิดมา %d วัน %d ชั่วโมง %d นาที\nผู้เล่น     %s คนออนไลน์ตอนนี้\n' "$(field version <<<"$h")" $((up / 86400)) $((up % 86400 / 3600)) $((up % 3600 / 60)) "$(field players <<<"$h")"; else printf 'เกม        ไม่ตอบ  ดูสาเหตุด้วย  phasai logs  แล้วลอง  phasai restart\n'; fi
   if [ "$(conf FRONT)" = caddy ]; then if curl -fsS --noproxy '*' --max-time 8 --resolve "$d:443:127.0.0.1" "https://$d/healthz" >/dev/null 2>&1; then printf 'ที่อยู่      https://%s\n' "$d"; else printf 'ที่อยู่      https://%s ยังไม่พร้อม (ตรวจว่าโดเมนชี้มาที่ %s และผู้ให้บริการ VPS เปิด TCP 80 กับ 443 แล้ว)\n' "$d" "$(conf IP)"; fi; a=$(conf IP); if [ -n "$a" ]; then printf 'สำรอง      http://%s\n' "$a"; fi; else printf 'ที่อยู่      https://%s ผ่านเว็บเซิร์ฟเวอร์ของเครื่อง (เกมอยู่ที่ 127.0.0.1:%s)\n' "$d" "$(port)"; fi
   if [ "$(id -u)" = 0 ]; then printf 'บัญชี       %s บัญชี ใช้พื้นที่ %s\n' "$(find $DATA/accounts -maxdepth 1 -name '*.json' 2>/dev/null | wc -l)" "$(du -sh $DATA 2>/dev/null | cut -f1)"; f=$(newest | head -n1); printf 'สำรองล่าสุด  %s\n' "${f:-ยังไม่มี}"; fi; printf 'ดิสก์ว่าง    %s\n' "$(df -Ph $DATA 2>/dev/null | awk 'NR==2{print $4}')"; [ -n "$h" ]; }
 
 newest() { find $BACK -maxdepth 1 -type f -name 'phasai-*.tar.gz' -printf '%f\n' 2>/dev/null | sort -r; }
 # each file is replaced in one step while the game runs, so a copy at any moment is whole
 backup() {
-  local f code=0 n; f="phasai-$(date +%Y%m%d-%H%M%S).tar.gz"; [ -d $DATA/accounts ] || die 'ยังไม่มีข้อมูลให้สำรอง'; install -d -m 700 $BACK; umask 077; tar -czf "$BACK/.new" --exclude='*.tmp' -C /var/lib phasai 2>/dev/null || code=$?; [ $code -le 1 ] || die 'เขียนไฟล์สำรองไม่ได้' 'ดิสก์อาจเต็ม ตรวจด้วย  df -h'; tar -tzf "$BACK/.new" >/dev/null || die 'ไฟล์สำรองเสีย ลองใหม่อีกครั้ง'
+  local f code=0 n; f="phasai-$(date +%Y%m%d-%H%M%S).tar.gz"; [ -d $DATA/accounts ] || die 'ยังไม่มีข้อมูลให้สำรอง'; install -d -m 700 $BACK; umask 077; tar -czf "$BACK/.new" --exclude='*.tmp' -C /var/lib phasai 2>/dev/null || code=$?; [ $code -le 1 ] || { rm -f /var/backups/phasai/.new; die 'เขียนไฟล์สำรองไม่ได้' 'ดิสก์อาจเต็ม ตรวจด้วย  df -h'; }; tar -tzf "$BACK/.new" >/dev/null || die 'ไฟล์สำรองเสีย ลองใหม่อีกครั้ง'
   mv -f "$BACK/.new" "$BACK/$f"; newest | tail -n +$((KEEP + 1)) | while read -r n; do rm -f "/var/backups/phasai/$n"; done; printf 'สำรองแล้ว %s/%s (%s)\n' "$BACK" "$f" "$(du -h "$BACK/$f" | cut -f1)"; }
 restore() {
   local f="${1:-}" side names kinds; if [ -z "$f" ]; then printf 'ใช้แบบนี้  phasai restore <ไฟล์>  ไฟล์ที่มี\n'; newest | sed 's/^/  /'; return 1; fi; [ -f "$f" ] || f="$BACK/$f"; [ -f "$f" ] || die "ไม่พบไฟล์ $1" 'ดูรายชื่อไฟล์ด้วย  phasai restore'
   # only folders and plain files below phasai/: a file from somewhere else must not write anywhere else
   # (lists in variables: grep -q at the end of a pipe stops reading early, and pipefail would take that for a failure)
   names=$(tar -tzf "$f" 2>/dev/null) && kinds=$(tar -tvzf "$f" 2>/dev/null) || die 'ไฟล์นี้เปิดไม่ได้หรือเสีย'; if grep -Evq '^phasai(/|$)' <<<"$names" || grep -Eq '(^|/)\.\.(/|$)' <<<"$names" || grep -vq '^[-d]' <<<"$kinds" || ! grep -q '^phasai/accounts/' <<<"$names"; then die 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของเกม'; fi
-  sure "จะเอาข้อมูลจาก $(basename "$f") มาแทนข้อมูลปัจจุบัน ผู้เล่นทุกคนจะกลับไป ณ ตอนนั้น (ข้อมูลปัจจุบันจะถูกสำรองไว้ก่อน)"; if [ -d $DATA/accounts ]; then backup; fi; side="/var/lib/phasai-old-$(date +%Y%m%d-%H%M%S)"; mkdir -m 700 "$side" "$side/new"; tar -xzf "$f" -C "$side/new" --no-same-owner --no-same-permissions; systemctl stop phasai.service; mv -T $DATA "$side/data"; mv -T "$side/new/phasai" $DATA; rmdir "$side/new"; chown -R phasai:phasai $DATA; chmod 750 $DATA; chmod 700 $DATA/accounts
+  sure "จะเอาข้อมูลจาก $(basename "$f") มาแทนข้อมูลปัจจุบัน ทุกบัญชีจะกลับไป ณ ตอนนั้น แต่คนที่เปิดเกมค้างอยู่ หรือมีเซฟที่ใหม่กว่าในเบราว์เซอร์ อาจส่งเซฟนั้นกลับขึ้นมาทับได้ (ข้อมูลปัจจุบันจะถูกสำรองไว้ก่อน)"; if [ -d $DATA/accounts ]; then KEEP=1000 backup; fi; side="/var/lib/phasai-old-$(date +%Y%m%d-%H%M%S)"; mkdir -m 700 "$side" "$side/new"; tar -xzf "$f" -C "$side/new" --no-same-owner --no-same-permissions; systemctl stop phasai.service; mv -T $DATA "$side/data"; mv -T "$side/new/phasai" $DATA; rmdir "$side/new"; chown -R phasai:phasai $DATA; chmod 750 $DATA; chmod 700 $DATA/accounts
   if command -v restorecon >/dev/null; then restorecon -R $DATA || true; fi; systemctl start phasai.service; awake || die 'เกมไม่ตอบหลังกู้ข้อมูล' "ข้อมูลก่อนกู้อยู่ที่ $side/data" 'ดูสาเหตุ:  phasai logs'; printf 'กู้ข้อมูลเรียบร้อย ข้อมูลก่อนกู้อยู่ที่ %s/data (มั่นใจแล้วลบทิ้งได้)\n' "$side"; }
 
 # the server reads and writes accounts all the time: for a change by hand it stands still for a second, and the players come back by themselves
 admin() { runuser -u phasai -- env DATA=$DATA $OPT/node/bin/node $OPT/game/server/admin.mjs "$@"; }
-still() { local code=0; systemctl stop phasai.service; admin "$@" || code=$?; systemctl start phasai.service; awake || die 'เกมไม่ตอบ' 'ดูสาเหตุ:  phasai logs'; return $code; }
+still() { local code=0; admin saves "$2" >/dev/null; systemctl stop phasai.service; admin "$@" || code=$?; systemctl start phasai.service; awake || die 'เกมไม่ตอบ' 'ดูสาเหตุ:  phasai logs'; return $code; }
 
 help() { cat <<'TXT'
 phasai status            ทำงานอยู่ไหม รุ่นไหน มีกี่คน เปิดที่ไหน
