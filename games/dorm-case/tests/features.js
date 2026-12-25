@@ -39,7 +39,7 @@ for(const id of (process.env.EPS||'s1,s2,s3'+S2E).split(',')){
  const lies=await p.evaluate(()=>__game.lies().map(l=>({w:l.w,i:l.i,id:l.id,clue:[].concat(l.L.clue),got:[].concat(l.L.ok[1].clue||[]),next:l.L.ok[2]})));
  for(const L of lies){
   const prep=async()=>{await boot(id);await p.evaluate(L=>{const S=__game.S,P=CASE.P[L.w];const keep=Object.keys(CASE.C).filter(c=>!L.got.includes(c));
-    S.clues=keep;S.trust=60;S.heat=0;S.day=5;S.phase='play';S.talk[L.w]=L.i;S.flags={hong:1};
+    S.clues=keep;S.trust=60;S.heat=0;S.day=5;S.phase='play';S.talk[L.w]=L.i;S.flags={hong:1,...(CASE.id==='s31'?{hide:'uni'}:{})};
     // ขั้นที่มีเงื่อนไขเป็นธง (ตอนที่ 7: น้ำหวานต้องตกลงเข้าทีมก่อน) ตั้งธงที่เงื่อนไขอ่านโดยไม่มี ! นำหน้า
     const cd=CASE.T[L.w][L.i].cond;if(cd)[...String(cd).matchAll(/(^|[^!])fl\(S,'(\w+)'\)/g)].forEach(m=>S.flags[m[2]]=1);
     if(CASE.clock){S.hr=[24,18,12,6,30,0,3,9,15,21,27,33].find(h=>!P.avail||P.avail({...S,hr:h,day:Math.floor(h/CASE.clock.block)+1}));S.day=Math.floor(S.hr/CASE.clock.block)+1}
