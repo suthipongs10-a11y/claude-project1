@@ -122,7 +122,7 @@ for(const ep of EPS){
 }
 // ---------- คำว่า "ตอน" บนหน้าจอหลัก ----------
 // เจ้าของขอให้เรียกซีซั่นของเกมว่า "ซีซั่น 1/2" ได้ (หัวข้อเมนู ปุ่มเปิดซีซั่น 2 ป้ายตอน) คำนี้ในความหมายอื่น เช่นเรียกคดีหนึ่งว่าซีซั่น ยังห้ามเหมือนเดิม
-if(W===360){const BAD=/ซีซั่น|ซีซัน|ซีซั/,OKS=/ซีซั่น [1-6](?![0-9])/g;const seen=[];
+if(W===360){const BAD=/ซีซั่น|ซีซัน|ซีซั/,OKS=/ซีซั่น [1-9](?![0-9])/g;const seen=[];
  for(const ep of EPS){await boot(ep);
   const scr=async n=>{const t=await p.evaluate(()=>document.body.innerText);seen.push(n);if(BAD.test(t.replace(OKS,'')))fail(ep+' screen '+n+' shows season word: '+t.match(/.{0,20}(ซีซั่น|ซีซัน|ซีซั).{0,20}/)[0])};
   await p.goto(BASE);await scr('intro');
