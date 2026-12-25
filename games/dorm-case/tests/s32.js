@@ -1,0 +1,63 @@
+// node tests/s32.js [โฟลเดอร์ภาพ]  กลไกของซีซั่น 6 ตอน 3: ข้ามรอยต่อมีช่วงก้าวได้ แยกความมืดสองครั้งลงตัวแบบเดียว สามคำถาม ขอโคมแดงก่อน 05:20
+// คนที่ลงตามสถานีกับทางออกเมื่อไปไม่ทัน ห้องเครื่องล็อก คำที่ห้ามพูด และไม่ล้นจอ 320 360 420
+const H=require('./h11'),{TRUE}=require('./lib'),fs=require('fs'),path=require('path'),SH=process.argv[2]||'';
+(async()=>{const {b,p,boot,S,click,adv,errs}=await H('?nostat=1&norand=1&nomg=1',360,'s32');
+let bad=0,n=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FAIL',m)}else console.log('ok  ',m)};
+const CALLS=Object.fromEntries(['c_hen','c_jo','c_sig','c_train','c_back','c_let'].map(k=>[k,{t:1}]));
+const state=async(set={},clues=[])=>{await boot();await adv();await p.evaluate(([s,c,calls])=>{const S=__game.S;Object.assign(S,{phase:'play',node:null,tab:'dorm',calls:JSON.parse(JSON.stringify(calls))},s);S.day=Math.min(6,Math.floor(S.hr/6)+1);S.flags={...(s.flags||{})};S.clues=c==='all'?Object.keys(CASE.C):c.slice();
+  for(const k of ['ask','nx','blf','dk'])if(!(k in s))delete S[k];localStorage.setItem(CASE.save,JSON.stringify(S))},[set,clues,set.calls||CALLS]);await p.reload();await p.evaluate(()=>{window.__noTut=1})};
+const txt=sel=>p.evaluate(sel=>(document.querySelector(sel)?.innerText||'').replace(/\s+/g,' '),sel),cnt=sel=>p.locator(sel).count(),dis=sel=>p.evaluate(s=>{const e=document.querySelector(s);return !e||e.disabled},sel);
+const close=()=>p.evaluate(()=>document.querySelector('#sheet [data-a=close]')?.click()),open=async k=>{await close();await click('[data-tab=dorm]');await click(`[data-a=sheet][data-s=${k}]`)};
+const kx=(k,v)=>click(`#sheet [data-a=kx][data-k=${k}]`+(v!=null?`[data-v="${v}"]`:'')),ask=async(a,e)=>{await click(`#sheet [data-a=aska][data-v=${a}]`);await click(`#sheet [data-a=aske][data-v=${e}]`);await click('#sheet [data-a=askgo]')};
+const shot=async nm=>{if(SH){fs.mkdirSync(SH,{recursive:true});await p.screenshot({path:path.join(SH,nm+'.png')})}};
+await boot();let s,t;
+// ---------- 1 ข้ามรอยต่อ ----------
+const gp=await p.evaluate(()=>{const out=[];for(let sd=1;sd<=40;sd++)for(const L of [0,1,2])for(let i=0;i<4;i++){const o=MG.gapMake(MG.rng(sd*977+i),i,L);let run=0,max=0,n=0,first=0;for(let t=0;t<20000;t+=10){if(MG.gapAt(o,t).ok){run+=10;if(run>max)max=run;if(run===220){n++;if(!first)first=t}}else run=0}out.push([L,max,n,first])}return out});
+const g0=gp.filter(x=>x[0]===0);ok(g0.every(x=>x[1]>=300&&x[2]>=4)&&g0.filter(x=>x[3]>9000).length<=g0.length*.05,'ข้ามรอยต่อ: ทุกรอยมีช่วงก้าวได้ยาวพออย่างน้อยสามครั้งใน 20 วินาที ช่วงสั้นสุด '+Math.min(...g0.map(x=>x[1]))+' ครั้งน้อยสุด '+Math.min(...g0.map(x=>x[2])));
+ok(gp.every(x=>x[1]>=220&&x[2]>=3),'ระดับยากกว่ายังข้ามได้ ช่วงสั้นสุด '+Math.min(...gp.map(x=>x[1]))+' ครั้งน้อยสุด '+Math.min(...gp.map(x=>x[2])));
+// ---------- 2 แยกความมืดสองครั้ง ----------
+const sol=await p.evaluate(()=>{const o=[];for(let m=0;m<64;m++){const v=[0,1,2,3,4,5].map(i=>1+(m>>i&1));if(!CASE.dkErr(v))o.push(v.join(''))}return o});ok(sol.length===1&&sol[0]==='121212','แยกความมืดลงตัวแบบเดียว '+sol);
+const five=await p.evaluate(()=>[0,1,2,3,4,5].map(k=>{let n=0;for(let m=0;m<64;m++){const v=[0,1,2,3,4,5].map(i=>1+(m>>i&1));if(v[k]!==CASE.DOK[k])continue;if(!CASE.dkErr(v))n++}return n}));ok(five.every(x=>x===1),'ขาดหนึ่งเรื่อง ที่เหลือยังมีคำตอบเดียว '+five);
+const ROW=await p.evaluate(()=>CASE.DROW.map(r=>r[0]));const dk=async v=>{for(const [i,x] of v.entries())if(x)await click(`#sheet [data-k=dk][data-i="${i}"][data-v="${x}"]`)};
+await state({hr:9},ROW);ok(!await cnt('[data-a=sheet][data-s=dark]'),'ยังไม่รู้ว่ามืดสองครั้ง ยังไม่มีแผ่นนี้');
+await state({hr:9},['twice','prBag','joGone']);await open('dark');t=await txt('#sheet');ok(/มีคนเล่า 2 เรื่อง ต้องมีอย่างน้อย 5/.test(t)&&/ถามคนที่ใส่หมอนรองคอ|ถามคนที่นั่งพับผ้า/.test(t)&&await dis('#sheet [data-k=ok]'),'ของไม่พอ บอกว่าขาดกี่เรื่องและต้องไปถามใคร');await shot('dark_few');
+await close();await click('[data-a=nextgo]');t=await txt('.nxl');ok(/เพลง|พับผ้า/.test(t),'ปุ่มไปไหนต่อชี้คนที่ยังไม่ได้เล่า '+t);
+const wrong=[];for(const v of [[1,1,1,2,1,2],[2,1,2,2,1,2],[1,2,2,2,1,2],[1,2,1,1,1,2],[1,2,1,2,2,2],[1,2,1,2,2,1]]){await state({hr:9,cond:60},['twice',...ROW]);await open('dark');await dk(v);await kx('ok');s=await S();wrong.push([s.clues.includes('split2'),s.hr,s.cond,(s.last||{}).text||''])}
+ok(wrong.every(w=>!w[0]&&w[1]===10&&w[2]===57),'แยกผิด ไม่ได้หลักฐาน เสียสิบนาที ความสงบ −3 '+JSON.stringify(wrong.map(w=>w.slice(0,3))));ok(new Set(wrong.map(w=>w[3])).size>=5,'ผิดแต่ละแบบบอกเหตุผลคนละข้อ');
+await state({hr:9},['twice',...ROW]);await open('dark');await dk([1,2,1,2,1,2]);await p.reload();await p.evaluate(()=>{window.__noTut=1});await open('dark');ok((await S()).dk.v.join('')==='121212','โหลดหน้าใหม่ ที่เลือกไว้ยังอยู่');await shot('dark');await kx('ok');s=await S();ok(s.clues.includes('split2')&&s.hr===9,'แยกถูก ได้หลักฐาน ไม่ใช้เวลา');await open('dark');ok(!await cnt('#sheet [data-k=dk]'),'ไขแล้วแผ่นบอกคำตอบ');
+await state({hr:9},['twice',...ROW.filter(x=>x!=='snip')]);await open('dark');await dk([1,2,1,0,1,2]);await kx('ok');s=await S();ok(s.clues.includes('split2'),'ขาดหนึ่งเรื่องก็ไขได้');
+// ---------- 3 สามคำถาม ----------
+await state({hr:3},[]);ok(/คำถามข้อที่ 1 จาก 3/.test(await txt('#main')),'การ์ดบอกคำถามปัจจุบัน');
+await state({hr:3,cond:60},['tape800','lost']);await open('ask');await shot('ask');const o1=await p.evaluate(()=>CASE.ask[0].opts.map(o=>o.id).filter(x=>x!==CASE.ask[0].a)[0]);await ask(o1,'tape800');s=await S();ok(!s.ask.times.ok&&s.hr===4&&s.cond===58&&s.ask.times.msg.length>15,'ตอบผิด เสียสิบนาที บอกเหตุผลของข้อนั้น');
+const hr=(await S()).hr;if(!await cnt('#sheet [data-a=askgo]'))await open('ask');await ask('two','tape800');s=await S();ok(s.ask.times.ok&&s.hr===hr&&s.clues.includes('twice'),'ตอบถูก ไม่ใช้เวลา ได้หลักฐานใหม่');
+const Q=await p.evaluate(()=>CASE.ask.map(q=>[q.id,q.opts.filter(o=>o.id===q.a).length,q.ev.every(e=>q.pool.includes(e)&&CASE.C[e]),q.opts.every(o=>o.id===q.a||q.no[o.id]),q.pool.every(c=>CASE.C[c])]));ok(Q.length===3&&Q.every(q=>q[1]===1&&q[2]&&q[3]&&q[4]),'ทุกข้อมีคำตอบเดียว ของที่ใช้ได้มีจริง และทุกคำตอบผิดมีเหตุผล');
+// ---------- 4 โคมแดงกับไหมพรม ----------
+const act=async(id,hr,clues=[],x={})=>{await state({hr,money:320,heat:10,...x},clues);const sel=`[data-a=act][data-id=${id}]`;await click('[data-tab=dorm]');if(await dis(sel))return null;await click(sel);return S()};
+await state({hr:9},['penWall']);ok(!await cnt('[data-a=act][data-id=lamp]'),'ยังไม่รู้ว่าอยู่ในอุโมงค์ ยังขอโคมไม่ได้');s=await act('lamp',9,['inTun']);await adv({sg:1});s=await S();ok(s.flags.lamp&&!await cnt('[data-a=act][data-id=lamp]'),'ขอโคมแดงได้ ครั้งเดียว');
+await state({hr:20},['inTun']);ok(!await cnt('[data-a=act][data-id=lamp]'),'หลัง 05:20 ขอเองไม่ได้แล้ว');
+ok(await p.evaluate(()=>{const a=CASE.N.c_train({clues:[],flags:{},hr:20,mgs:{}}),b=CASE.N.c_train({clues:[],flags:{lamp:'1'},hr:20,mgs:{}});return a.choices.some(c=>c.r[2]&&c.r[2].end==='late'&&/คดีจบตรงนี้/.test(c.s))&&!b.choices.some(c=>c.r[2]&&c.r[2].end)}),'ไม่ได้ขอไว้ก่อน ลุงโทรมาถาม ทางที่จบคดีบอกไว้บนปุ่ม · ขอไว้แล้วไม่มีทางพลาด');
+ok(await p.evaluate(()=>!CASE.P.maiprom.avail({hr:30,flags:{},clues:[]})&&CASE.P.maiprom.avail({hr:30,flags:{mai:1},clues:[]})),'ไหมพรมคุยได้หลังถูกพบเท่านั้น');
+// ---------- 5 สถานีและคนที่ลงไปแล้ว ----------
+for(const [id,h] of [['table',6],['panel',18]])ok(await p.evaluate(([id,h])=>{const S=__game.S,st=CASE.PLACES.find(x=>x.id===id).steps[0],g=st.gone||(st.r&&st.r.gone),x=g({...S,hr:h-1}),y=g({...S,hr:h});return !x&&typeof y==='string'&&y.length>20},[id,h]),id+' ปิดตอนหน่วยที่ '+h);
+ok(await p.evaluate(()=>[['jo',12],['kee',18],['prang',27]].every(([w,h])=>{const q=CASE.P[w];return q.avail({hr:h-1,flags:{}})&&!q.avail({hr:h,flags:{}})&&q.lock({hr:h}).length>20})),'โจ้ เฮียกี่ ปราง ลงตามสถานี');
+s=await act('callwash',7);ok(s&&s.clues.includes('tilt'),'ดูผ้าปูโต๊ะไม่ทัน โทรหาร้านซักผ้าได้');s=await act('calljo',13);ok(s&&['joGone','joMon'].every(c=>s.clues.includes(c)),'โทรหาโจ้ได้ครบ');s=await act('callkee',19);ok(s&&['askTun','breaker','balm'].every(c=>s.clues.includes(c)),'วิทยุถามเฮียกี่ได้ครบ');s=await act('callprang',28);ok(s&&['prBag','prSong'].every(c=>s.clues.includes(c)),'โทรหาปรางได้ครบ');
+// ---------- 6 ห้องเครื่องล็อก ----------
+await state({hr:9,heat:60},['tape800','cutter','hen2']);ok(await dis('[data-a=ins][data-id=nest]'),'รู้ตัว 60 ห้องเครื่องปิด');s=await act('open',9,['tape800','cutter','hen2'],{heat:60});ok(s&&s.flags.open&&s.money===200&&!await dis('[data-a=ins][data-id=nest]'),'โรยข้าวโพดแล้วเข้าได้จนจบ');
+// ---------- 7 เส้นเวลาไม่ขัดกัน และการ์ดที่เคยเชื่อ ----------
+const all=await p.evaluate(()=>JSON.stringify([CASE.C,CASE.T]));ok(/00:3\d/.test(all)||/สองครั้ง/.test(all),'แฟ้มพูดเวลาในอุโมงค์');
+await state({hr:9},['twice','inTun','tape800']);ok(await cnt('.blf.new')>=1,'รู้ว่ามืดสองครั้ง การ์ดที่เคยเชื่อพลิก');await shot('belief');
+// ---------- 8 แฟร์ ----------
+const fair=await p.evaluate(()=>{const got=new Set(),add=c=>[].concat(c||[]).forEach(x=>got.add(x)),S0={clues:Object.keys(CASE.C),flags:{},hr:10,day:2,cond:50,heat:10,trust:60,money:300,mgs:{},calls:{},talk:{},place:{}};
+  CASE.PLACES.forEach(q=>q.steps.forEach(st=>{const r=Array.isArray(st)?st:st.r;add(r[0])}));Object.values(CASE.T).forEach(L=>L.forEach(t=>['g','p'].forEach(k=>t[k]&&t[k][2]&&add(t[k][2].clue))));CASE.acts.forEach(a=>{if(a.r)try{add(a.r(S0)[1].clue)}catch(e){}});CASE.ask.forEach(q=>add(q.got[1].clue));add('split2');
+  Object.values(CASE.N).forEach(f=>{try{f(S0).choices.forEach(c=>{const r=typeof c.r==='function'?c.r(S0):c.r;add(r[1]&&r[1].clue)})}catch(e){}});const C=CASE.C;return {miss:Object.keys(C).filter(c=>!got.has(c)),boss:[...got].filter(c=>C[c]&&C[c].boss).length,hand:[...got].filter(c=>C[c]&&C[c].hand).length,need:CASE.need}});
+ok(fair.boss>=fair.need.boss+3&&fair.hand>=fair.need.hand+2,'ไม่จับโกหกเลยก็ถึงเกณฑ์ boss '+fair.boss+'/'+fair.need.boss+' hand '+fair.hand+'/'+fair.need.hand+' ได้เฉพาะทางอื่น: '+(fair.miss.join(',')||'ไม่มี'));
+// ---------- 9 คำที่ห้ามพูดในไลน์และแฟ้ม ----------
+const ln=await p.evaluate(()=>{const K=CASE,o=[];K.chat.lines.forEach(l=>{if(l.t)o.push([l.w,l.t]);(l.m||[]).forEach(x=>o.push(x))});K.chat.quarrels.forEach(q=>{q.m.forEach(x=>o.push(x));Object.values(q.r).forEach(x=>o.push(['me',x]))});K.chat.pm.forEach(x=>{x.m.forEach(y=>o.push([x.w,y]));x.opts.forEach(z=>o.push([x.w,z.l+' '+z.r[0]]))});K.chat.del.forEach(x=>o.push([x.w,x.t+' '+x.q+' '+(x.ok||'')+' '+x.alt.text]));Object.values(K.chat.gossip).flat().forEach(x=>o.push(['g',x]));Object.entries(K.arcs).forEach(([w,a])=>{o.push([w,a.win+a.fail+a.reward.text]);a.beats.forEach(b=>{o.push([w,b.say]);b.opts.forEach(z=>o.push([w,z.l+' '+z.r[0]]))})});return o});
+const inLn=re=>ln.filter(x=>re.test(x[1])).map(x=>x[0]+': '+x[1]);t=inLn(/ข้าวกล่อง/);ok(!t.length,'ไลน์ไม่พูดถึงคนขายข้าวกล่อง '+t);t=inLn(/ตู้ ?[1-6](?![0-9])/);ok(!t.length,'ไลน์ไม่พูดเลขตู้ '+t);t=inLn(/00[:.]|บริสุทธิ์|ฆาตกร|คนร้าย|สองครั้ง|มืดรอบ|รถถอย|ลำดวน|ใบที่|แปดร้อย/);ok(!t.length,'ไลน์ไม่บอกเวลาในอุโมงค์ ไม่พูดว่ามืดสองครั้งหรือรถถอย และไม่ตัดสินใคร '+t);
+for(const w of ['sompong','montri'])ok(await p.evaluate(w=>!CASE.chat.lines.some(l=>l.w===w&&(l.tell||l.read||l.decoy))&&!CASE.chat.del.some(d=>d.w===w)&&!CASE.chat.pm.some(d=>d.w===w)&&!CASE.arcs[w],w),w+' ไม่มีข้อความลบ เงียบผิดปกติ หรือแชตส่วนตัว');
+t=ln.filter(x=>x[0]==='maiprom').length;ok(!t,'ไหมพรมไม่พิมพ์ในไลน์ โทรศัพท์อยู่บนรถ');
+ok(await p.evaluate(()=>!CASE.suspects.includes('box')&&!CASE.chat.extra.box&&!JSON.stringify([CASE.wrongWhy,CASE.endHints,CASE.hintEnd,CASE.accuseHint]).includes('คนขายข้าวกล่อง')),'คนขายข้าวกล่องไม่อยู่ในช่องชี้ตัวและคำใบ้');
+ok(await p.evaluate(()=>!/(ครับ|ค่ะ|คะ|ผม)(?=[”"]|$|\s)/.test(CASE.chat.pm.flatMap(x=>x.opts.map(o=>o.l)).concat(CASE.chat.quarrels.flatMap(q=>Object.values(q.r))).join('\n'))),'คำพูดของผู้เล่นไม่บอกเพศ');
+// ---------- 10 ไม่ล้นจอ ----------
+for(const W of [320,360,420]){await p.setViewportSize({width:W,height:740});const o=[];for(const [k,cl] of [['dark',['twice',...ROW]],['ask',['tape800','revDust','tilt','penWall','button','hen2','lost','chain','breaker']]]){await state({hr:9},cl);await open(k);o.push(await p.evaluate(()=>{const w=innerWidth;return [...document.querySelectorAll('#sheet *,#main *')].filter(e=>e.getBoundingClientRect().right>w+1&&e.offsetParent).map(e=>e.className+' '+Math.round(e.getBoundingClientRect().right)).slice(0,3)}));await shot(k+'_'+W)}ok(o.every(x=>!x.length),W+' ไม่ล้น '+JSON.stringify(o))}
+console.log('ข้อ',n,'ไม่ผ่าน',bad,'errors:',errs.length?errs:'none');await b.close();process.exit(bad||errs.length?1:0)})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});

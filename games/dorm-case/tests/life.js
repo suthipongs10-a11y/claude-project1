@@ -86,8 +86,8 @@ for(const id of (process.env.EPS||'s1,s2,s3,s4'+S2E).split(',')){
     const k=A[w].reward.kind,st=S.arc[w]||{};const book=JSON.parse(localStorage.getItem(CASE.save+'_arcs')||'{}')[w]||{};
     const rw=k==='stand'?S.ally===5:k==='tip'?!!S.arcR.by_tip:S.arcR[k]===w;
     __game.render();document.querySelector('[data-tab=people]').click();const still=!!document.querySelector(`[data-a=arc][data-w=${w}]`);
-    return {bad,b:st.b,k,rw,book,still}},w);
-  ok(!r.bad.length&&r.b===3&&r.rw&&r.book.done===1&&!r.still,id+' arc '+w+' complete '+JSON.stringify(r));
+    return {bad,b:st.b,n:A[w].beats.length,k,rw,book,still}},w);
+  ok(!r.bad.length&&r.b===r.n&&r.rw&&r.book.done===1&&!r.still,id+' arc '+w+' complete '+JSON.stringify(r));
   // พัง: เลือกทางที่ปิดเรื่อง แล้วตอนจบต้องเล่าผล
   await boot(id,'?norand=1');
   const f=await p.evaluate(w=>{const S=__game.S,A=CASE.arcs;Object.keys(A).forEach(x=>{if(x!==w)S.arc[x]={b:0,f:1}});

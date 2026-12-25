@@ -1079,7 +1079,10 @@ function berth(el,sp,env){const L=sp.lvl,cf=sp.cfg||{},RD=cf.rounds,total=((cf.t
 // ---------- ข้ามตู้: ก้าวข้ามรอยต่อระหว่างตู้ตอนแผ่นเหล็กสองข้างเสมอกัน ----------
 // cfg {n จำนวนรอยต่อ, time, miss, car:[ชื่อตู้ที่จะไปถึง..], step, kind, dark:1 มืดเหลือโคมดวงเดียว} ช่วงที่ก้าวได้คำนวณจาก gapAt(รอยต่อ, เวลา) (tests/s32.js ตรวจว่าทุกรอยต่อมีช่วงก้าวได้ยาวพอ)
 const GW=8.5,GG=30;
-function gapMake(R,i,L){const q=1+i*.09+L*.07;return {a:15+i*1.6,t1:(2350+R()*300)/q,p1:R()*6.28,b:5.5+i*.6,t2:(1310+R()*220)/q,p2:R()*6.28,g:13,h:11+i,t3:(3100+R()*500)/q,p3:R()*6.28,rt:5200+R()*900,r0:1500+R()*1700,rl:900}}
+// สุ่มใหม่จนกว่าจะมีช่วงก้าวได้ยาวตั้งแต่ GN มิลลิวินาที อย่างน้อยสี่ครั้งใน 14 วินาทีแรก ไม่ให้มีรอยต่อที่รอนานหรือกดไม่ทัน
+const gapWin=(o,need)=>{let r=0,n=0,hit=0;for(let t=0;t<14000;t+=20){if(gapAt(o,t).ok){r+=20;if(r>=need&&!hit){n++;hit=1}}else{r=0;hit=0}}return n};
+function gapMake(R,i,L){const need=[300,260,230][Math.min(2,L)]||230;let o=null,best=null,bn=-1;for(let k=0;k<40;k++){o=gapRaw(R,i,L);const n=gapWin(o,need);if(n>=4)return o;if(n>bn){bn=n;best=o}}return best}
+function gapRaw(R,i,L){const q=1+i*.09+L*.07;return {a:15+i*1.6,t1:(2350+R()*300)/q,p1:R()*6.28,b:5.5+i*.6,t2:(1310+R()*220)/q,p2:R()*6.28,g:13,h:11+i,t3:(3100+R()*500)/q,p3:R()*6.28,rt:5200+R()*900,r0:1500+R()*1700,rl:900}}
 function gapAt(o,t){const dy=o.a*Math.sin(t/o.t1*6.283+o.p1)+o.b*Math.sin(t/o.t2*6.283+o.p2),gx=o.g+o.h*(1+Math.sin(t/o.t3*6.283+o.p3)),z=(t+o.r0)%o.rt,red=z<o.rl;return {dy,gx,red,soon:z>o.rt-500,ok:Math.abs(dy)<=GW&&gx<=GG&&!red}}
 function gap(el,sp,env){const R=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},N=(cf.n||4)+(L>=2?1:0),total=((cf.time||50)-3*L)*1000,MAX=Math.max(2,(cf.miss||3)),W=320,H=196,CAR=cf.car||[];
   const Q=Array.from({length:N},(_,i)=>gapMake(R,i,L));let i=0,left=total,miss=0,msg='',t=0,hop=null,slip=null,ph=0;const c=base(el,sp,env);
