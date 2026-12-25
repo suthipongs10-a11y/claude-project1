@@ -7,7 +7,9 @@ const DAY = 864e5, HELP = 3, GIFT = 3, GIFT_IN = 10, LAMP = 5, FLOAT_MAX = 8, LA
 const GOODS = ['food', 'wood', 'stone'], AMOUNT = [5, 10, 20], THANKS = 2;
 /* ไม่มีช่องพิมพ์อิสระ มีแต่ข้อความสำเร็จรูป */
 const MSG = ['แวะมาทักทาย', 'หมู่บ้านสวยจัง', 'ขอให้ปลาชุม', 'สู้ ๆ นะ', 'ขอบคุณที่ช่วย', 'ฝากดูแลลำธารด้วย', 'ไว้ไปลงซากด้วยกัน', 'ราตรีสวัสดิ์'];
-const CODE = /^[a-z2-9]{12}$/, OP = /^[a-z0-9]{8,24}$/, MOVE = /^[a-z2-9]{8}$/, DEV = /^[a-z0-9]{8}:[a-z0-9]{8}$/, KEYS = /^[0-9a-f]{48}$/, MOVE_LIFE = 15 * 6e4, OUT = 20, FMT = 3, GAP = 6e4;   // FMT = รุ่นของเซฟ หน้าเกมที่เก่ากว่าเซฟจะไม่ได้รับไปเขียนทับ
+const CODE = /^[a-z2-9]{12}$/, OP = /^[a-z0-9]{8,24}$/, MOVE = /^[a-z2-9]{8}$/, DEV = /^[a-z0-9]{8}:[a-z0-9]{8}$/, KEYS = /^[0-9a-f]{48}$/, MOVE_LIFE = 15 * 6e4, OUT = 20, FMT = 4, GAP = 6e4;   // FMT = รุ่นของเซฟที่หน้านี้อ่านได้ หน้าเกมที่เก่ากว่าเซฟจะไม่ได้รับไปเขียนทับ
+/** รุ่นของเซฟแต่ละใบ: ใบที่ยังไม่มีลุ่มน้ำใช้ได้กับเกมรุ่นก่อนต่อไป */
+const fmt = s => s && s.basin ? 4 : 3;
 
 const today = now => Math.floor((now + 7 * 36e5) / DAY);                  // ตัดวันตามเวลาไทย
 const int = (v, a, b, d = a) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : d;
@@ -65,6 +67,7 @@ function cleanSave(q) {
     done: pick(['1', '2', '3', '4'], q.done, 0, 1e6), wins: int(q.wins, 0, 1e6), quest: int(q.quest, 0, R.QUEST.length), recruit: int(q.recruit, 0, T), raid, raidIn: int(q.raidIn, 0, T), drift, driftIn: int(q.driftIn, 0, T), seed: int(q.seed, 0, 0x7fffffff, 7), built: int(q.built, 0, 1e6), trained: int(q.trained, 0, 1e6), collected: int(q.collected, 0, 1e9), seenEnd: !!q.seenEnd };
   if (s.pets.includes(q.pet)) s.pet = q.pet; opt(s, q, 'pn', 0, 1e6); opt(s, q, 'ver', 2, 3); if ('trip' in q) s.trip = trip;
   if (api.world) { const w = api.world(q.world); if (w) s.world = w; }           // แผนที่เปิด: world/rules.js ลงทะเบียนตัวตรวจไว้
+  if (api.basin) { const w = api.basin(q.basin); if (w) s.basin = w; }           // ลุ่มน้ำ: world/basin/rules.js
   if (q.net) {
     const n = obj(q.net), arr = (v, k) => Array.isArray(v) ? v.slice(0, k) : [], who = e => e && typeof e === 'object' && CODE.test(e.c);
     s.net = { ack: int(n.ack, 0, 1e9), got: arr(n.got, 20).filter(Number.isInteger), out: arr(n.out, OUT).filter(o => o && OP.test(o.op) && CODE.test(o.to) && GOODS.includes(o.g) && AMOUNT.includes(o.n)).map(o => ({ op: o.op, to: o.to, g: o.g, n: o.n })),
@@ -144,6 +147,6 @@ function sync(d, q, now) {
 }
 const drop = (d, c) => { d.nb = d.nb.filter(n => n.c !== c); d.lamps = d.lamps.filter(l => l.c !== c); d.par = d.par.filter(p => p.c !== c); if (!d.blocked.includes(c)) d.blocked = [...d.blocked, c].slice(-100); };
 
-const api = { HELP, GIFT, NB_MAX, GOODS, AMOUNT, MSG, CODE, MOVE, DEV, KEYS, MOVE_LIFE, OUT, FMT, GAP, cleanSave, pickSave, lease, IDLE, FLOAT_MAX, LAMP_MAX, today, cleanName, snapOf, cleanSnap, hostState, newVillage, view, act, sync, link, drop, event };
+const api = { HELP, GIFT, NB_MAX, GOODS, AMOUNT, MSG, CODE, MOVE, DEV, KEYS, MOVE_LIFE, OUT, FMT, fmt, GAP, cleanSave, pickSave, lease, IDLE, FLOAT_MAX, LAMP_MAX, today, cleanName, snapOf, cleanSnap, hostState, newVillage, view, act, sync, link, drop, event };
 if (typeof module !== 'undefined') module.exports = api; else root.Social = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -2,16 +2,18 @@
    กติกาอยู่ใน world/rules.js  ฉากหมู่บ้านยังเป็นของ js/village.js ที่นี่เติมส่วนนอกหมู่บ้านลงในเฟรมเดียวกัน */
 (function () {
 'use strict';
-const G = window.G, M = window.WORLD, Z = window.Wild, R = window.Rules, V = G.village, U = G.ui, N = Z.N, X = G.world = { fast: false }; window.Social.world = Z.clean; R.away = (s, k) => { const q = w || kept; return s === S && !!q && !!q.team && q.team.pet === k; };      // เซฟที่มาจากเซิร์ฟเวอร์ผ่านตัวตรวจของแผนที่เปิดด้วย
+const G = window.G, Wild = window.Wild, R = window.Rules, V = G.village, U = G.ui, N = Wild.N, X = G.world = { fast: false }; window.Social.world = Wild.clean; R.away = (s, k) => s === S && Object.values(own).some(q => q && q.team && q.team.pet === k);      // เซฟที่มาจากเซิร์ฟเวอร์ผ่านตัวตรวจของแผนที่เปิดด้วย
 const $ = q => document.querySelector(q), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const wait = ms => new Promise(r => setTimeout(r, X.fast ? 0 : ms)), src = k => k === 'f_tiger' ? 'world/art/f_tiger.png' : `assets/ui/${k}.png`, pic = k => `<img src="${src(k)}" alt="">`, play = k => G.audio.play(k), rnd = (a, b) => a + Math.random() * (b - a), toast = (m, c) => U.toast(m, c === 'gd');
-let w = null, kept = null, S = null, t = 0, heroes = [], pet = null, packs = {}, fx = [], pv = null, walk = null, follow = false, shake = 0, bt = null, hold = null, wave = null, busy = false, trail = [], cx = 0, cy = 0, zKeep = null;
+/* แผนที่มีหลายผืน ใช้โค้ดเดิน สู้ และวาดชุดเดียวกัน  M ภาพ  Z กติกา  own สภาพของแต่ละผืนในเซฟเรา  w ผืนที่อยู่บนจอ (null = บ้านเพื่อน) */
+const lands = X.lands = { home: { M: window.WORLD, Z: Wild, dir: 'world/art/', water: 'watermask' } }, own = X.own = {}; let land = null, view = 'home', M = window.WORLD, Z = Wild;
+let w = null, S = null, t = 0, heroes = [], pet = null, packs = {}, fx = [], pv = null, walk = null, follow = false, shake = 0, bt = null, hold = null, wave = null, busy = false, trail = [], cx = 0, cy = 0, zKeep = null;
 const face = p => `f_${p.job}${p.look}`, out = () => !!(w && w.team), person = i => R.person(S, i);
 
 /* ---------------------------------------------------------------- ผืนดิน: โหลดทีละผืนเมื่อกล้องเข้าใกล้ */
 const image = u => new Promise((ok, no) => { let left = 4; const go = () => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => --left ? setTimeout(go, (4 - left) * 700) : no(new Error('โหลดภาพไม่ได้: ' + u)); i.src = u; }; go(); });
-const CH = M.ch, NX = M.w / CH, NY = M.h / CH, chunks = X.chunks = {};
-function chunk(i, j) { const k = `${i}${j}`; if (chunks[k]) return chunks[k]; chunks[k] = { img: null }; image(`world/art/g${k}.webp`).then(im => { chunks[k].img = im; }, () => { delete chunks[k]; }); return chunks[k]; }
+let CH, NX, NY; X.image = image;
+function chunk(i, j) { const L = land.chunks, k = `${i}${j}`; if (L[k]) return L[k]; L[k] = { img: null }; image(`${land.dir}g${k}.webp`).then(im => { L[k].img = im; }, () => { delete L[k]; }); return L[k]; }
 function near(ox, oy, pad, f) { const Q = G.view; for (let j = Math.max(0, (oy - pad) / CH | 0); j <= Math.min(NY - 1, (oy + Q.h + pad) / CH | 0); j++) for (let i = Math.max(0, (ox - pad) / CH | 0); i <= Math.min(NX - 1, (ox + Q.w + pad) / CH | 0); i++) f(i, j); }
 X.ground = (c, ox, oy) => { if (shake && !G.reduced) { ox += Math.round(rnd(-.5, .5) * shake); oy += Math.round(rnd(-.5, .5) * shake); } c.fillStyle = '#5d9841'; c.fillRect(0, 0, G.view.w, G.view.h); near(ox, oy, 200, (i, j) => { const q = chunk(i, j); if (q.img) c.drawImage(q.img, i * CH - ox, j * CH - oy); }); };
 
@@ -23,18 +25,23 @@ X.z = (x, y) => {
 };
 
 /* ---------------------------------------------------------------- หมอก: ครึ่งความละเอียดของโลก ทาทีละแผ่นเมื่อถูกมองเห็น */
-const FW = M.w >> 1, FH = M.h >> 1, FT = 120, rv = new Float32Array(N * N), BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; let fog, fgx, clouds, cw, cwx, anim = [], done = new Uint8Array((FW / FT) * (FH / FT)), base, grain;
+const FT = 120, BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; let FW, FH, rv, fog, fgx, clouds, cw, cwx, anim = [], done, age, base, grain;
 const hash = (i, j) => { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); };
 const noise = (x, y, p) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, q = v => v * v * (3 - 2 * v), m = v => ((v % p) + p) % p, u = q(a), v = q(b); return (hash(m(i), m(j)) * (1 - u) + hash(m(i + 1), m(j)) * u) * (1 - v) + (hash(m(i), m(j + 1)) * (1 - u) + hash(m(i + 1), m(j + 1)) * u) * v; };
 function makeFog() {
-  [fog, fgx] = G.mk(FW, FH); const [c, x] = G.mk(256, 128), im = x.createImageData(256, 128), P = [[104, 128, 158], [122, 146, 174], [146, 169, 191], [174, 194, 208], [203, 217, 224]];
+  const [c, x] = G.mk(256, 128), im = x.createImageData(256, 128), P = [[104, 128, 158], [122, 146, 174], [146, 169, 191], [174, 194, 208], [203, 217, 224]];
   for (let v = 0; v < 128; v++) for (let u = 0; u < 256; u++) { const n = noise(u / 32, v / 16, 8) * .55 + noise(u / 16 + 3, v / 8, 16) * .3 + noise(u / 8, v / 4 + 5, 32) * .15, k = Math.max(0, Math.min(4, Math.floor((n - .22) * 8.4 + BAY[(v % 4) * 4 + u % 4] / 16 * .8))), o = (v * 256 + u) * 4; [im.data[o], im.data[o + 1], im.data[o + 2]] = P[k]; im.data[o + 3] = 255; }
   x.putImageData(im, 0, 0); clouds = c; [cw, cwx] = G.mk(16, 16);
   grain = new Float32Array(208 * 128); for (let v = 0; v < 128; v++) for (let u = 0; u < 208; u++) grain[v * 208 + u] = noise(u / 13, v / 8, 16);
-  base = new Float32Array((N + 2) * (N + 2));                             // บ้านเรากับชายน้ำฝั่งตรงข้ามเห็นเสมอ  แม่น้ำช่วงไกลยังอยู่ในหมอก
-  for (let j = 0; j < N + 2; j++) for (let i = 0; i < N + 2; i++) base[j * (N + 2) + i] = near0(i - .5, j - .5);
 }
-const near0 = (a, b) => { const k = south(a, b); return Math.max(0, Math.min(1, (47 - (a + b)) / 7 + .5, k < 0 ? 1 : Math.max((4.2 - k) / 3, Math.min((a + 2.5) / 2.5, (24 - b) / 2, (24 - a) / 2)))); };      // ผืนหมู่บ้านเดิม 24 ช่อง (มีค่ายลิงบุก) ไม่อยู่ในหมอก
+/** สลับผืน: ภาพ พิกัด และหมอกของผืนนั้น  หมอกใช้ผืนละแผ่น สร้างครั้งแรกที่เปิด */
+function use(k) {
+  const L = lands[k]; if (land === L) return; if (!clouds) makeFog(); land = L; ({ M, Z } = L); CH = M.ch; NX = M.w / CH; NY = M.h / CH; FW = M.w >> 1; FH = M.h >> 1; Object.assign(window.MAPDATA, { w: M.w, h: M.h, ox: M.ox, oy: M.oy }); L.chunks = L.chunks || {};
+  if (!L.fog) { [L.fog, L.fgx] = G.mk(FW, FH); L.rv = new Float32Array(N * N); L.done = new Uint8Array((FW / FT) * (FH / FT)); L.age = new Float64Array(L.done.length); L.base = new Float32Array((N + 2) * (N + 2)); for (let j = 0; j < N + 2; j++) for (let i = 0; i < N + 2; i++) L.base[j * (N + 2) + i] = near0(i - .5, j - .5); }
+  ({ fog, fgx, rv, done, age, base } = L); if (L.start) L.start();
+}
+/** บ้านเรากับชายน้ำฝั่งตรงข้ามเห็นเสมอ  แม่น้ำช่วงไกลยังอยู่ในหมอก */
+const near0 = (a, b) => land.near ? land.near(a, b) : homeNear(a, b), homeNear = (a, b) => { const k = south(a, b); return Math.max(0, Math.min(1, (47 - (a + b)) / 7 + .5, k < 0 ? 1 : Math.max((4.2 - k) / 3, Math.min((a + 2.5) / 2.5, (24 - b) / 2, (24 - a) / 2)))); };      // ผืนหมู่บ้านเดิม 24 ช่อง (มีค่ายลิงบุก) ไม่อยู่ในหมอก
 const open_ = (i, j) => i < -1 || j < -1 || i > N || j > N ? near0(i + .5, j + .5) : Math.max(base[(j + 1) * (N + 2) + i + 1], i < 0 || j < 0 || i >= N || j >= N ? 0 : rv[j * N + i]);
 function paintFog(x0, y0, x1, y1) {
   x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(FW, Math.ceil(x1)); y1 = Math.min(FH, Math.ceil(y1)); const W = x1 - x0, H = y1 - y0; if (W <= 0 || H <= 0) return; const im = fgx.createImageData(W, H), D = im.data;
@@ -51,7 +58,7 @@ function fogTick(dt) {
   anim = anim.filter(i => { const x = i % N, y = i / N | 0; if (wave && Math.hypot(x - hx, y - hy) > wave[2]) return true; rv[i] = Math.min(1, rv[i] + dt * 2.6); const [px, py] = G.iso(x + .5, y + .5); a = Math.min(a, px); c = Math.max(c, px); b = Math.min(b, py); d = Math.max(d, py); return rv[i] < 1; });
   if (c < a) return; const x0 = (a - 70) / 2 / FT | 0, y0 = (b - 36) / 2 / FT | 0, nx = FW / FT; for (let j = Math.max(0, y0); j <= Math.min(FH / FT - 1, (d + 36) / 2 / FT | 0); j++) for (let i = Math.max(0, x0); i <= Math.min(nx - 1, (c + 70) / 2 / FT | 0); i++) done[j * nx + i] = done[j * nx + i] ? 2 : 0;
 }
-const age = new Float64Array(done.length), patch = (i, j) => { const n = j * (FW / FT) + i; paintFog(i * FT, j * FT, (i + 1) * FT, (j + 1) * FT); done[n] = 1; age[n] = t; };
+const patch = (i, j) => { const n = j * (FW / FT) + i; paintFog(i * FT, j * FT, (i + 1) * FT, (j + 1) * FT); done[n] = 1; age[n] = t; };
 function drawFog(c, ox, oy) {
   const Q = G.view, nx = FW / FT, late = []; for (let j = Math.max(0, oy / 2 / FT | 0); j <= Math.min(FH / FT - 1, (oy + Q.h) / 2 / FT | 0); j++) for (let i = Math.max(0, ox / 2 / FT | 0); i <= Math.min(nx - 1, (ox + Q.w) / 2 / FT | 0); i++) { const k = done[j * nx + i]; if (k === 1) continue; if (k === 2) { late.push([age[j * nx + i], i, j]); continue; } patch(i, j); }
   late.sort((a, b) => a[0] - b[0]).slice(0, 7).forEach(q => patch(q[1], q[2]));                // แผ่นที่รอนานสุดได้ทาก่อน ขอบหมอกจึงไม่ขาดเป็นสี่เหลี่ยม
@@ -71,11 +78,21 @@ function place(x, y) { heroes.forEach((h, i) => { h.x = x + .5 + HERO[i][0]; h.y
 function crew() { heroes = out() ? w.team.ids.map(i => { const p = person(i); return actor(p.job + p.look, 0, 0, { id: i }); }) : []; pet = out() && w.team.pet ? actor(w.team.pet, 0, 0, { pet: 1 }) : null; if (out()) place(w.team.x, w.team.y); }
 
 /** เรียกทุกครั้งที่ฉากหมู่บ้านเปลี่ยนเซฟ  ไปบ้านเพื่อน = ไม่มีโลกของเราบนจอ */
-X.init = s => {
-  if (!fog) makeFog(); if (walk) walk.stop = true; $('#tags').innerHTML = ''; for (const k in mark) { mark[k].remove(); delete mark[k]; } packs = {}; fx = []; pv = null; walk = null; busy = false; bt = null; hold = null; wave = null; if (zKeep) { G.cam.z = zKeep; zKeep = null; } anim = []; follow = false; document.body.classList.remove('wild', 'clash');
-  if (s.visit) { kept = w || kept; w = null; heroes = []; pet = null; } else { if (s === S && kept) w = kept; else if (s !== S || !w) { S = s; w = Z.open(s); } kept = null; crew(); herd(); } rv.fill(0); if (w) for (let i = 0; i < N * N; i++) rv[i] = w.seen[i]; done.fill(0); bar(); hud();
+const reset = () => {
+  if (walk) walk.stop = true; $('#tags').innerHTML = ''; for (const k in mark) { mark[k].remove(); delete mark[k]; } packs = {}; fx = []; pv = null; walk = null; busy = false; bt = null; hold = null; wave = null; if (zKeep) { G.cam.z = zKeep; zKeep = null; } anim = []; follow = false; document.body.classList.remove('wild', 'clash');
 };
-X.flush = s => { const q = w || kept; if (q && s === S) S.world = Z.pack(q); };
+/** ให้หมอกบนจอตรงกับที่เปิดไว้แล้วในสภาพโลก */
+const fogSync = X.fogSync = () => { rv.fill(0); if (w) for (let i = 0; i < N * N; i++) rv[i] = w.seen[i] ? 1 : 0; anim = []; done.fill(0); };
+function show(k) { reset(); use(k); document.body.classList.toggle('far', k !== 'home'); w = own[k] || null; if (w) { crew(); herd(); } else { heroes = []; pet = null; } fogSync(); bar(); hud(); }
+X.init = s => {
+  if (s.visit) { show('home'); w = null; heroes = []; pet = null; fogSync(); bar(); hud(); return; }
+  if (s !== S || !own.home) { S = s; view = 'home'; for (const k in lands) own[k] = lands[k].Z.open(s); } show('home');
+};
+/** ไปดูอีกผืน  ทีมที่กำลังเดินอยู่หยุดรอ */
+X.go = k => { view = k; show(k); U.refresh(true); }; X.view = () => view; X.land = () => land; X.far = () => !!land && land !== lands.home;
+/** กลับจากบ้านเพื่อน: อยู่ผืนไหนก่อนไปก็กลับไปผืนนั้น */
+X.resume = () => { if (view !== 'home' && lands[view].back) lands[view].back(); };
+X.flush = s => { if (s === S && own.home) for (const k in lands) lands[k].Z.store(S, own[k]); };
 X.state = () => w; X.busy = () => busy; X.follow = () => { follow = true; cx = G.cam.x; cy = G.cam.y; }; X.out = out;
 const save = () => G.save();
 
@@ -318,8 +335,8 @@ function tags() {
 let hk = '';
 function hud() {
   const P = $('#party'); if (!out()) { P.hidden = true; hk = ''; return; } P.hidden = false; const T = w.team, [a, b] = Z.goal(w), bed = Z.bed(w), gate = Z.atGate(w), low = S.res.wood < Z.COST.water, key = [a, b, bed, gate, low, w.camp, Z.tired(w), busy, ...T.ids.map(i => T.hp[i].toFixed(2))].join(); if (key === hk) return; hk = key;
-  P.innerHTML = `<div class="goal"><b>${a}</b><small>${b}</small></div><div class="team">${T.ids.map(i => `<span class="${T.hp[i] < .4 ? 'low' : ''}">${pic(face(person(i)))}<i class="bar"><s style="width:${T.hp[i] * 100}%"></s></i></span>`).join('')}</div><div class="do">${low ? '<button class="btn sec" id="a-gather">เก็บกิ่งไม้</button>' : ''}${bed && Z.tired(w) ? `<button class="btn" id="a-rest">${bed === 'shrine' || Z.site(w, ...w.camp).water ? 'พัก' : pic('food') + Z.COST.rest + ' พัก'}</button>` : `<button class="btn sec" id="a-tent">${w.camp ? 'ย้ายแคมป์' : 'ตั้งแคมป์'}</button>`}<button class="btn sec" id="a-home">${gate ? 'เข้าหมู่บ้าน' : 'กลับบ้าน'}</button></div>`;
-  const on = (i, f) => { const e = $(i); if (e) e.onclick = () => { if (busy || bt) return; follow = true; f(); }; }; on('#a-rest', rest); on('#a-home', () => { play('click'); homeward(); }); on('#a-gather', async () => { busy = true; heroes[0].anim = 'work'; await wait(1100); if (heroes[0]) heroes[0].anim = 'idle'; busy = false; const n = Z.gather(w); play('collect'); float(w.team.x + .5, w.team.y + .5, '+' + n + ' ไม้', 'heal'); hud(); save(); });
+  P.innerHTML = `<div class="goal"><b>${a}</b><small>${b}</small></div><div class="team">${T.ids.map(i => `<span class="${T.hp[i] < .4 ? 'low' : ''}">${pic(face(person(i)))}<i class="bar"><s style="width:${T.hp[i] * 100}%"></s></i></span>`).join('')}</div><div class="do">${low ? '<button class="btn sec" id="a-gather">เก็บกิ่งไม้</button>' : ''}${bed && Z.tired(w) ? `<button class="btn" id="a-rest">${bed === 'shrine' || Z.site(w, ...Z.atCamp(w)).water ? 'พัก' : pic('food') + Z.COST.rest + ' พัก'}</button>` : `<button class="btn sec" id="a-tent">${w.camp ? 'ย้ายแคมป์' : 'ตั้งแคมป์'}</button>`}<button class="btn sec" id="a-home">${gate ? 'เข้าหมู่บ้าน' : 'กลับบ้าน'}</button></div>`;
+  const on = (i, f) => { const e = $(i); if (e) e.onclick = () => { if (busy || bt) return; follow = true; f(); }; }; on('#a-rest', rest); if (land.hud) land.hud(on); on('#a-home', () => { play('click'); homeward(); }); on('#a-gather', async () => { busy = true; heroes[0].anim = 'work'; await wait(1100); if (heroes[0]) heroes[0].anim = 'idle'; busy = false; const n = Z.gather(w); play('collect'); float(w.team.x + .5, w.team.y + .5, '+' + n + ' ไม้', 'heal'); hud(); save(); });
   on('#a-tent', () => { const q = Z.canCamp(w); if (q) { play('no'); return toast(q); } play('click'); const p = Z.campSpot(w); pv = { camp: true, at: p, site: Z.site(w, ...p) }; bar(); });
 }
 
@@ -347,5 +364,5 @@ X.wire = () => {
     const k = e.key.toLowerCase(), q = bt && !bt.moving && !bt.auto && !e.ctrlKey && !e.metaKey && !e.altKey && ({ q: '#p-rush', w: '#p-guard', e: '#p-pet' }[k] || '123'.includes(k) && `#heroes .hero:nth-child(${k})`), o = q && $(q); if (o && !o.disabled && !o.hidden) o.click(); });
   addEventListener('resize', () => { if (bt) { G.resize(); zoomTo(true); orders(); } });
 };
-Object.assign(X, { fogAt: (x, y) => 1 - open_(Math.floor(x), Math.floor(y)), choose, leave, travel, propose, confirm, battle, order, discover, homeward, tapFoe, bt: () => bt, pv: () => pv, busy: () => busy, following: () => follow, pick: L => { pick = L; }, look: (x, y) => { follow = false; [G.cam.x, G.cam.y] = G.iso(x, y); G.clampCam(); }, screen: (x, y) => G.worldToScreen(...G.iso(x + .5, y + .5, X.z(x + .5, y + .5))), loaded: () => Object.values(chunks).filter(c => c.img).length });
+Object.assign(X, { fogAt: (x, y) => 1 - open_(Math.floor(x), Math.floor(y)), choose, leave, travel, propose, confirm, battle, order, discover, homeward, tapFoe, bt: () => bt, pv: () => pv, busy: () => busy, following: () => follow, pick: L => { pick = L; }, look: (x, y) => { follow = false; [G.cam.x, G.cam.y] = G.iso(x, y); G.clampCam(); }, screen: (x, y) => G.worldToScreen(...G.iso(x + .5, y + .5, X.z(x + .5, y + .5))), loaded: () => Object.values(land.chunks).filter(c => c.img).length });
 })();

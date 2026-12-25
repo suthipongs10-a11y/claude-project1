@@ -45,7 +45,7 @@ async function sync() {
   if (!ON || !id || !G.running() || busy) { if (busy) again = 1; return false; } busy = true; clearTimeout(timer);
   try {
     if (!claimed && !await claim()) { again = 1; return false; }
-    await flush(); const n = net(), sent = [...n.got], at = G.state().t, done = run, r = await call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: sent, save: G.box().s }); if (r.moved) return away(); if (r.status === 401) return lost(); if (!r.ok) return false;
+    await flush(); const n = net(), sent = [...n.got], at = G.state().t, done = run, r = await call('sync', { dev: dev(), f: K.fmt(G.box().s), ack: n.ack, got: sent, save: G.box().s }); if (r.moved) return away(); if (r.status === 401) return lost(); if (!r.ok) return false;
     if (r.saved) { savedAt = Date.now(); up = at; run = Math.max(0, run - done); } last = r; const z = net(); z.got = z.got.filter(i => !sent.includes(i)); G.save();
     if (calm()) news(r); else if (G.state().thief && (r.ev || []).some(e => e.k === 'chase' && e.i > net().ack)) G.state().thief.left = R.THIEF.stay * 1e3;   // เพื่อนไล่ทันแล้ว รอเล่าข่าวก่อน
     paint(); U.refresh(true); return !!r.saved;
@@ -285,6 +285,6 @@ F.home = () => { if (last) V.setFloats(floatsOf(last, true), true); };
 F.start = () => { if (!ON) return; if (id) soon(50); if (/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)) U.tipOnce('inapp', 'กำลังเล่นในแอปแชต ย้ายไปเบราว์เซอร์หลักได้ที่ปุ่มเพื่อน'); };
 document.addEventListener('visibilitychange', () => {
   if (!ON || !id || !G.running()) return; if (!document.hidden) return soon(300);
-  if (claimed && !busy) { const n = net(); const at = G.state().t, who = id, done = run; call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: n.got, save: G.box().s }, { keepalive: true }).then(r => { if (r.saved && id === who) { up = Math.max(up || 0, at); run = Math.max(0, run - done); keep(); } }); }
+  if (claimed && !busy) { const n = net(); const at = G.state().t, who = id, done = run; call('sync', { dev: dev(), f: K.fmt(G.box().s), ack: n.ack, got: n.got, save: G.box().s }, { keepalive: true }).then(r => { if (r.saved && id === who) { up = Math.max(up || 0, at); run = Math.max(0, run - done); keep(); } }); }
 });
 })();
