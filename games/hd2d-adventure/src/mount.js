@@ -34,7 +34,7 @@ export class Mount {
 
   enter() { const { F } = this.h; F.steed = this; if (this.again && this.h.playing) this.wish = 3; this.again = false; }
   leave() { this.again = this.on; this.off(true); this.wish = 0; }
-  begin() { this.again = false; this.wish = 0; this.h.F.steed = this; this.poll = 0; }
+  begin() { this.again = false; this.wish = this.cool = this.h.F.cry = 0; this.h.F.steed = this; this.poll = 0; }
 
   // ---- up and down
   toggle() {
@@ -42,7 +42,7 @@ export class Mount {
     const why = whyRide(T, steedOf(T)); if (why) { hud.hint(why, 5); return h.sound.dry(); } if (P.state === 'climb' || P.state === 'swim') return hud.hint('ขึ้นขี่ได้เมื่อยืนบนพื้น', 3); this.auto = false; this.wish = 2.5; this.dress(); }
   /** the picture of the two, made ahead of time so that nobody has to wait for it */
   dress() {
-    const { T } = this.h, p = T && steedOf(T); if (!p || whyRide(T, p)) { this.kit = null; this.asked = ''; return; } const q = look(T), id = [p.k, q.sex, q.job, q.adv, q.hat, q.mask, q.mouth, q.arm, q.plus].join(); if (id === this.asked) return; this.asked = id;
+    const { T } = this.h, p = T && steedOf(T); if (!p || whyRide(T, p)) { this.kit = null; this.asked = ''; return; } const q = look(T), id = [p.k, q.sex, q.job, q.adv, q.hat, q.mask, q.mouth, q.arm, q.plus, ...Object.values(this.h.F.glint || {})].join(); if (id === this.asked) return; this.asked = id;
     Promise.all([mountSheet(p.k), ready(q, true)]).then(([m]) => { if (this.asked !== id) return; const old = this.kit?.suit; this.kit = { id, k: p.k, m, suit: compose(q, true) }; if (this.on) { if (this.k === p.k) this.sit(); else this.off(true); } if (old) setTimeout(() => { old.tex.dispose(); old.arm?.tex.dispose(); }, 1500); })
       .catch(e => { if (this.asked === id) { if (this.wish > 0) this.h.hud.hint('โหลดภาพสัตว์ขี่ไม่สำเร็จ ลองอีกครั้ง', 4); this.wish = 0; setTimeout(() => { if (this.asked === id) this.asked = ''; }, 4000); } if (!e.net) console.error(e); }); }
   sit() { const { scene, pipe, F, hero } = this.h, r = this.rider ||= new Rider(scene, pipe.dynScene); r.set(this.kit.m, this.kit.suit, F.glint); r.meta.anims = hero.meta.anims; /* the moves on foot go on underneath, unseen */ r.visible = this.on; }
@@ -74,7 +74,7 @@ export class Mount {
     else if (m.n === 'phase') { P.thrust(d[0], d[1], 21, 0.36, true); P.safe = Math.max(P.safe, 0.6); sound.wail(); V.ring(P.x, P.y, P.z, 1.6, au, 0.4); }
     else { P.hold = m.n === 'stomp' ? 0.85 : m.n === 'howl' ? 0.7 : 0.95; P.vx = P.vz = 0; if (m.n === 'stomp') { P.safe = Math.max(P.safe, 0.3); sound.trumpet(); } if (m.n === 'breath') sound.charge(0.35); } return true; }
   /** back to normal, whatever was going on */
-  end() { const { P } = this.h, m = this.move; this.move = null; if (!m) return; if (P.ride) { P.ride.v = this.st.v; P.ride.acc = BODY[this.k].acc; } if (m.n === 'phase') this.rider.u.uSolve.value = 0; if (P.hold > 0 && P.hold < 1) P.hold = 0; }
+  end() { const { P } = this.h, m = this.move; this.move = null; if (!m) return; if (P.ride) { P.ride.v = this.st.v; P.ride.acc = BODY[this.k].acc; } if (m.n === 'phase') this.rider.u.uSolve.value = 0; if (m.n === 'phase' || m.n === 'ram') P.lunge.t = 0; /* who gets off half way does not fly on alone */ if (P.hold > 0 && P.hold < 1) P.hold = 0; }
   act(g) {
     const { P, F, arena: A, vfx: V, sound, overlay, cam } = this.h, m = this.move, au = this.au, [dx, dz] = m.d, dmg = this.st.dmg, B = BODY[this.k]; m.t += g; const hit = o => A.strike(F, { x: P.x, y: P.y, z: P.z, au, tall: 3, once: m.once, ...o });
     if (m.n === 'ram') { hit({ x: P.x + dx * 0.7, z: P.z + dz * 0.7, r: 1.35, dmg, knock: 8, up: 3, big: true }); if (R() < g * 40) crumb(V, P.x + dx + (R() - 0.5), P.y + 0.3, P.z + dz + (R() - 0.5), au); }
@@ -82,14 +82,14 @@ export class Mount {
     else if (m.n === 'phase') { hit({ r: 1.4, dmg, knock: 3 }); this.rider.u.uSolve.value = clamp(Math.sin(m.t / m.end * Math.PI) * 1.1, 0, 0.82); if (R() < g * 60) V.motes(P.x, P.y + 0.4, P.z, 0.6, au, 1, 1.2); }
     else if (m.n === 'stomp' && !m.i && m.t > 0.52) { m.i = 1; const x = P.x + dx * 0.9, z = P.z + dz * 0.9, y = P.y; hit({ x, z, r: 3.7, dmg, knock: 5, up: 3, big: true }); for (const q of m.once) if (q.alive && !q.boss) q.daze(1.4); V.ring(x, y, z, 3.8, au, 0.5, 1.2); V.crack(x, y, z, 2.3, au, 1.2); V.burst(x, y + 0.2, z, au, 14, 5); this.h.fx.dust(x, y, z, 22, 2.4); sound.boom(0.8); cam.shake = Math.max(cam.shake, 0.9); }
     else if (m.n === 'howl' && !m.i && m.t > 0.4) { m.i = 1; F.cry = 15; this.voice(true); for (const r of [2.2, 3.4]) V.ring(P.x, P.y, P.z, r, au, 0.7, 0.9); V.motes(P.x, P.y, P.z, 1, au, 18, 3); overlay.text(P.x, P.y + 2.6, P.z, 'พลังโจมตี +15%', '#ffe2a0', 1.1); }
-    else if (m.n === 'breath' && m.t > 0.38 && m.t < 1.08) { const x0 = P.x + dx * (B.len + 0.3), z0 = P.z + dz * (B.len + 0.3), y0 = P.y + B.back + 0.8, h = Math.atan2(dx, dz); for (let n = g * 70; n > R(); n--) { const a = h + (R() - 0.5) * 0.75, s = Math.sin(a), c = Math.cos(a), v = 11 * (0.75 + R() * 0.4); crumb(V, x0, y0, z0, AURA.fire, [s, 0, c], { vx: s * v, vz: c * v, vy: -1.9, life: 0.36 + R() * 0.18 }); } if (m.t > 0.42 + m.i * 0.15) { m.i++; m.once.clear(); hit({ r: 6.2, half: 0.56, h, dmg: dmg / 4, knock: 2, soft: true, big: m.i === 4, au: AURA.fire }); sound.hit(0.5); } }
+    else if (m.n === 'breath' && m.t > 0.38 && m.t < 1.08) { const x0 = P.x + dx * (B.len + 0.3), z0 = P.z + dz * (B.len + 0.3), y0 = P.y + B.back + 0.8, h = Math.atan2(dx, dz); for (let n = g * 70; n > R(); n--) { const a = h + (R() - 0.5) * 0.75, s = Math.sin(a), c = Math.cos(a), v = 11 * (0.75 + R() * 0.4); crumb(V, x0, y0, z0, AURA.fire, [s, 0, c], { vx: s * v, vz: c * v, vy: -1.9, life: 0.36 + R() * 0.18 }); } if (m.i < 4 && m.t > 0.42 + m.i * 0.15) { m.i++; m.once.clear(); hit({ r: 6.2, half: 0.56, h, dmg: dmg / 4, knock: 2, soft: true, big: m.i === 4, au: AURA.fire }); sound.hit(0.5); } }
     if (m.t >= m.end || (P.state !== 'ground' && P.state !== 'air')) this.end(); }
 
   // ---- as time goes by
   update(g) {
     const h = this.h, { T, P, F } = h; this.cool = Math.max(0, this.cool - g); this.rest -= g; if (F.cry > 0) { F.cry -= g; if (R() < g * 3) h.vfx.motes(P.x, P.y, P.z, 0.5, AURA.frost, 1, 1.6); if (F.cry <= 0 && T) h.hud.hint('ฤทธิ์ของเสียงหอนหมดแล้ว', 2.5); }
     if ((this.poll -= g) < 0) { this.poll = 0.4; this.dress(); const can = !!T && T.ride > 0 && !!steedOf(T); $('bRide').hidden = !can; if (this.on && (!can || steedOf(T) !== this.rec)) this.off(); }
-    if (this.wish > 0) { this.wish -= g; if (this.up()) this.wish = 0; } if (P.wary) this.pilot(); else if (this.on) this.auto = false; if (!this.on) return;
+    if (this.wish > 0) { if (!this.asked || this.kit?.id === this.asked) this.wish -= g; /* on a slow line the pictures may take their time */ if (this.up()) this.wish = 0; } if (P.wary) this.pilot(); else if (this.on) this.auto = false; if (!this.on) return;
     if (!['ground', 'air'].includes(P.state) || h.stall.safe || h.mods.some(m => m.grab)) return this.off(); this.shock = Math.max(0, this.shock - g * 0.06); if (P.state === 'ground') P.wing = Math.min(this.st.fly, P.wing + g * 3); if (this.move) this.act(g); if (!this.on) return;
     F.cd.dash = this.cool / this.st.cd * F.skills.dash.cd;   // the button shows how long until its own skill is ready
     const at = this.at; this.at = [P.x, P.z]; if (at) { const d = Math.hypot(P.x - at[0], P.z - at[1]); if (d < 3) this.went(d); } }
