@@ -2,7 +2,7 @@
 from u_s40lib import *
 CAM=(.0,-3.55,1.98);LOOK=(.05,2.6,1.12)
 def build(ph=0,day=True):
-    a2=math.tau*ph;scene(cam=CAM,look=LOOK,lens=23,sky=SKY,exposure=.10,seed=1601);r=random.Random(7);X=3.9;Y=5.2;H=3.5;cr=mat('#d8cba4','wall',var=.20);gn=mat('#4a7a66','wood',rough=.42,var=.28);wd=mat('#8a5a36','wood',rough=.28,var=.32);w2=mat('#5e3c26','wood',rough=.35,var=.3);br=mat('#c89a4a','metal',rough=.25,var=.25)
+    a2=math.tau*ph;scene(cam=CAM,look=LOOK,lens=23,sky=SKY,exposure=.38,seed=1601);r=random.Random(7);X=3.9;Y=5.2;H=3.5;cr=mat('#d8cba4','wall',var=.20);gn=mat('#4a7a66','wood',rough=.42,var=.28);wd=mat('#8a5a36','wood',rough=.28,var=.32);w2=mat('#5e3c26','wood',rough=.35,var=.3);br=mat('#c89a4a','metal',rough=.25,var=.25)
     tiles(-4.2,4.2,-5,Y+.1,.42,('#a8644a','#96543c','#b4745a'),'#5a4032',rough=.14,seed=4);wall(Y,-X-.2,X+.2,0,H,cr,[(-1.35,0,1.35,2.85),(-3.35,1.05,-1.95,2.6),(1.95,1.05,3.35,2.6)]);[box(q*(X+.1),0,0,.2,11,H,cr,0) for q in(-1,1)]
     box(0,0,H,8,11,.1,mat('#c8b48a','wood',var=.3,scale=2),0);[box(0,-1.5+i*1.9,H-.16,8,.14,.16,w2,.01) for i in range(4)];[box(q*2.62,Y-.02,0,2.55,.06,.95,gn,.01) for q in(-1,1)];[box(q*2.62,Y-.04,.95,2.55,.08,.05,w2,.008) for q in(-1,1)];[(box(q*(X-.03),0,0,.06,10,.95,gn,.01),box(q*(X-.05),0,.95,.08,10,.05,w2,.008)) for q in(-1,1)]
     # ข้างนอก

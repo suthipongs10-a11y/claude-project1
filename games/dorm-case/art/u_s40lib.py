@@ -2,7 +2,7 @@
 from u_s39lib import *
 from u_b2548 import hen
 SKY=('#5ea4dc','#f4ead0',1.0)
-def dayvalley(ph,seed=4,mist=2,lift=0):
+def dayvalley(ph,seed=4,mist=2,lift=0,**kw):
     hills(((52,14,'#86aec4',.95),(41,9.5,'#6c9a90',.80),(31,5.6,'#5c8a50',.62)),seed);a2=math.tau*ph
     [mist_card(-24+i*13+.8*math.sin(a2+i),58+i,17+3.2*(i%3)+lift,15+4*(i%2),3.6,'#fffaf0',.75,1.25,seed=i+seed,scale=.16) for i in range(5)];[mist_card(-10+i*18+.4*math.sin(a2+i),29,1.8,18,2.2,'#e8f0ea',.25,1.0,seed=i+30,scale=.2) for i in range(mist)]
 def sunl(x,y,z,p=8.5,look=(0,2,0),c='#ffe8bc'):return lamp(x,y,z,p,c,.08,'SUN',look=look)

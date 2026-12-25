@@ -1,8 +1,8 @@
 # รถโคมจอดหน้าอำเภอ: กระบะเก่าชื่อเก๋งน้อยขนโคมสองร้อยใบมัดเชือกจนสูงท่วมหลังคา ที่ว่าการไม้สองชั้นด้านหลัง เสาธง หมานั่งข้างล้อ หมอกเช้ามืด
-from u_s38lib import *
+from u_s40lib import *
 CAM=(-.3,-6.0,1.75);LOOK=(.45,4,2.0)
 def build(ph=0,day=False):
-    a2=math.tau*ph;scene(cam=CAM,look=LOOK,lens=24,sky=('#0e1c38','#4a5c80',1.0),exposure=1.3,seed=1407);r=random.Random(23);terrain(-24,24,-8,40,.5,lambda x,y:.0+.03*fbm(x,y,.6,3),mat('#6a5e50','concrete',var=.4,scale=.8));moonvalley(ph,8,mist=3);amph(1.6,11.5,ph,.9);wd=mat('#6a4a32','wood',rough=.5,var=.3)
+    a2=math.tau*ph;scene(cam=CAM,look=LOOK,lens=24,sky=SKY if day else ('#0e1c38','#4a5c80',1.0),exposure=.08 if day else 1.3,seed=1407);r=random.Random(23);terrain(-24,24,-8,40,.5,lambda x,y:.0+.03*fbm(x,y,.6,3),mat('#6a5e50','concrete',var=.4,scale=.8));(dayvalley if day else moonvalley)(ph,8,mist=3);amph(1.6,11.5,ph,0 if day else .9);wd=mat('#6a4a32','wood',rough=.5,var=.3)
     def load():
         # โคมอัดเป็นภูเขา แถวล่างใหญ่ ข้างบนเล็ก
         n=0
@@ -24,5 +24,6 @@ def build(ph=0,day=False):
     grass(420,(-9,9),(4.5,9),lambda x,y:.02,h=(.06,.2),colors=('#3a5030','#4a6238','#2c4026'),seed=6,phase=ph,amp=.04,keep=lambda x,y:abs(x-1.6)>2.2)
     # ไอเสียรถติดเครื่อง หมอก ใบไม้
     smoke(.95,3.9,.45,7,ph,.8,.25,.7,'#c8ccd8',.35,5,.5);[mist_card(-5+i*4+.4*math.sin(a2+i),7.2+i*.5,.25,7,1.2,'#a8b8d8',.36+.05*math.sin(a2+i),.6,seed=i+6,scale=.4) for i in range(4)];motes(ph,30,-3,4,-1,6,.3,3,'#ffc890',1.2);lamp(-8,5,11,1.7,'#9ab4f4',.1,'SUN',look=(1,3,0));lamp(0,-6,3.8,44,'#8aa4e0',2.4,'AREA',look=(0,2,.9))
+    if day:sunl(-6.0,-5.5,11.0,7.2,(0,3,.5));lamp(.3,-5.4,3.4,110,'#fff2dc',3.0,'AREA',look=(.3,2,1.2))
 LAMPS=[('load',(-.9,3.0,2.4)),('head',(.55,-.4,.95)),('door',(1.6,11.5,1.8)),('row',(6,7.5,3.9)),('bench',(3.7,3.7,.66)),('exh',(1.0,3.9,.7)),('flag',(-3.4,7.2,6))]
 if __name__=='__main__':run2('u_atruck',build,(0,0,640,384),LAMPS,thr=6,feather=4)

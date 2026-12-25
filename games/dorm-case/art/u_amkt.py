@@ -1,8 +1,8 @@
 # ตลาดเช้ามืดหน้าอำเภอ: แผงผ้าใบลายสี่แผงตั้งของ โคมแขวนข้ามถนน หม้อนึ่งควันขาว ขั้นบันไดที่ว่าการ มอเตอร์ไซค์ส่งผัก คนเดินไกล ๆ แมวบนลัง
-from u_s38lib import *
+from u_s40lib import *
 CAM=(.15,-6.0,1.75);LOOK=(-.10,4,1.95)
 def build(ph=0,day=False):
-    a2=math.tau*ph;scene(cam=CAM,look=LOOK,lens=24,sky=('#142a54','#9a7a80',.95),exposure=1.25,seed=1411);r=random.Random(27);terrain(-24,24,-8,40,.5,lambda x,y:.0+.025*fbm(x,y,.7,3),mat('#6e6458','concrete',var=.38,scale=.9));moonvalley(ph,10,mist=3,cols=('#4a5474','#2c3a5a','#1a2844'));amph(-1.2,14,ph,.8);wd=mat('#6a4a32','wood',rough=.55,var=.35)
+    a2=math.tau*ph;scene(cam=CAM,look=LOOK,lens=24,sky=SKY if day else ('#142a54','#9a7a80',.95),exposure=.05 if day else 1.25,seed=1411);r=random.Random(27);terrain(-24,24,-8,40,.5,lambda x,y:.0+.025*fbm(x,y,.7,3),mat('#6e6458','concrete',var=.38,scale=.9));(dayvalley if day else moonvalley)(ph,10,mist=3,cols=('#4a5474','#2c3a5a','#1a2844'));amph(-1.2,14,ph,0 if day else .8);wd=mat('#6a4a32','wood',rough=.55,var=.35)
     # แผงซ้ายสอง ขวาสาม หันเข้าถนน
     stall(-3.55,1.2,62,'#3f7f6a','#efe4c8',2.0,ph,1.08,2,1);stall(-3.95,4.4,66,'#c8583a','#efe4c8',2.0,ph+.2,1.08,5,2);stall(3.75,1.5,-62,'#d89a3a','#f0e8d0',2.0,ph+.4,1.08,7,0);stall(4.05,4.8,-66,'#5a6a9a','#efe4c8',2.0,ph+.6,1.08,9,1);stall(3.4,8.2,-74,'#a8483a','#f0e0c0',1.9,ph,1.05,3,1)
     # แผงขวาหน้า: หม้อนึ่งซ้อนชั้น เตา กล่องกระดาษขาวตั้งเรียง ผ้าขาวม้าพับ
@@ -17,5 +17,6 @@ def build(ph=0,day=False):
     # คนเดินไกล เห็นแต่หลัง
     d=.05*math.sin(a2);person(.55,7.6+d*2,.02,8,1.0,'#4a5a4a','#2a2c30',long_=True,arm=1);person(-.35,9.4,.02,-160,.98,'#7a4a3a','#24262c');person(1.5,10.6,.02,170,1.0,'#5a5a7a','#1c1e26',cap_='#8a7a4a')
     [mist_card(-5+i*4+.4*math.sin(a2+i),9.5+i*.5,.25,7,1.1,'#c8b8c8',.32+.05*math.sin(a2+i),.6,seed=i+6,scale=.4) for i in range(4)];motes(ph,30,-3,3,-1,6,.4,3.2,'#ffd8a0',1.2);lamp(9,22,6,1.5,'#ff9a80',.1,'SUN',look=(0,4,1));lamp(-8,5,11,1.1,'#9ab4f4',.1,'SUN',look=(1,3,0));lamp(0,-6,3.8,46,'#a0a8e0',2.4,'AREA',look=(0,2,.9))
+    if day:sunl(5.5,-5.5,11.5,7.2,(0,3,.5));lamp(0,-5.4,3.4,110,'#fff2dc',3.0,'AREA',look=(0,2,1.2))
 LAMPS=[('steam',(3.35,1.9,1.7)),('r1',(0,2.9,3.0)),('r2',(.1,6.5,3.0)),('s1',(-3.55,1.2,1.7)),('s3',(3.75,1.5,1.7)),('door',(-1.2,14,1.8)),('cat',(2.08,.5,.9))]
 if __name__=='__main__':run2('u_amkt',build,(0,0,640,384),LAMPS,thr=6,feather=4)

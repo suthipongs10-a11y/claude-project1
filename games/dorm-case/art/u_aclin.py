@@ -1,10 +1,10 @@
 # อนามัยกลางดึก: ห้องตรวจเล็ก เตียงตรวจหลังม่านเขียวครึ่งบาน ตู้ยากระจก โต๊ะหมอกับโคมไฟ โถลูกอม เครื่องวัดความดัน อ่างล้างมือ หน้าต่างเห็นโคมในตลาด พัดลมตั้งพื้นส่าย
-from u_s38lib import *
+from u_s40lib import *
 CAM=(.10,-3.0,1.62);LOOK=(-.05,1.4,1.12)
 def build(ph=0,day=False):
-    a2=math.tau*ph;scene(cam=CAM,look=LOOK,lens=25,sky=('#0b1a30','#2e5060',.9),exposure=1.15,seed=1406);r=random.Random(6);X=2.75;Y=2.7;H=2.9;cr=mat('#c8d0bc','wall',var=.18);tl=mat('#5e8a7c','tile',rough=.25,var=.2);wh=mat('#dfe4dc','gloss',rough=.4,var=.12);st=mat('#aab4b4','metal',rough=.28,var=.25);wd=mat('#8a6040','wood',rough=.35,var=.3)
+    a2=math.tau*ph;scene(cam=CAM,look=LOOK,lens=25,sky=SKY if day else ('#0b1a30','#2e5060',.9),exposure=.55 if day else 1.15,seed=1406);r=random.Random(6);X=2.75;Y=2.7;H=2.9;cr=mat('#c8d0bc','wall',var=.18);tl=mat('#5e8a7c','tile',rough=.25,var=.2);wh=mat('#dfe4dc','gloss',rough=.4,var=.12);st=mat('#aab4b4','metal',rough=.28,var=.25);wd=mat('#8a6040','wood',rough=.35,var=.3)
     tiles(-3,3,-4,Y,.36,('#a8b0a0','#98a294','#b4baaa'),'#5a645c',rough=.14,seed=3);wall(Y,-X-.2,X+.2,0,H,cr,[(-.42,1.05,.86,2.25)]);frame(.22,Y-.02,1.05,1.28,1.2,mat('#e0e4d8','wood',var=.1),.06,2,2,.12);[box(q*(X+.1),-.6,0,.2,7,H,cr,0) for q in(-1,1)];box(0,-.6,H,6,7,.1,mat('#a8b0a4','wall',var=.2),0);[box(-X+.17+i*.34,Y-.02,0+j*.34,.33,.03,.33,mat(('#5e8a7c','#547e72','#6a9688')[(i*3+j*2)%3],'tile',rough=.22,var=.15),.004) for i in range(16) for j in range(3)];box(0,Y-.03,1.02,2*X,.05,.05,mat('#3a5e52','gloss',rough=.4),.006);[box(q*(X-.015),-.6,0,.03,7,1.02,tl,0) for q in(-1,1)]
-    moonvalley(ph,3,mist=2);[ball(-1.6+i*.36,9+.2*(i%2),2.35-.25*math.sin(i*.45)+.02*math.sin(a2+i),.10,mat(LC[i%5],'emit',emit=2.4)) for i in range(9)]
+    (dayvalley if day else moonvalley)(ph,3,mist=2);[ball(-1.6+i*.36,9+.2*(i%2),2.35-.25*math.sin(i*.45)+.02*math.sin(a2+i),.10,mat(LC[i%5],'emit',emit=2.4)) for i in range(9)]
     # เตียงตรวจ ม่านรางโค้ง
     k=grp();[tube([(p*.92,q*.33,0),(p*.92,q*.33,.72)],.020,st) for p in(-1,1) for q in(-1,1)];box(0,0,.70,1.95,.74,.07,st,.01);box(0,0,.77,1.92,.72,.09,mat('#3a5a52','fabric',rough=.5,var=.15),.03);box(.12,0,.86,1.62,.745,.02,mat('#eef0ea','fabric',var=.06),.008);box(.12,-.378,.66,1.62,.012,.215,mat('#eef0ea','fabric',var=.08),.004);box(-.74,0,.87,.36,.52,.10,mat('#f4f4ee','fabric',var=.05),.045);box(.35,0,.885,.8,.70,.05,mat('#b8ccc4','fabric',var=.12),.02);endgrp(k,(-1.62,1.65,0),0)
     tube([(-2.7,.92,2.25),(-.75,.92,2.25),(-.52,1.12,2.25),(-.50,2.6,2.25)],.014,st);cl=mat('#7ab09a','fabric',var=.12,scale=5);cloth(-2.30,.92,2.24,.82,1.90,cl,ph,.055,7,2);cloth(-.54,2.15,2.24,.16,1.90,cl,ph+.3,.05,3,5);[ring(-2.66+i*.10,.92,2.25,.022,.004,st,rot=(0,90,0)) for i in range(8)]
@@ -25,5 +25,6 @@ def build(ph=0,day=False):
     # พัดลมส่าย โคมกระดาษหนึ่งใบที่หน้าต่าง
     s=math.sin(a2)*24;k=grp();cyl(0,0,0,.17,.04,mat('#5a8a8a','gloss'),seg=28);cyl(0,0,.04,.02,.92,st,seg=14);g=grp();ring(0,-.06,0,.23,.010,st);[ring(0,-.06,0,.23*q,.004,st) for q in(.35,.68)];[tube([(0,-.08,0),(.23*math.cos(i*math.tau/12),-.06,.23*math.sin(i*math.tau/12))],.004,st) for i in range(12)];[box(.10*math.cos(a2*2+i*2.09),-.03,.10*math.sin(a2*2+i*2.09)-.04,.15,.012,.08,mat('#7ac0b8','glass',rough=.2),.01,rot=(0,-math.degrees(a2*2+i*2.09),0)) for i in range(3)];cyl(0,.05,0,.07,.16,mat('#5a8a8a','gloss'),rot=(90,0,0),seg=24);endgrp(g,(0,0,1.10),s);endgrp(k,(2.22,.95,0),-14)
     lant(.22,2.45,2.02,.70,'#ff9a34',1.6,.02*math.sin(a2),12,2.5);tube([(-1.2,.9,2.88),(1.4,.9,2.88)],.026,mat('#e8f4ec','emit',emit=4.0+.25*(int(ph*8)==3)*-6));lamp(.1,.85,2.80,42*(1-.18*(int(ph*8)==3)),'#d8f0e4',(2.4,.1),'AREA',look=(.1,.86,0));lamp(0,-2.6,2.3,17,'#c0d8d4',1.2,'AREA',look=(0,1,.9))
+    if day:sunl(-2.4,10.5,8.4,8.0,(.1,.9,0));ray((-.4,2.7,2.2),(.84,2.7,2.2),(.7,-3.4,-2.2),4,'#fff0c8',1.0,.06,ph,(0,0,-1.0));lamp(0,-2.6,2.6,46,'#fff4e0',1.8,'AREA',look=(0,1,.9))
 LAMPS=[('desk',(1.28,.86,1.11)),('tube',(.1,.9,2.85)),('win',(.22,2.7,1.65)),('fan',(2.22,.9,1.1)),('jar',(.62,.66,.86)),('lan',(.22,2.45,2.02))]
 if __name__=='__main__':run2('u_aclin',build,(0,0,640,384),LAMPS,thr=6,feather=4)
