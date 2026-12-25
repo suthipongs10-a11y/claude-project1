@@ -48,3 +48,5 @@ sheet(S2, (400, 240), 'cover2.png', True, 64)
 sheet(S3, (400, 240), 'cover3.png', True, 64)
 sheet(S4, (400, 240), 'cover4.png', True, 64)
 if os.path.exists(os.path.join(R, 'bg', S5[0][1] + '.png')): sheet(S5 + [S5[-1]] * (6 - len(S5)), (400, 240), 'cover5.png', True, 64)
+S6 = [('s30', 'u_tsleep', (.04, .02, .96, .98), .30)]
+if os.path.exists(os.path.join(R, 'bg', S6[0][1] + '.png')): sheet(S6 + [S6[-1]] * (4 - len(S6)), (400, 240), 'cover6.png', True, 64)

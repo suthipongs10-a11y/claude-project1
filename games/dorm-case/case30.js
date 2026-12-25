@@ -438,7 +438,7 @@ const HELP=['คุณช่วยป้าชื่นปูเตียงว�
 // ---------- ตัวคดี ----------
 const once=(S,k,t)=>flag(S,k)==S.day?t:'';
 const K={
- id:'s30',save:'dormcase_s30',title:'เตียง 23 บน',season:'ซีซั่น 6 · ตอนที่ 1',days:6,home:'u_tsleep',standalone:1,ownEvents:1,noCare:1,open:['u_tyard','u_tgap','u_tstat'],earlyDay:6,
+ id:'s30',save:'dormcase_s30',img:{chuen:'chuen_s30'},title:'เตียง 23 บน',season:'ซีซั่น 6 · ตอนที่ 1',days:6,home:'u_tsleep',standalone:1,ownEvents:1,noCare:1,open:['u_tyard','u_tgap','u_tstat'],earlyDay:6,
  blurb:'เตียงหนึ่งบนรถนอนสายเก่ามีคนซื้อตั๋วทุกคืนวันศุกร์มาครึ่งปี แต่ไม่เคยมีใครมานอน คืนนี้ม่านปิดอยู่ มีเสียงกรนดังออกมา แล้วเสียงกรนก็หยุด',
  startLabel:'เดินตรวจตู้ม่านแดง',first:['คืนวันศุกร์ หลังตีสอง','ขบวน 87 ถึงปลายทางแปดโมงเช้า คุณเป็นพนักงานตู้นอนคนใหม่ นี่คือศุกร์ที่สองของคุณ ทุกสถานีจะมีคนลงไปหนึ่งคน'],firstNode:'m1',
  deadline:'แปดโมงเช้า รถเข้าเทียบชานชาลาปลายทาง ประตูกำลังจะเปิด ถ้าจะเขียนชื่อใคร ต้องเขียนตอนนี้',
