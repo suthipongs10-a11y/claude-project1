@@ -1256,7 +1256,7 @@ function reel(el,sp,env){const R=rng(sp.seed),L=sp.lvl,cf=sp.cfg||{},N=cf.n||3,t
     if(!e){rd++;pk=[];env.sfx('clue');if(rd>=N){tick();return c.end('win')}msg='ม้วนนี้เวลาเดินไปข้างหน้าอย่างเดียวแล้ว ต่อม้วนต่อไป';return ui()}
     miss++;env.sfx('bad');msg='จากภาพ '+RLN[e[0]]+' ไปภาพ '+RLN[e[1]]+' '+RLC[e[2]][2];if(miss>=MAX){tick();return c.end('fail')}ui()};
   let k=0;c.loop(dt=>{if(CALM)return;left-=dt;if(left<=0){left=0;tick();return c.end('fail')}if(++k%12===0)tick()});ui();
-  c.state=()=>({type:'reel',rd,of:N,miss,max:MAX,ans:q().ord.join(),bad:q().bad,left:Math.round(left),calm:CALM,over:c.over,key:Q.map(o=>o.f.map(v=>v.join('')).join('')).join('-')});
+  c.state=()=>({type:'reel',rd,n:pk.length,of:N,miss,max:MAX,ans:q().ord.join(),bad:q().bad,left:Math.round(left),calm:CALM,over:c.over,key:Q.map(o=>o.f.map(v=>v.join('')).join('')).join('-')});
   c.solve=stay=>{let z=0;while(!c.over&&z++<20){pk=[];q().ord.forEach(k=>c.act('i'+k));c.act('go')}if(!stay)c.ok()};
   c.fail=stay=>{if(!c.over)c.end('fail');if(!stay)c.ok()};return c}
 const TYPES={reel,take,face,gap,berth,shunt,punch,wake,dunk,stub,wire,type,draft,film,dig,hold,lock,tear,cctv,safe,talk,cipher,feed,sync,run,line,splice,flow,knock,breath,shade};

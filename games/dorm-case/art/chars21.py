@@ -1,6 +1,6 @@
 # ตัวละครซีซั่น 7 กองถ่ายหนังผี: คนประจำเจ็ด ป๋อง พี่แหวน คุณบิ๊ก คุณวิว ใช้แบบเดียวกับ chars20.py
 import sys,json
-import chars
+import chars,chars2
 from chars17 import *
 from chars import cap,badge,boards,pocket,tee,cardigan,lanyard
 K21=[]
@@ -70,6 +70,11 @@ def _(a):# ผู้จัดการส่วนตัวดารา ผม�
     hair(B,bowl(.012,.010,.16,-.055,-.095),'#120c0e',n=17000,nclump=560,clump=.90,frizz=.0003);brows(B,'#1c1210',arch=.0052,thick=.0040);creases(B,'#8a5038',.18);earrings(B,'#f0e8d8')
     shirt(B,'#f0e8dc',btn='#d8b060',open_=.020);cardigan(B,'#8a2038');dk=mat('#101216','gloss',rough=.10);[tube([tuple(B.at((q*.034+math.cos(t)*.026,-.060+.012*math.sin(t),.074+math.sin(t)*.018))) for t in np.linspace(0,math.tau,22)],.0050,dk) for q in(-1,1)]
     B.cam=dict(**C_,rim='#ffb0b8',warm='#ffe0b8');return 'u_fhall',(.60,.42),1
+@ch21('chang')
+def _(a):# ช่างลิฟต์จากในอำเภอ หมวกแก๊ปน้ำเงินตุ่น ไรหนวด ชุดหมีช่างสีเทาอมฟ้า ผ้าเช็ดน้ำมันพาดบ่า
+    B=body('m',.52,.18,{'head/head-square':.40,'nose/nose-scale-horiz-incr':.25,'chin/chin-width-incr':.20},a.ex({**smile(.10),'eyebrows-left-up':.40,'eyebrows-right-up':.34,'mouth-open':.06}),SK['tan'],old=.34,yaw=a.yaw+7,pitch=a.pitch+3,roll=3,**a.k)
+    hair(B,short(.012,.020,.010,.50,.010),'#2a2422',n=12000,nclump=420,clump=.7,frizz=.0008);brows(B,'#241c18',arch=.0020,thick=.0070);creases(B,'#6a3a24',.40)
+    shirt(B,'#5a7080',btn='#c8ccd0',ccol='#4a5e6e',open_=.024);chars2.cap_back(B,'#38506a','#24364a');mustache(B,'#2a2422',n=420,w=.024,th=.0050);B.cam=dict(**C_,rim='#ffd08a',warm='#ffe0b0');return 'u_fpit',(.40,.44),1
 if __name__=='__main__':
     K=[x for x in sys.argv[1:] if x in K21];an='a' in sys.argv
     if 'c' not in sys.argv:

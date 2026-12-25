@@ -10,7 +10,7 @@ def peel(y,x0,x1,z0,z1,n,seed=0,c='#8a8472',holes=()):
         if any(a-R-.1<cx<b+R+.1 and c1-R<cz<d+R for a,c1,b,d in holes):continue
         mesh([(cx+math.cos(a*math.tau/k)*R*r.uniform(.5,1.1),y-.004-.001*i,cz+math.sin(a*math.tau/k)*R*r.uniform(.5,1.2)*.8) for a in range(k)],[tuple(range(k))],m)
 # ผนังหลัง + ข้าง กระเบื้องมินต์ครึ่งล่าง ปูนลอกครึ่งบน พื้นตารางหมากรุก
-def hroom(x0,x1,y1,h,y0=-4,holes=(),side=(1,1),seed=1,mint=MINT,pl=PLA,floor=('#8f8c80','#4e5a58','#86837a'),wains=1.35,ceil=1,rough=.22):
+def hroom(x0,x1,y1,h,y0=-4,holes=(),side=(1,1),seed=1,mint=MINT,pl=PLA,floor=('#8f8c80','#4e5a58','#86837a'),wains=1.35,ceil=1,rough=.22,pe=1):
     r=random.Random(seed);tiles(x0,x1,y0,y1,.46,floor,'#2e302e',rough=rough,seed=seed);pm=mat(pl,'wall',var=.32,scale=1.4);wall(y1+.1,x0-.25,x1+.25,0,h,pm,holes);ts=.23;gm=[mat(c,'tile',var=.18,scale=2) for c in mint]
     def hole(x,z):return any(a-.02<x<c+.02 and b-.02<z<d+.02 for a,b,c,d in holes)
     nx=int((x1-x0)/ts);nz=int(wains/ts)
@@ -23,7 +23,7 @@ def hroom(x0,x1,y1,h,y0=-4,holes=(),side=(1,1),seed=1,mint=MINT,pl=PLA,floor=('#
     for q,xx,on in((-1,x0,side[0]),(1,x1,side[1])):
         if not on:continue
         box(xx+q*.1,(y0+y1)/2+.1,0,.2,y1-y0+.2,h,pm,0);box(xx-q*.006,(y0+y1)/2,0,.02,y1-y0,nz*ts,gm[0],0);[box(xx-q*.018,(y0+y1)/2,k*ts,.006,y1-y0,.008,mat('#5c766c','tile',var=.1),0) for k in range(1,nz)];[box(xx-q*.018,y1-(k+.5)*ts*2,0,.006,.008,nz*ts,mat('#5c766c','tile',var=.1),0) for k in range(int((y1-y0)/ts/2))];box(xx-q*.02,(y0+y1)/2,nz*ts,.05,y1-y0,.05,mat('#40564e','gloss',rough=.4),0)
-    peel(y1,x0+.3,x1-.3,nz*ts+.2,h-.15,int((x1-x0)*2.2),seed,holes=holes)
+    if pe:peel(y1,x0+.3,x1-.3,nz*ts+.2,h-.15,int((x1-x0)*2.2),seed,holes=holes)
     if ceil:box((x0+x1)/2,(y0+y1)/2,h,x1-x0+.4,y1-y0+.4,.1,mat('#8c897a','concrete',var=.35),0)
 # คนนอนเป็นศพ เท้าอยู่ -y หัวอยู่ +y ผ้าคลุมถึงอก แป้งขาว ป้ายเท้า
 def lyer(z,seed=0,ph=0,face=1,tag=1,cover=.52,breath=1,toe=1,cl='#e6e8e4'):
