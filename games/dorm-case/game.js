@@ -443,6 +443,7 @@ const MGDEF={
  film:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นส่องแทน',t:'',fx:{trust:-2}}},
  dig:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นล้างให้',t:'',fx:{trust:-2}}},
  shade:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นจัดแสงแทน',t:'',fx:{trust:-2}}},
+ reel:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นเรียงให้',t:'',fx:{trust:-2}}},
  take:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นดูแทน',t:'',fx:{trust:-2}}},
  face:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นดูแทน',t:'',fx:{trust:-2}}},
  gap:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'คลานไปแทน',t:'',fx:{trust:-2}}},
