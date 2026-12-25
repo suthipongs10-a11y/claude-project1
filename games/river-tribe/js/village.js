@@ -122,7 +122,7 @@ V.update = dt => {
   }
   for (const id of [...V.actors.keys()]) if (typeof id === 'number' && !s.p.some(p => p.id === id)) V.actors.delete(id);
   // คู่หูเดินเล่นในหมู่บ้าน
-  for (const k of s.pets) { let a = V.actors.get(k); if (!a) { const b = s.b.find(q => q.type === 'pavilion') || s.b[0]; a = spawn({ id: k }, b.x + 1, b.y + 2.4); a.pet = k; } const P = V.post && V.post[k]; a.hide = !P && (R.petOut(s, k) || !!G.world && G.world.petOut(k)); if (a.hide) continue; a.t += dt; if (P && a.goal !== 'post') { a.goal = 'post'; const q = nearest(a.x, a.y); a.path = route(q[0], q[1], P.x, P.y) || []; a.path.push([P.x, P.y]); } if (!P && a.goal === 'post') a.goal = ''; if (!moveActor(a, dt, 1.5)) { a.anim = 'idle'; if (a.dir > 1) a.dir = a.dir === 2 ? 1 : 0; if (P) { a.dir = P.dir > 1 ? 0 : 1; continue; } a.wait -= dt; if (a.wait < 0) { petGo(k, a); a.wait = 2 + Math.random() * 4; } } }
+  for (const k of s.pets) { let a = V.actors.get(k); if (!a) { const b = s.b.find(q => q.type === 'pavilion') || s.b[0]; a = spawn({ id: k }, b.x + 1, b.y + 2.4); a.pet = k; } const P = V.post && V.post[k]; a.hide = !P && (R.petOut(s, k)); if (a.hide) continue; a.t += dt; if (P && a.goal !== 'post') { a.goal = 'post'; const q = nearest(a.x, a.y); a.path = route(q[0], q[1], P.x, P.y) || []; a.path.push([P.x, P.y]); } if (!P && a.goal === 'post') a.goal = ''; if (!moveActor(a, dt, 1.5)) { a.anim = 'idle'; if (a.dir > 1) a.dir = a.dir === 2 ? 1 : 0; if (P) { a.dir = P.dir > 1 ? 0 : 1; continue; } a.wait -= dt; if (a.wait < 0) { petGo(k, a); a.wait = 2 + Math.random() * 4; } } }
   ducks(dt); thief(dt);
   // ลิงที่ค่าย
   const need = s.raid ? s.raid.length + 1 : 0;

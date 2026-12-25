@@ -45,7 +45,7 @@ G.reset = () => { const n = S.net; S = R.newGame(Date.now(), m); if (n) S.net = 
 const home = () => { const [x, y] = G.view.w < 560 ? G.iso(...(H ? [10.6, 13.4] : [9, 14])) : G.iso(11.5, 12.8); G.cam.x = x; G.cam.y = y; pan = null; G.clampCam(); };
 
 /* ---- กล้อง */
-let pan = null; G.pan = (x, y) => { pan = { x, y }; };
+let pan = null; G.pan = (x, y) => { pan = x == null ? null : { x, y }; };      // ไม่ใส่ค่า = หยุดเลื่อน
 G.focus = b => { const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2); G.pan(x, y); };
 
 /* ---- คำสั่งบนฉาก */
@@ -114,7 +114,7 @@ document.querySelectorAll('#dock button').forEach(b => b.onclick = () => { G.aud
 $('#quest').onclick = () => { G.audio.start(); U.claim(); }; $('#crest').onclick = () => { G.focus(S.b[0]); U.select(S.b[0].id); };
 $('#s-in').onclick = () => G.zoomBy(1); $('#s-out').onclick = () => G.zoomBy(-1); $('#s-menu').onclick = U.menu;
 $('#s-snd').onclick = () => { G.audio.start(); $('#s-snd').setAttribute('aria-pressed', G.audio.toggle()); }; $('#s-snd').setAttribute('aria-pressed', G.audio.on);
-$('#p-rush').onclick = () => B.plan('rush'); $('#p-guard').onclick = () => B.plan('guard'); $('#p-pet').onclick = B.armPet; $('#b-auto').onclick = B.toggleAuto; $('#b-fast').onclick = B.toggleFast; $('#b-quit').onclick = B.quit;
+$('#p-rush').onclick = () => B.plan('rush'); $('#p-guard').onclick = () => B.plan('guard'); $('#p-pet').onclick = B.armPet; $('#b-auto').onclick = B.toggleAuto; $('#b-fast').onclick = B.toggleFast; $('#b-quit').onclick = B.quit; if (G.world) G.world.wire();
 
 /* ---- ออกเดินทาง */
 G.trip = async (st, ids) => {
@@ -141,7 +141,7 @@ G.trip = async (st, ids) => {
 const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(), { src: 'assets/ui/' + k + '.png' }));
 /** บอกว่าของหายครั้งเดียวต่อหนึ่งเหตุการณ์ ไม่ว่าจะเห็นตอนนั้นหรือกลับมาทีหลัง */
 /** ของใหม่ที่เป้าหมายจะไม่พาไปเจอ เพราะหมู่บ้านนี้ผ่านช่วงนั้นมาก่อนแล้ว  บอกครั้งเดียว */
-const fresh = () => { if (document.body.dataset.mode !== 'village' || !$('#modal').hidden || U.isOpen()) return setTimeout(fresh, 4000); if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (R.nightOpen(S) && S.quest > 20) U.tipOnce('new-night', 'ของใหม่: คืนเฝ้ายาม แตะคบไฟที่ปากทาง หรือกดสำรวจ แล้วแบ่งหกคนเฝ้าสองทาง'); else if (S.quest > 22) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
+const fresh = () => { if (document.body.dataset.mode !== 'village' || !$('#modal').hidden || U.isOpen()) return setTimeout(fresh, 4000); if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (G.world && S.quest > 4 && !G.world.state().stat.trips) U.tipOnce('new-world', 'ของใหม่: ป่าฝั่งใต้เปิดแล้ว กดสำรวจ แล้วพาทีมสามคนข้ามสะพานออกไป'); else if (R.nightOpen(S) && S.quest > 20) U.tipOnce('new-night', 'ของใหม่: คืนเฝ้ายาม แตะคบไฟที่ปากทาง หรือกดสำรวจ แล้วแบ่งหกคนเฝ้าสองทาง'); else if (S.quest > 22) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
 let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจร แล้วล้มตัวที่แบกถุงก่อนมันหนี'); };
 const bagText = L => { const o = {}; for (const q of L) o[q.k] = (o[q.k] || 0) + q.n; return Object.entries(o).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); }; G.bagText = bagText;
 const TOP = { garden: 40, house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 };
@@ -214,7 +214,7 @@ function loop(now) {
   if (B.on) { B.update(dt); B.draw(); }
   else if (B.showScene != null) { const z = Math.max(1, Math.ceil(Math.max(G.view.dw / 1000, G.view.dh / 560))), c = G.begin(z); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(G.img['scene' + B.showScene], Math.round(G.view.w / 2 - 500), Math.round((G.view.h - 560) / 2)); G.end(z); }
   else {
-    if (pan) { const k = 1 - Math.pow(.002, dt); G.cam.x += (pan.x - G.cam.x) * k; G.cam.y += (pan.y - G.cam.y) * k; if (Math.hypot(pan.x - G.cam.x, pan.y - G.cam.y) < 1) pan = null; G.clampCam(); }
+    if (pan) { const k = 1 - Math.pow(.002, dt), x0 = G.cam.x, y0 = G.cam.y; G.cam.x += (pan.x - G.cam.x) * k; G.cam.y += (pan.y - G.cam.y) * k; if (Math.hypot(pan.x - G.cam.x, pan.y - G.cam.y) < 1) pan = null; G.clampCam(); if (pan && dt && Math.hypot(G.cam.x - x0, G.cam.y - y0) < .01) pan = null; }
     V.update(dt); if (G.world) G.world.update(dt); const c = V.draw(); if (mode === 'village' || mode === 'visit') labels(c);
   }
   if (late && mode === 'village') { U.toast(late); late = ''; }

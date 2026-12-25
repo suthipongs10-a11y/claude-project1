@@ -2,9 +2,11 @@
    กติกาทั้งหมดอยู่ใน ../js/social.js  ไฟล์นี้ดูแลตัวตน ที่เก็บข้อมูล และเส้นทางเท่านั้น */
 import { DurableObject } from 'cloudflare:workers';
 import S from '../js/social.js';
+import W from '../world/rules.js';
 import PACK from './pack/files.bin';
 import { rev, html, list } from './pack/index.json';
 
+S.world = W.clean;                                                       // เซฟของแผนที่เปิดตรวจด้วยกติกาของมันเอง
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const hash = async k => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('river-tribe:' + k)));
 const pick = (n, abc) => { let o = ''; while (o.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n * 2))) { const k = b & 31; if (k < abc.length && o.length < n) o += abc[k]; } return o; };

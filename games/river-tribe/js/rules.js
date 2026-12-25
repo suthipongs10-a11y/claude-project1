@@ -425,7 +425,7 @@ function cook(s, k = 'meal') {
 }
 /* คู่หูมีงาน: ตัวหนึ่งอยู่ได้ที่เดียว  ครัวรับได้ 1 ตัว (ระดับ 2 รับ 2)  ตัวที่ไปกับทีมหยุดงานไว้ก่อน กลับมาแล้วพักหนึ่งนาที */
 const slots = s => { const b = s.b.find(q => q.type === 'kitchen' && q.st === 'ok'); return b ? (b.lv > 1 ? 2 : 1) : 0; };
-const petOut = (s, k) => !!s.trip && (s.trip.pet === k || s.trip.pet2 === k);
+const petOut = (s, k) => !!s.trip && (s.trip.pet === k || s.trip.pet2 === k) || !!api.away && api.away(s, k);      // api.away: world/world.js บอกว่าตัวไหนอยู่ในป่า
 const onJob = (s, k, j) => !!s.posts && s.posts[k] === j && !petOut(s, k) && !(s.prest[k] > 0);
 const petTime = (k, j) => (j === 'kitchen' ? GATHER : j === 'guard' ? 0 : PETS[k].every || 0) * S;
 function post(s, k, j) {
@@ -627,7 +627,7 @@ function depart(s, stage, ids, o = {}) {                                // o: {p
   if (ids.length !== 3) return no('จัดทีมให้ครบ 3 คน');
   if (team(s, ids).some(p => !p || p.busy)) return no('มีคนในทีมยังไม่ว่าง');
   if (!has(s, { food: stage.food })) return no(lack(s, { food: stage.food }));
-  if (pet && !s.pets.includes(pet)) return no('ยังไม่มีคู่หูตัวนี้'); if (dish && !(DISH[dish] && DISH[dish].war && s.res[dish] > 0)) return no('ไม่มีอาหารจานนี้แล้ว');
+  if (pet && !s.pets.includes(pet)) return no('ยังไม่มีคู่หูตัวนี้'); if (pet && petOut(s, pet)) return no(PETS[pet].name + 'อยู่กับทีมในป่า'); if (dish && !(DISH[dish] && DISH[dish].war && s.res[dish] > 0)) return no('ไม่มีอาหารจานนี้แล้ว');
   if (dish === 'treat' && !pet) return no('ขนมคู่หูต้องพาคู่หูไปด้วย');
   if (!rankOpen(s, stage, stage.rank)) return no('ต้องชนะระดับก่อนหน้าก่อน'); if (stage.id === 'thief' && !s.thief) return no('โจรหนีไปแล้ว');
   s.res.food -= stage.food; if (dish) s.res[dish]--; s.pet = pet; team(s, ids).forEach(p => p.busy = { t: 'trip', left: 0 }); s.trip = { food: stage.food, ids, pet, dish }; if (stage.id === 'thief') s.trip.den = 1;
@@ -670,7 +670,7 @@ function watch(s, st, T) {                                               // T = 
   if (!nightOpen(s)) return no('ต้องสำรวจซากโบราณให้ได้ก่อน'); if (st.n !== (s.night || 0) + 1) return no('คืนนี้ผ่านไปแล้ว');
   if (T.length !== 2 || T.some(t => t.ids.length !== 3) || new Set(ids).size !== 6) return no('จัดให้ครบสองทีม ทีมละ 3 คน');
   if (team(s, ids).some(p => !p || p.busy)) return no('มีคนในทีมยังไม่ว่าง'); if (!has(s, { food: st.food })) return no(lack(s, { food: st.food }));
-  if (pets.some(k => !s.pets.includes(k)) || new Set(pets).size !== pets.length) return no('คู่หูหนึ่งตัวไปได้ทางเดียว');
+  if (pets.some(k => !s.pets.includes(k)) || new Set(pets).size !== pets.length) return no('คู่หูหนึ่งตัวไปได้ทางเดียว'); const gone = pets.find(k => petOut(s, k)); if (gone) return no(PETS[gone].name + 'อยู่กับทีมในป่า');
   if (dish.some(k => !DISH[k] || !DISH[k].war || s.res[k] < dish.filter(q => q === k).length)) return no('อาหารจานนี้มีไม่พอ'); if (T.some(t => t.dish === 'treat' && !t.pet)) return no('ขนมคู่หูต้องพาคู่หูไปด้วย');
   s.res.food -= st.food; for (const k of dish) s.res[k]--; team(s, ids).forEach(p => p.busy = { t: 'trip', left: 0 });
   s.trip = { food: st.food, ids, pet: T[0].pet || null, dish: T[0].dish || null, pet2: T[1].pet || null, dish2: T[1].dish || null, night: st.n }; return yes();
@@ -724,7 +724,7 @@ function claim(s) { const q = QUEST[s.quest]; if (!q || !q.ok(s)) return no('ย
 /** ปรับธงเนินของหอให้ตรงกับตำแหน่ง (เรียกหลังวาง/ย้าย) */
 function sync(s, m) { for (const b of s.b) if (b.type === 'tower') b.hill = m.tile(b.x, b.y) === 'h'; }
 
-const api = { CROP, BEDS, WET, THIEF, DEN, denStage, ripe, soil, growth, bedLeft, bedFor, plant, replant, water, thirsty, guardOf, shoo, friendChase, wetAt, S, NAMES, RES, CAP, ING, from, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, TRAIT, PLANS, MAXR, STAGES, RAID, raidStage, ROADS, WARD, NIGHTS, NIGHT, nightOpen, nightStage, wards, reach, muster, watch, dawn, petOut, seen, HARD, ROUTE, routeOf, fights, QUEST, goal, lacks, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
+const api = { PET_REST, CROP, BEDS, WET, THIEF, DEN, denStage, ripe, soil, growth, bedLeft, bedFor, plant, replant, water, thirsty, guardOf, shoo, friendChase, wetAt, S, NAMES, RES, CAP, ING, from, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, TRAIT, PLANS, MAXR, STAGES, RAID, raidStage, ROADS, WARD, NIGHTS, NIGHT, nightOpen, nightStage, wards, reach, muster, watch, dawn, petOut, seen, HARD, ROUTE, routeOf, fights, QUEST, goal, lacks, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
   build, move, remove, collect, help, friendHelp, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, grow, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
 if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : this);

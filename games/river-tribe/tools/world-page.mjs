@@ -1,10 +1,6 @@
-/* สร้าง world.html (หน้าทดลองแผนที่เปิด) จาก index.html เพื่อให้หน้าจอของเกมจริงตรงกันเสมอ: node tools/world-page.mjs */
+/* สร้าง world.html (หน้าทดลอง: เซฟแยกจากเกมจริง และเริ่มจากหมู่บ้านตัวอย่างได้) จาก index.html: node tools/world-page.mjs */
 import { readFileSync, writeFileSync } from 'node:fs';
 const root = new URL('..', import.meta.url), h = readFileSync(new URL('index.html', root), 'utf8'), rep = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('หาจุดแทรกไม่เจอหรือซ้ำ: ' + a); return t.replace(a, () => b); };
-let t = h.replace(/<title>.*?<\/title>/, '<title>เผ่าริมธาร แผนที่เปิด</title>\n<meta name="claude:search" content="หน้าทดลองของเกมเผ่าริมธาร หมู่บ้านต่อกับป่าเป็นแผนที่ผืนเดียว พาชาวบ้านสามคนปูทางข้ามเหว อ้อมภูเขา เจอโจรกับเสือ และค้นพบสี่สถานที่">');
-t = rep(t, '</head>', '<link rel="stylesheet" href="world/world.css">\n</head>');
-t = rep(t, '<div id="modal" hidden></div>', '<div id="wmarks"></div>\n<nav id="party" hidden></nav>\n<div id="jump"><button class="btn sec" id="j-home" hidden>ดูหมู่บ้าน</button><button class="btn" id="j-team" hidden>กลับไปที่ทีม</button><button class="btn go" id="j-go" hidden>จัดทีมออกสำรวจ</button></div>\n<div id="fade"></div>\n<div id="modal" hidden></div>');
-t = rep(t, '<button id="b-auto"', '<button id="b-pause" aria-pressed="false">หยุดคิด</button><button id="b-auto"'); t = rep(t, '<div id="heroes"></div>', '<div id="beat"><s></s><span></span></div>\n    <div id="heroes"></div>');
-t = rep(t, '<script src="assets/map.js"></script>', '<script src="assets/map.js"></script>\n<script src="world/art/world.js"></script>\n<script src="world/setup.js"></script>\n<script src="world/art/things.js"></script>\n<script src="world/art/clash.js"></script>');
-t = rep(t, '<script src="js/social.js"></script>', '<script src="js/social.js"></script>\n<script src="world/rules.js"></script>\n<script src="world/sample.js"></script>'); t = rep(t, '<script src="js/main.js"></script>', '<script src="world/world.js"></script>\n<script src="js/main.js"></script>\n<script src="world/start.js"></script>');
+let t = h.replace(/<title>.*?<\/title>/, '<title>เผ่าริมธาร แผนที่เปิด</title>').replace(/<meta name="claude:search".*?>/, '<meta name="claude:search" content="หน้าทดลองของเกมเผ่าริมธาร หมู่บ้านต่อกับป่าเป็นแผนที่ผืนเดียว พาชาวบ้านสามคนปูทางข้ามเหว อ้อมภูเขา เจอโจรกับเสือ และค้นพบสี่สถานที่">');
+t = rep(t, '<script src="world/rules.js"></script>', '<script src="world/rules.js"></script>\n<script src="world/sample.js"></script>'); t = rep(t, '<script src="js/main.js"></script>', '<script src="js/main.js"></script>\n<script src="world/start.js"></script>');
 writeFileSync(new URL('world.html', root), t); console.log('world.html', t.length);

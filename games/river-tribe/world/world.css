@@ -2,7 +2,7 @@
 #wmarks{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .mark{position:absolute;left:0;top:0;padding:1px 9px;font-size:13px;font-weight:700;color:#fff7e0;background:#8c2f36;border-radius:4px;box-shadow:0 0 0 2px var(--woodx);white-space:nowrap}
 .mark.good{background:var(--teald)}.mark.fogy{background:#47586f}.mark i{display:inline-block;width:8px;height:8px;margin:0 0 1px 6px;background:var(--gold);box-shadow:0 0 0 2px var(--woodx)}
-#party{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;gap:6px 14px;align-items:center;z-index:3;border:12px solid transparent;border-image:url(../assets/ui/panel.png) 7 fill/12px;white-space:nowrap}
+#party{position:fixed;left:50%;width:max-content;max-width:calc(100vw - 12px);bottom:10px;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;gap:6px 14px;align-items:center;z-index:3;border:12px solid transparent;border-image:url(../assets/ui/panel.png) 7 fill/12px;white-space:nowrap}
 #party[hidden]{display:none}
 #party .goal{grid-column:1/-1;display:flex;gap:10px;align-items:baseline;font-size:15px;line-height:1.3}#party .goal small{color:var(--soft)}
 #party .team{display:flex;gap:8px}#party .team span{display:grid;gap:3px;justify-items:center}
@@ -10,7 +10,7 @@
 #party .team .bar{width:44px;height:8px}#party .team .bar s{background:linear-gradient(#8fe07a 40%,#4aa354 40%)}
 #party .team .low .bar s{background:linear-gradient(#ff9a72 40%,#cf4438 40%)}
 #party .do{display:flex;gap:8px;justify-content:flex-end}#party .btn{padding:6px 14px}
-body:not(.wild) #party,.plan #party,.plan #dock,.wild #dock,.wild #quest,.wild #panel{display:none}
+body:not(.wild) #party,.plan #party,.plan #dock,.wild #dock,.wild #quest,.wild:has(#panel:not([hidden])) :is(#party,#jump),.clash #panel{display:none}
 :is([data-mode=load],[data-mode=title],[data-mode=battle],[data-mode=route],[data-mode=night],[data-mode=visit]) :is(#party,#jump,#wmarks .mark){display:none}
 #jump{position:fixed;right:12px;bottom:112px;display:grid;gap:8px;justify-items:end;z-index:3}.wild #jump{bottom:142px}.plan #jump{display:none}
 #placebar .big span{display:inline-flex;align-items:center;gap:4px}
@@ -30,6 +30,6 @@ body:not(.clash) #b-pause,.clash #bt-round,.clash #b-fast{display:none}.clash #b
 .clash #toasts{bottom:auto!important;top:12px!important}.wild:not(.clash) #toasts{top:76px}
 .clash #tags .tag{width:58px}.clash #tags .tag.boss{width:120px}.clash #tags .tag .stt{position:absolute;top:0;transform:translate(-50%,-100%);left:50%;font-size:12px}.clash #tags .tag .stt:empty{display:none}.clash #tags .tag .bar{margin:2px 0 0}
 @media(max-width:760px){.clash #bt-tip{display:none}.clash #cmd{gap:8px}.clash #toasts{top:64px!important}.wild:not(.clash) #toasts{top:112px}}
-@media(max-width:560px){#party{left:8px;right:8px;transform:none;gap:4px 8px}#party .do{gap:6px}#party .btn{padding:6px 9px}#party .goal{flex-wrap:wrap;gap:0 8px;white-space:normal}.clash #bt-name{display:none}#jump{bottom:104px}.wild #jump{bottom:150px}.wild #placebar .d{flex:1 0 100%}}
+@media(max-width:560px){#party{left:8px;right:8px;width:auto;transform:none;gap:4px 8px}#party .do{gap:6px}#party .btn{padding:6px 9px}#party .goal{flex-wrap:wrap;gap:0 8px;white-space:normal}.clash #bt-name{display:none}#jump{bottom:104px}.wild #jump{bottom:150px}.wild #placebar .d{flex:1 0 100%}}
 @media(max-height:460px){#party{grid-template-columns:auto auto auto;bottom:4px}#party .goal{grid-column:auto;display:block}#party .goal small{display:none}#party .team img{height:30px}#jump,.wild #jump{bottom:84px}#beat{height:18px}#beat span{line-height:18px}.clash #toasts{top:8px!important;width:min(46vw,460px)}.clash #bt-tip{display:none}}
 .title .btn{margin:6px 8px}.title #go-sample{font-size:17px;padding:6px 22px}

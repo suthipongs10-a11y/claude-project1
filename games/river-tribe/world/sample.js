@@ -1,6 +1,7 @@
 /* หมู่บ้านตัวอย่างที่โตแล้ว สำหรับหน้าทดลอง: สร้างด้วยกติกาจริงทุกขั้น ไม่ได้เขียนเซฟขึ้นมาเอง */
 (function (root) {
 'use strict';
+if (typeof document !== 'undefined') root.SAVE_PREFIX = 'open-';           // หน้าทดลองเก็บเซฟแยก ไม่แตะหมู่บ้านจริง
 const R = root.Rules || require('../js/rules.js');
 const PLAN = [['training', 15, 9], ['lumber', 17, 13], ['quarry', 10, 5], ['house', 12, 14], ['kitchen', 8, 8], ['garden', 7, 11], ['house', 18, 15], ['pavilion', 15, 16]];
 function sample(now, m) {

@@ -37,8 +37,9 @@ G.resize = () => {
   V.dw = Math.max(64, Math.round(cv.clientWidth * V.dpr)); V.dh = Math.max(64, Math.round(cv.clientHeight * V.dpr));
   cv.width = V.dw; cv.height = V.dh; G.fitZoom();
 };
-G.minZoom = () => Math.max(1, Math.ceil(Math.max(G.view.dw / M.w, G.view.dh / M.h)));
-G.fitZoom = () => { if (!cam.set) cam.z = Math.round(Math.min(G.view.dw / 860, Math.max(G.view.dh / 520, G.view.dw / 860 * .7))); cam.z = Math.max(G.minZoom(), Math.min(6 * Math.ceil(G.view.dpr), cam.z)); G.clampCam(); };
+const fill = ([w, h]) => Math.ceil(Math.max(G.view.dw / w, G.view.dh / h)), HOME = M.home || [M.w, M.h];      // HOME = กรอบรอบหมู่บ้าน ซูมแรกเปิดมาไม่กว้างกว่านี้
+G.minZoom = () => Math.max(1, Math.round(G.view.dpr / 1.5), fill([M.w, M.h]));
+G.fitZoom = () => { if (!cam.set) cam.z = Math.max(fill(HOME), Math.round(Math.min(G.view.dw / 860, Math.max(G.view.dh / 520, G.view.dw / 860 * .7)))); cam.z = Math.max(G.minZoom(), Math.min(6 * Math.ceil(G.view.dpr), cam.z)); G.clampCam(); };
 G.zoomBy = (d, sx, sy) => {
   const V = G.view, z0 = cam.z, z1 = Math.max(G.minZoom(), Math.min(Math.max(4, Math.round(3.4 * V.dpr)), z0 + d)); if (z1 === z0) return;
   if (sx != null) { cam.x += (sx * V.dpr - V.dw / 2) * (1 / z0 - 1 / z1); cam.y += (sy * V.dpr - V.dh / 2) * (1 / z0 - 1 / z1); }

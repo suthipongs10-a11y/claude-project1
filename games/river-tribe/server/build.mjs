@@ -8,8 +8,9 @@ import { dirname, join, extname } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url)), game = join(here, '..'), out = join(here, 'pack');
 const TYPE = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp' };
 const files = [['js/online.js', Buffer.from('window.RIVER_ONLINE = true;\n')]];
-const walk = d => { for (const e of readdirSync(join(game, d), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) { const p = d + '/' + e.name; if (e.isDirectory()) walk(p); else if (TYPE[extname(p)]) files.push([p, readFileSync(join(game, p))]); else throw new Error('ไม่รู้จักชนิดไฟล์ ' + p); } };
-['assets', 'css', 'js'].forEach(walk);
+const SKIP = ['assets/ground.webp', 'assets/watermask.webp', 'world/sample.js', 'world/start.js'];      // ผืนดินเดิมถูกแทนด้วย world/art/g*.webp  อีกสองไฟล์เป็นของหน้าทดลอง
+const walk = d => { for (const e of readdirSync(join(game, d), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) { const p = d + '/' + e.name; if (SKIP.includes(p)) continue; if (e.isDirectory()) walk(p); else if (TYPE[extname(p)]) files.push([p, readFileSync(join(game, p))]); else throw new Error('ไม่รู้จักชนิดไฟล์ ' + p); } };
+['assets', 'css', 'js', 'world'].forEach(walk);
 const page = readFileSync(join(game, 'index.html'), 'utf8'), tag = '<script src="assets/map.js"></script>'; if (!page.includes(tag)) throw new Error('ไม่พบจุดแทรกสวิตช์ออนไลน์ใน index.html');
 const h = createHash('sha256'); for (const [p, b] of files) h.update(p).update(b); const rev = h.update(page).digest('hex').slice(0, 12);
 const html = page.replace(tag, '<script src="js/online.js"></script>\n' + tag).replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<base href="/r/${rev}/">`)

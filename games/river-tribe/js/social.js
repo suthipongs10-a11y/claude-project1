@@ -7,7 +7,7 @@ const DAY = 864e5, HELP = 3, GIFT = 3, GIFT_IN = 10, LAMP = 5, FLOAT_MAX = 8, LA
 const GOODS = ['food', 'wood', 'stone'], AMOUNT = [5, 10, 20], THANKS = 2;
 /* ไม่มีช่องพิมพ์อิสระ มีแต่ข้อความสำเร็จรูป */
 const MSG = ['แวะมาทักทาย', 'หมู่บ้านสวยจัง', 'ขอให้ปลาชุม', 'สู้ ๆ นะ', 'ขอบคุณที่ช่วย', 'ฝากดูแลลำธารด้วย', 'ไว้ไปลงซากด้วยกัน', 'ราตรีสวัสดิ์'];
-const CODE = /^[a-z2-9]{12}$/, OP = /^[a-z0-9]{8,24}$/, MOVE = /^[a-z2-9]{8}$/, DEV = /^[a-z0-9]{8}:[a-z0-9]{8}$/, KEYS = /^[0-9a-f]{48}$/, MOVE_LIFE = 15 * 6e4, OUT = 20, FMT = 2, GAP = 6e4;   // FMT = รุ่นของเซฟ หน้าเกมที่เก่ากว่าเซฟจะไม่ได้รับไปเขียนทับ
+const CODE = /^[a-z2-9]{12}$/, OP = /^[a-z0-9]{8,24}$/, MOVE = /^[a-z2-9]{8}$/, DEV = /^[a-z0-9]{8}:[a-z0-9]{8}$/, KEYS = /^[0-9a-f]{48}$/, MOVE_LIFE = 15 * 6e4, OUT = 20, FMT = 3, GAP = 6e4;   // FMT = รุ่นของเซฟ หน้าเกมที่เก่ากว่าเซฟจะไม่ได้รับไปเขียนทับ
 
 const today = now => Math.floor((now + 7 * 36e5) / DAY);                  // ตัดวันตามเวลาไทย
 const int = (v, a, b, d = a) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : d;
@@ -108,7 +108,7 @@ const safe = (d, snap) => snap && snap.thief && snap.thief.i === d.nt ? { ...sna
 const FIRST = ['center', 'house', 'dock', 'lumber', 'quarry', 'training', 'kitchen', 'tower', 'pavilion', 'lantern', 'flower', 'banner', 'fence', 'totem'];
 const plain = snap => { if (!snap) return snap; let t = 0; const b = snap.b.filter(o => FIRST.includes(o.type) && (o.type !== 'tower' || !t++)), has = new Set(b.map(o => o.id)); return { v: 1, pets: snap.pets, b, p: snap.p.map(o => has.has(o.work) ? o : { ...o, work: 0 }) }; };
 /** สิ่งที่ผู้มาเยือนเห็น  who = null เมื่อยังไม่ได้บอกชื่อ  f = รุ่นของหน้าเกมที่ขอดู */
-const view = (d, snap, who, now, at = d.snapAt, f = FMT) => yes({ name: d.name, look: d.look, code: d.code, snap: f < FMT ? plain(snap) : safe(d, snap), age: Math.max(0, now - at), lamps: open(lampsOf(d, now)), left: who ? left(d, who.c, now) : { help: HELP, gift: GIFT, lamp: LAMP } });
+const view = (d, snap, who, now, at = d.snapAt, f = FMT) => yes({ name: d.name, look: d.look, code: d.code, snap: f < 2 ? plain(snap) : safe(d, snap), age: Math.max(0, now - at), lamps: open(lampsOf(d, now)), left: who ? left(d, who.c, now) : { help: HELP, gift: GIFT, lamp: LAMP } });
 /** คำสั่งของผู้มาเยือน: ช่วยงาน วางกระทง ลอยของ  ส่งซ้ำด้วย op เดิมได้ผลเดิม ไม่ทำสองครั้ง */
 function act(d, snap, w, c, now) {
   if (!c || typeof c !== 'object' || !OP.test(c.op)) return no('คำสั่งไม่ถูกต้อง');

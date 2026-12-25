@@ -68,7 +68,7 @@ function clean(q) {
   if (!q || q.v !== 1 || !['seen', 'road', 'gone'].every(k => typeof q[k] === 'string' && B64.test(q[k]))) return null;
   const obj = o => o && typeof o === 'object' ? o : {}, o = { v: 1, seen: q.seen, road: q.road, gone: q.gone, took: {}, beat: {}, found: {}, camp: null, charm: q.charm ? 1 : 0, roam: {}, team: null, tick: num(q.tick, 0, 1e9), stat: {} };
   ITEMS.forEach((_, i) => { if (obj(q.took)[i]) o.took[i] = 1; }); for (const k in FOES) if (Number.isFinite(obj(q.beat)[k])) o.beat[k] = num(q.beat[k], 1, 1e14); for (const k in SITES) if (obj(q.found)[k]) o.found[k] = 1;
-  for (const k of ['tiles', 'fights', 'falls', 'trips']) o.stat[k] = Math.round(num(obj(q.stat)[k], 0, 1e9)); const ok = (x, y) => Number.isInteger(x) && Number.isInteger(y) && cell(x, y) !== 'x';
+  for (const k of ['tiles', 'fights', 'falls', 'trips']) o.stat[k] = Math.round(num(obj(q.stat)[k], 0, 1e9)); for (const k in FOES) if (obj(q.stat)['w_' + k] || o.beat[k]) o.stat['w_' + k] = 1; const ok = (x, y) => Number.isInteger(x) && Number.isInteger(y) && cell(x, y) !== 'x';
   if (Array.isArray(q.camp) && ok(q.camp[0], q.camp[1])) o.camp = [q.camp[0], q.camp[1]];
   for (const k in FOES) if (FOES[k].roam) { const r = obj(obj(q.roam)[k]); o.roam[k] = ok(r.x, r.y) && !wet(cell(r.x, r.y)) ? { x: r.x, y: r.y, i: Math.round(num(r.i, 0, FOES[k].roam.path.length - 1)), a: num(r.a, 0, 1) } : { x: FOES[k].at[0], y: FOES[k].at[1], i: 1, a: 0 }; }
   const t = obj(q.team); if (Array.isArray(t.ids) && t.ids.length === 3 && t.ids.every(Number.isInteger) && new Set(t.ids).size === 3 && ok(t.x, t.y)) o.team = { ids: [...t.ids], x: t.x, y: t.y, pet: typeof t.pet === 'string' && Object.hasOwn(R.PETS, t.pet) ? t.pet : null, hp: Object.fromEntries(t.ids.map(i => [i, num(obj(t.hp)[i], .05, 1, 1)])) };
@@ -78,7 +78,7 @@ function clean(q) {
 function open(S) {
   const q = clean(S.world), w = q ? { ...q, seen: unbits(q.seen), road: unbits(q.road), gone: unbits(q.gone) } : fresh(); w.S = S;
   if (w.team) { const P = w.team.ids.map(i => R.person(S, i)); if (P.every(p => p && !p.busy)) P.forEach(p => { p.busy = { t: 'trip', left: 0 }; }); else w.team = null; }
-  if (w.team && kind(w, w.team.x, w.team.y) !== 'road') [w.team.x, w.team.y] = GATE; look(w, ...GATE, 1); return w;
+  if (w.team && kind(w, w.team.x, w.team.y) !== 'road') [w.team.x, w.team.y] = GATE; if (w.team) w.safe = [w.team.x, w.team.y]; look(w, ...GATE, 1); return w;
 }
 const pack = w => { const { S, ...q } = w; return { ...q, seen: bits(w.seen), road: bits(w.road), gone: bits(w.gone) }; };
 
@@ -90,7 +90,7 @@ function depart(w, ids, pet) {
   S.res.food -= COST.go; P.forEach(p => { p.busy = { t: 'trip', left: 0 }; }); w.team = { ids: [...ids], x: GATE[0], y: GATE[1], pet: pet && S.pets.includes(pet) ? pet : null, hp: Object.fromEntries(ids.map(i => [i, 1])) }; w.stat.trips++; w.safe = [...GATE]; look(w, ...GATE, 1); return { ok: true };
 }
 /** กลับถึงหมู่บ้าน: ทุกคนว่าง คนที่เจ็บหนักพักก่อน */
-function home(w, lost) { if (!w.team) return []; const L = []; for (const p of team(w)) { const hurt = lost || w.team.hp[p.id] < .4; p.busy = hurt ? { t: 'rest', left: 45 * R.S, total: 45 * R.S } : null; if (hurt) L.push(p); } w.team = null; return L; }
+function home(w, lost) { if (!w.team) return []; const L = [], k = w.team.pet; if (k && w.S.posts && w.S.posts[k]) w.S.prest[k] = R.PET_REST * R.S; for (const p of team(w)) { const hurt = lost || w.team.hp[p.id] < .4; p.busy = hurt ? { t: 'rest', left: 45 * R.S, total: 45 * R.S } : null; if (hurt) L.push(p); } w.team = null; return L; }
 const atGate = w => !!w.team && w.team.x === GATE[0] && w.team.y === GATE[1];
 
 /* ---- ช่องและหมอก */
@@ -155,7 +155,9 @@ function step(w, x, y) {
 }
 /** ของเข้าคลังได้ไม่เกินความจุ คืนจำนวนที่ได้จริง */
 const gain = (w, g) => { const o = {}, r = w.S.res; for (const k in g) { const n = Math.min(g[k], Math.max(0, (R.CAP[k] || 1e9) - (r[k] || 0))); if (n > 0) { r[k] = (r[k] || 0) + n; o[k] = n; } } return o; };
-function take(w, q) { w.took[ITEMS.indexOf(q)] = 1; const g = gain(w, q.g); if (q.charm) w.charm = 1; return { ...q, g }; }
+/** ของที่ได้ครั้งเดียวต้องได้ครบ แม้คลังเต็ม (เหมือนรางวัลด่าน)  ของที่ได้ซ้ำได้ใช้ gain */
+const give = (w, g) => { R.gain(w.S, g); return { ...g }; };
+function take(w, q) { w.took[ITEMS.indexOf(q)] = 1; const g = give(w, q.g); if (q.charm) w.charm = 1; return { ...q, g }; }
 /** ตัดต้นไม้ที่ยืนติดกัน */
 function chop(w, x, y) { const e = ent(w, x, y), T = w.team; if (!isTree(e) || Math.abs(T.x - x) + Math.abs(T.y - y) !== 1) return 0; if (w.S.res.wood >= R.CAP.wood) return -1; w.gone[id(x, y)] = 1; return gain(w, { wood: gainOf(w) }).wood; }
 /** ไม้เกือบหมด: เก็บกิ่งไม้ตามพื้นได้เสมอ จึงไม่มีวันติดอยู่กลางทาง */
@@ -193,7 +195,7 @@ function rest(w) { const b = bed(w); if (!b || !tired(w)) return { ok: false, wh
 /* ---- สถานที่ */
 const canFind = (w, k) => !!w.team && !w.found[k] && !(SITES[k].guard && alive(w, SITES[k].guard)) && Math.max(Math.abs(w.team.x - SITES[k].at[0]), Math.abs(w.team.y - SITES[k].at[1])) <= SITES[k].r + 1;
 function find(w, k) {
-  if (!canFind(w, k)) return null; const q = SITES[k], out = []; w.found[k] = 1; const got = gain(w, q.gain), show = f => { for (let i = 0; i < NN; i++) if (!w.seen[i] && f(...xy(i))) { w.seen[i] = 1; out.push(i); } };
+  if (!canFind(w, k)) return null; const q = SITES[k], out = []; w.found[k] = 1; const got = give(w, q.gain), show = f => { for (let i = 0; i < NN; i++) if (!w.seen[i] && f(...xy(i))) { w.seen[i] = 1; out.push(i); } };
   if (q.clear) show((x, y) => x + y - 12 < q.clear); if (q.sight) show((x, y) => dist([x, y], q.at) <= q.sight); return { ...q, gain: got, k, seen: out };
 }
 
@@ -218,7 +220,7 @@ function settle(w, F, res) {
   for (const u of b.u) if (!u.side) T.hp[u.pid] = u.hp > 0 ? u.hp / u.max : LOW;
   if (res !== 'flee') for (const p of team(w)) R.grow(p, Math.round(f.xp * (res === 'win' ? 1 : .35)), o);
   const q = w.roam[k]; if (q) { [q.x, q.y] = f.at; q.a = 0; q.i = 1; q.shy = 14; q.hunt = false; }
-  if (res === 'win') { const again = w.stat['w_' + k]; w.beat[k] = Date.now(); o.gain = again ? Object.fromEntries(Object.entries(f.win).map(([r, n]) => [r, Math.ceil(n / 2)])) : { ...f.win }; o.gain = gain(w, o.gain); w.S.wins++; if (f.calm) w.S.thiefIn = Math.max(w.S.thiefIn || 0, f.calm * MIN); }
+  if (res === 'win') { const again = w.stat['w_' + k]; w.stat['w_' + k] = 1; w.beat[k] = Date.now(); o.gain = again ? gain(w, Object.fromEntries(Object.entries(f.win).map(([r, n]) => [r, Math.ceil(n / 2)]))) : give(w, f.win); w.S.wins++; if (f.calm && !(R.QUEST[w.S.quest] || {}).bait) w.S.thiefIn = Math.max(w.S.thiefIn || 0, f.calm * MIN); }
   else if (res === 'lose') {
     w.stat.falls++; if (f.rob) for (const [r, n] of [['wood', 20], ['food', 15]]) { const v = Math.min(n, w.S.res[r]); if (v) { w.S.res[r] -= v; o.lost[r] = v; } }
     const c = w.camp ? D4.map(([a, q]) => [w.camp[0] + a, w.camp[1] + q]).find(q => road(w, ...q)) : null; if (c) { [T.x, T.y] = c; for (const i of T.ids) T.hp[i] = Math.max(.5, T.hp[i]); o.back = 'camp'; } else { o.back = 'home'; home(w, true); }

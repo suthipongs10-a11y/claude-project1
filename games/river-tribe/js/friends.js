@@ -20,7 +20,7 @@ const dev = () => id.bid + ':' + G.store.page;
 // openExternalBrowser: LINE จะเปิดลิงก์ในเบราว์เซอร์หลักแทนเบราว์เซอร์ในแอป  ที่อื่นไม่มีผล
 const link = q => location.origin + location.pathname + '?' + q + '&openExternalBrowser=1', linkOf = c => link('v=' + c), nap = ms => new Promise(r => setTimeout(r, ms));
 const grown = s => !!s && (s.quest > 0 || s.b.length > 3 || s.collected > 0);
-const calm = visit => (document.body.dataset.mode === 'village' || (visit && document.body.dataset.mode === 'visit')) && !G.battle.on && $('#modal').hidden && !V.place;
+const calm = visit => (document.body.dataset.mode === 'village' || (visit && document.body.dataset.mode === 'visit')) && !G.battle.on && $('#modal').hidden && !V.place && !(G.world && G.world.busy());
 
 /** คืน {ok, ...} เสมอ  off = ติดต่อไม่ได้ชั่วคราว ลองใหม่ได้ */
 async function call(path, body, o = {}) {
@@ -45,7 +45,7 @@ async function sync() {
   if (!ON || !id || !G.running() || busy) { if (busy) again = 1; return false; } busy = true; clearTimeout(timer);
   try {
     if (!claimed && !await claim()) { again = 1; return false; }
-    await flush(); const n = net(), sent = [...n.got], at = G.state().t, done = run, r = await call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: sent, save: G.state() }); if (r.moved) return away(); if (r.status === 401) return lost(); if (!r.ok) return false;
+    await flush(); const n = net(), sent = [...n.got], at = G.state().t, done = run, r = await call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: sent, save: G.box().s }); if (r.moved) return away(); if (r.status === 401) return lost(); if (!r.ok) return false;
     if (r.saved) { savedAt = Date.now(); up = at; run = Math.max(0, run - done); } last = r; const z = net(); z.got = z.got.filter(i => !sent.includes(i)); G.save();
     if (calm()) news(r); else if (G.state().thief && (r.ev || []).some(e => e.k === 'chase' && e.i > net().ack)) G.state().thief.left = R.THIEF.stay * 1e3;   // เพื่อนไล่ทันแล้ว รอเล่าข่าวก่อน
     paint(); U.refresh(true); return !!r.saved;
@@ -62,7 +62,7 @@ async function claim() {
   let how = K.pickSave({ srv: s && s.t, same: r.by === id.bid, played, run, up, at: r.at, grown: grown(mine) });
   if (how !== 'mine') {
     if (!calm(true)) return false;
-    if (how === 'ask') { how = await choose('ระหว่างที่เครื่องนี้ไม่มีสัญญาณ หมู่บ้านถูกเล่นที่เครื่องอื่นด้วย', 'จากเครื่องอื่น ' + ago(r.at), s) ? 'mine' : 'server'; if (!G.store.stash({ id, up: null, run: 0, s: how === 'mine' ? s : G.state(), alt: 1 })) U.toast('พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม เก็บอีกหมู่บ้านไว้ไม่ได้'); }
+    if (how === 'ask') { how = await choose('ระหว่างที่เครื่องนี้ไม่มีสัญญาณ หมู่บ้านถูกเล่นที่เครื่องอื่นด้วย', 'จากเครื่องอื่น ' + ago(r.at), s) ? 'mine' : 'server'; if (!G.store.stash({ id, up: null, run: 0, s: how === 'mine' ? s : G.box().s, alt: 1 })) U.toast('พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม เก็บอีกหมู่บ้านไว้ไม่ได้'); }
     if (how === 'server') { up = s.t; run = 0; last = null; first = true; G.adopt(s); if (r.by !== id.bid) U.toast('เล่นต่อจากเครื่องล่าสุดแล้ว', true); }
   }
   claimed = true; return true;
@@ -237,6 +237,7 @@ F.linked = () => { if (!ON) return {}; const q = location.search, c = { v: codeI
 F.enter = async c => {
   if (id && c === id.code) { U.toast('นี่คือลิงก์หมู่บ้านของคุณเอง ส่งให้เพื่อนได้เลย'); return false; }
   const r = await call('v/' + c, { f: K.FMT }); if (!r.ok) { U.toast(r.why); G.audio.play('no'); return false; } if (!r.snap) { U.toast('หมู่บ้านนี้ยังไม่เปิดรับแขก'); return false; }
+  if (G.world && G.world.bt()) { U.toast('ทีมในป่ากำลังสู้อยู่ สู้จบแล้วค่อยไปเยี่ยม'); return false; }
   U.close(); host = { code: c, name: r.name, look: r.look, left: r.left, s: K.hostState(r.snap, r.age, G.map(), Date.now()), mine: G.running() || grown(G.state()) }; G.setHost(host.s); V.setFloats(floatsOf(r), true); me = V.visitor({ look: id ? id.look : 0, name: 'คุณ', stay: true }); bar(); G.audio.play('place'); return true;
 };
 F.leave = () => { if (!host) return; host = me = null; acting = false; $('#visit').hidden = true; G.setHost(null); paint(); G.audio.play('click'); U.refresh(true); soon(400); };
@@ -284,6 +285,6 @@ F.home = () => { if (last) V.setFloats(floatsOf(last, true), true); };
 F.start = () => { if (!ON) return; if (id) soon(50); if (/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)) U.tipOnce('inapp', 'กำลังเล่นในแอปแชต ย้ายไปเบราว์เซอร์หลักได้ที่ปุ่มเพื่อน'); };
 document.addEventListener('visibilitychange', () => {
   if (!ON || !id || !G.running()) return; if (!document.hidden) return soon(300);
-  if (claimed && !busy) { const n = net(); const at = G.state().t, who = id, done = run; call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: n.got, save: G.state() }, { keepalive: true }).then(r => { if (r.saved && id === who) { up = Math.max(up || 0, at); run = Math.max(0, run - done); keep(); } }); }
+  if (claimed && !busy) { const n = net(); const at = G.state().t, who = id, done = run; call('sync', { dev: dev(), f: K.FMT, ack: n.ack, got: n.got, save: G.box().s }, { keepalive: true }).then(r => { if (r.saved && id === who) { up = Math.max(up || 0, at); run = Math.max(0, run - done); keep(); } }); }
 });
 })();
