@@ -17,7 +17,7 @@ export const STEPS = [
   { id: 'farmer', t: 'ไปหาลุงชาวไร่', d: 'ตามจุดทองในแผนที่เล็กลงไปทางใต้', at: 'ลุงชาวไร่', n: 1, say: 'มือเปล่าก็สู้ได้ แต่พันผ้าไว้มือจะไม่เจ็บ เอาผ้าพันมือกับหมวกฟางของลุงไป หญ้าคาบปากนี่ก็เท่ดีนะ', gift: { wrap: 1, straw: 1, grass: 1 } },
   { id: 'dress', t: 'แต่งตัวให้พร้อม', d: T => T.job ? 'กด B เปิดกระเป๋า ใส่อาวุธ หมวก และหญ้าคาบปาก' : 'กด B เปิดกระเป๋า คลิกผ้าพันมือ หมวกฟาง และหญ้าคาบปาก', dt: T => T.job ? 'แตะรูปกระเป๋ามุมซ้ายบน ใส่อาวุธ หมวก และหญ้าคาบปาก' : 'แตะรูปกระเป๋ามุมซ้ายบน แล้วแตะของทั้งสามชิ้น', n: 3 },
   { id: 'slay', t: 'ปราบมอนสเตอร์', d: 'เริ่มจากสไลม์ คลิกหรือกด J เพื่อต่อยและเตะ กด G ให้สู้เอง', dt: 'เริ่มจากสไลม์ กดปุ่มใหญ่เพื่อต่อยและเตะ หรือกดออโต้', at: [[-97, -1], [-119, 5]], n: 4, gift: { berry: 2, jelly: 2 }, exp: 150 },
-  { id: 'learn', t: 'อัพสกิลแรก', d: 'กด U เปิดหน้าต่างสกิล แล้วกด +1 ที่สกิลที่ชอบ', dt: 'แตะรูปดาวมุมขวาบน แล้วกด +1 ที่สกิลที่ชอบ', n: 1 },
+  { id: 'learn', t: 'อัพสกิลแรก', d: 'กด +1 ที่สกิลที่ชอบ ถ้าไม่เห็นหน้าต่างสกิล กด U', dt: 'แตะรูปดาวที่มีเลขสีแดง แล้วกด +1 ที่สกิลที่ชอบ', n: 1 },
   { id: 'town', t: 'เข้าเมืองธารศิลา', d: 'เดินผ่านประตูเมืองไปที่ลานน้ำพุ', at: [[-110, -36.4]], n: 1, exp: 40 },
   { id: 'teach', t: 'ดูครูอาชีพ', d: 'เดินเข้าไปหาครูรอบน้ำพุ ดูท่าให้ครบ 3 อาชีพ', at: TEACHERS, n: 3, gift: { shard: 2 }, exp: 50 },
   { id: 'forge', t: 'ตีบวกอาวุธครั้งแรก', d: 'ไปหาช่างตีเหล็ก กดปุ่มร้านช่างตีเหล็ก แล้วกดตีเป็น +1', dt: 'ไปหาช่างตีเหล็ก แตะปุ่มร้านช่างตีเหล็ก แล้วแตะตีเป็น +1', at: 'ช่างตีเหล็ก', n: 1, say: 'เอาวัสดุจากมอนสเตอร์มา ข้าตีบวกอาวุธให้ พลาดได้แต่ไม่มีวันแตก', gift: { berry: 3, honey: 2 }, exp: 60 },
@@ -37,6 +37,8 @@ export class Quest {
   on(id) { return this.step?.id === id; }
   /** still learning how to play */
   get lesson() { const T = this.o.T(); return !!T && T.quest[0] < PLAY; }
+  /** nobody starts a fight with somebody who has not won one yet */
+  get peace() { const T = this.o.T(); return !!T && T.quest[0] + (T.quest[1] > 0) <= AT.slay; }
   reset() { const T = this.o.T(), s = T && this.step; this.wait = 0; if (s && T.quest[1] >= s.n) this.next(true); /* done and paid, only not turned over yet */ else this.clean(); }
   clean() { this.seen.clear(); this.show = ''; }
   next(quiet) { const q = this.o.T(); q.quest = [q.quest[0] + 1, 0]; this.clean(); if (q.quest[0] === PLAY) this.o.done(quiet); }

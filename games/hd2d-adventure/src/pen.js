@@ -90,7 +90,7 @@ export class Pen {
     this.stage.style.setProperty('--c', au.css); this.stage.setAttribute('aria-label', `ลูบ${p.name}`); if (!this.figure) { this.stage.append(this.figure = sheet(262, innerHeight <= 460 || innerWidth <= 700 ? 134 : 186)); } this.seen = '';
     if (document.activeElement !== this.field) this.field.value = p.name; const name = el('label', 'penName'); name.append(this.field); name.insertAdjacentHTML('beforeend', QUILL);
     const top = p.lv >= h.F.level, need = petNeed(p.lv), bar = el('div', 'bar'), fill = el('i'); fill.style.width = `${top ? 100 : p.xp / need * 100}%`; bar.append(fill); left.append(this.stage, name, line('penLine', el('b', '', `เลเวล ${p.lv}`), el('span', '', `${K.of} ${landOf(p.k).name}`)), bar);
-    left.append(el('p', 'dim', top ? 'เลเวลทันเราแล้ว จะโตต่อเมื่อเราเลเวลขึ้น' : `EXP ${num(p.xp)} จาก ${num(need)}`), line('penLine', stars(p.star), el('span', '', `พลังโจมตี ${num(punch(p))}`)));
+    left.append(el('p', 'dim', top ? 'เลเวลทันเราแล้ว จะโตต่อเมื่อเราเลเวลขึ้น' : `EXP ${num(p.xp)} จาก ${num(need)}`), line('penLine', stars(p.star), el('span', '', `พลังสกิล ${num(punch(p))}`)));
     const G = gives(petGives(p, petGear(p))), box = el('div', 'penGives'); box.append(el('b', '', walk ? 'ตอนนี้ให้เราอยู่' : 'ถ้าพาไปด้วยจะได้'), G.length ? G.join(' และ ') : `ยังไม่มี เรียนสกิล${K.sk[2].name}แล้วจะได้`); left.append(box);
     this.skills(right, p, K, au); this.gear(right, T, p); this.star(right, T, p); this.leaving(right, T, p);
     w.foot.append(el('span', walk ? 'good' : 'dim', this.where(p)), line('acts', this.key('walk', walk ? 'ให้พัก' : 'พาไปด้วย', () => { T.pet = walk ? -1 : this.i; h.sound.cloth(); if (!walk) this.cheer(1); this.done(); w.fill(); }, walk ? '' : 'main'))); this.update(0, 0); }

@@ -121,7 +121,7 @@ export class Kitchen {
   /** where one can cook in this land */
   get stoves() { const L = (this.h.land?.folk?.fires || []).filter(q => q.kind === 'fire'); return this.home ? [this.home, ...L] : L; }
   /** the stove in town, for whoever has to point there; null in the other lands */
-  get spot() { return this.home; }
+  get spot() { const q = this.home; return q && { ...q, x: q.x - 0.45, z: q.z + 1.2 }; /* in front of it: beside it one stands right behind the lamp post */ }
   near(r = REACH) { const P = this.h.P; let b = null; for (const q of this.stoves) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < r && Math.abs(q.y - P.y) < 2 && (!b || d < b.d)) b = { q, d }; } return b; }
   update(g, dt) {
     const h = this.h, T = h.T, q = this.home; this.strip(); if (!T) return; const P = h.P; if (q && Math.hypot(P.x - q.x, P.z - q.z) < 28) { // small flames under the pot, now and then a spark, and steam from the soup

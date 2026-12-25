@@ -10,6 +10,11 @@ export class Overlay {
   /** what somebody lost (or got back), over the head */
   life(P, v, up) { const css = up ? '#7dffa0' : '#ff5a4e', q = this.list.find(o => o.who === P && o.css === css && o.t < 0.3); if (q) { q.n += v; q.s = (up ? '+' : '-') + q.n; q.t = 0.03; return; } this.add({ who: P, n: v, x: P.x, y: P.y + 1.75, z: P.z, s: (up ? '+' : '-') + v, css, k: 1.15, life: 0.9, big: 19, dx: up ? -26 : 26, up: 46 }); }
   text(x, y, z, s, css, k = 1) { for (const q of this.list) if (q.call && q.t < 0.5 && Math.hypot(q.x - x, q.z - z) < 3) y += 0.55; this.add({ x, y, z, s, css, k, life: 1.15, big: 18, dx: 0, up: 26, call: true }); }
+  /** what was just picked up: the same thing adds up in one line, and no more than five lines stand over each other (the coins always stay) */
+  got(P, name, n, css) {
+    const say = k => name ? `${name} +${k}` : `+${k.toLocaleString('en')} เหรียญ`, L = this.list.filter(o => o.got !== undefined), q = L.find(o => o.got === name && o.t < 0.8); if (q) { q.n += n; q.s = say(q.n); q.t = Math.min(q.t, 0.12); return; }
+    let row = [0, 1, 2, 3, 4].find(i => !L.some(o => o.row === i)); if (row === undefined) { const old = L.find(o => o.got) || L[0]; row = old.row; this.list.splice(this.list.indexOf(old), 1); }
+    this.add({ got: name, n, row, x: P.x, y: P.y + 2.3 + row * 0.44, z: P.z, s: say(n), css, k: 0.78, life: 1.15, big: 18, dx: 0, up: 10 }); }
   add(o) { if (this.list.length > 46) this.list.shift(); o.t = 0; this.list.push(o); }
   at(cam, x, y, z) { v.set(x, y, z).project(cam); return v.z > 1 ? null : [(v.x * 0.5 + 0.5) * this.w, (0.5 - v.y * 0.5) * this.h]; }
   bar(g, x, y, w, k, css, mark) { const h = 5 * this.u; g.fillStyle = 'rgba(8,12,10,.72)'; g.fillRect(x - w / 2 - 1.5, y - 1.5, w + 3, h + 3); g.fillStyle = css; g.fillRect(x - w / 2, y, w * clamp(k), h); if (mark) { g.fillStyle = mark.au.css; g.beginPath(); g.arc(x - w / 2 - 8, y + h / 2, 4 * this.u, 0, 7); g.fill(); } }

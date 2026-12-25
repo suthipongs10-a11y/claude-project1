@@ -42,7 +42,7 @@ export class Barter {
 
   // ---- called by the game
   begin() { this.net.open(); }
-  enter() { const T = this.h.T; if (!T) { this.men = []; this.owner = null; return; } if (this.owner !== T) { this.owner = T; this.men = []; } if (this.h.land.id === 'home') { while (this.men.length < 3) this.men.push(this.invent()); for (const m of this.men) this.place(m); } }
+  enter() { const T = this.h.T; if (this.owner !== T) { /* whoever stood here for the one before goes home first */ for (const m of this.men) this.remove(m); this.men = []; this.owner = T || null; } if (!T) return; if (this.h.land.id === 'home') { while (this.men.length < 3) this.men.push(this.invent()); for (const m of this.men) this.place(m); } }
   leave() { this.win.close(); this.stop(); this.net.quit(); for (const m of this.men) this.remove(m); this.folk = null; }
   get safe() { return this.win.shown; }
   update(g, dt) { const h = this.h; if (!h.T) return; this.t += dt; if (this.folk) for (let i = 0; i < 3; i++) this.live(this.men[i], i, dt);
