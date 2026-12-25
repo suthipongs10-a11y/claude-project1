@@ -26,9 +26,9 @@ const mine = () => C.find(b, MINE), spare = () => { const o = b.works.market, me
 const T = {
   ready: async () => true,
   look: async () => { boot(); await lag(); return { ok: true, list: [{ id: b.id, n: b.mem.length, who: WHO.slice(0, 2).map(o => o.name), open: 1 }] }; },
-  join: async () => { boot(); await lag(); const j = C.join(b, { code: MINE, name: 'คุณ', look: 0, nb: [WHO[0].code, WHO[1].code], bad: [], open: 1 }, now()); if (!j.ok) return j; keep(); return copy(C.view(b, mine(), now(), -1)); },
+  join: async o => { boot(); await lag(); if (!mine() && o && o.id === undefined && o.open === undefined) return { ok: false, none: 1, why: 'ยังไม่ได้เลือกลุ่มน้ำ' }; const j = C.join(b, { code: MINE, name: 'คุณ', look: 0, nb: [WHO[0].code, WHO[1].code], bad: [], open: 1 }, now()); if (!j.ok) return j; keep(); return copy(C.view(b, mine(), now(), -1)); },
   sync: async q => { boot(); await lag(); const me = mine(); if (!me) return { ok: false, gone: 1 }; run((now() - last) / 1000); const r = copy(C.sync(b, me, copy(q), now()).r); keep(); return r; },
-  leave: async () => { boot(); const me = mine(); if (me) C.erase(b, me.m); keep(); return { ok: true }; },
+  leave: async () => { boot(); const me = mine(), by = me && C.shares(b, me.m); if (me) C.erase(b, me.m); keep(); return { ok: true, by: by || undefined }; },
   ask: async m => { const me = mine(), q = C.byM(b, m), r = C.ask(b, me, m); if (!r) return { ok: false, why: 'ส่งคำขอไม่ได้' }; if (r.wait) setTimeout(() => { C.ask(b, q, me.m); }, 4000); return { ok: true }; },
   block: async m => { C.block(b, mine(), m); return { ok: true }; },
   visit: () => toast('หน้าทดลองไม่มีหมู่บ้านเพื่อนให้แวะ เกมจริงจะพาไปหมู่บ้านของเพื่อน'), invite: () => toast('หน้าทดลองชวนเพื่อนจริงไม่ได้ เกมจริงจะได้ลิงก์ไปส่งให้เพื่อน'),

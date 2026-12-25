@@ -35,7 +35,7 @@ body:not(.clash) #b-pause,.clash #bt-round,.clash #b-fast{display:none}.clash #b
 .title .btn{margin:6px 8px}.title #go-sample{font-size:17px;padding:6px 22px}
 /* ลุ่มน้ำ */
 body:not(.far) #j-map{display:none}
-.two{display:grid;gap:6px}@media(max-width:640px){.stage .two{grid-column:1/3;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.stage .two .btn{grid-column:auto}}.mark.pal{background:#6a4a86}.mark i.to{width:0;height:0;margin:0 7px -1px 0;background:none;box-shadow:none;border:6px solid transparent;border-left:9px solid var(--gold);border-right:0}
+.two{display:grid;gap:6px}@media(max-width:640px){.stage .two{grid-column:1/3;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.stage .two .btn{grid-column:auto}}.mark.pal{background:#6a4a86}.mark i.to{width:20px;height:14px;margin:-2px 7px -2px 0;border-radius:0;box-shadow:none;background:var(--gold);clip-path:polygon(0 36%,48% 36%,48% 0,100% 50%,48% 100%,48% 64%,0 64%)}.mark i.to[hidden]{display:none}
 .basinth{background:url(art/basin/g22.webp) 50% 40%/cover}
 .tabs.mid{justify-content:center;margin:6px 0 0}
 .btn.tog img{height:20px}.btn.tog[aria-pressed=true]{background:#ffd98a;box-shadow:inset 0 3px 0 #ffefc0,inset 0 -4px 0 #d9973c,0 0 0 2px var(--woodx)}

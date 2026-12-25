@@ -27,7 +27,7 @@ B.walkOff = (L, p) => { const [a, b] = M.out[me().g], [x, y] = me().gate; L.forE
 /** จัดทีมจากหมู่บ้านออกมาทางประตูของเราเลย */
 B.leave = async () => { U.refresh(true); play('done'); if (await show()) { K.herd(); K.crew(); walkIn(); K.hud(); } K.save(); };
 B.enter = async () => { const w = me(); if (!w.id) return; play('click'); await show(); };
-B.exit = async () => { if (K.busy() && !K.walking()) return; if (K.walking()) K.walking().stop = true; await fade(true); if (X.bt()) return void fade(false); X.home(); fade(false); due = Math.min(due, 1500); };
+B.exit = async () => { if (K.busy() && !K.walking()) return; if (K.walking()) K.walking().stop = true; await fade(true); if (X.bt() || K.busy() && !K.walking()) return void fade(false); X.home(); fade(false); due = Math.min(due, 1500); };
 
 /* ปากธาร: ทางออกจากป่าฝั่งใต้ */
 const near = () => { const t = home() && home().team; return !!t && Math.max(Math.abs(t.x - MOUTH[0]), Math.abs(t.y - MOUTH[1])) <= 1; };
@@ -42,27 +42,32 @@ async function cross() {
 }
 
 /* ---- ขอที่อยู่ */
+let late = null, asking = false;      // คำขอที่นั่งที่ปิดหน้าต่างไปก่อนได้คำตอบ
+const look = async () => { if (asking) return null; asking = true; try { if (late) await late; return await T.look(); } finally { asking = false; } };
 const seats = q => `มีคนแล้ว ${q.n} จาก 8 หลัง`;
 /** เลือกลุ่มน้ำ  คืน true เมื่อได้ที่แล้ว */
-async function seat() {
+async function seat(again) {
   if (!T) { card('<h2>ลุ่มน้ำต้องเล่นออนไลน์</h2><p class="c">เป็นแผนที่ที่หมู่บ้านแปดหลังใช้ร่วมกัน เปิดเกมจากเว็บจริงแล้วเดินมาที่ปากธารอีกครั้ง</p>', [['เข้าใจแล้ว', null, 'go']]); return false; }
-  if (!await T.ready()) return false; const q = await T.look(); if (!q.ok) { play('no'); toast(q.why); return false; } if (q.in) { const r = await T.join({}); if (!r.ok) { play('no'); toast(r.why); return false; } take(r, null); return true; }
+  if (!await T.ready()) return false; const q = await look(); if (!q) return false; if (!q.ok) { play('no'); toast(q.why); return false; } if (q.in) { const r = await T.join({}); if (r.none && !again) return seat(true); if (!r.ok) { play('no'); toast(r.why); return false; } take(r, null); return true; }
   return new Promise(res => {
     const list = q.list || []; U.modal(`<div class="dlg wood"><div class="hd"><h2>ลุ่มน้ำที่ใช้ร่วมกัน</h2><button class="x" id="m-x" aria-label="ปิด">×</button></div><p>หมู่บ้านแปดหลังอยู่รอบแผนที่ผืนเดียวกัน ทาง สะพาน และตลาดที่ใครสร้างไว้ ทุกคนใช้ได้</p><p class="tiny">เพื่อนร่วมลุ่มน้ำเห็นชื่อ ทาง แคมป์ และทีมของคุณ แต่เข้าหมู่บ้านคุณไม่ได้จนกว่าจะเป็นเพื่อนบ้านกันทั้งสองฝ่าย ย้ายออกเมื่อไรก็ได้</p><div class="opt">${list.map((b, i) => `<button data-i="${i}"><b>ไปอยู่กับ${b.who.map(esc).join(' ')}</b><small>${seats(b)}</small></button>`).join('')}<button data-o="1"><b>${list.length ? 'หาลุ่มน้ำอื่นให้' : 'เริ่มเลย แล้วเปิดรับคนอื่น'}</b><small>เพื่อนมาอยู่ด้วยได้ก่อน ประตูที่ว่างเปิดให้คนอื่นที่เล่นอยู่</small></button><button data-o="0"><b>เฉพาะเพื่อนกับคนที่ชวน</b><small>ประตูที่ว่างรอเพื่อน เล่นคนเดียวก่อนก็ได้ครบทุกอย่าง</small></button></div><p id="m-e" class="err" role="alert"></p></div>`);
     let over = false; const out = v => { over = true; U.shut(); res(v); }; $('#m-x').onclick = () => { play('click'); out(false); };
-    const go = async o => { play('click'); for (const e of document.querySelectorAll('#modal .opt button')) e.disabled = true; const r = await T.join(o); if (over) { if (r.ok) T.leave(); return; }      // ปิดหน้าต่างไปแล้ว ไม่เอาที่นั่งนี้
+    const go = async o => { play('click'); for (const e of document.querySelectorAll('#modal .opt button')) e.disabled = true; const j = T.join(o); late = j.then(r => over && r.ok ? T.leave() : 0).catch(() => 0); const r = await j; if (over) return;      // ปิดหน้าต่างไปแล้ว ไม่เอาที่นั่งนี้ (late คืนให้)
       if (!r.ok) { play('no'); $('#m-e').textContent = r.why; for (const e of document.querySelectorAll('#modal .opt button')) e.disabled = false; return; } take(r, null); out(true); };
     for (const e of document.querySelectorAll('#modal [data-i]')) e.onclick = () => go({ id: list[+e.dataset.i].id, open: list[+e.dataset.i].open ? 1 : 0 }); for (const e of document.querySelectorAll('#modal [data-o]')) e.onclick = () => go({ open: +e.dataset.o });
   });
 }
 
 /* ---------------------------------------------------------------- รับส่งกับลุ่มน้ำ */
-const pending = w => dirty || w.q.length || w.qs.length || w.h.length;
+const work_ = w => dirty || w.q.length || w.qs.length || w.h.length;
+/** ที่ยืนของทีมกับแคมป์ที่ลุ่มน้ำรู้ล่าสุด  ต่างจากตอนนี้เมื่อไรถือว่ายังมีเรื่องต้องส่ง */
+const stand = w => JSON.stringify([w.team && [w.team.x, w.team.y], w.camp]), told = new WeakMap();
+const pending = w => work_(w) || told.has(w) && told.get(w) !== stand(w);
 /** ส่งสิ่งที่ทำแล้วรับของคนอื่น  ส่งซ้ำได้ผลเดิม คำตอบหายจึงแค่ส่งใหม่ */
 async function sync() {
-  const w = me(); if (!T || !w || !w.id || busy || T.on && !T.on()) return false; busy = true; const q = Z.outbox(w), had = dirty; dirty = false; let r; try { r = await T.sync(q); } catch (e) { r = { ok: false, off: true }; } busy = false; if (me() !== w || w.id !== q.id) return false;
+  const w = me(); if (!T || !w || !w.id || busy || T.on && !T.on()) return false; busy = true; const q = Z.outbox(w), had = dirty, at_ = stand(w); dirty = false; let r; try { r = await T.sync(q); } catch (e) { r = { ok: false, off: true }; } busy = false; if (me() !== w || w.id !== q.id) return false;
   if (!r.ok) { dirty = dirty || had; if (r.gone && X.bt()) { due = 3000; return false; } if (r.gone) { evict(r); return false; } err = Math.min(err + 1, 5); due = 2e4 * 2 ** (err - 1); return false; }
-  err = 0; due = Math.max(5, r.next || 60) * 1000; soonest = clock + 6; take(r, q); return true;
+  err = 0; told.set(w, at_); due = dirty ? 6000 : Math.max(5, r.next || 60) * 1000; soonest = clock + 6; take(r, q); return true;
 }
 /** ส่งโดยเร็ว แต่ไม่ถี่กว่าหกวินาที */
 const soon = (now = false) => { dirty = true; due = Math.min(due, now ? 0 : Math.max(0, (soonest - clock) * 1000)); };
@@ -70,7 +75,7 @@ const soon = (now = false) => { dirty = true; due = Math.min(due, now ? 0 : Math
 B.flush = () => { const w = me(); if (w && w.id && T && pending(w)) sync(); };
 /** ตัวตนออนไลน์หายไปจากเครื่องนี้: ที่นั่งในลุ่มน้ำหายตาม แต่สิ่งที่ค้นพบแล้วยังอยู่ */
 B.quit = () => { const w = me(); if (!w || !w.id) return; Z.evict(w); dirty = false; guests.clear(); X.home(); };
-B.arrive = () => { const w = me(); if (pending(w)) soon(); };
+B.arrive = () => { const w = me(); if (work_(w)) soon(); };
 const say = e => ({ join: () => `ย้ายมาอยู่${GATES[e.a]}`, gift: () => 'ส่งของช่วย' + WORKS[e.a].name, open: () => `วางไม้ชิ้นสุดท้าย ${WORKS[e.a].name}ใช้ได้แล้ว`, plank: () => 'เติมแผ่นชื่อที่' + WORKS[e.a].name, beat: () => 'ไล่' + Z.FOES[e.a].name + 'ไปแล้ว', link: () => 'ต่อถนนเกวียนจาก' + GATES[e.a] + 'ถึงตลาดแล้ว' }[e.k] || (() => ''))();
 function take(r, sent) {
   const w = me(), o = Z.merge(w, r, sent); if (X.view() === 'basin') { glimpse(); K.herd(); if (o.moved && w.team) { if (K.walking()) K.walking().stop = true; K.place(w.team.x, w.team.y); } people(); } trunk = null;
@@ -90,7 +95,7 @@ function evict() { const w = me(), back = Z.evict(w); dirty = false; guests.clea
 B.wake = () => { due = Math.min(8000, Math.max(due, 1500)); err = 0; guests.clear(); hint.fill(0); lay = false; greet = true; tk = 0; goalAt = null; };
 B.tick = (dt, live) => {
   clock += dt; const w = me(); if (!w) return; if (X.view() === 'basin') { stroll(dt); if ((tk -= dt) < 0) { tk = 1; if (lay) trunk = Z.trunk(w); goalAt = w.id && w.team ? Z.aim(w) : null; } }
-  if (!w.id || !T || busy || document.hidden || !(X.view() === 'basin' || pending(w) || !w.net)) return; if ((due -= dt * 1000) <= 0) sync();
+  if (!w.id || !T || busy || document.hidden || !(X.view() === 'basin' || pending(w) || !w.net)) return; if (X.view() !== 'basin' && !err && w.net) due = Math.min(due, 5000); if ((due -= dt * 1000) <= 0) sync();
 };
 
 /* ---- มองทะลุหมอก: ทางของทุกคนเห็นชัด รอบ ๆ เห็นราง ๆ */
@@ -143,7 +148,7 @@ B.glow = (c, n) => { if (n <= .02 || !me()) return; const f = (x, y, h, r, a = 1
 /* ---- ป้าย */
 B.marks = (put, live) => {
   const w = me(); if (!w) return; M.gates.forEach(([x, y], g) => { const q = at(g); put('b_g' + g, live, x + .5 + M.out[g][0] * 1.4, y + .5 + M.out[g][1] * 1.4, 3.6, q ? (q.m === w.m ? 'ประตูหมู่บ้านเรา' : 'หมู่บ้าน' + esc(q.n)) + (q.ask ? '<i></i>' : '') : GATES[g], q ? 'good' : 'fogy'); });
-  const pr = k => done(k) ? '' : ' ' + Math.floor(Z.part(k, Z.workOf(w, k).by) * 100) + '%'; put('b_mk', live, SITES.market.at[0] + .5, SITES.market.at[1] + .5, 3.4, WORKS.market.name + pr('market'), 'good'); for (const b of M.big) { const e = b.ends[0]; put('b_' + b.id, live && (done(b.id) ? false : hint[id(...e)] > 0 || w.seen[id(...e)]), e[0] + .5, e[1] + .5, 2.4, WORKS[b.id].name + pr(b.id), 'good'); }
+  const pr = k => done(k) ? '' : ' ' + Math.floor(Z.part(k, Z.workOf(w, k).by) * 100) + '%'; put('b_mk', live, SITES.market.at[0] + .5, SITES.market.at[1] + .5, 3.4, WORKS.market.name + pr('market'), 'good'); for (const b of M.big) { const e = b.ends[0]; put('b_' + b.id, live && (done(b.id) ? false : hint[id(...e)] > 0 || w.seen[id(...e)] || !!goalAt && goalAt.name === WORKS[b.id].name), e[0] + .5, e[1] + .5, 2.4, WORKS[b.id].name + pr(b.id), 'good'); }
   for (const q of me().pals) { const g = guests.get(q.m); put('b_t' + q.m, live && g, ...(g ? [g.A[0].x, g.A[0].y] : [0, 0]), 1.7, esc(q.n) + (g && !g.on && g.f && g.ago > 3 ? ' หยุดพัก' : ''), 'pal'); put('b_c' + q.m, live && q.camp, ...(q.camp ? [q.camp[0] + .5, q.camp[1] + .5] : [0, 0]), 1.9, 'แคมป์' + esc(q.n), 'pal'); }
 };
 const box = (px, py, x, y, W, h) => { const [a, b] = G.iso(x, y); return Math.abs(px - a) < W && py < b + 10 && py > b - h; };
@@ -174,22 +179,22 @@ B.pave = () => { if (!lay) return null; const only = K.walking() && K.walking().
 /** ปูหินอยู่ และที่หมายอยู่บนเส้นเหลือง: เดินเข้าหาเส้นแล้วไปตามเส้น ปูเฉพาะช่องบนเส้น หินจึงพอดีกับที่บอกไว้ */
 B.way = (x, y) => {
   const w = me(), t = lay && w.team && Z.trunk(w); if (!t || !t.left) return null; const P = t.path, T_ = [w.team.x, w.team.y], find = q => P.findIndex(p => p[0] === q[0] && p[1] === q[1]), to = find([x, y]); if (to < 0) return null; let i = find(T_), go = [];
-  if (i < 0) { let b = null; for (const p of [...P].sort((p, q) => dist(p, T_) - dist(q, T_)).slice(0, 6)) { const L = Z.route(w, ...p); if (L && (!b || L.length < b.length)) { b = L; i = find(p); } } if (!b) return null; go = b; }
+  if (i < 0) { let b = null; for (const p of [...P].sort((p, q) => dist(p, T_) - dist(q, T_)).slice(0, 6)) { const L = Z.route(w, ...p); if (L && (!b || L.length < b.length)) { b = L; i = find(p); } } if (!b) return null; const c = b.findIndex(q => find(q) >= 0); go = b.slice(0, c + 1); i = find(go.at(-1)); }
   return { ...Z.tally(w, [...go, ...(i <= to ? P.slice(i + 1, to + 1) : P.slice(to, i).reverse())]), only: new Set(P.map(p => id(...p))) };
 };
 B.aim = () => goalAt;
-B.stones = (P, only) => lay ? P.filter(q => (!only || only.has(id(...q))) && !me().cart[id(...q)] && !Z.GATE_ID.includes(id(...q))).length * Z.cartCost(me()) : 0;
+B.stones = (P, only) => lay ? P.filter((q, n) => P.findIndex(p => p[0] === q[0] && p[1] === q[1]) === n && (!only || only.has(id(...q))) && !me().cart[id(...q)] && !Z.GATE_ID.includes(id(...q))).length * Z.cartCost(me()) : 0;
 
 /* ---------------------------------------------------------------- การ์ด */
 const dlg = (h, c = '') => { if ($('#modal').hidden) $('#toasts').replaceChildren(); U.modal(`<div class="dlg wood ${c}">${h}</div>`); const x = $('#m-x'); if (x) x.onclick = () => { play('click'); U.shut(); }; }, hd = t => `<div class="hd"><h2>${t}</h2><button class="x" id="m-x" aria-label="ปิด">×</button></div>`, bind = (q, f) => { for (const e of document.querySelectorAll('#modal ' + q)) e.onclick = () => f(e); };
 const chip = g => `<i class="chip" style="background:${col(g)}"></i>`, RES2 = ['wood', 'stone'];
 /** งานร่วม: ใครให้ไปเท่าไร เหลืออีกเท่าไร และจะให้เท่าไร */
 function work(k, give) {
-  const w = me(), q = Z.workOf(w, k), W = WORKS[k], S = K.S(), there = Z.atWork(w) === k, by = { ...q.by, [w.m]: w.paid[k] || [0, 0] }, left = Z.room(k, by, w.m, q.done), sum = Z.sum(k, by), max = RES2.map((r, j) => Math.min(left[j], S.res[r])); give = give || max.map((v, j) => Math.min(v, q.done ? j ? 0 : LOT : W.bonus[RES2[j]] ? Math.max(LOT, W.bonus[RES2[j]] - by[w.m][j]) : v)); give = give.map((v, j) => Math.max(0, Math.min(max[j], v)));
+  const w = me(), q = Z.workOf(w, k), W = WORKS[k], S = K.S(), there = Z.atWork(w) === k, by = { ...q.by, [w.m]: w.paid[k] || [0, 0] }, left = Z.room(k, by, w.m, q.done), sum = Z.sum(k, by), least = left.map(v => Math.min(LOT, v)), max = RES2.map((r, j) => S.res[r] < least[j] ? 0 : Math.min(left[j], S.res[r])); give = give || max.map((v, j) => Math.min(v, q.done ? j ? 0 : LOT : W.bonus[RES2[j]] ? Math.max(LOT, W.bonus[RES2[j]] - by[w.m][j]) : v)); give = give.map((v, j) => { v = Math.max(0, Math.min(max[j], v)); return v < least[j] ? 0 : v; });
   const names = Object.entries(q.by).filter(([, v]) => v[0] || v[1]).sort((a, b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]), bar = (r, j) => `<div class="need">${pic(r)}<i class="bar"><s style="width:${Math.min(1, sum[j] / W.need[r]) * 100}%"></s></i><b>${Math.min(sum[j], W.need[r])}/${W.need[r]}</b></div>`;
-  const first = RES2.map((r, j) => Math.max(0, W.bonus[r] - by[w.m][j])), step = (r, j) => `<div class="give">${pic(r)}<b>${R.RES[r]}</b><button class="btn sec" data-d="${j},-10" ${give[j] ? '' : 'disabled'} aria-label="ลด${R.RES[r]}">−10</button><span>${give[j]}</span><button class="btn sec" data-d="${j},10" ${give[j] < max[j] ? '' : 'disabled'} aria-label="เพิ่ม${R.RES[r]}">+10</button><button class="btn sec" data-d="${j},999" ${give[j] < max[j] ? '' : 'disabled'}>สุด</button></div>`;
-  const can = give.some(v => v >= LOT) || give.some((v, j) => v && v === left[j]);
-  dlg(hd(W.name) + `<div class="sc"><p>${W.text}</p>${q.done ? `<p class="good">สร้างเสร็จแล้ว ใช้ได้ทุกหมู่บ้าน</p>${there && left.some(v => v) ? `<p class="tiny">แผ่นชื่อคือรายชื่อหมู่บ้านที่ช่วย จะเติมชื่อเราด้วยก็ได้ ไม่บังคับ${w.thx[k] ? '' : ' ครั้งแรกได้ชุดอาหาร 1 กับเหรียญ 30'}</p>` : ''}` : RES2.map(bar).join('')}${!q.done && first.some(v => v) ? `<p class="tiny">ของชุดแรกของแต่ละหมู่บ้านนับสามเท่า ของคุณยังเหลือสิทธิ์ ${RES2.map((r, j) => first[j] ? R.RES[r] + ' ' + first[j] : '').filter(Boolean).join(' กับ')}</p>` : ''}${names.length ? `<div class="names">${names.map(([m, v]) => `<span>${mate(+m) ? chip(mate(+m).g) : ''}${esc(+m === w.m ? 'คุณ' : nameOf(+m))}<small>ไม้ ${v[0]} หิน ${v[1]}</small></span>`).join('')}</div>` : '<p class="tiny">ยังไม่มีใครเริ่ม</p>'}${there && left.some(v => v) ? RES2.map((r, j) => left[j] ? step(r, j) : '').join('') : ''}</div><div class="act">${there ? left.some(v => v) ? `<button class="btn go" id="w-ok" ${can ? '' : 'disabled'}>${q.done ? 'เติมแผ่นชื่อของเรา' : 'ส่งของช่วยสร้าง'}</button>` : `<button class="btn" id="w-no">${q.done ? 'ปิด' : 'ครบแล้ว รอส่งถึงลุ่มน้ำ'}</button>` : `<button class="btn" id="w-no">พาทีมมาที่นี่เพื่อช่วยสร้าง</button>`}</div>`);
+  const first = RES2.map((r, j) => Math.max(0, W.bonus[r] - by[w.m][j])), step = (r, j) => `<div class="give">${pic(r)}<b>${R.RES[r]}</b><button class="btn sec" data-d="${j},-10" ${give[j] ? '' : 'disabled'} aria-label="ลด${R.RES[r]}">−10</button><span>${give[j]}</span><button class="btn sec" data-d="${j},10" ${give[j] < max[j] ? '' : 'disabled'} aria-label="เพิ่ม${R.RES[r]}">+10</button><button class="btn sec" data-d="${j},999" ${give[j] < max[j] ? '' : 'disabled'}>สุด</button></div>${max[j] ? '' : `<p class="tiny">ส่ง${R.RES[r]}ครั้งละอย่างน้อย ${least[j]} ตอนนี้มี ${S.res[r]}</p>`}`;
+  const can = give.some(v => v > 0);
+  dlg(hd(W.name) + `<div class="sc"><p>${W.text}</p>${q.done ? `<p class="good">สร้างเสร็จแล้ว ใช้ได้ทุกหมู่บ้าน</p>${there && left.some(v => v) ? `<p class="tiny">แผ่นชื่อคือรายชื่อหมู่บ้านที่ช่วย จะเติมชื่อเราด้วยก็ได้ ไม่บังคับ${w.thx[k] ? '' : ' ครั้งแรกได้ชุดอาหาร 1 กับเหรียญ 30'}</p>` : left.some(v => v) ? '<p class="tiny">พาทีมมาที่นี่ถ้าอยากเติมชื่อเราในแผ่นชื่อ</p>' : ''}` : RES2.map(bar).join('')}${!q.done && first.some(v => v) ? `<p class="tiny">ของชุดแรกของแต่ละหมู่บ้านนับสามเท่า ของคุณยังเหลือสิทธิ์ ${RES2.map((r, j) => first[j] ? R.RES[r] + ' ' + first[j] : '').filter(Boolean).join(' กับ')}</p>` : ''}${names.length ? `<div class="names">${names.map(([m, v]) => `<span>${mate(+m) ? chip(mate(+m).g) : ''}${esc(+m === w.m ? 'คุณ' : nameOf(+m))}<small>ไม้ ${v[0]} หิน ${v[1]}</small></span>`).join('')}</div>` : '<p class="tiny">ยังไม่มีใครเริ่ม</p>'}${there && left.some(v => v) ? RES2.map((r, j) => left[j] ? step(r, j) : '').join('') : ''}</div><div class="act">${there ? left.some(v => v) ? `<button class="btn go" id="w-ok" ${can ? '' : 'disabled'}>${q.done ? 'เติมแผ่นชื่อของเรา' : 'ส่งของช่วยสร้าง'}</button>` : `<button class="btn" id="w-no">${q.done ? 'ปิด' : 'ครบแล้ว รอส่งถึงลุ่มน้ำ'}</button>` : `<button class="btn" id="w-no">${q.done ? 'ปิด' : 'พาทีมมาที่นี่เพื่อช่วยสร้าง'}</button>`}</div>`);
   bind('[data-d]', e => { const [j, d] = e.dataset.d.split(',').map(Number); play('click'); give[j] += d; work(k, give); }); bind('#w-no', () => { play('click'); U.shut(); });
   bind('#w-ok', () => { const o = Z.donate(w, k, { wood: give[0], stone: give[1] }); if (!o.ok) { play('no'); return toast(o.why); } U.shut(); play('done'); const [x, y] = k === 'market' ? SITES.market.at : M.big.find(b => b.id === k).tiles[0]; K.dust(x + .5, y + .5, 18); toast('ส่ง' + RES2.map((r, j) => o[r] ? R.RES[r] + ' ' + o[r] : '').filter(Boolean).join(' และ') + ' แล้ว', 'gd'); K.hud(); U.refresh(true); K.save(); soon(true); });
 }
@@ -232,7 +237,7 @@ function map() {
   bind('[data-g]', e => { play('click'); gate(+e.dataset.g); }); bind('#b-mk', () => { play('click'); market(); }); bind('#b-out', () => { play('click'); move(); });
 }
 function move() {
-  ask('ย้ายไปลุ่มน้ำอื่น', 'ทางและสะพานที่คุณสร้างยังอยู่ให้คนที่นี่ใช้โดยไม่มีชื่อ ทีมกลับหมู่บ้าน สมบัติและเครื่องมือที่เจอแล้วยังเป็นของคุณ แล้วเดินไปปากธารเพื่อเลือกลุ่มน้ำใหม่', 'ย้ายออก', async () => { if (K.busy()) return toast('รอให้ทีมหยุดก่อน'); for (let i = 0; i < 90 && busy; i++) await new Promise(r => setTimeout(r, 100)); if (pending(me())) await sync(); if (!me().id) return; const r = await T.leave(); if (!r.ok) { play('no'); return toast(r.why); } const back = Z.evict(me()); guests.clear(); dirty = false; X.home(); K.save(); U.refresh(true); play('done'); toast('ย้ายออกจากลุ่มน้ำแล้ว' + (back.wood || back.stone ? ` ได้คืน ไม้ ${back.wood} หิน ${back.stone}` : ''), 'gd'); });
+  ask('ย้ายไปลุ่มน้ำอื่น', 'ทางและสะพานที่คุณสร้างยังอยู่ให้คนที่นี่ใช้โดยไม่มีชื่อ ทีมกลับหมู่บ้าน สมบัติและเครื่องมือที่เจอแล้วยังเป็นของคุณ แล้วเดินไปปากธารเพื่อเลือกลุ่มน้ำใหม่', 'ย้ายออก', async () => { if (K.busy()) return toast('รอให้ทีมหยุดก่อน'); for (let i = 0; i < 90 && busy; i++) await new Promise(r => setTimeout(r, 100)); if (pending(me())) await sync(); if (!me().id) return; const r = await T.leave(); if (!r.ok) { play('no'); return toast(r.why); } const back = Z.evict(me(), r.by); guests.clear(); dirty = false; X.home(); K.save(); U.refresh(true); play('done'); toast('ย้ายออกจากลุ่มน้ำแล้ว' + (back.wood || back.stone ? ` ได้คืน ไม้ ${back.wood} หิน ${back.stone}` : ''), 'gd'); });
 }
 
 /* ---------------------------------------------------------------- ในแผงสำรวจของหมู่บ้าน และปุ่มลัด */

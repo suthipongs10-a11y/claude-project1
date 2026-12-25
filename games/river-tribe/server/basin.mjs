@@ -37,7 +37,8 @@ export class Shared extends DurableObject {
   async bBlock(code, k, m) { const o = await this.mine(code, k); if (!o.ok) return o; const q = C.block(o.b, o.me, m); if (!q) return { ok: false, why: 'ไม่พบหมู่บ้านนี้แล้ว' }; await this.save(); return { ok: true, c: q.code }; }
   /** หมู่บ้านเปลี่ยนรายชื่อเพื่อนหรือคนที่บล็อก  cut = ให้ทุกเครื่องขอตั๋วใหม่ */
   async bFace(who, cut) { const b = await this.load(), me = b && C.find(b, who.code); if (!me) return; Object.assign(me, { name: who.name, look: who.look, nb: who.nb, bad: who.bad }); if (cut) me.k = ''; await this.save(); }
-  async bErase(code) { const b = await this.load(), me = b && C.find(b, code); if (!me) return; if (C.erase(b, me.m)) { this.tell(); return this.save(); } this.b = null; await this.ctx.storage.deleteAll(); await this.env.VILLAGE.get(this.env.VILLAGE.idFromName('basins')).rSet(b.id, 0); }
+  /** คืนส่วนที่คนนี้เคยให้งานร่วม  null = ไม่ได้อยู่ที่นี่ */
+  async bErase(code) { const b = await this.load(), me = b && C.find(b, code); if (!me) return null; const by = C.shares(b, me.m); if (C.erase(b, me.m)) { this.tell(); await this.save(); return by; } this.b = null; await this.ctx.storage.deleteAll(); await this.env.VILLAGE.get(this.env.VILLAGE.idFromName('basins')).rSet(b.id, 0); return by; }
   /** การ์ดสั้น ๆ ก่อนเข้า: เห็นเฉพาะชื่อเพื่อนของตัวเอง */
   async bLook(who) { const b = await this.load(), now = Date.now(); if (!b || !b.mem.length) return null; if (C.find(b, who.code)) return { id: b.id, in: 1 }; const L = b.mem.filter(q => who.nb.includes(q.code)); return !L.length || C.freeSeats(b, now) < 1 || b.mem.some(q => C.shut(who, q)) ? null : { id: b.id, n: b.mem.length, who: L.map(q => q.name).slice(0, 3) }; }
   /* สมุดรายชื่อ: { รหัสลุ่มน้ำ: [ที่ว่าง, วันที่ล่าสุดที่มีคนเล่น] } */
@@ -62,13 +63,18 @@ export async function route(t) {
   let cur = w.b; const sit = async i => { const o = await vil(code).sit(i, cur); if (o) cur = i; return o; }, twice = () => bad('มีคำสั่งก่อนหน้านี้ทำอยู่ ลองใหม่อีกครั้ง');
   /** ได้ที่แล้ว ตรวจอีกครั้งว่าหมู่บ้านยังอยู่และยังจำที่นี่ (ลบข้อมูลระหว่างนั้นได้) */
   const seated = async (i, r) => { if (!r.ok || await vil(code).sat(i)) return say(r); await pool(i).bErase(code); return twice(); };
-  if (b === 'leave') { if (w.b) { await pool(w.b).bErase(code); await sit(''); } return send({ ok: true }); }
+  if (b === 'leave') { let by = null; if (w.b) { by = await pool(w.b).bErase(code); await sit(''); } return send({ ok: true, ...(by ? { by } : {}) }); }
   if (b === 'enter') { if (!w.b || w.b !== q.id) return say({ ok: false, gone: 1 }); const r = await pool(w.b).bEnter(w.who); if (r.gone) await sit(''); return say(r); }
-  if (w.b) { const o = await pool(w.b).bLook(w.who); if (o && o.in) { if (b === 'look') return send({ ok: true, in: w.b, list: [] }); return seated(w.b, await pool(w.b).bJoin(w.b, w.who, q.open === undefined ? {} : { open: q.open ? 1 : 0 })); } if (!await sit('')) return twice(); }   // คำตอบครั้งก่อนหายกลางทาง: ที่เดิมยังอยู่
+  const o = w.b ? await pool(w.b).bLook(w.who) : null; if (b === 'look' && o && o.in) return send({ ok: true, in: w.b, list: [] }); if (q.id !== undefined && !isId(q.id)) return bad('คำสั่งไม่ถูกต้อง');
   // เพื่อนบ้านที่จดกันไว้ทั้งสองฝ่ายเท่านั้น  null = อีกฝ่ายไม่ได้จดเราไว้
   const pals = (await Promise.all(w.who.nb.map(async c => [c, await vil(c).pal(code)]))).filter(o => o[1] !== null), who = { ...w.who, nb: pals.map(o => o[0]) }, n = {}; for (const [, i] of pals) if (i) n[i] = (n[i] || 0) + 1;
+  if (b === 'join' && w.b) {
+    if (o && o.in && (q.id === undefined || q.id === w.b)) return seated(w.b, await pool(w.b).bJoin(w.b, who, q.open === undefined || q.id !== undefined ? {} : { open: q.open ? 1 : 0 }));      // คำตอบครั้งก่อนหายกลางทาง: ที่เดิมยังอยู่
+    const was = w.b; if (!await sit('')) return twice(); await pool(was).bErase(code);      // เลือกที่ใหม่ หรือที่เดิมไม่มีเราแล้ว: ล้างทั้งสองฝั่ง จะได้ไม่เหลือเงา
+  }
+  if (b === 'join' && q.id === undefined && q.open === undefined) return say({ ok: false, none: 1, why: 'ยังไม่ได้เลือกลุ่มน้ำ' });
   if (b === 'look') return send({ ok: true, list: (await Promise.all(Object.keys(n).sort((x, y) => n[y] - n[x]).slice(0, 3).map(i => pool(i).bLook(who)))).filter(Boolean) });
-  const open = q.open ? 1 : 0; let L = []; if (q.id !== undefined) { if (!isId(q.id)) return bad('คำสั่งไม่ถูกต้อง'); L = [q.id]; } else if (open) L = await vil('basins').rPick();
+  const open = q.open ? 1 : 0; let L = []; if (q.id !== undefined) L = [q.id]; else if (open) L = await vil('basins').rPick();
   let r = null; for (const i of L) { if (!await sit(i)) return twice(); r = await pool(i).bJoin(i, who, {}); if (r.ok) return seated(i, r); if (r.none) ctx.waitUntil(vil('basins').rSet(i, 0)); }
   if (q.id !== undefined) { await sit(''); return bad(r && r.why || FULL); } const i = pick(10, ABC); if (!await sit(i)) return twice(); return seated(i, await pool(i).bJoin(i, who, { make: 1, open }));
 }

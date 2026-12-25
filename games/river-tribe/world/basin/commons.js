@@ -30,16 +30,21 @@ const isOpen = b => b.mem.length > 0 && b.mem.every(q => q.open), freeSeats = (b
 const ORDER = [1, 5, 0, 4, 2, 6, 3, 7];
 function pickGate(b, who) { const used = new Set(b.mem.map(q => q.g)), L = ORDER.filter(g => !used.has(g)), P = b.mem.filter(q => friends(who, q)); if (!P.length) return L[0]; const d = g => Math.min(...P.map(q => Z.dist(Z.MAP.gates[g], Z.MAP.gates[q.g]))); return L.sort((a, c) => d(a) - d(c))[0]; }
 /** who = { code, name, look, nb, bad, open }  ขอซ้ำได้ที่เดิม */
+/** ยอดปูของวันนี้ติดตัวหมู่บ้านไป ย้ายออกแล้วกลับเข้ามาก็ยังนับต่อ  เก็บเป็นเลขย่อของรหัส ล้างเมื่อขึ้นวันใหม่ */
+const short = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+/** ย้ายส่วนที่คนหนึ่งเคยให้ไปไว้ในช่องไม่มีชื่อ (128 ขึ้นไป) */
+function bury(by, m, done) { const v = by[m]; if (!v) return; delete by[m]; let i = 128; if (done) by[i] = [0, 1].map(j => (by[i] ? by[i][j] : 0) + v[j]); else { while (by[i]) i++; by[i] = v; } }
 function join(b, who, now) {
   const old = find(b, who.code); if (old) { Object.assign(old, { name: who.name, look: who.look, nb: who.nb, bad: who.bad, open: who.open ? 1 : 0, t: now }); return { ok: true, m: old.m, g: old.g }; }
   if (b.mem.some(q => shut(who, q))) return { ...no('เข้าลุ่มน้ำนี้ไม่ได้'), shut: 1 }; const s = seatFor(b, now); if (!s) return { ...no('ลุ่มน้ำนี้เต็มแล้ว'), full: 1 }; if (s.old) erase(b, s.old.m, now);
   while (byM(b, b.next)) b.next = b.next % M_MAX + 1; const m = b.next; b.next = m % M_MAX + 1;      // เลขของคนที่ย้ายไปแล้วใช้ซ้ำได้ เพราะ erase ล้างเลขนั้นออกจากของร่วมหมดแล้ว
-  const q = { m, g: pickGate(b, who), code: who.code, name: who.name, look: who.look, nb: who.nb, bad: who.bad, open: who.open ? 1 : 0, at: now, t: now, tiles: 0, day: { d: 0, n: 0 }, camp: null, team: null, use: {}, k: '' }; b.mem.push(q); note(b, now, q.m, 'join', q.g); return { ok: true, m: q.m, g: q.g };
+  const q = { m, g: pickGate(b, who), code: who.code, name: who.name, look: who.look, nb: who.nb, bad: who.bad, open: who.open ? 1 : 0, at: now, t: now, tiles: 0, day: b.quota && b.quota.d === day(now) ? { d: day(now), n: b.quota.u[short(who.code)] || 0 } : { d: 0, n: 0 }, camp: null, team: null, use: {}, k: '' }; b.mem.push(q); note(b, now, q.m, 'join', q.g); return { ok: true, m: q.m, g: q.g };
 }
 /** ออกจากลุ่มน้ำ: ชื่อ รหัส ทีม และแคมป์หายไป ทางและของที่ให้ไว้ยังอยู่โดยไม่มีเจ้าของ (ทางเป็นของเลข GONE  ยอดบริจาคย้ายไปเลขที่ไม่มีใครใช้ ตั้งแต่ 128) */
 function erase(b, m) {
+  const me = byM(b, m); if (me && me.day.n) { if (!b.quota || b.quota.d < me.day.d) b.quota = { d: me.day.d, u: {} }; if (b.quota.d === me.day.d) b.quota.u[short(me.code)] = me.day.n; }
   let had = false; for (let i = 0; i < NN; i++) { if ((b.own[i] & 127) === m) { b.own[i] = b.own[i] & STONE | GONE; had = true; } if (b.mark[i] >> 8 === m) b.mark[i] = GONE << 8 | b.mark[i] & 255; } if (had) { b.chg = []; b.n++; }
-  for (const k in b.works) { const by = b.works[k].by, v = by[m]; if (!v) continue; delete by[m]; let i = 128; if (b.works[k].done) by[i] = [0, 1].map(j => (by[i] ? by[i][j] : 0) + v[j]); else { while (by[i]) i++; by[i] = v; } }
+  for (const k in b.works) bury(b.works[k].by, m, b.works[k].done);
   b.mem = b.mem.filter(q => q.m !== m); for (const q of b.mem) delete q.use[m]; delete b.ask[m]; for (const k in b.ask) b.ask[k] = b.ask[k].filter(x => x !== m); b.log = b.log.filter(e => e.m !== m); for (const k in b.hurt) if (b.hurt[k][0] === m) delete b.hurt[k]; return b.mem.length;
 }
 
@@ -55,7 +60,7 @@ function tread(b, me, i, d) {
 }
 /** me = สมาชิก  q = ข้อความจากเครื่องผู้เล่น  คืนคำตอบ (r) และบอกว่ามีอะไรเปลี่ยนที่ต้องเขียนลงที่เก็บหรือไม่ (dirty) */
 function sync(b, me, q, now) {
-  const d = day(now), r = { no: [], dup: [], nos: [], dups: [] }; let dirty = now - me.t > 10 * 6e4, links = false; me.t = now; if (me.day.d !== d) me.day = { d, n: 0 };
+  const d = day(now), r = { no: [], dup: [], nos: [], dups: [] }; let dirty = now - me.t > 10 * 6e4, links = false; me.t = now; if (me.day.d !== d) me.day = { d, n: 0 }; if (b.quota && b.quota.d < d) delete b.quota;
   for (const i of list(q.t)) {
     const [x, y] = xy(i); if (b.own[i]) { if ((b.own[i] & 127) !== me.m) r.dup.push(i); continue; } if (GATE_ID.includes(i)) { r.dup.push(i); continue; }
     if (me.day.n >= PER_DAY) { r.no.push(i); r.lim = [1]; continue; } if (!land(i) || !Z.D4.some(([p, o]) => in_(x + p, y + o) && isRoad(b, id(x + p, y + o)))) { r.no.push(i); continue; } put(b, i, me.m); me.tiles++; me.day.n++; dirty = true;
@@ -76,15 +81,18 @@ function sync(b, me, q, now) {
 /** ชื่อที่คนไม่รู้จักเห็น: ตัดตัวเลขออก กันเบอร์โทร */
 const mask = n => n.replace(/[0-9๐-๙]/g, '').replace(/ +/g, ' ').trim() || 'เพื่อนบ้านใหม่';
 /** สิ่งที่สมาชิกคนหนึ่งเห็น: รหัสหมู่บ้านไปถึงเฉพาะคนที่เป็นเพื่อนบ้านกันอยู่แล้ว  คนที่บล็อกกันเห็นแต่ทาง */
+const anon = (b, hid) => Object.fromEntries(Object.entries(b.works).map(([k, q]) => { const by = { ...q.by }; for (const m of Object.keys(by)) if (hid(+m)) bury(by, m, q.done); return [k, { ...q, by }]; }));
 function view(b, me, now, n) {
   const L = b.mem.filter(q => q === me || !shut(q, me)).map(q => { const f = q !== me && friends(q, me), o = { m: q.m, g: q.g, n: q === me || f ? q.name : mask(q.name), l: q.look, camp: q.camp, team: null }; if (f) { o.f = 1; o.c = q.code; } if (q !== me && (b.ask[q.m] || []).includes(me.m)) o.ask = 1; if ((b.ask[me.m] || []).includes(q.m)) o.sent = 1; if (q !== me && q.team) { const { at, p, ...t } = q.team, on = now - q.t < LIVE; o.team = f ? { ...t, on: on ? 1 : 0, p: on ? p : '', ago: Math.round((now - at) / 6e4) } : { ...t, on: 0, p: '' }; } return o; });
-  const hid = m => { const q = byM(b, m); return !!q && q !== me && shut(q, me); }, c = b.chg, part = n >= 0 && n <= b.n && (n === b.n || c.length && c[0][0] <= n + 1), o = { ok: true, id: b.id, m: me.m, g: me.g, n: b.n, day: day(now), mem: L, works: b.works, links: b.links, hurt: {}, use: Object.fromEntries(Object.entries(me.use).filter(([m]) => !hid(+m))), log: b.log.filter(e => !hid(e.m)), open: isOpen(b) ? 1 : 0, mine: me.open, next: b.mem.some(q => q !== me && now - q.t < NEAR) ? 20 : 60 };
-  for (const k in b.hurt) { const left = b.hurt[k][1] + Z.HURT - now; if (left > 0) o.hurt[k] = [hid(b.hurt[k][0]) ? GONE : b.hurt[k][0], left]; } if (part) { const s = new Set(c.filter(q => q[0] > n).map(q => q[1])); o.chg = [...s].map(i => [i, b.own[i]]); } else o.all = zip(b.own); return o;
+  const hid = m => { const q = byM(b, m); return !!q && q !== me && shut(q, me); }, c = b.chg, part = n >= 0 && n <= b.n && (n === b.n || c.length && c[0][0] <= n + 1), o = { ok: true, id: b.id, m: me.m, g: me.g, n: b.n, day: day(now), mem: L, works: anon(b, hid), links: b.links, hurt: {}, use: Object.fromEntries(Object.entries(me.use).filter(([m]) => !hid(+m))), log: b.log.filter(e => !hid(e.m)), open: isOpen(b) ? 1 : 0, mine: me.open, next: b.mem.some(q => q !== me && now - q.t < NEAR) ? 20 : 60 };
+  const gone = b.mem.filter(q => hid(q.m)).map(q => q.m), own = gone.length ? b.own.map(v => gone.includes(v & 127) ? v & STONE | GONE : v) : b.own;      // คนที่บล็อกกันดูเหมือนย้ายออกไปแล้ว
+  for (const k in b.hurt) { const left = b.hurt[k][1] + Z.HURT - now; if (left > 0) o.hurt[k] = [hid(b.hurt[k][0]) ? GONE : b.hurt[k][0], left]; } if (part) { const s = new Set(c.filter(q => q[0] > n).map(q => q[1])); o.chg = [...s].map(i => [i, own[i]]); } else o.all = zip(own); return o;
 }
 /** ขอเป็นเพื่อนบ้าน: สำเร็จเมื่ออีกฝ่ายกดด้วย คืนสมาชิกอีกฝ่ายให้เซิร์ฟเวอร์จดทั้งสองบ้าน */
 function ask(b, me, m) { const o = byM(b, m); if (!o || o === me || shut(o, me)) return null; if (friends(o, me)) return null; const L = b.ask[me.m] || (b.ask[me.m] = []); if (!L.includes(m)) L.push(m); if (!(b.ask[m] || []).includes(me.m)) return { wait: true }; b.ask[me.m] = L.filter(x => x !== m); b.ask[m] = b.ask[m].filter(x => x !== me.m); for (const [p, q] of [[me, o], [o, me]]) if (!p.nb.includes(q.code)) p.nb.push(q.code); return { with: o }; }
 function block(b, me, m) { const o = byM(b, m); if (!o || o === me) return null; if (!me.bad.includes(o.code)) me.bad.push(o.code); me.nb = me.nb.filter(c => c !== o.code); return o; }
 
-const api = { SEATS, IDLE, GUEST, STONE, zip, unzip, fresh, join, erase, sync, view, ask, block, find, byM, isOpen, freeSeats, friends, shut, cartOf, mask, isRoad, PER_DAY, GONE };
+const shares = (b, m) => Object.fromEntries(Object.entries(b.works).filter(([, q]) => q.by[m]).map(([k, q]) => [k, [...q.by[m]]]));
+const api = { shares, SEATS, IDLE, GUEST, STONE, zip, unzip, fresh, join, erase, sync, view, ask, block, find, byM, isOpen, freeSeats, friends, shut, cartOf, mask, isRoad, PER_DAY, GONE };
 if (typeof module !== 'undefined') module.exports = api; else root.Commons = api;
 })(typeof window !== 'undefined' ? window : globalThis);
