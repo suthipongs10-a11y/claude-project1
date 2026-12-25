@@ -19,7 +19,7 @@ def build(ph=0,day=False):
     for i in range(420):xx=r.gauss(-.3,2.0);yy=r.gauss(1.4,1.4);box(xx,yy,.075+r.uniform(0,.02),.075,.04,.003,dl[i%4],0,rot=(r.uniform(-22,22),r.uniform(-22,22),r.uniform(0,180)))
     grass(420,(-6,6),(-1.6,6),lambda x,y:.03,h=(.08,.26),colors=('#2c4024','#3a5030','#24341e'),seed=4,phase=ph,amp=.04,keep=lambda x,y:not(-2.1<x<.5 and .2<y<1.9) and abs(x-.95)+abs(y-2.9)>.8)
     # โคมเก่าแขวนกิ่ง แสงอุ่น ม้านั่ง
-    s=.08*math.sin(a2);tube([(-.55,1.9,3.2),(-.55+s*.6,1.9,2.35)],.008,mat('#1a1c1e','metal'));lx=-.55+s*.7;cyl(lx,1.9,2.28,.085,.05,mat('#2a3a34','metal',rough=.5),seg=22,r2=.03);cyl(lx,1.9,2.08,.06,.20,mat('#ffcc88','emit',emit=11),seg=22);cyl(lx,1.9,2.03,.08,.04,mat('#2a3a34','metal',rough=.5),seg=22);lamp(lx,1.75,2.0,120,'#ffbe72',.10);lamp(lx,1.2,2.2,30,'#ffbe72',.3)
+    s=.08*math.sin(a2);tube([(-.55,1.9,3.2),(-.55+s*.6,1.9,2.35)],.008,mat('#1a1c1e','metal'));lx=-.55+s*.7;cyl(lx,1.9,2.28,.085,.05,mat('#2a3a34','metal',rough=.5),seg=22,r2=.03);cyl(lx,1.9,2.08,.06,.20,mat('#ffa050','emit',emit=.75),seg=22);cyl(lx,1.9,2.03,.08,.04,mat('#2a3a34','metal',rough=.5),seg=22);lamp(lx,1.72,1.86,120,'#ffbe72',.02);lamp(lx,1.2,2.2,30,'#ffbe72',.3)
     wd=mat('#6a4c34','wood',rough=.5,var=.4);[box(2.75,1.7+q*.16,.44,1.45,.13,.045,wd,.008,rot=(0,0,-8)) for q in(-1,0,1)];[box(2.75+q*.55,1.7,0,.09,.42,.44,wd,.01) for q in(-1,1)]
     # ใบไม้ร่วง หิ่งห้อย หมอก
     for i in range(12):t=(ph+i/12)%1;x=-3.6+(i*1.7)%7+.35*math.sin(t*9+i);box(x,.6+(i%4)*.7,.1+3.0*(1-t),.075,.045,.003,dl[i%4],0,rot=(80*math.sin(t*14+i),60*math.cos(t*11+i),t*400+i*40))
