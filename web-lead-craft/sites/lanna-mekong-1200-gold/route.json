@@ -5,10 +5,7 @@
     "`points` only name towns and feed the Google Maps links.",
     "",
     "The Nan-Pua corridor is ridden twice - outbound in stage 1, home in",
-    "stage 4 - so those lines overlap on the map. That is the route.",
-    "",
-    "CP9 Pak Chom is on the organiser's checkpoint list, but their track turns",
-    "at Chiang Khan and never comes within 22 km of it. Awaiting their answer."
+    "stage 4 - so those lines overlap on the map. That is the route."
   ],
   "title": "ล้านนาตะวันออกสู่ลุ่มน้ำโขง 1200",
   "provinces": [
@@ -101,69 +98,62 @@
     },
     {
       "no": 8,
-      "name": "เมืองเลย",
-      "km": 520,
-      "lat": 17.4888,
-      "lon": 101.7245
+      "name": "แก่งคุดคู้",
+      "km": 659,
+      "lat": 17.9077,
+      "lon": 101.6934
     },
     {
       "no": 9,
-      "name": "ปากชม",
-      "km": 610,
-      "lat": 18.018,
-      "lon": 101.885
-    },
-    {
-      "no": 10,
       "name": "เชียงคาน",
-      "km": 650,
+      "km": 664,
       "lat": 17.896,
       "lon": 101.6644
     },
     {
-      "no": 11,
+      "no": 10,
       "name": "ภูเรือ",
       "km": 740,
       "lat": 17.4564,
       "lon": 101.3671
     },
     {
-      "no": 12,
+      "no": 11,
       "name": "ด่านซ้าย",
       "km": 790,
       "lat": 17.2739,
       "lon": 101.1532
     },
     {
-      "no": 13,
+      "no": 12,
       "name": "ชาติตระการ",
       "km": 860,
       "lat": 17.2709,
       "lon": 100.6079
     },
     {
-      "no": 14,
+      "no": 13,
       "name": "น้ำปาด",
       "km": 960,
       "lat": 17.7313,
       "lon": 100.6849
     },
     {
-      "no": 15,
+      "no": 14,
       "name": "แพปากนาย",
       "km": 1015,
       "lat": 18.0541,
       "lon": 100.6825
     },
     {
-      "no": 16,
-      "name": "เวียงสา",
-      "km": 1090,
-      "lat": 18.5753,
-      "lon": 100.7498
+      "no": 15,
+      "name": "นาน้อย",
+      "km": 1056,
+      "lat": 18.3231,
+      "lon": 100.7135
     },
     {
-      "no": 17,
+      "no": 16,
       "name": "เส้นชัย",
       "km": 1180,
       "lat": 19.1751,
@@ -377,7 +367,7 @@
     {
       "no": 2,
       "title": "เพชรบูรณ์ · เลย · ริมแม่น้ำโขง",
-      "note": "มุ่งหน้าหล่มสัก ขึ้นไปเมืองเลย ผ่านปากชม แล้วเลียบโขงที่เชียงคาน",
+      "note": "มุ่งหน้าหล่มสัก ขึ้นไปเมืองเลย แล้วถึงริมโขงที่เชียงคาน พักที่แก่งคุดคู้",
       "points": [
         {
           "name": "วังทอง",
@@ -407,12 +397,6 @@
           "key": true,
           "lat": 17.4888,
           "lon": 101.7245,
-          "stop": true
-        },
-        {
-          "name": "ปากชม",
-          "lat": 18.018,
-          "lon": 101.885,
           "stop": true
         },
         {
