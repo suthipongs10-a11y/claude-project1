@@ -28,7 +28,7 @@ src = staged(src, out)  # ตัดตอนที่ยังไม่ปล่
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg'}
 files = {}
 for root, dirs, names in os.walk(src):
-    dirs[:] = [d for d in dirs if d not in ('tests', 'wip', 'art')]  # tests, drafts and render scripts are not part of the deployed game
+    dirs[:] = [d for d in dirs if d in ('img', 'bg', 'og')] if root == src else []  # เฉพาะโฟลเดอร์ภาพของเกม โฟลเดอร์อื่น (ภาพจากการทดสอบ ร่าง สคริปต์) ไม่ขึ้นลิงก์
     for n in names:
         ext = os.path.splitext(n)[1]
         if ext in TYPES:
