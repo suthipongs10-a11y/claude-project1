@@ -89,7 +89,7 @@ console.log('ok   (c) เซฟเก่าไม่มี ngd โหลดไ�
 
 // ---------- (d) คำเตือนก่อนยื่น ----------
 for(const id of only(['s1','s2','s3','s7','s9','s10',...S2L])){await boot(id);
-  const AD={s7:6,s9:6,s10:6,s11:5,s12:5,s13:5,s15:5,s16:6,s17:5,s18:5,s19:5,s20:5,s21:5,s22:5,s23:5,s24:5,s25:5,s26:5,s27:5,s28:5,s29:5,s30:5,s31:5,s32:5,s33:5,s34:5,s35:5}[id]||4;await p.evaluate(d=>{const S=__game.S;S.day=d;if(CASE.clock)S.hr=(d-1)*(CASE.clock.block||12);S.clues=({s19:['shoeKham'],s20:['sixTimes'],s22:[]})[CASE.id]||[];/* ตอนที่ชื่อยังไม่ขึ้นจนกว่าจะรู้จัก */document.querySelector('[data-tab=file]').click()},AD);
+  const AD={s7:6,s9:6,s10:6,s11:5,s12:5,s13:5,s15:5,s16:6,s17:5,s18:5,s19:5,s20:5,s21:5,s22:5,s23:5,s24:5,s25:5,s26:5,s27:5,s28:5,s29:5,s30:5,s31:5,s32:5,s33:5,s34:5,s35:5,s36:5}[id]||4;await p.evaluate(d=>{const S=__game.S;S.day=d;if(CASE.clock)S.hr=(d-1)*(CASE.clock.block||12);S.clues=({s19:['shoeKham'],s20:['sixTimes'],s22:[]})[CASE.id]||[];/* ตอนที่ชื่อยังไม่ขึ้นจนกว่าจะรู้จัก */document.querySelector('[data-tab=file]').click()},AD);
   await p.evaluate(t=>__fill(t),TRUE[id]);await tab('file');
   let r=await p.evaluate(()=>({w:document.querySelector('.pgwarn')?.textContent||'',dis:document.querySelector('[data-a=submit]')?.disabled}));
   ok(/มี 0 จาก \d+ ชิ้น ยื่นตอนนี้จะจบแบบเอื้อมไม่ถึง/.test(r.w)&&r.dis===false,`${id} warn missing or blocks ${JSON.stringify(r)}`);await leak(id,'warn');
