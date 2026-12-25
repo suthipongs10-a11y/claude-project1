@@ -1,157 +1,108 @@
-// The rules of a traveller's things: what exists, who drops it, what it gives, who may wear it. Numbers only: nothing here
-// draws, plays or stores, so that a server can run the same file one day and have the last word.
+// The rules of a traveller: what is in the bag, what may be worn, what it gives, what falls from a foe, what the smith can do.
+// Numbers only: nothing here draws, plays or stores, so that a server can run the same file one day and have the last word.
 //
-// A traveller t = { v, name, sex, job, adv, sk: { skill: rank }, bag: { id: how many }, plus: { weapon: 0..10 }, fail: { weapon: misses
-//   in a row }, hat, mask, mouth, arm, pity: { id: tries without luck }, quest: [step, count], show: null | a look (borrowed, only to
-//   see it) }. The level is not in it: whoever asks says at which level.
+// A traveller t = { v, id, name, sex, job, adv, sk: { skill: rank }, gold, bag: { key: how many }, fail: { key: misses in a row },
+//   hat, mask, mouth, arm: keys, pity: { id: tries without luck }, quest: [step, count], show: null | a look (borrowed, only to see it),
+//   cook, meal (food.js), pets, pet, miss (pets.js), tales, track (tales.js), stall (trade.js), book: { kind: how many beaten } }.
+// Keys are explained in wares.js. The level is not in it: whoever asks says at which level.
 import { JOBS, JOB, NOVICE, FIRST, isJob, tree, perks, purse, spent, forget } from './jobs.js';
-
-const hat = (name, lv, from, o) => ({ slot: 'hat', name, lv, from, ...o }), mask = (name, lv, from, o) => ({ slot: 'mask', name, lv, from, ...o }), mouth = (name, lv, from, o) => ({ slot: 'mouth', name, lv, from, ...o });
-// a weapon: aura = the colour of its strikes (none = the class chooses), glow = how brightly it shines by itself, tier 1..5
-const TIER = [0, 18, 30, 52, 74, 100], AT = [0, 10, 18, 30, 40, 50], FROM = ['', 'ครูอาชีพให้ตอนเปลี่ยนอาชีพ', 'ตอไม้เฝ้าป่า เลเวล 15 และผู้เฒ่าแห่งพงไพร เลเวล 18', 'เยติ เลเวล 31 และแมมมอธศึก เลเวล 34', 'เต่าภูเขาไฟ เลเวล 39 และมังกรเพลิงนิรันดร์ เลเวล 42', 'นักเวทเงา เลเวล 48 และราชาลิชผู้ไร้กาล เลเวล 52'];
-const arm = (cls, tier, name, aura, glow, css) => ({ slot: 'arm', cls, tier, name, lv: AT[tier], atk: TIER[tier], from: FROM[tier], aura, glow, css, ...(tier === 5 ? { adv: true } : {}) });
-const fist = (name, lv, atk, from, aura, glow, css) => ({ slot: 'arm', cls: 'novice', tier: 0, name, lv, atk, from, aura, glow, css }), cap = (cls, name, o) => ({ slot: 'hat', cls, name, lv: FIRST, from: FROM[1], ...o });
-
-/** in the order of assets/wear/icons.png. hearts, sp, haste, might, ward, crit, def, luck, regen and atk are what it gives */
-export const ITEMS = {
-  straw: hat('หมวกฟาง', 1, 'ลุงชาวไร่ให้ตอนเริ่มเกม', { hearts: 0.5 }),
-  crown: hat('มงกุฎสไลม์', 5, 'ราชาสไลม์ เลเวล 5', { hearts: 1, sp: 10 }),
-  cap: hat('หมวกเห็ดพิษ', 11, 'เห็ดพิษเดินดิน เลเวล 11', { hearts: 1.5, ward: 0.5 }),
-  wolf: hat('หูหมาป่าหิมะ', 25, 'หมาป่าหิมะ เลเวล 27', { hearts: 2, haste: 0.04 }),
-  dragon: hat('เขามังกรเพลิง', 40, 'มังกรเพลิงนิรันดร์ เลเวล 42', { hearts: 2.5, might: 0.08 }),
-  goggles: mask('แว่นนักสำรวจ', 3, 'ต่อเหล็กไน เลเวล 4', { crit: 0.03 }),
-  bandit: mask('ผ้าคาดตาโจร', 8, 'ก๊อบลินปล้น เลเวล 7', { luck: 0.25 }),
-  shades: mask('แว่นดำทะเลทราย', 19, 'แมงป่องทราย เลเวล 19', { def: 0.05 }),
-  fox: mask('หน้ากากจิ้งจอก', 28, 'เยติ เลเวล 31', { sp: 25, haste: 0.02 }),
-  bone: mask('หน้ากากกระดูก', 43, 'โครงกระดูกนักรบ เลเวล 43', { might: 0.06 }),
-  grass: mouth('หญ้าคาบปาก', 1, 'ลุงชาวไร่ให้ตอนเริ่มเกม', { regen: 0.1 }),
-  lolly: mouth('อมยิ้มสไลม์', 5, 'ราชาสไลม์ เลเวล 5', { sp: 12 }),
-  rose: mouth('กุหลาบคาบ', 13, 'แมงมุมใยมรณะ เลเวล 13', { hearts: 0.5, regen: 0.1 }),
-  ninja: mouth('ผ้าปิดปากนินจา', 21, 'มัมมี่ผ้าพัน เลเวล 21', { haste: 0.03 }),
-  fangs: mouth('หน้ากากเขี้ยว', 35, 'ซาลาแมนเดอร์ เลเวล 35', { crit: 0.05 }),
-  wrap: fist('ผ้าพันมือ', 1, 3, 'ลุงชาวไร่ให้ตอนเริ่มเกม', 'wood', 0, '#ffd9a0'),
-  knuckle: fist('สนับมือก๊อบลิน', 5, 7, 'ก๊อบลินปล้น เลเวล 7', 'earth', 0, '#ffb27a'),
-  crystal: fist('สนับมือคริสตัล', 8, 12, 'อัศวินเงา เลเวล 9 และโกเลมผู้พิทักษ์ เลเวล 10', 'frost', 1, '#8fdcff'),
-  helm: cap('knight', 'หมวกเหล็กนักดาบ', { hearts: 1, def: 0.04 }),
-  iron: arm('knight', 1, 'ดาบเหล็กกล้า', null, 0, '#e6f0ff'),
-  axe: arm('knight', 2, 'ขวานศึกก๊อบลิน', 'earth', 0, '#ffb27a'),
-  ice: arm('knight', 3, 'ดาบเหมันต์', 'frost', 1, '#8fdcff'),
-  flame: arm('knight', 4, 'ดาบเพลิงลาวา', 'fire', 1, '#ff8b3d'),
-  sun: arm('knight', 5, 'มหาดาบสุริยะ', 'holy', 1, '#ffd76a'),
-  witch: cap('mage', 'หมวกแม่มด', { hearts: 0.5, sp: 25 }),
-  oak: arm('mage', 1, 'คทาไม้โอ๊ก', null, 0, '#ffd9a0'),
-  staff: arm('mage', 2, 'ไม้เท้ารากไม้', 'wind', 0.8, '#8df0d8'),
-  rime: arm('mage', 3, 'ไม้เท้าเกล็ดหิมะ', 'frost', 1, '#8fdcff'),
-  ember: arm('mage', 4, 'ไม้เท้าถ่านเพลิง', 'fire', 1, '#ff8b3d'),
-  star: arm('mage', 5, 'คทาดาราจรัส', 'storm', 1, '#b78cff'),
-  ranger: cap('archer', 'หมวกพรานป่า', { hearts: 0.5, crit: 0.04 }),
-  bow: arm('archer', 1, 'ธนูไม้ยิว', null, 0, '#ffd9a0'),
-  vine: arm('archer', 2, 'ธนูเถาวัลย์', 'wind', 0.8, '#7df0b0'),
-  hail: arm('archer', 3, 'ธนูผลึกน้ำแข็ง', 'frost', 1, '#8fdcff'),
-  blaze: arm('archer', 4, 'ธนูเปลวเพลิง', 'fire', 1, '#ff8b3d'),
-  storm: arm('archer', 5, 'ธนูอัสนีบาต', 'storm', 1, '#b78cff'),
-  coif: cap('priest', 'ผ้าคลุมนักบวช', { hearts: 1, sp: 15 }),
-  rod: arm('priest', 1, 'คทาแสงจันทร์', null, 0, '#e6f0ff'),
-  bloom: arm('priest', 2, 'คทาดอกไม้ป่า', 'wind', 0.8, '#7df0b0'),
-  aurora: arm('priest', 3, 'คทาแสงเหนือ', 'frost', 1, '#8fdcff'),
-  lantern: arm('priest', 4, 'คทาโคมเพลิง', 'fire', 1, '#ff8b3d'),
-  dawn: arm('priest', 5, 'คทารุ่งอรุณ', 'holy', 1, '#ffd76a'),
-  hood: cap('assassin', 'ฮู้ดนักฆ่า', { hearts: 0.5, haste: 0.03 }),
-  knife: arm('assassin', 1, 'มีดคู่เหล็กกล้า', null, 0, '#e6f0ff'),
-  thorn: arm('assassin', 2, 'มีดหนามพิษ', 'venom', 0.8, '#cde84a'),
-  icicle: arm('assassin', 3, 'มีดแท่งน้ำแข็ง', 'frost', 1, '#8fdcff'),
-  magma: arm('assassin', 4, 'มีดหินหนืด', 'fire', 1, '#ff8b3d'),
-  eclipse: arm('assassin', 5, 'มีดสุริยคราส', 'shadow', 1, '#ee84e4'),
-  jelly: { name: 'เมือกสไลม์', from: 'สไลม์', stuff: true },
-  berry: { name: 'ผลไม้ป่า', from: 'สไลม์ หมูป่า และก๊อบลิน', eat: { hearts: 2 } },
-  honey: { name: 'น้ำผึ้งป่า', from: 'ต่อเหล็กไน', eat: { sp: 45 } },
-  tusk: { name: 'เขี้ยวหมูป่า', from: 'หมูป่าเขี้ยวตัน', stuff: true },
-  claw: { name: 'ก้ามปูหิน', from: 'ปูหินชายฝั่ง', stuff: true },
-  shard: { name: 'เศษเกราะเงา', from: 'อัศวินเงา', stuff: true },
-  ore: { name: 'แร่ไฟ', from: 'โกเลมผู้พิทักษ์ และมอนสเตอร์ในแผนที่อื่น', stuff: true },
-};
-export const IDS = Object.keys(ITEMS), icon = id => IDS.indexOf(id), SLOTS = ['hat', 'mask', 'mouth', 'arm'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ' };
-export const wearable = slot => IDS.filter(i => ITEMS[i].slot === slot), ARMS = wearable('arm');
-/** what a class may own: things for everybody, and its own */
-export const mine = (t, id) => { const c = ITEMS[id].cls; return !c || c === (t.job || 'novice'); };
-export const whose = c => c === 'novice' ? 'มือใหม่' : JOBS[c]?.name || '';
+import { ITEMS, IDS, SLOTS, base, grade, plus, split, join, item, gives, valid, graded, give, take, all, has, mine, whose, ownArm, FULL, RICH } from './wares.js';
+import { BEASTS, dropsOf, rollGrade } from './bestiary.js';
+import { DISHES, dishWords, mealGives } from './food.js';
+import { PETS, PET, YARD, STARS, petGives, petPoints } from './pets.js';
+import { keepTales } from './tales.js';
+import { keepStall } from './trade.js';
+export * from './wares.js';
 
 // ---- who may wear what
 /** why it cannot be worn, in words; '' = it can */
-export function why(t, id, lv) { const I = ITEMS[id]; if (!I?.slot) return 'ใส่ไม่ได้'; if (I.cls && I.cls !== (t.job || 'novice')) return I.cls === 'novice' ? 'ใช้ได้เฉพาะมือใหม่' : `สำหรับ${whose(I.cls)}เท่านั้น`; if (I.adv && !t.adv) return `ต้องเป็น${t.job ? JOBS[t.job].up : 'อาชีพขั้นสูง'}`; return lv < I.lv ? `ต้องเลเวล ${I.lv}` : ''; }
+export function why(t, key, lv) { const I = item(key); if (!I?.slot) return I?.pslot ? 'สำหรับคู่หู' : 'ใส่ไม่ได้'; if (I.cls && I.cls !== (t.job || 'novice')) return I.cls === 'novice' ? 'ใช้ได้เฉพาะมือใหม่' : `สำหรับ${whose(I.cls)}เท่านั้น`; if (I.adv && !t.adv) return `ต้องเป็น${t.job ? JOBS[t.job].up : 'อาชีพขั้นสูง'}`; return lv < I.lv ? `ต้องเลเวล ${I.lv}` : ''; }
 /** put it on; if it is on already, take it off */
-export function wear(t, id, lv) { const I = ITEMS[id]; if (!I?.slot || !t.bag[id]) return false; if (t[I.slot] === id) { t[I.slot] = null; return true; } if (why(t, id, lv)) return false; t[I.slot] = id; return true; }
-/** takes off whatever is not allowed (any more): [ids] */
+export function wear(t, key, lv) { const I = item(key); if (!I?.slot || !t.bag[key]) return false; if (t[I.slot] === key) { t[I.slot] = null; return true; } if (why(t, key, lv)) return false; t[I.slot] = key; return true; }
+/** takes off whatever is not allowed (any more): [keys] */
 export function shed(t, lv) { const off = []; for (const s of SLOTS) if (t[s] && (!t.bag[t[s]] || why(t, t[s], lv))) { off.push(t[s]); t[s] = null; } return off; }
+/** the strongest of its own weapons it may hold now, or null */
+export const best = (t, lv) => Object.keys(t.bag).filter(k => item(k)?.slot === 'arm' && !why(t, k, lv)).sort((a, b) => power(a) - power(b)).pop() || null;
 
-/** [what, chance, sure after so many misses, how many]. '@3' = the third weapon of your own class. Things to wear fall once; you do not need a second one */
-const DROPS = {
-  slime: [['jelly', 0.65], ['berry', 0.14]], boar: [['tusk', 0.55], ['berry', 0.22]], wasp: [['goggles', 0.09, 14], ['honey', 0.4]], crab: [['claw', 0.55], ['berry', 0.1]], goblin: [['knuckle', 0.16, 8], ['bandit', 0.08, 16], ['berry', 0.3]], shade: [['crystal', 0.1, 12], ['shard', 0.5], ['honey', 0.1]],
-  king: [['crown', 0.6, 2], ['lolly', 0.6, 2], ['jelly', 1, 0, 5], ['honey', 1, 0, 2]], golem: [['crystal', 0.6, 2], ['ore', 1, 0, 6], ['berry', 1, 0, 2]],
-  shroom: [['cap', 0.08, 18], ['ore', 0.25], ['berry', 0.1]], spider: [['rose', 0.08, 18], ['ore', 0.28], ['honey', 0.1]], stump: [['@2', 0.06, 22], ['ore', 0.35], ['berry', 0.12]], treant: [['@2', 0.7, 2], ['ore', 1, 0, 6]],
-  scorpion: [['shades', 0.08, 18], ['ore', 0.28], ['berry', 0.1]], mummy: [['ninja', 0.08, 18], ['ore', 0.3], ['honey', 0.1]], wolf: [['wolf', 0.08, 18], ['ore', 0.3]], yeti: [['fox', 0.08, 18], ['@3', 0.06, 22], ['ore', 0.35]], mammoth: [['@3', 0.7, 2], ['ore', 1, 0, 8]],
-  salamander: [['fangs', 0.08, 18], ['ore', 0.3], ['honey', 0.1]], turtle: [['@4', 0.06, 22], ['ore', 0.4]], drake: [['dragon', 0.6, 2], ['@4', 0.7, 2], ['ore', 1, 0, 8]], skeleton: [['bone', 0.08, 18], ['ore', 0.3], ['berry', 0.1]], warlock: [['@5', 0.05, 26], ['ore', 0.35], ['honey', 0.15]], lich: [['@5', 0.7, 2], ['ore', 1, 0, 10], ['honey', 1, 0, 3]],
-};
-const REST = [['ore', 0.28], ['berry', 0.12], ['honey', 0.08]], LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2]];
-/** the weapon of a tier for this traveller, or null */
-export const own = (t, tier) => t.job ? JOBS[t.job].arms[tier - 1] || null : null;
-/** what falls from one foe: [[id, n], ...]. rnd gives 0..1 */
-export function roll(t, kind, boss, rnd = Math.random) {
-  const out = [], luck = 1 + (ITEMS[t.mask]?.luck || 0); for (const [q, p, sure = 0, n = 1] of (Object.prototype.hasOwnProperty.call(DROPS, kind) && DROPS[kind]) || (boss ? LAIR : REST)) { const id = q[0] === '@' ? own(t, +q[1]) : q; if (!id) continue; if (ITEMS[id].slot) { if (t.bag[id] || !mine(t, id)) continue; const m = t.pity[id] = (t.pity[id] || 0) + 1; if (rnd() < p * luck || (sure && m >= sure)) { t.pity[id] = 0; out.push([id, 1]); } } else if (rnd() < p * luck) out.push([id, n]); }
+// ---- what a companion wears: it leaves the bag while it is worn
+export const whyDress = (p, key) => { const I = item(key); return !I?.pslot ? 'ใส่ให้คู่หูไม่ได้' : p.lv < I.lv ? `คู่หูต้องเลเวล ${I.lv}` : ''; };
+/** puts a key on a companion (null = takes it off); what it wore goes back into the bag */
+export function dress(t, p, slot, key) { if (key && (item(key)?.pslot !== slot || whyDress(p, key) || !take(t, key))) return false; if (p[slot]) give(t, p[slot]); p[slot] = key || null; return true; }
+export const petGear = p => ['hat', 'charm'].filter(s => p[s]).map(s => ({ atk: gives(p[s], 'atk'), quick: gives(p[s], 'quick'), perk: gives(p[s], 'perk') }));
+/** the companion that walks along, or null */
+export const pal = t => t.pets[t.pet] || null;
+
+/** what falls from one foe of level lv: [[key, n], ...]. rnd gives 0..1. Something to wear comes in a random grade; the first of its kind is
+ *  sure to come after so many misses */
+export function roll(t, kind, boss, rnd = Math.random, lv = BEASTS[kind]?.lv || 1) {
+  const out = [], luck = 1 + stats(t).luck;
+  for (const [q, p, sure = 0, n = 1] of dropsOf(kind, boss)) {
+    const id = q[0] === '@' ? ownArm(t, +q[1]) : q[0] === '*' ? JOBS[JOB[Math.min(JOB.length - 1, Math.floor(rnd() * JOB.length))]].arms[+q[1] - 1] : q; if (!id) continue;
+    if (!graded(id)) { if (rnd() < p * luck) out.push([id, n]); continue; }
+    const first = sure && mine(t, id) && !has(t, id); if (first) t.pity[id] = (t.pity[id] || 0) + 1; if (rnd() < p * luck || (first && t.pity[id] >= sure)) { delete t.pity[id]; out.push([join(id, rollGrade(lv, boss, luck, rnd)), n]); } }
   return out; }
+/** one more for the book of monsters */
+export const beaten = (t, kind) => { if (BEASTS[kind]) t.book[kind] = Math.min(999999, (t.book[kind] || 0) + 1); };
 
-export const NAME = 14, VERSION = 2;
+export const NAME = 14, VERSION = 3;
 /** a name fit to be shown: no control characters, no runs of spaces, never empty */
-export const tidy = s => [...String(s ?? '').normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}<>]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NAME).join('').trim() || 'นักเดินทาง';
-export const fresh = (name, sex) => ({ v: VERSION, name: tidy(name), sex: sex === 'f' ? 'f' : 'm', job: null, adv: false, sk: {}, bag: {}, plus: {}, fail: {}, hat: null, mask: null, mouth: null, arm: null, pity: {}, quest: [0, 0], show: null });
+export const tidy = (s, or = 'นักเดินทาง') => [...String(s ?? '').normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}<>]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NAME).join('').trim() || or;
+export const fresh = (name, sex) => ({ v: VERSION, id: null, name: tidy(name), sex: sex === 'f' ? 'f' : 'm', job: null, adv: false, sk: {}, gold: 0, bag: {}, fail: {}, hat: null, mask: null, mouth: null, arm: null, pity: {}, quest: [0, 0], show: null, cook: 0, meal: null, pets: [], pet: -1, miss: {}, tales: {}, track: null, stall: null, book: {} });
 /** one who has everything already, only for trying out what comes later: level 10 before choosing a class, or level 50 */
-export function tester(name, sex, lv) { const t = fresh(name, sex); for (const id of IDS) if (!ITEMS[id].cls || ITEMS[id].cls === 'novice' || (lv >= 50 && ITEMS[id].cls === 'knight' && ITEMS[id].slot === 'arm')) give(t, id, ITEMS[id].slot ? 1 : 30); /* the five weapons change into those of whatever class you take */
-  Object.assign(t.plus, lv >= 50 ? { crystal: 4, ice: 4, flame: 7, sun: 10 } : { crystal: 4 }); t.arm = 'crystal'; t.hat = 'crown'; t.quest = [10, 0]; return t; }
-const whole = (v, a, b) => Math.min(b, Math.max(a, Math.floor(Number(v)) || 0));
+export function tester(name, sex, lv) { const t = fresh(name, sex), far = lv >= 50; for (const id of IDS) { const I = ITEMS[id]; if (I.dish && !far && DISHES[id].lv > 2) continue; if (!I.cls || I.cls === 'novice') give(t, id, I.slot || I.pslot ? 1 : I.lure ? 3 : I.dish ? 2 : 30); }
+  give(t, 'crystal.1+4'); give(t, far ? 'dragon.3' : 'crown.2'); t.arm = 'crystal.1+4'; t.hat = far ? 'crown' : 'crown.2'; t.gold = far ? 60000 : 3000; t.cook = far ? 56 : 5; t.quest = [10, 0]; t.kit = far ? [0, 0, '.1+4', '.2+7', '.4+10'] : [0]; for (const k of far ? ['wolf', 'imp'] : ['slime']) t.pets.push({ k, name: PETS[k].call, lv: far ? 45 : 8, xp: 0, star: far ? 2 : 0, sk: far ? [5, 5, 5] : [2, 1, 0], hat: null, charm: null }); t.pet = 0; return t; }
+const whole = (v, a, b) => Math.min(b, Math.max(a, Math.floor(Number(v)) || 0)), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 /** where the errands of the first version went when more of them came in between */
 const ERRANDS = [0, 1, 2, 3, 4, 6, 7, 8, 9];
+/** the bag of the first two versions had one of each thing and its refinement beside it: now both are in the key */
+function older(q) { const v1 = !(q.v >= 2), was = id => v1 && id === 'wrap' ? 'wood' : id /* the wooden sword became bandages for the fists */, bag = {}, fail = {}, pity = {}, on = {}, g = obj(q.bag); for (const id of IDS) { const o = was(id), n = whole(g[o], 0, ITEMS[id].slot ? 1 : FULL); if (n) { const key = join(id, 0, ITEMS[id].slot === 'arm' ? whole(q.plus?.[o], 0, 10) : 0); bag[key] = n; if (whole(q.fail?.[o], 0, 20)) fail[key] = q.fail[o]; for (const s of SLOTS) if (q[s] === o && ITEMS[id].slot === s) on[s] = key; } if (q.pity?.[o]) pity[id] = q.pity[o]; } return { ...q, hat: null, mask: null, mouth: null, arm: null, ...on, bag, fail, pity, v1, v2: true, ...(v1 ? { job: null, adv: false, sk: {} } : {}) }; }
 /** a traveller out of a save that may be old, cut short or edited; null if there is none in it. lv = its level.
  *  off = what it wore and may not wear any more */
 export function revive(q, lv = 1) {
-  if (!q || typeof q !== 'object' || !q.sex) return null; const t = fresh(q.name, q.sex), g = q.bag || {}, old = !(q.v >= 2), was = id => old && id === 'wrap' ? 'wood' : id; /* the wooden sword became bandages for the fists */
-  if (!old && isJob(q.job) && lv >= FIRST) { t.job = q.job; t.adv = q.adv === true && lv >= 50; }
-  for (const id of IDS) { const o = was(id), n = whole(g[o], 0, ITEMS[id].slot ? 1 : 999); if (n) t.bag[id] = n; const p = whole(q.pity?.[o], 0, 99); if (p) t.pity[id] = p; }
-  for (const id of ARMS) if (t.bag[id]) { const o = was(id), p = whole(q.plus?.[o], 0, 10), f = whole(q.fail?.[o], 0, 20); if (p) t.plus[id] = p; if (f) t.fail[id] = f; }
-  const T = tree(t); for (const n in T) { const r = whole(q.sk?.[n], 0, T[n].max); if (r && !old && (!T[n].adv || t.adv)) t.sk[n] = r; } if (t.job && !t.sk.s1) t.sk.s1 = 1; if (spent(t) > purse(t, lv)) forget(t);
-  if (t.job && !JOBS[t.job].arms.some(id => t.bag[id])) give(t, JOBS[t.job].arms[0]); /* a class is never without its weapon */
-  for (const s of SLOTS) { const id = old && q[s] === 'wood' ? 'wrap' : q[s]; if (typeof id === 'string' && Object.prototype.hasOwnProperty.call(ITEMS, id) && ITEMS[id].slot === s && t.bag[id]) t[s] = id; }
-  let [i, n] = [whole(q.quest?.[0], 0, 99), whole(q.quest?.[1], 0, 9999)]; if (old) { if (i > 2) { give(t, 'grass'); give(t, 'wrap'); } if (i === 3) n = 0; i = ERRANDS[Math.min(i, 8)]; } t.quest = [i, n];
-  const off = shed(t, lv); if (off.includes(q.arm) && !t.arm && !why(t, 'wrap', lv) && t.bag.wrap) t.arm = 'wrap'; if (t.job && !t.arm && off.includes(q.arm)) t.arm = JOBS[t.job].arms.filter(id => t.bag[id] && !why(t, id, lv)).pop() || null; if (old) t.old = true; if (off.length) t.off = off; return t; }
+  if (!q || typeof q !== 'object' || !q.sex) return null; if (!(q.v >= 3)) q = older(q); const t = fresh(q.name, q.sex), T0 = q.v1;
+  if (isJob(q.job) && lv >= FIRST) { t.job = q.job; t.adv = q.adv === true && lv >= 50; } t.id = typeof q.id === 'string' && /^[a-z0-9]{8,24}$/.test(q.id) ? q.id : null;
+  t.gold = whole(q.gold, 0, RICH); const bag = obj(q.bag); for (const key of Object.keys(bag).slice(0, 2000)) if (valid(key)) { const n = whole(bag[key], 0, FULL); if (n) t.bag[key] = n; }
+  for (const id of IDS) { const p = whole(q.pity?.[id], 0, 99); if (p) t.pity[id] = p; } for (const key in t.bag) { const f = item(key).slot === 'arm' && whole(q.fail?.[key], 0, 20); if (f) t.fail[key] = f; }
+  const T = tree(t); for (const n in T) { const r = whole(q.sk?.[n], 0, T[n].max); if (r && (!T[n].adv || t.adv)) t.sk[n] = r; } if (t.job && !t.sk.s1) t.sk.s1 = 1; if (spent(t) > purse(t, lv)) forget(t);
+  if (t.job && !JOBS[t.job].arms.some(id => has(t, id))) give(t, JOBS[t.job].arms[0]); /* a class is never without its weapon */
+  for (const s of SLOTS) if (typeof q[s] === 'string' && item(q[s])?.slot === s && t.bag[q[s]]) t[s] = q[s];
+  let [i, n] = [whole(q.quest?.[0], 0, 99), whole(q.quest?.[1], 0, 9999)]; if (T0) { if (i > 2) { give(t, 'grass'); give(t, 'wrap'); } if (i === 3) n = 0; i = ERRANDS[Math.min(i, 8)]; } t.quest = [i, n];
+  t.cook = whole(q.cook, 0, 99999); if (Array.isArray(q.meal) && typeof q.meal[0] === 'string' && own(DISHES, q.meal[0])) { const s = Math.min(DISHES[q.meal[0]].secs, Number(q.meal[1]) || 0); if (s > 0) t.meal = [q.meal[0], s]; }
+  for (const p of (Array.isArray(q.pets) ? q.pets : []).slice(0, YARD)) if (PET.includes(p?.k)) { const o = { k: p.k, name: tidy(p.name, PETS[p.k].call), lv: whole(p.lv, 1, 60), xp: whole(p.xp, 0, 1e6), star: whole(p.star, 0, STARS), sk: [0, 1, 2].map(i => whole(p.sk?.[i], i ? 0 : 1, 5)), hat: null, charm: null }; for (const s of ['hat', 'charm']) if (typeof p[s] === 'string' && item(p[s])?.pslot === s) o[s] = p[s]; if (petPoints(o) < 0) o.sk = [1, 0, 0]; t.pets.push(o); } t.pet = t.pets.length ? whole(q.pet ?? -1, -1, t.pets.length - 1) : -1; for (const k of PET) { const m = whole(q.miss?.[k], 0, 9); if (m) t.miss[k] = m; }
+  for (const k in BEASTS) { const m = whole(q.book?.[k], 0, 999999); if (m) t.book[k] = m; } keepTales(t, q); keepStall(t, q);
+  const off = shed(t, lv); if (off.includes(q.arm) && !t.arm) t.arm = t.job ? best(t, lv) : all(t, 'wrap')[0] || null; if (T0) t.old = true; else if (q.v2) t.news = true; /* the first time with grades, coins and companions */ if (off.length) t.off = off; return t; }
 
-export const give = (t, id, n = 1) => { const I = ITEMS[id]; if (I) t.bag[id] = I.slot ? 1 : Math.min(999, (t.bag[id] || 0) + n); return t; };
-const take = (t, id, n = 1) => { if ((t.bag[id] || 0) < n) return false; if (!(t.bag[id] -= n)) delete t.bag[id]; return true; };
 export const eat = (t, id) => ITEMS[id]?.eat && take(t, id) ? ITEMS[id].eat : null;
 
-/** become one of the five. The teacher gives the first weapon and the hat; weapons of other classes are changed into your own of the
- *  same tier, and the best refinement of your fists goes into the new weapon. Returns what you got: [ids] */
-export function choose(t, job, lv) { if (t.job || !isJob(job) || lv < FIRST) return null; const J = JOBS[job], got = [J.arms[0], J.hat]; let p = 0; t.job = job; t.adv = false;
-  for (const id of ARMS) { if (!t.bag[id] || ITEMS[id].cls === job) continue; const I = ITEMS[id], to = I.tier ? J.arms[I.tier - 1] : null; if (to) { if (!t.bag[to] && !got.includes(to)) got.push(to); give(t, to); t.plus[to] = Math.max(t.plus[to] || 0, t.plus[id] || 0); } else p = Math.max(p, t.plus[id] || 0); delete t.bag[id]; delete t.plus[id]; delete t.fail[id]; }
-  give(t, got[0]); give(t, got[1]); if (p) t.plus[got[0]] = Math.max(t.plus[got[0]] || 0, p); for (const id of ARMS) if (!t.plus[id]) delete t.plus[id]; forget(t); shed(t, lv); t.show = null; t.hat = J.hat; t.arm = J.arms.filter(id => t.bag[id] && !why(t, id, lv)).pop(); return got; }
+/** become one of the classes. The teacher gives the first weapon and the hat, and the best refinement of your fists goes into the new
+ *  weapon. Returns what you got: [keys] */
+export function choose(t, job, lv) { if (t.job || !isJob(job) || lv < FIRST) return null; const J = JOBS[job]; let p = 0, from = null; for (const k in t.bag) if (ITEMS[base(k)].cls === 'novice' && plus(k) > p) { p = plus(k); from = k; } if (from) { take(t, from); give(t, join(base(from), grade(from))); if (t.arm === from) t.arm = null; delete t.fail[from]; }
+  const got = [join(J.arms[0], 0, p), J.hat]; if (t.kit) t.kit.forEach((q, i) => i && got.push(J.arms[i] + (q || ''))); t.job = job; t.adv = false; for (const k of got) give(t, k); forget(t); shed(t, lv); t.show = null; t.hat = J.hat; t.arm = best(t, lv) || got[0]; return got; }
 /** the greater form. Its weapon has to be won */
 export function rise(t, lv, ok) { if (!t.job || t.adv || !ok) return false; t.adv = true; t.show = null; return true; }
 
-/** weapon power with its refinement: four in a hundred for every plus */
-export const power = (id, plus = 0) => Math.round((ITEMS[id]?.atk || 0) * (1 + 0.04 * plus) * 10) / 10;
-/** everything that is worn and learned, added up. Borrowed things give nothing: they are only for looking */
-export function stats(t) { const o = { hearts: 0, sp: 0, haste: 0, might: 0, ward: 1, atk: 0, crit: 0, cdmg: 0, def: 0, luck: 0, regen: 0, heal: 0, gauge: 0, wake: 0 }; for (const s of SLOTS) { const I = ITEMS[t[s]]; if (I) for (const k in o) if (k === 'ward') o.ward = Math.min(o.ward, I.ward ?? 1); else if (k !== 'atk') o[k] += I[k] || 0; } const P = perks(t); for (const k in P) o[k] += P[k]; if (t.arm) o.atk = power(t.arm, t.plus[t.arm]); return o; }
-/** what the others see */
-export const look = t => ({ sex: t.sex, job: t.job, adv: t.adv, ...(t.show || { hat: t.hat, mask: t.mask, mouth: t.mouth, arm: t.arm, plus: t.plus[t.arm] || 0 }) });
+/** weapon power with its grade and refinement: four in a hundred for every plus */
+export const power = key => Math.round(gives(key, 'atk') * (1 + 0.04 * plus(key)) * 10) / 10;
+/** everything that is worn, learned and eaten, and what the companion does, added up. Borrowed things give nothing: they are only for looking */
+export function stats(t) { const o = { hearts: 0, sp: 0, haste: 0, might: 0, ward: 1, atk: 0, crit: 0, cdmg: 0, def: 0, luck: 0, regen: 0, heal: 0, gauge: 0, wake: 0, speed: 0, gold: 0, craft: 0 }, add = q => { for (const k in q) o[k] += q[k]; };
+  for (const s of SLOTS) { const I = item(t[s]); if (I) for (const k in o) if (k === 'ward') o.ward = Math.min(o.ward, I.ward ?? 1); else if (k !== 'atk') o[k] += gives(t[s], k); } add(perks(t)); add(mealGives(t)); const p = pal(t); if (p) add(petGives(p, petGear(p))); if (t.arm) o.atk = power(t.arm); o.def = Math.min(0.6, o.def); o.haste = Math.min(0.4, o.haste); return o; }
+/** what the others see: ids without grades, and how far the weapon is refined */
+export const look = t => ({ sex: t.sex, job: t.job, adv: t.adv, ...(t.show || { hat: base(t.hat), mask: base(t.mask), mouth: base(t.mouth), arm: base(t.arm), plus: plus(t.arm) }) });
 
 // ---- the smith: it can fail, but nothing ever breaks, and every miss makes the next try likelier
 const LUCK = [1, 1, 1, 1, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2];
 export const stuffOf = t => IDS.reduce((s, id) => s + (ITEMS[id].stuff ? t.bag[id] || 0 : 0), 0);
-export const quote = (t, id) => { const p = t.plus[id] || 0; return p >= 10 ? null : { cost: 2 + p, luck: Math.min(1, LUCK[p] + 0.1 * (t.fail[id] || 0)) }; };
-/** true = one plus more, false = missed, null = not possible */
-export function forge(t, id, rnd = Math.random) { const q = t.bag[id] && ITEMS[id].slot === 'arm' && quote(t, id); if (!q || stuffOf(t) < q.cost) return null; let n = q.cost; for (const s of IDS.filter(i => ITEMS[i].stuff && t.bag[i]).sort((a, b) => t.bag[b] - t.bag[a])) { const k = Math.min(n, t.bag[s]); take(t, s, k); if (!(n -= k)) break; } if (rnd() < q.luck) { t.plus[id] = (t.plus[id] || 0) + 1; delete t.fail[id]; return true; } t.fail[id] = (t.fail[id] || 0) + 1; return false; }
+/** what the next plus takes: { cost: pieces of anything, gold, luck }. A blacksmith does it cheaper and better */
+export const quote = (t, key) => { const p = plus(key), I = item(key), me = t.job === 'merchant' && t.adv; return p >= 10 ? null : { cost: me ? 1 + p : 2 + p, gold: p < 3 ? 0 : Math.round((20 + I.lv * 5) * (p - 1) * (me ? 0.5 : 1)), luck: Math.min(1, LUCK[p] + 0.1 * (t.fail[key] || 0) + (me ? 0.1 : 0)) }; };
+/** { ok, key: what it is now }, or null = not possible */
+export function forge(t, key, rnd = Math.random) { const q = t.bag[key] && item(key).slot === 'arm' && quote(t, key); if (!q || stuffOf(t) < q.cost || t.gold < q.gold) return null; let n = q.cost; for (const s of IDS.filter(i => ITEMS[i].stuff && t.bag[i]).sort((a, b) => t.bag[b] - t.bag[a])) { const k = Math.min(n, t.bag[s]); take(t, s, k); if (!(n -= k)) break; } t.gold -= q.gold;
+  if (rnd() >= q.luck) { t.fail[key] = (t.fail[key] || 0) + 1; return { ok: false, key }; } const [id, g, p] = split(key), up = join(id, g, p + 1); delete t.fail[key]; take(t, key); give(t, up); if (t.arm === key) t.arm = up; return { ok: true, key: up }; }
 
 /** what a thing does, in words. HP is counted in fifths of what everybody starts with */
-export function words(id, plus = 0) { const I = ITEMS[id], o = [], pc = v => Math.round(v * 100) + '%'; if (I.atk) o.push(`พลังโจมตี +${Math.round(power(id, plus))}`); if (I.aura && EL[I.aura]) o.push(EL[I.aura]); if (I.hearts) o.push(`HP +${pc(I.hearts / 5)}`); if (I.sp) o.push(`SP +${I.sp}`); if (I.regen) o.push(`SP ฟื้นเร็วขึ้น ${pc(I.regen)}`); if (I.def) o.push(`รับดาเมจ -${pc(I.def)}`); if (I.crit) o.push(`โอกาสคริติคอล +${pc(I.crit)}`); if (I.ward) o.push('ทนพื้นพิษได้นานขึ้นสองเท่า'); if (I.haste) o.push(`ตีเร็วขึ้น ${pc(I.haste)}`); if (I.might) o.push(`ดาเมจ +${pc(I.might)}`); if (I.luck) o.push(`ของตกบ่อยขึ้น ${pc(I.luck)}`); if (I.eat?.hearts) o.push(`ฟื้น HP ${pc(I.eat.hearts / 5)}`); if (I.eat?.sp) o.push(`ฟื้น SP ${I.eat.sp}`); if (I.stuff) o.push('ให้ช่างตีเหล็กในเมืองใช้ตีบวกอาวุธ'); return o.join(' '); }
+export function words(key, t) { const I = item(key), g = k => gives(key, k), o = [], pc = v => { const n = Math.round(v * 1000) / 10; return (n >= 10 ? Math.round(n) : n) + '%'; }; if (!I) return ''; if (I.dish) return dishWords(t || { job: DISHES[base(key)].cls }, base(key)).join(' '); if (I.pslot) return [I.atk && `คู่หูตีแรงขึ้น ${pc(g('atk'))}`, I.quick && `คู่หูใช้สกิลถี่ขึ้น ${pc(g('quick'))}`, I.perk && `ผลสกิลติดตัวของคู่หู +${pc(g('perk'))}`].filter(Boolean).join(' ');
+  if (I.atk) o.push(`พลังโจมตี +${Math.round(power(key))}`); if (I.aura && EL[I.aura]) o.push(EL[I.aura]); if (I.hearts) o.push(`HP +${pc(g('hearts') / 5)}`); if (I.sp) o.push(`SP +${Math.round(g('sp'))}`); if (I.regen) o.push(`SP ฟื้นเร็วขึ้น ${pc(g('regen'))}`); if (I.def) o.push(`รับดาเมจ -${pc(g('def'))}`); if (I.crit) o.push(`โอกาสคริติคอล +${pc(g('crit'))}`); if (I.ward) o.push('ทนพื้นพิษได้นานขึ้นสองเท่า'); if (I.haste) o.push(`ตีเร็วขึ้น ${pc(g('haste'))}`); if (I.might) o.push(`ดาเมจ +${pc(g('might'))}`); if (I.luck) o.push(`ของตกบ่อยขึ้น ${pc(g('luck'))}`); if (I.gold) o.push(`ขายของได้ราคาดีขึ้น ${pc(g('gold'))}`);
+  if (I.eat?.hearts) o.push(`ฟื้น HP ${pc(I.eat.hearts / 5)}`); if (I.eat?.sp) o.push(`ฟื้น SP ${I.eat.sp}`); if (I.stuff) o.push('ให้ช่างตีเหล็กในเมืองใช้ตีบวกอาวุธ'); if (I.raw) o.push('วัตถุดิบทำอาหาร'); if (I.part) o.push('ให้แบล็กสมิธใช้สร้างอาวุธและอุปกรณ์'); if (I.lure) o.push(`ใช้ขว้างจับ${PETS[I.lure].of}มาเป็นคู่หู`); return o.join(' '); }
 const EL = { frost: 'ธาตุน้ำแข็ง สกิลทำให้ศัตรูช้าลง', fire: 'ธาตุไฟ สกิลเผาศัตรูต่อเนื่อง', wind: 'ธาตุลม สกิลฟันซ้ำอีกครั้ง', storm: 'ธาตุสายฟ้า สกิลแล่นไปหาศัตรูใกล้เคียง', holy: 'ธาตุแสง มีโอกาสดรอปดวงฟื้น HP', shadow: 'ธาตุเงา ศัตรูรับดาเมจเพิ่ม 20%', venom: 'พิษ สกิลกัด HP ศัตรูต่อเนื่อง' };
 /** who may wear it, in words */
-export const needs = id => { const I = ITEMS[id]; return [`เลเวล ${I.lv}`, I.cls ? `เฉพาะ${I.adv ? JOBS[I.cls].up : whose(I.cls)}` : 'ใส่ได้ทุกอาชีพ']; };
+export const needs = key => { const I = item(key); return [`${I.pslot ? 'คู่หู' : ''}เลเวล ${I.lv}`, I.pslot ? 'สำหรับคู่หู' : I.cls ? `เฉพาะ${I.adv ? JOBS[I.cls].up : whose(I.cls)}` : 'ใส่ได้ทุกอาชีพ']; };
 export { JOBS, JOB, NOVICE };

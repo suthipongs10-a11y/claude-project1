@@ -6,7 +6,7 @@ import json, os, sys
 import numpy as np
 from PIL import Image
 d, out, frames, figs = sys.argv[1:5]; scale = int(sys.argv[5]) if len(sys.argv) > 5 else 4; dirs = [int(c) for c in (sys.argv[6] if len(sys.argv) > 6 else '01234567')]; X0, Y0, X1, Y1 = map(int, sys.argv[7].split(',')) if len(sys.argv) > 7 else (0, 0, 80, 80); W, H = X1 - X0, Y1 - Y0
-mem = {}; OWN = ('hat_helm', 'hat_witch', 'hat_ranger', 'hat_coif', 'hat_hood')   # sheets that hold the moves of one class under its own names
+mem = {}; OWN = ('hat_helm', 'hat_witch', 'hat_ranger', 'hat_coif', 'hat_hood', 'hat_trader')   # sheets that hold the moves of one class under its own names
 def sheet(n):
     if n not in mem:
         if not os.path.exists(f'{d}/{n}.pam'): mem[n] = None; return None

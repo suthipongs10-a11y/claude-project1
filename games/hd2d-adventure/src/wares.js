@@ -1,0 +1,160 @@
+// Every thing there is, its grade, its name in the bag and what it is worth. Tables and small sums only: a server can run the same file.
+//
+// In a bag a thing is written as a key:  id[.grade][+plus]   'iron' = an ordinary sword, 'iron.2' = a rare one, 'iron.2+3' = refined three
+// times. Food, herbs and stones have no grade, so their key is their id.
+import { JOBS, FIRST } from './jobs.js';
+import { DISHES } from './food.js';
+import { PETS, lure } from './pets.js';
+
+/** five grades. k = strength of everything it gives, worth = times the price, share = how often a thing that falls is of this grade */
+export const GRADES = [
+  { name: 'ธรรมดา', css: '#dcd8cc', k: 1, worth: 1 },
+  { name: 'ดี', css: '#7fe08a', k: 1.08, worth: 1.8, share: 0.24, from: 1 },
+  { name: 'หายาก', css: '#63b4ff', k: 1.17, worth: 3.6, share: 0.07, from: 10 },
+  { name: 'มหากาพย์', css: '#c78bff', k: 1.28, worth: 8, share: 0.016, from: 20 },
+  { name: 'ตำนาน', css: '#ffc94a', k: 1.42, worth: 20, share: 0.003, from: 35 },
+];
+
+const hat = (name, lv, from, o) => ({ slot: 'hat', name, lv, from, ...o }), mask = (name, lv, from, o) => ({ slot: 'mask', name, lv, from, ...o }), mouth = (name, lv, from, o) => ({ slot: 'mouth', name, lv, from, ...o });
+// a weapon: aura = the colour of its strikes (none = the class chooses), glow = how brightly it shines by itself, tier 1..5
+const TIER = [0, 18, 30, 52, 74, 100], AT = [0, 10, 18, 30, 40, 50], FROM = ['', 'ครูอาชีพให้ตอนเปลี่ยนอาชีพ และอัศวินเงา เลเวล 9', 'ตอไม้เฝ้าป่า เลเวล 15 และผู้เฒ่าแห่งพงไพร เลเวล 18', 'เยติ เลเวล 31 และแมมมอธศึก เลเวล 34', 'เต่าภูเขาไฟ เลเวล 39 และมังกรเพลิงนิรันดร์ เลเวล 42', 'นักเวทเงา เลเวล 48 และราชาลิชผู้ไร้กาล เลเวล 52'];
+const arm = (cls, tier, name, aura, glow, css) => ({ slot: 'arm', cls, tier, name, lv: AT[tier], atk: TIER[tier], from: FROM[tier], aura, glow, css, ...(tier === 5 ? { adv: true } : {}) });
+const fist = (name, lv, atk, from, aura, glow, css) => ({ slot: 'arm', cls: 'novice', tier: 0, name, lv, atk, from, aura, glow, css }), cap = (cls, name, o) => ({ slot: 'hat', cls, name, lv: FIRST, from: FROM[1], ...o });
+
+const raw = (name, worth, from) => ({ name, from, worth, raw: true });
+/** things a companion wears: atk, quick (less waiting) and perk (how much of what it does for you) */
+const tiny = (pslot, name, lv, from, worth, o) => ({ pslot, name, lv, from, worth, ...o });
+
+/** in the order of assets/wear/icons.png. hearts, sp, haste, might, ward, crit, def, luck, regen and atk are what it gives */
+export const ITEMS = {
+  straw: hat('หมวกฟาง', 1, 'ลุงชาวไร่ให้ตอนเริ่มเกม', { hearts: 0.5 }),
+  crown: hat('มงกุฎสไลม์', 5, 'ราชาสไลม์ เลเวล 5', { hearts: 1, sp: 10 }),
+  cap: hat('หมวกเห็ดพิษ', 11, 'เห็ดพิษเดินดิน เลเวล 11', { hearts: 1.5, ward: 0.5 }),
+  wolf: hat('หูหมาป่าหิมะ', 25, 'หมาป่าหิมะ เลเวล 27', { hearts: 2, haste: 0.04 }),
+  dragon: hat('เขามังกรเพลิง', 40, 'มังกรเพลิงนิรันดร์ เลเวล 42', { hearts: 2.5, might: 0.08 }),
+  goggles: mask('แว่นนักสำรวจ', 3, 'ต่อเหล็กไน เลเวล 4', { crit: 0.03 }),
+  bandit: mask('ผ้าคาดตาโจร', 8, 'ก๊อบลินปล้น เลเวล 7', { luck: 0.25 }),
+  shades: mask('แว่นดำทะเลทราย', 19, 'แมงป่องทราย เลเวล 19', { def: 0.05 }),
+  fox: mask('หน้ากากจิ้งจอก', 28, 'เยติ เลเวล 31', { sp: 25, haste: 0.02 }),
+  bone: mask('หน้ากากกระดูก', 43, 'โครงกระดูกนักรบ เลเวล 43', { might: 0.06 }),
+  grass: mouth('หญ้าคาบปาก', 1, 'ลุงชาวไร่ให้ตอนเริ่มเกม', { regen: 0.1 }),
+  lolly: mouth('อมยิ้มสไลม์', 5, 'ราชาสไลม์ เลเวล 5', { sp: 12 }),
+  rose: mouth('กุหลาบคาบ', 13, 'แมงมุมใยมรณะ เลเวล 13', { hearts: 0.5, regen: 0.1 }),
+  ninja: mouth('ผ้าปิดปากนินจา', 21, 'มัมมี่ผ้าพัน เลเวล 21', { haste: 0.03 }),
+  fangs: mouth('หน้ากากเขี้ยว', 35, 'ซาลาแมนเดอร์ เลเวล 35', { crit: 0.05 }),
+  wrap: fist('ผ้าพันมือ', 1, 3, 'ลุงชาวไร่ให้ตอนเริ่มเกม', 'wood', 0, '#ffd9a0'),
+  knuckle: fist('สนับมือก๊อบลิน', 5, 7, 'ก๊อบลินปล้น เลเวล 7', 'earth', 0, '#ffb27a'),
+  crystal: fist('สนับมือคริสตัล', 8, 12, 'อัศวินเงา เลเวล 9 และโกเลมผู้พิทักษ์ เลเวล 10', 'frost', 1, '#8fdcff'),
+  helm: cap('knight', 'หมวกเหล็กนักดาบ', { hearts: 1, def: 0.04 }),
+  iron: arm('knight', 1, 'ดาบเหล็กกล้า', null, 0, '#e6f0ff'),
+  axe: arm('knight', 2, 'ขวานศึกก๊อบลิน', 'earth', 0, '#ffb27a'),
+  ice: arm('knight', 3, 'ดาบเหมันต์', 'frost', 1, '#8fdcff'),
+  flame: arm('knight', 4, 'ดาบเพลิงลาวา', 'fire', 1, '#ff8b3d'),
+  sun: arm('knight', 5, 'มหาดาบสุริยะ', 'holy', 1, '#ffd76a'),
+  witch: cap('mage', 'หมวกแม่มด', { hearts: 0.5, sp: 25 }),
+  oak: arm('mage', 1, 'คทาไม้โอ๊ก', null, 0, '#ffd9a0'),
+  staff: arm('mage', 2, 'ไม้เท้ารากไม้', 'wind', 0.8, '#8df0d8'),
+  rime: arm('mage', 3, 'ไม้เท้าเกล็ดหิมะ', 'frost', 1, '#8fdcff'),
+  ember: arm('mage', 4, 'ไม้เท้าถ่านเพลิง', 'fire', 1, '#ff8b3d'),
+  star: arm('mage', 5, 'คทาดาราจรัส', 'storm', 1, '#b78cff'),
+  ranger: cap('archer', 'หมวกพรานป่า', { hearts: 0.5, crit: 0.04 }),
+  bow: arm('archer', 1, 'ธนูไม้ยิว', null, 0, '#ffd9a0'),
+  vine: arm('archer', 2, 'ธนูเถาวัลย์', 'wind', 0.8, '#7df0b0'),
+  hail: arm('archer', 3, 'ธนูผลึกน้ำแข็ง', 'frost', 1, '#8fdcff'),
+  blaze: arm('archer', 4, 'ธนูเปลวเพลิง', 'fire', 1, '#ff8b3d'),
+  storm: arm('archer', 5, 'ธนูอัสนีบาต', 'storm', 1, '#b78cff'),
+  coif: cap('priest', 'ผ้าคลุมนักบวช', { hearts: 1, sp: 15 }),
+  rod: arm('priest', 1, 'คทาแสงจันทร์', null, 0, '#e6f0ff'),
+  bloom: arm('priest', 2, 'คทาดอกไม้ป่า', 'wind', 0.8, '#7df0b0'),
+  aurora: arm('priest', 3, 'คทาแสงเหนือ', 'frost', 1, '#8fdcff'),
+  lantern: arm('priest', 4, 'คทาโคมเพลิง', 'fire', 1, '#ff8b3d'),
+  dawn: arm('priest', 5, 'คทารุ่งอรุณ', 'holy', 1, '#ffd76a'),
+  hood: cap('assassin', 'ฮู้ดนักฆ่า', { hearts: 0.5, haste: 0.03 }),
+  knife: arm('assassin', 1, 'มีดคู่เหล็กกล้า', null, 0, '#e6f0ff'),
+  thorn: arm('assassin', 2, 'มีดหนามพิษ', 'venom', 0.8, '#cde84a'),
+  icicle: arm('assassin', 3, 'มีดแท่งน้ำแข็ง', 'frost', 1, '#8fdcff'),
+  magma: arm('assassin', 4, 'มีดหินหนืด', 'fire', 1, '#ff8b3d'),
+  eclipse: arm('assassin', 5, 'มีดสุริยคราส', 'shadow', 1, '#ee84e4'),
+  trader: cap('merchant', 'หมวกพ่อค้าเร่', { hearts: 1, gold: 0.05 }),
+  mallet: arm('merchant', 1, 'ค้อนไม้พ่อค้า', null, 0, '#ffd9a0'),
+  maul: arm('merchant', 2, 'ค้อนหินผา', 'earth', 0, '#ffb27a'),
+  glacier: arm('merchant', 3, 'ค้อนธารน้ำแข็ง', 'frost', 1, '#8fdcff'),
+  anvil: arm('merchant', 4, 'ค้อนทั่งเพลิง', 'fire', 1, '#ff8b3d'),
+  titan: arm('merchant', 5, 'ค้อนไททันอัสนี', 'storm', 1, '#b78cff'),
+  jelly: { name: 'เมือกสไลม์', from: 'สไลม์', stuff: true },
+  berry: { name: 'ผลไม้ป่า', from: 'สไลม์ หมูป่า และก๊อบลิน', eat: { hearts: 2 } },
+  honey: { name: 'น้ำผึ้งป่า', from: 'ต่อเหล็กไน', eat: { sp: 45 } },
+  tusk: { name: 'เขี้ยวหมูป่า', from: 'หมูป่าเขี้ยวตัน', stuff: true },
+  claw: { name: 'ก้ามปูหิน', from: 'ปูหินชายฝั่ง', stuff: true },
+  shard: { name: 'เศษเกราะเงา', from: 'อัศวินเงา', stuff: true },
+  ore: { name: 'แร่ไฟ', from: 'โกเลมผู้พิทักษ์ และมอนสเตอร์ในแผนที่อื่น', stuff: true },
+  // what the kitchen needs
+  meat: raw('เนื้อสด', 9, 'หมูป่า หมาป่าหิมะ เยติ และสัตว์ใหญ่'),
+  fungus: raw('เห็ดหอม', 9, 'เห็ดพิษเดินดิน และตอไม้เฝ้าป่า'),
+  herb: raw('สมุนไพรป่า', 8, 'ก๊อบลินปล้น แมงมุมใยมรณะ และร้านป้าขายผัก'),
+  chili: raw('พริกไฟ', 14, 'แมงป่องทราย กระบองเพชร และซาลาแมนเดอร์'),
+  flake: raw('เกล็ดน้ำแข็ง', 13, 'ภูตน้ำแข็ง และเยติ'),
+  flour: raw('แป้งข้าว', 10, 'ร้านป้าขายผัก'),
+  egg: raw('ไข่ไก่', 9, 'ร้านป้าขายผัก'),
+  spice: raw('เครื่องเทศ', 15, 'ร้านป้าขายผัก และพ่อค้าคาราวาน'),
+  core: { name: 'แก่นธาตุ', from: 'บอสทุกตัว และมอนสเตอร์เลเวล 20 ขึ้นไป (หายาก)', worth: 120, part: true },
+  // what comes out of it (what it does is in food.js)
+  ...Object.fromEntries(Object.entries(DISHES).map(([id, d]) => [id, { name: d.name, from: `ทำอาหาร ระดับ ${d.lv}`, worth: d.worth, dish: true }])),
+  // what each creature cannot resist: only it drops it, or a quest gives it. Never for sale in a shop
+  ...Object.fromEntries(Object.entries(PETS).map(([k, p]) => [lure(k), { name: p.lure, from: `${p.of} ทำตกเอง หรือได้จากเควส`, worth: 90 + p.lv * 14, lure: k }])),
+  // for the companion: something for its head, and something that floats beside it
+  ribbon: tiny('hat', 'โบว์แดงคู่ใจ', 1, 'เควสเพื่อนตัวแรก และร้านพ่อค้าคาราวาน', 160, { perk: 0.1 }),
+  topper: tiny('hat', 'หมวกทรงสูงจิ๋ว', 18, 'มัมมี่ผ้าพัน เลเวล 21', 520, { quick: 0.08 }),
+  viking: tiny('hat', 'หมวกไวกิ้งจิ๋ว', 28, 'เยติ เลเวล 31 และแมมมอธศึก เลเวล 34', 1100, { atk: 0.14 }),
+  halo: tiny('hat', 'วงแหวนแสงจิ๋ว', 43, 'นักเวทเงา เลเวล 48 และราชาลิชผู้ไร้กาล เลเวล 52', 3200, { atk: 0.12, perk: 0.25 }),
+  bell: tiny('charm', 'กระดิ่งทอง', 1, 'ก๊อบลินปล้น เลเวล 7 และร้านพ่อค้าคาราวาน', 180, { atk: 0.05 }),
+  amulet: tiny('charm', 'เครื่องรางเขี้ยว', 9, 'อัศวินเงา เลเวล 9 และโกเลมผู้พิทักษ์ เลเวล 10', 380, { atk: 0.1 }),
+  plume: tiny('charm', 'ขนนกสายลม', 26, 'หมาป่าหิมะ เลเวล 27 และค้างคาวโลหิต เลเวล 46', 900, { quick: 0.12 }),
+  heart: tiny('charm', 'คริสตัลหัวใจ', 38, 'มังกรเพลิงนิรันดร์ เลเวล 42', 2600, { atk: 0.1, perk: 0.2 }),
+};
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+export const IDS = Object.keys(ITEMS), SLOTS = ['hat', 'mask', 'mouth', 'arm'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ' };
+export const wearable = slot => IDS.filter(i => ITEMS[i].slot === slot), ARMS = wearable('arm');
+
+// ---- keys
+const seen = new Map(), NONE = [null, 0, 0];
+/** a key taken apart: [id, grade, plus]; [null, 0, 0] if it means nothing */
+export function split(key) { let q = seen.get(key); if (q) return q; const m = typeof key === 'string' && key.length < 24 ? /^([a-z]+)(?:\.([1-4]))?(?:\+(10|[1-9]))?$/.exec(key) : null; if (!m || !own(ITEMS, m[1])) return NONE; const I = ITEMS[m[1]]; if ((m[2] && !graded(m[1])) || (m[3] && I.slot !== 'arm')) return NONE; q = [m[1], +m[2] || 0, +m[3] || 0]; if (seen.size > 4000) seen.clear(); seen.set(key, q); return q; }
+export const join = (id, grade = 0, plus = 0) => id + (grade ? '.' + grade : '') + (plus ? '+' + plus : '');
+export const base = key => split(key)[0], grade = key => split(key)[1], plus = key => split(key)[2], valid = key => split(key)[0] !== null;
+/** things to wear come in grades; the rest does not */
+export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot);
+export const item = key => ITEMS[split(key)[0]];
+/** its place in assets/wear/icons.png */
+export const icon = key => IDS.indexOf(split(key)[0]);
+export const label = key => { const [id, , p] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') : ''; };
+export const tint = key => GRADES[split(key)[1]].css;
+/** a number of a thing with its grade in it (ward and the like stay what they are) */
+export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' ? 1 : GRADES[grade(key)].k) : 0; };
+
+/** what a class may own: things for everybody, and its own */
+export const mine = (t, id) => { const c = ITEMS[id].cls; return !c || c === (t.job || 'novice'); };
+export const whose = c => c === 'novice' ? 'มือใหม่' : JOBS[c]?.name || '';
+/** the weapon of a tier for this traveller, or null */
+export const ownArm = (t, tier) => t.job ? JOBS[t.job].arms[tier - 1] || null : null;
+
+// ---- the bag
+export const FULL = 999, RICH = 9999999;
+export const give = (t, key, n = 1) => { if (valid(key) && n > 0) t.bag[key] = Math.min(FULL, (t.bag[key] || 0) + Math.floor(n)); return t; };
+export const take = (t, key, n = 1) => { if (!(n > 0) || (t.bag[key] || 0) < n) return false; if (!(t.bag[key] -= n)) delete t.bag[key]; return true; };
+export const pay = (t, n) => { if (!(n >= 0) || t.gold < n) return false; t.gold -= Math.round(n); return true; };
+export const earn = (t, n) => { t.gold = Math.min(RICH, Math.max(0, Math.round(t.gold + n))); return t; };
+/** how many of these are neither worn nor promised to a companion */
+export const spare = (t, key) => (t.bag[key] || 0) - (SLOTS.some(s => t[s] === key) ? 1 : 0);
+/** every key of an id in the bag, best first */
+export const all = (t, id) => Object.keys(t.bag).filter(k => base(k) === id).sort((a, b) => grade(b) - grade(a) || plus(b) - plus(a));
+/** is there any, whatever its grade */
+export const has = (t, id) => Object.keys(t.bag).some(k => base(k) === id);
+/** the order of a tidy bag */
+export const order = (a, b) => { const [i, g, p] = split(a), [j, h, q] = split(b); return IDS.indexOf(i) - IDS.indexOf(j) || h - g || q - p; };
+
+// ---- worth
+const TAG = [0, 260, 900, 2800, 7200, 18000];
+/** what a thing is worth among travellers */
+export function price(key) { const [id, g, p] = split(key); if (!id) return 0; const I = ITEMS[id]; let v = I.worth || 0; if (!v) v = I.slot === 'arm' ? (I.tier ? TAG[I.tier] : 60 + I.atk * 26) : I.slot ? 90 + I.lv * (I.slot === 'hat' ? 34 : 28) : PLAIN[id] || 6; return Math.max(1, Math.round(v * GRADES[g].worth * (1 + 0.1 * p ** 1.35))); }
+const PLAIN = { jelly: 4, berry: 9, honey: 14, tusk: 7, claw: 9, shard: 13, ore: 11 };

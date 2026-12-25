@@ -1,8 +1,8 @@
 // One figure in one pose: the joints every layer is built on (body, hair, hat, mask, mouth, weapon), and the little helpers to
 // hang things on them. Units are pixels: a figure is 45 tall, x = its left, y = up, z = the way it faces. Feet stand at y = 0.
 #pragma once
-enum Job { NOVICE, KNIGHT, MAGE, ARCHER, PRIEST, ASSASSIN, NJOB };
-static const char* const JOB[NJOB] = {"novice", "knight", "mage", "archer", "priest", "assassin"};
+enum Job { NOVICE, KNIGHT, MAGE, ARCHER, PRIEST, ASSASSIN, MERCHANT, NJOB };
+static const char* const JOB[NJOB] = {"novice", "knight", "mage", "archer", "priest", "assassin", "merchant"};
 
 // ---- colours: a palette is the common ramp (bake_hero.cpp) with some materials swapped. A sheet uses the palette of its own name:
 // "knight" and "knight2" for the clothes (2 = advanced), "hair_knight2" for advanced hair, "hat_helm", "mask_fox", "arm_ice" ...

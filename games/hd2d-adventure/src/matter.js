@@ -75,6 +75,14 @@ export const rock = (V, x, y, z, au, o) => V.matter.add({ x, y, z, cell: [352, 6
 export const stuck = (V, x, y, z, au, o) => V.matter.add({ x, y: y - 0.12, z, cell: [448 + int(2) * 16, 288 + int(2) * 32, 16, 32], row: au.i, em: 0.45, flip: flip(), grow: true, life: 1.1, ...o });
 export const bird = (V, x, y, z, au, o) => V.matter.add({ x, y, z, cell: [512, 0, 128, 128], frames: 4, fps: 11, loop: true, base: 64, row: au.i, em: 0.62, ...o });
 export const wings = (V, au, o) => V.matter.add({ x: 0, y: 0, z: 0, cell: [512, 128, 96, 80], frames: 5, fps: 13, base: 26, dy: 0.62, row: au.i, ...o });
+/** a spinning coin; `cart` looks to the right (flip: -1 turns it round) and stands on the ground; `sledge` hangs head down with its striking side at y: let it fall with vy; `orb` is centred on x, y, z */
+export const coin = (V, x, y, z, au, o) => V.matter.add({ x, y, z, cell: [832, 208, 16, 16], frames: 6, fps: 15, loop: true, base: 8, row: au.i, em: 0.55, vy: 1.4, life: 0.8, ...o });
+export const sledge = (V, x, y, z, au, o) => V.matter.add({ x, y, z, cell: [512, 208, 96, 128], frames: 2, fps: 8, loop: true, base: 4, row: au.i, em: 0.55, life: 0.6, ...o });
+export const cart = (V, x, y, z, au, o) => V.matter.add({ x, y, z, cell: [704, 208, 64, 48], frames: 2, fps: 9, loop: true, base: 2, row: au.i, em: 0.3, life: 1, ...o });
+export const orb = (V, x, y, z, au, o) => V.matter.add({ x, y, z, cell: [704, 256, 32, 32], frames: 4, fps: 10, loop: true, base: 16, row: au.i, em: 0.9, life: 1, ...o });
+export const heart = (V, x, y, z, au, o) => V.matter.add({ x, y, z, cell: [928, 208, 16, 16], base: 8, row: au.i, vy: 0.8, life: 0.9, ...o });
+/** a small star that opens, shines and closes once */
+export const twinkle = (V, x, y, z, au, o) => V.matter.add({ x, y, z, cell: [944, 208, 16, 16], frames: 4, base: 8, row: au.i, vy: rr(0.3, 0.9), life: rr(0.35, 0.6), ...o });
 /** a crumb of the element in the air, streaming away from (dx, dy, dz) */
 export const crumb = (V, x, y, z, au, d = [0, 1, 0], o = {}) => { const k = KIND[au.id]; if (k === 1) ice(V, x, y, z, au, { rot: lean(V, -d[0], -d[1], -d[2]), base: 12, life: rr(0.16, 0.26), grow: false, ...o }); else if (k === 2) zap(V, x, y, z, au, { rot: R() * TAU, ...o }); else if (k === 3) leaf(V, x, y, z, au, { vy: rr(-0.4, 0.8), ...o }); else if (k === 4) (R() < 0.3 ? plume : glint)(V, x, y, z, au, o); else if (k > 4) puff(V, x, y, z, au.i === 10 ? 11 : au.i, { a: 0.72, em: 0.4, life: rr(0.25, 0.4), ...o }); else flame(V, x, y, z, au, 0, { rot: lean(V, -d[0], -d[1], -d[2]), base: 7, vy: 0, life: rr(0.18, 0.28), ...o }); };
 /** one piece of whatever this aura is made of, standing on the ground */

@@ -1,0 +1,55 @@
+// What is known about every creature: its level, where it lives and what falls from it. Rules only; how it fights is in beasts.js.
+import { GRADES, ITEMS, graded } from './wares.js';
+import { PETS, lure, tame } from './pets.js';
+
+const b = (lv, name, land, drops, boss) => ({ lv, name, land, drops, boss: !!boss });
+/** drops = [what, chance, sure after so many misses until you own one, how many]. '@3' = the third weapon of your own class, '*3' = the
+ *  third weapon of any class (for selling or for a friend). A creature that can be tamed also drops its own lure */
+export const BEASTS = {
+  slime: b(1, 'สไลม์', 'home', [['jelly', 0.65], ['berry', 0.14], ['wrap', 0.03]]),
+  boar: b(3, 'หมูป่าเขี้ยวตัน', 'home', [['meat', 0.45], ['tusk', 0.5], ['berry', 0.15], ['straw', 0.03]]),
+  wasp: b(4, 'ต่อเหล็กไน', 'home', [['goggles', 0.09, 14], ['honey', 0.4]]),
+  crab: b(6, 'ปูหินชายฝั่ง', 'home', [['claw', 0.55], ['berry', 0.1], ['grass', 0.04]]),
+  goblin: b(7, 'ก๊อบลินปล้น', 'home', [['knuckle', 0.14, 8], ['bandit', 0.08, 16], ['bell', 0.03], ['*1', 0.03], ['herb', 0.3], ['berry', 0.2]]),
+  shade: b(9, 'อัศวินเงา', 'home', [['crystal', 0.1, 12], ['amulet', 0.04], ['*1', 0.04], ['shard', 0.5], ['honey', 0.1]]),
+  king: b(5, 'ราชาสไลม์', 'home', [['crown', 0.6, 2], ['lolly', 0.6, 2], ['jelly', 1, 0, 5], ['honey', 1, 0, 2], ['lslime', 0.5]], 1),
+  golem: b(10, 'โกเลมผู้พิทักษ์', 'home', [['crystal', 0.6, 2], ['amulet', 0.35, 3], ['*1', 0.5], ['ore', 1, 0, 6], ['core', 0.5]], 1),
+  shroom: b(11, 'เห็ดพิษเดินดิน', 'forest', [['cap', 0.08, 18], ['fungus', 0.5], ['ore', 0.22]]),
+  spider: b(13, 'แมงมุมใยมรณะ', 'forest', [['rose', 0.08, 18], ['*2', 0.012], ['herb', 0.35], ['ore', 0.25], ['honey', 0.1]]),
+  stump: b(15, 'ตอไม้เฝ้าป่า', 'forest', [['@2', 0.06, 22], ['*2', 0.02], ['ore', 0.35], ['fungus', 0.3]]),
+  treant: b(18, 'ผู้เฒ่าแห่งพงไพร', 'forest', [['@2', 0.7, 2], ['*2', 0.6], ['ore', 1, 0, 6], ['herb', 1, 0, 4], ['core', 0.8]], 1),
+  scorpion: b(19, 'แมงป่องทราย', 'desert', [['shades', 0.08, 18], ['*2', 0.02], ['chili', 0.3], ['ore', 0.28]]),
+  mummy: b(21, 'มัมมี่ผ้าพัน', 'desert', [['ninja', 0.08, 18], ['topper', 0.04], ['*2', 0.022], ['ore', 0.3], ['honey', 0.1], ['core', 0.03]]),
+  cactus: b(23, 'กระบองเพชรคลั่ง', 'desert', [['chili', 0.45], ['*2', 0.024], ['ore', 0.28], ['core', 0.03]]),
+  worm: b(26, 'ราชันหนอนทราย', 'desert', [['*2', 0.9], ['shades', 0.6, 2], ['meat', 1, 0, 5], ['ore', 1, 0, 8], ['core', 1]], 1),
+  wolf: b(27, 'หมาป่าหิมะ', 'snow', [['wolf', 0.08, 18], ['plume', 0.03], ['meat', 0.4], ['ore', 0.28], ['core', 0.03]]),
+  frost: b(29, 'ภูตเหมันต์', 'snow', [['flake', 0.5], ['*3', 0.01], ['ore', 0.25], ['honey', 0.1], ['core', 0.04]]),
+  yeti: b(31, 'เยติ', 'snow', [['fox', 0.08, 18], ['@3', 0.06, 22], ['*3', 0.014], ['viking', 0.03], ['meat', 0.35], ['flake', 0.25], ['ore', 0.3], ['core', 0.05]]),
+  mammoth: b(34, 'แมมมอธศึก', 'snow', [['@3', 0.7, 2], ['*3', 0.5], ['viking', 0.4, 3], ['meat', 1, 0, 6], ['ore', 1, 0, 8], ['core', 1, 0, 2]], 1),
+  salamander: b(35, 'ซาลาแมนเดอร์', 'volcano', [['fangs', 0.08, 18], ['*3', 0.012], ['chili', 0.4], ['meat', 0.25], ['ore', 0.3], ['core', 0.05]]),
+  imp: b(37, 'ภูตเพลิง', 'volcano', [['*3', 0.014], ['chili', 0.35], ['ore', 0.35], ['honey', 0.1], ['core', 0.05]]),
+  turtle: b(39, 'เต่าภูเขาไฟ', 'volcano', [['@4', 0.06, 22], ['*4', 0.008], ['meat', 0.35], ['ore', 0.45], ['core', 0.06]]),
+  drake: b(42, 'มังกรเพลิงนิรันดร์', 'volcano', [['dragon', 0.6, 2], ['@4', 0.7, 2], ['*4', 0.4], ['heart', 0.35, 3], ['ore', 1, 0, 8], ['core', 1, 0, 3]], 1),
+  skeleton: b(43, 'โครงกระดูกนักรบ', 'graveyard', [['bone', 0.08, 18], ['*4', 0.008], ['shard', 0.4], ['ore', 0.3], ['core', 0.06]]),
+  ghost: b(45, 'วิญญาณโหยหวน', 'graveyard', [['*4', 0.01], ['flake', 0.3], ['honey', 0.2], ['ore', 0.3], ['core', 0.07]]),
+  bat: b(46, 'ค้างคาวโลหิต', 'graveyard', [['plume', 0.04], ['*4', 0.01], ['berry', 0.3], ['ore', 0.28], ['core', 0.06]]),
+  warlock: b(48, 'นักเวทเงา', 'graveyard', [['@5', 0.05, 26], ['*5', 0.006], ['halo', 0.02], ['ore', 0.35], ['honey', 0.15], ['core', 0.08]]),
+  lich: b(52, 'ราชาลิชผู้ไร้กาล', 'graveyard', [['@5', 0.7, 2], ['*5', 0.35], ['halo', 0.4, 3], ['ore', 1, 0, 10], ['honey', 1, 0, 3], ['core', 1, 0, 4]], 1),
+};
+for (const k in PETS) BEASTS[k].drops.push([lure(k), lureRate(PETS[k].lv)]);
+/** how often a creature drops its own lure: 7 in a hundred for the smallest, 4 for the strongest */
+function lureRate(lv) { return Math.round((0.071 - 0.0007 * lv) * 1000) / 1000; }
+export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['honey', 0.08]], LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]];
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+export const dropsOf = (kind, boss) => own(BEASTS, kind) ? BEASTS[kind].drops : boss ? LAIR : REST;
+
+/** how the grades are shared out for something that falls from a creature of level lv. Better grades need stronger creatures and get rarer
+ *  and rarer; a boss is three times as generous and one grade ahead. Adds up to 1 */
+export function shares(lv, boss, luck = 1) { const o = [0, 0, 0, 0, 0]; let all = 0; for (let g = 1; g < GRADES.length; g++) { if (lv < GRADES[boss ? g - 1 : g].from && !(boss && g === 1)) continue; o[g] = Math.min(0.45, GRADES[g].share * (1 + lv / 80) * (boss ? 3 : 1) * luck); all += o[g]; } if (all > 0.92) { for (let g = 1; g < 5; g++) o[g] *= 0.92 / all; all = 0.92; } o[0] = 1 - all; return o; }
+export function rollGrade(lv, boss, luck, rnd) { const s = shares(lv, boss, luck); let r = rnd(); for (let g = s.length - 1; g > 0; g--) if ((r -= s[g]) < 0) return g; return 0; }
+/** the coins it carries: [least, most] */
+export const coins = (lv, boss) => { const m = 3 + lv * 1.7; return boss ? [Math.round(m * 16), Math.round(m * 24)] : [Math.ceil(m * 0.6), Math.round(m * 1.4)]; };
+
+/** for the book of monsters: [{ id, what: 'own' | 'any' | null, tier, p, n, grades: [five chances] | null }], p and grades in 0..1 */
+export function page(kind) { const B = BEASTS[kind]; return B.drops.map(([q, p, , n = 1]) => { const c = q[0], tier = +q[1] || 0, own1 = c === '@', any = c === '*'; return { id: own1 || any ? null : q, what: own1 ? 'own' : any ? 'any' : null, tier, p, n, grades: own1 || any || graded(q) ? shares(B.lv, B.boss).map(s => s * p) : null }; }).sort((a, b1) => b1.p - a.p); }
+export { ITEMS, tame };

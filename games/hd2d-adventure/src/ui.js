@@ -1,0 +1,46 @@
+// Small parts that every window shares: elements, item pictures, tiles with the colour of their grade, the window itself, and the
+// buttons that appear beside the hero when something close by can be used.
+import { IDS, icon, label, split, item, GRADES, plus } from './items.js';
+
+export const $ = id => document.getElementById(id);
+/** text goes in as text, never as markup: names may come from other people */
+export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+export const css = (id, text) => { if (!$(id)) { const s = el('style'); s.id = id; s.textContent = text; document.head.append(s); } };
+document.documentElement.style.setProperty('--n', IDS.length);
+/** 1234567 -> 1,234,567 */
+export const num = n => Math.round(n).toLocaleString('en-US');
+/** a count of coins with the coin beside it */
+export const coins = (n, cls = '') => { const e = el('span', 'coins ' + cls), b = el('b', '', num(n)); e.append(el('i'), b); e.setAttribute('aria-label', `${num(n)} เหรียญ`); return e; };
+export const pic = (key, cls = '') => { const i = el('i', 'ic ' + cls); i.style.setProperty('--i', icon(key)); i.setAttribute('aria-hidden', 'true'); return i; };
+/** the name of a thing in the colour of its grade */
+export const named = (key, n = 0, tag = 'span') => { const e = el(tag, 'nm g' + split(key)[1], label(key) + (n > 1 ? ` x${n}` : '')); return e; };
+/** the word for a grade, for things that have one: '' for herbs and food */
+export const gradeName = key => { const I = item(key); return I && (I.slot || I.pslot) ? GRADES[split(key)[1]].name : ''; };
+/** a tile like those in the bag. o: n (how many, shown from 2 on unless `all`), name (false = picture only), note (a small red word), on (pressed), dim, click */
+export function tile(key, o = {}) { const b = el('button', `tile g${split(key)[1]}${o.dim ? ' none' : ''}`), p = plus(key), I = item(key); b.type = 'button'; b.dataset.k = key; b.append(pic(key), el('b', '', p ? '+' + p : o.n > 1 || (o.n && o.all) ? num(o.n) : '')); if (o.name !== false) b.append(el('span', '', I.name)); if (o.note) b.append(el('u', '', o.note)); if (p && o.n > 1) b.append(el('em', '', 'x' + o.n)); if (o.on !== undefined) b.setAttribute('aria-pressed', !!o.on); const g = gradeName(key); b.setAttribute('aria-label', `${label(key)}${g ? ' ' + g : ''}${o.n > 1 ? ` ${o.n} ชิ้น` : ''}`); if (o.click) b.onclick = o.click; return b; }
+export const button = (text, click, cls = '', off = false) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = click; b.disabled = !!off; return b; };
+/** - 12 + with a hold that runs. get() and set(n) keep the number, max() is asked every time */
+export function stepper(get, set, max, step = 1) { const w = el('span', 'step'), v = el('b'), show = () => v.textContent = num(get()), go = d => { const n = Math.min(max(), Math.max(1, get() + d)); if (n !== get()) { set(n); show(); } }, mk = (t, d, l) => { const b = button(t, () => { }, ''); b.setAttribute('aria-label', l); let h = 0, k = 0; const stop = () => { clearTimeout(h); h = 0; }, run = () => { if (!b.isConnected) return stop(); k++; go(d * step * (k > 24 ? 10 : 1)); h = setTimeout(run, k > 8 ? 45 : 130); }; b.onpointerdown = e => { e.preventDefault(); k = 0; go(d * step); h = setTimeout(run, 380); }; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.onclick = e => { if (!e.detail) go(d * step); }; return b; }; w.append(mk('-', -1, 'ลด'), v, mk('+', 1, 'เพิ่ม')); show(); w.show = show; return w; }
+
+/** a window at the side (or in the middle, `wide`) with a title, the purse, tabs, a part that scrolls and a foot that stays.
+ *  o: { wide, tabs: [[id, name], ...], purse: () => coins or null, fill(w), closed() } ; fill puts things into w.body and w.foot */
+export class Win {
+  constructor(id, name, o = {}) { this.id = id; this.o = o; const d = this.d = el('dialog', 'win' + (o.wide ? ' wide' : '')); d.id = id; d.setAttribute('aria-label', name); this.head = el('header'); this.h = el('h2', '', name); this.money = el('span'); const off = button('ปิด', () => this.close(), 'off'); this.head.append(this.h, this.money, off); this.nav = el('nav', 'tabs'); this.body = el('div', 'wb'); this.foot = el('div', 'wf'); d.append(this.head, this.nav, this.body, this.foot);
+    this.tab = o.tabs?.[0][0] || ''; for (const [k, t] of o.tabs || []) { const b = button(t, () => { this.tab = k; this.body.scrollTop = 0; this.fill(); }); b.dataset.t = k; this.nav.append(b); } this.nav.hidden = !o.tabs; d.onclick = e => { if (e.target === d) this.close(); }; d.addEventListener('close', () => { o.closed?.(); $('view').focus(); }); document.body.append(d); }
+  get shown() { return this.d.open; }
+  show(tab) { if (tab) this.tab = tab; if (!this.d.open) { this.d.showModal(); this.body.scrollTop = 0; } this.fill(); }
+  close() { if (this.d.open) this.d.close(); }
+  toggle(tab) { if (this.d.open && (!tab || tab === this.tab)) this.close(); else this.show(tab); }
+  title(t) { this.h.textContent = t; }
+  /** draws everything anew and keeps the place where one was reading */
+  fill() { if (!this.d.open) return; const y = this.body.scrollTop, g = this.o.purse?.(); this.money.replaceChildren(...(g === null || g === undefined ? [] : [coins(g)])); for (const b of this.nav.children) b.setAttribute('aria-pressed', b.dataset.t === this.tab); this.body.replaceChildren(); this.foot.replaceChildren(); this.o.fill?.(this); this.foot.hidden = !this.foot.childNodes.length; this.body.scrollTop = y; }
+}
+
+/** what can be done here: up to three buttons over the skill bar, the nearest first. A provider returns null or [{ d: how far, label, css,
+ *  sub (a small word), go() }, ...] ; the keys are T, Y and H */
+export class Uses {
+  constructor(touch) { this.e = $('uses'); this.list = []; this.now = []; this.t = 0; this.key = ''; this.touch = touch; }
+  add(fn) { this.list.push(fn); }
+  press(i) { this.now[i]?.go(); }
+  update(dt, on) { if ((this.t -= dt) > 0) return; this.t = 0.12; const L = []; if (on) for (const fn of this.list) { const q = fn(); if (q) L.push(...(Array.isArray(q) ? q : [q])); } L.sort((a, b) => a.d - b.d); L.length = Math.min(3, L.length); this.now = L; const key = L.map(q => q.label + '/' + (q.sub || '') + (q.css || '')).join('|') + this.touch(); if (key === this.key) return; const form = L.map(q => q.label + '/' + !!q.sub + (q.css || '')).join('|') + this.touch(); this.key = key; if (form === this.form) { /* only a number changed: no new button for that */ L.forEach((q, i) => { if (q.sub) this.e.children[i].lastChild.textContent = q.sub; }); return; } this.form = form; this.e.replaceChildren(...L.map((q, i) => { const b = button('', () => this.press(i)); if (q.css) b.style.setProperty('--uc', q.css); if (!this.touch()) b.append(el('kbd', '', 'TYH'[i])); b.append(el('span', '', q.label)); if (q.sub) b.append(el('small', '', q.sub)); return b; })); }
+}

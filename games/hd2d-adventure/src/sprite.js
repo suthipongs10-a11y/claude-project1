@@ -97,6 +97,8 @@ export class Sprite {
   dress({ tunic, scarf, hair }) { this.u.uCloth.value.w = 1; this.u.uTunic.value.set(...tunic); this.u.uScarf.value.set(...scarf); this.u.uHair.value.set(...hair); }
   set visible(v) { this.on = v; this.mesh.visible = this.shadow.visible = this.over.visible = v; if (this.blade) this.blade.visible = v && !!this.lit; if (!v) this.flame.visible = false; }
   get visible() { return this.on; }
+  /** out of the world for good; the picture stays, others may wear it */
+  remove() { for (const m of [this.mesh, this.shadow, this.flame, this.over, this.blade]) if (m) { m.parent?.remove(m); m.material.dispose(); } this.on = false; }
 }
 /** glowing after-images left behind by a dash */
 export class Ghosts {

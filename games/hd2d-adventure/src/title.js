@@ -5,7 +5,7 @@ import { title as rankOf } from './jobs.js';
 import { paint, ready } from './look.js';
 
 const $ = id => document.getElementById(id), SEXES = ['m', 'f'];
-const WORDS = { new: 'ทุกคนเริ่มจากนักผจญภัยมือใหม่ มีแค่หมัดกับเตะ แล้วค่อยเรียนสกิล เลือกอาชีพ และแต่งตัวจากของที่หาได้เอง', mine: 'ยินดีต้อนรับกลับมา', lab: 'ลองเล่น 5 อาชีพแบบมีครบทุกสกิล ตัวละครชุดนี้เก็บแยกจากนักเดินทางของคุณ', try: 'ข้ามไปลองช่วงกลางเกมได้เลย ตัวทดลองมีของครบและเปลี่ยนอาชีพได้ไม่จำกัด เก็บแยกจากนักเดินทางของคุณ' };
+const WORDS = { new: 'ทุกคนเริ่มจากนักผจญภัยมือใหม่ มีแค่หมัดกับเตะ แล้วค่อยเรียนสกิล เลือกอาชีพ และแต่งตัวจากของที่หาได้เอง', mine: 'ยินดีต้อนรับกลับมา', lab: 'ลองเล่น 5 อาชีพแรกแบบมีครบทุกสกิล ตัวละครชุดนี้เก็บแยกจากนักเดินทางของคุณ', try: 'ข้ามไปลองช่วงกลางเกมได้เลย ตัวทดลองมีของครบและเปลี่ยนอาชีพได้ไม่จำกัด เก็บแยกจากนักเดินทางของคุณ' };
 export class Title {
   /** o: { mine() your traveller or null, lab() and tried() the saved testers or null, enter(mode, draft) makes the world show that character } */
   constructor(o) { this.o = o; this.mode = ''; this.t = 0; this.draft = { sex: 'm', lv: 50 }; this.fig = Object.fromEntries(SEXES.map(s => [s, $('sex').querySelector(`[value=${s}]`).parentNode.querySelector('canvas')])); this.me = $('mine').querySelector('canvas');

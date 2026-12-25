@@ -5,6 +5,7 @@ import { heightAt } from './map.js';
 import { groundAt } from './player.js';
 import { AURA, T, stuck, bird, wings, crumb, sprout } from './vfx.js';
 import { traveller } from './traveller.js';
+import { merchant } from './merchant.js';
 import { JOBS } from './jobs.js';
 import { clamp, TAU } from './util.js';
 
@@ -21,7 +22,7 @@ const wake = (f, A, V, S) => { const P = f.P; f.gauge = 0; P.safe = 3.2; if (!f.
 const trail = (every, fn) => { let w = 0; return (s, dt) => { for (w -= dt; w <= 0; w += every) fn(s); }; };
 
 /** a class that has put its weapon away: it pushes with what it has */
-const HANDS = { knight: ['slashA', 'slashB', 'slashC'], mage: ['castA', 'castB', 'castC'], priest: ['castA', 'castB', 'castC'], archer: ['shoot', 'shoot', 'shoot'], assassin: ['stabA', 'stabB', 'stabC'] };
+const HANDS = { knight: ['slashA', 'slashB', 'slashC'], mage: ['castA', 'castB', 'castC'], priest: ['castA', 'castB', 'castC'], archer: ['shoot', 'shoot', 'shoot'], assassin: ['stabA', 'stabB', 'stabC'], merchant: ['throw', 'throw', 'kick'] };
 export function fists(f, dir, { P, A, V, S, quick }) { const t = f.aim(dir, 5), i = f.chain(3, 0.75), big = i === 2, h = P.heading, s = fwd(h), dur = [0.4, 0.4, 0.54][i] * quick, d = t ? Math.hypot(t.x - P.x, t.z - P.z) - t.size : 1.8, step = clamp(d - 0.8, t ? 0 : 0.3, 3); if (step > 0.05) P.thrust(s[0], s[1], step / 0.12, 0.12);
   f.start('atk', HANDS[f.cls.id][i], dur, dur * 0.7, [[dur * 0.4, () => { S.fist(i); V.star(P.x + s[0] * 0.95, P.y + 0.95, P.z + s[1] * 0.95, big ? 0.55 : 0.4, f.pale, 0.1, 0.7); A.strike(f, { x: P.x + s[0] * 0.5, y: P.y, z: P.z + s[1] * 0.5, r: 1.7, h, half: 1.2, dmg: big ? 0.9 : 0.55, knock: big ? 7 : 2.5, up: big ? 3 : 0, big, plain: true }); }]], { ease: true }); }
 
@@ -119,7 +120,7 @@ export const CLASSES = {
     icons: { atk: '<path d="M12 2v14M8.5 3v8.5M15.5 3v8.5M5.5 19c3.5 2.5 9.5 2.5 13 0M8 16.5h8"/>', s1: '<path d="M4.5 20v-4.5M9.5 20v-9M14.5 20V7M19.5 20V2.5M2 20.5h20"/>', s2: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7v10M7 12h10"/>', s3: '<path d="M12 2.5l8 3v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10v-6zM12 7v9M8.5 10.5h7"/>', ult: '<path d="M12 8v13M12 10.5C10 5 6.5 3 2 3c0 5 1.5 8 5 9-1 .5-2 .6-3 .5 1.2 3 4 4 8 3.5M12 10.5C14 5 17.5 3 22 3c0 5-1.5 8-5 9 1 .5 2 .6 3 .5-1.2 3-4 4-8 3.5"/>' } },
   assassin: { id: 'assassin', sheet: 'assassin', face: 4, name: 'นักฆ่า', line: 'แทงรัวเร็วที่สุด วาร์ปไปโผล่หลังศัตรูแล้วติดคริติคอล', atk: 'แทง', auras: ['shadow', 'fire', 'frost', 'storm'], skills: cds(3.4, 6, 10, 'ก้าวเงา', 'วงมีดสังหาร', 'แยกเงา', 'ราตรีสังหาร', [16, 24, 32]), range: 1.6, dive: 'ดิ่งเงา', slam: ['stabC', 0.5], kit: assassin, dash: assassin.dash, auto: q => [q.e > 2.6 && 's1', q.strong && q.e < 5 && 's3', q.e < 2.6 && (q.close > 1 || q.strong) && 's2', q.strong && 's1'],
     icons: { atk: '<path d="M4 3l9 9M20 3l-9 9M4 3l1 4M20 3l-1 4M8.5 13.5l2 2M15.5 13.5l-2 2M9 15l-5 5.5M15 15l5 5.5"/>', s1: '<circle cx="15.5" cy="4.5" r="2.5"/><path d="M9 21l3-6-3-3 3-4 4 3.5h4M2.5 8H7M1.5 12h4M2.5 16H6"/>', s2: '<circle cx="12" cy="12" r="3"/><path d="M12 1.5l1.5 5.5h-3zM12 22.5L10.5 17h3zM1.5 12L7 10.5v3zM22.5 12L17 13.5v-3z"/>', s3: '<circle cx="12" cy="6" r="3"/><path d="M7 20.5c0-5 2-8 5-8s5 3 5 8M5.5 6.5A2.5 2.5 0 0 0 5 11.5M2 19c0-3 .8-5 2.5-6M18.5 6.5a2.5 2.5 0 0 1 .5 5M22 19c0-3-.8-5-2.5-6"/>', ult: '<path d="M3 3c6 5 11 10 18 18M21 3C15 8 10 13 3 21M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>' } },
-  traveller,
+  traveller, merchant,
 };
 /** the class of a traveller: the same kit, but it wears its own things, and in its greater form the skills have greater names */
 const made = {}; export const guise = t => { if (!t?.job) return CLASSES.traveller; const c = CLASSES[t.job], J = JOBS[t.job]; return made[t.job + (t.adv ? 2 : 1)] ||= { ...c, own: true, adv: !!t.adv, sheet: null, name: t.adv ? J.up : c.name, skills: Object.fromEntries(Object.entries(c.skills).map(([k, s]) => [k, t.adv && J.skills[k]?.up ? { ...s, name: J.skills[k].up } : s])) }; };

@@ -8,7 +8,7 @@ import { FIRST, steps, ready, spent, JOBS } from './jobs.js';
 import { ITEMS, mine } from './items.js';
 import { clamp } from './util.js';
 
-export const TEACHERS = ['ครูนักดาบ', 'ครูนักเวทย์', 'ครูนักธนู', 'ครูนักบวช', 'ครูนักฆ่า'];
+export const TEACHERS = ['ครูนักดาบ', 'ครูนักเวทย์', 'ครูนักธนู', 'ครูนักบวช', 'ครูนักฆ่า', 'ครูพ่อค้า'];
 const miss = (T, lv) => { const s = steps(T, lv).find(s => !s.ok); return s ? `ต่อไป ${s.say} ตอนนี้ ${s.now}/${s.of}` : 'ครบแล้ว'; };
 // items.js knows the order (ERRANDS): new ones go to the end, or that table has to change with them
 export const STEPS = [
@@ -22,7 +22,7 @@ export const STEPS = [
   { id: 'teach', t: 'ดูครูอาชีพ', d: 'เดินเข้าไปหาครูรอบน้ำพุ ดูท่าให้ครบ 3 อาชีพ', at: TEACHERS, n: 3, gift: { shard: 2 }, exp: 50 },
   { id: 'forge', t: 'ตีบวกอาวุธครั้งแรก', d: 'ไปหาช่างตีเหล็ก กด B แล้วเลือกอาวุธที่ใช้อยู่ กดตีบวก', dt: 'ไปหาช่างตีเหล็ก เปิดกระเป๋า เลือกอาวุธที่ใช้อยู่ แล้วกดตีบวก', at: 'ช่างตีเหล็ก', n: 1, say: 'เอาวัสดุจากมอนสเตอร์มา ข้าตีบวกอาวุธให้ พลาดได้แต่ไม่มีวันแตก', gift: { berry: 3, honey: 2 }, exp: 60 },
   { id: 'train', t: `ฝึกฝนให้ถึงเลเวล ${FIRST}`, d: 'ล่ามอนสเตอร์ที่เลขเลเวลใกล้กับเรา เลขสีแดงคือเก่งกว่ามาก', n: FIRST },
-  { id: 'job', t: 'เปลี่ยนอาชีพ', d: 'ไปหาครูรอบน้ำพุ แล้วกด C เลือก 1 ใน 5 อาชีพ', dt: 'ไปหาครูรอบน้ำพุ เปิดหน้าต่างสกิล แล้วกดเลือกอาชีพ', at: TEACHERS, n: 1 },
+  { id: 'job', t: 'เปลี่ยนอาชีพ', d: 'ไปหาครูรอบน้ำพุ แล้วกด C เลือก 1 ใน 6 อาชีพ', dt: 'ไปหาครูรอบน้ำพุ เปิดหน้าต่างสกิล แล้วกดเลือกอาชีพ', at: TEACHERS, n: 1 },
   { id: 'adept', t: T => `เส้นทางสู่${T.job ? JOBS[T.job].up : 'อาชีพขั้นสูง'}`, d: (T, lv) => T.job ? miss(T, lv) : '', n: 6 },
   { id: 'rise', t: T => `เลื่อนขั้นเป็น${T.job ? JOBS[T.job].up : 'อาชีพขั้นสูง'}`, d: 'กลับไปหาครูรอบน้ำพุ แล้วกด C เลื่อนขั้น', dt: 'กลับไปหาครูรอบน้ำพุ เปิดหน้าต่างสกิล แล้วกดเลื่อนขั้น', at: TEACHERS, n: 1 },
 ];

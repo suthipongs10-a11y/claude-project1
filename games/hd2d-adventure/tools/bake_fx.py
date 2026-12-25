@@ -158,16 +158,65 @@ for f in range(5):       # wings of light opening behind a shoulder: 96 x 80
         an = math.radians(8 + (k * 13.5 - 34) * (.35 + .65 * u) + 14); L = (41 - k * 2.7 - (k < 2) * (3 - k) * 3) * (.45 + .55 * u); bx, by = 5 + 9 * u * math.cos(math.radians(60 - k * 9)) * (1 - k / 14), 44 - k * 1.6 + 8 * u * (1 - k / 8); s_, c_ = math.sin(math.radians(62) - an), math.cos(math.radians(62) - an); dx, dy = X - bx, y - by; v = dx * c_ + dy * s_; w = -dx * s_ + dy * c_; w = w + (v / 30) ** 2 * 3
         hw = np.clip(3.6 * np.sqrt(np.clip(v / 7, 0, 1)) * np.clip((L - v) / 9, 0, 1) ** .55, 0, 4); b = (v > 0) & (v < L) & (np.abs(w) < hw); t = np.where(b, np.where(np.abs(w) < .7, 5, np.where(w > 0, 4, 3)), t); m |= b
     put(512 + f * 96, 128, *outline(t, m))
+# ---- what a merchant throws, pulls and calls, and what a companion brings: coins, a colossal hammer, the cart, the sphere of a catch, a heart, a twinkle
+def over(t, m, b, k): o = grow(b) & ~b; t[o] = 0; m |= o | b; t[b] = np.broadcast_to(k, t.shape)[b]
+def ball(x, y, cx, cy, rx, ry=None, up=0):       # tones of a round thing lit from the upper left
+    u, v = (x - cx) / rx, (y - cy) / (ry or rx); d = u * u + v * v; l = -.56 * u + .64 * v + .53 * np.sqrt(np.clip(1 - d, 0, 1)) + up; return d < 1, 1 + (l > -.1) * 1 + (l > .42) + (l > .84)
+def bar(x, y, a, b, r):       # a straight bar from a to b: mask, and the place across it, -1..1
+    dx, dy = b[0] - a[0], b[1] - a[1]; q = np.clip(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1); s = ((x - a[0]) * dy - (y - a[1]) * dx) / math.hypot(dx, dy) / r; return np.hypot(x - a[0] - dx * q, y - a[1] - dy * q) < r, s
+new = lambda w, h: (*grid(w, h), np.zeros((h, w), int), np.zeros((h, w), bool))
+for f in range(6):       # a coin, half a turn in six frames: both sides look the same, so it runs on for ever
+    x, y, t, m = new(16, 16); k = (6.4, 5.6, 3.2, 1.1, 3.2, 5.6)[f]; e = (0, .8, 1.3, 0, -1.3, -.8)[f]; face = ((x - 8 + e) / k) ** 2 + ((y - 8) / 6.4) ** 2; b = (face < 1) | (((x - 8 - e) / k) ** 2 + ((y - 8) / 6.4) ** 2 < 1) | (np.abs(x - 8) < abs(e)) & (np.abs(y - 8) < 6.4)
+    over(t, m, b, 1 if f != 3 else np.where(x < 8, 4, 2))
+    if f != 3:
+        u, v = (x - 8 + e) / k, (y - 8) / 6.4; q = face < 1; t[q] = np.where(face > .56, np.where(v - u > -.1, 4, 2), 3)[q]; g = q & (np.abs(x - 8 + e) < max(.8, k * .22)) & (np.abs(y - 8) < 2.8); t[g] = 1; g = q & (face < .95) & (np.abs(v - u * .7 - (.72, .45, .1, 0, -.3, 9)[f]) < .14); t[g] = 5
+    put(832 + f * 16, 208, t, m)
+for f in range(2):       # a hammer for a giant, head down, 96 x 128; the runes on it breathe
+    x, y, t, m = new(96, 128); X = x - 48; s = X / 5
+    over(t, m, (np.abs(X) < 5) & (y > 40) & (y < 118), np.where(((y + X * .7) % 9) < 1.6, 1, np.where(s < -.55, 4, np.where(s < .2, 3, np.where(s < .65, 2, 1)))))       # handle, bound with leather
+    for yy in (64, 92): b = (np.abs(X) < 6.6) & (np.abs(y - yy) < 2.6); over(t, m, b, np.where(X < -3, 5, np.where(X < 2, 4, np.where(X < 5, 3, 2))))
+    b, k = ball(x, y, 48, 118, 8.4); over(t, m, b, k); b, k = ball(x, y, 48, 118, 3.9); over(t, m, b, np.where(k > 2, 5, 4) if f else np.where(k > 3, 5, k + 1))
+    over(t, m, (np.abs(X) < 8.6 + np.clip(50 - y, 0, 9) * .9) & (y > 38) & (y < 50), np.where(X < -8, 4, np.where(X < 3, 3, np.where(X < 10, 2, 1))))      # collar
+    over(t, m, (np.abs(X) < 33) & (y > 7) & (y < 42), np.where(y > 35, 4, np.where(y < 13, 1, np.where(X + (24.5 - y) * .8 < 0, 3, 2)))); t[(np.abs(X) < 33) & ((np.abs(y - 35) < .6) | (np.abs(y - 13) < .6))] = 0
+    for sx in (-1, 1):       # bands with rivets, then the two faces that strike
+        b = (np.abs(X - sx * 25) < 3.2) & (y > 5.6) & (y < 43.4); over(t, m, b, np.where(y > 36, 5, np.where(y < 12, 2, np.where(X - sx * 25 < -1, 4, 3))))
+        for yy in (17.5, 24.5, 31.5): t[np.hypot(X - sx * 25, y - yy) < 1.3] = 1; t[(np.abs(X - sx * 25 + .5) < .6) & (np.abs(y - yy - .5) < .6)] = 5
+        E = np.abs(X); c = np.clip((E - 41) / 4, 0, 1) * 3.4; b = (E > 32) & (E < 45.4) & (X * sx > 0) & (y > 3.4 + c) & (y < 45.6 - c); k = np.where(y > 39.6, 4, np.where(y < 9.4, 1, 3 if sx < 0 else 2)); k = np.where(E > 41.6, np.where(np.abs(y - 24.5) > 16, k, 4 if sx < 0 else 1), k); over(t, m, b, k); t[b & (np.abs(E - 41.6) < .6)] = 0 if sx > 0 else 2; t[b & (np.abs(E - 35.4) < .6)] = 1
+    ru = np.abs(np.abs(X) + np.abs(y - 24.5) * 1.05 - 8.6) < .95; ru |= (np.abs(X) < .9) & (np.abs(y - 24.5) < 4.6) | (np.abs(np.abs(X) - (y - 24.5) * .9 - .2) < .8) & (y > 24) & (y < 28.6); ru |= (np.abs(np.abs(X) - 15.4 - np.abs(np.abs(y - 24.5) - 3) * .8) < .8) & (np.abs(y - 24.5) < 6.4)      # runes
+    q = grow(ru) & ~ru & (np.abs(X) < 21) & (y > 13.6) & (y < 34.4); t[q] = 0 if f else 1; t[ru] = 5 if f else 4
+    g = (np.abs((X + (y - 24.5) * .5) - (-13 if f else 40)) < 1.6) & (np.abs(X) < 33) & (y > 13.6) & (y < 34.4) & (t > 1) & (t < 4); t[g] += 1       # a gleam
+    put(512 + f * 96, 208, t, m)
+for f in range(2):       # the merchant's cart, full to the brim, pulled to the right; 64 x 48
+    x, y, t, m = new(64, 48); over(t, m, (np.abs(x - 14) < 1.4 + np.abs(y - 39.6) * .75) & (y > 38) & (y < 43.4), np.where(x < 14, 4, 2)); b, k = ball(x, y, 14, 31, 7.8, 8.2, .08); over(t, m, b, k); over(t, m, (np.abs(x - 14) < 2.6) & (np.abs(y - 39.5) < .9), np.where(x < 14, 5, 4)); t[(np.abs(x - 14 + (y - 30) * .1) < .6) & (y > 30) & (y < 35)] = 2       # a sack, tied
+    s = np.abs(x - 28.5) / (6.4 + 1.2 * np.clip(1 - ((y - 32) / 9) ** 2, 0, 1)); b = (s < 1) & (y > 22) & (y < 42.6); q = (x - 28.5) / 7.6; over(t, m, b, np.where((np.abs(y - 37.6) < 1.1) | (np.abs(y - 28) < 1.1), np.where(q < .1, 5, 3), np.where(np.abs((x - 28.5) % 4) < .9, 1, np.where(q < -.3, 4, np.where(q < .4, 3, 2)))))        # a barrel
+    b = (x > 36.4) & (x < 49.6) & (y > 22) & (y < 38.4); r = np.minimum(np.minimum(x - 36.4, 49.6 - x), 38.4 - y); over(t, m, b, np.where(r < 2, np.where(y > 36.4, 5, np.where(x < 40, 4, 3)), np.where(np.abs((x - 37.4) - (y - 25)) < 1.4, 4, 2)))      # a crate
+    b, k = ball(x, y, 40.4, 41.6, 3); over(t, m, b, k + 1); b, k = ball(x, y, 46, 41.4, 2.8); over(t, m, b, k)      # fruit on it
+    b, l = bar(x, y, (22, 34), (18.6, 46), 1.3); over(t, m, b, np.where(l < 0, 4, 2))       # a roll of cloth
+    top = 25.4 + .008 * (x - 30) ** 2; b = (y > 13 - (x - 30) * .02) & (y < top) & (x > 7 - (y - 13) * .18) & (x < 52 + (y - 13) * .18); pl = (y - 13) % 4.8
+    b2, l = bar(x, y, (50, 17), (62, 24.4), 1.35); over(t, m, b2, np.where(l < 0, 4, 2)); over(t, m, (np.abs(x - 61.4) < 1.6) & (np.abs(y - 24.4) < 1.6), 5)      # the handle
+    over(t, m, b, np.where(pl < .9, 1, np.where(pl > 3.9, 4, 3))); e = b & ((y > top - 2) | (y < 14.6)); t[e] = np.where(y > top - 2, 4, 2)[e]
+    for xx in (11.5, 30.5, 48.5): q = b & (np.abs(x - xx) < 1.5); t[q] = np.where(x < xx - .5, 4, np.where(x < xx + .5, 3, 1))[q]; t[b & (np.abs(x - xx) < .6) & ((np.abs(y - 16.5) < .6) | (np.abs(y - 23.5) < .6))] = 5
+    for cx in (17.5, 41.5):
+        d = np.hypot(x - cx, y - 9.6); a = np.arctan2(y - 9.6, x - cx) + f * math.pi / 8; over(t, m, d < 8.6, 1); q = (d < 6.4); t[q] = 0; sp = q & (np.abs(np.sin(a * 4)) * d < 2.7) & (d > 1); t[sp] = 3; q = (d < 8.6) & (d >= 6.4); t[q] = np.where((y - 9.6) - (x - cx) > 2, 4, np.where((y - 9.6) - (x - cx) > -6, 3, 2))[q]; t[d < 2.5] = 4; t[d < 1.1] = 1
+    put(704 + f * 64, 208, t, m)
+for f in range(4):       # the sphere a creature is caught in: two arms of light turn inside a shell of glass
+    x, y, t, m = new(32, 32); dx, dy = x - 16, y - 16; d = np.hypot(dx, dy); an = np.arctan2(dy, dx); b, k = ball(x, y, 16, 16, 14); over(t, m, b, np.where(d > 12.3, 3, np.where(k > 2, 2, 1)))
+    w = ((an - d * .23 + f * math.pi / 4) % math.pi) / math.pi; q = (d < 11.4) & (w < .44 - d * .012); t[q] = np.where(w < .10, 3, np.where(w < .30 - d * .010, 4, 3))[q]; t[d < 3.9] = 4; t[d < 2.6] = 5
+    q = (np.abs(d - 11) < 1.1) & (np.abs(an - 2.36) < .52); t[q] = 5; q = (np.abs(d - 11.2) < .9) & (np.abs(an + .80) < .40); t[q] = 4; t[(d > 12.3) & b & (dy - dx > 9)] = 4; t[(d > 12.3) & b & (dy - dx < -9)] = 2
+    put(704 + f * 32, 256, t, m)
+put(928, 208, *art(['................', '...000....000...', '..04440..04330..', '.04554400443330.', '.04554444443330.', '.04544444333320.', '.04444433333220.', '.03444333332220.', '..034433332220..', '...0333332220...', '....03332220....', '.....032220.....', '......0220......', '.......00.......', '................', '................']))
+for f in range(4):       # a twinkle: opens, shines, turns over and closes
+    x, y = grid(16, 16); u, v = np.abs(x - 8), np.abs(y - 8); r, c = ((3.6, 0), (7.6, 1.6), (5.6, 3.4), (1.2, 2.4))[f]; s = np.sqrt(np.maximum(u - .5, 0)) + np.sqrt(np.maximum(v - .5, 0)); m = s < math.sqrt(r); q = (np.abs(u - v) < .6) & (u < c + .6) & (c > 0); put(944 + f * 16, 208, np.where((s < math.sqrt(r) * .62) | (u + v < 2.2), 5, 4), m | q)
 
 out = np.zeros((H, W, 4), np.uint8); out[..., 0] = out[..., 1] = out[..., 2] = tone * 51; out[..., 3] = mask * 255
 Image.fromarray(out).save(os.path.join(os.path.dirname(__file__), '../assets/fx.png'), optimize=True)
 if len(sys.argv) > 1:
     hexa = lambda s: [[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in s.split()]
-    fire, ice, bolt = hexa('4a0d05 b32608 f0570f ff9a26 ffd75e fff6cf'), hexa('123a68 2a6fb0 58b4e6 9fe2fa d8f7ff ffffff'), hexa('2a1260 5b2ec2 8f5cff bfa0ff e6dcff ffffff')
+    fire, ice, bolt, gold = hexa('4a0d05 b32608 f0570f ff9a26 ffd75e fff6cf'), hexa('123a68 2a6fb0 58b4e6 9fe2fa d8f7ff ffffff'), hexa('2a1260 5b2ec2 8f5cff bfa0ff e6dcff ffffff'), hexa('5a3106 a8640c e8a21d ffcf4a ffeb9a fffbe6')
     pic = np.zeros((H, W, 3), np.uint8); pic[:] = (86, 120, 60)
     for y in range(H):
         for x in range(W):
             if mask[y, x]:
-                p = fire if y < 96 or 192 <= y < 288 else ice if y < 128 or 288 <= y < 384 else bolt if y < 160 or y >= 384 else [(150 + 18 * i, 140 + 18 * i, 115 + 18 * i) for i in range(6)]
+                p = gold if x > 511 and y > 207 else fire if y < 96 or 192 <= y < 288 else ice if y < 128 or 288 <= y < 384 else bolt if y < 160 or y >= 384 else [(150 + 18 * i, 140 + 18 * i, 115 + 18 * i) for i in range(6)]
                 pic[y, x] = p[tone[y, x]]
     Image.fromarray(pic).resize((W * 3, H * 3), Image.NEAREST).save(sys.argv[1])

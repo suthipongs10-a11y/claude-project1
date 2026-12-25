@@ -19,7 +19,7 @@ export function groundAt(x, z, y) {
 }
 
 export class Player {
-  constructor(spawn) { this.spawn = spawn; this.ev = []; this.reset(); this.hearts = this.max = 5; }
+  constructor(spawn) { this.spawn = spawn; this.ev = []; this.pace = 1; /* how fast on foot, times the usual */ this.reset(); this.hearts = this.max = 5; }
   reset() { this.x = this.spawn[0]; this.z = this.spawn[1]; this.y = heightAt(this.x, this.z); this.vx = this.vy = this.vz = 0; this.heading = 0; this.state = 'ground'; this.t = 0; this.phase = 0; this.peak = this.y; this.coyote = 0; this.buffer = 0; this.regrab = 0; this.push = 0; this.landT = 0; this.stun = 0; this.idleT = 0; this.surface = 'land'; this.groundY = this.y; this.regen = 0; this.hold = 0; this.lunge = { x: 0, z: 0, t: 0, dash: false }; this.safe = 0; this.mire = 0; this.slamFrom = 0; this.firm = [this.x, this.y, this.z]; this.firmT = 0; }
   emit(k, d) { this.ev.push([k, d]); }
   setState(s) { if (this.state !== s) { this.state = s; this.t = 0; } }
@@ -68,7 +68,7 @@ export class Player {
   topOver(nx, nz, x = this.x, z = this.z) { let t = -1e9; for (let d = 0.2; d < 2.3; d += 0.3) t = Math.max(t, heightAt(x - nx * d, z - nz * d)); return t; }
 
   ground(dt, mx, mz, mag, inp) {
-    const run = inp.run && mag > 0.5, slow = (this.landT > 0 && !run ? 0.35 : 1) * (this.mire > 0 ? 0.5 : 1), sp = (run ? RUN : WALK * smooth(0.05, 0.55, mag) ) * slow; const len = mag > 0.01 ? 1 / mag : 0; this.steer(dt, mx * len * (mag > 0.08), mz * len * (mag > 0.08), sp, run ? 30 : 26); this.turn(dt, mx, mz, 15);
+    const run = inp.run && mag > 0.5, slow = (this.landT > 0 && !run ? 0.35 : 1) * (this.mire > 0 ? 0.5 : 1), sp = (run ? RUN : WALK * smooth(0.05, 0.55, mag) ) * slow * this.pace; const len = mag > 0.01 ? 1 / mag : 0; this.steer(dt, mx * len * (mag > 0.08), mz * len * (mag > 0.08), sp, run ? 30 : 26); this.turn(dt, mx, mz, 15);
     if (realm()?.lava && (this.lunge.t > 0 || this.wary)) { /* a dash, a blow or the auto mode never carries you over the edge into the lava: only your own feet do */ const v = Math.hypot(this.vx, this.vz), k = v > 0.01 ? (0.55 + v * dt) / v : 0, x = this.x + this.vx * k, z = this.z + this.vz * k, w = waterAt(x, z); if (w > -99 && w - groundAt(x, z, this.y).h > 0.02) { this.vx = this.vz = 0; this.lunge.t = 0; } }
     const ox = this.x, oz = this.z; this.move(this.vx * dt, this.vz * dt); const g = groundAt(this.x, this.z, this.y); this.surface = g.kind;
     this.speed = Math.hypot(this.x - ox, this.z - oz) / dt;
@@ -86,7 +86,7 @@ export class Player {
 
   air(dt, mx, mz, mag, inp) {
     this.coyote -= dt; if (this.coyote > 0 && this.buffer > 0 && !this.jumped) return this.jump();
-    const sp = inp.run ? RUN : Math.max(WALK * 1.15, Math.min(RUN, Math.hypot(this.vx, this.vz))); if (mag > 0.1) this.steer(dt, mx, mz, sp, 17); else this.steer(dt, 0, 0, 0, 4); this.turn(dt, mx, mz, 9);
+    const sp = this.pace * (inp.run ? RUN : Math.max(WALK * 1.15, Math.min(RUN, Math.hypot(this.vx, this.vz) / this.pace))); if (mag > 0.1) this.steer(dt, mx, mz, sp, 17); else this.steer(dt, 0, 0, 0, 4); this.turn(dt, mx, mz, 9);
     this.move(this.vx * dt, this.vz * dt); const gr = this.lunge.t > 0 && this.lunge.dash ? (this.vy = 0) : this.vy > 0 ? (inp.jumpHeld || !this.jumped ? 23 : 46) : 27; this.vy = Math.max(-27, this.vy - gr * dt); this.y += this.vy * dt; this.peak = Math.max(this.peak, this.y);
     if (this.vy < 4.5 && this.tryClimb(mx, mz, mag)) return;
     const g = groundAt(this.x, this.z, this.y - Math.min(0, this.vy * dt)), w = waterAt(this.x, this.z);

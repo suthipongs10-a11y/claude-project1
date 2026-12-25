@@ -7,11 +7,11 @@ import { ITEMS } from './items.js';
 const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1 };   // ears and horns leave the hair alone, everything else presses it flat
 /** the colour of the hair in the greater forms, darkest first; WAS = the hair everybody starts with, as it is on the flat sheets */
 const WAS = [0x4a2a26, 0x7a4632, 0xa96a3e, 0xd39a58, 0xf6cf8c], HAIR = {
-  knight: [0x76688a, 0xb0a4ac, 0xe0d6c4, 0xf8f0d6, 0xffffff], mage: [0x4a3a7c, 0x7e6cb4, 0xb4a4de, 0xdcd2f6, 0xffffff], archer: [0x3f7264, 0x86b488, 0xc6cc84, 0xf0e4a0, 0xfffad4], priest: [0x94704e, 0xc8a26c, 0xeed69c, 0xfff2c8, 0xfffff2], assassin: [0x565a85, 0x8a90b9, 0xb9c2de, 0xe2e8f5, 0xffffff] };
+  knight: [0x76688a, 0xb0a4ac, 0xe0d6c4, 0xf8f0d6, 0xffffff], mage: [0x4a3a7c, 0x7e6cb4, 0xb4a4de, 0xdcd2f6, 0xffffff], archer: [0x3f7264, 0x86b488, 0xc6cc84, 0xf0e4a0, 0xfffad4], priest: [0x94704e, 0xc8a26c, 0xeed69c, 0xfff2c8, 0xfffff2], assassin: [0x565a85, 0x8a90b9, 0xb9c2de, 0xe2e8f5, 0xffffff], merchant: [0x6a1c1a, 0xa8381c, 0xe06428, 0xfa9a46, 0xffd894] };
 /** the layers of a look, from the skin outwards: { n: sheet, x: more moves of it, dye, own }. Heads are shared by all classes: the moves
  *  of mage, archer, priest and assassin are in a second sheet of each. own = made for this class only, so its moves have its names */
 function layers(q) {
-  const j = q.job || 'novice', x = j === 'novice' || j === 'knight' ? null : '_x', head = (n, dye) => n && { n, x: x && n + x, dye }, only = n => ({ n, own: true }), flat = q.hat && !FULL[q.hat], own = q.hat && ITEMS[q.hat].cls;
+  const j = q.job || 'novice', x = j === 'novice' || j === 'knight' || j === 'merchant' ? null : '_x', head = (n, dye) => n && { n, x: x && n + x, dye }, only = n => ({ n, own: true }), flat = q.hat && !FULL[q.hat], own = q.hat && ITEMS[q.hat].cls;
   return [only(`body_${j}${q.adv ? 2 : ''}_${q.sex}`), flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : only(`hair_${j}2_${q.sex}`), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? own ? only(`hat_${q.hat}`) : head(`hat_${q.hat}`) : null, q.arm ? only(`arm_${q.arm}${q.adv ? '_2' : ''}`) : null]; }
 const sheets = {}, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const pull = n => Promise.all([fetch(`${DIR}${n}.json`).then(r => { if (!r.ok) throw new Error(n); return r.json(); }), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `${DIR}${n}.png`; })]), rest = ms => new Promise(r => setTimeout(r, ms));

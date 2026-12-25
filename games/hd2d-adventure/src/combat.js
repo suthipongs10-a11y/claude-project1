@@ -36,7 +36,7 @@ export class Fighter {
   get range() { return this.bare ? 1.5 : this.cls.range; }
   get need() { return 90 + this.level * 70; }
   // SP: every skill has a price, a normal attack has none and earns a little back. The ultimate runs on its own gauge.
-  get spMax() { return 94 + this.lv * 6 + (this.gear?.sp || 0); }
+  get spMax() { return Math.round(94 + this.lv * 6 + (this.gear?.sp || 0)); }
   cost(n) { return this.cls.skills[n]?.sp || 0; }
   refund(v) { this.sp = clamp(this.sp + v, 0, this.spMax); }
   get busy() { return !!this.act && this.act.t < this.act.cancel; }
@@ -112,7 +112,7 @@ export class Arena {
 
   hurt(m, f, o, dir) {
     const V = this.vfx, au = o.au || f.aura, S = this.soundOf(f), crit = o.crit || (R() < 0.2 + (f.gear?.crit || 0) && !o.dot); let v = f.atk * o.dmg * (V.ctx?.m ?? 1) * (0.9 + R() * 0.2) * (crit ? 1.8 + (f.gear?.cdmg || 0) : 1) * ((m.weakT || 0) > this.time ? 1.2 : 1); if (m.shell) { v *= 0.15; if (this.time - (m.ding || 0) > 0.6) { m.ding = this.time; this.overlay.text(m.x, m.y + m.tall * 2.4, m.z, 'กระดองแข็ง', '#cfd8e6', 0.8); } } if (m.y < f.P.y - 1.5 && !o.dot) v *= 1.25;
-    const cy = m.y + (m.tall || 0.6); m.hp -= v; m.seen = 4; m.flash = 0.12; m.kick = 0.75; if (!m.target || R() < 0.3) m.target = f; if (!f.bot || crit || o.big) this.overlay.num(m.x, m.y + (m.tall || 0.6) * 1.9, m.z, Math.round(v), crit ? '#ffe27a' : o.plain ? '#fbf3df' : au.css, (crit ? 1.45 : o.dot ? 0.75 : 1) * (f.bot ? 0.62 : 1), f.bot ? null : m);
+    const cy = m.y + (m.tall || 0.6); m.hp -= v; m.seen = 4; m.flash = 0.12; m.kick = 0.75; if (!m.target || R() < 0.3) m.target = f.master || f; /* nobody goes for a companion animal */ if (!f.bot || f.pet || crit || o.big) this.overlay.num(m.x, m.y + (m.tall || 0.6) * 1.9, m.z, Math.round(v), crit ? '#ffe27a' : o.plain ? '#fbf3df' : au.css, (crit ? 1.45 : o.dot ? 0.75 : 1) * (f.bot ? 0.62 : 1), f.bot ? null : m);
     if (!o.dot) { V[o.plain ? 'tick' : 'hit'](m.x - dir[0] * 0.2, cy, m.z - dir[1] * 0.2, o.plain ? f.pale : au, o.big || crit ? 1 : 0); if (o.plain && f.paid !== this.time) { f.paid = this.time; f.refund(2.5); } S.hit(o.big || crit ? 1 : 0.4); this.quake(f, o.big ? 0.3 : 0.1); f.charge(f.awake > 0 ? 0.4 : o.big ? 3.2 : 2); if (!f.bot) { this.combo++; this.comboT = 2.6; }
       if (!m.heavy && !(o.knock <= 6 && (m.armor || m.grit > this.time))) { /* staggered a few times in a row it digs in and answers */ if (m.K.skills && (m.reel = (this.time - (m.reelT || 0) > 1.5 ? 0 : m.reel || 0) + 1) > 2) { m.reel = 0; m.grit = this.time + 2.4; m.cool = Math.min(m.cool, 0.1); } m.reelT = this.time; m.push(dir[0] * o.knock, o.up || 0, dir[1] * o.knock, f); m.stun = Math.max(m.stun, o.knock > 6 ? 0.55 : 0.3); } if (!o.plain && !(f.lent && au === f.aura)) this.status(m, f, au); /* only skills carry the element, and only that of a weapon you own */ }
     if (m.hp <= 0) this.kill(m, f, o); }

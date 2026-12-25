@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { material, ADD_BLEND, U } from './shading.js';
 import { clamp, lerp, TAU } from './util.js';
 import { T, Matter, ROWS, rampTexture, shock, furrow, erupt } from './matter.js';
-export { T }; export { cross, rock, stuck, bird, wings, crumb, sprout } from './matter.js';
+export { T }; export { cross, rock, stuck, bird, wings, crumb, sprout, coin, sledge, cart, orb, heart, twinkle } from './matter.js';
 
 export const AURA = {
   fire: { id: 'fire', i: 0, name: 'เพลิง', c: [2.8, 0.36, 0.03], hot: [2.7, 1.15, 0.24], css: '#ff8b3d' },

@@ -49,6 +49,12 @@ export const JOBS = {
     s3: act('แยกเงา', 'กองทัพเงา', 15, 'ร่างเงารุมแทงเป้าหมายต่อเนื่อง', 0.62, 12, 'เงาแทงเพิ่มเป็น 19 ครั้ง', { end: 1.8, more: { times: 19 } }),
     ult: act('ราตรีสังหาร', 'ราตรีนิรันดร์', 20, 'หายตัวไล่ฟันศัตรูทั้งลาน', 0.85, 15, 'ฟันเพิ่มเป็น 22 ครั้ง', { end: 6.4, more: { times: 22 } }),
     p1: pas('จุดตาย', 'คริติคอลแรงขึ้นและติดง่ายขึ้น', { cdmg: 0.08, crit: 0.01 }), p2: pas('เท้าไว', 'โจมตีเร็วขึ้น', { haste: 0.015 }), a1: fury('สัญชาตญาณนักล่า'), a2: wake('ม่านราตรี') } },
+  merchant: { id: 'merchant', name: 'พ่อค้า', up: 'แบล็กสมิธ', teacher: 'ครูพ่อค้า', css: '#f2b066', hat: 'trader', arms: ['mallet', 'maul', 'glacier', 'anvil', 'titan'], hearts: 0.5, line: 'ค้อนหนัก ปาเหรียญ เข็นรถชน ตั้งร้านขายของได้ พอเป็นแบล็กสมิธก็สร้างอาวุธและอุปกรณ์เองได้', tool: 'ค้อน', skills: {
+    s1: act('ทุบสะเทือน', 'ทุบแผ่นดินแยก', 10, 'ฟาดค้อนลงพื้น คลื่นดินพุ่งไปข้างหน้า ศัตรูเซ', 2.3, 1, 'คลื่นดินแยกเป็นสามแนว'),
+    s2: act('เหรียญกระจาย', 'ห่าเหรียญทอง', 12, 'ซัดเหรียญทองเป็นพัดใส่ศัตรูตรงหน้า', 0.62, 9, 'เหรียญเพิ่มเป็น 15 เหรียญ', { more: { times: 15 } }),
+    s3: act('รถเข็นพุ่งชน', 'รถเข็นมหากาฬ', 15, 'เข็นรถสินค้าพุ่งชนทะลุศัตรูทั้งแนว แล้วของในรถระเบิด', 0.9, 4, 'ระเบิดซ้ำอีกสามจุดตามทาง', { end: 2.4 }),
+    ult: act('ค้อนทลายฟ้า', 'ค้อนเทพทลายฟ้า', 20, 'ค้อนยักษ์ตกจากฟ้าทุบทั้งลาน', 9, 1, 'ค้อนยักษ์ทุบซ้ำอีกสองครั้ง'),
+    p1: pas('หัวการค้า', 'ขายของได้ราคาดีขึ้น ลูกค้ามาไวขึ้น และของตกบ่อยขึ้นเล็กน้อย', { gold: 0.05, luck: 0.02 }), p2: pas('ร่างแกร่ง', 'HP มากขึ้นและรับดาเมจน้อยลง', { hearts: 0.2, def: 0.015 }), a1: late('มือช่างเทพ', 'สร้างของสำเร็จง่ายขึ้น และได้เกรดสูงบ่อยขึ้น', { craft: 0.08 }), a2: wake('แรงค้อนสวรรค์') } },
 };
 export const JOB = Object.keys(JOBS), ACTIVE = ['s1', 's2', 's3', 'ult'];
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -82,7 +88,7 @@ export const ready = (t, lv) => !!t.job && !t.adv && steps(t, lv).every(s => s.o
 export function perks(t) { const o = {}, add = (q, k = 1) => { for (const n in q) o[n] = (o[n] || 0) + q[n] * k; }; if (!t.job) return o; const J = JOBS[t.job]; add({ hearts: J.hearts, sp: J.sp || 0 }); if (t.adv) add({ hearts: 1.5, sp: 40, might: 0.15 }); for (const n in J.skills) { const s = J.skills[n]; if (s.per) add(s.per, rank(t, n)); } return o; }
 
 const pc = v => `${Math.round(v * 100)}%`, one = v => String(Math.round(v * 10) / 10);
-const GIVES = { might: v => `ดาเมจ +${pc(v)}`, def: v => `รับดาเมจ -${one(v * 100)}%`, crit: v => `โอกาสคริติคอล +${pc(v)}`, cdmg: v => `คริติคอลแรง +${pc(v)}`, haste: v => `ตีเร็วขึ้น ${one(v * 100)}%`, sp: v => `SP +${v}`, regen: v => `SP ฟื้นเร็ว +${pc(v)}`, heal: v => `ฟื้น HP +${pc(v)}`, gauge: v => `เกจเร็วขึ้น ${pc(v)}`, wake: v => `นานขึ้น ${one(v)} วินาที` };
+const GIVES = { gold: v => `ขายได้ราคาดีขึ้น ${pc(v)}`, luck: v => `ของตกบ่อยขึ้น ${pc(v)}`, hearts: v => `HP +${pc(v / 5)}`, craft: v => `ฝีมือช่าง +${pc(v)}`, might: v => `ดาเมจ +${pc(v)}`, def: v => `รับดาเมจ -${one(v * 100)}%`, crit: v => `โอกาสคริติคอล +${pc(v)}`, cdmg: v => `คริติคอลแรง +${pc(v)}`, haste: v => `ตีเร็วขึ้น ${one(v * 100)}%`, sp: v => `SP +${v}`, regen: v => `SP ฟื้นเร็ว +${pc(v)}`, heal: v => `ฟื้น HP +${pc(v)}`, gauge: v => `เกจเร็วขึ้น ${pc(v)}`, wake: v => `นานขึ้น ${one(v)} วินาที` };
 /** the numbers of a skill at a rank, in words. cd and sp come from the class table */
 export function numbers(t, n, r, K) { const own = tree(t)[n], s = t.adv && own.more ? { ...own, ...own.more } : own; if (!r) return ''; if (s.per) return Object.keys(s.per).map(k => GIVES[k](s.per[k] * r)).join(' '); const m = might(t.job ? r : 2 + r) /* a novice's three ranks are worth four, five and six */, o = [];
   if (s.hit) o.push(`ดาเมจ ${pc(s.hit * m)}${s.times > 1 ? ` x ${s.times}` : ''}${s.end ? ` และ ${pc(s.end * m)}` : ''}`); if (s.heal) o.push(`ฟื้น HP ${pc(s.heal * m / 5)}`); if (s.guard) o.push(`โล่กันได้ ${s.guard + (r >= 8 ? 1 : 0)} ครั้ง`); if (K?.cd) o.push(`รอ ${one(K.cd * haste(t.job ? r : 2 + r))} วินาที`); if (K?.sp) o.push(`SP ${K.sp}`); return o.join(' '); }

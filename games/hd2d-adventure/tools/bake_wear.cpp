@@ -1,4 +1,4 @@
-// Everything a player can look like, in layers that the game lays over each other: bodies (six outfits and five advanced ones, for
+// Everything a player can look like, in layers that the game lays over each other: bodies (seven outfits and six advanced ones, for
 // a man and a woman), hair, hats, masks, things in the mouth, weapons. Same skeleton, light and pixel rules as bake_hero.cpp.
 //
 //   g++ -O3 -march=native -ffast-math -std=c++17 -pthread bake_wear.cpp -o bake_wear        (-DONLY=MAGE: one class and the novice)
@@ -21,7 +21,7 @@ namespace cl {
 #ifndef ONLY
 #define ONLY -1
 #endif
-#if ONLY < 0 || ONLY == 1
+#if ONLY < 0 || ONLY == 1 || ONLY == 6   // the merchant borrows how cloth falls
 #include "wear/knight.h"
 #endif
 #if ONLY < 0 || ONLY == 2
@@ -36,16 +36,21 @@ namespace cl {
 #if ONLY < 0 || ONLY == 5
 #include "wear/assassin.h"
 #endif
+#if ONLY < 0 || ONLY == 6
+#include "wear/merchant.h"
+#endif
 
 /** one move. name = what the game calls it on a body; as = its name in the sheets everybody shares, when that is another one */
 struct Act { std::string name, as; int frames; float fps; bool loop; std::function<Pose(float)> pose; int job; int skip = 0; };
 using Acts = std::vector<Act>;
+static bool simple(int job) { return job == NOVICE || job == KNIGHT || job == MERCHANT; } // one weapon in the right hand, no stance of their own
 static Pose hold(Pose p, int job, char how) { // how a class carries its weapon while nobody is being hit: i idle, w walk, r run, a air, d dash, s = put away
   if (how == 's') { p.stow = 1; return p; }
-  if (job == NOVICE || job == KNIGHT) { p.grip = how == 'r' ? nv::RUN : how == 'a' ? nv::AIR : how == 'd' ? nv::RUSH : nv::CALM; return p; }
+  if (job == MERCHANT && how == 'r') { Limb& a = p.arm[1]; a.swing = -26 + 0.36f * a.swing; a.bend = 34 + 0.5f * (a.bend - 86); a.abduct = 22; } // a hammer is dragged along, not pumped up and down
+  if (simple(job)) { p.grip = how == 'r' ? nv::RUN : how == 'a' ? nv::AIR : how == 'd' ? nv::RUSH : nv::CALM; return p; }
   return cl::carry(p, job == MAGE || job == PRIEST ? cl::MAGE : job == ARCHER ? cl::ARCHER : cl::ASSASSIN, how == 'd' ? 'r' : how); }
 /** walking, falling, climbing: the same for all but the assassin, who stands and runs lower */
-static Acts common(int job, bool body) { const bool low = job == ASSASSIN, plain = job == NOVICE || job == KNIGHT; auto idle = [=](float t, bool c) { return plain ? nv::stand(t, c) : hold(idlePose(t, c), job, 'i'); }; auto as = [=](Pose (*f)(float), char how) { return [=](float t) { return hold(f(t), job, how == 'l' ? (t < 0.6f ? 'a' : 'w') : how); }; };
+static Acts common(int job, bool body) { const bool low = job == ASSASSIN, plain = simple(job); auto idle = [=](float t, bool c) { return plain ? nv::stand(t, c) : hold(idlePose(t, c), job, 'i'); }; auto as = [=](Pose (*f)(float), char how) { return [=](float t) { return hold(f(t), job, how == 'l' ? (t < 0.6f && job != MERCHANT ? 'a' : 'w') : how); }; };
   Acts a = {{"idle", low ? "sneak" : "", 12, 9, true, [=](float t) { return idle(t, false); }, job}, {"walk", "", 16, 0, true, as(walkPose, 'w'), job}, {"run", low ? "dart" : "", 16, 0, true, as(runPose, 'r'), job}, {"jump", "", 6, 0, false, as(jumpPose, 'a'), job}, {"fall", "", 8, 14, true, as(fallPose, 'a'), job}, {"land", "", 6, 24, false, as(landPose, plain ? 'l' : 'a'), job},
     {"climb", "", 14, 0, true, as(climbPose, 's'), job}, {"mantle", "", 9, 0, false, as(mantlePose, 's'), job}, {"swim", "", 12, 0, true, as(swimPose, 's'), job}, {"dash", low ? "lunge" : "", 4, 18, true, as(dashPose, 'd'), job}, {"hurt", "", 4, 0, false, as(hurtPose, 'a'), job}};
   if (body) a.push_back({"blink", low ? "sneak" : "idle", 2, 9, true, [=](float t) { return idle((4 + t * 2) / 12.f, true); }, job, 4}); return a; }
@@ -55,6 +60,10 @@ static Acts acts(int job) { using cl::castA; using cl::castB; using cl::castC; u
   case KNIGHT: return {{"slashA", "", 9, 0, false, slashA, job}, {"slashB", "", 9, 0, false, slashB, job}, {"slashC", "", 10, 0, false, slashC, job}, {"raise", "", 7, 0, false, raisePose, job}, {"plunge", "", 4, 16, true, plungePose, job}};
   case MAGE: case PRIEST: return {{"castA", "", 8, 0, false, castA, job}, {"castB", "", 8, 0, false, castB, job}, {"castC", "", 10, 0, false, castC, job}, {"raise", "praise", 7, 0, false, praise, job}, {"plunge", "staffdive", 4, 16, true, staffdive, job}};
   case ARCHER: return {{"shoot", "", 9, 0, false, shoot, job}, {"aimed", "", 11, 0, false, aimed, job}, {"skyward", "", 9, 0, false, skyward, job}, {"backflip", "", 12, 0, false, backflip, job}, {"plunge", "bowdive", 4, 16, true, bowdive, job}};
+#if ONLY < 0 || ONLY == 6
+  case MERCHANT: return {{"slashA", "", 9, 0, false, traders::swing, job}, {"slashB", "", 9, 0, false, traders::lift, job}, {"slashC", "", 10, 0, false, traders::smash, job}, {"raise", "", 7, 0, false, traders::call, job}, {"plunge", "", 4, 16, true, traders::fell, job},
+    {"throw", "", 8, 0, false, traders::coins, job}, {"mend", "", 8, 0, false, traders::rest, job}, {"kick", "", 9, 0, false, traders::boot, job}, {"spinkick", "", 11, 0, false, traders::spin, job}};
+#endif
   default: return {{"stabA", "", 8, 0, false, stabA, job}, {"stabB", "", 8, 0, false, stabB, job}, {"stabC", "", 9, 0, false, stabC, job}, {"fling", "", 7, 0, false, fling, job}, {"raise", "seal", 6, 0, false, seal, job}, {"plunge", "fangdive", 4, 16, true, fangdive, job}}; } }
 static void append(Acts& a, Acts b) { a.insert(a.end(), b.begin(), b.end()); }
 /** the sheets everybody shares use the shared names */
