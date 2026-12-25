@@ -30,7 +30,7 @@ export class Nav {
 
 export class Brain {
   constructor(f, nav, { gems = null, lead = null } = {}) { this.f = f; this.nav = nav; this.gems = gems; this.lead = lead; this.out = { x: 0, y: 0, run: true, jumpPressed: false, jumpHeld: true, dropPressed: false }; this.reset(); }
-  reset() { this.goal = this.lure = null; this.pickT = 0; this.path = null; this.pathT = 0; this.i = 0; this.stuckT = 0; this.stuck = 0; this.lx = this.lz = this.ly = 0; this.side = 0; this.skip = new Map(); this.seenWarn = new WeakMap(); this.hopT = 1; this.leapT = 2; }
+  reset() { this.goal = this.lure = null; this.pickT = 0; this.path = null; this.pathT = 0; this.i = 0; this.stuckT = 0; this.stuck = 0; this.lx = this.lz = this.ly = 0; this.side = 0; this.skip = new Map(); this.seenWarn = new WeakMap(); this.hopT = 1; this.leapT = 2; this.nearT = 0; }
   go(dx, dz, run = true) { const l = Math.hypot(dx, dz) || 1; this.out.x = dx / l; this.out.y = -dz / l; this.out.run = run; }
 
   /** can an arrow or a bolt get there */
@@ -55,7 +55,7 @@ export class Brain {
     // --- falling: always arrive as a meteor
     if (P.state === 'air' && P.vy < 0 && P.t > 0.12) { const g = groundAt(P.x, P.z, P.y).h; if (P.y - g > (f.steed?.on ? 8 : 2.4) && !(waterAt(P.x, P.z) - g > 1)) { f.press('atk'); return o; } }
     if (P.state === 'plunge' || P.state === 'mantle') return o;
-    if ((this.pickT -= dt) < 0) { this.pickT = 0.35 + R() * 0.2; const g = this.pick(); if (g !== this.goal) { this.goal = g; this.path = null; this.stuck = 0; } }
+    if ((this.pickT -= dt) < 0) { this.pickT = 0.35 + R() * 0.2; const g = this.pick(); if (g !== this.goal) { this.goal = g; this.path = null; this.stuck = this.nearT = 0; } }
     if (P.state === 'climb') { const c = P.climbN; this.go(-c.nx, -c.nz); if ((this.hopT -= dt) < 0) { this.hopT = 0.7 + R() * 0.7; o.jumpPressed = !P.lad; } this.watch(dt, true); return o; }
 
     let tx, tz, mob = null; const L = this.lead?.P, g = this.goal; if (L && (!g || Math.hypot(P.x - L.x, P.z - L.z) > 17)) { tx = L.x + (this.slot || 1.6); tz = L.z + 1.6; if (Math.hypot(tx - P.x, tz - P.z) < 2) return o; } else if (!g) return o; else { tx = g.x; tz = g.z; if (g.kind) mob = g; }
@@ -68,7 +68,7 @@ export class Brain {
         if (e < 1.7) { f.press('atk', dir); return o; } if (!f.busy) this.go(dx, dz); return o; }
       if (!level && mob.y < P.y - 2 && d < 5 && P.state === 'ground') { this.go(dx, dz); this.watch(dt, true); return o; } }
     else if (g && g === this.lure) { if (d < (g.near || 1.2)) { this.lure = this.goal = null; return o; } }
-    else if (d < 1.2 && g && !g.kind && !L) { this.skip.set(g, A.time + (g.y > P.y + 2 ? 300 /* on a wall far over my head: no way up from here */ : 3)); this.goal = null; }
+    else if (g && !g.kind && !L && (d < 1.2 || (d < 4 && g.y > P.y + 2 && (this.nearT += dt) > 8 /* walking to and fro under a roof it lies on */))) { this.skip.set(g, A.time + (g.y > P.y + 2 ? 300 /* on a wall far over my head: no way up from here */ : 3)); this.goal = null; }
     // --- travel
     this.pathT -= dt; if (!this.path || this.pathT < 0) { if (P.state === 'ground' || P.state === 'swim') { this.path = nav.path(P.x, P.z, tx, tz); this.i = 1; this.pathT = 1.6 + R() * 0.8; } else if (!this.path) return this.go(dx, dz), o; }
     const p = this.path, here = at(P.x, P.z); let i = this.i; while (i < p.length - 1 && (p[i] === here || Math.hypot(X(p[i]) - P.x, Z(p[i]) - P.z) < 0.55)) i++; for (let k = Math.min(p.length - 1, i + 6); k > i; k--) if (nav.clear(P.x, P.z, X(p[k]), Z(p[k]))) { i = k; break; } this.i = i;

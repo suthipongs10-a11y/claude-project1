@@ -111,7 +111,7 @@ export class Errands {
   /** the map, with the land to choose marked on it */
   chart(land) { const h = this.h, b = $('lands').querySelector(`[data-l=${land}]`), d = $('map'); h.input.on.map(); if (!d.open || !b) return; b.classList.add('errand-here'); d.addEventListener('close', () => b.classList.remove('errand-here'), { once: true }); h.hud.hint(`เลือก${landName(land)}ในแผนที่`, 7); }
   march() {
-    const h = this.h, g = this.going, P = h.P; if (!g || h.busy) return; const q = h.playing && P.hearts ? g.get() : null; if (!q || q.land !== h.land.id || q.x === undefined) { this.going = null; return; } const d = Math.hypot(q.x - P.x, q.z - P.z);
+    const h = this.h, g = this.going, P = h.P; if (g && !P.hearts) this.going = null; if (!this.going || h.busy) return; const q = h.playing ? g.get() : null; if (!q || q.land !== h.land.id || q.x === undefined) { this.going = null; return; } const d = Math.hypot(q.x - P.x, q.z - P.z);
     if (g.st === 'walk') { const L = h.brain.lure; if (L) { if (q.who) Object.assign(L, { x: q.x, z: q.z, y: q.y }); return; } this.going = null; if (q.f && d < 3.4 && !document.querySelector('dialog[open]')) this.talk(q.f); return; }
     if (g.st === 'warp') { if (Math.hypot(P.x - g.to[0], P.z - g.to[1]) > 4) { if (performance.now() - g.since > 5000) this.going = null; return; } }
     else { /* a crystal much nearer to it than we are saves the walk */ const w = features.warps.map(w => [Math.hypot(w.to[0] - q.x, w.to[1] - q.z), w]).sort((a, b) => a[0] - b[0])[0]; if (w && d - w[0] > 45) { Object.assign(g, { st: 'warp', to: w[1].to, since: performance.now() }); h.warp(w[1]); return; } }

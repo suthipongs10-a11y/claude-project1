@@ -37,7 +37,7 @@ export class Journal {
   constructor(h) { this.h = h; css('journal-css', STYLE); this.jobs = []; this.pics = []; this.sure = null; this.t = 0;
     this.win = new Win('journal', 'สมุดบันทึก', { wide: true, tabs: [['tales', 'เควส'], ['beasts', 'มอนสเตอร์']], fill: w => this.fill(w), closed: () => this.end() });
     this.win.d.addEventListener('keydown', e => { if (e.code === 'KeyL') { e.preventDefault(); e.stopPropagation(); this.win.close(); } });
-    this.eye = new IntersectionObserver(L => { for (const e of L) e.target.on = e.isIntersecting; }, { root: this.win.body, rootMargin: '160px 0px' }); $('bLog').onclick = () => { if (h.playing && h.T && !h.busy) this.open(); }; }
+    this.eye = new IntersectionObserver(L => { for (const e of L) e.target.on = e.isIntersecting; }, { root: this.win.body, rootMargin: '160px 0px' }); }
   get safe() { return this.win.shown; }
   enter() { this.win.close(); }
   leave() { this.win.close(); }

@@ -34,7 +34,7 @@ static Model buildClass(const Pose& q, int look) {
     V dir = norm(mix(V{0, -1, -0.12f}, wind, free)); V side = norm(cross(dir, fabsf(dir.y) > 0.9f ? V{0, 0, 1} : V{0, 1, 0})), up = norm(cross(side, dir)); float a0 = q.scarfPhase * 2 * PI + ph;
     for (int i = 0; i < n; i++) { float u = (i + 1.f) / n, w = sinf(a0 - i * 0.85f) * q.scarfAmp * (0.3f + u) * amp, w2 = cosf(a0 - i * 0.7f + 1) * q.scarfAmp * 0.5f * u * amp; V nx = p + norm(dir + up * (w * 0.36f) + side * (w2 * 0.34f) + V{0, -0.10f * u, 0}) * sl; m.cone(p, nx, mixf(r0, r1, (float)i / n), mixf(r0, r1, u), tip >= 0 && i == n - 1 ? tip : mat, group, k, bias + w * 0.035f); p = nx; } return p; };
   // legs
-  V hem[2]; for (int i = 0; i < 2; i++) { float s = i == 0 ? 1 : -1; V hip = P + Rp * V{s * 2.7f, -0.6f, 0}, ank = q.foot[i].pos, pole = norm(rotY(rad(q.pyaw)) * V{s * q.kneeOut, 0.05f, 1}), kn = ik(hip, ank, 6.9f, 7.4f, pole); M Rf = mul(rotY(rad(q.pyaw * 0.4f + s * 7)), rotX(rad(-q.foot[i].pitch)));
+  V hem[2]; for (int i = 0; i < 2; i++) { float s = i == 0 ? 1 : -1; V hip = P + Rp * V{s * 2.7f, -0.6f, 0}, ank = q.foot[i].pos, pole = norm(rotY(rad(q.pyaw)) * kneeOf(q, i)), kn = ik(hip, ank, 6.9f, 7.4f, pole); M Rf = mul(rotY(rad(q.pyaw * 0.4f + s * 7 + q.foot[i].yaw)), rotX(rad(-q.foot[i].pitch)));
     const float t = rogue ? 0.92f : 1; m.cone(hip, kn, 3.0f * t, 2.45f * t, PANTS, 1, 1.2f, -0.03f); m.cone(kn, mix(kn, ank, 0.5f), 2.45f * t, 2.3f * t, PANTS, 1, 1.2f, -0.03f); m.cone(mix(kn, ank, bowm ? 0.18f : 0.42f), ank, 2.75f * t, 2.35f * t, BOOT, 2, 0.8f); V cd = norm(ank - kn), cuff = mix(kn, ank, bowm ? 0.12f : 0.36f); m.cone(cuff, cuff + cd * 1.0f, 3.05f * t, 3.0f * t, robe ? GOLD : LEATHER, 0, 0, 0.14f);
     m.cone(ank + Rf * V{0, -0.1f, -0.7f}, ank + Rf * V{0, -0.55f, 3.6f}, 2.2f, 1.75f, BOOT, 2, 0.8f, 0, 3); V thigh = hip + (kn - hip) * 0.62f, out = Rp * V{s * 0.6f, 0, 0};
     if (robe) { hem[i] = mix(kn, ank, 0.50f) + out * 1.4f + drift * 0.5f; m.cone(P + Rp * V{s * 1.7f, 0.9f, 0}, hem[i], 3.8f, 4.9f, TUNIC, 3, 3.0f, 0, 1); }
@@ -60,6 +60,7 @@ static Model buildClass(const Pose& q, int look) {
     m.cone(W[i], palm[i], 1.95f, 1.75f, rogue || (bowm && i == 1) ? LEATHER : SKIN, 0, 0, 0.04f);
     if (bowm) m.ell(S + Rc * V{s * 0.3f, 0.3f, 0}, Rc, {3.0f, 2.7f, 3.0f}, i ? TUNIC : LEATHER, 0, 0, 0.03f); if (rogue) { M Rs = mul(Rc, rotZ(rad(s * 26))); m.ell(S + Rc * V{s * 0.6f, 0.7f, 0}, Rs, {3.1f, 2.0f, 3.0f}, STEEL, 0, 0, -0.12f); } }
   // weapons
+  if (q.laid > 0) for (int i = 0; i < 2; i++) palm[i] = q.lay[i]; m.arm0 = m.p.size();
   if (robe) { V d, g; if (q.stow > 0) { M Rs = mul(Rc, rotZ(rad(-30))); d = Rs.y; g = C + Rc * V{0.4f, -1.4f, -6.0f}; } else { d = norm(q.swordDir); g = palm[1]; } M B = basis(d); const float lo = q.stow > 0 ? 13.f : 14.f, hi = q.stow > 0 ? 9.5f : 10.5f; m.cone(g - d * lo, g + d * hi, 0.85f, 0.95f, mage ? LEATHER : GOLD, 0, 0, 0.02f); V t = g + d * hi;
     if (mage) { m.ell(t + d * 4.6f, B, {2.5f, 3.7f, 2.5f}, BLADE, 0, 0, 0.1f); for (int k = 0; k < 3; k++) { V o = B * V{cosf(k * 2.094f + 0.5f), 0, sinf(k * 2.094f + 0.5f)}; m.cone(t - d * 0.4f, t + d * 2.4f + o * 3.1f, 1.0f, 0.9f, GOLD); m.cone(t + d * 2.4f + o * 3.1f, t + d * 6.4f + o * 2.6f, 0.9f, 0.4f, GOLD); } }
     else { M F{B.x, B.z, d}; m.torus(t + d * 4.6f, F, 4.0f, 0.95f, 1, GOLD, 0, 0.05f); m.ell(t + d * 4.6f, B, {1.9f, 1.9f, 1.9f}, BLADE, 0, 0, 0.2f); m.cone(t + d * 9.0f, t + d * 12.0f, 1.0f, 0.4f, GOLD); for (int s = -1; s <= 1; s += 2) m.cone(t + d * 4.6f + B.x * (s * 4.4f), t + d * 5.4f + B.x * (s * 6.8f), 0.9f, 0.4f, GOLD); } }
@@ -69,6 +70,7 @@ static Model buildClass(const Pose& q, int look) {
     if (q.draw > 0.02f) { V a = norm(g + f * 1.2f - nock), h = g + a * 7.0f; m.cone(nock, h, 0.62f, 0.62f, BLADE); m.cone(h, h + a * 2.6f, 1.5f, 0.3f, BLADE); } }
   if (rogue) for (int i = 0; i < 2; i++) { V d, g; const float L = 11.5f; if (q.stow > 0) { M Rs = mul(Rp, rotZ(rad(i ? 58 : -58))); d = Rs.y; g = P + Rp * V{i ? -3.6f : 3.6f, 4.4f, -5.4f}; d = d * -1.f; } else { g = palm[i]; d = q.grip > 0 ? Rc * V{0, -0.25f, -1} : i ? q.swordDir : q.offDir; if (q.grip > 0) d = d - hd[i] * (dot(d, hd[i]) * 0.8f); d = norm(d); }
     V sd = norm(cross(d, fabsf(d.y) > 0.92f ? V{0, 0, 1} : V{0, 1, 0})); m.cone(g - d * 2.0f, g + d * 1.4f, 0.85f, 0.85f, DARK); m.cone(g + d * 1.9f - sd * 1.9f, g + d * 1.9f + sd * 1.9f, 0.7f, 0.7f, GOLD, 0, 0, 0.1f); if (q.stow > 0) m.cone(g + d * 2.4f, g + d * L, 1.3f, 0.7f, DARK); else { m.cone(g + d * 2.4f, g + d * (L * 0.72f), 1.45f, 1.35f, BLADE); m.cone(g + d * (L * 0.72f), g + d * (L + 1.0f), 1.35f, 0.3f, BLADE); } }
+  m.arm1 = m.p.size();
   // scarf: only the assassin keeps one, and it is long
   if (rogue) { m.torus(N + Rc * V{0, 0.4f, 0.2f}, mul(Rc, rotX(rad(10))), 3.6f, 1.9f, 0.98f, SCARF, 0, 0.02f); for (int t = 0; t < 2; t++) chain(N + Rc * V{t ? 2.2f : -1.4f, 0, -4.6f}, 1.0f, t ? 8 : 10, 2.6f, 1.4f, 1.9f, SCARF, t * 1.4f, 0, 0, t ? -0.10f : 0, -1, 1.1f); }
   // head

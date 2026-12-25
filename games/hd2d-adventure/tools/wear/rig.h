@@ -25,10 +25,11 @@ struct Rig {
   V np(float x, float y, float z) const { return N + Rc * V{x, y, z}; }
   V hp(float x, float y, float z) const { return H + Rh * V{x, y, z}; }
   bool stowed() const { return q.stow > 0; }        // climbing, swimming, riding: the weapon is on the back
-  bool ride = false;                                // in the saddle: a mount is where the ground was (ride.h)
+  bool ride = false;                                // in the saddle: a mount is where the ground was (ride.h). Sitting on the ground cloth falls the same way
+  bool floor = false;                               // ... only that there is no mount but the ground itself, and under somebody who falls (tilt) nothing at all (rest.h)
   /** in the saddle: how deep p lies in the back of the mount or in the legs of its rider, and which way is out */
   float sunk(V p, float r, V& out) const { float most = -1e9f; auto in = [&](V a, V b, float R) { const V e = b - a; const V w = p - a - e * clampf(dot(p - a, e) / dot(e, e), 0, 1); const float d = R + r - len(w); if (d > most) { most = d; out = norm(w); } };
-    in({0, 6.9f, -24}, {0, 6.9f, 24}, 6.5f); for (int i = 0; i < 2; i++) { in(hip[i], kn[i], 2.8f); in(kn[i], ank[i], 2.5f); } return most; }
+    if (floor) { most = r - p.y; out = {0, 1, 0}; } else if (q.tilt == 0) in({0, 6.9f, -24}, {0, 6.9f, 24}, 6.5f); for (int i = 0; i < 2; i++) { in(hip[i], kn[i], 2.8f); in(kn[i], ank[i], 2.5f); } return most; }
   /** in the saddle a link a-b of loose cloth or hair lies down on what it meets, keeps its length and slides along way */
   V rest(V a, V b, float r, V way = {0, 0, -1}) const { if (!ride) return b; const float l = len(b - a); V n; for (int k = 0; k < 16; k++) { const float d = sunk(b, r, n); if (d < 0.05f) break; b = a + norm(b + norm(n + way * 0.7f) * d - a) * l; } return b; }
   /** hanging cloth or hair: n links of length sl, radius r0 to r1. free 0..1 = how much the wind takes it */
@@ -42,11 +43,11 @@ struct Rig {
   void head(bool ears = true) { m.ell(H, Rh, {7.1f, 6.9f, 6.7f}, SKIN, 6, 1.6f, 0.05f); m.ell(hp(0, -3.2f, 1.6f), Rh, {girl ? 4.3f : 4.6f, girl ? 3.4f : 3.6f, 4.6f}, SKIN, 6, 1.6f, 0.05f); if (ears) for (int s = -1; s <= 1; s += 2) m.ell(hp(s * 7.0f, -1.4f, 0.2f), Rh, {1.1f, 1.8f, 1.4f}, SKIN, 0, 0, -0.04f); m.cone(np(0, -0.5f, 0), hp(0, -4, 0), 2.4f, 2.4f, SKIN, 0, 0, -0.1f); }
 };
 static Rig rig(const Pose& q, bool girl) {
-  Rig r; r.q = q; r.girl = girl; Model& m = r.m; m.closed = q.closed;
+  Rig r; r.q = q; r.girl = girl; Model& m = r.m; m.closed = q.closed; r.floor = q.floor; m.floor = q.floor || q.tilt != 0;
   r.P = V{0, 16.6f, 0} + q.pelvis; r.Rp = mul(rotY(rad(q.pyaw)), mul(rotX(rad(q.plean)), rotZ(rad(q.proll)))); r.Rc = mul(rotY(rad(q.pyaw + q.cyaw)), mul(rotX(rad(q.plean + q.clean)), rotZ(rad(q.proll + q.croll))));
   r.C = r.P + r.Rc * V{0, 7.6f, 0}; r.N = r.C + r.Rc * V{0, 5.2f, 0}; r.Rh = mul(rotY(rad(q.pyaw + q.cyaw + q.hyaw)), mul(rotX(rad((q.plean + q.clean) * 0.35f + q.hpitch)), rotZ(rad(q.hroll)))); r.H = r.N + r.Rh * V{0, 7.6f, 0.7f};
   m.headM = r.Rh; m.headP = r.H; m.chestM = r.Rc; m.chestP = r.C; r.wind = rotY(rad(q.pyaw * 0.5f)) * q.scarfDir; r.drift = {r.wind.x * 1.8f, std::max(0.f, r.wind.y) * 5.f, r.wind.z * 2.6f + (r.wind.y > -0.3f ? 0 : 0.9f)};
-  for (int i = 0; i < 2; i++) { float s = i == 0 ? 1 : -1; r.hip[i] = r.pp(s * 2.7f, -0.6f, 0); r.ank[i] = q.foot[i].pos; V pole = norm(rotY(rad(q.pyaw)) * V{s * q.kneeOut, 0.05f, 1}); r.kn[i] = ik(r.hip[i], r.ank[i], 6.9f, 7.4f, pole); r.Rf[i] = mul(rotY(rad(q.pyaw * 0.4f + s * 7)), rotX(rad(-q.foot[i].pitch))); }
+  for (int i = 0; i < 2; i++) { float s = i == 0 ? 1 : -1; r.hip[i] = r.pp(s * 2.7f, -0.6f, 0); r.ank[i] = q.foot[i].pos; V pole = norm(rotY(rad(q.pyaw)) * (dot(q.foot[i].knee, q.foot[i].knee) > 0 ? q.foot[i].knee : V{s * q.kneeOut, 0.05f, 1})); r.kn[i] = ik(r.hip[i], r.ank[i], 6.9f, 7.4f, pole); r.Rf[i] = mul(rotY(rad(q.pyaw * 0.4f + s * 7 + q.foot[i].yaw)), rotX(rad(-q.foot[i].pitch))); }
   for (int i = 0; i < 2; i++) { float s = i == 0 ? 1 : -1; const Limb& a = q.arm[i]; r.S[i] = r.cp(s * (girl ? 5.2f : 5.7f), 3.0f, 0);
     if (a.ik) { r.W[i] = a.target; r.E[i] = ik(r.S[i], r.W[i], 5.8f, 5.9f, a.pole); } else { M R = mul(r.Rc, mul(rotZ(rad(s * a.abduct)), rotX(rad(-a.swing)))); r.E[i] = r.S[i] + R * V{0, -5.8f, 0}; r.W[i] = r.E[i] + mul(R, rotX(rad(-a.bend))) * V{0, -5.9f, 0}; } r.hd[i] = norm(r.W[i] - r.E[i]); r.palm[i] = r.W[i] + r.hd[i] * 0.9f; }
   r.mid = r.palm[1]; return r; }

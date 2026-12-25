@@ -73,10 +73,11 @@ struct Prim { int type; V a, b; float ra, rb; int mat; float k; int group; float
 
 struct Model {
   vector<Prim> p;
-  M headM; V headP; bool eyes = true, closed = false; int kind = 0, look = 0; float eyeY = -0.6f;
+  M headM; V headP; bool eyes = true, closed = false, floor = false; /* floor = what is below y = 0 is under the ground, nobody sees it */ int kind = 0, look = 0; float eyeY = -0.6f;
   M chestM; V chestP; const uint32_t (*pal)[5] = RAMP; // a class can bring its own colours
   struct Mark { V p, n; int w, h; uint32_t c, hi; }; vector<Mark> marks; // whole pixels stamped on the finished frame: eyes, mouths, nostrils
   uint32_t iris = 0x2f7fb8, iris2 = 0x7fd0e6; // the two pixels of an eye below the lash
+  size_t arm0 = 0, arm1 = 0; // which shapes are the weapon in the hand
   int from = -1; // a layer: only the shapes from this one on are drawn, the rest just hides them (hats, weapons, hair)
   void mark(V p, V n, int w, int h, uint32_t c, uint32_t hi = 0) { marks.push_back({p, n, w, h, c, hi}); }
   void tri(V a, V b, V c, float r, int mat, float bias = 0) { V o = (a + b + c) * (1 / 3.f); M e{a - o, b - o, c - o}; // a thin sheet: wings
@@ -149,21 +150,26 @@ static Hit mapScene(const Model& m, V p, const short* only = nullptr, int count 
 
 // ------------------------------------------------------------------ skeleton
 struct Limb { bool ik = false; V target{}; V pole{}; float swing = 0, abduct = 8, bend = 20; };
-struct Foot { V pos; float pitch = 0; };
+struct Foot { V pos; float pitch = 0, yaw = 0; V knee{}; }; // yaw = the toes point outwards or inwards; knee = where this knee points, when it is not where kneeOut says
 struct Pose {
   V pelvis{0, 0, 0}; float pyaw = 0, plean = 0, proll = 0, cyaw = 0, clean = 0, croll = 0, hpitch = 0, hyaw = 0, hroll = 0;
   Limb arm[2]; Foot foot[2]{{{3, 2.2f, 0.6f}}, {{-3, 2.2f, -0.6f}}}; float kneeOut = 0.12f;
   V scarfDir{0, -1, -0.25f}; float scarfAmp = 0.8f, scarfPhase = 0; float hairLift = 0, hairBack = 0; bool closed = false; float hairPhase = 0;
   float sword = 0; V swordDir{0, 0, 1};
   float off = 0; V offDir{0, 0, 1}; float draw = -1, grip = 0, flip = 0, stow = 0; // the other classes: left hand, bow string, reverse grip, somersault, weapon on the back
+  bool floor = false; // sitting or lying: loose cloth lies down on the ground (wear/rest.h)
+  float laid = 0; V lay[2], layDir[2]; // 1 = the weapon (0 = in the left, 1 = in the right hand) is not held but lies or leans here
+  float tilt = 0, roll = 0, spin = 0, lift = 0; V slide{}; // a fallen body: turned about itself, laid down (- on its back, + on its face), turned on the ground
+  float hatOff = 0; V hatAt{}; float hatTurn = 0, hatLean = 0, toy = 0; // where the hat rolls to; toy = a coin in the air (+) or coins on the ground (-)
 };
 static Pose lerpPose(const Pose& a, const Pose& b, float t) {
   Pose r = a;
 #define L(f) r.f = mixf(a.f, b.f, t)
   r.pelvis = mix(a.pelvis, b.pelvis, t); L(pyaw); L(plean); L(proll); L(cyaw); L(clean); L(croll); L(hpitch); L(hyaw); L(hroll); L(kneeOut);
   for (int i = 0; i < 2; i++) { L(arm[i].swing); L(arm[i].abduct); L(arm[i].bend); r.arm[i].target = mix(a.arm[i].target, b.arm[i].target, t);
-    r.arm[i].pole = mix(a.arm[i].pole, b.arm[i].pole, t); r.foot[i].pos = mix(a.foot[i].pos, b.foot[i].pos, t); L(foot[i].pitch); }
+    r.arm[i].pole = mix(a.arm[i].pole, b.arm[i].pole, t); r.foot[i].pos = mix(a.foot[i].pos, b.foot[i].pos, t); L(foot[i].pitch); L(foot[i].yaw); r.foot[i].knee = mix(a.foot[i].knee, b.foot[i].knee, t); r.lay[i] = mix(a.lay[i], b.lay[i], t); r.layDir[i] = mix(a.layDir[i], b.layDir[i], t); }
   r.scarfDir = mix(a.scarfDir, b.scarfDir, t); L(scarfAmp); L(hairLift); L(hairBack); r.off = std::max(a.off, b.off); r.offDir = mix(a.offDir, b.offDir, t); L(flip); r.sword = std::max(a.sword, b.sword); r.swordDir = mix(a.swordDir, b.swordDir, t);
+  r.floor = a.floor || b.floor; L(laid); L(tilt); L(roll); L(spin); L(lift); r.slide = mix(a.slide, b.slide, t); L(hatOff); r.hatAt = mix(a.hatAt, b.hatAt, t); L(hatTurn); L(hatLean);
   for (int i = 0; i < 2; i++) r.arm[i].ik = a.arm[i].ik || b.arm[i].ik;
 #undef L
   return r;
@@ -177,6 +183,8 @@ static V ik(V a, V& target, float l1, float l2, V pole) {
   return a + n * (l1 * c) + pp * (l1 * sqrtf(std::max(0.f, 1 - c * c)));
 }
 
+/** which way knee i points, seen from the hips */
+static V kneeOf(const Pose& q, int i) { const V k = q.foot[i].knee; return dot(k, k) > 0 ? k : V{(i ? -1.f : 1.f) * q.kneeOut, 0.05f, 1}; }
 static Model buildHero(const Pose& q, int look = 0) { // look 1 = the shade: same bones, black plate, horns, no face
   Model m; m.closed = q.closed; const bool sh = look == 1; m.look = look; if (sh) m.eyes = false;
   const int PANTS = sh ? DARK : ::PANTS, BOOT = sh ? PLATE : ::BOOT, LEATHER = sh ? DARK : ::LEATHER, TUNIC = sh ? DARK : ::TUNIC, CREAM = sh ? DARK : ::CREAM, SKIN = sh ? VOID : ::SKIN, SCARF = sh ? RAG : ::SCARF, GOLD = sh ? PLATE : ::GOLD, STEEL = sh ? PLATE : ::STEEL, HAIR = sh ? PLATE : ::HAIR;
@@ -193,9 +201,9 @@ static Model buildHero(const Pose& q, int look = 0) { // look 1 = the shade: sam
     float s = i == 0 ? 1 : -1;
     V hip = P + Rp * V{s * 2.7f, -0.6f, 0};
     V ank = q.foot[i].pos;
-    V pole = norm(rotY(rad(q.pyaw)) * V{s * q.kneeOut, 0.05f, 1});
+    V pole = norm(rotY(rad(q.pyaw)) * kneeOf(q, i));
     V kn = ik(hip, ank, 6.9f, 7.4f, pole);
-    M Rf = mul(rotY(rad(q.pyaw * 0.4f + s * 7)), rotX(rad(-q.foot[i].pitch)));
+    M Rf = mul(rotY(rad(q.pyaw * 0.4f + s * 7 + q.foot[i].yaw)), rotX(rad(-q.foot[i].pitch)));
     m.cone(hip, kn, 3.0f, 2.45f, PANTS, 1, 1.2f, -0.03f);
     m.cone(kn, mix(kn, ank, 0.5f), 2.45f, 2.3f, PANTS, 1, 1.2f, -0.03f);
     V cuff = mix(kn, ank, 0.36f), cd = norm(ank - kn);
@@ -234,9 +242,9 @@ static Model buildHero(const Pose& q, int look = 0) { // look 1 = the shade: sam
     V hd = norm(W - E);
     m.cone(W, W + hd * 0.9f, 1.95f, 1.75f, SKIN, 0, 0, 0.04f);
     if (i == 1 && q.sword > 0) { // drawn blade: grip, guard, long bright edge
-      V d = norm(q.swordDir); V sd = norm(cross(d, fabsf(d.y) > 0.92f ? V{0, 0, 1} : V{0, 1, 0})); V g = W + hd * 0.9f; float L = q.sword * (sh ? 21.f : 19.f);
+      V d = norm(q.swordDir); V sd = norm(cross(d, fabsf(d.y) > 0.92f ? V{0, 0, 1} : V{0, 1, 0})); V g = q.laid > 0 ? q.lay[1] : W + hd * 0.9f; m.arm0 = m.p.size(); float L = q.sword * (sh ? 21.f : 19.f);
       m.cone(g - d * 2.4f, g + d * 1.8f, 0.85f, 0.85f, sh ? DARK : SCARF); m.cone(g + d * 2.2f - sd * 2.5f, g + d * 2.2f + sd * 2.5f, 0.8f, 0.8f, sh ? PLATE : GOLD, 0, 0, 0.1f);
-      m.cone(g + d * 3.0f, g + d * (3.0f + L * 0.72f), 1.55f, 1.45f, BLADE); m.cone(g + d * (3.0f + L * 0.72f), g + d * (3.0f + L), 1.45f, 0.35f, BLADE); }
+      m.cone(g + d * 3.0f, g + d * (3.0f + L * 0.72f), 1.55f, 1.45f, BLADE); m.cone(g + d * (3.0f + L * 0.72f), g + d * (3.0f + L), 1.45f, 0.35f, BLADE); m.arm1 = m.p.size(); }
     if (i == 0 || sh) { // layered steel pauldron on the left shoulder only
       M Rs = mul(Rc, rotZ(rad(s * 28)));
       m.ell(S + Rc * V{s * 0.7f, 0.9f, 0}, Rs, {3.5f, 2.3f, 3.4f}, STEEL, 0, 0, 0.02f);
@@ -401,7 +409,7 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
       V o = toModel({ax, ay, 70}); float t = 0; Hit h{0, -1}; bool ok = false;
       for (int i = 0; i < 70; i++) { h = mapScene(m, o + D * t, only, count); if (h.d < 0.03f) { ok = true; break; } t += h.d * 0.92f; if (t > 140) break; }
       if (!ok) continue;
-      V p = o + D * t; const float e = 0.12f; short by[320]; int nb = 0; for (int i = 0; i < (int)balls.size() && nb < 320; i++) { V w = balls[i].c - p; w = w - L * clampf(dot(w, L), 0, 16.5f); if (dot(w, w) < balls[i].r * balls[i].r) by[nb++] = (short)i; }
+      V p = o + D * t; if (m.floor && p.y < 0) continue; const float e = 0.12f; short by[320]; int nb = 0; for (int i = 0; i < (int)balls.size() && nb < 320; i++) { V w = balls[i].c - p; w = w - L * clampf(dot(w, L), 0, 16.5f); if (dot(w, w) < balls[i].r * balls[i].r) by[nb++] = (short)i; }
       V n = norm(V{1, -1, -1} * mapScene(m, p + V{e, -e, -e}, by, nb).d + V{-1, -1, 1} * mapScene(m, p + V{-e, -e, e}, by, nb).d +
                  V{-1, 1, -1} * mapScene(m, p + V{-e, e, -e}, by, nb).d + V{1, 1, 1} * mapScene(m, p + V{e, e, e}, by, nb).d);
       float ao = 0; for (int k = 1; k <= 3; k++) { float hh = k * 1.5f; ao += clampf((hh - mapScene(m, p + n * hh, by, nb).d) / hh, 0, 1) / k; }

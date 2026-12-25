@@ -39,7 +39,7 @@ export class Barter {
     this.win = new Win('barter', 'แลกเปลี่ยน', { wide: true, purse: () => h.T ? h.T.gold : null, fill: w => this.fill(w), closed: () => this.closed() }); this.win.d.addEventListener('pointerdown', () => { this.down = true; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { this.down = false; });
     this.net = new Net({ use: () => served ? room() : window.claude?.use?.('room'), me: () => this.me(), T: () => h.T, keep: () => h.note(), news: (k, d) => this.news(k, d) }); }
   /** what others may know of me. A trial traveller stays out: what it has was never earned */
-  me() { const h = this.h, T = h.T; return h.playing && h.who === 'me' && T?.id ? { id: T.id, name: T.name, sex: T.sex, job: T.job, adv: T.adv, lv: h.F.level, wear: [base(T.hat), base(T.mask), base(T.mouth), base(T.arm), plus(T.arm)], land: h.land.id, x: h.P.x, z: h.P.z } : null; }
+  me() { const h = this.h, T = h.T; return h.playing && h.who === 'me' && T?.id ? { away: !h.P.hearts /* lies on the ground */, id: T.id, name: T.name, sex: T.sex, job: T.job, adv: T.adv, lv: h.F.level, wear: [base(T.hat), base(T.mask), base(T.mouth), base(T.arm), plus(T.arm)], land: h.land.id, x: h.P.x, z: h.P.z } : null; }
 
   // ---- called by the game
   begin() { this.net.open(); }
@@ -81,7 +81,7 @@ export class Barter {
 
   // ---- news from real people
   news(k, d) { const h = this.h, H = h.hud, name = (k === 'ask' ? d : d.who || d.e)?.name;
-    if (k === 'ask') { if (this.t - this.heard > 6) { this.heard = this.t; h.sound.chime(1); if (this.win.shown && this.page !== 'list') { /* the window hides the hint, and this page has no button for it */ this.note = `${name} ขอแลกของด้วย ${this.d ? 'กดเลิกแลกตรงนี้ก่อน' : 'กดดูรายชื่อ'} แล้วกดรับได้เลย`; if (this.d) this.paint(); else this.win.fill(); } else H.hint(`${name} ขอแลกของด้วย ${this.win.shown ? 'กดรับในหน้าต่างนี้ได้เลย' : h.touch() ? 'แตะปุ่มรับได้เลย' : `${h.key('T', '')} เพื่อรับ`}`, 7); } return; }
+    if (k === 'ask') { if (!h.P.hearts) return; /* lies there and has no hand free */ if (this.t - this.heard > 6) { this.heard = this.t; h.sound.chime(1); if (this.win.shown && this.page !== 'list') { /* the window hides the hint, and this page has no button for it */ this.note = `${name} ขอแลกของด้วย ${this.d ? 'กดเลิกแลกตรงนี้ก่อน' : 'กดดูรายชื่อ'} แล้วกดรับได้เลย`; if (this.d) this.paint(); else this.win.fill(); } else H.hint(`${name} ขอแลกของด้วย ${this.win.shown ? 'กดรับในหน้าต่างนี้ได้เลย' : h.touch() ? 'แตะปุ่มรับได้เลย' : `${h.key('T', '')} เพื่อรับ`}`, 7); } return; }
     if (k === 'open') { if (this.d?.man) this.stop(); this.d = d; h.alone('barter'); h.sound.chime(2); this.sit(); return; }
     if (k === 'off') { this.tell({ no: `${name} ยังไม่สะดวกแลกตอนนี้`, late: `${name} ยังไม่ตอบ ลองขอใหม่ได้`, gone: `${name} ไม่อยู่แล้ว`, busy: `${name} กำลังแลกกับคนอื่นอยู่`, twin: 'ตัวละครนี้เปิดอยู่อีกหน้าหนึ่ง จึงแลกกับคนอื่นไม่ได้' }[d.why]); return; }
     if (k === 'change') { const t = performance.now(); for (const q of d.keys) this.marks.set(q, t); if (d.was) this.note = 'เขาเปลี่ยนของ ล็อกถูกปลดแล้ว ดูอีกครั้งก่อนล็อก'; if (this.win.shown && d.was) h.sound.dry(); return; }

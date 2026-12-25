@@ -18,6 +18,8 @@ namespace cl {
 }
 #include "wear/rig.h"
 #include "wear/ride.h"
+#include "wear/rest.h"
+#include "wear/trial.h"
 #include "wear/novice.h"
 #include "wear/face.h"
 #ifndef ONLY
@@ -43,7 +45,7 @@ namespace cl {
 #endif
 
 /** one move. name = what the game calls it on a body; as = its name in the sheets everybody shares, when that is another one */
-struct Act { std::string name, as; int frames; float fps; bool loop; std::function<Pose(float)> pose; int job; int skip = 0; };
+struct Act { std::string name, as; int frames; float fps; bool loop; std::function<Pose(float)> pose; int job; int skip = 0; std::function<Pose(float, bool, bool)> by; }; // by = the pose when it is not the same for him and her, first and greater form
 using Acts = std::vector<Act>;
 static bool simple(int job) { return job == NOVICE || job == KNIGHT || job == MERCHANT; } // one weapon in the right hand, no stance of their own
 static Pose hold(Pose p, int job, char how) { // how a class carries its weapon while nobody is being hit: i idle, w walk, r run, a air, d dash, s = put away
@@ -67,14 +69,17 @@ static Acts acts(int job) { using cl::castA; using cl::castB; using cl::castC; u
     {"throw", "", 8, 0, false, traders::coins, job}, {"mend", "", 8, 0, false, traders::rest, job}, {"kick", "", 9, 0, false, traders::boot, job}, {"spinkick", "", 11, 0, false, traders::spin, job}};
 #endif
   default: return {{"stabA", "", 8, 0, false, stabA, job}, {"stabB", "", 8, 0, false, stabB, job}, {"stabC", "", 9, 0, false, stabC, job}, {"fling", "", 7, 0, false, fling, job}, {"raise", "seal", 6, 0, false, seal, job}, {"plunge", "fangdive", 4, 16, true, fangdive, job}}; } }
+/** sitting down, resting, falling: wear/rest.h. Heads find them under the name of the class */
+static Acts downs(int job) { const std::string n = std::string("_") + JOB[job]; auto up = [=](float) { Pose p = hold(simple(job) ? nv::stand(0, false) : idlePose(0, false), job, 'i'); if (job == KNIGHT) { p.sword = 1; p.swordDir = norm({-0.24f, -0.34f, 0.9f}); } if (job == MERCHANT) { p.sword = 1; p.swordDir = norm({-0.5f, -0.75f, 0.3f}); p.offDir = {0, 0, 1}; } return p; }; const auto to = sits::REST[job];
+  return {{"sit", "sit" + n, 4, 13, false, nullptr, job, 0, [=](float t, bool g, bool a) { static const float U[4] = {0.30f, 0.62f, 0.88f, 1}; return sits::down(up(0), to(0, g, a), U[(int)(t * 3 + 0.5f)]); }}, {"rest", "rest" + n, 8, 5, true, nullptr, job, 0, to}, {"die", "die" + n, 7, 11, false, nullptr, job, 0, [=](float t, bool g, bool) { return sits::die(job, t, g); }}}; }
 static void append(Acts& a, Acts b) { a.insert(a.end(), b.begin(), b.end()); }
 /** the sheets everybody shares use the shared names */
 static Acts shared(Acts a) { for (auto& q : a) if (!q.as.empty()) { q.name = q.as; q.as.clear(); } return a; }
-static Acts headBase() { Acts a = common(NOVICE, false); append(a, acts(NOVICE)); append(a, acts(KNIGHT)); return shared(a); }
-static Acts headMore() { Acts a = acts(MAGE); append(a, acts(ARCHER)); append(a, acts(ASSASSIN)); for (auto& q : common(ASSASSIN, false)) if (!q.as.empty()) a.push_back(q); return shared(a); }
+static Acts headBase() { Acts a = common(NOVICE, false); append(a, acts(NOVICE)); append(a, acts(KNIGHT)); for (int j : {NOVICE, KNIGHT, MERCHANT}) append(a, downs(j)); return shared(a); }
+static Acts headMore() { Acts a = acts(MAGE); append(a, acts(ARCHER)); append(a, acts(ASSASSIN)); for (auto& q : common(ASSASSIN, false)) if (!q.as.empty()) a.push_back(q); for (int j : {MAGE, ARCHER, PRIEST, ASSASSIN}) append(a, downs(j)); return shared(a); }
 /** in the saddle: the same for all, the weapon on the back */
 static Acts rides(int job) { return {{"sit", "", 4, 5, true, saddle::sit, job}, {"gallop", "", 6, 12, true, saddle::gallop, job}, {"cheer", "", 4, 8, false, saddle::cheer, job}}; }
-static Acts all(int job, bool body) { Acts a = common(job, body); append(a, acts(job)); return a; }
+static Acts all(int job, bool body) { Acts a = common(job, body); append(a, acts(job)); append(a, downs(job)); return a; }
 
 struct Sheet { std::string name, colours; bool girl, adv; Acts acts; std::function<void(Rig&)> layer; bool hairy, weapon; }; // hairy = there is hair in front of it
 static void dress(Rig& r, int job) { auto f = ART[job].body ? ART[job].body : ART[NOVICE].body; f(r); }
@@ -112,12 +117,14 @@ static std::string gems(const std::string& n) { vector<int> l{n == "arm_vine" ||
 int main(int argc, char** argv) {
   nv::palettes(); cl::palettes(); const std::string out = argc > 1 ? argv[1] : ".", what = argc > 2 ? argv[2] : "list", only = argc > 3 ? "," + std::string(argv[3]) + "," : ""; const bool ride = !what.compare(0, 5, "ride:"); const std::string which = "," + (ride ? what.substr(5) : what) + ","; const int W = 80, H = 80, BASE = 68, cols = 32; const unsigned nt = getenv("BAKE_THREADS") ? atoi(getenv("BAKE_THREADS")) : std::max(1u, std::thread::hardware_concurrency());
   if (!ride && (which == ",icons," || which == ",all,")) icons(out);
+  if (which == ",trial,") return trial::bake(out);
   for (const Sheet& s : ride ? riders() : sheets()) { if (which == ",list,") { int n = 0; for (auto& a : s.acts) n += a.frames; printf("%s %d\n", s.name.c_str(), n); continue; } if (which != ",all," && which.find("," + s.name + ",") == std::string::npos) continue;
     struct Job { Model m; float yaw; int slot; }; vector<Job> jobs; std::string js = "{\"fw\":80,\"fh\":80,\"base\":68,\"cols\":32,\"anims\":{", back = "\"back\":\""; int start = 0; const uint32_t (*colours)[5] = pal(s.colours);
     for (size_t k = 0; k < s.acts.size(); k++) { auto& a = s.acts[k]; char b[260]; snprintf(b, 260, "%s\"%s\":{\"start\":%d,\"frames\":%d,\"fps\":%g,\"loop\":%s", k ? "," : "", a.name.c_str(), start, a.frames, a.fps, a.loop ? "true" : "false"); js += b; if (!s.layer) { if (!a.as.empty()) js += ",\"as\":\"" + a.as + "\""; if (a.skip) js += ",\"skip\":" + std::to_string(a.skip); } js += "}";
       for (int f = 0; f < a.frames; f++) { if (!only.empty() && only.find("," + (a.name + ":" + std::to_string(f)) + ",") == std::string::npos && (a.as.empty() || only.find("," + (a.as + ":" + std::to_string(f)) + ",") == std::string::npos)) { if (s.weapon) back += "00000000"; continue; }
-        const float t = a.loop ? (float)f / a.frames : (float)f / std::max(1, a.frames - 1); Rig r = rig(a.pose(t), s.girl); r.adv = s.adv; if ((r.ride = ride)) saddle::barrel(r); dress(r, a.job); if (s.layer && !s.weapon && !s.adv && a.job != NOVICE) unload(r); int from = ride ? 1 : -1;
-        if (s.layer) { if (s.hairy) for (int i = 0; i < 2; i++) r.m.ell(r.hp(0, i ? -1.4f : 2.1f, i ? -3.4f : -1.8f), r.Rh, {i ? 7.2f : 7.8f, i ? 5.4f : 6.9f, i ? 4.9f : 7.0f}, HAIR, 7, 1.0f); r.m.marks.clear(); from = r.m.p.size(); s.layer(r); } tumble(r); r.m.from = from; r.m.pal = colours;
+        const float t = a.loop ? (float)f / a.frames : (float)f / std::max(1, a.frames - 1); Rig r = rig(a.by ? a.by(t, s.girl, s.adv) : a.pose(t), s.girl); r.adv = s.adv; r.ride = ride || r.m.floor; if (ride) saddle::barrel(r); dress(r, a.job); if (s.layer && !s.weapon && !s.adv && a.job != NOVICE) unload(r); int from = ride ? 1 : -1;
+        if (s.layer) { if (s.hairy) for (int i = 0; i < 2; i++) r.m.ell(r.hp(0, i ? -1.4f : 2.1f, i ? -3.4f : -1.8f), r.Rh, {i ? 7.2f : 7.8f, i ? 5.4f : 6.9f, i ? 4.9f : 7.0f}, HAIR, 7, 1.0f); r.m.marks.clear(); from = r.m.p.size(); const bool hat = r.q.hatOff > 0 && s.name[0] == 'h' && s.name[2] == 't', arm = r.q.laid > 0 && s.weapon; // both leave a fallen body
+          if (hat || arm) { sits::lie(r, from); if (arm) sits::drop(r); if (hat) sits::doff(r); } s.layer(r); if (hat) sits::land(r, from); if (arm && r.q.tilt) { sits::press(r.m, from, r.m.p.size()); r.H = {0, 5, 0}; } if (hat || arm) r.q.tilt = 0; } tumble(r); sits::lie(r, r.m.p.size()); r.m.from = from; r.m.pal = colours;
         for (int d = 0; d < 8; d++) { float yaw = d * PI / 4; jobs.push_back({r.m, yaw, (start + f) * 8 + d}); if (s.weapon) { V v = r.mid - r.H; back += v.z * cosf(yaw) - v.x * sinf(yaw) + v.y * 0.5f < -1.0f ? '1' : '0'; } } }
       start += a.frames; } js += "}" + (s.weapon ? "," + back + "\",\"gem\":[" + gems(s.colours) + "]" : std::string()) + (ride ? ",\"seat\":[40,56]" : "") + "}";
     Img sheet(cols * W, (start * 8 + cols - 1) / cols * H); std::atomic<size_t> n{0}; vector<std::thread> th; for (unsigned i = 0; i < nt; i++) th.emplace_back([&] { for (size_t j; (j = n++) < jobs.size();) (ride ? renderRider : renderFrame)(jobs[j].m, jobs[j].yaw, sheet, (jobs[j].slot % cols) * W, (jobs[j].slot / cols) * H, W, H, BASE); }); for (auto& t : th) t.join();

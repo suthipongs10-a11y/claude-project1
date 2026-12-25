@@ -22,7 +22,7 @@ export class Skills {
   show(tab) { this.d.classList.add('on'); this.turn(tab || this.tab); }
   turn(tab) { this.stop(); this.tab = tab; this.sure = 0; $('sBody').scrollTop = 0; this.fill(); }
   /** a level more: shows itself where there is room for it, at the leaf that has something to give */
-  /* a window over the world keeps it closed: the numbers on the buttons tell it as well */ grown() { const T = this.o.T(), lv = this.o.F.level, n = { sk: points(T, lv) > 0, st: canRaise(T, lv) }; if (this.self && !this.o.touch() && (n.sk || n.st) && (this.open || !document.querySelector('dialog[open]'))) { if (this.open) this.fill(); else this.show(n[this.tab] ? this.tab : n.sk ? 'sk' : 'st'); } else if (this.open) this.fill(); }
+  /* a window over the world keeps it closed: the numbers on the buttons tell it as well */ grown() { const T = this.o.T(), lv = this.o.F.level, n = { sk: points(T, lv) > 0, st: canRaise(T, lv) }; if (this.self && this.o.F.P.hearts > 0 && !this.o.touch() && (n.sk || n.st) && (this.open || !document.querySelector('dialog[open]'))) { if (this.open) this.fill(); else this.show(n[this.tab] ? this.tab : n.sk ? 'sk' : 'st'); } else if (this.open) this.fill(); }
   hold(k, wait) { this.stop(); this.run = setTimeout(() => { if (this.open && this.tab === 'st' && this.o.act('raise', k)) { this.held = true; this.fill(); this.hold(k, 85); } }, wait); }
   /** one press; a mouse gives the keys back to the game at once, a keyboard stays where it is */
   press(e, what, n) { if ((what === 'forget' || what === 'reset') && !this.sure) { this.sure = 1; this.fill(); return; } this.sure = 0; this.o.act(what, n); this.fill(); if (e.detail) this.o.back(); else if (n) this.d.querySelector(`[data-n=${n}] button:not(:disabled)`)?.focus(); }

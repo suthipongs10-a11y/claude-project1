@@ -53,7 +53,7 @@ static void collar(Rig& r, int n, float gap, float lo, float hi, float h, float 
 
 static void apprentice(Rig& r) { Model& m = r.m; const bool girl = r.girl; legs(r, PANTS, BOOT); Cloth o;
   if (girl) { Cloth u = skirt(r, 10, 10.6f, 2.8f, 5.7f, 1.8f); o = skirt(r, 10, 7.7f, 3.1f, 6.7f, 1.9f, 0.6f); sew(r, u, RAG, 8, 1.6f, 0.05f, 0.03f, 1); sew(r, o, TUNIC, 3, 1.8f, 0.045f); trim(r, o, GOLD, 1.6f, 1.1f); }
-  else { o = skirt(r, 10, 12.2f, 3.3f, 6.7f, 2.2f); sew(r, o, TUNIC, 3, 2.0f, 0.05f); trim(r, o, GOLD, 1.75f, 1.0f); }
+  else { o = skirt(r, 10, r.q.floor ? 8.0f : 12.2f, 3.3f, 6.7f, 2.2f); sew(r, o, TUNIC, 3, 2.0f, 0.05f); trim(r, o, GOLD, 1.75f, 1.0f); }
   Pin b = pin(o, 5, girl ? 0 : 1, girl ? 0.75f : 0.05f, 1); arc(r, b.p + b.f.z * 0.4f, b.f, 2.3f, 80, 370, 6, 1.2f, 0.5f, GOLD, 0.12f); // a crescent on the back
   for (int s = -1; s <= 1; s += 2) m.cone(r.pp(s * (girl ? 1.1f : 1.5f), 1.5f, 0), r.cp(s * (girl ? 1.7f : 1.9f), 1.6f, 0), girl ? 3.1f : 3.7f, girl ? 3.6f : 4.0f, TUNIC, 3, 2.2f);
   M belt = mul(r.Rp, rotZ(rad(-4))); m.torus(r.pp(0, 2.6f, 0), belt, girl ? 3.6f : 4.2f, 1.05f, 0.86f, GOLD, 0, 0.03f); m.ell(r.pp(0, 2.6f, girl ? 4.3f : 4.9f), belt, {1.5f, 1.5f, 0.9f}, BLADE, 0, 0, 0.1f);

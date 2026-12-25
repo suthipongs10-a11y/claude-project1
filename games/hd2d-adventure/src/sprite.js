@@ -18,7 +18,7 @@ void main() {
   #else
   vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), f = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
   vec4 mv = viewMatrix * vec4(uPos + r * x + u * y, 1.); gl_Position = projectionMatrix * mv;
-  vW = uPos + r * x + vec3(0., max(y, 0.) / max(.45, u.y), 0.); vec4 q = viewMatrix * vec4(vW + f * (.30 + LIFT), 1.); vDepth = -q.z; q = projectionMatrix * q; gl_Position.z = q.z / q.w * gl_Position.w;
+  vW = uPos + r * x + vec3(0., max(y, 0.) / max(.45, u.y), 0.); if (uDim.w > 0. && y < 0.) vW += normalize(vec3(f.x, 0., f.z)) * -y / max(.3, f.y); /* what lies below the feet in the picture of somebody who sits or lies is ground nearer to us */ vec4 q = viewMatrix * vec4(vW + f * (.30 + .22 * uDim.w + LIFT), 1.); vDepth = -q.z; q = projectionMatrix * q; gl_Position.z = q.z / q.w * gl_Position.w;
   #endif
 }`;
 const CEL = /* glsl */`
@@ -81,7 +81,7 @@ export class Sprite {
     this.over = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, ...this.a }, defines: { LIFT: '0.' }, ...OVER_BLEND, blendAlpha: 0.95 })); this.over.renderOrder = 12;
     this.mesh.frustumCulled = this.shadow.frustumCulled = this.flame.frustumCulled = this.over.frustumCulled = false; this.pos = this.u.uPos.value; scene.add(this.mesh, this.flame, this.over); dyn.add(this.shadow); this.dir = 0; this.sunDir = 0; this.on = true; }
   /** put on another sheet: the same fighter, another class */
-  wear(tex, meta) { const s = 1 / PX, img = tex.image; this.meta = meta; this.u.tSheet.value = tex; this.u.uSheet.value.set(img.width, img.height); this.u.uDim.value.set(meta.fw * s, meta.fh * s, (meta.fh - meta.base) * s, 0); this.u.uCloth.value.w = 0; }
+  wear(tex, meta) { const s = 1 / PX, img = tex.image; this.meta = meta; this.u.tSheet.value = tex; this.u.uSheet.value.set(img.width, img.height); this.u.uDim.value.set(meta.fw * s, meta.fh * s, (meta.fh - meta.base) * s, this.u.uDim.value.w); this.u.uCloth.value.w = 0; }
   /** the weapon's own light: arm = { tex, meta } of look.js, edge = the line around it, halo = a second one outside, whole = all of it shines and not only its crystal */
   arm(arm, { edge = 0, halo = 0, whole = 0 } = {}) {
     if (!arm || edge <= 0) { this.blade && (this.blade.visible = false); this.lit = null; return; } this.lit = arm.meta;
@@ -93,6 +93,8 @@ export class Sprite {
   static quant(theta, prev) { // nearest of 8 directions, with hysteresis so it does not flicker on a boundary
     const t = theta / (TAU / 8); let d = t - prev; d -= Math.round(d / 8) * 8; return Math.abs(d) < 0.62 ? prev : ((Math.round(t) % 8) + 8) % 8; }
   show(frame, heading, camYaw) { this.dir = Sprite.quant(heading - camYaw, this.dir); this.sunDir = Sprite.quant(heading - Math.atan2(SUN.x, SUN.z), this.sunDir); this.put(this.a, frame, this.dir); this.put(this.b, frame, this.sunDir); if (this.lit) this.put(this.c, frame, this.dir, this.lit.cut); this.flame.visible = this.on && this.u.uPower.value > 0.02; }
+  /** flat on the ground, or sitting on it: see VERT */
+  set low(v) { this.u.uDim.value.w = +v; }
   aura(a, power) { this.u.uAura.value.set(...a.c); this.u.uHot.value.set(...a.hot); this.u.uPower.value = power * 0.7; }
   dress({ tunic, scarf, hair }) { this.u.uCloth.value.w = 1; this.u.uTunic.value.set(...tunic); this.u.uScarf.value.set(...scarf); this.u.uHair.value.set(...hair); }
   set visible(v) { this.on = v; this.mesh.visible = this.shadow.visible = this.over.visible = v; if (this.blade) this.blade.visible = v && !!this.lit; if (!v) this.flame.visible = false; }

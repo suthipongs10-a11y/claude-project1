@@ -3,6 +3,7 @@ import { heightAt, gradAt, waterAt, flowAt, sample, world, bounds, realm } from 
 import { colliders, features } from './props.js';
 import { clamp, lerp, damp, smooth, angDiff, TAU } from './util.js';
 
+const LIMP = { x: 0, y: 0, run: false, jumpPressed: false, jumpHeld: false, dropPressed: false };   // what somebody who lies there can do
 const WALK = 3.1, RUN = 6.5, JUMP = 8.8, RADIUS = 0.36, STEP = 0.5;
 const grid = new Map(), gk = (x, z) => Math.floor(x / 5) * 1000 + Math.floor(z / 5);
 export function indexColliders() { grid.clear(); for (const c of colliders) { const r = c.r + 0.5; for (let i = Math.floor((c.x - r) / 5); i <= Math.floor((c.x + r) / 5); i++) for (let j = Math.floor((c.z - r) / 5); j <= Math.floor((c.z + r) / 5); j++) { const k = i * 1000 + j; (grid.get(k) || grid.set(k, []).get(k)).push(c); } } }
@@ -20,21 +21,33 @@ export function groundAt(x, z, y) {
 
 export class Player {
   constructor(spawn) { this.spawn = spawn; this.ev = []; this.pace = 1; /* how fast on foot, times the usual */ this.ride = null; /* the mount under it: { v, jump, soft, water, fly, acc, turn } (mount.js) */ this.wing = 0; this.reset(); this.hearts = this.max = 5; }
-  reset() { this.x = this.spawn[0]; this.z = this.spawn[1]; this.y = heightAt(this.x, this.z); this.vx = this.vy = this.vz = 0; this.heading = 0; this.state = 'ground'; this.t = 0; this.phase = 0; this.peak = this.y; this.coyote = 0; this.buffer = 0; this.regrab = 0; this.push = 0; this.landT = 0; this.stun = 0; this.idleT = 0; this.surface = 'land'; this.groundY = this.y; this.regen = 0; this.hold = 0; this.lunge = { x: 0, z: 0, t: 0, dash: false }; this.safe = 0; this.mire = 0; this.slamFrom = 0; this.firm = [this.x, this.y, this.z]; this.firmT = 0; }
+  reset() { this.x = this.spawn[0]; this.z = this.spawn[1]; this.y = heightAt(this.x, this.z); this.vx = this.vy = this.vz = 0; this.heading = 0; this.state = 'ground'; this.t = 0; this.phase = 0; this.peak = this.y; this.coyote = 0; this.buffer = 0; this.regrab = 0; this.push = 0; this.landT = 0; this.stun = 0; this.idleT = 0; this.surface = 'land'; this.groundY = this.y; this.regen = 0; this.hold = 0; this.lunge = { x: 0, z: 0, t: 0, dash: false }; this.safe = 0; this.mire = 0; this.slamFrom = 0; this.firm = [this.x, this.y, this.z]; this.firmT = 0; this.sit = false; this.sitT = this.sitU = 0; this.downT = 0; this.buoy = 0; this.by = null; }
   emit(k, d) { this.ev.push([k, d]); }
   get fast() { return this.pace * (this.ride ? this.ride.v : 1); }
   /** what the feet stand on; for a mount that runs on water that is the water */
   floor(x, z, y) { const g = groundAt(x, z, y); if (this.ride?.water && !realm()?.lava) { const w = waterAt(x, z) - 0.02; if (w > -90 && w > g.h) return { h: w, kind: 'water' }; } return g; }
   setState(s) { if (this.state !== s) { this.state = s; this.t = 0; } }
 
+  /** may one sit down here and now */
+  get restful() { return this.hearts > 0 && this.state === 'ground' && !this.ride && this.stun <= 0 && this.hold <= 0 && this.lunge.t <= 0 && this.wade <= 0.25; }
+  /** down to rest, or up again */
+  rest(on = !this.sit) { if (on === this.sit || (on && !this.restful)) return false; this.sit = on; if (on) { this.vx = this.vz = 0; this.buffer = 0; } this.emit(on ? 'sit' : 'rise'); return true; }
+  /** the clocks of whoever sits and of whoever fell. buoy = how far the body floats above the ground: nobody lies at the bottom of the river */
+  posture(dt) {
+    if (this.sit) { this.sitT += dt; this.sitU = Math.min(1, this.sitU + dt / 0.31); } else { this.sitT = 0; this.sitU = this.state === 'ground' && !this.moving ? Math.max(0, this.sitU - dt / 0.2) : 0; }
+    if (this.hearts) { this.downT = this.buoy = 0; return; } if (this.state === 'ground' || this.state === 'swim') this.downT += dt; else if (this.t > 0.15 || this.state === 'climb') this.downT = 0;
+    const w = this.downT > 0 && !realm()?.lava ? waterAt(this.x, this.z) - 0.12 - this.y : 0; this.buoy = damp(this.buoy, w > 0 && w < 9 ? w : 0, 5, dt); }
+
   update(dt, inp, yaw) {
+    if (!this.hearts) inp = LIMP;
     const mag = Math.min(1, Math.hypot(inp.x, inp.y)), sy = Math.sin(yaw), cy = Math.cos(yaw), mx = inp.x * cy - inp.y * sy, mz = -inp.x * sy - inp.y * cy;
     if (inp.jumpPressed) this.buffer = 0.13; if (inp.dropPressed) this.drop = true;
-    const n = Math.max(1, Math.ceil(dt / (1 / 90))), h = dt / n; for (let i = 0; i < n; i++) this.tick(h, mx, mz, mag, inp); this.drop = false;
-    if (this.hearts < this.max) { this.regen += dt * (1 + (this.vigor || 0)); if (this.regen > (this.classic ? 14 : 3.5)) { this.regen = 0; this.heal(this.classic ? 1 : 0.25); } }
+    const n = Math.max(1, Math.ceil(dt / (1 / 90))), h = dt / n; for (let i = 0; i < n; i++) this.tick(h, mx, mz, mag, inp); this.drop = false; this.posture(dt);
+    if (this.hearts && this.hearts < this.max) { this.regen += dt * (1 + (this.vigor || 0)) * (this.sit ? 2.5 : 1); if (this.regen > (this.classic ? 14 : 3.5)) { this.regen = 0; this.heal(this.classic ? 1 : 0.25); } }
   }
   tick(dt, mx, mz, mag, inp) {
     this.t += dt; this.buffer -= dt; this.regrab -= dt; this.landT -= dt; this.stun -= dt; this.safe -= dt; this.mire -= dt; const L0 = this.lunge; if (L0.t > 0 && (L0.t -= dt) <= 0) { const v = Math.hypot(this.vx, this.vz), k = L0.dash ? RUN : 0.8; if (v > k) { this.vx *= k / v; this.vz *= k / v; } } if (this.hold > 0) { this.hold -= dt; mx = mz = mag = 0; if (this.buffer > 0) this.buffer += dt * 0.6; } if (this.stun > 0) { mx = mz = mag = 0; this.buffer = 0; }
+    if (!this.hearts) { this.buffer = 0; if (this.state === 'climb') this.release(0.4, 0); else if (this.state === 'plunge') { this.setState('air'); this.jumped = false; } } else if (this.sit && (mag > 0.1 || this.buffer > 0 || !this.restful)) this.rest(false);
     this.wall = null; this[this.state](dt, mx, mz, mag, inp);
     const ex = clamp(this.x, bounds.x0 + 6, bounds.x1 - 6), ez = clamp(this.z, bounds.z0 + 6, bounds.z1 - 6); if (ex !== this.x) this.x = damp(this.x, ex, 3, dt); if (ez !== this.z) this.z = damp(this.z, ez, 3, dt);
   }
@@ -95,12 +108,12 @@ export class Player {
     const g = this.floor(this.x, this.z, this.y - Math.min(0, this.vy * dt)), w = waterAt(this.x, this.z);
     if (w > -99 && this.y < w - 0.55 && w - g.h > 1.0 && this.vy < 0) return this.enterWater(w, this.vy);
     if (this.y <= g.h && this.vy <= 0) { const fell = this.peak - g.h, v = this.vy; this.y = g.h; this.groundY = g.h; this.surface = g.kind; this.vy = 0; this.setState('ground'); this.emit('land', { fell, v });
-      if (fell > 8.5 && !this.ride?.soft) { this.landT = 0.6; this.stun = 0.5; this.vx = this.vz = 0; this.hurt(fell > 14 ? 2 : 1); } else { this.landT = fell > 1.2 ? 0.26 : 0.14; if (mag < 0.1) { this.vx *= 0.4; this.vz *= 0.4; } } }
+      if (fell > 8.5 && !this.ride?.soft) { this.landT = 0.6; this.stun = 0.5; this.vx = this.vz = 0; this.hurt(fell > 14 ? 2 : 1, 'fall'); } else { this.landT = fell > 1.2 ? 0.26 : 0.14; if (mag < 0.1) { this.vx *= 0.4; this.vz *= 0.4; } } }
   }
   // life is counted in hearts, also in parts of one; the screen shows it as HP (Fighter.unit is what one heart is worth)
-  hurt(n) { if (!this.hearts) return; this.hearts = this.hearts - n < 0.02 ? 0 : this.hearts - n; this.regen = this.classic ? 0 : -3; this.emit('hurt', { n }); if (!this.hearts) this.emit('faint'); }
+  hurt(n, by = null) { if (!this.hearts) return; this.by = by; if (this.sit) this.rest(false); this.hearts = this.hearts - n < 0.02 ? 0 : this.hearts - n; this.regen = this.classic ? 0 : -3; this.emit('hurt', { n }); if (!this.hearts) this.emit('faint'); }
   /** what really came back */
-  heal(n) { const h = Math.min(this.max, this.hearts + n) - this.hearts; if (h <= 0) return 0; this.hearts += h; this.emit('heal', { n: h }); return h; }
+  heal(n) { if (!this.hearts) return 0; /* whoever fell gets up at the crystal, or when a friend helps (Arena.mend) */ const h = Math.min(this.max, this.hearts + n) - this.hearts; if (h <= 0) return 0; this.hearts += h; this.emit('heal', { n: h }); return h; }
 
   climb(dt, mx, mz, mag, inp) {
     const c = this.climbN; let up = -(mx * c.nx + mz * c.nz), lat = -mx * c.nz + mz * c.nx; if (Math.abs(up) > Math.abs(lat) * 1.8) lat = 0; else if (Math.abs(lat) > Math.abs(up) * 1.8) up = 0;
@@ -121,10 +134,10 @@ export class Player {
   mantle(dt) { const m = this.m, D = 0.50, t = clamp(this.t / D), a = smooth(0, 0.68, t), b = smooth(0.38, 1, t); this.y = lerp(m.y0, m.y1, a); this.x = lerp(m.x0, m.x1, b); this.z = lerp(m.z0, m.z1, b); this.speed = 0; if (t >= 1) { this.y = m.y1; this.groundY = m.y1; this.vx = (m.x1 - m.x0) * 1.2; this.vz = (m.z1 - m.z0) * 1.2; this.peak = this.y; this.regrab = 0.2; this.setState('ground'); } }
 
   /** lava: it hurts, and you are back on the last firm ground */
-  scald() { this.emit('scald', { x: this.x, z: this.z }); [this.x, this.y, this.z] = this.firm; this.vx = this.vy = this.vz = 0; this.peak = this.groundY = this.y; this.wade = 0; this.lunge.t = 0; this.regrab = 0.3; this.setState('ground'); this.stun = 0.35; if (this.safe < 0.3) this.hurt(1); this.safe = Math.max(this.safe, 1.8); }
+  scald() { this.emit('scald', { x: this.x, z: this.z }); [this.x, this.y, this.z] = this.firm; this.vx = this.vy = this.vz = 0; this.peak = this.groundY = this.y; this.wade = 0; this.lunge.t = 0; this.regrab = 0.3; this.setState('ground'); this.stun = 0.35; if (this.safe < 0.3) this.hurt(1, 'lava'); this.safe = Math.max(this.safe, 1.8); }
   enterWater(level, v) { if (realm()?.lava) return this.scald(); this.level = level; this.setState('swim'); this.emit('splash', { v }); this.sink = clamp(-v * 0.05, 0, 0.75); this.vy = 0; this.regrab = 0.15; }
   swim(dt, mx, mz, mag, inp) {
-    const f = flowAt(this.x, this.z), sp = inp.run ? 3.7 : 2.5; this.steer(dt, mx * sp + f[0] * 1.7, mz * sp + f[1] * 1.7, 1, 9); this.turn(dt, mx, mz, 7); this.move(this.vx * dt, this.vz * dt); const w = waterAt(this.x, this.z), gh = heightAt(this.x, this.z);
+    const f = this.hearts ? flowAt(this.x, this.z) : [0, 0] /* the river does not carry off whoever waits for a crystal */, sp = inp.run ? 3.7 : 2.5; this.steer(dt, mx * sp + f[0] * 1.7, mz * sp + f[1] * 1.7, 1, 9); this.turn(dt, mx, mz, 7); this.move(this.vx * dt, this.vz * dt); const w = waterAt(this.x, this.z), gh = heightAt(this.x, this.z);
     if (w < this.level - 1) { this.y = this.level - 0.5; this.vy = 0.5; this.peak = this.y; this.vx = f[0] * 3 || this.vx; this.vz = f[1] * 3 || this.vz; this.jumped = true; this.regrab = 0.5; this.setState('air'); this.emit('over'); return; }
     if (w > -99) this.level = w; this.sink = damp(this.sink, 0, 4, dt); this.y = damp(this.y, this.level - 0.96 - this.sink + Math.sin(this.t * 2.6) * 0.035, 12, dt);
     const v = Math.hypot(this.vx, this.vz), prev = this.phase; this.speed = v; this.phase = (this.phase + dt * (0.45 + mag * (inp.run ? 1.15 : 0.75))) % 1; if (mag > 0.1 && Math.floor(prev * 2) !== Math.floor(this.phase * 2)) this.emit('stroke'); this.peak = this.y;
