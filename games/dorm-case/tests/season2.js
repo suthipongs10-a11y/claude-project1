@@ -94,7 +94,7 @@ for(const w of [320,360,420]){const p=await mk(w);
   await fits(p,'#main button',w+' ท้าย s11');await shot(p,'end_'+last+'_'+w);await p.ctx.close()}
 // ---------- 5. ทุกหน้าจอของเอนจินในทุกตอนของซีซั่น 2 ไม่มีคำของหอซีซั่น 1 ----------
 const HOME=/^s2[56789]$/;// ตอนที่เกิดที่ซอยจันทร์แรมเอง พูดถึงหอกับป้าศรีได้ ไม่ต้องตรวจ
-for(const EP of S2.filter(e=>!HOME.test(e))){const BAN=/^s(1[7-9]|[23]\d)$/.test(EP)?[...BAN0,'หอพัก','ผู้ดูแลหอ','พี่จุ๋ม','เด็กหอ','ในหอ','ผู้เช่า','หอของ']:BAN0;const p=await mk();const INIT=()=>{window.__noWelcome=1;window.__txt=[];const F=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(x,...a){if(this.canvas.width>=1000)window.__txt.push(x);return F.call(this,x,...a)}};
+for(const EP of S2.filter(e=>!HOME.test(e))){const BAN=/^s(1[7-9]|[2-4]\d)$/.test(EP)?[...BAN0,'หอพัก','ผู้ดูแลหอ','พี่จุ๋ม','เด็กหอ','ในหอ','ผู้เช่า','หอของ']:BAN0;const p=await mk();const INIT=()=>{window.__noWelcome=1;window.__txt=[];const F=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(x,...a){if(this.canvas.width>=1000)window.__txt.push(x);return F.call(this,x,...a)}};
  await p.addInitScript(INIT);await boot(p,EP);let seen=0;
  // ข้อความที่คดีเขียนเอง (เช่นใบเช่าล็อกเกอร์ในหลักฐาน) ตัดออกก่อนตรวจ เพราะตรวจเฉพาะคำของเอนจิน
  const own=await p.evaluate(BAN=>{const o=new Set();(function w(x){if(typeof x==='string'){if(BAN.some(k=>x.includes(k)))o.add(x.replace(/<[^>]+>/g,''))}else if(x&&typeof x==='object')Object.values(x).forEach(w)})(CASE);return [...o].sort((a,b)=>b.length-a.length)},BAN);

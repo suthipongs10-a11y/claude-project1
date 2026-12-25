@@ -68,7 +68,7 @@ for(const id of EPS){const tag=id;
   const fb=await p.evaluate(()=>{const b=document.querySelector('#main [data-s=recap]'),f=document.querySelector('#main .tagrow');return b?{t:b.innerText,top:!f||b.getBoundingClientRect().top<f.getBoundingClientRect().top}:null});
   ok(fb&&fb.t.includes('ทบทวนคดี')&&fb.t.includes('ไม่ใช้เวลา')&&fb.top,tag+' file tab: recap button above the evidence '+JSON.stringify(fb));
   if(SHOTE.includes(id))await shot(`${id}_file_360`);
-  let s0=await st(),v0=await saved();await p.click('#main [data-s=recap]');ok(await open(),tag+' file tab opens the recap sheet');
+  if(await p.evaluate(()=>!!CASE.veil))await p.evaluate(()=>{__game.S.flags.fell=1;__game.save?__game.save():0;__game.render()});let s0=await st(),v0=await saved();await p.click('#main [data-s=recap]');ok(await open(),tag+' file tab opens the recap sheet');
   const op=sqz(await sec('open'));
   ok(op.includes(sqz(D.blurb))&&D.intro.every(x=>op.includes(sqz(x)))&&D.first.every(x=>op.includes(sqz(x)))&&(!D.fn||op.includes(sqz(D.fn.title))&&(!D.fn.text||op.includes(sqz(D.fn.text)))),tag+' opening text matches intro, blurb, first card and first scene');
   const goal=await sec('goal'),nq=await p.locator('#sheet [data-rc=goal] ol li').count();

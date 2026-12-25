@@ -60,7 +60,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5'+S2E).split(',')){
   const S=()=>__game.S,go=t=>document.querySelector(`[data-tab=${t}]`).click();
   // ตรวจว่าเป้ายังให้หลักฐานใหม่ได้จริง
   const live=(s,id)=>{const pl=K.PLACES.find(x=>x.id===id);const has=c=>s.clues.includes(c),any=a=>!a||a.some(has);
-    if(pl){const st=pl.steps[s.place[id]||0];if(!st||!any(pl.need))return false;const r=Array.isArray(st)?st:st.r;if(!Array.isArray(st)&&(!any(st.need)||(st.gone&&st.gone(s))))return false;return !has(r[0])}
+    const inPl=()=>{const st=pl.steps[s.place[id]||0];if(!st||!any(pl.need))return false;const r=Array.isArray(st)?st:st.r;if(!Array.isArray(st)&&(!any(st.need)||(st.gone&&st.gone(s))))return false;return !has(r[0])};if(pl&&(inPl()||!K.P[id]))return inPl();
     const a=K.T[id];if(!a||(K.P[id].show&&!K.split&&!K.P[id].show(s)))return false;for(let i=s.talk[id]||0;i<a.length;i++){const st=a[i];
       const cs=[st.g&&st.g[2].clue,st.p&&st.p[2].clue].filter(Boolean);if(cs.some(c=>!has(c)))return true}return false};
   for(const id of Object.keys(K.P).filter(w=>w!==H.who).concat(K.PLACES.map(x=>x.id)))if(!H.cards[id])out.problems.push('no riddle for '+id);
@@ -75,13 +75,13 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5'+S2E).split(',')){
     if(qa('[data-a=ans]').length){R(qa('[data-a=ans]')).click();continue}
     go('people');const hb=document.querySelector('[data-a=hint]');
     if(hb&&!hb.disabled&&Math.random()<.7){
-      const m0=s.money,sl=K.clock?s.hr:s.slot,d=s.day,cost=typeof H.cost==='function'?H.cost(s):H.cost;hb.click();out.buys++;const t=S().flags.hintTo;
+      const m0=s.money,sl=K.clock?s.hr:s.slot,d=s.day,cost=typeof H.cost==='function'?H.cost(s):H.cost;const L0=K.clock?Object.keys(H.cards).filter(k=>live(s,k)):[];hb.click();out.buys++;const t=S().flags.hintTo;
       out.kinds[t]=(out.kinds[t]||0)+1;
       if(S().money!==m0-cost)out.problems.push(`money ${m0}->${S().money} cost ${cost}`);
       // ตอนนาฬิกา (s14) การดูคำทำนายกินหน่วยเวลา ไม่ใช่ช่วง
       if(!(K.clock?S().hr>sl:S().slot===sl+1))out.problems.push('slot not spent');
       if(+S().flags.hintDay!==d)out.problems.push('hintDay not set');
-      if(!live(S(),t))out.problems.push('hint points at finished '+t+' day '+d);
+      if(!live(S(),t)&&!L0.includes(t))out.problems.push('hint points at finished '+t+' day '+d);
       if(!S().last.text.includes(H.cards[t]))out.problems.push('reading text lacks riddle for '+t);
       if(S().phase==='play'){go('people');const hb2=document.querySelector('[data-a=hint]');
         if(hb2&&!hb2.disabled)out.problems.push('second reading allowed same day');else{out.blocked++;const m1=S().money;hb2&&hb2.click();if(S().money!==m1)out.problems.push('disabled hint charged')}
