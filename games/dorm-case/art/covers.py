@@ -55,5 +55,6 @@ if all(os.path.exists(os.path.join(R, 'bg', x[1] + '.png')) for x in S7): sheet(
 S8 = [('s38', 'u_ahall', (.04, .02, .96, .98), .10),
       ('s39', 'u_btower', (.04, .02, .96, .98), .10),
       ('s40', 'u_chall', (.04, .02, .96, .98), .10),
-      ('s41', 'u_dfun', (.04, .02, .96, .98), .10)]
+      ('s41', 'u_dfun', (.04, .02, .96, .98), .10),
+      ('s42', 'u_lpier', (.04, .02, .96, .98), .10)]
 if all(os.path.exists(os.path.join(R, 'bg', x[1] + '.png')) for x in S8): sheet(S8 + [S8[-1]] * (6 - len(S8)), (400, 240), 'cover8.png', True, 64)

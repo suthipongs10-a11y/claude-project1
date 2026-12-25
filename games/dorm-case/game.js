@@ -31,6 +31,7 @@ const BRAND='คดีหอจันทร์แรม',COVER={
  s39:[8,1,'u_btower','ทั้งหุบได้ยินเขาตีกลองตอนหกโมง หลังจากที่เขาตายแล้ว'],
  s40:[8,2,'u_chall','เครื่องเรียกชื่อเดียว มีคนลุกขึ้นพร้อมกันสี่คน'],
  s41:[8,3,'u_dfun','พวงหรีดในงานเขียนชื่อคุณ และคุณยังหิวข้าวอยู่'],
+ s42:[8,4,'u_lpier','เขายอมรับทุกข้อ เหลือช่องเดียวที่ไม่มีใครเขียนได้'],
  s27:[5,2,'u_bstone','สี่ลายเซ็น สี่คดี พิมพ์จากแท่นเดียวกัน'],s28:[5,3,'u_gbox','กล่องทองสี่ร้อยสิบสองใบ ข้างในเป็นตัวหนังสือ'],s29:[5,4,'u_zmap','สายที่ไม่มีคนโทรคืนนี้ กลายเป็นสายเดียวกันสามคน']},CROWS={1:5,2:3,3:2,4:2,5:3,6:2,7:2,8:3};
 const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
 const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(${XI('bg/cover'+c[0]+'.png')});background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/Math.max(1,CROWS[c[0]]-1)*100}%`:''};
@@ -463,6 +464,7 @@ const MGDEF={
  punch:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นคัดแทน',t:'',fx:{trust:-2}}},
  wake:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนที่รู้จักทั้งซอยชี้ให้',t:'',fx:{trust:-2}}},
  dunk:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นตวงแทน',t:'',fx:{trust:-2}}},
+ lamp:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'พายเรือเข้าไปจับเรียงด้วยมือ',t:'',fx:{cond:-2}}},
  seal:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนที่ถือตราส่องให้',t:'',fx:{trust:-2}}},
  stub:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นไล่ดูทีละแผ่น',t:'',fx:{trust:-2}}},
  wire:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนที่รู้เรื่องสายไล่ให้',t:'',fx:{trust:-2}}},
