@@ -442,6 +442,7 @@ const MGDEF={
  film:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นส่องแทน',t:'',fx:{trust:-2}}},
  dig:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นล้างให้',t:'',fx:{trust:-2}}},
  shade:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นจัดแสงแทน',t:'',fx:{trust:-2}}},
+ berth:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นจัดให้',t:'',fx:{trust:-2}}},
  shunt:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นบอกทีละขั้น',t:'',fx:{trust:-2}}},
  punch:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นคัดแทน',t:'',fx:{trust:-2}}},
  wake:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนที่รู้จักทั้งซอยชี้ให้',t:'',fx:{trust:-2}}},
