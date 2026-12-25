@@ -103,7 +103,7 @@ for(const id of (process.env.EPS||'s1,s2,s3,s5'+S2E).split(',')){
   // ฉากเปิดบางตอนมีหลายฉากต่อกัน (ตอนที่ 6 มีสาม)
   for(let i=0;i<5&&S().phase==='node';i++)qa('[data-a=pick]')[0].click();
   S().slot=1;S().money=20;if(CASE.id==='s29')S().w3={w:'a',at:S().hr,u:{}};go('people');const hb=document.querySelector('[data-a=hint]');
-  if(!hb||!hb.disabled||!/(เงิน|เงินทิป|เงินสด|งบหอ|เบี้ยเลี้ยง|เงินกองกลาง)ไม่พอ/.test(hb.closest('.person').textContent))out.problems.push('hint not blocked when broke '+JSON.stringify([S().hr,S().phase,hb&&hb.closest('.person').textContent]));
+  if(!hb||!hb.disabled||!/(เงิน|เงินติดตัว|เงินทิป|เงินสด|งบหอ|เบี้ยเลี้ยง|เงินกองกลาง)ไม่พอ/.test(hb.closest('.person').textContent))out.problems.push('hint not blocked when broke '+JSON.stringify([S().hr,S().phase,hb&&hb.closest('.person').textContent]));
   return out},G);
  res.problems=[...new Set(res.problems)];
  if(res.problems.length)fail(id+' hint: '+res.problems.slice(0,8).join(' | '));
