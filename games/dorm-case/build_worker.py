@@ -25,7 +25,7 @@ os.makedirs(out, exist_ok=True)
 sys.path.insert(0, src); sys.dont_write_bytecode = True
 from release import staged
 src = staged(src, out)  # ตัดตอนที่ยังไม่ปล่อยออก (release.json)
-TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png'}
+TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg'}
 files = {}
 for root, dirs, names in os.walk(src):
     dirs[:] = [d for d in dirs if d not in ('tests', 'wip', 'art')]  # tests, drafts and render scripts are not part of the deployed game
@@ -49,6 +49,7 @@ if m:
         ENDN[k] = {x: v[0] for x, v in (e.get('ENDS') or {}).items()}
         sea = re.search(r'ซีซั่น (\d+)', e.get('season', '')); no = re.search(r'ตอนที่ (\d+)', e.get('season', ''))
         EPM[k] = {'sea': int(sea.group(1)) if sea else 1, 'n': int(no.group(1)) if no else 0, 't': e.get('title', ''), 'good': e.get('good') or []}
+        EPM[k]['b'] = e.get('blurb', '')
         if k in CV: EPM[k]['cv'] = CV[k] + [CR[CV[k][0]]]
 # ทำเนียบนักสืบ: ตารางแต้มต่อตอนจบจาก episodes.js (tests/manifest.js สร้าง) และชื่อตำแหน่งจาก leaderboard.js ที่เดียวกับที่เกมใช้
 LBP, LBT = {}, []
@@ -70,11 +71,21 @@ PAGE = open(os.path.join(src, 'stats_page.mjs'), encoding='utf-8').read()  # ห
 LBMETA = 'const LBP=' + json.dumps(LBP, ensure_ascii=False) + ',LBT=' + json.dumps(LBT, ensure_ascii=False) + ';'
 META = 'const EPM=' + json.dumps(EPM, ensure_ascii=False) + ',EPN=' + json.dumps(EPN, ensure_ascii=False) + ',ENDN=' + json.dumps(ENDN, ensure_ascii=False) + ';'
 
+# หัวหน้าเว็บสำหรับลิงก์ที่แชร์ (Facebook LINE อ่านจาก HTML ไม่รัน JavaScript): แทนที่ <!--og--> ใน index.html
+if '<!--og-->' not in open(os.path.join(src, 'index.html'), encoding='utf-8').read():
+    sys.exit('build_worker.py: <!--og--> marker missing in index.html')
 WORKER = r"""
+const HX=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');let HTM='';const HC={};
+function html(o,e){if(!HTM)HTM=new TextDecoder().decode(Uint8Array.from(atob(F['/index.html'][1]),c=>c.charCodeAt(0)));const k=o+e;
+  if(!HC[k]){const m=e?EPM[e]:null,t=m?m.t+' · คดีหอจันทร์แรม ซีซั่น '+m.sea+' ตอนที่ '+m.n:'คดีหอจันทร์แรม · เกมสืบสวนไทย เล่นฟรีบนมือถือ',
+      d=m?m.b:'คุณคือผู้ดูแลหอคนใหม่ เงินค่าเช่าหายจากตู้เซฟ มีเวลาเจ็ดวันก่อนป้าแจ้งความ คุยกับผู้เช่า หาหลักฐาน แล้วชี้ตัวให้ถูกคน',i=o+'/og/'+(e||'home')+'.jpg';
+    const g=[['og:type','website'],['og:site_name','คดีหอจันทร์แรม'],['og:locale','th_TH'],['og:url',o+'/'+e],['og:title',t],['og:description',d],['og:image',i],['og:image:width','1200'],['og:image:height','630'],['og:image:alt',t]];
+    HC[k]=HTM.replace('<!--og-->',()=>'<meta name="description" content="'+HX(d)+'">'+g.map(x=>'<meta property="'+x[0]+'" content="'+HX(x[1])+'">').join('')+'<meta name="twitter:card" content="summary_large_image">')}
+  return new Response(HC[k],{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'}})}
 const DAY=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10); // วันตามเวลาไทย
 const clean=(s,n)=>String(s||'').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,n);
 const J=(o,s)=>new Response(JSON.stringify(o),{status:s||200,headers:{'content-type':'application/json','cache-control':'no-store'}});
-const EVS=['visit','start','end','don','day','first','next','fb','grp','lb','sf'];
+const EVS=['visit','start','end','don','day','first','next','fb','grp','lb','sf','lnk','rw'];
 // ข้อความจากผู้เล่น (feedback.js): หัวข้อ คะแนน 1-4 (0 หรือไม่ส่ง = ไม่ให้คะแนน) ข้อความ 600 ช่องติดต่อ 80 · ส่งได้ 5 ครั้งต่อ 10 นาที 20 ครั้งต่อวัน ต่อเครื่องและต่อไอพี
 const FBT=['like','stuck','want','bug','ask','other','rating'],FBD=['ios','android','desktop'],FBA=['facebook','line','messenger','other'];
 const FBL={like:'ชอบ / ไม่ชอบตรงไหน',stuck:'ติดอยู่ ไปต่อไม่ได้',want:'อยากเล่นแนวไหนต่อ',bug:'เจอข้อผิดพลาด',ask:'ถามทีมงาน',other:'อื่น ๆ',rating:'ให้คะแนนตอนจบ'},FBR=['','ไม่ชอบ','เฉย ๆ','ชอบ','ชอบมาก'];
@@ -136,7 +147,7 @@ function lbRude(x){const p=lbPlain(x),f=[lbFold(x,'i'),lbFold(x,'l')],w=String(x
 function lbWhy(x){if(x.length<2||x.length>20)return 'len';if(/[^\s@]+@[^\s@]+\.[^\s@]+/.test(x))return 'email';if(LBURL.test(x))return 'url';if(x.includes('@'))return 'at';
   if((x.match(/[0-9\u0E50-\u0E59]/g)||[]).length>=6)return 'phone';if(/[^\u0E00-\u0E7FA-Za-z0-9 ._-]/.test(x))return 'chars';if(lbRude(x))return 'rude';return ''}
 // ---------- บัญชีผู้เล่น (account.js) · ชื่อ: กฎเดียวกับ okName ใน account.js ----------
-const ACN=/^[a-z0-9\u0E01-\u0E3A\u0E40-\u0E4E_.-]{3,20}$/,ACK=/^dormcase[a-z0-9_]{0,32}$/,ACX=/^dormcase_(acc|accm|iab|mute|calm|supd|sup_ck|probe)$/;
+const ACN=/^[a-z0-9\u0E01-\u0E3A\u0E40-\u0E4E_.-]{3,20}$/,ACK=/^dormcase[a-z0-9_]{0,32}$/,ACX=/^dormcase(_(acc|accm|iab|mute|calm|supd|sup_ck|probe)|[a-z0-9_]*_rw)$/;
 const ACL={keys:80,val:600e3,total:4e6,body:2e6,tk:10,life:365*864e5,win:15*60e3,fails:10,ip:{reg:[20,60],login:[60,400]}};
 const accHash=async(salt,x)=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+x)));
 const accRnd=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
@@ -299,7 +310,7 @@ export class Stats{constructor(state){this.st=state.storage;this.lbc=null}
     if(u.pathname==='/fbdel'||u.pathname==='/fbread'){const id=String(b.id||'');if(!FBID.test(id))return J({ok:false},400);const m=await this.st.get(id);if(!m)return J({ok:false},404);
       if(u.pathname==='/fbdel')await this.st.delete(id);else await this.st.put(id,{...m,rd:b.v===0?0:1});return J({ok:true})}
     if(u.pathname==='/hit'){const day=DAY(),ev=clean(b.e,8),d=clean(b.d,40),uid=clean(b.u,24);
-      if(!EVS.includes(ev)||uid.length<8||(ev==='sf'&&!/^(see|open|gate|end|buy)\.[a-z0-9]{1,16}(\.[a-z0-9]{1,16})?$/.test(d)))return new Response('bad',{status:400});
+      if(!EVS.includes(ev)||uid.length<8||(ev==='lnk'&&!(/^s\d+$/.test(d)&&EPM[d]))||(ev==='rw'&&!(/^s\d+\.\d$/.test(d)&&EPM[d.split('.')[0]]))||(ev==='sf'&&!/^(see|open|gate|end|buy)\.[a-z0-9]{1,16}(\.[a-z0-9]{1,16})?$/.test(d)))return new Response('bad',{status:400});
       await this.inc('c|'+day+'|'+ev+'|'+d);
       if(ev==='visit'){if(await this.once('u|'+day+'|'+uid))await this.inc('c|'+day+'|uniq|');
         if(!(await this.st.get('p|'+uid))){await this.st.put('p|'+uid,day);await this.inc('c|'+day+'|new|');await this.inc('c|all|players|')}}
@@ -355,9 +366,13 @@ export default{async fetch(req,env){const url=new URL(req.url);let p=url.pathnam
       const f=ff(String(fm.get('f')||''));return new Response(null,{status:303,headers:{location:'/stats?k='+encodeURIComponent(k)+(f?'&fb='+f:'')+'#fb'}})}
     const f=ff(url.searchParams.get('fb')||'');
     const o=await (await S().fetch('https://s/all?fb='+f)).json();return new Response(page(o,k,f),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}})}
+  // ลิงก์ของตอน /s17: หน้าเกมเดิมที่มีชื่อ คำชวน และภาพแชร์ของตอนนั้น (episodes.js อ่านตอนจากพาธเอง) ตอนที่ยังไม่มี = กลับหน้าแรก
+  const lk=/^\/(s\d+)\/?$/i.exec(p);if(lk){const e=lk[1].toLowerCase(),u='/'+e;if(!EPM[e])return Response.redirect(url.origin+'/',302);if(p!==u)return Response.redirect(url.origin+u+url.search,302);return html(url.origin,e)}
+  if(p==='/'||p==='/index.html')return html(url.origin,'');
+  if(p.startsWith('/og/'))return env.IMG.fetch(req);
   if(p.startsWith('/img/'))return env.IMG.fetch(req);
   if(p.startsWith('/bg/'))return env.BG.fetch(req);
-  if(p==='/')p='/index.html';const f=F[p];
+  const f=F[p];
   if(!f)return new Response('Not found',{status:404});
   return new Response(Uint8Array.from(atob(f[1]),c=>c.charCodeAt(0)),{headers:{'content-type':f[0],'cache-control':'no-cache'}})}};"""
 # รูปแยกเป็น Worker อีกสองตัว (dorm-case-img, dorm-case-bg) เพราะสคริปต์ตัวเดียวมีเพดานขนาด ตัวหลักเรียกผ่าน service binding
@@ -370,9 +385,10 @@ def emit(name, js, extra=''):
     wn = 'dorm-case' if name == 'main' else 'dorm-case-' + name
     open(os.path.join(d, 'wrangler.toml'), 'w').write('name="%s"\nmain="index.js"\ncompatibility_date="2026-06-01"\nworkers_dev=%s\n' % (wn, 'true' if name == 'main' else 'false') + extra)
 for part in ('img', 'bg'):
-    sel = {k: v for k, v in files.items() if k.startswith('/' + part + '/')}
+    # og/ ภาพตอนแชร์ลิงก์ อยู่ใน Worker เดียวกับ img
+    sel = {k: v for k, v in files.items() if k.startswith('/' + part + '/') or (part == 'img' and k.startswith('/og/'))}
     emit(part, "const F=" + json.dumps(sel) + ASSET)
-code = {k: v for k, v in files.items() if not k.startswith(('/img/', '/bg/'))}
+code = {k: v for k, v in files.items() if not k.startswith(('/img/', '/bg/', '/og/'))}
 emit('main', "const F=" + json.dumps(code) + ";" + META + LBMETA + WORKER.replace('/*STATS_PAGE*/', PAGE),
      '[[services]]\nbinding="IMG"\nservice="dorm-case-img"\n[[services]]\nbinding="BG"\nservice="dorm-case-bg"\n'
      '[[durable_objects.bindings]]\nname="STATS"\nclass_name="Stats"\n[[migrations]]\ntag="v1"\nnew_sqlite_classes=["Stats"]\n')

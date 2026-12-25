@@ -8,6 +8,8 @@ def held(src):
     if not code: return L, []
     g = lambda *a: subprocess.run(['git', '-C', src, *a], capture_output=True, text=True, check=True).stdout.split('\n')
     new = g('diff', '--name-only', '--relative', '--diff-filter=A', r['at'], '--', 'img', 'bg') + g('ls-files', '-o', '--exclude-standard', '--', 'img', 'bg')
+    og = os.path.join(src, 'og')  # ภาพตอนแชร์ลิงก์ของตอนที่ยังพัก
+    code += ['og/' + f for f in (os.listdir(og) if os.path.isdir(og) else []) if (m := re.fullmatch(r's(\d+)\.jpg', f)) and int(m.group(1)) > L]
     return L, code + [f for f in new if f and not re.fullmatch(r'bg/cover\d+\.png', f)]
 def staged(src, out):
     L, h = held(src)

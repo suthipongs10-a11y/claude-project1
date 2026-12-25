@@ -89,12 +89,12 @@ function seaSec(sea,D){const {all,tot,sum,dev,since,rate}=D,eps=Object.keys(EPM)
     const cps=Object.keys(all).filter(k=>k.startsWith('reach|'+e+'.')).map(k=>k.slice(7+e.length)).sort((a,b)=>parseInt(a.replace('h',''))-parseInt(b.replace('h',''))||(a<b?-1:1));
     const top=Math.max(s,f,1),col=(l,n,c)=>`<span class="cl ${c||''}"><b>${N(n)}</b><i style="height:${Math.round(Math.min(1,n/top)*64)}px"></i><small>${l}</small><small>${PC(n,s)}%</small></span>`;
     const en=Object.keys(tot).filter(k=>k.startsWith('end|'+e+'.')).map(k=>[k.slice(5+e.length),tot[k]]).sort((a,b)=>b[1]-a[1]),em=en.length?en[0][1]:1;
-    const miss=Object.keys(ENDN[e]||{}).filter(k=>!en.some(z=>z[0]===k)),nx=tot['next|'+e]||0,rt=rate[e],rn=rt?rt[1]+rt[2]+rt[3]+rt[4]:0;
+    const miss=Object.keys(ENDN[e]||{}).filter(k=>!en.some(z=>z[0]===k)),nx=tot['next|'+e]||0,lk=tot['lnk|'+e]||0,rw=sum(tot,'rw|'+e+'.'),rt=rate[e],rn=rt?rt[1]+rt[2]+rt[3]+rt[4]:0;
     return `<details class=ep><summary>${head}<span class=tk><i style="width:${s*100/mx}%"></i><i class=fi style="width:${Math.min(s,f)*100/mx}%"></i></span><span class=en>เริ่ม <strong>${N(s)}</strong> · จบ <strong>${N(f)}</strong> (${PC(f,s)}%)</span></span></summary>
       <div class=eb><h4>เล่นไปถึงไหน (เครื่อง)</h4><div class=cols>${col('เริ่ม',s,'c0')}${cps.map(c=>col({'1a':'พ้นฉากเปิด','1b':'ทำอย่างแรก','1c':'คืนแรก'}[c]||(c[0]==='h'?'ชม.'+esc(c.slice(1)):'วัน '+esc(c)),all['reach|'+e+'.'+c])).join('')}${col('จบ',f,'c9')}</div>
       <h4>ตอนจบที่ได้ (เล่นจบ ${N(r)} รอบ)</h4>${en.map(([k,v])=>hbar(esc(nm(ENDN[e],k)),v,em,k===x.best?'<em>ดีที่สุด</em>':(x.good||[]).includes(k)?'<em>จบดี</em>':'')).join('')||'<p>ยังไม่มีใครเล่นจบ</p>'}
       ${miss.length?`<p class=nt>ยังไม่มีใครได้ ${miss.length} แบบ: ${miss.map(k=>esc(ENDN[e][k])+(k===x.best?' (ดีที่สุด)':'')).join(' · ')}</p>`:''}
-      <p class=nt>${nx?`มาจากปุ่มตอนต่อไป ${N(nx)} ครั้ง`:''}${nx&&rn?' · ':''}${rn?`คะแนนเฉลี่ย ${((rt[1]+2*rt[2]+3*rt[3]+4*rt[4])/rn).toFixed(2)} จาก 4 (${rn} คน)`:''}</p></div></details>`};
+      <p class=nt>${[nx?`มาจากปุ่มตอนต่อไป ${N(nx)} ครั้ง`:'',lk?`มาจากลิงก์ของตอน ${N(lk)} ครั้ง`:'',rw?`กดย้อนกลับไปกลางคดี ${N(rw)} ครั้ง`:''].filter(Boolean).join(' · ')}${(nx||lk||rw)&&rn?' · ':''}${rn?`คะแนนเฉลี่ย ${((rt[1]+2*rt[2]+3*rt[3]+4*rt[4])/rn).toFixed(2)} จาก 4 (${rn} คน)`:''}</p></div></details>`};
   return `<section class=pane id=s${sea}><h2>ซีซั่น ${sea} · ${SEAN[sea]||''}</h2>
 <div class=k>${tile('คนเล่นซีซั่นนี้',d.p)}${tile('จบอย่างน้อย 1 ตอน',d.f)}${tile('เล่นจบ (รอบ)',eps.reduce((a,e)=>a+runs(e),0))}${tile('ได้ตอนจบดีที่สุด (รอบ)',best)}</div>
 <div class=box><h3>${eps.length} ตอน</h3><div class=lg><span><i class=a1></i>เริ่มเล่น</span><span><i class=a2></i>เล่นจบ</span></div><p class=nt>แตะที่ตอนเพื่อดูว่าเลิกเล่นตรงไหน และได้ตอนจบอะไร</p>${eps.map(card).join('')}</div>

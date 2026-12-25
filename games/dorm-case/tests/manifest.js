@@ -34,7 +34,9 @@ window.CASES=window.CASES||{};
 window.EPMAN=${JSON.stringify(out)};
 window.LBPTS=${JSON.stringify(LBPTS)};
 ${UBG.length?'window.UBG='+JSON.stringify(UBG)+';\n':''}${UFA.length?'window.UFA='+JSON.stringify(UFA)+';\n':''}(function(){const M=window.EPMAN;Object.keys(M).forEach(id=>{window.CASES[id]=Object.assign({_stub:1},M[id])});
-  let cur=Object.keys(M)[0];try{const c=localStorage.getItem('dormcase_cur');if(c&&M[c])cur=c}catch(e){}
+  // ลิงก์ของตอน: /s17 (Worker ส่งหน้าเดียวกัน) หรือ ?ep=s17 เลือกตอนนั้นก่อนโหลดไฟล์ · game.js อ่าน EPLINK
+  const l=(location.pathname.match(/\\/(s\\d+)$/)||location.search.match(/[?&]ep=(s\\d+)(?:&|$)/)||[])[1]||'';window.EPLINK=M[l]?l:'';
+  let cur=Object.keys(M)[0];try{if(window.EPLINK)localStorage.setItem('dormcase_cur',l);const c=localStorage.getItem('dormcase_cur');if(c&&M[c])cur=c}catch(e){}if(window.EPLINK)cur=l;
   // โหลดตอนปัจจุบันแบบต่อคิว (ก่อนสคริปต์ถัดไป) เกมจึงเปิดได้ทันทีเหมือนเดิม ถ้าไฟล์โหลดไม่ได้ เอนจินจะขึ้นปุ่มลองใหม่
   // ไฟล์ไหนโหลดไม่ขึ้นจด EPFAIL[ตอน] ไว้ เอนจินจะถือว่าตอนนี้ยังไม่พร้อม (แม้ไฟล์คดีจะขึ้นแล้วแต่ไฟล์ชีวิตในหอไม่ขึ้น)
   document.write(M[cur].files.map(f=>'<script src="'+f+'" onerror="(window.EPFAIL=window.EPFAIL||{})[\\''+cur+'\\']=1"><\\/script>').join(''))})();

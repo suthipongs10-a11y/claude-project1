@@ -23,7 +23,7 @@
 
 ไม่ต้องเล่นซีซั่นก่อนหน้า เริ่มตอนนี้ได้เลย
 เล่นฟรีบนมือถือ ไม่ต้องโหลดแอป
-https://dorm-case.tanakonp99.workers.dev
+https://dorm-case.tanakonp99.workers.dev/s17
 
 จบได้ 12 แบบ ใครได้แบบไหนมาบอกกันในคอมเมนต์ แต่อย่าเพิ่งสปอยล์คนอื่นนะครับ
 
@@ -36,12 +36,11 @@ https://dorm-case.tanakonp99.workers.dev
 ซีซั่น 3 ตอนที่ 1 "สายที่ 19" เปิดให้เล่นแล้วครับ
 คืนเดียว หกชั่วโมง สายเข้าไม่หยุด
 เริ่มได้เลยไม่ต้องเล่นภาคก่อน เล่นฟรีบนมือถือ
-https://dorm-case.tanakonp99.workers.dev
+https://dorm-case.tanakonp99.workers.dev/s17
 
 ## คอมเมนต์แรก (ปักหมุด)
 
-เล่นที่นี่ครับ https://dorm-case.tanakonp99.workers.dev
-เปิดหน้าแรกแล้วแตะใบ "คดีใหม่ · ซีซั่น 3"
+เล่นที่นี่ครับ https://dorm-case.tanakonp99.workers.dev/s17
 ใครไม่ชอบเล่นแข่งกับเวลา ในมินิเกมมีปุ่มเล่นแบบไม่จับเวลาครับ
 คุยเรื่องคดีกันได้ที่กลุ่ม https://www.facebook.com/groups/rrstudiogame
 
@@ -54,4 +53,4 @@ https://dorm-case.tanakonp99.workers.dev
 
 ใครลบมันออก แล้วลบทำไม
 ซีซั่น 3 ตอนที่ 1 "สายที่ 19"
-https://dorm-case.tanakonp99.workers.dev
+https://dorm-case.tanakonp99.workers.dev/s17

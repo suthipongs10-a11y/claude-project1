@@ -1,0 +1,22 @@
+// ภาพตอนแชร์ลิงก์ (Facebook LINE) 1200x630: node art/post/og.js [s17,s18|home|all]  ได้ og/<ตอน>.jpg และ og/home.jpg
+// ฉากและกรอบจาก art/covers.py · ประโยคจาก COVER ใน game.js · ชื่อจาก episodes.js · สีและฟอนต์ประจำซีซั่นจาก index.html (ต้องต่อเน็ตเพื่อโหลดฟอนต์)
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'..','..'),rd=f=>fs.readFileSync(path.join(R,f),'utf8');
+const CSS=rd('index.html'),CV=rd('art/covers.py'),G=rd('game.js'),EP=JSON.parse(rd('episodes.js').match(/window\.EPMAN=(\{.*?\});\n/)[1]);
+const SC=Object.fromEntries([...CV.matchAll(/\('(s\d+)', '(\w+)', \(([^)]*)\)/g)].map(m=>[m[1],[m[2],m[3].split(',').map(Number)]]));
+const TAG=Object.fromEntries([...G.slice(G.indexOf('COVER={'),G.indexOf('CROWS={')).matchAll(/\b(s\d+):\[\d,\d+,'\w+','([^']*)'/g)].map(m=>[m[1],m[2]]));
+const pal=id=>Object.fromEntries([...CSS.match(new RegExp('\\[data-ep='+id+'\\](?:,\\[data-ep=\\w+\\])?\\{([^}]*)\\}'))[1].matchAll(/--(\w+):(#\w{6})/g)].map(m=>[m[1],m[2]]));
+const FONT={1:'Chonburi',2:'Mitr',3:'Chakra Petch',4:'Pridi',5:'Trirong'},sea=id=>+((EP[id].season.match(/ซีซั่น (\d+)/)||[])[1]||1),no=id=>(EP[id].season.match(/ตอนที่ (\d+)/)||[])[1];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
+function page(id){const home=id==='home',e=home?'s1':id,n=sea(e),P=pal(e),[sc,b]=home?['ext',[0,0,1,1]]:SC[e],px=fs.readFileSync(path.join(R,'bg',sc+'.png')).readUInt32BE(16)<600,x=((b[0]+b[2])/2*100).toFixed(0),y=((b[1]+b[3])/2*100).toFixed(0);
+  return `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Mitr:wght@500&family=Chakra+Petch:wght@600&family=Pridi:wght@500&family=Trirong:wght@600&family=IBM+Plex+Sans+Thai:wght@500;600&display=block" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;position:relative;overflow:hidden;background:${P.deep};color:#f6f2e8;font-family:'IBM Plex Sans Thai',sans-serif}
+img{position:absolute;inset:0;width:1200px;height:630px;object-fit:cover;object-position:${x}% ${y}%;${px?'image-rendering:pixelated;':''}}
+.s{position:absolute;inset:0;background:linear-gradient(180deg,rgba(${rgb(P.deep)},.10) 0,rgba(${rgb(P.deep)},.05) 30%,rgba(${rgb(P.deep)},.80) 66%,rgba(${rgb(P.deep)},.97) 100%)}
+.t{position:absolute;left:56px;right:56px;bottom:48px}.e{font-size:32px;font-weight:600;color:${P.lamp};margin-bottom:6px}.h{font-family:'${FONT[n]}';font-weight:${{1:400,2:500,3:600,4:500,5:600}[n]};font-size:${home?84:78}px;line-height:1.24;text-wrap:balance}
+.g{font-size:34px;font-weight:500;line-height:1.4;margin-top:8px;max-width:820px;text-wrap:balance}.b{position:absolute;right:0;bottom:4px;background:${P.lamp};color:${P.onlamp};font-weight:600;font-size:28px;padding:12px 24px;border-radius:${n===2?14:4}px}</style></head>
+<body><img src="file://${path.join(R,'bg',sc+'.png')}"><div class="s"></div><div class="t"><div class="e">${home?'เกมสืบสวนไทย':`คดีหอจันทร์แรม · ซีซั่น ${n} ตอนที่ ${no(e)}`}</div><div class="h">${home?'คดีหอจันทร์แรม':EP[e].title}</div><div class="g">${home?'หอพักเก่าในซอย กับคำถามที่ไม่มีใครอยากตอบ':TAG[e]}</div><div class="b">เล่นฟรีบนมือถือ</div></div></body></html>`}
+(async()=>{const a=process.argv[2]||'all',ids=a==='all'?['home',...Object.keys(EP)]:a.split(','),b=await chromium.launch({args:['--allow-file-access-from-files']}),p=await b.newPage({viewport:{width:1200,height:630}});fs.mkdirSync(path.join(R,'og'),{recursive:true});const tmp=path.join(require('os').tmpdir(),'og_page.html');
+for(const id of ids){fs.writeFileSync(tmp,page(id));await p.goto('file://'+tmp);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(250);
+  const o=await p.evaluate(()=>{const t=document.querySelector('.h'),g=document.querySelector('.g').getBoundingClientRect(),b=document.querySelector('.b').getBoundingClientRect(),r=document.createRange();r.selectNodeContents(document.querySelector('.g'));const w=r.getBoundingClientRect();return [document.fonts.check('20px "'+getComputedStyle(t).fontFamily.replace(/['"]/g,'').split(',')[0]+'"',t.textContent),t.getBoundingClientRect().height,w.right>b.left&&w.bottom>b.top]});
+  const f=path.join(R,'og',id+'.jpg');await p.screenshot({path:f,type:'jpeg',quality:82});console.log(id,Math.round(fs.statSync(f).size/1024)+'KB',o[0]?'':'ฟอนต์ไม่ขึ้น',o[2]?'ทับปุ่ม':'')}
+await b.close()})()

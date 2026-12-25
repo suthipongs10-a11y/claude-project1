@@ -8,18 +8,19 @@
 //  lb ทำเนียบนักสืบ view เปิดแผ่น sign ลงชื่อสำเร็จ rename เปลี่ยนชื่อสำเร็จ leaderboard.js เรียก
 //  grp กดลิงก์กลุ่มคนเล่น ที่.ชนิด เช่น end.facebook rate.line close.other menu.line หรือ ที่.copy กดคัดลอกลิงก์โอเพนแชต group.js เรียก
 //  sf แฟ้มลับ see.end see.menu open.f1 gate.f1 end.f1.<ตอนจบ> (files.js) · buy.open buy.sent buy.code (support.js)
-// เอนจินเรียก window.dcStat(ev,d) เองสำหรับ first next
+//  lnk เปิดเกมจากลิงก์ของตอน (/s17) · rw กดย้อนกลับไปกลางคดี <ตอน>.<วัน>
+// เอนจินเรียก window.dcStat(ev,d) เองสำหรับ first next rw
 (function(){if(!/^https?:$/.test(location.protocol)||!/\.workers\.dev$/.test(location.hostname)||/[?&]nostat=1/.test(location.search))return;
   var L;try{L=localStorage;L.getItem('x')}catch(e){return}
   var uid=L.getItem('dormcase_uid'),fresh=!uid;if(fresh){uid=Math.random().toString(36).slice(2,12)+Date.now().toString(36);try{L.setItem('dormcase_uid',uid)}catch(e){}}
   var sent={};try{sent=JSON.parse(sessionStorage.getItem('dormcase_st')||'{}')}catch(e){}
   function hit(ev,d){var k=ev+':'+(d||'');if(sent[k])return;sent[k]=1;try{sessionStorage.setItem('dormcase_st',JSON.stringify(sent))}catch(e){}
     try{fetch('/api/hit',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({u:uid,e:ev,d:d||'',n:fresh?1:0})}).catch(function(){})}catch(e){}}
-  window.dcStat=function(ev,d){if(/^(first|next|fb|grp|lb|sf)$/.test(ev))hit(ev,String(d||'').slice(0,40))};
+  window.dcStat=function(ev,d){if(/^(first|next|fb|grp|lb|sf|rw)$/.test(ev))hit(ev,String(d||'').slice(0,40))};
   var ref='';try{ref=document.referrer?new URL(document.referrer).hostname:''}catch(e){}
   if(ref===location.hostname)ref='';
   var ua=navigator.userAgent||'';if(/\bLine\//.test(ua))ref='line-app';else if(/FBAN|FBAV|FB_IAB/.test(ua))ref='facebook-app';else if(/TikTok|musical_ly/i.test(ua))ref='tiktok-app';
-  hit('visit',ref||'direct');
+  hit('visit',ref||'direct');if(window.EPLINK)hit('lnk',window.EPLINK);
   document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var x=t.closest('[data-s=donate]'),w=function(el){return /^(menu|end)$/.test(el&&el.dataset.w)?'.'+el.dataset.w:''};
     if(x)hit('don','open'+w(x));else if(t.closest('.donate a'))hit('don','save'+w(t.closest('.donate')))},true);
   setInterval(function(){try{var G=window.__game,S=G&&G.S,K=window.CASE;if(!S||!K)return;var ep=K.id||L.getItem('dormcase_cur')||'s1';

@@ -300,7 +300,21 @@ function nextDay(){const R=S.arcR||{},nm=w=>P[w]?P[w].name:'';let notes=[];
   S.last={title:CK()?CK().rollTitle||'ครึ่งวันผ่านไป':'คืนผ่านไป',text:'',delta:notes.join(' · '),cam,due,dl,roll:1,xc:(nx&&nx.cards)||null};
   nudge();
   drawEvent();
-  const m=K.morning[S.day],e=m?null:evNow();if(m)enter(m,'play');else if(e)enter(e,'play');else if(CK())flow();else S.phase='play';save();render()}
+  const m=K.morning[S.day],e=m?null:evNow();if(m)enter(m,'play');else if(e)enter(e,'play');else if(CK())flow();else S.phase='play';save();rwKeep();render()}
+// ---------- ย้อนกลับไปกลางคดี: เก็บสถานะต้นวันของสองวัน (วันที่ K.days-3 กับ K.days-2 · ตอนนาฬิกาคือช่วงของ S.day) ไว้ใน <save>_rw ของเครื่องนี้ ----------
+// จบแบบที่ไม่ใช่ตอนจบดีที่สุดแล้วกลับไปวันนั้นได้โดยไม่ต้องเริ่มใหม่ เกณฑ์และหลักฐานที่ต้องใช้เท่าเดิม หลักฐานที่ได้หลังจากนั้นหายไป
+// {sd: เมล็ดของรอบนี้ (รอบใหม่ = ทิ้งของเก่า), ts, s:{วัน:สถานะ}} · เก็บไม่เกิน RWEP ตอนล่าสุด กันที่เก็บเต็ม
+const RWEP=3,rwKey=id=>CASES[id].save+'_rw',rwDays=()=>[K.days-3,K.days-2].filter(d=>d>1);
+function rwKeep(){if(!rwDays().includes(S.day)||['end','intro'].includes(S.phase))return;const k=rwKey(K.id),o=LS.get(k,null),r=o&&o.sd===S.seed&&o.s?o:{sd:S.seed,s:{}};r.ts=Date.now();r.s[S.day]=S;
+  ORDER.filter(id=>id!==K.id).map(id=>[rwKey(id),(LS.get(rwKey(id),null)||{}).ts||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(RWEP-1).forEach(x=>{try{localStorage.removeItem(x[0])}catch(e){}});LS.set(k,r)}
+const rwGet=()=>{const o=LS.get(rwKey(K.id),null);return o&&S&&o.sd===S.seed&&o.s?rwDays().filter(d=>o.s[d]&&o.s[d].v===2).map(d=>[d,o.s[d]]):[]};
+const rwOn=()=>!!(S&&S.phase==='end'&&S.end&&S.end.id!==(K.ENDS.best?'best':K.good[0])&&rwGet().length);
+function rwCard(){if(!rwOn())return '';
+  return `<div class="card rw"><span class="stampmark">ย้อนกลับ</span><h2>กลับไปแก้มือ</h2><p>ไม่ต้องเริ่มใหม่ตั้งแต่ต้น เลือกจุดที่อยากกลับไป สิ่งที่ทำและหลักฐานที่ได้หลังจากนั้นจะหายไป เกณฑ์ปิดคดีเท่าเดิม และตอนจบที่เจอแล้วยังอยู่ในสมุดคดี</p></div>
+  <div class="btns" style="margin-bottom:12px">${rwGet().slice().reverse().map(([d,s])=>`<button class="act" data-a="rewind" data-d="${d}">${CK()?'กลับไปตอน '+clockStr(s.hr):'กลับไปเช้าวันที่ '+d}<small>ตอนนั้นมีหลักฐาน ${(s.clues||[]).length} ชิ้น · ${CK()?'เหลืออีก '+DUR(Math.max(0,(s.hmax!=null?s.hmax:CK().hours)-s.hr),1):'เหลืออีก '+(K.days-d+1)+' วัน'}</small></button>`).join('')}</div>`}
+function rewind(d){if(!rwOn())return;const o=LS.get(rwKey(K.id),null),s=o.s[d];if(!s)return;const n=(S.rw||0)+1;stat('rw',K.id+'.'+d);
+  Object.keys(o.s).forEach(x=>{if(+x>d)delete o.s[x]});LS.set(rwKey(K.id),o);// วันหลังจากนั้นเก็บใหม่ตามทางที่เดินรอบนี้
+  menu=false;book=false;modal=null;sheet=null;fresh_clues=[];DJ={};DJC=[];docsNow=[];MGC=null;S=revive(JSON.parse(JSON.stringify(s)));S.rw=n;save();render();window.scrollTo(0,0)}
 function logDay(){S.dlog=(S.dlog||[]).filter(x=>x.d!==S.day);S.dlog.push({d:S.day,t:S.trust,h:S.heat,n:S.clues.length})}
 // กล้องหน้าหอลดค่าถูกจับตาจากเหตุการณ์กลางดึกลง 2
 const camAdj=(n,fx)=>S.pw.cam&&n.night&&S.after==='sleep'&&fx.heat>0?{...fx,heat:Math.max(0,fx.heat-2)}:fx;
@@ -1107,6 +1121,7 @@ function render1(){if(EP)return renderLoad();if(window.SF&&SF.on){head('แฟ�
      <p class="delta">${TX('gradeL')}: ${grade()} · หลักฐาน ${S.clues.length}/${TOTAL} · ตอนจบที่เจอแล้ว ${found.length}/${Object.keys(K.ENDS).length}</p></div>
      ${tn?`<p class="tellhint">ลองย้อนอ่านไลน์กลุ่ม${CK()?'รอบ '+dLbl(tn,1):'คืนวันที่ '+tn} ตอนนั้นมีคนพิมพ์ไม่เหมือนเดิมแล้ว</p>`:''}
      ${good&&K.teaser?`<div class="card dark"><h2>ยังไม่จบ</h2><p>${K.teaser}</p></div>`:''}
+     ${rwCard()}
      ${nextCard(nxt,good)}${s2Card()}
      ${GR()&&good&&!(!nxt&&K.closing)?GRP.endCard('top'):''}
      ${window.SF&&seasonOf(K)===1?SF.endCard(K.id):''}
@@ -1218,9 +1233,10 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a
    case'map':if(mapOn()){S.scene=MP().scene||S.scene;sheet={kind:'map'};render()}break;
    case'mapx':{const i=S.mapX.indexOf(d.id);if(i<0)S.mapX.push(d.id);else S.mapX.splice(i,1);save();renderSheet();break}
    case'mapgo':mapGo(d.id);break;case'hint':hint();break;case'mg':manage(d.k);break;case'acc':accuse(d.w);break;
+   case'rewind':rewind(+d.d);break;
    case'restart':menu=false;S=seeded(fresh());modal=null;sheet=null;save();render();break;
    case'share':share();break;
-   case'copy':{const sc=S.sub&&CO()?` สรุปถูก ${score(S.sub).n}/${NSL()}`:'',t=`${K.title} ${K.season}: ฉันได้ตอนจบ “${K.ENDS[S.end.id][0]}” ${TX('gradeMe')}${grade()} เก็บหลักฐานได้ ${S.clues.length}/${TOTAL}${sc}`;
+   case'copy':{const sc=S.sub&&CO()?` สรุปถูก ${score(S.sub).n}/${NSL()}`:'',t=`${K.title} ${K.season}: ฉันได้ตอนจบ “${K.ENDS[S.end.id][0]}” ${TX('gradeMe')}${grade()} เก็บหลักฐานได้ ${S.clues.length}/${TOTAL}${sc}${/\.workers\.dev$/.test(location.hostname)?' เล่นตอนนี้ได้ที่ '+location.origin+'/'+K.id:''}`;
      (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('toast').textContent='คัดลอกแล้ว',()=>$('toast').textContent=t);break}
   }
   if(!STILL.has(d.a))window.scrollTo({top:0,behavior:'smooth'});
@@ -1263,7 +1279,7 @@ function heroHtml(){let c=K,tag='',b='';const li=t=>`<p class="hl">${t}</p>`;
   if(inPlay()){tag='เล่นค้างไว้';b=li(`${CK()?'ผ่านไป '+DUR(S.hr,1):'วันที่ '+S.day+' จาก '+K.days} · หลักฐาน ${S.clues.length}/${TOTAL}`)+`<div class="btns"><button class="act primary big" data-a="resume">เล่นต่อ<small>กลับไปตรงที่ค้างไว้</small></button>${rcBtn('ทบทวนเรื่องก่อนเล่นต่อ')}</div>`}
   else if(S.phase==='end'){const nx=heroEp();
     if(nx!==K.id){c=CASES[nx];tag=epSt(nx).mid?'เล่นค้างไว้':'ตอนต่อไป';b=`<p class="hb">${c.blurb}</p><div class="btns"><button class="act primary big" data-a="season" data-id="${nx}">เปิดคดีนี้<small>${c.season}</small></button><button class="act" data-a="resume">ดูตอนจบล่าสุดของคุณ<small>${K.title}</small></button></div>`}
-    else{tag='เล่นจบแล้ว';b=li(`ตอนจบที่เจอแล้ว ${ends().length}/${Object.keys(K.ENDS).length}`)+`<div class="btns"><button class="act primary big" data-a="restart">เล่นตอนนี้อีกรอบ<small>${TX('againFrom')} ตอนจบที่เจอแล้วยังอยู่</small></button><button class="act" data-a="resume">ดูตอนจบล่าสุดของคุณ<small>${((K.ENDS[(S.end||{}).id]||[''])[0])}</small></button></div>`}}
+    else{tag='เล่นจบแล้ว';b=li(`ตอนจบที่เจอแล้ว ${ends().length}/${Object.keys(K.ENDS).length}`)+`<div class="btns"><button class="act primary big" data-a="restart">เล่นตอนนี้อีกรอบ<small>${TX('againFrom')} ตอนจบที่เจอแล้วยังอยู่</small></button><button class="act" data-a="resume">ดูตอนจบล่าสุดของคุณ<small>${((K.ENDS[(S.end||{}).id]||[''])[0])}${rwOn()?' · ย้อนกลับไปกลางคดีได้จากหน้านั้น':''}</small></button></div>`}}
   else{tag=endsOf(K.save).length?'':K.id===ORDER[0]&&!returning()?'เริ่มที่นี่':'ยังไม่เริ่ม';b=`<p class="hb">${K.blurb}</p><div class="btns">${startBtn()}<button class="act" data-a="season" data-id="${K.id}">${TX('beforeDay')}<small>เปิดหน้าคดีของตอนนี้</small></button></div>`}
   return `<section class="hero" data-ep="${c.id}" data-sea="${seasonOf(c)}">${eyb(c,tag)}<h2>${c.title}</h2>${b}</section>`}
 // ทางเข้าซีซั่นใหม่ใต้การ์ดหลัก (ใหม่สุดอยู่บน): แต่ละใบขึ้นจนกว่าจะเคยเริ่มตอนใดตอนหนึ่งของซีซั่นนั้น
@@ -1287,7 +1303,9 @@ function renderBook(){$('chip').textContent='สมุดคดี';$('pips').in
      (memN(id)?`<div class="btns" style="margin-top:8px">${forgetBtn(id)}</div>`:'')+(c.chat&&LS.get(c.save+'_lastchat',null)?`<div class="btns" style="margin-top:8px"><button class="act" data-a="sheet" data-s="oldlog" data-id="${id}">อ่านไลน์กลุ่มรอบล่าสุด<small>รอบที่จบไปแล้ว · อ่านซ้ำหาสิ่งที่พลาด</small></button></div>`:'')}).join('')+
    `<h3>ความสำเร็จ ${ACH.filter(a=>got[a.id]).length}/${ACH.length}</h3><div class="achs">${ACH.map(a=>ach({...a,key:a.id})).join('')}</div>`;paint()}
 // เปิดหน้ามา: เริ่มที่หน้าแรกเสมอ (window.__noWelcome = ตัวทดสอบ เข้าเกมตรงๆ)
-const wel=()=>{menu=!!S&&!window.__noWelcome;AWAY=!inPlay()?0:S.lp?Date.now()-S.lp:Infinity};
+// เข้ามาจากลิงก์ของตอน (/s17 หรือ ?ep=s17 ตั้ง EPLINK ใน episodes.js): ตอนที่ยังไม่เริ่มเปิดหน้าคดีของตอนนั้นเลย ใช้ครั้งเดียว
+let LNK=window.EPLINK||'';if(LNK&&/^https?:$/.test(location.protocol)){try{const q=new URLSearchParams(location.search);q.delete('ep');const x=q.toString();history.replaceState(null,'',location.pathname.replace(/s\d+$/,'')+(x?'?'+x:'')+location.hash)}catch(e){}}
+const wel=()=>{menu=!!S&&!window.__noWelcome&&!(LNK===K.id&&S.phase==='intro');LNK='';AWAY=!inPlay()?0:S.lp?Date.now()-S.lp:Infinity};
 function start(d){if(BOOT)return ensure(BOOT,()=>{load(BOOT);S=seeded(fresh());restore();wel();render()});
   if(d&&d.v===2&&d._case&&d._case!==K.id&&!ready(d._case))return ensure(d._case,()=>start(d));
   try{if(d&&d.v===2&&d._case){load(d._case);S=revive(d);delete S._case}else{restore();wel()}}catch(e){}render()}

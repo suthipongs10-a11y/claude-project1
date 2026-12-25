@@ -23,7 +23,7 @@
 เรากลับมาที่หอเดิม คนใหม่เริ่มตรงนี้ได้เลย
 คนที่เล่นมาตั้งแต่แรก จะเจอหน้าคุ้นเคยเต็มงาน
 เล่นฟรีบนมือถือ ไม่ต้องโหลดแอป
-https://dorm-case.tanakonp99.workers.dev
+https://dorm-case.tanakonp99.workers.dev/s25
 
 #คดีหอจันทร์แรม #คืนเดียวที่จันทร์แรม #เกมสืบสวน #RRStudioGame
 
@@ -34,10 +34,9 @@ https://dorm-case.tanakonp99.workers.dev
 
 ซีซั่น 5 ตอนที่ 1 "งานเลี้ยงคนดีของซอย" เปิดให้เล่นแล้วครับ
 เล่นฟรีบนมือถือ
-https://dorm-case.tanakonp99.workers.dev
+https://dorm-case.tanakonp99.workers.dev/s25
 
 ## คอมเมนต์แรก (ปักหมุด)
 
-เล่นที่นี่ครับ https://dorm-case.tanakonp99.workers.dev
-เปิดหน้าแรกแล้วแตะแท็บซีซั่น 5
+เล่นที่นี่ครับ https://dorm-case.tanakonp99.workers.dev/s25
 คุยเรื่องคดีกันได้ที่กลุ่ม https://www.facebook.com/groups/rrstudiogame

@@ -22,7 +22,7 @@
 
 ไม่ต้องเล่นซีซั่นก่อนหน้า เริ่มตอนนี้ได้เลย
 เล่นฟรีบนมือถือ ไม่ต้องโหลดแอป
-https://dorm-case.tanakonp99.workers.dev
+https://dorm-case.tanakonp99.workers.dev/s21
 
 ใครจบแบบไหนมาบอกกันในคอมเมนต์ แต่อย่าเพิ่งสปอยล์คนอื่นนะครับ
 
@@ -35,10 +35,9 @@ https://dorm-case.tanakonp99.workers.dev
 
 ซีซั่น 4 ตอนที่ 1 "รถใต้น้ำ" เปิดให้เล่นแล้วครับ
 มีเวลาแค่ก่อนน้ำขึ้น เล่นฟรีบนมือถือ
-https://dorm-case.tanakonp99.workers.dev
+https://dorm-case.tanakonp99.workers.dev/s21
 
 ## คอมเมนต์แรก (ปักหมุด)
 
-เล่นที่นี่ครับ https://dorm-case.tanakonp99.workers.dev
-เปิดหน้าแรกแล้วแตะแท็บซีซั่น 4
+เล่นที่นี่ครับ https://dorm-case.tanakonp99.workers.dev/s21
 คุยเรื่องคดีกันได้ที่กลุ่ม https://www.facebook.com/groups/rrstudiogame
