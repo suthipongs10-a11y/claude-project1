@@ -210,7 +210,7 @@ const zero = () => Object.fromEntries(Object.keys(RES).map(k => [k, 0]));
 function load(s) { s.res = { ...zero(), ...s.res }; for (const k of ['posts', 'prest', 'pgo', 'rank']) s[k] = s[k] || {}; s.cooked = s.cooked || 0;
   for (const k of ['farmed', 'caught']) s[k] = s[k] || 0; s.thief = s.thief || null; s.sneak = s.sneak || null; s.thiefIn = s.thiefIn || THIEF.wait * S;
   s.night = s.night || 0; s.quest = goal(s); s.ver = 3;              // เป้าหมายที่แทรกเข้ามาทีหลัง หมู่บ้านที่ผ่านช่วงนั้นมาแล้วข้ามไป
-  abortTrip(s); return s; }
+  abortTrip(s); for (const p of s.p) if (p.busy && p.busy.t === 'trip') p.busy = null; return s; }      // ทีมบนแผนที่เปิด: world/rules.js จองคนใหม่เองตอนเปิดโลก
 function newGame(now, map) {
   const s = { v: 1, ver: 3, t: now, res: { ...zero(), food: 100, wood: 100, stone: 35 }, nid: 1, b: [], p: [], pets: [], pet: null, eggs: 0,   // [GDD]
     posts: {}, prest: {}, pgo: {}, rank: {}, night: 0, cooked: 0, farmed: 0, caught: 0, thief: null, sneak: null, thiefIn: THIEF.wait * S,
@@ -651,11 +651,11 @@ function finish(s, stage, ids, res, extra) {                             // res:
   if (s.trip && s.trip.pet && s.posts[s.trip.pet]) s.prest[s.trip.pet] = PET_REST * S;
   s.trip = null; return r;
 }
+function grow(p, x, r) { const j = p.job; p.xp[j] = (p.xp[j] || 0) + x; p.lv[j] = p.lv[j] || 1; while (p.lv[j] < 10 && p.xp[j] >= 20 * p.lv[j]) { p.xp[j] -= 20 * p.lv[j]; p.lv[j]++; r.lvup.push(p.name + ' ระดับ ' + p.lv[j]); } }
 /** กลับถึงบ้าน: ประสบการณ์ของทุกคน และคนที่ล้มไปพัก */
 function back(s, xp, ids, res, r) {
   for (const p of team(s, ids)) {
-    const x = Math.round(xp * (res.win ? 1 : .4 * Math.min(1, (res.rounds ?? 4) / 4))), j = p.job; p.xp[j] = (p.xp[j] || 0) + x; p.lv[j] = p.lv[j] || 1;
-    while (p.lv[j] < 10 && p.xp[j] >= 20 * p.lv[j]) { p.xp[j] -= 20 * p.lv[j]; p.lv[j]++; r.lvup.push(p.name + ' ระดับ ' + p.lv[j]); }
+    grow(p, Math.round(xp * (res.win ? 1 : .4 * Math.min(1, (res.rounds ?? 4) / 4))), r);
     p.busy = res.ko.includes(p.id) ? { t: 'rest', left: (res.win ? 45 : 60) * S, total: (res.win ? 45 : 60) * S } : null;       // [เดโม] GDD 3/10 นาที
   }
 }
@@ -725,6 +725,6 @@ function claim(s) { const q = QUEST[s.quest]; if (!q || !q.ok(s)) return no('ย
 function sync(s, m) { for (const b of s.b) if (b.type === 'tower') b.hill = m.tile(b.x, b.y) === 'h'; }
 
 const api = { CROP, BEDS, WET, THIEF, DEN, denStage, ripe, soil, growth, bedLeft, bedFor, plant, replant, water, thirsty, guardOf, shoo, friendChase, wetAt, S, NAMES, RES, CAP, ING, from, DISH, RANK, GATHER, stageAt, rankOpen, load, slots, onJob, post, BUILD, JOBS, TRAIN, PETS, FOES, INTENT, TRAIT, PLANS, MAXR, STAGES, RAID, raidStage, ROADS, WARD, NIGHTS, NIGHT, nightOpen, nightStage, wards, reach, muster, watch, dawn, petOut, seen, HARD, ROUTE, routeOf, fights, QUEST, goal, lacks, CENTER2, KITCHEN_R, BRIDGE, newGame, cap, count, find, person, has, morale, worker, unlocked, mapInfo, canPlace, bonus, yieldOf, gap,
-  build, move, remove, collect, help, friendHelp, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
+  build, move, remove, collect, help, friendHelp, assign, train, cook, feed, upgrade, pickPet, pickDrift, advance, newBattle, alive, swapFront, round, auto, stageOpen, seesRuin, team, depart, finish, grow, abortTrip, claim, sync, heroUnit, dmg, lack, pay, gain };
 if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : this);

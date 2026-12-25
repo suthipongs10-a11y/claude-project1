@@ -64,6 +64,7 @@ function cleanSave(q) {
     thief, sneak: !thief && q.sneak && field(q.sneak.b) ? { b: q.sneak.b, left: int(q.sneak.left, 0, T) } : null, thiefIn: int(q.thiefIn, 0, T),
     done: pick(['1', '2', '3', '4'], q.done, 0, 1e6), wins: int(q.wins, 0, 1e6), quest: int(q.quest, 0, R.QUEST.length), recruit: int(q.recruit, 0, T), raid, raidIn: int(q.raidIn, 0, T), drift, driftIn: int(q.driftIn, 0, T), seed: int(q.seed, 0, 0x7fffffff, 7), built: int(q.built, 0, 1e6), trained: int(q.trained, 0, 1e6), collected: int(q.collected, 0, 1e9), seenEnd: !!q.seenEnd };
   if (s.pets.includes(q.pet)) s.pet = q.pet; opt(s, q, 'pn', 0, 1e6); opt(s, q, 'ver', 2, 3); if ('trip' in q) s.trip = trip;
+  if (api.world) { const w = api.world(q.world); if (w) s.world = w; }           // แผนที่เปิด: world/rules.js ลงทะเบียนตัวตรวจไว้
   if (q.net) {
     const n = obj(q.net), arr = (v, k) => Array.isArray(v) ? v.slice(0, k) : [], who = e => e && typeof e === 'object' && CODE.test(e.c);
     s.net = { ack: int(n.ack, 0, 1e9), got: arr(n.got, 20).filter(Number.isInteger), out: arr(n.out, OUT).filter(o => o && OP.test(o.op) && CODE.test(o.to) && GOODS.includes(o.g) && AMOUNT.includes(o.n)).map(o => ({ op: o.op, to: o.to, g: o.g, n: o.n })),

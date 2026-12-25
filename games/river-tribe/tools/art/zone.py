@@ -46,12 +46,33 @@ def box(x, y, c, hw, hh, n):
     return e + (vn(x * 2.2, y * 2.2, n) - .5) * .22
 
 
-def height():
-    K = 3                                                      # คำนวณหยาบ 1/8 ช่อง แล้วเกลี่ยขึ้นเป็นความละเอียดของ terrain
+K = 3                                                          # คำนวณหยาบ 1/8 ช่อง แล้วเกลี่ยขึ้นเป็นความละเอียดของ terrain
+
+
+def coarse():
     q = T.LO + (np.arange(T.N * T.RES // K) + .5) * K / T.RES
-    x, y = np.meshgrid(q, q, indexing='ij')
+    return np.meshgrid(q, q, indexing='ij')
+
+
+def up(a):
+    n = a.shape[0]
+    p = np.clip((np.arange(n * K) + .5) / K - .5, 0, n - 1.001)
+    i, f = p.astype(int), (p % 1).astype(np.float32)
+    a = a.astype(np.float32)
+    a = a[i] * (1 - f)[:, None] + a[i + 1] * f[:, None]
+    return a[:, i] * (1 - f) + a[:, i + 1] * f
+
+
+def height():
+    x, y = coarse()
+    h, rd = relief(x, y, poly_d(x, y, MAIN, T.RW))
+    return up(h), up(rd)
+
+
+def relief(x, y, rd, deep=False):
+    """rd = ระยะจากแม่น้ำใหญ่  deep = มีป่าลึกต่อลงไปทางใต้ (world.py) ผาขวาจึงเปิดออกหาแม่น้ำ"""
     d, s = x - y, x + y
-    rd = np.minimum(poly_d(x, y, MAIN, T.RW), poly_d(x, y, CREEK, CW))
+    rd = np.minimum(rd, poly_d(x, y, CREEK, CW))
     pond = np.hypot((x - POND[0]) * 1., (y - POND[1]) * 1.) - 1.75 + (vn(x * 1.3, y * 1.3, 8.) - .5) * .8
     rd = np.minimum(rd, pond)
     n1, n2 = fbm(x * .35, y * .35), fbm(x * 1.1 + 9, y * 1.1)
@@ -59,6 +80,8 @@ def height():
     # ผาสองข้าง และสันหินขวางก่อนถึงศาลา มีช่องผ่านกลางกับช่องลับซ้าย
     side = np.maximum(-20.5 - d + w + (n1 - .5) * 5, d - 29 + w)
     side = np.where(s < 40, np.minimum(side, -20.5 - d + w), side)
+    if deep:
+        side = np.where(s > 104, np.minimum(side, -20.5 - d + w + (n1 - .5) * 5), side)
     m = np.clip(side, 0, 40)
     ridge = 1.35 + .5 * np.sin(d * .7) - np.abs(s - 75 - 2.6 * np.sin(d * .23 + .6) - (n1 - .5) * 4) * .8 + (n2 - .5) * .5
     gap = np.minimum(np.abs(d - 1.5) - 2.3, np.abs(d + 13) - 1.7)
@@ -78,16 +101,7 @@ def height():
         h = np.maximum(h, np.maximum(up, ramp))
     bank = smooth(.5, -.02, rd)
     h = np.where(rd < .5, np.where(h < .6, h * (1 - bank) + bank * -.16, h), h)
-    h = np.where((rd < 0) & (h < .6), -.16 - np.clip(-rd, 0, 1) * .8, h)
-
-    def up(a):
-        n = a.shape[0]
-        p = np.clip((np.arange(n * K) + .5) / K - .5, 0, n - 1.001)
-        i, f = p.astype(int), (p % 1).astype(np.float32)
-        a = a.astype(np.float32)
-        a = a[i] * (1 - f)[:, None] + a[i + 1] * f[:, None]
-        return a[:, i] * (1 - f) + a[:, i + 1] * f
-    return up(h), up(rd)
+    return np.where((rd < 0) & (h < .6), -.16 - np.clip(-rd, 0, 1) * .8, h), rd
 
 
 def outside(x, y):

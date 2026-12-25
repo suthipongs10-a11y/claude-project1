@@ -3,12 +3,14 @@
 'use strict';
 const G = window.G = window.G || {}, M = window.MAPDATA;
 const IMGS = ['ground', 'watermask', 'falls', 'world', 'river', 'farm', 'bandit', 'people', 'battle', 'wild', 'night', 'scene0', 'scene1', 'scene2', 'scene3', 'scene4', 'scene5', 'scene6', 'sky4', 'sky5', 'sky6'];
+const SRC = window.WORLD ? { watermask: 'world/art/water', things: 'world/art/things', clash: 'world/art/clash' } : {};      // หน้าแผนที่เปิด: แผ่นดินโหลดเป็นผืนย่อยใน world/world.js
+if (window.WORLD) IMGS.splice(0, 1, 'things', 'clash');
 G.img = {};
 G.load = onp => {
   let n = 0;
   return Promise.all(IMGS.map(k => new Promise((ok, no) => {
     let left = 4; const go = () => {                                     // เน็ตสะดุด หรือเพิ่งปล่อยรุ่นใหม่แล้วไฟล์ยังกระจายไม่ทั่ว: ลองใหม่เองก่อนยอมแพ้
-      const i = new Image(); i.onload = () => { G.img[k] = i; onp(++n / IMGS.length); ok(); }; i.onerror = () => --left ? setTimeout(go, (4 - left) * 900) : no(new Error('โหลดภาพไม่ได้: ' + k)); i.src = 'assets/' + k + '.webp' + (left < 4 && location.protocol !== 'file:' ? '?' + left : '');
+      const i = new Image(); i.onload = () => { G.img[k] = i; onp(++n / IMGS.length); ok(); }; i.onerror = () => --left ? setTimeout(go, (4 - left) * 900) : no(new Error('โหลดภาพไม่ได้: ' + k)); i.src = (SRC[k] || 'assets/' + k) + '.webp' + (left < 4 && location.protocol !== 'file:' ? '?' + left : '');
     }; go();
   })));
 };
@@ -21,7 +23,7 @@ G.tileAt = (px, py, z = 0) => { const a = (px - M.ox) / 32, b = (py - M.oy + z *
 G.zAt = (x, y) => {
   const R = Rules.BRIDGE;
   if (x > R.x0 - .1 && x < R.x1 + 1.1 && y > 18.2 && y < 22.6) return .1 + .26 * (1 - ((y - 20.4) / 2.1) ** 2);
-  const t = (M.grid[y | 0] || '')[x | 0];
+  const t = (M.grid[y | 0] || '')[x | 0]; if (t === undefined && G.world) return G.world.z(x, y);
   return t === 'h' ? 1 : t === 'r' ? Math.max(0, Math.min(1, 1 - (y - 6) / 2)) : 0;
 };
 

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เผ่าริมธาร แผนที่เปิด</title>
+<meta name="claude:search" content="หน้าทดลองของเกมเผ่าริมธาร หมู่บ้านต่อกับป่าเป็นแผนที่ผืนเดียว พาชาวบ้านสามคนปูทางข้ามเหว อ้อมภูเขา เจอโจรกับเสือ และค้นพบสี่สถานที่">
+<meta name="claude:search" content="เผ่าริมธาร เดโมเกมสร้างหมู่บ้านแฟนตาซีริมลำธาร ภาพพิกเซลอาร์ตไอโซเมตริก 2.5D ผู้เล่นวางอาคาร ผลิตอาหาร ฝึกชาวบ้านเป็นนักรบ สู้แบบผลัดกันเล่น สำรวจซากโบราณ และเลี้ยงสัตว์คู่หู River tribe village builder with turn-based battles, isometric pixel art, Thai UI.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="world/world.css">
+</head>
+<body data-mode="load">
+<canvas id="cv" aria-label="ฉากเกมเผ่าริมธาร"></canvas>
+
+<header id="top">
+  <button id="crest" aria-label="ศูนย์เผ่า"><img src="assets/ui/f_scout0.png" alt=""><span><b>เผ่าริมธาร</b><small id="crest-s"></small></span></button>
+  <div id="res"></div>
+  <div id="sys"><button id="s-in" aria-label="ซูมเข้า">+</button><button id="s-out" aria-label="ซูมออก">−</button><button id="s-snd" aria-pressed="true">เสียง</button><button id="s-menu">เมนู</button></div>
+</header>
+<button id="quest" aria-live="polite"></button>
+<nav id="dock">
+  <button data-p="build"><img src="assets/ui/hammer.png" alt="">สร้าง</button>
+  <button data-p="people"><img src="assets/ui/f_scout1.png" alt="" class="face">คน</button>
+  <button data-p="map"><img src="assets/ui/map.png" alt="">สำรวจ</button>
+  <button data-p="pet"><img src="assets/ui/pet.png" alt="">คู่หู</button>
+  <button data-p="friends"><img src="assets/ui/krathong.png" alt="">เพื่อน</button>
+</nav>
+<section id="panel" hidden></section>
+<section id="placebar" hidden></section>
+<section id="visit" hidden></section>
+
+<section id="bt">
+  <div id="bt-top"><b id="bt-name"></b><div id="bt-round"></div><div class="grow"></div><button id="b-pause" aria-pressed="false">หยุดคิด</button><button id="b-auto" aria-pressed="false">อัตโนมัติ</button><button id="b-fast" aria-pressed="false">เร็วขึ้น</button><button id="b-quit">ถอย</button></div>
+  <div id="bt-tip"></div>
+  <div id="tags"></div>
+  <div id="cmd">
+    <div id="beat"><s></s><span></span></div>
+    <div id="heroes"></div>
+    <div id="plans">
+      <button id="p-rush"><img src="assets/ui/rush.png" alt=""><span><b>เร่งบุก</b><small>ตี +25% โดน +20%</small></span></button>
+      <button id="p-guard"><img src="assets/ui/guard.png" alt=""><span><b>ตั้งรับ</b><small>โดน −40% ตี −20%</small></span></button>
+      <button id="p-pet"></button>
+    </div>
+  </div>
+</section>
+<div id="wmarks"></div>
+<nav id="party" hidden></nav>
+<div id="jump"><button class="btn sec" id="j-home" hidden>ดูหมู่บ้าน</button><button class="btn" id="j-team" hidden>กลับไปที่ทีม</button><button class="btn go" id="j-go" hidden>จัดทีมออกสำรวจ</button></div>
+<div id="fade"></div>
+<div id="modal" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="fly"></div>
+<div id="load"><div><h1>เผ่าริมธาร</h1><div class="bar"><s id="load-b" style="width:4%"></s></div><p id="load-t">กำลังเตรียมหุบเขา</p></div></div>
+
+<script src="assets/map.js"></script>
+<script src="world/art/world.js"></script>
+<script src="world/setup.js"></script>
+<script src="world/art/things.js"></script>
+<script src="world/art/clash.js"></script>
+<script src="assets/world.js"></script>
+<script src="assets/river.js"></script>
+<script src="assets/farm.js"></script>
+<script src="assets/bandit.js"></script>
+<script src="assets/wild.js"></script>
+<script src="assets/night.js"></script>
+<script src="assets/people.js"></script>
+<script src="assets/battle.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/social.js"></script>
+<script src="world/rules.js"></script>
+<script src="world/sample.js"></script>
+<script src="js/store.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/village.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/friends.js"></script>
+<script src="world/world.js"></script>
+<script src="js/main.js"></script>
+<script src="world/start.js"></script>
+</body>
+</html>

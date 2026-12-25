@@ -7,9 +7,10 @@ const cv = $('#cv');
 
 /* ---- บันทึก */
 let ls = null; try { ls = window.localStorage; } catch (e) {}
+if (ls && window.SAVE_PREFIX) { const l = ls, p = window.SAVE_PREFIX; ls = { getItem: k => l.getItem(p + k), setItem: (k, v) => l.setItem(p + k, v), removeItem: k => l.removeItem(p + k) }; }      // หน้าทดลองเก็บเซฟแยก ไม่แตะหมู่บ้านจริง
 const store = G.store = window.Store(ls, [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join(''));
 /** กล่องปัจจุบัน: ตัวตนกับเซฟไปด้วยกันเสมอ */
-G.box = () => ({ ...G.friends.me(), s: S });
+G.box = () => { if (G.world) G.world.flush(S); return { ...G.friends.me(), s: S }; };
 /** เขียนได้เฉพาะหน้าที่กำลังเล่น หน้าที่เปิดค้างไว้หรือถูกหน้าอื่นรับช่วงไปแล้วจะไม่เขียนทับของใหม่กว่า */
 G.save = () => { if (!S || G.hold || !running) return false; if (!store.own()) return G.friends.away(); return store.write(G.box()); };
 addEventListener('storage', e => { if (e.key === store.LOCK && running && !store.own()) G.friends.away(); });
@@ -58,6 +59,7 @@ function tap(sx, sy, touch) {
   const [px, py] = G.screenToWorld(sx, sy); if (H) return G.friends.tap(V.hit(px, py), sx, sy);
   if (V.place) { const t = V.hit(px, py); if (t && t.thief) { if (!t.off) return G.shoo(sx, sy); return G.pan(t.thief.px, t.thief.py); } const n = R.BUILD[V.place.type].size, [gx, gy] = G.iso(V.place.x + n / 2, V.place.y + n / 2, m.tile(V.place.x, V.place.y) === 'h' ? 1 : 0); if (Math.abs(px - gx) < n * 26 && py > gy - 60 && py < gy + n * 14) { if (!touch) return U.confirmPlace(); return; } V.placeAt(px, py); U.placeBar(); if (!touch) U.confirmPlace(); return; }
   const h = V.hit(px, py);
+  if (!h && G.world && G.world.tap(px, py)) return;
   if (!h) { if (U.isOpen()) { U.close(); U.refresh(); } return; }
   if (h.b) {
     const b = h.b; if (b.ready || R.ripe(b).length) return G.collectAt(b.id); if (h.hot && R.thirsty(S, m, b)) return G.waterAt(b.id);
@@ -95,7 +97,7 @@ cv.addEventListener('pointermove', e => {
   if (drag.ghost && V.place && (e.pointerType !== 'mouse' || drag.held)) { if (V.placeAt(...G.screenToWorld(e.clientX, e.clientY))) { U.placeBar(); } return; }
   if (drag.cx != null) { const k = G.view.dpr / G.cam.z; G.cam.x = drag.cx - dx * k; G.cam.y = drag.cy - dy * k; G.clampCam(); }
 });
-const up = e => { clearTimeout(hold); pt.delete(e.pointerId); if (pt.size < 2) pinch = null; const d = drag; if (!pt.size) drag = null; if (!d || d.mv || d.held || e.type === 'pointercancel') return; if (skip) return skip(); if (B.on) return B.tap(e.clientX, e.clientY); if (live()) tap(e.clientX, e.clientY, e.pointerType !== 'mouse'); };
+const up = e => { clearTimeout(hold); pt.delete(e.pointerId); if (pt.size < 2) pinch = null; const d = drag; if (!pt.size) drag = null; if (!d || d.mv || d.held || e.type === 'pointercancel') return; if (skip) return skip(); if (G.world && G.world.tapFight(e.clientX, e.clientY)) return; if (B.on) return B.tap(e.clientX, e.clientY); if (live()) tap(e.clientX, e.clientY, e.pointerType !== 'mouse'); };
 cv.addEventListener('touchend', e => e.preventDefault(), { passive: false });      // ไม่ให้เบราว์เซอร์ส่งคลิกตามหลัง: แผงที่เพิ่งเปิดใต้นิ้วจะโดนกดเอง
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); if (!B.on && Math.abs(e.deltaY) > 2 && performance.now() - (cv._w || 0) > 110) { cv._w = performance.now(); G.zoomBy(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY); } }, { passive: false });
@@ -213,7 +215,7 @@ function loop(now) {
   else if (B.showScene != null) { const z = Math.max(1, Math.ceil(Math.max(G.view.dw / 1000, G.view.dh / 560))), c = G.begin(z); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(G.img['scene' + B.showScene], Math.round(G.view.w / 2 - 500), Math.round((G.view.h - 560) / 2)); G.end(z); }
   else {
     if (pan) { const k = 1 - Math.pow(.002, dt); G.cam.x += (pan.x - G.cam.x) * k; G.cam.y += (pan.y - G.cam.y) * k; if (Math.hypot(pan.x - G.cam.x, pan.y - G.cam.y) < 1) pan = null; G.clampCam(); }
-    V.update(dt); const c = V.draw(); if (mode === 'village' || mode === 'visit') labels(c);
+    V.update(dt); if (G.world) G.world.update(dt); const c = V.draw(); if (mode === 'village' || mode === 'visit') labels(c);
   }
   if (late && mode === 'village') { U.toast(late); late = ''; }
   if ((tu += dt) > .25 && running && !B.on) { tu = 0; U.refresh(); } if ((ts += dt) > 4 && running) { ts = 0; G.friends.ran(act); act = 0; G.save(); }
