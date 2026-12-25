@@ -52,5 +52,6 @@ S6 = [('s30', 'u_tsleep', (.04, .02, .96, .98), .30), ('s31', 'u_tplat', (.04, .
 if all(os.path.exists(os.path.join(R, 'bg', x[1] + '.png')) for x in S6): sheet(S6 + [S6[-1]] * (4 - len(S6)), (400, 240), 'cover6.png', True, 64)
 S7 = [('s34', 'u_fmorgue', (.04, .02, .96, .98), .30), ('s35', 'u_flift', (.04, .02, .96, .98), .30), ('s36', 'u_fset', (.04, .02, .96, .98), .10), ('s37', 'u_fburnset', (.04, .02, .96, .98), .20)]
 if all(os.path.exists(os.path.join(R, 'bg', x[1] + '.png')) for x in S7): sheet(S7 + [S7[-1]] * (4 - len(S7)), (400, 240), 'cover7.png', True, 64)
-S8 = [('s38', 'u_ahall', (.04, .02, .96, .98), .10)]
+S8 = [('s38', 'u_ahall', (.04, .02, .96, .98), .10),
+      ('s39', 'u_btower', (.04, .02, .96, .98), .10)]
 if all(os.path.exists(os.path.join(R, 'bg', x[1] + '.png')) for x in S8): sheet(S8 + [S8[-1]] * (6 - len(S8)), (400, 240), 'cover8.png', True, 64)

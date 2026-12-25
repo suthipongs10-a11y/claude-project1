@@ -28,6 +28,7 @@ const BRAND='คดีหอจันทร์แรม',COVER={
  s36:[7,2,'u_fset','สี่สิบคนเห็นเงาเธอยืนอยู่ ไม่มีใครเห็นเธอเดินออกมา'],
  s37:[7,3,'u_fburnset','ฟ้าสางจะเผาตึก คุณต้องเซ็นว่าไม่มีใครอยู่ข้างใน'],
  s38:[8,0,'u_ahall','เมื่อวานเขามาแจ้งตายตัวเอง ทั้งช่องหัวเราะกัน'],
+ s39:[8,1,'u_btower','ทั้งหุบได้ยินเขาตีกลองตอนหกโมง หลังจากที่เขาตายแล้ว'],
  s27:[5,2,'u_bstone','สี่ลายเซ็น สี่คดี พิมพ์จากแท่นเดียวกัน'],s28:[5,3,'u_gbox','กล่องทองสี่ร้อยสิบสองใบ ข้างในเป็นตัวหนังสือ'],s29:[5,4,'u_zmap','สายที่ไม่มีคนโทรคืนนี้ กลายเป็นสายเดียวกันสามคน']},CROWS={1:5,2:3,3:2,4:2,5:3,6:2,7:2,8:3};
 const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
 const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(${XI('bg/cover'+c[0]+'.png')});background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/Math.max(1,CROWS[c[0]]-1)*100}%`:''};
@@ -447,6 +448,7 @@ const MGDEF={
  film:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นส่องแทน',t:'',fx:{trust:-2}}},
  dig:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นล้างให้',t:'',fx:{trust:-2}}},
  shade:{win:{t:'',fx:{}},fail:{fx:{}},skip:{l:'ให้คนอื่นจัดแสงแทน',t:'',fx:{trust:-2}}},
+ drum:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นตีให้ฟัง',t:'',fx:{trust:-2}}},
  maze:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'เดินอ้อมถนนใหญ่',t:'',fx:{trust:-2}}},
  hush:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'เดินไปตรง ๆ',t:'',fx:{trust:-2}}},
  beam:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นจัดให้',t:'',fx:{trust:-2}}},
