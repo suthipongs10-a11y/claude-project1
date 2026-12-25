@@ -55,8 +55,10 @@ G.waterAt = id => { const b = R.find(S, id), r = R.water(S, m, id); if (!r.ok) {
 G.shoo = (sx, sy) => { const r = R.shoo(S); if (!r.ok) return; G.audio.play('done'); U.fly(r.k, r.n, sx, sy); U.toast('ไล่โจรทัน ผักอยู่ครบ', true); U.tipOnce('guard', 'ให้คู่หูเฝ้าสวน หรือตั้งหอใกล้สวน โจรจะไม่กล้าเข้ามา'); G.save(); U.refresh(true); };
 G.collectAt = id => { const b = R.find(S, id), r = R.collect(S, m, id); if (!r.ok) { U.toast(r.why); G.audio.play('no'); if (b.beds && V.sel !== id) { U.select(id); U.refresh(); } return; } const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2), p = G.worldToScreen(x, y - 50); G.audio.play('collect'); Object.entries(r.got || { [r.k]: r.n }).forEach(([k, n], i) => U.fly(k, n, p[0] + i * 34, p[1] - i * 10)); for (const k in r.got || { [r.k]: 1 }) if (R.ING.includes(k)) U.tipOnce('ing-' + k, R.RES[k] + 'เก็บไว้ที่โรงครัว ' + U.use(k)); if (r.full) U.toast('คลัง' + R.RES[r.full] + 'เต็ม บางแปลงยังไม่ได้เก็บ'); if (b.beds) V.burst(b, ['#98f4d2', '#fff4a4', '#8cc255']); b.pop = 1; const w = R.worker(S, b), a = w && V.actors.get(w.id); if (a) a.hop = 1; G.save(); U.refresh(true); };
 G.helpAt = id => { const b = R.find(S, id), r = R.help(S, id); if (!r.ok) { if (r.why) U.toast(r.why); return; } G.audio.play('hammer'); b.pop = .6; const n = R.BUILD[b.type].size, [x, y] = G.iso(b.x + n / 2, b.y + n / 2, G.zAt(b.x, b.y)); for (let i = 0; i < 8; i++) V.fx.push({ k: 'bit', x, y: y - 18, vx: (Math.random() - .5) * 110, vy: -40 - Math.random() * 60, c: ['#fff4a4', '#e8bd6c', '#fff'][i % 3], t: 0, d: .5 }); V.fly.push({ x, y: y - 56, t: 0, s: '−2 วิ' }); U.refresh(true); };
+/** กำลังดูลุ่มน้ำอยู่: ของในหมู่บ้านแตะไม่ได้ */
+const far = () => !!G.world && G.world.far();
 function tap(sx, sy, touch) {
-  const [px, py] = G.screenToWorld(sx, sy); if (H) return G.friends.tap(V.hit(px, py), sx, sy);
+  const [px, py] = G.screenToWorld(sx, sy); if (H) return G.friends.tap(V.hit(px, py), sx, sy); if (far()) return G.world.tap(px, py);
   if (V.place) { const t = V.hit(px, py); if (t && t.thief) { if (!t.off) return G.shoo(sx, sy); return G.pan(t.thief.px, t.thief.py); } const n = R.BUILD[V.place.type].size, [gx, gy] = G.iso(V.place.x + n / 2, V.place.y + n / 2, m.tile(V.place.x, V.place.y) === 'h' ? 1 : 0); if (Math.abs(px - gx) < n * 26 && py > gy - 60 && py < gy + n * 14) { if (!touch) return U.confirmPlace(); return; } V.placeAt(px, py); U.placeBar(); if (!touch) U.confirmPlace(); return; }
   const h = V.hit(px, py);
   if (!h && G.world && G.world.tap(px, py)) return;
@@ -80,7 +82,7 @@ function tap(sx, sy, touch) {
 /* ---- อินพุต */
 const pt = new Map(); let drag = null, pinch = null, hold = null;
 const live = () => /^(village|visit)$/.test(document.body.dataset.mode);
-const canHold = (x, y) => { const h = !H && !V.place && V.hit(...G.screenToWorld(x, y)); return h && h.b ? h.b : null; };
+const canHold = (x, y) => { const h = !H && !far() && !V.place && V.hit(...G.screenToWorld(x, y)); return h && h.b ? h.b : null; };
 cv.addEventListener('pointerdown', e => {
   G.audio.start(); try { cv.setPointerCapture(e.pointerId); } catch (q) {} pt.set(e.pointerId, [e.clientX, e.clientY]); if (B.on || !live()) { drag = { x: e.clientX, y: e.clientY, mv: false }; return; }
   if (pt.size === 2) { const [a, b] = [...pt.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; drag = null; clearTimeout(hold); return; }
@@ -105,13 +107,13 @@ cv.addEventListener('contextmenu', e => { e.preventDefault(); if (V.place) { V.p
 addEventListener('keydown', e => {
   if (G.hold || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if (U.key(k)) return;
   if (B.on) { if (k === 'q') B.plan('rush'); else if (k === 'w') B.plan('guard'); else if (k === 'e') B.armPet(); else if ('123'.includes(k)) { const b = $('#sk' + (k - 1)); if (b && !b.disabled) b.click(); } return; }
-  if (H && k === 'escape') return G.friends.leave(); if (H && !k.startsWith('arrow')) return; if (!live()) return;
+  if (H && k === 'escape') return G.friends.leave(); if (H && !k.startsWith('arrow')) return; if (!live()) return; if (far() && !k.startsWith('arrow')) return G.world.key(k);
   if (k === 'escape') { if (V.place) { V.place = null; U.placeBar(); } else U.close(); U.refresh(); } else if (k === 'b') U.open('build'); else if (k === 'p') U.open('people'); else if (k === 'm') U.open('map'); else if (k === 'r' && V.place) V.place.f ^= 1;
   const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
   if (d) { if (V.place) { const P = V.place; P.x += d[0] || d[1] * 0; P.y += d[1]; V.checkPlace(); U.placeBar(); } else if (!document.activeElement || document.activeElement === document.body) { G.cam.x += d[0] * 40; G.cam.y += d[1] * 28; G.clampCam(); } } else if (k === 'enter' && V.place && document.activeElement === document.body) U.confirmPlace();
 });
 document.querySelectorAll('#dock button').forEach(b => b.onclick = () => { G.audio.start(); U.open(b.dataset.p); });
-$('#quest').onclick = () => { G.audio.start(); U.claim(); }; $('#crest').onclick = () => { G.focus(S.b[0]); U.select(S.b[0].id); };
+$('#quest').onclick = () => { G.audio.start(); U.claim(); }; $('#crest').onclick = () => { if (G.world) { if (G.world.busy()) return; G.world.home(); } G.focus(S.b[0]); U.select(S.b[0].id); };
 $('#s-in').onclick = () => G.zoomBy(1); $('#s-out').onclick = () => G.zoomBy(-1); $('#s-menu').onclick = U.menu;
 $('#s-snd').onclick = () => { G.audio.start(); $('#s-snd').setAttribute('aria-pressed', G.audio.toggle()); }; $('#s-snd').setAttribute('aria-pressed', G.audio.on);
 $('#p-rush').onclick = () => B.plan('rush'); $('#p-guard').onclick = () => B.plan('guard'); $('#p-pet').onclick = B.armPet; $('#b-auto').onclick = B.toggleAuto; $('#b-fast').onclick = B.toggleFast; $('#b-quit').onclick = B.quit; if (G.world) G.world.wire();
@@ -141,7 +143,7 @@ G.trip = async (st, ids) => {
 const pic = {}; const icon = k => pic[k] || (pic[k] = Object.assign(new Image(), { src: 'assets/ui/' + k + '.png' }));
 /** บอกว่าของหายครั้งเดียวต่อหนึ่งเหตุการณ์ ไม่ว่าจะเห็นตอนนั้นหรือกลับมาทีหลัง */
 /** ของใหม่ที่เป้าหมายจะไม่พาไปเจอ เพราะหมู่บ้านนี้ผ่านช่วงนั้นมาก่อนแล้ว  บอกครั้งเดียว */
-const fresh = () => { if (document.body.dataset.mode !== 'village' || !$('#modal').hidden || U.isOpen()) return setTimeout(fresh, 4000); if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (G.world && S.quest > 4 && !G.world.state().stat.trips) U.tipOnce('new-world', 'ของใหม่: ป่าฝั่งใต้เปิดแล้ว กดสำรวจ แล้วพาทีมสามคนข้ามสะพานออกไป'); else if (R.nightOpen(S) && S.quest > 20) U.tipOnce('new-night', 'ของใหม่: คืนเฝ้ายาม แตะคบไฟที่ปากทาง หรือกดสำรวจ แล้วแบ่งหกคนเฝ้าสองทาง'); else if (S.quest > 22) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
+const fresh = () => { if (document.body.dataset.mode !== 'village' || far() || !$('#modal').hidden || U.isOpen()) return setTimeout(fresh, 4000); if (S.quest > 9 && !R.count(S, 'garden')) U.tipOnce('new-garden', 'ของใหม่: กดสร้างแล้วเลือกสวนริมน้ำ ปลูกได้ทั้งข้าว สมุนไพร และเครื่องเทศ'); if (G.world && S.quest > 4 && !G.world.state().stat.trips) U.tipOnce('new-world', 'ของใหม่: ป่าฝั่งใต้เปิดแล้ว กดสำรวจ แล้วพาทีมสามคนข้ามสะพานออกไป'); else if (R.nightOpen(S) && S.quest > 20) U.tipOnce('new-night', 'ของใหม่: คืนเฝ้ายาม แตะคบไฟที่ปากทาง หรือกดสำรวจ แล้วแบ่งหกคนเฝ้าสองทาง'); else if (S.quest > 22) U.tipOnce('new-foes', 'ของใหม่: ด่านระดับเข้มเปลี่ยนศัตรูและโจทย์แล้ว กดสำรวจเพื่อดู'); };
 let toldId = 0; const told = () => { const t = S.thief; if (!t || toldId === t.i) return; toldId = t.i; G.audio.play('warn'); U.toast('โจรขโมย' + bagText(t.bag) + ' ตามไปชิงคืนได้'); U.tipOnce('den', 'แตะป้ายตามโจร แล้วล้มตัวที่แบกถุงก่อนมันหนี'); };
 const bagText = L => { const o = {}; for (const q of L) o[q.k] = (o[q.k] || 0) + q.n; return Object.entries(o).map(([k, n]) => R.RES[k] + ' ' + n).join(' และ'); }; G.bagText = bagText;
 const TOP = { garden: 40, house: 84, tower: 128, kitchen: 80, pavilion: 86, center: 128, coop: 82 };
@@ -210,12 +212,12 @@ function events(L, quiet) {
 let last = 0, tu = 0, ts = 0, act = 0, touched = 0; for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { touched = Date.now(); }, true);
 function loop(now) {
   requestAnimationFrame(loop); const raw = now - last || 0, dt = Math.min(.05, raw / 1000); last = now; if (!S) return;
-  const mode = document.body.dataset.mode; if (running) { events(R.advance(S, m, Date.now()), mode !== 'village'); if (B.on || Date.now() - touched < 6e4) act += Math.min(1000, raw); } if (H) { R.advance(H, m, Date.now()); }
+  const mode = document.body.dataset.mode; if (running) { events(R.advance(S, m, Date.now()), mode !== 'village' || far()); if (B.on || Date.now() - touched < 6e4) act += Math.min(1000, raw); } if (H) { R.advance(H, m, Date.now()); }
   if (B.on) { B.update(dt); B.draw(); }
   else if (B.showScene != null) { const z = Math.max(1, Math.ceil(Math.max(G.view.dw / 1000, G.view.dh / 560))), c = G.begin(z); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(G.img['scene' + B.showScene], Math.round(G.view.w / 2 - 500), Math.round((G.view.h - 560) / 2)); G.end(z); }
   else {
     if (pan) { const k = 1 - Math.pow(.002, dt), x0 = G.cam.x, y0 = G.cam.y; G.cam.x += (pan.x - G.cam.x) * k; G.cam.y += (pan.y - G.cam.y) * k; if (Math.hypot(pan.x - G.cam.x, pan.y - G.cam.y) < 1) pan = null; G.clampCam(); if (pan && dt && Math.hypot(G.cam.x - x0, G.cam.y - y0) < .01) pan = null; }
-    V.update(dt); if (G.world) G.world.update(dt); const c = V.draw(); if (mode === 'village' || mode === 'visit') labels(c);
+    if (far()) { V.update(dt, true); G.world.update(dt); G.world.frame(); } else { V.update(dt); if (G.world) G.world.update(dt); const c = V.draw(); if (mode === 'village' || mode === 'visit') labels(c); }
   }
   if (late && mode === 'village') { U.toast(late); late = ''; }
   if ((tu += dt) > .25 && running && !B.on) { tu = 0; U.refresh(); } if ((ts += dt) > 4 && running) { ts = 0; G.friends.ran(act); act = 0; G.save(); }

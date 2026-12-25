@@ -8,7 +8,8 @@
   "durable_objects": { "bindings": [{ "name": "VILLAGE", "class_name": "Village" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Village"] }],
   "ratelimits": [
-    { "name": "RL_ALL", "namespace_id": "7301", "simple": { "limit": 120, "period": 60 } },
-    { "name": "RL_NEW", "namespace_id": "7302", "simple": { "limit": 20, "period": 60 } }
+    { "name": "RL_ALL", "namespace_id": "7301", "simple": { "limit": 240, "period": 60 } },
+    { "name": "RL_NEW", "namespace_id": "7302", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_SYNC", "namespace_id": "7303", "simple": { "limit": 24, "period": 60 } }
   ]
 }

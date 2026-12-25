@@ -90,11 +90,11 @@ function makeWaves() {
   }
   [wm, wx] = mk(16, 16);
 }
-G.water = (c, ox, oy, t) => {
+G.water = (c, ox, oy, t, mask) => {
   if (!waves) makeWaves();
   const V = G.view; if (wm.width !== V.w || wm.height !== V.h) { wm.width = V.w; wm.height = V.h; }
   wx.globalCompositeOperation = 'source-over'; wx.clearRect(0, 0, V.w, V.h);
-  wx.drawImage(G.img.watermask, ox, oy, V.w, V.h, 0, 0, V.w, V.h);
+  wx.drawImage(mask || G.img.watermask, ox, oy, V.w, V.h, 0, 0, V.w, V.h);
   wx.globalCompositeOperation = 'source-in';
   const p = wx.createPattern(waves[Math.floor(t * 5) % 8], 'repeat'), fx = Math.floor(t * 9), fy = Math.floor(t * 5);
   wx.save(); wx.translate(-(ox % 128) + fx % 128 - 128, -(oy % 64) + fy % 64 - 64); wx.fillStyle = p; wx.fillRect(0, 0, V.w + 384, V.h + 256); wx.restore();

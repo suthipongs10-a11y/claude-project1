@@ -1,18 +1,16 @@
 /* เซิร์ฟเวอร์เพื่อนบ้านของเผ่าริมธาร: Worker บาง ๆ หน้า Durable Object หนึ่งก้อนต่อหนึ่งหมู่บ้าน
    กติกาทั้งหมดอยู่ใน ../js/social.js  ไฟล์นี้ดูแลตัวตน ที่เก็บข้อมูล และเส้นทางเท่านั้น */
-import { DurableObject } from 'cloudflare:workers';
+import { Shared, route, hash, pick, ABC, newKey } from './basin.mjs';
 import S from '../js/social.js';
 import W from '../world/rules.js';
+import Z from '../world/basin/rules.js';
 import PACK from './pack/files.bin';
-import { rev, html, list } from './pack/index.json';
+import { rev, html, list, basin } from './pack/index.json';
 
-S.world = W.clean;                                                       // เซฟของแผนที่เปิดตรวจด้วยกติกาของมันเอง
-const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-const hash = async k => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('river-tribe:' + k)));
-const pick = (n, abc) => { let o = ''; while (o.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n * 2))) { const k = b & 31; if (k < abc.length && o.length < n) o += abc[k]; } return o; };
-const ABC = 'abcdefghjkmnpqrstuvwxyz23456789', newCode = () => pick(12, ABC), newMove = () => pick(8, ABC), newKey = () => hex(crypto.getRandomValues(new Uint8Array(24)));   // รหัสไม่มีตัวที่อ่านสับสน (i l o 0 1)
+S.world = W.clean; S.basin = Z.clean;                                    // เซฟของแผนที่เปิดกับลุ่มน้ำตรวจด้วยกติกาของมันเอง
+const newCode = () => pick(12, ABC), newMove = () => pick(8, ABC);
 
-export class Village extends DurableObject {
+export class Village extends Shared {
   get(k) { return this.ctx.storage.get(k); }
   put(d) { return this.ctx.storage.put('d', d); }
   async create(code, key, name, look) {
@@ -40,8 +38,16 @@ export class Village extends DurableObject {
   }
   async link(who) { const d = await this.get('d'); if (d && S.link(d, who)) await this.put(d); }
   async note(who, o) { const d = await this.get('d'); if (d && !d.blocked.includes(who.c)) { S.event(d, who, Date.now(), o); await this.put(d); } }
-  async drop(key, code) { const d = await this.own(key); if (!d) return false; S.drop(d, code); await this.put(d); return true; }
-  async forget(key) { const d = await this.own(key); if (!d) return null; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return { old: d.mv }; }
+  async drop(key, code) { const d = await this.own(key); if (!d) return false; S.drop(d, code); await this.put(d); if (d.b) this.ctx.waitUntil(this.pool(d.b).bFace(this.asWho(d))); return true; }
+  /* ลุ่มน้ำ: d.b = ลุ่มน้ำที่อยู่ */
+  asWho(d) { return { code: d.code, name: d.name, look: d.look, nb: d.nb.map(n => n.c), bad: d.blocked }; }
+  /** เจ้าของกุญแจที่ถือสิทธิ์เล่นอยู่ตอนนี้เท่านั้น */
+  async seat(key, dev) { const d = await this.own(key); return !d ? null : S.lease(d, { dev }) ? { who: this.asWho(d), b: d.b || '' } : { moved: true }; }
+  async sit(b) { const d = await this.get('d'); if (d) { d.b = b; await this.put(d); } }
+  /** หมู่บ้าน code จดเราไว้ และเราจดเขาไว้: บอกว่าเราอยู่ลุ่มน้ำไหน */
+  async pal(code) { const d = await this.get('d'); return d && d.nb.some(n => n.c === code) && !d.blocked.includes(code) ? d.b || '' : null; }
+  async pair(who, off) { const d = await this.get('d'); if (!d) return false; if (off) d.nb = d.nb.filter(n => n.c !== who.c); else if (!S.link(d, who)) return false; await this.put(d); return true; }
+  async forget(key) { const d = await this.own(key); if (!d) return null; if (d.b) await this.pool(d.b).bErase(d.code); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return { old: d.mv }; }
   /* ย้ายเครื่อง: รหัสใช้ครั้งเดียวอยู่ในก้อนของตัวเอง ('move:'+รหัส) 15 นาที แล้วลบทิ้ง */
   async hold(m) { await this.ctx.storage.put('m', m); await this.ctx.storage.setAlarm(m.till); }
   async peek() { const m = await this.get('m'); return m && m.till > Date.now() ? m : null; }
@@ -54,9 +60,9 @@ export class Village extends DurableObject {
     if (!(d.khs || []).includes(h)) { if (d.mv !== code) return null; d.mv = null; d.khs = [...(d.khs || []), h].slice(-5); await this.put(d); }
     return { c: d.code, n: d.name, l: d.look, f: v.f || 1, s: v.s };
   }
-  async alone(key) { const d = await this.own(key); if (!d) return null; const old = d.mv; d.kh = await hash(key); d.khs = []; d.mv = null; await this.put(d); return { old }; }
+  async alone(key) { const d = await this.own(key); if (!d) return null; const old = d.mv; d.kh = await hash(key); d.khs = []; d.mv = null; await this.put(d); if (d.b) this.ctx.waitUntil(this.pool(d.b).bFace(this.asWho(d), true)); return { old }; }
   /** ไม่กลับมา 90 วัน: ลบทุกอย่างของหมู่บ้านนี้ */
-  async alarm() { const d = await this.get('d'); if (!d) { await this.ctx.storage.deleteAll(); return; } const due = d.seen + S.IDLE; if (Date.now() >= due - 1000) await this.ctx.storage.deleteAll(); else await this.ctx.storage.setAlarm(due); }
+  async alarm() { const d = await this.get('d'); if (!d) { await this.ctx.storage.deleteAll(); return; } const due = d.seen + S.IDLE; if (Date.now() >= due - 1000) { if (d.b) await this.pool(d.b).bErase(d.code); await this.ctx.storage.deleteAll(); } else await this.ctx.storage.setAlarm(due); }
 }
 
 const HEAD = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
@@ -103,6 +109,7 @@ async function api(req, env, ctx) {
     const o = await vil(b).act(who, q); if (!o) return bad(GONE, 404);
     if (o.r.ok) ctx.waitUntil(vil(code).link(o.me)); return send(o.r);
   }
+  if (a === 'basin') return basin ? route({ env, ctx, q, b, code, key, ip, size: text.length, vil, send, bad }) : bad('ลุ่มน้ำปิดปรับปรุงอยู่ ลองใหม่ภายหลัง', 503);
   if (a === 'sync') {
     const r = await vil(code).sync(key, q); if (!r) return bad('ไม่รู้จักผู้เล่นนี้', 401); if (r.moved) return send({ ok: false, moved: true, why: 'หมู่บ้านนี้เปิดเล่นอยู่ที่อื่น' }, 409);
     if (r.old) return send({ ok: false, old: true, why: 'เกมมีรุ่นใหม่ โหลดหน้านี้ใหม่ก่อนเล่นต่อ' }, 426);

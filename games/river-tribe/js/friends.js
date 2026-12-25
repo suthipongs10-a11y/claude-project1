@@ -3,9 +3,9 @@
 (function () {
 'use strict';
 const G = window.G, R = window.Rules, K = window.Social, V = G.village, U = G.ui, F = G.friends = {}, $ = q => document.querySelector(q);
-const ON = !!window.RIVER_ONLINE, SITE = 'https://river-tribe.tanakonp99.workers.dev/', EVERY = 45e3, CHASE = 12e3, im = U.im;      // CHASE: ถามข่าวถี่ขึ้นตอนมีโจร เผื่อเพื่อนไล่ให้ทัน
+const ON = !!window.RIVER_ONLINE, SITE = 'https://river-tribe.tanakonp99.workers.dev/', EVERY = 45e3, FAR = 120e3, CHASE = 12e3, im = U.im;      // CHASE: ถามข่าวถี่ขึ้นตอนมีโจร เผื่อเพื่อนไล่ให้ทัน
 // id = ตัวตนออนไลน์  up = เวลาในเกมของเซฟล่าสุดที่ขึ้นเซิร์ฟเวอร์แล้ว  played = เล่นในเครื่องนี้ถึงไหนก่อนเปิดหน้านี้
-let id = null, up = null, last = null, busy = false, again = 0, claimed = false, played = 0, run = 0, savedAt = 0, first = true, host = null, me = null, acting = false, timer = 0;
+let id = null, up = null, last = null, busy = false, again = 0, claimed = false, played = 0, run = 0, savedAt = 0, first = true, host = null, me = null, acting = false, timer = 0, stale = false, big = false, tk = null;
 F.me = () => ({ id, up, run });
 F.use = q => { id = q.id; up = q.up; run = q.run || 0; if (id && !id.bid) id.bid = rnd(8); };
 F.begin = t => { played = t; };
@@ -42,23 +42,26 @@ async function flush() {
   }
 }
 async function sync() {
-  if (!ON || !id || !G.running() || busy) { if (busy) again = 1; return false; } busy = true; clearTimeout(timer);
+  if (stale) return false; if (!ON || !id || !G.running() || busy) { if (busy) again = 1; return false; } busy = true; clearTimeout(timer);
   try {
     if (!claimed && !await claim()) { again = 1; return false; }
-    await flush(); const n = net(), sent = [...n.got], at = G.state().t, done = run, r = await call('sync', { dev: dev(), f: K.fmt(G.box().s), ack: n.ack, got: sent, save: G.box().s }); if (r.moved) return away(); if (r.status === 401) return lost(); if (!r.ok) return false;
+    await flush(); const n = net(), sent = [...n.got], at = G.state().t, done = run, r = await call('sync', { dev: dev(), f: K.fmt(G.box().s), ack: n.ack, got: sent, save: G.box().s }); if (r.moved) return away(); if (r.status === 401) return lost(); if (r.status === 413 && !big) { big = true; U.toast('หมู่บ้านใหญ่เกินกว่าที่เซิร์ฟเวอร์เก็บได้ ยังเล่นในเครื่องนี้ได้ตามปกติ แต่ยังไม่มีสำเนาออนไลน์'); } if (!r.ok) return false;
     if (r.saved) { savedAt = Date.now(); up = at; run = Math.max(0, run - done); } last = r; const z = net(); z.got = z.got.filter(i => !sent.includes(i)); G.save();
-    if (calm()) news(r); else if (G.state().thief && (r.ev || []).some(e => e.k === 'chase' && e.i > net().ack)) G.state().thief.left = R.THIEF.stay * 1e3;   // เพื่อนไล่ทันแล้ว รอเล่าข่าวก่อน
+    if (calm() && !(G.world && G.world.far())) news(r); else if (G.state().thief && (r.ev || []).some(e => e.k === 'chase' && e.i > net().ack)) G.state().thief.left = R.THIEF.stay * 1e3;   // เพื่อนไล่ทันแล้ว รอเล่าข่าวก่อน
     paint(); U.refresh(true); return !!r.saved;
-  } finally { busy = false; const z = G.state().thief; soon(!claimed ? 4000 : again ? 800 : z ? Math.max(1500, Math.min(CHASE, z.left - 4000)) : EVERY); again = 0; }
+  } finally { busy = false; const z = G.state().thief; if (!stale) soon(!claimed ? 4000 : again ? 800 : z ? Math.max(1500, Math.min(CHASE, z.left - 4000)) : G.world && G.world.far() ? FAR : EVERY); again = 0; }
 }
 /** ส่งเซฟตอนนี้เลยและรอผล */
 const syncNow = async () => { while (busy) await nap(80); return sync(); };
 F.sync = sync;
-const lost = () => { id = last = up = null; claimed = false; G.store.forget(); keep(); U.toast('เครื่องนี้ออกจากหมู่บ้านออนไลน์แล้ว หมู่บ้านในเครื่องยังเล่นต่อได้'); return false; };
+const quit = () => { tk = null; if (G.world && G.world.basin) G.world.basin.quit(); };
+const lost = () => { quit(); id = last = up = null; claimed = false; G.store.forget(); keep(); U.toast('เครื่องนี้ออกจากหมู่บ้านออนไลน์แล้ว หมู่บ้านในเครื่องยังเล่นต่อได้'); return false; };
+/** หมู่บ้านนี้ถูกเล่นด้วยเกมรุ่นใหม่กว่าหน้านี้แล้ว: หยุดส่ง บอกครั้งเดียว */
+const outdated = () => { stale = true; clearTimeout(timer); U.modal('<div class="dlg wood"><h2>เกมมีรุ่นใหม่แล้ว</h2><p class="c">หมู่บ้านนี้ถูกเล่นด้วยเกมรุ่นใหม่ที่เครื่องอื่น โหลดหน้านี้ใหม่เพื่อเล่นต่อจากที่นั่น</p><div class="act"><button class="btn go" id="m-ok">โหลดหน้าใหม่</button></div></div>'); $('#m-ok').onclick = () => location.reload(); return false; };
 /** จับจองสิทธิ์เขียนให้หน้านี้ แล้วเลือกเซฟด้วย K.pickSave  เซฟที่ไม่ได้เลือกถูกเก็บไว้ในเครื่อง ไม่หายไปไหน */
 async function claim() {
-  if (!calm(true)) return false; const r = await call('sync', { dev: dev(), f: K.FMT, claim: true }); if (r.status === 401) return lost(); if (r.old) U.toast(r.why); if (!r.ok || G.hold) return false;
-  const s = r.save ? K.cleanSave(r.save) : null, mine = G.state(); if (r.save && !s) { U.toast('เกมมีรุ่นใหม่ โหลดหน้านี้ใหม่ก่อนเล่นต่อ'); return false; }
+  if (!calm(true)) return false; const r = await call('sync', { dev: dev(), f: K.FMT, claim: true }); if (r.status === 401) return lost(); if (r.old) return outdated(); if (!r.ok || G.hold) return false;
+  const s = r.save ? K.cleanSave(r.save) : null, mine = G.state(); if (r.save && !s) return outdated();
   let how = K.pickSave({ srv: s && s.t, same: r.by === id.bid, played, run, up, at: r.at, grown: grown(mine) });
   if (how !== 'mine') {
     if (!calm(true)) return false;
@@ -146,7 +149,7 @@ F.click = async d => {
   else if (d.fr === 'go') F.enter(c);
   else if (d.fr === 'gift') gift(c, d.n);
   else if (d.fr === 'drop') ask('เลิกเป็นเพื่อนบ้าน', `${esc(d.n)}จะเข้ามาช่วยงานหรือส่งของให้คุณไม่ได้อีก`, 'เลิกเป็นเพื่อนบ้าน', async () => { const r = await call('drop', { code: c }); if (!r.ok) return U.toast(r.why); last.nb = last.nb.filter(q => q.c !== c); await sync(); redraw(); });
-  else if (d.fr === 'forget') ask('ลบข้อมูลออนไลน์', 'ลิงก์หมู่บ้าน รายชื่อเพื่อนบ้าน และของที่ยังลอยอยู่ และเซฟบนเซิร์ฟเวอร์จะหายไปถาวร หมู่บ้านในเครื่องนี้ยังเล่นต่อได้', 'ลบข้อมูล', async () => { const who = id, r = await call('forget'); if (!r.ok) return U.toast(r.why); if (id !== who) return; id = last = up = null; claimed = false; savedAt = 0; G.store.forget(); const n = net(); n.log = []; n.got = []; n.ack = 0; V.setFloats([]); G.save(); U.toast('ลบข้อมูลออนไลน์แล้ว'); redraw(); });
+  else if (d.fr === 'forget') ask('ลบข้อมูลออนไลน์', 'ลิงก์หมู่บ้าน รายชื่อเพื่อนบ้าน ของที่ยังลอยอยู่ เซฟบนเซิร์ฟเวอร์ และประตูของคุณในลุ่มน้ำจะหายไปถาวร หมู่บ้านในเครื่องนี้ยังเล่นต่อได้', 'ลบข้อมูล', async () => { const who = id, r = await call('forget'); if (!r.ok) return U.toast(r.why); if (id !== who) return; quit(); id = last = up = null; claimed = false; savedAt = 0; G.store.forget(); const n = net(); n.log = []; n.got = []; n.ack = 0; V.setFloats([]); G.save(); U.toast('ลบข้อมูลออนไลน์แล้ว'); redraw(); });
 };
 function ask(t, p, yes, f) { U.modal(`<div class="dlg wood"><h2>${t}</h2><p class="c">${p}</p><div class="act"><button class="btn sec" id="m-no">ไม่ใช่ตอนนี้</button><button class="btn go" id="m-yes">${yes}</button></div></div>`); $('#m-no').onclick = U.shut; $('#m-yes').onclick = () => { U.shut(); f(); }; }
 async function share() {
@@ -281,10 +284,25 @@ F.pick = (f, x, y) => {
   if (f.lamp) return lampSay(f.lamp); const p = f.par, n = net(); if (!p || n.got.includes(p.i)) return;
   n.got.push(p.i); R.gain(G.state(), { [p.g]: p.a }); G.save(); V.floats = V.floats.filter(q => q !== f); G.audio.play('collect'); U.fly(p.g, p.a, x, y); U.toast(p.n + 'ลอย' + R.RES[p.g] + 'มาให้', true); U.refresh(true); soon(1500);
 };
+/* ---- ลุ่มน้ำ: ตัวส่งข้อมูลของ world/basin/basin.js  tk = ตั๋วของหน้านี้ ขอใหม่เมื่อเปลี่ยนเครื่อง */
+const bc = async (p, q, o) => { const r = await call('basin/' + p, q, o); if (r.moved) away(); else if (r.status === 401) lost(); return r; };
+const ticket = async i => { if (tk && tk.c === id.code && tk.i === i) return { ok: true }; const c = id.code, r = await bc('enter', { dev: dev(), id: i }); if (r.ok) tk = { c, i, k: r.k }; return r; };
+/** ส่งด้วยตั๋ว  ตั๋วเก่าใช้ไม่ได้แล้วขอใหม่หนึ่งครั้ง */
+const withTk = async (p, q, o) => { let r = { ok: false, off: true, why: 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง' }; for (let n = 0; n < 2 && id; n++) { const e = await ticket(q.id); if (!e.ok) return e; r = await bc(p, { ...q, k: tk.k }, o); if (!r.stale) return r; tk = null; } return r; }, here = () => G.world.own.basin.id;
+F.basin = {
+  on: () => ON && !!id && claimed && !stale && !G.hold,
+  ready: () => join('ออกไปอยู่ลุ่มน้ำ', 'ตั้งชื่อเล่นและเลือกหน้าตาที่เพื่อนร่วมลุ่มน้ำจะเห็น'),
+  look: () => bc('look', { dev: dev() }),
+  join: async o => { const c = id.code, r = await bc('join', { ...o, dev: dev() }); if (r.ok) tk = { c, i: r.id, k: r.k }; return r; },
+  sync: q => withTk('sync', q, { keepalive: document.hidden }),
+  leave: async () => { const r = await bc('leave', { dev: dev() }); if (r.ok) tk = null; return r; },
+  ask: async m => { const r = await withTk('ask', { id: here(), m }); if (r.ok) soon(1500); return r; }, block: async m => { const r = await withTk('block', { id: here(), m }); if (r.ok) soon(1500); return r; },
+  visit: c => { G.world.home(); F.enter(c); }, invite: share,
+};
 F.home = () => { if (last) V.setFloats(floatsOf(last, true), true); };
-F.start = () => { if (!ON) return; if (id) soon(50); if (/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)) U.tipOnce('inapp', 'กำลังเล่นในแอปแชต ย้ายไปเบราว์เซอร์หลักได้ที่ปุ่มเพื่อน'); };
+F.start = () => { if (!ON) return; if (G.world && G.world.basin) G.world.basin.use(F.basin); if (id) soon(50); if (/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)) U.tipOnce('inapp', 'กำลังเล่นในแอปแชต ย้ายไปเบราว์เซอร์หลักได้ที่ปุ่มเพื่อน'); };
 document.addEventListener('visibilitychange', () => {
-  if (!ON || !id || !G.running()) return; if (!document.hidden) return soon(300);
+  if (!ON || !id || !G.running()) return; if (!document.hidden) return soon(300); if (G.world && G.world.basin) G.world.basin.flush();
   if (claimed && !busy) { const n = net(); const at = G.state().t, who = id, done = run; call('sync', { dev: dev(), f: K.fmt(G.box().s), ack: n.ack, got: n.got, save: G.box().s }, { keepalive: true }).then(r => { if (r.saved && id === who) { up = Math.max(up || 0, at); run = Math.max(0, run - done); keep(); } }); }
 });
 })();

@@ -103,10 +103,12 @@ function wander(a) {
     if (W(x, y)) { a.path = route(a.x, a.y, x, y); if (a.path && a.path.length) { const l = a.path[a.path.length - 1]; l[0] += Math.random() * .5 - .25; l[1] += Math.random() * .5 - .25; return; } }
   }
 }
-V.update = dt => {
+/** far = อยู่ลุ่มน้ำ: เวลาของวันเดินต่อ แต่คนในหมู่บ้านไม่ต้องขยับ */
+V.update = (dt, far) => {
   V.t += dt;
   if (V.sky == null) V.day = (V.day + dt / 420) % 1; else { const left = (V.sky - V.day + 1) % 1; if (left < dt * .32 || left > .99) { V.day = V.sky; if (V.freeSky) V.sky = V.freeSky = null; } else V.day = (V.day + dt * .32) % 1; }
   if (V.eyes) V.eyes = V.eyes.map(q => Math.min(1, q + dt * .28));
+  if (far) return;
   for (const p of s.p) {
     const a = V.actors.get(p.id) || spawn(p); a.t += dt;
     const g = target(p); a.hide = g === null; if (a.hide) continue;
@@ -280,12 +282,15 @@ function drawFx(c, f) {
 const TINT = [[0, 255, 236, 214], [.08, 255, 255, 255], [.5, 255, 255, 255], [.62, 255, 208, 158], [.72, 150, 142, 206], [.9, 138, 146, 214], [.97, 236, 196, 190], [1, 255, 236, 214]];
 V.night = () => { const d = V.day; return Math.max(0, Math.min(1, d < .6 ? 0 : d < .74 ? (d - .6) / .14 : d < .9 ? 1 : 1 - (d - .9) / .09)); };
 const FLY = Array.from({ length: 34 }, (_, i) => [3 + (i * 7.31) % 18, 4 + (i * 5.17) % 17, i]);
-function sky(c, ox, oy, Q) {
+/** เงาเมฆกับสีของเวลา */
+V.tint = (c, ox, oy, Q) => {
   // เงาเมฆ
   c.fillStyle = 'rgba(20,40,70,.10)'; for (let i = 0; i < 4; i++) { const x = (i * 620 + V.t * 9) % 2500 - 300, y = 180 + i * 270; c.beginPath(); c.ellipse(x, y, 170, 62, .1, 0, 7); c.ellipse(x + 110, y + 26, 120, 46, 0, 0, 7); c.fill(); }
   const d = V.day; let i = 0; while (TINT[i + 1][0] < d) i++; const a = TINT[i], b = TINT[i + 1], t = (d - a[0]) / (b[0] - a[0]), q = [1, 2, 3].map(k => Math.round(G.lerp(a[k], b[k], t)));
   if (q[0] < 254 || q[1] < 254 || q[2] < 254) { c.globalCompositeOperation = 'multiply'; c.fillStyle = `rgb(${q})`; c.fillRect(ox, oy, Q.w, Q.h); c.globalCompositeOperation = 'source-over'; }
-  const n = V.night(); if (n <= .02) return;
+};
+function sky(c, ox, oy, Q) {
+  V.tint(c, ox, oy, Q); const n = V.night(); if (n <= .02) return;
   for (const f of V.floats) if (f.k === 'krathong' && f.px != null) G.glow(c, f.px, f.py - 14, 26, '255,176,72', n * (.85 + .15 * Math.sin(V.t * 5 + f.x)));
   for (const b of s.b) { if (b.st === 'build' || !LAMP[b.type]) continue; const [x, y] = bc(b), [px, py] = G.iso(x, y, G.zAt(b.x + .5, b.y + .5)); for (const [dx, dy] of LAMP[b.type]) G.glow(c, px + (b.f ? -dx : dx), py + dy, b.type === 'pavilion' ? 34 : 30, b.type === 'pavilion' ? '90,230,190' : '255,176,72', n * (.8 + .12 * Math.sin(V.t * 3 + x))); }
   for (const [x, y] of V.torch) { const [px, py] = G.iso(x, y), f = .86 + .14 * Math.sin(V.t * 8 + x * 3); G.glow(c, px, py - 34, 26, '255,190,90', n * f); G.glow(c, px, py - 14, 74, '255,140,50', n * f * .62); }

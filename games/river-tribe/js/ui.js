@@ -219,7 +219,7 @@ $('#panel').addEventListener('click', e => {
   if (d.rank) { cur.st = R.stageAt(R.STAGES[cur.st.id - 1], +d.rank); G.audio.play('click'); return draw(true); }
   if ('dish' in d && cur.k !== 'night') { cur.dish = d.dish || null; G.audio.play('click'); return draw(true); }
   if (d.stage) { const st = d.stage === 'raid' ? S.raid && R.raidStage(S) : d.stage === 'thief' ? S.thief && R.denStage(S) : R.STAGES[d.stage - 1]; return st ? U.team(st) : U.open('map', { stay: 1 }); }
-  if ('night' in d) return U.night(); if ('wild' in d) { U.close(); U.refresh(); return G.world.enter(); }
+  if ('night' in d) return U.night(); if ('wild' in d) { U.close(); U.refresh(); return G.world.enter(d.wild); }
   if (d.road) { cur.i = +d.road; G.audio.play('click'); const e = $('#panel .sc'); draw(true); if (e) e.scrollTop = 0; return; }
   if (d.ward) return U.goWard(d.ward, cur.i);
   if (cur && cur.k === 'night') { const me = cur.T[cur.i], ot = cur.T[1 - cur.i];
