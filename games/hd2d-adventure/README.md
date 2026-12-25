@@ -42,6 +42,8 @@ curl -fsSL https://raw.githubusercontent.com/suthipongs10-a11y/claude-project1/c
 
 **สิ่งที่ยังไม่มี** มอนสเตอร์และของดรอปยังคำนวณในเบราว์เซอร์ของแต่ละคน จึงยังตีมอนสเตอร์ตัวเดียวกันไม่ได้ และเซิร์ฟเวอร์ยังกันคนแก้โค้ดโกงไม่ได้ เหมาะกับเปิดให้เพื่อนและกลุ่มทดสอบเล่นก่อน
 
+คู่มือฉบับละเอียดสำหรับคนที่ไม่เคยใช้ VPS อยู่ที่ [server/README.md](server/README.md)
+
 ใช้ Docker แทนก็ได้ จากโฟลเดอร์ `server/`: `DOMAIN=game.example.com docker compose up -d --build` หรือลองบนเครื่องตัวเองด้วย `node server/server.mjs` แล้วเปิด http://localhost:8080
 
 ## การควบคุม
