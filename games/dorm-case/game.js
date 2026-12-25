@@ -22,7 +22,7 @@ const BRAND='คดีหอจันทร์แรม',COVER={
  s24:[4,3,'u_dpiern','คืนสุดท้ายก่อนหมู่บ้านจมอีกครั้ง กับช่องว่างช่องเดียวในสำนวน'],
  s25:[5,0,'u_pseat','คนสองร้อยคนนั่งอยู่กับคนตายโดยไม่มีใครรู้'],
  s26:[5,1,'u_wdesk','สายกลุ่มมีสามคน แต่มีคนโทรเข้ามาแค่สองคน'],
- s30:[6,0,'u_tsleep','เตียงที่มีคนซื้อทุกศุกร์ แต่ไม่เคยมีใครมานอน'],s31:[6,1,'u_tplat','หายไปหนึ่งคน เกินมาหนึ่งคน รวมแล้วไม่มีใครกล้านับ'],s32:[6,2,'u_ttun','ไฟดับสี่นาที พยานสองคนเห็นไม่เหมือนกัน คนที่จดทุกอย่างก็หายไป'],
+ s30:[6,0,'u_tsleep','เตียงที่มีคนซื้อทุกศุกร์ แต่ไม่เคยมีใครมานอน'],s31:[6,1,'u_tplat','หายไปหนึ่งคน เกินมาหนึ่งคน รวมแล้วไม่มีใครกล้านับ'],s32:[6,2,'u_ttun','ไฟดับสี่นาที พยานสองคนเห็นไม่เหมือนกัน คนที่จดทุกอย่างก็หายไป'],s33:[6,3,'u_tend','เที่ยวสุดท้าย คนเต็มทุกตู้ แต่ไม่มีใครยอมบอกชื่อตัวเอง'],
  s27:[5,2,'u_bstone','สี่ลายเซ็น สี่คดี พิมพ์จากแท่นเดียวกัน'],s28:[5,3,'u_gbox','กล่องทองสี่ร้อยสิบสองใบ ข้างในเป็นตัวหนังสือ'],s29:[5,4,'u_zmap','สายที่ไม่มีคนโทรคืนนี้ กลายเป็นสายเดียวกันสามคน']},CROWS={1:5,2:3,3:2,4:2,5:3,6:2};
 const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
 const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(${XI('bg/cover'+c[0]+'.png')});background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/Math.max(1,CROWS[c[0]]-1)*100}%`:''};
@@ -793,7 +793,7 @@ const KW=(k,d)=>(K.words||{})[k]||d;
 function verdict(e){if(K.verdict){const v=safe(()=>K.verdict(S,e))&&K.verdict(S,e);if(v)return v}const t=K.truth,a=S.acc,n=w=>P[w].name,h=K.cnt(S,'hand'),b=K.cnt(S,'boss'),why=(w=>typeof w==='function'?w(S):w)((K.why||{})[e.id])||'',NB=NEED('boss'),NH=NEED('hand');
   if(!a)return['bad','ยังไม่ได้ชี้ตัวใคร','คดีจบก่อนที่คุณจะได้ชี้ตัว '+why];
   if(a===t.boss){
-    if(K.good.includes(e.id)){const y=why&&e.id!==K.good[0]?' '+why:'';return h>=NH?['ok','ชี้ถูกตัว',`${n(t.boss)}คือ${t.bossRole} ส่วน${n(t.hand)}คือ${t.handRole} คุณมีหลักฐานพอเอาผิดได้ทั้งคู่${y}`]
+    if(K.good.includes(e.id)){const y=why&&e.id!==K.good[0]?' '+why:'';return h>=NH?['ok','ชี้ถูกตัว',`${n(t.boss)}คือ${t.bossRole} ส่วน${n(t.hand)}คือ${t.handRole} ${KW('okBoth','คุณมีหลักฐานพอเอาผิดได้ทั้งคู่')}${y}`]
       :['ok','ชี้ถูกตัว',`${n(t.boss)}คือ${t.bossRole} ส่วน${n(t.hand)}คือ${t.handRole} หลักฐานของคุณพอเอาผิดตัวการ ส่วน${n(t.hand)}ยังมัดได้ไม่ครบ${y}`,gapLine('hand')]}// ตอนจบดีที่ไม่ใช่ดีที่สุดบอกด้วยว่าขาดอะไร (K.why)
     if(b<NB)return['half','ชี้ถูกตัว แต่หลักฐานไม่พอ',`${n(a)}คือ${t.bossRole}จริง แต่คุณมีหลักฐานที่ชี้ถึงเขาแค่ ${b} ชิ้น ต้องมีอย่างน้อย ${NB} ชิ้น`,gapLine('boss')];
     return['half','ชี้ถูกตัว แต่เอาผิดไม่สำเร็จ',`${n(a)}คือ${t.bossRole}จริง และหลักฐานของคุณก็พอ ${why}`]}

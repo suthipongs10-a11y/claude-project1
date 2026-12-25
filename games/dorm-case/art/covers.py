@@ -48,5 +48,5 @@ sheet(S2, (400, 240), 'cover2.png', True, 64)
 sheet(S3, (400, 240), 'cover3.png', True, 64)
 sheet(S4, (400, 240), 'cover4.png', True, 64)
 if os.path.exists(os.path.join(R, 'bg', S5[0][1] + '.png')): sheet(S5 + [S5[-1]] * (6 - len(S5)), (400, 240), 'cover5.png', True, 64)
-S6 = [('s30', 'u_tsleep', (.04, .02, .96, .98), .30), ('s31', 'u_tplat', (.04, .02, .96, .98), .30), ('s32', 'u_ttun', (.04, .02, .96, .98), .30)]
+S6 = [('s30', 'u_tsleep', (.04, .02, .96, .98), .30), ('s31', 'u_tplat', (.04, .02, .96, .98), .30), ('s32', 'u_ttun', (.04, .02, .96, .98), .30), ('s33', 'u_tend', (.04, .02, .96, .98), .30)]
 if all(os.path.exists(os.path.join(R, 'bg', x[1] + '.png')) for x in S6): sheet(S6 + [S6[-1]] * (4 - len(S6)), (400, 240), 'cover6.png', True, 64)
