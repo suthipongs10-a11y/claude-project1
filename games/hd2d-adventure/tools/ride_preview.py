@@ -4,6 +4,7 @@ usage: ride_preview.py <kind> <out.png> [layer ...] [from=<dir>] [mounts=<dir>] 
 skin outwards (body_knight_m hair_m hat_straw arm_iron); from = another folder, with packed sheets or with the .pam files of the baker.
 The picture: 1. the whole mount 2. the rider with the seat of the rider on the seat of the mount 3. the fore part of the mount. (needs numpy, pillow)"""
 import json, math, os, sys
+import sheets
 import numpy as np
 from PIL import Image
 opt = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a); kind, out, *names = [a for a in sys.argv[1:] if '=' not in a]; names = names or ['body_novice_m', 'hair_m']
@@ -14,7 +15,7 @@ def sheet(d, n):
     if os.path.exists(f'{d}/{n}.pam'):
         head, body = open(f'{d}/{n}.pam', 'rb').read().split(b'ENDHDR\n', 1); k = dict(l.split(b' ', 1) for l in head.split(b'\n')[1:] if b' ' in l)
         return Image.fromarray(np.frombuffer(body, np.uint8).reshape(int(k[b'HEIGHT']), int(k[b'WIDTH']), 4), 'RGBA'), json.load(open(f'{d}/{n}.json'))
-    return Image.open(f'{d}/{n}.png').convert('RGBA'), json.load(open(f'{d}/{n}.json'))
+    return Image.open(f'{d}/{n}.png').convert('RGBA'), sheets.get(f'{d}/{n}.png') or json.load(open(f'{d}/{n}.json'))
 def lay(o, s, i, x, y):
     """cell i of a sheet with the corner of its full frame at x, y"""
     p, m = s
@@ -44,7 +45,7 @@ def horse(move, i, N, d):
     pad = np.pad(on, 1); line = ~on & (pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]); o[line] = (34, 32, 44, 255)
     zz = np.where(line, np.maximum.reduce([np.roll(z, 1, 0), np.roll(z, -1, 0), np.roll(z, 1, 1), np.roll(z, -1, 1)]), z); r, _ = balls(RIDER, d); cover = r > -1e8; trunk, _ = balls(caps[:1], d)
     f = o.copy(); f[~((zz > np.where(cover, r, 0)) & (zz > trunk) & (on | line))] = 0; return Image.fromarray(o, 'RGBA'), Image.fromarray(f, 'RGBA'), round(-bob * C)
-mount = sheet(stable, kind) if any(os.path.exists(f'{stable}/{kind}.{e}') for e in ('pam', 'json')) else None
+mount = sheet(stable, kind) if any(os.path.exists(f'{stable}/{kind}.{e}') for e in ('pam', 'png')) else None
 COUNT = {'idle': 8, 'walk': 8, 'run': 12, 'air': 4, 'act': 8}; count = lambda m: mount[1]['anims'][m]['frames'] if mount else COUNT[m]
 def pose(m, i):
     """which frame of the rider goes with frame i of a move"""

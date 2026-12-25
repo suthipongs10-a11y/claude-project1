@@ -3,10 +3,12 @@ usage: pack_sprites.py <assets_dir> name=<file.pam|png>:<file.json> ...   (needs
 Every frame is cut to its own outline and packed on shelves, which leaves a quarter of the memory a plain grid takes on a phone.
 <name>.json: fw, fh, base = the full frame, anims, and cut = [x, y, w, h, ox, oy] per frame (ox, oy: where the cut sits inside the full frame);
 back (weapons only) = one 0 or 1 per frame, 1 when the weapon is behind the head; gem = the colours that shine;
-half, seat (mounts, riders) = where the parts in front of the rider begin, and where the rider sits."""
-import json, sys
+half, seat (mounts, riders) = where the parts in front of the rider begin, and where the rider sits.
+In assets/wear and assets/mount the list is inside the picture instead of beside it, see sheets.py."""
+import json, os, sys
 import numpy as np
 from PIL import Image
+import sheets
 PAD = 1
 def load(f):
     if f.endswith('.png'): return np.array(Image.open(f).convert('RGBA'))
@@ -36,5 +38,7 @@ for a in sys.argv[2:]:
         q = o.copy(); q[..., :3] = np.where((o[..., 0] == o[..., 2])[..., None], o[..., :3], np.clip((o[..., :3].astype(int) + step // 2) // step * step, 0, 255)) if step > 1 else o[..., :3]; pal, idx = np.unique(q.reshape(-1, 4).copy().view(np.uint32), return_inverse=True)
         if len(pal) <= 256: break
     assert len(pal) <= 256; pal = pal.view(np.uint8).reshape(-1, 4); p = Image.fromarray(idx.reshape(H, W).astype(np.uint8), 'P'); p.putpalette(pal[:, :3].tobytes()); p.save(f'{dst}/{name}.png', optimize=True, transparency=pal[:, 3].tobytes())
-    json.dump({'fw': fw, 'fh': fh, 'base': m['base'], 'anims': m['anims'], 'cut': cut, **{k: m[k] for k in ('back', 'gem', 'half', 'seat') if k in m}}, open(f'{dst}/{name}.json', 'w'), separators=(',', ':'))
+    out = {'fw': fw, 'fh': fh, 'base': m['base'], 'anims': m['anims'], 'cut': cut, **{k: m[k] for k in ('back', 'gem', 'half', 'seat') if k in m}}
+    if os.path.abspath(dst).endswith(('assets/wear', 'assets/wear/ride', 'assets/mount')): sheets.put(f'{dst}/{name}.png', out)
+    else: json.dump(out, open(f'{dst}/{name}.json', 'w'), separators=(',', ':'))
     print(f'{name}: {n} frames, {len(cells)} drawn, {W}x{H} = {W * H * 4 / 1e6:.1f} MB on the card (grid: {s.shape[0] * s.shape[1] * 4 / 1e6:.1f}), {len(pal)} colours')

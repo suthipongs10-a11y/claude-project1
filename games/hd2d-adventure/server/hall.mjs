@@ -35,7 +35,7 @@ export class Hall {
     let q; try { q = JSON.parse(s); } catch { return 10; } if (!isObj(q)) return 10; const p = line.p; if (!p) { if (q.t !== 'hi' || line.hi) { line.wire.close(1008, 'say hi first'); return 0; } line.hi = true; this.greet(line, q); return 2; }
     switch (q.t) {
       case 'mv': return this.move(p, q); case 'pr': return (this.patch(p, q.p) ? 0.5 + s.length / 512 : 10) * (line.home.bytes.may(s.length) ? 1 : 8); case 'do': return this.act(p, q); case 'say': return this.say(p, q);
-      case 'me': { /* logged in or out while the page stays open */ line.wire.stop(); this.name(q.token).then(by => { if (p.by !== by && this.people.get(p.peer) === p) { p.by = by; this.shout({ t: 'pr', peer: p.peer, p: {}, by }, p.peer); } }).finally(() => line.wire.go()); return 10; }
+      case 'me': { /* logged in or out while the page stays open. A token means that a whole account is read from the disk: all lines of one house together may ask for that only so often */ if (typeof q.token === 'string' && !(line.home.asks ||= new Bucket(line.home.says.rate / 2, line.home.says.rate * 10)).may()) return 60; line.wire.stop(); this.name(q.token).then(by => { if (p.by !== by && this.people.get(p.peer) === p) { p.by = by; this.shout({ t: 'pr', peer: p.peer, p: {}, by }, p.peer); } }).finally(() => line.wire.go()); return 10; }
       default: return 10; } }
   async name(token) { if (typeof token !== 'string' || token.length > 200) return null; try { return await this.o.who(token) || null; } catch (e) { this.o.log('who: ' + e.message); return null; } }
 

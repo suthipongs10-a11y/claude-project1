@@ -3,6 +3,7 @@
 // single card. The weapon also gets a sheet of its own, without what the head hides: that is the part that shines, standing or fighting.
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
+import { sheet } from './sheet.js';
 
 const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1 };   // ears and horns leave the hair alone, everything else presses it flat
 /** the colour of the hair in the greater forms, darkest first; WAS = the hair everybody starts with, as it is on the flat sheets */
@@ -17,7 +18,7 @@ function layers(q, ride) {
   const j = q.job || 'novice', x = j === 'novice' || j === 'knight' || j === 'merchant' ? null : '_x', head = (n, dye) => n && { n, x: x && n + x, dye }, only = n => ({ n, own: true }), flat = q.hat && !FULL[q.hat], own = q.hat && ITEMS[q.hat].cls;
   return [only(`body_${j}${q.adv ? 2 : ''}_${q.sex}`), flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : only(`hair_${j}2_${q.sex}`), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? own ? only(`hat_${q.hat}`) : head(`hat_${q.hat}`) : null, q.arm ? only(`arm_${q.arm}${q.adv ? '_2' : ''}`) : null]; }
 const sheets = {}, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const pull = n => Promise.all([fetch(`${DIR}${n}.json`).then(r => { if (!r.ok) throw new Error(n); return r.json(); }), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `${DIR}${n}.png`; })]), rest = ms => new Promise(r => setTimeout(r, ms));
+const pull = n => sheet(`${DIR}${n}.png`), rest = ms => new Promise(r => setTimeout(r, ms));
 /** a sheet; a bad connection gets two more tries, and after that a short pause before anybody may ask again */
 const need = n => sheets[n]?.i ? Promise.resolve(sheets[n]) : (sheets[n] ||= { p: pull(n).catch(() => rest(700).then(() => pull(n))).catch(() => rest(1500).then(() => pull(n))).then(([m, i]) => Object.assign(sheets[n], { m, i })).catch(e => { setTimeout(() => { delete sheets[n]; }, 2000); throw Object.assign(e, { net: true }); }) }).p;
 const files = (q, ride) => layers(q, ride).filter(Boolean).flatMap(l => [l.n, l.x]).filter(Boolean);

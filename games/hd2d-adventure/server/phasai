@@ -21,7 +21,10 @@ status() {
 newest() { find $BACK -maxdepth 1 -type f -name 'phasai-*.tar.gz' -printf '%f\n' 2>/dev/null | sort -r; }
 # each file is replaced in one step while the game runs, so a copy at any moment is whole
 backup() {
-  local f code=0 n; f="phasai-$(date +%Y%m%d-%H%M%S).tar.gz"; [ -d $DATA/accounts ] || die 'ยังไม่มีข้อมูลให้สำรอง'; install -d -m 700 $BACK; umask 077; tar -czf "$BACK/.new" --exclude='*.tmp' -C /var/lib phasai 2>/dev/null || code=$?; [ $code -le 1 ] || { rm -f /var/backups/phasai/.new; die 'เขียนไฟล์สำรองไม่ได้' 'ดิสก์อาจเต็ม ตรวจด้วย  df -h'; }; tar -tzf "$BACK/.new" >/dev/null || die 'ไฟล์สำรองเสีย ลองใหม่อีกครั้ง'
+  local f code=0 n; f="phasai-$(date +%Y%m%d-%H%M%S).tar.gz"; [ -d $DATA/accounts ] || die 'ยังไม่มีข้อมูลให้สำรอง'; install -d -m 700 $BACK; umask 077; n=$(du -sm $DATA 2>/dev/null | cut -f1) || true
+  # the saves of the players need room, too: on a small disk rather fewer old backups than a full one (never while restoring: it may be the one that is wanted)
+  while [ "$KEEP" -lt 1000 ] && [ "$(df -Pm $BACK | awk 'NR==2{print $4}')" -lt $((${n:-0} + 256)) ] && [ "$(newest | wc -l)" -gt 3 ]; do rm -f "/var/backups/phasai/$(newest | tail -n 1)"; done
+  tar -czf "$BACK/.new" --exclude='*.tmp' -C /var/lib phasai 2>/dev/null || code=$?; [ $code -le 1 ] || { rm -f /var/backups/phasai/.new; die 'เขียนไฟล์สำรองไม่ได้' 'ดิสก์อาจเต็ม ตรวจด้วย  df -h'; }; tar -tzf "$BACK/.new" >/dev/null || die 'ไฟล์สำรองเสีย ลองใหม่อีกครั้ง'
   mv -f "$BACK/.new" "$BACK/$f"; newest | tail -n +$((KEEP + 1)) | while read -r n; do rm -f "/var/backups/phasai/$n"; done; printf 'สำรองแล้ว %s/%s (%s)\n' "$BACK" "$f" "$(du -h "$BACK/$f" | cut -f1)"; }
 restore() {
   local f="${1:-}" side names kinds; if [ -z "$f" ]; then printf 'ใช้แบบนี้  phasai restore <ไฟล์>  ไฟล์ที่มี\n'; newest | sed 's/^/  /'; return 1; fi; [ -f "$f" ] || f="$BACK/$f"; [ -f "$f" ] || die "ไม่พบไฟล์ $1" 'ดูรายชื่อไฟล์ด้วย  phasai restore'

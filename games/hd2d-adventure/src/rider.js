@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { Sprite, PX } from './sprite.js';
 import { picture } from './look.js';
 import { SUN } from './shading.js';
+import { sheet } from './sheet.js';
 
 const DIR = './assets/mount/', sheets = {}, SX = 40, SY = 56, CELL = 80;   // SX, SY = the seat in the picture of a rider
-const pull = n => Promise.all([fetch(`${DIR}${n}.json`).then(r => { if (!r.ok) throw new Error(n); return r.json(); }), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `${DIR}${n}.png`; })]);
+const pull = n => sheet(`${DIR}${n}.png`);
 /** the sheet of a mount in its saddle: { m: cut list, i: picture } */
 export const mountSheet = k => sheets[k]?.i ? Promise.resolve(sheets[k]) : (sheets[k] ||= { p: pull(k).catch(() => new Promise(r => setTimeout(r, 800)).then(() => pull(k))).then(([m, i]) => Object.assign(sheets[k], { m, i })).catch(e => { delete sheets[k]; throw Object.assign(e, { net: true }); }) }).p;
 /** which picture of the rider goes with picture f of n of the mount */

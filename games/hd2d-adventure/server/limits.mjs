@@ -14,10 +14,10 @@ export class Bucket {
 export class Tally {
   constructor(most = 50000) { this.map = new Map(); this.most = most; }
   /** counts one more. 0 = fine, else the seconds to wait (and then it is not counted) */
-  hit(key, max, ms) { const now = Date.now(), e = this.map.get(key), n = e ? Math.max(0, e.n - (now - e.t) * max / ms) : 0; if (n + 1 > max + 1e-9) return Math.max(1, Math.ceil((n + 1 - max) * ms / max / 1000)); this.map.delete(key); this.map.set(key, { n: n + 1, t: now, max, ms }); if (this.map.size > this.most) this.sweep(); return 0; }
+  hit(key, max, ms) { const now = performance.now(), e = this.map.get(key), n = e ? Math.max(0, e.n - (now - e.t) * max / ms) : 0; if (n + 1 > max + 1e-9) return Math.max(1, Math.ceil((n + 1 - max) * ms / max / 1000)); this.map.delete(key); this.map.set(key, { n: n + 1, t: now, max, ms }); if (this.map.size > this.most) this.sweep(); return 0; }
   /** it was all right after all: take one back */
   back(key) { const e = this.map.get(key); if (e) e.n = Math.max(0, e.n - 1); }
-  sweep() { const now = Date.now(); for (const [k, e] of this.map) if (e.n - (now - e.t) * e.max / e.ms <= 0) this.map.delete(k); /* still too many: the oldest go */ for (const k of this.map.keys()) { if (this.map.size <= this.most * 0.9) break; this.map.delete(k); } }
+  sweep() { const now = performance.now(); for (const [k, e] of this.map) if (e.n - (now - e.t) * e.max / e.ms <= 0) this.map.delete(k); /* still too many: the oldest go */ for (const k of this.map.keys()) { if (this.map.size <= this.most * 0.9) break; this.map.delete(k); } }
 }
 
 export const plain = a => String(a || '').replace(/^::ffff:(?=\d+\.)/i, '').replace(/%.*$/, '');
