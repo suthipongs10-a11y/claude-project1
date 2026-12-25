@@ -30,6 +30,7 @@ const BRAND='คดีหอจันทร์แรม',COVER={
  s38:[8,0,'u_ahall','เมื่อวานเขามาแจ้งตายตัวเอง ทั้งช่องหัวเราะกัน'],
  s39:[8,1,'u_btower','ทั้งหุบได้ยินเขาตีกลองตอนหกโมง หลังจากที่เขาตายแล้ว'],
  s40:[8,2,'u_chall','เครื่องเรียกชื่อเดียว มีคนลุกขึ้นพร้อมกันสี่คน'],
+ s41:[8,3,'u_dfun','พวงหรีดในงานเขียนชื่อคุณ และคุณยังหิวข้าวอยู่'],
  s27:[5,2,'u_bstone','สี่ลายเซ็น สี่คดี พิมพ์จากแท่นเดียวกัน'],s28:[5,3,'u_gbox','กล่องทองสี่ร้อยสิบสองใบ ข้างในเป็นตัวหนังสือ'],s29:[5,4,'u_zmap','สายที่ไม่มีคนโทรคืนนี้ กลายเป็นสายเดียวกันสามคน']},CROWS={1:5,2:3,3:2,4:2,5:3,6:2,7:2,8:3};
 const theme=(ep,sea)=>{const r=document.documentElement;if(r.dataset.ep!==ep)r.dataset.ep=ep;if(r.dataset.sea!==String(sea))r.dataset.sea=sea};
 const coverStyle=id=>{const c=COVER[id];return c?`background-image:url(${XI('bg/cover'+c[0]+'.png')});background-size:200% ${CROWS[c[0]]*100}%;background-position:${c[1]%2*100}% ${Math.floor(c[1]/2)/Math.max(1,CROWS[c[0]]-1)*100}%`:''};
@@ -462,6 +463,7 @@ const MGDEF={
  punch:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นคัดแทน',t:'',fx:{trust:-2}}},
  wake:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนที่รู้จักทั้งซอยชี้ให้',t:'',fx:{trust:-2}}},
  dunk:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นตวงแทน',t:'',fx:{trust:-2}}},
+ seal:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนที่ถือตราส่องให้',t:'',fx:{trust:-2}}},
  stub:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนอื่นไล่ดูทีละแผ่น',t:'',fx:{trust:-2}}},
  wire:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนที่รู้เรื่องสายไล่ให้',t:'',fx:{trust:-2}}},
  type:{win:{t:'',fx:{}},fail:{t:'',fx:{}},skip:{l:'ให้คนที่เรียงพิมพ์เป็นเรียงให้',t:'',fx:{trust:-2}}},
@@ -562,14 +564,16 @@ const AK=()=>Array.isArray(K.ask)&&K.ask.length&&!VL()?K.ask:null;
 const akS=id=>{if(!S.ask||typeof S.ask!=='object')S.ask={};const x=S.ask[id];return x&&typeof x==='object'?x:(S.ask[id]={a:'',e:'',ok:0,miss:0,msg:''})};
 const akNow=()=>AK()&&AK().find(q=>!akS(q.id).ok)||null,akDone=()=>AK()?AK().filter(q=>akS(q.id).ok).length:0;
 const akPool=q=>q.pool.filter(has);
-function askGo(){const q=akNow();if(!q||S.phase!=='play')return;const x=akS(q.id);if(!x.a||!has(x.e))return;
+// opts มี when(S) ได้: ตัวเลือกที่ยังไม่เปิดไม่ขึ้น และขึ้นบรรทัด q.wait แทน
+const akOpt=q=>q.opts.filter(o=>!o.when||safe(()=>o.when(S)));
+function askGo(){const q=akNow();if(!q||S.phase!=='play')return;const x=akS(q.id);if(!x.a||!has(x.e)||!akOpt(q).some(o=>o.id===x.a))return;
   const opt=q.opts.find(o=>o.id===x.a),right=x.a===q.a,okE=q.ev.includes(x.e);
   if(right&&okE){x.ok=1;x.msg='';const dl=apply(q.got[1]||{});S.last={title:q.q,text:q.got[0],delta:dl};SFX.play('clue');sheet=null;save();render();return}
   const t=right?q.weak:q.no[x.a]||q.weak;x.miss++;x.msg=t;x.e='';if(!right)x.a='';costH(1);const id=q.id;spend(q.q,'คุณลองตอบว่า “'+opt.t+'” '+t,apply({cond:-2}));if(S.phase==='play'&&S.ask[id]&&!S.ask[id].ok){sheet={kind:'ask'};render()}}
 function askBody(){const L=AK(),cur=akNow(),ed=S.phase==='play';let h='';
   L.forEach((q,i)=>{const x=akS(q.id);if(x.ok)h+=`<div class="akq done"><b>ข้อ ${i+1}</b><p>${q.q}</p><p class="aka">${q.kn}</p></div>`;
     else if(q===cur){const pl=akPool(q);h+=`<div class="akq"><b>ข้อ ${i+1} จาก ${L.length}</b><p class="akt">${q.q}</p>${x.msg?`<p class="risk bad" aria-live="polite">${x.msg}</p>`:''}
-      <h4>คำตอบของคุณ</h4><div class="akl">${q.opts.map(o=>`<button class="act ${x.a===o.id?'on':''}" data-a="aska" data-v="${o.id}" aria-pressed="${x.a===o.id}" ${ed?'':'disabled'}>${o.t}</button>`).join('')}</div>
+      <h4>คำตอบของคุณ</h4><div class="akl">${akOpt(q).map(o=>`<button class="act ${x.a===o.id?'on':''}" data-a="aska" data-v="${o.id}" aria-pressed="${x.a===o.id}" ${ed?'':'disabled'}>${o.t}</button>`).join('')}</div>${q.wait&&akOpt(q).length<q.opts.length?`<p class="empty">${q.wait}</p>`:''}
       <h4>อะไรบอกคุณแบบนั้น</h4><div class="akl">${pl.map(c=>`<button class="act ${x.e===c?'on':''}" data-a="aske" data-v="${c}" aria-pressed="${x.e===c}" ${ed?'':'disabled'}>${C[c].t}</button>`).join('')||'<p class="empty">ยังไม่มีของในแฟ้มที่พูดถึงเรื่องนี้</p>'}</div>
       <button class="act primary big" data-a="askgo" ${ed&&x.a&&has(x.e)?'':'disabled'}>ตอบข้อนี้<small>${x.a&&has(x.e)?'ถูกไม่ใช้เวลา · ผิด'+tu(1):'เลือกคำตอบหนึ่งข้อ กับของหนึ่งชิ้น'}</small></button></div>`}
     else h+=`<div class="akq shut"><b>ข้อ ${i+1}</b><p>เปิดเมื่อตอบข้อก่อนหน้าได้</p></div>`});

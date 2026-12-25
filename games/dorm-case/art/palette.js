@@ -16,7 +16,8 @@ const P={s1:[.79,.145,68,225,.026,32,85,.035],s2:[.79,.13,352,345,.036,358,30,.0
  s34:[.85,.125,128,232,.030,28,100,.022],s35:[.80,.150,350,205,.036,350,80,.020],s36:[.88,.120,72,312,.046,20,70,.032],s37:[.84,.140,30,250,.044,25,82,.028],
  s38:[.86,.135,74,152,.034,26,88,.032],
  s39:[.86,.150,48,292,.040,25,74,.034],
- s40:[.88,.110,18,48,.034,24,84,.040]};
+ s40:[.88,.110,18,48,.034,24,84,.040],
+ s41:[.86,.095,305,232,.034,345,90,.022]};
 const css=[],show=[];for(const [id,[l,c,h,bh,bc,sh,ph,pc]] of Object.entries(P)){const v={night:lch(.205,bc*.8,bh),deep:lch(.165,bc*.65,bh),panel:lch(.275,bc,bh),sheet:lch(.235,bc*.9,bh),line:lch(.40,bc*1.25,bh),dim:lch(.765,bc*.9,bh),lamp:lch(l,c,h),onlamp:lch(.2,.03,h),onlamp2:lch(.34,.05,h),paper:lch(.925,pc,ph),ink:lch(.29,.02,bh),sub:lch(.43,.03,ph),stamp:lch(.50,.16,sh),hot:lch(.62,.17,sh)};
  const T=[['lamp/night',v.lamp,v.night,7],['lamp/panel',v.lamp,v.panel,5],['dim/panel',v.dim,v.panel,5],['dim/night',v.dim,v.night,6],['paper/panel',v.paper,v.panel,9],['ink/paper',v.ink,v.paper,9],['sub/paper',v.sub,v.paper,5.5],['stamp/paper',v.stamp,v.paper,4.5],['onlamp/lamp',v.onlamp,v.lamp,6],['onlamp2/lamp',v.onlamp2,v.lamp,4.5]];
  T.forEach(([n,a,b,m])=>{const r=cr(a,b);if(r<m)console.error('LOW',id,n,r.toFixed(2),'<',m)});
