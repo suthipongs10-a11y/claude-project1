@@ -487,7 +487,7 @@ const HELP=['คุณช่วยป้าชื่นเปิดม่าน�
 // ---------- ตัวคดี ----------
 const once=(S,k,t)=>flag(S,k)==S.day?t:'';
 const K={
- id:'s31',save:'dormcase_s31',img:{chuen:'chuen_s30'},title:'สถานีที่ไม่มีในตาราง',season:'ซีซั่น 6 · ตอนที่ 2',days:6,home:'u_tsleep',standalone:1,ownEvents:1,noCare:1,open:['u_tplat','u_tgap','u_tstat'],earlyDay:6,
+ id:'s31',save:'dormcase_s31',img:{chuen:'chuen_s30',tonkla:'tonkla_s31'},title:'สถานีที่ไม่มีในตาราง',season:'ซีซั่น 6 · ตอนที่ 2',days:6,home:'u_tsleep',standalone:1,ownEvents:1,noCare:1,open:['u_tplat','u_tgap','u_tstat'],earlyDay:6,
  blurb:'ตีหนึ่งสี่สิบ รถไฟจอดเองที่ชานชาลาไม่มีชื่อ สี่นาทีแล้วไปต่อ หลังจากนั้นผู้โดยสารเกินมาหนึ่งคน และในโลงศพผู้หญิงที่ขนมาด้วย มีคนอื่นนอนอยู่แทน',
  startLabel:'เปิดหน้าต่างดูชานชาลา',first:['คืนวันศุกร์ หลังตีสอง','ขบวน 87 ถึงปลายทางแปดโมงเช้า คุณเป็นพนักงานตู้นอน มีคนเกินมาหนึ่งคน และศพหนึ่งศพหายไป ทั้งขบวนเชื่อว่าเป็นคนเดียวกัน คุณมีเวลาถึงปลายทาง'],firstNode:'m1',
  deadline:'แปดโมงเช้า รถเข้าเทียบชานชาลาปลายทาง ประตูกำลังจะเปิด ถ้าจะชี้ใคร ต้องตอนนี้',
