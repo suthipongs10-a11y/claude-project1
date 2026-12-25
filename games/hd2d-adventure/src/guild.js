@@ -3,6 +3,7 @@
 import { ITEMS } from './items.js';
 import { JOBS, JOB, FIRST, SECOND, NEED, GIFT, ACTIVE, steps, ready, title } from './jobs.js';
 import { paint, ready as looks } from './look.js';
+import { attrSpent } from './attr.js';
 
 const $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const BLOWS = { knight: ['slashA', 'slashB', 'slashC'], mage: ['castA', 'castB', 'castC'], archer: ['shoot'], priest: ['castA', 'castB', 'castC'], assassin: ['stabA', 'stabB', 'stabC'], merchant: ['slashA', 'slashB', 'slashC'] };
@@ -21,7 +22,7 @@ export class Guild {
     const S = J.skills, box = $('jInfo'), head = el('h3', '', this.adv ? J.up : J.name); head.style.color = J.css; const list = el('ul'); for (const n of ACTIVE) { const li = el('li', '', this.adv ? S[n].up : S[n].name); li.append(el('small', '', this.adv ? S[n].plus : S[n].say)); list.append(li); }
     const out = [head, el('p', '', this.adv && J.perk ? `${J.line} ${J.perk}` : J.line), list, el('p', 'arm', this.adv ? `อาวุธขั้นสูง ${ITEMS[J.arms[4]].name} ใส่ได้เฉพาะ${J.up}` : `ใช้${J.tool}เท่านั้น อาวุธของอาชีพอื่นใส่ไม่ได้`)], act = el('div', 'acts'), btn = (t, fn, cls = 'main', off) => { const b = el('button', cls, t); b.type = 'button'; b.disabled = !!off; b.onclick = fn; act.append(b); };
     if (this.adv && !mine) out.push(el('p', '', `เลื่อนเป็น${J.up}ได้ตอนเลเวล ${SECOND} เมื่อสกิลทั้งสี่ข้างบนถึงระดับ ${NEED.rank} และใช้แต้มสกิลรวม ${NEED.spent} แต้ม`)); const done = (what, k) => { if (o.act(what, k) !== false) this.d.close(); }, goal = () => { const ul = el('ul', 'todo'); for (const s of steps(T, lv)) ul.append(el('li', s.ok ? 'ok' : '', `${s.say} (${s.now}/${s.of})`)); return ul; };
-    if (!T.job || (free && !mine)) { if (lv < FIRST) out.push(el('p', 'why', `เปลี่ยนอาชีพได้ตอนเลเวล ${FIRST} ตอนนี้เลเวล ${lv}`)); else if (!near) { out.push(el('p', 'why', 'เปลี่ยนอาชีพกับครูรอบลานน้ำพุในเมืองธารศิลา')); btn('ไปลานน้ำพุ', () => done('go')); } else { out.push(el('p', '', free ? 'ตัวทดลอง เปลี่ยนอาชีพไปมาได้ไม่จำกัด' : `เลือกแล้วเปลี่ยนสายไม่ได้ สกิลมือใหม่จะเปลี่ยนเป็นสกิลอาชีพ ครูให้สกิลแรก แต้มสกิล ${GIFT} แต้ม อาวุธ และหมวกประจำอาชีพ`)); btn(`เป็น${J.name}`, () => done('choose', j)); } }
+    if (!T.job || (free && !mine)) { if (lv < FIRST) out.push(el('p', 'why', `เปลี่ยนอาชีพได้ตอนเลเวล ${FIRST} ตอนนี้เลเวล ${lv}`)); else if (!near) { out.push(el('p', 'why', 'เปลี่ยนอาชีพกับครูรอบลานน้ำพุในเมืองธารศิลา')); btn('ไปลานน้ำพุ', () => done('go')); } else { out.push(el('p', '', free ? 'ตัวทดลอง เปลี่ยนอาชีพไปมาได้ไม่จำกัด' : `เลือกแล้วเปลี่ยนสายไม่ได้ สกิลมือใหม่จะเปลี่ยนเป็นสกิลอาชีพ ครูให้สกิลแรก แต้มสกิล ${GIFT} แต้ม อาวุธ และหมวกประจำอาชีพ${attrSpent(T) ? ' แต้มสเตตัสที่อัพไว้คืนให้ทั้งหมด' : ''}`)); btn(`เป็น${J.name}`, () => done('choose', j)); } }
     else if (mine && T.adv) out.push(el('p', 'why', `คุณเป็น${J.up}แล้ว`));
     else if (mine) { const ok = ready(T, lv); out.push(el('p', 'why', ok ? `ครบทุกเงื่อนไข เลื่อนเป็น${J.up}ได้แล้ว` : `เลื่อนเป็น${J.up}เมื่อครบทุกข้อ`), goal()); if (ok && !near) btn('ไปลานน้ำพุ', () => done('go')); else if (ok) btn(`เลื่อนขั้นเป็น${J.up}`, () => done('rise', j)); }
     else out.push(el('p', 'why', `คุณเป็น${title(T)} เปลี่ยนสายไม่ได้`)); box.replaceChildren(...out, act); }

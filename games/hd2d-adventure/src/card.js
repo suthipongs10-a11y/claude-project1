@@ -21,15 +21,16 @@ const head = (text, small) => { const h = el('h4', '', text); if (small) h.appen
 export const shift = r => { const b = el('b', r.up ? 'up' : 'down'); b.append(el('s', '', r.from), r.to); return row(r.name, b); };
 
 /** the card of a key for the traveller T at level lv.
- *  o: { n (how many there are), own (the key in the bag, when another grade of it is only looked at), peek(grade) } */
+ *  o: { n (how many there are), own (the key in the bag, when another grade of it is only looked at), peek(grade),
+ *  at: the level that counts in a fight, when it is a borrowed one } */
 export function itemCard(T, key, lv, o = {}) {
   css('cd-css', STYLE); const I = item(key), id = base(key), g = grade(key), p = plus(key), worn = !!I.slot && T[I.slot] === key, no = I.slot ? why(T, key, lv) : '', out = el('div', 'cd g' + g);
   const top = el('div', 'cd-top'), frame = el('div', 'cd-pic g' + g), txt = el('div'); frame.append(pic(key, 'lg')); txt.append(el('b', 'cd-name', label(key)), el('small', '', [graded(id) && `ระดับ${GRADES[g].name}`, I.slot ? SLOT[I.slot] : I.pslot ? 'อุปกรณ์คู่หู' : I.dish ? 'อาหาร' : I.eat ? 'ของกิน' : I.lure ? 'ของล่อมอนสเตอร์' : 'วัสดุ', o.n > 1 && `มี ${num(o.n)} ชิ้น`].filter(Boolean).join('  '))); if (worn) txt.append(el('small', 'on', 'กำลังใส่อยู่')); else if (o.peek && !o.n) txt.append(el('small', '', 'ยังไม่มีชิ้นนี้')); top.append(frame, txt); out.append(top);
   if (I.slot || I.pslot) out.append(el('p', 'cd-need' + (no ? ' no' : ''), `ใส่ได้ตั้งแต่${needs(key).join(' ')}${no ? ` ตอนนี้ใส่ไม่ได้ ${no}` : ''}`));
   if (!I.slot && !I.pslot) { out.append(head('ใช้ทำอะไร'), el('p', '', words(key, T))); }
-  else { out.append(head('คุณสมบัติ')); for (const [k, v] of facts(key)) out.append(row(k, v)); if (p) out.append(el('p', 'dim', `ตีบวก +${p} เพิ่มพลังโจมตีจาก ${Math.round(gives(key, 'atk'))} เป็น ${Math.round(power(key))}`)); }
+  else { out.append(head('คุณสมบัติ')); for (const [k, v] of facts(key)) out.append(row(k, v)); if (p) { const a = gives(key, 'atk'), b = power(key), same = Math.round(a) === Math.round(b), t = v => same ? v.toFixed(1) : Math.round(v); out.append(el('p', 'dim', `ตีบวก +${p} เพิ่มพลังโจมตีจาก ${t(a)} เป็น ${t(b)}`)); } }
   if (I.slot) { const L = adds(key); out.append(head('สถานะเสริม', L.length ? `${L.length} อย่าง` : '')); if (!L.length) out.append(el('p', 'dim', 'ไม่มี ของระดับดีขึ้นไปจะมีสถานะเสริม ยิ่งระดับสูงยิ่งมีมาก'));
     for (const [k, n] of L) { const A = ATTRS[k], e = el('div', 'cd-add'); e.style.setProperty('--ac', A.css); e.append(el('i', '', A.tag), el('span', '', A.name), el('b', '', '+' + n), el('small', '', attrWords(T.job, k, n).map(q => q.join(' ')).join('  '))); out.append(e); }
-    if (mine(T, id)) { const now = T[I.slot], D = worn ? change({ ...T, [I.slot]: null }, I.slot, key, lv) : change(T, I.slot, key, lv); if (D.length) out.append(head(worn ? 'ตอนนี้เพิ่มให้คุณ' : 'ถ้าสวมใส่', worn ? 'เทียบกับไม่ใส่' : now ? `แทน${label(now)}` : ''), ...D.map(shift)); else if (!worn) out.append(head('ถ้าสวมใส่'), el('p', 'dim', `ได้เท่ากับ${now ? label(now) : 'ตอนนี้'}`)); } }
+    if (mine(T, id)) { const now = T[I.slot], D = worn ? change({ ...T, [I.slot]: null }, I.slot, key, o.at || lv) : change(T, I.slot, key, o.at || lv); if (D.length) out.append(head(worn ? 'ตอนนี้เพิ่มให้คุณ' : 'ถ้าสวมใส่', worn ? 'เทียบกับไม่ใส่' : now ? `แทน${label(now)}` : ''), ...D.map(shift)); else if (!worn) out.append(head('ถ้าสวมใส่'), el('p', 'dim', `ได้เท่ากับ${now ? label(now) : 'ตอนนี้'}`)); } }
   if (o.peek && I.slot) { out.append(head('ดูระดับอื่น')); const box = el('div', 'cd-grades'); GRADES.forEach((G, i) => { const b = button(G.name, () => o.peek(i), 'g' + i); b.setAttribute('aria-pressed', i === g); box.append(b); }); out.append(box); }
   const from = el('p', 'dim', `ได้จาก${I.from} ราคากลาง ${num(price(key))} เหรียญ`); from.style.marginTop = '10px'; out.append(from); return out; }

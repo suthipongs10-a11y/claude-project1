@@ -52,7 +52,7 @@ export class Pen {
     this.stage = el('button', 'penStage'); this.stage.type = 'button'; this.stage.dataset.f = 'stage'; this.stage.onclick = () => this.cheer(0);
     const f = this.field = el('input'); f.type = 'text'; f.maxLength = NAME; f.autocomplete = 'off'; f.spellcheck = false; f.setAttribute('aria-label', 'ชื่อคู่หู'); f.dataset.f = 'name'; f.oninput = () => { const p = this.pet; if (p) { p.name = tidy(f.value, PETS[p.k].call); this.tell(); } }; f.onchange = f.onblur = () => { const p = this.pet; if (!p) return; f.value = p.name; h.note(); };
     this.win.d.addEventListener('focusin', e => this.f = e.target.dataset.f);
-    this.win.d.addEventListener('keydown', e => { if (e.target === f) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) f.blur(); return; } if (/^Key[BIULCM]$/.test(e.code)) return; e.stopPropagation(); if (e.code === 'KeyO' && !e.repeat) { e.preventDefault(); this.win.close(); } }); }
+    this.win.d.addEventListener('keydown', e => { if (e.target === f) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) f.blur(); return; } if (/^Key[BIULCMZ]$/.test(e.code)) return; e.stopPropagation(); if (e.code === 'KeyO' && !e.repeat) { e.preventDefault(); this.win.close(); } }); }
   /** nothing can hurt the hero while he looks after them */
   get safe() { return this.win.shown; }
   get pet() { return this.wild ? null : this.h.T?.pets[this.i] || null; }
