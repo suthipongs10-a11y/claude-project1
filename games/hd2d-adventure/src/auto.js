@@ -3,6 +3,7 @@
 import { heightAt, waterAt, X0, Z0, SX, SZ, bounds, realm } from './map.js';
 import { colliders, features } from './props.js';
 import { groundAt } from './player.js';
+import { wanted } from './orders.js';
 import { clamp, TAU } from './util.js';
 
 const R = Math.random, M = SX, at = (x, z) => clamp(Math.floor(x - X0), 0, M - 1) + clamp(Math.floor(z - Z0), 0, SZ - 1) * M, X = c => c % M + X0 + 0.5, Z = c => Math.floor(c / M) + Z0 + 0.5;
@@ -24,14 +25,20 @@ export class Nav {
     g[s] = 0; gen[s] = id; from[s] = -1; put(s, est(s)); let n = 0, best = s, bd = est(s);
     while (q.length && n++ < 7000) { const [f, c] = pop(); if (f > g[c] + est(c) + 1e-3) continue; const r = est(c); if (r < bd) { bd = r; best = c; } if (c === e) { best = c; break; } const cx = c % M, cz = Math.floor(c / M); for (let i = 0; i < 8; i++) { const nx = cx + NB[i][0], nz = cz + NB[i][1]; if (nx < 0 || nz < 0 || nx >= M || nz >= SZ) continue; const b = nx + nz * M, diag = i > 3; if (diag && (F[cx + nz * M] === 1 || F[nx + cz * M] === 1)) continue; const k = g[c] + this.edge(c, b, diag ? 1.414 : 1, diag); if (k === Infinity || (gen[b] === id && g[b] <= k)) continue; g[b] = k; gen[b] = id; from[b] = c; put(b, k + est(b)); } }
     const p = []; for (let c = best; c >= 0 && p.length < 600; c = from[c]) p.push(c); p.reverse(); p.cost = g[best]; p.whole = best === e; return p; }
+  /** the nearest place to stand, no farther away than r metres, or null */
+  near(x, z, r = 10) { let b = null, bd = r; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const c = at(x + i, z + j), d = Math.hypot(X(c) - x, Z(c) - z); if (d < bd && (this.f[c] === 0 || this.f[c] === 4)) { bd = d; b = c; } } return b === null ? null : [X(b), Z(b)]; }
   /** straight line with nothing in the way */
   clear(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d / 0.5)); let c = at(x0, z0); for (let i = 1; i <= n; i++) { const b = at(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n); if (b === c) continue; if (this.f[b] === 1 || this.f[b] === 2 || Math.abs(this.h[b] - this.h[c]) > 0.7 || this.pen[b] > 1) return false; c = b; } return true; }
 }
 
 export class Brain {
   constructor(f, nav, { gems = null, lead = null } = {}) { this.f = f; this.nav = nav; this.gems = gems; this.lead = lead; this.out = { x: 0, y: 0, run: true, jumpPressed: false, jumpHeld: true, dropPressed: false }; this.reset(); }
-  reset() { this.goal = this.lure = null; this.pickT = 0; this.path = null; this.pathT = 0; this.i = 0; this.stuckT = 0; this.stuck = 0; this.lx = this.lz = this.ly = 0; this.side = 0; this.skip = new Map(); this.seenWarn = new WeakMap(); this.hopT = 1; this.leapT = 2; this.nearT = 0; }
+  reset() { this.goal = this.lure = this.base = null; this.pickT = 0; this.path = null; this.pathT = 0; this.i = 0; this.stuckT = 0; this.stuck = 0; this.lx = this.lz = this.ly = 0; this.side = 0; this.skip = new Map(); this.seenWarn = new WeakMap(); this.hopT = 1; this.leapT = 2; this.nearT = 0; }
   go(dx, dz, run = true) { const l = Math.hypot(dx, dz) || 1; this.out.x = dx / l; this.out.y = -dz / l; this.out.run = run; }
+
+  /** what the player allows (duty.js); companions use their skills as they like */
+  may(n) { return !!this.lead || !this.duty || this.duty.may(n); }
+  get eager() { return !this.lead && this.duty?.o.way === 'full'; }
 
   /** can an arrow or a bolt get there */
   sight(P, m) { const y0 = P.y + 1.2, y1 = m.y + m.tall, d = Math.hypot(m.x - P.x, m.z - P.z), n = Math.ceil(d / 0.7); for (let i = 1; i < n; i++) { const u = i / n; if (heightAt(P.x + (m.x - P.x) * u, P.z + (m.z - P.z) * u) > y0 + (y1 - y0) * u - 0.1) return false; } return true; }
@@ -39,12 +46,20 @@ export class Brain {
   duel(dt, mob, e, dx, dz, dir, close, strong) {
     const o = this.out, f = this.f, P = f.P, A = f.arena, c = f.cls, reach = f.range, far = reach > 3, dy = Math.abs(mob.y - P.y); if (e > (far ? reach + 1.5 : 9) || dy > (far ? 5 : 1.7) || !(far ? this.sight(P, mob) : e < 2.6 || this.nav.clear(P.x, P.z, mob.x - dir[0] * mob.size, mob.z - dir[1] * mob.size))) return false; this.stuck = 0; this.path = null;
     const hurt = A.fighters.some(q => q.P.hearts && q.P.hearts < q.P.max * (f.bot ? 0.55 : 0.75) && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 4), pack = A.mobs.filter(m => m.alive && Math.hypot(m.x - mob.x, m.z - mob.z) < 4).length; if (f.busy) { if (far && e < 3) this.go(-dx, -dz); return true; }
-    if (e < reach + 2 && (mob.heavy || pack > 1 || mob.strong) && f.ready('ult') && f.press('ult', dir)) return true; if (!f.bare) for (const n of c.auto({ e, close, strong, pack, hurt, far })) if (n && f.ready(n) && f.press(n, dir)) return true;
+    const all = this.eager; if (e < reach + 2 && (all || mob.heavy || pack > 1 || mob.strong) && this.may('ult') && f.ready('ult') && f.press('ult', dir)) return true; if (!f.bare) for (const n of c.auto(all ? { e, close: Math.max(2, close), strong: true, pack: Math.max(2, pack), hurt, far } : { e, close, strong, pack, hurt, far })) if (n && this.may(n) && f.ready(n) && f.press(n, dir)) return true;
     if (far && e < 2.6 && (this.backT = (this.backT ?? 0) - dt) < -0.5) this.backT = 0.55; if (far && this.backT > 0) { this.backT -= dt; for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const b = Math.atan2(-dx, -dz) + a, x = P.x + Math.sin(b) * 2.4, z = P.z + Math.cos(b) * 2.4; if (this.nav.clear(P.x, P.z, x, z) && !(waterAt(x, z) > -9)) { this.go(Math.sin(b), Math.cos(b)); return true; } } this.backT = 0; }
     if (e < reach) f.press('atk', dir); else this.go(dx, dz); return true; }
-  pick() { if (this.lure) return this.lure; /* on an errand: nothing else counts */ const f = this.f, P = f.P, A = f.arena, L = this.lead?.P, now = A.time, own = f.cls.own; /* a traveller alone keeps to foes of its own size */ let b = null, bd = 1e9; for (const m of A.mobs) { if (!m.alive || (this.skip.get(m) || 0) > now) continue; const must = m.kind === this.want /* what the errand asks for goes first */, d = Math.hypot(m.x - P.x, m.z - P.z) + Math.abs(m.y - P.y) * 2.2 - (m === this.goal ? 3 : 0) - (!m.boss ? 0 : m.lv <= f.lv + (own && !A.fighters[1] ? 0 : 4) ? (this.want && !must ? 0 : 40) : -60) + (m.boss ? 0 : Math.max(0, own ? (m.lv - f.lv - 2) * 3 : m.lv - f.lv - 4, must ? 0 : (f.lv - m.lv - 5) * 0.7) * 6) - (must ? 60 : 0) + (m.under ? 6 : 0) - (m.target === this.f ? 2 : 0); if (L && Math.hypot(m.x - L.x, m.z - L.z) > 15) continue; if (d < bd) { bd = d; b = m; } }
-    if (this.gems && !this.hunt) { for (const q of this.gems.items) { if (!q.on || (this.skip.get(q) || 0) > now) continue; const d = (Math.hypot(q.x - P.x, q.z - P.z) + Math.abs(q.y - P.y) * 2) * (b ? 1.7 : 1); if (d < bd) { bd = d; b = q; } } }
-    if ((!b || bd > 30) && !L && this.roam) { /* nobody near who is worth it: on to the next camp */ const [c, cost] = this.roam(P, own ? f.lv - 1 : f.lv); if (c && cost < bd) b = c.goal ||= { x: c.x, z: c.z, y: heightAt(c.x, c.z), camp: true, on: true }; } return b; }
+  pick() {
+    if (this.lure) return this.lure; /* on an errand: nothing else counts */ const f = this.f, P = f.P, A = f.arena, L = this.lead?.P, now = A.time, own = f.cls.own, O = this.duty?.rule || null; /* a traveller alone keeps to foes of its own size, unless the player says which ones or where */
+    let b = null, bd = 1e9; const struck = (q, m) => now - (m.struck?.get(q) ?? -99) < (m.target ? 40 : 8) /* one who still hunts somebody is not forgotten half beaten */; for (const m of A.mobs) {
+      if (!m.alive || (this.skip.get(m) || 0) > now || (L && Math.hypot(m.x - L.x, m.z - L.z) > 15)) continue; const over = m.boss && m.lv > f.lv + (own && !A.fighters[1] ? 0 : 4); if (O && !wanted(O, m, { goal: m === this.goal, foe: L ? A.fighters.some(q => struck(q, m)) : struck(f, m), over })) continue;
+      const must = O?.t ? O.t.has(m.kind) : m.kind === this.want /* what the errand asks for goes first */, prize = !m.boss ? 0 : over && !(O?.t && must) ? -60 : this.want && !must ? 0 : 40, size = m.boss || O ? 0 : Math.max(0, own ? (m.lv - f.lv - 2) * 3 : m.lv - f.lv - 4, must ? 0 : (f.lv - m.lv - 5) * 0.7) * 6;
+      const d = Math.hypot(m.x - P.x, m.z - P.z) + Math.abs(m.y - P.y) * 2.2 - (m === this.goal ? 3 : 0) - prize + size - (must && !O?.t ? 60 : 0) + (m.under ? 6 : 0) - (m.target === this.f ? 2 : 0); if (d < bd) { bd = d; b = m; } }
+    if (this.gems && !this.hunt && (!this.duty || this.duty.o.gems)) { for (const q of this.gems.items) { if (!q.on || (this.skip.get(q) || 0) > now) continue; const l = Math.hypot(q.x - P.x, q.z - P.z); if (O && (O.a ? Math.hypot(q.x - O.a[0], q.z - O.a[1]) > O.a[2] : l > 10)) continue; const d = (l + Math.abs(q.y - P.y) * 2) * (b ? 1.7 : 1); if (d < bd) { bd = d; b = q; } } }
+    const place = c => c.goal ||= { x: c.x, z: c.z, y: heightAt(c.x, c.z), camp: true, on: true };
+    if ((!b || bd > 30) && !L && this.roam) { /* nobody near who is worth it: on to the next camp */ const [c, cost, wait] = this.roam(P, own ? f.lv - 1 : f.lv, O); if (c && (wait ? !b : cost < bd)) b = place(c); }
+    if (!b && !L && O?.a) { /* pushed or led out of the place it was given: back into it */ const [x, z, r] = O.a, h = this.base; if (!h || h.x !== x || h.z !== z) this.base = { x, z }; if (Math.hypot(P.x - x, P.z - z) > (this.goal && this.goal === this.base.goal ? r * 0.5 : r)) b = place(this.base); }
+    return b; }
 
   update(dt) {
     const o = this.out, f = this.f, P = f.P, A = f.arena, nav = this.nav; o.x = o.y = 0; o.run = true; o.jumpPressed = o.dropPressed = false; if (!P.hearts) return o;
@@ -62,8 +77,8 @@ export class Brain {
     const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz), dir = [dx / (d || 1), dz / (d || 1)];
     if (mob) { const e = d - mob.size, level = Math.abs(mob.y - P.y) < 1.7, close = A.mobs.filter(m => m.alive && Math.hypot(m.x - P.x, m.z - P.z) < 3.4 && Math.abs(m.y - P.y) < 1.6).length, open = level && nav.clear(P.x, P.z, tx - dir[0] * mob.size, tz - dir[1] * mob.size); if (f.cls.kit || f.bare) { if (P.state === 'ground' && this.duel(dt, mob, e, dx, dz, dir, close, mob.heavy || mob.hp > f.atk * 3)) return o; } else
       if ((level && e < 2.6) || (open && e < 9)) { this.stuck = 0; this.path = null; const strong = mob.heavy || mob.hp > f.atk * 3; if (f.act?.name === 's2') { this.go(dx, dz); return o; }
-        if (e < 8 && (mob.heavy || close > 1 || mob.strong) && f.ready('ult') && f.press('ult', dir)) return o;
-        if (strong && e < 8 && f.ready('s3') && f.press('s3', dir)) return o; if (e < 2.4 && (close > 1 || strong) && f.ready('s2') && f.press('s2', dir)) return o; if (strong && e > 1.6 && e < 9 && f.ready('s1') && f.press('s1', dir)) return o;
+        const all = this.eager, use = n => this.may(n) && f.ready(n) && f.press(n, dir); if (e < 8 && (all || mob.heavy || close > 1 || mob.strong) && use('ult')) return o;
+        if ((all || strong) && e < 8 && use('s3')) return o; if (e < 2.4 && (all || close > 1 || strong) && use('s2')) return o; if ((all || strong && e > 1.6) && e < 9 && use('s1')) return o;
         if ((this.leapT -= dt) < 0 && e > 1.5 && e < 5 && P.state === 'ground' && !f.busy) { this.leapT = 5 + R() * 5; this.go(dx, dz); o.jumpPressed = true; this.leap = true; return o; } if (this.leap && P.state === 'air') { this.go(dx, dz); if (P.vy < 1.5) { this.leap = false; f.press('atk', dir); } return o; } this.leap = false;
         if (e < 1.7) { f.press('atk', dir); return o; } if (!f.busy) this.go(dx, dz); return o; }
       if (!level && mob.y < P.y - 2 && d < 5 && P.state === 'ground') { this.go(dx, dz); this.watch(dt, true); return o; } }

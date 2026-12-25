@@ -1,0 +1,30 @@
+// What the auto mode is told: which foes, where, and how it may use the skills. Rules only: the window for it is duty.js, who obeys is auto.js.
+import { BEASTS, BEAST } from './bestiary.js';
+
+/** how it fights: the name and what that means */
+export const WAYS = { full: ['จัดเต็ม', 'ใช้ทุกสกิลทันทีที่พร้อม ล้มไวที่สุด แต่ SP หมดเร็ว'], wise: ['ตามจังหวะ', 'เก็บสกิลไว้ใช้กับตัวแข็งแรงหรือตอนโดนรุม'], hand: ['ตีธรรมดา', 'ไม่ใช้สกิลและท่าไม้ตายเลย เก็บไว้ให้คุณกดเอง'] };
+/** how far around the middle it goes, in metres */
+export const SIZES = [['แคบ', 10], ['กลาง', 18], ['กว้าง', 30]];
+export const SLOTS = ['s1', 's2', 's3', 'ult'];
+const JOBS = ['novice', 'knight', 'mage', 'archer', 'priest', 'assassin', 'merchant'], LAND = [...new Set(BEAST.map(k => BEASTS[k].land))], own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
+
+/** as it was before anybody asked for something: way, off = { job: [skills it leaves alone] }, back = hits back at others, gems = picks up crystals,
+ *  l = { land: { t: [kinds, none = all], a: [x, z, metres] or null } } */
+export const usual = () => ({ way: 'wise', off: {}, back: true, gems: true, l: {} });
+export const isUsual = o => JSON.stringify(o) === JSON.stringify(usual());
+export const zone = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) && Math.abs(a[0]) < 2000 && Math.abs(a[1]) < 2000 && a[2] >= 6 && a[2] <= 40 ? a.map(v => Math.round(v * 10) / 10) : null;
+/** what a save says, or whatever else lies there, made into something that can be used */
+export function clean(q) {
+  const o = usual(); if (!q || typeof q !== 'object') return o; if (typeof q.way === 'string' && own(WAYS, q.way)) o.way = q.way; if (q.back === false) o.back = false; if (q.gems === false) o.gems = false;
+  for (const j of JOBS) { const L = own(q.off, j) && Array.isArray(q.off[j]) ? SLOTS.filter(s => q.off[j].includes(s)) : []; if (L.length) o.off[j] = L; }
+  for (const id of LAND) { const p = own(q.l, id) ? q.l[id] : null, t = Array.isArray(p?.t) ? BEAST.filter(k => BEASTS[k].land === id && p.t.includes(k)) : [], a = zone(p?.a); if (t.length || a) o.l[id] = { t, a }; } return o; }
+
+/** the orders for one land in a form that is quick to ask, or null: do as you like */
+export function rule(o, land) { const p = o.l[land]; return p && (p.t.length || p.a) ? { t: p.t.length ? new Set(p.t) : null, a: p.a, back: o.back } : null; }
+const off = (r, x, z) => r.a ? Math.hypot(x - r.a[0], z - r.a[1]) - r.a[2] : -1;
+/** may it go for this foe? goal = it is at it already, foe = that one has just struck (who it was does not matter then: better than to stand there and take it), over = a boss that is too strong */
+export function wanted(r, m, { goal, foe, over } = {}) { if (foe && r.back) return true; return (r.t ? r.t.has(m.kind) : !over) && off(r, m.x, m.z) <= (goal ? 6 : 2); }
+/** is this camp, or the lair of a boss, part of it? Lairs only for whoever names the boss */
+export const holds = (r, c, lair) => (r.t ? r.t.has(c.kind) : !lair) && off(r, c.x, c.z) <= 0;
+/** in words, for a hint. name(kind); one = makes a phrase that a new line must not cut in two */
+export function say(o, land, name, one = s => s) { const p = o.l[land], t = p?.t || [], who = !t.length ? '' : t.length < 3 ? `ตีเฉพาะ${t.map(k => one(name(k))).join('กับ')}` : `ตีเฉพาะ ${t.length} ชนิดที่เลือก`, where = p?.a ? one('ในบริเวณที่ปักไว้') : ''; return [who || (where && 'ตีทุกตัว'), where, o.way === 'wise' ? '' : o.way === 'full' ? one('ใช้สกิลจัดเต็ม') : one('ตีธรรมดาอย่างเดียว')].filter(Boolean).join(' '); }

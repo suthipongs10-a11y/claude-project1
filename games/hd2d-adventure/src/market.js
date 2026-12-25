@@ -51,7 +51,7 @@ export const clink = s => { s.tone(1319, 1319, 0.09, 0.05, 'triangle'); s.tone(1
 export const put = (h, key) => { h.T.show = null; if (!wear(h.T, key, h.F.level)) return false; h.sound.cloth(); h.change(); return true; };
 
 /** keys that open another window work from here as well */
-export const others = a => { const id = { bag: 'bBag', skill: 'bSk', attr: 'tAt', log: 'bLog', pet: 'bPet', cls: 'tCls' }[a]; if (id) $(id).click(); };
+export const others = a => { const id = { bag: 'bBag', skill: 'bSk', attr: 'tAt', log: 'bLog', pet: 'bPet', cls: 'tCls', duty: 'tDuty' }[a]; if (id) $(id).click(); };
 
 const SMITH = 'ช่างตีเหล็ก', TABS = [['buy', 'ซื้อ'], ['sell', 'ขาย'], ['forge', 'ตีบวก'], ['make', 'สร้างของ']];
 /** what the shopkeepers say: when you want to sell, after you bought, after you sold, when the purse is too light, with nothing to sell */

@@ -72,7 +72,7 @@ export class Errands {
   wipe() { this.t = 0; this.at = null; this.new = null; this.signs = []; this.had = {}; this.line = null; this.ok = 0; this.queue = []; this.page = null; this.typing = null; }
   get safe() { return this.win.shown; }
   get mark() { const q = this.at; return q && q.x !== undefined ? { x: q.x, z: q.z, css: GREEN, name: 'เควส' } : null; }
-  enter() { this.wipe(); if (this.T !== this.h.T) { this.T = this.h.T; this.read = new Set(); this.going = null; } this.refresh(); }
+  enter() { this.wipe(); if (this.T !== this.h.T) { this.T = this.h.T; this.read = new Set(); this.going = null; } if (this.going?.id) this.h.duty.mind(this.prey(this.going.id)); /* arrived in the land of the errand */ this.refresh(); }
   leave(quit) { this.win.close(); this.wipe(); if (quit || this.going?.st !== 'land') this.going = null; }
   refresh() { this.t = 0; if (this.h.T && this.h.land?.folk) this.look(); else { this.h.brain.want = null; this.write(null); } }
 
@@ -106,8 +106,10 @@ export class Errands {
   /** leads the hero to what get() says: { land, x, z, near, who }. The world changes under way, so it is asked again and again.
    *  far = into another land as well; else the map opens and shows which one it is */
   lead(get, far) { const h = this.h, q = get(); if (!q || !h.T || !h.playing || h.busy || !h.P.hearts) return false; if (q.land !== h.land.id && !far) { this.chart(q.land); return false; } h.alone(); this.going = { get, st: 'land' }; if (q.land !== h.land.id) h.travel(q.land); else this.march(); return true; }
-  go(id, far) { return this.lead(() => this.h.T.tales[id]?.[0] === DONE ? null : this.spot(id), far); }
-  hunt(kind) { const land = BEASTS[kind].land; return this.lead(() => this.h.land.id === land ? this.den(kind) : { land }); }
+  /** whom the running step of an errand wants hunted in this land, or null */
+  prey(id) { const T = this.h.T, s = T && taleStep(T, id), here = this.h.land.id; return s?.land !== here ? null : s.do === 'slay' ? s.kind : s.do === 'bring' && count(T, id)[0] < s.n ? this.source(s.id, here) : null; }
+  go(id, far) { this.h.duty.mind(this.prey(id)); const on = this.lead(() => this.h.T.tales[id]?.[0] === DONE ? null : this.spot(id), far); if (on && this.going) this.going.id = id; return on; }
+  hunt(kind) { const land = BEASTS[kind].land; this.h.duty.mind(kind); return this.lead(() => this.h.land.id === land ? this.den(kind) : { land }); }
   /** the map, with the land to choose marked on it */
   chart(land) { const h = this.h, b = $('lands').querySelector(`[data-l=${land}]`), d = $('map'); h.input.on.map(); if (!d.open || !b) return; b.classList.add('errand-here'); d.addEventListener('close', () => b.classList.remove('errand-here'), { once: true }); h.hud.hint(`เลือก${landName(land)}ในแผนที่`, 7); }
   march() {
@@ -122,10 +124,10 @@ export class Errands {
   // ---- every quarter of a second: what is where, and what the line on the screen says
   update(g, dt) {
     if (!this.h.T) return; if (this.ok > 0 && (this.ok -= dt) <= 0) this.e.classList.remove('ok'); if (this.win.shown) this.play(dt);
-    if (this.queue.length && (this.queue[0].t -= dt) < 0 && !(this.h.hud.hintT > 0) && !document.querySelector('dialog[open]')) this.h.hud.hint(...this.queue.shift().say);
+    if (this.queue.length && (this.queue[0].t -= dt) < 0 && !(this.h.hud.hintT > 0) && !document.querySelector('dialog[open]')) { const q = this.queue.shift(), s = q.say || this.h.duty.warn(q.duty); if (s) this.h.hud.hint(...s); }
     if ((this.t -= dt) < 0) { this.t = 0.25; this.look(); this.march(); } }
   look() {
-    const h = this.h, T = h.T, lv = h.F.level, here = h.land.id; if (!T.track || !taleStep(T, T.track)) T.track = TALE.find(k => taleStep(T, k)) || null; this.at = T.track ? this.spot(T.track) : null; const L = this.signs = [], run = T.track && taleStep(T, T.track); this.new = null; /* auto hunts what the errand asks for */ h.brain.want = run?.land !== here ? null : run.do === 'slay' ? run.kind : run.do === 'bring' && count(T, T.track)[0] < run.n ? this.source(run.id, here) : null;
+    const h = this.h, T = h.T, lv = h.F.level, here = h.land.id; if (!T.track || !taleStep(T, T.track)) T.track = TALE.find(k => taleStep(T, k)) || null; this.at = T.track ? this.spot(T.track) : null; const L = this.signs = []; this.new = null; /* auto hunts what the errand asks for */ h.brain.want = T.track ? this.prey(T.track) : null;
     for (const id of TALE) { const Q = TALES[id], st = stage(T, id, lv), s = taleStep(T, id); if (st === 'new' && !this.new && Q.land === here) this.new = id;
       if (s?.do === 'bring') { const [a, b] = count(T, id), k = id + T.tales[id][0], was = this.had[k]; this.had[k] = a; if (was !== undefined && a > was) { this.float(`${ITEMS[s.id].name} ${a}/${b}`, a >= b); if (a >= b) this.next(id); } }
       if (Q.land !== here || st === 'done' || (st === 'far' && h.quest.lesson)) continue; /* whoever still learns to walk is not sent away for being too small */ const f = this.person(Q.who, here).f; if (!f) continue; const full = s && (s.do === 'talk' || (s.do === 'bring' && count(T, id)[0] >= s.n) || canRefill(T, id)); L.push({ f, id, st, k: s ? '?' : '!', gold: st === 'new' || !!full, off: !!s && !full && s.do !== 'bring' }); }
