@@ -16,7 +16,7 @@ export const DISHES = {
   steak: dish('สเต๊กนักรบ', 3, 130, { meat: 3, spice: 1, fungus: 1 }, { hearts: 4 }, { might: 0.12, def: 0.1 }, 420, 'จานโปรดของนักดาบ ทั้งแรงทั้งอึด', 'knight'),
   tea: dish('ชาดาราจักร', 3, 130, { herb: 3, honey: 2, flake: 1 }, { sp: 140 }, { sp: 40, regen: 0.8, might: 0.1 }, 420, 'จิบแล้วเห็นดาว SP ไหลไม่หยุด', 'mage'),
   bun: dish('ขนมปังสายลม', 3, 130, { flour: 2, egg: 1, meat: 1, herb: 1 }, { hearts: 2.5, sp: 40 }, { speed: 0.14, haste: 0.08 }, 420, 'เบาเหมือนขนนก ยิงไวเหมือนลม', 'archer'),
-  congee: dish('ข้าวต้มแสงอรุณ', 3, 130, { flour: 2, egg: 2, fungus: 1, honey: 1 }, { hearts: 4, sp: 60 }, { heal: 0.25, def: 0.1 }, 420, 'อุ่นถึงหัวใจ พรแรงขึ้น', 'priest'),
+  congee: dish('ข้าวต้มแสงอรุณ', 3, 130, { flour: 2, egg: 2, fungus: 3, honey: 1 }, { hearts: 4, sp: 60 }, { heal: 0.25, def: 0.1 }, 420, 'อุ่นถึงหัวใจ พรแรงขึ้น', 'priest'),
   sashimi: dish('ซาชิมิเงาจันทร์', 3, 130, { claw: 3, chili: 1, flake: 1 }, { hearts: 2.5, sp: 40 }, { crit: 0.1, haste: 0.06 }, 420, 'บางเฉียบ คมเหมือนใบมีด', 'assassin'),
   bento: dish('ข้าวกล่องเถ้าแก่', 3, 130, { flour: 2, meat: 2, egg: 1, spice: 1 }, { hearts: 3.5 }, { might: 0.08, luck: 0.35 }, 420, 'กินแล้วรวย ของตกบ่อยขึ้น', 'merchant'),
   feast: dish('สำรับมหาฉลอง', 5, 420, { meat: 3, fungus: 2, chili: 2, flake: 2, egg: 2, spice: 2 }, { hearts: 9, sp: 200 }, { might: 0.12, def: 0.1, speed: 0.1, haste: 0.06, luck: 0.2 }, 600, 'ทุกอย่างที่อร่อยอยู่ในจานเดียว'),

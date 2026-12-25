@@ -20,7 +20,7 @@ export const STEPS = [
   { id: 'learn', t: 'อัพสกิลแรก', d: 'กด U เปิดหน้าต่างสกิล แล้วกด +1 ที่สกิลที่ชอบ', dt: 'แตะรูปดาวมุมขวาบน แล้วกด +1 ที่สกิลที่ชอบ', n: 1 },
   { id: 'town', t: 'เข้าเมืองธารศิลา', d: 'เดินผ่านประตูเมืองไปที่ลานน้ำพุ', at: [[-110, -36.4]], n: 1, exp: 40 },
   { id: 'teach', t: 'ดูครูอาชีพ', d: 'เดินเข้าไปหาครูรอบน้ำพุ ดูท่าให้ครบ 3 อาชีพ', at: TEACHERS, n: 3, gift: { shard: 2 }, exp: 50 },
-  { id: 'forge', t: 'ตีบวกอาวุธครั้งแรก', d: 'ไปหาช่างตีเหล็ก กด B แล้วเลือกอาวุธที่ใช้อยู่ กดตีบวก', dt: 'ไปหาช่างตีเหล็ก เปิดกระเป๋า เลือกอาวุธที่ใช้อยู่ แล้วกดตีบวก', at: 'ช่างตีเหล็ก', n: 1, say: 'เอาวัสดุจากมอนสเตอร์มา ข้าตีบวกอาวุธให้ พลาดได้แต่ไม่มีวันแตก', gift: { berry: 3, honey: 2 }, exp: 60 },
+  { id: 'forge', t: 'ตีบวกอาวุธครั้งแรก', d: 'ไปหาช่างตีเหล็ก กดปุ่มร้านช่างตีเหล็ก แล้วกดตีเป็น +1', dt: 'ไปหาช่างตีเหล็ก แตะปุ่มร้านช่างตีเหล็ก แล้วแตะตีเป็น +1', at: 'ช่างตีเหล็ก', n: 1, say: 'เอาวัสดุจากมอนสเตอร์มา ข้าตีบวกอาวุธให้ พลาดได้แต่ไม่มีวันแตก', gift: { berry: 3, honey: 2 }, exp: 60 },
   { id: 'train', t: `ฝึกฝนให้ถึงเลเวล ${FIRST}`, d: 'ล่ามอนสเตอร์ที่เลขเลเวลใกล้กับเรา เลขสีแดงคือเก่งกว่ามาก', n: FIRST },
   { id: 'job', t: 'เปลี่ยนอาชีพ', d: 'ไปหาครูรอบน้ำพุ แล้วกด C เลือก 1 ใน 6 อาชีพ', dt: 'ไปหาครูรอบน้ำพุ เปิดหน้าต่างสกิล แล้วกดเลือกอาชีพ', at: TEACHERS, n: 1 },
   { id: 'adept', t: T => `เส้นทางสู่${T.job ? JOBS[T.job].up : 'อาชีพขั้นสูง'}`, d: (T, lv) => T.job ? miss(T, lv) : '', n: 6 },
@@ -38,7 +38,7 @@ export class Quest {
   /** still learning how to play */
   get lesson() { const T = this.o.T(); return !!T && T.quest[0] < PLAY; }
   reset() { const T = this.o.T(), s = T && this.step; this.wait = 0; if (s && T.quest[1] >= s.n) this.next(true); /* done and paid, only not turned over yet */ else this.clean(); }
-  clean() { this.seen.clear(); this.show = ''; for (const f of this.o.folk()) if (f.q) { f.q = null; f.lines = null; } }
+  clean() { this.seen.clear(); this.show = ''; }
   next(quiet) { const q = this.o.T(); q.quest = [q.quest[0] + 1, 0]; this.clean(); if (q.quest[0] === PLAY) this.o.done(quiet); }
   /** something happened that a step may be waiting for; key = count each of these only once */
   tell(id, key) { const T = this.o.T(); if (!T || !this.on(id) || this.wait > 0) return; if (key !== undefined) { if (this.seen.has(key)) return; this.seen.add(key); } if (++T.quest[1] >= this.step.n) this.finish(); else { this.o.sound.orb(); this.show = ''; } }
@@ -52,11 +52,11 @@ export class Quest {
     if (this.wait > 0) { if ((this.wait -= dt) <= 0) this.next(); }
     else if (this.on('rise') && !T.adv && !ready(T, o.F.level)) { T.quest = [AT.adept, 0]; this.show = ''; /* the points were taken back */ }
     else { const g = this.pt = this.goal(), c = this.count(T, o.F.level); this.d = g ? g.d : 0; if (c >= 0) { T.quest[1] = c; if (c >= s.n) this.finish(); }
-      for (const f of o.home() ? o.folk() : []) { if (s.say && f.name === s.at && f.q !== s.say) { f.q = s.say; f.lines = null; } if (!f.s || f.d > 3 || f.near < 0.9) continue; if ((s.id === 'guard' || s.id === 'farmer') && f.name === s.at) { if ((this.near = (this.near || 0) + dt) > 1.1) { this.near = 0; this.tell(s.id); } } if (s.id === 'teach' && TEACHERS.includes(f.name)) this.tell('teach', f.name); }
+      for (const f of o.home() ? o.folk() : []) { const w = f.name === s.at && s.say || null; if ((f.q || null) !== w && (w || f.near < 0.05)) { /* the words for a step that is over stay until we walk away */ f.q = w; f.lines = null; } if (!f.s || f.d > 3 || f.near < 0.9) continue; if ((s.id === 'guard' || s.id === 'farmer') && f.name === s.at) { if ((this.near = (this.near || 0) + dt) > 1.1) { this.near = 0; this.tell(s.id); } } if (s.id === 'teach' && TEACHERS.includes(f.name)) this.tell('teach', f.name); }
       if (s.id === 'move') { if (P.running) this.tell('move', 'run'); if (P.state === 'air' && P.jumped) this.tell('move', 'jump'); if (o.F.act?.name === 'dash') this.tell('move', 'dash'); }
       if (s.id === 'town' && inTown(P.x, P.z) && P.z < -27) this.tell('town'); }
     const q = T.quest, S = this.step, say = v => typeof v === 'function' ? v(T, o.F.level) : v, d = S && say(o.touch() && S.dt || S.d), key = `${q[0]}/${q[1]}/${this.wait > 0}/${this.pt ? Math.round(this.pt.d) : ''}/${d}`; if (key !== this.show) { this.show = key; const e = this.e; e.classList.toggle('on', !!S); if (!S) return; e.classList.toggle('ok', this.wait > 0); e.querySelector('b').textContent = say(S.t); e.querySelector('span').textContent = this.wait > 0 ? 'สำเร็จ' : d;
-      e.querySelector('small').textContent = `${S.id === 'train' ? `เลเวล ${q[1]}/${S.n} ` : S.id === 'adept' ? `ผ่านแล้ว ${q[1]} จาก ${S.n} ข้อ ` : S.n > 1 ? `ทำแล้ว ${Math.min(q[1], S.n)}/${S.n} ` : ''}${this.pt ? `ห่าง ${Math.round(this.pt.d)} เมตร แตะตรงนี้เพื่อเดินไปเอง` : q[0] < PLAY ? `ภารกิจ ${q[0] + 1} จาก ${PLAY}` : ''}`; } }
+      e.querySelector('small').textContent = `${S.id === 'train' ? `เลเวล ${q[1]}/${S.n} ` : S.id === 'adept' ? `ผ่านแล้ว ${q[1]} จาก ${S.n} ข้อ ` : S.n > 1 ? `ทำแล้ว ${Math.min(q[1], S.n)}/${S.n} ` : ''}${this.pt ? `ห่าง ${Math.round(this.pt.d)} เมตร ${o.touch() ? 'แตะ' : 'คลิก'}ตรงนี้เพื่อเดินไปเอง` : q[0] < PLAY ? `ภารกิจ ${q[0] + 1} จาก ${PLAY}` : ''}`; } }
   /** a marker over the place, while it is far enough away to need one */
   draw(o, cam, t) { const p = this.pt; if (!p || p.d < 3.2) return; const y = (p.y ?? this.o.floor(p.x, p.z)) + 2.75 + Math.sin(t * 4) * 0.1, q = o.at(cam, p.x, y, p.z); if (!q || q[0] < 0 || q[0] > o.w || q[1] < 0) return; const g = o.g, u = 8 * o.u; g.globalAlpha = clamp((p.d - 3) / 2); g.fillStyle = '#ffd76a'; g.strokeStyle = 'rgba(30,20,4,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(q[0] - u, q[1] - u * 1.2); g.lineTo(q[0] + u, q[1] - u * 1.2); g.lineTo(q[0], q[1]); g.closePath(); g.stroke(); g.fill(); g.globalAlpha = 1; o.dirty = true; }
 }

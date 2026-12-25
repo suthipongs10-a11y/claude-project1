@@ -17,7 +17,7 @@ const ACT = { boar: 'paw', crab: 'snap', shroom: 'puff', cactus: 'burst', wolf: 
 /** how many blows a skill is made of, what its shield takes and for how long, and what share of all hearts it gives back: the window (pen.js) reads them too */
 export const BLOWS = { bite: 3, fan: 5, rain: 6 }, shield = r => [r > 3 ? 2 : 1, 5 + r], cure = (dmg, r) => dmg * petMight(r) / 5;
 /** what it hits with, and which picture it stands in at a moment when it has nothing to do */
-export const punch = rec => (14 + rec.lv * 4) * petStats(rec, petGear(rec)).power, calm = (A, t) => A.idle ? A.idle.start + Math.floor(t * (A.idle.fps || 7)) % A.idle.frames : Math.floor(t * 4) % 3;
+export const punch = rec => (14 + rec.lv * 4) * (1 + rec.lv / 20) /* its owner grows with weapons and ranks as well: so it keeps up */ * petStats(rec, petGear(rec)).power, calm = (A, t) => A.idle ? A.idle.start + Math.floor(t * (A.idle.fps || 7)) % A.idle.frames : Math.floor(t * 4) % 3;
 
 // ---- the head. HEAD = its top in the first picture, in pixels of the model: how high, how far in front of the middle, and how far it ever goes
 // to a side and up or down where that is little. The sheets are drawn from
@@ -45,9 +45,9 @@ const seat = (L, c, f, d) => { const [x, y] = L.at(f, d); return [x - c.at[0], y
 
 // ---- what it does in a fight. Each move is written down as it happens, one yield per picture; p = the companion, m = the foe, s = the skill
 const MOVES = {
-  *leap(p, m, s) { p.turn(m); yield* p.crouch(0.2, 0.72); const [x, z] = p.beside(m, 0.25), V = p.V; yield* p.arc(x, z, 0.42, 1.25, true); p.ring(1.7); V.burst(p.x, p.y + 0.2, p.z, p.aura, 10, 4); p.sound.hit(0.5); p.strike({ r: 1.5, dmg: s.dmg, knock: 5, up: 2.2, big: true }); yield* p.crouch(0.16, 0.7); },
+  *leap(p, m, s) { yield* p.reach(m, 6); p.turn(m); yield* p.crouch(0.2, 0.72); const [x, z] = p.beside(m, 0.25), V = p.V; yield* p.arc(x, z, 0.42, 1.25, true); p.ring(1.7); V.burst(p.x, p.y + 0.2, p.z, p.aura, 10, 4); p.sound.hit(0.5); p.strike({ r: 1.5, dmg: s.dmg, knock: 5, up: 2.2, big: true }); yield* p.crouch(0.16, 0.7); },
   *bite(p, m, s) { yield* p.reach(m, 0.42); for (let i = 0; i < BLOWS.bite && m.alive; i++) { p.turn(m); yield* p.play(ACT[p.k], 0.2, 0.5, 0.09); if (Math.hypot(m.x - p.x, m.z - p.z) > m.size + 1.3) return; p.slip(Math.sin(p.a) * 0.12, Math.cos(p.a) * 0.12); p.V.slash(m.x - Math.sin(p.a) * m.size * 0.6, m.y + m.tall, m.z - Math.cos(p.a) * m.size * 0.6, p.a, p.aura, { tilt: [0.5, -0.45, -1.2][i], flip: i === 1, r: 0.95, life: 0.17, a: 1 }); p.sound.slash(1, 0.3); p.strike({ x: m.x, y: m.y, z: m.z, r: 0.15, dmg: s.dmg, knock: 1 }); yield* p.play(ACT[p.k], 0.5, 0.85, 0.13); } },
-  *rush(p, m, s) { p.turn(m); const n = ACT[p.k]; yield* p.play(n, 0, n === 'paw' ? 1 : 0.4, 0.36); const a = p.a, once = new Set(); p.sound.dash(); let far = 0, bit = 0; for (const end = Math.min(7, Math.hypot(m.x - p.x, m.z - p.z) + 1.8); far < end;) { const v = 13 * p.dt; if (!p.slip(Math.sin(a) * v, Math.cos(a) * v)) break; far += v; if ((bit += v) > 0.45) { bit = 0; p.bit(-Math.sin(a) * 0.3, 0.1, -Math.cos(a) * 0.3); p.dust(1); } p.strike({ r: 0.8, dmg: s.dmg, knock: 5, up: 1.6, once }); p.run(v); yield; } p.dust(5); yield* p.crouch(0.14, 0.85); },
+  *rush(p, m, s) { yield* p.reach(m, 5); p.turn(m); const n = ACT[p.k]; yield* p.play(n, 0, n === 'paw' ? 1 : 0.4, 0.36); const a = p.a, once = new Set(); p.sound.dash(); let far = 0, bit = 0; for (const end = Math.min(7, Math.hypot(m.x - p.x, m.z - p.z) + 1.8); far < end;) { const v = 13 * p.dt; if (!p.slip(Math.sin(a) * v, Math.cos(a) * v)) break; far += v; if ((bit += v) > 0.45) { bit = 0; p.bit(-Math.sin(a) * 0.3, 0.1, -Math.cos(a) * 0.3); p.dust(1); } p.strike({ r: 0.8, dmg: s.dmg, knock: 5, up: 1.6, once }); p.run(v); yield; } p.dust(5); yield* p.crouch(0.14, 0.85); },
   *nova(p, m, s) { yield* p.reach(m, 0.7); const n = ACT[p.k], V = p.V; if (n === 'paw') { yield* p.crouch(0.18, 0.75); yield* p.arc(p.x, p.z, 0.34, 0.75); p.dust(8); } else yield* p.play(n, 0, 0.56, 0.36, 0.85); p.ring(2.4); V.burst(p.x, p.y + 0.3, p.z, p.aura, 8, 4); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; p.bit(Math.sin(a) * 0.5, 0.25, Math.cos(a) * 0.5, { vx: Math.sin(a) * 4.4, vz: Math.cos(a) * 4.4, vy: 0.4, drag: 2 }); } p.sound.hit(0.6); p.strike({ r: 2.1, dmg: s.dmg, knock: 5, up: 1.8, big: true }); if (n === 'paw') yield* p.crouch(0.18, 0.75); else yield* p.play(n, 0.56, 1, 0.3); },
   *spit(p, m, s) { p.turn(m); yield* p.play(ACT[p.k], 0, 0.55, 0.3, 0.9); p.sound.cast(1); p.shoot(m, 0, { v: 13, t: 0.95, r: 0.28, orb: 0.26, dmg: s.dmg, home: m, turn: 9, glow: 1.8 }); yield* p.play(ACT[p.k], 0.55, 1, 0.28); },
   *fan(p, m, s) { p.turn(m); yield* p.play(ACT[p.k], 0, 0.55, 0.34, 0.85); p.sound.bow(1); for (let i = 0; i < BLOWS.fan; i++) p.shoot(m, (i - 2) * 0.13, { v: 15, t: 0.6, r: 0.24, w: 0.09, h: 0.42, dmg: s.dmg, knock: 1.5 }); yield* p.play(ACT[p.k], 0.55, 1, 0.28); },
@@ -59,7 +59,7 @@ const MOVES = {
   *shell(p, m, s, r) { const F = p.h.F; p.turn(m || p.h.P); const n = p.A.guard ? 'guard' : ACT[p.k]; yield* p.play(n, 0, 0.6, 0.34, 0.9); p.ring(1.4, p.aura, F.P); p.sound.chime(0); if (!F.shield) F.guard(...shield(r)); yield* p.play(n, 0.6, 1, 0.42, 0.95); },
 };
 /** from how near, and how much higher or lower than the companion */
-const NEAR = { leap: [7, 2], bite: [6.5, 1.3], rush: [6.5, 1], nova: [6, 1.3], spit: [9, 3], fan: [6.5, 2], rain: [9, 3] };
+const NEAR = { leap: [9, 2], bite: [9, 1.3], rush: [9, 1], nova: [9, 1.3], spit: [9, 3], fan: [8, 2], rain: [9, 3] };
 
 class Pal {
   constructor(o, rec) {
@@ -124,7 +124,7 @@ class Pal {
   /** a free place a little behind him, at the side it is on already if that will do. In a fight: beside him */
   spot() { const P = this.h.P, f = this.foe, b = f ? Math.atan2(f.x - P.x, f.z - P.z) : P.heading, r = 1.05 + this.K.size * this.S; for (const s of [this.side, -this.side]) for (const a of f ? [1.8, 2.4] : [2.3, 1.8, 2.8]) { const x = P.x + Math.sin(b + a * s) * r, z = P.z + Math.cos(b + a * s) * r; if (this.free(x, z, P.y) && this.straight(x, z, P.x, P.z)) { this.side = s; return { x, z }; } } return { x: P.x - Math.sin(P.heading) * 0.8, z: P.z - Math.cos(P.heading) * 0.8, poor: true }; }
   /** the way there: straight on, or where he has walked himself */
-  route(q) { if (Math.hypot(q.x - this.x, q.z - this.z) < 0.6 || this.straight(q.x, q.z)) return q; for (let i = this.trail.length; i--;) { const c = this.trail[i]; if (Math.hypot(c.x - this.x, c.z - this.z) > 0.6 && this.straight(c.x, c.z)) return c; } return null; }
+  route(q) { if (Math.hypot(q.x - this.x, q.z - this.z) < 0.6 || this.straight(q.x, q.z)) return q; for (let i = this.trail.length; i--;) { const c = this.trail[i]; if (!this.straight(c.x, c.z)) continue; /* at the last one it can see and still no way on: it has to jump */ return Math.hypot(c.x - this.x, c.z - this.z) > 0.6 ? c : null; } return null; }
   /** it turns up beside him */
   come() { const P = this.h.P, q = this.spot(), ok = !q.poor || this.free(q.x, q.z, P.y); this.x = ok ? q.x : P.x; this.z = ok ? q.z : P.z; this.y = this.ground(this.x, this.z, P.y); this.a = P.heading; this.away = false; this.solve = 1; this.way = this.act = this.foe = null; this.skill = ''; this.lost = this.v = this.tag = 0; this.trail.length = 0; this.puff(); }
   go() { this.puff(); this.away = true; this.act = null; this.skill = ''; }
@@ -144,7 +144,7 @@ class Pal {
 
   // ---- in a fight
   /** whom it helps against: somebody who is after its owner, or who has just been hit, close to him */
-  pick() { const { arena, F, P } = this.h; let b = null, bd = 1e9; for (const m of arena.mobs) { if (!m.alive || m.under || (m.target !== F && !(m.seen > 0))) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) - m.size; if (d > 7 || Math.abs(m.y - P.y) > 3) continue; const e = d + Math.hypot(m.x - this.x, m.z - this.z) * 0.6 - (m === this.foe ? 1.5 : 0); if (e < bd) { bd = e; b = m; } } return b; }
+  pick() { const { arena, F, P } = this.h; let b = null, bd = 1e9; for (const m of arena.mobs) { if (!m.alive || m.under || (m.target !== F && !(m.seen > 0))) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) - m.size; if (d > 10 /* as far as an arrow goes */ || Math.abs(m.y - P.y) > 3) continue; const e = d + Math.hypot(m.x - this.x, m.z - this.z) * 0.6 - (m === this.foe ? 1.5 : 0); if (e < bd) { bd = e; b = m; } } return b; }
   /** may this skill be used now */
   fits(s) { const { F, P } = this.h, m = this.foe; if (s.move === 'mend') return P.hearts < P.max * (m ? 0.7 : 0.55) && Math.hypot(P.x - this.x, P.z - this.z) < 5; if (!m) return false; const d = Math.hypot(m.x - this.x, m.z - this.z) - m.size, [far, dy] = NEAR[s.move] || [6, 9]; if (d > far || Math.abs(m.y - this.y) > dy) return false; if (s.move === 'shell') return !F.shield && m.target === F; if (s.move === 'leap') return true; const u = 1 - (m.size + 0.3) / (d + m.size + 0.01); return s.move === 'bite' || s.move === 'rush' || s.move === 'nova' ? d < 0.8 || this.straight(lerp(this.x, m.x, u), lerp(this.z, m.z, u)) : this.h.brain.sight(this, m); }
   help() {

@@ -73,7 +73,7 @@ export const inTown = (x, z) => cur ? Math.hypot(x - cur.camp.x, z - cur.camp.z)
 /** paving: the square, the streets and the causeway */
 function paveAt(x, z) { if (x > -70 || z > -10) return 0; const T = TOWN, e = noise(x * 0.8, z * 0.8) * 0.45, u = x - T.x; const d = Math.min(box(u, z - T.plaza, 12.4, 7.4) - 1.2, box(u, z + 36, 2.5, 21) - 0.4, box(u, z - T.plaza, 27, 1.5) - 0.4, box(Math.abs(u) - 24, z + 42, 1.2, 9.5) - 0.3); return smooth(0.45, -0.35, d + e) * smooth(-13, -17, z + e * 3); }
 /** where you are, for the name on the screen and for rules that differ by place */
-export const ZONES = [{ id: 'town', name: 'เมืองธารศิลา', note: 'เขตปลอดภัย เลือดและ SP ฟื้นเร็วขึ้น', css: '#ffd76a', at: inTown }, { id: 'field', name: 'ทุ่งหน้าเมือง', note: 'ตามถนนไปทางเหนือคือประตูเมือง', css: '#c9ec9a', at: x => x < -60 }, { id: 'isle', name: 'แดนผาสายน้ำ', note: 'ถนนฝั่งตะวันตกมุ่งหน้าสู่เมือง', css: '#aee6ff', at: () => true }];
+export const ZONES = [{ id: 'town', name: 'เมืองธารศิลา', note: 'เขตปลอดภัย HP และ SP ฟื้นเร็วขึ้น', css: '#ffd76a', at: inTown }, { id: 'field', name: 'ทุ่งหน้าเมือง', note: 'ตามถนนไปทางเหนือคือประตูเมือง', css: '#c9ec9a', at: x => x < -60 }, { id: 'isle', name: 'แดนผาสายน้ำ', note: 'ถนนฝั่งตะวันตกมุ่งหน้าสู่เมือง', css: '#aee6ff', at: () => true }];
 export const zoneAt = (x, z) => (cur ? cur.zones : ZONES).find(q => q.at(x, z));
 /** half-width of the step between two levels: small = cliff, large = slope you can walk up */
 function edgeW(k, x, z) {

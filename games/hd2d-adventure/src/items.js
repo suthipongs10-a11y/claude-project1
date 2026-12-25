@@ -11,7 +11,7 @@ import { BEASTS, dropsOf, rollGrade } from './bestiary.js';
 import { DISHES, dishWords, mealGives } from './food.js';
 import { PETS, PET, YARD, STARS, petGives, petPoints } from './pets.js';
 import { keepTales } from './tales.js';
-import { keepStall } from './trade.js';
+import { ask, keepStall } from './trade.js';
 export * from './wares.js';
 
 // ---- who may wear what
@@ -46,7 +46,7 @@ export const beaten = (t, kind) => { if (BEASTS[kind]) t.book[kind] = Math.min(9
 
 export const NAME = 14, VERSION = 3;
 /** a name fit to be shown: no control characters, no runs of spaces, never empty */
-export const tidy = (s, or = 'นักเดินทาง') => [...String(s ?? '').normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}<>]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NAME).join('').trim() || or;
+export const tidy = (s, or = 'นักเดินทาง') => [...String(s ?? '').slice(0, 400).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{DI}\u2800<>]/gu, '').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, NAME).join('').trim() || or;
 export const fresh = (name, sex) => ({ v: VERSION, id: null, name: tidy(name), sex: sex === 'f' ? 'f' : 'm', job: null, adv: false, sk: {}, gold: 0, bag: {}, fail: {}, hat: null, mask: null, mouth: null, arm: null, pity: {}, quest: [0, 0], show: null, cook: 0, meal: null, pets: [], pet: -1, miss: {}, tales: {}, track: null, stall: null, book: {} });
 /** one who has everything already, only for trying out what comes later: level 10 before choosing a class, or level 50 */
 export function tester(name, sex, lv) { const t = fresh(name, sex), far = lv >= 50; for (const id of IDS) { const I = ITEMS[id]; if (I.dish && !far && DISHES[id].lv > 2) continue; if (!I.cls || I.cls === 'novice') give(t, id, I.slot || I.pslot ? 1 : I.lure ? 3 : I.dish ? 2 : 30); }
@@ -64,12 +64,13 @@ export function revive(q, lv = 1) {
   t.gold = whole(q.gold, 0, RICH); const bag = obj(q.bag); for (const key of Object.keys(bag).slice(0, 2000)) if (valid(key)) { const n = whole(bag[key], 0, FULL); if (n) t.bag[key] = n; }
   for (const id of IDS) { const p = whole(q.pity?.[id], 0, 99); if (p) t.pity[id] = p; } for (const key in t.bag) { const f = item(key).slot === 'arm' && whole(q.fail?.[key], 0, 20); if (f) t.fail[key] = f; }
   const T = tree(t); for (const n in T) { const r = whole(q.sk?.[n], 0, T[n].max); if (r && (!T[n].adv || t.adv)) t.sk[n] = r; } if (t.job && !t.sk.s1) t.sk.s1 = 1; if (spent(t) > purse(t, lv)) forget(t);
-  if (t.job && !JOBS[t.job].arms.some(id => has(t, id))) give(t, JOBS[t.job].arms[0]); /* a class is never without its weapon */
+  if (t.job && t.gold < ask(JOBS[t.job].arms[0]) && !JOBS[t.job].arms.some(id => has(t, id))) give(t, JOBS[t.job].arms[0]); /* a class is never without its weapon: who cannot pay the smith for a new one finds it in the bag */
   for (const s of SLOTS) if (typeof q[s] === 'string' && item(q[s])?.slot === s && t.bag[q[s]]) t[s] = q[s];
   let [i, n] = [whole(q.quest?.[0], 0, 99), whole(q.quest?.[1], 0, 9999)]; if (T0) { if (i > 2) { give(t, 'grass'); give(t, 'wrap'); } if (i === 3) n = 0; i = ERRANDS[Math.min(i, 8)]; } t.quest = [i, n];
   t.cook = whole(q.cook, 0, 99999); if (Array.isArray(q.meal) && typeof q.meal[0] === 'string' && own(DISHES, q.meal[0])) { const s = Math.min(DISHES[q.meal[0]].secs, Number(q.meal[1]) || 0); if (s > 0) t.meal = [q.meal[0], s]; }
   for (const p of (Array.isArray(q.pets) ? q.pets : []).slice(0, YARD)) if (PET.includes(p?.k)) { const o = { k: p.k, name: tidy(p.name, PETS[p.k].call), lv: whole(p.lv, 1, 60), xp: whole(p.xp, 0, 1e6), star: whole(p.star, 0, STARS), sk: [0, 1, 2].map(i => whole(p.sk?.[i], i ? 0 : 1, 5)), hat: null, charm: null }; for (const s of ['hat', 'charm']) if (typeof p[s] === 'string' && item(p[s])?.pslot === s) o[s] = p[s]; if (petPoints(o) < 0) o.sk = [1, 0, 0]; t.pets.push(o); } t.pet = t.pets.length ? whole(q.pet ?? -1, -1, t.pets.length - 1) : -1; for (const k of PET) { const m = whole(q.miss?.[k], 0, 9); if (m) t.miss[k] = m; }
   for (const k in BEASTS) { const m = whole(q.book?.[k], 0, 999999); if (m) t.book[k] = m; } keepTales(t, q); keepStall(t, q);
+  if (Array.isArray(q.kit)) t.kit = q.kit.slice(0, 5).map(s => typeof s === 'string' && /^(\.[1-4])?(\+\d{1,2})?$/.test(s) ? s : 0); /* a trial goes on after an update of the page: every class still finds its weapons */
   const off = shed(t, lv); if (off.includes(q.arm) && !t.arm) t.arm = t.job ? best(t, lv) : all(t, 'wrap')[0] || null; if (T0) t.old = true; else if (q.v2) t.news = true; /* the first time with grades, coins and companions */ if (off.length) t.off = off; return t; }
 
 export const eat = (t, id) => ITEMS[id]?.eat && take(t, id) ? ITEMS[id].eat : null;
