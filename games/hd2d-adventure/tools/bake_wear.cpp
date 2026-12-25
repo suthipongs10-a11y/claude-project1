@@ -4,6 +4,7 @@
 //   g++ -O3 -march=native -ffast-math -std=c++17 -pthread bake_wear.cpp -o bake_wear        (-DONLY=MAGE: one class and the novice)
 //   ./bake_wear <outdir> list                                  all sheet names
 //   ./bake_wear <outdir> <sheet[,sheet]|all> [anim:frame,..]   -> <sheet>.pam and <sheet>.json; with a frame list only those, to look at
+//   ./bake_wear <outdir> ride:<sheet[,sheet]|all> [..]         the same people in the saddle (assets/wear/ride: same names, so another folder)
 // The shapes live in wear/*.h, one file for each class; the moves come from bake_hero, bake_novice, bake_classes and wear/novice.h.
 #include <map>
 #define BAKE_NO_MAIN
@@ -16,6 +17,7 @@ namespace cl {
 #include "bake_classes.cpp"
 }
 #include "wear/rig.h"
+#include "wear/ride.h"
 #include "wear/novice.h"
 #include "wear/face.h"
 #ifndef ONLY
@@ -70,6 +72,8 @@ static void append(Acts& a, Acts b) { a.insert(a.end(), b.begin(), b.end()); }
 static Acts shared(Acts a) { for (auto& q : a) if (!q.as.empty()) { q.name = q.as; q.as.clear(); } return a; }
 static Acts headBase() { Acts a = common(NOVICE, false); append(a, acts(NOVICE)); append(a, acts(KNIGHT)); return shared(a); }
 static Acts headMore() { Acts a = acts(MAGE); append(a, acts(ARCHER)); append(a, acts(ASSASSIN)); for (auto& q : common(ASSASSIN, false)) if (!q.as.empty()) a.push_back(q); return shared(a); }
+/** in the saddle: the same for all, the weapon on the back */
+static Acts rides(int job) { return {{"sit", "", 4, 5, true, saddle::sit, job}, {"gallop", "", 6, 12, true, saddle::gallop, job}, {"cheer", "", 4, 8, false, saddle::cheer, job}}; }
 static Acts all(int job, bool body) { Acts a = common(job, body); append(a, acts(job)); return a; }
 
 struct Sheet { std::string name, colours; bool girl, adv; Acts acts; std::function<void(Rig&)> layer; bool hairy, weapon; }; // hairy = there is hair in front of it
@@ -85,6 +89,10 @@ static vector<Sheet> sheets() { vector<Sheet> s; const char* sx[2] = {"_m", "_f"
   for (auto& t : THINGS) both(t.name, t.name, false, t.draw, t.name[0] == 'h');
   for (int j = 0; j < NJOB; j++) { if (ART[j].hat) s.push_back({"hat_" + ART[j].hatName, "hat_" + ART[j].hatName, false, false, all(j, false), ART[j].hat, true, false}); if (ART[j].arm) for (int i = 0; i < (int)ART[j].arms.size(); i++) for (int adv = 0; adv <= (j ? 1 : 0); adv++) { if (j && !adv && i == 4) continue; /* the fifth is for the advanced class only */ const std::string n = "arm_" + ART[j].arms[i]; auto f = ART[j].arm; s.push_back({n + (adv ? "_2" : ""), n, false, !!adv, all(j, false), [=](Rig& r) { f(r, i); }, true, true}); } }
   return s; }
+/** everybody in the saddle: three moves are so few that one sheet of each is enough */
+static vector<Sheet> riders() { vector<Sheet> s; for (Sheet& q : sheets()) if (q.name.size() < 3 || q.name.compare(q.name.size() - 2, 2, "_x")) { q.acts = rides(q.acts[0].job); s.push_back(q); } return s; }
+/** a body behind which the mount hides a leg. Eyes are only drawn on whole figures, so the head comes from a second one, without the mount */
+static void renderRider(const Model& q, float yaw, Img& out, int ox, int oy, int W, int H, int base) { renderFrame(q, yaw, out, ox, oy, W, H, base); if (q.from != 1) return; Model m = q; m.p.erase(m.p.begin()); m.from = -1; Img t(W, H); renderFrame(m, yaw, t, 0, 0, W, H, base); for (int y = 0; y < base - 22; y++) memcpy(out.at(ox, oy + y), t.at(0, y), W * 4); }
 
 /** small things are drawn big in the bag: the shapes grow until they fill a tile, so they stay crisp */
 static bool small(const std::string& n) { for (auto& t : THINGS) if (t.name == "mouth_" + n) return true; return false; }
@@ -102,15 +110,15 @@ static std::string gems(const std::string& n) { vector<int> l{n == "arm_vine" ||
   std::string o; for (int q : l) for (int i = 0; i < 5; i++) o += (o.empty() ? "" : ",") + std::to_string(pal(n)[q][i]); return o; }
 
 int main(int argc, char** argv) {
-  nv::palettes(); cl::palettes(); const std::string out = argc > 1 ? argv[1] : ".", which = argc > 2 ? "," + std::string(argv[2]) + "," : ",list,", only = argc > 3 ? "," + std::string(argv[3]) + "," : ""; const int W = 80, H = 80, BASE = 68, cols = 32; const unsigned nt = getenv("BAKE_THREADS") ? atoi(getenv("BAKE_THREADS")) : std::max(1u, std::thread::hardware_concurrency());
-  if (which == ",icons," || which == ",all,") icons(out);
-  for (const Sheet& s : sheets()) { if (which == ",list,") { int n = 0; for (auto& a : s.acts) n += a.frames; printf("%s %d\n", s.name.c_str(), n); continue; } if (which != ",all," && which.find("," + s.name + ",") == std::string::npos) continue;
+  nv::palettes(); cl::palettes(); const std::string out = argc > 1 ? argv[1] : ".", what = argc > 2 ? argv[2] : "list", only = argc > 3 ? "," + std::string(argv[3]) + "," : ""; const bool ride = !what.compare(0, 5, "ride:"); const std::string which = "," + (ride ? what.substr(5) : what) + ","; const int W = 80, H = 80, BASE = 68, cols = 32; const unsigned nt = getenv("BAKE_THREADS") ? atoi(getenv("BAKE_THREADS")) : std::max(1u, std::thread::hardware_concurrency());
+  if (!ride && (which == ",icons," || which == ",all,")) icons(out);
+  for (const Sheet& s : ride ? riders() : sheets()) { if (which == ",list,") { int n = 0; for (auto& a : s.acts) n += a.frames; printf("%s %d\n", s.name.c_str(), n); continue; } if (which != ",all," && which.find("," + s.name + ",") == std::string::npos) continue;
     struct Job { Model m; float yaw; int slot; }; vector<Job> jobs; std::string js = "{\"fw\":80,\"fh\":80,\"base\":68,\"cols\":32,\"anims\":{", back = "\"back\":\""; int start = 0; const uint32_t (*colours)[5] = pal(s.colours);
     for (size_t k = 0; k < s.acts.size(); k++) { auto& a = s.acts[k]; char b[260]; snprintf(b, 260, "%s\"%s\":{\"start\":%d,\"frames\":%d,\"fps\":%g,\"loop\":%s", k ? "," : "", a.name.c_str(), start, a.frames, a.fps, a.loop ? "true" : "false"); js += b; if (!s.layer) { if (!a.as.empty()) js += ",\"as\":\"" + a.as + "\""; if (a.skip) js += ",\"skip\":" + std::to_string(a.skip); } js += "}";
       for (int f = 0; f < a.frames; f++) { if (!only.empty() && only.find("," + (a.name + ":" + std::to_string(f)) + ",") == std::string::npos && (a.as.empty() || only.find("," + (a.as + ":" + std::to_string(f)) + ",") == std::string::npos)) { if (s.weapon) back += "00000000"; continue; }
-        const float t = a.loop ? (float)f / a.frames : (float)f / std::max(1, a.frames - 1); Rig r = rig(a.pose(t), s.girl); r.adv = s.adv; dress(r, a.job); if (s.layer && !s.weapon && !s.adv && a.job != NOVICE) unload(r); int from = -1;
+        const float t = a.loop ? (float)f / a.frames : (float)f / std::max(1, a.frames - 1); Rig r = rig(a.pose(t), s.girl); r.adv = s.adv; if ((r.ride = ride)) saddle::barrel(r); dress(r, a.job); if (s.layer && !s.weapon && !s.adv && a.job != NOVICE) unload(r); int from = ride ? 1 : -1;
         if (s.layer) { if (s.hairy) for (int i = 0; i < 2; i++) r.m.ell(r.hp(0, i ? -1.4f : 2.1f, i ? -3.4f : -1.8f), r.Rh, {i ? 7.2f : 7.8f, i ? 5.4f : 6.9f, i ? 4.9f : 7.0f}, HAIR, 7, 1.0f); r.m.marks.clear(); from = r.m.p.size(); s.layer(r); } tumble(r); r.m.from = from; r.m.pal = colours;
         for (int d = 0; d < 8; d++) { float yaw = d * PI / 4; jobs.push_back({r.m, yaw, (start + f) * 8 + d}); if (s.weapon) { V v = r.mid - r.H; back += v.z * cosf(yaw) - v.x * sinf(yaw) + v.y * 0.5f < -1.0f ? '1' : '0'; } } }
-      start += a.frames; } js += "}" + (s.weapon ? "," + back + "\",\"gem\":[" + gems(s.colours) + "]" : std::string()) + "}";
-    Img sheet(cols * W, (start * 8 + cols - 1) / cols * H); std::atomic<size_t> n{0}; vector<std::thread> th; for (unsigned i = 0; i < nt; i++) th.emplace_back([&] { for (size_t j; (j = n++) < jobs.size();) renderFrame(jobs[j].m, jobs[j].yaw, sheet, (jobs[j].slot % cols) * W, (jobs[j].slot / cols) * H, W, H, BASE); }); for (auto& t : th) t.join();
+      start += a.frames; } js += "}" + (s.weapon ? "," + back + "\",\"gem\":[" + gems(s.colours) + "]" : std::string()) + (ride ? ",\"seat\":[40,56]" : "") + "}";
+    Img sheet(cols * W, (start * 8 + cols - 1) / cols * H); std::atomic<size_t> n{0}; vector<std::thread> th; for (unsigned i = 0; i < nt; i++) th.emplace_back([&] { for (size_t j; (j = n++) < jobs.size();) (ride ? renderRider : renderFrame)(jobs[j].m, jobs[j].yaw, sheet, (jobs[j].slot % cols) * W, (jobs[j].slot / cols) * H, W, H, BASE); }); for (auto& t : th) t.join();
     writePAM(out + "/" + s.name + ".pam", sheet); FILE* f = fopen((out + "/" + s.name + ".json").c_str(), "w"); fputs(js.c_str(), f); fclose(f); printf("%s: %d frames\n", s.name.c_str(), (int)jobs.size()); fflush(stdout); } }

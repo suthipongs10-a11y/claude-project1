@@ -5,13 +5,14 @@
 import { ITEMS, SLOT, IDS, quote, stuffOf, look, mine, why, whose, item, base, plus, label, order, graded, GRADES, grade, join, sheet } from './items.js';
 import { title } from './jobs.js';
 import { attrPoints } from './attr.js';
+import { nests } from './eggs.js';
 import { paint, ready } from './look.js';
 import { itemCard } from './card.js';
 import { $, el, tile, coins, num, button } from './ui.js';
 
 const SHOW = { knight: 'slashC', mage: 'castC', archer: 'shoot', priest: 'castC', assassin: 'stabC', merchant: 'slashC', novice: 'kick' };
 /** what is not worn, in heaps: [heading, which things] */
-const HEAPS = [['อาหารและของกิน', I => I.dish || I.eat], ['ของล่อมอนสเตอร์ ใช้จับคู่หู', I => I.lure], ['อุปกรณ์คู่หู', I => I.pslot], ['วัสดุและวัตถุดิบ', I => I.stuff || I.part || I.raw]], WEAR = ['arm', 'hat', 'mask', 'mouth'];
+const HEAPS = [['อาหารและของกิน', I => I.dish || I.eat], ['ไข่และตะเกียง', I => I.egg || I.lamp], ['ของล่อมอนสเตอร์ ใช้จับแล้วได้ไข่', I => I.lure], ['อุปกรณ์คู่หู', I => I.pslot], ['วัสดุและวัตถุดิบ', I => I.stuff || I.part || I.raw]], WEAR = ['arm', 'hat', 'mask', 'mouth'];
 export class Bag {
   /** o: { T() the traveller, F the fighter, P, touch(), smith() is the smith near, act(what, key) does it and returns true when something changed } */
   constructor(o) { this.o = o; this.d = $('bag'); this.sel = this.peek = null; this.t = 0; this.move = null; this.all = false; this.c = this.d.querySelector('canvas'); this.g = this.c.getContext('2d'); this.box = $('bCard'); this.last = ['', 0, 0, 0];
@@ -44,7 +45,7 @@ export class Bag {
     if (this.said) { out.querySelector('.cd-top').after(el('p', 'cd-need no', this.said)); this.said = ''; }
     if (key !== own) btn('กลับไปดูชิ้นเดิม', () => { this.peek = null; this.fill(); }, 'main');
     else { if (I.slot && n) btn(T[I.slot] === own ? 'ถอดออก' : 'สวมใส่', () => this.wear(own), 'main', !!no && T[I.slot] !== own); if (I.slot && fits && T[I.slot] !== own && (!n || no) && !seen) btn(I.slot === 'arm' ? 'ลองถือดู' : 'ลองสวมดู', () => this.try(own));
-      if (I.eat || I.dish) btn(I.dish ? 'กิน' : 'ใช้', () => { const r = this.o.act('eat', id); this.said = typeof r === 'string' ? r : ''; this.fill(); }, 'main', !n); if (I.pslot || I.lure) btn('เปิดหน้าต่างคู่หู', () => this.o.act('pets', own)); }
+      if (I.eat || I.dish) btn(I.dish ? 'กิน' : 'ใช้', () => { const r = this.o.act('eat', id); this.said = typeof r === 'string' ? r : ''; this.fill(); }, 'main', !n); if (I.egg || I.lamp) btn(I.lamp || T.nest.length >= nests(T) ? 'ดูรังไข่' : 'วางลงรัง', () => this.o.act('pets', own), 'main', !n); if (I.pslot || I.lure) btn('เปิดหน้าต่างคู่หู', () => this.o.act('pets', own)); }
     if (I.slot === 'arm' && fits && key === own) { const g = el('div', 'glow'); g.append(el('span', '', 'ลองดูแสงตีบวก')); for (const p of [0, 4, 7, 10]) { const b = button('+' + p, () => this.try(own, p)); b.setAttribute('aria-pressed', !!seen && S.plus === p); g.append(b); } out.append(g);
       const q = n && quote(T, own); if (n) { const near = this.o.smith(), w = el('p', 'dim'); w.textContent = q ? `ตีบวก +${p} เป็น +${p + 1} ใช้วัสดุ ${q.cost} ชิ้น (มี ${stuffOf(T)})${q.gold ? ` และ ${num(q.gold)} เหรียญ` : ''} โอกาสสำเร็จ ${Math.round(q.luck * 100)}% พลาดแล้วไม่แตก` : 'ตีบวกเต็มแล้ว'; out.append(w); if (q && near) btn('ตีบวก', () => { const r = this.o.act('forge', own); if (r) { this.sel = r.key; this.born = performance.now() + 150; this.swing(I); this.said = r.ok ? '' : 'ตีบวกพลาด แต่อาวุธไม่เป็นไร ครั้งหน้าโอกาสสูงขึ้น'; } this.fill(); }, 'main', stuffOf(T) < q.cost || T.gold < q.gold); else if (q) w.textContent += ' ตีได้ที่ช่างตีเหล็กในเมืองธารศิลา'; } }
     if (S) { out.append(el('p', 'trying', 'กำลังลองใส่ดู เห็นบนตัวละครได้เลย แต่ไม่เพิ่มพลัง')); btn('เลิกลอง', () => { this.o.act('try', null); this.fill(); }); } if (acts.childNodes.length) out.append(acts); const at = box.contains(document.activeElement) ? document.activeElement.textContent : null; box.replaceChildren(off, out); box.hidden = false; box.scrollTop = y; if (at) ([...box.querySelectorAll('button')].find(b => b.textContent === at && !b.disabled) || box.querySelector('.acts button:not(:disabled)'))?.focus({ preventScroll: true }); }

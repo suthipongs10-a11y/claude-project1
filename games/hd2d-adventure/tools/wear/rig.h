@@ -24,11 +24,17 @@ struct Rig {
   V cp(float x, float y, float z) const { return C + Rc * V{x, y, z}; }
   V np(float x, float y, float z) const { return N + Rc * V{x, y, z}; }
   V hp(float x, float y, float z) const { return H + Rh * V{x, y, z}; }
-  bool stowed() const { return q.stow > 0; }        // climbing and swimming: the weapon is on the back
+  bool stowed() const { return q.stow > 0; }        // climbing, swimming, riding: the weapon is on the back
+  bool ride = false;                                // in the saddle: a mount is where the ground was (ride.h)
+  /** in the saddle: how deep p lies in the back of the mount or in the legs of its rider, and which way is out */
+  float sunk(V p, float r, V& out) const { float most = -1e9f; auto in = [&](V a, V b, float R) { const V e = b - a; const V w = p - a - e * clampf(dot(p - a, e) / dot(e, e), 0, 1); const float d = R + r - len(w); if (d > most) { most = d; out = norm(w); } };
+    in({0, 6.9f, -24}, {0, 6.9f, 24}, 6.5f); for (int i = 0; i < 2; i++) { in(hip[i], kn[i], 2.8f); in(kn[i], ank[i], 2.5f); } return most; }
+  /** in the saddle a link a-b of loose cloth or hair lies down on what it meets, keeps its length and slides along way */
+  V rest(V a, V b, float r, V way = {0, 0, -1}) const { if (!ride) return b; const float l = len(b - a); V n; for (int k = 0; k < 16; k++) { const float d = sunk(b, r, n); if (d < 0.05f) break; b = a + norm(b + norm(n + way * 0.7f) * d - a) * l; } return b; }
   /** hanging cloth or hair: n links of length sl, radius r0 to r1. free 0..1 = how much the wind takes it */
   V chain(V p, float free, int n, float sl, float r0, float r1, int mat, float ph, int group = 0, float k = 0, float bias = 0, int tip = -1, float amp = 1) {
     V dir = norm(mix(V{0, -1, -0.12f}, wind, free)); V side = norm(cross(dir, fabsf(dir.y) > 0.9f ? V{0, 0, 1} : V{0, 1, 0})), up = norm(cross(side, dir)); float a0 = q.scarfPhase * 2 * PI + ph;
-    for (int i = 0; i < n; i++) { float u = (i + 1.f) / n, w = sinf(a0 - i * 0.85f) * q.scarfAmp * (0.3f + u) * amp, w2 = cosf(a0 - i * 0.7f + 1) * q.scarfAmp * 0.5f * u * amp; V nx = p + norm(dir + up * (w * 0.36f) + side * (w2 * 0.34f) + V{0, -0.10f * u, 0}) * sl; m.cone(p, nx, mixf(r0, r1, (float)i / n), mixf(r0, r1, u), tip >= 0 && i == n - 1 ? tip : mat, group, k, bias + w * 0.035f); p = nx; } return p; }
+    for (int i = 0; i < n; i++) { float u = (i + 1.f) / n, w = sinf(a0 - i * 0.85f) * q.scarfAmp * (0.3f + u) * amp, w2 = cosf(a0 - i * 0.7f + 1) * q.scarfAmp * 0.5f * u * amp; V nx = p + norm(dir + up * (w * 0.36f) + side * (w2 * 0.34f) + V{0, -0.10f * u, 0}) * sl; nx = rest(p, nx, mixf(r0, r1, u)); m.cone(p, nx, mixf(r0, r1, (float)i / n), mixf(r0, r1, u), tip >= 0 && i == n - 1 ? tip : mat, group, k, bias + w * 0.035f); p = nx; } return p; }
   /** locks of hair in head coordinates: root, tip, thickness at the root, brightness. Those that point back fly with the run */
   struct Lock { float x, y, z, tx, ty, tz, r, b; }; int nlock = 0;
   void locks(std::initializer_list<Lock> l, int mat = HAIR) { const float hw = sinf(q.hairPhase * 2 * PI) * 0.5f; for (const Lock& t : l) { float k = t.tz < -4 ? 1.f : 0.35f; m.cone(hp(t.x, t.y, t.z), hp(t.tx + hw * k * (nlock % 2 ? 1 : 0.6f), t.ty + q.hairLift * k * 3.0f, t.tz - q.hairBack * k * 2.2f), t.r, 0.35f, mat, 0, 0, t.b); nlock++; } }
@@ -47,6 +53,15 @@ static Rig rig(const Pose& q, bool girl) {
 /** a somersault turns everything around the hips */
 static void tumble(Rig& r) { const Pose& q = r.q; if (q.flip == 0) return; M R = mul(rotY(rad(q.pyaw)), mul(rotX(rad(q.flip)), rotY(rad(-q.pyaw)))); V o{0, 20, 0}; auto tr = [&](V v) { return o + R * (v - o) + V{0, 8.0f * (1 - cosf(rad(q.flip))) * 0.5f, 0}; };
   Model& m = r.m; for (auto& p : m.p) { p.a = tr(p.a); if (p.type == ROUNDCONE) p.b = tr(p.b); else p.m = mul(R, p.m); } m.headP = tr(m.headP); m.headM = mul(R, m.headM); m.chestP = tr(m.chestP); m.chestM = mul(R, m.chestM); r.mid = tr(r.mid); r.H = tr(r.H); }
+
+// ---- cloth as a net of cones
+/** n columns of l points; ring = the last column meets the first */
+struct Net { int n = 0, l = 0; bool ring = false; V p[14][8]; float r[8] = {}; };
+/** folds = how much lighter and darker the columns are in turn */
+static void sew(Rig& r, const Net& c, int mat, int group, float k, float folds = 0.03f, float bias = 0, int from = 0) { for (int j = 0; j < c.n; j++) for (int i = from; i + 1 < c.l; i++) r.m.cone(c.p[j][i], c.p[j][i + 1], c.r[i], c.r[i + 1], mat, group, k, bias + (j & 1 ? folds : -folds));
+  if (r.ride) for (int j = 0; j < (c.ring ? c.n : c.n - 1); j++) for (int i = std::max(1, from); i < c.l - 1; i++) { const V a = c.p[j][i], b = c.p[(j + 1) % c.n][i]; if (len(b - a) > c.r[i] * 1.8f) r.m.cone(a, b, c.r[i] * 0.9f, c.r[i] * 0.9f, mat, group, k, bias); const V d = c.p[(j + 1) % c.n][i + 1]; if (len(d - a) > c.r[i] * 2.7f) r.m.cone(a, d, c.r[i] * 0.85f, c.r[i] * 0.85f, mat, group, k, bias); } } // spread over a knee and the back of a mount the folds would come apart
+/** a band along the hem, out = how far below the last row */
+static void trim(Rig& r, const Net& c, int mat, float w, float out, float bias = 0) { auto at = [&](int j) { V e = c.p[j][c.l - 1]; e = e + norm(e - c.p[j][c.l - 2]) * out; e.y = std::max(e.y, w); return e; }; for (int j = 0; j < (c.ring ? c.n : c.n - 1); j++) r.m.cone(at(j), at((j + 1) % c.n), w, w, mat, 0, 0, bias); }
 
 // ---- what a file in this folder tells the baker about itself
 struct JobArt { void (*body)(Rig&) = nullptr;   // clothes, arms, legs and head skin; r.adv = the advanced outfit, r.girl = hers. No hair, no weapon

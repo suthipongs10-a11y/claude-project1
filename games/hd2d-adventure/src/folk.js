@@ -50,4 +50,4 @@ export class Folk {
 let low = 0, lowT = -1e9; const under = () => { const n = performance.now(); if (n - lowT > 500) { lowT = n; const r = document.getElementById('tasks')?.getBoundingClientRect(); low = r?.height ? r.bottom + 6 : 0; } return low; };
 const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
 /** Thai has no spaces between words, so lines are cut at word boundaries */
-function wrap(g, t, max) { const W = seg ? [...seg.segment(t)].map(q => q.segment) : t.split(/(?<= )/), out = ['']; for (const w of W) { const i = out.length - 1; if (g.measureText(out[i] + w).width > max && out[i]) out.push(w.trimStart()); else out[i] += w; } return out; }
+export function wrap(g, t, max) { const W = seg ? [...seg.segment(t)].map(q => q.segment) : t.split(/(?<= )/), out = ['']; for (const w of W) { const i = out.length - 1; if (g.measureText(out[i] + w).width > max && out[i]) out.push(w.trimStart()); else out[i] += w; } return out; }

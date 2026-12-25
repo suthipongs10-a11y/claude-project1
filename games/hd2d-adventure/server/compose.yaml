@@ -1,0 +1,27 @@
+# The game with https in front, on a machine with Docker, from this folder:
+#   DOMAIN=game.example.com docker compose up -d --build
+# Accounts and saves live in the volume "data", certificates in "web".
+name: phasai
+services:
+  game:
+    build: { context: .., dockerfile: server/Dockerfile }
+    restart: always
+    init: true
+    volumes: [data:/data]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 800m
+    stop_grace_period: 20s
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+  web:
+    image: caddy:2-alpine
+    restart: always
+    command: caddy reverse-proxy --from ${DOMAIN:?put the domain here, for example DOMAIN=game.example.com} --to game:8080
+    ports: ["80:80", "443:443"]
+    volumes: [web:/data]
+    depends_on: [game]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+volumes:
+  data:
+  web:

@@ -3,15 +3,10 @@
 // trim along the last row, so a skirt stays one skirt whatever the legs do under it.
 #pragma once
 namespace magic {
-/** a net of cloth: n columns of l points; ring = the last column meets the first */
-struct Cloth { int n = 0, l = 0; bool ring = false; V p[14][8]; float r[8] = {}; };
-/** folds = how much lighter and darker the columns are in turn */
-static void sew(Rig& r, const Cloth& c, int mat, int group, float k, float folds = 0.03f, float bias = 0, int from = 0) { for (int j = 0; j < c.n; j++) for (int i = from; i + 1 < c.l; i++) r.m.cone(c.p[j][i], c.p[j][i + 1], c.r[i], c.r[i + 1], mat, group, k, bias + (j & 1 ? folds : -folds)); }
-/** a band along the hem, out = how far below the last row */
-static void trim(Rig& r, const Cloth& c, int mat, float w, float out, float bias = 0) { auto at = [&](int j) { V e = c.p[j][c.l - 1]; e = e + norm(e - c.p[j][c.l - 2]) * out; e.y = std::max(e.y, w); return e; }; for (int j = 0; j < (c.ring ? c.n : c.n - 1); j++) r.m.cone(at(j), at((j + 1) % c.n), w, w, mat, 0, 0, bias); }
-
+using Cloth = Net;
 /** a skirt that goes around both legs: len down from the hips, R = half width of the hem, ease = room for another skirt under it, a0..a1 = the part that is there, 0 = front */
 static Cloth skirt(Rig& r, int n, float len, float waist, float R, float th, float ease = 0, float a0 = 0, float a1 = 360) {
+  if (r.ride) return saddle::skirt(r, len, waist, th, ease, a0, a1);
   Cloth c; c.n = n; c.l = 3; c.ring = a1 - a0 > 359; c.r[0] = th; c.r[1] = th; c.r[2] = th * 0.95f; const float knee = 6.4f, f = clampf((len - 6.0f) / 7.4f, 0, 0.62f);
   V Q[2][2], T[4]; for (int i = 0; i < 2; i++) { Q[0][i] = len < 8 ? mix(r.hip[i], r.kn[i], 0.62f) : r.kn[i]; Q[1][i] = len < 8 ? mix(r.hip[i], r.kn[i], 0.95f) : mix(r.kn[i], r.ank[i], f); T[i] = r.ank[i] + r.Rf[i] * V{0, 0.2f, -1.4f}; T[2 + i] = r.ank[i] + r.Rf[i] * V{0, -0.4f, 3.6f}; }
   V dn = norm(norm(mix(Q[1][0], Q[1][1], 0.5f) - r.P) + V{0, -0.35f, 0}), fw = norm(r.Rp.z - dn * dot(r.Rp.z, dn)), up = dn * -1.f; const M F{cross(up, fw), up, fw}; const float lift = clampf(r.wind.y, 0, 1); V dh = norm(V{r.drift.x, 0, r.drift.z});
@@ -34,7 +29,7 @@ static Cloth cape(Rig& r, int n, int l, float sl, float top, float wide, float f
   for (int j = 0; j < n; j++) { const float s = n > 1 ? 2.f * j / (n - 1) - 1 : 0; V p = r.np(s * top, -1.5f - fabsf(s) * 0.8f, z0 + fabsf(s) * 0.9f); c.p[j][0] = p;
     for (int i = 1; i < l; i++) { const float u = i / (l - 1.f), a = a0 - i * 0.8f + s * 0.7f; V d = norm(dir + up * (sinf(a) * r.q.scarfAmp * (0.2f + u) * 0.28f) + sd * (cosf(a0 - i * 0.6f) * r.q.scarfAmp * 0.12f * u) + V{0, rise * (u * 1.1f - 0.2f), 0}); V q = p + d * sl + sd * (s * (wide - top) / (l - 1));
       for (int k = 0; k < 2; k++) { float push = 0; for (size_t g = 0; g < robe; g++) { const Prim& o = r.m.p[g]; if (o.mat == SKIN && o.a.y > r.N.y) continue; push = std::max(push, c.r[i] * 0.6f - sdPrim(o, q)); } if (push > 0) q = q + back * std::min(push, 3.0f); }
-      if (q.y < c.r[i] + 0.35f) { q = q + back * ((c.r[i] + 0.35f - q.y) * 0.5f); q.y = c.r[i] + 0.35f; }
+      if (q.y < c.r[i] + 0.35f) { q = q + back * ((c.r[i] + 0.35f - q.y) * 0.5f); q.y = c.r[i] + 0.35f; } q = r.rest(p, q, c.r[i] * 0.8f);
       const float far = (q.y * 0.891f + 7.0f) / 0.454f, h = hypotf(q.x, q.z); if (h > far) { q.x *= far / h; q.z *= far / h; } c.p[j][i] = p = q; } } return c; } // a hem dragged further back would leave the picture
 
 /** a place on a piece of cloth, between rows i and i + 1 of column j, and a frame that looks away from the wearer: side = 1 for skirts, -1 for capes */

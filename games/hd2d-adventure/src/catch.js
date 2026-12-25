@@ -1,16 +1,21 @@
-// Winning a companion: the hero holds up an orb with something the creature cannot resist, a ring closes in on it again and again,
-// and whoever throws at the right moment has the better chance. The rules (who, what it takes, how likely) are in pets.js.
+// Winning an egg: the hero holds up an orb with something the creature cannot resist, a ring closes in on it again and again, and whoever
+// throws at the right moment has the better chance, and the better egg. The rules (who, what it takes, how likely) are in pets.js, the
+// grades in eggs.js.
 //
-// aim -> fly -> pull (into the orb) -> fall -> rock (up to three times) -> won | lost. While `held` the creature is out of the fight:
+// aim -> fly -> pull (into the orb) -> fall -> rock (up to three times) -> won | lost. Won: the light in the orb climbs from grade to grade,
+// the orb opens, and the egg flies into the hero's hand. While `held` the creature is out of the fight:
 // it is not `alive` for the others, so nobody hits it, no fire burns it, and its camp fills up again later as if it had been slain.
 import * as THREE from 'three';
 import { Sprite } from './sprite.js';
 import { AURA } from './vfx.js';
-import { PETS, HITS, YARD, tame, lure, wild, chance, toss, whyThrow } from './pets.js';
+import { PETS, HITS, tame, lure, egg, wild, chance, toss, whyThrow } from './pets.js';
+import { lay, eggShares, nests, PITY } from './eggs.js';
+import { GRADES, FULL, join, split } from './items.js';
+import { SHINE, eggCell, sheetOf } from './nest.js';
 import { clamp, lerp, damp, smooth, angDiff, TAU, FONT } from './util.js';
 import { css } from './ui.js';
 
-const REACH = 8, FRESH = '#a5ec7c', LEAD = 0.34, TRIES = 3, FAR = 2.3, NEAR = 0.42, BORROW = 12, FLY = 0.45, PULL = 0.46, ROCK = 0.55;
+const REACH = 8, FRESH = '#a5ec7c', LEAD = 0.34, TRIES = 3, FAR = 2.3, NEAR = 0.42, BORROW = 12, FLY = 0.45, PULL = 0.46, ROCK = 0.55, CLIMB = 0.3 /* seconds for each grade the light climbs */, HOME = 0.62 /* the egg on its way into the hand */;
 /** how far the ring may be from the mark for the third, second and first quality, as a share of the mark */
 const CLOSE = [0.08, 0.175, 0.34];
 /** seconds for one closing: a slime waits patiently, a ghost does not */
@@ -32,20 +37,21 @@ function orbArt() {
       else if (r < SIZE) { const k = lit > 0.3 ? 2 : lit < -0.42 ? 0 : 1; q = r > SIZE - 1.05 ? 0x2c2338 : Math.hypot(u, v) < 1.5 ? 0xf0a0f0 : Math.hypot(u, v) < 2.7 ? SHELL[2][0] : Math.abs(v) < 1.05 ? SHELL[2][k] : SHELL[v < 0 ? 0 : 1][k]; }
       if (q !== null) im.data.set([q >> 16, q >> 8 & 255, q & 255, 255], (y * c.width + f * CELL + x) * 4); } }
   g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return ball = { c, tex: t, meta: { fw: CELL, fh: CELL, base: BASE, anims: {}, cut } }; }
-const HEART = ['0110110', '1121111', '1211111', '0111110', '0011100', '0001000'];
+/** the sheet with the egg of a kind and the number of its picture; without the file one is painted */
+const drawn = {}, eggSheet = (h, k) => { const m = sheetOf(h, 'eggs') && h.meta.eggs; if (m?.anims[k]) return { tex: h.tex.eggs, meta: m, at: m.anims[k].start }; if (drawn[k]) return drawn[k]; const c = eggCell(h, k, 0, ''), t = new THREE.CanvasTexture(c), cut = []; for (let d = 0; d < 8; d++) cut.push(0, 0, c.width, c.height, 0, 0); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return drawn[k] = { tex: t, meta: { fw: c.width, fh: c.height, base: 42, anims: {}, cut }, at: 0 }; };
 
 export class Catch {
   constructor(h) { this.h = h; this.g = null; this.ox = this.oz = 0; this.last = null; this.saidT = -9; this.keepT = -9; this.wish = null; this.tipT = 1; this.t = 0; css('snare-css', 'body.snare #tasks{opacity:0;pointer-events:none}body.snare #tasks *{pointer-events:none!important}'); /* the errands step aside while one is aiming */
     this.tap = e => { if (e.button === 0) this.press('atk'); }; /* on the way down: letting go comes too late for a ring */ this.esc = e => { if (e.code === 'Escape') this.press('use1'); }; }
   /** the keys belong to the throw, and nothing can hurt the hero meanwhile. Once the orb is on its way a step to the side is enough to be free again */
-  get grab() { const G = this.g; return !!G && !G.free && G.ph !== 'won' && G.ph !== 'lost'; }
+  get grab() { const G = this.g; return !!G && !G.free && G.ph !== 'lost'; }
   get safe() { return this.grab; }
   enter() { this.last = this.wish = null; }
   leave() { const G = this.g; this.last = this.wish = null; this.ox = this.oz = 0; if (!G) return; if (G.res?.ok && !G.paid) this.settle(G); else if (G.held) this.free(G.m, G.camp); this.end(); }
 
   // ---- which one, and may it be done
   /** why it cannot be thrown at now, in words; '' = go ahead */
-  why(m) { const { T, F } = this.h, name = PETS[m.kind].of; if (F.trial > F.level && m.lv > F.level + BORROW) return `กำลังยืมเลเวลอยู่ เลเวลจริงต้องถึง ${m.lv - BORROW} ก่อน จึงจะจับ${name}ได้`; if (T.pets.length >= YARD) return `คอกเต็มแล้ว (${YARD} ตัว) ปล่อยบางตัวในหน้าต่างคู่หูก่อน จึงจะจับเพิ่มได้`; return whyThrow(T, m.kind); }
+  why(m) { const { T, F } = this.h, name = PETS[m.kind].of; if (F.trial > F.level && m.lv > F.level + BORROW) return `กำลังยืมเลเวลอยู่ เลเวลจริงต้องถึง ${m.lv - BORROW} ก่อน จึงจะจับ${name}ได้`; if (GRADES.some((_, g) => (T.bag[join(egg(m.kind), g)] || 0) >= FULL)) return `กระเป๋าเต็มไปด้วยไข่${name}แล้ว ขายหรือฟักบ้างก่อน`; return whyThrow(T, m.kind); }
   fits(m, r = REACH) { const P = this.h.P; return m.alive && !m.boss && !m.minion && !m.under && tame(m.kind) && Math.hypot(m.x - P.x, m.z - P.z) <= r && Math.abs(m.y - P.y) < 3.5; }
   /** the nearest one there is a lure for. The one that was offered a moment ago stays a little longer, so that the button does not jump between two */
   find() { const { T, P, arena } = this.h; let b = null, bd = 1e9; for (const m of arena.mobs) { if (!this.fits(m) || !T.bag[lure(m.kind)]) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) - (m === this.last ? 1.4 : 0); if (d < bd) { bd = d; b = m; } } return b; }
@@ -54,15 +60,15 @@ export class Catch {
     if (G) { if (G.ph !== 'aim') return null; const off = { d: -1, label: 'เก็บไว้ก่อน', css: '#c9d2cc', go: () => this.press('use1') }; return this.h.touch() ? off /* there any spot throws, and the picture is small */ : [{ d: -2, label: 'ปาเลย', css: FRESH, go: () => this.press('use0') }, off]; }
     if (P.state !== 'ground' || F.act?.name === 'ult') return this.t < this.keepT && this.last?.alive ? this.offer : null; /* a hop is no reason to take the button away */
     const m = this.find(); if (!m) { this.last = null; return null; } const d = Math.hypot(m.x - P.x, m.z - P.z); this.keepT = this.t + 0.9;
-    if (m !== this.last || this.t > this.saidT) { /* the number follows the fight, but not with every scratch */ this.saidT = this.t + 0.9; this.sub = this.why(m) ? T.pets.length >= YARD ? 'คอกเต็ม' : 'เลเวลไม่ถึง' : `${Math.round(chance(T, m.kind, m.lv, m.hp / m.max) * 100)}%`; }
+    if (m !== this.last || this.t > this.saidT) { /* the number follows the fight, but not with every scratch */ this.saidT = this.t + 0.9; this.sub = this.why(m) ? F.trial > F.level && m.lv > F.level + BORROW ? 'เลเวลไม่ถึง' : 'ไข่เต็ม' : `${Math.round(chance(T, m.kind, m.lv, m.hp / m.max) * 100)}%`; }
     this.last = m; return this.offer = { d, label: 'จับ' + PETS[m.kind].of, sub: this.sub, css: FRESH, go: () => this.go(m) }; }
 
   go(m) {
     const { P, F, hud, sound, busy } = this.h; if (this.g || busy || !P.hearts || !this.fits(m, REACH + 1.5)) return; const no = this.why(m); if (no) { sound.dry(); hud.hint(no, 5.5); return; }
-    if (P.state !== 'ground' || F.act?.name === 'ult') { this.wish = { m, t: 1.6 }; return; } this.start(m); }
+    if (P.state !== 'ground' || F.act?.name === 'ult') { this.wish = { m, t: 1.6 }; return; } if (this.h.mount?.on) this.h.mount.off(); this.start(m); }
   start(m) {
     const { P, F, scene, pipe, brain, director, arena, hud, sound } = this.h, A = this.h.hero.meta.anims, pose = POSES.find(p => A[p[0]] && A[p[3]]), art = orbArt(), au = AURA[PETS[m.kind].au], orb = new Sprite(art.tex, art.meta, scene, pipe.dynScene);
-    const camp = director.camps.find(c => c.live.includes(m)); this.g = { m, camp, pose, au, orb, ph: 'aim', t: 0, n: 0, per: beat(m.lv), r: FAR, q: 0, held: true, trail: [], spin: 0, k: 0, hp: 1 }; this.wish = null; orb.aura(au, 0.3);
+    const camp = director.camps.find(c => c.live.includes(m)); this.g = { m, camp, pose, au, orb, ph: 'aim', t: 0, n: 0, per: beat(m.lv), r: FAR, q: 0, held: true, trail: [], spin: 0, k: 0, hp: 1 }; this.wish = null; orb.aura(au, 0.3); sheetOf(this.h, 'eggs');
     if (m.sk || m.free || m.shell) m.drop?.(); m.stopWarn(); m.alive = false; m.burn = 0; m.birth = m.flash = 0; m.kick = 1; m.vx = m.vz = 0; m.stun = 0; m.update = dt => this.hold(m, dt);
     brain.lure = null; P.vx = P.vz = 0; P.lunge.t = 0; const dx = P.x - m.x, dz = P.z - m.z; if (Math.hypot(dx, dz) < 1.9) { /* a step back, to have room for a throw */ const q = arena.perch(m.x, m.y, m.z, 2.3, Math.atan2(dx, dz)), l = q ? Math.hypot(q.x - P.x, q.z - P.z) : 9; if (l < 2 && l > 0.1) P.thrust((q.x - P.x) / l, (q.z - P.z) / l, l / 0.18, 0.18); } F.want = null; F.spin = F.lift = 0; this.arm(this.g, 1); document.body.classList.add('snare'); const v = document.getElementById('view'); v.addEventListener('pointerdown', this.tap); addEventListener('keydown', this.esc);
     sound.cloth(); sound.tone(440, 660, 0.16, 0.05, 'triangle'); hud.hint(this.h.touch() ? 'แตะตรงไหนก็ได้ ตอนวงนอกทับวงใน' : 'คลิก หรือกด J ตอนที่วงนอกหดมาทับวงใน กด K ถ้าเปลี่ยนใจ', 4, 'snare'); }
@@ -79,16 +85,16 @@ export class Catch {
 
   // ---- the hero
   /** keeps the arm up. Called like a standing skill, so that the weapon in the other hand does not flare up */
-  arm(G, dt) { const { F, P } = this.h, [anim, at] = G.pose; if (F.act !== G.act || !G.act) { F.act = null; F.start('s3', anim, 1, 1, [], { hold: 0.1 }); G.act = F.act; } G.act.t = anim === 'raise' ? 0.28 * at * smooth(0, 0.22, G.t) : at * smooth(0, 0.18, G.t); P.heading += angDiff(P.heading, Math.atan2(G.m.x - P.x, G.m.z - P.z)) * (1 - Math.exp(-14 * dt)); F.want = null; }
+  arm(G, dt, t = G.t) { const { F, P } = this.h, [anim, at] = G.pose; if (F.act !== G.act || !G.act) { F.act = null; F.start('s3', anim, 1, 1, [], { hold: 0.1 }); G.act = F.act; } G.act.t = anim === 'raise' ? 0.28 * at * smooth(0, 0.22, t) : at * smooth(0, 0.18, t); P.heading += angDiff(P.heading, Math.atan2(G.m.x - P.x, G.m.z - P.z)) * (1 - Math.exp(-14 * dt)); F.want = null; }
   /** where the raised hand is, moved towards the eye, so that no hat and no staff hides the orb */
   hand(G) { const P = this.h.P, [up, side, out] = G.pose[2], h = P.heading, s = Math.sin(h), c = Math.cos(h), E = this.h.cam.cam.position, x = P.x + c * side + s * out, y = P.y + up + Math.sin(this.t * 4) * 0.025, z = P.z - s * side + c * out, k = 0.5 / Math.max(1, Math.hypot(E.x - x, E.y - y, E.z - z)); return [lerp(x, E.x, k), lerp(y, E.y, k), lerp(z, E.z, k)]; }
 
   // ---- what a key does
   quality(G) { const d = Math.abs(G.r - 1); return G.t < LEAD ? 0 : d <= CLOSE[0] ? 3 : d <= CLOSE[1] ? 2 : d <= CLOSE[2] ? 1 : 0; }
-  press(a) { const G = this.g; if (!G) return; if (G.ph !== 'aim') { if (a === 'dash') G.free = true; return; } if (a === 'dash' || a === 'use1') this.quit('เก็บของล่อไว้แล้ว'); else if ((a === 'atk' || a === 'jump' || a === 'use0') && G.t > 0.26) this.cast(this.quality(G)); }
+  press(a) { const G = this.g; if (!G) return; if (G.ph === 'won') { /* whoever cannot wait sees the egg at once, and with the next key goes on */ if (G.egg) G.free = true; else G.t = 99; return; } if (G.ph !== 'aim') { if (a === 'dash') G.free = true; return; } if (a === 'dash' || a === 'use1') this.quit('เก็บของล่อไว้แล้ว'); else if ((a === 'atk' || a === 'jump' || a === 'use0') && G.t > 0.26) this.cast(this.quality(G)); }
   /** nothing was thrown, nothing is lost */
   quit(say) { const G = this.g; if (!G) return; this.free(G.m, G.camp); if (this.h.F.act === G.act) this.h.F.act = null; if (say) this.h.hud.hint(say, 2.5); const [x, y, z] = G.orb.pos; this.h.vfx.motes(x, y, z, 0.15, G.au, 5, 1); this.end(); }
-  end() { const G = this.g; this.g = null; document.body.classList.remove('snare'); if (!G) return; G.orb.remove(); document.getElementById('view').removeEventListener('pointerdown', this.tap); removeEventListener('keydown', this.esc); }
+  end() { const G = this.g; this.g = null; document.body.classList.remove('snare'); if (!G) return; G.orb.remove(); G.egg?.remove(); document.getElementById('view').removeEventListener('pointerdown', this.tap); removeEventListener('keydown', this.esc); }
   cast(q) { document.body.classList.remove('snare'); const { F, sound, overlay } = this.h, G = this.g, m = G.m, H = HITS[q], [, , , anim, from] = G.pose, at = this.hand(G); G.ph = 'fly'; G.t = 0; G.q = q; G.hp = clamp(m.hp / m.max); G.p0 = at; G.y0 = m.y + m.tall * m.scale * 0.8; F.act = null; F.start('s3', anim, 0.42, 0.3, [], { from }); sound.bow(2); if (q) sound.chime(q - 1); overlay.text(m.x, m.y + m.tall * m.scale * 2 + 0.75, m.z, H.name, H.css, 1 + q * 0.1); }
 
   // ---- step by step
@@ -96,7 +102,7 @@ export class Catch {
     this.t += dt; const G = this.g, h = this.h, { P, input } = h; this.lean(dt, G);
     if (!G) { if (this.wish) { if ((this.wish.t -= dt) < 0) this.wish = null; else this.go(this.wish.m); } else if ((this.tipT -= dt) < 0) { this.tipT = 0.5; this.tip(); } return; }
     G.t += dt; if (G.ph !== 'aim' && (Math.hypot(input.x, input.y) > 0.4 || Math.hypot(G.orb.pos.x - P.x, G.orb.pos.z - P.z) > REACH * 2 /* gone by crystal */)) G.free = true; for (const q of G.trail) q[3] += dt;
-    if (this.grab) this.room(G, dt); this[G.ph](G, dt); if (this.g) this.g.orb.show(this.pic(G), 0, 0); }
+    if (this.grab) this.room(G, dt); this[G.ph](G, dt); if (this.g) { this.g.orb.show(this.pic(G), 0, 0); this.g.egg?.show(G.at, 0, 0); } }
   /** the others make room, so that nobody stands in front of it, and begin no new attack */
   room(G, dt) { const q = G.ph === 'aim' || G.ph === 'fly' ? G.m : G.orb.pos; for (const m of this.h.arena.mobs) { if (!m.alive || m.boss) continue; if (m.target === this.h.F) m.cool = Math.max(m.cool, 0.5); if (m.free || m.under) continue; const dx = m.x - q.x, dz = m.z - q.z, d = Math.hypot(dx, dz), far = 0.95 + m.size; if (d > far || d < 1e-3) continue; const k = (far - d) * Math.min(1, dt * 7) / d, x = m.x + dx * k, z = m.z + dz * k; if (m.fly || Math.abs(m.floor(x, z) - m.y) < 0.5 || m.air) { m.x = x; m.z = z; } } }
   pic(G) { return G.open ? TURNS + G.open - 1 : ((Math.round(G.spin / TAU * TURNS) % TURNS) + TURNS) % TURNS; }
@@ -105,7 +111,7 @@ export class Catch {
     this.arm(G, dt); G.orb.pos.set(...this.hand(G)); G.orb.pos.y -= 0.1; const u = Math.max(0, G.t - LEAD) / G.per, n = Math.floor(u), r = lerp(FAR, NEAR, u - n); if (n > G.n) G.n = n; if (n >= TRIES) { G.r = NEAR; return this.cast(0); } if (G.r > 1 && r <= 1) h.sound.tone(880, 880, 0.07, 0.035, 'sine'); G.r = r; }
   fly(G, dt) {
     const m = G.m, u = clamp(G.t / FLY), [x, y, z] = G.p0, d = Math.hypot(m.x - x, m.z - z), O = G.orb.pos; O.set(lerp(x, m.x, u), lerp(y, G.y0, u) + (0.55 + d * 0.13) * 4 * u * (1 - u), lerp(z, m.z, u)); G.spin -= dt * 17; G.trail.push([O.x, O.y + 0.2, O.z, 0]); if (u < 1) return;
-    const { T, F, sound, vfx } = this.h, was = T.pet; G.res = toss(T, m.kind, m.lv, G.hp, G.q, F.level); if (!G.res) return this.quit(whyThrow(T, m.kind)); if (G.res.ok) { G.pet = T.pets[T.pets.length - 1]; G.walk = T.pet !== was; T.pet = was; /* it shows itself when the orb has come to rest, not before */ } this.h.note();
+    const { T, sound, vfx } = this.h; G.res = toss(T, m.kind, m.lv, G.hp, G.q); if (!G.res) return this.quit(whyThrow(T, m.kind)); if (G.res.ok) G.key = lay(T, m.kind, m.lv, G.q) || join(egg(m.kind), 0); /* in the bag and saved from here on, seen only when the orb has come to rest */ this.h.note();
     G.ph = 'pull'; G.t = 0; G.spin = 0; G.open = 2; sound.hit(0.3); sound.tone(520, 1300, 0.42, 0.05, 'triangle'); vfx.star(O.x, O.y + 0.2, O.z, 0.7, G.au, 0.16, 0.9); }
   pull(G) { const u = clamp(G.t / PULL); G.k = u * u * (3 - 2 * u); G.orb.pos.y = G.y0 + 0.25 * smooth(0, 0.6, u); G.orb.aura(G.au, 0.35 + u * 0.7); if (u < 1) return; const O = G.orb.pos; G.k = 1; G.open = 0; G.ph = 'fall'; G.t = 0; G.vy = 0.6; G.hops = 0; this.h.sound.tone(300, 180, 0.09, 0.09, 'triangle'); this.h.vfx.burst(O.x, O.y + 0.2, O.z, G.au, 6, 2.4); }
   fall(G, dt) {
@@ -115,12 +121,27 @@ export class Catch {
     if (!G.tick) { G.tick = true; const f = 420 + G.i * 90; S.tone(f, f * 0.7, 0.07, 0.11, 'triangle'); S.nz(1900, 3, 0.04, 0.16); O.rx = [O.x, O.z]; } const u = clamp(G.t / 0.36), a = Math.sin(u * TAU) * 0.62 * (G.i % 2 ? -1 : 1) * (1 - u * 0.25), w = this.h.cam.yaw; G.spin = a; O.x = O.rx[0] + Math.cos(w) * a * 0.2; O.z = O.rx[1] - Math.sin(w) * a * 0.2; if (G.t >= ROCK) { G.i++; G.t = 0; G.tick = false; O.x = O.rx[0]; O.z = O.rx[1]; } }
 
   // ---- how it ends
-  /** the companion is really yours: experience as for a victory, everybody is told */
-  settle(G) { const h = this.h, { T, F } = h, m = G.m; G.paid = true; G.held = false; delete m.update; m.vanish(); if (G.walk && T.pet < 0) T.pet = T.pets.indexOf(G.pet); h.exp(m.exp * (F.trial > F.level ? 0.35 : 1) * Math.min(1, (90 + 70 * (F.level + 5)) / (90 + 70 * m.lv)) * clamp(1.6 - (F.level - m.lv) * 0.12, 0.12, 1)); /* the same sum as Arena.kill */ h.outfit(); h.pets.refresh?.(); h.note(); h.tell({ do: 'catch', kind: m.kind }); }
-  win(G) {
-    const { hud, sound, vfx, touch } = this.h, O = G.orb.pos, au = G.au, x = O.x, y = O.y, z = O.z, first = G.walk; G.ph = 'won'; G.t = 0; hud.banner(`ได้คู่หูใหม่ ${G.pet.name}`, au.css, 2.8); sound.tone(1200, 1200, 0.05, 0.1, 'square'); sound.chest(); vfx.star(x, y + 0.22, z, 0.8, au, 0.2, 1); vfx.burst(x, y + 0.25, z, au, 14, 3.4); vfx.motes(x, y, z, 0.35, au, 12, 2.2); vfx.ring(x, y, z, 1.5, au, 0.5); vfx.after(0.16, () => vfx.ring(x, y, z, 1.0, AURA.gold, 0.4, 0.8)); vfx.light(x, y + 0.5, z, 4, au.c, 1.4, 0.6);
-    const own = touch() ? 'แตะรูปอุ้งเท้า' : 'กด O'; hud.hint(first ? `${G.pet.name}จะเดินไปกับเราแล้ว ${own} ดูสกิลและแต่งตัวให้คู่หู` : `${G.pet.name}รออยู่ในคอก ${own} เลือกตัวที่จะพาเดินไปด้วย`, 7); this.settle(G); }
-  won(G, dt) { const u = clamp((G.t - 0.55) / 0.5), O = G.orb.pos; G.orb.aura(G.au, 0.5 + 0.5 * Math.sin(clamp(G.t / 0.5) * Math.PI)); G.orb.u.uSolve.value = u; if (u > 0) O.y += dt * 0.35; if (G.t > 1.5) this.end(); }
+  /** the egg is in the bag: experience as for a victory, everybody is told, and what can be done with it. An errand that goes on from here has its own word */
+  settle(G) {
+    const h = this.h, { T, F } = h, m = G.m, was = JSON.stringify(T.tales); G.paid = true; G.held = false; delete m.update; m.vanish(); h.exp(m.exp * (F.trial > F.level ? 0.35 : 1) * Math.min(1, (90 + 70 * (F.level + 5)) / (90 + 70 * m.lv)) * clamp(1.6 - (F.level - m.lv) * 0.12, 0.12, 1)); /* the same sum as Arena.kill */
+    document.getElementById('bBag').classList.add('new'); if (T.nest.length < nests(T) && (T.bag.lamp || T.bag.sunlamp)) document.getElementById('bPet').classList.add('new'); h.note(); h.tell({ do: 'catch', kind: m.kind }); if (h.playing && was === JSON.stringify(T.tales)) h.hud.hint(h.nest.advice(), 8); }
+  win(G) { const { sound, vfx } = this.h, O = G.orb.pos; G.ph = 'won'; G.t = 0; G.g = split(G.key)[1]; G.step = -1; document.body.classList.add('snare'); /* room for the light and the words */ sound.tone(1200, 1200, 0.05, 0.1, 'square'); vfx.star(O.x, O.y + 0.22, O.z, 0.8, G.au, 0.2, 1); }
+  /** the orb trembles while its light climbs from grade to grade: the longer it goes on, the better. Then it opens */
+  won(G, dt) {
+    const O = G.orb.pos, { sound, vfx } = this.h; if (G.egg) return this.egg(G, dt); const n = Math.min(G.g, Math.floor((G.t - 0.25) / CLIMB)), top = G.g > 2 ? 0.4 : 0.1;
+    if (n > G.step) { G.step = n; G.au = AURA[SHINE[n]]; const f = 523 * 2 ** ([0, 4, 7, 11, 14][n] / 12); sound.tone(f, f, 0.32, 0.06, 'triangle'); sound.tone(f * 2, f * 2, 0.2, 0.025, 'sine', 0.03); vfx.ring(O.x, O.y, O.z, 0.7 + n * 0.12, G.au, 0.34, 0.8); vfx.motes(O.x, O.y, O.z, 0.2, G.au, 3 + n, 1.4); }
+    G.spin = Math.sin(G.t * 40) * 0.07 * (2 + G.step); if (G.step >= 0) G.orb.aura(G.au, 0.45 + G.step * 0.14); if (G.t < 0.25 + CLIMB * (G.g + 1) + top) return;
+    const { scene, pipe } = this.h, a = eggSheet(this.h, G.m.kind), S = G.egg = new Sprite(a.tex, a.meta, scene, pipe.dynScene); G.at = a.at; G.te = 0; G.spin = 0; G.p0 = [O.x, O.y + 0.1, O.z]; G.trail.length = 0; S.aura(G.au, 0.5); S.pos.set(...G.p0); sound.pop(); sound.tone(420, 1150, 0.5, 0.05, 'triangle'); vfx.star(O.x, O.y + 0.3, O.z, 0.6, G.au, 0.16, 1); vfx.burst(O.x, O.y + 0.25, O.z, G.au, 6 + G.g * 3, 3); }
+  /** out of the orb, in a high curve into the raised hand, a moment to look at it, then into the bag */
+  egg(G, dt) {
+    const { P, F, sound } = this.h, S = G.egg, u = clamp((G.te += dt) / HOME), stay = HOME + 1.25 + G.g * 0.25, v = clamp((G.te - stay) / 0.34); if (!G.free && P.state === 'ground' && P.hearts && !v) this.arm(G, dt, G.te); else if (F.act && F.act === G.act) F.act = null; G.open = Math.min(3, 1 + Math.floor(G.te / 0.05)); G.orb.u.uSolve.value = clamp((G.te - 0.3) / 0.45);
+    const q = G.free ? [P.x, P.y + 1.55, P.z] : this.hand(G), e = u * (2 - u), [x, y, z] = G.p0, hop = G.te > HOME ? Math.exp(-(G.te - HOME) * 7) * Math.sin((G.te - HOME) * 24) * 0.13 : 0, s = lerp(0.42, 0.7, e) * (1 - v * 0.75); S.pos.set(lerp(x, q[0], e), lerp(lerp(y, q[1] - 0.12, e) + 5.2 * u * (1 - u), P.y + 0.75, v * v), lerp(z, q[2], e)); S.u.uSquash.value.set(s * (1 + hop), s * (1 - hop)); S.u.uSolve.value = v * 0.7; S.aura(G.au, (0.25 + G.g * 0.13) * (1 - v));
+    if (u < 1) G.trail.push([S.pos.x, S.pos.y + 0.3, S.pos.z, 0]); else if (!G.seen) { G.seen = true; this.reveal(G); } if (v < 1) return; sound.cloth(); this.settle(G); this.end(); }
+  /** it is in the hand (the words are in pips()). An epic one is a feast, but one that leaves the hero in sight: the light stands behind him */
+  reveal(G) {
+    const { P, sound, vfx: V, cam } = this.h, g = G.g, au = G.au, [x, y, z] = G.egg.pos, E = cam.cam.position, d = Math.hypot(P.x - E.x, P.z - E.z) || 1, bx = P.x + (P.x - E.x) / d * 0.7, bz = P.z + (P.z - E.z) / d * 0.7;
+    V.star(x, y + 0.3, z, 0.55 + g * 0.08, au, 0.18, 1); V.ring(P.x, P.y, P.z, 1 + g * 0.18, au, 0.45, 0.9); V.motes(x, y, z, 0.3, au, 5 + g * 4, 1.6); if (g < 2) return sound.chime(g + 1); sound.chest(); V.light(x, y, z, 3 + g * 0.5, au.c, 0.7 + g * 0.2, 0.7); if (g < 3) return;
+    sound.level(); V.beam(bx, P.y, bz, 0.4, 1.4, au, 0.7); for (let i = 1; i < g + 1; i++) V.after(i * 0.16, () => { V.ring(P.x, P.y, P.z, 1 + i * 0.35, i % 2 ? AURA.gold : au, 0.4, 0.8); V.motes(bx, P.y, bz, 0.9, i % 2 ? AURA.gold : au, 7, 3); }); if (g > 3) { sound.fuse(); V.after(0.5, () => sound.chest()); } navigator.vibrate?.([30, 50, 70]); }
   lose(G) {
     const { T, F, hud, sound, vfx, overlay } = this.h, m = G.m, O = G.orb.pos, n = T.bag[lure(m.kind)] || 0, name = PETS[m.kind].lure, s = LOST[G.res.shakes]; G.ph = 'lost'; G.t = 0; G.open = 1; G.held = false; this.free(m, G.camp); m.x = O.x; m.z = O.z; m.birth = 0.45; m.flash = 0.16; m.hp = Math.min(m.max, m.hp + m.max * 0.08); m.seen = 4; m.target = F; m.bored = 0; m.fury = 3; m.cool = 0.5; m.wait = 0.3; m.push(0, 3.4, 0, null); m.stun = 0.25;
     sound.pop(); sound.tone(700, 240, 0.16, 0.06, 'square'); vfx.star(O.x, O.y + 0.3, O.z, 0.6, G.au, 0.14, 0.8); vfx.burst(O.x, O.y + 0.3, O.z, G.au, 10, 4); overlay.text(m.x, m.y + m.tall * m.scale * 2 + 0.7, m.z, s, '#ffd9a0', 1.05);
@@ -128,19 +149,19 @@ export class Catch {
   lost(G) { G.open = Math.min(3, 1 + Math.floor(G.t / 0.05)); G.orb.u.uSolve.value = clamp((G.t - 0.12) / 0.3); if (G.t > 0.45) this.end(); }
 
   /** weakened, close, and nothing to catch it with: once for every kind */
-  tip() { const { T, P, hud, arena, quest, touch } = this.h; if (!T || quest.lesson || !P.hearts) return; for (const m of arena.mobs) if (m.hp < m.max * 0.5 && !T.bag[lure(m.kind)] && this.fits(m, 6)) { const p = PETS[m.kind], k = 'no-' + m.kind; if (hud.seen.has(k)) continue; hud.hint(`${p.of}จับเป็นคู่หูได้ถ้ามี${p.lure} มันทำตกเองเป็นบางครั้ง ${touch() ? 'แตะสมุดบันทึก' : 'กด L'} ดูสมุดมอนสเตอร์`, 7, k); return; } }
+  tip() { const { T, P, hud, arena, quest, touch } = this.h; if (!T || quest.lesson || !P.hearts) return; for (const m of arena.mobs) if (m.hp < m.max * 0.5 && !T.bag[lure(m.kind)] && this.fits(m, 6)) { const p = PETS[m.kind], k = 'no-' + m.kind; if (hud.seen.has(k)) continue; hud.hint(`${p.of}ให้ไข่กับเราได้ถ้ามี${p.lure} มันทำตกเองเป็นบางครั้ง ${touch() ? 'แตะสมุดบันทึก' : 'กด L'} ดูสมุดมอนสเตอร์`, 7, k); return; } }
 
   /** the picture leans towards the creature, and in when it stands close. The lens follows the hero with a pull of 11 (camera.js):
    *  what is added here is just as much as that takes away again, so it arrives and goes without a jerk */
   lean(dt, G) {
-    const { P, cam, arena } = this.h, on = this.grab || (G?.ph === 'won' && !G.free && G.t < 1.1), ox = this.ox, oz = this.oz; let x = 0, z = 0; if (on) { const q = G.ph === 'aim' || G.ph === 'fly' ? G.m : G.orb.pos, dx = q.x - P.x, dz = q.z - P.z, d = Math.hypot(dx, dz), tall = innerHeight > innerWidth, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), side = (dx * c - dz * s) * (tall ? 0.5 : 0.66), deep = (dx * s + dz * c) * (tall ? 0.85 : 0.66) + (tall ? 2.6 : innerHeight < 700 ? 1.3 : 0.5); /* the buttons are below: the scene moves up a little */ x = side * c + deep * s; z = deep * c - side * s; if (d < 5.5) arena.focus = Math.max(arena.focus, 0.12); }
+    const { P, cam, arena } = this.h, on = this.grab, ox = this.ox, oz = this.oz; let x = 0, z = 0; if (on) { const q = G.ph === 'aim' || G.ph === 'fly' ? G.m : G.egg ? P : G.orb.pos, dx = q.x - P.x, dz = q.z - P.z, d = Math.hypot(dx, dz), tall = innerHeight > innerWidth, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), side = (dx * c - dz * s) * (tall ? 0.5 : 0.66), deep = (dx * s + dz * c) * (tall ? 0.85 : 0.66) + (tall ? 2.6 : innerHeight < 700 ? 1.3 : 0.5); /* the buttons are below: the scene moves up a little */ x = side * c + deep * s; z = deep * c - side * s; if (d < 5.5) arena.focus = Math.max(arena.focus, 0.12); }
     if (!on && !ox && !oz) return; this.ox = damp(ox, x, 4.5, dt); this.oz = damp(oz, z, 4.5, dt); if (!on && Math.hypot(this.ox, this.oz) < 0.004) this.ox = this.oz = 0; const e = Math.exp(11 * dt); cam.t.x += this.ox * e - ox; cam.t.z += this.oz * e - oz; }
 
   // ---- on the flat layer: the rings, the chance, the thread behind the orb
   draw(o, cam, t) {
     const G = this.g, g = o.g, u = o.u; if (!G) { const m = this.last; if (m?.alive && this.h.P.hearts && this.t < this.keepT) { /* this is the one */ const p = o.at(cam, m.x, m.y + m.tall * 1.9 * m.scale + 0.35, m.z); if (p) { const s = CELL * Math.max(1, Math.round(1.2 * u * o.d)) / o.d; g.imageSmoothingEnabled = false; g.drawImage(orbArt().c, 0, 0, CELL, CELL, p[0] - s / 2, p[1] - 30 * u - s / 2 + Math.sin(t * 3.4) * 2 * u, s, s); o.dirty = true; } } return; }
     if (G.trail.length) { const L = G.trail; while (L.length && (L[0][3] > 0.16 || L.length > 16)) L.shift(); const p = L.map(q => o.at(cam, q[0], q[1], q[2])); g.lineCap = 'round'; g.strokeStyle = G.au.css; for (let i = 1; i < p.length; i++) { if (!p[i] || !p[i - 1]) continue; const k = i / p.length; g.globalAlpha = k * 0.85; g.lineWidth = (1 + 4 * k) * u; g.beginPath(); g.moveTo(...p[i - 1]); g.lineTo(...p[i]); g.stroke(); } g.globalAlpha = 1; g.lineCap = 'butt'; o.dirty = true; }
-    if (G.ph === 'won') return this.hearts(o, cam, G); if (G.ph !== 'aim' && !(G.ph === 'fly' && G.t < 0.22)) return;
+    if (G.ph === 'won') return this.pips(o, cam, G); if (G.ph !== 'aim' && !(G.ph === 'fly' && G.t < 0.22)) return;
     const m = G.m, cy = m.y + m.tall * m.scale, c = o.at(cam, m.x, cy, m.z); if (!c) return; o.dirty = true; const C = cam.position, dist = Math.hypot(C.x - m.x, C.y - cy, C.z - m.z), px = o.h / (2 * Math.tan(cam.fov * Math.PI / 360) * dist), R = Math.max(33, (0.36 + m.size * m.scale) * px), aim = G.ph === 'aim', gone = aim ? 1 : 1 - G.t / 0.22, q = aim ? this.quality(G) : G.q, H = HITS[q], r = G.r * R, T = this.h.T;
     const ring = (r, w, css, a) => { g.beginPath(); g.arc(c[0], c[1], r, 0, TAU); g.globalAlpha = a * 0.6; g.strokeStyle = 'rgba(12,16,14,1)'; g.lineWidth = w + 3; g.stroke(); g.globalAlpha = a; g.strokeStyle = css; g.lineWidth = w; g.stroke(); };
     // the mark: a quiet band as wide as a perfect throw, with four small notches
@@ -152,9 +173,16 @@ export class Catch {
     if (aim) say(touch ? 'แตะเมื่อวงทับกัน' : 'คลิกเมื่อวงทับกัน', c[0], ty, '#fff6df', f1, 600); for (let i = 0; i < TRIES; i++) { g.beginPath(); g.arc(c[0] + (i - 1) * 11 * u, ty + under * 15 * u, 3 * u, 0, TAU); g.fillStyle = i < TRIES - G.n ? '#ffe2a0' : 'rgba(255,255,255,.28)'; g.strokeStyle = 'rgba(8,12,10,.8)'; g.lineWidth = 2; g.stroke(); g.fill(); }
     // the chance: always on the side where the hero is not
     const miss = Math.min(5, T.miss[m.kind] || 0), hp = clamp(aim ? m.hp / m.max : G.hp), base = wild(m.lv), rows = [[`เลเวล ${m.lv}`, Math.round(base * 100) + '%', '#fbf3df']], more = Math.round(base * 0.3 * (1 - hp) * 100); if (more) rows.push([`HP เหลือ ${Math.max(1, Math.round(hp * 100))}%`, `+${more}%`, '#ffb3a6']); if (miss) rows.push([`เคยพลาด ${T.miss[m.kind]} ครั้ง`, `+${miss * 2}%`, '#b9e6ff']);
+    /* what the egg may be: the better the throw, the better */ const S = eggShares(m.lv, q), rare = S[2] + S[3] + S[4]; rows.push(T.eggs + 1 >= PITY ? ['ไข่ใบนี้', 'มหากาพย์แน่นอน', GRADES[3].css] : ['ไข่หายากขึ้นไป', `${Math.round(rare * 100)}%`, GRADES[2].css]);
     const p = chance(T, m.kind, m.lv, hp, q), f2 = Math.max(14, Math.round(14.5 * u)), lh = f2 * 1.42, big = Math.max(26, Math.round(31 * u)), wide = (s, px, k) => { g.font = `${k} ${px}px ${FONT}`; return g.measureText(s).width; }, w = Math.max(wide('90%', big, 600) + wide(HITS[3].name, f2, 500), ...rows.map(q => wide(q[0] + q[1], f2, 500))) + 34, h = big * 1.25 + rows.length * lh + 14, left = hero && hero[0] > c[0] + 4, slim = o.w < o.h, x = slim ? 128 : clamp(left ? c[0] - R * 1.32 - 10 - w : c[0] + R * 1.32 + 10, touch ? 126 : 82, o.w - w - 8), y = slim ? 138 : clamp(c[1] - h / 2, x < 310 ? 98 : 8, o.h - h - 8); /* upright phone: where the errands were */
     g.fillStyle = 'rgba(12,20,16,.88)'; g.beginPath(); g.roundRect(x, y, w, h, 9); g.fill(); g.strokeStyle = H.css; g.lineWidth = 1.5; g.stroke(); g.textAlign = 'left'; g.font = `600 ${big}px ${FONT}`; g.fillStyle = H.css; g.fillText(Math.round(p * 100) + '%', x + 11, y + 7 + big * 0.6); g.textAlign = 'right'; g.font = `500 ${f2}px ${FONT}`; g.fillText(H.name, x + w - 11, y + 7 + big * 0.62);
     rows.forEach(([a, b, css], i) => { const yy = y + 9 + big * 1.2 + lh * (i + 0.5); g.fillStyle = css; g.textAlign = 'left'; g.fillText(a, x + 11, yy); g.textAlign = 'right'; g.fillText(b, x + w - 11, yy); }); g.textAlign = 'center'; g.globalAlpha = 1; }
-  /** three small hearts rise from where the orb came to rest */
-  hearts(o, cam, G) { const O = G.orb.pos, g = o.g, px = Math.max(1, Math.round(o.h / 1080 * 2.2 * o.d)) / o.d * (o.h < 500 ? 1 : 1.2); for (let i = 0; i < 3; i++) { const t = (G.t - i * 0.18) / 1.1; if (t <= 0 || t >= 1) continue; const p = o.at(cam, O.x, O.y + 0.5 + t * 1.1, O.z); if (!p) continue; const x = Math.round(p[0] + (i - 1) * 17 * o.u + Math.sin(t * 5 + i * 2) * 4 * o.u), y = Math.round(p[1]); g.globalAlpha = clamp((1 - t) * 2.4); for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) { const v = HEART[r][c]; if (v === '0') continue; g.fillStyle = v === '2' ? '#ffe3ea' : '#ff6f91'; g.fillRect(x + (c - 3.5) * px, y + (r - 3) * px, px + 0.3, px + 0.3); } o.dirty = true; } g.globalAlpha = 1; }
+  /** five small stars over the light: one after the other is lit, and nobody knows which one is the last. Once the egg is in the hand its
+   *  grade stands above them, always inside the picture and never on top of each other */
+  pips(o, cam, G) {
+    const g = o.g, S = G.egg, q = S ? S.pos : G.orb.pos, p = o.at(cam, q.x, q.y + (S ? 0.98 : 0.95), q.z), gone = S ? clamp(1 - (G.te - HOME - 1.2 - G.g * 0.25) * 5) : 1; if (!p || G.step < 0 || !gone) return; const r = Math.max(6, 8 * o.u), css = GRADES[G.step].css, k = clamp((G.t - 0.25) * 6) * gone, of = `ได้ไข่${PETS[G.m.kind].of}`, small = Math.max(16, Math.round(19 * o.u)), big = Math.round(Math.min(Math.max(34, 50 * o.u), o.w * 0.105) * (1 + (G.g > 2) * 0.12)), P = this.h.P, foot = G.seen && o.h < 460 && o.at(cam, P.x, P.y, P.z) /* a low screen has its buttons above: the words go under the hero */, slim = o.w < o.h && o.w < 620 ? 122 : 0 /* an upright phone has them on the left */, high = G.seen && !foot ? r + small * 1.75 + (G.g ? big * 1.5 : 0) : r;
+    o.dirty = true; const x0 = clamp(p[0], slim + r * 7, o.w - r * 7), y0 = Math.max(p[1], high + 8);
+    for (let i = 0; i < 5; i++) { const on = i <= G.step, born = S ? 1 : clamp((G.t - 0.25 - i * CLIMB) * 5), z = r * (on ? 1 + (1 - born) * 1.4 : 0.72), x = x0 + (i - 2) * r * 2.5; g.globalAlpha = k * (on ? 1 : 0.6); g.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, l = j % 2 ? z * 0.4 : z; g[j ? 'lineTo' : 'moveTo'](x + Math.sin(a) * l, y0 - Math.cos(a) * l); } g.closePath(); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(8,12,10,.85)'; g.stroke(); g.fillStyle = on ? css : 'rgba(251,243,223,.3)'; g.fill(); }
+    if (G.seen) { const say = (s, px, y, fill, late) => { const u = clamp((G.te - HOME - late) / 0.2), z = 1 + (1 - u) ** 2 * 0.7; g.font = `600 ${px}px ${FONT}`; const w = g.measureText(s).width / 2 + 8; g.save(); g.globalAlpha = k * u; g.translate(clamp(foot ? foot[0] : p[0], slim + w, o.w - w - (foot && this.h.touch() ? 238 : 0)), y); g.scale(z, z); g.lineWidth = Math.max(4, px * 0.17); g.strokeStyle = 'rgba(8,12,10,.86)'; g.strokeText(s, 0, 0); g.fillStyle = fill; g.fillText(s, 0, 0); g.restore(); }; g.textAlign = 'center'; g.textBaseline = 'middle'; const y1 = foot ? foot[1] + 27 + (G.g ? big * 1.25 : 0) + small * 0.7 : y0 - r - small * 0.95, y2 = foot ? foot[1] + 27 + big * 0.55 : y1 - small * 0.8 - big * 0.72;
+      if (G.g) { const f = g.createLinearGradient(0, -big * 0.5, 0, big * 0.5); f.addColorStop(0, '#fffbe8'); f.addColorStop(0.75, css); say(`ระดับ${GRADES[G.g].name}${G.g > 2 ? '!' : ''}`, big, y2, f, 0); } say(of, small, y1, G.g ? '#fff6df' : css, G.g ? 0.14 : 0); } g.globalAlpha = 1; }
 }

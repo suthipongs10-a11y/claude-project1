@@ -1,0 +1,7 @@
+*
+!index.html
+!src
+!assets
+!vendor
+!server
+server/data

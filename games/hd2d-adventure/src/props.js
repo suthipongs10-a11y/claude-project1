@@ -80,7 +80,7 @@ const boxCol = (x, z, a, hx, hz, base, top, o = {}) => colliders.push({ x, z, ux
 /** clear the table for another land; `keep` takes what is on it now */
 export function resetProps(from) { colliders.length = 0; for (const k in features) features[k] = Array.isArray(features[k]) ? [] : null; if (from) { for (const c of from.colliders) colliders.push(c); Object.assign(features, from.features); } }
 export const keepProps = () => ({ colliders: colliders.slice(), features: { ...features } });
-export const features = { ladders: [], gems: [], chest: null, slimes: [], clear: [], bridge: null, glow: [], plan: [], folk: [], warps: [], tall: [], fires: [], runs: [], mill: null, fountain: null };
+export const features = { ladders: [], gems: [], chest: null, slimes: [], clear: [], bridge: null, glow: [], plan: [], folk: [], warps: [], tall: [], fires: [], runs: [], herd: [], mill: null, fountain: null };
 
 const WOOD = '#b5ada3', DARK = '#857b71', PALE = '#d6cfc3';
 /** what every land is furnished with. Each piece lays its shape into the Builder and registers what you can bump into; R = the land's own dice */
@@ -96,11 +96,12 @@ export function toolsFor(b, R, scene) {
     for (const s of [-w, w]) b.beam(P(0, s), P(1, s), 0.12, 0.12, PALE);
     const n = Math.round((top - bot + 0.6) / 0.34); for (let i = 1; i <= n; i++) b.beam(P(i / (n + 0.6), -w - 0.09), P(i / (n + 0.6), w + 0.09), 0.085, 0.085, WOOD);
     features.ladders.push({ x: q.x, z: q.z, nx: q.nx, nz: q.nz, top, bot }); features.clear.push([q.x, q.z, 1.6]); };
-  const fence = (pts) => {
+  /** posts and rails along the points [x, z, skip]. firm = the auto mode walks round it as well (then the posts have to stand 2 m apart or more) */
+  const fence = (pts, firm) => {
     let prev = null; for (const [x, z, skip] of pts) {
       if (skip) { prev = null; continue; } const y = H(x, z), t = (R() - 0.5) * 0.16, tz = (R() - 0.5) * 0.16, h = 0.95 + R() * 0.12; b.box(mat(x, y + h / 2 - 0.12, z, t, R() * 3, tz), 0.17, h + 0.24, 0.17, WOOD); b.box(mat(x + t * 0.05, y + h - 0.02, z, t, R() * 3, tz), 0.21, 0.08, 0.21, PALE);
       if (prev) { for (const k of [0.38, 0.74]) { const j = () => (R() - 0.5) * 0.10; if (R() < 0.93) b.beam([prev[0], prev[1] + k + j(), prev[2]], [x, y + k + j(), z], 0.07, 0.13, k > 0.5 ? PALE : WOOD); }
-        const mx = (prev[0] + x) / 2, mz = (prev[2] + z) / 2, L = Math.hypot(x - prev[0], z - prev[2]); boxCol(mx, mz, Math.atan2(-(z - prev[2]), x - prev[0]), L / 2, 0.10, Math.min(y, prev[1]), Math.max(y, prev[1]) + 0.9, { thin: true }); }
+        const mx = (prev[0] + x) / 2, mz = (prev[2] + z) / 2, L = Math.hypot(x - prev[0], z - prev[2]); const a = Math.atan2(-(z - prev[2]), x - prev[0]), lo = Math.min(y, prev[1]), hi = Math.max(y, prev[1]) + 0.9; if (firm) boxCol(mx, mz, a + Math.PI / 2, 0.10, L / 2, lo, hi, { thin: true }); else boxCol(mx, mz, a, L / 2, 0.10, lo, hi, { thin: true }); }
       prev = [x, y, z]; } };
   const along = (name, inset, keep) => { for (const l of contour((x, z) => sdRegion(name, x, z) + inset, 1.7)) fence(l.map(([x, z]) => [x, z, !keep(x, z) || H(x, z) < 1 || Math.abs(sdGorge(x, z)) < 0.9 || sample(world.path, x, z) > 0.2 || features.ladders.some(q => Math.hypot(q.x - x, q.z - z) < 1.9) || sdIsland(x, z) > -1.6])); };
   const pot = (x, z, s = 1, tip = 0, y = H(x, z)) => {

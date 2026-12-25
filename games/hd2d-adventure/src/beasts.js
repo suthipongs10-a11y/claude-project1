@@ -1,17 +1,19 @@
 // Every monster and boss: what it is, how strong, and what it can do. The rules that move them are in mobs.js.
 //
 // A kind: name, lv, k (health, counted in plain blows of a hero of the same level), w (experience), size (radius), tall (half its
-// height), scale, v (metres a second), stride (metres a cycle), keep [nearest, farthest] it likes to stand, au (its colour).
+// height), scale, v (metres a second), stride (metres a cycle; lope = the same at a gallop), keep [nearest, farthest] it likes to stand, au (its colour).
+// Those worth looking for: rare (seconds until another one comes), calm (harms nobody who does not harm it), shy (metres; runs off when somebody
+// comes nearer, and only makes a stand when it is chased or hurt), heavy (no blow moves it), graze [animation, picture] = head down, mouth [ahead, up].
 // A skill: n (name; a plain blow has none), a (animation), r [from, to] in metres, cd, w (seconds of warning), at (where in the
 // animation it lands), act (seconds it goes on), loop (what it looks like then), rec (seconds to recover), armor (cannot be
-// interrupted by light blows), hp [..] (once each time health falls below), p (how fond it is of it).
+// interrupted by light blows), hp [..] (once each time health falls below), p (how fond it is of it), shy (no attack: a calm one may do it too).
 //   go(m, g) = it begins   hit(m, g) = it lands   run(m, dt, u, g) = it goes on; true = done early
 // g = the target: { x, z, dx, dz, d, dy, P }. All danger is shown as red circles first: m.tell(x, z, r, t, fn).
 import { AURA } from './vfx.js';
 import { heightAt } from './map.js';
-import { clamp, lerp, TAU } from './util.js';
+import { clamp, lerp, angDiff, TAU } from './util.js';
 
-const R = Math.random, { fire, frost, foe, heal, shadow, venom, earth, silk } = AURA, dir = (m, g) => Math.atan2(g.P.x - m.x, g.P.z - m.z);
+const R = Math.random, { fire, frost, foe, heal, shadow, venom, earth, silk, wind } = AURA, dir = (m, g) => Math.atan2(g.P.x - m.x, g.P.z - m.z);
 const ahead = (m, d, a = 0) => [m.x + Math.sin(m.h + a) * d, m.z + Math.cos(m.h + a) * d];
 /** where the target will be in t seconds */
 const lead = (g, t = 0.5) => [g.P.x + g.P.vx * t, g.P.z + g.P.vz * t];
@@ -29,13 +31,21 @@ const volley = (n, fan, b, o) => ({ rec: 0.5, hit: (m, g) => { const a0 = o.all 
 /** circles one after another, away from the caster towards the target */
 const line = (n, step, r, o) => ({ rec: 0.6, hit: (m, g) => { const a0 = g ? dir(m, g) : m.h; for (const q of o.fan || [0]) for (let i = 1; i <= n; i++) { const d = m.size + i * step, x = m.x + Math.sin(a0 + q) * d, z = m.z + Math.cos(a0 + q) * d; m.later(0.09 * i, () => m.tell(x, z, r, 0.62, p => { m.burst(p, o.au); o.land?.(m, p); }, { keep: true })); } }, ...o });
 /** gone, and back somewhere else: behind the target, or away from it */
-const blink = (where, o) => ({ w: 0.32, act: 0.36, rec: 0.12, r: [0, 10], during: (m, u) => m.solve(u), hit: (m, g) => { m.puff(); if (g) { const a = dir(m, g), s = where === 'behind' ? [g.P.x + Math.sin(a) * 1.5, g.P.z + Math.cos(a) * 1.5] : [m.x - Math.sin(a) * 4.6, m.z - Math.cos(a) * 4.6], [x, z] = m.footing(...s, g.P.y); m.put(x, z); m.h = dir(m, g); m.puff(); } }, run: (m, dt, u) => m.solve(1 - u), end: m => { m.solve(0); o.next && m.queue(o.next); }, ...o });
+const blink = (where, o) => ({ w: 0.32, act: 0.36, rec: 0.12, r: [0, 10], during: (m, u) => m.solve(u), hit: (m, g) => { m.puff(); if (g) { const a = dir(m, g), s = where === 'behind' ? [g.P.x + Math.sin(a) * 1.5, g.P.z + Math.cos(a) * 1.5] : [m.x - Math.sin(a) * 4.6, m.z - Math.cos(a) * 4.6], [x, z] = m.footing(...s, g.P.y); m.put(x, z); m.h = dir(m, g); m.puff(); } }, run: (m, dt, u) => m.solve(1 - u), end: m => { m.solve(0); o.next >= 0 && m.queue(o.next); }, ...o });
 const guard = o => ({ a: 'guard', act: 2.2, hold: true, w: 0.3, rec: 0.3, r: [0, 9], at: 0.9, armor: true, hit: m => { m.shell = true; }, end: m => { m.shell = false; }, ...o });
 const summon = (kind, n, o) => ({ r: [0, 40], w: 0.8, rec: 0.7, armor: true, hit: m => { m.arena.sound.roar(); m.arena.vfx.ring(m.x, m.y, m.z, 4, o.au || foe, 0.6); m.arena.quakeAt(m, 0.6); m.arena.call(m, kind, n); }, ...o });
 /** down into the ground, and out again under the target */
 const burrow = (T, r, o) => ({ w: 0.55, act: T + 0.75, rec: 0.6, r: [3, 26], armor: true, during: (m, u, dt) => { m.dusty(dt, 60, 1.4); m.solve(clamp(u * 1.3 - 0.3)); }, hit: m => { m.under = true; m.solve(0); m.spot = null; },
   run: (m, dt, u, g) => { const t = u * (T + 0.75); m.dusty(dt, m.boss ? 55 : 30, m.boss ? 1.6 : 1); if (t < T) { if (g) { const d = Math.hypot(g.P.x - m.x, g.P.z - m.z), v = Math.min(d / dt, m.boss ? 7.5 : 6.5); m.h = dir(m, g); m.slide(d > 0.2 ? v : 0, dt); } } else if (!m.spot) { m.spot = true; m.tell(m.x, m.z, r, 0.72, p => { m.under = false; m.burst(p, earth, m.boss); m.arena.fx.dust(p.x, p.y, p.z, 26, 2.2); }); } },
   end: m => { m.under = false; m.solve(0); }, ...o });
+/** up on its wings, over the target, and down onto it: high = metres up, up = seconds up there, down = seconds of warning, r = the circle, v = how fast it follows */
+const swoop = (high, up, down, r, v, o) => ({ a: 'fly', loop: 'fly', act: up + down, at: 0.99, armor: true, hit: m => { m.free = true; m.y0 = m.y; m.spot = null; m.arena.sound.dash(); m.arena.fx.dust(m.x, m.y, m.z, 24, 2.4); },
+  run: (m, dt, u, g) => { const t = u * (up + down); if (t < up) { m.lift = Math.min(high, m.lift + dt * 5); if (g) { const d = Math.hypot(g.P.x - m.x, g.P.z - m.z), q = Math.min(v, d / dt); m.h = dir(m, g); if (d > 0.1) { m.x += Math.sin(m.h) * q * dt; m.z += Math.cos(m.h) * q * dt; } } m.y0 += (Math.max(heightAt(m.x, m.z), 0.3) - m.y0) * Math.min(1, dt * 8); }
+    else { if (!m.spot) { const [x, z] = m.perch(g); m.spot = [m.x, m.z, x, z, m.y0, heightAt(x, z)]; m.tell(x, z, r, down, p => { m.lift = 0; m.burst(p, m.au, true); o.slam?.(m, p); }); } const k = clamp((t - up) / down), q = m.spot; m.x = lerp(q[0], q[2], clamp(k * 2)); m.z = lerp(q[1], q[3], clamp(k * 2)); m.y0 = lerp(q[4], q[5], clamp(k * 2)); m.lift = high * (1 - clamp((k - 0.62) / 0.36) ** 2); } m.y = m.y0 + m.lift; },
+  ...o, end: m => { m.lift = 0; m.free = false; m.y = heightAt(m.x, m.z); o.end?.(m); } });
+/** a wide gallop away from whoever comes too near, and round again towards the place where it lives. It hurts nobody */
+const flee = (T, v, o) => ({ a: 'run', loop: 'run', act: T, w: 0.22, at: 0.1, rec: 0.2, gap: 0.1, armor: true, shy: true, go: m => { m.nerve++; m.bend = R() < 0.5 ? 1 : -1; m.arena.sound.neigh?.(); },
+  run: (m, dt, u, g) => { const x = m.hx - m.x, z = m.hz - m.z, a = g ? dir(m, g) + Math.PI + m.bend * 0.9 : m.h; m.veer(a + angDiff(a, Math.atan2(x, z)) * clamp((Math.hypot(x, z) - 6) / 6), v * Math.min(1, u * 6 + 0.4), dt); m.dusty(dt, 22, 0.9); }, ...o });
 const cloud = (m, p, r, t, au, o) => m.arena.pool(m, p.x, p.z, r, t, au, o);
 
 export const KINDS = {
@@ -65,6 +75,10 @@ export const KINDS = {
   spider: { name: 'แมงมุมใยมรณะ', lv: 13, k: 14, w: 1.05, size: 0.5, tall: 0.42, v: 3.7, stride: 1.1, au: venom, skills: [
     { a: 'spit', ...blow(0.95, 1.0, 0.4) }, { n: 'ใยพันธนาการ', a: 'spit', p: 2, r: [2.4, 9], cd: 5.5, w: 0.6, hit: (m, g) => m.bolt(g ? dir(m, g) : m.h, { au: silk, v: 9, t: 1, look: 'orb', w: 0.36, mire: 2.2, end: p => cloud(m, p, 1.4, 4, silk, { mire: true }) }) },
     { n: 'กระโจนกัด', a: 'spit', r: [2.6, 6], cd: 6, w: 0.42, ...pounce(0.45, 1.3, 1.15, { w: 0.42 }) }] },
+  steed: { name: 'ม้านิลมังกร', lv: 14, k: 40, w: 2.4, size: 0.6, tall: 0.85, v: 4.4, stride: 2.2, lope: 4.6, gait: 'run', rare: 80, calm: true, shy: 6.5, graze: ['stomp', 1], au: wind, skills: [
+    { p: 2, r: [0, 6.6], cd: 8, when: m => !m.cross || m.near < 3.4, ...flee(1.9, 9.2, { end: m => { if (m.cross) m.queue(1); else m.cds[0] = 0.8; } }) }, /* chased or hurt it turns round and comes back */
+    { n: 'ควบทะลวงลม', a: 'roar', p: 3, r: [3, 13], cd: 5.5, ...charge(12, 12.5, { w: 0.85, daze: 1.8 }) },
+    { n: 'คลื่นกีบมังกร', a: 'stomp', p: 2, at: 0.68, ...blow(1.3, 1.75, 0.9, frost, { r: [0, 5.5], cd: 4, big: true, hit: (m, g) => { const a = g ? dir(m, g) : m.h; m.arena.sound.splash(0.5); for (let i = -2; i < 3; i++) m.bolt(a + i * 0.36, { au: frost, v: 6.5, t: 0.95, look: 'orb', w: 0.32, mire: 1.1 }); } }) }] },
   stump: { name: 'ตอไม้เฝ้าป่า', lv: 15, k: 22, w: 1.3, size: 0.6, tall: 0.62, v: 1.9, stride: 1.0, strong: true, au: earth, skills: [
     { a: 'slam', ...blow(1.3, 1.6, 0.8, earth, { cd: 2.4, armor: true }) }, { n: 'รากเลื้อย', a: 'roots', p: 2, cd: 5, w: 0.7, ...line(5, 1.45, 0.95, { r: [2, 8.5], au: earth, land: (m, p) => cloud(m, p, 0.9, 1.4, earth, { mire: true }) }) }] },
   treant: { name: 'ผู้เฒ่าแห่งพงไพร', lv: 18, k: 430, boss: true, size: 1.3, tall: 1.9, scale: 1.35, v: 1.7, stride: 2.4, au: earth, skills: [
@@ -80,6 +94,10 @@ export const KINDS = {
     { n: 'คำสาปทราย', a: 'cast', p: 2, r: [2.4, 10], cd: 6, w: 0.6, rec: 0.5, hit: (m, g) => g && m.tell(...lead(g, 0.35), 1.6, 0.95, p => { m.burst(p, shadow); cloud(m, p, 1.7, 2.6, shadow, { mire: true }); }, { keep: true }) }] },
   cactus: { name: 'กระบองเพชรคลั่ง', lv: 23, k: 18, w: 1.1, size: 0.5, tall: 0.58, v: 1.9, stride: 0.9, au: heal, skills: [
     { a: 'burst', ...blow(0.7, 1.4, 0.55, null, { cd: 2.2 }) }, { n: 'หนามรอบทิศ', a: 'burst', p: 3, cd: 5, w: 0.85, armor: true, ...volley(12, 0, { au: heal, v: 8, t: 0.75, look: 'dart' }, { r: [0, 5.6], all: true }) }] },
+  elephant: { name: 'ช้างศึกทะเลทราย', lv: 24, k: 82, w: 4, size: 0.95, tall: 1.15, scale: 1.15, v: 2.1, stride: 2.4, strong: true, heavy: true, rare: 110, calm: true, graze: ['stomp', 7], au: earth, skills: [
+    { n: 'งวงกวาด', a: 'roar', at: 0.62, r: [0, 3.4], cd: 2.4, w: 0.85, rec: 0.55, armor: true, go: m => { const s = m.side; [-0.85, 0, 0.85].forEach((a, i) => m.tell(...ahead(m, 2.3, a * s), 1.3, (0.8 + i * 0.13) / m.rate, p => m.burst(p, foe))); }, hit: m => m.arena.sound.slash(2, 0.6) },
+    { n: 'กระทืบธรณี', a: 'stomp', at: 0.68, p: 2, r: [0, 5], cd: 6.5, w: 1.05, rec: 0.9, armor: true, go: m => { m.arena.sound.trumpet?.(); m.tell(...ahead(m, 0.9), 2.7, 1.05 / m.rate, p => { m.burst(p, earth, true); for (let i = 0; i < 9; i++) { const q = around(p.x, p.z, 4.5, i / 9 * TAU + 0.3); m.later(0.16, () => m.tell(...q, 1.05, 0.62, p => m.burst(p, earth), { keep: true })); } }); } },
+    { n: 'พุ่งทะลวงเนินทราย', a: 'roar', p: 3, r: [4.2, 16], cd: 8.5, ...charge(15, 10, { w: 1.1, rec: 0.8, daze: 2.6 }) }] },
   worm: { name: 'ราชันหนอนทราย', lv: 26, k: 450, boss: true, size: 1.2, tall: 1.6, scale: 1.3, v: 0, au: earth, skills: [
     { n: 'รังแมงป่อง', a: 'slam', hp: [0.6, 0.3], ...summon('scorpion', 2, { au: earth }) }, { n: 'ฟาดลำตัว', a: 'slam', r: [0, 5], cd: 1.8, w: 0.95, rec: 0.7, go: m => { for (const [d, r] of [[1.9, 1.5], [3.7, 1.6], [5.5, 1.5]]) m.tell(...ahead(m, d), r, 0.95 / m.rate, p => m.burst(p, earth, d > 3 && d < 4)); } },
     { n: 'พ่นทราย', a: 'spit', p: 2, r: [3, 16], cd: 4, w: 0.7, rec: 0.5, hit: (m, g) => { for (let i = 0; i < 4; i++) m.later(i * 0.15, () => { const T = m.toTarget(); T && m.lob(...(i ? around(T.P.x, T.P.z, 1 + R() * 2) : lead(T, 0.5)), { r: 1.5, t: 0.95, au: earth, look: 'rock', up: 3 }); }); } },
@@ -106,12 +124,15 @@ export const KINDS = {
   turtle: { name: 'เต่าภูเขาไฟ', lv: 39, k: 26, w: 1.45, size: 0.75, tall: 0.5, v: 1.4, stride: 0.9, strong: true, au: fire, skills: [
     { n: 'กระดองปะทุ', a: 'erupt', p: 2, r: [1.6, 10], cd: 5, w: 0.9, rec: 0.6, armor: true, hit: (m, g) => { for (let i = 0; i < 5; i++) m.later(i * 0.1, () => { const T = m.toTarget(); T && m.lob(...(i ? around(T.P.x, T.P.z, 1 + R() * 2.4) : lead(T, 0.4)), { r: 1.25, t: 1.0, au: fire, look: 'rock', up: 3.6 }); }); } },
     { a: 'erupt', r: [0, 1.8], cd: 3, w: 0.8, rec: 0.5, go: m => m.tell(m.x, m.z, 2.3, 0.8 / m.rate, p => m.burst(p, fire)) }, { n: 'หดกระดอง', cd: 12, when: m => m.hp < m.max * 0.75, ...guard({ act: 2.6 }) }] },
+  dragon: { name: 'มังกรปีกเพลิง', lv: 40, k: 70, w: 4, size: 0.85, tall: 1.0, scale: 1.1, v: 3.0, stride: 2.1, strong: true, rare: 110, mouth: [1.5, 1.25], au: fire, skills: [
+    { n: 'ลมหายใจเพลิง', a: 'breath', p: 2, r: [0, 7.4], cd: 4, w: 0.9, act: 0.8, rec: 0.5, armor: true, at: 0.56, go: m => { for (const [d, r, t] of [[2.2, 1.15, 0], [4.2, 1.6, 0.1], [6.6, 2.1, 0.2]]) m.tell(...ahead(m, d), r, (0.95 + t) / m.rate, p => m.burst(p, fire)); }, run: (m, dt) => m.breathe(dt, fire, 7.4, 0.85) },
+    { n: 'ปีกปัดเปลว', a: 'roar', r: [0, 2.4], cd: 5, w: 0.75, rec: 0.5, armor: true, go: m => { m.tell(m.x, m.z, 2.75, 0.75 / m.rate, p => m.burst(p, fire)); m.arena.sound.flap?.(); } },
+    { n: 'ทะยานโฉบ', p: 3, r: [2.4, 15], cd: 9.5, w: 0.45, rec: 0.3, ...swoop(3.6, 1.35, 1.0, 2.7, 9, { slam: m => m.arena.quakeAt(m, 0.7), end: m => m.daze(2.3, 'หมดแรงบิน!') }) }] },   // the time to hit it
   drake: { name: 'มังกรเพลิงนิรันดร์', lv: 42, k: 500, boss: true, size: 1.5, tall: 1.4, scale: 1.3, v: 2.5, stride: 2.4, au: fire, skills: [
     { n: 'ฝนอุกกาบาต', a: 'roar', hp: [0.7, 0.4, 0.15], r: [0, 40], w: 0.9, act: 0.5, rec: 0.6, armor: true, hit: (m, g) => { m.arena.sound.roar(); m.arena.quakeAt(m, 0.9); for (let i = 0; i < 11; i++) m.later(0.1 + i * 0.17, () => { const T = m.toTarget(); T && m.rain(...(i % 3 ? around(T.P.x, T.P.z, 1.5 + R() * 4) : lead(T, 0.5)), 1.5, 1.0, fire); }); } },
     { n: 'ลมหายใจมังกร', a: 'breath', p: 2, r: [0.5, 8.5], cd: 4, w: 1.0, act: 0.95, rec: 0.5, go: m => { for (const [d, r, t] of [[2.9, 1.3, 0], [5.2, 1.9, 0.12], [8.2, 2.5, 0.26]]) m.tell(...ahead(m, d), r, (1.05 + t) / m.rate, p => { m.burst(p, fire); if (d > 5) cloud(m, p, r * 0.8, 2.4, fire, { dmg: true }); }); }, run: (m, dt) => m.breathe(dt, fire, 9, 0.9) },
     { n: 'หางฟาด', a: 'roar', r: [0, 2.6], cd: 4.5, w: 0.75, act: 0.4, rec: 0.5, go: m => m.tell(m.x, m.z, 3.9, 0.85 / m.rate, p => { m.burst(p, foe, true); }), run: (m, dt) => { m.h += dt * TAU / 0.4; m.dusty(dt, 40, 1.8); } },
-    { n: 'ทะยานดิ่งฟ้า', a: 'fly', loop: 'fly', p: 3, r: [3, 26], cd: 11, w: 0.5, act: 2.7, rec: 0.55, at: 0.99, armor: true, hit: m => { m.free = true; m.y0 = m.y; m.spot = null; m.arena.sound.dash(); m.arena.fx.dust(m.x, m.y, m.z, 24, 2.4); },
-      run: (m, dt, u, g) => { const t = u * 2.7; if (t < 1.65) { m.lift = Math.min(4.4, m.lift + dt * 5); if (g) { const d = Math.hypot(g.P.x - m.x, g.P.z - m.z), v = Math.min(9, d / dt); m.h = dir(m, g); if (d > 0.1) { m.x += Math.sin(m.h) * v * dt; m.z += Math.cos(m.h) * v * dt; } } m.y0 += (Math.max(heightAt(m.x, m.z), 0.3) - m.y0) * Math.min(1, dt * 8); } else { if (!m.spot) { const [x, z] = m.footing(m.x, m.z, g?.P.y); m.spot = [m.x, m.z, x, z, m.y0, heightAt(x, z)]; m.tell(x, z, 3.6, 1.05, p => { m.lift = 0; m.burst(p, fire, true); m.arena.vfx.blast(p.x, p.y, p.z, 4, fire, 1.1); m.arena.quakeAt(m, 1.1); }); } const k = clamp((t - 1.65) / 1.05), q = m.spot; m.x = lerp(q[0], q[2], clamp(k * 2)); m.z = lerp(q[1], q[3], clamp(k * 2)); m.y0 = lerp(q[4], q[5], clamp(k * 2)); m.lift = 4.4 * (1 - clamp((k - 0.62) / 0.36) ** 2); } m.y = m.y0 + m.lift; }, end: m => { m.lift = 0; m.free = false; m.y = heightAt(m.x, m.z); } }] },
+    { n: 'ทะยานดิ่งฟ้า', p: 3, r: [3, 26], cd: 11, w: 0.5, rec: 0.55, ...swoop(4.4, 1.65, 1.05, 3.6, 9, { slam: (m, p) => { m.arena.vfx.blast(p.x, p.y, p.z, 4, fire, 1.1); m.arena.quakeAt(m, 1.1); } }) }] },
 
   // ---- the moonlit graves, 43 to 52
   skeleton: { name: 'โครงกระดูกนักรบ', lv: 43, k: 14, w: 1.05, size: 0.42, tall: 0.78, scale: 1.04, v: 3.3, stride: 1.6, rises: true, au: frost, skills: [
@@ -120,6 +141,12 @@ export const KINDS = {
     { n: 'โผล่ข้างหลัง', a: 'wail', p: 3, cd: 6, ...blink('behind', { r: [2.4, 11], next: 1 }) }, { n: 'กรีดร้อง', a: 'wail', r: [0, 2.8], cd: 3.2, w: 0.75, rec: 0.5, go: m => m.tell(m.x, m.z, 2.4, 0.75 / m.rate, p => { m.burst(p, frost); m.arena.sound.wail(); cloud(m, p, 1.9, 1.6, shadow, { mire: true }); }) }] },
   bat: { name: 'ค้างคาวโลหิต', lv: 46, k: 11, w: 0.9, size: 0.4, tall: 0.75, fly: true, v: 4.3, keep: [2.2, 3.6], au: foe, skills: [
     { n: 'โฉบดูดเลือด', a: 'dive', r: [0.8, 5.6], cd: 2.6, w: 0.42, act: 0.5, rec: 0.25, go: m => m.lane(5.4, 0.8, 0.42 / m.rate), run: (m, dt) => { m.slide(10.5, dt); if (m.touch(0.75) && !m.fed) { m.fed = true; m.hp = Math.min(m.max, m.hp + m.max * 0.25); m.arena.overlay.text(m.x, m.y + 1.8, m.z, 'ดูดเลือด', heal.css, 0.8); } }, end: m => { m.fed = false; } }] },
+  mare: { name: 'อาชาวิญญาณ', lv: 47, k: 56, w: 3.2, size: 0.58, tall: 0.85, v: 4.3, stride: 2.2, lope: 4.8, gait: 'run', rare: 110, graze: ['stomp', 1], au: shadow, skills: [
+    { a: 'stomp', at: 0.68, ...blow(1.25, 1.45, 0.62, shadow, { cd: 2 }) },
+    { n: 'เลือนหาย', a: 'roar', p: 3, cd: 7, ...blink('behind', { r: [2.6, 12], next: 0 }) },
+    { n: 'ควบผ่านเงา', a: 'roar', p: 3, r: [3, 12], cd: 6.5, ...charge(13, 15, { w: 0.85, during: (m, u) => m.solve(u * 0.38), hit: m => { m.kt = 0; m.arena.sound.wail(); }, run: (m, dt) => { m.solve(0.38); const s = m.slide(15, dt); m.touch(m.size + 0.5); if ((m.kt -= dt) < 0) { m.kt = 0.2; cloud(m, m, 0.95, 1.3, shadow, { mire: true }); } return !!s; }, /* no wall makes a ghost dizzy */
+      end: m => { m.solve(0); if (m.hp < m.max * 0.5 && !m.again) { m.again = true; m.queue(2); } else m.again = false; } }) },   // badly hurt it comes back through the same place
+    { n: 'กรีดร้องสะท้าน', a: 'roar', p: 2, r: [0, 4], cd: 6.5, w: 0.9, rec: 0.55, armor: true, go: m => m.tell(m.x, m.z, 3.3, 0.9 / m.rate, p => { m.burst(p, shadow); m.arena.sound.wail(); cloud(m, p, 2.9, 2, shadow, { mire: true }); }) }] },
   warlock: { name: 'นักเวทเงา', lv: 48, k: 18, w: 1.3, size: 0.42, tall: 0.78, scale: 1.05, v: 2.4, stride: 1.4, keep: [4, 7.5], au: shadow, skills: [
     { n: 'กระสุนเงา', a: 'cast', r: [0, 10], cd: 2.3, w: 0.55, rec: 0.4, hit: (m, g) => m.bolt(g ? dir(m, g) : m.h, { au: shadow, v: 6.5, t: 1.7, look: 'orb', w: 0.42, home: 1.4 }) }, { n: 'วงเวทมรณะ', a: 'cast', p: 2, r: [0, 11], cd: 6, w: 0.6, rec: 0.6, hit: (m, g) => { if (g) for (let i = 0; i < 3; i++) m.later(i * 0.35, () => { const T = m.toTarget(); T && m.tell(...lead(T, i ? 0.55 : 0), 1.7, 0.9, p => m.burst(p, shadow, true), { keep: true }); }); } },
     { n: 'ปลุกศพ', a: 'cast', cd: 15, ...summon('skeleton', 1, { r: [2, 12], au: shadow, w: 0.9 }) }] },

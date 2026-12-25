@@ -19,7 +19,7 @@ const R = Math.random, SCALE = { boar: 0.55, wolf: 0.45, steed: 0.7, elephant: 1
 const BODY = {
   boar: { walk: 1.5, run: 2.9, acc: 24, turn: 11, beat: [1, 4, 7, 10], back: 0.75, len: 0.7 }, wolf: { walk: 1.9, run: 4.1, acc: 28, turn: 12, beat: [1, 3, 8], back: 0.85, len: 0.9 },
   steed: { walk: 2.2, run: 4.9, acc: 21, turn: 9, beat: [1, 4, 7], back: 1.05, len: 1 }, mare: { walk: 2.2, run: 5.1, acc: 23, turn: 9.5, beat: [1, 4, 7], back: 1.05, len: 1 },
-  elephant: { walk: 2.3, run: 3.9, acc: 13, turn: 6, beat: [1, 4, 7, 10], back: 1.55, len: 1.2 }, dragon: { walk: 2.1, run: 4.3, acc: 20, turn: 8.5, beat: [2, 8], back: 1.05, len: 1.1 } };
+  elephant: { walk: 2.3, run: 3.9, acc: 13, turn: 6, beat: [1, 4, 7, 10], back: 1.74, len: 1.2 }, dragon: { walk: 2.1, run: 4.3, acc: 20, turn: 8.5, beat: [2, 8], back: 1.1, len: 1.1 } };
 const LONG = { ram: 0.5, surge: 2, stomp: 0.95, howl: 1.15, breath: 1.2, phase: 0.4 }, POSE = { ram: 0.55, surge: 0.45, phase: 0.42 };   // seconds a skill lasts, and how long its picture takes when that is shorter
 /** what a boar digs up on the way: the further, the surer */
 const FINDS = [['berry', 38], ['herb', 30], ['honey', 12], ['ore', 14], ['shard', 6]], DIG = [130, 210];
@@ -68,7 +68,7 @@ export class Mount {
   // ---- its own skill
   skill(dir) {
     const { P, F, vfx: V, sound, overlay } = this.h, A = RIDES[this.k].act; if (this.move || P.stun > 0 || !P.hearts || (P.state !== 'ground' && P.state !== 'air')) return false; if (this.cool > 0) { if ((this.dry ?? 0) < F.arena.time) { this.dry = F.arena.time + 1; sound.dry(); } return false; } if (P.state === 'air' && (A.move === 'stomp' || A.move === 'howl')) return false;
-    const d = dir && Math.hypot(...dir) > 0.1 ? dir : [Math.sin(P.heading), Math.cos(P.heading)]; P.heading = Math.atan2(d[0], d[1]); this.cool = this.st.cd; const m = this.move = { n: A.move, t: 0, end: LONG[A.move], d, once: new Set(), i: 0 }, au = this.au; overlay.text(P.x, P.y + BODY[this.k].back + 2.1, P.z, A.name, au.css, 0.95);
+    const d = dir && Math.hypot(...dir) > 0.1 ? dir : [Math.sin(P.heading), Math.cos(P.heading)]; P.heading = Math.atan2(d[0], d[1]); this.cool = this.st.cd; F.arena.acted?.(F, 'ride'); const m = this.move = { n: A.move, t: 0, end: LONG[A.move], d, once: new Set(), i: 0 }, au = this.au; overlay.text(P.x, P.y + BODY[this.k].back + 2.1, P.z, A.name, au.css, 0.95);
     if (m.n === 'ram') { P.thrust(d[0], d[1], 14.5, 0.46, true); P.safe = Math.max(P.safe, 0.5); sound.dash(); this.voice(); V.ring(P.x, P.y, P.z, 1.5, au, 0.3); }
     else if (m.n === 'surge') { P.safe = Math.max(P.safe, 0.35); P.ride.v = this.st.v * 1.5; P.ride.acc = 60; sound.dash(); this.voice(true); V.ring(P.x, P.y, P.z, 2, au, 0.4); }
     else if (m.n === 'phase') { P.thrust(d[0], d[1], 21, 0.36, true); P.safe = Math.max(P.safe, 0.6); sound.wail(); V.ring(P.x, P.y, P.z, 1.6, au, 0.4); }
@@ -82,7 +82,7 @@ export class Mount {
     else if (m.n === 'phase') { hit({ r: 1.4, dmg, knock: 3 }); this.rider.u.uSolve.value = clamp(Math.sin(m.t / m.end * Math.PI) * 1.1, 0, 0.82); if (R() < g * 60) V.motes(P.x, P.y + 0.4, P.z, 0.6, au, 1, 1.2); }
     else if (m.n === 'stomp' && !m.i && m.t > 0.52) { m.i = 1; const x = P.x + dx * 0.9, z = P.z + dz * 0.9, y = P.y; hit({ x, z, r: 3.7, dmg, knock: 5, up: 3, big: true }); for (const q of m.once) if (q.alive && !q.boss) q.daze(1.4); V.ring(x, y, z, 3.8, au, 0.5, 1.2); V.crack(x, y, z, 2.3, au, 1.2); V.burst(x, y + 0.2, z, au, 14, 5); this.h.fx.dust(x, y, z, 22, 2.4); sound.boom(0.8); cam.shake = Math.max(cam.shake, 0.9); }
     else if (m.n === 'howl' && !m.i && m.t > 0.4) { m.i = 1; F.cry = 15; this.voice(true); for (const r of [2.2, 3.4]) V.ring(P.x, P.y, P.z, r, au, 0.7, 0.9); V.motes(P.x, P.y, P.z, 1, au, 18, 3); overlay.text(P.x, P.y + 2.6, P.z, 'พลังโจมตี +15%', '#ffe2a0', 1.1); }
-    else if (m.n === 'breath' && m.t > 0.38 && m.t < 1.08) { const x0 = P.x + dx * B.len, z0 = P.z + dz * B.len, y0 = P.y + B.back + 0.55, h = Math.atan2(dx, dz); for (let n = g * 70; n > R(); n--) { const a = h + (R() - 0.5) * 0.75, s = Math.sin(a), c = Math.cos(a), v = 11 * (0.75 + R() * 0.4); crumb(V, x0, y0, z0, AURA.fire, [s, 0, c], { vx: s * v, vz: c * v, vy: -1.9, life: 0.36 + R() * 0.18 }); } if (m.t > 0.42 + m.i * 0.15) { m.i++; m.once.clear(); hit({ r: 6.2, half: 0.56, h, dmg: dmg / 4, knock: 2, soft: true, big: m.i === 4, au: AURA.fire }); sound.hit(0.5); } }
+    else if (m.n === 'breath' && m.t > 0.38 && m.t < 1.08) { const x0 = P.x + dx * (B.len + 0.3), z0 = P.z + dz * (B.len + 0.3), y0 = P.y + B.back + 0.8, h = Math.atan2(dx, dz); for (let n = g * 70; n > R(); n--) { const a = h + (R() - 0.5) * 0.75, s = Math.sin(a), c = Math.cos(a), v = 11 * (0.75 + R() * 0.4); crumb(V, x0, y0, z0, AURA.fire, [s, 0, c], { vx: s * v, vz: c * v, vy: -1.9, life: 0.36 + R() * 0.18 }); } if (m.t > 0.42 + m.i * 0.15) { m.i++; m.once.clear(); hit({ r: 6.2, half: 0.56, h, dmg: dmg / 4, knock: 2, soft: true, big: m.i === 4, au: AURA.fire }); sound.hit(0.5); } }
     if (m.t >= m.end || (P.state !== 'ground' && P.state !== 'air')) this.end(); }
 
   // ---- as time goes by

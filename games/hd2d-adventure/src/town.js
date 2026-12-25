@@ -109,8 +109,34 @@ export function buildTown(b, T) {
 
   for (const w of WARPS) M.crystal(w);   // they carry you between places
 
+  paddock(b, T, M, hay);
+
   // ---- who stands around
   features.folk.push(...FOLK); features.gems.push([-141, 19, 0], [-133, 14, 0], [-86.5, -8.4, 0], [-91, 28, 0], [gx + 14, z + 6.4, 0.2], [gx - 24, z, 7.2], [gx, -58.8 + 0.2, 0], [-122, -61.5, 0], [-72, 36, 0], [-146, 40, 0], [-138, zz + 0.4, 0]);
+}
+/** the yard of the man who teaches riding, beside the road in front of the gate: whoever leaves the town for the first time sees what can be ridden one day.
+ *  Its own dice, so that nothing else moves */
+function paddock(b, T, M, hay) {
+  const Q = rng(818), { mat, boxCol, circle, features } = T, x0 = -103.9, x1 = -93.5, z0 = -17.2, z1 = -10.9, POLE = '#b5ada3', PALE = '#d6cfc3', STRAW = ['#d9b75a', '#e8c566', '#c99a44', '#cfae58'];
+  // the fence, open on the side of the road
+  { const P = [], n = 5, m = 3, X = i => lerp(x0, x1, i / n), Z = i => lerp(z0, z1, i / m); P.push([x0, Z(2)], [x0, z1]); for (let i = 1; i <= n; i++) P.push([X(i), z1]); for (let i = m - 1; i >= 0; i--) P.push([x1, Z(i)]); for (let i = n - 1; i >= 0; i--) P.push([X(i), z0]); P.push([x0, Z(1)]); T.fence(P, true);
+    // its gate stands open, swung into the yard
+    const y = H(x0, Z(1)), G = mat(x0 + 0.1, y, Z(1) + 0.05, 0, -0.32, 0), g = (u, v, sx, sy, rz = 0) => b.box(G.clone().multiply(mat(u, v, 0, 0, 0, rz)), sx, sy, 0.07, PALE); for (const v of [0.36, 0.62, 0.88]) g(0.95, v, 1.8, 0.11); for (const u of [0.1, 1.8]) g(u, 0.62, 0.11, 0.72); g(0.95, 0.62, 1.86, 0.09, 0.29); boxCol(x0 + 0.95, Z(1) + 0.35, -0.32 + Math.PI / 2, 0.08, 0.9, y, y + 0.9, { thin: true }); }
+  // a roof of straw over the far corner, with a bed and some bales under it
+  { const x = -95.7, z = -15.9, y = H(x, z), w = 3.3, d = 2.1, at = (u, v, q, rx = 0, rz = 0) => mat(x + u, y + v, z + q, rx, 0, rz); for (const s of [-1, 1]) { b.box(at(s * w / 2, 1.0, d / 2), 0.16, 2.2, 0.16, POLE); b.box(at(s * w / 2, 1.25, -d / 2), 0.16, 2.7, 0.16, POLE); circle(x + s * w / 2, z + d / 2, 0.14, y - 1, y + 2); circle(x + s * w / 2, z - d / 2, 0.14, y - 1, y + 2.4); }
+    b.box(at(0, 2.08, d / 2), w + 0.3, 0.14, 0.14, POLE); b.box(at(0, 2.56, -d / 2), w + 0.3, 0.14, 0.14, POLE); const tilt = Math.atan2(0.48, d); for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) { const v = (r + 0.5) / 5 - 0.5; b.box(at((i - 4) * (w + 0.6) / 9 + Q.range(-0.03, 0.03), 2.40 - v * 0.56 + (r % 2) * 0.02 + Q.range(-0.015, 0.03), v * (d + 0.7), tilt + Q.range(-0.05, 0.05), Q.range(-0.04, 0.04)), (w + 0.6) / 9 + 0.03, 0.15, 0.68, Q.pick(STRAW)); }
+    b.box(at(0, 0.95, -d / 2 + 0.02), w, 1.5, 0.07, '#8f7a63'); hay(x - 0.75, z - 0.35, 0.25); hay(x + 0.8, z - 0.4, -0.2); }
+  // straw on the ground: thickest under the roof and at the trough
+  for (const [cx, cz, r, n] of [[-95.7, -14.6, 1.5, 34], [-99.9, -12.6, 1.3, 26], [-101.8, -15.2, 1.2, 18]]) for (let i = 0; i < n; i++) { const a = Q() * TAU, d = Math.sqrt(Q()) * r, x = cx + Math.cos(a) * d * 1.3, z = cz + Math.sin(a) * d * 0.7; b.box(mat(x, H(x, z) + 0.035 + Q() * 0.03, z, Q.range(-0.08, 0.08), Q() * TAU, Q.range(-0.08, 0.08)), Q.range(0.34, 0.72), 0.035, Q.range(0.05, 0.12), Q.pick(STRAW)); }
+  // the trough
+  { const x = -99.9, z = -11.75, y = H(x, z), q = (u, v, w, sx, sy, sz, c, k = 0) => b.box(mat(x, y, z, 0, 0.04, 0).multiply(mat(u, v, w)), sx, sy, sz, c, k); q(0, 0.12, 0, 2.0, 0.10, 0.62, '#8f7a63'); for (const s of [-1, 1]) { q(0, 0.32, s * 0.31, 2.1, 0.42, 0.09, POLE); q(s * 1.0, 0.32, 0, 0.09, 0.42, 0.6, POLE); q(s * 0.72, 0.07, 0, 0.14, 0.18, 0.74, '#857b71'); q(s * 0.62, 0.32, 0.37, 0.09, 0.44, 0.03, '#4d4a4c', 2); } q(0, 0.42, 0, 1.92, 0.03, 0.54, '#8fd8ff', 5); boxCol(x, z, 0.04, 1.05, 0.36, y - 1, y + 0.55); }
+  // a board that swings between two posts: a hoof print on it, and gold round it
+  { const x = -105.9, z = -15.7, y = H(x, z), N = mat(x, y, z, 0, -0.5, 0), q = (u, v, w, sx, sy, sz, c, k = 2, rz = 0) => b.box(N.clone().multiply(mat(u, v, w, 0, 0, rz)), sx, sy, sz, c, k); for (const s of [-1, 1]) { q(s * 0.92, 1.15, 0, 0.15, 2.5, 0.15, POLE, 0); q(s * 0.92, 2.44, 0, 0.21, 0.10, 0.21, PALE, 0); circle(x + s * 0.92 * Math.cos(0.5), z + s * 0.92 * Math.sin(0.5), 0.15, y - 1, y + 2.3); q(s * 0.5, 2.0, 0, 0.03, 0.26, 0.03, '#3b3a3e'); }
+    q(0, 2.16, 0, 2.2, 0.12, 0.12, POLE, 0); q(0, 1.46, 0, 1.56, 0.96, 0.09, '#6b4a30', 0); for (const s of [-1, 1]) { q(0, 1.46 + s * 0.46, 0.02, 1.62, 0.08, 0.10, GOLD); q(s * 0.78, 1.46, 0.02, 0.08, 0.98, 0.10, GOLD); } for (let i = 0; i < 9; i++) { const a = (i / 8 * 1.56 - 0.28) * Math.PI; q(Math.cos(a) * 0.27, 1.49 + Math.sin(a) * 0.29, 0.07, 0.115, 0.15, 0.05, '#f0e4c8', 2, a); } }
+  T.barrel(-104.5, -16.9, false, 0.7); T.crate(-102.9, -10.3, 0.62, 0.35);
+  for (const q of [[-101.4, -14, 3.3], [-96.4, -14, 3.3], [-104.9, -12, 1.7], [-105.9, -15.7, 1.2]]) features.clear.push(q); features.plan.push([(x0 + x1) / 2, (z0 + z1) / 2, 0, (x1 - x0) / 2, (z1 - z0) / 2, '#c2a868']);
+  // who lives there (mobs.js, Director.graze): each has its own piece of the ground
+  features.herd.push({ kind: 'steed', x: -101.2, z: -13.6, w: 1.1, d: 0.6, h: 0.9 }, { kind: 'boar', x: -96.3, z: -12.6, w: 1.4, d: 0.6, h: -0.8, graze: ['paw', 1] }, { kind: 'elephant', x: -98.6, z: -15.4, w: 1.0, d: 0.5, h: -0.7, size: 0.68 });
 }
 /** where the crystals stand, and where you arrive */
 export const WARPS = [{ id: 'gate', name: 'หน้าประตูเมือง', x: -114.4, z: -9.6, to: [-111.6, -8.6] }, { id: 'square', name: 'ลานน้ำพุ', x: -116.2, z: -36.6, to: [-114.4, -36.2] }, { id: 'isle', name: 'แดนผาสายน้ำ', x: -4.6, z: 5.2, to: [-2.6, 5.6] }];
@@ -136,7 +162,7 @@ const FOLK = [
   { x: -114.8, z: -42, h: 0, name: 'เจ้าหนูต้นน้ำ', sheet: 'folk', who: 'kid', route: ring(-110, -42, 4.9, 0), say: 'ราชาสไลม์ตัวเบ้อเริ่มอยู่ทุ่งตะวันตก หนูเห็นมากับตา' },
   { x: -113.6, z: -38.4, h: 0, name: 'น้องใบบัว', sheet: 'folk', who: 'girl', route: ring(-110, -42, 4.9, 1.1), say: 'เจ้าขนฟูวิ่งเร็วกว่าพี่ชายอีก' },
   { x: -104, z: -46, h: 0, name: 'เจ้าขนฟู', sheet: 'folk', who: 'dog', route: [[-104, -46], [-103.6, -39.6], [-106.4, -36.2], [-103.4, -41.8]], say: 'โฮ่ง' },
-  { x: -101.6, z: -15.4, h: -0.5, name: 'ลุงชื่น', sheet: 'folk', who: 'farmer', say: 'ขี่สัตว์ได้ทุกอาชีพนะ ขอแค่มันไว้ใจเรา' },
+  { x: -104.8, z: -12.3, h: -0.6, name: 'ลุงชื่น', sheet: 'folk', who: 'farmer', say: 'ขี่สัตว์ได้ทุกอาชีพนะ ขอแค่มันไว้ใจเรา' },
   { x: -108.4, z: -12.6, h: 0, name: 'ยามเดินตรวจ', sheet: 'folk', who: 'guard', route: [[-108.5, -12.4], [-108.5, -21], [-111.4, -21], [-111.4, -12.4]], say: 'หมูป่าถูขาหน้าเมื่อไร มันจะพุ่งชน หลบให้มันชนหินมันจะมึน' },
   { x: -88.2, z: 26.6, h: -0.6, name: 'ลุงชาวไร่', sheet: 'folk', who: 'farmer', act: 'work', say: 'หมูป่าลงมากินไร่อีกแล้ว ช่วยไล่ไปที' },
   { x: -91.6, z: 25.4, h: 1, name: 'แม่ไก่', sheet: 'folk', who: 'hen', route: [[-91.6, 25.4], [-92.6, 27.2], [-90.8, 28]], say: 'กุ๊ก กุ๊ก' },

@@ -22,7 +22,7 @@ def pack(boxes, W):
 dst = sys.argv[1]
 for a in sys.argv[2:]:
     name, f = a.split('='); img, meta = f.split(':'); meta, key = (meta.split('#') + [None])[:2]; s = load(img); m = json.load(open(meta)); m = m[key] if key else m
-    fw, fh, cols = m['fw'], m['fh'], m['cols']; n = max(q['start'] + q['frames'] for q in m['anims'].values()) * 8 if m['anims'] else (s.shape[0] // fh) * cols; boxes, cells, same, seen = [], [], [], {}
+    fw, fh, cols = m['fw'], m['fh'], m['cols']; n = max(2 * m.get('half', 0), *(q['start'] + q['frames'] for q in m['anims'].values())) * 8 if m['anims'] else (s.shape[0] // fh) * cols; boxes, cells, same, seen = [], [], [], {}
     for i in range(n):
         c = s[i // cols * fh:i // cols * fh + fh, i % cols * fw:i % cols * fw + fw]; b = c[..., 3] > 0; ys, xs = np.where(b.any(1))[0], np.where(b.any(0))[0]
         x0, y0, x1, y1 = (xs[0], ys[0], xs[-1] + 1, ys[-1] + 1) if len(ys) else (0, 0, 1, 1); q = c[y0:y1, x0:x1]; k = q.tobytes() + bytes([x1 - x0]); same.append(seen.setdefault(k, len(cells)))
