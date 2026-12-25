@@ -3,6 +3,10 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const damp = (a, b, rate, dt) => lerp(b, a, Math.exp(-rate * dt));
 export const TAU = Math.PI * 2;
+/** the letters of everything that is painted (the page itself has the same list in --ft) */
+export const FONT = 'Mitr, Nunito, "Leelawadee UI", Thonburi, "Noto Sans Thai", sans-serif';
+/** the letters are fetched before the first sign is painted; after a few seconds the game goes on without them */
+export const letters = () => Promise.race([Promise.all([400, 500, 600].flatMap(w => [document.fonts?.load(`${w} 20px Mitr`, 'ก'), document.fonts?.load(`${w} 20px Nunito`, 'A')])).catch(() => { }), new Promise(r => setTimeout(r, 5000))]);
 export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 /** small seeded generator, so the world is identical on every load */

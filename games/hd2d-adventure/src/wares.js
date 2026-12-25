@@ -5,6 +5,7 @@
 import { JOBS, FIRST } from './jobs.js';
 import { DISHES } from './food.js';
 import { PETS, lure } from './pets.js';
+import { lines, ofArm } from './attr.js';
 
 /** five grades. k = strength of everything it gives, worth = times the price, share = how often a thing that falls is of this grade */
 export const GRADES = [
@@ -131,6 +132,12 @@ export const label = key => { const [id, , p] = split(key); return id ? ITEMS[id
 export const tint = key => GRADES[split(key)[1]].css;
 /** a number of a thing with its grade in it (ward and the like stay what they are) */
 export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' ? 1 : GRADES[grade(key)].k) : 0; };
+
+/** the attributes that hats, masks and the like bring along in the better grades (weapons: see ofArm) */
+const FOUR = { straw: 'vit luk agi dex', crown: 'int vit luk str', cap: 'vit int str luk', wolf: 'agi vit str luk', dragon: 'vit str int dex', goggles: 'dex luk int agi', bandit: 'luk agi dex str', shades: 'vit dex luk int', fox: 'int agi dex luk', bone: 'str int dex vit',
+  grass: 'vit int luk agi', lolly: 'int luk vit dex', rose: 'luk int vit agi', ninja: 'agi dex luk str', fangs: 'luk str agi vit', helm: 'vit str agi luk', witch: 'int dex luk vit', ranger: 'dex agi luk vit', coif: 'int vit luk dex', hood: 'agi luk str dex', trader: 'luk vit str dex' };
+/** the bonus attributes of a key: [[attribute, how much], ...], [] for an ordinary thing and for what is not worn */
+export const adds = key => { const [id, g] = split(key), I = ITEMS[id]; return g && I.slot ? lines(I.slot === 'arm' ? ofArm(I.cls, I.aura) : FOUR[id].split(' '), I.lv, g) : []; };
 
 /** what a class may own: things for everybody, and its own */
 export const mine = (t, id) => { const c = ITEMS[id].cls; return !c || c === (t.job || 'novice'); };

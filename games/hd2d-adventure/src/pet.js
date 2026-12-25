@@ -9,7 +9,7 @@ import { near } from './player.js';
 import { Sprite, PX } from './sprite.js';
 import { AURA } from './vfx.js';
 import { twinkle } from './matter.js';
-import { TAU, angDiff, clamp, damp, lerp } from './util.js';
+import { TAU, angDiff, clamp, damp, lerp, FONT } from './util.js';
 
 const R = Math.random, GEAR = 'petgear', SIZE = 0.8, ONE = TAU / 8, WAY = 14, HIGH = 3;   // SIZE = against a wild one; WAY, HIGH = how far off the owner may be before it stops walking and simply turns up
 /** which of its pictures belong to a skill */
@@ -185,7 +185,7 @@ export class Pets {
   /** its name with a small heart, as long as that is in nobody's way, and hearts that rise */
   draw(o, cam) {
     const p = this.now, h = this.h, g = o.g, u = o.u; if (!p) return; if (!h.playing) { p.dt = 1 / 60; p.t = h.time || p.t + 1 / 60; p.solve = 0; p.idle(); p.paint(); return; }
-    const e = cam.matrixWorld.elements, l = p.high, q = o.at(cam, p.x + e[4] * l, p.y + e[5] * l, p.z + e[6] * l), me = o.at(cam, h.P.x, h.P.y - 0.26, h.P.z), top = o.at(cam, h.P.x, h.P.y + 1.9, h.P.z); if (!q || q[0] < -100 || q[0] > o.w + 100) return; g.font = `600 ${(13 * u).toFixed(1)}px Pridi, serif`; const up = p.news > 0 && !p.skill, say = p.skill || (up ? `${p.name} เลเวล ${p.lv}` : p.name), w = g.measureText(say).width / 2 + 4, mine = 48 * u;
+    const e = cam.matrixWorld.elements, l = p.high, q = o.at(cam, p.x + e[4] * l, p.y + e[5] * l, p.z + e[6] * l), me = o.at(cam, h.P.x, h.P.y - 0.26, h.P.z), top = o.at(cam, h.P.x, h.P.y + 1.9, h.P.z); if (!q || q[0] < -100 || q[0] > o.w + 100) return; g.font = `600 ${(13 * u).toFixed(1)}px ${FONT}`; const up = p.news > 0 && !p.skill, say = p.skill || (up ? `${p.name} เลเวล ${p.lv}` : p.name), w = g.measureText(say).width / 2 + 4, mine = 48 * u;
     const S = o.said, clash = (S && q[0] + w > S[0] && q[0] - w < S[1] && q[1] > S[2] - 4 * u && q[1] < S[3] + 26 * u) || (me && Math.abs(q[0] - me[0]) < w + mine && Math.abs(q[1] - me[1] - 19 * u) < 22 * u) || (top && Math.abs(q[0] - top[0]) < w + 11 * u && q[1] > top[1] - 4 * u && q[1] < top[1] + 58 * u && p.z < h.P.z); p.tag = damp(p.tag, clash || p.solve > 0.3 ? 0 : p.foe && !p.skill && !up ? 0.7 : 0.95, 9, 1 / 60);
     if (p.tag > 0.03) { o.dirty = true; g.globalAlpha = p.tag; g.textAlign = 'center'; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,14,11,.8)'; g.fillStyle = p.skill ? p.aura.css : up ? '#ffe2a0' : '#b9f29a'; const y = q[1] - 12 * u; g.strokeText(say, q[0], y); g.fillText(say, q[0], y); if (say === p.name) heart(g, Math.round(q[0]), Math.round(y + 9 * u), Math.max(1, Math.round(1.1 * u)), '#ff8fa8'); }
     for (const l of this.love) { if (l.t < 0) continue; o.dirty = true; g.globalAlpha = clamp((1.1 - l.t) * 3) * clamp(l.t * 8); heart(g, Math.round(q[0] + (l.dx + Math.sin(l.t * 5) * 5) * u), Math.round(q[1] - (26 + l.t * 34) * u), Math.max(2, Math.round(2 * u)), '#ff7f9c'); } g.globalAlpha = 1; }

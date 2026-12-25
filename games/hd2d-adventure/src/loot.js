@@ -3,7 +3,7 @@
 import { item, icon, grade, label, GRADES } from './items.js';
 import { AURA } from './vfx.js';
 import { heightAt, waterAt } from './map.js';
-import { clamp, TAU } from './util.js';
+import { clamp, TAU, FONT } from './util.js';
 
 const R = Math.random, coin = (g, x, y, r) => { g.fillStyle = '#7d4e0c'; g.beginPath(); g.arc(x, y, r + 1.5, 0, 7); g.fill(); g.fillStyle = '#ffd457'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#fff3b8'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.35, r * 0.34, 0, 7); g.fill(); };
 export class Loot {
@@ -18,5 +18,5 @@ export class Loot {
       if (!P.hearts) return true; const dx = P.x - o.x, dy = P.y + 0.9 - o.y, dz = P.z - o.z, l = Math.hypot(dx, dy, dz), v = Math.min(l / dt, 4 + (o.t - o.wait) * 34); if (l < 0.6) { got(o.id, o.n); return false; } o.x += dx / l * v * dt; o.y += dy / l * v * dt; o.z += dz / l * v * dt; return true; }); }
   draw(o, cam) {
     const g = o.g, S = Math.round(26 * o.u); if (!this.pic.width) return; for (const q of this.list) { const p = o.at(cam, q.x, q.y + (q.down && q.t < q.wait ? Math.sin(q.t * 5) * 0.05 : 0), q.z); if (!p) continue; o.dirty = true; const pop = Math.min(1, q.t * 7), s = S * pop * (q.rare ? 1.3 : 1); g.imageSmoothingEnabled = true; g.globalAlpha = 1; if (q.id === 'gold') coin(g, p[0], p[1], s * 0.3); else g.drawImage(this.pic, icon(q.id) * 30, 0, 30, 30, p[0] - s / 2, p[1] - s / 2, s, s);
-      if (q.t < q.wait) { g.globalAlpha = clamp(q.t * 4 - 0.4); g.font = `500 ${Math.round((q.rare ? 16 : 12.5) * o.u)}px Pridi, serif`; g.lineWidth = 3; g.strokeStyle = 'rgba(8,14,11,.82)'; g.fillStyle = q.css; const s = q.id === 'gold' ? `${q.n} เหรียญ` : label(q.id) + (q.n > 1 ? ` ${q.n}` : ''); g.strokeText(s, p[0], p[1] + S * 0.95); g.fillText(s, p[0], p[1] + S * 0.95); g.globalAlpha = 1; } } }
+      if (q.t < q.wait) { g.globalAlpha = clamp(q.t * 4 - 0.4); g.font = `500 ${Math.round((q.rare ? 16 : 12.5) * o.u)}px ${FONT}`; g.lineWidth = 3; g.strokeStyle = 'rgba(8,14,11,.82)'; g.fillStyle = q.css; const s = q.id === 'gold' ? `${q.n} เหรียญ` : label(q.id) + (q.n > 1 ? ` ${q.n}` : ''); g.strokeText(s, p[0], p[1] + S * 0.95); g.fillText(s, p[0], p[1] + S * 0.95); g.globalAlpha = 1; } } }
 }

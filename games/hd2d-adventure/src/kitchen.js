@@ -10,7 +10,7 @@ import { withShadow } from './shading.js';
 import { indexColliders } from './player.js';
 import { AURA } from './vfx.js';
 import { Win, el, css, pic, button, stepper } from './ui.js';
-import { clamp, lerp, rng, TAU } from './util.js';
+import { clamp, lerp, rng, TAU, FONT } from './util.js';
 
 const SPOT = { x: -123.4, z: -46.35, a: 0.2 }, REACH = 3, AUNT = 'ป้าขายผัก', R = Math.random;
 const pc = v => `${Math.round(v * 1000) / 10}%`, clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -128,7 +128,7 @@ export class Kitchen {
       if (R() < dt * 27) h.vfx.spark(q.x + (R() - 0.5) * 0.4, q.y + R() * 0.08, q.z + (R() - 0.5) * 0.26, (R() - 0.5) * 0.2, 0.55 + R() * 0.5, (R() - 0.5) * 0.2, R() < 0.35 ? AURA.fire.hot : AURA.fire.c, 0.04 + R() * 0.04, 0.3 + R() * 0.25, { drag: 0.7 }); if (R() < dt * 0.6) h.fx.add({ x: q.x + 0.2, y: q.y + 0.5, z: q.z + 0.3, vx: (R() - 0.5) * 0.6, vy: 1.5, vz: 0.3, g: 0.6, drag: 0.5, life: 0.8, s0: 0.035, s1: 0.01, c: [3.2, 1.3, 0.3] });
       if (R() < dt * 3.2) h.fx.add({ x: q.x + (R() - 0.5) * 0.3, y: q.y + 0.92, z: q.z, vx: 0.12, vy: 0.55, g: -0.12, drag: 0.5, life: 1.7, s0: 0.05, s1: 0.2, c: [1.25, 1.22, 1.15], a: 0.3 }); }
     this.low(T, dt); if (!this.win.shown) return; if (this.view === 'play' && this.run) this.tick(this.run, dt); else if (this.view === 'plate' && this.done) { this.done.t += dt; this.pan.plate(this.done, dt); } }
-  draw(o, cam) { const q = this.home, P = this.h.P; if (!q) return; const a = clamp((9 - Math.hypot(P.x - q.x, P.z - q.z)) / 2); if (a <= 0) return; const p = o.at(cam, q.x, q.y + 1.95, q.z); if (!p) return; const c = o.g; o.dirty = true; c.globalAlpha = a; c.font = `600 ${Math.round(15 * o.u)}px Pridi, serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(8,14,11,.8)'; c.fillStyle = '#ffcf9a'; c.strokeText('เตาทำอาหาร', p[0], p[1]); c.fillText('เตาทำอาหาร', p[0], p[1]); c.globalAlpha = 1; }
+  draw(o, cam) { const q = this.home, P = this.h.P; if (!q) return; const a = clamp((9 - Math.hypot(P.x - q.x, P.z - q.z)) / 2); if (a <= 0) return; const p = o.at(cam, q.x, q.y + 1.95, q.z); if (!p) return; const c = o.g; o.dirty = true; c.globalAlpha = a; c.font = `600 ${Math.round(15 * o.u)}px ${FONT}`; c.lineWidth = 3; c.strokeStyle = 'rgba(8,14,11,.8)'; c.fillStyle = '#ffcf9a'; c.strokeText('เตาทำอาหาร', p[0], p[1]); c.fillText('เตาทำอาหาร', p[0], p[1]); c.globalAlpha = 1; }
 
   // ---- what can be done here
   use() {

@@ -28,7 +28,7 @@ export class Player {
     const mag = Math.min(1, Math.hypot(inp.x, inp.y)), sy = Math.sin(yaw), cy = Math.cos(yaw), mx = inp.x * cy - inp.y * sy, mz = -inp.x * sy - inp.y * cy;
     if (inp.jumpPressed) this.buffer = 0.13; if (inp.dropPressed) this.drop = true;
     const n = Math.max(1, Math.ceil(dt / (1 / 90))), h = dt / n; for (let i = 0; i < n; i++) this.tick(h, mx, mz, mag, inp); this.drop = false;
-    if (this.hearts < this.max) { this.regen += dt; if (this.regen > (this.classic ? 14 : 3.5)) { this.regen = 0; this.heal(this.classic ? 1 : 0.25); } }
+    if (this.hearts < this.max) { this.regen += dt * (1 + (this.vigor || 0)); if (this.regen > (this.classic ? 14 : 3.5)) { this.regen = 0; this.heal(this.classic ? 1 : 0.25); } }
   }
   tick(dt, mx, mz, mag, inp) {
     this.t += dt; this.buffer -= dt; this.regrab -= dt; this.landT -= dt; this.stun -= dt; this.safe -= dt; this.mire -= dt; const L0 = this.lunge; if (L0.t > 0 && (L0.t -= dt) <= 0) { const v = Math.hypot(this.vx, this.vz), k = L0.dash ? RUN : 0.8; if (v > k) { this.vx *= k / v; this.vz *= k / v; } } if (this.hold > 0) { this.hold -= dt; mx = mz = mag = 0; if (this.buffer > 0) this.buffer += dt * 0.6; } if (this.stun > 0) { mx = mz = mag = 0; this.buffer = 0; }
