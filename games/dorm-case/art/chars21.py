@@ -75,6 +75,22 @@ def _(a):# ช่างลิฟต์จากในอำเภอ หมว�
     B=body('m',.52,.18,{'head/head-square':.40,'nose/nose-scale-horiz-incr':.25,'chin/chin-width-incr':.20},a.ex({**smile(.10),'eyebrows-left-up':.40,'eyebrows-right-up':.34,'mouth-open':.06}),SK['tan'],old=.34,yaw=a.yaw+7,pitch=a.pitch+3,roll=3,**a.k)
     hair(B,short(.012,.020,.010,.50,.010),'#2a2422',n=12000,nclump=420,clump=.7,frizz=.0008);brows(B,'#241c18',arch=.0020,thick=.0070);creases(B,'#6a3a24',.40)
     shirt(B,'#5a7080',btn='#c8ccd0',ccol='#4a5e6e',open_=.024);chars2.cap_back(B,'#38506a','#24364a');mustache(B,'#2a2422',n=420,w=.024,th=.0050);B.cam=dict(**C_,rim='#ffd08a',warm='#ffe0b0');return 'u_fpit',(.40,.44),1
+@ch21('kring')
+def _(a):# ช่างเสื้อของกอง ผมดัดสั้นแซมขาว แว่นอ่านห้อยคอ เสื้อลายดอกสีพีช สายวัดเหลืองพาดคอ
+    B=body('f',.60,.26,{'head/head-round':.55,'cheek/lr-cheek-volume-incr':.40,'nose/nose-scale-horiz-incr':.22},a.ex({**smile(.46),'eyebrows-left-up':.18,'eyebrows-right-up':.30}),SK['tan'],old=.44,yaw=a.yaw+8,pitch=a.pitch+2,roll=4,**a.k)
+    hair(B,bowl(.020,.024,.06,-.035,-.055),'#4a3c38',n=15000,nclump=300,clump=.72,frizz=.0022,curl=.010);brows(B,'#3a2c26',arch=.0044,thick=.0044);creases(B,'#7a4630',.42);earrings(B,'#e8c060');glasses(B,'#8a2a34',r=.0205,sq=3,th=.0011,z=-.004)
+    shirt(B,'#e8a088',btn='#fff0e0',ccol='#d88a74',open_=.022);ye=mat('#f0cc3a','fabric',var=.06)
+    for q in(-1,1):tube([tuple(B.at((q*(.062+.010*t),.004-.052*min(1,t*1.6)-.010*t,-.128-.215*t))) for t in [i/10 for i in range(11)]],.0062,ye)
+    B.cam=dict(**C_,rim='#ffd8b0',warm='#ffe4c0');return 'u_fcloth',(.52,.42),1
+@ch21('toon')
+def _(a):# นักข่าวบันเทิง ผมสั้นข้างไถย้อมน้ำตาลทอง หูฟังคล้องคอ เสื้อลายใบไม้ (กลืนกับพุ่มไม้)
+    B=body('m',.22,.04,{'head/head-oval':.42,'chin/chin-width-decr':.18,'nose/nose-scale-vert-incr':.08},a.ex({**smile(.52),'eyebrows-left-up':.46,'eyebrows-right-up':.40,'mouth-open':.05}),SK['light'],old=.03,yaw=a.yaw-10,pitch=a.pitch+1,roll=-4,**a.k)
+    hair(B,short(.040,.066,.008,.48,.018),'#6a4426',n=15500,nclump=440,clump=.80,frizz=.0008);brows(B,'#3a261a',arch=.0036,thick=.0052)
+    shirt(B,'#5a8a4a',btn='#e8e0c8',ccol='#4a7a3e',open_=.026);hp=mat('#1c1f24','gloss',rough=.3);tl=mat('#48c0b0','gloss',rough=.25)
+    pts=[tuple(B.at((math.sin(t)*.074,.020+.062*math.cos(t)*-1,-.128-.030*math.cos(t)))) for t in np.linspace(-2.3,2.3,26)];tube(pts,.0060,hp)
+    for q in(-1,1):
+        p=B.at((q*.058,-.030,-.160));ball(p[0],p[1],p[2],.026,hp,(.9,.6,1.05));ball(p[0]+q*.002,p[1]-.012,p[2],.017,tl,(.9,.5,1.05))
+    B.cam=dict(**C_,rim='#c0f0b0',warm='#ffe8c0');return 'u_fgate',(.72,.44),1
 if __name__=='__main__':
     K=[x for x in sys.argv[1:] if x in K21];an='a' in sys.argv
     if 'c' not in sys.argv:
