@@ -15,7 +15,7 @@ export const pic = (key, cls = '') => { const i = el('i', 'ic ' + cls); i.style.
 /** the name of a thing in the colour of its grade */
 export const named = (key, n = 0, tag = 'span') => { const e = el(tag, 'nm g' + split(key)[1], label(key) + (n > 1 ? ` x${n}` : '')); return e; };
 /** the word for a grade, for things that have one: '' for herbs and food */
-export const gradeName = key => { const I = item(key); return I && (I.slot || I.pslot) ? GRADES[split(key)[1]].name : ''; };
+export const gradeName = key => { const I = item(key); return I && (I.slot || I.pslot || I.egg) ? GRADES[split(key)[1]].name : ''; };
 /** a tile like those in the bag. o: n (how many, shown from 2 on unless `all`), name (false = picture only), note (a small red word), on (pressed), dim, click */
 export function tile(key, o = {}) { const b = el('button', `tile g${split(key)[1]}${o.dim ? ' none' : ''}`), p = plus(key), I = item(key); b.type = 'button'; b.dataset.k = key; b.append(pic(key), el('b', '', p ? '+' + p : o.n > 1 || (o.n && o.all) ? num(o.n) : '')); if (o.name !== false) b.append(el('span', '', I.name)); if (o.note) b.append(el('u', '', o.note)); if (p && o.n > 1) b.append(el('em', '', 'x' + o.n)); if (o.on !== undefined) b.setAttribute('aria-pressed', !!o.on); const g = gradeName(key); b.setAttribute('aria-label', `${label(key)}${g ? ' ' + g : ''}${o.n > 1 ? ` ${o.n} ชิ้น` : ''}`); if (o.click) b.onclick = o.click; return b; }
 export const button = (text, click, cls = '', off = false) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = click; b.disabled = !!off; return b; };
