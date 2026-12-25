@@ -1,0 +1,88 @@
+// The three stages of a traveller's life and what may be learned in each: novice, a class from level 10, its greater form from
+// level 50. Numbers and words only, like items.js, so that a server can run the same file one day and have the last word.
+//
+// Of a traveller t it uses  job: null | 'knight' | ...   adv: is it the greater form   sk: { skill: rank }
+
+export const FIRST = 10, SECOND = 50, TOP = 60;   // the level for a class, for its greater form, and the last one there is
+/** power of a skill by its rank: at five it is what the trainers show, at ten nearly a third more. A little less waiting, too */
+export const might = r => r ? 0.7 + 0.06 * r : 0, haste = r => 1.1 - 0.02 * r;
+
+// a skill: name, up (its name in the greater form), lv (needed to learn it), max, say (what it does), hit (share of the attack
+// power) x times, plus (what the greater form adds), heal / guard. A passive has per: what one rank gives, in the terms of stats()
+const act = (name, up, lv, say, hit, times, plus, o = {}) => ({ name, up, lv, max: 10, say, hit, times, plus, ...o });
+const pas = (name, say, per, lv = FIRST) => ({ name, say, per, lv, max: 5, passive: true }), late = (name, say, per) => ({ ...pas(name, say, per, SECOND), adv: true });
+const fury = name => late(name, 'เกจท่าไม้ตายเต็มเร็วขึ้น', { gauge: 0.08 }), wake = name => late(name, 'พลังที่ตื่นหลังใช้ท่าไม้ตายอยู่นานขึ้น', { wake: 1.2 });
+
+export const NOVICE = { id: 'novice', name: 'นักผจญภัยมือใหม่', skills: {
+  s1: { name: 'เตะหมุน', lv: 2, max: 3, say: 'หมุนตัวเตะกวาดศัตรูรอบตัว', hit: 1.9, times: 1 },
+  s2: { name: 'ปาหิน', lv: 2, max: 3, say: 'ปาหินใส่ศัตรูที่อยู่ไกล โดนแล้วเซ', hit: 1.7, times: 1 },
+  s3: { name: 'ปฐมพยาบาล', lv: 2, max: 3, say: 'คุกเข่าทำแผล ฟื้น HP ให้ตัวเอง', heal: 2 } } };
+
+export const JOBS = {
+  knight: { id: 'knight', name: 'นักดาบ', up: 'จอมอัศวิน', teacher: 'ครูนักดาบ', css: '#8fdcff', hat: 'helm', arms: ['iron', 'axe', 'ice', 'flame', 'sun'], hearts: 1, line: 'ฟันระยะประชิด กวาดศัตรูได้ทั้งวง HP สูงที่สุด', tool: 'ดาบ', skills: {
+    s1: act('จันทร์เสี้ยว', 'จันทร์คู่', 10, 'ฟันคลื่นดาบพุ่งไปข้างหน้า ทะลุศัตรูทุกตัว', 2, 1, 'คลื่นดาบสองสาย', { more: { hit: 1.5, times: 2 } }),
+    s2: act('วงวายุ', 'มหาวงวายุ', 12, 'หมุนดาบรอบตัว ดูดศัตรูเข้ามาแล้วระเบิดออก', 0.55, 6, 'ปล่อยคลื่นดาบหกทิศตอนจบ', { end: 1.8 }),
+    s3: act('หอกแสง', 'ฝนหอกแสง', 15, 'เรียกหอกแสงตกใส่พื้นที่ตรงหน้า', 1, 11, 'หอกเพิ่มเป็น 18 เล่ม', { more: { times: 18 } }),
+    ult: act('ดาบสวรรค์', 'ไตรดาบสวรรค์', 20, 'ดาบยักษ์ตกจากฟ้าใส่ทั้งลาน', 9, 1, 'ดาบสามเล่มตกต่อกัน'),
+    p1: pas('ชำนาญดาบ', 'ดาเมจทุกอย่างแรงขึ้น', { might: 0.02 }), p2: pas('ผิวเหล็ก', 'รับดาเมจน้อยลง', { def: 0.025 }), a1: fury('ใจนักรบ'), a2: wake('เกียรติอัศวิน') } },
+  mage: { id: 'mage', name: 'นักเวทย์', up: 'มหาจอมเวท', teacher: 'ครูนักเวทย์', css: '#ff8b3d', hat: 'witch', arms: ['oak', 'staff', 'rime', 'ember', 'star'], hearts: 0, sp: 20, line: 'ยิงเวทจากระยะไกล ระเบิดเป็นวงกว้าง SP เยอะที่สุด', tool: 'ไม้เท้า', skills: {
+    s1: act('อุกกาบาต', 'อุกกาบาตแฝด', 10, 'เรียกหินธาตุตกใส่เป้าหมาย ระเบิดเป็นวง', 3.1, 1, 'ตกเพิ่มอีกสองลูก'),
+    s2: act('วงเวทสะท้าน', 'วงเวทสะท้านฟ้า', 12, 'คลื่นเวทสามชั้นผลักศัตรูที่เข้ามาใกล้', 0.8, 2, 'มีคลื่นชั้นที่สี่ กว้างกว่าเดิม', { end: 1.6 }),
+    s3: act('พายุธาตุ', 'มหาพายุธาตุ', 15, 'พายุธาตุผ่าลงในวงเวทต่อเนื่อง', 0.85, 14, 'ผ่าเพิ่มเป็น 21 ครั้ง', { more: { times: 21 } }),
+    ult: act('มหาเวทดาราถล่ม', 'จักรวาลถล่ม', 20, 'ดาวตกสามธาตุถล่มทั้งลาน', 1.9, 11, 'ดาวตกเพิ่มเป็น 17 ลูก', { end: 5, more: { times: 17 } }),
+    p1: pas('ชำนาญเวท', 'ดาเมจทุกอย่างแรงขึ้น', { might: 0.02 }), p2: pas('สมาธิ', 'SP สูงสุดเพิ่มและฟื้นเร็วขึ้น', { sp: 10, regen: 0.08 }), a1: fury('ญาณมนตรา'), a2: wake('ร่างดารา') } },
+  archer: { id: 'archer', name: 'นักธนู', up: 'จ้าวธนูวายุ', teacher: 'ครูนักธนู', css: '#7df0b0', hat: 'ranger', arms: ['bow', 'vine', 'hail', 'blaze', 'storm'], hearts: 0, line: 'ยิงไวที่สุดจากระยะไกล ตีลังกาหลบแล้วยิงสวน', tool: 'ธนู', skills: {
+    s1: act('ศรทะลวง', 'ศรพญาอินทรี', 10, 'ง้างยิงศรใหญ่ ทะลุศัตรูทุกตัวในแนว', 3.1, 1, 'ยิงศรเล็กประกบอีกสองดอก'),
+    s2: act('ตีลังกายิงกระจาย', 'ตีลังกาพายุศร', 12, 'ตีลังกาถอยหลบแล้วยิงศรเป็นพัด', 0.85, 7, 'ศรเพิ่มเป็น 11 ดอก', { more: { times: 11 } }),
+    s3: act('ห่าฝนธนู', 'มหาฝนธนู', 15, 'ยิงขึ้นฟ้า ให้ธนูตกใส่พื้นที่เป้าหมาย', 0.52, 24, 'ธนูเพิ่มเป็น 36 ดอก', { more: { times: 36 } }),
+    ult: act('วิหคพายุ', 'ฝูงวิหคพายุ', 20, 'ศรกลายเป็นนกยักษ์พุ่งชนแล้วระเบิด', 5.6, 1, 'นกอีกสองตัวบินตาม'),
+    p1: pas('ตาเหยี่ยว', 'โอกาสติดคริติคอลสูงขึ้น', { crit: 0.02 }), p2: pas('มือไว', 'โจมตีเร็วขึ้น', { haste: 0.015 }), a1: fury('ลมใต้ปีก'), a2: wake('จิตวิหค') } },
+  priest: { id: 'priest', name: 'นักบวช', up: 'นักบุญแห่งแสง', teacher: 'ครูนักบวช', css: '#ffd76a', hat: 'coif', arms: ['rod', 'bloom', 'aurora', 'lantern', 'dawn'], hearts: 0.5, sp: 10, line: 'เรียกแสงลงใส่ศัตรู ฟื้น HP และกางโล่ให้ทั้งทีม', tool: 'คทา', skills: {
+    s1: act('แสงชำระ', 'แสงชำระสามสาย', 10, 'เสาแสงไล่ลงเป็นแนวยาวตรงหน้า', 0.95, 8, 'แตกเป็นสามแนว'),
+    s2: act('วงพรศักดิ์สิทธิ์', 'วงพรสวรรค์', 12, 'กางวงแสง ฟื้น HP ทีมทุกจังหวะ', 0.6, 4, 'วงกว้างขึ้นและฟื้นเพิ่มอีกสองจังหวะ', { heal: 4, more: { heal: 6, times: 6 } }),
+    s3: act('โล่แสงเทพ', 'โล่เทวทูต', 15, 'ผลักศัตรูออก แล้วกางโล่กันดาเมจให้ทีม', 1.5, 1, 'โล่กันได้เพิ่มอีกหนึ่งครั้ง', { guard: 2, more: { guard: 3 } }),
+    ult: act('ปีกแห่งรุ่งอรุณ', 'ปีกเทวทูตหกปีก', 20, 'กางปีกแสง ฟื้น HP ทีมเต็มแล้วพิพากษาทั้งลาน', 1.35, 16, 'เสาแสงเพิ่มเป็น 24 ต้น', { end: 5.5, more: { times: 24 } }),
+    p1: pas('ศรัทธา', 'ฟื้น HP ได้มากขึ้น และดาเมจแรงขึ้นเล็กน้อย', { heal: 0.08, might: 0.01 }), p2: pas('พรคุ้มครอง', 'รับดาเมจน้อยลง', { def: 0.02 }), a1: fury('เสียงสวรรค์'), a2: wake('แสงนิรันดร์') } },
+  assassin: { id: 'assassin', name: 'นักฆ่า', up: 'จ้าวเงา', teacher: 'ครูนักฆ่า', css: '#ee84e4', hat: 'hood', arms: ['knife', 'thorn', 'icicle', 'magma', 'eclipse'], hearts: 0, line: 'แทงรัวเร็วที่สุด วาร์ปไปโผล่หลังศัตรู คริติคอลแรง', tool: 'มีดคู่', skills: {
+    s1: act('ก้าวเงา', 'ก้าวเงาสังหาร', 10, 'วาร์ปไปหลังศัตรู แทงติดคริติคอลแน่นอน', 2.1, 1, 'แทงซ้ำอีกครั้ง'),
+    s2: act('วงมีดสังหาร', 'พายุมีดสังหาร', 12, 'หมุนตัวฟันแล้วซัดมีดออกรอบทิศ', 1.05, 12, 'มีดเพิ่มเป็น 18 เล่ม', { more: { times: 18 } }),
+    s3: act('แยกเงา', 'กองทัพเงา', 15, 'ร่างเงารุมแทงเป้าหมายต่อเนื่อง', 0.62, 12, 'เงาแทงเพิ่มเป็น 19 ครั้ง', { end: 1.8, more: { times: 19 } }),
+    ult: act('ราตรีสังหาร', 'ราตรีนิรันดร์', 20, 'หายตัวไล่ฟันศัตรูทั้งลาน', 0.85, 15, 'ฟันเพิ่มเป็น 22 ครั้ง', { end: 6.4, more: { times: 22 } }),
+    p1: pas('จุดตาย', 'คริติคอลแรงขึ้นและติดง่ายขึ้น', { cdmg: 0.08, crit: 0.01 }), p2: pas('เท้าไว', 'โจมตีเร็วขึ้น', { haste: 0.015 }), a1: fury('สัญชาตญาณนักล่า'), a2: wake('ม่านราตรี') } },
+};
+export const JOB = Object.keys(JOBS), ACTIVE = ['s1', 's2', 's3', 'ult'];
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+export const isJob = j => typeof j === 'string' && has(JOBS, j);
+
+/** the tree this traveller learns from */
+export const tree = t => (t.job ? JOBS[t.job] : NOVICE).skills;
+export const title = t => !t.job ? NOVICE.name : t.adv ? JOBS[t.job].up : JOBS[t.job].name;
+export const nameOf = (t, n) => { const s = tree(t)[n]; return t.adv && s.up || s.name; };
+export const rank = (t, n) => t.sk[n] || 0;
+export const spent = t => Object.values(t.sk).reduce((a, b) => a + b, 0);
+/** novices get a point for every level up to ten. A class has its own purse: its first skill, GIFT points to begin with, and one for
+ *  every level after the tenth, also when it was chosen later */
+export const GIFT = 3;
+export const purse = (t, lv) => t.job ? Math.max(0, Math.min(lv, TOP) - FIRST + 1) + GIFT + (t.adv ? GIFT : 0) : Math.max(0, Math.min(lv, FIRST) - 1);
+export const points = (t, lv) => Math.max(0, purse(t, lv) - spent(t));
+/** why this cannot be learned any further now, in words; '' = it can */
+export function bar(t, n, lv) { const s = tree(t)[n], r = rank(t, n); if (!s) return 'ไม่มีสกิลนี้'; if (r >= s.max) return 'เต็มแล้ว'; if (s.adv && !t.adv) return 'ต้องเลื่อนขั้นก่อน'; if (lv < s.lv) return `ต้องเลเวล ${s.lv}`; return points(t, lv) > 0 ? '' : 'แต้มไม่พอ'; }
+export function learn(t, n, lv) { if (bar(t, n, lv)) return false; t.sk[n] = rank(t, n) + 1; return true; }
+/** all points back; the first skill of a class stays, or there would be nothing to fight with */
+export function forget(t) { t.sk = t.job ? { s1: 1 } : {}; }
+/** spends everything there is in a sensible order: first what the next stage asks for, then the rest */
+export function spread(t, lv) { const T = tree(t), order = Object.keys(T); let n = 0; const go = cap => { for (let on = true; on;) { on = false; for (const k of order.slice().sort((a, b) => rank(t, a) / T[a].max - rank(t, b) / T[b].max)) if (rank(t, k) < Math.min(cap(k), T[k].max) && learn(t, k, lv)) { n++; on = true; break; } } }; go(k => ACTIVE.includes(k) ? NEED.rank : 1); go(() => 99); return n; }
+
+/** what must be done before the greater form */
+export const NEED = { rank: 5, spent: 35 };
+export const steps = (t, lv) => { const T = JOBS[t.job].skills; return [{ say: `เลเวล ${SECOND}`, now: Math.min(lv, SECOND), of: SECOND }, ...ACTIVE.map(n => ({ say: `${T[n].name} ระดับ ${NEED.rank}`, now: Math.min(rank(t, n), NEED.rank), of: NEED.rank })), { say: `ใช้แต้มสกิลรวม ${NEED.spent} แต้ม`, now: Math.min(spent(t), NEED.spent), of: NEED.spent }].map(s => ({ ...s, ok: s.now >= s.of })); };
+export const ready = (t, lv) => !!t.job && !t.adv && steps(t, lv).every(s => s.ok);
+
+/** what class, form and passive skills give, in the terms of stats() */
+export function perks(t) { const o = {}, add = (q, k = 1) => { for (const n in q) o[n] = (o[n] || 0) + q[n] * k; }; if (!t.job) return o; const J = JOBS[t.job]; add({ hearts: J.hearts, sp: J.sp || 0 }); if (t.adv) add({ hearts: 1.5, sp: 40, might: 0.15 }); for (const n in J.skills) { const s = J.skills[n]; if (s.per) add(s.per, rank(t, n)); } return o; }
+
+const pc = v => `${Math.round(v * 100)}%`, one = v => String(Math.round(v * 10) / 10);
+const GIVES = { might: v => `ดาเมจ +${pc(v)}`, def: v => `รับดาเมจ -${one(v * 100)}%`, crit: v => `โอกาสคริติคอล +${pc(v)}`, cdmg: v => `คริติคอลแรง +${pc(v)}`, haste: v => `ตีเร็วขึ้น ${one(v * 100)}%`, sp: v => `SP +${v}`, regen: v => `SP ฟื้นเร็ว +${pc(v)}`, heal: v => `ฟื้น HP +${pc(v)}`, gauge: v => `เกจเร็วขึ้น ${pc(v)}`, wake: v => `นานขึ้น ${one(v)} วินาที` };
+/** the numbers of a skill at a rank, in words. cd and sp come from the class table */
+export function numbers(t, n, r, K) { const own = tree(t)[n], s = t.adv && own.more ? { ...own, ...own.more } : own; if (!r) return ''; if (s.per) return Object.keys(s.per).map(k => GIVES[k](s.per[k] * r)).join(' '); const m = might(t.job ? r : 2 + r) /* a novice's three ranks are worth four, five and six */, o = [];
+  if (s.hit) o.push(`ดาเมจ ${pc(s.hit * m)}${s.times > 1 ? ` x ${s.times}` : ''}${s.end ? ` และ ${pc(s.end * m)}` : ''}`); if (s.heal) o.push(`ฟื้น HP ${pc(s.heal * m / 5)}`); if (s.guard) o.push(`โล่กันได้ ${s.guard + (r >= 8 ? 1 : 0)} ครั้ง`); if (K?.cd) o.push(`รอ ${one(K.cd * haste(t.job ? r : 2 + r))} วินาที`); if (K?.sp) o.push(`SP ${K.sp}`); return o.join(' '); }

@@ -28,7 +28,7 @@ export class Player {
     const mag = Math.min(1, Math.hypot(inp.x, inp.y)), sy = Math.sin(yaw), cy = Math.cos(yaw), mx = inp.x * cy - inp.y * sy, mz = -inp.x * sy - inp.y * cy;
     if (inp.jumpPressed) this.buffer = 0.13; if (inp.dropPressed) this.drop = true;
     const n = Math.max(1, Math.ceil(dt / (1 / 90))), h = dt / n; for (let i = 0; i < n; i++) this.tick(h, mx, mz, mag, inp); this.drop = false;
-    if (this.hearts < this.max) { this.regen += dt; if (this.regen > 14) { this.regen = 0; this.hearts++; this.emit('heal'); } }
+    if (this.hearts < this.max) { this.regen += dt; if (this.regen > (this.classic ? 14 : 3.5)) { this.regen = 0; this.heal(this.classic ? 1 : 0.25); } }
   }
   tick(dt, mx, mz, mag, inp) {
     this.t += dt; this.buffer -= dt; this.regrab -= dt; this.landT -= dt; this.stun -= dt; this.safe -= dt; this.mire -= dt; const L0 = this.lunge; if (L0.t > 0 && (L0.t -= dt) <= 0) { const v = Math.hypot(this.vx, this.vz), k = L0.dash ? RUN : 0.8; if (v > k) { this.vx *= k / v; this.vz *= k / v; } } if (this.hold > 0) { this.hold -= dt; mx = mz = mag = 0; if (this.buffer > 0) this.buffer += dt * 0.6; } if (this.stun > 0) { mx = mz = mag = 0; this.buffer = 0; }
@@ -94,7 +94,10 @@ export class Player {
     if (this.y <= g.h && this.vy <= 0) { const fell = this.peak - g.h, v = this.vy; this.y = g.h; this.groundY = g.h; this.surface = g.kind; this.vy = 0; this.setState('ground'); this.emit('land', { fell, v });
       if (fell > 8.5) { this.landT = 0.6; this.stun = 0.5; this.vx = this.vz = 0; this.hurt(fell > 14 ? 2 : 1); } else { this.landT = fell > 1.2 ? 0.26 : 0.14; if (mag < 0.1) { this.vx *= 0.4; this.vz *= 0.4; } } }
   }
-  hurt(n) { if (!this.hearts) return; this.hearts = Math.max(0, this.hearts - n); this.regen = 0; this.emit('hurt'); if (!this.hearts) this.emit('faint'); }
+  // life is counted in hearts, also in parts of one; the screen shows it as HP (Fighter.unit is what one heart is worth)
+  hurt(n) { if (!this.hearts) return; this.hearts = this.hearts - n < 0.02 ? 0 : this.hearts - n; this.regen = this.classic ? 0 : -3; this.emit('hurt', { n }); if (!this.hearts) this.emit('faint'); }
+  /** what really came back */
+  heal(n) { const h = Math.min(this.max, this.hearts + n) - this.hearts; if (h <= 0) return 0; this.hearts += h; this.emit('heal', { n: h }); return h; }
 
   climb(dt, mx, mz, mag, inp) {
     const c = this.climbN; let up = -(mx * c.nx + mz * c.nz), lat = -mx * c.nz + mz * c.nx; if (Math.abs(up) > Math.abs(lat) * 1.8) lat = 0; else if (Math.abs(lat) > Math.abs(up) * 1.8) up = 0;

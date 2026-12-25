@@ -76,6 +76,7 @@ struct Model {
   M headM; V headP; bool eyes = true, closed = false; int kind = 0, look = 0; float eyeY = -0.6f;
   M chestM; V chestP; const uint32_t (*pal)[5] = RAMP; // a class can bring its own colours
   struct Mark { V p, n; int w, h; uint32_t c, hi; }; vector<Mark> marks; // whole pixels stamped on the finished frame: eyes, mouths, nostrils
+  uint32_t iris = 0x2f7fb8, iris2 = 0x7fd0e6; // the two pixels of an eye below the lash
   int from = -1; // a layer: only the shapes from this one on are drawn, the rest just hides them (hats, weapons, hair)
   void mark(V p, V n, int w, int h, uint32_t c, uint32_t hi = 0) { marks.push_back({p, n, w, h, c, hi}); }
   void tri(V a, V b, V c, float r, int mat, float bias = 0) { V o = (a + b + c) * (1 / 3.f); M e{a - o, b - o, c - o}; // a thin sheet: wings
@@ -380,6 +381,8 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
   V Rv = norm({0.75f, 0.35f, -0.45f}), R = toModel(Rv);
   struct Cell { int mat = -1; float l = 0, z = 0; int prim = -1; bool hot = false; };
   vector<Cell> c(W * Hh);
+  // a ball round every shape, to find quickly what can reach a point's light: nothing further than 5.5 from its shadow ray does
+  struct Ball { V c; float r; }; vector<Ball> balls; for (auto& q : m.p) balls.push_back({q.type == ROUNDCONE ? (q.a + q.b) * 0.5f : q.a, 5.5f + q.k + (q.type == ROUNDCONE ? len(q.b - q.a) * 0.5f + std::max(q.ra, q.rb) : q.type == TORUS ? q.ra + q.rb : q.type == ELLIPSOID ? std::max(q.half.x, std::max(q.half.y, q.half.z)) : len(q.half) + q.ra)});
   // screen bounds
   float x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (auto& q : m.p) for (int e = 0; e < 2; e++) {
@@ -389,21 +392,21 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
   for (int py = 0; py < Hh; py++) for (int px = 0; px < W; px++) {
     float vx = px - W / 2 + 0.5f, vy = baseY - py - 0.5f;
     if (vx < x0 - 1 || vx > x1 + 1 || vy < y0 - 1 || vy > y1 + 1) continue;
-    short only[160]; int count = 0; { V o = toModel({vx, vy, 0}); for (int i = 0; i < (int)m.p.size() && count < 160; i++) { const Prim& q = m.p[i]; // shapes whose bounds cross this pixel's ray
-      V e = q.type == ROUNDCONE ? q.b - q.a : V{0, 0, 0}, w = o - q.a; e = e - D * dot(e, D); w = w - D * dot(w, D); float l2 = dot(e, e), t = l2 > 1e-6f ? clampf(dot(w, e) / l2, 0, 1) : 0, r = q.type == ROUNDCONE ? std::max(q.ra, q.rb) : q.type == TORUS ? q.ra + q.rb : len(q.half) + q.ra; if (len(w - e * t) < r + 1.2f + q.k) only[count++] = (short)i; } }
-    if (!count) continue;
+    short only[160]; int count = 0; bool near = m.from < 0; /* of a layer only the pixels round its own shapes matter: a few more on every side for lines and despeckling */ { V o = toModel({vx, vy, 0}); for (int i = 0; i < (int)m.p.size() && count < 160; i++) { const Prim& q = m.p[i]; // shapes whose bounds cross this pixel's ray
+      V e = q.type == ROUNDCONE ? q.b - q.a : V{0, 0, 0}, w = o - q.a; e = e - D * dot(e, D); w = w - D * dot(w, D); float l2 = dot(e, e), t = l2 > 1e-6f ? clampf(dot(w, e) / l2, 0, 1) : 0, r = q.type == ROUNDCONE ? std::max(q.ra, q.rb) : q.type == TORUS ? q.ra + q.rb : len(q.half) + q.ra; const float far = len(w - e * t) - r - q.k; if (far < 1.2f) only[count++] = (short)i; if (i >= m.from && far < 5.2f) near = true; } }
+    if (!count || !near) continue;
     int votes[NMAT] = {}, hits = 0; float lum[NMAT] = {}, dep[NMAT] = {}; int prm[NMAT];
     for (int s = 0; s < SS * SS; s++) {
       float ax = vx + ((s % SS) + 0.5f) / SS - 0.5f, ay = vy + ((s / SS) + 0.5f) / SS - 0.5f;
       V o = toModel({ax, ay, 70}); float t = 0; Hit h{0, -1}; bool ok = false;
       for (int i = 0; i < 70; i++) { h = mapScene(m, o + D * t, only, count); if (h.d < 0.03f) { ok = true; break; } t += h.d * 0.92f; if (t > 140) break; }
       if (!ok) continue;
-      V p = o + D * t; const float e = 0.12f;
-      V n = norm(V{1, -1, -1} * mapScene(m, p + V{e, -e, -e}).d + V{-1, -1, 1} * mapScene(m, p + V{-e, -e, e}).d +
-                 V{-1, 1, -1} * mapScene(m, p + V{-e, e, -e}).d + V{1, 1, 1} * mapScene(m, p + V{e, e, e}).d);
-      float ao = 0; for (int k = 1; k <= 3; k++) { float hh = k * 1.5f; ao += clampf((hh - mapScene(m, p + n * hh).d) / hh, 0, 1) / k; }
+      V p = o + D * t; const float e = 0.12f; short by[320]; int nb = 0; for (int i = 0; i < (int)balls.size() && nb < 320; i++) { V w = balls[i].c - p; w = w - L * clampf(dot(w, L), 0, 16.5f); if (dot(w, w) < balls[i].r * balls[i].r) by[nb++] = (short)i; }
+      V n = norm(V{1, -1, -1} * mapScene(m, p + V{e, -e, -e}, by, nb).d + V{-1, -1, 1} * mapScene(m, p + V{-e, -e, e}, by, nb).d +
+                 V{-1, 1, -1} * mapScene(m, p + V{-e, e, -e}, by, nb).d + V{1, 1, 1} * mapScene(m, p + V{e, e, e}, by, nb).d);
+      float ao = 0; for (int k = 1; k <= 3; k++) { float hh = k * 1.5f; ao += clampf((hh - mapScene(m, p + n * hh, by, nb).d) / hh, 0, 1) / k; }
       ao = 1 - 0.42f * ao;
-      float sh = 1; { float tt = 1.2f; for (int k = 0; k < 9 && tt < 16; k++) { float d = mapScene(m, p + n * 0.4f + L * tt).d; sh = std::min(sh, 5 * d / tt); if (sh < 0.02f) break; tt += clampf(d, 0.6f, 3); } sh = clampf(sh, 0, 1); }
+      float sh = 1; { float tt = 1.2f; for (int k = 0; k < 9 && tt < 16; k++) { float d = mapScene(m, p + n * 0.4f + L * tt, by, nb).d; sh = std::min(sh, 5 * d / tt); if (sh < 0.02f) break; tt += clampf(d, 0.6f, 3); } sh = clampf(sh, 0, 1); }
       float nl = dot(n, L); float diff = clampf(nl * 0.62f + 0.38f, 0, 1); diff = mixf(std::min(diff, 0.36f), diff, 0.25f + 0.75f * sh);
       float rim = clampf(dot(n, R), 0, 1); rim = rim * rim * 0.22f;
       const Prim& q = m.p[h.prim]; int mt = paintMat(m, q, p);
@@ -449,13 +452,12 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
     if (bm < 0) continue; if (bm == BLADE) { put(x, y, hex(0x600060)); continue; } RGB d = hex(m.pal[bm][0]); float f = lit ? 0.80f : 0.50f;
     put(x, y, {(uint8_t)(d.r * f + 10), (uint8_t)(d.g * f + 6), (uint8_t)(d.b * f + 16)}); }
   // face: eyes are stamped, never sampled, so they stay crisp in every direction
-  if (m.from >= 0) return;
   auto stamp = [&](V local, int facingSide) {
     V nrm = m.headM * norm(V{local.x, 0, local.z}); V vn = toView(nrm); if (vn.z < 0.20f) return;
     float side = vn.x; bool slim = fabsf(side) > 0.80f && vn.z < 0.7f; if (slim && !m.kind) local.z -= 1.5f; // profile: pull the eye in from the silhouette
     V v = toView(m.headP + m.headM * local); int ex = (int)floorf(v.x + W / 2), ey = (int)floorf(baseY - v.y);
     auto on = [&](int x, int y) { Cell* q = at(x, y); return q && q->mat == (m.kind ? SLIME : SKIN); };
-    const RGB lash = hex(0x2a1a2e), iris = hex(0x2f7fb8), iris2 = hex(0x7fd0e6), white = hex(0xffffff);
+    const RGB lash = hex(0x2a1a2e), iris = hex(m.iris), iris2 = hex(m.iris2), white = hex(0xffffff);
     int w = slim ? 1 : 2; int dirx = side >= 0 ? 0 : -1; if (slim) dirx = 0;
     for (int i = 0; i < w; i++) { int x = ex + i + dirx;
       if (m.kind) { for (int k = 0; k < 3; k++) if (on(x, ey - 1 + k)) put(x, ey - 1 + k, m.closed ? (k == 1 ? hex(0x0c3b30) : hex(m.pal[SLIME][3])) : hex(0x0a2a26)); if (!m.closed && i == 0 && on(x, ey - 1)) put(x, ey - 1, white); continue; }
@@ -465,13 +467,13 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
       if (on(x, ey + 1)) put(x, ey + 1, iris);
       if (on(x, ey + 2)) put(x, ey + 2, iris2);
     } (void)facingSide; };
-  if (m.eyes) {
+  if (m.eyes && m.from < 0) {
     float ex = m.kind ? 3.6f : 3.1f, ez = m.kind ? 8.2f : 6.3f, ey = m.kind ? 0.8f : -1.0f;
     stamp({ex, ey, ez}, 1); stamp({-ex, ey, ez}, -1);
     if (m.kind) { V mo = toView(m.headP + V{0, -1.6f, 8.6f}); if (toView({0, 0, 1}).z > 0.35f) { int mx = (int)floorf(mo.x + W / 2), my = (int)floorf(baseY - mo.y); put(mx, my, hex(0x0a2a26)); put(mx - 1, my, hex(0x0a2a26)); } }
   }
   for (auto& d : m.marks) { V n = toView(d.n); if (n.z < 0.22f) continue; V v = toView(d.p); int w = n.z < 0.55f ? std::max(1, d.w - 1) : d.w, x0 = (int)floorf(v.x + W / 2 - (w - 1) * 0.5f), y0 = (int)floorf(baseY - v.y - (d.h - 1) * 0.5f);
-    for (int j = 0; j < d.h; j++) for (int i = 0; i < w; i++) { Cell* q = at(x0 + i, y0 + j); if (q && q->mat >= 0 && q->z < v.z + 3) put(x0 + i, y0 + j, hex(d.hi && !i && !j ? d.hi : d.c)); } }
+    for (int j = 0; j < d.h; j++) for (int i = 0; i < w; i++) { Cell* q = at(x0 + i, y0 + j); if (q && mine(*q) && q->z < v.z + 3) put(x0 + i, y0 + j, hex(d.hi && !i && !j ? d.hi : d.c)); } }
 }
 
 // ------------------------------------------------------------------ animations

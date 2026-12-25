@@ -1,0 +1,107 @@
+// Everything a player can look like, in layers that the game lays over each other: bodies (six outfits and five advanced ones, for
+// a man and a woman), hair, hats, masks, things in the mouth, weapons. Same skeleton, light and pixel rules as bake_hero.cpp.
+//
+//   g++ -O3 -march=native -ffast-math -std=c++17 -pthread bake_wear.cpp -o bake_wear        (-DONLY=MAGE: one class and the novice)
+//   ./bake_wear <outdir> list                                  all sheet names
+//   ./bake_wear <outdir> <sheet[,sheet]|all> [anim:frame,..]   -> <sheet>.pam and <sheet>.json; with a frame list only those, to look at
+// The shapes live in wear/*.h, one file for each class; the moves come from bake_hero, bake_novice, bake_classes and wear/novice.h.
+#include <map>
+#define BAKE_NO_MAIN
+#define BAKE_WEAR
+#include "bake_hero.cpp"
+namespace nv {
+#include "bake_novice.cpp"
+}
+namespace cl {
+#include "bake_classes.cpp"
+}
+#include "wear/rig.h"
+#include "wear/novice.h"
+#include "wear/face.h"
+#ifndef ONLY
+#define ONLY -1
+#endif
+#if ONLY < 0 || ONLY == 1
+#include "wear/knight.h"
+#endif
+#if ONLY < 0 || ONLY == 2
+#include "wear/mage.h"
+#endif
+#if ONLY < 0 || ONLY == 3
+#include "wear/archer.h"
+#endif
+#if ONLY < 0 || ONLY == 4
+#include "wear/priest.h"
+#endif
+#if ONLY < 0 || ONLY == 5
+#include "wear/assassin.h"
+#endif
+
+/** one move. name = what the game calls it on a body; as = its name in the sheets everybody shares, when that is another one */
+struct Act { std::string name, as; int frames; float fps; bool loop; std::function<Pose(float)> pose; int job; int skip = 0; };
+using Acts = std::vector<Act>;
+static Pose hold(Pose p, int job, char how) { // how a class carries its weapon while nobody is being hit: i idle, w walk, r run, a air, d dash, s = put away
+  if (how == 's') { p.stow = 1; return p; }
+  if (job == NOVICE || job == KNIGHT) { p.grip = how == 'r' ? nv::RUN : how == 'a' ? nv::AIR : how == 'd' ? nv::RUSH : nv::CALM; return p; }
+  return cl::carry(p, job == MAGE || job == PRIEST ? cl::MAGE : job == ARCHER ? cl::ARCHER : cl::ASSASSIN, how == 'd' ? 'r' : how); }
+/** walking, falling, climbing: the same for all but the assassin, who stands and runs lower */
+static Acts common(int job, bool body) { const bool low = job == ASSASSIN, plain = job == NOVICE || job == KNIGHT; auto idle = [=](float t, bool c) { return plain ? nv::stand(t, c) : hold(idlePose(t, c), job, 'i'); }; auto as = [=](Pose (*f)(float), char how) { return [=](float t) { return hold(f(t), job, how == 'l' ? (t < 0.6f ? 'a' : 'w') : how); }; };
+  Acts a = {{"idle", low ? "sneak" : "", 12, 9, true, [=](float t) { return idle(t, false); }, job}, {"walk", "", 16, 0, true, as(walkPose, 'w'), job}, {"run", low ? "dart" : "", 16, 0, true, as(runPose, 'r'), job}, {"jump", "", 6, 0, false, as(jumpPose, 'a'), job}, {"fall", "", 8, 14, true, as(fallPose, 'a'), job}, {"land", "", 6, 24, false, as(landPose, plain ? 'l' : 'a'), job},
+    {"climb", "", 14, 0, true, as(climbPose, 's'), job}, {"mantle", "", 9, 0, false, as(mantlePose, 's'), job}, {"swim", "", 12, 0, true, as(swimPose, 's'), job}, {"dash", low ? "lunge" : "", 4, 18, true, as(dashPose, 'd'), job}, {"hurt", "", 4, 0, false, as(hurtPose, 'a'), job}};
+  if (body) a.push_back({"blink", low ? "sneak" : "idle", 2, 9, true, [=](float t) { return idle((4 + t * 2) / 12.f, true); }, job, 4}); return a; }
+/** the fighting moves of a class */
+static Acts acts(int job) { using cl::castA; using cl::castB; using cl::castC; using cl::praise; using cl::staffdive; using cl::shoot; using cl::aimed; using cl::skyward; using cl::backflip; using cl::bowdive; using cl::stabA; using cl::stabB; using cl::stabC; using cl::fling; using cl::seal; using cl::fangdive; switch (job) {
+  case NOVICE: return {{"punchA", "", 7, 0, false, punchA, job}, {"punchB", "", 7, 0, false, punchB, job}, {"kick", "", 9, 0, false, kickPose, job}, {"spinkick", "", 11, 0, false, spinkick, job}, {"throw", "", 8, 0, false, nv::throwPose, job}, {"mend", "", 8, 0, false, nv::mendPose, job}, {"plunge", "divekick", 4, 16, true, divekick, job}};
+  case KNIGHT: return {{"slashA", "", 9, 0, false, slashA, job}, {"slashB", "", 9, 0, false, slashB, job}, {"slashC", "", 10, 0, false, slashC, job}, {"raise", "", 7, 0, false, raisePose, job}, {"plunge", "", 4, 16, true, plungePose, job}};
+  case MAGE: case PRIEST: return {{"castA", "", 8, 0, false, castA, job}, {"castB", "", 8, 0, false, castB, job}, {"castC", "", 10, 0, false, castC, job}, {"raise", "praise", 7, 0, false, praise, job}, {"plunge", "staffdive", 4, 16, true, staffdive, job}};
+  case ARCHER: return {{"shoot", "", 9, 0, false, shoot, job}, {"aimed", "", 11, 0, false, aimed, job}, {"skyward", "", 9, 0, false, skyward, job}, {"backflip", "", 12, 0, false, backflip, job}, {"plunge", "bowdive", 4, 16, true, bowdive, job}};
+  default: return {{"stabA", "", 8, 0, false, stabA, job}, {"stabB", "", 8, 0, false, stabB, job}, {"stabC", "", 9, 0, false, stabC, job}, {"fling", "", 7, 0, false, fling, job}, {"raise", "seal", 6, 0, false, seal, job}, {"plunge", "fangdive", 4, 16, true, fangdive, job}}; } }
+static void append(Acts& a, Acts b) { a.insert(a.end(), b.begin(), b.end()); }
+/** the sheets everybody shares use the shared names */
+static Acts shared(Acts a) { for (auto& q : a) if (!q.as.empty()) { q.name = q.as; q.as.clear(); } return a; }
+static Acts headBase() { Acts a = common(NOVICE, false); append(a, acts(NOVICE)); append(a, acts(KNIGHT)); return shared(a); }
+static Acts headMore() { Acts a = acts(MAGE); append(a, acts(ARCHER)); append(a, acts(ASSASSIN)); for (auto& q : common(ASSASSIN, false)) if (!q.as.empty()) a.push_back(q); return shared(a); }
+static Acts all(int job, bool body) { Acts a = common(job, body); append(a, acts(job)); return a; }
+
+struct Sheet { std::string name, colours; bool girl, adv; Acts acts; std::function<void(Rig&)> layer; bool hairy, weapon; }; // hairy = there is hair in front of it
+static void dress(Rig& r, int job) { auto f = ART[job].body ? ART[job].body : ART[NOVICE].body; f(r); }
+/** heads are baked once for everybody, so what one class wears on its back (a scarf that flies, a hood, a quiver) must not cut holes
+ *  into them: it is taken off, only the arms stay where they are */
+static void unload(Rig& r) { auto seg = [](V p, V a, V b) { V d = b - a; const float l = dot(d, d); return len(p - a - d * (l > 0 ? clampf(dot(p - a, d) / l, 0, 1) : 0)); }; auto& l = r.m.p;
+  l.erase(std::remove_if(l.begin(), l.end(), [&](const Prim& q) { const V c = q.type == ROUNDCONE ? (q.a + q.b) * 0.5f : q.a, d = c - r.C; if (dot(d, r.Rc.z) > -3.6f || (q.mat == SKIN && len(c - r.H) < 9)) return false; for (int i = 0; i < 2; i++) if (std::min(seg(c, r.S[i], r.E[i]), std::min(seg(c, r.E[i], r.W[i]), seg(c, r.W[i], r.palm[i] + r.hd[i] * 2.f))) < 4) return false; return true; }), l.end()); }
+static vector<Sheet> sheets() { vector<Sheet> s; const char* sx[2] = {"_m", "_f"};
+  for (int j = 0; j < NJOB; j++) if (ART[j].body) for (int adv = 0; adv <= (j ? 1 : 0); adv++) for (int g = 0; g < 2; g++) { const std::string n = std::string(JOB[j]) + (adv ? "2" : ""); s.push_back({"body_" + n + sx[g], n, !!g, !!adv, all(j, true), nullptr, false, false}); if (adv && ART[j].hair) s.push_back({"hair_" + n + sx[g], "hair_" + n, !!g, true, all(j, false), ART[j].hair, false, false}); }
+  auto both = [&](const std::string& n, const std::string& c, bool g, std::function<void(Rig&)> f, bool hairy) { s.push_back({n, c, g, false, headBase(), f, hairy, false}); s.push_back({n + "_x", c, g, false, headMore(), f, hairy, false}); };
+  for (int g = 0; g < 2; g++) { both(std::string("hair") + sx[g], "novice", !!g, g ? herHair : hisHair, false); both(std::string("flat") + sx[g], "novice", !!g, g ? herFlat : hisFlat, false); }
+  for (auto& t : THINGS) both(t.name, t.name, false, t.draw, t.name[0] == 'h');
+  for (int j = 0; j < NJOB; j++) { if (ART[j].hat) s.push_back({"hat_" + ART[j].hatName, "hat_" + ART[j].hatName, false, false, all(j, false), ART[j].hat, true, false}); if (ART[j].arm) for (int i = 0; i < (int)ART[j].arms.size(); i++) for (int adv = 0; adv <= (j ? 1 : 0); adv++) { if (j && !adv && i == 4) continue; /* the fifth is for the advanced class only */ const std::string n = "arm_" + ART[j].arms[i]; auto f = ART[j].arm; s.push_back({n + (adv ? "_2" : ""), n, false, !!adv, all(j, false), [=](Rig& r) { f(r, i); }, true, true}); } }
+  return s; }
+
+/** small things are drawn big in the bag: the shapes grow until they fill a tile, so they stay crisp */
+static bool small(const std::string& n) { for (auto& t : THINGS) if (t.name == "mouth_" + n) return true; return false; }
+static void enlarge(Model& m, float yaw) { float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; const float cy = cosf(yaw), sy = sinf(yaw), cp = cosf(CAM_PITCH), sp = sinf(CAM_PITCH); auto at = [&](V v) { return V{v.x * cy + v.z * sy, v.y * cp - (v.z * cy - v.x * sy) * sp, 0}; };
+  for (auto& q : m.p) for (int e = 0; e < (q.type == ROUNDCONE ? 2 : 1); e++) { V v = at(e ? q.b : q.a); float rx, ry; if (q.type == ROUNDCONE) rx = ry = e ? q.rb : q.ra; else if (q.type == TORUS) { rx = q.ra + q.rb; ry = rx * 0.7f; } else { V h = q.half; rx = fabsf(q.m.x.x) * h.x + fabsf(q.m.y.x) * h.y + fabsf(q.m.z.x) * h.z + q.ra; ry = fabsf(q.m.x.y) * h.x + fabsf(q.m.y.y) * h.y + fabsf(q.m.z.y) * h.z + q.ra; } x0 = std::min(x0, v.x - rx); x1 = std::max(x1, v.x + rx); y0 = std::min(y0, v.y - ry); y1 = std::max(y1, v.y + ry); }
+  const float f = clampf(27.f / std::max(x1 - x0, y1 - y0), 1, 3); if (f <= 1.05f) return; V c{0, 30, 0}; for (auto& q : m.p) { q.a = c + (q.a - c) * f; q.ra *= f; q.rb *= f; q.k *= f; if (q.type == ROUNDCONE) q.b = c + (q.b - c) * f; else if (q.type != TORUS) q.half = q.half * f; } for (auto& d : m.marks) { d.p = c + (d.p - c) * f; d.w = (int)(d.w * f + 0.5f); d.h = (int)(d.h * f + 0.5f); } }
+/** the pictures for the bag: every hat, mask, thing for the mouth and weapon by itself, and what monsters leave behind */
+static void icons(const std::string& out) { struct I { std::string name; std::function<void(Rig&)> f; const uint32_t (*c)[5]; }; vector<I> l; const M U{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+  for (auto& t : THINGS) l.push_back({t.name.substr(t.name.find('_') + 1), t.draw, pal(t.name)}); for (int j = 0; j < NJOB; j++) { if (ART[j].hat) l.push_back({ART[j].hatName, ART[j].hat, pal("hat_" + ART[j].hatName)}); for (int i = 0; i < (int)ART[j].arms.size(); i++) { auto f = ART[j].arm; l.push_back({ART[j].arms[i], [=](Rig& r) { f(r, i); }, pal("arm_" + ART[j].arms[i])}); } }
+  static const std::pair<const char*, int> G[] = {{"jelly", nv::JELLY}, {"berry", nv::BERRY}, {"honey", nv::HONEY}, {"tusk", nv::TUSK}, {"claw", nv::CLAW}, {"shard", nv::SHARD}, {"ore", nv::CORE}}; for (auto& g : G) { int k = g.second; l.push_back({g.first, [=](Rig& r) { nv::Body b; b.m = r.m; nv::goods(b, k); r.m = b.m; }, nv::PAL[k]}); }
+  Img o(80 * l.size(), 80); std::string js = "["; for (size_t i = 0; i < l.size(); i++) { Pose p; p.sword = p.off = 1; p.swordDir = {0.62f, 0.78f, 0.1f}; p.offDir = {-0.62f, 0.78f, 0.1f}; Rig r = rig(p, false); r.icon = true; r.Rh = r.Rc = r.Rp = U; r.H = r.N = r.C = r.P = {0, 30, 0}; r.palm[0] = {5, 24, 0}; r.palm[1] = {-5, 24, 0}; r.hd[0] = r.hd[1] = {0, 0, 1}; r.m = Model(); r.m.eyes = false; l[i].f(r); r.m.from = 0; r.m.pal = l[i].c; const float yaw = i >= 10 && l[i].name != "ninja" && l[i].name != "fangs" && small(l[i].name) ? l[i].name == "grass" ? -0.7f : 0.7f : 0; enlarge(r.m, yaw); renderFrame(r.m, yaw, o, i * 80, 0, 80, 80, 68); js += (i ? ",\"" : "\"") + l[i].name + "\""; } writePAM(out + "/icons.pam", o); FILE* f = fopen((out + "/icons.json").c_str(), "w"); fputs((js + "]").c_str(), f); fclose(f); printf("icons: %d pictures\n", (int)l.size()); }
+
+/** the colours of a weapon that shine by themselves: its crystal, or its leaves */
+static std::string gems(const std::string& n) { vector<int> l{n == "arm_vine" || n == "arm_bloom" ? LEAF : SLIME}; if (n == "arm_star") l.push_back(HORN); if (n == "arm_storm") l.push_back(LEAF); /* the star itself, the feathers of light */
+  std::string o; for (int q : l) for (int i = 0; i < 5; i++) o += (o.empty() ? "" : ",") + std::to_string(pal(n)[q][i]); return o; }
+
+int main(int argc, char** argv) {
+  nv::palettes(); cl::palettes(); const std::string out = argc > 1 ? argv[1] : ".", which = argc > 2 ? "," + std::string(argv[2]) + "," : ",list,", only = argc > 3 ? "," + std::string(argv[3]) + "," : ""; const int W = 80, H = 80, BASE = 68, cols = 32; const unsigned nt = getenv("BAKE_THREADS") ? atoi(getenv("BAKE_THREADS")) : std::max(1u, std::thread::hardware_concurrency());
+  if (which == ",icons," || which == ",all,") icons(out);
+  for (const Sheet& s : sheets()) { if (which == ",list,") { int n = 0; for (auto& a : s.acts) n += a.frames; printf("%s %d\n", s.name.c_str(), n); continue; } if (which != ",all," && which.find("," + s.name + ",") == std::string::npos) continue;
+    struct Job { Model m; float yaw; int slot; }; vector<Job> jobs; std::string js = "{\"fw\":80,\"fh\":80,\"base\":68,\"cols\":32,\"anims\":{", back = "\"back\":\""; int start = 0; const uint32_t (*colours)[5] = pal(s.colours);
+    for (size_t k = 0; k < s.acts.size(); k++) { auto& a = s.acts[k]; char b[260]; snprintf(b, 260, "%s\"%s\":{\"start\":%d,\"frames\":%d,\"fps\":%g,\"loop\":%s", k ? "," : "", a.name.c_str(), start, a.frames, a.fps, a.loop ? "true" : "false"); js += b; if (!s.layer) { if (!a.as.empty()) js += ",\"as\":\"" + a.as + "\""; if (a.skip) js += ",\"skip\":" + std::to_string(a.skip); } js += "}";
+      for (int f = 0; f < a.frames; f++) { if (!only.empty() && only.find("," + (a.name + ":" + std::to_string(f)) + ",") == std::string::npos && (a.as.empty() || only.find("," + (a.as + ":" + std::to_string(f)) + ",") == std::string::npos)) { if (s.weapon) back += "00000000"; continue; }
+        const float t = a.loop ? (float)f / a.frames : (float)f / std::max(1, a.frames - 1); Rig r = rig(a.pose(t), s.girl); r.adv = s.adv; dress(r, a.job); if (s.layer && !s.weapon && !s.adv && a.job != NOVICE) unload(r); int from = -1;
+        if (s.layer) { if (s.hairy) for (int i = 0; i < 2; i++) r.m.ell(r.hp(0, i ? -1.4f : 2.1f, i ? -3.4f : -1.8f), r.Rh, {i ? 7.2f : 7.8f, i ? 5.4f : 6.9f, i ? 4.9f : 7.0f}, HAIR, 7, 1.0f); r.m.marks.clear(); from = r.m.p.size(); s.layer(r); } tumble(r); r.m.from = from; r.m.pal = colours;
+        for (int d = 0; d < 8; d++) { float yaw = d * PI / 4; jobs.push_back({r.m, yaw, (start + f) * 8 + d}); if (s.weapon) { V v = r.mid - r.H; back += v.z * cosf(yaw) - v.x * sinf(yaw) + v.y * 0.5f < -1.0f ? '1' : '0'; } } }
+      start += a.frames; } js += "}" + (s.weapon ? "," + back + "\",\"gem\":[" + gems(s.colours) + "]" : std::string()) + "}";
+    Img sheet(cols * W, (start * 8 + cols - 1) / cols * H); std::atomic<size_t> n{0}; vector<std::thread> th; for (unsigned i = 0; i < nt; i++) th.emplace_back([&] { for (size_t j; (j = n++) < jobs.size();) renderFrame(jobs[j].m, jobs[j].yaw, sheet, (jobs[j].slot % cols) * W, (jobs[j].slot / cols) * H, W, H, BASE); }); for (auto& t : th) t.join();
+    writePAM(out + "/" + s.name + ".pam", sheet); FILE* f = fopen((out + "/" + s.name + ".json").c_str(), "w"); fputs(js.c_str(), f); fclose(f); printf("%s: %d frames\n", s.name.c_str(), (int)jobs.size()); fflush(stdout); } }

@@ -63,7 +63,7 @@ void main() { vec4 t = cel(floor(vPx) + .5); if (t.a < .5) discard; float l = do
 // the light of a weapon, on the weapon's own sheet: its shining parts burn, and a hard line of its colour runs around them
 const BLADE = CEL + /* glsl */`
 uniform vec3 uAura, uHot; uniform float uEdge, uHalo, uWhole, uSolve; varying vec2 vPx; varying vec3 vW;
-float gem(vec4 t) { return step(.5, t.a) * smoothstep(.02, .10, t.b - t.r); }   // the blue of crystal and ice
+float gem(vec4 t) { return step(.99, t.a); }   // look.js marks what shines by itself: only there the sheet is fully opaque
 float part(vec2 p) { vec4 t = cel(p); return max(step(.5, t.a) * uWhole, gem(t)); }
 void main() {
   vec2 p = floor(vPx) + .5; vec4 t = cel(p); float k = max(gem(t), uWhole * .42), a = 0., b = 0.; for (int i = 0; i < 4; i++) { vec2 d = i == 0 ? vec2(1., 0.) : i == 1 ? vec2(-1., 0.) : i == 2 ? vec2(0., 1.) : vec2(0., -1.); a = max(a, part(p + d)); b = max(b, max(part(p + d * 2.), part(p + d + d.yx))); }
@@ -88,7 +88,7 @@ export class Sprite {
     if (!this.blade) { this.c = { uCut: v(new THREE.Vector4()), uOff: v(new THREE.Vector2()) }; this.w = { tSheet: v(null), uSheet: v(new THREE.Vector2()), uEdge: v(0), uHalo: v(0), uWhole: v(0) }; this.blade = new THREE.Mesh(Sprite.geo, material({ vert: VERT, frag: BLADE, uniforms: { ...this.u, ...this.c, ...this.w }, defines: { LIFT: '.02' }, ...ADD_BLEND })); this.blade.renderOrder = 13; /* after the card has been drawn again */ this.blade.frustumCulled = false; this.mesh.parent.add(this.blade); }
     const w = this.w; w.tSheet.value = arm.tex; w.uSheet.value.set(arm.tex.image.width, arm.tex.image.height); w.uEdge.value = edge; w.uHalo.value = halo; w.uWhole.value = whole; this.blade.visible = this.on; }
   /** where the middle of the weapon is right now */
-  tip(yaw, out) { if (!this.lit) return null; const c = this.c, x = (c.uOff.value.x + c.uCut.value.z / 2 - this.meta.fw / 2) / PX, y = (this.meta.base - c.uOff.value.y - c.uCut.value.w / 2) / PX; return out.set(this.pos.x + Math.cos(yaw) * x, this.pos.y + y, this.pos.z - Math.sin(yaw) * x); }
+  tip(yaw, out) { const c = this.c; if (!this.lit || (c.uCut.value.z < 2 && c.uCut.value.w < 2)) return null; /* nothing of it to be seen from here */ const x = (c.uOff.value.x + c.uCut.value.z / 2 - this.meta.fw / 2) / PX, y = (this.meta.base - c.uOff.value.y - c.uCut.value.w / 2) / PX; return out.set(this.pos.x + Math.cos(yaw) * x, this.pos.y + y, this.pos.z - Math.sin(yaw) * x); }
   put(c, frame, dir, q = this.meta.cut) { const k = (frame * 8 + dir) * 6; c.uCut.value.set(q[k], q[k + 1], q[k + 2], q[k + 3]); c.uOff.value.set(q[k + 4], q[k + 5]); }
   static quant(theta, prev) { // nearest of 8 directions, with hysteresis so it does not flicker on a boundary
     const t = theta / (TAU / 8); let d = t - prev; d -= Math.round(d / 8) * 8; return Math.abs(d) < 0.62 ? prev : ((Math.round(t) % 8) + 8) % 8; }

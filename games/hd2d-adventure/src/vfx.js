@@ -18,8 +18,8 @@ export const AURA = {
   holy: { id: 'holy', i: 9, name: 'แสงเทพ', c: [2.5, 1.18, 0.14], hot: [2.7, 1.95, 0.80], css: '#ffd76a' },
   shadow: { id: 'shadow', i: 10, name: 'เงา', c: [1.5, 0.08, 1.42], hot: [2.5, 0.75, 2.2], css: '#ee84e4' },
   // what only monsters use: poison, stones and roots, threads and bandages
-  venom: { id: 'venom', i: 12, c: [1.05, 1.75, 0.08], hot: [2.0, 2.5, 0.7], css: '#cde84a' },
-  earth: { id: 'earth', i: 6, dull: true, c: [1.45, 0.86, 0.34], hot: [2.0, 1.55, 0.85], css: '#f0c078' },
+  venom: { id: 'venom', name: 'พิษ', i: 12, c: [1.05, 1.75, 0.08], hot: [2.0, 2.5, 0.7], css: '#cde84a' },
+  earth: { id: 'earth', name: 'ดิน', i: 6, dull: true, c: [1.45, 0.86, 0.34], hot: [2.0, 1.55, 0.85], css: '#f0c078' },
   wood: { id: 'wood', i: 6, dull: true /* no element: leaves no mark on a foe */, c: [1.25, 0.92, 0.50], hot: [1.8, 1.6, 1.2], css: '#ffd9a0' },
   silk: { id: 'silk', i: 7, c: [0.95, 1.05, 1.15], hot: [1.5, 1.6, 1.7], css: '#e6f0ff' },
 };
@@ -121,13 +121,14 @@ export class Vfx {
     [this.sg, this.sa] = instanced(shapes, { iR: 3, iU: 3, iP: 3, iC: 4, iD: 4, iQ: 4 }); [this.pg, this.pa] = instanced(sparks, { aA: 4, aB: 4, aV: 4 }); this.maxS = shapes; this.maxP = sparks;
    
     const m = new THREE.Mesh(this.sg, material({ vert: SV, frag: SF, uniforms: { uRamp: { value: ramp } }, side: THREE.DoubleSide, ...ADD_BLEND })), p = new THREE.Mesh(this.pg, material({ vert: PV, frag: PF, side: THREE.DoubleSide, ...ADD_BLEND })); m.frustumCulled = p.frustumCulled = false; m.renderOrder = 9; p.renderOrder = 10; scene.add(m, p);
-    this.shapes = []; this.lights = []; this.P = new Float32Array(sparks * 14); this.pn = 0; this.head = 0; this.later = []; this.flash = 0; this.flashCol = [1, 1, 1]; this.gain = 1; }
+    this.shapes = []; this.lights = []; this.P = new Float32Array(sparks * 14); this.pn = 0; this.head = 0; this.later = []; this.flash = 0; this.flashCol = [1, 1, 1]; this.gain = 1; this.ctx = null; }
   // ---- primitives
   /** o: type, x,y,z, w,h (half sizes), face 'cam' | 'up' (stands, turns to camera) | 'flat' | [right, up], aura or c + c2, life, grow, a (strength), follow */
   shape(o) { if (this.shapes.length >= this.maxS) this.shapes.shift(); const au = o.aura || AURA.gold, s = { t: 0, life: 0.4, w: 1, h: 0, face: 'cam', c: au.c, c2: au.hot, a: 1, grow: 0, seed: R(), bias: 0.35, spin: 0, ...o }; s.h ||= s.w; const k = LOOK.s[s.type] ?? LOOK.size; s.a *= this.gain * (LOOK.a[s.type] ?? LOOK.str); s.au = au; s.off = s.face === 'up' ? -s.h * (1 - k) : 0; s.w *= k; if (s.face !== 'axis') s.h *= k; if (s.to) s.to *= k; s.w0 = s.w; s.h0 = s.h; if (s.type === T.RING) shock(this, s); else if (s.type === T.WAVE) furrow(this, s); this.shapes.push(s); return s; }
   light(x, y, z, r, c, k = 1, life = 0.3, follow) { const l = { x, y, z, r, c, k: life > 1e6 ? k : k * this.gain * LOOK.light, life, t: 0, follow }; this.lights.push(l); return l; }
   spark(x, y, z, vx, vy, vz, c, size = 0.05, life = 0.5, { g = 0, drag = 2.5, k = 1 } = {}) { if (R() > LOOK.sparks) return; size *= LOOK.spark; const i = this.head * 14, P = this.P; this.head = (this.head + 1) % this.maxP; this.pn = Math.min(this.maxP, this.pn + 1); P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = vx; P[i + 4] = vy; P[i + 5] = vz; P[i + 6] = c[0] * k; P[i + 7] = c[1] * k; P[i + 8] = c[2] * k; P[i + 9] = size; P[i + 10] = P[i + 11] = life; P[i + 12] = g; P[i + 13] = drag; }
-  after(s, fn) { const g = this.gain; this.later.push([s, () => { this.gain = g; fn(); this.gain = 1; }]); }
+  /** ctx = whose skill it belongs to and how strong it is: whatever a skill sets off later still knows it */
+  after(s, fn) { const g = this.gain, c = this.ctx; this.later.push([s, () => { this.gain = g; this.ctx = c; fn(); this.gain = 1; this.ctx = null; }]); }
   // ---- phrases
   burst(x, y, z, au, n = 14, v = 6, o = {}) { for (let i = 0; i < n; i++) { const a = R() * TAU, b = (R() - 0.3) * 1.5, s = v * (0.35 + R() * 0.8), h = Math.cos(b) * s; this.spark(x, y, z, Math.cos(a) * h, Math.sin(b) * s + 1.2, Math.sin(a) * h, R() < 0.3 ? au.hot : au.c, 0.035 + R() * 0.035, 0.25 + R() * 0.4, { g: 9, drag: 2.2, ...o }); } }
   motes(x, y, z, r, au, n = 6, up = 2.2) { for (let i = 0; i < n; i++) { const a = R() * TAU, d = Math.sqrt(R()) * r; this.spark(x + Math.cos(a) * d, y + R() * 0.4, z + Math.sin(a) * d, (R() - 0.5) * 0.6, up * (0.5 + R()), (R() - 0.5) * 0.6, au.c, 0.03 + R() * 0.035, 0.6 + R() * 0.7, { drag: 0.5 }); } }

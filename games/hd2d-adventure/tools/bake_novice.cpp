@@ -4,8 +4,10 @@
 //   g++ -O3 -march=native -ffast-math -std=c++17 -pthread bake_novice.cpp -o bake_novice
 //   ./bake_novice <outdir> [sheet[,sheet]|all] [plan|game|quick]      -> <sheet>.pam and <sheet>.json
 // plan = the few moves of the plan page, game = every move the game has, quick = single frames to look at
+#ifndef BAKE_NO_MAIN   // bake_wear.cpp has included it already
 #define BAKE_NO_MAIN
 #include "bake_hero.cpp"
+#endif
 enum { CLOTH, STRAW, CROWN, CAP, WOLF, DRAGON, WOOD, AXE, STAFF, ICE, JELLY, BERRY, HONEY, TUSK, CLAW, SHARD, CORE, NPAL };
 struct Swap { int mat; uint32_t c[5]; };
 static uint32_t PAL[NPAL][NMAT][5];
@@ -16,7 +18,7 @@ static void palettes() {
   palette(CLOTH, {{HAIR, {0x4a2a26, 0x7a4632, 0xa96a3e, 0xd39a58, 0xf6cf8c}}, {TUNIC, {0x7a5a4c, 0xb08c68, 0xdcc094, 0xf4e4c0, 0xfffae6}}, {CREAM, {0x8a7a8c, 0xbcb2ba, 0xe2dcde, 0xfaf6f2, 0xffffff}}, {SCARF, {0x7a2a1c, 0xb4472a, 0xe4743a, 0xfaa45a, 0xffd49a}}, {PANTS, {0x23284a, 0x38446c, 0x546690, 0x7c90b4, 0xaebcd6}}, {BOOT, {0x2c1820, 0x522e2a, 0x7c4a34, 0xa87048, 0xd29e6c}}});
   palette(STRAW, {{HORN, {0x6e4a24, 0xa87a34, 0xdcb050, 0xf8da80, 0xfff6c4}}, {RAG, {0x5c1420, 0x96242c, 0xd0443c, 0xf27c56, 0xffba8e}}});
   palette(CAP, {{SCARF, {0x5a1226, 0x9a1f30, 0xd43c3a, 0xf4705a, 0xffb492}}});
-  palette(WOLF, {{HAIR, {0x4e5a80, 0x8094b8, 0xb4c6de, 0xe2eef8, 0xffffff}}, {RAG, {0x7a3c5c, 0xb4607c, 0xe08ca0, 0xf8bcc4, 0xffe4e4}}});
+  palette(WOLF, {{HAIR, {0x4e5a80, 0x8094b8, 0xb4c6de, 0xe2eef8, 0xffffff}}, {RAG, {0x7a404c, 0xb46478, 0xe08ca0, 0xf8bcc4, 0xffe4e4}}});
   palette(DRAGON, {{HORN, {0x2a1018, 0x561c1e, 0x8c3024, 0xc6582c, 0xf49a4a}}, {SLIME, {0x9a2c10, 0xdc5a18, 0xff9430, 0xffc860, 0xfff2b0}}});
   palette(WOOD, {{HORN, {0x4a2c1c, 0x7a4e2a, 0xb07c42, 0xdaac68, 0xf8dca4}}});
   palette(AXE, {{HORN, {0x3c241a, 0x653f26, 0x91603a, 0xbd8a56, 0xe2b886}}});
@@ -119,6 +121,7 @@ static void goods(Body& o, int k) {
   if (k == CORE) { m.ell(at(0, 0, 0), I, {9.6f, 8.6f, 7.6f}, ROCK, 1, 1); for (auto p : {V{-7, 5, 0}, V{7, 4.6f, 0}, V{-6, -5.6f, 1}, V{6.4f, -5.4f, 1}}) m.ell(c + p, I, {3.8f, 3.4f, 3.6f}, ROCK, 0, 0, 0.03f); m.ell(at(0, 0, 6), I, {4.4f, 4.4f, 3}, SLIME, 0, 0, 0.1f); } }
 
 static Pose stand(float t, bool closed) { Pose p = idlePose(t, closed); p.arm[1].bend = 36; p.arm[1].swing += 4; return p; }
+#ifndef BAKE_WEAR
 int main(int argc, char** argv) {
   palettes(); const std::string out = argc > 1 ? argv[1] : ".", which = argc > 2 ? "," + std::string(argv[2]) + "," : ""; const std::string mode = argc > 3 ? argv[3] : "plan"; const bool quick = mode == "quick", game = mode == "game";
   struct Sheet { const char* n; int kind; bool girl; int k; }; // kind 0 body, 1 hair, 2 hair under a hat, 3 hat, 4 weapon, 5 pictures for the bag
@@ -142,3 +145,4 @@ int main(int argc, char** argv) {
       start += a.frames; } js += "}" + (s.kind == 4 ? "," + back + "\"" : std::string()) + "}";
     std::atomic<size_t> n{0}; vector<std::thread> th; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); i++) th.emplace_back([&] { for (size_t j; (j = n++) < jobs.size();) renderFrame(jobs[j].m, jobs[j].yaw, sheet, (jobs[j].slot % cols) * W, (jobs[j].slot / cols) * H, W, H, BASE); }); for (auto& t : th) t.join();
     writePAM(out + "/" + s.n + ".pam", sheet); FILE* f = fopen((out + "/" + s.n + ".json").c_str(), "w"); fputs(js.c_str(), f); fclose(f); printf("%s: %d frames\n", s.n, total * 8); fflush(stdout); } }
+#endif

@@ -3,8 +3,10 @@
 //
 //   g++ -O3 -march=native -ffast-math -std=c++17 -pthread bake_classes.cpp -o bake_classes
 //   ./bake_classes <outdir> [class[,class]] [animations]      -> <class>.pam and <class>.json
+#ifndef BAKE_NO_MAIN   // bake_wear.cpp has included it already
 #define BAKE_NO_MAIN
 #include "bake_hero.cpp"
+#endif
 
 enum { MAGE = 2, ARCHER, PRIEST, ASSASSIN };
 // ------------------------------------------------------------------ colours: only what differs from the hero
@@ -143,6 +145,7 @@ KEYS(fling, {0, {5, 24, 8}, {0.8f, 0.4f, -0.2f}, {-5, 26, 9}, {-0.8f, 0.4f, -0.2
 KEYS(seal, {0, {-4, 24, 8}, {-0.6f, 0.6f, 0.2f}, {4, 24, 8}, {0.6f, 0.6f, 0.2f}, 0, 0, 10, {0, -2.4f, 0}, {3.8f, 0, 3}, {-3.8f, 0, -3}, 0, HANG}, {0.4f, {-1.6f, 28, 9.4f}, {-0.35f, 1, 0.1f}, {1.6f, 28, 9.4f}, {0.35f, 1, 0.1f}, 0, 0, 6, {0, -3.4f, 0}, {4, 0, 3.4f}, {-4, 0, -3.4f}, -0.2f, {0, 0.5f, -0.9f}}, {1, {-1.6f, 28.4f, 9.4f}, {-0.35f, 1, 0.1f}, {1.6f, 28.4f, 9.4f}, {0.35f, 1, 0.1f}, 0, 0, 4, {0, -3.6f, 0}, {4, 0, 3.4f}, {-4, 0, -3.4f}, -0.4f, {0, 1, -0.7f}})
 KEYS(fangdive, {0, {-4, 27, 10}, {-0.2f, -1, 0.3f}, {4, 27, 10}, {0.2f, -1, 0.3f}, 0, 0, 34, {0, 1, 0}, {3, 9, -4}, {-3, 7, -7}, 0.6f, {0.05f, 1, -0.25f}}, {1, {-4, 26.6f, 10.4f}, {-0.2f, -1, 0.3f}, {4, 26.6f, 10.4f}, {0.2f, -1, 0.3f}, 0, 0, 36, {0, 1, 0}, {3, 8.6f, -4.4f}, {-3, 7.4f, -6.6f}, 0.6f, {-0.05f, 1, -0.3f}})
 
+#ifndef BAKE_WEAR
 int main(int argc, char** argv) {
   palettes(); const std::string out = argc > 1 ? argv[1] : ".", which = argc > 2 ? argv[2] : "mage,archer,priest,assassin", only = argc > 3 ? argv[3] : ""; const bool all = only.empty();
   struct Look { const char* n; int id; }; for (Look L : {Look{"mage", MAGE}, {"archer", ARCHER}, {"priest", PRIEST}, {"assassin", ASSASSIN}}) { if (which.find(L.n) == std::string::npos) continue; const int id = L.id; auto as = [&](std::function<Pose(float)> f, char how) { return [=](float t) { return carry(f(t), id, how); }; };
@@ -154,3 +157,4 @@ int main(int argc, char** argv) {
     std::atomic<size_t> n{0}; vector<std::thread> th; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); i++) th.emplace_back([&] { for (size_t j; (j = n++) < jobs.size();) renderFrame(jobs[j].m, jobs[j].yaw, sheet, (jobs[j].slot % cols) * W, (jobs[j].slot / cols) * H, W, H, BASE); }); for (auto& t : th) t.join();
     writePAM(out + "/" + L.n + ".pam", sheet); FILE* o = fopen((out + "/" + L.n + ".json").c_str(), "w"); fputs(js.c_str(), o); fclose(o); printf("%s: %d frames, sheet %dx%d\n", L.n, total * 8, sheet.w, sheet.h); }
 }
+#endif
