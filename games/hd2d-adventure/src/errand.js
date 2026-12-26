@@ -3,7 +3,7 @@
 import { TALES, TALE, DONE, REFILL, stage, taleStep, count, accept, dry, canRefill, refill, hear, reward, giftOf } from './tales.js';
 import { BEASTS } from './bestiary.js';
 import { KINDS } from './beasts.js';
-import { ITEMS, item, split, wear, why } from './items.js';
+import { ITEMS, item, shade, wear, why } from './items.js';
 import { DISH, whyCook } from './food.js';
 import { ready, share } from './eggs.js';
 import { BONDS } from './pets.js';
@@ -40,7 +40,7 @@ function glyph(k, c) { return marks[k + c] ||= (() => { const R = GLYPH[k], S = 
 
 /** the things of a reward as pictures with their names, then what one learns from it and the coins. xp = '' leaves it out. T, lv = for whom:
  *  says which weapon is made for him, and from which level on he can wear it */
-export function gifts(things, xp, gold, T, lv) { const d = el('div', 'errand-gift'); things.forEach(([k, n], i) => { const b = el('span', 'errand-thing g' + split(k)[1]), I = item(k), g = gradeName(k), t = el('span'); t.append(named(k, n)); if (g) t.append(el('small', '', `${g}${T && I.slot === 'arm' ? ' อาวุธของอาชีพคุณ' : ''}${I.slot && lv < I.lv ? ` ใส่ได้ตอนเลเวล ${I.lv}` : ''}`)); b.style.setProperty('--d', i * 0.12 + 's'); b.append(pic(k), t); d.append(b); }); const p = el('p', 'errand-pay'); if (xp) p.append(el('b', '', xp)); if (gold) p.append(coins(gold)); d.append(p); return d; }
+export function gifts(things, xp, gold, T, lv) { const d = el('div', 'errand-gift'); things.forEach(([k, n], i) => { const b = el('span', 'errand-thing g' + shade(k)), I = item(k), g = gradeName(k), t = el('span'); t.append(named(k, n)); if (g) t.append(el('small', '', `${g}${T && I.slot === 'arm' ? ' อาวุธของอาชีพคุณ' : ''}${I.slot && lv < I.lv ? ` ใส่ได้ตอนเลเวล ${I.lv}` : ''}`)); b.style.setProperty('--d', i * 0.12 + 's'); b.append(pic(k), t); d.append(b); }); const p = el('p', 'errand-pay'); if (xp) p.append(el('b', '', xp)); if (gold) p.append(coins(gold)); d.append(p); return d; }
 /** the steps of an errand with what is over ticked off. now = the running one (-1 = not begun), tips: 'all' | 'now' */
 export function steps(h, id, now, num1, tips) { const L = el('ol', 'errand-steps'); TALES[id].steps.forEach((s, i) => { const li = el('li', i < now ? 'ok' : i === now ? 'now' : ''), d = el('div'); d.append(el('span', '', i === now && num1 ? `${s.say} ${num1}` : plan(s))); if (tips === 'all' || i === now) d.append(el('small', '', fill(h, s.tip))); li.append(el('i', '', i < now ? '' : String(i + 1)), d); L.append(li); }); return L; }
 

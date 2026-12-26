@@ -1,23 +1,23 @@
 // Small parts that every window shares: elements, item pictures, tiles with the colour of their grade, the window itself, and the
 // buttons that appear beside the hero when something close by can be used.
-import { IDS, icon, label, split, item, GRADES, plus } from './items.js';
+import { ICONS, NEW, icon, recent, label, split, item, GRADES, plus, souls, shade } from './items.js';
 
 export const $ = id => document.getElementById(id);
 /** text goes in as text, never as markup: names may come from other people */
 export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 export const css = (id, text) => { if (!$(id)) { const s = el('style'); s.id = id; s.textContent = text; document.head.append(s); } };
-document.documentElement.style.setProperty('--n', IDS.length);
+document.documentElement.style.setProperty('--n', ICONS.length);
 /** 1234567 -> 1,234,567 */
 export const num = n => Math.round(n).toLocaleString('en-US');
 /** a count of coins with the coin beside it */
 export const coins = (n, cls = '') => { const e = el('span', 'coins ' + cls), b = el('b', '', num(n)); e.append(el('i'), b); e.setAttribute('aria-label', `${num(n)} เหรียญ`); return e; };
-export const pic = (key, cls = '') => { const i = el('i', 'ic ' + cls); i.style.setProperty('--i', icon(key)); i.setAttribute('aria-hidden', 'true'); return i; };
+export const pic = (key, cls = '') => { const i = el('i', 'ic ' + cls); i.style.setProperty('--i', icon(key)); if (recent(key)) { i.classList.add('nw'); i.style.setProperty('--n', NEW.length); } i.setAttribute('aria-hidden', 'true'); return i; };
 /** the name of a thing in the colour of its grade */
-export const named = (key, n = 0, tag = 'span') => { const e = el(tag, 'nm g' + split(key)[1], label(key) + (n > 1 ? ` x${n}` : '')); return e; };
+export const named = (key, n = 0, tag = 'span') => { const e = el(tag, 'nm g' + shade(key), label(key) + (n > 1 ? ` x${n}` : '')); return e; };
 /** the word for a grade, for things that have one: '' for herbs and food */
 export const gradeName = key => { const I = item(key); return I && (I.slot || I.pslot || I.egg) ? GRADES[split(key)[1]].name : ''; };
 /** a tile like those in the bag. o: n (how many, shown from 2 on unless `all`), name (false = picture only), note (a small red word), on (pressed), dim, click */
-export function tile(key, o = {}) { const b = el('button', `tile g${split(key)[1]}${o.dim ? ' none' : ''}`), p = plus(key), I = item(key); b.type = 'button'; b.dataset.k = key; b.append(pic(key), el('b', '', p ? '+' + p : o.n > 1 || (o.n && o.all) ? num(o.n) : '')); if (o.name !== false) b.append(el('span', '', I.name)); if (o.note) b.append(el('u', '', o.note)); if (p && o.n > 1) b.append(el('em', '', 'x' + o.n)); if (o.on !== undefined) b.setAttribute('aria-pressed', !!o.on); const g = gradeName(key); b.setAttribute('aria-label', `${label(key)}${g ? ' ' + g : ''}${o.n > 1 ? ` ${o.n} ชิ้น` : ''}`); if (o.click) b.onclick = o.click; return b; }
+export function tile(key, o = {}) { const b = el('button', `tile g${shade(key)}${o.dim ? ' none' : ''}`), p = plus(key), I = item(key); b.type = 'button'; b.dataset.k = key; b.append(pic(key), el('b', '', p ? '+' + p : o.n > 1 || (o.n && o.all) ? num(o.n) : '')); if (o.name !== false) b.append(el('span', '', I.tag || I.name)); const S = souls(key).length; if (S) { const e = el('s', 'gm'); for (let i = 0; i < S; i++) e.append(el('i')); b.append(e); } if (o.note) b.append(el('u', '', o.note)); if (p && o.n > 1) b.append(el('em', '', 'x' + o.n)); if (o.on !== undefined) b.setAttribute('aria-pressed', !!o.on); const g = gradeName(key); b.setAttribute('aria-label', `${label(key)}${g ? ' ' + g : ''}${o.n > 1 ? ` ${o.n} ชิ้น` : ''}`); if (o.click) b.onclick = o.click; return b; }
 export const button = (text, click, cls = '', off = false) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = click; b.disabled = !!off; return b; };
 /** - 12 + with a hold that runs. get() and set(n) keep the number, max() is asked every time */
 export function stepper(get, set, max, step = 1) { const w = el('span', 'step'), v = el('b'), show = () => v.textContent = num(get()), go = d => { const n = Math.min(max(), Math.max(1, get() + d)); if (n !== get()) { set(n); show(); } }, mk = (t, d, l) => { const b = button(t, () => { }, ''); b.setAttribute('aria-label', l); let h = 0, k = 0; const stop = () => { clearTimeout(h); h = 0; }, run = () => { if (!b.isConnected) return stop(); k++; go(d * step * (k > 24 ? 10 : 1)); h = setTimeout(run, k > 8 ? 45 : 130); }; b.onpointerdown = e => { e.preventDefault(); k = 0; go(d * step); h = setTimeout(run, 380); }; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.onclick = e => { if (!e.detail) go(d * step); }; return b; }; w.append(mk('-', -1, 'ลด'), v, mk('+', 1, 'เพิ่ม')); show(); w.show = show; return w; }

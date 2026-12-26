@@ -3,6 +3,7 @@ import { GRADES, ITEMS, graded } from './wares.js';
 import { PETS, lure, tame } from './pets.js';
 import { FAR } from './far.js';
 import { MINI, WHO } from './minis.js';
+import { SOULS, SOUL_RATE, soul } from './souls.js';
 
 const b = (lv, name, land, drops, boss) => ({ lv, name, land, drops, boss: !!boss });
 /** drops = [what, chance, sure after so many misses until you own one, how many]. '@3' = the third weapon of your own class, '*3' = the
@@ -48,6 +49,12 @@ for (const k in WHO) { const [lv, name, land, drops] = WHO[k]; BEASTS[k] = { ...
 /** what only bosses had before, some of the mini-bosses carry, too: the card of the thing says so */
 for (const id in ITEMS) { const L = MINI.filter(k => WHO[k][3].some(q => q[0] === id)); if (L.length && ITEMS[id].slot && !ITEMS[id].cls && ITEMS[id].from) ITEMS[id].from += ` และมินิบอส${L.map(k => `${WHO[k][1]} เลเวล ${WHO[k][0]}`).join(' กับ')}`; }
 for (const k in PETS) BEASTS[k].drops.push([lure(k), lureRate(PETS[k].lv)]);
+/** what the anvil needs falls everywhere, the better the stronger the foe; what makes the anvil kinder only great foes have */
+for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k], main = lv < 18 ? 'bronze' : lv < 36 ? 'lunar' : 'stellar';
+  if (boss) drops.push([main, 1, 0, 5], ['aegis', 1, 0, 3], ['dragonite', 0.5]); else if (mini) drops.push([main, 1, 0, 3], ['aegis', 1, 0, 2], ['dragonite', 0.2]); else { if (lv < 18) drops.push(['bronze', 0.1]); if (lv >= 12 && lv < 40) drops.push(['lunar', 0.06]); if (lv >= 36) drops.push(['stellar', 0.035]); if (lv >= 5) drops.push(['aegis', 0.03]); }
+  if (boss ? lv >= 40 : mini && lv >= 60) drops.push(['divinite', boss ? 0.12 : 0.04]); }
+/** and every one of them its own soul crystal, all but never */
+for (const k in BEASTS) { const { lv, name, boss, mini } = BEASTS[k], id = soul(k); BEASTS[k].drops.push([id, SOUL_RATE]); Object.assign(ITEMS[id], { name: 'ผลึกวิญญาณ' + name, tag: name, great: boss ? 2 : mini ? 1 : 0, from: `${name} เลเวล ${lv} โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`, worth: Math.round((20000 + lv * 1200) * (boss ? 5 : mini ? 3 : 1)) }); }
 /** how often a creature drops its own lure: 7 in a hundred for the smallest, 4 for the strongest */
 function lureRate(lv) { return Math.round((0.071 - 0.0007 * lv) * 1000) / 1000; }
 export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['honey', 0.08]], LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]];

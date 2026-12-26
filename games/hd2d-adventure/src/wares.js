@@ -1,13 +1,14 @@
 // Every thing there is, its grade, its name in the bag and what it is worth. Tables and small sums only: a server can run the same file.
 //
-// In a bag a thing is written as a key:  id[.grade][+plus]   'iron' = an ordinary sword, 'iron.2' = a rare one, 'iron.2+3' = refined three
-// times. Food, herbs and stones have no grade, so their key is their id.
+// In a bag a thing is written as a key:  id[.grade][+plus][~crystals]   'iron' = an ordinary sword, 'iron.2' = a rare one, 'iron.2+3' = refined
+// three times, 'iron.2+3~slime' = with the soul crystal of a slime in it (souls.js). Food, herbs and stones have no grade, so their key is their id.
 import { JOBS, FIRST, LEGEND, lead } from './jobs.js';
 import { DISHES } from './food.js';
 import { PETS, lure, egg } from './pets.js';
 import { rides } from './riding.js';
 import { WAYS, ARMORY, STEP_LV, STEP_ATK, STEPS, suits, armOf } from './ways.js';
 import { lines, ofArm } from './attr.js';
+import { SOULS, SOUL, SOCKETS, soul, isSoul } from './souls.js';
 
 /** five grades; css is the same in the bag (index.html .g1-.g4), on the ground and in the chat (chat.js .r1-.r4). k = strength of everything it gives, worth = times the price, share = how often a thing that falls is of this grade */
 export const GRADES = [
@@ -41,6 +42,9 @@ const tiny = (pslot, name, lv, from, worth, o) => ({ pslot, name, lv, from, wort
 function lures(a, b) { return Object.fromEntries(Object.entries(PETS).slice(a, b).map(([k, p]) => [lure(k), { name: p.lure, from: `${p.of} ทำตกเอง หรือได้จากเควส`, worth: 90 + p.lv * 14, lure: k }])); }
 /** an egg for everything that can be won over */
 function eggs() { const N = { slime: 'สไลม์', boar: 'หมูป่า', crab: 'ปูหิน', shroom: 'เห็ดพิษ', cactus: 'กระบองเพชร', wolf: 'หมาป่าหิมะ', frost: 'ภูตเหมันต์', salamander: 'ซาลาแมนเดอร์', imp: 'ภูตเพลิง', ghost: 'วิญญาณ', steed: 'ม้านิลมังกร', elephant: 'ช้างศึก', dragon: 'มังกรปีกเพลิง', mare: 'อาชาวิญญาณ' }; return Object.fromEntries(Object.entries(PETS).map(([k, p]) => [egg(k), { name: 'ไข่' + N[k], from: `จับ${p.of}ด้วย${p.lure} แลกกับผู้เล่นอื่น หรือได้จากบอส`, worth: Math.round((150 + p.lv * 30) * (rides(k) ? 1.6 : 1)), egg: k }])); }
+
+/** what the smith needs: ore = [the rows of RATE (refine.js) it is good for]. A good word for the anvil: boost = so much is added to the chance */
+const orb = (name, worth, from, o) => ({ name, worth, from, ...o });
 
 /** hearts, sp, haste, might, ward, crit, def, luck, regen and atk are what it gives */
 export const ITEMS = {
@@ -198,26 +202,36 @@ export const ITEMS = {
   assassinwing: legend('assassin', 'ปีกจันทร์เสี้ยวรัตติกาล', '#d08cff', { haste: 0.05, flee: 0.05 }),
   merchantwing: legend('merchant', 'ปีกเตาหลอมสุริยัน', '#ffa04c', { hearts: 2, craft: 0.1, luck: 0.2 }),
   ...armory(),
+  // for the anvil, and the crystals of all creatures (their names come from bestiary.js). Pictures: assets/wear/souls.png
+  bronze: orb('แร่สัมฤทธิ์', 60, 'มอนสเตอร์เลเวล 1 ถึง 17 ช่างตีเหล็ก และหลอมจากวัสดุ', { ore: ['1'] }),
+  lunar: orb('แร่จันทรา', 350, 'มอนสเตอร์เลเวล 12 ถึง 39 ช่างตีเหล็ก และหลอมจากแร่สัมฤทธิ์', { ore: ['2'] }),
+  stellar: orb('แร่ดารา', 1400, 'มอนสเตอร์เลเวล 36 ขึ้นไป บอส และหลอมจากแร่จันทรา', { ore: ['3', '4'] }),
+  aegis: orb('แร่เกราะแก้ว', 900, 'มอนสเตอร์เลเวล 5 ขึ้นไป บอส และหลอมจากแร่จันทรา', { ore: ['a'] }),
+  dragonite: orb('แร่มังกร', 9000, 'บอสและมินิบอส', { boost: 0.1 }),
+  divinite: orb('แร่เทวะ', 42000, 'บอสเลเวล 40 ขึ้นไป และมินิบอสเลเวล 60 ขึ้นไป (หายากมาก)', { boost: 0.2 }),
+  ...Object.fromEntries(SOUL.map(k => [soul(k), { name: 'ผลึกวิญญาณ', from: '', soul: k }])),
 };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const IDS = Object.keys(ITEMS), SLOTS = ['hat', 'mask', 'mouth', 'arm'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ' };
 export const wearable = slot => IDS.filter(i => ITEMS[i].slot === slot), ARMS = wearable('arm');
 
 // ---- keys
-const seen = new Map(), NONE = [null, 0, 0];
-/** a key taken apart: [id, grade, plus]; [null, 0, 0] if it means nothing */
-export function split(key) { let q = seen.get(key); if (q) return q; const m = typeof key === 'string' && key.length < 24 ? /^([a-z]+)(?:\.([1-4]))?(?:\+(10|[1-9]))?$/.exec(key) : null; if (!m || !own(ITEMS, m[1])) return NONE; const I = ITEMS[m[1]]; if ((m[2] && !graded(m[1])) || (m[3] && I.slot !== 'arm')) return NONE; q = [m[1], +m[2] || 0, +m[3] || 0]; if (seen.size > 4000) seen.clear(); seen.set(key, q); return q; }
-export const join = (id, grade = 0, plus = 0) => id + (grade ? '.' + grade : '') + (plus ? '+' + plus : '');
-export const base = key => split(key)[0], grade = key => split(key)[1], plus = key => split(key)[2], valid = key => split(key)[0] !== null;
+const seen = new Map(), NONE = [null, 0, 0, []];
+/** a key taken apart: [id, grade, plus, [kinds whose crystals sit in it]]; [null, 0, 0, []] if it means nothing */
+export function split(key) { let q = seen.get(key); if (q) return q; const m = typeof key === 'string' && key.length < 64 ? /^([a-z]+)(?:\.([1-4]))?(?:\+(10|[1-9]))?((?:~[a-z]+)*)$/.exec(key) : null; if (!m || !own(ITEMS, m[1])) return NONE; const I = ITEMS[m[1]]; if ((m[2] && !graded(m[1])) || (m[3] && !I.slot)) return NONE; const S = m[4] ? m[4].slice(1).split('~') : []; if (S.length > (SOCKETS[I.slot] || 0) || !S.every(k => isSoul(k) && SOULS[k].slot === I.slot)) return NONE; q = [m[1], +m[2] || 0, +m[3] || 0, S]; if (seen.size > 4000) seen.clear(); seen.set(key, q); return q; }
+export const join = (id, grade = 0, plus = 0, souls = []) => id + (grade ? '.' + grade : '') + (plus ? '+' + plus : '') + souls.map(k => '~' + k).join('');
+export const base = key => split(key)[0], grade = key => split(key)[1], plus = key => split(key)[2], souls = key => split(key)[3], sockets = key => SOCKETS[item(key)?.slot] || 0, valid = key => split(key)[0] !== null;
 /** things to wear and eggs come in grades; the rest does not */
 export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?.egg);
 export const item = key => ITEMS[split(key)[0]];
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend), ...IDS.filter(i => ITEMS[i].fashion), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], ICONS = [...IDS.filter(i => !LATE.includes(i)), ...LATE];
-/** its place in assets/wear/icons.png */
-export const icon = key => ICONS.indexOf(split(key)[0]);
-export const label = key => { const [id, , p] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') : ''; };
-export const tint = key => GRADES[split(key)[1]].css;
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend), ...IDS.filter(i => ITEMS[i].fashion), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+/** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
+export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
+export const label = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
+export const tint = key => GRADES[shade(key)].css;
+/** the number of the colour a thing is shown in: its grade; crystals and what is meant for the anvil have none, but some of them are rarer than any grade */
+export const shade = key => { const [id, g] = split(key), I = ITEMS[id]; return !I ? 0 : I.soul ? 4 : I.boost ? (I.boost > 0.15 ? 3 : 2) : I.ore ? Math.min(2, ['bronze', 'lunar', 'stellar'].indexOf(id) + (id === 'aegis' ? 2 : 0)) : g; };
 /** a number of a thing with its grade in it (ward and the like stay what they are) */
 export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' ? 1 : GRADES[grade(key)].k) : 0; };
 
@@ -265,10 +279,10 @@ export const all = (t, id) => Object.keys(t.bag).filter(k => base(k) === id).sor
 /** is there any, whatever its grade */
 export const has = (t, id) => Object.keys(t.bag).some(k => base(k) === id);
 /** the order of a tidy bag */
-export const order = (a, b) => { const [i, g, p] = split(a), [j, h, q] = split(b); return IDS.indexOf(i) - IDS.indexOf(j) || h - g || q - p; };
+export const order = (a, b) => { const [i, g, p] = split(a), [j, h, q] = split(b); return IDS.indexOf(i) - IDS.indexOf(j) || h - g || q - p || (a < b ? -1 : a > b ? 1 : 0); };
 
 // ---- worth
 const TAG = [0, 260, 900, 2800, 7200, 18000, 52000, 140000];
 /** what a thing is worth among travellers */
-export function price(key) { const [id, g, p] = split(key); if (!id) return 0; const I = ITEMS[id]; let v = I.worth || 0; if (!v) v = I.slot === 'arm' ? (I.tier ? TAG[I.tier] : 60 + I.atk * 26) : I.slot ? 90 + I.lv * (I.slot === 'hat' ? 34 : 28) : PLAIN[id] || 6; return Math.max(1, Math.round(v * GRADES[g].worth * (1 + 0.1 * p ** 1.35))); }
+export function price(key) { const [id, g, p, S] = split(key); if (!id) return 0; const I = ITEMS[id]; let v = I.worth || 0; if (!v) v = I.slot === 'arm' ? (I.tier ? TAG[I.tier] : 60 + I.atk * 26) : I.slot ? 90 + I.lv * (I.slot === 'hat' ? 34 : 28) : PLAIN[id] || 6; return Math.max(1, Math.round(v * GRADES[g].worth * (1 + 0.1 * p ** 1.35))) + S.reduce((s, k) => s + price(soul(k)), 0); }
 const PLAIN = { jelly: 4, berry: 9, honey: 14, tusk: 7, claw: 9, shard: 13, ore: 11 };

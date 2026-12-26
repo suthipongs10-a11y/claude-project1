@@ -34,4 +34,4 @@ export class Deeds {
 export const fair = (t, life = 1) => (0.2 + t / 10) * life;
 
 /** the present for the MVP of a real boss: something everybody can use, better with its level */
-export function present(lv, rnd = Math.random) { const L = lv < 20 ? [['ore', 4], ['honey', 2]] : [['core', 1 + Math.floor(lv / 30)], ['ore', 4 + Math.floor(lv / 20)]]; if (rnd() < 0.06 + lv / 1500) L.push(['sunlamp', 1]); return L; }
+export function present(lv, rnd = Math.random) { const L = lv < 20 ? [['ore', 4], ['honey', 2]] : [['core', 1 + Math.floor(lv / 30)], ['ore', 4 + Math.floor(lv / 20)]]; L.push(lv < 18 ? ['bronze', 5] : lv < 40 ? ['lunar', 3] : ['stellar', 2]); if (rnd() < 0.06 + lv / 1500) L.push(['sunlamp', 1]); return L; }

@@ -3,7 +3,7 @@
 // travellers who come and look (made up by the game), coins that pile up, and the window with the places, the prices and the money.
 import * as THREE from 'three';
 import { canStall, PLACES, openStall, offer, recall, serve, catchUp, collect, closeStall, patience, dear, lot, bid, ask } from './trade.js';
-import { item, icon, label, price, spare, order, stats, RICH, FULL } from './items.js';
+import { item, icon, recent, label, price, spare, order, stats, RICH, FULL } from './items.js';
 import { FIRST, SECOND, title } from './jobs.js';
 import { isSmith } from './craft.js';
 import { Builder, mat, SOLID, colliders, features } from './props.js';
@@ -84,14 +84,14 @@ void main() { vec2 s = floor(vPx + .5), w = max(fwidth(vPx), vec2(1e-4)), p = s 
   #endif
 }` };
 /** the pictures as a texture, and where in each of them something is drawn: so a thing stands on the wood and does not float over it */
-let sheet = null; const pictures = () => sheet ||= loadTexture('./assets/wear/icons.png', { nearest: false, mips: false, repeat: false }).then(tex => { const c = document.createElement('canvas'), w = c.width = tex.image.width, g = c.getContext('2d', { willReadFrequently: true }), seen = {}; c.height = 30; g.drawImage(tex.image, 0, 0);
-  return { tex, w, of: i => seen[i] ||= (() => { if (i < 0 || (i + 1) * 30 > w) return null; const d = g.getImageData(i * 30, 0, 30, 30).data; let a = 30, b = -1, t = 30, u = -1; for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) if (d[(y * 30 + x) * 4 + 3] > 127) { a = Math.min(a, x); b = Math.max(b, x); t = Math.min(t, y); u = Math.max(u, y); } return b < 0 ? null : [i * 30 + a, t, b - a + 1, u - t + 1]; })() }; }).catch(e => { sheet = null; throw e; });
+let sheet = null; const FILES = ['icons', 'souls'], place1 = key => icon(key) + (recent(key) ? 1000 : 0) /* the second strip lies under the first one */, pictures = () => sheet ||= Promise.all(FILES.map(f => loadTexture(`./assets/wear/${f}.png`, { nearest: false, mips: false, repeat: false }))).then(T => { const c = document.createElement('canvas'), w = c.width = Math.max(...T.map(t => t.image.width)), h = c.height = 30 * T.length, g = c.getContext('2d', { willReadFrequently: true }), seen = {}; T.forEach((t, i) => { g.drawImage(t.image, 0, i * 30); t.dispose(); }); const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+  return { tex, w, h, of: n => seen[n] ||= (() => { const i = n % 1000, v = n >= 1000 ? 30 : 0; if (i < 0 || (i + 1) * 30 > w) return null; const d = g.getImageData(i * 30, v, 30, 30).data; let a = 30, b = -1, t = 30, u = -1; for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) if (d[(y * 30 + x) * 4 + 3] > 127) { a = Math.min(a, x); b = Math.max(b, x); t = Math.min(t, y); u = Math.max(u, y); } return b < 0 ? null : [i * 30 + a, v + t, b - a + 1, u - t + 1]; })() }; }).catch(e => { sheet = null; throw e; });
 
 // ---- words
 /** how soon it goes, in words: from the seconds one waits for a buyer */
 const SPEED = [[60, 'ขายไว', 'good'], [200, 'ปานกลาง', 'stall-mid'], [1500, 'ช้า', 'stall-slow'], [Infinity, 'แทบไม่มีคนซื้อ', 'bad']], speed = (key, cost, gold) => { const t = dear(key, cost) ? Infinity : patience(cost, price(key), gold); return [...(SPEED.find(q => t < q[0]) || SPEED.at(-1)).slice(1), t]; };
 const span = t => t < 90 ? `${Math.max(10, Math.round(t / 10) * 10)} วินาที` : t < 5400 ? `${Math.round(t / 60)} นาที` : 'กว่าชั่วโมง';
-const HEAPS = [['อาวุธและเครื่องแต่งตัว', I => I.slot], ['อาหารและของกิน', I => I.dish || I.eat], ['ไข่และตะเกียง', I => I.egg || I.lamp], ['ของล่อมอนสเตอร์', I => I.lure], ['อุปกรณ์คู่หู', I => I.pslot], ['วัสดุและวัตถุดิบ', I => I.stuff || I.part || I.raw]], PARTS = [80, 100, 120, 150];
+const HEAPS = [['ผลึกวิญญาณ', I => I.soul], ['แร่ตีบวก', I => I.ore || I.boost], ['อาวุธและเครื่องแต่งตัว', I => I.slot], ['อาหารและของกิน', I => I.dish || I.eat], ['ไข่และตะเกียง', I => I.egg || I.lamp], ['ของล่อมอนสเตอร์', I => I.lure], ['อุปกรณ์คู่หู', I => I.pslot], ['วัสดุและวัตถุดิบ', I => I.stuff || I.part || I.raw]], PARTS = [80, 100, 120, 150];
 const COME = ['มีอะไรขายบ้างนะ', 'ขอดูหน่อย', 'ร้านน่ารักดี'], TAKE = ['เอาอันนี้', 'กำลังหาอยู่พอดี', 'ถูกใจเลย'], DEAR = ['แพงไปหน่อย', 'ขอคิดดูก่อน'], PASS = ['ไว้แวะมาใหม่', 'ขอเดินดูก่อน'];
 /** where a stall stands, said with the nearest crystal: the land need not be loaded for it */
 const place = S => { const home = S.land === 'home', L = home ? WARPS : REALMS[S.land]?.warps || [], w = L.reduce((a, b) => !a || Math.hypot(b.x - S.at[0], b.z - S.at[1]) < Math.hypot(a.x - S.at[0], a.z - S.at[1]) ? b : a, null); return `${w ? w.name : ''} ${home ? 'แดนผาสายน้ำ' : REALMS[S.land]?.name || ''}`.trim(); };
@@ -185,11 +185,11 @@ export class Stall {
   shade() { const h = this.h; if (!this.g && this.cast !== h.land) return; this.cast = null; this.drawn = h.land; h.pipe.bakeShadows(h.scene, [U.uShadowM, U.uShadowM2].map(m => { const p = this.v.set(0.5, 0.5, 0).applyMatrix4(m.value.clone().invert()), k = (p.y - 2) / SUN.y; return [p.x - SUN.x * k, p.z - SUN.z * k]; })); }
   /** what lies on the counter and in the tray */
   look() {
-    const S = this.h.T?.stall; if (!this.g || !S) return; const n = S.till ? clamp(Math.round(3 + 2.1 * Math.log2(1 + S.till / 40)), 3, PILE) : 0; this.coins.visible = n > 0; this.coins.geometry.setDrawRange(0, n * this.coins.geometry.userData.one); const L = S.list.slice(0, 5).map(q => icon(q[0])), key = L.join(); if (key === this.shown || !this.pics) return; this.shown = key; this.stock(L); }
+    const S = this.h.T?.stall; if (!this.g || !S) return; const n = S.till ? clamp(Math.round(3 + 2.1 * Math.log2(1 + S.till / 40)), 3, PILE) : 0; this.coins.visible = n > 0; this.coins.geometry.setDrawRange(0, n * this.coins.geometry.userData.one); const L = S.list.slice(0, 5).map(q => place1(q[0])), key = L.join(); if (key === this.shown || !this.pics) return; this.shown = key; this.stock(L); }
   stock(L) {
     const h = this.h; if (this.goods) { this.g?.remove(this.goods); h.pipe.dynScene.remove(this.dark); this.goods.geometry.dispose(); this.goods.material.dispose(); this.dark.material.dispose(); this.goods = this.dark = null; } const Q = (L || []).map(i => this.pics.of(i)).filter(Boolean); if (!Q.length) return; const p = [], c = [], u = []; let n = 0, w = 0; while (n < Q.length && w + Q[n][2] / PX + n * 0.05 < DESK[0]) w += Q[n++][2] / PX;
     const gap = (DESK[0] - w) / n; let at = (gap - DESK[0]) / 2; Q.slice(0, n + 1).forEach(([x, y, w, t], i) => { const o = i < n ? [at + w / PX / 2, DESK[1], DESK[2]] : CRATE; at += w / PX + gap; for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { p.push(...o); c.push((a - 0.5) * w / PX, b * t / PX); u.push(x + a * w, y + (1 - b) * t); } });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(c, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); const o = { ...GOODS, side: THREE.DoubleSide, uniforms: { tIcons: { value: this.pics.tex }, uSheet: { value: new THREE.Vector2(this.pics.w, 30) } } };
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(c, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); const o = { ...GOODS, side: THREE.DoubleSide, uniforms: { tIcons: { value: this.pics.tex }, uSheet: { value: new THREE.Vector2(this.pics.w, this.pics.h) } } };
     this.goods = new THREE.Mesh(g, material(o)); this.dark = new THREE.Mesh(g, material({ ...o, depth: true })); this.goods.frustumCulled = this.dark.frustumCulled = false; this.g.add(this.goods); this.g.updateMatrixWorld(true); this.dark.matrixAutoUpdate = false; this.dark.matrix.copy(this.g.matrixWorld); h.pipe.dynScene.add(this.dark); }
 
   // ---- the travellers who come to look
