@@ -304,7 +304,15 @@ const startLayer =
 // placed a single label.
 const cpLayer = checkpoints.map(cp => {
   const [x, y] = pt(cp.lat, cp.lon);
-  const label = cp.name ? `CP${cp.no} · ${cp.name}` : `CP${cp.no}`;
+  // A control with no name of its own sits on a named stop, whose label
+  // already says where it is: draw the star and no second label.
+  if (cp.label && !cp.name) {
+    return `<g class="mk-cp" transform="translate(${x} ${y})">`
+      + `<path class="cp-star" d="${starPath(7, 2.8)}"/></g>`;
+  }
+  // `label` marks a control that sits between numbered checkpoints
+  const tag = cp.label ?? `CP${cp.no}`;
+  const label = cp.name ? `${tag} · ${cp.name}` : tag;
   const size = 13;
   const w = labelWidth(label, size);
   let spot = PLACES[0];
@@ -343,7 +351,8 @@ const tallBox = [
   r2(tallW), r2(tallH),
 ].join(' ');
 
-const cpAria = checkpoints.length ? ` พร้อมจุดเช็คพอยต์ ${checkpoints.length} จุด` : '';
+const numbered = checkpoints.filter(cp => !cp.label).length;
+const cpAria = numbered ? ` พร้อมจุดเช็คพอยต์ ${numbered} จุด` : '';
 const svg = `<svg class="map-svg" viewBox="0 0 ${W} ${H}"
         data-vb-wide="0 0 ${W} ${H}" data-vb-tall="${tallBox}" role="img"
         aria-label="แผนที่เส้นทางปั่น 1,200 กิโลเมตร เริ่มและจบที่ข่วงเมืองปัว จังหวัดน่าน วนผ่านแพร่ อุตรดิตถ์ พิษณุโลก เพชรบูรณ์ และเลย ก่อนเลียบแม่น้ำโขงแล้ววนกลับ${cpAria}">
