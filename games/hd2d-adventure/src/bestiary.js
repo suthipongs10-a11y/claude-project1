@@ -49,10 +49,16 @@ for (const k in WHO) { const [lv, name, land, drops] = WHO[k]; BEASTS[k] = { ...
 /** what only bosses had before, some of the mini-bosses carry, too: the card of the thing says so */
 for (const id in ITEMS) { const L = MINI.filter(k => WHO[k][3].some(q => q[0] === id)); if (L.length && ITEMS[id].slot && !ITEMS[id].cls && ITEMS[id].from) ITEMS[id].from += ` และมินิบอส${L.map(k => `${WHO[k][1]} เลเวล ${WHO[k][0]}`).join(' กับ')}`; }
 for (const k in PETS) BEASTS[k].drops.push([lure(k), lureRate(PETS[k].lv)]);
+/** how much rarer than written above the things are that one goes hunting for: [how often, how many misses until it is sure]. What is of use every
+ *  day, what an errand asks for and what always falls stays as it is */
+const RARER = { foe: [0.5, 2], great: [0.6, 1.7], wing: [0.5, 2], pet: [0.5, 2], core: [0.6, 1] };
+for (const k in BEASTS) { const B = BEASTS[k]; B.drops = B.drops.map(([q, p, sure = 0, n = 1]) => {
+  const I = ITEMS[q], w = !I || I.slot ? (I?.wing ? RARER.wing : B.boss || B.mini ? RARER.great : RARER.foe) : I.pslot || I.egg || I.lamp === 2 ? RARER.pet : q === 'core' && p < 1 ? RARER.core : null;
+  return w ? [q, Math.round(p * w[0] * 1e5) / 1e5, Math.ceil(sure * w[1]), n] : [q, p, sure, n]; }); }
 /** what the anvil needs falls everywhere, the better the stronger the foe; what makes the anvil kinder only great foes have */
 for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k], main = lv < 18 ? 'bronze' : lv < 36 ? 'lunar' : 'stellar';
-  if (boss) drops.push([main, 1, 0, 5], ['aegis', 1, 0, 3], ['dragonite', 0.5]); else if (mini) drops.push([main, 1, 0, 3], ['aegis', 1, 0, 2], ['dragonite', 0.2]); else { if (lv < 18) drops.push(['bronze', 0.1]); if (lv >= 12 && lv < 40) drops.push(['lunar', 0.06]); if (lv >= 36) drops.push(['stellar', 0.035]); if (lv >= 5) drops.push(['aegis', 0.03]); }
-  if (boss ? lv >= 40 : mini && lv >= 60) drops.push(['divinite', boss ? 0.12 : 0.04]); }
+  if (boss) drops.push([main, 1, 0, 5], ['aegis', 1, 0, 3], ['dragonite', 0.3]); else if (mini) drops.push([main, 1, 0, 3], ['aegis', 1, 0, 2], ['dragonite', 0.12]); else { if (lv < 18) drops.push(['bronze', 0.1]); if (lv >= 12 && lv < 40) drops.push(['lunar', 0.06]); if (lv >= 36) drops.push(['stellar', 0.035]); if (lv >= 5) drops.push(['aegis', 0.02]); }
+  if (boss ? lv >= 40 : mini && lv >= 60) drops.push(['divinite', boss ? 0.07 : 0.025]); }
 /** and every one of them its own soul crystal, all but never */
 for (const k in BEASTS) { const { lv, name, boss, mini } = BEASTS[k], id = soul(k); BEASTS[k].drops.push([id, SOUL_RATE]); Object.assign(ITEMS[id], { name: 'ผลึกวิญญาณ' + name, tag: name, great: boss ? 2 : mini ? 1 : 0, from: `${name} เลเวล ${lv} โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`, worth: Math.round((20000 + lv * 1200) * (boss ? 5 : mini ? 3 : 1)) }); }
 /** how often a creature drops its own lure: 7 in a hundred for the smallest, 4 for the strongest */

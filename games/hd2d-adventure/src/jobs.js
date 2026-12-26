@@ -9,7 +9,9 @@ export const FIRST = 10, SECOND = 50, TOP = 120;   // the level for a class, for
 /** at these levels a light goes round whoever got that far, see aura.js */
 export const LEGEND = 100;
 /** what the step from a level to the next one takes. Up to 60 it grows evenly; behind that every level is a longer road */
-export const toil = lv => 90 + lv * 70, climb = lv => Math.round(toil(lv) * (1 + 4 * (Math.max(0, Math.min(lv, TOP) - 60) / 60) ** 1.3));
+export const toil = lv => 90 + lv * 70 /* what foes are worth is measured with it, too */, WIDER = 1.25, climb = lv => Math.round(toil(lv) * WIDER * (1 + 4 * (Math.max(0, Math.min(lv, TOP) - 60) / 60) ** 1.3));
+/** whoever has no class yet and has only just set out hits softly, and is as strong as ever when the class is near */
+export const GREEN = 0.6, green = (lv, job) => job ? 1 : GREEN + (1 - GREEN) * Math.max(0, Math.min(1, (lv - 1) / (FIRST - 1)));
 /** power of a skill by its rank: at five it is what the trainers show, at ten nearly a third more. A little less waiting, too */
 export const might = r => r ? 0.7 + 0.06 * r : 0, haste = r => 1.1 - 0.02 * r;
 

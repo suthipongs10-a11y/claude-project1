@@ -16,6 +16,7 @@ import { wrap } from './folk.js';
 import { clamp, lerp, angDiff, FONT } from './util.js';
 import { Commons } from './commons.js';
 import { Chat } from './chat.js';
+import { Herald } from './herald.js';
 import { Halo, stageOf } from './aura.js';
 import { heightAt } from './map.js';
 import { isWay } from './ways.js';
@@ -63,7 +64,7 @@ class Other {
 
 export class Crowd {
   constructor(h) {
-    this.h = h; this.men = new Map(); this.folk = new Map(); this.t = 0; this.pick = 0; this.sig = ''; this.far = ''; document.body.classList.add('net'); const net = this.net = served ? new Online() : new Commons(), chat = this.chat = new Chat(h, this);
+    this.h = h; this.men = new Map(); this.folk = new Map(); this.t = 0; this.pick = 0; this.sig = ''; this.far = ''; document.body.classList.add('net'); const net = this.net = served ? new Online() : new Commons(), chat = this.chat = new Chat(h, this); this.herald = new Herald(h, this);
     net.on('peers', c => { for (const k of c.left) { this.folk.delete(k); this.gone(k); } for (const k of [...c.joined, ...c.updated]) this.meet(k); }); net.on('mv', L => { const now = performance.now() / 1000; for (const [k, ...m] of L) { const o = this.men.get(k) || this.meet(k); o?.step(m, now); } }); net.on('out', L => { for (const k of L) { const o = this.men.get(k); if (o) { o.steps.length = 0; o.hide(); } } });
     net.on('do', q => q.k === 'mvp' ? h.mvp?.crown(q.peer) : this.men.get(q.peer)?.act(q.k, q.h)); net.on('say', l => chat.heard(l)); net.on('n', () => chat.count()); net.on('open', () => { chat.count(); this.sig = ''; }); net.on('close', () => chat.count()); net.on('new', () => chat.line(null, 'เกมมีรุ่นใหม่แล้ว โหลดหน้านี้ใหม่เพื่ออัปเดต')); net.start();
     /* what I do, for the others */ h.arena.acted = (f, n) => { if (f === h.F && h.T && h.playing) net.act(n, h.P.heading); }; }
@@ -85,7 +86,7 @@ export class Crowd {
     if (!this.net) return; const h = this.h, { P, F, T, mount } = h, now = performance.now() / 1000; this.t += dt;
     if (h.playing && T && h.who === 'me') { const st = Math.max(0, STATE.indexOf(P.sit ? 'sit' : P.state)); this.net.move(h.land.id, [P.x, P.y, P.z, P.heading, st + (mount.on ? 8 : 0), P.hearts / P.max]); const sig = `${mount.on ? mount.k : ''}|${F.aura.id}`; if (sig !== this.sig) { this.sig = sig; this.net.patch({ me: { ride: mount.on ? mount.k : null, au: F.aura.id } }); } } else if (this.sig) { this.sig = ''; this.net.move(null); }
     if ((this.pick -= dt) < 0) { this.pick = 0.3; const L = []; for (const o of this.men.values()) { if (!o.steps.length) { o.near = 1e9; if (o.f && now - o.seen > 30) { /* gone to another land: its pictures go, and it comes back as somebody new */ o.remove(); this.men.set(o.peer, Object.assign(new Other(this, o.peer), { q: o.q, more: o.more, near: 1e9 })); } continue; } const s = o.steps.at(-1); o.near = Math.hypot(s[1] - P.x, s[3] - P.z); if (o.near < SEE + 6 && now > (o.nextT || 0) && (o.due || (!o.f && !o.id))) { /* to dress somebody takes a while: nobody can make us do it ten times a second */ o.due = false; o.nextT = now + 2; o.know(o.q, o.more); } L.push(o); } L.sort((a, b) => a.near - b.near); const most = h.input.touch ? 9 : 18; L.forEach((o, i) => o.want = i < most && o.near < (o.shown ? SEE + 4 : SEE)); }
-    const yaw = h.cam.yaw; for (const o of this.men.values()) if (o.f) { try { o.update(dt, now, !!o.want && o.steps.length > 0, h.frame, yaw); } catch (e) { /* whatever is wrong with somebody else, my own game goes on */ if (!o.odd) console.warn(e); o.odd = true; o.hide(); } if (o.wordsT > 0) o.wordsT -= dt; } if (this.mineT > 0) this.mineT -= dt; this.chat.update(dt); }
+    const yaw = h.cam.yaw; for (const o of this.men.values()) if (o.f) { try { o.update(dt, now, !!o.want && o.steps.length > 0, h.frame, yaw); } catch (e) { /* whatever is wrong with somebody else, my own game goes on */ if (!o.odd) console.warn(e); o.odd = true; o.hide(); } if (o.wordsT > 0) o.wordsT -= dt; } if (this.mineT > 0) this.mineT -= dt; this.chat.update(dt); this.herald.update(dt); }
 
   /** somebody stands next to me: things can be traded at once. A trader of the town comes first */
   use() { const B = this.h.barter, n = B?.net; if (!this.net || !this.h.T || !n?.able || n.deal || n.mine || B.win.shown) return null; let m = null; for (const o of this.men.values()) if (o.shown && o.near < 2.8 && o.who && (!m || o.near < m.near) && n.list.some(q => q.peer === o.peer && !q.busy)) m = o; return m && { d: m.near + 1.5, label: 'ขอแลกของกับ ' + m.who.name, sub: `เลเวล ${m.who.lv}`, css: NAME, go: () => { B.open(); n.ask(m.peer); B.win.fill(); } }; }

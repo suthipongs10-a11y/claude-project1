@@ -5,7 +5,7 @@ import { heightAt, waterAt, realm } from './map.js';
 import { groundAt, near } from './player.js';
 import { AURA, T, plain, rock, crumb, cross } from './vfx.js';
 import { CLASSES, fists } from './classes.js';
-import { might, haste, TOP, climb, toil, rank as rankOf, tree, isWay, wayNo } from './jobs.js';
+import { green, might, haste, TOP, climb, toil, rank as rankOf, tree, isWay, wayNo } from './jobs.js';
 import { UNHOLY, vals } from './ways.js';
 import { fighter, field } from './field.js';
 import { clamp, lerp, damp, angDiff, TAU } from './util.js';
@@ -34,7 +34,7 @@ export class Fighter {
   /** a normal attack is pale, unless the weapon shines by itself: then it leaves its own colour in the air */
   get pale() { return this.tint || (this.shine > 0.3 ? this.aura : plain(this.aura)); }
   charge(v) { this.gauge = Math.min(100, this.gauge + v * (1 + (this.gear?.gauge || 0))); }
-  get atk() { const g = this.gear; return ((this.cls.own ? 14 + (g?.atk || 0) : 16) + this.lv * 4) * this.power * (this.awake > 0 ? 1.4 : 1) * (this.cry > 0 ? 1.15 : 1) * (1 + (g?.might || 0)); }
+  get atk() { const g = this.gear; return ((this.cls.own ? 14 + (g?.atk || 0) : 16) + this.lv * 4) * this.power * (this.awake > 0 ? 1.4 : 1) * (this.cry > 0 ? 1.15 : 1) * (1 + (g?.might || 0)) * (this.cls.own ? green(this.lv, this.cls.id !== 'traveller') : 1); }
   get range() { return this.bare ? 1.5 : this.cls.range * this.long; }
   /** a longbow in practised hands carries further */
   get long() { return 1 + (this.gear?.reach || 0); }
