@@ -10,7 +10,7 @@ const T = (o = {}) => Object.assign(revive({ ...fresh('ทดสอบ', 'm') },
 // ---- the storehouse
 { const t = T(), k = stuff[0]; give(t, k, 10); eq([stash(t, k, 4), t.bag[k], t.store[k]], [4, 6, 4], 'put away'); eq([stash(t, k, 99), t.bag[k], t.store[k]], [6, undefined, 10], 'no more than there is'); eq([stash(t, k, 1), stash(t, 'nothing', 1), stash(t, k, -3), stash(t, k, NaN)], [0, 0, 0, 0], 'nothing out of nothing'); eq([fetchBack(t, k, 3), t.bag[k], t.store[k]], [3, 3, 7], 'fetched'); eq([fetchBack(t, k, 99), t.store[k], fetchBack(t, k, 1)], [7, undefined, 0], 'and the rest');
   t.bag[k] = FULL - 2; t.store[k] = 5; eq([fetchBack(t, k, 5), t.bag[k], t.store[k]], [2, FULL, 3], 'as many as there is room for'); const b = IDS.find(k => ITEMS[k].bound); if (b) { t.bag[b] = 1; eq(stash(t, b, 1), 0, 'what belongs to one alone stays'); } }
-{ const t = T(), arm = IDS.find(k => ITEMS[k].slot === 'hat'); t.bag[arm] = 2; t.wear = { ...t.wear, hat: arm }; eq([spare(t, arm), stash(t, arm, 5), t.bag[arm]], [1, 1, 1], 'what is worn stays on'); }
+{ const t = T(), arm = IDS.find(k => ITEMS[k].slot === 'hat'); t.bag[arm] = 2; t.hat = arm; eq([spare(t, arm), stash(t, arm, 5), t.bag[arm]], [1, 1, 1], 'what is worn stays on'); }
 { const t = T(), K = [...stuff, ...IDS.filter(k => ITEMS[k].slot && !ITEMS[k].bound)]; for (const k of K.slice(0, ROOM)) t.bag[k] = 1; const a = K[0], b = K[ROOM]; eq([pocket(t, a, 2), t.bag[a], pocket(t, b, 2), t.bag[b], t.store[b]], [false, 3, true, undefined, 2], 'a full bag sends new things home'); for (let i = 0; Object.keys(t.store).length < STORE; i++) t.store['x' + i] = 1; const c = K[ROOM + 1]; eq([pocket(t, c, 1), t.bag[c]], [false, 1], 'with both full nothing is lost'); }
 
 // ---- crests
