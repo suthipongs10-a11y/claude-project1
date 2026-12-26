@@ -7,6 +7,7 @@
 // Every creature has one thing it cannot resist (its lure). Only the creature itself drops it, or a quest gives it. What is won is an
 // egg (eggs.js); some of them can be ridden (riding.js).
 import { POWERS, GREAT, EVERY, SOON } from './powers.js';
+import { mark } from './ledger.js';
 
 const S = (name, move, cd, dmg, say, o = {}) => ({ name, move, cd, dmg, say, max: 5, ...o }), P = (name, per, say) => ({ name, per, say, max: 5, passive: true });
 /** move = what the world does with it (pet.js): leap (jumps onto the foe), rush (runs through), bite (three quick bites), spit (throws one),
@@ -51,7 +52,7 @@ export const chance = (t, k, lv, hp = 1, hit = 1) => Math.min(MOST, (wild(lv) * 
 export const whyThrow = (t, k) => !tame(k) ? 'ตัวนี้จับเป็นคู่หูไม่ได้' : !t.bag[lure(k)] ? `ต้องมี${PETS[k].lure}` : '';
 /** throws one. The lure is gone either way. Returns null (not possible), or { ok, p, shakes: 0..3 }. What was won is laid by lay() of eggs.js */
 export function toss(t, k, lv, hp, hit, rnd = Math.random) {
-  if (whyThrow(t, k)) return null; const p = chance(t, k, lv, hp, hit); if (!(t.bag[lure(k)] -= 1)) delete t.bag[lure(k)]; const r = rnd(), ok = r < p; if (!ok) { t.miss[k] = Math.min(9, (t.miss[k] || 0) + 1); return { ok, p, shakes: Math.min(2, Math.floor((1 - r) / Math.max(0.01, 1 - p) * 3)) }; }
+  if (whyThrow(t, k)) return null; const p = chance(t, k, lv, hp, hit); if (!(t.bag[lure(k)] -= 1)) delete t.bag[lure(k)]; mark(t, 'lure'); const r = rnd(), ok = r < p; if (!ok) { t.miss[k] = Math.min(9, (t.miss[k] || 0) + 1); return { ok, p, shakes: Math.min(2, Math.floor((1 - r) / Math.max(0.01, 1 - p) * 3)) }; }
   delete t.miss[k]; return { ok, p, shakes: 3 }; }
 /** it is yours now */
 export function adopt(t, k, lv = 1, g = 0, tr = null) { if (!tame(k) || t.pets.length >= YARD) return null; const p = { k, name: PETS[k].call, lv: Math.max(1, Math.floor(lv)), xp: 0, star: 0, g, tr, sk: [1, 0, 0, 0, 0], bond: 0, food: BORN, hat: null, charm: null }; t.pets.push(p); if (t.pet < 0) t.pet = t.pets.length - 1; return p; }
@@ -103,7 +104,7 @@ const CLOCK = new WeakMap(); export const clock = p => { let c = CLOCK.get(p); i
 export { POWERS, GREAT };
 /** a star more: its own lures and some gold. Returns { lure, n, gold } or null at the top */
 export const starCost = p => p.star >= STARS ? null : { lure: lure(p.k), n: p.star + 1, gold: Math.round((120 + PETS[p.k].lv * 14) * (p.star + 1) ** 1.6 / 10) * 10 };
-export function starUp(t, p) { const c = starCost(p); if (!c || (t.bag[c.lure] || 0) < c.n || t.gold < c.gold) return false; if (!(t.bag[c.lure] -= c.n)) delete t.bag[c.lure]; t.gold -= c.gold; p.star++; return true; }
+export function starUp(t, p) { const c = starCost(p); if (!c || (t.bag[c.lure] || 0) < c.n || t.gold < c.gold) return false; if (!(t.bag[c.lure] -= c.n)) delete t.bag[c.lure]; t.gold -= c.gold; p.star++; mark(t, 'star', p.name); return true; }
 /** what it is worth in a fight. gear = [{ atk, quick, perk }] of what it wears (already with its grade): power as a share of what somebody of
  *  its level hits with, quick = less waiting, perk = how much of its third skill works */
 export const petStats = (p, gear = []) => { const N = nature(p)?.pet || {}, G = p.g || 0, s = k => gear.reduce((a, g) => a + (g[k] || 0), N[k] || 0); return { power: (1 + 0.1 * p.star) * (1 + 0.07 * G) * (1 + s('atk')), quick: Math.min(0.4, s('quick') + 0.02 * p.star), perk: (1 + 0.08 * p.star) * (1 + 0.08 * G) * (1 + s('perk')), size: 1 + 0.03 * p.star + 0.015 * G }; };

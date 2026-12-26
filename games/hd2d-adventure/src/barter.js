@@ -77,7 +77,7 @@ export class Barter {
   wish(d) { const T = this.h.T, v = d.man.v, fine = o => judge(v, o, d.get).ok; for (const key of Object.keys(T.bag).filter(k => v.likes.includes(base(k))).sort((a, b) => price(a) - price(b))) { const has = d.give.items[key] || 0, max = spare(T, key); if (max <= has || (!has && size(d.give) >= WIDE)) continue; const at = n => fine({ gold: d.give.gold, items: { ...d.give.items, [key]: n } }); if (!at(max)) continue; let lo = has + 1, hi = max; while (lo < hi) { const c = lo + hi >> 1; if (at(c)) hi = c; else lo = c + 1; } return { key, n: lo - has, all: lo }; }
     let lo = 1, hi = T.gold - d.give.gold; const at = n => fine({ gold: d.give.gold + n, items: d.give.items }); if (hi < 1 || !at(hi)) return null; while (lo < hi) { const c = lo + hi >> 1; if (at(c)) hi = c; else lo = c + 1; } return { gold: lo }; }
   /** a made-up trade goes through */
-  pass(d) { const h = this.h, T = h.T, v = d.man.v; if (!covers(T, d.give) || !fitsIn(T, d.get, d.give) || !covers(v, d.get) || !swap(v, d.get, d.give)) { d.lock = d.yes = d.theyLock = d.theyYes = false; this.paint(); return; } swap(T, d.give, d.get); h.note(); this.done({ name: v.name, give: copy(d.give), get: copy(d.get), man: d.man }); }
+  pass(d) { const h = this.h, T = h.T, v = d.man.v; if (!covers(T, d.give) || !fitsIn(T, d.get, d.give) || !covers(v, d.get) || !swap(v, d.get, d.give)) { d.lock = d.yes = d.theyLock = d.theyYes = false; this.paint(); return; } swap(T, d.give, d.get, v.name); h.note(); this.done({ name: v.name, give: copy(d.give), get: copy(d.get), man: d.man }); }
 
   // ---- news from real people
   news(k, d) { const h = this.h, H = h.hud, name = (k === 'ask' ? d : d.who || d.e)?.name;

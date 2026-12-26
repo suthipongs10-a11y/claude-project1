@@ -3,6 +3,8 @@
 // Of a traveller t it uses  cook: 0 = never learned, else what was cooked so far (+1)   meal: null | [dish, seconds left]
 // One meal works at a time; the next one takes its place. A class dish (cls) does its full share for that class and half for the others.
 
+import { mark } from './ledger.js';
+
 const dish = (name, lv, worth, need, eat, buff, secs, say, cls) => ({ name, lv, worth, need, eat, buff, secs, say, cls });
 /** need = { ingredient: how many }, eat = what it gives back at once (hearts: 5 = the whole life of a beginner), buff = in the terms of
  *  stats(): might strength, def toughness, speed on foot, haste of blows, crit, sp, regen, heal, luck; secs = how long it lasts */
@@ -35,9 +37,9 @@ export const whyCook = (t, id) => !t.cook ? 'ต้องเรียนทำ�
 /** chance of two plates out of one pot: practice does it, and so does taking it off the fire in time (care 0..1) */
 export const twice = (t, care = 0) => Math.min(0.75, 0.04 * cookLv(t) + 0.4 * care);
 /** cooks one pot; care = how well the fire was minded (0..1). Returns how many plates, 0 = not possible */
-export function cook(t, id, care = 0, rnd = Math.random) { if (!DISHES[id] || whyCook(t, id)) return 0; for (const [k, n] of Object.entries(DISHES[id].need)) if (!(t.bag[k] -= n)) delete t.bag[k]; const n = rnd() < twice(t, care) ? 2 : 1; t.bag[id] = Math.min(999, (t.bag[id] || 0) + n); t.cook += DISHES[id].lv > 2 ? 2 : 1; return n; }
+export function cook(t, id, care = 0, rnd = Math.random) { if (!DISHES[id] || whyCook(t, id)) return 0; for (const [k, n] of Object.entries(DISHES[id].need)) if (!(t.bag[k] -= n)) delete t.bag[k]; const n = rnd() < twice(t, care) ? 2 : 1; t.bag[id] = Math.min(999, (t.bag[id] || 0) + n); t.cook += DISHES[id].lv > 2 ? 2 : 1; mark(t, 'cook'); return n; }
 /** sits down to eat: starts the buff and returns what it gives back at once, or null */
-export function dine(t, id) { const d = DISHES[id]; if (!d || !t.bag[id]) return null; if (!(t.bag[id] -= 1)) delete t.bag[id]; t.meal = [id, d.secs]; return d.eat; }
+export function dine(t, id) { const d = DISHES[id]; if (!d || !t.bag[id]) return null; if (!(t.bag[id] -= 1)) delete t.bag[id]; mark(t, 'eat'); t.meal = [id, d.secs]; return d.eat; }
 /** share of a dish that works for this traveller */
 export const fits = (t, id) => { const c = DISHES[id].cls; return !c || c === t.job ? 1 : 0.5; };
 /** what the meal gives right now, in the terms of stats() */

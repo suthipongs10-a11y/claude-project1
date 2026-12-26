@@ -6,6 +6,7 @@
 import { ITEMS, GRADES, FULL, split, join, item, give, take } from './wares.js';
 import { PETS, PET, YARD, TRAIT, egg, tame, adopt } from './pets.js';
 import { rides } from './riding.js';
+import { mark } from './ledger.js';
 
 /** what an egg takes, in points of warmth: the nests get one a second while one plays, and more for every foe and every step */
 export const need = key => { const [, g] = split(key), k = item(key).egg; return 60 + PETS[k].lv * 9 + g * 60; }, WARM = { foe: 6, metre: 0.06 };
@@ -21,18 +22,18 @@ export function eggShares(lv, hit = 1) { const k = [0.6, 1, 1.5, 2.2][hit] * (1 
 /** after so many eggs without an epic one the next is sure to be one */
 export const PITY = 25;
 /** what is inside the orb: the key of the egg, already in the bag. null = no room */
-export function lay(t, k, lv, hit, rnd = Math.random) { if (!tame(k)) return null; const s = eggShares(lv, hit); let r = rnd(), g = 0; for (let i = 4; i > 0; i--) if ((r -= s[i]) < 0) { g = i; break; } if (g < 3 && t.eggs + 1 >= PITY) g = 3; const key = join(egg(k), g); if ((t.bag[key] || 0) >= FULL) return null; t.eggs = g >= 3 ? 0 : t.eggs + 1; give(t, key); return key; }
+export function lay(t, k, lv, hit, rnd = Math.random) { if (!tame(k)) return null; const s = eggShares(lv, hit); let r = rnd(), g = 0; for (let i = 4; i > 0; i--) if ((r -= s[i]) < 0) { g = i; break; } if (g < 3 && t.eggs + 1 >= PITY) g = 3; const key = join(egg(k), g); if ((t.bag[key] || 0) >= FULL) return null; t.eggs = g >= 3 ? 0 : t.eggs + 1; give(t, key); mark(t, 'catch'); return key; }
 
 // ---- the nests
 export const whyNest = (t, key, lamp = 'lamp') => !isEgg(key) || !t.bag[key] ? 'ไม่มีไข่ใบนี้ในกระเป๋า' : t.nest.length >= nests(t) ? `รังเต็มแล้ว${nests(t) < NESTS.length ? ` ฟักครบ ${NESTS[nests(t)]} ตัวจะได้รังเพิ่ม` : ''}` : !t.bag[lamp] ? `ต้องมี${ITEMS[lamp].name}` : '';
 /** puts an egg into a free nest under a lamp; the lamp is used up */
-export function brood(t, key, lamp = 'lamp') { if (!LAMPS[lamp] || whyNest(t, key, lamp)) return false; take(t, key); take(t, lamp); t.nest.push([key, LAMPS[lamp].n, 0]); return true; }
+export function brood(t, key, lamp = 'lamp') { if (!LAMPS[lamp] || whyNest(t, key, lamp)) return false; take(t, key); take(t, lamp); t.nest.push([key, LAMPS[lamp].n, 0]); mark(t, 'nest'); return true; }
 const lampOf = n => LAMPS[LAMP[n[1]]] || LAMPS.lamp;
 export const needOf = n => Math.round(need(n[0]) * lampOf(n).need), share = n => Math.min(1, n[2] / needOf(n)), ready = n => n[2] >= needOf(n);
 /** warmth for all nests: the indexes of those that got ready just now */
 export function warm(t, v) { const out = []; if (v > 0) t.nest.forEach((n, i) => { if (ready(n)) return; n[2] = Math.min(needOf(n), n[2] + v); if (ready(n)) out.push(i); }); return out; }
 /** the egg goes back into the bag; the lamp is gone */
-export function unnest(t, i) { const n = t.nest[i]; if (!n || (t.bag[n[0]] || 0) >= FULL) return false; give(t, n[0]); t.nest.splice(i, 1); return true; }
+export function unnest(t, i) { const n = t.nest[i]; if (!n || (t.bag[n[0]] || 0) >= FULL) return false; give(t, n[0]); t.nest.splice(i, 1); mark(t, 'unnest'); return true; }
 export const whyHatch = (t, i) => !t.nest[i] ? 'รังนี้ว่างอยู่' : !ready(t.nest[i]) ? 'ไข่ยังอุ่นไม่พอ' : t.pets.length >= YARD ? `คอกเต็มแล้ว (${YARD} ตัว) ปล่อยบางตัวก่อน` : '';
 /** the level it comes out of the egg with: what is great in the wild is a child in the nest, and has to be raised */
 export const young = k => { const lv = PETS[k].lv; return lv < 10 ? lv : Math.ceil(lv / 2); };

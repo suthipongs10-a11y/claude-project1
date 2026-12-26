@@ -121,7 +121,7 @@ export class Net {
     if (d.bind) { if (t.done === d.bind) this.through(); else if (!d.theyLock || t.yes !== d.bind) { this.loose(); d.lock = null; d.yes = 0; } else if (now - d.boundT > WAIT * this.k) this.doubt(); return; }
     const T = this.o.T(); d.cant = !covers(T, d.give) || !fitsIn(T, d.get, d.give); if (d.cant || d.lock !== S) { d.lock = null; d.yes = 0; } if (!d.yes || !d.theyYes) return;
     if (!d.first) { d.e = this.entry(d, 'bound'); this.book.put(d.e); d.bind = t.yes; d.boundT = now; }
-    else if (t.bind === d.yes) { d.e = this.entry(d, 'done'); d.done = d.yes; d.doneT = now; this.pastT = -1e9; this.book.put(d.e); swap(T, d.give, d.get); this.o.keep(); this.o.news('done', { e: d.e, late: false }); } }
+    else if (t.bind === d.yes) { d.e = this.entry(d, 'done'); d.done = d.yes; d.doneT = now; this.pastT = -1e9; this.book.put(d.e); swap(T, d.give, d.get, d.who.name); this.o.keep(); this.o.news('done', { e: d.e, late: false }); } }
   entry(d, state) { return { n: d.n, me: this.id, who: d.who.id, by: d.who.by, peer: d.who.peer, name: d.who.name, first: d.first, give: copy(d.give), get: copy(d.get), at: Date.now(), state, sure: false, ack: false }; }
   /** the first one took its yes back before my word reached it */
   loose() { const d = this.deal; d.e.state = 'void'; this.book.put(d.e); d.bind = 0; d.e = null; d.quiet && this.end(); }
@@ -131,7 +131,7 @@ export class Net {
   shut(w) { const d = this.deal; if (d.done) this.end(); else if (!d.bind) this.end('left'); else if (w.past.includes(d.n)) { this.through(); this.end(); } else { this.loose(); this.end('left'); } }
   ack(e) { if (!e.ack) { e.ack = true; this.book.put(e); this.pastT = -1e9; } }
   /** my half of a trade that counts, once and never again: true = now, 'old' = it was done before, false = not possible at the moment */
-  settle(e) { const T = this.o.T(); if (e.me !== this.id) return false; if (this.book.state(e) === 'done') { e.state = 'done'; return 'old'; } if (!covers(T, e.give) || !fitsIn(T, e.get, e.give)) return false; e.state = 'done'; this.book.put(e); swap(T, e.give, e.get); this.o.keep(); this.pastT = -1e9; return true; }
+  settle(e) { const T = this.o.T(); if (e.me !== this.id) return false; if (this.book.state(e) === 'done') { e.state = 'done'; return 'old'; } if (!covers(T, e.give) || !fitsIn(T, e.get, e.give)) return false; e.state = 'done'; this.book.put(e); swap(T, e.give, e.get, e.name); this.o.keep(); this.pastT = -1e9; return true; }
   /** the pages that may speak for the other side of a trade: the very page as long as it is here, else those with the same id (and the same account, where the platform tells it) */
   theirs(e) { const L = this.list.filter(q => q.id === e.who && (!e.by || !q.by || e.by === q.by)), p = L.filter(q => q.peer === e.peer); return p.length ? p : L; }
   /** trades that stayed open: has the other one come back, and what does it say */

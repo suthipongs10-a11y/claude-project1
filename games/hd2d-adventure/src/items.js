@@ -16,6 +16,7 @@ import { keepRide, RIDES, rides } from './riding.js';
 import { keepTales } from './tales.js';
 import { keepFriends } from './social.js';
 import { ask, keepStall } from './trade.js';
+import { mark } from './ledger.js';
 import { ATTR, ATTRS, plain, worth, attrReset, attrSpread, keepAttr } from './attr.js';
 export * from './wares.js';
 
@@ -32,7 +33,7 @@ export const best = (t, lv, way = 0) => { const v = k => power(k) * (way && suit
 // ---- what a companion wears: it leaves the bag while it is worn
 export const whyDress = (p, key) => { const I = item(key); return !I?.pslot ? 'ใส่ให้คู่หูไม่ได้' : p.lv < I.lv ? `คู่หูต้องเลเวล ${I.lv}` : ''; };
 /** puts a key on a companion (null = takes it off); what it wore goes back into the bag */
-export function dress(t, p, slot, key) { if (key && (item(key)?.pslot !== slot || whyDress(p, key) || !take(t, key))) return false; if (p[slot]) give(t, p[slot]); p[slot] = key || null; return true; }
+export function dress(t, p, slot, key) { if (key && (item(key)?.pslot !== slot || whyDress(p, key) || !take(t, key))) return false; if (p[slot]) give(t, p[slot]); p[slot] = key || null; mark(t, 'dress', p.name); return true; }
 export const petGear = p => ['hat', 'charm'].filter(s => p[s]).map(s => ({ atk: gives(p[s], 'atk'), quick: gives(p[s], 'quick'), perk: gives(p[s], 'perk') }));
 /** the companion that walks along, or null */
 export const pal = t => t.pets[t.pet] || null;
@@ -80,16 +81,16 @@ export function revive(q, lv = 1) {
   if (Array.isArray(q.kit)) t.kit = q.kit.slice(0, 7).map(s => typeof s === 'string' && /^(\.[1-4])?(\+\d{1,2})?$/.test(s) ? s : 0); /* a trial goes on after an update of the page: every class still finds its weapons */
   const off = shed(t, lv); if (off.includes(q.arm) && !t.arm) t.arm = t.job ? best(t, lv) : all(t, 'wrap')[0] || null; if (T0) t.old = true; else if (q.v2) t.news = true; else if (!q.st && lv > 1) t.grew = true; else if (q.hatched === undefined && lv > 1) t.hen = true; else if (!(q.v >= 5) && lv > 1) t.chic = true; /* the first time with: classes, grades and companions, attributes, eggs, wings */ if (off.length) t.off = off; return t; }
 
-export const eat = (t, id) => ITEMS[id]?.eat && take(t, id) ? ITEMS[id].eat : null;
+export const eat = (t, id) => ITEMS[id]?.eat && take(t, id) ? (mark(t, 'eat'), ITEMS[id].eat) : null;
 
 /** become one of the classes. The teacher gives the first weapon and the hat, and the best refinement of your fists goes into the new
  *  weapon. Returns what you got: [keys] */
 export function choose(t, job, lv) { if (t.job || !isJob(job) || lv < FIRST) return null; const J = JOBS[job]; let p = 0, from = null; for (const k in t.bag) if (ITEMS[base(k)].cls === 'novice' && plus(k) > p) { p = plus(k); from = k; } if (from) { take(t, from); give(t, join(base(from), grade(from))); if (t.arm === from) t.arm = null; delete t.fail[from]; }
-  const got = [join(J.arms[0], 0, p), J.hat]; if (t.kit) t.kit.forEach((q, i) => i && got.push(J.arms[i] + (q || ''))); t.job = job; t.adv = (t.kit?.length || 0) > 5; for (const k of got) give(t, k); t.keys = usualKeys(); delete t.armed; forget(t); attrReset(t); /* a mage has no use for the arms of a brawler: all points back */ shed(t, lv); t.show = null; t.hat = J.hat; t.arm = best(t, lv) || got[0]; if (t.adv) { t.hat = 'regal'; t.mask = 'eyes'; t.mouth = lv >= ITEMS.galaxywing.lv ? 'galaxywing' : 'demonwing'; for (const k of ['regal.3', 'eyes.3', 'veil.3', t.mouth + '.3']) give(t, k); for (const s of ['hat', 'mask', 'mouth']) if (t[s] && t.bag[t[s] + '.3']) t[s] += '.3'; const W = winged(t, lv); if (W) t.mouth = W; if (t.kit) for (const [id, cls, , step] of ARMORY) if (cls === job && ITEMS[id].lv <= lv) { const k = id + ['', '.1+4', '.2+6', '.3+7', '.3+8', '.4+10'][step]; give(t, k); got.push(k); } spread(t, lv); layKeys(t); attrSpread(t, lv); t.arm = best(t, lv, wayFor(t)) || t.arm; } return got; }
+  const got = [join(J.arms[0], 0, p), J.hat]; if (t.kit) t.kit.forEach((q, i) => i && got.push(J.arms[i] + (q || ''))); t.job = job; t.adv = (t.kit?.length || 0) > 5; for (const k of got) give(t, k); t.keys = usualKeys(); delete t.armed; forget(t); attrReset(t); /* a mage has no use for the arms of a brawler: all points back */ shed(t, lv); t.show = null; t.hat = J.hat; t.arm = best(t, lv) || got[0]; if (t.adv) { t.hat = 'regal'; t.mask = 'eyes'; t.mouth = lv >= ITEMS.galaxywing.lv ? 'galaxywing' : 'demonwing'; for (const k of ['regal.3', 'eyes.3', 'veil.3', t.mouth + '.3']) give(t, k); for (const s of ['hat', 'mask', 'mouth']) if (t[s] && t.bag[t[s] + '.3']) t[s] += '.3'; if (t.kit) for (const [id, cls, , step] of ARMORY) if (cls === job && ITEMS[id].lv <= lv) { const k = id + ['', '.1+4', '.2+6', '.3+7', '.3+8', '.4+10'][step]; give(t, k); got.push(k); } spread(t, lv); layKeys(t); attrSpread(t, lv); t.arm = best(t, lv, wayFor(t)) || t.arm; mark(t, 'job'); const W = winged(t, lv); if (W) t.mouth = W; } mark(t, 'job'); return got; }
 /** the first skill of a way was learned: once for every way the teacher has its first weapon for you. Returns its key, or null */
-export function armed(t, n) { if (!isWay(n) || !t.adv || !rank(t, n)) return null; const b = wayNo(n); if (t.armed?.includes(b)) return null; const id = armOf(WAYS[t.job][b - 1], 1); t.armed = [...(t.armed || []), b]; give(t, id); return id; }
+export function armed(t, n) { if (!isWay(n) || !t.adv || !rank(t, n)) return null; const b = wayNo(n); if (t.armed?.includes(b)) return null; const id = armOf(WAYS[t.job][b - 1], 1); t.armed = [...(t.armed || []), b]; give(t, id); mark(t, 'gift'); return id; }
 /** level 100 in the greater form: the wings of legend of the class, once for all. Returns their key if they are new */
-export function winged(t, lv) { const id = legendOf(t.job); if (!t.adv || lv < LEGEND || has(t, id)) return null; give(t, id + '.4'); return id + '.4'; }
+export function winged(t, lv) { const id = legendOf(t.job); if (!t.adv || lv < LEGEND || has(t, id)) return null; give(t, id + '.4'); mark(t, 'gift'); return id + '.4'; }
 /** what stands before the name of whoever has come to the very end of a way: { name, css }, or null */
 export const honor = (job, way, lv) => { const W = lv >= TOP && WAYS[job]?.[way - 1]; return W ? { name: W.honor, css: W.css } : null; };
 /** the greater form. Its weapon has to be won */
@@ -131,7 +132,7 @@ export const stuffOf = t => IDS.reduce((s, id) => s + (ITEMS[id].stuff ? t.bag[i
 export const quote = (t, key) => { const p = plus(key), I = item(key), me = t.job === 'merchant' && t.adv; return p >= 10 ? null : { cost: me ? 1 + p : 2 + p, gold: p < 3 ? 0 : Math.round((20 + I.lv * 5) * (p - 1) * (me ? 0.5 : 1)), luck: Math.min(1, LUCK[p] + 0.1 * (t.fail[key] || 0) + (me ? 0.1 : 0)) }; };
 /** { ok, key: what it is now }, or null = not possible */
 export function forge(t, key, rnd = Math.random) { const q = t.bag[key] && item(key).slot === 'arm' && quote(t, key); if (!q || stuffOf(t) < q.cost || t.gold < q.gold) return null; let n = q.cost; for (const s of IDS.filter(i => ITEMS[i].stuff && t.bag[i]).sort((a, b) => t.bag[b] - t.bag[a])) { const k = Math.min(n, t.bag[s]); take(t, s, k); if (!(n -= k)) break; } t.gold -= q.gold;
-  if (rnd() >= q.luck) { t.fail[key] = (t.fail[key] || 0) + 1; return { ok: false, key }; } const [id, g, p] = split(key), up = join(id, g, p + 1); delete t.fail[key]; take(t, key); give(t, up); if (t.arm === key) t.arm = up; return { ok: true, key: up }; }
+  if (rnd() >= q.luck) { t.fail[key] = (t.fail[key] || 0) + 1; mark(t, 'miss'); return { ok: false, key }; } const [id, g, p] = split(key), up = join(id, g, p + 1); delete t.fail[key]; take(t, key); give(t, up); if (t.arm === key) t.arm = up; mark(t, 'forge'); return { ok: true, key: up }; }
 
 /** what a thing that is worn gives: [[what, how much], ...]. HP is counted in fifths of what everybody starts with */
 export function facts(key) { const I = item(key), g = k => gives(key, k), o = [], pc = v => { const n = Math.round(v * 1000) / 10; return (n >= 10 ? Math.round(n) : n) + '%'; }, put = (k, name, v) => { if (I[k]) o.push([name, v]); }; if (!I) return o;

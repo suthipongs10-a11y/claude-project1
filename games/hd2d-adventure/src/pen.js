@@ -11,6 +11,7 @@ import { punch, calm, heart } from './pet.js';
 import { MIX } from './combat.js';
 import { Raise, RAISE, gives } from './raise.js';
 import { edible } from './care.js';
+import { mark } from './ledger.js';
 import { AURA } from './vfx.js';
 import { BEASTS } from './bestiary.js';
 import { LANDS } from './lands.js';
@@ -148,7 +149,7 @@ export class Pen {
   leaving(to, T, p) {
     const e = el('div', 'penLeave' + (this.ask ? ' ask' : '')); to.append(e); if (!this.ask) { e.append(this.key('leave', `ปล่อย${p.name}กลับบ้าน`, () => { this.ask = true; this.win.fill(); this.win.body.querySelector('.penLeave').scrollIntoView({ block: 'nearest' }); this.win.body.querySelector('[data-f=stay]').focus({ preventScroll: true }); })); return; }
     const back = [p.hat, p.charm].filter(Boolean).map(label); e.append(el('p', '', `ปล่อยแล้ว${p.name}จะไม่กลับมาอีก ${steedOf(T) === p ? 'และต้องเลือกสัตว์ขี่ตัวใหม่ ' : ''}${back.length ? `${back.join('กับ')}จะกลับเข้ากระเป๋า` : 'ไม่ได้ใส่ของอะไรไว้'}`), this.key('go', 'ปล่อยเลย', () => this.free(T, p), 'go'), this.key('stay', 'อยู่ด้วยกันต่อ', () => { this.ask = false; this.win.fill(); })); }
-  free(T, p) { const back = release(T, T.pets.indexOf(p)); if (!back) return; for (const k of back) give(T, k); if (T.mount < 0) /* somebody has to come when one whistles */ saddle(T, T.pets.findIndex(q => !whyRide(T, q))); this.h.sound.cloth(); this.done(); this.h.hud.hint(`${p.name}กลับบ้านไปแล้ว${back.length ? ' ของที่ใส่อยู่กลับเข้ากระเป๋า' : ''}`, 4); this.choose(Math.min(this.i, T.pets.length - 1)); }
+  free(T, p) { const back = release(T, T.pets.indexOf(p)); if (!back) return; for (const k of back) give(T, k); mark(T, 'dress', p.name); if (T.mount < 0) /* somebody has to come when one whistles */ saddle(T, T.pets.findIndex(q => !whyRide(T, q))); this.h.sound.cloth(); this.done(); this.h.hud.hint(`${p.name}กลับบ้านไปแล้ว${back.length ? ' ของที่ใส่อยู่กลับเข้ากระเป๋า' : ''}`, 4); this.choose(Math.min(this.i, T.pets.length - 1)); }
 
   /** how to win one, and who can be won */
   how(w, T) {
