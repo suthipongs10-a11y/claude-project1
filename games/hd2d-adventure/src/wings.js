@@ -46,7 +46,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(uPos + r * x + u * y, 1.);
   vW = uPos + r * x + vec3(0., (uDim.w > 0. ? max(y, 0.) : even) / max(.45, u.y), 0.); if (uDim.w > 0. && y < 0.) vW += normalize(vec3(f.x, 0., f.z)) * -y / max(.3, f.y);
   // as deep as the wearer's card at the same height, and only a little behind or before it. That card has corners at its feet and at its two ends and is straight between them: so are we, else its back would show through the wings here and there, more so the nearer the camera
-  float lift = i == 0 ? -.03 : .03, end = y < 0. ? -uDim.z * uSquash.y : (uDim.y - uDim.z) * uSquash.y; vec2 a = deep(0., lift), q = abs(end) < 1e-3 ? a : mix(a, deep(end, lift), y / end); vDepth = q.y; gl_Position.z = q.x * gl_Position.w;
+  float lift = i == 0 ? -LIFT : LIFT, end = y < 0. ? -uDim.z * uSquash.y : (uDim.y - uDim.z) * uSquash.y; vec2 a = deep(0., lift), q = abs(end) < 1e-3 ? a : mix(a, deep(end, lift), y / end); vDepth = q.y; gl_Position.z = q.x * gl_Position.w;
   #endif
 }`;
 const FRAG = /* glsl */`
@@ -74,10 +74,10 @@ function cards() { if (geo) return geo; const p = [], n = []; for (let z = 0; z 
 const users = new Map(), hold = t => users.set(t, (users.get(t) || 0) + 1), free = t => { users.set(t, users.get(t) - 1); setTimeout(() => { if (!users.get(t)) { users.delete(t); t.dispose(); } }, 4000); };
 
 export class Wings {
-  /** S = the sprite of the wearer: its place, its light and its melting away are ours too */
-  constructor(S) {
+  /** S = the sprite of the wearer: its place, its light and its melting away are ours too. lift = how far before and behind him: a cloak is nearer to him than wings */
+  constructor(S, lift = '.03') {
     const { uPos, uDim, uSquash, uFlash, uHot, uSolve } = S.u, own = { uPos, uDim, uSquash, uFlash, uHot, uSolve, tWing: v(null), uSize: v(new THREE.Vector2(1, 1)) }, part = () => ({ uPart: v([new THREE.Vector4(), new THREE.Vector4()]), uAt: v([new THREE.Vector2(), new THREE.Vector2()]) }); this.u = own; this.a = part(); this.b = part(); this.S = S;
-    const make = (at, o) => { const m = new THREE.Mesh(cards(), material({ vert: VERT(), frag: FRAG, uniforms: { ...own, ...at }, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; m.visible = false; return m; }; this.mesh = make(this.a); this.shadow = make(this.b, { depth: true }); S.mesh.parent.add(this.mesh); S.shadow.parent.add(this.shadow);
+    const make = (at, o) => { const m = new THREE.Mesh(cards(), material({ vert: VERT(), frag: FRAG, uniforms: { ...own, ...at }, defines: { LIFT: lift }, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; m.visible = false; return m; }; this.mesh = make(this.a); this.shadow = make(this.b, { depth: true }); S.mesh.parent.add(this.mesh); S.shadow.parent.add(this.shadow);
     this.id = this.tex = null; this.k = 'idle'; this.t = Math.random(); this.was = ''; this.way = 1; this.next = ''; this.time = 0; this.d = 0; this.f = 0; this.x = this.y = 0; }
   /** w = { id, tex, meta } (look.js) or null; body = the cut list of whoever wears them */
   set(w, body) { if (this.tex !== (w?.tex || null)) { if (w) hold(w.tex); if (this.tex) free(this.tex); this.tex = w?.tex || null; } this.id = w?.id || null; if (w) { this.meta = w.meta; this.body = frames(body); if (!this.body.n) this.id = null; this.u.tWing.value = w.tex; this.u.uSize.value.set(w.tex.image.width, w.tex.image.height); } this.on = this.S.on; }

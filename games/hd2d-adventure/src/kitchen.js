@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { DISHES, DISH, MENU, cookLv, cookNext, portions, whyCook, twice, cook, fits, mealGives, dishWords } from './food.js';
 import { item, icon, label } from './wares.js';
 import { JOBS } from './jobs.js';
+import { COATS, ELEMENTS } from './kinds.js';
 import { stage, taleStep } from './tales.js';
 import { Builder, SOLID, mat, colliders } from './props.js';
 import { withShadow } from './shading.js';
@@ -110,7 +111,7 @@ export class Kitchen {
     d.addEventListener('pointerdown', e => { if (this.view !== 'play' || this.win.head.contains(e.target)) return; e.preventDefault(); this.hit(); }); d.addEventListener('keydown', e => { if (this.view === 'play' && e.code === 'Enter' && !this.win.head.contains(e.target)) { e.preventDefault(); if (!e.repeat) this.hit(); } });
     d.addEventListener('click', e => { if (this.view === 'play' && e.target === d) e.stopImmediatePropagation(); /* a quick tap beside the window is a tap, not a wish to leave */ }, true);
     addEventListener('resize', () => { this.span = 0; this.pan.old = true; });
-    const p = this.pill = el('div', 'hud'); p.id = 'kmeal'; p.hidden = true; this.pillN = el('b'); this.pillT = el('span'); p.onclick = () => { const T = h.T, m = T?.meal; if (m) h.hud.hint(`${label(m[0])} ${dishWords(T, m[0])[1].replace(/ นาน .*$/, '')} เหลืออีก ${clock(Math.ceil(m[1]))} นาที`, 6); }; document.getElementById('life').after(p); }
+    const p = this.pill = el('div', 'hud'); p.id = 'kmeal'; p.hidden = true; this.pillN = el('b'); this.oilN = el('b'); this.pillT = el('span'); p.onclick = () => { const T = h.T, m = T?.meal; if (T?.coat) h.hud.hint(`${label(T.coat[0])} เหลืออีก ${clock(Math.ceil(T.coat[1]))} นาที`, 6); if (m) h.hud.hint(`${label(m[0])} ${dishWords(T, m[0])[1].replace(/ นาน .*$/, '')} เหลืออีก ${clock(Math.ceil(m[1]))} นาที`, 6); }; document.getElementById('life').after(p); }
 
   // ---- the world
   enter() { this.leave(); const h = this.h; this.strip(); if (!h.T || h.land.id !== 'home') return; const y = h.floor(SPOT.x, SPOT.z, 4), c = Math.cos(SPOT.a), s = Math.sin(SPOT.a), at = (x, z) => [SPOT.x + x * c + z * s, SPOT.z - x * s + z * c];
@@ -143,7 +144,7 @@ export class Kitchen {
   low(T, dt) { const h = this.h, { P, F } = h; if ((this.lowT -= dt) > 0 || !P.hearts || P.wary || h.hud.hintT > 0 || this.win.shown) return; const i = P.hearts < P.max * 0.35 ? h.uses.now.findIndex(q => q.food) : -1; if (i >= 0) { h.hud.hint(`HP เหลือน้อย ${h.key('TYH'[i], 'แตะปุ่มด้านล่างเพื่อ')} กิน${label(h.uses.now[i].food)}`, 5); this.lowT = 180; return; }
     if (F.sp > F.spMax * 0.35) return; const m = T.meal?.[0], k = T.bag.honey ? 'honey' : DISH.filter(k => T.bag[k] && DISHES[k].eat.sp && (!m || force(T, k) >= force(T, m))).sort((a, b) => DISHES[b].eat.sp - DISHES[a].eat.sp)[0]; if (k) { h.hud.hint(`SP เหลือน้อย ${h.key('B', 'แตะรูปกระเป๋า')} แล้วกิน${label(k)}`, 5); this.lowT = 180; } }
   /** the strip under the level: what is at work and how long it still is */
-  strip() { const T = this.h.T, m = T?.meal, s = m ? Math.max(0, Math.ceil(m[1])) : -1, k = m ? `${m[0]}/${s}/${T.job}` : ''; if (k === this.told) return; this.told = k; const p = this.pill; p.hidden = !m; if (!m) { this.dish = ''; return; } this.pillN.textContent = clock(s); p.classList.toggle('end', s <= 15); const d = m[0] + T.job; if (d !== this.dish) { this.dish = d; this.pillT.replaceChildren(...strength(mealGives(T)).map(s => el('i', '', s))); p.replaceChildren(pic(m[0], 'sm'), this.pillT, this.pillN); p.title = `${label(m[0])} ${dishWords(T, m[0])[1]}`; } }
+  strip() { const T = this.h.T, c = T?.coat, m = T?.meal || c, s = m ? Math.max(0, Math.ceil(m[1])) : -1, k = m ? `${m[0]}/${s}/${T.job}/${c && c !== m ? c[0] + Math.ceil(c[1]) : ''}` : ''; if (k === this.told) return; this.told = k; const p = this.pill; p.hidden = !m; if (!m) { this.dish = ''; return; } this.pillN.textContent = clock(s); p.classList.toggle('end', s <= 15); this.oilN.textContent = c && c !== m ? clock(Math.ceil(c[1])) : ''; const d = m[0] + T.job + (c ? c[0] : ''); if (d !== this.dish) { this.dish = d; this.pillT.replaceChildren(...(m === c ? [`อาวุธธาตุ${ELEMENTS[COATS[c[0]]].name}`] : strength(mealGives(T))).map(s => el('i', '', s))); p.replaceChildren(pic(m[0], 'sm'), this.pillT, this.pillN, ...(c && c !== m ? [pic(c[0], 'sm'), this.oilN] : [])); p.title = m === c ? label(m[0]) : `${label(m[0])} ${dishWords(T, m[0])[1]}`; } }
 
   // ---- the window
   get safe() { return this.win.shown; }

@@ -10,6 +10,7 @@ usage: pack_icons.py <strip of 61.png> [goods.png] [icons.png]      makes the wh
                                                                     order of src/wares.js. In <dir>: wings.pam, fashion.pam, and wings.txt, fashion.txt = what the two bakers say to 'list'
        pack_icons.py --ways <strip> <strip> ... --legend <wings.pam> [--to icons.png]   keeps the first 177 as they are and puts the 75 weapons of the ways behind them
                                                                     (one strip for every baker, together in the order of ARMORY in src/ways.js), then the 6 wings of legend, the last of wings.pam
+       pack_icons.py --gear <gear.pam> [souls.png]                  puts the armour, shields, cloaks, shoes, rings and oils of bake_gear.cpp behind the ores and crystals of bake_souls.py
 In the sheets of the hero magenta stands for the light of the element and is coloured while playing; a picture in the bag is not, so it gets its colour here."""
 import sys, os, re
 from PIL import Image
@@ -57,6 +58,11 @@ arg = sys.argv[1:]
 if not arg: sys.exit(__doc__)
 FULL = [n * 30 for n in (ALL, ALL + LATE, ALL + LATE + 40, ALL + LATE + 40 + 75 + 6)]   # how long the strip may be: it has grown four times
 icons = lambda i: arg[i] if len(arg) > i else os.path.join(W, 'icons.png')
+if arg[0] == '--gear':
+    to = arg[2] if len(arg) > 2 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); g = image(arg[1]); n = g.width // 30; src = lambda f: open(os.path.join(W, '../../src', f)).read()
+    want = len(re.findall(r"^  \w+: (?:armor|shield|cape|shoes|ring)\(", src('gear.js'), re.M)) + len(re.findall(r'\bcoat\w+:', src('kinds.js'))); KEEP = 6 + 77   # ores and boosts, then the crystals
+    assert n == want, (n, want); assert old.width >= KEEP * 30
+    g.putdata([(r, a, b, 255 if o > 127 else 0) for r, a, b, o in g.getdata()]); s = Image.new('RGBA', ((KEEP + n) * 30, 30)); s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(g, (KEEP * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
 if arg[0] == '--ways':
     import argparse; a = argparse.ArgumentParser(); a.add_argument('--ways', nargs='+'); a.add_argument('--legend'); a.add_argument('--to', default=os.path.join(W, 'icons.png')); a = a.parse_args(arg); KEEP = ALL + LATE + 40; old = image(a.to); assert old.width >= KEEP * 30, old.size
     css = re.findall(r"\['[^']+', (?:null|'\w+'), [\d.]+, '#(\w{6})'\]", open(os.path.join(W, '../../src/ways.js')).read()); L = [image(f) for f in a.ways]; n = sum(i.width for i in L) // 30; assert n == len(css) == 75, (n, len(css)); s = Image.new('RGBA', ((KEEP + 75 + 6) * 30, 30)); at = 0; arms = Image.new('RGBA', (75 * 30, 30))

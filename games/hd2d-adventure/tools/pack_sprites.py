@@ -3,7 +3,7 @@ usage: pack_sprites.py <assets_dir> name=<file.pam|png>:<file.json> ...   (needs
 Every frame is cut to its own outline and packed on shelves, which leaves a quarter of the memory a plain grid takes on a phone.
 The list of the cuts is kept inside the picture, see sheets.py: fw, fh, base = the full frame, anims, and cut = [x, y, w, h, ox, oy] per frame (ox, oy: where the cut sits inside the full frame);
 back (weapons only) = one 0 or 1 per frame, 1 when the weapon is behind the head; gem = the colours that shine;
-half, seat (mounts, riders) = where the parts in front of the rider begin, and where the rider sits.
+names (cloaks, shields) = whose pictures they are, one block after the other; half, seat (mounts, riders) = where the parts in front of the rider begin, and where the rider sits.
 --add before the names: a sheet that is there keeps all its pictures, and only the moves it does not have yet are put behind them.
 --join <name> ...: hats, hair, masks and weapons in one file each. The moves of <name>_x.png and of ride/<name>.png (these get "ride:" before their names) go
 into <name>.png, and the two are deleted; <name>=<file.pam>:<file.json> after that takes a new thing from the bakers, with its moves in the saddle from ride/<name>.pam beside it."""
@@ -71,7 +71,7 @@ for a in names:
         if len(pal) <= 256: break
     if one and step > 1: print(name, 'colours were merged!')
     assert len(pal) <= 256; pal = pal.view(np.uint8).reshape(-1, 4); p = Image.fromarray(idx.reshape(H, W).astype(np.uint8), 'P'); p.putpalette(pal[:, :3].tobytes()); p.save(f'{dst}/{name}.png', optimize=True, transparency=pal[:, 3].tobytes())
-    out = {'fw': fw, 'fh': fh, 'base': m['base'], 'anims': m['anims'], 'cut': cut, **{k: m[k] for k in ('back', 'gem', 'half', 'seat') if k in m}}
+    out = {'fw': fw, 'fh': fh, 'base': m['base'], 'anims': m['anims'], 'cut': cut, **{k: m[k] for k in ('back', 'gem', 'half', 'seat', 'names') if k in m}}
     sheets.put(f'{dst}/{name}.png', out)
     for q in gone: os.remove(q)
     print(f'{name}: {n} frames, {len(cells)} drawn, {W}x{H} = {W * H * 4 / 1e6:.1f} MB on the card (grid: {s.shape[0] * s.shape[1] * 4 / 1e6:.1f}), {len(pal)} colours')

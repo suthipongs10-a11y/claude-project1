@@ -12,10 +12,10 @@ import { mark, tellOf } from './ledger.js';
 // ---- shops. They never sell what tames a creature
 export const SHOPS = {
   'ป้าขายผัก': { name: 'แผงผักของป้า', say: 'ของสดทุกเช้าจ้ะ ซื้อไปทำกับข้าวได้เลย', goods: ['flour', 'egg', 'spice', 'herb', 'berry', 'honey'] },
-  'พ่อค้าคาราวาน': { name: 'คาราวานกลางทะเลทราย', say: 'ของหายากจากทุกทิศ ดูก่อนได้ ไม่ซื้อไม่ว่า', goods: ['spice', 'flour', 'egg', 'chili', 'fungus', 'honey', 'lamp', 'ribbon', 'bell', 'straw'] },
+  'พ่อค้าคาราวาน': { name: 'คาราวานกลางทะเลทราย', say: 'ของหายากจากทุกทิศ ดูก่อนได้ ไม่ซื้อไม่ว่า', goods: ['spice', 'flour', 'egg', 'chili', 'fungus', 'honey', 'lamp', 'ribbon', 'bell', 'straw', 'coatfire', 'coatwater', 'coatwind', 'coatearth', 'coatholy'] },
   'ลุงชื่น': { name: 'คอกสัตว์ของลุงชื่น', say: 'ตะเกียงฟักไข่อยู่ทางนี้ วางไข่ใต้แสงอุ่น ๆ แล้วพาออกไปเดินเล่นด้วยกันนะ', goods: ['lamp', 'berry', 'honey', 'ribbon', 'bell'] },
   'ช่างเสื้อแพรพลอย': { name: 'ห้องเสื้อแพรพลอย', say: 'เข้ามาลองได้ทุกชิ้นเลยค่ะ ชอบตัวไหนค่อยซื้อ', goods: IDS.filter(id => ITEMS[id].from.startsWith('ห้องเสื้อ')).sort((a, b) => !!ITEMS[b].wing - !!ITEMS[a].wing) },
-  'ช่างตีเหล็ก': { name: 'โรงตีเหล็ก', say: 'อาวุธพื้น ๆ กับแร่ มีให้ ของดีกว่านี้ต้องไปล่าเอง', goods: ['bronze', 'lunar', 'ore', '@1', 'wrap'] },
+  'ช่างตีเหล็ก': { name: 'โรงตีเหล็ก', say: 'อาวุธพื้น ๆ กับแร่ มีให้ ของดีกว่านี้ต้องไปล่าเอง', goods: ['bronze', 'lunar', 'ore', '@1', 'wrap', 'tunic', 'buckler', 'sandals', 'coatfire', 'coatwater', 'coatwind', 'coatearth'] },
 };
 export const goodsOf = (t, who) => (SHOPS[who]?.goods || []).map(id => id[0] === '@' ? (t.job ? JOBS[t.job].arms[+id[1] - 1] : null) : id).filter(Boolean);
 /** what a shop asks for one */

@@ -3,7 +3,7 @@
 // ever sent, so a lost, late or doubled update does no harm: the next one says the whole truth again.
 //
 // What a page says about itself
-//   { v, s: counts up, id: the traveller, name, sex, job, adv, lv, wear: [hat, mask, mouth, weapon, plus], land, at: [x, z], busy: 0 | 1 trading |
+//   { v, s: counts up, id: the traveller, name, sex, job, adv, lv, wear: [hat, mask, mouth, weapon, plus, shield, cloak], land, at: [x, z], busy: 0 | 1 trading |
 //     2 cannot, ask: { to: a page, k: a fresh word } | null, no: the word of the request it turned down,
 //     deal: { n, offer: [coins, [key, how many], ...], lock, yes, bind, done, cant } | null, past: [n, ...] }
 //
@@ -52,7 +52,7 @@ const pair = d => d.first ? `${seal(d.give)}~${seal(d.get)}` : `${seal(d.get)}~$
 export function read(p) {
   const q = p?.presence; if (!q || q.v !== V || p.kind === 'agent' || typeof p.peer !== 'string') return null; const id = str(q.id, ID); if (!id) return null;
   const job = isJob(q.job) ? q.job : null, W = Array.isArray(q.wear) ? q.wear : [], on = (i, slot) => { const I = typeof W[i] === 'string' && item(W[i]); return I && fits(W[i], slot) && base(W[i]) === W[i] && plus(W[i]) === 0 && (!I.cls || I.cls === (job || 'novice')) && (!I.adv || q.adv === true) ? W[i] : null; }, worn = [on(1, 'mask'), on(2, 'mouth')], wing = [worn[1], worn[0]].find(k => item(k)?.wing) || null, [mask, mouth] = worn.map(k => item(k)?.wing ? null : k), at = Array.isArray(q.at) && q.at.length === 2 && q.at.every(v => Number.isFinite(v) && Math.abs(v) < 1e4) ? q.at : null, D = q.deal, offer = D && typeof D === 'object' ? unpack(D.offer) : null, n = offer && str(D.n, NAME), k = q.ask && typeof q.ask === 'object' ? str(q.ask.k, WORD) : null;
-  return { peer: p.peer, by: typeof p.by === 'string' ? p.by : null, s: int(q.s, 0, 1e15), id, name: tidy(typeof q.name === 'string' ? q.name : ''), sex: q.sex === 'f' ? 'f' : 'm', job, adv: !!job && q.adv === true, lv: int(q.lv, 1, TOP), look: { sex: q.sex === 'f' ? 'f' : 'm', job, adv: !!job && q.adv === true, hat: on(0, 'hat'), mask, mouth, wing, arm: on(3, 'arm'), plus: int(W[4], 0, 10), ...(item(wing)?.legend ? { way: q.adv === true ? int(q.way, 0, WAYS[job]?.length || 0) : 0 } : {}) }, way: job && q.adv === true ? int(q.way, 0, WAYS[job].length) : 0, land: str(q.land, LAND), at, busy: int(q.busy, 0, 2),
+  return { peer: p.peer, by: typeof p.by === 'string' ? p.by : null, s: int(q.s, 0, 1e15), id, name: tidy(typeof q.name === 'string' ? q.name : ''), sex: q.sex === 'f' ? 'f' : 'm', job, adv: !!job && q.adv === true, lv: int(q.lv, 1, TOP), look: { sex: q.sex === 'f' ? 'f' : 'm', job, adv: !!job && q.adv === true, hat: on(0, 'hat'), mask, mouth, wing, arm: on(3, 'arm'), shield: on(5, 'shield'), cape: on(6, 'cape'), plus: int(W[4], 0, 10), ...(item(wing)?.legend ? { way: q.adv === true ? int(q.way, 0, WAYS[job]?.length || 0) : 0 } : {}) }, way: job && q.adv === true ? int(q.way, 0, WAYS[job].length) : 0, land: str(q.land, LAND), at, busy: int(q.busy, 0, 2),
     ask: k && typeof q.ask.to === 'string' ? { to: q.ask.to, k } : null, no: str(q.no, WORD), past: (Array.isArray(q.past) ? q.past : []).slice(0, 8).filter(e => str(e, NAME)),
     deal: n ? { n, offer, lock: typeof D.lock === 'string' && D.lock.length < 900 /* eight things a side, the best of the best with two crystals in each */ ? D.lock : null, yes: int(D.yes, 0, 1e6), bind: int(D.bind, 0, 1e6), done: int(D.done, 0, 1e6), cant: D.cant === 1 } : null }; }
 

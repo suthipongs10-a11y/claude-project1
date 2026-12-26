@@ -1,4 +1,4 @@
-// The anvil: how likely every plus is, which ore it takes, how old scrap becomes ore, and soul crystals that go into a thing and come out again.
+// The anvil: how likely every plus is, which ore it takes, how old scrap becomes ore, and soul crystals that go into a thing for good.
 // Numbers only, like items.js. A blow can miss, and then ore and coins are gone, but nothing ever breaks.
 import { ITEMS, IDS, SLOTS, FULL, item, split, join, give, take, base, valid, price, sockets, souls } from './wares.js';
 import { SOULS, soul } from './souls.js';
@@ -15,7 +15,7 @@ export const RATE = {
 /** from which level on a weapon counts as one of level 2, 3 and 4 */
 export const STEPS_UP = [18, 40, 70];
 /** the row of RATE a thing belongs to: '1'..'4', 'a', or '' when it cannot be refined */
-export const rowOf = key => { const I = item(key); return !I?.slot ? '' : I.slot === 'arm' ? String(1 + STEPS_UP.filter(l => I.lv >= l).length) : 'a'; };
+export const rowOf = key => { const I = item(key); return !I?.slot || I.slot === 'ring' ? '' : I.slot === 'arm' ? String(1 + STEPS_UP.filter(l => I.lv >= l).length) : 'a'; };
 export const rowName = key => { const r = rowOf(key); return r === 'a' ? 'เครื่องสวมใส่' : r ? `อาวุธเลเวล ${r}` : ''; };
 export const ORES = IDS.filter(id => ITEMS[id].ore), BOOSTS = IDS.filter(id => ITEMS[id].boost), oreFor = key => { const r = rowOf(key); return ORES.find(id => ITEMS[id].ore.includes(r)) || null; };
 /** what the next plus takes: { ore: its id, cost: how many, gold, base: the chance by itself, luck: with the boost in it }, null at +10. A blacksmith pays half.
@@ -30,7 +30,7 @@ export function forge(t, key, boost = null, rnd = Math.random) { if (whyForge(t,
   if (rnd() >= q.luck) { mark(t, 'miss'); return { ok: false, key }; } become(t, key, up); mark(t, 'forge'); return { ok: true, key: up }; }
 
 /** what a plus gives to something that is not a weapon (a weapon: four in a hundred more attack, see power): HP and a harder skin */
-export const PLUS = { hearts: 0.05, def: 0.002 };
+export const PLUS = { hearts: 0.05, def: 0.002 }, LESS = 0.6 /* armour, shields, cloaks and shoes: there are many places on a body */;
 
 // ---- scrap into ore: [what comes out, what goes in ('' = any scrap from foes), how many]
 export const SMELT = [['bronze', '', 5], ['lunar', 'bronze', 5], ['aegis', 'lunar', 3], ['stellar', 'lunar', 6]];
@@ -45,14 +45,16 @@ export function smelt(t, id, n = 1, keep = {}) { n = Math.floor(n); if (!(n > 0)
 export function whySet(t, key, gem) { const S = SOULS[item(gem)?.soul]; if (!S || !sockets(key)) return 'ใส่ไม่ได้'; if (S.slot !== item(key).slot) return 'คนละช่องสวมใส่'; if (souls(key).length >= sockets(key)) return 'ช่องผลึกเต็มแล้ว'; return !t.bag[key] || !t.bag[gem] ? 'ไม่มีในกระเป๋า' : ''; }
 /** sets it; returns the new key of the thing, or null */
 export function setSoul(t, key, gem) { if (whySet(t, key, gem)) return null; const [id, g, p, S] = split(key), up = join(id, g, p, [...S, item(gem).soul].sort()); if (!valid(up) || (t.bag[up] || 0) >= FULL) return null; take(t, gem); become(t, key, up); mark(t, 'set'); return up; }
-/** what the smith takes for getting one out unharmed */
+/** A crystal stays where it was set. The smith knows how to get one out unharmed, but he does not do it: true here opens that again, at his anvil too */
+export const PULL = false;
+/** what he would take for it */
 export const pullCost = kind => Math.round(price(soul(kind)) * 0.1 / 100) * 100;
 /** gets the i-th crystal out: both are whole. Returns the new key of the thing, or null */
-export function pullSoul(t, key, i = 0) { const [id, g, p, S] = split(key), k = S[i]; if (!k || !t.bag[key] || t.gold < pullCost(k) || (t.bag[soul(k)] || 0) >= FULL) return null; const up = join(id, g, p, S.filter((_, j) => j !== i)); if ((t.bag[up] || 0) >= FULL) return null; t.gold -= pullCost(k); become(t, key, up); give(t, soul(k)); mark(t, 'pull'); return up; }
+export function pullSoul(t, key, i = 0, open = PULL) { if (!open) return null; const [id, g, p, S] = split(key), k = S[i]; if (!k || !t.bag[key] || t.gold < pullCost(k) || (t.bag[soul(k)] || 0) >= FULL) return null; const up = join(id, g, p, S.filter((_, j) => j !== i)); if ((t.bag[up] || 0) >= FULL) return null; t.gold -= pullCost(k); become(t, key, up); give(t, soul(k)); mark(t, 'pull'); return up; }
 /** things in the bag this crystal fits into, what is worn first */
 export const hosts = (t, gem) => Object.keys(t.bag).filter(k => !whySet(t, k, gem)).sort((a, b) => SLOTS.some(s => t[s] === b) - SLOTS.some(s => t[s] === a) || price(b) - price(a));
 /** crystals in the bag that fit into this thing */
 export const gemsFor = (t, key) => Object.keys(t.bag).filter(k => item(k).soul && !whySet(t, key, k)).sort((a, b) => price(b) - price(a));
 /** what the crystals and the refinement of a thing add up to: { hearts, crit ..., atk, st: { attribute: points } } */
-export function extra(key) { const [id, , p, S] = split(key), o = { st: {} }; if (!id) return o; if (p && ITEMS[id].slot !== 'arm') for (const k in PLUS) o[k] = PLUS[k] * p; for (const q of S) for (const k in SOULS[q]) if (k === 'st') for (const a in SOULS[q].st) o.st[a] = (o.st[a] || 0) + SOULS[q].st[a]; else if (k !== 'slot') o[k] = (o[k] || 0) + SOULS[q][k]; return o; }
+export function extra(key) { const [id, , p, S] = split(key), o = { st: {} }; if (!id) return o; if (p && ITEMS[id].slot !== 'arm') for (const k in PLUS) o[k] = PLUS[k] * p * (ITEMS[id].gear ? LESS : 1); for (const q of S) for (const k in SOULS[q]) if (k === 'st') for (const a in SOULS[q].st) o.st[a] = (o.st[a] || 0) + SOULS[q].st[a]; else if (k !== 'slot' && k !== 'was') o[k] = (o[k] || 0) + SOULS[q][k]; return o; }
 export { base };

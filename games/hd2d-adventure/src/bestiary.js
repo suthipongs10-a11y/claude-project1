@@ -4,6 +4,8 @@ import { PETS, lure, tame } from './pets.js';
 import { FAR } from './far.js';
 import { MINI, WHO } from './minis.js';
 import { SOULS, SOUL_RATE, soul } from './souls.js';
+import { GEAR } from './gear.js';
+import { kindOf, COATS } from './kinds.js';
 
 const b = (lv, name, land, drops, boss) => ({ lv, name, land, drops, boss: !!boss });
 /** drops = [what, chance, sure after so many misses until you own one, how many]. '@3' = the third weapon of your own class, '*3' = the
@@ -49,6 +51,11 @@ for (const k in WHO) { const [lv, name, land, drops] = WHO[k]; BEASTS[k] = { ...
 /** what only bosses had before, some of the mini-bosses carry, too: the card of the thing says so */
 for (const id in ITEMS) { const L = MINI.filter(k => WHO[k][3].some(q => q[0] === id)); if (L.length && ITEMS[id].slot && !ITEMS[id].cls && ITEMS[id].from) ITEMS[id].from += ` และมินิบอส${L.map(k => `${WHO[k][1]} เลเวล ${WHO[k][0]}`).join(' กับ')}`; }
 for (const k in PETS) BEASTS[k].drops.push([lure(k), lureRate(PETS[k].lv)]);
+/** armour and the like: who carries it is written beside the thing itself */
+const SOLD = { smith: 'ช่างตีเหล็กในเมืองธารศิลา', house: 'ห้องเสื้อแพรพลอยในเมืองธารศิลา' };
+for (const id in GEAR) { const { drops, shop } = GEAR[id]; for (const [k, p, sure] of drops) BEASTS[k].drops.push(sure ? [id, p, sure] : [id, p]); const L = drops.map(([k]) => `${BEASTS[k].name} เลเวล ${BEASTS[k].lv}`); ITEMS[id].from = [shop && SOLD[shop], ...L].filter(Boolean).reduce((s, q, i, A) => s + (!i ? '' : i === A.length - 1 ? ' และ' : ' ') + q, ''); }
+/** the oil that gives a weapon an element comes from creatures of that element */
+for (const id in COATS) for (const k in BEASTS) if (kindOf(k).el === COATS[id] || (COATS[id] === 'holy' && kindOf(k).race === 'undead')) BEASTS[k].drops.push([id, BEASTS[k].boss ? 0.5 : BEASTS[k].mini ? 0.3 : 0.02]);
 /** how much rarer than written above the things are that one goes hunting for: [how often, how many misses until it is sure]. What is of use every
  *  day, what an errand asks for and what always falls stays as it is */
 const RARER = { foe: [0.5, 2], great: [0.6, 1.7], wing: [0.5, 2], pet: [0.5, 2], core: [0.6, 1] };
