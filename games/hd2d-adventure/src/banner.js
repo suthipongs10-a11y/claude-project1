@@ -6,7 +6,7 @@
 //   'gd' {a}   only without a server: do (a wish to the head) and re (his answer), st (the book, from the head), hi (I am here: is my book still
 //              right?), inv (come to us), em? and em (the picture of a guild), end (there is no such guild any more)
 import * as THREE from 'three';
-import { Clans, tidy, title, line, isCrest, pack, unpack, compose, anyCrest, mark as sum, rung, room, boon, worth, SIDE, DOTS, INK, INKS, FIELDS, CUTS, SIGNS, COST, NEED, LONG, HEAD, VICE, MAN, RANKS, STEPS, GIFT, TAG } from './clan.js';
+import { Clans, tidy, title, line, isCrest, pack, unpack, compose, pieces, anyCrest, mark as sum, rung, room, boon, worth, SIDE, DOTS, INK, INKS, FIELDS, CUTS, SIGNS, COST, NEED, LONG, HEAD, VICE, MAN, RANKS, STEPS, GIFT, TAG } from './clan.js';
 import { served, account, call, crests } from './online.js';
 import { word } from './trade.js';
 import { mark } from './ledger.js';
@@ -50,7 +50,7 @@ class Bench {
   constructor(done) {
     this.done = done; this.d = new Uint8Array(DOTS); this.kit = anyCrest(); this.pen = 8; this.tool = 'pen'; this.two = false; this.past = []; this.w = new Win('crest', 'แต่งตรากิลด์', { wide: true, fill: w => this.fill(w) }); const c = this.c = el('canvas', 'pad'); c.width = c.height = SIDE * 14; c.setAttribute('aria-label', 'กระดานวาดตรา 24 คูณ 24 จุด'); const at = e => { const r = c.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * SIDE), Math.floor((e.clientY - r.top) / r.height * SIDE)]; };
     c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); this.keep(); const [x, y] = at(e); this.last = [x, y]; if (this.tool === 'fill') { this.flood(x, y); if (this.two) this.flood(SIDE - 1 - x, y); } else this.dot(x, y); this.paint(); }; c.onpointermove = e => { if (!this.last || this.tool === 'fill') return; const [x, y] = at(e), [a, b] = this.last, n = Math.max(Math.abs(x - a), Math.abs(y - b)); for (let i = 1; i <= n; i++) this.dot(Math.round(a + (x - a) * i / n), Math.round(b + (y - b) * i / n)); this.last = [x, y]; if (n) this.paint(); }; c.onpointerup = c.onpointercancel = () => { this.last = null; }; }
-  open(em, name, word) { this.name = name; this.word = word; if (em) this.d = unpack(em); else this.d = compose(this.kit); this.past = []; this.w.show(); }
+  open(em, name, word) { this.name = name; this.word = word; if (em) { this.d = unpack(em); this.kit = pieces(this.d).kit; } else this.d = compose(this.kit); this.past = []; this.w.show(); }
   keep() { this.past.push(this.d.slice()); if (this.past.length > 40) this.past.shift(); if (this.back) this.back.disabled = false; }
   dot(x, y) { for (const u of this.two ? [x, SIDE - 1 - x] : [x]) if (u >= 0 && u < SIDE && y >= 0 && y < SIDE) this.d[y * SIDE + u] = this.pen; }
   flood(x, y) { if (x < 0 || y < 0 || x >= SIDE || y >= SIDE) return; const was = this.d[y * SIDE + x], L = [[x, y]]; if (was === this.pen) return; while (L.length) { const [u, v] = L.pop(); if (u < 0 || v < 0 || u >= SIDE || v >= SIDE || this.d[v * SIDE + u] !== was) continue; this.d[v * SIDE + u] = this.pen; L.push([u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]); } }

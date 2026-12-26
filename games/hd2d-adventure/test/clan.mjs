@@ -1,7 +1,7 @@
 // The storehouse, the guilds and the central market without a browser: node test/clan.mjs
 import { fresh, revive, stats, ITEMS, IDS } from '../src/items.js';
 import { ROOM, STORE, stash, fetchBack, pocket, toSell, toBuy, settled, collectAll, keepFair, bustle, atHome, fairOf, visitor } from '../src/trade.js';
-import { Clans, Fair, pack, unpack, compose, anyCrest, isCrest, mark, tidy, boon, rung, room, title, line, net, LOTS, WEEK, NEED, COST, STEPS, SIDE, DOTS, INK } from '../src/clan.js';
+import { Clans, Fair, pack, unpack, compose, pieces, anyCrest, isCrest, mark, tidy, boon, rung, room, title, line, net, LOTS, WEEK, NEED, COST, STEPS, SIDE, DOTS, INK } from '../src/clan.js';
 import { give, valid, spare, price, FULL, RICH } from '../src/wares.js';
 let n = 0, bad = 0; const ok = (c, s) => { n++; if (!c) { bad++; console.log('FAIL', s); } }, eq = (a, b, s) => ok(JSON.stringify(a) === JSON.stringify(b), `${s}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`);
 const dice = s => () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
@@ -14,6 +14,7 @@ const T = (o = {}) => Object.assign(revive({ ...fresh('ทดสอบ', 'm') },
 { const t = T(), K = [...stuff, ...IDS.filter(k => ITEMS[k].slot && !ITEMS[k].bound)]; for (const k of K.slice(0, ROOM)) t.bag[k] = 1; const a = K[0], b = K[ROOM]; eq([pocket(t, a, 2), t.bag[a], pocket(t, b, 2), t.bag[b], t.store[b]], [false, 3, true, undefined, 2], 'a full bag sends new things home'); for (let i = 0; Object.keys(t.store).length < STORE; i++) t.store['x' + i] = 1; const c = K[ROOM + 1]; eq([pocket(t, c, 1), t.bag[c]], [false, 1], 'with both full nothing is lost'); }
 
 // ---- crests
+{ const r = dice(8); for (let i = 0; i < 60; i++) ok(pieces(compose(anyCrest(r))).same, 'the pieces of a crest are found again'); ok(pieces(new Uint8Array(DOTS)).kit, 'an empty picture too'); }
 { const r = dice(5); for (let i = 0; i < 200; i++) { const d = Array.from({ length: DOTS }, () => Math.floor(r() * INK.length)), s = pack(d); ok(isCrest(s) && [...unpack(s)].every((v, i) => v === d[i]), 'packed and unpacked'); } ok(!isCrest('A'.repeat(383)) && !isCrest('A'.repeat(383) + '!') && !isCrest(null) && !isCrest(7), 'no crest'); for (let i = 0; i < 60; i++) { const c = compose(anyCrest(r)), s = typeof c === 'string' ? c : pack(c); ok(isCrest(s) && /[^A]/.test(s), 'made up'); } ok(mark('A'.repeat(384)) !== mark('B' + 'A'.repeat(383)), 'known apart'); }
 
 // ---- guilds

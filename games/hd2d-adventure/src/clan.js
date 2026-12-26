@@ -57,6 +57,16 @@ export function compose(q) {
   const S = SIGN[q.sign]?.slice(1); if (!S) return d; const ink = { '#': q.ink, '+': SHADE[q.ink] || q.ink, o: LIGHT[q.ink] || q.ink }, X = 4, Y = q.field === 'shield' ? 3 : q.field === 'flag' ? 2 : 4, dark = q.ink === 4 || q.ink === 13 ? 1 : 4, on = (x, y) => (S[y] || '')[x] in ink;
   /* a dark line all round, or a red sword on a red field could not be seen */ if (q.field !== 'none') for (let y = -1; y <= 16; y++) for (let x = -1; x <= 16; x++) if (!on(x, y) && (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1)) && d[(y + Y) * SIDE + x + X]) d[(y + Y) * SIDE + x + X] = dark;
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (on(x, y)) d[(y + Y) * SIDE + x + X] = ink[S[y][x]]; return d; }
+/** the pieces a picture was made of, or the nearest ones when it was drawn by hand: { kit, same: it is exactly that } */
+export function pieces(d) {
+  const most = f => { const n = new Uint16Array(16); for (let i = 0; i < DOTS; i++) if (d[i] && f(i)) n[d[i]]++; let k = 0; for (let c = 1; c < 16; c++) if (n[c] > n[k]) k = c; return k || 1; }, plan = (field, cut, sign) => compose({ field, cut, a: 1, b: 2, rim: 3, sign, ink: 10 }), far = (e, stop = DOTS) => { let n = 0; for (let i = 0; i < DOTS && n < stop; i++) if (e[i] !== d[i]) n++; return n; };
+  const all = []; for (const [field] of FIELDS) { const e = plan(field, 'plain', ''), rim = most(i => e[i] === 3), L = [];
+    for (const [cut] of CUTS) { const e = plan(field, cut, ''), q = { field, cut, a: most(i => e[i] === 1), b: most(i => e[i] === 2), rim, sign: '', ink: 8 }; L.push([far(compose(q)), q]); }
+    L.sort((p, q) => p[0] - q[0]); for (const [, q] of L.slice(0, 4)) for (const [sign] of SIGNS) { const e = compose({ field: 'none', cut: 'plain', a: 1, b: 1, rim: 1, sign, ink: 10 }), up = field === 'shield' ? 1 : field === 'flag' ? 2 : 0, ink = most(i => e[i + up * SIDE] === 10), t = { ...q, sign, ink }, n = far(compose(t)); all.push([n, t]); } }
+  /* a big sign hides the field behind it, so the field is read once more, only where the best signs leave it open */
+  let [low, kit] = all.sort((p, q) => p[0] - q[0])[0]; const seen = []; for (const [, t] of all) { if (!low || seen.length > 5) break; const id = t.field + t.sign; if (seen.includes(id)) continue; seen.push(id); for (const [cut] of CUTS) { const e = plan(t.field, cut, t.sign), q = { ...t, cut, a: most(i => e[i] === 1), b: most(i => e[i] === 2) }, n = far(compose(q), low); if (n < low) { low = n; kit = q; } } }
+  return { kit, same: !low };
+}
 /** one by the throw of dice */
 export const anyCrest = (rnd = Math.random) => { const pick = L => L[Math.floor(rnd() * L.length)], a = pick([4, 5, 6, 10, 12, 13, 14, 3]), b = pick([6, 7, 8, 10, 12, 13, 14, 2].filter(c => c !== a)), ink = pick([1, 8, 7, 11, 15, 9].filter(c => c !== a && c !== b)); return { field: pick(FIELDS.slice(0, 6))[0], cut: pick(CUTS)[0], a, b, rim: pick([1, 8, 2]), sign: pick(SIGNS.slice(1))[0], ink }; };
 
