@@ -111,7 +111,7 @@ export class Player {
       if (fell > (this.ride ? this.ride.soft ? 1e9 : SAFE : this.land)) { this.landT = 0.6; this.stun = 0.5; this.vx = this.vz = 0; this.hurt(fell > 14 ? 2 : 1, 'fall'); } else { this.landT = fell > 1.2 ? 0.26 : 0.14; if (mag < 0.1) { this.vx *= 0.4; this.vz *= 0.4; } } }
   }
   // life is counted in hearts, also in parts of one; the screen shows it as HP (Fighter.unit is what one heart is worth)
-  hurt(n, by = null) { if (!this.hearts) return; if (this.hearts - n < 0.02 && this.rescue?.(n)) return; this.by = by; if (this.sit) this.rest(false); this.hearts = this.hearts - n < 0.02 ? 0 : this.hearts - n; this.regen = this.classic ? 0 : -3; this.emit('hurt', { n }); if (!this.hearts) this.emit('faint'); }
+  hurt(n, by = null) { if (!this.hearts) return; if (this.vow) { /* a vow holds the last bit of life, field.js */ const v = Math.min(n, Math.max(0, this.hearts - 0.05)); this.vow.took += n; if (v <= 0) return; n = v; } if (this.hearts - n < 0.02 && this.rescue?.(n)) return; this.by = by; if (this.sit) this.rest(false); this.hearts = this.hearts - n < 0.02 ? 0 : this.hearts - n; this.regen = this.classic ? 0 : -3; this.emit('hurt', { n }); if (!this.hearts) this.emit('faint'); }
   /** what really came back */
   heal(n) { if (!this.hearts) return 0; /* whoever fell gets up at the crystal, or when a friend helps (Arena.mend) */ const h = Math.min(this.max, this.hearts + n) - this.hearts; if (h <= 0) return 0; this.hearts += h; this.emit('heal', { n: h }); return h; }
 

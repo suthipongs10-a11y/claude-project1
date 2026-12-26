@@ -2,10 +2,11 @@
 //
 // In a bag a thing is written as a key:  id[.grade][+plus]   'iron' = an ordinary sword, 'iron.2' = a rare one, 'iron.2+3' = refined three
 // times. Food, herbs and stones have no grade, so their key is their id.
-import { JOBS, FIRST } from './jobs.js';
+import { JOBS, FIRST, LEGEND, lead } from './jobs.js';
 import { DISHES } from './food.js';
 import { PETS, lure, egg } from './pets.js';
 import { rides } from './riding.js';
+import { WAYS, ARMORY, STEP_LV, STEP_ATK, STEPS, suits, armOf } from './ways.js';
 import { lines, ofArm } from './attr.js';
 
 /** five grades. k = strength of everything it gives, worth = times the price, share = how often a thing that falls is of this grade */
@@ -21,12 +22,17 @@ const hat = (name, lv, from, o) => ({ slot: 'hat', name, lv, from, ...o }), mask
 // a weapon: aura = the colour of its strikes (none = the class chooses), glow = how brightly it shines by itself, tier 1..7
 const TIER = [0, 18, 30, 52, 74, 100, 142, 204], AT = [0, 10, 18, 30, 40, 50, 70, 100], FROM = ['', 'ครูอาชีพให้ตอนเปลี่ยนอาชีพ และอัศวินเงา เลเวล 9', 'ตอไม้เฝ้าป่า เลเวล 15 และผู้เฒ่าแห่งพงไพร เลเวล 18', 'เยติ เลเวล 31 และแมมมอธศึก เลเวล 34', 'เต่าภูเขาไฟ เลเวล 39 และมังกรเพลิงนิรันดร์ เลเวล 42', 'นักเวทเงา เลเวล 48 และราชาลิชผู้ไร้กาล เลเวล 52', 'พยัคฆ์ลายเมฆ เลเวล 65 พยัคฆ์อัสนีเก้าฟ้า เลเวล 70 และราชินีแมงมุมพันตา เลเวล 87', 'อัศวินมรณะ เลเวล 99 ราชากระดูกอมตะ เลเวล 104 และจักรพรรดิแมงป่องโลหิต เลเวล 120'];
 const arm = (cls, tier, name, aura, glow, css) => ({ slot: 'arm', cls, tier, name, lv: AT[tier], atk: TIER[tier], from: FROM[tier], aura, glow, css, ...(tier >= 5 ? { adv: true } : {}) });
+/** the weapons of the ways (ways.js): five for each, only for the greater form */
+const STEP_FROM = ['', 'ครูอาชีพให้หนึ่งชิ้นเมื่อเริ่มเรียนสายนี้ ราชาลิชผู้ไร้กาล เลเวล 52 และแบล็กสมิธสร้างได้', 'พยัคฆ์อัสนีเก้าฟ้า เลเวล 70 มังกรเมฆาสายฝน เลเวล 68 และแบล็กสมิธสร้างได้', 'ราชินีแมงมุมพันตา เลเวล 87 บุปผากลืนวิญญาณ เลเวล 84 และแบล็กสมิธสร้างได้', 'ราชากระดูกอมตะ เลเวล 104 เพชฌฆาตหน้ากากเหล็ก เลเวล 101 และแบล็กสมิธสร้างได้', 'จักรพรรดิแมงป่องโลหิต เลเวล 120 เทวทูตปีกดำ เลเวล 120 และแบล็กสมิธสร้างได้'], STEP_WORTH = [0, 20000, 44000, 76000, 110000, 170000];
+const armory = () => Object.fromEntries(ARMORY.map(([id, cls, way, step, name, aura, glow, css]) => [id, { slot: 'arm', cls, way, step, name, lv: STEP_LV[step], atk: STEP_ATK[step], from: STEP_FROM[step], worth: STEP_WORTH[step], aura, glow, css, adv: true }]));
 const fist = (name, lv, atk, from, aura, glow, css) => ({ slot: 'arm', cls: 'novice', tier: 0, name, lv, atk, from, aura, glow, css }), cap = (cls, name, o) => ({ slot: 'hat', cls, name, lv: FIRST, from: FROM[1], ...o });
 
 /** clothes for the eye: a hat of the fashion house, for everybody and early on. It gives a little; worth = what it is worth */
 const chic = (name, lv, from, worth, o) => ({ slot: 'hat', name, lv, from, worth, fashion: true, ...o });
 /** wings: something for the mouth that may be worn in the place of the mask as well, and spreads on the back (wings.js). Only one pair at a time */
 const wing = (name, lv, from, worth, css, o) => ({ slot: 'mouth', wing: true, name, lv, from, worth, css, ...o });
+/** the pair of a class for those who have come to level 100. bound = it cannot be sold, lent or traded */
+const legend = (cls, name, css, o) => ({ ...wing(name, LEGEND, 'ของขวัญเมื่ออาชีพขั้นสูงถึงเลเวล 100 สีเปลี่ยนตามสายที่เรียน', 100, css, { speed: 0.07, might: 0.09, ...o }), legend: true, bound: true, cls, adv: true });
 const SHOP = 'ห้องเสื้อแพรพลอยในเมืองธารศิลา';
 const raw = (name, worth, from) => ({ name, from, worth, raw: true });
 /** things a companion wears: atk, quick (less waiting) and perk (how much of what it does for you) */
@@ -184,6 +190,14 @@ export const ITEMS = {
   demonwing: wing('ปีกอสูรราตรี', 99, 'ราชากระดูกอมตะ เลเวล 104', 120000, '#ff5a6a', { speed: 0.05, might: 0.08, crit: 0.03 }),
   garudawing: wing('ปีกพญาครุฑ', 110, 'จักรพรรดิแมงป่องโลหิต เลเวล 120', 160000, '#ffb83c', { speed: 0.06, haste: 0.05, hearts: 2.5 }),
   galaxywing: wing('ปีกดาราจักร', 115, 'จักรพรรดิแมงป่องโลหิต เลเวล 120', 200000, '#a88cff', { speed: 0.06, might: 0.08, crit: 0.05 }),
+  // the wings of legend: one pair for each class, theirs from level 100 on. Their colour is that of the way (look.js), and they belong to one person for good
+  knightwing: legend('knight', 'ปีกเกราะขุนพลสวรรค์', '#ffd76a', { def: 0.05, hearts: 2.5 }),
+  magewing: legend('mage', 'ปีกจารึกมหาเวท', '#b8a4ff', { cdr: 0.05, sp: 60 }),
+  archerwing: legend('archer', 'ปีกพญาเหยี่ยวเวหา', '#a8f0a0', { crit: 0.06, cdmg: 0.12 }),
+  priestwing: legend('priest', 'ปีกรัศมีเทวาลัย', '#fff0b8', { heal: 0.15, hearts: 2.5 }),
+  assassinwing: legend('assassin', 'ปีกจันทร์เสี้ยวรัตติกาล', '#d08cff', { haste: 0.05, flee: 0.05 }),
+  merchantwing: legend('merchant', 'ปีกเตาหลอมสุริยัน', '#ffa04c', { hearts: 2, craft: 0.1, luck: 0.2 }),
+  ...armory(),
 };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const IDS = Object.keys(ITEMS), SLOTS = ['hat', 'mask', 'mouth', 'arm'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ' };
@@ -199,7 +213,7 @@ export const base = key => split(key)[0], grade = key => split(key)[1], plus = k
 export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?.egg);
 export const item = key => ITEMS[split(key)[0]];
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing), ...IDS.filter(i => ITEMS[i].fashion)], ICONS = [...IDS.filter(i => !LATE.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend), ...IDS.filter(i => ITEMS[i].fashion), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], ICONS = [...IDS.filter(i => !LATE.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png */
 export const icon = key => ICONS.indexOf(split(key)[0]);
 export const label = key => { const [id, , p] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') : ''; };
@@ -211,6 +225,7 @@ export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] 
 const FOUR = { straw: 'vit luk agi dex', crown: 'int vit luk str', cap: 'vit int str luk', wolf: 'agi vit str luk', dragon: 'vit str int dex', goggles: 'dex luk int agi', bandit: 'luk agi dex str', shades: 'vit dex luk int', fox: 'int agi dex luk', bone: 'str int dex vit', stripes: 'agi str dex vit', regal: 'vit str int dex', eyes: 'int dex luk vit', veil: 'dex agi luk str',
   grass: 'vit int luk agi', lolly: 'int luk vit dex', rose: 'luk int vit agi', ninja: 'agi dex luk str', fangs: 'luk str agi vit',
   beanie: 'vit luk int agi', snapback: 'agi luk dex str', beret: 'int dex luk vit', propeller: 'agi dex luk int', fedora: 'luk dex int agi', frog: 'vit agi luk int', headset: 'dex int agi luk', bunny: 'agi luk vit dex', floral: 'int vit luk agi', cowboy: 'dex str luk agi', jester: 'luk agi dex int', tophat: 'luk int dex vit', pirate: 'str luk vit dex', astro: 'vit int dex str', kabuto: 'str vit agi dex', pharaoh: 'int dex vit luk', tiara: 'vit int luk dex', chada: 'str vit luk int', devil: 'str luk agi int', nimbus: 'vit int luk dex',
+  knightwing: 'str vit agi dex', magewing: 'int dex vit luk', archerwing: 'dex agi luk str', priestwing: 'int vit dex luk', assassinwing: 'agi luk str dex', merchantwing: 'str luk vit dex',
   fairywing: 'int agi luk vit', mechwing: 'vit dex str agi', leafwing: 'agi int vit luk', sakurawing: 'luk agi int vit', clockwing: 'dex int agi luk', frostwing: 'int vit dex agi', oceanwing: 'vit int agi luk', dragonwing: 'str vit agi dex', phoenixwing: 'vit str int agi', angelwing: 'vit int luk agi', fallenwing: 'luk str agi int', aurorawing: 'int dex vit agi', stormwing: 'agi dex str luk', bladewing: 'str agi dex vit', butterflywing: 'agi luk int dex', seraphwing: 'vit int str luk', bonewing: 'str vit luk dex', demonwing: 'str luk agi vit', garudawing: 'agi str vit luk', galaxywing: 'luk str int dex',
   helm: 'vit str agi luk', witch: 'int dex luk vit', ranger: 'dex agi luk vit', coif: 'int vit luk dex', hood: 'agi luk str dex', trader: 'luk vit str dex' };
 /** the bonus attributes of a key: [[attribute, how much], ...], [] for an ordinary thing and for what is not worn */
@@ -221,6 +236,9 @@ export const mine = (t, id) => { const c = ITEMS[id].cls; return !c || c === (t.
 export const whose = c => c === 'novice' ? 'มือใหม่' : JOBS[c]?.name || '';
 /** the weapon of a tier for this traveller, or null */
 export const ownArm = (t, tier) => t.job ? JOBS[t.job].arms[tier - 1] || null : null;
+/** the weapon of a step (1..5) for the way this traveller goes: the one it has learned most of, else the one its weapon belongs to; null without either */
+export const wayFor = t => lead(t) || (t.adv ? suits(item(t.arm)) : 0);
+export const wayArm = (t, step) => { const W = t.job && t.adv && WAYS[t.job][wayFor(t) - 1]; return W && step >= 1 && step <= STEPS ? armOf(W, step) : null; };
 
 // ---- the bag
 export const FULL = 999, RICH = 999999999;
@@ -239,7 +257,9 @@ export const placeFor = (t, key) => { const I = item(key); return !I?.slot ? '' 
 /** puts a key on, whatever is allowed: wings that are in the way step aside when their other place is free */
 export function don(t, key) { const s = placeFor(t, key), old = t[s], o = s === 'mouth' ? 'mask' : 'mouth'; t[s] = key; if (old && item(old).wing && !item(key).wing && !t[o]) t[o] = old; return s; }
 /** how many of these are neither worn nor promised to a companion */
-export const spare = (t, key) => (t.bag[key] || 0) - (wornAt(t, key) ? 1 : 0);
+export const spare = (t, key) => item(key)?.bound ? 0 : (t.bag[key] || 0) - (wornAt(t, key) ? 1 : 0);
+/** the wings of legend of a class, or null */
+export const legendOf = job => job ? `${job}wing` : null;
 /** every key of an id in the bag, best first */
 export const all = (t, id) => Object.keys(t.bag).filter(k => base(k) === id).sort((a, b) => grade(b) - grade(a) || plus(b) - plus(a));
 /** is there any, whatever its grade */

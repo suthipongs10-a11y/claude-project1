@@ -1,10 +1,11 @@
 // The book: every errand with its steps, and every creature that has a page: how strong it is, how many you beat, what it drops and how
 // often, and how likely it is to follow you home. What stands in it comes from tales.js, bestiary.js and pets.js.
-import { TALES, TALE, DONE, stage, taleStep, giftOf, drop } from './tales.js';
+import { TALES, TALE, DONE, stage, meant, taleStep, giftOf, drop } from './tales.js';
 import { BEASTS, BEAST, page, tame } from './bestiary.js';
 import { PETS, POWERS, chance } from './pets.js';
 import { RIDES, rides } from './riding.js';
-import { ITEMS, GRADES, JOBS, item, ownArm, mine, has, stats } from './items.js';
+import { armOf } from './ways.js';
+import { ITEMS, GRADES, JOBS, WAYS, item, ownArm, wayArm, mine, has, stats } from './items.js';
 import { KINDS } from './beasts.js';
 import { STEPS } from './quest.js';
 import { LANDS } from './lands.js';
@@ -51,7 +52,7 @@ export class Journal {
     head('เส้นทางหลัก'); b.append(this.road()); const on = of('on').sort((p, q) => (q === T.track) - (p === T.track)), fresh = of('new').sort((p, q) => TALES[p].lv - TALES[q].lv), far = of('far'), done = of('done');
     if (on.length) { head('กำลังทำ'); for (const id of on) b.append(this.running(id)); } if (fresh.length) { head('รับได้ตอนนี้', 'มีคนรอให้คุณช่วยอยู่'); for (const id of fresh) b.append(this.offered(id)); }
     if (far.length) { head('ภายหลัง', 'ฝึกให้แกร่งขึ้นแล้วไปหาเขาได้เลย'); for (const id of far) { const Q = TALES[id]; b.append(line('journal-later', el('b', '', Q.name), el('span', '', `${Q.who}ที่${landName(Q.land)}`), el('em', '', `เลเวล ${Q.lv}`))); } }
-    if (done.length) { head('ทำสำเร็จแล้ว', `${done.length} จาก ${TALE.length} เควส`); for (const id of done) { const Q = TALES[id]; b.append(line('journal-later', el('b', '', Q.name), el('span', '', `${Q.who}ที่${landName(Q.land)}`), el('em', 'ok', 'สำเร็จ'))); } } }
+    if (done.length) { head('ทำสำเร็จแล้ว', `${done.length} จาก ${TALE.filter(k => meant(T, k)).length} เควส`); for (const id of done) { const Q = TALES[id]; b.append(line('journal-later', el('b', '', Q.name), el('span', '', `${Q.who}ที่${landName(Q.land)}`), el('em', 'ok', 'สำเร็จ'))); } } }
   /** the long road, step by step */
   road() {
     const h = this.h, T = h.T, lv = h.F.level, i = T.quest[0], s = STEPS[i], say = v => typeof v === 'function' ? v(T, lv) : v || '', c = el('div', 'journal-card main'); if (!s) { c.append(line('journal-top', el('b', '', 'เดินทางครบทุกบทแล้ว')), el('p', '', 'เส้นทางของคุณกลายเป็นตำนานไปแล้ว ยังมีเควสพิเศษ บอส และของระดับตำนานรออยู่')); return c; }
@@ -86,8 +87,8 @@ export class Journal {
     if (tame(kind)) { const lure = 'l' + kind, p = B.drops.find(q => q[0] === lure)[1], e = el('span', '', PETS[kind].lure); if (T.bag[lure]) e.append(el('small', 'have', ` มีอยู่ ${num(T.bag[lure])}`)); right.append(line('journal-pet', pic(lure, 'sm'), e, el('b', '', pc(p)), el('small', '', `ใช้จับแล้วได้เป็นไข่ โอกาสจับได้ ${pc(chance(T, kind, B.lv, 1))} ถ้า HP เหลือน้อยเป็น ${pc(chance(T, kind, B.lv, 0.1))} ปล่อยตรงจังหวะพอดีจะสูงกว่านี้อีก และได้ไข่ระดับดีบ่อยขึ้น${rides(kind) ? ` ฟักแล้วขี่ได้ด้วยสกิลขี่ระดับ ${RIDES[kind].rank}` : ''}`)), line('journal-power', el('b', '', POWERS[kind].badge), el('span', '', `ฝึกแล้ว${POWERS[kind].line}`))); } c.append(who, right); return c; }
   /** one thing that falls: its picture, its name, how often, and for things to wear how often in which grade */
   drops(kind, q) {
-    const T = this.h.T, own = q.what === 'own' ? ownArm(T, q.tier) : null, id = q.id || own || JOBS.knight.arms[q.tier - 1], t = el('span', '', q.what === 'any' ? `อาวุธขั้น ${q.tier} สุ่มอาชีพ` : q.what === 'own' && !own ? `อาวุธขั้น ${q.tier} ของอาชีพคุณ` : ITEMS[id].name + (q.n > 1 ? ` x${q.n}` : '')), note = s => t.append(el('small', '', s)); if (own) note('อาชีพคุณ'); else if (q.what === 'own') note('เลือกอาชีพก่อน');
-    const sure = BEASTS[kind].drops.find(z => z[0] === (q.id || (q.what === 'own' ? '@' : '*') + q.tier))?.[2]; if (sure && ITEMS[id].slot && (q.id || own) && mine(T, id) && !has(T, id)) { const n = sure - (T.pity[id] || 0); note(n > 0 ? `ชิ้นแรกได้แน่ใน ${n} ตัว` : 'ชิ้นแรกได้แน่ครั้งหน้าที่ได้อันดับ 1'); }
+    const T = this.h.T, own = q.what === 'own' ? ownArm(T, q.tier) : q.what === 'way' ? wayArm(T, q.tier) : null, id = q.id || own || (q.what === 'way' || q.what === 'anyway' ? armOf(WAYS[T.job || 'knight'][0], q.tier) : JOBS.knight.arms[q.tier - 1]), t = el('span', '', q.what === 'anyway' ? `อาวุธประจำสาย ขั้น ${q.tier} สุ่มทุกสาย` : q.what === 'way' && !own ? `อาวุธประจำสายของคุณ ขั้น ${q.tier}` : q.what === 'any' ? `อาวุธขั้น ${q.tier} สุ่มอาชีพ` : q.what === 'own' && !own ? `อาวุธขั้น ${q.tier} ของอาชีพคุณ` : ITEMS[id].name + (q.n > 1 ? ` x${q.n}` : '')), note = s => t.append(el('small', '', s)); if (own) note(q.what === 'way' ? 'สายของคุณ' : 'อาชีพคุณ'); else if (q.what === 'way') note('เรียนสกิลสายก่อน'); else if (q.what === 'own') note('เลือกอาชีพก่อน');
+    const sure = BEASTS[kind].drops.find(z => z[0] === q.tag)?.[2]; if (sure && ITEMS[id].slot && (q.id || own) && mine(T, id) && !has(T, id)) { const n = sure - (T.pity[id] || 0); note(n > 0 ? `ชิ้นแรกได้แน่ใน ${n} ตัว` : 'ชิ้นแรกได้แน่ครั้งหน้าที่ได้อันดับ 1'); }
     const r = line('journal-drop', pic(id, 'sm'), t, el('b', '', pc(q.p))); if (q.grades) { const g = el('div', 'journal-grades'); q.grades.forEach((p, i) => { if (p <= 0) return; const s = el('span', '', pc(p)); s.style.setProperty('--c', GRADES[i].css); s.title = GRADES[i].name; s.prepend(el('i')); g.append(s); }); r.append(g); } return r; }
 
   /** pages that are not written yet, and the pictures: they breathe while they can be seen */

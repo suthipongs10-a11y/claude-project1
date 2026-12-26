@@ -4,6 +4,7 @@ import { heightAt, waterAt, X0, Z0, SX, SZ, bounds, realm } from './map.js';
 import { colliders, features } from './props.js';
 import { groundAt } from './player.js';
 import { wanted } from './orders.js';
+import { inTurn, fit } from './arts.js';
 import { clamp, TAU } from './util.js';
 
 const R = Math.random, M = SX, at = (x, z) => clamp(Math.floor(x - X0), 0, M - 1) + clamp(Math.floor(z - Z0), 0, SZ - 1) * M, X = c => c % M + X0 + 0.5, Z = c => Math.floor(c / M) + Z0 + 0.5;
@@ -37,18 +38,26 @@ export class Brain {
   go(dx, dz, run = true) { const l = Math.hypot(dx, dz) || 1; this.out.x = dx / l; this.out.y = -dz / l; this.out.run = run; }
 
   /** what the player allows (duty.js); companions use their skills as they like */
-  may(n) { return !!this.lead || !this.duty || this.duty.may(n); }
+  may(n) { return !!this.lead || ((!this.f.keys || this.f.keys.includes(n)) /* a traveller's auto mode uses what is on the buttons */ && (!this.duty || this.duty.may(n))); }
+  /** the skills of a way, for whoever has some on the buttons. True = one of them has begun */
+  /** a normal blow. Whoever has ways does not ask for the next one while this one lasts: else it would always come before the skills have their turn */
+  hit(dir) { const f = this.f; if (!f.busy || !this.turnOf?.length) f.press('atk', dir); }
+  ways(q, dir) {
+    const f = this.f, K = f.keys; if (!K || f.bare || f.busy || !f.cls.arts) return false; if (K !== this.keysWas) { this.keysWas = K; this.turnOf = null; } const L = this.turnOf && this.turnOf.sig === K.join() ? this.turnOf : Object.assign(this.turnOf = inTurn(K), { sig: K.join() });
+    for (const n of L) { const s = f.skills[n]; if (s && this.may(n) && f.ready(n) && fit(f, n, s, q) && f.press(n, dir)) return true; } return false; }
   get eager() { return !this.lead && this.duty?.o.way === 'full'; }
 
+  /** does one of the team lie near by */
+  down() { const { P, arena: A } = this.f; return A.fighters.some(q => q !== this.f && !q.P.hearts && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 11) || !!this.fallen?.(); }
   /** can an arrow or a bolt get there */
   sight(P, m) { const y0 = P.y + 1.2, y1 = m.y + m.tall, d = Math.hypot(m.x - P.x, m.z - P.z), n = Math.ceil(d / 0.7); for (let i = 1; i < n; i++) { const u = i / n; if (heightAt(P.x + (m.x - P.x) * u, P.z + (m.z - P.z) * u) > y0 + (y1 - y0) * u - 0.1) return false; } return true; }
   /** fighting as anything but the swordsman; false = keep travelling */
   duel(dt, mob, e, dx, dz, dir, close, strong) {
     const o = this.out, f = this.f, P = f.P, A = f.arena, c = f.cls, reach = f.range, far = reach > 3, dy = Math.abs(mob.y - P.y); if (e > (far ? reach + 1.5 : 9) || dy > (far ? 5 : 1.7) || !(far ? this.sight(P, mob) : e < 2.6 || this.nav.clear(P.x, P.z, mob.x - dir[0] * mob.size, mob.z - dir[1] * mob.size))) return false; this.stuck = 0; this.path = null;
     const hurt = A.fighters.some(q => q.P.hearts && q.P.hearts < q.P.max * (f.bot ? 0.55 : 0.75) && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 4), pack = A.mobs.filter(m => m.alive && Math.hypot(m.x - mob.x, m.z - mob.z) < 4).length; if (f.busy) { if (far && e < 3) this.go(-dx, -dz); return true; }
-    const all = this.eager; if (e < reach + 2 && (all || mob.heavy || pack > 1 || mob.strong) && this.may('ult') && f.ready('ult') && f.press('ult', dir)) return true; if (!f.bare) for (const n of c.auto(all ? { e, close: Math.max(2, close), strong: true, pack: Math.max(2, pack), hurt, far } : { e, close, strong, pack, hurt, far })) if (n && this.may(n) && f.ready(n) && f.press(n, dir)) return true;
+    const all = this.eager, q = { e, close, pack: all ? Math.max(2, pack) : pack, strong: strong || all, hurt, down: this.down() }; if (this.ways(q, dir)) return true; if (e < reach + 2 && (all || mob.heavy || pack > 1 || mob.strong) && this.may('ult') && f.ready('ult') && f.press('ult', dir)) return true; if (!f.bare) for (const n of c.auto(all ? { e, close: Math.max(2, close), strong: true, pack: Math.max(2, pack), hurt, far } : { e, close, strong, pack, hurt, far })) if (n && this.may(n) && f.ready(n) && f.press(n, dir)) return true;
     if (far && e < 2.6 && (this.backT = (this.backT ?? 0) - dt) < -0.5) this.backT = 0.55; if (far && this.backT > 0) { this.backT -= dt; for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const b = Math.atan2(-dx, -dz) + a, x = P.x + Math.sin(b) * 2.4, z = P.z + Math.cos(b) * 2.4; if (this.nav.clear(P.x, P.z, x, z) && !(waterAt(x, z) > -9)) { this.go(Math.sin(b), Math.cos(b)); return true; } } this.backT = 0; }
-    if (e < reach) f.press('atk', dir); else this.go(dx, dz); return true; }
+    if (e < reach) this.hit(dir); else this.go(dx, dz); return true; }
   /** the player's own auto, near one of the great ones who hides him from the eye: between two blows he walks round to the side one looks from. view() = where the camera stands */
   round(m, dx, dz, d) {
     const f = this.f, P = f.P, now = f.arena.time, stop = () => { this.roundT = 0; this.restT = now + 4; return false; }; if (!this.view || !f.cls.own || !m.great || m.size < 1.1 || f.busy || P.state !== 'ground' || f.steed?.on || d > m.size + 4 || d < 0.2 || (this.restT || 0) > now) return false;
@@ -75,7 +84,7 @@ export class Brain {
     if (danger && (P.state === 'ground' || P.state === 'air')) { let best = null, bs = -1e9; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = P.x + Math.sin(a) * 3.6, z = P.z + Math.cos(a) * 3.6; let s = Math.hypot(x - danger.x, z - danger.z) - (nav.clear(P.x, P.z, x, z) ? 0 : 5); for (const w of A.warns) if (Math.hypot(x - w.x, z - w.z) < w.r + 0.4) s -= 2.5; if (s > bs) { bs = s; best = [Math.sin(a), Math.cos(a)]; } } this.go(...best); if (danger.t < 0.34 && !danger.pool) f.press('dash', best); return o; }
     // --- falling: always arrive as a meteor
     if (P.state === 'air' && P.vy < 0 && P.t > 0.12) { const g = groundAt(P.x, P.z, P.y).h; if (P.y - g > (f.steed?.on ? 8 : 2.4) && !(waterAt(P.x, P.z) - g > 1)) { f.press('atk'); return o; } }
-    if (P.state === 'plunge' || P.state === 'mantle') return o;
+    if (P.state === 'plunge' || P.state === 'mantle') return o; if (f.keys?.includes('x12') && f.cls.id === 'priest' && (this.aidT = (this.aidT || 0) - dt) < 0) { /* nobody is left lying */ this.aidT = 0.4; if (this.down() && this.may('x12') && f.ready('x12') && f.press('x12')) return o; }
     if ((this.pickT -= dt) < 0) { this.pickT = 0.35 + R() * 0.2; const g = this.pick(); if (g !== this.goal) { this.goal = g; this.path = null; this.stuck = this.nearT = 0; } }
     if (P.state === 'climb') { const c = P.climbN; this.go(-c.nx, -c.nz); if ((this.hopT -= dt) < 0) { this.hopT = 0.7 + R() * 0.7; o.jumpPressed = !P.lad; } this.watch(dt, true); return o; }
 
@@ -83,10 +92,10 @@ export class Brain {
     const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz), dir = [dx / (d || 1), dz / (d || 1)];
     if (mob && this.round(mob, dx, dz, d)) return o; if (mob) { const e = d - mob.size, level = Math.abs(mob.y - P.y) < 1.7, close = A.mobs.filter(m => m.alive && Math.hypot(m.x - P.x, m.z - P.z) < 3.4 && Math.abs(m.y - P.y) < 1.6).length, open = level && nav.clear(P.x, P.z, tx - dir[0] * mob.size, tz - dir[1] * mob.size); if (f.cls.kit || f.bare) { if (P.state === 'ground' && this.duel(dt, mob, e, dx, dz, dir, close, mob.heavy || mob.hp > f.atk * 3)) return o; } else
       if (P.state !== 'swim' /* out of the water first */ && ((level && e < 2.6) || (open && e < 9))) { this.stuck = 0; this.path = null; const strong = mob.heavy || mob.hp > f.atk * 3; if (f.act?.name === 's2') { this.go(dx, dz); return o; }
-        const all = this.eager, use = n => this.may(n) && f.ready(n) && f.press(n, dir); if (e < 8 && (all || mob.heavy || close > 1 || mob.strong) && use('ult')) return o;
+        const all = this.eager; if (this.ways({ e, close, pack: all ? Math.max(2, close) : close, strong: strong || all, hurt: P.hearts < P.max * 0.75, down: false }, dir)) return o; const use = n => this.may(n) && f.ready(n) && f.press(n, dir); if (e < 8 && (all || mob.heavy || close > 1 || mob.strong) && use('ult')) return o;
         if ((all || strong) && e < 8 && use('s3')) return o; if (e < 2.4 && (all || close > 1 || strong) && use('s2')) return o; if ((all || strong && e > 1.6) && e < 9 && use('s1')) return o;
         if ((this.leapT -= dt) < 0 && e > 1.5 && e < 5 && P.state === 'ground' && !f.busy) { this.leapT = 5 + R() * 5; this.go(dx, dz); o.jumpPressed = true; this.leap = true; return o; } if (this.leap && P.state === 'air') { this.go(dx, dz); if (P.vy < 1.5) { this.leap = false; f.press('atk', dir); } return o; } this.leap = false;
-        if (e < 1.7) { f.press('atk', dir); return o; } if (!f.busy) this.go(dx, dz); return o; }
+        if (e < 1.7) { this.hit(dir); return o; } if (!f.busy) this.go(dx, dz); return o; }
       if (!level && mob.y < P.y - 2 && d < 5 && P.state === 'ground') { this.go(dx, dz); this.watch(dt, true); return o; } }
     else if (g && g === this.lure) { if (d < (g.near || 1.2)) { this.lure = this.goal = null; return o; } }
     else if (g && !g.kind && !L && (d < 1.2 || (d < 4 && g.y > P.y + 2 && (this.nearT += dt) > 8 /* walking to and fro under a roof it lies on */))) { this.skip.set(g, A.time + (g.y > P.y + 2 ? 300 /* on a wall far over my head: no way up from here */ : 3)); this.goal = null; }

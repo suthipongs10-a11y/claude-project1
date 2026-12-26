@@ -5,7 +5,7 @@
 // A table d has: give, get (offers of trade.js: what goes and what comes), lock, yes (mine), theyLock, theyYes, theyCant (theirs), cant, met, who.
 // That of a real person is net.deal itself; that of a made-up one is made here, with man (who), say (their words) and wait (they think).
 import { served, room } from './online.js';
-import { spare, item, base, plus, order, price, label, words, needs, graded, look } from './items.js';
+import { spare, item, base, plus, order, price, label, words, needs, graded, look, wayFor } from './items.js';
 import { title } from './jobs.js';
 import { none, WIDE, covers, fitsIn, swap, worth, visitor, judge } from './trade.js';
 import { paint, ready } from './look.js';
@@ -39,7 +39,7 @@ export class Barter {
     this.win = new Win('barter', 'แลกเปลี่ยน', { wide: true, purse: () => h.T ? h.T.gold : null, fill: w => this.fill(w), closed: () => this.closed() }); this.win.d.addEventListener('pointerdown', () => { this.down = true; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { this.down = false; });
     this.net = new Net({ use: () => served ? room() : window.claude?.use?.('room'), me: () => this.me(), T: () => h.T, keep: () => h.note(), news: (k, d) => this.news(k, d) }); }
   /** what others may know of me. A trial traveller stays out: what it has was never earned */
-  me() { const h = this.h, T = h.T; return h.playing && h.who === 'me' && T?.id ? { away: !h.P.hearts /* lies on the ground */, id: T.id, name: T.name, sex: T.sex, job: T.job, adv: T.adv, lv: h.F.level, wear: [base(T.hat), base(T.mask), base(T.mouth), base(T.arm), plus(T.arm)], land: h.land.id, x: h.P.x, z: h.P.z } : null; }
+  me() { const h = this.h, T = h.T; return h.playing && h.who === 'me' && T?.id ? { away: !h.P.hearts /* lies on the ground */, id: T.id, name: T.name, sex: T.sex, job: T.job, adv: T.adv, lv: h.F.level, way: wayFor(T), wear: [base(T.hat), base(T.mask), base(T.mouth), base(T.arm), plus(T.arm)], land: h.land.id, x: h.P.x, z: h.P.z } : null; }
 
   // ---- called by the game
   begin() { this.net.open(); }

@@ -81,11 +81,11 @@ function canvas(k) {
 export default {
   id: 'webs', name: 'หุบเหวใยราตรี', lv: [71, 87], css: '#c78bff', note: 'เหวลึกที่ใยยักษ์ขึงข้ามฟ้า ผลึกเรืองแสงคือดวงตาของราชินี', stone: '#8d86ac', dust: [0.62, 0.58, 0.86],
   who: {
-    brood: [71, 'แมงมุมผลึกราตรี', [['herb', 0.4], ['ore', 0.35], ['core', 0.1], ['*6', 0.005], ['lamp', 0.05]]],
-    moth: [75, 'ผีเสื้อฝุ่นพิษ', [['honey', 0.4], ['flake', 0.3], ['ore', 0.3], ['core', 0.1], ['*6', 0.006]]],
+    brood: [71, 'แมงมุมผลึกราตรี', [['&2', 0.004], ['herb', 0.4], ['ore', 0.35], ['core', 0.1], ['*6', 0.005], ['lamp', 0.05]]],
+    moth: [75, 'ผีเสื้อฝุ่นพิษ', [['&2', 0.005], ['honey', 0.4], ['flake', 0.3], ['ore', 0.3], ['core', 0.1], ['*6', 0.006]]],
     mantis: [79, 'ตั๊กแตนเคียวมรณะ', [['@6', 0.05, 26], ['claw', 0.4], ['ore', 0.35], ['core', 0.11], ['*6', 0.007]]],
-    beetle: [83, 'ด้วงเขาเหล็ก', [['eyes', 0.08, 18], ['shard', 0.45], ['ore', 0.4], ['core', 0.12], ['*6', 0.008]]],
-    arachne: [87, 'ราชินีแมงมุมพันตา', [['@6', 0.7, 2], ['eyes', 0.6, 2], ['*6', 0.45], ['honey', 1, 0, 5], ['ore', 1, 0, 12], ['core', 1, 0, 6], ['sunlamp', 0.2], ['butterflywing', 0.05, 20]], 1],
+    beetle: [83, 'ด้วงเขาเหล็ก', [['%3', 0.03, 32], ['eyes', 0.08, 18], ['shard', 0.45], ['ore', 0.4], ['core', 0.12], ['*6', 0.008]]],
+    arachne: [87, 'ราชินีแมงมุมพันตา', [['%3', 0.5, 2], ['&3', 0.25], ['@6', 0.7, 2], ['eyes', 0.6, 2], ['*6', 0.45], ['honey', 1, 0, 5], ['ore', 1, 0, 12], ['core', 1, 0, 6], ['sunlamp', 0.2], ['butterflywing', 0.05, 20]], 1],
   },
   kinds: k => { const { R, venom, silk, wind, earth, shadow, storm, dir, ahead, lead, around, blow, charge, pounce, volley, blink, swoop, cloud, clamp, heightAt, TAU } = k, low = (m, q = 0.5) => m.hp < m.max * q;
     /** splinters of crystal that shoot out of the ground in a ring, a moment after something heavy came down */

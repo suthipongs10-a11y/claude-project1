@@ -6,7 +6,8 @@
 //   ok = what is said when the step is handed in
 // An errand: open, close = what the giver says first and last, wait = meanwhile, young = to somebody whose level is too low, after = what
 // to do with the reward. {catch}, {cook}, {map}, {ride} and {pet} in a text become the key or the button for it (errand.js)
-import { ITEMS, RICH, item, valid, give, take, join, ownArm } from './wares.js';
+import { ITEMS, RICH, item, valid, give, take, join, ownArm, wayArm } from './wares.js';
+import { WAYS, armOf } from './ways.js';
 import { BEASTS } from './bestiary.js';
 import { FAR } from './far.js';
 import { learnCook } from './food.js';
@@ -54,12 +55,24 @@ export const TALES = {
     steps: [slay('salamander', 10, 'ซาลาแมนเดอร์พุ่งไฟเป็นแนวตรง หลบออกข้างได้เลย'), bring('chili', 8, 'ช่างตีเหล็ก', 'volcano', 'ซาลาแมนเดอร์และภูตเพลิงทำพริกไฟตก ช่างเอาไปโรยเตา', 'พริกชุดนี้แรงดี เตาลุกขึ้นมาแล้ว เหลือแต่เต่าภูเขาไฟที่นอนขวางทางไปหามังกร'), slay('turtle', 6, 'ตีตอนเต่าโผล่หัวออกมา ตอนหดหัวแทบตีไม่เข้า'), slay('drake', 1, 'มังกรเพลิงอยู่บนบัลลังก์มังกรทางเหนือ กินแกงเผ็ดหรือหวานเย็นก่อนไปจะช่วยได้มาก'), talk('ช่างตีเหล็ก', 'volcano', 'นำไฟกลับไปให้ช่างตีเหล็ก', 'ช่างตีเหล็กอยู่ที่ค่าย ข้างคริสตัลวาร์ป')],
     gift: { xp: 1.2, gold: 9000, things: [['@4.3', 1], ['lsalamander', 2], ['heart.2', 1], ['core', 8]] } },
 };
+/** the trial of legend: every teacher has one for those of his class who stand shortly before level 100. It ends with the fourth weapon of their way */
+const trial = (job, who, a, n, atip, b, btip, c, ctip, open, close) => { TALES['trial_' + job] = { job, name: 'บททดสอบตำนาน', who, land: 'home', lv: 90, kind: 'เควสตำนาน', open, close, wait: 'ตำนานไม่ได้สร้างเสร็จในวันเดียว พักให้หายเหนื่อยแล้วค่อยไปต่อ', young: 'เจ้ายังไม่พร้อมสำหรับบททดสอบนี้ กลับมาหาเราตอนเลเวล 90 นะ',
+  steps: [slay(a, n, atip), slay(b, 1, btip), slay(c, 1, ctip), talk(who, 'home', `กลับไปหา${who}`, `${who}ยืนอยู่รอบน้ำพุในเมืองธารศิลา`)], gift: { xp: 1.2, gold: 90000, things: [['%4.3', 1], ['core', 20]] }, after: 'อาวุธระดับสี่ของสายคุณอยู่ในกระเป๋าแล้ว ถือได้ตอนเลเวล 95 พอถึงเลเวล 100 ปีกตำนานจะตามมา' }; };
+const KING = 'ราชากระดูกอมตะนั่งอยู่ในปากกะโหลกมังกรทางเหนือสุดของนครอัฐิ', QUEEN = 'ราชินีแมงมุมพันตาอยู่บนบัลลังก์ใยลึกสุดของหุบเหว', PEDE = 'ตะขาบยักษ์เกราะดำออกมาเป็นครั้งคราว ถ้าไม่เจอให้รอสักพักแล้วกลับมาดูใหม่', WYRM = 'มังกรอัฐิเดินเฝ้าอยู่ในนครอัฐิ พอมันทะยานขึ้นฟ้าให้รีบออกจากวงแดง ถ้าไม่เจอให้รอสักพักแล้วกลับมาดูใหม่';
+trial('knight', 'ครูนักดาบ', 'dread', 8, 'อัศวินมรณะยกโล่เมื่อไรให้หยุดตี รอมันลดโล่แล้วค่อยเอาคืน', 'headsman', 'เพชฌฆาตหน้ากากเหล็กง้างขวานช้าแต่หนักมาก หลบออกข้างแล้วสวน', 'boneking', KING, 'ดาบของเจ้าเร็วกว่าของข้าแล้ว เหลือเรื่องเดียวที่ข้าสอนไม่ได้ คือยืนต่อหน้าราชาที่ไม่ยอมตาย ไปแล้วกลับมาเล่าให้ข้าฟัง', 'ข้าสอนคนถือดาบมาครึ่งชีวิต วันนี้ได้เห็นตำนานเสียที ดาบเล่มนี้รอเจ้าของมานานแล้ว');
+trial('mage', 'ครูนักเวทย์', 'moth', 12, 'ผีเสื้อฝุ่นพิษโปรยฝุ่นเป็นวง ยืนห่างแล้วร่ายจากไกล', 'maneater', 'บุปผากลืนวิญญาณขยับไม่ได้ แต่รากของมันไปได้ไกล ดูวงแดงที่พื้น', 'arachne', QUEEN, 'เวทที่แท้จริงไม่ได้อยู่ในตำรา มันอยู่ในใยของราชินีแมงมุม ไปอ่านมันด้วยตาของเจ้าเอง', 'เจ้าอ่านใยพันตาออกแล้ว ไม้เท้าอันนี้จะฟังแต่เสียงของเจ้าเท่านั้น');
+trial('archer', 'ครูนักธนู', 'bonebow', 10, 'พลธนูอัฐิยิงไกลพอ ๆ กับเรา ขยับไปยิงไปอย่ายืนนิ่ง', 'wyrm', WYRM, 'boneking', KING, 'เป้านิ่งเจ้ายิงแม่นหมดแล้ว ไปดวลกับพลธนูที่ไม่มีวันตาย แล้วยิงมงกุฎให้หล่นจากหัวราชาเสียที', 'ดอกนั้นได้ยินมาถึงเมืองเลย ธนูคันนี้ข้าเก็บไว้ให้คนที่ยิงไกลกว่าข้า');
+trial('priest', 'ครูนักบวช', 'reaper', 10, 'วงเคียวของยมทูตเว้นตรงกลางไว้ เดินเข้าไปชิดตัวมันได้เลย', 'wyrm', WYRM, 'boneking', KING, 'ในนครอัฐิยังมีดวงวิญญาณที่ไม่ได้หลับมาพันปี ถ้าแสงของท่านไปถึงบัลลังก์นั้นได้ ก็ไม่มีที่ไหนมืดอีกแล้ว', 'ข้าได้ยินเสียงระฆังดังเองเมื่อคืน พวกเขาหลับสบายแล้ว คทาอันนี้เป็นของท่าน');
+trial('assassin', 'ครูนักฆ่า', 'mantis', 12, 'ตั๊กแตนเคียวมรณะพุ่งไวมาก รอมันฟันพลาดแล้วเข้าข้างหลัง', 'centipede', PEDE, 'arachne', QUEEN, 'ราชินีแมงมุมมีพันตา ไม่เคยมีใครเข้าใกล้โดยที่นางไม่เห็น ข้าอยากรู้ว่าเจ้าจะเป็นคนแรกไหม', 'พันตาก็ยังมองไม่ทันเจ้า เอาไป ของคู่นี้ไม่เคยส่งเสียงเลยสักครั้ง');
+trial('merchant', 'ครูพ่อค้า', 'beetle', 12, 'ด้วงเขาเหล็กพุ่งขวิดเป็นทางตรง หลบออกข้างแล้วทุบตอนมันมึน', 'centipede', PEDE, 'arachne', QUEEN, 'เหล็กดีที่สุดอยู่ในเกราะของพวกที่ไม่ยอมให้เราทุบ ไปเอามา แล้วข้าจะตีของชิ้นสุดท้ายในชีวิตข้าให้', 'เนื้อเหล็กชั้นยอด! ค้อนอันนี้ข้าตีสุดฝีมือ ต่อไปคนจะจำชื่อเจ้า ไม่ใช่ชื่อข้า');
 for (const p of FAR) if (p.tale) { const { id, ...q } = p.tale({ slay, bring, talk }); TALES[id] = { land: p.id, kind: 'เควสพิเศษ', ...q }; }
 export const TALE = Object.keys(TALES);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const isTale = id => typeof id === 'string' && own(TALES, id);
-/** 'far' (too young), 'new' (can be taken), 'on', 'done' */
-export const stage = (t, id, lv) => { const q = t.tales[id]; return !q ? (lv >= TALES[id].lv ? 'new' : 'far') : q[0] === DONE ? 'done' : 'on'; };
+/** is it meant for this traveller: the trials are for the greater form of one class */
+export const meant = (t, id) => !TALES[id].job || (t.adv && t.job === TALES[id].job);
+/** 'far' (too young), 'new' (can be taken), 'on', 'done', 'none' (not for you) */
+export const stage = (t, id, lv) => { const q = t.tales[id]; return !q ? !meant(t, id) ? 'none' : (lv >= TALES[id].lv ? 'new' : 'far') : q[0] === DONE ? 'done' : 'on'; };
 export const taleStep = (t, id) => TALES[id].steps[t.tales[id]?.[0]] || null;
 /** how far the step is: [now, of]. What has to be brought is counted in the bag */
 export const count = (t, id) => { const s = taleStep(t, id); return !s ? [0, 0] : [Math.min(s.n, s.do === 'bring' ? t.bag[s.id] || 0 : t.tales[id][1]), s.n]; };
@@ -80,8 +93,8 @@ export function hear(t, ev) { const out = []; for (const id of TALE) { const q =
     if (ev.do === 'slay') hit = s.do === 'slay' && s.kind === ev.kind; else if (ev.do === 'catch' || ev.do === 'hatch') hit = (s.do === ev.do && (!s.kind || s.kind === ev.kind)) || (ev.do === 'hatch' && !!s.skip?.(t)); else if (['cook', 'ride', 'feed', 'bond'].includes(ev.do)) hit = s.do === ev.do; else if (ev.do === 'teach') hit = s.do === 'teach' && ev.i === POWER; else if (ev.do === 'talk' && s.who === ev.who && (!s.land || s.land === ev.land)) { if (s.do === 'talk') hit = true; else if (s.do === 'bring' && (t.bag[s.id] || 0) >= s.n) { if (!(t.bag[s.id] -= s.n)) delete t.bag[s.id]; q[1] = s.n - 1; hit = true; } }
     if (!hit) continue; q[1] = Math.min(s.n, q[1] + (ev.do === 'ride' ? ev.n : 1)); const r = { id, step: q[0], now: q[1], of: s.n, over: q[1] >= s.n, end: false }; if (r.over) { LEAVES[id]?.[q[0]]?.(t); q[0]++; q[1] = 0; settle(t, id); if (q[0] >= TALES[id].steps.length) { q[0] = DONE; r.end = true; if (t.track === id) t.track = TALE.find(k => t.tales[k] && t.tales[k][0] !== DONE) || null; } } out.push(r); } return out; }
 /** the things of a reward for this traveller: [[key, n]]. '@2.3' = the second weapon of your class in the third grade; before you have a class
- *  it is a hat of that grade */
-export const giftOf = (t, id) => TALES[id].gift.things.map(([k, n]) => { const m = /^@(\d)\.(\d)$/.exec(k); return m ? [join(ownArm(t, +m[1]) || ['', 'crown', 'cap', 'wolf', 'dragon', 'dragon', 'stripes', 'regal'][+m[1]], +m[2]), n] : [k, n]; });
+ *  it is a hat of that grade. '%4.3' = the fourth weapon of your way */
+export const giftOf = (t, id) => TALES[id].gift.things.map(([k, n]) => { const w = /^%(\d)\.(\d)$/.exec(k); if (w) return [join(wayArm(t, +w[1]) || (t.job ? armOf(WAYS[t.job][0], +w[1]) : 'regal'), +w[2]), n]; const m = /^@(\d)\.(\d)$/.exec(k); return m ? [join(ownArm(t, +m[1]) || ['', 'crown', 'cap', 'wolf', 'dragon', 'dragon', 'stripes', 'regal'][+m[1]], +m[2]), n] : [k, n]; });
 /** pays it out: { gold, things, xp }. xp = share of what the next level needs (need = that number) */
 export function reward(t, id, need = 0) { const g = TALES[id].gift, things = giftOf(t, id); t.gold = Math.min(RICH, t.gold + g.gold); for (const [k, n] of things) give(t, k, n); return { gold: g.gold, things, xp: Math.round(need * g.xp) }; }
 /** out of a save: t is the clean traveller, q what was stored */

@@ -52,7 +52,7 @@ export function keepStall(t, q) { const s = q.stall; if (!s || typeof s !== 'obj
 // ---- a swap. An offer is { gold, items: { key: how many } }
 export const none = () => ({ gold: 0, items: {} }), WIDE = 8;
 /** an offer that came from somewhere else, cleaned; null if there is no sense in it */
-export function fitOffer(q) { if (!q || typeof q !== 'object') return null; const o = none(); o.gold = whole(q.gold, 0, RICH); const g = q.items && typeof q.items === 'object' ? q.items : {}; for (const k of Object.keys(g).slice(0, WIDE)) if (valid(k)) { const n = whole(g[k], 0, FULL); if (n) o.items[k] = n; } return o; }
+export function fitOffer(q) { if (!q || typeof q !== 'object') return null; const o = none(); o.gold = whole(q.gold, 0, RICH); const g = q.items && typeof q.items === 'object' ? q.items : {}; for (const k of Object.keys(g).slice(0, WIDE)) if (valid(k) && !item(k).bound) { const n = whole(g[k], 0, FULL); if (n) o.items[k] = n; } return o; }
 /** has this traveller got all of it to give */
 export const covers = (t, o) => t.gold >= o.gold && Object.entries(o.items).every(([k, n]) => n > 0 && spare(t, k) >= n);
 /** is there room for it */

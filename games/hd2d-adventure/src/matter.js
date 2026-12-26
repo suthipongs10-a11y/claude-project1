@@ -28,7 +28,7 @@ uniform sampler2D tFx, uRamp; varying vec2 vL, vD; varying vec4 vB, vC; varying 
 void main() {
   vec2 p = floor(vL) + .5; if (vRot != 0.) { float s = sin(vRot), c = cos(vRot); p = vec2(p.x * c - p.y * s, p.x * s + p.y * c); }   // turned on the pixel grid, so the pixels stay square to the screen
   p.x = p.x * vD.y + vB.z * .5; p.y += vD.x; if (p.y < 0.) discard; p.y += (1. - vC.z) * vB.w; if (p.x < 0. || p.x >= vB.z || p.y >= vB.w) discard;
-  vec4 t = texture2D(tFx, (vB.xy + vec2(p.x, vB.w - p.y)) / vec2(1024., 512.)); if (t.a < .5) discard; float tone = floor(t.r * 5. + .5);
+  vec4 t = texture2D(tFx, (vB.xy + vec2(p.x, vB.w - p.y)) / vec2(1024., 2048.)); if (t.a < .5) discard; float tone = floor(t.r * 5. + .5);
   vec3 c = texture2D(uRamp, vec2((tone + .5) / 6., (vC.x + .5) / ${ROWS.toFixed(1)})).rgb, L = uSunCol * .345 + uSky * .5 + uBounce * .42 + min(glowAt(vW, vec3(0., 1., 0.)) * .4, vec3(.9));
   c *= mix(L, vec3(1.), max(vC.w, step(4.5, tone) * .8)); gl_FragColor = vec4(c * vC.y, vC.y);
 }`;
@@ -36,7 +36,9 @@ void main() {
 export class Matter {
   constructor(scene, tex, ramp, max = 420) {
     const g = this.g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.setAttribute('position', q.attributes.position); g.setIndex(q.index); this.a = {}; for (const [k, n] of [['iA', 4], ['iB', 4], ['iC', 4], ['iD', 2]]) { this.a[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); this.a[k].setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, this.a[k]); } g.instanceCount = 0;
-    tex.minFilter = tex.magFilter = THREE.NearestFilter; const m = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { tFx: { value: tex }, uRamp: { value: ramp } }, side: THREE.DoubleSide, ...ADD_BLEND })); m.frustumCulled = false; m.renderOrder = 9.5; scene.add(m); this.max = max; this.list = []; this.at = 0; }
+    tex.minFilter = tex.magFilter = THREE.NearestFilter; const m = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { tFx: { value: tex }, uRamp: { value: ramp } }, side: THREE.DoubleSide, ...ADD_BLEND })); m.frustumCulled = false; m.renderOrder = 9.5; scene.add(m);
+    /* the same pieces once more, only for the lens: what is drawn there says how far away it is itself, or the blur of the hills behind it would lie on everything that stands high */
+    const w = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG.replace('gl_FragColor = vec4(c * vC.y, vC.y);', 'if (vC.y < .45) discard; gl_FragColor = vec4(0., 0., 0., vDepth);'), uniforms: m.material.uniforms, side: THREE.DoubleSide, ...ADD_BLEND, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor })); w.frustumCulled = false; w.renderOrder = 9.6; scene.add(w); this.max = max; this.list = []; this.at = 0; }
   /** cell [x,y,w,h] in the sheet; frames run once over its life, at `fps` (round and round with `loop`), or at random when `flick`; turn = spins, follow = sticks to someone, trail(b, dt) = leaves something behind; row = colour ramp, em = how much it shines by itself, grow = pushes out of the ground and sinks back */
   add(o) { const b = { t: -(o.delay || 0), life: 0.5, vx: 0, vy: 0, vz: 0, drag: 0, rot: 0, base: 0, frames: 1, row: 0, em: 1, a: 1, flip: 1, seed: R(), ...o }; if (this.list.length < this.max) this.list.push(b); else this.list[this.at = (this.at + 1) % this.max] = b; return b; }
   clear() { this.list.length = 0; }

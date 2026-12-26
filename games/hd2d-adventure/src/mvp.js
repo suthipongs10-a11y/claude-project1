@@ -4,6 +4,7 @@
 // Every page fights with its own copy of a boss. So that several people really fight one and the same, those who stand by tell each other twice a
 // second what they have done so far (word 'bf', page to page, sums and never steps: one that got lost does no harm), and each takes from its own
 // copy what the others took. When it falls on one page it falls on all. Each page then works out the same list and hands its own player his share.
+import { BLESS, blessing } from './ways.js';
 import { Deeds, LEAST, LEARN, MORE, fair, present } from './deeds.js';
 import { SHARE } from './social.js';
 import { KINDS, lifeOf } from './beasts.js';
@@ -26,7 +27,7 @@ export class Mvp {
     A.worthy = (m, mine) => {
       if (mine && m.deeds && !m.deeds.peers.size && !m.deeds.rows.has('me')) this.mine(m, A.hero).dmg = 1e-6; /* alone with made-up friends: what they win is mine, as ever */
       const r = m.deeds?.rows.get('me'); if (!r && mine && m.deeds) return Math.min(1, this.pals(m.deeds.list) * 2); if (!r || (!mine && !m.deeds.peers.size)) return 0; const L = m.deeds.list, q = L.find(q => q.me), low = m.deeds.peers.size && h.people?.soc.beside.length ? SHARE : 0; /* a friend of the party who tried is not paid less than one who only stood by */ return !q ? 0 : L.filter(q => !q.bot).length < 2 ? (q.part ? 1 : low) : Math.max(low, Math.min(1, q.pts / L.reduce((s, q) => s + (q.bot ? 0 : q.pts), 0) / LEAST)); };
-    A.fallen = (m, f, mine, exp) => this.fallen(m, mine, exp); A.reach = (f, x, z, r, n, ward) => this.reach(f, x, z, r, n, ward);
+    A.fallen = (m, f, mine, exp) => this.fallen(m, mine, exp); A.reach = (...q) => this.reach(...q); A.hail = (...q) => this.hail(...q); A.risen = share => h.rest.raise(share);
     const net = h.crowd?.net; net?.on('to', q => { if (q.k === 'bf') this.hear(q.peer, q.d); else if (q.k === 'bh') this.healed(q.peer, q.d); }); }
 
   // ---- who does what
@@ -95,11 +96,20 @@ export class Mvp {
   table() { const tight = this.tight; this.late = this.holdT > 0 || (tight && this.shows.length > 0) || (this.h.input.touch && !!this.bar?.classList.contains('on')); const list = this.rowsT > 0 && !this.late; this.box.classList.toggle('on', list); this.h.overlay.lauded = this.shows.map(q => q.P); const on = (list && tight) || this.shows.some(q => q.me || q.o?.shown), L = document.body.classList; if (on !== L.contains('crowned')) { L.toggle('crowned', on); on ? this.h.hud.hush() : this.h.hud.freed(); } }
 
   // ---- healing across the pages
-  /** a priest's circle reaches the friends of the party who play on other pages. n = hearts, ward = blows held off */
-  reach(f, x, z, r, n, ward = 0) {
-    const h = this.h, S = h.people?.soc; if (f !== h.F || !S?.party || h.who !== 'me') return; const L = []; let v = 0; for (const m of S.men) { const o = m.peer && h.crowd.men.get(m.peer); if (!o?.steps.length || !(o.hp > 0) || Math.hypot(o.P.x - x, o.P.z - z) > r || Math.abs(o.P.y - h.P.y) > 3) continue; L.push(m.peer); const g = Math.min(1 - o.hp, n / 5); if (g > 0.01) v += g; const V = h.vfx; V.motes(o.P.x, o.P.y, o.P.z, 0.5, n ? AURA.heal : AURA.holy, 8, 2); }
-    if (!L.length) return; h.crowd.net.to(L, 'bh', { v: n, w: ward }); if (v) h.arena.cared(f, v); }
-  healed(peer, d) { const h = this.h, S = h.people?.soc, w = S?.party && S.men.find(m => m.peer === peer), t = h.arena.time; if (!w || !h.playing || !h.P.hearts || !d || typeof d !== 'object') return; const o = h.crowd.men.get(peer); if (!o?.steps.length || o.near > 26) return; this.well = Math.min(6, this.well + (t - this.wellT) * 0.8); this.wellT = t; const n = Math.min(num(d.v, 0, 5), this.well), g = Math.round(num(d.w, 0, 3)); if (n > 0) { this.well -= n; h.arena.mend(h.F, n); } if (g && t > (this.wardT || 0)) { this.wardT = t + 6; h.F.guard(g, 8); } }
+  /** a priest's circle reaches the friends of the party who play on other pages. n = hearts, ward = blows held off, more = { b: [blessing, rank], one: only whoever is hurt most } */
+  reach(f, x, z, r, n, ward = 0, more = null) {
+    const h = this.h, S = h.people?.soc; if (f !== h.F || !S?.party || h.who !== 'me') return; const L = [], { one, ...rest } = more || {}; let v = 0, men = S.men; if (one) { const hp = m => { const o = m.peer && h.crowd.men.get(m.peer); return o?.steps.length && o.hp > 0 && Math.hypot(o.P.x - x, o.P.z - z) <= r ? o.hp : 9; }; men = [...men].sort((a, b) => hp(a) - hp(b)).slice(0, 1); } for (const m of men) { const o = m.peer && h.crowd.men.get(m.peer); if (!o?.steps.length || !(o.hp > 0) || Math.hypot(o.P.x - x, o.P.z - z) > r || Math.abs(o.P.y - h.P.y) > 3) continue; L.push(m.peer); const g = Math.min(1 - o.hp, n / 5); if (g > 0.01) v += g; const V = h.vfx; V.motes(o.P.x, o.P.y, o.P.z, 0.5, n ? AURA.heal : more ? AURA.gold : AURA.holy, 8, 2); }
+    if (!L.length) return; h.crowd.net.to(L, 'bh', { v: n, w: ward, ...rest }); if (v) h.arena.cared(f, v); }
+  /** friends of the party who lie on the ground near by are called back: the nearest one, or all. Returns how many heard it */
+  hail(f, share, r, all) {
+    const h = this.h, S = h.people?.soc; if (f !== h.F || !S?.party || h.who !== 'me') return 0; const L = []; for (const m of S.men) { const o = m.peer && h.crowd.men.get(m.peer); if (o?.steps.length && !(o.hp > 0)) { const d = Math.hypot(o.P.x - f.P.x, o.P.z - f.P.z); if (d < r) L.push([d, m.peer, o]); } }
+    L.sort((a, b) => a[0] - b[0]); if (!all) L.length = Math.min(L.length, 1); if (!L.length) return 0; h.crowd.net.to(L.map(q => q[1]), 'bh', { v: 0, w: 0, u: Math.round(share * 100) / 100 }); for (const [, , o] of L) h.arena.dawn(o.P); h.arena.cared(f, share * L.length); return L.length; }
+  /** is one of the party down near by: for the auto mode */
+  get downed() { const h = this.h, S = h.people?.soc; return !!S?.party && h.who === 'me' && S.men.some(m => { const o = m.peer && h.crowd.men.get(m.peer); return o?.steps.length && !(o.hp > 0) && Math.hypot(o.P.x - h.P.x, o.P.z - h.P.z) < 12; }); }
+  healed(peer, d) { const h = this.h, S = h.people?.soc, w = S?.party && S.men.find(m => m.peer === peer), t = h.arena.time; if (!w || !h.playing || !d || typeof d !== 'object') return; const o = h.crowd.men.get(peer); if (!o?.steps.length || o.near > 26) return; const who = h.crowd.folk.get(peer), last = this.boonT ||= new Map(), soon = (k, s) => { const q = peer + k; if (t < (last.get(q) ?? -1)) return true; if (last.size > 200) last.clear(); last.set(q, t + s); return false; };
+    if (d.u !== undefined && who?.job === 'priest' && who.adv && !h.P.hearts && !soon('u', 5)) h.rest.raise(num(d.u, 0.2, 1), who.name); if (!h.P.hearts) return;
+    if (Array.isArray(d.b) && typeof d.b[0] === 'string' && Object.hasOwn(BLESS, d.b[0]) && who?.adv && who.job === BLESS[d.b[0]][0] && !soon(d.b[0], d.b[0] === 'vow' || d.b[0] === 'miracle' ? 50 : 5)) { const b = blessing(d.b[0], num(d.b[1], 1, 10)); if (b) { if (d.b[0] === 'miracle') { h.P.safe = Math.max(h.P.safe, b.t); h.arena.mend(h.F, 5); } else h.F.favour(b); h.vfx.motes(h.P.x, h.P.y, h.P.z, 0.5, AURA.gold, 12, 2.4); h.vfx.ring(h.P.x, h.P.y, h.P.z, 1.5, AURA.gold, 0.4); h.overlay.text(h.P.x, h.P.y + 2.4, h.P.z, b.name, b.css, 1); } }
+    this.well = Math.min(6, this.well + (t - this.wellT) * 0.8); this.wellT = t; const n = Math.min(num(d.v, 0, 5), this.well), g = Math.round(num(d.w, 0, 3)); if (n > 0) { this.well -= n; h.arena.mend(h.F, n); } if (g && t > (this.wardT || 0)) { this.wardT = t + 6; h.F.guard(g, 8); } }
 
   // ---- the moment
   /** somebody else is the best: his own page says so, or my own list */

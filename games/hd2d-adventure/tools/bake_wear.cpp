@@ -6,6 +6,7 @@
 //   ./bake_wear <outdir> <sheet[,sheet]|all> [anim:frame,..]   -> <sheet>.pam and <sheet>.json; with a frame list only those, to look at
 //   ./bake_wear <outdir> late                                  -> late.pam: 16 pictures for the bag, for pack_icons.py --late
 //   ./bake_wear <outdir> fashion                               -> fashion.pam: the pictures of the fashion hats, for pack_icons.py --last
+//   ./bake_wear <outdir> ways                                  -> ways.pam: the pictures of the 75 weapons of the ways, for pack_icons.py --ways
 //   ./bake_wear <outdir> ride:<sheet[,sheet]|all> [..]         the same people in the saddle (assets/wear/ride: same names, so another folder)
 //   ./bake_wear <outdir> pins                                  -> pins.js: where the back of every body is in every picture, for the wings (src/pins.js)
 // The shapes live in wear/*.h, one file for each class; the moves come from bake_hero, bake_novice, bake_classes and wear/novice.h.
@@ -36,21 +37,28 @@ namespace cl {
 #endif
 #if ONLY < 0 || ONLY == 1 || ONLY == 6   // the merchant borrows how cloth falls
 #include "wear/knight.h"
+#include "wear/ways_knight.h"
 #endif
 #if ONLY < 0 || ONLY == 2
 #include "wear/mage.h"
+#include "wear/ways_mage_a.h"
+#include "wear/ways_mage_b.h"
 #endif
 #if ONLY < 0 || ONLY == 3
 #include "wear/archer.h"
+#include "wear/ways_archer.h"
 #endif
 #if ONLY < 0 || ONLY == 4
 #include "wear/priest.h"
+#include "wear/ways_priest.h"
 #endif
 #if ONLY < 0 || ONLY == 5
 #include "wear/assassin.h"
+#include "wear/ways_assassin.h"
 #endif
 #if ONLY < 0 || ONLY == 6
 #include "wear/merchant.h"
+#include "wear/ways_merchant.h"
 #endif
 
 /** one move. name = what the game calls it on a body; as = its name in the sheets everybody shares, when that is another one */
@@ -119,14 +127,14 @@ static void icons(const std::string& out) { struct I { std::string name; std::fu
   Img o(80 * l.size(), 80); std::string js = "["; for (size_t i = 0; i < l.size(); i++) { Pose p; p.sword = p.off = 1; p.swordDir = {0.62f, 0.78f, 0.1f}; p.offDir = {-0.62f, 0.78f, 0.1f}; Rig r = rig(p, false); r.icon = true; r.Rh = r.Rc = r.Rp = U; r.H = r.N = r.C = r.P = {0, 30, 0}; r.palm[0] = {5, 24, 0}; r.palm[1] = {-5, 24, 0}; r.hd[0] = r.hd[1] = {0, 0, 1}; r.m = Model(); r.m.eyes = false; l[i].f(r); r.m.from = 0; r.m.pal = l[i].c; const float yaw = i >= 10 && l[i].name != "ninja" && l[i].name != "fangs" && small(l[i].name) ? l[i].name == "grass" ? -0.7f : 0.7f : 0; enlarge(r.m, yaw); renderFrame(r.m, yaw, o, i * 80, 0, 80, 80, 68); js += (i ? ",\"" : "\"") + l[i].name + "\""; } writePAM(out + "/icons.pam", o); FILE* f = fopen((out + "/icons.json").c_str(), "w"); fputs((js + "]").c_str(), f); fclose(f); printf("icons: %d pictures\n", (int)l.size()); }
 
 /** what the last four lands leave behind, in the order of LATE in src/wares.js: drawn at once in the size of the bag (30 x 30), so that nothing is lost by making it smaller */
-static void late(const std::string& out, bool fashion) { struct I { int job, i; const char* thing; }; vector<I> L = {{KNIGHT, 5, 0}, {KNIGHT, 6, 0}, {MAGE, 5, 0}, {MAGE, 6, 0}, {ARCHER, 5, 0}, {ARCHER, 6, 0}, {PRIEST, 5, 0}, {PRIEST, 6, 0}, {ASSASSIN, 5, 0}, {ASSASSIN, 6, 0}, {MERCHANT, 5, 0}, {MERCHANT, 6, 0}, {0, 0, "hat_stripes"}, {0, 0, "hat_regal"}, {0, 0, "mask_eyes"}, {0, 0, "mouth_veil"}}; if (fashion) { L.clear(); for (auto& t : THINGS) if (t.fashion) L.push_back({0, 0, t.name.c_str()}); } const int n = L.size(), T = 30; Img o(n * T, T); const M U{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+static void late(const std::string& out, bool fashion, bool ways = false) { struct I { int job, i; const char* thing; }; vector<I> L = {{KNIGHT, 5, 0}, {KNIGHT, 6, 0}, {MAGE, 5, 0}, {MAGE, 6, 0}, {ARCHER, 5, 0}, {ARCHER, 6, 0}, {PRIEST, 5, 0}, {PRIEST, 6, 0}, {ASSASSIN, 5, 0}, {ASSASSIN, 6, 0}, {MERCHANT, 5, 0}, {MERCHANT, 6, 0}, {0, 0, "hat_stripes"}, {0, 0, "hat_regal"}, {0, 0, "mask_eyes"}, {0, 0, "mouth_veil"}}; if (fashion) { L.clear(); for (auto& t : THINGS) if (t.fashion) L.push_back({0, 0, t.name.c_str()}); } if (ways) { L.clear(); for (int j = 1; j < NJOB; j++) for (int i = 7; i < (int)ART[j].arms.size(); i++) L.push_back({j, i, 0}); } /* the weapons of the ways, class by class, in the order of ARMORY in src/ways.js */ const int n = L.size(), T = 30; Img o(n * T, T); const M U{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
   for (int k = 0; k < n; k++) { const I& l = L[k]; Pose p; p.sword = p.off = 1; p.swordDir = norm({0.70f, 0.72f, 0.1f}); p.offDir = norm({-0.70f, 0.72f, 0.1f}); Rig r = rig(p, false); r.icon = true; r.Rh = r.Rc = r.Rp = U; r.H = r.N = r.C = r.P = {0, 30, 0}; r.palm[0] = {5, 24, 0}; r.palm[1] = {-5, 24, 0}; r.hd[0] = r.hd[1] = {0, 0, 1}; r.m = Model(); r.m.eyes = false; std::string pn; if (l.thing) { pn = l.thing; for (auto& t : THINGS) if (t.name == pn) t.draw(r); } else { if (l.i >= (int)ART[l.job].arms.size()) continue; pn = "arm_" + ART[l.job].arms[l.i]; ART[l.job].arm(r, l.i); }
     Model& m = r.m; m.from = 0; m.pal = pal(pn); float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; const V X{1, 0, 0}, Y{0, cosf(CAM_PITCH), -sinf(CAM_PITCH)}; for (auto& q : m.p) for (int e = 0; e < (q.type == ROUNDCONE ? 2 : 1); e++) { const V v = e ? q.b : q.a; const float R = e ? q.rb : q.ra, rx = q.type == ROUNDCONE ? R : sits::reach(q, X), ry = q.type == ROUNDCONE ? R : sits::reach(q, Y); x0 = std::min(x0, dot(v, X) - rx); x1 = std::max(x1, dot(v, X) + rx); y0 = std::min(y0, dot(v, Y) - ry); y1 = std::max(y1, dot(v, Y) + ry); }
     const float f = 27.6f / std::max(x1 - x0, y1 - y0); const V c = X * ((x0 + x1) * 0.5f) + Y * ((y0 + y1) * 0.5f); auto to = [&](V v) { return (v - c) * f; }; for (auto& q : m.p) { q.a = to(q.a); q.ra *= f; q.rb *= f; q.k *= f; if (q.type == ROUNDCONE) { q.b = to(q.b); if (q.mat == BLADE) q.ra = q.rb = std::max(q.ra, 0.30f); } else if (q.type != TORUS) q.half = q.half * f; } for (auto& d : m.marks) { d.p = to(d.p); d.w = std::max(1, (int)(d.w * f + 0.5f)); d.h = std::max(1, (int)(d.h * f + 0.5f)); }
-    renderFrame(m, 0, o, k * T, 0, T, T, T / 2); } writePAM(out + (fashion ? "/fashion.pam" : "/late.pam"), o); printf("%d pictures\n", n); }
+    renderFrame(m, 0, o, k * T, 0, T, T, T / 2); } writePAM(out + (ways ? "/ways.pam" : fashion ? "/fashion.pam" : "/late.pam"), o); printf("%d pictures\n", n); }
 
 /** the colours of a weapon that shine by themselves: its crystal, or its leaves */
-static std::string gems(const std::string& n) { vector<int> l{n == "arm_vine" || n == "arm_bloom" ? LEAF : SLIME}; if (n == "arm_star") l.push_back(HORN); if (n == "arm_storm") l.push_back(LEAF); /* the star itself, the feathers of light */
+static std::string gems(const std::string& n) { vector<int> l{n == "arm_vine" || n == "arm_bloom" ? LEAF : SLIME}; if (n == "arm_star") l.push_back(HORN); if (n == "arm_storm") l.push_back(LEAF); /* the star itself, the feathers of light */ if (GEMS.count(n)) l.insert(l.end(), GEMS[n].begin(), GEMS[n].end());
   std::string o; for (int q : l) for (int i = 0; i < 5; i++) o += (o.empty() ? "" : ",") + std::to_string(pal(n)[q][i]); return o; }
 
 /** the place between the shoulder blades, in half pixels, and how the back is turned: one letter each for x, y, z, for the eight directions it may face
@@ -140,7 +148,7 @@ static void pins(const std::string& out) { std::map<std::string, std::string> kn
 int main(int argc, char** argv) {
   nv::palettes(); cl::palettes(); const std::string out = argc > 1 ? argv[1] : ".", what = argc > 2 ? argv[2] : "list", only = argc > 3 ? "," + std::string(argv[3]) + "," : ""; const bool ride = !what.compare(0, 5, "ride:"); const std::string which = "," + (ride ? what.substr(5) : what) + ","; const int W = 80, H = 80, BASE = 68, cols = 32; const unsigned nt = getenv("BAKE_THREADS") ? atoi(getenv("BAKE_THREADS")) : std::max(1u, std::thread::hardware_concurrency());
   if (!ride && (which == ",icons," || which == ",all,")) icons(out);
-  if (which == ",late," || which == ",fashion,") { late(out, what == "fashion"); return 0; }
+  if (which == ",ways,") { late(out, false, true); return 0; } if (which == ",late," || which == ",fashion,") { late(out, what == "fashion"); return 0; }
   if (which == ",trial,") return trial::bake(out);
   if (which == ",pins,") { pins(out); return 0; }
   for (const Sheet& s : ride ? riders() : sheets()) { if (which == ",list,") { int n = 0; for (auto& a : s.acts) n += a.frames; printf("%s %d\n", s.name.c_str(), n); continue; } if (which != ",all," && which.find("," + s.name + ",") == std::string::npos) continue;

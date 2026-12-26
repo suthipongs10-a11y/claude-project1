@@ -8,6 +8,8 @@ usage: pack_icons.py <strip of 61.png> [goods.png] [icons.png]      makes the wh
        pack_icons.py --late <late.pam> [icons.png]                  keeps the first 121 as they are and puts the 16 of the far lands behind them
        pack_icons.py --last <dir> [icons.png]                       keeps the first 137 as they are and puts wings and fashion hats behind them, in the
                                                                     order of src/wares.js. In <dir>: wings.pam, fashion.pam, and wings.txt, fashion.txt = what the two bakers say to 'list'
+       pack_icons.py --ways <strip> <strip> ... --legend <wings.pam> [--to icons.png]   keeps the first 177 as they are and puts the 75 weapons of the ways behind them
+                                                                    (one strip for every baker, together in the order of ARMORY in src/ways.js), then the 6 wings of legend, the last of wings.pam
 In the sheets of the hero magenta stands for the light of the element and is coloured while playing; a picture in the bag is not, so it gets its colour here."""
 import sys, os, re
 from PIL import Image
@@ -37,18 +39,35 @@ def newest(d):
     """the wings and the hats of the fashion house, in the order of src/wares.js"""
     src = open(os.path.join(W, '../../src/wares.js')).read(); out = Image.new('RGBA', (40 * 30, 30)); at = 0
     for f, want in (('wings', re.findall(r"^  (\w+)wing: wing\(", src, re.M)), ('fashion', re.findall(r"^  (\w+): chic\(", src, re.M))):
-        have = [n for n in (l.split()[0].removeprefix('hat_') for l in open(f'{d}/{f}.txt') if l.strip()) if n in want]; s = image(f'{d}/{f}.pam'); assert len(want) == 20 and sorted(have) == sorted(want) and s.size == (600, 30), (f, have, want, s.size)
-        for n in want: i = have.index(n); out.paste(s.crop((i * 30, 0, i * 30 + 30, 30)), (at, 0)); at += 30
+        have = [n for n in (l.split()[0].removeprefix('hat_') for l in open(f'{d}/{f}.txt') if l.strip()) if n in want]; every = [l.split()[0].removeprefix('hat_') for l in open(f'{d}/{f}.txt') if l.strip()]; s = image(f'{d}/{f}.pam'); at0 = every if s.width == len(every) * 30 else have; assert len(want) == 20 and sorted(have) == sorted(want) and s.size == (len(at0) * 30, 30), (f, have, want, s.size)
+        for n in want: i = at0.index(n); out.paste(s.crop((i * 30, 0, i * 30 + 30, 30)), (at, 0)); at += 30
     return out
+def dyed(s):
+    """the six wings of legend, baked in violet and rose, each in the colour its class has in src/wares.js: the same change as tinted() in src/look.js"""
+    import colorsys; css = re.findall(r"legend\('(\w+)', '[^']+', '#(\w{6})'", open(os.path.join(W, '../../src/wares.js')).read()); assert [c for c, _ in css] == ['knight', 'mage', 'archer', 'priest', 'assassin', 'merchant'], css; rgb = lambda v: (v >> 16, v >> 8 & 255, v & 255); rim = lambda c, f: (int(c[0] * f + 10), int(c[1] * f + 6), int(c[2] * f + 16)); p = s.load()
+    for i, (_, c) in enumerate(css):
+        h, _, k = colorsys.rgb_to_hls(*(int(c[j:j + 2], 16) / 255 for j in (0, 2, 4))); to = {}
+        for old, L, turn, m in (((0x3a1c5c, 0x6c3aa0, 0x9c64d4, 0xc89cf4, 0xf0dcff), (0.17, 0.33, 0.5, 0.68, 0.88), 0, 0.72), ((0x5c1c4c, 0xa83c80, 0xe46cb0, 0xffa4d4, 0xffe0f4), (0.36, 0.54, 0.68, 0.82, 0.94), 0.03, 1.15)):
+            a = [rgb(v) for v in old]; b = [tuple(round(v * 255) for v in colorsys.hls_to_rgb((h + turn) % 1, l, min(1, k * m))) for l in L]; to |= dict(zip(a, b)); to |= {rim(a[0], f): rim(b[0], f) for f in (0.5, 0.8)}
+        for y in range(30):
+            for x in range(i * 30, i * 30 + 30):
+                if p[x, y][:3] in to: p[x, y] = (*to[p[x, y][:3]], p[x, y][3])
+    return s
 arg = sys.argv[1:]
 if not arg: sys.exit(__doc__)
+FULL = [n * 30 for n in (ALL, ALL + LATE, ALL + LATE + 40, ALL + LATE + 40 + 75 + 6)]   # how long the strip may be: it has grown four times
 icons = lambda i: arg[i] if len(arg) > i else os.path.join(W, 'icons.png')
-if arg[0] == '--late': out = icons(2); old = image(out); assert old.width in (ALL * 30, (ALL + LATE) * 30, (ALL + LATE + 40) * 30) and old.height == 30, old.size; f = far(arg[1]); rest = old.crop(((ALL + LATE) * 30, 0, max(old.width, (ALL + LATE) * 30), 30)); last = Image.new('RGBA', (f.width + rest.width, 30)); last.paste(f, (0, 0)); last.paste(rest, (f.width, 0)) if rest.width else 0; new = old.crop((OLD * 30, 0, ALL * 30, 30))
-elif arg[0] == '--last': out = icons(2); old = image(out); assert old.width in ((ALL + LATE) * 30, (ALL + LATE + 40) * 30), old.size; last = Image.new('RGBA', ((LATE + 40) * 30, 30)); last.paste(old.crop((ALL * 30, 0, (ALL + LATE) * 30, 30)), (0, 0)); last.paste(newest(arg[1]), (LATE * 30, 0)); new = old.crop((OLD * 30, 0, ALL * 30, 30))
+if arg[0] == '--ways':
+    import argparse; a = argparse.ArgumentParser(); a.add_argument('--ways', nargs='+'); a.add_argument('--legend'); a.add_argument('--to', default=os.path.join(W, 'icons.png')); a = a.parse_args(arg); KEEP = ALL + LATE + 40; old = image(a.to); assert old.width >= KEEP * 30, old.size
+    css = re.findall(r"\['[^']+', (?:null|'\w+'), [\d.]+, '#(\w{6})'\]", open(os.path.join(W, '../../src/ways.js')).read()); L = [image(f) for f in a.ways]; n = sum(i.width for i in L) // 30; assert n == len(css) == 75, (n, len(css)); s = Image.new('RGBA', ((KEEP + 75 + 6) * 30, 30)); at = 0; arms = Image.new('RGBA', (75 * 30, 30))
+    for i in L: arms.paste(i, (at, 0)); at += i.width
+    s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(lit(arms, {i: tuple(int(c[j:j + 2], 16) for j in (0, 2, 4)) for i, c in enumerate(css)}), (KEEP * 30, 0)); w = image(a.legend) if a.legend else old.crop((max(0, old.width - 180), 0, old.width, 30)); w = w.crop((w.width - 180, 0, w.width, 30)); s.paste(dyed(w) if a.legend else w, ((KEEP + 75) * 30, 0)); s.save(a.to, optimize=True); sys.exit(f'{a.to} {s.size}')
+if arg[0] == '--late': out = icons(2); old = image(out); assert old.width in FULL and old.height == 30, old.size; f = far(arg[1]); rest = old.crop(((ALL + LATE) * 30, 0, max(old.width, (ALL + LATE) * 30), 30)); last = Image.new('RGBA', (f.width + rest.width, 30)); last.paste(f, (0, 0)); last.paste(rest, (f.width, 0)) if rest.width else 0; new = old.crop((OLD * 30, 0, ALL * 30, 30))
+elif arg[0] == '--last': out = icons(2); old = image(out); assert old.width in FULL[1:], old.size; tail = old.crop(((ALL + LATE + 40) * 30, 0, max(old.width, (ALL + LATE + 40) * 30), 30)); last = Image.new('RGBA', ((LATE + 40) * 30 + tail.width, 30)); last.paste(tail, ((LATE + 40) * 30, 0)) if tail.width else 0; last.paste(old.crop((ALL * 30, 0, (ALL + LATE) * 30, 30)), (0, 0)); last.paste(newest(arg[1]), (LATE * 30, 0)); new = old.crop((OLD * 30, 0, ALL * 30, 30))
 else:
     from bake_eggs import strip
     out = icons(1 if arg[0] == '--append' else 2); was = image(out) if os.path.exists(out) else None; last = was.crop((ALL * 30, 0, was.width, 30)) if was and was.width > ALL * 30 else None   # what is behind stays as it is
-    if arg[0] == '--append': old = was; assert old and old.width in (OLD * 30, ALL * 30, (ALL + LATE) * 30, (ALL + LATE + 40) * 30) and old.height == 30, out
+    if arg[0] == '--append': old = was; assert old and old.width in (OLD * 30, *FULL) and old.height == 30, out
     else: old = whole(image(arg[0]), image(arg[1] if len(arg) > 1 else os.path.join(W, 'goods.png')))
     new = Image.fromarray(strip()); assert new.size == (EGGS * 30, 30), new.size
 s = Image.new('RGBA', (ALL * 30 + (last.width if last else 0), 30)); s.paste(old.crop((0, 0, OLD * 30, 30)), (0, 0)); s.paste(new, (OLD * 30, 0))

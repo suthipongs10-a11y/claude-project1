@@ -92,7 +92,8 @@ static void seraph(Rig& r, V t, V d, V x, V z, float lo, float a) { Model& m = r
   m.torus(t + d * (15.6f + 0.5f * sinf(a)), mul(B, rotX(rad(6))), 5.4f, 0.85f, 1, SLIME, 0, 0.18f); }
 
 // ---- the staves. g = the hand, d = along the shaft, t = where the head of the staff begins
-static void staff(Rig& r, int k) { Model& m = r.m; V d, g; const bool away = r.stowed(); if (away) { M Rs = mul(r.Rc, rotZ(rad(-30))); d = Rs.y; g = r.cp(0.4f, -1.4f, r.adv ? -7.4f : -6.0f); } else { d = norm(r.q.swordDir); g = r.palm[1]; }
+static void wayArm(Rig& r, int k); // the weapons of the ways: ways_priest.h
+static void staff(Rig& r, int k) { if (k >= 7) return wayArm(r, k - 7); Model& m = r.m; V d, g; const bool away = r.stowed(); if (away) { M Rs = mul(r.Rc, rotZ(rad(-30))); d = Rs.y; g = r.cp(0.4f, -1.4f, r.adv ? -7.4f : -6.0f); } else { d = norm(r.q.swordDir); g = r.palm[1]; }
   if (k >= 5) { const M G = flatten(r, mul(axes(d), rotY(rad(r.icon ? 0 : 22)))); const float top = away ? 8.0f : k == 5 ? 13.0f : 14.0f, R = k == 5 ? 10.5f : 14.5f, back = away || r.icon ? 0 : slide(g, d, top + (k == 5 ? 7.0f : 8.0f), R); r.mid = g + d * (3.0f - back); if (away) g = r.cp(0.4f, -1.4f, r.adv ? -8.6f : -6.6f); // held higher up than the others, so that they shine above the head and not before the face
     (k == 5 ? lotus : seraph)(r, g + d * (top - back), d, G.x, G.z, r.icon ? 13.0f : top + 11.5f - back * 0.6f, r.q.scarfPhase * 2 * PI); return; }
   const M B = mul(axes(d), rotY(rad(22))); const float lo = away ? 13.f : 14.f, hi = away ? 9.5f : 10.5f; V t = g + d * hi, a = g - d * lo, x = B.x, z = B.z; const M F{x, z, d}; r.mid = g + d * 3.0f; // F: a ring that shows its opening; turned a little so that it is never seen edge-on
@@ -118,4 +119,4 @@ static Enlist priests([] {
   palette("arm_dawn", {{CREAM, {0x9c8480, 0xd4c0ac, 0xf6eacc, 0xfffcee, 0xffffff}}, {GOLD, {0x7c3c10, 0xb86a14, 0xf0a428, 0xffcc50, 0xffeea0}}, {SLIME, {0xd08a50, 0xf4c878, 0xffeeb4, 0xfffde4, 0xffffff}}});
   palette("arm_lotus", {{LEAF, {0x1c5a3a, 0x2e8a4a, 0x5cbc5c, 0xa4e47c, 0xe8ffb8}}, {CREAM, {0x1c7c74, 0x3cb4a0, 0x84e0c4, 0xcafce4, 0xffffff}}, {SLIME, {0x0c7a5c, 0x18b07c, 0x4ce4a4, 0xb0ffd8, 0xffffff}}, {GOLD, {0x7c4a14, 0xc08420, 0xf4c040, 0xffe880, 0xfffbd8}}});
   palette("arm_seraph", {{CREAM, {0x7c86b4, 0xb4c0e0, 0xe2eaf8, 0xffffff, 0xffffff}}, {GOLD, {0x8a4a14, 0xc88420, 0xf8bc38, 0xffe27c, 0xfffbd8}}, {SLIME, {0xc88428, 0xffc040, 0xffe88c, 0xfffbdc, 0xffffff}}});
-  ART[PRIEST].body = holy::body; ART[PRIEST].hair = holy::hair; ART[PRIEST].hat = holy::coif; ART[PRIEST].hatName = "coif"; ART[PRIEST].arm = holy::staff; ART[PRIEST].arms = {"rod", "bloom", "aurora", "lantern", "dawn", "lotus", "seraph"}; });
+  ART[PRIEST].body = holy::body; ART[PRIEST].hair = holy::hair; ART[PRIEST].hat = holy::coif; ART[PRIEST].hatName = "coif"; ART[PRIEST].arm = holy::staff; ART[PRIEST].arms = {"rod", "bloom", "aurora", "lantern", "dawn", "lotus", "seraph", "blessa", "blessb", "blessc", "blessd", "blesse", "judgea", "judgeb", "judgec", "judged", "judgee"}; });

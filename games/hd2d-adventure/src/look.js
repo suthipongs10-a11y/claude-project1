@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { ITEMS } from './items.js';
 import { sheet } from './sheet.js';
 import { flatly } from './wings.js';
+import { WAYS } from './ways.js';
 
 const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1, stripes: 1, headset: 1, bunny: 1, floral: 1, tiara: 1, nimbus: 1, devil: 1 };   // ears, horns and what is only laid on it leave the hair alone, everything else presses it flat
 /** the colour of the hair in the greater forms, darkest first; WAS = the hair everybody starts with, as it is on the flat sheets */
@@ -13,11 +14,11 @@ const WAS = [0x4a2a26, 0x7a4632, 0xa96a3e, 0xd39a58, 0xf6cf8c], HAIR = {
 /** where the pictures of somebody in the saddle are: the same layers, sitting, with all their moves in one sheet */
 const RIDE = 'ride/';
 /** the layers of a look, from the skin outwards: { n: sheet, pre: what stands before the names of its moves, dye, own }. Heads are shared by all
- *  classes and hold their moves in the saddle as well; bodies and weapons have another sheet for those. own = made for this class only, so
+ *  classes and hold their moves in the saddle as well, and so do weapons; bodies have another sheet for those. own = made for this class only, so
  *  its moves have its names */
 function layers(q, ride) {
   const j = q.job || 'novice', pre = ride ? 'ride:' : '', head = (n, dye, own) => n && { n, pre, dye, own: own || !!ride }, only = n => ({ n: (ride ? RIDE : '') + n, pre: '', own: true }), flat = q.hat && !FULL[q.hat], own = q.hat && ITEMS[q.hat].cls;
-  return [only(`body_${j}${q.adv ? 2 : ''}_${q.sex}`), flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : head(`hair_${j}2_${q.sex}`, null, true), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? head(`hat_${q.hat}`, null, !!own) : null, q.arm ? only(`arm_${q.arm}${q.adv ? '_2' : ''}`) : null]; }
+  return [only(`body_${j}${q.adv ? 2 : ''}_${q.sex}`), flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : head(`hair_${j}2_${q.sex}`, null, true), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? head(`hat_${q.hat}`, null, !!own) : null, q.arm ? head(`arm_${q.arm}${q.adv ? '_2' : ''}`, null, true) : null]; }
 /** the sheet of a pair of wings: they are no layer, but stand behind and before all the others (wings.js) */
 const span = q => q.wing ? 'wing_' + q.wing.slice(0, -4) : null;
 const sheets = {}, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -27,8 +28,18 @@ const need = n => sheets[n]?.i ? Promise.resolve(sheets[n]) : (sheets[n] ||= { p
 const files = (q, ride) => [...layers(q, ride).filter(Boolean).map(l => l.n), span(q)].filter(Boolean);
 /** loads what a look needs; true once all of it is there */
 export const ready = (q, ride) => Promise.all(files(q, ride).map(need)).then(() => true);
+/** the wings of legend are baked in two ramps of violet and rose; everybody has them in the colour of his way: the plates in it, what shines a little warmer and brighter */
+const PLATE = [0x3a1c5c, 0x6c3aa0, 0x9c64d4, 0xc89cf4, 0xf0dcff], GLEAM = [0x5c1c4c, 0xa83c80, 0xe46cb0, 0xffa4d4, 0xffe0f4], C0 = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
+const ramp = (css, L, turn, k) => { C0.set(css).getHSL(hsl, THREE.SRGBColorSpace); return L.map(l => C0.setHSL((hsl.h + turn + 1) % 1, Math.min(1, hsl.s * k) * (l > 0.8 ? 0.85 : 1), l, THREE.SRGBColorSpace).getHex(THREE.SRGBColorSpace)); };
+function tinted(S, job, way) { const W = WAYS[job]?.[way - 1], css = W?.css || ITEMS[job + 'wing'].css, key = 'way' + way; if (S[key]) return S[key]; const c = S[key] = canvas(S.i.width, S.i.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(S.i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data, from = [], to = [];
+  for (const [a, b] of [[PLATE, ramp(css, [0.17, 0.33, 0.5, 0.68, 0.88], 0, 0.72)], [GLEAM, ramp(css, [0.36, 0.54, 0.68, 0.82, 0.94], 0.03, 1.15)]]) { a.forEach((v, i) => { from.push(v); to.push(b[i]); }); for (const f of [0.5, 0.8]) { from.push(line(a[0], f)); to.push(line(b[0], f)); } }
+  const F = from.map(v => [v >> 16, v >> 8 & 255, v & 255]), seen = new Map(), find = v => { let r = seen.get(v); if (r === undefined) { r = -1; let m = 8; /* the canvas rounds a little where a pixel is not opaque */ F.forEach((q, i) => { const e = Math.abs(q[0] - (v >> 16)) + Math.abs(q[1] - (v >> 8 & 255)) + Math.abs(q[2] - (v & 255)); if (e < m) { m = e; r = to[i]; } }); seen.set(v, r); } return r; };
+  for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { const v = find(p[i] << 16 | p[i + 1] << 8 | p[i + 2]); if (v >= 0) { p[i] = v >> 16; p[i + 1] = v >> 8 & 255; p[i + 2] = v & 255; } } g.putImageData(d, 0, 0); return c; }
+/** the picture of the wings of a look, and what it is called */
+const pair = q => { const S = sheets[span(q)]; return !S?.i ? null : ITEMS[q.wing].legend ? tinted(S, q.wing.slice(0, -4), q.way || 0) : S.i; };
+export const wingId = q => q.wing ? q.wing + (ITEMS[q.wing].legend ? q.way || 0 : '') : null;
 /** the wings of a look for Sprite.wing, once they are there: { id, tex, meta }, or null. Everybody who has such a pair shares one picture */
-export const wingOf = q => { const n = span(q), S = n && sheets[n]; return S?.i ? { id: q.wing, tex: S.tex ||= picture(S.i), meta: S.m } : null; };
+export const wingOf = q => { const S = sheets[span(q)], i = pair(q); return i ? { id: wingId(q), tex: (S.tex ||= new Map()).get(i) || S.tex.set(i, picture(i)).get(i), meta: S.m } : null; };
 /** the same as a promise, for the others in the world: nobody has to wait for them, or stays unseen without them; null = they did not come */
 export const wingsOf = q => span(q) ? need(span(q)).then(() => wingOf(q), () => null) : Promise.resolve(null);
 export const loaded = q => files(q).every(n => sheets[n]?.i);
@@ -74,7 +85,7 @@ export function paint(g, q, anim, f, d, k, x, y) {
   if (!loaded(q)) return false; const N = layers(q), bn = N[0].n, a = sheets[bn].m.anims[anim] || sheets[bn].m.anims.idle, i = (a.start + f % a.frames) * 8 + d, [B, ...H] = N.map(l => l && layer(bn, l)), A = H.pop(); bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, 96, 96); lay(bx, B, i);
   const arm = () => { const I = ITEMS[q.arm], p = q.plus || 0; if (p >= 7) edge(A, i, I.css, 2, 0.28); if (p >= 4 || I.glow) edge(A, i, I.css, 1, p >= 7 ? 0.95 : 0.6); lay(bx, A, i); }, under = A && behind(A, i);
   if (under) arm(); for (const l of H) if (l) lay(bx, l, i); if (A && !under) arm(); if (q.arm || q.adv || q.job) ink(q);
-  const X = Math.round(x - (40 + PAD) * k), Y = Math.round(y - (68 + PAD) * k), S = sheets[span(q)], W = S && flatly(S.m, sheets[bn].m, anim, f, d), wing = j => { const C = S.m.cut, p = j * 6; if (C[p + 2] > 1 || C[p + 3] > 1) g.drawImage(S.i, C[p], C[p + 1], C[p + 2], C[p + 3], X + (40 + PAD + W[2] + C[p + 4]) * k, Y + (68 + PAD - W[3] + C[p + 5]) * k, C[p + 2] * k, C[p + 3] * k); };
+  const X = Math.round(x - (40 + PAD) * k), Y = Math.round(y - (68 + PAD) * k), S = sheets[span(q)], pic = pair(q), W = S && flatly(S.m, sheets[bn].m, anim, f, d), wing = j => { const C = S.m.cut, p = j * 6; if (C[p + 2] > 1 || C[p + 3] > 1) g.drawImage(pic, C[p], C[p + 1], C[p + 2], C[p + 3], X + (40 + PAD + W[2] + C[p + 4]) * k, Y + (68 + PAD - W[3] + C[p + 5]) * k, C[p + 2] * k, C[p + 3] * k); };
   g.imageSmoothingEnabled = false; if (S) wing(W[0]); g.drawImage(buf, X, Y, 96 * k, 96 * k); if (S) wing(W[1]); return true; }
 /** pure magenta in a sheet stands for the colour of the aura: the game paints it on the card, here it is done by hand */
 function ink(q) { const css = ITEMS[q.arm]?.css || '#8fdcff', c = [1, 3, 5].map(i => parseInt(css.slice(i, i + 2), 16)), d = bx.getImageData(0, 0, 96, 96), p = d.data; let any = false; for (let i = 0; i < p.length; i += 4) if (p[i + 3] && p[i] === p[i + 2] && p[i] > p[i + 1] + 40) { const l = p[i] / 255, w = p[i + 1] / 255; for (let j = 0; j < 3; j++) p[i + j] = Math.min(255, c[j] * l * 0.9 + 255 * w); any = true; } if (any) bx.putImageData(d, 0, 0); }

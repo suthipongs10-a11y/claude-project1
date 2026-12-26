@@ -5,7 +5,7 @@ The list of the cuts is kept inside the picture, see sheets.py: fw, fh, base = t
 back (weapons only) = one 0 or 1 per frame, 1 when the weapon is behind the head; gem = the colours that shine;
 half, seat (mounts, riders) = where the parts in front of the rider begin, and where the rider sits.
 --add before the names: a sheet that is there keeps all its pictures, and only the moves it does not have yet are put behind them.
---join <name> ...: hats, hair and masks in one file each. The moves of <name>_x.png and of ride/<name>.png (these get "ride:" before their names) go
+--join <name> ...: hats, hair, masks and weapons in one file each. The moves of <name>_x.png and of ride/<name>.png (these get "ride:" before their names) go
 into <name>.png, and the two are deleted; <name>=<file.pam>:<file.json> after that takes a new thing from the bakers, with its moves in the saddle from ride/<name>.pam beside it."""
 import json, os, sys
 import numpy as np
@@ -40,13 +40,13 @@ def loose(file):   # every picture of a sheet, untrimmed: [n, fh, fw, 4], and it
         return o, m
     m = json.load(open(file[:-3] + 'json')); s = load(file); c, w, h = m['cols'], m['fw'], m['fh']; n = max(q['start'] + q['frames'] for q in m['anims'].values()) * 8; return np.stack([s[i // c * h:i // c * h + h, i % c * w:i % c * w + w] for i in range(n)]), m
 def join(parts):   # [(file, what to put before the names of its moves)] -> one grid
-    L, anims, n, m0 = [], {}, 0, None
+    L, anims, n, m0, back = [], {}, 0, None, ''
     for file, pre in parts:
         o, m = loose(file); m0 = m0 or m; assert (m['fw'], m['fh'], m['base']) == (m0['fw'], m0['fh'], m0['base'])
         for k, q in m['anims'].items():
             if pre + k in anims: continue
-            L.append(o[q['start'] * 8:(q['start'] + q['frames']) * 8]); anims[pre + k] = {**q, 'start': n}; n += q['frames']
-    o = np.concatenate(L); c = 16; w, h = m0['fw'], m0['fh']; o = np.concatenate([o, np.zeros(((-len(o)) % c, h, w, 4), np.uint8)]); return o.reshape(-1, c, h, w, 4).transpose(0, 2, 1, 3, 4).reshape(-1, c * w, 4), {'fw': w, 'fh': h, 'base': m0['base'], 'cols': c, 'anims': anims}
+            L.append(o[q['start'] * 8:(q['start'] + q['frames']) * 8]); anims[pre + k] = {**q, 'start': n}; n += q['frames']; back += m.get('back', '')[q['start'] * 8:(q['start'] + q['frames']) * 8]
+    o = np.concatenate(L); c = 16; w, h = m0['fw'], m0['fh']; o = np.concatenate([o, np.zeros(((-len(o)) % c, h, w, 4), np.uint8)]); return o.reshape(-1, c, h, w, 4).transpose(0, 2, 1, 3, 4).reshape(-1, c * w, 4), {'fw': w, 'fh': h, 'base': m0['base'], 'cols': c, 'anims': anims, **({'back': back, 'gem': m0['gem']} if back else {})}
 dst = sys.argv[1]; names = sys.argv[2:]; add, one = '--add' in names, '--join' in names
 for a in names:
     if a in ('--add', '--join'): continue

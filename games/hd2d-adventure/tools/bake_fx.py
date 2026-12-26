@@ -1,11 +1,15 @@
 """Draws assets/fx.png: the flames, ice crystals, lightning and dust that strikes bring out of the ground.
 Red = tone 0..5 (looked up in a colour ramp per aura at run time), alpha = shape. 32 pixels per metre, like the characters.
-    python3 tools/bake_fx.py [preview.png]"""
-import math, os, random, sys
+The upper 512 rows are drawn here. Below them every class has a band of 216 rows for the skills of its ways, drawn by tools/fx/<name>.py.
+    python3 tools/bake_fx.py [preview.png] [--out fx.png] [--only name]"""
+import argparse, importlib.util, math, os, random
 import numpy as np
 from PIL import Image
 
-W, H = 1024, 512
+W, H = 1024, 2048
+BANDS = {'knight': 512, 'mage_a': 728, 'mage_b': 944, 'archer': 1160, 'priest': 1376, 'assassin': 1592, 'merchant': 1808}; BAND = 216      # name: its first row
+HERE = os.path.dirname(os.path.abspath(__file__))
+AP = argparse.ArgumentParser(); AP.add_argument('preview', nargs='?'); AP.add_argument('--out', default=os.path.join(HERE, '../assets/fx.png')); AP.add_argument('--only'); ARG = AP.parse_args()
 tone = np.zeros((H, W), np.uint8); mask = np.zeros((H, W), bool)
 rng = np.random.default_rng(7); random.seed(7)
 
@@ -208,15 +212,27 @@ put(928, 208, *art(['................', '...000....000...', '..04440..04330..', 
 for f in range(4):       # a twinkle: opens, shines, turns over and closes
     x, y = grid(16, 16); u, v = np.abs(x - 8), np.abs(y - 8); r, c = ((3.6, 0), (7.6, 1.6), (5.6, 3.4), (1.2, 2.4))[f]; s = np.sqrt(np.maximum(u - .5, 0)) + np.sqrt(np.maximum(v - .5, 0)); m = s < math.sqrt(r); q = (np.abs(u - v) < .6) & (u < c + .6) & (c > 0); put(944 + f * 16, 208, np.where((s < math.sqrt(r) * .62) | (u + v < 2.2), 5, 4), m | q)
 
+# ---- the ways: each file has draw(K), and K.put(x, y, tone, mask) counts from the corner of its own band
+class Kit:
+    def __init__(self, name, top):
+        self.name, self.top, self.rng, self.random = name, top, np.random.default_rng(top), random.Random(top)
+        for k in ('noise', 'clean', 'grow', 'grid', 'poly', 'flame', 'crystal', 'cluster', 'draw', 'jag', 'art', 'outline', 'turn', 'new', 'over', 'bar', 'ball'): setattr(self, k, globals()[k])
+    def put(self, x, y, t, m):
+        h, w = m.shape; assert x >= 0 and y >= 0 and x + w <= W and y + h <= BAND, f'{self.name}: {x},{y} {w}x{h} leaves its band'
+        assert not mask[self.top + y:self.top + y + h, x:x + w].any(), f'{self.name}: {x},{y} {w}x{h} lies over another picture'; put(x, self.top + y, np.clip(t, 0, 5), m.astype(bool))
+for name, top in BANDS.items():
+    p = os.path.join(HERE, 'fx', name + '.py')
+    if os.path.exists(p) and ARG.only in (None, name): q = importlib.util.spec_from_file_location('fx_' + name, p); mod = importlib.util.module_from_spec(q); random.seed(top); q.loader.exec_module(mod); mod.draw(Kit(name, top))
+
 out = np.zeros((H, W, 4), np.uint8); out[..., 0] = out[..., 1] = out[..., 2] = tone * 51; out[..., 3] = mask * 255
-Image.fromarray(out).save(os.path.join(os.path.dirname(__file__), '../assets/fx.png'), optimize=True)
-if len(sys.argv) > 1:
+Image.fromarray(out).save(ARG.out, optimize=True)
+if ARG.preview:
     hexa = lambda s: [[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in s.split()]
     fire, ice, bolt, gold = hexa('4a0d05 b32608 f0570f ff9a26 ffd75e fff6cf'), hexa('123a68 2a6fb0 58b4e6 9fe2fa d8f7ff ffffff'), hexa('2a1260 5b2ec2 8f5cff bfa0ff e6dcff ffffff'), hexa('5a3106 a8640c e8a21d ffcf4a ffeb9a fffbe6')
-    pic = np.zeros((H, W, 3), np.uint8); pic[:] = (86, 120, 60)
-    for y in range(H):
+    pic = np.zeros((H, W, 3), np.uint8); pic[:] = (86, 120, 60); rows = range(BANDS[ARG.only], BANDS[ARG.only] + BAND) if ARG.only else range(H); tint = {'knight': gold, 'mage_a': fire, 'mage_b': bolt, 'archer': gold, 'priest': gold, 'assassin': bolt, 'merchant': fire}
+    for y in rows:
         for x in range(W):
             if mask[y, x]:
-                p = gold if x > 511 and y > 207 else fire if y < 96 or 192 <= y < 288 else ice if y < 128 or 288 <= y < 384 else bolt if y < 160 or y >= 384 else [(150 + 18 * i, 140 + 18 * i, 115 + 18 * i) for i in range(6)]
+                p = tint[[k for k in BANDS if BANDS[k] <= y][-1]] if y > 511 else gold if x > 511 and y > 207 else fire if y < 96 or 192 <= y < 288 else ice if y < 128 or 288 <= y < 384 else bolt if y < 160 or y >= 384 else [(150 + 18 * i, 140 + 18 * i, 115 + 18 * i) for i in range(6)]
                 pic[y, x] = p[tone[y, x]]
-    Image.fromarray(pic).resize((W * 3, H * 3), Image.NEAREST).save(sys.argv[1])
+    Image.fromarray(pic[rows[0]:rows[-1] + 1]).resize((W * 2, len(rows) * 2), Image.NEAREST).save(ARG.preview)

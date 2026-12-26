@@ -6,7 +6,8 @@ import { MINI, WHO } from './minis.js';
 
 const b = (lv, name, land, drops, boss) => ({ lv, name, land, drops, boss: !!boss });
 /** drops = [what, chance, sure after so many misses until you own one, how many]. '@3' = the third weapon of your own class, '*3' = the
- *  third weapon of any class (for selling or for a friend). A creature that can be tamed also drops its own lure */
+ *  third weapon of any class (for selling or for a friend). '%3' = the weapon of step three for the
+ *  way you go (ways.js), '&3' = the same for any way of any class. A creature that can be tamed also drops its own lure */
 export const BEASTS = {
   slime: b(1, 'สไลม์', 'home', [['jelly', 0.65], ['berry', 0.14], ['wrap', 0.03]]),
   boar: b(3, 'หมูป่าเขี้ยวตัน', 'home', [['meat', 0.45], ['tusk', 0.5], ['berry', 0.15], ['straw', 0.03]]),
@@ -39,8 +40,8 @@ export const BEASTS = {
   ghost: b(45, 'วิญญาณโหยหวน', 'graveyard', [['*4', 0.01], ['flake', 0.3], ['honey', 0.2], ['ore', 0.3], ['core', 0.07]]),
   bat: b(46, 'ค้างคาวโลหิต', 'graveyard', [['plume', 0.04], ['*4', 0.01], ['berry', 0.3], ['ore', 0.28], ['core', 0.06]]),
   mare: b(47, 'อาชาวิญญาณ', 'graveyard', [['shard', 0.4], ['ore', 0.35], ['core', 0.09], ['honey', 0.15], ['*4', 0.01], ['lamp', 0.05]]),
-  warlock: b(48, 'นักเวทเงา', 'graveyard', [['@5', 0.05, 26], ['*5', 0.006], ['halo', 0.02], ['ore', 0.35], ['honey', 0.15], ['core', 0.08]]),
-  lich: b(52, 'ราชาลิชผู้ไร้กาล', 'graveyard', [['@5', 0.7, 2], ['*5', 0.35], ['halo', 0.4, 3], ['ore', 1, 0, 10], ['honey', 1, 0, 3], ['core', 1, 0, 4], ['emare', 0.06], ['sunlamp', 0.16], ['fallenwing', 0.05, 20]], 1),
+  warlock: b(48, 'นักเวทเงา', 'graveyard', [['%1', 0.03, 34], ['@5', 0.05, 26], ['*5', 0.006], ['halo', 0.02], ['ore', 0.35], ['honey', 0.15], ['core', 0.08]]),
+  lich: b(52, 'ราชาลิชผู้ไร้กาล', 'graveyard', [['%1', 0.5, 2], ['&1', 0.25], ['@5', 0.7, 2], ['*5', 0.35], ['halo', 0.4, 3], ['ore', 1, 0, 10], ['honey', 1, 0, 3], ['core', 1, 0, 4], ['emare', 0.06], ['sunlamp', 0.16], ['fallenwing', 0.05, 20]], 1),
 };
 for (const p of FAR) for (const k in p.who) { const [lv, name, drops, boss] = p.who[k]; BEASTS[k] = b(lv, name, p.id, drops, boss); }
 for (const k in WHO) { const [lv, name, land, drops] = WHO[k]; BEASTS[k] = { ...b(lv, name, land, drops), mini: true }; }
@@ -61,5 +62,5 @@ export function rollGrade(lv, boss, luck, rnd) { const s = shares(lv, boss, luck
 export const coins = (lv, boss) => { const m = 3 + lv * 1.7; return boss === 'mini' ? [Math.round(m * 6), Math.round(m * 9)] : boss ? [Math.round(m * 16), Math.round(m * 24)] : [Math.ceil(m * 0.6), Math.round(m * 1.4)]; };
 
 /** for the book of monsters: [{ id, what: 'own' | 'any' | null, tier, p, n, grades: [five chances] | null }], p and grades in 0..1 */
-export function page(kind) { const B = BEASTS[kind]; return B.drops.map(([q, p, , n = 1]) => { const c = q[0], tier = +q[1] || 0, own1 = c === '@', any = c === '*'; return { id: own1 || any ? null : q, what: own1 ? 'own' : any ? 'any' : null, tier, p, n, grades: own1 || any || graded(q) ? shares(B.lv, B.boss || (B.mini && 'mini')).map(s => s * p) : null }; }).sort((a, b1) => b1.p - a.p); }
+export function page(kind) { const B = BEASTS[kind]; return B.drops.map(([q, p, , n = 1]) => { const what = { '@': 'own', '*': 'any', '%': 'way', '&': 'anyway' }[q[0]] || null, tier = +q[1] || 0; return { id: what ? null : q, what, tag: q, tier, p, n, grades: what || graded(q) ? shares(B.lv, B.boss || (B.mini && 'mini')).map(s => s * p) : null }; }).sort((a, b1) => b1.p - a.p); }
 export { ITEMS, tame };

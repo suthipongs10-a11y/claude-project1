@@ -1,11 +1,12 @@
 // What the auto mode is told: which foes, where, and how it may use the skills. Rules only: the window for it is duty.js, who obeys is auto.js.
 import { BEASTS, BEAST } from './bestiary.js';
+import { ids } from './ways.js';
 
 /** how it fights: the name and what that means */
 export const WAYS = { full: ['จัดเต็ม', 'ใช้ทุกสกิลทันทีที่พร้อม ล้มไวที่สุด แต่ SP หมดเร็ว'], wise: ['ตามจังหวะ', 'เก็บสกิลไว้ใช้กับตัวแข็งแรงหรือตอนโดนรุม'], hand: ['ตีธรรมดา', 'ไม่ใช้สกิลและท่าไม้ตายเลย เก็บไว้ให้คุณกดเอง'] };
 /** how far around the middle it goes, in metres */
 export const SIZES = [['แคบ', 10], ['กลาง', 18], ['กว้าง', 30]];
-export const SLOTS = ['s1', 's2', 's3', 'ult'];
+export const SLOTS = ['s1', 's2', 's3', 'ult', ...[1, 2, 3, 4, 5].flatMap(b => ids(b).slice(1))];
 const JOBS = ['novice', 'knight', 'mage', 'archer', 'priest', 'assassin', 'merchant'], LAND = [...new Set(BEAST.map(k => BEASTS[k].land))], own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 
 /** as it was before anybody asked for something: way, off = { job: [skills it leaves alone] }, back = hits back at others, gems = picks up crystals,

@@ -10,6 +10,8 @@ struct Swap { int mat; uint32_t c[5]; };   // dark -> light
 struct Pal { uint32_t c[NMAT][5]; };
 static std::map<std::string, Pal> PALS;
 static void palette(const std::string& n, std::initializer_list<Swap> s) { Pal& p = PALS[n]; memcpy(p.c, RAMP, sizeof(RAMP)); for (auto& q : s) memcpy(p.c[q.mat], q.c, sizeof(q.c)); }
+/** what else of a weapon shines, besides SLIME: GEMS["arm_x"] = {GOLD, ...} */
+static std::map<std::string, std::vector<int>> GEMS;
 static const uint32_t (*pal(const std::string& n))[5] { if (!PALS.count(n)) palette(n, {}); return PALS[n].c; }
 
 static M axes(V up) { V z = fabsf(up.z) > 0.92f ? V{0, 1, 0} : V{0, 0, 1}; V x = norm(cross(up, z)); return {x, up, cross(x, up)}; } // a frame whose y runs along up

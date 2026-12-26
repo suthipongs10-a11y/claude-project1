@@ -22,6 +22,7 @@
 #include "wings/garden.h"
 #include "wings/forge.h"
 #include "wings/sky.h"
+#include "wings/legend.h"
 #else
 #include WING_SET
 #endif

@@ -1,7 +1,9 @@
 // The three stages of a traveller's life and what may be learned in each: novice, a class from level 10, its greater form from
 // level 50. Numbers and words only, like items.js, so that a server can run the same file one day and have the last word.
 //
-// Of a traveller t it uses  job: null | 'knight' | ...   adv: is it the greater form   sk: { skill: rank }
+// Of a traveller t it uses  job: null | 'knight' | ...   adv: is it the greater form   sk: { skill: rank }   keys: the skills on the six buttons
+// The greater form also learns the skills of its ways, see ways.js: they stand in the same tree as x11 ... x56.
+import { WAYS, ENDS, DEEP, isWay, wayNo, partNo, ids, branch, vals } from './ways.js';
 
 export const FIRST = 10, SECOND = 50, TOP = 120;   // the level for a class, for its greater form, and the last one there is
 /** at these levels a light goes round whoever got that far, see aura.js */
@@ -64,7 +66,7 @@ export const JOBS = {
 const art = (name, say, per, lv) => ({ ...pas(name, say, per, lv), max: 15, adv: true });
 for (const j in JOBS) Object.assign(JOBS[j].skills, {
   m1: art('พลังเหนือขีดจำกัด', 'ดาเมจทุกอย่างแรงขึ้นอีกขั้น', { might: 0.012 }, 60), m2: art('กายาเพชร', 'HP มากขึ้นและรับดาเมจน้อยลง', { hearts: 0.12, def: 0.004 }, 70),
-  m3: art('ธารพลังไม่สิ้นสุด', 'SP มากขึ้นและฟื้นเร็วขึ้น', { sp: 6, regen: 0.03 }, 80), m4: art('ประกายปลิดชีพ', 'คริติคอลติดบ่อยและแรงขึ้น', { crit: 0.005, cdmg: 0.02 }, 90) });
+  m3: art('ธารพลังไม่สิ้นสุด', 'SP มากขึ้นและฟื้นเร็วขึ้น', { sp: 6, regen: 0.03 }, 80), m4: art('ประกายปลิดชีพ', 'คริติคอลติดบ่อยและแรงขึ้น', { crit: 0.005, cdmg: 0.02 }, 90) }, branch(j));
 export const JOB = Object.keys(JOBS), ACTIVE = ['s1', 's2', 's3', 'ult'];
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const isJob = j => typeof j === 'string' && has(JOBS, j);
@@ -80,13 +82,38 @@ export const spent = t => Object.values(t.sk).reduce((a, b) => a + b, 0);
 export const GIFT = 3;
 export const purse = (t, lv) => t.job ? Math.max(0, Math.min(lv, TOP) - FIRST + 1) + GIFT + (t.adv ? GIFT : 0) : Math.max(0, Math.min(lv, FIRST) - 1);
 export const points = (t, lv) => Math.max(0, purse(t, lv) - spent(t));
+/** the level that rank r of a skill asks for */
+export const lvOf = (s, r) => s.lv + (s.top ? ENDS * (r - 1) : 0);
+/** the points in a way: all of them, or without its last skill */
+export const inWay = (t, b) => ids(b).reduce((s, n) => s + rank(t, n), 0), under = (t, b) => ids(b).slice(0, 5).reduce((s, n) => s + rank(t, n), 0);
+/** what else a skill of a way asks for before it may have rank r: [{ say, ok }, ...] */
+export function wants(t, n, r = rank(t, n) + 1) { const s = tree(t)[n]; if (!s?.way) return []; const o = s.need.map(([q, k]) => ({ say: `${nameOf(t, q)} ระดับ ${k}`, ok: rank(t, q) >= k })); if (s.top) { o.push({ say: `ใช้แต้มในสายนี้ ${DEEP} แต้ม`, ok: under(t, s.way) >= DEEP }); const x = Object.keys(t.sk).find(q => q !== n && tree(t)[q]?.top && rank(t, q)); if (x) o.push({ say: 'สกิลสุดยอดเลือกได้สายเดียว', ok: false }); } return o; }
 /** why this cannot be learned any further now, in words; '' = it can */
-export function bar(t, n, lv) { const s = tree(t)[n], r = rank(t, n); if (!s) return 'ไม่มีสกิลนี้'; if (r >= s.max) return 'เต็มแล้ว'; if (s.adv && !t.adv) return 'ต้องเลื่อนขั้นก่อน'; if (lv < s.lv) return `ต้องเลเวล ${s.lv}`; return points(t, lv) > 0 ? '' : 'แต้มไม่พอ'; }
-export function learn(t, n, lv) { if (bar(t, n, lv)) return false; t.sk[n] = rank(t, n) + 1; return true; }
+export function bar(t, n, lv) { const s = tree(t)[n], r = rank(t, n); if (!s) return 'ไม่มีสกิลนี้'; if (r >= s.max) return 'เต็มแล้ว'; if (s.adv && !t.adv) return 'ต้องเลื่อนขั้นก่อน'; if (lv < lvOf(s, r + 1)) return `ต้องเลเวล ${lvOf(s, r + 1)}`; const w = wants(t, n).find(q => !q.ok); if (w) return s.top && /สายเดียว/.test(w.say) ? w.say : `ต้องมี ${w.say}`.replace('ต้องมี ใช้', 'ต้องใช้'); return points(t, lv) > 0 ? '' : 'แต้มไม่พอ'; }
+export function learn(t, n, lv) { if (bar(t, n, lv)) return false; t.sk[n] = rank(t, n) + 1; if (t.sk[n] === 1) seat(t, n); return true; }
+
+// ---- the six buttons. What is on them is up to the traveller; a class begins with its first four skills
+export const KEYS = 6, usualKeys = () => [...ACTIVE, null, null];
+/** can this be put on a button: a skill one does, not one that is always at work */
+export const castable = (t, n) => typeof n === 'string' && has(tree(t), n) && !tree(t)[n].passive;
+/** a skill that is new takes the first empty button */
+export function seat(t, n) { if (!t.keys || !castable(t, n) || t.keys.includes(n)) return; let i = t.keys.indexOf(null); if (i < 0) i = t.keys.findIndex(k => !rank(t, k)); /* a button of something he does not know is free, too */ if (i >= 0) t.keys[i] = n; }
+/** puts a skill on button i (null = leaves it empty). If it is on another one, the two change places */
+export function setKey(t, i, n) { if (!(i >= 0 && i < KEYS) || (n !== null && (!castable(t, n) || (isWay(n) && !rank(t, n))))) return false; const j = n === null ? -1 : t.keys.indexOf(n); if (j >= 0) t.keys[j] = t.keys[i]; t.keys[i] = n; return true; }
+/** the buttons as somebody would lay them who knows the way: its blows and its blessing first, then what the class brought along */
+export function layKeys(t) { const b = lead(t), L = [...(b ? [2, 3, 4, 5, 6].map(i => `x${b}${i}`) : []), 'ult', 's3', 's1', 's2'].filter(n => rank(t, n)).slice(0, KEYS); if (b && L.length) t.keys = Array.from({ length: KEYS }, (_, i) => L[i] || null); }
+/** out of a save: nothing twice, nothing that is not known */
+export function keepKeys(t, q) { const seen = new Set(); t.keys = Array.isArray(q) ? Array.from({ length: KEYS }, (_, i) => { const n = q[i]; if (!castable(t, n) || (isWay(n) && !rank(t, n)) || seen.has(n)) return null; seen.add(n); return n; }) : usualKeys(); if (!t.keys.some(Boolean)) t.keys = usualKeys(); }
+
+// ---- the ways
+/** the way with the most points in it: 1..5, 0 = none yet */
+export function lead(t) { let b = 0, m = 0; if (t.job && t.adv) WAYS[t.job].forEach((_, i) => { const n = inWay(t, i + 1); if (n > m) { m = n; b = i + 1; } }); return b; }
+/** takes out of a save what could not have been learned like this */
+export function keepWays(t, lv) { const T = tree(t); for (let again = true; again;) { again = false; for (const n of Object.keys(t.sk)) { const s = T[n]; if (!s?.way) continue; let r = t.sk[n]; while (r && lv < lvOf(s, r)) r--; if (r && wants(t, n, r).some(q => !q.ok)) r = 0; if (r !== t.sk[n]) { again = true; if (r) t.sk[n] = r; else delete t.sk[n]; } } } }
 /** all points back; the first skill of a class stays, or there would be nothing to fight with */
-export function forget(t) { t.sk = t.job ? { s1: 1 } : {}; }
-/** spends everything there is in a sensible order: first what the next stage asks for, then the rest */
-export function spread(t, lv) { const T = tree(t), order = Object.keys(T); let n = 0; const go = cap => { for (let on = true; on;) { on = false; for (const k of order.slice().sort((a, b) => rank(t, a) / T[a].max - rank(t, b) / T[b].max)) if (rank(t, k) < Math.min(cap(k), T[k].max) && learn(t, k, lv)) { n++; on = true; break; } } }; go(k => ACTIVE.includes(k) ? NEED.rank : 1); go(() => 99); return n; }
+export function forget(t) { t.sk = t.job ? { s1: 1 } : {}; if (t.keys) { t.keys = t.keys.map(n => isWay(n) ? null : n); for (const n of ACTIVE) seat(t, n); } }
+/** spends everything there is in a sensible order: first what the next stage asks for, then one way (the one that was begun, or b, or the first), then the rest */
+export function spread(t, lv, b = 0) { const W = t.job && t.adv ? lead(t) || b || 1 : 0, T = tree(t), order = Object.keys(T).filter(k => !T[k].way || T[k].way === W); let n = 0; const go = cap => { for (let on = true; on;) { on = false; for (const k of order.slice().sort((a, b) => rank(t, a) / T[a].max - rank(t, b) / T[b].max)) if (rank(t, k) < Math.min(cap(k), T[k].max) && learn(t, k, lv)) { n++; on = true; break; } } }; go(k => T[k].way ? 0 : ACTIVE.includes(k) ? NEED.rank : 1); if (W) { go(k => T[k].way ? 99 : rank(t, k)); go(k => T[k].way || T[k].lv >= 60 || T[k].passive ? 99 : rank(t, k)); } go(() => 99); return n; }
 
 /** what must be done before the greater form */
 export const NEED = { rank: 5, spent: 35 };
@@ -94,10 +121,11 @@ export const steps = (t, lv) => { const T = JOBS[t.job].skills; return [{ say: `
 export const ready = (t, lv) => !!t.job && !t.adv && steps(t, lv).every(s => s.ok);
 
 /** what class, form and passive skills give, in the terms of stats() */
-export function perks(t) { const o = {}, add = (q, k = 1) => { for (const n in q) o[n] = (o[n] || 0) + q[n] * k; }; if (!t.job) return o; const J = JOBS[t.job]; add({ hearts: J.hearts, sp: J.sp || 0 }); if (t.adv) add({ hearts: 1.5, sp: 40, might: 0.15 }); for (const n in J.skills) { const s = J.skills[n]; if (s.per) add(s.per, rank(t, n)); } return o; }
+export function perks(t) { const o = {}, add = (q, k = 1) => { for (const n in q) o[n] = (o[n] || 0) + q[n] * k; }; if (!t.job) return o; const J = JOBS[t.job]; add({ hearts: J.hearts, sp: J.sp || 0 }); if (t.adv) add({ hearts: 1.5, sp: 40, might: 0.15 }); for (const n in J.skills) { const s = J.skills[n]; if (s.per && rank(t, n)) add(s.per, rank(t, n)); } return o; }
+export { isWay, wayNo, partNo };
 
 const pc = v => `${Math.round(v * 100)}%`, one = v => String(Math.round(v * 10) / 10);
-const GIVES = { gold: v => `ขายได้ราคาดีขึ้น ${pc(v)}`, luck: v => `ของตกบ่อยขึ้น ${pc(v)}`, hearts: v => `HP +${one(v * 20)}%`, craft: v => `ฝีมือช่าง +${pc(v)}`, might: v => `ดาเมจ +${one(v * 100)}%`, def: v => `รับดาเมจ -${one(v * 100)}%`, crit: v => `โอกาสคริติคอล +${one(v * 100)}%`, cdmg: v => `คริติคอลแรง +${pc(v)}`, haste: v => `ตีเร็วขึ้น ${one(v * 100)}%`, sp: v => `SP +${v}`, regen: v => `SP ฟื้นเร็ว +${pc(v)}`, heal: v => `ฟื้น HP +${pc(v)}`, gauge: v => `เกจเร็วขึ้น ${pc(v)}`, wake: v => `นานขึ้น ${one(v)} วินาที` };
-/** the numbers of a skill at a rank, in words. cd and sp come from the class table; cut = what is left of the waiting for this traveller, heal = how much stronger it heals */
-export function numbers(t, n, r, K, cut = 1, heal = 0) { const own = tree(t)[n], s = t.adv && own.more ? { ...own, ...own.more } : own; if (!r) return ''; if (s.per) return Object.keys(s.per).map(k => GIVES[k](s.per[k] * r)).join(' '); const m = might(t.job ? r : 2 + r) /* a novice's three ranks are worth four, five and six */, o = [];
-  if (s.hit) o.push(`ดาเมจ ${pc(s.hit * m)}${s.times > 1 ? ` x ${s.times}` : ''}${s.end ? ` และ ${pc(s.end * m)}` : ''}`); if (s.heal) o.push(`ฟื้น HP ${pc(s.heal * m * (1 + heal) / 5)}`); if (s.guard) o.push(`โล่กันได้ ${s.guard + (r >= 8 ? 1 : 0)} ครั้ง`); if (K?.cd) o.push(`รอ ${one(K.cd * haste(t.job ? r : 2 + r) * cut)} วินาที`); if (K?.sp) o.push(`SP ${K.sp}`); return o.join(' '); }
+const GIVES = { again: v => `ตีซ้ำ ${one(v * 100)}%`, reach: v => `ยิงไกลขึ้น ${one(v * 100)}%`, speed: v => `เดินเร็วขึ้น ${one(v * 100)}%`, cdr: v => `สกิลรอสั้นลง ${one(v * 100)}%`, gold: v => `ขายได้ราคาดีขึ้น ${pc(v)}`, luck: v => `ของตกบ่อยขึ้น ${pc(v)}`, hearts: v => `HP +${one(v * 20)}%`, craft: v => `ฝีมือช่าง +${pc(v)}`, might: v => `ดาเมจ +${one(v * 100)}%`, def: v => `รับดาเมจ -${one(v * 100)}%`, crit: v => `โอกาสคริติคอล +${one(v * 100)}%`, cdmg: v => `คริติคอลแรง +${pc(v)}`, haste: v => `ตีเร็วขึ้น ${one(v * 100)}%`, sp: v => `SP +${v}`, regen: v => `SP ฟื้นเร็ว +${pc(v)}`, heal: v => `ฟื้น HP +${pc(v)}`, gauge: v => `เกจเร็วขึ้น ${pc(v)}`, wake: v => `นานขึ้น ${one(v)} วินาที` };
+/** the numbers of a skill at a rank, in words. cd and sp come from the class table; cut = what is left of the waiting for this traveller, heal = how much stronger it heals, edge = how much stronger its way is */
+export function numbers(t, n, r, K, cut = 1, heal = 0, edge = 1) { const own = tree(t)[n], s = t.adv && own.more ? { ...own, ...own.more } : own; if (!r) return ''; if (s.deep) { const say = q => Object.keys(q || {}).map(k => GIVES[k](q[k] * r)).join(' '), tool = WAYS[t.job][s.way - 1].tool; return [`ท่าของสายนี้แรงขึ้น ${one(s.deep * r * 100)}%`, say(s.per), s.held && `ถือ${tool} ${say(s.held)}`].filter(Boolean).join(' '); } if (s.per) return Object.keys(s.per).map(k => GIVES[k](s.per[k] * r)).join(' '); const m = might(t.job ? r : 2 + r) /* a novice's three ranks are worth four, five and six */ * edge, o = [];
+  if (s.hit) o.push(`ดาเมจ ${pc(s.hit * m)}${s.times > 1 ? ` x ${s.times}` : ''}${s.end ? ` และ ${pc(s.end * m)}` : ''}`); if (s.heal) o.push(`ฟื้น HP ${pc(s.heal * m / edge * (1 + heal) / 5)}`); if (s.tell) o.push(s.tell(vals(s, r))); if (s.guard) o.push(`โล่กันได้ ${s.guard + (r >= 8 ? 1 : 0)} ครั้ง`); if (K?.cd) o.push(`รอ ${one(K.cd * haste(t.job ? r : 2 + r) * cut)} วินาที`); if (K?.sp) o.push(`SP ${K.sp}`); return o.join(' '); }

@@ -2,24 +2,17 @@
 // thinks, and the kit: what every button does. The swordsman's kit lives in combat.js.
 // A kit function gets (fighter, wished direction, { P player, A arena, V effects, S sound, au aura, quick }).
 import { heightAt } from './map.js';
-import { groundAt } from './player.js';
 import { AURA, T, stuck, bird, wings, crumb, sprout } from './vfx.js';
 import { traveller } from './traveller.js';
 import { merchant } from './merchant.js';
 import { JOBS } from './jobs.js';
+import { waysOf } from './arts.js';
+import { R, rr, fwd, floor, spot, muzzle, toward, foes, any, trail } from './arts_kit.js';
 import { clamp, TAU } from './util.js';
 
-const R = Math.random, rr = (a, b) => a + R() * (b - a), ELEMENTS = ['fire', 'frost', 'storm'];
-const fwd = h => [Math.sin(h), Math.cos(h)], floor = (x, z, y) => groundAt(x, z, y + 1).h;
-/** where a skill lands: on the target, or d metres ahead */
-const spot = (P, t, d) => { const f = fwd(P.heading), x = t ? t.x : P.x + f[0] * d, z = t ? t.z : P.z + f[1] * d; return { x, z, y: floor(x, z, t ? t.y : P.y) }; };
-const muzzle = (P, up, out, h = P.heading) => ({ x: P.x + Math.sin(h) * out, y: P.y + up, z: P.z + Math.cos(h) * out });
-/** unit direction from m to the target, turned by q; level when there is no target */
-const toward = (m, t, h, q = 0) => { let x = Math.sin(h), y = 0, z = Math.cos(h); if (t) { x = t.x - m.x; y = t.y + t.tall - m.y; z = t.z - m.z; const l = Math.hypot(x, y, z) || 1; if (Math.hypot(x, z) < 0.3) { x = Math.sin(h) * 0.5; z = Math.cos(h) * 0.5; } x /= l; y /= l; z /= l; } const c = Math.cos(q), s = Math.sin(q); return [x * c + z * s, y, z * c - x * s]; };
-const foes = (A, x, z, r, y) => A.mobs.filter(m => m.alive && Math.hypot(m.x - x, m.z - z) < r + m.size && (y === undefined || Math.abs(m.y - y) < 3.5)), any = l => l[Math.floor(R() * l.length)];
+const ELEMENTS = ['fire', 'frost', 'storm'];
 /** every ultimate: the light dims, the camera leans in, the name appears, and the fighter wakes up */
 const wake = (f, A, V, S) => { const P = f.P; f.gauge = 0; P.safe = 3.2; if (!f.bot) { A.dim = 2.8; A.focus = 1.6; A.hud.banner(f.skills.ult.name, f.aura.css); } S.charge(1); V.light(P.x, P.y + 1.4, P.z, 9, f.aura.c, f.aura.id === 'shadow' ? 0.5 : 2.2, 1.6, P); V.after(1.1, () => { f.awake = 12 + (f.gear?.wake || 0); }); };
-const trail = (every, fn) => { let w = 0; return (s, dt) => { for (w -= dt; w <= 0; w += every) fn(s); }; };
 
 /** a class that has put its weapon away: it pushes with what it has */
 const HANDS = { knight: ['slashA', 'slashB', 'slashC'], mage: ['castA', 'castB', 'castC'], priest: ['castA', 'castB', 'castC'], archer: ['shoot', 'shoot', 'shoot'], assassin: ['stabA', 'stabB', 'stabC'], merchant: ['throw', 'throw', 'kick'] };
@@ -58,8 +51,8 @@ const archer = {
       V.after(fall, () => { stuck(V, x, y, z, au); crumb(V, x, y + 0.3, z, au); V.burst(x, y + 0.1, z, au, 4, 3); if (k % 4 === 0) V.ring(x, y, z, 1.1, au, 0.28); S.arrow(); A.strike(f, { x, y, z, r: 1.15, dmg: 0.52, knock: 0.8, up: 0.4, soft: true }); }); }); },
   ult(f, dir, { P, A, V, S, au }) { const t = f.aim(dir, 15), h = P.heading, s0 = fwd(h); wake(f, A, V, S); V.rune(P.x, P.y, P.z, 2.2, au, 1.4); V.circle(P.x, P.y, P.z, 2.4, au, 1.4); for (let k = 0; k < 7; k++) V.after(k * 0.11, () => { const a = k * 2.1; V.beam(P.x + Math.cos(a) * 1.5, P.y, P.z + Math.sin(a) * 1.5, 0.5, 2, au, 0.5); V.motes(P.x, P.y, P.z, 1.6, au, 6, 3.6); }); const m0 = muzzle(P, 0.95, 1.1, h); V.shape({ type: T.SWIRL, ...m0, w: 1.7, aura: au, life: 0.85, a: 1.6 });
     f.start('ult', 'aimed', 1.4, 1.2, [[0.90, () => { const m = muzzle(P, 1.15, 1.4, h), end = t ? clamp(Math.hypot(t.x - P.x, t.z - P.z), 4, 13) : 8; S.bow(2); S.boom(0.8); S.wave(); A.quake(f, 0.8); P.thrust(-s0[0], -s0[1], 7, 0.12); if (!f.bot) { V.flash = 0.12; V.flashCol = au.c.map(v => v * 0.4); } let b, gone = 0;
-      if (f.adv) for (const q of [-1, 1]) V.after(0.22, () => { let c; const x = m.x - s0[1] * q * 2.3, z = m.z + s0[0] * q * 2.3; A.shot(f, { x, y: m.y, z, d: [s0[0], 0, s0[1]], v: 15.5, t: (end + 3) / 15.5, r: 1.1, dmg: 2.2, knock: 4, up: 2, big: true, soft: true, pierce: true, bare: true, trail: s => { c ||= bird(V, s.x, s.y, s.z, au, { life: 9, a: 0.7 }); c.x = s.x; c.y = s.y + 0.3; c.z = s.z; const [r, u] = V.basis; c.rot = Math.atan2(s.d[0] * r[0] + s.d[2] * r[2], s.d[0] * u[0] + s.d[2] * u[2]) || 0.001; }, end: s => { if (c) c.life = 0; V.ring(s.x, floor(s.x, s.z, s.y - 0.5), s.z, 2.6, au, 0.4); V.burst(s.x, s.y, s.z, au, 12, 5); } }); });
-      A.shot(f, { ...m, d: [s0[0], 0, s0[1]], v: 15.5, t: (end + 3.5) / 15.5, r: 2.0, dmg: 3.6, knock: 5, up: 3, big: true, pierce: true, bare: true, glow: 9, trail: (s, dt) => { b ||= bird(V, s.x, s.y, s.z, au, { life: 9 }); b.x = s.x; b.y = s.y + 0.4; b.z = s.z; const [r, u] = V.basis; b.rot = Math.atan2(s.d[0] * r[0] + s.d[2] * r[2], s.d[0] * u[0] + s.d[2] * u[2]) || 0.001; for (gone -= dt; gone <= 0; gone += 0.02) for (const k of [-1, 1]) { const w = k * rr(0.5, 1.9), x = s.x + s.d[2] * w, z = s.z - s.d[0] * w; sprout(V, x, z, heightAt(x, z), au); crumb(V, x, s.y + rr(-0.5, 0.6), z, au, s.d); } },
+      if (f.adv) for (const q of [-1, 1]) V.after(0.22, () => { let c; const x = m.x - s0[1] * q * 2.3, z = m.z + s0[0] * q * 2.3; A.shot(f, { x, y: m.y, z, d: [s0[0], 0, s0[1]], v: 15.5, t: (end + 3) / 15.5, exact: true, r: 1.1, dmg: 2.2, knock: 4, up: 2, big: true, soft: true, pierce: true, bare: true, trail: s => { c ||= bird(V, s.x, s.y, s.z, au, { life: 9, a: 0.7 }); c.x = s.x; c.y = s.y + 0.3; c.z = s.z; const [r, u] = V.basis; c.rot = Math.atan2(s.d[0] * r[0] + s.d[2] * r[2], s.d[0] * u[0] + s.d[2] * u[2]) || 0.001; }, end: s => { if (c) c.life = 0; V.ring(s.x, floor(s.x, s.z, s.y - 0.5), s.z, 2.6, au, 0.4); V.burst(s.x, s.y, s.z, au, 12, 5); } }); });
+      A.shot(f, { ...m, d: [s0[0], 0, s0[1]], v: 15.5, t: (end + 3.5) / 15.5, exact: true /* it bursts at the foe, however far the bow carries */, r: 2.0, dmg: 3.6, knock: 5, up: 3, big: true, pierce: true, bare: true, glow: 9, trail: (s, dt) => { b ||= bird(V, s.x, s.y, s.z, au, { life: 9 }); b.x = s.x; b.y = s.y + 0.4; b.z = s.z; const [r, u] = V.basis; b.rot = Math.atan2(s.d[0] * r[0] + s.d[2] * r[2], s.d[0] * u[0] + s.d[2] * u[2]) || 0.001; for (gone -= dt; gone <= 0; gone += 0.02) for (const k of [-1, 1]) { const w = k * rr(0.5, 1.9), x = s.x + s.d[2] * w, z = s.z - s.d[0] * w; sprout(V, x, z, heightAt(x, z), au); crumb(V, x, s.y + rr(-0.5, 0.6), z, au, s.d); } },
         end: s => { if (b) b.life = 0; const y = floor(s.x, s.z, s.y - 0.5); S.boom(1.2); V.blast(s.x, y, s.z, 5.2, au, 1.4); V.ring(s.x, y, s.z, 6.5, au, 0.6); for (let k = 0; k < 6; k++) { const a = k * 1.047; V.beam(s.x + Math.cos(a) * 2.4, y, s.z + Math.sin(a) * 2.4, 0.7, 4, au, 0.7); } A.strike(f, { x: s.x, y, z: s.z, r: 5.2, dmg: 5.6, knock: 15, up: 8, big: true, tall: 5 }); A.quake(f, 1.3); A.freeze(f, 0.1); } }); }]], { hold: 1.1 }); },
 };
 
@@ -109,8 +102,10 @@ const assassin = {
 // ------------------------------------------------------------------ the table
 // cooldown and SP price of the three skills; the ultimate is paid with its gauge, normal attacks are free
 const cds = (a, b, c, n1, n2, n3, u, sp = [18, 26, 34]) => ({ dash: { cd: 0.75 }, s1: { cd: a, name: n1, sp: sp[0] }, s2: { cd: b, name: n2, sp: sp[1] }, s3: { cd: c, name: n3, sp: sp[2] }, ult: { name: u } });
+/** the pictures on the swordsman's buttons */
+const SWORDS = { atk: '<path d="M20 3l-1 5-9.5 9.5-3-3L16 5zM5 13l6 6M8 16l-4.5 4.5"/>', s1: '<path d="M6 3c9 1 13 8 12 18-2-7-6-10-13-10 4-1 5-4 1-8z"/>', s2: '<path d="M12 12a2.5 2.5 0 1 1 2.5 2.500A5 5 0 1 1 12 7.200a7.5 7.5 0 1 1-7.5 7.3"/><path d="M21 5.500A10 10 0 0 0 12 2"/>', s3: '<path d="M12 2v13M9 12l3 5 3-5M5.5 5v8M4 11l1.5 3L7 11M18.5 5v8M17 11l1.5 3 1.5-3M5 20c4 2 10 2 14 0"/>', ult: '<path d="M12 22l-2.5-4V8h5v10zM7 8h10M12 8V3M10.5 3h3M3 14l2-1M21 14l-2-1M4 20l2-2M20 20l-2-2"/>' };
 export const CLASSES = {
-  knight: { id: 'knight', sheet: 'hero', face: 0, name: 'นักดาบ', line: 'ฟันคอมโบระยะประชิด กวาดศัตรูได้ทั้งวง', atk: 'ฟัน', auras: ['frost', 'storm', 'fire'], skills: cds(3.2, 6, 9, 'จันทร์เสี้ยว', 'วงวายุ', 'หอกแสง', 'ดาบสวรรค์'), range: 1.7, dive: 'ดิ่งฟัน', slam: ['slashC', 0.62] },
+  knight: { id: 'knight', sheet: 'hero', face: 0, name: 'นักดาบ', line: 'ฟันคอมโบระยะประชิด กวาดศัตรูได้ทั้งวง', atk: 'ฟัน', auras: ['frost', 'storm', 'fire'], skills: cds(3.2, 6, 9, 'จันทร์เสี้ยว', 'วงวายุ', 'หอกแสง', 'ดาบสวรรค์'), range: 1.7, dive: 'ดิ่งฟัน', slam: ['slashC', 0.62], icons: SWORDS },
   mage: { id: 'mage', sheet: 'mage', face: 1, name: 'นักเวทย์', line: 'ยิงเวทจากระยะไกล ระเบิดเป็นวงกว้าง ใช้ได้สามธาตุ', atk: 'ยิงเวท', auras: ['fire', 'frost', 'storm'], skills: cds(4.5, 6.5, 10, 'อุกกาบาต', 'วงเวทสะท้าน', 'พายุธาตุ', 'มหาเวทดาราถล่ม', [20, 26, 38]), range: 8, dive: 'ดิ่งเวท', slam: ['castC', 0.5], kit: mage,
     dash(f, V, au) { const P = f.P; f.hide = 0.10; V.rune(P.x, P.y, P.z, 0.8, au, 0.35); V.motes(P.x, P.y + 0.4, P.z, 0.4, au, 10, 2); V.after(0.2, () => { V.rune(P.x, P.y, P.z, 0.8, au, 0.35); V.star(P.x, P.y + 0.8, P.z, 0.7, au, 0.14); }); }, auto: q => [q.e < 3.4 && q.close > 1 && 's2', (q.strong || q.pack > 1) && 's3', (q.strong || q.pack > 1) && 's1'],
     icons: { atk: '<circle cx="14" cy="10" r="4.5"/><path d="M10.5 13.5L4 20M6 13l-2.5 2.5M11 18l-2.5 2.5M19.5 4.5L21 3M20.5 10H22M14 3.5V2"/>', s1: '<circle cx="8.5" cy="15.5" r="5"/><path d="M12 11l8.5-7.5M14.2 14.5L21 9M9 9.5L13.5 5"/>', s2: '<circle cx="12" cy="12" r="2.5"/><path d="M12 2v4.5M12 17.5V22M2 12h4.5M17.5 12H22M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>', s3: '<path d="M7 13.5a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.2 3.5 3.5 0 0 1 0 6.8M12.5 9.5l-3 5h4L11 21"/>', ult: '<circle cx="12" cy="12" r="9.5"/><path d="M12 3.5l5 14.5L4.5 8.8h15L7 18z"/>' } },
@@ -123,4 +118,4 @@ export const CLASSES = {
   traveller, merchant,
 };
 /** the class of a traveller: the same kit, but it wears its own things, and in its greater form the skills have greater names */
-const made = {}; export const guise = t => { if (!t?.job) return CLASSES.traveller; const c = CLASSES[t.job], J = JOBS[t.job]; return made[t.job + (t.adv ? 2 : 1)] ||= { ...c, own: true, adv: !!t.adv, sheet: null, name: t.adv ? J.up : c.name, skills: Object.fromEntries(Object.entries(c.skills).map(([k, s]) => [k, t.adv && J.skills[k]?.up ? { ...s, name: J.skills[k].up } : s])) }; };
+const made = {}; export const guise = t => { if (!t?.job) return CLASSES.traveller; const c = CLASSES[t.job], J = JOBS[t.job]; return made[t.job + (t.adv ? 2 : 1)] ||= (W => ({ ...c, own: true, adv: !!t.adv, sheet: null, name: t.adv ? J.up : c.name, arts: W?.arts, icons: { ...c.icons, ...W?.icons }, skills: { ...Object.fromEntries(Object.entries(c.skills).map(([k, s]) => [k, t.adv && J.skills[k]?.up ? { ...s, name: J.skills[k].up } : s])), ...W?.skills } }))(t.adv ? waysOf(t.job) : null); };

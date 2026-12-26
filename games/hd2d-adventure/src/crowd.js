@@ -18,6 +18,8 @@ import { Commons } from './commons.js';
 import { Chat } from './chat.js';
 import { Halo, stageOf } from './aura.js';
 import { heightAt } from './map.js';
+import { isWay } from './ways.js';
+import { honor } from './items.js';
 
 const STATE = ['ground', 'air', 'climb', 'swim', 'mantle', 'plunge', 'sit'], LATE = 0.16 /* seconds we look into the past, so that there is always a next place to walk to */, SEE = 46, SKILL = ['atk', 's1', 's2', 's3', 'ult', 'dash', 'ride'];
 const NAME = '#bfe6ff', STRIDE = { boar: [1.5, 2.9], wolf: [1.9, 4.1], steed: [2.2, 4.9], mare: [2.2, 5.1], elephant: [2.3, 3.9], dragon: [2.1, 4.3] };
@@ -35,16 +37,16 @@ class Other {
   constructor(c, peer) { Object.assign(this, { c, peer, steps: [], P: new Player([0, 0]), f: null, suit: null, saddle: null, rider: null, mount: '', id: '', who: null, seen: 0, ph: 0, words: null, wordsT: 0, dead: false, ridden: false, hp: 1, actT: 9 }); this.P.hearts = this.P.max; }
   /** what it says about itself: name, class, clothes, mount */
   know(q, more) {
-    const L = q.look, id = JSON.stringify(L); this.who = q; if (this.f) this.f.name = q.name; const au = typeof more?.au === 'string' && Object.hasOwn(AURA, more.au) ? more.au : null; if (au && this.f) { this.f.aura = AURA[au]; this.f.light.c = this.f.aura.c; } this.au = au;
+    const L = q.look, id = JSON.stringify(L); this.who = q; if (this.f) { this.f.name = q.name; this.f.honor = honor(q.job, q.way, q.lv); } const au = typeof more?.au === 'string' && Object.hasOwn(AURA, more.au) ? more.au : null; if (au && this.f) { this.f.aura = AURA[au]; this.f.light.c = this.f.aura.c; } this.au = au;
     if (id !== this.id) { this.id = id; const s = suit(L); s.p.then(() => { if (this.dead || this.id !== id) return drop(s); this.dress(s, L); this.fledge(L, id); }).catch(() => { drop(s); this.id = ''; }); }
     const k = rides(more?.ride) ? more.ride : ''; if (k + id !== this.mount) { this.mount = k + id; if (k) { const s = suit(L, true); Promise.all([mountSheet(k), s.p]).then(([m]) => { if (this.dead || this.mount !== k + id) return drop(s); const { h } = this.c, r = this.rider ||= new Rider(h.scene, h.pipe.dynScene); r.set(m, s.s, shine(L.plus)); r.wing(wingOf(L), s.s.meta); r.visible = false; this.kind = k; drop(this.saddle); this.saddle = s; }).catch(() => { drop(s); this.mount = ''; }); } } }
   /** the wings come after the clothes, whenever they are there: nobody stays unseen for them. After a bad connection they are asked for again */
   fledge(L, id) { if (L.wing) wingsOf(L).then(w => { if (this.dead || this.id !== id) return; if (!w) { setTimeout(() => this.fledge(L, id), 5000); return; } this.body.wing(w); if (this.rider && this.saddle) this.rider.wing(w, this.saddle.s.meta); }); }
   dress(s, L) {
-    const { h } = this.c, g = guise(L); drop(this.suit); this.suit = s; if (!this.f) { const sp = new Sprite(s.s.tex, s.s.meta, h.scene, h.pipe.dynScene); this.body = sp; this.f = new Fighter(h.arena, this.P, sp, { name: this.who.name, bot: true, cls: 'traveller' }); this.f.far = true; this.f.held = true; sp.visible = false; } const f = this.f; f.act = null; f.setClass(g, this.au || undefined); f.held = !!L.arm; this.body.wear(s.s.tex, s.s.meta); this.body.arm(s.s.arm, shine(L.plus)); this.body.wing(wingOf(L)); }
+    const { h } = this.c, g = guise(L); drop(this.suit); this.suit = s; if (!this.f) { const sp = new Sprite(s.s.tex, s.s.meta, h.scene, h.pipe.dynScene); this.body = sp; this.f = new Fighter(h.arena, this.P, sp, { name: this.who.name, bot: true, cls: 'traveller' }); this.f.honor = honor(this.who.job, this.who.way, this.who.lv); this.f.far = true; this.f.held = true; sp.visible = false; } const f = this.f; f.act = null; f.setClass(g, this.au || undefined); f.held = !!L.arm; this.body.wear(s.s.tex, s.s.meta); this.body.arm(s.s.arm, shine(L.plus)); this.body.wing(wingOf(L)); }
   /** [x, y, z, heading, code, share of life], and when it came */
   step(m, t) { const L = this.steps, a = L.at(-1); if (a && Math.hypot(m[0] - a[1], m[2] - a[3]) > 14) L.length = 0; /* a crystal, not a walk */ L.push([t, ...m]); if (L.length > 12) L.shift(); this.seen = t; }
-  act(k, h) { const { f, P } = this; if (!f || !this.shown) return; P.heading = h; if (k === 'ride') { this.actT = 0; return; } if (this.ridden || !SKILL.includes(k) || (k !== 'atk' && k !== 'dash' && !f.skills[k])) return; f.act = null; f.want = null; for (const c in f.cd) f.cd[c] = 0; f.sp = f.spMax; f.comboT = Math.max(f.comboT, 0.2); const V = this.c.h.vfx; try { V.gain = f.soft; f.begin(k, [Math.sin(h), Math.cos(h)]); } catch (e) { console.warn(e); f.act = null; } V.gain = 1; P.lunge.t = 0; }
+  act(k, h) { const { f, P } = this; if (!f || !this.shown) return; P.heading = h; if (k === 'ride') { this.actT = 0; return; } if (this.ridden || !(SKILL.includes(k) || isWay(k)) || (k !== 'atk' && k !== 'dash' && !f.skills[k])) return; f.act = null; f.want = null; for (const c in f.cd) f.cd[c] = 0; f.sp = f.spMax; f.comboT = Math.max(f.comboT, 0.2); const V = this.c.h.vfx; try { V.gain = f.soft; f.begin(k, [Math.sin(h), Math.cos(h)]); } catch (e) { console.warn(e); f.act = null; } V.gain = 1; P.lunge.t = 0; }
   /** g = game time, t = now, show = near enough and one of the nearest */
   update(g, t, show, frame, yaw) {
     const { P, f, steps: L } = this; if (!f || !L.length) return; const at = t - LATE; while (L.length > 2 && L[1][0] <= at) L.shift(); const a = L[0], b = L[1] || a, u = b === a ? 1 : clamp((at - a[0]) / Math.max(0.02, b[0] - a[0]), 0, 1), ox = P.x, oy = P.y, oz = P.z, first = !this.shown;
