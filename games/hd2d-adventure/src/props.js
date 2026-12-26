@@ -80,7 +80,7 @@ const boxCol = (x, z, a, hx, hz, base, top, o = {}) => colliders.push({ x, z, ux
 /** clear the table for another land; `keep` takes what is on it now */
 export function resetProps(from) { colliders.length = 0; for (const k in features) features[k] = Array.isArray(features[k]) ? [] : null; if (from) { for (const c of from.colliders) colliders.push(c); Object.assign(features, from.features); } }
 export const keepProps = () => ({ colliders: colliders.slice(), features: { ...features } });
-export const features = { ladders: [], gems: [], chest: null, slimes: [], clear: [], bridge: null, glow: [], plan: [], folk: [], warps: [], tall: [], fires: [], runs: [], herd: [], mill: null, fountain: null };
+export const features = { ladders: [], gems: [], chest: null, slimes: [], clear: [], bridge: null, glow: [], plan: [], folk: [], warps: [], tall: [], fires: [], runs: [], herd: [], mill: null, fountain: null, mast: null };
 
 const WOOD = '#b5ada3', DARK = '#857b71', PALE = '#d6cfc3';
 /** what every land is furnished with. Each piece lays its shape into the Builder and registers what you can bump into; R = the land's own dice */

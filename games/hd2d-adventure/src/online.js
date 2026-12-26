@@ -66,6 +66,7 @@ export class Online {
       case 'pr': { const o = this.people.get(q.peer), n = { ...o?.presence }; for (const k in q.p) if (q.p[k] === null) delete n[k]; else if (!NO.includes(k)) n[k] = q.p[k]; this.put(q.peer, n, q.by); this.seen?.add(q.peer); break; }
       case 'gone': this.lose(q.peer); break; case 'n': if (q.n !== this.n) { this.n = q.n; this.tell('n', q.n); } break;
       case 'mv': for (const [k, ...m] of q.a) { this.near.set(k, m); this.old?.delete(k); } this.tell('mv', q.a); break; case 'out': for (const k of q.a) this.near.delete(k); this.tell('out', q.a); break;
+      case 'gu': this.tell('guild', {}); break;
       case 'news': this.tell('news', { peer: q.peer, k: String(q.k), v: String(q.v), n: String(q.n) }); break;
       case 'do': this.tell('do', { peer: q.peer, k: q.k, h: q.h }); break; case 'say': this.words(q, false); break; case 'to': if (q.at > this.toAt) this.toAt = q.at; this.tell('to', { peer: q.peer, k: q.k, d: q.d }); break; } }
   put(peer, presence, by) { if (peer === this.peer) return; const o = this.people.get(peer); if (o) { o.presence = presence; o.by = by || null; } else this.people.set(peer, { peer, by: by || null, presence }); this.note(o ? 'updated' : 'joined', peer); }
@@ -119,6 +120,10 @@ export const account = { name: served && my.token ? read('name') : null, clash: 
   /** the end of a clash. true: what I play now replaces the newer one; false: I take the newer one (the game loads clash.saves, which this returns) */ settle(mine) { const c = this.clash; if (!c) return null; this.clash = null; my.rev = c.rev; if (mine) { if (my.held) { const s = my.held; my.held = null; push(s); } } else { my.held = null; memo.set(c.rev, false); } return c.saves; },
   join: (n, p) => join(n, p), login: (n, p) => login(n, p), logout: () => logout(), pass: (a, b) => pass(a, b), pull: () => pull(), push: s => push(s) };
 const tell = kind => { for (const f of [...my.subs]) try { f(kind); } catch (e) { setTimeout(() => { throw e; }); } };
+/** guilds and the central market (server/realm.mjs): { ok, ... } or { ok: false, why, sure: the server has really said no } */
+export const call = async (path, body) => { if (!my.token) return { ok: false, out: true, why: served ? 'เข้าสู่ระบบด้วยบัญชีก่อน จึงจะใช้ส่วนนี้ได้' : NONE }; const r = await ask('POST', path, body); if (r.status === 401) exit(); return r.ok ? r : { ...r, sure: r.status === 409 || r.status === 400 }; };
+/** the pictures of some guilds, for whoever wants to see them: { id: { em, h, n } } */
+export const crests = async ids => { if (!served) return {}; try { const r = await fetch(at('api/crest') + '?i=' + ids.join(), { cache: 'no-store', credentials: 'omit' }); return (await r.json()).crests || {}; } catch { return {}; } };
 const NET = 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', OUT = 'ยังไม่ได้เข้าสู่ระบบ', NONE = 'หน้านี้ไม่มีเซิร์ฟเวอร์ จึงยังใช้บัญชีไม่ได้';
 async function ask(method, path, body, o = {}) {
   if (!served) return { ok: false, why: NONE }; const stop = new AbortController(), t = setTimeout(() => stop.abort(), 25000), token = o.token ?? my.token, h = {}; if (token) h.Authorization = 'Bearer ' + token; if (body !== undefined) h['Content-Type'] = 'application/json';

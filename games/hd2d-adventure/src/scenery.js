@@ -46,7 +46,7 @@ export function buildScenery(scene, runs, D) {
 
   // ---- the parts every land has
   const cx = D.camp.x, cz = D.camp.z; for (const w of D.warps) M.crystal(w, '#5fcbff', D.stone || { desert: '#e8c796', volcano: '#6a6068', snow: '#cfdbe6' }[D.id] || '#d9d4ca'); chest(...D.chest, 0.4);
-  for (const g of D.gems) { const [x, z, d = 0] = g; features.gems.push([x, z, d]); } features.folk.push(...FOLK[D.id].map(f => ({ ...f, x: X(f.x), route: f.route?.map(([u, v]) => [X(u), v]) })));
+  for (const g of D.gems) { const [x, z, d = 0] = g; features.gems.push([x, z, d]); } if (KEEPER[D.id]) features.folk.push({ x: KEEPER[D.id][0], z: KEEPER[D.id][1], h: 0.1, name: 'ผู้ดูแลคลัง', sheet: 'keeper', say: 'ฝากของไว้ที่นี่ ไปเบิกที่ค่ายไหนก็ได้ คลังเดียวกันทุกแมพ' }); features.folk.push(...FOLK[D.id].map(f => ({ ...f, x: X(f.x), route: f.route?.map(([u, v]) => [X(u), v]) })));
   const LADD = { forest: [['shelf', [-50, -4], [-50, 6]], ['grove', [-3, -30], [-3, -16]], ['step', [40, -14], [30, -10]]], desert: [['mesal', [-32, -8], [-32, 4]], ['temple', [4, -14], [-6, -14]], ['mesa', [-50, -12], [-50, 0]]], snow: [['step1', [30, 0], [30, 14]], ['step2', [10, -31], [10, -17]], ['summit', [-20, -48], [-30, -40]]], volcano: [['ledge', [-46, -8], [-42, 6]], ['throne', [27, -38], [16, -38]]], graveyard: [['yard', [-20, -6], [-20, 10]], ['abbey', [-20, -40], [-32, -38]]] }[D.id] || farOf(D.id).ladders;
   for (const [n, a, c] of LADD) ladder(n, [X(a[0]), a[1]], [X(c[0]), c[1]]);
 
@@ -108,3 +108,5 @@ const FOLK = {
   graveyard: [{ x: 3, z: 45.2, h: 0.6, name: 'คนเฝ้าสุสาน', sheet: 'folk', who: 'elder', say: 'โครงกระดูกล้มแล้วลุกได้อีกครั้งหนึ่ง อย่าเพิ่งหันหลังให้มัน' }, { x: 9, z: 40, h: -0.4, name: 'แม่ชีจันทร์', sheet: 'priest', say: 'วิญญาณจะหายตัวไปโผล่ด้านหลัง ฟังเสียงกรีดร้องให้ดี' }, { x: 1.6, z: 37.4, h: 0, name: 'อัศวินผู้รอดชีวิต', sheet: 'folk', who: 'guard', say: 'ราชาลิชเรียกกองทัพได้ไม่จบสิ้น ถ้าเลเวลไม่ถึง 50 อย่าเพิ่งเข้าไป' }],
 };
 for (const p of FAR) FOLK[p.id] = p.folk;
+/** the storehouse has somebody in every camp: where he stands */
+const KEEPER = { forest: [-61.8, 33.7], desert: [-71.9, 33.5], snow: [-50.6, 35.1], volcano: [-31, 35], graveyard: [-44.7, 35.1], bamboo: [-93.1, 30.5], webs: [-60.6, 33.9], ossuary: [-47.9, 34.1], crimson: [-79.8, 39.5] };

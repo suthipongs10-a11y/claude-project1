@@ -8,6 +8,15 @@ import { BEASTS, rollGrade } from './bestiary.js';
 import { DISH, DISHES } from './food.js';
 import { PET, PETS, lure, egg } from './pets.js';
 import { mark, tellOf } from './ledger.js';
+import { Fair, TAG, THING } from './clan.js';
+
+// ---- the storehouse: one for each traveller, the same at every keeper. What is in it is not in the bag: neither sold, nor used up, nor carried
+export const ROOM = 120 /* kinds that the bag takes from the ground */, STORE = 500 /* kinds in the storehouse */, kinds = o => Object.keys(o).length;
+/** puts away what is not worn; the number that went */
+export function stash(t, key, n = 1) { n = Math.min(Math.floor(n), spare(t, key), FULL - (t.store[key] || 0)); if (!(n > 0) || !valid(key) || (!(key in t.store) && kinds(t.store) >= STORE)) return 0; if (!(t.bag[key] -= n)) delete t.bag[key]; t.store[key] = (t.store[key] || 0) + n; mark(t, 'stash'); return n; }
+export function fetchBack(t, key, n = 1) { n = Math.min(Math.floor(n), t.store[key] || 0, FULL - (t.bag[key] || 0)); if (!(n > 0)) return 0; if (!(t.store[key] -= n)) delete t.store[key]; give(t, key, n); mark(t, 'fetch'); return n; }
+/** something was picked up. A bag that is full of other things sends it home at once: nothing is ever left lying. true = it went into the storehouse */
+export function pocket(t, key, n = 1) { const full = !(key in t.bag) && kinds(t.bag) >= ROOM && (key in t.store || kinds(t.store) < STORE) && !item(key)?.bound; if (!full) { give(t, key, n); return false; } t.store[key] = Math.min(FULL, (t.store[key] || 0) + Math.floor(n)); tellOf(t, { why: 'home', got: { [key]: Math.floor(n) } }); return true; }
 
 // ---- shops. They never sell what tames a creature
 export const SHOPS = {
@@ -49,6 +58,31 @@ const whole = (v, a, b) => Math.min(b, Math.max(a, Math.floor(Number(v)) || 0));
 export function keepStall(t, q) { const s = q.stall; if (!s || typeof s !== 'object') return; const list = []; for (const o of (Array.isArray(s.list) ? s.list : []).slice(0, 8)) if (Array.isArray(o) && valid(o[0]) && whole(o[1], 0, FULL) && whole(o[2], 0, RICH) && !list.some(p => p[0] === o[0])) list.push([o[0], whole(o[1], 1, FULL), whole(o[2], 1, RICH)]);
   if (!canStall(t)) { for (const o of list) give(t, o[0], o[1]); t.gold = Math.min(RICH, t.gold + whole(s.till, 0, RICH)); return; }
   const at = Array.isArray(s.at) && s.at.length === 3 && s.at.every(Number.isFinite) ? s.at.map(Number) : null; t.stall = { open: s.open === true && !!at, land: typeof s.land === 'string' ? s.land.slice(0, 20) : 'home', at: at || [0, 0, 0], list, till: whole(s.till, 0, RICH), sold: [], when: Number.isFinite(s.when) ? s.when : 0 }; }
+
+// ---- the central market, seen from one traveller. t.fair = { out: what was given away and is not yet confirmed, got: the letters that were already emptied,
+// here: the books of the market itself, on a page that has no server, when: until when its made-up customers have been, day: when its made-up sellers last came }
+export const OFFER = { bot: 'พ่อค้าจำลอง' }, word = () => Array.from(crypto.getRandomValues(new Uint8Array(14)), b => (b % 36).toString(36)).join('');
+export const fairOf = t => t.fair ||= { out: [], got: [], here: null, when: 0, day: 0 };
+/** takes it out of the bag, or out of the purse, and writes the wish down: { op, do, ... } to be sent, or null */
+export function toSell(t, key, n, cost) { n = Math.floor(n); cost = Math.round(cost); if (!(n > 0) || !(cost > 0) || cost > RICH || !valid(key) || !THING.test(key) || spare(t, key) < n || fairOf(t).out.length > 30) return null; if (!(t.bag[key] -= n)) delete t.bag[key]; const q = { op: word(), do: 'sell', k: key, n, c: cost }; t.fair.out.push(q); mark(t, 'fair'); return q; }
+export function toBuy(t, id, key, n, cost) { n = Math.floor(n); const sum = n * cost; if (!(n > 0) || !(cost > 0) || !valid(key) || t.gold < sum || fairOf(t).out.length > 30) return null; t.gold -= sum; const q = { op: word(), do: 'buy', id, k: key, n, c: cost }; t.fair.out.push(q); mark(t, 'fairbuy'); return q; }
+/** the market has answered. ok = it has it now; else everything comes back */
+export function settled(t, q, ok) { const F = fairOf(t); if (!F.out.some(o => o.op === q.op)) return; F.out = F.out.filter(o => o.op !== q.op); if (ok) return; if (q.do === 'sell') { const full = (t.bag[q.k] || 0) + q.n > FULL; if (full) t.store[q.k] = Math.min(FULL, (t.store[q.k] || 0) + q.n); else give(t, q.k, q.n); } else t.gold = Math.min(RICH, t.gold + q.n * q.c); mark(t, 'fairback'); }
+/** empties letters out of the box: those that fit. Each only once, however often the market shows it. Returns the ones the market may forget */
+export function collectAll(t, box) { const F = fairOf(t), out = []; for (const m of box) { if (F.got.includes(m.id)) { out.push(m.id); continue; } if (m.t === 'sold') { if (t.gold + m.g > RICH) continue; t.gold += m.g; tellOf(t, { why: 'fairsold', lost: { [m.k]: m.n } }); mark(t, 'fairsold'); } else { if (!valid(m.k)) continue; if ((t.bag[m.k] || 0) + m.n <= FULL) give(t, m.k, m.n); else if ((t.store[m.k] || 0) + m.n <= FULL) t.store[m.k] = (t.store[m.k] || 0) + m.n; else continue; mark(t, m.t === 'got' ? 'fairgot' : 'fairback'); } F.got.push(m.id); out.push(m.id); } if (F.got.length > 400) F.got.splice(0, F.got.length - 400); return out; }
+/** out of a save */
+export function keepFair(t, q) { const f = q.fair; if (!f || typeof f !== 'object') return; const F = fairOf(t); F.out = (Array.isArray(f.out) ? f.out : []).slice(0, 40).filter(o => o && TAG.test(o.op) && (o.do === 'sell' || (o.do === 'buy' && TAG.test(o.id))) && valid(o.k) && whole(o.n, 0, FULL) && whole(o.c, 0, RICH)).map(o => ({ op: o.op, do: o.do, ...(o.id ? { id: o.id } : {}), k: o.k, n: whole(o.n, 1, FULL), c: whole(o.c, 1, RICH) })); F.got = (Array.isArray(f.got) ? f.got : []).filter(s => TAG.test(s)).slice(-400); if (f.here && typeof f.here === 'object') F.here = new Fair(f.here).dump(); F.when = whole(f.when, 0, 9e15); F.day = whole(f.day, 0, 9e15); }
+
+// the market of a page without a server: the same rules, with sellers and customers made up by the game, who say so
+const SELLERS = ['ป้าสมพร', 'ลุงดำ', 'คาราวานเหนือ', 'เฒ่าตะวัน', 'แม่นางเหมย', 'กองเกวียนทราย', 'พรานบุญ', 'ยายเมี้ยน'], SHIFT = 4 * 36e5, LOT = 18, dice = s => () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const COMMON = IDS.filter(k => { const I = ITEMS[k]; return !I.bound && !I.soul && !I.boost && !I.lure && !I.egg && I.lamp !== 2 && !I.part && price(k) > 0 && (!I.slot ? !I.pslot : !I.legend && !I.wing && !HOUSE.has(k) && I.lv <= 40); }), PLAIN = COMMON.filter(k => !ITEMS[k].slot), WORN = COMMON.filter(k => ITEMS[k].slot), neat = v => { const p = v < 100 ? 1 : v < 1000 ? 5 : v < 10000 ? 50 : 500; return Math.max(1, Math.ceil(v / p) * p); };
+/** time goes by: new sellers every four hours, and customers for what this traveller has put out, whether he plays or not. gold = stats(t).gold. true = something changed */
+export function bustle(t, now, gold = 0, rnd = Math.random) {
+  const F = fairOf(t), M = new Fair(F.here || {}), day = Math.floor(now / SHIFT); let any = false; if (F.day !== day) { const r = dice(day); for (const q of [...M.rows.values()]) if (q.bot) M.rows.delete(q.id); for (let i = 0; i < LOT; i++) { const gear = i % 6 === 5, L = gear ? WORN : PLAIN, k = L[Math.floor(r() * L.length)], c = neat(price(k) * (gear ? 1.8 + r() * 1.4 : 1.15 + r() * 0.75)); M.act({ id: 'bot' + i % SELLERS.length, name: SELLERS[Math.floor(r() * SELLERS.length)], bot: true }, { do: 'sell', op: `day${day}x${i}`.padEnd(8, '0'), k, n: gear ? 1 : Math.max(1, Math.min(60, Math.round((8 + r() * 40) * Math.min(1, 60 / price(k))))), c }, now); } M.done.clear(); F.day = day; any = true; }
+  const dt = Math.min(864e5, Math.max(0, now - (F.when || now))) / 1000; F.when = now; for (const q of [...M.rows.values()]) if (!q.bot && dt > 0) { const w = price(q.k), x = dear(q.k, q.c) ? 0 : dt / (patience(q.c, w, gold) * 3) /* people come by less often than at a stall of one's own */, n = Math.min(q.n, (Math.floor(x) + (rnd() < x % 1 ? 1 : 0)) * lot(w)); if (n > 0 && M.act({ id: 'guest', name: SELLERS[Math.floor(rnd() * SELLERS.length)], bot: true }, { do: 'buy', op: word(), id: q.id, n, c: q.c }, now).ok) any = true; }
+  if (M.sweep(now)) any = true; if (any || !F.here) F.here = M.dump(); return any; }
+/** one word to the market of this page; the answer is the same as that of a server */
+export function atHome(t, q, now) { const F = fairOf(t), M = new Fair(F.here || {}), who = { id: t.id, name: t.name }, r = q.do === 'look' ? null : M.act(who, q, now); if (r) F.here = M.dump(); return { ...M.look(who), ...(r || {}) }; }
 
 // ---- a swap. An offer is { gold, items: { key: how many } }
 export const none = () => ({ gold: 0, items: {} }), WIDE = 8;

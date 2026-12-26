@@ -19,7 +19,7 @@ export function words(s, n) {
   s = s.replace(/(?<![\p{Extended_Pictographic}\p{EMod}\ufe0f])\u200d|\u200d(?!\p{Extended_Pictographic})|(?<![\p{Emoji}])\ufe0f/gu, '').replace(/(\p{M}{4})\p{M}+/gu, '$1').replace(/ +/g, ' ').trim(); return [...s].slice(0, n).join('').trim(); }
 
 export class Hall {
-  /** o: { max people, house: most lines from one address, secret, build, who(token) -> promise of an account name or null, log(text), hi, ping, linger: ms } */
+  /** o: { max people, house: most lines from one address, secret, build, who(token) -> promise of an account name or null, badge(account name) -> what the server itself says about somebody (his guild), under the key g, log(text), hi, ping, linger: ms } */
   constructor(o) { this.o = { hi: 10000, ping: 25000, linger: 12000, heap: 1 << 20, patience: 12000, ...o }; this.people = new Map(); this.wires = new Set(); this.homes = new Map(); this.mail = []; this.lines = []; this.at = 0; this.mark = 0; this.told = 0; this.tellT = 0; this.beat = 0; this.pingT = Date.now(); this.timer = setInterval(() => { try { this.tick(); } catch (e) { this.o.log('hall: ' + e.stack); } }, 50); }
   get n() { return this.people.size; }
   sign(peer) { return crypto.createHmac('sha256', this.o.secret).update('peer:' + peer).digest('base64url').slice(0, 24); }
@@ -35,7 +35,7 @@ export class Hall {
     let q; try { q = JSON.parse(s); } catch { return 10; } if (!isObj(q)) return 10; const p = line.p; if (!p) { if (q.t !== 'hi' || line.hi) { line.wire.close(1008, 'say hi first'); return 0; } line.hi = true; this.greet(line, q); return 2; }
     switch (q.t) {
       case 'mv': return this.move(p, q); case 'pr': return (this.patch(p, q.p) ? 0.5 + s.length / 512 : 10) * (line.home.bytes.may(s.length) ? 1 : 8); case 'do': return this.act(p, q); case 'say': return this.say(p, q); case 'news': return this.news(p, q); case 'to': return this.to(p, q, s.length);
-      case 'me': { /* logged in or out while the page stays open. A token means that a whole account is read from the disk: all lines of one house together may ask for that only so often */ if (typeof q.token === 'string' && !(line.home.asks ||= new Bucket(line.home.says.rate / 2, line.home.says.rate * 10)).may()) return 60; line.wire.stop(); this.name(q.token).then(by => { if (p.by !== by && this.people.get(p.peer) === p) { p.by = by; this.shout({ t: 'pr', peer: p.peer, p: {}, by }, p.peer); } }).finally(() => line.wire.go()); return 10; }
+      case 'me': { /* logged in or out while the page stays open. A token means that a whole account is read from the disk: all lines of one house together may ask for that only so often */ if (typeof q.token === 'string' && !(line.home.asks ||= new Bucket(line.home.says.rate / 2, line.home.says.rate * 10)).may()) return 60; line.wire.stop(); this.name(q.token).then(by => { if (p.by !== by && this.people.get(p.peer) === p) { this.patch(p, {}, p.by = by, true); } }).finally(() => line.wire.go()); return 10; }
       default: return 10; } }
   async name(token) { if (typeof token !== 'string' || token.length > 200) return null; try { return await this.o.who(token) || null; } catch (e) { this.o.log('who: ' + e.message); return null; } }
 
@@ -50,12 +50,14 @@ export class Hall {
       /* what the page is now, all of it: what is not in there any more goes */ const d = {}; for (const k in p.p) d[k] = null; /* whoever is new is told to the others even if there is nothing to say about them yet */ const news = fresh || p.by !== by; if (!(isObj(q.p) && this.patch(p, { ...d, ...q.p }, by, news)) && news) this.shout({ t: 'pr', peer, p: {}, by }, peer); p.by = by; }).catch(e => { this.o.log('greet: ' + e.stack); wire.close(1011, 'sorry'); }).finally(() => wire.go()); }
   /** tells a newcomer who is here, as fast as it can take it */
   list(p, first) { const w = p.line?.wire; while (w && !w.shut && p.todo && (first || p.todo.size) && w.waiting < 131072) { this.flush(); const L = []; let n = 0; for (const k of p.todo) { const q = this.people.get(k); p.todo.delete(k); if (!q) continue; const s = `["${q.peer}",${q.json},${JSON.stringify(q.by)}]`; L.push(s); if ((n += s.length) > 49152) break; } first = false; w.send(frame(`{"t":"ps","a":[${L.join()}]${p.todo.size ? ',"more":1' : ''}}`)); } if (p.todo && !p.todo.size && !first) p.todo = null; }
+  /** the guild of these people has changed: everybody sees it, and they themselves look again */
+  touch(is) { for (const p of this.people.values()) if (p.by && is(p.by)) { this.patch(p, {}); p.box.push(frame('{"t":"gu"}')); } }
   leave(p) { if (this.people.get(p.peer) !== p) return; this.people.delete(p.peer); this.shout({ t: 'gone', peer: p.peer }, p.peer); }
 
   // ---- what they say about themselves
   /** false = not taken: no object, too large, too deep */
   patch(p, q, by = p.by, any = false) {
-    if (!isObj(q)) return false; const d = Object.create(null), next = Object.assign(Object.create(null), p.p);
+    if (!isObj(q)) return false; /* nobody says by himself which guild he is of */ q = { ...q, g: this.o.badge?.(by) || null }; const d = Object.create(null), next = Object.assign(Object.create(null), p.p);
     for (const k of Object.keys(q)) { if (NO.has(k) || !KEY.test(k)) continue; if (q[k] === null) { if (k in next) { delete next[k]; d[k] = null; any = true; } continue; } const v = clean(q[k]); if (v === undefined) return false; if (JSON.stringify(v) === JSON.stringify(next[k])) continue; next[k] = d[k] = v; any = true; }
     if (!any) return true; if (Object.keys(next).length > 64) return false; const json = JSON.stringify(next); if (Buffer.byteLength(json) > WIDE) return false; p.p = next; p.json = json; this.shout({ t: 'pr', peer: p.peer, p: d, by }, p.peer); return true; }
   move(p, q) {

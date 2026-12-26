@@ -3,7 +3,7 @@
 // single card. The weapon also gets a sheet of its own, without what the head hides: that is the part that shines, standing or fighting.
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
-import { sheet } from './sheet.js';
+import { sheet } from './util.js';
 import { flatly } from './wings.js';
 import { WAYS } from './ways.js';
 import { HANDS } from './pins.js';

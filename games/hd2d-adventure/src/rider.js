@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Sprite, PX } from './sprite.js';
 import { picture } from './look.js';
 import { SUN } from './shading.js';
-import { sheet } from './sheet.js';
+import { sheet } from './util.js';
 
 const DIR = './assets/mount/', sheets = {}, SX = 40, SY = 56, CELL = 80;   // SX, SY = the seat in the picture of a rider
 const pull = n => sheet(`${DIR}${n}.png`);

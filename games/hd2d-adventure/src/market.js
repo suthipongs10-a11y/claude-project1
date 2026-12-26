@@ -54,7 +54,7 @@ export const clink = s => { s.tone(1319, 1319, 0.09, 0.05, 'triangle'); s.tone(1
 export const put = (h, key) => { h.T.show = null; if (!wear(h.T, key, h.F.level)) return false; h.sound.cloth(); h.change(); return true; };
 
 /** keys that open another window work from here as well */
-export const others = a => { const id = { bag: 'bBag', skill: 'bSk', attr: 'tAt', log: 'bLog', pet: 'bPet', cls: 'tCls', duty: 'tDuty', party: 'tPal' }[a]; if (id) $(id).click(); };
+export const others = a => { const id = { bag: 'bBag', skill: 'bSk', attr: 'tAt', log: 'bLog', pet: 'bPet', cls: 'tCls', duty: 'tDuty', party: 'tPal', guild: 'tGuild' }[a]; if (id) $(id).click(); };
 
 const SMITH = 'ช่างตีเหล็ก', TABS = [['buy', 'ซื้อ'], ['sell', 'ขาย'], ['forge', 'ตีบวก'], ['smelt', 'หลอมแร่'], ['make', 'สร้างของ']];
 /** what the shopkeepers say: when you want to sell, after you bought, after you sold, when the purse is too light, with nothing to sell */
@@ -65,7 +65,7 @@ const TALK = {
   'ช่างเสื้อแพรพลอย': ['ของที่เลิกใส่แล้ว ฝากไว้กับเราได้ค่ะ', 'ว้าว ใส่แล้วดูดีมากเลย', 'ได้เลยค่ะ เดี๋ยวเอาไปแต่งใหม่ให้สวยกว่าเดิม', 'ยังไม่พอไม่เป็นไรค่ะ ลองดูให้หนำใจก่อนได้เลย', 'ไม่มีของมาฝากก็แวะมาลองชุดได้นะคะ'],
   [SMITH]: ['เศษเหล็กหรือของดี ข้ารับซื้อหมด', 'ดูแลมันให้ดีล่ะ', 'เอามาเถอะ เดี๋ยวข้าหลอมทำอย่างอื่น', 'เหรียญไม่พอ ไปล่าสักรอบแล้วค่อยมาใหม่', 'ไม่มีของมาขายเลยรึ งั้นไปลุยมาก่อน'],
 };
-const HEAPS = [['all', 'ทั้งหมด'], ['stuff', 'วัสดุ'], ['ore', 'แร่และผลึก'], ['gear', 'อุปกรณ์'], ['egg', 'ไข่และตะเกียง'], ['food', 'ของกิน']], heap = I => I.soul || I.ore || I.boost ? 'ore' : I.egg || I.lamp ? 'egg' : I.slot || I.pslot ? 'gear' : I.eat || I.dish ? 'food' : I.lure ? 'lure' : 'stuff';
+export const HEAPS = [['all', 'ทั้งหมด'], ['stuff', 'วัสดุ'], ['ore', 'แร่และผลึก'], ['gear', 'อุปกรณ์'], ['egg', 'ไข่และตะเกียง'], ['food', 'ของกิน']], heap = I => I.soul || I.ore || I.boost ? 'ore' : I.egg || I.lamp ? 'egg' : I.slot || I.pslot ? 'gear' : I.eat || I.dish ? 'food' : I.lure ? 'lure' : 'stuff';
 const INTO = {}; for (const id in DISHES) for (const k in DISHES[id].need) (INTO[k] ||= []).push(DISHES[id].name);
 /** what is only good for selling and for the smith: no ingredient, nothing to eat, to wear or to catch with, and none of the rare cores */
 const junk = key => !!item(key).stuff && !INTO[base(key)];
