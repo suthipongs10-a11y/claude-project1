@@ -1,9 +1,12 @@
 // Companions: which creatures can be won over, how likely a throw is to hold them, and how they grow. Rules only, like items.js.
 //
 // A traveller's  pets: [{ k: kind, name, lv, xp, star, g, tr, sk: [r, r, r], hat: key | null, charm: key | null }]   pet: index of the one that
-// walks along, -1 = none   miss: { kind: throws in a row that did not hold }   and of each: g = its grade (0..4), tr = its nature
+// walks along, -1 = none   miss: { kind: throws in a row that did not hold }   and of each: g = its grade (0..4), tr = its nature,
+// sk = ranks of its two small skills, of what it gives by being there, of its POWER and of its GREAT move (powers.js),
+// bond = how close the two are (0..600), food = how full it is (0..100)
 // Every creature has one thing it cannot resist (its lure). Only the creature itself drops it, or a quest gives it. What is won is an
 // egg (eggs.js); some of them can be ridden (riding.js).
+import { POWERS, GREAT, EVERY, SOON } from './powers.js';
 
 const S = (name, move, cd, dmg, say, o = {}) => ({ name, move, cd, dmg, say, max: 5, ...o }), P = (name, per, say) => ({ name, per, say, max: 5, passive: true });
 /** move = what the world does with it (pet.js): leap (jumps onto the foe), rush (runs through), bite (three quick bites), spit (throws one),
@@ -20,10 +23,10 @@ export const PETS = {
   salamander: { lv: 35, of: 'ซาลาแมนเดอร์', call: 'ถ่านไฟ', lure: 'ถ่านนิรันดร์', au: 'fire', role: 'พุ่งไฟแรงที่สุด', sk: [S('พุ่งเปลวเพลิง', 'rush', 6, 1.45, 'พุ่งชนทิ้งแนวไฟ'), S('ระเบิดลาวา', 'nova', 14, 1.6, 'ปล่อยคลื่นไฟรอบตัว'), P('เลือดร้อน', { might: 0.016 }, 'ดาเมจของเจ้าของเพิ่มขึ้น')] },
   imp: { lv: 37, of: 'ภูตเพลิง', call: 'จอมซน', lure: 'เหรียญทองคำไฟ', au: 'fire', role: 'บินยิงลูกไฟ หาของเก่ง', sk: [S('ลูกไฟจอมซน', 'spit', 3.6, 1.1, 'ยิงลูกไฟใส่ศัตรู'), S('ห่าลูกไฟ', 'fan', 12, 0.55, 'ยิงลูกไฟห้าลูกเป็นพัด'), P('จมูกไวต่อทอง', { luck: 0.05 }, 'ของตกบ่อยขึ้น')] },
   ghost: { lv: 45, of: 'วิญญาณโหยหวน', call: 'หลอน', lure: 'โคมวิญญาณ', au: 'shadow', role: 'เงาคอยคุ้มครองและดูดพลัง', sk: [S('กรีดร้อง', 'nova', 7, 1.5, 'กรีดร้องเป็นวงคลื่นเงา'), S('ม่านวิญญาณ', 'shell', 24, 1, 'คลุมม่านกันดาเมจให้เจ้าของ'), P('กระซิบมรณะ', { cdmg: 0.05, crit: 0.004 }, 'คริติคอลของเจ้าของแรงและติดง่ายขึ้น')] },
-  steed: { lv: 14, of: 'ม้านิลมังกร', call: 'นิลมังกร', lure: 'หญ้าไข่มุกเรืองแสง', au: 'wind', role: 'ม้าครึ่งมังกร ขี่วิ่งบนผิวน้ำได้', sk: [S('ควบทะลวงลม', 'rush', 5, 1.2, 'ควบชนศัตรูทุกตัวในแนว'), S('คลื่นกีบมังกร', 'nova', 13, 1.25, 'กระทืบกีบหน้า ปล่อยคลื่นลมรอบตัว'), P('ลมใต้กีบ', { speed: 0.02, flee: 0.004 }, 'เจ้าของเดินเร็วขึ้นและหลบเก่งขึ้น')] },
-  elephant: { lv: 24, of: 'ช้างศึกทะเลทราย', call: 'พลายทอง', lure: 'อ้อยทองคำ', au: 'earth', role: 'ตัวใหญ่ใจดี รับดาเมจแทน ขี่ได้', sk: [S('กระทืบธรณี', 'nova', 7, 1.35, 'กระทืบพื้นผลักศัตรูรอบตัว'), S('งวงพิทักษ์', 'shell', 24, 1, 'ชูงวงกางเกราะกันดาเมจให้เจ้าของ'), P('ใจช้างศึก', { hearts: 0.16, def: 0.008 }, 'HP สูงสุดเพิ่มขึ้น และรับดาเมจน้อยลง')] },
-  dragon: { lv: 40, of: 'มังกรปีกเพลิง', call: 'อัคคี', lure: 'ทับทิมเปลวไฟ', au: 'fire', role: 'มังกรมีปีก พ่นไฟ ขี่บินข้ามหน้าผาได้', sk: [S('ลมหายใจเพลิง', 'fan', 5, 0.62, 'พ่นลูกไฟห้าลูกเป็นพัด'), S('โฉบทลาย', 'leap', 12, 2.0, 'บินโฉบลงมาระเบิดไฟเป็นวง'), P('สายเลือดมังกร', { might: 0.012, cdmg: 0.02 }, 'ดาเมจและคริติคอลของเจ้าของแรงขึ้น')] },
-  mare: { lv: 47, of: 'อาชาวิญญาณ', call: 'ราตรี', lure: 'เทียนวิญญาณ', au: 'shadow', role: 'ม้าแห่งเงา ขี่แล้วมอนสเตอร์แทบไม่เห็น', sk: [S('ควบผ่านเงา', 'rush', 5, 1.55, 'วิ่งทะลุศัตรูทุกตัวในแนว'), S('ดูดวิญญาณ', 'mend', 20, 1.5, 'ดูดพลังรอบตัวมาฟื้น HP ให้เจ้าของ'), P('ลมหายใจสุดท้าย', { crit: 0.008, haste: 0.007 }, 'คริติคอลติดง่ายขึ้น และตีเร็วขึ้น')] },
+  steed: { lv: 14, of: 'ม้านิลมังกร', call: 'นิลมังกร', lure: 'หญ้าไข่มุกเรืองแสง', au: 'wind', role: 'ม้าครึ่งมังกร ฝึกแล้วขี่วิ่งบนผิวน้ำได้', sk: [S('ควบทะลวงลม', 'rush', 5, 1.2, 'ควบชนศัตรูทุกตัวในแนว'), S('คลื่นกีบมังกร', 'nova', 13, 1.25, 'กระทืบกีบหน้า ปล่อยคลื่นลมรอบตัว'), P('ลมใต้กีบ', { speed: 0.02, flee: 0.004 }, 'เจ้าของเดินเร็วขึ้นและหลบเก่งขึ้น')] },
+  elephant: { lv: 24, of: 'ช้างศึกทะเลทราย', call: 'พลายทอง', lure: 'อ้อยทองคำ', au: 'earth', role: 'ตัวใหญ่ใจดี ขี่ได้ ฝึกแล้วรับดาเมจแทนเรา', sk: [S('งวงกวาด', 'nova', 7, 1.35, 'ใช้งวงกวาดผลักศัตรูรอบตัว'), S('งวงพิทักษ์', 'shell', 24, 1, 'ชูงวงกางเกราะกันดาเมจให้เจ้าของ'), P('ใจช้างศึก', { hearts: 0.16, def: 0.008 }, 'HP สูงสุดเพิ่มขึ้น และรับดาเมจน้อยลง')] },
+  dragon: { lv: 40, of: 'มังกรปีกเพลิง', call: 'อัคคี', lure: 'ทับทิมเปลวไฟ', au: 'fire', role: 'มังกรหนุ่ม ฝึกดี ๆ แล้วจะบินได้ และพ่นไฟช่วยเราสู้', sk: [S('ปีกปัดเปลว', 'nova', 6, 1.3, 'กวาดปีกผลักศัตรูรอบตัว'), S('โฉบทลาย', 'leap', 12, 2.0, 'บินโฉบลงมาระเบิดไฟเป็นวง'), P('สายเลือดมังกร', { might: 0.012, cdmg: 0.02 }, 'ดาเมจและคริติคอลของเจ้าของแรงขึ้น')] },
+  mare: { lv: 47, of: 'อาชาวิญญาณ', call: 'ราตรี', lure: 'เทียนวิญญาณ', au: 'shadow', role: 'ม้าแห่งเงา ฝึกแล้วพาเราหลบสายตามอนสเตอร์', sk: [S('ควบราตรี', 'rush', 5, 1.55, 'วิ่งทะลุศัตรูทุกตัวในแนว'), S('ดูดวิญญาณ', 'mend', 20, 1.5, 'ดูดพลังรอบตัวมาฟื้น HP ให้เจ้าของ'), P('ลมหายใจสุดท้าย', { crit: 0.008, haste: 0.007 }, 'คริติคอลติดง่ายขึ้น และตีเร็วขึ้น')] },
 };
 export const PET = Object.keys(PETS), lure = k => 'l' + k, egg = k => 'e' + k, YARD = 24, STARS = 5, PSLOT = { hat: 'หมวก', charm: 'เครื่องราง' };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -51,7 +54,7 @@ export function toss(t, k, lv, hp, hit, rnd = Math.random) {
   if (whyThrow(t, k)) return null; const p = chance(t, k, lv, hp, hit); if (!(t.bag[lure(k)] -= 1)) delete t.bag[lure(k)]; const r = rnd(), ok = r < p; if (!ok) { t.miss[k] = Math.min(9, (t.miss[k] || 0) + 1); return { ok, p, shakes: Math.min(2, Math.floor((1 - r) / Math.max(0.01, 1 - p) * 3)) }; }
   delete t.miss[k]; return { ok, p, shakes: 3 }; }
 /** it is yours now */
-export function adopt(t, k, lv = 1, g = 0, tr = null) { if (!tame(k) || t.pets.length >= YARD) return null; const p = { k, name: PETS[k].call, lv: Math.max(1, Math.floor(lv)), xp: 0, star: 0, g, tr, sk: [1, 0, 0], hat: null, charm: null }; t.pets.push(p); if (t.pet < 0) t.pet = t.pets.length - 1; return p; }
+export function adopt(t, k, lv = 1, g = 0, tr = null) { if (!tame(k) || t.pets.length >= YARD) return null; const p = { k, name: PETS[k].call, lv: Math.max(1, Math.floor(lv)), xp: 0, star: 0, g, tr, sk: [1, 0, 0, 0, 0], bond: 0, food: BORN, hat: null, charm: null }; t.pets.push(p); if (t.pet < 0) t.pet = t.pets.length - 1; return p; }
 /** back to the wild. What it wore is yours again: [keys] */
 export function release(t, i) { const p = t.pets[i]; if (!p) return null; const got = [p.hat, p.charm].filter(Boolean); t.pets.splice(i, 1); for (const s of ['pet', 'mount']) if (t[s] === i) t[s] = -1; else if (t[s] > i) t[s]--; return got; }
 
@@ -59,10 +62,45 @@ export function release(t, i) { const p = t.pets[i]; if (!p) return null; const 
 export const petNeed = lv => 60 + lv * 45;
 /** it learns with you, but never gets ahead of you. Returns how many levels it went up */
 export function raise(p, xp, cap) { let n = 0; if (p.lv >= cap) { p.xp = 0; return 0; } p.xp += Math.max(0, xp) * (1 + (nature(p)?.pet?.xp || 0)); while (p.xp >= petNeed(p.lv) && p.lv < cap) { p.xp -= petNeed(p.lv); p.lv++; n++; } if (p.lv >= cap) p.xp = 0; return n; }
-export const petPoints = p => Math.min(15, 1 + Math.floor(p.lv / 3)) - p.sk[0] - p.sk[1] - p.sk[2];
-export const GATE = [1, 6, 12];   // its level for each of the three
-export const whyTeach = (p, i) => p.sk[i] >= 5 ? 'เต็มแล้ว' : p.lv < GATE[i] ? `คู่หูต้องเลเวล ${GATE[i]}` : petPoints(p) < 1 ? 'แต้มไม่พอ (ได้เพิ่มทุก 3 เลเวล)' : '';
-export const teach = (p, i) => { if (whyTeach(p, i)) return false; p.sk[i]++; return true; };
+/** points not spent yet: one every three levels, and two for every step the two grow closer */
+export const petPoints = p => Math.min(25, 1 + Math.floor(p.lv / 3) + 2 * (bondLv(p) - 1)) - p.sk.reduce((a, r) => a + (r || 0), 0);
+export const POWER = 3, FINAL = 4, GATE = [1, 6, 12], STEP = { [POWER]: { lv: [3, 12, 20, 30, 40], bond: [2, 2, 3, 4, 5] }, [FINAL]: { lv: [15, 25, 35, 47, 60], bond: [3, 3, 4, 4, 5] } };
+/** what the next rank of its skill i takes besides a point: { lv, bond, power } (0 = nothing) */
+export const gate = (i, r = 0) => { const s = STEP[i], n = Math.min(4, r); return s ? { lv: s.lv[n], bond: s.bond[n], power: i === FINAL ? 2 : 0 } : { lv: GATE[i], bond: 0, power: 0 }; };
+/** the same as a list for the window: [{ text, ok }] */
+export const needs = (p, i) => { const g = gate(i, p.sk[i]), L = [{ text: `เลเวล ${g.lv}`, now: `ตอนนี้ ${p.lv}`, ok: p.lv >= g.lv }]; if (g.bond) L.push({ text: `ผูกพันขั้น “${BONDED[g.bond - 1]}”`, now: `ตอนนี้ “${BONDED[bondLv(p) - 1]}”`, ok: bondLv(p) >= g.bond }); if (g.power) L.push({ text: `“${POWERS[p.k].name}” ระดับ ${g.power}`, now: `ตอนนี้ ${p.sk[POWER] || 0}`, ok: (p.sk[POWER] || 0) >= g.power }); return L; };
+export const whyTeach = (p, i) => { if ((p.sk[i] || 0) >= 5) return 'เต็มแล้ว'; const g = gate(i, p.sk[i]); return p.lv < g.lv ? `คู่หูต้องเลเวล ${g.lv} (ตอนนี้ ${p.lv})` : g.bond && bondLv(p) < g.bond ? `ต้องผูกพันถึงขั้น “${BONDED[g.bond - 1]}” ก่อน ให้อาหาร ลูบ และพาไปด้วยกันบ่อย ๆ` : g.power && (p.sk[POWER] || 0) < g.power ? `ต้องฝึก “${POWERS[p.k].name}” ถึงระดับ ${g.power} ก่อน` : petPoints(p) < 1 ? 'แต้มไม่พอ ได้เพิ่มทุก 3 เลเวล และอีก 2 แต้มเมื่อผูกพันขึ้นขั้น' : ''; };
+export const teach = (p, i) => { if (whyTeach(p, i)) return false; p.sk[i] = (p.sk[i] || 0) + 1; return true; };
+/** is there anything it could learn right now */
+export const canTeach = p => p.sk.some((_, i) => !whyTeach(p, i));
+/** all points back, as often as one likes */
+export const unteach = p => { p.sk = [1, 0, 0, 0, 0]; };
+/** spends every point that can be spent: first what makes it special, then evenly */
+export function teachAll(p) { let n = 0; for (const [i, r] of [[POWER, 2], [FINAL, 1], [0, 2], [POWER, 5], [FINAL, 5]]) while (p.sk[i] < r && teach(p, i)) n++; for (let on = true; on;) { on = false; for (const i of [0, 1, 2].sort((a, b) => p.sk[a] - p.sk[b])) if (teach(p, i)) { n++; on = true; break; } } return n; }
+/** nothing above what level and bond allow: for saves that were edited */
+export function prune(p) { for (const i of [1, 2]) if (p.lv < GATE[i]) p.sk[i] = 0; for (const i of [POWER, FINAL]) while (p.sk[i] && (g => p.lv < g.lv || bondLv(p) < g.bond || (g.power && p.sk[POWER] < g.power))(gate(i, p.sk[i] - 1))) p.sk[i]--; if (petPoints(p) < 0) unteach(p); return p; }
+
+// ---- how close the two are, and how full it is
+export const BONDS = [0, 40, 130, 300, 600], BONDED = ['เพิ่งรู้จัก', 'คุ้นเคย', 'สนิท', 'ไว้ใจ', 'คู่ใจ'], CLOSE = 600, BORN = 40 /* it hatches with an appetite */, HUNGRY = 20, HAPPY = 60, FULL_UP = 85 /* above that it wants no more */;
+export const bondLv = p => { let l = 1; while (l < 5 && (p.bond || 0) >= BONDS[l]) l++; return l; };
+/** 0 = hungry, 1 = as usual, 2 = full and happy */
+export const mood = p => (p.food ?? HAPPY) < HUNGRY ? 0 : p.food >= HAPPY ? 2 : 1;
+/** closer by n points: the new step if there is one, else 0 */
+export function closer(p, n) { const a = bondLv(p); p.bond = Math.min(CLOSE, Math.max(0, (p.bond || 0) + Math.max(0, n))); const b = bondLv(p); return b > a ? b : 0; }
+/** what the two do together brings them closer, a full one more than a hungry one */
+export const deed = (p, n) => closer(p, n * [0, 1, 1.5][mood(p)]);
+/** n points hungrier. true = its mood is another one now */
+export function toil(p, n) { const a = mood(p); p.food = Math.min(100, Math.max(0, (p.food ?? HAPPY) - n)); return mood(p) !== a; }
+/** how much harder its two small skills and its great move strike, for a friend and with a full belly */
+export const zeal = p => (1 + 0.03 * (bondLv(p) - 1)) * [0.8, 1, 1.1][mood(p)];
+/** its power as it is now: rank (a hungry one does it one rank worse, but never forgets it) and numbers, or null when it has none */
+export const powerRank = p => { const r = p?.sk[POWER] || 0; return r > 1 && !mood(p) ? r - 1 : r; }, powerOf = p => { const r = powerRank(p); return r ? POWERS[p.k].v[r - 1] : null; };
+/** seconds between two of its great moves, walking along */
+export const greatWait = p => Math.max(SOON, EVERY[Math.max(1, p.sk[FINAL]) - 1] * [2, 1, 0.85][mood(p)]);
+/** clocks of one companion that run whether it walks or is ridden; only pat and gift are written down (p.pat, p.gift): great = until it does its great move again walking along, act = under the saddle, pat = until a stroke counts again,
+ *  gift = until it brings something along, power = until its power works again, dug = metres until it finds something, told = until its power says a word about itself */
+const CLOCK = new WeakMap(); export const clock = p => { let c = CLOCK.get(p); if (!c) CLOCK.set(p, c = { great: 8, act: 0, pat: p.pat || 0, gift: p.gift ?? 900, power: 0, dug: 60, told: 0 }); return c; };
+export { POWERS, GREAT };
 /** a star more: its own lures and some gold. Returns { lure, n, gold } or null at the top */
 export const starCost = p => p.star >= STARS ? null : { lure: lure(p.k), n: p.star + 1, gold: Math.round((120 + PETS[p.k].lv * 14) * (p.star + 1) ** 1.6 / 10) * 10 };
 export function starUp(t, p) { const c = starCost(p); if (!c || (t.bag[c.lure] || 0) < c.n || t.gold < c.gold) return false; if (!(t.bag[c.lure] -= c.n)) delete t.bag[c.lure]; t.gold -= c.gold; p.star++; return true; }

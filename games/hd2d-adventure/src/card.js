@@ -1,8 +1,9 @@
 // The card of a thing: a small picture, what it gives and how much, the bonus attributes of its grade, and what would change if it
 // were put on now; for an egg, who sleeps in it. Every window that shows things can lay one out; what can be done with the thing is up to that window.
 import { item, base, grade, plus, join, power, gives, graded, label, words, facts, adds, attrWords, needs, why, mine, change, price, GRADES, SLOT, ATTRS, wornAt, placeFor, don } from './items.js';
-import { PETS } from './pets.js';
-import { need, eggShares, LAMPS, PITY } from './eggs.js';
+import { PETS, POWERS, GREAT } from './pets.js';
+import { greatSay } from './powers.js';
+import { need, eggShares, LAMPS, PITY, young } from './eggs.js';
 import { RIDES, rides, rideRank } from './riding.js';
 import { span } from './nest.js';
 import { el, pic, css, num, button } from './ui.js';
@@ -29,8 +30,8 @@ const oneIn = v => v > 0.45 ? 'เกือบทุกใบ' : `ราว 1 �
 /** who sleeps in an egg: what it will be able to do, whether it carries a rider, how rare this grade is. Only its nature stays a secret */
 function inside(T, key, lv, out) {
   const k = item(key).egg, g = grade(key), K = PETS[k], R = RIDES[k], was = T.dex[k] || 0, best = eggShares(K.lv, 3)[g], poor = eggShares(K.lv, 1)[g], up = v => g ? `+${v * g}%` : 'ปกติ', two = (a, b) => { const q = el('p'); q.append(el('b', '', a), ' ' + b); return q; };
-  out.append(head('ฟักแล้วได้', K.of), el('p', '', K.role), row('เลเวลตอนออกจากไข่', String(Math.min(K.lv, Math.max(1, lv)))), row('พลังจากระดับไข่', up(7)), row('ผลสกิลติดตัว', up(8)), row('เวลาที่ต้องอุ่น', span(need(key))), row('ในสมุดไข่', !was ? 'ยังไม่เคยฟัก' : g + 1 > was ? `ดีกว่าที่เคยได้ (${GRADES[was - 1].name})` : 'เคยฟักแล้ว'));
-  out.append(head('ทำอะไรได้')); for (const s of K.sk) out.append(two(s.name, s.say)); if (rides(k)) out.append(head('ขี่ได้', `สกิลขี่ระดับ ${R.rank}${T.ride ? rideRank(T) >= R.rank ? ' ถึงแล้ว' : ` ตอนนี้ระดับ ${rideRank(T)}` : ' เรียนกับลุงชื่น'}`), two(R.gift[0], R.gift[1]), two(R.act.name, R.act.say)); else out.append(row('ขี่ได้ไหม', 'ขี่ไม่ได้'));
+  out.append(head('ฟักแล้วได้', K.of), el('p', '', K.role), row('เลเวลตอนออกจากไข่', String(Math.min(young(k), Math.max(1, lv)))), row('พลังจากระดับไข่', up(7)), row('ผลสกิลติดตัว', up(8)), row('เวลาที่ต้องอุ่น', span(need(key))), row('ในสมุดไข่', !was ? 'ยังไม่เคยฟัก' : g + 1 > was ? `ดีกว่าที่เคยได้ (${GRADES[was - 1].name})` : 'เคยฟักแล้ว'));
+  out.append(head('พลังพิเศษ', 'ต้องเลี้ยงและฝึกก่อน'), two(POWERS[k].name, POWERS[k].line), two(GREAT[k].name, `ท่าไม้ตาย ${greatSay(k, 1)}`)); out.append(head('ทำอะไรได้')); for (const s of K.sk) out.append(two(s.name, s.say)); if (rides(k)) out.append(head('ขี่ได้', `สกิลขี่ระดับ ${R.rank}${T.ride ? rideRank(T) >= R.rank ? ' ถึงแล้ว' : ` ตอนนี้ระดับ ${rideRank(T)}` : ' เรียนกับลุงชื่น'}`)); else out.append(row('ขี่ได้ไหม', 'ขี่ไม่ได้'));
   out.append(head('โอกาสได้ระดับนี้'), row('ขว้างสมบูรณ์แบบ', oneIn(best)), row('ขว้างได้ดี', oneIn(poor)), el('p', 'dim', `${g === 3 ? `จับ ${PITY} ใบได้มหากาพย์แน่นอนอย่างน้อยหนึ่งใบ ` : ''}${g < 4 ? `ฟักใต้ตะเกียงสุริยามีโอกาส ${Math.round(LAMPS.sunlamp.up * 100)}% ได้ระดับ${GRADES[g + 1].name} ` : ''}นิสัยรู้ได้ตอนฟักเท่านั้น`)); }
 
 /** the card of a key for the traveller T at level lv.

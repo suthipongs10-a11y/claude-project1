@@ -6,6 +6,7 @@ import { KINDS } from './beasts.js';
 import { ITEMS, item, split, wear, why } from './items.js';
 import { DISH, whyCook } from './food.js';
 import { ready, share } from './eggs.js';
+import { BONDS } from './pets.js';
 import { LANDS } from './lands.js';
 import { features } from './props.js';
 import { AURA } from './vfx.js';
@@ -13,9 +14,9 @@ import { clamp, FONT } from './util.js';
 import { $, el, css, num, coins, pic, named, gradeName, button, Win } from './ui.js';
 
 export const GREEN = '#9fe08a', PALE = '#cdf5bd', landName = id => LANDS.find(l => l.id === id)?.name || '';
-const UNIT = { slay: 'ตัว', catch: 'ตัว', bring: 'ชิ้น', cook: 'จาน', hatch: 'ตัว', ride: 'เมตร' }, TALL = { kid: 1.6, girl: 1.6 };
+const UNIT = { slay: 'ตัว', catch: 'ตัว', bring: 'ชิ้น', cook: 'จาน', hatch: 'ตัว', ride: 'เมตร', feed: 'มื้อ', bond: 'ขั้น', teach: 'ครั้ง' }, /** these are done in the window of the companions, wherever one is */ TEND = ['feed', 'bond', 'teach'], TALL = { kid: 1.6, girl: 1.6 };
 /** a key, or what a finger does instead */
-const WORD = { catch: ['T', 'แตะปุ่มจับ'], cook: ['T', 'แตะปุ่มทำอาหาร'], map: ['M', 'แตะแผนที่เล็ก'], pet: ['O', 'แตะรูปอุ้งเท้า'], ride: ['X', 'แตะปุ่มขี่'] };
+const WORD = { catch: ['T', 'แตะปุ่มจับ'], cook: ['T', 'แตะปุ่มทำอาหาร'], map: ['M', 'แตะแผนที่เล็ก'], pet: ['O', 'แตะปุ่มคู่หู'], ride: ['X', 'แตะปุ่มขี่'] };
 export const fill = (h, s) => s.replace(/\{(\w+)\}/g, (_, k) => h.key(...WORD[k]));
 /** a step before it is begun: what to do and how many */
 export const plan = s => s.n > 1 ? `${s.say} ${s.n} ${UNIT[s.do]}` : s.say;
@@ -91,7 +92,7 @@ export class Errands {
   source(id, land) { let b = null, bp = 0; for (const k in BEASTS) { const B = BEASTS[k], q = B.land === land && B.drops.find(q => q[0] === id), p = q ? q[1] - (B.boss ? 2 : KINDS[k].rare ? 1 : 0) + 3 : 0; if (p > bp) { bp = p; b = k; } } return b; }
   /** where the running step of an errand, or the one who gives it, is to be found */
   spot(id) {
-    const T = this.h.T, s = taleStep(T, id), Q = TALES[id]; if (!s) return this.person(Q.who, Q.land); if (s.land !== this.h.land.id) return { land: s.land };
+    const T = this.h.T, s = taleStep(T, id), Q = TALES[id]; if (!s) return this.person(Q.who, Q.land); if (TEND.includes(s.do)) return null; if (s.land !== this.h.land.id) return { land: s.land };
     if (s.do === 'talk' || (s.do === 'bring' && count(T, id)[0] >= s.n)) return this.person(s.who, s.land); if (s.do === 'bring') return this.den(this.source(s.id, s.land)) || this.person(s.who, s.land);
     if (s.do === 'cook') { const k = this.h.kitchen?.spot; return k && Number.isFinite(k.x) ? { land: s.land, x: k.x, z: k.z, y: k.y, near: 2 } : this.person(Q.who, Q.land); }
     if (canRefill(T, id)) return this.person(Q.who, Q.land); if (dry(T, id)) return this.den(this.source(REFILL[id][0], s.land)); if (s.do === 'hatch' || s.do === 'ride') return null; /* wherever one likes */ return this.den(s.kind); }
@@ -100,6 +101,7 @@ export class Errands {
     const h = this.h, T = h.T, s = taleStep(T, id), [a, b] = count(T, id), full = s.do === 'bring' && a >= b, n = full || b < 2 ? '' : `${a}/${b}`, tip = fill(h, s.tip);
     if (dry(T, id)) { const [k, c, l] = REFILL[id], who = TALES[id].who, has = T.bag[k] || 0; return has >= c ? { say: `ขอ${ITEMS[l].name}เพิ่มจาก${who}`, n: '', tip: `ใช้${ITEMS[k].name} ${c} ชิ้นแลก${ITEMS[l].name}ได้ 2 ชิ้น` } : { say: `หา${ITEMS[k].name}ไปแลก${ITEMS[l].name}`, n: `${has}/${c}`, tip: `${ITEMS[l].name}หมดแล้ว เก็บ${ITEMS[k].name} ${c} ชิ้นไปให้${who}ทำให้ใหม่ได้` }; }
     if (s.do === 'hatch') { const N = T.nest.filter(n => !s.kind || item(n[0]).egg === s.kind); if (N.some(ready)) return { say: 'ไข่ฟักได้แล้ว', n: '', tip: fill(h, '{pet} แล้วกดฟักไข่ใบนี้ได้เลย') }; const e = N[0]; if (e) return { say: s.say, n: `${Math.floor(share(e) * 100)}%`, tip: 'ไข่กำลังอุ่นอยู่ในรัง เดินไปไหนมาไหนหรือปราบมอนสเตอร์ จะฟักเร็วขึ้น' }; }
+    if (s.do === 'bond') { const p = T.pets.reduce((a, b) => !a || b.bond > a.bond ? b : a, null); return { say: s.say, n: p ? `${Math.floor(p.bond)}/${BONDS[1]}` : '', tip }; }
     if (s.do === 'cook' && !DISH.some(k => !whyCook(T, k))) return { say: s.say, n, tip: 'วัตถุดิบหมดแล้ว ล่าหมูป่าเอาเนื้อสด แล้วซื้อสมุนไพรป่าที่แผงผัก ใช้ทำเนื้อย่างเสียบไม้ได้' };
     return { say: s.do === 'bring' && !full ? `หา${ITEMS[s.id].name}ไปให้${s.who}` : s.say, n, tip }; }
 
@@ -109,7 +111,9 @@ export class Errands {
   lead(get, far) { const h = this.h, q = get(); if (!q || !h.T || !h.playing || h.busy || !h.P.hearts) return false; if (q.land !== h.land.id && !far) { this.chart(q.land); return false; } h.alone(); this.going = { get, st: 'land' }; if (q.land !== h.land.id) h.travel(q.land); else this.march(); return true; }
   /** whom the running step of an errand wants hunted in this land, or null */
   prey(id) { const T = this.h.T, s = T && taleStep(T, id), here = this.h.land.id; return s?.land !== here ? null : s.do === 'slay' ? s.kind : s.do === 'bring' && count(T, id)[0] < s.n ? this.source(s.id, here) : null; }
-  go(id, far) { this.h.duty.mind(this.prey(id)); const on = this.lead(() => this.h.T.tales[id]?.[0] === DONE ? null : this.spot(id), far); if (on && this.going) this.going.id = id; return on; }
+  /** what is done with a companion or an egg needs no way, but its window */
+  tend(id) { const T = this.h.T, s = T && taleStep(T, id); if (!s || !(TEND.includes(s.do) || s.do === 'hatch') || this.spot(id)) return false; this.h.pen.open(); if (s.do === 'hatch') this.h.pen.win.show('nest'); return true; }
+  go(id, far) { if (this.tend(id)) return true; this.h.duty.mind(this.prey(id)); const on = this.lead(() => this.h.T.tales[id]?.[0] === DONE ? null : this.spot(id), far); if (on && this.going) this.going.id = id; return on; }
   hunt(kind) { const land = BEASTS[kind].land; this.h.duty.mind(kind); return this.lead(() => this.h.land.id === land ? this.den(kind) : { land }); }
   /** the map, with the land to choose marked on it */
   chart(land) { const h = this.h, b = $('lands').querySelector(`[data-l=${land}]`), d = $('map'); h.input.on.map(); if (!d.open || !b) return; b.classList.add('errand-here'); d.addEventListener('close', () => b.classList.remove('errand-here'), { once: true }); h.hud.hint(`เลือก${landName(land)}ในแผนที่`, 7); }
@@ -145,7 +149,7 @@ export class Errands {
 
   // ---- something happened
   hear(ev) { const h = this.h, T = h.T; if (!T || (ev.do === 'talk' && ev !== this.word)) return; /* only what is said in our own window counts as talk */ const L = hear(T, ev); if (!L.length) return; for (const r of L) { if (ev.do === 'talk') this.told = r; else this.moved(r, ev); } h.note(); if (h.playing) this.refresh(); }
-  moved(r, ev) { const s = TALES[r.id].steps[r.step]; if (s.do === 'ride' && !r.over) return; this.float(s.do === 'slay' ? `${BEASTS[s.kind].name} ${r.now}/${r.of}` : s.do === 'cook' ? 'ทำอาหารสำเร็จ' : s.do === 'ride' ? 'ขี่คล่องแล้ว' : s.do === 'catch' ? 'ได้ไข่แล้ว' : 'ฟักสำเร็จ', r.over); if (r.over) this.next(r.id); }
+  moved(r, ev) { const s = TALES[r.id].steps[r.step]; if (s.do === 'ride' && !r.over) return; this.float(s.do === 'slay' ? `${BEASTS[s.kind].name} ${r.now}/${r.of}` : s.do === 'cook' ? 'ทำอาหารสำเร็จ' : s.do === 'ride' ? 'ขี่คล่องแล้ว' : ({ catch: 'ได้ไข่แล้ว', hatch: 'ฟักสำเร็จ', feed: 'ให้อาหารแล้ว', bond: 'คุ้นเคยกันแล้ว', teach: 'ฝึกพลังพิเศษแล้ว' })[s.do], r.over); if (r.over) this.next(r.id); }
   float(s, full) { const { P, overlay, sound } = this.h; overlay.text(P.x, P.y + 2.3, P.z, s, full ? '#fff2b0' : PALE, full ? 1 : 0.86); if (full) sound.gem(3); else sound.chime(0); if (full) { this.ok = 1.6; this.e.classList.add('ok'); } }
   /** a step is over: what comes now, and then where and how */
   next(id) { const h = this.h, w = this.now(id), s = taleStep(h.T, id); this.queue = [{ t: 0.7, say: [`ครบแล้ว ต่อไป${s.do === 'slay' ? plan(s) : w.say} ${h.touch() ? 'แตะ' : 'คลิก'}แถบเควสสีเขียวเพื่อเดินไปเอง`, 5.5] }, { t: 5.7, say: [w.tip, 7] }]; }

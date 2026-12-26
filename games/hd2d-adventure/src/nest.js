@@ -2,8 +2,8 @@
 // (pen.js), the scene in which an egg opens, and the warmth that comes in while its owner plays. What an egg needs and what is inside of
 // it stands in eggs.js; nothing here decides anything.
 import { NESTS, LAMPS, LAMP, PITY, WARM, warm, ready, share, need, needOf, nests, eggsOf, isEgg, whyNest, whyHatch, brood, unnest, hatch, dexCount } from './eggs.js';
-import { PETS, PET, YARD, TRAITS } from './pets.js';
-import { RIDES, rides, rideRank, whyRide, saddle } from './riding.js';
+import { PETS, PET, YARD, TRAITS, POWERS } from './pets.js';
+import { rides, rideRank, whyRide, saddle } from './riding.js';
 import { ITEMS, GRADES, item, split, label } from './items.js';
 import { ask } from './trade.js';
 import { AURA } from './vfx.js';
@@ -12,7 +12,7 @@ import { reel } from './errand.js';
 import { clamp, lerp, smooth, damp, rng, TAU } from './util.js';
 import { $, el, css, num, coins, pic, named, button } from './ui.js';
 
-const R = Math.random, calm = matchMedia('(prefers-reduced-motion: reduce)'), PAW = h => h.touch() ? 'แตะรูปอุ้งเท้า' : 'กด O';
+const R = Math.random, calm = matchMedia('(prefers-reduced-motion: reduce)'), PAW = h => h.touch() ? 'แตะปุ่มคู่หู' : 'กด O';
 /** the light of each grade, in the terms of vfx.js */
 export const SHINE = ['silk', 'heal', 'frost', 'storm', 'gold'], gradeOf = key => GRADES[split(key)[1]];
 /** a time in words: one looks at it to know whether a walk or a boss fits in between */
@@ -151,7 +151,7 @@ export class Hatch {
   tell() {
     const S = this.s, h = this.h, T = h.T, { p, k, g, up, first, best, room } = S.r, K = PETS[k], G = GRADES[g], s = h.sound; this.go('told'); this.done(); this.look(g); this.d.classList.add('told'); S.stars = 0; const more = T.nest.findIndex(ready), at = () => T.pets.indexOf(p), no = rides(k) ? whyRide(T, p) : '-', v = el('div', 'txt'), h2 = el('h2'), gr = el('div', 'hatchGrade'), st = gradeStars(g, true), f = el('div', 'hatchFacts'), acts = el('div', 'acts'), row = (a, b) => f.append(el('b', '', a), el('span', '', b));
     if (first) h2.append(el('u', '', 'ใหม่!')); else if (best) h2.append(el('u', 'top', 'ดีที่สุดที่เคยได้')); h2.append(p.name, el('small', '', K.of)); [...st.children].forEach((e, i) => e.style.animationDelay = `${0.25 + i * 0.13}s`); gr.append(st, `ระดับ${G.name}`); v.append(h2, gr); if (up) v.append(el('div', 'hatchUp', `ตะเกียงสุริยาช่วยดันจากระดับ${GRADES[S.g0].name}เป็น${G.name}`));
-    row('เลเวล', String(p.lv)); const N = TRAITS[p.tr]; if (N) row('นิสัย', `${N.name} ${N.say}`); row('เก่งเรื่อง', K.role); if (g) row('พลัง', `แรงกว่าระดับธรรมดา ${g * 7}% ผลสกิลติดตัว +${g * 8}%`); if (rides(k)) row('ขี่ได้', no ? `${RIDES[k].gift[0]} ${no}` : `${RIDES[k].gift[0]} ${RIDES[k].gift[1]}`); if (first) row('สมุดไข่', `ครบ ${dexCount(T)} จาก ${PET.length} ชนิด เจ้าของ HP เพิ่มอีก 0.8%`); if (room) row('รังใหม่', `ตอนนี้วางไข่ได้ ${nests(T)} รังแล้ว`); v.append(f);
+    row('เลเวล', `${p.lv}${p.lv < K.lv && p.lv < h.F.level ? ' ยังตัวเล็กอยู่เลย พาออกไปด้วยกันบ่อย ๆ เดี๋ยวก็เก่ง' : ''}`); const N = TRAITS[p.tr]; if (N) row('นิสัย', `${N.name} ${N.say}`); row('เก่งเรื่อง', K.role); if (g) row('พลัง', `แรงกว่าระดับธรรมดา ${g * 7}% ผลสกิลติดตัว +${g * 8}%`); row('จุดเด่น', `${POWERS[k].badge} ฝึก “${POWERS[k].name}” แล้ว${POWERS[k].line}`); if (rides(k)) row('ขี่ได้', no || 'ขี่ได้เลย'); if (first) row('สมุดไข่', `ครบ ${dexCount(T)} จาก ${PET.length} ชนิด เจ้าของ HP เพิ่มอีก 0.8%`); if (room) row('รังใหม่', `ตอนนี้วางไข่ได้ ${nests(T)} รังแล้ว`); v.append(f);
     const btn = (id, t, fn, cls, off) => { const b = button(t, () => fn(b), cls, off); b.dataset.f = id; acts.append(b); return b; }, walks = T.pet === at(); btn('walk', walks ? 'เดินตามอยู่' : 'ให้เดินตาม', b => { T.pet = at(); b.textContent = 'เดินตามอยู่'; b.disabled = true; S.hop = 0.6; S.love = 1; s.chime(2); h.pets.refresh(); h.outfit(); h.note(); acts.querySelector('[data-f=next],[data-f=off]').focus(); }, more < 0 && !walks ? 'main' : '', walks);
     if (rides(k) && !no) btn('ride', 'ขี่เลย', () => { saddle(T, at()); h.note(); this.d.close(); if (h.mount.on) h.mount.off(); h.mount.toggle(); }); if (more >= 0) btn('next', 'ฟักต่อ', () => this.open(T.nest.findIndex(ready)), 'main'); btn('off', 'ปิด', () => { this.d.close(); this.after(); });
     this.card.replaceChildren(v, acts); this.card.hidden = false; this.size(); (acts.querySelector('.main') || acts.lastChild).focus({ preventScroll: true });

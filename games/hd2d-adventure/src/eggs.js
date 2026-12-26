@@ -34,10 +34,12 @@ export function warm(t, v) { const out = []; if (v > 0) t.nest.forEach((n, i) =>
 /** the egg goes back into the bag; the lamp is gone */
 export function unnest(t, i) { const n = t.nest[i]; if (!n || (t.bag[n[0]] || 0) >= FULL) return false; give(t, n[0]); t.nest.splice(i, 1); return true; }
 export const whyHatch = (t, i) => !t.nest[i] ? 'รังนี้ว่างอยู่' : !ready(t.nest[i]) ? 'ไข่ยังอุ่นไม่พอ' : t.pets.length >= YARD ? `คอกเต็มแล้ว (${YARD} ตัว) ปล่อยบางตัวก่อน` : '';
+/** the level it comes out of the egg with: what is great in the wild is a child in the nest, and has to be raised */
+export const young = k => { const lv = PETS[k].lv; return lv < 10 ? lv : Math.ceil(lv / 2); };
 /** opens it: { p: the companion, k, g, up: it came out better than its egg, first: the first of its kind, best: its best grade so far, room: a new nest } or null. mine = level of the owner */
 export function hatch(t, i, mine = 1, rnd = Math.random) {
   if (whyHatch(t, i)) return null; const n = t.nest[i], [, g0] = split(n[0]), k = item(n[0]).egg, up = g0 < 4 && rnd() < lampOf(n).up, g = g0 + (up ? 1 : 0), was = t.dex[k] || 0, room0 = nests(t);
-  t.nest.splice(i, 1); const p = adopt(t, k, Math.min(PETS[k].lv, Math.max(1, mine)), g, TRAIT[Math.min(TRAIT.length - 1, Math.floor(rnd() * TRAIT.length))]); t.hatched++; t.dex[k] = Math.max(was, g + 1); if (rides(k) && t.mount < 0) t.mount = t.pets.length - 1; return { p, k, g, up, first: !was, best: g + 1 > was, room: nests(t) > room0 }; }
+  t.nest.splice(i, 1); const p = adopt(t, k, Math.min(young(k), Math.max(1, mine)), g, TRAIT[Math.min(TRAIT.length - 1, Math.floor(rnd() * TRAIT.length))]); t.hatched++; t.dex[k] = Math.max(was, g + 1); if (rides(k) && t.mount < 0) t.mount = t.pets.length - 1; return { p, k, g, up, first: !was, best: g + 1 > was, room: nests(t) > room0 }; }
 
 // ---- the egg book: everything ever hatched makes the collector a little stronger
 export const dexCount = t => PET.filter(k => t.dex[k]).length, dexStars = t => PET.reduce((s, k) => s + Math.max(0, (t.dex[k] || 0) - 1), 0);
