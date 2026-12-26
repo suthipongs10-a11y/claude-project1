@@ -110,9 +110,33 @@ export function buildTown(b, T) {
   for (const w of WARPS) M.crystal(w);   // they carry you between places
 
   paddock(b, T, M, hay);
+  boutique(b, T, M, gx + 11.2, zz - 6.6);
 
   // ---- who stands around
   features.folk.push(...FOLK); features.gems.push([-141, 19, 0], [-133, 14, 0], [-86.5, -8.4, 0], [-91, 28, 0], [gx + 14, z + 6.4, 0.2], [gx - 24, z, 7.2], [gx, -58.8 + 0.2, 0], [-122, -61.5, 0], [-72, 36, 0], [-146, 40, 0], [-138, zz + 0.4, 0]);
+}
+/** the house of fashion, behind the fountain on the right: hats on a counter under the open sky, a mirror, a rail with clothes, and over the cloth
+ *  of the roof its sign, a pair of golden wings. Its own dice, so that nothing else moves */
+function boutique(b, T, M, x, z) {
+  const Q = rng(2024), { mat, boxCol, circle, features } = T, y = H(x, z), a = -0.3, N = mat(x, y, z, 0, a, 0), at = (u, v, w, rx = 0, ry = 0, rz = 0, s) => N.clone().multiply(mat(u, v, w, rx, ry, rz, s)), q = (u, v, w, sx, sy, sz, c, k = 2, rx = 0, rz = 0) => b.box(at(u, v, w, rx, 0, rz), sx, sy, sz, c, k), put = (g, m, c, k = 2) => b.add(g, m, c, k), ROSE = '#c9577c', CREAM = '#f5ead6', PLUM = '#4a2f4e', POLE = '#e6d9c2', wx = (u, w) => x + Math.cos(a) * u + Math.sin(a) * w, wz = (u, w) => z - Math.sin(a) * u + Math.cos(a) * w;
+  // a floor of boards, four posts, dark cloth behind, and the roof in stripes with a hem of tongues
+  for (let i = 0; i < 9; i++) q(-2.0 + i * 0.5, 0.07, 0.1, 0.47, 0.14, 3.2, Q.pick(['#a08a74', '#b09a82', '#97806a']), 0); for (const s of [-1, 1]) for (const [w, h] of [[0.15, 2.5], [-1.45, 3.1]]) { q(s * 2.15, h / 2, w, 0.13, h, 0.13, POLE); circle(wx(s * 2.15, w), wz(s * 2.15, w), 0.13, y - 1, y + 2.2); }
+  q(0, 1.6, -1.46, 4.3, 2.7, 0.07, PLUM); for (const v of [0.42, 2.8]) q(0, v, -1.41, 4.3, 0.09, 0.1, GOLD);
+  const tilt = Math.atan2(0.62, 1.8); for (let i = 0; i < 11; i++) { const u = -2.25 + i * 0.45, c = i % 2 ? CREAM : ROSE; q(u, 2.86, -0.62, 0.46, 0.07, 2.0, c, 2, tilt); q(u, 2.42, 0.35, 0.44, 0.24, 0.05, c); put(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 8), at(u, 2.31, 0.35, Math.PI / 2), c); } q(0, 2.56, 0.36, 5.0, 0.07, 0.09, GOLD);
+  // the sign: three rows of feathers on each side of a stone
+  for (const s of [-1, 1]) for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) { const f = i / (5 - r || 1), an = 1.12 - f * 1.35, l = [1.3, 0.9, 0.52][r] * (1 - f * 0.4), X = 0.16 + f * 0.2; q(s * (X + Math.cos(an) * l / 2), 3.02 - f * 0.2 + Math.sin(an) * l / 2, 0.36 + r * 0.045, l, 0.19 - r * 0.025, 0.04, ['#fff3cf', '#ffe2a0', '#e9b85a'][r], 2, 0, s > 0 ? an : Math.PI - an); } put(new THREE.OctahedronGeometry(0.17, 0), at(0, 2.98, 0.5, 0, 0, 0, [1, 1.5, 0.6]), '#ff9ac8', 3);
+  // a counter with a cloth over it, hats on it
+  q(0.95, 0.46, 0.95, 2.1, 0.7, 0.62, CREAM); q(0.95, 0.84, 0.95, 2.2, 0.07, 0.72, ROSE); for (let i = 0; i < 5; i++) q(0.15 + i * 0.4, 0.71, 1.29, 0.34, 0.2, 0.03, i % 2 ? CREAM : ROSE);
+  const stand = (u, w, h) => { put(new THREE.CylinderGeometry(0.035, 0.035, h, 6), at(u, 0.87 + h / 2, w), GOLD); put(new THREE.SphereGeometry(0.13, 8, 6), at(u, 0.87 + h, w), '#e9d6c0'); return 0.94 + h; };
+  { const v = stand(0.3, 0.95, 0.24); put(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 14), at(0.3, v, 0.95, 0, 0, 0.08), '#26242c'); put(new THREE.CylinderGeometry(0.2, 0.17, 0.32, 12), at(0.3, v + 0.17, 0.95, 0, 0, 0.08), '#2e2b36'); put(new THREE.CylinderGeometry(0.188, 0.188, 0.07, 12), at(0.3, v + 0.06, 0.95, 0, 0, 0.08), ROSE); }
+  { const v = stand(1.0, 0.95, 0.36); put(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 14), at(1.0, v, 0.95), '#e8c566'); put(new THREE.SphereGeometry(0.2, 10, 7), at(1.0, v + 0.05, 0.95, 0, 0, 0, [1, 0.9, 1]), '#e8c566'); for (let i = 0; i < 7; i++) put(new THREE.IcosahedronGeometry(0.055, 0), at(1.0 + Math.cos(i * 0.9) * 0.21, v + 0.06, 0.95 + Math.sin(i * 0.9) * 0.21), ['#ff8fb4', '#fff0f4', '#ffd457'][i % 3]); }
+  { const v = stand(1.65, 0.95, 0.22); put(new THREE.SphereGeometry(0.22, 10, 7), at(1.65, v + 0.02, 0.95, 0, 0, -0.16, [1.25, 0.55, 1.1]), '#a8323c'); put(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 5), at(1.67, v + 0.17, 0.95), '#7a222a'); }
+  // a rail with clothes, and the mirror
+  q(-1.35, 1.6, 0.5, 1.4, 0.05, 0.05, GOLD); for (const s of [-1, 1]) q(-1.35 + s * 0.69, 0.86, 0.5, 0.05, 1.5, 0.05, GOLD); ['#7fb8e6', '#f2b8cc', '#8a6cc0', '#f0e4c8', '#5fae8a', '#e2a23c'].forEach((c, i) => q(-1.85 + i * 0.2, 1.18, 0.5, 0.13, 0.7 + Q() * 0.14, 0.42, c));
+  { const u = -1.95, w = 1.5, m = (X, Y, Z, sx, sy, sz, c, k = 2) => b.box(at(u, 0, w, 0, 0.55).multiply(mat(X, Y, Z, -0.12)), sx, sy, sz, c, k); m(0, 0.95, 0, 0.82, 1.56, 0.09, GOLD); m(0, 0.97, 0.05, 0.64, 1.38, 0.03, '#bfe6f2', 5); for (const s of [-1, 1]) m(s * 0.34, 0.2, -0.16, 0.08, 0.42, 0.34, GOLD); put(new THREE.OctahedronGeometry(0.13, 0), at(u, 1.86, w - 0.1), '#ff9ac8', 3); circle(wx(u, w), wz(u, w), 0.36, y - 1, y + 1.8); }
+  for (let i = 0; i < 16; i++) put(new THREE.IcosahedronGeometry(0.05 + Q() * 0.03, 0), at(-2.1 + Q() * 4.2, 0.17, 1.44 + Q() * 0.24), Q.pick(['#ff9fc0', '#fff0f4', '#ffd457']));
+  boxCol(wx(0, -1.46), wz(0, -1.46), a, 2.2, 0.16, y - 1, y + 3); boxCol(wx(0.95, 0.95), wz(0.95, 0.95), a, 1.1, 0.36, y - 1, y + 0.95); boxCol(wx(-1.35, 0.5), wz(-1.35, 0.5), a, 0.74, 0.24, y - 1, y + 1.6);
+  features.tall.push({ x: wx(0, -0.6), z: wz(0, -0.6), ux: Math.cos(a), uz: -Math.sin(a), hx: 2.4, hz: 0.95, base: y + 2.2, top: y + 3.2 }); features.clear.push([x, z, 2.9]); features.plan.push([x, z, a, 2.4, 1.6, ROSE]);
 }
 /** the yard of the man who teaches riding, beside the road in front of the gate: whoever leaves the town for the first time sees what can be ridden one day.
  *  Its own dice, so that nothing else moves */
@@ -158,6 +182,7 @@ const FOLK = [
   { x: -100.3, z: -42.2, h: -1.4, name: 'พรานป่า', sheet: 'archer', say: 'ฝูงก๊อบลินอยู่ทางตะวันตกของทุ่ง ไปกันหลายคนจะปลอดภัยกว่า' },
   { x: -118.4, z: -38.7, h: 0.5, name: 'ปราชญ์นักเดินทาง', sheet: 'folk', who: 'elder', say: 'เปิดแผนที่แล้วเลือกดินแดนด้านบนได้เลย ป่าเห็ดพันปีเริ่มที่เลเวล 11 สุสานจันทร์ดับโหดสุด' },
   { x: -100.6, z: -34.3, h: 3.14, name: 'ช่างตีเหล็ก', sheet: 'folk', who: 'smith', say: 'เลขเลเวลมอนสเตอร์สีส้มคือเก่งกว่าเรา สีแดงคืออย่าเพิ่งไปแหย่' },
+  { x: -99.6, z: -47.5, h: -0.35, name: 'ช่างเสื้อแพรพลอย', sheet: 'stylist', say: 'ปีกคู่ใหม่ ลองสวมฟรี หมวกแฟชั่นก็เพิ่งเข้าร้านครบ 20 ใบเลยค่ะ' },
   { x: -117.4, z: -44.3, h: 0.5, name: 'ป้าขายผัก', sheet: 'folk', who: 'lady', say: 'เห็นวงแดงบนพื้นเมื่อไร กดพุ่งหลบออกมาก่อนนะลูก' },
   { x: -114.8, z: -42, h: 0, name: 'เจ้าหนูต้นน้ำ', sheet: 'folk', who: 'kid', route: ring(-110, -42, 4.9, 0), say: 'ราชาสไลม์ตัวเบ้อเริ่มอยู่ทุ่งตะวันตก หนูเห็นมากับตา' },
   { x: -113.6, z: -38.4, h: 0, name: 'น้องใบบัว', sheet: 'folk', who: 'girl', route: ring(-110, -42, 4.9, 1.1), say: 'เจ้าขนฟูวิ่งเร็วกว่าพี่ชายอีก' },

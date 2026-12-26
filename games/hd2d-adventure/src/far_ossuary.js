@@ -8,7 +8,7 @@ export default {
     reaper: [92, 'ยมทูตเคียวเงา', [['halo', 0.03], ['shard', 0.4], ['honey', 0.2], ['core', 0.13], ['*6', 0.01]]],
     bonebow: [95, 'พลธนูอัฐิ', [['@7', 0.02, 36], ['shard', 0.4], ['ore', 0.4], ['core', 0.13], ['*6', 0.01]]],
     dread: [99, 'อัศวินมรณะ', [['regal', 0.06, 20], ['@7', 0.04, 28], ['shard', 0.5], ['core', 0.15], ['*7', 0.004]]],
-    boneking: [104, 'ราชากระดูกอมตะ', [['@7', 0.6, 2], ['regal', 0.6, 2], ['*7', 0.3], ['shard', 1, 0, 8], ['ore', 1, 0, 14], ['core', 1, 0, 8], ['sunlamp', 0.22]], 1],
+    boneking: [104, 'ราชากระดูกอมตะ', [['@7', 0.6, 2], ['regal', 0.6, 2], ['*7', 0.3], ['shard', 1, 0, 8], ['ore', 1, 0, 14], ['core', 1, 0, 8], ['sunlamp', 0.22], ['bonewing', 0.04, 22], ['demonwing', 0.04, 22]], 1],
   },
   // how they fight. The dead burn with a pale green fire of their own; only the boss draws whole patterns on the ground, and there is always a gap in them
   kinds: k => {

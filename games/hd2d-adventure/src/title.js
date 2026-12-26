@@ -21,5 +21,5 @@ export class Title {
   get name() { return $('nm').value; }
   tick(dt) { this.t += dt; const i = Math.floor(this.t * 9), draw = (c, q, a, f, d) => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); if (!paint(g, q, a, f, d, 3, c.width / 2, c.height - 14)) ready(q).catch(() => { }); };
     if (this.mode === 'new' || this.mode === 'try') for (const s of SEXES) { const on = s === this.draft.sex, k = this.t % 7, turn = on && k > 3.4 && k < 6; draw(this.fig[s], { sex: s }, turn ? 'walk' : 'idle', turn ? Math.floor(this.t * 14) : i, turn ? Math.floor((k - 3.4) / 2.6 * 8) & 7 : 0); }
-    else if (this.mode === 'mine') { const T = this.o.mine(); if (T) draw(this.me, look(T), 'idle', i, 0); /* tall enough for the horns of a dragon */ } }
+    else if (this.mode === 'mine') { const T = this.o.mine(); if (T) { const q = look(T), c = this.me, w = q.wing ? 288 : 132; if (c.width !== w) { c.width = w; c.height = q.wing ? 228 : 180; c.classList.toggle('winged', w > 132); } draw(c, q, 'idle', i, 0); } /* tall enough for the horns of a dragon, and wide enough for wings */ } }
 }

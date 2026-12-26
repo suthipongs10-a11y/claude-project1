@@ -5,7 +5,7 @@
 import { RIDES, RIDE, steedOf, whyRide, rideStats, rode } from './riding.js';
 import { PETS, nature } from './pets.js';
 import { look } from './items.js';
-import { ready, compose } from './look.js';
+import { ready, compose, wingOf } from './look.js';
 import { Rider, mountSheet } from './rider.js';
 import { AURA } from './vfx.js';
 import { crumb } from './matter.js';
@@ -42,10 +42,10 @@ export class Mount {
     const why = whyRide(T, steedOf(T)); if (why) { hud.hint(why, 5); return h.sound.dry(); } if (P.state === 'climb' || P.state === 'swim') return hud.hint('ขึ้นขี่ได้เมื่อยืนบนพื้น', 3); this.auto = false; this.wish = 2.5; this.dress(); }
   /** the picture of the two, made ahead of time so that nobody has to wait for it */
   dress() {
-    const { T } = this.h, p = T && steedOf(T); if (!p || whyRide(T, p)) { this.kit = null; this.asked = ''; return; } const q = look(T), id = [p.k, q.sex, q.job, q.adv, q.hat, q.mask, q.mouth, q.arm, q.plus, ...Object.values(this.h.F.glint || {})].join(); if (id === this.asked) return; this.asked = id;
-    Promise.all([mountSheet(p.k), ready(q, true)]).then(([m]) => { if (this.asked !== id) return; const old = this.kit?.suit; this.kit = { id, k: p.k, m, suit: compose(q, true) }; if (this.on) { if (this.k === p.k) this.sit(); else this.off(true); } if (old) setTimeout(() => { old.tex.dispose(); old.arm?.tex.dispose(); }, 1500); })
+    const { T } = this.h, p = T && steedOf(T); if (!p || whyRide(T, p)) { this.kit = null; this.asked = ''; return; } const q = look(T), id = [p.k, q.sex, q.job, q.adv, q.hat, q.mask, q.mouth, q.wing, q.arm, q.plus, ...Object.values(this.h.F.glint || {})].join(); if (id === this.asked) return; this.asked = id;
+    Promise.all([mountSheet(p.k), ready(q, true)]).then(([m]) => { if (this.asked !== id) return; const old = this.kit?.suit; this.kit = { id, k: p.k, m, suit: compose(q, true), wing: wingOf(q) }; if (this.on) { if (this.k === p.k) this.sit(); else this.off(true); } if (old) setTimeout(() => { old.tex.dispose(); old.arm?.tex.dispose(); }, 1500); })
       .catch(e => { if (this.asked === id) { if (this.wish > 0) this.h.hud.hint('โหลดภาพสัตว์ขี่ไม่สำเร็จ ลองอีกครั้ง', 4); this.wish = 0; setTimeout(() => { if (this.asked === id) this.asked = ''; }, 4000); } if (!e.net) console.error(e); }); }
-  sit() { const { scene, pipe, F, hero } = this.h, r = this.rider ||= new Rider(scene, pipe.dynScene); r.set(this.kit.m, this.kit.suit, F.glint); r.meta.anims = hero.meta.anims; /* the moves on foot go on underneath, unseen */ r.visible = this.on; }
+  sit() { const { scene, pipe, F, hero } = this.h, r = this.rider ||= new Rider(scene, pipe.dynScene); r.set(this.kit.m, this.kit.suit, F.glint); r.wing(this.kit.wing, this.kit.suit.meta); r.meta.anims = hero.meta.anims; /* the moves on foot go on underneath, unseen */ r.visible = this.on; }
   /** into the saddle; false = not now */
   up() {
     const h = this.h, { T, P, F, hero, vfx, sound } = h, K = this.kit, p = T && steedOf(T); if (this.on || !p || K?.k !== p.k || K.id !== this.asked || !P.hearts || P.state !== 'ground' || P.stun > 0 || P.hold > 0 || F.act || h.stall.safe || h.mods.some(m => m.grab)) return false;

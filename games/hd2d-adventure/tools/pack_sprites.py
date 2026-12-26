@@ -4,7 +4,9 @@ Every frame is cut to its own outline and packed on shelves, which leaves a quar
 The list of the cuts is kept inside the picture, see sheets.py: fw, fh, base = the full frame, anims, and cut = [x, y, w, h, ox, oy] per frame (ox, oy: where the cut sits inside the full frame);
 back (weapons only) = one 0 or 1 per frame, 1 when the weapon is behind the head; gem = the colours that shine;
 half, seat (mounts, riders) = where the parts in front of the rider begin, and where the rider sits.
---add before the names: a sheet that is there keeps all its pictures, and only the moves it does not have yet are put behind them."""
+--add before the names: a sheet that is there keeps all its pictures, and only the moves it does not have yet are put behind them.
+--join <name> ...: hats, hair and masks in one file each. The moves of <name>_x.png and of ride/<name>.png (these get "ride:" before their names) go
+into <name>.png, and the two are deleted; <name>=<file.pam>:<file.json> after that takes a new thing from the bakers, with its moves in the saddle from ride/<name>.pam beside it."""
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -31,10 +33,28 @@ def grow(name, s, m):   # the old sheet laid out in a grid again, with the new m
         if 'back' in m: back += m['back'][q['start'] * 8:(q['start'] + q['frames']) * 8]
         anims[k] = {**q, 'start': n // 8}; n += q['frames'] * 8
     return g, {**m, 'anims': anims, **{k: old[k] for k in ('gem', 'half', 'seat') if k in old}, **({'back': back} if 'back' in m else {})}
-dst = sys.argv[1]; names = sys.argv[2:]; add = '--add' in names
+def loose(file):   # every picture of a sheet, untrimmed: [n, fh, fw, 4], and its list
+    if file.endswith('.png'):
+        m = sheets.get(file); p = np.array(Image.open(file).convert('RGBA')); n = len(m['cut']) // 6; o = np.zeros((n, m['fh'], m['fw'], 4), np.uint8)
+        for i in range(n): x, y, w, h, ox, oy = m['cut'][i * 6:i * 6 + 6]; o[i, oy:oy + h, ox:ox + w] = p[y:y + h, x:x + w]
+        return o, m
+    m = json.load(open(file[:-3] + 'json')); s = load(file); c, w, h = m['cols'], m['fw'], m['fh']; n = max(q['start'] + q['frames'] for q in m['anims'].values()) * 8; return np.stack([s[i // c * h:i // c * h + h, i % c * w:i % c * w + w] for i in range(n)]), m
+def join(parts):   # [(file, what to put before the names of its moves)] -> one grid
+    L, anims, n, m0 = [], {}, 0, None
+    for file, pre in parts:
+        o, m = loose(file); m0 = m0 or m; assert (m['fw'], m['fh'], m['base']) == (m0['fw'], m0['fh'], m0['base'])
+        for k, q in m['anims'].items():
+            if pre + k in anims: continue
+            L.append(o[q['start'] * 8:(q['start'] + q['frames']) * 8]); anims[pre + k] = {**q, 'start': n}; n += q['frames']
+    o = np.concatenate(L); c = 16; w, h = m0['fw'], m0['fh']; o = np.concatenate([o, np.zeros(((-len(o)) % c, h, w, 4), np.uint8)]); return o.reshape(-1, c, h, w, 4).transpose(0, 2, 1, 3, 4).reshape(-1, c * w, 4), {'fw': w, 'fh': h, 'base': m0['base'], 'cols': c, 'anims': anims}
+dst = sys.argv[1]; names = sys.argv[2:]; add, one = '--add' in names, '--join' in names
 for a in names:
-    if a == '--add': continue
-    name, f = a.split('='); img, meta = f.split(':'); meta, key = (meta.split('#') + [None])[:2]; s = load(img); m = json.load(open(meta)); m = m[key] if key else m
+    if a in ('--add', '--join'): continue
+    gone = []
+    if one:
+        name, f = a.split('=') if '=' in a else (a, ''); f = f.split(':')[0]; parts = [(f, ''), (os.path.join(os.path.dirname(f), 'ride', os.path.basename(f)), 'ride:')] if f else [(f'{dst}/{name}.png', ''), (f'{dst}/{name}_x.png', ''), (f'{dst}/ride/{name}.png', 'ride:')]; parts = parts if f else [q for q in parts if os.path.exists(q[0])]   # from the bakers both must be there, else it would do without the saddle
+        s, m = join(parts); assert all('ride:' + k in m['anims'] for k in ('sit', 'gallop', 'cheer')), name + ' has nothing for the saddle'; gone = [] if f else [q[0] for q in parts[1:]]
+    else: name, f = a.split('='); img, meta = f.split(':'); meta, key = (meta.split('#') + [None])[:2]; s = load(img); m = json.load(open(meta)); m = m[key] if key else m
     if add: s, m = grow(name, s, m)
     fw, fh, cols = m['fw'], m['fh'], m['cols']; n = max(2 * m.get('half', 0), *(q['start'] + q['frames'] for q in m['anims'].values())) * 8 if m['anims'] else (s.shape[0] // fh) * cols; boxes, cells, same, seen = [], [], [], {}
     for i in range(n):
@@ -49,7 +69,9 @@ for a in names:
     for step in (1, 4, 6, 8, 10, 12, 16):   # a crowd in one sheet can hold more than 256 colours: near ones are merged
         q = o.copy(); q[..., :3] = np.where((o[..., 0] == o[..., 2])[..., None], o[..., :3], np.clip((o[..., :3].astype(int) + step // 2) // step * step, 0, 255)) if step > 1 else o[..., :3]; pal, idx = np.unique(q.reshape(-1, 4).copy().view(np.uint32), return_inverse=True)
         if len(pal) <= 256: break
+    if one and step > 1: print(name, 'colours were merged!')
     assert len(pal) <= 256; pal = pal.view(np.uint8).reshape(-1, 4); p = Image.fromarray(idx.reshape(H, W).astype(np.uint8), 'P'); p.putpalette(pal[:, :3].tobytes()); p.save(f'{dst}/{name}.png', optimize=True, transparency=pal[:, 3].tobytes())
     out = {'fw': fw, 'fh': fh, 'base': m['base'], 'anims': m['anims'], 'cut': cut, **{k: m[k] for k in ('back', 'gem', 'half', 'seat') if k in m}}
     sheets.put(f'{dst}/{name}.png', out)
+    for q in gone: os.remove(q)
     print(f'{name}: {n} frames, {len(cells)} drawn, {W}x{H} = {W * H * 4 / 1e6:.1f} MB on the card (grid: {s.shape[0] * s.shape[1] * 4 / 1e6:.1f}), {len(pal)} colours')

@@ -23,6 +23,11 @@ const TIER = [0, 18, 30, 52, 74, 100, 142, 204], AT = [0, 10, 18, 30, 40, 50, 70
 const arm = (cls, tier, name, aura, glow, css) => ({ slot: 'arm', cls, tier, name, lv: AT[tier], atk: TIER[tier], from: FROM[tier], aura, glow, css, ...(tier >= 5 ? { adv: true } : {}) });
 const fist = (name, lv, atk, from, aura, glow, css) => ({ slot: 'arm', cls: 'novice', tier: 0, name, lv, atk, from, aura, glow, css }), cap = (cls, name, o) => ({ slot: 'hat', cls, name, lv: FIRST, from: FROM[1], ...o });
 
+/** clothes for the eye: a hat of the fashion house, for everybody and early on. It gives a little; worth = what it is worth */
+const chic = (name, lv, from, worth, o) => ({ slot: 'hat', name, lv, from, worth, fashion: true, ...o });
+/** wings: something for the mouth that may be worn in the place of the mask as well, and spreads on the back (wings.js). Only one pair at a time */
+const wing = (name, lv, from, worth, css, o) => ({ slot: 'mouth', wing: true, name, lv, from, worth, css, ...o });
+const SHOP = 'ห้องเสื้อแพรพลอยในเมืองธารศิลา';
 const raw = (name, worth, from) => ({ name, from, worth, raw: true });
 /** things a companion wears: atk, quick (less waiting) and perk (how much of what it does for you) */
 const tiny = (pslot, name, lv, from, worth, o) => ({ pslot, name, lv, from, worth, ...o });
@@ -137,6 +142,48 @@ export const ITEMS = {
   ...lures(10), ...eggs(),
   lamp: { name: 'ตะเกียงฟักไข่', from: 'ลุงชื่นในเมืองธารศิลา พ่อค้าคาราวาน และมอนสเตอร์หลายชนิด', worth: 90, lamp: 1 },
   sunlamp: { name: 'ตะเกียงสุริยา', from: 'บอสทุกตัว (หายาก)', worth: 1500, lamp: 2 },
+  // hats of the fashion house
+  beanie: chic('หมวกไหมพรมเหมียว', 1, SHOP, 500, { hearts: 0.3 }),
+  snapback: chic('หมวกแก๊ปสตรีท', 1, SHOP, 700, { speed: 0.01 }),
+  beret: chic('หมวกเบเรต์ศิลปิน', 1, SHOP, 1000, { sp: 6 }),
+  propeller: chic('หมวกใบพัด', 1, SHOP, 1500, { speed: 0.015 }),
+  fedora: chic('หมวกนักสืบ', 5, SHOP, 2000, { luck: 0.12 }),
+  frog: chic('หมวกกบ', 5, SHOP + ' และเห็ดพิษเดินดิน เลเวล 11', 3000, { hearts: 0.8, ward: 0.6 }),
+  headset: chic('หูฟังเกมเมอร์', 10, SHOP, 4000, { cdr: 0.02 }),
+  bunny: chic('หูกระต่าย', 10, SHOP, 4000, { flee: 0.02 }),
+  floral: chic('มงกุฎดอกไม้', 10, SHOP, 4000, { regen: 0.12 }),
+  cowboy: chic('หมวกคาวบอย', 15, SHOP + ' และกระบองเพชรคลั่ง เลเวล 23', 6000, { crit: 0.03 }),
+  jester: chic('หมวกตัวตลก', 15, SHOP, 6000, { luck: 0.2, flee: 0.01 }),
+  tophat: chic('หมวกทรงสูงสุภาพบุรุษ', 20, SHOP, 8000, { gold: 0.04 }),
+  pirate: chic('หมวกกัปตันโจรสลัด', 20, SHOP, 10000, { might: 0.03, gold: 0.02 }),
+  astro: chic('หมวกนักบินอวกาศ', 30, SHOP, 15000, { def: 0.04, hearts: 1 }),
+  kabuto: chic('หมวกซามูไร', 35, SHOP + ' และพยัคฆ์ลายเมฆ เลเวล 65', 20000, { might: 0.05, hearts: 1 }),
+  pharaoh: chic('ผ้าคลุมฟาโรห์', 40, SHOP + ' และองครักษ์อนูบิส เลเวล 117', 25000, { sp: 30, cdr: 0.02 }),
+  tiara: chic('เทียร่าเจ้าหญิง', 40, SHOP, 25000, { hearts: 1.5, heal: 0.06 }),
+  devil: chic('เขาปีศาจน้อย', 40, SHOP + ' และภูตเพลิง เลเวล 37', 30000, { cdmg: 0.08, crit: 0.03 }),
+  chada: chic('ชฎาทอง', 50, SHOP, 40000, { might: 0.05, hearts: 1.5 }),
+  nimbus: chic('วงแหวนเทวทูต', 60, SHOP, 60000, { hearts: 2, regen: 0.15 }),
+  // wings: six pairs can be bought, the others are carried by bosses
+  fairywing: wing('ปีกแฟรี่แก้ว', 5, SHOP + ' และราชาสไลม์ เลเวล 5', 15000, '#9fe8ff', { speed: 0.03, sp: 10 }),
+  mechwing: wing('ปีกจักรกล', 10, 'โกเลมผู้พิทักษ์ เลเวล 10', 8000, '#7fe0ff', { speed: 0.03, def: 0.03 }),
+  leafwing: wing('ปีกใบไม้พงไพร', 15, 'ผู้เฒ่าแห่งพงไพร เลเวล 18', 10000, '#9be86a', { speed: 0.03, regen: 0.12 }),
+  sakurawing: wing('ปีกซากุระ', 20, SHOP, 30000, '#ffa8cc', { speed: 0.03, luck: 0.2 }),
+  clockwing: wing('ปีกฟันเฟืองกาลเวลา', 22, 'ราชันหนอนทราย เลเวล 26', 14000, '#ffc864', { speed: 0.03, cdr: 0.04 }),
+  frostwing: wing('ปีกผลึกเหมันต์', 30, 'แมมมอธศึก เลเวล 34', 20000, '#a8e8ff', { speed: 0.04, sp: 25 }),
+  oceanwing: wing('ปีกครีบสมุทร', 30, SHOP, 50000, '#4fd8e0', { speed: 0.04, vigor: 0.25, regen: 0.1 }),
+  dragonwing: wing('ปีกมังกรบรรพกาล', 40, 'มังกรเพลิงนิรันดร์ เลเวล 42', 32000, '#ff6a4a', { speed: 0.04, might: 0.06 }),
+  phoenixwing: wing('ปีกหงส์เพลิง', 40, 'มังกรเพลิงนิรันดร์ เลเวล 42', 36000, '#ffa03c', { speed: 0.04, hearts: 1, vigor: 0.3 }),
+  angelwing: wing('ปีกเทวทูตสวรรค์', 40, SHOP, 100000, '#fff0c0', { speed: 0.04, hearts: 1.5, heal: 0.08 }),
+  fallenwing: wing('ปีกเทวดาตกสวรรค์', 50, 'ราชาลิชผู้ไร้กาล เลเวล 52', 50000, '#b08cff', { speed: 0.04, crit: 0.05 }),
+  aurorawing: wing('ปีกแสงเหนือ', 60, SHOP, 150000, '#8af0c0', { speed: 0.05, sp: 40, regen: 0.15 }),
+  stormwing: wing('ปีกอัสนี', 65, 'พยัคฆ์อัสนีเก้าฟ้า เลเวล 70', 70000, '#ffe45a', { speed: 0.05, haste: 0.04 }),
+  bladewing: wing('ปีกพันดาบ', 65, 'พยัคฆ์อัสนีเก้าฟ้า เลเวล 70', 70000, '#d8e4f4', { speed: 0.05, cdmg: 0.12 }),
+  butterflywing: wing('ปีกผีเสื้อราชินี', 80, 'ราชินีแมงมุมพันตา เลเวล 87', 90000, '#6aa8ff', { speed: 0.05, flee: 0.05, luck: 0.2 }),
+  seraphwing: wing('ปีกเซราฟหกปีก', 80, SHOP, 500000, '#ffe08a', { speed: 0.05, hearts: 2.5, def: 0.04 }),
+  bonewing: wing('ปีกกระดูกยมทูต', 95, 'ราชากระดูกอมตะ เลเวล 104', 110000, '#d8f0c8', { speed: 0.05, might: 0.07, def: 0.03 }),
+  demonwing: wing('ปีกอสูรราตรี', 99, 'ราชากระดูกอมตะ เลเวล 104', 120000, '#ff5a6a', { speed: 0.05, might: 0.08, crit: 0.03 }),
+  garudawing: wing('ปีกพญาครุฑ', 110, 'จักรพรรดิแมงป่องโลหิต เลเวล 120', 160000, '#ffb83c', { speed: 0.06, haste: 0.05, hearts: 2.5 }),
+  galaxywing: wing('ปีกดาราจักร', 115, 'จักรพรรดิแมงป่องโลหิต เลเวล 120', 200000, '#a88cff', { speed: 0.06, might: 0.08, crit: 0.05 }),
 };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const IDS = Object.keys(ITEMS), SLOTS = ['hat', 'mask', 'mouth', 'arm'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ' };
@@ -152,7 +199,7 @@ export const base = key => split(key)[0], grade = key => split(key)[1], plus = k
 export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?.egg);
 export const item = key => ITEMS[split(key)[0]];
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil'], ICONS = [...IDS.filter(i => !LATE.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing), ...IDS.filter(i => ITEMS[i].fashion)], ICONS = [...IDS.filter(i => !LATE.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png */
 export const icon = key => ICONS.indexOf(split(key)[0]);
 export const label = key => { const [id, , p] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') : ''; };
@@ -162,7 +209,10 @@ export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] 
 
 /** the attributes that hats, masks and the like bring along in the better grades (weapons: see ofArm) */
 const FOUR = { straw: 'vit luk agi dex', crown: 'int vit luk str', cap: 'vit int str luk', wolf: 'agi vit str luk', dragon: 'vit str int dex', goggles: 'dex luk int agi', bandit: 'luk agi dex str', shades: 'vit dex luk int', fox: 'int agi dex luk', bone: 'str int dex vit', stripes: 'agi str dex vit', regal: 'vit str int dex', eyes: 'int dex luk vit', veil: 'dex agi luk str',
-  grass: 'vit int luk agi', lolly: 'int luk vit dex', rose: 'luk int vit agi', ninja: 'agi dex luk str', fangs: 'luk str agi vit', helm: 'vit str agi luk', witch: 'int dex luk vit', ranger: 'dex agi luk vit', coif: 'int vit luk dex', hood: 'agi luk str dex', trader: 'luk vit str dex' };
+  grass: 'vit int luk agi', lolly: 'int luk vit dex', rose: 'luk int vit agi', ninja: 'agi dex luk str', fangs: 'luk str agi vit',
+  beanie: 'vit luk int agi', snapback: 'agi luk dex str', beret: 'int dex luk vit', propeller: 'agi dex luk int', fedora: 'luk dex int agi', frog: 'vit agi luk int', headset: 'dex int agi luk', bunny: 'agi luk vit dex', floral: 'int vit luk agi', cowboy: 'dex str luk agi', jester: 'luk agi dex int', tophat: 'luk int dex vit', pirate: 'str luk vit dex', astro: 'vit int dex str', kabuto: 'str vit agi dex', pharaoh: 'int dex vit luk', tiara: 'vit int luk dex', chada: 'str vit luk int', devil: 'str luk agi int', nimbus: 'vit int luk dex',
+  fairywing: 'int agi luk vit', mechwing: 'vit dex str agi', leafwing: 'agi int vit luk', sakurawing: 'luk agi int vit', clockwing: 'dex int agi luk', frostwing: 'int vit dex agi', oceanwing: 'vit int agi luk', dragonwing: 'str vit agi dex', phoenixwing: 'vit str int agi', angelwing: 'vit int luk agi', fallenwing: 'luk str agi int', aurorawing: 'int dex vit agi', stormwing: 'agi dex str luk', bladewing: 'str agi dex vit', butterflywing: 'agi luk int dex', seraphwing: 'vit int str luk', bonewing: 'str vit luk dex', demonwing: 'str luk agi vit', garudawing: 'agi str vit luk', galaxywing: 'luk str int dex',
+  helm: 'vit str agi luk', witch: 'int dex luk vit', ranger: 'dex agi luk vit', coif: 'int vit luk dex', hood: 'agi luk str dex', trader: 'luk vit str dex' };
 /** the bonus attributes of a key: [[attribute, how much], ...], [] for an ordinary thing and for what is not worn */
 export const adds = key => { const [id, g] = split(key), I = ITEMS[id]; return g && I.slot ? lines(I.slot === 'arm' ? ofArm(I.cls, I.aura) : FOUR[id].split(' '), I.lv, g) : []; };
 
@@ -178,8 +228,18 @@ export const give = (t, key, n = 1) => { if (valid(key) && n > 0) t.bag[key] = M
 export const take = (t, key, n = 1) => { if (!(n > 0) || (t.bag[key] || 0) < n) return false; if (!(t.bag[key] -= n)) delete t.bag[key]; return true; };
 export const pay = (t, n) => { if (!(n >= 0) || t.gold < n) return false; t.gold -= Math.round(n); return true; };
 export const earn = (t, n) => { t.gold = Math.min(RICH, Math.max(0, Math.round(t.gold + n))); return t; };
+/** may it be worn in this place: wings fit where the mask is as well */
+export const fits = (key, slot) => { const I = item(key); return !!I && !!slot && (I.slot === slot || (!!I.wing && slot === 'mask')); };
+/** the place where it is worn right now, or '' */
+export const wornAt = (t, key) => key && SLOTS.find(s => t[s] === key) || '';
+/** the wings on the back: their key, or null */
+export const wings = t => [t.mouth, t.mask].find(k => item(k)?.wing) || null;
+/** the place it goes to when it is put on. Wings take the place of other wings, else whichever of the two is free */
+export const placeFor = (t, key) => { const I = item(key); return !I?.slot ? '' : !I.wing ? I.slot : wornAt(t, wings(t)) || (!t.mouth || t.mask ? 'mouth' : 'mask'); };
+/** puts a key on, whatever is allowed: wings that are in the way step aside when their other place is free */
+export function don(t, key) { const s = placeFor(t, key), old = t[s], o = s === 'mouth' ? 'mask' : 'mouth'; t[s] = key; if (old && item(old).wing && !item(key).wing && !t[o]) t[o] = old; return s; }
 /** how many of these are neither worn nor promised to a companion */
-export const spare = (t, key) => (t.bag[key] || 0) - (SLOTS.some(s => t[s] === key) ? 1 : 0);
+export const spare = (t, key) => (t.bag[key] || 0) - (wornAt(t, key) ? 1 : 0);
 /** every key of an id in the bag, best first */
 export const all = (t, id) => Object.keys(t.bag).filter(k => base(k) === id).sort((a, b) => grade(b) - grade(a) || plus(b) - plus(a));
 /** is there any, whatever its grade */

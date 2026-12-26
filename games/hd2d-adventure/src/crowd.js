@@ -7,7 +7,7 @@ import { read } from './net.js';
 import { Player } from './player.js';
 import { Fighter } from './combat.js';
 import { Sprite } from './sprite.js';
-import { compose, ready } from './look.js';
+import { compose, ready, wingOf, wingsOf } from './look.js';
 import { guise } from './classes.js';
 import { Rider, mountSheet } from './rider.js';
 import { rides } from './riding.js';
@@ -25,7 +25,7 @@ const NAME = '#bfe6ff', STRIDE = { boar: [1.5, 2.9], wolf: [1.9, 4.1], steed: [2
 /** the dressed pictures, shared by all who look alike, and thrown away some time after the last one has left */
 const suits = new Map();
 function suit(look, ride) {
-  const id = [look.sex, look.job, look.adv, look.hat, look.mask, look.mouth, look.arm, !!ride].join(); let q = suits.get(id); if (!q) { q = { n: 0, id, p: null, s: null, t: 0 }; q.p = ready(look, ride).then(() => q.s = compose(look, ride)).catch(e => { suits.delete(id); throw e; }); suits.set(id, q); } q.n++; clearTimeout(q.t); return q; }
+  const id = [look.sex, look.job, look.adv, look.hat, look.mask, look.mouth, look.arm, !!ride].join(); let q = suits.get(id); if (!q) { q = { n: 0, id, p: null, s: null, t: 0 }; q.p = ready({ ...look, wing: null } /* the wings have a card of their own */, ride).then(() => q.s = compose(look, ride)).catch(e => { suits.delete(id); throw e; }); suits.set(id, q); } q.n++; clearTimeout(q.t); return q; }
 const drop = q => { if (q && --q.n <= 0) q.t = setTimeout(() => { if (q.n > 0) return; suits.delete(q.id); q.s?.tex.dispose(); q.s?.arm?.tex.dispose(); }, 9000); };
 
 /** the light of a weapon that was made better */
@@ -36,10 +36,12 @@ class Other {
   /** what it says about itself: name, class, clothes, mount */
   know(q, more) {
     const L = q.look, id = JSON.stringify(L); this.who = q; if (this.f) this.f.name = q.name; const au = typeof more?.au === 'string' && Object.hasOwn(AURA, more.au) ? more.au : null; if (au && this.f) { this.f.aura = AURA[au]; this.f.light.c = this.f.aura.c; } this.au = au;
-    if (id !== this.id) { this.id = id; const s = suit(L); s.p.then(() => { if (this.dead || this.id !== id) return drop(s); this.dress(s, L); }).catch(() => { drop(s); this.id = ''; }); }
-    const k = rides(more?.ride) ? more.ride : ''; if (k + id !== this.mount) { this.mount = k + id; if (k) { const s = suit(L, true); Promise.all([mountSheet(k), s.p]).then(([m]) => { if (this.dead || this.mount !== k + id) return drop(s); const { h } = this.c, r = this.rider ||= new Rider(h.scene, h.pipe.dynScene); r.set(m, s.s, shine(L.plus)); r.visible = false; this.kind = k; drop(this.saddle); this.saddle = s; }).catch(() => { drop(s); this.mount = ''; }); } } }
+    if (id !== this.id) { this.id = id; const s = suit(L); s.p.then(() => { if (this.dead || this.id !== id) return drop(s); this.dress(s, L); this.fledge(L, id); }).catch(() => { drop(s); this.id = ''; }); }
+    const k = rides(more?.ride) ? more.ride : ''; if (k + id !== this.mount) { this.mount = k + id; if (k) { const s = suit(L, true); Promise.all([mountSheet(k), s.p]).then(([m]) => { if (this.dead || this.mount !== k + id) return drop(s); const { h } = this.c, r = this.rider ||= new Rider(h.scene, h.pipe.dynScene); r.set(m, s.s, shine(L.plus)); r.wing(wingOf(L), s.s.meta); r.visible = false; this.kind = k; drop(this.saddle); this.saddle = s; }).catch(() => { drop(s); this.mount = ''; }); } } }
+  /** the wings come after the clothes, whenever they are there: nobody stays unseen for them. After a bad connection they are asked for again */
+  fledge(L, id) { if (L.wing) wingsOf(L).then(w => { if (this.dead || this.id !== id) return; if (!w) { setTimeout(() => this.fledge(L, id), 5000); return; } this.body.wing(w); if (this.rider && this.saddle) this.rider.wing(w, this.saddle.s.meta); }); }
   dress(s, L) {
-    const { h } = this.c, g = guise(L); drop(this.suit); this.suit = s; if (!this.f) { const sp = new Sprite(s.s.tex, s.s.meta, h.scene, h.pipe.dynScene); this.body = sp; this.f = new Fighter(h.arena, this.P, sp, { name: this.who.name, bot: true, cls: 'traveller' }); this.f.far = true; this.f.held = true; sp.visible = false; } const f = this.f; f.act = null; f.setClass(g, this.au || undefined); f.held = !!L.arm; this.body.wear(s.s.tex, s.s.meta); this.body.arm(s.s.arm, shine(L.plus)); }
+    const { h } = this.c, g = guise(L); drop(this.suit); this.suit = s; if (!this.f) { const sp = new Sprite(s.s.tex, s.s.meta, h.scene, h.pipe.dynScene); this.body = sp; this.f = new Fighter(h.arena, this.P, sp, { name: this.who.name, bot: true, cls: 'traveller' }); this.f.far = true; this.f.held = true; sp.visible = false; } const f = this.f; f.act = null; f.setClass(g, this.au || undefined); f.held = !!L.arm; this.body.wear(s.s.tex, s.s.meta); this.body.arm(s.s.arm, shine(L.plus)); this.body.wing(wingOf(L)); }
   /** [x, y, z, heading, code, share of life], and when it came */
   step(m, t) { const L = this.steps, a = L.at(-1); if (a && Math.hypot(m[0] - a[1], m[2] - a[3]) > 14) L.length = 0; /* a crystal, not a walk */ L.push([t, ...m]); if (L.length > 12) L.shift(); this.seen = t; }
   act(k, h) { const { f, P } = this; if (!f || !this.shown) return; P.heading = h; if (k === 'ride') { this.actT = 0; return; } if (this.ridden || !SKILL.includes(k) || (k !== 'atk' && k !== 'dash' && !f.skills[k])) return; f.act = null; f.want = null; for (const c in f.cd) f.cd[c] = 0; f.sp = f.spMax; f.comboT = Math.max(f.comboT, 0.2); const V = this.c.h.vfx; try { V.gain = f.soft; f.begin(k, [Math.sin(h), Math.cos(h)]); } catch (e) { console.warn(e); f.act = null; } V.gain = 1; P.lunge.t = 0; }
@@ -50,6 +52,7 @@ class Other {
     this.shown = show; if (!show) { this.hide(); return; } if (st !== P.state) { if (P.state === 'air' && st === 'ground') P.landT = 0.2; P.state = st; P.t = 0; P.jumped = st === 'air'; } P.t += g; P.landT -= g; P.stun = P.hearts > 0 ? 0 : 1; const d = first ? 0 : Math.hypot(P.x - ox, P.z - oz), v = g > 0 ? d / g : 0, vy = g > 0 && !first ? (P.y - oy) / g : 0; this.v = lerp(this.v || 0, v, 1 - Math.exp(-14 * g)); P.vy = lerp(P.vy, vy, 0.4); P.vx = P.vz = 0; P.speed = this.v; P.groundY = P.y;
     P.sit = how === 'sit' && this.v < 0.8; P.moving = this.v > 0.35 && !P.sit; P.running = this.v > 4.3; if (st === 'climb') P.phase = (P.phase + (Math.abs(vy) * g + d) / 1.15) % 1; else if (st === 'swim') P.phase = (P.phase + g * (0.45 + clamp(this.v / 3))) % 1; else if (P.moving) P.phase = (P.phase + d / (P.running ? 2.75 : 1.5)) % 1; P.idleT = P.moving ? 0 : P.idleT + g; if (first) { P.sitU = +P.sit; P.downT = P.hearts ? 0 : 9; } P.posture(first ? 0 : g);
     if (ride && f.act) f.act = null; const V = this.c.h.vfx; V.gain = f.soft; f.update(g); V.gain = 1; P.lunge.t = 0; const S = this.body, N = ride ? this.rider : S; if (ride !== this.ridden) { this.ridden = ride; if (!first) { this.c.h.fx.dust(P.x, P.y, P.z, 8, 1.1); } } S.visible = !ride; if (this.rider) this.rider.visible = ride; N.pos.set(P.x, P.y + (ride ? 0 : f.lift + P.buoy), P.z); const s = stageOf(this.who?.lv); if (s || this.halo) (this.halo ||= new Halo(this.c.h.scene)).show(g, s, P.x, N.pos.y, P.z, !P.hearts || st === 'climb' || st === 'swim' || st === 'mantle' ? 0 : P.sit ? 0.55 : 0.75, ride ? 1.35 : 1, heightAt(P.x, P.z));
+    if (N.wings && Math.hypot(P.x - this.c.h.P.x, P.z - this.c.h.P.z) < 16) N.wings.dust(g, yaw, V, 0.6);
     if (!ride) return S.show(frame(P, f), P.heading + f.spin, yaw); const A = N.mount.m.anims, w = STRIDE[this.kind]; this.actT += g; if (this.actT < 0.7) return N.show('act', this.actT / 0.7 * A.act.frames, P.heading, yaw); if (st === 'air') return N.show('air', P.t * 9 % A.air.frames, P.heading, yaw); if (this.v < 0.4) return N.show('idle', P.t * 6 % A.idle.frames, P.heading, yaw); const run = this.v > 5; this.ph = (this.ph + d / w[+run]) % 1; N.show(run ? 'run' : 'walk', this.ph * A[run ? 'run' : 'walk'].frames, P.heading, yaw); }
   hide() { this.shown = false; this.halo?.hide(); if (this.body?.visible) this.body.visible = false; if (this.rider?.visible) this.rider.visible = false; if (this.f) { this.f.light.k = 0; this.f.act = null; } }
   say(s) { this.words = s; this.wordsL = null; this.wordsT = clamp(2.5 + s.length * 0.09, 4, 10); }

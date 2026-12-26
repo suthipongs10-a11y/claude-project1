@@ -52,8 +52,8 @@ static Rig rig(const Pose& q, bool girl) {
     if (a.ik) { r.W[i] = a.target; r.E[i] = ik(r.S[i], r.W[i], 5.8f, 5.9f, a.pole); } else { M R = mul(r.Rc, mul(rotZ(rad(s * a.abduct)), rotX(rad(-a.swing)))); r.E[i] = r.S[i] + R * V{0, -5.8f, 0}; r.W[i] = r.E[i] + mul(R, rotX(rad(-a.bend))) * V{0, -5.9f, 0}; } r.hd[i] = norm(r.W[i] - r.E[i]); r.palm[i] = r.W[i] + r.hd[i] * 0.9f; }
   r.mid = r.palm[1]; return r; }
 /** a somersault turns everything around the hips */
-static void tumble(Rig& r) { const Pose& q = r.q; if (q.flip == 0) return; M R = mul(rotY(rad(q.pyaw)), mul(rotX(rad(q.flip)), rotY(rad(-q.pyaw)))); V o{0, 20, 0}; auto tr = [&](V v) { return o + R * (v - o) + V{0, 8.0f * (1 - cosf(rad(q.flip))) * 0.5f, 0}; };
-  Model& m = r.m; for (auto& p : m.p) { p.a = tr(p.a); if (p.type == ROUNDCONE) p.b = tr(p.b); else p.m = mul(R, p.m); } m.headP = tr(m.headP); m.headM = mul(R, m.headM); m.chestP = tr(m.chestP); m.chestM = mul(R, m.chestM); r.mid = tr(r.mid); r.H = tr(r.H); }
+static void tumble(Rig& r, bool marks = false) { const Pose& q = r.q; if (q.flip == 0) return; M R = mul(rotY(rad(q.pyaw)), mul(rotX(rad(q.flip)), rotY(rad(-q.pyaw)))); V o{0, 20, 0}; auto tr = [&](V v) { return o + R * (v - o) + V{0, 8.0f * (1 - cosf(rad(q.flip))) * 0.5f, 0}; };
+  Model& m = r.m; for (auto& p : m.p) { p.a = tr(p.a); if (p.type == ROUNDCONE) p.b = tr(p.b); else p.m = mul(R, p.m); } if (marks) for (auto& k : m.marks) { k.p = tr(k.p); k.n = R * k.n; } m.headP = tr(m.headP); m.headM = mul(R, m.headM); m.chestP = tr(m.chestP); m.chestM = mul(R, m.chestM); r.mid = tr(r.mid); r.H = tr(r.H); }
 
 // ---- cloth as a net of cones
 /** n columns of l points; ring = the last column meets the first */
@@ -82,6 +82,6 @@ struct JobArt { void (*body)(Rig&) = nullptr;   // clothes, arms, legs and head 
   void (*arm)(Rig&, int) = nullptr; std::vector<std::string> arms; // draws weapon number i of the list, in hand or stowed; sets r.mid
   void (*hat)(Rig&) = nullptr; std::string hatName; };             // the headgear of the class
 static JobArt ART[NJOB];
-struct Thing { std::string name; void (*draw)(Rig&); };            // full sheet name: "mask_fox", "mouth_rose", "hat_straw"
+struct Thing { std::string name; void (*draw)(Rig&); bool fashion = false; };   // full sheet name: "mask_fox", "mouth_rose", "hat_straw"; fashion = one of the hats of the dressmaker, whose pictures for the bag are made apart
 static std::vector<Thing> THINGS;
 struct Enlist { Enlist(void (*f)()) { f(); } };                    // static Enlist x([]{ ART[KNIGHT].body = ...; });

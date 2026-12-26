@@ -12,7 +12,7 @@ const PACE = { guard: ['walk', 1.25, 1.5], dog: ['walk', 1.7, 1.0], kid: ['run',
 export class Folk {
   /** need(sheet) loads a sheet once; tex and meta hold what has arrived */
   constructor(scene, dyn, tex, meta, need, vfx) {
-    this.vfx = vfx; this.fires = features.fires; this.fountain = features.fountain; this.make = (o, i = 0) => { const f = { ...o, y: heightAt(o.x, o.z), home: o.h, t: i * 1.7, near: 0, s: null, leg: 0, step: 0, rest: 1 + i, turn: 1 + i * 1.3, x0: o.x, z0: o.z }; need(o.sheet).then(() => { const s = f.s = new Sprite(tex[o.sheet], meta[o.sheet], scene, dyn); if (o.dress) s.dress(o.dress); s.pos.set(f.x, f.y, f.z); s.aura(AURA[o.au || 'gold'], 0); if (f.out) { s.remove(); f.s = null; } }).catch(() => { }); return f; }; this.list = features.folk.map(this.make);
+    this.vfx = vfx; this.fires = features.fires; this.fountain = features.fountain; this.make = (o, i = 0) => { const f = { ...o, y: heightAt(o.x, o.z), home: o.h, t: i * 1.7, near: 0, s: null, leg: 0, step: 0, rest: 1 + i, turn: 1 + i * 1.3, x0: o.x, z0: o.z }; need(o.sheet).then(() => { const s = f.s = new Sprite(tex[o.sheet], meta[o.sheet], scene, dyn); if (o.dress) s.dress(o.dress); if (meta[o.sheet].wing) s.wing(meta[o.sheet].wing); s.pos.set(f.x, f.y, f.z); s.aura(AURA[o.au || 'gold'], 0); if (f.out) { s.remove(); f.s = null; } }).catch(() => { }); return f; }; this.list = features.folk.map(this.make);
     this.drip = this.puff = 0; this.zone = null; this.zoneT = 0; this.lamp = null; const m = features.mill; if (!m) return;
     // four sails of lattice and cloth
     const b = new Builder(); b.add(new THREE.CylinderGeometry(0.26, 0.26, 0.4, 8), mat(0, 0, 0, Math.PI / 2), '#6f5a48', 0);

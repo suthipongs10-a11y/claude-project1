@@ -1,6 +1,6 @@
 """Puts a rider onto a mount as the game does, to look at them: one row for each frame, one column for each of the 8 directions.
 usage: ride_preview.py <kind> <out.png> [layer ...] [from=<dir>] [mounts=<dir>] [show=run:3,act:5,..] [dirs=01234567] [scale=3]
-<kind> = a sheet of assets/mount; if there is none yet a plain wooden horse stands in for it. The layers are sheets of assets/wear/ride, from the
+<kind> = a sheet of assets/mount; if there is none yet a plain wooden horse stands in for it. The layers are sheets of assets/wear/ride (bodies, weapons) and assets/wear, from the
 skin outwards (body_knight_m hair_m hat_straw arm_iron); from = another folder, with packed sheets or with the .pam files of the baker.
 The picture: 1. the whole mount 2. the rider with the seat of the rider on the seat of the mount 3. the fore part of the mount. (needs numpy, pillow)"""
 import json, math, os, sys
@@ -15,7 +15,8 @@ def sheet(d, n):
     if os.path.exists(f'{d}/{n}.pam'):
         head, body = open(f'{d}/{n}.pam', 'rb').read().split(b'ENDHDR\n', 1); k = dict(l.split(b' ', 1) for l in head.split(b'\n')[1:] if b' ' in l)
         return Image.fromarray(np.frombuffer(body, np.uint8).reshape(int(k[b'HEIGHT']), int(k[b'WIDTH']), 4), 'RGBA'), json.load(open(f'{d}/{n}.json'))
-    return Image.open(f'{d}/{n}.png').convert('RGBA'), sheets.get(f'{d}/{n}.png') or json.load(open(f'{d}/{n}.json'))
+    if not os.path.exists(f'{d}/{n}.png'): d = os.path.dirname(d)   # what is worn on the head has its moves in the saddle in the same sheet as those on foot
+    p, m = Image.open(f'{d}/{n}.png').convert('RGBA'), sheets.get(f'{d}/{n}.png') or json.load(open(f'{d}/{n}.json')); own = {k[5:]: a for k, a in m['anims'].items() if k.startswith('ride:')}; return p, {**m, 'anims': own} if own else m
 def lay(o, s, i, x, y):
     """cell i of a sheet with the corner of its full frame at x, y"""
     p, m = s

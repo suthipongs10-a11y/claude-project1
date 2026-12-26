@@ -68,8 +68,12 @@ static const uint32_t RAMP[NMAT][5] = {
   {0x1f3a22, 0x35602a, 0x5a8a35, 0x8cb84a, 0xc6e27a}, // moss
 };
 
-enum { ROUNDCONE, ELLIPSOID, BOX, TORUS, TRIANGLE };
-struct Prim { int type; V a, b; float ra, rb; int mat; float k; int group; float bias; M m; V half; int paint; };
+enum { ROUNDCONE, ELLIPSOID, BOX, TORUS, TRIANGLE, PANEL };
+/** a thin plate of any outline, cut like paper (wings): x and y in its own frame, bend = how much it curls away at its ends. paint = material and brightness at x, y, edge = how far inside the outline */
+struct Ink { int mat; float bias; };
+struct Flat { vector<V> pts; V mid{0, 0, 0}; float bend = 0; std::function<Ink(float x, float y, float edge)> paint; };
+static float outline(const vector<V>& p, float x, float y) { float d = 1e9f; bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) { const float ex = p[j].x - p[i].x, ey = p[j].y - p[i].y, wx = x - p[i].x, wy = y - p[i].y, t = clampf((wx * ex + wy * ey) / std::max(1e-6f, ex * ex + ey * ey), 0, 1), bx = wx - ex * t, by = wy - ey * t; d = std::min(d, bx * bx + by * by); if ((p[i].y > y) != (p[j].y > y) && x < ex * wy / ey + p[i].x) in = !in; } return (in ? -1 : 1) * sqrtf(d); }
+struct Prim { int type; V a, b; float ra, rb; int mat; float k; int group; float bias; M m; V half; int paint; const Flat* flat = nullptr; };
 
 struct Model {
   vector<Prim> p;
@@ -79,6 +83,8 @@ struct Model {
   uint32_t iris = 0x2f7fb8, iris2 = 0x7fd0e6; // the two pixels of an eye below the lash
   size_t arm0 = 0, arm1 = 0; // which shapes are the weapon in the hand
   int from = -1; // a layer: only the shapes from this one on are drawn, the rest just hides them (hats, weapons, hair)
+  uint32_t shine = 0; // materials that are light themselves, one bit for each: no shadow falls on them
+  struct Seen { float z = -1e9f; int mat = -1; bool rim = false; }; vector<Seen>* seen = nullptr; // what every pixel of the finished frame is, and how near, for those who want to take it apart
   void mark(V p, V n, int w, int h, uint32_t c, uint32_t hi = 0) { marks.push_back({p, n, w, h, c, hi}); }
   void tri(V a, V b, V c, float r, int mat, float bias = 0) { V o = (a + b + c) * (1 / 3.f); M e{a - o, b - o, c - o}; // a thin sheet: wings
     p.push_back({TRIANGLE, o, {}, r, 0, mat, 0, 0, bias, e, {std::max(len(e.x), std::max(len(e.y), len(e.z))), 0, 0}, 0}); }
@@ -126,6 +132,7 @@ static float sdPrim(const Prim& q, V p, float* tOut = nullptr) {
       float w = sqrtf(l.x * l.x + l.z * l.z) - q.ra;
       return (sqrtf(w * w + l.y * l.y) - q.rb) * std::min(1.f, q.half.z);
     }
+    case PANEL: { V l = q.m.inv(p - q.a); l.z += q.flat->bend * (l.x * l.x + l.y * l.y * 0.4f); const float d = outline(q.flat->pts, l.x + q.flat->mid.x, l.y + q.flat->mid.y), w = fabsf(l.z); return ((d > 0 ? sqrtf(d * d + w * w) : w) - q.ra) * (q.flat->bend ? 0.8f : 1.f); }
   }
 }
 struct Hit { float d; int prim; };
@@ -417,8 +424,8 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
       float sh = 1; { float tt = 1.2f; for (int k = 0; k < 9 && tt < 16; k++) { float d = mapScene(m, p + n * 0.4f + L * tt, by, nb).d; sh = std::min(sh, 5 * d / tt); if (sh < 0.02f) break; tt += clampf(d, 0.6f, 3); } sh = clampf(sh, 0, 1); }
       float nl = dot(n, L); float diff = clampf(nl * 0.62f + 0.38f, 0, 1); diff = mixf(std::min(diff, 0.36f), diff, 0.25f + 0.75f * sh);
       float rim = clampf(dot(n, R), 0, 1); rim = rim * rim * 0.22f;
-      const Prim& q = m.p[h.prim]; int mt = paintMat(m, q, p);
-      float l = (0.10f + 0.98f * diff) * ao + rim + q.bias;
+      const Prim& q = m.p[h.prim]; int mt = paintMat(m, q, p); float ink = 0; if (q.flat && q.flat->paint) { const V at = q.m.inv(p - q.a) + q.flat->mid; const Ink k = q.flat->paint(at.x, at.y, -outline(q.flat->pts, at.x, at.y)); if (k.mat >= 0) mt = k.mat; ink = k.bias; }
+      float l = (0.10f + 0.98f * diff) * ao + rim + q.bias + ink; if (m.shine >> mt & 1) l = 0.42f + 0.40f * fabsf(dot(n, D)) + q.bias + ink;
       if (mt == STEEL || (mt == GOLD && q.type != ROUNDCONE) || mt == SLIME) { V hv = norm(L + D * -1.f); float sp2 = powf(clampf(dot(n, hv), 0, 1), mt == SLIME ? 40.f : 14.f); l += sp2 * 0.55f; }
       if (mt == HAIR) l = l * 0.92f + 0.03f;
       if (mt == BLADE) l = 0.12f + 1.02f * clampf(-dot(n, D), 0, 1) * (m.kind == 2 ? clampf(ao * 1.15f, 0.3f, 1) : 1) + q.bias * 0.5f; // bright in the middle, coloured at the edge
@@ -459,6 +466,7 @@ static void renderFrame(const Model& m, float yaw, Img& out, int ox, int oy, int
     for (int k = 0; k < 4; k++) { Cell* n = at(x + dx[k], y + dy[k]); if (n && mine(*n) && n->z > bz) { bz = n->z; bm = n->mat; lit = (k == 0 || k == 2) && lv[(y + dy[k]) * W + x + dx[k]] >= 3; } }
     if (bm < 0) continue; if (bm == BLADE) { put(x, y, hex(0x600060)); continue; } RGB d = hex(m.pal[bm][0]); float f = lit ? 0.80f : 0.50f;
     put(x, y, {(uint8_t)(d.r * f + 10), (uint8_t)(d.g * f + 6), (uint8_t)(d.b * f + 16)}); }
+  if (m.seen) { m.seen->assign(W * Hh, {}); for (int y = 0; y < Hh; y++) for (int x = 0; x < W; x++) { auto& s = (*m.seen)[y * W + x]; const Cell& q = c[y * W + x]; if (q.mat >= 0) { s = {q.z, q.mat, false}; continue; } for (int k = 0; k < 4; k++) { Cell* n = at(x + dx[k], y + dy[k]); if (n && n->mat >= 0 && n->z > s.z) s = {n->z, n->mat, true}; } } }
   // face: eyes are stamped, never sampled, so they stay crisp in every direction
   auto stamp = [&](V local, int facingSide) {
     V nrm = m.headM * norm(V{local.x, 0, local.z}); V vn = toView(nrm); if (vn.z < 0.20f) return;

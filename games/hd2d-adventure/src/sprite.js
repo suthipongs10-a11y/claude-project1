@@ -3,6 +3,7 @@
 // Pure magenta (red = blue) in a sheet is a key: it becomes the owner's aura colour and glows.
 import * as THREE from 'three';
 import { material, SUN, ADD_BLEND } from './shading.js';
+import { Wings } from './wings.js';
 
 // the same card once more after every effect, so a fighter is never buried in light (stored depth is kept)
 const OVER_BLEND = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -91,20 +92,22 @@ export class Sprite {
     if (!arm || edge <= 0) { this.blade && (this.blade.visible = false); this.lit = null; return; } this.lit = arm.meta;
     if (!this.blade) { this.c = { uCut: v(new THREE.Vector4()), uOff: v(new THREE.Vector2()) }; this.w = { tSheet: v(null), uSheet: v(new THREE.Vector2()), uEdge: v(0), uHalo: v(0), uWhole: v(0) }; this.blade = new THREE.Mesh(Sprite.geo, material({ vert: VERT, frag: BLADE, uniforms: { ...this.u, ...this.c, ...this.w }, defines: { LIFT: '.02' }, ...ADD_BLEND })); this.blade.renderOrder = 13; /* after the card has been drawn again */ this.blade.frustumCulled = false; this.mesh.parent.add(this.blade); }
     const w = this.w; w.tSheet.value = arm.tex; w.uSheet.value.set(arm.tex.image.width, arm.tex.image.height); w.uEdge.value = edge; w.uHalo.value = halo; w.uWhole.value = whole; this.blade.visible = this.on; }
+  /** wings on the back (wingOf in look.js), or null. body = the cut list of whoever wears them */
+  wing(w, body = this.meta) { if (w && !this.wings) this.wings = new Wings(this); this.wings?.set(w, body); }
   /** where the middle of the weapon is right now */
   tip(yaw, out) { const c = this.c; if (!this.lit || (c.uCut.value.z < 2 && c.uCut.value.w < 2)) return null; /* nothing of it to be seen from here */ const x = (c.uOff.value.x + c.uCut.value.z / 2 - this.meta.fw / 2) / PX, y = (this.meta.base - c.uOff.value.y - c.uCut.value.w / 2) / PX; return out.set(this.pos.x + Math.cos(yaw) * x, this.pos.y + y, this.pos.z - Math.sin(yaw) * x); }
   put(c, frame, dir, q = this.meta.cut) { const k = (frame * 8 + dir) * 6; c.uCut.value.set(q[k], q[k + 1], q[k + 2], q[k + 3]); c.uOff.value.set(q[k + 4], q[k + 5]); }
   static quant(theta, prev) { // nearest of 8 directions, with hysteresis so it does not flicker on a boundary
     const t = theta / (TAU / 8); let d = t - prev; d -= Math.round(d / 8) * 8; return Math.abs(d) < 0.62 ? prev : ((Math.round(t) % 8) + 8) % 8; }
-  show(frame, heading, camYaw) { this.dir = Sprite.quant(heading - camYaw, this.dir); this.sunDir = Sprite.quant(heading - Math.atan2(SUN.x, SUN.z), this.sunDir); this.put(this.a, frame, this.dir); this.put(this.b, frame, this.sunDir); if (this.lit) this.put(this.c, frame, this.dir, this.lit.cut); this.flame.visible = this.on && this.u.uPower.value > 0.02; }
+  show(frame, heading, camYaw) { this.dir = Sprite.quant(heading - camYaw, this.dir); this.sunDir = Sprite.quant(heading - Math.atan2(SUN.x, SUN.z), this.sunDir); this.put(this.a, frame, this.dir); this.put(this.b, frame, this.sunDir); if (this.lit) this.put(this.c, frame, this.dir, this.lit.cut); this.wings?.show(frame, this.dir, this.sunDir); this.flame.visible = this.on && this.u.uPower.value > 0.02; }
   /** flat on the ground, or sitting on it: see VERT */
   set low(v) { this.u.uDim.value.w = +v; }
   aura(a, power) { this.u.uAura.value.set(...a.c); this.u.uHot.value.set(...a.hot); this.u.uPower.value = power * 0.7; }
   dress({ tunic, scarf, hair }) { this.u.uCloth.value.w = 1; this.u.uTunic.value.set(...tunic); this.u.uScarf.value.set(...scarf); this.u.uHair.value.set(...hair); }
-  set visible(v) { this.on = v; this.mesh.visible = this.shadow.visible = this.over.visible = v; if (this.blade) this.blade.visible = v && !!this.lit; if (!v) this.flame.visible = false; }
+  set visible(v) { this.on = v; this.mesh.visible = this.shadow.visible = this.over.visible = v; if (this.blade) this.blade.visible = v && !!this.lit; if (this.wings) this.wings.on = v; if (!v) this.flame.visible = false; }
   get visible() { return this.on; }
   /** out of the world for good; the picture stays, others may wear it */
-  remove() { for (const m of [this.mesh, this.shadow, this.flame, this.over, this.blade]) if (m) { m.parent?.remove(m); m.material.dispose(); } this.on = false; }
+  remove() { for (const m of [this.mesh, this.shadow, this.flame, this.over, this.blade]) if (m) { m.parent?.remove(m); m.material.dispose(); } this.wings?.remove(); this.on = false; }
 }
 /** glowing after-images left behind by a dash */
 export class Ghosts {

@@ -30,7 +30,7 @@
 //
 // Everything heard is a stranger's word: read() lets through only known fields of the right kind and size.
 import { none, WIDE, fitOffer, covers, fitsIn, swap, seal } from './trade.js';
-import { tidy, item, base, plus } from './items.js';
+import { tidy, item, base, plus, fits } from './items.js';
 import { isJob, TOP } from './jobs.js';
 
 export const V = 1, ASK = 30000;
@@ -50,8 +50,8 @@ const pair = d => d.first ? `${seal(d.give)}~${seal(d.get)}` : `${seal(d.get)}~$
 /** one page of the room, cleaned; null = nobody one could deal with */
 export function read(p) {
   const q = p?.presence; if (!q || q.v !== V || p.kind === 'agent' || typeof p.peer !== 'string') return null; const id = str(q.id, ID); if (!id) return null;
-  const job = isJob(q.job) ? q.job : null, W = Array.isArray(q.wear) ? q.wear : [], on = (i, slot) => { const I = typeof W[i] === 'string' && item(W[i]); return I && I.slot === slot && base(W[i]) === W[i] && plus(W[i]) === 0 && (!I.cls || I.cls === (job || 'novice')) && (!I.adv || q.adv === true) ? W[i] : null; }, at = Array.isArray(q.at) && q.at.length === 2 && q.at.every(v => Number.isFinite(v) && Math.abs(v) < 1e4) ? q.at : null, D = q.deal, offer = D && typeof D === 'object' ? unpack(D.offer) : null, n = offer && str(D.n, NAME), k = q.ask && typeof q.ask === 'object' ? str(q.ask.k, WORD) : null;
-  return { peer: p.peer, by: typeof p.by === 'string' ? p.by : null, s: int(q.s, 0, 1e15), id, name: tidy(typeof q.name === 'string' ? q.name : ''), sex: q.sex === 'f' ? 'f' : 'm', job, adv: !!job && q.adv === true, lv: int(q.lv, 1, TOP), look: { sex: q.sex === 'f' ? 'f' : 'm', job, adv: !!job && q.adv === true, hat: on(0, 'hat'), mask: on(1, 'mask'), mouth: on(2, 'mouth'), arm: on(3, 'arm'), plus: int(W[4], 0, 10) }, land: str(q.land, LAND), at, busy: int(q.busy, 0, 2),
+  const job = isJob(q.job) ? q.job : null, W = Array.isArray(q.wear) ? q.wear : [], on = (i, slot) => { const I = typeof W[i] === 'string' && item(W[i]); return I && fits(W[i], slot) && base(W[i]) === W[i] && plus(W[i]) === 0 && (!I.cls || I.cls === (job || 'novice')) && (!I.adv || q.adv === true) ? W[i] : null; }, worn = [on(1, 'mask'), on(2, 'mouth')], wing = [worn[1], worn[0]].find(k => item(k)?.wing) || null, [mask, mouth] = worn.map(k => item(k)?.wing ? null : k), at = Array.isArray(q.at) && q.at.length === 2 && q.at.every(v => Number.isFinite(v) && Math.abs(v) < 1e4) ? q.at : null, D = q.deal, offer = D && typeof D === 'object' ? unpack(D.offer) : null, n = offer && str(D.n, NAME), k = q.ask && typeof q.ask === 'object' ? str(q.ask.k, WORD) : null;
+  return { peer: p.peer, by: typeof p.by === 'string' ? p.by : null, s: int(q.s, 0, 1e15), id, name: tidy(typeof q.name === 'string' ? q.name : ''), sex: q.sex === 'f' ? 'f' : 'm', job, adv: !!job && q.adv === true, lv: int(q.lv, 1, TOP), look: { sex: q.sex === 'f' ? 'f' : 'm', job, adv: !!job && q.adv === true, hat: on(0, 'hat'), mask, mouth, wing, arm: on(3, 'arm'), plus: int(W[4], 0, 10) }, land: str(q.land, LAND), at, busy: int(q.busy, 0, 2),
     ask: k && typeof q.ask.to === 'string' ? { to: q.ask.to, k } : null, no: str(q.no, WORD), past: (Array.isArray(q.past) ? q.past : []).slice(0, 8).filter(e => str(e, NAME)),
     deal: n ? { n, offer, lock: typeof D.lock === 'string' && D.lock.length < 700 ? D.lock : null, yes: int(D.yes, 0, 1e6), bind: int(D.bind, 0, 1e6), done: int(D.done, 0, 1e6), cant: D.cant === 1 } : null }; }
 

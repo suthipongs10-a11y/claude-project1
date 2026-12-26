@@ -2,7 +2,7 @@
 // What is sold, how fast and for how much is decided in trade.js. Here it can be seen: the stall with the first goods on its counter,
 // travellers who come and look (made up by the game), coins that pile up, and the window with the places, the prices and the money.
 import * as THREE from 'three';
-import { canStall, PLACES, openStall, offer, recall, serve, catchUp, collect, closeStall, patience, lot, bid } from './trade.js';
+import { canStall, PLACES, openStall, offer, recall, serve, catchUp, collect, closeStall, patience, dear, lot, bid, ask } from './trade.js';
 import { item, icon, label, price, spare, order, stats, RICH, FULL } from './items.js';
 import { FIRST, SECOND, title } from './jobs.js';
 import { isSmith } from './craft.js';
@@ -46,8 +46,8 @@ function stand() {
   // brass scales at the back of the counter
   b.add(new THREE.CylinderGeometry(0.10, 0.12, 0.04, 8), mat(-0.72, 0.99, 0.08), GOLD, 2); box(-0.72, 1.22, 0.08, 0.035, 0.46, 0.035, GOLD, 2); box(-0.72, 1.44, 0.08, 0.56, 0.03, 0.03, GOLD, 2, 0, 0, 0.09); for (const s of [-1, 1]) { const y = 1.44 + s * 0.025; box(-0.72 + s * 0.26, y - 0.1, 0.08, 0.015, 0.2, 0.015, GOLD, 2); b.add(new THREE.CylinderGeometry(0.11, 0.07, 0.03, 8), mat(-0.72 + s * 0.26, y - 0.21, 0.08), GOLD, 2); }
   return b.geometry(); }
-/** in town, a few steps from the fountain: here is always room */
-const TOWNSPOT = [-102, -48];
+/** in town, a few steps from the fountain: here is always room. MOVED: where a stall goes that stood where the fashion house is now */
+const TOWNSPOT = [-107, -52], HOUSE = [-98.8, -48.6], MOVED = [-109.09, -53.72, 0.26];
 const BOARD = [0, 3.02, 0.40, -0.34];
 /** coins in the tray, one after the other: as many of them are drawn as the money is worth */
 function heap() { const b = new Builder(); let k = 0; for (let i = 0; i < PILE; i++) { const p = [[-0.13, -0.06], [0.05, 0.07], [0.15, -0.08], [-0.04, -0.09], [-0.14, 0.10], [0.17, 0.09]][i % 6], y = Math.floor(i / 6); b.add(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 9), mat(TRAY[0] + p[0] + (i * 5 % 3 - 1) * 0.008, TRAY[1] + 0.02 + y * 0.033, TRAY[2] + p[1] + (i * 7 % 3 - 1) * 0.008), i % 2 ? '#ffd24f' : '#f0b93a', 2); if (!i) k = b.p.length / 3; } const g = b.geometry(); g.userData.one = k; return g; }
@@ -89,7 +89,7 @@ let sheet = null; const pictures = () => sheet ||= loadTexture('./assets/wear/ic
 
 // ---- words
 /** how soon it goes, in words: from the seconds one waits for a buyer */
-const SPEED = [[60, 'ขายไว', 'good'], [200, 'ปานกลาง', 'stall-mid'], [1500, 'ช้า', 'stall-slow'], [Infinity, 'แทบไม่มีคนซื้อ', 'bad']], speed = (key, cost, gold) => { const t = patience(cost, price(key), gold); return [...SPEED.find(q => t < q[0]).slice(1), t]; };
+const SPEED = [[60, 'ขายไว', 'good'], [200, 'ปานกลาง', 'stall-mid'], [1500, 'ช้า', 'stall-slow'], [Infinity, 'แทบไม่มีคนซื้อ', 'bad']], speed = (key, cost, gold) => { const t = dear(key, cost) ? Infinity : patience(cost, price(key), gold); return [...(SPEED.find(q => t < q[0]) || SPEED.at(-1)).slice(1), t]; };
 const span = t => t < 90 ? `${Math.max(10, Math.round(t / 10) * 10)} วินาที` : t < 5400 ? `${Math.round(t / 60)} นาที` : 'กว่าชั่วโมง';
 const HEAPS = [['อาวุธและเครื่องแต่งตัว', I => I.slot], ['อาหารและของกิน', I => I.dish || I.eat], ['ไข่และตะเกียง', I => I.egg || I.lamp], ['ของล่อมอนสเตอร์', I => I.lure], ['อุปกรณ์คู่หู', I => I.pslot], ['วัสดุและวัตถุดิบ', I => I.stuff || I.part || I.raw]], PARTS = [80, 100, 120, 150];
 const COME = ['มีอะไรขายบ้างนะ', 'ขอดูหน่อย', 'ร้านน่ารักดี'], TAKE = ['เอาอันนี้', 'กำลังหาอยู่พอดี', 'ถูกใจเลย'], DEAR = ['แพงไปหน่อย', 'ขอคิดดูก่อน'], PASS = ['ไว้แวะมาใหม่', 'ขอเดินดูก่อน'];
@@ -170,7 +170,7 @@ export class Stall {
 
   // ---- in the world
   up() {
-    const h = this.h, T = h.T, S = T?.stall; this.down(); if (!S?.open || S.land !== h.land.id || !canStall(T)) return; const [x, z, a] = S.at, y = this.y = heightAt(x, z), s = Math.sin(a), c = Math.cos(a), G = this.g = new THREE.Group(); G.position.set(x, y, z); G.rotation.y = a; this.spotted = { x, z, css: CSS, name: 'ร้านของฉัน' }; this.pop = 1;
+    const h = this.h, T = h.T, S = T?.stall; this.down(); if (!S?.open || S.land !== h.land.id || !canStall(T)) return; if (S.land === 'home' && Math.hypot(S.at[0] - HOUSE[0], S.at[1] - HOUSE[1]) < 5) S.at = [...MOVED]; const [x, z, a] = S.at, y = this.y = heightAt(x, z), s = Math.sin(a), c = Math.cos(a), G = this.g = new THREE.Group(); G.position.set(x, y, z); G.rotation.y = a; this.spotted = { x, z, css: CSS, name: 'ร้านของฉัน' }; this.pop = 1;
     G.add(withShadow(new THREE.Mesh(stand(), SOLID), SOLID)); this.coins = withShadow(new THREE.Mesh(heap(), SOLID), SOLID); G.add(this.coins);
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 114; paintSign(cv, T.name); const tex = this.sign = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.557), material({ ...SIGN, uniforms: { tSign: { value: tex } } })); m.matrixAutoUpdate = false; m.matrix.copy(mat(...BOARD)); G.add(m); document.fonts?.load(`600 60px ${FONT}`, 'ร้าน' + T.name).then(() => { if (this.sign === tex) { paintSign(cv, T.name); tex.needsUpdate = true; } }).catch(() => { });
     h.scene.add(G); this.shown = null; this.look(); pictures().then(p => { if (this.g === G) { this.pics = p; this.shown = null; this.look(); } }).catch(() => { });

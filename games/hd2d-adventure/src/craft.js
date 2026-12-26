@@ -3,7 +3,7 @@ import { ITEMS, IDS, GRADES, join, give, price } from './wares.js';
 
 const MATS = [null, { ore: 6 }, { ore: 12, tusk: 6, core: 1 }, { ore: 20, flake: 6, core: 4 }, { ore: 30, shard: 10, core: 8 }, { ore: 45, shard: 20, core: 16 }, { ore: 70, shard: 35, core: 34 }, { ore: 110, shard: 60, core: 70 }], COIN = [0, 330, 420, 1300, 3400, 8500, 24000, 64000], SURE = [1, 1, 0.92, 0.84, 0.75, 0.66, 0.58, 0.5];
 /** what can be made: weapons of every class, hats, masks, mouth pieces, and things for companions */
-export const MADE = IDS.filter(id => { const I = ITEMS[id]; return I.pslot || (I.slot && I.cls !== 'novice' && !['straw', 'grass'].includes(id)); });
+export const MADE = IDS.filter(id => { const I = ITEMS[id]; return I.pslot || (I.slot && !I.fashion && !I.wing && I.cls !== 'novice' && !['straw', 'grass'].includes(id)); });
 export const isSmith = t => t.job === 'merchant' && t.adv === true;
 /** { gold, need: { what: how many }, sure: chance that it works } ; craft = stats(t).craft */
 export function recipe(id, craft = 0) { const I = ITEMS[id]; if (!MADE.includes(id)) return null; if (I.tier) return { gold: COIN[I.tier], need: MATS[I.tier], sure: Math.min(1, SURE[I.tier] + craft * 0.6) };
