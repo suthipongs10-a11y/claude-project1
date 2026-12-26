@@ -214,7 +214,7 @@ class Pal {
     const { F, P, arena, brain } = this.h, m = this.foe, G = GREAT[this.k]; if (!m || m.K.rare || m.tired || !P.hearts) return false; const d = Math.hypot(m.x - this.x, m.z - this.z) - m.size; if (d > G.far || Math.abs(m.y - this.y) > G.high || (G.move === 'fort' && F.shield > 1) || (G.move === 'howl' && F.cry > 2)) return false;
     if (!m.heavy && P.hearts > P.max * 0.6 && clock(this.rec).great > -7 && arena.mobs.filter(q => q.alive && !q.under && (q.target || q.seen > 0) && Math.hypot(q.x - m.x, q.z - m.z) < 4).length < 2) return false; const u = 1 - (m.size + 0.3) / (d + m.size + 0.01); return LINE.includes(G.move) ? d < 0.8 || this.straight(lerp(this.x, m.x, u), lerp(this.z, m.z, u)) : brain.sight(this, m); }
   /** a scene of its own, if it has nothing else to do */
-  play1(n, ...a) { if (this.away || (this.act && (n !== 'cushion' || (this.proud && this.skill) /* its great move goes on */))) return; this.way = null; this.skill = ''; this.bigTo = 1; this.act = n === 'hops' ? this.hops(...a) : MOVES[n](this, ...a); }
+  play1(n, ...a) { if (this.away || (this.act && (n !== 'cushion' || this.skill /* what it does for us goes on: only play gives way to a cushion */))) return; this.way = null; this.skill = ''; this.bigTo = 1; this.act = n === 'hops' ? this.hops(...a) : MOVES[n](this, ...a); }
 
   step(dt) {
     const P = this.h.P; this.dt = dt; this.t += dt; for (let i = 0; i < 2; i++) this.cds[i] -= dt; if (this.ridden) { this.away = this.still = true; this.act = this.foe = null; this.skill = ''; return; } if (this.away) { if ((P.state === 'ground' || (P.state === 'swim' && this.swims)) && P.hearts > 0 && !this.afloat) this.come(this.still); return; } this.solve = Math.max(0, this.solve - dt * 3.4); this.news -= dt;
@@ -272,7 +272,7 @@ export class Pets {
   /** somebody has struck at him, whether it hurt or went past: the thorns answer him and whoever stands close to him */
   thorns(m) {
     const v = this.foot('cactus'); if (!v || !m?.alive) return; const { arena: A, F, P, vfx: V } = this.h, C = clock(this.rec), au = AURA[PETS.cactus.au]; if (C.power > 0 || Math.hypot(m.x - P.x, m.z - P.z) - m.size > 4) return; C.power = v.wait;
-    m.later(0.05, () => { V.ring(m.x, m.y, m.z, m.size + 1.2, au, 0.3, 0.7); for (const q of A.mobs.slice()) { if (!q.alive || q.under || Math.hypot(q.x - m.x, q.z - m.z) > 1.5 + q.size || Math.abs(q.y - m.y) > 1.8) continue; const dx = q.x - P.x, dz = q.z - P.z, l = Math.hypot(dx, dz) || 1; V.star(q.x, q.y + q.tall, q.z, 0.9, au, 0.16, 1); V.burst(q.x, q.y + q.tall, q.z, au, 9, 4); A.hurt(q, F, { dmg: q === m ? v.dmg : v.dmg / 2, dot: true, knock: 0, au }, [dx / l, dz / l]); } }); this.say(this.rec, 'หนามสวนกลับ'); }
+    m.later(0.05, () => { V.ring(m.x, m.y, m.z, m.size + 1.2, au, 0.3, 0.7); for (const q of A.mobs.slice()) { if (!q.alive || q.under || Math.hypot(q.x - m.x, q.z - m.z) > 1.5 + q.size || Math.abs(q.y - m.y) > 1.8) continue; const dx = q.x - P.x, dz = q.z - P.z, l = Math.hypot(dx, dz) || 1; V.star(q.x, q.y + q.tall, q.z, 0.9, au, 0.16, 1); V.burst(q.x, q.y + q.tall, q.z, au, 9, 4); A.hurt(q, F, { dmg: q === m ? v.dmg : v.dmg / 3, dot: true, knock: 0, au }, [dx / l, dz / l]); } }); this.say(this.rec, 'หนามสวนกลับ'); }
   /** its hat keeps bad ground from him */
   eased() { const v = this.foot('shroom'), P = this.h.P; if (!v) return; this.h.vfx.motes(P.x, P.y, P.z, 0.5, AURA[PETS.shroom.au], 5, 1.4); this.say(this.rec, `${this.rec.name}กันพิษให้`, null, 4); }
   /** its cold keeps somebody off him */
@@ -292,7 +292,7 @@ export class Pets {
   /** what the two do together: n points closer, food points hungrier */
   live(p, n, food) { const up = deed(p, n), other = toil(p, food); if (up) this.nearer(p, up); if (!other) return; this.renew(p); if (!mood(p)) this.h.hud.hint(`${p.name}หิวแล้ว พลังจะอ่อนลง และออกไปด้วยกันก็ไม่ผูกพันเพิ่ม ${this.h.key('O', 'แตะปุ่มคู่หู')} แล้วให้อาหาร`, 6); }
   /** a step closer */
-  nearer(p, up) { const h = this.h, q = this.now?.rec === p ? this.now : null; if (q) { for (let i = 0; i < 5; i++) this.heart(q, i * 0.16); q.play1('hops', 2); } h.sound.chest(); this.renew(p); /* first: this one says it all */ h.hud.hint(`${p.name}ผูกพันกับคุณถึงขั้น “${BONDED[up - 1]}” แล้ว ได้แต้มสกิลเพิ่ม 2 แต้ม${up === 3 ? ' ตอนหิวจะหาอาหารในกระเป๋ากินเองได้' : up === BRINGS ? ' บางทีจะคาบของมาฝากด้วย' : ''}${canTeach(p) ? ` ${h.key('O', 'แตะปุ่มคู่หู')} เพื่อฝึก` : ''}`, 7); h.tell({ do: 'bond', lv: up }); h.note(); }
+  nearer(p, up) { const h = this.h, q = this.now?.rec === p ? this.now : null; if (q) { for (let i = 0; i < 5; i++) this.heart(q, i * 0.16); q.play1('hops', 2); } h.sound.chest(); this.renew(p); /* first: this one says it all */ h.hud.hint(`${p.name}ผูกพันถึงขั้น “${BONDED[up - 1]}” แล้ว ได้ 2 แต้มสกิล${up === 3 ? ' หิวแล้วหาของกินเองได้' : up === BRINGS ? ' บางทีจะคาบของมาฝาก' : ''}${canTeach(p) && h.key('O', '') ? ` ${h.key('O', '')} เพื่อฝึก` : ''}`, 7); h.tell({ do: 'bond', lv: up }); h.note(); }
   /** a stroke: its hearts, and closer if the last one is long enough ago */
   stroke(p) { const r = pat(p), q = this.now?.rec === p ? this.now : null; if (q) for (let i = 0; i < (r.bond ? 3 : 1); i++) this.heart(q, i * 0.18); if (r.up) this.nearer(p, r.up); return r; }
   /** it learns with him. Whoever is saddled, too, half as much, if another one walks along */
