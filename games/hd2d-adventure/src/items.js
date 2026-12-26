@@ -37,18 +37,19 @@ export const petGear = p => ['hat', 'charm'].filter(s => p[s]).map(s => ({ atk: 
 export const pal = t => t.pets[t.pet] || null;
 
 /** what falls from one foe of level lv: [[key, n], ...]. rnd gives 0..1. Something to wear comes in a random grade; the first of its kind is
- *  sure to come after so many misses */
-export function roll(t, kind, boss, rnd = Math.random, lv = BEASTS[kind]?.lv || 1) {
+ *  sure to come after so many misses. part < 1: the share of somebody who only helped (deeds.js): less often, fewer of a heap, and what is sure
+ *  after so many misses goes on being counted, but is handed over only to the one who did the most */
+export function roll(t, kind, boss, rnd = Math.random, lv = BEASTS[kind]?.lv || 1, part = 1) {
   const out = [], luck = 1 + stats(t).luck;
   for (const [q, p, sure = 0, n = 1] of dropsOf(kind, boss)) {
     const id = q[0] === '@' ? ownArm(t, +q[1]) : q[0] === '*' ? JOBS[JOB[Math.min(JOB.length - 1, Math.floor(rnd() * JOB.length))]].arms[+q[1] - 1] : q; if (!id) continue;
-    if (!graded(id)) { if (rnd() < p * luck) out.push([id, n]); continue; }
-    const first = sure && mine(t, id) && !has(t, id); if (first) t.pity[id] = (t.pity[id] || 0) + 1; if (rnd() < p * luck || (first && t.pity[id] >= sure)) { delete t.pity[id]; out.push([join(id, rollGrade(lv, boss, luck, rnd)), n]); } }
+    if (!graded(id)) { if (rnd() < p * luck * (n > 1 ? 1 : part)) { const m = part < 1 && n > 1 ? Math.floor(n * part + rnd()) : n; if (m) out.push([id, m]); } continue; }
+    const first = sure && mine(t, id) && !has(t, id); if (first) t.pity[id] = (t.pity[id] || 0) + 1; if (rnd() < p * luck * part || (first && part >= 1 && t.pity[id] >= sure)) { delete t.pity[id]; out.push([join(id, rollGrade(lv, boss, luck, rnd)), n]); } }
   return out; }
 /** one more for the book of monsters */
 export const beaten = (t, kind) => { if (BEASTS[kind]) t.book[kind] = Math.min(999999, (t.book[kind] || 0) + 1); };
 
-export const NAME = 14, VERSION = 6 /* 4 = levels to 120, friends. 5 = wings, the fashion house. 6 = companions are looked after and learn what makes them special. The server takes no save of an older page over that of a newer one */;
+export const NAME = 14, VERSION = 7 /* 4 = levels to 120, friends. 5 = wings, the fashion house. 6 = companions are looked after and learn what makes them special. 7 = mini-bosses in the book and in the orders. The server takes no save of an older page over that of a newer one */;
 /** a name fit to be shown: no control characters, no runs of spaces, never empty */
 export const tidy = (s, or = 'นักเดินทาง') => [...String(s ?? '').slice(0, 400).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{DI}\u2800<>]/gu, '').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, NAME).join('').trim() || or;
 export const fresh = (name, sex) => ({ v: VERSION, id: null, name: tidy(name), sex: sex === 'f' ? 'f' : 'm', job: null, adv: false, sk: {}, st: plain(), gold: 0, bag: {}, fail: {}, hat: null, mask: null, mouth: null, arm: null, pity: {}, quest: [0, 0], show: null, cook: 0, meal: null, pets: [], pet: -1, spared: 0, self: 1, miss: {}, nest: [], hatched: 0, dex: {}, eggs: 0, ride: 0, mount: -1, tales: {}, track: null, stall: null, book: {}, friends: [], asked: [] });

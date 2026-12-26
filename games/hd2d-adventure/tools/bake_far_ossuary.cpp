@@ -463,6 +463,7 @@ static vector<Folio> folios() { return {
   {"reaper", 112, 112, 92, {{"idle", 8, 7, true, [](float t) { return reaper(rIdle(t)); }}, {"slash", 10, 0, false, [](float t) { return reaper(rSlash(t)); }}, {"cast", 9, 0, false, [](float t) { return reaper(rCast(t)); }}, {"hurt", 3, 0, false, [](float t) { return reaper(rHurt(t)); }}}},
   {"dread", 112, 112, 90, {{"idle", 8, 7, true, [](float t) { return deathKnight(knIdle(t)); }}, {"walk", 12, 0, true, [](float t) { return deathKnight(knWalk(t)); }}, {"slashA", 9, 0, false, [](float t) { return deathKnight(knSlash(t)); }}, {"slashC", 10, 0, false, [](float t) { return deathKnight(knCleave(t)); }}, {"guard", 4, 0, false, [](float t) { return deathKnight(knGuard(t)); }}, {"hurt", 3, 0, false, [](float t) { return deathKnight(knHurt(t)); }}}},
   {"boneking", 208, 192, 160, {{"idle", 8, 7, true, [](float t) { return king(kIdle(t)); }}, {"walk", 12, 0, true, [](float t) { return king(kWalk(t)); }}, {"slashA", 10, 0, false, [](float t) { return king(kSlash(t)); }}, {"slam", 12, 0, false, [](float t) { return king(kSlam(t)); }}, {"roar", 7, 0, false, [](float t) { return king(kRoar(t)); }}}}}; }
+#ifndef FAR_NO_MAIN
 int main(int argc, char** argv) {
   const std::string out = argc > 1 ? argv[1] : ".", which = argc > 2 ? argv[2] : "boneking", want = std::string(",") + (argc > 3 ? argv[3] : "all") + ","; auto has = [&](const std::string& w) { return want == ",all," || want.find("," + w + ",") != std::string::npos; };
   for (auto& b : folios()) { if (which != b.n) continue; int N = 0; for (auto& p : b.plays) N += p.frames; const int cols = std::max(1, 2560 / b.w / 8) * 8, W = b.w, H = b.h; Img sheet(cols * W, (N * 8 + cols - 1) / cols * H); const std::string file = out + "/" + b.n + ".pam";
@@ -473,3 +474,4 @@ int main(int argc, char** argv) {
     for (auto& q : jobs) { int over = 0; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if ((!x || !y || x == W - 1 || y == H - 1) && sheet.at(q.slot % cols * W + x, q.slot / cols * H + y)[3]) over++; if (over) { int f = q.slot / 8, k = 0; while (f >= b.plays[k].frames) f -= b.plays[k++].frames; printf("%s %s:%d direction %d touches the edge (%d)\n", b.n, b.plays[k].name.c_str(), f, q.d, over); } } // nothing may be cut off
     writePAM(file, sheet); FILE* o = fopen((out + "/" + b.n + ".json").c_str(), "w"); fputs(js.c_str(), o); fclose(o); printf("%s: %zu pictures drawn, %zu shapes\n", b.n, jobs.size(), jobs.size() ? jobs[0].m->s.size() : 0); }
 }
+#endif

@@ -63,7 +63,7 @@ export class Crowd {
   constructor(h) {
     this.h = h; this.men = new Map(); this.folk = new Map(); this.t = 0; this.pick = 0; this.sig = ''; this.far = ''; document.body.classList.add('net'); const net = this.net = served ? new Online() : new Commons(), chat = this.chat = new Chat(h, this);
     net.on('peers', c => { for (const k of c.left) { this.folk.delete(k); this.gone(k); } for (const k of [...c.joined, ...c.updated]) this.meet(k); }); net.on('mv', L => { const now = performance.now() / 1000; for (const [k, ...m] of L) { const o = this.men.get(k) || this.meet(k); o?.step(m, now); } }); net.on('out', L => { for (const k of L) { const o = this.men.get(k); if (o) { o.steps.length = 0; o.hide(); } } });
-    net.on('do', q => this.men.get(q.peer)?.act(q.k, q.h)); net.on('say', l => chat.heard(l)); net.on('n', () => chat.count()); net.on('open', () => { chat.count(); this.sig = ''; }); net.on('close', () => chat.count()); net.on('new', () => chat.line(null, 'เกมมีรุ่นใหม่แล้ว โหลดหน้านี้ใหม่เพื่ออัปเดต')); net.start();
+    net.on('do', q => q.k === 'mvp' ? h.mvp?.crown(q.peer) : this.men.get(q.peer)?.act(q.k, q.h)); net.on('say', l => chat.heard(l)); net.on('n', () => chat.count()); net.on('open', () => { chat.count(); this.sig = ''; }); net.on('close', () => chat.count()); net.on('new', () => chat.line(null, 'เกมมีรุ่นใหม่แล้ว โหลดหน้านี้ใหม่เพื่ออัปเดต')); net.start();
     /* what I do, for the others */ h.arena.acted = (f, n) => { if (f === h.F && h.T && h.playing) net.act(n, h.P.heading); }; }
   /** the others who are here, as net.js reads them */
   get here() { return [...this.folk.values()]; }

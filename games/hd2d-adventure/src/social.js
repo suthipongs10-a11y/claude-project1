@@ -103,7 +103,7 @@ export class Social {
   close(m, r = NEAR) { const me = this.o.me(); return !!me && !m.off && m.land === me.land && now() - m.heard < 6000 && Math.hypot(m.x - me.x, m.z - me.z) <= r; }
   get beside() { return this.men.filter(m => m.h > 0 && this.close(m)); }
   /** my hero has won: exp = what the foe is worth, for whom it is worth something. Answers what comes on top for fighting together */
-  won(lv, exp, kind) { const n = this.beside.length; if (n) this.o.net.to(this.beside.map(m => m.peer), 'px', { e: Math.round(exp * 10) / 10, l: lv, k: kind }); return 1 + n * BONUS; }
+  won(lv, exp, kind, not) { const n = this.beside.length, L = this.beside.map(m => m.peer).filter(p => !not?.has(p)) /* who took part himself is paid by his own page */; if (L.length) this.o.net.to(L, 'px', { e: Math.round(exp * 10) / 10, l: lv, k: kind }); return 1 + n * BONUS; }
   whisper(L, s) { return L.length > 0 && this.o.net.to(L.map(w => w.peer), 'pm', { s }); }
 
   // ---- the round

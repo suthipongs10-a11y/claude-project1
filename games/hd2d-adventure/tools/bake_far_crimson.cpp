@@ -458,6 +458,7 @@ static void bake(const vector<Album>& all, int argc, char** argv) {
     int x0 = W, x1 = 0, y0 = H, y1 = 0; std::string cut; for (auto& q : jobs) { int u0 = W, u1 = 0, v0 = H, v1 = 0; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (sheet.at(q.slot % cols * W + x, q.slot / cols * H + y)[3]) { u0 = std::min(u0, x); u1 = std::max(u1, x); v0 = std::min(v0, y); v1 = std::max(v1, y); } if (u0 < 1 || v0 < 1 || u1 > W - 2 || v1 > H - 2) cut += " " + q.id + "/" + std::to_string(q.d) + (u0 < 1 ? "<" : "") + (u1 > W - 2 ? ">" : "") + (v0 < 1 ? "^" : "") + (v1 > H - 2 ? "v" : ""); x0 = std::min(x0, u0); x1 = std::max(x1, u1); y0 = std::min(y0, v0); y1 = std::max(y1, v1); }
     writePAM(out + "/" + b.n + ".pam", sheet); FILE* o = fopen((out + "/" + b.n + ".json").c_str(), "w"); fputs(js.c_str(), o); fclose(o); printf("%s: %zu of %d frames, %zu shapes, the drawing fills x %d..%d of %d, y %d..%d of %d%s%s\n", b.n, jobs.size(), N * 8, jobs.empty() ? 0 : jobs[0].m.p.size(), x0, x1, W, y0, y1, H, cut.size() ? ", TOUCHES THE EDGE:" : "", cut.c_str()); fflush(stdout); }
 }
+#ifndef FAR_NO_MAIN
 int main(int argc, char** argv) {
   bake({
     {"emperor", 240, 192, 136, {{"idle", 8, 7, true, emperor::idle}, {"walk", 8, 0, true, emperor::walk}, {"snap", 9, 0, false, emperor::snap9}, {"sting", 10, 0, false, emperor::sting10}, {"roar", 6, 0, false, emperor::roar}}},
@@ -466,3 +467,4 @@ int main(int argc, char** argv) {
     {"djinn", 112, 112, 90, {{"idle", 8, 7, true, djinn::idle}, {"cast", 10, 0, false, djinn::cast10}, {"slam", 9, 0, false, djinn::slam9}, {"hurt", 3, 0, false, djinn::hurt}}},
     {"anubis", 112, 120, 98, {{"idle", 8, 7, true, anubis::idle}, {"walk", 12, 0, true, anubis::walk}, {"slashA", 9, 0, false, anubis::slashA9}, {"slashC", 10, 0, false, anubis::slashC10}, {"cast", 9, 0, false, anubis::cast9}, {"hurt", 3, 0, false, anubis::hurt}}},
   }, argc, argv); }
+#endif

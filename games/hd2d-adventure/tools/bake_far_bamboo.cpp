@@ -437,4 +437,6 @@ static vector<Book> books() {
     {"tigerling", 104, 80, 58, {{"idle", 6, 6, true, U(cbIdle)}, {"walk", 8, 0, true, U(cbWalk)}, {"run", 8, 0, true, U(cbRun)}, {"claw", 9, 0, false, [](float t) { return cub(cbClaw(t), cbTrail(t, 0), cbTrail(t, 1)); }}, {"roar", 6, 0, false, U(cbRoar)}, {"hurt", 3, 0, false, U(cbHurt)}}},
     {"tiger", 208, 168, 122, {{"idle", 6, 6, true, T(tgIdle)}, {"walk", 8, 0, true, T(tgWalk)}, {"run", 8, 0, true, T(tgRun)}, {"claw", 10, 0, false, [](float t) { return tiger(tgClaw(t), clawTrail(t, 1)); }}, {"pounce", 8, 0, false, T(tgPounce)}, {"roar", 6, 0, false, T(tgRoar)}}}};
 }
+#ifndef FAR_NO_MAIN
 int main(int argc, char** argv) { dyes(); auto all = books(); bake(all, argc, argv); }
+#endif

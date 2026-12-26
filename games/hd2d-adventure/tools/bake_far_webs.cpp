@@ -368,4 +368,6 @@ static vector<Leaf> leaves() {
 }
 /** colours that sprite.js would take for the light of the element: said before anything is drawn */
 static void keyless(const char* n, const Box& b) { for (int i = 1; i < STUFFS; i++) for (uint32_t h : b[i].c) if (keyed(hex(h)) > 0) printf("  %s: tone %d colour %06x is %.2f key\n", n, i, h, keyed(hex(h))); }
+#ifndef FAR_NO_MAIN
 int main(int argc, char** argv) { keyless("queen", QUEEN); keyless("brood", BROOD); keyless("moth", MOTH); keyless("mantis", MANTIS); keyless("beetle", BEETLE); auto all = leaves(); bakeLeaves(all, argc, argv); }
+#endif

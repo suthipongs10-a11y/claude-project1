@@ -141,7 +141,7 @@ export const ITEMS = {
   // what came with the eggs stands at the end, so that the older pictures keep their places in icons.png
   ...lures(10), ...eggs(),
   lamp: { name: 'ตะเกียงฟักไข่', from: 'ลุงชื่นในเมืองธารศิลา พ่อค้าคาราวาน และมอนสเตอร์หลายชนิด', worth: 90, lamp: 1 },
-  sunlamp: { name: 'ตะเกียงสุริยา', from: 'บอสทุกตัว (หายาก)', worth: 1500, lamp: 2 },
+  sunlamp: { name: 'ตะเกียงสุริยา', from: 'บอสทุกตัว และมินิบอสบางตัว (หายาก)', worth: 1500, lamp: 2 },
   // hats of the fashion house
   beanie: chic('หมวกไหมพรมเหมียว', 1, SHOP, 500, { hearts: 0.3 }),
   snapback: chic('หมวกแก๊ปสตรีท', 1, SHOP, 700, { speed: 0.01 }),

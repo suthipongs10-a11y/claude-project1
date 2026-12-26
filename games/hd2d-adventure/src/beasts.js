@@ -13,6 +13,7 @@ import { AURA } from './vfx.js';
 import { heightAt } from './map.js';
 import { toil } from './jobs.js';
 import { FAR } from './far.js';
+import { WHO, kinds as small } from './minis.js';
 import { clamp, lerp, angDiff, TAU } from './util.js';
 
 const R = Math.random, { fire, frost, foe, heal, shadow, venom, earth, silk, wind } = AURA, dir = (m, g) => Math.atan2(g.P.x - m.x, g.P.z - m.z);
@@ -43,7 +44,7 @@ const burrow = (T, r, o) => ({ w: 0.55, act: T + 0.75, rec: 0.6, r: [3, 26], arm
 /** up on its wings, over the target, and down onto it: high = metres up, up = seconds up there, down = seconds of warning, r = the circle, v = how fast it follows */
 const swoop = (high, up, down, r, v, o) => ({ a: 'fly', loop: 'fly', act: up + down, at: 0.99, armor: true, hit: m => { m.free = true; m.y0 = m.y; m.spot = null; m.arena.sound.dash(); m.arena.fx.dust(m.x, m.y, m.z, 24, 2.4); },
   run: (m, dt, u, g) => { const t = u * (up + down); if (t < up) { m.lift = Math.min(high, m.lift + dt * 5); if (g) { const d = Math.hypot(g.P.x - m.x, g.P.z - m.z), q = Math.min(v, d / dt); m.h = dir(m, g); if (d > 0.1) { m.x += Math.sin(m.h) * q * dt; m.z += Math.cos(m.h) * q * dt; } } m.y0 += (Math.max(heightAt(m.x, m.z), 0.3) - m.y0) * Math.min(1, dt * 8); }
-    else { if (!m.spot) { const [x, z] = m.perch(g); m.spot = [m.x, m.z, x, z, m.y0, heightAt(x, z)]; m.tell(x, z, r, down, p => { m.lift = 0; m.burst(p, m.au, true); o.slam?.(m, p); }); } const k = clamp((t - up) / down), q = m.spot; m.x = lerp(q[0], q[2], clamp(k * 2)); m.z = lerp(q[1], q[3], clamp(k * 2)); m.y0 = lerp(q[4], q[5], clamp(k * 2)); m.lift = high * (1 - clamp((k - 0.62) / 0.36) ** 2); } m.y = m.y0 + m.lift; },
+    else { if (!m.spot) { const [x, z] = m.perch(g); m.spot = [m.x, m.z, x, z, m.y0, heightAt(x, z)]; m.tell(x, z, r, !m.mini ? down : (up + down - t - 0.02) / m.rate /* just before it is down: with the end of the move the circle would be gone, and nothing would happen */, p => { m.lift = 0; m.burst(p, m.au, true); o.slam?.(m, p); }); } const k = clamp((t - up) / down), q = m.spot; m.x = lerp(q[0], q[2], clamp(k * 2)); m.z = lerp(q[1], q[3], clamp(k * 2)); m.y0 = lerp(q[4], q[5], clamp(k * 2)); m.lift = high * (1 - clamp((k - 0.62) / 0.36) ** 2); } m.y = m.y0 + m.lift; },
   ...o, end: m => { m.lift = 0; m.free = false; m.y = heightAt(m.x, m.z); o.end?.(m); } });
 /** a wide gallop away from whoever comes too near, and round again towards the place where it lives. It hurts nobody */
 const flee = (T, v, o) => ({ a: 'run', loop: 'run', act: T, w: 0.22, at: 0.1, rec: 0.2, gap: 0.1, armor: true, shy: true, go: m => { m.nerve++; m.bend = R() < 0.5 ? 1 : -1; m.arena.sound.neigh?.(); },
@@ -160,6 +161,7 @@ export const KINDS = {
 /** the creatures of the lands of far.js, made with the moves above */
 const kit = { R, AURA, fire, frost, foe, heal, shadow, venom, earth, silk, wind, storm: AURA.storm, holy: AURA.holy, gold: AURA.gold, dir, ahead, lead, around, blow, charge, pounce, volley, line, blink, guard, summon, burrow, swoop, flee, cloud, heightAt, clamp, lerp, angDiff, TAU };
 for (const p of FAR) { const K = p.kinds(kit); for (const k in p.who) { const [lv, name, , boss] = p.who[k]; KINDS[k] = { name, lv, ...(boss ? { boss: true } : {}), ...K[k] }; } }
+{ const K = small(kit); for (const k in WHO) { const [lv, name] = WHO[k]; KINDS[k] = { name, lv, ...K[k] }; } }
 /** health of a kind at a level, and what it is worth */
 export const lifeOf = (k, lv) => k.k * (16 + 4 * lv);
-export const worth = (k, lv) => k.boss ? toil(lv) * 1.2 : toil(lv) / 15 * k.w;
+export const worth = (k, lv) => k.boss ? toil(lv) * 1.2 : k.mini ? toil(lv) * 0.54 : toil(lv) / 15 * k.w;

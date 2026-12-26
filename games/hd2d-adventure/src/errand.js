@@ -89,7 +89,7 @@ export class Errands {
     for (const c of D.camps) { if (c.kind !== kind) continue; const d = Math.hypot(c.x - P.x, c.z - P.z) - (c === this.camp ? 7 : 0) + (!c.live.length && c.t > 0 ? 45 : 0); if (d < bd) { bd = d; b = c; } } /* one that was just emptied can wait; the one we are on the way to is kept unless another is clearly nearer */
     this.camp = b; return b && { land, x: b.x, z: b.z, near: 6, camp: true }; }
   /** who in a land drops a thing most often, the rare ones and bosses last */
-  source(id, land) { let b = null, bp = 0; for (const k in BEASTS) { const B = BEASTS[k], q = B.land === land && B.drops.find(q => q[0] === id), p = q ? q[1] - (B.boss ? 2 : KINDS[k].rare ? 1 : 0) + 3 : 0; if (p > bp) { bp = p; b = k; } } return b; }
+  source(id, land) { let b = null, bp = 0; for (const k in BEASTS) { const B = BEASTS[k], q = B.land === land && B.drops.find(q => q[0] === id), p = q ? q[1] - (B.boss || B.mini ? 2 : KINDS[k].rare ? 1 : 0) + 3 : 0; if (p > bp) { bp = p; b = k; } } return b; }
   /** where the running step of an errand, or the one who gives it, is to be found */
   spot(id) {
     const T = this.h.T, s = taleStep(T, id), Q = TALES[id]; if (!s) return this.person(Q.who, Q.land); if (TEND.includes(s.do)) return null; if (s.land !== this.h.land.id) return { land: s.land };
@@ -119,7 +119,7 @@ export class Errands {
   chart(land) { const h = this.h, b = $('lands').querySelector(`[data-l=${land}]`), d = $('map'); h.input.on.map(); if (!d.open || !b) return; b.classList.add('errand-here'); d.addEventListener('close', () => b.classList.remove('errand-here'), { once: true }); h.hud.hint(`เลือก${landName(land)}ในแผนที่`, 7); }
   march() {
     const h = this.h, g = this.going, P = h.P; if (g && !P.hearts) this.going = null; if (!this.going || h.busy) return; const q = h.playing ? g.get() : null; if (!q || q.land !== h.land.id || q.x === undefined) { this.going = null; return; } const d = Math.hypot(q.x - P.x, q.z - P.z);
-    if (g.st === 'walk') { const L = h.brain.lure; if (L) { if (q.who) Object.assign(L, { x: q.x, z: q.z, y: q.y }); return; } this.going = null; if (q.f && d < 3.4 && !document.querySelector('dialog[open]')) this.talk(q.f); return; }
+    if (g.st === 'walk') { const L = h.brain.lure; if (L) { if (q.who) Object.assign(L, { x: q.x, z: q.z, y: q.y }); else if (!q.camp && Math.hypot(q.x - L.x, q.z - L.z) > 20) h.walk(q); /* a mini-boss has moved on */ return; } this.going = null; if (q.f && d < 3.4 && !document.querySelector('dialog[open]')) this.talk(q.f); return; }
     if (g.st === 'warp') { if (Math.hypot(P.x - g.to[0], P.z - g.to[1]) > 4) { if (performance.now() - g.since > 5000) this.going = null; return; } }
     else { /* a crystal much nearer to it than we are saves the walk */ const w = features.warps.map(w => [Math.hypot(w.to[0] - q.x, w.to[1] - q.z), w]).sort((a, b) => a[0] - b[0])[0]; if (w && d - w[0] > 45) { Object.assign(g, { st: 'warp', to: w[1].to, since: performance.now() }); h.warp(w[1]); return; } }
     g.st = 'walk'; if (d > q.near) h.walk(q); else this.march(); }

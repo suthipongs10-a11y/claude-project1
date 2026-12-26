@@ -53,10 +53,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #boss{width:100%;display:none}#boss.on{display:block}
 #boss b{font-weight:600;font-size:18px;color:#ffd9d0}#boss small{margin-left:6px;font-size:14px;color:rgba(251,243,223,.85)}
 #boss div{height:11px;background:rgba(10,8,10,.75);box-shadow:0 0 0 1.5px var(--line);margin-top:3px}
-#boss i{display:block;height:100%;background:linear-gradient(90deg,#ff3b57,#ff8b3d);box-shadow:0 0 14px rgba(255,80,80,.8);transition:width .18s}
+#boss.mini b{color:#ffdfb8}#boss.mini i{background:linear-gradient(90deg,#ff8a2b,#ffc65a);box-shadow:0 0 12px rgba(255,170,70,.7)}#boss.mini div{height:9px}#boss.mini small::before{content:'มินิบอส '}#boss i{display:block;height:100%;background:linear-gradient(90deg,#ff3b57,#ff8b3d);box-shadow:0 0 14px rgba(255,80,80,.8);transition:width .18s}
 #combo{font-weight:600;font-size:30px;line-height:1;color:var(--au);opacity:0;transition:opacity .3s;text-shadow:0 0 16px var(--au),0 2px 3px #000}
 #combo.on{opacity:1}#combo small{font-size:16px;margin-left:6px;color:var(--ink)}
-#banner{position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none;font-weight:600;font-size:clamp(34px,6vw,68px);line-height:1.25;opacity:0;color:#fff;text-shadow:0 0 14px var(--bc),0 0 44px var(--bc),0 3px 5px rgba(0,0,0,.7)}
+#banner{position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none;font-weight:600;font-size:clamp(34px,6vw,68px);line-height:1.25;text-wrap:balance;opacity:0;color:#fff;text-shadow:0 0 14px var(--bc),0 0 44px var(--bc),0 3px 5px rgba(0,0,0,.7)}
 #banner.on{animation:ban var(--bt,1.7s) both}
 @keyframes ban{0%{opacity:0;transform:scale(1.5);letter-spacing:.14em}12%{opacity:1;transform:none;letter-spacing:.02em}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 /* actions */
@@ -87,7 +87,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #act .paw,.riding #act #bDash svg:not(.paw){display:none}.riding #act #bDash .paw{display:block}#act :is(#bRide,#bSit){width:50px;height:50px}#act #bRide[hidden],.touch #act #bRide[hidden]{display:none}#act :is(#bRide,#bSit) svg{width:27px;height:27px;color:#ffe2a0;filter:none}#act :is(#bRide,#bSit)[aria-pressed=true]{background:rgba(233,196,106,.42);border-color:#ffd76a}#act #bSit[aria-pressed=true] svg{color:#fff}
 #act #bDuty{width:42px;height:42px;touch-action:manipulation}#act #bDuty svg{width:23px;height:23px;color:var(--ink);filter:none}#act #bDuty.set{border-color:var(--gold)}#act #bDuty.set svg{color:var(--gold)}#act #bDuty::before{background:none}
 #hint{left:50%;bottom:112px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 40px));text-align:center;font-size:17px;padding:6px 22px;background:linear-gradient(90deg,transparent,rgba(10,18,14,.66) 18%,rgba(10,18,14,.66) 82%,transparent);transition:opacity .4s}
-#hint{width:max-content}.play #hint:empty,.play #hint.off{opacity:0}
+#hint{width:max-content;text-wrap:balance}.play #hint:empty,.play #hint.off{opacity:0}
 @media (max-width:1240px){#mini span{display:none}}
 @media (max-width:1060px){#act{gap:7px;left:16px;transform:none}#act button{width:50px;height:50px}}
 @media (max-width:860px){body:not(.touch) #mini{bottom:108px}}
@@ -115,7 +115,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .touch #mini{right:auto;left:20px;top:112px;bottom:auto;width:96px;height:96px}
 .touch #mini canvas{width:96px;height:96px}.touch #mini span{display:none}
 .touch #hint{bottom:24px;width:max-content;max-width:max(210px,calc(100vw - 490px));font-size:15.5px}
-.touch #top{top:12px;width:min(300px,calc(100vw - 400px))}.touch #boss b{font-size:16px}
+.touch #top{top:12px;width:min(300px,calc(100vw - 400px))}.touch #boss b{font-size:16px}@media (orientation:portrait){.touch #boss.mini small::before{content:none}.touch #boss.mini b{font-size:14px}}
 @media (max-height:384px){.touch #bL,.touch #bR{display:none}.touch #stick{top:calc(100% - 72px)}.touch #mini,.touch #mini canvas{width:82px;height:82px}}
 @media (max-height:330px){.touch #act{--k:.86}}
 @media (orientation:portrait){.touch #act #bSit{--r:171px;--b:236px}.touch #hint{bottom:284px;max-width:calc(100vw - 32px)}.touch #top{left:auto;right:18px;top:120px;transform:none;width:calc(100vw - 160px);max-width:340px}.touch #stick{left:74px;top:calc(100% - 128px)}}
@@ -218,7 +218,7 @@ body:not([data-title=lab]) #keys .lab,[data-title=lab] #keys .life{display:none}
 @media (max-width:480px){#lvN.up::after{content:""}}
 @media (orientation:portrait) and (max-width:620px){.touch #bL,.touch #bR{top:90px}.touch.me #tasks{top:138px}}
 @media (max-width:800px){body:not(.touch) #tasks{width:250px}}
-@media (max-width:940px){body:not(.touch) #skill{top:102px;max-height:calc(100dvh - 274px)}}#boss{white-space:nowrap}
+@media (max-width:940px){body:not(.touch) #skill{top:102px;max-height:calc(100dvh - 274px)}}#boss{white-space:nowrap}@media (orientation:portrait) and (max-width:380px){.touch #boss b{font-size:13px}}
 @media (orientation:portrait){.touch.me{--bp:230px}.touch.me #top{top:var(--bp)}}@media (orientation:portrait) and (max-width:620px){.touch.me #top{top:max(var(--bp),calc(var(--tb,168px) + 3px))}}
 @media (orientation:portrait) and (max-width:620px){#banner{top:37%;font-size:30px}}
 @media (max-height:460px){#sex canvas{width:84px;height:99px}#mine canvas{width:73px;height:99px}#mine canvas.winged{width:125px;height:99px}#make{align-items:center;gap:16px;margin:6px 0 10px}#sex label{padding:2px 10px 3px}#mine{margin:6px 0 10px}#mine b{font-size:23px}#nm{height:42px}#alt button{height:44px;font-size:16px}#bag{max-height:calc(100dvh - 8px);margin:4px 4px 4px auto}.touch #tasks{width:min(236px,calc(50vw - 168px))}#banner{font-size:36px}#title{padding:14px 40px}#title h1{font-size:34px}#tag,#title #kitN{display:none}#pick .face{--z:1}#pick button{flex-basis:92px;padding:3px 0 4px;font-size:15px}#title #line,#line{margin-top:6px;font-size:16px}#choose{margin:6px 0 10px}#keys{margin-top:10px;font-size:14.5px;gap:1px 18px}#go{height:46px;font-size:19px}}
