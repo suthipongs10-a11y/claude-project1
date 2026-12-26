@@ -17,7 +17,7 @@ css('bench-css', `@media (min-width:640px){#bench{height:min(752px,calc(100dvh -
 @media (max-height:460px){.benchForge{min-height:0}.benchForge canvas{width:230px}.benchGot>.ic{--s:45px;margin:10px}}`);
 
 const TABS = [['arm', 'อาวุธ'], ['head', 'หมวก หน้ากาก ปาก'], ['pet', 'ของคู่หู']], HEAD = [['hat', 'หมวก'], ['mask', 'หน้ากาก'], ['mouth', 'ของคาบปาก']], PET = [['hat', 'ของใส่หัว'], ['charm', 'เครื่องราง']];
-const GLOW = ['gold', 'heal', 'frost', 'storm', 'gold'], pc = v => { const n = v * 100; return `${n && n < 10 ? Math.round(n * 10) / 10 : Math.round(n)}%`; }, p = (text, cls = '') => el('p', cls, text);
+const GLOW = ['gold', 'heal', 'frost', 'fire', 'foe'], pc = v => { const n = v * 100; return `${n && n < 10 ? Math.round(n * 10) / 10 : Math.round(n)}%`; }, p = (text, cls = '') => el('p', cls, text);
 /** the moments of the three strokes, when the result is shown, and how long one swing takes */
 const BLOW = [0.34, 0.82, 1.3], END = 1.5, SWING = 0.42;
 /** what one thing gives in every grade: [five short texts, what stays the same in all of them] */

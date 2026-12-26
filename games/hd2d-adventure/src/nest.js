@@ -14,7 +14,7 @@ import { $, el, css, num, coins, pic, named, button } from './ui.js';
 
 const R = Math.random, calm = matchMedia('(prefers-reduced-motion: reduce)'), PAW = h => h.touch() ? 'แตะปุ่มคู่หู' : 'กด O';
 /** the light of each grade, in the terms of vfx.js */
-export const SHINE = ['silk', 'heal', 'frost', 'storm', 'gold'], gradeOf = key => GRADES[split(key)[1]];
+export const SHINE = ['silk', 'heal', 'frost', 'fire', 'foe'], gradeOf = key => GRADES[split(key)[1]];
 /** a time in words: one looks at it to know whether a walk or a boss fits in between */
 export const span = s => s < 50 ? 'ไม่ถึงนาที' : `ประมาณ ${Math.max(1, Math.round(s / 60))} นาที`, left = s => s < 9 ? 'อีกอึดใจเดียว' : 'อีก' + span(s);
 /** the grade as stars, one to five, in its own colour */

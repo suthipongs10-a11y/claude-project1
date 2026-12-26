@@ -9,13 +9,13 @@ import { rides } from './riding.js';
 import { WAYS, ARMORY, STEP_LV, STEP_ATK, STEPS, suits, armOf } from './ways.js';
 import { lines, ofArm } from './attr.js';
 
-/** five grades. k = strength of everything it gives, worth = times the price, share = how often a thing that falls is of this grade */
+/** five grades; css is the same in the bag (index.html .g1-.g4), on the ground and in the chat (chat.js .r1-.r4). k = strength of everything it gives, worth = times the price, share = how often a thing that falls is of this grade */
 export const GRADES = [
   { name: 'ธรรมดา', css: '#dcd8cc', k: 1, worth: 1 },
   { name: 'ดี', css: '#7fe08a', k: 1.08, worth: 1.8, share: 0.24, from: 1 },
-  { name: 'หายาก', css: '#63b4ff', k: 1.17, worth: 3.6, share: 0.07, from: 10 },
-  { name: 'มหากาพย์', css: '#c78bff', k: 1.28, worth: 8, share: 0.016, from: 20 },
-  { name: 'ตำนาน', css: '#ffc94a', k: 1.42, worth: 20, share: 0.003, from: 35 },
+  { name: 'หายาก', css: '#74bbff', k: 1.17, worth: 3.6, share: 0.07, from: 10 },
+  { name: 'มหากาพย์', css: '#ffa552', k: 1.28, worth: 8, share: 0.016, from: 20 },
+  { name: 'ตำนาน', css: '#ff7f73', k: 1.42, worth: 20, share: 0.003, from: 35 },
 ];
 
 const hat = (name, lv, from, o) => ({ slot: 'hat', name, lv, from, ...o }), mask = (name, lv, from, o) => ({ slot: 'mask', name, lv, from, ...o }), mouth = (name, lv, from, o) => ({ slot: 'mouth', name, lv, from, ...o });

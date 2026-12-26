@@ -9,7 +9,7 @@ const R = Math.random, coin = (g, x, y, r) => { g.fillStyle = '#7d4e0c'; g.begin
 export class Loot {
   constructor(vfx, sound) { this.vfx = vfx; this.sound = sound; this.list = []; this.haste = 1; /* below 1: things do not lie about for long */ this.pic = new Image(); this.pic.src = './assets/wear/icons.png'; }
   /** drops: [[key, how many], ...]; the better the grade, the longer it lies there and the brighter the light over it. 'gold' = coins */
-  drop(x, y, z, drops) { const a0 = R() * TAU; drops.forEach(([id, n], i) => { const a = a0 + i / drops.length * TAU, v = drops.length > 1 ? 2.1 : 1.2, I = item(id), rare = !!(I?.slot || I?.pslot || I?.lure || I?.egg || I?.lamp === 2), g = grade(id); this.list.push({ id, n, rare, g, au: [AURA.gold, AURA.heal, AURA.frost, AURA.storm, AURA.gold][rare ? g : 0], css: id === 'gold' ? '#ffd457' : g ? GRADES[g].css : rare ? '#ffe9b0' : '#f3efe2', x, y: y + 0.5, z, vx: Math.cos(a) * v, vy: 4.6, vz: Math.sin(a) * v, t: 0, wait: rare ? 2.0 + g * 0.35 : 0.95 + i * 0.1 }); }); }
+  drop(x, y, z, drops) { const a0 = R() * TAU; drops.forEach(([id, n], i) => { const a = a0 + i / drops.length * TAU, v = drops.length > 1 ? 2.1 : 1.2, I = item(id), rare = !!(I?.slot || I?.pslot || I?.lure || I?.egg || I?.lamp === 2), g = grade(id); this.list.push({ id, n, rare, g, au: [AURA.gold, AURA.heal, AURA.frost, AURA.fire, AURA.foe][rare ? g : 0], css: id === 'gold' ? '#ffd457' : g ? GRADES[g].css : rare ? '#ffe9b0' : '#f3efe2', x, y: y + 0.5, z, vx: Math.cos(a) * v, vy: 4.6, vz: Math.sin(a) * v, t: 0, wait: rare ? 2.0 + g * 0.35 : 0.95 + i * 0.1 }); }); }
   /** hands over everything at once: you are leaving */
   sweep(got) { const L = this.list; this.list = []; for (const o of L) got(o.id, o.n); }
   update(dt, P, got) {
