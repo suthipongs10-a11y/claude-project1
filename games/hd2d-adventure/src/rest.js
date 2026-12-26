@@ -26,7 +26,7 @@ export class Rest {
   get grab() { return this.h.playing && !this.h.P.hearts; }
   /** the auto mode waits for whoever sits, or is about to */
   get still() { return this.h.P.sit || this.ask > 0; }
-  press(a) { if (a === 'sit') this.back(); else if (a === 'night' || a === 'auto' || a === 'party') this.h.actions[a](); else if (['bag', 'skill', 'attr', 'log', 'pet', 'cls', 'ride', 'duty'].includes(a)) this.nudge(); }
+  press(a) { if (a === 'sit') this.back(); else if (a === 'night' || a === 'auto' || (a === 'party' && !this.h.T)) this.h.actions[a](); else if (['bag', 'skill', 'attr', 'log', 'pet', 'cls', 'ride', 'duty', 'party'].includes(a)) this.nudge(); }
   /** no window opens for whoever lies on the ground: that button is what counts now */
   nudge() { if (this.h.P.hearts) return false; const c = this.e.classList; c.remove('no'); void this.e.offsetWidth; c.add('no'); return true; }
 

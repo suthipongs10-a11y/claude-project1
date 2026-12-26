@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { ITEMS } from './items.js';
 import { sheet } from './sheet.js';
 
-const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1 };   // ears and horns leave the hair alone, everything else presses it flat
+const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1, stripes: 1 };   // ears and horns leave the hair alone, everything else presses it flat
 /** the colour of the hair in the greater forms, darkest first; WAS = the hair everybody starts with, as it is on the flat sheets */
 const WAS = [0x4a2a26, 0x7a4632, 0xa96a3e, 0xd39a58, 0xf6cf8c], HAIR = {
   knight: [0x76688a, 0xb0a4ac, 0xe0d6c4, 0xf8f0d6, 0xffffff], mage: [0x4a3a7c, 0x7e6cb4, 0xb4a4de, 0xdcd2f6, 0xffffff], archer: [0x3f7264, 0x86b488, 0xc6cc84, 0xf0e4a0, 0xfffad4], priest: [0x94704e, 0xc8a26c, 0xeed69c, 0xfff2c8, 0xfffff2], assassin: [0x565a85, 0x8a90b9, 0xb9c2de, 0xe2e8f5, 0xffffff], merchant: [0x6a1c1a, 0xa8381c, 0xe06428, 0xfa9a46, 0xffd894] };
@@ -55,6 +55,7 @@ function blade(A, H, n, meta) {
     for (const l of H) { if (!l) continue; const [pic, m, p] = cell(l, i), x0 = Math.max(ox, m[p + 4]), y0 = Math.max(oy, m[p + 5]), x1 = Math.min(ox + W, m[p + 4] + m[p + 2]), y1 = Math.min(oy + Q, m[p + 5] + m[p + 3]); if (x1 > x0 && y1 > y0) g.drawImage(pic, m[p] + x0 - m[p + 4], m[p + 1] + y0 - m[p + 5], x1 - x0, y1 - y0, X + x0 - ox, Y + y0 - oy, x1 - x0, y1 - y0); } }
   const d = g.getImageData(0, 0, c.width, c.height), p = d.data, gem = new Set(A.gem || []); for (let i = 0; i < p.length; i += 4) if (p[i + 3]) p[i + 3] = gem.has(p[i] << 16 | p[i + 1] << 8 | p[i + 2]) || p[i] === p[i + 2] && p[i] > p[i + 1] + 40 ? 255 : 235; g.putImageData(d, 0, 0);   // fully opaque = it shines, see BLADE in sprite.js
   return { tex: picture(c), meta: { ...meta, cut } }; }
+/** a texture of a canvas, or of a picture that came with a sheet */
 export const picture = c => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = 4; return t; };
 
 // ---- small flat pictures of the same person: title screen, bag, and the round button in the corner

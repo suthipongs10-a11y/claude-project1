@@ -1,13 +1,13 @@
 """Draws assets/faces.png for the class picker: every class standing at ease, 12 frames of 56x72 in a row, one row per class.
     python3 tools/bake_faces.py      (after pack_sprites.py; reads the packed sheets in assets/)"""
-import json, os
+import os, sheets
 import numpy as np
 from PIL import Image
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets'); CW, CH = 56, 72
 LOOK = [('hero', '5fcbff'), ('mage', 'ff8b3d'), ('archer', '7df0b0'), ('priest', 'ffe08a'), ('assassin', 'f06ad0')]        # class sheet, colour of the glowing parts
 out = Image.new('RGBA', (CW * 12, CH * len(LOOK)))
 for row, (name, css) in enumerate(LOOK):
-    sheet = Image.open(f'{A}/{name}.png').convert('RGBA'); m = json.load(open(f'{A}/{name}.json')); q = m['anims']['idle']; glow = np.array([int(css[i:i + 2], 16) for i in (0, 2, 4)], float)
+    sheet = Image.open(f'{A}/{name}.png').convert('RGBA'); m = sheets.get(f'{A}/{name}.png'); q = m['anims']['idle']; glow = np.array([int(css[i:i + 2], 16) for i in (0, 2, 4)], float)
     for f in range(12):
         x, y, w, h, ox, oy = m['cut'][(q['start'] + f) * 8 * 6:][:6]; full = Image.new('RGBA', (m['fw'], m['fh'])); full.paste(sheet.crop((x, y, x + w, y + h)), (ox, oy))
         c = full.crop((m['fw'] // 2 - CW // 2, m['base'] - CH + 6, m['fw'] // 2 + CW // 2, m['base'] + 6)); p = np.array(c).astype(float); r, g, b = p[..., 0], p[..., 1], p[..., 2]; key = ((np.minimum(r, b) - g > 20) & (np.abs(r - b) < 6)).astype(float)[..., None]

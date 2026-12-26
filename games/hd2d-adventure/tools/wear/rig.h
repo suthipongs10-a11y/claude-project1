@@ -64,6 +64,18 @@ static void sew(Rig& r, const Net& c, int mat, int group, float k, float folds =
 /** a band along the hem, out = how far below the last row */
 static void trim(Rig& r, const Net& c, int mat, float w, float out, float bias = 0) { auto at = [&](int j) { V e = c.p[j][c.l - 1]; e = e + norm(e - c.p[j][c.l - 2]) * out; e.y = std::max(e.y, w); return e; }; for (int j = 0; j < (c.ring ? c.n : c.n - 1); j++) r.m.cone(at(j), at((j + 1) % c.n), w, w, mat, 0, 0, bias); }
 
+// ---- what the great weapons share
+/** one step along a blade: how far from the hand, how far aside, half its width there */
+struct Cut { float y, x, w; };
+/** a broad blade from the hand g along d, its flat side in the plane of d and s: two rows side by side, one in the light, one in the shadow */
+static void blade(Model& m, V g, V d, V s, std::initializer_list<Cut> l, int mat, float lit, float dark) { const Cut* a = l.begin(); for (const Cut* b = a + 1; b != l.end(); a = b++) for (int k = -1; k <= 1; k += 2) m.cone(g + d * a->y + s * (a->x + k * a->w * 0.46f), g + d * b->y + s * (b->x + k * b->w * 0.46f), a->w * 0.56f, std::max(0.25f, b->w * 0.56f), mat, 0, 0, k > 0 ? lit : dark); }
+/** a line through several points, its thickness from r0 to r1 */
+static void line(Model& m, std::initializer_list<V> l, float r0, float r1, int mat, float bias = 0, float step = 0) { const int n = l.size() - 1; int i = 0; const V* a = l.begin(); for (const V* b = a + 1; b != l.end(); a = b++, i++) m.cone(*a, *b, mixf(r0, r1, (float)i / n), mixf(r0, r1, (i + 1.f) / n), mat, 0, 0, bias + step * i); }
+/** the frame of something flat (wings, a web, a blade): once it is left on the ground it lies on its side and does not stick in the earth like a sail */
+static M flatten(const Rig& r, M B) { const V d = B.y; if (r.q.laid <= 0 || fabsf(d.y) > 0.85f) return B; V x = norm(cross(V{0, 1, 0}, d)); if (dot(x, B.x) < 0) x = x * -1.f; x = mix(B.x, x, r.q.laid); x = norm(x - d * dot(x, d)); return {x, d, cross(x, d)}; }
+/** a long staff with a big head (a ball of size R, far along d from the hand g) slides back through the hand until its head is inside the picture from all eight sides */
+static float slide(V g, V d, float far, float R) { float back = 0; for (int k = 0; k < 60; k++) { const V h = g + d * (far - back); const float out = hypotf(h.x, h.z); if (out + R < 39 && h.y * 0.891f + out * 0.454f + R < 67 && h.y * 0.891f - out * 0.454f - R > -11) break; back += 0.25f; } return back; }
+
 // ---- what a file in this folder tells the baker about itself
 struct JobArt { void (*body)(Rig&) = nullptr;   // clothes, arms, legs and head skin; r.adv = the advanced outfit, r.girl = hers. No hair, no weapon
   void (*hair)(Rig&) = nullptr;                 // the advanced hair (r.girl), full, without a hat

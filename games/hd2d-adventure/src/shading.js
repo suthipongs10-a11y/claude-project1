@@ -66,7 +66,7 @@ let DAY = THEMES.home.day, NIGHT = THEMES.home.night, dusk = 0, mood = 0;
 export function setMood(k) { mood = k; U.uNight.value = Math.max(k, dusk); for (const n in DAY) U[n].value.setRGB(...DAY[n].map((v, i) => v + (NIGHT[n][i] - v) * k)); }
 
 /** the light and the colours of another land */
-export function setTheme(T) { DAY = T.day; NIGHT = T.night; dusk = T.dusk; for (const k in T) if (k[0] === 'u') { if (Array.isArray(T[k])) U[k].value.set(...T[k]); else U[k].value = T[k]; } setMood(mood); }
+export function setTheme(T) { SUN.set(...(T.sun || [-0.60, 0.74, 0.34])).normalize(); DAY = T.day; NIGHT = T.night; dusk = T.dusk; for (const k in T) if (k[0] === 'u') { if (Array.isArray(T[k])) U[k].value.set(...T[k]); else U[k].value = T[k]; } setMood(mood); }
 
 const loader = new THREE.TextureLoader();
 export async function loadTexture(url, { srgb = true, nearest = true, repeat = true, mips = true, flipY = false } = {}) {

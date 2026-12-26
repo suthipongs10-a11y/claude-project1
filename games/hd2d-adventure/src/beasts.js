@@ -11,6 +11,8 @@
 // g = the target: { x, z, dx, dz, d, dy, P }. All danger is shown as red circles first: m.tell(x, z, r, t, fn).
 import { AURA } from './vfx.js';
 import { heightAt } from './map.js';
+import { toil } from './jobs.js';
+import { FAR } from './far.js';
 import { clamp, lerp, angDiff, TAU } from './util.js';
 
 const R = Math.random, { fire, frost, foe, heal, shadow, venom, earth, silk, wind } = AURA, dir = (m, g) => Math.atan2(g.P.x - m.x, g.P.z - m.z);
@@ -155,7 +157,9 @@ export const KINDS = {
     { n: 'สุสานกลืนวิญญาณ', a: 'cast', p: 2, r: [0, 13], cd: 6, w: 0.7, rec: 0.6, hit: (m, g) => { if (g) { const x = g.P.x, z = g.P.z, a = R() * TAU; m.tell(x, z, 1.5, 0.95, p => m.burst(p, shadow, true), { keep: true }); for (let j = 1; j < 3; j++) for (let i = 0; i < 4; i++) { const q = around(x, z, j * 2.6, a + i * TAU / 4 + (j - 1) * 0.78); m.later(j * 0.22, () => m.tell(...q, 1.25, 0.9, p => m.burst(p, shadow), { keep: true })); } } } },
     { n: 'วงแหวนมรณะ', a: 'summon', r: [0, 9], cd: 9, w: 0.9, act: 0.7, rec: 0.5, armor: true, hit: m => { m.k = 0; m.kt = 0; }, run: (m, dt) => { if ((m.kt -= dt) < 0 && m.k < 2) { m.kt = 0.45; for (let i = 0; i < 12; i++) m.bolt((i + m.k * 0.5) / 12 * TAU, { au: shadow, v: 6, t: 1.6, look: 'orb', w: 0.36 }); m.k++; } } }, { n: 'ก้าวข้ามมิติ', a: 'cast', p: 4, cd: 6, ...blink('away', { r: [0, 1.8] }) }] },
 };
+/** the creatures of the lands of far.js, made with the moves above */
+const kit = { R, AURA, fire, frost, foe, heal, shadow, venom, earth, silk, wind, storm: AURA.storm, holy: AURA.holy, gold: AURA.gold, dir, ahead, lead, around, blow, charge, pounce, volley, line, blink, guard, summon, burrow, swoop, flee, cloud, heightAt, clamp, lerp, angDiff, TAU };
+for (const p of FAR) { const K = p.kinds(kit); for (const k in p.who) { const [lv, name, , boss] = p.who[k]; KINDS[k] = { name, lv, ...(boss ? { boss: true } : {}), ...K[k] }; } }
 /** health of a kind at a level, and what it is worth */
 export const lifeOf = (k, lv) => k.k * (16 + 4 * lv);
-export const need = lv => 90 + lv * 70;
-export const worth = (k, lv) => k.boss ? need(lv) * 1.2 : need(lv) / 15 * k.w;
+export const worth = (k, lv) => k.boss ? toil(lv) * 1.2 : toil(lv) / 15 * k.w;

@@ -1,6 +1,7 @@
-// The five lands beyond the island: their shape, light, colours, paths, who lives there and how strong they are.
+// The lands beyond the island (those from level 53 on stand in files of their own, see far.js): their shape, light, colours, paths, who lives there and how strong they are.
 // Written in local metres (x = east, z = south, 0,0 = the middle of the land); `S` moves them onto the shared height grid.
 import { curve, noise, fbm, smooth } from './util.js';
+import { FAR } from './far.js';
 
 export const S = -51;
 const pts = s => s.trim().split(/\s+/).map(p => { const [x, z, ...r] = p.split(',').map(Number); return [x + S, z, ...r]; });
@@ -113,6 +114,11 @@ export const REALMS = {
     boss: { kind: 'lich', x: 4, z: -46 }, chest: [28, -50], gems: pts('-20,24 -56,30 -58,-22 -32,-46 -12,-34 26,-30 44,-50 62,-20 52,34 22,46 -36,46 44,24'),
   },
 };
-for (const D of Object.values(REALMS)) {   // the hand-written spots, moved onto the grid
+/** the hand-written spots, moved onto the grid */
+const place = D => {
   const on = q => [q[0] + S, q[1]]; for (const w of D.warps) { [w.x, w.z] = on(w.at); w.to = on(w.to); w.realm = D.id; } D.mobs = D.mobs.map(([k, x, z, n]) => [k, x + S, z, n]); D.boss.x += S; D.chest = on(D.chest); D.labels = D.labels.map(([t, x, z]) => [t, x + S, z]);
-}
+};
+for (const D of Object.values(REALMS)) place(D);
+/** what a pack of far.js needs to write down its shape */
+const kit = { pts, road, box, near, S, curve, noise, fbm, smooth, like: id => REALMS[id] };
+for (const p of FAR) { const D = REALMS[p.id] = { ...p.realm(kit), id: p.id, name: p.name, lv: p.lv, css: p.css, note: p.note, dust: p.dust, stone: p.stone }; if (D.warps[0].x === undefined) place(D); /* some packs have done it themselves */ }

@@ -1,4 +1,4 @@
-"""Draws the eggs: assets/eggs.png with eggs.json (14 kinds, 6 pictures each, the same from all 8 sides, packed by pack_sprites.py), and the 20
+"""Draws the eggs: assets/eggs.png (14 kinds, 6 pictures each, the same from all 8 sides, packed by pack_sprites.py), and the 20
 pictures for the bag that came with them (4 lures, 14 eggs, 2 lamps), which pack_icons.py puts at the end of the strip.
     python3 tools/bake_eggs.py [preview folder]      (needs numpy, pillow)
 Pictures of a kind: 0 whole, 1 a first crack, 2 cracks everywhere with light in them, 3 the lower half standing open, 4 the upper half, lying, 5 whole and

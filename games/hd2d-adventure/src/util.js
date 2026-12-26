@@ -7,6 +7,8 @@ export const TAU = Math.PI * 2;
 export const FONT = 'Mitr, Nunito, "Leelawadee UI", Thonburi, "Noto Sans Thai", sans-serif';
 /** the letters are fetched before the first sign is painted; after a few seconds the game goes on without them */
 export const letters = () => Promise.race([Promise.all([400, 500, 600].flatMap(w => [document.fonts?.load(`${w} 20px Mitr`, 'ก'), document.fonts?.load(`${w} 20px Nunito`, 'A')])).catch(() => { }), new Promise(r => setTimeout(r, 5000))]);
+/** in a narrow row the browser cuts these two in the middle: their letters are joined, and a cut is allowed before and after */
+export const keep = s => s.replace(/ดาเมจ|คริติคอล/g, w => `\u200b${w.replace(/(?!^)[ก-ฮเ-ไ]/g, '\u2060$&')}\u200b`);
 export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 /** small seeded generator, so the world is identical on every load */

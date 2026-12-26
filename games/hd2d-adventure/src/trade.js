@@ -3,7 +3,7 @@
 // Of a traveller t it uses  bag, gold, stall: null | { open, land, at: [x, z, heading], list: [[key, how many, price of one]], till: coins
 //   waiting to be picked up, sold: [[key, how many, coins]] the last few, when: the time (ms) it was last looked after }
 import { ITEMS, IDS, GRADES, FULL, RICH, SLOTS, valid, item, base, join, graded, give, spare, price, label } from './wares.js';
-import { JOBS, JOB } from './jobs.js';
+import { JOBS, JOB, TOP } from './jobs.js';
 import { BEASTS, rollGrade } from './bestiary.js';
 import { DISH, DISHES } from './food.js';
 import { PET, PETS, lure, egg } from './pets.js';
@@ -64,7 +64,7 @@ export const seal = o => `${o.gold}|${Object.keys(o.items).sort().map(k => `${k}
 const WHO = ['ภูผา', 'ใบชา', 'น้ำค้าง', 'ขุนเขา', 'ดาวเรือง', 'สายหมอก', 'ตะวัน', 'พิรุณ', 'กล้วยไม้', 'ศิลา'], pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
 /** somebody with things to swap, about as far as you are */
 export function visitor(lv, rnd = Math.random) {
-  const job = pick(JOB, rnd), v = { name: pick(WHO, rnd), sex: rnd() < 0.5 ? 'f' : 'm', job, lv: Math.min(60, Math.max(10, lv + Math.floor(rnd() * 9) - 3)), gold: Math.round((60 + lv * 45) * (0.6 + rnd() * 1.6)), bag: {}, likes: [] }, near = IDS.filter(id => graded(id) && !ITEMS[id].egg && ITEMS[id].cls !== 'novice' && !ITEMS[id].adv && ITEMS[id].lv <= lv + 6 && ITEMS[id].lv >= Math.min(lv - 22, 10)), goods = IDS.filter(id => { const I = ITEMS[id]; return I.stuff || I.raw || (I.eat && !I.dish) || (I.part && lv > 15); }), pets = PET.filter(k => PETS[k].lv <= lv + 4);
+  const job = pick(JOB, rnd), v = { name: pick(WHO, rnd), sex: rnd() < 0.5 ? 'f' : 'm', job, lv: Math.min(TOP, Math.max(10, lv + Math.floor(rnd() * 9) - 3)), gold: Math.round((60 + lv * 45) * (0.6 + rnd() * 1.6)), bag: {}, likes: [] }, near = IDS.filter(id => graded(id) && !ITEMS[id].egg && ITEMS[id].cls !== 'novice' && !ITEMS[id].adv && ITEMS[id].lv <= lv + 6 && ITEMS[id].lv >= Math.min(lv - 22, 10)), goods = IDS.filter(id => { const I = ITEMS[id]; return I.stuff || I.raw || (I.eat && !I.dish) || (I.part && lv > 15); }), pets = PET.filter(k => PETS[k].lv <= lv + 4);
   for (let i = 0; i < 3; i++) { const id = pick(near, rnd); if (id) give(v, join(id, rollGrade(lv, true, 1, rnd))); } for (let i = 0; i < 3; i++) give(v, pick(goods, rnd), 2 + Math.floor(rnd() * 9)); if (rnd() < 0.5) give(v, pick(DISH.filter(d => DISHES[d].lv <= 3), rnd), 1 + Math.floor(rnd() * 2)); if (pets.length && rnd() < 0.3) give(v, lure(pick(pets, rnd))); if (pets.length && rnd() < 0.4) give(v, join(egg(pick(pets, rnd)), rollGrade(lv, true, 1, rnd)));
   while (v.likes.length < 3) { const id = pick(goods, rnd); if (!v.bag[id] && !v.likes.includes(id)) v.likes.push(id); } return v; }
 /** what the other one thinks: { ok, r: how good it is for them, say }. mine = what you give, theirs = what you want */

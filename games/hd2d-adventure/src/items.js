@@ -5,7 +5,7 @@
 //   hat, mask, mouth, arm: keys, pity: { id: tries without luck }, quest: [step, count], show: null | a look (borrowed, only to see it),
 //   cook, meal (food.js), pets, pet, miss (pets.js), nest, hatched, dex, eggs (eggs.js), ride, mount (riding.js), tales, track (tales.js), stall (trade.js), book: { kind: how many beaten } }.
 // Keys are explained in wares.js. The level is not in it: whoever asks says at which level.
-import { JOBS, JOB, NOVICE, FIRST, isJob, tree, perks, purse, spent, forget } from './jobs.js';
+import { JOBS, JOB, NOVICE, FIRST, TOP, LEGEND, isJob, tree, perks, purse, spent, forget, spread } from './jobs.js';
 import { ITEMS, IDS, SLOTS, base, grade, plus, split, join, item, gives, valid, graded, give, take, all, has, mine, whose, ownArm, adds, FULL, RICH } from './wares.js';
 import { BEASTS, dropsOf, rollGrade } from './bestiary.js';
 import { DISHES, dishWords, mealGives } from './food.js';
@@ -13,8 +13,9 @@ import { PETS, PET, TRAIT, YARD, STARS, petGives, petPoints } from './pets.js';
 import { keepEggs, dexGives, LAMP, LAMPS } from './eggs.js';
 import { keepRide, RIDES, rides } from './riding.js';
 import { keepTales } from './tales.js';
+import { keepFriends } from './social.js';
 import { ask, keepStall } from './trade.js';
-import { ATTR, ATTRS, plain, worth, attrReset, keepAttr } from './attr.js';
+import { ATTR, ATTRS, plain, worth, attrReset, attrSpread, keepAttr } from './attr.js';
 export * from './wares.js';
 
 // ---- who may wear what
@@ -47,13 +48,14 @@ export function roll(t, kind, boss, rnd = Math.random, lv = BEASTS[kind]?.lv || 
 /** one more for the book of monsters */
 export const beaten = (t, kind) => { if (BEASTS[kind]) t.book[kind] = Math.min(999999, (t.book[kind] || 0) + 1); };
 
-export const NAME = 14, VERSION = 3;
+export const NAME = 14, VERSION = 4 /* 4 = levels to 120, friends. The server takes no save of an older page over that of a newer one */;
 /** a name fit to be shown: no control characters, no runs of spaces, never empty */
 export const tidy = (s, or = 'นักเดินทาง') => [...String(s ?? '').slice(0, 400).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{DI}\u2800<>]/gu, '').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, NAME).join('').trim() || or;
-export const fresh = (name, sex) => ({ v: VERSION, id: null, name: tidy(name), sex: sex === 'f' ? 'f' : 'm', job: null, adv: false, sk: {}, st: plain(), gold: 0, bag: {}, fail: {}, hat: null, mask: null, mouth: null, arm: null, pity: {}, quest: [0, 0], show: null, cook: 0, meal: null, pets: [], pet: -1, miss: {}, nest: [], hatched: 0, dex: {}, eggs: 0, ride: 0, mount: -1, tales: {}, track: null, stall: null, book: {} });
-/** one who has everything already, only for trying out what comes later: level 10 before choosing a class, or level 50 */
-export function tester(name, sex, lv) { const t = fresh(name, sex), far = lv >= 50; for (const id of IDS) { const I = ITEMS[id]; if (I.dish && !far && DISHES[id].lv > 2) continue; if (!I.cls || I.cls === 'novice') give(t, id, I.slot || I.pslot ? 1 : I.egg ? (far || PETS[I.egg].lv < 16) + 0 : I.lure ? 3 : I.dish ? 2 : I.lamp === 2 ? 3 : 30); }
-  give(t, 'crystal.1+4'); give(t, far ? 'dragon.3' : 'crown.2'); t.arm = 'crystal.1+4'; t.hat = far ? 'crown' : 'crown.2'; t.gold = far ? 60000 : 3000; t.cook = far ? 56 : 5; t.quest = [10, 0]; t.kit = far ? [0, 0, '.1+4', '.2+7', '.4+10'] : [0]; t.ride = far ? 18001 : 1201; t.hatched = far ? 10 : 3; for (const k of far ? ['wolf', 'imp', 'steed', 'elephant', 'dragon', 'mare'] : ['slime', 'boar']) t.pets.push({ k, name: PETS[k].call, lv: far ? 45 : 8, xp: 0, star: far ? 2 : 0, g: far ? 2 : 0, tr: 'brave', sk: far ? [5, 5, 5] : [2, 1, 0], hat: null, charm: null }); t.pet = 0; t.mount = far ? 2 : 1; for (const p of t.pets) t.dex[p.k] = p.g + 1; return t; }
+export const fresh = (name, sex) => ({ v: VERSION, id: null, name: tidy(name), sex: sex === 'f' ? 'f' : 'm', job: null, adv: false, sk: {}, st: plain(), gold: 0, bag: {}, fail: {}, hat: null, mask: null, mouth: null, arm: null, pity: {}, quest: [0, 0], show: null, cook: 0, meal: null, pets: [], pet: -1, miss: {}, nest: [], hatched: 0, dex: {}, eggs: 0, ride: 0, mount: -1, tales: {}, track: null, stall: null, book: {}, friends: [], asked: [] });
+/** one who has everything already, only for trying out what comes later: level 10 before choosing a class, level 50, or 100 and 120 with
+ *  everything there is: whoever that is gets the greater form of a class at once */
+export function tester(name, sex, lv) { const t = fresh(name, sex), far = lv >= 50, peak = lv >= LEGEND; for (const id of IDS) { const I = ITEMS[id]; if (I.dish && !far && DISHES[id].lv > 2) continue; if (!I.cls || I.cls === 'novice') give(t, id, I.slot || I.pslot ? 1 : I.egg ? (far || PETS[I.egg].lv < 16) + 0 : I.lure ? 3 : I.dish ? 2 : I.lamp === 2 ? 3 : 30); }
+  give(t, 'crystal.1+4'); give(t, far ? 'dragon.3' : 'crown.2'); t.arm = 'crystal.1+4'; t.hat = far ? 'crown' : 'crown.2'; t.gold = peak ? 400000 : far ? 60000 : 3000; t.cook = far ? 56 : 5; t.quest = [10, 0]; t.kit = peak ? [0, 0, 0, 0, '.2+7', '.3+8', lv >= TOP ? '.4+10' : '.4+9'] : far ? [0, 0, '.1+4', '.2+7', '.4+10'] : [0]; t.ride = far ? 18001 : 1201; t.hatched = far ? 10 : 3; for (const k of far ? ['wolf', 'imp', 'steed', 'elephant', 'dragon', 'mare'] : ['slime', 'boar']) t.pets.push({ k, name: PETS[k].call, lv: peak ? lv - 5 : far ? 45 : 8, xp: 0, star: far ? 2 : 0, g: far ? 2 : 0, tr: 'brave', sk: far ? [5, 5, 5] : [2, 1, 0], hat: null, charm: null }); t.pet = 0; t.mount = far ? 2 : 1; for (const p of t.pets) t.dex[p.k] = p.g + 1; return t; }
 const whole = (v, a, b) => Math.min(b, Math.max(a, Math.floor(Number(v)) || 0)), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 /** where the errands of the first version went when more of them came in between */
 const ERRANDS = [0, 1, 2, 3, 4, 6, 7, 8, 9];
@@ -71,9 +73,9 @@ export function revive(q, lv = 1) {
   for (const s of SLOTS) if (typeof q[s] === 'string' && item(q[s])?.slot === s && t.bag[q[s]]) t[s] = q[s];
   let [i, n] = [whole(q.quest?.[0], 0, 99), whole(q.quest?.[1], 0, 9999)]; if (T0) { if (i > 2) { give(t, 'grass'); give(t, 'wrap'); } if (i === 3) n = 0; i = ERRANDS[Math.min(i, 8)]; } t.quest = [i, n];
   t.cook = whole(q.cook, 0, 99999); if (Array.isArray(q.meal) && typeof q.meal[0] === 'string' && own(DISHES, q.meal[0])) { const s = Math.min(DISHES[q.meal[0]].secs, Number(q.meal[1]) || 0); if (s > 0) t.meal = [q.meal[0], s]; }
-  for (const p of (Array.isArray(q.pets) ? q.pets : []).slice(0, YARD)) if (PET.includes(p?.k)) { const o = { k: p.k, name: tidy(p.name, PETS[p.k].call), lv: whole(p.lv, 1, 60), xp: whole(p.xp, 0, 1e6), star: whole(p.star, 0, STARS), g: whole(p.g, 0, 4), tr: TRAIT.includes(p.tr) ? p.tr : null, sk: [0, 1, 2].map(i => whole(p.sk?.[i], i ? 0 : 1, 5)), hat: null, charm: null }; for (const s of ['hat', 'charm']) if (typeof p[s] === 'string' && item(p[s])?.pslot === s) o[s] = p[s]; if (petPoints(o) < 0) o.sk = [1, 0, 0]; t.pets.push(o); } t.pet = t.pets.length ? whole(q.pet ?? -1, -1, t.pets.length - 1) : -1; for (const k of PET) { const m = whole(q.miss?.[k], 0, 9); if (m) t.miss[k] = m; }
-  keepRide(t, q); keepEggs(t, q); for (const k in BEASTS) { const m = whole(q.book?.[k], 0, 999999); if (m) t.book[k] = m; } keepTales(t, q); keepStall(t, q);
-  if (Array.isArray(q.kit)) t.kit = q.kit.slice(0, 5).map(s => typeof s === 'string' && /^(\.[1-4])?(\+\d{1,2})?$/.test(s) ? s : 0); /* a trial goes on after an update of the page: every class still finds its weapons */
+  for (const p of (Array.isArray(q.pets) ? q.pets : []).slice(0, YARD)) if (PET.includes(p?.k)) { const o = { k: p.k, name: tidy(p.name, PETS[p.k].call), lv: whole(p.lv, 1, TOP), xp: whole(p.xp, 0, 1e6), star: whole(p.star, 0, STARS), g: whole(p.g, 0, 4), tr: TRAIT.includes(p.tr) ? p.tr : null, sk: [0, 1, 2].map(i => whole(p.sk?.[i], i ? 0 : 1, 5)), hat: null, charm: null }; for (const s of ['hat', 'charm']) if (typeof p[s] === 'string' && item(p[s])?.pslot === s) o[s] = p[s]; if (petPoints(o) < 0) o.sk = [1, 0, 0]; t.pets.push(o); } t.pet = t.pets.length ? whole(q.pet ?? -1, -1, t.pets.length - 1) : -1; for (const k of PET) { const m = whole(q.miss?.[k], 0, 9); if (m) t.miss[k] = m; }
+  keepRide(t, q); keepEggs(t, q); for (const k in BEASTS) { const m = whole(q.book?.[k], 0, 999999); if (m) t.book[k] = m; } keepTales(t, q); keepStall(t, q); keepFriends(t, q);
+  if (Array.isArray(q.kit)) t.kit = q.kit.slice(0, 7).map(s => typeof s === 'string' && /^(\.[1-4])?(\+\d{1,2})?$/.test(s) ? s : 0); /* a trial goes on after an update of the page: every class still finds its weapons */
   const off = shed(t, lv); if (off.includes(q.arm) && !t.arm) t.arm = t.job ? best(t, lv) : all(t, 'wrap')[0] || null; if (T0) t.old = true; else if (q.v2) t.news = true; else if (!q.st && lv > 1) t.grew = true; else if (q.hatched === undefined && lv > 1) t.hen = true; /* the first time with attributes */ /* the first time with grades, coins and companions */ if (off.length) t.off = off; return t; }
 
 export const eat = (t, id) => ITEMS[id]?.eat && take(t, id) ? ITEMS[id].eat : null;
@@ -81,7 +83,7 @@ export const eat = (t, id) => ITEMS[id]?.eat && take(t, id) ? ITEMS[id].eat : nu
 /** become one of the classes. The teacher gives the first weapon and the hat, and the best refinement of your fists goes into the new
  *  weapon. Returns what you got: [keys] */
 export function choose(t, job, lv) { if (t.job || !isJob(job) || lv < FIRST) return null; const J = JOBS[job]; let p = 0, from = null; for (const k in t.bag) if (ITEMS[base(k)].cls === 'novice' && plus(k) > p) { p = plus(k); from = k; } if (from) { take(t, from); give(t, join(base(from), grade(from))); if (t.arm === from) t.arm = null; delete t.fail[from]; }
-  const got = [join(J.arms[0], 0, p), J.hat]; if (t.kit) t.kit.forEach((q, i) => i && got.push(J.arms[i] + (q || ''))); t.job = job; t.adv = false; for (const k of got) give(t, k); forget(t); attrReset(t); /* a mage has no use for the arms of a brawler: all points back */ shed(t, lv); t.show = null; t.hat = J.hat; t.arm = best(t, lv) || got[0]; return got; }
+  const got = [join(J.arms[0], 0, p), J.hat]; if (t.kit) t.kit.forEach((q, i) => i && got.push(J.arms[i] + (q || ''))); t.job = job; t.adv = (t.kit?.length || 0) > 5; for (const k of got) give(t, k); forget(t); attrReset(t); /* a mage has no use for the arms of a brawler: all points back */ shed(t, lv); t.show = null; t.hat = J.hat; t.arm = best(t, lv) || got[0]; if (t.adv) { t.hat = 'regal'; t.mask = 'eyes'; if (lv >= ITEMS.veil.lv) t.mouth = 'veil'; for (const k of ['regal.3', 'eyes.3', 'veil.3']) give(t, k); for (const s of ['hat', 'mask', 'mouth']) if (t[s] && t.bag[t[s] + '.3']) t[s] += '.3'; spread(t, lv); attrSpread(t, lv); } return got; }
 /** the greater form. Its weapon has to be won */
 export function rise(t, lv, ok) { if (!t.job || t.adv || !ok) return false; t.adv = true; t.show = null; return true; }
 
@@ -118,7 +120,7 @@ export function forge(t, key, rnd = Math.random) { const q = t.bag[key] && item(
 /** what a thing that is worn gives: [[what, how much], ...]. HP is counted in fifths of what everybody starts with */
 export function facts(key) { const I = item(key), g = k => gives(key, k), o = [], pc = v => { const n = Math.round(v * 1000) / 10; return (n >= 10 ? Math.round(n) : n) + '%'; }, put = (k, name, v) => { if (I[k]) o.push([name, v]); }; if (!I) return o;
   if (I.pslot) { put('atk', 'คู่หูตีแรงขึ้น', pc(g('atk'))); put('quick', 'คู่หูใช้สกิลถี่ขึ้น', pc(g('quick'))); put('perk', 'ผลสกิลติดตัวของคู่หู', '+' + pc(g('perk'))); return o; }
-  put('atk', 'พลังโจมตี', '+' + Math.round(power(key))); if (EL[I.aura]) o.push([EL[I.aura], '']); put('hearts', 'HP', '+' + pc(g('hearts') / 5)); put('sp', 'SP', '+' + Math.round(g('sp'))); put('regen', 'SP ฟื้นเร็วขึ้น', pc(g('regen'))); put('def', 'รับดาเมจ', '-' + pc(g('def'))); put('crit', 'โอกาสคริติคอล', '+' + pc(g('crit'))); put('ward', 'ทนพื้นพิษได้นานขึ้นสองเท่า', ''); put('haste', 'ตีเร็วขึ้น', pc(g('haste'))); put('might', 'ดาเมจ', '+' + pc(g('might'))); put('luck', 'ของตกบ่อยขึ้น', pc(g('luck'))); put('gold', 'ขายของได้ราคาดีขึ้น', pc(g('gold'))); return o; }
+  put('atk', 'พลังโจมตี', '+' + Math.round(power(key))); if (EL[I.aura]) o.push([EL[I.aura], '']); put('hearts', 'HP', '+' + pc(g('hearts') / 5)); put('sp', 'SP', '+' + Math.round(g('sp'))); put('regen', 'SP ฟื้นเร็วขึ้น', pc(g('regen'))); put('def', 'รับดาเมจ', '-' + pc(g('def'))); put('crit', 'โอกาสคริติคอล', '+' + pc(g('crit'))); put('cdmg', 'คริติคอลแรง', '+' + pc(g('cdmg'))); put('ward', 'ทนพื้นพิษได้นานขึ้นสองเท่า', ''); put('haste', 'ตีเร็วขึ้น', pc(g('haste'))); put('might', 'ดาเมจ', '+' + pc(g('might'))); put('luck', 'ของตกบ่อยขึ้น', pc(g('luck'))); put('gold', 'ขายของได้ราคาดีขึ้น', pc(g('gold'))); return o; }
 /** what a thing does, in one line, its bonus attributes too */
 export function words(key, t) { const I = item(key); if (!I) return ''; if (I.dish) return dishWords(t || { job: DISHES[base(key)].cls }, base(key)).join(' '); const o = facts(key).map(q => q.filter(Boolean).join(' ')); for (const [k, n] of adds(key)) o.push(`${ATTRS[k].tag} +${n}`);
   if (I.eat?.hearts) o.push(`ฟื้น HP ${Math.round(I.eat.hearts * 20)}%`); if (I.eat?.sp) o.push(`ฟื้น SP ${I.eat.sp}`); if (I.stuff) o.push('ให้ช่างตีเหล็กในเมืองใช้ตีบวกอาวุธ'); if (I.raw) o.push('วัตถุดิบทำอาหาร'); if (I.part) o.push('ให้แบล็กสมิธใช้สร้างอาวุธและอุปกรณ์'); if (I.lure) o.push(`ใช้ขว้างจับ${PETS[I.lure].of} จับได้จะได้เป็นไข่`); if (I.egg) o.push(`ฟักแล้วได้${PETS[I.egg].of} ${PETS[I.egg].role} วางลงรังพร้อมตะเกียงฟักไข่ในหน้าต่างคู่หู`); if (I.lamp) { const L = LAMPS[LAMP[I.lamp]]; o.push(`ใช้ฟักไข่หนึ่งใบ${L.need < 1 ? ` ฟักเร็วขึ้นเท่าตัว และมีโอกาส ${Math.round(L.up * 100)}% ได้ตัวที่ดีกว่าไข่หนึ่งระดับ` : ''}`); } return o.join(' '); }

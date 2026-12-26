@@ -1,0 +1,120 @@
+// Friends and parties, without a picture of either: people.js shows them, chat.js carries the words. Everything that passes between two pages
+// goes from page to page (`net.to`, on the game's own server or through the room of an artifact) and is a stranger's word: looked at before it is used.
+//
+//   'fr' {a: ask | yes | no | hi | bye}   Friends are kept in the save of both. A request waits in the save, too (T.asked), so that a yes that comes
+//                                         after a reload still counts. hi = a friend has come: whoever does not know him any more answers bye.
+//   'pt' {a: ask | yes | no | st | bye}   A party has one leader, who alone lets people in and tells all others once every few seconds what the party
+//                                         is (st: its word, the order of its people). When the leader is gone, the next in the order takes over.
+//                                         out = I am in no party with you: said to one who goes on as if we were (his page slept too long)
+//   'ps' [life, sp, x, z, level]          how somebody of the party is, once a second     'px' {e, l, k, x, z}   a foe fell: everybody close by learns from it
+//   'pc' {s}, 'pm' {s}                    words to the party, words to one
+import { tidy } from './items.js';
+import { isJob, TOP, toil } from './jobs.js';
+import { plain } from './commons.js';
+import { clamp } from './util.js';
+
+export const FRIENDS = 60, SIZE = 5, NEAR = 45 /* m within which a party learns together */, SHARE = 0.5, BONUS = 0.1;
+const ID = /^[a-z0-9]{8,24}$/, WORD = /^[a-z0-9]{8}$/, LAND = /^[a-z]{2,12}$/, ASKS = 20, CALL = 90000, LOST = 15000, GONE = 180000, SLEPT = 600000 /* one whose page is open but does nothing: a hidden tab */, KEY = 'hd2d-party', now = () => Date.now(), num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : a, word = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join('');
+/** what is kept of a friend */
+const card = w => ({ id: w.id, name: w.name, sex: w.sex, job: w.job, adv: !!w.adv, lv: w.lv, by: w.by || null, at: now() });
+/** friends and open requests out of a save, whoever wrote it */
+export function keepFriends(t, q) {
+  const ok = e => e && typeof e === 'object' && typeof e.id === 'string' && ID.test(e.id) && e.id !== t.id, seen = new Set(); t.friends = []; t.asked = [];
+  for (const e of Array.isArray(q.friends) ? q.friends.slice(0, FRIENDS * 2) : []) if (ok(e) && !seen.has(e.id) && t.friends.length < FRIENDS) { seen.add(e.id); const job = isJob(e.job) ? e.job : null; t.friends.push({ id: e.id, name: tidy(e.name), sex: e.sex === 'f' ? 'f' : 'm', job, adv: !!job && e.adv === true, lv: Math.floor(num(e.lv, 1, TOP)), by: typeof e.by === 'string' && e.by.length < 60 ? e.by : null, at: num(e.at, 0, 9e15) }); }
+  for (const e of Array.isArray(q.asked) ? q.asked.slice(-ASKS) : []) if (ok(e) && !seen.has(e.id)) t.asked.push({ id: e.id, by: typeof e.by === 'string' ? e.by : null, at: num(e.at, 0, 9e15) }); if (q.shy === true) t.shy = true; }
+
+export class Social {
+  /** o: { net, people() -> the others who are here, as net.js reads them, me() -> { id, name, lv, land, x, z, h, s } or null, T(), keep() store the save, news(kind, data), store() } */
+  constructor(o) { Object.assign(this, { o, calls: [], sent: new Map(), party: null, pend: null, was: null, greeted: new Set(), odd: new Map(), lastT: 0, wake: 0, t: 0, beatT: 0, id: null, hush: new Map(), pxT: 8, told: '', toldT: 0, met: new Set(), born: 0, words: new Map(), said: new Map(), saidN: 4, saidT: 0, led: 0, rival: null }); o.net.on('to', q => { try { this.hear(q); } catch (e) { console.warn(e); } }); o.net.on('peers', () => { this.t = 0; });
+    /* my own line was gone: the others are not lost, I was, and what they say now is right. A yes that fell into the gap is made up for by greeting once more */ o.net.on('open', () => { const t = this.wake = now(); for (const m of this.men) { m.since = t; m.off = m.gone = 0; } this.greeted.clear(); this.t = 0; }); }
+  get T() { return this.o.T(); }
+  get here() { return this.o.people(); }
+  who(peer) { return this.here.find(w => w.peer === peer) || null; }
+  /** the same person: his traveller, and the account behind it wherever one was known */
+  is(f, w) { return f.id === w.id && (!f.by || f.by === w.by); }
+  /** the page of a friend or of somebody of the party, if it is open. Of two of them the newer one: the older was forgotten somewhere */
+  find(f) { return this.here.findLast(w => this.is(f, w)) || null; }
+  /** more than one page says that it is him: a second window, or somebody who took his id. Then nothing is learned about him, and nothing given up */
+  twice(id) { return this.here.filter(w => w.id === id).length > 1; }
+  friend(w) { return this.T?.friends.find(f => this.is(f, w)) || null; }
+  asked(w) { return this.T?.asked.find(f => this.is(f, w)); }
+  /** he was asked a moment ago and may still answer */
+  waits(w) { const f = this.asked(w); return !!f && now() - f.at < CALL; }
+
+  // ---- friends
+  ask(w) { const T = this.T; if (!T || !w || w.id === T.id || this.friend(w)) return false; if (T.friends.length >= FRIENDS) { this.o.news('full'); return false; } const c = this.calls.find(c => c.k === 'fr' && this.is(c.who, w)); if (c) return this.answer(c, true); if (this.waits(w)) return false; T.asked = T.asked.filter(f => f.id !== w.id); T.asked.push({ id: w.id, by: w.by || null, at: now() }); while (T.asked.length > ASKS) T.asked.shift(); this.greeted.add(w.peer); this.o.net.to([w.peer], 'fr', { a: 'ask' }); this.o.keep(); return true; }
+  add(w) { const T = this.T; T.asked = T.asked.filter(f => f.id !== w.id); this.calls = this.calls.filter(c => c.k !== 'fr' || c.who.id !== w.id); if (this.friend(w)) return false; T.friends = T.friends.filter(f => f.id !== w.id); if (T.friends.length >= FRIENDS) { this.o.news('full'); return false; } T.friends.push(card(w)); this.greeted.add(w.peer); this.o.keep(); return true; }
+  drop(f) { const T = this.T, w = this.find(f); T.friends = T.friends.filter(q => q !== f && q.id !== f.id); if (w) this.o.net.to([w.peer], 'fr', { a: 'bye' }); this.o.keep(); }
+  /** yes or no to somebody who asked: c is one of `calls` */
+  answer(c, yes) { this.calls = this.calls.filter(q => q !== c); const w = this.who(c.who.peer) || c.who; if (!yes) { const n = Math.min(7, (this.hush.get(w.id)?.n || 0) + 1), q = { n, till: now() + 30000 * 2 ** n }; if (this.hush.size > 400) this.hush.clear(); this.hush.set(w.id, q); this.hush.set(w.peer, q); } if (c.k === 'fr') { if (yes && !this.add(w)) return false; this.o.net.to([w.peer], 'fr', { a: yes ? 'yes' : 'no' }); if (yes) this.o.news('friend', w); return true; } if (yes && this.o.net.up === false) { this.calls.push(c); this.o.news('noline'); return false; } if (yes) { if (this.party && this.party.men.length) this.leave(); this.pend = { p: c.p, peer: w.peer, id: w.id, at: now() }; } this.o.net.to([w.peer], 'pt', { a: yes ? 'yes' : 'no', p: c.p }); return true; }
+
+  // ---- the party
+  /** am I the one who decides. Alone one is one's own leader */
+  get lead() { return !this.party || this.party.order[0] === this.id; }
+  get men() { return this.party?.men || []; }
+  /** as long as the page he came with is here, only that one speaks for him */
+  inside(w) { const m = this.men.find(m => this.is(m, w)); return m && (m.peer === w.peer || this.who(m.peer)?.id !== m.id) ? m : null; }
+  man(w) { return { ...card(w), peer: w.peer, look: w.look, h: 1, s: 1, x: 0, z: 0, land: w.land, heard: 0, since: now() /* when he was last known to be awake */, off: 0 }; }
+  invite(w) { if (!w || !this.id || this.inside(w)) return false; if (!this.lead) { this.o.news('notlead'); return false; } if (this.men.length + 1 >= SIZE) { this.o.news('crowded'); return false; } if (this.o.net.up === false) { this.o.news('noline'); return false; } this.party ||= { id: word(), order: [this.id], men: [] }; this.sent.set(w.peer, now()); this.o.net.to([w.peer], 'pt', { a: 'ask', p: this.party.id }); return true; }
+  /** to all others of the party */
+  tell(k, d) { const L = this.men.filter(m => m.peer && !m.gone).map(m => m.peer); /* one who sleeps is told as well, or two who both slept would wait for each other for ever */ return L.length ? this.o.net.to(L, k, d) : false; }
+  state(also = []) { const P = this.party; if (!P) return; const L = [...this.men.filter(m => m.peer && !m.gone).map(m => m.peer), ...also]; if (L.length) this.o.net.to(L, 'pt', { a: 'st', p: P.id, o: P.order }); this.save(); }
+  save() { try { const s = this.o.store?.(); if (this.party && this.men.length) s.setItem(KEY, JSON.stringify({ p: this.party.id, me: this.id, at: now() })); else s.removeItem(KEY); } catch { /* then a reload ends it */ } }
+  leave() { if (!this.party) return; this.tell('pt', { a: 'bye', p: this.party.id }); this.party = null; this.sent.clear(); this.save(); this.o.news('left'); }
+  kick(m) { if (!this.party || !this.lead) return; const p = this.party.id; this.cut(m); if (this.party) this.state([m.peer]); else if (m.peer) this.o.net.to([m.peer], 'pt', { a: 'st', p, o: [] }); }
+  cut(m) { const P = this.party; P.men = P.men.filter(q => q !== m); P.order = P.order.filter(id => id !== m.id); if (!P.men.length) { this.party = null; this.sent.clear(); this.save(); } }
+
+  // ---- what comes from the others
+  /** what my page answers by itself, without me: at most once in a while to the same page and only a few in all. Whoever floods me must not make me flood the line */
+  reply(peer, k, d) { const t = now(), key = peer + k; this.saidN = Math.min(4, this.saidN + (t - this.saidT) / 300); this.saidT = t; if (t - (this.said.get(key) || 0) < 3000 || this.saidN < 1) return; if (this.said.size > 300) this.said.clear(); this.said.set(key, t); this.saidN--; this.o.net.to([peer], k, d); }
+  /** the words of one page: cleaned, and not without end. '' = not heard */
+  read(peer, s) { const t = now(), q = this.words.get(peer) || { n: 6, t }; q.n = Math.min(6, q.n + (t - q.t) / 1100); q.t = t; if (this.words.size > 300) this.words.clear(); this.words.set(peer, q); if (q.n < 1) return ''; q.n--; return plain(s, 160); }
+  hear({ peer, k, d }) {
+    if (!this.id) { this.t = 0; this.update(0); } const w = this.who(peer), T = this.T; if (!w || !T || !this.id || w.id === this.id) return; if (k === 'fr') return this.hearFriend(w, d?.a); if (k === 'pt') return this.hearParty(w, d || {}); if (k === 'pm') { const s = this.read(peer, d?.s); if (s) this.o.news('pm', { w, s }); return; }
+    const m = this.inside(w); if (!m) { if (k === 'ps') this.stray(peer); return; } m.peer = peer;
+    if (k === 'ps' && Array.isArray(d)) { m.heard = m.since = now(); m.off = 0; [m.h, m.s] = [num(d[0], 0, 1), num(d[1], 0, 1)]; m.x = num(d[2], -1e4, 1e4); m.z = num(d[3], -1e4, 1e4); m.lv = Math.floor(num(d[4], 1, TOP)); m.land = w.land; m.at = [m.x, m.z]; }
+    else if (k === 'pc') { const s = this.read(peer, d?.s); if (s) this.o.news('pc', { w, s }); }
+    else if (k === 'px' && d && this.pxT >= 1 && this.close(m)) { this.pxT--; const lv = Math.floor(num(d.l, 1, TOP + 5)); this.o.news('exp', { w, lv, e: num(d.e, 0, toil(lv) * 1.5), kind: typeof d.k === 'string' ? d.k.slice(0, 20) : '' }); } }
+  /** somebody tells me how he is and is not in my party. For a moment that may be: my page has just not heard yet that he came */
+  stray(peer) { const t = now(), q = this.odd.get(peer); if (!q || t - q[1] > 8000) { if (this.odd.size > 50) this.odd.clear(); this.odd.set(peer, [t, t]); return; } q[1] = t; if (t - q[0] > 7000) this.reply(peer, 'pt', { a: 'out' }); }
+  hearFriend(w, a) {
+    const T = this.T; if (a === 'ask') { if (this.friend(w)) return this.reply(w.peer, 'fr', { a: 'yes' }); if (this.asked(w)) { if (this.add(w)) { this.o.net.to([w.peer], 'fr', { a: 'yes' }); this.o.news('friend', w); } return; } this.call('fr', w); }
+    else if (a === 'yes') { if (this.asked(w) && this.add(w)) this.o.news('friend', w); } else if (a === 'no') { if (this.asked(w)) { T.asked = T.asked.filter(f => f.id !== w.id); this.o.keep(); this.o.news('no', w); } }
+    else if (a === 'hi') { if (this.asked(w)) { if (this.add(w)) this.o.news('friend', w); } else if (!T.friends.some(f => f.id === w.id)) this.reply(w.peer, 'fr', { a: 'bye' }); /* a friend who plays without his account today is not one I have forgotten */ } else if (a === 'bye') { const f = this.friend(w); if (f && !this.twice(w.id)) { T.friends = T.friends.filter(q => q !== f); this.o.keep(); } } }
+  /** somebody asks something of me. Whoever was told no is not heard for a while, and then for longer */
+  call(k, w, p) { if (now() < Math.max(this.hush.get(w.id)?.till || 0, this.hush.get(w.peer)?.till || 0)) return; const c = this.calls.find(c => c.k === k && !c.bot && (c.who.id === w.id || c.who.peer === w.peer)); if (c) { c.at = now(); c.p = p; c.who = w; return; } if (this.calls.length > 12) return; this.calls.push({ k, who: w, p, at: now() }); this.o.news(k === 'fr' ? 'asks' : 'invites', w); }
+  hearParty(w, d) {
+    const p = typeof d.p === 'string' && WORD.test(d.p) ? d.p : null, P = this.party, m = this.inside(w); if (d.a === 'out') { if (m && now() - m.heard > 6000) { this.cut(m); if (!this.party) this.o.news('out', w); } return; } if (!p) return;
+    if (d.a === 'ask') { if (P?.id === p) return; if (this.men.length) return this.reply(w.peer, 'pt', { a: 'no', p, w: 1 }); return this.call('pt', w, p); }
+    if (d.a === 'yes') { if (!P || P.id !== p || !this.lead || (!m && now() - (this.sent.get(w.peer) || 0) > CALL + 5000)) return this.reply(w.peer, 'pt', { a: 'st', p, o: [] }); this.sent.delete(w.peer); if (m) return this.reply(w.peer, 'pt', { a: 'st', p, o: P.order }); this.calls = this.calls.filter(c => c.k !== 'pt' || c.who.id !== w.id); /* we are together: what he asked me is settled */
+      if (this.pend?.id === w.id && now() - this.pend.at < 10000 && w.id < this.id && !P.men.length) { /* both said yes to each other in the same moment: one party is enough, and both know whose */ this.party = null; this.sent.clear(); return; }
+      if (P.men.length + 1 >= SIZE || this.men.some(q => q.id === w.id)) return this.reply(w.peer, 'pt', { a: 'st', p, o: [] }); P.men.push(this.man(w)); P.order.push(w.id); this.o.news('joined', w); return this.state(); }
+    if (d.a === 'no') { if (this.sent.delete(w.peer)) { this.o.news(d.w ? 'taken' : 'nopt', w); if (P && !P.men.length && !this.sent.size) this.party = null; } return; }
+    if (d.a === 'bye') { if (m && P.id === p) { this.cut(m); this.o.news('gone', w); if (this.party && this.lead) this.state(); } return; }
+    if (d.a !== 'st') return; const O = (Array.isArray(d.o) ? d.o : []).slice(0, SIZE).filter((id, i, L) => typeof id === 'string' && ID.test(id) && L.indexOf(id) === i), mine = O.includes(this.id);
+    if (P?.id === p && P.men.length) { /* only the leader may say what the party is, or the next one once the leader is lost */ if (!m) return; const at = P.order.indexOf(w.id), above = P.order.slice(0, at); if (at < 0 || (now() - this.wake > 9000 && above.some(id => id === this.id || !this.lost(id)) && !this.yield(w))) return; if (O.join() !== P.order.join()) this.wake = 0; this.led = now(); if (!mine) { this.party = null; this.sent.clear(); this.save(); this.o.news('out', w); return; } }
+    else { const again = this.was && this.was.p === p && this.was.me === this.id && now() - this.was.at < 300000, asked = this.pend?.p === p && this.pend.id === w.id && now() - this.pend.at < 30000; if (this.men.length || !mine || (!again && !asked) || (O[0] !== w.id && !(again && O.includes(w.id)))) { if (asked && !mine) { this.pend = null; this.o.news('late'); } return; } this.pend = this.was = null; this.led = now(); this.party = { id: p, order: [], men: [] }; this.sent.clear(); this.calls = this.calls.filter(c => c.k !== 'pt' || !O.includes(c.who.id)); this.o.news('in', w); }
+    const Q = this.party, old = Q.men; Q.order = O; Q.men = O.filter(id => id !== this.id).map(id => old.find(q => q.id === id) || (q => q ? this.man(q) : { id, name: '', sex: 'm', job: null, adv: false, lv: 1, by: null, peer: null, look: null, h: 1, s: 1, x: 0, z: 0, land: null, heard: 0, since: 0, off: now() })(id === w.id ? w : this.here.findLast(q => q.id === id))); this.save(); }
+  /** somebody of the party goes on saying that he leads, and I say it, too, or the one I follow has fallen silent. After a line that broke badly the
+   *  same party can have two leaders: then the smaller id has it, so that both decide alike. Nobody becomes leader that way in a hurry */
+  yield(w) { const t = now(), q = this.rival; if (q?.id !== w.id || t - q.last > 12000) { this.rival = { id: w.id, at: t, last: t }; return false; } q.last = t; const long = t - q.at; return this.lead ? long > 20000 && w.id < this.id : long > 9000 && t - this.led > 15000; }
+  lost(id) { const m = this.men.find(q => q.id === id); return !m || (m.off > 0 && now() - m.off > LOST); }
+  /** in the same land and not far: only then one fights together */
+  close(m, r = NEAR) { const me = this.o.me(); return !!me && !m.off && m.land === me.land && now() - m.heard < 6000 && Math.hypot(m.x - me.x, m.z - me.z) <= r; }
+  get beside() { return this.men.filter(m => m.h > 0 && this.close(m)); }
+  /** my hero has won: exp = what the foe is worth, for whom it is worth something. Answers what comes on top for fighting together */
+  won(lv, exp, kind) { const n = this.beside.length; if (n) this.o.net.to(this.beside.map(m => m.peer), 'px', { e: Math.round(exp * 10) / 10, l: lv, k: kind }); return 1 + n * BONUS; }
+  whisper(L, s) { return L.length > 0 && this.o.net.to(L.map(w => w.peer), 'pm', { s }); }
+
+  // ---- the round
+  update(dt) {
+    this.pxT = Math.min(20, this.pxT + dt * 8); if ((this.t -= dt) > 0) return; this.t = 0.5; const me = this.o.me(), t = now(), id = me?.id || null; if (this.lastT && t - this.lastT > LOST) this.wake = t; /* this page slept: what the others say now is right */ this.lastT = t;
+    if (id !== this.id) { /* another traveller, or none */ if (this.party) { this.tell('pt', { a: 'bye', p: this.party.id }); this.party = null; } this.id = id; this.born = t; this.calls = []; this.sent.clear(); this.greeted.clear(); this.met.clear(); this.pend = null; try { const q = JSON.parse(this.o.store?.().getItem(KEY)); this.was = q && WORD.test(q.p) && q.me === id ? q : null; } catch { this.was = null; } }
+    if (!me) return; const here = this.here; this.calls = this.calls.filter(c => c.bot || (t - c.at < CALL && here.some(w => w.peer === c.who.peer)));
+    if (t - this.born >= 800) /* before that the others may not know yet who I am, and would not listen */ for (const w of here) { const f = this.friend(w); if (!f) { /* he has not answered yet, and his page or mine is a new one */ if (!this.greeted.has(w.peer) && this.asked(w)) { this.greeted.add(w.peer); this.o.net.to([w.peer], 'fr', { a: 'ask' }); } continue; } if ((f.lv !== w.lv || f.name !== w.name || f.job !== w.job || f.adv !== w.adv || t - f.at > 60000) && !this.twice(w.id)) Object.assign(f, card(w), { by: f.by || w.by }); if (!this.greeted.has(w.peer)) { this.greeted.add(w.peer); this.o.net.to([w.peer], 'fr', { a: 'hi' }); if (!this.met.has(w.peer)) { this.met.add(w.peer); this.o.news('online', w); } } }
+    const P = this.party; if (!P) return; for (const m of P.men) { const w = here.find(w => w.peer === m.peer && w.id === m.id) || this.find(m); if (w) { const back = m.peer !== w.peer; if (back) m.since = t; const off = t - m.since > LOST ? m.off || t : 0; Object.assign(m, { peer: w.peer, off, name: w.name, job: w.job, adv: w.adv, sex: w.sex, look: w.look, land: w.land, by: m.by || (this.twice(w.id) ? null : w.by) }); /* a new page knows only the word of the party it was in */ if (back || (off && t - (m.toldT || 0) > 6000)) { m.toldT = t; if (this.lead || P.order[0] === m.id) this.o.net.to([w.peer], 'pt', { a: 'st', p: P.id, o: P.order }); } } else { m.off ||= t; m.gone ||= t; continue; } m.gone = 0; }
+    /* I hear nobody at all: then it is my line that is broken, or the server, and nobody is lost yet */ const mute = P.men.length > 0 && P.men.every(m => m.off) && (this.o.net.up === false || (P.men.some(m => !m.gone) && P.men.some(m => t - m.off < 90000))); if (mute) this.wake = t;
+    /* whoever leads now: the first in the order who is still there */ if (P.men.length && !this.lead && !mute && P.order.slice(0, P.order.indexOf(this.id)).every(q => this.lost(q))) { P.order = [this.id, ...P.order.filter(q => q !== this.id)]; this.state(); this.o.news('lead'); }
+    if (this.lead) { for (const m of P.men) if ((m.gone && t - m.gone > GONE) || (m.off && t - m.off > SLEPT)) { this.cut(m); this.o.news('gone', m); if (!this.party) return; this.state(); } for (const [k, at] of this.sent) if (t - at > CALL) { this.sent.delete(k); if (!P.men.length && !this.sent.size) { this.party = null; return; } } if (P.men.length && t - this.beatT > 5000 && t - this.wake > 9000) { this.beatT = t; this.state(); } }
+    if (P.men.length) { const s = [+me.h.toFixed(2), +me.s.toFixed(2), Math.round(me.x), Math.round(me.z), me.lv], k = s.join(), old = t - this.toldT; if (old > 2500 || (k !== this.told && old > 900)) { this.told = k; this.toldT = t; this.tell('ps', s); } } }
+}

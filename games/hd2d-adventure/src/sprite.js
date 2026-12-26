@@ -12,13 +12,15 @@ export const PX = 32;      // sprite pixels per metre
 const VERT = /* glsl */`
 uniform vec3 uPos; uniform vec4 uDim; uniform vec2 uSquash; varying vec2 vPx; varying vec3 vW; varying float vDepth;
 void main() {
-  vPx = vec2(uv.x, 1. - uv.y) * uDim.xy * ${PX.toFixed(1)}; float x = (uv.x - .5) * uDim.x * uSquash.x, y = (uv.y * uDim.y - uDim.z) * uSquash.y;
+  // the card has a row of corners at the height of the feet: what is drawn below them is ground nearer to us, what is above stands upright over them
+  float v = abs(uv.y - .5) < .25 ? uDim.z / uDim.y : uv.y, even = (uDim.y - uDim.z) * uSquash.y * v;   // even: the height as it was before that row, for shadows and for people on their feet
+  vPx = vec2(uv.x, 1. - v) * uDim.xy * ${PX.toFixed(1)}; float x = (uv.x - .5) * uDim.x * uSquash.x, y = (v * uDim.y - uDim.z) * uSquash.y;
   #ifdef DEPTH_PASS
-  vec3 s = normalize(vec3(uSun.x, 0., uSun.z)), r = cross(vec3(0., 1., 0.), s); vW = uPos + r * x + vec3(0., max(y, 0.) * 1.04, 0.); vDepth = 0.; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.);
+  vec3 s = normalize(vec3(uSun.x, 0., uSun.z)), r = cross(vec3(0., 1., 0.), s); vW = uPos + r * x + vec3(0., even * 1.04, 0.); vDepth = 0.; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.);
   #else
   vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), f = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
   vec4 mv = viewMatrix * vec4(uPos + r * x + u * y, 1.); gl_Position = projectionMatrix * mv;
-  vW = uPos + r * x + vec3(0., max(y, 0.) / max(.45, u.y), 0.); if (uDim.w > 0. && y < 0.) vW += normalize(vec3(f.x, 0., f.z)) * -y / max(.3, f.y); /* what lies below the feet in the picture of somebody who sits or lies is ground nearer to us */ vec4 q = viewMatrix * vec4(vW + f * (.30 + .22 * uDim.w + LIFT), 1.); vDepth = -q.z; q = projectionMatrix * q; gl_Position.z = q.z / q.w * gl_Position.w;
+  vW = uPos + r * x + vec3(0., (uDim.w > 0. ? max(y, 0.) : even) / max(.45, u.y), 0.); if (uDim.w > 0. && y < 0.) vW += normalize(vec3(f.x, 0., f.z)) * -y / max(.3, f.y); /* what lies below the feet in the picture of a creature, or of somebody who sits or lies, is ground nearer to us */ vec4 q = viewMatrix * vec4(vW + f * (.30 + .22 * uDim.w + LIFT), 1.); vDepth = -q.z; q = projectionMatrix * q; gl_Position.z = q.z / q.w * gl_Position.w;
   #endif
 }`;
 const CEL = /* glsl */`
@@ -72,10 +74,12 @@ void main() {
   gl_FragColor = vec4(c, t.a > .5 ? 0. : max(a * uEdge, b * uHalo) * .75 * (1. - uSolve)); }`;
 
 const v = x => ({ value: x }), vec = (a, b, c) => v(new THREE.Vector3(a, b, c));
+/** one card for all of them, with three rows of corners: see VERT */
+const card = () => Sprite.geo ||= new THREE.PlaneGeometry(1, 1, 1, 2);
 export class Sprite {
   constructor(tex, meta, scene, dyn) {
     this.u = { uPos: vec(), uDim: v(new THREE.Vector4()), uSquash: v(new THREE.Vector2(1, 1)), tSheet: v(null), uSheet: v(new THREE.Vector2()), uFlash: v(new THREE.Vector4(7, 0.8, 0.8, 0)), uAura: vec(1, 1, 1), uHot: vec(2, 2, 2), uPower: v(0), uSolve: v(0), uCloth: v(new THREE.Vector4()), uTunic: vec(1, 1, 1), uScarf: vec(1, 1, 1), uHair: vec(1, 1, 1) };
-    const g = Sprite.geo ||= new THREE.PlaneGeometry(1, 1); const cut = () => ({ uCut: v(new THREE.Vector4()), uOff: v(new THREE.Vector2()) }); this.a = cut(); this.b = cut(); this.wear(tex, meta);
+    const g = card(); const cut = () => ({ uCut: v(new THREE.Vector4()), uOff: v(new THREE.Vector2()) }); this.a = cut(); this.b = cut(); this.wear(tex, meta);
     this.mesh = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, ...this.a }, defines: { LIFT: '0.' } })); this.shadow = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, ...this.b }, depth: true, side: THREE.DoubleSide }));
     this.flame = new THREE.Mesh(g, material({ vert: VERT, frag: FLAME, uniforms: { ...this.u, ...this.a }, defines: { LIFT: '.02' }, ...ADD_BLEND })); this.flame.renderOrder = 8; this.flame.visible = false;
     this.over = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, ...this.a }, defines: { LIFT: '0.' }, ...OVER_BLEND, blendAlpha: 0.95 })); this.over.renderOrder = 12;
@@ -104,7 +108,7 @@ export class Sprite {
 }
 /** glowing after-images left behind by a dash */
 export class Ghosts {
-  constructor(scene, n = 22) { this.list = Array.from({ length: n }, () => { const u = { uPos: vec(), uDim: v(new THREE.Vector4()), uSquash: v(new THREE.Vector2(1, 1)), tSheet: v(null), uSheet: v(new THREE.Vector2(1, 1)), uCut: v(new THREE.Vector4()), uOff: v(new THREE.Vector2()), uAura: vec(1, 1, 1), uPower: v(0), uInk: v(0) }; const m = new THREE.Mesh(Sprite.geo ||= new THREE.PlaneGeometry(1, 1), material({ vert: VERT, frag: GHOST, uniforms: u, defines: { LIFT: '-.05' }, ...ADD_BLEND })); m.frustumCulled = false; m.visible = false; m.renderOrder = 7; scene.add(m); return { u, m, t: 0, life: 1 }; }); this.i = 0; }
+  constructor(scene, n = 22) { this.list = Array.from({ length: n }, () => { const u = { uPos: vec(), uDim: v(new THREE.Vector4()), uSquash: v(new THREE.Vector2(1, 1)), tSheet: v(null), uSheet: v(new THREE.Vector2(1, 1)), uCut: v(new THREE.Vector4()), uOff: v(new THREE.Vector2()), uAura: vec(1, 1, 1), uPower: v(0), uInk: v(0) }; const m = new THREE.Mesh(card(), material({ vert: VERT, frag: GHOST, uniforms: u, defines: { LIFT: '-.05' }, ...ADD_BLEND })); m.frustumCulled = false; m.visible = false; m.renderOrder = 7; scene.add(m); return { u, m, t: 0, life: 1 }; }); this.i = 0; }
   /** `at` = { x, y, z, frame, heading, yaw }: a copy that stands somewhere else, in another pose */
   add(s, life = 0.34, k = 1, at) { const g = this.list[this.i = (this.i + 1) % this.list.length]; g.u.uPos.value.copy(at || s.pos); g.u.uInk.value = at ? 1 : 0; g.u.uDim.value.copy(s.u.uDim.value); g.u.tSheet.value = s.u.tSheet.value; g.u.uSheet.value.copy(s.u.uSheet.value); if (at) s.put(g.u, at.frame, Sprite.quant(at.heading - at.yaw, 0)); else { g.u.uCut.value.copy(s.a.uCut.value); g.u.uOff.value.copy(s.a.uOff.value); } g.u.uAura.value.copy(s.u.uAura.value); g.t = 0; g.life = life; g.k = k; g.m.visible = true; }
   update(dt) { for (const g of this.list) if (g.m.visible) { g.t += dt; const k = 1 - g.t / g.life; if (k <= 0) g.m.visible = false; else g.u.uPower.value = k * k * g.k; } }

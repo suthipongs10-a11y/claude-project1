@@ -18,9 +18,9 @@ export const GRADES = [
 ];
 
 const hat = (name, lv, from, o) => ({ slot: 'hat', name, lv, from, ...o }), mask = (name, lv, from, o) => ({ slot: 'mask', name, lv, from, ...o }), mouth = (name, lv, from, o) => ({ slot: 'mouth', name, lv, from, ...o });
-// a weapon: aura = the colour of its strikes (none = the class chooses), glow = how brightly it shines by itself, tier 1..5
-const TIER = [0, 18, 30, 52, 74, 100], AT = [0, 10, 18, 30, 40, 50], FROM = ['', 'ครูอาชีพให้ตอนเปลี่ยนอาชีพ และอัศวินเงา เลเวล 9', 'ตอไม้เฝ้าป่า เลเวล 15 และผู้เฒ่าแห่งพงไพร เลเวล 18', 'เยติ เลเวล 31 และแมมมอธศึก เลเวล 34', 'เต่าภูเขาไฟ เลเวล 39 และมังกรเพลิงนิรันดร์ เลเวล 42', 'นักเวทเงา เลเวล 48 และราชาลิชผู้ไร้กาล เลเวล 52'];
-const arm = (cls, tier, name, aura, glow, css) => ({ slot: 'arm', cls, tier, name, lv: AT[tier], atk: TIER[tier], from: FROM[tier], aura, glow, css, ...(tier === 5 ? { adv: true } : {}) });
+// a weapon: aura = the colour of its strikes (none = the class chooses), glow = how brightly it shines by itself, tier 1..7
+const TIER = [0, 18, 30, 52, 74, 100, 142, 204], AT = [0, 10, 18, 30, 40, 50, 70, 100], FROM = ['', 'ครูอาชีพให้ตอนเปลี่ยนอาชีพ และอัศวินเงา เลเวล 9', 'ตอไม้เฝ้าป่า เลเวล 15 และผู้เฒ่าแห่งพงไพร เลเวล 18', 'เยติ เลเวล 31 และแมมมอธศึก เลเวล 34', 'เต่าภูเขาไฟ เลเวล 39 และมังกรเพลิงนิรันดร์ เลเวล 42', 'นักเวทเงา เลเวล 48 และราชาลิชผู้ไร้กาล เลเวล 52', 'พยัคฆ์ลายเมฆ เลเวล 65 พยัคฆ์อัสนีเก้าฟ้า เลเวล 70 และราชินีแมงมุมพันตา เลเวล 87', 'อัศวินมรณะ เลเวล 99 ราชากระดูกอมตะ เลเวล 104 และจักรพรรดิแมงป่องโลหิต เลเวล 120'];
+const arm = (cls, tier, name, aura, glow, css) => ({ slot: 'arm', cls, tier, name, lv: AT[tier], atk: TIER[tier], from: FROM[tier], aura, glow, css, ...(tier >= 5 ? { adv: true } : {}) });
 const fist = (name, lv, atk, from, aura, glow, css) => ({ slot: 'arm', cls: 'novice', tier: 0, name, lv, atk, from, aura, glow, css }), cap = (cls, name, o) => ({ slot: 'hat', cls, name, lv: FIRST, from: FROM[1], ...o });
 
 const raw = (name, worth, from) => ({ name, from, worth, raw: true });
@@ -31,23 +31,27 @@ function lures(a, b) { return Object.fromEntries(Object.entries(PETS).slice(a, b
 /** an egg for everything that can be won over */
 function eggs() { const N = { slime: 'สไลม์', boar: 'หมูป่า', crab: 'ปูหิน', shroom: 'เห็ดพิษ', cactus: 'กระบองเพชร', wolf: 'หมาป่าหิมะ', frost: 'ภูตเหมันต์', salamander: 'ซาลาแมนเดอร์', imp: 'ภูตเพลิง', ghost: 'วิญญาณ', steed: 'ม้านิลมังกร', elephant: 'ช้างศึก', dragon: 'มังกรปีกเพลิง', mare: 'อาชาวิญญาณ' }; return Object.fromEntries(Object.entries(PETS).map(([k, p]) => [egg(k), { name: 'ไข่' + N[k], from: `จับ${p.of}ด้วย${p.lure} แลกกับผู้เล่นอื่น หรือได้จากบอส`, worth: Math.round((150 + p.lv * 30) * (rides(k) ? 1.6 : 1)), egg: k }])); }
 
-/** in the order of assets/wear/icons.png. hearts, sp, haste, might, ward, crit, def, luck, regen and atk are what it gives */
+/** hearts, sp, haste, might, ward, crit, def, luck, regen and atk are what it gives */
 export const ITEMS = {
   straw: hat('หมวกฟาง', 1, 'ลุงชาวไร่ตอนเริ่มเกม', { hearts: 0.5 }),
   crown: hat('มงกุฎสไลม์', 5, 'ราชาสไลม์ เลเวล 5', { hearts: 1, sp: 10 }),
   cap: hat('หมวกเห็ดพิษ', 11, 'เห็ดพิษเดินดิน เลเวล 11', { hearts: 1.5, ward: 0.5 }),
   wolf: hat('หูหมาป่าหิมะ', 25, 'หมาป่าหิมะ เลเวล 27', { hearts: 2, haste: 0.04 }),
   dragon: hat('เขามังกรเพลิง', 40, 'มังกรเพลิงนิรันดร์ เลเวล 42', { hearts: 2.5, might: 0.08 }),
+  stripes: hat('หูพยัคฆ์อัสนี', 65, 'พยัคฆ์ลายเมฆ เลเวล 65 และพยัคฆ์อัสนีเก้าฟ้า เลเวล 70', { hearts: 3, crit: 0.05, might: 0.05 }),
+  regal: hat('มงกุฎราชันอัฐิ', 99, 'อัศวินมรณะ เลเวล 99 และราชากระดูกอมตะ เลเวล 104', { hearts: 4, might: 0.12 }),
   goggles: mask('แว่นนักสำรวจ', 3, 'ต่อเหล็กไน เลเวล 4', { crit: 0.03 }),
   bandit: mask('ผ้าคาดตาโจร', 8, 'ก๊อบลินปล้น เลเวล 7', { luck: 0.25 }),
   shades: mask('แว่นดำทะเลทราย', 19, 'แมงป่องทราย เลเวล 19', { def: 0.05 }),
   fox: mask('หน้ากากจิ้งจอก', 28, 'เยติ เลเวล 31', { sp: 25, haste: 0.02 }),
   bone: mask('หน้ากากกระดูก', 43, 'โครงกระดูกนักรบ เลเวล 43', { might: 0.06 }),
+  eyes: mask('หน้ากากพันตา', 83, 'ด้วงเขาเหล็ก เลเวล 83 และราชินีแมงมุมพันตา เลเวล 87', { sp: 45, crit: 0.05 }),
   grass: mouth('หญ้าคาบปาก', 1, 'ลุงชาวไร่ตอนเริ่มเกม', { regen: 0.1 }),
   lolly: mouth('อมยิ้มสไลม์', 5, 'ราชาสไลม์ เลเวล 5', { sp: 12 }),
   rose: mouth('กุหลาบคาบ', 13, 'แมงมุมใยมรณะ เลเวล 13', { hearts: 0.5, regen: 0.1 }),
   ninja: mouth('ผ้าปิดปากนินจา', 21, 'มัมมี่ผ้าพัน เลเวล 21', { haste: 0.03 }),
   fangs: mouth('หน้ากากเขี้ยว', 35, 'ซาลาแมนเดอร์ เลเวล 35', { crit: 0.05 }),
+  veil: mouth('ผ้าคลุมหน้าจักรพรรดิทราย', 117, 'องครักษ์อนูบิส เลเวล 117 และจักรพรรดิแมงป่องโลหิต เลเวล 120', { haste: 0.05, cdmg: 0.12 }),
   wrap: fist('ผ้าพันมือ', 1, 3, 'ลุงชาวไร่ตอนเริ่มเกม', 'wood', 0, '#ffd9a0'),
   knuckle: fist('สนับมือก๊อบลิน', 5, 7, 'ก๊อบลินปล้น เลเวล 7', 'earth', 0, '#ffb27a'),
   crystal: fist('สนับมือคริสตัล', 8, 12, 'อัศวินเงา เลเวล 9 และโกเลมผู้พิทักษ์ เลเวล 10', 'frost', 1, '#8fdcff'),
@@ -57,36 +61,48 @@ export const ITEMS = {
   ice: arm('knight', 3, 'ดาบเหมันต์', 'frost', 1, '#8fdcff'),
   flame: arm('knight', 4, 'ดาบเพลิงลาวา', 'fire', 1, '#ff8b3d'),
   sun: arm('knight', 5, 'มหาดาบสุริยะ', 'holy', 1, '#ffd76a'),
+  fang: arm('knight', 6, 'ดาบเขี้ยวพยัคฆ์', 'storm', 1, '#b78cff'),
+  tyrant: arm('knight', 7, 'มหาดาบราชันอัฐิ', 'shadow', 1, '#ee84e4'),
   witch: cap('mage', 'หมวกแม่มด', { hearts: 0.5, sp: 25 }),
   oak: arm('mage', 1, 'คทาไม้โอ๊ก', null, 0, '#ffd9a0'),
   staff: arm('mage', 2, 'ไม้เท้ารากไม้', 'wind', 0.8, '#8df0d8'),
   rime: arm('mage', 3, 'ไม้เท้าเกล็ดหิมะ', 'frost', 1, '#8fdcff'),
   ember: arm('mage', 4, 'ไม้เท้าถ่านเพลิง', 'fire', 1, '#ff8b3d'),
   star: arm('mage', 5, 'คทาดาราจรัส', 'storm', 1, '#b78cff'),
+  weaver: arm('mage', 6, 'คทาใยราตรี', 'shadow', 1, '#ee84e4'),
+  sirocco: arm('mage', 7, 'คทาสุริยะโลหิต', 'fire', 1, '#ff8b3d'),
   ranger: cap('archer', 'หมวกพรานป่า', { hearts: 0.5, crit: 0.04 }),
   bow: arm('archer', 1, 'ธนูไม้ยิว', null, 0, '#ffd9a0'),
   vine: arm('archer', 2, 'ธนูเถาวัลย์', 'wind', 0.8, '#7df0b0'),
   hail: arm('archer', 3, 'ธนูผลึกน้ำแข็ง', 'frost', 1, '#8fdcff'),
   blaze: arm('archer', 4, 'ธนูเปลวเพลิง', 'fire', 1, '#ff8b3d'),
   storm: arm('archer', 5, 'ธนูอัสนีบาต', 'storm', 1, '#b78cff'),
+  talon: arm('archer', 6, 'ธนูกรงเล็บพยัคฆ์', 'wind', 1, '#7df0b0'),
+  stinger: arm('archer', 7, 'ธนูหางแมงป่อง', 'venom', 1, '#cde84a'),
   coif: cap('priest', 'ผ้าคลุมนักบวช', { hearts: 1, sp: 15 }),
   rod: arm('priest', 1, 'คทาแสงจันทร์', null, 0, '#e6f0ff'),
   bloom: arm('priest', 2, 'คทาดอกไม้ป่า', 'wind', 0.8, '#7df0b0'),
   aurora: arm('priest', 3, 'คทาแสงเหนือ', 'frost', 1, '#8fdcff'),
   lantern: arm('priest', 4, 'คทาโคมเพลิง', 'fire', 1, '#ff8b3d'),
   dawn: arm('priest', 5, 'คทารุ่งอรุณ', 'holy', 1, '#ffd76a'),
+  lotus: arm('priest', 6, 'คทาบัวไผ่สวรรค์', 'wind', 1, '#7df0b0'),
+  seraph: arm('priest', 7, 'คทาปีกเทวทูต', 'holy', 1, '#ffd76a'),
   hood: cap('assassin', 'ฮู้ดนักฆ่า', { hearts: 0.5, haste: 0.03 }),
   knife: arm('assassin', 1, 'มีดคู่เหล็กกล้า', null, 0, '#e6f0ff'),
   thorn: arm('assassin', 2, 'มีดหนามพิษ', 'venom', 0.8, '#cde84a'),
   icicle: arm('assassin', 3, 'มีดแท่งน้ำแข็ง', 'frost', 1, '#8fdcff'),
   magma: arm('assassin', 4, 'มีดหินหนืด', 'fire', 1, '#ff8b3d'),
   eclipse: arm('assassin', 5, 'มีดสุริยคราส', 'shadow', 1, '#ee84e4'),
+  silken: arm('assassin', 6, 'มีดเขี้ยวแมงมุม', 'venom', 1, '#cde84a'),
+  requiem: arm('assassin', 7, 'เคียวคู่ยมทูต', 'frost', 1, '#8fdcff'),
   trader: cap('merchant', 'หมวกพ่อค้าเร่', { hearts: 1, gold: 0.05 }),
   mallet: arm('merchant', 1, 'ค้อนไม้พ่อค้า', null, 0, '#ffd9a0'),
   maul: arm('merchant', 2, 'ค้อนหินผา', 'earth', 0, '#ffb27a'),
   glacier: arm('merchant', 3, 'ค้อนธารน้ำแข็ง', 'frost', 1, '#8fdcff'),
   anvil: arm('merchant', 4, 'ค้อนทั่งเพลิง', 'fire', 1, '#ff8b3d'),
   titan: arm('merchant', 5, 'ค้อนไททันอัสนี', 'storm', 1, '#b78cff'),
+  paw: arm('merchant', 6, 'ค้อนอุ้งพยัคฆ์ทอง', 'holy', 1, '#ffd76a'),
+  colossus: arm('merchant', 7, 'ค้อนมหากาฬโลหิต', 'fire', 1, '#ff8b3d'),
   jelly: { name: 'เมือกสไลม์', from: 'สไลม์', stuff: true },
   berry: { name: 'ผลไม้ป่า', from: 'สไลม์ หมูป่า และก๊อบลิน', eat: { hearts: 2 } },
   honey: { name: 'น้ำผึ้งป่า', from: 'ต่อเหล็กไน', eat: { sp: 45 } },
@@ -135,15 +151,17 @@ export const base = key => split(key)[0], grade = key => split(key)[1], plus = k
 /** things to wear and eggs come in grades; the rest does not */
 export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?.egg);
 export const item = key => ITEMS[split(key)[0]];
+/** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil'], ICONS = [...IDS.filter(i => !LATE.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png */
-export const icon = key => IDS.indexOf(split(key)[0]);
+export const icon = key => ICONS.indexOf(split(key)[0]);
 export const label = key => { const [id, , p] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') : ''; };
 export const tint = key => GRADES[split(key)[1]].css;
 /** a number of a thing with its grade in it (ward and the like stay what they are) */
 export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' ? 1 : GRADES[grade(key)].k) : 0; };
 
 /** the attributes that hats, masks and the like bring along in the better grades (weapons: see ofArm) */
-const FOUR = { straw: 'vit luk agi dex', crown: 'int vit luk str', cap: 'vit int str luk', wolf: 'agi vit str luk', dragon: 'vit str int dex', goggles: 'dex luk int agi', bandit: 'luk agi dex str', shades: 'vit dex luk int', fox: 'int agi dex luk', bone: 'str int dex vit',
+const FOUR = { straw: 'vit luk agi dex', crown: 'int vit luk str', cap: 'vit int str luk', wolf: 'agi vit str luk', dragon: 'vit str int dex', goggles: 'dex luk int agi', bandit: 'luk agi dex str', shades: 'vit dex luk int', fox: 'int agi dex luk', bone: 'str int dex vit', stripes: 'agi str dex vit', regal: 'vit str int dex', eyes: 'int dex luk vit', veil: 'dex agi luk str',
   grass: 'vit int luk agi', lolly: 'int luk vit dex', rose: 'luk int vit agi', ninja: 'agi dex luk str', fangs: 'luk str agi vit', helm: 'vit str agi luk', witch: 'int dex luk vit', ranger: 'dex agi luk vit', coif: 'int vit luk dex', hood: 'agi luk str dex', trader: 'luk vit str dex' };
 /** the bonus attributes of a key: [[attribute, how much], ...], [] for an ordinary thing and for what is not worn */
 export const adds = key => { const [id, g] = split(key), I = ITEMS[id]; return g && I.slot ? lines(I.slot === 'arm' ? ofArm(I.cls, I.aura) : FOUR[id].split(' '), I.lv, g) : []; };
@@ -155,7 +173,7 @@ export const whose = c => c === 'novice' ? 'มือใหม่' : JOBS[c]?.na
 export const ownArm = (t, tier) => t.job ? JOBS[t.job].arms[tier - 1] || null : null;
 
 // ---- the bag
-export const FULL = 999, RICH = 9999999;
+export const FULL = 999, RICH = 999999999;
 export const give = (t, key, n = 1) => { if (valid(key) && n > 0) t.bag[key] = Math.min(FULL, (t.bag[key] || 0) + Math.floor(n)); return t; };
 export const take = (t, key, n = 1) => { if (!(n > 0) || (t.bag[key] || 0) < n) return false; if (!(t.bag[key] -= n)) delete t.bag[key]; return true; };
 export const pay = (t, n) => { if (!(n >= 0) || t.gold < n) return false; t.gold -= Math.round(n); return true; };
@@ -170,7 +188,7 @@ export const has = (t, id) => Object.keys(t.bag).some(k => base(k) === id);
 export const order = (a, b) => { const [i, g, p] = split(a), [j, h, q] = split(b); return IDS.indexOf(i) - IDS.indexOf(j) || h - g || q - p; };
 
 // ---- worth
-const TAG = [0, 260, 900, 2800, 7200, 18000];
+const TAG = [0, 260, 900, 2800, 7200, 18000, 52000, 140000];
 /** what a thing is worth among travellers */
 export function price(key) { const [id, g, p] = split(key); if (!id) return 0; const I = ITEMS[id]; let v = I.worth || 0; if (!v) v = I.slot === 'arm' ? (I.tier ? TAG[I.tier] : 60 + I.atk * 26) : I.slot ? 90 + I.lv * (I.slot === 'hat' ? 34 : 28) : PLAIN[id] || 6; return Math.max(1, Math.round(v * GRADES[g].worth * (1 + 0.1 * p ** 1.35))); }
 const PLAIN = { jelly: 4, berry: 9, honey: 14, tusk: 7, claw: 9, shard: 13, ore: 11 };

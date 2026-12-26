@@ -11,7 +11,8 @@
 //   net.up  net.peer  net.by  net.n  net.now()  net.people  net.near (peer -> [x, y, z, heading, code, phase])  net.lines (the last words)
 //   net.patch({key: value or null})      my presence. Merged, kept, and told again after the line broke
 //   net.move(land or null, [x, y, z, heading, code, phase])   as often as you like
-//   net.act('s1', heading)  net.say(text, 'all' | 'near') -> {ok} or {ok: false, why}
+//   net.act('s1', heading)  net.say(text, 'all' | 'land' | 'near') -> {ok} or {ok: false, why}
+//   net.to([peer, ...], kind, data)      to these pages alone; they hear 'to' {peer: who sent it, k: kind, d: data}
 //
 // The trades (net.js) write into the same presence: v s id name sex job adv lv wear land at busy ask no deal past. Use other names in patch(); where both say
 // something under the same name, the trades' word counts, and when they take it back, yours is there again.
@@ -25,7 +26,7 @@ const KEY = /^[A-Za-z_][\w-]{0,31}$/, NO = ['constructor', 'prototype', '__proto
 let one = null;
 export class Online {
   constructor() {
-    if (one) return one; one = this; Object.assign(this, { up: false, peer: null, by: null, key: null, n: 0, skew: 0, people: new Map(), near: new Map(), lines: [], build: null, ws: null, began: false, tries: 0, heard: 0, saidT: 0, room: {}, mine: {}, told: new Map(), patchT: 0, patchAt: 0, where: null, sent: '', moveAt: 0, moveT: 0, says: 3, saysT: 0, change: null, seen: null, subs: new Map(), dog: 0, again: 0, gone: 0, old: null, token: null, left: false, quiet: false }); }
+    if (one) return one; one = this; Object.assign(this, { up: false, peer: null, by: null, key: null, n: 0, skew: 0, people: new Map(), near: new Map(), lines: [], build: null, ws: null, began: false, tries: 0, heard: 0, saidT: 0, room: {}, mine: {}, told: new Map(), patchT: 0, patchAt: 0, where: null, sent: '', moveAt: 0, moveT: 0, says: 3, saysT: 0, change: null, seen: null, subs: new Map(), dog: 0, again: 0, gone: 0, old: null, token: null, left: false, quiet: false, toAt: 0 }); }
 
   // ---- listening
   on(kind, fn) { let S = this.subs.get(kind); if (!S) this.subs.set(kind, S = new Set()); S.add(fn); if (kind === 'open' && this.up) queueMicrotask(() => { if (S.has(fn) && this.up) this.call(fn, this.hello()); }); return () => S.delete(fn); }
@@ -45,7 +46,7 @@ export class Online {
   retry(ms) { clearTimeout(this.again); this.again = setTimeout(() => this.open(), ms); }
   open() {
     if (this.ws || this.left) return; clearTimeout(this.again); let ws; try { ws = new WebSocket(at('ws', true)); } catch { return this.retry(20000); } this.ws = ws; this.heard = Date.now(); let hiT = 0;
-    ws.onopen = () => { hiT = Date.now(); const p = this.want(); this.told = new Map(Object.entries(p).map(([k, v]) => [k, JSON.stringify(v)])); const q = { t: 'hi', v: 1, p }, token = this.token = my.token; if (token) q.token = token; if (this.key) { q.peer = this.peer; q.key = this.key; } ws.send(JSON.stringify(q)); };
+    ws.onopen = () => { hiT = Date.now(); const p = this.want(); this.told = new Map(Object.entries(p).map(([k, v]) => [k, JSON.stringify(v)])); const q = { t: 'hi', v: 1, p }, token = this.token = my.token; if (token) q.token = token; if (this.key) { q.peer = this.peer; q.key = this.key; q.last = this.toAt; } ws.send(JSON.stringify(q)); };
     ws.onmessage = e => { if (this.ws !== ws || typeof e.data !== 'string') return; this.heard = Date.now(); let q; try { q = JSON.parse(e.data); } catch { return; } if (q?.t === 'hi') this.welcome(q, hiT); else if (this.up) this.hear(q); };
     ws.onclose = e => { if (this.ws === ws) this.lost(e.code); }; }
   /** ends the line on our side, at once: a dead one would take its time */
@@ -64,10 +65,10 @@ export class Online {
       case 'pr': { const o = this.people.get(q.peer), n = { ...o?.presence }; for (const k in q.p) if (q.p[k] === null) delete n[k]; else if (!NO.includes(k)) n[k] = q.p[k]; this.put(q.peer, n, q.by); this.seen?.add(q.peer); break; }
       case 'gone': this.lose(q.peer); break; case 'n': if (q.n !== this.n) { this.n = q.n; this.tell('n', q.n); } break;
       case 'mv': for (const [k, ...m] of q.a) { this.near.set(k, m); this.old?.delete(k); } this.tell('mv', q.a); break; case 'out': for (const k of q.a) this.near.delete(k); this.tell('out', q.a); break;
-      case 'do': this.tell('do', { peer: q.peer, k: q.k, h: q.h }); break; case 'say': this.words(q, false); break; } }
+      case 'do': this.tell('do', { peer: q.peer, k: q.k, h: q.h }); break; case 'say': this.words(q, false); break; case 'to': if (q.at > this.toAt) this.toAt = q.at; this.tell('to', { peer: q.peer, k: q.k, d: q.d }); break; } }
   put(peer, presence, by) { if (peer === this.peer) return; const o = this.people.get(peer); if (o) { o.presence = presence; o.by = by || null; } else this.people.set(peer, { peer, by: by || null, presence }); this.note(o ? 'updated' : 'joined', peer); }
   lose(peer) { if (!this.people.delete(peer)) return; this.near.delete(peer); this.note('left', peer); this.tell('out', [peer]); }
-  words(q, old) { const l = { n: String(q.n), s: String(q.s), w: q.w === 'near' ? 'near' : 'all', peer: q.peer, at: q.at, mine: q.peer === this.peer, old }; this.lines.push(l); if (this.lines.length > LINES) this.lines.shift(); this.tell('say', l); }
+  words(q, old) { const l = { n: String(q.n), s: String(q.s), w: q.w === 'near' || q.w === 'land' ? q.w : 'all', peer: q.peer, at: q.at, mine: q.peer === this.peer, old }; this.lines.push(l); if (this.lines.length > LINES) this.lines.shift(); this.tell('say', l); }
   /** the list has changed: told a moment later and all at once */
   note(kind, peer) { if (!this.change) { this.change = { joined: new Set(), left: new Set(), updated: new Set() }; setTimeout(() => { const c = this.change; this.change = null; this.tell('peers', { people: this.people, joined: [...c.joined], left: [...c.left], updated: [...c.updated] }); }, 30); } if (kind) this.change[kind].add(peer); }
   out(q) { if (!this.up || this.ws?.readyState !== 1) return false; this.ws.send(JSON.stringify(q)); return true; }
@@ -83,7 +84,8 @@ export class Online {
   /** only what is new, ten times a second at most, and the same again every two seconds */
   go() { if (!this.up || !this.where || this.moveT) return; const s = JSON.stringify(this.where), t = performance.now() - this.moveAt, wait = (s === this.sent ? 2000 : 100) - t; if (wait > 0) { if (s !== this.sent) this.moveT = setTimeout(() => { this.moveT = 0; this.go(); }, wait); return; } this.sent = s; this.moveAt = performance.now(); this.out(this.where); }
   act(k, h = 0) { return this.out({ t: 'do', k, h: Math.round(h * 1000) / 1000 || 0 }); }
-  say(text, where = 'all') { const s = String(text ?? '').trim(), now = performance.now(); if (!s) return { ok: false, why: '' }; if (!this.up) return { ok: false, why: 'ยังไม่ได้ต่อกับเซิร์ฟเวอร์' }; this.says = Math.min(3, this.says + (now - this.saysT) / 1300); this.saysT = now; if (this.says < 1) return { ok: false, why: 'พิมพ์เร็วไป รอสักครู่' }; this.says--; this.out({ t: 'say', s: [...s].slice(0, 200).join(''), w: where === 'near' ? 'near' : 'all' }); return { ok: true }; }
+  say(text, where = 'all') { const s = String(text ?? '').trim(), now = performance.now(); if (!s) return { ok: false, why: '' }; if (!this.up) return { ok: false, why: 'ยังไม่ได้ต่อกับเซิร์ฟเวอร์' }; this.says = Math.min(3, this.says + (now - this.saysT) / 1300); this.saysT = now; if (this.says < 1) return { ok: false, why: 'พิมพ์เร็วไป รอสักครู่' }; this.says--; this.out({ t: 'say', s: [...s].slice(0, 200).join(''), w: where === 'near' || where === 'land' ? where : 'all' }); return { ok: true }; }
+  to(peers, k, d) { return peers.length ? this.out({ t: 'to', a: peers.slice(0, 8), k, d }) : false; }
   whoAmI() { this.by = my.token ? account.name : null; this.out({ t: 'me', token: my.token }); this.note(); }
 }
 
@@ -109,7 +111,7 @@ const my = { token: served ? read('token') : null, sid: '', n: 0, /* the page th
 /** name = who is logged in, or null. clash = { rev, saves } while another computer has stored something newer: nothing more is stored until settle() */
 export const account = { name: served && my.token ? read('name') : null, clash: null,
   /** something is waiting to be stored */ get late() { return !!my.queue || my.busy; },
-  /** fn(kind): 'in', 'out' logged in or out, also in another window; 'stored'; 'late' it does not get through and is tried again; 'clash' */ on(fn) { my.subs.add(fn); return () => my.subs.delete(fn); },
+  /** fn(kind): 'in', 'out' logged in or out, also in another window; 'stored'; 'late' it does not get through and is tried again; 'old' this page is older than the save on the server; 'clash' */ on(fn) { my.subs.add(fn); return () => my.subs.delete(fn); },
   /** the game has put the saves of the last pull() into its own storage: from now on this browser has that version */ took() { if (this.name) memo.set(my.rev, false); },
   /** the end of a clash. true: what I play now replaces the newer one; false: I take the newer one (the game loads clash.saves, which this returns) */ settle(mine) { const c = this.clash; if (!c) return null; this.clash = null; my.rev = c.rev; if (mine) { if (my.held) { const s = my.held; my.held = null; push(s); } } else { my.held = null; memo.set(c.rev, false); } return c.saves; },
   join: (n, p) => join(n, p), login: (n, p) => login(n, p), logout: () => logout(), pass: (a, b) => pass(a, b), pull: () => pull(), push: s => push(s) };
@@ -146,7 +148,7 @@ async function pump() {
   else if (r.status === 401) { end({ ok: false, why: r.why }); exit(); }
   else if (r.status === 409 && r.sid && r.sid === my.prev) { /* no other computer: the last word of the page before this one, which came in after this one had begun. What is here went on from it */ my.rev = r.rev; if (my.queue) my.queue.done.push(...q.done); else my.queue = q; my.rush = true; }
   else if (r.status === 409) { /* the newest of mine is kept until somebody decides */ my.held = JSON.parse((my.queue || q).text); const a = { ok: false, clash: true, rev: r.rev, saves: r.saves, why: r.why }; end(a); my.queue?.done.forEach(f => f(a)); my.queue = null; my.rev = r.rev; account.clash = { rev: r.rev, saves: r.saves }; tell('clash'); }
-  else if (r.status === 400 || r.status === 413) { end({ ok: false, why: r.why }); my.fails = 0; }
+  else if (r.status === 400 || r.status === 413) { end({ ok: false, why: r.why }); my.fails = 0; if (r.code === 'old') tell('old'); }
   else { my.fails = Math.min(6, my.fails + 1); if (my.queue) my.queue.done.push(...q.done); else my.queue = q; if (r.wait) my.jit = Math.max(1, r.wait * 1000 / (2000 * 2 ** my.fails)); tell('late'); }
   if (my.queue) pump(); }
 /** the page is being left: what waits goes now, in a request that outlives the page. Whatever the game pushes in this last moment goes the same way */

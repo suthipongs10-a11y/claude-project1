@@ -1,6 +1,7 @@
 // What grows in the lands beyond the island: giant mushrooms, palms and cacti, snowy pines, burnt trunks, bare graveyard trees.
 import * as THREE from 'three';
 import { S } from './realms.js';
+import { FAR } from './far.js';
 import { heightAt, gradAt, sample, world, waterAt, bounds, inland, inTown, sdRegion } from './map.js';
 import { colliders, features, Builder, SOLID, mat, boulder } from './props.js';
 import { Culled, Cards, LEAF, nrm, tube, broadleaf, pine, bush, crossed, board, pad, treeSpots } from './flora.js';
@@ -44,6 +45,8 @@ const GROW = {
     big: [[['bare0', 'bare1', 'bare2'], [], (x, z) => 0.10 + 0.40 * smooth(0, 0.35, fbm(x * 0.06 + 9, z * 0.06)), 4.2, 0.3, [0.9, 1.45]], [['pine0'], ['#2c4038', '#33463c'], (x, z) => inland(x, z) < 11 ? 0.35 : 0.02, 3.4, 0.3, [0.9, 1.3]]],
     small: [[['bush'], ['#4a5236', '#3e4632', '#54503a'], 0.16, [0.5, 1.0], 1400], [['fern'], ['#5a6240'], 0.22, [0.6, 1.0], 1600], [['violet'], [], 0.16, [0.9, 1.05], 1500], [['shroom'], [], 0.10, [0.8, 1.3], 900], [['stone'], [], 0.08, [0.8, 1.4], 900]], bank: ['reed', 0.3], pads: 0.03 },
 };
+
+for (const p of FAR) GROW[p.id] = p.grow({ S, THREE, Builder, Cards, mat, boulder, nrm, tube, rng, lerp, smooth, noise, fbm, TAU, heightAt, gradAt, sample, world, waterAt, inland, sdRegion, broadleaf, pine, bush, crossed, board, pad, toadstool, palm, saguaro, bare, shards, stones, PINEC, like: id => GROW[id] });
 
 export function buildWilds(scene, D) {
   treeSpots.length = 0; const G = GROW[D.id], R = rng(D.id.length * 977 + 41), kinds = {}, shared = {}, sets = [], W = () => [R.range(bounds.x0 + 7, bounds.x1 - 7), R.range(bounds.z0 + 6, bounds.z1 - 6)];

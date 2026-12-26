@@ -12,6 +12,7 @@ import { PETS, HITS, tame, lure, egg, wild, chance, toss, whyThrow } from './pet
 import { lay, eggShares, nests, PITY } from './eggs.js';
 import { GRADES, FULL, join, split } from './items.js';
 import { SHINE, eggCell, sheetOf } from './nest.js';
+import { toil } from './jobs.js';
 import { clamp, lerp, damp, smooth, angDiff, TAU, FONT } from './util.js';
 import { css } from './ui.js';
 
@@ -123,7 +124,7 @@ export class Catch {
   // ---- how it ends
   /** the egg is in the bag: experience as for a victory, everybody is told, and what can be done with it. An errand that goes on from here has its own word */
   settle(G) {
-    const h = this.h, { T, F } = h, m = G.m, was = JSON.stringify(T.tales); G.paid = true; G.held = false; delete m.update; m.vanish(); h.exp(m.exp * (F.trial > F.level ? 0.35 : 1) * Math.min(1, (90 + 70 * (F.level + 5)) / (90 + 70 * m.lv)) * clamp(1.6 - (F.level - m.lv) * 0.12, 0.12, 1)); /* the same sum as Arena.kill */
+    const h = this.h, { T, F } = h, m = G.m, was = JSON.stringify(T.tales); G.paid = true; G.held = false; delete m.update; m.vanish(); h.exp(m.exp * (F.trial > F.level ? 0.35 : 1) * Math.min(1, toil(F.level + 5) / toil(m.lv)) * clamp(1.6 - (F.level - m.lv) * 0.12, 0.12, 1)); /* the same sum as Arena.kill */
     document.getElementById('bBag').classList.add('new'); if (T.nest.length < nests(T) && (T.bag.lamp || T.bag.sunlamp)) document.getElementById('bPet').classList.add('new'); h.note(); h.tell({ do: 'catch', kind: m.kind }); if (h.playing && was === JSON.stringify(T.tales)) h.hud.hint(h.nest.advice(), 8); }
   win(G) { const { sound, vfx } = this.h, O = G.orb.pos; G.ph = 'won'; G.t = 0; G.g = split(G.key)[1]; G.step = -1; document.body.classList.add('snare'); /* room for the light and the words */ sound.tone(1200, 1200, 0.05, 0.1, 'square'); vfx.star(O.x, O.y + 0.22, O.z, 0.8, G.au, 0.2, 1); }
   /** the orb trembles while its light climbs from grade to grade: the longer it goes on, the better. Then it opens */

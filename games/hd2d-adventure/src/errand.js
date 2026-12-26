@@ -2,6 +2,7 @@
 // errand that says what to do next and how far it is, and the way there. What an errand is and what it gives stands in tales.js.
 import { TALES, TALE, DONE, REFILL, stage, taleStep, count, accept, dry, canRefill, refill, hear, reward, giftOf } from './tales.js';
 import { BEASTS } from './bestiary.js';
+import { KINDS } from './beasts.js';
 import { ITEMS, item, split, wear, why } from './items.js';
 import { DISH, whyCook } from './food.js';
 import { ready, share } from './eggs.js';
@@ -48,7 +49,7 @@ const STYLE = `
 #errand.ok button:first-child{background:linear-gradient(90deg,rgba(38,92,44,.85),rgba(20,50,28,.4))}#errand.new b::before{content:"!";margin-right:7px;color:#ffd75a;font-weight:600}
 .touch #errand b,.touch #errand em{font-size:15px}.touch #errand small{font-size:13px}.touch #errand button{padding:4px 10px 5px 11px}
 @media (max-height:460px),(orientation:portrait) and (max-width:620px){.touch #errand.on{flex-direction:row;align-items:stretch;gap:4px}.touch #errand button{flex:0 1 auto;width:auto;padding:3px 9px 4px;min-height:30px}.touch #errand small,.touch #errand .more span{display:none}.touch #errand i{display:inline}.touch #errand b,.touch #errand em{font-size:14px}.touch #errand .more{flex:none;padding:3px 9px 4px}.touch #errand button::after{content:"";position:absolute;inset:-3px 0 -9px}}
-@media (orientation:portrait){.touch.me:has(#errand.on) #top{top:266px}}
+@media (orientation:portrait){.touch.me:has(#errand.on){--bp:266px}}
 #errandTalk{width:min(720px,calc(100vw - 16px));margin:auto auto 16px;max-height:calc(100dvh - 76px)}#errandTalk .wb{padding:12px 18px 14px;display:grid;gap:12px}
 .errand-top{display:grid;grid-template-columns:128px minmax(0,1fr);gap:18px;align-items:center;cursor:pointer}.errand-top canvas{width:128px;height:128px;image-rendering:pixelated;border:1.5px solid rgba(251,243,223,.3);border-radius:10px;background:radial-gradient(circle at 50% 74%,rgba(159,224,138,.3),rgba(251,243,223,.05) 66%)}#errandTalk .errand-say{margin:0;font-size:18.5px;line-height:1.62}.errand-say s{visibility:hidden;text-decoration:none}
 #errandTalk .errand-name{margin:0 0 3px;font-size:15px;font-weight:600;color:${PALE}}.errand-plan{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px 24px;padding-top:11px;border-top:1px solid rgba(251,243,223,.2)}.errand-plan.one{grid-template-columns:minmax(0,1fr)}.errand-plan h3{color:${PALE}}
@@ -86,8 +87,8 @@ export class Errands {
     for (const l of D.lairs) if (l.kind === kind) return { land, x: l.m ? l.m.x : l.x, z: l.m ? l.m.z : l.z, near: 9, note: !l.m && l.t > 0 ? say.gone(Math.ceil(l.t)) : '' };
     for (const c of D.camps) { if (c.kind !== kind) continue; const d = Math.hypot(c.x - P.x, c.z - P.z) - (c === this.camp ? 7 : 0) + (!c.live.length && c.t > 0 ? 45 : 0); if (d < bd) { bd = d; b = c; } } /* one that was just emptied can wait; the one we are on the way to is kept unless another is clearly nearer */
     this.camp = b; return b && { land, x: b.x, z: b.z, near: 6, camp: true }; }
-  /** who in a land drops a thing most often, bosses last */
-  source(id, land) { let b = null, bp = 0; for (const k in BEASTS) { const B = BEASTS[k], q = B.land === land && B.drops.find(q => q[0] === id), p = q ? q[1] - (B.boss ? 2 : 0) + 3 : 0; if (p > bp) { bp = p; b = k; } } return b; }
+  /** who in a land drops a thing most often, the rare ones and bosses last */
+  source(id, land) { let b = null, bp = 0; for (const k in BEASTS) { const B = BEASTS[k], q = B.land === land && B.drops.find(q => q[0] === id), p = q ? q[1] - (B.boss ? 2 : KINDS[k].rare ? 1 : 0) + 3 : 0; if (p > bp) { bp = p; b = k; } } return b; }
   /** where the running step of an errand, or the one who gives it, is to be found */
   spot(id) {
     const T = this.h.T, s = taleStep(T, id), Q = TALES[id]; if (!s) return this.person(Q.who, Q.land); if (s.land !== this.h.land.id) return { land: s.land };

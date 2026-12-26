@@ -1,5 +1,6 @@
 // The light, the ground colours, the water and the weather of each land. Numbers are linear light.
 // `home` holds the values the island has always had; the others start from it.
+import { FAR } from './far.js';
 const home = {
   day: { uSunCol: [3.55, 2.72, 1.72], uSky: [0.42, 0.56, 0.78], uBounce: [0.32, 0.30, 0.17], uFog: [0.52, 0.66, 0.74] },
   night: { uSunCol: [0.36, 0.58, 1.18], uSky: [0.085, 0.14, 0.31], uBounce: [0.04, 0.06, 0.11], uFog: [0.035, 0.07, 0.15] }, dusk: 0,
@@ -45,3 +46,4 @@ export const THEMES = {
     uDeep: [0.020, 0.040, 0.060], uShallow: [0.090, 0.170, 0.160], uFoamC: [0.46, 0.56, 0.66], motes: { v: [0.22, 0.16, 0.16], c: [0.7, 1.9, 1.7, 0.9], s: 0.034, n: 1.2, leaf: [[0.35, 0.22, 0.42], [0.5, 0.35, 0.2]], glow: [0.6, 2.4, 2.0], em: 0.5 }, map: { land: [92, 96, 84], path: [44, 36, 44], rock: [70, 66, 86], water: [[62, 96, 104], [32, 52, 72]], tree: ['#443c4e', '#33423e'], pave: [128, 122, 142], back: '#1d2c3c' }, birds: 0, root: -4,
   }),
 };
+for (const p of FAR) THEMES[p.id] = make(p.theme);

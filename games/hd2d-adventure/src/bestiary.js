@@ -1,6 +1,7 @@
 // What is known about every creature: its level, where it lives and what falls from it. Rules only; how it fights is in beasts.js.
 import { GRADES, ITEMS, graded } from './wares.js';
 import { PETS, lure, tame } from './pets.js';
+import { FAR } from './far.js';
 
 const b = (lv, name, land, drops, boss) => ({ lv, name, land, drops, boss: !!boss });
 /** drops = [what, chance, sure after so many misses until you own one, how many]. '@3' = the third weapon of your own class, '*3' = the
@@ -40,6 +41,7 @@ export const BEASTS = {
   warlock: b(48, 'นักเวทเงา', 'graveyard', [['@5', 0.05, 26], ['*5', 0.006], ['halo', 0.02], ['ore', 0.35], ['honey', 0.15], ['core', 0.08]]),
   lich: b(52, 'ราชาลิชผู้ไร้กาล', 'graveyard', [['@5', 0.7, 2], ['*5', 0.35], ['halo', 0.4, 3], ['ore', 1, 0, 10], ['honey', 1, 0, 3], ['core', 1, 0, 4], ['emare', 0.06], ['sunlamp', 0.16]], 1),
 };
+for (const p of FAR) for (const k in p.who) { const [lv, name, drops, boss] = p.who[k]; BEASTS[k] = b(lv, name, p.id, drops, boss); }
 for (const k in PETS) BEASTS[k].drops.push([lure(k), lureRate(PETS[k].lv)]);
 /** how often a creature drops its own lure: 7 in a hundred for the smallest, 4 for the strongest */
 function lureRate(lv) { return Math.round((0.071 - 0.0007 * lv) * 1000) / 1000; }
@@ -49,7 +51,7 @@ export const dropsOf = (kind, boss) => own(BEASTS, kind) ? BEASTS[kind].drops : 
 
 /** how the grades are shared out for something that falls from a creature of level lv. Better grades need stronger creatures and get rarer
  *  and rarer; a boss is three times as generous and one grade ahead. Adds up to 1 */
-export function shares(lv, boss, luck = 1) { const o = [0, 0, 0, 0, 0]; let all = 0; for (let g = 1; g < GRADES.length; g++) { if (lv < GRADES[boss ? g - 1 : g].from && !(boss && g === 1)) continue; o[g] = Math.min(0.45, GRADES[g].share * (1 + lv / 80) * (boss ? 3 : 1) * luck); all += o[g]; } if (all > 0.92) { for (let g = 1; g < 5; g++) o[g] *= 0.92 / all; all = 0.92; } o[0] = 1 - all; return o; }
+export function shares(lv, boss, luck = 1) { const o = [0, 0, 0, 0, 0]; let all = 0; for (let g = 1; g < GRADES.length; g++) { if (lv < GRADES[boss ? g - 1 : g].from && !(boss && g === 1)) continue; o[g] = Math.min(g > 1 ? o[g - 1] * 0.8 : 0.45, GRADES[g].share * (1 + lv / 80) * (boss ? 3 : 1) * luck); all += o[g]; } if (all > 0.92) { for (let g = 1; g < 5; g++) o[g] *= 0.92 / all; all = 0.92; } o[0] = 1 - all; return o; }
 export function rollGrade(lv, boss, luck, rnd) { const s = shares(lv, boss, luck); let r = rnd(); for (let g = s.length - 1; g > 0; g--) if ((r -= s[g]) < 0) return g; return 0; }
 /** the coins it carries: [least, most] */
 export const coins = (lv, boss) => { const m = 3 + lv * 1.7; return boss ? [Math.round(m * 16), Math.round(m * 24)] : [Math.ceil(m * 0.6), Math.round(m * 1.4)]; };

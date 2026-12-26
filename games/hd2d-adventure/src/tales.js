@@ -6,8 +6,9 @@
 //   ok = what is said when the step is handed in
 // An errand: open, close = what the giver says first and last, wait = meanwhile, young = to somebody whose level is too low, after = what
 // to do with the reward. {catch}, {cook}, {map} and {pet} in a text become the key or the button for it (errand.js)
-import { ITEMS, item, valid, give, take, join, ownArm } from './wares.js';
+import { ITEMS, RICH, item, valid, give, take, join, ownArm } from './wares.js';
 import { BEASTS } from './bestiary.js';
+import { FAR } from './far.js';
 import { learnCook } from './food.js';
 import { learnRide as learn } from './riding.js';
 import { isEgg } from './eggs.js';
@@ -48,6 +49,7 @@ export const TALES = {
     steps: [slay('salamander', 10, 'ซาลาแมนเดอร์พุ่งไฟเป็นแนวตรง หลบออกข้างได้เลย'), bring('chili', 8, 'ช่างตีเหล็ก', 'volcano', 'ซาลาแมนเดอร์และภูตเพลิงทำพริกไฟตก ช่างเอาไปโรยเตา', 'พริกชุดนี้แรงดี เตาลุกขึ้นมาแล้ว เหลือแต่เต่าภูเขาไฟที่นอนขวางทางไปหามังกร'), slay('turtle', 6, 'ตีตอนเต่าโผล่หัวออกมา ตอนหดหัวแทบตีไม่เข้า'), slay('drake', 1, 'มังกรเพลิงอยู่บนบัลลังก์มังกรทางเหนือ กินแกงเผ็ดหรือหวานเย็นก่อนไปจะช่วยได้มาก'), talk('ช่างตีเหล็ก', 'volcano', 'นำไฟกลับไปให้ช่างตีเหล็ก', 'ช่างตีเหล็กอยู่ที่ค่าย ข้างคริสตัลวาร์ป')],
     gift: { xp: 1.2, gold: 9000, things: [['@4.3', 1], ['lsalamander', 2], ['heart.2', 1], ['core', 8]] } },
 };
+for (const p of FAR) if (p.tale) { const { id, ...q } = p.tale({ slay, bring, talk }); TALES[id] = { land: p.id, kind: 'เควสพิเศษ', ...q }; }
 export const TALE = Object.keys(TALES);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const isTale = id => typeof id === 'string' && own(TALES, id);
@@ -74,9 +76,9 @@ export function hear(t, ev) { const out = []; for (const id of TALE) { const q =
     if (!hit) continue; q[1] = Math.min(s.n, q[1] + (ev.do === 'ride' ? ev.n : 1)); const r = { id, step: q[0], now: q[1], of: s.n, over: q[1] >= s.n, end: false }; if (r.over) { LEAVES[id]?.[q[0]]?.(t); q[0]++; q[1] = 0; settle(t, id); if (q[0] >= TALES[id].steps.length) { q[0] = DONE; r.end = true; if (t.track === id) t.track = TALE.find(k => t.tales[k] && t.tales[k][0] !== DONE) || null; } } out.push(r); } return out; }
 /** the things of a reward for this traveller: [[key, n]]. '@2.3' = the second weapon of your class in the third grade; before you have a class
  *  it is a hat of that grade */
-export const giftOf = (t, id) => TALES[id].gift.things.map(([k, n]) => { const m = /^@(\d)\.(\d)$/.exec(k); return m ? [join(ownArm(t, +m[1]) || ['', 'crown', 'cap', 'wolf', 'dragon', 'dragon'][+m[1]], +m[2]), n] : [k, n]; });
+export const giftOf = (t, id) => TALES[id].gift.things.map(([k, n]) => { const m = /^@(\d)\.(\d)$/.exec(k); return m ? [join(ownArm(t, +m[1]) || ['', 'crown', 'cap', 'wolf', 'dragon', 'dragon', 'stripes', 'regal'][+m[1]], +m[2]), n] : [k, n]; });
 /** pays it out: { gold, things, xp }. xp = share of what the next level needs (need = that number) */
-export function reward(t, id, need = 0) { const g = TALES[id].gift, things = giftOf(t, id); t.gold += g.gold; for (const [k, n] of things) give(t, k, n); return { gold: g.gold, things, xp: Math.round(need * g.xp) }; }
+export function reward(t, id, need = 0) { const g = TALES[id].gift, things = giftOf(t, id); t.gold = Math.min(RICH, t.gold + g.gold); for (const [k, n] of things) give(t, k, n); return { gold: g.gold, things, xp: Math.round(need * g.xp) }; }
 /** out of a save: t is the clean traveller, q what was stored */
 export function keepTales(t, q) { const g = q.tales && typeof q.tales === 'object' ? q.tales : {}; for (const id of TALE) { const v = own(g, id) && Array.isArray(g[id]) ? g[id] : null; if (!v) continue; let s = Math.floor(Number(v[0])); if (id === 'friend' && s === 3 && q.hatched === undefined) s = 4; /* before there were eggs the fourth step was the last */ if (s === DONE) t.tales[id] = [DONE, 0]; else if (s >= 0 && s < TALES[id].steps.length) t.tales[id] = [s, Math.min(TALES[id].steps[s].n - 1, Math.max(0, Math.floor(Number(v[1])) || 0))]; settle(t, id); } t.track = isTale(q.track) && t.tales[q.track] && t.tales[q.track][0] !== DONE ? q.track : TALE.find(k => t.tales[k] && t.tales[k][0] !== DONE) || null; if (t.tales.kitchen && t.tales.kitchen[0] >= 2) learnCook(t); }
 export { valid, item };

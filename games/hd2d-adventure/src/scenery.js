@@ -1,6 +1,7 @@
 // What people and time left behind in the lands beyond the island: camps, ruins, bones, tombs, a dragon's hoard.
 import * as THREE from 'three';
 import { S } from './realms.js';
+import { FAR, farOf } from './far.js';
 import { heightAt as H, sample, world, waterAt, inland } from './map.js';
 import { Builder, toolsFor, layProps, mat } from './props.js';
 import { mason } from './town.js';
@@ -44,12 +45,12 @@ export function buildScenery(scene, runs, D) {
   const railing = pts => { for (let k = 0; k < pts.length - 1; k++) { const [x0, z0] = pts[k], [x1, z1] = pts[k + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 0.34), a = Math.atan2(-(z1 - z0), x1 - x0); if (pts[k][2]) continue; for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t), y = H(x, z), big = i % 7 === 0; b.box(mat(x, y + (big ? 0.68 : 0.58), z, 0, a, (R() - 0.5) * 0.05), big ? 0.12 : 0.05, big ? 1.5 : 1.25, big ? 0.12 : 0.05, IRON, 2); cone(mat(x, y + (big ? 1.52 : 1.28), z), big ? 0.10 : 0.05, 0.2, IRON, 2, 5); } const m = Math.max(1, Math.round(L / 2)); for (let i = 0; i < m; i++) { const f = t => { const x = lerp(x0, x1, t), z = lerp(z0, z1, t); return [x, H(x, z), z]; }, A = f(i / m), B = f((i + 1) / m); for (const h of [0.25, 1.02]) b.beam([A[0], A[1] + h, A[2]], [B[0], B[1] + h, B[2]], 0.05, 0.07, IRON, 2); boxCol((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, a, L / m / 2, 0.08, Math.min(A[1], B[1]) - 1, Math.max(A[1], B[1]) + 1.25, { thin: false }); } } };
 
   // ---- the parts every land has
-  const cx = D.camp.x, cz = D.camp.z; for (const w of D.warps) M.crystal(w, '#5fcbff', { desert: '#e8c796', volcano: '#6a6068', snow: '#cfdbe6' }[D.id] || '#d9d4ca'); chest(...D.chest, 0.4);
+  const cx = D.camp.x, cz = D.camp.z; for (const w of D.warps) M.crystal(w, '#5fcbff', D.stone || { desert: '#e8c796', volcano: '#6a6068', snow: '#cfdbe6' }[D.id] || '#d9d4ca'); chest(...D.chest, 0.4);
   for (const g of D.gems) { const [x, z, d = 0] = g; features.gems.push([x, z, d]); } features.folk.push(...FOLK[D.id].map(f => ({ ...f, x: X(f.x), route: f.route?.map(([u, v]) => [X(u), v]) })));
-  const LADD = { forest: [['shelf', [-50, -4], [-50, 6]], ['grove', [-3, -30], [-3, -16]], ['step', [40, -14], [30, -10]]], desert: [['mesal', [-32, -8], [-32, 4]], ['temple', [4, -14], [-6, -14]], ['mesa', [-50, -12], [-50, 0]]], snow: [['step1', [30, 0], [30, 14]], ['step2', [10, -31], [10, -17]], ['summit', [-20, -48], [-30, -40]]], volcano: [['ledge', [-46, -8], [-42, 6]], ['throne', [27, -38], [16, -38]]], graveyard: [['yard', [-20, -6], [-20, 10]], ['abbey', [-20, -40], [-32, -38]]] }[D.id];
+  const LADD = { forest: [['shelf', [-50, -4], [-50, 6]], ['grove', [-3, -30], [-3, -16]], ['step', [40, -14], [30, -10]]], desert: [['mesal', [-32, -8], [-32, 4]], ['temple', [4, -14], [-6, -14]], ['mesa', [-50, -12], [-50, 0]]], snow: [['step1', [30, 0], [30, 14]], ['step2', [10, -31], [10, -17]], ['summit', [-20, -48], [-30, -40]]], volcano: [['ledge', [-46, -8], [-42, 6]], ['throne', [27, -38], [16, -38]]], graveyard: [['yard', [-20, -6], [-20, 10]], ['abbey', [-20, -40], [-32, -38]]] }[D.id] || farOf(D.id).ladders;
   for (const [n, a, c] of LADD) ladder(n, [X(a[0]), a[1]], [X(c[0]), c[1]]);
 
-  ({
+  const scenes = {
     forest() {
       hut(cx - 5.6, cz - 2.6, 0.5, 4.2, 3.4, { roof: '#5d6b3c', cover: 0.55, glow: '#ffcf7a' }); fire(cx + 1.6, cz - 1.2); log(cx + 3.4, cz - 2.2, 1.2, 1.7); log(cx + 1.4, cz - 3.4, 0.1, 1.8); barrel(cx - 2.6, cz + 1.2, false, 0.4); crate(cx - 3.2, cz + 2.6, 0.8, 0.4); pot(cx - 2.2, cz + 2.4, 0.9); post(cx + 5.6, cz + 0.6); post(cx - 1.6, cz - 6.4);
       log(X(-20), 7, 0.6, 5.2, 0.55, 0.7); log(X(37), 24, -0.4, 4.6, 0.5, 0.7); log(X(-52), -26, 1.2, 4.4, 0.5, 0.7); for (const [x, z] of [[-24, 13], [-30, -6], [22, 9.6], [48, -8], [44, 6]]) post(X(x), z);
@@ -90,7 +91,11 @@ export function buildScenery(scene, runs, D) {
         const x = X(5), z = -51.6, y = H(x, z); b.box(mat(x, y + 0.2, z), 5.4, 0.5, 2.6, c, 6, 0.1); boxCol(x, z, 0, 2.7, 1.3, y - 1, y + 0.45); b.box(mat(x, y + 1.0, z - 0.5), 1.5, 1.3, 0.9, '#5a5468', 6); b.box(mat(x, y + 2.1, z - 0.85), 1.5, 2.2, 0.28, '#5a5468', 6); for (const s of [-1, 1]) { b.box(mat(x + s * 0.72, y + 1.5, z - 0.35), 0.2, 0.5, 0.9, '#5a5468', 6); cone(mat(x + s * 0.62, y + 3.4, z - 0.85), 0.16, 0.7, GOLD, 2, 5); } b.add(new THREE.OctahedronGeometry(0.26, 0), mat(x, y + 2.75, z - 0.66, 0, 0, 0, [1, 1.4, 0.5]), G, 3); boxCol(x, z - 0.6, 0, 0.8, 0.5, y - 1, y + 3); for (const s of [-1, 1]) { const px = x + s * 4.4, py = H(px, z); column(px, z, 1.0, 0.36, c, { cap: false }); features.fires.push({ x: px, y: py + 1.5, z, kind: 'ghost' }); b.add(new THREE.CylinderGeometry(0.62, 0.36, 0.36, 10), mat(px, py + 1.42, z), IRON, 2); } clear(x, z, 3.4); }
       for (const [x, z, s] of [[30, 12, 1.4], [-10, 30, 1.3], [54, -20, 1.6], [-54, -8, 1.4]]) rock(X(x), z, s, s * 0.8, s, { moss: 0.6, col: '#c4c0d0' });
     },
-  })[D.id]();
+  };
+  /** what a pack of far.js builds with: all pieces above, and the parts they are made of */
+  const kit = { THREE, S, X, H, D, b, R, T, M, at, cone, clear, plan, tint: (c, a, z) => { tint(c, a, z); return M.C.clone(); }, mat, rng, lerp, clamp, TAU, sample, world, waterAt, inland, runs, cx, cz, WOOD, DARKW, IRON, GOLD, rock, ladder, pot, barrel, crate, chest, circle, boxCol, features, brick, face, quad,
+    fire, log, hut, tent, column, fallen, obelisk, bones, ruin, spike, post, pyramid, tomb, railing, scenes };
+  if (scenes[D.id]) scenes[D.id](); else farOf(D.id).scene(kit);
   feet(runs); lips(); layProps(scene, b); void clamp; void quad; void face;
 }
 
@@ -102,3 +107,4 @@ const FOLK = {
   volcano: [{ x: 23.4, z: 45.4, h: 0.5, name: 'ช่างตีเหล็ก', sheet: 'folk', who: 'smith', act: 'work', say: 'ไฟของที่นี่ตีเหล็กได้ดีที่สุดในแผ่นดิน แต่อย่าตกลาวาล่ะ' }, { x: 28.6, z: 38.2, h: -0.3, name: 'นักสำรวจ', sheet: 'folk', who: 'lady', say: 'เต่าภูเขาไฟหดหัวเมื่อไร ตีไปก็ไม่เข้า รอให้มันโผล่ก่อน' }, { x: 22.6, z: 36.4, h: 0, name: 'ทหารหน้าด่าน', sheet: 'folk', who: 'guard', route: [[19.6, 38], [24, 34.6], [29.4, 35.4]], say: 'มังกรบินขึ้นเมื่อไร ดูวงแดงบนพื้นให้ดี มันจะทิ้งตัวลงตรงนั้น' }],
   graveyard: [{ x: 3, z: 45.2, h: 0.6, name: 'คนเฝ้าสุสาน', sheet: 'folk', who: 'elder', say: 'โครงกระดูกล้มแล้วลุกได้อีกครั้งหนึ่ง อย่าเพิ่งหันหลังให้มัน' }, { x: 9, z: 40, h: -0.4, name: 'แม่ชีจันทร์', sheet: 'priest', say: 'วิญญาณจะหายตัวไปโผล่ด้านหลัง ฟังเสียงกรีดร้องให้ดี' }, { x: 1.6, z: 37.4, h: 0, name: 'อัศวินผู้รอดชีวิต', sheet: 'folk', who: 'guard', say: 'ราชาลิชเรียกกองทัพได้ไม่จบสิ้น ถ้าเลเวลไม่ถึง 50 อย่าเพิ่งเข้าไป' }],
 };
+for (const p of FAR) FOLK[p.id] = p.folk;

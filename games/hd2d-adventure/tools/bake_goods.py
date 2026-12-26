@@ -1,8 +1,8 @@
 """Draws assets/wear/goods.png (40 icons of 30 x 30 in a row: food, dishes, lures and what a companion wears) and
-assets/petgear.png with petgear.json (what a companion wears on its head, seen from 8 sides, and the charms that float beside it).
+assets/petgear.png (what a companion wears on its head, seen from 8 sides, and the charms that float beside it).
     python3 tools/bake_goods.py [preview folder]      (needs numpy, pillow)
 Light comes from the upper left. Every shape has 4 or 5 tones and a dark line of its own colour round it."""
-import json, math, os, sys
+import math, os, sys, sheets
 import numpy as np
 from PIL import Image
 
@@ -417,7 +417,7 @@ def bake():
     return np.concatenate(strip, 1), sheet, cells
 if __name__ == '__main__':
     strip, sheet, cells = bake(); A = os.path.join(HERE, '../assets'); Image.fromarray(strip).save(f'{A}/wear/goods.png', optimize=True); Image.fromarray(sheet).save(f'{A}/petgear.png', optimize=True)
-    json.dump({'about': 'cell i of a thing = [x + i * w, y, w, h]; hats: i = direction as in the monster sheets, at = the point of the cell that goes on top of the head, sink = pixels it may go lower; charms: i = frame', **cells}, open(f'{A}/petgear.json', 'w'), separators=(',', ':'))
+    sheets.put(f'{A}/petgear.png', {'about': 'cell i of a thing = [x + i * w, y, w, h]; hats: i = direction as in the monster sheets, at = the point of the cell that goes on top of the head, sink = pixels it may go lower; charms: i = frame', **cells})
     print(f'goods.png {strip.shape[1]} x {strip.shape[0]}, petgear.png {sheet.shape[1]} x {sheet.shape[0]}')
     if len(sys.argv) > 1:
         for n, q, k in (('goods', np.concatenate([np.pad(strip[:, i * 300:i * 300 + 300], ((1, 1), (0, 0), (0, 0))) for i in range(4)]), 6), ('petgear', sheet, 8)): b = Image.new('RGBA', (q.shape[1], q.shape[0]), (24, 22, 34, 255)); b.alpha_composite(Image.fromarray(q)); b.resize((b.width * k, b.height * k), 0).save(f'{sys.argv[1]}/{n}_big.png')
