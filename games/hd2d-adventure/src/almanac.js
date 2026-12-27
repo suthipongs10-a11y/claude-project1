@@ -1,13 +1,15 @@
 // Two parts of the book (journal.js): the manual, with advice for whoever is reading just now, and the catalogue of everything that can be worn:
 // what it gives, how it looks on you, who drops it and how often. The words of the manual are in manual.js; everything else is counted from the rules.
-import { ITEMS, IDS, JOBS, JOB, SLOT, SEEN, SLOTS, item, base, power, plus, why, wornAt, words, whose, best, label, look, tryOn, quote, split, WARDROBE, pile } from './items.js';
+import { ITEMS, IDS, JOBS, JOB, SLOT, SEEN, SLOTS, WAYS, item, base, power, force, plus, why, wornAt, words, whose, best, wayFor, wayArm, placeFor, label, look, tryOn, quote, split, WARDROBE, pile } from './items.js';
 import { BEASTS, BEAST, page, droppers } from './bestiary.js';
-import { FIRST, SECOND, points } from './jobs.js';
-import { attrPoints } from './attr.js';
+import { KINDS } from './beasts.js';
+import { FIRST, SECOND, points, steps, ready as grown } from './jobs.js';
+import { MADE } from './craft.js';
+import { attrPoints, canRaise } from './attr.js';
 import { ROOM } from './trade.js';
 import { CHAPTERS, GROUPS } from './manual.js';
 import { itemCard } from './card.js';
-import { paint, ready } from './look.js';
+import { paint, browse, shed } from './look.js';
 import { landName } from './errand.js';
 import { el, css, num, pic, button } from './ui.js';
 
@@ -35,28 +37,28 @@ export class Almanac {
   constructor(h, win) { this.h = h; this.win = win; css('almanac-css', STYLE); this.read = null; this.word = ''; this.sort = 'arm'; this.cls = ''; this.name = ''; this.fit = false; this.on = this.fig = null; this.peek = 0; this.t = 0; }
   /** what a chapter may ask about the one who reads it */
   who() { const h = this.h; return { T: h.T, lv: h.F.level, touch: h.touch(), key: (k, w) => h.touch() ? `แตะ${w}` : `กด ${k}` }; }
-  end() { this.fig = null; }
+  end() { this.fig = null; shed(); }
 
   // ---- doors out of the book
-  /** walks to somebody in town */
-  meet(name) { const h = this.h; this.win.close(); h.errands.lead(() => { if (h.land.id !== 'home') return { land: 'home' }; const f = h.land.folk.list.find(q => q.name === name); return f && { land: 'home', x: f.x, z: f.z, near: 2 }; }, true); }
+  /** walks to somebody: the one of this land, if he is here too, else the one in town */
+  meet(name) { const h = this.h; this.win.close(); h.errands.lead(() => { const f = h.land.folk.list.find(q => q.name === name); return f ? { land: h.land.id, x: f.x, z: f.z, near: 2 } : h.land.id === 'home' ? null : { land: 'home' }; }, true); }
   open(what) {
     const h = this.h, a = h.actions; if (what === 'tales' || what === 'beasts' || what === 'wear') { this.read = null; this.win.body.scrollTop = 0; this.win.show(what); return; } if (what === 'guide') return this.turn(null); this.win.close();
     ({ bag: a.bag, status: a.attr, skill: a.skill, job: a.cls, pets: a.pet, people: () => h.people.open(), guild: () => h.guild.open(), auto: a.duty, map: () => h.input.on.map(), chat: () => h.crowd.chat.open(true), stall: () => h.stall.open() })[what]?.call(a); }
-  go([text, to], cls = '') { return button(text, () => to.npc ? this.meet(to.npc) : to.hunt ? (this.win.close(), this.h.errands.hunt(to.hunt)) : to.read ? this.turn(to.read) : this.open(to.open), cls); }
+  go([text, to], cls = '') { return button(text, () => to.npc ? this.meet(to.npc) : to.hunt ? (this.win.close(), this.h.errands.hunt(to.hunt, true)) : to.read ? this.turn(to.read) : this.open(to.open), cls); }
 
   // ---- advice: what is worth doing now, the most pressing first: [picture, what, why, [button, where to]]
   advice() {
-    const h = this.h, T = h.T, lv = h.F.level, L = [], add = (...a) => L.push(a), sk = points(T, lv), at = attrPoints(T, lv), bag = Object.keys(T.bag), B = best(T, lv), v = k => k ? power(k) : 0;
+    const h = this.h, T = h.T, lv = h.F.level, L = [], add = (...a) => L.push(a), sk = points(T, lv), at = attrPoints(T, lv), bag = Object.keys(T.bag), way = wayFor(T), B = best(T, lv, way), v = k => k ? force(k, way) : 0;
     if (!T.job && lv >= FIRST) add('crystal', 'เลือกอาชีพได้แล้ว', `ถึงเลเวล ${FIRST} แล้ว เลือกหนึ่งใน ${JOB.length} อาชีพเพื่อปลดล็อกสกิลและอาวุธ`, ['เลือกอาชีพ', { open: 'job' }]);
-    if (T.job && !T.adv && lv >= SECOND) add(JOBS[T.job].arms[4], `เลื่อนขั้นเป็น${JOBS[T.job].up}ได้แล้ว`, 'ได้ร่างใหม่ สายสกิลใหม่ และอาวุธขั้นสูง', ['เปิดหน้าต่างอาชีพ', { open: 'job' }]);
-    if (at) add('ore', `แต้มสเตตัสเหลือ ${num(at)} แต้ม`, 'ลงแต้มแล้วแรงขึ้นทันที ลงผิดก็จัดใหม่ได้', ['ลงแต้ม', { open: 'status' }]);
+    if (T.job && !T.adv && lv >= SECOND) { const up = JOBS[T.job].up, left = steps(T, lv).find(s => !s.ok); if (grown(T, lv)) add(JOBS[T.job].arms[4], `เลื่อนขั้นเป็น${up}ได้แล้ว`, 'ได้ร่างใหม่ สายสกิลใหม่ และอาวุธขั้นสูง', ['เปิดหน้าต่างอาชีพ', { open: 'job' }]); else add(JOBS[T.job].arms[4], `เตรียมเลื่อนขั้นเป็น${up}`, `ยังขาด ${left.say} ตอนนี้ ${left.now} จาก ${left.of}`, ['เปิดหน้าต่างสกิล', { open: 'skill' }]); }
+    if (canRaise(T, lv)) add('ore', `แต้มสเตตัสเหลือ ${num(at)} แต้ม`, 'ลงแต้มแล้วแรงขึ้นทันที ลงผิดก็จัดใหม่ได้', ['ลงแต้ม', { open: 'status' }]);
     if (T.job && sk) add('honey', `แต้มสกิลเหลือ ${num(sk)} แต้ม`, 'อัพท่าที่ใช้บ่อยก่อน จะเห็นผลที่สุด', ['อัพสกิล', { open: 'skill' }]);
-    if (B && v(B) > v(T.arm) * 1.02) add(base(B), `มี${label(B)} อยู่ในกระเป๋า`, `แรงกว่าอาวุธที่ถืออยู่ ${num(v(B) - v(T.arm))} แต้มพลังโจมตี`, ['เปิดกระเป๋า', { open: 'bag' }]);
-    const bare = SLOTS.filter(s => s !== 'arm' && s !== 'ring2' && !T[s] && bag.some(k => item(k).slot === s && !why(T, k, lv) && !wornAt(T, k))); if (bare.length) { const k = bag.find(q => item(q).slot === bare[0] && !why(T, q, lv)); add(base(k), `ช่อง${bare.map(s => SLOT[s]).slice(0, 3).join(' ')}ยังว่าง`, 'มีของที่ใส่ได้อยู่ในกระเป๋าแล้ว ใส่ไว้ดีกว่าเก็บ', ['เปิดกระเป๋า', { open: 'bag' }]); }
+    if (B && v(B) > v(T.arm) * 1.02) add(base(B), `มี${label(B)} อยู่ในกระเป๋า`, power(B) - (T.arm ? power(T.arm) : 0) >= 1 ? `แรงกว่าอาวุธที่ถืออยู่ ${num(power(B) - (T.arm ? power(T.arm) : 0))} แต้มพลังโจมตี` : 'เข้ากับสายของคุณ ท่าของสายจะแรงขึ้น', ['เปิดกระเป๋า', { open: 'bag' }]);
+    const goes = k => item(k).slot && item(k).slot !== 'arm' && !wornAt(T, k) && !why(T, k, lv) ? placeFor(T, k) : '', bare = SLOTS.filter(s => s !== 'arm' && !T[s] && bag.some(k => goes(k) === s)); if (bare.length) { const k = bag.find(q => goes(q) === bare[0]); add(base(k), `ช่อง${bare.map(s => SLOT[s]).slice(0, 3).join(' ')}ยังว่าง`, 'มีของที่ใส่ได้อยู่ในกระเป๋าแล้ว ใส่ไว้ดีกว่าเก็บ', ['เปิดกระเป๋า', { open: 'bag' }]); }
     if (bag.length >= ROOM - 15) add('jelly', 'กระเป๋าใกล้เต็ม', `มี ${bag.length} จาก ${ROOM} อย่าง ฝากของที่ยังไม่ใช้ไว้ที่คลัง`, ['ไปหาผู้ดูแลคลัง', { npc: 'ผู้ดูแลคลัง' }]);
     const q = T.arm && quote(T, T.arm); if (q && plus(T.arm) < 5 && (T.bag[q.ore] || 0) >= q.cost && T.gold >= q.gold && q.luck >= 0.6) add(q.ore, `ตีบวก${ITEMS[base(T.arm)].name}ได้`, `มีแร่พอแล้ว โอกาสสำเร็จ ${Math.round(q.luck * 100)}%`, ['ไปหาช่างตีเหล็ก', { npc: 'ช่างตีเหล็ก' }]);
-    const prey = BEAST.filter(k => !BEASTS[k].boss && !BEASTS[k].mini && BEASTS[k].lv <= lv + 1).sort((a, b) => BEASTS[b].lv - BEASTS[a].lv)[0]; if (prey) { const P = BEASTS[prey]; add(page(prey).map(q => q.id).find(id => id && !ITEMS[id].slot && !ITEMS[id].soul && !ITEMS[id].lure) || 'ore', `ที่ล่าเหมาะกับเลเวล ${lv}`, `${P.name} เลเวล ${P.lv} ที่${landName(P.land)}`, ['พาไปล่า', { hunt: prey }]); }
+    const prey = BEAST.filter(k => !BEASTS[k].boss && !BEASTS[k].mini && !KINDS[k].rare && BEASTS[k].lv <= lv + 1).sort((a, b) => BEASTS[b].lv - BEASTS[a].lv)[0]; if (prey) { const P = BEASTS[prey]; add(page(prey).map(q => q.id).find(id => id && !ITEMS[id].slot && !ITEMS[id].soul && !ITEMS[id].lure) || 'ore', `ที่ล่าเหมาะกับเลเวล ${lv}`, `${P.name} เลเวล ${P.lv} ที่${landName(P.land)}`, ['พาไปล่า', { hunt: prey }]); }
     if (lv >= 5 && !T.pets.length) add('ljelly' in ITEMS ? 'ljelly' : 'berry', 'ลองหาคู่หูสักตัว', 'มอนสเตอร์หลายชนิดจับมาเลี้ยงได้ ช่วยสู้และบางตัวขี่ได้', ['อ่านวิธีจับ', { read: 'pet' }]);
     if (lv < 5) add('straw', 'ทำตามเส้นทางหลักก่อน', 'เควสช่วงแรกพารู้จักทุกอย่างและให้ของเริ่มต้นครบ', ['ดูเควส', { open: 'tales' }]);
     return L.slice(0, 4); }
@@ -89,14 +91,14 @@ export class Almanac {
 
   // ---- everything that can be worn
   wear(w) {
-    const h = this.h, T = h.T, lv = h.F.level, b = w.body, chips = el('div', 'journal-lands'), find = el('input', 'al-find'), who = el('select'), list = el('div'), sum = el('div', 'al-sum'), n = el('span'), fit = el('label'), box = el('input'), W = Object.fromEntries(WARDROBE.map(q => [q[0], q])), own = new Set([...Object.keys(T.bag), ...Object.keys(T.store || {})].map(base));
-    for (const [k, name] of WARDROBE) { const c = button(name, () => { this.sort = k; this.on = null; this.win.body.scrollTop = 0; this.win.fill(); }); c.style.setProperty('--c', '#e9c46a'); c.setAttribute('aria-pressed', k === this.sort); chips.append(c); }
+    const h = this.h, T = h.T, lv = h.F.level, b = w.body, chips = el('div', 'journal-lands'), find = el('input', 'al-find'), who = el('select'), list = el('div'), sum = el('div', 'al-sum'), tell = el('p', 'journal-note'), n = el('span'), fit = el('label'), box = el('input'), W = Object.fromEntries(WARDROBE.map(q => [q[0], q])), own = new Set([...Object.keys(T.bag), ...Object.keys(T.store || {})].map(base));
+    for (const [k, name] of WARDROBE) { const c = button(name, () => { this.sort = k; this.name = ''; this.on = null; this.win.body.scrollTop = 0; this.win.fill(); }); c.style.setProperty('--c', '#e9c46a'); c.dataset.k = k; chips.append(c); }
     find.type = 'text'; find.placeholder = 'ค้นหาชื่อของ ธาตุ หรือมอนสเตอร์'; find.setAttribute('aria-label', 'ค้นหาของสวมใส่'); find.value = this.name; find.maxLength = 40; who.setAttribute('aria-label', 'อาชีพ'); for (const [k, t] of [['', 'อาชีพของฉัน'], ['all', 'ทุกอาชีพ'], ['novice', whose('novice')], ...JOB.map(j => [j, JOBS[j].name])]) { const o = el('option', '', t); o.value = k; who.append(o); } who.value = this.cls;
     box.type = 'checkbox'; box.checked = this.fit; fit.append(box, 'เฉพาะที่ใส่ได้ตอนนี้'); sum.append(n, fit);
     const at = id => WARDROBE.findIndex(q => q[0] === pile(ITEMS[id])), draw = () => { const word = flat(this.name).trim(), my = this.cls || T.job || 'novice', L = IDS.filter(id => { const I = ITEMS[id]; if (!I.slot) return false; if (word) { if (!flat(`${I.name} ${I.from} ${I.wing ? 'ปีก' : SLOT[I.slot]} ${words(id, T)}`).includes(word)) return false; } else if (pile(I) !== this.sort) return false; if (my !== 'all' && I.cls && I.cls !== my) return false; return !this.fit || !why(T, id, lv); }).sort((a, b) => at(a) - at(b) || ITEMS[a].lv - ITEMS[b].lv || (ITEMS[a].atk || 0) - (ITEMS[b].atk || 0));
-      n.textContent = `${L.length} ชิ้น มีแล้ว ${L.filter(id => own.has(id)).length} ชิ้น`; this.fig = null; list.replaceChildren(...L.length ? L.map(id => this.entry(id, own, T, lv)) : [el('p', 'al-none', 'ไม่มีของที่ตรงกับที่เลือก ลองเปลี่ยนอาชีพหรือคำค้น')]); };
+      for (const c of chips.children) c.setAttribute('aria-pressed', !word && c.dataset.k === this.sort); tell.hidden = !!word || !tell.textContent; /* a word is looked for in all the piles */ n.textContent = `${L.length} ชิ้น มีแล้ว ${L.filter(id => own.has(id)).length} ชิ้น`; this.fig = null; list.replaceChildren(...L.length ? L.map(id => this.entry(id, own, T, lv)) : [el('p', 'al-none', 'ไม่มีของที่ตรงกับที่เลือก ลองเปลี่ยนอาชีพหรือคำค้น')]); if (!this.win.d.contains(document.activeElement)) { const g = this.win.body.querySelector('.al-it.on .cd-grades [aria-pressed=true]') || this.win.body; if (g === this.win.body) g.tabIndex = -1; g.focus({ preventScroll: true }); } /* the button that was pressed is gone */ };
     const again = () => { this.on = null; draw(); }; find.oninput = () => { this.name = find.value; again(); }; who.onchange = () => { this.cls = who.value; again(); }; box.onchange = () => { this.fit = box.checked; again(); }; this.draw = draw;
-    b.append(chips, line('al-pick', find, who), sum); if (W[this.sort]?.[2]) b.append(el('p', 'journal-note', W[this.sort][2])); b.append(list); draw(); const p = chips.querySelector('[aria-pressed=true]'); if (p) chips.scrollLeft = p.offsetLeft - (chips.clientWidth - p.offsetWidth) / 2; }
+    b.append(chips, line('al-pick', find, who), sum); tell.textContent = W[this.sort]?.[2] || ''; b.append(tell, list); draw(); const p = chips.querySelector('[aria-pressed=true]'); if (p) chips.scrollLeft = p.offsetLeft - (chips.clientWidth - p.offsetWidth) / 2; }
   entry(id, own, T, lv) {
     const I = ITEMS[id], on = this.on === id, d = el('div', 'al-it' + (on ? ' on' : '')), t = el('span'), r = el('span', 'r'), b = button('', () => { this.on = on ? null : id; this.many = false; this.peek = Math.max(0, ...Object.keys(T.bag).filter(k => base(k) === id).map(k => split(k)[1])); /* the best one there is at hand */ this.draw(); const e = this.win.body.querySelector('.al-it.on'); if (e) { const B = this.win.body, top = e.offsetTop - 60; if (B.scrollTop > top) B.scrollTop = top; e.firstChild.focus({ preventScroll: true }); } }); b.setAttribute('aria-expanded', on); d.dataset.id = id;
     t.append(el('span', 'n', I.name), el('span', 'w', words(id, T).replace(/ เฉพาะ.*$/, '')), el('span', 't', `ที่มา: ${I.from}`)); r.append(el('b', lv < I.lv ? 'no' : '', `เลเวล ${I.lv}`)); if (I.cls) r.append(el('em', 't', I.adv && JOBS[I.cls] ? JOBS[I.cls].up : whose(I.cls))); if (own.has(id)) r.append(el('span', '', 'มีแล้ว')); b.append(pic(id), t, r); d.append(b); if (on) d.append(this.more(id, T, lv)); return d; }
@@ -104,11 +106,11 @@ export class Almanac {
   more(id, T, lv) {
     const I = ITEMS[id], d = el('div', 'al-more'), a = el('div'), b = el('div'), key = this.peek ? `${id}.${this.peek}` : id, mineToo = [...Object.keys(T.bag)].filter(k => base(k) === id); a.append(itemCard(T, key, lv, { at: this.h.F.lv, n: Object.entries(T.bag).reduce((n, [k, v]) => n + (base(k) === id && split(k)[1] === this.peek ? v : 0), 0), peek: g => { this.peek = g; this.draw(); } }));
     if (I.wing || SEEN[I.slot]) { const c = el('canvas'); c.width = 144; c.height = 128; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `ภาพตอนสวม${I.name}`); const f = line('al-fig', c), J = I.cls && I.cls !== 'novice' ? I.cls : I.cls ? null : T.job, base0 = I.cls && I.cls !== (T.job || 'novice') ? { ...T, job: J, adv: !!J && (!!I.adv || (J === T.job && T.adv)), arm: null, hat: null, mask: null, mouth: null, show: null } : { ...T, adv: T.adv || !!I.adv, show: null }; const q = look({ ...base0, show: tryOn(base0, id) }); this.fig = { c, q }; b.append(el('h4', '', 'ตอนสวมใส่'), f); } else b.append(el('h4', '', 'ตอนสวมใส่'), el('p', 'dim', `${SLOT[I.slot]}เพิ่มค่าพลังอย่างเดียว ไม่เปลี่ยนรูปตัวละคร`));
-    const L = droppers(id); b.append(el('h4', '', 'หาได้จาก')); for (const [k, p] of this.many ? L : L.slice(0, 6)) { const B = BEASTS[k], s = el('span', '', B.name); s.append(el('small', '', `เลเวล ${B.lv}${B.mini ? ' มินิบอส' : B.boss ? ' บอส' : ''} ${landName(B.land)}`)); b.append(line('al-who', s, el('b', '', pc(p)), button('พาไปล่า', () => { this.win.close(); this.h.errands.hunt(k); }))); }
+    const mineWay = I.way && wayArm(T, I.step) === id, few = I.way && !mineWay ? droppers(id, true) : [], L = few.length ? few : droppers(id), way = I.way && WAYS[I.cls][I.way - 1].name; b.append(el('h4', '', 'หาได้จาก')); for (const [k, p] of this.many ? L : L.slice(0, 6)) { const B = BEASTS[k], s = el('span', '', B.name); s.append(el('small', '', `เลเวล ${B.lv}${B.mini ? ' มินิบอส' : B.boss ? ' บอส' : ''} ${landName(B.land)}`)); b.append(line('al-who', s, el('b', '', pc(p)), button('พาไปล่า', () => { this.win.close(); this.h.errands.hunt(k, true); }))); }
     if (L.length > 6 && !this.many) b.append(line('acts', button(`ดูอีก ${L.length - 6} ตัว`, () => { this.many = true; this.draw(); })));
-    b.append(el('p', 'dim', L.length ? `โอกาสต่อหนึ่งตัว ยังไม่รวมค่าโชค${I.way ? ' อาวุธสายตกให้เฉพาะคนที่เรียนสายนี้' : I.slot === 'arm' && I.cls !== 'novice' && T.job !== I.cls ? ` ตัวเลขนี้คิดสำหรับ${JOBS[I.cls].name}` : ''}` : `ไม่ตกจากมอนสเตอร์ ได้จาก${I.from}`)); const shop = [['ช่างตีเหล็ก', 'ช่างตีเหล็ก'], ['แพรพลอย', 'ช่างเสื้อแพรพลอย']].find(q => I.from.includes(q[0])); if (shop) b.append(line('acts', this.go([`ไปหา${shop[1]}`, { npc: shop[1] }])));
+    b.append(el('p', 'dim', L.length ? `โอกาสต่อหนึ่งตัว ยังไม่รวมค่าโชค${I.way ? mineWay ? ` ตัวเลขนี้คิดสำหรับคุณที่เดิน${way}` : few.length ? ` คนที่เรียน${way}แล้วจะได้บ่อยกว่านี้มาก` : ` ตกให้เฉพาะคนที่เรียน${way}` : I.slot === 'arm' && I.cls !== 'novice' && T.job !== I.cls ? ` ตัวเลขนี้คิดสำหรับ${JOBS[I.cls].name}` : ''}` : `ไม่ตกจากมอนสเตอร์ ได้จาก${I.from}`)); if (MADE.includes(id) && !I.from.includes('แบล็กสมิธ')) b.append(el('p', 'dim', 'แบล็กสมิธสร้างชิ้นนี้ได้ที่โต๊ะช่าง')); const shop = [['ช่างตีเหล็ก', 'ช่างตีเหล็ก'], ['แพรพลอย', 'ช่างเสื้อแพรพลอย']].find(q => I.from.includes(q[0])); if (shop) b.append(line('acts', this.go([`ไปหา${shop[1]}`, { npc: shop[1] }])));
     if (mineToo.length) b.append(line('acts', button('ดูในกระเป๋า', () => { this.open('bag'); this.h.bag.tap(mineToo[0]); }))); d.append(a, b); return d; }
 
   /** the figure of an open entry breathes and turns */
-  update(dt) { const F = this.fig; if (!F) return; this.t += dt; const f = Math.floor(this.t * 8), d = Math.floor(this.t / 1.6) % 8, id = f * 8 + d; if (F.was === id) return; const g = F.c.getContext('2d'); g.clearRect(0, 0, F.c.width, F.c.height); if (paint(g, F.q, 'idle', f, d, 2, F.c.width / 2, F.c.height - 14)) F.was = id; else if (!F.ask) { F.ask = true; ready(F.q).catch(() => { }).then(() => { F.ask = false; }); } }
+  update(dt) { const F = this.fig; if (!F) return; this.t += dt; const f = Math.floor(this.t * 8), d = Math.floor(this.t / 1.6) % 8, id = f * 8 + d; if (F.was === id) return; const g = F.c.getContext('2d'); g.clearRect(0, 0, F.c.width, F.c.height); if (paint(g, F.q, 'idle', f, d, 2, F.c.width / 2, F.c.height - 14)) F.was = id; else if (!F.ask) { F.ask = true; browse(F.q).catch(() => { }).then(() => { F.ask = false; }); } }
 }

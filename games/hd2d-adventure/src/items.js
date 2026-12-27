@@ -35,7 +35,9 @@ export function wear(t, key, lv) { const I = item(key); if (!I?.slot || !t.bag[k
 /** takes off whatever is not allowed (any more): [keys] */
 export function shed(t, lv) { const off = []; for (const s of SLOTS) if (t[s] && (!t.bag[t[s]] || why(t, t[s], lv))) { off.push(t[s]); t[s] = null; } return off; }
 /** the strongest of its own weapons it may hold now, or null */
-export const best = (t, lv, way = 0) => { const v = k => (power(k) + (extra(k).atk || 0)) * (way && suits(item(k)) === way ? 1 + SUITS : 1); return Object.keys(t.bag).filter(k => item(k)?.slot === 'arm' && !why(t, k, lv)).sort((a, b) => v(a) - v(b)).pop() || null; };
+/** how strong a weapon is for somebody who goes a way */
+export const force = (k, way = 0) => (power(k) + (extra(k).atk || 0)) * (way && suits(item(k)) === way ? 1 + SUITS : 1);
+export const best = (t, lv, way = 0) => { const v = k => force(k, way); return Object.keys(t.bag).filter(k => item(k)?.slot === 'arm' && !why(t, k, lv)).sort((a, b) => v(a) - v(b)).pop() || null; };
 
 // ---- what a companion wears: it leaves the bag while it is worn
 export const whyDress = (p, key) => { const I = item(key); return !I?.pslot ? 'ใส่ให้คู่หูไม่ได้' : p.lv < I.lv ? `คู่หูต้องเลเวล ${I.lv}` : ''; };

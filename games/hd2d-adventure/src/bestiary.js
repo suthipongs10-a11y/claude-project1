@@ -84,10 +84,11 @@ export const coins = (lv, boss) => { const m = 3 + lv * 1.7; return boss === 'mi
 
 /** for the book of monsters: [{ id, what: 'own' | 'any' | null, tier, p, n, grades: [five chances] | null }], p and grades in 0..1 */
 export function page(kind) { const B = BEASTS[kind]; return B.drops.map(([q, p, , n = 1]) => { const what = { '@': 'own', '*': 'any', '%': 'way', '&': 'anyway' }[q[0]] || null, tier = +q[1] || 0; return { id: what ? null : q, what, tag: q, tier, p, n, grades: what || graded(q) ? shares(B.lv, B.boss || (B.mini && 'mini')).map(s => s * p) : null }; }).sort((a, b1) => b1.p - a.p); }
-/** who drops it, and how often one of them does: [[kind, chance, which grades], ...], the best first. own = only somebody of that class (or way) gets it from there */
-export function droppers(id) {
+/** who drops it, and how often one of them does: [[kind, chance, which grades], ...], the best first. own = only somebody of that class (or way) gets it from there.
+ *  any = for somebody who does not go the way of this weapon: only what falls for everybody */
+export function droppers(id, any) {
   const I = ITEMS[id], L = []; for (const k of BEAST) for (const q of page(k)) {
-    const p = q.id === id ? q.p : I.slot !== 'arm' ? 0 : q.what === 'own' ? I.cls !== 'novice' && !I.way && JOBS[I.cls]?.arms[q.tier - 1] === id ? q.p : 0 : q.what === 'any' ? !I.way && JOBS[I.cls]?.arms[q.tier - 1] === id ? q.p / JOB.length : 0 : q.what === 'way' ? I.way && I.step === q.tier ? q.p : 0 : q.what === 'anyway' ? I.way && I.step === q.tier ? q.p / 15 : 0 : 0;
+    const p = q.id === id ? q.p : I.slot !== 'arm' ? 0 : q.what === 'own' ? I.cls !== 'novice' && !I.way && JOBS[I.cls]?.arms[q.tier - 1] === id ? q.p : 0 : q.what === 'any' ? !I.way && JOBS[I.cls]?.arms[q.tier - 1] === id ? q.p / JOB.length : 0 : q.what === 'way' ? !any && I.way && I.step === q.tier ? q.p : 0 : q.what === 'anyway' ? I.way && I.step === q.tier ? q.p / 15 : 0 : 0;
     if (p) { const old = L.find(r => r[0] === k); if (old) old[1] = 1 - (1 - old[1]) * (1 - p); else L.push([k, p, q.grades]); } }
   return L.sort((a, b) => b[1] - a[1] || BEASTS[a[0]].lv - BEASTS[b[0]].lv); }
 export { ITEMS, tame };

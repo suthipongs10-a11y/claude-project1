@@ -6,7 +6,7 @@ import { BEASTS, BEAST, page, tame } from './bestiary.js';
 import { PETS, POWERS, chance } from './pets.js';
 import { RIDES, rides } from './riding.js';
 import { armOf } from './ways.js';
-import { ITEMS, GRADES, JOBS, WAYS, item, ownArm, wayArm, mine, has, stats, shade, graded, gemFacts, gemPlace } from './items.js';
+import { ITEMS, GRADES, JOBS, WAYS, item, ownArm, wayArm, mine, owns, stats, shade, graded, gemFacts, gemPlace } from './items.js';
 import { KINDS } from './beasts.js';
 import { ELEMENTS, RACES, kindOf, fears } from './kinds.js';
 import { STEPS } from './quest.js';
@@ -40,7 +40,7 @@ const STYLE = `
 export class Journal {
   constructor(h) { this.h = h; css('journal-css', STYLE); this.jobs = []; this.pics = []; this.sure = null; this.t = 0;
     this.win = new Win('journal', 'สมุดผจญภัย', { wide: true, tabs: [['tales', 'เควส'], ['guide', 'คู่มือ'], ['wear', 'ของสวมใส่'], ['beasts', 'มอนสเตอร์']], fill: w => this.fill(w), closed: () => this.end() }); this.al = new Almanac(h, this.win);
-    this.win.d.addEventListener('keydown', e => { if (e.code === 'KeyL' && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); e.stopPropagation(); this.win.close(); } });
+    this.win.d.addEventListener('keydown', e => { if (e.code === 'KeyL' && !(e.target.tagName === 'INPUT' && e.target.type !== 'checkbox')) { e.preventDefault(); e.stopPropagation(); this.win.close(); } });
     this.eye = new IntersectionObserver(L => { for (const e of L) e.target.on = e.isIntersecting; }, { root: this.win.body, rootMargin: '160px 0px' }); }
   get safe() { return this.win.shown; }
   enter() { this.win.close(); }
@@ -87,13 +87,13 @@ export class Journal {
   /** the chip of the land that is being read */
   light() { const b = this.win.body; let on = null; for (const id in this.parts) if (!on || this.parts[id].s.offsetTop - this.chips.offsetHeight - 40 <= b.scrollTop) on = id; if (on === this.lit && this.chips.querySelector('[aria-pressed=true]')) return; this.lit = on; for (const c of this.chips.children) { const y = c.dataset.l === on; c.setAttribute('aria-pressed', y); if (y) this.chips.scrollLeft = c.offsetLeft - (this.chips.clientWidth - c.offsetWidth) / 2; } }
   beast(kind) {
-    const h = this.h, T = h.T, B = BEASTS[kind], c = el('div', 'journal-beast' + (B.boss ? ' boss' : B.mini ? ' boss mini' : '')), v = el('canvas'), n = T.book[kind] || 0, who = line('journal-who', v, button('พาไปล่า', () => this.go(() => h.errands.hunt(kind)))), L = el('div', 'journal-drops'), d = B.lv - h.F.level; v.width = 72; v.height = 56; v.setAttribute('aria-hidden', 'true'); v.kind = kind; c.style.setProperty('--c', KINDS[kind].au?.css || '#fbf3df'); this.pics.push(v); this.eye.observe(v);
+    const h = this.h, T = h.T, B = BEASTS[kind], c = el('div', 'journal-beast' + (B.boss ? ' boss' : B.mini ? ' boss mini' : '')), v = el('canvas'), n = T.book[kind] || 0, who = line('journal-who', v, button('พาไปล่า', () => this.go(() => h.errands.hunt(kind, true)))), L = el('div', 'journal-drops'), d = B.lv - h.F.level; v.width = 72; v.height = 56; v.setAttribute('aria-hidden', 'true'); v.kind = kind; c.style.setProperty('--c', KINDS[kind].au?.css || '#fbf3df'); this.pics.push(v); this.eye.observe(v);
     const right = line('', line('journal-name', el('b', '', B.name), el('em', danger(d), `เลเวล ${B.lv}`), B.boss ? el('u', '', 'บอส') : B.mini ? el('u', '', 'มินิบอส') : '', el('span', '', n ? `ปราบแล้ว ${num(n)} ตัว` : 'ยังไม่เคยปราบ')), this.made(kind), tame(kind) && line('journal-tags', el('span', '', 'จับได้ (ได้เป็นไข่)'), rides(kind) && el('span', 'ride', 'ขี่ได้'), T.dex[kind] && el('span', 'got', `เคยฟักแล้ว ดีที่สุด${GRADES[T.dex[kind] - 1].name}`)), L); for (const q of page(kind)) if (!ITEMS[q.id]?.lure) L.append(this.drops(kind, q));
     if (tame(kind)) { const lure = 'l' + kind, p = B.drops.find(q => q[0] === lure)[1], e = el('span', '', PETS[kind].lure); if (T.bag[lure]) e.append(el('small', 'have', ` มีอยู่ ${num(T.bag[lure])}`)); right.append(line('journal-pet', pic(lure, 'sm'), e, el('b', '', pc(p)), el('small', '', `ใช้จับแล้วได้เป็นไข่ โอกาสจับได้ ${pc(chance(T, kind, B.lv, 1))} ถ้า HP เหลือน้อยเป็น ${pc(chance(T, kind, B.lv, 0.1))} ปล่อยตรงจังหวะพอดีจะสูงกว่านี้อีก และได้ไข่ระดับดีบ่อยขึ้น${rides(kind) ? ` ฟักแล้วขี่ได้ด้วยสกิลขี่ระดับ ${RIDES[kind].rank}` : ''}`)), line('journal-power', el('b', '', POWERS[kind].badge), el('span', '', `ฝึกแล้ว${POWERS[kind].line}`))); } c.append(who, right); return c; }
   /** one thing that falls: its picture, its name, how often, and for things to wear how often in which grade */
   drops(kind, q) {
     const T = this.h.T, own = q.what === 'own' ? ownArm(T, q.tier) : q.what === 'way' ? wayArm(T, q.tier) : null, id = q.id || own || (q.what === 'way' || q.what === 'anyway' ? armOf(WAYS[T.job || 'knight'][0], q.tier) : JOBS.knight.arms[q.tier - 1]), t = el('span', '', q.what === 'anyway' ? `อาวุธประจำสาย ขั้น ${q.tier} สุ่มทุกสาย` : q.what === 'way' && !own ? `อาวุธประจำสายของคุณ ขั้น ${q.tier}` : q.what === 'any' ? `อาวุธขั้น ${q.tier} สุ่มอาชีพ` : q.what === 'own' && !own ? `อาวุธขั้น ${q.tier} ของอาชีพคุณ` : ITEMS[id].name + (q.n > 1 ? ` x${q.n}` : '')), note = s => t.append(el('small', '', s)); if (own) note(q.what === 'way' ? 'สายของคุณ' : 'อาชีพคุณ'); else if (q.what === 'way') note('เรียนสกิลสายก่อน'); else if (q.what === 'own') note('เลือกอาชีพก่อน');
-    const sure = BEASTS[kind].drops.find(z => z[0] === q.tag)?.[2]; if (sure && ITEMS[id].slot && (q.id || own) && mine(T, id) && !has(T, id)) { const n = sure - (T.pity[id] || 0); note(n > 0 ? `ชิ้นแรกได้แน่ใน ${n} ตัว` : 'ชิ้นแรกได้แน่ครั้งหน้าที่ได้อันดับ 1'); }
+    const sure = BEASTS[kind].drops.find(z => z[0] === q.tag)?.[2]; if (sure && ITEMS[id].slot && (q.id || own) && mine(T, id) && !owns(T, id)) { const n = sure - (T.pity[id] || 0); note(n > 0 ? `ชิ้นแรกได้แน่ใน ${n} ตัว` : 'ชิ้นแรกได้แน่ครั้งหน้าที่ได้อันดับ 1'); }
     if (ITEMS[id].soul) note(`${gemPlace(ITEMS[id].soul)} ${gemFacts(ITEMS[id].soul).map(f => f.join(' ')).join(' ')}`); const r = line('journal-drop' + (shade(id) && !graded(id) ? ' g' + shade(id) : ''), pic(id, 'sm'), t, el('b', '', pc(q.p))); if (q.grades) { const g = el('div', 'journal-grades'); q.grades.forEach((p, i) => { if (p <= 0) return; const s = el('span', '', pc(p)); s.style.setProperty('--c', GRADES[i].css); s.title = GRADES[i].name; s.prepend(el('i')); g.append(s); }); r.append(g); } return r; }
 
   /** pages that are not written yet, and the pictures: they breathe while they can be seen */

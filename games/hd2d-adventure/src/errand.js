@@ -74,7 +74,7 @@ export class Errands {
   wipe() { this.t = 0; this.at = null; this.new = null; this.signs = []; this.had = {}; this.line = null; this.ok = 0; this.queue = []; this.page = null; this.typing = null; }
   get safe() { return this.win.shown; }
   get mark() { const q = this.at; return q && q.x !== undefined ? { x: q.x, z: q.z, css: GREEN, name: 'เควส' } : null; }
-  enter() { this.wipe(); if (this.T !== this.h.T) { this.T = this.h.T; this.read = new Set(); this.going = null; } if (this.going?.id) this.h.duty.mind(this.prey(this.going.id)); /* arrived in the land of the errand */ this.refresh(); }
+  enter() { this.wipe(); if (this.T !== this.h.T) { this.T = this.h.T; this.read = new Set(); this.going = null; } if (this.going?.id || this.going?.kind) this.h.duty.mind(this.going.kind || this.prey(this.going.id)); /* arrived in the land of the errand */ this.refresh(); }
   leave(quit) { this.win.close(); this.wipe(); if (quit || this.going?.st !== 'land') this.going = null; }
   refresh() { this.t = 0; if (this.h.T && this.h.land?.folk) this.look(); else { this.h.brain.want = null; this.write(null); } }
 
@@ -114,7 +114,8 @@ export class Errands {
   /** what is done with a companion or an egg needs no way, but its window */
   tend(id) { const T = this.h.T, s = T && taleStep(T, id); if (!s || !(TEND.includes(s.do) || s.do === 'hatch') || this.spot(id)) return false; this.h.pen.open(); if (s.do === 'hatch') this.h.pen.win.show('nest'); return true; }
   go(id, far) { if (this.tend(id)) return true; this.h.duty.mind(this.prey(id)); const on = this.lead(() => this.h.T.tales[id]?.[0] === DONE ? null : this.spot(id), far); if (on && this.going) this.going.id = id; return on; }
-  hunt(kind) { const land = BEASTS[kind].land; this.h.duty.mind(kind); return this.lead(() => this.h.land.id === land ? this.den(kind) : { land }); }
+  /** to a creature. far = into another land as well, unless it is much too strong: then the map only shows where it lives */
+  hunt(kind, far) { const { land, lv } = BEASTS[kind]; this.h.duty.mind(kind); const on = this.lead(() => this.h.land.id === land ? this.den(kind) : { land }, far && lv <= this.h.F.level + 8); if (on && this.going) this.going.kind = kind; return on; }
   /** the map, with the land to choose marked on it */
   chart(land) { const h = this.h, b = $('lands').querySelector(`[data-l=${land}]`), d = $('map'); h.input.on.map(); if (!d.open || !b) return; b.classList.add('errand-here'); d.addEventListener('close', () => b.classList.remove('errand-here'), { once: true }); h.hud.hint(`เลือก${landName(land)}ในแผนที่`, 7); }
   march() {

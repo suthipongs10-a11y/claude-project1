@@ -26,10 +26,16 @@ const span = q => q.wing ? 'wing_' + q.wing.slice(0, -4) : null;
 const sheets = {}, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const pull = n => sheet(`${DIR}${n}.png`, n.startsWith('wing_') || n === 'capes' ? { premultiplyAlpha: 'none' } : undefined), rest = ms => new Promise(r => setTimeout(r, ms));
 /** a sheet; a bad connection gets two more tries, and after that a short pause before anybody may ask again */
-const need = n => sheets[n]?.i ? Promise.resolve(sheets[n]) : (sheets[n] ||= { p: pull(n).catch(() => rest(700).then(() => pull(n))).catch(() => rest(1500).then(() => pull(n))).then(([m, i]) => { m.pin = n.replace('body_', ''); /* the name of a body in pins.js */ return Object.assign(sheets[n], { m, i }); }).catch(e => { setTimeout(() => { delete sheets[n]; }, 2000); throw Object.assign(e, { net: true }); }) }).p;
+const load = n => sheets[n]?.i ? Promise.resolve(sheets[n]) : (sheets[n] ||= { p: pull(n).catch(() => rest(700).then(() => pull(n))).catch(() => rest(1500).then(() => pull(n))).then(([m, i]) => { m.pin = n.replace('body_', ''); /* the name of a body in pins.js */ return Object.assign(sheets[n], { m, i }); }).catch(e => { setTimeout(() => { delete sheets[n]; }, 2000); throw Object.assign(e, { net: true }); }) }).p;
+/** sheets that only somebody who leafs through the catalogue has asked for: they are let go again */
+const lent = new Set(), need = n => { lent.delete(n); return load(n); };
 const files = (q, ride) => [...layers(q, ride).filter(Boolean).map(l => l.n), span(q), q.cape && 'capes', q.shield && 'shields'].filter(Boolean);
 /** loads what a look needs; true once all of it is there */
 export const ready = (q, ride) => Promise.all(files(q, ride).map(need)).then(() => true);
+/** forgets what was only leafed through, but for the sheets of these looks */
+export const shed = (...keep) => { const K = new Set(keep.flatMap(q => files(q))); for (const n of lent) if (!K.has(n) && sheets[n]?.i) { delete sheets[n]; lent.delete(n); } };
+/** the same as ready() for a look that is only looked at */
+export const browse = q => { shed(q); const L = files(q); for (const n of L) if (!sheets[n]) lent.add(n); return Promise.all(L.map(load)).then(() => true); };
 /** the wings of legend are baked in two ramps of violet and rose; everybody has them in the colour of his way: the plates in it, what shines a little warmer and brighter */
 const PLATE = [0x3a1c5c, 0x6c3aa0, 0x9c64d4, 0xc89cf4, 0xf0dcff], GLEAM = [0x5c1c4c, 0xa83c80, 0xe46cb0, 0xffa4d4, 0xffe0f4], C0 = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
 const ramp = (css, L, turn, k) => { C0.set(css).getHSL(hsl, THREE.SRGBColorSpace); return L.map(l => C0.setHSL((hsl.h + turn + 1) % 1, Math.min(1, hsl.s * k) * (l > 0.8 ? 0.85 : 1), l, THREE.SRGBColorSpace).getHex(THREE.SRGBColorSpace)); };
@@ -50,7 +56,8 @@ export const backOf = q => ({ wing: wingOf(q), cape: capeOf(q) });
 export const backId = q => [wingId(q), q.cape || ''].join();
 /** the same as a promise, for the others in the world: nobody has to wait for it, or stays unseen without it; null = it did not come */
 export const backsOf = q => Promise.all([span(q), q.cape && 'capes'].filter(Boolean).map(need)).then(() => backOf(q), () => null);
-export const loaded = q => files(q).every(n => sheets[n]?.i);
+const there = q => files(q).every(n => sheets[n]?.i);
+export const loaded = q => there(q) && (files(q).forEach(n => lent.delete(n)), true);
 
 /** the line round a shape, as the baker mixes it from the darkest shade: in the shadow, and on the lit side */
 const line = (c, f) => (c >> 16) * f + 10 << 16 | (c >> 8 & 255) * f + 6 << 8 | (c & 255) * f + 16;
@@ -96,7 +103,7 @@ function lay(g, l, i, x = PAD, y = PAD) { const [p, c, k] = cell(l, i); if (c[k 
 function edge(l, i, css, r, a) { sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, 96, 96); lay(sx, l, i); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = css; sx.fillRect(0, 0, 96, 96); bx.globalAlpha = a; for (const [x, y] of [[r, 0], [-r, 0], [0, r], [0, -r]]) bx.drawImage(sil, x, y); bx.globalAlpha = 1; }
 /** draws a look on g: anim and frame f of it, direction d (0 = towards us), k screen pixels to a pixel, feet at x, y. false = not loaded yet */
 export function paint(g, q, anim, f, d, k, x, y) {
-  if (!loaded(q)) return false; const N = layers(q), bn = N[0].n, a = sheets[bn].m.anims[anim] || sheets[bn].m.anims.idle, i = (a.start + f % a.frames) * 8 + d, [B, ...H] = N.map(l => l && layer(bn, l)), A = H.pop(); bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, 96, 96); const G = q.shield ? guard(bn, q.shield) : null; if (G) lay(bx, G.back, i); lay(bx, B, i);
+  if (!there(q)) return false; const N = layers(q), bn = N[0].n, a = sheets[bn].m.anims[anim] || sheets[bn].m.anims.idle, i = (a.start + f % a.frames) * 8 + d, [B, ...H] = N.map(l => l && layer(bn, l)), A = H.pop(); bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, 96, 96); const G = q.shield ? guard(bn, q.shield) : null; if (G) lay(bx, G.back, i); lay(bx, B, i);
   const arm = () => { const I = ITEMS[q.arm], p = q.plus || 0; if (p >= 7) edge(A, i, I.css, 2, 0.28); if (p >= 4 || I.glow) edge(A, i, I.css, 1, p >= 7 ? 0.95 : 0.6); lay(bx, A, i); }, under = A && behind(A, i);
   if (under) arm(); for (const l of H) if (l) lay(bx, l, i); if (G) lay(bx, G.front, i); if (A && !under) arm(); if (q.arm || q.adv || q.job) ink(q);
   const X = Math.round(x - (40 + PAD) * k), Y = Math.round(y - (68 + PAD) * k), S = sheets[span(q)], hang = [q.cape && [cloak(q.cape), sheets.capes.i], S && [S.m, pair(q)]].filter(Boolean).map(([m, pic]) => [m, pic, flatly(m, sheets[bn].m, anim, f, d)]), wing = ([m, pic, W], b) => { const C = m.cut, j = W[b], p = j * 6; if (C[p + 2] > 1 || C[p + 3] > 1) g.drawImage(pic, C[p], C[p + 1], C[p + 2], C[p + 3], X + (40 + PAD + W[2] + C[p + 4]) * k, Y + (68 + PAD - W[3] + C[p + 5]) * k, C[p + 2] * k, C[p + 3] * k); };
