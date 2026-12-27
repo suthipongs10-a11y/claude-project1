@@ -14,7 +14,7 @@ import { steedOf, saddle, whyRide, rode, rideRank } from './riding.js';
 import { GRADES, FULL, join } from './wares.js';
 import { KINDS, worth } from './beasts.js';
 import { REALMS } from './realms.js';
-import { toil } from './jobs.js';
+import { toil, work } from './jobs.js';
 
 /** how much higher a creature may be than somebody whose strength is only lent, how far an orb flies, metres */
 export const BORROW = 12, REACH = 8;
@@ -88,7 +88,7 @@ const live = (w, p, n, food) => { const up = deed(p, n); hungrier(p, food); retu
 const study = (w, p, xp) => raise(p, Math.min(petNeed(p.lv), xp), w.lv);
 /** a victory: both learn from it, it brings them closer, and the eggs get warmer */
 STORIES.push((w, ev) => {
-  if (ev.do !== 'slay' || !own(KINDS, ev.kind)) return; const { t } = w, K = KINDS[ev.kind], m = mem(t), xp = worth(K, ev.lv) * 0.6, bond = K.boss ? 2.5 : K.mini ? 1.2 : Math.min(0.25, m.warm), p = t.pets[t.pet], s = steedOf(t), L = []; if (!K.boss && !K.mini) m.warm -= bond;
+  if (ev.do !== 'slay' || !own(KINDS, ev.kind)) return; const { t } = w, K = KINDS[ev.kind], m = mem(t), xp = worth(K, ev.lv, work) * 0.6, bond = K.boss ? 2.5 : K.mini ? 1.2 : Math.min(0.25, m.warm), p = t.pets[t.pet], s = steedOf(t), L = []; if (!K.boss && !K.mini) m.warm -= bond;
   if (p) { study(w, p, xp); L.push(...live(w, p, bond, K.boss ? 0.6 : K.mini ? 0.35 : 0.12)); } if (s && s !== p) { study(w, s, xp / 2); L.push(...live(w, s, bond / 2, 0)); } warm(t, WARM.foe); return L; });
 
 /** dt seconds go by. o = { foot: metres walked on the ground, swim: metres swum, ride: metres in the saddle, dig: those of them on the ground, all: metres in any way, up: he stands on his feet and plays,
@@ -101,7 +101,7 @@ export function live1(w, dt, o) {
   /** so many metres of way with one that has a nose for things */
   const dig = (q, d) => { const v = d > 0 && powerOf(q), far = v && (v.dig || v.find); if (!far) return; const c = clock(q); if ((c.dug -= d) <= 0) { c.dug = far * (0.8 + rnd() * 0.4); bring(q, find(q, rnd), 'dug'); } if (w.server) { /* or whoever comes back finds something at the first corner */ const n = Math.ceil(c.dug / 5) * 5; if (n !== q.dug) q.dug = n; } };
   const closer = (q, n, food) => { const a = bondLv(q), L = live(w, q, n, food); if (bondLv(q) > a) tell({ do: 'bond', lv: bondLv(q) }, L); };
-  if (o.ride > 0 && s) { if ((m.ride += o.ride) >= 10) { const n = m.ride; m.ride = 0; rode(t, n); closer(s, n * 0.003, n * 0.002); study(w, s, worth({ w: 1 }, w.lv) * 0.0024 * n); tell({ do: 'ride', n }, told(w, { do: 'ride', n })); } if (s.k === 'boar') dig(s, o.dig); }
+  if (o.ride > 0 && s) { if ((m.ride += o.ride) >= 10) { const n = m.ride; m.ride = 0; rode(t, n); closer(s, n * 0.003, n * 0.002); study(w, s, worth({ w: 1 }, w.lv, work) * 0.0024 * n); tell({ do: 'ride', n }, told(w, { do: 'ride', n })); } if (s.k === 'boar') dig(s, o.dig); }
   if (!p) return out; const beside = o.foot + (p === s ? 0 : o.dig); /* beside him, too, while he rides another one */ if ((m.way += beside) > 10) { closer(p, m.way * 0.003, m.way * 0.002); m.way = 0; }
   if (p.k === 'boar') dig(p, beside); else if (p.k === 'crab') dig(p, o.swim + (m.wet && !REALMS[w.land]?.lava ? beside : 0));
   if ((m.meal -= dt) < 0) { m.meal = 5; for (const q of new Set([p, s])) { const r = q && helpSelf(t, q); if (!r) continue; out.push({ do: 'ate', i: t.pets.indexOf(q), id: r.id }); if (r.up) tell({ do: 'bond', lv: r.up }, told(w, { do: 'bond', lv: r.up })); } }

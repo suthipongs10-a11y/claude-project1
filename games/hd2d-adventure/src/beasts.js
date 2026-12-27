@@ -164,4 +164,4 @@ for (const p of FAR) { const K = p.kinds(kit); for (const k in p.who) { const [l
 { const K = small(kit); for (const k in WHO) { const [lv, name] = WHO[k]; KINDS[k] = { name, lv, ...K[k] }; } }
 /** health of a kind at a level, and what it is worth */
 export const lifeOf = (k, lv) => k.k * (16 + 4 * lv);
-export const worth = (k, lv) => k.boss ? toil(lv) * 1.2 : k.mini ? toil(lv) * 0.54 : toil(lv) / 15 * k.w;
+export const worth = (k, lv, by = toil) => k.boss ? by(lv) * 1.2 : k.mini ? by(lv) * 0.54 : by(lv) / 15 * k.w;

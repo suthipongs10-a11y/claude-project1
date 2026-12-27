@@ -255,7 +255,7 @@ return [start, control, move, fight, element, auto, rest];
 
 // ---- growing
 function part_b() {
-  const { JOBS, JOB, NOVICE, FIRST, SECOND, TOP, LEGEND, GREEN, GIFT, KEYS, NEED, EASY, wide, climb, toil, might, haste, purse, perks, steps, nameOf, lvOf, lead, title } = $jobs, { WAYS, SHAPE, SUITS, DEEP, ENDS, STEP_LV, SECOND: BY_SIDE, armOf } = $ways, { ATTR, ATTRS, MAIN, SHARE, CAP, A_LEVEL, plain, paid, attrPurse, attrSpread } = $attr, { ITEMS, GRADES, MOST, facts, attrWords, legendOf, unit, spirit, attack } = $items, { REALMS } = $realms, { BEASTS } = $bestiary, { TALES } = $tales, { PLACES } = $trade;
+  const { JOBS, JOB, NOVICE, FIRST, SECOND, TOP, LEGEND, GREEN, GIFT, KEYS, NEED, climb, pay, toil, might, haste, purse, perks, steps, nameOf, lvOf, lead, title } = $jobs, { WAYS, SHAPE, SUITS, DEEP, ENDS, STEP_LV, SECOND: BY_SIDE, armOf } = $ways, { ATTR, ATTRS, MAIN, SHARE, CAP, A_LEVEL, plain, paid, attrPurse, attrSpread } = $attr, { ITEMS, GRADES, MOST, facts, attrWords, legendOf, unit, spirit, attack } = $items, { REALMS } = $realms, { BEASTS } = $bestiary, { TALES } = $tales, { PLACES } = $trade;
 const num = n => Math.round(n).toLocaleString('en-US'), pc = (v, d = 0) => `${+(v * 100).toFixed(d)}%`;
 const tag = k => ATTRS[k].tag, jobOf = c => c.T.job || null, first = (L, x) => x === undefined ? L : [x, ...L.filter(q => q !== x)];
 /** the ways of the reader's class, the one he is on first: [[way, its number], ...] */
@@ -272,7 +272,7 @@ const here = lv => LANDS.find(l => lv <= l[3]) || LANDS.at(-1), prey = lv => Obj
 /** what is left of a creature's exp for somebody d levels above it: the sum of Arena.kill in combat.js */
 const taught = d => Math.min(1, Math.max(0.12, 1.6 - d * 0.12));
 const none = { atk: 0, might: 0, sp: 0 }, HP_LV = 5 * (unit(2) - unit(1)), SP_LV = spirit(2, none) - spirit(1, none), ATK_LV = attack(2, none, 'knight') - attack(1, none, 'knight');
-const gifts = Object.values(TALES).map(q => q.gift.xp), foes = lv => Math.round(wide(lv) * 15) /* an ordinary creature is worth a fifteenth of a toil, see worth() in beasts.js */;
+const gifts = Object.values(TALES).map(q => q.gift.xp), foes = lv => Math.round(climb(lv) / pay(lv));
 
 const level = { id: 'level', name: 'เลเวลและแผนที่ที่ควรไป', icon: 'crown', line: 'ตอนนี้ควรไปล่าที่ไหน และเลเวลขึ้นแล้วได้อะไร', parts: [
   { h: 'ตอนนี้ควรไปไหน', b: [
@@ -300,8 +300,8 @@ const level = { id: 'level', name: 'เลเวลและแผนที่�
     c => c.touch ? 'มีแต้มเหลือเมื่อไร จะมีตัวเลขขึ้นที่รูปดาวกับรูปตัวละคร แตะเข้าไปใช้ได้เลย' : 'หน้าต่างลงแต้มเปิดเองตอนเลเวลขึ้น ถ้าไม่ชอบให้เอาติ๊ก "เปิดหน้าต่างนี้เองเมื่อเลเวลอัพ" ที่ท้ายหน้าต่างออก',
   ] },
   { h: 'EXP และทางลัด', b: [
-    { table: { head: ['เลเวล', 'EXP ที่ต้องใช้', 'ล่าตัวเลเวลเท่ากัน'], rows: [1, 10, EASY, 40, 60, 80, 100, TOP - 1].map(l => [String(l), num(climb(l)), `ราว ${foes(l)} ตัว`]) } },
-    `ช่วงแรกเลเวลขึ้นไว พอถึงเลเวล ${EASY} หลอดจะค่อย ๆ กว้างขึ้นทุกเลเวลจนถึงเลเวลสุดท้าย`,
+    { table: { head: ['เลเวล', 'EXP ที่ต้องใช้', 'ล่าตัวเลเวลเท่ากัน'], rows: [1, 10, 20, 40, 60, 80, 100, 110, TOP - 1].map(l => [String(l), num(climb(l)), `ราว ${num(foes(l))} ตัว`]) } },
+    `ช่วงแรกเลเวลขึ้นไว พอพ้นเลเวล 20 หลอดจะค่อย ๆ กว้างขึ้นทุกเลเวล และช่วงท้ายเป็นทางไกลที่สุด มอนสเตอร์เลเวลสูงให้ EXP มากกว่าหลายเท่า จึงควรย้ายแผนที่ตามเลเวล`,
     { tip: `เควสพิเศษจากชาวเมืองและชาวค่ายให้ EXP ${pc(Math.min(...gifts))} ถึง ${pc(Math.max(...gifts))} ของหลอด คิดตามเลเวลตอนส่ง หนึ่งเควสจึงได้ราวหนึ่งเลเวล ดูบท "เควส" ล่ากับเพื่อนในปาร์ตี้ก็ได้ EXP เพิ่ม ดูบท "เพื่อน ปาร์ตี้ และแชท"` },
     `อยากลองแผนที่ที่ยังไปไม่ไหว ให้เปิดแผนที่แล้วติ๊ก "ยกเลเวลชั่วคราว" คุณจะสู้ด้วยเลเวลสูงสุดของแผนที่นั้น ใช้ไม่ได้ใน${LANDS[0][1]}`,
     { warn: 'ระหว่างยกเลเวลได้ EXP แค่ 35% และถ้ามอนสเตอร์สูงกว่าเลเวลจริงของคุณเกิน 8 เลเวล จะได้เหรียญแค่หนึ่งในห้า ไม่ได้ของสวมใส่ ไข่ และผลึกวิญญาณ' },

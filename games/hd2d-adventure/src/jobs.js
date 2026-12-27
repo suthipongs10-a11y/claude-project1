@@ -8,13 +8,29 @@ import { WAYS, ENDS, DEEP, isWay, wayNo, partNo, ids, branch, vals } from './way
 export const FIRST = 10, SECOND = 50, TOP = 120;   // the level for a class, for its greater form, and the last one there is
 /** at these levels a light goes round whoever got that far, see aura.js */
 export const LEGEND = 100;
-/** what foes are worth is measured with this, and the five classes to try out climb by it, as ever */
-export const toil = lv => 90 + lv * 70;
-/** how wide the bar of a level is, in toils: a traveller's first levels fly by, at EASY it is what it always was, and from there on every level is a longer road */
-export const EASY = 20, FIRST_BAR = 0.45, EASY_BAR = 1.25, LONG = 12, wide = lv => { const l = Math.max(1, Math.min(lv, TOP)); return l <= EASY ? FIRST_BAR + (EASY_BAR - FIRST_BAR) * ((l - 1) / (EASY - 1)) ** 1.3 : EASY_BAR * (1 + LONG * ((l - EASY) / (TOP - EASY)) ** 1.5); };
-export const climb = lv => Math.round(toil(lv) * wide(lv));
-/** the bar of a save. Those of before (no `bar` in them) were filled against another width: they keep the share they had, nobody loses any of it */
-export const BAR = 2, was = lv => Math.round(toil(lv) * 1.25 * (1 + 4 * (Math.max(0, Math.min(lv, TOP) - 60) / 60) ** 1.3)), filled = q => { const lv = Math.max(1, Math.min(TOP, Math.floor(+q?.l?.[0]) || 1)), e = Math.max(0, +q?.l?.[1] || 0); return q?.bar === BAR || !q?.t ? e : Math.min(0.999, e / was(lv)) * climb(lv); };
+// ---- experience, after the Ragnarok Online of old (before its renewal). ROAD: what each of its 98 steps from level 1 to 99 asks for, as
+// https://irowiki.org/classic/Base_EXP_Chart lists it. PAY: [its level, what an ordinary creature of that level gives], drawn smoothly through the
+// middle of its creatures (https://ratemyserver.net, monsters by base experience). Our 119 steps are laid over its 98, first on first and last on last
+export const ROAD = [9, 16, 25, 36, 77, 112, 153, 200, 253, 320, 385, 490, 585, 700, 830, 970, 1120, 1260, 1420, 1620, 1860, 1990, 2240, 2504, 2950, 3426, 3934, 4474, 6889, 7995, 9174, 10425, 11748, 13967, 15775, 17678, 19677, 21773, 30543, 34212, 38065, 42102, 46323, 53026, 58419, 64041, 69892, 75973, 102468, 115254, 128692, 142784, 157528, 178184, 196300, 215198, 234879, 255341, 330188, 365914, 403224, 442116, 482590, 536948, 585191, 635278, 687211, 740988, 925400, 1473746, 1594058, 1718928, 1848355, 1982340, 2230113, 2386162, 2547417, 2713878, 3206160, 3681024, 4022472, 4377024, 4744680, 5125440, 5767272, 6204000, 6655464, 7121664, 7602600, 9738720, 11649960, 13643520, 18339300, 23836800, 35658000, 48687000, 58135000, 99999998];
+export const PAY = [[1, 2.5], [5, 9], [10, 32], [15, 85], [20, 165], [25, 290], [30, 500], [40, 1250], [50, 2400], [60, 4000], [70, 7000], [80, 12000], [90, 18000], [98, 25000]];
+/** as servers of Ragnarok say it: at rate 2 every creature is worth twice as much of the bar */
+export const RATE = 1;
+const there = lv => 1 + (Math.max(1, lv) - 1) * (ROAD.length - 1) / (TOP - 2), mix = (a, b, k) => a * (b / a) ** k;
+/** hunting here goes several times as fast as it did there (15 to 25 creatures a minute on auto). Up to level 20 that is welcome; from there to 40 creatures come down bit by bit to a half of what they gave there */
+const thin = lv => 1 + Math.max(0, Math.min(1, (lv - 20) / 20));
+/** what an ordinary creature of a level gives */
+export const pay = lv => { const l = there(lv); let i = 1; while (i < PAY.length - 1 && PAY[i][0] < l) i++; const [a, x] = PAY[i - 1], [b, y] = PAY[i]; return mix(x, y, (l - a) / (b - a)) / thin(lv); };
+/** what foes are worth is measured with this: fifteen ordinary ones. The five classes to try out climb by it */
+export const toil = lv => pay(lv) * 15;
+const BARS = Array.from({ length: TOP }, (_, i) => { const l = Math.min(there(i + 1), ROAD.length), n = Math.floor(l) - 1; return Math.round(mix(ROAD[n], ROAD[Math.min(n + 1, ROAD.length - 1)], l - 1 - n) / RATE); });
+/** the bar of a level */
+export const climb = lv => BARS[Math.max(1, Math.min(TOP, Math.floor(lv))) - 1];
+/** the measure of before. Companions still learn by it: their own road did not change */
+export const work = lv => 90 + lv * 70;
+/** the bar of a save. One of before was filled against another width: whoever plays keeps the share he had, nobody loses any of it. No `bar` in it: the first width, 2: the second */
+const wide = l => l <= 20 ? 0.45 + 0.8 * ((l - 1) / 19) ** 1.3 : 1.25 * (1 + 12 * ((l - 20) / 100) ** 1.5);
+export const BAR = 3, was = (lv, bar) => Math.round(work(lv) * (bar === 2 ? wide(lv) : 1.25 * (1 + 4 * (Math.max(0, lv - 60) / 60) ** 1.3)));
+export const filled = q => { const lv = Math.max(1, Math.min(TOP, Math.floor(+q?.l?.[0]) || 1)), e = Math.max(0, +q?.l?.[1] || 0); return q?.bar === BAR ? e : q?.t ? Math.min(0.999, e / was(lv, q.bar)) * climb(lv) : Math.min(0.999, e / work(lv)) * toil(lv); };
 /** whoever has no class yet and has only just set out hits softly, and is as strong as ever when the class is near */
 export const GREEN = 0.6, green = (lv, job) => job ? 1 : GREEN + (1 - GREEN) * Math.max(0, Math.min(1, (lv - 1) / (FIRST - 1)));
 /** power of a skill by its rank: at five it is what the trainers show, at ten nearly a third more. A little less waiting, too */
